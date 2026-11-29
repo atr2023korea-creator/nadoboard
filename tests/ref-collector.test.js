@@ -157,6 +157,24 @@ const ANSWER = {
   qdoc.querySelector('#b-run').click(); // 도는 중에 또 눌러도 두 번 돌지 않는다
   await new Promise(r => setTimeout(r, 150));
   ok(asked.join() === 'https://a.ex/1,https://a.ex/2' && qdoc.querySelectorAll('#pending .card').length === 2 && links.value === '', '분류하는 중에 더 넣은 링크도 이어서 분류한다: ' + asked.join());
+
+  /* 화면: 다른 브라우저에서 끌어온 그림·링크는 링크 칸에 주소로 들어간다 */
+  const dropOn = (target, data) => {
+    const ev = new qd.window.Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'dataTransfer', { value: { files: [], getData: k => data[k] || '' } });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  links.value = '';
+  const pin = '<img src="https://i.pinimg.com/236x/ab/c.jpg" srcset="https://i.pinimg.com/236x/ab/c.jpg 1x, https://i.pinimg.com/736x/ab/c.jpg 3x, https://i.pinimg.com/474x/ab/c.jpg 2x">';
+  ok(dropOn(links, { 'text/html': pin, 'text/uri-list': 'https://www.pinterest.com/pin/1/' }) && links.value === 'https://i.pinimg.com/736x/ab/c.jpg', '끌어온 그림: 가장 큰 그림 주소가 링크 칸에 들어간다 (' + links.value + ')');
+  dropOn(qdoc.querySelector('#drop'), { 'text/uri-list': '# 설명\nhttps://ex.com/page' });
+  dropOn(links, { 'text/plain': 'https://i.pinimg.com/736x/ab/c.jpg' });
+  ok(links.value === 'https://i.pinimg.com/736x/ab/c.jpg\nhttps://ex.com/page', '그림 칸에 끌어온 링크도 링크 칸으로, 같은 주소는 한 번만');
+  dropOn(links, { 'text/plain': '그냥 글자' });
+  ok(links.value.split('\n').length === 2, 'http 주소가 아니면 넣지 않는다');
+  const I2 = qd.window.eval('I18N');
+  ok(I2.ko['tip.dropZone'] && I2.ko['tip.drop'].startsWith('버리기'), '버리기 버튼과 그림 칸의 말풍선이 따로 있다');
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });
 
 /* 내 Claude 구독으로 연결 (Claude Code 에 맡기기) */

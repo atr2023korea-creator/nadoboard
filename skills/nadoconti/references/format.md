@@ -78,6 +78,12 @@ lang: ko
 ## 세계관
 …
 
+## 스타일
+- 장르: 스릴러, 공포
+- 독자층: 청년
+- 분위기: 어둡고 축축한
+- 연출: 긴 여백, 클로즈업
+
 ## 캐릭터
 
 ### 민수
@@ -88,7 +94,8 @@ lang: ko
 그 밖의 설정은 자유로운 글.
 ```
 `- 시트:`(영어 `sheet`) = 캐릭터 시트. 여러 인물이 나오는 한 장은 각 캐릭터에 같은 경로.
-영어: Synopsis, Art style, World, Characters, Look, Voice.
+`## 스타일` = 작품 스타일(장르 1~3개, 독자층 하나). 장르 지식은 이 장르만 읽는다. 그림체는 `## 그림체`에만.
+영어: Synopsis, Art style, World, Style (Genre, Audience, Mood, Direction), Characters, Look, Voice.
 
 ## 구성.md
 `references/tree-method.md` 참고.

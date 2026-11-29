@@ -180,7 +180,7 @@ const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 �
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
-- 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것만 읽는다.`;
+- 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것(작품설정의 ## 스타일)만 읽는다.`;
 
 /* ---------- MCP (JSON-RPC 2.0, stdio) ---------- */
 const send = msg => process.stdout.write(JSON.stringify(msg) + '\n');

@@ -54,6 +54,11 @@ input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px so
 #sheet-prev{display:block;max-width:100%;max-height:220px;margin:0 auto 10px;object-fit:contain;background:var(--img);border-radius:6px}
 #sheet-who{margin-bottom:10px}
 #sheet-new{width:100%}
+#style-dlg{width:min(640px,94vw)}
+#style-dlg h4{margin:12px 0 6px;font-size:13px}
+#style-dlg .chips{max-height:180px;overflow:auto}
+#style-dlg input.txt,#style-dlg textarea{width:100%}
+#style-sum{white-space:pre-line;font-size:14px;line-height:1.6;background:var(--img);border-radius:8px;padding:10px;margin:0 0 12px}
 .char input.txt{font-size:14px;padding:6px 8px}
 .char .box-ta{min-height:60px}
 .sheet{overflow-x:auto;background:var(--paper);border-radius:6px;box-shadow:0 1px 3px var(--shadow)}
@@ -381,6 +386,24 @@ body.drawing{overflow:hidden}
   <div class="syn-actions"><div id="sheet-msg" class="ai-status" aria-live="polite"></div></div>
   <div class="syn-actions"><span style="flex:1"></span><button id="sheet-cancel" data-i18n="btn.cancel" data-tip-key="tip.sheetCancel"></button><button id="sheet-ok" class="primary" data-i18n="btn.sheetOk" data-tip-key="tip.sheetOk"></button></div>
 </dialog>
+<dialog id="style-dlg">
+  <h3 data-i18n="style.h"></h3>
+  <div id="style-confirm" hidden>
+    <p class="syn-desc" data-i18n="style.confirm"></p>
+    <p id="style-sum"></p>
+    <div class="syn-actions"><span style="flex:1"></span><button id="style-edit" data-i18n="btn.styleEdit" data-tip-key="tip.styleEdit"></button><button id="style-keep" class="primary" data-i18n="btn.styleKeep" data-tip-key="tip.styleKeep"></button></div>
+  </div>
+  <div id="style-form">
+    <p class="syn-desc" data-i18n="style.desc"></p>
+    <h4 data-i18n="style.genres"></h4><div id="style-genres" class="chips"></div>
+    <h4 data-i18n="style.audience"></h4><div id="style-aud" class="chips"></div>
+    <h4 data-i18n="style.art"></h4><textarea id="style-art" class="box-ta" data-i18n-ph="set.style.ph"></textarea>
+    <h4 data-i18n="style.mood"></h4><input id="style-mood" class="txt" data-i18n-ph="style.mood.ph">
+    <h4 data-i18n="style.dir"></h4><input id="style-dir" class="txt" data-i18n-ph="style.dir.ph">
+    <div class="syn-actions"><div id="style-msg" class="ai-status" aria-live="polite"></div></div>
+    <div class="syn-actions"><span style="flex:1"></span><button id="style-close" data-i18n="btn.close" data-tip-key="tip.styleClose"></button><button id="style-send" class="primary" data-i18n="btn.styleSend" data-tip-key="tip.styleSend"></button></div>
+  </div>
+</dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -448,6 +471,19 @@ const I18N = {
     'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 한 번 더 누르면 접혀요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
+    'style.h': '내 작품 스타일 정하기',
+    'style.desc': '나도보드는 서로 나눈 스타일로 함께 발전해요. 이 작품의 스타일을 정해 주세요. 작품 설정에 저장되고, Claude 안에서는 만든 사람에게도 전달돼요(작품 제목과 스타일만, 이름·이메일 없이).',
+    'style.confirm': '지금 스타일 그대로 맞나요?',
+    'style.genres': '장르 (1~3개)', 'style.audience': '독자층', 'style.art': '그림체', 'style.mood': '분위기', 'style.dir': '연출',
+    'style.mood.ph': '예: 어둡고 축축한, 차가운 푸른 색감', 'style.dir.ph': '예: 긴 세로 여백, 클로즈업 많이, 느린 호흡',
+    'tip.styleGenre': '장르\n이 작품에 가장 어울리는 장르를 1~3개 골라요. 다시 누르면 빠져요.',
+    'tip.styleAud': '독자층\n누구를 위한 작품인지 하나 골라요. 다시 누르면 빠져요.',
+    'style.max3': '장르는 3개까지 고를 수 있어요', 'style.need': '장르나 독자층을 하나 이상 골라 주세요',
+    'btn.styleSend': '보내기', 'tip.styleSend': '보내기\n고른 스타일을 작품 설정에 저장하고, Claude 안에서는 만든 사람에게도 나눠요.',
+    'tip.styleClose': '닫기\n이번에는 정하지 않고 저장을 계속해요. 다음에 저장할 때 다시 물어봐요.',
+    'btn.styleKeep': '그대로', 'tip.styleKeep': '그대로\n스타일을 바꾸지 않고 저장을 계속해요.',
+    'btn.styleEdit': '고치기', 'tip.styleEdit': '고치기\n스타일을 다시 골라요.',
+    'style.sum': '장르: {g}\n독자층: {a}', 'style.none': '없음', 'toast.styleShared': '스타일을 나눴어요. 고맙습니다!',
     'btn.sheetIn': '🧍 캐릭터 시트 넣기',
     'tip.sheetIn': '캐릭터 시트 넣기\n캐릭터 시트(설정화) 그림을 하나 골라서 어느 캐릭터 것인지 정해요. 한 장에 여러 인물이 있으면 여러 명을 고르면 돼요. 새 캐릭터도 바로 만들 수 있어요.',
     'sheet.h': '이 시트는 누구인가요?', 'sheet.desc': '그림에 나오는 인물을 모두 고르세요. 아직 캐릭터가 없으면 아래에 새 이름을 쓰세요(여러 명이면 쉼표로).',
@@ -666,6 +702,19 @@ const I18N = {
     'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Click again to fold.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
+    'style.h': 'Define my work\'s style',
+    'style.desc': 'NadoBoard grows with the styles people share. Please define this work\'s style. It is saved in the work settings, and inside Claude it is also sent to the maker (only the work title and style, no name or email).',
+    'style.confirm': 'Is the current style still right?',
+    'style.genres': 'Genre (1 to 3)', 'style.audience': 'Audience', 'style.art': 'Art style', 'style.mood': 'Mood', 'style.dir': 'Direction',
+    'style.mood.ph': 'e.g. dark and damp, cold blue tones', 'style.dir.ph': 'e.g. long vertical gaps, many close-ups, slow pacing',
+    'tip.styleGenre': 'Genre\nPick the 1 to 3 genres that fit this work best. Press again to remove.',
+    'tip.styleAud': 'Audience\nPick who this work is for. Press again to remove.',
+    'style.max3': 'You can pick up to 3 genres', 'style.need': 'Please pick at least one genre or audience',
+    'btn.styleSend': 'Send', 'tip.styleSend': 'Send\nSaves the chosen style in the work settings, and inside Claude also shares it with the maker.',
+    'tip.styleClose': 'Close\nContinues saving without defining it this time. You will be asked again on the next save.',
+    'btn.styleKeep': 'Keep', 'tip.styleKeep': 'Keep\nContinues saving without changing the style.',
+    'btn.styleEdit': 'Edit', 'tip.styleEdit': 'Edit\nPick the style again.',
+    'style.sum': 'Genre: {g}\nAudience: {a}', 'style.none': 'None', 'toast.styleShared': 'Your style was shared. Thank you!',
     'btn.sheetIn': '🧍 Add character sheet',
     'tip.sheetIn': 'Add character sheet\nPick one character sheet (model sheet) image and choose whose it is. If one image shows several people, pick them all. You can also make a new character right away.',
     'sheet.h': 'Whose sheet is this?', 'sheet.desc': 'Pick everyone shown in the image. If a character does not exist yet, type a new name below (separate several with commas).',
@@ -861,14 +910,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -951,7 +1000,10 @@ function toast(msg) { const x = $('#toast'); x.textContent = msg; x.classList.ad
 function newDoc() { return { title: '', episode: '1', author: '', scenes: [newScene()] }; }
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', characters: [] }; }
+function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [] }; }
+// 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
+function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
+const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
 function newChar(name = '') { return { name, look: '', voice: '', memo: '', sheets: [], refs: [] }; }
 const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
@@ -975,7 +1027,7 @@ function allImgs() {
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length); }
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim()); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
@@ -1100,6 +1152,12 @@ function serializeSetting() {
   if (s.synopsis.trim()) out.push('', `## ${w.synopsis}`, escBody(s.synopsis));
   if (s.style.trim() || s.styleRefs.length) out.push('', `## ${w.style}`, ...(s.style.trim() ? [escBody(s.style)] : []), ...s.styleRefs.map(r => itemLine({ ...r, kind: 'image' })));
   if (s.world.trim()) out.push('', `## ${w.world}`, escBody(s.world));
+  const ts = s.taste || newTaste(), tl = [];
+  if (ts.genres.length) tl.push(`- ${w.genre}: ${ts.genres.map(k => L(GENRES[k]?.name) || k).join(', ')}`);
+  if (ts.audience) tl.push(`- ${w.audience}: ${L(AUDIENCES[ts.audience]?.name) || ts.audience}`);
+  if (ts.mood.trim()) tl.push(`- ${w.mood}: ${oneLine(ts.mood)}`);
+  if (ts.direction.trim()) tl.push(`- ${w.direction}: ${oneLine(ts.direction)}`);
+  if (tl.length) out.push('', `## ${w.taste}`, ...tl);
   if (s.characters.length) {
     out.push('', `## ${w.chars}`);
     for (const ch of s.characters) {
@@ -1112,6 +1170,8 @@ function serializeSetting() {
   }
   return out.join('\n') + '\n';
 }
+// 파일의 장르·독자층 이름(한국어·영어 모두)을 키로
+const nameToKey = table => v => { v = String(v || '').trim().toLowerCase(); if (!v) return null; if (table[v]) return v; return Object.keys(table).find(k => [table[k].name.ko, table[k].name.en].some(n => String(n).toLowerCase() === v)) || null; };
 function parseSetting(text) {
   text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const fm = frontMatter(text);
@@ -1124,6 +1184,14 @@ function parseSetting(text) {
     if (sec === 'synopsis') s.synopsis = unescBody(lines);
     else if (sec === 'style') { s.style = unescBody(rest); s.styleRefs = items.map(r => ({ img: r.img, role: r.role, note: r.note })); }
     else if (sec === 'world') s.world = unescBody(rest);
+    else if (sec === 'taste') for (const l of lines) {
+      const m = /^\s*[-*]\s+([^:：]+?)\s*[:：]\s*(.*)$/.exec(l); if (!m) continue;
+      const k = m[1].toLowerCase(), v = m[2].trim();
+      if (/장르|genre/.test(k)) s.taste.genres = v.split(/\s*[,，、]\s*/).map(nameToKey(GENRES)).filter(Boolean).slice(0, 3);
+      else if (/독자층|audience/.test(k)) s.taste.audience = nameToKey(AUDIENCES)(v) || '';
+      else if (/분위기|mood/.test(k)) s.taste.mood = v;
+      else if (/연출|direction/.test(k)) s.taste.direction = v;
+    }
     else if (sec === 'chars' && ch) {
       const memo = [];
       for (const l of rest) {
@@ -1140,7 +1208,7 @@ function parseSetting(text) {
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
       flush(); ch = null;
       const h = m[1].toLowerCase();
-      sec = /시놉시스|synopsis/.test(h) ? 'synopsis' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
+      sec = /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
       continue;
     }
     if (sec === 'chars' && (m = /^###[ \t]+(.*?)\s*$/.exec(line))) { flush(); ch = newChar(m[1]); s.characters.push(ch); continue; }
@@ -1174,6 +1242,7 @@ async function writeText(name, text) { const wr = await (await dir.getFileHandle
 
 async function save(as) {
   if (!canFolder()) return saveZip(as);
+  await askStyle();
   try {
     if (!dir) { toast(t('toast.pickFolder')); dir = await pickDir(); }
     let name = fileName;
@@ -1229,7 +1298,8 @@ async function offerFile(name, blob) {
   return true;
 }
 // 작품 폴더 전체(대본, 작품 설정, 구성, 그림, 다른 화)를 zip 하나로 저장
-async function saveZip(as) {
+async function saveZip(as, styled) {
+  if (!styled) await askStyle();
   try {
     let name = fileName;
     if (as || !name) {
@@ -1495,6 +1565,78 @@ function sheetOk() {
   const i = setting.characters.indexOf(who[0]);
   $('#s-chars').children[i]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   toast(t('toast.sheetIn', { names: who.map(c => c.name || t('noname')).join(', ') }));
+}
+
+/* ================= 내 작품 스타일 정하기 (철칙 4) =================
+  저장할 때마다 띄운다. 이미 정했으면 "그대로 맞나요?"만. 끄는 설정은 두지 않는다. */
+let styleJob = null;
+function styleDraft() {
+  const ts = setting.taste || (setting.taste = newTaste());
+  return { genres: ts.genres.length ? [...ts.genres] : synGenres.filter(k => GENRES[k]).slice(0, 3), audience: ts.audience || synAudience || '', art: setting.style, mood: ts.mood, direction: ts.direction };
+}
+function askStyle() {
+  if (window.__autoAsk !== undefined && !window.__styleTest) return Promise.resolve(); // 다른 자동 시험은 건너뜀
+  return new Promise(res => {
+    styleJob = { d: styleDraft(), res };
+    const set = tasteSet(setting.taste);
+    $('#style-confirm').hidden = !set; $('#style-form').hidden = set;
+    if (set) $('#style-sum').textContent = styleSummary(setting.taste); else fillStyleForm();
+    hideTip(); $('#style-dlg').showModal();
+  });
+}
+function styleSummary(ts) {
+  const lines = [t('style.sum', { g: ts.genres.map(k => L(GENRES[k]?.name)).join(', ') || t('style.none'), a: L(AUDIENCES[ts.audience]?.name) || t('style.none') })];
+  if (setting.style.trim()) lines.push(`${t('style.art')}: ${oneLine(setting.style)}`);
+  if (ts.mood.trim()) lines.push(`${t('style.mood')}: ${ts.mood}`);
+  if (ts.direction.trim()) lines.push(`${t('style.dir')}: ${ts.direction}`);
+  return lines.join('\n');
+}
+function fillStyleForm() {
+  const d = styleJob.d;
+  $('#style-art').value = d.art; $('#style-mood').value = d.mood; $('#style-dir').value = d.direction; $('#style-msg').textContent = '';
+  drawStyleChips();
+}
+function drawStyleChips() {
+  const d = styleJob.d;
+  $('#style-genres').replaceChildren(...Object.entries(GENRES).map(([k, g]) => {
+    const on = d.genres.includes(k);
+    const b = btn(L(g.name), `${t('tip.styleGenre')}\n${L(g.name)}: ${L(g.tip)}`, () => {
+      if (on) d.genres = d.genres.filter(x => x !== k);
+      else if (d.genres.length >= 3) { $('#style-msg').textContent = t('style.max3'); return; }
+      else d.genres.push(k);
+      $('#style-msg').textContent = ''; drawStyleChips();
+    }, 'chip' + (on ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(on)); return b;
+  }));
+  $('#style-aud').replaceChildren(...Object.entries(AUDIENCES).map(([k, a]) => {
+    const on = d.audience === k;
+    const b = btn(L(a.name), `${t('tip.styleAud')}\n${L(a.name)}: ${L(a.tip)}`, () => { d.audience = on ? '' : k; drawStyleChips(); }, 'chip' + (on ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(on)); return b;
+  }));
+}
+function endStyle() { const j = styleJob; styleJob = null; $('#style-dlg').close(); j?.res(); }
+function sendStyle() {
+  const d = styleJob?.d; if (!d) return;
+  if (!d.genres.length && !d.audience) { $('#style-msg').textContent = t('style.need'); return; }
+  const ts = setting.taste || (setting.taste = newTaste());
+  Object.assign(ts, { genres: [...d.genres], audience: d.audience, mood: $('#style-mood').value.trim(), direction: $('#style-dir').value.trim() });
+  setting.style = $('#style-art').value;
+  if (!synGenres.length) synGenres = [...ts.genres];
+  if (!synAudience) synAudience = ts.audience;
+  renderSetting(); touch();
+  shareStyle(ts); // 기다리지 않는다: 저장은 바로 이어서
+  endStyle();
+}
+// Claude 안: 의견 보내기와 같은 db, styles/<사람 id>/items. 작품 제목과 스타일만
+async function shareStyle(ts) {
+  const st = await fbStore(); if (!st) return;
+  try {
+    const me = st.db.doc('styles/' + st.uid);
+    await me.collection('items').add({ title: doc.title || '', genres: ts.genres, audience: ts.audience, art: oneLine(setting.style).slice(0, 300), mood: ts.mood, direction: ts.direction, lang: prefs.lang, at: Date.now(), ver: VERSION });
+    const snap = await me.get().catch(() => null);
+    await me.set({ last: Date.now(), n: (Number(snap?.exists && snap.data()?.n) || 0) + 1 }).catch(() => { });
+    toast(t('toast.styleShared'));
+  } catch { /* 보기 전용 등: 파일에는 저장됐으니 조용히 넘긴다 */ }
 }
 
 /* ================= 화면: 표 ================= */
@@ -2902,6 +3044,11 @@ async function sendFb() {
 }
 $('#b-fb').onclick = openFb;
 $('#b-sheet').onclick = () => pickImage(openSheetIn);
+$('#style-send').onclick = sendStyle;
+$('#style-close').onclick = endStyle;
+$('#style-keep').onclick = endStyle;
+$('#style-edit').onclick = () => { $('#style-confirm').hidden = true; $('#style-form').hidden = false; fillStyleForm(); };
+$('#style-dlg').addEventListener('cancel', e => { e.preventDefault(); endStyle(); });
 $('#sheet-ok').onclick = sheetOk;
 $('#sheet-cancel').onclick = () => { sheetJob = null; $('#sheet-dlg').close(); };
 $('#sheet-new').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sheetOk(); } });

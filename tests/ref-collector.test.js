@@ -73,6 +73,8 @@ const ANSWER = {
   const ca = await lib.classify(page, { client: fakeClient({ ...ANSWER, audience: 'seinen' }), genres });
   const cb = await lib.classify(page, { client: fakeClient({ ...ANSWER, audience: 'adult' }), genres });
   ok(ca.audience === 'seinen' && cb.audience === '', '독자층: 아는 것만 받는다');
+  const many = await lib.classify(page, { client: fakeClient({ ...ANSWER, genres: ['cyberpunk', 'scifi', 'noir', 'action', 'mecha'] }), genres });
+  ok(many.genres.join() === 'cyberpunk,scifi,noir' && /1~3개/.test(req.system[0].text), '장르는 가장 어울리는 3개까지만 (순서 유지)');
   let refused = '';
   try { await lib.classify(page, { client: fakeClient(ANSWER, 'refusal'), genres }); } catch (e) { refused = e.message; }
   ok(/분류하지 않았/.test(refused), 'Claude가 거절하면 한국어로 알린다');

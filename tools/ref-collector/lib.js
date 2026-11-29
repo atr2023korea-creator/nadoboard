@@ -145,7 +145,7 @@ function systemPrompt(genres, audiences = []) {
     '너는 웹툰 편집기 "나도보드"의 레퍼런스 분류가다. 링크(그림·영상·페이지) 하나를 보고 웹툰 작가가 참고할 점을 분류한다.',
     '모든 글은 한국어로 짧게 쓴다. 단, style.prompt 만 그림 AI에 넣을 영어 낱말 묶음(쉼표로 구분, 15단어 안팎)으로 쓴다.',
     '- title: 이 레퍼런스를 부를 짧은 이름 (원래 제목을 그대로 베끼지 말고 무엇인지 알 수 있게)',
-    '- genres: 아래 장르 중 어울리는 것만 (없으면 빈 배열)',
+    '- genres: 아래 장르 중 가장 어울리는 1~3개를 어울리는 순서대로 (그림만으로 알 수 없으면 빈 배열). 조금이라도 닮은 장르를 다 넣지 않는다',
     ...(audiences.length ? ['- audience: 그림체와 내용으로 보아 어울리는 독자층 하나 (판단하기 어려우면 빈 글자)'] : []),
     '- style: summary 한 줄 요약, line 선, color 색, shading 명암·질감, prompt 영어 그림체 낱말',
     '- mood: 분위기 낱말 2~4개',
@@ -172,13 +172,14 @@ function userContent(link) {
 }
 
 // Claude 답을 다시 확인한다 (장르는 아는 것만, 글자는 다듬기)
+const GENRE_MAX = 3; // 장르는 가장 어울리는 것 몇 개만 (많으면 장르로 거를 때 쓸모가 없다)
 function normalize(raw, genreKeys, audKeys = []) {
   const s = v => (typeof v === 'string' ? v.trim() : '');
   const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
   const st = raw && typeof raw.style === 'object' && raw.style ? raw.style : {};
   return {
     title: s(raw && raw.title),
-    genres: list(raw && raw.genres).filter(k => genreKeys.includes(k)),
+    genres: list(raw && raw.genres).filter(k => genreKeys.includes(k)).slice(0, GENRE_MAX),
     audience: audKeys.includes(s(raw && raw.audience)) ? s(raw.audience) : '',
     style: { summary: s(st.summary), line: s(st.line), color: s(st.color), shading: s(st.shading), prompt: s(st.prompt) },
     mood: list(raw && raw.mood),

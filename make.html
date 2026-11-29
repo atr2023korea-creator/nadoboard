@@ -1,0 +1,192 @@
+<!doctype html>
+<!-- 나도보드 · 만드는 것. 나도콘티(.ndc)·나도보드: 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나도보드 · 만드는 것</title>
+<meta name="description" content="나도보드가 만드는 것: 웹툰 대본·콘티 공개 형식 나도콘티(.ndc), 화이트보드 표 편집기 나도보드, 내 Claude와의 연동.">
+<meta property="og:title" content="나도보드 · 만드는 것">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<meta name="theme-color" content="#f1f4e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244b36'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%23f1f4e9' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="make">
+
+<header class="wrap mast">
+  <a class="brand" href="./" data-i18n="brand" data-tip-key="tip.brand.home"></a>
+  <nav data-i18n-aria="nav.label">
+    <a href="./#start" data-i18n="nav.start" data-tip-key="tip.nav.start"></a>
+    <a href="./#why" data-i18n="nav.why" data-tip-key="tip.nav.why"></a>
+    <a href="make.html" aria-current="page" data-i18n="nav.make" data-tip-key="tip.nav.make"></a>
+    <a href="start.html" data-i18n="nav.install" data-tip-key="tip.nav.install"></a>
+  </nav>
+  <div class="ctrl">
+    <button id="b-lang" class="mini" type="button" data-tip-key="tip.lang"></button>
+    <button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+    <div id="prefs" class="prefs" hidden>
+      <b data-i18n="prefs.h"></b>
+      <label class="row" data-tip-key="tip.prefs.tips">
+        <input type="checkbox" id="p-tips">
+        <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
+      </label>
+      <div class="row lang-row">
+        <span data-i18n="prefs.lang"></span>
+        <span class="seg">
+          <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
+          <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap page-hero">
+    <p class="kicker" data-i18n="mk.kicker"></p>
+    <h1 data-i18n-html="mk.h"></h1>
+    <p data-i18n="mk.lead"></p>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="mk.three.h"></h2>
+    <p class="lead" data-i18n="mk.three.p"></p>
+    <div class="trio">
+      <article><span class="tag">.ndc</span><h3 data-i18n="mk.t1.h"></h3><p data-i18n="mk.t1.p"></p></article>
+      <article><span class="tag">nadoboard.html</span><h3 data-i18n="mk.t2.h"></h3><p data-i18n="mk.t2.p"></p></article>
+      <article><span class="tag">Claude</span><h3 data-i18n="mk.t3.h"></h3><p data-i18n="mk.t3.p"></p></article>
+    </div>
+  </section>
+
+  <section class="wrap block" id="format">
+    <h2 data-i18n="mk.fmt.h"></h2>
+    <p class="lead" data-i18n="mk.fmt.p"></p>
+    <div class="split">
+      <div>
+        <pre class="tree" lang="ko"><code>나도웹툰/  <span class="c">← 작품 폴더 하나 = 작품 하나</span>
+├─ 작품설정.md  <span class="c">← 시놉시스·그림체·세계관·캐릭터</span>
+├─ 구성.md  <span class="c">← 전체 목차 (트리 방식)</span>
+├─ 나도웹툰_1화.ndc  <span class="c">← 화마다 파일 하나</span>
+├─ 나도웹툰_2화.ndc
+└─ assets/  <span class="c">← 그림은 진짜 그림 파일로</span>
+   ├─ 캐릭터_민수.webp
+   └─ 1화_1-1_콘티.webp</code></pre>
+        <pre class="tree" lang="en"><code>MyWebtoon/  <span class="c">← one folder = one work</span>
+├─ setting.md  <span class="c">← synopsis, art style, world, characters</span>
+├─ outline.md  <span class="c">← table of contents (tree method)</span>
+├─ MyWebtoon_ep1.ndc  <span class="c">← one file per episode</span>
+├─ MyWebtoon_ep2.ndc
+└─ assets/  <span class="c">← images as real image files</span>
+   ├─ character_Minsu.webp
+   └─ ep1_1-1_Conti.webp</code></pre>
+        <ul class="feat-list" style="margin-top:20px">
+          <li><b data-i18n="mk.p1.h"></b><span data-i18n="mk.p1.p"></span></li>
+          <li><b data-i18n="mk.p2.h"></b><span data-i18n="mk.p2.p"></span></li>
+          <li><b data-i18n="mk.p3.h"></b><span data-i18n="mk.p3.p"></span></li>
+          <li><b data-i18n="mk.p4.h"></b><span data-i18n-html="mk.p4.p"></span></li>
+        </ul>
+      </div>
+      <div>
+        <p class="h2" style="font-size:19px;font-weight:800;margin-bottom:10px" data-i18n="mk.cells.h"></p>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th data-i18n="mk.cells.c1"></th><th data-i18n="mk.cells.c2"></th><th data-i18n="mk.cells.c3"></th></tr></thead>
+            <tbody>
+              <tr><td data-i18n="cell.conti"></td><td data-i18n="who.artist"></td><td data-i18n="cell.conti.p"></td></tr>
+              <tr><td data-i18n="cell.scene"></td><td data-i18n="who.writer"></td><td data-i18n="cell.scene.p"></td></tr>
+              <tr><td data-i18n="cell.intent"></td><td data-i18n="who.writer"></td><td data-i18n="cell.intent.p"></td></tr>
+              <tr><td data-i18n="cell.dialogue"></td><td data-i18n="who.writer"></td><td data-i18n="cell.dialogue.p"></td></tr>
+              <tr><td data-i18n="cell.refs"></td><td data-i18n="who.anyone"></td><td data-i18n="cell.refs.p"></td></tr>
+              <tr><td data-i18n="cell.prompt"></td><td data-i18n="who.ai"></td><td data-i18n="cell.prompt.p"></td></tr>
+              <tr><td data-i18n="cell.result"></td><td data-i18n="who.aiman"></td><td data-i18n="cell.result.p"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" data-i18n-html="mk.cells.note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap block" id="editor">
+    <h2 data-i18n="mk.ed.h"></h2>
+    <p class="lead" data-i18n="mk.ed.p"></p>
+    <div class="split">
+      <ul class="feat-list">
+        <li><b data-i18n="mk.e1.h"></b><span data-i18n="mk.e1.p"></span></li>
+        <li><b data-i18n="mk.e2.h"></b><span data-i18n="mk.e2.p"></span></li>
+        <li><b data-i18n="mk.e3.h"></b><span data-i18n="mk.e3.p"></span></li>
+        <li><b data-i18n="mk.e4.h"></b><span data-i18n="mk.e4.p"></span></li>
+      </ul>
+      <ul class="feat-list">
+        <li><b data-i18n="mk.e5.h"></b><span data-i18n="mk.e5.p"></span></li>
+        <li><b data-i18n="mk.e6.h"></b><span data-i18n="mk.e6.p"></span></li>
+        <li><b data-i18n="mk.e7.h"></b><span data-i18n="mk.e7.p"></span></li>
+        <li><b data-i18n="mk.e8.h"></b><span data-i18n="mk.e8.p"></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap block" id="claude">
+    <h2 data-i18n="mk.cl.h"></h2>
+    <p class="lead" data-i18n="mk.cl.p"></p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="mk.cl.c1"></th><th data-i18n="mk.cl.c2"></th><th data-i18n="mk.cl.c3"></th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="mk.cl.r1.a"></td><td data-i18n="mk.cl.r1.b"></td><td data-i18n="mk.cl.r1.c"></td></tr>
+          <tr><td data-i18n="mk.cl.r2.a"></td><td data-i18n="mk.cl.r2.b"></td><td data-i18n="mk.cl.r2.c"></td></tr>
+          <tr><td data-i18n="mk.cl.r3.a"></td><td data-i18n="mk.cl.r3.b"></td><td data-i18n="mk.cl.r3.c"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="mk.fl.h"></h2>
+    <p class="lead" data-i18n="mk.fl.p"></p>
+    <ol class="flow-steps">
+      <li><b data-i18n="mk.f1.h"></b><span data-i18n="mk.f1.p"></span></li>
+      <li><b data-i18n="mk.f2.h"></b><span data-i18n="mk.f2.p"></span></li>
+      <li><b data-i18n="mk.f3.h"></b><span data-i18n="mk.f3.p"></span></li>
+      <li><b data-i18n="mk.f4.h"></b><span data-i18n="mk.f4.p"></span></li>
+    </ol>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="mk.rd.h"></h2>
+    <p class="lead" data-i18n="mk.rd.p"></p>
+    <div class="road3">
+      <section><h3><span data-i18n="mk.rd.now"></span><span class="now-tag" data-i18n="mk.rd.tag"></span></h3>
+        <ul><li data-i18n="mk.rd.n1"></li><li data-i18n="mk.rd.n2"></li><li data-i18n="mk.rd.n3"></li></ul></section>
+      <section><h3 data-i18n="mk.rd.next"></h3>
+        <ul><li data-i18n="mk.rd.x1"></li><li data-i18n="mk.rd.x2"></li><li data-i18n="mk.rd.x3"></li><li data-i18n="mk.rd.x4"></li></ul></section>
+      <section><h3 data-i18n="mk.rd.later"></h3>
+        <ul><li data-i18n="mk.rd.l1"></li><li data-i18n="mk.rd.l2"></li><li data-i18n="mk.rd.l3"></li></ul></section>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <div class="next">
+      <div><h2 data-i18n="mk.next.h"></h2><p data-i18n="mk.next.p"></p></div>
+      <a class="cta" href="start.html" data-i18n-html="mk.next.btn" data-tip-key="tip.nav.install"></a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <div class="foot-top">
+    <strong data-i18n="brand"></strong>
+    <span data-i18n="foot.note"></span>
+  </div>
+  <p class="maker" data-i18n="foot.maker"></p>
+  <p class="links">
+    <a href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">GitHub</a>
+    <a href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec" data-i18n="foot.spec"></a>
+  </p>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+<script src="main.js"></script>
+</body>
+</html>

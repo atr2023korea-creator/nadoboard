@@ -58,23 +58,70 @@ body.editing .edit-only{display:inline-block}
 .cut-tools .del{color:#ff9b9b}
 .cut{margin-bottom:28px}
 .cut-id{font-size:11px;color:var(--muted);padding:0 16px 4px}
-.panel img{display:block;width:100%;height:auto;background:#fff}
+.panel img{display:block;width:100%;height:auto;background:#fff;-webkit-user-drag:none;user-select:none}
 .panel.empty{margin:0 12px;min-height:min(70vw,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--soft);border-radius:6px;background:var(--surface);padding:24px 20px;text-align:center}
 .panel.empty .note{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:999px;padding:1px 9px}
 .panel.empty .desc{white-space:pre-line;color:var(--ink);opacity:.85}
-.lines{display:flex;flex-direction:column;gap:10px;padding:14px 16px 0}
-.say{max-width:82%;align-self:flex-start}
-.say.right{align-self:flex-end}
+.lines{display:flex;flex-direction:column;gap:14px;padding:14px 16px 0}
+.say{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start}
+.say.right{align-self:flex-end;align-items:flex-end}
 .say .who{font-size:11px;color:var(--muted);margin:0 10px 2px}
-.say.right .who{text-align:right}
-.bubble{background:var(--bubble);color:var(--bubble-ink);border-radius:20px;padding:10px 16px;white-space:pre-line;position:relative;line-height:1.5}
-.say.thought .bubble{background:var(--thought);border:2px dashed #9aa3b0;border-radius:28px;font-style:italic}
-.say.shout .bubble{font-weight:800;font-size:17px;border-radius:6px;box-shadow:0 0 0 3px var(--bubble-ink) inset}
-.say.whisper .bubble{opacity:.85;font-size:13.5px;border:1.5px dotted #6b7280}
-.say.phone .bubble{border-radius:6px 20px 20px 20px;border:2px solid #6b7280}
-.say.off .bubble{border:2px dashed #6b7280}
-.narr{align-self:stretch;background:var(--narr);color:var(--narr-ink);border-left:3px solid var(--muted);padding:9px 14px;white-space:pre-line;font-size:14px;border-radius:2px}
-.sfx{align-self:center;color:var(--sfx);font-weight:900;font-size:22px;letter-spacing:.06em;transform:rotate(-4deg);text-shadow:2px 2px 0 #000;white-space:pre-line;text-align:center}
+.lines>.narr{align-self:stretch;display:block}
+.lines>.sfx{align-self:center}
+/* 말풍선 모양: 클립 스튜디오의 말풍선 도구 종류를 참고해 새로 그린 SVG. 늘려도 선 굵기는 그대로 */
+.bub{position:relative;display:inline-block;color:var(--bubble-ink);white-space:pre-line;line-height:1.5;text-align:center;--bf:var(--bubble);--bs:#16181b;--bw:2px}
+.bub>.bsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0}
+.bub>.bsvg *{fill:var(--bf);stroke:var(--bs);stroke-width:var(--bw);stroke-linejoin:round}
+.bub>.bsvg .nf{fill:none}
+.bub>.tail{position:absolute;width:26px;height:26px;overflow:visible;z-index:1}
+.bub>.tail *{fill:var(--bf);stroke:var(--bs);stroke-width:var(--bw);stroke-linejoin:round}
+.bub>.tx{position:relative;z-index:2}
+.t-d{left:calc(50% - 13px);top:calc(100% - 5px)}
+.t-dl{left:16%;top:calc(100% - 5px);transform:skewX(-32deg)}
+.t-dr{left:calc(84% - 26px);top:calc(100% - 5px);transform:skewX(32deg)}
+.t-u{left:calc(50% - 13px);top:-21px;transform:rotate(180deg)}
+.t-ul{left:16%;top:-21px;transform:rotate(180deg) skewX(32deg)}
+.t-ur{left:calc(84% - 26px);top:-21px;transform:rotate(180deg) skewX(-32deg)}
+.t-l{left:-21px;top:calc(50% - 13px);transform:rotate(90deg)}
+.t-r{left:calc(100% - 5px);top:calc(50% - 13px);transform:rotate(-90deg)}
+.bub.bold{font-weight:800;font-size:17px;--bw:3px}
+.bub.small{font-size:13.5px}
+.bub.it{font-style:italic}
+.bub.inv{--bf:#121316;--bs:#e8e8e8;color:#f4f4f4}
+.bub.box-n{--bf:var(--narr);--bs:var(--muted);--bw:1px;color:var(--narr-ink);text-align:left;font-size:14px}
+.bub.cap{--bf:rgba(0,0,0,.66);--bs:transparent;color:#fff;font-size:14px}
+.bub.txt{color:#111;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.bub.fx{color:var(--sfx);font-weight:900;font-size:24px;letter-spacing:.06em;transform:rotate(-5deg);text-shadow:2px 2px 0 #000,-1px -1px 0 #000}
+.bub.icy{--bf:#eef6ff;--bs:#5b8fc7}
+.bub.pink{--bf:#fff0f4;--bs:#d14d72}
+.bub.drip-c{--bf:#f3f1ee;--bs:#7a1414}
+/* 그림 위 말풍선 */
+.panel{position:relative}
+.panel>.ov{position:absolute;inset:0;pointer-events:none}
+.ov>.item{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:62%;pointer-events:auto}
+.ov>.item .who{display:none}
+.panel.fixed-h img{height:100%;object-fit:cover}
+.panel.empty.fixed-h{min-height:0}
+.panel.sized{margin-left:auto;margin-right:auto}
+body.editing .item{cursor:pointer}
+body.editing .item,body.editing .rs{user-select:none;-webkit-user-select:none}
+body.editing .ov>.item{cursor:grab;outline:1px dashed var(--accent);outline-offset:3px;touch-action:none}
+.rs{display:none;position:absolute;z-index:3;background:var(--accent);opacity:.7;border-radius:4px;touch-action:none}
+body.editing .rs{display:block}
+.rs-h{left:calc(50% - 28px);bottom:-6px;width:56px;height:10px;cursor:ns-resize}
+.rs-w{right:-6px;top:calc(50% - 28px);width:10px;height:56px;cursor:ew-resize}
+#bub-dlg,#size-dlg{width:min(560px,94vw)}
+.bub-sec{font-size:13px;font-weight:700;margin:4px 0 8px}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:14px;max-height:46vh;overflow:auto;padding:4px}
+.st-btn{display:flex;align-items:center;justify-content:center;min-height:78px;padding:8px 4px;background:#3a3f47}
+.st-btn .bub{font-size:12px;max-width:100%}
+.st-btn .bub.fx{font-size:16px}
+.st-btn.on{outline:2px solid var(--accent);outline-offset:1px}
+.tail-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tail-row button{min-width:42px}
+.tail-row button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.rng{display:grid;grid-template-columns:5.5em 1fr 4.5em;align-items:center;gap:10px;margin-bottom:12px;font-size:14px}
+.rng output{color:var(--muted);text-align:right;font-size:13px}
 .ep-end{text-align:center;padding:40px 16px 20px;color:var(--muted)}
 .ep-end .nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 
@@ -170,6 +217,23 @@ body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
   <div class="dlg-actions"><button id="pick-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
 </dialog>
 
+<dialog id="bub-dlg">
+  <h3 id="bub-h"></h3>
+  <div class="bub-sec" data-i18n="bub.shape"></div>
+  <div id="bub-styles" class="st-grid"></div>
+  <div class="bub-sec" data-i18n="bub.tail"></div>
+  <div id="bub-tails" class="tail-row"></div>
+  <div class="dlg-actions"><button id="bub-place" data-tip-key="tip.place"></button><button id="bub-reset" data-i18n="btn.reset" data-tip-key="tip.bubReset"></button><button id="bub-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="size-dlg">
+  <h3 id="size-h"></h3>
+  <label class="rng"><span data-i18n="size.w"></span><input id="sz-w" type="range" min="30" max="100" step="1" data-tip-key="tip.sz.w"><output id="sz-wv"></output></label>
+  <label class="rng"><span data-i18n="size.hh"></span><input id="sz-h" type="range" min="0" max="300" step="5" data-tip-key="tip.sz.h"><output id="sz-hv"></output></label>
+  <label class="rng"><span data-i18n="size.gap"></span><input id="sz-gap" type="range" min="0" max="400" step="4" data-tip-key="tip.sz.gap"><output id="sz-gapv"></output></label>
+  <div class="dlg-actions"><button id="sz-reset" data-i18n="btn.reset" data-tip-key="tip.sz.reset"></button><button id="size-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
 <dialog id="picker">
   <h3 data-i18n="picker.h"></h3>
   <div id="picker-list"></div>
@@ -234,6 +298,46 @@ const I18N = {
     'edit.h.intent': '#{id} 연출 의도 고치기', 'edit.desc.intent': '독자가 무엇을 느껴야 하나', 'edit.ph.intent': '외롭지만 포기하지 않는 느낌',
     'edit.h.heading': '씬 {n} 제목 고치기', 'edit.desc.heading': '장소 · 시간', 'edit.ph.heading': '원룸 · 새벽 2시',
     'toast.deleted': '#{id} 컷을 지웠어요. 되돌리기(Ctrl+Z)로 살릴 수 있어요', 'toast.undo': '되돌렸어요', 'toast.redo': '다시 했어요',
+    'btn.size': '컷 크기', 'btn.place': '그림 위에 놓기', 'btn.unplace': '그림 아래로 내리기', 'btn.reset': '기본값',
+    'tip.size': '컷 크기\n컷의 폭·높이와 다음 컷까지 여백을 바꿔요. 편집 모드에서 컷 아래·오른쪽 가장자리의 손잡이를 끌어도 돼요.',
+    'tip.rsH': '높이 조절\n끌어서 컷 높이를 바꿔요. 그림은 가운데를 기준으로 잘려요.',
+    'tip.rsW': '폭 조절\n끌어서 컷 폭을 바꿔요. 컷은 가운데에 놓여요.',
+    'tip.item': '말풍선 꾸미기\n누르면 모양·꼬리를 골라요. 그림 위에 놓은 말풍선은 끌어서 옮겨요.',
+    'tip.place': '그림 위에 놓기\n이 말풍선을 그림 위에 올려요. 그다음 끌어서 원하는 자리로 옮겨요.',
+    'tip.unplace': '그림 아래로 내리기\n이 말풍선을 그림 아래 기본 자리로 돌려놓아요.',
+    'tip.bubReset': '기본값\n모양과 꼬리를 대사 종류(보통·속마음·외침…)에 맞는 기본으로 되돌려요.',
+    'tip.tailDir': '꼬리 {d}\n꼬리가 이 방향을 가리켜요. 말하는 사람 쪽으로 두세요.',
+    'tip.tailAuto': '꼬리 자동\n그림 위에서는 아래(↓), 그림 아래에서는 꼬리 없이 보여요.',
+    'tip.tailNone': '꼬리 없음\n꼬리를 숨겨요. 나레이션이나 화면 밖 목소리에 좋아요.',
+    'tail.auto': '자동', 'tail.none': '없음',
+    'bub.h': '#{id} 말풍선 {n} 꾸미기 · {text}', 'bub.shape': '모양 (클립 스튜디오의 말풍선 종류를 참고)', 'bub.tail': '꼬리',
+    'size.h': '#{id} 컷 크기', 'size.w': '폭', 'size.hh': '높이', 'size.gap': '아래 여백', 'size.auto': '자동',
+    'tip.sz.w': '폭\n컷의 폭을 바꿔요 (30~100%). 100%면 화면 폭을 꽉 채워요.',
+    'tip.sz.h': '높이\n폭 대비 높이를 바꿔요. 맨 왼쪽(자동)이면 그림 원래 비율이에요. 그림은 가운데를 기준으로 잘려요.',
+    'tip.sz.gap': '아래 여백\n다음 컷까지의 빈 공간이에요. 넓히면 시간이 흐른 느낌, 좁히면 빠른 전개가 돼요.',
+    'tip.sz.reset': '기본값\n폭 100%, 높이 자동, 여백 기본으로 되돌려요.',
+    'st.round': '둥근', 'tip.st.round': '둥근\n보통 대사. 가장 많이 쓰는 기본 말풍선이에요.',
+    'st.oval': '타원', 'tip.st.oval': '타원\n차분한 대사. 여백이 넉넉한 타원이에요.',
+    'st.box': '네모', 'tip.st.box': '네모\n딱딱한 말투, 기계·시스템 음성, 정보 전달.',
+    'st.soft': '둥근네모', 'tip.st.soft': '둥근네모\n부드러운 설명, 문자 메시지·대화창 느낌.',
+    'st.cloud': '구름', 'tip.st.cloud': '구름\n속마음·생각·상상. 꼬리는 작은 동그라미예요. (속마음 대사의 기본)',
+    'st.burst': '폭발', 'tip.st.burst': '폭발\n외침·고함·놀람. 굵은 글씨. (외침 대사의 기본)',
+    'st.flash': '플래시', 'tip.st.flash': '플래시\n충격·깨달음·강조. 가는 가시가 빽빽해요.',
+    'st.spike': '가시', 'tip.st.spike': '가시\n날카로운 말, 짜증, 긴장된 대사.',
+    'st.wave': '물결', 'tip.st.wave': '물결\n떨리는 목소리, 겁먹음, 몽롱함.',
+    'st.shaky': '떨림', 'tip.st.shaky': '떨림\n손떨림 선. 불안, 추위, 울먹임.',
+    'st.dashed': '점선', 'tip.st.dashed': '점선\n속삭임, 작은 목소리. (속삭임 대사의 기본)',
+    'st.dotted': '작은점', 'tip.st.dotted': '작은점\n아주 작은 소리, 혼잣말, 희미한 목소리.',
+    'st.double': '이중선', 'tip.st.double': '이중선\n화면 밖 목소리, 방송, 확성기. (화면 밖 대사의 기본)',
+    'st.zap': '번개', 'tip.st.zap': '번개\n전화·무전·라디오 너머 목소리. 꼬리도 번개예요. (전화 대사의 기본)',
+    'st.ice': '얼음', 'tip.st.ice': '얼음\n차가운 말투, 냉정한 대사.',
+    'st.heart': '하트', 'tip.st.heart': '하트\n설렘, 애교, 고백.',
+    'st.drip': '흘러내림', 'tip.st.drip': '흘러내림\n공포, 섬뜩함, 귀신.',
+    'st.dark': '검정', 'tip.st.dark': '검정\n악역, 어두운 속마음, 괴물 목소리. 흰 글씨예요.',
+    'st.narr': '나레이션', 'tip.st.narr': '나레이션\n나레이션 상자. 꼬리가 없어요. (나레이션의 기본)',
+    'st.caption': '자막', 'tip.st.caption': '자막\n반투명 띠. 시간·장소 안내, 회상.',
+    'st.plain': '글자만', 'tip.st.plain': '글자만\n테두리 없이 글자만. 작은 혼잣말, 배경 소리.',
+    'st.sfx': '효과음', 'tip.st.sfx': '효과음\n그림 위에 크게 쓰는 효과음 글자. (효과음의 기본)',
     'tip.editScene': '장면 글 고치기\n이 컷에 무엇이 보이는지(장면 칸)를 고쳐요. 그림이 없는 컷의 빈 칸에 보이는 글이에요.',
     'tip.up': '위로 옮기기\n이 컷을 한 칸 위로 옮겨요. 씬의 첫 컷이면 앞 씬의 끝으로 가요. 컷 번호는 자동으로 다시 매겨요.',
     'tip.down': '아래로 옮기기\n이 컷을 한 칸 아래로 옮겨요. 씬의 마지막 컷이면 다음 씬의 처음으로 가요. 컷 번호는 자동으로 다시 매겨요.',
@@ -296,6 +400,46 @@ const I18N = {
     'edit.h.intent': 'Edit intent #{id}', 'edit.desc.intent': 'What should the reader feel?', 'edit.ph.intent': 'Lonely but not giving up',
     'edit.h.heading': 'Edit title of scene {n}', 'edit.desc.heading': 'Place · time', 'edit.ph.heading': 'Studio apartment · 2 a.m.',
     'toast.deleted': 'Deleted cut #{id}. Bring it back with Undo (Ctrl+Z)', 'toast.undo': 'Undone', 'toast.redo': 'Redone',
+    'btn.size': 'Cut size', 'btn.place': 'Place on picture', 'btn.unplace': 'Move below picture', 'btn.reset': 'Default',
+    'tip.size': 'Cut size\nChange the cut width, height and the space before the next cut. In edit mode you can also drag the handles on the bottom and right edges.',
+    'tip.rsH': 'Height\nDrag to change the cut height. The picture is cropped around its center.',
+    'tip.rsW': 'Width\nDrag to change the cut width. The cut stays centered.',
+    'tip.item': 'Style balloon\nPress to choose a shape and tail. Drag balloons placed on the picture to move them.',
+    'tip.place': 'Place on picture\nPuts this balloon on top of the picture. Then drag it where you want.',
+    'tip.unplace': 'Move below picture\nPuts this balloon back in its default place below the picture.',
+    'tip.bubReset': 'Default\nResets the shape and tail to the default for this kind of line (normal, thought, shout…).',
+    'tip.tailDir': 'Tail {d}\nThe tail points this way. Point it at the speaker.',
+    'tip.tailAuto': 'Auto tail\nPoints down (↓) on the picture; no tail below the picture.',
+    'tip.tailNone': 'No tail\nHides the tail. Good for narration or off-screen voices.',
+    'tail.auto': 'Auto', 'tail.none': 'None',
+    'bub.h': 'Style balloon {n} #{id} · {text}', 'bub.shape': 'Shape (based on Clip Studio balloon types)', 'bub.tail': 'Tail',
+    'size.h': 'Cut size #{id}', 'size.w': 'Width', 'size.hh': 'Height', 'size.gap': 'Space below', 'size.auto': 'Auto',
+    'tip.sz.w': 'Width\nCut width (30–100%). 100% fills the screen width.',
+    'tip.sz.h': 'Height\nHeight relative to width. Far left (auto) keeps the picture\'s own ratio. The picture is cropped around its center.',
+    'tip.sz.gap': 'Space below\nEmpty space before the next cut. More space feels like time passing; less feels fast.',
+    'tip.sz.reset': 'Default\nBack to 100% width, auto height and the default space.',
+    'st.round': 'Round', 'tip.st.round': 'Round\nOrdinary dialogue. The most common default balloon.',
+    'st.oval': 'Oval', 'tip.st.oval': 'Oval\nCalm dialogue. A roomy ellipse.',
+    'st.box': 'Box', 'tip.st.box': 'Box\nStiff speech, machine or system voices, information.',
+    'st.soft': 'Soft box', 'tip.st.soft': 'Soft box\nGentle explanations, a text-message feel.',
+    'st.cloud': 'Cloud', 'tip.st.cloud': 'Cloud\nInner thoughts, imagination. The tail is little circles. (Default for thoughts)',
+    'st.burst': 'Burst', 'tip.st.burst': 'Burst\nShouting, yelling, surprise. Bold text. (Default for shouts)',
+    'st.flash': 'Flash', 'tip.st.flash': 'Flash\nShock, realization, emphasis. Dense thin spikes.',
+    'st.spike': 'Spiky', 'tip.st.spike': 'Spiky\nSharp words, irritation, tense lines.',
+    'st.wave': 'Wavy', 'tip.st.wave': 'Wavy\nTrembling voice, fear, dreaminess.',
+    'st.shaky': 'Shaky', 'tip.st.shaky': 'Shaky\nA hand-drawn wobbly line. Anxiety, cold, tearful.',
+    'st.dashed': 'Dashed', 'tip.st.dashed': 'Dashed\nWhispers, a small voice. (Default for whispers)',
+    'st.dotted': 'Dotted', 'tip.st.dotted': 'Dotted\nVery quiet sounds, mumbling, a faint voice.',
+    'st.double': 'Double', 'tip.st.double': 'Double\nOff-screen voices, broadcasts, loudspeakers. (Default for off-screen)',
+    'st.zap': 'Zap', 'tip.st.zap': 'Zap\nVoices over phone, radio or walkie-talkie. The tail is a bolt. (Default for phone)',
+    'st.ice': 'Ice', 'tip.st.ice': 'Ice\nCold, icy remarks.',
+    'st.heart': 'Heart', 'tip.st.heart': 'Heart\nFlutters, cuteness, confessions.',
+    'st.drip': 'Drip', 'tip.st.drip': 'Drip\nHorror, creepiness, ghosts.',
+    'st.dark': 'Dark', 'tip.st.dark': 'Dark\nVillains, dark thoughts, monster voices. White text.',
+    'st.narr': 'Narration', 'tip.st.narr': 'Narration\nA narration box without a tail. (Default for narration)',
+    'st.caption': 'Caption', 'tip.st.caption': 'Caption\nA translucent strip. Time and place, flashbacks.',
+    'st.plain': 'Text only', 'tip.st.plain': 'Text only\nJust text, no border. Small mutters, background chatter.',
+    'st.sfx': 'SFX', 'tip.st.sfx': 'SFX\nBig sound-effect lettering over the art. (Default for SFX)',
     'tip.editScene': 'Edit scene text\nEdit what we see in this cut (the Scene field). This is the text shown in empty panels.',
     'tip.up': 'Move up\nMoves this cut up one place. The first cut of a scene goes to the end of the previous scene. Cut numbers are renumbered automatically.',
     'tip.down': 'Move down\nMoves this cut down one place. The last cut of a scene goes to the start of the next scene. Cut numbers are renumbered automatically.',
@@ -347,6 +491,7 @@ const HEAD_KEY = {
   '연출 의도': 'intent', '연출': 'intent', 'intent': 'intent',
   '대사': 'dialogue', '대사(효과음)': 'dialogue', 'dialogue': 'dialogue',
   '결과': 'results', 'result': 'results', 'results': 'results',
+  '칸': 'panel', 'panel': 'panel',
 };
 const FILE_RE = /\.ndc$/i;
 const IMG_MD_RE = /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))\)/;
@@ -403,7 +548,7 @@ function parseNdc(text) {
     if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) {
       done(i);
       if (!scene) { scene = { heading: '', cuts: [], h: -1 }; d.scenes.push(scene); }
-      cut = { sketch: '', scene: '', intent: '', dialogue: '', results: [], at: [i, i + 1], f: {}, order: [] }; scene.cuts.push(cut); return;
+      cut = { sketch: '', scene: '', intent: '', dialogue: '', panel: '', results: [], at: [i, i + 1], f: {}, order: [] }; scene.cuts.push(cut); return;
     }
     if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(i); field = HEAD_KEY[m[1].toLowerCase()] || null; fh = i; buf = []; cut.order.push([FIELD_ORDER(m[1]), i]); return; }
     if (/^\s*<!--.*-->\s*$/.test(line)) return;
@@ -414,7 +559,7 @@ function parseNdc(text) {
   return d;
 }
 // 칸 순서 (NDC-SPEC): 콘티 → 장면 → 연출 의도 → 대사 → 레퍼런스 → 프롬프트 → 결과. 모르는 칸은 맨 뒤
-const ORDER_KEYS = ['sketch', 'scene', 'intent', 'dialogue', 'refs', 'prompt', 'results'];
+const ORDER_KEYS = ['sketch', 'scene', 'intent', 'dialogue', 'panel', 'refs', 'prompt', 'results'];
 function FIELD_ORDER(head) {
   const h = head.toLowerCase();
   const k = HEAD_KEY[h] || ({ '레퍼런스': 'refs', 'references': 'refs', 'reference': 'refs', '프롬프트': 'prompt', 'prompt': 'prompt' })[h];
@@ -556,7 +701,7 @@ function applyText(ep, text) {
   const y = scrollY; renderEp(); scrollTo(0, y);
 }
 // 고칠 수 있는 글 칸과 새로 만들 때 쓰는 칸 이름 (파일 언어대로)
-const EDIT_HEADS = { scene: ['장면', 'Scene'], intent: ['연출 의도', 'Intent'], dialogue: ['대사', 'Dialogue'] };
+const EDIT_HEADS = { scene: ['장면', 'Scene'], intent: ['연출 의도', 'Intent'], dialogue: ['대사', 'Dialogue'], panel: ['칸', 'Panel'] };
 // 글 칸(장면·대사)을 바꾼다. 비우면 칸을 제목째 지우고, 없던 칸은 칸 순서에 맞는 자리에 넣는다
 function setField(ep, si, ci, key, value) {
   const cut = ep.doc.scenes[si].cuts[ci], lines = ep.text.split('\n');
@@ -745,29 +890,164 @@ function fillEpSel() {
   s.replaceChildren(...work.eps.map((e, i) => el('option', { value: String(i) }, epLabel(e))));
   s.value = String(cur);
 }
-function renderLines(text) {
-  const box = el('div', { class: 'lines' });
-  const speakers = [];
-  for (const line of text.split('\n')) {
-    if (!line.trim()) continue;
-    const p = parseLine(line);
-    if (p.type === 'sfx') box.append(el('div', { class: 'sfx' }, p.text));
-    else if (p.type === 'narr') box.append(el('div', { class: 'narr' }, p.text));
-    else {
-      // 처음 나온 사람은 왼쪽, 두 번째 사람은 오른쪽 … 번갈아
-      if (!speakers.includes(p.who)) speakers.push(p.who);
-      const side = speakers.indexOf(p.who) % 2 ? ' right' : '';
-      box.append(el('div', { class: `say${side}${p.kind ? ' ' + p.kind : ''}` }, el('div', { class: 'who' }, p.who), el('div', { class: 'bubble' }, p.text)));
+/* ================= 말풍선 모양 (클립 스튜디오의 말풍선 도구 종류를 참고해 새로 그림) =================
+   모양은 0~100 상자 안의 SVG를 글 크기에 맞춰 늘린다. 선 굵기는 그대로(non-scaling-stroke) */
+const NS = 'vector-effect="non-scaling-stroke"';
+function rng(seed) { let v = seed; return () => ((v = (v * 16807) % 2147483647) / 2147483647); }
+function polar(n, rf) { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 - Math.PI / 2, r = rf(i, a); pts.push([50 + 49 * r * Math.cos(a), 50 + 48 * r * Math.sin(a)]); } return pts; }
+const f1 = v => v.toFixed(1);
+const poly = pts => `<path ${NS} d="M${pts.map(([x, y]) => f1(x) + ' ' + f1(y)).join('L')}Z"/>`;
+function cloudPath(n) {
+  const pts = polar(n, () => .86);
+  let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % n], cx = 50 + ((x1 + x2) / 2 - 50) * 1.36, cy = 50 + ((y1 + y2) / 2 - 50) * 1.36;
+    d += `Q${f1(cx)} ${f1(cy)} ${f1(x2)} ${f1(y2)}`;
+  }
+  return `<path ${NS} d="${d}Z"/>`;
+}
+function zapPath() {
+  const pts = [];
+  for (let i = 0; i <= 8; i++) pts.push([2 + i * 12, i % 2 ? 8 : 2]);
+  for (let j = 1; j < 4; j++) pts.push([j % 2 ? 92 : 98, 2 + j * 24]);
+  for (let i = 8; i >= 0; i--) pts.push([2 + i * 12, i % 2 ? 92 : 98]);
+  for (let j = 3; j > 0; j--) pts.push([j % 2 ? 8 : 2, 2 + j * 24]);
+  return poly(pts);
+}
+// id: [그리기, 안쪽 여백(위 옆 [아래]), 꼬리 종류, 글자 모양 class]
+const STYLES = {
+  round: [() => `<rect ${NS} x="1" y="1" width="98" height="98" rx="34" ry="46"/>`, [11, 20]],
+  oval: [() => `<ellipse ${NS} cx="50" cy="50" rx="49" ry="48"/>`, [16, 26]],
+  box: [() => `<rect ${NS} x="1" y="1" width="98" height="98"/>`, [10, 14]],
+  soft: [() => `<rect ${NS} x="1" y="1" width="98" height="98" rx="10" ry="16"/>`, [10, 16]],
+  cloud: [() => cloudPath(11), [24, 32], 'dots', 'it'],
+  burst: [() => { const r = rng(9); r(); return poly(polar(18, i => i % 2 ? .6 + r() * .12 : .9 + r() * .1)); }, [28, 36], 'tri', 'bold'],
+  flash: [() => poly(polar(72, i => i % 2 ? .82 : 1)), [24, 32], 'none', 'bold'],
+  spike: [() => poly(polar(30, i => i % 2 ? .85 : 1)), [20, 28]],
+  wave: [() => poly(polar(144, (i, a) => .92 + .06 * Math.sin(a * 18))), [18, 26]],
+  shaky: [() => { const r = rng(13); r(); return poly(polar(56, () => .95 + (r() - .5) * .08)); }, [16, 24]],
+  dashed: [() => `<ellipse ${NS} cx="50" cy="50" rx="49" ry="48" stroke-dasharray="7 5"/>`, [16, 26], 'tri', 'small'],
+  dotted: [() => `<ellipse ${NS} cx="50" cy="50" rx="49" ry="48" stroke-dasharray="0.5 4.5" stroke-linecap="round"/>`, [16, 26], 'tri', 'small'],
+  double: [() => `<rect ${NS} x="1" y="1" width="98" height="98" rx="16" ry="22"/><rect ${NS} class="nf" x="6" y="10" width="88" height="80" rx="11" ry="15"/>`, [17, 24]],
+  zap: [zapPath, [16, 22], 'zap'],
+  ice: [() => { const r = rng(5); r(); return poly(polar(9, () => .78 + r() * .22)); }, [22, 30], 'tri', 'icy'],
+  heart: [() => `<path ${NS} d="M50 97C20 75 1 57 1 31C1 13 15 2 29 2C40 2 47 9 50 18C53 9 60 2 71 2C85 2 99 13 99 31C99 57 80 75 50 97Z"/>`, [16, 26, 34], 'none', 'pink'],
+  drip: [() => `<path ${NS} d="M8 2H92Q98 2 98 10V68Q98 76 90 76H80Q76 76 76 85Q76 97 70 97Q64 97 64 85Q64 76 58 76H40Q36 76 36 90Q36 99 30 99Q24 99 24 89Q24 76 18 76H10Q2 76 2 68V10Q2 2 8 2Z"/>`, [10, 18, 30], 'none', 'drip-c'],
+  dark: [() => `<rect ${NS} x="1" y="1" width="98" height="98" rx="12" ry="18"/>`, [11, 18], 'tri', 'inv'],
+  narr: [() => `<rect ${NS} x="0" y="0" width="100" height="100"/>`, [9, 14], 'none', 'box-n'],
+  caption: [() => `<rect x="0" y="0" width="100" height="100"/>`, [7, 14], 'none', 'cap'],
+  plain: [() => '', [2, 4], 'none', 'txt'],
+  sfx: [() => '', [2, 4], 'none', 'fx'],
+};
+const STYLE_IDS = Object.keys(STYLES);
+const TAILS = { '↙': 't-dl', '↓': 't-d', '↘': 't-dr', '←': 't-l', '→': 't-r', '↖': 't-ul', '↑': 't-u', '↗': 't-ur' };
+const TAIL_SVG = {
+  tri: `<path ${NS} d="M2 0L13 25L24 0"/>`,
+  dots: `<circle ${NS} cx="12" cy="9" r="6"/><circle ${NS} cx="15" cy="21" r="3.5"/>`,
+  zap: `<path ${NS} d="M4 0L17 9L10 12L22 26L3 13L10 10L1 0"/>`,
+};
+const svgCache = {};
+// 파일의 모양 이름: 한국어(원본) 또는 영어 id 둘 다 읽는다
+function styleId(tok) { const k = String(tok).toLowerCase(); return STYLE_IDS.find(id => id === k || I18N.ko['st.' + id] === tok || I18N.en['st.' + id].toLowerCase() === k) || null; }
+function defaultStyle(p) { return p.type === 'sfx' ? 'sfx' : p.type === 'narr' ? 'narr' : ({ thought: 'cloud', shout: 'burst', whisper: 'dashed', phone: 'zap', off: 'double' })[p.kind] || 'round'; }
+function bubbleBox(text, st, tail) {
+  const [draw, pad, tk = 'tri', cls] = STYLES[st] || STYLES.round;
+  const b = el('div', { class: `bub st-${st}${cls ? ' ' + cls : ''}` });
+  b.style.padding = `${pad[0]}px ${pad[1]}px ${pad[2] ?? pad[0]}px`;
+  const shape = svgCache[st] ??= draw();
+  if (shape) b.insertAdjacentHTML('beforeend', `<svg class="bsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${shape}</svg>`);
+  if (tail && TAILS[tail] && tk !== 'none') b.insertAdjacentHTML('beforeend', `<svg class="tail ${TAILS[tail]}" viewBox="0 0 26 26" aria-hidden="true">${TAIL_SVG[tk]}</svg>`);
+  b.append(el('span', { class: 'tx' }, text));
+  return b;
+}
+
+/* ================= #### 칸: 컷 크기·여백·말풍선 자리 (NDC v0.3 제안, 모르는 칸이라 옛 프로그램은 무시) =================
+   - 크기: 폭% [높이(폭 대비 %)]   - 여백: 다음 컷까지 px   - 말풍선 N: 가로% 세로% [모양] [꼬리]  (N = 대사 N번째 줄) */
+const NUM = /^-?\d+(\.\d+)?$/;
+const TAIL_TOKENS = [...Object.keys(TAILS), '·'];
+function parsePanel(text) {
+  const lay = { w: null, h: null, gap: null, b: {} };
+  for (const l of String(text || '').split('\n')) {
+    let m;
+    if ((m = /^\s*[-*]\s*(?:크기|size)\s*[:：]\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?/i.exec(l))) { lay.w = +m[1]; lay.h = m[2] ? +m[2] : null; }
+    else if ((m = /^\s*[-*]\s*(?:여백|gap)\s*[:：]\s*(\d+)/i.exec(l))) lay.gap = +m[1];
+    else if ((m = /^\s*[-*]\s*(?:말풍선|bubble)\s*(\d+)\s*[:：]\s*(.*)$/i.exec(l))) {
+      const b = { x: null, y: null, st: null, tail: null }, tk = m[2].trim().split(/\s+/).filter(Boolean);
+      if (tk.length >= 2 && NUM.test(tk[0]) && NUM.test(tk[1])) { b.x = +tk.shift(); b.y = +tk.shift(); }
+      for (const k of tk) { if (TAIL_TOKENS.includes(k)) b.tail = k; else b.st = styleId(k) || b.st; }
+      lay.b[+m[1]] = b;
     }
+  }
+  return lay;
+}
+function serializePanel(lay, en) {
+  const out = [], W = en ? ['Size', 'Gap', 'Bubble'] : ['크기', '여백', '말풍선'];
+  const w = lay.w && lay.w < 100 ? Math.round(lay.w) : null, h = lay.h ? Math.round(lay.h) : null;
+  if (w || h) out.push(`- ${W[0]}: ${w || 100}${h ? ' ' + h : ''}`);
+  if (lay.gap != null) out.push(`- ${W[1]}: ${Math.round(lay.gap)}`);
+  for (const n of Object.keys(lay.b).map(Number).sort((a, b) => a - b)) {
+    const b = lay.b[n], tk = [];
+    if (b.x != null) tk.push(Math.round(b.x), Math.round(b.y));
+    if (b.st) tk.push(en ? b.st : I18N.ko['st.' + b.st]);
+    if (b.tail) tk.push(b.tail);
+    if (tk.length) out.push(`- ${W[2]} ${n}: ${tk.join(' ')}`);
+  }
+  return out.join('\n');
+}
+function updatePanel(ep, si, ci, fn) {
+  const lay = parsePanel(ep.doc.scenes[si].cuts[ci].panel);
+  fn(lay);
+  setField(ep, si, ci, 'panel', serializePanel(lay, isEn(ep)));
+}
+// 말풍선을 그림 위 (x, y)%에 놓는다. x가 null이면 그림 아래(기본 자리)로 내린다
+function placeBubble(ep, si, ci, n, x, y) {
+  updatePanel(ep, si, ci, lay => { const b = lay.b[n] ||= {}; if (x == null) b.x = b.y = null; else { b.x = Math.round(Math.min(100, Math.max(0, x))); b.y = Math.round(Math.min(100, Math.max(0, y))); } });
+}
+// 모양·꼬리를 바꾼다. undefined는 그대로, null은 기본으로
+function styleBubble(ep, si, ci, n, st, tail) {
+  updatePanel(ep, si, ci, lay => { const b = lay.b[n] ||= {}; if (st !== undefined) b.st = st; if (tail !== undefined) b.tail = tail; });
+}
+function setSize(ep, si, ci, v) { updatePanel(ep, si, ci, lay => Object.assign(lay, v)); }
+
+/* ================= 그리기 ================= */
+function lineItems(text) { return text.split('\n').filter(l => l.trim()).map(parseLine); }
+function itemEl(p, n, b, onPanel) {
+  const st = b?.st || defaultStyle(p);
+  const tail = b?.tail || (onPanel && p.type === 'say' ? '↓' : null);
+  const box = bubbleBox(p.text, st, tail);
+  let node;
+  if (p.type === 'say') { box.classList.add('bubble'); node = el('div', { class: `say${p.kind ? ' ' + p.kind : ''}` }, el('div', { class: 'who' }, p.who), box); }
+  else { box.classList.add(p.type); node = box; }
+  node.classList.add('item'); node.dataset.n = String(n);
+  if (document.body.classList.contains('editing')) node.dataset.tip = t('tip.item');
+  return node;
+}
+// 그림 아래 대사들: 처음 나온 사람은 왼쪽, 두 번째 사람은 오른쪽 … 번갈아
+function renderLines(list) {
+  const box = el('div', { class: 'lines' }), speakers = [];
+  for (const [p, n, b] of list) {
+    const node = itemEl(p, n, b, false);
+    if (p.type === 'say') { if (!speakers.includes(p.who)) speakers.push(p.who); if (speakers.indexOf(p.who) % 2) node.classList.add('right'); }
+    box.append(node);
   }
   return box.children.length ? box : null;
 }
 function renderCut(c, si, ci) {
   const id = `${si + 1}-${ci + 1}`;
-  const path = cutImage(c), src = srcOf(path);
+  const path = cutImage(c), src = srcOf(path), lay = parsePanel(c.panel);
   const panel = el('div', { class: 'panel' + (src ? '' : ' empty') });
-  if (src) panel.append(el('img', { src, alt: c.scene || id, loading: 'lazy', decoding: 'async' }));
+  if (src) panel.append(el('img', { src, alt: c.scene || id, loading: 'lazy', decoding: 'async', draggable: false }));
   else panel.append(el('span', { class: 'note' }, t('cut.noImg')), c.scene ? el('div', { class: 'desc' }, c.scene) : null);
+  if (lay.w && lay.w < 100) { panel.classList.add('sized'); panel.style.width = `calc(${lay.w}% - ${src ? 0 : 24}px)`; }
+  if (lay.h) { panel.classList.add('fixed-h'); panel.style.aspectRatio = `100 / ${lay.h}`; }
+  const ov = el('div', { class: 'ov' }), below = [];
+  lineItems(c.dialogue).forEach((p, i) => {
+    const n = i + 1, b = lay.b[n];
+    if (b && b.x != null) { const node = itemEl(p, n, b, true); node.style.left = b.x + '%'; node.style.top = b.y + '%'; ov.append(node); }
+    else below.push([p, n, b]);
+  });
+  if (ov.children.length) panel.append(ov);
+  panel.append(el('div', { class: 'rs rs-h', 'data-tip': t('tip.rsH') }), el('div', { class: 'rs rs-w', 'data-tip': t('tip.rsW') }));
   const ep = work.eps[cur];
   const tools = el('div', { class: 'cut-tools' },
     navBtn('btn.editDlg', 'tip.editDlg', () => editField(si, ci, 'dialogue')),
@@ -775,12 +1055,15 @@ function renderCut(c, si, ci) {
     navBtn('btn.editIntent', 'tip.editIntent', () => editField(si, ci, 'intent')));
   const n = candidates(c).length;
   if (n > 1) tools.append(navBtn('btn.pickImg', 'tip.pickImg', () => pickImage(si, ci), '', { n }));
+  tools.append(navBtn('btn.size', 'tip.size', () => sizeDialog(si, ci)));
   const up = navBtn('btn.up', 'tip.up', () => moveCut(ep, si, ci, -1), 'mv'), down = navBtn('btn.down', 'tip.down', () => moveCut(ep, si, ci, 1), 'mv');
   up.disabled = !canMove(ep, si, ci, -1); down.disabled = !canMove(ep, si, ci, 1);
   const del = navBtn('btn.delCut', 'tip.delCut', () => deleteCut(ep, si, ci), 'del');
   del.disabled = !canDelete(ep);
   tools.append(up, down, del);
-  return el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, c.dialogue.trim() ? renderLines(c.dialogue) : null, tools);
+  const sec = el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, renderLines(below), tools);
+  if (lay.gap != null) sec.style.marginBottom = lay.gap + 'px';
+  return sec;
 }
 function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: 'button', class: cls, 'data-tip': t(tip) }, t(key, vars)); b.onclick = on; return b; }
 function renderEp() {
@@ -806,12 +1089,107 @@ function showEp(i) {
   renderEp(); scrollTo(0, 0);
 }
 
+/* ================= 말풍선 꾸미기 창 ================= */
+let bubAt = null;   // [si, ci, n]
+function cutIdx(cutEl) { return cutEl.dataset.cut.split('-').map(v => v - 1); }
+function bubbleDialog(si, ci, n) { bubAt = [si, ci, n]; fillBubbleDlg(); if (!$('#bub-dlg').open) $('#bub-dlg').showModal(); }
+function fillBubbleDlg() {
+  const [si, ci, n] = bubAt, ep = work.eps[cur], cut = ep.doc.scenes[si]?.cuts[ci];
+  if (!cut) return $('#bub-dlg').close();
+  const p = lineItems(cut.dialogue)[n - 1]; if (!p) return $('#bub-dlg').close();
+  const b = parsePanel(cut.panel).b[n] || {}, st = b.st || defaultStyle(p), placed = b.x != null;
+  $('#bub-h').textContent = t('bub.h', { id: `${si + 1}-${ci + 1}`, n, text: p.text.length > 14 ? p.text.slice(0, 14) + '…' : p.text });
+  $('#bub-styles').replaceChildren(...STYLE_IDS.map(id => {
+    const btn = el('button', { type: 'button', class: 'st-btn' + (id === st ? ' on' : ''), 'data-tip': t('tip.st.' + id), 'data-st': id }, bubbleBox(t('st.' + id), id, null));
+    btn.onclick = () => { styleBubble(ep, si, ci, n, id === defaultStyle(p) ? null : id); fillBubbleDlg(); };
+    return btn;
+  }));
+  const tails = [['auto', t('tail.auto'), t('tip.tailAuto')], ...Object.keys(TAILS).map(d => [d, d, t('tip.tailDir', { d })]), ['·', t('tail.none'), t('tip.tailNone')]];
+  const cur_ = b.tail || 'auto';
+  $('#bub-tails').replaceChildren(...tails.map(([v, label, tip]) => {
+    const btn = el('button', { type: 'button', class: v === cur_ ? 'on' : '', 'data-tip': tip }, label);
+    btn.onclick = () => { styleBubble(ep, si, ci, n, undefined, v === 'auto' ? null : v); fillBubbleDlg(); };
+    return btn;
+  }));
+  const pl = $('#bub-place');
+  pl.textContent = t(placed ? 'btn.unplace' : 'btn.place'); pl.dataset.tip = t(placed ? 'tip.unplace' : 'tip.place');
+  pl.onclick = () => { placed ? placeBubble(ep, si, ci, n, null) : placeBubble(ep, si, ci, n, 25 + ((n - 1) % 3) * 25, 14 + ((n - 1) % 4) * 22); fillBubbleDlg(); };
+  $('#bub-reset').onclick = () => { styleBubble(ep, si, ci, n, null, null); fillBubbleDlg(); };
+}
+/* ================= 컷 크기 창 ================= */
+let sizeAt = null;
+function sizeDialog(si, ci) {
+  sizeAt = [si, ci];
+  const lay = parsePanel(work.eps[cur].doc.scenes[si].cuts[ci].panel);
+  $('#size-h').textContent = t('size.h', { id: `${si + 1}-${ci + 1}` });
+  $('#sz-w').value = lay.w || 100; $('#sz-h').value = lay.h || 0; $('#sz-gap').value = lay.gap ?? 28;
+  showSizeVals();
+  if (!$('#size-dlg').open) $('#size-dlg').showModal();
+}
+function sizeVals() { const w = +$('#sz-w').value, h = +$('#sz-h').value, g = +$('#sz-gap').value; return { w: w >= 100 ? null : w, h: h || null, gap: g }; }
+function showSizeVals() {
+  const v = sizeVals();
+  $('#sz-wv').textContent = (v.w || 100) + '%'; $('#sz-hv').textContent = v.h ? v.h + '%' : t('size.auto'); $('#sz-gapv').textContent = v.gap + 'px';
+}
+// 끌거나 밀 때는 화면만 바로 바꾸고(미리 보기), 손을 떼면 파일에 넣는다
+function previewSize() {
+  showSizeVals();
+  const v = sizeVals(), sec = document.querySelector(`[data-cut="${sizeAt[0] + 1}-${sizeAt[1] + 1}"]`); if (!sec) return;
+  const pn = sec.querySelector('.panel'), img = !pn.classList.contains('empty');
+  pn.classList.toggle('sized', !!v.w); pn.style.width = v.w ? `calc(${v.w}% - ${img ? 0 : 24}px)` : '';
+  pn.classList.toggle('fixed-h', !!v.h); pn.style.aspectRatio = v.h ? `100 / ${v.h}` : '';
+  sec.style.marginBottom = v.gap + 'px';
+}
+function commitSize() { const v = sizeVals(); setSize(work.eps[cur], sizeAt[0], sizeAt[1], { ...v, gap: v.gap === 28 ? null : v.gap }); }
+/* ================= 끌기: 그림 위 말풍선 옮기기, 컷 높이·폭 ================= */
+let drag = null, dragMoved = false;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+$('#strip').addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('editing')) return;
+  const rs = e.target.closest('.rs'), it = e.target.closest('.ov > .item');
+  if (!rs && !it) return;
+  const panel = e.target.closest('.panel');
+  drag = { kind: rs ? (rs.classList.contains('rs-h') ? 'h' : 'w') : 'b', el: it, panel, cutEl: panel.closest('.cut'), x0: e.clientX, y0: e.clientY, r: panel.getBoundingClientRect(), sw: $('#strip').getBoundingClientRect().width || 1 };
+  dragMoved = false;
+  e.preventDefault();   // 브라우저 기본 끌기(글자 고르기·그림 끌기)를 막는다
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0, r = drag.r;
+  if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+  if (!dragMoved || !r.width) return;
+  e.preventDefault();
+  if (drag.kind === 'b') { drag.x = clamp((e.clientX - r.left) / r.width * 100, 0, 100); drag.y = clamp((e.clientY - r.top) / r.height * 100, 0, 100); drag.el.style.left = drag.x + '%'; drag.el.style.top = drag.y + '%'; }
+  else if (drag.kind === 'h') { drag.v = clamp(Math.round((r.height + dy) / r.width * 100), 20, 400); drag.panel.classList.add('fixed-h'); drag.panel.style.aspectRatio = `100 / ${drag.v}`; }
+  else { drag.v = clamp(Math.round((r.width + dx * 2) / drag.sw * 100), 30, 100); drag.panel.classList.add('sized'); drag.panel.style.width = drag.v + '%'; }
+}, { passive: false });
+addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!dragMoved || d.x == null && d.v == null) return;
+  const [si, ci] = cutIdx(d.cutEl), ep = work.eps[cur];
+  if (d.kind === 'b') placeBubble(ep, si, ci, +d.el.dataset.n, d.x, d.y);
+  else setSize(ep, si, ci, d.kind === 'h' ? { h: d.v } : { w: d.v >= 100 ? null : d.v });
+  setTimeout(() => { dragMoved = false; }, 0);
+});
+// 편집 모드에서 말풍선을 누르면 꾸미기 창 (끌었을 때는 열지 않음)
+$('#strip').addEventListener('click', e => {
+  if (!document.body.classList.contains('editing') || dragMoved) return;
+  const it = e.target.closest('.item'); if (!it) return;
+  const [si, ci] = cutIdx(it.closest('.cut'));
+  bubbleDialog(si, ci, +it.dataset.n);
+});
+
 /* ================= 버튼 ================= */
 $('#b-open').onclick = () => { if ($('#start').hidden) $('#open-dlg').showModal(); else $('#b-open-folder').focus(); };
 $('#b-open-folder').onclick = $('#b-open-folder2').onclick = () => { $('#open-dlg').close(); openFolder(); };
 $('#b-open-zip').onclick = $('#b-open-zip2').onclick = () => { $('#open-dlg').close(); $('#zip-in').click(); };
 $('#open-cancel').onclick = () => $('#open-dlg').close();
-$('#b-edit').onclick = () => { const on = !document.body.classList.contains('editing'); document.body.classList.toggle('editing', on); $('#b-edit').setAttribute('aria-pressed', String(on)); };
+$('#b-edit').onclick = () => { const on = !document.body.classList.contains('editing'); document.body.classList.toggle('editing', on); $('#b-edit').setAttribute('aria-pressed', String(on)); const y = scrollY; renderEp(); scrollTo(0, y); };
+$('#bub-close').onclick = () => $('#bub-dlg').close();
+$('#size-close').onclick = () => $('#size-dlg').close();
+for (const id of ['#sz-w', '#sz-h', '#sz-gap']) { $(id).oninput = previewSize; $(id).onchange = commitSize; }
+$('#sz-reset').onclick = () => { setSize(work.eps[cur], sizeAt[0], sizeAt[1], { w: null, h: null, gap: null }); sizeDialog(...sizeAt); };
 $('#b-save').onclick = saveAll;
 $('#b-undo').onclick = undo;
 $('#b-redo').onclick = redo;

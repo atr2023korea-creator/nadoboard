@@ -1,0 +1,183 @@
+// 나도그림(.ndx): 엔진(ndx-core.js), 벡터 펜 화면(pen.html), 편집기 연결
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const JSZip = require('jszip');
+const NDX = require('../ndx-core.js');
+const ROOT = path.join(__dirname, '..');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
+// 시험 환경 전용: Node용 JSZip이 브라우저 Blob을 다루게 (claude-artifact.test.js와 같은 방법)
+function zipShim() {
+  const Z = function () { return new JSZip(); };
+  const z = Object.assign(Z, JSZip);
+  z.loadAsync = async (data, o) => {
+    if (data && typeof data.arrayBuffer === 'function') data = await data.arrayBuffer();
+    const zip = await JSZip.loadAsync(data, o);
+    for (const e of Object.values(zip.files)) { const a = e.async.bind(e); e.async = t => t === 'blob' ? a('arraybuffer').then(b => new Blob([b])) : a(t); }
+    return zip;
+  };
+  return z;
+}
+function patchZip() {
+  const P = JSZip.prototype, file = P.file, gen = P.generateAsync;
+  P.file = function (name, data, o) { if (arguments.length < 2) return file.apply(this, arguments); if (data && typeof data === 'object' && typeof data.arrayBuffer === 'function') data = data.arrayBuffer(); return file.call(this, name, data, o); };
+  P.generateAsync = function (o, cb) { if (o && o.type === 'blob') return gen.call(this, { ...o, type: 'arraybuffer' }, cb).then(b => new Blob([b], { type: o.mimeType || 'application/zip' })); return gen.call(this, o, cb); };
+}
+patchZip();
+
+(async () => {
+  /* ===== 1. 엔진: 획 데이터 ===== */
+  const text = 'ndxs 0.1\ncanvas 800 1000\n# 주석\ns gpen #1a1a1a : 120.53,88,0.123 121.8,90.2,0.31@16\ns pencil 0.8 *1.5 : 1,2,0.4,10,-5@0 3,4,0.5\n미래의 줄 future 1 2\n';
+  const d = NDX.parseNdxs(text);
+  ok(d.w === 800 && d.h === 1000 && d.strokes.length === 2, '획 데이터 읽기: 캔버스, 획 2개');
+  ok(d.strokes[0].color === '#1a1a1a' && d.strokes[0].pts[1].t === 16 && d.strokes[1].opacity === 0.8 && d.strokes[1].size === 1.5 && d.strokes[1].pts[0].tx === 10, '획 정보: 색, 시간, 투명도, 크기 배율, 기울기');
+  const out = NDX.serializeNdxs(d);
+  ok(out.includes('s gpen #1a1a1a : 120.5,88,0.12 121.8,90.2,0.31@16') && out.includes('s pencil 0.8 *1.5 : 1,2,0.4,10,-5@0 3,4,0.5'), '쓰기: 좌표 소수 한 자리, 필압 두 자리 (토큰 최소)');
+  ok(out.includes('미래의 줄 future 1 2'), '모르는 줄은 지우지 않고 남김 (규격 원칙 5)');
+  ok(NDX.serializeNdxs(NDX.parseNdxs(out)) === out, '읽고 다시 쓰면 글자 하나까지 같음');
+
+  /* ===== 2. 엔진: 붓 ===== */
+  const br = NDX.parseBrushes(NDX.DEFAULT_BRUSHES_TXT);
+  ok(['gpen', 'pencil', 'marker', 'eraser'].every(k => br[k]) && br.eraser.mode === 'erase' && br.gpen.taper[0] > 0, '기본 붓 4개 (G펜, 연필, 마커, 지우개)');
+  ok(JSON.stringify(NDX.parseBrushes(NDX.serializeBrushes(br))) === JSON.stringify(br), '붓 정의 읽고 다시 쓰기');
+  const line = { brush: 'gpen', pts: [{ x: 0, y: 0, p: 1 }, { x: 200, y: 0, p: 1 }] };
+  const st = NDX.stamps(line, br.gpen), mid = st[Math.floor(st.length / 2)];
+  ok(st.length > 20 && st[0].r < mid.r && st[st.length - 1].r < mid.r && Math.abs(mid.r - 3) < 0.01, 'G펜: 획 처음·끝이 가늘고 가운데는 붓 크기');
+  const soft = NDX.stamps({ brush: 'gpen', pts: [{ x: 0, y: 0, p: 0.1 }, { x: 0, y: 100, p: 0.1 }] }, br.gpen);
+  ok(soft[Math.floor(soft.length / 2)].r < mid.r / 2, '필압이 약하면 가늘게 (size-curve)');
+  ok(NDX.hitStrokes([{ brush: 'marker', pts: [{ x: 0, y: 100, p: 1 }, { x: 800, y: 100, p: 1 }] }], br, 400, 105, 8).length === 1 && NDX.hitStrokes([line], br, 100, 50, 8).length === 0, '획 지우개: 점 사이 가운데를 지나도 닿음, 먼 곳은 안 닿음');
+
+  // 다시 그리기: 가짜 캔버스로 그리기 명령을 센다
+  const calls = [];
+  const fakeCtx = () => ({ calls: [], save() { }, restore() { }, beginPath() { }, fill() { this.calls.push('fill'); }, arc() { }, drawImage() { this.calls.push('drawImage'); }, set globalCompositeOperation(v) { calls.push(v); }, globalAlpha: 1, fillStyle: '' });
+  const c1 = fakeCtx(); NDX.renderStroke(c1, line, br);
+  ok(c1.calls.filter(x => x === 'fill').length === st.length, '붓 엔진: 찍는 자리마다 둥근 붓');
+  const c2 = fakeCtx(); NDX.renderStroke(c2, { ...line, brush: 'eraser' }, br);
+  ok(calls.includes('destination-out'), '지우개 획은 지우기로 그림');
+  const tmp = fakeCtx(), c3 = fakeCtx(); NDX.renderStroke(c3, { ...line, brush: 'marker' }, br, () => ({ getContext: () => tmp }));
+  ok(c3.calls.join() === 'drawImage' && tmp.calls.length > 5, '반투명 붓은 따로 그린 뒤 한 번에 얹음 (겹침 얼룩 없음)');
+
+  /* ===== 3. 엔진: .ndx 파일 ===== */
+  const layers = [
+    { name: '선화', kind: 'strokes', png: new Uint8Array([1, 2]), strokes: d.strokes, extra: d.extra },
+    { name: '밑그림', kind: 'raster', png: new Uint8Array([3]), opacity: 0.6, visible: false },
+  ];
+  const zipData = await NDX.buildNdx(JSZip, { w: 800, h: 1000, brushes: br, layers, merged: new Uint8Array([9]), thumb: new Uint8Array([8]), extraFiles: { 'future/x.txt': 'keep' } }, 'uint8array');
+  const z = await JSZip.loadAsync(zipData);
+  const names = Object.keys(z.files).filter(n => !z.files[n].dir);
+  ok(names[0] === 'mimetype' && await z.file('mimetype').async('string') === 'image/openraster', 'OpenRaster: 맨 처음 mimetype = image/openraster');
+  ok(z.files.mimetype._data.compression.magic === '\x00\x00', 'mimetype은 압축하지 않음 (OpenRaster 규칙)');
+  ok(['stack.xml', 'mergedimage.png', 'Thumbnails/thumbnail.png', 'brushes/brushes.txt', 'data/1_선화.png', 'data/1_선화.ndxs', 'data/2_밑그림.png'].every(n => names.includes(n)), '파일 구성: stack.xml, 미리보기, 썸네일, 붓, 레이어 그림, 획 데이터');
+  const xml = await z.file('stack.xml').async('string');
+  ok(/<layer name="선화" src="data\/1_선화.png" nado:strokes="data\/1_선화.ndxs"/.test(xml) && /name="밑그림"[^>]*opacity="0.6" visibility="hidden"/.test(xml) && xml.indexOf('선화') < xml.indexOf('밑그림'), 'stack.xml: 위에서 아래 순서, 획 레이어는 nado:strokes, 투명도·숨김');
+  const r = await NDX.readNdx(JSZip, zipData, 'uint8array');
+  ok(r.w === 800 && r.layers[0].kind === 'strokes' && r.layers[0].strokes.length === 2 && r.layers[1].kind === 'raster' && r.layers[1].visible === false && r.layers[1].opacity === 0.6, '다시 읽으면 레이어·획 그대로');
+  ok(r.extraFiles['future/x.txt'] && Buffer.from(r.extraFiles['future/x.txt']).toString() === 'keep' && r.layers[0].extra.includes('미래의 줄 future 1 2'), '모르는 파일·줄도 그대로 남김');
+  ok((await NDX.ndxPreview(JSZip, zipData, 'uint8array'))[0] === 9, '미리보기(mergedimage.png)만 꺼내기');
+  const ora = NDX.parseStackXml('<image w="10" h="20"><stack><layer name="a" src="data/a.png"/></stack></image>');
+  ok(ora.w === 10 && ora.layers[0].kind === 'raster', '다른 프로그램의 OpenRaster도 픽셀 레이어로 읽음');
+
+  /* ===== 4. 벡터 펜 화면 (pen.html) ===== */
+  const penHtml = fs.readFileSync(path.join(ROOT, 'pen.html'), 'utf8');
+  const errors = [], posted = [];
+  const pdom = new JSDOM(penHtml, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/pen.html',
+    beforeParse(w) {
+      const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => { }), set: (t, k, v) => { t[k] = v; return true; } });
+      w.HTMLCanvasElement.prototype.getContext = () => ctx;
+      w.HTMLCanvasElement.prototype.toBlob = function (cb) { cb(new Blob(['png'], { type: 'image/png' })); };
+      w.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 500 });
+      w.HTMLCanvasElement.prototype.setPointerCapture = () => { };
+      w.NDX = NDX; w.JSZip = zipShim(); w.Blob = globalThis.Blob;
+      w.addEventListener('message', e => posted.push(e.data));
+    },
+  });
+  const pw = pdom.window, pe = s => pw.eval(s), $p = s => pw.document.querySelector(s);
+  pw.addEventListener('error', e => errors.push(e.message));
+  await wait(100);
+  ok(errors.length === 0, '펜 화면: 스크립트 오류 없음 ' + errors.join('|'));
+  ok([...pw.document.querySelectorAll('button')].every(b => b.dataset.tip) && $p('[data-tool="gpen"]').textContent === 'G펜' && $p('[data-k="color"]').dataset.tip, '펜 화면: 모든 버튼·조절기 말풍선, 한국어');
+  const ptr = (type, x, y, o = {}) => {
+    const e = new pw.MouseEvent(type, { clientX: x, clientY: y, bubbles: true, button: 0 });
+    Object.defineProperties(e, { pointerId: { value: o.id ?? 1 }, pointerType: { value: o.type ?? 'pen' }, pressure: { value: o.p ?? 0.7 } });
+    $p('#view').dispatchEvent(e);
+  };
+  const draw = (x0, y0, x1, y1, o) => { ptr('pointerdown', x0, y0, o); ptr('pointermove', (x0 + x1) / 2, (y0 + y1) / 2, o); ptr('pointermove', x1, y1, o); ptr('pointerup', x1, y1, o); };
+  draw(10, 10, 200, 200);
+  ok(pe('active.strokes.length') === 1 && pe('active.strokes[0].pts.length') === 3 && pe('active.strokes[0].pts[0].p') === 0.7 && pe('active.strokes[0].pts[2].x') === 400, '펜으로 그리면 획 하나 (필압, 화면 → 캔버스 좌표)');
+  ok(pe('active.strokes[0].brush') === 'gpen' && pe('active.strokes[0].color') === '#1a1a1a', '처음 붓은 G펜');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '3' }));
+  draw(10, 300, 390, 300);
+  ok(pe('active.strokes[1].brush') === 'marker' && $p('[data-tool="marker"]').classList.contains('on'), '숫자 3 = 마커');
+  draw(150, 290, 150, 310, { type: 'touch', id: 5 });
+  ok(pe('active.strokes.length') === 2, '펜을 쓰는 중에는 손바닥(터치)으로 그려지지 않음');
+  $p('[data-tool="strokeEraser"]').click();
+  ptr('pointerdown', 200, 300); ptr('pointerup', 200, 300);
+  ok(pe('active.strokes.length') === 1 && pe('active.strokes[0].brush') === 'gpen', '획 지우개: 닿은 마커 획만 통째로 지움');
+  $p('#undo').click();
+  ok(pe('active.strokes.length') === 2, '되돌리기');
+  $p('#redo').click();
+  ok(pe('active.strokes.length') === 1, '다시 하기');
+  // 두 손가락 톡 = 되돌리기
+  ptr('pointerdown', 50, 50, { type: 'touch', id: 7 }); ptr('pointerdown', 80, 50, { type: 'touch', id: 8 });
+  ptr('pointerup', 50, 50, { type: 'touch', id: 7 }); ptr('pointerup', 80, 50, { type: 'touch', id: 8 });
+  ok(pe('active.strokes.length') === 2, '두 손가락 톡 = 되돌리기');
+  $p('#done').click(); await wait(300);
+  const doneMsg = posted.find(m => m && m.type === 'nado-draw-done');
+  ok(doneMsg && doneMsg.png && doneMsg.ndx, '[완료]: 나도그림 파일과 미리보기를 보냄');
+  const back = await NDX.readNdx(JSZip, await doneMsg.ndx.arrayBuffer(), 'uint8array');
+  ok(back.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,배경:raster' && back.layers[0].strokes.length === 2 && back.layers[0].strokes[0].pts[0].t === 0, '완료한 파일: 선화(획 2개, 시간 포함) + 배경');
+
+  /* ===== 5. 편집기 연결 ===== */
+  const html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8');
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',
+    beforeParse(w) { w.JSZip = zipShim(); w.Blob = globalThis.Blob; w.File = globalThis.File; },
+  });
+  const w = dom.window, run = s => w.eval(s), $ = s => w.document.querySelector(s);
+  let n = 0; w.URL.createObjectURL = () => 'blob:x' + (n++);
+  w.Element.prototype.scrollIntoView = () => { };
+  w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  await wait(300);
+  run('shrink = async b => b');
+  const penBtn = [...w.document.querySelectorAll('#rows .sketch button')].find(b => b.textContent === '✒ 펜');
+  ok(!!penBtn && penBtn.dataset.tip.startsWith('펜 (벡터)\n'), '편집기: 컷마다 [✒ 펜] 버튼과 말풍선');
+  penBtn.click();
+  const frame = $('#draw-box iframe');
+  ok(frame.getAttribute('src') === 'pen.html?lang=ko' && $('#draw-title').textContent === '#1-1 펜으로 그리기' && $('#draw-hint').textContent === '다 그렸으면 [완료]를 누르세요', '펜 화면을 틀로 열고 안내도 펜에 맞게');
+  const sent = []; frame.contentWindow.postMessage = m => sent.push(m);
+  const fromFrame = (f, data) => w.dispatchEvent(new w.MessageEvent('message', { data, source: f.contentWindow }));
+  fromFrame(frame, { type: 'nado-draw-ready' }); await wait();
+  ok(sent[0].ndx === null && sent[0].image === null, '빈 콘티면 빈 캔버스로 열기');
+  fromFrame(frame, { type: 'nado-draw-done', ndx: doneMsg.ndx, png: new Blob(['pv'], { type: 'image/png' }) }); await wait(100);
+  ok(run('doc.scenes[0].cuts[0].sketch.blob.type') === 'application/x-ndx' && run('doc.scenes[0].cuts[0].sketch.view.type') === 'image/png' && $('#toast').textContent === '펜 그림(나도그림)을 #1-1 콘티로 넣었어요', '완료하면 나도그림이 콘티로 (화면에는 미리보기)');
+  ok(run('serialize()').includes('#### 콘티\n![](assets/1화_1-1_콘티.ndx)'), '.ndc에는 .ndx 경로만');
+  run('sampleImgMax = 3');
+  ok(run('cutImages(doc.scenes[0].cuts[0]).length') === 1 && run('cutImages(doc.scenes[0].cuts[0])[0].b.type') === 'image/png', 'Claude에게는 미리보기 그림만 (획 데이터는 안 보냄)');
+  $('#rows .sketch .pen-x').click();
+  const f2 = $('#draw-box iframe'), sent2 = []; f2.contentWindow.postMessage = m => sent2.push(m);
+  fromFrame(f2, { type: 'nado-draw-ready' }); await wait();
+  ok(sent2[0].ndx && sent2[0].ndx.type === 'application/x-ndx' && sent2[0].image === null, '펜으로 고쳐 그리기: 나도그림 파일째 다시 엶');
+  run('closeDraw()');
+  $('#rows .sketch .draw-x').click();
+  const f3 = $('#draw-box iframe'), sent3 = []; f3.contentWindow.postMessage = m => sent3.push(m);
+  fromFrame(f3, { type: 'nado-draw-ready' }); await wait();
+  ok(sent3[0].image && sent3[0].image.type === 'image/png', '그림판(Klecks)으로 고쳐 그릴 때는 미리보기 그림을 보냄');
+  run('closeDraw()');
+
+  // zip으로 저장한 작품을 다시 열면 .ndx도 미리보기로 보임
+  const ndcText = run('serialize()');
+  const map = new w.Map([['나도_1화.ndc', new Blob([ndcText])], ['assets/1화_1-1_콘티.ndx', new Blob([await doneMsg.ndx.arrayBuffer()])]]);
+  run('doc = newDoc(); render();');
+  await run('openFiles')(map); await wait(200);
+  ok(run('doc.scenes[0].cuts[0].sketch.path') === 'assets/1화_1-1_콘티.ndx' && run('doc.scenes[0].cuts[0].sketch.view && doc.scenes[0].cuts[0].sketch.view.type') === 'image/png' && run("!!doc.scenes[0].cuts[0].sketch.src"), '작품을 다시 열면 .ndx 콘티를 미리보기로 보여 줌');
+
+  run(`prefs.lang = 'en'; addCut();`);
+  ok([...w.document.querySelectorAll('#rows .sketch button')].some(b => b.textContent === '✒ Pen'), '영어판 펜 버튼');
+  const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
+  ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
+  const pko = Object.keys(pe('I18N.ko')), pen_ = Object.keys(pe('I18N.en'));
+  ok(pko.length === pen_.length && pko.every(k => pen_.includes(k)), `펜 화면 번역 짝 (ko ${pko.length}, en ${pen_.length})`);
+  ok(fs.existsSync(path.join(ROOT, 'vendor', 'jszip', 'jszip.min.js')) && /vendor\/jszip\/jszip\.min\.js/.test(penHtml) && /ndx-core\.js/.test(penHtml), '펜 화면은 인터넷 없이도 동작 (JSZip을 vendor에)');
+})().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- 나도보드 · 설치 가이드와 다운로드. 나도콘티(.ndc)·나도보드: 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나도보드 · 설치 가이드와 다운로드</title>
+<meta name="description" content="나도보드 편집기, 나도콘티 Claude 스킬, 커넥터를 내려받고 설치하는 방법.">
+<meta property="og:title" content="나도보드 · 설치 가이드와 다운로드">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<meta name="theme-color" content="#f1f4e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244b36'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%23f1f4e9' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="start">
+
+<header class="wrap mast">
+  <a class="brand" href="./" data-i18n="brand" data-tip-key="tip.brand.home"></a>
+  <nav data-i18n-aria="nav.label">
+    <a href="./#start" data-i18n="nav.start" data-tip-key="tip.nav.start"></a>
+    <a href="./#why" data-i18n="nav.why" data-tip-key="tip.nav.why"></a>
+    <a href="make.html" data-i18n="nav.make" data-tip-key="tip.nav.make"></a>
+    <a href="start.html" aria-current="page" data-i18n="nav.install" data-tip-key="tip.nav.install"></a>
+  </nav>
+  <div class="ctrl">
+    <button id="b-lang" class="mini" type="button" data-tip-key="tip.lang"></button>
+    <button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+    <div id="prefs" class="prefs" hidden>
+      <b data-i18n="prefs.h"></b>
+      <label class="row" data-tip-key="tip.prefs.tips">
+        <input type="checkbox" id="p-tips">
+        <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
+      </label>
+      <div class="row lang-row">
+        <span data-i18n="prefs.lang"></span>
+        <span class="seg">
+          <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
+          <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap page-hero">
+    <p class="kicker" data-i18n="st.kicker"></p>
+    <h1 data-i18n-html="st.h"></h1>
+    <p data-i18n="st.lead"></p>
+  </section>
+
+  <section class="wrap block" id="download">
+    <h2 data-i18n="st.dl.h"></h2>
+    <p class="lead" data-i18n="st.dl.p"></p>
+    <div class="dl-grid">
+      <article class="dl main">
+        <span class="file">nadoboard.html</span>
+        <h3 data-i18n="st.d1.h"></h3>
+        <p data-i18n="st.d1.p"></p>
+        <p class="meta" data-i18n="st.d1.meta"></p>
+        <a class="cta" href="download/nadoboard.html" download="nadoboard.html" data-i18n-html="st.d.btn" data-tip-key="tip.dl.editor"></a>
+      </article>
+      <article class="dl">
+        <span class="file">nadoboard-0.2.0.zip</span>
+        <h3 data-i18n="st.d2.h"></h3>
+        <p data-i18n="st.d2.p"></p>
+        <p class="meta" data-i18n="st.d2.meta"></p>
+        <a class="cta" href="download/nadoboard-0.2.0.zip" download data-i18n-html="st.d.btn" data-tip-key="tip.dl.all"></a>
+      </article>
+      <article class="dl">
+        <span class="file">nadoconti-skill.zip</span>
+        <h3 data-i18n="st.d3.h"></h3>
+        <p data-i18n="st.d3.p"></p>
+        <p class="meta" data-i18n="st.d3.meta"></p>
+        <a class="cta" href="download/nadoconti-skill.zip" download data-i18n-html="st.d.btn" data-tip-key="tip.dl.skill"></a>
+      </article>
+    </div>
+    <p class="note" data-i18n-html="st.dl.note"></p>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="st.need.h"></h2>
+    <div class="need">
+      <div><b data-i18n="st.n1.h"></b><span data-i18n="st.n1.p"></span></div>
+      <div><b data-i18n="st.n2.h"></b><span data-i18n="st.n2.p"></span></div>
+      <div><b data-i18n="st.n3.h"></b><span data-i18n="st.n3.p"></span></div>
+    </div>
+  </section>
+
+  <section class="wrap block" id="editor">
+    <div class="guide-head"><h2 data-i18n="st.g1.h"></h2><span class="pill" data-i18n="st.g1.pill"></span></div>
+    <ol class="guide">
+      <li><b data-i18n="st.g1.s1.h"></b><p data-i18n-html="st.g1.s1.p"></p></li>
+      <li><b data-i18n="st.g1.s2.h"></b><p data-i18n-html="st.g1.s2.p"></p></li>
+      <li><b data-i18n="st.g1.s3.h"></b><p data-i18n-html="st.g1.s3.p"></p></li>
+      <li><b data-i18n="st.g1.s4.h"></b><p data-i18n-html="st.g1.s4.p"></p></li>
+      <li><b data-i18n="st.g1.s5.h"></b><p data-i18n-html="st.g1.s5.p"></p></li>
+    </ol>
+    <p class="note" data-i18n-html="st.g1.note"></p>
+  </section>
+
+  <section class="wrap block" id="skill">
+    <div class="guide-head"><h2 data-i18n="st.g2.h"></h2><span class="pill" data-i18n="st.g2.pill"></span></div>
+    <p class="lead" data-i18n="st.g2.p"></p>
+    <ol class="guide">
+      <li><b data-i18n="st.g2.s1.h"></b><p data-i18n-html="st.g2.s1.p"></p></li>
+      <li><b data-i18n="st.g2.s2.h"></b><p data-i18n-html="st.g2.s2.p"></p></li>
+      <li><b data-i18n="st.g2.s3.h"></b><p data-i18n-html="st.g2.s3.p"></p></li>
+    </ol>
+    <p class="note" data-i18n-html="st.g2.note"></p>
+  </section>
+
+  <section class="wrap block" id="connector">
+    <div class="guide-head"><h2 data-i18n="st.g3.h"></h2><span class="pill" data-i18n="st.g3.pill"></span></div>
+    <p class="lead" data-i18n="st.g3.p"></p>
+    <ol class="guide">
+      <li><b data-i18n="st.g3.s1.h"></b><p data-i18n-html="st.g3.s1.p"></p></li>
+      <li><b data-i18n="st.g3.s2.h"></b><p data-i18n-html="st.g3.s2.p"></p></li>
+      <li><b data-i18n="st.g3.s3.h"></b><p data-i18n-html="st.g3.s3.p"></p>
+<pre class="code" lang="ko"><code>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"nadoconti"</span>: {
+      <span class="k">"command"</span>: "node",
+      <span class="k">"args"</span>: [
+        "C:\\Users\\나\\Documents\\nadoboard\\connector\\nado-mcp.js",
+        "C:\\Users\\나\\Documents\\나도작품"
+      ]
+    }
+  }
+}</code></pre>
+<pre class="code" lang="en"><code>{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"nadoconti"</span>: {
+      <span class="k">"command"</span>: "node",
+      <span class="k">"args"</span>: [
+        "C:\\Users\\me\\Documents\\nadoboard\\connector\\nado-mcp.js",
+        "C:\\Users\\me\\Documents\\MyWorks"
+      ]
+    }
+  }
+}</code></pre></li>
+      <li><b data-i18n="st.g3.s4.h"></b><p data-i18n-html="st.g3.s4.p"></p></li>
+      <li><b data-i18n="st.g3.s5.h"></b><p data-i18n-html="st.g3.s5.p"></p>
+<pre class="code" lang="ko"><code><span class="c"># Claude Code에서 쓸 때 (터미널 한 줄)</span>
+claude mcp add nadoconti -- node 경로/nadoboard/connector/nado-mcp.js 경로/나도작품</code></pre>
+<pre class="code" lang="en"><code><span class="c"># For Claude Code (one terminal line)</span>
+claude mcp add nadoconti -- node path/nadoboard/connector/nado-mcp.js path/MyWorks</code></pre></li>
+    </ol>
+    <p class="note" data-i18n-html="st.g3.note"></p>
+  </section>
+
+  <section class="wrap block faq">
+    <h2 data-i18n="st.faq.h" style="margin-bottom:16px"></h2>
+    <details><summary data-i18n="st.q1" data-tip-key="tip.faq"></summary><p data-i18n="st.a1"></p></details>
+    <details><summary data-i18n="st.q2" data-tip-key="tip.faq"></summary><p data-i18n="st.a2"></p></details>
+    <details><summary data-i18n="st.q3" data-tip-key="tip.faq"></summary><p data-i18n="st.a3"></p></details>
+    <details><summary data-i18n="st.q4" data-tip-key="tip.faq"></summary><p data-i18n="st.a4"></p></details>
+    <details><summary data-i18n="st.q5" data-tip-key="tip.faq"></summary><p data-i18n-html="st.a5"></p></details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <div class="foot-top">
+    <strong data-i18n="brand"></strong>
+    <span data-i18n="foot.note"></span>
+  </div>
+  <p class="maker" data-i18n="foot.maker"></p>
+  <p class="links">
+    <a href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">GitHub</a>
+    <a href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec" data-i18n="foot.spec"></a>
+  </p>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+<script src="main.js"></script>
+</body>
+</html>

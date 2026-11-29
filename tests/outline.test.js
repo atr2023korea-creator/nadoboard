@@ -25,7 +25,7 @@ setTimeout(async () => {
   ok(run(`autoStructure(['horror'])`) === 'horror4' && run(`autoStructure(['comedy'])`) === 'kishoten' && run(`autoStructure(['romance'])`) === 'webtoonEp', '장르에 맞게 자동 구조');
   // 대화창
   w.document.querySelector('#b-syn').click();
-  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 34, '대화창 열림, 장르 34개');
+  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 36, '대화창 열림, 장르 36개');
   const chips = [...w.document.querySelectorAll('#syn-genres .chip')];
   ok(chips.every(c => c.dataset.tip), '장르 칩 말풍선');
   // 독자층: 장르와 따로 하나. 고르면 Claude 요청에 그 독자층 요령이 들어간다

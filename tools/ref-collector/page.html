@@ -12,7 +12,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--soft);background:var(--surface);position:sticky;top:0;z-index:5}
 header h1{font-size:17px;margin:0 auto 0 0}
 main{max-width:1100px;margin:0 auto;padding:16px}
-section{margin-bottom:24px}
+section,#crawl-sec{margin-bottom:24px}
+#crawl-sec>summary{cursor:pointer;list-style-position:inside}
+#crawl-sec>summary h2{display:inline;margin:0}
+#crawl-sec[open]>summary{margin-bottom:8px}
 h2{font-size:15px;margin:0 0 8px}
 .desc{color:var(--muted);font-size:13px;margin:0 0 8px}
 button,select,input,textarea{font:inherit;color:var(--ink)}
@@ -94,9 +97,10 @@ textarea{resize:vertical}
     <textarea id="links" data-i18n-ph="add.ph" data-tip-key="tip.links"></textarea>
     <div class="row">
       <button class="primary" id="b-run" data-i18n="add.run" data-tip-key="tip.run"></button>
+      <label class="small" data-tip-key="tip.autoSave"><input type="checkbox" id="auto-save"> <span data-i18n="auto.save"></span></label>
       <span class="status" id="run-status"></span>
     </div>
-    <div id="drop" data-tip-key="tip.drop">
+    <div id="drop" data-tip-key="tip.dropZone">
       <span data-i18n="file.drop"></span>
       <div class="row" style="justify-content:center">
         <label data-tip-key="tip.filePick"><input type="file" id="f-files" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden><span class="btnlike" data-i18n="file.pick"></span></label>
@@ -106,8 +110,8 @@ textarea{resize:vertical}
     </div>
   </section>
 
-  <section>
-    <h2 data-i18n="crawl.title"></h2>
+  <details id="crawl-sec">
+    <summary data-tip-key="tip.crawlFold"><h2 data-i18n="crawl.title"></h2></summary>
     <p class="desc" data-i18n="crawl.desc"></p>
     <div class="scope">
       <label class="wide" data-tip-key="tip.cStart"><span data-i18n="c.start"></span><input class="txt" id="c-start" data-i18n-ph="c.start.ph"></label>
@@ -129,11 +133,12 @@ textarea{resize:vertical}
       <button class="primary" id="c-classify" data-tip-key="tip.cClassify"></button>
       <span class="status" id="c-cstatus"></span>
     </div>
-  </section>
+  </details>
 
   <section id="pending-sec" hidden>
     <h2 data-i18n="pending.title"></h2>
     <p class="desc" data-i18n="pending.desc"></p>
+    <div class="row"><button id="b-save-all" data-i18n="b.saveAll" data-tip-key="tip.saveAll"></button></div>
     <div class="cards" id="pending"></div>
   </section>
 
@@ -166,12 +171,15 @@ const I18N = {
     'add.title': '링크 넣기', 'add.desc': '그림·영상·페이지 링크를 한 줄에 하나씩 붙여넣고 분류하기를 누르세요. Claude가 장르, 그림체, 분위기, 연출법을 나눠 줘요.',
     'add.ph': 'https://…\nhttps://www.youtube.com/watch?v=…', 'add.run': '분류하기',
     'run.doing': (i, n) => `분류하는 중… (${i}/${n})`, 'run.done': (ok, n) => `${n}개 중 ${ok}개 분류했어요. 아래에서 확인하고 보관함에 넣으세요.`,
-    'run.nokey': '먼저 Claude를 연결해 주세요 (오른쪽 위 버튼).', 'run.empty': '링크를 붙여넣어 주세요.',
+    'run.nokey': '먼저 Claude를 연결해 주세요 (오른쪽 위 버튼).', 'run.empty': '링크를 붙여넣어 주세요.', 'run.dropped': '링크 칸에 넣었어요. "분류하기"를 누르세요.', 'run.added': '링크 칸에 넣었어요. 지금 하던 것이 끝나면 이어서 분류해요.',
     'pending.title': '확인할 것', 'pending.desc': 'Claude가 나눈 결과예요. 틀린 곳은 고치고 보관함에 넣으세요. 장르는 눌러서 켜고 끌 수 있어요.',
     'lib.title': '보관함', 'lib.count': n => `${n}개`, 'lib.search': '찾기 (이름, 분위기, 꼬리표…)', 'lib.all': '모든 장르', 'lib.empty': '아직 모은 레퍼런스가 없어요.', 'lib.none': '맞는 레퍼런스가 없어요.',
     'f.audience': '독자층', 'aud.none': '정하지 않음',
     'f.title': '이름', 'f.genres': '장르', 'f.style': '그림체 요약', 'f.line': '선', 'f.color': '색', 'f.shading': '명암·질감', 'f.prompt': '그림 AI용 영어 낱말',
     'f.mood': '분위기 (쉼표로 구분)', 'f.directing': '연출법 (한 줄에 하나, "이름: 쓰는 법")', 'f.tags': '꼬리표 (쉼표로 구분)',
+    'auto.save': '분류하면 바로 보관함에 넣기', 'b.saveAll': '모두 보관함에 넣기',
+    'tip.autoSave': '분류하면 바로 보관함에 넣기\n켜면 Claude가 나눈 결과를 확인 없이 바로 보관함에 저장해요. 고칠 것이 있으면 보관함에서 "고치기"를 누르세요. 링크·내 그림 파일·사이트에서 모으기 모두 해당돼요.',
+    'tip.saveAll': '모두 보관함에 넣기\n"확인할 것"에 있는 결과를 고친 그대로 한꺼번에 보관함에 저장해요.',
     'b.save': '보관함에 넣기', 'b.drop': '버리기', 'b.retry': '다시 분류', 'b.edit': '고치기', 'b.remove': '빼기',
     'nothumb': '미리보기 없음', 'confirm.remove': t => `"${t}"을(를) 보관함에서 뺄까요?`,
     'tip.key': 'Claude 연결\n분류에 쓸 Claude를 연결해요. 내 Claude 구독(추천) 또는 API 키 중 하나면 돼요.',
@@ -182,8 +190,8 @@ const I18N = {
     'tip.keyInput': 'API 키 칸\nconsole.anthropic.com 에서 만든 키를 붙여넣어요.',
     'tip.keySave': '키 저장\n넣은 키를 이 컴퓨터에 저장해요.',
     'tip.keyClear': '키 지우기\n저장한 키를 지워요. 환경 변수 키가 있으면 그것을 써요.',
-    'tip.links': '링크 칸\n그림 주소, 유튜브, 핀터레스트 같은 페이지 링크를 한 줄에 하나씩 붙여넣어요.',
-    'tip.run': '분류하기\n붙여넣은 링크를 하나씩 읽어 Claude에게 장르·그림체·분위기·연출법을 나누게 해요. 결과는 "확인할 것"에 나와요.',
+    'tip.links': '링크 칸\n그림 주소, 유튜브, 핀터레스트 같은 페이지 링크를 한 줄에 하나씩 붙여넣어요. 다른 브라우저에서 그림이나 링크를 끌어다 놓아도 주소가 들어가요.',
+    'tip.run': '분류하기\n붙여넣은 링크를 하나씩 읽어 Claude에게 장르·그림체·분위기·연출법을 나누게 해요. 결과는 "확인할 것"에 나와요. 분류하는 중에 링크를 더 넣으면 앞의 것이 끝난 뒤 이어서 분류해요.',
     'tip.filterGenre': '장르로 거르기\n고른 장르의 레퍼런스만 보여 줘요.',
     'tip.search': '찾기\n이름, 그림체, 분위기, 연출법, 꼬리표에서 글자를 찾아요.',
     'tip.genreChip': '장르\n눌러서 이 레퍼런스의 장르를 켜고 꺼요.',
@@ -195,6 +203,7 @@ const I18N = {
     'tip.copy': '주소 복사\n원래 주소를 복사해요. 위험한 사이트일 수 있어 여기서는 열지 않아요.',
     'b.copy': '주소 복사', 'copied': '복사했어요',
     'crawl.title': '사이트에서 모으기 (범위 정하기)',
+    'tip.crawlFold': '사이트에서 모으기 접기·펼치기\n그림 목록이 있는 사이트에서 범위를 정해 모으는 칸이에요. 자주 쓰지 않으면 접어 두세요. 접고 편 상태는 다음에도 그대로예요.',
     'crawl.desc': '시작 주소와 범위를 정하면 수집기가 그 안에서만 페이지를 읽고 그림을 찾아요. 사이트를 브라우저로 열지 않고 글자(HTML)만 받기 때문에 팝업·광고 스크립트가 실행되지 않아요. 그림도 진짜 그림 파일인지 확인한 것만 보여 줘요.',
     'c.start': '시작 주소', 'c.start.ph': '그림 목록이 있는 페이지 주소 (https://…)',
     'c.within': '어디까지', 'c.within.path': '시작 주소 아래만', 'c.within.site': '같은 사이트 전체',
@@ -208,7 +217,7 @@ const I18N = {
     'c.started': '둘러보기를 시작했어요. 첫 페이지를 읽는 중…',
     'file.drop': '내 그림 파일을 여기에 끌어다 놓거나 붙여넣기(Ctrl+V)', 'file.pick': '+ 내 그림 파일', 'file.group': '여러 장을 한 묶음으로 (4장까지)',
     'file.doing': (i, n) => `그림 파일 분류하는 중… (${i}/${n})`, 'file.done': (ok, n) => `${n}개 중 ${ok}개 분류했어요. "확인할 것"에서 확인하세요.`,
-    'tip.drop': '내 그림 파일\n직접 그렸거나 쓸 권리가 있는 그림을 끌어다 놓거나 붙여넣어요. 그림은 저장하지 않고 분류 결과와 파일 이름만 남아요.',
+    'tip.dropZone': '내 그림 파일\n직접 그렸거나 쓸 권리가 있는 그림을 끌어다 놓거나 붙여넣어요. 그림은 저장하지 않고 분류 결과와 파일 이름만 남아요.',
     'tip.filePick': '+ 내 그림 파일\n컴퓨터에서 그림 파일(jpg, png, gif, webp)을 골라요. 여러 개를 고를 수 있어요.',
     'tip.fileGroup': '한 묶음으로\n켜면 고른 그림(4장까지)을 하나의 레퍼런스로 묶어 Claude에게 한 번만 물어요. 끄면 그림마다 따로 물어요.',
     'c.blocked': (n, why) => `사이트가 페이지를 주지 않았어요 (${n}번 실패, 처음 이유: ${why}). 403·503이면 사이트가 자동 요청을 막은 거예요. 시작 주소가 맞는지, 브라우저에서 로그인해야 보이는 곳은 아닌지 확인해 주세요.`,
@@ -244,12 +253,15 @@ const I18N = {
     'add.title': 'Add links', 'add.desc': 'Paste image, video or page links, one per line, and press Classify. Claude sorts out genre, art style, mood and directing techniques.',
     'add.ph': 'https://…\nhttps://www.youtube.com/watch?v=…', 'add.run': 'Classify',
     'run.doing': (i, n) => `Classifying… (${i}/${n})`, 'run.done': (ok, n) => `Classified ${ok} of ${n}. Check them below and add them to the library.`,
-    'run.nokey': 'Please connect Claude first (top-right button).', 'run.empty': 'Please paste some links.',
+    'run.nokey': 'Please connect Claude first (top-right button).', 'run.empty': 'Please paste some links.', 'run.dropped': 'Added to the links field. Press "Classify".', 'run.added': 'Added to the links field. It will be classified after the current one.',
     'pending.title': 'To check', 'pending.desc': "Claude's results. Fix anything wrong and add them to the library. Click a genre to turn it on or off.",
     'lib.title': 'Library', 'lib.count': n => `${n}`, 'lib.search': 'Search (name, mood, tags…)', 'lib.all': 'All genres', 'lib.empty': 'No references collected yet.', 'lib.none': 'No matching references.',
     'f.audience': 'Audience', 'aud.none': 'Not set',
     'f.title': 'Name', 'f.genres': 'Genres', 'f.style': 'Art style summary', 'f.line': 'Line', 'f.color': 'Color', 'f.shading': 'Shading & texture', 'f.prompt': 'English words for image AI',
     'f.mood': 'Mood (comma separated)', 'f.directing': 'Directing (one per line, "name: how to use")', 'f.tags': 'Tags (comma separated)',
+    'auto.save': 'Save to library right away', 'b.saveAll': 'Add all to library',
+    'tip.autoSave': 'Save to library right away\nOn: results from Claude are saved to the library without checking. To fix one, press "Edit" in the library. Applies to links, your image files and site collecting.',
+    'tip.saveAll': 'Add all to library\nSave every result under "To check" to the library as edited, all at once.',
     'b.save': 'Add to library', 'b.drop': 'Discard', 'b.retry': 'Classify again', 'b.edit': 'Edit', 'b.remove': 'Remove',
     'nothumb': 'No preview', 'confirm.remove': t => `Remove "${t}" from the library?`,
     'tip.key': 'Connect Claude\nConnect the Claude used for classifying. Either your Claude subscription (recommended) or an API key.',
@@ -260,8 +272,8 @@ const I18N = {
     'tip.keyInput': 'API key field\nPaste a key made at console.anthropic.com.',
     'tip.keySave': 'Save key\nSave the key on this computer.',
     'tip.keyClear': 'Clear key\nDelete the saved key. An environment-variable key is used if present.',
-    'tip.links': 'Links field\nPaste image addresses, YouTube, or page links such as Pinterest, one per line.',
-    'tip.run': 'Classify\nRead each pasted link and have Claude sort out genre, art style, mood and directing. Results appear under "To check".',
+    'tip.links': 'Links field\nPaste image addresses, YouTube, or page links such as Pinterest, one per line. You can also drag an image or link from another browser.',
+    'tip.run': 'Classify\nRead each pasted link and have Claude sort out genre, art style, mood and directing. Results appear under "To check". Links you add while it is working are classified next.',
     'tip.filterGenre': 'Filter by genre\nShow only references of the chosen genre.',
     'tip.search': 'Search\nFind text in name, art style, mood, directing and tags.',
     'tip.genreChip': 'Genre\nClick to turn this genre on or off for this reference.',
@@ -273,6 +285,7 @@ const I18N = {
     'tip.copy': 'Copy address\nCopy the original address. It is not opened here because the site may be unsafe.',
     'b.copy': 'Copy address', 'copied': 'Copied',
     'crawl.title': 'Collect from a site (set the range)',
+    'tip.crawlFold': 'Fold or unfold "Collect from a site"\nThe section for collecting images from a site with a set range. Keep it folded if you rarely use it. The folded state is remembered.',
     'crawl.desc': 'Set a start address and a range, and the collector reads pages and finds images only within it. The site is never opened in a browser; only the text (HTML) is fetched, so pop-up and ad scripts never run. Images are shown only after checking they are real image files.',
     'c.start': 'Start address', 'c.start.ph': 'Address of a page with an image list (https://…)',
     'c.within': 'How far', 'c.within.path': 'Only under the start address', 'c.within.site': 'Whole site',
@@ -286,7 +299,7 @@ const I18N = {
     'c.started': 'Started looking around. Reading the first page…',
     'file.drop': 'Drop or paste (Ctrl+V) your own image files here', 'file.pick': '+ My image files', 'file.group': 'Several as one group (up to 4)',
     'file.doing': (i, n) => `Classifying image files… (${i}/${n})`, 'file.done': (ok, n) => `Classified ${ok} of ${n}. Check them under "To check".`,
-    'tip.drop': 'My image files\nDrop or paste images you drew or have the right to use. Images are not saved; only the results and file names stay.',
+    'tip.dropZone': 'My image files\nDrop or paste images you drew or have the right to use. Images are not saved; only the results and file names stay.',
     'tip.filePick': '+ My image files\nChoose image files (jpg, png, gif, webp) from your computer. You can choose several.',
     'tip.fileGroup': 'One group\nOn: the chosen images (up to 4) become one reference with a single Claude request. Off: one request per image.',
     'c.blocked': (n, why) => `The site did not return the pages (${n} failures, first reason: ${why}). 403 or 503 means the site blocks automated requests. Check the start address and whether the page needs a browser sign-in.`,
@@ -449,20 +462,37 @@ function render() {
 }
 
 /* ---------- 분류하기 ---------- */
+// 분류 결과: "바로 보관함에 넣기"가 켜져 있으면 저장, 아니면 확인할 것으로
+async function addResult(p) {
+  if (prefs.autoSave) state.items = (await api('/api/save', { item: p.item })).items;
+  else state.pending.push(p);
+  render();
+}
+async function saveAll() {
+  const btnEl = $('#b-save-all'); btnEl.disabled = true;
+  try { for (const p of [...state.pending]) { state.items = (await api('/api/save', { item: p.item })).items; state.pending = state.pending.filter(x => x !== p); } }
+  catch (er) { alert(er.message); }
+  btnEl.disabled = false; render();
+}
+// 분류하는 중에 링크 칸에 더 넣은 링크도, 하나 끝날 때마다 다시 읽어 이어서 분류한다
+const linkUrls = () => [...new Set($('#links').value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
+let running = false;
 async function run() {
-  const urls = [...new Set($('#links').value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
   const st = $('#run-status');
   if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
-  if (!urls.length) { st.textContent = t('run.empty'); return; }
-  $('#b-run').disabled = true;
-  st.textContent = t('run.doing', 1, urls.length);
-  let ok = 0; const errs = [];
-  for (const [i, url] of urls.entries()) {
-    st.textContent = t('run.doing', i + 1, urls.length);
-    try { state.pending.push({ item: (await api('/api/classify', { url })).item }); ok++; render(); } catch (e) { errs.push(`${url}\n  → ${e.message}`); }
+  if (running) return; // 이미 도는 중이면 다음 차례에 칸을 다시 읽어 이어서 한다
+  if (!linkUrls().length) { st.textContent = t('run.empty'); return; }
+  running = true;
+  const taken = new Set(); let ok = 0; const errs = [];
+  for (;;) {
+    const url = linkUrls().find(u => !taken.has(u));
+    if (!url) break;
+    taken.add(url);
+    st.textContent = t('run.doing', taken.size, taken.size + linkUrls().filter(u => !taken.has(u)).length);
+    try { await addResult({ item: (await api('/api/classify', { url })).item }); ok++; } catch (e) { errs.push(`${url}\n  → ${e.message}`); }
   }
-  $('#b-run').disabled = false;
-  st.textContent = t('run.done', ok, urls.length);
+  running = false;
+  st.textContent = t('run.done', ok, taken.size);
   $('#links').value = errs.map(e => e.split('\n')[0]).join('\n');
   if (errs.length) st.append(el('div', { class: 'err' }, errs.join('\n').split('\n').map(l => el('div', {}, l))));
 }
@@ -530,7 +560,7 @@ async function classifyChosen() {
   let ok = 0; const errs = [];
   for (const [i, pg] of pages.entries()) {
     st.textContent = t('c.classifying', i + 1, pages.length);
-    try { state.pending.push({ item: (await api('/api/classify-group', { page: { url: pg.url, title: pg.title, images: [...crawlState.sel.get(pg.url)].slice(0, GROUP_MAX) } })).item }); ok++; render(); }
+    try { await addResult({ item: (await api('/api/classify-group', { page: { url: pg.url, title: pg.title, images: [...crawlState.sel.get(pg.url)].slice(0, GROUP_MAX) } })).item }); ok++; }
     catch (e) { errs.push(`${pg.url} → ${e.message}`); }
   }
   st.textContent = t('c.classified', ok, pages.length);
@@ -571,7 +601,7 @@ async function classifyFiles(files) {
       const shrunk = await Promise.all(g.map(shrinkFile));
       const body = { names: g.map(f => f.name), images: shrunk.map(s => s.image) };
       const redo = async () => (await api('/api/classify-files', body)).item;
-      state.pending.push({ item: await redo(), preview: shrunk[0].preview, redo }); ok++; render();
+      await addResult({ item: await redo(), preview: shrunk[0].preview, redo }); ok++;
     } catch (e) { errs.push(`${g.map(f => f.name).join(', ')} → ${e.message}`); }
   }
   st.textContent = t('file.done', ok, groups.length);
@@ -580,12 +610,43 @@ async function classifyFiles(files) {
 const drop = $('#drop');
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); classifyFiles(e.dataTransfer.files); });
+// 다른 브라우저(핀터레스트 등)에서 끌어온 그림·링크 → 주소. 그림이면 가장 큰 그림 주소를 고른다
+function droppedUrl(dt) {
+  const http = u => (u && /^https?:\/\//i.test(u.trim()) ? u.trim() : '');
+  const html = dt.getData('text/html');
+  if (html) {
+    const img = new DOMParser().parseFromString(html, 'text/html').querySelector('img');
+    if (img) {
+      const set = (img.getAttribute('srcset') || '').split(',').map(s => s.trim().split(/\s+/)).filter(p => http(p[0]))
+        .map(([u, d = '1x']) => [u, parseFloat(d) || 1]).sort((a, b) => b[1] - a[1]);
+      const u = (set[0] && set[0][0]) || http(img.getAttribute('src'));
+      if (u) return u;
+    }
+  }
+  const uri = (dt.getData('text/uri-list') || '').split(/\r?\n/).find(l => l && !l.startsWith('#'));
+  return http(uri) || http(dt.getData('text/plain'));
+}
+function addLink(u) {
+  const box = $('#links');
+  if (!linkUrls().includes(u)) box.value = (box.value.trim() ? box.value.trim() + '\n' : '') + u;
+  $('#run-status').textContent = running ? t('run.added') : t('run.dropped');
+}
+const imageFiles = dt => [...dt.files].filter(f => /^image\//.test(f.type));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation(); drop.classList.remove('over');
+  if (imageFiles(e.dataTransfer).length) return classifyFiles(e.dataTransfer.files);
+  const u = droppedUrl(e.dataTransfer); if (u) addLink(u); // 브라우저에서 끌어온 그림은 파일이 아니라 주소로 온다
+});
 document.addEventListener('paste', e => { if (e.target.closest && e.target.closest('input, textarea')) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); classifyFiles(fs); } });
 $('#f-files').onchange = e => { classifyFiles(e.target.files); e.target.value = ''; };
-// 창 아무 데나 떨어뜨려도 그 파일이 열리지 않게
+// 창 아무 데나 떨어뜨려도 그 파일·페이지가 열리지 않게 막고, 링크·그림 주소면 링크 칸에 넣는다
 window.addEventListener('dragover', e => e.preventDefault());
-window.addEventListener('drop', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  const u = droppedUrl(e.dataTransfer);
+  if (u) return addLink(u);
+  if (imageFiles(e.dataTransfer).length) classifyFiles(e.dataTransfer.files);
+});
 
 $('#b-run').onclick = run;
 $('#b-key').onclick = () => { $('#keybox').hidden = !$('#keybox').hidden; };
@@ -599,6 +660,21 @@ $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); hideT
 $('#f-genre').onchange = render; $('#f-text').oninput = render;
 
 api('/api/state').then(d => { Object.assign(state, d); if (state.via === 'none') $('#keybox').hidden = false; render(); }).catch(e => { $('#run-status').textContent = e.message; });
+// 편집기(nadoboard.html)의 장르·독자층이 바뀌면 창으로 돌아올 때 바로 따라간다 (다시 열 필요 없음)
+async function syncKnowledge() {
+  try {
+    const k = await api('/api/knowledge');
+    if (JSON.stringify(k) === JSON.stringify({ genres: state.genres, audiences: state.audiences })) return;
+    Object.assign(state, k); render();
+  } catch { /* 다음에 다시 */ }
+}
+window.addEventListener('focus', syncKnowledge);
+$('#auto-save').checked = !!prefs.autoSave;
+$('#auto-save').onchange = e => { prefs.autoSave = e.target.checked; savePrefs(); };
+$('#b-save-all').onclick = saveAll;
+// 사이트에서 모으기: 기본은 접힘, 접고 편 상태를 기억한다
+$('#crawl-sec').open = !!prefs.crawlOpen;
+$('#crawl-sec').addEventListener('toggle', e => { prefs.crawlOpen = e.target.open; savePrefs(); });
 </script>
 </body>
 </html>

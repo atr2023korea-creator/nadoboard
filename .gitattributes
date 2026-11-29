@@ -1,0 +1,5 @@
+# 나도콘티 파일은 어느 컴퓨터에서 받아도 LF 줄바꿈 (시험이 글자 하나까지 비교)
+*.ndc text eol=lf
+samples/** text eol=lf
+*.png binary
+*.jpg binary

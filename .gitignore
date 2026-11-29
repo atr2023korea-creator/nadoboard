@@ -1,0 +1,5 @@
+# 만들어지는 파일 (node tools/build-skill.js)
+dist/
+.claude/
+
+node_modules/

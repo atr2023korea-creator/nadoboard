@@ -1,0 +1,62 @@
+// 나도콘티 스킬 만들기
+// - 장르·구조 지식의 원본은 nadoboard.html 안의 STRUCTURES, GENRES, SCROLL_GUIDE 하나뿐이다.
+//   이 스크립트가 그것을 읽어 skills/nadoconti/references/genres.md 를 만든다 (지식이 두 군데서 어긋나지 않게).
+// - 그다음 claude.ai 에 올릴 수 있는 dist/nadoconti-skill.zip 을 만든다.
+// 실행: node tools/build-skill.js
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { execFileSync } = require('child_process');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'nadoboard.html'), 'utf8');
+
+// 편집기 코드에서 지식 부분만 잘라 실행한다
+const start = html.indexOf('const STRUCTURES = {');
+const end = html.indexOf('let synGenres');
+if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 STRUCTURES ~ synGenres 구간을 찾지 못했어요');
+const ctx = {};
+vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE;', ctx);
+const { S, G, SG } = ctx;
+
+const PHASE = { open: '시작', rise: '전개', peak: '고조', end: '마무리' };
+const out = [
+  '# 장르·구조 지식',
+  '',
+  '<!-- tools/build-skill.js 가 nadoboard.html 에서 자동으로 만든 파일. 직접 고치지 말 것 -->',
+  '',
+  '고른 구조와 장르의 절만 읽는다. 위치(%)는 이야기 안의 비율. 출처는 나도보드 GENRE-GUIDE.md.',
+  '',
+  '## 구조',
+];
+for (const [key, st] of Object.entries(S)) {
+  out.push('', `### ${st.name.ko} (${key})`, st.guide);
+  for (const b of st.beats) out.push(`- ${Math.round(b.at * 100)}% ${b.ko} [${PHASE[b.phase]}]: ${b.p.ko}`);
+}
+out.push('', '## 장르');
+for (const [key, g] of Object.entries(G)) {
+  out.push('', `### ${g.name.ko} (${key})`, g.guide, `단계별 요령: ${Object.entries(g.hints).map(([p, h]) => `${PHASE[p]} — ${h.ko}`).join(' / ')}`);
+}
+out.push('', '## 세로 스크롤 공통', SG, '');
+const target = path.join(root, 'skills', 'nadoconti', 'references', 'genres.md');
+fs.writeFileSync(target, out.join('\n'));
+console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 장르 ${Object.keys(G).length}개, ${out.join('\n').length}자)`);
+
+// 이 프로젝트의 Claude Code 에서 바로 쓰도록 .claude/skills/nadoconti 에도 복사한다
+const local = path.join(root, '.claude', 'skills', 'nadoconti');
+fs.rmSync(local, { recursive: true, force: true });
+fs.cpSync(path.join(root, 'skills', 'nadoconti'), local, { recursive: true });
+console.log(`복사했어요: ${path.relative(root, local)}`);
+
+// 설치용 zip: 안에 nadoconti/ 폴더가 들어가게 묶는다
+const dist = path.join(root, 'dist');
+fs.mkdirSync(dist, { recursive: true });
+const zip = path.join(dist, 'nadoconti-skill.zip');
+if (fs.existsSync(zip)) fs.unlinkSync(zip);
+try {
+  execFileSync('python', ['-m', 'zipfile', '-c', zip, 'nadoconti'], { cwd: path.join(root, 'skills') });
+  console.log(`만들었어요: ${path.relative(root, zip)}`);
+} catch (e) {
+  console.log('zip을 만들지 못했어요 (python 이 필요해요). skills/nadoconti 폴더를 직접 압축해 주세요.');
+}

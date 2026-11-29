@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" font-family="sans-serif">
+  <rect width="300" height="360" fill="#fff"/>
+  <path d="M90 95 Q150 40 210 95 L205 120 Q150 95 95 120 Z" fill="#222"/>
+  <ellipse cx="150" cy="140" rx="62" ry="72" fill="none" stroke="#222" stroke-width="3"/>
+  <circle cx="125" cy="140" r="16" fill="none" stroke="#222" stroke-width="3"/>
+  <circle cx="175" cy="140" r="16" fill="none" stroke="#222" stroke-width="3"/>
+  <path d="M141 140 H159" stroke="#222" stroke-width="3"/>
+  <path d="M135 180 Q150 188 165 180" fill="none" stroke="#222" stroke-width="2"/>
+  <path d="M60 360 Q70 240 150 225 Q230 240 240 360 Z" fill="#999"/>
+  <text x="12" y="24" font-size="15">민수 · 정면 (예시)</text>
+</svg>

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nadoconti": {
+      "command": "node",
+      "args": ["connector/nado-mcp.js", "samples"]
+    }
+  }
+}

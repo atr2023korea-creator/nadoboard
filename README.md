@@ -24,6 +24,7 @@
 | [nadoboard.html](nadoboard.html) | 나도보드 편집기 (파일 하나, 크롬에서 열기) |
 | [GENRE-GUIDE.md](GENRE-GUIDE.md) | 시놉시스로 얼개를 만들 때 쓰는 장르·구조 지식과 출처 |
 | [skills/](skills/) | Claude 스킬: 사용자 자신의 Claude가 나도콘티를 읽고 쓰게 함 |
+| [connector/](connector/) | 커넥터(MCP): Claude 데스크톱 앱·Claude Code가 내 컴퓨터의 작품 폴더를 직접 읽고 씀 |
 | [samples/나도웹툰/](samples/나도웹툰/) | 예시 작품 |
 | [VISION.md](VISION.md) | 비전과 로드맵 |
 
@@ -31,6 +32,8 @@
 1. `nadoboard.html`을 크롬(또는 엣지)으로 엽니다.
 2. [열기]에서 `samples/나도웹툰` 폴더를 고릅니다.
 3. 버튼에 마우스를 올리면 사용법이 보입니다.
+
+**Claude 안에서 쓰기 (아티팩트판)**: `node tools/build-artifact.js`로 만든 `dist/artifact/nadoboard.html`을 Claude 아티팩트로 공개하면, 편집기 안의 [Claude로 바로 만들기] 버튼들이 **보는 사람 자신의 Claude**로 얼개와 그림 프롬프트를 만듭니다. 이때 작품은 zip 하나로 저장하고 엽니다.
 
 ## 라이선스
 - 나도콘티 형식 규격과 문서: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko). 자유롭게 쓰고 고칠 수 있으며, 만든 사람(Jihyun Kim)을 밝혀야 합니다.

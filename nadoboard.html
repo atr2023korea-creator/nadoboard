@@ -7,47 +7,53 @@
 <!-- 나도보드 · 나도콘티(.ndc): 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개). MIT License -->
 <title>나도보드</title>
 <style>
-:root{--bg:#f4f3ef;--paper:#fff;--ink:#262626;--soft:#dedad2;--muted:#7a776f;--accent:#ff6b3d;--drop:#fff4ee;--scene:#f0ede6}
+:root{--bg:#f4f3ef;--paper:#fff;--surface:#fff;--ink:#262626;--on-ink:#fff;--soft:#dedad2;--hover:#999;--muted:#7a776f;--accent:#ff6b3d;--on-accent:#fff;--on-bg:#fff1ea;--drop:#fff4ee;--scene:#f0ede6;--focus:#fffbe9;--sub:#fbfaf7;--img:#f7f7f7;--danger:#b33;--danger-bg:#fff5f5;--link:#2457c5;--code-bg:#1f1f1f;--code-fg:#e8e6e1;--code-muted:#bbb;--code-line:#333;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#ffd7c7;--shadow:rgba(0,0,0,.06);--shadow-strong:rgba(0,0,0,.22)}
+/* 어두운 화면 (아티팩트 규칙: 모든 색은 토큰, 시스템 설정과 직접 선택 모두 따름) */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17181a;--paper:#1f2023;--surface:#26272a;--ink:#e9e7e2;--on-ink:#17181a;--soft:#3d3e42;--hover:#77787d;--muted:#a19e95;--accent:#ff7d55;--on-accent:#1a0f0a;--on-bg:#3a2820;--drop:#33241d;--scene:#2a2b2e;--focus:#38331f;--sub:#1b1c1f;--img:#2a2b2e;--danger:#ff8f8f;--danger-bg:#3a2222;--link:#93b6ff;--code-bg:#0f1012;--code-fg:#e8e6e1;--code-muted:#8d8b85;--code-line:#2c2d30;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--paper:#1f2023;--surface:#26272a;--ink:#e9e7e2;--on-ink:#17181a;--soft:#3d3e42;--hover:#77787d;--muted:#a19e95;--accent:#ff7d55;--on-accent:#1a0f0a;--on-bg:#3a2820;--drop:#33241d;--scene:#2a2b2e;--focus:#38331f;--sub:#1b1c1f;--img:#2a2b2e;--danger:#ff8f8f;--danger-bg:#3a2222;--link:#93b6ff;--code-bg:#0f1012;--code-fg:#e8e6e1;--code-muted:#8d8b85;--code-line:#2c2d30;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-header.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid var(--soft)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--surface);border-bottom:1px solid var(--soft)}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.5px}
 .logo span{color:var(--accent)}
 #fname{color:var(--muted);font-size:13px;margin-right:auto;margin-left:6px}
-button{font:inherit;font-size:14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
-button:hover{border-color:#999}
-button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-button.on{background:#fff1ea;border-color:var(--accent)}
+button{font:inherit;font-size:14px;border:1px solid var(--soft);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.mode:focus-within,.chip:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.5;cursor:default}
+button:hover{border-color:var(--hover)}
+button.primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+button.on{background:var(--on-bg);border-color:var(--accent)}
 button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
-main{flex:1;min-width:0;padding:20px}
+main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
 .meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:#fff}
-#m-title{min-width:280px}#m-episode{width:80px}
-#setting{background:#fff;border-radius:8px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
+#m-title{min-width:min(280px,100%)}#m-episode{width:80px}
+#setting{background:var(--surface);border-radius:8px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px var(--shadow)}
 #setting[hidden]{display:none}
 #setting h2{font-size:17px;margin:0 0 4px}
 #setting .desc{font-size:13px;color:var(--muted);margin:0 0 14px}
-.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-bottom:16px}
 .set-block h3{font-size:14px;margin:0 0 6px}
-.box-ta{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:inherit;font-size:14px;line-height:1.6;resize:vertical}
-.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.box-ta{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:inherit;font-size:14px;line-height:1.6;resize:vertical;background:var(--surface);color:var(--ink)}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .char-head{display:flex;gap:6px}
 .char-head input{flex:1;font-weight:700}
 .char input.txt{font-size:14px;padding:6px 8px}
 .char .box-ta{min-height:60px}
-.sheet{overflow-x:auto;background:var(--paper);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.sheet{overflow-x:auto;background:var(--paper);border-radius:6px;box-shadow:0 1px 3px var(--shadow)}
 table{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed}
 th,td{border:2px solid var(--ink);vertical-align:top;padding:0}
-thead th{padding:12px 8px;font-size:18px;font-weight:700;background:#fff;cursor:help}
+thead th{padding:12px 8px;font-size:18px;font-weight:700;background:var(--paper);cursor:help}
 col.c-cut{width:100px}col.c-ref{width:27%}
 tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
 .scene-bar{display:flex;align-items:center;gap:10px}
 .scene-no{font-size:16px;font-weight:800;white-space:nowrap}
-.scene-head{flex:1;border:none;background:transparent;font:inherit;font-size:16px;padding:6px 4px}
-.scene-head:focus{outline:none;background:#fffbe9}
+.scene-head{flex:1;min-width:0;border:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:6px 4px}
+.scene-head:focus{outline:none;background:var(--focus)}
 .scene-tools{display:flex;gap:4px;opacity:.35}
 tr.scene-row:hover .scene-tools,tr.scene-row:focus-within .scene-tools{opacity:1}
 th.cut{padding:12px 6px;text-align:center}
@@ -57,73 +63,85 @@ tr:hover .row-tools,tr:focus-within .row-tools{opacity:1}
 .row-tools button{padding:2px 7px;font-size:12px}
 .gen-toggle{margin-top:10px;font-size:11px;padding:3px 6px;color:var(--muted)}
 textarea.cell{display:block;width:100%;min-height:150px;border:none;resize:none;padding:12px;font:inherit;font-size:15px;line-height:1.65;background:transparent;color:inherit;overflow:hidden}
-textarea.cell:focus{outline:none;background:#fffbe9}
+textarea.cell:focus{outline:none;background:var(--focus)}
 td.refs{padding:10px}
 td.refs:focus,.imglist:focus{outline:2px solid var(--accent);outline-offset:-4px}
 tr.drop td,tr.drop th,.imglist.drop{background:var(--drop)}
-tr.gen-row td{background:#fbfaf7;padding:10px 12px}
+tr.gen-row td{background:var(--sub);padding:10px 12px}
 .gen{display:grid;grid-template-columns:3fr 2fr;gap:14px}
 .gen h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
-.gen textarea{width:100%;min-height:110px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:13px/1.6 Consolas,"D2Coding",monospace;resize:vertical;background:#fff}
+.gen textarea{width:100%;min-height:110px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:13px/1.6 Consolas,"D2Coding",monospace;resize:vertical;background:var(--surface);color:var(--ink)}
 .ref-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
-.ref{border:1px solid var(--soft);border-radius:8px;padding:6px;background:#fff;display:flex;flex-direction:column;gap:6px;min-width:0}
-.ref img,.sketch img{width:100%;object-fit:contain;background:#f7f7f7;border-radius:4px;display:block}
+.ref{border:1px solid var(--soft);border-radius:8px;padding:6px;background:var(--surface);display:flex;flex-direction:column;gap:6px;min-width:0}
+.ref img,.sketch img{width:100%;object-fit:contain;background:var(--img);border-radius:4px;display:block}
 .ref img{max-height:150px}
-.missing{font-size:12px;color:#b33;background:#fff5f5;border-radius:4px;padding:8px;word-break:break-all}
-.ref-link{font-size:13px;word-break:break-all;color:#2457c5}
+.missing{font-size:12px;color:var(--danger);background:var(--danger-bg);border-radius:4px;padding:8px;word-break:break-all}
+.ref-link{font-size:13px;word-break:break-all;color:var(--link)}
 .ref-meta{display:flex;gap:4px}
-.ref-role{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--soft);border-radius:6px}
+.ref-role{flex:1;min-width:0;font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--soft);border-radius:6px;background:var(--surface);color:var(--ink)}
 .ref-meta button{padding:2px 7px;font-size:12px}
 .ref-add{display:flex;gap:6px;margin-top:8px}
 .ref-add button{font-size:13px;padding:5px 10px}
 .hint{font-size:12px;color:var(--muted);margin-top:6px}
 .sketch{position:relative;margin:8px 8px 0;border-radius:6px;display:flex;flex-direction:column;align-items:flex-start}
-.sketch.has{border:1px solid var(--soft);background:#fff;padding:4px;align-items:stretch}
+.sketch.has{border:1px solid var(--soft);background:var(--surface);padding:4px;align-items:stretch}
 .sketch img{max-height:320px}
 .sketch .x{position:absolute;top:6px;right:6px;padding:2px 7px;font-size:12px}
 .sketch.empty button{font-size:12px;padding:3px 9px;color:var(--muted)}
 td.scene.drop-sketch .sketch{outline:2px dashed var(--accent)}
 .bottom{display:flex;gap:8px;margin:14px 0 60px}
 .bottom button{padding:10px 16px}
-aside#textview{position:sticky;top:57px;width:42%;max-width:640px;height:calc(100vh - 57px);display:flex;flex-direction:column;background:#1f1f1f;color:#e8e6e1}
+aside#textview{position:sticky;top:calc(57px + env(safe-area-inset-top,0px));width:42%;max-width:640px;height:calc(100vh - 57px);display:flex;flex-direction:column;background:var(--code-bg);color:var(--code-fg)}
 aside#textview[hidden]{display:none}
-.tv-head{padding:10px 14px;font-size:13px;color:#bbb;border-bottom:1px solid #333}
+.tv-head{padding:10px 14px;font-size:13px;color:var(--code-muted);border-bottom:1px solid var(--code-line)}
 #tv{flex:1;margin:0;padding:14px;overflow:auto;font:13px/1.6 Consolas,"D2Coding",monospace;white-space:pre-wrap;word-break:break-all}
-dialog{border:none;border-radius:12px;padding:20px;min-width:320px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+dialog{border:none;border-radius:12px;padding:20px;min-width:min(320px,92vw);max-width:94vw;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px var(--shadow-strong)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h3{margin:0 0 12px;font-size:16px}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
 .pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
-.pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px}
+.pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #syn-dlg{width:min(760px,94vw);max-height:92vh;overflow:auto}
 .syn-desc{font-size:13px;color:var(--muted);margin:-4px 0 12px}
 .syn-label{font-size:13px;font-weight:700;margin:12px 0 6px;display:block}
 .syn-sub{font-weight:400;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--soft);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none}
-.chip.on{background:#fff1ea;border-color:var(--accent)}
+.chip.on{background:var(--on-bg);border-color:var(--accent)}
 .chip input{display:none}
 .syn-row{display:flex;gap:14px;flex-wrap:wrap}
-.syn-row select,.syn-row input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--soft);border-radius:8px}
+.syn-row select,.syn-row input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .syn-row input{width:90px}
 .syn-beats{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7}
-.syn-actions{display:flex;gap:8px;margin-top:12px;align-items:center}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.syn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
 .mode{border:1px solid var(--soft);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px}
-.mode.on{border-color:var(--accent);background:#fff8f4}
+.mode.on{border-color:var(--accent);background:var(--on-bg)}
 .mode input{display:none}
-.mode .badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:1px 7px;vertical-align:1px}
+.mode .badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:999px;padding:1px 7px;vertical-align:1px}
 .mode small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
-.mode-desc{white-space:pre-line;font-size:13px;line-height:1.65;background:#faf9f6;border-radius:8px;padding:10px 12px;margin-top:8px}
+.mode-desc{white-space:pre-line;font-size:13px;line-height:1.65;background:var(--sub);border-radius:8px;padding:10px 12px;margin-top:8px}
 .step{border-left:3px solid var(--soft);padding:2px 0 4px 12px;margin-top:12px}
 .outline-ta{min-height:160px;font:13px/1.6 Consolas,"D2Coding",monospace}
 /* 말풍선 (철칙 1) */
-#tip{position:fixed;z-index:100;max-width:320px;background:#262626;color:#fff;font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+#tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow-strong);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
 #tip.show{opacity:1}
-#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:#ffd7c7}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;background:var(--ink);color:var(--on-ink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 #toast.show{opacity:1}
+/* 화면 안 확인 창 (아티팩트에서는 confirm·prompt 창이 뜨지 않음) */
+#ask-msg{margin:0 0 12px;white-space:pre-line;line-height:1.6}
+#ask-input{width:100%}
+/* Claude에게 바로 묻기: 보는 사람의 Claude가 있을 때만 보임 */
+.need-claude{display:none!important}
+body.has-claude .need-claude{display:inline-flex!important}
+.ai-status{font-size:13px;color:var(--muted);min-height:1.4em;flex-basis:100%}
+.ai-status.busy{color:var(--accent)}
+.open-choices{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.open-choices button{text-align:left}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -209,8 +227,9 @@ dialog h3{margin:0 0 12px;font-size:16px}
 
   <div id="syn-once">
     <div class="syn-actions">
+      <button id="b-ai-once" class="primary need-claude" data-i18n="btn.aiOnce" data-tip-key="tip.aiOnce"></button>
       <button id="b-skeleton" data-i18n="btn.skeleton" data-tip-key="tip.skeleton"></button>
-      <button id="b-prompt" class="primary" data-i18n="btn.prompt" data-tip-key="tip.prompt"></button>
+      <button id="b-prompt" data-i18n="btn.prompt" data-tip-key="tip.prompt"></button>
     </div>
   </div>
 
@@ -219,7 +238,7 @@ dialog h3{margin:0 0 12px;font-size:16px}
       <div class="syn-row">
         <label><span class="syn-label" data-i18n="tree.episodes"></span><input id="syn-eps" type="number" min="2" max="300" value="10" data-tip-key="tip.tree.episodes"></label>
       </div>
-      <div class="syn-actions"><button id="b-outline-prompt" class="primary" data-i18n="btn.outlinePrompt" data-tip-key="tip.outlinePrompt"></button></div>
+      <div class="syn-actions"><button id="b-ai-outline" class="primary need-claude" data-i18n="btn.aiOutline" data-tip-key="tip.aiOutline"></button><button id="b-outline-prompt" data-i18n="btn.outlinePrompt" data-tip-key="tip.outlinePrompt"></button></div>
       <div class="syn-label" data-i18n="tree.outline"></div>
       <textarea id="syn-outline" class="box-ta outline-ta" data-i18n-ph="tree.outline.ph" data-tip-key="tip.tree.outline"></textarea>
     </div>
@@ -228,9 +247,10 @@ dialog h3{margin:0 0 12px;font-size:16px}
         <label><span class="syn-label" data-i18n="tree.ep"></span><select id="syn-ep" data-tip-key="tip.tree.ep"></select></label>
       </div>
       <div id="syn-ep-info" class="syn-beats"></div>
-      <div class="syn-actions"><button id="b-ep-prompt" class="primary" data-i18n="btn.epPrompt" data-tip-key="tip.epPrompt"></button></div>
+      <div class="syn-actions"><button id="b-ai-ep" class="primary need-claude" data-i18n="btn.aiEp" data-tip-key="tip.aiEp"></button><button id="b-ep-prompt" data-i18n="btn.epPrompt" data-tip-key="tip.epPrompt"></button></div>
     </div>
   </div>
+  <div class="syn-actions"><div id="syn-ai" class="ai-status" aria-live="polite"></div><button id="b-ai-stop" hidden data-i18n="btn.aiStop" data-tip-key="tip.aiStop"></button></div>
   <div class="syn-label" data-i18n="syn.paste"></div>
   <textarea id="syn-paste" class="box-ta" data-i18n-ph="syn.paste.ph"></textarea>
   <div class="syn-actions">
@@ -239,6 +259,21 @@ dialog h3{margin:0 0 12px;font-size:16px}
     <button id="syn-close" data-i18n="btn.close" data-tip-key="tip.close"></button>
   </div>
 </dialog>
+<dialog id="ask-dlg">
+  <p id="ask-msg"></p>
+  <input id="ask-input" class="txt" hidden>
+  <div class="syn-actions"><span style="flex:1"></span><button id="ask-no" data-tip-key="tip.ask.no"></button><button id="ask-yes" class="primary" data-tip-key="tip.ask.yes"></button></div>
+</dialog>
+<dialog id="open-dlg">
+  <h3 data-i18n="open.h"></h3>
+  <div class="open-choices">
+    <button id="b-open-folder" data-i18n="btn.openFolder" data-tip-key="tip.openFolder"></button>
+    <button id="b-open-zip" data-i18n="btn.openZip" data-tip-key="tip.openZip"></button>
+  </div>
+  <button id="open-cancel" data-i18n="btn.cancel" data-tip-key="tip.close"></button>
+</dialog>
+<input type="file" id="folder-in" webkitdirectory multiple hidden>
+<input type="file" id="zip-in" accept=".zip,.ndc" hidden>
 <datalist id="roles"></datalist>
 <input type="file" id="img-in" accept="image/*" hidden>
 <div id="tip" role="tooltip"></div>
@@ -379,6 +414,27 @@ const I18N = {
     'tip.epPrompt': '이 화 요청 복사\n고른 화를 나도콘티로 만들어 달라는 요청을 복사해요. 큰 흐름, 앞뒤 화 요약, 이 화와 관련된 복선이 함께 들어가서 이야기가 어긋나지 않아요. Claude의 답은 아래 칸에 붙여넣고 가져오세요.',
     'toast.needOutline': '목차에서 펼칠 화를 먼저 골라 주세요', 'toast.outlineCopied': '목차 요청을 복사했어요. Claude의 답을 목차 칸에 붙여넣으세요',
     'none': '없음',
+    'btn.ok': '확인', 'tip.ask.yes': '확인\n이대로 진행해요.', 'tip.ask.no': '취소\n아무것도 바꾸지 않고 닫아요.',
+    'btn.aiOnce': 'Claude로 바로 만들기',
+    'tip.aiOnce': 'Claude로 바로 만들기\n지금 쓰고 계신 Claude가 이 화의 얼개를 바로 만들어요. 복사·붙여넣기가 필요 없어요. 처음 한 번은 Claude 사용 허락을 물어봐요. 사용량은 내 Claude 요금제에서 써요.',
+    'btn.aiOutline': 'Claude로 목차 만들기',
+    'tip.aiOutline': 'Claude로 목차 만들기\n내 Claude가 전체 목차를 바로 만들어 아래 목차 칸에 채워요. 다 되면 마음대로 고치세요.',
+    'btn.aiEp': 'Claude로 이 화 만들기',
+    'tip.aiEp': 'Claude로 이 화 만들기\n내 Claude가 고른 화를 나도콘티로 바로 펼쳐서 표에 넣어요. 앞뒤 화와 관련 복선을 함께 보내요.',
+    'btn.aiStop': '멈추기', 'tip.aiStop': '멈추기\nClaude가 쓰고 있는 것을 멈춰요. 그때까지 쓴 글은 남아요.',
+    'btn.aiPrompt': 'Claude로 프롬프트 쓰기',
+    'tip.aiPrompt': 'Claude로 프롬프트 쓰기\n내 Claude가 이 컷의 장면, 연출 의도, 등장인물 외모, 그림체를 보고 그림 AI용 프롬프트를 써요. 콘티 그림과 레퍼런스 그림도 함께 보여 줘요.',
+    'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
+    'ai.done': '다 됐어요', 'ai.truncated': '길이 제한으로 중간에 끊겼어요. 컷 수를 줄여서 다시 해 보세요',
+    'ai.cancelled': '멈췄어요', 'ai.err.notGranted': 'Claude 사용을 허락하지 않아서 쓸 수 없어요. 복사 버튼을 써 주세요',
+    'ai.err.rate': 'Claude를 너무 자주 불렀거나 사용 한도에 닿았어요. 잠시 뒤에 다시 해 주세요',
+    'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'Claude가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
+    'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요',
+    'open.h': '작품 열기', 'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
+    'tip.openFolder': '작품 폴더 고르기\n작품 폴더(대본, 작품설정, 구성, assets)를 통째로 불러와요.',
+    'tip.openZip': '작품 zip 또는 .ndc 파일 고르기\n나도보드가 저장한 작품 zip이나 .ndc 파일 하나를 불러와요.',
+    'toast.zipSaved': "'{name}'로 작품 폴더 전체를 저장했어요", 'toast.saveDeclined': '저장을 취소했어요',
+    'toast.zipFail': 'zip을 만들지 못했어요: {msg}', 'toast.noFiles': '불러올 나도콘티 파일이 없어요',
   },
   en: {
     'logo': 'Nado<span>Board</span>', 'app': 'NadoBoard',
@@ -501,6 +557,27 @@ const I18N = {
     'tip.epPrompt': 'Copy request for this episode\nCopies a request to turn the chosen episode into NadoConti. The big flow, the previous and next episode summaries and related foreshadowing go along, so the story stays consistent. Paste Claude\'s answer into the box below and import it.',
     'toast.needOutline': 'Please pick an episode from the outline first', 'toast.outlineCopied': 'Copied the outline request. Paste Claude\'s answer into the outline box',
     'none': 'none',
+    'btn.ok': 'OK', 'tip.ask.yes': 'OK\nGo ahead as shown.', 'tip.ask.no': 'Cancel\nClose without changing anything.',
+    'btn.aiOnce': 'Make it with Claude',
+    'tip.aiOnce': 'Make it with Claude\nThe Claude you use builds this episode\'s outline right away. No copy and paste needed. The first time, it asks permission to use Claude. Usage comes from your own Claude plan.',
+    'btn.aiOutline': 'Outline with Claude',
+    'tip.aiOutline': 'Outline with Claude\nYour Claude makes the whole table of contents and fills the outline box below. Edit it freely when it is done.',
+    'btn.aiEp': 'Make this episode with Claude',
+    'tip.aiEp': 'Make this episode with Claude\nYour Claude unfolds the chosen episode into NadoConti and puts it in the table. The previous and next episodes and related foreshadowing are sent along.',
+    'btn.aiStop': 'Stop', 'tip.aiStop': 'Stop\nStops what Claude is writing. What it wrote so far stays.',
+    'btn.aiPrompt': 'Write prompt with Claude',
+    'tip.aiPrompt': 'Write prompt with Claude\nYour Claude reads this cut\'s scene, intent, character looks and art style and writes a prompt for the image AI. The conti sketch and reference images are shown to it too.',
+    'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
+    'ai.done': 'Done', 'ai.truncated': 'It was cut off by the length limit. Try again with fewer cuts',
+    'ai.cancelled': 'Stopped', 'ai.err.notGranted': 'Claude was not allowed, so this cannot be used. Please use the copy button',
+    'ai.err.rate': 'Claude was called too often or a usage limit was reached. Please try again later',
+    'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'Claude declined this request. Change the content and try again',
+    'ai.err.other': 'Could not reach Claude. Please try again later',
+    'open.h': 'Open a work', 'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
+    'tip.openFolder': 'Choose a work folder\nLoads the whole work folder (scripts, work settings, outline, assets).',
+    'tip.openZip': 'Choose a work zip or .ndc file\nLoads a work zip saved by NadoBoard, or a single .ndc file.',
+    'toast.zipSaved': "Saved the whole work folder as '{name}'", 'toast.saveDeclined': 'Save cancelled',
+    'toast.zipFail': 'Could not make the zip: {msg}', 'toast.noFiles': 'No NadoConti file to load',
   },
 };
 // 저장 파일에 쓰는 낱말 (사용자가 고른 언어로 쓴다. 읽을 때는 두 언어 모두 읽는다)
@@ -556,6 +633,7 @@ let settingFile = '';   // 작품 폴더에 이미 있던 작품 설정 파일 �
 let dir = null;         // 작품 폴더 (FileSystemDirectoryHandle)
 let fileName = '';
 let dirty = false;
+let otherFiles = new Map(); // zip·폴더로 연 작품의 다른 파일들 (다른 화, 그림 등). zip으로 저장할 때 그대로 다시 넣는다
 
 const $ = s => document.querySelector(s);
 function el(tag, attrs = {}, ...kids) {
@@ -566,6 +644,24 @@ function el(tag, attrs = {}, ...kids) {
 }
 // 모든 버튼은 말풍선(tip)을 함께 받는다 (철칙 1)
 function btn(label, tip, fn, cls) { const b = el('button', { type: 'button', class: cls, 'data-tip': tip }, label); b.addEventListener('click', fn); return b; }
+// 아티팩트에서는 confirm()·prompt() 창이 뜨지 않으므로 화면 안 창으로 묻는다.
+// input 이 있으면 글자를 받아 돌려주고(취소는 null), 없으면 true/false.
+function ask(message, { input = null } = {}) {
+  if (window.__autoAsk !== undefined) return Promise.resolve(input !== null ? (window.__autoAsk ? input : null) : !!window.__autoAsk); // 자동 시험용
+  return new Promise(res => {
+    const dlg = $('#ask-dlg'), inp = $('#ask-input');
+    $('#ask-msg').textContent = message;
+    inp.hidden = input === null; inp.value = input ?? '';
+    $('#ask-yes').textContent = t('btn.ok'); $('#ask-no').textContent = t('btn.cancel');
+    const done = v => { dlg.onclose = null; dlg.close(); res(v); };
+    $('#ask-yes').onclick = () => done(input !== null ? inp.value : true);
+    $('#ask-no').onclick = () => done(input !== null ? null : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } };
+    dlg.onclose = () => res(input !== null ? null : false);
+    dlg.showModal();
+    (input !== null ? inp : $('#ask-yes')).focus();
+  });
+}
 function toast(msg) { const x = $('#toast'); x.textContent = msg; x.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => x.classList.remove('show'), 2600); }
 
 /*
@@ -606,7 +702,7 @@ function safeFile(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').replace
 function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif' })[blob.type] || 'png'; }
 function planPaths() {
   const imgs = allImgs();
-  const used = new Set(imgs.filter(([i]) => i.saved).map(([i]) => i.path));
+  const used = new Set([...imgs.filter(([i]) => i.saved).map(([i]) => i.path), ...otherFiles.keys()]);
   for (const [img, label] of imgs) {
     if (img.saved) continue;
     const base = `assets/${safeFile(label)}`, ext = extOf(img.blob);
@@ -784,25 +880,26 @@ async function exists(h, name) { try { await h.getFileHandle(name); return true;
 async function loadImages() {
   for (const [img] of allImgs()) {
     if (/^https?:/i.test(img.path)) continue;
-    try { img.src = URL.createObjectURL(await getFile(dir, decodeURI(img.path))); } catch { img.src = ''; }
+    try { const f = await getFile(dir, decodeURI(img.path)); img.file = f; img.src = URL.createObjectURL(f); } catch { img.src = ''; }
   }
 }
-function needFsApi() { if (window.showDirectoryPicker) return true; toast(t('toast.needChrome')); return false; }
+// 폴더에 직접 저장: 크롬·엣지에서 파일로 열었을 때. 아티팩트(Claude 안)에서는 막혀 있어 zip으로 저장한다
+function canFolder() { return !!window.showDirectoryPicker && !window.claude; }
 async function pickDir() { return showDirectoryPicker({ id: 'nadoboard', mode: 'readwrite' }); }
 function withExt(n) { return n.replace(FILE_RE, '').trim() + '.ndc'; }
 function suggestName() { const w = W(); return safeFile(`${doc.title || w.untitled}_${w.epFile(doc.episode || 1)}`) + '.ndc'; }
 async function writeText(name, text) { const wr = await (await dir.getFileHandle(name, { create: true })).createWritable(); await wr.write(text); await wr.close(); }
 
 async function save(as) {
-  if (!needFsApi()) return;
+  if (!canFolder()) return saveZip(as);
   try {
     if (!dir) { toast(t('toast.pickFolder')); dir = await pickDir(); }
     let name = fileName;
     if (as || !name) {
-      const n = prompt(t('prompt.filename'), name || suggestName());
+      const n = await ask(t('prompt.filename'), { input: name || suggestName() });
       if (!n) return;
       name = withExt(safeFile(n.replace(FILE_RE, '')));
-      if (name !== fileName && await exists(dir, name) && !confirm(t('confirm.overwrite', { name }))) return;
+      if (name !== fileName && await exists(dir, name) && !(await ask(t('confirm.overwrite', { name })))) return;
     }
     planPaths();
     const pending = allImgs().filter(([i]) => !i.saved && i.blob);
@@ -813,7 +910,7 @@ async function save(as) {
         while (await exists(assets, fn)) fn = fn.replace(/(_(\d+))?(\.\w+)$/, (_, a, k, ext) => `_${(+k || 1) + 1}${ext}`);
         const wr = await (await assets.getFileHandle(fn, { create: true })).createWritable();
         await wr.write(img.blob); await wr.close();
-        img.path = 'assets/' + fn; img.saved = true; img.blob = null;
+        img.path = 'assets/' + fn; img.saved = true; img.file = img.blob; img.blob = null;
       }
     }
     if (settingHasContent() || settingFile) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; }
@@ -826,6 +923,100 @@ async function save(as) {
     console.error(e); toast(t('toast.saveFail', { msg: e.message }));
   }
 }
+// zip 라이브러리는 zip이 필요할 때만 불러온다 (cdnjs, 버전 고정)
+let zipLibP = null;
+function loadZipLib() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  return zipLibP || (zipLibP = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    sc.onload = () => res(window.JSZip);
+    sc.onerror = () => { zipLibP = null; rej(new Error('JSZip')); };
+    document.head.append(sc);
+  }));
+}
+// 만든 파일을 사용자에게 건넨다: Claude 안에서는 "내려받기" 기능, 밖에서는 일반 다운로드
+async function offerFile(name, blob) {
+  const dl = window.claude?.use ? await window.claude.use('downloads').catch(() => null) : null;
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); return true; }
+    catch (e) { toast(e?.code === 'declined' ? t('toast.saveDeclined') : t('toast.zipFail', { msg: e?.code || '' })); return false; }
+  }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return true;
+}
+// 작품 폴더 전체(대본, 작품 설정, 구성, 그림, 다른 화)를 zip 하나로 저장
+async function saveZip(as) {
+  try {
+    let name = fileName;
+    if (as || !name) {
+      const n = await ask(t('prompt.filename'), { input: name || suggestName() });
+      if (!n) return;
+      name = withExt(safeFile(n.replace(FILE_RE, '')));
+    }
+    const JSZip = await loadZipLib();
+    planPaths();
+    const root = safeFile(doc.title || W().untitled) || 'nado';
+    const zip = new JSZip(), f = zip.folder(root);
+    for (const [path, blob] of otherFiles) f.file(path, blob);
+    for (const [img] of allImgs()) { const b = img.blob || img.file; if (b && !/^https?:/i.test(img.path)) f.file(img.path, b); }
+    if (settingHasContent() || settingFile) { const sn = settingName(); f.file(sn, serializeSetting()); settingFile = sn; }
+    if (outlineText.trim() || outlineFile) { const on = outlineName(); f.file(on, serializeOutline()); outlineFile = on; }
+    f.file(name, serialize());
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const zipName = root + '.zip';
+    if (!(await offerFile(zipName, blob))) return;
+    for (const [img] of allImgs()) if (img.blob) { img.file = img.blob; img.saved = true; img.blob = null; }
+    fileName = name; dirty = false; updateTitle(); refreshText();
+    toast(t('toast.zipSaved', { name: zipName }));
+  } catch (e) { console.error(e); toast(t('toast.zipFail', { msg: e?.message || e?.code || '' })); }
+}
+// 경로 → 파일 묶음으로 작품을 연다 (폴더 고르기, zip, .ndc 하나 공통)
+async function openFiles(map) {
+  const top = [...map.keys()].filter(k => !k.includes('/'));
+  const names = top.filter(k => FILE_RE.test(k)).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+  const sf = SETTING_FILES.find(f => map.has(f)) || '', of = OUTLINE_FILES.find(f => map.has(f)) || '';
+  if (!names.length && !sf) { toast(t('toast.noFiles')); return; }
+  let name = '';
+  if (names.length) { name = names.length === 1 ? names[0] : await choose(names); if (!name) return; }
+  try {
+    const nd = name ? parseNdc(await map.get(name).text()) : null;
+    const ps = sf ? parseSetting(await map.get(sf).text()) : { setting: newSetting(), title: '' };
+    dir = null; otherFiles = map; setting = ps.setting; settingFile = sf;
+    outlineText = of ? stripFrontMatter(await map.get(of).text()) : ''; outlineFile = of;
+    doc = nd || { ...newDoc(), title: ps.title };
+    fileName = name; dirty = false;
+    for (const [img] of allImgs()) {
+      if (/^https?:/i.test(img.path)) continue;
+      const b = map.get(decodeURI(img.path));
+      if (b) { img.file = b; img.src = URL.createObjectURL(b); } else img.src = '';
+    }
+    render();
+    if (!nd && settingHasContent()) $('#setting').hidden = false;
+    const n = allImgs().filter(([i]) => !i.src).length;
+    toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: doc.title || '' }));
+  } catch (e) { toast(e.message); }
+}
+// 모든 경로가 같은 맨 위 폴더 안에 있으면 그 폴더 이름을 떼어 낸다
+function stripTop(entries) {
+  const firsts = new Set(entries.map(([p]) => p.split('/')[0]));
+  const strip = firsts.size === 1 && entries.every(([p]) => p.includes('/'));
+  return new Map(entries.map(([p, b]) => [strip ? p.slice(p.indexOf('/') + 1) : p, b]));
+}
+async function openPickedFolder(files) {
+  await openFiles(stripTop([...files].map(f => [f.webkitRelativePath || f.name, f])));
+}
+async function openPickedZip(file) {
+  if (FILE_RE.test(file.name)) return openFiles(new Map([[file.name, file]]));
+  try {
+    const JSZip = await loadZipLib();
+    const z = await JSZip.loadAsync(file);
+    const entries = [];
+    for (const e of Object.values(z.files)) if (!e.dir && !e.name.startsWith('__MACOSX/')) entries.push([e.name, await e.async('blob')]);
+    await openFiles(stripTop(entries));
+  } catch (e) { toast(t('toast.zipFail', { msg: e.message })); }
+}
 function choose(names) {
   return new Promise(res => {
     const dlg = $('#picker'), list = $('#picker-list');
@@ -836,8 +1027,8 @@ function choose(names) {
   });
 }
 async function openFolder() {
-  if (!needFsApi()) return;
-  if (dirty && !confirm(t('confirm.unsavedOpen'))) return;
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!canFolder()) { $('#open-dlg').showModal(); return; }
   let d;
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
   try {
@@ -863,8 +1054,8 @@ async function openFolder() {
     toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
   } catch (e) { toast(e.message); }
 }
-function newEpisode() {
-  if (dirty && !confirm(t('confirm.unsavedNew'))) return;
+async function newEpisode() {
+  if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
   const ep = /^\d+$/.test(doc.episode) ? String(+doc.episode + 1) : '';
   doc = { ...newDoc(), title: doc.title, author: doc.author, episode: ep };
   fileName = ''; dirty = false; render();
@@ -923,7 +1114,7 @@ function renderSetting() {
     const field = (tag, cls, ph, key) => { const e = el(tag, { class: cls, placeholder: t(ph) }); e.value = ch[key]; e.addEventListener('input', () => { ch[key] = key === 'name' ? e.value.trim() : e.value; touch(); }); return e; };
     box.append(el('div', { class: 'char' },
       el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
-        btn('✕', t('tip.char.del'), () => { if (confirm(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small')),
+        btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small')),
       field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
       field('textarea', 'box-ta', 'char.memo.ph', 'memo')));
@@ -991,7 +1182,7 @@ function renderCutRows(cut, si, ci) {
   pta.value = cut.prompt;
   pta.addEventListener('input', () => { cut.prompt = pta.value; touch(); });
   gen.append(el('td', { colspan: '5' }, el('div', { class: 'gen' },
-    el('div', {}, el('h4', {}, t('gen.prompt')), pta),
+    el('div', {}, el('h4', {}, t('gen.prompt')), pta, cutAiRow(cut, si, ci, pta)),
     el('div', {}, el('h4', {}, t('gen.results')), imgList(cut.results, { rolePh: t('gen.results.ph'), addLabel: t('btn.addresult') })))));
   return [tr, gen];
 }
@@ -1020,7 +1211,7 @@ function renderRefs(cut, td) {
   td.append(list,
     el('div', { class: 'ref-add' },
       btn(t('btn.ref.img'), t('tip.ref.img'), () => pickImage(async f => { cut.refs.push(imgRef(await shrink(f))); renderRefs(cut, td); touch(); })),
-      btn(t('btn.ref.link'), t('tip.ref.link'), async () => { const u = prompt(t('prompt.link')); if (u) { await addUrl(cut, u); renderRefs(cut, td); touch(); } })),
+      btn(t('btn.ref.link'), t('tip.ref.link'), async () => { const u = await ask(t('prompt.link'), { input: '' }); if (u) { await addUrl(cut, u); renderRefs(cut, td); touch(); } })),
     el('div', { class: 'hint' }, t('ref.hint')));
 }
 
@@ -1043,16 +1234,16 @@ function moveCut(si, ci, d) {
 }
 function moveScene(si, d) { const j = si + d; if (j < 0 || j >= doc.scenes.length) return; [doc.scenes[si], doc.scenes[j]] = [doc.scenes[j], doc.scenes[si]]; render(); touch(); }
 const cutHasContent = c => !!(c.sketch || c.scene || c.intent || c.dialogue || c.refs.length || c.prompt || c.results.length);
-function removeCut(si, ci) {
+async function removeCut(si, ci) {
   const s = doc.scenes[si];
-  if (cutHasContent(s.cuts[ci]) && !confirm(t('confirm.cut.del', { id: cutId(si, ci) }))) return;
+  if (cutHasContent(s.cuts[ci]) && !await ask(t('confirm.cut.del', { id: cutId(si, ci) }))) return;
   s.cuts.splice(ci, 1);
   if (!s.cuts.length) s.cuts.push(newCut());
   render(); touch();
 }
-function removeScene(si) {
+async function removeScene(si) {
   const s = doc.scenes[si];
-  if ((s.heading || s.cuts.some(cutHasContent)) && !confirm(t('confirm.scene.del', { n: si + 1, count: s.cuts.length }))) return;
+  if ((s.heading || s.cuts.some(cutHasContent)) && !await ask(t('confirm.scene.del', { n: si + 1, count: s.cuts.length }))) return;
   doc.scenes.splice(si, 1);
   if (!doc.scenes.length) doc.scenes.push(newScene());
   render(); touch();
@@ -1517,6 +1708,88 @@ function renderSynDialog() {
 }
 function renderBeats() { $('#syn-beats').textContent = t('syn.beats', { list: STRUCTURES[chosenStructure()].beats.map(b => L(b)).join(' → ') }); }
 
+/* ================= Claude에게 바로 묻기 (보는 사람의 Claude, 아티팩트의 sample 기능) =================
+  - Claude 안에서 연 아티팩트에서만 켜진다. 사용량은 보는 사람의 Claude 요금제에서 쓴다.
+  - 처음 부를 때 Claude가 사용 허락을 묻는다. 밖에서 열면 버튼이 숨고 복사 버튼만 남는다.
+*/
+let sampleFn = null, sampleImgMax = 0, aiCtl = null;
+async function initClaude() {
+  if (!window.claude?.use) return;
+  try { sampleFn = await window.claude.use('sample'); } catch { sampleFn = null; }
+  if (!sampleFn) return;
+  try { const lim = await sampleFn.limits(); sampleImgMax = lim?.images?.maxCount || 0; } catch { sampleImgMax = 0; }
+  document.body.classList.add('has-claude');
+}
+const AI_OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+function aiErrMsg(code) {
+  if (AI_OFF.includes(code)) return t('ai.err.notGranted');
+  return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled' }[code] || 'ai.err.other');
+}
+async function runClaude(input, { onText, images, status, stopBtn, busy = [] } = {}) {
+  if (!sampleFn) return null;
+  aiCtl?.abort();
+  const ctl = aiCtl = new AbortController();
+  const show = (msg, on) => { if (status) { status.textContent = msg; status.classList.toggle('busy', !!on); } };
+  show(t('ai.thinking'), true);
+  if (stopBtn) { stopBtn.hidden = false; stopBtn.onclick = () => ctl.abort(); }
+  busy.forEach(b => { b.disabled = true; });
+  try {
+    const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); onText?.(text); } };
+    if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
+    const r = await sampleFn(input, opts);
+    show(t(r.truncated ? 'ai.truncated' : 'ai.done'));
+    return r.text;
+  } catch (e) {
+    if (e?.text && e.code !== 'refused') onText?.(e.text);
+    show(aiErrMsg(e?.code));
+    if (AI_OFF.includes(e?.code)) document.body.classList.remove('has-claude');
+    return null;
+  } finally {
+    if (stopBtn) stopBtn.hidden = true;
+    busy.forEach(b => { b.disabled = false; });
+    if (aiCtl === ctl) aiCtl = null;
+  }
+}
+// 컷 하나의 그림 AI 프롬프트 요청 (토큰 최소: 이 컷과, 이 컷에 나오는 인물만)
+function cutImages(cut) {
+  const list = [];
+  if (cut.sketch) list.push({ b: cut.sketch.blob || cut.sketch.file, what: '러프 콘티: 구도·인물 배치·카메라를 그대로 따를 것' });
+  for (const r of cut.refs) if (r.kind === 'image') list.push({ b: r.img.blob || r.img.file, what: `레퍼런스(${r.role || '참고'})` });
+  return list.filter(x => x.b && /^image\/(jpeg|png|webp|gif)$/.test(x.b.type)).slice(0, sampleImgMax);
+}
+function buildCutPrompt(cut, imgs) {
+  const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
+  const chars = s.characters.filter(c => c.name && c.look && all.includes(c.name)).map(c => `- ${c.name}: ${oneLine(c.look)}`);
+  const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
+  return [
+    '웹툰 한 컷을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+    '- 프롬프트만 출력한다. 설명, 따옴표, 코드 블록 없이 영어 한 단락.',
+    '- 장면이 본체. 연출 의도는 조명·색감·구도·표정으로 바꾼다.',
+    '- 대사와 효과음은 그림에 글자로 넣지 않는다 (말풍선 없음). 표정과 몸짓에만 반영한다.',
+    '- 등장인물 외모와 그림체를 지킨다.',
+    imgs.length ? `- 첨부 그림: ${imgs.map((x, i) => `${i + 1}번 ${x.what}`).join(', ')}` : '',
+    s.style.trim() ? `\n그림체: ${oneLine(s.style)}` : '',
+    chars.length ? `\n등장인물:\n${chars.join('\n')}` : '',
+    `\n장면: ${oneLine(cut.scene) || '(없음)'}`,
+    cut.intent.trim() ? `연출 의도: ${oneLine(cut.intent)}` : '',
+    cut.dialogue.trim() ? `대사(참고만): ${oneLine(cut.dialogue)}` : '',
+    links.length ? `링크 레퍼런스(용도만 참고):\n${links.join('\n')}` : '',
+  ].filter(Boolean).join('\n');
+}
+function cutAiRow(cut, si, ci, pta) {
+  const status = el('div', { class: 'ai-status' });
+  const b = btn(t('btn.aiPrompt'), t('tip.aiPrompt'), async () => {
+    const imgs = cutImages(cut);
+    const text = await runClaude(buildCutPrompt(cut, imgs), {
+      images: imgs.map(x => x.b), status, busy: [b],
+      onText: x => { pta.value = x; },
+    });
+    if (text) { cut.prompt = text.trim(); pta.value = cut.prompt; touch(); }
+    else pta.value = cut.prompt;
+  }, 'small need-claude');
+  return el('div', { class: 'syn-actions' }, b, status);
+}
+
 /* ================= 말풍선 (철칙 1) ================= */
 const tipEl = $('#tip');
 let tipTarget = null, tipTimer = 0;
@@ -1580,6 +1853,33 @@ $('#syn-structure').onchange = renderBeats;
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;
+const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-ep')] });
+$('#b-ai-once').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  const text = await runClaude(buildPrompt(chosenStructure(), synGenres, synCuts()), { ...aiUi(), onText: x => { $('#syn-paste').value = x; } });
+  if (text) { $('#syn-paste').value = text; await importPasted(); }
+};
+$('#b-ai-outline').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  const eps = Math.min(300, Math.max(2, parseInt($('#syn-eps').value, 10) || 10));
+  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), onText: x => { $('#syn-outline').value = x; } });
+  outlineText = stripFrontMatter(text ?? $('#syn-outline').value);
+  $('#syn-outline').value = outlineText; touch(); renderEpisodes();
+};
+$('#b-ai-ep').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  const no = $('#syn-ep').value;
+  if (!no) { toast(t('toast.needOutline')); return; }
+  const prompt = buildPrompt('webtoonEp', synGenres, synCuts(), { episode: no, context: episodeContext(parseOutline(outlineText), no) });
+  const text = await runClaude(prompt, { ...aiUi(), onText: x => { $('#syn-paste').value = x; } });
+  if (text) { $('#syn-paste').value = text; await importPasted(); }
+};
+// 열기 창 (폴더에 직접 접근할 수 없을 때)
+$('#open-cancel').onclick = () => $('#open-dlg').close();
+$('#b-open-folder').onclick = () => { $('#open-dlg').close(); $('#folder-in').click(); };
+$('#b-open-zip').onclick = () => { $('#open-dlg').close(); $('#zip-in').click(); };
+$('#folder-in').onchange = e => { const fs = e.target.files; if (fs?.length) openPickedFolder(fs); e.target.value = ''; };
+$('#zip-in').onchange = e => { const f = e.target.files?.[0]; if (f) openPickedZip(f); e.target.value = ''; };
 $('#b-outline-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const eps = Math.min(300, Math.max(2, parseInt($('#syn-eps').value, 10) || 10));
@@ -1594,8 +1894,8 @@ $('#b-ep-prompt').onclick = async () => {
   try { await navigator.clipboard.writeText(text); toast(t('toast.promptCopied')); $('#syn-paste').focus(); } catch { toast(t('toast.copyFail')); }
 };
 const synCuts = () => Math.min(200, Math.max(4, parseInt($('#syn-cuts').value, 10) || 30));
-$('#b-skeleton').onclick = () => {
-  if (docHasContent() && !confirm(t('confirm.replace'))) return;
+$('#b-skeleton').onclick = async () => {
+  if (docHasContent() && !(await ask(t('confirm.replace')))) return;
   doc.scenes = buildSkeleton(chosenStructure(), synGenres, synCuts());
   render(); touch();
   toast(t('toast.skeleton', docStats(doc)));
@@ -1605,18 +1905,21 @@ $('#b-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   try { await navigator.clipboard.writeText(buildPrompt(chosenStructure(), synGenres, synCuts())); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); }
 };
-$('#b-import').onclick = () => {
+$('#b-import').onclick = () => importPasted();
+// 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
+async function importPasted() {
   const ndc = extractNdc($('#syn-paste').value);
   let nd = null;
   try { nd = ndc && parseNdc(ndc); } catch { nd = null; }
   if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { toast(t('toast.importFail')); return; }
-  if (docHasContent() && !confirm(t('confirm.replace'))) return;
+  if (docHasContent() && !(await ask(t('confirm.replace')))) return false;
   doc = { title: nd.title || doc.title, episode: nd.episode || doc.episode, author: nd.author || doc.author, scenes: nd.scenes };
   $('#syn-paste').value = '';
   render(); touch();
   toast(t('toast.imported', docStats(doc)));
   $('#syn-dlg').close();
-};
+  return true;
+}
 $('#s-world').addEventListener('input', e => { setting.world = e.target.value; touch(); });
 for (const k of ['title', 'episode', 'author']) $('#m-' + k).addEventListener('input', e => { doc[k] = e.target.value; touch(); });
 document.addEventListener('keydown', e => {
@@ -1630,6 +1933,7 @@ document.addEventListener('drop', e => { e.preventDefault(); if ([...e.dataTrans
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 render();
+initClaude();
 </script>
 </body>
 </html>

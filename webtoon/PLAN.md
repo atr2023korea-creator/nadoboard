@@ -22,10 +22,11 @@
 ## 게시 형식 (정적 호스팅)
 ```
 webtoon/
-├─ index.html            읽기 앱 (홈·작품·읽기 한 파일, 주소 #/ · #/w/<id> · #/w/<id>/<화>)
+├─ index.html            읽기 앱 (홈·작품·읽기 한 파일, 주소 # · #<id> · #<id>--<화>)
 ├─ manifest.webmanifest  설치형 웹앱 설명서
 ├─ sw.js                 서비스 워커 (앱 틀·화는 새것 먼저, 그림은 저장본 먼저)
 ├─ publish.js            게시 도구: node webtoon/publish.js <작품 폴더> [id]
+├─ build-single.js       한 파일판(서버 없이 휴대폰에 보내 보기): node webtoon/build-single.js
 └─ works/
    ├─ catalog.js         모든 작품 목록 NADO_CATALOG({...})
    └─ <id>/

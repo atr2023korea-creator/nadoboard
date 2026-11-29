@@ -109,7 +109,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="logo" href="#/" data-tip-key="tip.home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#16a37f"/><rect x="18" y="12" width="28" height="40" rx="4" fill="#fff"/><rect x="22" y="17" width="20" height="10" rx="2" fill="#16a37f" opacity=".45"/><rect x="22" y="31" width="20" height="16" rx="2" fill="#16a37f" opacity=".75"/></svg><span data-i18n="app.name"></span></a>
+  <a class="logo" href="#" data-tip-key="tip.home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#16a37f"/><rect x="18" y="12" width="28" height="40" rx="4" fill="#fff"/><rect x="22" y="17" width="20" height="10" rx="2" fill="#16a37f" opacity=".45"/><rect x="22" y="31" width="20" height="16" rx="2" fill="#16a37f" opacity=".75"/></svg><span data-i18n="app.name"></span></a>
   <button class="ib" id="b-install" hidden data-tip-key="tip.install">📲</button>
   <button class="ib" id="b-settings" data-tip-key="tip.settings">⚙</button>
 </div></header>
@@ -243,6 +243,9 @@ const epCache = {};
 const waiting = {};
 window.NADO_CATALOG = c => { catalog = c; (waiting.catalog || []).forEach(f => f()); delete waiting.catalog; };
 window.NADO_EP = (id, n, text) => { const k = id + '/' + n; epCache[k] = text; (waiting[k] || []).forEach(f => f()); delete waiting[k]; };
+// 한 파일판(build-single.js): 목록·화·그림을 미리 넣어 둔 것
+const PRE = window.NADO_PRE || null;
+if (PRE) { catalog = PRE.catalog; Object.assign(epCache, PRE.eps); }
 function loadScript(src, key, ready) {
   return new Promise((res, rej) => {
     if (ready()) return res();
@@ -255,7 +258,7 @@ function loadScript(src, key, ready) {
 }
 const getCatalog = () => loadScript(BASE + 'catalog.js', 'catalog', () => catalog);
 const getEp = (id, n) => loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
-const assetUrl = (id, a) => BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/');
+const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/');
 
 // ── 나도콘티(.ndc) 읽기: 읽는 화면에 필요한 칸만 (콘티·장면·대사·결과), 모르는 칸은 무시 ──
 const FIELD = { '콘티': 'conti', 'conti': 'conti', 'storyboard': 'conti', '장면': 'scene', 'scene': 'scene', '대사': 'lines', 'dialogue': 'lines', '결과': 'result', 'results': 'result', 'result': 'result' };
@@ -320,21 +323,22 @@ document.addEventListener('touchstart', e => {
 }, { passive: true });
 ['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));
 
-// ── 화면 그리기 (주소: #/ 홈, #/w/<id> 작품, #/w/<id>/<화> 읽기) ──
+// ── 화면 그리기 (주소: # 홈, #<id> 작품, #<id>--<화> 읽기 — 영어·숫자·- 만 써서 어디서나 그대로 전달되게) ──
+const H = { work: id => '#' + id, ep: (id, n) => '#' + id + '--' + n };
 let stopReader = () => {};
 async function route() {
   stopReader(); stopReader = () => {};
   hideTip();
   document.body.classList.remove('reading', 'chrome-off', 'autoscroll');
-  const [, w, id, n] = (location.hash.slice(1) || '/').split('/');
+  const [id, n] = decodeURIComponent(location.hash.slice(1)).split('--');
   try {
     await getCatalog();
   } catch {
     app.replaceChildren(el('div', { class: 'wrap empty' }, t('home.loadFail')));
     return;
   }
-  if (w === 'w' && id && n) return renderReader(id, +n);
-  if (w === 'w' && id) return renderWork(id);
+  if (id && n) return renderReader(id, +n);
+  if (id) return renderWork(id);
   renderHome();
 }
 const findWork = id => catalog.works.find(w => w.id === id);
@@ -349,13 +353,13 @@ function renderHome() {
   const recent = Object.entries(store.last).sort((a, b) => b[1].at - a[1].at).find(([id]) => findWork(id));
   if (recent) {
     const [id, l] = recent, w = findWork(id);
-    wrap.append(el('a', { class: 'continue', href: `#/w/${id}/${l.n}`, 'data-tip-key': 'tip.continue' },
+    wrap.append(el('a', { class: 'continue', href: H.ep(id, l.n), 'data-tip-key': 'tip.continue' },
       '▶', el('span', {}, el('b', {}, w.title), ' · ', t('ep.label', { n: l.n })), el('small', {}, t('home.continue'))));
   }
   wrap.append(el('h2', { class: 'sec-t' }, t('home.works')));
   if (!catalog.works.length) wrap.append(el('div', { class: 'empty' }, t('home.empty')));
   else wrap.append(el('div', { class: 'works' }, catalog.works.map(w =>
-    el('a', { class: 'wcard', href: `#/w/${w.id}`, 'data-tip': t('tip.work', { t: w.title }) },
+    el('a', { class: 'wcard', href: H.work(w.id), 'data-tip': t('tip.work', { t: w.title }) },
       coverEl(w), el('div', { class: 'meta' }, el('b', {}, w.title), el('small', {}, [w.author, t('work.eps', { n: w.episodes.length })].filter(Boolean).join(' · ')))))));
   applyI18n(wrap);
   app.replaceChildren(wrap);
@@ -372,7 +376,7 @@ function renderWork(id) {
   const fill = () => {
     const eps = S.newestFirst ? [...w.episodes].reverse() : w.episodes;
     list.replaceChildren(...eps.map(e => el('li', { class: read.has(e.n) ? 'read' : null },
-      el('a', { href: `#/w/${id}/${e.n}`, 'data-tip': t('tip.ep', { n: e.n, t: e.title }) },
+      el('a', { href: H.ep(id, e.n), 'data-tip': t('tip.ep', { n: e.n, t: e.title }) },
         el('span', { class: 'thumb' }, e.n),
         el('span', { class: 't' }, e.title || t('ep.label', { n: e.n }))))));
   };
@@ -383,8 +387,8 @@ function renderWork(id) {
       el('div', {}, el('h1', {}, w.title), w.author ? el('div', { class: 'by' }, t('work.by', { a: w.author })) : null)),
     w.synopsis ? el('p', { class: 'syn' }, w.synopsis) : null,
     el('div', { class: 'actions' },
-      first != null ? el('a', { class: last ? 'pill ghost' : 'pill', href: `#/w/${id}/${first}`, 'data-tip-key': 'tip.first' }, t('work.first')) : null,
-      last ? el('a', { class: 'pill', href: `#/w/${id}/${last.n}`, 'data-tip-key': 'tip.resume' }, t('work.resume', { n: last.n })) : null),
+      first != null ? el('a', { class: last ? 'pill ghost' : 'pill', href: H.ep(id, first), 'data-tip-key': 'tip.first' }, t('work.first')) : null,
+      last ? el('a', { class: 'pill', href: H.ep(id, last.n), 'data-tip-key': 'tip.resume' }, t('work.resume', { n: last.n })) : null),
     el('div', { class: 'listbar' }, el('b', {}, t('work.list', { n: w.episodes.length })), sortBtn),
     list);
   applyI18n(wrap);
@@ -400,12 +404,12 @@ async function renderReader(id, n) {
   const label = t('ep.label', { n }) + (ep.title ? ' · ' + ep.title : '');
   document.title = `${label} · ${w.title}`;
   document.body.classList.add('reading');
-  const go = e => { if (e) location.hash = `#/w/${id}/${e.n}`; };
+  const go = e => { if (e) location.hash = H.ep(id, e.n); };
 
   const strip = el('div', { class: 'strip', lang: w.lang });
   const speedOut = el('output', {}, S.speed);
   const top = el('div', { class: 'rbar top' }, el('div', { class: 'wrap' },
-    el('a', { class: 'ib', href: `#/w/${id}`, 'data-tip-key': 'tip.back' }, t('btn.back')),
+    el('a', { class: 'ib', href: H.work(id), 'data-tip-key': 'tip.back' }, t('btn.back')),
     el('div', { class: 'ttl' }, el('small', {}, w.title), ' ', label),
     el('span', { class: 'speed' },
       el('button', { class: 'ib', 'data-tip-key': 'tip.slower', onclick: () => setSpeed(-1) }, '−'), speedOut,
@@ -413,7 +417,7 @@ async function renderReader(id, n) {
     el('button', { class: 'ib', id: 'b-auto', 'data-tip-key': 'tip.auto', onclick: e => { e.stopPropagation(); toggleAuto(); } }, '⏬')));
   const bot = el('div', { class: 'rbar bot' }, el('div', { class: 'wrap' },
     el('button', { class: 'ib', id: 'b-prev', disabled: !prev, 'data-tip-key': 'tip.prev', onclick: () => go(prev) }, '‹ ' + t('btn.prev')),
-    el('a', { class: 'ib', href: `#/w/${id}`, style: 'flex:1;justify-content:center', 'data-tip-key': 'tip.list' }, '☰ ' + t('btn.list')),
+    el('a', { class: 'ib', href: H.work(id), style: 'flex:1;justify-content:center', 'data-tip-key': 'tip.list' }, '☰ ' + t('btn.list')),
     el('button', { class: 'ib', id: 'b-next', disabled: !next, 'data-tip-key': 'tip.next', onclick: () => go(next) }, t('btn.next') + ' ›')));
   const bar = el('div', { class: 'progress' });
   applyI18n(top); applyI18n(bot);
@@ -422,7 +426,7 @@ async function renderReader(id, n) {
   let text;
   try { text = await getEp(id, n); }
   catch { strip.append(el('div', { class: 'wrap empty' }, t('ep.loadFail'))); return; }
-  if (location.hash !== `#/w/${id}/${n}`) return; // 그사이 다른 화로 갔으면 그만
+  if (location.hash !== H.ep(id, n)) return; // 그사이 다른 화로 갔으면 그만
 
   for (const c of parseNdc(text)) {
     const lines = c.lines.length ? el('div', { class: 'lines' }, c.lines.map(l =>

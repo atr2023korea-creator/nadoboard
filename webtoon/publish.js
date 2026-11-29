@@ -53,7 +53,8 @@ function publish(src, id) {
   src = path.resolve(src);
   if (!fs.statSync(src).isDirectory()) throw new Error('작품 폴더가 아니에요: ' + src);
   id = id || slug(path.basename(src));
-  if (!/^[a-z0-9-]+$/.test(id)) throw new Error('id는 영어 소문자·숫자·-만: ' + id);
+  // 주소 #<id>--<화> 에 쓰이므로 '--'와 claude.ai가 쓰는 이름은 피한다
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || /^(settings|sidebar|customize|upgrade|downloads|comment)$/.test(id)) throw new Error('id는 영어 소문자·숫자와 - 하나씩만: ' + id);
   const setting = readIf(path.join(src, '작품설정.md')) || readIf(path.join(src, 'setting.md'));
   const outline = readIf(path.join(src, '구성.md')) || readIf(path.join(src, 'outline.md'));
   const titles = episodeTitles(outline);

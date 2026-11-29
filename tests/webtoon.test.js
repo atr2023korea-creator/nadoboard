@@ -21,8 +21,8 @@ ok(pub.episodeTitles('### 1화 · 빈 원고\n### Ep. 2 · Next').toString() ===
   ok(!fs.existsSync(path.join(out, 'assets', '캐릭터_민수.svg')), '쓰지 않는 그림(캐릭터 시트)은 올리지 않음');
   const cat = fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'catalog.js'), 'utf8');
   ok(/^NADO_CATALOG\(/.test(cat) && cat.includes('"test-work"') && cat.includes('"nado-webtoon"'), '작품 목록 catalog.js에 모든 작품');
-  let bad = false; try { p2.publish(path.join(ROOT, 'samples', '나도웹툰'), '../x'); } catch { bad = true; }
-  ok(bad, '이상한 id(경로 벗어나기)는 거절');
+  let bad = 0; for (const x of ['../x', 'a--b', 'settings']) { try { p2.publish(path.join(ROOT, 'samples', '나도웹툰'), x); } catch { bad++; } }
+  ok(bad === 3, '이상한 id(경로 벗어나기, --, 예약된 이름)는 거절');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 ok(fs.existsSync(path.join(WT, 'works', 'nado-webtoon', 'work.json')), '저장소에 예시 작품이 게시되어 있음 (webtoon/works/nado-webtoon)');
@@ -66,16 +66,16 @@ setTimeout(async () => {
   ok(noTip().length === 0, '홈: 모든 버튼·링크에 말풍선 ' + noTip().join(' | '));
 
   // 작품: 회차 목록
-  await go('#/w/nado-webtoon');
+  await go('#nado-webtoon');
   ok($('h1')?.textContent === '나도 웹툰 작가' && $('.syn')?.textContent.includes('민수'), '작품 화면: 제목·시놉시스');
   ok($$('.eplist li').length === 2 && $('.eplist').textContent.includes('빈 원고'), '회차 목록 2개, 화 제목');
   ok(noTip().length === 0, '작품 화면: 모든 버튼에 말풍선 ' + noTip().join(' | '));
   const sortBtn = $('.listbar button'); sortBtn.click(); await wait();
-  ok($$('.eplist li a')[0].getAttribute('href').endsWith('/2'), '순서 바꾸기: 최신 화부터');
+  ok($$('.eplist li a')[0].getAttribute('href').endsWith('--2'), '순서 바꾸기: 최신 화부터');
   sortBtn.click(); await wait();
 
   // 읽기
-  await go('#/w/nado-webtoon/1');
+  await go('#nado-webtoon--1');
   ok(d.body.classList.contains('reading'), '읽기 화면');
   ok($$('.strip .cut').length === 5, '1화 컷 5개가 세로로: ' + $$('.strip .cut').length);
   ok($('.strip .cut img')?.getAttribute('src').includes(encodeURIComponent('1화_1-1_콘티.svg')), '그림 있는 컷은 그림(콘티)');
@@ -99,12 +99,12 @@ setTimeout(async () => {
 
   // 다음 화
   $('#b-next').click(); await wait(200);
-  ok(w.location.hash === '#/w/nado-webtoon/2' && $$('.strip .cut').length > 0 && $('.end h2').textContent === '2화 끝', '다음 화로');
+  ok(w.location.hash === '#nado-webtoon--2' && $$('.strip .cut').length > 0 && $('.end h2').textContent === '2화 끝', '다음 화로');
   ok($('.end').textContent.includes('마지막 화'), '마지막 화 안내');
 
   // 홈의 이어 보기
-  await go('#/');
-  ok($('.continue')?.getAttribute('href') === '#/w/nado-webtoon/2', '홈: 이어 보기');
+  await go('#');
+  ok($('.continue')?.getAttribute('href') === '#nado-webtoon--2', '홈: 이어 보기');
 
   // 말풍선: 올리기·포커스, 설정에서 끄기
   const btn = $('#b-settings');
@@ -138,8 +138,27 @@ setTimeout(async () => {
   ok(/caches\.open/.test(fs.readFileSync(path.join(WT, 'sw.js'), 'utf8')), '서비스 워커: 본 화는 끊겨도 다시 읽기');
 
   // 없는 작품
-  await go('#/w/none/1');
+  await go('#none--1');
   ok($('.empty')?.textContent === '작품을 찾을 수 없어요.', '없는 작품 안내');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join('|'));
   w.close();
+  await single();
 }, 100);
+
+// 3. 한 파일판: 서버 없이 파일 하나로 (그림은 data:)
+async function single() {
+  const one = require(path.join(WT, 'build-single.js')).build();
+  ok(!/<link rel="manifest"/.test(one) && one.includes('window.NADO_PRE='), '한 파일판: 목록·화·그림을 안에 넣음');
+  const loads = [], e2 = [];
+  class None extends ResourceLoader { fetch(u) { loads.push(u); return Promise.reject(new Error('x')); } }
+  const d2 = new JSDOM(one, {
+    url: 'http://localhost/x.html#nado-webtoon--1', runScripts: 'dangerously', resources: new None(), pretendToBeVisual: true,
+    beforeParse(w) { w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }); w.scrollTo = () => {}; w.CSS = { escape: s => s }; w.addEventListener('error', e => e2.push(e.message)); },
+  });
+  await wait(200);
+  const q = d2.window.document;
+  ok(e2.length === 0 && q.querySelectorAll('.strip .cut').length === 5, '한 파일판: 바로 1화 읽기 ' + e2.join('|'));
+  ok(q.querySelector('.strip .cut img').getAttribute('src').startsWith('data:image/svg+xml;base64,'), '한 파일판: 그림은 파일 안에서');
+  ok(!loads.some(u => u.includes('/works/')), '한 파일판: 바깥 파일을 부르지 않음');
+  d2.window.close();
+}

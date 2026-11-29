@@ -22,7 +22,8 @@ function build() {
   // 한 파일판에는 설치형 웹앱 연결이 필요 없다
   html = html.replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\n?/g, '');
   const data = `<script>window.NADO_PRE=${JSON.stringify(pre).replace(/</g, '\u003c')};</script>\n`;
-  return html.replace('<script>\n\'use strict\';', data + '<script>\n\'use strict\';');
+  // 윈도우에서 받은 저장소는 줄바꿈이 CRLF일 수 있다
+  return html.replace(/<script>(\r?\n)'use strict';/, (m) => data + m);
 }
 
 module.exports = { build };

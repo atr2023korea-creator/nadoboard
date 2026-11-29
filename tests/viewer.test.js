@@ -121,7 +121,7 @@ setTimeout(async () => {
   ok(tools.length >= 5 && tools.every(b => b.dataset.tip), '컷마다 [대사 고치기] (말풍선 있음)');
   const ep1 = () => run('work.eps[0]');
   const before = ep1().text;
-  $$('#strip .cut')[1].querySelector('.cut-tools button').click();
+  [...$$('#strip .cut')[1].querySelectorAll('.cut-tools button')].find(b => b.textContent === '대사 고치기').click();
   ok($('#edit-dlg').open && $('#edit-ta').value === '나레이션: 처음은 언제나 빈 칸이다.' && $('#edit-h').textContent.includes('1-2'), '대사 고치기 창: 지금 대사가 들어 있음');
   $('#edit-ta').value = '나레이션: 처음은 언제나 하얀 칸이다.\n# 제목처럼 보이는 줄';
   $('#edit-ok').click();
@@ -173,7 +173,7 @@ setTimeout(async () => {
   // 10-1. 장면 글 고치기, 컷 순서 바꾸기 (예시 작품을 다시 열어서)
   await run('openFiles')(folderMap(SAMPLE));
   const e1 = () => run('work.eps[0]');
-  const sceneB = $$('#strip .cut')[1].querySelectorAll('.cut-tools button')[1];
+  const sceneB = [...$$('#strip .cut')[1].querySelectorAll('.cut-tools button')].find(b => b.textContent === '장면 글 고치기');
   ok(sceneB.textContent === '장면 글 고치기' && !!sceneB.dataset.tip, '[장면 글 고치기] 버튼 (말풍선 있음)');
   sceneB.click();
   ok($('#edit-dlg').open && $('#edit-h').textContent === '#1-2 장면 글 고치기' && $('#edit-ta').value === '모니터 화면. 빈 원고 파일.' && $('#edit-ta').dataset.tip.startsWith('장면\n'), '장면 글 고치기 창: 지금 장면 글, 장면용 말풍선');
@@ -338,6 +338,19 @@ setTimeout(async () => {
   ok(run('work.eps[0].doc.scenes[0].cuts[0].panel').includes('- 말풍선 1: 30 20 밤 ↙'), '붓을 고르면 #### 칸에 붓 이름');
   $('#bub-close').click();
   run('work.eps.forEach(e => { e.dirty = false; })');
+
+  // 10-37. 컷마다 [말풍선 모음] 버튼
+  const bubB = $$('#strip .cut')[0].querySelectorAll('.cut-tools button')[0];
+  ok(bubB.textContent === '말풍선 모음' && bubB.classList.contains('bub-open') && !!bubB.dataset.tip, '컷마다 맨 앞에 [말풍선 모음] (눈에 띄는 색, 말풍선 있음)');
+  bubB.click();
+  const lineBs = () => $$('#bub-lines button');
+  ok($('#bub-dlg').open && lineBs().length === 2 && lineBs()[0].classList.contains('on') && lineBs().every(b => b.dataset.tip) && $$('#bub-styles .st-btn').length >= 26, '누르면 말풍선 모음 창: 대사 줄 목록(첫 줄 선택), 모양 26가지');
+  lineBs()[1].click();
+  ok(lineBs()[1].classList.contains('on') && $('#bub-h').textContent.includes('말풍선 2'), '대사 줄을 골라 다른 말풍선 꾸미기');
+  $('#bub-close').click();
+  [...$$('#strip .cut')[3].querySelectorAll('.cut-tools button')].find(b => b.textContent === '말풍선 모음').click();
+  ok(!$('#bub-dlg').open && $('#edit-dlg').open && $('#edit-h').textContent.includes('대사 고치기') && $('#toast').textContent.includes('대사가 없어요'), '대사가 없는 컷이면 대사 고치기 창부터 열고 안내');
+  $('#edit-cancel').click();
 
   // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
   const rafQ = [];

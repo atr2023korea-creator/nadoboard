@@ -150,6 +150,8 @@ dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .cand img{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
 .cand-miss{height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .cand.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cut-tools .bub-open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+#bub-lines button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .cut-tools .mv{min-width:42px;padding:7px 10px}
 .cut-tools{display:none;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
 body.editing .cut-tools{display:flex}
@@ -240,6 +242,8 @@ body.auto-run header.bar{transform:translateY(-100%)}
 
 <dialog id="bub-dlg">
   <h3 id="bub-h"></h3>
+  <div class="bub-sec" data-i18n="bub.lines"></div>
+  <div id="bub-lines" class="tail-row"></div>
   <div class="bub-sec" data-i18n="bub.shape"></div>
   <div id="bub-styles" class="st-grid"></div>
   <div class="bub-sec" data-i18n="bub.tail"></div>
@@ -370,6 +374,8 @@ const I18N = {
     'st.urchin': '성게플래시', 'tip.st.urchin': '성게플래시\n짧고 굵은 가시가 둘러싸요. 놀람, 긴장, 날카로운 외침.',
     'st.bflash': '검은플래시', 'tip.st.bflash': '검은플래시\n검은 바탕에 흰 글씨. 분노, 공포, 강한 충격.',
     'st.firework': '폭죽', 'tip.st.firework': '폭죽\n점이 터지듯 퍼져요. 반짝 떠오른 생각, 기쁨, 깜짝 등장.',
+    'btn.bubbles': '말풍선 모음', 'tip.bubbles': '말풍선 모음\n이 컷 대사의 말풍선 모양(26가지)·꼬리·자리를 골라요. 그림 위 말풍선을 직접 눌러도 열려요.',
+    'bub.lines': '대사 줄 (꾸밀 말풍선 고르기)', 'tip.bubLine': '대사 {n}번째 줄\n이 줄의 말풍선을 꾸며요.', 'toast.noLines': '이 컷에는 대사가 없어요. 먼저 대사를 넣어 주세요',
     'bub.brushes': '내 말풍선 붓 (작품 설정에서 손으로 그린 모양)', 'tip.brush': '{name}\n작품 설정의 말풍선 붓이에요. 편집기의 [+ 말풍선 만들기]로 손으로 그린 모양이에요.',
     'tip.tailHandle': '꼬리 끝\n끌어서 말하는 사람(입)을 가리키게 해요.', 'bub.tailHint': '그림 위 말풍선은 파란 점(꼬리 끝)을 끌어서 말하는 사람을 가리키게 할 수 있어요.',
     'st.spike': '가시', 'tip.st.spike': '가시\n날카로운 말, 짜증, 긴장된 대사.',
@@ -491,6 +497,8 @@ const I18N = {
     'st.urchin': 'Urchin flash', 'tip.st.urchin': 'Urchin flash\nShort thick spikes all around. Surprise, tension, sharp cries.',
     'st.bflash': 'Black flash', 'tip.st.bflash': 'Black flash\nWhite text on a black burst. Rage, fear, a heavy blow.',
     'st.firework': 'Firework', 'tip.st.firework': 'Firework\nDots bursting outward. A sudden idea, joy, a surprise entrance.',
+    'btn.bubbles': 'Balloons', 'tip.bubbles': 'Balloons\nChoose the shape (26 kinds), tail and place of this cut\'s balloons. You can also press a balloon on the picture.',
+    'bub.lines': 'Lines (pick a balloon to style)', 'tip.bubLine': 'Line {n}\nStyle this line\'s balloon.', 'toast.noLines': 'This cut has no lines yet. Add some dialogue first',
     'bub.brushes': 'My balloon brushes (shapes drawn by hand in work settings)', 'tip.brush': '{name}\nA balloon brush from your work settings, drawn by hand with [+ New balloon] in the editor.',
     'tip.tailHandle': 'Tail tip\nDrag it to point at the speaker (their mouth).', 'bub.tailHint': 'For balloons on the picture, drag the blue dot (tail tip) to point at the speaker.',
     'st.spike': 'Spiky', 'tip.st.spike': 'Spiky\nSharp words, irritation, tense lines.',
@@ -1341,6 +1349,7 @@ function renderCut(c, si, ci) {
     navBtn('btn.editDlg', 'tip.editDlg', () => editField(si, ci, 'dialogue')),
     navBtn('btn.editScene', 'tip.editScene', () => editField(si, ci, 'scene')),
     navBtn('btn.editIntent', 'tip.editIntent', () => editField(si, ci, 'intent')));
+  tools.prepend(navBtn('btn.bubbles', 'tip.bubbles', () => openBubbles(si, ci), 'bub-open'));
   const n = candidates(c).length;
   if (n > 1) tools.append(navBtn('btn.pickImg', 'tip.pickImg', () => pickImage(si, ci), '', { n }));
   tools.append(navBtn('btn.size', 'tip.size', () => sizeDialog(si, ci)));
@@ -1382,12 +1391,23 @@ function showEp(i) {
 /* ================= 말풍선 꾸미기 창 ================= */
 let bubAt = null;   // [si, ci, n]
 function cutIdx(cutEl) { return cutEl.dataset.cut.split('-').map(v => v - 1); }
+// [말풍선 모음]: 이 컷 대사의 첫 줄부터 꾸미기 창을 연다. 대사가 없으면 대사부터 넣게
+function openBubbles(si, ci) {
+  if (!lineItems(work.eps[cur].doc.scenes[si].cuts[ci].dialogue).length) { toast(t('toast.noLines')); editField(si, ci, 'dialogue'); return; }
+  bubbleDialog(si, ci, 1);
+}
 function bubbleDialog(si, ci, n) { bubAt = [si, ci, n]; fillBubbleDlg(); if (!$('#bub-dlg').open) $('#bub-dlg').showModal(); layoutAll($('#bub-dlg')); }
 function fillBubbleDlg() {
   const [si, ci, n] = bubAt, ep = work.eps[cur], cut = ep.doc.scenes[si]?.cuts[ci];
   if (!cut) return $('#bub-dlg').close();
   const p = lineItems(cut.dialogue)[n - 1]; if (!p) return $('#bub-dlg').close();
   const b = parsePanel(cut.panel).b[n] || {}, st = b.st || defaultStyle(p), placed = b.x != null;
+  const lines = lineItems(cut.dialogue);
+  $('#bub-lines').replaceChildren(...lines.map((q, i) => {
+    const txt = q.type === 'say' ? q.who + ': ' + q.text : q.text, btn = el('button', { type: 'button', class: i + 1 === n ? 'on' : '', 'data-tip': t('tip.bubLine', { n: i + 1 }) }, `${i + 1}. ${txt.length > 12 ? txt.slice(0, 12) + '…' : txt}`);
+    btn.onclick = () => { bubAt = [si, ci, i + 1]; fillBubbleDlg(); };
+    return btn;
+  }));
   $('#bub-h').textContent = t('bub.h', { id: `${si + 1}-${ci + 1}`, n, text: p.text.length > 14 ? p.text.slice(0, 14) + '…' : p.text });
   const stBtn = (id, label, tip) => {
     const btn = el('button', { type: 'button', class: 'st-btn' + (id === st ? ' on' : ''), 'data-tip': tip, 'data-st': id }, bubbleBox(label, id, null));

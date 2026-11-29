@@ -94,6 +94,7 @@ lang: ko
 그 밖의 설정은 자유로운 글.
 ```
 `- 시트:`(영어 `sheet`) = 캐릭터 시트. 여러 인물이 나오는 한 장은 각 캐릭터에 같은 경로.
+`## 말풍선` = 직접 그린 말풍선 붓 `- 이름: ![](assets/말풍선_이름.svg)`. 연출용이라 프롬프트에 쓰지 않는다.
 `## 스타일` = 작품 스타일(장르 1~3개, 독자층 하나). 장르 지식은 이 장르만 읽는다. 그림체는 `## 그림체`에만.
 영어: Synopsis, Art style, World, Style (Genre, Audience, Mood, Direction), Characters, Look, Voice.
 

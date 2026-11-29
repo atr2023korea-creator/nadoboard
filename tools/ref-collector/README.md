@@ -5,8 +5,22 @@
 ## 쓰는 법
 1. `npm install` (처음 한 번)
 2. `npm run refs` → 브라우저에서 http://localhost:4317
-3. 처음이면 **API 키 넣기**: console.anthropic.com에서 만든 키. 이 컴퓨터의 `~/.nadoboard/api-key`에만 저장된다 (저장소에 안 올라감). 환경 변수 `ANTHROPIC_API_KEY`가 있으면 그것을 쓴다.
+3. 처음이면 **API 키 넣기** (아래 "처음 쓰는 사람: API 키 넣기")
 4. 링크를 한 줄에 하나씩 붙여넣고 **분류하기** → "확인할 것"에서 고친 뒤 **보관함에 넣기**.
+
+## 처음 쓰는 사람: API 키 넣기
+이 도구는 프로젝트 원칙(사용자 자신의 Claude 구독)의 예외로, 사용자가 직접 골라 **Claude API 키**를 쓴다. 쓴 만큼 요금이 나간다(한 링크에 아주 적은 금액).
+1. https://console.anthropic.com 에 로그인한다.
+2. **Billing**에서 결제 수단을 넣고 크레딧을 충전한다 (처음 한 번).
+3. 왼쪽 메뉴 **API Keys** → **Create Key** → 이름(예: 나도보드 수집기)을 넣고 만든다.
+4. 나온 `sk-ant-…` 글자를 복사한다. 이 화면을 닫으면 다시 볼 수 없다.
+5. 수집기 화면 오른쪽 위 **API 키 넣기** → 칸에 붙여넣고 **저장**.
+
+키가 저장되는 곳과 지키는 것
+- 화면에서 넣은 키는 이 컴퓨터의 `~/.nadoboard/api-key`(저장소 밖)에만 저장된다. **API 키는 절대 저장소에 커밋하지 않는다.**
+- 대신 환경 변수 `ANTHROPIC_API_KEY`로 줄 수도 있다. 이때 `.env` 파일을 쓰더라도 `.gitignore`에 들어 있어 올라가지 않는다.
+- 화면에서 넣은 키는 Anthropic 공식 주소(api.anthropic.com)로만 보낸다.
+- 키가 새었다고 생각되면 console.anthropic.com의 API Keys에서 그 키를 지우고(Disable/Delete) 새로 만든다.
 
 ## 나누는 것 (한 항목)
 | 칸 | 내용 |

@@ -164,6 +164,10 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
     <select id="s-theme" data-tip-key="tip.theme"><option value="auto" data-i18n="set.theme.auto"></option><option value="light" data-i18n="set.theme.light"></option><option value="dark" data-i18n="set.theme.dark"></option></select></div>
   <div class="set"><label for="s-tips"><span data-i18n="set.tips"></span><small data-i18n="set.tips.sub"></small></label>
     <input type="checkbox" id="s-tips" data-tip-key="tip.tipsToggle"></div>
+  <div class="set"><label for="s-autonext"><span data-i18n="set.autoNext"></span><small data-i18n="set.autoNext.sub"></small></label>
+    <input type="checkbox" id="s-autonext" data-tip-key="tip.autoNext"></div>
+  <div class="set"><label for="s-autopay"><span data-i18n="set.autoPay"></span><small data-i18n="set.autoPay.sub"></small></label>
+    <input type="checkbox" id="s-autopay" data-tip-key="tip.autoPay"></div>
   <div class="dlg-foot"><span data-i18n="app.credit"></span><button class="pill ghost" id="b-set-close" data-tip-key="tip.close" data-i18n="btn.close"></button></div>
 </dialog>
 <script>
@@ -181,6 +185,11 @@ const I18N = {
     'set.title': '설정', 'set.lang': '언어', 'set.lang.sub': '화면 글자 언어 (작품 내용은 작가가 쓴 언어 그대로)',
     'set.theme': '화면 밝기', 'set.theme.sub': '어두운 화면은 밤에 읽기 편해요', 'set.theme.auto': '기기 설정 따르기', 'set.theme.light': '밝게', 'set.theme.dark': '어둡게',
     'set.tips': '사용법 말풍선', 'set.tips.sub': '버튼에 마우스를 올리거나 길게 누르면 설명을 보여 줘요',
+    'set.autoNext': '다음 화 자동으로 넘기기', 'set.autoNext.sub': '자동 스크롤로 화 끝까지 가면 3초 뒤 다음 화로 넘어가 계속 내려가요',
+    'set.autoPay': '유료 회차는 포인트로 바로 보기', 'set.autoPay.sub': '켜면 유료 회차를 묻지 않고 포인트로 열어요. 끄면 열 때마다 물어봐요 (유료 회차는 준비 중)',
+    'toast.nextIn': '3초 뒤 다음 화로 넘어가요. 화면을 누르면 멈춰요', 'toast.paidStop': '다음 화는 유료 회차라 멈췄어요. 포인트 자동 결제는 설정에서 켤 수 있어요',
+    'tip.autoNext': '다음 화 자동으로 넘기기\n자동 스크롤로 끝까지 읽으면 다음 화로 넘어가 이어서 내려가요.',
+    'tip.autoPay': '유료 회차 포인트로 바로 보기\n켜면 유료 회차를 묻지 않고 포인트로 열어요. 끄면 열 때마다 확인해요.',
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요', 'toast.auto': '자동 스크롤: 속도는 아래 막대로, 화면을 누르면 멈춰요',
     'tip.home': '나도웹툰 홈\n올라온 작품 목록으로 돌아가요.',
     'tip.settings': '설정\n언어, 화면 밝기, 말풍선 켜기·끄기를 바꿔요.',
@@ -227,6 +236,11 @@ const I18N = {
     'set.title': 'Settings', 'set.lang': 'Language', 'set.lang.sub': 'Interface language (stories stay in the author\'s language)',
     'set.theme': 'Brightness', 'set.theme.sub': 'Dark mode is easier at night', 'set.theme.auto': 'Follow device', 'set.theme.light': 'Light', 'set.theme.dark': 'Dark',
     'set.tips': 'Help tooltips', 'set.tips.sub': 'Hover or long-press a button to see what it does',
+    'set.autoNext': 'Go to next episode automatically', 'set.autoNext.sub': 'When auto-scroll reaches the end, move to the next episode after 3 seconds and keep scrolling',
+    'set.autoPay': 'Unlock paid episodes with points', 'set.autoPay.sub': 'On: open paid episodes with points without asking. Off: ask every time (paid episodes coming soon)',
+    'toast.nextIn': 'Next episode in 3 seconds. Tap the screen to stop', 'toast.paidStop': 'Stopped: the next episode is paid. You can turn on paying with points in Settings',
+    'tip.autoNext': 'Go to next episode automatically\nAfter auto-scrolling to the end, open the next episode and keep scrolling.',
+    'tip.autoPay': 'Unlock paid episodes with points\nOn: open paid episodes with points without asking. Off: confirm each time.',
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings', 'toast.auto': 'Auto-scroll: set speed with the bar, tap the screen to pause',
     'tip.home': 'NadoWebtoon home\nBack to the list of series.',
     'tip.settings': 'Settings\nChange language, brightness and tooltips.',
@@ -268,6 +282,8 @@ const I18N = {
 const STORE_KEY = 'nadowebtoon';
 const store = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } })();
 store.set = store.set || { lang: 'ko', theme: 'auto', tips: true, speed: 3 };
+store.set.autoNext ??= true;   // 자동 스크롤 끝 → 다음 화
+store.set.autoPay ??= false;   // 유료 회차 포인트 자동 결제 (돈이 드는 일이라 기본은 꺼짐)
 store.last = store.last || {};   // 작품 id → { n: 화, y: 읽은 비율 0~1, at: 시각 }
 store.read = store.read || {};   // 작품 id → [읽은 화]
 store.fav = store.fav || [];     // 관심 웹툰 id
@@ -391,6 +407,7 @@ document.addEventListener('touchstart', e => {
 // ── 화면 그리기 (주소: # 홈, #<id> 작품, #<id>--<화> 읽기 — 영어·숫자·- 만 써서 어디서나 그대로 전달되게) ──
 const H = { work: id => '#' + id, ep: (id, n) => '#' + id + '--' + n };
 let stopReader = () => {};
+let carryAuto = false;   // 다음 화로 자동으로 넘어왔으면 거기서도 자동 스크롤을 이어 간다
 async function route() {
   stopReader(); stopReader = () => {};
   hideTip();
@@ -604,10 +621,19 @@ async function renderReader(id, n) {
     const dt = lastT ? Math.min(100, ts - lastT) : 16; lastT = ts;
     acc += S.speed * 20 * dt / 1000;
     const px = Math.floor(acc); if (px) { acc -= px; window.scrollBy(0, px); }
-    if (scrollY >= docH() - 1) return toggleAuto(false);
+    if (scrollY >= docH() - 1) return atEnd();
     raf = requestAnimationFrame(step);
   };
+  let nextT = 0;
+  function atEnd() {
+    toggleAuto(false);
+    if (!S.autoNext || !next) return;
+    if (next.paid && !S.autoPay) return toast(t('toast.paidStop'));
+    toast(t('toast.nextIn'));
+    nextT = setTimeout(() => { carryAuto = true; go(next); }, 3000);
+  }
   function toggleAuto(force) {
+    clearTimeout(nextT); nextT = 0;
     auto = force ?? !auto;
     if (auto) document.body.classList.add('automode');
     document.body.classList.toggle('autoscroll', auto);
@@ -636,18 +662,22 @@ async function renderReader(id, n) {
     window.removeEventListener('scroll', onScroll); document.removeEventListener('keydown', onKey);
     clearTimeout(saveT);
   };
-  window.__reader = { toggleAuto, openAuto, closeAuto, setSpeed, get auto() { return auto; } }; // 시험용
+  if (carryAuto) { carryAuto = false; window.scrollTo(0, 0); openAuto(); }
+  window.__reader = { toggleAuto, openAuto, closeAuto, setSpeed, atEnd, get auto() { return auto; }, get waitingNext() { return !!nextT; } }; // 시험용
 }
 
 // ── 설정 ──
 const dlg = $('#dlg-settings');
 $('#b-settings').addEventListener('click', () => {
   $('#s-lang').value = S.lang; $('#s-theme').value = S.theme; $('#s-tips').checked = S.tips;
+  $('#s-autonext').checked = S.autoNext; $('#s-autopay').checked = S.autoPay;
   dlg.showModal();
 });
 $('#b-set-close').addEventListener('click', () => dlg.close());
 $('#s-lang').addEventListener('change', e => { S.lang = e.target.value; save(); applyI18n(); route(); });
 $('#s-theme').addEventListener('change', e => { S.theme = e.target.value; save(); applyTheme(); });
+$('#s-autonext').addEventListener('change', e => { S.autoNext = e.target.checked; save(); });
+$('#s-autopay').addEventListener('change', e => { S.autoPay = e.target.checked; save(); });
 $('#s-tips').addEventListener('change', e => { S.tips = e.target.checked; save(); hideTip(); toast(t(S.tips ? 'toast.tipsOn' : 'toast.tipsOff')); });
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 

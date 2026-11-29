@@ -163,6 +163,16 @@ a.btnlike[hidden]{display:none}
 #ask-input{width:100%}
 /* Claude에게 바로 묻기: 보는 사람의 Claude가 있을 때만 보임 */
 .need-claude{display:none!important}
+.need-refs{display:none!important}
+body.has-refs .need-refs{display:inline-flex!important}
+#reflib-dlg{width:min(720px,94vw)}
+#reflib-list{display:flex;flex-direction:column;gap:8px;max-height:min(60vh,560px);overflow:auto;margin:8px 0}
+.rl{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.rl b{font-size:14px}
+.rl .rl-sub{font-size:12px;color:var(--muted)}
+.rl .rl-sum{font-size:13px;line-height:1.55}
+.rl .rl-pr{font:12px/1.5 Consolas,"D2Coding",monospace;color:var(--muted)}
+.rl .syn-actions{margin:4px 0 0}
 body.has-claude .need-claude{display:inline-flex!important}
 .ai-status{font-size:13px;color:var(--muted);min-height:1.4em;flex-basis:100%}
 .ai-status.busy{color:var(--accent)}
@@ -252,7 +262,7 @@ body.drawing{overflow:hidden}
     <p class="desc" data-i18n="set.desc"></p>
     <div class="set-block" style="margin-bottom:16px"><h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea></div>
     <div class="set-grid">
-      <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><div id="s-style-refs"></div></div>
+      <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small need-refs" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
     </div>
     <div class="set-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button></div>
@@ -403,12 +413,19 @@ body.drawing{overflow:hidden}
     <p class="syn-desc" data-i18n="style.desc"></p>
     <h4 data-i18n="style.genres"></h4><div id="style-genres" class="chips"></div>
     <h4 data-i18n="style.audience"></h4><div id="style-aud" class="chips"></div>
-    <h4 data-i18n="style.art"></h4><textarea id="style-art" class="box-ta" data-i18n-ph="set.style.ph"></textarea>
+    <h4 data-i18n="style.art"></h4><textarea id="style-art" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-style" class="small need-refs" style="margin-top:6px" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button>
     <h4 data-i18n="style.mood"></h4><input id="style-mood" class="txt" data-i18n-ph="style.mood.ph">
     <h4 data-i18n="style.dir"></h4><input id="style-dir" class="txt" data-i18n-ph="style.dir.ph">
     <div class="syn-actions"><div id="style-msg" class="ai-status" aria-live="polite"></div></div>
     <div class="syn-actions"><span style="flex:1"></span><button id="style-close" data-i18n="btn.close" data-tip-key="tip.styleClose"></button><button id="style-send" class="primary" data-i18n="btn.styleSend" data-tip-key="tip.styleSend"></button></div>
   </div>
+</dialog>
+<dialog id="reflib-dlg">
+  <h3 data-i18n="reflib.h"></h3>
+  <p class="syn-desc" id="reflib-desc"></p>
+  <div class="syn-actions"><button id="reflib-all" data-i18n="btn.reflibAll" data-tip-key="tip.reflibAll"></button></div>
+  <div id="reflib-list"></div>
+  <div class="syn-actions"><span style="flex:1"></span><button id="reflib-close" data-i18n="btn.close" data-tip-key="tip.reflibClose"></button></div>
 </dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
@@ -477,6 +494,14 @@ const I18N = {
     'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 한 번 더 누르면 접혀요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
+    'btn.reflib': '📚 레퍼런스에서 고르기',
+    'tip.reflib': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 고른 장르에 맞는 그림체를 보고, 마음에 드는 설명이나 그림 AI용 프롬프트를 그림체 칸에 넣어요.',
+    'reflib.h': '레퍼런스에서 그림체 고르기', 'reflib.desc': '{g} 장르 레퍼런스 {n}개', 'reflib.descAll': '모든 레퍼런스 {n}개',
+    'btn.reflibAll': '모든 장르 보기', 'tip.reflibAll': '모든 장르 보기\n고른 장르와 상관없이 레퍼런스를 모두 보여 줘요. 다시 누르면 고른 장르만 봐요.',
+    'btn.reflibGenre': '고른 장르만', 'reflib.none': '맞는 레퍼런스가 없어요. [모든 장르 보기]를 눌러 보세요.',
+    'btn.reflibSum': '설명 넣기', 'tip.reflibSum': '설명 넣기\n이 레퍼런스의 그림체 설명을 그림체 칸에 덧붙여요.',
+    'btn.reflibPrompt': '프롬프트 넣기', 'tip.reflibPrompt': '프롬프트 넣기\n그림 AI용 영어 프롬프트를 그림체 칸에 덧붙여요.',
+    'tip.reflibClose': '닫기\n레퍼런스 창을 닫아요.', 'toast.reflib': '그림체 칸에 넣었어요',
     'style.h': '내 작품 스타일 정하기',
     'style.desc': '나도보드는 서로 나눈 스타일로 함께 발전해요. 이 작품의 스타일을 정해 주세요. 작품 설정에 저장되고, Claude 안에서는 만든 사람에게도 전달돼요(작품 제목과 스타일만, 이름·이메일 없이).',
     'style.confirm': '지금 스타일 그대로 맞나요?',
@@ -714,6 +739,14 @@ const I18N = {
     'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Click again to fold.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
+    'btn.reflib': '📚 Pick from references',
+    'tip.reflib': 'Pick from references\nBrowse the art styles of shared references that match the chosen genres, and put a description or image-AI prompt you like into the art style field.',
+    'reflib.h': 'Pick an art style from references', 'reflib.desc': '{n} references for {g}', 'reflib.descAll': 'All {n} references',
+    'btn.reflibAll': 'Show all genres', 'tip.reflibAll': 'Show all genres\nShows every reference regardless of the chosen genres. Press again to see only the chosen genres.',
+    'btn.reflibGenre': 'Chosen genres only', 'reflib.none': 'No matching references. Try [Show all genres].',
+    'btn.reflibSum': 'Add description', 'tip.reflibSum': 'Add description\nAppends this reference\'s art style description to the art style field.',
+    'btn.reflibPrompt': 'Add prompt', 'tip.reflibPrompt': 'Add prompt\nAppends the English image-AI prompt to the art style field.',
+    'tip.reflibClose': 'Close\nCloses the reference window.', 'toast.reflib': 'Added to the art style field',
     'style.h': 'Define my work\'s style',
     'style.desc': 'NadoBoard grows with the styles people share. Please define this work\'s style. It is saved in the work settings, and inside Claude it is also sent to the maker (only the work title and style, no name or email).',
     'style.confirm': 'Is the current style still right?',
@@ -1609,6 +1642,60 @@ function sheetOk() {
   toast(t('toast.sheetIn', { names: who.map(c => c.name || t('noname')).join(', ') }));
 }
 
+/* ================= 함께 모은 레퍼런스 (아티팩트 db 'refs', 읽기만) =================
+  아티팩트 안에서만. db가 없거나 비어 있으면 버튼을 숨긴다. 그림 주소는 없고 글만 있다. 남이 쓴 글이라 textContent 로만 보여 준다 */
+let refLib = [];
+async function loadRefLib() {
+  if (!window.claude?.use) return;
+  try {
+    const db = await window.claude.use('db'); if (!db) return;
+    const snap = await Promise.race([db.collection('refs').limit(1000).get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+    refLib = snap.docs.map(d => d.data()).filter(r => r && typeof r.title === 'string' && r.style && typeof r.style === 'object');
+  } catch { refLib = []; }
+  document.body.classList.toggle('has-refs', refLib.length > 0);
+}
+const str = v => (typeof v === 'string' ? v : '').trim();
+const refGenres = r => (Array.isArray(r.genres) ? r.genres : []).filter(k => GENRES[k]);
+function refsFor(genres) { return genres.length ? refLib.filter(r => refGenres(r).some(k => genres.includes(k))) : refLib; }
+// 고른 장르의 레퍼런스 연출법 몇 개만 (철칙 3)
+function refDirText(genres, n = 3) {
+  const seen = new Set(), out = [];
+  for (const r of refsFor(genres || [])) for (const d of Array.isArray(r.directing) ? r.directing : []) {
+    const name = oneLine(str(d?.name)).slice(0, 30), how = oneLine(str(d?.how)).slice(0, 80);
+    if (!name || !how || seen.has(name)) continue;
+    seen.add(name); out.push(`- ${name}: ${how}`);
+    if (out.length >= n) return out;
+  }
+  return out;
+}
+const refDirBlock = genres => { const l = genres?.length && refLib.length ? refDirText(genres) : []; return l.length ? `\n## 레퍼런스 연출법 (참고)\n${l.join('\n')}\n` : ''; };
+let reflibJob = null;
+function openRefLib(target, genres) {
+  reflibJob = { target, genres: genres.filter(k => GENRES[k]), all: !genres.length };
+  drawRefLib(); hideTip(); $('#reflib-dlg').showModal();
+}
+function drawRefLib() {
+  const j = reflibJob, list = j.all ? refLib : refsFor(j.genres);
+  $('#reflib-desc').textContent = j.all ? t('reflib.descAll', { n: list.length }) : t('reflib.desc', { g: j.genres.map(k => L(GENRES[k].name)).join(', '), n: list.length });
+  $('#reflib-all').textContent = t(j.all ? 'btn.reflibGenre' : 'btn.reflibAll');
+  $('#reflib-all').hidden = !j.genres.length;
+  const put = text => {
+    const ta = j.target; if (!text) return;
+    ta.value = ta.value.trim() ? `${ta.value.trim()}\n${text}` : text;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    toast(t('toast.reflib'));
+  };
+  $('#reflib-list').replaceChildren(...(list.length ? list.map(r => {
+    const st = r.style, sum = str(st.summary), pr = str(st.prompt);
+    const sub = [refGenres(r).map(k => L(GENRES[k].name)).join(', '), (Array.isArray(r.mood) ? r.mood : []).map(str).filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
+    return el('div', { class: 'rl' }, el('b', {}, str(r.title)), sub ? el('div', { class: 'rl-sub' }, sub) : '',
+      sum ? el('div', { class: 'rl-sum' }, sum) : '', pr ? el('div', { class: 'rl-pr' }, pr) : '',
+      el('div', { class: 'syn-actions' },
+        ...(sum ? [btn(t('btn.reflibSum'), t('tip.reflibSum'), () => put(sum), 'small')] : []),
+        ...(pr ? [btn(t('btn.reflibPrompt'), t('tip.reflibPrompt'), () => put(pr), 'small')] : [])));
+  }) : [el('p', { class: 'syn-desc' }, t('reflib.none'))]));
+}
+
 /* ================= 내 작품 스타일 정하기 (철칙 4) =================
   저장할 때마다 띄운다. 이미 정했으면 "그대로 맞나요?"만. 끄는 설정은 두지 않는다. */
 let styleJob = null;
@@ -2447,7 +2534,7 @@ ${beats}
 
 ## 장르 지식
 ${gtxt}
-${audienceText()}
+${audienceText()}${refDirBlock(synGenres)}
 ## 웹툰 연출
 ${SCROLL_GUIDE}
 ${s.style.trim() ? `\n## 그림체\n${s.style.trim()}\n` : ''}${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}${opts.context ? `\n## 전체 구성에서 이 화의 위치 (반드시 이어지게)\n${opts.context}\n` : ''}
@@ -2683,6 +2770,7 @@ function buildCutPrompt(cut, imgs) {
     cut.intent.trim() ? `연출 의도: ${oneLine(cut.intent)}` : '',
     cut.dialogue.trim() ? `대사(참고만): ${oneLine(cut.dialogue)}` : '',
     links.length ? `링크 레퍼런스(용도만 참고):\n${links.join('\n')}` : '',
+    refDirBlock(setting.taste?.genres).trim(),
   ].filter(Boolean).join('\n');
 }
 function cutAiRow(cut, si, ci, pta) {
@@ -3137,6 +3225,10 @@ $('#b-fb').onclick = openFb;
 $('#b-sheet').onclick = () => pickImage(openSheetIn);
 $('#b-addballoon').onclick = () => openBalloon(null);
 $('#style-send').onclick = sendStyle;
+$('#b-reflib-set').onclick = () => openRefLib($('#s-style'), setting.taste?.genres?.length ? setting.taste.genres : synGenres);
+$('#b-reflib-style').onclick = () => openRefLib($('#style-art'), styleJob?.d.genres || []);
+$('#reflib-all').onclick = () => { reflibJob.all = !reflibJob.all; drawRefLib(); };
+$('#reflib-close').onclick = () => $('#reflib-dlg').close();
 $('#style-close').onclick = endStyle;
 $('#style-keep').onclick = endStyle;
 $('#style-edit').onclick = () => { $('#style-confirm').hidden = true; $('#style-form').hidden = false; fillStyleForm(); };
@@ -3268,6 +3360,7 @@ try { window.matchMedia?.(NARROW_Q).addEventListener('change', applyNarrow); } c
 applyNarrow();
 render();
 initClaude();
+loadRefLib();
 </script>
 </body>
 </html>

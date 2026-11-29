@@ -12,7 +12,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--soft);background:var(--surface);position:sticky;top:0;z-index:5}
 header h1{font-size:17px;margin:0 auto 0 0}
 main{max-width:1100px;margin:0 auto;padding:16px}
-section{margin-bottom:24px}
+section,#crawl-sec{margin-bottom:24px}
+#crawl-sec>summary{cursor:pointer;list-style-position:inside}
+#crawl-sec>summary h2{display:inline;margin:0}
+#crawl-sec[open]>summary{margin-bottom:8px}
 h2{font-size:15px;margin:0 0 8px}
 .desc{color:var(--muted);font-size:13px;margin:0 0 8px}
 button,select,input,textarea{font:inherit;color:var(--ink)}
@@ -106,8 +109,8 @@ textarea{resize:vertical}
     </div>
   </section>
 
-  <section>
-    <h2 data-i18n="crawl.title"></h2>
+  <details id="crawl-sec">
+    <summary data-tip-key="tip.crawlFold"><h2 data-i18n="crawl.title"></h2></summary>
     <p class="desc" data-i18n="crawl.desc"></p>
     <div class="scope">
       <label class="wide" data-tip-key="tip.cStart"><span data-i18n="c.start"></span><input class="txt" id="c-start" data-i18n-ph="c.start.ph"></label>
@@ -129,7 +132,7 @@ textarea{resize:vertical}
       <button class="primary" id="c-classify" data-tip-key="tip.cClassify"></button>
       <span class="status" id="c-cstatus"></span>
     </div>
-  </section>
+  </details>
 
   <section id="pending-sec" hidden>
     <h2 data-i18n="pending.title"></h2>
@@ -183,7 +186,7 @@ const I18N = {
     'tip.keySave': '키 저장\n넣은 키를 이 컴퓨터에 저장해요.',
     'tip.keyClear': '키 지우기\n저장한 키를 지워요. 환경 변수 키가 있으면 그것을 써요.',
     'tip.links': '링크 칸\n그림 주소, 유튜브, 핀터레스트 같은 페이지 링크를 한 줄에 하나씩 붙여넣어요.',
-    'tip.run': '분류하기\n붙여넣은 링크를 하나씩 읽어 Claude에게 장르·그림체·분위기·연출법을 나누게 해요. 결과는 "확인할 것"에 나와요.',
+    'tip.run': '분류하기\n붙여넣은 링크를 하나씩 읽어 Claude에게 장르·그림체·분위기·연출법을 나누게 해요. 결과는 "확인할 것"에 나와요. 분류하는 중에 링크를 더 넣으면 앞의 것이 끝난 뒤 이어서 분류해요.',
     'tip.filterGenre': '장르로 거르기\n고른 장르의 레퍼런스만 보여 줘요.',
     'tip.search': '찾기\n이름, 그림체, 분위기, 연출법, 꼬리표에서 글자를 찾아요.',
     'tip.genreChip': '장르\n눌러서 이 레퍼런스의 장르를 켜고 꺼요.',
@@ -195,6 +198,7 @@ const I18N = {
     'tip.copy': '주소 복사\n원래 주소를 복사해요. 위험한 사이트일 수 있어 여기서는 열지 않아요.',
     'b.copy': '주소 복사', 'copied': '복사했어요',
     'crawl.title': '사이트에서 모으기 (범위 정하기)',
+    'tip.crawlFold': '사이트에서 모으기 접기·펼치기\n그림 목록이 있는 사이트에서 범위를 정해 모으는 칸이에요. 자주 쓰지 않으면 접어 두세요. 접고 편 상태는 다음에도 그대로예요.',
     'crawl.desc': '시작 주소와 범위를 정하면 수집기가 그 안에서만 페이지를 읽고 그림을 찾아요. 사이트를 브라우저로 열지 않고 글자(HTML)만 받기 때문에 팝업·광고 스크립트가 실행되지 않아요. 그림도 진짜 그림 파일인지 확인한 것만 보여 줘요.',
     'c.start': '시작 주소', 'c.start.ph': '그림 목록이 있는 페이지 주소 (https://…)',
     'c.within': '어디까지', 'c.within.path': '시작 주소 아래만', 'c.within.site': '같은 사이트 전체',
@@ -261,7 +265,7 @@ const I18N = {
     'tip.keySave': 'Save key\nSave the key on this computer.',
     'tip.keyClear': 'Clear key\nDelete the saved key. An environment-variable key is used if present.',
     'tip.links': 'Links field\nPaste image addresses, YouTube, or page links such as Pinterest, one per line.',
-    'tip.run': 'Classify\nRead each pasted link and have Claude sort out genre, art style, mood and directing. Results appear under "To check".',
+    'tip.run': 'Classify\nRead each pasted link and have Claude sort out genre, art style, mood and directing. Results appear under "To check". Links you add while it is working are classified next.',
     'tip.filterGenre': 'Filter by genre\nShow only references of the chosen genre.',
     'tip.search': 'Search\nFind text in name, art style, mood, directing and tags.',
     'tip.genreChip': 'Genre\nClick to turn this genre on or off for this reference.',
@@ -273,6 +277,7 @@ const I18N = {
     'tip.copy': 'Copy address\nCopy the original address. It is not opened here because the site may be unsafe.',
     'b.copy': 'Copy address', 'copied': 'Copied',
     'crawl.title': 'Collect from a site (set the range)',
+    'tip.crawlFold': 'Fold or unfold "Collect from a site"\nThe section for collecting images from a site with a set range. Keep it folded if you rarely use it. The folded state is remembered.',
     'crawl.desc': 'Set a start address and a range, and the collector reads pages and finds images only within it. The site is never opened in a browser; only the text (HTML) is fetched, so pop-up and ad scripts never run. Images are shown only after checking they are real image files.',
     'c.start': 'Start address', 'c.start.ph': 'Address of a page with an image list (https://…)',
     'c.within': 'How far', 'c.within.path': 'Only under the start address', 'c.within.site': 'Whole site',
@@ -449,20 +454,25 @@ function render() {
 }
 
 /* ---------- 분류하기 ---------- */
+// 분류하는 중에 링크 칸에 더 넣은 링크도, 하나 끝날 때마다 다시 읽어 이어서 분류한다
+const linkUrls = () => [...new Set($('#links').value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
+let running = false;
 async function run() {
-  const urls = [...new Set($('#links').value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
   const st = $('#run-status');
   if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
-  if (!urls.length) { st.textContent = t('run.empty'); return; }
-  $('#b-run').disabled = true;
-  st.textContent = t('run.doing', 1, urls.length);
-  let ok = 0; const errs = [];
-  for (const [i, url] of urls.entries()) {
-    st.textContent = t('run.doing', i + 1, urls.length);
+  if (running) return; // 이미 도는 중이면 다음 차례에 칸을 다시 읽어 이어서 한다
+  if (!linkUrls().length) { st.textContent = t('run.empty'); return; }
+  running = true;
+  const taken = new Set(); let ok = 0; const errs = [];
+  for (;;) {
+    const url = linkUrls().find(u => !taken.has(u));
+    if (!url) break;
+    taken.add(url);
+    st.textContent = t('run.doing', taken.size, taken.size + linkUrls().filter(u => !taken.has(u)).length);
     try { state.pending.push({ item: (await api('/api/classify', { url })).item }); ok++; render(); } catch (e) { errs.push(`${url}\n  → ${e.message}`); }
   }
-  $('#b-run').disabled = false;
-  st.textContent = t('run.done', ok, urls.length);
+  running = false;
+  st.textContent = t('run.done', ok, taken.size);
   $('#links').value = errs.map(e => e.split('\n')[0]).join('\n');
   if (errs.length) st.append(el('div', { class: 'err' }, errs.join('\n').split('\n').map(l => el('div', {}, l))));
 }
@@ -608,6 +618,9 @@ async function syncKnowledge() {
   } catch { /* 다음에 다시 */ }
 }
 window.addEventListener('focus', syncKnowledge);
+// 사이트에서 모으기: 기본은 접힘, 접고 편 상태를 기억한다
+$('#crawl-sec').open = !!prefs.crawlOpen;
+$('#crawl-sec').addEventListener('toggle', e => { prefs.crawlOpen = e.target.open; savePrefs(); });
 </script>
 </body>
 </html>

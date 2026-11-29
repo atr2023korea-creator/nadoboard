@@ -125,12 +125,38 @@ const ANSWER = {
   doc.querySelector('#library .card .actions button:last-child').click();
   await new Promise(r => setTimeout(r, 10));
   ok(doc.querySelectorAll('#pending .card').length === 1 && !doc.querySelector('#pending-sec').hidden, '고치기를 누르면 확인할 것으로 꺼낸다');
-  const noTip = [...doc.querySelectorAll('button, select, input, textarea, a')].filter(e => !e.closest('[data-tip]'));
+  const noTip = [...doc.querySelectorAll('button, select, input, textarea, a, summary')].filter(e => !e.closest('[data-tip]'));
   ok(noTip.length === 0, `모든 버튼·칸에 말풍선이 있다${noTip.length ? ' (없음: ' + noTip.map(e => e.outerHTML.slice(0, 60)).join(' | ') + ')' : ''}`);
   ok(!/\btitle=/.test(html), '브라우저 title 툴팁을 쓰지 않는다');
+  const cs = doc.querySelector('#crawl-sec');
+  ok(cs.tagName === 'DETAILS' && !cs.open, '사이트에서 모으기는 처음에 접혀 있다');
+  cs.open = true; cs.dispatchEvent(new w.Event('toggle'));
+  ok(JSON.parse(w.localStorage.getItem('nado-refs-prefs')).crawlOpen === true, '접고 편 상태를 기억한다');
   w.document.querySelector('#p-lang').value = 'en';
   w.document.querySelector('#p-lang').dispatchEvent(new w.Event('change'));
   ok(doc.querySelector('h1').textContent === 'NadoBoard Reference Collector', '영어로 바꿀 수 있다');
+
+  /* 화면: 분류하는 중에 더 넣은 링크도 이어서 분류한다 */
+  const asked = [];
+  const qd = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:4317/',
+    beforeParse(w2) {
+      w2.fetch = async (p, o) => {
+        if (p === '/api/classify') { const { url } = JSON.parse(o.body); asked.push(url); await new Promise(r => setTimeout(r, 30)); return { ok: true, json: async () => ({ item: { ...item, url } }) }; }
+        return { ok: true, json: async () => (p === '/api/state' ? { via: 'subscription', genres, audiences: [], items: [] } : {}) };
+      };
+      w2.structuredClone = globalThis.structuredClone; w2.scrollTo = () => {};
+    },
+  });
+  await new Promise(r => setTimeout(r, 50));
+  const qdoc = qd.window.document, links = qdoc.querySelector('#links');
+  links.value = 'https://a.ex/1';
+  qdoc.querySelector('#b-run').click();
+  await new Promise(r => setTimeout(r, 10));
+  links.value += '\nhttps://a.ex/2\nhttps://a.ex/1'; // 도는 중에 하나 더 (겹친 것은 다시 하지 않음)
+  qdoc.querySelector('#b-run').click(); // 도는 중에 또 눌러도 두 번 돌지 않는다
+  await new Promise(r => setTimeout(r, 150));
+  ok(asked.join() === 'https://a.ex/1,https://a.ex/2' && qdoc.querySelectorAll('#pending .card').length === 2 && links.value === '', '분류하는 중에 더 넣은 링크도 이어서 분류한다: ' + asked.join());
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });
 
 /* 내 Claude 구독으로 연결 (Claude Code 에 맡기기) */

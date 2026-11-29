@@ -97,6 +97,7 @@ textarea{resize:vertical}
     <textarea id="links" data-i18n-ph="add.ph" data-tip-key="tip.links"></textarea>
     <div class="row">
       <button class="primary" id="b-run" data-i18n="add.run" data-tip-key="tip.run"></button>
+      <label class="small" data-tip-key="tip.autoSave"><input type="checkbox" id="auto-save"> <span data-i18n="auto.save"></span></label>
       <span class="status" id="run-status"></span>
     </div>
     <div id="drop" data-tip-key="tip.dropZone">
@@ -137,6 +138,7 @@ textarea{resize:vertical}
   <section id="pending-sec" hidden>
     <h2 data-i18n="pending.title"></h2>
     <p class="desc" data-i18n="pending.desc"></p>
+    <div class="row"><button id="b-save-all" data-i18n="b.saveAll" data-tip-key="tip.saveAll"></button></div>
     <div class="cards" id="pending"></div>
   </section>
 
@@ -175,6 +177,9 @@ const I18N = {
     'f.audience': '독자층', 'aud.none': '정하지 않음',
     'f.title': '이름', 'f.genres': '장르', 'f.style': '그림체 요약', 'f.line': '선', 'f.color': '색', 'f.shading': '명암·질감', 'f.prompt': '그림 AI용 영어 낱말',
     'f.mood': '분위기 (쉼표로 구분)', 'f.directing': '연출법 (한 줄에 하나, "이름: 쓰는 법")', 'f.tags': '꼬리표 (쉼표로 구분)',
+    'auto.save': '분류하면 바로 보관함에 넣기', 'b.saveAll': '모두 보관함에 넣기',
+    'tip.autoSave': '분류하면 바로 보관함에 넣기\n켜면 Claude가 나눈 결과를 확인 없이 바로 보관함에 저장해요. 고칠 것이 있으면 보관함에서 "고치기"를 누르세요. 링크·내 그림 파일·사이트에서 모으기 모두 해당돼요.',
+    'tip.saveAll': '모두 보관함에 넣기\n"확인할 것"에 있는 결과를 고친 그대로 한꺼번에 보관함에 저장해요.',
     'b.save': '보관함에 넣기', 'b.drop': '버리기', 'b.retry': '다시 분류', 'b.edit': '고치기', 'b.remove': '빼기',
     'nothumb': '미리보기 없음', 'confirm.remove': t => `"${t}"을(를) 보관함에서 뺄까요?`,
     'tip.key': 'Claude 연결\n분류에 쓸 Claude를 연결해요. 내 Claude 구독(추천) 또는 API 키 중 하나면 돼요.',
@@ -254,6 +259,9 @@ const I18N = {
     'f.audience': 'Audience', 'aud.none': 'Not set',
     'f.title': 'Name', 'f.genres': 'Genres', 'f.style': 'Art style summary', 'f.line': 'Line', 'f.color': 'Color', 'f.shading': 'Shading & texture', 'f.prompt': 'English words for image AI',
     'f.mood': 'Mood (comma separated)', 'f.directing': 'Directing (one per line, "name: how to use")', 'f.tags': 'Tags (comma separated)',
+    'auto.save': 'Save to library right away', 'b.saveAll': 'Add all to library',
+    'tip.autoSave': 'Save to library right away\nOn: results from Claude are saved to the library without checking. To fix one, press "Edit" in the library. Applies to links, your image files and site collecting.',
+    'tip.saveAll': 'Add all to library\nSave every result under "To check" to the library as edited, all at once.',
     'b.save': 'Add to library', 'b.drop': 'Discard', 'b.retry': 'Classify again', 'b.edit': 'Edit', 'b.remove': 'Remove',
     'nothumb': 'No preview', 'confirm.remove': t => `Remove "${t}" from the library?`,
     'tip.key': 'Connect Claude\nConnect the Claude used for classifying. Either your Claude subscription (recommended) or an API key.',
@@ -454,6 +462,18 @@ function render() {
 }
 
 /* ---------- 분류하기 ---------- */
+// 분류 결과: "바로 보관함에 넣기"가 켜져 있으면 저장, 아니면 확인할 것으로
+async function addResult(p) {
+  if (prefs.autoSave) state.items = (await api('/api/save', { item: p.item })).items;
+  else state.pending.push(p);
+  render();
+}
+async function saveAll() {
+  const btnEl = $('#b-save-all'); btnEl.disabled = true;
+  try { for (const p of [...state.pending]) { state.items = (await api('/api/save', { item: p.item })).items; state.pending = state.pending.filter(x => x !== p); } }
+  catch (er) { alert(er.message); }
+  btnEl.disabled = false; render();
+}
 // 분류하는 중에 링크 칸에 더 넣은 링크도, 하나 끝날 때마다 다시 읽어 이어서 분류한다
 const linkUrls = () => [...new Set($('#links').value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
 let running = false;
@@ -469,7 +489,7 @@ async function run() {
     if (!url) break;
     taken.add(url);
     st.textContent = t('run.doing', taken.size, taken.size + linkUrls().filter(u => !taken.has(u)).length);
-    try { state.pending.push({ item: (await api('/api/classify', { url })).item }); ok++; render(); } catch (e) { errs.push(`${url}\n  → ${e.message}`); }
+    try { await addResult({ item: (await api('/api/classify', { url })).item }); ok++; } catch (e) { errs.push(`${url}\n  → ${e.message}`); }
   }
   running = false;
   st.textContent = t('run.done', ok, taken.size);
@@ -540,7 +560,7 @@ async function classifyChosen() {
   let ok = 0; const errs = [];
   for (const [i, pg] of pages.entries()) {
     st.textContent = t('c.classifying', i + 1, pages.length);
-    try { state.pending.push({ item: (await api('/api/classify-group', { page: { url: pg.url, title: pg.title, images: [...crawlState.sel.get(pg.url)].slice(0, GROUP_MAX) } })).item }); ok++; render(); }
+    try { await addResult({ item: (await api('/api/classify-group', { page: { url: pg.url, title: pg.title, images: [...crawlState.sel.get(pg.url)].slice(0, GROUP_MAX) } })).item }); ok++; }
     catch (e) { errs.push(`${pg.url} → ${e.message}`); }
   }
   st.textContent = t('c.classified', ok, pages.length);
@@ -581,7 +601,7 @@ async function classifyFiles(files) {
       const shrunk = await Promise.all(g.map(shrinkFile));
       const body = { names: g.map(f => f.name), images: shrunk.map(s => s.image) };
       const redo = async () => (await api('/api/classify-files', body)).item;
-      state.pending.push({ item: await redo(), preview: shrunk[0].preview, redo }); ok++; render();
+      await addResult({ item: await redo(), preview: shrunk[0].preview, redo }); ok++;
     } catch (e) { errs.push(`${g.map(f => f.name).join(', ')} → ${e.message}`); }
   }
   st.textContent = t('file.done', ok, groups.length);
@@ -649,6 +669,9 @@ async function syncKnowledge() {
   } catch { /* 다음에 다시 */ }
 }
 window.addEventListener('focus', syncKnowledge);
+$('#auto-save').checked = !!prefs.autoSave;
+$('#auto-save').onchange = e => { prefs.autoSave = e.target.checked; savePrefs(); };
+$('#b-save-all').onclick = saveAll;
 // 사이트에서 모으기: 기본은 접힘, 접고 편 상태를 기억한다
 $('#crawl-sec').open = !!prefs.crawlOpen;
 $('#crawl-sec').addEventListener('toggle', e => { prefs.crawlOpen = e.target.open; savePrefs(); });

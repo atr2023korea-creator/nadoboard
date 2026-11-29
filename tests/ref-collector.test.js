@@ -173,6 +173,33 @@ const ANSWER = {
   ok(links.value === 'https://i.pinimg.com/736x/ab/c.jpg\nhttps://ex.com/page', '그림 칸에 끌어온 링크도 링크 칸으로, 같은 주소는 한 번만');
   dropOn(links, { 'text/plain': '그냥 글자' });
   ok(links.value.split('\n').length === 2, 'http 주소가 아니면 넣지 않는다');
+  /* 화면: 바로 보관함에 넣기, 모두 보관함에 넣기 */
+  const saved = [];
+  const sd = new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:4317/',
+    beforeParse(w3) {
+      w3.fetch = async (p, o) => {
+        const body = o && o.body ? JSON.parse(o.body) : {};
+        if (p === '/api/classify') return { ok: true, json: async () => ({ item: { ...item, url: body.url } }) };
+        if (p === '/api/save') { saved.push(body.item.url); return { ok: true, json: async () => ({ items: saved.map(u => ({ ...item, url: u, id: u })) }) }; }
+        return { ok: true, json: async () => (p === '/api/state' ? { via: 'subscription', genres, audiences: [], items: [] } : {}) };
+      };
+      w3.structuredClone = globalThis.structuredClone; w3.scrollTo = () => {};
+    },
+  });
+  await new Promise(r => setTimeout(r, 50));
+  const sdoc = sd.window.document;
+  ok(!sdoc.querySelector('#auto-save').checked, '바로 보관함에 넣기는 처음에 꺼져 있다');
+  sdoc.querySelector('#links').value = 'https://b.ex/1\nhttps://b.ex/2';
+  sdoc.querySelector('#b-run').click(); await new Promise(r => setTimeout(r, 50));
+  ok(sdoc.querySelectorAll('#pending .card').length === 2 && !saved.length, '꺼져 있으면 확인할 것에 쌓인다');
+  sdoc.querySelector('#b-save-all').click(); await new Promise(r => setTimeout(r, 50));
+  ok(saved.join() === 'https://b.ex/1,https://b.ex/2' && !sdoc.querySelectorAll('#pending .card').length && sdoc.querySelectorAll('#library .card').length === 2, '모두 보관함에 넣기');
+  const as = sdoc.querySelector('#auto-save'); as.checked = true; as.dispatchEvent(new sd.window.Event('change'));
+  sdoc.querySelector('#links').value = 'https://b.ex/3';
+  sdoc.querySelector('#b-run').click(); await new Promise(r => setTimeout(r, 50));
+  ok(saved.includes('https://b.ex/3') && !sdoc.querySelectorAll('#pending .card').length && JSON.parse(sd.window.localStorage.getItem('nado-refs-prefs')).autoSave === true, '켜면 확인 없이 바로 보관함에 넣고, 켠 것을 기억한다');
+
   const I2 = qd.window.eval('I18N');
   ok(I2.ko['tip.dropZone'] && I2.ko['tip.drop'].startsWith('버리기'), '버리기 버튼과 그림 칸의 말풍선이 따로 있다');
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

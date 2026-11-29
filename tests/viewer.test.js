@@ -316,6 +316,29 @@ setTimeout(async () => {
   ok(pan() === '- 말풍선 1: 70 80\n- 말풍선 3: 30 20 ↙', '되돌리기 한 번이면 대사와 말풍선 자리가 함께 돌아옴');
   ok(JSON.stringify(run(`remapBubbles({ 1: 'a', 2: 'b' }, ['가', '가'], ['가'])`)) === JSON.stringify({ b: { 1: 'a' }, lost: 1 }), '같은 글 줄이 여럿이면 가까운 것부터, 남는 것은 지움');
 
+  // 10-36. 말풍선 붓 (작품설정.md ## 말풍선, 편집기 balloon.html로 손으로 그린 SVG)
+  const svgA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" data-nado-balloon="0.1" data-pad="18 26" data-tail="dots" data-pts="1,2"><script>window.__x=1</script><path vector-effect="non-scaling-stroke" d="M50 2Q98 2 98 50Q98 98 50 98Q2 98 2 50Q2 2 50 2Z" fill="#fffbe6" stroke="#333" stroke-width="2.5" stroke-dasharray="6 3" onclick="window.__x=2"/></svg>';
+  const svgB = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" data-pad="12 20" data-tail="tri" data-dark="1"><path d="M10 10H90V90H10Z" fill="#111" stroke="#111" stroke-width="2"/></svg>';
+  const svgBad = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M0 0&quot; onload=&quot;x" fill="url(javascript:x)"/></svg>';
+  const setB = '---\nformat: ndc-setting\ntitle: 나도 웹툰 작가\n---\n\n## 말풍선\n- 별빛 구름: ![](assets/말풍선_별빛구름.svg)\n- 밤: ![](assets/말풍선_밤.svg)\n- 나쁜: ![](assets/말풍선_나쁜.svg)\n\n## 세계관\n서울\n';
+  await run('openFiles')(folderMap(SAMPLE, { '작품설정.md': setB, 'assets/말풍선_별빛구름.svg': svgA, 'assets/말풍선_밤.svg': svgB, 'assets/말풍선_나쁜.svg': svgBad }));
+  ok(JSON.stringify(run('[...brushes.keys()]')) === JSON.stringify(['별빛_구름', '밤']), '작품설정의 ## 말풍선을 읽음 (선 모양이 이상한 붓은 뺌, 이름의 띄어쓰기는 _)');
+  ok(JSON.stringify(run(`parsePanel('- 말풍선 1: 30 20 별빛_구름 ↙').b[1]`)) === JSON.stringify({ x: 30, y: 20, st: 'b:별빛_구름', tail: '↙' }) && run(`serializePanel(parsePanel('- 말풍선 1: 30 20 별빛_구름 ↙'), false)`) === '- 말풍선 1: 30 20 별빛_구름 ↙', '#### 칸에 붓 이름 읽기·쓰기');
+  ok(run(`parsePanel('- 말풍선 1: 구름').b[1].st`) === 'cloud', '기본 모양과 이름이 겹치면 기본 모양이 먼저');
+  run(`setField(work.eps[0], 0, 0, 'panel', '- 말풍선 1: 30 20 별빛_구름 ↙\\n- 말풍선 2: 70 70 밤')`);
+  const bA = $$('#strip .cut')[0].querySelector('.item[data-n="1"] .bub'), bB = $$('#strip .cut')[0].querySelector('.item[data-n="2"]');
+  ok(!!bA && bA.querySelectorAll('.bsvg .ol').length === 4 && /scale\(/.test(bA.querySelector('.bsvg .ol').getAttribute('transform')) && bA.querySelector('.bsvg .ol').getAttribute('stroke-dasharray') === '6 3', '붓으로 그림: 글 크기에 맞게 늘이고, 점선 살림, 붓의 꼬리(동그라미 3개)');
+  ok(bA.style.getPropertyValue('--bf') === '#fffbe6' && bA.style.getPropertyValue('--bs') === '#333', '붓의 바탕색·선 색 살림');
+  ok(bB.classList.contains('inv'), '검은 바탕 붓(data-dark)은 흰 글자');
+  ok(!w.document.querySelector('#strip script') && !w.document.querySelector('#strip [onclick]') && w.__x === undefined, 'SVG 안의 스크립트·onclick은 들어오지 않음');
+  run('bubbleDialog(0, 0, 1)');
+  const mineB = $$('#bub-styles .st-btn').filter(b => b.dataset.st.startsWith('b:'));
+  ok(!!$('#bub-styles .st-sec') && mineB.length === 2 && mineB.every(b => b.dataset.tip) && mineB[0].classList.contains('on'), '꾸미기 창에 "내 말풍선 붓" 묶음 (말풍선 있음, 지금 붓 표시)');
+  mineB[1].click();
+  ok(run('work.eps[0].doc.scenes[0].cuts[0].panel').includes('- 말풍선 1: 30 20 밤 ↙'), '붓을 고르면 #### 칸에 붓 이름');
+  $('#bub-close').click();
+  run('work.eps.forEach(e => { e.dirty = false; })');
+
   // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
   const rafQ = [];
   let H = 5000, scrolled = 0;

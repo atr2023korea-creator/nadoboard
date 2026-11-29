@@ -112,6 +112,7 @@ body.editing .rs{display:block}
 .st-btn .bub{font-size:12px}
 .st-btn .bub.bold{font-size:13px}
 .st-btn .bub.fx{font-size:17px}
+.st-sec{grid-column:1/-1;font-size:13px;font-weight:700;margin:8px 0 0;color:var(--ink)}
 .st-btn.on{outline:2px solid var(--accent);outline-offset:1px}
 .tail-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .tail-row button{min-width:42px}
@@ -354,6 +355,7 @@ const I18N = {
     'st.urchin': '성게플래시', 'tip.st.urchin': '성게플래시\n짧고 굵은 가시가 둘러싸요. 놀람, 긴장, 날카로운 외침.',
     'st.bflash': '검은플래시', 'tip.st.bflash': '검은플래시\n검은 바탕에 흰 글씨. 분노, 공포, 강한 충격.',
     'st.firework': '폭죽', 'tip.st.firework': '폭죽\n점이 터지듯 퍼져요. 반짝 떠오른 생각, 기쁨, 깜짝 등장.',
+    'bub.brushes': '내 말풍선 붓 (작품 설정에서 손으로 그린 모양)', 'tip.brush': '{name}\n작품 설정의 말풍선 붓이에요. 편집기의 [+ 말풍선 만들기]로 손으로 그린 모양이에요.',
     'tip.tailHandle': '꼬리 끝\n끌어서 말하는 사람(입)을 가리키게 해요.', 'bub.tailHint': '그림 위 말풍선은 파란 점(꼬리 끝)을 끌어서 말하는 사람을 가리키게 할 수 있어요.',
     'st.spike': '가시', 'tip.st.spike': '가시\n날카로운 말, 짜증, 긴장된 대사.',
     'st.wave': '물결', 'tip.st.wave': '물결\n떨리는 목소리, 겁먹음, 몽롱함.',
@@ -472,6 +474,7 @@ const I18N = {
     'st.urchin': 'Urchin flash', 'tip.st.urchin': 'Urchin flash\nShort thick spikes all around. Surprise, tension, sharp cries.',
     'st.bflash': 'Black flash', 'tip.st.bflash': 'Black flash\nWhite text on a black burst. Rage, fear, a heavy blow.',
     'st.firework': 'Firework', 'tip.st.firework': 'Firework\nDots bursting outward. A sudden idea, joy, a surprise entrance.',
+    'bub.brushes': 'My balloon brushes (shapes drawn by hand in work settings)', 'tip.brush': '{name}\nA balloon brush from your work settings, drawn by hand with [+ New balloon] in the editor.',
     'tip.tailHandle': 'Tail tip\nDrag it to point at the speaker (their mouth).', 'bub.tailHint': 'For balloons on the picture, drag the blue dot (tail tip) to point at the speaker.',
     'st.spike': 'Spiky', 'tip.st.spike': 'Spiky\nSharp words, irritation, tense lines.',
     'st.wave': 'Wavy', 'tip.st.wave': 'Wavy\nTrembling voice, fear, dreaminess.',
@@ -670,7 +673,9 @@ async function openFiles(map) {
   eps.sort((a, b) => (epNum(a.doc) - epNum(b.doc)) || a.name.localeCompare(b.name, 'ko', { numeric: true }));
   const sf = SETTING_FILES.find(f => map.has(f));
   let title = eps[0].doc.title;
-  if (!title && sf) title = frontMatter((await readText(map.get(sf))).replace(/\r\n?/g, '\n'))?.meta.title || '';
+  const settingText = sf ? (await readText(map.get(sf))).replace(/\r\n?/g, '\n') : '';
+  await loadBrushes(map, settingText);
+  if (!title && settingText) title = frontMatter(settingText)?.meta.title || '';
   for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u);
   urls.clear();
   work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map, dir: null };
@@ -1100,9 +1105,69 @@ function tailPath(kind, g, T, hw = 13) {
   const bend = Math.min(16, len * .28), C1 = [(B1[0] + T[0]) / 2 + px * bend, (B1[1] + T[1]) / 2 + py * bend], C2 = [(B2[0] + T[0]) / 2 + px * bend * .55, (B2[1] + T[1]) / 2 + py * bend * .55];
   return `M${P(...B1)}Q${P(...C1)} ${P(...T)}Q${P(...C2)} ${P(...B2)}Z`;
 }
+/* ================= 말풍선 붓: 작품설정.md의 ## 말풍선 (편집기 balloon.html로 손으로 그린 0~100 SVG, NDC-SPEC '말풍선 붓') =================
+   사용자가 그린 SVG라 그대로 넣지 않는다. <path>의 d·fill·stroke·stroke-width·stroke-dasharray만 검사해서 꺼내 새로 그린다 */
+let brushes = new Map();   // 이름(띄어쓰기는 _) → { name, paths, pad:[위, 옆], tail, dark }
+const SAFE_D = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/, SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d.,\s%]+\))$/i, SAFE_NUMS = /^[\d.,\s]+$/;
+const brushKey = name => String(name).trim().replace(/\s+/g, '_');
+function parseBrushSvg(text) {
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+  if (!svg || svg.nodeName.toLowerCase() !== 'svg') return null;
+  const paths = [];
+  for (const p of svg.querySelectorAll('path')) {
+    const d = (p.getAttribute('d') || '').trim();
+    if (!d || d.length > 30000 || !SAFE_D.test(d)) continue;
+    const pick = (a, re) => { const v = (p.getAttribute(a) || '').trim(); return re.test(v) ? v : ''; };
+    paths.push({ d, fill: pick('fill', SAFE_COLOR), stroke: pick('stroke', SAFE_COLOR), sw: pick('stroke-width', /^\d{1,2}(\.\d+)?$/), dash: pick('stroke-dasharray', SAFE_NUMS) });
+  }
+  if (!paths.length) return null;
+  const pad = (svg.getAttribute('data-pad') || '').trim().split(/\s+/).map(Number);
+  return {
+    paths, pad: pad.length >= 2 && pad.slice(0, 2).every(n => n >= 0 && n < 200) ? pad.slice(0, 2) : [16, 24],
+    tail: ({ tri: 'curve', dots: 'dots', zap: 'zap', none: 'none' })[svg.getAttribute('data-tail')] || 'curve',
+    dark: svg.getAttribute('data-dark') === '1',
+  };
+}
+async function loadBrushes(map, settingText) {
+  brushes = new Map();
+  let sec = false;
+  for (const line of String(settingText || '').split('\n')) {
+    const h = /^##[ \t]+(.*?)\s*$/.exec(line);
+    if (h) { sec = /^(말풍선|balloons?)$/i.test(h[1]); continue; }
+    if (!sec) continue;
+    const m = /^\s*[-*]\s+([^:：]{1,40}?)\s*[:：]\s*!\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))\)/.exec(line); if (!m) continue;
+    let path = m[2] || m[3]; try { path = decodeURI(path); } catch { }
+    const f = map.get(path.replace(/^\.\//, '')); if (!f) continue;
+    try { const b = parseBrushSvg(await readText(f)); if (b) brushes.set(brushKey(m[1]), { ...b, name: m[1].trim() }); } catch { }
+  }
+}
+// 모양 id → 그리기 정보. 붓은 'b:이름'. 없는 붓은 기본 말풍선으로 그리되 파일의 이름은 지킨다
+function getStyle(st) {
+  if (!String(st).startsWith('b:')) return STYLES[st] || STYLES.round;
+  const b = brushes.get(st.slice(2)); if (!b) return STYLES.round;
+  return { brush: b, fit: [1.12, 1.22, b.pad[1], b.pad[0]], tail: b.tail, cls: b.dark ? 'inv' : '' };
+}
+function brushSvg(S, g, tail) {
+  const tr = ` vector-effect="non-scaling-stroke" transform="scale(${(g.W / 100).toFixed(4)} ${(g.H / 100).toFixed(4)})"`;
+  const body = S.brush.paths, tails = tail.split(/(?=M)/).filter(Boolean);
+  const ol = body.map(p => `<path class="ol"${tr}${p.dash ? ` stroke-dasharray="${p.dash}"` : ''} d="${p.d}"/>`).join('') + tails.map(d => `<path class="ol" d="${d}"/>`).join('');
+  const fl = body.map(p => `<path class="fl"${tr} d="${p.d}"/>`).join('') + tails.map(d => `<path class="fl" d="${d}"/>`).join('');
+  return ol + fl;
+}
+// 붓의 색·굵기를 말풍선에 (검은 바탕 붓은 class inv가 맡음)
+function brushVars(b, S) {
+  for (const v of ['--bf', '--bs', '--bw']) b.style.removeProperty(v);
+  if (!S.brush || S.brush.dark) return;
+  const p = S.brush.paths[0];
+  if (p.fill) b.style.setProperty('--bf', p.fill);
+  if (p.stroke) b.style.setProperty('--bs', p.stroke);
+  if (p.sw) b.style.setProperty('--bw', (p.sw * .85).toFixed(2) + 'px');
+}
+
 // 말풍선 하나를 지금 글자 크기에 맞춰 다시 그린다
 function layoutBubble(b) {
-  const S = STYLES[b.dataset.st] || STYLES.round, tx = b.querySelector('.tx');
+  const S = getStyle(b.dataset.st), tx = b.querySelector('.tx');
+  brushVars(b, S);
   let tw = tx.offsetWidth, th = tx.offsetHeight;
   if (!tw) {   // 아직 화면에 없을 때(시험 등): 글자 수로 어림
     const ls = tx.textContent.split('\n'), longest = Math.max(1, ...ls.map(l => [...l].length));
@@ -1117,7 +1182,8 @@ function layoutBubble(b) {
   if (S.kind === 'none') return;
   const T = S.tail === 'none' ? null : tailTip(b, g), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw) : '';
   let svg;
-  if (S.kind === 'flash') svg = `<path class="ln" d="${S.lines(g)}"/><path class="fl" d="${ellD(g)}"/>`;
+  if (S.brush) svg = brushSvg(S, g, tail);
+  else if (S.kind === 'flash') svg = `<path class="ln" d="${S.lines(g)}"/><path class="fl" d="${ellD(g)}"/>`;
   else if (S.kind === 'fill') svg = (S.body(g) + tail).split(/(?=M)/).filter(Boolean).map(d => `<path class="fl" d="${d}"/>`).join('');
   else {
     const parts = (S.body(g) + tail).split(/(?=M)/).filter(Boolean), dash = S.dash ? ` stroke-dasharray="${S.dash}"` : '';
@@ -1152,9 +1218,12 @@ addEventListener('resize', relayoutSoon);
 document.fonts?.ready?.then(relayoutSoon);
 // 파일의 모양 이름: 한국어(원본) 또는 영어 id 둘 다 읽는다
 function styleId(tok) { const k = String(tok).toLowerCase(); return STYLE_IDS.find(id => id === k || I18N.ko['st.' + id] === tok || I18N.en['st.' + id].toLowerCase() === k) || null; }
+// 기본 모양이 아니면 말풍선 붓 이름으로 본다 (기본 모양과 이름이 겹치면 기본이 먼저)
+const styleOrBrush = tok => styleId(tok) || 'b:' + brushKey(tok);
+const styleName = (st, en) => st.startsWith('b:') ? st.slice(2) : en ? st : I18N.ko['st.' + st];
 function defaultStyle(p) { return p.type === 'sfx' ? 'sfx' : p.type === 'narr' ? 'narr' : ({ thought: 'cloud', shout: 'burst', whisper: 'dashed', phone: 'zap', off: 'double' })[p.kind] || 'round'; }
 function bubbleBox(text, st, tail) {
-  const S = STYLES[st] || STYLES.round;
+  const S = getStyle(st);
   const b = el('div', { class: `bub st-${st}${S.cls ? ' ' + S.cls : ''}` });
   b.dataset.st = st; b.dataset.tail = tail || '';
   b.append(el('span', { class: 'tx' }, text));
@@ -1175,7 +1244,7 @@ function parsePanel(text) {
     else if ((m = /^\s*[-*]\s*(?:말풍선|bubble)\s*(\d+)\s*[:：]\s*(.*)$/i.exec(l))) {
       const b = { x: null, y: null, st: null, tail: null }, tk = m[2].trim().split(/\s+/).filter(Boolean);
       if (tk.length >= 2 && NUM.test(tk[0]) && NUM.test(tk[1])) { b.x = +tk.shift(); b.y = +tk.shift(); }
-      for (const k of tk) { if (TAIL_TOKENS.includes(k) || TAIL_FREE.test(k)) b.tail = k; else b.st = styleId(k) || b.st; }
+      for (const k of tk) { if (TAIL_TOKENS.includes(k) || TAIL_FREE.test(k)) b.tail = k; else b.st = styleOrBrush(k); }
       lay.b[+m[1]] = b;
     }
   }
@@ -1189,7 +1258,7 @@ function serializePanel(lay, en) {
   for (const n of Object.keys(lay.b).map(Number).sort((a, b) => a - b)) {
     const b = lay.b[n], tk = [];
     if (b.x != null) tk.push(Math.round(b.x), Math.round(b.y));
-    if (b.st) tk.push(en ? b.st : I18N.ko['st.' + b.st]);
+    if (b.st) tk.push(styleName(b.st, en));
     if (b.tail) tk.push(b.tail);
     if (tk.length) out.push(`- ${W[2]} ${n}: ${tk.join(' ')}`);
   }
@@ -1302,11 +1371,14 @@ function fillBubbleDlg() {
   const p = lineItems(cut.dialogue)[n - 1]; if (!p) return $('#bub-dlg').close();
   const b = parsePanel(cut.panel).b[n] || {}, st = b.st || defaultStyle(p), placed = b.x != null;
   $('#bub-h').textContent = t('bub.h', { id: `${si + 1}-${ci + 1}`, n, text: p.text.length > 14 ? p.text.slice(0, 14) + '…' : p.text });
-  $('#bub-styles').replaceChildren(...STYLE_IDS.map(id => {
-    const btn = el('button', { type: 'button', class: 'st-btn' + (id === st ? ' on' : ''), 'data-tip': t('tip.st.' + id), 'data-st': id }, bubbleBox(t('st.' + id), id, null));
+  const stBtn = (id, label, tip) => {
+    const btn = el('button', { type: 'button', class: 'st-btn' + (id === st ? ' on' : ''), 'data-tip': tip, 'data-st': id }, bubbleBox(label, id, null));
     btn.onclick = () => { styleBubble(ep, si, ci, n, id === defaultStyle(p) ? null : id); fillBubbleDlg(); };
     return btn;
-  }));
+  };
+  const mine = [...brushes.entries()].map(([k, b]) => stBtn('b:' + k, b.name, t('tip.brush', { name: b.name })));
+  $('#bub-styles').replaceChildren(...STYLE_IDS.map(id => stBtn(id, t('st.' + id), t('tip.st.' + id))),
+    ...(mine.length ? [el('div', { class: 'st-sec' }, t('bub.brushes')), ...mine] : []));
   const tails = [['auto', t('tail.auto'), t('tip.tailAuto')], ...Object.keys(TAILS).map(d => [d, d, t('tip.tailDir', { d })]), ['·', t('tail.none'), t('tip.tailNone')]];
   const cur_ = b.tail || 'auto';
   $('#bub-tails').replaceChildren(...tails.map(([v, label, tip]) => {

@@ -1017,7 +1017,8 @@ function toast(msg) { const x = $('#toast'); x.textContent = msg; x.classList.ad
 */
 function newDoc() { return { title: '', episode: '1', author: '', scenes: [newScene()] }; }
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
-function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', refs: [], prompt: '', results: [], open: false }; }
+// extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
+function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
 function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
@@ -1116,6 +1117,7 @@ function serialize() {
       // 칸 앞에는 빈 줄을 두지 않는다 (철칙 3: 토큰 최소). 그림 설명은 칸 제목과 겹치면 비운다
       if (c.sketch) out.push(`#### ${w.sketch}`, mdImg('', c.sketch.path));
       for (const [key, word] of FIELDS) if (c[key].trim()) out.push(`#### ${w[word]}`, escBody(c[key]));
+      for (const x of c.extra || []) out.push(`#### ${x.head}`, ...x.lines);
       if (c.refs.length) out.push(`#### ${w.refs}`, ...c.refs.map(itemLine));
       if (c.prompt.trim()) out.push(`#### ${w.prompt}`, escBody(c.prompt));
       if (c.results.length) out.push(`#### ${w.results}`, ...c.results.map(r => itemLine({ ...r, kind: 'image' })));
@@ -1135,6 +1137,7 @@ function parseNdc(text) {
     if (field === 'refs') cut.refs = buf.map(parseItem).filter(Boolean);
     else if (field === 'results') cut.results = buf.map(parseItem).filter(r => r && r.kind === 'image').map(r => ({ img: r.img, role: r.role, note: /(결과|results?)$/i.test(r.note) ? '' : r.note }));
     else if (field === 'sketch') { const im = IMG_MD_RE.exec(buf.join('\n')); if (im) cut.sketch = imgFromUrl(im[2] || im[3]); }
+    else if (field === 'extra') { const lines = [...buf]; while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); cut.extra[cut.extra.length - 1].lines = lines; }
     else cut[field] = unescBody(buf);
     field = null;
   };
@@ -1150,7 +1153,12 @@ function parseNdc(text) {
       if (!scene) { scene = { heading: '', cuts: [] }; d.scenes.push(scene); }
       cut = newCut(); scene.cuts.push(cut); continue;
     }
-    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(); field = HEAD_KEY[m[1].toLowerCase()] || null; buf = []; continue; }
+    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) {
+      done(); buf = [];
+      field = HEAD_KEY[m[1].toLowerCase()] || 'extra';
+      if (field === 'extra') cut.extra.push({ head: m[1], lines: [] });
+      continue;
+    }
     if (/^\s*<!--.*-->\s*$/.test(line)) continue;
     if (field) buf.push(line);
   }

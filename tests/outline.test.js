@@ -25,9 +25,16 @@ setTimeout(async () => {
   ok(run(`autoStructure(['horror'])`) === 'horror4' && run(`autoStructure(['comedy'])`) === 'kishoten' && run(`autoStructure(['romance'])`) === 'webtoonEp', '장르에 맞게 자동 구조');
   // 대화창
   w.document.querySelector('#b-syn').click();
-  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 27, '대화창 열림, 장르 27개');
+  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 29, '대화창 열림, 장르 29개');
   const chips = [...w.document.querySelectorAll('#syn-genres .chip')];
   ok(chips.every(c => c.dataset.tip), '장르 칩 말풍선');
+  // 독자층: 장르와 따로 하나. 고르면 Claude 요청에 그 독자층 요령이 들어간다
+  const aud = w.document.querySelector('#syn-audience');
+  ok(aud.options.length === 6 && aud.value === '' && aud.dataset.tip, '독자층 고르기 (정하지 않음 + 5개, 말풍선)');
+  ok(!run(`buildPrompt('webtoonEp', [], 10)`).includes('## 독자층'), '독자층을 안 고르면 요청에 없음');
+  aud.value = 'shojo'; aud.dispatchEvent(new w.Event('change'));
+  ok(run(`buildPrompt('webtoonEp', [], 10)`).includes('## 독자층: 소녀') && run(`buildOutlinePrompt('webtoonEp', [], 10)`).includes('## 독자층: 소녀'), '독자층이 두 요청에 들어감');
+  aud.value = ''; aud.dispatchEvent(new w.Event('change'));
   const horror = chips.find(c => c.textContent === '공포'); horror.querySelector('input').checked = true; horror.querySelector('input').dispatchEvent(new w.Event('change'));
   ok(w.document.querySelector('#syn-beats').textContent.includes('등장 → 발견 → 확인 → 대결'), '단계 미리보기: ' + w.document.querySelector('#syn-beats').textContent);
   w.document.querySelector('#syn-cuts').value = '20';

@@ -269,6 +269,7 @@ body.drawing{overflow:hidden}
   <div id="syn-genres" class="chips"></div>
   <div class="syn-row">
     <label><span class="syn-label" data-i18n="syn.structure"></span><select id="syn-structure" data-tip-key="tip.syn.structure"></select></label>
+    <label><span class="syn-label" data-i18n="syn.audience"></span><select id="syn-audience" data-tip-key="tip.syn.audience"></select></label>
     <label><span class="syn-label" data-i18n="syn.cuts"></span><input id="syn-cuts" type="number" min="4" max="200" value="30" data-tip-key="tip.syn.cuts"></label>
   </div>
   <div id="syn-beats" class="syn-beats"></div>
@@ -466,6 +467,8 @@ const I18N = {
     'syn.genres': '장르', 'syn.genres.desc': '1~2개를 고르면 좋아요. 마우스를 올리면 설명이 보여요.',
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
     'tip.syn.structure': '이야기 구조\n이 화를 어떤 순서로 짤지 골라요. "장르에 맞게 자동"이면 공포는 공포 4단계, 개그는 기승전결, 나머지는 웹툰 한 화 구조를 써요.',
+    'syn.audience': '독자층', 'syn.audience.none': '정하지 않음',
+    'tip.syn.audience': '독자층\n누구를 위한 작품인지 골라요. 장르와 따로 골라요. 아동·소년(10대 남성)·소녀(10대 여성)·청년(성인 남성)·여성(성인 여성). 고르면 그 독자층에 맞는 연출 요령이 Claude 요청에 들어가요.',
     'syn.cuts': '컷 수', 'tip.syn.cuts': '컷 수\n이 화에 들어갈 컷의 개수예요. 구조의 단계마다 비율대로 나눠 줘요.',
     'syn.beats': '단계: {list}',
     'btn.skeleton': '뼈대 만들기 (AI 없이)',
@@ -653,6 +656,8 @@ const I18N = {
     'syn.genres': 'Genre', 'syn.genres.desc': 'Picking 1–2 works best. Hover to see a description.',
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
     'tip.syn.structure': 'Story structure\nChoose the order this episode follows. "Automatic by genre" uses the four horror stages for horror, kishōtenketsu for comedy, and the webtoon episode structure for the rest.',
+    'syn.audience': 'Audience', 'syn.audience.none': 'Not set',
+    'tip.syn.audience': 'Audience\nChoose who the work is for, separately from the genre. Kids, Shōnen (teen boys), Shōjo (teen girls), Seinen (adult men), Josei (adult women). The directing tips for that audience go into the Claude request.',
     'syn.cuts': 'Cuts', 'tip.syn.cuts': 'Cuts\nThe number of cuts in this episode. They are split across the structure\'s stages by proportion.',
     'syn.beats': 'Stages: {list}',
     'btn.skeleton': 'Make skeleton (no AI)',
@@ -1687,6 +1692,17 @@ const GENRES = {
     },
     guide: '웹툰 세로 스크롤 액션 연구: 가로로 긴 동작(와이드컷)을 90도 돌려 세로로 놓거나 동작 방향을 스크롤 방향(아래)에 맞춘다. 독자의 스크롤 속도가 움직임의 속도가 된다. 장치: 능력 체계와 규칙, 수련, 라이벌, 성장. 연출: 속도선, 큰 칸과 작은 칸의 대비, 타격 순간의 정지 컷.',
   },
+  hero: {
+    name: { ko: '히어로', en: 'Superhero' },
+    tip: { ko: '특별한 힘을 가진 영웅이 정체를 숨기고 사람들을 지키는 이야기', en: 'A story of a hero with special powers who hides their identity and protects people' },
+    hints: {
+      open: { ko: '힘을 얻는 계기(사고, 유산, 각성)와 평범한 정체를 보여 준다', en: 'Show how they gain power (accident, legacy, awakening) and their ordinary identity' },
+      rise: { ko: '힘의 규칙과 한계를 알고, 맞수인 악당이 나타난다. 이중생활이 흔들린다', en: 'Learn the rules and limits of the power; a nemesis appears. The double life shakes' },
+      peak: { ko: '지켜야 할 사람과 정의 사이에서 고르는 대결', en: 'A showdown where they must choose between the people they protect and justice' },
+      end: { ko: '정체가 들킬 위기나 더 큰 악을 보여 주고 끊는다', en: 'Cut on the risk of exposure or a greater evil' },
+    },
+    guide: '널리 쓰이는 방식: 힘을 얻은 기원, 숨긴 정체와 이중생활, 맞수 악당, "큰 힘에는 큰 책임" 같은 도덕적 선택이 뼈대다. 팀(히어로 연합)이나 히어로가 직업인 사회로 넓히기도 한다. 장치: 기원 이야기, 코스튬과 상징, 약점, 시민의 시선. 연출: 도시를 내려다보는 높은 구도와 망토·실루엣, 등장 순간의 세로로 긴 큰 컷, 정체를 숨긴 일상과 변신 뒤의 대비.',
+  },
   fantasy: {
     name: { ko: '판타지', en: 'Fantasy' },
     tip: { ko: '마법·괴물·다른 세계가 있는 세계관 속 모험 이야기', en: 'An adventure in a world with magic, monsters or other realms' },
@@ -1741,6 +1757,17 @@ const GENRES = {
       end: { ko: '세계의 더 큰 진실을 보여 주고 끊는다', en: 'Reveal a bigger truth about the world, and cut' },
     },
     guide: '널리 쓰이는 방식: "만약 ~라면?" 하나의 가정을 끝까지 밀어붙이고, 그 기술이 사람과 사회를 어떻게 바꾸는지 보여 준다. 장치: 새 기술의 규칙, 인공지능·복제·시간, 디스토피아. 연출: 화면·홀로그램 같은 인터페이스, 차가운 색과 인공 조명, 거대한 구조물과 작은 사람의 크기 대비.',
+  },
+  cyberpunk: {
+    name: { ko: '사이버펑크', en: 'Cyberpunk' },
+    tip: { ko: '첨단 기술과 무너진 삶이 함께 있는 미래 도시에서 거대 권력에 맞서는 이야기', en: 'A story of resisting giant powers in a future city where high tech and broken lives coexist' },
+    hints: {
+      open: { ko: '네온과 빈민가가 겹친 도시, 몸이나 정신을 개조한 사람들의 일상을 보여 준다', en: 'Show the city where neon and slums overlap, and the daily life of people with modified bodies or minds' },
+      rise: { ko: '해커·용병인 주인공이 거대 기업이나 시스템의 비밀에 닿는다', en: 'The hacker or mercenary hero touches a secret of a megacorp or the system' },
+      peak: { ko: '몸(기계)과 정신(네트워크)의 경계에서 싸운다. 무엇이 인간인가', en: 'Fight on the border of body (machine) and mind (network). What is human?' },
+      end: { ko: '작은 승리 뒤에 더 큰 시스템이 그대로 남아 있음을 보여 주고 끊는다', en: 'After a small win, show the bigger system still standing, and cut' },
+    },
+    guide: '널리 쓰이는 방식: "하이테크, 로우라이프". 기술은 발전했지만 삶은 무너진 세계에서 거대 기업·감시 체계에 맞서는 개인. 장치: 사이버웨어(기계 몸), 해킹과 가상 공간, 거대 기업, 뒷골목 거래, 기억·정체성 조작. 연출: 비 내리는 밤과 네온·홀로그램 간판, 강한 보색(청록·자홍), 화면 글리치와 인터페이스 글자, 거대 빌딩과 좁은 뒷골목의 높이 대비.',
   },
   mecha: {
     name: { ko: '메카·로봇', en: 'Mecha' },
@@ -1865,6 +1892,36 @@ const GENRES = {
   },
 };
 const SCROLL_GUIDE = '세로 스크롤 공통: 여백은 시간이다. 세로로 긴 칸은 낙하·높이·긴장에 쓴다. 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.';
+// 독자층: 장르와 따로 고른다 (일본의 소년·소녀·청년·여성 구분). 이야기 갈래가 아니라 누구를 위한 작품인지
+const AUDIENCES = {
+  kids: {
+    name: { ko: '아동', en: 'Kids' },
+    tip: { ko: '초등학생까지. 쉽고 밝게, 분명한 교훈', en: 'Up to elementary school. Easy, bright, with a clear lesson' },
+    guide: '아동: 짧고 쉬운 대사, 분명한 선악과 교훈, 무섭거나 폭력적인 장면은 수위를 낮게. 밝은 색, 단순한 구도, 큰 표정.',
+  },
+  shonen: {
+    name: { ko: '소년', en: 'Shōnen (boys)' },
+    tip: { ko: '10대 남성 중심. 성장·우정·승리, 대결과 속도감', en: 'Mainly teenage boys. Growth, friendship, victory; fights and speed' },
+    guide: '소년: 목표와 라이벌이 분명하고 성장·우정·승리가 중심. 대결과 속도감, 통쾌한 한 방, 필살기와 등급처럼 한눈에 보이는 힘의 단계.',
+  },
+  shojo: {
+    name: { ko: '소녀', en: 'Shōjo (girls)' },
+    tip: { ko: '10대 여성 중심. 감정과 관계, 설렘', en: 'Mainly teenage girls. Feelings, relationships, flutter' },
+    guide: '소녀: 감정과 관계가 중심. 속마음 독백, 설렘의 멈춤(여백·꽃·빛 배경), 눈과 표정 클로즈업, 인물 사이의 거리로 마음을 보여 준다.',
+  },
+  seinen: {
+    name: { ko: '청년', en: 'Seinen (young men)' },
+    tip: { ko: '성인 남성 중심. 복잡한 동기, 현실적인 대가', en: 'Mainly adult men. Complex motives, realistic consequences' },
+    guide: '청년: 복잡한 동기와 도덕의 회색 지대, 선택에는 현실적인 대가. 폭력·심리 묘사를 깊게, 설명보다 보여 주기, 사실적인 그림체.',
+  },
+  josei: {
+    name: { ko: '여성', en: 'Josei (women)' },
+    tip: { ko: '성인 여성 중심. 어른의 연애와 일·가족 같은 현실', en: 'Mainly adult women. Adult romance and real life like work and family' },
+    guide: '여성: 어른의 연애와 일·가족·자아 같은 현실 문제. 섬세한 감정선, 절제된 연출, 대사 사이의 침묵과 일상 공간.',
+  },
+};
+let synAudience = '';
+const audienceText = () => { const a = AUDIENCES[synAudience]; return a ? `\n## 독자층: ${a.name.ko}\n${a.guide}\n` : ''; };
 let synGenres = [];
 function autoStructure(genres) { return genres.includes('horror') ? 'horror4' : genres.length && genres.every(g => g === 'comedy' || g === 'slice') ? 'kishoten' : 'webtoonEp'; }
 function chosenStructure() { const v = $('#syn-structure').value; return v === 'auto' ? autoStructure(synGenres) : v; }
@@ -1939,7 +1996,7 @@ ${beats}
 
 ## 장르 지식
 ${gtxt}
-
+${audienceText()}
 ## 웹툰 연출
 ${SCROLL_GUIDE}
 ${s.style.trim() ? `\n## 그림체\n${s.style.trim()}\n` : ''}${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}${opts.context ? `\n## 전체 구성에서 이 화의 위치 (반드시 이어지게)\n${opts.context}\n` : ''}
@@ -2033,7 +2090,7 @@ ${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}: ${b.p.ko}`).join('\n'
 
 ## 장르 지식
 ${gtxt}
-
+${audienceText()}
 ## 웹툰 연재
 ${SCROLL_GUIDE}
 ${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}
@@ -2095,6 +2152,9 @@ function renderSynDialog() {
   const sel = $('#syn-structure'), cur = sel.value || 'auto';
   sel.replaceChildren(el('option', { value: 'auto' }, t('syn.structure.auto')), ...Object.entries(STRUCTURES).map(([k, s]) => el('option', { value: k }, L(s.name))));
   sel.value = cur;
+  const aud = $('#syn-audience');
+  aud.replaceChildren(el('option', { value: '' }, t('syn.audience.none')), ...Object.entries(AUDIENCES).map(([k, a]) => el('option', { value: k }, `${L(a.name)} — ${L(a.tip)}`)));
+  aud.value = synAudience;
   renderBeats();
   $('#syn-outline').value = outlineText;
   renderModes();
@@ -2551,6 +2611,7 @@ $('#b-syn').onclick = () => { hideTip(); renderSynDialog(); $('#syn-dlg').showMo
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
 $('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
 $('#syn-structure').onchange = renderBeats;
+$('#syn-audience').onchange = e => { synAudience = e.target.value; };
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;

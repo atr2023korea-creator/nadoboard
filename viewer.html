@@ -87,6 +87,7 @@ dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .cand img{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
 .cand-miss{height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .cand.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cut-tools .mv{min-width:42px;padding:7px 10px}
 .cut-tools{display:none;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
 body.editing .cut-tools{display:flex}
 body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
@@ -148,8 +149,8 @@ body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
 
 <dialog id="edit-dlg">
   <h3 id="edit-h"></h3>
-  <p class="dlg-desc" data-i18n="edit.desc"></p>
-  <textarea id="edit-ta" rows="7" spellcheck="false" data-i18n-ph="edit.ph" data-tip-key="tip.editTa"></textarea>
+  <p class="dlg-desc" id="edit-desc"></p>
+  <textarea id="edit-ta" rows="7" spellcheck="false" data-tip-key="tip.editTa.dialogue"></textarea>
   <div class="dlg-actions"><button id="edit-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button><button id="edit-ok" class="primary" data-i18n="btn.apply" data-tip-key="tip.apply"></button></div>
 </dialog>
 
@@ -210,10 +211,16 @@ const I18N = {
     'tip.save': '저장 (Ctrl+S)\n고친 화를 저장해요. 크롬·엣지에서 폴더로 열었으면 그 자리에 저장하고 이전 내용은 .nado-backup 폴더에 남겨요. 그 밖에는 고친 .ndc 파일을 내려받아요.',
     'tip.editDlg': '대사 고치기\n이 컷의 대사를 고쳐요. 한 줄에 하나, "이름: 대사". 다른 칸은 그대로예요.',
     'tip.pickImg': '그림 고르기\n콘티와 결과 그림 중에서 이 컷에 쓸 그림을 골라요. 고른 결과 그림에 "채택"이 붙어요.',
-    'tip.editTa': '대사\n한 줄에 하나. "민수: 대사", "민수(속마음): …", "효과음: 쾅", "나레이션: …". 다 지우면 대사 칸이 없어져요.',
+    'tip.editTa.dialogue': '대사\n한 줄에 하나. "민수: 대사", "민수(속마음): …", "효과음: 쾅", "나레이션: …". 다 지우면 대사 칸이 없어져요.',
+    'tip.editTa.scene': '장면\n무엇이 보이는지 적어요. 그림이 없는 컷은 이 글이 빈 칸에 보이고, 그림 AI 프롬프트의 본체가 돼요. 다 지우면 장면 칸이 없어져요.',
+    'btn.editScene': '장면 글 고치기', 'btn.up': '↑', 'btn.down': '↓',
+    'tip.editScene': '장면 글 고치기\n이 컷에 무엇이 보이는지(장면 칸)를 고쳐요. 그림이 없는 컷의 빈 칸에 보이는 글이에요.',
+    'tip.up': '위로 옮기기\n이 컷을 한 칸 위로 옮겨요. 씬의 첫 컷이면 앞 씬의 끝으로 가요. 컷 번호는 자동으로 다시 매겨요.',
+    'tip.down': '아래로 옮기기\n이 컷을 한 칸 아래로 옮겨요. 씬의 마지막 컷이면 다음 씬의 처음으로 가요. 컷 번호는 자동으로 다시 매겨요.',
+    'edit.h.scene': '#{id} 장면 글 고치기', 'edit.desc.scene': '무엇이 보이나: 인물, 동작, 배경, 카메라', 'edit.ph.scene': '민수가 펜 태블릿을 잡는다. 손 클로즈업.',
     'tip.apply': '고치기\n고친 대사를 화면에 바로 보여 줘요. 파일에는 [저장]을 눌러야 들어가요.',
     'tip.cand': '{label}\n누르면 이 그림을 이 컷에 써요.',
-    'edit.h': '#{id} 대사 고치기', 'edit.desc': '한 줄에 하나: 이름: 대사 · 효과음: … · 나레이션: …', 'edit.ph': '민수: 그래, 일단 해 보자.',
+    'edit.h.dialogue': '#{id} 대사 고치기', 'edit.desc.dialogue': '한 줄에 하나: 이름: 대사 · 효과음: … · 나레이션: …', 'edit.ph.dialogue': '민수: 그래, 일단 해 보자.',
     'pick.h': '#{id} 그림 고르기', 'pick.desc': '이 컷에 쓸 그림을 누르세요.', 'pick.sketch': '콘티', 'pick.result': '결과 {n}', 'pick.now': '지금 그림',
     'toast.saved': '저장했어요: {names}', 'toast.downloaded': '고친 파일을 내려받았어요: {names} — 작품 폴더의 같은 파일과 바꾸세요',
     'toast.saveFail': '저장하지 못했어요 {msg}', 'confirm.unsaved': '저장하지 않은 고친 내용이 있어요. 버리고 계속할까요?',
@@ -255,10 +262,16 @@ const I18N = {
     'tip.save': 'Save (Ctrl+S)\nSaves the edited episodes. If you opened a folder in Chrome or Edge, saves in place and keeps the previous version in .nado-backup. Otherwise downloads the edited .ndc files.',
     'tip.editDlg': 'Edit dialogue\nEdit this cut’s dialogue. One per line, "Name: line". Other fields stay the same.',
     'tip.pickImg': 'Choose picture\nPick the picture for this cut from the storyboard and result pictures. The chosen result gets "Adopted".',
-    'tip.editTa': 'Dialogue\nOne per line: "Minsu: line", "Minsu (thought): …", "SFX: bang", "Narration: …". Clear it all to remove the dialogue field.',
+    'tip.editTa.dialogue': 'Dialogue\nOne per line: "Minsu: line", "Minsu (thought): …", "SFX: bang", "Narration: …". Clear it all to remove the dialogue field.',
+    'tip.editTa.scene': 'Scene\nWhat we see. For cuts without a picture this text shows in the empty panel, and it is the core of the image AI prompt. Clear it all to remove the scene field.',
+    'btn.editScene': 'Edit scene text', 'btn.up': '↑', 'btn.down': '↓',
+    'tip.editScene': 'Edit scene text\nEdit what we see in this cut (the Scene field). This is the text shown in empty panels.',
+    'tip.up': 'Move up\nMoves this cut up one place. The first cut of a scene goes to the end of the previous scene. Cut numbers are renumbered automatically.',
+    'tip.down': 'Move down\nMoves this cut down one place. The last cut of a scene goes to the start of the next scene. Cut numbers are renumbered automatically.',
+    'edit.h.scene': 'Edit scene text #{id}', 'edit.desc.scene': 'What we see: characters, action, background, camera', 'edit.ph.scene': 'Minsu grabs the pen tablet. Close-up on the hand.',
     'tip.apply': 'Apply\nShows the edited dialogue right away. Press [Save] to write it to the file.',
     'tip.cand': '{label}\nPress to use this picture for this cut.',
-    'edit.h': 'Edit dialogue #{id}', 'edit.desc': 'One per line: Name: line · SFX: … · Narration: …', 'edit.ph': 'Minsu: Okay, let’s just try.',
+    'edit.h.dialogue': 'Edit dialogue #{id}', 'edit.desc.dialogue': 'One per line: Name: line · SFX: … · Narration: …', 'edit.ph.dialogue': 'Minsu: Okay, let’s just try.',
     'pick.h': 'Choose picture #{id}', 'pick.desc': 'Press the picture to use for this cut.', 'pick.sketch': 'Storyboard', 'pick.result': 'Result {n}', 'pick.now': 'current',
     'toast.saved': 'Saved: {names}', 'toast.downloaded': 'Downloaded the edited files: {names} — replace the same files in your work folder',
     'toast.saveFail': 'Could not save {msg}', 'confirm.unsaved': 'You have unsaved edits. Discard them and continue?',
@@ -353,12 +366,12 @@ function parseNdc(text) {
     let m;
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
       done(i); cut = null;
-      scene = { heading: m[1].replace(/^(씬|scene)\s*\d*\s*[·:\-–]?\s*/i, ''), cuts: [] };
+      scene = { heading: m[1].replace(/^(씬|scene)\s*\d*\s*[·:\-–]?\s*/i, ''), cuts: [], h: i };
       d.scenes.push(scene); return;
     }
     if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) {
       done(i);
-      if (!scene) { scene = { heading: '', cuts: [] }; d.scenes.push(scene); }
+      if (!scene) { scene = { heading: '', cuts: [], h: -1 }; d.scenes.push(scene); }
       cut = { sketch: '', scene: '', intent: '', dialogue: '', results: [], at: [i, i + 1], f: {}, order: [] }; scene.cuts.push(cut); return;
     }
     if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(i); field = HEAD_KEY[m[1].toLowerCase()] || null; fh = i; buf = []; cut.order.push([FIELD_ORDER(m[1]), i]); return; }
@@ -504,21 +517,70 @@ function commitEdit(ep, lines) {
   updateSaveBtn();
   const y = scrollY; renderEp(); scrollTo(0, y);
 }
-// 대사 칸을 바꾼다. 비우면 칸을 제목째 지우고, 없던 칸은 칸 순서에 맞는 자리에 넣는다
-function setDialogue(ep, si, ci, value) {
+// 고칠 수 있는 글 칸과 새로 만들 때 쓰는 칸 이름 (파일 언어대로)
+const EDIT_HEADS = { scene: ['장면', 'Scene'], dialogue: ['대사', 'Dialogue'] };
+// 글 칸(장면·대사)을 바꾼다. 비우면 칸을 제목째 지우고, 없던 칸은 칸 순서에 맞는 자리에 넣는다
+function setField(ep, si, ci, key, value) {
   const cut = ep.doc.scenes[si].cuts[ci], lines = ep.text.split('\n');
   const body = value.trim() ? escBody(value.replace(/\r\n?/g, '\n')).split('\n') : [];
-  const f = cut.f.dialogue;
+  const f = cut.f[key];
   if (f) {
     const end = lastFilled(lines, f.h + 1, f.e);
     if (body.length) lines.splice(f.h + 1, end - f.h - 1, ...body);
     else lines.splice(f.h, end - f.h);
   } else if (body.length) {
-    const next = cut.order.find(([o]) => o > ORDER_KEYS.indexOf('dialogue'));
+    const next = cut.order.find(([o]) => o > ORDER_KEYS.indexOf(key));
     const at = next ? next[1] : lastFilled(lines, cut.at[0] + 1, cut.at[1]);
-    lines.splice(at, 0, `#### ${isEn(ep) ? 'Dialogue' : '대사'}`, ...body);
+    lines.splice(at, 0, `#### ${EDIT_HEADS[key][isEn(ep) ? 1 : 0]}`, ...body);
   } else return;
   commitEdit(ep, lines);
+}
+const setDialogue = (ep, si, ci, value) => setField(ep, si, ci, 'dialogue', value);
+// 컷 번호(### #씬-컷)를 파일 순서대로 다시 매긴다. 번호 꼴이 아닌 컷 제목은 그대로 둔다
+function renumber(lines) {
+  let sc = 0, cn = 0, inFm = lines[0] === '---';
+  lines.forEach((l, i) => {
+    if (inFm) { if (i > 0 && /^---\s*$/.test(l)) inFm = false; return; }
+    if (/^##[ \t]/.test(l)) { sc++; cn = 0; }
+    else if (/^###[ \t]/.test(l)) { cn++; if (/^###[ \t]+#?\d+-\d+\s*$/.test(l)) lines[i] = `### #${Math.max(sc, 1)}-${cn}`; }
+  });
+}
+// 컷 덩어리: [내용 줄들, 뒤 빈 줄들]
+function cutBlock(lines, cut) { const e = lastFilled(lines, cut.at[0] + 1, cut.at[1]); return [lines.slice(cut.at[0], e), lines.slice(e, cut.at[1])]; }
+// 이 컷을 위(-1)·아래(+1)로 옮길 수 있나: 씬 안에서, 또는 씬 경계를 넘어 옆 씬으로 (씬의 마지막 남은 컷은 못 넘김)
+function canMove(ep, si, ci, dir) {
+  const sc = ep.doc.scenes, cuts = sc[si].cuts, j = ci + dir;
+  if (j >= 0 && j < cuts.length) return true;
+  const ns = sc[si + dir];
+  return !!ns && cuts.length > 1 && ns.h >= 0 && sc[si].h >= 0;
+}
+function moveCut(ep, si, ci, dir) {
+  if (!canMove(ep, si, ci, dir)) return;
+  const sc = ep.doc.scenes, cuts = sc[si].cuts, cut = cuts[ci], lines = ep.text.split('\n');
+  const j = ci + dir;
+  let to;
+  if (j >= 0 && j < cuts.length) {
+    // 같은 씬 안: 옆 컷과 내용만 맞바꾸고 빈 줄 자리는 그대로
+    const [a, b] = dir < 0 ? [cuts[j], cut] : [cut, cuts[j]];
+    const [ac, at] = cutBlock(lines, a), [bc, bt] = cutBlock(lines, b);
+    lines.splice(a.at[0], b.at[1] - a.at[0], ...bc, ...at, ...ac, ...bt);
+    to = [si, j];
+  } else if (dir < 0) {
+    // 앞 씬의 맨 끝으로: 지우고(아래) 넣는다(위)
+    const [c] = cutBlock(lines, cut);
+    lines.splice(cut.at[0], cut.at[1] - cut.at[0]);
+    lines.splice(sc[si].h, 0, ...c, '');
+    to = [si - 1, sc[si - 1].cuts.length];
+  } else {
+    // 다음 씬의 맨 앞으로: 넣고(아래) 지운다(위)
+    const [c] = cutBlock(lines, cut);
+    lines.splice(sc[si + 1].cuts[0].at[0], 0, ...c, '');
+    lines.splice(cut.at[0], cut.at[1] - cut.at[0]);
+    to = [si + 1, 0];
+  }
+  renumber(lines);
+  commitEdit(ep, lines);
+  document.querySelector(`[data-cut="${to[0] + 1}-${to[1] + 1}"]`)?.scrollIntoView?.({ block: 'center' });
 }
 // 컷에 쓸 그림을 고른다: 결과 그림이면 그 줄에 "채택:"을 붙이고 다른 채택은 뗀다. 콘티를 고르면 채택을 모두 뗀다
 function adoptImage(ep, si, ci, path) {
@@ -572,13 +634,17 @@ async function leaveOk() { return !dirtyEps().length || window.confirm(t('confir
 addEventListener('beforeunload', e => { if (dirtyEps().length) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ================= 편집 창 ================= */
-function editDialogue(si, ci) {
+function editField(si, ci, key) {
   const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci];
-  $('#edit-h').textContent = t('edit.h', { id: `${si + 1}-${ci + 1}` });
-  $('#edit-ta').value = cut.dialogue;
-  $('#edit-ok').onclick = () => { $('#edit-dlg').close(); if ($('#edit-ta').value !== cut.dialogue) setDialogue(ep, si, ci, $('#edit-ta').value); };
+  $('#edit-h').textContent = t(`edit.h.${key}`, { id: `${si + 1}-${ci + 1}` });
+  $('#edit-desc').textContent = t(`edit.desc.${key}`);
+  $('#edit-ta').placeholder = t(`edit.ph.${key}`);
+  $('#edit-ta').dataset.tip = t(`tip.editTa.${key}`);
+  $('#edit-ta').value = cut[key];
+  $('#edit-ok').onclick = () => { $('#edit-dlg').close(); if ($('#edit-ta').value !== cut[key]) setField(ep, si, ci, key, $('#edit-ta').value); };
   $('#edit-dlg').showModal(); $('#edit-ta').focus();
 }
+const editDialogue = (si, ci) => editField(si, ci, 'dialogue');
 function pickImage(si, ci) {
   const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci], now = cutImage(cut);
   $('#pick-h').textContent = t('pick.h', { id: `${si + 1}-${ci + 1}` });
@@ -627,9 +693,15 @@ function renderCut(c, si, ci) {
   const panel = el('div', { class: 'panel' + (src ? '' : ' empty') });
   if (src) panel.append(el('img', { src, alt: c.scene || id, loading: 'lazy', decoding: 'async' }));
   else panel.append(el('span', { class: 'note' }, t('cut.noImg')), c.scene ? el('div', { class: 'desc' }, c.scene) : null);
-  const tools = el('div', { class: 'cut-tools' }, navBtn('btn.editDlg', 'tip.editDlg', () => editDialogue(si, ci)));
+  const ep = work.eps[cur];
+  const tools = el('div', { class: 'cut-tools' },
+    navBtn('btn.editDlg', 'tip.editDlg', () => editField(si, ci, 'dialogue')),
+    navBtn('btn.editScene', 'tip.editScene', () => editField(si, ci, 'scene')));
   const n = candidates(c).length;
   if (n > 1) tools.append(navBtn('btn.pickImg', 'tip.pickImg', () => pickImage(si, ci), '', { n }));
+  const up = navBtn('btn.up', 'tip.up', () => moveCut(ep, si, ci, -1), 'mv'), down = navBtn('btn.down', 'tip.down', () => moveCut(ep, si, ci, 1), 'mv');
+  up.disabled = !canMove(ep, si, ci, -1); down.disabled = !canMove(ep, si, ci, 1);
+  tools.append(up, down);
   return el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, c.dialogue.trim() ? renderLines(c.dialogue) : null, tools);
 }
 function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: 'button', class: cls, 'data-tip': t(tip) }, t(key, vars)); b.onclick = on; return b; }

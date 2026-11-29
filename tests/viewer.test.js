@@ -141,7 +141,7 @@ setTimeout(async () => {
 
   // 9. 그림 고르기 (3화: 콘티 + 결과 2개)
   run('showEp(2)');
-  const pickB = $$('#strip .cut .cut-tools button')[1];
+  const pickB = $$('#strip .cut .cut-tools button').find(b => b.textContent.startsWith('그림 고르기'));
   ok(pickB && pickB.textContent === '그림 고르기 (3)' && !!pickB.dataset.tip, '그림 후보가 여럿이면 [그림 고르기 (3)]');
   pickB.click();
   const cands = $$('#pick-list .cand');
@@ -170,8 +170,33 @@ setTimeout(async () => {
   await run('saveAll()');
   const bk = Object.keys(disk).find(k => k.startsWith('.nado-backup/'));
   ok(disk['나도웹툰_2화.ndc']?.includes('민수: 저장 시험\r\n') && bk && bk.endsWith('_나도웹툰_2화.ndc') && !disk[bk].includes('저장 시험'), '폴더에 바로 저장, 이전 내용은 .nado-backup/에 (CRLF 파일은 CRLF로)');
+  // 10-1. 장면 글 고치기, 컷 순서 바꾸기 (예시 작품을 다시 열어서)
+  await run('openFiles')(folderMap(SAMPLE));
+  const e1 = () => run('work.eps[0]');
+  const sceneB = $$('#strip .cut')[1].querySelectorAll('.cut-tools button')[1];
+  ok(sceneB.textContent === '장면 글 고치기' && !!sceneB.dataset.tip, '[장면 글 고치기] 버튼 (말풍선 있음)');
+  sceneB.click();
+  ok($('#edit-dlg').open && $('#edit-h').textContent === '#1-2 장면 글 고치기' && $('#edit-ta').value === '모니터 화면. 빈 원고 파일.' && $('#edit-ta').dataset.tip.startsWith('장면\n'), '장면 글 고치기 창: 지금 장면 글, 장면용 말풍선');
+  $('#edit-ta').value = '모니터. 커서만 깜빡인다.'; $('#edit-ok').click();
+  ok(e1().text.includes('### #1-2\n#### 장면\n모니터. 커서만 깜빡인다.\n#### 연출 의도\n막막함') && $$('#strip .cut')[1].querySelector('.desc').textContent === '모니터. 커서만 깜빡인다.', '장면 칸만 바뀌고 빈 칸 글도 바뀜');
+  const mv = i => [...$$('#strip .cut')[i].querySelectorAll('.cut-tools .mv')];
+  ok(mv(0)[0].disabled && !mv(0)[1].disabled && mv(4)[1].disabled && mv(0).every(b => b.dataset.tip), '맨 앞 컷은 ↑, 맨 끝 컷은 ↓ 못 누름 (말풍선 있음)');
+  mv(1)[0].click();
+  const tm = e1().text;
+  ok(/## 씬 1 · 원룸 · 새벽 2시\n\n### #1-1\n#### 장면\n모니터\. 커서만[\s\S]*?\n\n### #1-2\n#### 콘티\n!\[\]\(assets\/1화_1-1_콘티\.svg\)/.test(tm), '↑: #1-2가 #1-1 자리로, 번호 다시 매김, 빈 줄 그대로');
+  ok($$('#strip .cut')[0].querySelector('.desc')?.textContent === '모니터. 커서만 깜빡인다.' && !!$$('#strip .cut')[1].querySelector('img'), '화면 순서도 바뀜');
+  const beforeDown = e1().text;
+  mv(2)[1].click();
+  const td = e1().text;
+  ok(td.includes('연출 의도\n외롭지만 포기하지 않는 느낌.') && /\n\n## 씬 2 · 원룸 · 다음 날 아침\n\n### #2-1\n#### 장면\n민수가 펜 태블릿을 잡는다\. 손 클로즈업\.[\s\S]*?\n\n### #2-2\n#### 장면\n창밖이 밝다[\s\S]*?\n\n### #2-3\n#### 장면\n모니터에 완성된 첫 컷/.test(td), '↓: 씬의 마지막 컷은 다음 씬의 처음으로 (#2-1), 뒤 컷 번호 밀림');
+  ok(!td.includes('### #1-3') && $$('#strip .scene')[0].querySelectorAll('.cut').length === 2 && $$('#strip .scene')[1].querySelectorAll('.cut').length === 3, '씬 1은 컷 2개, 씬 2는 컷 3개');
+  run('moveCut(work.eps[0], 1, 0, -1)');
+  ok(e1().text === beforeDown, '다시 ↑ 하면 파일이 한 글자도 다르지 않게 돌아옴');
+  const lone = '---\nformat: ndc\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n가\n\n## 씬 2\n\n### #2-1\n#### 장면\n나\n';
+  ok(!run(`canMove({ doc: parseNdc(${JSON.stringify(lone)}) }, 0, 0, 1)`), '씬에 남은 컷이 하나뿐이면 씬 밖으로 못 옮김 (빈 씬 방지)');
   $('#b-edit').click();
   ok(!w.document.body.classList.contains('editing'), '[편집]을 다시 누르면 독자 화면');
+  run('work.eps.forEach(e => { e.dirty = false; })');
 
   // 11. .ndc 하나만 열기, 잘못된 파일
   ok(await run('openFiles')(new w.Map([['나도웹툰_2화.ndc', new w.Blob([fs.readFileSync(path.join(SAMPLE, '나도웹툰_2화.ndc'))])]])), '.ndc 하나만 열기');

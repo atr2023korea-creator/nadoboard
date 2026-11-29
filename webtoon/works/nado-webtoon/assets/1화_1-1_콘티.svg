@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" font-family="sans-serif">
+  <rect width="400" height="300" fill="#fff" stroke="#222" stroke-width="3"/>
+  <rect x="230" y="120" width="120" height="80" fill="none" stroke="#222" stroke-width="2"/>
+  <path d="M230 120 L190 60 M350 120 L380 60" stroke="#f90" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="140" cy="150" r="45" fill="none" stroke="#222" stroke-width="2"/>
+  <circle cx="125" cy="145" r="10" fill="none" stroke="#222"/><circle cx="158" cy="145" r="10" fill="none" stroke="#222"/>
+  <path d="M95 300 Q140 210 185 300" fill="none" stroke="#222" stroke-width="2"/>
+  <text x="20" y="30" font-size="16">#1-1 얼굴 클로즈업 (러프)</text>
+  <text x="235" y="220" font-size="13">모니터 빛</text>
+</svg>

@@ -157,7 +157,8 @@ setTimeout(async () => {
 
   // 홈의 이어 보기
   await go('#');
-  ok($('.continue')?.getAttribute('href') === '#nado-webtoon--2', '홈: 이어 보기');
+  ok($('.hero .pill')?.getAttribute('href') === '#nado-webtoon--2' && $('.hero h2').textContent === '나도 웹툰 작가', '홈 첫머리: 오늘 밤 읽을 이야기에서 이어 보기');
+  ok(d.documentElement.dataset.theme === 'dusk', '기본 화면: 새벽 밤하늘');
 
   // 말풍선: 올리기·포커스, 설정에서 끄기
   const btn = $('#b-settings');

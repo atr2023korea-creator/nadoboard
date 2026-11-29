@@ -6,7 +6,7 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f6f7f8",
- "theme_color": "#16a37f",
+ "background_color": "#22453a",
+ "theme_color": "#2b5446",
  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

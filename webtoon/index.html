@@ -6,38 +6,61 @@
 <title>나도웹툰</title>
 <meta name="description" content="나도보드로 만든 웹툰을 읽는 곳. 나도 할 수 있다, 누구나 할 수 있다.">
 <meta name="author" content="대한민국의 Jihyun Kim">
-<meta name="theme-color" content="#16a37f">
+<meta name="theme-color" content="#2b5446">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-:root{--bg:#f6f7f8;--card:#fff;--fg:#1d2125;--sub:#6b737b;--line:#e3e6e9;--accent:#16a37f;--accent-fg:#fff;--bubble:#fff;--bubble-line:#1d2125;--panel:#eef1f3;--tip-bg:#1d2125;--tip-fg:#f3f5f6;--tip-head:#7ee0c3;--shadow:rgba(0,0,0,.12);color-scheme:light}
-:root[data-theme=dark]{--bg:#121416;--card:#1c2023;--fg:#e8ebed;--sub:#9aa3ab;--line:#2c3236;--accent:#2fc79c;--accent-fg:#0b1a15;--bubble:#f4f6f7;--bubble-line:#f4f6f7;--panel:#23292d;--tip-bg:#e8ebed;--tip-fg:#15181a;--tip-head:#0e7a5d;--shadow:rgba(0,0,0,.5);color-scheme:dark}
+/* 디자인: 새벽 밤하늘 — 해 뜨기 전 숲 위 하늘. 별 몇 개(작품), 달빛 노랑 하나, 박하색 강조. 홈페이지 '새벽 이슬'과 한 가족 */
+:root{--bg:#22453a;--bg2:#2b5446;--card:#2e584a;--fg:#f1f7f3;--sub:#b9d3c6;--line:#3f6a5b;--accent:#6fe3be;--accent-fg:#0f2d22;--moon:#fcd27e;--star:rgba(241,247,243,.7);--bubble:#fff;--bubble-line:#15181a;--panel:#2a5043;--tip-bg:#f1f7f3;--tip-fg:#15281f;--tip-head:#0e7a5d;--shadow:rgba(5,20,14,.35);color-scheme:dark}
+:root[data-theme=light]{--bg:#edf4ef;--bg2:#dcebe2;--card:#fff;--fg:#173526;--sub:#4b6b5d;--line:#cfe0d6;--accent:#138a68;--accent-fg:#fff;--moon:#e8a93a;--star:rgba(23,53,38,.18);--bubble:#fff;--bubble-line:#173526;--panel:#e2eee7;--tip-bg:#173526;--tip-fg:#f1f7f3;--tip-head:#7ee0c3;--shadow:rgba(23,53,38,.12);color-scheme:light}
+:root[data-theme=dark]{--bg:#10201a;--bg2:#17302a;--card:#1a3229;--fg:#e6efe8;--sub:#8fb3a1;--line:#26423a;--accent:#2fc79c;--accent-fg:#0b1a15;--moon:#fac775;--star:rgba(230,239,232,.55);--bubble:#f4f6f7;--bubble-line:#f4f6f7;--panel:#1d362d;--tip-bg:#e6efe8;--tip-fg:#10201a;--tip-head:#0e7a5d;--shadow:rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+html{background:var(--bg)}
+body{background:transparent}
+html,body{margin:0;color:var(--fg);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(1.5px 1.5px at 12% 8%,var(--star) 50%,transparent 51%),radial-gradient(1px 1px at 78% 5%,var(--star) 50%,transparent 51%),
+ radial-gradient(1.2px 1.2px at 92% 22%,var(--star) 50%,transparent 51%),radial-gradient(1px 1px at 38% 16%,var(--star) 50%,transparent 51%),
+ radial-gradient(1.4px 1.4px at 6% 44%,var(--star) 50%,transparent 51%),radial-gradient(1px 1px at 64% 38%,var(--star) 50%,transparent 51%),
+ linear-gradient(var(--bg2),var(--bg) 46%)}
+body.reading::before{display:none}
+body.reading{background:var(--bg)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
-header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg2) 88%,transparent);backdrop-filter:blur(10px);padding-top:env(safe-area-inset-top)}
 header.top .wrap{display:flex;align-items:center;gap:8px;height:52px}
-.logo{font-weight:800;font-size:19px;letter-spacing:-.5px;flex:1;display:flex;align-items:center;gap:6px}
+.logo{font-weight:900;font-size:19px;letter-spacing:-.6px;flex:1;display:flex;align-items:center;gap:6px}
 .logo i{font-style:normal;color:var(--accent)}
 .ib{min-width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;padding:0 8px}
-.ib:hover{background:var(--line)}
+.ib:hover{background:color-mix(in srgb,var(--fg) 10%,transparent)}
 .pill{background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:10px 18px;font-weight:700}
-.pill.ghost{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.pill.ghost{background:transparent;color:var(--fg);border:1px solid color-mix(in srgb,var(--fg) 35%,transparent)}
 h1,h2{margin:0;letter-spacing:-.3px}
 .sec-t{font-size:16px;font-weight:800;margin:18px 0 10px}
 .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding-bottom:28px}
-.wcard{display:block;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px var(--shadow)}
+.wcard{display:block;border-radius:12px;overflow:hidden;transition:transform .15s}
+.wcard:hover{transform:translateY(-2px)}
+.wcard .cover{border-radius:12px}
 .cover{aspect-ratio:3/4;background:var(--panel) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 .cover img{width:100%;height:100%;object-fit:cover;background:#fff}
 .cover .ph{font-size:42px;font-weight:800;color:var(--sub);align-self:center}
-.wcard .meta{padding:8px 10px 10px}
+.wcard .meta{padding:7px 2px 4px}
 .wcard b{display:block;font-size:14.5px;line-height:1.35}
 .wcard small{color:var(--sub);font-size:12.5px}
-.continue{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:14px;box-shadow:0 1px 3px var(--shadow);width:100%;text-align:left}
+.continue{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:12px;width:100%;text-align:left}
+.continue::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--moon);flex:none}
+/* 홈 첫머리: 오늘 밤 읽을 이야기 */
+.hero{display:flex;gap:14px;align-items:flex-end;margin-top:14px;padding:16px;border-radius:16px;background:var(--card);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:22px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--moon);box-shadow:0 0 0 6px color-mix(in srgb,var(--moon) 18%,transparent)}
+.hero .cover{width:96px;flex:none;border-radius:10px}
+.hero .hx{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hero small{color:var(--accent);font-weight:800;font-size:12.5px;letter-spacing:.3px}
+.hero h2{font-size:20px;line-height:1.25}
+.hero p{margin:0;font-size:13.5px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero .pill{align-self:flex-start;padding:8px 16px;font-size:14px}
 .continue span{flex:1}
 .empty{color:var(--sub);text-align:center;padding:40px 0}
 /* 작품 화면 */
@@ -86,11 +109,11 @@ body.chrome-off .rbar.bot{transform:translateY(110%)}
 .end p{color:var(--sub);margin:0 0 16px}
 .end .actions{justify-content:center}
 /* 홈: 요일 탭, 배지 */
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;padding:9px 11px;font-size:14.5px;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button{flex:none;padding:6px 13px;font-size:14px;color:var(--sub);border-radius:999px;border:1px solid var(--line)}
 .tabs button.today{color:var(--fg)}
-.tabs button[aria-selected=true]{color:var(--fg);font-weight:800;border-bottom-color:var(--accent)}
+.tabs button[aria-selected=true]{color:var(--accent-fg);background:var(--accent);border-color:var(--accent);font-weight:800}
 .works.row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:118px;overflow-x:auto;padding-bottom:6px}
 .works .empty{grid-column:1/-1}
 .cwrap{position:relative}
@@ -166,7 +189,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
   <div class="set"><label for="s-lang"><span data-i18n="set.lang"></span><small data-i18n="set.lang.sub"></small></label>
     <select id="s-lang" data-tip-key="tip.lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
   <div class="set"><label for="s-theme"><span data-i18n="set.theme"></span><small data-i18n="set.theme.sub"></small></label>
-    <select id="s-theme" data-tip-key="tip.theme"><option value="auto" data-i18n="set.theme.auto"></option><option value="light" data-i18n="set.theme.light"></option><option value="dark" data-i18n="set.theme.dark"></option></select></div>
+    <select id="s-theme" data-tip-key="tip.theme"><option value="dusk" data-i18n="set.theme.dusk"></option><option value="light" data-i18n="set.theme.light"></option><option value="dark" data-i18n="set.theme.dark"></option></select></div>
   <div class="set"><label for="s-tips"><span data-i18n="set.tips"></span><small data-i18n="set.tips.sub"></small></label>
     <input type="checkbox" id="s-tips" data-tip-key="tip.tipsToggle"></div>
   <div class="set"><label for="s-autonext"><span data-i18n="set.autoNext"></span><small data-i18n="set.autoNext.sub"></small></label>
@@ -188,7 +211,8 @@ const I18N = {
     'ep.loadFail': '이 화를 불러오지 못했어요.',
     'btn.back': '←', 'btn.prev': '이전 화', 'btn.next': '다음 화', 'btn.list': '목록', 'btn.close': '닫기', 'btn.top': '맨 위로',
     'set.title': '설정', 'set.lang': '언어', 'set.lang.sub': '화면 글자 언어 (작품 내용은 작가가 쓴 언어 그대로)',
-    'set.theme': '화면 밝기', 'set.theme.sub': '어두운 화면은 밤에 읽기 편해요', 'set.theme.auto': '기기 설정 따르기', 'set.theme.light': '밝게', 'set.theme.dark': '어둡게',
+    'set.theme': '화면 밝기', 'set.theme.sub': '기본은 새벽 밤하늘. 낮에는 밝게, 밤에는 어둡게가 편해요', 'set.theme.dusk': '새벽 밤하늘 (기본)', 'set.theme.light': '밝게 (새벽)', 'set.theme.dark': '어둡게 (깊은 밤)',
+    'home.hero': '오늘 밤 읽을 이야기',
     'set.tips': '사용법 말풍선', 'set.tips.sub': '버튼에 마우스를 올리거나 길게 누르면 설명을 보여 줘요',
     'set.autoNext': '다음 화 자동으로 넘기기', 'set.autoNext.sub': '자동 스크롤로 화 끝까지 가면 바로 다음 화로 넘어가 계속 내려가요',
     'auto.next': '다음 화 자동', 'auto.pay': '유료 회차 포인트 결제',
@@ -207,6 +231,7 @@ const I18N = {
     'tip.continue': '이어 보기\n마지막으로 읽던 화의 읽던 위치로 바로 가요.',
     'tip.work': '{t}\n누르면 작품 소개와 회차 목록을 봐요.',
     'tip.first': '첫 화 보기\n1화부터 읽어요.',
+    'tip.work2': '작품 보기\n작품 소개와 회차 목록을 봐요.', 'work.open': '작품 보기',
     'tip.resume': '이어 보기\n마지막으로 읽던 화부터 이어서 읽어요.',
     'tip.sort': '순서 바꾸기\n회차 목록을 1화부터 또는 최신 화부터 보여 줘요.',
     'tip.ep': '{n}화 {t}\n누르면 이 화를 읽어요. ✓는 이미 읽은 화예요.',
@@ -240,7 +265,8 @@ const I18N = {
     'ep.loadFail': 'Could not load this episode.',
     'btn.back': '←', 'btn.prev': 'Previous', 'btn.next': 'Next', 'btn.list': 'List', 'btn.close': 'Close', 'btn.top': 'Top',
     'set.title': 'Settings', 'set.lang': 'Language', 'set.lang.sub': 'Interface language (stories stay in the author\'s language)',
-    'set.theme': 'Brightness', 'set.theme.sub': 'Dark mode is easier at night', 'set.theme.auto': 'Follow device', 'set.theme.light': 'Light', 'set.theme.dark': 'Dark',
+    'set.theme': 'Brightness', 'set.theme.sub': 'Default is Dawn night sky. Light suits daytime, Dark suits late night', 'set.theme.dusk': 'Dawn night sky (default)', 'set.theme.light': 'Light (dawn)', 'set.theme.dark': 'Dark (deep night)',
+    'home.hero': 'Tonight\'s story',
     'set.tips': 'Help tooltips', 'set.tips.sub': 'Hover or long-press a button to see what it does',
     'set.autoNext': 'Go to next episode automatically', 'set.autoNext.sub': 'When auto-scroll reaches the end, go straight to the next episode and keep scrolling',
     'auto.next': 'Auto next episode', 'auto.pay': 'Pay paid episodes with points',
@@ -259,6 +285,7 @@ const I18N = {
     'tip.continue': 'Continue\nJump back to where you stopped reading.',
     'tip.work': '{t}\nOpen the series page and episode list.',
     'tip.first': 'Read Ep. 1\nStart from the first episode.',
+    'tip.work2': 'Open series\nSee the series page and episode list.', 'work.open': 'Open series',
     'tip.resume': 'Continue\nPick up from the last episode you read.',
     'tip.sort': 'Change order\nList episodes from Ep. 1 or newest first.',
     'tip.ep': 'Ep. {n} {t}\nRead this episode. ✓ means you have read it.',
@@ -288,7 +315,8 @@ const I18N = {
 // ── 저장 (이 기기에만) ──
 const STORE_KEY = 'nadowebtoon';
 const store = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } })();
-store.set = store.set || { lang: 'ko', theme: 'auto', tips: true, speed: 3 };
+store.set = store.set || { lang: 'ko', theme: 'dusk', tips: true, speed: 3 };
+if (!['dusk', 'light', 'dark'].includes(store.set.theme)) store.set.theme = 'dusk';
 store.set.autoNext ??= true;   // 자동 스크롤 끝 → 다음 화
 store.set.autoPay ??= false;   // 유료 회차 포인트 자동 결제 (돈이 드는 일이라 기본은 꺼짐)
 store.last = store.last || {};   // 작품 id → { n: 화, y: 읽은 비율 0~1, at: 시각 }
@@ -318,8 +346,9 @@ function applyI18n(root = document) {
   root.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
 }
 function applyTheme() {
-  const dark = S.theme === 'dark' || (S.theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = S.theme;
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim() || '#2b5446';
 }
 let toastTimer;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2200); }
@@ -466,12 +495,16 @@ function workCard(w) {
 function renderHome() {
   document.title = t('app.name');
   const wrap = el('div', { class: 'wrap' });
-  // 이어 보기: 가장 최근에 읽은 작품
+  // 가장 최근에 읽은 작품 (첫머리 배너에서 이어 보기)
   const recent = Object.entries(store.last).sort((a, b) => b[1].at - a[1].at).find(([id]) => findWork(id));
-  if (recent) {
-    const [id, l] = recent, w = findWork(id);
-    wrap.append(el('a', { class: 'continue', href: H.ep(id, l.n), 'data-tip-key': 'tip.continue' },
-      '▶', el('span', {}, el('b', {}, w.title), ' · ', t('ep.label', { n: l.n })), el('small', {}, t('home.continue'))));
+  // 오늘 밤 읽을 이야기
+  const pick = (recent && findWork(recent[0])) || catalog.works[0];
+  if (pick) {
+    const l = store.last[pick.id];
+    wrap.append(el('section', { class: 'hero' }, coverEl(pick),
+      el('div', { class: 'hx' }, el('small', {}, t('home.hero')), el('h2', {}, pick.title),
+        pick.synopsis ? el('p', {}, pick.synopsis) : null,
+        el('a', { class: 'pill', href: l ? H.ep(pick.id, l.n) : H.work(pick.id), 'data-tip-key': l ? 'tip.resume' : 'tip.work2' }, l ? t('work.resume', { n: l.n }) : t('work.open')))));
   }
   // 관심 웹툰
   const fav = catalog.works.filter(w => favs().has(w.id));

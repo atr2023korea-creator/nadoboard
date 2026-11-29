@@ -83,9 +83,11 @@ lang: ko
 ### 민수
 - 외모: 20대 후반 남성, 둥근 안경
 - 말투: 소심하지만 끈기 있음
+- 시트: ![정면·옆·뒤](assets/캐릭터_민수_시트.png)
 - 정면: ![](assets/캐릭터_민수.webp)
 그 밖의 설정은 자유로운 글.
 ```
+`- 시트:`(영어 `sheet`) = 캐릭터 시트. 여러 인물이 나오는 한 장은 각 캐릭터에 같은 경로.
 영어: Synopsis, Art style, World, Characters, Look, Voice.
 
 ## 구성.md

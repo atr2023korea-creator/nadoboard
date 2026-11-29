@@ -42,6 +42,18 @@ input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px so
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .char-head{display:flex;gap:6px}
 .char-head input{flex:1;font-weight:700}
+.sheetbox{border:2px dashed var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.sheetbox.drop{background:var(--drop);border-color:var(--accent)}
+.sheetbox:focus{outline:2px solid var(--accent);outline-offset:1px}
+.sheetbox-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sheetbox-head b{flex:1;font-size:13px}
+.sheetbox-empty{font-size:13px;color:var(--muted);text-align:center;padding:22px 8px}
+.sheetbox-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.sheetbox-item{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sheetbox-item img{width:100%;max-height:320px;object-fit:contain;background:var(--img);border-radius:6px;display:block}
+#sheet-prev{display:block;max-width:100%;max-height:220px;margin:0 auto 10px;object-fit:contain;background:var(--img);border-radius:6px}
+#sheet-who{margin-bottom:10px}
+#sheet-new{width:100%}
 .char input.txt{font-size:14px;padding:6px 8px}
 .char .box-ta{min-height:60px}
 .sheet{overflow-x:auto;background:var(--paper);border-radius:6px;box-shadow:0 1px 3px var(--shadow)}
@@ -219,6 +231,7 @@ body.drawing{overflow:hidden}
     <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
     <label><span data-i18n="meta.author"></span><input id="m-author" data-i18n-ph="meta.author.ph"></label>
     <button id="b-setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
+    <button id="b-sheet" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button>
     <button id="b-syn" data-i18n="btn.syn" data-tip-key="tip.syn"></button>
     <button id="b-gaps" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
     <button id="b-check" data-i18n="btn.check" data-tip-key="tip.check"></button>
@@ -359,6 +372,15 @@ body.drawing{overflow:hidden}
     <button id="fb-send" class="primary" data-i18n="btn.fbSend" data-tip-key="tip.fbSend"></button>
   </div>
 </dialog>
+<dialog id="sheet-dlg">
+  <h3 data-i18n="sheet.h"></h3>
+  <p class="syn-desc" data-i18n="sheet.desc"></p>
+  <img id="sheet-prev" alt="">
+  <div id="sheet-who" class="chips"></div>
+  <input id="sheet-new" class="txt" data-i18n-ph="sheet.new.ph">
+  <div class="syn-actions"><div id="sheet-msg" class="ai-status" aria-live="polite"></div></div>
+  <div class="syn-actions"><span style="flex:1"></span><button id="sheet-cancel" data-i18n="btn.cancel" data-tip-key="tip.sheetCancel"></button><button id="sheet-ok" class="primary" data-i18n="btn.sheetOk" data-tip-key="tip.sheetOk"></button></div>
+</dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -426,6 +448,22 @@ const I18N = {
     'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 한 번 더 누르면 접혀요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
+    'btn.sheetIn': '🧍 캐릭터 시트 넣기',
+    'tip.sheetIn': '캐릭터 시트 넣기\n캐릭터 시트(설정화) 그림을 하나 골라서 어느 캐릭터 것인지 정해요. 한 장에 여러 인물이 있으면 여러 명을 고르면 돼요. 새 캐릭터도 바로 만들 수 있어요.',
+    'sheet.h': '이 시트는 누구인가요?', 'sheet.desc': '그림에 나오는 인물을 모두 고르세요. 아직 캐릭터가 없으면 아래에 새 이름을 쓰세요(여러 명이면 쉼표로).',
+    'tip.sheetWho': '캐릭터 고르기\n이 시트에 나오는 인물이면 눌러서 골라요. 여러 명을 골라도 돼요.',
+    'sheet.new.ph': '새 캐릭터 이름 (여러 명이면 쉼표로)',
+    'btn.sheetOk': '넣기', 'tip.sheetOk': '넣기\n고른 캐릭터마다 이 그림을 캐릭터 시트로 넣어요.',
+    'tip.sheetCancel': '취소\n시트를 넣지 않고 닫아요.',
+    'sheet.pickOne': '캐릭터를 고르거나 새 이름을 쓰세요', 'toast.sheetIn': '캐릭터 시트를 넣었어요: {names}',
+    'sheet.title': '캐릭터 시트', 'sheet.empty': '캐릭터 시트(정면·옆·뒤 설정화)를 여기에 끌어다 놓거나 붙여넣으세요(Ctrl+V)',
+    'btn.sheetAdd': '+ 시트',
+    'tip.sheetAdd': '캐릭터 시트 넣기\n정면·옆·뒤 같은 설정화를 넣어요. 여러 장 넣을 수 있고, 이 상자에 끌어다 놓거나 붙여넣어도(Ctrl+V) 돼요. 컷 프롬프트를 만들 때 이 캐릭터가 나오면 레퍼런스로 함께 보내요.',
+    'sheet.note.ph': '메모 (정면·옆·뒤…)',
+    'btn.sheetLook': '✨ Claude로 외모 채우기',
+    'tip.sheetLook': 'Claude로 외모 채우기\nClaude가 첫 번째 시트 그림을 보고 외모·옷 특징을 짧게 써요. 확인한 뒤에 외모 칸에 넣어요. 그림 한 장과 이름만 보내요.',
+    'sheet.noImg': '보낼 수 있는 시트 그림이 없어요 (PNG·JPG·WebP·GIF)',
+    'sheet.lookAsk': '{name}의 외모를 이렇게 넣을까요? 고쳐서 넣어도 돼요.',
     'tip.addchar': '+ 캐릭터\n캐릭터 카드를 하나 추가해요. 이름은 대본의 대사 이름(예: "민수: …")과 똑같이 써 주세요. 그래야 AI가 그 컷의 인물 외모를 지켜요.',
     'meta.title': '작품명', 'meta.title.ph': '예: 나도 웹툰 작가', 'meta.episode': '화', 'meta.author': '작가', 'meta.author.ph': '이름',
     'set.h': '작품 설정',
@@ -628,6 +666,22 @@ const I18N = {
     'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Click again to fold.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
+    'btn.sheetIn': '🧍 Add character sheet',
+    'tip.sheetIn': 'Add character sheet\nPick one character sheet (model sheet) image and choose whose it is. If one image shows several people, pick them all. You can also make a new character right away.',
+    'sheet.h': 'Whose sheet is this?', 'sheet.desc': 'Pick everyone shown in the image. If a character does not exist yet, type a new name below (separate several with commas).',
+    'tip.sheetWho': 'Pick a character\nPress to pick if this person appears on the sheet. You can pick several.',
+    'sheet.new.ph': 'New character name (commas for several)',
+    'btn.sheetOk': 'Add', 'tip.sheetOk': 'Add\nAdds this image as a character sheet to each picked character.',
+    'tip.sheetCancel': 'Cancel\nCloses without adding the sheet.',
+    'sheet.pickOne': 'Pick a character or type a new name', 'toast.sheetIn': 'Added the character sheet: {names}',
+    'sheet.title': 'Character sheet', 'sheet.empty': 'Drop or paste (Ctrl+V) a character sheet (front, side, back model sheet) here',
+    'btn.sheetAdd': '+ Sheet',
+    'tip.sheetAdd': 'Add character sheet\nAdds a model sheet such as front, side, and back views. You can add several, and you can also drop or paste (Ctrl+V) into this box. When this character appears in a cut, it is sent as a reference when making the prompt.',
+    'sheet.note.ph': 'Note (front, side, back…)',
+    'btn.sheetLook': '✨ Fill look with Claude',
+    'tip.sheetLook': 'Fill look with Claude\nClaude looks at the first sheet image and briefly writes the look and outfit. You check it before it goes into the Look field. Only that one image and the name are sent.',
+    'sheet.noImg': 'There is no sheet image that can be sent (PNG, JPG, WebP, GIF)',
+    'sheet.lookAsk': 'Put this as {name}\'s look? You can edit it first.',
     'tip.addchar': '+ Character\nAdds a character card. Write the name exactly as in the dialogue (e.g. "Minsu: …"), so the AI keeps that character\'s look in the cut.',
     'meta.title': 'Title', 'meta.title.ph': 'e.g. I Can Be a Webtoon Artist', 'meta.episode': 'Episode', 'meta.author': 'Author', 'meta.author.ph': 'Name',
     'set.h': 'Work settings',
@@ -807,14 +861,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -898,7 +952,8 @@ function newDoc() { return { title: '', episode: '1', author: '', scenes: [newSc
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', refs: [], prompt: '', results: [], open: false }; }
 function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', characters: [] }; }
-function newChar(name = '') { return { name, look: '', voice: '', memo: '', refs: [] }; }
+function newChar(name = '') { return { name, look: '', voice: '', memo: '', sheets: [], refs: [] }; }
+const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
 function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true }; }
 const cutId = (si, ci) => `${si + 1}-${ci + 1}`;
@@ -912,6 +967,10 @@ function allImgs() {
     for (const r of c.results) out.push([r.img, `${ep}_${id}_${w.results}`]);
   });
   for (const r of setting.styleRefs) out.push([r.img, w.style]);
+  // 캐릭터 시트: 여러 인물이 함께 나오는 한 장은 한 번만, 이름을 모두 붙여서 (캐릭터_민수_지연_시트)
+  const owners = new Map();
+  for (const ch of setting.characters) for (const r of ch.sheets || []) { if (!owners.has(r.img)) owners.set(r.img, []); owners.get(r.img).push(ch.name || w.noname); }
+  for (const [img, names] of owners) out.push([img, `${w.charPrefix}_${names.join('_')}_${w.sheet}`]);
   for (const ch of setting.characters) for (const r of ch.refs) out.push([r.img, `${w.charPrefix}_${ch.name || w.noname}`]);
   return out;
 }
@@ -1047,7 +1106,7 @@ function serializeSetting() {
       out.push('', `### ${oneLine(ch.name) || w.noname}`);
       if (ch.look.trim()) out.push(`- ${w.look}: ${oneLine(ch.look)}`);
       if (ch.voice.trim()) out.push(`- ${w.voice}: ${oneLine(ch.voice)}`);
-      out.push(...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
+      out.push(...(ch.sheets || []).map(r => itemLine({ ...r, role: w.sheet, kind: 'image' })), ...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
       if (ch.memo.trim()) out.push(escBody(ch.memo));
     }
   }
@@ -1072,7 +1131,8 @@ function parseSetting(text) {
         if (m) ch[/외모|look/i.test(m[1]) ? 'look' : 'voice'] = m[2].trim(); else memo.push(l);
       }
       ch.memo = unescBody(memo);
-      ch.refs = items.map(r => ({ img: r.img, role: r.role, note: r.note === ch.name ? '' : r.note }));
+      const its = items.map(r => ({ img: r.img, role: r.role, note: r.note === ch.name ? '' : r.note }));
+      ch.sheets = its.filter(r => isSheetRole(r.role)).map(r => ({ ...r, role: '' })); ch.refs = its.filter(r => !isSheetRole(r.role));
     }
   };
   for (const line of (fm ? fm.body : text).split('\n')) {
@@ -1346,10 +1406,95 @@ function renderSetting() {
     box.append(el('div', { class: 'char' },
       el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
         btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small')),
+      sheetBox(ch),
       field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
       field('textarea', 'box-ta', 'char.memo.ph', 'memo')));
   });
+}
+
+/* ================= 캐릭터 시트 ================= */
+// 카드 안 시트 상자: 큰 그림, 여러 장, 메모, 끌어다 놓기·붙여넣기·버튼, Claude로 외모 채우기
+function sheetBox(ch) {
+  ch.sheets = ch.sheets || [];
+  const box = el('div', { class: 'sheetbox', tabindex: '0' });
+  const add = async blob => { ch.sheets.push({ img: imgFromBlob(await shrink(blob, 1600)), role: '', note: '' }); renderSetting(); touch(); };
+  const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+  const look = btn(t('btn.sheetLook'), t('tip.sheetLook'), () => fillLook(ch, status, look), 'small need-claude');
+  box.append(el('div', { class: 'sheetbox-head' }, el('b', {}, t('sheet.title')), btn(t('btn.sheetAdd'), t('tip.sheetAdd'), () => pickImage(add), 'small'), look));
+  if (!ch.sheets.length) box.append(el('div', { class: 'sheetbox-empty' }, t('sheet.empty')));
+  else box.append(el('div', { class: 'sheetbox-list' }, ...ch.sheets.map((r, j) => {
+    const note = el('input', { class: 'ref-role', placeholder: t('sheet.note.ph') });
+    note.value = r.note || '';
+    note.addEventListener('input', () => { r.note = note.value.trim(); touch(); });
+    return el('div', { class: 'sheetbox-item' }, imgView(r.img, ch.name), el('div', { class: 'ref-meta' }, note, btn('✕', t('tip.img.del'), () => { ch.sheets.splice(j, 1); renderSetting(); touch(); })));
+  })));
+  box.append(status);
+  box.addEventListener('paste', async e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); await add(f); } });
+  box.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); box.classList.add('drop'); });
+  box.addEventListener('dragleave', () => box.classList.remove('drop'));
+  box.addEventListener('drop', async e => {
+    box.classList.remove('drop');
+    const fs = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+    if (!fs.length) return;
+    e.preventDefault(); e.stopPropagation();
+    for (const f of fs) await add(f);
+  });
+  return box;
+}
+// Claude에게는 그 시트 그림 한 장과 이름만 보낸다 (철칙 3)
+function lookPrompt(name) {
+  return [
+    '웹툰 캐릭터 시트 그림이다.',
+    `- ${name ? `인물 "${name}"` : '중심 인물'}의 외모와 옷 특징만 쓴다. 그림에 여러 명이면 그 인물만.`,
+    '- 한 줄. 쉼표로 나눈 짧은 말 5~8개: 나이대·성별, 머리, 얼굴, 체형, 옷, 소품 순.',
+    `- ${prefs.lang === 'en' ? 'English' : '한국어'}로. 설명·따옴표 없이 그 줄만.`,
+  ].join('\n');
+}
+async function fillLook(ch, status, b) {
+  const r = (ch.sheets || []).find(x => /^image\/(jpeg|png|webp|gif)$/.test((x.img.blob || x.img.file)?.type || ''));
+  if (!r) { status.textContent = t('sheet.noImg'); return; }
+  const text = await runClaude(lookPrompt(ch.name), { images: [r.img.blob || r.img.file], status, busy: [b] });
+  if (!text) return;
+  const v = await ask(t('sheet.lookAsk', { name: ch.name || t('noname') }), { input: oneLine(text) });
+  if (v == null || !v.trim()) return;
+  ch.look = v.trim(); renderSetting(); touch();
+}
+// [🧍 캐릭터 시트 넣기]: 그림 하나 → 누구 것인지 고르기 (여러 명, 새 캐릭터)
+let sheetJob = null;
+async function openSheetIn(blob) {
+  const img = imgFromBlob(await shrink(blob, 1600));
+  sheetJob = { img, picked: new Set() };
+  $('#sheet-prev').src = img.src; $('#sheet-new').value = ''; $('#sheet-msg').textContent = '';
+  drawSheetWho();
+  hideTip(); $('#sheet-dlg').showModal();
+}
+function drawSheetWho() {
+  const job = sheetJob;
+  $('#sheet-who').replaceChildren(...setting.characters.map(ch => {
+    const on = job.picked.has(ch);
+    const b = btn(ch.name || t('noname'), t('tip.sheetWho'), () => { on ? job.picked.delete(ch) : job.picked.add(ch); drawSheetWho(); }, 'chip' + (on ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(on));
+    return b;
+  }));
+}
+function sheetOk() {
+  const job = sheetJob; if (!job) return;
+  const names = $('#sheet-new').value.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+  if (!job.picked.size && !names.length) { $('#sheet-msg').textContent = t('sheet.pickOne'); $('#sheet-new').focus(); return; }
+  const who = [...setting.characters.filter(ch => job.picked.has(ch))];
+  for (const n of names) {
+    let ch = setting.characters.find(c => c.name === n);
+    if (!ch) { ch = newChar(n); setting.characters.push(ch); }
+    if (!who.includes(ch)) who.push(ch);
+  }
+  for (const ch of who) { ch.sheets = ch.sheets || []; ch.sheets.push({ img: job.img, role: '', note: '' }); }
+  sheetJob = null; $('#sheet-dlg').close();
+  $('#setting').hidden = false; $('#b-setting').classList.add('on');
+  renderSetting(); touch();
+  const i = setting.characters.indexOf(who[0]);
+  $('#s-chars').children[i]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast(t('toast.sheetIn', { names: who.map(c => c.name || t('noname')).join(', ') }));
 }
 
 /* ================= 화면: 표 ================= */
@@ -2252,6 +2397,11 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [] } =
 function cutImages(cut) {
   const list = [];
   if (cut.sketch) list.push({ b: cut.sketch.view || cut.sketch.blob || cut.sketch.file, what: '러프 콘티: 구도·인물 배치·카메라를 그대로 따를 것' });
+  const all = [cut.scene, cut.intent, cut.dialogue].join('\n'), seen = new Set();
+  for (const ch of setting.characters) if (ch.name && all.includes(ch.name)) for (const r of ch.sheets || []) {
+    if (seen.has(r.img)) continue; seen.add(r.img);
+    list.push({ b: r.img.blob || r.img.file, what: `캐릭터 시트(${ch.name}): 얼굴·머리·옷을 그대로 따를 것` });
+  }
   for (const r of cut.refs) if (r.kind === 'image') list.push({ b: r.img.blob || r.img.file, what: `레퍼런스(${r.role || '참고'})` });
   return list.filter(x => x.b && /^image\/(jpeg|png|webp|gif)$/.test(x.b.type)).slice(0, sampleImgMax);
 }
@@ -2696,6 +2846,10 @@ async function sendFb() {
   } finally { fbBusy = false; $('#fb-send').disabled = false; }
 }
 $('#b-fb').onclick = openFb;
+$('#b-sheet').onclick = () => pickImage(openSheetIn);
+$('#sheet-ok').onclick = sheetOk;
+$('#sheet-cancel').onclick = () => { sheetJob = null; $('#sheet-dlg').close(); };
+$('#sheet-new').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sheetOk(); } });
 $('#fb-send').onclick = sendFb;
 $('#fb-close').onclick = () => $('#fb-dlg').close();
 $('#b-draw-close').onclick = async () => { if (await ask(t('confirm.drawClose'))) closeDraw(); };

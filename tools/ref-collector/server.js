@@ -1,19 +1,29 @@
 // 나도보드 레퍼런스 수집기 서버 (내 컴퓨터에서만 열림)
 // 실행: npm run refs  → 브라우저에서 http://localhost:4317
-// API 키: 환경 변수 ANTHROPIC_API_KEY, 또는 화면에서 넣으면 내 컴퓨터의 ~/.nadoboard/api-key 에만 저장 (저장소에 올라가지 않음)
+// Claude 연결 (먼저 것부터):
+//  1) 내 Claude 구독: 이 컴퓨터의 Claude Code 로그인 (claude auth login). API 키 필요 없음
+//  2) API 키: 환경 변수 ANTHROPIC_API_KEY, 또는 화면에서 넣으면 내 컴퓨터의 ~/.nadoboard/api-key 에만 저장 (저장소에 올라가지 않음)
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const lib = require('./lib');
+const cc = require('./claude-code');
 
 const PORT = +process.env.NADO_REFS_PORT || 4317;
 const KEY_FILE = path.join(os.homedir(), '.nadoboard', 'api-key');
 const PAGE = path.join(__dirname, 'page.html');
 
 function savedKey() { try { return fs.readFileSync(KEY_FILE, 'utf8').trim(); } catch { return ''; } }
+let sub = { exe: undefined, loggedIn: false };
+async function checkSub() {
+  if (sub.exe === undefined) sub.exe = cc.findClaude();
+  Object.assign(sub, await cc.authStatus(sub.exe));
+  return sub;
+}
 function client() {
+  if (sub.exe && sub.loggedIn) return cc.subscriptionClient(sub.exe);
   const A = require('@anthropic-ai/sdk');
   const Anthropic = A.default || A;
   const key = savedKey();
@@ -21,6 +31,7 @@ function client() {
   return key ? new Anthropic({ apiKey: key, baseURL: 'https://api.anthropic.com' }) : new Anthropic();
 }
 const hasKey = () => !!(savedKey() || process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+const conn = () => ({ hasKey: hasKey(), claudeFound: !!sub.exe, loggedIn: !!sub.loggedIn, org: sub.org || '', via: sub.exe && sub.loggedIn ? 'subscription' : hasKey() ? 'api' : 'none' });
 
 function send(res, code, body, type = 'application/json; charset=utf-8') {
   res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' });
@@ -44,13 +55,20 @@ function errMsg(e) {
 
 const routes = {
   'GET /': (req, res) => send(res, 200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8'),
-  'GET /api/state': (req, res) => send(res, 200, { hasKey: hasKey(), model: lib.MODEL, genres: lib.loadGenres(), items: lib.readLibrary() }),
+  'GET /api/state': async (req, res) => { await checkSub(); send(res, 200, { ...conn(), model: lib.MODEL, genres: lib.loadGenres(), items: lib.readLibrary() }); },
+  'POST /api/login': async (req, res) => {
+    await checkSub();
+    if (!sub.exe) throw new Error('이 컴퓨터에서 Claude Code 를 찾지 못했어요. Claude 데스크톱 앱이 있는지 확인해 주세요');
+    cc.login(sub.exe);
+    send(res, 200, conn());
+  },
+  'GET /api/conn': async (req, res) => { await checkSub(); send(res, 200, conn()); },
   'POST /api/key': async (req, res) => {
     const { key } = await readBody(req);
     fs.mkdirSync(path.dirname(KEY_FILE), { recursive: true });
     if (key && String(key).trim()) fs.writeFileSync(KEY_FILE, String(key).trim(), { mode: 0o600 });
     else fs.rmSync(KEY_FILE, { force: true });
-    send(res, 200, { hasKey: hasKey() });
+    send(res, 200, conn());
   },
   'POST /api/classify': async (req, res) => {
     const { url } = await readBody(req);
@@ -81,8 +99,8 @@ function createServer() {
 if (require.main === module) {
   createServer().listen(PORT, '127.0.0.1', () => {
     console.log(`나도보드 레퍼런스 수집기: http://localhost:${PORT}`);
-    console.log(hasKey() ? 'Claude API 키: 있음' : 'Claude API 키: 없음 (화면에서 넣을 수 있어요)');
+    checkSub().then(() => console.log({ subscription: '연결: 내 Claude 구독', api: '연결: Claude API 키', none: '연결: 아직 없음 (화면에서 "내 Claude로 로그인")' }[conn().via]));
   });
 }
 
-module.exports = { createServer, routes };
+module.exports = { createServer, routes, _sub: sub };

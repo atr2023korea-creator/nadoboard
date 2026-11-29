@@ -119,3 +119,35 @@ const ANSWER = {
   w.document.querySelector('#p-lang').dispatchEvent(new w.Event('change'));
   ok(doc.querySelector('h1').textContent === 'NadoBoard Reference Collector', '영어로 바꿀 수 있다');
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });
+
+/* 내 Claude 구독으로 연결 (Claude Code 에 맡기기) */
+(async () => {
+  const cc = require('../tools/ref-collector/claude-code');
+  const { EventEmitter } = require('events');
+  const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+  // 가짜 claude.exe: 받은 인자·입력을 기억하고 정해진 줄들을 내보낸다
+  const fakeSpawn = (lines, seen) => (exe, args, opts) => {
+    const p = new EventEmitter();
+    p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
+    p.stdin = { end: input => { seen.push({ exe, args, opts, input }); setTimeout(() => { p.stdout.emit('data', lines.join('\n')); p.emit('close', 0); }, 1); } };
+    p.kill = () => {};
+    return p;
+  };
+  const seen = [];
+  const lines = [JSON.stringify({ type: 'system', subtype: 'init' }), JSON.stringify({ type: 'result', is_error: false, result: '', structured_output: { title: '구독 분류' } })];
+  const client = cc.subscriptionClient('claude.exe', { spawnFn: fakeSpawn(lines, seen) });
+  const req = { model: 'claude-opus-5-5', output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object' } } }, system: [{ type: 'text', text: '고정 안내' }], messages: [{ role: 'user', content: [{ type: 'text', text: '링크' }] }] };
+  const res = await client.beta.messages.create(req);
+  const a = seen[0].args;
+  ok(a.includes('-p') && a[a.indexOf('--model') + 1] === 'claude-opus-5-5' && a[a.indexOf('--system-prompt') + 1] === '고정 안내' && a[a.indexOf('--json-schema') + 1] === '{"type":"object"}', '구독 연결: 모델·시스템 프롬프트·JSON 스키마를 Claude Code 에 넘긴다');
+  ok(a[a.indexOf('--tools') + 1] === '' && a.includes('--no-session-persistence'), '구독 연결: 도구 없이, 대화 기록을 남기지 않고 묻는다');
+  ok(JSON.parse(seen[0].input.trim()).message.content[0].text === '링크', '구독 연결: 그림·글을 표준 입력으로 보낸다 (긴 인자 없음)');
+  ok(JSON.parse(res.content[0].text).title === '구독 분류', '구독 연결: Claude Code 결과를 API 답과 같은 모양으로 돌려준다');
+  ok(!Object.keys(seen[0].opts.env).some(k => /^(ANTHROPIC_|CLAUDE_CODE_)/.test(k)), '구독 연결: 부모 세션의 연결 설정(환경 변수)을 넘기지 않는다');
+  let msg = '';
+  try { await cc.subscriptionClient('claude.exe', { spawnFn: fakeSpawn([JSON.stringify({ type: 'result', is_error: true, result: 'Not logged in · Please run /login' })], []) }).beta.messages.create(req); } catch (e) { msg = e.message; }
+  ok(/로그인이 필요/.test(msg), '구독 연결: 로그인 안 됐으면 한국어로 로그인을 안내한다');
+  const exe = cc.findClaude({ env: { LOCALAPPDATA: 'L' }, which: () => null, exists: f => /claude\.exe$/.test(f),
+    readdir: d => ({ [require('path').join('L', 'Claude-Data')]: ['u'], [require('path').join('L', 'Claude-Data', 'u', 'claude-code')]: ['2.1.9', '2.1.330'] }[d] || (/2\.1\./.test(d) ? ['h'] : [])) });
+  ok(/2\.1\.330/.test(exe), '구독 연결: 데스크톱 앱의 Claude Code 중 가장 새 것을 찾는다');
+})().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

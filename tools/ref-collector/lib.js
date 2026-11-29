@@ -181,7 +181,7 @@ async function classify(link, { client = makeClient(), genres = loadGenres(), mo
   if (res.stop_reason === 'max_tokens') throw new Error('Claude 답이 중간에 끊겼어요. 다시 해 보세요');
   const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
   let raw;
-  try { raw = JSON.parse(text); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
+  try { raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
   return normalize(raw, keys);
 }
 

@@ -3,3 +3,6 @@
 samples/** text eol=lf
 *.png binary
 *.jpg binary
+vendor/** -diff linguist-vendored
+*.woff2 binary
+*.gif binary

@@ -179,6 +179,16 @@ body.narrow textarea.cell{min-height:80px;padding:6px 12px 10px}
 body.narrow .gen{grid-template-columns:1fr}
 body.narrow aside#textview:not([hidden]){position:fixed;inset:0;z-index:40;width:auto;max-width:none;height:auto}
 body.narrow button{min-height:36px}
+/* 그리기 화면 (Klecks, draw.html) */
+#draw-wrap{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg)}
+#draw-wrap[hidden]{display:none}
+.draw-bar{display:flex;gap:10px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--surface);border-bottom:1px solid var(--soft)}
+#draw-hint{flex:1;font-size:12px;color:var(--muted)}
+#draw-box{flex:1;position:relative}
+#draw-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+body.drawing{overflow:hidden}
+.sketch.empty{flex-direction:row;flex-wrap:wrap;gap:6px}
+.sketch .draw-x{position:absolute;top:6px;right:40px;padding:2px 7px;font-size:12px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -345,6 +355,10 @@ body.narrow button{min-height:36px}
 <input type="file" id="zip-in" accept=".zip,.ndc" hidden>
 <datalist id="roles"></datalist>
 <input type="file" id="img-in" accept="image/*" hidden>
+<div id="draw-wrap" hidden>
+  <div class="draw-bar"><b id="draw-title"></b><span id="draw-hint" data-i18n="draw.hint"></span><button id="b-draw-close" data-i18n="btn.drawClose" data-tip-key="tip.drawClose"></button></div>
+  <div id="draw-box"></div>
+</div>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status"></div>
 
@@ -530,6 +544,14 @@ const I18N = {
     'tip.issueSet': '작품 설정 열기\n누르면 창이 닫히고 작품 설정이 열려요.',
     'btn.menu': '메뉴', 'tip.menu': '메뉴\n새 화, 열기, 다른 이름으로 저장, 파일 내용 보기, AI용 복사, 설정을 펼치거나 접어요.',
     'tip.tvClose': '닫기\n파일 내용 보기를 닫아요.',
+    'btn.draw': '✏ 그리기',
+    'tip.draw': '그리기\n이 컷의 콘티를 직접 그려요. 펜 필압, 레이어, 지우개, 되돌리기를 쓸 수 있어요. 다 그리고 그림판의 [제출]을 누르면 이 컷의 콘티로 들어가요.',
+    'tip.redraw': '고쳐 그리기\n지금 콘티 위에 새 레이어를 얹어 이어 그려요. 그림판의 [제출]을 누르면 콘티가 바뀌어요.',
+    'draw.h': '#{id} 콘티 그리기', 'draw.hint': '다 그렸으면 그림판의 [제출]을 누르세요',
+    'btn.drawClose': '닫기',
+    'tip.drawClose': '닫기 (넣지 않음)\n그리던 그림을 버리고 그리기 화면을 닫아요. 콘티로 넣으려면 그림판의 [제출]을 누르세요.',
+    'confirm.drawClose': '그리던 그림을 버리고 닫을까요?',
+    'toast.drawn': '그린 그림을 #{id} 콘티로 넣었어요',
     'open.h': '작품 열기', 'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
     'tip.openFolder': '작품 폴더 고르기\n작품 폴더(대본, 작품설정, 구성, assets)를 통째로 불러와요.',
     'tip.openZip': '작품 zip 또는 .ndc 파일 고르기\n나도보드가 저장한 작품 zip이나 .ndc 파일 하나를 불러와요.',
@@ -704,6 +726,14 @@ const I18N = {
     'tip.issueSet': 'Open work settings\nCloses the window and opens the work settings.',
     'btn.menu': 'Menu', 'tip.menu': 'Menu\nOpens or folds New episode, Open, Save as, View file text, Copy for AI and Settings.',
     'tip.tvClose': 'Close\nCloses the file text view.',
+    'btn.draw': '✏ Draw',
+    'tip.draw': 'Draw\nDraw this cut\'s conti yourself. Pen pressure, layers, eraser and undo are available. When done, press [Submit] in the drawing app and it becomes this cut\'s conti.',
+    'tip.redraw': 'Redraw\nAdds a new layer on top of the current conti so you can keep drawing. Press [Submit] in the drawing app to replace the conti.',
+    'draw.h': '#{id} Draw conti', 'draw.hint': 'When you are done, press [Submit] in the drawing app',
+    'btn.drawClose': 'Close',
+    'tip.drawClose': 'Close (do not insert)\nDiscards the drawing and closes the drawing screen. To insert it as the conti, press [Submit] in the drawing app.',
+    'confirm.drawClose': 'Discard the drawing and close?',
+    'toast.drawn': 'Inserted the drawing as the #{id} conti',
     'open.h': 'Open a work', 'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
     'tip.openFolder': 'Choose a work folder\nLoads the whole work folder (scripts, work settings, outline, assets).',
     'tip.openZip': 'Choose a work zip or .ndc file\nLoads a work zip saved by NadoBoard, or a single .ndc file.',
@@ -1329,6 +1359,7 @@ function renderSketch(cut, td, id) {
   const box = el('div', { class: 'sketch ' + (cut.sketch ? 'has' : 'empty') });
   if (cut.sketch) box.append(imgView(cut.sketch, `#${id}`), btn('✕', t('tip.sketch.del'), () => setSketch(cut, td, null, id), 'x'));
   else box.append(btn(t('btn.sketch.add'), t('tip.sketch.add'), () => pickImage(async f => setSketch(cut, td, imgFromBlob(await shrink(f, 1600)), id))));
+  if (canDraw()) box.append(btn(cut.sketch ? '✏' : t('btn.draw'), t(cut.sketch ? 'tip.redraw' : 'tip.draw'), () => openDraw(cut, td, id), cut.sketch ? 'draw-x' : undefined));
   return box;
 }
 function setSketch(cut, td, img, id) { cut.sketch = img; td.querySelector('.sketch').replaceWith(renderSketch(cut, td, id)); touch(); if (img) toast(t('toast.sketch')); }
@@ -2149,6 +2180,49 @@ async function openCheck() {
   list.append(...issueSection('chk.claude', parseCheck(text), 'chk.none'));
 }
 
+/* ================= 그리기 화면 (Klecks 그림판, draw.html) =================
+  - Klecks는 한 페이지에 하나만 열 수 있고 화면 전체를 쓰므로, 열 때마다 새 틀(iframe)에 draw.html을 연다.
+  - 주고받는 말: draw.html의 주석 참고. 다 그린 그림(PNG)은 이 컷의 콘티가 된다 (저장할 때 assets/에 그림 파일로).
+  - 아티팩트(Claude 안)에는 아직 draw.html이 없어서 그리기 버튼을 숨긴다.
+*/
+const DRAW_URL = 'draw.html';
+let drawJob = null;
+function canDraw() { return !window.claude; }
+async function imgBlob(img) {
+  if (!img) return null;
+  if (img.blob || img.file) return img.blob || img.file;
+  if (!img.src) return null;
+  try { return await (await fetch(img.src)).blob(); } catch { return null; }
+}
+function openDraw(cut, td, id) {
+  hideTip(); closeDraw();
+  const frame = el('iframe', { src: `${DRAW_URL}?lang=${prefs.lang}`, title: t('draw.h', { id }) });
+  drawJob = { cut, td, id, frame };
+  $('#draw-title').textContent = t('draw.h', { id });
+  $('#draw-box').replaceChildren(frame);
+  $('#draw-wrap').hidden = false;
+  document.body.classList.add('drawing');
+}
+function closeDraw() {
+  if (!drawJob) return;
+  drawJob = null;
+  $('#draw-box').replaceChildren();
+  $('#draw-wrap').hidden = true;
+  document.body.classList.remove('drawing');
+}
+window.addEventListener('message', async e => {
+  const job = drawJob;
+  if (!job || !e.data || e.source !== job.frame.contentWindow) return;
+  if (e.data.type === 'nado-draw-ready') {
+    job.frame.contentWindow.postMessage({ type: 'nado-draw-open', image: await imgBlob(job.cut.sketch), width: 800, height: 1000, layer: W().sketch }, '*');
+  } else if (e.data.type === 'nado-draw-done' && e.data.png) {
+    closeDraw();
+    const img = imgFromBlob(await shrink(e.data.png, 1600));
+    if (job.td.isConnected) setSketch(job.cut, job.td, img, job.id); else { job.cut.sketch = img; render(); touch(); }
+    toast(t('toast.drawn', { id: job.id }));
+  }
+});
+
 /* ================= 말풍선 (철칙 1) ================= */
 const tipEl = $('#tip');
 let tipTarget = null, tipTimer = 0;
@@ -2212,6 +2286,7 @@ $('#b-setting').onclick = e => { const s = $('#setting'); s.hidden = !s.hidden; 
 $('#b-text').onclick = e => { const tv = $('#textview'); tv.hidden = !tv.hidden; e.currentTarget.classList.toggle('on', !tv.hidden); refreshText(); };
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
 $('#b-prefs').onclick = () => { hideTip(); $('#prefs').showModal(); };
+$('#b-draw-close').onclick = async () => { if (await ask(t('confirm.drawClose'))) closeDraw(); };
 $('#b-tv-close').onclick = () => { $('#textview').hidden = true; $('#b-text').classList.remove('on'); };
 // 휴대폰 모드: 헤더 버튼을 "메뉴" 하나로 접는다. 메뉴 항목을 누르면 다시 접힌다
 function setMenu(open) { $('header.bar').classList.toggle('menu-open', open); $('#b-menu').setAttribute('aria-expanded', String(open)); $('#b-menu').classList.toggle('on', open); }

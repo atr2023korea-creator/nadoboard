@@ -63,6 +63,12 @@ body.editing .edit-only{display:inline-block}
 .panel.empty .note{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:999px;padding:1px 9px}
 .panel.empty .desc{white-space:pre-line;color:var(--ink);opacity:.85}
 .lines{display:flex;flex-direction:column;gap:16px;padding:16px 16px 0}
+/* 흰 종이 배경: 실제 웹툰처럼 컷 사이가 흰색 */
+body.paper main#strip{background:#fff;color:#151515}
+body.paper .ep-head .ep-no,body.paper .scene-label,body.paper .cut-id,body.paper .say .who,body.paper .ep-end{color:#777}
+body.paper .panel.empty{background:#f2f2f0;border-color:#d6d6d2}
+body.paper .panel.empty .desc{color:#333}
+body.paper .ep-end{padding-bottom:40px}
 .say{max-width:100%;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start}
 .say.right{align-self:flex-end;align-items:flex-end}
 .say .who{font-size:11px;color:var(--muted);margin:0 10px 2px}
@@ -77,20 +83,26 @@ body.editing .edit-only{display:inline-block}
 .bsvg .ln{fill:var(--bs)}
 .bsvg .ex{fill:none;stroke:var(--bs);stroke-width:var(--bw)}
 .bub.st-dotted .bsvg .ol{stroke-width:calc(var(--bw) * 3)}
-.bub.bold{font-weight:800;font-size:17px}
+.bub.bold{font-weight:800;font-size:17px;letter-spacing:-.02em}
 .bub.st-dashed,.bub.st-dotted{font-size:13.5px;font-weight:500}
 .bub.inv{--bf:#141414;--bs:#141414;color:#fff}
 .bub.box-n{--bf:#fbfaf7;--bs:#2a2a2a;--bw:1.2px;text-align:left;font-weight:500;font-size:14px}
 .bub.box-n>.tx,.bub.cap>.tx{max-width:20em}
 .bub.cap{--bf:rgba(0,0,0,.7);color:#fff;font-weight:500;font-size:14px}
 .bub.txt{color:#111;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
-.bub.fx{color:var(--sfx);font-weight:900;font-size:26px;letter-spacing:.04em;transform:rotate(-6deg);text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+.bub.fx{color:#111;font-weight:900;font-size:28px;letter-spacing:.02em;line-height:1.1;transform:rotate(-7deg) skewX(-8deg);-webkit-text-stroke:.24em #fff;paint-order:stroke fill;text-shadow:0 .06em 0 rgba(0,0,0,.25)}
 .bub.icy{--bs:#3f78b5;color:#1d3c5e}
 .bub.pink{--bf:#fff4f7;--bs:#c43d67}
 .bub.drip-c{--bf:#f6f4f1;--bs:#5a0f0f;color:#3a0b0b}
 .th{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;pointer-events:auto;touch-action:none;z-index:4}
 /* 그림 위 말풍선 */
-.panel{position:relative}
+.panel{position:relative;container-type:inline-size}
+.lines{container-type:inline-size}
+.ov .bub,.lines .bub{font-size:clamp(12.5px,3.1cqw,22px)}
+.ov .bub.bold,.lines .bub.bold{font-size:clamp(14px,3.7cqw,27px)}
+.ov .bub.st-dashed,.ov .bub.st-dotted,.lines .bub.st-dashed,.lines .bub.st-dotted{font-size:clamp(11.5px,2.7cqw,19px)}
+.ov .bub.fx,.lines .bub.fx{font-size:clamp(20px,6cqw,46px)}
+.ov .bub.box-n,.ov .bub.cap,.lines .bub.box-n,.lines .bub.cap{font-size:clamp(12px,2.8cqw,20px)}
 .panel>.ov{position:absolute;inset:0;pointer-events:none}
 .ov>.item{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:none;pointer-events:auto}
 .ov>.item .who{display:none}
@@ -195,6 +207,7 @@ body.auto-run header.bar{transform:translateY(-100%)}
 <dialog id="prefs-dlg">
   <h3 data-i18n="prefs.h"></h3>
   <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
+  <label class="pref-row"><input id="p-paper" type="checkbox" data-tip-key="tip.p.paper"><span><span data-i18n="prefs.paper"></span><div class="desc" data-i18n="prefs.paperDesc"></div></span></label>
   <label class="pref-row"><input id="p-autonext" type="checkbox" data-tip-key="tip.p.autoNext"><span><span data-i18n="prefs.autoNext"></span><div class="desc" data-i18n="prefs.autoNextDesc"></div></span></label>
   <label class="pref-row"><input id="p-ids" type="checkbox" data-tip-key="tip.p.ids"><span><span data-i18n="prefs.ids"></span><div class="desc" data-i18n="prefs.idsDesc"></div></span></label>
   <label class="pref-row"><span style="flex:1"><span data-i18n="prefs.lang"></span><div class="desc" data-i18n="prefs.langDesc"></div></span>
@@ -323,6 +336,8 @@ const I18N = {
     'tip.faster': '빠르게 (+)\n자동 스크롤 속도를 한 단계 높여요. 고른 속도는 기억해요.',
     'tip.autoClose': '자동 스크롤 끄기 (Esc)\n자동 스크롤을 끄고 조작 막대를 닫아요.',
     'tip.p.autoNext': '다음 화로 이어서\n자동 스크롤이 화 끝에 닿으면 다음 화를 처음부터 이어서 보여 줘요.',
+    'prefs.paper': '흰 종이 배경', 'prefs.paperDesc': '실제 웹툰처럼 컷 사이를 흰색으로',
+    'tip.p.paper': '흰 종이 배경\n웹툰을 흰 바탕 위에 보여 줘요. 실제 웹툰 사이트처럼 컷 사이와 그림 아래 대사가 흰색 위에 놓여요. 끄면 어두운 화면이에요.',
     'prefs.autoNext': '자동 스크롤로 다음 화까지', 'prefs.autoNextDesc': '화 끝에서 다음 화로 이어서',
     'toast.bubLost': '대사가 없어진 말풍선 자리 {n}개를 지웠어요. 되돌리기(Ctrl+Z)로 살릴 수 있어요',
     'auto.speed': '속도 {n}', 'toast.autoEnd': '마지막까지 봤어요', 'toast.autoNext': '{n}로 이어서 볼게요',
@@ -442,6 +457,8 @@ const I18N = {
     'tip.faster': 'Faster (+)\nRaise the auto scroll speed by one step. Your speed is remembered.',
     'tip.autoClose': 'Turn off auto scroll (Esc)\nStops auto scroll and closes the control bar.',
     'tip.p.autoNext': 'Continue to next episode\nWhen auto scroll reaches the end of an episode, the next episode starts from the top.',
+    'prefs.paper': 'White paper background', 'prefs.paperDesc': 'White between cuts, like real webtoons',
+    'tip.p.paper': 'White paper background\nShows the webtoon on white, like webtoon sites: the space between cuts and the lines below pictures sit on white. Turn off for the dark screen.',
     'prefs.autoNext': 'Auto scroll into the next episode', 'prefs.autoNextDesc': 'Continue at the end of an episode',
     'toast.bubLost': 'Removed {n} balloon positions whose lines are gone. Undo (Ctrl+Z) brings them back',
     'auto.speed': 'Speed {n}', 'toast.autoEnd': 'You reached the end', 'toast.autoNext': 'Continuing with {n}',
@@ -505,7 +522,7 @@ const I18N = {
 };
 
 /* ================= 설정 — 이 브라우저에만 저장. 처음에는 편집기 설정(말풍선·언어)을 따른다 ================= */
-let prefs = { tips: true, lang: 'ko', ids: false, speed: 4, autoNext: true };
+let prefs = { tips: true, lang: 'ko', ids: false, speed: 4, autoNext: true, paper: false };
 try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch { }
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoviewer-prefs') || '{}') }; } catch { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
@@ -1003,7 +1020,7 @@ const ellD = (g, k = 0) => { const rx = g.rx - k, ry = g.ry - k; return `M${P(g.
 const rectD = (g, r = 0) => { const x0 = g.cx - g.rx, y0 = g.cy - g.ry, x1 = g.cx + g.rx, y1 = g.cy + g.ry; r = Math.min(r, g.ry); return r ? `M${P(x0 + r, y0)}H${(x1 - r).toFixed(1)}Q${P(x1, y0)} ${P(x1, y0 + r)}V${(y1 - r).toFixed(1)}Q${P(x1, y1)} ${P(x1 - r, y1)}H${(x0 + r).toFixed(1)}Q${P(x0, y1)} ${P(x0, y1 - r)}V${(y0 + r).toFixed(1)}Q${P(x0, y0)} ${P(x0 + r, y0)}Z` : `M${P(x0, y0)}H${x1.toFixed(1)}V${y1.toFixed(1)}H${x0.toFixed(1)}Z`; };
 // 둘레를 따라 n개 점, 반지름 배율 rf(i, 각도)
 function ring(g, n, rf, a0 = -Math.PI / 2) { const pts = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; pts.push(at(g, a, rf(i, a))); } return pts; }
-const pxr = (g, px) => px / Math.min(g.rx, g.ry);   // px를 반지름 배율로
+const pxr = (g, px) => px * (g.k || 1) / Math.min(g.rx, g.ry);   // px(15px 글자 기준)를 반지름 배율로
 // 바깥으로 뻗는 가는 선(끝이 뾰족한 쐐기) 묶음
 function rays(g, n, from, len, base, jit) {
   let d = '';
@@ -1030,9 +1047,9 @@ const STYLES = {
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], r = Math.hypot(b[0] - a[0], b[1] - a[1]) * (.55 + g.rnd() * .12); d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${P(...b)}`; }
     return d + 'Z';
   } },
-  burst: { fit: [1.35, 1.5, 24, 20], cls: 'bold', tw: 22, body: g => {
-    const n = 16 + Math.floor(g.rnd() * 5), pts = [];
-    for (let i = 0; i < n * 2; i++) pts.push(at(g, (i + (g.rnd() - .5) * .5) / (n * 2) * Math.PI * 2, i % 2 ? .86 : 1 + pxr(g, 10 + g.rnd() * 18)));
+  burst: { fit: [1.3, 1.45, 20, 17], cls: 'bold', tw: 20, body: g => {
+    const n = Math.max(20, Math.round(perim(g) / 15)), pts = [];
+    for (let i = 0; i < n * 2; i++) pts.push(at(g, (i + (g.rnd() - .5) * .35) / (n * 2) * Math.PI * 2, i % 2 ? .92 : 1 + pxr(g, 5 + g.rnd() * 9 + (g.rnd() < .18 ? 8 : 0))));
     return poly(pts);
   } },
   flash: { kind: 'flash', fit: [1.3, 1.45, 18, 14], tail: 'none', lines: g => rays(g, Math.round(perim(g) / 3.2), 3, [14, 34], 1.7, .5) },
@@ -1046,7 +1063,7 @@ const STYLES = {
   firework: { kind: 'flash', fit: [1.3, 1.45, 18, 14], tail: 'none', lines: g => {
     let d = '';
     const n = Math.round(perim(g) / 13);
-    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (g.rnd() - .5) * .2; [[7, 2], [14, 1.6], [21, 1.1]].forEach(([o, r]) => { const [x, y] = at(g, a, 1 + pxr(g, o + g.rnd() * 3)); d += circ(x, y, r); }); }
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (g.rnd() - .5) * .2; [[7, 2], [14, 1.6], [21, 1.1]].forEach(([o, r]) => { const [x, y] = at(g, a, 1 + pxr(g, o + g.rnd() * 3)); d += circ(x, y, r * g.k); }); }
     return d;
   } },
   spike: { fit: [1.3, 1.45, 18, 15], tw: 16, body: g => poly(ring(g, Math.round(perim(g) / 8) * 2, i => i % 2 ? 1 : 1 + pxr(g, 6))) },
@@ -1065,8 +1082,8 @@ const STYLES = {
   drip: { fit: [1.3, 1.4, 16, 12], tail: 'none', cls: 'drip-c', body: g => {
     let d = smooth(ring(g, 24, (i, a) => 1 + pxr(g, 1.3 * Math.sin(5 * a + 1))));
     for (const u of [-.45, .05, .5]) {
-      const a = Math.PI / 2 + u * (.8 + g.rnd() * .2), [x, y] = at(g, a, .97), L = 10 + g.rnd() * 16, w = 3 + g.rnd() * 2.5;
-      d += `M${P(x - w, y - 4)}C${P(x - w, y + L * .6)} ${P(x - w * .9, y + L)} ${P(x, y + L)}C${P(x + w * .9, y + L)} ${P(x + w, y + L * .6)} ${P(x + w, y - 4)}Z`;
+      const a = Math.PI / 2 + u * (.8 + g.rnd() * .2), [x, y] = at(g, a, .97), L = (10 + g.rnd() * 16) * g.k, w = (3 + g.rnd() * 2.5) * g.k;
+      d += `M${P(x - w, y - 4 * g.k)}C${P(x - w, y + L * .6)} ${P(x - w * .9, y + L)} ${P(x, y + L)}C${P(x + w * .9, y + L)} ${P(x + w, y + L * .6)} ${P(x + w, y - 4 * g.k)}Z`;
     }
     return d;
   } },
@@ -1090,19 +1107,19 @@ function tailTip(b, g) {
     return [g.cx + (m[1] - parseFloat(item.style.left)) / 100 * pw, g.cy + (m[2] - parseFloat(item.style.top)) / 100 * ph];
   }
   const deg = ARROWS[tail] ?? 90, a = deg * Math.PI / 180, [ex, ey] = at(g, a);
-  return [ex + Math.cos(a) * 26, ey + Math.sin(a) * 26];
+  return [ex + Math.cos(a) * 26 * g.k, ey + Math.sin(a) * 26 * g.k];
 }
 function tailPath(kind, g, T, hw = 13) {
   const dx = (T[0] - g.cx) / g.rx, dy = (T[1] - g.cy) / g.ry, th = Math.atan2(dy, dx);
   if (Math.hypot(dx, dy) < 1.05) return '';   // 꼬리 끝이 말풍선 안이면 꼬리 없음
   const E = at(g, th), ux = T[0] - E[0], uy = T[1] - E[1], len = Math.hypot(ux, uy) || 1, px = -uy / len, py = ux / len;
-  if (kind === 'dots') return [[.3, 6], [.62, 4], [.92, 2.6]].map(([k, r]) => circ(E[0] + ux * k, E[1] + uy * k, r)).join('');
-  const dl = Math.min(.55, hw / Math.min(g.rx * 1.6, g.ry * 2.2)), B1 = at(g, th - dl, .9), B2 = at(g, th + dl, .9);
+  if (kind === 'dots') return [[.3, 6], [.62, 4], [.92, 2.6]].map(([k, r]) => circ(E[0] + ux * k, E[1] + uy * k, r * g.k)).join('');
+  const dl = Math.min(.55, hw * g.k / Math.min(g.rx * 1.6, g.ry * 2.2)), B1 = at(g, th - dl, .9), B2 = at(g, th + dl, .9);
   if (kind === 'zap') {
-    const Q = (k, o) => [E[0] + ux * k + px * o, E[1] + uy * k + py * o];
+    const Q = (k, o) => [E[0] + ux * k + px * o * g.k, E[1] + uy * k + py * o * g.k];
     return poly([B1, Q(.38, 7), Q(.45, -1), Q(.72, 6), T, Q(.6, -5), Q(.52, 2), Q(.3, -6), B2]);
   }
-  const bend = Math.min(16, len * .28), C1 = [(B1[0] + T[0]) / 2 + px * bend, (B1[1] + T[1]) / 2 + py * bend], C2 = [(B2[0] + T[0]) / 2 + px * bend * .55, (B2[1] + T[1]) / 2 + py * bend * .55];
+  const bend = Math.min(16 * g.k, len * .28), C1 = [(B1[0] + T[0]) / 2 + px * bend, (B1[1] + T[1]) / 2 + py * bend], C2 = [(B2[0] + T[0]) / 2 + px * bend * .55, (B2[1] + T[1]) / 2 + py * bend * .55];
   return `M${P(...B1)}Q${P(...C1)} ${P(...T)}Q${P(...C2)} ${P(...B2)}Z`;
 }
 /* ================= 말풍선 붓: 작품설정.md의 ## 말풍선 (편집기 balloon.html로 손으로 그린 0~100 SVG, NDC-SPEC '말풍선 붓') =================
@@ -1174,10 +1191,11 @@ function layoutBubble(b) {
     tw = Math.min(170, longest * 14 + 4); th = 22 * Math.max(ls.length, Math.ceil(longest * 14 / 170));
   }
   const [kx, ky, mx, my] = S.fit || FIT_ELL;
-  let rx = tw / 2 * kx + mx, ry = th / 2 * ky + my;
+  const k = (parseFloat(getComputedStyle(b).fontSize) || 15) / 15;
+  let rx = tw / 2 * kx + mx * k, ry = th / 2 * ky + my * k;
   if (S.kind !== 'none' && !S.fit) rx = Math.max(rx, ry * 1.12);
   b.style.padding = `${(ry - th / 2).toFixed(1)}px ${(rx - tw / 2).toFixed(1)}px`;
-  const g = { W: rx * 2, H: ry * 2, cx: rx, cy: ry, rx, ry, rnd: rng(hashStr(tx.textContent + b.dataset.st)) };
+  const g = { W: rx * 2, H: ry * 2, cx: rx, cy: ry, rx, ry, k, rnd: rng(hashStr(tx.textContent + b.dataset.st)) };
   b.querySelector('.bsvg')?.remove();
   if (S.kind === 'none') return;
   const T = S.tail === 'none' ? null : tailTip(b, g), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw) : '';
@@ -1512,6 +1530,7 @@ $('#auto-slower').onclick = () => autoSpeed(-1);
 $('#auto-faster').onclick = () => autoSpeed(1);
 $('#auto-close').onclick = autoStop;
 $('#p-autonext').onchange = e => { prefs.autoNext = e.target.checked; savePrefs(); };
+$('#p-paper').onchange = e => { prefs.paper = e.target.checked; savePrefs(); document.body.classList.toggle('paper', prefs.paper); };
 // 자동 스크롤 중에 웹툰을 누르면 멈춤·재생 (버튼·말풍선 꾸미기는 빼고)
 $('#strip').addEventListener('click', e => {
   if (!auto.on || document.body.classList.contains('editing') || e.target.closest('button,select,input,a')) return;
@@ -1528,7 +1547,7 @@ $('#pick-cancel').onclick = () => $('#pick-dlg').close();
 $('#folder-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(stripTop(fs.map(f => [f.webkitRelativePath || f.name, f]))); };
 $('#zip-in').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPicked(f); };
 $('#ep-sel').onchange = e => showEp(+e.target.value);
-$('#b-prefs').onclick = () => { $('#p-autonext').checked = prefs.autoNext; $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-lang').value = prefs.lang; $('#prefs-dlg').showModal(); };
+$('#b-prefs').onclick = () => { $('#p-paper').checked = prefs.paper; $('#p-autonext').checked = prefs.autoNext; $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-lang').value = prefs.lang; $('#prefs-dlg').showModal(); };
 $('#prefs-close').onclick = () => $('#prefs-dlg').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
 $('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); document.body.classList.toggle('show-ids', prefs.ids); };
@@ -1594,6 +1613,7 @@ document.addEventListener('mousedown', () => { if (!touchedRecently()) hideTip()
 document.addEventListener('scroll', hideTip, true);
 
 document.body.classList.toggle('show-ids', prefs.ids);
+document.body.classList.toggle('paper', prefs.paper);
 applyI18n();
 </script>
 </body>

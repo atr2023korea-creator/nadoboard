@@ -378,6 +378,10 @@ setTimeout(async () => {
   $('#b-edit').click();
   $('#b-prefs').click();
   ok(!!$('#p-autonext').dataset.tip && $('#p-autonext').checked, '설정: 다음 화로 이어서 (말풍선 있음, 기본 켜짐)');
+  ok(!!$('#p-paper').dataset.tip && !$('#p-paper').checked && !w.document.body.classList.contains('paper'), '설정: 흰 종이 배경 (말풍선 있음, 기본은 어두운 화면)');
+  $('#p-paper').checked = true; $('#p-paper').dispatchEvent(new w.Event('change'));
+  ok(w.document.body.classList.contains('paper') && JSON.parse(w.localStorage.getItem('nadoviewer-prefs')).paper === true, '흰 종이 배경을 켜면 바로 바뀌고 기억함');
+  $('#p-paper').checked = false; $('#p-paper').dispatchEvent(new w.Event('change'));
   $('#prefs-close').click();
 
   // 11. .ndc 하나만 열기, 잘못된 파일

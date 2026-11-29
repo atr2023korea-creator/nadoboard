@@ -8,9 +8,11 @@
   "scripts": {
     "test": "node tests/run-all.js",
     "build": "node tools/build-skill.js && node tools/build-artifact.js",
-    "connector": "node connector/nado-mcp.js samples"
+    "connector": "node connector/nado-mcp.js samples",
+    "refs": "node tools/ref-collector/server.js"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "jsdom": "24.1.3",
     "jszip": "3.10.1"
   }

@@ -1,0 +1,221 @@
+// 나도보드 레퍼런스 수집기: 링크를 읽고 Claude에게 장르·그림체·분위기·연출법을 분류하게 한다
+// - 개발자용 도구다. 결과는 refs/library.json 에 모이고, 나중에 편집기 지식으로 심는다.
+// - 그림은 내려받아 저장하지 않는다 (저작권, 토큰). 분류할 때만 잠깐 읽고, 보관함에는 주소만 남긴다.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..', '..');
+const LIBRARY = path.join(ROOT, 'refs', 'library.json');
+const MODEL = 'claude-opus-5-5';
+const MAX_PAGE = 2 * 1024 * 1024;
+const MAX_IMAGE = 5 * 1024 * 1024;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+/* ---------- 장르 목록: 원본은 nadoboard.html 의 GENRES 하나뿐 ---------- */
+function loadGenres(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8')) {
+  const start = html.indexOf('const STRUCTURES = {');
+  const end = html.indexOf('let synGenres');
+  if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 GENRES 를 찾지 못했어요');
+  const ctx = { prefs: { lang: 'ko' } };
+  vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES;', ctx);
+  return Object.entries(ctx.G).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
+}
+
+/* ---------- 링크 읽기 ---------- */
+function youtubeId(url) {
+  const m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+const decodeEntities = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'")
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
+
+// 페이지 HTML 에서 제목·설명·대표 그림만 뽑는다 (본문 전체는 Claude에게 보내지 않음: 토큰 최소)
+function extractMeta(html, baseUrl) {
+  const metas = {};
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    const key = (tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i) || [])[1];
+    const val = (tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i) || [])[1];
+    if (key && val != null && !(key.toLowerCase() in metas)) metas[key.toLowerCase()] = decodeEntities(val.trim());
+  }
+  const titleTag = (html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1];
+  let image = metas['og:image'] || metas['og:image:url'] || metas['twitter:image'] || metas['twitter:image:src'] || '';
+  if (image) { try { image = new URL(image, baseUrl).href; } catch { image = ''; } }
+  return {
+    title: (metas['og:title'] || metas['twitter:title'] || decodeEntities((titleTag || '').trim())).slice(0, 200),
+    description: (metas['og:description'] || metas['description'] || metas['twitter:description'] || '').slice(0, 500),
+    image,
+  };
+}
+
+async function readLimited(res, limit) {
+  const len = +res.headers.get('content-length');
+  if (len && len > limit) throw new Error('파일이 너무 커요');
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > limit) throw new Error('파일이 너무 커요');
+  return buf;
+}
+
+async function fetchImage(url, fetchFn) {
+  const res = await fetchFn(url, { headers: { 'user-agent': 'Mozilla/5.0 NadoBoard-RefCollector' }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`그림을 못 받았어요 (${res.status})`);
+  const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!IMAGE_TYPES.includes(type)) throw new Error(`지원하지 않는 그림 형식이에요 (${type || '알 수 없음'})`);
+  return { media_type: type, data: (await readLimited(res, MAX_IMAGE)).toString('base64') };
+}
+
+// 링크 하나 → { url, kind, title, description, image(주소), imageData(분류용, 저장 안 함) }
+async function readLink(url, fetchFn = fetch) {
+  let u;
+  try { u = new URL(String(url).trim()); } catch { throw new Error('링크 주소가 올바르지 않아요'); }
+  if (!/^https?:$/.test(u.protocol)) throw new Error('http, https 링크만 읽을 수 있어요');
+  const out = { url: u.href, kind: 'page', title: '', description: '', image: '' };
+  const yt = youtubeId(u.href);
+  if (yt) { out.kind = 'video'; out.image = `https://img.youtube.com/vi/${yt}/hqdefault.jpg`; }
+  try {
+    const res = await fetchFn(u.href, { headers: { 'user-agent': 'Mozilla/5.0 NadoBoard-RefCollector', accept: 'text/html,image/*' }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`페이지를 못 읽었어요 (${res.status})`);
+    const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (IMAGE_TYPES.includes(type)) {
+      out.kind = 'image'; out.image = u.href;
+      out.imageData = { media_type: type, data: (await readLimited(res, MAX_IMAGE)).toString('base64') };
+      return out;
+    }
+    const meta = extractMeta((await readLimited(res, MAX_PAGE)).toString('utf8'), u.href);
+    out.title = meta.title; out.description = meta.description;
+    if (!out.image) out.image = meta.image;
+  } catch (e) {
+    if (!out.image) throw e; // 유튜브는 페이지를 못 읽어도 미리보기 그림으로 분류할 수 있다
+  }
+  if (out.image) { try { out.imageData = await fetchImage(out.image, fetchFn); } catch { /* 그림 없이 글만으로 분류 */ } }
+  return out;
+}
+
+/* ---------- Claude 에게 분류 맡기기 ---------- */
+function schema(genreKeys) {
+  const str = { type: 'string' };
+  const strs = { type: 'array', items: str };
+  return {
+    type: 'object', additionalProperties: false,
+    required: ['title', 'genres', 'style', 'mood', 'directing', 'tags'],
+    properties: {
+      title: str,
+      genres: { type: 'array', items: { type: 'string', enum: genreKeys } },
+      style: {
+        type: 'object', additionalProperties: false,
+        required: ['summary', 'line', 'color', 'shading', 'prompt'],
+        properties: { summary: str, line: str, color: str, shading: str, prompt: str },
+      },
+      mood: strs,
+      directing: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'how'], properties: { name: str, how: str } } },
+      tags: strs,
+    },
+  };
+}
+
+// 시스템 프롬프트는 장르 목록만 바뀌므로 고정된 순서로 두어 캐시가 되게 한다 (철칙 3)
+function systemPrompt(genres) {
+  return [
+    '너는 웹툰 편집기 "나도보드"의 레퍼런스 분류가다. 링크(그림·영상·페이지) 하나를 보고 웹툰 작가가 참고할 점을 분류한다.',
+    '모든 글은 한국어로 짧게 쓴다. 단, style.prompt 만 그림 AI에 넣을 영어 낱말 묶음(쉼표로 구분, 15단어 안팎)으로 쓴다.',
+    '- title: 이 레퍼런스를 부를 짧은 이름 (원래 제목을 그대로 베끼지 말고 무엇인지 알 수 있게)',
+    '- genres: 아래 장르 중 어울리는 것만 (없으면 빈 배열)',
+    '- style: summary 한 줄 요약, line 선, color 색, shading 명암·질감, prompt 영어 그림체 낱말',
+    '- mood: 분위기 낱말 2~4개',
+    '- directing: 웹툰 연출에 쓸 만한 기법 0~3개 (name 기법 이름, how 어떻게 쓰나 한 줄). 구도·샷 크기·앵글·빛·칸 리듬 등',
+    '- tags: 찾기용 낱말 3~6개',
+    '그림이 없으면 제목과 설명만으로 판단하고, 알 수 없는 칸은 빈 글자로 둔다. 작가·작품 이름을 지어내지 않는다.',
+    '',
+    '장르:',
+    ...genres.map(g => `- ${g.key}: ${g.ko} — ${g.tip}`),
+  ].join('\n');
+}
+
+function userContent(link) {
+  const lines = [`링크: ${link.url}`, `종류: ${{ image: '그림', video: '영상', page: '페이지' }[link.kind]}`];
+  if (link.title) lines.push(`제목: ${link.title}`);
+  if (link.description) lines.push(`설명: ${link.description}`);
+  if (!link.imageData) lines.push('(그림을 받지 못함)');
+  const content = [];
+  if (link.imageData) content.push({ type: 'image', source: { type: 'base64', ...link.imageData } });
+  content.push({ type: 'text', text: lines.join('\n') });
+  return content;
+}
+
+// Claude 답을 다시 확인한다 (장르는 아는 것만, 글자는 다듬기)
+function normalize(raw, genreKeys) {
+  const s = v => (typeof v === 'string' ? v.trim() : '');
+  const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
+  const st = raw && typeof raw.style === 'object' && raw.style ? raw.style : {};
+  return {
+    title: s(raw && raw.title),
+    genres: list(raw && raw.genres).filter(k => genreKeys.includes(k)),
+    style: { summary: s(st.summary), line: s(st.line), color: s(st.color), shading: s(st.shading), prompt: s(st.prompt) },
+    mood: list(raw && raw.mood),
+    directing: (Array.isArray(raw && raw.directing) ? raw.directing : [])
+      .map(d => ({ name: s(d && d.name), how: s(d && d.how) })).filter(d => d.name),
+    tags: list(raw && raw.tags),
+  };
+}
+
+function makeClient() {
+  const A = require('@anthropic-ai/sdk');
+  const Anthropic = A.default || A;
+  return new Anthropic();
+}
+
+async function classify(link, { client = makeClient(), genres = loadGenres(), model = MODEL } = {}) {
+  const keys = genres.map(g => g.key);
+  const res = await client.beta.messages.create({
+    model,
+    max_tokens: 4000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(keys) } },
+    system: [{ type: 'text', text: systemPrompt(genres), cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: userContent(link) }],
+  });
+  if (res.stop_reason === 'refusal') throw new Error('Claude가 이 링크는 분류하지 않았어요');
+  if (res.stop_reason === 'max_tokens') throw new Error('Claude 답이 중간에 끊겼어요. 다시 해 보세요');
+  const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  let raw;
+  try { raw = JSON.parse(text); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
+  return normalize(raw, keys);
+}
+
+// 링크 → 보관함에 넣을 항목 하나
+async function collect(url, opts = {}) {
+  const link = await readLink(url, opts.fetch || fetch);
+  const c = await classify(link, opts);
+  return { id: idOf(link.url), url: link.url, kind: link.kind, image: link.image, ...c, title: c.title || link.title, added: (opts.now || new Date()).toISOString().slice(0, 10) };
+}
+
+/* ---------- 보관함 (refs/library.json) ---------- */
+function idOf(url) {
+  let h = 0;
+  for (const ch of String(url)) h = (Math.imul(h, 31) + ch.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+function readLibrary(file = LIBRARY) {
+  try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(d.items) ? d.items : []; } catch { return []; }
+}
+function writeLibrary(items, file = LIBRARY) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ about: '나도보드 레퍼런스 보관함. tools/ref-collector 로 모은다', items }, null, 1) + '\n');
+}
+// 같은 링크는 덮어쓴다 (다시 분류한 경우)
+function saveItem(item, file = LIBRARY) {
+  const items = readLibrary(file).filter(x => x.url !== item.url);
+  items.push(item);
+  writeLibrary(items, file);
+  return items;
+}
+function removeItem(id, file = LIBRARY) {
+  const items = readLibrary(file).filter(x => x.id !== id);
+  writeLibrary(items, file);
+  return items;
+}
+
+module.exports = { LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

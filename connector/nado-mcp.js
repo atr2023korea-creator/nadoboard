@@ -166,7 +166,8 @@ const TOOLS = {
       const parts = text.split(/^(?=### )/m);
       const heads = parts.slice(1).map(p => p.split('\n')[0].replace(/^### /, ''));
       const want = (names || []).map(n => String(n).trim()).filter(Boolean);
-      if (!want.length) return `읽을 장르·구조를 names 에 넣어 다시 부르세요:\n${heads.map(h => '- ' + h).join('\n')}`;
+      // 목차는 이름만 한 줄로 (토큰 최소). 영어 키는 절 제목에 남아 있어 키로 불러도 찾는다
+      if (!want.length) return `읽을 장르·구조·독자층을 names 에 넣어 다시 부르세요:\n${heads.map(h => h.replace(/\s*\([\w-]+\)$/, '')).join(', ')}`;
       const picked = parts.slice(1).filter(p => want.some(w => p.split('\n')[0].includes(w)));
       const common = (/## 세로 스크롤 공통[\s\S]*$/m.exec(text) || [''])[0];
       return (picked.length ? picked.join('') : `맞는 이름이 없어요. 가능한 이름:\n${heads.join(', ')}\n`) + '\n' + common;

@@ -1882,6 +1882,61 @@ const GENRES = {
     },
     guide: '웹툰 세로 스크롤 액션 연구: 가로로 긴 동작(와이드컷)을 90도 돌려 세로로 놓거나 동작 방향을 스크롤 방향(아래)에 맞춘다. 독자의 스크롤 속도가 움직임의 속도가 된다. 장치: 능력 체계와 규칙, 수련, 라이벌, 성장. 연출: 속도선, 큰 칸과 작은 칸의 대비, 타격 순간의 정지 컷.',
   },
+  sword: {
+    name: { ko: '검술 액션', en: 'Sword action' },
+    tip: { ko: '칼과 검으로 맞붙는 대결이 중심인 액션', en: 'Action centered on duels with swords and blades' },
+    hints: {
+      open: { ko: '검을 쥐는 이유와 주인공의 검술 수준을 보여 준다', en: 'Show why the hero holds a sword and how skilled they are' },
+      rise: { ko: '더 강한 검객과 만나 기술의 차이를 깨닫고 수련한다', en: 'Meet a stronger swordsman, realize the gap in skill and train' },
+      peak: { ko: '한 번의 베기에 모든 것이 걸린 결투', en: 'A duel where everything rides on a single cut' },
+      end: { ko: '이겼지만 검의 대가(상처, 원한)나 다음 검객을 보여 주고 끊는다', en: 'Won, but show the price of the sword (wounds, grudges) or the next swordsman, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 거리(간격)와 타이밍, 한 수의 무게가 긴장을 만든다. 오래 칼을 맞대기보다 대치 → 한순간의 교차 → 결과의 리듬. 장치: 유파와 기술 이름, 검의 내력, 스승과 라이벌. 연출: 대치는 정적인 와이드 컷과 눈 클로즈업, 베는 순간은 칼날의 궤적 선 하나와 흰 여백, 교차한 뒤 한 박자 늦게 오는 결과 컷, 칼날 반사광.',
+  },
+  gun: {
+    name: { ko: '총기 액션', en: 'Gun action' },
+    tip: { ko: '총과 사격, 총격전이 중심인 액션', en: 'Action centered on guns, shooting and gunfights' },
+    hints: {
+      open: { ko: '주인공의 총 솜씨와 직업(요원, 킬러, 경찰)을 짧은 사건으로 보여 준다', en: 'Show the hero’s gun skill and job (agent, hitman, cop) through a short incident' },
+      rise: { ko: '적의 수와 화력이 늘고 탄약·엄폐물이 줄어든다', en: 'Enemies and firepower grow while ammo and cover shrink' },
+      peak: { ko: '좁은 공간이나 한 발 승부의 총격전', en: 'A gunfight in a tight space or a one-shot showdown' },
+      end: { ko: '작전 뒤의 배신이나 더 큰 조직을 보여 주고 끊는다', en: 'Reveal a betrayal after the operation or a bigger organization, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 공간(엄폐물, 동선)과 자원(탄약, 장전 시간)이 전술을 만든다. 총은 멀리서 끝나므로 누가 어디 있는지를 독자가 알아야 긴장이 생긴다. 장치: 장전·탄창 교체, 저격, 엄폐, 총기 고증. 연출: 공간을 먼저 보여 주는 내려다보는 컷, 총구 불꽃과 탄피, 탄도 선, 쏘기 직전의 정지 컷과 쏜 뒤의 반동, 총소리 효과음 글자를 크게.',
+  },
+  fist: {
+    name: { ko: '격투 액션', en: 'Martial arts & brawling' },
+    tip: { ko: '맨손 격투, 무술, 싸움이 중심인 액션', en: 'Action centered on hand-to-hand combat, martial arts and street fights' },
+    hints: {
+      open: { ko: '주인공의 싸움 실력(또는 약함)과 싸워야 하는 이유를 보여 준다', en: 'Show the hero’s fighting skill (or weakness) and why they must fight' },
+      rise: { ko: '기술을 익히고 서열이 높은 상대와 차례로 붙는다', en: 'Learn techniques and face higher-ranked opponents one by one' },
+      peak: { ko: '몸과 몸이 부딪치는 한계의 싸움. 한 방의 반격', en: 'A fight of bodies at their limit. One decisive counter' },
+      end: { ko: '이긴 뒤 더 위의 강자나 새 싸움터를 보여 주고 끊는다', en: 'After the win, show a stronger fighter above or a new arena, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 몸의 무게와 타격감이 핵심이고, 기술의 원리(관절, 중심, 거리)를 보여 주면 설득력이 생긴다. 학원 싸움·격투기 대회·무술 수련으로 갈린다. 장치: 서열과 대결, 기술 이름, 부상과 회복, 링·도장·골목. 연출: 타격 순간의 정지 컷과 충격선, 땀과 피, 몸이 꺾이는 각도, 맞은 쪽 얼굴 클로즈업, 연속 공격은 작은 컷을 빠르게 이어서.',
+  },
+  power: {
+    name: { ko: '능력자 배틀', en: 'Superpower battle' },
+    tip: { ko: '저마다 다른 특수 능력을 가진 사람들이 능력의 상성으로 겨루는 액션', en: 'Action where people with different special powers fight through their powers’ matchups' },
+    hints: {
+      open: { ko: '주인공의 능력과 그 규칙(조건, 대가, 약점)을 보여 준다', en: 'Show the hero’s power and its rules (conditions, cost, weakness)' },
+      rise: { ko: '상성이 나쁜 능력자와 만난다. 능력을 응용할 방법을 찾는다', en: 'Meet a power user with a bad matchup. Find new ways to use the power' },
+      peak: { ko: '규칙의 빈틈을 찌르는 머리싸움으로 뒤집는다', en: 'Turn it around with a battle of wits that exploits a loophole in the rules' },
+      end: { ko: '새 능력자나 능력의 기원에 대한 비밀로 끊는다', en: 'Cut on a new power user or a secret about the origin of powers' },
+    },
+    guide: '널리 쓰이는 방식: 일본의 "이능 배틀"처럼 힘의 크기보다 규칙과 상성, 응용이 재미의 중심이다. 규칙을 먼저 공정하게 보여 주어야 반전이 납득된다. 장치: 능력 이름과 발동 조건, 대가와 제약, 상성, 팀 조합. 연출: 능력마다 정해진 색과 효과 모양, 발동 순간의 큰 컷과 이름 글자, 규칙을 설명하는 도식 컷.',
+  },
+  chase: {
+    name: { ko: '추격·카체이스', en: 'Chase & car action' },
+    tip: { ko: '쫓고 쫓기는 추격과 탈출, 차량 액션이 중심인 액션', en: 'Action centered on pursuit, escape and vehicles' },
+    hints: {
+      open: { ko: '쫓기게 되는 이유와 목적지(탈출구)를 분명히 한다', en: 'Make clear why they are chased and where they must reach' },
+      rise: { ko: '추격자가 다가오고 길이 막힌다. 장애물을 기지로 넘는다', en: 'The pursuers close in and roads get blocked. Overcome obstacles with wit' },
+      peak: { ko: '가장 위험한 순간의 아슬아슬한 탈출', en: 'A narrow escape at the most dangerous moment' },
+      end: { ko: '따돌렸다고 생각한 순간 새 추격자를 보여 주고 끊는다', en: 'Just when they think they lost them, reveal a new pursuer, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 거리(얼마나 가까이 왔나)와 시간이 긴장을 만든다. 쫓는 쪽과 쫓기는 쪽을 번갈아 보여 주면 독자가 거리를 느낀다. 장치: 지름길, 막다른 길, 탈것 바꾸기, 시한. 연출: 움직임을 스크롤 방향(아래)에 맞추고, 속도선과 흐린 배경, 백미러·뒤돌아보는 컷으로 거리 표시, 충돌 직전의 정지 컷.',
+  },
   hero: {
     name: { ko: '슈퍼히어로', en: 'Superhero' },
     tip: { ko: '특별한 힘을 가진 영웅이 정체를 숨기고 사람들을 지키는 이야기', en: 'A story of a hero with special powers who hides their identity and protects people' },

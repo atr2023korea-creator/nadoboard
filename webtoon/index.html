@@ -6,15 +6,15 @@
 <title>나도웹툰</title>
 <meta name="description" content="나도보드로 만든 웹툰을 읽는 곳. 나도 할 수 있다, 누구나 할 수 있다.">
 <meta name="author" content="대한민국의 Jihyun Kim">
-<meta name="theme-color" content="#2b5446">
+<meta name="theme-color" content="#3a413e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-/* 디자인: 새벽 밤하늘 — 해 뜨기 전 숲 위 하늘. 별 몇 개(작품), 달빛 노랑 하나, 박하색 강조. 홈페이지 '새벽 이슬'과 한 가족 */
-:root{--bg:#22453a;--bg2:#2b5446;--card:#2e584a;--fg:#f1f7f3;--sub:#b9d3c6;--line:#3f6a5b;--accent:#6fe3be;--accent-fg:#0f2d22;--moon:#fcd27e;--star:rgba(241,247,243,.7);--bubble:#fff;--bubble-line:#15181a;--panel:#2a5043;--tip-bg:#f1f7f3;--tip-fg:#15281f;--tip-head:#0e7a5d;--shadow:rgba(5,20,14,.35);color-scheme:dark}
-:root[data-theme=light]{--bg:#edf4ef;--bg2:#dcebe2;--card:#fff;--fg:#173526;--sub:#4b6b5d;--line:#cfe0d6;--accent:#138a68;--accent-fg:#fff;--moon:#e8a93a;--star:rgba(23,53,38,.18);--bubble:#fff;--bubble-line:#173526;--panel:#e2eee7;--tip-bg:#173526;--tip-fg:#f1f7f3;--tip-head:#7ee0c3;--shadow:rgba(23,53,38,.12);color-scheme:light}
-:root[data-theme=dark]{--bg:#10201a;--bg2:#17302a;--card:#1a3229;--fg:#e6efe8;--sub:#8fb3a1;--line:#26423a;--accent:#2fc79c;--accent-fg:#0b1a15;--moon:#fac775;--star:rgba(230,239,232,.55);--bubble:#f4f6f7;--bubble-line:#f4f6f7;--panel:#1d362d;--tip-bg:#e6efe8;--tip-fg:#10201a;--tip-head:#0e7a5d;--shadow:rgba(0,0,0,.5);color-scheme:dark}
+/* 디자인: 새벽 밤하늘 — 차분한 회색 하늘에 숲빛이 살짝. 별 몇 개(작품), 옅은 달빛 하나, 가라앉은 박하색 강조. 홈페이지 '새벽 이슬'과 한 가족 */
+:root{--bg:#303634;--bg2:#3a413e;--card:#3f4744;--fg:#eef1ef;--sub:#b3bcb7;--line:#4b5450;--accent:#86cdb3;--accent-fg:#17241f;--moon:#e3cf9f;--star:rgba(238,241,239,.45);--bubble:#fff;--bubble-line:#15181a;--panel:#383f3c;--tip-bg:#eef1ef;--tip-fg:#1d2321;--tip-head:#2f7a62;--shadow:rgba(0,0,0,.25);color-scheme:dark}
+:root[data-theme=light]{--bg:#f1f3f2;--bg2:#e5e9e7;--card:#fff;--fg:#1f2623;--sub:#5c6762;--line:#d8dedb;--accent:#3a8a70;--accent-fg:#fff;--moon:#c9a45a;--star:rgba(31,38,35,.14);--bubble:#fff;--bubble-line:#1f2623;--panel:#e9edeb;--tip-bg:#1f2623;--tip-fg:#f1f3f2;--tip-head:#9fdcc6;--shadow:rgba(0,0,0,.1);color-scheme:light}
+:root[data-theme=dark]{--bg:#1a1e1d;--bg2:#212625;--card:#262c2a;--fg:#e5e9e7;--sub:#99a39f;--line:#323937;--accent:#6fbfa3;--accent-fg:#111916;--moon:#d9c48f;--star:rgba(229,233,231,.4);--bubble:#f4f6f7;--bubble-line:#f4f6f7;--panel:#242a28;--tip-bg:#e5e9e7;--tip-fg:#1a1e1d;--tip-head:#2f7a62;--shadow:rgba(0,0,0,.45);color-scheme:dark}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{background:transparent}
@@ -348,7 +348,7 @@ function applyI18n(root = document) {
 function applyTheme() {
   document.documentElement.dataset.theme = S.theme;
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim() || '#2b5446';
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim() || '#3a413e';
 }
 let toastTimer;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2200); }

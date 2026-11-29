@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>나도 웹툰 뷰어</title>
+<!--
+  나도 웹툰 뷰어 — 나도콘티(.ndc) 작품을 웹툰처럼 세로로 읽는 화면 (읽기 전용)
+  만든 사람: 대한민국의 Jihyun Kim · MIT
+  작품 폴더, 작품 zip, .ndc 파일 하나를 연다. 의존성 없음 (zip을 열 때만 JSZip을 cdnjs에서 불러온다)
+-->
+<style>
+:root{
+  --bg:#0f1012;--surface:#1a1c20;--sub:#24272c;--ink:#ecedef;--muted:#9a9ea6;--soft:#3a3e45;--accent:#7cc4ff;--on-accent:#0b1620;
+  --bubble:#fbfbfa;--bubble-ink:#16181b;--narr:#2b2f36;--narr-ink:#e6e7ea;--sfx:#ffd25e;--thought:#e9edf3;
+  --tip-bg:#f3f4f6;--tip-fg:#1b1d21;--tip-head:#0b5fa8;--shadow:rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,select{font:inherit;color:var(--ink);background:var(--sub);border:1px solid var(--soft);border-radius:10px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover,select:hover{border-color:var(--muted)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+[data-tip]{-webkit-touch-callout:none}
+
+/* 위 막대 */
+header.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-left));background:rgba(15,16,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--soft)}
+header.bar .title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.bar select{max-width:42vw}
+
+/* 처음 화면 (열기) */
+#start{max-width:520px;margin:12vh auto 0;padding:0 16px;text-align:center}
+#start h1{font-size:22px;margin:0 0 6px}
+#start p{color:var(--muted);margin:0 0 22px}
+#start .choices{display:flex;flex-direction:column;gap:10px}
+#start .drop{margin-top:18px;border:2px dashed var(--soft);border-radius:14px;padding:18px;color:var(--muted);font-size:13px}
+#start .credit{margin-top:28px;font-size:12px;color:var(--muted)}
+body.dragging #start .drop{border-color:var(--accent);color:var(--ink)}
+
+/* 웹툰 */
+main#strip{max-width:720px;margin:0 auto;padding-bottom:40px}
+.ep-head{text-align:center;padding:36px 16px 28px}
+.ep-head .ep-no{font-size:13px;color:var(--muted)}
+.ep-head h2{margin:2px 0 0;font-size:22px}
+.scene{margin-bottom:96px}
+.scene-label{font-size:12px;color:var(--muted);padding:0 16px 10px;letter-spacing:.02em}
+body:not(.show-ids) .scene-label,body:not(.show-ids) .cut-id{display:none}
+.cut{margin-bottom:28px}
+.cut-id{font-size:11px;color:var(--muted);padding:0 16px 4px}
+.panel img{display:block;width:100%;height:auto;background:#fff}
+.panel.empty{margin:0 12px;min-height:min(70vw,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--soft);border-radius:6px;background:var(--surface);padding:24px 20px;text-align:center}
+.panel.empty .note{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:999px;padding:1px 9px}
+.panel.empty .desc{white-space:pre-line;color:var(--ink);opacity:.85}
+.lines{display:flex;flex-direction:column;gap:10px;padding:14px 16px 0}
+.say{max-width:82%;align-self:flex-start}
+.say.right{align-self:flex-end}
+.say .who{font-size:11px;color:var(--muted);margin:0 10px 2px}
+.say.right .who{text-align:right}
+.bubble{background:var(--bubble);color:var(--bubble-ink);border-radius:20px;padding:10px 16px;white-space:pre-line;position:relative;line-height:1.5}
+.say.thought .bubble{background:var(--thought);border:2px dashed #9aa3b0;border-radius:28px;font-style:italic}
+.say.shout .bubble{font-weight:800;font-size:17px;border-radius:6px;box-shadow:0 0 0 3px var(--bubble-ink) inset}
+.say.whisper .bubble{opacity:.85;font-size:13.5px;border:1.5px dotted #6b7280}
+.say.phone .bubble{border-radius:6px 20px 20px 20px;border:2px solid #6b7280}
+.say.off .bubble{border:2px dashed #6b7280}
+.narr{align-self:stretch;background:var(--narr);color:var(--narr-ink);border-left:3px solid var(--muted);padding:9px 14px;white-space:pre-line;font-size:14px;border-radius:2px}
+.sfx{align-self:center;color:var(--sfx);font-weight:900;font-size:22px;letter-spacing:.06em;transform:rotate(-4deg);text-shadow:2px 2px 0 #000;white-space:pre-line;text-align:center}
+.ep-end{text-align:center;padding:40px 16px 20px;color:var(--muted)}
+.ep-end .nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+
+/* 설정 창 */
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--soft);border-radius:14px;padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 14px;font-size:16px}
+.pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
+.pref-row input[type=checkbox]{width:20px;height:20px;margin-top:2px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px}
+#picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
+#picker-list button{text-align:left}
+
+/* 말풍선 (철칙 1) */
+#tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line;left:0;top:0}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tip-bg);color:var(--tip-fg);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:90}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="title" id="w-title" data-i18n="app.name"></span>
+  <select id="ep-sel" hidden data-tip-key="tip.ep" aria-label=""></select>
+  <button id="b-open" data-i18n="btn.open" data-tip-key="tip.open"></button>
+  <button id="b-prefs" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+</header>
+
+<section id="start">
+  <h1 data-i18n="start.h"></h1>
+  <p data-i18n="start.p"></p>
+  <div class="choices">
+    <button id="b-open-folder" class="primary" data-i18n="btn.openFolder" data-tip-key="tip.openFolder"></button>
+    <button id="b-open-zip" data-i18n="btn.openZip" data-tip-key="tip.openZip"></button>
+  </div>
+  <div class="drop" data-i18n="start.drop"></div>
+  <div class="credit" data-i18n="start.credit"></div>
+</section>
+
+<main id="strip" hidden></main>
+
+<input id="folder-in" type="file" webkitdirectory multiple hidden>
+<input id="zip-in" type="file" accept=".zip,.ndc" hidden>
+
+<dialog id="prefs-dlg">
+  <h3 data-i18n="prefs.h"></h3>
+  <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
+  <label class="pref-row"><input id="p-ids" type="checkbox" data-tip-key="tip.p.ids"><span><span data-i18n="prefs.ids"></span><div class="desc" data-i18n="prefs.idsDesc"></div></span></label>
+  <label class="pref-row"><span style="flex:1"><span data-i18n="prefs.lang"></span><div class="desc" data-i18n="prefs.langDesc"></div></span>
+    <select id="p-lang" data-tip-key="tip.p.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
+  <div class="dlg-actions"><button id="prefs-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="picker">
+  <h3 data-i18n="picker.h"></h3>
+  <div id="picker-list"></div>
+  <div class="dlg-actions"><button id="picker-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
+</dialog>
+
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ================= 화면 문구 (철칙 2: 한국어가 원본, 영어는 번역) ================= */
+const I18N = {
+  ko: {
+    'app.name': '나도 웹툰 뷰어',
+    'btn.open': '열기', 'btn.prefs': '설정', 'btn.close': '닫기', 'btn.cancel': '취소',
+    'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
+    'btn.prev': '← 이전 화', 'btn.next': '다음 화 →', 'btn.top': '맨 위로',
+    'tip.open': '열기\n다른 작품을 열어요. 작품 폴더, 작품 zip, .ndc 파일 하나 중에서 골라요.',
+    'tip.prefs': '설정\n말풍선, 컷 번호, 화면 언어를 바꿔요. 이 브라우저에만 저장돼요.',
+    'tip.ep': '화 고르기 (← →)\n볼 화를 골라요. 키보드 왼쪽·오른쪽 화살표로 앞뒤 화로 넘어가요.',
+    'tip.openFolder': '작품 폴더 고르기\n작품 폴더(대본 .ndc, 작품설정, assets 그림)를 통째로 불러와 모든 화를 볼 수 있어요.',
+    'tip.openZip': '작품 zip 또는 .ndc 파일 고르기\n나도보드에서 저장한 작품 zip이나 대본 파일 하나를 열어요. .ndc 하나만 열면 그림은 빈 칸으로 보여요.',
+    'tip.prev': '이전 화 (←)\n앞 화를 처음부터 봐요.', 'tip.next': '다음 화 (→)\n다음 화를 처음부터 봐요.',
+    'tip.top': '맨 위로\n이 화의 처음으로 올라가요.',
+    'tip.close': '닫기\n설정 창을 닫아요. 바꾼 설정은 바로 저장돼요.', 'tip.cancel': '취소\n고르지 않고 창을 닫아요.',
+    'tip.p.tips': '말풍선 보이기\n버튼에 마우스를 올리거나 길게 누르면 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.',
+    'tip.p.ids': '씬·컷 번호 보이기\n작가가 확인할 때 켜요. 독자처럼 볼 때는 꺼 두세요.',
+    'tip.p.lang': '화면 언어\n뷰어의 버튼과 안내 문구 언어를 바꿔요. 작품 내용은 바뀌지 않아요.',
+    'start.h': '나도 웹툰 뷰어',
+    'start.p': '나도콘티(.ndc) 작품을 웹툰처럼 세로로 읽어요.',
+    'start.drop': '작품 zip이나 .ndc 파일을 여기로 끌어다 놓아도 돼요.',
+    'start.credit': '만든 사람: 대한민국의 Jihyun Kim',
+    'prefs.h': '설정', 'prefs.tips': '말풍선 보이기', 'prefs.tipsDesc': '버튼의 사용법 안내',
+    'prefs.ids': '씬·컷 번호 보이기', 'prefs.idsDesc': '작가 확인용',
+    'prefs.lang': '화면 언어', 'prefs.langDesc': '작품 내용은 그대로',
+    'picker.h': '볼 화 고르기',
+    'ep.label': '{n}화', 'ep.end': '{n}화 끝', 'ep.last': '마지막 화예요',
+    'scene.label': '씬 {n}', 'cut.noImg': '그림 없음',
+    'toast.noFiles': '나도콘티 파일(.ndc)을 찾지 못했어요',
+    'toast.notNdc': '나도콘티(.ndc) 파일이 아니에요 (맨 위 --- 머리말이 없어요)',
+    'toast.zipFail': 'zip을 열지 못했어요 {msg}',
+    'toast.opened': '{title} · {n}개 화를 열었어요',
+    'toast.missing': '그림 {n}개를 찾지 못해 빈 칸으로 보여요',
+    'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
+  },
+  en: {
+    'app.name': 'Nado Webtoon Viewer',
+    'btn.open': 'Open', 'btn.prefs': 'Settings', 'btn.close': 'Close', 'btn.cancel': 'Cancel',
+    'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
+    'btn.prev': '← Previous', 'btn.next': 'Next →', 'btn.top': 'Back to top',
+    'tip.open': 'Open\nOpen another work: a work folder, a work zip, or a single .ndc file.',
+    'tip.prefs': 'Settings\nTooltips, cut numbers and display language. Saved in this browser only.',
+    'tip.ep': 'Choose episode (← →)\nPick the episode to read. The left and right arrow keys move to the previous or next episode.',
+    'tip.openFolder': 'Choose a work folder\nLoads the whole work folder (.ndc scripts, work settings, assets) so you can read every episode.',
+    'tip.openZip': 'Choose a work zip or .ndc file\nOpens a work zip saved from NadoBoard or a single script file. A single .ndc shows pictures as empty panels.',
+    'tip.prev': 'Previous episode (←)\nRead the previous episode from the start.', 'tip.next': 'Next episode (→)\nRead the next episode from the start.',
+    'tip.top': 'Back to top\nGo back to the start of this episode.',
+    'tip.close': 'Close\nCloses settings. Changes are saved right away.', 'tip.cancel': 'Cancel\nCloses without choosing.',
+    'tip.p.tips': 'Show tooltips\nShows how to use a button when you hover or long-press it. Turn off once you know your way around.',
+    'tip.p.ids': 'Show scene and cut numbers\nTurn on when checking your work. Turn off to read like a reader.',
+    'tip.p.lang': 'Display language\nChanges the viewer\'s buttons and messages. The work itself does not change.',
+    'start.h': 'Nado Webtoon Viewer',
+    'start.p': 'Read a NadoConti (.ndc) work as a vertical-scroll webtoon.',
+    'start.drop': 'You can also drag a work zip or .ndc file here.',
+    'start.credit': 'Made by Jihyun Kim, Republic of Korea',
+    'prefs.h': 'Settings', 'prefs.tips': 'Show tooltips', 'prefs.tipsDesc': 'How-to hints on buttons',
+    'prefs.ids': 'Show scene and cut numbers', 'prefs.idsDesc': 'For checking your work',
+    'prefs.lang': 'Display language', 'prefs.langDesc': 'The work itself stays the same',
+    'picker.h': 'Choose an episode',
+    'ep.label': 'Ep. {n}', 'ep.end': 'End of Ep. {n}', 'ep.last': 'This is the last episode',
+    'scene.label': 'Scene {n}', 'cut.noImg': 'No picture',
+    'toast.noFiles': 'No NadoConti (.ndc) files found',
+    'toast.notNdc': 'Not a NadoConti (.ndc) file (no --- front matter at the top)',
+    'toast.zipFail': 'Could not open the zip {msg}',
+    'toast.opened': '{title} · opened {n} episodes',
+    'toast.missing': '{n} pictures were not found and are shown as empty panels',
+    'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
+  },
+};
+
+/* ================= 설정 — 이 브라우저에만 저장. 처음에는 편집기 설정(말풍선·언어)을 따른다 ================= */
+let prefs = { tips: true, lang: 'ko', ids: false };
+try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch { }
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoviewer-prefs') || '{}') }; } catch { }
+if (!I18N[prefs.lang]) prefs.lang = 'ko';
+function savePrefs() { try { localStorage.setItem('nadoviewer-prefs', JSON.stringify(prefs)); } catch { } }
+function t(key, vars) {
+  let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  return s;
+}
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (k === 'class') e.className = v; else if (k.startsWith('data-')) e.setAttribute(k, v); else e[k] = v;
+  for (const k of kids) if (k != null && k !== '') e.append(k);
+  return e;
+}
+function applyI18n() {
+  document.documentElement.lang = prefs.lang;
+  for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll('[data-tip-key]')) { e.dataset.tip = t(e.dataset.tipKey); if (!e.textContent.trim() || e.tagName === 'SELECT') e.setAttribute('aria-label', e.dataset.tip.split('\n')[0]); }
+  document.title = work ? `${work.title} · ${t('app.name')}` : t('app.name');
+  if (work) { $('#w-title').textContent = work.title || t('app.name'); fillEpSel(); renderEp(); }
+}
+let toastTimer = 0;
+function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2600); }
+
+/* ================= .ndc 읽기 =================
+   출처: nadoboard.html의 frontMatter·unescBody·parseItem·parseNdc (2026-11-29, 커밋 b177fb8)를 뷰어에 필요한 만큼 줄여서 복사.
+   레퍼런스·프롬프트는 보이지 않으므로 읽지 않는다. 형식이 바뀌면 함께 고친다 (공용 파일로 빼기: ROADMAP) */
+const HEAD_KEY = {
+  '콘티': 'sketch', 'conti': 'sketch', 'storyboard': 'sketch',
+  '장면': 'scene', 'scene': 'scene',
+  '연출 의도': 'intent', '연출': 'intent', 'intent': 'intent',
+  '대사': 'dialogue', '대사(효과음)': 'dialogue', 'dialogue': 'dialogue',
+  '결과': 'results', 'result': 'results', 'results': 'results',
+};
+const FILE_RE = /\.ndc$/i;
+const IMG_MD_RE = /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))\)/;
+const SETTING_FILES = ['작품설정.md', 'setting.md'];
+function frontMatter(text) {
+  const fm = /^---\n([\s\S]*?)\n---[ \t]*(\n|$)/.exec(text);
+  if (!fm) return null;
+  const meta = {};
+  for (const l of fm[1].split('\n')) {
+    const m = /^(\w+):\s*(.*)$/.exec(l); if (!m) continue;
+    let v = m[2].trim();
+    if (v.startsWith('"')) try { v = JSON.parse(v); } catch { }
+    meta[m[1]] = String(v);
+  }
+  return { meta, body: text.slice(fm[0].length) };
+}
+function unescBody(lines) {
+  lines = [...lines];
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines.map(l => l.startsWith('\\') ? l.slice(1) : l).join('\n');
+}
+// 목록 한 줄의 그림: "- 채택: ![메모](경로)" → { role, path }
+function parseImgItem(l) {
+  const m = /^\s*[-*]\s+(?:([^:：\n]{1,20}?)\s*[:：]\s+)?(.+)$/.exec(l); if (!m) return null;
+  const im = IMG_MD_RE.exec(m[2].trim());
+  return im && im.index === 0 ? { role: (m[1] || '').trim(), path: im[2] || im[3] } : null;
+}
+function parseNdc(text) {
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const fm = frontMatter(text);
+  if (!fm) throw new Error(t('toast.notNdc'));
+  const d = { title: fm.meta.title || '', episode: fm.meta.episode || '', scenes: [] };
+  let scene = null, cut = null, field = null, buf = [];
+  const done = () => {
+    if (!cut || !field) return;
+    if (field === 'results') cut.results = buf.map(parseImgItem).filter(Boolean);
+    else if (field === 'sketch') { const im = IMG_MD_RE.exec(buf.join('\n')); if (im) cut.sketch = im[2] || im[3]; }
+    else cut[field] = unescBody(buf);
+    field = null;
+  };
+  for (const line of fm.body.split('\n')) {
+    let m;
+    if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
+      done(); cut = null;
+      scene = { heading: m[1].replace(/^(씬|scene)\s*\d*\s*[·:\-–]?\s*/i, ''), cuts: [] };
+      d.scenes.push(scene); continue;
+    }
+    if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) {
+      done();
+      if (!scene) { scene = { heading: '', cuts: [] }; d.scenes.push(scene); }
+      cut = { sketch: '', scene: '', intent: '', dialogue: '', results: [] }; scene.cuts.push(cut); continue;
+    }
+    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(); field = HEAD_KEY[m[1].toLowerCase()] || null; buf = []; continue; }
+    if (/^\s*<!--.*-->\s*$/.test(line)) continue;
+    if (field) buf.push(line);
+  }
+  done();
+  d.scenes = d.scenes.filter(s => s.cuts.length);
+  return d;
+}
+
+/* ================= 보여 줄 것 고르기 ================= */
+// 컷 그림: 결과에서 채택한 그림 → 콘티 그림 → 없음
+function cutImage(c) {
+  const pick = c.results.find(r => /^(채택|adopted|chosen|final)$/i.test(r.role));
+  return pick?.path || c.sketch || '';
+}
+// 대사 한 줄 → 말풍선 종류. "민수(속마음): …", "효과음: …", "나레이션: …"
+const KINDS = [['thought', /속마음|생각|독백|thought|inner/i], ['shout', /외침|고함|shout|yell/i], ['whisper', /속삭임|whisper/i], ['phone', /전화|phone/i], ['off', /화면\s*밖|off/i]];
+function parseLine(line) {
+  const m = /^\s*([^:：]{1,30}?)\s*[:：]\s*(.*)$/.exec(line);
+  if (!m) return { type: 'narr', text: line.trim() };
+  const [, head, text] = m;
+  if (/^(효과음|sfx|sound)$/i.test(head)) return { type: 'sfx', text };
+  if (/^(나레이션|내레이션|narration|narrator)$/i.test(head)) return { type: 'narr', text };
+  const k = /^(.*?)\s*[(（]\s*([^)）]*)\s*[)）]$/.exec(head);
+  const who = k ? k[1] : head, kind = k ? (KINDS.find(([, re]) => re.test(k[2]))?.[0] || '') : '';
+  return { type: 'say', who, kind, text };
+}
+
+/* ================= 작품 열기 (폴더, zip, .ndc 하나 공통: 경로 → 파일) ================= */
+let work = null;   // { title, eps: [{ name, doc }], files: Map }
+let cur = 0;
+const urls = new Map();
+function readText(b) {
+  if (typeof b === 'string') return Promise.resolve(b);
+  if (b.text) return b.text();
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(b); });
+}
+function srcOf(path) {
+  if (!path) return '';
+  if (/^https?:/i.test(path)) return path;
+  let p = path; try { p = decodeURI(path); } catch { }
+  p = p.replace(/^\.\//, '');
+  if (urls.has(p)) return urls.get(p);
+  const b = work.files.get(p);
+  const u = b ? URL.createObjectURL(b) : '';
+  urls.set(p, u); return u;
+}
+const epNum = d => parseFloat(d.episode);
+async function openFiles(map) {
+  const names = [...map.keys()].filter(k => !k.includes('/') && FILE_RE.test(k));
+  if (!names.length) { toast(t('toast.noFiles')); return false; }
+  const eps = [];
+  let err = '';
+  for (const name of names) { try { eps.push({ name, doc: parseNdc(await readText(map.get(name))) }); } catch (e) { err = e.message; } }
+  if (!eps.length) { toast(err || t('toast.noFiles')); return false; }
+  eps.sort((a, b) => (epNum(a.doc) - epNum(b.doc)) || a.name.localeCompare(b.name, 'ko', { numeric: true }));
+  const sf = SETTING_FILES.find(f => map.has(f));
+  let title = eps[0].doc.title;
+  if (!title && sf) title = frontMatter((await readText(map.get(sf))).replace(/\r\n?/g, '\n'))?.meta.title || '';
+  for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+  urls.clear();
+  work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map };
+  $('#start').hidden = true; $('#strip').hidden = false; $('#ep-sel').hidden = eps.length < 2;
+  $('#w-title').textContent = work.title;
+  document.title = `${work.title} · ${t('app.name')}`;
+  fillEpSel();
+  showEp(0);
+  const missing = eps.reduce((n, e) => n + e.doc.scenes.reduce((m, s) => m + s.cuts.filter(c => cutImage(c) && !srcOf(cutImage(c))).length, 0), 0);
+  toast(t('toast.opened', { title: work.title, n: eps.length }) + (missing ? ' · ' + t('toast.missing', { n: missing }) : ''));
+  return true;
+}
+// 모든 경로가 같은 맨 위 폴더 안에 있으면 그 폴더 이름을 떼어 낸다 (nadoboard.html의 stripTop과 같음)
+function stripTop(entries) {
+  const firsts = new Set(entries.map(([p]) => p.split('/')[0]));
+  const strip = firsts.size === 1 && entries.every(([p]) => p.includes('/'));
+  return new Map(entries.map(([p, b]) => [strip ? p.slice(p.indexOf('/') + 1) : p, b]));
+}
+let zipLibP = null;
+function loadZipLib() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  return zipLibP || (zipLibP = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    sc.onload = () => res(window.JSZip);
+    sc.onerror = () => { zipLibP = null; rej(new Error('JSZip')); };
+    document.head.append(sc);
+  }));
+}
+async function openPicked(file) {
+  if (FILE_RE.test(file.name)) return openFiles(new Map([[file.name, file]]));
+  try {
+    const z = await (await loadZipLib()).loadAsync(file);
+    const entries = [];
+    for (const e of Object.values(z.files)) if (!e.dir && !e.name.startsWith('__MACOSX/')) entries.push([e.name, await e.async('blob')]);
+    return openFiles(stripTop(entries));
+  } catch (e) { toast(t('toast.zipFail', { msg: e.message })); return false; }
+}
+
+/* ================= 그리기 ================= */
+function epLabel(e) { return t('ep.label', { n: e.doc.episode || work.eps.indexOf(e) + 1 }); }
+function fillEpSel() {
+  const s = $('#ep-sel');
+  s.replaceChildren(...work.eps.map((e, i) => el('option', { value: String(i) }, epLabel(e))));
+  s.value = String(cur);
+}
+function renderLines(text) {
+  const box = el('div', { class: 'lines' });
+  const speakers = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    const p = parseLine(line);
+    if (p.type === 'sfx') box.append(el('div', { class: 'sfx' }, p.text));
+    else if (p.type === 'narr') box.append(el('div', { class: 'narr' }, p.text));
+    else {
+      // 처음 나온 사람은 왼쪽, 두 번째 사람은 오른쪽 … 번갈아
+      if (!speakers.includes(p.who)) speakers.push(p.who);
+      const side = speakers.indexOf(p.who) % 2 ? ' right' : '';
+      box.append(el('div', { class: `say${side}${p.kind ? ' ' + p.kind : ''}` }, el('div', { class: 'who' }, p.who), el('div', { class: 'bubble' }, p.text)));
+    }
+  }
+  return box.children.length ? box : null;
+}
+function renderCut(c, id) {
+  const path = cutImage(c), src = srcOf(path);
+  const panel = el('div', { class: 'panel' + (src ? '' : ' empty') });
+  if (src) panel.append(el('img', { src, alt: c.scene || id, loading: 'lazy', decoding: 'async' }));
+  else panel.append(el('span', { class: 'note' }, t('cut.noImg')), c.scene ? el('div', { class: 'desc' }, c.scene) : null);
+  return el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, c.dialogue.trim() ? renderLines(c.dialogue) : null);
+}
+function navBtn(key, tip, on, cls = '') { const b = el('button', { type: 'button', class: cls, 'data-tip-key': tip, 'data-tip': t(tip) }, t(key)); b.onclick = on; return b; }
+function renderEp() {
+  const e = work.eps[cur], d = e.doc, strip = $('#strip');
+  const n = e.doc.episode || cur + 1;
+  strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title)));
+  d.scenes.forEach((s, si) => {
+    const sec = el('div', { class: 'scene' }, el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : '')));
+    s.cuts.forEach((c, ci) => sec.append(renderCut(c, `${si + 1}-${ci + 1}`)));
+    strip.append(sec);
+  });
+  const nav = el('div', { class: 'nav' });
+  if (cur > 0) nav.append(navBtn('btn.prev', 'tip.prev', () => showEp(cur - 1)));
+  nav.append(navBtn('btn.top', 'tip.top', () => scrollTo(0, 0)));
+  if (cur < work.eps.length - 1) nav.append(navBtn('btn.next', 'tip.next', () => showEp(cur + 1), 'primary'));
+  strip.append(el('div', { class: 'ep-end' }, el('div', {}, t('ep.end', { n })), cur === work.eps.length - 1 && work.eps.length > 1 ? el('div', {}, t('ep.last')) : null, nav));
+}
+function showEp(i) {
+  if (!work || i < 0 || i >= work.eps.length) return;
+  cur = i; $('#ep-sel').value = String(i);
+  renderEp(); scrollTo(0, 0);
+}
+
+/* ================= 버튼 ================= */
+$('#b-open').onclick = () => { $('#start').hidden ? $('#zip-in').click() : $('#b-open-folder').focus(); };
+$('#b-open-folder').onclick = () => $('#folder-in').click();
+$('#b-open-zip').onclick = () => $('#zip-in').click();
+$('#folder-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(stripTop(fs.map(f => [f.webkitRelativePath || f.name, f]))); };
+$('#zip-in').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPicked(f); };
+$('#ep-sel').onchange = e => showEp(+e.target.value);
+$('#b-prefs').onclick = () => { $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-lang').value = prefs.lang; $('#prefs-dlg').showModal(); };
+$('#prefs-close').onclick = () => $('#prefs-dlg').close();
+$('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
+$('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); document.body.classList.toggle('show-ids', prefs.ids); };
+$('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
+document.addEventListener('keydown', e => {
+  if (!work || e.target.closest?.('select,input,dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') showEp(cur - 1);
+  else if (e.key === 'ArrowRight') showEp(cur + 1);
+});
+// 끌어다 놓기: zip 또는 .ndc 파일
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dragging'); const f = e.dataTransfer?.files?.[0]; if (f) openPicked(f); });
+
+/* ================= 말풍선 (철칙 1, nadoboard.html과 같은 방식) ================= */
+const tipEl = $('#tip');
+let tipTarget = null, tipTimer = 0;
+function showTip(target) {
+  const text = target.dataset.tip;
+  if (!prefs.tips || !text) return;
+  const [head, ...rest] = text.split('\n');
+  tipEl.replaceChildren(el('b', {}, head), rest.join('\n'));
+  tipEl.classList.add('show');
+  const r = target.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  const x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8);
+  let y = r.bottom + 8;
+  if (y + th > innerHeight - 8) y = r.top - th - 8;
+  tipEl.style.left = x + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { clearTimeout(tipTimer); tipTarget = null; tipEl.classList.remove('show'); }
+function queueTip(target) { if (target === tipTarget) return; hideTip(); tipTarget = target; tipTimer = setTimeout(() => showTip(target), 350); }
+// 휴대폰: 길게 누르면(0.5초) 말풍선. 그때는 버튼이 눌리지 않는다
+let lastTouch = 0, pressTimer = 0, pressShown = false;
+const touchedRecently = () => Date.now() - lastTouch < 1000;
+document.addEventListener('touchstart', e => {
+  lastTouch = Date.now(); clearTimeout(pressTimer); pressShown = false; hideTip();
+  const tg = e.target.closest?.('[data-tip]');
+  if (tg && prefs.tips) pressTimer = setTimeout(() => { pressShown = true; tipTarget = tg; showTip(tg); }, 500);
+}, { passive: true });
+document.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
+document.addEventListener('touchcancel', () => clearTimeout(pressTimer));
+document.addEventListener('touchend', e => {
+  lastTouch = Date.now(); clearTimeout(pressTimer);
+  if (pressShown) { e.preventDefault(); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2500); }
+});
+document.addEventListener('click', e => { if (pressShown && Date.now() - lastTouch < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('contextmenu', e => { if (pressShown) e.preventDefault(); });
+document.addEventListener('mouseover', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('mousedown', () => { if (!touchedRecently()) hideTip(); });
+document.addEventListener('scroll', hideTip, true);
+
+document.body.classList.toggle('show-ids', prefs.ids);
+applyI18n();
+</script>
+</body>
+</html>

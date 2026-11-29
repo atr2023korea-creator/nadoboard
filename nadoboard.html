@@ -54,6 +54,11 @@ input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px so
 #sheet-prev{display:block;max-width:100%;max-height:220px;margin:0 auto 10px;object-fit:contain;background:var(--img);border-radius:6px}
 #sheet-who{margin-bottom:10px}
 #sheet-new{width:100%}
+.balloons{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.balloon{border:1px solid var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:stretch;background:var(--surface)}
+.balloon img{width:100%;height:80px;object-fit:fill;background:var(--img);border-radius:6px;padding:8px}
+.balloon .bname{font-size:13px;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.balloon .ref-meta{justify-content:center}
 #style-dlg{width:min(640px,94vw)}
 #style-dlg h4{margin:12px 0 6px;font-size:13px}
 #style-dlg .chips{max-height:180px;overflow:auto}
@@ -251,6 +256,7 @@ body.drawing{overflow:hidden}
       <div class="set-block"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
     </div>
     <div class="set-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button></div>
+    <div class="set-block" id="s-balloon-block" style="margin-top:16px"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
   </section>
 
   <div class="sheet">
@@ -510,6 +516,12 @@ const I18N = {
     'char.name.ph': '이름', 'char.look.ph': '외모: 20대 남성, 짧은 검은 머리, 둥근 안경', 'char.voice.ph': '말투: 소심하지만 끈기 있음',
     'char.memo.ph': '그 밖의 설정 (성격, 관계, 비밀…)', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
     'btn.addstyle': '+ 그림체 샘플', 'btn.addcharimg': '+ 캐릭터 그림',
+    'set.balloons': '말풍선 붓', 'set.balloons.desc': '직접 그린 말풍선 모양이에요. 웹툰 뷰어에서 말풍선 모양을 고를 때 이 이름으로 골라 써요.',
+    'btn.addBalloon': '+ 말풍선 만들기',
+    'tip.addBalloon': '말풍선 만들기\n말풍선 테두리를 손으로 그려서 나만의 말풍선 붓을 만들어요. 웹툰 뷰어에서 글 길이에 맞춰 늘어나는 말풍선으로 쓸 수 있어요.',
+    'tip.balloonEdit': '고쳐 그리기\n이 말풍선을 다시 열어 고쳐요.', 'tip.balloonDel': '지우기\n이 말풍선 붓을 지워요. 지우기 전에 한 번 더 물어봐요.',
+    'confirm.balloonDel': "'{name}' 말풍선 붓을 지울까요?",
+    'balloon.h': '말풍선 만들기', 'balloon.hint': '테두리를 그리고 이름을 쓴 뒤 [완료]를 누르세요', 'toast.balloon': '말풍선 붓을 넣었어요: {name}',
     'tip.char.del': '캐릭터 지우기\n이 캐릭터 카드를 지워요. 지우기 전에 한 번 더 물어봐요.',
     'confirm.char.del': "'{name}' 캐릭터를 지울까요?",
     'th.cut': '컷', 'th.scene': '장면', 'th.intent': '연출 의도', 'th.dialogue': '대사(효과음)', 'th.refs': '레퍼런스',
@@ -741,6 +753,12 @@ const I18N = {
     'char.name.ph': 'Name', 'char.look.ph': 'Look: man in his 20s, short black hair, round glasses', 'char.voice.ph': 'Voice: timid but persistent',
     'char.memo.ph': 'Other notes (personality, relationships, secrets…)', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
     'btn.addstyle': '+ Style sample', 'btn.addcharimg': '+ Character image',
+    'set.balloons': 'Balloon brushes', 'set.balloons.desc': 'Balloon shapes you drew yourself. In the webtoon viewer, pick them by name when choosing a balloon shape.',
+    'btn.addBalloon': '+ Make a balloon',
+    'tip.addBalloon': 'Make a balloon\nDraw a balloon outline by hand to make your own balloon brush. In the webtoon viewer it becomes a balloon that stretches to fit the text.',
+    'tip.balloonEdit': 'Redraw\nReopens this balloon to edit it.', 'tip.balloonDel': 'Delete\nDeletes this balloon brush. Asks once more before deleting.',
+    'confirm.balloonDel': "Delete the balloon brush '{name}'?",
+    'balloon.h': 'Make a balloon', 'balloon.hint': 'Draw the outline, enter a name, then press [Done]', 'toast.balloon': 'Added the balloon brush: {name}',
     'tip.char.del': 'Delete character\nDeletes this character card. Asks once more before deleting.',
     'confirm.char.del': "Delete the character '{name}'?",
     'th.cut': 'Cut', 'th.scene': 'Scene', 'th.intent': 'Intent', 'th.dialogue': 'Dialogue (SFX)', 'th.refs': 'References',
@@ -910,14 +928,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -999,8 +1017,9 @@ function toast(msg) { const x = $('#toast'); x.textContent = msg; x.classList.ad
 */
 function newDoc() { return { title: '', episode: '1', author: '', scenes: [newScene()] }; }
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
-function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [] }; }
+// extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
+function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
+function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
@@ -1023,11 +1042,12 @@ function allImgs() {
   const owners = new Map();
   for (const ch of setting.characters) for (const r of ch.sheets || []) { if (!owners.has(r.img)) owners.set(r.img, []); owners.get(r.img).push(ch.name || w.noname); }
   for (const [img, names] of owners) out.push([img, `${w.charPrefix}_${names.join('_')}_${w.sheet}`]);
+  for (const b of setting.balloons || []) out.push([b.img, `${w.balloonPrefix}_${b.name || w.noname}`]);
   for (const ch of setting.characters) for (const r of ch.refs) out.push([r.img, `${w.charPrefix}_${ch.name || w.noname}`]);
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim()); }
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
@@ -1097,6 +1117,7 @@ function serialize() {
       // 칸 앞에는 빈 줄을 두지 않는다 (철칙 3: 토큰 최소). 그림 설명은 칸 제목과 겹치면 비운다
       if (c.sketch) out.push(`#### ${w.sketch}`, mdImg('', c.sketch.path));
       for (const [key, word] of FIELDS) if (c[key].trim()) out.push(`#### ${w[word]}`, escBody(c[key]));
+      for (const x of c.extra || []) out.push(`#### ${x.head}`, ...x.lines);
       if (c.refs.length) out.push(`#### ${w.refs}`, ...c.refs.map(itemLine));
       if (c.prompt.trim()) out.push(`#### ${w.prompt}`, escBody(c.prompt));
       if (c.results.length) out.push(`#### ${w.results}`, ...c.results.map(r => itemLine({ ...r, kind: 'image' })));
@@ -1116,6 +1137,7 @@ function parseNdc(text) {
     if (field === 'refs') cut.refs = buf.map(parseItem).filter(Boolean);
     else if (field === 'results') cut.results = buf.map(parseItem).filter(r => r && r.kind === 'image').map(r => ({ img: r.img, role: r.role, note: /(결과|results?)$/i.test(r.note) ? '' : r.note }));
     else if (field === 'sketch') { const im = IMG_MD_RE.exec(buf.join('\n')); if (im) cut.sketch = imgFromUrl(im[2] || im[3]); }
+    else if (field === 'extra') { const lines = [...buf]; while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); cut.extra[cut.extra.length - 1].lines = lines; }
     else cut[field] = unescBody(buf);
     field = null;
   };
@@ -1131,7 +1153,12 @@ function parseNdc(text) {
       if (!scene) { scene = { heading: '', cuts: [] }; d.scenes.push(scene); }
       cut = newCut(); scene.cuts.push(cut); continue;
     }
-    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(); field = HEAD_KEY[m[1].toLowerCase()] || null; buf = []; continue; }
+    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) {
+      done(); buf = [];
+      field = HEAD_KEY[m[1].toLowerCase()] || 'extra';
+      if (field === 'extra') cut.extra.push({ head: m[1], lines: [] });
+      continue;
+    }
     if (/^\s*<!--.*-->\s*$/.test(line)) continue;
     if (field) buf.push(line);
   }
@@ -1168,6 +1195,7 @@ function serializeSetting() {
       if (ch.memo.trim()) out.push(escBody(ch.memo));
     }
   }
+  if (s.balloons?.length) out.push('', `## ${w.balloons}`, ...s.balloons.map(b => itemLine({ kind: 'image', role: balloonName(b.name) || w.noname, img: b.img, note: '' })));
   return out.join('\n') + '\n';
 }
 // 파일의 장르·독자층 이름(한국어·영어 모두)을 키로
@@ -1184,6 +1212,7 @@ function parseSetting(text) {
     if (sec === 'synopsis') s.synopsis = unescBody(lines);
     else if (sec === 'style') { s.style = unescBody(rest); s.styleRefs = items.map(r => ({ img: r.img, role: r.role, note: r.note })); }
     else if (sec === 'world') s.world = unescBody(rest);
+    else if (sec === 'balloons') s.balloons = items.map(r => ({ name: r.role, img: r.img }));
     else if (sec === 'taste') for (const l of lines) {
       const m = /^\s*[-*]\s+([^:：]+?)\s*[:：]\s*(.*)$/.exec(l); if (!m) continue;
       const k = m[1].toLowerCase(), v = m[2].trim();
@@ -1208,7 +1237,7 @@ function parseSetting(text) {
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
       flush(); ch = null;
       const h = m[1].toLowerCase();
-      sec = /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
+      sec = /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /말풍선|balloon/.test(h) ? 'balloons' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
       continue;
     }
     if (sec === 'chars' && (m = /^###[ \t]+(.*?)\s*$/.exec(line))) { flush(); ch = newChar(m[1]); s.characters.push(ch); continue; }
@@ -1467,7 +1496,20 @@ function applyStatic() {
 }
 
 /* ================= 화면: 작품 설정 ================= */
+// 말풍선 이름: 파일의 '- 이름: ![](경로)' 꼬리표로 쓰므로 쌍점·줄바꿈은 빼고 20자까지
+const balloonName = n => String(n || '').replace(/[:：\n]/g, ' ').trim().slice(0, 20);
+function renderBalloons() {
+  const box = $('#s-balloons'); if (!box) return;
+  $('#s-balloon-block').hidden = !canDraw() && !(setting.balloons || []).length;
+  $('#b-addballoon').hidden = !canDraw();
+  box.replaceChildren(...(setting.balloons || []).map((b, i) => el('div', { class: 'balloon' },
+    imgView(b.img, b.name), el('div', { class: 'bname' }, b.name || t('noname')),
+    el('div', { class: 'ref-meta' },
+      ...(canDraw() ? [btn('✎', t('tip.balloonEdit'), () => openBalloon(b), 'small')] : []),
+      btn('✕', t('tip.balloonDel'), async () => { if (await ask(t('confirm.balloonDel', { name: b.name || t('noname') }))) { setting.balloons.splice(i, 1); renderBalloons(); touch(); } }, 'small')))));
+}
 function renderSetting() {
+  renderBalloons();
   $('#s-synopsis').value = setting.synopsis; $('#s-style').value = setting.style; $('#s-world').value = setting.world;
   $('#s-style-refs').replaceChildren(imgList(setting.styleRefs, { addLabel: t('btn.addstyle') }));
   const box = $('#s-chars'); box.innerHTML = '';
@@ -2882,7 +2924,7 @@ async function openCheck() {
   - 주고받는 말: draw.html의 주석 참고. 다 그린 그림(PNG)은 이 컷의 콘티가 된다 (저장할 때 assets/에 그림 파일로).
   - 아티팩트(Claude 안)에는 아직 draw.html이 없어서 그리기 버튼을 숨긴다.
 */
-const DRAW_URL = { draw: 'draw.html', pen: 'pen.html' };
+const DRAW_URL = { draw: 'draw.html', pen: 'pen.html', balloon: 'balloon.html' };
 let drawJob = null;
 function canDraw() { return !window.claude; }
 // 나도그림(.ndx, NDX-SPEC.md): 파일은 zip, 화면과 Claude에게는 미리보기(mergedimage.png)를 쓴다
@@ -2918,6 +2960,17 @@ function openDraw(cut, td, id, kind = 'draw') {
   $('#draw-wrap').hidden = false;
   document.body.classList.add('drawing');
 }
+function openBalloon(b) {
+  hideTip(); closeDraw();
+  const frame = el('iframe', { src: `${DRAW_URL.balloon}?lang=${prefs.lang}`, title: t('balloon.h') });
+  drawJob = { kind: 'balloon', balloon: b || null, frame };
+  $('#draw-title').textContent = t('balloon.h');
+  $('#draw-hint').textContent = t('balloon.hint');
+  $('#draw-box').replaceChildren(frame);
+  $('#draw-wrap').hidden = false;
+  document.body.classList.add('drawing');
+}
+const SVG_MIME = 'image/svg+xml';
 function closeDraw() {
   if (!drawJob) return;
   drawJob = null;
@@ -2928,6 +2981,22 @@ function closeDraw() {
 window.addEventListener('message', async e => {
   const job = drawJob;
   if (!job || !e.data || e.source !== job.frame.contentWindow) return;
+  if (job.kind === 'balloon') {
+    if (e.data.type === 'nado-draw-ready') {
+      const blob = job.balloon ? await imgBlob(job.balloon.img) : null;
+      job.frame.contentWindow.postMessage({ type: 'nado-balloon-open', svg: blob ? await blob.text() : null, name: job.balloon?.name || '' }, '*');
+    } else if (e.data.type === 'nado-balloon-done' && e.data.svg) {
+      closeDraw();
+      const img = imgFromBlob(new Blob([e.data.svg], { type: SVG_MIME })), name = balloonName(e.data.name);
+      setting.balloons = setting.balloons || [];
+      if (job.balloon && setting.balloons.includes(job.balloon)) Object.assign(job.balloon, { img, name });
+      else setting.balloons.push({ name, img });
+      $('#setting').hidden = false; $('#b-setting').classList.add('on');
+      renderBalloons(); touch();
+      toast(t('toast.balloon', { name }));
+    }
+    return;
+  }
   if (e.data.type === 'nado-draw-ready') {
     const sk = job.cut.sketch, ndx = job.kind === 'pen' && isNdx(sk) ? (sk.blob || sk.file || null) : null;
     job.frame.contentWindow.postMessage({ type: 'nado-draw-open', ndx, image: ndx ? null : await imgBlob(sk), width: 800, height: 1000, layer: W().sketch }, '*');
@@ -3066,6 +3135,7 @@ async function sendFb() {
 }
 $('#b-fb').onclick = openFb;
 $('#b-sheet').onclick = () => pickImage(openSheetIn);
+$('#b-addballoon').onclick = () => openBalloon(null);
 $('#style-send').onclick = sendStyle;
 $('#style-close').onclick = endStyle;
 $('#style-keep').onclick = endStyle;

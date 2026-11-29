@@ -117,8 +117,13 @@ body.chrome-off .rbar.bot{transform:translateY(110%)}
 .nextcard small{color:var(--accent);font-weight:700;font-size:12px}
 .nextcard .go{font-size:26px;color:var(--sub)}
 /* 자동 스크롤 조절판 */
-.autoctl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));z-index:25;display:none;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 6px 20px var(--shadow);width:min(440px,calc(100vw - 24px));transition:bottom .2s}
+.autoctl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));z-index:25;display:none;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 8px 6px;box-shadow:0 6px 20px var(--shadow);width:min(440px,calc(100vw - 24px));transition:bottom .2s}
 body.automode .autoctl{display:flex}
+body.automode .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+.autoctl .row{display:flex;align-items:center;gap:2px}
+.autoctl .opts{justify-content:space-around;gap:10px;border-top:1px solid var(--line);padding-top:5px;flex-wrap:wrap}
+.autoctl .opt{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--fg);cursor:pointer}
+.autoctl .opt input{accent-color:var(--accent);width:16px;height:16px;margin:0}
 body.chrome-off .autoctl{bottom:calc(12px + env(safe-area-inset-bottom))}
 .autoctl .play{background:var(--accent);color:var(--accent-fg);border-radius:999px;min-width:42px;font-size:15px}
 .autoctl .spd{flex:1;display:flex;flex-direction:column;min-width:0;padding:0 4px}
@@ -185,9 +190,10 @@ const I18N = {
     'set.title': '설정', 'set.lang': '언어', 'set.lang.sub': '화면 글자 언어 (작품 내용은 작가가 쓴 언어 그대로)',
     'set.theme': '화면 밝기', 'set.theme.sub': '어두운 화면은 밤에 읽기 편해요', 'set.theme.auto': '기기 설정 따르기', 'set.theme.light': '밝게', 'set.theme.dark': '어둡게',
     'set.tips': '사용법 말풍선', 'set.tips.sub': '버튼에 마우스를 올리거나 길게 누르면 설명을 보여 줘요',
-    'set.autoNext': '다음 화 자동으로 넘기기', 'set.autoNext.sub': '자동 스크롤로 화 끝까지 가면 3초 뒤 다음 화로 넘어가 계속 내려가요',
+    'set.autoNext': '다음 화 자동으로 넘기기', 'set.autoNext.sub': '자동 스크롤로 화 끝까지 가면 바로 다음 화로 넘어가 계속 내려가요',
+    'auto.next': '다음 화 자동', 'auto.pay': '유료 회차 포인트 결제',
     'set.autoPay': '유료 회차는 포인트로 바로 보기', 'set.autoPay.sub': '켜면 유료 회차를 묻지 않고 포인트로 열어요. 끄면 열 때마다 물어봐요 (유료 회차는 준비 중)',
-    'toast.nextIn': '3초 뒤 다음 화로 넘어가요. 화면을 누르면 멈춰요', 'toast.paidStop': '다음 화는 유료 회차라 멈췄어요. 포인트 자동 결제는 설정에서 켤 수 있어요',
+    'toast.paidStop': '다음 화는 유료 회차라 멈췄어요. 포인트 자동 결제는 설정에서 켤 수 있어요',
     'tip.autoNext': '다음 화 자동으로 넘기기\n자동 스크롤로 끝까지 읽으면 다음 화로 넘어가 이어서 내려가요.',
     'tip.autoPay': '유료 회차 포인트로 바로 보기\n켜면 유료 회차를 묻지 않고 포인트로 열어요. 끄면 열 때마다 확인해요.',
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요', 'toast.auto': '자동 스크롤: 속도는 아래 막대로, 화면을 누르면 멈춰요',
@@ -220,7 +226,7 @@ const I18N = {
     'tip.fav': '관심 웹툰\n누르면 홈의 "관심 웹툰"에 모아 둬요. 한 번 더 누르면 빼요.',
     'tip.tabAll': '전체\n올라온 모든 작품을 보여 줘요.', 'tip.tabDone': '완결\n끝까지 다 올라온 작품만 보여 줘요.',
     'tip.tabDay': '{d}요일\n{d}요일에 새 화가 올라오는 작품을 보여 줘요.',
-    'tip.speed': '자동 스크롤 속도 (- +)\n막대를 밀어 1(느리게)~10(빠르게)으로 바꿔요. 내려가는 중에도 바로 바뀌어요.',
+    'tip.speed': '자동 스크롤 속도 (- +)\n막대를 밀어 1(느리게)~10(아주 빠르게)으로 바꿔요. 한 칸마다 약 1.5배 빨라지고, 내려가는 중에도 바로 바뀌어요.',
     'tip.play': '자동 스크롤 시작 (스페이스)\n화면이 저절로 천천히 내려가요.',
     'tip.pause': '자동 스크롤 멈춤 (스페이스)\n잠깐 멈춰요. 화면을 눌러도 멈춰요.',
     'tip.autoClose': '자동 스크롤 끄기 (Esc)\n조절판을 닫고 손으로 내려 읽어요.',
@@ -236,9 +242,10 @@ const I18N = {
     'set.title': 'Settings', 'set.lang': 'Language', 'set.lang.sub': 'Interface language (stories stay in the author\'s language)',
     'set.theme': 'Brightness', 'set.theme.sub': 'Dark mode is easier at night', 'set.theme.auto': 'Follow device', 'set.theme.light': 'Light', 'set.theme.dark': 'Dark',
     'set.tips': 'Help tooltips', 'set.tips.sub': 'Hover or long-press a button to see what it does',
-    'set.autoNext': 'Go to next episode automatically', 'set.autoNext.sub': 'When auto-scroll reaches the end, move to the next episode after 3 seconds and keep scrolling',
+    'set.autoNext': 'Go to next episode automatically', 'set.autoNext.sub': 'When auto-scroll reaches the end, go straight to the next episode and keep scrolling',
+    'auto.next': 'Auto next episode', 'auto.pay': 'Pay paid episodes with points',
     'set.autoPay': 'Unlock paid episodes with points', 'set.autoPay.sub': 'On: open paid episodes with points without asking. Off: ask every time (paid episodes coming soon)',
-    'toast.nextIn': 'Next episode in 3 seconds. Tap the screen to stop', 'toast.paidStop': 'Stopped: the next episode is paid. You can turn on paying with points in Settings',
+    'toast.paidStop': 'Stopped: the next episode is paid. You can turn on paying with points in Settings',
     'tip.autoNext': 'Go to next episode automatically\nAfter auto-scrolling to the end, open the next episode and keep scrolling.',
     'tip.autoPay': 'Unlock paid episodes with points\nOn: open paid episodes with points without asking. Off: confirm each time.',
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings', 'toast.auto': 'Auto-scroll: set speed with the bar, tap the screen to pause',
@@ -271,7 +278,7 @@ const I18N = {
     'tip.fav': 'Favorite\nKeep this series in "My favorites" on Home. Tap again to remove.',
     'tip.tabAll': 'All\nShow every series.', 'tip.tabDone': 'Completed\nShow only finished series.',
     'tip.tabDay': '{d}\nShow series that update on {d}.',
-    'tip.speed': 'Auto-scroll speed (- +)\nSlide from 1 (slow) to 10 (fast). Changes apply while scrolling.',
+    'tip.speed': 'Auto-scroll speed (- +)\nSlide from 1 (slow) to 10 (very fast). Each step is about 1.5× faster, and changes apply while scrolling.',
     'tip.play': 'Start auto-scroll (Space)\nThe page scrolls down slowly by itself.',
     'tip.pause': 'Pause auto-scroll (Space)\nPause for a moment. Tapping the screen also pauses.',
     'tip.autoClose': 'Turn off auto-scroll (Esc)\nClose the controls and scroll by hand.',
@@ -407,7 +414,8 @@ document.addEventListener('touchstart', e => {
 // ── 화면 그리기 (주소: # 홈, #<id> 작품, #<id>--<화> 읽기 — 영어·숫자·- 만 써서 어디서나 그대로 전달되게) ──
 const H = { work: id => '#' + id, ep: (id, n) => '#' + id + '--' + n };
 let stopReader = () => {};
-let carryAuto = false;   // 다음 화로 자동으로 넘어왔으면 거기서도 자동 스크롤을 이어 간다
+let carryAuto = false;
+const pxPerSec = v => Math.round(40 * Math.pow(1.445, v - 1));   // 다음 화로 자동으로 넘어왔으면 거기서도 자동 스크롤을 이어 간다
 async function route() {
   stopReader(); stopReader = () => {};
   hideTip();
@@ -551,13 +559,23 @@ async function renderReader(id, n) {
   const slider = el('input', { type: 'range', id: 'auto-speed', min: 1, max: 10, step: 1, value: S.speed, 'data-tip-key': 'tip.speed', 'aria-label': t('auto.speed') });
   const speedOut = el('output', { for: 'auto-speed' }, S.speed);
   const playBtn = el('button', { class: 'ib play', id: 'b-play', 'data-tip-key': 'tip.play', onclick: e => { e.stopPropagation(); toggleAuto(); } }, '▶');
+  const optBox = (id, key, tip, label) => {
+    const c = el('input', { type: 'checkbox', id, 'data-tip-key': tip });
+    c.checked = S[key];
+    c.addEventListener('change', () => { S[key] = c.checked; save(); });
+    return el('label', { class: 'opt', for: id }, c, t(label));
+  };
   const ctl = el('div', { class: 'autoctl', role: 'group', 'aria-label': t('btn.auto') },
+    el('div', { class: 'row' },
     playBtn,
     el('button', { class: 'ib', 'data-tip-key': 'tip.slower', onclick: e => { e.stopPropagation(); setSpeed(S.speed - 1); } }, '−'),
     el('label', { class: 'spd' }, el('small', {}, t('auto.speed')), slider),
     el('button', { class: 'ib', 'data-tip-key': 'tip.faster', onclick: e => { e.stopPropagation(); setSpeed(S.speed + 1); } }, '+'),
     speedOut,
-    el('button', { class: 'ib', 'data-tip-key': 'tip.autoClose', onclick: e => { e.stopPropagation(); closeAuto(); } }, '✕'));
+    el('button', { class: 'ib', 'data-tip-key': 'tip.autoClose', onclick: e => { e.stopPropagation(); closeAuto(); } }, '✕')),
+    el('div', { class: 'row opts' },
+      optBox('c-autonext', 'autoNext', 'tip.autoNext', 'auto.next'),
+      optBox('c-autopay', 'autoPay', 'tip.autoPay', 'auto.pay')));
   slider.addEventListener('input', () => setSpeed(+slider.value));
   ctl.addEventListener('click', e => e.stopPropagation());
 
@@ -614,26 +632,23 @@ async function renderReader(id, n) {
     if (document.body.classList.contains('automode')) return toggleAuto();
     document.body.classList.toggle('chrome-off');
   };
-  // 자동 스크롤 (requestAnimationFrame). 속도 1 = 초당 20px … 10 = 초당 200px
+  // 자동 스크롤 (requestAnimationFrame). 속도 1 = 초당 40px … 10 = 초당 약 1100px (단계마다 약 1.45배)
   let auto = false, raf = 0, lastT = 0, acc = 0;
   const step = ts => {
     if (!auto) return;
     const dt = lastT ? Math.min(100, ts - lastT) : 16; lastT = ts;
-    acc += S.speed * 20 * dt / 1000;
+    acc += pxPerSec(S.speed) * dt / 1000;
     const px = Math.floor(acc); if (px) { acc -= px; window.scrollBy(0, px); }
     if (scrollY >= docH() - 1) return atEnd();
     raf = requestAnimationFrame(step);
   };
-  let nextT = 0;
   function atEnd() {
     toggleAuto(false);
     if (!S.autoNext || !next) return;
     if (next.paid && !S.autoPay) return toast(t('toast.paidStop'));
-    toast(t('toast.nextIn'));
-    nextT = setTimeout(() => { carryAuto = true; go(next); }, 3000);
+    carryAuto = true; go(next);
   }
   function toggleAuto(force) {
-    clearTimeout(nextT); nextT = 0;
     auto = force ?? !auto;
     if (auto) document.body.classList.add('automode');
     document.body.classList.toggle('autoscroll', auto);
@@ -663,7 +678,7 @@ async function renderReader(id, n) {
     clearTimeout(saveT);
   };
   if (carryAuto) { carryAuto = false; window.scrollTo(0, 0); openAuto(); }
-  window.__reader = { toggleAuto, openAuto, closeAuto, setSpeed, atEnd, get auto() { return auto; }, get waitingNext() { return !!nextT; } }; // 시험용
+  window.__reader = { toggleAuto, openAuto, closeAuto, setSpeed, atEnd, get auto() { return auto; } }; // 시험용
 }
 
 // ── 설정 ──
@@ -676,8 +691,9 @@ $('#b-settings').addEventListener('click', () => {
 $('#b-set-close').addEventListener('click', () => dlg.close());
 $('#s-lang').addEventListener('change', e => { S.lang = e.target.value; save(); applyI18n(); route(); });
 $('#s-theme').addEventListener('change', e => { S.theme = e.target.value; save(); applyTheme(); });
-$('#s-autonext').addEventListener('change', e => { S.autoNext = e.target.checked; save(); });
-$('#s-autopay').addEventListener('change', e => { S.autoPay = e.target.checked; save(); });
+// 설정 창과 읽기 화면 조절판의 체크 칸은 같은 값을 쓴다
+$('#s-autonext').addEventListener('change', e => { S.autoNext = e.target.checked; save(); const c = $('#c-autonext'); if (c) c.checked = S.autoNext; });
+$('#s-autopay').addEventListener('change', e => { S.autoPay = e.target.checked; save(); const c = $('#c-autopay'); if (c) c.checked = S.autoPay; });
 $('#s-tips').addEventListener('change', e => { S.tips = e.target.checked; save(); hideTip(); toast(t(S.tips ? 'toast.tipsOn' : 'toast.tipsOff')); });
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 

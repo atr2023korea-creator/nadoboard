@@ -126,29 +126,27 @@ setTimeout(async () => {
   w.__reader.setSpeed(3);
   ok($('.end .nextcard')?.textContent.includes('2화 · 두 번째 컷'), '화 끝: 다음 화 카드(제목)');
 
-  // 다음 화 자동으로 넘기기·유료 회차 포인트 결제 (설정 체크 칸)
-  ok($('#s-autonext') && $('#s-autopay') && $('#s-autonext').dataset.tip && $('#s-autopay').dataset.tip, '설정: 다음 화 자동·포인트 결제 체크 칸 (말풍선)');
-  $('#b-settings').click();
-  ok($('#s-autonext').checked === true && $('#s-autopay').checked === false, '기본: 다음 화 자동 켜짐, 포인트 자동 결제 꺼짐');
-  $('#b-set-close').click();
+  // 다음 화 자동으로 넘기기·유료 회차 포인트 결제: 조절판 아래 줄의 체크 칸 (설정 창과 같은 값)
+  ok(w.eval('pxPerSec(1)') === 40 && w.eval('pxPerSec(10)') >= 1000, '속도: 1 = 초당 40px, 10 = 초당 1000px 넘게');
+  const cNext = $('#c-autonext'), cPay = $('#c-autopay');
+  ok(cNext && cPay && cNext.closest('.autoctl') && cNext.dataset.tip && cPay.dataset.tip, '조절판에 다음 화 자동·유료 포인트 결제 체크 칸 (말풍선)');
+  ok(cNext.checked === true && cPay.checked === false, '기본: 다음 화 자동 켜짐, 포인트 결제 꺼짐');
+  ok($('#s-autonext') && $('#s-autopay'), '설정 창에도 같은 체크 칸');
+  $('#s-autopay').checked = true; $('#s-autopay').dispatchEvent(new w.Event('change'));
+  ok(cPay.checked === true, '설정 창에서 바꾸면 조절판도 같이 바뀜');
+  cPay.checked = false; cPay.dispatchEvent(new w.Event('change'));
+  ok(JSON.parse(w.localStorage.getItem('nadowebtoon')).set.autoPay === false, '조절판에서 바꾼 값 저장');
   w.eval("catalog.works[0].episodes[1].paid = true");
-  w.__reader.atEnd();
-  ok(!w.__reader.waitingNext, '다음 화가 유료이고 포인트 자동 결제가 꺼져 있으면 멈춤');
-  const payBox = $('#s-autopay'); payBox.checked = true; payBox.dispatchEvent(new w.Event('change'));
-  w.__reader.atEnd();
-  ok(w.__reader.waitingNext, '포인트 자동 결제를 켜면 유료 다음 화로도 넘어감');
-  payBox.checked = false; payBox.dispatchEvent(new w.Event('change'));
+  w.__reader.atEnd(); await wait(150);
+  ok(w.location.hash === '#nado-webtoon--1', '다음 화가 유료이고 포인트 결제가 꺼져 있으면 멈춤');
   w.eval("delete catalog.works[0].episodes[1].paid");
-  w.__reader.openAuto();
-  ok(!w.__reader.waitingNext, '화면을 누르거나 다시 재생하면 넘기기 취소');
-  w.__reader.closeAuto();
-  const nextBox = $('#s-autonext'); nextBox.checked = false; nextBox.dispatchEvent(new w.Event('change'));
-  w.__reader.atEnd();
-  ok(!w.__reader.waitingNext && JSON.parse(w.localStorage.getItem('nadowebtoon')).set.autoNext === false, '체크를 끄면 끝에서 그냥 멈춤 (저장)');
-  nextBox.checked = true; nextBox.dispatchEvent(new w.Event('change'));
-  w.__reader.atEnd(); await wait(3300);
+  cNext.checked = false; cNext.dispatchEvent(new w.Event('change'));
+  w.__reader.atEnd(); await wait(150);
+  ok(w.location.hash === '#nado-webtoon--1' && JSON.parse(w.localStorage.getItem('nadowebtoon')).set.autoNext === false, '다음 화 자동을 끄면 끝에서 그냥 멈춤 (저장)');
+  cNext.checked = true; cNext.dispatchEvent(new w.Event('change'));
+  w.__reader.atEnd(); await wait(150);
   // (jsdom은 쪽 높이가 0이라 바로 끝에 닿으므로 조절판이 켜졌는지로 본다)
-  ok(w.location.hash === '#nado-webtoon--2' && d.body.classList.contains('automode'), '3초 뒤 다음 화로 넘어가 자동 스크롤을 이어 감');
+  ok(w.location.hash === '#nado-webtoon--2' && d.body.classList.contains('automode'), '끝에 닿으면 기다리지 않고 바로 다음 화로, 자동 스크롤 이어 감');
   w.__reader.closeAuto();
   await go('#nado-webtoon--1');
 

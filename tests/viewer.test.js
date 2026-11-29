@@ -121,7 +121,7 @@ setTimeout(async () => {
   ok(tools.length >= 5 && tools.every(b => b.dataset.tip), '컷마다 [대사 고치기] (말풍선 있음)');
   const ep1 = () => run('work.eps[0]');
   const before = ep1().text;
-  $$('#strip .cut')[1].querySelector('.cut-tools button').click();
+  [...$$('#strip .cut')[1].querySelectorAll('.cut-tools button')].find(b => b.textContent === '대사 고치기').click();
   ok($('#edit-dlg').open && $('#edit-ta').value === '나레이션: 처음은 언제나 빈 칸이다.' && $('#edit-h').textContent.includes('1-2'), '대사 고치기 창: 지금 대사가 들어 있음');
   $('#edit-ta').value = '나레이션: 처음은 언제나 하얀 칸이다.\n# 제목처럼 보이는 줄';
   $('#edit-ok').click();
@@ -173,7 +173,7 @@ setTimeout(async () => {
   // 10-1. 장면 글 고치기, 컷 순서 바꾸기 (예시 작품을 다시 열어서)
   await run('openFiles')(folderMap(SAMPLE));
   const e1 = () => run('work.eps[0]');
-  const sceneB = $$('#strip .cut')[1].querySelectorAll('.cut-tools button')[1];
+  const sceneB = [...$$('#strip .cut')[1].querySelectorAll('.cut-tools button')].find(b => b.textContent === '장면 글 고치기');
   ok(sceneB.textContent === '장면 글 고치기' && !!sceneB.dataset.tip, '[장면 글 고치기] 버튼 (말풍선 있음)');
   sceneB.click();
   ok($('#edit-dlg').open && $('#edit-h').textContent === '#1-2 장면 글 고치기' && $('#edit-ta').value === '모니터 화면. 빈 원고 파일.' && $('#edit-ta').dataset.tip.startsWith('장면\n'), '장면 글 고치기 창: 지금 장면 글, 장면용 말풍선');
@@ -233,7 +233,7 @@ setTimeout(async () => {
   // 10-3. 컷 크기·말풍선 자리·모양 (#### 칸)
   await run('openFiles')(folderMap(SAMPLE));
   const orig = e1().text;
-  ok(run('STYLE_IDS.length') === 22 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 22가지, 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
+  ok(run('STYLE_IDS.length') === 26 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 26가지 (플래시 계열 5가지 포함), 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
   ok(run('STYLE_IDS.every(id => !!bubbleBox("가", id, "↓"))'), '모든 모양이 그려짐');
   const c0 = $$('#strip .cut')[0];
   ok(c0.querySelector('.say.thought .bubble').classList.contains('st-cloud') && c0.querySelector('.sfx').classList.contains('st-sfx'), '기본 모양: 속마음은 구름, 효과음은 효과음 글자');
@@ -244,12 +244,12 @@ setTimeout(async () => {
   ok(run(`serializePanel(parsePanel('${L}'), true)`).includes('- Bubble 1: 30 20 cloud ↙'), '#### 칸 쓰기 (영어)');
   c0.querySelector('.item').click();
   const stBtns = () => $$('#bub-styles .st-btn');
-  ok($('#bub-dlg').open && stBtns().length === 22 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 22가지(말풍선 있음), 지금 모양 표시');
+  ok($('#bub-dlg').open && stBtns().length === 26 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 26가지(말풍선 있음), 지금 모양 표시');
   ok($$('#bub-tails button').length === 10 && $$('#bub-tails button').every(b => b.dataset.tip) && !!$('#bub-place').dataset.tip, '꼬리 10가지 (자동·8방향·없음)');
   $('#bub-place').click();
   ok(e1().text.includes('#### 대사\n민수(속마음): 나도... 할 수 있을까?\n효과음: 딸깍\n#### 칸\n- 말풍선 1: 25 14\n#### 레퍼런스'), '그림 위에 놓기: 대사 다음, 레퍼런스 앞에 #### 칸');
   const ov1 = $$('#strip .cut')[0].querySelector('.panel .ov .item');
-  ok(ov1 && ov1.style.left === '25%' && ov1.style.top === '14%' && !!ov1.querySelector('.tail.t-d') && $('#bub-place').textContent === '그림 아래로 내리기', '그림 위에 그려지고 꼬리는 자동(↓)');
+  ok(ov1 && ov1.style.left === '25%' && ov1.style.top === '14%' && ov1.querySelector('.bub').dataset.tail === '↓' && ov1.querySelectorAll('.bsvg .ol').length === 4 && ov1.querySelectorAll('.bsvg .fl').length === 4 && !!ov1.querySelector('.bsvg .fl') && $('#bub-place').textContent === '그림 아래로 내리기', '그림 위에 그려지고 꼬리는 자동(↓), 구름 꼬리는 동그라미 3개, 몸통과 함께 외곽선 위에 채우기');
   stBtns().find(b => b.dataset.st === 'burst').click();
   $$('#bub-tails button').find(b => b.textContent === '↙').click();
   ok(e1().text.includes('- 말풍선 1: 25 14 폭발 ↙') && $('#bub-styles .st-btn.on').dataset.st === 'burst', '모양·꼬리 고르기');
@@ -261,6 +261,16 @@ setTimeout(async () => {
   let pn = $$('#strip .cut')[0].querySelector('.panel'); pn.getBoundingClientRect = rect;
   pe(pn.querySelector('.ov .item'), 'pointerdown', 100, 70); pe(w, 'pointermove', 200, 250); pe(w, 'pointerup', 200, 250);
   ok(e1().text.includes('- 말풍선 1: 50 50 ↙') && !$('#bub-dlg').open, '그림 위 말풍선을 끌어서 옮김 (끈 뒤에는 꾸미기 창이 안 열림)');
+  await new Promise(r => setTimeout(r, 5));
+  pn = $$('#strip .cut')[0].querySelector('.panel'); pn.getBoundingClientRect = rect;
+  const th1 = pn.querySelector('.th[data-n="1"]');
+  ok(!!th1 && !!th1.dataset.tip, '편집 모드: 그림 위 말풍선 꼬리 끝에 파란 점 (말풍선 있음)');
+  pe(th1, 'pointerdown', 0, 0); pe(w, 'pointermove', 160, 400); pe(w, 'pointerup', 160, 400);
+  ok(e1().text.includes('- 말풍선 1: 50 50 @40,80'), '파란 점을 끌면 꼬리 끝 자리를 @가로,세로로 저장 (말하는 사람 쪽)');
+  ok(run(`parsePanel('- 말풍선 1: 10 10 구름 @40,80').b[1].tail`) === '@40,80' && run(`serializePanel(parsePanel('- 말풍선 1: 10 10 구름 @40,80'), false)`) === '- 말풍선 1: 10 10 구름 @40,80', '@ 꼬리 읽기·쓰기');
+  ok(run(`bubbleBox('쾅', 'dense', null).querySelector('.ln').getAttribute('d').split('M').length`) > 100 && !run(`bubbleBox('쾅', 'dense', null).querySelector('.ol')`), '빽빽플래시: 외곽선 없이 가는 선 100개 넘게');
+  ok(run(`[...bubbleBox('안녕', 'round', '↓').querySelectorAll('.ol')].some(p => /Q/.test(p.getAttribute('d')))`) && run(`bubbleBox('안녕', 'round', '·').querySelectorAll('.ol').length`) === 1, '둥근 말풍선: 곡선 꼬리, 꼬리 없음(·)이면 몸통만');
+  await new Promise(r => setTimeout(r, 5));
   await new Promise(r => setTimeout(r, 5));
   pn = $$('#strip .cut')[0].querySelector('.panel'); pn.getBoundingClientRect = rect;
   pe(pn.querySelector('.rs-h'), 'pointerdown', 200, 500); pe(w, 'pointermove', 200, 300); pe(w, 'pointerup', 200, 300);
@@ -283,7 +293,7 @@ setTimeout(async () => {
   $('#b-edit').click();
   ok(!w.document.body.classList.contains('editing'), '[편집]을 다시 누르면 독자 화면');
   const rd = $$('#strip .cut')[0].querySelector('.ov .item');
-  ok(rd && rd.querySelector('.bubble').classList.contains('st-soft') && !!rd.querySelector('.tail.t-dr') && !rd.dataset.tip, '독자 화면에서도 그림 위 말풍선(둥근네모, ↘), 말풍선 안내는 없음');
+  ok(rd && rd.querySelector('.bubble').classList.contains('st-soft') && rd.querySelector('.bub').dataset.tail === '↘' && !rd.dataset.tip, '독자 화면에서도 그림 위 말풍선(둥근네모, ↘), 말풍선 안내는 없음');
   run('work.eps.forEach(e => { e.dirty = false; })');
 
   // 10-35. 대사를 고쳐도 말풍선 자리가 그 대사를 따라감
@@ -305,6 +315,42 @@ setTimeout(async () => {
   run('undo()');
   ok(pan() === '- 말풍선 1: 70 80\n- 말풍선 3: 30 20 ↙', '되돌리기 한 번이면 대사와 말풍선 자리가 함께 돌아옴');
   ok(JSON.stringify(run(`remapBubbles({ 1: 'a', 2: 'b' }, ['가', '가'], ['가'])`)) === JSON.stringify({ b: { 1: 'a' }, lost: 1 }), '같은 글 줄이 여럿이면 가까운 것부터, 남는 것은 지움');
+
+  // 10-36. 말풍선 붓 (작품설정.md ## 말풍선, 편집기 balloon.html로 손으로 그린 SVG)
+  const svgA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" data-nado-balloon="0.1" data-pad="18 26" data-tail="dots" data-pts="1,2"><script>window.__x=1</script><path vector-effect="non-scaling-stroke" d="M50 2Q98 2 98 50Q98 98 50 98Q2 98 2 50Q2 2 50 2Z" fill="#fffbe6" stroke="#333" stroke-width="2.5" stroke-dasharray="6 3" onclick="window.__x=2"/></svg>';
+  const svgB = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" data-pad="12 20" data-tail="tri" data-dark="1"><path d="M10 10H90V90H10Z" fill="#111" stroke="#111" stroke-width="2"/></svg>';
+  const svgBad = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M0 0&quot; onload=&quot;x" fill="url(javascript:x)"/></svg>';
+  const setB = '---\nformat: ndc-setting\ntitle: 나도 웹툰 작가\n---\n\n## 말풍선\n- 별빛 구름: ![](assets/말풍선_별빛구름.svg)\n- 밤: ![](assets/말풍선_밤.svg)\n- 나쁜: ![](assets/말풍선_나쁜.svg)\n\n## 세계관\n서울\n';
+  await run('openFiles')(folderMap(SAMPLE, { '작품설정.md': setB, 'assets/말풍선_별빛구름.svg': svgA, 'assets/말풍선_밤.svg': svgB, 'assets/말풍선_나쁜.svg': svgBad }));
+  ok(JSON.stringify(run('[...brushes.keys()]')) === JSON.stringify(['별빛_구름', '밤']), '작품설정의 ## 말풍선을 읽음 (선 모양이 이상한 붓은 뺌, 이름의 띄어쓰기는 _)');
+  ok(JSON.stringify(run(`parsePanel('- 말풍선 1: 30 20 별빛_구름 ↙').b[1]`)) === JSON.stringify({ x: 30, y: 20, st: 'b:별빛_구름', tail: '↙' }) && run(`serializePanel(parsePanel('- 말풍선 1: 30 20 별빛_구름 ↙'), false)`) === '- 말풍선 1: 30 20 별빛_구름 ↙', '#### 칸에 붓 이름 읽기·쓰기');
+  ok(run(`parsePanel('- 말풍선 1: 구름').b[1].st`) === 'cloud', '기본 모양과 이름이 겹치면 기본 모양이 먼저');
+  run(`setField(work.eps[0], 0, 0, 'panel', '- 말풍선 1: 30 20 별빛_구름 ↙\\n- 말풍선 2: 70 70 밤')`);
+  const bA = $$('#strip .cut')[0].querySelector('.item[data-n="1"] .bub'), bB = $$('#strip .cut')[0].querySelector('.item[data-n="2"]');
+  ok(!!bA && bA.querySelectorAll('.bsvg .ol').length === 4 && /scale\(/.test(bA.querySelector('.bsvg .ol').getAttribute('transform')) && bA.querySelector('.bsvg .ol').getAttribute('stroke-dasharray') === '6 3', '붓으로 그림: 글 크기에 맞게 늘이고, 점선 살림, 붓의 꼬리(동그라미 3개)');
+  ok(bA.style.getPropertyValue('--bf') === '#fffbe6' && bA.style.getPropertyValue('--bs') === '#333', '붓의 바탕색·선 색 살림');
+  ok(bB.classList.contains('inv'), '검은 바탕 붓(data-dark)은 흰 글자');
+  ok(!w.document.querySelector('#strip script') && !w.document.querySelector('#strip [onclick]') && w.__x === undefined, 'SVG 안의 스크립트·onclick은 들어오지 않음');
+  run('bubbleDialog(0, 0, 1)');
+  const mineB = $$('#bub-styles .st-btn').filter(b => b.dataset.st.startsWith('b:'));
+  ok(!!$('#bub-styles .st-sec') && mineB.length === 2 && mineB.every(b => b.dataset.tip) && mineB[0].classList.contains('on'), '꾸미기 창에 "내 말풍선 붓" 묶음 (말풍선 있음, 지금 붓 표시)');
+  mineB[1].click();
+  ok(run('work.eps[0].doc.scenes[0].cuts[0].panel').includes('- 말풍선 1: 30 20 밤 ↙'), '붓을 고르면 #### 칸에 붓 이름');
+  $('#bub-close').click();
+  run('work.eps.forEach(e => { e.dirty = false; })');
+
+  // 10-37. 컷마다 [말풍선 모음] 버튼
+  const bubB = $$('#strip .cut')[0].querySelectorAll('.cut-tools button')[0];
+  ok(bubB.textContent === '말풍선 모음' && bubB.classList.contains('bub-open') && !!bubB.dataset.tip, '컷마다 맨 앞에 [말풍선 모음] (눈에 띄는 색, 말풍선 있음)');
+  bubB.click();
+  const lineBs = () => $$('#bub-lines button');
+  ok($('#bub-dlg').open && lineBs().length === 2 && lineBs()[0].classList.contains('on') && lineBs().every(b => b.dataset.tip) && $$('#bub-styles .st-btn').length >= 26, '누르면 말풍선 모음 창: 대사 줄 목록(첫 줄 선택), 모양 26가지');
+  lineBs()[1].click();
+  ok(lineBs()[1].classList.contains('on') && $('#bub-h').textContent.includes('말풍선 2'), '대사 줄을 골라 다른 말풍선 꾸미기');
+  $('#bub-close').click();
+  [...$$('#strip .cut')[3].querySelectorAll('.cut-tools button')].find(b => b.textContent === '말풍선 모음').click();
+  ok(!$('#bub-dlg').open && $('#edit-dlg').open && $('#edit-h').textContent.includes('대사 고치기') && $('#toast').textContent.includes('대사가 없어요'), '대사가 없는 컷이면 대사 고치기 창부터 열고 안내');
+  $('#edit-cancel').click();
 
   // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
   const rafQ = [];
@@ -345,6 +391,10 @@ setTimeout(async () => {
   $('#b-edit').click();
   $('#b-prefs').click();
   ok(!!$('#p-autonext').dataset.tip && $('#p-autonext').checked, '설정: 다음 화로 이어서 (말풍선 있음, 기본 켜짐)');
+  ok(!!$('#p-paper').dataset.tip && !$('#p-paper').checked && !w.document.body.classList.contains('paper'), '설정: 흰 종이 배경 (말풍선 있음, 기본은 어두운 화면)');
+  $('#p-paper').checked = true; $('#p-paper').dispatchEvent(new w.Event('change'));
+  ok(w.document.body.classList.contains('paper') && JSON.parse(w.localStorage.getItem('nadoviewer-prefs')).paper === true, '흰 종이 배경을 켜면 바로 바뀌고 기억함');
+  $('#p-paper').checked = false; $('#p-paper').dispatchEvent(new w.Event('change'));
   $('#prefs-close').click();
 
   // 11. .ndc 하나만 열기, 잘못된 파일

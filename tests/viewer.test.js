@@ -286,6 +286,47 @@ setTimeout(async () => {
   ok(rd && rd.querySelector('.bubble').classList.contains('st-soft') && !!rd.querySelector('.tail.t-dr') && !rd.dataset.tip, '독자 화면에서도 그림 위 말풍선(둥근네모, ↘), 말풍선 안내는 없음');
   run('work.eps.forEach(e => { e.dirty = false; })');
 
+  // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
+  const rafQ = [];
+  let H = 5000, scrolled = 0;
+  w.requestAnimationFrame = f => { rafQ.push(f); return rafQ.length; };
+  w.cancelAnimationFrame = () => { rafQ.length = 0; };
+  Object.defineProperty(w, 'scrollY', { value: 0, writable: true, configurable: true });
+  Object.defineProperty(w.document.documentElement, 'scrollHeight', { get: () => H, configurable: true });
+  w.scrollBy = (x, y) => { w.scrollY += y; scrolled += y; };
+  w.scrollTo = (x, y) => { w.scrollY = y || 0; };
+  const frame = ts => { const f = rafQ.shift(); if (f) f(ts); };
+  run('showEp(0)');
+  ok(!$('#b-auto').hidden && !!$('#b-auto').dataset.tip && $('#auto-bar').hidden, '[자동 스크롤] 버튼 (말풍선 있음), 조작 막대는 처음엔 숨김');
+  $('#b-auto').click();
+  ok(!$('#auto-bar').hidden && w.document.body.classList.contains('auto-run') && $('#auto-play').textContent === '❚❚' && $('#auto-speed').textContent === '속도 4', '누르면 조작 막대 (멈춤 버튼, 속도 4), 위 막대는 숨김');
+  ok($$('#auto-bar button').every(b => b.dataset.tip), '조작 막대 버튼마다 말풍선');
+  frame(1000); frame(2000); frame(3000);
+  ok(scrolled === 12 && w.scrollY === 12, '속도 4 = 1초에 60px (한 번에 0.1초까지만 계산)');
+  $('#auto-faster').click();
+  ok($('#auto-speed').textContent === '속도 5' && JSON.parse(w.localStorage.getItem('nadoviewer-prefs')).speed === 5, '[+] 빠르게, 고른 속도는 기억');
+  $$('#strip .cut')[2].click();
+  ok(!run('auto.run') && $('#auto-play').textContent === '▶' && !w.document.body.classList.contains('auto-run'), '웹툰을 누르면 멈춤 (위 막대가 다시 보임)');
+  frame(3100);
+  ok(w.scrollY === 12, '멈춘 동안은 안 내려감');
+  $$('#strip .cut')[2].click();
+  ok(run('auto.run'), '다시 누르면 이어서');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+  ok(!run('auto.run'), '스페이스로 멈춤');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+  w.scrollY = H - w.innerHeight; frame(4000);
+  ok(run('cur') === 1 && run('auto.run') && $('#toast').textContent.includes('2화로 이어서'), '화 끝에 닿으면 다음 화로 이어서 (설정 켜짐이 기본)');
+  w.scrollY = H - w.innerHeight; frame(4100); frame(4200);
+  ok(!run('auto.run') && $('#toast').textContent.includes('마지막까지'), '마지막 화 끝에서는 멈춤');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok($('#auto-bar').hidden && !run('auto.on'), 'Esc로 자동 스크롤 끄기');
+  $('#b-auto').click(); $('#b-edit').click();
+  ok(!run('auto.on') && $('#auto-bar').hidden, '편집을 켜면 자동 스크롤은 꺼짐');
+  $('#b-edit').click();
+  $('#b-prefs').click();
+  ok(!!$('#p-autonext').dataset.tip && $('#p-autonext').checked, '설정: 다음 화로 이어서 (말풍선 있음, 기본 켜짐)');
+  $('#prefs-close').click();
+
   // 11. .ndc 하나만 열기, 잘못된 파일
   ok(await run('openFiles')(new w.Map([['나도웹툰_2화.ndc', new w.Blob([fs.readFileSync(path.join(SAMPLE, '나도웹툰_2화.ndc'))])]])), '.ndc 하나만 열기');
   ok($('#ep-sel').hidden && $$('#strip .cut').length > 0, '화가 하나면 화 고르기를 숨김');

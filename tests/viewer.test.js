@@ -286,6 +286,26 @@ setTimeout(async () => {
   ok(rd && rd.querySelector('.bubble').classList.contains('st-soft') && !!rd.querySelector('.tail.t-dr') && !rd.dataset.tip, '독자 화면에서도 그림 위 말풍선(둥근네모, ↘), 말풍선 안내는 없음');
   run('work.eps.forEach(e => { e.dirty = false; })');
 
+  // 10-35. 대사를 고쳐도 말풍선 자리가 그 대사를 따라감
+  await run('openFiles')(folderMap(SAMPLE));
+  const E = () => run('work.eps[0]');
+  const pan = () => run('work.eps[0].doc.scenes[0].cuts[0].panel');
+  const D0 = '민수(속마음): 나도... 할 수 있을까?\n효과음: 딸깍';
+  run(`setField(work.eps[0], 0, 0, 'panel', '- 말풍선 1: 30 20 ↙\\n- 말풍선 2: 70 80')`);
+  const hist0 = E().hist.length;
+  run(`setDialogue(work.eps[0], 0, 0, ${JSON.stringify('민수: 음.\n' + D0)})`);
+  ok(pan() === '- 말풍선 2: 30 20 ↙\n- 말풍선 3: 70 80' && E().hist.length === hist0 + 1, '맨 위에 줄을 넣으면 번호가 하나씩 밀림 (되돌리기 한 번 단위)');
+  ok($$('#strip .cut')[0].querySelector('.ov .item[data-n="2"] .bubble').textContent === '나도... 할 수 있을까?', '그림 위 말풍선은 같은 대사 그대로');
+  run(`setDialogue(work.eps[0], 0, 0, ${JSON.stringify('민수: 음.\n민수(속마음): 나도... 할 수 있을까?\n효과음: 딸깍딸깍')})`);
+  ok(pan() === '- 말풍선 2: 30 20 ↙\n- 말풍선 3: 70 80', '같은 자리 줄의 글만 고치면(효과음 딸깍 → 딸깍딸깍) 자리를 이어받음');
+  run(`setDialogue(work.eps[0], 0, 0, ${JSON.stringify('효과음: 딸깍딸깍\n민수: 음.\n민수(속마음): 나도... 할 수 있을까?')})`);
+  ok(pan() === '- 말풍선 1: 70 80\n- 말풍선 3: 30 20 ↙', '줄 순서를 바꾸면 말풍선도 자기 대사를 따라감');
+  run(`setDialogue(work.eps[0], 0, 0, '민수: 음.')`);
+  ok(pan() === '' && !E().doc.scenes[0].cuts[0].f.panel && $('#toast').textContent.includes('2개를 지웠어요'), '대사가 없어진 말풍선 자리는 지우고 알려 줌');
+  run('undo()');
+  ok(pan() === '- 말풍선 1: 70 80\n- 말풍선 3: 30 20 ↙', '되돌리기 한 번이면 대사와 말풍선 자리가 함께 돌아옴');
+  ok(JSON.stringify(run(`remapBubbles({ 1: 'a', 2: 'b' }, ['가', '가'], ['가'])`)) === JSON.stringify({ b: { 1: 'a' }, lost: 1 }), '같은 글 줄이 여럿이면 가까운 것부터, 남는 것은 지움');
+
   // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
   const rafQ = [];
   let H = 5000, scrolled = 0;

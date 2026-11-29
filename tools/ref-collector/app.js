@@ -27,6 +27,10 @@ async function main() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, to) => { if (!isLocal(to, url)) e.preventDefault(); });
   win.webContents.on('will-redirect', (e, to) => { if (!isLocal(to, url)) e.preventDefault(); });
+  // 화면 오류는 터미널에 남긴다 (문제 찾기용)
+  win.webContents.on('console-message', (e, level, message, line) => { if (level >= 2) console.log(`[화면 오류] ${message} (${line}줄)`); });
+  win.webContents.on('render-process-gone', (e, d) => console.log(`[화면 멈춤] ${d.reason}`));
+  console.log(`수집기 창: ${url}`);
   await win.loadURL(url);
 }
 

@@ -123,14 +123,16 @@ const routes = {
   },
 };
 
+const log = m => { if (!process.env.NADO_QUIET) console.log(`[수집기] ${new Date().toTimeString().slice(0, 8)} ${m}`); };
 function createServer() {
   return http.createServer(async (req, res) => {
     const route = routes[`${req.method} ${req.url.split('?')[0]}`];
     if (!route) return send(res, 404, { error: '없는 주소예요' });
     // 다른 사이트가 이 서버에 요청하지 못하게 (내 컴퓨터 화면에서만)
     const origin = req.headers.origin;
-    if (req.method === 'POST' && origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return send(res, 403, { error: '허용하지 않는 요청이에요' });
-    try { await route(req, res); } catch (e) { send(res, 400, { error: errMsg(e) }); }
+    if (req.method === 'POST' && origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) { log(`거절 ${req.method} ${req.url} (origin ${origin})`); return send(res, 403, { error: '허용하지 않는 요청이에요' }); }
+    if (req.method === 'POST') log(`${req.url}`);
+    try { await route(req, res); } catch (e) { log(`오류 ${req.url}: ${e.message}`); send(res, 400, { error: errMsg(e) }); }
   });
 }
 

@@ -113,7 +113,7 @@ async function crawl(scopeIn, { fetchFn = fetch, sleep = ms => new Promise(r => 
     if (r.ok) allowed = parseRobots(await r.text());
   } catch { /* robots.txt 가 없으면 모두 허용 */ }
 
-  const pages = [], seenPage = new Set([scope.start]), seenImg = new Set(), skipped = { robots: 0, errors: 0 };
+  const pages = [], seenPage = new Set([scope.start]), seenImg = new Set(), skipped = { robots: 0, errors: 0, firstError: '' };
   const queue = [{ url: scope.start, depth: 0 }];
   let imageCount = 0, first = true;
   while (queue.length && pages.length < scope.maxPages && imageCount < scope.maxImages) {
@@ -124,8 +124,8 @@ async function crawl(scopeIn, { fetchFn = fetch, sleep = ms => new Promise(r => 
     first = false;
     onProgress({ page: url, pages: pages.length, images: imageCount });
     let got;
-    try { got = await getText(url, fetchFn); } catch { skipped.errors++; continue; }
-    if (got.skip) continue;
+    try { got = await getText(url, fetchFn); } catch (e) { skipped.errors++; if (!skipped.firstError) skipped.firstError = e.name === 'TimeoutError' ? '시간 초과' : e.message; continue; }
+    if (got.skip) { skipped.errors++; if (!skipped.firstError) skipped.firstError = 'HTML 페이지가 아님'; continue; }
     const p = parsePage(got.html, got.url);
     const imgs = [];
     for (const im of p.images) {

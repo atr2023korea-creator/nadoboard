@@ -192,6 +192,9 @@ const I18N = {
     'c.doing': (pg, im) => `둘러보는 중… 페이지 ${pg}개, 그림 ${im}장`,
     'c.done': (v, im, pg, rb) => `페이지 ${v}개를 읽고 그림 ${im}장을 찾았어요 (그림 있는 페이지 ${pg}개${rb ? `, robots.txt 가 막은 곳 ${rb}개` : ''}).`,
     'c.none': '범위 안에서 그림을 찾지 못했어요. 범위를 넓히거나 뺄 낱말을 줄여 보세요.',
+    'c.started': '둘러보기를 시작했어요. 첫 페이지를 읽는 중…',
+    'c.blocked': (n, why) => `사이트가 페이지를 주지 않았어요 (${n}번 실패, 처음 이유: ${why}). 403·503이면 사이트가 자동 요청을 막은 거예요. 시작 주소가 맞는지, 브라우저에서 로그인해야 보이는 곳은 아닌지 확인해 주세요.`,
+    'c.robots': n => `robots.txt 가 ${n}곳을 막아 둘러보지 않았어요.`,
     'c.count': (on, n) => `${n}장 중 ${on}장 고름`, 'c.all': '모두', 'c.nothing': '안 고르기',
     'c.classify': n => `고른 것 분류하기 (페이지 ${n}개 = Claude에게 ${n}번)`,
     'c.classifying': (i, n) => `분류하는 중… (${i}/${n})`, 'c.classified': (ok, n) => `${n}개 중 ${ok}개 분류했어요. "확인할 것"에서 확인하세요.`,
@@ -261,6 +264,9 @@ const I18N = {
     'c.doing': (pg, im) => `Looking around… ${pg} pages, ${im} images`,
     'c.done': (v, im, pg, rb) => `Read ${v} pages and found ${im} images (${pg} pages with images${rb ? `, ${rb} blocked by robots.txt` : ''}).`,
     'c.none': 'No images found in the range. Widen the range or remove some exclude words.',
+    'c.started': 'Started looking around. Reading the first page…',
+    'c.blocked': (n, why) => `The site did not return the pages (${n} failures, first reason: ${why}). 403 or 503 means the site blocks automated requests. Check the start address and whether the page needs a browser sign-in.`,
+    'c.robots': n => `robots.txt blocked ${n} places, so they were skipped.`,
     'c.count': (on, n) => `${on} of ${n} chosen`, 'c.all': 'All', 'c.nothing': 'None',
     'c.classify': n => `Classify chosen (${n} pages = ${n} Claude requests)`,
     'c.classifying': (i, n) => `Classifying… (${i}/${n})`, 'c.classified': (ok, n) => `Classified ${ok} of ${n}. Check them under "To check".`,
@@ -417,6 +423,7 @@ async function run() {
   if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
   if (!urls.length) { st.textContent = t('run.empty'); return; }
   $('#b-run').disabled = true;
+  st.textContent = t('run.doing', 1, urls.length);
   let ok = 0; const errs = [];
   for (const [i, url] of urls.entries()) {
     st.textContent = t('run.doing', i + 1, urls.length);
@@ -463,6 +470,7 @@ function updateClassifyBtn() { const n = chosenPages().length; $('#c-classify').
 async function startCrawl() {
   const st = $('#c-status');
   prefs.scope = readScope(); savePrefs();
+  st.textContent = t('c.started');
   try { await api('/api/crawl', { scope: prefs.scope }); } catch (e) { st.textContent = e.message; return; }
   $('#c-go').disabled = true; $('#c-stop').hidden = false;
   crawlState.result = null; renderCrawl();
@@ -476,7 +484,8 @@ async function startCrawl() {
     const r = j.result;
     crawlState.result = r;
     crawlState.sel = new Map(r.pages.map(p => [p.url, new Set(p.images.slice(0, GROUP_MAX))]));
-    st.textContent = t('c.done', r.visited, r.images, r.pages.length, r.skipped.robots);
+    st.textContent = r.visited ? t('c.done', r.visited, r.images, r.pages.length, r.skipped.robots)
+      : r.skipped.errors ? t('c.blocked', r.skipped.errors, r.skipped.firstError) : r.skipped.robots ? t('c.robots', r.skipped.robots) : t('c.none');
     renderCrawl();
     return;
   }

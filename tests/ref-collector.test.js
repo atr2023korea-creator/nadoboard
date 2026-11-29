@@ -5,6 +5,7 @@ const { JSDOM } = require('jsdom');
 const lib = require('../tools/ref-collector/lib');
 const { createServer } = require('../tools/ref-collector/server');
 
+process.env.NADO_QUIET = '1';
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
 const ROOT = path.join(__dirname, '..');
 
@@ -204,3 +205,11 @@ const ANSWER = {
   ok(content.filter(b => b.type === 'image').length === 2 && /2장/.test(content.find(b => b.type === 'text').text), '페이지 묶음: 받은 그림만 한 번에 보내 하나로 분류한다');
   ok(item.url === 'https://s.ex/gallery/1' && item.images.length === 2 && item.image === 'https://s.ex/up/a1.png', '페이지 묶음: 보관함에는 페이지 주소와 그림 주소만 남긴다');
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });
+
+/* 사이트가 막으면 이유를 알려 준다 */
+(async () => {
+  const crawler = require('../tools/ref-collector/crawl');
+  const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+  const r = await crawler.crawl({ start: 'https://blocked.ex/list' }, { fetchFn: async () => new Response('막힘', { status: 403 }), sleep: async () => {} });
+  ok(r.visited === 0 && r.skipped.errors === 1 && r.skipped.firstError === '403', '사이트가 막으면 실패 수와 처음 이유(403)를 남긴다');
+})();

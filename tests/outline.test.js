@@ -25,7 +25,7 @@ setTimeout(async () => {
   ok(run(`autoStructure(['horror'])`) === 'horror4' && run(`autoStructure(['comedy'])`) === 'kishoten' && run(`autoStructure(['romance'])`) === 'webtoonEp', '장르에 맞게 자동 구조');
   // 대화창
   w.document.querySelector('#b-syn').click();
-  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 8, '대화창 열림, 장르 8개');
+  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 19, '대화창 열림, 장르 19개');
   const chips = [...w.document.querySelectorAll('#syn-genres .chip')];
   ok(chips.every(c => c.dataset.tip), '장르 칩 말풍선');
   const horror = chips.find(c => c.textContent === '공포'); horror.querySelector('input').checked = true; horror.querySelector('input').dispatchEvent(new w.Event('change'));
@@ -56,7 +56,7 @@ setTimeout(async () => {
   run(`prefs.lang='en'; render(); renderSynDialog();`);
   ok(w.document.querySelector('#b-syn').textContent === 'Outline from synopsis' && [...w.document.querySelectorAll('#syn-genres .chip')].some(c => c.textContent === 'Horror'), '영어 화면 (버튼·장르)');
   run(`doc.scenes = buildSkeleton('kishoten', ['comedy'], 8)`);
-  ok(run(`doc.scenes[2].heading`) === 'Ten · Twist' && run(`doc.scenes[2].cuts[0].intent`).includes('Comedy & slice of life: Twist the expectation'), '영어 뼈대');
+  ok(run(`doc.scenes[2].heading`) === 'Ten · Twist' && run(`doc.scenes[2].cuts[0].intent`).includes('Comedy: Twist the expectation'), '영어 뼈대');
   ok(run(`parseSetting(serializeSetting()).setting.synopsis`) === run(`setting.synopsis`) && run(`serializeSetting()`).includes('## Synopsis'), '영어 시놉시스 왕복');
   const ko = Object.keys(w.eval('I18N.ko')), en = Object.keys(w.eval('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);

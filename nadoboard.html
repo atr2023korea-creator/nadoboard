@@ -1576,8 +1576,7 @@ const GENRES = {
       end: { ko: '해결 직전에 새 위협을 보여 주고 끊는다', en: 'Reveal a new threat just before resolution and cut' },
     },
     guide: '토도로프: 스릴러는 호기심(누가 했나)보다 서스펜스(무슨 일이 일어날까)가 중심이고, 미스터리가 과거가 아니라 현재에 있다. 히치콕의 테이블 밑 폭탄: 위험을 독자에게 먼저 알려 주면 몇 초의 놀람이 긴 서스펜스가 된다(예외: 반전 자체가 핵심일 때). 장치: 시한, 정보 격차(독자>인물), 좁혀 오는 공간, 믿을 수 없는 조력자. 연출: 클로즈업, 기울어진 구도, 그림자, 긴 여백 뒤 갑작스러운 컷.',
-  },
-  horror: {
+  },  horror: {
     name: { ko: '공포', en: 'Horror' },
     tip: { ko: '위협적이고 섬뜩한 존재와 마주하는 이야기', en: 'A story of facing a threatening, uncanny being' },
     hints: {
@@ -1587,8 +1586,7 @@ const GENRES = {
       end: { ko: '끝난 줄 알았는데 흔적이 남아 있다', en: 'It seems over, but a trace remains' },
     },
     guide: '캐럴(공포의 철학): 공포는 위협적이고 불순한(역겨운) 존재에 대한 감정. 구조: 등장 → 발견 → 확인 → 대결. 장치: 보이지 않는 것(프레임 밖, 어둠, 뒷모습), 일상 공간의 뒤틀림, 소리를 먼저 주고 형체는 나중에. 웹툰: 긴 여백 끝에 "내리면 나타나는" 큰 컷이 가장 강하다.',
-  },
-  mystery: {
+  },  mystery: {
     name: { ko: '미스터리·추리', en: 'Mystery' },
     tip: { ko: '이미 일어난 사건의 진실을 하나씩 밝혀 가는 이야기 (호기심)', en: 'A story that uncovers the truth of something that already happened, piece by piece (curiosity)' },
     hints: {
@@ -1598,6 +1596,27 @@ const GENRES = {
       end: { ko: '진실을 밝히되, 새 질문 하나를 남긴다', en: 'Reveal the truth, but leave one new question' },
     },
     guide: '토도로프(추리소설의 유형학): 고전 추리는 두 이야기, 범죄의 이야기(과거, 숨겨짐)와 조사의 이야기(현재, 보여짐)로 이루어지고, 독자의 호기심이 엔진이다. 장치: 공정한 단서, 가짜 단서, 탐정 역할, 회상. 연출: 단서 컷은 클로즈업으로 분명하게, 회상은 색이나 테두리로 구분.',
+  },  noir: {
+    name: { ko: '느와르·범죄', en: 'Noir & crime' },
+    tip: { ko: '조직·범죄 세계에서 배신과 복수, 대가를 치르는 이야기', en: 'A story of betrayal, revenge and paying the price in a world of gangs and crime' },
+    hints: {
+      open: { ko: '범죄 세계의 규칙과 주인공의 자리를 보여 준다', en: 'Show the rules of the criminal world and the hero’s place in it' },
+      rise: { ko: '배신이나 거래로 주인공이 궁지에 몰린다. 누구도 믿을 수 없다', en: 'A betrayal or a deal corners the hero. Nobody can be trusted' },
+      peak: { ko: '선을 넘는 선택. 폭력은 짧고 무겁게 보여 준다', en: 'A choice that crosses the line. Show violence briefly and heavily' },
+      end: { ko: '이겨도 잃은 것이 남는다. 다음 배신의 그림자', en: 'Even a win leaves a loss behind. The shadow of the next betrayal' },
+    },
+    guide: '널리 쓰이는 방식: 도덕이 흐린 세계, 선택마다 대가가 따른다. 장치: 의리와 배신, 복수, 거래, 정체를 숨긴 인물(언더커버). 연출: 강한 명암 대비와 그림자, 비·밤·네온, 낮은 시점의 위압적 구도, 폭력 직전의 정적 컷.',
+  },
+  survival: {
+    name: { ko: '서바이벌·데스게임', en: 'Survival & death game' },
+    tip: { ko: '갇힌 공간이나 규칙 있는 게임에서 살아남아야 하는 이야기', en: 'A story of surviving in a closed space or a game with rules' },
+    hints: {
+      open: { ko: '갑자기 갇히거나 게임에 끌려온다. 규칙과 벌칙을 먼저 보여 준다', en: 'Suddenly trapped or dragged into a game. Show the rules and penalties first' },
+      rise: { ko: '규칙의 빈틈을 찾고, 동맹과 배신이 생긴다', en: 'Find loopholes in the rules; alliances and betrayals form' },
+      peak: { ko: '누군가 탈락한다. 살기 위한 선택이 인물을 시험한다', en: 'Someone is eliminated. The choice to survive tests the character' },
+      end: { ko: '다음 라운드나 게임을 만든 쪽의 정체를 살짝 보여 주고 끊는다', en: 'Hint at the next round or who made the game, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 분명한 규칙, 줄어드는 인원, 시간 제한이 엔진이다. 장치: 규칙 공지 화면, 남은 인원·시간 표시, 동맹과 배신, 머리싸움. 연출: 규칙과 숫자는 큰 글자 컷으로, 탈락 순간은 여백 뒤 한 컷, 인물들의 얼굴을 나란히 놓아 의심을 보여 준다.',
   },
   romance: {
     name: { ko: '로맨스', en: 'Romance' },
@@ -1609,8 +1628,7 @@ const GENRES = {
       end: { ko: '마음을 고백하거나, 고백 직전에 끊는다', en: 'A declaration of love, or cut just before it' },
     },
     guide: '레지스(로맨스 소설의 자연사): 로맨스는 여덟 서사 요소로 정의된다. 확인된 요소: 바로잡아야 할 사회(세계), 만남, 끌림, 장벽, 고백. 결혼은 필수가 아니고 지속되는 관계면 된다. 장치: 우연한 접촉, 시선 교환, 질투, 둘만의 비밀. 연출: 얼굴과 눈 클로즈업, 꽃과 빛으로 흐린 배경, 심장 효과음, 컷 사이 여백으로 설렘의 멈춤.',
-  },
-  romfan: {
+  },  romfan: {
     name: { ko: '로맨스 판타지', en: 'Romance fantasy' },
     tip: { ko: '다른 세계(소설 속·과거·귀족 사회)에서 펼쳐지는 로맨스. 회귀·빙의·환생이 자주 쓰여요', en: 'Romance in another world (inside a novel, the past, noble society). Regression, possession and reincarnation are common' },
     hints: {
@@ -1620,21 +1638,108 @@ const GENRES = {
       end: { ko: '원작에 없던 일이 벌어지며 끊는다', en: 'Cut on an event that never happened in the original story' },
     },
     guide: '현실에 지친 여성이 우연한 계기로 이세계에 들어가 상대를 만나 연애하는 구조(한국콘텐츠진흥원 칼럼). 회귀·빙의·환생("회빙환")이 공통 요소로 자리 잡았다. 장치: 미래를 아는 주인공, 신분 차이, 무도회와 의상, 계약 관계. 연출: 화려한 배경과 의상, 위계를 위아래 시선의 구도로.',
+  },  bl: {
+    name: { ko: 'BL·GL', en: 'BL & GL' },
+    tip: { ko: '같은 성별의 두 사람이 마음을 키워 가는 로맨스', en: 'A romance in which two people of the same gender grow their feelings' },
+    hints: {
+      open: { ko: '두 사람의 만남과 서로 다른 점을 보여 준다', en: 'Show how the two meet and how they differ' },
+      rise: { ko: '끌림이 커지지만 망설임이나 주변의 시선이 막는다', en: 'Attraction grows, but hesitation or others’ eyes stand in the way' },
+      peak: { ko: '감정을 숨길 수 없는 순간', en: 'The moment feelings can no longer be hidden' },
+      end: { ko: '마음을 확인하거나, 확인 직전에 끊는다', en: 'Feelings confirmed, or cut just before' },
+    },
+    guide: '널리 쓰이는 방식: 로맨스의 만남·끌림·장벽·고백 흐름을 따르고, 두 인물의 관계 역학(성격 대비, 감정의 온도 차)이 중심이다. 장치: 오해, 둘만의 공간, 질투, 시선. 연출: 손·눈·거리의 클로즈업, 감정이 멈추는 여백, 빛과 배경으로 분위기.',
   },
   action: {
-    name: { ko: '액션·판타지', en: 'Action & fantasy' },
+    name: { ko: '액션', en: 'Action' },
     tip: { ko: '목표를 위해 싸우고 성장하는 이야기', en: 'A story of fighting for a goal and growing' },
     hints: {
-      open: { ko: '주인공의 약함과 목표를 보여 준다', en: "Show the hero's weakness and goal" },
+      open: { ko: '주인공의 약함과 목표를 보여 준다', en: 'Show the hero’s weakness and goal' },
       rise: { ko: '강해지는 과정과 더 강한 적. 능력의 규칙을 보여 준다', en: 'Growth and stronger enemies. Show the rules of the powers' },
       peak: { ko: '모든 것을 건 대결. 큰 컷과 속도감', en: 'An all-or-nothing fight. Big panels and speed' },
       end: { ko: '이겼지만 더 큰 적의 그림자', en: 'Victory, but the shadow of a greater enemy' },
     },
     guide: '웹툰 세로 스크롤 액션 연구: 가로로 긴 동작(와이드컷)을 90도 돌려 세로로 놓거나 동작 방향을 스크롤 방향(아래)에 맞춘다. 독자의 스크롤 속도가 움직임의 속도가 된다. 장치: 능력 체계와 규칙, 수련, 라이벌, 성장. 연출: 속도선, 큰 칸과 작은 칸의 대비, 타격 순간의 정지 컷.',
   },
+  fantasy: {
+    name: { ko: '판타지', en: 'Fantasy' },
+    tip: { ko: '마법·괴물·다른 세계가 있는 세계관 속 모험 이야기', en: 'An adventure in a world with magic, monsters or other realms' },
+    hints: {
+      open: { ko: '세계의 규칙(마법, 종족, 힘)을 장면 하나로 보여 준다', en: 'Show the world’s rules (magic, races, power) in a single scene' },
+      rise: { ko: '모험을 떠나고 동료와 적을 만난다. 세계가 넓어진다', en: 'Set off on a journey, meet allies and enemies. The world widens' },
+      peak: { ko: '세계의 비밀이나 큰 힘과 마주한다', en: 'Face a secret of the world or a great power' },
+      end: { ko: '새 땅이나 더 큰 비밀을 보여 주고 끊는다', en: 'Reveal a new land or a bigger secret, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 세계관(규칙이 있는 마법·힘, 지도, 종족)이 이야기를 끌고, 주인공의 여정과 함께 세계가 넓어진다. 장치: 마법 체계의 규칙과 대가, 예언·유물, 동료 모으기. 연출: 세계를 보여 주는 넓은 풍경 컷(세로로 긴 칸), 마법은 빛과 효과로, 처음 보는 존재는 크기 대비로.',
+  },
+  modfan: {
+    name: { ko: '현대 판타지', en: 'Modern fantasy' },
+    tip: { ko: '현대 세계에 게이트·헌터·상태창 같은 힘이 생긴 이야기. 회귀가 자주 쓰여요', en: 'Powers like gates, hunters and status windows appear in the modern world. Regression is common' },
+    hints: {
+      open: { ko: '평범하거나 약한 주인공에게 특별한 계기(각성, 회귀, 시스템)가 생긴다', en: 'An ordinary or weak hero gets a special trigger (awakening, regression, a system)' },
+      rise: { ko: '남들이 모르는 방법으로 빠르게 강해진다. 등급과 숫자로 성장을 보여 준다', en: 'They grow fast in ways others don’t know. Show growth with ranks and numbers' },
+      peak: { ko: '주인공을 얕보던 사람들 앞에서 힘을 드러낸다 (통쾌함)', en: 'Reveal their power before those who looked down on them (catharsis)' },
+      end: { ko: '더 높은 등급의 위협이나 숨겨진 정보로 끊는다', en: 'Cut on a higher-rank threat or hidden information' },
+    },
+    guide: '널리 쓰이는 방식: 익숙한 현대 도시에 규칙 있는 힘(등급, 레벨, 상태창)을 얹고, 성장 속도와 통쾌함이 엔진이다. 장치: 각성·회귀·시스템 창, 등급과 순위, 길드, 던전(게이트) 공략. 연출: 상태창과 알림은 화면 글자 컷으로, 등급 차이는 크기 대비로, 힘을 드러내는 순간은 큰 컷과 주변 인물의 놀란 얼굴.',
+  },
+  martial: {
+    name: { ko: '무협', en: 'Martial arts (murim)' },
+    tip: { ko: '무림에서 무공을 익혀 강호의 은원과 의리를 다루는 이야기', en: 'A story of mastering martial arts in the murim world, its grudges and loyalties' },
+    hints: {
+      open: { ko: '문파와 강호의 질서, 주인공의 처지(멸문, 천대)를 보여 준다', en: 'Show the sects, the order of the martial world and the hero’s plight (ruined clan, scorn)' },
+      rise: { ko: '기연이나 스승을 만나 무공을 익힌다. 원수와 은인이 생긴다', en: 'Meet a fortunate encounter or a master and learn martial arts. Gain enemies and benefactors' },
+      peak: { ko: '초식과 초식이 맞붙는 결투. 의리와 복수 사이의 선택', en: 'A duel of technique against technique. A choice between loyalty and revenge' },
+      end: { ko: '더 높은 고수나 문파의 음모를 보여 주고 끊는다', en: 'Reveal a greater master or a sect’s scheme, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 문파·정파·사파로 나뉜 강호, 무공의 경지, 은혜와 원수(은원)가 이야기를 끈다. 회귀·환생과 섞이는 경우가 많다. 장치: 기연, 비급, 경지 돌파, 복수. 연출: 초식 이름을 글자로 크게, 기의 흐름을 선과 먹 번짐으로, 옷자락과 머리카락으로 움직임, 결투 전 정적의 대치 컷.',
+  },
+  scifi: {
+    name: { ko: 'SF', en: 'Sci-fi' },
+    tip: { ko: '과학기술이 바꾼 세계(미래, 우주, 인공지능)에서 벌어지는 이야기', en: 'A story in a world changed by science and technology (future, space, AI)' },
+    hints: {
+      open: { ko: '기술이 바꾼 일상을 보여 준다. "만약 ~라면?" 질문 하나', en: 'Show daily life changed by technology. One “what if?” question' },
+      rise: { ko: '그 기술의 그늘이나 부작용이 드러난다', en: 'The dark side or side effects of the technology appear' },
+      peak: { ko: '인간다움이나 선택의 무게를 묻는 순간', en: 'A moment that questions humanity or the weight of a choice' },
+      end: { ko: '세계의 더 큰 진실을 보여 주고 끊는다', en: 'Reveal a bigger truth about the world, and cut' },
+    },
+    guide: '널리 쓰이는 방식: "만약 ~라면?" 하나의 가정을 끝까지 밀어붙이고, 그 기술이 사람과 사회를 어떻게 바꾸는지 보여 준다. 장치: 새 기술의 규칙, 인공지능·복제·시간, 디스토피아. 연출: 화면·홀로그램 같은 인터페이스, 차가운 색과 인공 조명, 거대한 구조물과 작은 사람의 크기 대비.',
+  },
+  historical: {
+    name: { ko: '사극·시대극', en: 'Historical' },
+    tip: { ko: '과거의 한 시대(조선, 고려, 근대 등)를 배경으로 한 이야기', en: 'A story set in a past era (Joseon, Goryeo, early modern, etc.)' },
+    hints: {
+      open: { ko: '시대와 신분 질서, 주인공의 자리를 보여 준다', en: 'Show the era, the class order and the hero’s place' },
+      rise: { ko: '궁중·가문·나라의 권력 다툼에 휘말린다', en: 'They get caught in power struggles of the court, family or nation' },
+      peak: { ko: '신분이나 시대의 벽에 정면으로 맞선다', en: 'They confront the wall of status or the times head-on' },
+      end: { ko: '역사의 큰 사건이나 숨은 음모를 예고하고 끊는다', en: 'Foreshadow a major historical event or a hidden plot, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 실제 시대의 분위기 위에 허구의 인물과 사건을 놓고, 신분 질서와 권력 다툼이 갈등을 만든다. 장치: 궁중 암투, 신분을 숨긴 인물, 실제 사건과 엮기, 시대의 말투. 연출: 한복·건축·소품의 고증, 위계를 위아래 시선으로, 계절 풍경 컷으로 시간 흐름. 고증이 불확실하면 작품 설정에 "가상의 시대"라고 밝힌다.',
+  },
+  school: {
+    name: { ko: '학원·청춘', en: 'School & youth' },
+    tip: { ko: '학교와 또래 관계 속에서 성장하는 이야기', en: 'A story of growing up in school and among peers' },
+    hints: {
+      open: { ko: '교실의 서열과 주인공의 자리를 보여 준다', en: 'Show the classroom hierarchy and the hero’s place' },
+      rise: { ko: '친구·라이벌·짝사랑, 또는 괴롭힘과 맞서며 관계가 얽힌다', en: 'Friends, rivals, crushes, or facing bullies: relationships tangle' },
+      peak: { ko: '숨겨 둔 마음이나 진짜 모습을 드러내는 순간', en: 'The moment hidden feelings or one’s true self come out' },
+      end: { ko: '관계가 바뀐 뒤의 새 문제로 끊는다', en: 'Cut on a new problem after relationships change' },
+    },
+    guide: '널리 쓰이는 방식: 학교라는 닫힌 사회(서열, 무리, 시험, 축제)가 무대이고, 성장과 관계가 중심이다. 학원 액션(싸움), 학원 로맨스, 성장 드라마로 갈린다. 장치: 서열과 무리, 라이벌, 첫사랑, 학교 행사. 연출: 교복과 교실 소품, 복도·옥상·운동장 같은 정해진 장소, 햇빛과 계절감.',
+  },
+  sports: {
+    name: { ko: '스포츠', en: 'Sports' },
+    tip: { ko: '경기와 훈련을 통해 한계를 넘어서는 이야기', en: 'A story of pushing past limits through training and matches' },
+    hints: {
+      open: { ko: '주인공의 재능이나 결핍, 그리고 이 종목을 하는 이유를 보여 준다', en: 'Show the hero’s talent or lack, and why they play this sport' },
+      rise: { ko: '훈련과 팀. 경기 규칙과 기술을 독자가 알게 한다', en: 'Training and the team. Teach the reader the rules and techniques' },
+      peak: { ko: '경기의 결정적 순간. 시간이 느려지는 한 컷', en: 'The decisive moment of the match. One panel where time slows' },
+      end: { ko: '승패 뒤의 다음 상대나 다음 대회로 끊는다', en: 'After the result, cut on the next rival or tournament' },
+    },
+    guide: '널리 쓰이는 방식: 경기 자체가 대결 구조이고, 훈련-경기-성장이 반복된다. 독자가 규칙과 기술을 이해해야 긴장이 생긴다. 장치: 라이벌, 팀워크, 필살기 같은 기술, 점수와 남은 시간. 연출: 공·몸의 움직임을 스크롤 방향으로, 결정적 순간은 시간이 멈춘 듯 큰 컷과 땀·표정 클로즈업, 관중과 벤치의 반응 컷.',
+  },
   comedy: {
-    name: { ko: '개그·일상', en: 'Comedy & slice of life' },
-    tip: { ko: '짧은 웃음과 공감이 이어지는 이야기', en: 'A story of short laughs and relatable moments' },
+    name: { ko: '개그', en: 'Comedy' },
+    tip: { ko: '짧은 웃음이 이어지는 이야기', en: 'A story of short, punchy laughs' },
     hints: {
       open: { ko: '익숙한 상황을 보여 준다 (공감)', en: 'Show a familiar situation (relatability)' },
       rise: { ko: '작은 엇갈림이나 과장이 쌓인다', en: 'Small mix-ups or exaggerations pile up' },
@@ -1642,6 +1747,17 @@ const GENRES = {
       end: { ko: '짧게 마무리하거나 한 번 더 비튼다', en: 'End briefly, or twist once more' },
     },
     guide: '기승전결은 4컷 만화의 전통적 구조이고 "전"(비틀기)이 웃음이 터지는 자리다. 장치: 반복과 변주, 과장된 표정, 타이밍(여백 뒤 펀치라인).',
+  },
+  slice: {
+    name: { ko: '일상·힐링', en: 'Slice of life & healing' },
+    tip: { ko: '평범한 하루의 작은 기쁨과 공감을 담은 이야기', en: 'A story of the small joys and relatable moments of ordinary days' },
+    hints: {
+      open: { ko: '익숙한 하루의 한 장면으로 시작한다 (공감)', en: 'Start with a scene from a familiar day (relatability)' },
+      rise: { ko: '작은 일이나 작은 고민이 생긴다', en: 'A small event or small worry appears' },
+      peak: { ko: '작은 깨달음이나 따뜻한 순간', en: 'A small realization or a warm moment' },
+      end: { ko: '잔잔한 여운으로 마무리한다', en: 'End with a gentle afterglow' },
+    },
+    guide: '널리 쓰이는 방식: 큰 사건보다 공감과 편안함이 중심이고, 갈등이 꼭 필요하지 않아 기승전결이 잘 맞는다. 장치: 음식·동물·계절·취미, 반복되는 일상, 작은 변화. 연출: 부드러운 색과 둥근 선, 풍경과 소품 컷, 느린 컷 리듬과 넉넉한 여백.',
   },
   drama: {
     name: { ko: '드라마·감성', en: 'Drama' },
@@ -1653,11 +1769,10 @@ const GENRES = {
       end: { ko: '작은 변화 하나로 여운을 남긴다', en: 'Leave an afterglow with one small change' },
     },
     guide: 'Reagan 외(2016): 이야기의 감정 곡선은 여섯 가지 기본 모양(상승, 하강, 하강→상승, 상승→하강, 상승→하강→상승, 하강→상승→하강)이 지배한다. 하나를 골라 설계하면 좋다. 연출: 풍경 컷과 여백, 손과 뒷모습 같은 간접 표현, 느린 컷 리듬.',
-  },
-};
+  },};
 const SCROLL_GUIDE = '세로 스크롤 공통: 여백은 시간이다. 세로로 긴 칸은 낙하·높이·긴장에 쓴다. 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.';
 let synGenres = [];
-function autoStructure(genres) { return genres.includes('horror') ? 'horror4' : genres.includes('comedy') && genres.length === 1 ? 'kishoten' : 'webtoonEp'; }
+function autoStructure(genres) { return genres.includes('horror') ? 'horror4' : genres.length && genres.every(g => g === 'comedy' || g === 'slice') ? 'kishoten' : 'webtoonEp'; }
 function chosenStructure() { const v = $('#syn-structure').value; return v === 'auto' ? autoStructure(synGenres) : v; }
 // 컷 수를 단계 길이 비율대로 나눈다 (단계마다 최소 1컷, 남는 컷은 소수점이 큰 순서로)
 function distribute(total, beats) {

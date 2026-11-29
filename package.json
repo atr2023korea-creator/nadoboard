@@ -1,0 +1,17 @@
+{
+  "name": "nadoboard",
+  "version": "0.2.0",
+  "private": true,
+  "description": "나도콘티(.ndc) 웹툰 대본 형식과 나도보드 편집기 · NadoConti format and NadoBoard editor, by Jihyun Kim (Republic of Korea)",
+  "author": "Jihyun Kim",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "build": "node tools/build-skill.js && node tools/build-artifact.js",
+    "connector": "node connector/nado-mcp.js samples"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3",
+    "jszip": "3.10.1"
+  }
+}

@@ -37,3 +37,22 @@
 - 커넥터: `connector/nado-mcp.js` (의존성 없는 MCP stdio 서버). 규칙 문서는 `skills/nadoconti/references/`를 읽는다. 작품 폴더 밖 접근 금지, 덮어쓰기 전 `.nado-backup/` 백업은 지켜야 할 안전장치다.
 - Claude 연동은 사용자 자신의 Claude(구독)로 한다: 스킬 → 아티팩트(`sample`로 Claude에게 묻기) → 커넥터 순서. 개발자의 API 토큰을 쓰는 방식은 기본으로 하지 않는다.
 - 편집기에는 Claude를 반드시 연동한다. 목표는 Claude가 대본을 보고 그림 AI용 프롬프트를 잘 짜게 하는 것.
+
+## 사용자
+- 사용자는 영어를 못 한다. 대화, 질문, 버튼, 요약은 모두 한국어로.
+- 사소한 결정은 묻지 않고 진행한다. 배포, 도메인, 앱 설정, GitHub 올리기(push)처럼 밖으로 나가거나 되돌리기 어려운 일만 묻는다.
+- 만든 사람 표기는 "대한민국의 Jihyun Kim". 커밋 작성자도 Jihyun Kim(+ GitHub noreply 이메일, 이 저장소의 git 설정에 있음).
+
+## 시험과 만들기
+- `npm install` 한 번 → `npm test` (모든 시험, `tests/*.test.js`). 고친 뒤에는 반드시 돌린다. 예시 작품(`samples/`)은 시험이 바꾸지 않는다.
+- `npm run build`: 스킬(`skills/nadoconti/references/genres.md`, `dist/nadoconti-skill.zip`, `.claude/skills/`)과 아티팩트용 파일(`dist/artifact/nadoboard.html`)을 다시 만든다.
+- 새 버튼·문구를 넣으면 시험이 "모든 버튼 말풍선"과 "번역 짝(ko/en 개수)"을 검사한다.
+
+## 여러 세션이 함께 일할 때 (서로 같은 파일을 고치지 않는다)
+| 세션 | 맡는 곳 | 건드리지 않는 곳 |
+|---|---|---|
+| 홈페이지 (nadotool.com) | `site/` 폴더만 | 그 밖의 모든 파일 |
+| 나도보드 심화 | `nadoboard.html`, `skills/`, `connector/`, `tools/`, `tests/`, `NDC-SPEC.md`, `GENRE-GUIDE.md`, `samples/` | `site/` |
+- 각 세션은 자기 워크트리 브랜치에 커밋한다. main에 합치기와 GitHub 올리기는 사용자에게 묻고 한다.
+- 공통 문서(`README.md`, `VISION.md`, `CLAUDE.md`, `ROADMAP.md`)를 고칠 일이 생기면 짧게, 합칠 때 충돌을 풀기 쉽게 고친다.
+- 다음에 할 일 목록은 `ROADMAP.md`.

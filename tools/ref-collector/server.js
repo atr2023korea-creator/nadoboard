@@ -69,6 +69,7 @@ function errMsg(e) {
 const routes = {
   'GET /': (req, res) => send(res, 200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8'),
   'GET /api/state': async (req, res) => { await checkSub(); send(res, 200, { ...conn(), model: lib.MODEL, ...lib.loadKnowledge(), items: lib.readLibrary() }); },
+  'GET /api/knowledge': (req, res) => send(res, 200, lib.loadKnowledge()),
   'POST /api/login': async (req, res) => {
     await checkSub();
     if (!sub.exe) throw new Error('이 컴퓨터에서 Claude Code 를 찾지 못했어요. Claude 데스크톱 앱이 있는지 확인해 주세요');

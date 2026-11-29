@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- 나도보드 · nadotool.com 홈페이지 (새벽 이슬 시안). 나도콘티(.ndc)·나도보드: 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나도보드 · 누구나 작가가 될 수 있으니까</title>
+<meta name="description" content="누구나 작가가 될 수 있으니까. 글에서든 그림에서든, 내가 잘하는 것부터 웹툰을 시작하는 편집기 나도보드.">
+<meta property="og:title" content="나도보드 · 누구나 작가가 될 수 있으니까">
+<meta property="og:description" content="글에서든 그림에서든, 내가 잘하는 것부터 웹툰을 시작하는 편집기.">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<meta property="og:url" content="https://nadotool.com/">
+<meta name="theme-color" content="#f1f4e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244b36'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%23f1f4e9' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="wrap mast">
+  <a class="brand" href="#home" data-i18n="brand" data-tip-key="tip.brand"></a>
+  <nav data-i18n-aria="nav.label">
+    <a href="#start" data-i18n="nav.start" data-tip-key="tip.nav.start"></a>
+    <a href="#why" data-i18n="nav.why" data-tip-key="tip.nav.why"></a>
+    <a href="make.html" data-i18n="nav.make" data-tip-key="tip.nav.make"></a>
+    <a href="start.html" data-i18n="nav.install" data-tip-key="tip.nav.install"></a>
+  </nav>
+  <div class="ctrl">
+    <button id="b-lang" class="mini" type="button" data-tip-key="tip.lang"></button>
+    <button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+    <div id="prefs" class="prefs" hidden>
+      <b data-i18n="prefs.h"></b>
+      <label class="row" data-tip-key="tip.prefs.tips">
+        <input type="checkbox" id="p-tips">
+        <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
+      </label>
+      <div class="row lang-row">
+        <span data-i18n="prefs.lang"></span>
+        <span class="seg">
+          <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
+          <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero" id="home">
+    <div class="copy">
+      <h1 data-i18n-html="hero.h"></h1>
+      <p data-i18n="hero.p"></p>
+      <a class="cta" href="#start" data-i18n-html="hero.cta" data-tip-key="tip.cta"></a>
+    </div>
+    <figure class="scene">
+      <canvas id="droplets" role="img" data-i18n-aria="scene.alt"></canvas>
+      <button class="motion" id="motion" type="button" aria-pressed="false" data-tip-key="tip.motion"></button>
+    </figure>
+  </div>
+
+  <div class="wrap entry" id="start">
+    <article><h2 data-i18n="start.write.h"></h2><p data-i18n="start.write.p"></p></article>
+    <article><h2 data-i18n="start.draw.h"></h2><p data-i18n="start.draw.p"></p></article>
+  </div>
+
+  <figure class="wrap rain-cut">
+    <img src="assets/rain-cut.jpg" width="1122" height="1402" loading="lazy" decoding="async" data-i18n-alt="cut.alt" alt="">
+    <figcaption data-i18n="cut.cap"></figcaption>
+  </figure>
+
+  <section class="flow">
+    <div class="wrap flowgrid">
+      <div>
+        <h2 data-i18n-html="flow.h"></h2>
+        <p data-i18n-html="flow.p"></p>
+      </div>
+      <ol>
+        <li data-i18n="flow.1"></li>
+        <li data-i18n="flow.2"></li>
+        <li data-i18n="flow.3"></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="wrap vision" id="why">
+    <h2 data-i18n="why.h"></h2>
+    <p data-i18n="why.p"></p>
+    <div class="home-links">
+      <a class="cta" href="make.html" data-i18n-html="home.more" data-tip-key="tip.nav.make"></a>
+      <a class="cta ghost" href="start.html" data-i18n-html="home.install" data-tip-key="tip.nav.install"></a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <div class="foot-top">
+    <strong data-i18n="brand"></strong>
+    <span data-i18n="foot.note"></span>
+  </div>
+  <p class="maker" data-i18n="foot.maker"></p>
+  <p class="links">
+    <a href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">GitHub</a>
+    <a href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec" data-i18n="foot.spec"></a>
+  </p>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+<script src="main.js"></script>
+</body>
+</html>

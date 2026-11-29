@@ -233,7 +233,7 @@ setTimeout(async () => {
   // 10-3. 컷 크기·말풍선 자리·모양 (#### 칸)
   await run('openFiles')(folderMap(SAMPLE));
   const orig = e1().text;
-  ok(run('STYLE_IDS.length') === 22 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 22가지, 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
+  ok(run('STYLE_IDS.length') === 26 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 26가지 (플래시 계열 5가지 포함), 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
   ok(run('STYLE_IDS.every(id => !!bubbleBox("가", id, "↓"))'), '모든 모양이 그려짐');
   const c0 = $$('#strip .cut')[0];
   ok(c0.querySelector('.say.thought .bubble').classList.contains('st-cloud') && c0.querySelector('.sfx').classList.contains('st-sfx'), '기본 모양: 속마음은 구름, 효과음은 효과음 글자');
@@ -244,12 +244,12 @@ setTimeout(async () => {
   ok(run(`serializePanel(parsePanel('${L}'), true)`).includes('- Bubble 1: 30 20 cloud ↙'), '#### 칸 쓰기 (영어)');
   c0.querySelector('.item').click();
   const stBtns = () => $$('#bub-styles .st-btn');
-  ok($('#bub-dlg').open && stBtns().length === 22 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 22가지(말풍선 있음), 지금 모양 표시');
+  ok($('#bub-dlg').open && stBtns().length === 26 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 26가지(말풍선 있음), 지금 모양 표시');
   ok($$('#bub-tails button').length === 10 && $$('#bub-tails button').every(b => b.dataset.tip) && !!$('#bub-place').dataset.tip, '꼬리 10가지 (자동·8방향·없음)');
   $('#bub-place').click();
   ok(e1().text.includes('#### 대사\n민수(속마음): 나도... 할 수 있을까?\n효과음: 딸깍\n#### 칸\n- 말풍선 1: 25 14\n#### 레퍼런스'), '그림 위에 놓기: 대사 다음, 레퍼런스 앞에 #### 칸');
   const ov1 = $$('#strip .cut')[0].querySelector('.panel .ov .item');
-  ok(ov1 && ov1.style.left === '25%' && ov1.style.top === '14%' && !!ov1.querySelector('.tail.t-d') && $('#bub-place').textContent === '그림 아래로 내리기', '그림 위에 그려지고 꼬리는 자동(↓)');
+  ok(ov1 && ov1.style.left === '25%' && ov1.style.top === '14%' && ov1.querySelector('.bub').dataset.tail === '↓' && ov1.querySelectorAll('.bsvg .ol').length === 4 && ov1.querySelectorAll('.bsvg .fl').length === 4 && !!ov1.querySelector('.bsvg .fl') && $('#bub-place').textContent === '그림 아래로 내리기', '그림 위에 그려지고 꼬리는 자동(↓), 구름 꼬리는 동그라미 3개, 몸통과 함께 외곽선 위에 채우기');
   stBtns().find(b => b.dataset.st === 'burst').click();
   $$('#bub-tails button').find(b => b.textContent === '↙').click();
   ok(e1().text.includes('- 말풍선 1: 25 14 폭발 ↙') && $('#bub-styles .st-btn.on').dataset.st === 'burst', '모양·꼬리 고르기');
@@ -261,6 +261,16 @@ setTimeout(async () => {
   let pn = $$('#strip .cut')[0].querySelector('.panel'); pn.getBoundingClientRect = rect;
   pe(pn.querySelector('.ov .item'), 'pointerdown', 100, 70); pe(w, 'pointermove', 200, 250); pe(w, 'pointerup', 200, 250);
   ok(e1().text.includes('- 말풍선 1: 50 50 ↙') && !$('#bub-dlg').open, '그림 위 말풍선을 끌어서 옮김 (끈 뒤에는 꾸미기 창이 안 열림)');
+  await new Promise(r => setTimeout(r, 5));
+  pn = $$('#strip .cut')[0].querySelector('.panel'); pn.getBoundingClientRect = rect;
+  const th1 = pn.querySelector('.th[data-n="1"]');
+  ok(!!th1 && !!th1.dataset.tip, '편집 모드: 그림 위 말풍선 꼬리 끝에 파란 점 (말풍선 있음)');
+  pe(th1, 'pointerdown', 0, 0); pe(w, 'pointermove', 160, 400); pe(w, 'pointerup', 160, 400);
+  ok(e1().text.includes('- 말풍선 1: 50 50 @40,80'), '파란 점을 끌면 꼬리 끝 자리를 @가로,세로로 저장 (말하는 사람 쪽)');
+  ok(run(`parsePanel('- 말풍선 1: 10 10 구름 @40,80').b[1].tail`) === '@40,80' && run(`serializePanel(parsePanel('- 말풍선 1: 10 10 구름 @40,80'), false)`) === '- 말풍선 1: 10 10 구름 @40,80', '@ 꼬리 읽기·쓰기');
+  ok(run(`bubbleBox('쾅', 'dense', null).querySelector('.ln').getAttribute('d').split('M').length`) > 100 && !run(`bubbleBox('쾅', 'dense', null).querySelector('.ol')`), '빽빽플래시: 외곽선 없이 가는 선 100개 넘게');
+  ok(run(`[...bubbleBox('안녕', 'round', '↓').querySelectorAll('.ol')].some(p => /Q/.test(p.getAttribute('d')))`) && run(`bubbleBox('안녕', 'round', '·').querySelectorAll('.ol').length`) === 1, '둥근 말풍선: 곡선 꼬리, 꼬리 없음(·)이면 몸통만');
+  await new Promise(r => setTimeout(r, 5));
   await new Promise(r => setTimeout(r, 5));
   pn = $$('#strip .cut')[0].querySelector('.panel'); pn.getBoundingClientRect = rect;
   pe(pn.querySelector('.rs-h'), 'pointerdown', 200, 500); pe(w, 'pointermove', 200, 300); pe(w, 'pointerup', 200, 300);
@@ -283,7 +293,7 @@ setTimeout(async () => {
   $('#b-edit').click();
   ok(!w.document.body.classList.contains('editing'), '[편집]을 다시 누르면 독자 화면');
   const rd = $$('#strip .cut')[0].querySelector('.ov .item');
-  ok(rd && rd.querySelector('.bubble').classList.contains('st-soft') && !!rd.querySelector('.tail.t-dr') && !rd.dataset.tip, '독자 화면에서도 그림 위 말풍선(둥근네모, ↘), 말풍선 안내는 없음');
+  ok(rd && rd.querySelector('.bubble').classList.contains('st-soft') && rd.querySelector('.bub').dataset.tail === '↘' && !rd.dataset.tip, '독자 화면에서도 그림 위 말풍선(둥근네모, ↘), 말풍선 안내는 없음');
   run('work.eps.forEach(e => { e.dirty = false; })');
 
   // 10-35. 대사를 고쳐도 말풍선 자리가 그 대사를 따라감

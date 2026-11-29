@@ -13,15 +13,18 @@ const MAX_PAGE = 2 * 1024 * 1024;
 const MAX_IMAGE = 5 * 1024 * 1024;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
-/* ---------- 장르 목록: 원본은 nadoboard.html 의 GENRES 하나뿐 ---------- */
-function loadGenres(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8')) {
+/* ---------- 장르·독자층 목록: 원본은 nadoboard.html 의 GENRES, AUDIENCES 하나뿐 ---------- */
+function loadKnowledge(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8')) {
   const start = html.indexOf('const STRUCTURES = {');
   const end = html.indexOf('let synGenres');
   if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 GENRES 를 찾지 못했어요');
   const ctx = { prefs: { lang: 'ko' } };
-  vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES;', ctx);
-  return Object.entries(ctx.G).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
+  vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES; this.A = typeof AUDIENCES === "undefined" ? {} : AUDIENCES;', ctx);
+  const pick = o => Object.entries(o).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
+  return { genres: pick(ctx.G), audiences: pick(ctx.A) };
 }
+const loadGenres = html => loadKnowledge(html).genres;
+const loadAudiences = html => loadKnowledge(html).audiences;
 
 /* ---------- 링크 읽기 ---------- */
 function youtubeId(url) {
@@ -114,15 +117,16 @@ async function readLink(url, fetchFn = fetch) {
 }
 
 /* ---------- Claude 에게 분류 맡기기 ---------- */
-function schema(genreKeys) {
+function schema(genreKeys, audKeys = []) {
   const str = { type: 'string' };
   const strs = { type: 'array', items: str };
   return {
     type: 'object', additionalProperties: false,
-    required: ['title', 'genres', 'style', 'mood', 'directing', 'tags'],
+    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'style', 'mood', 'directing', 'tags'],
     properties: {
       title: str,
       genres: { type: 'array', items: { type: 'string', enum: genreKeys } },
+      ...(audKeys.length ? { audience: { type: 'string', enum: ['', ...audKeys] } } : {}),
       style: {
         type: 'object', additionalProperties: false,
         required: ['summary', 'line', 'color', 'shading', 'prompt'],
@@ -136,12 +140,13 @@ function schema(genreKeys) {
 }
 
 // 시스템 프롬프트는 장르 목록만 바뀌므로 고정된 순서로 두어 캐시가 되게 한다 (철칙 3)
-function systemPrompt(genres) {
+function systemPrompt(genres, audiences = []) {
   return [
     '너는 웹툰 편집기 "나도보드"의 레퍼런스 분류가다. 링크(그림·영상·페이지) 하나를 보고 웹툰 작가가 참고할 점을 분류한다.',
     '모든 글은 한국어로 짧게 쓴다. 단, style.prompt 만 그림 AI에 넣을 영어 낱말 묶음(쉼표로 구분, 15단어 안팎)으로 쓴다.',
     '- title: 이 레퍼런스를 부를 짧은 이름 (원래 제목을 그대로 베끼지 말고 무엇인지 알 수 있게)',
     '- genres: 아래 장르 중 어울리는 것만 (없으면 빈 배열)',
+    ...(audiences.length ? ['- audience: 그림체와 내용으로 보아 어울리는 독자층 하나 (판단하기 어려우면 빈 글자)'] : []),
     '- style: summary 한 줄 요약, line 선, color 색, shading 명암·질감, prompt 영어 그림체 낱말',
     '- mood: 분위기 낱말 2~4개',
     '- directing: 웹툰 연출에 쓸 만한 기법 0~3개 (name 기법 이름, how 어떻게 쓰나 한 줄). 구도·샷 크기·앵글·빛·칸 리듬 등',
@@ -150,6 +155,7 @@ function systemPrompt(genres) {
     '',
     '장르:',
     ...genres.map(g => `- ${g.key}: ${g.ko} — ${g.tip}`),
+    ...(audiences.length ? ['', '독자층:', ...audiences.map(a => `- ${a.key}: ${a.ko} — ${a.tip}`)] : []),
   ].join('\n');
 }
 
@@ -166,13 +172,14 @@ function userContent(link) {
 }
 
 // Claude 답을 다시 확인한다 (장르는 아는 것만, 글자는 다듬기)
-function normalize(raw, genreKeys) {
+function normalize(raw, genreKeys, audKeys = []) {
   const s = v => (typeof v === 'string' ? v.trim() : '');
   const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
   const st = raw && typeof raw.style === 'object' && raw.style ? raw.style : {};
   return {
     title: s(raw && raw.title),
     genres: list(raw && raw.genres).filter(k => genreKeys.includes(k)),
+    audience: audKeys.includes(s(raw && raw.audience)) ? s(raw.audience) : '',
     style: { summary: s(st.summary), line: s(st.line), color: s(st.color), shading: s(st.shading), prompt: s(st.prompt) },
     mood: list(raw && raw.mood),
     directing: (Array.isArray(raw && raw.directing) ? raw.directing : [])
@@ -187,15 +194,15 @@ function makeClient() {
   return new Anthropic();
 }
 
-async function classify(link, { client = makeClient(), genres = loadGenres(), model = MODEL } = {}) {
-  const keys = genres.map(g => g.key);
+async function classify(link, { client = makeClient(), genres = loadGenres(), audiences = loadAudiences(), model = MODEL } = {}) {
+  const keys = genres.map(g => g.key), akeys = audiences.map(a => a.key);
   const res = await client.beta.messages.create({
     model,
     max_tokens: 4000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(keys) } },
-    system: [{ type: 'text', text: systemPrompt(genres), cache_control: { type: 'ephemeral' } }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(keys, akeys) } },
+    system: [{ type: 'text', text: systemPrompt(genres, audiences), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: userContent(link) }],
   });
   if (res.stop_reason === 'refusal') throw new Error('Claude가 이 링크는 분류하지 않았어요');
@@ -203,7 +210,7 @@ async function classify(link, { client = makeClient(), genres = loadGenres(), mo
   const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
   let raw;
   try { raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
-  return normalize(raw, keys);
+  return normalize(raw, keys, akeys);
 }
 
 // 링크 → 보관함에 넣을 항목 하나
@@ -270,4 +277,4 @@ function removeItem(id, file = LIBRARY) {
   return items;
 }
 
-module.exports = { collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+module.exports = { loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

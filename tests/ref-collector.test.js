@@ -65,6 +65,14 @@ const ANSWER = {
   ok(req.system[0].cache_control && !/ex\.com/.test(req.system[0].text), '시스템 프롬프트는 고정(캐시)하고 링크 내용은 넣지 않는다');
   ok(req.messages[0].content[0].type === 'image' && !/본문은 보내지 않음/.test(JSON.stringify(req.messages)), '그림과 제목·설명만 보내고 페이지 본문은 보내지 않는다 (토큰 최소)');
   ok(c.genres.join() === 'thriller' && c.style.summary === '굵은 펜선과 네온' && c.mood.join() === '긴장,고독' && c.directing.length === 1, 'Claude 답을 다듬는다 (모르는 장르·빈 연출·겹친 낱말 빼기)');
+  /* 독자층: 편집기 AUDIENCES 안에서 하나 (모르면 빈 글자) */
+  const auds = lib.loadAudiences();
+  ok(auds.map(x => x.key).join() === 'kids,shonen,shojo,seinen,josei', '독자층 목록을 nadoboard.html 의 AUDIENCES 에서 읽는다');
+  ok(JSON.stringify(req.output_config.format.schema.properties.audience.enum) === JSON.stringify(['', ...auds.map(x => x.key)]) && /독자층:/.test(req.system[0].text), '독자층도 편집기 키 안에서 고르게 한다');
+  ok(c.audience === '', '독자층을 안 주면 빈 글자');
+  const ca = await lib.classify(page, { client: fakeClient({ ...ANSWER, audience: 'seinen' }), genres });
+  const cb = await lib.classify(page, { client: fakeClient({ ...ANSWER, audience: 'adult' }), genres });
+  ok(ca.audience === 'seinen' && cb.audience === '', '독자층: 아는 것만 받는다');
   let refused = '';
   try { await lib.classify(page, { client: fakeClient(ANSWER, 'refusal'), genres }); } catch (e) { refused = e.message; }
   ok(/분류하지 않았/.test(refused), 'Claude가 거절하면 한국어로 알린다');

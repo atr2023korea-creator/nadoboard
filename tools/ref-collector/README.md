@@ -64,6 +64,7 @@ Expand-Archive $z.FullName node_modules/electron/dist -Force; Set-Content node_m
 | 칸 | 내용 |
 |---|---|
 | `genres` | 편집기 `GENRES`의 키 (thriller, horror, …). 장르 목록의 원본은 `nadoboard.html` 하나뿐 |
+| `audience` | 독자층 하나: kids 아동, shonen 소년, shojo 소녀, seinen 청년, josei 여성 (모르면 빈 글자). 원본은 편집기 `AUDIENCES` |
 | `style` | `summary` 요약, `line` 선, `color` 색, `shading` 명암·질감, `prompt` 그림 AI용 영어 낱말 |
 | `mood` | 분위기 낱말 |
 | `directing` | 연출법 `{ name, how }` (구도·샷·앵글·빛·칸 리듬) |

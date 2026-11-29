@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // 나도웹툰 게시: 나도보드 작품 폴더(.ndc) → webtoon/works/<id>/ (정적 호스팅용)
-// 실행: node webtoon/publish.js <작품 폴더> [id]
-//   예: node webtoon/publish.js samples/나도웹툰 nado-webtoon
+// 실행: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done]
+//   예: node webtoon/publish.js samples/나도웹툰 nado-webtoon --days 월,목
+//   --days: 연재 요일(홈의 요일 탭), --done: 완결. 안 주면 지난번 게시 값을 그대로 쓴다
+//   (게시 정보라서 .ndc 형식에는 넣지 않는다)
 // 만드는 것
 //   works/<id>/work.json  작품 정보(제목·작가·시놉시스·표지·화 목록)
 //   works/<id>/<화>.js    화 하나 (NADO_EP(id, 화, ndc 원문)) — file://로 열어도 읽히게 script로 싣는다
@@ -49,7 +51,17 @@ function slug(name) {
   return 'w' + h.toString(36);
 }
 
-function publish(src, id) {
+// 요일: 월,화… 또는 mon,tue… → ['mon','thu']
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+function parseDays(str) {
+  if (!str) return [];
+  return [...new Set(String(str).split(/[\s,·/]+/).map(x => {
+    const k = '월화수목금토일'.indexOf(x[0]); if (k >= 0 && x.length <= 3) return DAYS[k];
+    const e = x.toLowerCase().slice(0, 3); return DAYS.includes(e) ? e : null;
+  }).filter(Boolean))].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b));
+}
+
+function publish(src, id, opt = {}) {
   src = path.resolve(src);
   if (!fs.statSync(src).isDirectory()) throw new Error('작품 폴더가 아니에요: ' + src);
   id = id || slug(path.basename(src));
@@ -73,6 +85,7 @@ function publish(src, id) {
   const sfm = frontMatter(setting);
 
   const out = path.join(WORKS, id);
+  let before = {}; try { before = JSON.parse(fs.readFileSync(path.join(out, 'work.json'), 'utf8')); } catch {}
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
   const used = new Set();
@@ -95,7 +108,10 @@ function publish(src, id) {
     lang: fm1.lang || sfm.lang || 'ko',
     synopsis: synopsis(setting),
     cover,
-    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '' })),
+    days: opt.days != null ? parseDays(opt.days) : (before.days || []),
+    done: opt.done != null ? !!opt.done : !!before.done,
+    // 회차 목록 썸네일: 그 화의 첫 그림
+    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: images(e.text)[0] || undefined })),
   };
   fs.writeFileSync(path.join(out, 'work.json'), JSON.stringify(work, null, 1) + '\n');
   writeCatalog();
@@ -112,11 +128,18 @@ function writeCatalog() {
   return works;
 }
 
-module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug };
+module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug, parseDays };
 
 if (require.main === module) {
-  const [src, id] = process.argv.slice(2);
-  if (!src) { console.log('사용법: node webtoon/publish.js <작품 폴더> [id]'); process.exit(1); }
-  const w = publish(src, id);
-  console.log(`게시함: ${w.title} (${w.id}) — ${w.episodes.length}화 → webtoon/works/${w.id}/`);
+  const args = process.argv.slice(2), opt = {}, pos = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--days') opt.days = args[++i] || '';
+    else if (args[i] === '--done') opt.done = true;
+    else if (args[i] === '--ongoing') opt.done = false;
+    else pos.push(args[i]);
+  }
+  const [src, id] = pos;
+  if (!src) { console.log('사용법: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done]'); process.exit(1); }
+  const w = publish(src, id, opt);
+  console.log(`게시함: ${w.title} (${w.id}) — ${w.episodes.length}화${w.done ? ', 완결' : w.days.length ? ', 연재 ' + w.days.join(',') : ''} → webtoon/works/${w.id}/`);
 }

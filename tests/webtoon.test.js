@@ -61,9 +61,16 @@ setTimeout(async () => {
 
   // 홈: 작품 목록
   const cards = $$('.wcard');
-  ok(cards.length >= 1 && cards[0].textContent.includes('나도 웹툰 작가') && cards[0].textContent.includes('2화'), '홈: 작품 카드(제목·화 수)');
+  ok(cards.length >= 1 && cards[0].textContent.includes('나도 웹툰 작가') && cards[0].textContent.includes('나도'), '홈: 작품 카드(제목·작가)');
   ok(cards[0].querySelector('img')?.getAttribute('src').startsWith('works/nado-webtoon/assets/'), '표지 그림');
   ok(noTip().length === 0, '홈: 모든 버튼·링크에 말풍선 ' + noTip().join(' | '));
+  // 요일 탭 (예시 작품은 월·목 연재)
+  const tabs = $$('.tabs button');
+  ok(tabs.map(b => b.textContent).join(',') === '전체,월,화,수,목,금,토,일,완결', '요일 탭: 전체·월~일·완결');
+  const tab = k => { $(`.tabs button[data-k="${k}"]`).click(); return $$('.works .wcard').length; };
+  ok(tab('mon') === 1 && tab('thu') === 1 && tab('tue') === 0 && $('.works .empty'), '요일 탭: 연재 요일에만 작품, 없는 요일은 안내');
+  ok(tab('done') === 0 && tab('all') === 1, '완결 탭·전체 탭');
+  ok(require(path.join(WT, 'publish.js')).parseDays('목, 월 sat').join() === 'mon,thu,sat', '게시 도구: 연재 요일 읽기 (한/영)');
 
   // 작품: 회차 목록
   await go('#nado-webtoon');
@@ -73,6 +80,13 @@ setTimeout(async () => {
   const sortBtn = $('.listbar button'); sortBtn.click(); await wait();
   ok($$('.eplist li a')[0].getAttribute('href').endsWith('--2'), '순서 바꾸기: 최신 화부터');
   sortBtn.click(); await wait();
+  ok($('.days')?.textContent === '월·목 연재', '작품 화면: 연재 요일');
+  ok($('.eplist .thumb img')?.getAttribute('src').includes('assets/'), '회차 목록: 그 화의 첫 그림을 썸네일로');
+  const fav = $('.whead .fav'); fav.click();
+  ok(fav.getAttribute('aria-pressed') === 'true' && JSON.parse(w.localStorage.getItem('nadowebtoon')).fav.includes('nado-webtoon'), '관심 웹툰 넣기');
+  await go('#');
+  ok($('.works.row .wcard') && $$('.sec-t')[0].textContent === '관심 웹툰', '홈 맨 위에 관심 웹툰');
+  await go('#nado-webtoon');
 
   // 읽기
   await go('#nado-webtoon--1');
@@ -89,16 +103,31 @@ setTimeout(async () => {
   const st = JSON.parse(w.localStorage.getItem('nadowebtoon'));
   ok(st.read['nado-webtoon'].includes(1) && st.last['nado-webtoon'].n === 1, '읽은 화·이어 보기 위치 기억');
 
-  // 자동 스크롤
-  w.__reader.toggleAuto();
-  ok(w.__reader.auto && d.body.classList.contains('autoscroll'), '자동 스크롤 켜기');
-  w.__reader.setSpeed(2);
-  ok(JSON.parse(w.localStorage.getItem('nadowebtoon')).set.speed === 5, '속도 조절 저장');
+  // 자동 스크롤: 아래 [자동] → 조절판(재생·멈춤, 속도 막대 1~10, -, +, 닫기)
+  ok(!d.body.classList.contains('automode'), '처음엔 조절판 없음');
+  $('#b-auto').click();
+  ok(w.__reader.auto && d.body.classList.contains('automode') && d.body.classList.contains('autoscroll'), '[자동]을 누르면 조절판이 뜨고 바로 내려감');
+  const sp = $('#auto-speed');
+  ok(sp.min === '1' && sp.max === '10', '속도 막대 1~10');
+  sp.value = '7'; sp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(JSON.parse(w.localStorage.getItem('nadowebtoon')).set.speed === 7 && $('.autoctl output').textContent === '7', '막대로 속도 바꾸기 (내려가는 중에도), 저장');
+  const btns = $$('.autoctl button');
+  btns[2].click(); ok(sp.value === '8', '+ 버튼으로 빠르게');
+  btns[1].click(); btns[1].click(); ok(sp.value === '6', '- 버튼으로 느리게');
+  for (let i = 0; i < 12; i++) btns[2].click();
+  ok(sp.value === '10', '속도는 10을 넘지 않음');
   $('.strip .cut').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-  ok(!w.__reader.auto, '화면을 누르면 자동 스크롤 멈춤');
+  ok(!w.__reader.auto && d.body.classList.contains('automode') && $('#b-play').textContent === '▶', '화면을 누르면 멈춤 (조절판은 남음)');
+  $('.strip .cut').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  ok(w.__reader.auto && $('#b-play').textContent === '❚❚', '한 번 더 누르면 다시 내려감');
+  $('#b-play').click(); ok(!w.__reader.auto, '재생·멈춤 버튼');
+  btns[3].click();
+  ok(!d.body.classList.contains('automode'), '✕로 조절판 닫기');
+  w.__reader.setSpeed(3);
+  ok($('.end .nextcard')?.textContent.includes('2화 · 두 번째 컷'), '화 끝: 다음 화 카드(제목)');
 
   // 다음 화
-  $('#b-next').click(); await wait(200);
+  $('.end .nextcard').click(); await wait(200);
   ok(w.location.hash === '#nado-webtoon--2' && $$('.strip .cut').length > 0 && $('.end h2').textContent === '2화 끝', '다음 화로');
   ok($('.end').textContent.includes('마지막 화'), '마지막 화 안내');
 
@@ -123,7 +152,7 @@ setTimeout(async () => {
 
   // 영어
   const lang = $('#s-lang'); lang.value = 'en'; lang.dispatchEvent(new w.Event('change')); await wait(150);
-  ok($('.logo span').textContent === 'NadoWebtoon' && $('.sec-t').textContent === 'Series' && d.documentElement.lang === 'en', '영어 화면');
+  ok($('.logo span').textContent === 'NadoWebtoon' && $$('.sec-t').some(e => e.textContent === 'Series') && $('.tabs button').textContent === 'All' && d.documentElement.lang === 'en', '영어 화면');
   lang.value = 'ko'; lang.dispatchEvent(new w.Event('change')); await wait(100);
 
   // 번역 짝 (철칙 2)

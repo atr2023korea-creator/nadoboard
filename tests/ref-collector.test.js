@@ -100,6 +100,8 @@ const ANSWER = {
   ok(page1.ok && /레퍼런스 수집기/.test(await page1.text()), '서버가 수집기 화면을 보여 준다');
   const st = await (await fetch(base + '/api/state')).json();
   ok(Array.isArray(st.genres) && Array.isArray(st.items) && typeof st.hasKey === 'boolean', '서버가 장르·보관함·키 상태를 알려 준다');
+  const kn = await (await fetch(base + '/api/knowledge')).json();
+  ok(kn.genres.length === st.genres.length && kn.genres.some(g => g.key === 'sword') && kn.audiences.length === 5, '장르·독자층만 가볍게 다시 받는다 (창으로 돌아올 때 편집기 변경을 따라감)');
   const evil = await fetch(base + '/api/remove', { method: 'POST', headers: { origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{"id":"x"}' });
   ok(evil.status === 403, '다른 사이트에서 온 요청은 거절한다');
   srv.close();

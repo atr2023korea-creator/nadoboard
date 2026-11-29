@@ -599,6 +599,15 @@ $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); hideT
 $('#f-genre').onchange = render; $('#f-text').oninput = render;
 
 api('/api/state').then(d => { Object.assign(state, d); if (state.via === 'none') $('#keybox').hidden = false; render(); }).catch(e => { $('#run-status').textContent = e.message; });
+// 편집기(nadoboard.html)의 장르·독자층이 바뀌면 창으로 돌아올 때 바로 따라간다 (다시 열 필요 없음)
+async function syncKnowledge() {
+  try {
+    const k = await api('/api/knowledge');
+    if (JSON.stringify(k) === JSON.stringify({ genres: state.genres, audiences: state.audiences })) return;
+    Object.assign(state, k); render();
+  } catch { /* 다음에 다시 */ }
+}
+window.addEventListener('focus', syncKnowledge);
 </script>
 </body>
 </html>

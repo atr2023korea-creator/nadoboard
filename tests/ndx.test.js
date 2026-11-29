@@ -128,6 +128,61 @@ patchZip();
   const back = await NDX.readNdx(JSZip, await doneMsg.ndx.arrayBuffer(), 'uint8array');
   ok(back.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,배경:raster' && back.layers[0].strokes.length === 2 && back.layers[0].strokes[0].pts[0].t === 0, '완료한 파일: 선화(획 2개, 시간 포함) + 배경');
 
+  // 확대·이동
+  ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');
+  const z0 = pe('zoom');
+  $p('#zin').click();
+  ok(Math.abs(pe('zoom') - z0 * 1.25) < 1e-9 && /scale\(1\.25\)/.test($p('#view').style.transform) && $p('#zfit').textContent.endsWith('%'), '[+] 확대: 배율 표시도 바뀜');
+  $p('#stage').dispatchEvent(Object.assign(new pw.WheelEvent('wheel', { deltaY: -200, clientX: 100, clientY: 100, bubbles: true, cancelable: true })));
+  ok(pe('zoom') > 1.25, '마우스 휠로 확대');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '0' }));
+  ok(pe('zoom') === 1, '0 = 화면 맞춤');
+  // 두 손가락 벌리기 = 확대 (되돌리기는 아님)
+  const before = pe('undoStack.length');
+  ptr('pointerdown', 100, 100, { type: 'touch', id: 11 }); ptr('pointerdown', 140, 100, { type: 'touch', id: 12 });
+  ptr('pointermove', 60, 100, { type: 'touch', id: 11 }); ptr('pointermove', 180, 100, { type: 'touch', id: 12 });
+  ptr('pointerup', 60, 100, { type: 'touch', id: 11 }); ptr('pointerup', 180, 100, { type: 'touch', id: 12 });
+  ok(Math.abs(pe('zoom') - 3) < 1e-9 && pe('undoStack.length') === before, '두 손가락 벌리기 = 확대 (거리 3배 → 3배), 되돌리기 안 함');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '0' }));
+  // 펜을 쓰는 중이면 한 손가락 끌기 = 화면 이동
+  const px = pe('panX');
+  ptr('pointerdown', 100, 100, { type: 'touch', id: 13 }); ptr('pointermove', 150, 120, { type: 'touch', id: 13 }); ptr('pointerup', 150, 120, { type: 'touch', id: 13 });
+  ok(pe('panX') === px + 50 && pe('active.strokes.length') === 2, '펜을 쓰는 중이면 한 손가락으로 화면 이동');
+
+  // 레이어
+  ok($p('#llist').children.length === 2 && $p('#llist .lrow.on .lname').textContent === '선화' && [...pw.document.querySelectorAll('#llist button')].every(b => b.dataset.tip), '레이어 창: 선화·배경, 고른 레이어 표시, 말풍선');
+  $p('#ladd').click();
+  ok(pe('layers.map(l => l.name).join()') === '레이어 2,선화,배경' && pe('active.name') === '레이어 2', '새 레이어는 고른 레이어 위에, 바로 고름');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  draw(20, 20, 100, 100);
+  ok(pe('layers[0].strokes.length') === 1 && pe('layers[1].strokes.length') === 2, '새 레이어에 그려짐 (선화는 그대로)');
+  $p('#llist .lrow:nth-child(1) .eye').click();
+  ok(pe('layers[0].visible') === false, '눈 버튼으로 숨기기');
+  draw(20, 20, 60, 60);
+  ok(pe('layers[0].strokes.length') === 1 && $p('#msg').textContent === '숨긴 레이어에는 그릴 수 없어요', '숨긴 레이어에는 안 그려지고 안내');
+  $p('#undo').click();
+  ok(pe('layers[0].visible') !== false, '숨기기도 되돌리기');
+  $p('#llist .lrow:nth-child(3) .lname').click();
+  draw(20, 20, 60, 60);
+  ok(pe('active.kind') === 'raster' && $p('#msg').textContent.startsWith('그림 레이어에는'), '그림 레이어에는 안 그려지고 안내');
+  $p('#llist .lrow:nth-child(1) .lname').click();
+  $p('#ldown').click();
+  ok(pe('layers.map(l => l.name).join()') === '선화,레이어 2,배경', '아래로');
+  const op = $p('#lop'); op.value = '40'; op.dispatchEvent(new pw.Event('input')); op.dispatchEvent(new pw.Event('change'));
+  ok(pe('active.opacity') === 0.4, '레이어 투명도');
+  $p('#llist .lrow.on .lname').dispatchEvent(new pw.MouseEvent('dblclick', { bubbles: true }));
+  const inp = $p('#llist input'); inp.value = '색칠';
+  inp.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Enter' }));
+  ok(pe('active.name') === '색칠' && inp.dataset.tip, '두 번 눌러 이름 바꾸기');
+  $p('#ldel').click();
+  ok(pe('layers.map(l => l.name).join()') === '선화,배경' && $p('#ldel').disabled, '레이어 지우기, 획 레이어가 하나뿐이면 못 지움');
+  $p('#undo').click();
+  ok(pe('layers.map(l => l.name).join()') === '선화,색칠,배경' && pe('layers[1].strokes.length') === 1, '지운 레이어도 되돌리기로 살아남');
+  $p('#done').disabled = false; $p('#done').click(); await wait(300);
+  const done2 = posted.filter(m => m && m.type === 'nado-draw-done').pop();
+  const back2 = await NDX.readNdx(JSZip, await done2.ndx.arrayBuffer(), 'uint8array');
+  ok(back2.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,색칠:strokes,배경:raster' && back2.layers[1].opacity === 0.4 && back2.layers[1].strokes.length === 1, '저장: 획 레이어 여러 개, 이름·투명도 그대로');
+
   /* ===== 5. 편집기 연결 ===== */
   const html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8');
   const dom = new JSDOM(html, {

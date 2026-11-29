@@ -52,6 +52,7 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   const g1 = txt(await call('nado_guide', { topic: 'genres', names: ['공포', '웹툰 한 화'] }));
   ok(g0.includes('공포 (horror)') && g0.length < 600, '장르: 이름만 먼저 (' + g0.length + '자)');
   ok(g1.includes('캐럴') && g1.includes('훅') && !g1.includes('레지스') && g1.includes('세로 스크롤 공통'), '장르: 고른 절만 (' + g1.length + '자)');
+  ok(txt(await call('nado_guide', { topic: 'review' })).includes('## 일관성 검사'), '빈 칸 질문·일관성 검사 안내');
   ok(txt(await call('nado_guide', { topic: 'format' })).includes('## 작품설정.md'), '형식 규칙');
   const unk = await rpc('foo/bar', {});
   ok(unk.error?.code === -32601, '모르는 요청은 오류로 답함');

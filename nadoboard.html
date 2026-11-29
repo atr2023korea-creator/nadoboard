@@ -141,6 +141,12 @@ body.has-claude .need-claude{display:inline-flex!important}
 .ai-status.busy{color:var(--accent)}
 .open-choices{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .open-choices button{text-align:left}
+.gap-where{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.gap-q{font-weight:700;font-size:15px;margin:14px 0 8px}
+#gap-opts{margin-bottom:8px}
+#gap-ctx:empty{display:none}
+.issue{display:block;width:100%;text-align:left;margin:4px 0;white-space:pre-line;line-height:1.55}
+.issue-note{font-size:13px;color:var(--muted);margin:4px 0}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -164,6 +170,8 @@ body.has-claude .need-claude{display:inline-flex!important}
     <label><span data-i18n="meta.author"></span><input id="m-author" data-i18n-ph="meta.author.ph"></label>
     <button id="b-setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
     <button id="b-syn" data-i18n="btn.syn" data-tip-key="tip.syn"></button>
+    <button id="b-gaps" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
+    <button id="b-check" data-i18n="btn.check" data-tip-key="tip.check"></button>
   </div>
 
   <section id="setting" hidden>
@@ -257,6 +265,34 @@ body.has-claude .need-claude{display:inline-flex!important}
     <button id="b-import" data-i18n="btn.import" data-tip-key="tip.import"></button>
     <span style="flex:1"></span>
     <button id="syn-close" data-i18n="btn.close" data-tip-key="tip.close"></button>
+  </div>
+</dialog>
+<dialog id="gap-dlg">
+  <h3 data-i18n="gap.h"></h3>
+  <p class="syn-desc" data-i18n="gap.desc"></p>
+  <div class="gap-where"><b id="gap-where"></b><span id="gap-progress" class="syn-sub"></span></div>
+  <div id="gap-ctx" class="mode-desc"></div>
+  <p id="gap-q" class="gap-q"></p>
+  <div id="gap-opts" class="chips"></div>
+  <textarea id="gap-ans" class="box-ta" data-i18n-ph="gap.ans.ph"></textarea>
+  <div class="syn-actions"><div id="gap-ai" class="ai-status" aria-live="polite"></div><button id="b-gap-stop" hidden data-i18n="btn.aiStop" data-tip-key="tip.aiStop"></button></div>
+  <div class="syn-actions">
+    <button id="b-gap-prev" data-i18n="btn.gapPrev" data-tip-key="tip.gapPrev"></button>
+    <button id="b-gap-skip" data-i18n="btn.gapSkip" data-tip-key="tip.gapSkip"></button>
+    <button id="b-gap-next" class="primary" data-i18n="btn.gapNext" data-tip-key="tip.gapNext"></button>
+    <span style="flex:1"></span>
+    <button id="gap-close" data-i18n="btn.close" data-tip-key="tip.dlgClose"></button>
+  </div>
+</dialog>
+<dialog id="check-dlg">
+  <h3 data-i18n="chk.h"></h3>
+  <p class="syn-desc" data-i18n="chk.desc"></p>
+  <div id="check-list"></div>
+  <div class="syn-actions"><div id="check-ai" class="ai-status" aria-live="polite"></div><button id="b-check-stop" hidden data-i18n="btn.aiStop" data-tip-key="tip.aiStop"></button></div>
+  <div class="syn-actions">
+    <button id="b-check-copy" data-i18n="btn.checkCopy" data-tip-key="tip.checkCopy"></button>
+    <span style="flex:1"></span>
+    <button id="check-close" data-i18n="btn.close" data-tip-key="tip.dlgClose"></button>
   </div>
 </dialog>
 <dialog id="ask-dlg">
@@ -430,6 +466,35 @@ const I18N = {
     'ai.err.rate': 'Claude를 너무 자주 불렀거나 사용 한도에 닿았어요. 잠시 뒤에 다시 해 주세요',
     'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'Claude가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
     'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요',
+    'btn.gaps': '빈 칸 채우기',
+    'tip.gaps': '빈 칸 채우기\n비어 있는 칸(장면, 연출 의도, 캐릭터 외모·말투, 그림체)을 하나씩 물어봐요. 답하면 그 칸에 바로 들어가요. Claude 안에서는 Claude가 앞뒤 내용에 맞춘 질문과 예시 답을 만들어 줘요.',
+    'btn.check': '일관성 검사',
+    'tip.check': '일관성 검사\n캐릭터 외모·말투가 작품 설정, 앞 화, 목차와 어긋나는 곳을 찾아요. 등장인물에 없는 이름은 바로 찾고, Claude 안에서는 Claude가 내용까지 읽고 찾아요. 찾은 곳을 누르면 그 컷으로 가요.',
+    'gap.h': '빈 칸 채우기', 'gap.desc': '답한 말은 그대로 칸에 들어가요. 모르면 건너뛰어도 돼요.',
+    'gap.q.scene': '이 컷에서 무엇이 보이나요? (누가, 어디서, 무엇을)',
+    'gap.q.intent': '이 컷은 어떤 느낌이었으면 하나요?',
+    'gap.q.look': '{name}은(는) 어떻게 생겼나요? (머리, 옷, 눈에 띄는 특징)',
+    'gap.q.voice': '{name}은(는) 어떤 말투로 말하나요?',
+    'gap.q.style': '어떤 그림체로 그리고 싶나요? (선, 색, 분위기)',
+    'gap.ans.ph': '여기에 답을 쓰세요',
+    'btn.gapPrev': '이전', 'tip.gapPrev': '이전\n앞 질문으로 돌아가요.',
+    'btn.gapSkip': '건너뛰기', 'tip.gapSkip': '건너뛰기\n이 칸은 비워 두고 다음 질문으로 가요.',
+    'btn.gapNext': '넣고 다음', 'tip.gapNext': '넣고 다음 (Ctrl+Enter)\n쓴 답을 칸에 넣고 다음 질문으로 가요.',
+    'tip.gapOpt': '예시 답\n누르면 답 칸에 들어가요. 고쳐서 넣어도 돼요.',
+    'tip.dlgClose': '닫기\n이 창을 닫아요. 지금까지 넣은 답은 남아요.',
+    'toast.noGaps': '빈 칸이 없어요. 잘 채워져 있어요!',
+    'toast.gapsDone': '칸 {n}개를 채웠어요. 남은 빈 칸: {left}개',
+    'chk.h': '일관성 검사', 'chk.desc': '찾은 곳을 누르면 그 컷으로 가요.',
+    'chk.local': '편집기가 찾은 것', 'chk.claude': 'Claude가 찾은 것',
+    'chk.localNone': '편집기가 찾은 문제는 없어요', 'chk.none': '어긋나는 곳을 찾지 못했어요',
+    'chk.noClaude': 'Claude 안에서 열면 외모·말투·줄거리까지 Claude가 검사해요. 아니면 "검사 요청 복사"로 Claude 채팅에 붙여넣으세요.',
+    'chk.unknown': '"{name}"이(가) 작품 설정의 등장인물에 없어요. 외모를 적어 두면 그림이 컷마다 같아져요.',
+    'chk.noLook': '{name}의 외모가 비어 있어요. 그림 AI가 컷마다 다르게 그릴 수 있어요.',
+    'btn.checkCopy': '검사 요청 복사',
+    'tip.checkCopy': '검사 요청 복사\n등장인물 설정, 앞 화 대사, 이 화에서 인물이 나오는 컷만 담은 검사 요청을 복사해요. Claude 채팅에 붙여넣으세요.',
+    'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
+    'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
+    'tip.issueSet': '작품 설정 열기\n누르면 창이 닫히고 작품 설정이 열려요.',
     'open.h': '작품 열기', 'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
     'tip.openFolder': '작품 폴더 고르기\n작품 폴더(대본, 작품설정, 구성, assets)를 통째로 불러와요.',
     'tip.openZip': '작품 zip 또는 .ndc 파일 고르기\n나도보드가 저장한 작품 zip이나 .ndc 파일 하나를 불러와요.',
@@ -573,6 +638,35 @@ const I18N = {
     'ai.err.rate': 'Claude was called too often or a usage limit was reached. Please try again later',
     'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'Claude declined this request. Change the content and try again',
     'ai.err.other': 'Could not reach Claude. Please try again later',
+    'btn.gaps': 'Fill empty fields',
+    'tip.gaps': 'Fill empty fields\nAsks about empty fields (scene, intent, character looks and voice, art style) one by one. Your answer goes straight into that field. Inside Claude, Claude writes questions and example answers that fit the surrounding content.',
+    'btn.check': 'Consistency check',
+    'tip.check': 'Consistency check\nFinds places where character looks or voice disagree with the work settings, earlier episodes or the outline. Names missing from the characters are found right away; inside Claude, Claude also reads the content. Click a finding to go to that cut.',
+    'gap.h': 'Fill empty fields', 'gap.desc': 'Your answer goes into the field as written. Skip if you are not sure.',
+    'gap.q.scene': 'What do we see in this cut? (who, where, doing what)',
+    'gap.q.intent': 'How should this cut feel?',
+    'gap.q.look': 'What does {name} look like? (hair, clothes, standout features)',
+    'gap.q.voice': 'How does {name} talk?',
+    'gap.q.style': 'What art style do you want? (lines, colors, mood)',
+    'gap.ans.ph': 'Write your answer here',
+    'btn.gapPrev': 'Back', 'tip.gapPrev': 'Back\nGoes back to the previous question.',
+    'btn.gapSkip': 'Skip', 'tip.gapSkip': 'Skip\nLeaves this field empty and goes to the next question.',
+    'btn.gapNext': 'Fill and next', 'tip.gapNext': 'Fill and next (Ctrl+Enter)\nPuts your answer into the field and goes to the next question.',
+    'tip.gapOpt': 'Example answer\nClick to put it in the answer box. You can edit it before filling.',
+    'tip.dlgClose': 'Close\nCloses this window. The answers you filled in stay.',
+    'toast.noGaps': 'No empty fields. Nicely filled!',
+    'toast.gapsDone': 'Filled {n} field(s). Empty fields left: {left}',
+    'chk.h': 'Consistency check', 'chk.desc': 'Click a finding to go to that cut.',
+    'chk.local': 'Found by the editor', 'chk.claude': 'Found by Claude',
+    'chk.localNone': 'The editor found no problems', 'chk.none': 'No inconsistencies found',
+    'chk.noClaude': 'Open it inside Claude and Claude also checks looks, voice and story. Otherwise, paste "Copy check request" into a Claude chat.',
+    'chk.unknown': '"{name}" is not in the work settings\' characters. Writing down their look keeps them the same in every cut.',
+    'chk.noLook': '{name}\'s look is empty. The image AI may draw them differently in each cut.',
+    'btn.checkCopy': 'Copy check request',
+    'tip.checkCopy': 'Copy check request\nCopies a check request with only the character settings, earlier episode dialogue and the cuts in this episode where characters appear. Paste it into a Claude chat.',
+    'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
+    'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
+    'tip.issueSet': 'Open work settings\nCloses the window and opens the work settings.',
     'open.h': 'Open a work', 'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
     'tip.openFolder': 'Choose a work folder\nLoads the whole work folder (scripts, work settings, outline, assets).',
     'tip.openZip': 'Choose a work zip or .ndc file\nLoads a work zip saved by NadoBoard, or a single .ndc file.',
@@ -1790,6 +1884,226 @@ function cutAiRow(cut, si, ci, pta) {
   return el('div', { class: 'syn-actions' }, b, status);
 }
 
+/* ================= 빈 칸 채우기 · 일관성 검사 (Claude가 창작자와 대화) =================
+  - 빈 칸은 편집기가 찾는다 (토큰 0). Claude는 그 빈 칸에 맞춘 질문과 예시 답만 만든다.
+  - 답은 작가의 말 그대로 칸에 들어간다. Claude 없이도 기본 질문으로 쓸 수 있다.
+  - 일관성 검사: 편집기가 바로 찾는 것(등장인물에 없는 이름, 외모가 빈 인물) + Claude가 외모·말투·목차와 어긋나는 곳.
+  - 토큰 최소: 빈 칸 주변 글만, 인물이 나오는 컷만, 앞 화는 인물별 대사 몇 줄만.
+*/
+const GAP_MAX = 12;
+const clip = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
+function findGaps(d = doc, s = setting) {
+  const g = [];
+  if (d.scenes.some(sc => sc.cuts.some(cutHasContent)) && !s.style.trim()) g.push({ kind: 'style' });
+  s.characters.forEach((c, i) => {
+    if (!c.name.trim()) return;
+    if (!c.look.trim()) g.push({ kind: 'look', i });
+    if (!c.voice.trim()) g.push({ kind: 'voice', i });
+  });
+  eachCut(d, (c, si, ci) => {
+    if (!cutHasContent(c)) return;
+    if (!c.scene.trim()) g.push({ kind: 'scene', si, ci });
+    if (!c.intent.trim()) g.push({ kind: 'intent', si, ci });
+  });
+  return g;
+}
+// 빈 칸이 가리키는 [객체, 키]
+function gapRef(g) {
+  if (g.kind === 'style') return [setting, 'style'];
+  if (g.kind === 'look' || g.kind === 'voice') return [setting.characters[g.i], g.kind];
+  return [doc.scenes[g.si]?.cuts[g.ci], g.kind];
+}
+function gapLabel(g) {
+  const w = W();
+  if (g.kind === 'style') return `${w.settingTitle} · ${w.style}`;
+  if (g.kind === 'look' || g.kind === 'voice') return `${setting.characters[g.i].name} · ${w[g.kind]}`;
+  return `#${cutId(g.si, g.ci)} · ${w[g.kind === 'scene' ? 'sceneF' : 'intent']}`;
+}
+// 질문할 때 함께 보여 주는(보내는) 주변 글
+function gapContext(g) {
+  const w = W();
+  if (g.kind === 'style') return setting.synopsis.trim() ? `${w.synopsis}: ${clip(oneLine(setting.synopsis), 200)}` : '';
+  if (g.kind === 'look' || g.kind === 'voice') { const c = setting.characters[g.i]; return [c.look.trim() && `${w.look}: ${oneLine(c.look)}`, c.memo.trim() && oneLine(c.memo)].filter(Boolean).join(' | '); }
+  const c = doc.scenes[g.si].cuts[g.ci];
+  return FIELDS.filter(([k]) => k !== g.kind && c[k].trim()).map(([k, lab]) => `${w[lab]}: ${oneLine(c[k])}`).join(' | ');
+}
+function gapQuestion(g) { return g.q || t('gap.q.' + g.kind, { name: g.i !== undefined ? setting.characters[g.i].name : '' }); }
+function buildGapPrompt(gaps) {
+  const s = setting;
+  return [
+    '웹툰 작가가 빈 칸을 채우도록 짧은 질문을 만든다.',
+    '- 빈 칸마다 한 줄: 번호. 질문 | 예시 답 / 예시 답 / 예시 답',
+    '- 질문은 앞뒤 내용에 맞춰 구체적으로, 작가가 바로 답할 수 있게. 예시 답은 서로 다른 방향으로 짧게.',
+    '- 다른 말은 쓰지 않는다.' + (prefs.lang === 'en' ? ' Write in English.' : ''),
+    s.synopsis.trim() ? `\n시놉시스: ${clip(oneLine(s.synopsis), 300)}` : '',
+    s.style.trim() ? `그림체: ${oneLine(s.style)}` : '',
+    '\n빈 칸:',
+    ...gaps.map((g, i) => { const c = gapContext(g); return `${i + 1}. ${gapLabel(g)}${c ? ` — ${c}` : ''}`; }),
+  ].filter(Boolean).join('\n');
+}
+// "번호. 질문 | 예시 / 예시" → { 번호: { q, opts } }
+function parseGapAnswer(text) {
+  const out = {};
+  for (const l of String(text || '').split('\n')) {
+    const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(l);
+    if (!m) continue;
+    const [q, o = ''] = m[2].split(/\s*\|\s*/);
+    out[m[1]] = { q: q.trim(), opts: o.split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean).slice(0, 4) };
+  }
+  return out;
+}
+let gapState = null;
+async function openGaps() {
+  hideTip();
+  const all = findGaps();
+  if (!all.length) { toast(t('toast.noGaps')); return; }
+  const list = all.slice(0, GAP_MAX).map(g => ({ ...g, q: '', opts: [] }));
+  gapState = { list, i: 0, filled: 0 };
+  $('#gap-ai').textContent = '';
+  $('#gap-dlg').showModal();
+  showGap();
+  if (!sampleFn) return;
+  const text = await runClaude(buildGapPrompt(list), { status: $('#gap-ai'), stopBtn: $('#b-gap-stop') });
+  const a = parseGapAnswer(text);
+  list.forEach((g, k) => { const x = a[k + 1]; if (x?.q) { g.q = x.q; g.opts = x.opts; } });
+  if (gapState?.list === list) showGap(true);
+}
+function showGap(keepAnswer) {
+  const { list, i } = gapState, g = list[i], ans = $('#gap-ans');
+  $('#gap-where').textContent = gapLabel(g);
+  $('#gap-progress').textContent = `${i + 1} / ${list.length}`;
+  $('#gap-ctx').textContent = gapContext(g);
+  $('#gap-q').textContent = gapQuestion(g);
+  $('#gap-opts').replaceChildren(...g.opts.map(o => btn(o, t('tip.gapOpt'), () => { ans.value = o; ans.focus(); }, 'chip')));
+  if (!keepAnswer) { const [obj, key] = gapRef(g); ans.value = obj?.[key] || ''; ans.focus(); }
+  $('#b-gap-prev').disabled = i === 0;
+}
+function gapStep(d, fill) {
+  if (!gapState) return;
+  const g = gapState.list[gapState.i], v = $('#gap-ans').value.trim(), [obj, key] = gapRef(g);
+  if (fill && v && obj && obj[key] !== v) { if (!obj[key].trim()) gapState.filled++; obj[key] = v; touch(); }
+  gapState.i += d;
+  if (gapState.i < 0) gapState.i = 0;
+  if (gapState.i >= gapState.list.length) { $('#gap-dlg').close(); return; }
+  showGap();
+}
+function closeGaps() {
+  if (!gapState) return;
+  const n = gapState.filled;
+  gapState = null; aiCtl?.abort();
+  render();
+  if (n) toast(t('toast.gapsDone', { n, left: findGaps().length }));
+}
+
+// 대사 칸의 "이름: 말" / "이름(속마음): 말"에서 말하는 사람 (나레이션·효과음 등은 빼고)
+const NON_SPEAKERS = /^(나레이션|내레이션|효과음|자막|텍스트|문자|간판|속마음|narration|narrator|sfx|sound|caption|text)$/i;
+function speakers(text) {
+  const out = [];
+  for (const l of String(text || '').split('\n')) {
+    const m = /^\s*([^:：()\n]{1,20}?)\s*(?:\([^)]*\))?\s*[:：]\s*(.*)$/.exec(l);
+    if (m && !NON_SPEAKERS.test(m[1].trim())) out.push({ name: m[1].trim(), line: m[2].trim() });
+  }
+  return out;
+}
+// 편집기가 바로 찾는 것 (토큰 0)
+function localIssues(d = doc, s = setting) {
+  const names = s.characters.map(c => c.name.trim()).filter(Boolean), out = [], seen = new Set();
+  eachCut(d, (c, si, ci) => {
+    for (const sp of speakers(c.dialogue)) if (!names.includes(sp.name) && !seen.has(sp.name)) { seen.add(sp.name); out.push({ si, ci, msg: t('chk.unknown', { name: sp.name }) }); }
+  });
+  for (const ch of s.characters) {
+    const nm = ch.name.trim();
+    if (!nm || ch.look.trim()) continue;
+    let used = false;
+    eachCut(d, c => { if (!used && (c.scene + '\n' + c.dialogue).includes(nm)) used = true; });
+    if (used) out.push({ setting: true, msg: t('chk.noLook', { name: nm }) });
+  }
+  return out;
+}
+// 앞 화 대사 표본: 인물마다 몇 줄만 (말투 비교용, 토큰 최소)
+function voiceSamples(docs, names, max = 3) {
+  const by = {};
+  for (const d of docs) eachCut(d, c => {
+    for (const sp of speakers(c.dialogue)) if (names.includes(sp.name) && sp.line && (by[sp.name] ||= []).length < max) by[sp.name].push(sp.line);
+  });
+  return Object.entries(by).map(([n, ls]) => `- ${n}: ${ls.map(l => `"${l}"`).join(' / ')}`);
+}
+// 같은 작품의 앞 화 (가까운 순서로 n개). 폴더나 zip으로 열었을 때만
+async function prevEpisodes(n = 2) {
+  const cur = parseFloat(doc.episode);
+  if (!isFinite(cur)) return [];
+  const src = [];
+  try {
+    if (dir) { for await (const [name, h] of dir.entries()) if (h.kind === 'file' && FILE_RE.test(name) && name !== fileName) src.push(() => h.getFile().then(f => f.text())); }
+    else for (const [name, b] of otherFiles) if (!name.includes('/') && FILE_RE.test(name) && name !== fileName) src.push(() => b.text());
+  } catch { return []; }
+  const docs = [];
+  for (const read of src) { try { const d = parseNdc(await read()), e = parseFloat(d.episode); if (e < cur) docs.push([e, d]); } catch { } }
+  return docs.sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
+}
+function buildCheckPrompt(prevLines = []) {
+  const s = setting, chars = s.characters.filter(c => c.name.trim()), names = chars.map(c => c.name.trim()), cuts = [];
+  eachCut(doc, (c, si, ci) => {
+    const all = [c.scene, c.dialogue, c.prompt].join('\n');
+    if (!names.some(n => all.includes(n)) && !speakers(c.dialogue).length) return;
+    cuts.push(`#${cutId(si, ci)} ` + [c.scene.trim() && `장면: ${oneLine(c.scene)}`, c.dialogue.trim() && `대사: ${oneLine(c.dialogue)}`, c.prompt.trim() && `프롬프트: ${oneLine(c.prompt)}`].filter(Boolean).join(' | '));
+  });
+  const ep = allEps(parseOutline(outlineText)).find(e => e.no === String(doc.episode));
+  return [
+    '웹툰 대본의 일관성을 검사한다.',
+    '- 등장인물의 외모·말투, 앞 화 대사, 세계관, 이 화 요약과 어긋나는 곳만 찾는다. 취향이나 문장 다듬기는 말하지 않는다.',
+    '- 한 줄에 하나: 컷번호 | 문제 | 고칠 제안 (컷과 상관없으면 컷번호 자리에 -). 없으면 "없음" 한 줄.',
+    '- 다른 말은 쓰지 않는다.' + (prefs.lang === 'en' ? ' Write in English.' : ''),
+    chars.length ? `\n등장인물:\n${chars.map(c => `- ${c.name.trim()}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`).join('\n')}` : '',
+    s.world.trim() ? `세계관: ${clip(oneLine(s.world), 300)}` : '',
+    ep?.summary ? `이 화 요약: ${ep.summary}${ep.hook ? ` (끝 훅: ${ep.hook})` : ''}` : '',
+    prevLines.length ? `앞 화 대사:\n${prevLines.join('\n')}` : '',
+    `\n이 화:\n${cuts.join('\n') || '(인물이 나오는 컷 없음)'}`,
+  ].filter(Boolean).join('\n');
+}
+// "#1-2 | 문제 | 제안" 줄들 → [{ si, ci, msg, fix }]
+function parseCheck(text) {
+  const out = [];
+  for (const l of String(text || '').split('\n')) {
+    const p = l.replace(/^\s*[-*]\s*/, '').split(/\s*\|\s*/);
+    if (p.length < 2 || !p[1].trim()) continue;
+    const m = /#?(\d+)-(\d+)/.exec(p[0]), si = m ? +m[1] - 1 : null, ci = m ? +m[2] - 1 : null;
+    const ok = m && doc.scenes[si]?.cuts[ci];
+    out.push({ si: ok ? si : null, ci: ok ? ci : null, msg: p[1].trim(), fix: (p[2] || '').trim() });
+  }
+  return out;
+}
+function issueItem(it) {
+  const text = (it.si != null ? `#${cutId(it.si, it.ci)}  ` : '') + it.msg + (it.fix ? `\n→ ${it.fix}` : '');
+  if (it.si != null) return btn(text, t('tip.issue'), () => goIssue(it), 'issue');
+  if (it.setting) return btn(text, t('tip.issueSet'), () => goIssue(it), 'issue');
+  return el('div', { class: 'issue-note' }, text);
+}
+function issueSection(head, items, none) {
+  return [el('div', { class: 'syn-label' }, t(head)), ...(items.length ? items.map(issueItem) : [el('div', { class: 'issue-note' }, t(none))])];
+}
+function goIssue(it) {
+  $('#check-dlg').close();
+  if (it.setting) { $('#setting').hidden = false; $('#b-setting').classList.add('on'); $('#setting').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  focusCut(it.si, it.ci);
+  document.activeElement?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+}
+async function checkPrompt() {
+  const names = setting.characters.map(c => c.name.trim()).filter(Boolean);
+  return buildCheckPrompt(voiceSamples(await prevEpisodes(), names));
+}
+async function openCheck() {
+  hideTip();
+  const list = $('#check-list');
+  list.replaceChildren(...issueSection('chk.local', localIssues(), 'chk.localNone'));
+  $('#check-ai').textContent = sampleFn ? '' : t('chk.noClaude');
+  $('#check-dlg').showModal();
+  if (!sampleFn) return;
+  const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop') });
+  if (text == null || !$('#check-dlg').open) return;
+  list.append(...issueSection('chk.claude', parseCheck(text), 'chk.none'));
+}
+
 /* ================= 말풍선 (철칙 1) ================= */
 const tipEl = $('#tip');
 let tipTarget = null, tipTimer = 0;
@@ -1906,6 +2220,18 @@ $('#b-prompt').onclick = async () => {
   try { await navigator.clipboard.writeText(buildPrompt(chosenStructure(), synGenres, synCuts())); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); }
 };
 $('#b-import').onclick = () => importPasted();
+// 빈 칸 채우기 · 일관성 검사
+$('#b-gaps').onclick = openGaps;
+$('#b-gap-next').onclick = () => gapStep(1, true);
+$('#b-gap-skip').onclick = () => gapStep(1, false);
+$('#b-gap-prev').onclick = () => gapStep(-1, true);
+$('#gap-close').onclick = () => { gapStep(0, true); $('#gap-dlg').close(); };
+$('#gap-dlg').addEventListener('close', closeGaps);
+$('#gap-ans').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); gapStep(1, true); } });
+$('#b-check').onclick = openCheck;
+$('#check-close').onclick = () => $('#check-dlg').close();
+$('#check-dlg').addEventListener('close', () => aiCtl?.abort());
+$('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { toast(t('toast.copyFail')); } };
 // 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
 async function importPasted() {
   const ndc = extractNdc($('#syn-paste').value);

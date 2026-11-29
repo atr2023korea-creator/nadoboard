@@ -155,11 +155,11 @@ const TOOLS = {
     },
   },
   nado_guide: {
-    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), genres(장르·구조, 고를 이름을 names 에). / Read the NadoConti rules on demand.',
-    inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['format', 'tree', 'genres'] }, names: { type: 'array', items: { type: 'string' }, description: 'genres 일 때 읽을 장르·구조 이름 (예: 공포, 웹툰 한 화). 비우면 목차만' } }, required: ['topic'] },
+    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), review(빈 칸 질문·일관성 검사), genres(장르·구조, 고를 이름을 names 에). / Read the NadoConti rules on demand.',
+    inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['format', 'tree', 'review', 'genres'] }, names: { type: 'array', items: { type: 'string' }, description: 'genres 일 때 읽을 장르·구조 이름 (예: 공포, 웹툰 한 화). 비우면 목차만' } }, required: ['topic'] },
     run({ topic, names }) {
-      const file = { format: 'format.md', tree: 'tree-method.md', genres: 'genres.md' }[topic];
-      if (!file) throw new UserError('topic 은 format, tree, genres 중 하나예요.');
+      const file = { format: 'format.md', tree: 'tree-method.md', review: 'review.md', genres: 'genres.md' }[topic];
+      if (!file) throw new UserError('topic 은 format, tree, review, genres 중 하나예요.');
       const text = readText(path.join(SKILL_DIR, 'references', file));
       if (topic !== 'genres') return text;
       // 장르 문서는 고른 절만 (토큰 최소)
@@ -177,6 +177,7 @@ const TOOLS = {
 const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 커넥터. 작품 루트: ${ROOT}
 - 시작: nado_list_works → nado_read_work(작품) 한 번으로 작품설정·구성·화 목록을 본다.
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
+- 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
 - 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것만 읽는다.`;
 

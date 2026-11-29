@@ -75,6 +75,7 @@ const ANSWER = {
   ok(ca.audience === 'seinen' && cb.audience === '', '독자층: 아는 것만 받는다');
   const many = await lib.classify(page, { client: fakeClient({ ...ANSWER, genres: ['cyberpunk', 'scifi', 'noir', 'action', 'mecha'] }), genres });
   ok(many.genres.join() === 'cyberpunk,scifi,noir' && /1~3개/.test(req.system[0].text), '장르는 가장 어울리는 3개까지만 (순서 유지)');
+  ok(/그림체 종류: SD\(2~3등신/.test(req.system[0].text) && /치비/.test(req.system[0].text), '그림체 종류(SD·치비·낙서체…)를 꼬리표로 붙이게 한다 (캐시되는 고정 부분에)');
   let refused = '';
   try { await lib.classify(page, { client: fakeClient(ANSWER, 'refusal'), genres }); } catch (e) { refused = e.message; }
   ok(/분류하지 않았/.test(refused), 'Claude가 거절하면 한국어로 알린다');

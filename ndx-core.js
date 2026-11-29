@@ -1,0 +1,261 @@
+/*
+  나도그림(.ndx) 엔진 — 규격: NDX-SPEC.md (v0.1)
+  - 획 데이터(.ndxs)·붓 정의(brushes.txt) 읽기/쓰기, 획 다시 그리기(붓 엔진 기준 구현), .ndx(zip, OpenRaster 구조) 만들기/읽기
+  - 브라우저(pen.html)와 Node(시험)에서 함께 쓴다. zip은 JSZip을 넘겨받아 쓴다.
+  - 만든 사람: Jihyun Kim (대한민국). MIT License
+*/
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.NDX = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const VERSION = '0.1';
+  const MIME = 'application/x-ndx';
+
+  /* ---------- 붓 ---------- */
+  // 기본 붓 (brushes.txt에 없으면 이것을 쓴다)
+  const DEFAULT_BRUSHES_TXT = [
+    'ndxb 0.1',
+    '# 이름 모양 크기 [설정=값 ...]',
+    'gpen    round   6   size-curve=0.15,1 taper=0.12,0.2 color=#1a1a1a',
+    'pencil  round   3   size-curve=0.6,1 opacity-curve=0.25,0.9 spacing=0.25 jitter=0.08 color=#333333',
+    'marker  round   22  size-curve=0.9,1 opacity=0.5 spacing=0.08 color=#3d6fd9',
+    'eraser  round   24  size-curve=0.6,1 mode=erase',
+  ].join('\n');
+  const BRUSH_DEFAULTS = { shape: 'round', size: 6, sizeCurve: [0, 1], opacityCurve: [1, 1], opacity: 1, taper: [0, 0], spacing: 0.15, jitter: 0, texture: '', color: '#000000', mode: 'paint' };
+  const KEY = { 'size-curve': 'sizeCurve', 'opacity-curve': 'opacityCurve', opacity: 'opacity', taper: 'taper', spacing: 'spacing', jitter: 'jitter', texture: 'texture', color: 'color', mode: 'mode' };
+  const PAIR = ['sizeCurve', 'opacityCurve', 'taper'], NUM = ['opacity', 'spacing', 'jitter'];
+
+  function parseBrushes(text) {
+    const brushes = {}, extra = [];
+    String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach((line, i) => {
+      const l = line.trim();
+      if (!l || l.startsWith('#') || (i === 0 && /^ndxb\s/.test(l))) return;
+      const [name, shape, size, ...rest] = l.split(/\s+/);
+      if (!name || !shape || !(+size > 0)) { extra.push(line); return; }
+      const b = { ...BRUSH_DEFAULTS, name, shape, size: +size, sizeCurve: [0, 1], opacityCurve: [1, 1], taper: [0, 0], extra: {} };
+      for (const kv of rest) {
+        const [k, v] = kv.split('='), key = KEY[k];
+        if (!key) { b.extra[k] = v; continue; }
+        if (PAIR.includes(key)) { const [a, c] = v.split(',').map(Number); b[key] = [a, isNaN(c) ? a : c]; }
+        else if (NUM.includes(key)) b[key] = +v;
+        else b[key] = v;
+      }
+      brushes[name] = b;
+    });
+    return brushes;
+  }
+  function serializeBrushes(brushes) {
+    const out = ['ndxb ' + VERSION];
+    for (const b of Object.values(brushes)) {
+      const kv = [];
+      for (const [k, key] of Object.entries(KEY)) {
+        const v = b[key], d = BRUSH_DEFAULTS[key];
+        if (PAIR.includes(key)) { if (v && (v[0] !== d[0] || v[1] !== d[1])) kv.push(`${k}=${num(v[0], 3)},${num(v[1], 3)}`); }
+        else if (v !== undefined && v !== d && v !== '') kv.push(`${k}=${typeof v === 'number' ? num(v, 3) : v}`);
+      }
+      for (const [k, v] of Object.entries(b.extra || {})) kv.push(`${k}=${v}`);
+      out.push([b.name, b.shape, num(b.size, 2), ...kv].join(' '));
+    }
+    return out.join('\n') + '\n';
+  }
+  const lerp = (c, p) => c[0] + (c[1] - c[0]) * p;
+
+  /* ---------- 획 데이터 (.ndxs) ---------- */
+  function num(v, d) { return String(+(+v).toFixed(d)); }
+  function parseNdxs(text) {
+    const doc = { version: VERSION, w: 0, h: 0, strokes: [], extra: [] };
+    for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+      const l = raw.trim();
+      if (!l || l.startsWith('#')) continue;
+      let m;
+      if ((m = /^ndxs\s+(\S+)/.exec(l))) { doc.version = m[1]; continue; }
+      if ((m = /^canvas\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/.exec(l))) { doc.w = +m[1]; doc.h = +m[2]; continue; }
+      if ((m = /^s\s+(.*?)\s*:\s*(.*)$/.exec(l))) {
+        const head = m[1].split(/\s+/), st = { brush: head[0], color: '', opacity: 1, size: 1, pts: [] };
+        for (const h of head.slice(1)) { if (/^#[0-9a-f]{3,8}$/i.test(h)) st.color = h; else if (/^\*\d/.test(h)) st.size = +h.slice(1) || 1; else if (!isNaN(+h)) st.opacity = +h; }
+        for (const tok of m[2].split(/\s+/)) {
+          if (!tok) continue;
+          const [xy, t] = tok.split('@'), n = xy.split(',').map(Number);
+          if (n.length < 2 || n.some(isNaN)) continue;
+          const pt = { x: n[0], y: n[1], p: n.length > 2 ? n[2] : 1 };
+          if (n.length > 4) { pt.tx = n[3]; pt.ty = n[4]; }
+          if (t !== undefined && !isNaN(+t)) pt.t = +t;
+          st.pts.push(pt);
+        }
+        if (st.brush && st.pts.length) doc.strokes.push(st);
+        continue;
+      }
+      doc.extra.push(raw); // 모르는 줄은 남긴다 (규격 원칙 5)
+    }
+    return doc;
+  }
+  function strokeLine(st) {
+    const head = ['s', st.brush];
+    if (st.color) head.push(st.color);
+    if (st.opacity !== undefined && st.opacity !== 1) head.push(num(st.opacity, 2));
+    if (st.size !== undefined && st.size !== 1) head.push('*' + num(st.size, 2));
+    const pts = st.pts.map(pt => {
+      let s = `${num(pt.x, 1)},${num(pt.y, 1)},${num(pt.p ?? 1, 2)}`;
+      if (pt.tx !== undefined && pt.ty !== undefined) s += `,${Math.round(pt.tx)},${Math.round(pt.ty)}`;
+      if (pt.t !== undefined) s += '@' + Math.round(pt.t);
+      return s;
+    });
+    return head.join(' ') + ' : ' + pts.join(' ');
+  }
+  function serializeNdxs(doc) {
+    return ['ndxs ' + VERSION, `canvas ${num(doc.w, 1)} ${num(doc.h, 1)}`, ...(doc.extra || []), ...doc.strokes.map(strokeLine)].join('\n') + '\n';
+  }
+
+  /* ---------- 붓 엔진 (기준 구현) ----------
+    점 사이를 spacing 간격으로 채우며 크기 × size-curve(필압) 지름, opacity-curve(필압) 진하기로 둥근 붓을 찍는다.
+    taper: 획 처음·끝 길이 비율만큼 가늘어진다. 획 투명도(opacity < 1)는 획을 따로 그린 뒤 한 번에 얹어 겹침 얼룩을 막는다.
+  */
+  function rand(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function stamps(st, b) {
+    const pts = st.pts, out = [];
+    if (!pts.length) return out;
+    const seg = [0];
+    for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    const total = seg[seg.length - 1];
+    const r = rand(Math.round(pts[0].x * 31 + pts[0].y * 17 + pts.length));
+    const radiusAt = (p, d) => {
+      let f = lerp(b.sizeCurve, p);
+      if (total > 0) {
+        const u = d / total;
+        if (b.taper[0] > 0 && u < b.taper[0]) f *= Math.max(0.05, u / b.taper[0]);
+        if (b.taper[1] > 0 && u > 1 - b.taper[1]) f *= Math.max(0.05, (1 - u) / b.taper[1]);
+      }
+      return Math.max(0.25, (b.size / 2) * f);
+    };
+    const push = (x, y, p, d) => {
+      const rad = radiusAt(p, d), j = b.jitter * b.size;
+      out.push({ x: x + (j ? (r() - 0.5) * j : 0), y: y + (j ? (r() - 0.5) * j : 0), r: rad, a: Math.max(0, Math.min(1, lerp(b.opacityCurve, p))) });
+    };
+    push(pts[0].x, pts[0].y, pts[0].p, 0);
+    let next = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], c = pts[i], len = seg[i] - seg[i - 1];
+      if (len <= 0) continue;
+      while (true) {
+        const step = Math.max(0.4, b.spacing * 2 * radiusAt(a.p + (c.p - a.p) * Math.min(1, Math.max(0, (next - seg[i - 1]) / len)), next));
+        if (next + step > seg[i]) break;
+        next += step;
+        const u = (next - seg[i - 1]) / len;
+        push(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u, a.p + (c.p - a.p) * u, next);
+      }
+    }
+    return out;
+  }
+  // ctx: CanvasRenderingContext2D, makeCanvas(w,h): 새 캔버스 (획 투명도용)
+  function renderStroke(ctx, st, brushes, makeCanvas) {
+    const b0 = brushes[st.brush] || brushes.gpen || parseBrushes(DEFAULT_BRUSHES_TXT).gpen;
+    const b = st.size && st.size !== 1 ? { ...b0, size: b0.size * st.size } : b0;
+    const color = st.color || b.color, op = (st.opacity ?? 1) * b.opacity, erase = b.mode === 'erase';
+    const list = stamps(st, b);
+    if (!list.length) return;
+    const draw = (c, ox, oy, alphaMul) => {
+      c.fillStyle = color;
+      for (const s of list) { c.globalAlpha = s.a * alphaMul; c.beginPath(); c.arc(s.x - ox, s.y - oy, s.r, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 1;
+    };
+    ctx.save();
+    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+    if (op >= 1 || !makeCanvas) draw(ctx, 0, 0, op >= 1 ? 1 : op);
+    else {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const s of list) { x0 = Math.min(x0, s.x - s.r); y0 = Math.min(y0, s.y - s.r); x1 = Math.max(x1, s.x + s.r); y1 = Math.max(y1, s.y + s.r); }
+      x0 = Math.floor(x0) - 1; y0 = Math.floor(y0) - 1;
+      const tmp = makeCanvas(Math.ceil(x1 - x0) + 2, Math.ceil(y1 - y0) + 2), tc = tmp.getContext('2d');
+      draw(tc, x0, y0, 1);
+      ctx.globalAlpha = op;
+      ctx.drawImage(tmp, x0, y0);
+    }
+    ctx.restore();
+  }
+  function renderStrokes(ctx, strokes, brushes, makeCanvas) { for (const st of strokes) renderStroke(ctx, st, brushes, makeCanvas); }
+  // 획 지우개: (x,y)에서 반지름 rad 안에 닿는 획의 번호들
+  function hitStrokes(strokes, brushes, x, y, rad) {
+    const hit = [];
+    strokes.forEach((st, i) => {
+      const b = brushes[st.brush] || {}, w = (b.size || 6) * (st.size || 1) / 2;
+      const pts = st.pts, lim = rad + w;
+      // 점 사이 선분까지의 거리로 본다 (점이 드문 곧은 획도 가운데를 지우면 지워지게)
+      for (let k = 0; k < pts.length; k++) {
+        const a = pts[k], c = pts[k + 1] || a, dx = c.x - a.x, dy = c.y - a.y, L = dx * dx + dy * dy;
+        const u = L ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L)) : 0;
+        if (Math.hypot(a.x + dx * u - x, a.y + dy * u - y) <= lim) { hit.push(i); break; }
+      }
+    });
+    return hit;
+  }
+
+  /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
+  // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
+  function stackXml(w, h, layers) {
+    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:src-over"/>`);
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
+  }
+  function parseStackXml(xml) {
+    const attrs = tag => { const o = {}; tag.replace(/([\w:-]+)="([^"]*)"/g, (_, k, v) => { o[k] = unesc(v); }); return o; };
+    const img = /<image\b([^>]*)>/.exec(xml), ia = img ? attrs(img[1]) : {};
+    const layers = [];
+    xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
+      const o = attrs(a);
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden' });
+      return '';
+    });
+    return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
+  }
+  /* 만들기. doc = { w, h, brushes, layers: [{ name, kind, opacity, visible, png: Blob|Uint8Array, strokes? }], merged, thumb } */
+  async function buildNdx(JSZip, doc, type = 'blob') {
+    const zip = new JSZip();
+    zip.file('mimetype', 'image/openraster', { compression: 'STORE' }); // OpenRaster: 맨 처음, 압축하지 않음
+    const meta = doc.layers.map((l, i) => {
+      const base = `data/${i + 1}_${safeName(l.name)}`;
+      return { ...l, src: base + '.png', strokesPath: l.kind === 'strokes' ? base + '.ndxs' : '' };
+    });
+    zip.file('stack.xml', stackXml(doc.w, doc.h, meta));
+    meta.forEach((l, i) => {
+      zip.file(l.src, doc.layers[i].png);
+      if (l.kind === 'strokes') zip.file(l.strokesPath, serializeNdxs({ w: doc.w, h: doc.h, strokes: doc.layers[i].strokes || [], extra: doc.layers[i].extra || [] }));
+    });
+    zip.file('mergedimage.png', doc.merged);
+    if (doc.thumb) zip.file('Thumbnails/thumbnail.png', doc.thumb);
+    zip.file('brushes/brushes.txt', serializeBrushes(doc.brushes || parseBrushes(DEFAULT_BRUSHES_TXT)));
+    for (const [p, data] of Object.entries(doc.extraFiles || {})) zip.file(p, data); // 모르는 파일도 그대로 (원칙 5)
+    return zip.generateAsync({ type, mimeType: MIME, compression: 'DEFLATE' });
+  }
+  /* 읽기. 레이어 그림은 kind 그대로 Blob(브라우저) 또는 Uint8Array(type='uint8array') */
+  async function readNdx(JSZip, data, type = 'blob') {
+    const zip = await JSZip.loadAsync(data);
+    const st = zip.file('stack.xml');
+    if (!st) throw new Error('stack.xml이 없어요 (나도그림·OpenRaster 파일이 아니에요)');
+    const stack = parseStackXml(await st.async('string'));
+    const bf = zip.file('brushes/brushes.txt');
+    const brushes = { ...parseBrushes(DEFAULT_BRUSHES_TXT), ...(bf ? parseBrushes(await bf.async('string')) : {}) };
+    const known = new Set(['mimetype', 'stack.xml', 'mergedimage.png', 'Thumbnails/thumbnail.png', 'brushes/brushes.txt']);
+    const layers = [];
+    for (const l of stack.layers) {
+      known.add(l.src); if (l.strokesPath) known.add(l.strokesPath);
+      const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, png: f ? await f.async(type) : null };
+      if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
+      layers.push(layer);
+    }
+    const extraFiles = {};
+    for (const [p, f] of Object.entries(zip.files)) if (!f.dir && !known.has(p)) extraFiles[p] = await f.async(type);
+    const mf = zip.file('mergedimage.png');
+    return { w: stack.w, h: stack.h, version: stack.version, layers, brushes, merged: mf ? await mf.async(type) : null, extraFiles };
+  }
+  // 미리보기만 꺼낸다 (편집기 표시·Claude에게 보낼 그림)
+  async function ndxPreview(JSZip, data, type = 'blob') {
+    const zip = await JSZip.loadAsync(data), f = zip.file('mergedimage.png');
+    return f ? f.async(type) : null;
+  }
+
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+});

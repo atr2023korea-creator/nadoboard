@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="author" content="Jihyun Kim">
+<title>나도보드 펜</title>
+<!--
+  나도보드 벡터 펜. 획(점·필압·시간)을 기록해서 나도그림(.ndx)으로 저장한다. 규격: NDX-SPEC.md
+  나도보드(nadoboard.html)가 틀(iframe) 안에 연다. 주고받는 말 (postMessage, draw.html과 같다):
+    펜 → 나도보드: { type: 'nado-draw-ready' }
+    나도보드 → 펜: { type: 'nado-draw-open', ndx: Blob|null, image: Blob|null, width, height }
+    펜 → 나도보드: { type: 'nado-draw-done', ndx: Blob, png: Blob }   [완료]를 누름
+  만든 사람: Jihyun Kim (대한민국). MIT License
+-->
+<style>
+:root{--bg:#e9e7e2;--bar:#fff;--ink:#262626;--soft:#dedad2;--muted:#7a776f;--accent:#ff6b3d;--on-bg:#fff1ea;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#ffd7c7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121315;--bar:#26272a;--ink:#e9e7e2;--soft:#3d3e42;--muted:#a19e95;--accent:#ff7d55;--on-bg:#3a2820;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--bar);border-bottom:1px solid var(--soft)}
+#bar .sep{width:1px;height:26px;background:var(--soft);margin:0 2px}
+button{font:inherit;font-size:14px;border:1px solid var(--soft);background:var(--bar);color:var(--ink);border-radius:8px;padding:7px 11px;min-height:38px;cursor:pointer;-webkit-touch-callout:none}
+button.on{background:var(--on-bg);border-color:var(--accent)}
+button.primary{background:var(--ink);color:var(--bar);border-color:var(--ink)}
+button:disabled{opacity:.4}
+label.ctl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+input[type=color]{width:38px;height:34px;border:1px solid var(--soft);border-radius:8px;padding:2px;background:var(--bar)}
+input[type=range]{width:110px}
+#stage{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+#view{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);touch-action:none;cursor:crosshair}
+#tip{position:fixed;z-index:10;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:8px 11px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+#tip.show{opacity:1}
+#tip b{display:block;color:var(--tip-head)}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#msg.show{opacity:1}
+</style>
+<script src="vendor/jszip/jszip.min.js"></script>
+<script src="ndx-core.js"></script>
+</head>
+<body>
+<div id="bar">
+  <button data-tool="gpen" data-k="gpen"></button>
+  <button data-tool="pencil" data-k="pencil"></button>
+  <button data-tool="marker" data-k="marker"></button>
+  <button data-tool="eraser" data-k="eraser"></button>
+  <button data-tool="strokeEraser" data-k="strokeEraser"></button>
+  <span class="sep"></span>
+  <label class="ctl" data-k="color"><span></span><input id="color" type="color" value="#1a1a1a"></label>
+  <label class="ctl" data-k="size"><span></span><input id="size" type="range" min="0.3" max="4" step="0.1" value="1"></label>
+  <span class="sep"></span>
+  <button id="undo" data-k="undo"></button>
+  <button id="redo" data-k="redo"></button>
+  <button id="under" data-k="under"></button>
+  <span style="flex:1"></span>
+  <button id="done" class="primary" data-k="done"></button>
+</div>
+<div id="stage"><canvas id="view" width="800" height="1000"></canvas></div>
+<div id="tip" role="tooltip"></div>
+<div id="msg" role="status"></div>
+<script>
+'use strict';
+/* ---------- 문구 (한국어 원문, 영어는 번역) ---------- */
+const I18N = {
+  ko: {
+    gpen: ['G펜', 'G펜 (1)\n필압에 따라 굵기가 크게 변하는 선화용 펜이에요. 획 처음과 끝이 가늘어져요.'],
+    pencil: ['연필', '연필 (2)\n가늘고 살짝 거친 선이에요. 콘티 밑그림에 좋아요. 세게 누를수록 진해져요.'],
+    marker: ['마커', '마커 (3)\n반투명한 넓은 붓이에요. 명암이나 영역 표시에 써요.'],
+    eraser: ['지우개', '지우개 (4)\n문지른 자리만 지워요. 지운 자국도 획으로 남아서 나중에 되살릴 수 있어요.'],
+    strokeEraser: ['획 지우개', '획 지우개 (5)\n닿은 획을 통째로 지워요. 벡터라서 가능한 기능이에요.'],
+    color: ['색', '색\n다음에 그릴 획의 색을 골라요.'],
+    size: ['굵기', '굵기\n다음에 그릴 획의 굵기 배율이에요. 펜의 기본 굵기에 곱해져요.'],
+    undo: ['되돌리기', '되돌리기 (Ctrl+Z, 두 손가락 톡)\n마지막으로 한 일을 취소해요.'],
+    redo: ['다시 하기', '다시 하기 (Ctrl+Y, 세 손가락 톡)\n되돌린 일을 다시 해요.'],
+    under: ['밑그림', '밑그림 보기·숨기기\n그림 레이어(밑그림, 배경)를 보이거나 숨겨요. 저장할 때도 이 상태 그대로예요.'],
+    done: ['완료', '완료\n그린 획을 나도그림(.ndx)으로 만들어 이 컷의 콘티로 넣어요. 저장하면 assets 폴더에 파일로 남아요.'],
+    lineart: '선화', background: '배경', under0: '밑그림', saving: '나도그림으로 만드는 중…', failed: '만들지 못했어요: {e}',
+  },
+  en: {
+    gpen: ['G-pen', 'G-pen (1)\nA line-art pen whose width changes a lot with pressure. Stroke ends taper.'],
+    pencil: ['Pencil', 'Pencil (2)\nA thin, slightly rough line. Good for conti sketches. Darker the harder you press.'],
+    marker: ['Marker', 'Marker (3)\nA wide translucent brush for shading or marking areas.'],
+    eraser: ['Eraser', 'Eraser (4)\nErases only where you rub. The erasing is also kept as a stroke, so it can be undone later.'],
+    strokeEraser: ['Stroke eraser', 'Stroke eraser (5)\nDeletes whole strokes it touches. Possible because strokes are vectors.'],
+    color: ['Color', 'Color\nPick the color of the next strokes.'],
+    size: ['Width', 'Width\nWidth multiplier for the next strokes, applied to the pen\'s base width.'],
+    undo: ['Undo', 'Undo (Ctrl+Z, two-finger tap)\nCancels the last action.'],
+    redo: ['Redo', 'Redo (Ctrl+Y, three-finger tap)\nRedoes what you undid.'],
+    under: ['Underlay', 'Show/hide underlay\nShows or hides the image layers (underlay, background). Saved as shown.'],
+    done: ['Done', 'Done\nMakes the strokes into a NadoDraw (.ndx) file and inserts it as this cut\'s conti. When saved, it stays as a file in the assets folder.'],
+    lineart: 'Line art', background: 'Background', under0: 'Underlay', saving: 'Making the NadoDraw file…', failed: 'Could not make it: {e}',
+  },
+};
+let prefs = { tips: true, lang: 'ko' };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}') }; } catch { }
+const qLang = new URLSearchParams(location.search).get('lang');
+if (qLang) prefs.lang = qLang;
+if (!I18N[prefs.lang]) prefs.lang = 'ko';
+const T = k => I18N[prefs.lang][k] ?? I18N.ko[k];
+document.documentElement.lang = prefs.lang;
+document.querySelectorAll('[data-k]').forEach(e => {
+  const [label, tip] = T(e.dataset.k);
+  (e.querySelector('span') || e).textContent = label;
+  e.dataset.tip = tip;
+});
+const $ = s => document.querySelector(s);
+function say(s) { const m = $('#msg'); m.textContent = s; m.classList.add('show'); clearTimeout(say.h); say.h = setTimeout(() => m.classList.remove('show'), 2400); }
+
+/* ---------- 말풍선: 마우스 올리기, 키보드 이동, 길게 누르기 (철칙 1) ---------- */
+const tipEl = $('#tip');
+let tipT = 0, lastTouch = 0, pressT = 0, pressShown = false;
+function showTip(t) {
+  if (!prefs.tips || !t.dataset.tip) return;
+  const [h, ...r] = t.dataset.tip.split('\n');
+  tipEl.replaceChildren(Object.assign(document.createElement('b'), { textContent: h }), r.join('\n'));
+  tipEl.classList.add('show');
+  const b = t.getBoundingClientRect();
+  tipEl.style.left = Math.min(Math.max(8, b.left), innerWidth - tipEl.offsetWidth - 8) + 'px';
+  tipEl.style.top = (b.bottom + 8) + 'px';
+}
+function hideTip() { clearTimeout(tipT); tipEl.classList.remove('show'); }
+const recent = () => Date.now() - lastTouch < 1000;
+document.addEventListener('mouseover', e => { if (recent()) return; const t = e.target.closest('[data-tip]'); hideTip(); if (t) tipT = setTimeout(() => showTip(t), 350); });
+document.addEventListener('focusin', e => { if (recent()) return; const t = e.target.closest('[data-tip]'); hideTip(); if (t) tipT = setTimeout(() => showTip(t), 350); });
+document.addEventListener('touchstart', e => {
+  lastTouch = Date.now(); clearTimeout(pressT); pressShown = false; hideTip();
+  const t = e.target.closest('[data-tip]');
+  if (t) pressT = setTimeout(() => { pressShown = true; showTip(t); }, 500);
+}, { passive: true });
+document.addEventListener('touchmove', () => clearTimeout(pressT), { passive: true });
+document.addEventListener('touchend', e => { lastTouch = Date.now(); clearTimeout(pressT); if (pressShown) { e.preventDefault(); tipT = setTimeout(hideTip, 2500); } });
+document.addEventListener('contextmenu', e => { if (pressShown || e.target.closest('#stage')) e.preventDefault(); });
+
+/* ---------- 그림 상태 ---------- */
+const view = $('#view'), vctx = view.getContext('2d');
+const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+let W = 800, H = 1000, brushes = NDX.parseBrushes(NDX.DEFAULT_BRUSHES_TXT), extraFiles = {};
+// 레이어: 위에서 아래 순서. 획 레이어 { kind:'strokes', strokes, canvas }, 그림 레이어 { kind:'raster', img, png }
+let layers = [], active = null, tool = 'gpen', underVisible = true;
+const undoStack = [], redoStack = [];
+const color = $('#color'), size = $('#size');
+
+function renderLayer(l) {
+  const c = l.canvas || (l.canvas = makeCanvas(W, H)), x = c.getContext('2d');
+  x.clearRect(0, 0, W, H);
+  NDX.renderStrokes(x, l.strokes, brushes, makeCanvas);
+}
+function compose(target = vctx, forSave = false) {
+  target.clearRect(0, 0, W, H);
+  for (const l of [...layers].reverse()) {
+    if (l.visible === false || (l.kind === 'raster' && !underVisible)) continue;
+    target.globalAlpha = l.opacity ?? 1;
+    if (l.kind === 'raster' && l.img) target.drawImage(l.img, 0, 0, W, H);
+    if (l.kind === 'strokes' && l.canvas) target.drawImage(l.canvas, 0, 0);
+    target.globalAlpha = 1;
+  }
+}
+function fit() {
+  const st = $('#stage'), top = $('#bar').offsetHeight;
+  st.style.top = top + 'px';
+  const s = Math.min((innerWidth - 24) / W, (innerHeight - top - 24) / H);
+  view.style.width = Math.floor(W * s) + 'px'; view.style.height = Math.floor(H * s) + 'px';
+}
+addEventListener('resize', fit);
+function setTool(t) { tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (brushes[t]?.color && t !== 'eraser') color.value = brushes[t].color; }
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+function snapshot() { undoStack.push(active.strokes.slice()); if (undoStack.length > 200) undoStack.shift(); redoStack.length = 0; updUndo(); }
+function undo() { if (!undoStack.length) return; redoStack.push(active.strokes); active.strokes = undoStack.pop(); renderLayer(active); compose(); updUndo(); }
+function redo() { if (!redoStack.length) return; undoStack.push(active.strokes); active.strokes = redoStack.pop(); renderLayer(active); compose(); updUndo(); }
+function updUndo() { $('#undo').disabled = !undoStack.length; $('#redo').disabled = !redoStack.length; }
+$('#undo').onclick = undo; $('#redo').onclick = redo;
+$('#under').onclick = () => { underVisible = !underVisible; $('#under').classList.toggle('on', underVisible); compose(); };
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser' }[e.key];
+  if (t && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') setTool(t);
+});
+
+/* ---------- 그리기: 펜 필압, 손바닥 무시, 두·세 손가락 톡 ---------- */
+let cur = null, base = null, penSeen = false, raf = 0;
+const touches = new Map();
+let gesture = null; // { n, start, moved }
+function pos(e) { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+function pressure(e) { return e.pointerType === 'pen' ? Math.max(0.02, e.pressure || 0) : 0.6; }
+function addPoints(e) {
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (list.length ? list : [e])) {
+    const p = pos(ev), pt = { x: p.x, y: p.y, p: pressure(ev), t: Math.round(ev.timeStamp - cur.t0) };
+    if (ev.pointerType === 'pen' && (ev.tiltX || ev.tiltY)) { pt.tx = ev.tiltX; pt.ty = ev.tiltY; }
+    const last = cur.st.pts[cur.st.pts.length - 1];
+    if (!last || Math.hypot(last.x - pt.x, last.y - pt.y) >= 0.6) cur.st.pts.push(pt);
+  }
+}
+function drawLive() {
+  raf = 0;
+  if (!cur) return;
+  const c = active.canvas.getContext('2d');
+  c.clearRect(0, 0, W, H); c.drawImage(base, 0, 0);
+  NDX.renderStroke(c, cur.st, brushes, makeCanvas);
+  compose();
+}
+function eraseAt(e) {
+  const p = pos(e), hit = NDX.hitStrokes(active.strokes, brushes, p.x, p.y, 8 * +size.value);
+  if (!hit.length) return;
+  if (!cur.snap) { snapshot(); cur.snap = true; }
+  active.strokes = active.strokes.filter((_, i) => !hit.includes(i));
+  renderLayer(active); compose();
+}
+view.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen') penSeen = true;
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size >= 2) { // 여러 손가락: 그리던 획은 취소하고 제스처로
+      if (cur) { cur = null; renderLayer(active); compose(); }
+      gesture = { n: touches.size, start: gesture?.start || e.timeStamp, moved: false };
+      return;
+    }
+    gesture = { n: 1, start: e.timeStamp, moved: false };
+    if (penSeen) return; // 펜을 쓰는 중이면 손바닥·손가락으로는 그리지 않는다
+  }
+  if (e.button > 0) return;
+  view.setPointerCapture(e.pointerId);
+  cur = { id: e.pointerId, t0: e.timeStamp, snap: false };
+  if (tool === 'strokeEraser') { eraseAt(e); return; }
+  cur.st = { brush: tool, color: tool === 'eraser' ? '' : color.value, opacity: 1, size: +size.value, pts: [] };
+  base = makeCanvas(W, H); base.getContext('2d').drawImage(active.canvas, 0, 0);
+  addPoints(e);
+  drawLive();
+});
+view.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+    const t = touches.get(e.pointerId);
+    if (gesture && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) gesture.moved = true;
+  }
+  if (!cur || e.pointerId !== cur.id) return;
+  if (tool === 'strokeEraser') { eraseAt(e); return; }
+  addPoints(e);
+  if (!raf) raf = requestAnimationFrame(drawLive);
+});
+function endPointer(e) {
+  if (e.pointerType === 'touch') {
+    touches.delete(e.pointerId);
+    if (!touches.size && gesture && gesture.n >= 2) {
+      if (!gesture.moved && e.timeStamp - gesture.start < 350) gesture.n === 2 ? undo() : redo();
+      gesture = null; return;
+    }
+  }
+  if (!cur || e.pointerId !== cur.id) return;
+  if (tool !== 'strokeEraser' && cur.st.pts.length) {
+    snapshot();
+    active.strokes.push(cur.st);
+    renderLayer(active); compose();
+  }
+  cur = null;
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', e => { touches.delete(e.pointerId); if (cur && e.pointerId === cur.id) { cur = null; renderLayer(active); compose(); } });
+
+/* ---------- 열기 · 완료 ---------- */
+async function toImg(blob) { return createImageBitmap(blob); }
+async function open(msg) {
+  if (msg.ndx) {
+    const d = await NDX.readNdx(JSZip, msg.ndx, 'blob');
+    W = d.w || 800; H = d.h || 1000; brushes = d.brushes; extraFiles = d.extraFiles || {};
+    layers = [];
+    for (const l of d.layers) {
+      if (l.kind === 'strokes') layers.push({ ...l, canvas: null });
+      else layers.push({ ...l, img: l.png ? await toImg(l.png) : null });
+    }
+  } else if (msg.image) {
+    const img = await toImg(msg.image);
+    W = img.width; H = img.height;
+    layers = [{ name: T('lineart'), kind: 'strokes', strokes: [] }, { name: T('under0'), kind: 'raster', img, png: msg.image, opacity: 0.6 }];
+  } else {
+    W = msg.width || 800; H = msg.height || 1000;
+    const bg = makeCanvas(W, H), x = bg.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    layers = [{ name: T('lineart'), kind: 'strokes', strokes: [] }, { name: T('background'), kind: 'raster', img: bg, png: null }];
+  }
+  active = layers.find(l => l.kind === 'strokes');
+  if (!active) { active = { name: T('lineart'), kind: 'strokes', strokes: [] }; layers.unshift(active); }
+  view.width = W; view.height = H;
+  layers.filter(l => l.kind === 'strokes').forEach(renderLayer);
+  fit(); compose(); updUndo(); setTool('gpen'); $('#under').classList.add('on');
+}
+const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
+$('#done').onclick = async () => {
+  $('#done').disabled = true; say(T('saving'));
+  try {
+    const out = [];
+    for (const l of layers) {
+      let png = l.png;
+      if (l.kind === 'strokes') { renderLayer(l); png = await toBlob(l.canvas); }
+      else if (!png && l.img) { const c = makeCanvas(W, H); c.getContext('2d').drawImage(l.img, 0, 0, W, H); png = await toBlob(c); }
+      out.push({ name: l.name, kind: l.kind, opacity: l.opacity ?? 1, visible: l.kind === 'raster' ? underVisible && l.visible !== false : l.visible !== false, png, strokes: l.strokes, extra: l.extra });
+    }
+    const mc = makeCanvas(W, H); compose(mc.getContext('2d'), true);
+    const merged = await toBlob(mc);
+    const s = Math.min(1, 256 / Math.max(W, H)), tc = makeCanvas(Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s)));
+    tc.getContext('2d').drawImage(mc, 0, 0, tc.width, tc.height);
+    const ndx = await NDX.buildNdx(JSZip, { w: W, h: H, brushes, layers: out, merged, thumb: await toBlob(tc), extraFiles });
+    parent.postMessage({ type: 'nado-draw-done', ndx, png: merged }, '*');
+  } catch (e) { say(T('failed').replace('{e}', e.message || e)); $('#done').disabled = false; }
+};
+addEventListener('message', e => {
+  if (e.source !== parent || !e.data || e.data.type !== 'nado-draw-open') return;
+  open(e.data).catch(err => say(T('failed').replace('{e}', err.message || err)));
+});
+if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
+else open({}); // 혼자 열었을 때는 빈 캔버스로 (시험용)
+</script>
+</body>
+</html>

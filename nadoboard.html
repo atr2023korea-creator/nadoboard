@@ -1576,7 +1576,8 @@ const GENRES = {
       end: { ko: '해결 직전에 새 위협을 보여 주고 끊는다', en: 'Reveal a new threat just before resolution and cut' },
     },
     guide: '토도로프: 스릴러는 호기심(누가 했나)보다 서스펜스(무슨 일이 일어날까)가 중심이고, 미스터리가 과거가 아니라 현재에 있다. 히치콕의 테이블 밑 폭탄: 위험을 독자에게 먼저 알려 주면 몇 초의 놀람이 긴 서스펜스가 된다(예외: 반전 자체가 핵심일 때). 장치: 시한, 정보 격차(독자>인물), 좁혀 오는 공간, 믿을 수 없는 조력자. 연출: 클로즈업, 기울어진 구도, 그림자, 긴 여백 뒤 갑작스러운 컷.',
-  },  horror: {
+  },
+  horror: {
     name: { ko: '공포', en: 'Horror' },
     tip: { ko: '위협적이고 섬뜩한 존재와 마주하는 이야기', en: 'A story of facing a threatening, uncanny being' },
     hints: {
@@ -1586,7 +1587,8 @@ const GENRES = {
       end: { ko: '끝난 줄 알았는데 흔적이 남아 있다', en: 'It seems over, but a trace remains' },
     },
     guide: '캐럴(공포의 철학): 공포는 위협적이고 불순한(역겨운) 존재에 대한 감정. 구조: 등장 → 발견 → 확인 → 대결. 장치: 보이지 않는 것(프레임 밖, 어둠, 뒷모습), 일상 공간의 뒤틀림, 소리를 먼저 주고 형체는 나중에. 웹툰: 긴 여백 끝에 "내리면 나타나는" 큰 컷이 가장 강하다.',
-  },  mystery: {
+  },
+  mystery: {
     name: { ko: '미스터리·추리', en: 'Mystery' },
     tip: { ko: '이미 일어난 사건의 진실을 하나씩 밝혀 가는 이야기 (호기심)', en: 'A story that uncovers the truth of something that already happened, piece by piece (curiosity)' },
     hints: {
@@ -1596,7 +1598,30 @@ const GENRES = {
       end: { ko: '진실을 밝히되, 새 질문 하나를 남긴다', en: 'Reveal the truth, but leave one new question' },
     },
     guide: '토도로프(추리소설의 유형학): 고전 추리는 두 이야기, 범죄의 이야기(과거, 숨겨짐)와 조사의 이야기(현재, 보여짐)로 이루어지고, 독자의 호기심이 엔진이다. 장치: 공정한 단서, 가짜 단서, 탐정 역할, 회상. 연출: 단서 컷은 클로즈업으로 분명하게, 회상은 색이나 테두리로 구분.',
-  },  noir: {
+  },
+  psycho: {
+    name: { ko: '심리', en: 'Psychological' },
+    tip: { ko: '인물의 마음속 불안·집착·광기를 파고드는 이야기', en: 'A story that digs into a character’s anxiety, obsession or madness' },
+    hints: {
+      open: { ko: '평범해 보이는 인물의 작은 이상함을 보여 준다', en: 'Show a small oddness in a seemingly ordinary character' },
+      rise: { ko: '믿었던 것이 흔들린다. 인물도 독자도 무엇이 진짜인지 헷갈린다', en: 'What they believed starts to shake. Neither character nor reader is sure what is real' },
+      peak: { ko: '마음속 진실이 드러나는 순간', en: 'The moment the inner truth comes out' },
+      end: { ko: '끝난 뒤에도 불편한 질문 하나를 남긴다', en: 'Leave one uneasy question even after it ends' },
+    },
+    guide: '널리 쓰이는 방식: 사건보다 인물의 내면(불안, 집착, 죄책감, 왜곡된 인식)이 긴장을 만든다. 장치: 믿을 수 없는 화자, 반복되는 상징, 꿈과 현실의 경계, 머리싸움. 연출: 얼굴 클로즈업과 눈, 뒤틀린 원근·기울어진 구도, 같은 장면을 조금씩 바꿔 반복, 속마음 글자를 화면에 크게.',
+  },
+  occult: {
+    name: { ko: '오컬트·요괴', en: 'Occult & yokai' },
+    tip: { ko: '귀신·요괴·저주 같은 초자연적 존재와 얽히고 맞서는 이야기', en: 'A story of getting tangled with and facing supernatural beings like ghosts, yokai and curses' },
+    hints: {
+      open: { ko: '일상에 초자연적인 일이 끼어든다. 주인공만 보거나 느낀다', en: 'Something supernatural cuts into daily life. Only the hero sees or feels it' },
+      rise: { ko: '그 존재의 규칙(이름, 금기, 퇴치법)을 알아 간다', en: 'Learn the being’s rules (name, taboo, how to banish it)' },
+      peak: { ko: '규칙을 이용하거나 어기며 맞선다', en: 'Face it by using or breaking the rules' },
+      end: { ko: '해결했지만 더 오래된 존재나 저주의 뿌리를 보여 준다', en: 'Solved, but reveal an older being or the root of the curse' },
+    },
+    guide: '널리 쓰이는 방식: 공포보다 "규칙 있는 초자연"과 그 존재를 다루는 사람(퇴마사, 무당, 영능력자)이 중심이다. 민담과 전설을 바탕으로 하는 경우가 많다. 장치: 이름과 금기, 부적·의식, 사람과 요괴의 공존. 연출: 부적·주문 글자, 안개와 어스름, 존재는 실루엣과 눈으로 먼저, 이세계와 현실이 겹치는 색 바꿈.',
+  },
+  noir: {
     name: { ko: '느와르·범죄', en: 'Noir & crime' },
     tip: { ko: '조직·범죄 세계에서 배신과 복수, 대가를 치르는 이야기', en: 'A story of betrayal, revenge and paying the price in a world of gangs and crime' },
     hints: {
@@ -1628,7 +1653,8 @@ const GENRES = {
       end: { ko: '마음을 고백하거나, 고백 직전에 끊는다', en: 'A declaration of love, or cut just before it' },
     },
     guide: '레지스(로맨스 소설의 자연사): 로맨스는 여덟 서사 요소로 정의된다. 확인된 요소: 바로잡아야 할 사회(세계), 만남, 끌림, 장벽, 고백. 결혼은 필수가 아니고 지속되는 관계면 된다. 장치: 우연한 접촉, 시선 교환, 질투, 둘만의 비밀. 연출: 얼굴과 눈 클로즈업, 꽃과 빛으로 흐린 배경, 심장 효과음, 컷 사이 여백으로 설렘의 멈춤.',
-  },  romfan: {
+  },
+  romfan: {
     name: { ko: '로맨스 판타지', en: 'Romance fantasy' },
     tip: { ko: '다른 세계(소설 속·과거·귀족 사회)에서 펼쳐지는 로맨스. 회귀·빙의·환생이 자주 쓰여요', en: 'Romance in another world (inside a novel, the past, noble society). Regression, possession and reincarnation are common' },
     hints: {
@@ -1638,7 +1664,8 @@ const GENRES = {
       end: { ko: '원작에 없던 일이 벌어지며 끊는다', en: 'Cut on an event that never happened in the original story' },
     },
     guide: '현실에 지친 여성이 우연한 계기로 이세계에 들어가 상대를 만나 연애하는 구조(한국콘텐츠진흥원 칼럼). 회귀·빙의·환생("회빙환")이 공통 요소로 자리 잡았다. 장치: 미래를 아는 주인공, 신분 차이, 무도회와 의상, 계약 관계. 연출: 화려한 배경과 의상, 위계를 위아래 시선의 구도로.',
-  },  bl: {
+  },
+  bl: {
     name: { ko: 'BL·GL', en: 'BL & GL' },
     tip: { ko: '같은 성별의 두 사람이 마음을 키워 가는 로맨스', en: 'A romance in which two people of the same gender grow their feelings' },
     hints: {
@@ -1682,6 +1709,17 @@ const GENRES = {
     },
     guide: '널리 쓰이는 방식: 익숙한 현대 도시에 규칙 있는 힘(등급, 레벨, 상태창)을 얹고, 성장 속도와 통쾌함이 엔진이다. 장치: 각성·회귀·시스템 창, 등급과 순위, 길드, 던전(게이트) 공략. 연출: 상태창과 알림은 화면 글자 컷으로, 등급 차이는 크기 대비로, 힘을 드러내는 순간은 큰 컷과 주변 인물의 놀란 얼굴.',
   },
+  isekai: {
+    name: { ko: '이세계 (전생·소환)', en: 'Isekai' },
+    tip: { ko: '현실의 주인공이 다른 세계로 다시 태어나거나 불려 가는 이야기', en: 'A story where a hero from our world is reborn in or summoned to another world' },
+    hints: {
+      open: { ko: '원래 세계의 삶과 이세계로 넘어가는 계기(죽음, 소환)를 짧게', en: 'Briefly show the old life and the trigger to the other world (death, summoning)' },
+      rise: { ko: '원래 세계의 지식이나 특별한 능력으로 새 세계에서 자리를 잡는다', en: 'Use knowledge from the old world or a special power to find a place in the new one' },
+      peak: { ko: '이 세계의 큰 위기나 자기 정체에 대한 비밀과 마주한다', en: 'Face a great crisis of this world or a secret about who they are' },
+      end: { ko: '새 동료나 더 넓은 세계를 보여 주고 끊는다', en: 'Reveal new allies or a wider world, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 독자와 같은 현대인의 눈으로 낯선 세계를 보여 주므로 세계 설명이 자연스럽다. 전생(다시 태어남), 소환(불려 감), 빙의(남의 몸)로 나뉜다. 장치: 치트 능력, 상태창, 현대 지식(요리·과학)으로 활약, 원래 세계와의 대비. 연출: 넘어가는 순간의 빛과 화면 전환, 처음 보는 세계를 넓은 컷으로, 주인공의 속마음 태클로 웃음.',
+  },
   martial: {
     name: { ko: '무협', en: 'Martial arts (murim)' },
     tip: { ko: '무림에서 무공을 익혀 강호의 은원과 의리를 다루는 이야기', en: 'A story of mastering martial arts in the murim world, its grudges and loyalties' },
@@ -1703,6 +1741,28 @@ const GENRES = {
       end: { ko: '세계의 더 큰 진실을 보여 주고 끊는다', en: 'Reveal a bigger truth about the world, and cut' },
     },
     guide: '널리 쓰이는 방식: "만약 ~라면?" 하나의 가정을 끝까지 밀어붙이고, 그 기술이 사람과 사회를 어떻게 바꾸는지 보여 준다. 장치: 새 기술의 규칙, 인공지능·복제·시간, 디스토피아. 연출: 화면·홀로그램 같은 인터페이스, 차가운 색과 인공 조명, 거대한 구조물과 작은 사람의 크기 대비.',
+  },
+  mecha: {
+    name: { ko: '메카·로봇', en: 'Mecha' },
+    tip: { ko: '거대 로봇이나 기계 장비를 타고 싸우는 이야기', en: 'A story of fighting in giant robots or mechanical suits' },
+    hints: {
+      open: { ko: '주인공과 기체(로봇)의 첫 만남. 우연히 타게 된다', en: 'The hero first meets the machine. They end up piloting it by chance' },
+      rise: { ko: '기체를 다루는 법을 익히고, 전쟁이나 조직에 휘말린다', en: 'Learn to pilot it and get caught up in a war or an organization' },
+      peak: { ko: '기체와 조종사가 한계를 넘는 대결', en: 'A battle where pilot and machine go beyond their limits' },
+      end: { ko: '싸움의 대가나 적의 정체를 보여 주고 끊는다', en: 'Reveal the cost of fighting or the enemy’s identity, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 거대 로봇물(초인적 로봇)과 리얼 로봇물(병기로서의 로봇, 전쟁 드라마)로 크게 나뉜다. 기체는 캐릭터만큼 중요하다. 장치: 조종석, 출격, 합체·변형, 전쟁과 정치. 연출: 사람과 기체의 크기 대비(올려다보는 구도), 조종석 안 얼굴 컷과 바깥 전투 컷을 번갈아, 금속 질감과 추진 불꽃, 무게감 있는 착지.',
+  },
+  magical: {
+    name: { ko: '마법소녀·변신', en: 'Magical girl' },
+    tip: { ko: '평범한 아이가 변신해 힘을 얻고 동료와 함께 맞서는 이야기', en: 'A story where an ordinary kid transforms, gains power and fights alongside friends' },
+    hints: {
+      open: { ko: '평범한 일상과, 힘을 주는 존재(요정, 마스코트)와의 만남', en: 'Ordinary daily life and meeting the being that grants power (fairy, mascot)' },
+      rise: { ko: '변신하고 적과 싸우며 동료를 모은다. 정체는 비밀', en: 'Transform, fight enemies and gather allies. The identity stays secret' },
+      peak: { ko: '우정이나 마음의 힘으로 위기를 넘는다 (때로는 힘의 어두운 대가)', en: 'Overcome the crisis through friendship or heart (sometimes the dark price of power)' },
+      end: { ko: '새 적이나 힘의 비밀을 보여 주고 끊는다', en: 'Reveal a new enemy or the secret of the power, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 변신과 이중생활, 동료와의 우정이 중심이다. 밝은 정통파와, 힘의 대가를 비트는 어두운 변주가 있다. 장치: 변신 장면, 마스코트, 필살기 이름, 팀 색깔. 연출: 변신은 리본·빛·별 효과로 여러 컷에 걸쳐, 팀마다 정해진 색, 필살기는 큰 컷과 글자.',
   },
   historical: {
     name: { ko: '사극·시대극', en: 'Historical' },
@@ -1737,6 +1797,39 @@ const GENRES = {
     },
     guide: '널리 쓰이는 방식: 경기 자체가 대결 구조이고, 훈련-경기-성장이 반복된다. 독자가 규칙과 기술을 이해해야 긴장이 생긴다. 장치: 라이벌, 팀워크, 필살기 같은 기술, 점수와 남은 시간. 연출: 공·몸의 움직임을 스크롤 방향으로, 결정적 순간은 시간이 멈춘 듯 큰 컷과 땀·표정 클로즈업, 관중과 벤치의 반응 컷.',
   },
+  music: {
+    name: { ko: '아이돌·음악', en: 'Idol & music' },
+    tip: { ko: '무대에 서기 위해 노래·춤·연주를 하며 꿈을 키우는 이야기', en: 'A story of chasing a dream on stage through singing, dancing or playing' },
+    hints: {
+      open: { ko: '주인공이 음악이나 무대에 반하는 순간', en: 'The moment the hero falls for music or the stage' },
+      rise: { ko: '동료(그룹, 밴드)를 모으고 연습한다. 실력과 마음이 부딪친다', en: 'Gather members (group, band) and practice. Skills and feelings clash' },
+      peak: { ko: '첫 무대나 오디션. 공연이 절정이 된다', en: 'The first stage or audition. The performance is the climax' },
+      end: { ko: '다음 무대나 더 큰 라이벌을 보여 주고 끊는다', en: 'Reveal the next stage or a bigger rival, and cut' },
+    },
+    guide: '널리 쓰이는 방식: 공연이 액션물의 대결 자리에 온다. 소리를 그림으로 보여 주는 것이 핵심이다. 장치: 오디션, 라이벌 그룹, 팬, 무대 뒤의 고민. 연출: 음표·파동·빛으로 소리를 보이게, 관객석 반응 컷, 노래 가사는 흐르는 글자로, 공연 절정은 세로로 긴 큰 컷.',
+  },
+  gourmet: {
+    name: { ko: '요리·음식', en: 'Food & cooking' },
+    tip: { ko: '음식을 만들고 먹으며 사람과 마음이 이어지는 이야기', en: 'A story where making and eating food connects people and hearts' },
+    hints: {
+      open: { ko: '음식이 필요한 사람이나 상황을 보여 준다', en: 'Show a person or situation that needs food' },
+      rise: { ko: '재료를 구하고 요리하는 과정. 요리의 지식과 기술', en: 'Getting ingredients and cooking. Food knowledge and skill' },
+      peak: { ko: '먹는 순간. 맛이 감정과 기억을 깨운다', en: 'The moment of eating. Taste awakens feelings and memories' },
+      end: { ko: '다음 요리나 손님을 예고하고 따뜻하게 끝낸다', en: 'Hint at the next dish or guest and end warmly' },
+    },
+    guide: '널리 쓰이는 방식: 요리 대결형(승부)과 힐링형(위로)이 있다. 음식이 인물의 사연을 푸는 열쇠가 된다. 장치: 레시피와 재료 지식, 대결, 단골손님, 추억의 맛. 연출: 음식은 가장 정성 들인 큰 컷(김, 윤기, 단면), 먹는 순간의 과장된 표정과 배경 효과, 조리 과정은 손 클로즈업을 짧게 이어서.',
+  },
+  work: {
+    name: { ko: '직장·오피스', en: 'Workplace' },
+    tip: { ko: '회사나 일터에서 일과 사람에 부딪치며 성장하는 이야기', en: 'A story of growing up through work and people at a company or workplace' },
+    hints: {
+      open: { ko: '일터의 분위기와 주인공의 자리(신입, 좌천, 이직)를 보여 준다', en: 'Show the workplace mood and the hero’s place (new hire, demoted, new job)' },
+      rise: { ko: '일의 문제와 상사·동료와의 갈등이 쌓인다', en: 'Work problems and conflicts with bosses and coworkers pile up' },
+      peak: { ko: '주인공의 방식으로 일을 해내는 순간 (통쾌함 또는 공감)', en: 'The moment the hero gets it done their way (catharsis or relatability)' },
+      end: { ko: '다음 프로젝트나 새 갈등으로 끊는다', en: 'Cut on the next project or a new conflict' },
+    },
+    guide: '널리 쓰이는 방식: 일본의 "오시고토(직업)물"처럼 특정 직업의 속사정을 보여 주거나, 사내 연애·복수·성장으로 갈린다. 장치: 직업 지식, 사내 정치, 회의와 마감, 회식. 연출: 사무실·현장의 정확한 소품, 회의실 대치 구도, 메신저·메일 화면 컷, 퇴근길 풍경으로 감정 정리.',
+  },
   comedy: {
     name: { ko: '개그', en: 'Comedy' },
     tip: { ko: '짧은 웃음이 이어지는 이야기', en: 'A story of short, punchy laughs' },
@@ -1769,7 +1862,8 @@ const GENRES = {
       end: { ko: '작은 변화 하나로 여운을 남긴다', en: 'Leave an afterglow with one small change' },
     },
     guide: 'Reagan 외(2016): 이야기의 감정 곡선은 여섯 가지 기본 모양(상승, 하강, 하강→상승, 상승→하강, 상승→하강→상승, 하강→상승→하강)이 지배한다. 하나를 골라 설계하면 좋다. 연출: 풍경 컷과 여백, 손과 뒷모습 같은 간접 표현, 느린 컷 리듬.',
-  },};
+  },
+};
 const SCROLL_GUIDE = '세로 스크롤 공통: 여백은 시간이다. 세로로 긴 칸은 낙하·높이·긴장에 쓴다. 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.';
 let synGenres = [];
 function autoStructure(genres) { return genres.includes('horror') ? 'horror4' : genres.length && genres.every(g => g === 'comedy' || g === 'slice') ? 'kishoten' : 'webtoonEp'; }

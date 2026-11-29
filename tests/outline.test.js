@@ -25,7 +25,7 @@ setTimeout(async () => {
   ok(run(`autoStructure(['horror'])`) === 'horror4' && run(`autoStructure(['comedy'])`) === 'kishoten' && run(`autoStructure(['romance'])`) === 'webtoonEp', '장르에 맞게 자동 구조');
   // 대화창
   w.document.querySelector('#b-syn').click();
-  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 19, '대화창 열림, 장르 19개');
+  ok(w.document.querySelector('#syn-dlg').open && w.document.querySelectorAll('#syn-genres .chip').length === 27, '대화창 열림, 장르 27개');
   const chips = [...w.document.querySelectorAll('#syn-genres .chip')];
   ok(chips.every(c => c.dataset.tip), '장르 칩 말풍선');
   const horror = chips.find(c => c.textContent === '공포'); horror.querySelector('input').checked = true; horror.querySelector('input').dispatchEvent(new w.Event('change'));

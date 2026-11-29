@@ -58,12 +58,30 @@ async function readLimited(res, limit) {
   return buf;
 }
 
-async function fetchImage(url, fetchFn) {
-  const res = await fetchFn(url, { headers: { 'user-agent': 'Mozilla/5.0 NadoBoard-RefCollector' }, signal: AbortSignal.timeout(15000) });
+// 파일 첫 바이트로 진짜 그림인지 본다 (그림인 척하는 웹페이지·실행 파일을 막기 위해)
+function sniff(buf) {
+  if (buf.length < 12) return buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? 'image/png' : null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'image/png';
+  if (buf.subarray(0, 4).toString('latin1') === 'GIF8') return 'image/gif';
+  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  return null;
+}
+
+// 그림 받기: { media_type, buf } (진짜 그림만)
+async function getImage(url, fetchFn = fetch, referer) {
+  const headers = { 'user-agent': 'Mozilla/5.0 NadoBoard-RefCollector', accept: 'image/*' };
+  if (referer) headers.referer = referer;
+  const res = await fetchFn(url, { headers, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`그림을 못 받았어요 (${res.status})`);
-  const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  if (!IMAGE_TYPES.includes(type)) throw new Error(`지원하지 않는 그림 형식이에요 (${type || '알 수 없음'})`);
-  return { media_type: type, data: (await readLimited(res, MAX_IMAGE)).toString('base64') };
+  const buf = await readLimited(res, MAX_IMAGE);
+  const type = sniff(buf);
+  if (!type) throw new Error('그림 파일이 아니에요');
+  return { media_type: type, buf };
+}
+async function fetchImage(url, fetchFn, referer) {
+  const { media_type, buf } = await getImage(url, fetchFn, referer);
+  return { media_type, data: buf.toString('base64') };
 }
 
 // 링크 하나 → { url, kind, title, description, image(주소), imageData(분류용, 저장 안 함) }
@@ -80,7 +98,9 @@ async function readLink(url, fetchFn = fetch) {
     const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     if (IMAGE_TYPES.includes(type)) {
       out.kind = 'image'; out.image = u.href;
-      out.imageData = { media_type: type, data: (await readLimited(res, MAX_IMAGE)).toString('base64') };
+      const buf = await readLimited(res, MAX_IMAGE);
+      if (!sniff(buf)) throw new Error('그림 파일이 아니에요');
+      out.imageData = { media_type: sniff(buf), data: buf.toString('base64') };
       return out;
     }
     const meta = extractMeta((await readLimited(res, MAX_PAGE)).toString('utf8'), u.href);
@@ -137,9 +157,10 @@ function userContent(link) {
   const lines = [`링크: ${link.url}`, `종류: ${{ image: '그림', video: '영상', page: '페이지' }[link.kind]}`];
   if (link.title) lines.push(`제목: ${link.title}`);
   if (link.description) lines.push(`설명: ${link.description}`);
-  if (!link.imageData) lines.push('(그림을 받지 못함)');
-  const content = [];
-  if (link.imageData) content.push({ type: 'image', source: { type: 'base64', ...link.imageData } });
+  const imgs = link.imagesData || (link.imageData ? [link.imageData] : []);
+  if (!imgs.length) lines.push('(그림을 받지 못함)');
+  else if (imgs.length > 1) lines.push(`(같은 페이지의 그림 ${imgs.length}장: 공통된 그림체·분위기·연출을 하나로 정리)`);
+  const content = imgs.map(d => ({ type: 'image', source: { type: 'base64', ...d } }));
   content.push({ type: 'text', text: lines.join('\n') });
   return content;
 }
@@ -192,6 +213,21 @@ async function collect(url, opts = {}) {
   return { id: idOf(link.url), url: link.url, kind: link.kind, image: link.image, ...c, title: c.title || link.title, added: (opts.now || new Date()).toISOString().slice(0, 10) };
 }
 
+// 사이트 둘러보기에서 고른 한 페이지의 그림 여러 장 → 보관함 항목 하나 (한 번만 물어 토큰 절약)
+const GROUP_MAX = 4;
+async function collectGroup({ url, title, images }, opts = {}) {
+  const fetchFn = opts.fetch || fetch;
+  const picked = [], used = [];
+  for (const im of images || []) {
+    if (picked.length >= GROUP_MAX) break;
+    try { picked.push(await fetchImage(im, fetchFn, url)); used.push(im); } catch { /* 못 받은 그림은 건너뜀 */ }
+  }
+  if (!picked.length) throw new Error('이 페이지의 그림을 하나도 받지 못했어요');
+  const link = { url, kind: 'page', title: title || '', description: '', imagesData: picked };
+  const c = await classify(link, opts);
+  return { id: idOf(url), url, kind: 'page', image: used[0], images: used, ...c, title: c.title || title || url, added: (opts.now || new Date()).toISOString().slice(0, 10) };
+}
+
 /* ---------- 보관함 (refs/library.json) ---------- */
 function idOf(url) {
   let h = 0;
@@ -218,4 +254,4 @@ function removeItem(id, file = LIBRARY) {
   return items;
 }
 
-module.exports = { LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+module.exports = { GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

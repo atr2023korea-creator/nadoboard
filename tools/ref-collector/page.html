@@ -40,6 +40,20 @@ textarea{resize:vertical}
 .err{color:var(--danger);font-size:13px}
 .status{font-size:13px;color:var(--muted)}
 .card .actions{display:flex;gap:6px;justify-content:flex-end;padding:0 12px 12px}
+.scope{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.scope label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.scope label.wide{grid-column:1/-1}
+.scope input,.scope select{width:100%}
+.group{background:var(--surface);border:1px solid var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}
+.group-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.group-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.tile{padding:0;border:3px solid transparent;border-radius:8px;overflow:hidden;background:var(--chip);aspect-ratio:1;position:relative}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile.on{border-color:var(--chip-on)}
+.tile.on::after{content:'✓';position:absolute;top:4px;right:6px;background:var(--chip-on);color:#fff;border-radius:999px;width:20px;height:20px;font-size:13px;line-height:20px;text-align:center}
+.urlline{display:flex;gap:6px;align-items:center}
+.urlline .url{flex:1;min-width:0;color:var(--muted);font-size:12px;word-break:break-all}
 #tip{position:fixed;z-index:50;max-width:300px;background:#222;color:#fff;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;white-space:pre-line;pointer-events:none;display:none}
 #tip b{display:block;margin-bottom:2px}
 .empty{color:var(--muted);font-size:14px}
@@ -77,6 +91,31 @@ textarea{resize:vertical}
     <div class="row">
       <button class="primary" id="b-run" data-i18n="add.run" data-tip-key="tip.run"></button>
       <span class="status" id="run-status"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="crawl.title"></h2>
+    <p class="desc" data-i18n="crawl.desc"></p>
+    <div class="scope">
+      <label class="wide" data-tip-key="tip.cStart"><span data-i18n="c.start"></span><input class="txt" id="c-start" data-i18n-ph="c.start.ph"></label>
+      <label data-tip-key="tip.cWithin"><span data-i18n="c.within"></span><select id="c-within"><option value="path" data-i18n="c.within.path"></option><option value="site" data-i18n="c.within.site"></option></select></label>
+      <label data-tip-key="tip.cDepth"><span data-i18n="c.depth"></span><input class="txt" id="c-depth" type="number" min="0" max="3" value="1"></label>
+      <label data-tip-key="tip.cPages"><span data-i18n="c.pages"></span><input class="txt" id="c-pages" type="number" min="1" max="200" value="20"></label>
+      <label data-tip-key="tip.cImages"><span data-i18n="c.images"></span><input class="txt" id="c-images" type="number" min="1" max="1000" value="100"></label>
+      <label data-tip-key="tip.cDelay"><span data-i18n="c.delay"></span><input class="txt" id="c-delay" type="number" min="0.5" max="30" step="0.5" value="1.5"></label>
+      <label class="wide" data-tip-key="tip.cInclude"><span data-i18n="c.include"></span><input class="txt" id="c-include" data-i18n-ph="c.include.ph"></label>
+      <label class="wide" data-tip-key="tip.cExclude"><span data-i18n="c.exclude"></span><input class="txt" id="c-exclude"></label>
+    </div>
+    <div class="row">
+      <button class="primary" id="c-go" data-i18n="c.go" data-tip-key="tip.cGo"></button>
+      <button id="c-stop" hidden data-i18n="c.stop" data-tip-key="tip.cStop"></button>
+      <span class="status" id="c-status"></span>
+    </div>
+    <div id="c-result"></div>
+    <div class="row" id="c-actions" hidden>
+      <button class="primary" id="c-classify" data-tip-key="tip.cClassify"></button>
+      <span class="status" id="c-cstatus"></span>
     </div>
   </section>
 
@@ -140,7 +179,35 @@ const I18N = {
     'tip.retry': '다시 분류\n이 링크를 Claude에게 다시 나누게 해요.',
     'tip.edit': '고치기\n보관함의 이 레퍼런스를 "확인할 것"으로 꺼내 고쳐요.',
     'tip.remove': '빼기\n이 레퍼런스를 보관함에서 빼요.',
-    'tip.open': '링크 열기\n원래 페이지를 새 탭에서 열어요.',
+    'tip.copy': '주소 복사\n원래 주소를 복사해요. 위험한 사이트일 수 있어 여기서는 열지 않아요.',
+    'b.copy': '주소 복사', 'copied': '복사했어요',
+    'crawl.title': '사이트에서 모으기 (범위 정하기)',
+    'crawl.desc': '시작 주소와 범위를 정하면 수집기가 그 안에서만 페이지를 읽고 그림을 찾아요. 사이트를 브라우저로 열지 않고 글자(HTML)만 받기 때문에 팝업·광고 스크립트가 실행되지 않아요. 그림도 진짜 그림 파일인지 확인한 것만 보여 줘요.',
+    'c.start': '시작 주소', 'c.start.ph': '그림 목록이 있는 페이지 주소 (https://…)',
+    'c.within': '어디까지', 'c.within.path': '시작 주소 아래만', 'c.within.site': '같은 사이트 전체',
+    'c.depth': '몇 번 들어갈지 (0~3)', 'c.pages': '최대 페이지 수', 'c.images': '최대 그림 수', 'c.delay': '페이지 사이 쉬는 시간(초)',
+    'c.include': '꼭 들어갈 낱말 (그림 주소, 쉼표로 구분)', 'c.include.ph': '비워 두면 모두 (예: upload, data)',
+    'c.exclude': '뺄 낱말 (그림 주소, 쉼표로 구분)',
+    'c.go': '찾기', 'c.stop': '멈추기',
+    'c.doing': (pg, im) => `둘러보는 중… 페이지 ${pg}개, 그림 ${im}장`,
+    'c.done': (v, im, pg, rb) => `페이지 ${v}개를 읽고 그림 ${im}장을 찾았어요 (그림 있는 페이지 ${pg}개${rb ? `, robots.txt 가 막은 곳 ${rb}개` : ''}).`,
+    'c.none': '범위 안에서 그림을 찾지 못했어요. 범위를 넓히거나 뺄 낱말을 줄여 보세요.',
+    'c.count': (on, n) => `${n}장 중 ${on}장 고름`, 'c.all': '모두', 'c.nothing': '안 고르기',
+    'c.classify': n => `고른 것 분류하기 (페이지 ${n}개 = Claude에게 ${n}번)`,
+    'c.classifying': (i, n) => `분류하는 중… (${i}/${n})`, 'c.classified': (ok, n) => `${n}개 중 ${ok}개 분류했어요. "확인할 것"에서 확인하세요.`,
+    'tip.cStart': '시작 주소\n그림 목록(갤러리·작품 목록)이 있는 페이지 주소를 넣어요. 여기서부터 둘러봐요.',
+    'tip.cWithin': '어디까지\n"시작 주소 아래만"은 그 주소로 시작하는 페이지만, "같은 사이트 전체"는 같은 사이트의 모든 페이지를 봐요.',
+    'tip.cDepth': '몇 번 들어갈지\n0은 시작 페이지만, 1은 거기서 한 번 눌러 가는 페이지까지, 최대 3.',
+    'tip.cPages': '최대 페이지 수\n이만큼 읽으면 멈춰요 (최대 200).',
+    'tip.cImages': '최대 그림 수\n그림을 이만큼 찾으면 멈춰요 (최대 1000).',
+    'tip.cDelay': '쉬는 시간\n페이지를 하나 읽을 때마다 이만큼 쉬어요. 사이트에 부담을 주지 않고 막히지 않게 (최소 0.5초).',
+    'tip.cInclude': '꼭 들어갈 낱말\n그림 주소에 이 낱말 중 하나가 있는 그림만 모아요. 비워 두면 모두.',
+    'tip.cExclude': '뺄 낱말\n그림 주소에 이 낱말이 있으면 빼요. 광고·아이콘·로고 같은 것을 거르는 기본값이 들어 있어요.',
+    'tip.cGo': '찾기\n정한 범위 안에서 페이지를 읽고 그림을 찾아요. 그림은 저장하지 않고 주소만 모아요.',
+    'tip.cStop': '멈추기\n둘러보기를 멈춰요. 그때까지 찾은 것은 남아요.',
+    'tip.cAll': '모두 / 안 고르기\n이 페이지의 그림을 한꺼번에 고르거나 풀어요.',
+    'tip.tile': '그림 고르기\n눌러서 고르거나 풀어요. 페이지마다 고른 그림 중 앞의 4장까지 Claude에게 보여 줘요.',
+    'tip.cClassify': '고른 것 분류하기\n페이지마다 고른 그림을 묶어 Claude에게 한 번씩 물어요. 결과는 "확인할 것"에 나와요.',
   },
   en: {
     title: 'NadoBoard Reference Collector', tips: 'Tooltips',
@@ -181,7 +248,35 @@ const I18N = {
     'tip.retry': 'Classify again\nHave Claude classify this link again.',
     'tip.edit': 'Edit\nMove this library reference to "To check" to edit it.',
     'tip.remove': 'Remove\nRemove this reference from the library.',
-    'tip.open': 'Open link\nOpen the original page in a new tab.',
+    'tip.copy': 'Copy address\nCopy the original address. It is not opened here because the site may be unsafe.',
+    'b.copy': 'Copy address', 'copied': 'Copied',
+    'crawl.title': 'Collect from a site (set the range)',
+    'crawl.desc': 'Set a start address and a range, and the collector reads pages and finds images only within it. The site is never opened in a browser; only the text (HTML) is fetched, so pop-up and ad scripts never run. Images are shown only after checking they are real image files.',
+    'c.start': 'Start address', 'c.start.ph': 'Address of a page with an image list (https://…)',
+    'c.within': 'How far', 'c.within.path': 'Only under the start address', 'c.within.site': 'Whole site',
+    'c.depth': 'Clicks deep (0–3)', 'c.pages': 'Max pages', 'c.images': 'Max images', 'c.delay': 'Pause between pages (sec)',
+    'c.include': 'Must include (image address words, comma separated)', 'c.include.ph': 'Leave empty for all (e.g. upload, data)',
+    'c.exclude': 'Exclude (image address words, comma separated)',
+    'c.go': 'Find', 'c.stop': 'Stop',
+    'c.doing': (pg, im) => `Looking around… ${pg} pages, ${im} images`,
+    'c.done': (v, im, pg, rb) => `Read ${v} pages and found ${im} images (${pg} pages with images${rb ? `, ${rb} blocked by robots.txt` : ''}).`,
+    'c.none': 'No images found in the range. Widen the range or remove some exclude words.',
+    'c.count': (on, n) => `${on} of ${n} chosen`, 'c.all': 'All', 'c.nothing': 'None',
+    'c.classify': n => `Classify chosen (${n} pages = ${n} Claude requests)`,
+    'c.classifying': (i, n) => `Classifying… (${i}/${n})`, 'c.classified': (ok, n) => `Classified ${ok} of ${n}. Check them under "To check".`,
+    'tip.cStart': 'Start address\nThe address of a page with an image list (gallery, list of works). Looking around starts here.',
+    'tip.cWithin': 'How far\n"Only under the start address" visits pages whose address starts with it; "Whole site" visits any page on the same site.',
+    'tip.cDepth': 'Clicks deep\n0 is the start page only, 1 adds pages one click away, up to 3.',
+    'tip.cPages': 'Max pages\nStop after reading this many pages (up to 200).',
+    'tip.cImages': 'Max images\nStop after finding this many images (up to 1000).',
+    'tip.cDelay': 'Pause\nWait this long after each page, so the site is not overloaded and does not block you (at least 0.5 sec).',
+    'tip.cInclude': 'Must include\nCollect only images whose address has one of these words. Empty means all.',
+    'tip.cExclude': 'Exclude\nSkip images whose address has these words. Defaults filter out ads, icons, logos and the like.',
+    'tip.cGo': 'Find\nRead pages within the range and find images. Images are not saved; only addresses are collected.',
+    'tip.cStop': 'Stop\nStop looking around. What was found so far stays.',
+    'tip.cAll': 'All / None\nChoose or clear all images on this page at once.',
+    'tip.tile': 'Choose image\nClick to choose or clear. Up to the first 4 chosen images per page are shown to Claude.',
+    'tip.cClassify': 'Classify chosen\nAsk Claude once per page about its chosen images. Results appear under "To check".',
   },
 };
 
@@ -244,8 +339,14 @@ function applyStatic() {
 
 /* ---------- 확인할 것 (고칠 수 있는 카드) ---------- */
 const csv = s => [...new Set(s.split(/[,，、]/).map(x => x.trim()).filter(Boolean))];
+// 그림은 사이트에서 직접 받지 않고 수집기 서버를 거친다 (진짜 그림만)
+const viaProxy = (u, ref) => `/api/img?u=${encodeURIComponent(u)}${ref ? `&r=${encodeURIComponent(ref)}` : ''}`;
+function urlLine(u) {
+  return el('div', { class: 'urlline' }, el('span', { class: 'url' }, u),
+    btn(t('b.copy'), t('tip.copy'), async e => { try { await navigator.clipboard.writeText(u); e.target.textContent = t('copied'); } catch {} }, 'small'));
+}
 function thumb(it) {
-  return it.image ? el('img', { class: 'thumb', src: it.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: e => e.target.replaceWith(el('div', { class: 'nothumb' }, t('nothumb'))) }) : el('div', { class: 'nothumb' }, t('nothumb'));
+  return it.image ? el('img', { class: 'thumb', src: viaProxy(it.image, it.url), alt: '', loading: 'lazy', onerror: e => e.target.replaceWith(el('div', { class: 'nothumb' }, t('nothumb'))) }) : el('div', { class: 'nothumb' }, t('nothumb'));
 }
 function field(label, input) { return el('label', { tip: `${label}
 ${t('tip.field')}` }, label, input); }
@@ -267,7 +368,7 @@ function pendingCard(p) {
   dir.addEventListener('input', () => { it.directing = dir.value.split('\n').map(l => { const i = l.search(/[:：]/); return i < 0 ? { name: l.trim(), how: '' } : { name: l.slice(0, i).trim(), how: l.slice(i + 1).trim() }; }).filter(d => d.name); });
   return el('div', { class: 'card' }, thumb(it),
     el('div', { class: 'body' },
-      el('a', { href: it.url, target: '_blank', rel: 'noopener noreferrer', tip: t('tip.open') }, it.url),
+      urlLine(it.url),
       field(t('f.title'), textIn(it, 'title')),
       field(t('f.genres'), chips),
       field(t('f.style'), textIn(it.style, 'summary', true)),
@@ -288,7 +389,7 @@ function libCard(it) {
       el('div', { class: 'chips' }, it.genres.map(k => el('span', { class: 'chip on' }, gname(k))), it.mood.map(m => el('span', { class: 'chip' }, m))),
       it.style.summary ? el('div', { class: 'small' }, it.style.summary) : null,
       it.directing.length ? el('div', { class: 'small' }, it.directing.map(d => d.name).join(' · ')) : null,
-      el('a', { href: it.url, target: '_blank', rel: 'noopener noreferrer', tip: t('tip.open') }, it.url)),
+      urlLine(it.url)),
     el('div', { class: 'actions' },
       btn(t('b.remove'), t('tip.remove'), async () => { if (!confirm(t('confirm.remove', it.title || it.url))) return; state.items = (await api('/api/remove', { id: it.id })).items; render(); }, 'danger'),
       btn(t('b.edit'), t('tip.edit'), () => { state.pending.unshift({ item: structuredClone(it) }); render(); scrollTo({ top: 0, behavior: 'smooth' }); })));
@@ -327,6 +428,79 @@ async function run() {
   if (errs.length) st.append(el('div', { class: 'err' }, errs.join('\n').split('\n').map(l => el('div', {}, l))));
 }
 
+/* ---------- 사이트에서 모으기 ---------- */
+const crawlState = { result: null, sel: new Map() };
+const GROUP_MAX = 4;
+const scopeIds = { start: 'c-start', within: 'c-within', depth: 'c-depth', maxPages: 'c-pages', maxImages: 'c-images', delaySec: 'c-delay', include: 'c-include', exclude: 'c-exclude' };
+function readScope() { const o = {}; for (const [k, id] of Object.entries(scopeIds)) o[k] = $('#' + id).value; return o; }
+function loadScope() {
+  const sc = prefs.scope || {};
+  for (const [k, id] of Object.entries(scopeIds)) if (sc[k] != null) $('#' + id).value = sc[k];
+  if (sc.exclude == null) $('#c-exclude').value = 'ad, ads, banner, logo, icon, sprite, avatar, emoji, button, pixel, tracking';
+}
+function renderCrawl() {
+  const r = crawlState.result, box = $('#c-result');
+  if (!r) { box.replaceChildren(); $('#c-actions').hidden = true; return; }
+  if (!r.pages.length) { box.replaceChildren(el('p', { class: 'empty' }, t('c.none'))); $('#c-actions').hidden = true; return; }
+  box.replaceChildren(...r.pages.map(pg => {
+    const sel = crawlState.sel.get(pg.url);
+    const count = el('span', { class: 'status' }, t('c.count', sel.size, pg.images.length));
+    const tiles = pg.images.map(im => {
+      const b = el('button', { class: 'tile' + (sel.has(im) ? ' on' : ''), tip: t('tip.tile'), 'aria-pressed': String(sel.has(im)) },
+        el('img', { src: viaProxy(im, pg.url), alt: '', loading: 'lazy', onerror: e => e.target.closest('.tile').remove() }));
+      b.onclick = () => { sel.has(im) ? sel.delete(im) : sel.add(im); b.classList.toggle('on'); b.setAttribute('aria-pressed', String(sel.has(im))); count.textContent = t('c.count', sel.size, pg.images.length); updateClassifyBtn(); };
+      return b;
+    });
+    const all = btn(t('c.all'), t('tip.cAll'), () => { pg.images.forEach(i => sel.add(i)); renderCrawl(); }, 'small');
+    const none = btn(t('c.nothing'), t('tip.cAll'), () => { sel.clear(); renderCrawl(); }, 'small');
+    return el('div', { class: 'group' }, el('div', { class: 'group-head' }, el('strong', {}, pg.title || pg.url), count, all, none), urlLine(pg.url), el('div', { class: 'tiles' }, tiles));
+  }));
+  $('#c-actions').hidden = false;
+  updateClassifyBtn();
+}
+const chosenPages = () => (crawlState.result ? crawlState.result.pages.filter(p => crawlState.sel.get(p.url).size) : []);
+function updateClassifyBtn() { const n = chosenPages().length; $('#c-classify').textContent = t('c.classify', n); $('#c-classify').disabled = !n; }
+async function startCrawl() {
+  const st = $('#c-status');
+  prefs.scope = readScope(); savePrefs();
+  try { await api('/api/crawl', { scope: prefs.scope }); } catch (e) { st.textContent = e.message; return; }
+  $('#c-go').disabled = true; $('#c-stop').hidden = false;
+  crawlState.result = null; renderCrawl();
+  for (;;) {
+    await new Promise(r => setTimeout(r, 800));
+    const j = await api('/api/crawl');
+    if (j.progress) st.textContent = t('c.doing', j.progress.pages, j.progress.images);
+    if (j.running) continue;
+    $('#c-go').disabled = false; $('#c-stop').hidden = true;
+    if (j.error) { st.textContent = j.error; return; }
+    const r = j.result;
+    crawlState.result = r;
+    crawlState.sel = new Map(r.pages.map(p => [p.url, new Set(p.images.slice(0, GROUP_MAX))]));
+    st.textContent = t('c.done', r.visited, r.images, r.pages.length, r.skipped.robots);
+    renderCrawl();
+    return;
+  }
+}
+async function classifyChosen() {
+  const st = $('#c-cstatus');
+  if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
+  const pages = chosenPages();
+  $('#c-classify').disabled = true;
+  let ok = 0; const errs = [];
+  for (const [i, pg] of pages.entries()) {
+    st.textContent = t('c.classifying', i + 1, pages.length);
+    try { state.pending.push({ item: (await api('/api/classify-group', { page: { url: pg.url, title: pg.title, images: [...crawlState.sel.get(pg.url)].slice(0, GROUP_MAX) } })).item }); ok++; render(); }
+    catch (e) { errs.push(`${pg.url} → ${e.message}`); }
+  }
+  st.textContent = t('c.classified', ok, pages.length);
+  if (errs.length) st.append(el('div', { class: 'err' }, errs.map(l => el('div', {}, l))));
+  updateClassifyBtn();
+}
+$('#c-go').onclick = startCrawl;
+$('#c-stop').onclick = () => api('/api/crawl/stop', {});
+$('#c-classify').onclick = classifyChosen;
+loadScope();
+
 $('#b-run').onclick = run;
 $('#b-key').onclick = () => { $('#keybox').hidden = !$('#keybox').hidden; };
 const setConn = d => { Object.assign(state, d); render(); };
@@ -334,7 +508,7 @@ $('#k-save').onclick = async () => { setConn(await api('/api/key', { key: $('#k-
 $('#k-clear').onclick = async () => setConn(await api('/api/key', { key: '' }));
 $('#s-login').onclick = async () => { try { setConn(await api('/api/login', {})); $('#run-status').textContent = t('sub.opened'); } catch (e) { $('#run-status').textContent = e.message; } };
 $('#s-check').onclick = async () => { setConn(await api('/api/conn')); $('#run-status').textContent = state.loggedIn ? '' : t('sub.notyet'); if (state.via !== 'none') $('#keybox').hidden = true; };
-$('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); render(); };
+$('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); render(); renderCrawl(); };
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); hideTip(); };
 $('#f-genre').onchange = render; $('#f-text').oninput = render;
 

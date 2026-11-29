@@ -10,6 +10,19 @@ const os = require('os');
 const path = require('path');
 const lib = require('./lib');
 const cc = require('./claude-code');
+const crawler = require('./crawl');
+
+// 사이트 둘러보기 작업 (한 번에 하나)
+const job = { running: false, progress: null, result: null, error: '', ctrl: null };
+// 그림 중계: 화면은 사이트에 직접 가지 않고, 이 서버가 진짜 그림인지 확인한 것만 보여 준다
+const imgCache = new Map();
+async function proxyImage(u, ref) {
+  if (imgCache.has(u)) return imgCache.get(u);
+  const im = await lib.getImage(u, fetch, ref);
+  imgCache.set(u, im);
+  if (imgCache.size > 300) imgCache.delete(imgCache.keys().next().value);
+  return im;
+}
 
 const PORT = +process.env.NADO_REFS_PORT || 4317;
 const KEY_FILE = path.join(os.homedir(), '.nadoboard', 'api-key');
@@ -74,6 +87,31 @@ const routes = {
     const { url } = await readBody(req);
     send(res, 200, { item: await lib.collect(url, { client: client() }) });
   },
+  'POST /api/classify-group': async (req, res) => {
+    const { page } = await readBody(req);
+    if (!page || !page.url || !Array.isArray(page.images) || !page.images.length) throw new Error('분류할 그림을 골라 주세요');
+    send(res, 200, { item: await lib.collectGroup(page, { client: client() }) });
+  },
+  'POST /api/crawl': async (req, res) => {
+    const { scope } = await readBody(req);
+    if (job.running) throw new Error('이미 둘러보는 중이에요');
+    const norm = crawler.normScope(scope); // 잘못된 주소는 여기서 바로 알림
+    Object.assign(job, { running: true, progress: null, result: null, error: '', ctrl: new AbortController() });
+    crawler.crawl(norm, { signal: job.ctrl.signal, onProgress: p => { job.progress = p; } })
+      .then(r => { job.result = r; }, e => { job.error = e.message; })
+      .finally(() => { job.running = false; });
+    send(res, 200, { started: true, scope: norm });
+  },
+  'POST /api/crawl/stop': async (req, res) => { if (job.ctrl) job.ctrl.abort(); send(res, 200, { stopping: true }); },
+  'GET /api/crawl': (req, res) => send(res, 200, { running: job.running, progress: job.progress, result: job.result, error: job.error }),
+  'GET /api/img': async (req, res) => {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const u = q.get('u') || '';
+    if (!/^https?:\/\//i.test(u)) throw new Error('그림 주소가 올바르지 않아요');
+    const im = await proxyImage(u, q.get('r') || undefined);
+    res.writeHead(200, { 'content-type': im.media_type, 'cache-control': 'max-age=3600', 'x-content-type-options': 'nosniff' });
+    res.end(im.buf);
+  },
   'POST /api/save': async (req, res) => {
     const { item } = await readBody(req);
     if (!item || !item.url) throw new Error('저장할 항목이 없어요');
@@ -96,6 +134,11 @@ function createServer() {
   });
 }
 
+// 프로그램 창(app.js)에서 부를 때: 빈 포트로 켜고 주소를 돌려준다
+function start(port = 0) {
+  return new Promise(ok => { const s = createServer().listen(port, '127.0.0.1', () => { checkSub(); ok({ server: s, url: `http://127.0.0.1:${s.address().port}/` }); }); });
+}
+
 if (require.main === module) {
   createServer().listen(PORT, '127.0.0.1', () => {
     console.log(`나도보드 레퍼런스 수집기: http://localhost:${PORT}`);
@@ -103,4 +146,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, routes, _sub: sub };
+module.exports = { createServer, start, routes, _sub: sub, _job: job };

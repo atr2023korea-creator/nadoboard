@@ -16,7 +16,8 @@
 
 ## 1-1. 레퍼런스 수집기 (`tools/ref-collector`)
 - [x] 링크 → Claude API로 장르·그림체·분위기·연출법 분류 → `refs/library.json` (`npm run refs`)
-- [ ] 레퍼런스 모으기 (사용자가 링크 붙여넣기)
+- [x] 내 Claude 구독(Claude Code 로그인)으로 분류, 사이트에서 모으기(범위 정하기), 별도 프로그램 창(`npm run refs-app`)
+- [ ] 레퍼런스 모으기 (사용자)
 - [ ] 보관함을 편집기에 심기: 장르 고를 때 예시 레퍼런스, 작품 설정 그림체에 고르기, 프롬프트에 그림체 낱말 (`nadoboard.html` 수정 → 심화 세션과 조율)
 
 ## 2. 형식 (NDC-SPEC v0.3 후보, 넣을 때마다 토큰 영향 따지기)

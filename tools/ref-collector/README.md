@@ -4,7 +4,8 @@
 
 ## 쓰는 법
 1. `npm install` (처음 한 번)
-2. `npm run refs` → 브라우저에서 http://localhost:4317
+2. **프로그램으로 열기 (추천)**: `tools/ref-collector/수집기 열기.cmd` 를 두 번 누르거나 `npm run refs-app`. 크롬이 아닌 따로 뜨는 창이다.
+   - 브라우저로 열고 싶으면 `npm run refs` → http://localhost:4317
 3. 처음이면 오른쪽 위 **Claude 연결하기** → **내 Claude로 로그인**(추천) 또는 API 키 (아래)
 4. 링크를 한 줄에 하나씩 붙여넣고 **분류하기** → "확인할 것"에서 고친 뒤 **보관함에 넣기**.
 
@@ -30,6 +31,29 @@ API 키 없이, 지금 쓰는 Claude 구독(팀 좌석 포함)으로 분류한�
 - 화면에서 넣은 키는 Anthropic 공식 주소(api.anthropic.com)로만 보낸다.
 - 키가 새었다고 생각되면 console.anthropic.com의 API Keys에서 그 키를 지우고(Disable/Delete) 새로 만든다.
 
+## 사이트에서 모으기 (범위 정하기)
+그림이 아주 많고 팝업·광고가 위험한 사이트도 안전하게 둘러보기 위한 기능.
+- **시작 주소**: 그림 목록(갤러리·작품 목록) 페이지
+- **어디까지**: 시작 주소 아래만 / 같은 사이트 전체
+- **몇 번 들어갈지**(0~3), **최대 페이지 수**(~200), **최대 그림 수**(~1000), **쉬는 시간**(0.5초 이상)
+- **꼭 들어갈 낱말 / 뺄 낱말**: 그림 주소로 거른다 (기본: 광고·아이콘·로고 빼기)
+- **찾기** → 페이지마다 그림이 나오면 고르고(페이지마다 앞의 4장까지) → **고른 것 분류하기**: 페이지 하나에 Claude 한 번.
+
+안전하게 만든 방법
+- 사이트를 브라우저로 열지 않는다. 수집기가 HTML 글자만 받고, 스크립트(팝업·광고·자동 내려받기)는 실행하지 않는다.
+- 그림은 수집기가 받아 **파일 첫 바이트로 진짜 그림인지 확인**한 것만 화면에 보여 준다 (그림인 척하는 파일 차단).
+- 프로그램 창은 내 컴퓨터(127.0.0.1) 말고 다른 곳으로 가는 요청·새 창·이동·내려받기를 모두 막는다. 원래 주소는 열지 않고 **주소 복사**만 된다.
+- robots.txt 를 지키고, 페이지마다 쉬어서 사이트에 부담을 주지 않는다.
+- 그림은 저장하지 않는다. 보관함에는 주소와 분류 글만 남는다.
+
+## 프로그램이 안 열릴 때 (Electron 설치)
+새 npm 은 설치 스크립트를 막고, 이 컴퓨터의 Node 26 에서는 Electron 압축 풀기가 조용히 실패한 적이 있다. 그러면 PowerShell 에서:
+```powershell
+npm install-scripts approve electron; node node_modules/electron/install.js
+$z = Get-ChildItem "$env:LOCALAPPDATA\electron\Cache" -Recurse -Filter "electron-v*-win32-x64.zip" | Select-Object -First 1
+Expand-Archive $z.FullName node_modules/electron/dist -Force; Set-Content node_modules/electron/path.txt electron.exe -NoNewline
+```
+
 ## 나누는 것 (한 항목)
 | 칸 | 내용 |
 |---|---|
@@ -38,6 +62,7 @@ API 키 없이, 지금 쓰는 Claude 구독(팀 좌석 포함)으로 분류한�
 | `mood` | 분위기 낱말 |
 | `directing` | 연출법 `{ name, how }` (구도·샷·앵글·빛·칸 리듬) |
 | `tags` | 찾기용 낱말 |
+| `images` | (사이트에서 모은 것만) 분류에 쓴 그림 주소들 |
 
 ## 지키는 것
 - 그림은 내려받아 저장하지 않는다. 분류할 때만 잠깐 읽고 보관함에는 주소만 남긴다 (저작권, 토큰).

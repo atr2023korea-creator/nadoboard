@@ -151,3 +151,56 @@ const ANSWER = {
     readdir: d => ({ [require('path').join('L', 'Claude-Data')]: ['u'], [require('path').join('L', 'Claude-Data', 'u', 'claude-code')]: ['2.1.9', '2.1.330'] }[d] || (/2\.1\./.test(d) ? ['h'] : [])) });
   ok(/2\.1\.330/.test(exe), '구독 연결: 데스크톱 앱의 Claude Code 중 가장 새 것을 찾는다');
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });
+
+/* 사이트에서 모으기: 범위 지키기, robots.txt, 스크립트 무시, 진짜 그림만 */
+(async () => {
+  const crawler = require('../tools/ref-collector/crawl');
+  const lib = require('../tools/ref-collector/lib');
+  const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+  const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(30)]);
+  const site = {
+    'https://s.ex/robots.txt': ['text/plain', 'User-agent: *\nDisallow: /gallery/private'],
+    'https://s.ex/gallery/': ['text/html', `<title>목록</title><script>window.open('https://evil.ex')</script>
+      <a href="/gallery/1">1</a><a href="/gallery/2">2</a><a href="/gallery/private">비밀</a><a href="/other/x">밖</a><a href="javascript:alert(1)">x</a>
+      <img src="/img/logo.png"><img src="/img/tiny.png" width="16" height="16"><img data-src="/up/cover.png" src="data:image/gif;base64,R0">`],
+    'https://s.ex/gallery/1': ['text/html', '<title>첫 화</title><img src="/up/a1.png"><img src="/up/a2.png"><img src="/ads/banner1.png"><a href="/gallery/1/deeper">더</a>'],
+    'https://s.ex/gallery/2': ['text/html', '<title>둘째 화</title><img src="/up/b1.png">'],
+    'https://s.ex/gallery/1/deeper': ['text/html', '<img src="/up/deep.png">'],
+    'https://s.ex/up/a1.png': ['image/png', PNG],
+    'https://s.ex/up/fake.png': ['image/png', '<html>그림 아님</html>'],
+  };
+  const visited = [];
+  const fetchFn = async url => { visited.push(url); const r = site[url]; return r ? new Response(r[1], { status: 200, headers: { 'content-type': r[0] } }) : new Response('x', { status: 404 }); };
+  const slept = [];
+  const r = await crawler.crawl({ start: 'https://s.ex/gallery/', depth: 1, maxPages: 10, maxImages: 50, delaySec: 2 }, { fetchFn, sleep: async ms => { slept.push(ms); } });
+  const all = r.pages.flatMap(p => p.images);
+  ok(all.includes('https://s.ex/up/cover.png') && all.includes('https://s.ex/up/a1.png') && all.includes('https://s.ex/up/b1.png'), '둘러보기: 범위 안 페이지들의 그림을 모은다 (늦게 뜨는 data-src 포함)');
+  ok(!all.some(u => /logo|banner|tiny/.test(u)), '둘러보기: 광고·로고·작은 아이콘 그림은 뺀다');
+  ok(!visited.includes('https://s.ex/other/x') && !visited.includes('https://s.ex/gallery/private'), '둘러보기: 범위 밖(시작 주소 아래가 아님)과 robots.txt 가 막은 곳은 가지 않는다');
+  ok(!visited.includes('https://s.ex/gallery/1/deeper'), '둘러보기: 정한 깊이보다 더 들어가지 않는다');
+  ok(!visited.some(u => /evil/.test(u)), '둘러보기: 사이트의 스크립트(팝업)는 실행하지 않는다');
+  ok(slept.length >= 2 && slept.every(ms => ms === 2000), '둘러보기: 페이지마다 정한 시간만큼 쉰다');
+  const small = await crawler.crawl({ start: 'https://s.ex/gallery/', depth: 1, maxPages: 1 }, { fetchFn, sleep: async () => {} });
+  ok(small.visited === 1, '둘러보기: 최대 페이지 수를 지킨다');
+  const fewImg = await crawler.crawl({ start: 'https://s.ex/gallery/', depth: 1, maxImages: 2 }, { fetchFn, sleep: async () => {} });
+  ok(fewImg.images === 2, '둘러보기: 최대 그림 수를 지킨다');
+  const only = await crawler.crawl({ start: 'https://s.ex/gallery/', depth: 1, include: 'a1' }, { fetchFn, sleep: async () => {} });
+  ok(only.pages.flatMap(p => p.images).join() === 'https://s.ex/up/a1.png', '둘러보기: 꼭 들어갈 낱말로 거른다');
+  const sc = crawler.normScope({ start: 'https://s.ex/', depth: 99, maxPages: 99999, delaySec: 0 });
+  ok(sc.depth === 3 && sc.maxPages === 200 && sc.delaySec === 0.5, '둘러보기: 범위를 너무 크게 잡아도 한도 안에서만 (깊이 3, 페이지 200, 쉬는 시간 0.5초 이상)');
+  let bad = '';
+  try { crawler.normScope({ start: 'file:///C:/' }); } catch (e) { bad = e.message; }
+  ok(/http/.test(bad), '둘러보기: http, https 가 아닌 시작 주소는 거절한다');
+
+  ok(lib.sniff(PNG) === 'image/png' && lib.sniff(Buffer.from('<html>...........')) === null, '진짜 그림인지 파일 첫 바이트로 확인한다');
+  let fake = '';
+  try { await lib.getImage('https://s.ex/up/fake.png', fetchFn); } catch (e) { fake = e.message; }
+  ok(/그림 파일이 아니/.test(fake), '그림인 척하는 파일은 받지 않는다');
+
+  const calls = [];
+  const client = { beta: { messages: { create: async req => { calls.push(req); return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ title: '첫 화 묶음', genres: [], style: {}, mood: [], directing: [], tags: [] }) }] }; } } } };
+  const item = await lib.collectGroup({ url: 'https://s.ex/gallery/1', title: '첫 화', images: ['https://s.ex/up/a1.png', 'https://s.ex/up/fake.png', 'https://s.ex/up/a1.png?2'] }, { client, genres: lib.loadGenres(), fetch: async u => fetchFn(u.replace('?2', '')) });
+  const content = calls[0].messages[0].content;
+  ok(content.filter(b => b.type === 'image').length === 2 && /2장/.test(content.find(b => b.type === 'text').text), '페이지 묶음: 받은 그림만 한 번에 보내 하나로 분류한다');
+  ok(item.url === 'https://s.ex/gallery/1' && item.images.length === 2 && item.image === 'https://s.ex/up/a1.png', '페이지 묶음: 보관함에는 페이지 주소와 그림 주소만 남긴다');
+})().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

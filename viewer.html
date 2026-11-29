@@ -31,6 +31,7 @@ button:disabled{opacity:.4;cursor:default}
 header.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-left));background:rgba(15,16,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--soft)}
 header.bar .title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.bar select{max-width:42vw}
+@media (max-width:560px){header.bar{flex-wrap:wrap;gap:6px}header.bar .title{flex-basis:100%}header.bar button,header.bar select{padding:5px 9px;font-size:13px;min-height:34px}}
 
 /* 처음 화면 (열기) */
 #start{max-width:520px;margin:12vh auto 0;padding:0 16px;text-align:center}
@@ -49,6 +50,12 @@ main#strip{max-width:720px;margin:0 auto;padding-bottom:40px}
 .scene{margin-bottom:96px}
 .scene-label{font-size:12px;color:var(--muted);padding:0 16px 10px;letter-spacing:.02em}
 body:not(.show-ids) .scene-label,body:not(.show-ids) .cut-id{display:none}
+body.editing .scene-label,body.editing .cut-id{display:block}
+.head-edit{display:none;margin-left:8px;min-height:28px;padding:2px 10px;font-size:12px}
+body.editing .head-edit{display:inline-block}
+.edit-only{display:none}
+body.editing .edit-only{display:inline-block}
+.cut-tools .del{color:#ff9b9b}
 .cut{margin-bottom:28px}
 .cut-id{font-size:11px;color:var(--muted);padding:0 16px 4px}
 .panel img{display:block;width:100%;height:auto;background:#fff}
@@ -108,6 +115,8 @@ body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
   <span class="title" id="w-title" data-i18n="app.name"></span>
   <select id="ep-sel" hidden data-tip-key="tip.ep" aria-label=""></select>
   <button id="b-save" class="primary" hidden data-i18n="btn.save" data-tip-key="tip.save"></button>
+  <button id="b-undo" class="edit-only" disabled data-i18n="btn.undo" data-tip-key="tip.undo"></button>
+  <button id="b-redo" class="edit-only" disabled data-i18n="btn.redo" data-tip-key="tip.redo"></button>
   <button id="b-edit" hidden aria-pressed="false" data-i18n="btn.edit" data-tip-key="tip.edit"></button>
   <button id="b-open" data-i18n="btn.open" data-tip-key="tip.open"></button>
   <button id="b-prefs" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
@@ -214,6 +223,17 @@ const I18N = {
     'tip.editTa.dialogue': '대사\n한 줄에 하나. "민수: 대사", "민수(속마음): …", "효과음: 쾅", "나레이션: …". 다 지우면 대사 칸이 없어져요.',
     'tip.editTa.scene': '장면\n무엇이 보이는지 적어요. 그림이 없는 컷은 이 글이 빈 칸에 보이고, 그림 AI 프롬프트의 본체가 돼요. 다 지우면 장면 칸이 없어져요.',
     'btn.editScene': '장면 글 고치기', 'btn.up': '↑', 'btn.down': '↓',
+    'btn.editIntent': '연출 의도 고치기', 'btn.delCut': '컷 지우기', 'btn.editHeading': '씬 제목 고치기', 'btn.undo': '되돌리기', 'btn.redo': '다시 하기',
+    'tip.editIntent': '연출 의도 고치기\n독자가 무엇을 느껴야 하는지 고쳐요. 독자 화면에는 안 보이지만 그림 AI가 조명·색감·구도로 해석해요.',
+    'tip.delCut': '컷 지우기\n이 컷을 지워요. 씬의 마지막 컷이면 씬째 지워요. 잘못 지웠으면 [되돌리기](Ctrl+Z)로 살려요.',
+    'tip.editHeading': '씬 제목 고치기\n이 씬의 장소·시간을 고쳐요. 같은 씬의 컷들은 같은 장소·시간·조명을 써요.',
+    'tip.undo': '되돌리기 (Ctrl+Z)\n이 화에서 방금 고친 것을 하나씩 되돌려요.',
+    'tip.redo': '다시 하기 (Ctrl+Y)\n되돌린 것을 다시 해요.',
+    'tip.editTa.intent': '연출 의도\n독자가 무엇을 느껴야 하나. 예: 외롭지만 포기하지 않는 느낌. 다 지우면 연출 의도 칸이 없어져요.',
+    'tip.editTa.heading': '씬 제목\n장소 · 시간. 예: 원룸 · 새벽 2시. 비우면 "씬 N"만 남아요.',
+    'edit.h.intent': '#{id} 연출 의도 고치기', 'edit.desc.intent': '독자가 무엇을 느껴야 하나', 'edit.ph.intent': '외롭지만 포기하지 않는 느낌',
+    'edit.h.heading': '씬 {n} 제목 고치기', 'edit.desc.heading': '장소 · 시간', 'edit.ph.heading': '원룸 · 새벽 2시',
+    'toast.deleted': '#{id} 컷을 지웠어요. 되돌리기(Ctrl+Z)로 살릴 수 있어요', 'toast.undo': '되돌렸어요', 'toast.redo': '다시 했어요',
     'tip.editScene': '장면 글 고치기\n이 컷에 무엇이 보이는지(장면 칸)를 고쳐요. 그림이 없는 컷의 빈 칸에 보이는 글이에요.',
     'tip.up': '위로 옮기기\n이 컷을 한 칸 위로 옮겨요. 씬의 첫 컷이면 앞 씬의 끝으로 가요. 컷 번호는 자동으로 다시 매겨요.',
     'tip.down': '아래로 옮기기\n이 컷을 한 칸 아래로 옮겨요. 씬의 마지막 컷이면 다음 씬의 처음으로 가요. 컷 번호는 자동으로 다시 매겨요.',
@@ -265,6 +285,17 @@ const I18N = {
     'tip.editTa.dialogue': 'Dialogue\nOne per line: "Minsu: line", "Minsu (thought): …", "SFX: bang", "Narration: …". Clear it all to remove the dialogue field.',
     'tip.editTa.scene': 'Scene\nWhat we see. For cuts without a picture this text shows in the empty panel, and it is the core of the image AI prompt. Clear it all to remove the scene field.',
     'btn.editScene': 'Edit scene text', 'btn.up': '↑', 'btn.down': '↓',
+    'btn.editIntent': 'Edit intent', 'btn.delCut': 'Delete cut', 'btn.editHeading': 'Edit scene title', 'btn.undo': 'Undo', 'btn.redo': 'Redo',
+    'tip.editIntent': 'Edit intent\nEdit what the reader should feel. Not shown to readers, but the image AI reads it as lighting, color and composition.',
+    'tip.delCut': 'Delete cut\nDeletes this cut. If it is the last cut of its scene, the scene goes too. Deleted by mistake? Bring it back with [Undo] (Ctrl+Z).',
+    'tip.editHeading': 'Edit scene title\nEdit the place and time of this scene. Cuts in the same scene share place, time and lighting.',
+    'tip.undo': 'Undo (Ctrl+Z)\nUndoes your latest edits in this episode, one at a time.',
+    'tip.redo': 'Redo (Ctrl+Y)\nRedoes what you undid.',
+    'tip.editTa.intent': 'Intent\nWhat should the reader feel? e.g. lonely but not giving up. Clear it all to remove the intent field.',
+    'tip.editTa.heading': 'Scene title\nPlace · time, e.g. studio apartment · 2 a.m. Leave empty to keep just "Scene N".',
+    'edit.h.intent': 'Edit intent #{id}', 'edit.desc.intent': 'What should the reader feel?', 'edit.ph.intent': 'Lonely but not giving up',
+    'edit.h.heading': 'Edit title of scene {n}', 'edit.desc.heading': 'Place · time', 'edit.ph.heading': 'Studio apartment · 2 a.m.',
+    'toast.deleted': 'Deleted cut #{id}. Bring it back with Undo (Ctrl+Z)', 'toast.undo': 'Undone', 'toast.redo': 'Redone',
     'tip.editScene': 'Edit scene text\nEdit what we see in this cut (the Scene field). This is the text shown in empty panels.',
     'tip.up': 'Move up\nMoves this cut up one place. The first cut of a scene goes to the end of the previous scene. Cut numbers are renumbered automatically.',
     'tip.down': 'Move down\nMoves this cut down one place. The last cut of a scene goes to the start of the next scene. Cut numbers are renumbered automatically.',
@@ -511,14 +542,21 @@ const isEn = ep => ep.doc.lang === 'en';
 const dirtyEps = () => work ? work.eps.filter(e => e.dirty) : [];
 function lastFilled(lines, from, to) { while (to > from && !lines[to - 1].trim()) to--; return to; }
 function commitEdit(ep, lines) {
-  ep.text = lines.join('\n');
+  const text = lines.join('\n');
+  if (text === ep.text) return;
+  (ep.hist ||= []).push(ep.text); ep.fut = [];
+  if (ep.hist.length > 200) ep.hist.shift();
+  applyText(ep, text);
+}
+function applyText(ep, text) {
+  ep.text = text;
   ep.doc = parseNdc(ep.text);
   ep.dirty = ep.text !== ep.orig;
   updateSaveBtn();
   const y = scrollY; renderEp(); scrollTo(0, y);
 }
 // 고칠 수 있는 글 칸과 새로 만들 때 쓰는 칸 이름 (파일 언어대로)
-const EDIT_HEADS = { scene: ['장면', 'Scene'], dialogue: ['대사', 'Dialogue'] };
+const EDIT_HEADS = { scene: ['장면', 'Scene'], intent: ['연출 의도', 'Intent'], dialogue: ['대사', 'Dialogue'] };
 // 글 칸(장면·대사)을 바꾼다. 비우면 칸을 제목째 지우고, 없던 칸은 칸 순서에 맞는 자리에 넣는다
 function setField(ep, si, ci, key, value) {
   const cut = ep.doc.scenes[si].cuts[ci], lines = ep.text.split('\n');
@@ -603,7 +641,34 @@ function candidates(cut) {
   cut.results.forEach((r, i) => { if (r.path !== cut.sketch) list.push({ path: r.path, label: t('pick.result', { n: i + 1 }) + (r.role && !ADOPT_RE.test(r.role) ? ` (${r.role})` : '') }); });
   return list;
 }
-function updateSaveBtn() { const n = dirtyEps().length; $('#b-save').hidden = !n; document.body.classList.toggle('dirty', !!n); }
+function updateSaveBtn() {
+  const n = dirtyEps().length, ep = work?.eps[cur];
+  $('#b-save').hidden = !n; document.body.classList.toggle('dirty', !!n);
+  $('#b-undo').disabled = !ep?.hist?.length; $('#b-redo').disabled = !ep?.fut?.length;
+}
+function undo() { const ep = work?.eps[cur]; if (!ep?.hist?.length) return; ep.fut.push(ep.text); applyText(ep, ep.hist.pop()); toast(t('toast.undo')); }
+function redo() { const ep = work?.eps[cur]; if (!ep?.fut?.length) return; ep.hist.push(ep.text); applyText(ep, ep.fut.pop()); toast(t('toast.redo')); }
+// 컷 지우기: 씬의 마지막 남은 컷이면 씬째 지운다. 화에 컷이 하나뿐이면 못 지운다. 되돌리기로 살릴 수 있다
+function canDelete(ep) { return ep.doc.scenes.reduce((n, sc) => n + sc.cuts.length, 0) > 1; }
+function deleteCut(ep, si, ci) {
+  if (!canDelete(ep)) return;
+  const sc = ep.doc.scenes[si], cut = sc.cuts[ci], lines = ep.text.split('\n');
+  if (sc.cuts.length === 1 && sc.h >= 0) lines.splice(sc.h, cut.at[1] - sc.h);
+  else lines.splice(cut.at[0], cut.at[1] - cut.at[0]);
+  renumber(lines);
+  commitEdit(ep, lines);
+  toast(t('toast.deleted', { id: `${si + 1}-${ci + 1}` }));
+}
+// 씬 제목(장소·시간) 고치기: "## 씬 N" 앞부분은 그대로 두고 " · …"만 바꾼다
+function setSceneHeading(ep, si, value) {
+  const sc = ep.doc.scenes[si]; if (sc.h < 0) return;
+  const lines = ep.text.split('\n');
+  const m = /^(##[ \t]+(?:씬|scene)[ \t]*\d*)/i.exec(lines[sc.h]);
+  const head = m ? m[1] : `## ${isEn(ep) ? 'Scene' : '씬'} ${si + 1}`;
+  const v = value.replace(/\s*\n\s*/g, ' ').trim();
+  lines[sc.h] = head + (v ? ' · ' + v : '');
+  commitEdit(ep, lines);
+}
 
 /* ================= 저장 ================= */
 function downloadFile(name, text) {
@@ -645,6 +710,16 @@ function editField(si, ci, key) {
   $('#edit-dlg').showModal(); $('#edit-ta').focus();
 }
 const editDialogue = (si, ci) => editField(si, ci, 'dialogue');
+function editHeading(si) {
+  const ep = work.eps[cur], sc = ep.doc.scenes[si];
+  $('#edit-h').textContent = t('edit.h.heading', { n: si + 1 });
+  $('#edit-desc').textContent = t('edit.desc.heading');
+  $('#edit-ta').placeholder = t('edit.ph.heading');
+  $('#edit-ta').dataset.tip = t('tip.editTa.heading');
+  $('#edit-ta').value = sc.heading;
+  $('#edit-ok').onclick = () => { $('#edit-dlg').close(); if ($('#edit-ta').value.trim() !== sc.heading) setSceneHeading(ep, si, $('#edit-ta').value); };
+  $('#edit-dlg').showModal(); $('#edit-ta').focus();
+}
 function pickImage(si, ci) {
   const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci], now = cutImage(cut);
   $('#pick-h').textContent = t('pick.h', { id: `${si + 1}-${ci + 1}` });
@@ -696,12 +771,15 @@ function renderCut(c, si, ci) {
   const ep = work.eps[cur];
   const tools = el('div', { class: 'cut-tools' },
     navBtn('btn.editDlg', 'tip.editDlg', () => editField(si, ci, 'dialogue')),
-    navBtn('btn.editScene', 'tip.editScene', () => editField(si, ci, 'scene')));
+    navBtn('btn.editScene', 'tip.editScene', () => editField(si, ci, 'scene')),
+    navBtn('btn.editIntent', 'tip.editIntent', () => editField(si, ci, 'intent')));
   const n = candidates(c).length;
   if (n > 1) tools.append(navBtn('btn.pickImg', 'tip.pickImg', () => pickImage(si, ci), '', { n }));
   const up = navBtn('btn.up', 'tip.up', () => moveCut(ep, si, ci, -1), 'mv'), down = navBtn('btn.down', 'tip.down', () => moveCut(ep, si, ci, 1), 'mv');
   up.disabled = !canMove(ep, si, ci, -1); down.disabled = !canMove(ep, si, ci, 1);
-  tools.append(up, down);
+  const del = navBtn('btn.delCut', 'tip.delCut', () => deleteCut(ep, si, ci), 'del');
+  del.disabled = !canDelete(ep);
+  tools.append(up, down, del);
   return el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, c.dialogue.trim() ? renderLines(c.dialogue) : null, tools);
 }
 function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: 'button', class: cls, 'data-tip': t(tip) }, t(key, vars)); b.onclick = on; return b; }
@@ -710,7 +788,9 @@ function renderEp() {
   const n = e.doc.episode || cur + 1;
   strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title)));
   d.scenes.forEach((s, si) => {
-    const sec = el('div', { class: 'scene' }, el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : '')));
+    const label = el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : ''));
+    if (s.h >= 0) label.append(navBtn('btn.editHeading', 'tip.editHeading', () => editHeading(si), 'small head-edit'));
+    const sec = el('div', { class: 'scene' }, label);
     s.cuts.forEach((c, ci) => sec.append(renderCut(c, si, ci)));
     strip.append(sec);
   });
@@ -722,7 +802,7 @@ function renderEp() {
 }
 function showEp(i) {
   if (!work || i < 0 || i >= work.eps.length) return;
-  cur = i; $('#ep-sel').value = String(i);
+  cur = i; $('#ep-sel').value = String(i); updateSaveBtn();
   renderEp(); scrollTo(0, 0);
 }
 
@@ -733,6 +813,8 @@ $('#b-open-zip').onclick = $('#b-open-zip2').onclick = () => { $('#open-dlg').cl
 $('#open-cancel').onclick = () => $('#open-dlg').close();
 $('#b-edit').onclick = () => { const on = !document.body.classList.contains('editing'); document.body.classList.toggle('editing', on); $('#b-edit').setAttribute('aria-pressed', String(on)); };
 $('#b-save').onclick = saveAll;
+$('#b-undo').onclick = undo;
+$('#b-redo').onclick = redo;
 $('#edit-cancel').onclick = () => $('#edit-dlg').close();
 $('#pick-cancel').onclick = () => $('#pick-dlg').close();
 $('#folder-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(stripTop(fs.map(f => [f.webkitRelativePath || f.name, f]))); };
@@ -745,6 +827,11 @@ $('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); documen
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
 document.addEventListener('keydown', e => {
   if (work && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); return; }
+  if (work && (e.ctrlKey || e.metaKey) && !e.target.closest?.('input,textarea,dialog[open]')) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
+  }
   if (!work || e.target.closest?.('select,input,textarea,dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowLeft') showEp(cur - 1);
   else if (e.key === 'ArrowRight') showEp(cur + 1);

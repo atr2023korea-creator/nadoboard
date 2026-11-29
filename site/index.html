@@ -1,197 +1,100 @@
 <!doctype html>
-<!-- 나도 · nadotool.com 홈페이지. 나도콘티(.ndc)·나도보드: 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개) -->
+<!-- 나도보드 · nadotool.com 홈페이지 (새벽 이슬 시안). 나도콘티(.ndc)·나도보드: 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>나도 · 누구나 할 수 있다</title>
-<meta name="description" content="나도 할 수 있다. 누구나 할 수 있다. 나도보드(웹툰 편집기)와 나도콘티(.ndc, 웹툰 대본·콘티 공개 텍스트 형식).">
-<meta property="og:title" content="나도 · 누구나 할 수 있다">
-<meta property="og:description" content="디자인이든 코딩이든, 누구나 만들 수 있는 세상. 첫 번째 도구: 나도보드와 나도콘티(.ndc).">
+<title>나도보드 · 누구나 작가가 될 수 있으니까</title>
+<meta name="description" content="누구나 작가가 될 수 있으니까. 글에서든 그림에서든, 내가 잘하는 것부터 웹툰을 시작하는 편집기 나도보드.">
+<meta property="og:title" content="나도보드 · 누구나 작가가 될 수 있으니까">
+<meta property="og:description" content="글에서든 그림에서든, 내가 잘하는 것부터 웹툰을 시작하는 편집기.">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
 <meta property="og:url" content="https://nadotool.com/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23262626'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%23ff6b3d' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#f1f4e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244b36'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%23f1f4e9' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="bar">
-  <a class="logo" href="#top" data-tip-key="tip.logo"><span>나</span>도<small data-i18n="logo.sub"></small></a>
-  <nav class="nav" aria-label="menu">
-    <a href="#why" data-i18n="nav.why" data-tip-key="tip.nav.why"></a>
-    <a href="#tools" data-i18n="nav.tools" data-tip-key="tip.nav.tools"></a>
-    <a href="#ai" data-i18n="nav.ai" data-tip-key="tip.nav.ai"></a>
+<header class="wrap mast">
+  <a class="brand" href="#home" data-i18n="brand" data-tip-key="tip.brand"></a>
+  <nav data-i18n-aria="nav.label">
     <a href="#start" data-i18n="nav.start" data-tip-key="tip.nav.start"></a>
+    <a href="#why" data-i18n="nav.why" data-tip-key="tip.nav.why"></a>
   </nav>
   <div class="ctrl">
-    <button id="b-lang" type="button" data-tip-key="tip.lang"></button>
-    <button id="b-prefs" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
-  </div>
-  <div id="prefs" class="prefs" hidden>
-    <b data-i18n="prefs.h"></b>
-    <label class="row" data-tip-key="tip.prefs.tips">
-      <input type="checkbox" id="p-tips">
-      <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
-    </label>
-    <div class="row lang-row">
-      <span data-i18n="prefs.lang"></span>
-      <span class="seg">
-        <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
-        <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
-      </span>
+    <button id="b-lang" class="mini" type="button" data-tip-key="tip.lang"></button>
+    <button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+    <div id="prefs" class="prefs" hidden>
+      <b data-i18n="prefs.h"></b>
+      <label class="row" data-tip-key="tip.prefs.tips">
+        <input type="checkbox" id="p-tips">
+        <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
+      </label>
+      <div class="row lang-row">
+        <span data-i18n="prefs.lang"></span>
+        <span class="seg">
+          <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
+          <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
+        </span>
+      </div>
     </div>
   </div>
 </header>
 
-<main id="top">
-
-  <section class="hero">
-    <p class="kicker" data-i18n="hero.kicker"></p>
-    <h1 data-i18n-html="hero.h"></h1>
-    <p class="lead" data-i18n="hero.lead"></p>
-    <div class="cta">
-      <a class="btn primary" href="#tools" data-i18n="hero.cta1" data-tip-key="tip.hero.cta1"></a>
-      <a class="btn" href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-i18n="hero.cta2" data-tip-key="tip.github"></a>
+<main>
+  <div class="wrap hero" id="home">
+    <div class="copy">
+      <h1 data-i18n-html="hero.h"></h1>
+      <p data-i18n="hero.p"></p>
+      <a class="cta" href="#start" data-i18n-html="hero.cta" data-tip-key="tip.cta"></a>
     </div>
-  </section>
-
-  <section id="why" class="sec">
-    <h2 data-i18n="why.h"></h2>
-    <div class="grid3">
-      <div class="card"><b data-i18n="why.1.h"></b><p data-i18n="why.1.p"></p></div>
-      <div class="card"><b data-i18n="why.2.h"></b><p data-i18n="why.2.p"></p></div>
-      <div class="card"><b data-i18n="why.3.h"></b><p data-i18n="why.3.p"></p></div>
-    </div>
-  </section>
-
-  <section id="tools" class="sec">
-    <p class="kicker" data-i18n="tools.kicker"></p>
-    <h2 data-i18n="tools.h"></h2>
-    <p class="lead" data-i18n="tools.lead"></p>
-    <div class="grid2">
-      <article class="tool">
-        <div class="tag">nadoboard.html</div>
-        <h3 data-i18n="board.h"></h3>
-        <p data-i18n="board.p"></p>
-        <ul>
-          <li data-i18n="board.li1"></li>
-          <li data-i18n="board.li2"></li>
-          <li data-i18n="board.li3"></li>
-        </ul>
-      </article>
-      <article class="tool">
-        <div class="tag">.ndc</div>
-        <h3 data-i18n="conti.h"></h3>
-        <p data-i18n="conti.p"></p>
-        <ul>
-          <li data-i18n="conti.li1"></li>
-          <li data-i18n="conti.li2"></li>
-          <li data-i18n="conti.li3"></li>
-        </ul>
-      </article>
-    </div>
-
-    <figure class="sample">
-      <figcaption data-i18n="sample.cap"></figcaption>
-<pre lang="ko"><code><span class="c">---
-format: ndc
-version: 0.2
-title: 나도 웹툰 작가
-episode: 1
-setting: 작품설정.md
----</span>
-
-<span class="h2">## 씬 1 · 원룸 · 새벽 2시</span>
-
-<span class="h3">### #1-1</span>
-<span class="h4">#### 장면</span>
-불 꺼진 방에 모니터 불빛만 켜져 있다.
-민수의 얼굴 클로즈업.
-<span class="h4">#### 연출 의도</span>
-외롭지만 포기하지 않는 느낌.
-<span class="h4">#### 대사</span>
-민수(속마음): 나도... 할 수 있을까?</code></pre>
-<pre lang="en"><code><span class="c">---
-format: ndc
-version: 0.2
-title: I Can Be a Webtoon Artist Too
-episode: 1
-setting: setting.md
-lang: en
----</span>
-
-<span class="h2">## Scene 1 · Studio flat · 2 a.m.</span>
-
-<span class="h3">### #1-1</span>
-<span class="h4">#### Scene</span>
-A dark room lit only by a monitor.
-Close-up of Minsu's face.
-<span class="h4">#### Intent</span>
-Lonely, but not giving up.
-<span class="h4">#### Dialogue</span>
-Minsu(thought): Can I... do it too?</code></pre>
+    <figure class="scene">
+      <canvas id="droplets" role="img" data-i18n-aria="scene.alt"></canvas>
+      <button class="motion" id="motion" type="button" aria-pressed="false" data-tip-key="tip.motion"></button>
     </figure>
-  </section>
+  </div>
 
-  <section id="ai" class="sec">
-    <p class="kicker" data-i18n="ai.kicker"></p>
-    <h2 data-i18n="ai.h"></h2>
-    <p class="lead" data-i18n="ai.lead"></p>
-    <div class="grid2 feats">
-      <div class="feat"><span class="num">1</span><div><b data-i18n="ai.1.h"></b><p data-i18n="ai.1.p"></p></div></div>
-      <div class="feat"><span class="num">2</span><div><b data-i18n="ai.2.h"></b><p data-i18n="ai.2.p"></p></div></div>
-      <div class="feat"><span class="num">3</span><div><b data-i18n="ai.3.h"></b><p data-i18n="ai.3.p"></p></div></div>
-      <div class="feat"><span class="num">4</span><div><b data-i18n="ai.4.h"></b><p data-i18n="ai.4.p"></p></div></div>
-    </div>
-    <div class="tree" aria-hidden="true">
-      <div class="node n0" data-i18n="tree.0"></div>
-      <div class="branch">
-        <div class="node n1" data-i18n="tree.1"></div>
-        <div class="node n1" data-i18n="tree.2"></div>
+  <div class="wrap entry" id="start">
+    <article><h2 data-i18n="start.write.h"></h2><p data-i18n="start.write.p"></p></article>
+    <article><h2 data-i18n="start.draw.h"></h2><p data-i18n="start.draw.p"></p></article>
+  </div>
+
+  <figure class="wrap rain-cut">
+    <img src="assets/rain-cut.jpg" width="1122" height="1402" loading="lazy" decoding="async" data-i18n-alt="cut.alt" alt="">
+    <figcaption data-i18n="cut.cap"></figcaption>
+  </figure>
+
+  <section class="flow">
+    <div class="wrap flowgrid">
+      <div>
+        <h2 data-i18n-html="flow.h"></h2>
+        <p data-i18n-html="flow.p"></p>
       </div>
-      <div class="branch">
-        <div class="node n2" data-i18n="tree.3"></div>
-        <div class="node n2" data-i18n="tree.4"></div>
-        <div class="node n2" data-i18n="tree.5"></div>
-      </div>
+      <ol>
+        <li data-i18n="flow.1"></li>
+        <li data-i18n="flow.2"></li>
+        <li data-i18n="flow.3"></li>
+      </ol>
     </div>
   </section>
 
-  <section class="sec">
-    <h2 data-i18n="road.h"></h2>
-    <ol class="road">
-      <li class="now"><b data-i18n="road.1.h"></b><span data-i18n="road.1.p"></span></li>
-      <li class="now"><b data-i18n="road.2.h"></b><span data-i18n="road.2.p"></span></li>
-      <li><b data-i18n="road.3.h"></b><span data-i18n="road.3.p"></span></li>
-      <li><b data-i18n="road.4.h"></b><span data-i18n="road.4.p"></span></li>
-      <li><b data-i18n="road.5.h"></b><span data-i18n="road.5.p"></span></li>
-    </ol>
+  <section class="wrap vision" id="why">
+    <h2 data-i18n="why.h"></h2>
+    <p data-i18n="why.p"></p>
   </section>
-
-  <section id="start" class="sec">
-    <h2 data-i18n="start.h"></h2>
-    <ol class="steps">
-      <li data-i18n-html="start.1"></li>
-      <li data-i18n-html="start.2"></li>
-      <li data-i18n="start.3"></li>
-    </ol>
-    <div class="links">
-      <a class="link" href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">
-        <b>GitHub</b><span data-i18n="link.github"></span></a>
-      <a class="link" href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec">
-        <b>NDC-SPEC.md</b><span data-i18n="link.spec"></span></a>
-      <a class="link" href="https://github.com/atr2023korea-creator/nadoboard/blob/main/nadoboard.html" target="_blank" rel="noopener" data-tip-key="tip.editor">
-        <b>nadoboard.html</b><span data-i18n="link.editor"></span></a>
-      <a class="link" href="https://github.com/atr2023korea-creator/nadoboard/tree/main/skills" target="_blank" rel="noopener" data-tip-key="tip.skill">
-        <b>skills/nadoconti</b><span data-i18n="link.skill"></span></a>
-    </div>
-  </section>
-
 </main>
 
-<footer class="foot">
+<footer class="wrap foot">
+  <div class="foot-top">
+    <strong data-i18n="brand"></strong>
+    <span data-i18n="foot.note"></span>
+  </div>
   <p class="maker" data-i18n="foot.maker"></p>
-  <p class="lic" data-i18n-html="foot.lic"></p>
-  <p class="motto" data-i18n="foot.motto"></p>
+  <p class="links">
+    <a href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">GitHub</a>
+    <a href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec" data-i18n="foot.spec"></a>
+  </p>
 </footer>
 
 <div id="tip" role="tooltip"></div>

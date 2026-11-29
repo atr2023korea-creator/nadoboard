@@ -213,3 +213,19 @@ const ANSWER = {
   const r = await crawler.crawl({ start: 'https://blocked.ex/list' }, { fetchFn: async () => new Response('막힘', { status: 403 }), sleep: async () => {} });
   ok(r.visited === 0 && r.skipped.errors === 1 && r.skipped.firstError === '403', '사이트가 막으면 실패 수와 처음 이유(403)를 남긴다');
 })();
+
+/* 내 그림 파일로 분류 */
+(async () => {
+  const lib = require('../tools/ref-collector/lib');
+  const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+  const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]).toString('base64');
+  const calls = [];
+  const client = { beta: { messages: { create: async req => { calls.push(req); return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ title: '', genres: [], style: {}, mood: [], directing: [], tags: [] }) }] }; } } } };
+  const item = await lib.collectFiles({ names: ['주인공 얼굴.png', '배경.jpg'], images: [{ data: JPG }, { data: JPG }] }, { client, genres: lib.loadGenres() });
+  const content = calls[0].messages[0].content;
+  ok(content.filter(b => b.type === 'image').length === 2 && content.find(b => b.type === 'text').text.startsWith('종류: 내 그림 파일'), '내 그림 파일: 여러 장을 한 번에 보내 하나로 분류한다');
+  ok(item.kind === 'file' && item.url === '내 파일: 주인공 얼굴.png, 배경.jpg' && item.image === '' && item.title === '주인공 얼굴, 배경', '내 그림 파일: 그림은 저장하지 않고 파일 이름만 남긴다');
+  let bad = '';
+  try { await lib.collectFiles({ names: ['x.png'], images: [{ data: Buffer.from('<html>…').toString('base64') }] }, { client, genres: lib.loadGenres() }); } catch (e) { bad = e.message; }
+  ok(/그림 파일이 아니/.test(bad), '내 그림 파일: 그림이 아닌 파일은 거절한다');
+})().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

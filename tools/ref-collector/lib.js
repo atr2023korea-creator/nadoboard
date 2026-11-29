@@ -154,7 +154,7 @@ function systemPrompt(genres) {
 }
 
 function userContent(link) {
-  const lines = [`링크: ${link.url}`, `종류: ${{ image: '그림', video: '영상', page: '페이지' }[link.kind]}`];
+  const lines = link.kind === 'file' ? [`종류: 내 그림 파일`] : [`링크: ${link.url}`, `종류: ${{ image: '그림', video: '영상', page: '페이지' }[link.kind]}`];
   if (link.title) lines.push(`제목: ${link.title}`);
   if (link.description) lines.push(`설명: ${link.description}`);
   const imgs = link.imagesData || (link.imageData ? [link.imageData] : []);
@@ -228,6 +228,22 @@ async function collectGroup({ url, title, images }, opts = {}) {
   return { id: idOf(url), url, kind: 'page', image: used[0], images: used, ...c, title: c.title || title || url, added: (opts.now || new Date()).toISOString().slice(0, 10) };
 }
 
+// 내 컴퓨터의 그림 파일 (화면에서 base64 로 받음) → 보관함 항목 하나. 그림은 저장하지 않고 파일 이름만 남긴다
+async function collectFiles({ names, images }, opts = {}) {
+  const list = (images || []).slice(0, GROUP_MAX).map(d => {
+    const buf = Buffer.from(String(d && d.data || ''), 'base64');
+    if (buf.length > MAX_IMAGE) throw new Error('그림 파일이 너무 커요 (5MB까지)');
+    const type = sniff(buf);
+    if (!type) throw new Error('그림 파일이 아니에요 (jpg, png, gif, webp)');
+    return { media_type: type, data: buf.toString('base64') };
+  });
+  if (!list.length) throw new Error('그림 파일을 골라 주세요');
+  const label = (names || []).filter(Boolean).slice(0, GROUP_MAX).join(', ') || '내 그림';
+  const link = { url: `내 파일: ${label}`, kind: 'file', title: label.replace(/\.[a-z0-9]+(?=,|$)/gi, ''), description: '', imagesData: list };
+  const c = await classify(link, opts);
+  return { id: idOf(link.url), url: link.url, kind: 'file', image: '', ...c, title: c.title || link.title, added: (opts.now || new Date()).toISOString().slice(0, 10) };
+}
+
 /* ---------- 보관함 (refs/library.json) ---------- */
 function idOf(url) {
   let h = 0;
@@ -254,4 +270,4 @@ function removeItem(id, file = LIBRARY) {
   return items;
 }
 
-module.exports = { GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+module.exports = { collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

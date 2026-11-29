@@ -16,6 +16,7 @@ section{margin-bottom:24px}
 h2{font-size:15px;margin:0 0 8px}
 .desc{color:var(--muted);font-size:13px;margin:0 0 8px}
 button,select,input,textarea{font:inherit;color:var(--ink)}
+.btnlike{display:inline-block;border:1px solid var(--soft);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
 button{border:1px solid var(--soft);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.danger{color:var(--danger)}
@@ -52,6 +53,8 @@ textarea{resize:vertical}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile.on{border-color:var(--chip-on)}
 .tile.on::after{content:'✓';position:absolute;top:4px;right:6px;background:var(--chip-on);color:#fff;border-radius:999px;width:20px;height:20px;font-size:13px;line-height:20px;text-align:center}
+#drop{border:2px dashed var(--soft);border-radius:12px;padding:14px;text-align:center;color:var(--muted);margin-top:10px}
+#drop.over{border-color:var(--accent);color:var(--ink)}
 .urlline{display:flex;gap:6px;align-items:center}
 .urlline .url{flex:1;min-width:0;color:var(--muted);font-size:12px;word-break:break-all}
 #tip{position:fixed;z-index:50;max-width:300px;background:#222;color:#fff;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;white-space:pre-line;pointer-events:none;display:none}
@@ -91,6 +94,14 @@ textarea{resize:vertical}
     <div class="row">
       <button class="primary" id="b-run" data-i18n="add.run" data-tip-key="tip.run"></button>
       <span class="status" id="run-status"></span>
+    </div>
+    <div id="drop" data-tip-key="tip.drop">
+      <span data-i18n="file.drop"></span>
+      <div class="row" style="justify-content:center">
+        <label data-tip-key="tip.filePick"><input type="file" id="f-files" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden><span class="btnlike" data-i18n="file.pick"></span></label>
+        <label class="small" data-tip-key="tip.fileGroup"><input type="checkbox" id="f-group"> <span data-i18n="file.group"></span></label>
+      </div>
+      <span class="status" id="f-status"></span>
     </div>
   </section>
 
@@ -193,6 +204,11 @@ const I18N = {
     'c.done': (v, im, pg, rb) => `페이지 ${v}개를 읽고 그림 ${im}장을 찾았어요 (그림 있는 페이지 ${pg}개${rb ? `, robots.txt 가 막은 곳 ${rb}개` : ''}).`,
     'c.none': '범위 안에서 그림을 찾지 못했어요. 범위를 넓히거나 뺄 낱말을 줄여 보세요.',
     'c.started': '둘러보기를 시작했어요. 첫 페이지를 읽는 중…',
+    'file.drop': '내 그림 파일을 여기에 끌어다 놓거나 붙여넣기(Ctrl+V)', 'file.pick': '+ 내 그림 파일', 'file.group': '여러 장을 한 묶음으로 (4장까지)',
+    'file.doing': (i, n) => `그림 파일 분류하는 중… (${i}/${n})`, 'file.done': (ok, n) => `${n}개 중 ${ok}개 분류했어요. "확인할 것"에서 확인하세요.`,
+    'tip.drop': '내 그림 파일\n직접 그렸거나 쓸 권리가 있는 그림을 끌어다 놓거나 붙여넣어요. 그림은 저장하지 않고 분류 결과와 파일 이름만 남아요.',
+    'tip.filePick': '+ 내 그림 파일\n컴퓨터에서 그림 파일(jpg, png, gif, webp)을 골라요. 여러 개를 고를 수 있어요.',
+    'tip.fileGroup': '한 묶음으로\n켜면 고른 그림(4장까지)을 하나의 레퍼런스로 묶어 Claude에게 한 번만 물어요. 끄면 그림마다 따로 물어요.',
     'c.blocked': (n, why) => `사이트가 페이지를 주지 않았어요 (${n}번 실패, 처음 이유: ${why}). 403·503이면 사이트가 자동 요청을 막은 거예요. 시작 주소가 맞는지, 브라우저에서 로그인해야 보이는 곳은 아닌지 확인해 주세요.`,
     'c.robots': n => `robots.txt 가 ${n}곳을 막아 둘러보지 않았어요.`,
     'c.count': (on, n) => `${n}장 중 ${on}장 고름`, 'c.all': '모두', 'c.nothing': '안 고르기',
@@ -265,6 +281,11 @@ const I18N = {
     'c.done': (v, im, pg, rb) => `Read ${v} pages and found ${im} images (${pg} pages with images${rb ? `, ${rb} blocked by robots.txt` : ''}).`,
     'c.none': 'No images found in the range. Widen the range or remove some exclude words.',
     'c.started': 'Started looking around. Reading the first page…',
+    'file.drop': 'Drop or paste (Ctrl+V) your own image files here', 'file.pick': '+ My image files', 'file.group': 'Several as one group (up to 4)',
+    'file.doing': (i, n) => `Classifying image files… (${i}/${n})`, 'file.done': (ok, n) => `Classified ${ok} of ${n}. Check them under "To check".`,
+    'tip.drop': 'My image files\nDrop or paste images you drew or have the right to use. Images are not saved; only the results and file names stay.',
+    'tip.filePick': '+ My image files\nChoose image files (jpg, png, gif, webp) from your computer. You can choose several.',
+    'tip.fileGroup': 'One group\nOn: the chosen images (up to 4) become one reference with a single Claude request. Off: one request per image.',
     'c.blocked': (n, why) => `The site did not return the pages (${n} failures, first reason: ${why}). 403 or 503 means the site blocks automated requests. Check the start address and whether the page needs a browser sign-in.`,
     'c.robots': n => `robots.txt blocked ${n} places, so they were skipped.`,
     'c.count': (on, n) => `${on} of ${n} chosen`, 'c.all': 'All', 'c.nothing': 'None',
@@ -372,7 +393,7 @@ function pendingCard(p) {
   const listIn = key => { const e = el('input', { class: 'txt' }); e.value = it[key].join(', '); e.addEventListener('input', () => { it[key] = csv(e.value); }); return e; };
   const dir = el('textarea', { rows: 3 }); dir.value = it.directing.map(d => `${d.name}: ${d.how}`).join('\n');
   dir.addEventListener('input', () => { it.directing = dir.value.split('\n').map(l => { const i = l.search(/[:：]/); return i < 0 ? { name: l.trim(), how: '' } : { name: l.slice(0, i).trim(), how: l.slice(i + 1).trim() }; }).filter(d => d.name); });
-  return el('div', { class: 'card' }, thumb(it),
+  return el('div', { class: 'card' }, p.preview ? el('img', { class: 'thumb', src: p.preview, alt: '' }) : thumb(it),
     el('div', { class: 'body' },
       urlLine(it.url),
       field(t('f.title'), textIn(it, 'title')),
@@ -383,7 +404,7 @@ function pendingCard(p) {
       field(t('f.mood'), listIn('mood')), field(t('f.directing'), dir), field(t('f.tags'), listIn('tags'))),
     el('div', { class: 'actions' },
       btn(t('b.drop'), t('tip.drop'), () => { state.pending = state.pending.filter(x => x !== p); render(); }),
-      btn(t('b.retry'), t('tip.retry'), async e => { e.target.disabled = true; try { p.item = (await api('/api/classify', { url: it.url })).item; } catch (er) { alert(er.message); } render(); }),
+      btn(t('b.retry'), t('tip.retry'), async e => { e.target.disabled = true; try { p.item = p.redo ? await p.redo() : (await api('/api/classify', { url: it.url })).item; } catch (er) { alert(er.message); } render(); }),
       btn(t('b.save'), t('tip.save'), async () => { try { state.items = (await api('/api/save', { item: it })).items; state.pending = state.pending.filter(x => x !== p); render(); } catch (er) { alert(er.message); } }, 'primary')));
 }
 
@@ -509,6 +530,51 @@ $('#c-go').onclick = startCrawl;
 $('#c-stop').onclick = () => api('/api/crawl/stop', {});
 $('#c-classify').onclick = classifyChosen;
 loadScope();
+
+/* ---------- 내 그림 파일 ---------- */
+// 긴 변 1568px 로 줄여 보낸다 (Claude가 어차피 줄이는 크기: 토큰·전송 절약)
+function shrinkFile(f) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const d = c.toDataURL('image/jpeg', 0.88);
+      ok({ preview: d, image: { media_type: 'image/jpeg', data: d.split(',')[1] } });
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error(f.name)); };
+    im.src = url;
+  });
+}
+async function classifyFiles(files) {
+  files = [...files].filter(f => /^image\/(jpeg|png|gif|webp)$/.test(f.type));
+  if (!files.length) return;
+  const st = $('#f-status');
+  if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
+  const groups = $('#f-group').checked ? [files.slice(0, GROUP_MAX)] : files.map(f => [f]);
+  let ok = 0; const errs = [];
+  for (const [i, g] of groups.entries()) {
+    st.textContent = t('file.doing', i + 1, groups.length);
+    try {
+      const shrunk = await Promise.all(g.map(shrinkFile));
+      const body = { names: g.map(f => f.name), images: shrunk.map(s => s.image) };
+      const redo = async () => (await api('/api/classify-files', body)).item;
+      state.pending.push({ item: await redo(), preview: shrunk[0].preview, redo }); ok++; render();
+    } catch (e) { errs.push(`${g.map(f => f.name).join(', ')} → ${e.message}`); }
+  }
+  st.textContent = t('file.done', ok, groups.length);
+  if (errs.length) st.append(el('div', { class: 'err' }, errs.map(l => el('div', {}, l))));
+}
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); classifyFiles(e.dataTransfer.files); });
+document.addEventListener('paste', e => { if (e.target.closest && e.target.closest('input, textarea')) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); classifyFiles(fs); } });
+$('#f-files').onchange = e => { classifyFiles(e.target.files); e.target.value = ''; };
+// 창 아무 데나 떨어뜨려도 그 파일이 열리지 않게
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
 
 $('#b-run').onclick = run;
 $('#b-key').onclick = () => { $('#keybox').hidden = !$('#keybox').hidden; };

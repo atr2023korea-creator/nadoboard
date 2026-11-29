@@ -50,10 +50,10 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
   res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
-function readBody(req) {
+function readBody(req, limit = 1e6) {
   return new Promise((ok, no) => {
     let s = '';
-    req.on('data', c => { s += c; if (s.length > 1e6) { no(new Error('요청이 너무 커요')); req.destroy(); } });
+    req.on('data', c => { s += c; if (s.length > limit) { no(new Error('요청이 너무 커요')); req.destroy(); } });
     req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch { no(new Error('요청을 읽지 못했어요')); } });
   });
 }
@@ -86,6 +86,10 @@ const routes = {
   'POST /api/classify': async (req, res) => {
     const { url } = await readBody(req);
     send(res, 200, { item: await lib.collect(url, { client: client() }) });
+  },
+  'POST /api/classify-files': async (req, res) => {
+    const body = await readBody(req, 30e6); // 그림 4장까지
+    send(res, 200, { item: await lib.collectFiles(body, { client: client() }) });
   },
   'POST /api/classify-group': async (req, res) => {
     const { page } = await readBody(req);

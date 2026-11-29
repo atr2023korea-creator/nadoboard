@@ -17,8 +17,8 @@ const start = html.indexOf('const STRUCTURES = {');
 const end = html.indexOf('let synGenres');
 if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 STRUCTURES ~ synGenres 구간을 찾지 못했어요');
 const ctx = {};
-vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE;', ctx);
-const { S, G, SG } = ctx;
+vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE; this.A = AUDIENCES;', ctx);
+const { S, G, SG, A } = ctx;
 
 const PHASE = { open: '시작', rise: '전개', peak: '고조', end: '마무리' };
 const out = [
@@ -38,10 +38,12 @@ out.push('', '## 장르');
 for (const [key, g] of Object.entries(G)) {
   out.push('', `### ${g.name.ko} (${key})`, g.guide, `단계별 요령: ${Object.entries(g.hints).map(([p, h]) => `${PHASE[p]} — ${h.ko}`).join(' / ')}`);
 }
+out.push('', '## 독자층', '장르와 따로 하나를 고른다 (정하지 않아도 된다).');
+for (const [key, a] of Object.entries(A)) out.push('', `### ${a.name.ko} (${key})`, a.guide);
 out.push('', '## 세로 스크롤 공통', SG, '');
 const target = path.join(root, 'skills', 'nadoconti', 'references', 'genres.md');
 fs.writeFileSync(target, out.join('\n'));
-console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 장르 ${Object.keys(G).length}개, ${out.join('\n').length}자)`);
+console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 장르 ${Object.keys(G).length}개, 독자층 ${Object.keys(A).length}개, ${out.join('\n').length}자)`);
 
 // 이 프로젝트의 Claude Code 에서 바로 쓰도록 .claude/skills/nadoconti 에도 복사한다
 const local = path.join(root, '.claude', 'skills', 'nadoconti');

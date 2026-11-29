@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나도보드 레퍼런스 수집기</title>
+<style>
+:root{--bg:#f6f4ef;--surface:#fff;--ink:#1f1d1a;--muted:#6b665e;--soft:#e2ddd3;--accent:#c2552d;--accent-ink:#fff;--chip:#efe9de;--chip-on:#2f6f5e;--danger:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1917;--surface:#252320;--ink:#eeeae2;--muted:#a39d92;--soft:#3a3732;--accent:#e07a50;--accent-ink:#1a1917;--chip:#34312c;--chip-on:#5fae96;--danger:#f2786d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--soft);background:var(--surface);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 auto 0 0}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section{margin-bottom:24px}
+h2{font-size:15px;margin:0 0 8px}
+.desc{color:var(--muted);font-size:13px;margin:0 0 8px}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+.btnlike{display:inline-block;border:1px solid var(--soft);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button{border:1px solid var(--soft);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+input.txt,textarea,select{border:1px solid var(--soft);border-radius:8px;background:var(--surface);padding:6px 8px;width:100%}
+select{width:auto}
+textarea{resize:vertical}
+#links{min-height:90px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.banner{background:var(--chip);border-radius:8px;padding:10px 12px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--soft);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card .thumb{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--chip);display:block}
+.card .nothumb{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--chip)}
+.card .body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card a{color:var(--muted);font-size:12px;word-break:break-all}
+.card label{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--chip);border:1px solid transparent}
+.chip.on{background:var(--chip-on);color:#fff}
+.chip.aud{border-color:var(--chip-on)}
+.small{font-size:13px}
+.err{color:var(--danger);font-size:13px}
+.status{font-size:13px;color:var(--muted)}
+.card .actions{display:flex;gap:6px;justify-content:flex-end;padding:0 12px 12px}
+.scope{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.scope label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.scope label.wide{grid-column:1/-1}
+.scope input,.scope select{width:100%}
+.group{background:var(--surface);border:1px solid var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}
+.group-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.group-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.tile{padding:0;border:3px solid transparent;border-radius:8px;overflow:hidden;background:var(--chip);aspect-ratio:1;position:relative}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile.on{border-color:var(--chip-on)}
+.tile.on::after{content:'✓';position:absolute;top:4px;right:6px;background:var(--chip-on);color:#fff;border-radius:999px;width:20px;height:20px;font-size:13px;line-height:20px;text-align:center}
+#drop{border:2px dashed var(--soft);border-radius:12px;padding:14px;text-align:center;color:var(--muted);margin-top:10px}
+#drop.over{border-color:var(--accent);color:var(--ink)}
+.urlline{display:flex;gap:6px;align-items:center}
+.urlline .url{flex:1;min-width:0;color:var(--muted);font-size:12px;word-break:break-all}
+#tip{position:fixed;z-index:50;max-width:300px;background:#222;color:#fff;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;white-space:pre-line;pointer-events:none;display:none}
+#tip b{display:block;margin-bottom:2px}
+.empty{color:var(--muted);font-size:14px}
+@media (max-width:600px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="title"></h1>
+  <button id="b-key" data-tip-key="tip.key"></button>
+  <select id="p-lang" data-tip-key="tip.lang"><option value="ko">한국어</option><option value="en">English</option></select>
+  <label class="small" data-tip-key="tip.tips"><input type="checkbox" id="p-tips"> <span data-i18n="tips"></span></label>
+</header>
+<main>
+  <div id="keybox" class="banner" hidden>
+    <p class="desc"><strong data-i18n="sub.title"></strong> <span id="conn-now"></span></p>
+    <p class="desc" data-i18n="sub.desc"></p>
+    <div class="row" style="margin-bottom:12px">
+      <button class="primary" id="s-login" data-i18n="sub.login" data-tip-key="tip.subLogin"></button>
+      <button id="s-check" data-i18n="sub.check" data-tip-key="tip.subCheck"></button>
+    </div>
+    <p class="desc"><strong data-i18n="key.title"></strong></p>
+    <p class="desc" data-i18n="key.desc"></p>
+    <div class="row">
+      <input class="txt" id="k-in" type="password" autocomplete="off" style="flex:1;min-width:200px" data-i18n-ph="key.ph" data-tip-key="tip.keyInput">
+      <button class="primary" id="k-save" data-i18n="key.save" data-tip-key="tip.keySave"></button>
+      <button id="k-clear" data-i18n="key.clear" data-tip-key="tip.keyClear"></button>
+    </div>
+  </div>
+
+  <section>
+    <h2 data-i18n="add.title"></h2>
+    <p class="desc" data-i18n="add.desc"></p>
+    <textarea id="links" data-i18n-ph="add.ph" data-tip-key="tip.links"></textarea>
+    <div class="row">
+      <button class="primary" id="b-run" data-i18n="add.run" data-tip-key="tip.run"></button>
+      <span class="status" id="run-status"></span>
+    </div>
+    <div id="drop" data-tip-key="tip.drop">
+      <span data-i18n="file.drop"></span>
+      <div class="row" style="justify-content:center">
+        <label data-tip-key="tip.filePick"><input type="file" id="f-files" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden><span class="btnlike" data-i18n="file.pick"></span></label>
+        <label class="small" data-tip-key="tip.fileGroup"><input type="checkbox" id="f-group"> <span data-i18n="file.group"></span></label>
+      </div>
+      <span class="status" id="f-status"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="crawl.title"></h2>
+    <p class="desc" data-i18n="crawl.desc"></p>
+    <div class="scope">
+      <label class="wide" data-tip-key="tip.cStart"><span data-i18n="c.start"></span><input class="txt" id="c-start" data-i18n-ph="c.start.ph"></label>
+      <label data-tip-key="tip.cWithin"><span data-i18n="c.within"></span><select id="c-within"><option value="path" data-i18n="c.within.path"></option><option value="site" data-i18n="c.within.site"></option></select></label>
+      <label data-tip-key="tip.cDepth"><span data-i18n="c.depth"></span><input class="txt" id="c-depth" type="number" min="0" max="3" value="1"></label>
+      <label data-tip-key="tip.cPages"><span data-i18n="c.pages"></span><input class="txt" id="c-pages" type="number" min="1" max="200" value="20"></label>
+      <label data-tip-key="tip.cImages"><span data-i18n="c.images"></span><input class="txt" id="c-images" type="number" min="1" max="1000" value="100"></label>
+      <label data-tip-key="tip.cDelay"><span data-i18n="c.delay"></span><input class="txt" id="c-delay" type="number" min="0.5" max="30" step="0.5" value="1.5"></label>
+      <label class="wide" data-tip-key="tip.cInclude"><span data-i18n="c.include"></span><input class="txt" id="c-include" data-i18n-ph="c.include.ph"></label>
+      <label class="wide" data-tip-key="tip.cExclude"><span data-i18n="c.exclude"></span><input class="txt" id="c-exclude"></label>
+    </div>
+    <div class="row">
+      <button class="primary" id="c-go" data-i18n="c.go" data-tip-key="tip.cGo"></button>
+      <button id="c-stop" hidden data-i18n="c.stop" data-tip-key="tip.cStop"></button>
+      <span class="status" id="c-status"></span>
+    </div>
+    <div id="c-result"></div>
+    <div class="row" id="c-actions" hidden>
+      <button class="primary" id="c-classify" data-tip-key="tip.cClassify"></button>
+      <span class="status" id="c-cstatus"></span>
+    </div>
+  </section>
+
+  <section id="pending-sec" hidden>
+    <h2 data-i18n="pending.title"></h2>
+    <p class="desc" data-i18n="pending.desc"></p>
+    <div class="cards" id="pending"></div>
+  </section>
+
+  <section>
+    <h2><span data-i18n="lib.title"></span> <span class="status" id="lib-count"></span></h2>
+    <div class="row" style="margin:0 0 10px">
+      <select id="f-genre" data-tip-key="tip.filterGenre"></select>
+      <input class="txt" id="f-text" style="flex:1;min-width:160px" data-i18n-ph="lib.search" data-tip-key="tip.search">
+    </div>
+    <div class="cards" id="library"></div>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+/* 화면 문구: 한국어 원문 → 영어 번역 (나도보드 철칙 2) */
+const I18N = {
+  ko: {
+    title: '나도보드 레퍼런스 수집기', tips: '말풍선',
+    'btn.key': v => ({ subscription: '연결: 내 Claude ✓', api: '연결: API 키 ✓', none: 'Claude 연결하기' })[v],
+    'sub.title': '1. 내 Claude 구독으로 연결 (추천, API 키 필요 없음)',
+    'sub.desc': '"내 Claude로 로그인"을 누르면 브라우저에 로그인 화면이 열려요. 지금 쓰는 Claude 계정으로 승인하세요. 팀 요금제라면 승인 화면의 "Switch organization(조직 전환)"으로 팀을 고르세요. 승인한 뒤 "연결 확인"을 누르면 돼요. 분류에 쓴 만큼 구독 사용량에서 빠져요.',
+    'sub.login': '내 Claude로 로그인', 'sub.check': '연결 확인',
+    'conn.now': (v, org) => ({ subscription: `지금: 내 Claude 구독으로 연결됨${org ? ` (${org})` : ''}`, api: '지금: API 키로 연결됨', none: '지금: 연결 안 됨' })[v],
+    'sub.opened': '브라우저에서 로그인을 마친 뒤 "연결 확인"을 눌러 주세요.', 'sub.notyet': '아직 로그인되지 않았어요. 브라우저에서 승인을 마쳤는지 확인해 주세요.',
+    'key.title': '2. 또는 Claude API 키로 연결',
+    'key.desc': 'Claude API 키를 넣어 주세요. 키 만드는 법: ① console.anthropic.com 에 로그인 ② 왼쪽 메뉴 API Keys ③ Create Key 를 누르고 나온 sk-ant-… 글자를 복사 ④ 아래 칸에 붙여넣고 저장. (쓴 만큼 요금이 나가므로 Billing 에 결제 수단이 있어야 해요.) 키는 이 컴퓨터(~/.nadoboard/api-key)에만 저장되고, 저장소에는 올라가지 않으며, Anthropic 공식 주소로만 보내요.',
+    'key.ph': 'sk-ant-로 시작하는 키', 'key.save': '저장', 'key.clear': '지우기',
+    'add.title': '링크 넣기', 'add.desc': '그림·영상·페이지 링크를 한 줄에 하나씩 붙여넣고 분류하기를 누르세요. Claude가 장르, 그림체, 분위기, 연출법을 나눠 줘요.',
+    'add.ph': 'https://…\nhttps://www.youtube.com/watch?v=…', 'add.run': '분류하기',
+    'run.doing': (i, n) => `분류하는 중… (${i}/${n})`, 'run.done': (ok, n) => `${n}개 중 ${ok}개 분류했어요. 아래에서 확인하고 보관함에 넣으세요.`,
+    'run.nokey': '먼저 Claude를 연결해 주세요 (오른쪽 위 버튼).', 'run.empty': '링크를 붙여넣어 주세요.',
+    'pending.title': '확인할 것', 'pending.desc': 'Claude가 나눈 결과예요. 틀린 곳은 고치고 보관함에 넣으세요. 장르는 눌러서 켜고 끌 수 있어요.',
+    'lib.title': '보관함', 'lib.count': n => `${n}개`, 'lib.search': '찾기 (이름, 분위기, 꼬리표…)', 'lib.all': '모든 장르', 'lib.empty': '아직 모은 레퍼런스가 없어요.', 'lib.none': '맞는 레퍼런스가 없어요.',
+    'f.audience': '독자층', 'aud.none': '정하지 않음',
+    'f.title': '이름', 'f.genres': '장르', 'f.style': '그림체 요약', 'f.line': '선', 'f.color': '색', 'f.shading': '명암·질감', 'f.prompt': '그림 AI용 영어 낱말',
+    'f.mood': '분위기 (쉼표로 구분)', 'f.directing': '연출법 (한 줄에 하나, "이름: 쓰는 법")', 'f.tags': '꼬리표 (쉼표로 구분)',
+    'b.save': '보관함에 넣기', 'b.drop': '버리기', 'b.retry': '다시 분류', 'b.edit': '고치기', 'b.remove': '빼기',
+    'nothumb': '미리보기 없음', 'confirm.remove': t => `"${t}"을(를) 보관함에서 뺄까요?`,
+    'tip.key': 'Claude 연결\n분류에 쓸 Claude를 연결해요. 내 Claude 구독(추천) 또는 API 키 중 하나면 돼요.',
+    'tip.subLogin': '내 Claude로 로그인\n이 컴퓨터의 Claude Code 로그인 화면을 브라우저에 열어요. 지금 쓰는 구독 계정(팀이면 팀 조직)으로 승인하세요.',
+    'tip.subCheck': '연결 확인\n로그인이 끝났는지 다시 확인해요.',
+    'tip.lang': '언어\n화면 언어를 바꿔요.',
+    'tip.tips': '말풍선 켜기/끄기\n버튼에 마우스를 올리면 나오는 사용법 말풍선을 켜고 꺼요.',
+    'tip.keyInput': 'API 키 칸\nconsole.anthropic.com 에서 만든 키를 붙여넣어요.',
+    'tip.keySave': '키 저장\n넣은 키를 이 컴퓨터에 저장해요.',
+    'tip.keyClear': '키 지우기\n저장한 키를 지워요. 환경 변수 키가 있으면 그것을 써요.',
+    'tip.links': '링크 칸\n그림 주소, 유튜브, 핀터레스트 같은 페이지 링크를 한 줄에 하나씩 붙여넣어요.',
+    'tip.run': '분류하기\n붙여넣은 링크를 하나씩 읽어 Claude에게 장르·그림체·분위기·연출법을 나누게 해요. 결과는 "확인할 것"에 나와요.',
+    'tip.filterGenre': '장르로 거르기\n고른 장르의 레퍼런스만 보여 줘요.',
+    'tip.search': '찾기\n이름, 그림체, 분위기, 연출법, 꼬리표에서 글자를 찾아요.',
+    'tip.genreChip': '장르\n눌러서 이 레퍼런스의 장르를 켜고 꺼요.',
+    'tip.save': '보관함에 넣기\n고친 내용 그대로 보관함(refs/library.json)에 저장해요. 같은 링크가 있으면 바꿔 써요.',
+    'tip.drop': '버리기\n이 결과를 저장하지 않고 지워요.',
+    'tip.retry': '다시 분류\n이 링크를 Claude에게 다시 나누게 해요.',
+    'tip.edit': '고치기\n보관함의 이 레퍼런스를 "확인할 것"으로 꺼내 고쳐요.',
+    'tip.remove': '빼기\n이 레퍼런스를 보관함에서 빼요.',
+    'tip.copy': '주소 복사\n원래 주소를 복사해요. 위험한 사이트일 수 있어 여기서는 열지 않아요.',
+    'b.copy': '주소 복사', 'copied': '복사했어요',
+    'crawl.title': '사이트에서 모으기 (범위 정하기)',
+    'crawl.desc': '시작 주소와 범위를 정하면 수집기가 그 안에서만 페이지를 읽고 그림을 찾아요. 사이트를 브라우저로 열지 않고 글자(HTML)만 받기 때문에 팝업·광고 스크립트가 실행되지 않아요. 그림도 진짜 그림 파일인지 확인한 것만 보여 줘요.',
+    'c.start': '시작 주소', 'c.start.ph': '그림 목록이 있는 페이지 주소 (https://…)',
+    'c.within': '어디까지', 'c.within.path': '시작 주소 아래만', 'c.within.site': '같은 사이트 전체',
+    'c.depth': '몇 번 들어갈지 (0~3)', 'c.pages': '최대 페이지 수', 'c.images': '최대 그림 수', 'c.delay': '페이지 사이 쉬는 시간(초)',
+    'c.include': '꼭 들어갈 낱말 (그림 주소, 쉼표로 구분)', 'c.include.ph': '비워 두면 모두 (예: upload, data)',
+    'c.exclude': '뺄 낱말 (그림 주소, 쉼표로 구분)',
+    'c.go': '찾기', 'c.stop': '멈추기',
+    'c.doing': (pg, im) => `둘러보는 중… 페이지 ${pg}개, 그림 ${im}장`,
+    'c.done': (v, im, pg, rb) => `페이지 ${v}개를 읽고 그림 ${im}장을 찾았어요 (그림 있는 페이지 ${pg}개${rb ? `, robots.txt 가 막은 곳 ${rb}개` : ''}).`,
+    'c.none': '범위 안에서 그림을 찾지 못했어요. 범위를 넓히거나 뺄 낱말을 줄여 보세요.',
+    'c.started': '둘러보기를 시작했어요. 첫 페이지를 읽는 중…',
+    'file.drop': '내 그림 파일을 여기에 끌어다 놓거나 붙여넣기(Ctrl+V)', 'file.pick': '+ 내 그림 파일', 'file.group': '여러 장을 한 묶음으로 (4장까지)',
+    'file.doing': (i, n) => `그림 파일 분류하는 중… (${i}/${n})`, 'file.done': (ok, n) => `${n}개 중 ${ok}개 분류했어요. "확인할 것"에서 확인하세요.`,
+    'tip.drop': '내 그림 파일\n직접 그렸거나 쓸 권리가 있는 그림을 끌어다 놓거나 붙여넣어요. 그림은 저장하지 않고 분류 결과와 파일 이름만 남아요.',
+    'tip.filePick': '+ 내 그림 파일\n컴퓨터에서 그림 파일(jpg, png, gif, webp)을 골라요. 여러 개를 고를 수 있어요.',
+    'tip.fileGroup': '한 묶음으로\n켜면 고른 그림(4장까지)을 하나의 레퍼런스로 묶어 Claude에게 한 번만 물어요. 끄면 그림마다 따로 물어요.',
+    'c.blocked': (n, why) => `사이트가 페이지를 주지 않았어요 (${n}번 실패, 처음 이유: ${why}). 403·503이면 사이트가 자동 요청을 막은 거예요. 시작 주소가 맞는지, 브라우저에서 로그인해야 보이는 곳은 아닌지 확인해 주세요.`,
+    'c.robots': n => `robots.txt 가 ${n}곳을 막아 둘러보지 않았어요.`,
+    'c.count': (on, n) => `${n}장 중 ${on}장 고름`, 'c.all': '모두', 'c.nothing': '안 고르기',
+    'c.classify': n => `고른 것 분류하기 (페이지 ${n}개 = Claude에게 ${n}번)`,
+    'c.classifying': (i, n) => `분류하는 중… (${i}/${n})`, 'c.classified': (ok, n) => `${n}개 중 ${ok}개 분류했어요. "확인할 것"에서 확인하세요.`,
+    'tip.cStart': '시작 주소\n그림 목록(갤러리·작품 목록)이 있는 페이지 주소를 넣어요. 여기서부터 둘러봐요.',
+    'tip.cWithin': '어디까지\n"시작 주소 아래만"은 그 주소로 시작하는 페이지만, "같은 사이트 전체"는 같은 사이트의 모든 페이지를 봐요.',
+    'tip.cDepth': '몇 번 들어갈지\n0은 시작 페이지만, 1은 거기서 한 번 눌러 가는 페이지까지, 최대 3.',
+    'tip.cPages': '최대 페이지 수\n이만큼 읽으면 멈춰요 (최대 200).',
+    'tip.cImages': '최대 그림 수\n그림을 이만큼 찾으면 멈춰요 (최대 1000).',
+    'tip.cDelay': '쉬는 시간\n페이지를 하나 읽을 때마다 이만큼 쉬어요. 사이트에 부담을 주지 않고 막히지 않게 (최소 0.5초).',
+    'tip.cInclude': '꼭 들어갈 낱말\n그림 주소에 이 낱말 중 하나가 있는 그림만 모아요. 비워 두면 모두.',
+    'tip.cExclude': '뺄 낱말\n그림 주소에 이 낱말이 있으면 빼요. 광고·아이콘·로고 같은 것을 거르는 기본값이 들어 있어요.',
+    'tip.cGo': '찾기\n정한 범위 안에서 페이지를 읽고 그림을 찾아요. 그림은 저장하지 않고 주소만 모아요.',
+    'tip.cStop': '멈추기\n둘러보기를 멈춰요. 그때까지 찾은 것은 남아요.',
+    'tip.cAll': '모두 / 안 고르기\n이 페이지의 그림을 한꺼번에 고르거나 풀어요.',
+    'tip.tile': '그림 고르기\n눌러서 고르거나 풀어요. 페이지마다 고른 그림 중 앞의 4장까지 Claude에게 보여 줘요.',
+    'tip.cClassify': '고른 것 분류하기\n페이지마다 고른 그림을 묶어 Claude에게 한 번씩 물어요. 결과는 "확인할 것"에 나와요.',
+  },
+  en: {
+    title: 'NadoBoard Reference Collector', tips: 'Tooltips',
+    'btn.key': v => ({ subscription: 'Connected: my Claude ✓', api: 'Connected: API key ✓', none: 'Connect Claude' })[v],
+    'sub.title': '1. Connect with my Claude subscription (recommended, no API key)',
+    'sub.desc': 'Press "Sign in with my Claude" and a sign-in page opens in the browser. Approve with the Claude account you use now. On a Team plan, pick the team with "Switch organization" on the approval page. After approving, press "Check connection". Classifying counts toward your subscription usage.',
+    'sub.login': 'Sign in with my Claude', 'sub.check': 'Check connection',
+    'conn.now': (v, org) => ({ subscription: `Now: connected with my Claude subscription${org ? ` (${org})` : ''}`, api: 'Now: connected with an API key', none: 'Now: not connected' })[v],
+    'sub.opened': 'Finish signing in in the browser, then press "Check connection".', 'sub.notyet': 'Not signed in yet. Check that you finished approving in the browser.',
+    'key.title': '2. Or connect with a Claude API key',
+    'key.desc': 'Enter your Claude API key. How to make one: ① Sign in to console.anthropic.com ② API Keys in the left menu ③ Press Create Key and copy the sk-ant-… text ④ Paste it below and save. (Usage is billed, so Billing needs a payment method.) The key is saved only on this computer (~/.nadoboard/api-key), never in the repository, and sent only to the official Anthropic address.',
+    'key.ph': 'Key starting with sk-ant-', 'key.save': 'Save', 'key.clear': 'Clear',
+    'add.title': 'Add links', 'add.desc': 'Paste image, video or page links, one per line, and press Classify. Claude sorts out genre, art style, mood and directing techniques.',
+    'add.ph': 'https://…\nhttps://www.youtube.com/watch?v=…', 'add.run': 'Classify',
+    'run.doing': (i, n) => `Classifying… (${i}/${n})`, 'run.done': (ok, n) => `Classified ${ok} of ${n}. Check them below and add them to the library.`,
+    'run.nokey': 'Please connect Claude first (top-right button).', 'run.empty': 'Please paste some links.',
+    'pending.title': 'To check', 'pending.desc': "Claude's results. Fix anything wrong and add them to the library. Click a genre to turn it on or off.",
+    'lib.title': 'Library', 'lib.count': n => `${n}`, 'lib.search': 'Search (name, mood, tags…)', 'lib.all': 'All genres', 'lib.empty': 'No references collected yet.', 'lib.none': 'No matching references.',
+    'f.audience': 'Audience', 'aud.none': 'Not set',
+    'f.title': 'Name', 'f.genres': 'Genres', 'f.style': 'Art style summary', 'f.line': 'Line', 'f.color': 'Color', 'f.shading': 'Shading & texture', 'f.prompt': 'English words for image AI',
+    'f.mood': 'Mood (comma separated)', 'f.directing': 'Directing (one per line, "name: how to use")', 'f.tags': 'Tags (comma separated)',
+    'b.save': 'Add to library', 'b.drop': 'Discard', 'b.retry': 'Classify again', 'b.edit': 'Edit', 'b.remove': 'Remove',
+    'nothumb': 'No preview', 'confirm.remove': t => `Remove "${t}" from the library?`,
+    'tip.key': 'Connect Claude\nConnect the Claude used for classifying. Either your Claude subscription (recommended) or an API key.',
+    'tip.subLogin': 'Sign in with my Claude\nOpen the Claude Code sign-in page for this computer in the browser. Approve with your subscription account (the team organization on a Team plan).',
+    'tip.subCheck': 'Check connection\nCheck again whether sign-in is done.',
+    'tip.lang': 'Language\nChange the screen language.',
+    'tip.tips': 'Tooltips on/off\nTurn the how-to tooltips shown on hover on or off.',
+    'tip.keyInput': 'API key field\nPaste a key made at console.anthropic.com.',
+    'tip.keySave': 'Save key\nSave the key on this computer.',
+    'tip.keyClear': 'Clear key\nDelete the saved key. An environment-variable key is used if present.',
+    'tip.links': 'Links field\nPaste image addresses, YouTube, or page links such as Pinterest, one per line.',
+    'tip.run': 'Classify\nRead each pasted link and have Claude sort out genre, art style, mood and directing. Results appear under "To check".',
+    'tip.filterGenre': 'Filter by genre\nShow only references of the chosen genre.',
+    'tip.search': 'Search\nFind text in name, art style, mood, directing and tags.',
+    'tip.genreChip': 'Genre\nClick to turn this genre on or off for this reference.',
+    'tip.save': 'Add to library\nSave it as edited to the library (refs/library.json). Replaces the same link if present.',
+    'tip.drop': 'Discard\nDelete this result without saving.',
+    'tip.retry': 'Classify again\nHave Claude classify this link again.',
+    'tip.edit': 'Edit\nMove this library reference to "To check" to edit it.',
+    'tip.remove': 'Remove\nRemove this reference from the library.',
+    'tip.copy': 'Copy address\nCopy the original address. It is not opened here because the site may be unsafe.',
+    'b.copy': 'Copy address', 'copied': 'Copied',
+    'crawl.title': 'Collect from a site (set the range)',
+    'crawl.desc': 'Set a start address and a range, and the collector reads pages and finds images only within it. The site is never opened in a browser; only the text (HTML) is fetched, so pop-up and ad scripts never run. Images are shown only after checking they are real image files.',
+    'c.start': 'Start address', 'c.start.ph': 'Address of a page with an image list (https://…)',
+    'c.within': 'How far', 'c.within.path': 'Only under the start address', 'c.within.site': 'Whole site',
+    'c.depth': 'Clicks deep (0–3)', 'c.pages': 'Max pages', 'c.images': 'Max images', 'c.delay': 'Pause between pages (sec)',
+    'c.include': 'Must include (image address words, comma separated)', 'c.include.ph': 'Leave empty for all (e.g. upload, data)',
+    'c.exclude': 'Exclude (image address words, comma separated)',
+    'c.go': 'Find', 'c.stop': 'Stop',
+    'c.doing': (pg, im) => `Looking around… ${pg} pages, ${im} images`,
+    'c.done': (v, im, pg, rb) => `Read ${v} pages and found ${im} images (${pg} pages with images${rb ? `, ${rb} blocked by robots.txt` : ''}).`,
+    'c.none': 'No images found in the range. Widen the range or remove some exclude words.',
+    'c.started': 'Started looking around. Reading the first page…',
+    'file.drop': 'Drop or paste (Ctrl+V) your own image files here', 'file.pick': '+ My image files', 'file.group': 'Several as one group (up to 4)',
+    'file.doing': (i, n) => `Classifying image files… (${i}/${n})`, 'file.done': (ok, n) => `Classified ${ok} of ${n}. Check them under "To check".`,
+    'tip.drop': 'My image files\nDrop or paste images you drew or have the right to use. Images are not saved; only the results and file names stay.',
+    'tip.filePick': '+ My image files\nChoose image files (jpg, png, gif, webp) from your computer. You can choose several.',
+    'tip.fileGroup': 'One group\nOn: the chosen images (up to 4) become one reference with a single Claude request. Off: one request per image.',
+    'c.blocked': (n, why) => `The site did not return the pages (${n} failures, first reason: ${why}). 403 or 503 means the site blocks automated requests. Check the start address and whether the page needs a browser sign-in.`,
+    'c.robots': n => `robots.txt blocked ${n} places, so they were skipped.`,
+    'c.count': (on, n) => `${on} of ${n} chosen`, 'c.all': 'All', 'c.nothing': 'None',
+    'c.classify': n => `Classify chosen (${n} pages = ${n} Claude requests)`,
+    'c.classifying': (i, n) => `Classifying… (${i}/${n})`, 'c.classified': (ok, n) => `Classified ${ok} of ${n}. Check them under "To check".`,
+    'tip.cStart': 'Start address\nThe address of a page with an image list (gallery, list of works). Looking around starts here.',
+    'tip.cWithin': 'How far\n"Only under the start address" visits pages whose address starts with it; "Whole site" visits any page on the same site.',
+    'tip.cDepth': 'Clicks deep\n0 is the start page only, 1 adds pages one click away, up to 3.',
+    'tip.cPages': 'Max pages\nStop after reading this many pages (up to 200).',
+    'tip.cImages': 'Max images\nStop after finding this many images (up to 1000).',
+    'tip.cDelay': 'Pause\nWait this long after each page, so the site is not overloaded and does not block you (at least 0.5 sec).',
+    'tip.cInclude': 'Must include\nCollect only images whose address has one of these words. Empty means all.',
+    'tip.cExclude': 'Exclude\nSkip images whose address has these words. Defaults filter out ads, icons, logos and the like.',
+    'tip.cGo': 'Find\nRead pages within the range and find images. Images are not saved; only addresses are collected.',
+    'tip.cStop': 'Stop\nStop looking around. What was found so far stays.',
+    'tip.cAll': 'All / None\nChoose or clear all images on this page at once.',
+    'tip.tile': 'Choose image\nClick to choose or clear. Up to the first 4 chosen images per page are shown to Claude.',
+    'tip.cClassify': 'Classify chosen\nAsk Claude once per page about its chosen images. Results appear under "To check".',
+  },
+};
+
+const $ = s => document.querySelector(s);
+const prefs = (() => { try { return { lang: 'ko', tips: true, ...JSON.parse(localStorage.getItem('nado-refs-prefs') || '{}') }; } catch { return { lang: 'ko', tips: true }; } })();
+const savePrefs = () => { try { localStorage.setItem('nado-refs-prefs', JSON.stringify(prefs)); } catch {} };
+const t = (k, ...a) => { const v = I18N[prefs.lang][k] ?? I18N.ko[k]; return typeof v === 'function' ? v(...a) : v; };
+const state = { via: 'none', org: '', hasKey: false, genres: [], audiences: [], items: [], pending: [] };
+const aname = k => { const a = state.audiences.find(x => x.key === k); return a ? a[prefs.lang] || a.ko : ''; };
+const gname = k => { const g = state.genres.find(x => x.key === k); return g ? g[prefs.lang] || g.ko : k; };
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'tip') e.dataset.tip = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c);
+  return e;
+}
+const btn = (label, tip, on, cls) => el('button', { class: cls, tip, onclick: on }, label);
+
+async function api(p, body) {
+  const r = await fetch(p, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.status);
+  return d;
+}
+
+/* ---------- 말풍선 (브라우저 title 대신, 끌 수 있음) ---------- */
+const tip = $('#tip');
+function showTip(e) {
+  const tg = e.target.closest && e.target.closest('[data-tip]');
+  if (!tg || !prefs.tips) return void (tip.style.display = 'none');
+  const [head, ...rest] = tg.dataset.tip.split('\n');
+  tip.replaceChildren(el('b', {}, head), rest.join('\n'));
+  tip.style.display = 'block';
+  const r = tg.getBoundingClientRect();
+  const x = Math.min(Math.max(8, r.left), innerWidth - tip.offsetWidth - 8);
+  const y = r.bottom + 6 + tip.offsetHeight > innerHeight ? r.top - tip.offsetHeight - 6 : r.bottom + 6;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+document.addEventListener('mouseover', showTip); document.addEventListener('focusin', showTip);
+document.addEventListener('mouseout', hideTip); document.addEventListener('focusout', hideTip);
+
+/* ---------- 고정 문구 ---------- */
+function applyStatic() {
+  document.documentElement.lang = prefs.lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+  document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
+  $('#b-key').textContent = t('btn.key', state.via);
+  $('#conn-now').textContent = t('conn.now', state.via, state.org);
+  $('#p-lang').value = prefs.lang; $('#p-tips').checked = prefs.tips;
+  const f = $('#f-genre'), cur = f.value;
+  f.replaceChildren(el('option', { value: '' }, t('lib.all')), ...state.genres.map(g => el('option', { value: g.key }, g[prefs.lang] || g.ko)));
+  f.value = cur;
+}
+
+/* ---------- 확인할 것 (고칠 수 있는 카드) ---------- */
+const csv = s => [...new Set(s.split(/[,，、]/).map(x => x.trim()).filter(Boolean))];
+// 그림은 사이트에서 직접 받지 않고 수집기 서버를 거친다 (진짜 그림만)
+const viaProxy = (u, ref) => `/api/img?u=${encodeURIComponent(u)}${ref ? `&r=${encodeURIComponent(ref)}` : ''}`;
+function urlLine(u) {
+  return el('div', { class: 'urlline' }, el('span', { class: 'url' }, u),
+    btn(t('b.copy'), t('tip.copy'), async e => { try { await navigator.clipboard.writeText(u); e.target.textContent = t('copied'); } catch {} }, 'small'));
+}
+function thumb(it) {
+  return it.image ? el('img', { class: 'thumb', src: viaProxy(it.image, it.url), alt: '', loading: 'lazy', onerror: e => e.target.replaceWith(el('div', { class: 'nothumb' }, t('nothumb'))) }) : el('div', { class: 'nothumb' }, t('nothumb'));
+}
+function field(label, input) { return el('label', { tip: `${label}
+${t('tip.field')}` }, label, input); }
+function textIn(obj, key, area) {
+  const e = el(area ? 'textarea' : 'input', { class: area ? '' : 'txt', rows: area ? 2 : null });
+  e.value = obj[key] || '';
+  e.addEventListener('input', () => { obj[key] = e.value.trim(); });
+  return e;
+}
+function audSel(it) {
+  const e = el('select', {}, el('option', { value: '' }, t('aud.none')), state.audiences.map(a => el('option', { value: a.key }, `${a[prefs.lang] || a.ko}`)));
+  e.value = it.audience || '';
+  e.addEventListener('change', () => { it.audience = e.value; });
+  return e;
+}
+function pendingCard(p) {
+  const it = p.item;
+  const chips = el('div', { class: 'chips' }, state.genres.map(g => {
+    const c = el('button', { class: 'chip' + (it.genres.includes(g.key) ? ' on' : ''), tip: t('tip.genreChip'), 'aria-pressed': String(it.genres.includes(g.key)) }, g[prefs.lang] || g.ko);
+    c.onclick = () => { it.genres = it.genres.includes(g.key) ? it.genres.filter(k => k !== g.key) : [...it.genres, g.key]; c.classList.toggle('on'); c.setAttribute('aria-pressed', String(it.genres.includes(g.key))); };
+    return c;
+  }));
+  const listIn = key => { const e = el('input', { class: 'txt' }); e.value = it[key].join(', '); e.addEventListener('input', () => { it[key] = csv(e.value); }); return e; };
+  const dir = el('textarea', { rows: 3 }); dir.value = it.directing.map(d => `${d.name}: ${d.how}`).join('\n');
+  dir.addEventListener('input', () => { it.directing = dir.value.split('\n').map(l => { const i = l.search(/[:：]/); return i < 0 ? { name: l.trim(), how: '' } : { name: l.slice(0, i).trim(), how: l.slice(i + 1).trim() }; }).filter(d => d.name); });
+  return el('div', { class: 'card' }, p.preview ? el('img', { class: 'thumb', src: p.preview, alt: '' }) : thumb(it),
+    el('div', { class: 'body' },
+      urlLine(it.url),
+      field(t('f.title'), textIn(it, 'title')),
+      field(t('f.genres'), chips),
+      state.audiences.length ? field(t('f.audience'), audSel(it)) : null,
+      field(t('f.style'), textIn(it.style, 'summary', true)),
+      field(t('f.line'), textIn(it.style, 'line')), field(t('f.color'), textIn(it.style, 'color')), field(t('f.shading'), textIn(it.style, 'shading')),
+      field(t('f.prompt'), textIn(it.style, 'prompt', true)),
+      field(t('f.mood'), listIn('mood')), field(t('f.directing'), dir), field(t('f.tags'), listIn('tags'))),
+    el('div', { class: 'actions' },
+      btn(t('b.drop'), t('tip.drop'), () => { state.pending = state.pending.filter(x => x !== p); render(); }),
+      btn(t('b.retry'), t('tip.retry'), async e => { e.target.disabled = true; try { p.item = p.redo ? await p.redo() : (await api('/api/classify', { url: it.url })).item; } catch (er) { alert(er.message); } render(); }),
+      btn(t('b.save'), t('tip.save'), async () => { try { state.items = (await api('/api/save', { item: it })).items; state.pending = state.pending.filter(x => x !== p); render(); } catch (er) { alert(er.message); } }, 'primary')));
+}
+
+/* ---------- 보관함 ---------- */
+function libCard(it) {
+  return el('div', { class: 'card' }, thumb(it),
+    el('div', { class: 'body' },
+      el('strong', {}, it.title || it.url),
+      el('div', { class: 'chips' }, it.genres.map(k => el('span', { class: 'chip on' }, gname(k))), it.audience ? el('span', { class: 'chip aud' }, aname(it.audience)) : null, it.mood.map(m => el('span', { class: 'chip' }, m))),
+      it.style.summary ? el('div', { class: 'small' }, it.style.summary) : null,
+      it.directing.length ? el('div', { class: 'small' }, it.directing.map(d => d.name).join(' · ')) : null,
+      urlLine(it.url)),
+    el('div', { class: 'actions' },
+      btn(t('b.remove'), t('tip.remove'), async () => { if (!confirm(t('confirm.remove', it.title || it.url))) return; state.items = (await api('/api/remove', { id: it.id })).items; render(); }, 'danger'),
+      btn(t('b.edit'), t('tip.edit'), () => { state.pending.unshift({ item: structuredClone(it) }); render(); scrollTo({ top: 0, behavior: 'smooth' }); })));
+}
+function matches(it) {
+  const g = $('#f-genre').value, q = $('#f-text').value.trim().toLowerCase();
+  if (g && !it.genres.includes(g)) return false;
+  if (!q) return true;
+  return [it.title, it.url, aname(it.audience), it.style.summary, it.style.line, it.style.color, it.style.shading, it.style.prompt, ...it.mood, ...it.tags, ...it.directing.flatMap(d => [d.name, d.how])].join(' ').toLowerCase().includes(q);
+}
+
+function render() {
+  applyStatic();
+  $('#pending-sec').hidden = !state.pending.length;
+  $('#pending').replaceChildren(...state.pending.map(pendingCard));
+  const shown = state.items.slice().reverse().filter(matches);
+  $('#lib-count').textContent = t('lib.count', state.items.length);
+  $('#library').replaceChildren(...(shown.length ? shown.map(libCard) : [el('p', { class: 'empty' }, state.items.length ? t('lib.none') : t('lib.empty'))]));
+}
+
+/* ---------- 분류하기 ---------- */
+async function run() {
+  const urls = [...new Set($('#links').value.split(/\s+/).map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)))];
+  const st = $('#run-status');
+  if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
+  if (!urls.length) { st.textContent = t('run.empty'); return; }
+  $('#b-run').disabled = true;
+  st.textContent = t('run.doing', 1, urls.length);
+  let ok = 0; const errs = [];
+  for (const [i, url] of urls.entries()) {
+    st.textContent = t('run.doing', i + 1, urls.length);
+    try { state.pending.push({ item: (await api('/api/classify', { url })).item }); ok++; render(); } catch (e) { errs.push(`${url}\n  → ${e.message}`); }
+  }
+  $('#b-run').disabled = false;
+  st.textContent = t('run.done', ok, urls.length);
+  $('#links').value = errs.map(e => e.split('\n')[0]).join('\n');
+  if (errs.length) st.append(el('div', { class: 'err' }, errs.join('\n').split('\n').map(l => el('div', {}, l))));
+}
+
+/* ---------- 사이트에서 모으기 ---------- */
+const crawlState = { result: null, sel: new Map() };
+const GROUP_MAX = 4;
+const scopeIds = { start: 'c-start', within: 'c-within', depth: 'c-depth', maxPages: 'c-pages', maxImages: 'c-images', delaySec: 'c-delay', include: 'c-include', exclude: 'c-exclude' };
+function readScope() { const o = {}; for (const [k, id] of Object.entries(scopeIds)) o[k] = $('#' + id).value; return o; }
+function loadScope() {
+  const sc = prefs.scope || {};
+  for (const [k, id] of Object.entries(scopeIds)) if (sc[k] != null) $('#' + id).value = sc[k];
+  if (sc.exclude == null) $('#c-exclude').value = 'ad, ads, banner, logo, icon, sprite, avatar, emoji, button, pixel, tracking';
+}
+function renderCrawl() {
+  const r = crawlState.result, box = $('#c-result');
+  if (!r) { box.replaceChildren(); $('#c-actions').hidden = true; return; }
+  if (!r.pages.length) { box.replaceChildren(el('p', { class: 'empty' }, t('c.none'))); $('#c-actions').hidden = true; return; }
+  box.replaceChildren(...r.pages.map(pg => {
+    const sel = crawlState.sel.get(pg.url);
+    const count = el('span', { class: 'status' }, t('c.count', sel.size, pg.images.length));
+    const tiles = pg.images.map(im => {
+      const b = el('button', { class: 'tile' + (sel.has(im) ? ' on' : ''), tip: t('tip.tile'), 'aria-pressed': String(sel.has(im)) },
+        el('img', { src: viaProxy(im, pg.url), alt: '', loading: 'lazy', onerror: e => e.target.closest('.tile').remove() }));
+      b.onclick = () => { sel.has(im) ? sel.delete(im) : sel.add(im); b.classList.toggle('on'); b.setAttribute('aria-pressed', String(sel.has(im))); count.textContent = t('c.count', sel.size, pg.images.length); updateClassifyBtn(); };
+      return b;
+    });
+    const all = btn(t('c.all'), t('tip.cAll'), () => { pg.images.forEach(i => sel.add(i)); renderCrawl(); }, 'small');
+    const none = btn(t('c.nothing'), t('tip.cAll'), () => { sel.clear(); renderCrawl(); }, 'small');
+    return el('div', { class: 'group' }, el('div', { class: 'group-head' }, el('strong', {}, pg.title || pg.url), count, all, none), urlLine(pg.url), el('div', { class: 'tiles' }, tiles));
+  }));
+  $('#c-actions').hidden = false;
+  updateClassifyBtn();
+}
+const chosenPages = () => (crawlState.result ? crawlState.result.pages.filter(p => crawlState.sel.get(p.url).size) : []);
+function updateClassifyBtn() { const n = chosenPages().length; $('#c-classify').textContent = t('c.classify', n); $('#c-classify').disabled = !n; }
+async function startCrawl() {
+  const st = $('#c-status');
+  prefs.scope = readScope(); savePrefs();
+  st.textContent = t('c.started');
+  try { await api('/api/crawl', { scope: prefs.scope }); } catch (e) { st.textContent = e.message; return; }
+  $('#c-go').disabled = true; $('#c-stop').hidden = false;
+  crawlState.result = null; renderCrawl();
+  for (;;) {
+    await new Promise(r => setTimeout(r, 800));
+    const j = await api('/api/crawl');
+    if (j.progress) st.textContent = t('c.doing', j.progress.pages, j.progress.images);
+    if (j.running) continue;
+    $('#c-go').disabled = false; $('#c-stop').hidden = true;
+    if (j.error) { st.textContent = j.error; return; }
+    const r = j.result;
+    crawlState.result = r;
+    crawlState.sel = new Map(r.pages.map(p => [p.url, new Set(p.images.slice(0, GROUP_MAX))]));
+    st.textContent = r.visited ? t('c.done', r.visited, r.images, r.pages.length, r.skipped.robots)
+      : r.skipped.errors ? t('c.blocked', r.skipped.errors, r.skipped.firstError) : r.skipped.robots ? t('c.robots', r.skipped.robots) : t('c.none');
+    renderCrawl();
+    return;
+  }
+}
+async function classifyChosen() {
+  const st = $('#c-cstatus');
+  if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
+  const pages = chosenPages();
+  $('#c-classify').disabled = true;
+  let ok = 0; const errs = [];
+  for (const [i, pg] of pages.entries()) {
+    st.textContent = t('c.classifying', i + 1, pages.length);
+    try { state.pending.push({ item: (await api('/api/classify-group', { page: { url: pg.url, title: pg.title, images: [...crawlState.sel.get(pg.url)].slice(0, GROUP_MAX) } })).item }); ok++; render(); }
+    catch (e) { errs.push(`${pg.url} → ${e.message}`); }
+  }
+  st.textContent = t('c.classified', ok, pages.length);
+  if (errs.length) st.append(el('div', { class: 'err' }, errs.map(l => el('div', {}, l))));
+  updateClassifyBtn();
+}
+$('#c-go').onclick = startCrawl;
+$('#c-stop').onclick = () => api('/api/crawl/stop', {});
+$('#c-classify').onclick = classifyChosen;
+loadScope();
+
+/* ---------- 내 그림 파일 ---------- */
+// 긴 변 1568px 로 줄여 보낸다 (Claude가 어차피 줄이는 크기: 토큰·전송 절약)
+function shrinkFile(f) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1568 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const d = c.toDataURL('image/jpeg', 0.88);
+      ok({ preview: d, image: { media_type: 'image/jpeg', data: d.split(',')[1] } });
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error(f.name)); };
+    im.src = url;
+  });
+}
+async function classifyFiles(files) {
+  files = [...files].filter(f => /^image\/(jpeg|png|gif|webp)$/.test(f.type));
+  if (!files.length) return;
+  const st = $('#f-status');
+  if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
+  const groups = $('#f-group').checked ? [files.slice(0, GROUP_MAX)] : files.map(f => [f]);
+  let ok = 0; const errs = [];
+  for (const [i, g] of groups.entries()) {
+    st.textContent = t('file.doing', i + 1, groups.length);
+    try {
+      const shrunk = await Promise.all(g.map(shrinkFile));
+      const body = { names: g.map(f => f.name), images: shrunk.map(s => s.image) };
+      const redo = async () => (await api('/api/classify-files', body)).item;
+      state.pending.push({ item: await redo(), preview: shrunk[0].preview, redo }); ok++; render();
+    } catch (e) { errs.push(`${g.map(f => f.name).join(', ')} → ${e.message}`); }
+  }
+  st.textContent = t('file.done', ok, groups.length);
+  if (errs.length) st.append(el('div', { class: 'err' }, errs.map(l => el('div', {}, l))));
+}
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); classifyFiles(e.dataTransfer.files); });
+document.addEventListener('paste', e => { if (e.target.closest && e.target.closest('input, textarea')) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); classifyFiles(fs); } });
+$('#f-files').onchange = e => { classifyFiles(e.target.files); e.target.value = ''; };
+// 창 아무 데나 떨어뜨려도 그 파일이 열리지 않게
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+$('#b-run').onclick = run;
+$('#b-key').onclick = () => { $('#keybox').hidden = !$('#keybox').hidden; };
+const setConn = d => { Object.assign(state, d); render(); };
+$('#k-save').onclick = async () => { setConn(await api('/api/key', { key: $('#k-in').value })); $('#k-in').value = ''; $('#keybox').hidden = state.via !== 'none'; };
+$('#k-clear').onclick = async () => setConn(await api('/api/key', { key: '' }));
+$('#s-login').onclick = async () => { try { setConn(await api('/api/login', {})); $('#run-status').textContent = t('sub.opened'); } catch (e) { $('#run-status').textContent = e.message; } };
+$('#s-check').onclick = async () => { setConn(await api('/api/conn')); $('#run-status').textContent = state.loggedIn ? '' : t('sub.notyet'); if (state.via !== 'none') $('#keybox').hidden = true; };
+$('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); render(); renderCrawl(); };
+$('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); hideTip(); };
+$('#f-genre').onchange = render; $('#f-text').oninput = render;
+
+api('/api/state').then(d => { Object.assign(state, d); if (state.via === 'none') $('#keybox').hidden = false; render(); }).catch(e => { $('#run-status').textContent = e.message; });
+</script>
+</body>
+</html>

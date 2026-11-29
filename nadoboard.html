@@ -105,6 +105,11 @@ dialog h3{margin:0 0 12px;font-size:16px}
 .pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #syn-dlg{width:min(760px,94vw);max-height:92vh;overflow:auto}
 .syn-desc{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+#fb-dlg{width:min(520px,94vw)}
+#fb-kinds{margin-bottom:10px}
+#fb-text{min-height:140px}
+a.btnlike{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--soft);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
+a.btnlike[hidden]{display:none}
 .syn-label{font-size:13px;font-weight:700;margin:12px 0 6px;display:block}
 .syn-sub{font-weight:400;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -205,6 +210,7 @@ body.drawing{overflow:hidden}
   <button id="b-text" class="hm" data-i18n="btn.text" data-tip-key="tip.text"></button>
   <button id="b-copy" class="hm" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
   <button id="b-prefs" class="hm" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+  <button id="b-fb" class="hm" data-i18n="btn.fb" data-tip-key="tip.fb"></button>
 </header>
 <div class="layout">
 <main>
@@ -339,6 +345,19 @@ body.drawing{overflow:hidden}
     <button id="check-close" data-i18n="btn.close" data-tip-key="tip.dlgClose"></button>
   </div>
 </dialog>
+<dialog id="fb-dlg">
+  <h3 data-i18n="fb.h"></h3>
+  <p class="syn-desc" data-i18n="fb.desc"></p>
+  <div id="fb-kinds" class="chips"></div>
+  <textarea id="fb-text" class="box-ta" maxlength="4000" data-i18n-ph="fb.ph"></textarea>
+  <div class="syn-actions"><div id="fb-status" class="ai-status" aria-live="polite"></div></div>
+  <div class="syn-actions">
+    <a id="fb-gh" class="btnlike" hidden target="_blank" rel="noopener" data-i18n="btn.fbGh" data-tip-key="tip.fbGh"></a>
+    <span style="flex:1"></span>
+    <button id="fb-close" data-i18n="btn.close" data-tip-key="tip.fbClose"></button>
+    <button id="fb-send" class="primary" data-i18n="btn.fbSend" data-tip-key="tip.fbSend"></button>
+  </div>
+</dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -390,6 +409,19 @@ const I18N = {
     'tip.text': '파일 내용 보기\n오른쪽에 저장될 텍스트를 그대로 보여 줘요. AI가 읽는 내용과 똑같아요. 표에 쓰는 대로 바로 바뀌어요. 한 번 더 누르면 닫혀요.',
     'tip.copy': 'AI용 복사\n작품 설정과 대본을 텍스트로 복사해요. Claude 같은 AI 채팅에 붙여넣으면 바로 이해해요. 그림은 assets 폴더에서 따로 올려 주세요.',
     'tip.prefs': '설정\n버튼 말풍선 켜기·끄기, 화면 언어(한국어/English)를 바꿀 수 있어요.',
+    'btn.fb': '💬 의견 보내기',
+    'tip.fb': '의견 보내기\n불편한 점, 바라는 기능, 좋은 점을 만든 사람에게 바로 보내요. 이름이나 이메일은 함께 보내지 않아요.',
+    'fb.h': '의견 보내기', 'fb.desc': '나도보드를 쓰면서 느낀 점을 자유롭게 적어 주세요. 이름·이메일은 저장하지 않아요.',
+    'fb.k.bad': '불편한 점', 'fb.k.want': '바라는 기능', 'fb.k.good': '좋은 점', 'fb.k.etc': '기타',
+    'tip.fbKind': '의견 종류\n어떤 의견인지 골라요. 고른 종류가 의견 앞에 붙어요.',
+    'fb.ph': '예: 컷을 옮길 때 끌어서 놓고 싶어요',
+    'btn.fbSend': '보내기', 'tip.fbSend': '보내기\n적은 의견을 만든 사람에게 보내요.',
+    'tip.fbClose': '닫기\n이 창을 닫아요. 적던 글은 남아 있어요.',
+    'btn.fbGh': 'GitHub에 남기기', 'tip.fbGh': 'GitHub에 남기기\nGitHub 이슈 쓰기 화면을 새 창으로 열어요. 적은 글이 미리 채워져 있어요. GitHub 계정이 있어야 해요.',
+    'fb.empty': '의견을 먼저 적어 주세요', 'fb.sending': '보내는 중…', 'fb.thanks': '고맙습니다! 전달됐어요',
+    'fb.readonly': '이 화면은 보기 전용이라 의견을 저장할 수 없어요. 아래 [GitHub에 남기기]로 보내 주세요.',
+    'fb.fail': '보내지 못했어요 ({msg}). 아래 [GitHub에 남기기]로 보내 주세요.',
+    'fb.gh': 'GitHub 이슈 쓰기 화면을 새 창으로 열었어요. [Submit new issue]를 누르면 전달돼요. GitHub 계정이 필요해요. 창이 안 열렸으면 아래 [GitHub에 남기기]를 누르세요.',
     'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 한 번 더 누르면 접혀요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
@@ -577,6 +609,19 @@ const I18N = {
     'tip.text': 'View file text\nShows the exact text that will be saved, on the right. It is exactly what the AI reads. It updates as you type in the table. Click again to close.',
     'tip.copy': 'Copy for AI\nCopies the work settings and script as text. Paste it into an AI chat such as Claude and it understands right away. Upload images from the assets folder separately.',
     'tip.prefs': 'Settings\nTurn button tooltips on or off, and change the screen language (한국어/English).',
+    'btn.fb': '💬 Send feedback',
+    'tip.fb': 'Send feedback\nSend inconveniences, wished features, and things you like straight to the maker. Your name and email are not sent.',
+    'fb.h': 'Send feedback', 'fb.desc': 'Freely write what you felt while using NadoBoard. Names and emails are not saved.',
+    'fb.k.bad': 'Inconvenience', 'fb.k.want': 'Wished feature', 'fb.k.good': 'Good point', 'fb.k.etc': 'Other',
+    'tip.fbKind': 'Feedback type\nPick what kind of feedback this is. The type is put in front of your feedback.',
+    'fb.ph': 'e.g. I want to drag and drop cuts to move them',
+    'btn.fbSend': 'Send', 'tip.fbSend': 'Send\nSends your feedback to the maker.',
+    'tip.fbClose': 'Close\nCloses this window. What you were writing stays.',
+    'btn.fbGh': 'Leave it on GitHub', 'tip.fbGh': 'Leave it on GitHub\nOpens the GitHub new issue page in a new window, filled in with what you wrote. You need a GitHub account.',
+    'fb.empty': 'Please write your feedback first', 'fb.sending': 'Sending…', 'fb.thanks': 'Thank you! It was delivered',
+    'fb.readonly': 'This screen is view-only, so feedback cannot be saved. Please send it with [Leave it on GitHub] below.',
+    'fb.fail': 'Could not send it ({msg}). Please send it with [Leave it on GitHub] below.',
+    'fb.gh': 'Opened the GitHub new issue page in a new window. Press [Submit new issue] to deliver it. You need a GitHub account. If no window opened, press [Leave it on GitHub] below.',
     'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Click again to fold.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
@@ -2323,6 +2368,67 @@ $('#b-setting').onclick = e => { const s = $('#setting'); s.hidden = !s.hidden; 
 $('#b-text').onclick = e => { const tv = $('#textview'); tv.hidden = !tv.hidden; e.currentTarget.classList.toggle('on', !tv.hidden); refreshText(); };
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
 $('#b-prefs').onclick = () => { hideTip(); $('#prefs').showModal(); };
+
+/* ---------- 의견 보내기 ----------
+   아티팩트 안: db의 feedback/<사람 id>/items 에 저장 (각자 자기 것만 쓰고, 주인만 모두 읽음)
+   아티팩트 밖이거나 저장할 수 없으면: GitHub 이슈 쓰기 화면 */
+const FB_KINDS = ['bad', 'want', 'good', 'etc'];
+const FB_ISSUE = 'https://github.com/atr2023korea-creator/nadoboard/issues/new';
+let fbKind = 'bad', fbBusy = false;
+function fbIssueUrl(kind, text) {
+  const tag = `[${t('fb.k.' + kind)}]`, first = text.split('\n')[0].slice(0, 60);
+  const body = `${tag}\n\n${text}\n\n---\nnadoboard ${VERSION} · ${prefs.lang} · ${innerWidth}px`;
+  return `${FB_ISSUE}?title=${encodeURIComponent(tag + ' ' + first)}&body=${encodeURIComponent(body)}`;
+}
+async function fbStore() { // { db, uid } 또는 null
+  if (!window.claude?.use) return null;
+  try {
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const uid = db && user ? await user.id() : null;
+    return uid ? { db, uid } : null;
+  } catch { return null; }
+}
+function renderFbKinds() {
+  $('#fb-kinds').replaceChildren(...FB_KINDS.map(k => {
+    const b = btn(t('fb.k.' + k), t('tip.fbKind'), () => { fbKind = k; renderFbKinds(); }, 'chip' + (k === fbKind ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(k === fbKind));
+    return b;
+  }));
+}
+function fbSay(msg, gh) {
+  $('#fb-status').textContent = msg;
+  const a = $('#fb-gh');
+  a.hidden = !gh;
+  if (gh) a.href = fbIssueUrl(fbKind, $('#fb-text').value.trim());
+}
+function openFb() {
+  hideTip(); renderFbKinds(); fbSay('', false);
+  $('#fb-dlg').showModal(); $('#fb-text').focus();
+}
+async function sendFb() {
+  if (fbBusy) return;
+  const text = $('#fb-text').value.trim();
+  if (!text) { fbSay(t('fb.empty'), false); $('#fb-text').focus(); return; }
+  fbBusy = true; $('#fb-send').disabled = true; fbSay(t('fb.sending'), false);
+  try {
+    const st = await fbStore();
+    if (!st) { fbSay(t('fb.gh'), true); window.open(fbIssueUrl(fbKind, text), '_blank', 'noopener'); return; }
+    const me = st.db.doc('feedback/' + st.uid);
+    try {
+      await me.collection('items').add({ kind: fbKind, text, lang: prefs.lang, ua: `${innerWidth}x${innerHeight}`, at: Date.now(), ver: VERSION });
+      const snap = await me.get().catch(() => null);
+      await me.set({ last: Date.now(), n: (Number(snap?.exists && snap.data()?.n) || 0) + 1 }).catch(() => { });
+    } catch (e) {
+      fbSay(e?.code === 'invalid_argument' ? t('fb.readonly') : t('fb.fail', { msg: e?.code || e?.message || '' }), true);
+      return;
+    }
+    $('#fb-text').value = '';
+    fbSay(t('fb.thanks'), false);
+  } finally { fbBusy = false; $('#fb-send').disabled = false; }
+}
+$('#b-fb').onclick = openFb;
+$('#fb-send').onclick = sendFb;
+$('#fb-close').onclick = () => $('#fb-dlg').close();
 $('#b-draw-close').onclick = async () => { if (await ask(t('confirm.drawClose'))) closeDraw(); };
 $('#b-tv-close').onclick = () => { $('#textview').hidden = true; $('#b-text').classList.remove('on'); };
 // 휴대폰 모드: 헤더 버튼을 "메뉴" 하나로 접는다. 메뉴 항목을 누르면 다시 접힌다

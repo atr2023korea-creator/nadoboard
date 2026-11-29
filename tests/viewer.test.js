@@ -112,7 +112,68 @@ setTimeout(async () => {
   ok(JSON.parse(w.localStorage.getItem('nadoviewer-prefs')).lang === 'en', '설정은 이 브라우저에 저장');
   $('#p-lang').value = 'ko'; $('#p-lang').dispatchEvent(new w.Event('change'));
 
-  // 8. .ndc 하나만 열기, 잘못된 파일
+  // 8. 간단 편집: 대사 고치기 (고친 칸만 바뀌고 나머지 글은 그대로)
+  run('showEp(0)');
+  ok(!$('#b-edit').hidden && $('#b-save').hidden, '작품을 열면 [편집] 버튼, 고친 게 없으면 [저장]은 숨김');
+  $('#b-edit').click();
+  ok(w.document.body.classList.contains('editing') && $('#b-edit').getAttribute('aria-pressed') === 'true', '[편집]을 누르면 편집 모드');
+  const tools = $$('#strip .cut-tools button');
+  ok(tools.length >= 5 && tools.every(b => b.dataset.tip), '컷마다 [대사 고치기] (말풍선 있음)');
+  const ep1 = () => run('work.eps[0]');
+  const before = ep1().text;
+  $$('#strip .cut')[1].querySelector('.cut-tools button').click();
+  ok($('#edit-dlg').open && $('#edit-ta').value === '나레이션: 처음은 언제나 빈 칸이다.' && $('#edit-h').textContent.includes('1-2'), '대사 고치기 창: 지금 대사가 들어 있음');
+  $('#edit-ta').value = '나레이션: 처음은 언제나 하얀 칸이다.\n# 제목처럼 보이는 줄';
+  $('#edit-ok').click();
+  const after = ep1().text;
+  ok(!$('#edit-dlg').open && $$('#strip .cut')[1].querySelector('.narr').textContent === '처음은 언제나 하얀 칸이다.', '고치면 화면에 바로 보임');
+  ok(after.includes('#### 대사\n나레이션: 처음은 언제나 하얀 칸이다.\n\\# 제목처럼 보이는 줄\n\n### #1-3'), '파일에는 대사 칸만 바뀜 (# 줄은 \\로 보호)');
+  ok(after.replace(/#### 대사\n나레이션[^\n]*\n\\#[^\n]*\n/, '') === before.replace(/#### 대사\n나레이션: 처음은 언제나 빈 칸이다.\n/, ''), '다른 줄은 한 글자도 안 바뀜');
+  ok(!$('#b-save').hidden && ep1().dirty, '고치면 [저장]이 나타남');
+  // 대사 없던 컷(#2-1)에 넣기: 칸 순서대로 연출 의도 뒤
+  run(`setDialogue(work.eps[0], 1, 0, '민수: 음냐...')`);
+  ok(ep1().text.includes('### #2-1\n#### 장면\n창밖이 밝다. 책상에 엎드려 잠든 민수.\n#### 연출 의도\n따뜻한 마무리\n#### 대사\n민수: 음냐...\n\n### #2-2'), '대사 칸이 없던 컷: 칸 순서에 맞는 자리에 새로 넣음');
+  // #1-1은 대사 뒤에 레퍼런스·프롬프트가 있음: 대사를 다 지우면 칸째 없어지고 나머지는 그대로
+  run(`setDialogue(work.eps[0], 0, 0, '')`);
+  const t11 = ep1().text;
+  ok(!/#### 대사\n민수\(속마음\)/.test(t11) && t11.includes('차가운 방 + 따뜻한 모니터 빛\n#### 레퍼런스\n- 분위기:') && t11.includes('#### 프롬프트\nwebtoon panel'), '대사를 다 지우면 칸째 지우고 레퍼런스·프롬프트는 그대로');
+  ok(!$$('#strip .cut')[0].querySelector('.lines'), '화면에서도 말풍선이 사라짐');
+
+  // 9. 그림 고르기 (3화: 콘티 + 결과 2개)
+  run('showEp(2)');
+  const pickB = $$('#strip .cut .cut-tools button')[1];
+  ok(pickB && pickB.textContent === '그림 고르기 (3)' && !!pickB.dataset.tip, '그림 후보가 여럿이면 [그림 고르기 (3)]');
+  pickB.click();
+  const cands = $$('#pick-list .cand');
+  ok($('#pick-dlg').open && cands.length === 3 && cands[2].classList.contains('on') && cands.every(b => b.dataset.tip), '후보 3개 (콘티, 결과 1, 결과 2), 지금 그림 표시, 말풍선');
+  cands[1].click();
+  const ep3t = run('work.eps[2].text');
+  ok(ep3t.includes('- 채택: ![후보](assets/3화_후보.png)\n- ![](assets/3화_1-1_결과.png)'), '결과 1을 고르면 그 줄에 "채택:", 다른 줄의 채택은 뗌');
+  ok(!!$('#strip .cut .panel.empty') && !$('#strip .cut img'), '화면 그림이 바뀜 (결과 1 그림 파일은 폴더에 없어 빈 칸)');
+  run(`adoptImage(work.eps[2], 0, 0, null)`);
+  ok(!/채택/.test(run('work.eps[2].text')) && run(`cutImage(work.eps[2].doc.scenes[0].cuts[0])`) === 'assets/1화_1-1_콘티.svg', '콘티를 고르면 채택을 모두 떼고 콘티를 보여 줌');
+
+  // 10. 저장: 폴더 없이 열었으면 고친 .ndc 내려받기 (줄바꿈 방식 유지)
+  const saved = [];
+  run('downloadFile = (n, t) => window.__saved.push([n, t])'); w.__saved = saved;
+  await run('saveAll()');
+  ok(saved.map(s => s[0]).join(',') === '나도웹툰_1화.ndc,나도웹툰_3화.ndc' && saved[0][1] === ep1().text, '고친 화만 내려받기');
+  ok($('#b-save').hidden && !ep1().dirty && $('#toast').textContent.includes('내려받았어요'), '저장하면 [저장] 숨김, 안내');
+  // 폴더로 열었을 때: 그 자리에 저장 + .nado-backup/에 이전 내용
+  const disk = {};
+  const mkDir = pre => ({
+    async getDirectoryHandle(n) { return mkDir(pre + n + '/'); },
+    async getFileHandle(n) { return { async createWritable() { let buf = ''; return { async write(x) { buf += x; }, async close() { disk[pre + n] = buf; } }; } }; },
+  });
+  w.__dir = mkDir('');
+  run(`work.dir = window.__dir; work.eps[1].crlf = true; setDialogue(work.eps[1], 0, 0, '민수: 저장 시험')`);
+  await run('saveAll()');
+  const bk = Object.keys(disk).find(k => k.startsWith('.nado-backup/'));
+  ok(disk['나도웹툰_2화.ndc']?.includes('민수: 저장 시험\r\n') && bk && bk.endsWith('_나도웹툰_2화.ndc') && !disk[bk].includes('저장 시험'), '폴더에 바로 저장, 이전 내용은 .nado-backup/에 (CRLF 파일은 CRLF로)');
+  $('#b-edit').click();
+  ok(!w.document.body.classList.contains('editing'), '[편집]을 다시 누르면 독자 화면');
+
+  // 11. .ndc 하나만 열기, 잘못된 파일
   ok(await run('openFiles')(new w.Map([['나도웹툰_2화.ndc', new w.Blob([fs.readFileSync(path.join(SAMPLE, '나도웹툰_2화.ndc'))])]])), '.ndc 하나만 열기');
   ok($('#ep-sel').hidden && $$('#strip .cut').length > 0, '화가 하나면 화 고르기를 숨김');
   ok(!(await run('openFiles')(new w.Map([['x.ndc', new w.Blob(['그냥 글'])]]))) && $('#toast').textContent.includes('.ndc'), '머리말 없는 파일은 안내만 하고 열지 않음');

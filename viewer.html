@@ -79,6 +79,18 @@ dialog h3{margin:0 0 14px;font-size:16px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .pref-row input[type=checkbox]{width:20px;height:20px;margin-top:2px}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
+dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.dlg-desc{font-size:13px;color:var(--muted);margin:-6px 0 10px}
+#edit-ta{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:10px;margin-bottom:12px;resize:vertical}
+#pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px;max-height:60vh;overflow:auto}
+.cand{display:flex;flex-direction:column;gap:6px;padding:6px;font-size:12px;text-align:center}
+.cand img{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
+.cand-miss{height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.cand.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cut-tools{display:none;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
+body.editing .cut-tools{display:flex}
+body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
+#b-edit[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
 
@@ -94,6 +106,8 @@ dialog h3{margin:0 0 14px;font-size:16px}
 <header class="bar">
   <span class="title" id="w-title" data-i18n="app.name"></span>
   <select id="ep-sel" hidden data-tip-key="tip.ep" aria-label=""></select>
+  <button id="b-save" class="primary" hidden data-i18n="btn.save" data-tip-key="tip.save"></button>
+  <button id="b-edit" hidden aria-pressed="false" data-i18n="btn.edit" data-tip-key="tip.edit"></button>
   <button id="b-open" data-i18n="btn.open" data-tip-key="tip.open"></button>
   <button id="b-prefs" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
 </header>
@@ -121,6 +135,29 @@ dialog h3{margin:0 0 14px;font-size:16px}
   <label class="pref-row"><span style="flex:1"><span data-i18n="prefs.lang"></span><div class="desc" data-i18n="prefs.langDesc"></div></span>
     <select id="p-lang" data-tip-key="tip.p.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
   <div class="dlg-actions"><button id="prefs-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="open-dlg">
+  <h3 data-i18n="btn.open"></h3>
+  <div class="choices">
+    <button id="b-open-folder2" class="primary" data-i18n="btn.openFolder" data-tip-key="tip.openFolder"></button>
+    <button id="b-open-zip2" data-i18n="btn.openZip" data-tip-key="tip.openZip"></button>
+  </div>
+  <div class="dlg-actions"><button id="open-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
+</dialog>
+
+<dialog id="edit-dlg">
+  <h3 id="edit-h"></h3>
+  <p class="dlg-desc" data-i18n="edit.desc"></p>
+  <textarea id="edit-ta" rows="7" spellcheck="false" data-i18n-ph="edit.ph" data-tip-key="tip.editTa"></textarea>
+  <div class="dlg-actions"><button id="edit-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button><button id="edit-ok" class="primary" data-i18n="btn.apply" data-tip-key="tip.apply"></button></div>
+</dialog>
+
+<dialog id="pick-dlg">
+  <h3 id="pick-h"></h3>
+  <p class="dlg-desc" data-i18n="pick.desc"></p>
+  <div id="pick-list"></div>
+  <div class="dlg-actions"><button id="pick-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
 </dialog>
 
 <dialog id="picker">
@@ -168,6 +205,18 @@ const I18N = {
     'toast.opened': '{title} · {n}개 화를 열었어요',
     'toast.missing': '그림 {n}개를 찾지 못해 빈 칸으로 보여요',
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
+    'btn.edit': '편집', 'btn.save': '저장', 'btn.apply': '고치기', 'btn.editDlg': '대사 고치기', 'btn.pickImg': '그림 고르기 ({n})',
+    'tip.edit': '편집\n켜면 컷마다 [대사 고치기]·[그림 고르기]가 나와요. 다시 누르면 독자 화면으로 돌아가요.',
+    'tip.save': '저장 (Ctrl+S)\n고친 화를 저장해요. 크롬·엣지에서 폴더로 열었으면 그 자리에 저장하고 이전 내용은 .nado-backup 폴더에 남겨요. 그 밖에는 고친 .ndc 파일을 내려받아요.',
+    'tip.editDlg': '대사 고치기\n이 컷의 대사를 고쳐요. 한 줄에 하나, "이름: 대사". 다른 칸은 그대로예요.',
+    'tip.pickImg': '그림 고르기\n콘티와 결과 그림 중에서 이 컷에 쓸 그림을 골라요. 고른 결과 그림에 "채택"이 붙어요.',
+    'tip.editTa': '대사\n한 줄에 하나. "민수: 대사", "민수(속마음): …", "효과음: 쾅", "나레이션: …". 다 지우면 대사 칸이 없어져요.',
+    'tip.apply': '고치기\n고친 대사를 화면에 바로 보여 줘요. 파일에는 [저장]을 눌러야 들어가요.',
+    'tip.cand': '{label}\n누르면 이 그림을 이 컷에 써요.',
+    'edit.h': '#{id} 대사 고치기', 'edit.desc': '한 줄에 하나: 이름: 대사 · 효과음: … · 나레이션: …', 'edit.ph': '민수: 그래, 일단 해 보자.',
+    'pick.h': '#{id} 그림 고르기', 'pick.desc': '이 컷에 쓸 그림을 누르세요.', 'pick.sketch': '콘티', 'pick.result': '결과 {n}', 'pick.now': '지금 그림',
+    'toast.saved': '저장했어요: {names}', 'toast.downloaded': '고친 파일을 내려받았어요: {names} — 작품 폴더의 같은 파일과 바꾸세요',
+    'toast.saveFail': '저장하지 못했어요 {msg}', 'confirm.unsaved': '저장하지 않은 고친 내용이 있어요. 버리고 계속할까요?',
   },
   en: {
     'app.name': 'Nado Webtoon Viewer',
@@ -201,6 +250,18 @@ const I18N = {
     'toast.opened': '{title} · opened {n} episodes',
     'toast.missing': '{n} pictures were not found and are shown as empty panels',
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
+    'btn.edit': 'Edit', 'btn.save': 'Save', 'btn.apply': 'Apply', 'btn.editDlg': 'Edit dialogue', 'btn.pickImg': 'Choose picture ({n})',
+    'tip.edit': 'Edit\nWhen on, each cut shows [Edit dialogue] and [Choose picture]. Press again to go back to the reader view.',
+    'tip.save': 'Save (Ctrl+S)\nSaves the edited episodes. If you opened a folder in Chrome or Edge, saves in place and keeps the previous version in .nado-backup. Otherwise downloads the edited .ndc files.',
+    'tip.editDlg': 'Edit dialogue\nEdit this cut’s dialogue. One per line, "Name: line". Other fields stay the same.',
+    'tip.pickImg': 'Choose picture\nPick the picture for this cut from the storyboard and result pictures. The chosen result gets "Adopted".',
+    'tip.editTa': 'Dialogue\nOne per line: "Minsu: line", "Minsu (thought): …", "SFX: bang", "Narration: …". Clear it all to remove the dialogue field.',
+    'tip.apply': 'Apply\nShows the edited dialogue right away. Press [Save] to write it to the file.',
+    'tip.cand': '{label}\nPress to use this picture for this cut.',
+    'edit.h': 'Edit dialogue #{id}', 'edit.desc': 'One per line: Name: line · SFX: … · Narration: …', 'edit.ph': 'Minsu: Okay, let’s just try.',
+    'pick.h': 'Choose picture #{id}', 'pick.desc': 'Press the picture to use for this cut.', 'pick.sketch': 'Storyboard', 'pick.result': 'Result {n}', 'pick.now': 'current',
+    'toast.saved': 'Saved: {names}', 'toast.downloaded': 'Downloaded the edited files: {names} — replace the same files in your work folder',
+    'toast.saveFail': 'Could not save {msg}', 'confirm.unsaved': 'You have unsaved edits. Discard them and continue?',
   },
 };
 
@@ -225,6 +286,7 @@ function el(tag, attrs = {}, ...kids) {
 function applyI18n() {
   document.documentElement.lang = prefs.lang;
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
   for (const e of document.querySelectorAll('[data-tip-key]')) { e.dataset.tip = t(e.dataset.tipKey); if (!e.textContent.trim() || e.tagName === 'SELECT') e.setAttribute('aria-label', e.dataset.tip.split('\n')[0]); }
   document.title = work ? `${work.title} · ${t('app.name')}` : t('app.name');
   if (work) { $('#w-title').textContent = work.title || t('app.name'); fillEpSel(); renderEp(); }
@@ -269,38 +331,51 @@ function parseImgItem(l) {
   const im = IMG_MD_RE.exec(m[2].trim());
   return im && im.index === 0 ? { role: (m[1] || '').trim(), path: im[2] || im[3] } : null;
 }
+// 뷰어에서 고칠 때를 위해 컷과 칸의 줄 위치(전체 글 기준)도 적어 둔다: cut.at = [시작, 끝), cut.f[칸] = { h: 칸 제목 줄, e: 칸 끝 }
 function parseNdc(text) {
   text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const fm = frontMatter(text);
   if (!fm) throw new Error(t('toast.notNdc'));
-  const d = { title: fm.meta.title || '', episode: fm.meta.episode || '', scenes: [] };
-  let scene = null, cut = null, field = null, buf = [];
-  const done = () => {
+  const d = { title: fm.meta.title || '', episode: fm.meta.episode || '', lang: fm.meta.lang || '', scenes: [] };
+  const off = text.slice(0, text.length - fm.body.length).split('\n').length - 1;
+  let scene = null, cut = null, field = null, fh = 0, buf = [];
+  const done = i => {
+    if (cut) cut.at[1] = i;
     if (!cut || !field) return;
+    cut.f[field] = { h: fh, e: i };
     if (field === 'results') cut.results = buf.map(parseImgItem).filter(Boolean);
     else if (field === 'sketch') { const im = IMG_MD_RE.exec(buf.join('\n')); if (im) cut.sketch = im[2] || im[3]; }
     else cut[field] = unescBody(buf);
     field = null;
   };
-  for (const line of fm.body.split('\n')) {
+  fm.body.split('\n').forEach((line, bi) => {
+    const i = bi + off;
     let m;
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
-      done(); cut = null;
+      done(i); cut = null;
       scene = { heading: m[1].replace(/^(씬|scene)\s*\d*\s*[·:\-–]?\s*/i, ''), cuts: [] };
-      d.scenes.push(scene); continue;
+      d.scenes.push(scene); return;
     }
     if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) {
-      done();
+      done(i);
       if (!scene) { scene = { heading: '', cuts: [] }; d.scenes.push(scene); }
-      cut = { sketch: '', scene: '', intent: '', dialogue: '', results: [] }; scene.cuts.push(cut); continue;
+      cut = { sketch: '', scene: '', intent: '', dialogue: '', results: [], at: [i, i + 1], f: {}, order: [] }; scene.cuts.push(cut); return;
     }
-    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(); field = HEAD_KEY[m[1].toLowerCase()] || null; buf = []; continue; }
-    if (/^\s*<!--.*-->\s*$/.test(line)) continue;
+    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(i); field = HEAD_KEY[m[1].toLowerCase()] || null; fh = i; buf = []; cut.order.push([FIELD_ORDER(m[1]), i]); return; }
+    if (/^\s*<!--.*-->\s*$/.test(line)) return;
     if (field) buf.push(line);
-  }
-  done();
+  });
+  done(off + fm.body.split('\n').length);
   d.scenes = d.scenes.filter(s => s.cuts.length);
   return d;
+}
+// 칸 순서 (NDC-SPEC): 콘티 → 장면 → 연출 의도 → 대사 → 레퍼런스 → 프롬프트 → 결과. 모르는 칸은 맨 뒤
+const ORDER_KEYS = ['sketch', 'scene', 'intent', 'dialogue', 'refs', 'prompt', 'results'];
+function FIELD_ORDER(head) {
+  const h = head.toLowerCase();
+  const k = HEAD_KEY[h] || ({ '레퍼런스': 'refs', 'references': 'refs', 'reference': 'refs', '프롬프트': 'prompt', 'prompt': 'prompt' })[h];
+  const i = ORDER_KEYS.indexOf(k);
+  return i < 0 ? 99 : i;
 }
 
 /* ================= 보여 줄 것 고르기 ================= */
@@ -347,7 +422,12 @@ async function openFiles(map) {
   if (!names.length) { toast(t('toast.noFiles')); return false; }
   const eps = [];
   let err = '';
-  for (const name of names) { try { eps.push({ name, doc: parseNdc(await readText(map.get(name))) }); } catch (e) { err = e.message; } }
+  for (const name of names) {
+    try {
+      const raw = (await readText(map.get(name))).replace(/^﻿/, ''), text = raw.replace(/\r\n?/g, '\n');
+      eps.push({ name, text, orig: text, crlf: raw.includes('\r\n'), doc: parseNdc(text) });
+    } catch (e) { err = e.message; }
+  }
   if (!eps.length) { toast(err || t('toast.noFiles')); return false; }
   eps.sort((a, b) => (epNum(a.doc) - epNum(b.doc)) || a.name.localeCompare(b.name, 'ko', { numeric: true }));
   const sf = SETTING_FILES.find(f => map.has(f));
@@ -355,8 +435,9 @@ async function openFiles(map) {
   if (!title && sf) title = frontMatter((await readText(map.get(sf))).replace(/\r\n?/g, '\n'))?.meta.title || '';
   for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u);
   urls.clear();
-  work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map };
-  $('#start').hidden = true; $('#strip').hidden = false; $('#ep-sel').hidden = eps.length < 2;
+  work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map, dir: null };
+  updateSaveBtn();
+  $('#start').hidden = true; $('#strip').hidden = false; $('#b-edit').hidden = false; $('#ep-sel').hidden = eps.length < 2;
   $('#w-title').textContent = work.title;
   document.title = `${work.title} · ${t('app.name')}`;
   fillEpSel();
@@ -382,7 +463,25 @@ function loadZipLib() {
     document.head.append(sc);
   }));
 }
+// 크롬·엣지: 폴더를 직접 열어 고친 화를 그 자리에 저장. 다른 브라우저는 폴더 고르기 입력으로 읽기만
+function canFolder() { return !!window.showDirectoryPicker && !window.claude; }
+async function readDir(h, pre = '', map = new Map()) {
+  for await (const [n, c] of h.entries()) {
+    if (n.startsWith('.')) continue;   // .nado-backup 등은 읽지 않는다
+    if (c.kind === 'file') map.set(pre + n, await c.getFile());
+    else await readDir(c, pre + n + '/', map);
+  }
+  return map;
+}
+async function openFolder() {
+  if (!(await leaveOk())) return;
+  if (!canFolder()) return $('#folder-in').click();
+  let d;
+  try { d = await showDirectoryPicker({ id: 'nadoviewer', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
+  if (await openFiles(await readDir(d))) work.dir = d;
+}
 async function openPicked(file) {
+  if (!(await leaveOk())) return false;
   if (FILE_RE.test(file.name)) return openFiles(new Map([[file.name, file]]));
   try {
     const z = await (await loadZipLib()).loadAsync(file);
@@ -390,6 +489,112 @@ async function openPicked(file) {
     for (const e of Object.values(z.files)) if (!e.dir && !e.name.startsWith('__MACOSX/')) entries.push([e.name, await e.async('blob')]);
     return openFiles(stripTop(entries));
   } catch (e) { toast(t('toast.zipFail', { msg: e.message })); return false; }
+}
+
+/* ================= 간단 편집: 고친 칸의 줄만 바꾸고 나머지 글은 그대로 둔다 ================= */
+function escBody(s) { return s.split('\n').map(l => /^\s*(#|<!--|---|\\)/.test(l) ? '\\' + l : l).join('\n').replace(/\s+$/, ''); }
+const ADOPT_RE = /^(채택|adopted|chosen|final)$/i;
+const isEn = ep => ep.doc.lang === 'en';
+const dirtyEps = () => work ? work.eps.filter(e => e.dirty) : [];
+function lastFilled(lines, from, to) { while (to > from && !lines[to - 1].trim()) to--; return to; }
+function commitEdit(ep, lines) {
+  ep.text = lines.join('\n');
+  ep.doc = parseNdc(ep.text);
+  ep.dirty = ep.text !== ep.orig;
+  updateSaveBtn();
+  const y = scrollY; renderEp(); scrollTo(0, y);
+}
+// 대사 칸을 바꾼다. 비우면 칸을 제목째 지우고, 없던 칸은 칸 순서에 맞는 자리에 넣는다
+function setDialogue(ep, si, ci, value) {
+  const cut = ep.doc.scenes[si].cuts[ci], lines = ep.text.split('\n');
+  const body = value.trim() ? escBody(value.replace(/\r\n?/g, '\n')).split('\n') : [];
+  const f = cut.f.dialogue;
+  if (f) {
+    const end = lastFilled(lines, f.h + 1, f.e);
+    if (body.length) lines.splice(f.h + 1, end - f.h - 1, ...body);
+    else lines.splice(f.h, end - f.h);
+  } else if (body.length) {
+    const next = cut.order.find(([o]) => o > ORDER_KEYS.indexOf('dialogue'));
+    const at = next ? next[1] : lastFilled(lines, cut.at[0] + 1, cut.at[1]);
+    lines.splice(at, 0, `#### ${isEn(ep) ? 'Dialogue' : '대사'}`, ...body);
+  } else return;
+  commitEdit(ep, lines);
+}
+// 컷에 쓸 그림을 고른다: 결과 그림이면 그 줄에 "채택:"을 붙이고 다른 채택은 뗀다. 콘티를 고르면 채택을 모두 뗀다
+function adoptImage(ep, si, ci, path) {
+  const cut = ep.doc.scenes[si].cuts[ci], f = cut.f.results;
+  if (!f) return;
+  const lines = ep.text.split('\n'), word = isEn(ep) ? 'Adopted' : '채택';
+  for (let i = f.h + 1; i < f.e; i++) {
+    const m = /^(\s*[-*]\s+)(?:([^:：\n]{1,20}?)\s*[:：]\s+)?(.+)$/.exec(lines[i]); if (!m) continue;
+    const im = IMG_MD_RE.exec(m[3]); if (!im || im.index !== 0) continue;
+    const role = (m[2] || '').trim(), mine = (im[2] || im[3]) === path;
+    if (mine) lines[i] = `${m[1]}${word}: ${m[3]}`;
+    else if (ADOPT_RE.test(role)) lines[i] = m[1] + m[3];
+  }
+  commitEdit(ep, lines);
+}
+// 고를 수 있는 그림: 콘티 + 결과 그림들
+function candidates(cut) {
+  const list = [];
+  if (cut.sketch) list.push({ path: cut.sketch, label: t('pick.sketch') });
+  cut.results.forEach((r, i) => { if (r.path !== cut.sketch) list.push({ path: r.path, label: t('pick.result', { n: i + 1 }) + (r.role && !ADOPT_RE.test(r.role) ? ` (${r.role})` : '') }); });
+  return list;
+}
+function updateSaveBtn() { const n = dirtyEps().length; $('#b-save').hidden = !n; document.body.classList.toggle('dirty', !!n); }
+
+/* ================= 저장 ================= */
+function downloadFile(name, text) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown' })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function writeDir(dir, name, text) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
+// 폴더로 열었으면 그 자리에 저장 (덮어쓰기 전 .nado-backup/에 이전 내용, 커넥터와 같은 규칙). 아니면 고친 .ndc를 내려받기
+async function saveAll() {
+  const eps = dirtyEps();
+  if (!eps.length) return;
+  try {
+    for (const ep of eps) {
+      const out = ep.crlf ? ep.text.replace(/\n/g, '\r\n') : ep.text;
+      if (work.dir) {
+        const bdir = await work.dir.getDirectoryHandle('.nado-backup', { create: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        await writeDir(bdir, `${stamp}_${ep.name}`, ep.crlf ? ep.orig.replace(/\n/g, '\r\n') : ep.orig);
+        await writeDir(work.dir, ep.name, out);
+      } else downloadFile(ep.name, out);
+      ep.orig = ep.text; ep.dirty = false;
+    }
+    updateSaveBtn();
+    toast(t(work.dir ? 'toast.saved' : 'toast.downloaded', { names: eps.map(e => e.name).join(', ') }));
+  } catch (e) { toast(t('toast.saveFail', { msg: e.message })); }
+}
+async function leaveOk() { return !dirtyEps().length || window.confirm(t('confirm.unsaved')); }
+addEventListener('beforeunload', e => { if (dirtyEps().length) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ================= 편집 창 ================= */
+function editDialogue(si, ci) {
+  const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci];
+  $('#edit-h').textContent = t('edit.h', { id: `${si + 1}-${ci + 1}` });
+  $('#edit-ta').value = cut.dialogue;
+  $('#edit-ok').onclick = () => { $('#edit-dlg').close(); if ($('#edit-ta').value !== cut.dialogue) setDialogue(ep, si, ci, $('#edit-ta').value); };
+  $('#edit-dlg').showModal(); $('#edit-ta').focus();
+}
+function pickImage(si, ci) {
+  const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci], now = cutImage(cut);
+  $('#pick-h').textContent = t('pick.h', { id: `${si + 1}-${ci + 1}` });
+  $('#pick-list').replaceChildren(...candidates(cut).map(c => {
+    const src = srcOf(c.path);
+    const b = el('button', { type: 'button', class: 'cand' + (c.path === now ? ' on' : ''), 'data-tip': t('tip.cand', { label: c.label }) },
+      src ? el('img', { src, alt: c.label }) : el('span', { class: 'cand-miss' }, t('cut.noImg')),
+      el('span', {}, c.label + (c.path === now ? ' · ' + t('pick.now') : '')));
+    b.onclick = () => {
+      $('#pick-dlg').close();
+      if (c.path === now) return;
+      if (c.path === cut.sketch && !cut.results.some(r => r.path === c.path)) adoptImage(ep, si, ci, null); else adoptImage(ep, si, ci, c.path);
+    };
+    return b;
+  }));
+  $('#pick-dlg').showModal();
 }
 
 /* ================= 그리기 ================= */
@@ -416,21 +621,25 @@ function renderLines(text) {
   }
   return box.children.length ? box : null;
 }
-function renderCut(c, id) {
+function renderCut(c, si, ci) {
+  const id = `${si + 1}-${ci + 1}`;
   const path = cutImage(c), src = srcOf(path);
   const panel = el('div', { class: 'panel' + (src ? '' : ' empty') });
   if (src) panel.append(el('img', { src, alt: c.scene || id, loading: 'lazy', decoding: 'async' }));
   else panel.append(el('span', { class: 'note' }, t('cut.noImg')), c.scene ? el('div', { class: 'desc' }, c.scene) : null);
-  return el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, c.dialogue.trim() ? renderLines(c.dialogue) : null);
+  const tools = el('div', { class: 'cut-tools' }, navBtn('btn.editDlg', 'tip.editDlg', () => editDialogue(si, ci)));
+  const n = candidates(c).length;
+  if (n > 1) tools.append(navBtn('btn.pickImg', 'tip.pickImg', () => pickImage(si, ci), '', { n }));
+  return el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, c.dialogue.trim() ? renderLines(c.dialogue) : null, tools);
 }
-function navBtn(key, tip, on, cls = '') { const b = el('button', { type: 'button', class: cls, 'data-tip-key': tip, 'data-tip': t(tip) }, t(key)); b.onclick = on; return b; }
+function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: 'button', class: cls, 'data-tip': t(tip) }, t(key, vars)); b.onclick = on; return b; }
 function renderEp() {
   const e = work.eps[cur], d = e.doc, strip = $('#strip');
   const n = e.doc.episode || cur + 1;
   strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title)));
   d.scenes.forEach((s, si) => {
     const sec = el('div', { class: 'scene' }, el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : '')));
-    s.cuts.forEach((c, ci) => sec.append(renderCut(c, `${si + 1}-${ci + 1}`)));
+    s.cuts.forEach((c, ci) => sec.append(renderCut(c, si, ci)));
     strip.append(sec);
   });
   const nav = el('div', { class: 'nav' });
@@ -446,9 +655,14 @@ function showEp(i) {
 }
 
 /* ================= 버튼 ================= */
-$('#b-open').onclick = () => { $('#start').hidden ? $('#zip-in').click() : $('#b-open-folder').focus(); };
-$('#b-open-folder').onclick = () => $('#folder-in').click();
-$('#b-open-zip').onclick = () => $('#zip-in').click();
+$('#b-open').onclick = () => { if ($('#start').hidden) $('#open-dlg').showModal(); else $('#b-open-folder').focus(); };
+$('#b-open-folder').onclick = $('#b-open-folder2').onclick = () => { $('#open-dlg').close(); openFolder(); };
+$('#b-open-zip').onclick = $('#b-open-zip2').onclick = () => { $('#open-dlg').close(); $('#zip-in').click(); };
+$('#open-cancel').onclick = () => $('#open-dlg').close();
+$('#b-edit').onclick = () => { const on = !document.body.classList.contains('editing'); document.body.classList.toggle('editing', on); $('#b-edit').setAttribute('aria-pressed', String(on)); };
+$('#b-save').onclick = saveAll;
+$('#edit-cancel').onclick = () => $('#edit-dlg').close();
+$('#pick-cancel').onclick = () => $('#pick-dlg').close();
 $('#folder-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(stripTop(fs.map(f => [f.webkitRelativePath || f.name, f]))); };
 $('#zip-in').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPicked(f); };
 $('#ep-sel').onchange = e => showEp(+e.target.value);
@@ -458,7 +672,8 @@ $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast
 $('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); document.body.classList.toggle('show-ids', prefs.ids); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
 document.addEventListener('keydown', e => {
-  if (!work || e.target.closest?.('select,input,dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (work && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); return; }
+  if (!work || e.target.closest?.('select,input,textarea,dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'ArrowLeft') showEp(cur - 1);
   else if (e.key === 'ArrowRight') showEp(cur + 1);
 });

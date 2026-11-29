@@ -35,3 +35,4 @@
 - Claude 연동 3가지: 스킬, 아티팩트(보는 사람의 Claude), 커넥터(MCP)
 - GitHub 공개: https://github.com/atr2023korea-creator/nadoboard
 - 빈 칸 채우기(Claude 맞춤 질문·예시 답, Claude 없이도 기본 질문)와 일관성 검사(등장인물에 없는 이름, 외모·말투·앞 화·목차) — 편집기, 스킬 `review.md`, 커넥터 `nado_guide(topic=review)`
+- 휴대폰 모드: 좁은 화면(700px 이하)에서 컷 = 카드, 헤더 메뉴 접기, 길게 눌러 말풍선, 파일 내용 보기 전체 화면, 열기 창은 zip/.ndc 먼저 (실제 휴대폰 확인은 아직)

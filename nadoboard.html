@@ -147,6 +147,38 @@ body.has-claude .need-claude{display:inline-flex!important}
 #gap-ctx:empty{display:none}
 .issue{display:block;width:100%;text-align:left;margin:4px 0;white-space:pre-line;line-height:1.55}
 .issue-note{font-size:13px;color:var(--muted);margin:4px 0}
+.tv-head{display:flex;align-items:center;gap:8px}
+.tv-head span{flex:1}
+#b-tv-close{background:transparent;color:var(--code-fg);border-color:var(--code-line)}
+#b-menu{display:none}
+[data-tip]{-webkit-touch-callout:none}
+/* 휴대폰 모드 (좁은 화면, body.narrow): 컷 하나 = 카드 한 장. 데이터와 .ndc는 그대로, 보여 주는 방식만 바뀐다 */
+body.narrow #fname{flex-basis:100%;order:9;margin:0}
+body.narrow #b-menu{display:inline-flex}
+body.narrow header.bar .hm{display:none}
+body.narrow header.bar.menu-open .hm{display:block;flex:1 1 calc(50% - 4px);text-align:left}
+body.narrow .meta>label{flex:1 1 100%}
+body.narrow #m-title{min-width:0;width:100%}
+body.narrow .sheet{overflow:visible;background:transparent;box-shadow:none}
+body.narrow table,body.narrow tbody,body.narrow tr,body.narrow th,body.narrow td{display:block;width:100%;min-width:0}
+body.narrow thead{display:none}
+body.narrow tr.scene-row th{border:none;border-radius:8px;margin:18px 0 8px}
+body.narrow .scene-bar{flex-wrap:wrap}
+body.narrow .scene-tools{opacity:1;flex-basis:100%}
+body.narrow tbody>tr:not(.scene-row):not(.gen-row){background:var(--paper);border:2px solid var(--ink);border-radius:10px;margin-bottom:12px;overflow:hidden}
+body.narrow tr.gen-row{margin:-10px 0 12px}
+body.narrow tr.gen-row td{border:2px solid var(--ink);border-top:none;border-radius:0 0 10px 10px}
+body.narrow th,body.narrow td{border:none}
+body.narrow th.cut{display:flex;flex-wrap:wrap;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink)}
+body.narrow .row-tools{opacity:1;margin:0}
+body.narrow .row-tools button{padding:5px 11px;font-size:14px}
+body.narrow .gen-toggle{margin:0 0 0 auto}
+body.narrow td[data-label]{border-bottom:1px solid var(--soft)}
+body.narrow td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--muted);padding:8px 12px 0}
+body.narrow textarea.cell{min-height:80px;padding:6px 12px 10px}
+body.narrow .gen{grid-template-columns:1fr}
+body.narrow aside#textview:not([hidden]){position:fixed;inset:0;z-index:40;width:auto;max-width:none;height:auto}
+body.narrow button{min-height:36px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -154,13 +186,14 @@ body.has-claude .need-claude{display:inline-flex!important}
 <header class="bar">
   <div class="logo" data-i18n-html="logo">나도<span>보드</span></div>
   <div id="fname"></div>
-  <button id="b-new" data-i18n="btn.new" data-tip-key="tip.new"></button>
-  <button id="b-open" data-i18n="btn.open" data-tip-key="tip.open"></button>
   <button id="b-save" class="primary" data-i18n="btn.save" data-tip-key="tip.save"></button>
-  <button id="b-saveas" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
-  <button id="b-text" data-i18n="btn.text" data-tip-key="tip.text"></button>
-  <button id="b-copy" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
-  <button id="b-prefs" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+  <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
+  <button id="b-new" class="hm" data-i18n="btn.new" data-tip-key="tip.new"></button>
+  <button id="b-open" class="hm" data-i18n="btn.open" data-tip-key="tip.open"></button>
+  <button id="b-saveas" class="hm" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
+  <button id="b-text" class="hm" data-i18n="btn.text" data-tip-key="tip.text"></button>
+  <button id="b-copy" class="hm" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
+  <button id="b-prefs" class="hm" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
 </header>
 <div class="layout">
 <main>
@@ -204,7 +237,7 @@ body.has-claude .need-claude{display:inline-flex!important}
   </div>
 </main>
 <aside id="textview" hidden>
-  <div class="tv-head" data-i18n="tv.head"></div>
+  <div class="tv-head"><span data-i18n="tv.head"></span><button id="b-tv-close" class="small" data-i18n="btn.close" data-tip-key="tip.tvClose"></button></div>
   <pre id="tv"></pre>
 </aside>
 </div>
@@ -495,6 +528,8 @@ const I18N = {
     'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
     'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
     'tip.issueSet': '작품 설정 열기\n누르면 창이 닫히고 작품 설정이 열려요.',
+    'btn.menu': '메뉴', 'tip.menu': '메뉴\n새 화, 열기, 다른 이름으로 저장, 파일 내용 보기, AI용 복사, 설정을 펼치거나 접어요.',
+    'tip.tvClose': '닫기\n파일 내용 보기를 닫아요.',
     'open.h': '작품 열기', 'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
     'tip.openFolder': '작품 폴더 고르기\n작품 폴더(대본, 작품설정, 구성, assets)를 통째로 불러와요.',
     'tip.openZip': '작품 zip 또는 .ndc 파일 고르기\n나도보드가 저장한 작품 zip이나 .ndc 파일 하나를 불러와요.',
@@ -667,6 +702,8 @@ const I18N = {
     'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
     'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
     'tip.issueSet': 'Open work settings\nCloses the window and opens the work settings.',
+    'btn.menu': 'Menu', 'tip.menu': 'Menu\nOpens or folds New episode, Open, Save as, View file text, Copy for AI and Settings.',
+    'tip.tvClose': 'Close\nCloses the file text view.',
     'open.h': 'Open a work', 'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
     'tip.openFolder': 'Choose a work folder\nLoads the whole work folder (scripts, work settings, outline, assets).',
     'tip.openZip': 'Choose a work zip or .ndc file\nLoads a work zip saved by NadoBoard, or a single .ndc file.',
@@ -1120,9 +1157,17 @@ function choose(names) {
     dlg.showModal();
   });
 }
+// 휴대폰이나 폴더 고르기를 못 하는 브라우저: zip/.ndc 고르기를 맨 위에. 휴대폰에서는 파일 종류 제한도 푼다 (아이폰은 .ndc를 못 고르게 막음)
+function prepOpenDlg() {
+  const zipFirst = isNarrow() || !('webkitdirectory' in HTMLInputElement.prototype);
+  const box = $('#open-dlg .open-choices'), z = $('#b-open-zip'), f = $('#b-open-folder');
+  box.prepend(zipFirst ? z : f);
+  z.classList.toggle('primary', zipFirst);
+  if (isNarrow()) $('#zip-in').removeAttribute('accept'); else $('#zip-in').setAttribute('accept', '.zip,.ndc');
+}
 async function openFolder() {
   if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
-  if (!canFolder()) { $('#open-dlg').showModal(); return; }
+  if (!canFolder()) { prepOpenDlg(); $('#open-dlg').showModal(); return; }
   let d;
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
   try {
@@ -1255,11 +1300,11 @@ function renderCutRows(cut, si, ci) {
     const ta = el('textarea', { class: 'cell', placeholder: t(ph) });
     ta.value = cut[key];
     ta.addEventListener('input', () => { cut[key] = ta.value; grow(ta); touch(); });
-    const td = el('td', { class: key });
+    const td = el('td', { class: key, 'data-label': t('th.' + key) });
     if (key === 'scene') td.append(renderSketch(cut, td, id));
     td.append(ta); tr.append(td);
   }
-  const rtd = el('td', { class: 'refs', tabindex: '0' });
+  const rtd = el('td', { class: 'refs', tabindex: '0', 'data-label': t('th.refs') });
   renderRefs(cut, rtd); tr.append(rtd);
 
   const std = tr.querySelector('td.scene');
@@ -2121,9 +2166,25 @@ function showTip(target) {
 }
 function hideTip() { clearTimeout(tipTimer); tipTarget = null; tipEl.classList.remove('show'); }
 function queueTip(target) { if (target === tipTarget) return; hideTip(); tipTarget = target; tipTimer = setTimeout(() => showTip(target), 350); }
-document.addEventListener('mouseover', e => { const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
-document.addEventListener('focusin', e => { const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
-document.addEventListener('mousedown', hideTip);
+// 휴대폰: 마우스 올리기가 없으니 길게 누르면(0.5초) 말풍선. 손을 떼도 잠시 보이고, 그때는 버튼이 눌리지 않는다
+let lastTouch = 0, pressTimer = 0, pressShown = false;
+const touchedRecently = () => Date.now() - lastTouch < 1000;
+document.addEventListener('touchstart', e => {
+  lastTouch = Date.now(); clearTimeout(pressTimer); pressShown = false; hideTip();
+  const tg = e.target.closest?.('[data-tip]');
+  if (tg && prefs.tips) pressTimer = setTimeout(() => { pressShown = true; tipTarget = tg; showTip(tg); }, 500);
+}, { passive: true });
+document.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
+document.addEventListener('touchcancel', () => clearTimeout(pressTimer));
+document.addEventListener('touchend', e => {
+  lastTouch = Date.now(); clearTimeout(pressTimer);
+  if (pressShown) { e.preventDefault(); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2500); }
+});
+document.addEventListener('click', e => { if (pressShown && Date.now() - lastTouch < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('contextmenu', e => { if (pressShown) e.preventDefault(); });
+document.addEventListener('mouseover', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('mousedown', () => { if (!touchedRecently()) hideTip(); });
 document.addEventListener('scroll', hideTip, true);
 
 /* ================= 상태 ================= */
@@ -2151,6 +2212,11 @@ $('#b-setting').onclick = e => { const s = $('#setting'); s.hidden = !s.hidden; 
 $('#b-text').onclick = e => { const tv = $('#textview'); tv.hidden = !tv.hidden; e.currentTarget.classList.toggle('on', !tv.hidden); refreshText(); };
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
 $('#b-prefs').onclick = () => { hideTip(); $('#prefs').showModal(); };
+$('#b-tv-close').onclick = () => { $('#textview').hidden = true; $('#b-text').classList.remove('on'); };
+// 휴대폰 모드: 헤더 버튼을 "메뉴" 하나로 접는다. 메뉴 항목을 누르면 다시 접힌다
+function setMenu(open) { $('header.bar').classList.toggle('menu-open', open); $('#b-menu').setAttribute('aria-expanded', String(open)); $('#b-menu').classList.toggle('on', open); }
+$('#b-menu').onclick = () => setMenu(!$('header.bar').classList.contains('menu-open'));
+document.querySelectorAll('header.bar .hm').forEach(b => b.addEventListener('click', () => setMenu(false)));
 $('#prefs-close').onclick = () => $('#prefs').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); render(); }; // 다음 저장부터 파일 칸 이름도 이 언어로
@@ -2258,6 +2324,12 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); if ([...e.dataTransfer.files].some(f => FILE_RE.test(f.name))) toast(t('toast.dropNdc')); });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+// 휴대폰 모드: 화면 폭 700px 이하면 body.narrow (CSS가 표를 카드로 바꾼다)
+const NARROW_Q = '(max-width: 700px)';
+function isNarrow() { return window.matchMedia ? window.matchMedia(NARROW_Q).matches : innerWidth <= 700; }
+function applyNarrow() { document.body.classList.toggle('narrow', isNarrow()); if (!isNarrow()) setMenu(false); }
+try { window.matchMedia?.(NARROW_Q).addEventListener('change', applyNarrow); } catch { }
+applyNarrow();
 render();
 initClaude();
 </script>

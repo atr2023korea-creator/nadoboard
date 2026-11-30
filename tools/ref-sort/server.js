@@ -29,8 +29,8 @@ function createServer(dir) {
         const { items } = lib.readLibrary(dir);
         const props = lib.readJson(P.proposals, null) || lib.proposeAll(items);
         for (const p of Object.values(props)) for (const f of T.FACETS) if (p.facets && p.facets[f.key]) p.facets[f.key] = T.limitGroups(f, p.facets[f.key]);
-        const list = items.filter(x => x && ID.test(x.id || '')).map(x => ({
-          id: x.id, title: x.title || '', url: x.url || '', kind: x.kind || '', thumb: !!x.thumb, summary: (x.style && x.style.summary) || '',
+        const list = items.filter(x => x && ID.test(x.id || '')).map((x, n) => ({
+          n, id: x.id, title: x.title || '', url: x.url || '', kind: x.kind || '', thumb: !!x.thumb, summary: (x.style && x.style.summary) || '',
           genres: x.genres || [], audience: x.audience || '', old: x.facets || null, tags: x.tags || [],
         }));
         return send(res, 200, { facets: T.FACETS, groupEn: T.GROUP_EN, ratings: T.RATINGS, ...know, items: list, proposals: props, review: lib.readJson(P.review, {}) });

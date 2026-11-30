@@ -22,7 +22,7 @@ const STYLE_EN = {
   pen: 'Black-and-white pen and ink style: fine pen lines, hatching and stippling for shading, no color, illustrated-novel look.',
   ink: 'East Asian ink wash style: expressive brush strokes, diluted gray ink gradients, lots of empty paper space, minimal color.',
   watercolor: 'Watercolor style: soft transparent washes, blooming edges, light pencil underdrawing, gentle muted colors.',
-  painterly: 'Painterly oil painting: thick impasto brushstrokes clearly visible everywhere, canvas texture, loose blocky painted background, no lineart at all, rich layered colors like a gallery oil painting.',
+  painterly: 'Gouache and acrylic painting on textured paper: bold confident brush strokes and palette-knife marks, visible paint ridges, simplified color blocks for the face and clothes, painted not drawn, no outlines, warm-cool color contrast, art book concept painting.',
   flat: 'Flat vector illustration style: no outlines or thin uniform outlines, solid color shapes, minimal gradients, modern graphic look.',
   poster: 'Pop-art poster style: bold black outlines, halftone dots, limited high-contrast palette, screen-print texture.',
   comicbook: 'American comic book style: bold inks, strong muscular shading with solid blacks, dynamic rendering, vivid printed colors.',

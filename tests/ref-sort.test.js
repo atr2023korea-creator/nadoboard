@@ -81,6 +81,8 @@ const ITEMS = [
   ok(p.medium.join() === 'webtoon,short', '매체 예전 키(shortform)도 편집기 키로');
   ok(p.facets.time.length === 0, '단색 배경이면 시간·날씨는 비움');
   ok(p.rating === '12' && p.conf > 0.7, `무기 장르는 12세, 확신 높음 (${p.conf})`);
+  const n = lib.propose({ ...ITEMS[0], rating: '19', facets: { ...ITEMS[0].facets, place: ['골목'], time: ['밤', '비'] } });
+  ok(n.rating === '19' && n.facets.time.join() === 'night,rain', '새 수집기의 등급·시간·날씨는 그대로 받음');
   const q = lib.propose(ITEMS[1]);
   ok(q.facets.time.includes('dusk') && q.facets.place.includes('roof') && q.facets.style.includes('watercolor'), '분야 없는 내 그림은 제목·태그로 추정');
   ok(q.conf < 0.4 && q.notes.some(n => n.includes('미리보기 없음')), '미리보기 없는 것은 확신 낮게 (먼저 확인)');

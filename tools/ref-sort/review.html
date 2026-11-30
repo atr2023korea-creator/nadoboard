@@ -64,7 +64,7 @@ button.on{background:var(--on);color:var(--onfg);border-color:var(--on)}
 const I18N = {
   ko: {
     h: '레퍼런스 분류 확인', count: '확인 {d}/{n} · 확신 낮음 {low}',
-    'f.low': '확신 낮은 것', 'f.todo': '확인 안 한 것', 'f.all': '전체', 'f.done': '확인 끝',
+    'f.low': '확신 낮은 것', 'f.new': '새로 들어온 것', 'tip.f.new': '새로 들어온 것\n보관함에 늦게 들어온 것부터, 아직 확인하지 않은 것만 보여 줘요.', 'f.todo': '확인 안 한 것', 'f.all': '전체', 'f.done': '확인 끝',
     'tip.f.low': '확신 낮은 것\n분류가 맞는지 덜 확실한 것부터 보여 줘요. 여기부터 고치면 빨라요.',
     'tip.f.todo': '확인 안 한 것\n아직 사람이 확인하지 않은 것만, 확신 낮은 순서로 보여 줘요.',
     'tip.f.all': '전체\n모든 레퍼런스를 확신 낮은 순서로 보여 줘요.',
@@ -90,7 +90,7 @@ const I18N = {
   },
   en: {
     h: 'Reference sorting review', count: 'Checked {d}/{n} · low confidence {low}',
-    'f.low': 'Low confidence', 'f.todo': 'Not checked', 'f.all': 'All', 'f.done': 'Checked',
+    'f.low': 'Low confidence', 'f.new': 'Newly added', 'tip.f.new': 'Newly added\nShows unchecked ones only, latest added to the library first.', 'f.todo': 'Not checked', 'f.all': 'All', 'f.done': 'Checked',
     'tip.f.low': 'Low confidence\nShows the least certain ones first. Fixing these first is fastest.',
     'tip.f.todo': 'Not checked\nShows only the ones no one has checked yet, least certain first.',
     'tip.f.all': 'All\nShows every reference, least certain first.',
@@ -160,7 +160,7 @@ function startDraft(it) {
 }
 function buildView() {
   const all = D.items.slice().sort((a, b) => confOf(a.id) - confOf(b.id));
-  view = filter === 'all' ? all : filter === 'done' ? all.filter(x => isDone(x.id)) : filter === 'todo' ? all.filter(x => !isDone(x.id)) : all.filter(x => !isDone(x.id) && confOf(x.id) < 0.7);
+  view = filter === 'all' ? all : filter === 'done' ? all.filter(x => isDone(x.id)) : filter === 'new' ? D.items.filter(x => !isDone(x.id)).sort((a, b) => b.n - a.n) : filter === 'todo' ? all.filter(x => !isDone(x.id)) : all.filter(x => !isDone(x.id) && confOf(x.id) < 0.7);
 }
 
 /* 그리기 */
@@ -175,7 +175,7 @@ function drawHead() {
   $('#count').textContent = D ? t('count', { d: D.items.filter(x => isDone(x.id)).length, n: D.items.length, low }) : '';
 }
 function drawList() {
-  $('#filters').replaceChildren(...['low', 'todo', 'all', 'done'].map(f => {
+  $('#filters').replaceChildren(...['low', 'new', 'todo', 'all', 'done'].map(f => {
     const b = btn(t('f.' + f), t('tip.f.' + f), () => { filter = f; buildView(); cur = 0; drawAll(); }, filter === f ? 'on' : '');
     b.setAttribute('aria-pressed', String(filter === f)); return b;
   }));

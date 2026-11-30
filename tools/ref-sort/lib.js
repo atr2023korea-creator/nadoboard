@@ -19,7 +19,7 @@ function readLibrary(dir) {
 }
 
 const KEYS = T.FACETS.map(f => f.key);
-const OLD_KEYS = ['style', 'pose', 'expression', 'camera', 'place', 'costume', 'props', 'lighting'];
+const OLD_KEYS = ['style', 'pose', 'expression', 'camera', 'place', 'time', 'costume', 'props', 'lighting']; // time: 새 수집기부터
 const MEDIA = ['webtoon', 'comic', 'anime', 'live', 'short'];
 const MEDIUM_ALIAS = { shortform: 'short' };
 const IDX = T.buildIndex();
@@ -71,7 +71,8 @@ function propose(item) {
     if (free[f.key]) free[f.key] = [...new Set(free[f.key])].slice(0, Math.max(0, f.max - picked[f.key].length));
   }
   const medium = [...new Set((old && Array.isArray(old.medium) ? old.medium : []).map(m => MEDIUM_ALIAS[m] || m).filter(m => MEDIA.includes(m)))].slice(0, 2);
-  const rating = guessRating(item, picked);
+  // 새 수집기는 등급을 함께 받는다 (없으면 추정)
+  const rating = T.RATINGS.some(x => x[0] === item.rating) ? item.rating : guessRating(item, picked);
   // 확신: 예전 낱말이 기준에 얼마나 들어맞았나. 그림(미리보기)이 없으면 눈으로 확인할 수 없어 낮게
   let conf = old ? (total ? mapped / total : 0.3) : 0.2;
   if (moved) conf -= Math.min(0.15, moved * 0.03);
@@ -79,7 +80,7 @@ function propose(item) {
   if (!old) notes.push('분야 없음: 제목·태그로 추정');
   if (!item.audience) conf -= 0.1, notes.push('독자층 비어 있음');
   if (!medium.length) conf -= 0.1, notes.push('매체 비어 있음');
-  if (rating !== 'all') conf -= 0.05;
+  if (rating !== 'all' && rating !== item.rating) conf -= 0.05;
   return { id: item.id, medium, facets: picked, free, rating, conf: Math.max(0, Math.round(conf * 100) / 100), from: 'map', notes };
 }
 

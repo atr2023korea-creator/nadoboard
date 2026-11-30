@@ -82,7 +82,7 @@
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
 | `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
-| `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면 assetId) 또는 refs(인물 기준 그림 assetId 최대 10), audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
+| `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면) 또는 refs(인물 기준 그림 최대 10) — 각 그림은 내 assetId 또는 `{type, data(base64)}`, audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
 | `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, cost?, error?, message? }` 내 작업만 |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |

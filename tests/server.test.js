@@ -157,6 +157,9 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5, image: pic, refs: [pic] })).status === 400, 'image와 refs는 둘 중 하나');
   ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5, refs: Array(11).fill(pic) })).status === 400, '기준 그림 11장 → 400');
   ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5, image: 'nope' })).status === 400, '없는 그림 → 400');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 4, image: { type: 'image/jpeg', data: '/9j/4AAQ' } })).status === 202, '편집기 그림을 base64로 바로 보내도 됨');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 4, image: { type: 'text/html', data: 'x' } })).status === 400, '그림이 아닌 첨부 → 400');
+  await vapp.idle();
   ok((await vcall({ requestId: rid(), tier: 'high', prompt: 'x', seconds: 5, image: pic })).status === 501, '공급사가 있어도 고급 영상은 보류');
 
   // 다른 사람은 내 결과물을 못 봄

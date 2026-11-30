@@ -67,7 +67,13 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     try { return await fn(); } finally { release(); }
   }
   // 내 결과물 중 그림만 (인물 기준 그림, 영상 첫 장면)
+  // 편집기의 컷 그림처럼 서버에 없는 그림은 { type, data(base64) }로 바로 보내도 된다 (10MB까지)
   function ownImage(u, id) {
+    if (id && typeof id === 'object') {
+      if (!/^image\/(png|jpeg|webp)$/.test(id.type) || typeof id.data !== 'string' || !id.data) fail('bad_request');
+      if (id.data.length > 14e6) fail('too_big');
+      return { type: id.type, data: id.data };
+    }
     const a = typeof id === 'string' && store.getAsset(id);
     if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
     return { type: a.type, data: a.data };

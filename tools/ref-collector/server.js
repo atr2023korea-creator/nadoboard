@@ -140,6 +140,18 @@ const routes = {
     const refImage = lib.saveRefImage(id, data);
     send(res, 200, { refImage, items: lib.setThumb(id, refImage, undefined, 'refImage') });
   },
+  // 선 확대 그림 (lineZoom 자리를 화면이 잘라 보냄 → refs/lines/<id>.jpg)
+  'POST /api/line': async (req, res) => {
+    const { id, data } = await readBody(req, 1e6);
+    const lineImage = lib.saveLineImage(id, data);
+    send(res, 200, { lineImage, items: lib.setThumb(id, lineImage, undefined, 'lineImage') });
+  },
+  'GET /api/line': (req, res) => {
+    const buf = lib.readLineImage(new URL(req.url, 'http://x').searchParams.get('id'));
+    if (!buf) return send(res, 404, { error: '선 확대 그림이 없어요' });
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+    res.end(buf);
+  },
   'GET /api/image': (req, res) => {
     const buf = lib.readRefImage(new URL(req.url, 'http://x').searchParams.get('id'));
     if (!buf) return send(res, 404, { error: '저장된 그림이 없어요' });

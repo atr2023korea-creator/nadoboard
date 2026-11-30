@@ -1,0 +1,10 @@
+// JDK 21이 없으면 Gradle이 자동으로 내려받는다 (Capacitor 8 플러그인이 jvmToolchain(21)을 씀, 사용자 허락 2026-11-30)
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+include ':app'
+include ':capacitor-cordova-android-plugins'
+project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+
+apply from: 'capacitor.settings.gradle'

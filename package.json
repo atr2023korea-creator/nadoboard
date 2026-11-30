@@ -11,7 +11,9 @@
     "connector": "node connector/nado-mcp.js samples",
     "refs": "node tools/ref-collector/server.js",
     "refs-app": "electron tools/ref-collector/app.js",
-    "refsort": "node tools/ref-sort/sort.js"
+    "refsort": "node tools/ref-sort/sort.js",
+    "tablet": "node tablet/tools/prepare.js",
+    "tablet-apk": "cd tablet && npm run apk"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

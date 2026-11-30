@@ -1,0 +1,10 @@
+{
+  "appId": "com.atrnova.nadoboard",
+  "appName": "나도보드",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#efeeea",
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}

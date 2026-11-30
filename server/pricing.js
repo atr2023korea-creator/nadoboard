@@ -23,7 +23,7 @@ const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 160
 
 // 그림: 장당 정액 (등급별). 첫 공급자: Google Nano Banana 2
 const IMAGE_TIERS = { preview: 5, standard: 7, high: 14 };
-// 영상: 초당 (다음 단계, creator 이상 / high는 studio만)
+// 영상: 초당 (다음 단계, creator 이상 / high는 studio만). 첫 공급사: fast = MAGI-2(Sand AI, 720p, 공개 가중치라 나중에 자체 GPU 가능), high = Veo 3.1
 const VIDEO_TIERS = { fast: 12, high: 40 };
 
 const up = x => Math.max(1, Math.ceil(x - 1e-9));

@@ -22,14 +22,14 @@ const STYLE_EN = {
   pen: 'Black-and-white pen and ink style: fine pen lines, hatching and stippling for shading, no color, illustrated-novel look.',
   ink: 'East Asian ink wash style: expressive brush strokes, diluted gray ink gradients, lots of empty paper space, minimal color.',
   watercolor: 'Watercolor style: soft transparent washes, blooming edges, light pencil underdrawing, gentle muted colors.',
-  painterly: 'Painterly style: thick visible brushstrokes like oil or gouache, rich layered color, soft edges, no outlines.',
+  painterly: 'Painterly oil painting: thick impasto brushstrokes clearly visible everywhere, canvas texture, loose blocky painted background, no lineart at all, rich layered colors like a gallery oil painting.',
   flat: 'Flat vector illustration style: no outlines or thin uniform outlines, solid color shapes, minimal gradients, modern graphic look.',
   poster: 'Pop-art poster style: bold black outlines, halftone dots, limited high-contrast palette, screen-print texture.',
   comicbook: 'American comic book style: bold inks, strong muscular shading with solid blacks, dynamic rendering, vivid printed colors.',
-  retro: '1990s retro anime illustration style: soft cel colors, slightly grainy film look, warm faded palette, nostalgic lighting.',
+  retro: 'Retro 1980s Japanese TV anime cel frame: thick outlines, flat cel colors, big glossy eyes, VHS grain and slight color bleeding, faded warm palette, old-broadcast look.',
   minimal: 'Minimalist style: very few lines, simple shapes, large empty space, two or three muted colors.',
-  pixel: 'Pixel art style: low-resolution 64x64 sprite look, visible square pixels, limited 16-color palette, no anti-aliasing.',
-  '3d': '3D cartoon render style: soft stylized 3D character like an animated feature film, subsurface skin, soft global illumination.',
+  pixel: 'Pixel art: an 8-bit retro video game scene, very chunky large square pixels clearly visible, about 96x96 resolution upscaled with nearest-neighbor, limited 16-color palette, no smooth gradients, no anti-aliasing.',
+  '3d': 'Stylized 3D animated feature film character: clearly computer-generated, smooth rounded cartoon proportions, big expressive eyes, soft plastic-like skin shading, simplified hair clumps, not photorealistic.',
 };
 
 function prompts() {

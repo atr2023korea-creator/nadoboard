@@ -177,8 +177,8 @@
    "source": "직접 만든 것(AI 생성)",
    "tool": "fal Seedream 5 Lite",
    "model": "fal-ai/bytedance/seedream/v5/lite/text-to-image",
-   "seed": 1667910089,
-   "prompt": "Painterly style: thick visible brushstrokes like oil or gouache, rich layered color, soft edges, no outlines. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
+   "seed": 162790212,
+   "prompt": "Painterly oil painting: thick impasto brushstrokes clearly visible everywhere, canvas texture, loose blocky painted background, no lineart at all, rich layered colors like a gallery oil painting. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
    "made": "2026-11-30",
    "file": "painterly.webp"
   },
@@ -228,8 +228,8 @@
    "source": "직접 만든 것(AI 생성)",
    "tool": "fal Seedream 5 Lite",
    "model": "fal-ai/bytedance/seedream/v5/lite/text-to-image",
-   "seed": 2041709497,
-   "prompt": "1990s retro anime illustration style: soft cel colors, slightly grainy film look, warm faded palette, nostalgic lighting. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
+   "seed": 1492212508,
+   "prompt": "Retro 1980s Japanese TV anime cel frame: thick outlines, flat cel colors, big glossy eyes, VHS grain and slight color bleeding, faded warm palette, old-broadcast look. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
    "made": "2026-11-30",
    "file": "retro.webp"
   },
@@ -253,8 +253,8 @@
    "source": "직접 만든 것(AI 생성)",
    "tool": "fal Seedream 5 Lite",
    "model": "fal-ai/bytedance/seedream/v5/lite/text-to-image",
-   "seed": 127283044,
-   "prompt": "Pixel art style: low-resolution 64x64 sprite look, visible square pixels, limited 16-color palette, no anti-aliasing. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
+   "seed": 219615787,
+   "prompt": "Pixel art: an 8-bit retro video game scene, very chunky large square pixels clearly visible, about 96x96 resolution upscaled with nearest-neighbor, limited 16-color palette, no smooth gradients, no anti-aliasing. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
    "made": "2026-11-30",
    "file": "pixel.webp"
   },
@@ -265,8 +265,8 @@
    "source": "직접 만든 것(AI 생성)",
    "tool": "fal Seedream 5 Lite",
    "model": "fal-ai/bytedance/seedream/v5/lite/text-to-image",
-   "seed": 1583960253,
-   "prompt": "3D cartoon render style: soft stylized 3D character like an animated feature film, subsurface skin, soft global illumination. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
+   "seed": 215139130,
+   "prompt": "Stylized 3D animated feature film character: clearly computer-generated, smooth rounded cartoon proportions, big expressive eyes, soft plastic-like skin shading, simplified hair clumps, not photorealistic. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
    "made": "2026-11-30",
    "file": "3d.webp"
   }

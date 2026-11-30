@@ -127,6 +127,7 @@ dialog h3{margin:0 0 12px;font-size:16px}
 .pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #syn-dlg{width:min(760px,94vw);max-height:92vh;overflow:auto}
 .syn-desc{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+.syn-first{font-size:14px;font-weight:700;color:var(--accent);margin:-2px 0 8px}
 #fb-dlg{width:min(520px,94vw)}
 #fb-kinds{margin-bottom:10px}
 #fb-text{min-height:140px}
@@ -302,7 +303,10 @@ body.drawing{overflow:hidden}
 </dialog>
 <dialog id="syn-dlg">
   <h3 data-i18n="syn.h"></h3>
+  <p id="syn-first" class="syn-first" hidden data-i18n="syn.first"></p>
   <p class="syn-desc" data-i18n="syn.desc"></p>
+  <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
+  <div id="syn-media" class="chips"></div>
   <div class="syn-label" data-i18n="set.synopsis"></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
@@ -554,6 +558,12 @@ const I18N = {
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
+    'th.cut@v': '샷', 'th.scene@v': '화면', 'th.intent@v': '연출·카메라', 'th.dialogue@v': '대사·소리',
+    'tip.th.cut@v': '샷\n샷 번호(#씬-샷)는 순서대로 자동으로 매겨져요. 영상 매체에서는 컷 하나가 카메라 샷 하나예요.',
+    'tip.th.scene@v': '화면\n카메라에 무엇이 보이는지 써요: 장소, 시간, 인물, 행동. 영상 생성 AI나 스토리보드 그림의 본체가 돼요.',
+    'tip.th.intent@v': '연출·카메라\n샷 크기(클로즈업·풀샷), 카메라 움직임(팬·줌·핸드헬드), 길이(초), 관객이 느낄 것을 써요.',
+    'tip.th.dialogue@v': '대사·소리\n한 줄에 하나씩 "이름: 대사"로 써요. 효과음·음악은 "효과음:", 내레이션은 "나레이션:". 화면 밖 목소리는 "이름(화면 밖):".',
+    'th.cut@c': '칸', 'tip.th.cut@c': '칸\n칸 번호(#씬-칸)는 순서대로 자동으로 매겨져요. 출판 만화에서는 한 쪽에 여러 칸이 들어가요.',
     'tip.th.refs': '레퍼런스\n참고할 그림이나 링크를 넣어요. 끌어다 놓기, 붙여넣기(Ctrl+V), 버튼 모두 돼요. 용도(얼굴, 그림체, 분위기…)를 적어 두면 AI가 무엇을 따라야 할지 알아요.',
     'ph.scene': '무엇이 보이나요?\n장소, 시간, 인물, 행동, 구도',
     'ph.intent': '독자가 무엇을 느껴야 하나요?\n감정, 분위기',
@@ -611,6 +621,9 @@ const I18N = {
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
     'tip.syn.structure': '이야기 구조\n이 화를 어떤 순서로 짤지 골라요. "장르에 맞게 자동"이면 공포는 공포 4단계, 개그는 기승전결, 나머지는 웹툰 한 화 구조를 써요.',
     'syn.audience': '독자층', 'syn.audience.none': '정하지 않음',
+    'syn.first': '1단계: 시놉시스부터 써요. 몇 줄만 대충 써도 괜찮아요. 매체와 장르를 고르면 그다음은 나도보드가 도와줘요.',
+    'syn.medium': '매체', 'syn.medium.desc': '무엇으로 만들 대본인지 골라요. 칸 이름과 Claude 요청이 매체에 맞게 바뀌어요.',
+    'syn.max3': '장르는 3개까지 고를 수 있어요',
     'tip.syn.audience': '독자층\n누구를 위한 작품인지 골라요. 장르와 따로 골라요. 아동·소년(10대 남성)·소녀(10대 여성)·청년(성인 남성)·여성(성인 여성). 고르면 그 독자층에 맞는 연출 요령이 Claude 요청에 들어가요.',
     'syn.cuts': '컷 수', 'tip.syn.cuts': '컷 수\n이 화에 들어갈 컷의 개수예요. 구조의 단계마다 비율대로 나눠 줘요.',
     'syn.beats': '단계: {list}',
@@ -799,6 +812,12 @@ const I18N = {
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
+    'th.cut@v': 'Shot', 'th.scene@v': 'Frame', 'th.intent@v': 'Direction/Camera', 'th.dialogue@v': 'Dialogue/Sound',
+    'tip.th.cut@v': 'Shot\nShot numbers (#scene-shot) are assigned automatically in order. In video media, one cut is one camera shot.',
+    'tip.th.scene@v': 'Frame\nWrite what the camera sees: place, time, characters, action. It becomes the core of video AI or storyboard drawings.',
+    'tip.th.intent@v': 'Direction/Camera\nWrite the shot size (close-up, full shot), camera move (pan, zoom, handheld), length (seconds), and what the audience should feel.',
+    'tip.th.dialogue@v': 'Dialogue/Sound\nOne line each, as "Name: line". Sound effects and music: "SFX:", narration: "Narration:". Off-screen voices: "Name(off):".',
+    'th.cut@c': 'Panel', 'tip.th.cut@c': 'Panel\nPanel numbers (#scene-panel) are assigned automatically in order. A print comic has several panels per page.',
     'tip.th.refs': 'References\nAdd reference images or links. Drag and drop, paste (Ctrl+V) or the buttons all work. Write the purpose (face, art style, mood…) so the AI knows what to follow.',
     'ph.scene': 'What is visible?\nPlace, time, characters, action, composition',
     'ph.intent': 'What should the reader feel?\nEmotion, mood',
@@ -856,6 +875,9 @@ const I18N = {
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
     'tip.syn.structure': 'Story structure\nChoose the order this episode follows. "Automatic by genre" uses the four horror stages for horror, kishōtenketsu for comedy, and the webtoon episode structure for the rest.',
     'syn.audience': 'Audience', 'syn.audience.none': 'Not set',
+    'syn.first': 'Step 1: start with the synopsis. A few rough lines are fine. Pick the medium and genres, and NadoBoard helps with the rest.',
+    'syn.medium': 'Medium', 'syn.medium.desc': 'Choose what this script is for. Section names and Claude requests change to fit the medium.',
+    'syn.max3': 'You can pick up to 3 genres',
     'tip.syn.audience': 'Audience\nChoose who the work is for, separately from the genre. Kids, Shōnen (teen boys), Shōjo (teen girls), Seinen (adult men), Josei (adult women). The directing tips for that audience go into the Claude request.',
     'syn.cuts': 'Cuts', 'tip.syn.cuts': 'Cuts\nThe number of cuts in this episode. They are split across the structure\'s stages by proportion.',
     'syn.beats': 'Stages: {list}',
@@ -980,8 +1002,10 @@ let prefs = { tips: true, lang: 'ko' };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}') }; } catch { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
 function savePrefs() { try { localStorage.setItem('nadoboard-prefs', JSON.stringify(prefs)); } catch { } }
+function mediumGroup() { let m = ''; try { m = setting?.medium; } catch { } return m === 'anime' || m === 'live' || m === 'short' ? 'v' : m === 'comic' ? 'c' : ''; }
 function t(key, vars) {
-  let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  const g = mediumGroup(), mk = g && key + '@' + g;
+  let s = (mk ? I18N[prefs.lang][mk] ?? I18N.ko[mk] : undefined) ?? I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
   if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   return s;
 }
@@ -1052,7 +1076,7 @@ function newDoc() { return { title: '', episode: '1', author: '', scenes: [newSc
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 // extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
+function newSetting() { return { medium: '', synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
@@ -1080,7 +1104,7 @@ function allImgs() {
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length); }
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
@@ -1206,7 +1230,7 @@ function serializeSetting() {
   planPaths();
   const s = setting, w = W();
   const out = [
-    '---', 'format: ndc-setting', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, '---', '',
+    '---', 'format: ndc-setting', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, ...(MEDIA[setting.medium] ? [`medium: ${setting.medium}`] : []), '---', '',
     w.settingComment,
   ];
   if (s.synopsis.trim()) out.push('', `## ${w.synopsis}`, escBody(s.synopsis));
@@ -1278,6 +1302,7 @@ function parseSetting(text) {
     if (sec) buf.push(line);
   }
   flush();
+  if (MEDIA[fm?.meta.medium]) s.medium = fm.meta.medium;
   return { setting: s, title: fm?.meta.title || '' };
 }
 
@@ -1761,7 +1786,7 @@ async function shareStyle(ts) {
   const st = await fbStore(); if (!st) return;
   try {
     const me = st.db.doc('styles/' + st.uid);
-    await me.collection('items').add({ title: doc.title || '', genres: ts.genres, audience: ts.audience, art: oneLine(setting.style).slice(0, 300), mood: ts.mood, direction: ts.direction, lang: prefs.lang, at: Date.now(), ver: VERSION });
+    await me.collection('items').add({ title: doc.title || '', medium: mediumKey(), genres: ts.genres, audience: ts.audience, art: oneLine(setting.style).slice(0, 300), mood: ts.mood, direction: ts.direction, lang: prefs.lang, at: Date.now(), ver: VERSION });
     const snap = await me.get().catch(() => null);
     await me.set({ last: Date.now(), n: (Number(snap?.exists && snap.data()?.n) || 0) + 1 }).catch(() => { });
     toast(t('toast.styleShared'));
@@ -2459,6 +2484,16 @@ const AUDIENCES = {
   },
 };
 let synAudience = '';
+// 매체 (철칙 2: 이름·설명은 한국어 원문 + 영어 번역). guide 는 Claude 요청에 한 줄로만 들어간다 (철칙 3)
+const MEDIA = {
+  webtoon: { name: { ko: '웹툰', en: 'Webtoon' }, tip: { ko: '세로로 스크롤하는 만화. 컷과 말풍선으로 보여 줘요.', en: 'A vertically scrolling comic, told with panels and speech balloons.' }, guide: '세로 스크롤 웹툰. 컷마다 그림 한 장, 대사는 말풍선.' },
+  comic: { name: { ko: '출판 만화', en: 'Print comic' }, tip: { ko: '페이지를 넘기는 만화책. 한 쪽에 여러 칸을 나눠 배치해요.', en: 'A page-turning comic book with several panels per page.' }, guide: '페이지 만화. 한 쪽에 여러 칸, 쪽 넘김에 반전.' },
+  anime: { name: { ko: '애니메이션', en: 'Animation' }, tip: { ko: '움직이는 그림. 컷 대신 샷과 길이(초)로 생각해요.', en: 'Moving drawings. Think in shots and durations instead of panels.' }, guide: '애니메이션. 컷은 샷, 카메라 움직임과 길이(초)를 정한다.' },
+  live: { name: { ko: '실사 영화·드라마', en: 'Live-action film/drama' }, tip: { ko: '배우가 연기하는 영상. 씬은 장소·시간, 컷은 카메라 샷이에요.', en: 'Video performed by actors. Scenes are place and time, cuts are camera shots.' }, guide: '실사 영상 대본. 씬 머리(장소·시간), 샷 크기·카메라, 배우의 행동과 대사.' },
+  short: { name: { ko: '숏폼', en: 'Short-form video' }, tip: { ko: '1분 안팎의 세로 영상(쇼츠·릴스). 첫 2초 훅이 중요해요.', en: 'Vertical videos around one minute (Shorts, Reels). The first 2 seconds hook matters.' }, guide: '숏폼 세로 영상(1분 안팎). 첫 2초에 훅, 빠른 컷, 자막.' },
+};
+const mediumKey = () => MEDIA[setting.medium] ? setting.medium : 'webtoon';
+const mediumText = () => setting.medium && setting.medium !== 'webtoon' && MEDIA[setting.medium] ? `\n## 매체: ${MEDIA[setting.medium].name.ko}\n${MEDIA[setting.medium].guide}\n` : '';
 const audienceText = () => { const a = AUDIENCES[synAudience]; return a ? `\n## 독자층: ${a.name.ko}\n${a.guide}\n` : ''; };
 let synGenres = [];
 function autoStructure(genres) { return genres.includes('horror') ? 'horror4' : genres.length && genres.every(g => g === 'comedy' || g === 'slice') ? 'kishoten' : 'webtoonEp'; }
@@ -2534,7 +2569,7 @@ ${beats}
 
 ## 장르 지식
 ${gtxt}
-${audienceText()}${refDirBlock(synGenres)}
+${audienceText()}${mediumText()}${refDirBlock(synGenres)}
 ## 웹툰 연출
 ${SCROLL_GUIDE}
 ${s.style.trim() ? `\n## 그림체\n${s.style.trim()}\n` : ''}${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}${opts.context ? `\n## 전체 구성에서 이 화의 위치 (반드시 이어지게)\n${opts.context}\n` : ''}
@@ -2628,7 +2663,7 @@ ${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}: ${b.p.ko}`).join('\n'
 
 ## 장르 지식
 ${gtxt}
-${audienceText()}
+${audienceText()}${mediumText()}
 ## 웹툰 연재
 ${SCROLL_GUIDE}
 ${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}
@@ -2678,13 +2713,33 @@ function extractNdc(text) {
   const i = text.search(/^---\s*$/m);
   return i < 0 ? null : text.slice(i);
 }
+// 시놉시스 창에서 고른 장르·독자층은 작품 스타일(## 스타일)과 같은 값이다 (한 번만 고르게)
+function syncTaste() {
+  const ts = setting.taste || (setting.taste = newTaste());
+  ts.genres = synGenres.filter(k => GENRES[k]).slice(0, 3); ts.audience = synAudience || '';
+  touch();
+}
+function renderSynMedia() {
+  const cur = mediumKey();
+  $('#syn-media').replaceChildren(...Object.entries(MEDIA).map(([k, m]) => {
+    const b = btn(L(m.name), `${L(m.name)}\n${L(m.tip)}`, () => { setting.medium = k; renderSynMedia(); applyMedium(); touch(); }, 'chip' + (k === cur ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(k === cur)); return b;
+  }));
+}
+function applyMedium() { render(); } // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
 function renderSynDialog() {
   $('#syn-text').value = setting.synopsis;
+  if (!synGenres.length && setting.taste?.genres.length) synGenres = [...setting.taste.genres];
+  if (!synAudience && setting.taste?.audience) synAudience = setting.taste.audience;
+  renderSynMedia();
   const box = $('#syn-genres'); box.innerHTML = '';
   for (const [k, g] of Object.entries(GENRES)) {
     const chip = el('label', { class: 'chip' + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}` }, el('input', { type: 'checkbox' }), L(g.name));
     chip.querySelector('input').checked = synGenres.includes(k);
-    chip.querySelector('input').onchange = e => { synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); chip.classList.toggle('on', e.target.checked); renderBeats(); };
+    chip.querySelector('input').onchange = e => {
+      if (e.target.checked && synGenres.length >= 3) { e.target.checked = false; toast(t('syn.max3')); return; }
+      synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); chip.classList.toggle('on', e.target.checked); renderBeats(); syncTaste();
+    };
     box.append(chip);
   }
   const sel = $('#syn-structure'), cur = sel.value || 'auto';
@@ -2742,6 +2797,13 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [] } =
   }
 }
 // 컷 하나의 그림 AI 프롬프트 요청 (토큰 최소: 이 컷과, 이 컷에 나오는 인물만)
+const CUT_TASK = {
+  webtoon: '웹툰 한 컷을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+  comic: '출판 만화 한 칸을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+  anime: '애니메이션 한 샷의 키프레임을 만들 이미지·영상 생성 AI용 프롬프트를 쓴다. 카메라 움직임과 길이도 한 구절로.',
+  live: '실사 영화·드라마 한 샷을 만들 영상 생성 AI용 프롬프트를 쓴다(사실적 실사, 렌즈·조명·카메라 움직임 포함).',
+  short: '세로 숏폼 영상 한 샷을 만들 영상 생성 AI용 프롬프트를 쓴다(9:16, 빠른 움직임).',
+};
 function cutImages(cut) {
   const list = [];
   if (cut.sketch) list.push({ b: cut.sketch.view || cut.sketch.blob || cut.sketch.file, what: '러프 콘티: 구도·인물 배치·카메라를 그대로 따를 것' });
@@ -2758,7 +2820,7 @@ function buildCutPrompt(cut, imgs) {
   const chars = s.characters.filter(c => c.name && c.look && all.includes(c.name)).map(c => `- ${c.name}: ${oneLine(c.look)}`);
   const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
   return [
-    '웹툰 한 컷을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+    CUT_TASK[mediumKey()],
     '- 프롬프트만 출력한다. 설명, 따옴표, 코드 블록 없이 영어 한 단락.',
     '- 장면이 본체. 연출 의도는 조명·색감·구도·표정으로 바꾼다.',
     '- 대사와 효과음은 그림에 글자로 넣지 않는다 (말풍선 없음). 표정과 몸짓에만 반영한다.',
@@ -3253,11 +3315,14 @@ $('#b-addchar').onclick = () => { setting.characters.push(newChar()); renderSett
 $('#s-style').addEventListener('input', e => { setting.style = e.target.value; touch(); });
 $('#s-synopsis').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
 // 시놉시스로 얼개 만들기
-$('#b-syn').onclick = () => { hideTip(); renderSynDialog(); $('#syn-dlg').showModal(); };
+function openSyn(first) { hideTip(); renderSynDialog(); $('#syn-first').hidden = !first; $('#syn-dlg').showModal(); if (first) $('#syn-text').focus(); }
+$('#b-syn').onclick = () => openSyn(false);
+// 방향 1: 나도보드는 무조건 시놉시스부터. 시놉시스가 빈 새 작품이면 시놉시스 창을 먼저 연다
+function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
 $('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
 $('#syn-structure').onchange = renderBeats;
-$('#syn-audience').onchange = e => { synAudience = e.target.value; };
+$('#syn-audience').onchange = e => { synAudience = e.target.value; syncTaste(); };
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;
@@ -3361,6 +3426,7 @@ applyNarrow();
 render();
 initClaude();
 loadRefLib();
+if (!/jsdom/i.test(navigator.userAgent)) setTimeout(synFirst, 0);
 </script>
 </body>
 </html>

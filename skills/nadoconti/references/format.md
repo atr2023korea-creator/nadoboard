@@ -64,6 +64,7 @@ format: ndc-setting
 version: 0.2
 title: 나도 웹툰 작가
 lang: ko
+medium: webtoon
 ---
 
 <!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->
@@ -94,6 +95,7 @@ lang: ko
 그 밖의 설정은 자유로운 글.
 ```
 `- 시트:`(영어 `sheet`) = 캐릭터 시트. 여러 인물이 나오는 한 장은 각 캐릭터에 같은 경로.
+`medium:` 매체 = webtoon(기본)·comic·anime·live·short. 영상 매체면 컷 = 샷, 장면 = 화면, 연출 의도 = 샷 크기·카메라·길이. 칸 제목은 그대로.
 `## 말풍선` = 직접 그린 말풍선 붓 `- 이름: ![](assets/말풍선_이름.svg)`. 연출용이라 프롬프트에 쓰지 않는다.
 `## 스타일` = 작품 스타일(장르 1~3개, 독자층 하나). 장르 지식은 이 장르만 읽는다. 그림체는 `## 그림체`에만.
 영어: Synopsis, Art style, World, Style (Genre, Audience, Mood, Direction), Characters, Look, Voice.

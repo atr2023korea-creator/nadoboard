@@ -160,6 +160,13 @@ a.btnlike[hidden]{display:none}
 .syn-row input{width:90px}
 .syn-beats{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7}
 .syn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.syn-chars{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.syn-chars:empty{display:none}
+.syn-char{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--soft);border-radius:8px;padding:6px 8px;background:var(--surface)}
+.syn-char-info{flex:1;min-width:160px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.syn-char-info span{color:var(--muted)}
+.syn-char .ai-status{flex-basis:100%;font-size:12px}
+.sheetbox-head button.ready{border-color:var(--accent);color:var(--accent);font-weight:700}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
 .mode{border:1px solid var(--soft);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px}
 .mode.on{border-color:var(--accent);background:var(--on-bg)}
@@ -380,6 +387,7 @@ body.drawing{overflow:hidden}
 
   <div class="step"><b data-i18n="chars.step"></b> <span class="syn-sub" data-i18n="chars.desc"></span>
     <div class="syn-actions"><button id="b-ai-chars" class="primary need-claude" data-i18n="btn.aiChars" data-tip-key="tip.aiChars"></button><button id="b-chars-prompt" data-i18n="btn.charsPrompt" data-tip-key="tip.charsPrompt"></button></div>
+    <div id="syn-chars" class="syn-chars"></div>
   </div>
   <div class="syn-label" data-i18n="syn.mode"></div>
   <div id="syn-modes" class="modes"></div>
@@ -577,7 +585,7 @@ const I18N = {
     'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
     'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.time': '시간·날씨', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
     'btn.askCopy': 'Copy', 'tip.askCopy': '복사 (Copy)\n위 칸의 글을 복사해요. 다른 프로그램에 붙여 넣으세요.', 'toast.askCopied': '복사했어요', 'toast.copyManual': '복사하지 못했어요. 글을 골라 두었으니 Ctrl+C로 복사하세요',
-    'btn.charImg': '🖼 캐릭터 이미지 만들기',
+    'btn.charImg': '🖼 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
     'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
     'charImg.done': '{name}의 캐릭터 시트 그림을 넣었어요', 'charImg.note': '만든 그림', 'charImg.notReady': '그림 만들기가 아직 준비되지 않았어요 (서버)', 'charImg.failed': '그림을 만들지 못했어요:',
@@ -899,7 +907,7 @@ const I18N = {
     'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
     'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.time': 'Time & weather', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
     'btn.askCopy': 'Copy', 'tip.askCopy': 'Copy\nCopies the text in the box above. Paste it into another program.', 'toast.askCopied': 'Copied', 'toast.copyManual': 'Could not copy. The text is selected, so press Ctrl+C to copy it',
-    'btn.charImg': '🖼 Make character image',
+    'btn.charImg': '🖼 Make character image', 'btn.charImgShort': '🖼 Make image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
     'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
     'charImg.done': 'Added a character sheet image for {name}', 'charImg.note': 'Generated', 'charImg.notReady': 'Image making is not ready yet (server)', 'charImg.failed': 'Could not make the image:',
@@ -1847,7 +1855,7 @@ function sheetBox(ch) {
   const add = async blob => { ch.sheets.push({ img: imgFromBlob(await shrink(blob, 1600)), role: '', note: '' }); renderSetting(); touch(); };
   const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   const look = btn(t('btn.sheetLook'), t('tip.sheetLook'), () => fillLook(ch, status, look), 'small need-claude');
-  const mk = btn(t('btn.charImg'), t('tip.charImg'), () => makeCharImage(ch, status, mk), 'small');
+  const mk = btn(t('btn.charImg'), t('tip.charImg'), () => makeCharImage(ch, status, mk), 'small' + (charImgReady(ch) ? ' ready' : ''));
   box.append(el('div', { class: 'sheetbox-head' }, el('b', {}, t('sheet.title')), btn(t('btn.sheetAdd'), t('tip.sheetAdd'), () => pickImage(add), 'small'), look, mk));
   if (!ch.sheets.length) box.append(el('div', { class: 'sheetbox-empty' }, t('sheet.empty')));
   else box.append(el('div', { class: 'sheetbox-list' }, ...ch.sheets.map((r, j) => {
@@ -1868,6 +1876,20 @@ function sheetBox(ch) {
     for (const f of fs) await add(f);
   });
   return box;
+}
+// 윤곽이 나온 캐릭터 = 외모가 적혀 있고 아직 시트 그림이 없음 → 이미지 만들기 버튼을 눈에 띄게
+const charImgReady = ch => !!ch.look?.trim() && !(ch.sheets || []).length;
+// 시놉시스 창 '등장인물' 단계: 뽑은 캐릭터마다 [🖼 이미지 만들기] (작품 설정을 펼치지 않아도 바로)
+function renderSynChars() {
+  const box = $('#syn-chars'); if (!box) return;
+  box.replaceChildren(...setting.characters.filter(c => c.name).map(ch => {
+    const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+    const n = (ch.sheets || []).length;
+    const info = el('div', { class: 'syn-char-info' }, el('b', {}, ch.name), ch.role ? ` · ${oneLine(ch.role)}` : '',
+      el('span', {}, ' — ' + (n ? t('syn.charSheets', { n }) : ch.look?.trim() ? oneLine(ch.look).slice(0, 40) : t('syn.charNoLook'))));
+    const mk = btn(t('btn.charImgShort'), t('tip.charImg'), async () => { await makeCharImage(ch, status, mk); renderSynChars(); }, 'small' + (charImgReady(ch) ? ' primary' : ''));
+    return el('div', { class: 'syn-char' }, info, mk, status);
+  }));
 }
 // 캐릭터 이미지 만들기: 프롬프트는 Claude(있으면) 또는 틀로 → 그림은 나도 AI(유료). 없으면 프롬프트를 건네 다른 그림 AI로
 function charImageBase(ch) {
@@ -3104,6 +3126,7 @@ function renderSynMedia() {
 function applyMedium() { render(); } // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
 function renderSynDialog() {
   $('#syn-text').value = setting.synopsis;
+  renderSynChars();
   requestAnimationFrame(fitSynText);
   if (!synGenres.length && setting.taste?.genres.length) synGenres = [...setting.taste.genres];
   if (!synAudience && setting.taste?.audience) synAudience = setting.taste.audience;
@@ -4002,6 +4025,7 @@ function mergeChars(text) {
     for (const k of ['role', 'look', 'voice']) if (!ex[k]?.trim() && c[k]) ex[k] = c[k];
   }
   if (!found.length) return 0;
+  renderSynChars();
   $('#setting').hidden = false; $('#b-setting').classList.add('on');
   renderSetting(); touch();
   toast(t('toast.chars', { n: found.length, added }));

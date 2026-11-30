@@ -202,7 +202,7 @@ dialog ×12  (작은 창들, 3-8절)
 | 캐릭터 시트 (머리 글) | Character sheet | `sheet.title` | | 항상 |
 | + 시트 | + Sheet | `btn.sheetAdd` | 시트 그림 넣기(끌어다 놓기·Ctrl+V도 됨) | 항상 |
 | ✨ Claude로 외모 채우기 | ✨ Fill look with Claude | `btn.sheetLook` | 첫 시트 그림을 Claude가 보고 외모를 한 줄로 → 확인 창(고쳐서 넣기 가능) → 외모 칸 | Claude 연결 시 |
-| 🖼 캐릭터 이미지 만들기 | 🖼 Make character image | `btn.charImg` | 나도 AI 로그인 시: 크레딧 확인 창 → 그림 생성 → 시트에 추가. 아니면 프롬프트를 복사해 주는 창([Copy] 포함) | 항상 |
+| 🖼 캐릭터 이미지 만들기 | 🖼 Make character image | `btn.charImg` | 나도 AI 로그인 시: 크레딧 확인 창 → 그림 생성 → 시트에 추가. 아니면 프롬프트를 복사해 주는 창([Copy] 포함) |항상. 외모가 있고 시트가 없으면 `.ready`로 강조 |
 | 빈 상태 글 | – | `sheet.empty` | "캐릭터 시트(정면·옆·뒤 설정화)를 여기에 끌어다 놓거나 붙여넣으세요(Ctrl+V)" | 시트가 없을 때 |
 | 시트 그림 + 메모 + ✕ | – | `sheet.note.ph`, `tip.img.del` | | 시트가 있을 때 |
 | 상태 한 줄 | – | `.ai-status` | Claude·그림 만들기 진행 상황 | 항상(비어 있으면 안 보임) |
@@ -305,6 +305,7 @@ dialog ×12  (작은 창들, 3-8절)
 | 단계 표시 | – | `#syn-beats` / `syn.beats` | "단계: 훅 → 전개 → …" |
 | 등장인물 단계 | – | `chars.step`, `chars.desc` | |
 | 🧑 등장인물 뽑기 | 🧑 Extract characters | `#b-ai-chars` (primary, `need-claude`) | Claude가 시놉시스에서 2~6명 캐릭터 카드 |
+| (캐릭터 줄) 🖼 이미지 만들기 | 🖼 Make image | `#syn-chars` 안 `.syn-char` 줄마다 (`btn.charImgShort`, 말풍선 `tip.charImg`) | 뽑은 캐릭터마다 이름·역할·외모 요약(또는 `syn.charSheets` 시트 n장 / `syn.charNoLook`)과 [이미지 만들기]. 외모가 있고 시트가 없으면 primary로 강조. 동작은 카드의 [🖼 캐릭터 이미지 만들기]와 같음 |
 | 등장인물 요청 복사 | Copy character request | `#b-chars-prompt` | Claude 밖에서 쓸 요청 복사 |
 | 이야기 푸는 방식 (카드 2장) | – | `#syn-modes` / `syn.mode` | **트리 방식 (목차부터 쪼개기)**(추천 배지) / **한 번에 얼개**. 라디오 카드 |
 | 방식 설명 | – | `#syn-mode-desc` | 고른 방식의 긴 설명 |

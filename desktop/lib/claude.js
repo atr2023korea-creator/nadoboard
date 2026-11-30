@@ -110,8 +110,11 @@ function createClaude({ spawnFn = spawn, find = findClaude, timeout = 300000, no
     const { code, out, err } = await run(args, { input: JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n', track: true });
     const res = out.split(/\r?\n/).filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch { return null; } }).reverse().find(o => o && o.type === 'result');
     const needLogin = t => /log ?in|not logged|authenticat|\/login|oauth|invalid api key/i.test(t);
-    if (!res) { cache = null; throw new ClaudeError(needLogin(out + err) ? 'login' : 'failed', `Claude Code 오류 (${code}): ${(err || out).trim().slice(0, 300)}`); }
-    if (res.is_error) { cache = null; throw new ClaudeError(needLogin(String(res.result)) ? 'login' : 'failed', String(res.result || '').slice(0, 300)); }
+    // 사용량 한도(구독 한도·잠시 과부하)는 편집기가 아는 rate_limited로
+    const limited = t => /usage limit|rate limit|limit reached|429|overloaded/i.test(t);
+    const codeOf = t => (needLogin(t) ? 'login' : limited(t) ? 'rate_limited' : 'failed');
+    if (!res) { cache = null; throw new ClaudeError(codeOf(out + err), `Claude Code 오류 (${code}): ${(err || out).trim().slice(0, 300)}`); }
+    if (res.is_error) { cache = null; throw new ClaudeError(codeOf(String(res.result)), String(res.result || '').slice(0, 300)); }
     return { text: String(res.result || ''), truncated: res.stop_reason === 'max_tokens' };
   }
   function cancel() { if (child && child.cancel) child.cancel(); }

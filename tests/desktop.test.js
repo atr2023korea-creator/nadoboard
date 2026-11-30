@@ -187,6 +187,9 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   const needLogin = createClaude({ spawnFn: fakeSpawn((p, args) => { p.stdout.emit('data', JSON.stringify({ type: 'result', is_error: true, result: 'Not logged in · Please run /login' })); p.emit('close', 1); }), find: () => 'claude.exe' });
   let le = null; try { await needLogin.sample({ input: '안녕' }); } catch (e) { le = e; }
   ok(le && le.code === 'login', '로그인 안 됨 → code login');
+  const limited = createClaude({ spawnFn: fakeSpawn(p => { p.stdout.emit('data', JSON.stringify({ type: 'result', is_error: true, result: 'Claude usage limit reached. Your limit will reset at 5pm' })); p.emit('close', 1); }), find: () => 'claude.exe' });
+  let re = null; try { await limited.sample({ input: '안녕' }); } catch (e) { re = e; }
+  ok(re && re.code === 'rate_limited', '구독 사용량 한도 → code rate_limited (편집기 안내 문구)');
   let ne = null; try { await createClaude({ find: () => null }).sample({ input: '안녕' }); } catch (e) { ne = e; }
   ok(ne && ne.code === 'noclaude' && !(await createClaude({ find: () => null }).status()).connected, 'Claude Code가 없으면 code noclaude');
   const slow = createClaude({ spawnFn: fakeSpawn(() => { }), find: () => 'claude.exe' });

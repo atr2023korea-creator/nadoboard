@@ -1,0 +1,108 @@
+// 데스크톱판 메뉴와 대화상자 문구. 한국어를 먼저 쓰고 영어는 그 번역 (철칙 2).
+// 메뉴의 tip은 말풍선(철칙 1): 맥에서는 메뉴 말풍선으로 보이고, 윈도우는 메뉴 말풍선을 지원하지 않아 편집기 버튼 말풍선이 대신한다.
+// Electron 없이 시험할 수 있게 순수 함수로 둔다. 실제 메뉴는 main.js가 이 틀에 동작을 붙여 만든다.
+'use strict';
+
+const I18N = {
+  ko: {
+    'm.file': '파일', 'm.edit': '편집', 'm.view': '보기', 'm.help': '도움말',
+    'new': '새 화', 'new.tip': '새 화를 만들어요.\n지금 작품 폴더에 다음 화로 이어서 써요.',
+    'open': '작품 폴더 열기…', 'open.tip': '작품 폴더를 골라 열어요.\n폴더 안의 화(.ndc)·작품설정·구성·그림을 함께 읽어요.',
+    'save': '저장', 'save.tip': '지금 작품 폴더에 저장해요.\n덮어쓰기 전 이전 내용은 .nado-backup 폴더에 남아요.',
+    'saveas': '다른 이름으로 저장…', 'saveas.tip': '화 파일 이름을 바꿔 저장해요.',
+    'recent': '최근 작품', 'recent.tip': '최근에 연 작품 폴더를 바로 열어요.', 'recent.none': '(없음)',
+    'recent.clear': '목록 지우기', 'recent.clear.tip': '최근 작품 목록만 지워요. 파일은 그대로예요.',
+    'reveal': '작품 폴더 보기', 'reveal.tip': '지금 작품 폴더를 탐색기(파인더)로 열어요.',
+    'quit': '끝내기', 'quit.tip': '나도보드를 닫아요. 저장 안 한 내용이 있으면 먼저 물어요.',
+    'undo': '되돌리기', 'redo': '다시 하기', 'cut': '잘라내기', 'copy': '복사', 'paste': '붙여넣기', 'selectAll': '모두 선택',
+    'reload': '새로 고침', 'reload.tip': '편집기를 다시 불러와요. 저장 안 한 내용이 있으면 먼저 물어요.',
+    'zoomIn': '크게', 'zoomOut': '작게', 'zoomReset': '원래 크기', 'fullscreen': '전체 화면',
+    'devtools': '개발자 도구', 'devtools.tip': '문제를 찾을 때 쓰는 도구예요.',
+    'about': '나도보드 정보', 'about.tip': '버전과 만든 사람을 보여 줘요.',
+    'site': '나도컷 홈페이지', 'site.tip': '나도컷(nadocut.com)을 웹 브라우저로 열어요.',
+    'update': '업데이트 확인', 'update.tip': '아직 준비 중이에요. 새 버전은 나도컷 홈페이지에서 받으세요.',
+    // 대화상자
+    'dlg.pick': '작품 폴더 고르기', 'dlg.pickBtn': '이 폴더 쓰기',
+    'dlg.unsaved': '저장하지 않은 내용이 있어요.', 'dlg.unsaved.detail': '저장하지 않고 닫으면 고친 내용이 사라져요.',
+    'dlg.discard': '저장 안 하고 닫기', 'dlg.cancel': '취소',
+    'dlg.missing': '작품 폴더를 찾을 수 없어요:', 'dlg.ok': '확인',
+    'dlg.about': '나도보드 {v}\n대한민국의 Jihyun Kim · MIT License\nAI 웹툰 대본·콘티 편집기',
+    'dlg.update': '자동 업데이트는 아직 꺼져 있어요.\n새 버전은 나도컷(nadocut.com)에서 받으세요.',
+  },
+  en: {
+    'm.file': 'File', 'm.edit': 'Edit', 'm.view': 'View', 'm.help': 'Help',
+    'new': 'New episode', 'new.tip': 'Start a new episode.\nIt continues as the next episode in the current work folder.',
+    'open': 'Open work folder…', 'open.tip': 'Pick a work folder to open.\nEpisodes (.ndc), settings, outline and images in it are read together.',
+    'save': 'Save', 'save.tip': 'Save to the current work folder.\nThe previous version is kept in the .nado-backup folder before overwriting.',
+    'saveas': 'Save as…', 'saveas.tip': 'Save the episode file under a new name.',
+    'recent': 'Recent works', 'recent.tip': 'Open a recently used work folder.', 'recent.none': '(none)',
+    'recent.clear': 'Clear list', 'recent.clear.tip': 'Clears only the recent list. Files stay as they are.',
+    'reveal': 'Show work folder', 'reveal.tip': 'Open the current work folder in Explorer (Finder).',
+    'quit': 'Quit', 'quit.tip': 'Close NadoBoard. You are asked first if there are unsaved changes.',
+    'undo': 'Undo', 'redo': 'Redo', 'cut': 'Cut', 'copy': 'Copy', 'paste': 'Paste', 'selectAll': 'Select all',
+    'reload': 'Reload', 'reload.tip': 'Reload the editor. You are asked first if there are unsaved changes.',
+    'zoomIn': 'Zoom in', 'zoomOut': 'Zoom out', 'zoomReset': 'Actual size', 'fullscreen': 'Full screen',
+    'devtools': 'Developer tools', 'devtools.tip': 'Tools for finding problems.',
+    'about': 'About NadoBoard', 'about.tip': 'Shows the version and the author.',
+    'site': 'NadoCut website', 'site.tip': 'Open NadoCut (nadocut.com) in your web browser.',
+    'update': 'Check for updates', 'update.tip': 'Not ready yet. Get new versions from the NadoCut website.',
+    'dlg.pick': 'Pick a work folder', 'dlg.pickBtn': 'Use this folder',
+    'dlg.unsaved': 'You have unsaved changes.', 'dlg.unsaved.detail': 'If you close without saving, your changes will be lost.',
+    'dlg.discard': 'Close without saving', 'dlg.cancel': 'Cancel',
+    'dlg.missing': 'Cannot find the work folder:', 'dlg.ok': 'OK',
+    'dlg.about': 'NadoBoard {v}\nJihyun Kim, Republic of Korea · MIT License\nAI webtoon script & storyboard editor',
+    'dlg.update': 'Automatic updates are off for now.\nGet new versions from NadoCut (nadocut.com).',
+  },
+};
+
+const tr = (lang, key, vars = {}) => (I18N[lang]?.[key] ?? I18N.ko[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+
+// 메뉴 틀: { label, tip, accelerator, action | role | submenu }. action은 main.js가 동작으로 바꾼다.
+function menuTemplate(lang, { recent = [], isMac = false, hasFolder = false } = {}) {
+  const T = k => tr(lang, k);
+  const item = (key, action, accelerator, extra = {}) => ({ label: T(key), tip: I18N.ko[key + '.tip'] !== undefined ? T(key + '.tip') : '', action, accelerator, ...extra });
+  const recentItems = recent.length
+    ? [...recent.map((r, i) => ({ label: `${i + 1}. ${r.name}${r.file ? ' · ' + r.file : ''}`, tip: r.path, action: 'recent:' + i })), { type: 'separator' }, item('recent.clear', 'recent-clear')]
+    : [{ label: T('recent.none'), enabled: false }];
+  return [
+    {
+      label: T('m.file'), submenu: [
+        item('new', 'new', 'CmdOrCtrl+N'),
+        item('open', 'open', 'CmdOrCtrl+O'),
+        { label: T('recent'), tip: T('recent.tip'), submenu: recentItems },
+        { type: 'separator' },
+        item('save', 'save', 'CmdOrCtrl+S'),
+        item('saveas', 'saveas', 'CmdOrCtrl+Shift+S'),
+        item('reveal', 'reveal', undefined, { enabled: hasFolder }),
+        ...(isMac ? [] : [{ type: 'separator' }, item('quit', 'quit', 'Alt+F4')]),
+      ],
+    },
+    {
+      label: T('m.edit'), submenu: [
+        { label: T('undo'), role: 'undo' }, { label: T('redo'), role: 'redo' }, { type: 'separator' },
+        { label: T('cut'), role: 'cut' }, { label: T('copy'), role: 'copy' }, { label: T('paste'), role: 'paste' },
+        { label: T('selectAll'), role: 'selectAll' },
+      ],
+    },
+    {
+      label: T('m.view'), submenu: [
+        item('reload', 'reload', 'CmdOrCtrl+R'),
+        { type: 'separator' },
+        { label: T('zoomIn'), role: 'zoomIn' }, { label: T('zoomOut'), role: 'zoomOut' }, { label: T('zoomReset'), role: 'resetZoom' },
+        { label: T('fullscreen'), role: 'togglefullscreen' },
+        { type: 'separator' },
+        item('devtools', 'devtools', 'CmdOrCtrl+Shift+I'),
+      ],
+    },
+    {
+      label: T('m.help'), submenu: [
+        item('site', 'site'),
+        item('update', 'update'),
+        { type: 'separator' },
+        item('about', 'about'),
+      ],
+    },
+  ];
+}
+
+module.exports = { I18N, tr, menuTemplate };

@@ -1,0 +1,67 @@
+{
+  "name": "nadoboard-desktop",
+  "productName": "나도보드",
+  "version": "0.1.0",
+  "private": true,
+  "description": "나도보드 데스크톱판 (웹판 편집기 nadoboard.html을 그대로 감싼다) · NadoBoard desktop",
+  "author": "Jihyun Kim",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-editor": "node tools/prepare.js",
+    "dist:win": "node tools/prepare.js && electron-builder --win nsis --x64",
+    "dist:mac": "node tools/prepare.js && electron-builder --mac dmg"
+  },
+  "allowScripts": {
+    "electron@33.2.1": true
+  },
+  "build": {
+    "appId": "com.atrnova.nadoboard",
+    "productName": "나도보드",
+    "executableName": "NadoBoard",
+    "copyright": "대한민국의 Jihyun Kim · MIT License",
+    "artifactName": "NadoBoard-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "shim.js",
+      "lib/**",
+      "editor/nadoboard.html",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "ndc",
+        "name": "NadoConti",
+        "description": "나도콘티 웹툰 대본·콘티 (NadoConti script)",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "ko_KR",
+        "en_US"
+      ],
+      "shortcutName": "나도보드"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.graphics-design"
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

@@ -1,0 +1,185 @@
+// 나도보드 데스크톱판 (Electron). 웹판 편집기 nadoboard.html을 고치지 않고 그대로 감싼다.
+// 실행: cd desktop && npm install && npm start      설치 파일: npm run dist:win
+// 안전:
+// - 화면에는 Node를 주지 않는다 (contextIsolation, sandbox, nodeIntegration 끔). 창구는 preload.js 하나.
+// - 디스크는 lib/fsguard.js로만: 작품 폴더 밖 금지, 덮어쓰기 전 .nado-backup/ 백업 (커넥터와 같은 규칙).
+// - 창은 편집기 주소(nado://app/) 밖으로 이동하지 않는다. 바깥 링크는 웹 브라우저로 연다. 새 창·권한 요청은 거절.
+// 만든 사람: 대한민국의 Jihyun Kim · MIT License
+'use strict';
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, shell, session } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { createGuard } = require('./lib/fsguard');
+const recentLib = require('./lib/recent');
+const { findOpenTarget } = require('./lib/args');
+const { menuTemplate, tr } = require('./lib/menu');
+const { setupUpdater } = require('./lib/updater');
+
+const ORIGIN = 'nado://app';
+const EDITOR = app.isPackaged ? path.join(__dirname, 'editor', 'nadoboard.html') : path.join(__dirname, '..', 'nadoboard.html');
+const SHIM = path.join(__dirname, 'shim.js');
+const SITE = 'https://nadocut.com';
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'nado', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+
+const guard = createGuard();
+let win = null, lang = 'ko', current = null, pendingOpen = null;
+let recentFile = '', recent = [];
+
+/* ---------- 최근 작품 ---------- */
+function remember(dir, file) {
+  const prev = recent.find(r => r.path === dir);
+  recent = recentLib.add(recent, { path: dir, file: file ?? prev?.file ?? '' });
+  try { recentLib.save(recentFile, recent); } catch { /* 기록 실패는 무시 */ }
+  if (file) app.addRecentDocument(path.join(dir, file));
+  current = { dir, file: file ?? prev?.file ?? '' };
+  buildMenu();
+}
+
+/* ---------- 화면에 작품 열기 (최근 작품, 파일 두 번 누르기) ---------- */
+function openTarget(t) {
+  if (!win) { pendingOpen = t; return; }
+  let r;
+  try { r = guard.addRoot(t.dir); } catch {
+    dialog.showMessageBox(win, { type: 'warning', message: tr(lang, 'dlg.missing'), detail: t.dir, buttons: [tr(lang, 'dlg.ok')] });
+    recent = recent.filter(x => x.path !== t.dir); buildMenu(); return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  win.webContents.send('nado:open', { id: r.id, name: r.name, file: t.file || '' });
+}
+
+/* ---------- 메뉴 ---------- */
+const clickEditor = id => win?.webContents.executeJavaScript(`document.getElementById(${JSON.stringify(id)})?.click()`).catch(() => {});
+function runAction(a) {
+  if (a.startsWith('recent:')) { const r = recent[+a.slice(7)]; if (r) openTarget({ dir: r.path, file: r.file }); return; }
+  switch (a) {
+    case 'new': return clickEditor('b-new');
+    case 'open': return clickEditor('b-open');
+    case 'save': return clickEditor('b-save');
+    case 'saveas': return clickEditor('b-saveas');
+    case 'reveal': if (current) shell.openPath(current.dir); return;
+    case 'recent-clear': recent = []; try { recentLib.save(recentFile, recent); } catch { } app.clearRecentDocuments(); return buildMenu();
+    case 'quit': return app.quit();
+    case 'reload': return win?.webContents.reload();
+    case 'devtools': return win?.webContents.toggleDevTools();
+    case 'site': return shell.openExternal(SITE);
+    case 'update': return dialog.showMessageBox(win, { message: tr(lang, 'dlg.update'), buttons: [tr(lang, 'dlg.ok')] });
+    case 'about': return dialog.showMessageBox(win, { title: tr(lang, 'about'), message: tr(lang, 'dlg.about', { v: app.getVersion() }), buttons: [tr(lang, 'dlg.ok')] });
+  }
+}
+// 편집기가 이미 Ctrl+S·Ctrl+O를 처리하므로 그 단축키는 메뉴에 표시만 하고 가로채지 않는다 (두 번 저장 방지)
+const PAGE_KEYS = new Set(['save', 'saveas', 'open']);
+function toElectron(items) {
+  return items.map(({ tip, action, submenu, ...m }) => ({
+    ...m,
+    ...(tip ? { toolTip: tip } : {}), // 메뉴 말풍선 (맥)
+    ...(PAGE_KEYS.has(action) ? { registerAccelerator: false } : {}),
+    ...(submenu ? { submenu: toElectron(submenu) } : {}),
+    ...(action ? { click: () => runAction(action) } : {}),
+  }));
+}
+function buildMenu() {
+  const isMac = process.platform === 'darwin';
+  const t = toElectron(menuTemplate(lang, { recent, isMac, hasFolder: !!current }));
+  if (isMac) t.unshift({ role: 'appMenu' });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(t));
+}
+
+/* ---------- 디스크 창구 (preload.js → 여기) ---------- */
+const wrap = fn => async (e, ...a) => {
+  if (!win || e.sender !== win.webContents || !e.senderFrame?.url.startsWith(ORIGIN + '/')) return { error: { code: 'NotAllowed', message: '허용되지 않은 화면이에요.' } };
+  try { return { value: await fn(...a) }; }
+  catch (err) { return { error: { code: err.code === 'ENOENT' ? 'NotFound' : (err.code || 'Error'), message: err.message } }; }
+};
+const topNdc = rel => typeof rel === 'string' && /^[^\\/]+\.ndc$/i.test(rel);
+function registerIpc() {
+  ipcMain.handle('nado:pick', wrap(async () => {
+    const r = await dialog.showOpenDialog(win, { title: tr(lang, 'dlg.pick'), buttonLabel: tr(lang, 'dlg.pickBtn'), defaultPath: current?.dir, properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const root = guard.addRoot(r.filePaths[0]);
+    remember(root.path, '');
+    return { id: root.id, name: root.name };
+  }));
+  ipcMain.handle('nado:stat', wrap((id, rel) => guard.stat(id, rel)));
+  ipcMain.handle('nado:list', wrap((id, rel) => guard.list(id, rel)));
+  ipcMain.handle('nado:read', wrap((id, rel) => {
+    const v = guard.read(id, rel);
+    if (topNdc(rel)) remember(guard.roots.get(id), rel); // 연 화를 최근 작품에 기억
+    return { data: new Uint8Array(v.data), mtime: v.mtime, type: v.type };
+  }));
+  ipcMain.handle('nado:write', wrap((id, rel, data) => {
+    const r = guard.write(id, rel, data);
+    if (topNdc(rel)) remember(guard.roots.get(id), rel);
+    return r;
+  }));
+  ipcMain.handle('nado:mkdir', wrap((id, rel) => guard.mkdir(id, rel)));
+  ipcMain.on('nado:lang', (e, l) => { if (e.sender === win?.webContents && (l === 'ko' || l === 'en') && l !== lang) { lang = l; buildMenu(); } });
+}
+
+/* ---------- 편집기 내보내기: nado://app/ 아래에는 편집기와 연결 코드만 있다 ---------- */
+function registerProtocol() {
+  protocol.handle('nado', req => {
+    const u = new URL(req.url);
+    if (u.host !== 'app') return new Response('', { status: 404 });
+    if (u.pathname === '/' || u.pathname === '/nadoboard.html') {
+      const html = fs.readFileSync(EDITOR, 'utf8').replace(/<head[^>]*>/i, m => `${m}\n<script src="${ORIGIN}/desktop-shim.js"></script>`);
+      return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
+    if (u.pathname === '/desktop-shim.js') return new Response(fs.readFileSync(SHIM), { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
+    return new Response('', { status: 404 });
+  });
+}
+
+/* ---------- 창 ---------- */
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', show: false, backgroundColor: '#ffffff',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
+  });
+  const wc = win.webContents;
+  wc.setWindowOpenHandler(({ url }) => { if (/^https:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  wc.on('will-navigate', (e, to) => { if (!to.startsWith(ORIGIN + '/')) { e.preventDefault(); if (/^https:\/\//i.test(to)) shell.openExternal(to); } });
+  wc.on('will-redirect', (e, to) => { if (!to.startsWith(ORIGIN + '/') && e.isMainFrame) e.preventDefault(); });
+  // 저장 안 한 내용이 있으면 편집기가 닫기를 막는다 → 운영체제 대화상자로 묻는다
+  wc.on('will-prevent-unload', e => {
+    const c = dialog.showMessageBoxSync(win, { type: 'question', message: tr(lang, 'dlg.unsaved'), detail: tr(lang, 'dlg.unsaved.detail'), buttons: [tr(lang, 'dlg.discard'), tr(lang, 'dlg.cancel')], defaultId: 1, cancelId: 1, noLink: true });
+    if (c === 0) e.preventDefault();
+  });
+  wc.on('did-finish-load', async () => {
+    try { const l = await wc.executeJavaScript(`(JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}').lang) || 'ko'`); if (l === 'ko' || l === 'en') { lang = l; buildMenu(); } } catch { }
+    if (pendingOpen) { const t = pendingOpen; pendingOpen = null; openTarget(t); }
+    // 띄워 보기 시험 (NADO_SMOKE=1): 편집기가 떴는지, 화면에 Node가 없는지 찍고 끝낸다
+    if (process.env.NADO_SMOKE) {
+      await new Promise(r => setTimeout(r, 2500));
+      const r = await wc.executeJavaScript(`({ title: document.title, picker: typeof showDirectoryPicker, bridge: Object.keys(window.nadoDesktop || {}).join(','), node: typeof require + '/' + typeof process, open: !!document.getElementById('b-open'), canFolder: typeof canFolder === 'function' && canFolder() })`).catch(e => ({ error: e.message }));
+      console.log('NADO_SMOKE ' + JSON.stringify({ ...r, menu: Menu.getApplicationMenu()?.items.map(i => i.label).join('/') }));
+      setTimeout(() => app.exit(0), 300);
+    }
+  });
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => { win = null; });
+  win.loadURL(ORIGIN + '/nadoboard.html');
+}
+
+/* ---------- 시작 ---------- */
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  // 이미 켜져 있을 때 .ndc를 두 번 누르면 새로 켜지지 않고 지금 창에서 연다
+  app.on('second-instance', (_e, argv, cwd) => { const t = findOpenTarget(argv, cwd); if (t) openTarget(t); else if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  // 맥: 파인더에서 .ndc를 열 때
+  app.on('open-file', (e, p) => { e.preventDefault(); const t = findOpenTarget(['', p]); if (t) { if (app.isReady()) openTarget(t); else pendingOpen = t; } });
+  app.whenReady().then(() => {
+    recentFile = path.join(app.getPath('userData'), 'recent.json');
+    recent = recentLib.existing(recentLib.load(recentFile));
+    session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === 'clipboard-sanitized-write' || perm === 'fullscreen'));
+    registerProtocol();
+    registerIpc();
+    buildMenu();
+    pendingOpen = pendingOpen || findOpenTarget(process.argv.slice(app.isPackaged ? 0 : 1));
+    createWindow();
+    setupUpdater(app, win);
+  });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('activate', () => { if (!win && app.isReady()) createWindow(); });
+}

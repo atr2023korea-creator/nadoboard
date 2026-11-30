@@ -1,0 +1,131 @@
+// 데스크톱판(desktop/)에서 Electron 없이 돌 수 있는 부분을 시험한다: 작품 폴더 지킴이, 연결 코드(shim), 최근 작품, 실행 인자, 메뉴 문구, 설정.
+'use strict';
+const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+const ROOT = path.join(__dirname, '..'), DESK = path.join(ROOT, 'desktop');
+const { createGuard, BACKUP } = require(path.join(DESK, 'lib', 'fsguard'));
+const recentLib = require(path.join(DESK, 'lib', 'recent'));
+const { findOpenTarget } = require(path.join(DESK, 'lib', 'args'));
+const { I18N, menuTemplate, tr } = require(path.join(DESK, 'lib', 'menu'));
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const throwsCode = (fn, code) => { try { fn(); return false; } catch (e) { return e.code === code; } };
+
+const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'nado-desk-'));
+const work = path.join(tmp, '작품'), outside = path.join(tmp, 'secret.md');
+fs.mkdirSync(work); fs.writeFileSync(outside, '비밀');
+fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true });
+
+(async () => {
+  /* ---------- 작품 폴더 지킴이 ---------- */
+  const g = createGuard();
+  const r = g.addRoot(work);
+  ok(r.id && r.name === '작품' && g.addRoot(work + path.sep).id === r.id, '작품 폴더 등록 (같은 폴더는 같은 번호)');
+  ok(throwsCode(() => g.read('r999', '나도웹툰_1화.ndc'), 'NotAllowed'), '등록 안 된 폴더 번호는 거절');
+  for (const bad of ['../secret.md', '..\\secret.md', 'assets/../../secret.md', outside, 'C:/Windows/win.ini', '/etc/passwd', BACKUP + '/x.md'])
+    ok(throwsCode(() => g.write(r.id, bad, 'x'), 'NotAllowed'), `밖·백업 폴더 쓰기 거절: ${bad}`);
+  ok(fs.readFileSync(outside, 'utf8') === '비밀', '작품 폴더 밖 파일은 그대로');
+  ok(throwsCode(() => g.write(r.id, 'run.exe', 'x'), 'NotAllowed') && throwsCode(() => g.write(r.id, 'a.js', 'x'), 'NotAllowed'), '나도콘티 파일·그림 말고는 쓰기 거절');
+  // 바로가기(정션)로 밖에 나가기
+  let linked = false;
+  try { fs.symlinkSync(tmp, path.join(work, 'link'), 'junction'); linked = true; } catch { }
+  if (linked) ok(throwsCode(() => g.write(r.id, 'link/secret.md', 'x'), 'NotAllowed') && throwsCode(() => g.read(r.id, 'link/secret.md'), 'NotAllowed'), '바로가기로 작품 폴더 밖 나가기 거절');
+  else console.log('OK   (바로가기를 만들 수 없는 환경이라 건너뜀)');
+  if (linked) fs.rmSync(path.join(work, 'link'), { recursive: true, force: true });
+
+  const ep = '나도웹툰_1화.ndc', before = fs.readFileSync(path.join(work, ep), 'utf8');
+  ok(g.write(r.id, ep, before).backup === '', '내용이 같으면 백업 없이 그대로');
+  const w1 = g.write(r.id, ep, before + '\n고침\n', new Date('2026-11-30T01:02:03Z'));
+  ok(w1.backup === `${BACKUP}/20261130-010203_${ep}` && fs.readFileSync(path.join(work, w1.backup), 'utf8') === before, '덮어쓰기 전 .nado-backup/ 에 이전 내용');
+  const w2 = g.write(r.id, ep, before + '\n또 고침\n', new Date('2026-11-30T01:02:03Z'));
+  ok(w2.backup !== w1.backup && fs.existsSync(path.join(work, w2.backup)), '같은 시각에 또 저장해도 백업이 덮이지 않음');
+  g.write(r.id, 'assets/새그림.png', Buffer.from([1, 2, 3]));
+  ok(fs.readFileSync(path.join(work, 'assets', '새그림.png')).length === 3 && !fs.existsSync(path.join(work, 'assets', '새그림.png.nado-tmp')), '그림 쓰기 (임시 파일 안 남음)');
+  ok(!g.list(r.id, '').some(e => e.name === BACKUP) && g.list(r.id, '').some(e => e.name === 'assets' && e.kind === 'directory'), '목록에 백업 폴더는 안 보임');
+  ok(g.stat(r.id, '없는파일.ndc') === null && g.stat(r.id, ep).kind === 'file', '있는지 보기');
+  ok(g.read(r.id, ep).type === 'text/markdown' && g.read(r.id, 'assets/새그림.png').type === 'image/png', '읽기와 종류');
+
+  /* ---------- 연결 코드(shim): 편집기가 쓰는 폴더 핸들 모양 그대로 ---------- */
+  const g2 = createGuard();
+  const wrap = fn => async (...a) => { try { return { value: await fn(...a) }; } catch (e) { return { error: { code: e.code === 'ENOENT' ? 'NotFound' : e.code, message: e.message } }; } };
+  let onOpen = null, picks = 0, langSent = '';
+  const bridge = {
+    platform: 'test',
+    pickFolder: wrap(() => { picks++; const x = g2.addRoot(work); return { id: x.id, name: x.name }; }),
+    stat: wrap((i, p) => g2.stat(i, p)), list: wrap((i, p) => g2.list(i, p)),
+    read: wrap((i, p) => { const v = g2.read(i, p); return { data: new Uint8Array(v.data), mtime: v.mtime, type: v.type }; }),
+    write: wrap((i, p, d) => g2.write(i, p, d)), mkdir: wrap((i, p) => g2.mkdir(i, p)),
+    setLang: l => { langSent = l; }, onOpen: cb => { onOpen = cb; },
+  };
+  let clicked = 0;
+  class MemStorage { constructor() { this.m = {}; } getItem(k) { return this.m[k] ?? null; } setItem(k, v) { this.m[k] = String(v); } }
+  const ctx = { nadoDesktop: bridge, DOMException, File, Blob, TextEncoder, ArrayBuffer, Uint8Array, Date, JSON, Storage: MemStorage, Symbol, document: { getElementById: id => id === 'b-open' ? { click: () => clicked++ } : null } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(DESK, 'shim.js'), 'utf8'), ctx);
+  ok(typeof ctx.showDirectoryPicker === 'function', 'showDirectoryPicker를 데스크톱 창구로 바꿔 끼움 (편집기 canFolder() 참)');
+  const dir = await ctx.showDirectoryPicker({ id: 'nadoboard', mode: 'readwrite' });
+  ok(picks === 1 && dir.kind === 'directory' && dir.name === '작품', '폴더 고르기 → 폴더 핸들');
+  const names = []; for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.ndc$/.test(n)) names.push(n);
+  ok(names.length === 2, '폴더 안 화 목록 (for await entries)');
+  const txt = await (await (await dir.getFileHandle(ep)).getFile()).text();
+  ok(txt.includes('또 고침'), '파일 읽기 (getFile().text())');
+  // 편집기 save()와 같은 순서: 그림 폴더 → 그림 → 대본
+  const assets = await dir.getDirectoryHandle('assets', { create: true });
+  const wr = await (await assets.getFileHandle('컷1.png', { create: true })).createWritable();
+  await wr.write(new Blob([new Uint8Array([9, 9])])); await wr.close();
+  const wr2 = await (await dir.getFileHandle('새화.ndc', { create: true })).createWritable();
+  await wr2.write('---\nformat: ndc\n---\n'); await wr2.close();
+  ok(fs.readFileSync(path.join(work, 'assets', '컷1.png')).length === 2 && fs.readFileSync(path.join(work, '새화.ndc'), 'utf8').startsWith('---'), '그림·대본 쓰기 (createWritable)');
+  const wr3 = await (await dir.getFileHandle('새화.ndc')).createWritable(); await wr3.write('---\nformat: ndc\n---\n바뀜\n'); await wr3.close();
+  ok(fs.readdirSync(path.join(work, BACKUP)).some(f => f.endsWith('_새화.ndc')), '편집기에서 덮어써도 .nado-backup/ 백업');
+  let e1 = null; try { await dir.getFileHandle('없음.ndc'); } catch (e) { e1 = e; }
+  ok(e1 && e1.name === 'NotFoundError', '없는 파일은 NotFoundError (편집기 exists()가 기대하는 모양)');
+  let e2 = null; try { await dir.getFileHandle('../secret.md', { create: true }); } catch (e) { e2 = e; }
+  let e3 = null; try { const x = await (await dir.getFileHandle('x.exe', { create: true })).createWritable(); await x.write('a'); await x.close(); } catch (e) { e3 = e; }
+  ok(e2 && e3 && e3.name === 'NotAllowedError', '이름에 경로 금지, 허용 안 된 종류는 NotAllowedError');
+  // 최근 작품·파일 두 번 누르기: 대화상자 없이 그 폴더, 그 화만 보이게
+  onOpen({ id: dir._root, name: '작품', file: ep });
+  const d2 = await ctx.showDirectoryPicker();
+  const n2 = []; for await (const [n] of d2.entries()) if (/\.ndc$/.test(n)) n2.push(n);
+  const n3 = []; for await (const [n] of d2.entries()) if (/\.ndc$/.test(n)) n3.push(n);
+  ok(clicked === 1 && picks === 1 && n2.length === 1 && n2[0] === ep && n3.length > 1, '메인이 연 작품: 열기 버튼을 눌러 그 화를 바로 연다 (처음 한 번만 걸러 보임)');
+  await ctx.showDirectoryPicker();
+  ok(picks === 2, '그다음 열기는 다시 대화상자');
+  new MemStorage().setItem('nadoboard-prefs', JSON.stringify({ lang: 'en' }));
+  ok(langSent === 'en', '화면 언어를 바꾸면 메뉴 언어도 바뀜');
+
+  /* ---------- 최근 작품 ---------- */
+  let list = [];
+  for (let i = 0; i < 15; i++) list = recentLib.add(list, { path: path.join(tmp, 'w' + i) });
+  list = recentLib.add(list, { path: path.join(tmp, 'w3'), file: '3화.ndc' });
+  ok(list.length === recentLib.MAX && list[0].file === '3화.ndc' && list.filter(x => x.name === 'w3').length === 1, '최근 작품: 맨 앞, 중복 없음, 최대 10개');
+  const rf = path.join(tmp, 'ud', 'recent.json');
+  recentLib.save(rf, [{ path: work, name: '작품' }, { path: path.join(tmp, '없는폴더'), name: 'x' }]);
+  ok(recentLib.existing(recentLib.load(rf)).length === 1 && recentLib.load(path.join(tmp, 'none.json')).length === 0, '최근 작품 저장·읽기, 없어진 폴더는 뺌');
+
+  /* ---------- 실행 인자 (.ndc 두 번 누르기) ---------- */
+  ok(JSON.stringify(findOpenTarget(['app.exe', path.join(work, ep)])) === JSON.stringify({ dir: work, file: ep }), '.ndc 파일 → 그 폴더와 화');
+  ok(findOpenTarget(['app.exe', '--flag', work]).dir === work && findOpenTarget(['app.exe', outside]) === null && findOpenTarget(['app.exe', tmp]) === null, '작품 폴더는 열고, 다른 파일·빈 폴더는 무시');
+
+  /* ---------- 메뉴 문구: 한국어 먼저, 영어 짝, 말풍선 ---------- */
+  const ko = Object.keys(I18N.ko), en = Object.keys(I18N.en);
+  ok(ko.length === en.length && ko.every(k => en.includes(k)), `메뉴 번역 짝 (ko ${ko.length} / en ${en.length})`);
+  const flat = t => t.flatMap(m => [m, ...(m.submenu ? flat(m.submenu) : [])]);
+  for (const lang of ['ko', 'en']) {
+    const items = flat(menuTemplate(lang, { recent: [{ path: work, name: '작품', file: ep }] }));
+    const acts = items.filter(m => m.action);
+    ok(acts.length >= 12 && acts.every(m => m.label && m.tip), `[${lang}] 동작 메뉴마다 말풍선 (${acts.length}개)`);
+  }
+  ok(/[가-힣]/.test(menuTemplate('ko')[0].label) && menuTemplate('en')[0].label === 'File' && tr('xx', 'save') === '저장', '기본은 한국어');
+
+  /* ---------- 설정: 보안·버전 고정·파일 연결 ---------- */
+  const pkg = JSON.parse(fs.readFileSync(path.join(DESK, 'package.json'), 'utf8'));
+  ok(Object.values(pkg.devDependencies).every(v => /^\d+\.\d+\.\d+$/.test(v)) && !pkg.dependencies, '의존성은 devDependencies, 버전 고정');
+  ok(pkg.build.fileAssociations.some(f => f.ext === 'ndc') && pkg.build.files.includes('editor/nadoboard.html'), '.ndc 파일 연결, 설치 파일에 편집기 포함');
+  const main = fs.readFileSync(path.join(DESK, 'main.js'), 'utf8');
+  ok(/contextIsolation: true/.test(main) && /nodeIntegration: false/.test(main) && /sandbox: true/.test(main) && !/nodeIntegration: true/.test(main), '창 보안: contextIsolation, sandbox, nodeIntegration 끔');
+  ok(/setWindowOpenHandler/.test(main) && /will-navigate/.test(main) && /setPermissionRequestHandler/.test(main), '새 창·다른 주소 이동·권한 요청 막음');
+  ok(!/require\(['"](fs|child_process)['"]\)/.test(fs.readFileSync(path.join(DESK, 'preload.js'), 'utf8')), 'preload는 디스크를 직접 만지지 않음 (메인의 지킴이로만)');
+  ok(!require(path.join(DESK, 'lib', 'updater')).ENABLED, '자동 업데이트는 아직 꺼 둠');
+
+  fs.rmSync(tmp, { recursive: true, force: true });
+})().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

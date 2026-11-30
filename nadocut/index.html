@@ -7,7 +7,9 @@
 <meta name="description" content="누구나 자기 이야기를 웹툰으로 만들고 올릴 수 있는 나도컷 웹툰관.">
 <meta name="author" content="대한민국의 Jihyun Kim">
 <meta name="theme-color" content="#0a1110">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="webtoon/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="webtoon/icon-192.png">
 <style>
 /* 나도컷 첫 화면 — ChatGPT 시안(nadocut-source.zip) 기준: 대표작 배너 → 웹툰관 → 만드는 법 → 요금제(초안) → 앱 → 비전. 새벽 밤하늘의 짙은 숲빛 검정 + 박하 연두 */
 :root{color-scheme:dark;--bg:#0a1110;--ink:#f4f8ef;--muted:#b9c9c0;--mint:#c6f490;--mint-ink:#0f2113;--line:#36463d;--deep:#11221b;--deep-line:#3c5747;--card:#101c17;--moon:#e3cf9f;--pad:clamp(18px,5vw,78px);--tip-bg:#f4f8ef;--tip-fg:#0f2113;--tip-head:#2f7a3c}
@@ -91,6 +93,8 @@ nav a:hover,.maker-link:hover{color:var(--mint)}
 .howto li{border-top:1px solid #476050;padding:13px 0;line-height:1.6;color:var(--muted)}
 .howto li b{display:block;color:var(--ink)}
 .howto li:last-child{border-bottom:1px solid #476050}
+.app .actions{margin-top:20px}
+.install-note{background:#0d1714;border:1px solid #476050;border-radius:10px;padding:12px 14px;line-height:1.6;color:var(--ink)!important;max-width:44ch}
 /* 비전, 꼬리 */
 .vision{padding-block:64px}
 .vision h2{font-size:clamp(25px,3.3vw,44px)}
@@ -175,7 +179,9 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
   </section>
 
   <section class="app wrap" id="app">
-    <div><h2 data-i18n="app.h"></h2><p data-i18n="app.p"></p></div>
+    <div><h2 data-i18n="app.h"></h2><p data-i18n="app.p"></p>
+      <div class="actions"><button class="primary" id="b-install" type="button" data-i18n="app.install" data-tip-key="tip.install"></button></div>
+      <p class="install-note" id="install-note" role="status" hidden></p></div>
     <ul class="howto">
       <li><b data-i18n="app.android"></b><span data-i18n="app.android.s"></span></li>
       <li><b data-i18n="app.iphone"></b><span data-i18n="app.iphone.s"></span></li>
@@ -228,7 +234,12 @@ const I18N = {
     'plan.credits': '매달 {c}크레딧', 'plan.images': '그림 약 {n}장', 'plan.video': '영상 약 {s}초',
     'plan.carry': '남은 크레딧 {m}달까지 이월', 'plan.seats': '팀 자리 {n}', 'plan.store': '저장 {g}', 'plan.yearly': '1년 {p}원 (2달 무료)',
     'app.h': '휴대폰 홈 화면에 나도컷을', 'app.p': '스토어 없이 바로 설치하는 앱이에요. 설치하면 주소창 없이 전체 화면으로 읽어요.',
-    'app.android': '안드로이드 · 크롬', 'app.android.s': '웹툰관에서 📲 버튼, 또는 메뉴 ⋮ → 홈 화면에 추가',
+    'app.android': '안드로이드 · 크롬', 'app.android.s': '위의 "앱 설치하기" 버튼, 또는 크롬 메뉴 ⋮ → 홈 화면에 추가(앱 설치)',
+    'app.install': '앱 설치하기', 'app.installed': '이미 앱으로 열려 있어요.',
+    'app.howAndroid': '지금 브라우저에서는 바로 설치가 안 돼요. 카카오톡·문자 등에서 연 화면이면 오른쪽 위 메뉴에서 "다른 브라우저로 열기"(크롬)를 누른 뒤, 크롬 메뉴 ⋮ → "홈 화면에 추가"를 누르세요.',
+    'app.howIos': '사파리에서 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르세요. 카카오톡 등에서 열었다면 먼저 "사파리로 열기"를 하세요.',
+    'app.howPc': '주소창 오른쪽의 설치 아이콘(⊕), 또는 브라우저 메뉴 → "앱 설치"를 누르세요.',
+    'tip.install': '앱 설치하기\n나도컷을 휴대폰 홈 화면에 앱처럼 설치해요. 바로 설치가 안 되는 브라우저면 설치 방법을 알려 줘요.',
     'app.iphone': '아이폰 · 사파리', 'app.iphone.s': '공유 버튼 → 홈 화면에 추가',
     'app.store': '스토어 앱', 'app.store.s': '구글 플레이·앱스토어 앱은 나중에 나와요.',
     'vision.h': '웹툰에서 시작해, 이야기의 우주로.',
@@ -275,7 +286,12 @@ const I18N = {
     'plan.credits': '{c} credits a month', 'plan.images': 'About {n} images', 'plan.video': 'About {s}s of video',
     'plan.carry': 'Unused credits roll over for {m} mo.', 'plan.seats': '{n} team seats', 'plan.store': '{g} storage', 'plan.yearly': '₩{p} a year (2 months free)',
     'app.h': 'NadoCut on your home screen', 'app.p': 'An app you install without a store. Once installed, it reads full-screen without the address bar.',
-    'app.android': 'Android · Chrome', 'app.android.s': 'The 📲 button in the webtoon hall, or menu ⋮ → Add to Home screen',
+    'app.android': 'Android · Chrome', 'app.android.s': 'The "Install app" button above, or Chrome menu ⋮ → Add to Home screen (Install app)',
+    'app.install': 'Install app', 'app.installed': 'You are already using the app.',
+    'app.howAndroid': 'This browser cannot install directly. If you opened this from KakaoTalk or a message, use the top-right menu → "Open in another browser" (Chrome), then Chrome menu ⋮ → "Add to Home screen".',
+    'app.howIos': 'In Safari, tap the Share button at the bottom → "Add to Home Screen". If you opened this in KakaoTalk, choose "Open in Safari" first.',
+    'app.howPc': 'Click the install icon (⊕) at the right of the address bar, or browser menu → "Install app".',
+    'tip.install': 'Install app\nInstall NadoCut on your home screen like an app. If this browser cannot install directly, it shows you how.',
     'app.iphone': 'iPhone · Safari', 'app.iphone.s': 'Share button → Add to Home Screen',
     'app.store': 'Store apps', 'app.store.s': 'Google Play and App Store apps come later.',
     'vision.h': 'Starting with webtoons, toward a universe of stories.',
@@ -452,8 +468,23 @@ document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[d
 const setDlg = $('#dlg-set');
 $('#b-settings').addEventListener('click', () => { $('#s-lang').value = S.lang; $('#s-tips').checked = S.tips; setDlg.showModal(); });
 setDlg.addEventListener('close', () => $('#b-settings').focus());
-$('#s-lang').addEventListener('change', e => { S.lang = e.target.value; save(); applyI18n(); renderShelf(); renderPlans(); });
+$('#s-lang').addEventListener('change', e => { S.lang = e.target.value; save(); applyI18n(); renderShelf(); renderPlans(); const n = $('#install-note'); if (!n.hidden) n.textContent = t(n.dataset.key); });
 $('#s-tips').addEventListener('change', e => { S.tips = e.target.checked; save(); hideTip(); });
+
+// ── 앱 설치: 크롬이 설치를 허락하면 바로, 아니면 이 브라우저에 맞는 방법 안내 ──
+let installEvt = null;
+const standalone = () => window.matchMedia?.('(display-mode: standalone)')?.matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installEvt = null; showNote('app.installed'); });
+function showNote(k) { const n = $('#install-note'); n.dataset.key = k; n.textContent = t(k); n.hidden = false; }
+$('#b-install').addEventListener('click', async () => {
+  if (standalone()) return showNote('app.installed');
+  if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice.catch(() => {}); return; }
+  const ua = navigator.userAgent;
+  showNote(/iPhone|iPad|iPod/.test(ua) ? 'app.howIos' : /Android/.test(ua) ? 'app.howAndroid' : 'app.howPc');
+});
+// 설치 조건(크롬): 이 사이트 전체를 맡는 서비스 워커
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 applyI18n();
 renderPlans();

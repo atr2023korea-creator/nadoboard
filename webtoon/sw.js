@@ -1,6 +1,6 @@
 // 나도웹툰 서비스 워커: 앱 틀은 미리 저장, 작품·그림은 한 번 본 것을 저장해 끊겨도 다시 읽기
-const SHELL = 'nadowebtoon-shell-v1', DATA = 'nadowebtoon-data-v1';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
+const SHELL = 'nadowebtoon-shell-v2', DATA = 'nadowebtoon-data-v1';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL && k !== DATA).map(k => caches.delete(k)))));

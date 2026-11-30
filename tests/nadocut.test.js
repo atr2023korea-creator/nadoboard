@@ -69,6 +69,18 @@ function open(src, resources) {
   ok(plans.length === 4 && plans[1].textContent.includes('9,900원') && plans[1].textContent.includes('그림 약 35장') && plans[2].classList.contains('pick'), '요금제 초안 4개 (기본 9,900원 = 그림 약 35장, 작가 추천)');
   ok($('#plans .note').textContent.includes('초안'), '초안이라고 표시');
   ok($('#app .howto').textContent.includes('홈 화면에 추가'), '앱 설치 안내');
+  // 앱 설치: 첫 화면도 설치 정보(PNG 아이콘)와 설치 버튼을 가진다
+  const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'nadocut', 'manifest.webmanifest'), 'utf8'));
+  ok($('link[rel=manifest]').getAttribute('href') === 'manifest.webmanifest' && mf.display === 'standalone' && mf.start_url === './'
+    && ['192x192', '512x512'].every(z => mf.icons.some(i => i.sizes === z && i.type === 'image/png' && fs.existsSync(path.join(ROOT, i.src)))), '설치 정보: 첫 화면 매니페스트 + PNG 아이콘 192·512');
+  const tmf = JSON.parse(fs.readFileSync(path.join(ROOT, 'webtoon', 'manifest.webmanifest'), 'utf8'));
+  ok(tmf.icons.some(i => i.sizes === '512x512' && i.type === 'image/png' && fs.existsSync(path.join(ROOT, 'webtoon', i.src))), '웹툰관 설치 정보에도 PNG 아이콘');
+  $('#b-install').click(); await wait();
+  ok(!$('#install-note').hidden && $('#install-note').textContent.includes('설치'), '설치 버튼: 바로 설치가 안 되는 브라우저면 방법 안내');
+  let prompted = false;
+  const ev = new w.Event('beforeinstallprompt'); ev.prompt = () => { prompted = true; }; ev.userChoice = Promise.resolve({ outcome: 'accepted' });
+  w.dispatchEvent(ev); $('#b-install').click(); await wait();
+  ok(prompted, '설치 버튼: 크롬이 허락하면 바로 설치 창');
   ok($('.vision h2').textContent === '웹툰에서 시작해, 이야기의 우주로.' && $('.vision code').textContent === '.ndc', '비전: 이야기의 우주, .ndc');
 
   // 철칙 1: 모든 버튼·링크에 말풍선, 설정에서 끄기
@@ -100,7 +112,7 @@ function open(src, resources) {
   const nb = require(path.join(ROOT, 'nadocut', 'build.js'));
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'nadocut-'));
   nb.build(out);
-  ok(fs.existsSync(path.join(out, 'index.html')) && fs.existsSync(path.join(out, 'assets', 'rain.jpg')) && fs.existsSync(path.join(out, 'webtoon', 'works', 'catalog.js')), '묶기: 첫 화면·그림 + webtoon/ 한 폴더');
+  ok(fs.existsSync(path.join(out, 'index.html')) && fs.existsSync(path.join(out, 'manifest.webmanifest')) && fs.existsSync(path.join(out, 'sw.js')) && fs.existsSync(path.join(out, 'webtoon', 'icon-512.png')) && fs.existsSync(path.join(out, 'assets', 'rain.jpg')) && fs.existsSync(path.join(out, 'webtoon', 'works', 'catalog.js')), '묶기: 첫 화면·그림 + webtoon/ 한 폴더');
   ok(fs.readFileSync(path.join(out, 'CNAME'), 'utf8').trim() === 'nadocut.com' && fs.existsSync(path.join(out, '.nojekyll')), '묶기: GitHub Pages용 CNAME(nadocut.com)·.nojekyll');
   ok(!fs.existsSync(path.join(out, 'webtoon', 'PLAN.md')) && !fs.existsSync(path.join(out, 'webtoon', 'publish.js')), '묶기: 문서·게시 도구는 올리지 않음');
   fs.rmSync(out, { recursive: true, force: true });

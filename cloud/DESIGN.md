@@ -180,8 +180,24 @@ await sync.syncWork(localState);   // 받기 + 올리기 + 충돌 처리, 결과
 4. 기록 보기·되살리기 화면, 공유 링크, 새 기기 로그인 알림 메일.
 5. 종단간 "잠금 작품"(선택).
 
-## 13. 사용자가 정할 것
+## 13. 정한 것 (2026-11-30 사용자 승인: "추천안대로 진행")
 
-- 저장 업체: **Cloudflare R2(추천, 나도 AI 서버와 같은 곳·전송료 없음)** / AWS S3 / 네이버 클라우드(국내 보관).
-- 종단간 암호화: **1판은 서버 암호화, 2판에 선택형 잠금 작품(추천)** / 처음부터 모두 종단간 / 안 함.
-- 무료 용량: 500MB / **1GB(추천)** / 2GB.
+- 저장 업체: **Cloudflare R2**(+ D1). 가입·배포·마스터 키 발급은 사용자가 한다.
+- 암호화: **1판은 서버 봉투 암호화**, 종단간 "잠금 작품"은 2판에 선택형으로.
+- 무료 용량: **1GB**. 유료 용량·추가 용량 가격은 biz에서 확정.
+
+## 14. 첫 판 파일 (2026-11-30)
+
+```
+cloud/
+├─ DESIGN.md       이 문서
+├─ server.js       /v1/cloud/* (작품·매니페스트·덩어리·확정·충돌·기록·되살리기·휴지통·용량)
+├─ store.js        시험판 메모리 저장소 (실제는 D1 + R2, 같은 함수 모양)
+├─ crypto.js       봉투 암호화 (사용자 데이터 키를 마스터 키로 감쌈, 파일은 AES-256-GCM + AAD)
+├─ client.js       공용 클라이언트: createClient · syncWork · fetchFile · createMemoryFolder (브라우저 window.NadoCloud)
+└─ folder-node.js  데스크톱 폴더 어댑터 (작품 폴더 밖 금지, .nado-backup/, .nado-cloud.json)
+```
+- `server/core.js`에 붙인 것: 기기 토큰(로그인 때 `device`·`scopes`), 쓸 때마다 30일 연장·최대 90일, `GET /v1/devices`, `DELETE /v1/devices/<id>`, `POST /v1/auth/logout-all`, `GET /v1/audit`, 권한 검사(`ai`/`cloud`/`cloud:read`), `httpsOnly`(평문 거절 + HSTS).
+- 실행: `node server/index.js` (시험판은 켤 때마다 새 마스터 키). 실제 서버는 비밀값 `NADO_CLOUD_KEY`, `NADO_HTTPS_ONLY=1`.
+- 시험: `tests/cloud.test.js`.
+- 아직 안 한 것: 공유 링크, 새 기기 로그인 알림 메일, 브라우저 어댑터(태블릿 IndexedDB·웹판 폴더 열기), 편집기·태블릿 화면, D1·R2판 저장소.

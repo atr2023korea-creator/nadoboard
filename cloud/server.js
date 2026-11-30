@@ -1,0 +1,220 @@
+// 나도 클라우드 서버 부분: /v1/cloud/* (DESIGN.md 10장). server/core.js 가 로그인 확인 뒤 여기로 넘긴다.
+// 흐름: 없는 덩어리 묻기 → 덩어리 올리기(해시 확인·암호화) → "기준 판 N에서 이렇게 바뀜" 한 번에 확정(commit)
+// 충돌: 같은 파일을 다르게 고쳤으면 나중 쪽을 "이름 (충돌 기기 날짜).확장자"로 나란히 남긴다. 지움보다 고침이 이긴다.
+'use strict';
+const crypto = require('crypto');
+const { sha256 } = require('./crypto');
+
+const GB = 1024 ** 3, MB = 1024 ** 2, DAY = 86400000;
+// 요금제별 용량·기록 보관 (DESIGN.md 9장, 2026-11-30 사용자 승인: 무료 1GB)
+const CLOUD_PLANS = {
+  free: { quota: 1 * GB, keep: 10, keepDays: 7 },
+  basic: { quota: 20 * GB, keep: 30, keepDays: 30 },
+  creator: { quota: 100 * GB, keep: 30, keepDays: 30 },
+  studio: { quota: 500 * GB, keep: 100, keepDays: 90 },
+};
+const TRASH_DAYS = 30;
+const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
+const MAX = { text: 2 * MB, image: 30 * MB, video: 300 * MB };
+const kindOf = p => /\.(ndc|md|json|svg)$/i.test(p) ? 'text' : /\.(mp4|webm)$/i.test(p) ? 'video' : 'image';
+const HASH = /^[0-9a-f]{64}$/;
+const RATINGS = ['all', '12', '15', '19'];
+
+// 작품 폴더 안 상대 경로만 (커넥터와 같은 원칙). 숨김(.nado-backup, .nado-cloud.json)·상위 폴더·절대 경로·드라이브 금지
+function safePath(p) {
+  if (typeof p !== 'string' || !p || p.length > 200 || p !== p.normalize('NFC')) return false;
+  if (/[\\:\x00-\x1f*?"<>|]/.test(p) || p.startsWith('/')) return false;
+  const parts = p.split('/');
+  if (parts.length > 4 || parts.some(s => !s || s.startsWith('.') || s.endsWith(' ') || s.endsWith('.'))) return false;
+  return EXT.test(p);
+}
+
+function createCloud({ store, vault, now = () => Date.now() }) {
+  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? u.plan : 'free'] || CLOUD_PLANS.free;
+  const used = email => store.blobsOf(email).reduce((s, b) => s + b.size, 0);
+  function dataKey(email) {
+    let w = store.getKey(email);
+    if (!w) { w = vault.newWrappedKey(email); store.setKey(email, w); }
+    return vault.unwrap(email, w);
+  }
+  const brief = (id, w) => ({ id, name: w.name, rev: w.rev, rating: w.rating, size: Object.values(w.files).reduce((s, f) => s + f.n, 0), updatedAt: w.updatedAt });
+  const files = w => Object.fromEntries(Object.entries(w.files).map(([p, f]) => [p, f]));
+
+  // 오래된 판·휴지통 정리, 어디에도 안 쓰이는 덩어리 지우기
+  function tidy(email) {
+    const t = now(), refs = new Set();
+    for (const w of store.worksOf(email)) {
+      if (w.deleted && t - w.deleted > TRASH_DAYS * DAY) { store.delWork(w.id); continue; }
+      const p = planOf({ plan: w.ownerPlan || 'free', periodEnd: w.ownerPeriodEnd || 0 });
+      w.history = w.history.filter((h, i, a) => i >= a.length - p.keep && (h.rev === w.rev || t - h.at <= p.keepDays * DAY));
+      store.putWork(w.id, Object.fromEntries(Object.entries(w).filter(([k]) => k !== 'id')));
+      for (const h of w.history) for (const f of Object.values(h.files)) refs.add(f.h);
+      for (const f of Object.values(w.files)) refs.add(f.h);
+    }
+    return refs;
+  }
+  function gc(email, keepAlso = []) {
+    const refs = tidy(email);
+    for (const h of keepAlso) refs.add(h);
+    for (const b of store.blobsOf(email)) if (!refs.has(b.h) && !pending.has(email + ':' + b.h)) store.delBlob(email, b.h);
+  }
+  // 올렸지만 아직 확정 안 한 덩어리 (확정 전 정리에서 지우지 않음, 1일 지나면 정리 대상)
+  const pending = new Map();
+  const markPending = (email, h) => pending.set(email + ':' + h, now());
+  const cleanPending = () => { for (const [k, t] of pending) if (now() - t > DAY) pending.delete(k); };
+
+  function ownWork(u, id, { allowDeleted = false } = {}) {
+    const w = store.getWork(id);
+    if (!w || w.email !== u.email || (w.deleted && !allowDeleted)) return null;
+    return w;
+  }
+  const save = (id, w) => store.putWork(id, w);
+
+  function conflictName(p, device, t, taken) {
+    const d = new Date(t + 9 * 3600000); // 한국 시간
+    const two = n => String(n).padStart(2, '0');
+    const stamp = `${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${two(d.getUTCHours())}시${two(d.getUTCMinutes())}분`;
+    const dot = p.lastIndexOf('.'), base = p.slice(0, dot), ext = p.slice(dot);
+    const who = String(device || '다른 기기').replace(/[\\/:*?"<>|.\x00-\x1f]/g, '').slice(0, 20).trim() || '다른 기기';
+    let name = `${base} (충돌 ${who} ${stamp})${ext}`, i = 2;
+    while (taken[name]) name = `${base} (충돌 ${who} ${stamp} ${i++})${ext}`;
+    return name;
+  }
+
+  // ctx: { user, device:{ id, name }, can(scope), fail, json, body, audit(ev) }
+  async function handle(req, url, ctx) {
+    const { user: u, fail, json, body, audit } = ctx;
+    const m = url.pathname.match(/^\/v1\/cloud(?:\/works(?:\/([\w-]+)(?:\/(commit|history|restore|undelete|files\/([0-9a-f]{64})))?)?|\/blobs\/(missing|[0-9a-f]{64}))?$/);
+    if (!m) fail('not_found');
+    const [, id, sub, fileHash, blob] = m, method = req.method;
+    const write = method !== 'GET';
+    if (!ctx.can(write ? 'cloud' : 'cloud:read')) fail('forbidden');
+    cleanPending();
+
+    // 내 클라우드: 용량과 작품 목록
+    if (method === 'GET' && url.pathname === '/v1/cloud') {
+      const list = store.worksOf(u.email);
+      return json({ used: used(u.email), quota: planOf(u).quota,
+        works: list.filter(w => !w.deleted).map(w => brief(w.id, w)),
+        trash: list.filter(w => w.deleted).map(w => ({ ...brief(w.id, w), deletedAt: w.deleted })) });
+    }
+    if (method === 'POST' && url.pathname === '/v1/cloud/works') {
+      const b = await body(req), name = typeof b.name === 'string' ? b.name.trim() : '';
+      const rating = b.rating === undefined ? 'all' : b.rating;
+      if (!name || name.length > 100 || !RATINGS.includes(rating)) fail('bad_request');
+      if (store.worksOf(u.email).length >= 500) fail('too_big');
+      const wid = crypto.randomUUID();
+      save(wid, { email: u.email, name, rating, rev: 0, files: {}, history: [{ rev: 0, at: now(), device: ctx.device.name, changed: [], files: {} }], deleted: 0, updatedAt: now(), ownerPlan: u.plan, ownerPeriodEnd: u.periodEnd });
+      audit({ kind: 'work_create', work: wid });
+      return json({ id: wid, rev: 0 });
+    }
+    // 없는 덩어리 묻기
+    if (blob === 'missing' && method === 'POST') {
+      const b = await body(req);
+      if (!Array.isArray(b.hashes) || b.hashes.length > 5000 || !b.hashes.every(h => HASH.test(h))) fail('bad_request');
+      return json({ missing: [...new Set(b.hashes)].filter(h => !store.hasBlob(u.email, h)) });
+    }
+    // 덩어리 올리기: 서버가 해시를 다시 계산해 맞을 때만 받고, 암호화해서 저장
+    if (blob && method === 'PUT') {
+      const len = +req.headers.get('content-length') || 0;
+      if (len > MAX.video) fail('too_big');
+      const bytes = Buffer.from(await req.arrayBuffer());
+      if (bytes.length > MAX.video) fail('too_big');
+      if (sha256(bytes) !== blob) fail('bad_hash');
+      if (!store.hasBlob(u.email, blob)) {
+        if (used(u.email) + bytes.length > planOf(u).quota) fail('no_space');
+        store.putBlob(u.email, blob, { size: bytes.length, box: vault.encrypt(dataKey(u.email), u.email, blob, bytes) });
+      }
+      markPending(u.email, blob);
+      return json({ ok: true });
+    }
+    if (!id) fail('not_found');
+    const w = ownWork(u, id, { allowDeleted: sub === 'undelete' });
+    if (!w) fail('not_found'); // 남의 작품은 있는지조차 알려 주지 않는다
+
+    // 매니페스트: { 경로: { h 해시, n 크기, d 기기, t 때 } }
+    if (!sub && method === 'GET') {
+      const since = url.searchParams.get('since');
+      if (since !== null && +since === w.rev) return json({ rev: w.rev, same: true });
+      return json({ id, name: w.name, rev: w.rev, rating: w.rating, files: files(w) });
+    }
+    if (!sub && method === 'DELETE') { // 휴지통 30일
+      save(id, { ...w, deleted: now() });
+      audit({ kind: 'work_delete', work: id });
+      return json({ ok: true, trashDays: TRASH_DAYS });
+    }
+    if (sub === 'undelete' && method === 'POST') {
+      if (!w.deleted) fail('bad_request');
+      save(id, { ...w, deleted: 0 });
+      audit({ kind: 'work_undelete', work: id });
+      return json({ ok: true });
+    }
+    // 파일 내용 받기: 이 작품(지금 또는 지난 판)에 있는 덩어리만
+    if (fileHash && method === 'GET') {
+      const inWork = Object.values(w.files).some(f => f.h === fileHash) || w.history.some(h => Object.values(h.files).some(f => f.h === fileHash));
+      const b = inWork && store.getBlob(u.email, fileHash);
+      if (!b) fail('not_found');
+      const bytes = vault.decrypt(dataKey(u.email), u.email, fileHash, b.box);
+      return new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-nado-hash': fileHash, 'cache-control': 'private, no-store' } });
+    }
+    if (sub === 'history' && method === 'GET')
+      return json({ items: w.history.slice().reverse().map(h => ({ rev: h.rev, at: h.at, device: h.device, changed: h.changed })) });
+    if (sub === 'restore' && method === 'POST') { // 되살리기도 새 판으로
+      const b = await body(req), h = w.history.find(x => x.rev === b.rev);
+      if (!h) fail('not_found');
+      const rev = w.rev + 1, changed = [...new Set([...Object.keys(w.files), ...Object.keys(h.files)])].filter(p => (w.files[p] || {}).h !== (h.files[p] || {}).h);
+      w.history.push({ rev, at: now(), device: ctx.device.name, changed, files: { ...h.files }, restoredFrom: h.rev });
+      save(id, { ...w, rev, files: { ...h.files }, updatedAt: now(), ownerPlan: u.plan, ownerPeriodEnd: u.periodEnd });
+      audit({ kind: 'work_restore', work: id, rev: h.rev });
+      gc(u.email);
+      return json({ rev });
+    }
+    if (sub === 'commit' && method === 'POST') {
+      const b = await body(req);
+      if (!Number.isInteger(b.base) || b.base < 0 || b.base > w.rev || !Array.isArray(b.changes) || b.changes.length > 5000) fail('bad_request');
+      const seen = new Set();
+      for (const c of b.changes) {
+        if (!c || !safePath(c.path) || seen.has(c.path) || (c.h !== null && c.h !== undefined && !HASH.test(c.h))) fail('bad_path');
+        seen.add(c.path);
+        if (c.h) {
+          const bl = store.getBlob(u.email, c.h);
+          if (!bl) fail('missing_blob');
+          if (bl.size > MAX[kindOf(c.path)]) fail('too_big');
+        }
+      }
+      // 기준 판의 모습 (보관 기간이 지나 없으면 "모르는 기준" → 서버와 다른 것은 모두 충돌로 남긴다)
+      const baseFiles = b.base === w.rev ? w.files : (w.history.find(h => h.rev === b.base) || {}).files || null;
+      const next = { ...w.files }, t = now(), dev = ctx.device.name, conflicts = [], changed = [];
+      for (const c of b.changes) {
+        const cur = w.files[c.path], mine = c.h || null;
+        const serverChanged = !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
+        if ((cur || {}).h === (mine || undefined)) continue; // 이미 같다
+        if (!serverChanged || !cur) { // 서버는 안 바꿈, 또는 서버가 지웠는데 나는 고침(고침이 이긴다)
+          if (mine) next[c.path] = { h: mine, n: store.getBlob(u.email, mine).size, d: dev, t };
+          else if (!serverChanged) delete next[c.path];
+          else continue;
+          changed.push(c.path);
+        } else if (!mine) { // 나는 지웠는데 서버는 고침 → 서버 것을 살린다
+          conflicts.push({ path: c.path, kept: 'server' });
+        } else { // 둘 다 다르게 고침 → 둘 다 남긴다
+          const savedAs = conflictName(c.path, dev, t, next);
+          next[savedAs] = { h: mine, n: store.getBlob(u.email, mine).size, d: dev, t };
+          conflicts.push({ path: c.path, savedAs });
+          changed.push(savedAs);
+        }
+      }
+      for (const c of b.changes) if (c.h) pending.delete(u.email + ':' + c.h);
+      if (!changed.length) return json({ rev: w.rev, conflicts, files: files(w) });
+      const rev = w.rev + 1;
+      w.history.push({ rev, at: t, device: dev, changed, files: next });
+      save(id, { ...w, rev, files: next, updatedAt: t, ownerPlan: u.plan, ownerPeriodEnd: u.periodEnd });
+      gc(u.email);
+      return json({ rev, conflicts, files: next });
+    }
+    fail('not_found');
+  }
+
+  return { handle, purgeUser: email => store.purgeUser(email), used };
+}
+
+module.exports = { createCloud, CLOUD_PLANS, safePath, TRASH_DAYS };

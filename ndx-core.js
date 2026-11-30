@@ -2,7 +2,7 @@
   나도그림(.ndx) 엔진 — 규격: NDX-SPEC.md (v0.1)
   - 획 데이터(.ndxs)·붓 정의(brushes.txt) 읽기/쓰기, 획 다시 그리기(붓 엔진 기준 구현), .ndx(zip, OpenRaster 구조) 만들기/읽기
   - 브라우저(pen.html)와 Node(시험)에서 함께 쓴다. zip은 JSZip을 넘겨받아 쓴다.
-  - 만든 사람: Jihyun Kim (대한민국). MIT License
+  - 만든 사람: 나도콘티 개발자 (Atrnova). MIT License
 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();

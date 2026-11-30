@@ -44,7 +44,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   art.value = '부드러운 수채, 따뜻한 색'; art.dispatchEvent(new w.Event('input'));
   ok(run('setting.characters[1].art') === '부드러운 수채, 따뜻한 색', '그림체 칸에 쓰면 저장');
   const pick = card.querySelector('.char-art button');
-  ok(pick && pick.classList.contains('need-refs') && pick.dataset.tip.startsWith('레퍼런스에서 고르기\n'), '그림체 칸 옆 📚 (레퍼런스가 있을 때만 보임)');
+  ok(pick && !pick.classList.contains('need-refs') && pick.dataset.tip.startsWith('레퍼런스에서 고르기\n'), '그림체 칸 옆 📚 (기본 그림체 견본이 있어 늘 보임)');
   const st = run('serializeSetting()');
   ok(st.includes('### 지연\n- 역할: 조력자\n- 외모: 20대 여성, 긴 갈색 머리\n- 말투: 밝고 빠름\n- 그림체: 부드러운 수채, 따뜻한 색'), '작품설정.md: 역할·외모·말투·그림체 한 줄씩');
   ok(run(`JSON.stringify(parseSetting(serializeSetting()).setting.characters.map(c => [c.role, c.art]))`) === JSON.stringify([['주인공', ''], ['조력자', '부드러운 수채, 따뜻한 색']]), '다시 읽음');

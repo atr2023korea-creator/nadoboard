@@ -32,7 +32,12 @@ function page(withDb) {
   // 1. 로컬판(db 없음): 버튼 숨김, 요청에도 없음
   const A = page();
   await wait(200);
-  ok(!A.w.document.body.classList.contains('has-refs') && A.$('#b-reflib-set').classList.contains('need-refs'), 'db가 없으면 [레퍼런스에서 고르기]를 숨김');
+  ok(!A.w.document.body.classList.contains('has-refs') && !A.$('#b-reflib-set').classList.contains('need-refs'), 'db가 없어도 [레퍼런스에서 고르기]는 보임 (기본 그림체 견본)');
+  A.run(`openRefLib($('#s-style'), [])`);
+  const sm = [...A.w.document.querySelectorAll('#reflib-list .rl-sample')];
+  ok(sm.length >= 20 && A.$('#reflib-list .rl-head').textContent.startsWith('기본 그림체 견본') && sm.every(c => c.querySelector('img').getAttribute('src').startsWith('data:image/webp;base64,') && c.dataset.tip.startsWith('이 그림체로 (기본 견본)\n')), '기본 그림체 견본: 작은 그림, 말풍선');
+  sm[0].click();
+  ok(A.run('setting.style').startsWith('SD·치비: Super-deformed chibi style') && !A.$('#reflib-dlg').open, '견본을 누르면 이름 + 그림 AI용 그림체 설명이 그림체 칸에');
   A.run(`setting.taste.genres = ['horror']`);
   ok(!A.run('buildCutPrompt(doc.scenes[0].cuts[0], [])').includes('레퍼런스 연출법'), 'db가 없으면 Claude 요청에도 안 넣음');
 
@@ -49,22 +54,22 @@ function page(withDb) {
   ok(btn.textContent === '📚 레퍼런스에서 고르기' && btn.dataset.tip.startsWith('레퍼런스에서 고르기\n') && $('#b-reflib-style').dataset.tip, '작품 설정·스타일 창 그림체 칸에 버튼과 말풍선');
   run(`setting.taste.genres = ['horror']; setting.style = '';`);
   btn.click();
-  ok($('#reflib-dlg').open && $('#reflib-list').children.length === 2 && $('#reflib-desc').textContent === '공포 장르 레퍼런스 2개', '고른 장르(공포)에 맞는 것만');
-  ok(!$('#reflib-list img') && $('#reflib-list .rl-pick:nth-child(2) b').textContent === '<img src=x onerror=alert(1)>' && !$('#reflib-list .rl-sum b'), '남이 쓴 글은 글자로만 (HTML로 넣지 않음)');
+  ok($('#reflib-dlg').open && $('#reflib-list').querySelectorAll('.rl-pick:not(.rl-sample)').length === 2 && $('#reflib-desc').textContent === '공포 장르 레퍼런스 2개', '고른 장르(공포)에 맞는 것만');
+  ok(!$('#reflib-list .rl-pick:not(.rl-sample) img') && $('#reflib-list .rl-pick:nth-child(2) b').textContent === '<img src=x onerror=alert(1)>' && !$('#reflib-list .rl-sum b'), '남이 쓴 글은 글자로만 (HTML로 넣지 않음)');
   ok($('#reflib-list').classList.contains('rl-grid') && $('#reflib-list .rl-pick .rl-noimg'), '그림체 고르기: 카드 격자 (미리보기 없으면 자리 표시)');
   ok([...w.document.querySelectorAll('#reflib-dlg button')].every(b => b.dataset.tip), '창 안 모든 버튼 말풍선');
   $('#reflib-list .rl-pick').click();
   ok(run('setting.style') === '거친 먹선, 푸른 회색' && $('#toast').textContent === '그림체 칸에 넣었어요' && !$('#reflib-dlg').open, '카드를 누르면 그 그림체 설명이 그림체 칸에, 창이 닫힘');
   $('#b-reflib-set').click();
   $('#reflib-all').click();
-  ok($('#reflib-list').children.length === 3 && $('#reflib-all').textContent === '고른 장르만', '[모든 장르 보기]');
+  ok($('#reflib-list').querySelectorAll('.rl-pick:not(.rl-sample)').length === 3 && $('#reflib-all').textContent === '고른 장르만', '[모든 장르 보기]');
   $('#reflib-close').click();
   // 스타일 창에서도
   w.__styleTest = true;
   run('askStyle()'); await wait();
   run(`styleJob.d.genres = ['romance']`);
   $('#b-reflib-style').click();
-  ok($('#reflib-list').children.length === 1 && $('#reflib-list b').textContent === '여름 소녀', '스타일 창: 창에서 고른 장르(로맨스) 기준');
+  ok($('#reflib-list').querySelectorAll('.rl-pick:not(.rl-sample)').length === 1 && $('#reflib-list b').textContent === '여름 소녀', '스타일 창: 창에서 고른 장르(로맨스) 기준');
   $('#reflib-list .rl-pick').click();
   ok($('#style-art').value.endsWith('평면 채색, 코발트 블루'), '스타일 창 그림체 칸에 들어감');
   $('#style-close').click();

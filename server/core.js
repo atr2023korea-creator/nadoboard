@@ -1,0 +1,199 @@
+// 나도 AI 서버 핵심. 웹 표준 Request → Response 로 써서 Node(index.js)와 Cloudflare Workers 양쪽에서 돈다.
+// 흐름: 로그인 → 구독·크레딧 확인 → 예약(hold) → AI 호출 → 확정(settle) 또는 돌려줌(refund) → 결과
+'use strict';
+const crypto = require('crypto');
+const pricing = require('./pricing');
+
+const DAY = 86400000;
+const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY };
+
+// 작업별 고정 안내문: 요청 맨 앞에 같은 순서로 두어 프롬프트 캐시를 쓴다 (철칙 3)
+const SYSTEM = {
+  outline: '너는 웹툰 구성 작가다. 나도콘티(.ndc) 형식으로 목차·씬·컷 얼개를 쓴다. 빈 칸은 생략한다.',
+  'cut-prompt': '너는 웹툰 컷을 그림 AI 프롬프트로 바꾸는 전문가다. 주어진 컷과 인물 정보만으로 한 문단 프롬프트를 쓴다.',
+  review: '너는 웹툰 대본 검토자다. 인물 외모·말투가 어긋난 곳과 빈 칸을 짧게 짚는다.',
+  free: '너는 나도보드의 웹툰 제작 도우미다. 짧고 정확하게 답한다.',
+};
+
+const MSG = {
+  no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
+  no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
+  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
+  refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', wait: '조금 뒤에 다시 보내 주세요.',
+};
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404 };
+
+class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
+const fail = code => { throw new ApiError(code); };
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null }) {
+  const busy = new Map(), recent = new Map();
+
+  const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
+  const cors = req => {
+    const o = req.headers.get('origin');
+    // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
+    // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
+    const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' } : {};
+  };
+  const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
+
+  function auth(req) {
+    const m = /^Bearer (\S+)$/.exec(req.headers.get('authorization') || '');
+    const s = m && store.getSession(sha(m[1]));
+    if (!s || s.expires < now()) fail('no_auth');
+    return store.getUser(s.email);
+  }
+  const credits = email => store.balance(email);
+  const meOf = u => ({ email: u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email) });
+
+  // 유료 요금제는 기간 안에서만. 무료는 가입 체험 크레딧이 있는 만큼 (크레딧 검사가 막는다)
+  function requirePlan(u) { if (u.plan !== 'free' && !(u.periodEnd > now())) fail('no_plan'); }
+
+  // 사용자별 동시 요청·분당 요청 한도
+  async function limited(email, fn) {
+    const t = now(), list = (recent.get(email) || []).filter(x => t - x < 60000);
+    if (list.length >= LIMITS.perMinute || (busy.get(email) || 0) >= LIMITS.concurrent) fail('rate_limited');
+    list.push(t); recent.set(email, list); busy.set(email, (busy.get(email) || 0) + 1);
+    try { return await fn(); } finally { busy.set(email, busy.get(email) - 1); }
+  }
+
+  // 같은 requestId는 한 번만 차감하고, 다시 오면 처음 결과를 그대로 돌려준다
+  async function once(u, requestId, fn) {
+    if (typeof requestId !== 'string' || !/^[\w-]{8,64}$/.test(requestId)) fail('bad_request');
+    const key = u.email + ':' + requestId, prev = store.getRequest(key);
+    if (prev) { if (prev.pending) fail('wait'); return prev.result; }
+    store.setRequest(key, { pending: true });
+    try { const result = await fn(); store.setRequest(key, { result }); return result; }
+    catch (e) { store.setRequest(key, null); throw e; } // 실패는 크레딧을 돌려줬으므로 같은 ID로 다시 보낼 수 있다
+  }
+
+  // 예약 → 호출 → 확정 / 돌려줌
+  async function charge(u, task, hold, call) {
+    if (credits(u.email) < hold) fail('no_credits');
+    const ref = crypto.randomUUID();
+    store.addLedger({ at: now(), email: u.email, kind: 'hold', amount: -hold, task, ref });
+    let out;
+    try { out = await call(); }
+    catch (e) {
+      store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: hold, task, ref });
+      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed');
+    }
+    const cost = Math.min(out.cost, hold); // 예약보다 더 빼지 않는다
+    store.addLedger({ at: now(), email: u.email, kind: 'settle', amount: hold - cost, task, ref, cost });
+    return { ...out, cost };
+  }
+
+  const routes = {
+    'POST /v1/auth/start': async req => {
+      const { email: raw } = await body(req), email = String(raw || '').trim().toLowerCase();
+      if (!isEmail(email)) fail('bad_request');
+      const old = store.getCode(email);
+      if (old && now() - old.sentAt < LIMITS.codeGap) fail('wait');
+      const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+      store.setCode(email, { hash: sha(email + ':' + code), sentAt: now(), tries: 0 });
+      if (sendCode) await sendCode(email, code);
+      return json(dev ? { ok: true, devCode: code } : { ok: true });
+    },
+    'POST /v1/auth/verify': async req => {
+      const b = await body(req), email = String(b.email || '').trim().toLowerCase(), rec = store.getCode(email);
+      if (!rec || now() - rec.sentAt > LIMITS.codeTtl) fail('bad_code');
+      if (sha(email + ':' + String(b.code)) !== rec.hash) {
+        rec.tries++;
+        if (rec.tries >= LIMITS.codeTries) store.delCode(email); else store.setCode(email, rec);
+        fail('bad_code');
+      }
+      store.delCode(email);
+      let u = store.getUser(email);
+      if (!u) { // 처음 가입: 체험 크레딧 한 번
+        u = store.upsertUser(email);
+        const trial = pricing.PLANS.free.trialCredits;
+        if (trial) store.addLedger({ at: now(), email, kind: 'trial', amount: trial, task: 'free' });
+      }
+      const token = crypto.randomBytes(32).toString('base64url');
+      store.setSession(sha(token), { email, expires: now() + LIMITS.sessionTtl });
+      return json({ token, user: meOf(u) });
+    },
+    'POST /v1/auth/logout': async req => {
+      auth(req);
+      store.delSession(sha(req.headers.get('authorization').slice(7)));
+      return json({ ok: true });
+    },
+    'GET /v1/me': async req => json(meOf(auth(req))),
+    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, videoTiers: pricing.VIDEO_TIERS }),
+    'GET /v1/usage': async (req, url) => {
+      const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
+      return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
+    },
+    'POST /v1/ai/text': async req => {
+      const u = auth(req); requirePlan(u);
+      const b = await body(req);
+      const task = SYSTEM[b.task] ? b.task : 'free', model = b.model || pricing.TEXT.defaultModel;
+      if (!pricing.TEXT_MODELS[model]) fail('bad_request');
+      if (!(pricing.PLANS[u.plan]?.models || []).includes(model)) fail('no_model');
+      if (typeof b.input !== 'string' || !b.input) fail('bad_request');
+      const images = Array.isArray(b.images) ? b.images : [];
+      if (b.input.length > LIMITS.inputChars || images.length > LIMITS.images) fail('too_big');
+      if (images.some(im => !/^image\/(png|jpeg|webp|gif)$/.test(im?.type) || typeof im.data !== 'string')) fail('bad_request');
+      const maxTokens = Math.min(pricing.TEXT.maxMaxTokens, Math.max(1, +b.maxTokens || pricing.TEXT.defaultMaxTokens));
+      const result = await once(u, b.requestId, () => limited(u.email, async () => {
+        const r = await charge(u, task, pricing.textHold(model, SYSTEM[task].length + b.input.length, maxTokens), async () => {
+          const out = await providers.text.text({ model: pricing.TEXT_MODELS[model].id, system: SYSTEM[task], input: b.input, images, maxTokens });
+          return { ...out, cost: pricing.textCost(model, out.usage) };
+        });
+        return { text: r.text, truncated: !!r.truncated, model, cost: r.cost, credits: credits(u.email) };
+      }));
+      return json(result);
+    },
+    'POST /v1/ai/image': async req => {
+      const u = auth(req); requirePlan(u);
+      const b = await body(req), tier = b.tier || 'standard', prov = providers.image?.[b.provider], price = pricing.imageCost(tier);
+      if (!prov || !price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
+      if (b.prompt.length > 20000) fail('too_big');
+      const result = await once(u, b.requestId, () => limited(u.email, async () => {
+        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier })), cost: price }));
+        const id = crypto.randomUUID();
+        store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
+        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
+      }));
+      return json(result);
+    },
+  };
+
+  // 시험판 전용: 구독 흉내 (실제는 결제사 웹훅이 한다)
+  if (dev) routes['POST /v1/dev/subscribe'] = async req => {
+    const u = auth(req), b = await body(req), plan = pricing.PLANS[b.plan] && b.plan !== 'free' ? b.plan : 'creator';
+    store.upsertUser(u.email, { plan, periodEnd: now() + 30 * DAY });
+    const grant = pricing.PLANS[plan].monthlyCredits;
+    if (grant) store.addLedger({ at: now(), email: u.email, kind: 'grant', amount: grant, task: plan });
+    return json(meOf(store.getUser(u.email)));
+  };
+
+  return async function handle(req) {
+    const url = new URL(req.url), extra = cors(req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: extra });
+    try {
+      let res;
+      const asset = req.method === 'GET' && /^\/v1\/assets\/([\w-]+)$/.exec(url.pathname);
+      if (asset) {
+        const u = auth(req), a = store.getAsset(asset[1]);
+        if (!a || a.email !== u.email) fail('not_found');
+        res = new Response(Buffer.from(a.data, 'base64'), { headers: { 'content-type': a.type } });
+      } else {
+        const fn = routes[req.method + ' ' + url.pathname];
+        if (!fn) fail('not_found');
+        res = await fn(req, url);
+      }
+      for (const [k, v] of Object.entries(extra)) res.headers.set(k, v);
+      return res;
+    } catch (e) {
+      if (!(e instanceof ApiError)) { console.error(e); return json({ error: 'server', message: '서버 오류' }, 500, extra); }
+      return json({ error: e.code, message: e.message }, STATUS[e.code] || 400, extra);
+    }
+  };
+}
+
+module.exports = { createApp, LIMITS, SYSTEM };

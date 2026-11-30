@@ -363,13 +363,76 @@ function readThumb(id, dir = THUMBS) {
   try { return fs.readFileSync(path.join(dir, `${id}.jpg`)); } catch { return null; }
 }
 // 보관함 항목 하나에 미리보기 경로를 적는다
-function setThumb(id, thumb, file = LIBRARY) {
+function setThumb(id, thumb, file = LIBRARY, key = 'thumb') {
   const items = readLibrary(file);
   const it = items.find(x => x.id === id);
   if (!it) return items;
-  it.thumb = thumb;
+  it[key] = thumb;
   writeLibrary(items, file);
   return items;
+}
+
+/* ---------- 레퍼런스 그림 (긴 변 1024px): 그림 AI 에 프롬프트와 함께 넘기고, 받은 그림과 대조할 때 쓴다 ----------
+  - refs/images/<id>.jpg. 미리보기(320px)로는 세부를 대조하기 어려워 따로 둔다
+  - 이 컴퓨터(팀) 안에서만 쓴다. refs/ 는 저장소·공개 페이지에 올리지 않는다. 출처(item.url)를 늘 함께 */
+const IMAGES = path.join(REFS_DIR, 'images');
+const REF_IMAGE_MAX = 1.5 * 1024 * 1024;
+const REF_IMAGE_SIDE = 1024;
+function saveRefImage(id, base64, dir = IMAGES) {
+  if (!okId(id)) throw new Error('그림 이름이 올바르지 않아요');
+  const buf = Buffer.from(String(base64 || ''), 'base64');
+  if (sniff(buf) !== 'image/jpeg') throw new Error('레퍼런스 그림은 JPEG 이어야 해요');
+  if (buf.length > REF_IMAGE_MAX) throw new Error('레퍼런스 그림이 너무 커요');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}.jpg`), buf);
+  return `images/${id}.jpg`;
+}
+const readRefImage = (id, dir = IMAGES) => readThumb(id, dir);
+
+// 그림 AI 가 만든 그림을 레퍼런스와 대조한다: 무엇이 닮았고 무엇이 다른지, 프롬프트에 무엇을 더하면 되는지
+const COMPARE_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['score', 'same', 'diff', 'add', 'remove'],
+  properties: {
+    score: { type: 'integer' },
+    same: { type: 'array', items: { type: 'string' } },
+    diff: { type: 'array', items: { type: 'string' } },
+    add: { type: 'array', items: { type: 'string' } },
+    remove: { type: 'array', items: { type: 'string' } },
+  },
+};
+// 고정 글 (캐시). 레퍼런스 설명·프롬프트는 사용자 글 쪽에 둔다
+const COMPARE_SYSTEM = [
+  '너는 웹툰 편집기 "나도보드"의 그림 대조가다. 첫 그림은 레퍼런스, 둘째 그림은 그림 AI 가 만든 것이다.',
+  '레퍼런스에서 따라 하려던 것(그림체·선·색·명암·구도·자세·표정·분위기)을 기준으로 둘을 비교한다. 인물·내용이 달라도 되고, 따라 할 점이 얼마나 살았는지만 본다.',
+  '- score: 0~100 (레퍼런스의 특징이 얼마나 살았나)',
+  '- same: 잘 살린 점, diff: 다른 점 (각각 짧은 한국어 0~5개, 중요한 것부터)',
+  '- add: 프롬프트에 더하면 좋을 영어 낱말 0~6개, remove: 빼면 좋을 영어 낱말 0~4개 (주어진 프롬프트 안의 낱말만)',
+].join('\n');
+async function compareImages({ item, refJpeg, made, prompt = '' }, { client = makeClient(), model = MODEL } = {}) {
+  if (!refJpeg) throw new Error('이 레퍼런스는 저장된 그림이 없어요');
+  const buf = Buffer.from(String(made && made.data || ''), 'base64');
+  const type = sniff(buf);
+  if (!type) throw new Error('대조할 그림 파일이 아니에요 (jpg, png, gif, webp)');
+  if (buf.length > MAX_IMAGE) throw new Error('그림 파일이 너무 커요 (5MB까지)');
+  const st = (item && item.style) || {};
+  const text = [`레퍼런스: ${(item && item.title) || ''}`, st.summary ? `그림체: ${st.summary}` : '', st.prompt ? `레퍼런스 그림체 낱말: ${st.prompt}` : '', prompt ? `쓴 프롬프트: ${prompt}` : '(쓴 프롬프트 없음: remove 는 빈 배열)'].filter(Boolean).join('\n');
+  const res = await client.beta.messages.create({
+    model, max_tokens: 1500,
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: COMPARE_SCHEMA } },
+    system: [{ type: 'text', text: COMPARE_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: Buffer.from(refJpeg).toString('base64') } },
+      { type: 'image', source: { type: 'base64', media_type: type, data: buf.toString('base64') } },
+      { type: 'text', text },
+    ] }],
+  });
+  if (res.stop_reason === 'refusal') throw new Error('Claude가 이 그림은 대조하지 않았어요');
+  const out = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  let raw;
+  try { raw = JSON.parse(out.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
+  const list = (v, n) => (Array.isArray(v) ? [...new Set(v.map(x => String(x).trim()).filter(Boolean))].slice(0, n) : []);
+  return { score: Math.max(0, Math.min(100, Math.round(Number(raw.score) || 0))), same: list(raw.same, 5), diff: list(raw.diff, 5), add: list(raw.add, 6), remove: list(raw.remove, 4) };
 }
 
 // 다시 분류할 수 있나: 링크이거나, 미리보기를 남긴 내 그림 파일 (예전 내 그림 파일은 그림이 없어 못 한다)
@@ -396,4 +459,4 @@ async function refacet(item, opts = {}) {
   };
 }
 
-module.exports = { FACETS, RATING_KEYS, canRefacet, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+module.exports = { FACETS, RATING_KEYS, canRefacet, IMAGES, REF_IMAGE_SIDE, saveRefImage, readRefImage, compareImages, COMPARE_SYSTEM, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

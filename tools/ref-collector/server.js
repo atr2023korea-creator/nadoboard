@@ -134,6 +134,25 @@ const routes = {
     res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
     res.end(buf);
   },
+  // 레퍼런스 그림 (긴 변 1024px → refs/images/<id>.jpg): 그림 AI 에 넘기고 받은 그림과 대조할 때 쓴다
+  'POST /api/image': async (req, res) => {
+    const { id, data } = await readBody(req, 3e6);
+    const refImage = lib.saveRefImage(id, data);
+    send(res, 200, { refImage, items: lib.setThumb(id, refImage, undefined, 'refImage') });
+  },
+  'GET /api/image': (req, res) => {
+    const buf = lib.readRefImage(new URL(req.url, 'http://x').searchParams.get('id'));
+    if (!buf) return send(res, 404, { error: '저장된 그림이 없어요' });
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+    res.end(buf);
+  },
+  // 그림 AI 가 만든 그림을 레퍼런스와 대조한다
+  'POST /api/compare': async (req, res) => {
+    const { id, made, prompt } = await readBody(req, 8e6);
+    const it = lib.readLibrary().find(x => x.id === id);
+    if (!it) throw new Error('보관함에 없는 항목이에요');
+    send(res, 200, { result: await lib.compareImages({ item: it, refJpeg: lib.readRefImage(id), made, prompt: String(prompt || '').slice(0, 2000) }, { client: client() }) });
+  },
   // 이미 모은 링크를 다시 분류해 분야(facets)를 채운다
   'POST /api/refacet': async (req, res) => {
     const { id } = await readBody(req);

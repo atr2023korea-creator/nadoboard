@@ -245,6 +245,29 @@ const ANSWER = {
   sdoc.querySelector('#b-run').click(); await new Promise(r => setTimeout(r, 50));
   ok(saved.includes('https://b.ex/3') && !sdoc.querySelectorAll('#pending .card').length && JSON.parse(sd.window.localStorage.getItem('nado-refs-prefs')).autoSave === true, '켜면 확인 없이 바로 보관함에 넣고, 켠 것을 기억한다');
 
+  /* 레퍼런스 그림(1024px) 저장과 받은 그림 대조 */
+  {
+    const idir = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-refimg-'));
+    const jpgR = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60)]);
+    ok(lib.saveRefImage('r1', jpgR.toString('base64'), idir) === 'images/r1.jpg' && lib.readRefImage('r1', idir).length === 64, '레퍼런스 그림은 images/<id>.jpg 로 저장하고 다시 읽는다');
+    let e1 = ''; try { lib.saveRefImage('r2', PNG.toString('base64'), idir); } catch (e) { e1 = e.message; }
+    ok(/JPEG/.test(e1), '레퍼런스 그림: JPEG 이 아니면 거절');
+    const cc = fakeClient({ score: 140, same: ['굵은 펜선', '굵은 펜선'], diff: ['네온이 약함'], add: ['neon rim light'], remove: [] });
+    const r = await lib.compareImages({ item, refJpeg: jpgR, made: { data: PNG.toString('base64') }, prompt: 'neon noir' }, { client: cc });
+    const imgs = cc.calls[0].messages[0].content.filter(b => b.type === 'image');
+    ok(r.score === 100 && r.same.join() === '굵은 펜선' && r.add.join() === 'neon rim light' && imgs.length === 2 && imgs[0].source.media_type === 'image/jpeg' && imgs[1].source.media_type === 'image/png', '대조: 레퍼런스와 받은 그림을 나란히 보내고 답을 다듬는다');
+    ok(cc.calls[0].system[0].text === lib.COMPARE_SYSTEM && cc.calls[0].system[0].cache_control && /쓴 프롬프트: neon noir/.test(cc.calls[0].messages[0].content[2].text), '대조: 고정 글은 캐시, 쓴 프롬프트는 사용자 글에');
+    let e2 = ''; try { await lib.compareImages({ item, refJpeg: null, made: { data: PNG.toString('base64') } }, { client: cc }); } catch (e) { e2 = e.message; }
+    ok(/저장된 그림이 없어요/.test(e2), '대조: 저장된 그림이 없으면 알린다');
+    const cd = new JSDOM(html, {
+      runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:4317/',
+      beforeParse(w3) { w3.fetch = async p => ({ ok: true, json: async () => (p === '/api/state' ? { via: 'subscription', genres, audiences: [], items: [{ ...item, id: 'r1', refImage: 'images/r1.jpg', style: { ...item.style, prompt: 'neon' } }, { ...item, id: 'r3', url: 'https://ex.com/3' }] } : {}) }); },
+    });
+    await new Promise(r2 => setTimeout(r2, 50));
+    const cards = [...cd.window.document.querySelectorAll('#library .card')].map(c => [...c.querySelectorAll('.actions button')].map(b => b.textContent).join('|'));
+    ok(cards.some(s => s.includes('그림 복사') && s.includes('프롬프트 복사') && s.includes('받은 그림과 대조')) && cards.some(s => !s.includes('그림 복사')), '보관함: 저장된 그림이 있으면 그림 복사·프롬프트 복사·대조 버튼');
+  }
+
   const I2 = qd.window.eval('I18N');
   ok(I2.ko['tip.dropZone'] && I2.ko['tip.drop'].startsWith('버리기'), '버리기 버튼과 그림 칸의 말풍선이 따로 있다');
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

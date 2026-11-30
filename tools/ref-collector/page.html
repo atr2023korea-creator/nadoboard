@@ -205,6 +205,11 @@ const I18N = {
     'tip.drop': '버리기\n이 결과를 저장하지 않고 지워요.',
     'tip.retry': '다시 분류\n이 링크를 Claude에게 다시 나누게 해요.',
     'tip.edit': '고치기\n보관함의 이 레퍼런스를 "확인할 것"으로 꺼내 고쳐요.',
+    'b.copyImg': '그림 복사', 'tip.copyImg': '그림 복사\n저장해 둔 레퍼런스 그림(긴 변 1024px)을 클립보드에 넣어요. 그림 AI 창에 프롬프트와 함께 붙여넣어 레퍼런스로 쓰세요.',
+    'b.copyPrompt': '프롬프트 복사', 'tip.copyPrompt': '프롬프트 복사\n이 레퍼런스의 그림체를 그림 AI용 영어 낱말로 적은 것을 클립보드에 넣어요.',
+    'b.compare': '받은 그림과 대조', 'tip.compare': '받은 그림과 대조\n그림 AI가 만들어 준 그림 파일을 고르면, Claude가 이 레퍼런스와 나란히 보고 점수(0~100)·닮은 점·다른 점·프롬프트에 더하거나 뺄 낱말을 알려 줘요.',
+    'ref.copyFail': '복사 못 함', 'cmp.doing': '대조하는 중…', 'cmp.score': n => `레퍼런스와 닮은 정도 ${n}점`,
+    'cmp.same': '살린 점', 'cmp.diff': '다른 점', 'cmp.add': '프롬프트에 더하기', 'cmp.remove': '프롬프트에서 빼기',
     'tip.remove': '빼기\n이 레퍼런스를 보관함에서 빼요.',
     'tip.copy': '주소 복사\n원래 주소를 복사해요. 위험한 사이트일 수 있어 여기서는 열지 않아요.',
     'b.copy': '주소 복사', 'copied': '복사했어요',
@@ -291,6 +296,11 @@ const I18N = {
     'tip.drop': 'Discard\nDelete this result without saving.',
     'tip.retry': 'Classify again\nHave Claude classify this link again.',
     'tip.edit': 'Edit\nMove this library reference to "To check" to edit it.',
+    'b.copyImg': 'Copy image', 'tip.copyImg': 'Copy image\nPuts the saved reference image (1024px on the long side) on the clipboard. Paste it into your image AI together with the prompt to use it as a reference.',
+    'b.copyPrompt': 'Copy prompt', 'tip.copyPrompt': 'Copy prompt\nPuts this reference\'s art style, written as English words for image AI, on the clipboard.',
+    'b.compare': 'Compare with result', 'tip.compare': 'Compare with result\nPick the image your image AI made. Claude looks at it next to this reference and tells you a score (0–100), what matches, what differs, and words to add to or remove from the prompt.',
+    'ref.copyFail': 'Could not copy', 'cmp.doing': 'Comparing…', 'cmp.score': n => `Match with reference: ${n}`,
+    'cmp.same': 'Kept', 'cmp.diff': 'Differs', 'cmp.add': 'Add to prompt', 'cmp.remove': 'Remove from prompt',
     'tip.remove': 'Remove\nRemove this reference from the library.',
     'tip.copy': 'Copy address\nCopy the original address. It is not opened here because the site may be unsafe.',
     'b.copy': 'Copy address', 'copied': 'Copied',
@@ -483,8 +493,12 @@ function libCard(it) {
       fx.length ? el('div', { class: 'small facets' }, fx.map(l => el('div', {}, l))) : null,
       it.style.summary ? el('div', { class: 'small' }, it.style.summary) : null,
       it.directing.length ? el('div', { class: 'small' }, it.directing.map(d => d.name).join(' · ')) : null,
+      compareBox(it),
       urlLine(it.url)),
     el('div', { class: 'actions' },
+      it.refImage ? btn(t('b.copyImg'), t('tip.copyImg'), e => copyRefImage(it, e.target)) : null,
+      it.refImage && it.style.prompt ? btn(t('b.copyPrompt'), t('tip.copyPrompt'), async e => { try { await navigator.clipboard.writeText(it.style.prompt); e.target.textContent = t('copied'); } catch {} }) : null,
+      it.refImage ? btn(t('b.compare'), t('tip.compare'), () => compareRef(it)) : null,
       btn(t('b.remove'), t('tip.remove'), async () => { if (!confirm(t('confirm.remove', it.title || it.url))) return; state.items = (await api('/api/remove', { id: it.id })).items; render(); }, 'danger'),
       btn(t('b.edit'), t('tip.edit'), () => { state.pending.unshift({ item: structuredClone(it) }); render(); scrollTo({ top: 0, behavior: 'smooth' }); })));
 }
@@ -528,16 +542,54 @@ function shrinkTo(src, max = 320) {
     im.src = src;
   });
 }
+// 미리보기(320px)와 레퍼런스 그림(1024px: 그림 AI 에 넘기고 대조할 때)을 함께 남긴다
 async function makeThumb(item, preview) {
   const src = preview || (item.image ? viaProxy(item.image, item.url) : '');
   if (!src || !item.id) return false;
   try {
-    const r = await api('/api/thumb', { id: item.id, data: await shrinkTo(src) });
-    item.thumb = r.thumb;
-    if (r.items) state.items = r.items;
+    if (!item.thumb) { const r = await api('/api/thumb', { id: item.id, data: await shrinkTo(src) }); item.thumb = r.thumb; if (r.items) state.items = r.items; }
+    if (!item.refImage) { const r = await api('/api/image', { id: item.id, data: await shrinkTo(src, 1024) }); item.refImage = r.refImage; if (r.items) state.items = r.items; }
     render();
     return true;
   } catch { return false; }
+}
+/* ---------- 레퍼런스 그림: 그림 AI 에 넘기기, 받은 그림과 대조하기 ---------- */
+const compared = {}; // id → 대조 결과 (이 화면에서만)
+// 그림을 클립보드에 (그림 AI 창에 붙여넣기). 클립보드는 PNG 만 받아서 바꿔 넣는다
+async function copyRefImage(it, b) {
+  try {
+    const im = new Image(); im.src = `/api/image?id=${it.id}`; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    b.textContent = t('copied');
+  } catch { b.textContent = t('ref.copyFail'); }
+}
+function compareRef(it) {
+  const inp = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp' });
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    if (state.via === 'none') { $('#keybox').hidden = false; return; }
+    compared[it.id] = { doing: true }; render();
+    try {
+      const made = (await shrinkFile(f)).image;
+      compared[it.id] = (await api('/api/compare', { id: it.id, made, prompt: it.style.prompt || '' })).result;
+    } catch (e) { compared[it.id] = { error: e.message }; }
+    render();
+  };
+  inp.click();
+}
+function compareBox(it) {
+  const r = compared[it.id];
+  if (!r) return null;
+  if (r.doing) return el('div', { class: 'small' }, t('cmp.doing'));
+  if (r.error) return el('div', { class: 'small err' }, r.error);
+  return el('div', { class: 'small facets' },
+    el('div', {}, el('strong', {}, t('cmp.score', r.score))),
+    r.same.length ? el('div', {}, `${t('cmp.same')}: ${r.same.join(', ')}`) : null,
+    r.diff.length ? el('div', {}, `${t('cmp.diff')}: ${r.diff.join(', ')}`) : null,
+    r.add.length ? el('div', {}, `${t('cmp.add')}: ${r.add.join(', ')}`) : null,
+    r.remove.length ? el('div', {}, `${t('cmp.remove')}: ${r.remove.join(', ')}`) : null);
 }
 // 보관함 다시 채우기: 분야(facets)가 없는 링크는 다시 분류하고, 미리보기가 없는 것은 만든다
 let refacetRunning = false;
@@ -546,7 +598,7 @@ async function refacetAll() {
   const st = $('#lib-status');
   if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
   // 링크, 또는 미리보기를 남긴 내 그림 파일 (예전 내 그림 파일은 그림이 없어 다시 볼 수 없음)
-  const todo = state.items.filter(it => (/^https?:\/\//i.test(it.url) && (!it.facets || !it.thumb)) || (it.kind === 'file' && it.thumb && !it.facets));
+  const todo = state.items.filter(it => (/^https?:\/\//i.test(it.url) && (!it.facets || !it.thumb || (it.image && !it.refImage))) || (it.kind === 'file' && it.thumb && !it.facets));
   if (!todo.length) { st.textContent = t('refacet.none'); return; }
   refacetRunning = true; $('#b-refacet').disabled = true;
   let ok = 0; const errs = [];
@@ -555,7 +607,7 @@ async function refacetAll() {
     try {
       let it = it0;
       if (!it.facets) { const r = await api('/api/refacet', { id: it.id }); state.items = r.items; it = r.item; render(); }
-      if (!it.thumb) await makeThumb(it);
+      if (!it.thumb || (it.image && !it.refImage)) await makeThumb(it);
       ok++;
     } catch (e) { errs.push(`${it0.title || it0.url} → ${e.message}`); }
   }

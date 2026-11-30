@@ -34,7 +34,7 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   r = await call('POST', '/v1/auth/verify', { body: { email: 'writer@example.com', code: code === '000000' ? '111111' : '000000' } });
   ok(r.status === 401 && r.j.error === 'bad_code', '틀린 코드 → 401');
   r = await call('POST', '/v1/auth/verify', { body: { email: 'writer@example.com', code } });
-  ok(r.status === 200 && r.j.token && r.j.user.plan === 'free' && r.j.user.credits === 0, '맞는 코드 → 토큰, 무료·크레딧 0');
+  ok(r.status === 200 && r.j.token && r.j.user.plan === 'free' && r.j.user.credits === pricing.PLANS.free.trialCredits, `맞는 코드 → 토큰, 무료·가입 체험 ${pricing.PLANS.free.trialCredits} 크레딧`);
   const token = r.j.token;
   ok((await call('POST', '/v1/auth/verify', { body: { email: 'writer@example.com', code } })).status === 401, '한 번 쓴 코드는 다시 못 씀');
 
@@ -45,13 +45,24 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   ok((await call('POST', '/v1/auth/verify', { body: { email: 'b@example.com', code: codeB } })).status === 401, '5번 틀리면 맞는 코드도 폐기');
 
   /* ===== 2. 구독·크레딧 확인 ===== */
+  const trial = pricing.PLANS.free.trialCredits;
   r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: '안녕' } });
-  ok(r.status === 402 && r.j.error === 'no_plan', '무료 계정은 서버 AI 불가 → 402 no_plan');
-  r = await call('POST', '/v1/dev/subscribe', { token, body: { plan: 'pro' } });
-  const grant = pricing.PLANS.pro.monthlyCredits;
-  ok(r.status === 200 && r.j.plan === 'pro' && r.j.credits === grant, `구독(흉내) → 크레딧 ${grant} 지급`);
+  ok(r.status === 200 && r.j.model === 'sonnet' && r.j.credits === trial - r.j.cost, '무료 계정은 체험 크레딧으로 사용, 기본 모델 Sonnet');
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: '안녕', model: 'opus' } });
+  ok(r.status === 403 && r.j.error === 'no_model', 'Opus는 studio만 → 403');
+  const before = store.balance('writer@example.com');
+  r = await call('POST', '/v1/dev/subscribe', { token, body: { plan: 'creator' } });
+  const grant = before + pricing.PLANS.creator.monthlyCredits;
+  ok(r.status === 200 && r.j.plan === 'creator' && r.j.credits === grant, `creator 구독(흉내) → ${pricing.PLANS.creator.monthlyCredits} 크레딧 지급`);
   r = await call('GET', '/v1/me', { token });
   ok(r.j.credits === grant && r.j.periodEnd > clock, '/v1/me에 남은 크레딧·기간');
+  ok((await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: 'a', model: 'gpt' } })).status === 400, '없는 모델 → 400');
+
+  /* ===== 2-1. 크레딧 계산 (biz/크레딧-표.md) ===== */
+  ok(pricing.textCost('sonnet', { inputTokens: 20000, outputTokens: 4000 }) === 12, 'Sonnet 입력 2만 + 출력 4천 = 12 크레딧 (biz 예시)');
+  ok(pricing.textCost('sonnet', { inputTokens: 2000, cacheReadTokens: 18000, outputTokens: 4000 }) === 8, '캐시가 맞으면 약 7~8 크레딧');
+  ok(pricing.textCost('haiku', { inputTokens: 10, outputTokens: 10 }) === 1, '소수까지 더해 올림, 최소 1');
+  ok(pricing.imageCost('preview') === 5 && pricing.imageCost('standard') === 7 && pricing.imageCost('high') === 14, '그림 장당 5·7·14');
 
   /* ===== 3. AI 요청 → 차감 → 결과 ===== */
   const id1 = rid();
@@ -63,7 +74,7 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
 
   r = await call('GET', '/v1/usage', { token });
   const kinds = r.j.items.map(x => x.kind);
-  ok(kinds.includes('grant') && kinds.includes('hold') && kinds.includes('settle') && r.j.items.reduce((s, x) => s + x.amount, 0) === after1, '장부: 지급·예약·확정, 합계 = 잔액');
+  ok(kinds.includes('trial') && kinds.includes('grant') && kinds.includes('hold') && kinds.includes('settle') && r.j.items.reduce((s, x) => s + x.amount, 0) === after1, '장부: 체험·지급·예약·확정, 합계 = 잔액');
   ok(r.j.items.find(x => x.kind === 'settle').cost === cost1, '장부에 실제 사용 크레딧 기록');
 
   /* ===== 4. 실패·거절은 돌려준다 ===== */
@@ -89,14 +100,15 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   store.addLedger({ at: clock, email: 'writer@example.com', kind: 'adjust', amount: 500, task: 'test' });
 
   /* ===== 6. 그림 → 결과물 저장 ===== */
-  r = await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'mock', prompt: '비 오는 골목, 웹툰 그림체' } });
-  const imgCost = pricing.imageCost('mock');
+  r = await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'mock', tier: 'high', prompt: '비 오는 골목, 웹툰 그림체' } });
+  const imgCost = pricing.imageCost('high');
   ok(r.status === 200 && r.j.cost === imgCost && /^\/v1\/assets\//.test(r.j.url), `그림 요청 → 결과물 주소, ${imgCost} 크레딧`);
   const url = r.j.url;
   r = await call('GET', url, { token });
   ok(r.status === 200 && r.headers.get('content-type') === 'image/png' && r.buf[1] === 0x50, '결과물 내려받기 (PNG)');
   ok((await call('GET', url)).status === 401, '결과물은 로그인 필요');
   ok((await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'none', prompt: 'x' } })).status === 400, '없는 그림 공급자 → 400');
+  ok((await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'mock', tier: '8k', prompt: 'x' } })).status === 400, '없는 그림 등급 → 400');
 
   // 다른 사람은 내 결과물을 못 봄
   r = await call('POST', '/v1/auth/start', { body: { email: 'other@example.com' } });
@@ -142,7 +154,7 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   const tk = (await post('/v1/auth/verify', { email: 'http@example.com', code: c })).token;
   await post('/v1/dev/subscribe', {}, tk);
   const res = await post('/v1/ai/text', { requestId: 'http-000001', input: '안녕하세요' }, tk);
-  ok(/모의 응답/.test(res.text) && res.credits === grant - res.cost, 'http 서버로 로그인 → 구독 → 요청 → 차감');
+  ok(/모의 응답/.test(res.text) && res.credits === trial + pricing.PLANS.creator.monthlyCredits - res.cost, 'http 서버로 로그인 → 구독 → 요청 → 차감');
   srv.close();
 
   /* ===== 10. 보안: 키는 저장소에 없음 ===== */

@@ -31,7 +31,7 @@ function start({ port = 8787, dev = true, store = createStore(), providers } = {
   if (!providers) {
     const mock = require('./providers/mock');
     let text = mock;
-    if (process.env.ANTHROPIC_API_KEY) text = require('./providers/claude').createClaude({ apiKey: process.env.ANTHROPIC_API_KEY, model: process.env.NADO_TEXT_MODEL || undefined });
+    if (process.env.ANTHROPIC_API_KEY) text = require('./providers/claude').createClaude({ apiKey: process.env.ANTHROPIC_API_KEY });
     providers = { text, image: { mock } };
   }
   const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,http://localhost:8080,http://127.0.0.1:8080').split(',');

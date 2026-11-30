@@ -3,7 +3,7 @@
 유료 구독자를 위해 **회사의 AI사 API 키로** 글·그림·영상을 만들어 주는 서버.
 무료 사용자는 지금처럼 자기 Claude(아티팩트 `sample`, 스킬, 커넥터)를 쓰고, 이 서버를 거치지 않는다.
 
-> 요금·크레딧 숫자는 '나도 사업 기획' 세션(`biz/`)이 정한다. 이 문서와 `pricing.js`의 숫자는 **자리 표시용 임시값**이다.
+> 요금·크레딧 숫자의 원본은 '나도 사업 기획' 세션의 `biz/크레딧-표.md`다(2026-11-30 초안, 사용자 확정 전). `pricing.js`는 그 표를 옮긴 것이고, 표가 바뀌면 `pricing.js`만 고친다.
 
 ## 1. 한눈에 보기
 
@@ -20,7 +20,7 @@
 | 부분 | 하는 일 |
 |---|---|
 | 로그인·계정 | 이메일 확인 코드로 로그인 → 세션 토큰 발급. 비밀번호를 저장하지 않는다. |
-| 구독 상태 | 요금제(`free`/`pro` 등), 이번 기간 끝나는 날, 이번 기간 지급 크레딧. 결제사가 알려 주는 대로 바꾼다(웹훅). |
+| 구독 상태 | 요금제(`free`/`basic`/`creator`/`studio`), 이번 기간 끝나는 날, 이번 기간 지급 크레딧. 결제사가 알려 주는 대로 바꾼다(웹훅). |
 | 사용량·크레딧 | 요청 전에 **예상 크레딧을 잡아 두고(예약)**, 끝나면 **실제 사용량으로 확정**, 실패하면 **돌려준다**. 모든 변동은 장부에 한 줄씩. |
 | AI 호출 중계 | 편집기가 보낸 요청을 AI사 형식으로 바꿔 부르고 결과를 돌려준다. **API 키는 서버 안에만** 있다. |
 | 결과물 저장 | 만든 그림·영상을 저장소에 두고 주소(`/v1/assets/<id>`)를 준다. 글은 응답으로 바로 돌려주고 저장하지 않는다(편집기의 .ndc가 원본). |
@@ -36,8 +36,8 @@
 | 로그인 | **이메일 확인 코드**(+나중에 구글 로그인) | 비밀번호 저장·유출 걱정이 없고, 사용자 대부분이 구글 메일을 씀. |
 | 메일 보내기 | 거래용 메일 서비스(예: Resend) | 무료 구간으로 시작 가능. ← 가입은 사용자에게 묻는다 |
 | 결제 | **토스페이먼츠 자동결제(빌링)** 후보 | 한국 카드·간편결제, 월 구독 지원. 해외는 나중에 Stripe. ← 사업자·가입은 사용자 결정 |
-| 글 AI | Claude API, 공식 SDK `@anthropic-ai/sdk` | 편집기의 Claude 연동과 같은 결과. 기본 모델 `claude-opus-5-5`, 거절 시 서버쪽 대체(`fallbacks: "default"`). 싼 모델로 내릴지는 biz와 정함. |
-| 그림·영상 AI | 공급자 어댑터(`providers/`) 하나씩 추가 | 사용자가 고를 AI가 바뀌어도 요청 형식은 그대로. |
+| 글 AI | Claude API, 공식 SDK `@anthropic-ai/sdk` | 편집기의 Claude 연동과 같은 결과. 기본 **Sonnet**(`claude-sonnet-5-5`), 가벼운 일은 Haiku, Opus는 studio만(biz 결정: Opus 기본은 원가 약 1.7배). 거절 시 서버쪽 대체(`fallbacks: "default"`, Haiku 제외). |
+| 그림·영상 AI | 공급자 어댑터(`providers/`) 하나씩 추가. 첫 그림 공급자는 Google Nano Banana 2(biz) | 사용자가 고를 AI가 바뀌어도 요청 형식은 그대로. |
 
 로컬 시험판은 같은 핵심 코드(`core.js`)를 Node의 `http`로 감싸고, DB 대신 메모리 장부(파일 저장 선택), AI 대신 **모의 공급자**(`providers/mock.js`)를 쓴다.
 
@@ -56,15 +56,18 @@
 ## 4. 크레딧 흐름
 
 ```
-요청 도착 → 로그인 확인 → 구독 확인(만료면 402) → 예상 크레딧 계산
+요청 도착 → 로그인 확인 → 구독 확인(유료 기간이 끝났으면 402) → 모델 허용 확인(403) → 예상 크레딧 계산
  → 잔액 부족이면 402 → 예약(hold) → AI 호출
  → 성공: 실제 사용량으로 확정(settle, 남는 예약은 돌려줌) → 결과 + 남은 크레딧
  → 실패: 예약 전부 돌려줌(refund) → 오류
 ```
 
-- 글: 입력·출력 토큰으로 계산 (`pricing.js`의 `text` 표). 예약은 최대 출력 기준으로 잡고 실제로 확정.
-- 그림: 장당 정액 (`image` 표, 공급자·크기별).
-- 장부 종류: `grant`(구독 지급), `hold`, `settle`, `refund`, `adjust`(운영자 조정).
+- 크레딧 1개 = 원가 약 $0.01. 요청마다 소수까지 더한 뒤 올림(최소 1).
+- 글: 모델별 1천 토큰당 입력·캐시 읽기·출력 단가(`TEXT_MODELS`). 예약은 캐시 없이 최대 출력 기준, 확정은 실제 사용량.
+- 그림: 등급별 장당 정액(preview 5 / standard 7 / high 14). 영상: 초당(fast 12 / high 40, 다음 단계).
+- 무료: 가입할 때 체험 크레딧 50을 한 번 준다. 유료: 매달 지급(basic 250 / creator 800 / studio 2700).
+- 이월·추가 구매: creator 1달, studio 2달 이월. 추가 크레딧 pack100·pack500(1년). 차감 순서는 **이월분 → 이번 달 지급분 → 추가 구매분**. 시험판은 잔액 합계만 보고, 묶음별 기한·차감 순서는 D1판(3단계)에서 장부에 묶음 칸을 두어 구현한다.
+- 장부 종류: `trial`(가입 체험), `grant`(구독 지급), `pack`(추가 구매), `hold`, `settle`, `refund`, `adjust`(운영자 조정), `expire`(기한 지남).
 
 ## 5. 요청 형식 (편집기·나도웹툰 ↔ 서버) 초안
 
@@ -77,14 +80,14 @@
 | `POST /v1/auth/logout` | — | `{ ok }` |
 | `GET /v1/me` | — | `{ email, plan, periodEnd, credits }` |
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
-| `POST /v1/ai/text` | `{ requestId, task, input, images?, maxTokens? }` | `{ text, truncated, cost, credits }` |
-| `POST /v1/ai/image` | `{ requestId, provider, prompt, size?, refs? }` | `{ assetId, url, cost, credits }` |
+| `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
+| `POST /v1/ai/image` | `{ requestId, provider, tier?(preview|standard|high), prompt, refs? }` | `{ assetId, url, cost, credits }` |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |
 
 - `task`: `outline`(얼개), `cut-prompt`(컷 그림 프롬프트), `review`(검토), `free`(그 밖). 서버가 작업별 고정 안내문을 **맨 앞에 같은 순서로** 붙여 Claude 프롬프트 캐시를 쓴다 (철칙 3: 토큰 최소). 편집기는 지금처럼 필요한 맥락만 `input`에 담는다.
 - `images`: `[{ type: "image/png", data: "<base64>", what: "러프 콘티…" }]` — 편집기 `cutImages()`가 만드는 목록 그대로.
-- 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422).
+- 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422).
 - 글 흐름(스트리밍)은 2단계: 같은 주소에 `stream: true` → `text/event-stream`으로 조각을 보냄.
 
 ### 편집기 연결 (심화 세션에 요청할 것)
@@ -123,7 +126,7 @@ server/
 ├─ DESIGN.md      이 문서
 ├─ core.js        핵심: 요청 처리(웹 표준 Request→Response), 로그인·구독·크레딧·중계
 ├─ store.js       메모리 장부(시험판), 파일로 저장 선택. 나중에 D1판을 같은 모양으로
-├─ pricing.js     크레딧 표 (임시값, biz에서 정함)
+├─ pricing.js     크레딧 표 (원본 biz/크레딧-표.md)
 ├─ providers/
 │  ├─ mock.js     모의 AI (키 없이 시험)
 │  └─ claude.js   실제 Claude (2단계, 키가 있을 때만)

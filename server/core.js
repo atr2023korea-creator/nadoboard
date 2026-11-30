@@ -17,11 +17,11 @@ const SYSTEM = {
 
 const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
-  no_plan: '유료 구독이 필요합니다.', no_credits: '크레딧이 부족합니다.', too_big: '요청이 너무 큽니다.',
+  no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', wait: '조금 뒤에 다시 보내 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
@@ -47,7 +47,8 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   const credits = email => store.balance(email);
   const meOf = u => ({ email: u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email) });
 
-  function requirePlan(u) { if (u.plan === 'free' || !(u.periodEnd > now())) fail('no_plan'); }
+  // 유료 요금제는 기간 안에서만. 무료는 가입 체험 크레딧이 있는 만큼 (크레딧 검사가 막는다)
+  function requirePlan(u) { if (u.plan !== 'free' && !(u.periodEnd > now())) fail('no_plan'); }
 
   // 사용자별 동시 요청·분당 요청 한도
   async function limited(email, fn) {
@@ -103,7 +104,12 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         fail('bad_code');
       }
       store.delCode(email);
-      const u = store.getUser(email) || store.upsertUser(email);
+      let u = store.getUser(email);
+      if (!u) { // 처음 가입: 체험 크레딧 한 번
+        u = store.upsertUser(email);
+        const trial = pricing.PLANS.free.trialCredits;
+        if (trial) store.addLedger({ at: now(), email, kind: 'trial', amount: trial, task: 'free' });
+      }
       const token = crypto.randomBytes(32).toString('base64url');
       store.setSession(sha(token), { email, expires: now() + LIMITS.sessionTtl });
       return json({ token, user: meOf(u) });
@@ -114,7 +120,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       return json({ ok: true });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, text: pricing.TEXT, image: pricing.IMAGE }),
+    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, videoTiers: pricing.VIDEO_TIERS }),
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -122,28 +128,30 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     'POST /v1/ai/text': async req => {
       const u = auth(req); requirePlan(u);
       const b = await body(req);
-      const task = SYSTEM[b.task] ? b.task : 'free';
+      const task = SYSTEM[b.task] ? b.task : 'free', model = b.model || pricing.TEXT.defaultModel;
+      if (!pricing.TEXT_MODELS[model]) fail('bad_request');
+      if (!(pricing.PLANS[u.plan]?.models || []).includes(model)) fail('no_model');
       if (typeof b.input !== 'string' || !b.input) fail('bad_request');
       const images = Array.isArray(b.images) ? b.images : [];
       if (b.input.length > LIMITS.inputChars || images.length > LIMITS.images) fail('too_big');
       if (images.some(im => !/^image\/(png|jpeg|webp|gif)$/.test(im?.type) || typeof im.data !== 'string')) fail('bad_request');
       const maxTokens = Math.min(pricing.TEXT.maxMaxTokens, Math.max(1, +b.maxTokens || pricing.TEXT.defaultMaxTokens));
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, task, pricing.textHold(SYSTEM[task].length + b.input.length, maxTokens), async () => {
-          const out = await providers.text.text({ system: SYSTEM[task], input: b.input, images, maxTokens });
-          return { ...out, cost: pricing.textCost(out.usage.inputTokens, out.usage.outputTokens) };
+        const r = await charge(u, task, pricing.textHold(model, SYSTEM[task].length + b.input.length, maxTokens), async () => {
+          const out = await providers.text.text({ model: pricing.TEXT_MODELS[model].id, system: SYSTEM[task], input: b.input, images, maxTokens });
+          return { ...out, cost: pricing.textCost(model, out.usage) };
         });
-        return { text: r.text, truncated: !!r.truncated, cost: r.cost, credits: credits(u.email) };
+        return { text: r.text, truncated: !!r.truncated, model, cost: r.cost, credits: credits(u.email) };
       }));
       return json(result);
     },
     'POST /v1/ai/image': async req => {
       const u = auth(req); requirePlan(u);
-      const b = await body(req), prov = providers.image?.[b.provider], price = pricing.imageCost(b.provider);
+      const b = await body(req), tier = b.tier || 'standard', prov = providers.image?.[b.provider], price = pricing.imageCost(tier);
       if (!prov || !price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
       if (b.prompt.length > 20000) fail('too_big');
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, size: b.size })), cost: price }));
+        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier })), cost: price }));
         const id = crypto.randomUUID();
         store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
         return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
@@ -154,7 +162,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
 
   // 시험판 전용: 구독 흉내 (실제는 결제사 웹훅이 한다)
   if (dev) routes['POST /v1/dev/subscribe'] = async req => {
-    const u = auth(req), b = await body(req), plan = pricing.PLANS[b.plan] ? b.plan : 'pro';
+    const u = auth(req), b = await body(req), plan = pricing.PLANS[b.plan] && b.plan !== 'free' ? b.plan : 'creator';
     store.upsertUser(u.email, { plan, periodEnd: now() + 30 * DAY });
     const grant = pricing.PLANS[plan].monthlyCredits;
     if (grant) store.addLedger({ at: now(), email: u.email, kind: 'grant', amount: grant, task: plan });

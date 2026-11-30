@@ -16,8 +16,9 @@
   만든 사람: Jihyun Kim (대한민국). MIT License
 -->
 <style>
-:root{--bg:#e9e7e2;--bar:#fff;--ink:#262626;--soft:#dedad2;--muted:#7a776f;--accent:#ff6b3d;--on-bg:#fff1ea;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#ffd7c7;--paper:#fff}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121315;--bar:#26272a;--ink:#e9e7e2;--soft:#3d3e42;--muted:#a19e95;--accent:#ff7d55;--on-bg:#3a2820;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--paper:#f4f2ee}}
+:root{--bg:#e6e4df;--bar:#f8f7f3;--ink:#262626;--soft:#dedad2;--muted:#7a776f;--accent:#b8694c;--on-bg:#efe4dc;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#f0c8b4;--paper:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121315;--bar:#26272a;--ink:#e9e7e2;--soft:#3d3e42;--muted:#a19e95;--accent:#c98366;--on-bg:#3a2820;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--paper:#f4f2ee}}
+:root[data-theme="dark"]{--bg:#121315;--bar:#26272a;--ink:#e9e7e2;--soft:#3d3e42;--muted:#a19e95;--accent:#c98366;--on-bg:#3a2820;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--paper:#f4f2ee}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none}
 #bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--bar);border-bottom:1px solid var(--soft)}
@@ -126,6 +127,7 @@ if (!I18N[prefs.lang]) prefs.lang = 'ko';
 const T = k => I18N[prefs.lang][k] ?? I18N.ko[k];
 const $ = s => document.querySelector(s);
 document.documentElement.lang = prefs.lang;
+if (prefs.theme === 'light' || prefs.theme === 'dark') document.documentElement.setAttribute('data-theme', prefs.theme);
 document.querySelectorAll('[data-k]').forEach(e => {
   const [label, tip] = T(e.dataset.k);
   if (e.tagName !== 'INPUT') (e.querySelector('span') || e).textContent = label;
@@ -232,7 +234,7 @@ function syncCtl() {
 function drawPad() {
   const W = pad.width, k = W / 100;
   ctx.clearRect(0, 0, W, W);
-  if (opt.mirror) { ctx.strokeStyle = '#ff6b3d'; ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, W); ctx.stroke(); ctx.setLineDash([]); }
+  if (opt.mirror) { ctx.strokeStyle = '#b8694c'; ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, W); ctx.stroke(); ctx.setLineDash([]); }
   const pts = drawing || raw;
   if (pts.length < 2) return;
   const all = !drawing && opt.mirror ? mirrored(pts) : pts;

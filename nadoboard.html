@@ -7,10 +7,10 @@
 <!-- 나도보드 · 나도콘티(.ndc): 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개). MIT License -->
 <title>나도보드</title>
 <style>
-:root{--bg:#f4f3ef;--paper:#fff;--surface:#fff;--ink:#262626;--on-ink:#fff;--soft:#dedad2;--hover:#999;--muted:#7a776f;--accent:#ff6b3d;--on-accent:#fff;--on-bg:#fff1ea;--drop:#fff4ee;--scene:#f0ede6;--focus:#fffbe9;--sub:#fbfaf7;--img:#f7f7f7;--danger:#b33;--danger-bg:#fff5f5;--link:#2457c5;--code-bg:#1f1f1f;--code-fg:#e8e6e1;--code-muted:#bbb;--code-line:#333;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#ffd7c7;--shadow:rgba(0,0,0,.06);--shadow-strong:rgba(0,0,0,.22)}
+:root{--bg:#efeeea;--paper:#f8f7f3;--surface:#f8f7f3;--ink:#2e2d2b;--on-ink:#f8f7f3;--soft:#d9d5cc;--hover:#9a968e;--muted:#74716a;--accent:#b8694c;--on-accent:#fff;--on-bg:#efe4dc;--drop:#f2e8e0;--scene:#e8e6e0;--focus:#f5f1e2;--sub:#f3f2ee;--img:#eae8e3;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#262624;--code-fg:#e3e0d9;--code-muted:#a6a39b;--code-line:#3a3936;--tip-bg:#3a3936;--tip-fg:#f3f1ec;--tip-head:#f0c8b4;--shadow:rgba(40,30,20,.06);--shadow-strong:rgba(40,30,20,.2)}
 /* 어두운 화면 (아티팩트 규칙: 모든 색은 토큰, 시스템 설정과 직접 선택 모두 따름) */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17181a;--paper:#1f2023;--surface:#26272a;--ink:#e9e7e2;--on-ink:#17181a;--soft:#3d3e42;--hover:#77787d;--muted:#a19e95;--accent:#ff7d55;--on-accent:#1a0f0a;--on-bg:#3a2820;--drop:#33241d;--scene:#2a2b2e;--focus:#38331f;--sub:#1b1c1f;--img:#2a2b2e;--danger:#ff8f8f;--danger-bg:#3a2222;--link:#93b6ff;--code-bg:#0f1012;--code-fg:#e8e6e1;--code-muted:#8d8b85;--code-line:#2c2d30;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17181a;--paper:#1f2023;--surface:#26272a;--ink:#e9e7e2;--on-ink:#17181a;--soft:#3d3e42;--hover:#77787d;--muted:#a19e95;--accent:#ff7d55;--on-accent:#1a0f0a;--on-bg:#3a2820;--drop:#33241d;--scene:#2a2b2e;--focus:#38331f;--sub:#1b1c1f;--img:#2a2b2e;--danger:#ff8f8f;--danger-bg:#3a2222;--link:#93b6ff;--code-bg:#0f1012;--code-fg:#e8e6e1;--code-muted:#8d8b85;--code-line:#2c2d30;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1c1d1f;--paper:#222326;--surface:#26272a;--ink:#d8d5ce;--on-ink:#1c1d1f;--soft:#3a3b3f;--hover:#6f7075;--muted:#97948c;--accent:#c98366;--on-accent:#1c1d1f;--on-bg:#36291f;--drop:#30261e;--scene:#29292c;--focus:#322e1f;--sub:#202124;--img:#2a2b2e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#141516;--code-fg:#d8d5ce;--code-muted:#85837d;--code-line:#2c2d30;--tip-bg:#dedbd4;--tip-fg:#1d1d1f;--tip-head:#9c4a2c;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1d1f;--paper:#222326;--surface:#26272a;--ink:#d8d5ce;--on-ink:#1c1d1f;--soft:#3a3b3f;--hover:#6f7075;--muted:#97948c;--accent:#c98366;--on-accent:#1c1d1f;--on-bg:#36291f;--drop:#30261e;--scene:#29292c;--focus:#322e1f;--sub:#202124;--img:#2a2b2e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#141516;--code-fg:#d8d5ce;--code-muted:#85837d;--code-line:#2c2d30;--tip-bg:#dedbd4;--tip-fg:#1d1d1f;--tip-head:#9c4a2c;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
@@ -28,6 +28,10 @@ button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
 main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.syn-big:hover{filter:brightness(1.05)}
+#b-setting::after{content:' ▾'}
+#b-setting.on::after{content:' ▴'}
 .meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #m-title{min-width:min(280px,100%)}#m-episode{width:80px}
@@ -42,6 +46,8 @@ input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px so
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .char-head{display:flex;gap:6px}
 .char-head input{flex:1;font-weight:700}
+.char-art{display:flex;gap:6px;align-items:center}
+.char-art input{flex:1}
 .sheetbox{border:2px dashed var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px}
 .sheetbox.drop{background:var(--drop);border-color:var(--accent)}
 .sheetbox:focus{outline:2px solid var(--accent);outline-offset:1px}
@@ -97,6 +103,7 @@ tr.gen-row td{background:var(--sub);padding:10px 12px}
 .ref{border:1px solid var(--soft);border-radius:8px;padding:6px;background:var(--surface);display:flex;flex-direction:column;gap:6px;min-width:0}
 .ref img,.sketch img{width:100%;object-fit:contain;background:var(--img);border-radius:4px;display:block}
 .ref img{max-height:150px}
+.ref video{width:100%;max-height:180px;border-radius:4px;background:#000;display:block}
 .missing{font-size:12px;color:var(--danger);background:var(--danger-bg);border-radius:4px;padding:8px;word-break:break-all}
 .ref-link{font-size:13px;word-break:break-all;color:var(--link)}
 .ref-meta{display:flex;gap:4px}
@@ -117,16 +124,25 @@ aside#textview{position:sticky;top:calc(57px + env(safe-area-inset-top,0px));wid
 aside#textview[hidden]{display:none}
 .tv-head{padding:10px 14px;font-size:13px;color:var(--code-muted);border-bottom:1px solid var(--code-line)}
 #tv{flex:1;margin:0;padding:14px;overflow:auto;font:13px/1.6 Consolas,"D2Coding",monospace;white-space:pre-wrap;word-break:break-all}
-dialog{border:none;border-radius:12px;padding:20px;min-width:min(320px,92vw);max-width:94vw;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px var(--shadow-strong)}
+dialog{position:fixed;border:none;border-radius:12px;padding:20px;min-width:min(320px,92vw);max-width:94vw;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px var(--shadow-strong)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h3{margin:0 0 12px;font-size:16px}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
 .pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.pref-row[hidden]{display:none}
+.nado-status{font-size:13px;margin:6px 0;white-space:pre-line}
+.nado-form{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.nado-form input{flex:1 1 140px;min-width:0}
+.nado-adv summary{font-size:12px;color:var(--muted);cursor:pointer}
+.nado-adv input{width:100%;margin-top:6px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
-#syn-dlg{width:min(760px,94vw);max-height:92vh;overflow:auto}
+#syn-dlg{width:min(900px,96vw);min-width:min(420px,96vw);max-width:98vw;max-height:94vh;overflow:auto;resize:both}
+#syn-text{min-height:160px;max-height:80vh;resize:vertical}
+.syn-text-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .syn-desc{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+.syn-first{font-size:14px;font-weight:700;color:var(--accent);margin:-2px 0 8px}
 #fb-dlg{width:min(520px,94vw)}
 #fb-kinds{margin-bottom:10px}
 #fb-text{min-height:140px}
@@ -153,6 +169,9 @@ a.btnlike[hidden]{display:none}
 .step{border-left:3px solid var(--soft);padding:2px 0 4px 12px;margin-top:12px}
 .outline-ta{min-height:160px;font:13px/1.6 Consolas,"D2Coding",monospace}
 /* 말풍선 (철칙 1) */
+.dlg-x{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:999px;font-size:16px;line-height:1;background:transparent;border-color:transparent;color:var(--muted);z-index:2}
+.dlg-x:hover,.dlg-x:focus-visible{background:var(--scene);color:var(--ink)}
+dialog>h3:first-of-type{padding-right:36px}
 #tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow-strong);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
@@ -166,6 +185,14 @@ a.btnlike[hidden]{display:none}
 .need-refs{display:none!important}
 body.has-refs .need-refs{display:inline-flex!important}
 #reflib-dlg{width:min(720px,94vw)}
+#refrec-dlg{width:min(760px,94vw)}
+.refrec-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:min(60vh,560px);overflow:auto;margin:10px 0}
+.rr{border:1px solid var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.rr img{width:100%;height:120px;object-fit:cover;border-radius:6px;background:var(--img)}
+.rr .rr-noimg{height:120px;border-radius:6px;background:var(--img);display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:6px}
+.rr b{font-size:13px}
+.rr .rr-hit{color:var(--accent)}
+.rr .rr-src{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #reflib-list{display:flex;flex-direction:column;gap:8px;max-height:min(60vh,560px);overflow:auto;margin:8px 0}
 .rl{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
 .rl b{font-size:14px}
@@ -246,13 +273,12 @@ body.drawing{overflow:hidden}
 </header>
 <div class="layout">
 <main>
+  <button id="b-syn" class="syn-big" data-i18n="btn.syn" data-tip-key="tip.syn"></button>
   <div class="meta">
     <label><span data-i18n="meta.title"></span><input id="m-title" data-i18n-ph="meta.title.ph"></label>
     <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
     <label><span data-i18n="meta.author"></span><input id="m-author" data-i18n-ph="meta.author.ph"></label>
-    <button id="b-setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
-    <button id="b-sheet" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button>
-    <button id="b-syn" data-i18n="btn.syn" data-tip-key="tip.syn"></button>
+    <button id="b-setting" class="drop" aria-controls="setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
     <button id="b-gaps" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
     <button id="b-check" data-i18n="btn.check" data-tip-key="tip.check"></button>
   </div>
@@ -265,7 +291,7 @@ body.drawing{overflow:hidden}
       <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small need-refs" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
     </div>
-    <div class="set-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button></div>
+    <div class="set-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
     <div class="set-block" id="s-balloon-block" style="margin-top:16px"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
   </section>
 
@@ -298,12 +324,37 @@ body.drawing{overflow:hidden}
   <label class="pref-row"><input type="checkbox" id="p-tips"><div><div data-i18n="prefs.tips"></div><div class="desc" data-i18n="prefs.tips.desc"></div></div></label>
   <div class="pref-row"><div><div data-i18n="prefs.lang"></div><div class="desc" data-i18n="prefs.lang.desc"></div></div>
     <select id="p-lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
+  <div class="pref-row"><div><div data-i18n="prefs.theme"></div><div class="desc" data-i18n="prefs.theme.desc"></div></div>
+    <select id="p-theme" data-tip-key="tip.theme"></select></div>
+  <div class="pref-row" id="desk-box" hidden><div style="flex:1;min-width:0">
+    <div data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div>
+    <div id="desk-claude" class="nado-status"></div>
+    <div class="nado-form"><button id="desk-folder" data-i18n="btn.deskFolder" data-tip-key="tip.deskFolder"></button><button id="desk-connect" data-i18n="btn.deskConnect" data-tip-key="tip.deskConnect"></button></div>
+  </div></div>
+  <div class="pref-row" id="nado-box"><div style="flex:1;min-width:0">
+    <div data-i18n="nado.h"></div><div class="desc" data-i18n="nado.desc"></div>
+    <div id="nado-status" class="nado-status" aria-live="polite"></div>
+    <div id="nado-out" class="nado-form">
+      <input id="nado-email" class="txt" type="email" autocomplete="email" data-i18n-ph="nado.email.ph">
+      <button id="nado-send" data-i18n="btn.nadoSend" data-tip-key="tip.nadoSend"></button>
+      <input id="nado-code" class="txt" inputmode="numeric" maxlength="6" data-i18n-ph="nado.code.ph">
+      <button id="nado-verify" class="primary" data-i18n="btn.nadoVerify" data-tip-key="tip.nadoVerify"></button>
+    </div>
+    <div id="nado-in" class="nado-form" hidden>
+      <button id="nado-refresh" data-i18n="btn.nadoRefresh" data-tip-key="tip.nadoRefresh"></button>
+      <button id="nado-logout" data-i18n="btn.nadoLogout" data-tip-key="tip.nadoLogout"></button>
+    </div>
+    <details class="nado-adv"><summary data-i18n="nado.adv" data-tip-key="tip.nadoAdv"></summary><input id="nado-api" class="txt" data-i18n-ph="nado.api.ph"></details>
+  </div></div>
   <button id="prefs-close" class="primary" data-i18n="btn.close"></button>
 </dialog>
 <dialog id="syn-dlg">
   <h3 data-i18n="syn.h"></h3>
+  <p id="syn-first" class="syn-first" hidden data-i18n="syn.first"></p>
   <p class="syn-desc" data-i18n="syn.desc"></p>
-  <div class="syn-label" data-i18n="set.synopsis"></div>
+  <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
+  <div id="syn-media" class="chips"></div>
+  <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
   <div id="syn-genres" class="chips"></div>
@@ -314,6 +365,9 @@ body.drawing{overflow:hidden}
   </div>
   <div id="syn-beats" class="syn-beats"></div>
 
+  <div class="step"><b data-i18n="chars.step"></b> <span class="syn-sub" data-i18n="chars.desc"></span>
+    <div class="syn-actions"><button id="b-ai-chars" class="primary need-claude" data-i18n="btn.aiChars" data-tip-key="tip.aiChars"></button><button id="b-chars-prompt" data-i18n="btn.charsPrompt" data-tip-key="tip.charsPrompt"></button></div>
+  </div>
   <div class="syn-label" data-i18n="syn.mode"></div>
   <div id="syn-modes" class="modes"></div>
   <div id="syn-mode-desc" class="mode-desc"></div>
@@ -427,6 +481,13 @@ body.drawing{overflow:hidden}
   <div id="reflib-list"></div>
   <div class="syn-actions"><span style="flex:1"></span><button id="reflib-close" data-i18n="btn.close" data-tip-key="tip.reflibClose"></button></div>
 </dialog>
+<dialog id="refrec-dlg">
+  <h3 data-i18n="refrec.h"></h3>
+  <p class="syn-desc" id="refrec-desc"></p>
+  <div id="refrec-facets" class="chips"></div>
+  <div id="refrec-list" class="refrec-list"></div>
+  <div class="syn-actions"><span style="flex:1"></span><button id="refrec-close" data-i18n="btn.close" data-tip-key="tip.refrecClose"></button></div>
+</dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -469,7 +530,7 @@ const I18N = {
     'logo': '나도<span>보드</span>', 'app': '나도보드',
     'fname.new': '새 작품 (저장 전)', 'fname.newShort': '새 작품',
     'btn.new': '새 화', 'btn.open': '열기', 'btn.save': '저장', 'btn.saveas': '다른 이름으로 저장',
-    'btn.text': '파일 내용 보기', 'btn.copy': 'AI용 복사', 'btn.prefs': '설정', 'btn.setting': '작품 설정',
+    'btn.text': '파일 내용 보기', 'btn.copy': 'AI용 복사', 'btn.prefs': '설정', 'btn.setting': '직접 작품 설정',
     'btn.addcut': '+ 컷 추가', 'btn.addscene': '+ 새 씬', 'btn.addchar': '+ 캐릭터', 'btn.cancel': '취소', 'btn.close': '닫기',
     'tip.new': '새 화\n같은 작품의 다음 화를 새로 시작해요. 작품명·작가·작품 설정은 그대로 두고 화 번호만 하나 올라가요.',
     'tip.open': '열기 (Ctrl+O)\n작품 폴더를 골라요. 폴더 안의 대본(.ndc), 작품 설정, 그림을 한 번에 불러와요. 대본이 여러 개면 고를 수 있어요.',
@@ -491,9 +552,17 @@ const I18N = {
     'fb.readonly': '이 화면은 보기 전용이라 의견을 저장할 수 없어요. 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.fail': '보내지 못했어요 ({msg}). 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.gh': 'GitHub 이슈 쓰기 화면을 새 창으로 열었어요. [Submit new issue]를 누르면 전달돼요. GitHub 계정이 필요해요. 창이 안 열렸으면 아래 [GitHub에 남기기]를 누르세요.',
-    'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 한 번 더 누르면 접혀요.',
+    'tip.setting': '직접 작품 설정\n그림체, 세계관, 캐릭터, 캐릭터 시트를 직접 적어요. 누르면 아래로 펼쳐지고 다시 누르면 접혀요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
+    'btn.refRec': '🔎 추천',
+    'tip.refRec': '분야별 레퍼런스 추천\n이 컷의 장면·연출 글과 작품의 장르·매체에 맞는 레퍼런스를 자세·표정·구도·배경 같은 분야별로 골라 보여 줘요. 마음에 드는 것을 이 컷의 레퍼런스로 넣어요.',
+    'refrec.h': '이 컷에 맞는 레퍼런스', 'refrec.desc': '#{id} · 장면 글에서 찾은 낱말: {words}', 'refrec.descNone': '#{id} · 장면 글과 맞는 낱말이 없어 장르·매체로 골랐어요',
+    'refrec.all': '모든 분야', 'tip.refrecFacet': '분야 고르기\n이 분야(자세, 표정, 구도…)로 맞는 레퍼런스만 봐요.',
+    'refrec.none': '맞는 레퍼런스가 없어요', 'refrec.noImg': '미리보기 없음',
+    'btn.refrecAdd': '넣기', 'tip.refrecAdd': '넣기\n이 레퍼런스를 이 컷의 레퍼런스 칸에 넣어요. 용도는 고른 분야(자세·배경…)로 적혀요.',
+    'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
+    'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
     'btn.reflib': '📚 레퍼런스에서 고르기',
     'tip.reflib': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 고른 장르에 맞는 그림체를 보고, 마음에 드는 설명이나 그림 AI용 프롬프트를 그림체 칸에 넣어요.',
     'reflib.h': '레퍼런스에서 그림체 고르기', 'reflib.desc': '{g} 장르 레퍼런스 {n}개', 'reflib.descAll': '모든 레퍼런스 {n}개',
@@ -539,7 +608,13 @@ const I18N = {
     'set.world': '세계관', 'set.world.ph': '예: 2020년대 서울. 웹툰 작가를 꿈꾸는 평범한 직장인의 이야기',
     'set.chars': '캐릭터',
     'char.name.ph': '이름', 'char.look.ph': '외모: 20대 남성, 짧은 검은 머리, 둥근 안경', 'char.voice.ph': '말투: 소심하지만 끈기 있음',
-    'char.memo.ph': '그 밖의 설정 (성격, 관계, 비밀…)', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
+    'char.memo.ph': '그 밖의 설정 (성격, 관계, 비밀…)',
+    'char.role.ph': '역할 (예: 주인공, 조력자, 악역)', 'char.art.ph': '이 캐릭터의 그림체·작화 분위기 (예: 굵은 먹선, 차가운 푸른 색감)',
+    'tip.charArt': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 작품 장르에 맞는 그림체를 보고 이 캐릭터의 그림체 칸에 넣어요.',
+    'chars.step': '등장인물', 'chars.desc': '시놉시스에서 등장인물을 뽑아 캐릭터 카드(이름·역할·외모·말투)를 만들어요. 이미 있는 캐릭터는 빈 칸만 채워요.',
+    'btn.aiChars': '🧑 등장인물 뽑기', 'tip.aiChars': '등장인물 뽑기\nClaude가 시놉시스를 읽고 주요 인물 2~6명의 이름·역할·외모·말투 초안을 캐릭터 카드로 만들어요.',
+    'btn.charsPrompt': '등장인물 요청 복사', 'tip.charsPrompt': '등장인물 요청 복사\nClaude 밖에서 쓸 때: 요청을 복사해 다른 AI에 붙여 넣고, 받은 답을 아래 "받은 답 붙여넣기" 칸에 넣은 뒤 [붙여넣은 얼개 가져오기]를 누르세요.',
+    'toast.chars': '캐릭터 {n}명을 넣었어요 (새로 {added}명)', 'toast.charsCopied': '등장인물 요청을 복사했어요', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
     'btn.addstyle': '+ 그림체 샘플', 'btn.addcharimg': '+ 캐릭터 그림',
     'set.balloons': '말풍선 붓', 'set.balloons.desc': '직접 그린 말풍선 모양이에요. 웹툰 뷰어에서 말풍선 모양을 고를 때 이 이름으로 골라 써요.',
     'btn.addBalloon': '+ 말풍선 만들기',
@@ -554,6 +629,12 @@ const I18N = {
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
+    'th.cut@v': '샷', 'th.scene@v': '화면', 'th.intent@v': '연출·카메라', 'th.dialogue@v': '대사·소리',
+    'tip.th.cut@v': '샷\n샷 번호(#씬-샷)는 순서대로 자동으로 매겨져요. 영상 매체에서는 컷 하나가 카메라 샷 하나예요.',
+    'tip.th.scene@v': '화면\n카메라에 무엇이 보이는지 써요: 장소, 시간, 인물, 행동. 영상 생성 AI나 스토리보드 그림의 본체가 돼요.',
+    'tip.th.intent@v': '연출·카메라\n샷 크기(클로즈업·풀샷), 카메라 움직임(팬·줌·핸드헬드), 길이(초), 관객이 느낄 것을 써요.',
+    'tip.th.dialogue@v': '대사·소리\n한 줄에 하나씩 "이름: 대사"로 써요. 효과음·음악은 "효과음:", 내레이션은 "나레이션:". 화면 밖 목소리는 "이름(화면 밖):".',
+    'th.cut@c': '칸', 'tip.th.cut@c': '칸\n칸 번호(#씬-칸)는 순서대로 자동으로 매겨져요. 출판 만화에서는 한 쪽에 여러 칸이 들어가요.',
     'tip.th.refs': '레퍼런스\n참고할 그림이나 링크를 넣어요. 끌어다 놓기, 붙여넣기(Ctrl+V), 버튼 모두 돼요. 용도(얼굴, 그림체, 분위기…)를 적어 두면 AI가 무엇을 따라야 할지 알아요.',
     'ph.scene': '무엇이 보이나요?\n장소, 시간, 인물, 행동, 구도',
     'ph.intent': '독자가 무엇을 느껴야 하나요?\n감정, 분위기',
@@ -590,6 +671,39 @@ const I18N = {
     'tv.head': '저장될 파일 내용 · AI가 읽는 그대로',
     'picker.h': '열 파일을 고르세요',
     'prefs.h': '설정', 'prefs.tips': '버튼 말풍선 보기', 'prefs.tips.desc': '버튼에 마우스를 올리면 이름과 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.',
+    'desk.h': '데스크톱판', 'desk.ver': '버전 {v} · {os}',
+    'desk.claudeOn': '내 Claude 연결됨 ({how}) — Claude 버튼들이 내 구독으로 동작해요', 'desk.claudeOff': '내 Claude 연결 안 됨 — [내 Claude 연결]을 누르세요', 'desk.claudeNone': '이 데스크톱판은 아직 내 Claude 연결을 지원하지 않아요',
+    'btn.deskConnect': '내 Claude 연결', 'tip.deskConnect': '내 Claude 연결\n이 컴퓨터에서 내 Claude 계정(구독)으로 로그인해 편집기의 Claude 버튼들을 쓰게 해요. 돈이 따로 들지 않고 내 구독 사용량에서 빠져요.',
+    'btn.deskFolder': '작품 폴더 보기', 'tip.deskFolder': '작품 폴더 보기\n지금 연 작품 폴더를 탐색기(맥은 Finder)로 열어요.',
+    'confirm.external': '바깥(Claude 커넥터 등)에서 파일이 바뀌었어요: {names}. 다시 읽을까요?', 'confirm.externalDirty': '바깥에서 파일이 바뀌었어요: {names}. 다시 읽으면 여기서 저장하지 않은 내용은 사라져요. 다시 읽을까요?',
+    'nado.h': '나도 AI (유료)', 'nado.desc': 'Claude 구독이 없어도 나도 AI 계정으로 AI 기능(얼개, 프롬프트, 검토…)을 써요. 쓴 만큼 크레딧이 빠져요. Claude 안(아티팩트)에서는 내 Claude를 써요.',
+    'nado.email.ph': '이메일', 'nado.code.ph': '받은 6자리 코드', 'nado.api.ph': '서버 주소 (예: https://api.nadotool.com)',
+    'btn.nadoSend': '코드 받기', 'tip.nadoSend': '코드 받기\n쓴 이메일로 6자리 로그인 코드를 보내요. 비밀번호는 없어요.',
+    'btn.nadoVerify': '로그인', 'tip.nadoVerify': '로그인\n받은 6자리 코드를 넣고 누르세요. 로그인하면 Claude 버튼들이 나도 AI로 동작해요.',
+    'btn.nadoRefresh': '남은 크레딧 보기', 'tip.nadoRefresh': '남은 크레딧 보기\n요금제와 남은 크레딧을 서버에서 다시 읽어요.',
+    'btn.nadoLogout': '로그아웃', 'tip.nadoLogout': '로그아웃\n이 기기에서 나도 AI 로그인을 지워요.',
+    'nado.adv': '서버 주소', 'tip.nadoAdv': '서버 주소\n나도 AI 서버 주소를 바꿀 때만 써요. 보통은 그대로 두세요.',
+    'nado.off': '로그인하지 않았어요', 'nado.on': '{email} · {plan} 요금제 · 남은 크레딧 {credits}', 'nado.est': '글 요청 한 번에 최대 약 {n}크레딧을 잡아 두고, 실제로 쓴 만큼만 빠져요',
+    'nado.sent': '{email}로 코드를 보냈어요', 'nado.devCode': '시험 서버 코드: {code}', 'nado.needEmail': '이메일을 써 주세요', 'nado.needCode': '6자리 코드를 써 주세요',
+    'nado.netFail': '나도 AI 서버에 연결하지 못했어요 ({api})', 'nado.welcome': '나도 AI에 로그인했어요', 'nado.bye': '로그아웃했어요',
+    'ai.estimate': '나도 AI에 묻는 중… (최대 약 {n}크레딧)',
+    'btn.video': '🎬 영상 만들기',
+    'tip.video': '영상 만들기 (나도 AI, 유료)\n이 컷의 콘티나 결과 그림을 첫 장면으로, 장면·연출 글로 짧은 영상(4~10초)을 만들어요. 길이는 연출 의도에 "길이: 6초"처럼 쓰면 돼요. 만들기 전에 예상 크레딧을 보여 주고, 다 되면 결과 칸에 영상이 들어가요. 보통 2~3분 걸려요.',
+    'video.noFrame': '첫 장면 그림이 필요해요. 콘티를 그리거나 결과 그림을 넣어 주세요',
+    'video.needLogin': '영상은 나도 AI(유료)로 만들어요. 설정 → 나도 AI에서 로그인해 주세요.\n돈을 쓰지 않으려면 무료 애니매틱(콘티 그림을 이어 붙인 영상, video/animatic.html)을 써 보세요.',
+    'video.needPlan': '영상은 크리에이터 요금제 이상에서 만들 수 있어요. 무료로는 애니매틱(video/animatic.html)을 써 보세요',
+    'video.notReady': '영상 기능이 아직 준비되지 않았어요 (서버)',
+    'video.confirm': '#{id} 영상을 {s}초로 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}). 보통 2~3분 걸려요.',
+    'video.running': '영상 만드는 중… {t} 지남 (보통 2~3분)', 'video.done': '영상이 다 됐어요. 결과 칸에 넣었어요', 'video.failed': '영상을 만들지 못했어요: {msg}',
+    'video.role': '영상',
+    'ai.err.deskLogin': '내 Claude 로그인이 필요해요. 설정 → 데스크톱판 → [내 Claude 연결]을 누르세요', 'ai.err.noClaude': '이 컴퓨터에서 Claude를 찾지 못했어요. 데스크톱판 안내대로 Claude를 설치해 주세요', 'ai.err.busy': '앞의 요청을 아직 처리하고 있어요. 끝난 뒤 다시 해 주세요',
+    'ai.err.noAuth': '나도 AI 로그인이 필요해요. 설정에서 다시 로그인해 주세요', 'ai.err.badCode': '코드가 맞지 않거나 시간이 지났어요. 다시 받아 주세요',
+    'ai.err.noPlan': '요금제가 필요해요', 'ai.err.noCredits': '크레딧이 모자라요. 충전하거나 다음 달을 기다려 주세요', 'ai.err.noModel': '지금 요금제로는 이 모델을 쓸 수 없어요', 'ai.err.tooBig': '요청이 너무 커요. 내용을 줄여 주세요',
+    'btn.dlgX': '닫기', 'tip.dlgX': '닫기 (Esc)\n이 창을 닫아요. 키보드 Esc를 눌러도 같아요.',
+    'btn.synBig': '⤢ 크게 보기', 'btn.synSmall': '⤡ 작게 보기',
+    'tip.synBig': '시놉시스 칸 크기\n누르면 시놉시스 칸을 크게 펼치고, 다시 누르면 줄여요. 칸 오른쪽 아래 모서리를 끌어도 크기를 바꿀 수 있고, 고른 크기는 기억해요.',
+    'prefs.theme': '화면 테마', 'prefs.theme.desc': '눈이 편한 차분한 색이에요. 밝게·어둡게를 고르거나, 컴퓨터 설정을 따라가요.', 'tip.theme': '화면 테마\n밝은 화면과 어두운 화면 중에서 골라요. "컴퓨터 설정 따라가기"면 운영체제의 밝기 설정을 따라가요. 그리기·펜·말풍선 화면도 같은 테마가 돼요.',
+    'theme.system': '컴퓨터 설정 따라가기', 'theme.light': '밝게', 'theme.dark': '어둡게',
     'prefs.lang': '화면 언어', 'prefs.lang.desc': '저장하는 파일의 칸 이름도 이 언어로 써요. 읽을 때는 두 언어 모두 읽어요.',
     'toast.saved': "'{path}'에 저장했어요", 'toast.saveFail': '저장하지 못했어요: {msg}', 'toast.pickFolder': '작품을 저장할 폴더를 골라 주세요',
     'toast.opened': "'{name}'을 열었어요", 'toast.openedMissing': "'{name}'을 열었어요. 찾지 못한 그림 {n}개",
@@ -603,14 +717,17 @@ const I18N = {
     'confirm.unsavedOpen': '저장하지 않은 내용이 있어요. 그래도 열까요?', 'confirm.unsavedNew': '저장하지 않은 내용이 있어요. 새 화를 만들까요?',
     'confirm.overwrite': "'{name}' 파일이 이미 있어요. 덮어쓸까요?", 'prompt.filename': '파일 이름',
     'set.synopsis': '시놉시스', 'set.synopsis.ph': '작품 전체 줄거리. 누가, 무엇을 원하고, 무엇이 막고, 어떻게 되는지 몇 줄로 써 주세요.',
-    'btn.syn': '시놉시스로 얼개 만들기',
-    'tip.syn': '시놉시스로 얼개 만들기\n줄거리만 쓰면 장르와 이야기 구조에 맞춰 이 화의 씬·컷 얼개를 만들어요. AI 없이 뼈대만 만들 수도 있고, Claude에게 보낼 요청을 만들 수도 있어요.',
-    'syn.h': '시놉시스로 얼개 만들기',
+    'btn.syn': '작품 설정 한번에 넣기',
+    'tip.syn': '작품 설정 한번에 넣기\n시놉시스를 몇 줄 쓰고 매체·장르·독자층을 고르면, 등장인물·목차·이 화의 씬·컷 얼개까지 한 번에 만들어요. 처음 시작할 때 누르세요.',
+    'syn.h': '작품 설정 한번에 넣기',
     'syn.desc': '장르 규칙과 이야기 구조는 논문과 공개 자료에서 정리한 지식이에요 (GENRE-GUIDE.md). 만든 얼개는 지금 표를 바꿔요.',
     'syn.genres': '장르', 'syn.genres.desc': '1~2개를 고르면 좋아요. 마우스를 올리면 설명이 보여요.',
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
     'tip.syn.structure': '이야기 구조\n이 화를 어떤 순서로 짤지 골라요. "장르에 맞게 자동"이면 공포는 공포 4단계, 개그는 기승전결, 나머지는 웹툰 한 화 구조를 써요.',
     'syn.audience': '독자층', 'syn.audience.none': '정하지 않음',
+    'syn.first': '1단계: 시놉시스부터 써요. 몇 줄만 대충 써도 괜찮아요. 매체와 장르를 고르면 그다음은 나도보드가 도와줘요.',
+    'syn.medium': '매체', 'syn.medium.desc': '무엇으로 만들 대본인지 골라요. 칸 이름과 Claude 요청이 매체에 맞게 바뀌어요.',
+    'syn.max3': '장르는 3개까지 고를 수 있어요',
     'tip.syn.audience': '독자층\n누구를 위한 작품인지 골라요. 장르와 따로 골라요. 아동·소년(10대 남성)·소녀(10대 여성)·청년(성인 남성)·여성(성인 여성). 고르면 그 독자층에 맞는 연출 요령이 Claude 요청에 들어가요.',
     'syn.cuts': '컷 수', 'tip.syn.cuts': '컷 수\n이 화에 들어갈 컷의 개수예요. 구조의 단계마다 비율대로 나눠 줘요.',
     'syn.beats': '단계: {list}',
@@ -714,7 +831,7 @@ const I18N = {
     'logo': 'Nado<span>Board</span>', 'app': 'NadoBoard',
     'fname.new': 'New work (not saved)', 'fname.newShort': 'New work',
     'btn.new': 'New episode', 'btn.open': 'Open', 'btn.save': 'Save', 'btn.saveas': 'Save as',
-    'btn.text': 'View file text', 'btn.copy': 'Copy for AI', 'btn.prefs': 'Settings', 'btn.setting': 'Work settings',
+    'btn.text': 'View file text', 'btn.copy': 'Copy for AI', 'btn.prefs': 'Settings', 'btn.setting': 'Edit work settings',
     'btn.addcut': '+ Add cut', 'btn.addscene': '+ New scene', 'btn.addchar': '+ Character', 'btn.cancel': 'Cancel', 'btn.close': 'Close',
     'tip.new': 'New episode\nStarts the next episode of the same work. Title, author and work settings stay; only the episode number goes up by one.',
     'tip.open': 'Open (Ctrl+O)\nPick a work folder. Loads the script (.ndc), work settings and images all at once. If there are several scripts, you can choose one.',
@@ -736,9 +853,17 @@ const I18N = {
     'fb.readonly': 'This screen is view-only, so feedback cannot be saved. Please send it with [Leave it on GitHub] below.',
     'fb.fail': 'Could not send it ({msg}). Please send it with [Leave it on GitHub] below.',
     'fb.gh': 'Opened the GitHub new issue page in a new window. Press [Submit new issue] to deliver it. You need a GitHub account. If no window opened, press [Leave it on GitHub] below.',
-    'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Click again to fold.',
+    'tip.setting': 'Edit work settings\nWrite the art style, world, characters and character sheets yourself. Press to open it below, press again to fold. Every episode refers to them, and the AI follows them when making images.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
+    'btn.refRec': '🔎 Suggest',
+    'tip.refRec': 'Suggest references by field\nShows references that match this cut\'s scene and direction text and the work\'s genres and medium, sorted by field such as pose, expression, framing and background. Add the ones you like as this cut\'s references.',
+    'refrec.h': 'References for this cut', 'refrec.desc': '#{id} · Words found in the scene text: {words}', 'refrec.descNone': '#{id} · No words matched the scene text, so these were picked by genre and medium',
+    'refrec.all': 'All fields', 'tip.refrecFacet': 'Pick a field\nShow only references that match in this field (pose, expression, framing…).',
+    'refrec.none': 'No matching references', 'refrec.noImg': 'No preview',
+    'btn.refrecAdd': 'Add', 'tip.refrecAdd': 'Add\nAdds this reference to this cut\'s references. Its purpose is set to the chosen field (pose, background…).',
+    'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
+    'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
     'btn.reflib': '📚 Pick from references',
     'tip.reflib': 'Pick from references\nBrowse the art styles of shared references that match the chosen genres, and put a description or image-AI prompt you like into the art style field.',
     'reflib.h': 'Pick an art style from references', 'reflib.desc': '{n} references for {g}', 'reflib.descAll': 'All {n} references',
@@ -784,7 +909,13 @@ const I18N = {
     'set.world': 'World', 'set.world.ph': 'e.g. Seoul in the 2020s. An ordinary office worker who dreams of becoming a webtoon artist',
     'set.chars': 'Characters',
     'char.name.ph': 'Name', 'char.look.ph': 'Look: man in his 20s, short black hair, round glasses', 'char.voice.ph': 'Voice: timid but persistent',
-    'char.memo.ph': 'Other notes (personality, relationships, secrets…)', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
+    'char.memo.ph': 'Other notes (personality, relationships, secrets…)',
+    'char.role.ph': 'Role (e.g. protagonist, ally, villain)', 'char.art.ph': 'This character\'s art style and drawing mood (e.g. bold ink lines, cold blue tones)',
+    'tip.charArt': 'Pick from references\nBrowse shared references that match the work\'s genres and put an art style into this character\'s art field.',
+    'chars.step': 'Characters', 'chars.desc': 'Extract characters from the synopsis and make character cards (name, role, look, voice). Existing characters only get their empty fields filled.',
+    'btn.aiChars': '🧑 Extract characters', 'tip.aiChars': 'Extract characters\nClaude reads the synopsis and makes draft character cards (name, role, look, voice) for 2–6 main characters.',
+    'btn.charsPrompt': 'Copy character request', 'tip.charsPrompt': 'Copy character request\nWhen using outside Claude: copy the request, paste it into another AI, put the answer into the "Paste the answer" box below, then press [Import pasted outline].',
+    'toast.chars': 'Added {n} characters ({added} new)', 'toast.charsCopied': 'Copied the character request', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
     'btn.addstyle': '+ Style sample', 'btn.addcharimg': '+ Character image',
     'set.balloons': 'Balloon brushes', 'set.balloons.desc': 'Balloon shapes you drew yourself. In the webtoon viewer, pick them by name when choosing a balloon shape.',
     'btn.addBalloon': '+ Make a balloon',
@@ -799,6 +930,12 @@ const I18N = {
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
+    'th.cut@v': 'Shot', 'th.scene@v': 'Frame', 'th.intent@v': 'Direction/Camera', 'th.dialogue@v': 'Dialogue/Sound',
+    'tip.th.cut@v': 'Shot\nShot numbers (#scene-shot) are assigned automatically in order. In video media, one cut is one camera shot.',
+    'tip.th.scene@v': 'Frame\nWrite what the camera sees: place, time, characters, action. It becomes the core of video AI or storyboard drawings.',
+    'tip.th.intent@v': 'Direction/Camera\nWrite the shot size (close-up, full shot), camera move (pan, zoom, handheld), length (seconds), and what the audience should feel.',
+    'tip.th.dialogue@v': 'Dialogue/Sound\nOne line each, as "Name: line". Sound effects and music: "SFX:", narration: "Narration:". Off-screen voices: "Name(off):".',
+    'th.cut@c': 'Panel', 'tip.th.cut@c': 'Panel\nPanel numbers (#scene-panel) are assigned automatically in order. A print comic has several panels per page.',
     'tip.th.refs': 'References\nAdd reference images or links. Drag and drop, paste (Ctrl+V) or the buttons all work. Write the purpose (face, art style, mood…) so the AI knows what to follow.',
     'ph.scene': 'What is visible?\nPlace, time, characters, action, composition',
     'ph.intent': 'What should the reader feel?\nEmotion, mood',
@@ -835,6 +972,39 @@ const I18N = {
     'tv.head': 'File text to be saved · exactly what the AI reads',
     'picker.h': 'Choose a file to open',
     'prefs.h': 'Settings', 'prefs.tips': 'Show button tooltips', 'prefs.tips.desc': 'Shows the name and how to use each button when you hover over it. Turn it off once you are used to it.',
+    'desk.h': 'Desktop app', 'desk.ver': 'Version {v} · {os}',
+    'desk.claudeOn': 'My Claude connected ({how}) — the Claude buttons use your subscription', 'desk.claudeOff': 'My Claude not connected — press [Connect my Claude]', 'desk.claudeNone': 'This desktop app does not support connecting your Claude yet',
+    'btn.deskConnect': 'Connect my Claude', 'tip.deskConnect': 'Connect my Claude\nLog in with your own Claude account (subscription) on this computer so the editor\'s Claude buttons work. No extra cost; it uses your subscription\'s usage.',
+    'btn.deskFolder': 'Show work folder', 'tip.deskFolder': 'Show work folder\nOpens the current work folder in Explorer (Finder on Mac).',
+    'confirm.external': 'Files were changed outside (e.g. the Claude connector): {names}. Reload them?', 'confirm.externalDirty': 'Files were changed outside: {names}. Reloading discards unsaved changes here. Reload them?',
+    'nado.h': 'Nado AI (paid)', 'nado.desc': 'Use AI features (outline, prompts, review…) with a Nado AI account, even without a Claude subscription. Credits are deducted as you use them. Inside Claude (artifact), your own Claude is used.',
+    'nado.email.ph': 'Email', 'nado.code.ph': 'The 6-digit code you got', 'nado.api.ph': 'Server address (e.g. https://api.nadotool.com)',
+    'btn.nadoSend': 'Get code', 'tip.nadoSend': 'Get code\nSends a 6-digit login code to the email you entered. There is no password.',
+    'btn.nadoVerify': 'Log in', 'tip.nadoVerify': 'Log in\nEnter the 6-digit code and press this. Once logged in, the Claude buttons work with Nado AI.',
+    'btn.nadoRefresh': 'Show credits', 'tip.nadoRefresh': 'Show credits\nReads your plan and remaining credits from the server again.',
+    'btn.nadoLogout': 'Log out', 'tip.nadoLogout': 'Log out\nRemoves the Nado AI login from this device.',
+    'nado.adv': 'Server address', 'tip.nadoAdv': 'Server address\nOnly for changing the Nado AI server address. Usually leave it as is.',
+    'nado.off': 'Not logged in', 'nado.on': '{email} · {plan} plan · {credits} credits left', 'nado.est': 'Each text request reserves up to about {n} credits, and only what is actually used is deducted',
+    'nado.sent': 'Sent a code to {email}', 'nado.devCode': 'Test server code: {code}', 'nado.needEmail': 'Please enter your email', 'nado.needCode': 'Please enter the 6-digit code',
+    'nado.netFail': 'Could not reach the Nado AI server ({api})', 'nado.welcome': 'Logged in to Nado AI', 'nado.bye': 'Logged out',
+    'ai.estimate': 'Asking Nado AI… (up to about {n} credits)',
+    'btn.video': '🎬 Make video',
+    'tip.video': 'Make video (Nado AI, paid)\nMakes a short video (4–10 s) using this cut\'s conti or result image as the first frame and its scene and direction text. Set the length in the direction like "Length: 6s". It shows the estimated credits first, and the video goes into the results when done. It usually takes 2–3 minutes.',
+    'video.noFrame': 'A first-frame image is needed. Draw a conti or add a result image',
+    'video.needLogin': 'Videos are made with Nado AI (paid). Please log in under Settings → Nado AI.\nTo spend nothing, try the free animatic (a video stitched from conti images, video/animatic.html).',
+    'video.needPlan': 'Videos need the Creator plan or higher. For free, try the animatic (video/animatic.html)',
+    'video.notReady': 'The video feature is not ready yet (server)',
+    'video.confirm': 'Make the #{id} video at {s} seconds? It costs about {n} credits ({left} left). It usually takes 2–3 minutes.',
+    'video.running': 'Making the video… {t} elapsed (usually 2–3 minutes)', 'video.done': 'The video is ready and was added to the results', 'video.failed': 'Could not make the video: {msg}',
+    'video.role': 'Video',
+    'ai.err.deskLogin': 'You need to log in to your Claude. Go to Settings → Desktop app → [Connect my Claude]', 'ai.err.noClaude': 'Could not find Claude on this computer. Please install it as the desktop app explains', 'ai.err.busy': 'Still working on the previous request. Please try again after it finishes',
+    'ai.err.noAuth': 'You need to log in to Nado AI. Please log in again in Settings', 'ai.err.badCode': 'The code is wrong or expired. Please get a new one',
+    'ai.err.noPlan': 'A plan is required', 'ai.err.noCredits': 'Not enough credits. Top up or wait for next month', 'ai.err.noModel': 'Your plan cannot use this model', 'ai.err.tooBig': 'The request is too big. Please shorten it',
+    'btn.dlgX': 'Close', 'tip.dlgX': 'Close (Esc)\nCloses this window. Pressing Esc does the same.',
+    'btn.synBig': '⤢ Enlarge', 'btn.synSmall': '⤡ Shrink',
+    'tip.synBig': 'Synopsis box size\nPress to make the synopsis box large, press again to shrink it. You can also drag the bottom-right corner of the box, and the size you choose is remembered.',
+    'prefs.theme': 'Screen theme', 'prefs.theme.desc': 'Calm colors that are easy on the eyes. Choose light or dark, or follow your computer\'s setting.', 'tip.theme': 'Screen theme\nChoose a light or dark screen. "Follow computer setting" follows your operating system\'s brightness setting. The drawing, pen and balloon screens use the same theme.',
+    'theme.system': 'Follow computer setting', 'theme.light': 'Light', 'theme.dark': 'Dark',
     'prefs.lang': 'Screen language', 'prefs.lang.desc': 'Section names in saved files are also written in this language. Both languages are read when opening.',
     'toast.saved': "Saved to '{path}'", 'toast.saveFail': 'Could not save: {msg}', 'toast.pickFolder': 'Choose a folder to save the work in',
     'toast.opened': "Opened '{name}'", 'toast.openedMissing': "Opened '{name}'. {n} image(s) not found",
@@ -848,14 +1018,17 @@ const I18N = {
     'confirm.unsavedOpen': 'You have unsaved changes. Open anyway?', 'confirm.unsavedNew': 'You have unsaved changes. Start a new episode?',
     'confirm.overwrite': "'{name}' already exists. Overwrite?", 'prompt.filename': 'File name',
     'set.synopsis': 'Synopsis', 'set.synopsis.ph': 'The whole story in a few lines: who wants what, what stands in the way, and how it turns out.',
-    'btn.syn': 'Outline from synopsis',
-    'tip.syn': 'Outline from synopsis\nJust write the story, and it builds this episode\'s scene and cut outline to fit the genre and story structure. You can make a skeleton without AI, or make a request to send to Claude.',
-    'syn.h': 'Outline from synopsis',
+    'btn.syn': 'Set up the whole work at once',
+    'tip.syn': 'Set up the whole work at once\nWrite a few lines of synopsis and pick the medium, genres and audience, and it makes the characters, table of contents and this episode\'s scene and cut outline in one go. Press this when you start.',
+    'syn.h': 'Set up the whole work at once',
     'syn.desc': 'The genre rules and story structures are knowledge gathered from papers and public sources (GENRE-GUIDE.md). The outline replaces the current table.',
     'syn.genres': 'Genre', 'syn.genres.desc': 'Picking 1–2 works best. Hover to see a description.',
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
     'tip.syn.structure': 'Story structure\nChoose the order this episode follows. "Automatic by genre" uses the four horror stages for horror, kishōtenketsu for comedy, and the webtoon episode structure for the rest.',
     'syn.audience': 'Audience', 'syn.audience.none': 'Not set',
+    'syn.first': 'Step 1: start with the synopsis. A few rough lines are fine. Pick the medium and genres, and NadoBoard helps with the rest.',
+    'syn.medium': 'Medium', 'syn.medium.desc': 'Choose what this script is for. Section names and Claude requests change to fit the medium.',
+    'syn.max3': 'You can pick up to 3 genres',
     'tip.syn.audience': 'Audience\nChoose who the work is for, separately from the genre. Kids, Shōnen (teen boys), Shōjo (teen girls), Seinen (adult men), Josei (adult women). The directing tips for that audience go into the Claude request.',
     'syn.cuts': 'Cuts', 'tip.syn.cuts': 'Cuts\nThe number of cuts in this episode. They are split across the structure\'s stages by proportion.',
     'syn.beats': 'Stages: {list}',
@@ -961,14 +1134,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -979,9 +1152,15 @@ const SETTING_FILES = ['작품설정.md', 'setting.md'];
 let prefs = { tips: true, lang: 'ko' };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}') }; } catch { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
+// 화면 테마: prefs.theme = 'system' | 'light' | 'dark' (데스크톱판·펜·말풍선 화면도 이 값을 읽는다)
+const THEMES = ['system', 'light', 'dark'];
+function applyTheme() { if (!THEMES.includes(prefs.theme)) prefs.theme = 'system'; if (prefs.theme === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', prefs.theme); try { window.nadoDesktop?.setTheme?.(prefs.theme); } catch { } }
+applyTheme();
 function savePrefs() { try { localStorage.setItem('nadoboard-prefs', JSON.stringify(prefs)); } catch { } }
+function mediumGroup() { let m = ''; try { m = setting?.medium; } catch { } return m === 'anime' || m === 'live' || m === 'short' ? 'v' : m === 'comic' ? 'c' : ''; }
 function t(key, vars) {
-  let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  const g = mediumGroup(), mk = g && key + '@' + g;
+  let s = (mk ? I18N[prefs.lang][mk] ?? I18N.ko[mk] : undefined) ?? I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
   if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   return s;
 }
@@ -1052,11 +1231,11 @@ function newDoc() { return { title: '', episode: '1', author: '', scenes: [newSc
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 // extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
+function newSetting() { return { medium: '', synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
-function newChar(name = '') { return { name, look: '', voice: '', memo: '', sheets: [], refs: [] }; }
+function newChar(name = '') { return { name, role: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [] }; }
 const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
 function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true }; }
@@ -1080,12 +1259,12 @@ function allImgs() {
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length); }
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
 function safeFile(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, ''); }
-function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'application/x-ndx': 'ndx' })[blob.type] || 'png'; }
+function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'application/x-ndx': 'ndx', 'video/mp4': 'mp4', 'video/webm': 'webm' })[blob.type] || 'png'; }
 function planPaths() {
   const imgs = allImgs();
   const used = new Set([...imgs.filter(([i]) => i.saved).map(([i]) => i.path), ...otherFiles.keys()]);
@@ -1206,7 +1385,7 @@ function serializeSetting() {
   planPaths();
   const s = setting, w = W();
   const out = [
-    '---', 'format: ndc-setting', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, '---', '',
+    '---', 'format: ndc-setting', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, ...(MEDIA[setting.medium] ? [`medium: ${setting.medium}`] : []), '---', '',
     w.settingComment,
   ];
   if (s.synopsis.trim()) out.push('', `## ${w.synopsis}`, escBody(s.synopsis));
@@ -1222,8 +1401,10 @@ function serializeSetting() {
     out.push('', `## ${w.chars}`);
     for (const ch of s.characters) {
       out.push('', `### ${oneLine(ch.name) || w.noname}`);
+      if (ch.role?.trim()) out.push(`- ${w.role}: ${oneLine(ch.role)}`);
       if (ch.look.trim()) out.push(`- ${w.look}: ${oneLine(ch.look)}`);
       if (ch.voice.trim()) out.push(`- ${w.voice}: ${oneLine(ch.voice)}`);
+      if (ch.art?.trim()) out.push(`- ${w.art}: ${oneLine(ch.art)}`);
       out.push(...(ch.sheets || []).map(r => itemLine({ ...r, role: w.sheet, kind: 'image' })), ...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
       if (ch.memo.trim()) out.push(escBody(ch.memo));
     }
@@ -1257,8 +1438,8 @@ function parseSetting(text) {
     else if (sec === 'chars' && ch) {
       const memo = [];
       for (const l of rest) {
-        const m = /^\s*[-*]\s+(외모|말투|look|voice)\s*[:：]\s*(.*)$/i.exec(l);
-        if (m) ch[/외모|look/i.test(m[1]) ? 'look' : 'voice'] = m[2].trim(); else memo.push(l);
+        const m = /^\s*[-*]\s+(외모|말투|역할|그림체|look|voice|role|art)\s*[:：]\s*(.*)$/i.exec(l);
+        if (m) ch[{ 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art' }[m[1]] || m[1].toLowerCase()] = m[2].trim(); else memo.push(l);
       }
       ch.memo = unescBody(memo);
       const its = items.map(r => ({ img: r.img, role: r.role, note: r.note === ch.name ? '' : r.note }));
@@ -1278,6 +1459,7 @@ function parseSetting(text) {
     if (sec) buf.push(line);
   }
   flush();
+  if (MEDIA[fm?.meta.medium]) s.medium = fm.meta.medium;
   return { setting: s, title: fm?.meta.title || '' };
 }
 
@@ -1454,6 +1636,10 @@ async function openFolder() {
   if (!canFolder()) { prepOpenDlg(); $('#open-dlg').showModal(); return; }
   let d;
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
+  return openDirHandle(d);
+}
+// 고른 폴더를 연다. want 가 있으면 그 화를 바로 (데스크톱판 window.nadoOpenDir, 바깥 변경 다시 읽기)
+async function openDirHandle(d, want) {
   try {
     const names = [];
     for await (const [n, h] of d.entries()) if (h.kind === 'file' && FILE_RE.test(n)) names.push(n);
@@ -1464,7 +1650,7 @@ async function openFolder() {
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     let nd = null, name = '';
     if (names.length) {
-      name = names.length === 1 ? names[0] : await choose(names);
+      name = want && names.includes(want) ? want : names.length === 1 ? names[0] : await choose(names);
       if (!name) return;
       nd = parseNdc(await (await getFile(d, name)).text());
     }
@@ -1477,6 +1663,33 @@ async function openFolder() {
     toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
   } catch (e) { toast(e.message); }
 }
+/* ================= 데스크톱판 (desktop/, window.nadoDesktop 이 있을 때만) ================= */
+const isDesktop = () => !!window.nadoDesktop;
+// 1) 특정 화 바로 열기
+window.nadoOpenDir = async (dirHandle, fileName) => {
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return false;
+  await openDirHandle(dirHandle, fileName); return true;
+};
+// 2) 저장하고 닫기: 저장이 끝나 dirty 가 풀리면 true
+window.nadoSaveNow = async () => { await save(false); return !dirty; };
+window.nadoIsDirty = () => dirty;
+// 4) 바깥(커넥터)에서 파일이 바뀌었을 때
+window.nadoExternalChange = async (names = []) => {
+  if (!dir) return false;
+  const mine = [fileName, settingFile, outlineFile].filter(Boolean);
+  if (names.length && !names.some(n => mine.includes(n))) return false;
+  if (!(await ask(t(dirty ? 'confirm.externalDirty' : 'confirm.external', { names: (names.length ? names : mine).join(', ') })))) return false;
+  await openDirHandle(dir, fileName); return true;
+};
+function renderDesktop() {
+  const row = $('#desk-box'); if (!row) return;
+  row.hidden = !isDesktop();
+  if (!isDesktop()) return;
+  $('#desk-ver').textContent = t('desk.ver', { v: String(window.nadoDesktop.version || '-'), os: String(window.nadoDesktop.platform || '') });
+  const has = !!window.nadoDesktop.sample, on = has && deskClaude?.connected;
+  $('#desk-claude').textContent = !has ? t('desk.claudeNone') : on ? t('desk.claudeOn', { how: String(deskClaude.how || 'Claude') }) : t('desk.claudeOff');
+  $('#desk-connect').hidden = !has || on || !window.nadoDesktop.connectClaude;
+}
 async function newEpisode() {
   if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
   const ep = /^\d+$/.test(doc.episode) ? String(+doc.episode + 1) : '';
@@ -1486,7 +1699,8 @@ async function newEpisode() {
 }
 
 /* ================= 그림 목록 (레퍼런스·결과·작품 설정 공통) ================= */
-function imgView(img, alt) { return img.src ? el('img', { src: img.src, alt }) : el('div', { class: 'missing' }, t('img.missing', { path: img.path })); }
+const isVideo = img => /^video\//.test((img.blob || img.file)?.type || '') || /\.(mp4|webm|mov)$/i.test(img.path || '');
+function imgView(img, alt) { return !img.src ? el('div', { class: 'missing' }, t('img.missing', { path: img.path })) : isVideo(img) ? el('video', { src: img.src, controls: '', muted: '', playsinline: '', preload: 'metadata', 'aria-label': alt || '' }) : el('img', { src: img.src, alt }); }
 function roleInput(r, placeholder, list) {
   const inp = el('input', { class: 'ref-role', list, placeholder });
   inp.value = r.role || '';
@@ -1526,6 +1740,7 @@ function applyStatic() {
   document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
   $('#roles').replaceChildren(...t('roles').map(r => el('option', {}, r)));
   $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang;
+  $('#p-theme').replaceChildren(...THEMES.map(k => el('option', { value: k }, t('theme.' + k)))); $('#p-theme').value = prefs.theme;
 }
 
 /* ================= 화면: 작품 설정 ================= */
@@ -1551,8 +1766,10 @@ function renderSetting() {
     box.append(el('div', { class: 'char' },
       el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
         btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small')),
+      field('input', 'txt', 'char.role.ph', 'role'),
       sheetBox(ch),
       field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'),
+      (() => { const a = field('input', 'txt', 'char.art.ph', 'art'); return el('div', { class: 'char-art' }, a, btn('📚', t('tip.charArt'), () => openRefLib(a, setting.taste?.genres || []), 'small need-refs')); })(),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
       field('textarea', 'box-ta', 'char.memo.ph', 'memo')));
   });
@@ -1669,6 +1886,61 @@ function refDirText(genres, n = 3) {
   return out;
 }
 const refDirBlock = genres => { const l = genres?.length && refLib.length ? refDirText(genres) : []; return l.length ? `\n## 레퍼런스 연출법 (참고)\n${l.join('\n')}\n` : ''; };
+// 방향 7: 컷에 맞는 분야별 레퍼런스 (수집기 facets: 분야별 낱말, thumb: 작은 미리보기)
+const FACETS = ['pose', 'expression', 'camera', 'place', 'costume', 'props', 'lighting', 'style'];
+const MEDIUM_ALIAS = { shortform: 'short' };
+const refFacet = (r, f) => (r.facets && Array.isArray(r.facets[f]) ? r.facets[f] : []).map(str).filter(Boolean);
+// 미리보기는 그림 데이터나 아티팩트 저장소 주소만 (남의 글이라 다른 주소는 쓰지 않음)
+const refThumb = r => { const v = str(r.thumb); return /^data:image\/(jpeg|png|webp);base64,/.test(v) || /^\/_blob\/[\w-]+$/.test(v) ? v : ''; };
+function recommendRefs(cut, facet) {
+  const text = [cut.scene, cut.intent, cut.dialogue].join('\n'), genres = setting.taste?.genres || [], med = mediumKey();
+  const out = [];
+  for (const r of refLib) {
+    const hits = [];
+    for (const f of facet ? [facet] : FACETS) for (const w of refFacet(r, f)) if (w.length >= 2 && text.includes(w)) hits.push([f, w]);
+    const g = refGenres(r).filter(k => genres.includes(k)).length;
+    const m = refFacet(r, 'medium').map(x => MEDIUM_ALIAS[x] || x).includes(med) ? 1 : 0;
+    if (facet && !refFacet(r, facet).length) continue;
+    out.push({ r, hits, score: hits.length * 3 + g + m });
+  }
+  const matched = out.filter(x => x.hits.length);
+  const list = (matched.length ? matched : out.filter(x => x.score > 0)).sort((a, b) => b.score - a.score).slice(0, 24);
+  return { list, words: [...new Set(matched.flatMap(x => x.hits.map(h => h[1])))] };
+}
+let refrecJob = null;
+function openRefRec(cut, td) {
+  const si = doc.scenes.findIndex(s => s.cuts.includes(cut)), ci = doc.scenes[si]?.cuts.indexOf(cut) ?? -1;
+  refrecJob = { cut, td, id: si >= 0 ? cutId(si, ci) : '', facet: '' };
+  drawRefRec(); hideTip(); $('#refrec-dlg').showModal();
+}
+function drawRefRec() {
+  const j = refrecJob, { list, words } = recommendRefs(j.cut, j.facet);
+  $('#refrec-desc').textContent = words.length ? t('refrec.desc', { id: j.id, words: words.slice(0, 8).join(', ') }) : t('refrec.descNone', { id: j.id });
+  $('#refrec-facets').replaceChildren(...['', ...FACETS].map(f => {
+    const b = btn(f ? t('facet.' + f) : t('refrec.all'), t('tip.refrecFacet'), () => { j.facet = f; drawRefRec(); }, 'chip' + (j.facet === f ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(j.facet === f)); return b;
+  }));
+  $('#refrec-list').replaceChildren(...(list.length ? list.map(({ r, hits }) => {
+    const th = refThumb(r), role = t('facet.' + (hits[0]?.[0] || j.facet || 'style'));
+    const why = hits.length ? hits.map(([f, w]) => `${t('facet.' + f)}: ${w}`).join(' · ') : refGenres(r).map(k => L(GENRES[k].name)).join(', ');
+    return el('div', { class: 'rr' },
+      th ? el('img', { src: th, alt: str(r.title) }) : el('div', { class: 'rr-noimg' }, t('refrec.noImg')),
+      el('b', {}, str(r.title)), el('div', { class: hits.length ? 'rr-hit' : 'rr-src' }, why),
+      btn(t('btn.refrecAdd'), t('tip.refrecAdd'), () => addRecRef(r, role), 'small'));
+  }) : [el('p', { class: 'syn-desc' }, t('refrec.none'))]));
+}
+async function addRecRef(r, role) {
+  const j = refrecJob, th = refThumb(r), title = str(r.title).slice(0, 60);
+  if (th) {
+    let b = null; try { b = await (await fetch(th)).blob(); } catch { b = null; }
+    j.cut.refs.push(b && /^image\//.test(b.type) ? { ...imgRef(b, title), role } : { kind: 'image', img: imgFromUrl(th), role, note: title });
+  } else {
+    const how = [str(r.style?.summary), ...FACETS.slice(0, 7).flatMap(f => refFacet(r, f))].filter(Boolean).join(', ').slice(0, 120);
+    j.cut.intent = j.cut.intent.trim() ? `${j.cut.intent.trim()}\n${role}: ${how}` : `${role}: ${how}`; // 그림이 없으면 글로 (연출 의도에)
+  }
+  if (th && j.td.isConnected) renderRefs(j.cut, j.td); else render();
+  touch(); toast(t('toast.refrecAdd', { id: j.id, role }));
+}
 let reflibJob = null;
 function openRefLib(target, genres) {
   reflibJob = { target, genres: genres.filter(k => GENRES[k]), all: !genres.length };
@@ -1761,7 +2033,7 @@ async function shareStyle(ts) {
   const st = await fbStore(); if (!st) return;
   try {
     const me = st.db.doc('styles/' + st.uid);
-    await me.collection('items').add({ title: doc.title || '', genres: ts.genres, audience: ts.audience, art: oneLine(setting.style).slice(0, 300), mood: ts.mood, direction: ts.direction, lang: prefs.lang, at: Date.now(), ver: VERSION });
+    await me.collection('items').add({ title: doc.title || '', medium: mediumKey(), genres: ts.genres, audience: ts.audience, art: oneLine(setting.style).slice(0, 300), mood: ts.mood, direction: ts.direction, lang: prefs.lang, at: Date.now(), ver: VERSION });
     const snap = await me.get().catch(() => null);
     await me.set({ last: Date.now(), n: (Number(snap?.exists && snap.data()?.n) || 0) + 1 }).catch(() => { });
     toast(t('toast.styleShared'));
@@ -1830,7 +2102,7 @@ function renderCutRows(cut, si, ci) {
   pta.addEventListener('input', () => { cut.prompt = pta.value; touch(); });
   gen.append(el('td', { colspan: '5' }, el('div', { class: 'gen' },
     el('div', {}, el('h4', {}, t('gen.prompt')), pta, cutAiRow(cut, si, ci, pta)),
-    el('div', {}, el('h4', {}, t('gen.results')), imgList(cut.results, { rolePh: t('gen.results.ph'), addLabel: t('btn.addresult') })))));
+    el('div', {}, el('h4', {}, t('gen.results')), videoRow(cut, si, ci), imgList(cut.results, { rolePh: t('gen.results.ph'), addLabel: t('btn.addresult') })))));
   return [tr, gen];
 }
 function renderSketch(cut, td, id) {
@@ -1861,7 +2133,8 @@ function renderRefs(cut, td) {
   td.append(list,
     el('div', { class: 'ref-add' },
       btn(t('btn.ref.img'), t('tip.ref.img'), () => pickImage(async f => { cut.refs.push(imgRef(await shrink(f))); renderRefs(cut, td); touch(); })),
-      btn(t('btn.ref.link'), t('tip.ref.link'), async () => { const u = await ask(t('prompt.link'), { input: '' }); if (u) { await addUrl(cut, u); renderRefs(cut, td); touch(); } })),
+      btn(t('btn.ref.link'), t('tip.ref.link'), async () => { const u = await ask(t('prompt.link'), { input: '' }); if (u) { await addUrl(cut, u); renderRefs(cut, td); touch(); } }),
+      btn(t('btn.refRec'), t('tip.refRec'), () => openRefRec(cut, td), 'need-refs')),
     el('div', { class: 'hint' }, t('ref.hint')));
 }
 
@@ -2459,6 +2732,16 @@ const AUDIENCES = {
   },
 };
 let synAudience = '';
+// 매체 (철칙 2: 이름·설명은 한국어 원문 + 영어 번역). guide 는 Claude 요청에 한 줄로만 들어간다 (철칙 3)
+const MEDIA = {
+  webtoon: { name: { ko: '웹툰', en: 'Webtoon' }, tip: { ko: '세로로 스크롤하는 만화. 컷과 말풍선으로 보여 줘요.', en: 'A vertically scrolling comic, told with panels and speech balloons.' }, guide: '세로 스크롤 웹툰. 컷마다 그림 한 장, 대사는 말풍선.' },
+  comic: { name: { ko: '출판 만화', en: 'Print comic' }, tip: { ko: '페이지를 넘기는 만화책. 한 쪽에 여러 칸을 나눠 배치해요.', en: 'A page-turning comic book with several panels per page.' }, guide: '페이지 만화. 한 쪽에 여러 칸, 쪽 넘김에 반전.' },
+  anime: { name: { ko: '애니메이션', en: 'Animation' }, tip: { ko: '움직이는 그림. 컷 대신 샷과 길이(초)로 생각해요.', en: 'Moving drawings. Think in shots and durations instead of panels.' }, guide: '애니메이션. 컷은 샷, 카메라 움직임과 길이(초)를 정한다.' },
+  live: { name: { ko: '실사 영화·드라마', en: 'Live-action film/drama' }, tip: { ko: '배우가 연기하는 영상. 씬은 장소·시간, 컷은 카메라 샷이에요.', en: 'Video performed by actors. Scenes are place and time, cuts are camera shots.' }, guide: '실사 영상 대본. 씬 머리(장소·시간), 샷 크기·카메라, 배우의 행동과 대사.' },
+  short: { name: { ko: '숏폼', en: 'Short-form video' }, tip: { ko: '1분 안팎의 세로 영상(쇼츠·릴스). 첫 2초 훅이 중요해요.', en: 'Vertical videos around one minute (Shorts, Reels). The first 2 seconds hook matters.' }, guide: '숏폼 세로 영상(1분 안팎). 첫 2초에 훅, 빠른 컷, 자막.' },
+};
+const mediumKey = () => MEDIA[setting.medium] ? setting.medium : 'webtoon';
+const mediumText = () => setting.medium && setting.medium !== 'webtoon' && MEDIA[setting.medium] ? `\n## 매체: ${MEDIA[setting.medium].name.ko}\n${MEDIA[setting.medium].guide}\n` : '';
 const audienceText = () => { const a = AUDIENCES[synAudience]; return a ? `\n## 독자층: ${a.name.ko}\n${a.guide}\n` : ''; };
 let synGenres = [];
 function autoStructure(genres) { return genres.includes('horror') ? 'horror4' : genres.length && genres.every(g => g === 'comedy' || g === 'slice') ? 'kishoten' : 'webtoonEp'; }
@@ -2534,7 +2817,7 @@ ${beats}
 
 ## 장르 지식
 ${gtxt}
-${audienceText()}${refDirBlock(synGenres)}
+${audienceText()}${mediumText()}${refDirBlock(synGenres)}
 ## 웹툰 연출
 ${SCROLL_GUIDE}
 ${s.style.trim() ? `\n## 그림체\n${s.style.trim()}\n` : ''}${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}${opts.context ? `\n## 전체 구성에서 이 화의 위치 (반드시 이어지게)\n${opts.context}\n` : ''}
@@ -2628,7 +2911,7 @@ ${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}: ${b.p.ko}`).join('\n'
 
 ## 장르 지식
 ${gtxt}
-${audienceText()}
+${audienceText()}${mediumText()}
 ## 웹툰 연재
 ${SCROLL_GUIDE}
 ${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}
@@ -2678,13 +2961,34 @@ function extractNdc(text) {
   const i = text.search(/^---\s*$/m);
   return i < 0 ? null : text.slice(i);
 }
+// 시놉시스 창에서 고른 장르·독자층은 작품 스타일(## 스타일)과 같은 값이다 (한 번만 고르게)
+function syncTaste() {
+  const ts = setting.taste || (setting.taste = newTaste());
+  ts.genres = synGenres.filter(k => GENRES[k]).slice(0, 3); ts.audience = synAudience || '';
+  touch();
+}
+function renderSynMedia() {
+  const cur = mediumKey();
+  $('#syn-media').replaceChildren(...Object.entries(MEDIA).map(([k, m]) => {
+    const b = btn(L(m.name), `${L(m.name)}\n${L(m.tip)}`, () => { setting.medium = k; renderSynMedia(); applyMedium(); touch(); }, 'chip' + (k === cur ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(k === cur)); return b;
+  }));
+}
+function applyMedium() { render(); } // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
 function renderSynDialog() {
   $('#syn-text').value = setting.synopsis;
+  requestAnimationFrame(fitSynText);
+  if (!synGenres.length && setting.taste?.genres.length) synGenres = [...setting.taste.genres];
+  if (!synAudience && setting.taste?.audience) synAudience = setting.taste.audience;
+  renderSynMedia();
   const box = $('#syn-genres'); box.innerHTML = '';
   for (const [k, g] of Object.entries(GENRES)) {
     const chip = el('label', { class: 'chip' + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}` }, el('input', { type: 'checkbox' }), L(g.name));
     chip.querySelector('input').checked = synGenres.includes(k);
-    chip.querySelector('input').onchange = e => { synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); chip.classList.toggle('on', e.target.checked); renderBeats(); };
+    chip.querySelector('input').onchange = e => {
+      if (e.target.checked && synGenres.length >= 3) { e.target.checked = false; toast(t('syn.max3')); return; }
+      synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); chip.classList.toggle('on', e.target.checked); renderBeats(); syncTaste();
+    };
     box.append(chip);
   }
   const sel = $('#syn-structure'), cur = sel.value || 'auto';
@@ -2704,8 +3008,119 @@ function renderBeats() { $('#syn-beats').textContent = t('syn.beats', { list: ST
   - 처음 부를 때 Claude가 사용 허락을 묻는다. 밖에서 열면 버튼이 숨고 복사 버튼만 남는다.
 */
 let sampleFn = null, sampleImgMax = 0, aiCtl = null;
+/* ================= 나도 AI (유료: 나도 서버를 거쳐 Claude, server/DESIGN.md 5절) =================
+  아티팩트 밖(파일·홈페이지)에서만. 로그인하면 sampleFn 자리에 같은 모양의 nadoServerSample 을 둔다 */
+const NADO_API_DEFAULT = 'http://localhost:8787'; // 시험판 서버. 정식 주소가 정해지면 바꾼다
+let nado = { api: NADO_API_DEFAULT, token: '', email: '', plan: '', credits: null, pricing: null, msg: '' };
+try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); for (const k of ['api', 'token', 'email']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
+function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api, token: nado.token, email: nado.email })); } catch { } }
+const canNado = () => !window.claude;
+async function nadoFetch(path, { method = 'GET', body, signal } = {}) {
+  let r;
+  try {
+    r = await fetch(nado.api.replace(/\/+$/, '') + path, { method, signal, headers: { 'content-type': 'application/json', ...(nado.token ? { authorization: 'Bearer ' + nado.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { if (e?.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'network' }; }
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) throw { code: j.error || 'ai_failed', message: j.message };
+  return j;
+}
+async function blobB64(blob) { const u = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(x); }
+async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
+  const imgs = [];
+  for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b), what: '' });
+  const id = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, body: { requestId: id, task, input, ...(imgs.length ? { images: imgs } : {}) } });
+  if (typeof j.credits === 'number') { nado.credits = j.credits; renderNado(); }
+  return { text: String(j.text || ''), truncated: !!j.truncated };
+}
+// 요청 전 예상: 서버가 잡아 두는 최대 크레딧 (입력 글자/2 토큰 + 최대 출력, 비싼 구간 단가)
+function nadoEstimate(input) {
+  const tx = nado.pricing?.text, m = nado.pricing?.textModels?.[tx?.defaultModel];
+  if (!m || !tx?.defaultMaxTokens) return null;
+  const r = m.long || m;
+  return Math.max(1, Math.ceil((Math.ceil(String(input).length / 2) * r.in + tx.defaultMaxTokens * r.out) / 1000));
+}
+function useNado(on) {
+  if (on && !window.claude && sampleFn !== deskSample) { sampleFn = nadoServerSample; sampleImgMax = 4; document.body.classList.add('has-claude'); }
+  else if (sampleFn === nadoServerSample) { sampleFn = null; sampleImgMax = 0; document.body.classList.remove('has-claude'); }
+}
+function renderNado() {
+  const box = $('#nado-box'); if (!box) return;
+  box.hidden = !canNado();
+  const on = !!nado.token;
+  $('#nado-out').hidden = on; $('#nado-in').hidden = !on;
+  const lines = [on ? t('nado.on', { email: nado.email, plan: nado.plan || '-', credits: nado.credits ?? '-' }) : t('nado.off')];
+  const est = nadoEstimate('x'.repeat(4000));
+  if (est) lines.push(t('nado.est', { n: est }));
+  if (nado.msg) lines.push(nado.msg);
+  $('#nado-status').textContent = lines.join('\n');
+  if (document.activeElement !== $('#nado-api')) $('#nado-api').value = nado.api;
+}
+async function nadoRefresh() {
+  if (!canNado() || !nado.token) { useNado(false); renderNado(); return; }
+  try {
+    const me = await nadoFetch('/v1/me');
+    Object.assign(nado, { email: me.email || nado.email, plan: me.plan || '', credits: me.credits ?? null, msg: '' });
+    if (!nado.pricing) { try { nado.pricing = await nadoFetch('/v1/pricing'); } catch { } }
+    useNado(true);
+  } catch (e) {
+    if (e?.code === 'no_auth') return nadoLogout(true);
+    nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code);
+    useNado(false);
+  }
+  saveNado(); renderNado();
+}
+function nadoLogout(quiet) {
+  if (nado.token && !quiet) nadoFetch('/v1/auth/logout', { method: 'POST' }).catch(() => { });
+  Object.assign(nado, { token: '', plan: '', credits: null, msg: quiet ? t('ai.err.noAuth') : t('nado.bye') });
+  saveNado(); useNado(false); renderNado();
+}
+async function nadoSend() {
+  const email = $('#nado-email').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { nado.msg = t('nado.needEmail'); renderNado(); return; }
+  nado.email = email;
+  try {
+    const r = await nadoFetch('/v1/auth/start', { method: 'POST', body: { email } });
+    nado.msg = t('nado.sent', { email }) + (r.devCode ? '\n' + t('nado.devCode', { code: r.devCode }) : '');
+    if (r.devCode) $('#nado-code').value = String(r.devCode);
+    $('#nado-code').focus();
+  } catch (e) { nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code); }
+  renderNado();
+}
+async function nadoVerify() {
+  const code = $('#nado-code').value.trim(), email = $('#nado-email').value.trim() || nado.email;
+  if (!/^\d{6}$/.test(code)) { nado.msg = t('nado.needCode'); renderNado(); return; }
+  try {
+    const r = await nadoFetch('/v1/auth/verify', { method: 'POST', body: { email, code } });
+    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || email, msg: t('nado.welcome') });
+    $('#nado-code').value = '';
+    await nadoRefresh();
+  } catch (e) { nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code); renderNado(); }
+}
+// 데스크톱판: 프로그램이 내 컴퓨터의 Claude(내 구독 로그인)를 이어 준다 — 연결은 데스크톱판 몫, 편집기는 받아 쓰기만
+// nadoDesktop.sample({ input, images:[{type,data}], task }) → { text, truncated } (실패는 { code })
+async function deskSample(input, { images, signal, task = 'free' } = {}) {
+  const imgs = [];
+  for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b) });
+  if (signal?.aborted) throw { code: 'cancelled' };
+  const onAbort = () => { try { window.nadoDesktop?.cancelSample?.(); } catch { } };
+  signal?.addEventListener('abort', onAbort);
+  try {
+    const r = await window.nadoDesktop.sample({ input, images: imgs, task });
+    if (signal?.aborted) throw { code: 'cancelled' };
+    return { text: String(r?.text || ''), truncated: !!r?.truncated };
+  } finally { signal?.removeEventListener('abort', onAbort); }
+}
+let deskClaude = null; // { connected, how }
+async function initDeskClaude() {
+  if (window.claude || !window.nadoDesktop?.sample) return;
+  try { deskClaude = (await window.nadoDesktop.claudeStatus?.()) || { connected: true }; } catch { deskClaude = { connected: false }; }
+  if (deskClaude.connected) { sampleFn = deskSample; sampleImgMax = 4; document.body.classList.add('has-claude'); }
+  else if (sampleFn === deskSample) { sampleFn = null; document.body.classList.remove('has-claude'); }
+  renderDesktop();
+}
 async function initClaude() {
-  if (!window.claude?.use) return;
+  if (!window.claude?.use) return initDeskClaude();
   try { sampleFn = await window.claude.use('sample'); } catch { sampleFn = null; }
   if (!sampleFn) return;
   try { const lim = await sampleFn.limits(); sampleImgMax = lim?.images?.maxCount || 0; } catch { sampleImgMax = 0; }
@@ -2714,18 +3129,20 @@ async function initClaude() {
 const AI_OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 function aiErrMsg(code) {
   if (AI_OFF.includes(code)) return t('ai.err.notGranted');
-  return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled' }[code] || 'ai.err.other');
+  return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy' }[code] || 'ai.err.other');
 }
-async function runClaude(input, { onText, images, status, stopBtn, busy = [] } = {}) {
+async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free' } = {}) {
   if (!sampleFn) return null;
   aiCtl?.abort();
   const ctl = aiCtl = new AbortController();
   const show = (msg, on) => { if (status) { status.textContent = msg; status.classList.toggle('busy', !!on); } };
-  show(t('ai.thinking'), true);
+  const viaNado = sampleFn === nadoServerSample, est = viaNado ? nadoEstimate(input) : null;
+  show(est ? t('ai.estimate', { n: est }) : t('ai.thinking'), true);
   if (stopBtn) { stopBtn.hidden = false; stopBtn.onclick = () => ctl.abort(); }
   busy.forEach(b => { b.disabled = true; });
   try {
     const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); onText?.(text); } };
+    if (viaNado || sampleFn === deskSample) opts.task = task;
     if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
     const r = await sampleFn(input, opts);
     show(t(r.truncated ? 'ai.truncated' : 'ai.done'));
@@ -2734,6 +3151,8 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [] } =
     if (e?.text && e.code !== 'refused') onText?.(e.text);
     show(aiErrMsg(e?.code));
     if (AI_OFF.includes(e?.code)) document.body.classList.remove('has-claude');
+    if (viaNado && e?.code === 'no_auth') nadoLogout(true);
+    if (sampleFn === deskSample && e?.code === 'login') { deskClaude = { connected: false }; sampleFn = null; document.body.classList.remove('has-claude'); }
     return null;
   } finally {
     if (stopBtn) stopBtn.hidden = true;
@@ -2741,7 +3160,78 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [] } =
     if (aiCtl === ctl) aiCtl = null;
   }
 }
+/* ================= 컷 → 영상 (나도 AI, 작업 방식: POST /v1/ai/video → GET /v1/jobs/<id>) =================
+  첫 장면 = 채택한 결과 그림 → 마지막 결과 그림 → 콘티. 프롬프트는 Claude 없이 컷 글로 바로 (토큰 0) */
+const VIDEO_SEC = { min: 4, max: 10, def: 5 };
+function videoSeconds(cut) {
+  const m = /(?:길이|length)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:초|s|sec)/i.exec(cut.intent || '');
+  const n = m ? Math.round(+m[1]) : VIDEO_SEC.def;
+  return Math.min(VIDEO_SEC.max, Math.max(VIDEO_SEC.min, n));
+}
+function videoPrompt(cut) {
+  return [cut.prompt.trim() || oneLine(cut.scene), oneLine(cut.intent).replace(/(?:길이|length)\s*[:：]?\s*\d+(?:\.\d+)?\s*(?:초|s|sec)\.?/ig, '').trim()].filter(Boolean).join('. ').slice(0, 2000);
+}
+async function videoFrame(cut) {
+  const imgs = cut.results.filter(r => !isVideo(r.img));
+  const pick = imgs.find(r => /채택|chosen/i.test(r.role)) || imgs[imgs.length - 1];
+  for (const im of [pick?.img, cut.sketch]) {
+    if (!im) continue;
+    const b = await imgBlob(im);
+    if (b && /^image\/(png|jpeg|webp|gif)$/.test(b.type)) return b;
+  }
+  return null;
+}
+async function nadoBlob(path) {
+  const r = await fetch(nado.api.replace(/\/+$/, '') + path, { headers: { authorization: 'Bearer ' + nado.token } });
+  if (!r.ok) throw { code: 'ai_failed' };
+  return r.blob();
+}
+const fmtElapsed = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }; // 1:20
+function videoRow(cut, si, ci) {
+  const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+  const b = btn(t('btn.video'), t('tip.video'), () => makeVideo(cut, si, ci, status, b), 'small');
+  b.hidden = !canNado();
+  return el('div', { class: 'syn-actions' }, b, status);
+}
+async function makeVideo(cut, si, ci, status, b) {
+  const id = cutId(si, ci), say = m => { status.textContent = m; };
+  if (!nado.token) { await ask(t('video.needLogin')); return; }
+  const frame = await videoFrame(cut);
+  if (!frame) { say(t('video.noFrame')); return; }
+  const sec = videoSeconds(cut), per = nado.pricing?.videoTiers?.fast || 12;
+  if (!(await ask(t('video.confirm', { id, s: sec, n: per * sec, left: nado.credits ?? '-' })))) return;
+  b.disabled = true;
+  const t0 = Date.now();
+  try {
+    const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+    const job = await nadoFetch('/v1/ai/video', { method: 'POST', body: { requestId: rid, tier: 'fast', prompt: videoPrompt(cut), seconds: sec, image: { type: frame.type, data: await blobB64(frame) } } });
+    let st = job;
+    while (st.status === 'running') {
+      say(t('video.running', { t: fmtElapsed(Date.now() - t0) }));
+      await new Promise(r => setTimeout(r, window.__videoPollMs ?? 6000));
+      st = await nadoFetch('/v1/jobs/' + encodeURIComponent(job.jobId));
+    }
+    if (typeof st.credits === 'number') { nado.credits = st.credits; renderNado(); }
+    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed' };
+    const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(st.assetId));
+    const vid = imgFromBlob(blob.type.startsWith('video/') ? blob : new Blob([blob], { type: 'video/mp4' }));
+    cut.results.push({ img: vid, role: t('video.role'), note: '' });
+    say(t('video.done')); cut.open = true; render(); touch();
+    toast(t('video.done'));
+  } catch (e) {
+    const c = e?.code;
+    say(c === 'no_model' ? t('video.needPlan') : c === 'not_ready' ? t('video.notReady') : t('video.failed', { msg: aiErrMsg(c) }));
+    if (c === 'no_auth') nadoLogout(true);
+  } finally { b.disabled = false; }
+}
 // 컷 하나의 그림 AI 프롬프트 요청 (토큰 최소: 이 컷과, 이 컷에 나오는 인물만)
+const CUT_TASK = {
+  webtoon: '웹툰 한 컷을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+  comic: '출판 만화 한 칸을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+  anime: '애니메이션 한 샷의 키프레임을 만들 이미지·영상 생성 AI용 프롬프트를 쓴다. 카메라 움직임과 길이도 한 구절로.',
+  live: '실사 영화·드라마 한 샷을 만들 영상 생성 AI용 프롬프트를 쓴다(사실적 실사, 렌즈·조명·카메라 움직임 포함).',
+  short: '세로 숏폼 영상 한 샷을 만들 영상 생성 AI용 프롬프트를 쓴다(9:16, 빠른 움직임).',
+};
 function cutImages(cut) {
   const list = [];
   if (cut.sketch) list.push({ b: cut.sketch.view || cut.sketch.blob || cut.sketch.file, what: '러프 콘티: 구도·인물 배치·카메라를 그대로 따를 것' });
@@ -2755,10 +3245,10 @@ function cutImages(cut) {
 }
 function buildCutPrompt(cut, imgs) {
   const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
-  const chars = s.characters.filter(c => c.name && c.look && all.includes(c.name)).map(c => `- ${c.name}: ${oneLine(c.look)}`);
+  const chars = s.characters.filter(c => c.name && (c.look || c.art) && all.includes(c.name)).map(c => `- ${c.name}: ${[c.look, c.art && `그림체 ${c.art}`].filter(Boolean).map(oneLine).join(' / ')}`);
   const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
   return [
-    '웹툰 한 컷을 그릴 이미지 생성 AI용 프롬프트를 쓴다.',
+    CUT_TASK[mediumKey()],
     '- 프롬프트만 출력한다. 설명, 따옴표, 코드 블록 없이 영어 한 단락.',
     '- 장면이 본체. 연출 의도는 조명·색감·구도·표정으로 바꾼다.',
     '- 대사와 효과음은 그림에 글자로 넣지 않는다 (말풍선 없음). 표정과 몸짓에만 반영한다.',
@@ -2778,7 +3268,7 @@ function cutAiRow(cut, si, ci, pta) {
   const b = btn(t('btn.aiPrompt'), t('tip.aiPrompt'), async () => {
     const imgs = cutImages(cut);
     const text = await runClaude(buildCutPrompt(cut, imgs), {
-      images: imgs.map(x => x.b), status, busy: [b],
+      images: imgs.map(x => x.b), status, busy: [b], task: 'cut-prompt',
       onText: x => { pta.value = x; },
     });
     if (text) { cut.prompt = text.trim(); pta.value = cut.prompt; touch(); }
@@ -2866,7 +3356,7 @@ async function openGaps() {
   $('#gap-dlg').showModal();
   showGap();
   if (!sampleFn) return;
-  const text = await runClaude(buildGapPrompt(list), { status: $('#gap-ai'), stopBtn: $('#b-gap-stop') });
+  const text = await runClaude(buildGapPrompt(list), { status: $('#gap-ai'), stopBtn: $('#b-gap-stop'), task: 'review' });
   const a = parseGapAnswer(text);
   list.forEach((g, k) => { const x = a[k + 1]; if (x?.q) { g.q = x.q; g.opts = x.opts; } });
   if (gapState?.list === list) showGap(true);
@@ -3002,7 +3492,7 @@ async function openCheck() {
   $('#check-ai').textContent = sampleFn ? '' : t('chk.noClaude');
   $('#check-dlg').showModal();
   if (!sampleFn) return;
-  const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop') });
+  const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop'), task: 'review' });
   if (text == null || !$('#check-dlg').open) return;
   list.append(...issueSection('chk.claude', parseCheck(text), 'chk.none'));
 }
@@ -3101,6 +3591,17 @@ window.addEventListener('message', async e => {
 });
 
 /* ================= 말풍선 (철칙 1) ================= */
+// 작은 창(dialog)마다 오른쪽 위 ✕: Esc 와 같다 (cancel 을 막는 창은 그 창의 처리대로)
+function closeLikeEsc(dlg) {
+  const ev = new Event('cancel', { cancelable: true });
+  dlg.dispatchEvent(ev);
+  if (!ev.defaultPrevented && dlg.open) dlg.close();
+}
+for (const dlg of document.querySelectorAll('dialog')) {
+  const x = el('button', { type: 'button', class: 'dlg-x', 'data-tip-key': 'tip.dlgX', 'aria-label': t('btn.dlgX') }, '✕');
+  x.addEventListener('click', () => { hideTip(); closeLikeEsc(dlg); });
+  dlg.prepend(x);
+}
 const tipEl = $('#tip');
 let tipTarget = null, tipTimer = 0;
 function showTip(target) {
@@ -3108,6 +3609,8 @@ function showTip(target) {
   if (!prefs.tips || !text) return;
   const [head, ...rest] = text.split('\n');
   tipEl.replaceChildren(el('b', {}, head), rest.join('\n'));
+  const host = target.closest('dialog[open]') || document.body; // 모달 창은 맨 위 층이라 바깥 말풍선이 창 뒤에 깔린다
+  if (tipEl.parentNode !== host) host.append(tipEl);
   tipEl.classList.add('show');
   const r = target.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
   let x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8);
@@ -3159,10 +3662,10 @@ $('#b-new').onclick = newEpisode;
 $('#b-open').onclick = openFolder;
 $('#b-save').onclick = () => save(false);
 $('#b-saveas').onclick = () => save(true);
-$('#b-setting').onclick = e => { const s = $('#setting'); s.hidden = !s.hidden; e.currentTarget.classList.toggle('on', !s.hidden); };
+$('#b-setting').onclick = e => { const st = $('#setting'); st.hidden = !st.hidden; e.currentTarget.classList.toggle('on', !st.hidden); e.currentTarget.setAttribute('aria-expanded', String(!st.hidden)); };
 $('#b-text').onclick = e => { const tv = $('#textview'); tv.hidden = !tv.hidden; e.currentTarget.classList.toggle('on', !tv.hidden); refreshText(); };
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
-$('#b-prefs').onclick = () => { hideTip(); $('#prefs').showModal(); };
+$('#b-prefs').onclick = () => { hideTip(); renderDesktop(); $('#prefs').showModal(); };
 
 /* ---------- 의견 보내기 ----------
    아티팩트 안: db의 feedback/<사람 id>/items 에 저장 (각자 자기 것만 쓰고, 주인만 모두 읽음)
@@ -3222,13 +3725,22 @@ async function sendFb() {
   } finally { fbBusy = false; $('#fb-send').disabled = false; }
 }
 $('#b-fb').onclick = openFb;
-$('#b-sheet').onclick = () => pickImage(openSheetIn);
+$('#b-sheet').onclick = () => { hideTip(); pickImage(openSheetIn); };
+$('#nado-send').onclick = nadoSend;
+$('#desk-connect').onclick = async () => { try { await window.nadoDesktop.connectClaude(); } catch { } await initDeskClaude(); };
+$('#desk-folder').onclick = () => { try { window.nadoDesktop?.showFolder?.(dir?.name || ''); } catch { } };
+$('#nado-verify').onclick = nadoVerify;
+$('#nado-refresh').onclick = nadoRefresh;
+$('#nado-logout').onclick = () => nadoLogout(false);
+$('#nado-code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nadoVerify(); } });
+$('#nado-api').addEventListener('change', e => { const v = e.target.value.trim(); if (/^https?:\/\/\S+$/.test(v)) { nado.api = v; saveNado(); nadoRefresh(); } else e.target.value = nado.api; });
 $('#b-addballoon').onclick = () => openBalloon(null);
 $('#style-send').onclick = sendStyle;
 $('#b-reflib-set').onclick = () => openRefLib($('#s-style'), setting.taste?.genres?.length ? setting.taste.genres : synGenres);
 $('#b-reflib-style').onclick = () => openRefLib($('#style-art'), styleJob?.d.genres || []);
 $('#reflib-all').onclick = () => { reflibJob.all = !reflibJob.all; drawRefLib(); };
 $('#reflib-close').onclick = () => $('#reflib-dlg').close();
+$('#refrec-close').onclick = () => $('#refrec-dlg').close();
 $('#style-close').onclick = endStyle;
 $('#style-keep').onclick = endStyle;
 $('#style-edit').onclick = () => { $('#style-confirm').hidden = true; $('#style-form').hidden = false; fillStyleForm(); };
@@ -3246,6 +3758,7 @@ $('#b-menu').onclick = () => setMenu(!$('header.bar').classList.contains('menu-o
 document.querySelectorAll('header.bar .hm').forEach(b => b.addEventListener('click', () => setMenu(false)));
 $('#prefs-close').onclick = () => $('#prefs').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
+$('#p-theme').onchange = e => { prefs.theme = e.target.value; savePrefs(); applyTheme(); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); render(); }; // 다음 저장부터 파일 칸 이름도 이 언어로
 $('#b-addcut').onclick = addCut;
 $('#b-addscene').onclick = addScene;
@@ -3253,15 +3766,62 @@ $('#b-addchar').onclick = () => { setting.characters.push(newChar()); renderSett
 $('#s-style').addEventListener('input', e => { setting.style = e.target.value; touch(); });
 $('#s-synopsis').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
 // 시놉시스로 얼개 만들기
-$('#b-syn').onclick = () => { hideTip(); renderSynDialog(); $('#syn-dlg').showModal(); };
+function openSyn(first) { hideTip(); renderSynDialog(); $('#syn-first').hidden = !first; $('#syn-dlg').showModal(); if (first) $('#syn-text').focus(); }
+$('#b-syn').onclick = () => openSyn(false);
+// 방향 1: 나도보드는 무조건 시놉시스부터. 시놉시스가 빈 새 작품이면 시놉시스 창을 먼저 연다
+function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
-$('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
+$('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); fitSynText(); });
+// 시놉시스 칸 크기: 고른 높이(prefs.synH)가 있으면 그 높이, 없으면 글에 맞춰 화면 절반까지 저절로
+const SYN_MIN = 160;
+let synAutoH = 0;
+const synIsBig = () => (prefs.synH || 0) > innerHeight * 0.5; // 크게 = 화면 절반보다 크게 고른 것
+function fitSynText() {
+  const ta = $('#syn-text'), b = $('#b-syn-big');
+  if (prefs.synH) ta.style.height = Math.max(SYN_MIN, prefs.synH) + 'px';
+  else { ta.style.height = 'auto'; synAutoH = Math.min(Math.max(SYN_MIN, ta.scrollHeight + 4), Math.round(innerHeight * 0.5)); ta.style.height = synAutoH + 'px'; }
+  if (b) b.textContent = t(synIsBig() ? 'btn.synSmall' : 'btn.synBig');
+}
+$('#syn-text').addEventListener('pointerup', e => { // 모서리를 끌어 바꾼 크기를 기억
+  const h = Math.round(e.currentTarget.offsetHeight);
+  if (h && Math.abs(h - (prefs.synH || synAutoH)) > 4) { prefs.synH = h; savePrefs(); fitSynText(); }
+});
+$('#b-syn-big').onclick = () => {
+  const big = synIsBig();
+  prefs.synH = big ? 0 : Math.round(innerHeight * 0.6); savePrefs(); fitSynText();
+};
 $('#syn-structure').onchange = renderBeats;
-$('#syn-audience').onchange = e => { synAudience = e.target.value; };
+$('#syn-audience').onchange = e => { synAudience = e.target.value; syncTaste(); };
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;
-const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-ep')] });
+const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-ep'), $('#b-ai-chars')], task: 'outline' });
+// 방향 2: 시놉시스 → 등장인물 → 캐릭터 카드 (토큰 최소: 시놉시스·매체·장르 이름·독자층만)
+function buildCharsPrompt() {
+  const g = synGenres.filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', '), a = AUDIENCES[synAudience]?.name.ko;
+  return [
+    '아래 시놉시스의 등장인물을 뽑아 이 형식으로만 쓴다. 설명·코드 블록 없이.',
+    '### 이름', '- 역할: 한 마디 (주인공, 조력자, 악역…)', '- 외모: 그림에 보이는 것만 한 줄 (나이대·성별, 머리, 얼굴, 체형, 옷)', '- 말투: 한 줄',
+    '', '- 주요 인물 2~6명. 시놉시스에 이름이 없으면 어울리는 이름을 짓는다.',
+    `- 매체: ${MEDIA[mediumKey()].name.ko}${g ? ` / 장르: ${g}` : ''}${a ? ` / 독자층: ${a}` : ''}`,
+    '', '## 시놉시스', setting.synopsis.trim(),
+  ].join('\n');
+}
+// 답(또는 붙여넣은 글)의 캐릭터를 카드로. 이미 있는 이름은 빈 칸만 채운다
+function mergeChars(text) {
+  const found = parseSetting('## 캐릭터\n' + String(text || '').replace(/^```[\w-]*\s*$/gm, '')).setting.characters.filter(c => c.name);
+  let added = 0;
+  for (const c of found) {
+    const ex = setting.characters.find(x => x.name === c.name);
+    if (!ex) { setting.characters.push(c); added++; continue; }
+    for (const k of ['role', 'look', 'voice']) if (!ex[k]?.trim() && c[k]) ex[k] = c[k];
+  }
+  if (!found.length) return 0;
+  $('#setting').hidden = false; $('#b-setting').classList.add('on');
+  renderSetting(); touch();
+  toast(t('toast.chars', { n: found.length, added }));
+  return found.length;
+}
 $('#b-ai-once').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const text = await runClaude(buildPrompt(chosenStructure(), synGenres, synCuts()), { ...aiUi(), onText: x => { $('#syn-paste').value = x; } });
@@ -3314,6 +3874,15 @@ $('#b-prompt').onclick = async () => {
   try { await navigator.clipboard.writeText(buildPrompt(chosenStructure(), synGenres, synCuts())); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); }
 };
 $('#b-import').onclick = () => importPasted();
+$('#b-ai-chars').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  const text = await runClaude(buildCharsPrompt(), aiUi());
+  if (text) mergeChars(text);
+};
+$('#b-chars-prompt').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  try { await navigator.clipboard.writeText(buildCharsPrompt()); toast(t('toast.charsCopied')); $('#syn-paste').focus(); } catch { toast(t('toast.copyFail')); }
+};
 // 빈 칸 채우기 · 일관성 검사
 $('#b-gaps').onclick = openGaps;
 $('#b-gap-next').onclick = () => gapStep(1, true);
@@ -3328,7 +3897,11 @@ $('#check-dlg').addEventListener('close', () => aiCtl?.abort());
 $('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { toast(t('toast.copyFail')); } };
 // 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
 async function importPasted() {
-  const ndc = extractNdc($('#syn-paste').value);
+  const raw = $('#syn-paste').value;
+  if (!extractNdc(raw) && /^###[ \t]+\S/m.test(raw) && /^\s*[-*]\s+(외모|역할|look|role)\s*[:：]/mi.test(raw)) {
+    if (mergeChars(raw)) { $('#syn-paste').value = ''; return true; }
+  }
+  const ndc = extractNdc(raw);
   let nd = null;
   try { nd = ndc && parseNdc(ndc); } catch { nd = null; }
   if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { toast(t('toast.importFail')); return; }
@@ -3349,7 +3922,12 @@ document.addEventListener('keydown', e => {
   if (k === 'o') { e.preventDefault(); openFolder(); }
 });
 document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); if ([...e.dataTransfer.files].some(f => FILE_RE.test(f.name))) toast(t('toast.dropNdc')); });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => FILE_RE.test(f.name));
+  if (!f) return;
+  if (window.nadoDesktop?.openDropped) window.nadoDesktop.openDropped(f); else toast(t('toast.dropNdc'));
+});
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // 휴대폰 모드: 화면 폭 700px 이하면 body.narrow (CSS가 표를 카드로 바꾼다)
@@ -3359,8 +3937,10 @@ function applyNarrow() { document.body.classList.toggle('narrow', isNarrow()); i
 try { window.matchMedia?.(NARROW_Q).addEventListener('change', applyNarrow); } catch { }
 applyNarrow();
 render();
-initClaude();
+try { window.nadoDesktop?.setSaver?.(window.nadoSaveNow); } catch { }
+initClaude().then(() => { renderNado(); if (canNado() && nado.token) nadoRefresh(); });
 loadRefLib();
+if (!/jsdom/i.test(navigator.userAgent)) setTimeout(synFirst, 0);
 </script>
 </body>
 </html>

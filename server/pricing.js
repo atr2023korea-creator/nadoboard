@@ -1,0 +1,52 @@
+// 크레딧 표. 원본: biz/크레딧-표.md ('나도 사업 기획' 세션, 2026-11-30 초안 — 사용자 확정 전 값).
+// 기준: 크레딧 1개 = 원가 약 $0.01. 요청마다 소수까지 더한 뒤 올림 (최소 1).
+'use strict';
+
+const PLANS = {
+  free: { monthlyCredits: 0, trialCredits: 50, rolloverMonths: 0, models: ['sonnet', 'haiku'] },
+  basic: { monthlyCredits: 250, rolloverMonths: 0, models: ['sonnet', 'haiku'] },
+  creator: { monthlyCredits: 800, rolloverMonths: 1, models: ['sonnet', 'haiku'], video: true },
+  studio: { monthlyCredits: 2700, rolloverMonths: 2, models: ['sonnet', 'haiku', 'opus'], video: true },
+};
+
+// 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
+const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
+
+// 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다 (사용자 결정, biz 4c03db5).
+// 기본 모델 Sonnet. long: 요청(입력 + 캐시 읽기)이 over 토큰을 넘으면 쓰는 단가 (Haiku 5.5)
+const TEXT_MODELS = {
+  sonnet: { id: 'claude-sonnet-5-5', in: 0.3, cacheRead: 0.03, out: 1.5 },
+  haiku: { id: 'claude-haiku-5-5', in: 0.1, cacheRead: 0.01, out: 0.5, long: { over: 100000, in: 0.5, cacheRead: 0.05, out: 2.5 } },
+  opus: { id: 'claude-opus-5-5', in: 0.5, cacheRead: 0.05, out: 2.5 },
+};
+const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000 };
+
+// 그림: 장당 정액 (등급별). 공급사 (사용자 결정 2026-11-30, biz e3d57f6 — biz/그림시험/결과.md):
+// preview·standard = ByteDance Seedream 5 Lite (웹툰 느낌·지시 따르기, fal 장당 $0.035)
+// high = Google Nano Banana 2 (인물 일관성·속도, fal 장당 $0.08)
+const IMAGE_TIERS = { preview: 5, standard: 7, high: 14 };
+const IMAGE_PROVIDERS = { preview: 'seedream-5-lite', standard: 'seedream-5-lite', high: 'nano-banana-2' };
+// 영상: 초당 (creator 이상). fast = MAGI-2 (Sand AI, 공급사 WaveSpeedAI, 1080p 소리 포함 초당 $0.08 실측 — biz 656a62c)
+const VIDEO_TIERS = { fast: 12 };
+// 공급사는 4~30초. 크레딧 보호로 우선 10초까지, refs(인물 기준 그림)는 최대 10장
+const VIDEO = { minSeconds: 4, maxSeconds: 10, maxRefs: 10 };
+// 보류: 요청이 오면 '아직 준비 중'. 고급 영상(Veo 3.1)은 MAGI-2와 비슷한데 비싸서 보류, 다음에 고급 영상 요금제를 다시 짠다 (사용자 결정 2026-11-30)
+const VIDEO_ON_HOLD = ['high'];
+
+const up = x => Math.max(1, Math.ceil(x - 1e-9));
+// usage: { inputTokens(캐시 읽기 제외), cacheReadTokens, outputTokens }
+function textCost(model, { inputTokens = 0, cacheReadTokens = 0, outputTokens = 0 }) {
+  let m = TEXT_MODELS[model];
+  if (m.long && inputTokens + cacheReadTokens > m.long.over) m = m.long;
+  return up((inputTokens * m.in + cacheReadTokens * m.cacheRead + outputTokens * m.out) / 1000);
+}
+// 예약: 입력은 대략 (글자 수 / 2) 토큰, 캐시 없이, 출력은 최대치로 잡는다.
+// 입력 추정이 빗나가도 모자라지 않게 비싼 구간(long)이 있으면 그 단가로 잡는다 (남는 예약은 확정 때 돌려줌)
+function textHold(model, inputChars, maxTokens) {
+  const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars / 2);
+  return up((inputTokens * r.in + maxTokens * r.out) / 1000);
+}
+const imageCost = tier => IMAGE_TIERS[tier];
+const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
+
+module.exports = { PLANS, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, textCost, textHold, imageCost, videoCost };

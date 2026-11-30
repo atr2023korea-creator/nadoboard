@@ -1,0 +1,66 @@
+// WaveSpeedAI 공급자: 영상 MAGI-2 (Sand AI). 공급사 결정 사용자 2026-11-30, 실측 biz 656a62c (1080p 소리 포함 초당 $0.08, 5초에 약 167초).
+// 흐름: 그림 올리기(media/upload/binary) → 만들기(image-to-video / reference-to-video) → 결과(predictions/{id}/result)가 completed가 될 때까지 기다림
+// 키는 서버 비밀값(.env의 WAVESPEED_API_KEY)에만. 저장소에 넣지 않는다.
+'use strict';
+
+const DONE = 'completed', FAILED = ['failed', 'cancelled', 'timeout', 'deleted'];
+const err = (code, msg) => Object.assign(new Error(msg || code), { code });
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+
+function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new Promise(r => setTimeout(r, ms)),
+  pollMs = 5000, timeoutMs = 15 * 60000, base = 'https://api.wavespeed.ai' }) {
+  if (!apiKey) throw new Error('WAVESPEED_API_KEY 없음');
+
+  async function call(path, opts = {}) {
+    let res;
+    try { res = await fetch(base + path, { ...opts, headers: { authorization: 'Bearer ' + apiKey, ...opts.headers } }); }
+    catch (e) { throw err('ai_failed', '연결 실패: ' + e.message); }
+    if (res.status === 429) throw err('rate_limited');
+    let j = null;
+    try { j = await res.json(); } catch { }
+    if (!res.ok || !j || (j.code && j.code !== 200)) throw err('ai_failed', `WaveSpeed ${res.status} ${j?.message || ''}`.trim());
+    return j.data || j;
+  }
+
+  // 그림 한 장 올리기 → 모델 입력에 쓸 주소
+  async function upload({ type, data }) {
+    const fd = new FormData();
+    fd.append('file', new Blob([Buffer.from(data, 'base64')], { type }), 'ref.' + (EXT[type] || 'png'));
+    const d = await call('/api/v3/media/upload/binary', { method: 'POST', body: fd });
+    if (!d.download_url) throw err('ai_failed', '올리기 응답에 주소 없음');
+    return d.download_url;
+  }
+
+  // image: 첫 장면 그림 1장 → image-to-video. refs: 인물 기준 그림 여러 장(최대 10) → reference-to-video
+  async function video({ prompt, seconds, image, refs, audio = true }) {
+    const pics = refs || [image];
+    const urls = await Promise.all(pics.map(upload));
+    const path = refs ? 'reference-to-video' : 'image-to-video';
+    const input = refs ? { images: urls } : { image: urls[0] };
+    const job = await call('/api/v3/sand-ai/magi-2/' + path, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...input, prompt, duration: seconds, generate_audio: audio }),
+    });
+    if (!job.id) throw err('ai_failed', '만들기 응답에 작업 ID 없음');
+    const until = Date.now() + timeoutMs;
+    for (;;) {
+      const r = await call('/api/v3/predictions/' + encodeURIComponent(job.id) + '/result');
+      if (r.status === DONE) {
+        const out = r.outputs?.[0], url = typeof out === 'string' ? out : out?.url;
+        if (!url) throw err('ai_failed', '결과 주소 없음');
+        let res;
+        try { res = await fetch(url); } catch (e) { throw err('ai_failed', '결과 내려받기 실패: ' + e.message); }
+        if (!res.ok) throw err('ai_failed', '결과 내려받기 ' + res.status);
+        const buf = Buffer.from(await res.arrayBuffer());
+        return { type: res.headers.get('content-type') || 'video/mp4', data: buf.toString('base64'), providerId: job.id };
+      }
+      if (FAILED.includes(r.status)) throw err('ai_failed', `영상 ${r.status} ${r.error || ''}`.trim());
+      if (Date.now() > until) throw err('ai_failed', '영상 만들기 시간 초과');
+      await sleep(pollMs);
+    }
+  }
+
+  return { name: 'wavespeed', video };
+}
+
+module.exports = { createWaveSpeed };

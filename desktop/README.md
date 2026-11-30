@@ -39,4 +39,13 @@ npm run dist:win     # 윈도우 설치 파일 → desktop/dist/NadoBoard-Setup-
 ## 아직 안 한 것 (사용자에게 물을 것)
 - 코드 서명 인증서 구입(없으면 윈도우가 "알 수 없는 게시자" 경고), 배포, nadocut.com에 올리기, 자동 업데이트 켜기.
 - 앱 아이콘(지금은 Electron 기본).
-- 편집기 쪽 손볼 곳은 `편집기-요청.md` (심화 세션에 보냄). 커넥터 연동 설계는 `CONNECTOR-DESIGN.md`.
+- 커넥터 연동 설계는 `CONNECTOR-DESIGN.md`.
+
+## 편집기 이음새 (심화 세션 be7800c, `편집기-요청.md`)
+편집기에 아래 함수가 있으면 쓰고, 없으면(예전 편집기) 우회 방식으로 돈다.
+- 최근 작품·파일 두 번 누르기·`.ndc` 끌어다 놓기 → `window.nadoOpenDir(폴더, 화)` (없으면 열기 버튼 대신 누르기)
+- 닫기·새로 고침 때 "저장하고 닫기" → 편집기가 `nadoDesktop.setSaver(저장 함수)`로 알려 준 함수
+- 바깥 변경(`lib/watch.js`, 작품 폴더 맨 위 `.ndc .md`, 나도보드가 쓴 건 뺌) → `window.nadoExternalChange(이름들)`
+- 설정의 데스크톱판 줄 → `nadoDesktop.version·platform`, [작품 폴더 보기] → `nadoDesktop.showFolder()`
+- 시험이 "편집기가 부르는 `nadoDesktop.X`는 모두 preload에 있다"를 검사한다. 다른 브랜치 편집기로 시험: `NADO_EDITOR=<html> node tests/desktop.test.js`, 띄우기도 `NADO_EDITOR=<html> npx electron .`
+- 개발판(`npm start`)은 설치판과 기록·"한 개만 켜기"를 따로 쓴다(`userData-dev`).

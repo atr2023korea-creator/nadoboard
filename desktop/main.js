@@ -14,9 +14,11 @@ const recentLib = require('./lib/recent');
 const { findOpenTarget } = require('./lib/args');
 const { menuTemplate, tr } = require('./lib/menu');
 const { setupUpdater } = require('./lib/updater');
+const { createWatcher } = require('./lib/watch');
 
 const ORIGIN = 'nado://app';
-const EDITOR = app.isPackaged ? path.join(__dirname, 'editor', 'nadoboard.html') : path.join(__dirname, '..', 'nadoboard.html');
+// 개발 중에는 다른 브랜치의 편집기로 시험할 수 있게 NADO_EDITOR로 바꿀 수 있다 (포장판은 늘 함께 넣은 편집기)
+const EDITOR = app.isPackaged ? path.join(__dirname, 'editor', 'nadoboard.html') : (process.env.NADO_EDITOR || path.join(__dirname, '..', 'nadoboard.html'));
 const SHIM = path.join(__dirname, 'shim.js');
 const SITE = 'https://nadocut.com';
 
@@ -25,6 +27,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'nado', privileges: { standard: 
 const guard = createGuard();
 let win = null, lang = 'ko', current = null, pendingOpen = null;
 let recentFile = '', recent = [];
+// 바깥(커넥터로 Claude 등)에서 지금 작품 폴더의 파일이 바뀌면 편집기에 알린다
+const watcher = createWatcher((names, dir) => { if (win && current?.dir === dir) win.webContents.send('nado:external', names); });
 
 /* ---------- 최근 작품 ---------- */
 function remember(dir, file) {
@@ -33,6 +37,7 @@ function remember(dir, file) {
   try { recentLib.save(recentFile, recent); } catch { /* 기록 실패는 무시 */ }
   if (file) app.addRecentDocument(path.join(dir, file));
   current = { dir, file: file ?? prev?.file ?? '' };
+  watcher.watch(dir);
   buildMenu();
 }
 
@@ -86,6 +91,13 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
 }
 
+/* ---------- 저장하고 닫기: 편집기 저장 함수(setSaver)를 불러 결과를 기다린다 ---------- */
+const saveWaits = new Map();
+let saveSeq = 0;
+function askEditorSave() {
+  return new Promise(res => { const id = ++saveSeq; saveWaits.set(id, res); win.webContents.send('nado:save-now', id); });
+}
+
 /* ---------- 디스크 창구 (preload.js → 여기) ---------- */
 const wrap = fn => async (e, ...a) => {
   if (!win || e.sender !== win.webContents || !e.senderFrame?.url.startsWith(ORIGIN + '/')) return { error: { code: 'NotAllowed', message: '허용되지 않은 화면이에요.' } };
@@ -109,11 +121,17 @@ function registerIpc() {
     return { data: new Uint8Array(v.data), mtime: v.mtime, type: v.type };
   }));
   ipcMain.handle('nado:write', wrap((id, rel, data) => {
+    if (typeof rel === 'string' && !/[\/]/.test(rel)) watcher.markOwn(rel); // 내가 쓴 건 바깥 변경으로 치지 않는다
     const r = guard.write(id, rel, data);
     if (topNdc(rel)) remember(guard.roots.get(id), rel);
     return r;
   }));
   ipcMain.handle('nado:mkdir', wrap((id, rel) => guard.mkdir(id, rel)));
+  const fromEditor = e => e.sender === win?.webContents && e.senderFrame?.url.startsWith(ORIGIN + '/');
+  // 끌어다 놓은 .ndc: preload가 준 경로를 다시 확인(.ndc 파일인지)한 뒤 그 작품 폴더를 연다
+  ipcMain.on('nado:drop', (e, p) => { if (!fromEditor(e) || typeof p !== 'string') return; const t = findOpenTarget(['', p]); if (t && t.file) openTarget(t); });
+  ipcMain.on('nado:show-folder', e => { if (fromEditor(e) && current) shell.openPath(current.dir); });
+  ipcMain.on('nado:save-result', (e, id, ok) => { const cb = saveWaits.get(id); if (cb && fromEditor(e)) { saveWaits.delete(id); cb(!!ok); } });
   ipcMain.on('nado:lang', (e, l) => { if (e.sender === win?.webContents && (l === 'ko' || l === 'en') && l !== lang) { lang = l; buildMenu(); } });
 }
 
@@ -135,24 +153,28 @@ function registerProtocol() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', show: false, backgroundColor: '#ffffff',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
+    webPreferences: { additionalArguments: [`--nado-version=${app.getVersion()}`], preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
   const wc = win.webContents;
   wc.setWindowOpenHandler(({ url }) => { if (/^https:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, to) => { if (!to.startsWith(ORIGIN + '/')) { e.preventDefault(); if (/^https:\/\//i.test(to)) shell.openExternal(to); } });
   wc.on('will-redirect', (e, to) => { if (!to.startsWith(ORIGIN + '/') && e.isMainFrame) e.preventDefault(); });
-  // 저장 안 한 내용이 있으면 편집기가 닫기를 막는다 → 운영체제 대화상자로 묻는다
+  // 저장 안 한 내용이 있으면 편집기가 닫기·새로 고침을 막는다 → 운영체제 대화상자로 묻는다 (저장하고 닫기 / 저장 안 하고 닫기 / 취소)
+  let closing = false;
+  win.on('close', () => { closing = true; });
   wc.on('will-prevent-unload', e => {
-    const c = dialog.showMessageBoxSync(win, { type: 'question', message: tr(lang, 'dlg.unsaved'), detail: tr(lang, 'dlg.unsaved.detail'), buttons: [tr(lang, 'dlg.discard'), tr(lang, 'dlg.cancel')], defaultId: 1, cancelId: 1, noLink: true });
-    if (c === 0) e.preventDefault();
+    const wasClosing = closing; closing = false;
+    const c = dialog.showMessageBoxSync(win, { type: 'question', message: tr(lang, 'dlg.unsaved'), detail: tr(lang, 'dlg.unsaved.detail'), buttons: [tr(lang, 'dlg.saveClose'), tr(lang, 'dlg.discard'), tr(lang, 'dlg.cancel')], defaultId: 0, cancelId: 2, noLink: true });
+    if (c === 1) { e.preventDefault(); return; }
+    if (c === 0) askEditorSave().then(ok => { if (ok && win) { if (wasClosing) win.close(); else wc.reload(); } });
   });
   wc.on('did-finish-load', async () => {
     try { const l = await wc.executeJavaScript(`(JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}').lang) || 'ko'`); if (l === 'ko' || l === 'en') { lang = l; buildMenu(); } } catch { }
     if (pendingOpen) { const t = pendingOpen; pendingOpen = null; openTarget(t); }
     // 띄워 보기 시험 (NADO_SMOKE=1): 편집기가 떴는지, 화면에 Node가 없는지 찍고 끝낸다
     if (process.env.NADO_SMOKE) {
-      await new Promise(r => setTimeout(r, 2500));
-      const r = await wc.executeJavaScript(`({ title: document.title, picker: typeof showDirectoryPicker, bridge: Object.keys(window.nadoDesktop || {}).join(','), node: typeof require + '/' + typeof process, open: !!document.getElementById('b-open'), canFolder: typeof canFolder === 'function' && canFolder() })`).catch(e => ({ error: e.message }));
+      await new Promise(r => setTimeout(r, +process.env.NADO_SMOKE_WAIT || 2500));
+      const r = await wc.executeJavaScript(`({ title: document.title, picker: typeof showDirectoryPicker, bridge: Object.keys(window.nadoDesktop || {}).join(','), node: typeof require + '/' + typeof process, open: !!document.getElementById('b-open'), desk: (typeof renderDesktop === 'function' && renderDesktop(), document.getElementById('desk-ver')?.textContent || ''), ver: window.nadoDesktop?.version, dialog: [...document.querySelectorAll('dialog[open]')].map(d => d.innerText.trim().slice(0, 80)).join(' | '), canFolder: typeof canFolder === 'function' && canFolder() })`).catch(e => ({ error: e.message }));
       console.log('NADO_SMOKE ' + JSON.stringify({ ...r, menu: Menu.getApplicationMenu()?.items.map(i => i.label).join('/') }));
       setTimeout(() => app.exit(0), 300);
     }
@@ -163,6 +185,8 @@ function createWindow() {
 }
 
 /* ---------- 시작 ---------- */
+// 개발판은 설치판과 기록·"한 개만 켜기"를 따로 쓴다 (개발판을 켜도 설치판 창에 파일이 넘어가지 않게)
+if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + '-dev');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   // 이미 켜져 있을 때 .ndc를 두 번 누르면 새로 켜지지 않고 지금 창에서 연다

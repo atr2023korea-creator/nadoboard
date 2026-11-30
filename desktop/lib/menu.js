@@ -24,7 +24,7 @@ const I18N = {
     // 대화상자
     'dlg.pick': '작품 폴더 고르기', 'dlg.pickBtn': '이 폴더 쓰기',
     'dlg.unsaved': '저장하지 않은 내용이 있어요.', 'dlg.unsaved.detail': '저장하지 않고 닫으면 고친 내용이 사라져요.',
-    'dlg.discard': '저장 안 하고 닫기', 'dlg.cancel': '취소',
+    'dlg.saveClose': '저장하고 닫기', 'dlg.discard': '저장 안 하고 닫기', 'dlg.cancel': '취소',
     'dlg.missing': '작품 폴더를 찾을 수 없어요:', 'dlg.ok': '확인',
     'dlg.about': '나도보드 {v}\n대한민국의 Jihyun Kim · MIT License\nAI 웹툰 대본·콘티 편집기',
     'dlg.update': '자동 업데이트는 아직 꺼져 있어요.\n새 버전은 나도컷(nadocut.com)에서 받으세요.',
@@ -48,7 +48,7 @@ const I18N = {
     'update': 'Check for updates', 'update.tip': 'Not ready yet. Get new versions from the NadoCut website.',
     'dlg.pick': 'Pick a work folder', 'dlg.pickBtn': 'Use this folder',
     'dlg.unsaved': 'You have unsaved changes.', 'dlg.unsaved.detail': 'If you close without saving, your changes will be lost.',
-    'dlg.discard': 'Close without saving', 'dlg.cancel': 'Cancel',
+    'dlg.saveClose': 'Save and close', 'dlg.discard': 'Close without saving', 'dlg.cancel': 'Cancel',
     'dlg.missing': 'Cannot find the work folder:', 'dlg.ok': 'OK',
     'dlg.about': 'NadoBoard {v}\nJihyun Kim, Republic of Korea · MIT License\nAI webtoon script & storyboard editor',
     'dlg.update': 'Automatic updates are off for now.\nGet new versions from NadoCut (nadocut.com).',

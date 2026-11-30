@@ -127,5 +127,44 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   ok(!/require\(['"](fs|child_process)['"]\)/.test(fs.readFileSync(path.join(DESK, 'preload.js'), 'utf8')), 'preload는 디스크를 직접 만지지 않음 (메인의 지킴이로만)');
   ok(!require(path.join(DESK, 'lib', 'updater')).ENABLED, '자동 업데이트는 아직 꺼 둠');
 
+  /* ---------- 편집기 이음새 (nadoboard.html의 "데스크톱판" 부분) ---------- */
+  // 새 편집기: nadoOpenDir가 있으면 버튼 대신 그 함수로, 바깥 변경은 nadoExternalChange로
+  let opened = null, ext = null, onExt = null;
+  const ctx2 = { ...ctx, nadoDesktop: { ...bridge, onOpen: cb => { onOpen = cb; }, onExternal: cb => { onExt = cb; } } };
+  ctx2.window = ctx2; ctx2.nadoOpenDir = async (h, f) => { opened = [h, f]; return true; }; ctx2.nadoExternalChange = n => { ext = n; };
+  vm.createContext(ctx2);
+  vm.runInContext(fs.readFileSync(path.join(DESK, 'shim.js'), 'utf8'), ctx2);
+  const clicks0 = clicked;
+  onOpen({ id: dir._root, name: '작품', file: ep });
+  ok(opened && opened[0].kind === 'directory' && opened[0].name === '작품' && opened[1] === ep && clicked === clicks0, '새 편집기: 특정 화 열기는 nadoOpenDir로 (버튼 대신 누르기 안 함)');
+  const n4 = []; for await (const [n] of opened[0].entries()) if (/\.ndc$/.test(n)) n4.push(n);
+  ok(n4.length > 1, 'nadoOpenDir에 주는 폴더는 걸러 보이지 않음');
+  onExt([ep]);
+  ok(ext && ext[0] === ep, '바깥 변경을 nadoExternalChange로 넘김');
+  // 약속 지키기: 편집기가 부르는 nadoDesktop.X 는 모두 preload에 있다
+  const preload = fs.readFileSync(path.join(DESK, 'preload.js'), 'utf8');
+  const exposed = new Set([...preload.matchAll(/^\s{2}(\w+):/gm)].map(m => m[1]));
+  const editorFile = process.env.NADO_EDITOR || path.join(ROOT, 'nadoboard.html');
+  const used = [...new Set([...fs.readFileSync(editorFile, 'utf8').matchAll(/nadoDesktop\??\.(\w+)/g)].map(m => m[1]))];
+  const missing = used.filter(k => !exposed.has(k));
+  ok(!missing.length && ['setSaver', 'openDropped', 'showFolder', 'version', 'platform', 'onExternal'].every(k => exposed.has(k)), `편집기가 쓰는 창구가 모두 있음 (${path.basename(editorFile)}: ${used.join(', ') || '없음'})${missing.length ? ' 빠짐: ' + missing : ''}`);
+
+  /* ---------- 바깥 변경 감시 ---------- */
+  const { createWatcher } = require(path.join(DESK, 'lib', 'watch'));
+  let got = [], clock = 1000;
+  const wt = createWatcher(n => got.push(n), { debounce: 30, now: () => clock });
+  wt.markOwn('내가쓴.ndc');
+  for (const n of ['내가쓴.ndc', '.nado-backup', 'x.ndc.nado-tmp', 'assets', '그림.png', '1화.ndc', '1화.ndc', '작품설정.md']) wt.note(n);
+  await new Promise(r => setTimeout(r, 80));
+  ok(got.length === 1 && got[0].join(',') === '1화.ndc,작품설정.md', '바깥 변경: 대본·설정만, 연달아 바뀐 건 한 번에, 내가 쓴 건 뺌');
+  clock += 5000; got = []; wt.note('내가쓴.ndc'); await new Promise(r => setTimeout(r, 80));
+  ok(got.length === 1, '조금 지나면 같은 파일도 바깥 변경으로 봄');
+  got = []; wt.watch(work);
+  await new Promise(r => setTimeout(r, 100));
+  fs.appendFileSync(path.join(work, ep), '\n바깥에서 고침\n');
+  for (let i = 0; i < 40 && !got.length; i++) await new Promise(r => setTimeout(r, 50));
+  ok(got.length && got[0].includes(ep), '실제 폴더 감시: 바깥에서 고친 화를 알림');
+  wt.close();
+
   fs.rmSync(tmp, { recursive: true, force: true });
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });

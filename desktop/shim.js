@@ -89,10 +89,15 @@
     return new DirHandle(r.id, '', r.name);
   };
   D.onOpen(({ id, name, file }) => {
+    // 새 편집기: 그 화를 바로 여는 함수(저장 안 한 내용은 편집기가 묻는다)
+    if (typeof global.nadoOpenDir === 'function') { global.nadoOpenDir(new DirHandle(id, '', name), file || ''); return; }
+    // 예전 편집기: 열기 버튼을 대신 누르고, 다음 폴더 고르기 한 번을 이 폴더로 바꾼다
     pending = { at: Date.now(), handle: new DirHandle(id, '', name, file) };
     const b = document.getElementById('b-open');
     if (b) b.click();
   });
+  // 바깥(커넥터·다른 프로그램)에서 작품 폴더의 파일이 바뀌면 편집기에 알린다 (편집기가 지금 연 파일인지 보고 묻는다)
+  if (D.onExternal) D.onExternal(names => { if (typeof global.nadoExternalChange === 'function') global.nadoExternalChange(names); });
 
   // 화면 언어가 바뀌면 메뉴·대화상자 언어도 바꾼다 (편집기는 설정을 localStorage 'nadoboard-prefs'에 둔다)
   const setItem = Storage.prototype.setItem;

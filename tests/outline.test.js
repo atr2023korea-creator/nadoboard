@@ -61,7 +61,7 @@ setTimeout(async () => {
   ok(st.includes('## 시놉시스\n웹툰 작가를') && run(`parseSetting(serializeSetting()).setting.synopsis`) === run(`setting.synopsis`), '시놉시스 작품 설정 왕복');
   // 영어
   run(`prefs.lang='en'; render(); renderSynDialog();`);
-  ok(w.document.querySelector('#b-syn').textContent === 'Outline from synopsis' && [...w.document.querySelectorAll('#syn-genres .chip')].some(c => c.textContent === 'Horror'), '영어 화면 (버튼·장르)');
+  ok(w.document.querySelector('#b-syn').textContent === 'Synopsis' && [...w.document.querySelectorAll('#syn-genres .chip')].some(c => c.textContent === 'Horror'), '영어 화면 (버튼·장르)');
   run(`doc.scenes = buildSkeleton('kishoten', ['comedy'], 8)`);
   ok(run(`doc.scenes[2].heading`) === 'Ten · Twist' && run(`doc.scenes[2].cuts[0].intent`).includes('Comedy: Twist the expectation'), '영어 뼈대');
   ok(run(`parseSetting(serializeSetting()).setting.synopsis`) === run(`setting.synopsis`) && run(`serializeSetting()`).includes('## Synopsis'), '영어 시놉시스 왕복');

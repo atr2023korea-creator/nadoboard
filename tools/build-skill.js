@@ -1,6 +1,7 @@
 // 나도콘티 스킬 만들기
 // - 장르·구조 지식의 원본은 nadoboard.html 안의 STRUCTURES, GENRES, SCROLL_GUIDE 하나뿐이다.
 //   이 스크립트가 그것을 읽어 skills/nadoconti/references/genres.md 를 만든다 (지식이 두 군데서 어긋나지 않게).
+// - 연출법(DIRECTING)도 같은 방법으로 references/directing.md 로 만든다.
 // - 그다음 claude.ai 에 올릴 수 있는 dist/nadoconti-skill.zip 을 만든다.
 // 실행: node tools/build-skill.js
 'use strict';
@@ -17,8 +18,8 @@ const start = html.indexOf('const STRUCTURES = {');
 const end = html.indexOf('let synGenres');
 if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 STRUCTURES ~ synGenres 구간을 찾지 못했어요');
 const ctx = {};
-vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE; this.A = AUDIENCES;', ctx);
-const { S, G, SG, A } = ctx;
+vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE; this.A = AUDIENCES; this.D = DIRECTING;', ctx);
+const { S, G, SG, A, D } = ctx;
 
 const PHASE = { open: '시작', rise: '전개', peak: '고조', end: '마무리' };
 const out = [
@@ -44,6 +45,28 @@ out.push('', '## 세로 스크롤 공통', SG, '');
 const target = path.join(root, 'skills', 'nadoconti', 'references', 'genres.md');
 fs.writeFileSync(target, out.join('\n'));
 console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 장르 ${Object.keys(G).length}개, 독자층 ${Object.keys(A).length}개, ${out.join('\n').length}자)`);
+
+// 연출법: 따로 시키지 않아도 얼개·컷을 만들 때 늘 따른다
+const byText = {};
+for (const [g, txt] of Object.entries(D.genre)) if (G[g]) (byText[txt] = byText[txt] || []).push(G[g].name.ko);
+const dout = [
+  '# 연출법 (따로 말하지 않아도 지킬 것)',
+  '',
+  '<!-- tools/build-skill.js 가 nadoboard.html 의 DIRECTING 에서 자동으로 만든 파일. 직접 고치지 말 것. 근거 논문은 GENRE-GUIDE.md 4절 -->',
+  '',
+  '얼개·컷을 만들 때 아래를 늘 따른다. 연출 의도 칸에는 느낄 감정과 쓴 장치를 함께 적는다. 사용자가 연출을 물으면 이 원리로 설명한다.',
+  '',
+  '## 구성(목차) 단계', ...D.outline.map(x => '- ' + x),
+  '', '## 화(씬·컷) 단계', ...D.episode.map(x => '- ' + x),
+  '', '## 출력 전 속으로 점검 (결과는 쓰지 않음)', ...D.check.map(x => '- ' + x),
+  '', '## 그림 프롬프트', ...D.cut.map(x => '- ' + x),
+  '', '## 작가가 고르는 연출 장치 (사용자가 이름으로 말하면 그 줄을 꼭 따른다)', ...D.deviceCats.map(c => `- ${c.name.ko}${c.one ? '(하나)' : ''}: ${D.devices.filter(d => d.cat === c.key).map(d => `${d.name.ko}=${d.line}`).join(' / ')}`),
+  '', '## 장르별 (고른 장르의 줄만 본다)', ...Object.entries(byText).map(([t, names]) => '- ' + names.join('·') + ': ' + t),
+  '',
+];
+const dtarget = path.join(root, 'skills', 'nadoconti', 'references', 'directing.md');
+fs.writeFileSync(dtarget, dout.join('\n'));
+console.log(`만들었어요: ${path.relative(root, dtarget)} (${dout.join('\n').length}자)`);
 
 // 이 프로젝트의 Claude Code 에서 바로 쓰도록 .claude/skills/nadoconti 에도 복사한다
 const local = path.join(root, '.claude', 'skills', 'nadoconti');

@@ -2830,6 +2830,175 @@ const GENRES = {
   },
 };
 const SCROLL_GUIDE = '세로 스크롤 공통: 여백은 시간이다. 세로로 긴 칸은 낙하·높이·긴장에 쓴다. 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.';
+// 연출법: Claude가 따로 시키지 않아도 연출을 하도록 요청마다 넣는 짧은 규칙 (원본은 여기 하나, 근거·출처는 GENRE-GUIDE.md 4절)
+// outline=구성(목차) 요청, episode=화(씬·컷) 요청, check=쓰고 나서 속으로 점검, cut=그림 프롬프트 요청, genre=장르 열쇠별 한 줄
+const DIRECTING = {
+  outline: [
+    '화마다 주 장치 하나를 정한다: 서스펜스(무슨 일이 일어날지는 알리고 언제·어떻게는 숨김), 호기심(결과를 먼저 보여 주고 과정을 숨김), 놀람(예고 없이 뒤집음).',
+    '질문을 겹쳐 둔다: 작품 전체의 큰 질문, 부의 질문, 화의 작은 질문. 하나가 풀리면 다른 하나를 연다. 답은 다 주지 않고 단서 조금과 질문 하나를 준다. 독자가 추리할 거리를 남긴다.',
+    '위험을 걸기 전에 인물을 좋아하게 만든다(첫 화 안에 호감 가는 행동 하나). 좋아하는 인물이 위험할 때 긴장이 커진다.',
+    '부마다 판을 뒤집는 사건(반전) 하나 이상. 반전은 목표·관계·장소가 바뀌는 지점에 두고, 앞에 단서를 심어 되돌아보면 맞게 한다.',
+    '끝 훅은 해결이 아니라 미해결: 결정 직전, 새 사실이 드러나는 순간, 위험이 닥친 순간, 사건 한가운데서 끊고 다음 화는 그 순간에서 바로 잇는다.',
+    '큰 사건 화 다음에는 숨 고르는 화(관계·웃음)를 두되, 그 안에도 작은 질문을 남긴다.',
+    '복선은 심을 화와 거둘 화를 짝짓고, 심을 때는 평범한 물건·말처럼 보이게 한다.',
+  ],
+  episode: [
+    '화마다 스크롤을 멈추게 할 결정적 장면 하나를 정해 가장 크게 그린다. 결정적인 것(얼굴·정체·결과)은 아래에 두어 스크롤로 늦게 드러낸다.',
+    '첫 컷은 질문이 생기는 장면(결과 먼저, 이상한 것, 위험)으로. 배경 설명으로 시작하지 않는다. 앞 화 끝 훅이 있으면 그 순간을 구체적으로(문자·화면 글은 내용까지) 이어받는다.',
+    '씬마다 인물이 원하는 것과 막는 것을 둔다. 씬은 실패하거나 더 나빠지며 끝나고, 그 결과가 다음 씬의 목표가 된다. 쉽게 이기는 씬은 없앤다. 씬마다 새 정보를 하나 이상 낸다.',
+    '감정은 이름 대지 않는다. 행동·손·물건·시선·침묵으로 보여 준다. 속마음·나레이션으로 감정이나 상황을 설명하지 않는다.',
+    '씬 안 컷 순서: 도입(어디·누구, 넓게) → 시작 → 끌기 → 절정(한 번) → 여운.',
+    '컷 크기를 바꾼다: 같은 크기 3컷 연속 금지. 클로즈업을 쌓아 조인 뒤 큰 칸으로 터뜨린다. 감정 컷은 얼굴 가까이, 배경 단순하게. 감정이 오를 때는 같은 구도에서 점점 다가간다. 인물의 눈으로 보는 시점 컷으로 독자를 그 자리에 앉힌다.',
+    '칸 전환을 섞는다: 동작→동작만 잇지 말고 반응 컷(인물→인물), 분위기 컷(같은 순간의 다른 부분, 시간이 멈춤), 장면 전환을 쓴다.',
+    '결정적 순간(맞는 순간, 고백의 말)은 때로 생략하고 직전과 직후만 보여 독자가 채우게 한다.',
+    '긴장은 쌓았다 풀기를 번갈아 한다. 늘어지는 곳은 시간을 건너뛰고, 결정적 순간은 칸을 늘려 느리게 한다.',
+    '여백은 시간: 충격 앞과 씬 사이는 길게 비운다. 고조 앞뒤에 대사 없는 침묵 컷을 둔다. 세로로 긴 칸은 낙하·높이·고립.',
+    '대사는 짧게, 한 컷 2줄 안. 효과음은 소리가 이야기를 바꿀 때만(발소리=위험).',
+    '연출 의도 칸에 느낄 감정과 쓴 장치(서스펜스, 생략, 조였다 터뜨리기, 침묵 컷 등)를 함께 적는다.',
+  ],
+  check: [
+    '첫 3컷 안에 질문이 생기는가',
+    '씬마다 원하는 것과 막는 것이 있는가',
+    '감정을 말로 설명한 대사·속마음이 남았는가 (있으면 행동으로 바꾼다)',
+    '같은 크기 컷이 3번 이어지는가, 큰 칸과 침묵 컷이 있는가',
+    '독자가 먼저 떠올릴 뻔한 전개를 하나 이상 비틀었는가',
+    '반전과 사건이 앞의 설정과 맞는가 (개연성)',
+    '마지막 컷이 미해결로 끊기는가 (되도록 결정의 순간과 위협을 두 겹으로)',
+  ],
+  cut: [
+    '숏 크기와 앵글을 반드시 쓴다 (extreme close-up, close-up, medium, full, wide, high/low angle).',
+    '연출 의도의 장치를 구도로 바꾼다: 조이기=tight close-up, 터뜨리기=wide shot, 고립=small figure in large negative space, 서스펜스=threat visible in foreground or background, 생략=show the aftermath.',
+    '감정 컷은 얼굴을 크게, 배경은 단순하게.',
+  ],
+  // 장르별 연출 차이 (장르 열쇠 → 한 줄). 같은 갈래는 같은 문장을 쓴다
+  genre: {},
+};
+{
+  const G = {
+    suspense: '서스펜스 위주(독자가 인물보다 먼저 안다). 짧은 클로즈업을 이어 조이다 큰 칸으로 터뜨린다. 같은 장면을 조금씩 바꿔 되풀이하며 불안을 키우고, 다가오는 소리(효과음)로 위협이 가까워지게 한다. 화 끝은 새 위협.',
+    horror: '보여 주기를 미룬다: 존재는 일부(손·그림자·소리)만. 일상 속 작은 어긋남, 긴 여백 뒤 갑작스러운 큰 컷. 특정 소리와 이미지를 짝지어 되풀이한다.',
+    mystery: '호기심 위주: 결과(사건)를 먼저 보여 준다. 단서는 공정하게 화면에 두되 강조하지 않는다.',
+    romance: '분위기 컷(같은 순간의 다른 부분)과 반응 컷이 중심. 시선·손·두 사람 사이 거리로 관계를 보여 주고, 설렘의 순간은 여백·빛으로 시간을 멈춘다. 화 끝은 엇갈림이나 고백 직전.',
+    adult: '분위기 컷과 반응 컷이 중심. 시선·손·거리로 긴장을 쌓고, 수위는 직접 보여 주기보다 손·옷·빛·생략으로 조절한다. 화 끝은 관계가 한 걸음 바뀌기 직전.',
+    affair: '숨기는 쪽과 눈치채는 쪽의 정보 격차가 중심(독자가 먼저 안다). 반지·휴대폰·문틈 같은 물건과 엇갈린 시선으로 들킬 위기를 쌓고, 수위는 직접 보여 주기보다 닫힌 문·생략으로 조절한다. 화 끝은 들키기 직전이나 들킨 순간.',
+    harem: '여러 인물의 반응 컷을 나란히 놓아 경쟁을 보여 준다. 인물마다 다른 다가오는 방식(색·소품·말투)을 반복해 구분하고, 수위는 암시와 생략으로 조절한다. 화 끝은 새 경쟁자나 선택을 강요받는 순간.',
+    eroticThriller: '끌림과 위험을 한 컷에 겹친다: 가까운 클로즈업 속에 위협의 단서(손에 든 것, 거울 속 모습)를 숨긴다. 상대의 정체는 늦게 드러내고, 수위는 그림자·생략으로 조절한다. 화 끝은 믿던 상대의 다른 얼굴.',
+    sexyComedy: '아슬아슬한 오해→민망함 폭발. 펀치라인 앞에 빈 박자, 결정적 장면은 소품·효과음·다른 인물의 놀란 반응 컷으로 가린다(직접 보여 주지 않음).',
+    action: '동작→동작이 중심. 준비 동작을 끌어 긴장을 쌓고, 타격은 큰 칸이나 생략(결과 컷)으로. 공격 방향은 스크롤 방향(아래)이나 대각선으로, 대치는 위아래(높낮이 앵글)로 놓는다. 가로로 넓은 장면은 쪼갠다. 원근 과장과 속도선, 승패의 대가를 보여 준다.',
+    sports: '경기는 동작→동작, 결정적 순간 직전에 시간을 멈추고 짧은 내면·회상. 관중·동료 반응 컷으로 무게를 싣는다.',
+    world: '세계를 설명하지 않는다: 첫 큰 칸 원경으로 보여 주고, 규칙은 사건과 대가로 드러낸다.',
+    comedy: '기대→배반. 펀치라인 앞에 빈 박자(작은 칸·여백), 정색한 원경 컷, 반복은 세 번째에 비튼다. 배경은 간단히, 독자가 이미 아는 것을 비튼다.',
+    daily: '작은 목표와 작은 장애. 감각(냄새·소리·온기) 클로즈업과 분위기 컷, 느린 리듬.',
+    drama: '감정이 터지는 순간은 대사 없는 클로즈업과 침묵. 상징 소품을 반복해 의미를 쌓는다.',
+  };
+  const map = {
+    suspense: 'thriller noir survival chase psycho', horror: 'horror occult', mystery: 'mystery',
+    romance: 'romance romfan bl', adult: 'adultRomance adultBl', affair: 'affair', harem: 'harem', eroticThriller: 'eroticThriller', sexyComedy: 'sexyComedy',
+    action: 'action sword gun fist power hero martial mecha', sports: 'sports',
+    world: 'fantasy modfan isekai scifi cyberpunk magical historical',
+    comedy: 'comedy byeongmat bamti', daily: 'slice gourmet music school work', drama: 'drama',
+  };
+  for (const [k, keys] of Object.entries(map)) for (const g of keys.split(' ')) DIRECTING.genre[g] = G[k];
+}
+// 요청에 넣을 연출 블록: kind = outline | episode | cut. 고른 장르의 줄만 (같은 문장은 한 번)
+function directingText(kind, genres = []) {
+  const lines = DIRECTING[kind].map(x => `- ${x}`);
+  const gl = [...new Set((genres || []).map(g => DIRECTING.genre[g]).filter(Boolean))];
+  if (kind !== 'cut' && gl.length) lines.push(...gl.map(x => `- 장르: ${x}`));
+  if (kind === 'episode') lines.push(`- 출력 전 속으로 점검(점검 결과는 쓰지 않음): ${DIRECTING.check.join(' / ')}`);
+  return lines.join('\n');
+}
+// 연출 장치 고르기 (버튼용 데이터). 화면은 데스크톱 UI 쪽에서 만든다
+// cat=묶음, stage: outline=구성(스토리 목록) 요청, episode=화 요청, cut=그림 프롬프트 요청에도. one=묶음에서 하나만
+// on=처음부터 켜 둠, genres=이 장르를 고르면 켜 둠, line=골랐을 때 요청에 넣는 한 줄
+DIRECTING.deviceCats = [
+  { key: 'engine', one: true, stage: 'outline', name: { ko: '주 장치', en: 'Main device' }, tip: { ko: '이 이야기(화)를 끌고 가는 힘 하나를 고릅니다', en: 'Pick the one force that drives this story (episode)' } },
+  { key: 'info', stage: 'outline', name: { ko: '정보 다루기', en: 'Handling information' }, tip: { ko: '독자에게 무엇을 언제 알려 줄지 정합니다', en: 'Decide what the reader learns, and when' } },
+  { key: 'ending', one: true, stage: 'outline', name: { ko: '화 끝 끌기', en: 'Episode ending' }, tip: { ko: '다음 화를 누르게 만드는 끝맺음을 하나 고릅니다', en: 'Pick one ending that makes readers tap the next episode' } },
+  { key: 'rhythm', stage: 'episode', name: { ko: '긴장과 리듬', en: 'Tension & rhythm' }, tip: { ko: '긴장을 쌓고 푸는 속도를 정합니다', en: 'Set how tension builds and releases' } },
+  { key: 'camera', stage: 'cut', name: { ko: '카메라', en: 'Camera' }, tip: { ko: '컷을 얼마나 가까이, 어느 높이에서 보여 줄지 정합니다', en: 'Set how close and from what height each panel is shown' } },
+  { key: 'transition', stage: 'episode', name: { ko: '칸 전환', en: 'Panel transitions' }, tip: { ko: '컷과 컷을 어떻게 이을지 정합니다', en: 'Set how one panel leads to the next' } },
+  { key: 'scroll', stage: 'episode', name: { ko: '세로 스크롤·여백', en: 'Vertical scroll & space' }, tip: { ko: '스크롤과 빈 공간으로 시간과 숨을 조절합니다', en: 'Control time and breath with scrolling and empty space' } },
+  { key: 'emotion', stage: 'episode', name: { ko: '감정 표현', en: 'Showing emotion' }, tip: { ko: '감정을 말 대신 무엇으로 보여 줄지 정합니다', en: 'Choose what shows emotion instead of words' } },
+  { key: 'sound', stage: 'episode', name: { ko: '소리·글자', en: 'Sound & text' }, tip: { ko: '효과음과 대사의 양과 쓰임을 정합니다', en: 'Set how much and how sound effects and dialogue are used' } },
+];
+DIRECTING.devices = [
+  // 주 장치 (하나)
+  { cat: 'engine', key: 'suspense', name: { ko: '서스펜스', en: 'Suspense' }, tip: { ko: '무슨 일이 일어날지 먼저 알리고, 언제·어떻게는 숨깁니다', en: 'Reveal what will happen first, but hide when and how' }, line: '주 장치 서스펜스: 위험을 독자에게 먼저 알리고 언제·어떻게는 숨긴다', genres: ['thriller', 'noir', 'survival', 'chase', 'psycho', 'horror', 'occult', 'eroticThriller'] },
+  { cat: 'engine', key: 'curiosity', name: { ko: '호기심', en: 'Curiosity' }, tip: { ko: '결과를 먼저 보여 주고, 왜 그렇게 됐는지는 숨깁니다', en: 'Show the outcome first and hide why it happened' }, line: '주 장치 호기심: 결과를 먼저 보여 주고 과정을 숨긴다', genres: ['mystery', 'fantasy', 'modfan', 'isekai', 'scifi', 'cyberpunk'] },
+  { cat: 'engine', key: 'surprise', name: { ko: '놀람·반전', en: 'Surprise & twist' }, tip: { ko: '예고 없이 판을 뒤집습니다. 앞에 단서를 심어 둡니다', en: 'Flip the situation without warning, with clues planted earlier' }, line: '주 장치 놀람: 예고 없이 뒤집되, 되돌아보면 맞는 단서를 앞에 심는다', genres: ['comedy', 'byeongmat', 'bamti', 'sexyComedy', 'affair'] },
+  { cat: 'engine', key: 'empathy', name: { ko: '공감·몰입', en: 'Empathy & immersion' }, tip: { ko: '인물의 눈으로 보게 해 독자가 그 자리에 서게 합니다', en: 'Let readers see through the character’s eyes and stand in their place' }, line: '주 장치 공감: 인물의 시점과 작은 욕구로 독자가 그 자리에 서게 한다', on: true },
+  // 정보 다루기
+  { cat: 'info', key: 'outcomeFirst', name: { ko: '결과 먼저', en: 'Outcome first' }, tip: { ko: '사건의 끝 장면으로 시작합니다', en: 'Open with the end of the event' }, line: '결과 장면으로 시작하고 거꾸로 따라간다', genres: ['mystery'] },
+  { cat: 'info', key: 'readerKnows', name: { ko: '독자만 안다', en: 'Only the reader knows' }, tip: { ko: '인물은 모르는 위험을 독자에게 먼저 보여 줍니다', en: 'Show the reader a danger the character doesn’t know about' }, line: '인물은 모르는 위험을 독자에게 먼저 보여 준다', genres: ['thriller', 'horror', 'affair'] },
+  { cat: 'info', key: 'lateReveal', name: { ko: '늦게 드러내기', en: 'Late reveal' }, tip: { ko: '얼굴·정체·결과를 스크롤 아래에 두어 늦게 보여 줍니다', en: 'Place faces, identities and outcomes low in the scroll so they appear late' }, line: '얼굴·정체·결과는 늦게, 스크롤 아래에서 드러낸다', on: true },
+  { cat: 'info', key: 'layerQuestions', name: { ko: '질문 겹치기', en: 'Layered questions' }, tip: { ko: '큰 질문·중간 질문·작은 질문을 겹쳐, 하나가 풀리면 다른 하나를 엽니다', en: 'Layer big, medium and small questions; when one is answered, open another' }, line: '작품·부·화의 질문을 겹쳐 하나가 풀리면 다른 하나를 연다', on: true },
+  { cat: 'info', key: 'plant', name: { ko: '복선 심기', en: 'Plant foreshadowing' }, tip: { ko: '평범한 물건이나 말처럼 보이게 심습니다', en: 'Plant it so it looks like an ordinary object or line' }, line: '복선은 평범한 물건·말처럼 심고 거둘 화를 정해 둔다', on: true },
+  { cat: 'info', key: 'payoff', name: { ko: '복선 거두기', en: 'Pay off foreshadowing' }, tip: { ko: '앞에 심은 것을 되돌아보면 맞게 회수합니다', en: 'Pay off what was planted so it fits in hindsight' }, line: '앞에 심은 복선을 거두는 장면을 둔다' },
+  { cat: 'info', key: 'puzzle', name: { ko: '추리 거리', en: 'Clues to puzzle over' }, tip: { ko: '단서는 흘리고 답은 미룹니다', en: 'Drop clues and hold back the answer' }, line: '단서는 공정하게 흘리고 답은 미룬다', genres: ['mystery', 'psycho'] },
+  // 화 끝 끌기 (하나)
+  { cat: 'ending', key: 'endDecision', name: { ko: '결정 직전', en: 'Right before a decision' }, tip: { ko: '선택의 순간에 끊습니다', en: 'Cut at the moment of choice' }, line: '화 끝: 결정 직전에 끊는다', genres: ['drama', 'romance', 'romfan', 'bl', 'adultRomance', 'adultBl', 'school'] },
+  { cat: 'ending', key: 'endReveal', name: { ko: '새 사실', en: 'New revelation' }, tip: { ko: '숨겨진 것이 드러나는 순간에 끊습니다', en: 'Cut as something hidden comes to light' }, line: '화 끝: 숨겨진 사실이 드러나는 순간에 끊는다', genres: ['mystery', 'affair', 'eroticThriller', 'fantasy', 'modfan', 'isekai'] },
+  { cat: 'ending', key: 'endDanger', name: { ko: '위험이 닥침', en: 'Danger arrives' }, tip: { ko: '위협이 눈앞에 온 순간에 끊습니다', en: 'Cut as the threat is right in front of them' }, line: '화 끝: 위협이 눈앞에 온 순간에 끊는다', genres: ['thriller', 'horror', 'survival', 'action', 'martial', 'chase'] },
+  { cat: 'ending', key: 'endDouble', name: { ko: '두 겹', en: 'Double hook' }, tip: { ko: '결정의 순간과 위협을 함께 겁니다', en: 'Hang a decision and a threat at the same time' }, line: '화 끝: 결정의 순간과 위협을 두 겹으로 건다', on: true },
+  { cat: 'ending', key: 'endContinue', name: { ko: '바로 잇기', en: 'Pick up right away' }, tip: { ko: '사건 한가운데서 끊고, 다음 화는 그 순간에서 시작합니다', en: 'Cut mid-event and start the next episode at that very moment' }, line: '화 끝: 사건 한가운데서 끊고 다음 화는 그 순간에서 잇는다' },
+  // 긴장과 리듬
+  { cat: 'rhythm', key: 'squeeze', name: { ko: '조였다 터뜨리기', en: 'Squeeze then burst' }, tip: { ko: '작은 클로즈업을 쌓은 뒤 큰 칸으로 터뜨립니다', en: 'Stack small close-ups, then burst into a big panel' }, line: '작은 클로즈업을 쌓다가 큰 칸으로 터뜨린다', on: true },
+  { cat: 'rhythm', key: 'breathe', name: { ko: '쌓고 풀기', en: 'Build and release' }, tip: { ko: '긴장 뒤에 숨 고르는 컷이나 화를 둡니다', en: 'Follow tension with a panel or episode to catch breath' }, line: '긴장 뒤에 숨 고르는 컷(화)을 둔다', on: true },
+  { cat: 'rhythm', key: 'timeSkip', name: { ko: '시간 건너뛰기', en: 'Time skip' }, tip: { ko: '늘어지는 부분은 칸 사이에서 생략합니다', en: 'Skip dull stretches between panels' }, line: '늘어지는 부분은 칸 사이에서 건너뛴다', genres: ['slice', 'work', 'gourmet'] },
+  { cat: 'rhythm', key: 'slowMo', name: { ko: '느리게 늘리기', en: 'Slow motion' }, tip: { ko: '결정적 순간을 여러 컷으로 나눠 길게 보여 줍니다', en: 'Split the key moment into several panels to stretch it' }, line: '결정적 순간은 여러 컷으로 나눠 느리게', genres: ['romance', 'romfan', 'bl', 'sports', 'adultRomance', 'adultBl'] },
+  { cat: 'rhythm', key: 'repeatVary', name: { ko: '반복과 변형', en: 'Repeat with variation' }, tip: { ko: '같은 장면을 조금씩 바꿔 되풀이합니다', en: 'Repeat a scene with small changes each time' }, line: '같은 장면을 조금씩 바꿔 되풀이해 불안(웃음)을 키운다', genres: ['horror', 'thriller', 'comedy'] },
+  { cat: 'rhythm', key: 'deadline', name: { ko: '시한', en: 'Ticking clock' }, tip: { ko: '마감 시간을 걸어 쫓기게 합니다', en: 'Set a deadline so the characters are racing time' }, line: '마감 시간을 걸어 쫓기게 한다', genres: ['thriller', 'survival', 'chase', 'sports'] },
+  // 카메라
+  { cat: 'camera', key: 'closeUp', name: { ko: '클로즈업', en: 'Close-up' }, tip: { ko: '감정 컷은 얼굴을 크게, 배경은 단순하게', en: 'For emotional panels: big face, simple background' }, line: '감정 컷은 얼굴 클로즈업, 배경 단순', on: true },
+  { cat: 'camera', key: 'wide', name: { ko: '원경', en: 'Wide shot' }, tip: { ko: '장소와 고립감을 넓게 보여 줍니다', en: 'Show the place and isolation from afar' }, line: '씬 첫 컷과 고립은 원경으로', on: true },
+  { cat: 'camera', key: 'pushIn', name: { ko: '점점 다가가기', en: 'Push in' }, tip: { ko: '같은 구도에서 컷마다 더 가까이 갑니다', en: 'Keep the framing and move closer each panel' }, line: '감정이 오를 때 같은 구도에서 점점 다가간다', genres: ['drama', 'psycho', 'romance'] },
+  { cat: 'camera', key: 'pov', name: { ko: '시점 컷', en: 'POV shot' }, tip: { ko: '인물의 눈으로 본 화면을 보여 줍니다', en: 'Show what the character sees through their eyes' }, line: '인물의 눈으로 본 시점 컷을 쓴다', genres: ['horror', 'thriller', 'romance'] },
+  { cat: 'camera', key: 'angle', name: { ko: '높이 보기·낮게 보기', en: 'High & low angles' }, tip: { ko: '위에서 보면 작고 약하게, 아래에서 보면 크고 위압적으로', en: 'From above looks small and weak; from below, big and overpowering' }, line: '부감은 약함, 앙각은 위압. 대치는 위아래로 놓는다', genres: ['action', 'hero', 'power', 'martial', 'mecha'] },
+  { cat: 'camera', key: 'dutch', name: { ko: '기울어진 구도', en: 'Dutch angle' }, tip: { ko: '화면을 기울여 불안과 혼란을 줍니다', en: 'Tilt the frame for unease and confusion' }, line: '불안한 순간은 기울어진 구도', genres: ['psycho', 'horror', 'noir'] },
+  // 칸 전환
+  { cat: 'transition', key: 'actionCut', name: { ko: '동작 잇기', en: 'Action to action' }, tip: { ko: '한 동작에서 다음 동작으로 바로 잇습니다', en: 'Go straight from one action to the next' }, line: '동작→동작으로 빠르게 잇는다', genres: ['action', 'sword', 'gun', 'fist', 'power', 'hero', 'martial', 'sports', 'chase'] },
+  { cat: 'transition', key: 'reaction', name: { ko: '반응 컷', en: 'Reaction shot' }, tip: { ko: '말하는 사람 대신 듣는 사람을 보여 줍니다', en: 'Show the listener instead of the speaker' }, line: '중요한 말 뒤에는 듣는 사람의 반응 컷', on: true },
+  { cat: 'transition', key: 'mood', name: { ko: '분위기 컷', en: 'Mood panel' }, tip: { ko: '같은 순간의 다른 곳을 보여 줘 시간을 멈춥니다', en: 'Show other parts of the same moment to freeze time' }, line: '같은 순간의 다른 부분(풍경·소품)으로 시간을 멈춘다', genres: ['romance', 'romfan', 'bl', 'slice', 'drama', 'adultRomance', 'adultBl'] },
+  { cat: 'transition', key: 'sceneCut', name: { ko: '장면 전환', en: 'Scene change' }, tip: { ko: '장소나 시간을 바꿔 이야기를 옮깁니다', en: 'Move the story by changing place or time' }, line: '장소·시간을 바꿀 때는 넓은 첫 컷으로 알린다' },
+  { cat: 'transition', key: 'ellipsis', name: { ko: '생략', en: 'Ellipsis' }, tip: { ko: '결정적 순간은 빼고 직전과 직후만 보여 줍니다', en: 'Leave out the key moment; show only just before and after' }, line: '결정적 순간은 생략하고 직전·직후만 보인다', genres: ['adultRomance', 'adultBl', 'affair', 'harem', 'eroticThriller', 'sexyComedy', 'noir'] },
+  // 세로 스크롤·여백
+  { cat: 'scroll', key: 'longGap', name: { ko: '긴 여백', en: 'Long gap' }, tip: { ko: '충격 직전이나 씬 사이를 길게 비웁니다', en: 'Leave long empty space before a shock or between scenes' }, line: '충격 앞과 씬 사이는 길게 비운다', on: true },
+  { cat: 'scroll', key: 'tallPanel', name: { ko: '세로로 긴 칸', en: 'Tall panel' }, tip: { ko: '낙하·높이·고립을 길게 보여 줍니다', en: 'Show falling, height or isolation in a tall panel' }, line: '낙하·높이·고립은 세로로 긴 칸', genres: ['action', 'fantasy', 'horror'] },
+  { cat: 'scroll', key: 'silence', name: { ko: '침묵 컷', en: 'Silent panel' }, tip: { ko: '대사 없는 컷을 고조 앞뒤에 둡니다', en: 'Place panels without dialogue around the climax' }, line: '고조 앞뒤에 대사 없는 침묵 컷', on: true },
+  { cat: 'scroll', key: 'keyScene', name: { ko: '결정적 장면 크게', en: 'Big key scene' }, tip: { ko: '화마다 하나, 스크롤을 멈추게 할 장면을 가장 크게 그립니다', en: 'Once per episode, draw the scene that stops the scroll as the biggest panel' }, line: '화마다 결정적 장면 하나를 가장 크게', on: true },
+  { cat: 'scroll', key: 'soundFirst', name: { ko: '소리 먼저', en: 'Sound first' }, tip: { ko: '다음 장면의 대사나 소리를 앞 컷에 먼저 깝니다', en: 'Lay the next scene’s line or sound over the previous panel' }, line: '다음 장면의 대사·소리를 앞 컷에 먼저 깐다' },
+  // 감정 표현
+  { cat: 'emotion', key: 'showDontTell', name: { ko: '행동으로 보여 주기', en: 'Show, don’t tell' }, tip: { ko: '손·물건·시선으로 감정을 전하고 말로 설명하지 않습니다', en: 'Convey emotion through hands, objects and gaze, not explanation' }, line: '감정은 손·물건·시선으로, 말로 설명하지 않는다', on: true },
+  { cat: 'emotion', key: 'symbol', name: { ko: '상징 소품', en: 'Symbolic prop' }, tip: { ko: '같은 물건을 되풀이해 의미를 쌓습니다', en: 'Repeat the same object to build meaning' }, line: '상징 소품 하나를 되풀이해 의미를 쌓는다', genres: ['drama', 'slice', 'romance'] },
+  { cat: 'emotion', key: 'distance', name: { ko: '거리로 관계', en: 'Distance as relationship' }, tip: { ko: '두 사람 사이의 거리로 마음을 보여 줍니다', en: 'Show feelings through the distance between two people' }, line: '두 사람 사이 거리의 변화로 관계를 보여 준다', genres: ['romance', 'romfan', 'bl', 'adultRomance', 'adultBl', 'harem', 'drama'] },
+  { cat: 'emotion', key: 'lightColor', name: { ko: '빛과 색', en: 'Light & color' }, tip: { ko: '감정에 따라 빛과 색을 바꿉니다', en: 'Change light and color with the emotion' }, line: '감정에 따라 빛과 색을 바꾼다', genres: ['drama', 'horror', 'fantasy'] },
+  // 소리·글자
+  { cat: 'sound', key: 'sfx', name: { ko: '효과음 강조', en: 'Emphasized SFX' }, tip: { ko: '소리가 이야기를 바꿀 때만 크게 씁니다', en: 'Use big sound effects only when the sound changes the story' }, line: '효과음은 이야기를 바꾸는 소리만 크게', genres: ['action', 'comedy', 'byeongmat'] },
+  { cat: 'sound', key: 'approach', name: { ko: '다가오는 소리', en: 'Approaching sound' }, tip: { ko: '발소리 등으로 위협이 가까워지는 느낌을 줍니다', en: 'Use footsteps and the like to make a threat feel closer' }, line: '다가오는 소리로 위협이 가까워지게 한다', genres: ['horror', 'thriller', 'occult'] },
+  { cat: 'sound', key: 'offscreen', name: { ko: '칸 밖 소리', en: 'Off-panel sound' }, tip: { ko: '소리는 화면 밖에서, 듣는 사람의 반응만 보여 줍니다', en: 'Keep the sound off-panel and show only the listener’s reaction' }, line: '소리는 칸 밖, 듣는 사람의 반응만 보인다', genres: ['horror', 'affair'] },
+  { cat: 'sound', key: 'fewWords', name: { ko: '대사 줄이기', en: 'Fewer words' }, tip: { ko: '한 컷에 대사 2줄 안으로 줄입니다', en: 'Keep each panel to two lines of dialogue or fewer' }, line: '대사는 한 컷 2줄 안', on: true },
+];
+// 장르를 고르면 처음 켜 둘 장치 열쇠 (on + 장르 기본). 하나만 고르는 묶음은 장르 것을 우선, 없으면 on
+function defaultDevices(genres = []) {
+  const out = [];
+  for (const c of DIRECTING.deviceCats) {
+    const ds = DIRECTING.devices.filter(d => d.cat === c.key);
+    const byG = ds.filter(d => d.genres && d.genres.some(g => genres.includes(g)));
+    const pick = c.one ? [byG[0] || ds.find(d => d.on)].filter(Boolean) : ds.filter(d => d.on || byG.includes(d));
+    out.push(...pick.map(d => d.key));
+  }
+  return out;
+}
+// 고른 장치를 요청에 넣을 블록. stage: outline(구성) | episode(화) | cut(그림). 구성은 구성 묶음만, 화는 전부, 그림은 카메라만
+function devicesText(keys = [], stage = 'episode') {
+  const cats = Object.fromEntries(DIRECTING.deviceCats.map(c => [c.key, c]));
+  const ok = d => stage === 'episode' || (stage === 'outline' ? cats[d.cat].stage === 'outline' : cats[d.cat].stage === 'cut');
+  const lines = DIRECTING.devices.filter(d => keys.includes(d.key) && ok(d)).map(d => `- ${d.line}`);
+  return lines.length ? `\n## 이번에 꼭 쓸 연출 장치 (작가가 고름)\n${lines.join('\n')}\n` : '';
+}
+// 작가가 고른 연출 장치 열쇠 (화면에서 채움). 비어 있으면 기본 규칙(DIRECTING)만 보낸다
+let synDevices = [];
 // 독자층: 장르와 따로 고른다 (일본의 소년·소녀·청년·여성 구분). 이야기 갈래가 아니라 누구를 위한 작품인지
 const AUDIENCES = {
   kids: {
@@ -2945,8 +3114,9 @@ ${beats}
 ## 장르 지식
 ${gtxt}
 ${audienceText()}${mediumText()}${refDirBlock(synGenres)}
-## 웹툰 연출
+## 웹툰 연출 (따로 말하지 않아도 지킬 것)
 ${SCROLL_GUIDE}
+${directingText('episode', genres)}${devicesText(synDevices, 'episode')}
 ${s.style.trim() ? `\n## 그림체\n${s.style.trim()}\n` : ''}${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}${opts.context ? `\n## 전체 구성에서 이 화의 위치 (반드시 이어지게)\n${opts.context}\n` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}
@@ -3039,8 +3209,9 @@ ${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}: ${b.p.ko}`).join('\n'
 ## 장르 지식
 ${gtxt}
 ${audienceText()}${mediumText()}
-## 웹툰 연재
+## 웹툰 연재 연출 (따로 말하지 않아도 지킬 것)
 ${SCROLL_GUIDE}
+${directingText('outline', genres)}${devicesText(synDevices, 'outline')}
 ${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}
@@ -3380,6 +3551,8 @@ function buildCutPrompt(cut, imgs) {
     '- 장면이 본체. 연출 의도는 조명·색감·구도·표정으로 바꾼다.',
     '- 대사와 효과음은 그림에 글자로 넣지 않는다 (말풍선 없음). 표정과 몸짓에만 반영한다.',
     '- 등장인물 외모와 그림체를 지킨다.',
+    directingText('cut'),
+    devicesText(synDevices, 'cut').trim(),
     imgs.length ? `- 첨부 그림: ${imgs.map((x, i) => `${i + 1}번 ${x.what}`).join(', ')}` : '',
     s.style.trim() ? `\n그림체: ${oneLine(s.style)}` : '',
     chars.length ? `\n등장인물:\n${chars.join('\n')}` : '',

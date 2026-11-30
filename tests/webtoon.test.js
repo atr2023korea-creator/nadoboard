@@ -27,7 +27,14 @@ ok(pub.episodeTitles('### 1화 · 빈 원고\n### Ep. 2 · Next').toString() ===
   const a = p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'adult-work', { rating: '19세' });
   const cat2 = fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'catalog.js'), 'utf8');
   ok(a.rating === '19' && !cat2.includes('"adult-work"') && cat2.includes('"test-work"') && w.rating === 'all', '19세 작품은 catalog.js(독자 목록)에 안 들어감, 기본 등급 all');
-  ok(p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'adult-work').rating === '19', '등급은 다음 게시 때도 유지');
+  // 등급의 원본은 작품설정.md 머리말 rating: (없으면 all, "19+"·"15세"·"전체"도 받음)
+  const src2 = path.join(tmp, '작품');
+  fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), src2, { recursive: true });
+  const setP = path.join(src2, '작품설정.md');
+  fs.writeFileSync(setP, fs.readFileSync(setP, 'utf8').replace('lang: ko', 'lang: ko\nrating: 19+'));
+  ok(p2.publish(src2, 'adult-work').rating === '19', '작품설정.md 머리말 rating: 19+ → 19');
+  fs.writeFileSync(setP, fs.readFileSync(setP, 'utf8').replace('rating: 19+', '등급: 15세'));
+  ok(p2.publish(src2, 'adult-work').rating === '15' && p2.rating('전체') === 'all', '등급: 15세 → 15, 전체 → all');
   let badR = false; try { p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'adult-work', { rating: '18' }); } catch { badR = true; }
   ok(badR, '등급은 all·12·15·19만');
   fs.rmSync(tmp, { recursive: true, force: true });

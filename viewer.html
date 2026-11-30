@@ -31,6 +31,10 @@ button:disabled{opacity:.4;cursor:default}
 header.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-left));background:rgba(15,16,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--soft)}
 header.bar .title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.bar select{max-width:42vw}
+.rating{flex:none;min-width:26px;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:700;text-align:center;color:#fff;background:#2e9e5b}
+.rating.r12{background:#2f7fd8}.rating.r15{background:#e0a100;color:#111}.rating.r19{background:#d9363e}
+.ep-head .ep-19{margin:10px auto 0;max-width:520px;padding:8px 12px;border:2px solid #d9363e;border-radius:8px;font-size:12px;line-height:1.5;text-align:left}
+.ep-head .ep-19 b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;background:#d9363e;color:#fff}
 @media (max-width:560px){header.bar{flex-wrap:wrap;gap:6px}header.bar .title{flex-basis:100%}header.bar button,header.bar select{padding:5px 9px;font-size:13px;min-height:34px}}
 
 /* 처음 화면 (열기) */
@@ -180,6 +184,7 @@ body.auto-run header.bar{transform:translateY(-100%)}
 <body>
 <header class="bar">
   <span class="title" id="w-title" data-i18n="app.name"></span>
+  <span id="w-rating" class="rating" hidden tabindex="0"></span>
   <select id="ep-sel" hidden data-tip-key="tip.ep" aria-label=""></select>
   <button id="b-save" class="primary" hidden data-i18n="btn.save" data-tip-key="tip.save"></button>
   <button id="b-undo" class="edit-only" disabled data-i18n="btn.undo" data-tip-key="tip.undo"></button>
@@ -283,6 +288,10 @@ body.auto-run header.bar{transform:translateY(-100%)}
 const I18N = {
   ko: {
     'app.name': '나도 웹툰 뷰어',
+    'rating.all': '전체', 'rating.12': '12', 'rating.15': '15', 'rating.19': '19',
+    'tip.rating': '작품 등급: {r}\n작품설정.md 머리말의 rating 값이에요(작품에 하나, 없으면 전체). 바꾸려면 편집기에서 고치세요.',
+    'ep.notice19': '이 정보내용은 청소년유해매체물로서 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 및 「청소년 보호법」에 따라 19세 미만의 청소년이 이용할 수 없습니다.',
+    'ep.notice19Preview': '독자 화면의 19세 표시 미리보기',
     'btn.open': '열기', 'btn.prefs': '설정', 'btn.close': '닫기', 'btn.cancel': '취소',
     'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
     'btn.prev': '← 이전 화', 'btn.next': '다음 화 →', 'btn.top': '맨 위로',
@@ -406,6 +415,10 @@ const I18N = {
   },
   en: {
     'app.name': 'Nado Webtoon Viewer',
+    'rating.all': 'All', 'rating.12': '12', 'rating.15': '15', 'rating.19': '19',
+    'tip.rating': 'Work rating: {r}\nThe rating value in the front matter of 작품설정.md (one per work; All if missing). Change it in the editor.',
+    'ep.notice19': 'This content is harmful to minors and, under Korean law (the Information and Communications Network Act and the Youth Protection Act), may not be viewed by anyone under 19.',
+    'ep.notice19Preview': 'Preview of the 19+ notice readers will see',
     'btn.open': 'Open', 'btn.prefs': 'Settings', 'btn.close': 'Close', 'btn.cancel': 'Cancel',
     'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
     'btn.prev': '← Previous', 'btn.next': 'Next →', 'btn.top': 'Back to top',
@@ -553,7 +566,7 @@ function applyI18n() {
   for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
   for (const e of document.querySelectorAll('[data-tip-key]')) { e.dataset.tip = t(e.dataset.tipKey); if (!e.textContent.trim() || e.tagName === 'SELECT') e.setAttribute('aria-label', e.dataset.tip.split('\n')[0]); }
   document.title = work ? `${work.title} · ${t('app.name')}` : t('app.name');
-  if (work) { $('#w-title').textContent = work.title || t('app.name'); fillEpSel(); renderEp(); }
+  if (work) { $('#w-title').textContent = work.title || t('app.name'); showRating(); fillEpSel(); renderEp(); }
   autoUi();
 }
 let toastTimer = 0;
@@ -584,6 +597,19 @@ function frontMatter(text) {
     meta[m[1]] = String(v);
   }
   return { meta, body: text.slice(fm[0].length) };
+}
+// 작품 연령 등급: 작품설정.md 머리말 rating: all|12|15|19 (작품에 하나, 없으면 all, 등급:도 읽음. NDC-SPEC)
+function ratingOf(settingText) {
+  const fm = /^---\n([\s\S]*?)\n---/.exec(settingText || '');
+  const m = fm && /^(?:rating|등급)\s*:\s*"?([^"\s]+)/m.exec(fm[1]);
+  const v = m ? m[1].toLowerCase() : '';
+  return ['12', '15', '19'].includes(v) ? v : 'all';
+}
+function showRating() {
+  const b = $('#w-rating'); b.hidden = !work; if (!work) return;
+  const r = work.rating || 'all';
+  b.className = 'rating r' + r; b.textContent = t('rating.' + r);
+  b.dataset.tip = t('tip.rating', { r: t('rating.' + r) }); b.setAttribute('aria-label', b.dataset.tip.split('\n')[0]);
 }
 function unescBody(lines) {
   lines = [...lines];
@@ -714,7 +740,8 @@ async function openFiles(map) {
   if (!title && settingText) title = frontMatter(settingText)?.meta.title || '';
   for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u);
   urls.clear();
-  work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map, dir: null };
+  work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map, dir: null, rating: ratingOf(settingText) };
+  showRating();
   updateSaveBtn();
   $('#start').hidden = true; $('#strip').hidden = false; $('#b-edit').hidden = false; $('#b-auto').hidden = false; $('#ep-sel').hidden = eps.length < 2;
   $('#w-title').textContent = work.title;
@@ -1377,7 +1404,8 @@ function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: '
 function renderEp() {
   const e = work.eps[cur], d = e.doc, strip = $('#strip');
   const n = e.doc.episode || cur + 1;
-  strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title)));
+  strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title),
+    work.rating === '19' ? el('div', { class: 'ep-19', 'data-tip': t('ep.notice19Preview'), tabIndex: 0 }, el('b', {}, '19'), t('ep.notice19')) : ''));
   d.scenes.forEach((s, si) => {
     const label = el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : ''));
     if (s.h >= 0) label.append(navBtn('btn.editHeading', 'tip.editHeading', () => editHeading(si), 'small head-edit'));

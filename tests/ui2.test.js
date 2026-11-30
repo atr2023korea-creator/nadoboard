@@ -92,6 +92,13 @@ w.addEventListener('error', e => errors.push(e.message));
   $('#insp-close').click();
   ok($('#insp').hidden && run('prefs.insp') === false, '패널 닫기 (기억)');
 
+  // 6-3. 태블릿판: 보내기 버튼은 nadoTablet.share 가 있을 때만, 설정 줄 이름, 터치 기기 붙여넣기 문구
+  ok($('#b-share').hidden && $('#b-share').dataset.tip.startsWith('보내기\n'), '[보내기]는 태블릿판에서만 보임 (말풍선)');
+  run(`window.nadoDesktop = { version: '0.1.0', platform: 'android', tablet: true }; renderDesktop();`);
+  ok($('#desk-h').textContent === '태블릿판' && $('#desk-folder').dataset.tip.includes('문서/NadoBoard'), '설정의 앱 줄: 태블릿판, 폴더 말풍선도 태블릿 문구');
+  ok(run("t('ref.hint')").includes('길게 눌러 붙여넣기') && !run("t('ref.hint')").includes('Ctrl+V'), '터치 기기에서는 (Ctrl+V) 대신 길게 눌러 붙여넣기');
+  run(`window.nadoDesktop = undefined;`);
+
   // 6-1. 성인 라벨: 맨 앞, 다른 장르와 함께(3개 제한에 안 셈), 고르면 등급 19, 라벨 없으면 수위 안내
   run(`openSyn(false)`); await wait();
   const chips = $$('#syn-genres .chip');

@@ -1,6 +1,6 @@
 # 나도컷(nadocut.com) 연결·배포 계획
 
-> 2026-11-30 정리, 같은 날 사용자 승인("응, 올려줘")으로 **배포함**: 저장소 atr2023korea-creator/nadocut 생성·push(main), Pages = main/(root)·사용자 도메인 nadocut.com, 카페24 DNS에 A @ 185.199.108.153 + CNAME www → atr2023korea-creator.github.io. http://nadocut.com 열림 확인. **남은 일: 인증서 나오면 Enforce HTTPS 켜기.**
+> 2026-11-30 정리, 같은 날 사용자 승인("응, 올려줘")으로 **배포함**: 저장소 atr2023korea-creator/nadocut 생성·push(main), Pages = main/(root)·사용자 도메인 nadocut.com, 카페24 DNS에 A @ 185.199.108.153 + CNAME www → atr2023korea-creator.github.io. https://nadocut.com 열림 확인, 같은 날 인증서가 나와 **Enforce HTTPS 켬** (www → nadocut.com 301).
 > 다시 올릴 때: 고침 → 커밋 → `node nadocut/build.js` → dist/nadocut 내용을 nadocut 저장소 main에 커밋·push (사용자에게 묻고).
 > 산 도메인: **nadocut.com만** (.kr은 안 삼), **카페24**에서 삼 (2026-11-30 확인).
 

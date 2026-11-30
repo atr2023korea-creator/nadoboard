@@ -22,7 +22,7 @@ const png = name => new Blob([name], { type: 'image/png' });
 
   // 1. 눈에 띄는 버튼
   const top = $('#b-sheet');
-  ok(top && top.textContent === '🧍 캐릭터 시트 넣기' && top.dataset.tip.startsWith('캐릭터 시트 넣기\n') && top.closest('.meta'), '작품 설정 옆에 [🧍 캐릭터 시트 넣기] 버튼과 말풍선');
+  ok(top && top.textContent === '🧍 캐릭터 시트 넣기' && top.dataset.tip.startsWith('캐릭터 시트 넣기\n') && top.closest('#setting'), '작품 설정의 캐릭터 칸에 [🧍 캐릭터 시트 넣기] 버튼과 말풍선');
 
   // 2. 그림 하나 → 새 캐릭터 두 명 (한 장에 여러 인물)
   w.__sheetBlob = png('both');

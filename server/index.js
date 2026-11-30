@@ -1,0 +1,53 @@
+// 로컬 실행: node server/index.js   →  http://localhost:8787
+// 비밀 값은 server/.env 에서 읽는다 (저장소에 올리지 않음). ANTHROPIC_API_KEY가 없으면 모의 AI로 돈다.
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { createApp } = require('./core');
+const { createStore } = require('./store');
+
+function loadEnv(file) {
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+
+// Node http ↔ 웹 표준 Request/Response
+function toNodeHandler(handle, base) {
+  return async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const hasBody = !['GET', 'HEAD'].includes(req.method);
+    const r = await handle(new Request(base + req.url, { method: req.method, headers: req.headers, body: hasBody ? Buffer.concat(chunks) : undefined }));
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    res.end(Buffer.from(await r.arrayBuffer()));
+  };
+}
+
+function start({ port = 8787, dev = true, store = createStore(), providers } = {}) {
+  if (!providers) {
+    const mock = require('./providers/mock');
+    let text = mock;
+    if (process.env.ANTHROPIC_API_KEY) text = require('./providers/claude').createClaude({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const video = {};
+    if (process.env.WAVESPEED_API_KEY) video['magi-2'] = require('./providers/wavespeed').createWaveSpeed({ apiKey: process.env.WAVESPEED_API_KEY });
+    providers = { text, image: { mock }, video };
+  }
+  const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,http://localhost:8080,http://127.0.0.1:8080').split(',');
+  const handle = createApp({ store, providers, dev, origins });
+  const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
+  return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));
+}
+
+if (require.main === module) {
+  loadEnv(path.join(__dirname, '.env'));
+  const port = +process.env.PORT || 8787;
+  const store = createStore({ file: process.env.NADO_STORE_FILE || undefined });
+  start({ port, store, dev: process.env.NADO_DEV !== '0' }).then(() =>
+    console.log(`나도 AI 서버(시험판) http://localhost:${port}  AI: ${process.env.ANTHROPIC_API_KEY ? 'Claude' : '모의'}, 영상: ${process.env.WAVESPEED_API_KEY ? 'MAGI-2(WaveSpeed)' : '준비 중'}`));
+}
+
+module.exports = { start, loadEnv };

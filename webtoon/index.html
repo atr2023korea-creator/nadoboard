@@ -5,14 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나도컷 웹툰</title>
 <meta name="description" content="나도보드로 만든 웹툰을 읽는 곳. 나도 할 수 있다, 누구나 할 수 있다.">
-<meta name="author" content="대한민국의 Jihyun Kim">
-<meta name="theme-color" content="#3a413e">
+<meta name="theme-color" content="#0f1a16">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* 디자인: 새벽 밤하늘 — 차분한 회색 하늘에 숲빛이 살짝. 별 몇 개(작품), 옅은 달빛 하나, 가라앉은 박하색 강조. 홈페이지 '새벽 이슬'과 한 가족 */
-:root{--bg:#303634;--bg2:#3a413e;--card:#3f4744;--fg:#eef1ef;--sub:#b3bcb7;--line:#4b5450;--accent:#86cdb3;--accent-fg:#17241f;--moon:#e3cf9f;--star:rgba(238,241,239,.45);--bubble:#fff;--bubble-line:#15181a;--panel:#383f3c;--tip-bg:#eef1ef;--tip-fg:#1d2321;--tip-head:#2f7a62;--shadow:rgba(0,0,0,.25);color-scheme:dark}
+/* 디자인: 새벽 밤하늘 — 나도컷 첫 화면(ChatGPT 시안)과 같은 짙은 숲빛 검정 + 박하 연두. (예전: 차분한 회색 하늘에 숲빛이 살짝.) 별 몇 개(작품), 옅은 달빛 하나, 가라앉은 박하색 강조. 홈페이지 '새벽 이슬'과 한 가족 */
+:root{--bg:#0a1110;--bg2:#0f1a16;--card:#13201b;--fg:#f4f8ef;--sub:#b9c9c0;--line:#36463d;--accent:#c6f490;--accent-fg:#0f2113;--moon:#e3cf9f;--star:rgba(244,248,239,.4);--bubble:#fff;--bubble-line:#15181a;--panel:#16241f;--tip-bg:#f4f8ef;--tip-fg:#0f2113;--tip-head:#2f7a3c;--shadow:rgba(0,0,0,.4);color-scheme:dark}
 :root[data-theme=light]{--bg:#f1f3f2;--bg2:#e5e9e7;--card:#fff;--fg:#1f2623;--sub:#5c6762;--line:#d8dedb;--accent:#3a8a70;--accent-fg:#fff;--moon:#c9a45a;--star:rgba(31,38,35,.14);--bubble:#fff;--bubble-line:#1f2623;--panel:#e9edeb;--tip-bg:#1f2623;--tip-fg:#f1f3f2;--tip-head:#9fdcc6;--shadow:rgba(0,0,0,.1);color-scheme:light}
 :root[data-theme=dark]{--bg:#1a1e1d;--bg2:#212625;--card:#262c2a;--fg:#e5e9e7;--sub:#99a39f;--line:#323937;--accent:#6fbfa3;--accent-fg:#111916;--moon:#d9c48f;--star:rgba(229,233,231,.4);--bubble:#f4f6f7;--bubble-line:#f4f6f7;--panel:#242a28;--tip-bg:#e5e9e7;--tip-fg:#1a1e1d;--tip-head:#2f7a62;--shadow:rgba(0,0,0,.45);color-scheme:dark}
 *{box-sizing:border-box}
@@ -92,7 +91,7 @@ body.chrome-off .rbar.bot{transform:translateY(110%)}
 .progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:30;width:0}
 .strip{max-width:720px;margin:0 auto;padding:60px 0 0}
 .cut{position:relative}
-.cut img{display:block;width:100%;height:auto;background:#fff}
+.cut img,.cut video{display:block;width:100%;height:auto;background:#fff}
 .panel{background:var(--panel);padding:26px 18px;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:12px;border-bottom:4px solid var(--bg)}
 .panel .scene{color:var(--sub);font-size:13.5px;font-style:italic;white-space:pre-line}
 .panel .scene::before{content:attr(data-label);display:block;font-style:normal;font-size:11px;letter-spacing:.5px;opacity:.75}
@@ -205,7 +204,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
 // ── 번역 사전 (한국어가 원본, 영어는 번역) ──
 const I18N = {
   ko: {
-    'app.name': '나도컷 웹툰', 'app.credit': '만든 사람: 대한민국의 Jihyun Kim', 'btn.up': '나도컷',
+    'app.name': '나도컷 웹툰', 'app.credit': '© 나도컷', 'btn.up': '나도컷',
     'tip.up': '나도컷 첫 화면\n웹툰·영상 플랫폼 나도컷의 첫 화면으로 가요.',
     'home.continue': '이어 보기', 'home.works': '작품', 'home.empty': '아직 올라온 작품이 없어요.', 'home.loadFail': '작품 목록을 불러오지 못했어요.',
     'work.eps': '{n}화', 'work.first': '첫 화 보기', 'work.resume': '{n}화 이어 보기', 'work.by': '글·그림 {a}',
@@ -260,7 +259,7 @@ const I18N = {
     'tip.autoClose': '자동 스크롤 끄기 (Esc)\n조절판을 닫고 손으로 내려 읽어요.',
   },
   en: {
-    'app.name': 'NadoCut Webtoon', 'app.credit': 'Made by Jihyun Kim, Republic of Korea', 'btn.up': 'NadoCut',
+    'app.name': 'NadoCut Webtoon', 'app.credit': '© NadoCut', 'btn.up': 'NadoCut',
     'tip.up': 'NadoCut home\nGo to the front page of NadoCut, the webtoon and video platform.',
     'home.continue': 'Continue', 'home.works': 'Series', 'home.empty': 'No series yet.', 'home.loadFail': 'Could not load the series list.',
     'work.eps': '{n} ep.', 'work.first': 'Read Ep. 1', 'work.resume': 'Continue Ep. {n}', 'work.by': 'By {a}',
@@ -352,7 +351,7 @@ function applyI18n(root = document) {
 function applyTheme() {
   document.documentElement.dataset.theme = S.theme;
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim() || '#3a413e';
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim() || '#0f1a16';
 }
 let toastTimer;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2200); }
@@ -362,11 +361,13 @@ const BASE = 'works/';
 let catalog = null;
 const epCache = {};
 const waiting = {};
-window.NADO_CATALOG = c => { catalog = c; (waiting.catalog || []).forEach(f => f()); delete waiting.catalog; };
+// 19세 작품(rating '19', 작품 단위)은 성인 인증이 생기기 전까지 목록·검색·추천·주소 어디서도 안 보인다 (adult/운영안.md)
+const forReaders = c => ({ ...c, works: (c.works || []).filter(w => String(w.rating || 'all') !== '19') });
+window.NADO_CATALOG = c => { catalog = forReaders(c); (waiting.catalog || []).forEach(f => f()); delete waiting.catalog; };
 window.NADO_EP = (id, n, text) => { const k = id + '/' + n; epCache[k] = text; (waiting[k] || []).forEach(f => f()); delete waiting[k]; };
 // 한 파일판(build-single.js): 목록·화·그림을 미리 넣어 둔 것
 const PRE = window.NADO_PRE || null;
-if (PRE) { catalog = PRE.catalog; Object.assign(epCache, PRE.eps); }
+if (PRE) { catalog = forReaders(PRE.catalog); Object.assign(epCache, PRE.eps); }
 function loadScript(src, key, ready) {
   return new Promise((res, rej) => {
     if (ready()) return res();
@@ -395,12 +396,16 @@ function parseNdc(text) {
     if (!cut || !field) continue;
     cut[field].push(raw.replace(/^\\/, ''));
   }
-  const img = arr => { for (const l of arr) { const m = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(l); if (m) return m[1]; } return ''; };
+  // 그림과 영상(.mp4·.webm, 결과 칸의 "- 영상:" 줄)을 나눠 읽는다
+  const isVid = p => /\.(mp4|webm)$/i.test(p);
+  const media = (arr, vid) => { for (const l of arr) { const m = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(l); if (m && isVid(m[1]) === vid) return m[1]; } return ''; };
+  const img = arr => media(arr, false);
   return cuts.map(c => {
     const chosen = c.result.find(l => /^\s*-\s*(채택|chosen|adopted)\s*:/i.test(l));
     return {
       id: c.id,
       img: img(chosen ? [chosen] : []) || img(c.conti),
+      video: media(c.result.filter(l => /^\s*-\s*(영상|video)\s*:/i.test(l)), true),
       scene: c.scene.join('\n').trim(),
       lines: c.lines.map(parseLine).filter(Boolean),
     };
@@ -630,7 +635,9 @@ async function renderReader(id, n) {
       l.kind === 'sfx' ? el('div', { class: 'sfx' }, l.say)
         : l.kind === 'caption' ? el('div', { class: 'caption' }, l.say)
           : el('div', { class: 'bubble' + (l.kind === 'thought' ? ' thought' : '') }, l.who ? el('small', {}, l.who) : null, l.say))) : null;
-    if (c.img) strip.append(el('section', { class: 'cut', 'data-cut': c.id }, el('img', { src: assetUrl(id, c.img), alt: c.scene, loading: 'lazy' }), lines));
+    // 영상 결과가 있으면 소리 없이 반복 재생 (그림은 첫 장면으로)
+    if (c.video) strip.append(el('section', { class: 'cut', 'data-cut': c.id }, el('video', { src: assetUrl(id, c.video), poster: c.img ? assetUrl(id, c.img) : null, 'aria-label': c.scene || null, muted: true, autoplay: true, loop: true, playsinline: true, preload: 'metadata' }), lines));
+    else if (c.img) strip.append(el('section', { class: 'cut', 'data-cut': c.id }, el('img', { src: assetUrl(id, c.img), alt: c.scene, loading: 'lazy' }), lines));
     else if (c.scene || lines) strip.append(el('section', { class: 'cut panel', 'data-cut': c.id },
       c.scene ? el('div', { class: 'scene', 'data-label': t('ep.noImage') }, c.scene) : null, lines));
   }

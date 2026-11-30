@@ -23,6 +23,13 @@ ok(pub.episodeTitles('### 1화 · 빈 원고\n### Ep. 2 · Next').toString() ===
   ok(/^NADO_CATALOG\(/.test(cat) && cat.includes('"test-work"') && cat.includes('"nado-webtoon"'), '작품 목록 catalog.js에 모든 작품');
   let bad = 0; for (const x of ['../x', 'a--b', 'settings']) { try { p2.publish(path.join(ROOT, 'samples', '나도웹툰'), x); } catch { bad++; } }
   ok(bad === 3, '이상한 id(경로 벗어나기, --, 예약된 이름)는 거절');
+  // 등급(작품 단위): 19세는 독자 목록에서 빠지고, 지난 값을 기억
+  const a = p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'adult-work', { rating: '19세' });
+  const cat2 = fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'catalog.js'), 'utf8');
+  ok(a.rating === '19' && !cat2.includes('"adult-work"') && cat2.includes('"test-work"') && w.rating === 'all', '19세 작품은 catalog.js(독자 목록)에 안 들어감, 기본 등급 all');
+  ok(p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'adult-work').rating === '19', '등급은 다음 게시 때도 유지');
+  let badR = false; try { p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'adult-work', { rating: '18' }); } catch { badR = true; }
+  ok(badR, '등급은 all·12·15·19만');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 ok(fs.existsSync(path.join(WT, 'works', 'nado-webtoon', 'work.json')), '저장소에 예시 작품이 게시되어 있음 (webtoon/works/nado-webtoon)');
@@ -179,6 +186,13 @@ setTimeout(async () => {
   const lang = $('#s-lang'); lang.value = 'en'; lang.dispatchEvent(new w.Event('change')); await wait(150);
   ok($('.logo span').textContent === 'NadoCut Webtoon' && $$('.sec-t').some(e => e.textContent === 'Series') && $('.tabs button').textContent === 'All' && d.documentElement.lang === 'en', '영어 화면');
   lang.value = 'ko'; lang.dispatchEvent(new w.Event('change')); await wait(100);
+
+  // 결과 칸의 영상 줄(- 영상: .mp4)은 그림으로 쓰지 않고 영상으로
+  const vc = w.eval("parseNdc('### 1-1\\n#### 결과\\n- 영상: ![](assets/a.mp4)\\n- 채택: ![](assets/a.png)\\n### 1-2\\n#### 콘티\\n![](assets/b.webm)\\n#### 결과\\n- 영상: ![](assets/b.webm)\\n')");
+  ok(vc[0].video === 'assets/a.mp4' && vc[0].img === 'assets/a.png' && vc[1].img === '' && vc[1].video === 'assets/b.webm', '영상 결과: 그림과 나눠 읽음');
+  ok(require(path.join(ROOT, 'webtoon', 'publish.js')).images('![](assets/a.mp4) ![](assets/b.png)').length === 2, '게시: 영상 파일도 복사 대상');
+
+  ok(w.eval("forReaders({ works: [{ id: 'a', rating: '19' }, { id: 'b', rating: '15' }, { id: 'c' }] }).works.map(x => x.id).join()") === 'b,c', '웹툰관: 19세 작품은 목록에서 뺌(성인 인증 전)');
 
   // 번역 짝 (철칙 2)
   const I = w.eval('I18N');

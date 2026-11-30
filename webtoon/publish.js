@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 나도웹툰 게시: 나도보드 작품 폴더(.ndc) → webtoon/works/<id>/ (정적 호스팅용)
-// 실행: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done]
+// 실행: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done] [--genre 일상] [--rating all|12|15|19]
+//   --rating: 작품 단위 등급. 19는 성인 인증 전까지 독자 목록(catalog.js)·배포에 안 나간다 (adult/운영안.md)
 //   예: node webtoon/publish.js samples/나도웹툰 nado-webtoon --days 월,목
 //   --days: 연재 요일(홈의 요일 탭), --done: 완결. 안 주면 지난번 게시 값을 그대로 쓴다
 //   (게시 정보라서 .ndc 형식에는 넣지 않는다)
@@ -41,6 +42,8 @@ function episodeTitles(text) {
 function images(text) {
   return [...text.matchAll(/!\[[^\]]*\]\((assets\/[^)\s]+)\)/g)].map(m => m[1]);
 }
+// 표지·썸네일은 그림만 (영상 .mp4·.webm 빼고)
+const pics = text => images(text).filter(a => !/\.(mp4|webm)$/i.test(a));
 
 function readIf(p) { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } }
 
@@ -93,9 +96,9 @@ function publish(src, id, opt = {}) {
     images(e.text).forEach(a => used.add(a));
     fs.writeFileSync(path.join(out, e.n + '.js'), `NADO_EP(${JSON.stringify(id)},${e.n},${JSON.stringify(e.text)});\n`);
   }
-  const settingImgs = images(setting);
+  const settingImgs = pics(setting);
   // 표지: 1화의 첫 그림, 없으면 작품설정의 첫 그림
-  const cover = images(eps[0].text)[0] || settingImgs[0] || '';
+  const cover = pics(eps[0].text)[0] || settingImgs[0] || '';
   if (cover) used.add(cover);
   for (const a of used) {
     const from = path.join(src, a);
@@ -110,32 +113,41 @@ function publish(src, id, opt = {}) {
     cover,
     days: opt.days != null ? parseDays(opt.days) : (before.days || []),
     done: opt.done != null ? !!opt.done : !!before.done,
+    genre: opt.genre != null ? String(opt.genre).trim() : (before.genre || ''),
+    rating: opt.rating != null ? rating(opt.rating) : (before.rating || 'all'),   // all·12·15·19, 작품 단위   // 나도컷 첫 화면의 장르 거르기
     // 회차 목록 썸네일: 그 화의 첫 그림
-    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: images(e.text)[0] || undefined })),
+    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: pics(e.text)[0] || undefined })),
   };
   fs.writeFileSync(path.join(out, 'work.json'), JSON.stringify(work, null, 1) + '\n');
   writeCatalog();
   return work;
 }
 
-// works/*/work.json → works/catalog.js
+const RATINGS = ['all', '12', '15', '19'];
+function rating(r) { r = String(r).trim().toLowerCase().replace(/세$/, ''); if (!RATINGS.includes(r)) throw new Error('등급은 all·12·15·19 중 하나: ' + r); return r; }
+const isAdult = w => String(w.rating || 'all') === '19';
+
+// works/*/work.json → works/catalog.js (19세 작품은 독자 목록에서 뺀다)
 function writeCatalog() {
   fs.mkdirSync(WORKS, { recursive: true });
   const works = fs.readdirSync(WORKS, { withFileTypes: true }).filter(d => d.isDirectory())
     .map(d => readIf(path.join(WORKS, d.name, 'work.json'))).filter(Boolean).map(t => JSON.parse(t))
+    .filter(w => !isAdult(w))
     .sort((a, b) => a.title.localeCompare(b.title, 'ko'));
   fs.writeFileSync(path.join(WORKS, 'catalog.js'), `NADO_CATALOG(${JSON.stringify({ v: 1, works })});\n`);
   return works;
 }
 
-module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug, parseDays };
+module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug, parseDays, rating, isAdult };
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = {}, pos = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--days') opt.days = args[++i] || '';
     else if (args[i] === '--done') opt.done = true;
+    else if (args[i] === '--genre') opt.genre = args[++i] || '';
     else if (args[i] === '--ongoing') opt.done = false;
+    else if (args[i] === '--rating') opt.rating = args[++i] || '';
     else pos.push(args[i]);
   }
   const [src, id] = pos;

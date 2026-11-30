@@ -180,7 +180,8 @@
    "seed": 106047670,
    "prompt": "Gouache and acrylic painting on textured paper: bold confident brush strokes and palette-knife marks, visible paint ridges, simplified color blocks for the face and clothes, painted not drawn, no outlines, warm-cool color contrast, art book concept painting. Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.",
    "made": "2026-11-30",
-   "file": "painterly.webp"
+   "file": "painterly.webp",
+   "pick": "use"
   },
   {
    "key": "flat",

@@ -4,7 +4,7 @@
 const fs = require('fs');
 
 function createStore({ file } = {}) {
-  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {} };
+  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {} };
   if (file && fs.existsSync(file)) db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
   const save = () => { if (file) fs.writeFileSync(file, JSON.stringify(db)); };
 
@@ -33,6 +33,9 @@ function createStore({ file } = {}) {
     // 결과물 (시험판은 메모리에 base64. 실제는 R2)
     putAsset(id, rec) { db.assets[id] = rec; save(); },
     getAsset: id => db.assets[id] || null,
+    // 오래 걸리는 작업 (영상). 실제는 D1 + Queue
+    putJob(id, rec) { db.jobs[id] = rec; save(); },
+    getJob: id => db.jobs[id] || null,
   };
 }
 

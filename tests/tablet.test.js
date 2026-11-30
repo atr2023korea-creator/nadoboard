@@ -10,7 +10,7 @@ const read = p => fs.readFileSync(path.join(T, p), 'utf8');
 const editorPath = process.env.NADO_EDITOR || path.join(ROOT, 'nadoboard.html');
 const editor = fs.readFileSync(editorPath, 'utf8');
 const { transform, HEAD, JSZIP_CDN, EXTRA } = require(path.join(T, 'tools', 'prepare.js'));
-const shimSrc = read('web/tablet-shim.js');
+const shimSrc = read('web/tablet-shim.js').split('\r\n').join('\n'); // 윈도우 체크아웃(CRLF)에서도 같게
 
 // 1. 앱용 index.html: 편집기 그대로 + 머리에 연결 코드, zip 라이브러리는 같이 넣은 파일로
 const out = transform(editor);

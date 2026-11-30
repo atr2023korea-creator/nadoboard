@@ -12,6 +12,10 @@ const mock = {
     const outTok = Math.min(approxTokens(text), maxTokens);
     return { text, truncated: false, usage: { inputTokens: approxTokens(system) + approxTokens(input), cacheReadTokens: 0, outputTokens: outTok } };
   },
+  async video({ prompt }) {
+    if (/#실패/.test(prompt)) throw Object.assign(new Error('mock failure'), { code: 'ai_failed' });
+    return { type: 'video/mp4', data: Buffer.from('mock video').toString('base64') };
+  },
   async image({ prompt }) {
     if (/#실패/.test(prompt)) throw Object.assign(new Error('mock failure'), { code: 'ai_failed' });
     // 1×1 PNG (투명)

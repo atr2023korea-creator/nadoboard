@@ -37,7 +37,7 @@
 | 메일 보내기 | 거래용 메일 서비스(예: Resend) | 무료 구간으로 시작 가능. ← 가입은 사용자에게 묻는다 |
 | 결제 | **토스페이먼츠 자동결제(빌링)** 후보 | 한국 카드·간편결제, 월 구독 지원. 해외는 나중에 Stripe. ← 사업자·가입은 사용자 결정 |
 | 글 AI | Claude API, 공식 SDK `@anthropic-ai/sdk` | 편집기의 Claude 연동과 같은 결과. 기본 **Sonnet**(`claude-sonnet-5-5`), 가벼운 일은 Haiku, Opus는 studio만(biz 결정: Opus 기본은 원가 약 1.7배). 거절 시 서버쪽 대체(`fallbacks: "default"`, Haiku 제외). |
-| 그림·영상 AI | 공급자 어댑터(`providers/`) 하나씩 추가. 첫 그림 공급자는 Google Nano Banana 2(biz) | 사용자가 고를 AI가 바뀌어도 요청 형식은 그대로. |
+| 그림·영상 AI | 공급자 어댑터(`providers/`) 하나씩 추가. 그림 공급사(biz e3d57f6): preview·standard = Seedream 5 Lite, high = Nano Banana 2 | 사용자가 고를 AI가 바뀌어도 요청 형식은 그대로. |
 
 로컬 시험판은 같은 핵심 코드(`core.js`)를 Node의 `http`로 감싸고, DB 대신 메모리 장부(파일 저장 선택), AI 대신 **모의 공급자**(`providers/mock.js`)를 쓴다.
 
@@ -81,12 +81,13 @@
 | `GET /v1/me` | — | `{ email, plan, periodEnd, credits }` |
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
-| `POST /v1/ai/image` | `{ requestId, provider, tier?(preview|standard|high), prompt, refs? }` | `{ assetId, url, cost, credits }` |
+| `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
 | `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(1~10) }` | `{ assetId, url, cost, credits }` (공급사 연결 전·보류 등급은 `not_ready`) |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |
 
 - `task`: `outline`(얼개), `cut-prompt`(컷 그림 프롬프트), `review`(검토), `free`(그 밖). 서버가 작업별 고정 안내문을 **맨 앞에 같은 순서로** 붙여 Claude 프롬프트 캐시를 쓴다 (철칙 3: 토큰 최소). 편집기는 지금처럼 필요한 맥락만 `input`에 담는다.
+- 그림 `provider`를 비우면 등급의 기본 공급사(`/v1/pricing`의 `imageProviders`). 연결 전이면 `not_ready`. `refs`는 인물 기준 그림 → 공급사 edit 방식(fal `/edit`, `image_urls`)으로 인물 일관성.
 - `images`: `[{ type: "image/png", data: "<base64>", what: "러프 콘티…" }]` — 편집기 `cutImages()`가 만드는 목록 그대로.
 - 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422), `not_ready`(501, 준비 중·보류).
 - 글 흐름(스트리밍)은 2단계: 같은 주소에 `stream: true` → `text/event-stream`으로 조각을 보냄.

@@ -123,7 +123,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       return json({ ok: true });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, videoTiers: pricing.VIDEO_TIERS, videoOnHold: pricing.VIDEO_ON_HOLD }),
+    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, videoOnHold: pricing.VIDEO_ON_HOLD }),
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -150,11 +150,21 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     },
     'POST /v1/ai/image': async req => {
       const u = auth(req); requirePlan(u);
-      const b = await body(req), tier = b.tier || 'standard', prov = providers.image?.[b.provider], price = pricing.imageCost(tier);
-      if (!prov || !price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
+      const b = await body(req), tier = b.tier || 'standard', price = pricing.imageCost(tier);
+      if (!price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
       if (b.prompt.length > 20000) fail('too_big');
+      // 공급사를 안 고르면 등급의 기본 공급사. 기본 공급사가 아직 연결 안 됐으면 not_ready
+      const prov = providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
+      if (!prov) fail(b.provider ? 'bad_request' : 'not_ready');
+      // refs: 인물 기준 그림 (내 결과물 assetId, 최대 4장) → 공급사 edit 방식으로 인물 일관성
+      if (b.refs !== undefined && (!Array.isArray(b.refs) || b.refs.length > 4)) fail('bad_request');
+      const refs = (b.refs || []).map(id => {
+        const a = typeof id === 'string' && store.getAsset(id);
+        if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
+        return { type: a.type, data: a.data };
+      });
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier })), cost: price }));
+        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier, refs })), cost: price }));
         const id = crypto.randomUUID();
         store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
         return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };

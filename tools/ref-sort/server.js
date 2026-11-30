@@ -11,6 +11,7 @@ function knowledge() {
   catch { return { genres: [], audiences: [], media: [] }; }
 }
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const SAMPLE_DIR = path.join(__dirname, 'style-samples'), SAMPLES = path.join(SAMPLE_DIR, 'samples.json');
 
 function createServer(dir) {
   const P = lib.paths(dir), page = path.join(__dirname, 'review.html'), know = knowledge();
@@ -33,6 +34,28 @@ function createServer(dir) {
           genres: x.genres || [], audience: x.audience || '', old: x.facets || null, tags: x.tags || [],
         }));
         return send(res, 200, { facets: T.FACETS, groupEn: T.GROUP_EN, ratings: T.RATINGS, ...know, items: list, proposals: props, review: lib.readJson(P.review, {}) });
+      }
+      // 그림체 견본 고르기 (tools/ref-sort/style-samples)
+      if (req.method === 'GET' && url.pathname === '/styles') return send(res, 200, fs.readFileSync(path.join(__dirname, 'styles.html')), 'text/html; charset=utf-8');
+      if (req.method === 'GET' && url.pathname === '/api/styles') return send(res, 200, lib.readJson(SAMPLES, { items: [] }));
+      const sm = url.pathname.match(/^\/style-samples\/([a-z0-9]{1,20})\.webp$/);
+      if (req.method === 'GET' && sm) {
+        const f = path.join(SAMPLE_DIR, sm[1] + '.webp');
+        return fs.existsSync(f) ? send(res, 200, fs.readFileSync(f), 'image/webp') : send(res, 404, { error: 'none' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/style-pick') {
+        let body = '';
+        req.on('data', d => { body += d; if (body.length > 4096) req.destroy(); });
+        req.on('end', () => {
+          try {
+            const { key, pick } = JSON.parse(body), s = lib.readJson(SAMPLES, { items: [] }), it = s.items.find(x => x.key === key);
+            if (!it || !['', 'use', 'redo'].includes(pick)) return send(res, 400, { error: 'bad' });
+            if (pick) it.pick = pick; else delete it.pick;
+            fs.writeFileSync(SAMPLES, JSON.stringify(s, null, 1) + '\n');
+            send(res, 200, { ok: true });
+          } catch (e) { send(res, 400, { error: e.message }); }
+        });
+        return;
       }
       const m = url.pathname.match(/^\/thumb\/([A-Za-z0-9_-]{1,64})$/);
       if (req.method === 'GET' && m) {

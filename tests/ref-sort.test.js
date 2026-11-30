@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 
 /* ---------- 문서가 기준과 같은지 ---------- */
 {
-  const doc = fs.readFileSync(path.join(ROOT, 'REF-TAXONOMY.md'), 'utf8');
+  const doc = fs.readFileSync(path.join(ROOT, 'REF-TAXONOMY.md'), 'utf8').replace(/\r\n/g, '\n'); // 윈도우 체크아웃(CRLF)에서도 같게
   ok(lib.updateDoc(doc) === doc, 'REF-TAXONOMY.md 값 표가 taxonomy.js 와 같음 (다르면 node tools/ref-sort/sort.js doc)');
   ok(['REF-TAXONOMY.md', 'tools/ref-sort/review.html', 'tools/ref-sort/lib.js', 'tools/ref-sort/taxonomy.js'].every(f => !/[\w.-]+@[\w-]+\.[a-z]{2,}/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), '개인 이름·이메일 없음 (철칙 5)');
 }
@@ -45,6 +45,24 @@ const ROOT = path.join(__dirname, '..');
   const f = path.join(ROOT, 'tools/ref-sort/aliases.json'), txt = fs.readFileSync(f, 'utf8'), al = JSON.parse(txt);
   ok(JSON.stringify(al) === JSON.stringify(lib.aliasTable()), 'aliases.json 이 taxonomy.js 와 같음 (다르면 sort.js doc)');
   ok(Buffer.byteLength(txt) < 10 * 1024 && al['로우 앵글'].includes('앙각') && !al['로우 앵글'].includes('약한 로우 앵글') && al['노을·저녁'].includes('석양'), `같은 뜻 낱말 표는 작게 (${Buffer.byteLength(txt)}바이트), 이름을 품은 말은 뺌`);
+}
+
+/* ---------- 그림체 견본 (직접 만든 그림) ---------- */
+{
+  const dir = path.join(ROOT, 'tools/ref-sort/style-samples'), S = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));
+  const keys = T.values(T.facetOf('style')).map(v => v[0]);
+  ok(S.items.length === keys.length && keys.every(k => S.items.some(x => x.key === k)), `그림체 값마다 견본 한 장 (${S.items.length}/${keys.length})`);
+  ok(S.items.every(x => fs.existsSync(path.join(dir, x.file)) && fs.statSync(path.join(dir, x.file)).size < 40 * 1024), '견본은 작은 webp 파일 (장당 40KB 아래)');
+  ok(S.items.every(x => x.tool && x.prompt && x.source === '직접 만든 것(AI 생성)'), '그림마다 만든 도구·프롬프트·출처 기록');
+  ok(S.items.every(x => !/\b(in the style of|by [A-Z][a-z]+ [A-Z])/.test(x.prompt)) && require('../tools/ref-sort/style-samples').prompts().every(p => p.prompt.includes('all-ages')), '작가 이름으로 흉내 내지 않음, 전체 이용가');
+  const html = fs.readFileSync(path.join(ROOT, 'tools/ref-sort/styles.html'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:4318/styles', beforeParse(w) { w.fetch = async () => ({ ok: true, json: async () => S }); } });
+  setTimeout(() => {
+    const d = dom.window.document, I = dom.window.eval('I18N');
+    ok(Object.keys(I.ko).sort().join() === Object.keys(I.en).sort().join(), '견본 화면 번역 짝');
+    const btns = [...d.querySelectorAll('button')];
+    ok(btns.length >= S.items.length * 2 && btns.every(b => b.getAttribute('data-tip')) && !d.querySelector('[title]'), `견본 화면 모든 버튼 말풍선 (${btns.length}개)`);
+  }, 30);
 }
 
 /* ---------- 예전 낱말 모으기 ---------- */

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 나도웹툰 게시: 나도보드 작품 폴더(.ndc) → webtoon/works/<id>/ (정적 호스팅용)
 // 실행: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done] [--genre 일상] [--rating all|12|15|19]
-//   --rating: 작품 단위 등급. 19는 성인 인증 전까지 독자 목록(catalog.js)·배포에 안 나간다 (adult/운영안.md)
+//   --rating: 작품 단위 등급(안 주면 작품설정.md 머리말 rating:, 없으면 all). 19는 성인 인증 전까지 독자 목록(catalog.js)·배포에 안 나간다 (adult/운영안.md)
 //   예: node webtoon/publish.js samples/나도웹툰 nado-webtoon --days 월,목
 //   --days: 연재 요일(홈의 요일 탭), --done: 완결. 안 주면 지난번 게시 값을 그대로 쓴다
 //   (게시 정보라서 .ndc 형식에는 넣지 않는다)
@@ -113,8 +113,9 @@ function publish(src, id, opt = {}) {
     cover,
     days: opt.days != null ? parseDays(opt.days) : (before.days || []),
     done: opt.done != null ? !!opt.done : !!before.done,
-    genre: opt.genre != null ? String(opt.genre).trim() : (before.genre || ''),
-    rating: opt.rating != null ? rating(opt.rating) : (before.rating || 'all'),   // all·12·15·19, 작품 단위   // 나도컷 첫 화면의 장르 거르기
+    genre: opt.genre != null ? String(opt.genre).trim() : (before.genre || ''),   // 나도컷 첫 화면의 장르 거르기
+    // 등급(작품 단위): --rating > 작품설정.md 머리말 rating:/등급: > 없으면 all (화 파일의 rating은 무시, NDC-SPEC)
+    rating: rating(opt.rating != null ? opt.rating : (sfm.rating || sfm['등급'] || 'all')),
     // 회차 목록 썸네일: 그 화의 첫 그림
     episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: pics(e.text)[0] || undefined })),
   };
@@ -124,7 +125,8 @@ function publish(src, id, opt = {}) {
 }
 
 const RATINGS = ['all', '12', '15', '19'];
-function rating(r) { r = String(r).trim().toLowerCase().replace(/세$/, ''); if (!RATINGS.includes(r)) throw new Error('등급은 all·12·15·19 중 하나: ' + r); return r; }
+// "전체"·"15세"·"19+"도 받는다
+function rating(r) { r = String(r).trim().toLowerCase().replace(/^전체$/, 'all').replace(/(세|\+)$/, ''); if (!RATINGS.includes(r)) throw new Error('등급은 all·12·15·19 중 하나: ' + r); return r; }
 const isAdult = w => String(w.rating || 'all') === '19';
 
 // works/*/work.json → works/catalog.js (19세 작품은 독자 목록에서 뺀다)

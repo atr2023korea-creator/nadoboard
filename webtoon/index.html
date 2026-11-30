@@ -361,11 +361,13 @@ const BASE = 'works/';
 let catalog = null;
 const epCache = {};
 const waiting = {};
-window.NADO_CATALOG = c => { catalog = c; (waiting.catalog || []).forEach(f => f()); delete waiting.catalog; };
+// 19세 작품(rating '19', 작품 단위)은 성인 인증이 생기기 전까지 목록·검색·추천·주소 어디서도 안 보인다 (adult/운영안.md)
+const forReaders = c => ({ ...c, works: (c.works || []).filter(w => String(w.rating || 'all') !== '19') });
+window.NADO_CATALOG = c => { catalog = forReaders(c); (waiting.catalog || []).forEach(f => f()); delete waiting.catalog; };
 window.NADO_EP = (id, n, text) => { const k = id + '/' + n; epCache[k] = text; (waiting[k] || []).forEach(f => f()); delete waiting[k]; };
 // 한 파일판(build-single.js): 목록·화·그림을 미리 넣어 둔 것
 const PRE = window.NADO_PRE || null;
-if (PRE) { catalog = PRE.catalog; Object.assign(epCache, PRE.eps); }
+if (PRE) { catalog = forReaders(PRE.catalog); Object.assign(epCache, PRE.eps); }
 function loadScript(src, key, ready) {
   return new Promise((res, rej) => {
     if (ready()) return res();

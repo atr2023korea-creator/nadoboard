@@ -370,8 +370,11 @@ function applyI18n() {
 }
 
 // ── 작품: 실제 웹툰관 작품(webtoon/works/catalog.js) + 시연용 ──
-let catalog = window.NADO_PRE?.catalog || null;
-window.NADO_CATALOG = c => { catalog = c; renderShelf(); };
+let catalog = null;
+// 19세 작품(작품 단위)은 성인 인증 전까지 안 보인다 (adult/운영안.md)
+const forReaders = c => c && ({ ...c, works: (c.works || []).filter(w => String(w.rating || 'all') !== '19') });
+window.NADO_CATALOG = c => { catalog = forReaders(c); renderShelf(); };
+if (window.NADO_PRE?.catalog) catalog = forReaders(window.NADO_PRE.catalog);
 const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/');
 function works() {
   const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, title: w.title, genre: w.genre || (S.lang === 'en' ? 'Webtoon' : '웹툰'), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));

@@ -50,6 +50,9 @@ function open(src, resources) {
   ok(cards.length === 6, '웹툰관: 시연용 5 + 실제 작품 1 = ' + cards.length);
   const real = cards[5];
   ok(real.tagName === 'A' && real.getAttribute('href') === 'webtoon/#nado-webtoon' && real.textContent.includes('나도 웹툰 작가') && real.textContent.includes('일상'), '실제 작품: 웹툰관으로 연결, 장르(일상)');
+  w.NADO_CATALOG({ v: 1, works: [{ id: 'teen', title: '15세 작품', rating: '15', episodes: [{ n: 1 }] }, { id: 'adult', title: '19세 작품', rating: '19', episodes: [{ n: 1 }] }] });
+  ok($$('#cards .card').some(c => c.textContent.includes('15세 작품')) && !$$('#cards .card').some(c => c.textContent.includes('19세 작품')), '19세 작품(작품 단위)은 첫 화면 웹툰관에 안 보임');
+  w.NADO_CATALOG(JSON.parse(/NADO_CATALOG\((.*)\);/s.exec(fs.readFileSync(path.join(ROOT, 'webtoon', 'works', 'catalog.js'), 'utf8'))[1]));
   ok(real.querySelector('.poster').style.backgroundImage.includes('webtoon/works/nado-webtoon/assets/'), '실제 작품 표지');
   ok(cards.slice(1, 5).every(c => c.textContent.includes('시연용 표지')) && cards[0].textContent.includes('첫 컷'), '가상 작품은 "시연용" 표시');
   ok($$('#filters button').map(b => b.textContent).join(',') === '전체,판타지,스릴러,로맨스,SF,일상', '장르 거르기: 전체·판타지·스릴러·로맨스·SF·일상 (시안 순서)');

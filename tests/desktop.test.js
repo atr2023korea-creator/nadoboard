@@ -205,6 +205,23 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   ok(!('ANTHROPIC_API_KEY' in cleanEnv({ ANTHROPIC_API_KEY: 'x', CLAUDECODE: '1', PATH: 'p' })) && cleanEnv({ PATH: 'p' }).PATH === 'p', '개발자 API 키·다른 세션 설정을 물려주지 않음');
   ok(['sample', 'claudeStatus', 'connectClaude', 'cancelSample'].every(k => exposed.has(k)), '창구: sample·claudeStatus·connectClaude·cancelSample');
 
+  /* ---------- 레퍼런스 보관함 (그림체 고르기) ---------- */
+  const refsLib = require(path.join(DESK, 'lib', 'refs'));
+  const rd = path.join(tmp, 'refs'); fs.mkdirSync(path.join(rd, 'thumbs'), { recursive: true });
+  fs.writeFileSync(path.join(rd, 'library.json'), JSON.stringify({ about: 'x', items: [
+    { id: 'a1', title: '수채 소녀', genres: ['drama'], style: { summary: '수채' }, thumb: 'thumbs/a1.jpg' },
+    { id: '../secret', title: '나쁜 id' }, { id: 'b2', title: '그림 없음' }] }));
+  fs.writeFileSync(path.join(rd, 'thumbs', 'a1.jpg'), Buffer.from([0xff, 0xd8, 0xff]));
+  fs.writeFileSync(path.join(tmp, 'secret.jpg'), 'x');
+  const rr = refsLib.loadRefs(rd);
+  ok(rr.items.length === 3 && rr.items[0].thumb === 'data:image/jpeg;base64,/9j/' && rr.items[0].style.summary === '수채', '보관함: items 그대로, 작은 그림은 data: 주소로');
+  ok(!rr.items[1].thumb && !rr.items[2].thumb, '이상한 id·그림 없는 항목은 그림 없이 (보관함 밖 파일 안 읽음)');
+  ok(refsLib.loadRefs(path.join(tmp, '없음')).items.length === 0 && refsLib.loadRefs('').items.length === 0, '보관함이 없으면 { items: [] }');
+  const rp = path.join(tmp, 'ud', 'desktop.json');
+  refsLib.setRefsDir(rp, rd);
+  ok(refsLib.getRefsDir(rp, {}) === rd && th.loadTheme(rp) === 'dark' && refsLib.getRefsDir(rp, { NADO_REFS: 'x' }) === 'x', '보관함 폴더 기억 (테마 설정과 같은 파일, 환경 변수가 먼저)');
+  ok(exposed.has('refs'), '창구: refs');
+
   /* ---------- 바깥 변경 감시 ---------- */
   const { createWatcher } = require(path.join(DESK, 'lib', 'watch'));
   let got = [], clock = 1000;

@@ -17,6 +17,7 @@ const { setupUpdater } = require('./lib/updater');
 const { createWatcher } = require('./lib/watch');
 const themeLib = require('./lib/theme');
 const { createClaude } = require('./lib/claude');
+const refsLib = require('./lib/refs');
 const claude = createClaude();
 
 const ORIGIN = 'nado://app';
@@ -57,6 +58,16 @@ function openTarget(t) {
   win.webContents.send('nado:open', { id: r.id, name: r.name, file: t.file || '' });
 }
 
+/* ---------- 레퍼런스 보관함 폴더 고르기 (읽기만) ---------- */
+async function pickRefsDir() {
+  const r = await dialog.showOpenDialog(win, { title: tr(lang, 'refs'), defaultPath: refsLib.getRefsDir(prefsFile) || undefined, properties: ['openDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return;
+  const dir = r.filePaths[0];
+  if (!refsLib.isRefsDir(dir)) { dialog.showMessageBox(win, { type: 'warning', message: tr(lang, 'dlg.notRefs'), detail: dir, buttons: [tr(lang, 'dlg.ok')] }); return; }
+  refsLib.setRefsDir(prefsFile, dir);
+  dialog.showMessageBox(win, { message: tr(lang, 'dlg.refsSet', { n: refsLib.loadRefs(dir).items.length }), detail: dir, buttons: [tr(lang, 'dlg.ok')] });
+}
+
 /* ---------- 메뉴 ---------- */
 const clickEditor = id => win?.webContents.executeJavaScript(`document.getElementById(${JSON.stringify(id)})?.click()`).catch(() => {});
 function runAction(a) {
@@ -67,6 +78,7 @@ function runAction(a) {
     case 'save': return clickEditor('b-save');
     case 'saveas': return clickEditor('b-saveas');
     case 'reveal': if (current) shell.openPath(current.dir); return;
+    case 'refs-dir': return pickRefsDir();
     case 'recent-clear': recent = []; try { recentLib.save(recentFile, recent); } catch { } app.clearRecentDocuments(); return buildMenu();
     case 'quit': return app.quit();
     case 'reload': return win?.webContents.reload();
@@ -156,6 +168,7 @@ function registerIpc() {
     if (c.response !== 0) return claude.status({ fresh: true });
     return claude.connect();
   }));
+  ipcMain.handle('nado:refs', wrap(() => refsLib.loadRefs(refsLib.getRefsDir(prefsFile))));
   ipcMain.on('nado:claude-cancel', e => { if (fromEditor(e)) claude.cancel(); });
   // 편집기가 테마를 바꾸면(시작할 때 한 번 + 설정에서) 창·메뉴·대화상자도 맞춘다
   ipcMain.on('nado:theme', (e, v) => { if (fromEditor(e)) applyTheme(v); });

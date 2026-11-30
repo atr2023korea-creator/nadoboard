@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   claudeStatus: () => unwrap(inv('claude-status')),
   connectClaude: () => unwrap(inv('claude-connect')),
   cancelSample: () => ipcRenderer.send('nado:claude-cancel'),
+  // 레퍼런스 보관함 (그림체 고르기): { items } — 작은 그림은 data: 주소
+  refs: () => unwrap(inv('refs')),
   // 메인이 "이 작품을 열어 줘"(최근 작품, 파일 두 번 누르기, 놓기) / "바깥에서 바뀌었어"라고 할 때
   onOpen: cb => { ipcRenderer.removeAllListeners('nado:open'); ipcRenderer.on('nado:open', (_e, v) => cb(v)); },
   onExternal: cb => { ipcRenderer.removeAllListeners('nado:external'); ipcRenderer.on('nado:external', (_e, v) => cb(v)); },

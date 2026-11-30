@@ -5,7 +5,7 @@
 //   node tools/ref-sort/sort.js export         결과를 <보관함>/sort/library.sorted.json 으로 (원본 그대로)
 //   node tools/ref-sort/sort.js export --apply 원본을 백업하고 library.json 을 바꾼다
 //   node tools/ref-sort/sort.js db             아티팩트 db refs 문서 → <보관함>/sort/refs-db.json
-//   node tools/ref-sort/sort.js stats | doc    지금 상태 숫자 / REF-TAXONOMY.md 값 표 다시 만들기
+//   node tools/ref-sort/sort.js stats | doc    지금 상태 숫자 / REF-TAXONOMY.md 값 표·aliases.json 다시 만들기
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +16,8 @@ async function main([cmd = 'stats', ...args]) {
   if (cmd === 'doc') {
     const f = path.join(__dirname, '..', '..', 'REF-TAXONOMY.md');
     fs.writeFileSync(f, lib.updateDoc(fs.readFileSync(f, 'utf8')));
-    return console.log('REF-TAXONOMY.md 값 표를 다시 만들었어요');
+    fs.writeFileSync(path.join(__dirname, 'aliases.json'), JSON.stringify(lib.aliasTable()) + '\n');
+    return console.log('REF-TAXONOMY.md 값 표와 aliases.json(편집기 추천용 같은 뜻 낱말)을 다시 만들었어요');
   }
   const { raw, items } = lib.readLibrary(dir);
   if (cmd === 'stats') {

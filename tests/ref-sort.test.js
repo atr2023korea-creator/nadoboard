@@ -41,6 +41,12 @@ const ROOT = path.join(__dirname, '..');
   ok(['REF-TAXONOMY.md', 'tools/ref-sort/review.html', 'tools/ref-sort/lib.js', 'tools/ref-sort/taxonomy.js'].every(f => !/[\w.-]+@[\w-]+\.[a-z]{2,}/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))), '개인 이름·이메일 없음 (철칙 5)');
 }
 
+{
+  const f = path.join(ROOT, 'tools/ref-sort/aliases.json'), txt = fs.readFileSync(f, 'utf8'), al = JSON.parse(txt);
+  ok(JSON.stringify(al) === JSON.stringify(lib.aliasTable()), 'aliases.json 이 taxonomy.js 와 같음 (다르면 sort.js doc)');
+  ok(Buffer.byteLength(txt) < 10 * 1024 && al['로우 앵글'].includes('앙각') && !al['로우 앵글'].includes('약한 로우 앵글') && al['노을·저녁'].includes('석양'), `같은 뜻 낱말 표는 작게 (${Buffer.byteLength(txt)}바이트), 이름을 품은 말은 뺌`);
+}
+
 /* ---------- 예전 낱말 모으기 ---------- */
 const ITEMS = [
   { id: 'a1', url: 'https://example.com/a.jpg', kind: 'image', title: '로우앵글 검객', genres: ['sword'], audience: 'seinen', thumb: 'thumbs/a1.jpg',

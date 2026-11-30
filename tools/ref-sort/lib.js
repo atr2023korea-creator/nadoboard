@@ -139,6 +139,17 @@ function updateDoc(text) {
   return text.slice(0, a + DOC_START.length) + '\n' + taxonomyTable() + text.slice(b);
 }
 
+// 편집기 [🔎 추천]용 같은 뜻 낱말 표 { 한국어 이름: [같은 뜻 낱말] } (작게: 띄어쓰기만 다른 것·영어·이름이나 더 짧은 같은 뜻 말을 이미 품은 말·7글자 넘는 말은 뺌. 편집기는 띄어쓰기를 무시하고 찾으므로)
+function aliasTable() {
+  const out = {};
+  for (const f of T.FACETS) for (const [, ko, , ...al] of T.values(f)) {
+    const seen = new Set([T.norm(ko)]), list = [];
+    for (const w of [...al].sort((x, y) => T.norm(x).length - T.norm(y).length)) { const n = T.norm(w); if ([...seen].some(k => n.includes(k)) || !/[가-힣]/.test(w) || n.length < 2 || n.length > 6) continue; seen.add(n); list.push(w); }
+    if (list.length) out[ko] = [...new Set([...(out[ko] || []), ...list])];
+  }
+  return out;
+}
+
 // 지금 분류의 문제점 세기 (REF-TAXONOMY.md 의 표와 sort.js stats)
 function stats(items) {
   const out = { items: items.length, noFacets: 0, noThumb: 0, noAudience: 0, words: {}, mapped: 0, total: 0 };
@@ -155,4 +166,4 @@ function stats(items) {
   return out;
 }
 
-module.exports = { refsDir, paths, readJson, writeJson, readLibrary, lookup, scanText, propose, proposeAll, decide, exportItem, exportLibrary, dbDocs, taxonomyTable, updateDoc, DOC_START, DOC_END, stats, KEYS, MEDIA };
+module.exports = { aliasTable, refsDir, paths, readJson, writeJson, readLibrary, lookup, scanText, propose, proposeAll, decide, exportItem, exportLibrary, dbDocs, taxonomyTable, updateDoc, DOC_START, DOC_END, stats, KEYS, MEDIA };

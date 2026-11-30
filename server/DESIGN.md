@@ -83,7 +83,11 @@
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
 | `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
 | `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면) 또는 refs(인물 기준 그림 최대 10) — 각 그림은 내 assetId 또는 `{type, data(base64)}`, audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
-| `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, cost?, error?, message? }` 내 작업만 |
+| `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, loraId?, cost?, error?, message? }` 내 작업만 |
+| `POST /v1/ikhim/sheet` | `{ requestId, ref(기준 그림), desc? }` | `{ images:[{assetId, url, caption}]×12, cost(60), credits }` 하나라도 실패하면 전액 환불 |
+| `POST /v1/ikhim/train` | `{ requestId, images(10~20: assetId · {id,caption} · {type,data,caption}), kind?(character|style), name?, ownWork:true }` | **202** 작업 → 끝나면 `loraId` (450, 실패하면 전액 환불) |
+| `GET /v1/loras` · `DELETE /v1/loras/<id>` | — | 내 LoRA 목록(id·kind·name) / LoRA와 학습 그림 함께 지움. 남의 것 403 |
+| `POST /v1/ai/image` + `lora:[{id, scale?(0~2)}]` | 최대 2개 | 익힌 컷 5 크레딧, Klein LoRA 모델. 남의 LoRA 403 |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |
 
@@ -91,6 +95,7 @@
 - 그림 `provider`를 비우면 등급의 기본 공급사(`/v1/pricing`의 `imageProviders`). 연결 전이면 `not_ready`. `refs`는 인물 기준 그림 → 공급사 edit 방식(fal `/edit`, `image_urls`)으로 인물 일관성.
 - `images`: `[{ type: "image/png", data: "<base64>", what: "러프 콘티…" }]` — 편집기 `cutImages()`가 만드는 목록 그대로.
 - 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422), `not_ready`(501, 준비 중·보류).
+- 나도 익힘(사용자 확정 2026-11-30, ikhim/PLAN.md 3·7장): 요금제 지급분과 별개로 쓸 때마다 차감. 시트 = Seedream 5 Lite edit 12장, 익히기 = fal `blackforestlabs/flux-3/klein/base/trainer`(zip: 그림 + 같은 이름 .txt 캡션, steps 1000, 약 $4.30·6분), 익힌 컷 = `.../klein/text-to-image/lora`. 학습 전에 `ownWork: true`(내가 그렸거나 쓸 권리) 확인. 트리거 단어(`nado_xxxxxx`)는 서버가 정해 프롬프트 앞에 붙인다. LoRA는 회사 저장소(R2)에 계정과 묶어 두고, 공급사에는 짧게만 열리는 서명 주소를 넘긴다(시험판은 파일 자체를 공급자 함수에 넘김). 첫 익히기 할인은 폭 미정(`IKHIM.firstTrainDiscount` = 0). fal 연결은 그림 공급사 연결 때 함께.
 - 영상은 오래 걸려(약 3분) 작업 방식: 시작하면 바로 예약하고 202, 편집기는 `/v1/jobs/<id>`를 5~10초마다 보다가 done이면 결과를 받고 끝남 알림. 실패하면 예약을 돌려줌. 공급사는 4~30초를 받지만 크레딧 보호로 우선 10초까지. 실제 서버(3단계)는 Cloudflare Queues(또는 `waitUntil`)로 기다리고 작업은 D1에 둔다.
 - 글 흐름(스트리밍)은 2단계: 같은 주소에 `stream: true` → `text/event-stream`으로 조각을 보냄.
 

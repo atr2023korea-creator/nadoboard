@@ -34,7 +34,10 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
   const cors = req => {
     const o = req.headers.get('origin');
-    return o && origins.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' } : {};
+    // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
+    // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
+    const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' } : {};
   };
   const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
 

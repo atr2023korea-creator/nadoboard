@@ -136,6 +136,12 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   ok(r.headers.get('access-control-allow-origin') === 'https://nadotool.com', '허용한 주소(nadotool.com)에 CORS 허락');
   r = await call('GET', '/v1/me', { token, origin: 'https://evil.example' });
   ok(!r.headers.get('access-control-allow-origin'), '모르는 주소는 CORS 허락 안 함');
+  r = await call('GET', '/v1/me', { token, origin: 'null' });
+  ok(r.headers.get('access-control-allow-origin') === 'null', '시험판: 파일로 연 편집기(출처 null) 허락');
+  r = await call('GET', '/v1/me', { token, origin: 'http://localhost:8765' });
+  ok(r.headers.get('access-control-allow-origin') === 'http://localhost:8765', '시험판: 아무 포트의 localhost 허락');
+  r = await call('GET', '/v1/me', { token, origin: 'http://localhost.evil.example' });
+  ok(!r.headers.get('access-control-allow-origin'), 'localhost처럼 보이는 남의 주소는 안 됨');
 
   ok((await call('POST', '/v1/auth/logout', { token })).status === 200 && (await call('GET', '/v1/me', { token })).status === 401, '로그아웃하면 토큰 폐기');
   clock += 31 * 86400000;
@@ -145,6 +151,8 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   const prod = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: false });
   const pr = await prod(new Request('http://x/v1/auth/start', { method: 'POST', body: JSON.stringify({ email: 'a@b.co' }) }));
   ok(pr.status === 200 && !('devCode' in await pr.json()), '실제 모드는 확인 코드를 응답에 넣지 않음');
+  const pn = await prod(new Request('http://x/v1/pricing', { headers: { origin: 'null' } }));
+  ok(!pn.headers.get('access-control-allow-origin'), '실제 모드는 출처 null·localhost를 허락하지 않음');
   ok((await prod(new Request('http://x/v1/dev/subscribe', { method: 'POST', body: '{}' }))).status === 404, '실제 모드에는 구독 흉내 주소가 없음');
 
   /* ===== 9. 실제 http로 한 바퀴 ===== */

@@ -1,0 +1,38 @@
+// 연출법(DIRECTING): 요청마다 알맞은 규칙만 들어가는지, 스킬 문서가 원본과 같은지
+const path = require('path');
+const fs = require('fs');
+const { JSDOM } = require('jsdom');
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(process.argv[2] || path.join(ROOT, 'nadoboard.html'), 'utf8');
+const errors = [];
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/' });
+const w = dom.window;
+w.Element.prototype.scrollIntoView = () => {};
+w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+w.addEventListener('error', e => errors.push(e.message));
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+setTimeout(() => {
+  const run = s => w.eval(s);
+  ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
+  const ep = run(`buildPrompt('webtoonEp', ['thriller'], 20)`);
+  const ol = run(`buildOutlinePrompt('webtoonEp', ['thriller'], 10)`);
+  const D = run('DIRECTING');
+  ok(D.episode.every(x => ep.includes(x)) && ep.includes(D.check[0]), '화 요청에 화 규칙과 점검 목록이 모두 들어감');
+  ok(!D.outline.some(x => ep.includes(x)), '화 요청에 구성 규칙은 없음 (토큰 최소)');
+  ok(D.outline.every(x => ol.includes(x)) && !D.episode.some(x => ol.includes(x)) && !ol.includes(D.check[0]), '구성 요청에는 구성 규칙만');
+  ok(ep.includes('장르: ' + D.genre.thriller) && !ep.includes(D.genre.romance), '고른 장르의 연출 줄만 들어감');
+  const two = run(`directingText('episode', ['thriller', 'noir'])`);
+  ok(two.split(D.genre.thriller).length === 2, '같은 갈래 장르를 둘 골라도 장르 줄은 한 번');
+  ok(!run(`directingText('episode', [])`).includes('장르:'), '장르를 안 고르면 장르 줄 없음');
+  const keys = run('Object.keys(GENRES)');
+  ok(keys.every(k => D.genre[k]), '모든 장르에 연출 줄이 있음: ' + keys.filter(k => !D.genre[k]).join(','));
+  ok(['adultRomance', 'affair', 'adultBl', 'harem', 'eroticThriller', 'sexyComedy'].every(k => D.genre[k]), '성인 장르 6개 연출 줄 (UI 브랜치와 합칠 때 대비)');
+  run(`doc.scenes = [{ title: '', cuts: [newCut()] }]; doc.scenes[0].cuts[0].scene = '골목'`);
+  const cp = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
+  ok(D.cut.every(x => cp.includes(x)) && !cp.includes(D.episode[0]), '그림 프롬프트 요청에는 구도 규칙만');
+  ok(ep.length - ep.replace(/\n- [^\n]*/g, '').length < 2500, '화 요청의 규칙 줄은 2,500자 안 (토큰 최소)');
+  const md = fs.readFileSync(path.join(ROOT, 'skills/nadoconti/references/directing.md'), 'utf8');
+  ok([...D.outline, ...D.episode, ...D.check, ...D.cut].every(x => md.includes(x)), '스킬 directing.md 가 원본과 같음 (npm run build)');
+  ok(/directing\.md/.test(fs.readFileSync(path.join(ROOT, 'skills/nadoconti/SKILL.md'), 'utf8')), 'SKILL.md 가 연출법을 읽게 함');
+  process.exit();
+}, 300);

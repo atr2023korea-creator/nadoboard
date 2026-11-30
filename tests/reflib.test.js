@@ -50,11 +50,12 @@ function page(withDb) {
   run(`setting.taste.genres = ['horror']; setting.style = '';`);
   btn.click();
   ok($('#reflib-dlg').open && $('#reflib-list').children.length === 2 && $('#reflib-desc').textContent === '공포 장르 레퍼런스 2개', '고른 장르(공포)에 맞는 것만');
-  ok(!$('#reflib-list img') && $('#reflib-list .rl:nth-child(2) b').textContent === '<img src=x onerror=alert(1)>' && !$('#reflib-list .rl-sum b'), '남이 쓴 글은 글자로만 (HTML로 넣지 않음)');
+  ok(!$('#reflib-list img') && $('#reflib-list .rl-pick:nth-child(2) b').textContent === '<img src=x onerror=alert(1)>' && !$('#reflib-list .rl-sum b'), '남이 쓴 글은 글자로만 (HTML로 넣지 않음)');
+  ok($('#reflib-list').classList.contains('rl-grid') && $('#reflib-list .rl-pick .rl-noimg'), '그림체 고르기: 카드 격자 (미리보기 없으면 자리 표시)');
   ok([...w.document.querySelectorAll('#reflib-dlg button')].every(b => b.dataset.tip), '창 안 모든 버튼 말풍선');
-  [...$('#reflib-list .rl').querySelectorAll('button')].find(b => b.textContent === '설명 넣기').click();
-  [...$('#reflib-list .rl').querySelectorAll('button')].find(b => b.textContent === '프롬프트 넣기').click();
-  ok(run('setting.style') === '거친 먹선, 푸른 회색\nrough ink, blue gray, rain' && $('#toast').textContent === '그림체 칸에 넣었어요', '설명·프롬프트를 그림체 칸에 덧붙임 (작품 설정에 저장됨)');
+  $('#reflib-list .rl-pick').click();
+  ok(run('setting.style') === '거친 먹선, 푸른 회색' && $('#toast').textContent === '그림체 칸에 넣었어요' && !$('#reflib-dlg').open, '카드를 누르면 그 그림체 설명이 그림체 칸에, 창이 닫힘');
+  $('#b-reflib-set').click();
   $('#reflib-all').click();
   ok($('#reflib-list').children.length === 3 && $('#reflib-all').textContent === '고른 장르만', '[모든 장르 보기]');
   $('#reflib-close').click();
@@ -64,9 +65,9 @@ function page(withDb) {
   run(`styleJob.d.genres = ['romance']`);
   $('#b-reflib-style').click();
   ok($('#reflib-list').children.length === 1 && $('#reflib-list b').textContent === '여름 소녀', '스타일 창: 창에서 고른 장르(로맨스) 기준');
-  [...$('#reflib-list').querySelectorAll('button')].find(b => b.textContent === '설명 넣기').click();
+  $('#reflib-list .rl-pick').click();
   ok($('#style-art').value.endsWith('평면 채색, 코발트 블루'), '스타일 창 그림체 칸에 들어감');
-  $('#reflib-close').click(); $('#style-close').click();
+  $('#style-close').click();
 
   // 4. Claude 요청: 고른 장르 연출법 3개까지, 중복 없이
   const cp = run('buildCutPrompt(doc.scenes[0].cuts[0], [])');

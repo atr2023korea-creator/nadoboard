@@ -195,6 +195,12 @@ body.has-refs .need-refs{display:inline-flex!important}
 .rr .rr-src{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #reflib-list{display:flex;flex-direction:column;gap:8px;max-height:min(60vh,560px);overflow:auto;margin:8px 0}
 .rl{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
+#reflib-list.rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.rl-pick{cursor:pointer;text-align:left;padding:8px;border-radius:10px;border:1px solid var(--soft);background:var(--surface);display:flex;flex-direction:column;gap:4px;font:inherit;color:inherit}
+.rl-pick:hover,.rl-pick:focus-visible{border-color:var(--accent)}
+.rl-pick img,.rl-pick .rl-noimg{width:100%;height:140px;object-fit:cover;border-radius:6px;background:var(--img)}
+.rl-pick .rl-noimg{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:6px}
+.rl-pick b{font-size:13px}.rl-pick .rl-sum{font-size:12px;line-height:1.45;color:var(--muted)}
 .rl b{font-size:14px}
 .rl .rl-sub{font-size:12px;color:var(--muted)}
 .rl .rl-sum{font-size:13px;line-height:1.55}
@@ -210,6 +216,10 @@ body.has-claude .need-claude{display:inline-flex!important}
 #gap-opts{margin-bottom:8px}
 #gap-ctx:empty{display:none}
 .issue{display:block;width:100%;text-align:left;margin:4px 0;white-space:pre-line;line-height:1.55}
+.issue-row{display:flex;gap:6px;align-items:stretch;margin:4px 0}
+.issue-row .issue{flex:1;margin:0;min-width:0}
+.issue-row .issue-fix{flex:none;align-self:center;white-space:nowrap}
+.issue-row.applied .issue{border-color:var(--accent);background:var(--on-bg)}
 .issue-note{font-size:13px;color:var(--muted);margin:4px 0}
 .tv-head{display:flex;align-items:center;gap:8px}
 .tv-head span{flex:1}
@@ -563,9 +573,16 @@ const I18N = {
     'btn.refrecAdd': '넣기', 'tip.refrecAdd': '넣기\n이 레퍼런스를 이 컷의 레퍼런스 칸에 넣어요. 용도는 고른 분야(자세·배경…)로 적혀요.',
     'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
     'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
+    'btn.charImg': '🖼 캐릭터 이미지 만들기',
+    'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
+    'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
+    'charImg.done': '{name}의 캐릭터 시트 그림을 넣었어요', 'charImg.note': '만든 그림', 'charImg.notReady': '그림 만들기가 아직 준비되지 않았어요 (서버)', 'charImg.failed': '그림을 만들지 못했어요:',
+    'charImg.copied': '그림은 나도 AI(유료)로 만들어요. 대신 그림 AI용 프롬프트를 복사해 두었어요 — 다른 그림 AI(무료 포함)에 붙여 넣고, 받은 그림을 [+ 시트]로 넣으세요.',
+    'charImg.manual': '그림은 나도 AI(유료)로 만들어요. 아래 프롬프트를 복사해 다른 그림 AI에 붙여 넣고, 받은 그림을 [+ 시트]로 넣으세요.',
+    'tip.reflibPick': '이 그림체로\n누르면 이 그림체 설명이 그림체 칸에 들어가요.',
     'btn.reflib': '📚 레퍼런스에서 고르기',
     'tip.reflib': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 고른 장르에 맞는 그림체를 보고, 마음에 드는 설명이나 그림 AI용 프롬프트를 그림체 칸에 넣어요.',
-    'reflib.h': '레퍼런스에서 그림체 고르기', 'reflib.desc': '{g} 장르 레퍼런스 {n}개', 'reflib.descAll': '모든 레퍼런스 {n}개',
+    'reflib.h': '그림체 고르기', 'reflib.desc': '{g} 장르 레퍼런스 {n}개', 'reflib.descAll': '모든 레퍼런스 {n}개',
     'btn.reflibAll': '모든 장르 보기', 'tip.reflibAll': '모든 장르 보기\n고른 장르와 상관없이 레퍼런스를 모두 보여 줘요. 다시 누르면 고른 장르만 봐요.',
     'btn.reflibGenre': '고른 장르만', 'reflib.none': '맞는 레퍼런스가 없어요. [모든 장르 보기]를 눌러 보세요.',
     'btn.reflibSum': '설명 넣기', 'tip.reflibSum': '설명 넣기\n이 레퍼런스의 그림체 설명을 그림체 칸에 덧붙여요.',
@@ -805,6 +822,11 @@ const I18N = {
     'tip.checkCopy': '검사 요청 복사\n등장인물 설정, 앞 화 대사, 이 화에서 인물이 나오는 컷만 담은 검사 요청을 복사해요. Claude 채팅에 붙여넣으세요.',
     'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
     'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
+    'tip.issueClaude': 'Claude가 찾은 곳\n클릭: 고칠 의견을 고쳐 써요.\n우클릭: 창을 닫고 그 컷으로 가요.\n오른쪽 [의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
+    'btn.issueFix': '의견대로 고치기', 'tip.issueFix': '의견대로 고치기\nClaude가 이 의견대로 그 컷의 장면·연출·대사·프롬프트 중 필요한 칸만 고쳐요. 고친 뒤 [되돌리기]로 원래대로 돌릴 수 있어요.',
+    'btn.issueUndo': '되돌리기', 'tip.issueUndo': '되돌리기\n의견대로 고치기 전의 글로 돌려요.',
+    'chk.editFix': '#{id} 고칠 의견을 고쳐 쓰세요. [의견대로 고치기]가 이 의견대로 고쳐요.',
+    'chk.fixed': '#{id}의 {fields} 칸을 고쳤어요', 'chk.fixNone': 'Claude의 답에서 고칠 칸을 찾지 못했어요', 'chk.undone': '#{id}를 원래대로 돌렸어요',
     'tip.issueSet': '작품 설정 열기\n누르면 창이 닫히고 작품 설정이 열려요.',
     'btn.menu': '메뉴', 'tip.menu': '메뉴\n새 화, 열기, 다른 이름으로 저장, 파일 내용 보기, AI용 복사, 설정을 펼치거나 접어요.',
     'tip.tvClose': '닫기\n파일 내용 보기를 닫아요.',
@@ -864,9 +886,16 @@ const I18N = {
     'btn.refrecAdd': 'Add', 'tip.refrecAdd': 'Add\nAdds this reference to this cut\'s references. Its purpose is set to the chosen field (pose, background…).',
     'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
     'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
+    'btn.charImg': '🖼 Make character image',
+    'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
+    'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
+    'charImg.done': 'Added a character sheet image for {name}', 'charImg.note': 'Generated', 'charImg.notReady': 'Image making is not ready yet (server)', 'charImg.failed': 'Could not make the image:',
+    'charImg.copied': 'Images are made with Nado AI (paid). Instead, the image-AI prompt was copied — paste it into another image AI (free ones too) and add the image you get with [+ Sheet].',
+    'charImg.manual': 'Images are made with Nado AI (paid). Copy the prompt below into another image AI and add the image you get with [+ Sheet].',
+    'tip.reflibPick': 'Use this art style\nPress to put this art style description into the art style field.',
     'btn.reflib': '📚 Pick from references',
     'tip.reflib': 'Pick from references\nBrowse the art styles of shared references that match the chosen genres, and put a description or image-AI prompt you like into the art style field.',
-    'reflib.h': 'Pick an art style from references', 'reflib.desc': '{n} references for {g}', 'reflib.descAll': 'All {n} references',
+    'reflib.h': 'Pick an art style', 'reflib.desc': '{n} references for {g}', 'reflib.descAll': 'All {n} references',
     'btn.reflibAll': 'Show all genres', 'tip.reflibAll': 'Show all genres\nShows every reference regardless of the chosen genres. Press again to see only the chosen genres.',
     'btn.reflibGenre': 'Chosen genres only', 'reflib.none': 'No matching references. Try [Show all genres].',
     'btn.reflibSum': 'Add description', 'tip.reflibSum': 'Add description\nAppends this reference\'s art style description to the art style field.',
@@ -1106,6 +1135,11 @@ const I18N = {
     'tip.checkCopy': 'Copy check request\nCopies a check request with only the character settings, earlier episode dialogue and the cuts in this episode where characters appear. Paste it into a Claude chat.',
     'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
     'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
+    'tip.issueClaude': 'Found by Claude\nClick: edit the suggested fix.\nRight-click: close the window and go to that cut.\n[Apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
+    'btn.issueFix': 'Apply fix', 'tip.issueFix': 'Apply fix\nClaude fixes only the needed sections of that cut (scene, intent, dialogue, prompt) as suggested. Use [Undo] afterwards to restore it.',
+    'btn.issueUndo': 'Undo', 'tip.issueUndo': 'Undo\nRestores the text from before the fix.',
+    'chk.editFix': 'Edit the suggested fix for #{id}. [Apply fix] will follow this suggestion.',
+    'chk.fixed': 'Fixed the {fields} section(s) of #{id}', 'chk.fixNone': 'Could not find sections to fix in Claude\'s answer', 'chk.undone': 'Restored #{id}',
     'tip.issueSet': 'Open work settings\nCloses the window and opens the work settings.',
     'btn.menu': 'Menu', 'tip.menu': 'Menu\nOpens or folds New episode, Open, Save as, View file text, Copy for AI and Settings.',
     'tip.tvClose': 'Close\nCloses the file text view.',
@@ -1699,7 +1733,7 @@ async function newEpisode() {
 }
 
 /* ================= 그림 목록 (레퍼런스·결과·작품 설정 공통) ================= */
-const isVideo = img => /^video\//.test((img.blob || img.file)?.type || '') || /\.(mp4|webm|mov)$/i.test(img.path || '');
+const isVideo = img => /^video\//.test((img.blob || img.file)?.type || '') || /\.(mp4|webm|mov|m4v)$/i.test(img.path || '');
 function imgView(img, alt) { return !img.src ? el('div', { class: 'missing' }, t('img.missing', { path: img.path })) : isVideo(img) ? el('video', { src: img.src, controls: '', muted: '', playsinline: '', preload: 'metadata', 'aria-label': alt || '' }) : el('img', { src: img.src, alt }); }
 function roleInput(r, placeholder, list) {
   const inp = el('input', { class: 'ref-role', list, placeholder });
@@ -1783,7 +1817,8 @@ function sheetBox(ch) {
   const add = async blob => { ch.sheets.push({ img: imgFromBlob(await shrink(blob, 1600)), role: '', note: '' }); renderSetting(); touch(); };
   const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   const look = btn(t('btn.sheetLook'), t('tip.sheetLook'), () => fillLook(ch, status, look), 'small need-claude');
-  box.append(el('div', { class: 'sheetbox-head' }, el('b', {}, t('sheet.title')), btn(t('btn.sheetAdd'), t('tip.sheetAdd'), () => pickImage(add), 'small'), look));
+  const mk = btn(t('btn.charImg'), t('tip.charImg'), () => makeCharImage(ch, status, mk), 'small');
+  box.append(el('div', { class: 'sheetbox-head' }, el('b', {}, t('sheet.title')), btn(t('btn.sheetAdd'), t('tip.sheetAdd'), () => pickImage(add), 'small'), look, mk));
   if (!ch.sheets.length) box.append(el('div', { class: 'sheetbox-empty' }, t('sheet.empty')));
   else box.append(el('div', { class: 'sheetbox-list' }, ...ch.sheets.map((r, j) => {
     const note = el('input', { class: 'ref-role', placeholder: t('sheet.note.ph') });
@@ -1803,6 +1838,42 @@ function sheetBox(ch) {
     for (const f of fs) await add(f);
   });
   return box;
+}
+// 캐릭터 이미지 만들기: 프롬프트는 Claude(있으면) 또는 틀로 → 그림은 나도 AI(유료). 없으면 프롬프트를 건네 다른 그림 AI로
+function charImageBase(ch) {
+  return [`${ch.name || 'character'}`, ch.role && `role: ${oneLine(ch.role)}`, ch.look && `look: ${oneLine(ch.look)}`, (ch.art || setting.style) && `art style: ${oneLine(ch.art || setting.style)}`].filter(Boolean).join('; ');
+}
+function charImagePrompt(ch) { // Claude 없이 쓰는 틀
+  return `character model sheet, full body, front view, side view and back view, plain white background, consistent design, ${charImageBase(ch)}`;
+}
+function charImageAsk(ch) { // Claude 에게: 이름·외모·그림체만 (토큰 최소)
+  return ['캐릭터 시트(설정화) 그림을 만들 이미지 생성 AI용 영어 프롬프트를 한 단락으로 쓴다. 설명·따옴표 없이 프롬프트만.',
+    '- 전신, 정면·옆·뒤, 흰 배경, 같은 옷과 얼굴. 매체: ' + MEDIA[mediumKey()].name.ko, `- 인물: ${charImageBase(ch)}`].join('\n');
+}
+async function makeCharImage(ch, status, b) {
+  const say = m => { status.textContent = m; };
+  let prompt = charImagePrompt(ch);
+  if (sampleFn) { const text = await runClaude(charImageAsk(ch), { status, busy: [b], task: 'free' }); if (text?.trim()) prompt = oneLine(text).slice(0, 3000); }
+  if (!(canNado() && nado.token)) { // 무료 길: 프롬프트를 건넨다
+    let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
+    await ask(t(copied ? 'charImg.copied' : 'charImg.manual'), { input: prompt });
+    say(''); return;
+  }
+  const per = nado.pricing?.imageTiers?.standard || 7;
+  if (!(await ask(t('charImg.confirm', { name: ch.name || t('noname'), n: per, left: nado.credits ?? '-' })))) return;
+  b.disabled = true; say(t('charImg.making'));
+  try {
+    const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+    const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt } });
+    if (typeof r.credits === 'number') { nado.credits = r.credits; renderNado(); }
+    const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
+    ch.sheets = ch.sheets || [];
+    ch.sheets.push({ img: imgFromBlob(blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/png' })), role: '', note: t('charImg.note') });
+    renderSetting(); touch(); toast(t('charImg.done', { name: ch.name || t('noname') }));
+  } catch (e) {
+    say(e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`);
+    if (e?.code === 'no_auth') nadoLogout(true);
+  } finally { b.disabled = false; }
 }
 // Claude에게는 그 시트 그림 한 장과 이름만 보낸다 (철칙 3)
 function lookPrompt(name) {
@@ -1863,7 +1934,13 @@ function sheetOk() {
   아티팩트 안에서만. db가 없거나 비어 있으면 버튼을 숨긴다. 그림 주소는 없고 글만 있다. 남이 쓴 글이라 textContent 로만 보여 준다 */
 let refLib = [];
 async function loadRefLib() {
-  if (!window.claude?.use) return;
+  if (!window.claude?.use) {
+    // 데스크톱판: 내 컴퓨터의 레퍼런스 보관함 (thumb 는 data:image 로 받는다)
+    if (!window.nadoDesktop?.refs) return;
+    try { const r = await window.nadoDesktop.refs(); refLib = (Array.isArray(r?.items) ? r.items : []).filter(x => x && typeof x.title === 'string' && x.style && typeof x.style === 'object'); } catch { refLib = []; }
+    document.body.classList.toggle('has-refs', refLib.length > 0);
+    return;
+  }
   try {
     const db = await window.claude.use('db'); if (!db) return;
     const snap = await Promise.race([db.collection('refs').limit(1000).get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
@@ -1957,15 +2034,17 @@ function drawRefLib() {
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     toast(t('toast.reflib'));
   };
+  // 그림체만 고르기: 작은 그림 + 그림체 설명, 누르면 그 설명이 그림체 칸에 (프롬프트는 길게 누르지 않아도 되게 따로 안 보임)
+  $('#reflib-list').classList.add('rl-grid');
   $('#reflib-list').replaceChildren(...(list.length ? list.map(r => {
-    const st = r.style, sum = str(st.summary), pr = str(st.prompt);
-    const sub = [refGenres(r).map(k => L(GENRES[k].name)).join(', '), (Array.isArray(r.mood) ? r.mood : []).map(str).filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
-    return el('div', { class: 'rl' }, el('b', {}, str(r.title)), sub ? el('div', { class: 'rl-sub' }, sub) : '',
-      sum ? el('div', { class: 'rl-sum' }, sum) : '', pr ? el('div', { class: 'rl-pr' }, pr) : '',
-      el('div', { class: 'syn-actions' },
-        ...(sum ? [btn(t('btn.reflibSum'), t('tip.reflibSum'), () => put(sum), 'small')] : []),
-        ...(pr ? [btn(t('btn.reflibPrompt'), t('tip.reflibPrompt'), () => put(pr), 'small')] : [])));
-  }) : [el('p', { class: 'syn-desc' }, t('reflib.none'))]));
+    const sum = str(r.style.summary), th = refThumb(r);
+    if (!sum) return '';
+    const card = el('button', { type: 'button', class: 'rl-pick', 'data-tip': t('tip.reflibPick') + '\n' + sum },
+      th ? el('img', { src: th, alt: str(r.title) }) : el('div', { class: 'rl-noimg' }, t('refrec.noImg')),
+      el('b', {}, str(r.title)), el('div', { class: 'rl-sum' }, sum));
+    card.addEventListener('click', () => { put(sum); $('#reflib-dlg').close(); });
+    return card;
+  }).filter(Boolean) : [el('p', { class: 'syn-desc' }, t('reflib.none'))]));
 }
 
 /* ================= 내 작품 스타일 정하기 (철칙 4) =================
@@ -3468,9 +3547,67 @@ function parseCheck(text) {
 }
 function issueItem(it) {
   const text = (it.si != null ? `#${cutId(it.si, it.ci)}  ` : '') + it.msg + (it.fix ? `\n→ ${it.fix}` : '');
+  if (it.si != null && it.claude) return claudeIssueRow(it);
   if (it.si != null) return btn(text, t('tip.issue'), () => goIssue(it), 'issue');
   if (it.setting) return btn(text, t('tip.issueSet'), () => goIssue(it), 'issue');
   return el('div', { class: 'issue-note' }, text);
+}
+function claudeIssueRow(it) {
+  const row = el('div', { class: 'issue-row' });
+  const draw = () => {
+    const main = btn(`#${cutId(it.si, it.ci)}  ${it.msg}${it.fix ? `\n→ ${it.fix}` : ''}`, t('tip.issueClaude'), async () => {
+      const v = await ask(t('chk.editFix', { id: cutId(it.si, it.ci) }), { input: it.fix || '' });
+      if (v == null) return;
+      it.fix = v.trim(); draw();
+    }, 'issue');
+    main.addEventListener('contextmenu', e => { e.preventDefault(); goIssue(it); });
+    const act = it.undo
+      ? btn(t('btn.issueUndo'), t('tip.issueUndo'), () => { undoIssue(it); draw(); }, 'small issue-fix')
+      : btn(t('btn.issueFix'), t('tip.issueFix'), () => applyIssue(it, row, draw), 'small issue-fix need-claude');
+    if (!it.fix) act.disabled = !it.undo;
+    row.classList.toggle('applied', !!it.undo);
+    row.replaceChildren(main, act);
+  };
+  draw();
+  return row;
+}
+// 의견대로 고치기: 그 컷의 글 칸만 보내고 고친 칸만 받는다 (토큰 최소). 받기 전 칸을 기억해 두었다가 되돌리기
+const ISSUE_FIELDS = ['scene', 'intent', 'dialogue', 'prompt'];
+function buildFixPrompt(it, cut) {
+  const w = W(), word = { scene: w.sceneF, intent: w.intent, dialogue: w.dialogue, prompt: w.prompt };
+  const now = ISSUE_FIELDS.filter(k => cut[k].trim()).map(k => `#### ${word[k]}\n${cut[k].trim()}`).join('\n');
+  return [
+    '웹툰 대본 한 컷을 아래 의견대로 고친다.',
+    '- 고친 칸만 같은 꼴(#### 칸 이름 다음 줄부터 내용)로 쓴다. 설명·코드 블록 없이. 의견과 상관없는 칸은 쓰지 않는다.',
+    `- 의견: ${oneLine(it.fix)}${it.msg ? ` (문제: ${oneLine(it.msg)})` : ''}`,
+    '', `지금 컷 #${cutId(it.si, it.ci)}:`, now || '(빈 컷)',
+  ].join('\n');
+}
+function parseFix(text) {
+  const body = String(text || '').replace(/^```[\w-]*\s*$/gm, '').trim();
+  let nd; try { nd = parseNdc(`---\nformat: ndc\n---\n## 1\n### #1-1\n${body}`); } catch { return null; }
+  const c = nd.scenes[0]?.cuts[0]; if (!c) return null;
+  const out = {}; for (const k of ISSUE_FIELDS) if (c[k].trim()) out[k] = c[k];
+  return Object.keys(out).length ? out : null;
+}
+async function applyIssue(it, row, draw) {
+  const cut = doc.scenes[it.si]?.cuts[it.ci]; if (!cut || !it.fix) return;
+  const status = $('#check-ai');
+  const text = await runClaude(buildFixPrompt(it, cut), { status, stopBtn: $('#b-check-stop'), task: 'review' });
+  if (text == null) return;
+  const ch = parseFix(text);
+  if (!ch) { status.textContent = t('chk.fixNone'); return; }
+  it.undo = { cut, before: Object.fromEntries(Object.keys(ch).map(k => [k, cut[k]])) };
+  Object.assign(cut, ch);
+  render(); touch();
+  status.textContent = t('chk.fixed', { id: cutId(it.si, it.ci), fields: Object.keys(ch).map(k => (k === 'prompt' ? t('gen.prompt') : t('th.' + k))).join(', ') });
+  draw();
+}
+function undoIssue(it) {
+  if (!it.undo) return;
+  Object.assign(it.undo.cut, it.undo.before);
+  it.undo = null; render(); touch();
+  $('#check-ai').textContent = t('chk.undone', { id: cutId(it.si, it.ci) });
 }
 function issueSection(head, items, none) {
   return [el('div', { class: 'syn-label' }, t(head)), ...(items.length ? items.map(issueItem) : [el('div', { class: 'issue-note' }, t(none))])];
@@ -3494,7 +3631,7 @@ async function openCheck() {
   if (!sampleFn) return;
   const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop'), task: 'review' });
   if (text == null || !$('#check-dlg').open) return;
-  list.append(...issueSection('chk.claude', parseCheck(text), 'chk.none'));
+  list.append(...issueSection('chk.claude', parseCheck(text).map(x => ({ ...x, claude: true })), 'chk.none'));
 }
 
 /* ================= 그리기 화면 (Klecks 그림판, draw.html) =================

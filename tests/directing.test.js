@@ -27,6 +27,22 @@ setTimeout(() => {
   const keys = run('Object.keys(GENRES)');
   ok(keys.every(k => D.genre[k]), '모든 장르에 연출 줄이 있음: ' + keys.filter(k => !D.genre[k]).join(','));
   ok(['adultRomance', 'affair', 'adultBl', 'harem', 'eroticThriller', 'sexyComedy'].every(k => D.genre[k]), '성인 장르 6개 연출 줄 (UI 브랜치와 합칠 때 대비)');
+  // 연출 장치 고르기 (버튼용 데이터)
+  const devs = run('DIRECTING.devices'), cats = run('DIRECTING.deviceCats');
+  ok(devs.length >= 40 && new Set(devs.map(d => d.key)).size === devs.length, '장치 ' + devs.length + '개, 열쇠 겹치지 않음');
+  ok(devs.every(d => cats.some(c => c.key === d.cat) && d.name.ko && d.name.en && d.tip.ko && d.tip.en && d.line), '모든 장치에 묶음·이름·말풍선(ko/en)·요청 줄');
+  ok(cats.every(c => c.name.ko && c.name.en && c.tip.ko && c.tip.en), '모든 묶음에 이름·말풍선(ko/en)');
+  ok(devs.every(d => d.line.length <= 60), '요청 줄은 60자 안 (토큰 최소)');
+  ok(!run(`buildOutlinePrompt('webtoonEp', [], 10)`).includes('꼭 쓸 연출 장치'), '고르지 않으면 장치 블록 없음');
+  run(`synDevices = ['suspense', 'endDanger', 'silence', 'closeUp']`);
+  const ol2 = run(`buildOutlinePrompt('webtoonEp', [], 10)`), ep2 = run(`buildPrompt('webtoonEp', [], 10)`);
+  const line = k => devs.find(d => d.key === k).line;
+  ok(ol2.includes(line('suspense')) && ol2.includes(line('endDanger')) && !ol2.includes(line('silence')), '구성 요청엔 구성 묶음 장치만');
+  ok(ep2.includes(line('suspense')) && ep2.includes(line('silence')), '화 요청엔 고른 장치 모두');
+  const d1 = run(`defaultDevices(['thriller'])`);
+  ok(d1.includes('suspense') && d1.includes('endDanger') && !d1.includes('curiosity') && d1.filter(k => devs.find(d => d.key === k).cat === 'ending').length === 1, '장르 기본값: 스릴러는 서스펜스·위험이 닥침, 하나만 고르는 묶음은 하나');
+  ok(devs.flatMap(d => d.genres || []).every(g => D.genre[g]), '장치의 장르 열쇠가 모두 실제 장르(연출 표)에 있음');
+  run(`synDevices = []`);
   run(`doc.scenes = [{ title: '', cuts: [newCut()] }]; doc.scenes[0].cuts[0].scene = '골목'`);
   const cp = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
   ok(D.cut.every(x => cp.includes(x)) && !cp.includes(D.episode[0]), '그림 프롬프트 요청에는 구도 규칙만');

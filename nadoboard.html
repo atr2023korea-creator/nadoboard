@@ -314,6 +314,10 @@ body.drawing{overflow:hidden}
   <label class="pref-row"><input type="checkbox" id="p-tips"><div><div data-i18n="prefs.tips"></div><div class="desc" data-i18n="prefs.tips.desc"></div></div></label>
   <div class="pref-row"><div><div data-i18n="prefs.lang"></div><div class="desc" data-i18n="prefs.lang.desc"></div></div>
     <select id="p-lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
+  <div class="pref-row" id="desk-box" hidden><div style="flex:1;min-width:0">
+    <div data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div>
+    <div class="nado-form"><button id="desk-folder" data-i18n="btn.deskFolder" data-tip-key="tip.deskFolder"></button></div>
+  </div></div>
   <div class="pref-row" id="nado-box"><div style="flex:1;min-width:0">
     <div data-i18n="nado.h"></div><div class="desc" data-i18n="nado.desc"></div>
     <div id="nado-status" class="nado-status" aria-live="polite"></div>
@@ -654,6 +658,9 @@ const I18N = {
     'tv.head': '저장될 파일 내용 · AI가 읽는 그대로',
     'picker.h': '열 파일을 고르세요',
     'prefs.h': '설정', 'prefs.tips': '버튼 말풍선 보기', 'prefs.tips.desc': '버튼에 마우스를 올리면 이름과 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.',
+    'desk.h': '데스크톱판', 'desk.ver': '버전 {v} · {os}',
+    'btn.deskFolder': '작품 폴더 보기', 'tip.deskFolder': '작품 폴더 보기\n지금 연 작품 폴더를 탐색기(맥은 Finder)로 열어요.',
+    'confirm.external': '바깥(Claude 커넥터 등)에서 파일이 바뀌었어요: {names}. 다시 읽을까요?', 'confirm.externalDirty': '바깥에서 파일이 바뀌었어요: {names}. 다시 읽으면 여기서 저장하지 않은 내용은 사라져요. 다시 읽을까요?',
     'nado.h': '나도 AI (유료)', 'nado.desc': 'Claude 구독이 없어도 나도 AI 계정으로 AI 기능(얼개, 프롬프트, 검토…)을 써요. 쓴 만큼 크레딧이 빠져요. Claude 안(아티팩트)에서는 내 Claude를 써요.',
     'nado.email.ph': '이메일', 'nado.code.ph': '받은 6자리 코드', 'nado.api.ph': '서버 주소 (예: https://api.nadotool.com)',
     'btn.nadoSend': '코드 받기', 'tip.nadoSend': '코드 받기\n쓴 이메일로 6자리 로그인 코드를 보내요. 비밀번호는 없어요.',
@@ -935,6 +942,9 @@ const I18N = {
     'tv.head': 'File text to be saved · exactly what the AI reads',
     'picker.h': 'Choose a file to open',
     'prefs.h': 'Settings', 'prefs.tips': 'Show button tooltips', 'prefs.tips.desc': 'Shows the name and how to use each button when you hover over it. Turn it off once you are used to it.',
+    'desk.h': 'Desktop app', 'desk.ver': 'Version {v} · {os}',
+    'btn.deskFolder': 'Show work folder', 'tip.deskFolder': 'Show work folder\nOpens the current work folder in Explorer (Finder on Mac).',
+    'confirm.external': 'Files were changed outside (e.g. the Claude connector): {names}. Reload them?', 'confirm.externalDirty': 'Files were changed outside: {names}. Reloading discards unsaved changes here. Reload them?',
     'nado.h': 'Nado AI (paid)', 'nado.desc': 'Use AI features (outline, prompts, review…) with a Nado AI account, even without a Claude subscription. Credits are deducted as you use them. Inside Claude (artifact), your own Claude is used.',
     'nado.email.ph': 'Email', 'nado.code.ph': 'The 6-digit code you got', 'nado.api.ph': 'Server address (e.g. https://api.nadotool.com)',
     'btn.nadoSend': 'Get code', 'tip.nadoSend': 'Get code\nSends a 6-digit login code to the email you entered. There is no password.',
@@ -1575,6 +1585,10 @@ async function openFolder() {
   if (!canFolder()) { prepOpenDlg(); $('#open-dlg').showModal(); return; }
   let d;
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
+  return openDirHandle(d);
+}
+// 고른 폴더를 연다. want 가 있으면 그 화를 바로 (데스크톱판 window.nadoOpenDir, 바깥 변경 다시 읽기)
+async function openDirHandle(d, want) {
   try {
     const names = [];
     for await (const [n, h] of d.entries()) if (h.kind === 'file' && FILE_RE.test(n)) names.push(n);
@@ -1585,7 +1599,7 @@ async function openFolder() {
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     let nd = null, name = '';
     if (names.length) {
-      name = names.length === 1 ? names[0] : await choose(names);
+      name = want && names.includes(want) ? want : names.length === 1 ? names[0] : await choose(names);
       if (!name) return;
       nd = parseNdc(await (await getFile(d, name)).text());
     }
@@ -1597,6 +1611,29 @@ async function openFolder() {
     const n = allImgs().filter(([i]) => !i.src).length;
     toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
   } catch (e) { toast(e.message); }
+}
+/* ================= 데스크톱판 (desktop/, window.nadoDesktop 이 있을 때만) ================= */
+const isDesktop = () => !!window.nadoDesktop;
+// 1) 특정 화 바로 열기
+window.nadoOpenDir = async (dirHandle, fileName) => {
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return false;
+  await openDirHandle(dirHandle, fileName); return true;
+};
+// 2) 저장하고 닫기: 저장이 끝나 dirty 가 풀리면 true
+window.nadoSaveNow = async () => { await save(false); return !dirty; };
+window.nadoIsDirty = () => dirty;
+// 4) 바깥(커넥터)에서 파일이 바뀌었을 때
+window.nadoExternalChange = async (names = []) => {
+  if (!dir) return false;
+  const mine = [fileName, settingFile, outlineFile].filter(Boolean);
+  if (names.length && !names.some(n => mine.includes(n))) return false;
+  if (!(await ask(t(dirty ? 'confirm.externalDirty' : 'confirm.external', { names: (names.length ? names : mine).join(', ') })))) return false;
+  await openDirHandle(dir, fileName); return true;
+};
+function renderDesktop() {
+  const row = $('#desk-box'); if (!row) return;
+  row.hidden = !isDesktop();
+  if (isDesktop()) $('#desk-ver').textContent = t('desk.ver', { v: String(window.nadoDesktop.version || '-'), os: String(window.nadoDesktop.platform || '') });
 }
 async function newEpisode() {
   if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
@@ -3470,7 +3507,7 @@ $('#b-saveas').onclick = () => save(true);
 $('#b-setting').onclick = e => { const s = $('#setting'); s.hidden = !s.hidden; e.currentTarget.classList.toggle('on', !s.hidden); };
 $('#b-text').onclick = e => { const tv = $('#textview'); tv.hidden = !tv.hidden; e.currentTarget.classList.toggle('on', !tv.hidden); refreshText(); };
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
-$('#b-prefs').onclick = () => { hideTip(); $('#prefs').showModal(); };
+$('#b-prefs').onclick = () => { hideTip(); renderDesktop(); $('#prefs').showModal(); };
 
 /* ---------- 의견 보내기 ----------
    아티팩트 안: db의 feedback/<사람 id>/items 에 저장 (각자 자기 것만 쓰고, 주인만 모두 읽음)
@@ -3532,6 +3569,7 @@ async function sendFb() {
 $('#b-fb').onclick = openFb;
 $('#b-sheet').onclick = () => pickImage(openSheetIn);
 $('#nado-send').onclick = nadoSend;
+$('#desk-folder').onclick = () => { try { window.nadoDesktop?.showFolder?.(dir?.name || ''); } catch { } };
 $('#nado-verify').onclick = nadoVerify;
 $('#nado-refresh').onclick = nadoRefresh;
 $('#nado-logout').onclick = () => nadoLogout(false);
@@ -3706,7 +3744,12 @@ document.addEventListener('keydown', e => {
   if (k === 'o') { e.preventDefault(); openFolder(); }
 });
 document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); if ([...e.dataTransfer.files].some(f => FILE_RE.test(f.name))) toast(t('toast.dropNdc')); });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => FILE_RE.test(f.name));
+  if (!f) return;
+  if (window.nadoDesktop?.openDropped) window.nadoDesktop.openDropped(f); else toast(t('toast.dropNdc'));
+});
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // 휴대폰 모드: 화면 폭 700px 이하면 body.narrow (CSS가 표를 카드로 바꾼다)
@@ -3716,6 +3759,7 @@ function applyNarrow() { document.body.classList.toggle('narrow', isNarrow()); i
 try { window.matchMedia?.(NARROW_Q).addEventListener('change', applyNarrow); } catch { }
 applyNarrow();
 render();
+try { window.nadoDesktop?.setSaver?.(window.nadoSaveNow); } catch { }
 initClaude().then(() => { renderNado(); if (canNado() && nado.token) nadoRefresh(); });
 loadRefLib();
 if (!/jsdom/i.test(navigator.userAgent)) setTimeout(synFirst, 0);

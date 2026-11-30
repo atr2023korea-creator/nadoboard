@@ -50,6 +50,12 @@
 4. `node tools/ref-sort/sort.js export` — `<보관함>/sort/library.sorted.json` 으로 내보내 보기. `export --apply` 는 `library.backup-<시각>.json` 으로 백업한 뒤 `library.json` 을 바꾼다.
 5. `node tools/ref-sort/sort.js db` — 아티팩트 db `refs` 문서(`<보관함>/sort/refs-db.json`, `{id, data}` 목록). 출처 주소는 남기고 내 파일 이름·그림 주소는 뺀다. 미리보기는 아티팩트 세션이 assets 로 넣는다.
 
+## 그림체 견본 그림 (직접 만든 것, AI 생성)
+- 그림체 값마다 같은 장면 한 장: 「하루의 길」 하루가 비 그친 골목에 선 상반신, 전체 이용가. 작가 이름 없이 그림체를 말로 묘사 (`tools/ref-sort/style-samples.js`).
+- 만들기: `node tools/ref-sort/make-style-samples.js [키...] [--force]` — fal Seedream 5 Lite(장당 약 $0.035), 키는 홈 폴더 `.fal-key`(저장소 밖). 원본 1024px 는 `<보관함>/style-samples/`, 편집기용 256px webp 는 `tools/ref-sort/style-samples/`.
+- 기록: `tools/ref-sort/style-samples/samples.json` (그림체 값·출처 "직접 만든 것(AI 생성)"·도구·모델·seed·프롬프트, 고른 결과 `pick`: use·redo).
+- 고르기 화면: `sort.js review` 를 켜고 http://localhost:4318/styles
+
 ## 내보내는 형식 (편집기·데스크톱판·아티팩트 db 그대로)
 지금 형식을 바꾸지 않는다. `facets` 의 각 분야는 **한국어 이름 배열**, `medium` 만 키 배열.
 ```json

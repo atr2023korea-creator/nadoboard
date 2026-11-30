@@ -6,7 +6,7 @@
 // - 창은 편집기 주소(nado://app/) 밖으로 이동하지 않는다. 바깥 링크는 웹 브라우저로 연다. 새 창·권한 요청은 거절.
 // 만든 사람: 대한민국의 Jihyun Kim · MIT License
 'use strict';
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, protocol, shell, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { createGuard } = require('./lib/fsguard');
@@ -15,6 +15,7 @@ const { findOpenTarget } = require('./lib/args');
 const { menuTemplate, tr } = require('./lib/menu');
 const { setupUpdater } = require('./lib/updater');
 const { createWatcher } = require('./lib/watch');
+const themeLib = require('./lib/theme');
 
 const ORIGIN = 'nado://app';
 // 개발 중에는 다른 브랜치의 편집기로 시험할 수 있게 NADO_EDITOR로 바꿀 수 있다 (포장판은 늘 함께 넣은 편집기)
@@ -26,7 +27,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'nado', privileges: { standard: 
 
 const guard = createGuard();
 let win = null, lang = 'ko', current = null, pendingOpen = null;
-let recentFile = '', recent = [];
+let recentFile = '', recent = [], prefsFile = '', theme = 'system';
 // 바깥(커넥터로 Claude 등)에서 지금 작품 폴더의 파일이 바뀌면 편집기에 알린다
 const watcher = createWatcher((names, dir) => { if (win && current?.dir === dir) win.webContents.send('nado:external', names); });
 
@@ -91,6 +92,14 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
 }
 
+/* ---------- 테마 ---------- */
+function applyTheme(v) {
+  theme = themeLib.normalize(v);
+  nativeTheme.themeSource = theme;
+  if (win) win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors));
+  try { if (prefsFile && themeLib.loadTheme(prefsFile) !== theme) themeLib.saveTheme(prefsFile, theme); } catch { /* 무시 */ }
+}
+
 /* ---------- 저장하고 닫기: 편집기 저장 함수(setSaver)를 불러 결과를 기다린다 ---------- */
 const saveWaits = new Map();
 let saveSeq = 0;
@@ -132,6 +141,8 @@ function registerIpc() {
   ipcMain.on('nado:drop', (e, p) => { if (!fromEditor(e) || typeof p !== 'string') return; const t = findOpenTarget(['', p]); if (t && t.file) openTarget(t); });
   ipcMain.on('nado:show-folder', e => { if (fromEditor(e) && current) shell.openPath(current.dir); });
   ipcMain.on('nado:save-result', (e, id, ok) => { const cb = saveWaits.get(id); if (cb && fromEditor(e)) { saveWaits.delete(id); cb(!!ok); } });
+  // 편집기가 테마를 바꾸면(시작할 때 한 번 + 설정에서) 창·메뉴·대화상자도 맞춘다
+  ipcMain.on('nado:theme', (e, v) => { if (fromEditor(e)) applyTheme(v); });
   ipcMain.on('nado:lang', (e, l) => { if (e.sender === win?.webContents && (l === 'ko' || l === 'en') && l !== lang) { lang = l; buildMenu(); } });
 }
 
@@ -152,7 +163,7 @@ function registerProtocol() {
 /* ---------- 창 ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', show: false, backgroundColor: '#ffffff',
+    width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', show: false, backgroundColor: themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors),
     webPreferences: { additionalArguments: [`--nado-version=${app.getVersion()}`], preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
   const wc = win.webContents;
@@ -174,8 +185,9 @@ function createWindow() {
     // 띄워 보기 시험 (NADO_SMOKE=1): 편집기가 떴는지, 화면에 Node가 없는지 찍고 끝낸다
     if (process.env.NADO_SMOKE) {
       await new Promise(r => setTimeout(r, +process.env.NADO_SMOKE_WAIT || 2500));
-      const r = await wc.executeJavaScript(`({ title: document.title, picker: typeof showDirectoryPicker, bridge: Object.keys(window.nadoDesktop || {}).join(','), node: typeof require + '/' + typeof process, open: !!document.getElementById('b-open'), desk: (typeof renderDesktop === 'function' && renderDesktop(), document.getElementById('desk-ver')?.textContent || ''), ver: window.nadoDesktop?.version, dialog: [...document.querySelectorAll('dialog[open]')].map(d => d.innerText.trim().slice(0, 80)).join(' | '), canFolder: typeof canFolder === 'function' && canFolder() })`).catch(e => ({ error: e.message }));
-      console.log('NADO_SMOKE ' + JSON.stringify({ ...r, menu: Menu.getApplicationMenu()?.items.map(i => i.label).join('/') }));
+      if (process.env.NADO_SMOKE_JS) { await wc.executeJavaScript(process.env.NADO_SMOKE_JS).catch(() => {}); await new Promise(r => setTimeout(r, 300)); }
+      const r = await wc.executeJavaScript(`({ title: document.title, picker: typeof showDirectoryPicker, bridge: Object.keys(window.nadoDesktop || {}).join(','), node: typeof require + '/' + typeof process, open: !!document.getElementById('b-open'), desk: (typeof renderDesktop === 'function' && renderDesktop(), document.getElementById('desk-ver')?.textContent || ''), ver: window.nadoDesktop?.version, theme: document.documentElement.getAttribute('data-theme') || 'system', bg: getComputedStyle(document.body).backgroundColor, dialog: [...document.querySelectorAll('dialog[open]')].map(d => d.innerText.trim().slice(0, 80)).join(' | '), canFolder: typeof canFolder === 'function' && canFolder() })`).catch(e => ({ error: e.message }));
+      console.log('NADO_SMOKE ' + JSON.stringify({ ...r, menu: Menu.getApplicationMenu()?.items.map(i => i.label).join('/'), winBg: win?.getBackgroundColor(), osDark: nativeTheme.shouldUseDarkColors }));
       setTimeout(() => app.exit(0), 300);
     }
   });
@@ -195,6 +207,9 @@ else {
   app.on('open-file', (e, p) => { e.preventDefault(); const t = findOpenTarget(['', p]); if (t) { if (app.isReady()) openTarget(t); else pendingOpen = t; } });
   app.whenReady().then(() => {
     recentFile = path.join(app.getPath('userData'), 'recent.json');
+    prefsFile = path.join(app.getPath('userData'), 'desktop.json');
+    applyTheme(themeLib.loadTheme(prefsFile));
+    nativeTheme.on('updated', () => { if (win && theme === 'system') win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors)); });
     recent = recentLib.existing(recentLib.load(recentFile));
     session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === 'clipboard-sanitized-write' || perm === 'fullscreen'));
     registerProtocol();

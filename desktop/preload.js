@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   write: (root, rel, data) => inv('write', root, rel, data),
   mkdir: (root, rel) => inv('mkdir', root, rel),
   setLang: lang => ipcRenderer.send('nado:lang', String(lang)),
+  setTheme: theme => ipcRenderer.send('nado:theme', String(theme)),
   setSaver: fn => { saver = typeof fn === 'function' ? fn : null; },
   // 끌어다 놓은 .ndc: 실제 경로는 여기서만 알아내 메인에 넘긴다 (메인이 .ndc인지, 있는지 다시 확인)
   openDropped: file => { try { const p = webUtils.getPathForFile(file); if (p) ipcRenderer.send('nado:drop', p); } catch { /* 무시 */ } },

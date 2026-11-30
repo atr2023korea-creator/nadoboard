@@ -149,6 +149,17 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   const missing = used.filter(k => !exposed.has(k));
   ok(!missing.length && ['setSaver', 'openDropped', 'showFolder', 'version', 'platform', 'onExternal'].every(k => exposed.has(k)), `편집기가 쓰는 창구가 모두 있음 (${path.basename(editorFile)}: ${used.join(', ') || '없음'})${missing.length ? ' 빠짐: ' + missing : ''}`);
 
+  /* ---------- 테마: 창 바탕색·운영체제 밝기를 편집기 설정에 맞춤 ---------- */
+  const th = require(path.join(DESK, 'lib', 'theme'));
+  ok(th.bgFor('light', true) === '#efeeea' && th.bgFor('dark', false) === '#1c1d1f' && th.bgFor('system', true) === '#1c1d1f' && th.bgFor('이상한값', false) === '#efeeea', '테마별 창 바탕색 (system은 운영체제 따름, 모르는 값은 system)');
+  const pf = path.join(tmp, 'ud', 'desktop.json');
+  ok(th.loadTheme(pf) === 'system', '테마 기록이 없으면 system');
+  th.saveTheme(pf, 'dark');
+  ok(th.loadTheme(pf) === 'dark' && exposed.has('setTheme'), '테마를 기억해 다음에 켤 때 흰 번쩍임 없이 (창구 setTheme)');
+  // 편집기 쪽 색과 같은지 (편집기가 setTheme을 부르기 시작한 뒤부터 검사)
+  const edHtml = fs.readFileSync(editorFile, 'utf8');
+  if (edHtml.includes('nadoDesktop?.setTheme')) ok(edHtml.includes('--bg:' + th.BG.light) && edHtml.includes('--bg:' + th.BG.dark), '창 바탕색이 편집기 바탕색과 같음');
+
   /* ---------- 바깥 변경 감시 ---------- */
   const { createWatcher } = require(path.join(DESK, 'lib', 'watch'));
   let got = [], clock = 1000;

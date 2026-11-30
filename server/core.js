@@ -19,9 +19,9 @@ const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
   no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
-  refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', wait: '조금 뒤에 다시 보내 주세요.',
+  refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', wait: '조금 뒤에 다시 보내 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
@@ -123,7 +123,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       return json({ ok: true });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, videoTiers: pricing.VIDEO_TIERS }),
+    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, videoOnHold: pricing.VIDEO_ON_HOLD }),
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -150,11 +150,39 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     },
     'POST /v1/ai/image': async req => {
       const u = auth(req); requirePlan(u);
-      const b = await body(req), tier = b.tier || 'standard', prov = providers.image?.[b.provider], price = pricing.imageCost(tier);
-      if (!prov || !price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
+      const b = await body(req), tier = b.tier || 'standard', price = pricing.imageCost(tier);
+      if (!price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
       if (b.prompt.length > 20000) fail('too_big');
+      // 공급사를 안 고르면 등급의 기본 공급사. 기본 공급사가 아직 연결 안 됐으면 not_ready
+      const prov = providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
+      if (!prov) fail(b.provider ? 'bad_request' : 'not_ready');
+      // refs: 인물 기준 그림 (내 결과물 assetId, 최대 4장) → 공급사 edit 방식으로 인물 일관성
+      if (b.refs !== undefined && (!Array.isArray(b.refs) || b.refs.length > 4)) fail('bad_request');
+      const refs = (b.refs || []).map(id => {
+        const a = typeof id === 'string' && store.getAsset(id);
+        if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
+        return { type: a.type, data: a.data };
+      });
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier })), cost: price }));
+        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier, refs })), cost: price }));
+        const id = crypto.randomUUID();
+        store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
+        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
+      }));
+      return json(result);
+    },
+    'POST /v1/ai/video': async req => {
+      const u = auth(req); requirePlan(u);
+      const b = await body(req), tier = b.tier || 'fast', seconds = Math.round(+b.seconds || 5);
+      if (pricing.VIDEO_ON_HOLD.includes(tier)) fail('not_ready');
+      if (!pricing.VIDEO_TIERS[tier] || typeof b.prompt !== 'string' || !b.prompt || seconds < 1 || seconds > 10) fail('bad_request');
+      if (!pricing.PLANS[u.plan]?.video) fail('no_model');
+      const prov = providers.video?.[b.provider || 'magi-2'];
+      if (!prov) fail('not_ready'); // 공급사 연결 전
+      if (b.prompt.length > 20000) fail('too_big');
+      const price = pricing.videoCost(tier, seconds);
+      const result = await once(u, b.requestId, () => limited(u.email, async () => {
+        const r = await charge(u, 'video', price, async () => ({ ...(await prov.video({ prompt: b.prompt, tier, seconds })), cost: price }));
         const id = crypto.randomUUID();
         store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
         return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };

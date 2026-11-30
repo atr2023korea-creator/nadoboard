@@ -5,8 +5,8 @@
 const PLANS = {
   free: { monthlyCredits: 0, trialCredits: 50, rolloverMonths: 0, models: ['sonnet', 'haiku'] },
   basic: { monthlyCredits: 250, rolloverMonths: 0, models: ['sonnet', 'haiku'] },
-  creator: { monthlyCredits: 800, rolloverMonths: 1, models: ['sonnet', 'haiku'] },
-  studio: { monthlyCredits: 2700, rolloverMonths: 2, models: ['sonnet', 'haiku', 'opus'] },
+  creator: { monthlyCredits: 800, rolloverMonths: 1, models: ['sonnet', 'haiku'], video: true },
+  studio: { monthlyCredits: 2700, rolloverMonths: 2, models: ['sonnet', 'haiku', 'opus'], video: true },
 };
 
 // 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
@@ -21,10 +21,15 @@ const TEXT_MODELS = {
 };
 const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000 };
 
-// 그림: 장당 정액 (등급별). 첫 공급자: Google Nano Banana 2
+// 그림: 장당 정액 (등급별). 공급사 (사용자 결정 2026-11-30, biz e3d57f6 — biz/그림시험/결과.md):
+// preview·standard = ByteDance Seedream 5 Lite (웹툰 느낌·지시 따르기, fal 장당 $0.035)
+// high = Google Nano Banana 2 (인물 일관성·속도, fal 장당 $0.08)
 const IMAGE_TIERS = { preview: 5, standard: 7, high: 14 };
-// 영상: 초당 (다음 단계, creator 이상 / high는 studio만)
-const VIDEO_TIERS = { fast: 12, high: 40 };
+const IMAGE_PROVIDERS = { preview: 'seedream-5-lite', standard: 'seedream-5-lite', high: 'nano-banana-2' };
+// 영상: 초당 (creator 이상). fast = MAGI-2(Sand AI, 720p, 공개 가중치라 나중에 자체 GPU 가능)
+const VIDEO_TIERS = { fast: 12 };
+// 보류: 요청이 오면 '아직 준비 중'. 고급 영상(Veo 3.1)은 MAGI-2와 비슷한데 비싸서 보류, 다음에 고급 영상 요금제를 다시 짠다 (사용자 결정 2026-11-30)
+const VIDEO_ON_HOLD = ['high'];
 
 const up = x => Math.max(1, Math.ceil(x - 1e-9));
 // usage: { inputTokens(캐시 읽기 제외), cacheReadTokens, outputTokens }
@@ -40,5 +45,6 @@ function textHold(model, inputChars, maxTokens) {
   return up((inputTokens * r.in + maxTokens * r.out) / 1000);
 }
 const imageCost = tier => IMAGE_TIERS[tier];
+const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, VIDEO_TIERS, textCost, textHold, imageCost };
+module.exports = { PLANS, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO_ON_HOLD, textCost, textHold, imageCost, videoCost };

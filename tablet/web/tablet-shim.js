@@ -19,6 +19,7 @@
   const FS = plugin('Filesystem'), App = plugin('App'), Share = plugin('Share');
   const DIR = 'DOCUMENTS', BASE = 'NadoBoard', BACKUP = '.nado-backup';
   const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ndc: 'text/markdown', md: 'text/markdown', mp4: 'video/mp4', webm: 'video/webm', ndx: 'application/x-ndx' };
+  const READ_ONLY = { svg: 'image/svg+xml' }; // 예시 작품의 svg 콘티: 보이게만 하고 쓰지는 않는다 (데스크톱판과 같음)
   const ext = n => (/\.([a-z0-9]+)$/i.exec(n) || [])[1]?.toLowerCase() || '';
 
   /* ---------- 문구: 한국어 먼저, 영어는 번역 (편집기 설정의 화면 언어를 따른다) ---------- */
@@ -81,7 +82,7 @@
     async read(root, rel) {
       const p = full(root, rel), s = await stat(p);
       const r = await FS.readFile({ path: p, directory: DIR });
-      return { data: fromB64(r.data), mtime: s ? s.mtime : Date.now(), type: MIME[ext(rel)] || '' };
+      return { data: fromB64(r.data), mtime: s ? s.mtime : Date.now(), type: MIME[ext(rel)] || READ_ONLY[ext(rel)] || '' };
     },
     // 이미 있고 내용이 다르면 .nado-backup/<시각>_<이름> 으로 먼저 남긴다
     async write(root, rel, u8) {

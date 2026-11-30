@@ -42,6 +42,7 @@
 - 아티팩트판: 편집기를 고친 뒤 `node tools/build-artifact.js` → `dist/artifact/nadoboard.html`을 같은 파일 경로로 다시 공개한다 (https://claude.ai/artifact/7Ug5y1L17maKK9URDEyXZa, 기능: sample(그림 포함)·downloads). 아티팩트 안에서는 confirm·prompt·링크 다운로드·외부 fetch가 막혀 있으므로 화면 안 확인 창(`ask`)과 `offerFile`을 쓴다.
 - 커넥터: `connector/nado-mcp.js` (의존성 없는 MCP stdio 서버). 규칙 문서는 `skills/nadoconti/references/`를 읽는다. 작품 폴더 밖 접근 금지, 덮어쓰기 전 `.nado-backup/` 백업은 지켜야 할 안전장치다.
 - Claude 연동은 사용자 자신의 Claude(구독)로 한다: 스킬 → 아티팩트(`sample`로 Claude에게 묻기) → 커넥터 순서. 개발자의 API 토큰을 쓰는 방식은 기본으로 하지 않는다.
+  - 예외: 유료 "나도 AI"(나도 서버를 거쳐 Claude, `server/DESIGN.md`). 사용자 허락(2026-11-30). 아티팩트 밖에서 설정의 "나도 AI 로그인"을 했을 때만 쓴다.
 - 편집기에는 Claude를 반드시 연동한다. 목표는 Claude가 대본을 보고 그림 AI용 프롬프트를 잘 짜게 하는 것.
 
 ## 사용자

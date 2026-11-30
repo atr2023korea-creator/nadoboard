@@ -11,6 +11,10 @@
 6. [ ] 시놉시스에서 장르·매체를 고르면 캐릭터 시트에 반영되어 맞는 레퍼런스 제공 (매체 고르기 [x])
 7. [ ] 분야별 레퍼런스로 씬·컷의 레퍼런스 칸에 간단한 그림 제공 (편집기 [🔎 추천] [x], 아티팩트 db refs에 facets·thumb 넣기 남음)
 
+## 나도 AI (유료) 편집기 연결
+- [x] 설정에 이메일 코드 로그인·남은 크레딧·예상 크레딧, 로그인하면 Claude 버튼들이 나도 서버로 (task: outline·cut-prompt·review·free)
+- [ ] 정식 서버 주소 정하기 (지금 기본값은 시험판 http://localhost:8787), 글 흐름(스트리밍), 그림 요청(/v1/ai/image)
+
 ## 0. 사람이 직접 확인해야 하는 것 (먼저)
 - [ ] 크롬에서 `nadoboard.html` 화면 (표, 말풍선, 어두운 화면, 휴대폰 폭)
 - [ ] 아티팩트(https://claude.ai/artifact/7Ug5y1L17maKK9URDEyXZa)에서 Claude 버튼 실제 호출, zip 내려받기·열기

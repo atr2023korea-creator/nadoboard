@@ -75,7 +75,7 @@ const ANSWER = {
   ok(ca.audience === 'seinen' && cb.audience === '', '독자층: 아는 것만 받는다');
   const many = await lib.classify(page, { client: fakeClient({ ...ANSWER, genres: ['cyberpunk', 'scifi', 'noir', 'action', 'mecha'] }), genres });
   ok(many.genres.join() === 'cyberpunk,scifi,noir' && /1~3개/.test(req.system[0].text), '장르는 가장 어울리는 3개까지만 (순서 유지)');
-  ok(/그림체 종류: SD\(2~3등신/.test(req.system[0].text) && /치비/.test(req.system[0].text), '그림체 종류(SD·치비·낙서체…)를 꼬리표로 붙이게 한다 (캐시되는 고정 부분에)');
+  ok(/sd=SD·치비/.test(req.system[0].text) && /facets\.style 에 고른 그림체가 있으면 그 이름을 맨 앞에/.test(req.system[0].text), '그림체 종류(SD·치비·낙서체…)를 분류 기준 값으로 고르고 꼬리표 맨 앞에 (캐시되는 고정 부분에)');
   let refused = '';
   try { await lib.classify(page, { client: fakeClient(ANSWER, 'refusal'), genres }); } catch (e) { refused = e.message; }
   ok(/분류하지 않았/.test(refused), 'Claude가 거절하면 한국어로 알린다');
@@ -88,18 +88,36 @@ const ANSWER = {
   ok(media.map(m => m.key).join() === 'webtoon,comic,anime,live,short', '매체는 편집기 MEDIA 키 (작품설정 medium: 과 같은 값)');
   const fsch = req.output_config.format.schema.properties.facets;
   ok(fsch && JSON.stringify(fsch.required) === JSON.stringify(lib.FACETS.map(f => f.key)) && JSON.stringify(fsch.properties.medium.items.enum) === JSON.stringify(media.map(m => m.key)), '분야를 구조화된 답으로 받고, 매체는 MEDIA 키 안에서만');
-  ok(/자세/.test(req.system[0].text) && /매체:/.test(req.system[0].text), '분야 설명과 매체 목록은 캐시되는 고정 부분에');
-  const fa = await lib.classify(page, { client: fakeClient({ ...ANSWER, facets: { medium: ['webtoon', 'tv', 'anime', 'illust'], pose: ['달리기', '달리기', ' 뒤돌아봄 ', '점프', '앉음', '누움'], place: [] } }), genres });
-  ok(fa.facets.medium.join() === 'webtoon,anime' && fa.facets.pose.join() === '달리기,뒤돌아봄,점프,앉음' && Array.isArray(fa.facets.lighting) && !fa.facets.lighting.length, '분야 다듬기: 모르는 매체 빼고 매체 2개·나머지 4개까지, 겹친 낱말 빼기');
-  ok(c.facets && Object.keys(c.facets).length === lib.FACETS.length, '분야를 안 주어도 빈 분야로 채운다');
+  ok(/run=달리기/.test(req.system[0].text) && /time\(최대 2/.test(req.system[0].text) && /매체:/.test(req.system[0].text), '분야별 값 목록(키=이름)과 매체 목록은 캐시되는 고정 부분에');
+
+  /* 분류 기준(tools/ref-sort/taxonomy.js) 값으로 받기: 흩어지지 않게 키로 받고, 보관함에는 한국어 이름 */
+  const T = require('../tools/ref-sort/taxonomy');
+  ok(JSON.stringify(fsch.properties.pose.items.enum) === JSON.stringify(T.values(T.facetOf('pose')).map(v => v[0])) && fsch.properties.time, '분야 값은 분류 기준의 키로만 받는다 (시간·날씨 칸 포함)');
+  const rs = req.output_config.format.schema.properties;
+  ok(JSON.stringify(rs.rating.enum) === '["all","12","15","19"]' && rs.required === undefined && req.output_config.format.schema.required.includes('rating') && Object.keys(rs.free.properties).join() === 'place,costume,props', '등급을 꼭 받고, 목록 밖 낱말은 배경·의상·소품에만');
+  const fa = await lib.classify(page, { client: fakeClient({ ...ANSWER, rating: '15', facets: { medium: ['webtoon', 'tv', 'anime', 'illust'], pose: ['run', 'run', 'jump', 'sit', 'nope'], camera: ['cu', 'full', 'low', 'high', 'side'], place: ['school'], lighting: [] }, free: { place: ['옥상 물탱크'], costume: ['교복 넥타이'], props: [] } }), genres });
+  ok(fa.facets.medium.join() === 'webtoon,anime' && fa.facets.pose.join() === '달리기,점프·도약,앉음', '분야 다듬기: 모르는 매체·키 빼고 최대 개수까지, 키는 한국어 이름으로');
+  ok(fa.facets.camera.join() === '클로즈업,로우 앵글,측면', '구도: 샷 크기·앵글·방향은 하나씩만');
+  ok(fa.facets.place.join() === '학교·교실,옥상 물탱크' && fa.facets.costume.join() === '교복 넥타이' && !('lighting' in fa.facets) && !('props' in fa.facets), '목록 밖 낱말은 열린 분야에 덧붙이고, 빈 분야는 적지 않는다');
+  ok(fa.rating === '15' && c.rating === 'all', '등급: 아는 키만, 없으면 전체');
+  ok(c.facets && !Object.keys(c.facets).length, '분야를 안 주면 빈 분야는 적지 않는다');
 
   /* 다시 분류: 사람이 고친 것은 두고 분야만 채운다 */
   const old = { ...item, title: '내가 고친 이름', genres: ['romance'], facets: undefined };
-  const re = await lib.refacet(old, { client: fakeClient({ ...ANSWER, facets: { medium: ['webtoon'], pose: ['달리기'] } }), genres, fetch: fakeFetch({ 'https://ex.com/p/1': { type: 'text/html', body: PAGE } }) });
+  const re = await lib.refacet(old, { client: fakeClient({ ...ANSWER, facets: { medium: ['webtoon'], pose: ['run'] } }), genres, fetch: fakeFetch({ 'https://ex.com/p/1': { type: 'text/html', body: PAGE } }) });
   ok(re.title === '내가 고친 이름' && re.genres.join() === 'romance' && re.facets.medium.join() === 'webtoon' && re.facets.pose.join() === '달리기', '다시 분류: 이름·장르는 그대로, 분야만 채운다');
   let reErr = '';
   try { await lib.refacet({ url: '내 파일: a.png' }, { client: fakeClient(ANSWER), genres }); } catch (e) { reErr = e.message; }
-  ok(/다시 분류할 수 없어요/.test(reErr), '내 그림 파일은 다시 분류할 수 없다고 알린다');
+  ok(/다시 분류할 수 없어요/.test(reErr), '미리보기가 없는 내 그림 파일은 다시 분류할 수 없다고 알린다');
+  {
+    const td = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-rethumb-'));
+    const jpg0 = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]).toString('base64');
+    lib.saveThumb('f1', jpg0, td);
+    const fc = fakeClient({ ...ANSWER, rating: '12', facets: { pose: ['sit'] } });
+    const rf = await lib.refacet({ id: 'f1', url: '내 파일: a.png', kind: 'file', title: '내 그림', thumb: 'thumbs/f1.jpg', genres: [] }, { client: fc, genres, thumbs: td });
+    const sent = fc.calls[0].messages[0].content.find(b => b.type === 'image');
+    ok(rf.facets.pose.join() === '앉음' && rf.rating === '12' && sent && sent.source.data === jpg0 && lib.canRefacet({ id: 'f1', url: '내 파일: a.png', kind: 'file', thumb: 'thumbs/f1.jpg' }, td), '미리보기를 남긴 내 그림 파일은 미리보기로 다시 분류한다');
+  }
 
   /* 작은 미리보기 그림 */
   const tdir = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-thumb-'));
@@ -226,6 +244,29 @@ const ANSWER = {
   sdoc.querySelector('#links').value = 'https://b.ex/3';
   sdoc.querySelector('#b-run').click(); await new Promise(r => setTimeout(r, 50));
   ok(saved.includes('https://b.ex/3') && !sdoc.querySelectorAll('#pending .card').length && JSON.parse(sd.window.localStorage.getItem('nado-refs-prefs')).autoSave === true, '켜면 확인 없이 바로 보관함에 넣고, 켠 것을 기억한다');
+
+  /* 레퍼런스 그림(1024px) 저장과 받은 그림 대조 */
+  {
+    const idir = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-refimg-'));
+    const jpgR = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60)]);
+    ok(lib.saveRefImage('r1', jpgR.toString('base64'), idir) === 'images/r1.jpg' && lib.readRefImage('r1', idir).length === 64, '레퍼런스 그림은 images/<id>.jpg 로 저장하고 다시 읽는다');
+    let e1 = ''; try { lib.saveRefImage('r2', PNG.toString('base64'), idir); } catch (e) { e1 = e.message; }
+    ok(/JPEG/.test(e1), '레퍼런스 그림: JPEG 이 아니면 거절');
+    const cc = fakeClient({ score: 140, same: ['굵은 펜선', '굵은 펜선'], diff: ['네온이 약함'], add: ['neon rim light'], remove: [] });
+    const r = await lib.compareImages({ item, refJpeg: jpgR, made: { data: PNG.toString('base64') }, prompt: 'neon noir' }, { client: cc });
+    const imgs = cc.calls[0].messages[0].content.filter(b => b.type === 'image');
+    ok(r.score === 100 && r.same.join() === '굵은 펜선' && r.add.join() === 'neon rim light' && imgs.length === 2 && imgs[0].source.media_type === 'image/jpeg' && imgs[1].source.media_type === 'image/png', '대조: 레퍼런스와 받은 그림을 나란히 보내고 답을 다듬는다');
+    ok(cc.calls[0].system[0].text === lib.COMPARE_SYSTEM && cc.calls[0].system[0].cache_control && /쓴 프롬프트: neon noir/.test(cc.calls[0].messages[0].content[2].text), '대조: 고정 글은 캐시, 쓴 프롬프트는 사용자 글에');
+    let e2 = ''; try { await lib.compareImages({ item, refJpeg: null, made: { data: PNG.toString('base64') } }, { client: cc }); } catch (e) { e2 = e.message; }
+    ok(/저장된 그림이 없어요/.test(e2), '대조: 저장된 그림이 없으면 알린다');
+    const cd = new JSDOM(html, {
+      runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:4317/',
+      beforeParse(w3) { w3.fetch = async p => ({ ok: true, json: async () => (p === '/api/state' ? { via: 'subscription', genres, audiences: [], items: [{ ...item, id: 'r1', refImage: 'images/r1.jpg', style: { ...item.style, prompt: 'neon' } }, { ...item, id: 'r3', url: 'https://ex.com/3' }] } : {}) }); },
+    });
+    await new Promise(r2 => setTimeout(r2, 50));
+    const cards = [...cd.window.document.querySelectorAll('#library .card')].map(c => [...c.querySelectorAll('.actions button')].map(b => b.textContent).join('|'));
+    ok(cards.some(s => s.includes('그림 복사') && s.includes('프롬프트 복사') && s.includes('받은 그림과 대조')) && cards.some(s => !s.includes('그림 복사')), '보관함: 저장된 그림이 있으면 그림 복사·프롬프트 복사·대조 버튼');
+  }
 
   const I2 = qd.window.eval('I18N');
   ok(I2.ko['tip.dropZone'] && I2.ko['tip.drop'].startsWith('버리기'), '버리기 버튼과 그림 칸의 말풍선이 따로 있다');

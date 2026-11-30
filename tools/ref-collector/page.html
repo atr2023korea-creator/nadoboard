@@ -176,7 +176,7 @@ const I18N = {
     'run.nokey': '먼저 Claude를 연결해 주세요 (오른쪽 위 버튼).', 'run.empty': '링크를 붙여넣어 주세요.', 'run.dropped': '링크 칸에 넣었어요. "분류하기"를 누르세요.', 'run.added': '링크 칸에 넣었어요. 지금 하던 것이 끝나면 이어서 분류해요.',
     'pending.title': '확인할 것', 'pending.desc': 'Claude가 나눈 결과예요. 틀린 곳은 고치고 보관함에 넣으세요. 장르는 눌러서 켜고 끌 수 있어요.',
     'lib.title': '보관함', 'lib.count': n => `${n}개`, 'lib.search': '찾기 (이름, 분위기, 꼬리표…)', 'lib.all': '모든 장르', 'lib.empty': '아직 모은 레퍼런스가 없어요.', 'lib.none': '맞는 레퍼런스가 없어요.',
-    'f.audience': '독자층', 'aud.none': '정하지 않음',
+    'f.audience': '독자층', 'aud.none': '정하지 않음', 'f.rating': '등급',
     'f.title': '이름', 'f.genres': '장르', 'f.style': '그림체 요약', 'f.line': '선', 'f.color': '색', 'f.shading': '명암·질감', 'f.prompt': '그림 AI용 영어 낱말',
     'f.mood': '분위기 (쉼표로 구분)', 'f.directing': '연출법 (한 줄에 하나, "이름: 쓰는 법")', 'f.tags': '꼬리표 (쉼표로 구분)',
     'auto.save': '분류하면 바로 보관함에 넣기', 'b.saveAll': '모두 보관함에 넣기',
@@ -199,12 +199,17 @@ const I18N = {
     'tip.genreChip': '장르\n눌러서 이 레퍼런스의 장르를 켜고 꺼요.',
     'tip.mediumChip': '매체\n눌러서 이 레퍼런스가 웹툰·애니메이션·실사 영상 등 어떤 매체인지 켜고 꺼요.',
     'b.refacet': '분야·미리보기 채우기',
-    'tip.refacet': '분야·미리보기 채우기\n보관함의 링크 레퍼런스 중 분야(매체·자세·표정·구도·배경·의상·소품·조명)가 없는 것을 Claude가 다시 보고 채워요. 이름·장르처럼 이미 고친 것은 그대로 둬요. 편집기에 보여 줄 작은 미리보기 그림도 만들어요. 내 그림 파일은 그림을 저장하지 않아 다시 볼 수 없어요.',
+    'tip.refacet': '분야·미리보기 채우기\n보관함에서 분야(매체·그림체·자세·표정·구도·배경·시간·날씨·의상·소품·조명)가 없는 것을 Claude가 다시 보고 분류 기준 값으로 채워요. 등급도 함께 채워요. 이름·장르처럼 이미 고친 것은 그대로 둬요. 편집기에 보여 줄 작은 미리보기 그림도 만들어요. 내 그림 파일은 미리보기가 남아 있는 것만 다시 볼 수 있어요.',
     'refacet.doing': (i, n) => `분야와 미리보기를 채우는 중… (${i}/${n})`, 'refacet.done': (ok, n) => `${n}개 중 ${ok}개를 채웠어요.`, 'refacet.none': '채울 것이 없어요. 모두 분야와 미리보기가 있어요.',
     'tip.save': '보관함에 넣기\n고친 내용 그대로 보관함(refs/library.json)에 저장해요. 같은 링크가 있으면 바꿔 써요.',
     'tip.drop': '버리기\n이 결과를 저장하지 않고 지워요.',
     'tip.retry': '다시 분류\n이 링크를 Claude에게 다시 나누게 해요.',
     'tip.edit': '고치기\n보관함의 이 레퍼런스를 "확인할 것"으로 꺼내 고쳐요.',
+    'b.copyImg': '그림 복사', 'tip.copyImg': '그림 복사\n저장해 둔 레퍼런스 그림(긴 변 1024px)을 클립보드에 넣어요. 그림 AI 창에 프롬프트와 함께 붙여넣어 레퍼런스로 쓰세요.',
+    'b.copyPrompt': '프롬프트 복사', 'tip.copyPrompt': '프롬프트 복사\n이 레퍼런스의 그림체를 그림 AI용 영어 낱말로 적은 것을 클립보드에 넣어요.',
+    'b.compare': '받은 그림과 대조', 'tip.compare': '받은 그림과 대조\n그림 AI가 만들어 준 그림 파일을 고르면, Claude가 이 레퍼런스와 나란히 보고 점수(0~100)·닮은 점·다른 점·프롬프트에 더하거나 뺄 낱말을 알려 줘요.',
+    'ref.copyFail': '복사 못 함', 'cmp.doing': '대조하는 중…', 'cmp.score': n => `레퍼런스와 닮은 정도 ${n}점`,
+    'cmp.same': '살린 점', 'cmp.diff': '다른 점', 'cmp.add': '프롬프트에 더하기', 'cmp.remove': '프롬프트에서 빼기',
     'tip.remove': '빼기\n이 레퍼런스를 보관함에서 빼요.',
     'tip.copy': '주소 복사\n원래 주소를 복사해요. 위험한 사이트일 수 있어 여기서는 열지 않아요.',
     'b.copy': '주소 복사', 'copied': '복사했어요',
@@ -262,7 +267,7 @@ const I18N = {
     'run.nokey': 'Please connect Claude first (top-right button).', 'run.empty': 'Please paste some links.', 'run.dropped': 'Added to the links field. Press "Classify".', 'run.added': 'Added to the links field. It will be classified after the current one.',
     'pending.title': 'To check', 'pending.desc': "Claude's results. Fix anything wrong and add them to the library. Click a genre to turn it on or off.",
     'lib.title': 'Library', 'lib.count': n => `${n}`, 'lib.search': 'Search (name, mood, tags…)', 'lib.all': 'All genres', 'lib.empty': 'No references collected yet.', 'lib.none': 'No matching references.',
-    'f.audience': 'Audience', 'aud.none': 'Not set',
+    'f.audience': 'Audience', 'aud.none': 'Not set', 'f.rating': 'Rating',
     'f.title': 'Name', 'f.genres': 'Genres', 'f.style': 'Art style summary', 'f.line': 'Line', 'f.color': 'Color', 'f.shading': 'Shading & texture', 'f.prompt': 'English words for image AI',
     'f.mood': 'Mood (comma separated)', 'f.directing': 'Directing (one per line, "name: how to use")', 'f.tags': 'Tags (comma separated)',
     'auto.save': 'Save to library right away', 'b.saveAll': 'Add all to library',
@@ -285,12 +290,17 @@ const I18N = {
     'tip.genreChip': 'Genre\nClick to turn this genre on or off for this reference.',
     'tip.mediumChip': 'Medium\nClick to mark which medium this reference is: webtoon, animation, live action and so on.',
     'b.refacet': 'Fill facets & previews',
-    'tip.refacet': 'Fill facets & previews\nFor link references in the library that have no facets (medium, pose, expression, shot, place, costume, props, light), Claude looks again and fills them. Names and genres you already edited stay. Also makes small preview images for the editor. Your own image files cannot be re-checked because images are not saved.',
+    'tip.refacet': 'Fill facets & previews\nFor references in the library that have no facets (medium, art style, pose, expression, shot, place, time & weather, costume, props, light), Claude looks again and fills them with the taxonomy values. Also fills the rating. Names and genres you already edited stay. Also makes small preview images for the editor. Your own image files can be re-checked only if their preview was kept.',
     'refacet.doing': (i, n) => `Filling facets and previews… (${i}/${n})`, 'refacet.done': (ok, n) => `Filled ${ok} of ${n}.`, 'refacet.none': 'Nothing to fill. Everything has facets and a preview.',
     'tip.save': 'Add to library\nSave it as edited to the library (refs/library.json). Replaces the same link if present.',
     'tip.drop': 'Discard\nDelete this result without saving.',
     'tip.retry': 'Classify again\nHave Claude classify this link again.',
     'tip.edit': 'Edit\nMove this library reference to "To check" to edit it.',
+    'b.copyImg': 'Copy image', 'tip.copyImg': 'Copy image\nPuts the saved reference image (1024px on the long side) on the clipboard. Paste it into your image AI together with the prompt to use it as a reference.',
+    'b.copyPrompt': 'Copy prompt', 'tip.copyPrompt': 'Copy prompt\nPuts this reference\'s art style, written as English words for image AI, on the clipboard.',
+    'b.compare': 'Compare with result', 'tip.compare': 'Compare with result\nPick the image your image AI made. Claude looks at it next to this reference and tells you a score (0–100), what matches, what differs, and words to add to or remove from the prompt.',
+    'ref.copyFail': 'Could not copy', 'cmp.doing': 'Comparing…', 'cmp.score': n => `Match with reference: ${n}`,
+    'cmp.same': 'Kept', 'cmp.diff': 'Differs', 'cmp.add': 'Add to prompt', 'cmp.remove': 'Remove from prompt',
     'tip.remove': 'Remove\nRemove this reference from the library.',
     'tip.copy': 'Copy address\nCopy the original address. It is not opened here because the site may be unsafe.',
     'b.copy': 'Copy address', 'copied': 'Copied',
@@ -337,7 +347,7 @@ const $ = s => document.querySelector(s);
 const prefs = (() => { try { return { lang: 'ko', tips: true, ...JSON.parse(localStorage.getItem('nado-refs-prefs') || '{}') }; } catch { return { lang: 'ko', tips: true }; } })();
 const savePrefs = () => { try { localStorage.setItem('nado-refs-prefs', JSON.stringify(prefs)); } catch {} };
 const t = (k, ...a) => { const v = I18N[prefs.lang][k] ?? I18N.ko[k]; return typeof v === 'function' ? v(...a) : v; };
-const state = { via: 'none', org: '', hasKey: false, genres: [], audiences: [], media: [], facets: [], items: [], pending: [] };
+const state = { via: 'none', org: '', hasKey: false, genres: [], audiences: [], media: [], facets: [], ratings: [], items: [], pending: [] };
 const aname = k => { const a = state.audiences.find(x => x.key === k); return a ? a[prefs.lang] || a.ko : ''; };
 const gname = k => { const g = state.genres.find(x => x.key === k); return g ? g[prefs.lang] || g.ko : k; };
 
@@ -416,6 +426,14 @@ function audSel(it) {
   e.addEventListener('change', () => { it.audience = e.value; });
   return e;
 }
+// 등급: 키는 편집기 RATINGS 와 같음 (원본 목록은 tools/ref-sort/taxonomy.js)
+const rname = k => { const r = state.ratings.find(x => x.key === k); return r ? r[prefs.lang] || r.ko : k; };
+function ratingSel(it) {
+  const e = el('select', {}, state.ratings.map(r => el('option', { value: r.key }, r[prefs.lang] || r.ko)));
+  e.value = it.rating || 'all';
+  e.addEventListener('change', () => { it.rating = e.value; });
+  return e;
+}
 // 분야(facets): 매체는 칩으로 고르고, 나머지는 쉼표로 나눈 낱말
 const flabel = f => f[prefs.lang] || f.ko;
 const mname = k => { const m = state.media.find(x => x.key === k); return m ? m[prefs.lang] || m.ko : k; };
@@ -453,6 +471,7 @@ function pendingCard(p) {
       field(t('f.title'), textIn(it, 'title')),
       field(t('f.genres'), chips),
       state.audiences.length ? field(t('f.audience'), audSel(it)) : null,
+      state.ratings.length ? field(t('f.rating'), ratingSel(it)) : null,
       ...facetFields(it),
       field(t('f.style'), textIn(it.style, 'summary', true)),
       field(t('f.line'), textIn(it.style, 'line')), field(t('f.color'), textIn(it.style, 'color')), field(t('f.shading'), textIn(it.style, 'shading')),
@@ -470,12 +489,16 @@ function libCard(it) {
   return el('div', { class: 'card' }, it.thumb ? el('img', { class: 'thumb', src: `/api/thumb?id=${it.id}`, alt: '', loading: 'lazy', onerror: e => e.target.replaceWith(thumb(it)) }) : thumb(it),
     el('div', { class: 'body' },
       el('strong', {}, it.title || it.url),
-      el('div', { class: 'chips' }, it.genres.map(k => el('span', { class: 'chip on' }, gname(k))), it.audience ? el('span', { class: 'chip aud' }, aname(it.audience)) : null, ((it.facets && it.facets.medium) || []).map(k => el('span', { class: 'chip aud' }, mname(k))), it.mood.map(m => el('span', { class: 'chip' }, m))),
+      el('div', { class: 'chips' }, it.genres.map(k => el('span', { class: 'chip on' }, gname(k))), it.audience ? el('span', { class: 'chip aud' }, aname(it.audience)) : null, it.rating && it.rating !== 'all' ? el('span', { class: 'chip aud' }, rname(it.rating)) : null, ((it.facets && it.facets.medium) || []).map(k => el('span', { class: 'chip aud' }, mname(k))), it.mood.map(m => el('span', { class: 'chip' }, m))),
       fx.length ? el('div', { class: 'small facets' }, fx.map(l => el('div', {}, l))) : null,
       it.style.summary ? el('div', { class: 'small' }, it.style.summary) : null,
       it.directing.length ? el('div', { class: 'small' }, it.directing.map(d => d.name).join(' · ')) : null,
+      compareBox(it),
       urlLine(it.url)),
     el('div', { class: 'actions' },
+      it.refImage ? btn(t('b.copyImg'), t('tip.copyImg'), e => copyRefImage(it, e.target)) : null,
+      it.refImage && it.style.prompt ? btn(t('b.copyPrompt'), t('tip.copyPrompt'), async e => { try { await navigator.clipboard.writeText(it.style.prompt); e.target.textContent = t('copied'); } catch {} }) : null,
+      it.refImage ? btn(t('b.compare'), t('tip.compare'), () => compareRef(it)) : null,
       btn(t('b.remove'), t('tip.remove'), async () => { if (!confirm(t('confirm.remove', it.title || it.url))) return; state.items = (await api('/api/remove', { id: it.id })).items; render(); }, 'danger'),
       btn(t('b.edit'), t('tip.edit'), () => { state.pending.unshift({ item: structuredClone(it) }); render(); scrollTo({ top: 0, behavior: 'smooth' }); })));
 }
@@ -519,16 +542,54 @@ function shrinkTo(src, max = 320) {
     im.src = src;
   });
 }
+// 미리보기(320px)와 레퍼런스 그림(1024px: 그림 AI 에 넘기고 대조할 때)을 함께 남긴다
 async function makeThumb(item, preview) {
   const src = preview || (item.image ? viaProxy(item.image, item.url) : '');
   if (!src || !item.id) return false;
   try {
-    const r = await api('/api/thumb', { id: item.id, data: await shrinkTo(src) });
-    item.thumb = r.thumb;
-    if (r.items) state.items = r.items;
+    if (!item.thumb) { const r = await api('/api/thumb', { id: item.id, data: await shrinkTo(src) }); item.thumb = r.thumb; if (r.items) state.items = r.items; }
+    if (!item.refImage) { const r = await api('/api/image', { id: item.id, data: await shrinkTo(src, 1024) }); item.refImage = r.refImage; if (r.items) state.items = r.items; }
     render();
     return true;
   } catch { return false; }
+}
+/* ---------- 레퍼런스 그림: 그림 AI 에 넘기기, 받은 그림과 대조하기 ---------- */
+const compared = {}; // id → 대조 결과 (이 화면에서만)
+// 그림을 클립보드에 (그림 AI 창에 붙여넣기). 클립보드는 PNG 만 받아서 바꿔 넣는다
+async function copyRefImage(it, b) {
+  try {
+    const im = new Image(); im.src = `/api/image?id=${it.id}`; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    b.textContent = t('copied');
+  } catch { b.textContent = t('ref.copyFail'); }
+}
+function compareRef(it) {
+  const inp = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp' });
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    if (state.via === 'none') { $('#keybox').hidden = false; return; }
+    compared[it.id] = { doing: true }; render();
+    try {
+      const made = (await shrinkFile(f)).image;
+      compared[it.id] = (await api('/api/compare', { id: it.id, made, prompt: it.style.prompt || '' })).result;
+    } catch (e) { compared[it.id] = { error: e.message }; }
+    render();
+  };
+  inp.click();
+}
+function compareBox(it) {
+  const r = compared[it.id];
+  if (!r) return null;
+  if (r.doing) return el('div', { class: 'small' }, t('cmp.doing'));
+  if (r.error) return el('div', { class: 'small err' }, r.error);
+  return el('div', { class: 'small facets' },
+    el('div', {}, el('strong', {}, t('cmp.score', r.score))),
+    r.same.length ? el('div', {}, `${t('cmp.same')}: ${r.same.join(', ')}`) : null,
+    r.diff.length ? el('div', {}, `${t('cmp.diff')}: ${r.diff.join(', ')}`) : null,
+    r.add.length ? el('div', {}, `${t('cmp.add')}: ${r.add.join(', ')}`) : null,
+    r.remove.length ? el('div', {}, `${t('cmp.remove')}: ${r.remove.join(', ')}`) : null);
 }
 // 보관함 다시 채우기: 분야(facets)가 없는 링크는 다시 분류하고, 미리보기가 없는 것은 만든다
 let refacetRunning = false;
@@ -536,7 +597,8 @@ async function refacetAll() {
   if (refacetRunning) return;
   const st = $('#lib-status');
   if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
-  const todo = state.items.filter(it => /^https?:\/\//i.test(it.url) && (!it.facets || !it.thumb));
+  // 링크, 또는 미리보기를 남긴 내 그림 파일 (예전 내 그림 파일은 그림이 없어 다시 볼 수 없음)
+  const todo = state.items.filter(it => (/^https?:\/\//i.test(it.url) && (!it.facets || !it.thumb || (it.image && !it.refImage))) || (it.kind === 'file' && it.thumb && !it.facets));
   if (!todo.length) { st.textContent = t('refacet.none'); return; }
   refacetRunning = true; $('#b-refacet').disabled = true;
   let ok = 0; const errs = [];
@@ -545,7 +607,7 @@ async function refacetAll() {
     try {
       let it = it0;
       if (!it.facets) { const r = await api('/api/refacet', { id: it.id }); state.items = r.items; it = r.item; render(); }
-      if (!it.thumb) await makeThumb(it);
+      if (!it.thumb || (it.image && !it.refImage)) await makeThumb(it);
       ok++;
     } catch (e) { errs.push(`${it0.title || it0.url} → ${e.message}`); }
   }
@@ -749,7 +811,7 @@ api('/api/state').then(d => { Object.assign(state, d); if (state.via === 'none')
 async function syncKnowledge() {
   try {
     const k = await api('/api/knowledge');
-    if (JSON.stringify(k) === JSON.stringify({ genres: state.genres, audiences: state.audiences, media: state.media, facets: state.facets })) return;
+    if (JSON.stringify(k) === JSON.stringify({ genres: state.genres, audiences: state.audiences, media: state.media, facets: state.facets, ratings: state.ratings })) return;
     Object.assign(state, k); render();
   } catch { /* 다음에 다시 */ }
 }

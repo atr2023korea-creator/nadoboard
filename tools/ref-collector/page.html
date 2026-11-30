@@ -147,7 +147,9 @@ textarea{resize:vertical}
     <div class="row" style="margin:0 0 10px">
       <select id="f-genre" data-tip-key="tip.filterGenre"></select>
       <input class="txt" id="f-text" style="flex:1;min-width:160px" data-i18n-ph="lib.search" data-tip-key="tip.search">
+      <button id="b-refacet" data-i18n="b.refacet" data-tip-key="tip.refacet"></button>
     </div>
+    <div class="status" id="lib-status"></div>
     <div class="cards" id="library"></div>
   </section>
 </main>
@@ -195,6 +197,10 @@ const I18N = {
     'tip.filterGenre': '장르로 거르기\n고른 장르의 레퍼런스만 보여 줘요.',
     'tip.search': '찾기\n이름, 그림체, 분위기, 연출법, 꼬리표에서 글자를 찾아요.',
     'tip.genreChip': '장르\n눌러서 이 레퍼런스의 장르를 켜고 꺼요.',
+    'tip.mediumChip': '매체\n눌러서 이 레퍼런스가 웹툰·애니메이션·실사 영상 등 어떤 매체인지 켜고 꺼요.',
+    'b.refacet': '분야·미리보기 채우기',
+    'tip.refacet': '분야·미리보기 채우기\n보관함의 링크 레퍼런스 중 분야(매체·자세·표정·구도·배경·의상·소품·조명)가 없는 것을 Claude가 다시 보고 채워요. 이름·장르처럼 이미 고친 것은 그대로 둬요. 편집기에 보여 줄 작은 미리보기 그림도 만들어요. 내 그림 파일은 그림을 저장하지 않아 다시 볼 수 없어요.',
+    'refacet.doing': (i, n) => `분야와 미리보기를 채우는 중… (${i}/${n})`, 'refacet.done': (ok, n) => `${n}개 중 ${ok}개를 채웠어요.`, 'refacet.none': '채울 것이 없어요. 모두 분야와 미리보기가 있어요.',
     'tip.save': '보관함에 넣기\n고친 내용 그대로 보관함(refs/library.json)에 저장해요. 같은 링크가 있으면 바꿔 써요.',
     'tip.drop': '버리기\n이 결과를 저장하지 않고 지워요.',
     'tip.retry': '다시 분류\n이 링크를 Claude에게 다시 나누게 해요.',
@@ -277,6 +283,10 @@ const I18N = {
     'tip.filterGenre': 'Filter by genre\nShow only references of the chosen genre.',
     'tip.search': 'Search\nFind text in name, art style, mood, directing and tags.',
     'tip.genreChip': 'Genre\nClick to turn this genre on or off for this reference.',
+    'tip.mediumChip': 'Medium\nClick to mark which medium this reference is: webtoon, animation, live action and so on.',
+    'b.refacet': 'Fill facets & previews',
+    'tip.refacet': 'Fill facets & previews\nFor link references in the library that have no facets (medium, pose, expression, shot, place, costume, props, light), Claude looks again and fills them. Names and genres you already edited stay. Also makes small preview images for the editor. Your own image files cannot be re-checked because images are not saved.',
+    'refacet.doing': (i, n) => `Filling facets and previews… (${i}/${n})`, 'refacet.done': (ok, n) => `Filled ${ok} of ${n}.`, 'refacet.none': 'Nothing to fill. Everything has facets and a preview.',
     'tip.save': 'Add to library\nSave it as edited to the library (refs/library.json). Replaces the same link if present.',
     'tip.drop': 'Discard\nDelete this result without saving.',
     'tip.retry': 'Classify again\nHave Claude classify this link again.',
@@ -327,7 +337,7 @@ const $ = s => document.querySelector(s);
 const prefs = (() => { try { return { lang: 'ko', tips: true, ...JSON.parse(localStorage.getItem('nado-refs-prefs') || '{}') }; } catch { return { lang: 'ko', tips: true }; } })();
 const savePrefs = () => { try { localStorage.setItem('nado-refs-prefs', JSON.stringify(prefs)); } catch {} };
 const t = (k, ...a) => { const v = I18N[prefs.lang][k] ?? I18N.ko[k]; return typeof v === 'function' ? v(...a) : v; };
-const state = { via: 'none', org: '', hasKey: false, genres: [], audiences: [], items: [], pending: [] };
+const state = { via: 'none', org: '', hasKey: false, genres: [], audiences: [], media: [], facets: [], items: [], pending: [] };
 const aname = k => { const a = state.audiences.find(x => x.key === k); return a ? a[prefs.lang] || a.ko : ''; };
 const gname = k => { const g = state.genres.find(x => x.key === k); return g ? g[prefs.lang] || g.ko : k; };
 
@@ -406,6 +416,27 @@ function audSel(it) {
   e.addEventListener('change', () => { it.audience = e.value; });
   return e;
 }
+// 분야(facets): 매체는 칩으로 고르고, 나머지는 쉼표로 나눈 낱말
+const flabel = f => f[prefs.lang] || f.ko;
+const mname = k => { const m = state.media.find(x => x.key === k); return m ? m[prefs.lang] || m.ko : k; };
+function facetFields(it) {
+  if (!state.facets.length) return [];
+  it.facets = it.facets || {};
+  return state.facets.map(f => {
+    const cur = it.facets[f.key] || (it.facets[f.key] = []);
+    if (f.key === 'medium') {
+      return field(flabel(f), el('div', { class: 'chips' }, state.media.map(m => {
+        const c = el('button', { class: 'chip' + (cur.includes(m.key) ? ' on' : ''), tip: t('tip.mediumChip'), 'aria-pressed': String(cur.includes(m.key)) }, m[prefs.lang] || m.ko);
+        c.onclick = () => { const v = it.facets.medium; it.facets.medium = v.includes(m.key) ? v.filter(k => k !== m.key) : [...v, m.key]; c.classList.toggle('on'); c.setAttribute('aria-pressed', String(it.facets.medium.includes(m.key))); };
+        return c;
+      })));
+    }
+    const e = el('input', { class: 'txt' }); e.value = cur.join(', ');
+    e.addEventListener('input', () => { it.facets[f.key] = csv(e.value); });
+    return field(flabel(f), e);
+  });
+}
+const facetWords = it => Object.entries(it.facets || {}).flatMap(([k, v]) => (k === 'medium' ? v.map(mname) : v));
 function pendingCard(p) {
   const it = p.item;
   const chips = el('div', { class: 'chips' }, state.genres.map(g => {
@@ -422,6 +453,7 @@ function pendingCard(p) {
       field(t('f.title'), textIn(it, 'title')),
       field(t('f.genres'), chips),
       state.audiences.length ? field(t('f.audience'), audSel(it)) : null,
+      ...facetFields(it),
       field(t('f.style'), textIn(it.style, 'summary', true)),
       field(t('f.line'), textIn(it.style, 'line')), field(t('f.color'), textIn(it.style, 'color')), field(t('f.shading'), textIn(it.style, 'shading')),
       field(t('f.prompt'), textIn(it.style, 'prompt', true)),
@@ -434,10 +466,12 @@ function pendingCard(p) {
 
 /* ---------- 보관함 ---------- */
 function libCard(it) {
-  return el('div', { class: 'card' }, thumb(it),
+  const fx = it.facets ? state.facets.filter(f => f.key !== 'medium' && (it.facets[f.key] || []).length).map(f => `${flabel(f)}: ${it.facets[f.key].join(', ')}`) : [];
+  return el('div', { class: 'card' }, it.thumb ? el('img', { class: 'thumb', src: `/api/thumb?id=${it.id}`, alt: '', loading: 'lazy', onerror: e => e.target.replaceWith(thumb(it)) }) : thumb(it),
     el('div', { class: 'body' },
       el('strong', {}, it.title || it.url),
-      el('div', { class: 'chips' }, it.genres.map(k => el('span', { class: 'chip on' }, gname(k))), it.audience ? el('span', { class: 'chip aud' }, aname(it.audience)) : null, it.mood.map(m => el('span', { class: 'chip' }, m))),
+      el('div', { class: 'chips' }, it.genres.map(k => el('span', { class: 'chip on' }, gname(k))), it.audience ? el('span', { class: 'chip aud' }, aname(it.audience)) : null, ((it.facets && it.facets.medium) || []).map(k => el('span', { class: 'chip aud' }, mname(k))), it.mood.map(m => el('span', { class: 'chip' }, m))),
+      fx.length ? el('div', { class: 'small facets' }, fx.map(l => el('div', {}, l))) : null,
       it.style.summary ? el('div', { class: 'small' }, it.style.summary) : null,
       it.directing.length ? el('div', { class: 'small' }, it.directing.map(d => d.name).join(' · ')) : null,
       urlLine(it.url)),
@@ -449,7 +483,7 @@ function matches(it) {
   const g = $('#f-genre').value, q = $('#f-text').value.trim().toLowerCase();
   if (g && !it.genres.includes(g)) return false;
   if (!q) return true;
-  return [it.title, it.url, aname(it.audience), it.style.summary, it.style.line, it.style.color, it.style.shading, it.style.prompt, ...it.mood, ...it.tags, ...it.directing.flatMap(d => [d.name, d.how])].join(' ').toLowerCase().includes(q);
+  return [it.title, it.url, aname(it.audience), ...facetWords(it), it.style.summary, it.style.line, it.style.color, it.style.shading, it.style.prompt, ...it.mood, ...it.tags, ...it.directing.flatMap(d => [d.name, d.how])].join(' ').toLowerCase().includes(q);
 }
 
 function render() {
@@ -467,6 +501,57 @@ async function addResult(p) {
   if (prefs.autoSave) state.items = (await api('/api/save', { item: p.item })).items;
   else state.pending.push(p);
   render();
+  makeThumb(p.item, p.preview); // 편집기 레퍼런스 칸에 보여 줄 작은 그림 (기다리지 않고 다음 분류로)
+}
+
+/* ---------- 작은 미리보기 그림: 긴 변 320px JPEG (원본은 저장하지 않음, 출처는 item.url) ---------- */
+function shrinkTo(src, max = 320) {
+  return new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    };
+    im.onerror = () => no(new Error('그림을 읽지 못했어요'));
+    setTimeout(() => no(new Error('그림을 읽는 데 너무 오래 걸려요')), 20000);
+    im.src = src;
+  });
+}
+async function makeThumb(item, preview) {
+  const src = preview || (item.image ? viaProxy(item.image, item.url) : '');
+  if (!src || !item.id) return false;
+  try {
+    const r = await api('/api/thumb', { id: item.id, data: await shrinkTo(src) });
+    item.thumb = r.thumb;
+    if (r.items) state.items = r.items;
+    render();
+    return true;
+  } catch { return false; }
+}
+// 보관함 다시 채우기: 분야(facets)가 없는 링크는 다시 분류하고, 미리보기가 없는 것은 만든다
+let refacetRunning = false;
+async function refacetAll() {
+  if (refacetRunning) return;
+  const st = $('#lib-status');
+  if (state.via === 'none') { $('#keybox').hidden = false; st.textContent = t('run.nokey'); return; }
+  const todo = state.items.filter(it => /^https?:\/\//i.test(it.url) && (!it.facets || !it.thumb));
+  if (!todo.length) { st.textContent = t('refacet.none'); return; }
+  refacetRunning = true; $('#b-refacet').disabled = true;
+  let ok = 0; const errs = [];
+  for (const [i, it0] of todo.entries()) {
+    st.textContent = t('refacet.doing', i + 1, todo.length);
+    try {
+      let it = it0;
+      if (!it.facets) { const r = await api('/api/refacet', { id: it.id }); state.items = r.items; it = r.item; render(); }
+      if (!it.thumb) await makeThumb(it);
+      ok++;
+    } catch (e) { errs.push(`${it0.title || it0.url} → ${e.message}`); }
+  }
+  refacetRunning = false; $('#b-refacet').disabled = false;
+  st.textContent = t('refacet.done', ok, todo.length);
+  if (errs.length) st.append(el('div', { class: 'err' }, errs.map(l => el('div', {}, l))));
 }
 async function saveAll() {
   const btnEl = $('#b-save-all'); btnEl.disabled = true;
@@ -664,7 +749,7 @@ api('/api/state').then(d => { Object.assign(state, d); if (state.via === 'none')
 async function syncKnowledge() {
   try {
     const k = await api('/api/knowledge');
-    if (JSON.stringify(k) === JSON.stringify({ genres: state.genres, audiences: state.audiences })) return;
+    if (JSON.stringify(k) === JSON.stringify({ genres: state.genres, audiences: state.audiences, media: state.media, facets: state.facets })) return;
     Object.assign(state, k); render();
   } catch { /* 다음에 다시 */ }
 }
@@ -672,6 +757,7 @@ window.addEventListener('focus', syncKnowledge);
 $('#auto-save').checked = !!prefs.autoSave;
 $('#auto-save').onchange = e => { prefs.autoSave = e.target.checked; savePrefs(); };
 $('#b-save-all').onclick = saveAll;
+$('#b-refacet').onclick = refacetAll;
 // 사이트에서 모으기: 기본은 접힘, 접고 편 상태를 기억한다
 $('#crawl-sec').open = !!prefs.crawlOpen;
 $('#crawl-sec').addEventListener('toggle', e => { prefs.crawlOpen = e.target.open; savePrefs(); });

@@ -703,4 +703,7 @@ Claude 커넥터 등이 같은 폴더 파일을 고치면 확인 창: "바깥(Cl
 - 컷마다 `.cut-gen`(🎨 그림) + 프롬프트 칸 아래 [🎨 그림]. 함수: `makeCutImage`, `genAll`, `videoAll`, `askClaude`.
 - 테마: `forest`(어둡게·적녹) 추가. 데스크톱 `desktop/lib/theme.js` BG·`nativeOf` 같이 바뀜.
 - 장르: 성인 6개(`adult: true`, 칩에 `.adult-mark` 19).
-- 아직 안 한 것: 2안의 오른쪽 컷 속성 패널(콘티·레퍼런스·생성 탭), 컷 우클릭 메뉴.
+- 오른쪽 컷 속성 `#insp`(`#insp-sel`, 탭 `#it-sketch` `#it-refs` `#it-gen`, `#insp-body`, `#insp-close`), 도구 `#t-insp`, 보기 `#v-insp`, `prefs.insp`. 컷 줄 `tr[data-cut="씬,컷"]`, 고른 컷 `.current`, 함수 `selectCut`·`renderInsp`·`refreshRow`.
+- 컷 메뉴 `#cut-ctx`(오른쪽 클릭·`.cut-more` ⋯·메뉴 키/Shift+F10), 함수 `openCutMenu`.
+- 아이콘 색은 두 가지만: 강조색(`--accent`)과 AI색(`--c-ai`).
+- 성인 라벨 `GENRES.adult`(`label: true`, 3개 제한에 안 셈, 고르면 등급 19), 라벨 없으면 `#syn-adult-note`에 수위 안내, 얼개 요청에 수위 한 줄.

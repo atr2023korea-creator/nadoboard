@@ -53,6 +53,16 @@
 - 장부는 지우지 않고 더하기만 한다(되돌릴 때도 `refund` 줄을 추가).
 - 프롬프트·결과 글은 기본으로 저장하지 않는다(사용량 숫자만). 개인정보 처리방침에 적는다.
 
+### 그림·영상 정책 검사 (adult/AI-정책.md 2장, 19+ 세션 요청 2026-11-30)
+공급사(Claude·Seedream·나노 바나나·MAGI-2)는 모두 노골적 성적 표현·미성년 성적 묘사·실존 인물 성적 합성을 금지한다. 우회되면 **회사 API 계정 전체가 정지**될 수 있다.
+- 요청에 `rating`(`all`·`12`·`15`·`19`, 기본 `all`). 등급과 상관없이 생성 상한은 **늘 15세 수준**, 등급은 기록·검수용.
+- ① 사전 검사(`policy.js`, 지금 됨): 예약(hold) 전에 노골적 표현 / 미성년(학년·19세 미만 나이) + 성적 단어 / 실존 인물(운영자 이름 목록) + 성적 단어 → **크레딧 차감 없이** `rejected_policy`(422). 그림·영상·익힘 시트 설명·학습 캡션 모두.
+- ② 참조 그림 검사(다음 단계): `refs`·`image`가 실사 인물 사진(얼굴 검출 + 사진/그림 분류)이고 `rating: '19'`이면 거절.
+- ③ 결과 검사: 공급사 안전 필터(예: Google `IMAGE_SAFETY`)는 공급자가 `refused`로 올리면 결과 없이 **환불**하고 거절 횟수에 센다(지금 됨). 우리 분류기(노출·미성년 외모)는 다음 단계.
+- ④ 반복 위반(지금 됨): 계정마다 24시간 안 거절 3번이면 그림·영상·익힘이 멈춘다(`suspended` 403, 글은 그대로) + 운영자 알림. 미성년 관련은 1번에도 알림. 시험판 알림은 서버 기록, 실제는 운영자 메일·메신저.
+- ⑤ 기록(지금 됨): 거절마다 요청 ID·계정·작업·등급·사유만 남긴다. 프롬프트 원문은 남기지 않는다(보관 기간 ⚖ 자문 뒤 정함).
+- ⑥ 결과 메타데이터(지금 됨): 결과물에 모델·날짜·요청 ID·등급을 두고 내려받을 때 `x-nado-*` 머리로 준다. 파일 안에 넣기(C2PA·PNG 정보 칸)는 다음 단계.
+
 ## 4. 크레딧 흐름
 
 ```
@@ -83,7 +93,11 @@
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
 | `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
 | `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면) 또는 refs(인물 기준 그림 최대 10) — 각 그림은 내 assetId 또는 `{type, data(base64)}`, audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
-| `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, cost?, error?, message? }` 내 작업만 |
+| `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, loraId?, cost?, error?, message? }` 내 작업만 |
+| `POST /v1/ikhim/sheet` | `{ requestId, ref(기준 그림), desc? }` | `{ images:[{assetId, url, caption}]×12, cost(60), credits }` 하나라도 실패하면 전액 환불 |
+| `POST /v1/ikhim/train` | `{ requestId, images(10~20: assetId · {id,caption} · {type,data,caption}), kind?(character|style), name?, ownWork:true }` | **202** 작업 → 끝나면 `loraId` (450, 실패하면 전액 환불) |
+| `GET /v1/loras` · `DELETE /v1/loras/<id>` | — | 내 LoRA 목록(id·kind·name) / LoRA와 학습 그림 함께 지움. 남의 것 403 |
+| `POST /v1/ai/image` + `lora:[{id, scale?(0~2)}]` | 최대 2개 | 익힌 컷 5 크레딧, Klein LoRA 모델. 남의 LoRA 403 |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |
 
@@ -91,6 +105,7 @@
 - 그림 `provider`를 비우면 등급의 기본 공급사(`/v1/pricing`의 `imageProviders`). 연결 전이면 `not_ready`. `refs`는 인물 기준 그림 → 공급사 edit 방식(fal `/edit`, `image_urls`)으로 인물 일관성.
 - `images`: `[{ type: "image/png", data: "<base64>", what: "러프 콘티…" }]` — 편집기 `cutImages()`가 만드는 목록 그대로.
 - 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422), `not_ready`(501, 준비 중·보류).
+- 나도 익힘(사용자 확정 2026-11-30, ikhim/PLAN.md 3·7장): 요금제 지급분과 별개로 쓸 때마다 차감. 시트 = Seedream 5 Lite edit 12장, 익히기 = fal `blackforestlabs/flux-3/klein/base/trainer`(zip: 그림 + 같은 이름 .txt 캡션, steps 1000, 약 $4.30·6분), 익힌 컷 = `.../klein/text-to-image/lora`. 학습 전에 `ownWork: true`(내가 그렸거나 쓸 권리) 확인. 트리거 단어(`nado_xxxxxx`)는 서버가 정해 프롬프트 앞에 붙인다. LoRA는 회사 저장소(R2)에 계정과 묶어 두고, 공급사에는 짧게만 열리는 서명 주소를 넘긴다(시험판은 파일 자체를 공급자 함수에 넘김). 첫 익히기 할인은 폭 미정(`IKHIM.firstTrainDiscount` = 0). fal 연결은 그림 공급사 연결 때 함께.
 - 영상은 오래 걸려(약 3분) 작업 방식: 시작하면 바로 예약하고 202, 편집기는 `/v1/jobs/<id>`를 5~10초마다 보다가 done이면 결과를 받고 끝남 알림. 실패하면 예약을 돌려줌. 공급사는 4~30초를 받지만 크레딧 보호로 우선 10초까지. 실제 서버(3단계)는 Cloudflare Queues(또는 `waitUntil`)로 기다리고 작업은 D1에 둔다.
 - 글 흐름(스트리밍)은 2단계: 같은 주소에 `stream: true` → `text/event-stream`으로 조각을 보냄.
 
@@ -115,6 +130,12 @@ async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
 ### 나도웹툰 연결
 나도웹툰은 지금 로그인 없는 읽기 전용이다. 같은 로그인(`/v1/auth/*`)과 `/v1/me`를 그대로 쓰면 3단계(계정·댓글)·4단계(유료 보기)의 계정이 하나로 이어진다. 포인트·결제는 biz 결정 뒤에 `/v1/points/*`로 추가.
 
+### 독자 포인트 (설계만, 서버 아직 없음 — 19+ 세션 요청 2026-11-30, biz 독자결제·정산.md "정한 것", adult/운영안.md 6장)
+- 충전 기록과 잔액 묶음마다 `source`(`kr_pg` · `paypal` · `eximbay` · `bonus`)를 둔다. 장부는 작가 크레딧처럼 더하기만, 묶음 단위(충전 1건 = 묶음 1개, 남은 양을 기록).
+- 차감 순서: 보너스 먼저 → 충전분(오래된 것부터). 회차 `rating`이 `'19'`이면 `source: 'paypal'` 묶음은 **건너뛴다**(PayPal 정책).
+- 쓸 수 있는 포인트가 모자라면 `insufficient_eligible_points`(402)로 `{ eligible, paypal }`을 함께 돌려줘 화면이 "PayPal 포인트는 19세 작품에 쓸 수 없음"을 보여 주게 한다. 그냥 모자라면 `no_points`.
+- 차감 기록에 어느 묶음(출처)에서 얼마를 썼는지 남긴다(`[{ lot, source, amount }]`) → 정산·결제사 감사용.
+
 ## 6. 단계
 
 1. **(지금) 로컬 시험판** — 모의 AI로 "로그인 → 크레딧 확인 → AI 요청 → 차감 → 결과". `npm test`에 포함.
@@ -131,6 +152,7 @@ server/
 ├─ core.js        핵심: 요청 처리(웹 표준 Request→Response), 로그인·구독·크레딧·중계
 ├─ store.js       메모리 장부(시험판), 파일로 저장 선택. 나중에 D1판을 같은 모양으로
 ├─ pricing.js     크레딧 표 (원본 biz/크레딧-표.md)
+├─ policy.js      그림·영상 정책 사전 검사 (등급과 상관없이 15세 수준 상한)
 ├─ providers/
 │  ├─ mock.js     모의 AI (키 없이 시험)
 │  ├─ claude.js   실제 Claude (2단계, 키가 있을 때만)

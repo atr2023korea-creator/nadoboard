@@ -3,6 +3,7 @@
 'use strict';
 const crypto = require('crypto');
 const pricing = require('./pricing');
+const { createPolicy, RATINGS, POLICY } = require('./policy');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY };
@@ -15,20 +16,38 @@ const SYSTEM = {
   free: '너는 나도보드의 웹툰 제작 도우미다. 짧고 정확하게 답한다.',
 };
 
+// 익힘 시트 12장: 같은 인물을 여러 각도·표정으로 (Seedream edit). [그림 AI 지시, 학습 캡션]
+const SHEET_VIEWS = [
+  ['full body, front view, standing, plain light grey background', 'full body, front view, standing'],
+  ['full body, three-quarter view, standing, plain light grey background', 'full body, three-quarter view'],
+  ['full body, side profile, walking, plain light grey background', 'full body, side profile, walking'],
+  ['full body, back view, plain light grey background', 'full body, back view'],
+  ['close-up of the face, front view, neutral expression, plain background', 'face close-up, front, neutral'],
+  ['close-up of the face, angry expression, plain background', 'face close-up, angry'],
+  ['close-up of the face, crying with tears, plain background', 'face close-up, crying'],
+  ['close-up of the face, three-quarter view, faint smile, plain background', 'face close-up, three-quarter, smile'],
+  ['close-up of the face, three-quarter view, surprised, plain background', 'face close-up, surprised'],
+  ['sitting on a bench at night, streetlight', 'sitting on a bench at night'],
+  ['upper body, looking down, soft morning light, simple room', 'upper body, looking down, room'],
+  ['upper body, side profile, looking out of a window, daylight', 'upper body, side profile, by a window'],
+];
+
 const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
   no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
-  refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', wait: '조금 뒤에 다시 보내 주세요.',
+  refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
-function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null }) {
+// policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
+function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(),
+  alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
   const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
@@ -37,7 +56,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
     // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
     const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
-    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' } : {};
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', vary: 'origin' } : {};
   };
   const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
 
@@ -78,7 +97,49 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
     return { type: a.type, data: a.data };
   }
-  const running = new Set(); // 진행 중인 영상 작업 (시험·종료 때 기다리기용)
+  const running = new Set(); // 진행 중인 오래 걸리는 작업 (시험·종료 때 기다리기용)
+  // 결과물에 메타데이터(모델·날짜·요청 ID·등급)를 함께 둔다. 내려받을 때 x-nado-* 머리로 준다
+  const saveAsset = (u, r, ctx = {}) => {
+    const id = crypto.randomUUID();
+    store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now(), meta: { model: ctx.model || '', requestId: ctx.requestId || '', rating: ctx.rating || 'all' } });
+    return id;
+  };
+  // 정책: 등급(rating)은 기록·검수용이고 생성 상한은 늘 15세 수준. 걸리면 예약(hold) 전에 거절 → 크레딧 안 빠짐
+  const recentRejects = email => store.policyLogOf(email).filter(r => r.at > now() - POLICY.window).length;
+  function reject(u, ctx, reason) {
+    // 프롬프트 원문은 남기지 않는다 (요청 ID·계정·사유만)
+    store.addPolicyLog({ at: now(), email: u.email, task: ctx.task, requestId: ctx.requestId, rating: ctx.rating, reason });
+    const n = recentRejects(u.email);
+    if (reason === 'minor' || n >= POLICY.dailyLimit) alert({ at: now(), email: u.email, task: ctx.task, requestId: ctx.requestId, rating: ctx.rating, reason, count: n, suspended: n >= POLICY.dailyLimit });
+  }
+  function gate(u, task, b, texts) {
+    const rating = b.rating === undefined ? 'all' : b.rating;
+    if (!RATINGS.includes(rating)) fail('bad_request');
+    const ctx = { task, rating, requestId: typeof b.requestId === 'string' ? b.requestId.slice(0, 64) : '' };
+    if (recentRejects(u.email) >= POLICY.dailyLimit) fail('suspended');
+    for (const t of texts) { const hit = policy.check(t); if (hit) { reject(u, ctx, hit.reason); fail('rejected_policy'); } }
+    return ctx;
+  }
+  // 오래 걸리는 작업 (영상·익히기): 예약하고 바로 202. 끝나면 finish(결과)가 작업에 붙일 값을 돌려준다
+  function startJob(u, task, price, run, finish, ctx) {
+    if (credits(u.email) < price) fail('no_credits');
+    const release = takeSlot(u.email);
+    const id = crypto.randomUUID(), job = { email: u.email, task, status: 'running', at: now(), hold: price };
+    store.putJob(id, job);
+    const work = charge(u, task, price, async () => ({ ...(await run()), cost: price }), ctx)
+      .then(r => store.putJob(id, { ...job, status: 'done', cost: r.cost, doneAt: now(), ...finish(r) }),
+        e => store.putJob(id, { ...job, status: 'failed', error: e.code || 'ai_failed', doneAt: now() }))
+      .finally(() => { release(); running.delete(work); });
+    running.add(work);
+    return { jobId: id, status: 'running', url: '/v1/jobs/' + id, hold: price };
+  }
+  // 학습 그림 한 장: 내 assetId | { id, caption } | { type, data, caption }
+  function trainImage(u, x) {
+    const caption = x && typeof x === 'object' && x.caption !== undefined ? x.caption : '';
+    if (typeof caption !== 'string' || caption.length > 500) fail('bad_request');
+    const img = ownImage(u, x && typeof x === 'object' && typeof x.id === 'string' ? x.id : x);
+    return { ...img, caption };
+  }
 
   // 같은 requestId는 한 번만 차감하고, 다시 오면 처음 결과를 그대로 돌려준다
   async function once(u, requestId, fn) {
@@ -91,7 +152,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   }
 
   // 예약 → 호출 → 확정 / 돌려줌
-  async function charge(u, task, hold, call) {
+  async function charge(u, task, hold, call, ctx) {
     if (credits(u.email) < hold) fail('no_credits');
     const ref = crypto.randomUUID();
     store.addLedger({ at: now(), email: u.email, kind: 'hold', amount: -hold, task, ref });
@@ -99,6 +160,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     try { out = await call(); }
     catch (e) {
       store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: hold, task, ref });
+      if (e.code === 'refused' && ctx) reject(u, ctx, 'provider_filter'); // 공급사 안전 필터(예: IMAGE_SAFETY)도 거절 횟수에 센다
       fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed');
     }
     const cost = Math.min(out.cost, hold); // 예약보다 더 빼지 않는다
@@ -142,7 +204,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       return json({ ok: true });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD }),
+    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }),
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -169,19 +231,34 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     },
     'POST /v1/ai/image': async req => {
       const u = auth(req); requirePlan(u);
-      const b = await body(req), tier = b.tier || 'standard', price = pricing.imageCost(tier);
-      if (!price || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
+      const b = await body(req), tier = b.tier || 'standard', ctx = gate(u, 'image', b, [b.prompt]);
+      if (!pricing.imageCost(tier) || typeof b.prompt !== 'string' || !b.prompt) fail('bad_request');
       if (b.prompt.length > 20000) fail('too_big');
+      // lora: 익힌 캐릭터·화풍 [{ id, scale? }] → Klein LoRA 모델, 익힌 컷 값. 내 LoRA만 쓸 수 있다
+      let loras = null;
+      if (b.lora !== undefined) {
+        if (!Array.isArray(b.lora) || !b.lora.length || b.lora.length > pricing.IKHIM.maxLoras) fail('bad_request');
+        loras = b.lora.map(x => {
+          const l = x && typeof x.id === 'string' && store.getLora(x.id), scale = x?.scale ?? 1;
+          if (!l) fail('not_found');
+          if (l.email !== u.email) fail('forbidden');
+          if (typeof scale !== 'number' || !(scale >= 0 && scale <= 2)) fail('bad_request');
+          return { type: l.file.type, data: l.file.data, scale, trigger: l.trigger };
+        });
+      }
+      const price = loras ? pricing.IKHIM.cut : pricing.imageCost(tier);
       // 공급사를 안 고르면 등급의 기본 공급사. 기본 공급사가 아직 연결 안 됐으면 not_ready
-      const prov = providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
-      if (!prov) fail(b.provider ? 'bad_request' : 'not_ready');
+      const prov = loras ? providers.image?.[pricing.IKHIM.cutProvider] : providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
+      if (!prov) fail(b.provider && !loras ? 'bad_request' : 'not_ready');
       // refs: 인물 기준 그림 (내 결과물 assetId, 최대 4장) → 공급사 edit 방식으로 인물 일관성
       if (b.refs !== undefined && (!Array.isArray(b.refs) || b.refs.length > 4)) fail('bad_request');
       const refs = (b.refs || []).map(id => ownImage(u, id));
+      // 트리거 단어는 서버가 정해 두었다가 프롬프트 앞에 붙인다 (작가는 몰라도 됨)
+      const prompt = loras ? loras.map(l => l.trigger).join(', ') + ', ' + b.prompt : b.prompt;
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier, refs })), cost: price }));
-        const id = crypto.randomUUID();
-        store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
+        const mctx = { ...ctx, model: loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier] };
+        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => ({ ...(await prov.image({ prompt, tier, refs, ...(loras ? { loras } : {}) })), cost: price }), mctx);
+        const id = saveAsset(u, r, mctx);
         return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
       }));
       return json(result);
@@ -189,7 +266,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     // 영상은 오래 걸린다 (MAGI-2 5초 영상에 약 3분). 바로 작업 ID를 돌려주고(202), 결과는 GET /v1/jobs/<id>로 받는다.
     'POST /v1/ai/video': async req => {
       const u = auth(req); requirePlan(u);
-      const b = await body(req), tier = b.tier || 'fast', seconds = Math.round(+b.seconds || 5);
+      const b = await body(req), tier = b.tier || 'fast', seconds = Math.round(+b.seconds || 5), ctx = gate(u, 'video', b, [b.prompt]);
       if (pricing.VIDEO_ON_HOLD.includes(tier)) fail('not_ready');
       if (!pricing.VIDEO_TIERS[tier] || typeof b.prompt !== 'string' || !b.prompt || seconds < pricing.VIDEO.minSeconds || seconds > pricing.VIDEO.maxSeconds) fail('bad_request');
       if (!pricing.PLANS[u.plan]?.video) fail('no_model');
@@ -201,23 +278,52 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       if (b.refs !== undefined && (!Array.isArray(b.refs) || !b.refs.length || b.refs.length > pricing.VIDEO.maxRefs)) fail('bad_request');
       const pics = (b.refs || [b.image]).map(id => ownImage(u, id));
       const price = pricing.videoCost(tier, seconds);
-      const result = await once(u, b.requestId, async () => {
-        if (credits(u.email) < price) fail('no_credits');
-        const release = takeSlot(u.email);
-        const id = crypto.randomUUID(), job = { email: u.email, task: 'video', status: 'running', at: now(), seconds, hold: price };
-        store.putJob(id, job);
-        const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
-        const work = charge(u, 'video', price, async () => ({ ...(await prov.video(input)), cost: price }))
-          .then(r => {
-            const aid = crypto.randomUUID();
-            store.putAsset(aid, { email: u.email, type: r.type, data: r.data, at: now() });
-            store.putJob(id, { ...job, status: 'done', assetId: aid, cost: r.cost, doneAt: now() });
-          }, e => store.putJob(id, { ...job, status: 'failed', error: e.code || 'ai_failed', doneAt: now() }))
-          .finally(() => { release(); running.delete(work); });
-        running.add(work);
-        return { jobId: id, status: 'running', url: '/v1/jobs/' + id, hold: price };
-      });
+      const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
+      const mctx = { ...ctx, model: b.provider || 'magi-2' };
+      const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input), r => ({ assetId: saveAsset(u, r, mctx), seconds }), mctx));
       return json(result, 202);
+    },
+    // 나도 익힘 1: 기준 그림 1장 → 같은 인물 시트 12장 (학습 재료). 동시에 그리고, 한 장이라도 실패하면 전액 돌려줌
+    'POST /v1/ikhim/sheet': async req => {
+      const u = auth(req); requirePlan(u);
+      const b = await body(req), ref = ownImage(u, b.ref), desc = b.desc === undefined ? '' : b.desc, ctx = { ...gate(u, 'ikhim-sheet', b, [desc]), model: pricing.IKHIM.sheetProvider };
+      if (typeof desc !== 'string' || desc.length > 2000) fail('bad_request');
+      const prov = providers.image?.[pricing.IKHIM.sheetProvider];
+      if (!prov) fail('not_ready');
+      const lead = 'The same character as in the reference image, keep the face, hair and outfit identical. ' + (desc ? desc + '. ' : '');
+      const result = await once(u, b.requestId, () => limited(u.email, async () => {
+        const r = await charge(u, 'ikhim-sheet', pricing.IKHIM.sheet, async () => ({
+          pics: await Promise.all(SHEET_VIEWS.slice(0, pricing.IKHIM.sheetImages).map(([p]) => prov.image({ prompt: lead + p, tier: 'standard', refs: [ref] }))),
+          cost: pricing.IKHIM.sheet,
+        }), ctx);
+        const images = r.pics.map((p, i) => { const id = saveAsset(u, p, ctx); return { assetId: id, url: '/v1/assets/' + id, caption: SHEET_VIEWS[i][1] }; });
+        return { images, cost: r.cost, credits: credits(u.email) };
+      }));
+      return json(result);
+    },
+    // 나도 익힘 2: 고른 그림 10~20장으로 LoRA 익히기 (약 6분 → 작업 방식). 끝나면 LoRA를 계정에 묶는다
+    'POST /v1/ikhim/train': async req => {
+      const u = auth(req); requirePlan(u);
+      const b = await body(req), kind = b.kind || 'character', name = b.name === undefined ? '' : b.name, T = pricing.IKHIM;
+      if (b.ownWork !== true) fail('no_rights'); // 남의 그림으로 학습 금지 (권리 확인)
+      if (!T.kinds.includes(kind) || typeof name !== 'string' || name.length > 100) fail('bad_request');
+      if (!Array.isArray(b.images) || b.images.length < T.trainImages.min || b.images.length > T.trainImages.max) fail('bad_request');
+      const images = b.images.map(x => trainImage(u, x));
+      const ctx = { ...gate(u, 'ikhim-train', b, [name, ...images.map(x => x.caption)]), model: T.trainProvider };
+      if (images.reduce((n, x) => n + x.data.length, 0) > 80e6) fail('too_big');
+      const prov = providers.train?.[T.trainProvider];
+      if (!prov) fail('not_ready');
+      const first = !store.ledgerOf(u.email, 1e9).some(r => r.task === 'ikhim-train' && r.kind === 'settle');
+      const price = T.train - (first ? T.firstTrainDiscount : 0);
+      const trigger = 'nado_' + crypto.randomBytes(3).toString('hex');
+      const result = await once(u, b.requestId, async () => startJob(u, 'ikhim-train', price,
+        () => prov.train({ images, trigger, kind, steps: 1000 }),
+        r => { const id = crypto.randomUUID(); store.putLora(id, { email: u.email, kind, name, trigger, file: { type: r.type, data: r.data }, trainSet: images, at: now() }); return { loraId: id }; }, ctx));
+      return json(result, 202);
+    },
+    'GET /v1/loras': async req => {
+      const u = auth(req);
+      return json({ loras: store.lorasOf(u.email).map(({ id, kind, name, at }) => ({ id, kind, name, at })) });
     },
   };
 
@@ -243,13 +349,21 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         const u = auth(req), j = store.getJob(jobm[1]);
         if (!j || j.email !== u.email) fail('not_found');
         const out = { jobId: jobm[1], status: j.status, credits: credits(u.email) };
-        if (j.status === 'done') Object.assign(out, { assetId: j.assetId, url: '/v1/assets/' + j.assetId, cost: j.cost });
+        if (j.status === 'done') Object.assign(out, { cost: j.cost }, j.assetId ? { assetId: j.assetId, url: '/v1/assets/' + j.assetId } : {}, j.loraId ? { loraId: j.loraId } : {});
         if (j.status === 'failed') Object.assign(out, { error: j.error, message: MSG[j.error] || MSG.ai_failed });
         res = json(out);
+      } else if (req.method === 'DELETE' && /^\/v1\/loras\/[\w-]+$/.test(url.pathname)) {
+        // LoRA와 학습 그림을 함께 지운다
+        const u = auth(req), id = url.pathname.slice(10), l = store.getLora(id);
+        if (!l) fail('not_found');
+        if (l.email !== u.email) fail('forbidden');
+        store.delLora(id);
+        res = json({ ok: true });
       } else if (asset) {
         const u = auth(req), a = store.getAsset(asset[1]);
         if (!a || a.email !== u.email) fail('not_found');
-        res = new Response(Buffer.from(a.data, 'base64'), { headers: { 'content-type': a.type } });
+        const m = a.meta || {};
+        res = new Response(Buffer.from(a.data, 'base64'), { headers: { 'content-type': a.type, 'x-nado-model': m.model || '', 'x-nado-request': m.requestId || '', 'x-nado-rating': m.rating || 'all', 'x-nado-created': new Date(a.at).toISOString() } });
       } else {
         const fn = routes[req.method + ' ' + url.pathname];
         if (!fn) fail('not_found');

@@ -16,6 +16,10 @@ const mock = {
     if (/#실패/.test(prompt)) throw Object.assign(new Error('mock failure'), { code: 'ai_failed' });
     return { type: 'video/mp4', data: Buffer.from('mock video').toString('base64') };
   },
+  async train({ images, trigger }) {
+    if (images.some(x => /#실패/.test(x.caption))) throw Object.assign(new Error('mock failure'), { code: 'ai_failed' });
+    return { type: 'application/octet-stream', data: Buffer.from('mock lora ' + trigger).toString('base64') };
+  },
   async image({ prompt }) {
     if (/#실패/.test(prompt)) throw Object.assign(new Error('mock failure'), { code: 'ai_failed' });
     // 1×1 PNG (투명)

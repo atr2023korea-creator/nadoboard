@@ -694,3 +694,13 @@ Claude 커넥터 등이 같은 폴더 파일을 고치면 확인 창: "바깥(Cl
 └─ assets/       ← 그림 파일 (텍스트에는 경로만)
 ```
 `.ndc` 안: `## 씬`(씬 줄) > `### #1-1`(컷 줄) > `#### 콘티 / 장면 / 연출 의도 / 대사 / 레퍼런스 / 프롬프트 / 결과`(칸). 편집기가 모르는 `#### 칸`(웹툰 뷰어의 칸 정보, 컷 배치 "- 위치:" 줄 포함)은 고치지 않고 그대로 다시 쓴다. 빈 칸은 파일에 쓰지 않는다. 칸 이름은 저장 당시 화면 언어(한국어/영어)로 쓰고, 읽을 때는 두 언어 모두 읽는다.
+
+## 2안 적용 (2026-11-30, 커밋 00f943a)
+- 머리 막대 두 줄: `.titlebar`(로고·`#fname`·가운데 `#askc` Claude에게 물어보기) + `.toolbar`(`.tool` 아이콘은 `data-ic`, 색은 `--c`).
+  - 펼침 메뉴 `.tb-menu`: `#m-view`(`#b-view` → `#v-rail`, `#v-doc`, `#v-text`), `#m-more`(`#b-more` → `#b-saveas`, `#b-prefs`, `#b-fb`).
+  - 바로 가기: `#t-addscene`, `#t-addcut`, `#t-syn`, `#t-setting`, `#t-genall`(대본대로 그림), `#t-videoall`(영상 만들기).
+- 왼쪽 씬 목록 `#rail`(`#rail-list`, `#rail-add`, `#rail-setting`, `#rail-syn`), 보기 설정은 `prefs.rail`.
+- 컷마다 `.cut-gen`(🎨 그림) + 프롬프트 칸 아래 [🎨 그림]. 함수: `makeCutImage`, `genAll`, `videoAll`, `askClaude`.
+- 테마: `forest`(어둡게·적녹) 추가. 데스크톱 `desktop/lib/theme.js` BG·`nativeOf` 같이 바뀜.
+- 장르: 성인 6개(`adult: true`, 칩에 `.adult-mark` 19).
+- 아직 안 한 것: 2안의 오른쪽 컷 속성 패널(콘티·레퍼런스·생성 탭), 컷 우클릭 메뉴.

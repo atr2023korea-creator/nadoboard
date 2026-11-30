@@ -365,6 +365,22 @@ setTimeout(async () => {
   $('#pick-cancel').click();
   await run('openFiles')(folderMap(SAMPLE));
 
+  // 10-39. 작품 연령 등급 (작품설정.md 머리말 rating, 작품에 하나)
+  const rb = () => $('#w-rating');
+  ok(!rb().hidden && rb().textContent === '전체' && rb().classList.contains('rall') && rb().dataset.tip.startsWith('작품 등급: 전체') && !$('#strip .ep-19'), '등급이 없으면 "전체" 배지 (말풍선 있음), 19세 표시 없음');
+  const setR = v => '---\nformat: ndc-setting\ntitle: 나도 웹툰 작가\n' + v + '\n---\n\n## 세계관\n서울\n';
+  await run('openFiles')(folderMap(SAMPLE, { '작품설정.md': setR('rating: 15') }));
+  ok(rb().textContent === '15' && rb().classList.contains('r15') && !$('#strip .ep-19'), 'rating: 15 → 15 배지');
+  await run('openFiles')(folderMap(SAMPLE, { '작품설정.md': setR('등급: 19') }));
+  const n19 = $('#strip .ep-19');
+  ok(rb().textContent === '19' && rb().classList.contains('r19') && !!n19 && n19.textContent.includes('청소년유해매체물') && !!n19.dataset.tip && n19.tabIndex === 0, '등급: 19도 읽음 → 19 배지, 화 머리에 청소년유해매체물 표시 미리보기');
+  run('prefs.lang = "en"; applyI18n()');
+  ok(rb().dataset.tip.startsWith('Work rating: 19') && $('#strip .ep-19').textContent.includes('under 19'), '영어로 바꾸면 배지 말풍선·19세 표시도 영어');
+  run('prefs.lang = "ko"; applyI18n()');
+  await run('openFiles')(folderMap(SAMPLE, { '작품설정.md': setR('rating: 18') }));
+  ok(rb().textContent === '전체', '모르는 값은 전체로');
+  await run('openFiles')(folderMap(SAMPLE));
+
   // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
   const rafQ = [];
   let H = 5000, scrolled = 0;

@@ -60,6 +60,7 @@ const dout = [
   '', '## 화(씬·컷) 단계', ...D.episode.map(x => '- ' + x),
   '', '## 출력 전 속으로 점검 (결과는 쓰지 않음)', ...D.check.map(x => '- ' + x),
   '', '## 그림 프롬프트', ...D.cut.map(x => '- ' + x),
+  '', '## 작가가 고르는 연출 장치 (사용자가 이름으로 말하면 그 줄을 꼭 따른다)', ...D.deviceCats.map(c => `- ${c.name.ko}${c.one ? '(하나)' : ''}: ${D.devices.filter(d => d.cat === c.key).map(d => `${d.name.ko}=${d.line}`).join(' / ')}`),
   '', '## 장르별 (고른 장르의 줄만 본다)', ...Object.entries(byText).map(([t, names]) => '- ' + names.join('·') + ': ' + t),
   '',
 ];

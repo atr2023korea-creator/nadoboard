@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..');
 
 /* ---------- 문서가 기준과 같은지 ---------- */
 {
-  const doc = fs.readFileSync(path.join(ROOT, 'REF-TAXONOMY.md'), 'utf8').replace(/
+  const doc = fs.readFileSync(path.join(ROOT, 'REF-TAXONOMY.md'), 'utf8').replace(/
 /g, '
 '); // 윈도우 체크아웃(CRLF)에서도 같게
   ok(lib.updateDoc(doc) === doc, 'REF-TAXONOMY.md 값 표가 taxonomy.js 와 같음 (다르면 node tools/ref-sort/sort.js doc)');

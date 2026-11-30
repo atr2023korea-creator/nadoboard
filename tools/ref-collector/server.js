@@ -122,6 +122,26 @@ const routes = {
     if (!item || !item.url) throw new Error('저장할 항목이 없어요');
     send(res, 200, { items: lib.saveItem(item) });
   },
+  // 작은 미리보기 그림 (화면이 줄여서 보냄 → refs/thumbs/<id>.jpg)
+  'POST /api/thumb': async (req, res) => {
+    const { id, data } = await readBody(req, 1e6);
+    const thumb = lib.saveThumb(id, data);
+    send(res, 200, { thumb, items: lib.setThumb(id, thumb) });
+  },
+  'GET /api/thumb': (req, res) => {
+    const buf = lib.readThumb(new URL(req.url, 'http://x').searchParams.get('id'));
+    if (!buf) return send(res, 404, { error: '미리보기가 없어요' });
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+    res.end(buf);
+  },
+  // 이미 모은 링크를 다시 분류해 분야(facets)를 채운다
+  'POST /api/refacet': async (req, res) => {
+    const { id } = await readBody(req);
+    const it = lib.readLibrary().find(x => x.id === id);
+    if (!it) throw new Error('보관함에 없는 항목이에요');
+    const item = await lib.refacet(it, { client: client() });
+    send(res, 200, { item, items: lib.saveItem(item) });
+  },
   'POST /api/remove': async (req, res) => {
     const { id } = await readBody(req);
     send(res, 200, { items: lib.removeItem(id) });

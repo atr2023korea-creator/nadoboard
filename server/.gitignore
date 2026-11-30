@@ -1,0 +1,2 @@
+# 이름표 파일만 올린다 (값 없음). 실제 .env 는 루트 .gitignore 가 막는다
+!.env.example

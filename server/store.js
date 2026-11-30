@@ -1,0 +1,39 @@
+// 시험판 저장소: 메모리 + (선택) JSON 파일. 실제 서버는 같은 함수 모양으로 D1(SQLite)판을 만든다.
+// 장부(ledger)는 더하기만 한다. 잔액 = 장부 합계.
+'use strict';
+const fs = require('fs');
+
+function createStore({ file } = {}) {
+  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {} };
+  if (file && fs.existsSync(file)) db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+  const save = () => { if (file) fs.writeFileSync(file, JSON.stringify(db)); };
+
+  return {
+    // 계정
+    getUser: email => db.users[email] || null,
+    upsertUser(email, patch = {}) {
+      const u = db.users[email] || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };
+      db.users[email] = { ...u, ...patch }; save(); return db.users[email];
+    },
+    // 확인 코드
+    setCode(email, rec) { db.codes[email] = rec; save(); },
+    getCode: email => db.codes[email] || null,
+    delCode(email) { delete db.codes[email]; save(); },
+    // 세션 (토큰 해시만 저장)
+    setSession(hash, rec) { db.sessions[hash] = rec; save(); },
+    getSession: hash => db.sessions[hash] || null,
+    delSession(hash) { delete db.sessions[hash]; save(); },
+    // 장부
+    addLedger(row) { db.ledger.push(row); save(); return row; },
+    balance: email => db.ledger.reduce((s, r) => s + (r.email === email ? r.amount : 0), 0),
+    ledgerOf: (email, limit = 50) => db.ledger.filter(r => r.email === email).slice(-limit).reverse(),
+    // 같은 요청 ID는 한 번만 (결과를 기억해 두고 다시 돌려준다)
+    getRequest: key => db.requests[key] || null,
+    setRequest(key, rec) { db.requests[key] = rec; save(); },
+    // 결과물 (시험판은 메모리에 base64. 실제는 R2)
+    putAsset(id, rec) { db.assets[id] = rec; save(); },
+    getAsset: id => db.assets[id] || null,
+  };
+}
+
+module.exports = { createStore };

@@ -12,12 +12,12 @@ const PLANS = {
 // 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
-// 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력) = 공식 1백만 토큰당 $ ÷ 10. 기본 모델 Sonnet.
-// long: 요청(입력 + 캐시 읽기)이 over 토큰을 넘으면 쓰는 단가 (Haiku 5.5)
+// 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다 (사용자 결정, biz 4c03db5).
+// 기본 모델 Sonnet. long: 요청(입력 + 캐시 읽기)이 over 토큰을 넘으면 쓰는 단가 (Haiku 5.5)
 const TEXT_MODELS = {
-  sonnet: { id: 'claude-sonnet-5-5', in: 0.2, cacheRead: 0.01, out: 1.0 },
-  haiku: { id: 'claude-haiku-5-5', in: 0.01, cacheRead: 0.001, out: 0.05, long: { over: 100000, in: 0.05, cacheRead: 0.005, out: 0.25 } },
-  opus: { id: 'claude-opus-5-5', in: 0.4, cacheRead: 0.02, out: 2.0 },
+  sonnet: { id: 'claude-sonnet-5-5', in: 0.3, cacheRead: 0.03, out: 1.5 },
+  haiku: { id: 'claude-haiku-5-5', in: 0.1, cacheRead: 0.01, out: 0.5, long: { over: 100000, in: 0.5, cacheRead: 0.05, out: 2.5 } },
+  opus: { id: 'claude-opus-5-5', in: 0.5, cacheRead: 0.05, out: 2.5 },
 };
 const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000 };
 

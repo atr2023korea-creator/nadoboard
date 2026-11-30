@@ -59,11 +59,11 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   ok((await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: 'a', model: 'gpt' } })).status === 400, '없는 모델 → 400');
 
   /* ===== 2-1. 크레딧 계산 (biz/크레딧-표.md) ===== */
-  ok(pricing.textCost('sonnet', { inputTokens: 20000, outputTokens: 4000 }) === 8, 'Sonnet 입력 2만 + 출력 4천 = 4 + 4 = 8 크레딧');
-  ok(pricing.textCost('sonnet', { inputTokens: 2000, cacheReadTokens: 18000, outputTokens: 4000 }) === 5, '캐시가 맞으면 5 크레딧 (0.4 + 0.18 + 4 올림)');
+  ok(pricing.textCost('sonnet', { inputTokens: 20000, outputTokens: 4000 }) === 12, 'Sonnet 입력 2만 + 출력 4천 = 6 + 6 = 12 크레딧 (biz 예시)');
+  ok(pricing.textCost('sonnet', { inputTokens: 2000, cacheReadTokens: 18000, outputTokens: 4000 }) === 8, '캐시가 맞으면 8 크레딧 (0.6 + 0.54 + 6 올림)');
   ok(pricing.textCost('haiku', { inputTokens: 10, outputTokens: 10 }) === 1, '소수까지 더해 올림, 최소 1');
-  ok(pricing.textCost('haiku', { inputTokens: 100000, outputTokens: 20000 }) === 2 && pricing.textCost('haiku', { inputTokens: 100001, outputTokens: 20000 }) === 11, 'Haiku는 10만 토큰을 넘으면 비싼 구간 (1+1=2 → 5.00005+5 올림=11)');
-  ok(pricing.textCost('opus', { inputTokens: 10000, outputTokens: 1000 }) === 6, 'Opus 입력 1만 + 출력 1천 = 4 + 2 = 6');
+  ok(pricing.textCost('haiku', { inputTokens: 100000, outputTokens: 20000 }) === 20 && pricing.textCost('haiku', { inputTokens: 100001, outputTokens: 20000 }) === 101, 'Haiku는 10만 토큰을 넘으면 비싼 구간 (10+10=20 → 50.0005+50 올림=101)');
+  ok(pricing.textCost('opus', { inputTokens: 10000, outputTokens: 1000 }) === 8, 'Opus 입력 1만 + 출력 1천 = 5 + 2.5 올림 = 8');
   ok(pricing.imageCost('preview') === 5 && pricing.imageCost('standard') === 7 && pricing.imageCost('high') === 14, '그림 장당 5·7·14');
 
   /* ===== 3. AI 요청 → 차감 → 결과 ===== */

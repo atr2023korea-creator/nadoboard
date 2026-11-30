@@ -4,7 +4,7 @@
 // - 화면에는 Node를 주지 않는다 (contextIsolation, sandbox, nodeIntegration 끔). 창구는 preload.js 하나.
 // - 디스크는 lib/fsguard.js로만: 작품 폴더 밖 금지, 덮어쓰기 전 .nado-backup/ 백업 (커넥터와 같은 규칙).
 // - 창은 편집기 주소(nado://app/) 밖으로 이동하지 않는다. 바깥 링크는 웹 브라우저로 연다. 새 창·권한 요청은 거절.
-// 만든 사람: 대한민국의 Jihyun Kim · MIT License
+// 만든 곳: Atrnova · MIT License
 'use strict';
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, protocol, shell, session } = require('electron');
 const fs = require('fs');

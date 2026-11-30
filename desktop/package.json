@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "나도보드 데스크톱판 (웹판 편집기 nadoboard.html을 그대로 감싼다) · NadoBoard desktop",
-  "author": "Jihyun Kim",
+  "author": "Atrnova",
   "license": "MIT",
   "main": "main.js",
   "scripts": {
@@ -20,7 +20,7 @@
     "appId": "com.atrnova.nadoboard",
     "productName": "나도보드",
     "executableName": "NadoBoard",
-    "copyright": "대한민국의 Jihyun Kim · MIT License",
+    "copyright": "Copyright © 2026 Atrnova · MIT License",
     "artifactName": "NadoBoard-Setup-${version}.${ext}",
     "directories": {
       "output": "dist"

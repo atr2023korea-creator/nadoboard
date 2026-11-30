@@ -130,6 +130,10 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   ok(/setWindowOpenHandler/.test(main) && /will-navigate/.test(main) && /setPermissionRequestHandler/.test(main), '새 창·다른 주소 이동·권한 요청 막음');
   ok(!/require\(['"](fs|child_process)['"]\)/.test(fs.readFileSync(path.join(DESK, 'preload.js'), 'utf8')), 'preload는 디스크를 직접 만지지 않음 (메인의 지킴이로만)');
   ok(!require(path.join(DESK, 'lib', 'updater')).ENABLED, '자동 업데이트는 아직 꺼 둠');
+  // 철칙 5: 개인 이름은 데스크톱판 어디에도 쓰지 않는다(설치 파일 속성·정보 창 포함). 만든 곳은 Atrnova
+  const own = ['package.json', 'main.js', 'preload.js', 'shim.js', 'README.md', 'CONNECTOR-DESIGN.md', 'build/installer.nsh', ...fs.readdirSync(path.join(DESK, 'lib')).map(f => 'lib/' + f)]
+    .filter(f => fs.existsSync(path.join(DESK, f))).map(f => fs.readFileSync(path.join(DESK, f), 'utf8')).join('\n');
+  ok(!/Jihyun|지현/i.test(own) && pkg.author === 'Atrnova' && /Atrnova/.test(pkg.build.copyright), '개인 이름 없음, 만든 곳 Atrnova (철칙 5)');
 
   /* ---------- 편집기 이음새 (nadoboard.html의 "데스크톱판" 부분) ---------- */
   // 새 편집기: nadoOpenDir가 있으면 버튼 대신 그 함수로, 바깥 변경은 nadoExternalChange로

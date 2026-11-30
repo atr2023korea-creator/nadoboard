@@ -30,8 +30,8 @@ main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-i
 .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
 button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:#fff}
 button.syn-big:hover{filter:brightness(1.05)}
-.syn-top{margin:0 0 12px}
-.set-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#b-setting::after{content:' ▾'}
+#b-setting.on::after{content:' ▴'}
 .meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #m-title{min-width:min(280px,100%)}#m-episode{width:80px}
@@ -271,19 +271,20 @@ body.drawing{overflow:hidden}
     <label><span data-i18n="meta.title"></span><input id="m-title" data-i18n-ph="meta.title.ph"></label>
     <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
     <label><span data-i18n="meta.author"></span><input id="m-author" data-i18n-ph="meta.author.ph"></label>
+    <button id="b-setting" class="drop" aria-controls="setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
     <button id="b-gaps" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
     <button id="b-check" data-i18n="btn.check" data-tip-key="tip.check"></button>
   </div>
 
   <section id="setting" hidden>
-    <div class="set-head"><h2 data-i18n="set.h"></h2><button id="b-setting-close" class="small" data-i18n="btn.fold" data-tip-key="tip.settingFold"></button></div>
+    <h2 data-i18n="set.h"></h2>
     <p class="desc" data-i18n="set.desc"></p>
     <div class="set-block" style="margin-bottom:16px"><h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea></div>
     <div class="set-grid">
       <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small need-refs" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
     </div>
-    <div class="set-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button></div>
+    <div class="set-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
     <div class="set-block" id="s-balloon-block" style="margin-top:16px"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
   </section>
 
@@ -341,10 +342,6 @@ body.drawing{overflow:hidden}
   <h3 data-i18n="syn.h"></h3>
   <p id="syn-first" class="syn-first" hidden data-i18n="syn.first"></p>
   <p class="syn-desc" data-i18n="syn.desc"></p>
-  <div class="syn-actions syn-top">
-    <button id="b-setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
-    <button id="b-sheet" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button>
-  </div>
   <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
   <div id="syn-media" class="chips"></div>
   <div class="syn-label" data-i18n="set.synopsis"></div>
@@ -523,7 +520,7 @@ const I18N = {
     'logo': '나도<span>보드</span>', 'app': '나도보드',
     'fname.new': '새 작품 (저장 전)', 'fname.newShort': '새 작품',
     'btn.new': '새 화', 'btn.open': '열기', 'btn.save': '저장', 'btn.saveas': '다른 이름으로 저장',
-    'btn.text': '파일 내용 보기', 'btn.copy': 'AI용 복사', 'btn.prefs': '설정', 'btn.setting': '작품 설정',
+    'btn.text': '파일 내용 보기', 'btn.copy': 'AI용 복사', 'btn.prefs': '설정', 'btn.setting': '직접 작품 설정',
     'btn.addcut': '+ 컷 추가', 'btn.addscene': '+ 새 씬', 'btn.addchar': '+ 캐릭터', 'btn.cancel': '취소', 'btn.close': '닫기',
     'tip.new': '새 화\n같은 작품의 다음 화를 새로 시작해요. 작품명·작가·작품 설정은 그대로 두고 화 번호만 하나 올라가요.',
     'tip.open': '열기 (Ctrl+O)\n작품 폴더를 골라요. 폴더 안의 대본(.ndc), 작품 설정, 그림을 한 번에 불러와요. 대본이 여러 개면 고를 수 있어요.',
@@ -545,7 +542,7 @@ const I18N = {
     'fb.readonly': '이 화면은 보기 전용이라 의견을 저장할 수 없어요. 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.fail': '보내지 못했어요 ({msg}). 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.gh': 'GitHub 이슈 쓰기 화면을 새 창으로 열었어요. [Submit new issue]를 누르면 전달돼요. GitHub 계정이 필요해요. 창이 안 열렸으면 아래 [GitHub에 남기기]를 누르세요.',
-    'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 누르면 이 창을 닫고 표 위에 작품 설정을 펼쳐요.',
+    'tip.setting': '직접 작품 설정\n그림체, 세계관, 캐릭터, 캐릭터 시트를 직접 적어요. 누르면 아래로 펼쳐지고 다시 누르면 접혀요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
     'btn.refRec': '🔎 추천',
@@ -693,10 +690,9 @@ const I18N = {
     'confirm.unsavedOpen': '저장하지 않은 내용이 있어요. 그래도 열까요?', 'confirm.unsavedNew': '저장하지 않은 내용이 있어요. 새 화를 만들까요?',
     'confirm.overwrite': "'{name}' 파일이 이미 있어요. 덮어쓸까요?", 'prompt.filename': '파일 이름',
     'set.synopsis': '시놉시스', 'set.synopsis.ph': '작품 전체 줄거리. 누가, 무엇을 원하고, 무엇이 막고, 어떻게 되는지 몇 줄로 써 주세요.',
-    'btn.fold': '접기', 'tip.settingFold': '작품 설정 접기\n작품 설정을 접어요. 다시 열려면 [시놉시스] 창의 [작품 설정]을 누르세요.',
-    'btn.syn': '시놉시스',
-    'tip.syn': '시놉시스\n작품의 시작이에요. 줄거리를 쓰고 매체·장르·독자층을 고른 뒤 등장인물, 목차, 이 화의 씬·컷 얼개를 만들어요. 작품 설정과 캐릭터 시트도 여기서 열어요.',
-    'syn.h': '시놉시스로 얼개 만들기',
+    'btn.syn': '작품 설정 한번에 넣기',
+    'tip.syn': '작품 설정 한번에 넣기\n시놉시스를 몇 줄 쓰고 매체·장르·독자층을 고르면, 등장인물·목차·이 화의 씬·컷 얼개까지 한 번에 만들어요. 처음 시작할 때 누르세요.',
+    'syn.h': '작품 설정 한번에 넣기',
     'syn.desc': '장르 규칙과 이야기 구조는 논문과 공개 자료에서 정리한 지식이에요 (GENRE-GUIDE.md). 만든 얼개는 지금 표를 바꿔요.',
     'syn.genres': '장르', 'syn.genres.desc': '1~2개를 고르면 좋아요. 마우스를 올리면 설명이 보여요.',
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
@@ -808,7 +804,7 @@ const I18N = {
     'logo': 'Nado<span>Board</span>', 'app': 'NadoBoard',
     'fname.new': 'New work (not saved)', 'fname.newShort': 'New work',
     'btn.new': 'New episode', 'btn.open': 'Open', 'btn.save': 'Save', 'btn.saveas': 'Save as',
-    'btn.text': 'View file text', 'btn.copy': 'Copy for AI', 'btn.prefs': 'Settings', 'btn.setting': 'Work settings',
+    'btn.text': 'View file text', 'btn.copy': 'Copy for AI', 'btn.prefs': 'Settings', 'btn.setting': 'Edit work settings',
     'btn.addcut': '+ Add cut', 'btn.addscene': '+ New scene', 'btn.addchar': '+ Character', 'btn.cancel': 'Cancel', 'btn.close': 'Close',
     'tip.new': 'New episode\nStarts the next episode of the same work. Title, author and work settings stay; only the episode number goes up by one.',
     'tip.open': 'Open (Ctrl+O)\nPick a work folder. Loads the script (.ndc), work settings and images all at once. If there are several scripts, you can choose one.',
@@ -830,7 +826,7 @@ const I18N = {
     'fb.readonly': 'This screen is view-only, so feedback cannot be saved. Please send it with [Leave it on GitHub] below.',
     'fb.fail': 'Could not send it ({msg}). Please send it with [Leave it on GitHub] below.',
     'fb.gh': 'Opened the GitHub new issue page in a new window. Press [Submit new issue] to deliver it. You need a GitHub account. If no window opened, press [Leave it on GitHub] below.',
-    'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Pressing it closes this window and opens the work settings above the table.',
+    'tip.setting': 'Edit work settings\nWrite the art style, world, characters and character sheets yourself. Press to open it below, press again to fold. Every episode refers to them, and the AI follows them when making images.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
     'btn.refRec': '🔎 Suggest',
@@ -978,10 +974,9 @@ const I18N = {
     'confirm.unsavedOpen': 'You have unsaved changes. Open anyway?', 'confirm.unsavedNew': 'You have unsaved changes. Start a new episode?',
     'confirm.overwrite': "'{name}' already exists. Overwrite?", 'prompt.filename': 'File name',
     'set.synopsis': 'Synopsis', 'set.synopsis.ph': 'The whole story in a few lines: who wants what, what stands in the way, and how it turns out.',
-    'btn.fold': 'Fold', 'tip.settingFold': 'Fold work settings\nFolds the work settings. To open them again, press [Work settings] in the [Synopsis] window.',
-    'btn.syn': 'Synopsis',
-    'tip.syn': 'Synopsis\nThe start of the work. Write the story, pick the medium, genres and audience, then make characters, the table of contents and this episode\'s scene and cut outline. Work settings and character sheets also open from here.',
-    'syn.h': 'Outline from synopsis',
+    'btn.syn': 'Set up the whole work at once',
+    'tip.syn': 'Set up the whole work at once\nWrite a few lines of synopsis and pick the medium, genres and audience, and it makes the characters, table of contents and this episode\'s scene and cut outline in one go. Press this when you start.',
+    'syn.h': 'Set up the whole work at once',
     'syn.desc': 'The genre rules and story structures are knowledge gathered from papers and public sources (GENRE-GUIDE.md). The outline replaces the current table.',
     'syn.genres': 'Genre', 'syn.genres.desc': 'Picking 1–2 works best. Hover to see a description.',
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
@@ -3512,7 +3507,7 @@ $('#b-new').onclick = newEpisode;
 $('#b-open').onclick = openFolder;
 $('#b-save').onclick = () => save(false);
 $('#b-saveas').onclick = () => save(true);
-$('#b-setting').onclick = () => { hideTip(); $('#syn-dlg').close(); $('#setting').hidden = false; $('#b-setting').classList.add('on'); $('#setting').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#b-setting').onclick = e => { const st = $('#setting'); st.hidden = !st.hidden; e.currentTarget.classList.toggle('on', !st.hidden); e.currentTarget.setAttribute('aria-expanded', String(!st.hidden)); };
 $('#b-text').onclick = e => { const tv = $('#textview'); tv.hidden = !tv.hidden; e.currentTarget.classList.toggle('on', !tv.hidden); refreshText(); };
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
 $('#b-prefs').onclick = () => { hideTip(); renderDesktop(); $('#prefs').showModal(); };
@@ -3575,8 +3570,7 @@ async function sendFb() {
   } finally { fbBusy = false; $('#fb-send').disabled = false; }
 }
 $('#b-fb').onclick = openFb;
-$('#b-setting-close').onclick = () => { $('#setting').hidden = true; $('#b-setting').classList.remove('on'); };
-$('#b-sheet').onclick = () => { hideTip(); $('#syn-dlg').close(); pickImage(openSheetIn); };
+$('#b-sheet').onclick = () => { hideTip(); pickImage(openSheetIn); };
 $('#nado-send').onclick = nadoSend;
 $('#desk-folder').onclick = () => { try { window.nadoDesktop?.showFolder?.(dir?.name || ''); } catch { } };
 $('#nado-verify').onclick = nadoVerify;

@@ -75,7 +75,38 @@ w.addEventListener('error', e => errors.push(e.message));
   ok(w.document.documentElement.getAttribute('data-theme') === 'forest', '어둡게·적녹 테마 고르기');
 
   // 6. 성인 장르
-  ok(run("Object.values(GENRES).filter(g => g.adult).length") === 6 && run("['adultRomance','affair','adultBl','harem','eroticThriller','sexyComedy'].every(k => GENRES[k]?.hints?.peak?.ko && GENRES[k].name.en)"), '성인 장르 6개 (한국어 + 영어)');
+  ok(run("Object.values(GENRES).filter(g => g.adult).length") === 6 && run("GENRES.adult.label") === true && run("['adultRomance','affair','adultBl','harem','eroticThriller','sexyComedy'].every(k => GENRES[k]?.hints?.peak?.ko && GENRES[k].name.en)"), '성인 장르 6개 (한국어 + 영어)');
+
+  // 6-2. 오른쪽 컷 속성 패널 + 컷 메뉴
+  run(`setInsp(true)`);
+  const rows = $$('#rows tr[data-cut]');
+  rows[1].querySelector('textarea').dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+  ok($('#insp-sel').textContent === '#1-2' && rows[1].classList.contains('current') && $$('.insp-tabs button').every(b => b.dataset.tip), '표에서 컷을 고르면 패널 대상이 바뀜 (탭 말풍선)');
+  $('#it-gen').click();
+  ok($('#insp-body textarea') && $$('#insp-body button').some(b => b.textContent === '🎨 그림'), '생성 탭: 프롬프트 칸과 [🎨 그림]');
+  rows[1].querySelector('.cut-more').click();
+  const menu = $$('#cut-ctx button');
+  ok($('#cut-ctx').classList.contains('open') && menu.length === 8 && menu.every(b => b.dataset.tip && b.dataset.ic), '⋯ 컷 메뉴: 8개 항목 (아이콘·말풍선)');
+  menu.find(b => b.textContent === '레퍼런스 관리').click();
+  ok(!$('#cut-ctx').classList.contains('open') && $('#it-refs').classList.contains('on'), '메뉴에서 레퍼런스 관리 → 패널 레퍼런스 탭');
+  $('#insp-close').click();
+  ok($('#insp').hidden && run('prefs.insp') === false, '패널 닫기 (기억)');
+
+  // 6-1. 성인 라벨: 맨 앞, 다른 장르와 함께(3개 제한에 안 셈), 고르면 등급 19, 라벨 없으면 수위 안내
+  run(`openSyn(false)`); await wait();
+  const chips = $$('#syn-genres .chip');
+  ok(chips[0].classList.contains('adult-label') && chips[0].textContent === '성인 (19)' && chips[0].dataset.tip.includes('잔혹한'), '성인 라벨이 맨 앞 (말풍선에 수위 설명)');
+  ok($('#syn-adult-note').textContent.startsWith('성인 라벨 없이(15세까지) 만들 수 없는 것'), '라벨이 없으면 어느 선까지 안 되는지 안내');
+  ok(run("buildPrompt('webtoonEp', [], 30)").includes('- 수위: 15세까지'), '얼개 요청에 수위 한 줄 (15세)');
+  const pick = name => { const c = chips.find(c => c.textContent.startsWith(name)); const i = c.querySelector('input'); i.checked = true; i.dispatchEvent(new w.Event('change')); return c; };
+  pick('공포'); pick('스릴러'); pick('심리');
+  pick('성인 (19)');
+  ok(run('synGenres.length') === 4 && run('workRating()') === '19' && $('#syn-adult-note').textContent.startsWith('19세 작품이어도'), '공포+스릴러+심리에 성인 라벨도 함께 (중복 선택), 등급 19');
+  ok(run("buildPrompt('webtoonEp', synGenres, 30)").includes('- 수위: 19세 작품'), '얼개 요청 수위가 19세로');
+  run(`synGenres = []; setting.taste.genres = []; setting.rating = ''; renderSynDialog();`);
+  const c2 = $$('#syn-genres .chip').find(c => c.textContent.startsWith('치정·불륜')); const i2 = c2.querySelector('input'); i2.checked = true; i2.dispatchEvent(new w.Event('change'));
+  ok(run("synGenres.includes('adult')") && run('workRating()') === '19', '성인 장르를 고르면 성인 라벨이 자동으로 붙음');
+  run(`$('#syn-dlg').close()`);
 
   // 7. 영어판
   run(`prefs.lang = 'en'; render();`);

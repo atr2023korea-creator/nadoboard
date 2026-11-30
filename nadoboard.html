@@ -7,12 +7,12 @@
 <!-- 나도보드 · 나도콘티(.ndc): 나도콘티 개발자가 만듦 (2026-11-29 처음 공개). MIT License -->
 <title>나도보드</title>
 <style>
-:root{--bg:#edf0f3;--paper:#ffffff;--surface:#ffffff;--rail:#f5f6f8;--ink:#212935;--on-ink:#ffffff;--soft:#dce1e7;--hover:#8a97a8;--muted:#536071;--accent:#3f6aa8;--on-accent:#fff;--on-bg:#e4ebf5;--drop:#e6eefa;--scene:#eef2f7;--focus:#f3f7fd;--sub:#f5f6f8;--img:#eef1f5;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#1f2631;--code-fg:#e3e8ef;--code-muted:#9aa6b5;--code-line:#344050;--tip-bg:#2b3442;--tip-fg:#f1f4f8;--tip-head:#a9c7f0;--shadow:rgba(30,45,70,.07);--shadow-strong:rgba(30,45,70,.22);--c-file:#2f80ed;--c-make:#20a464;--c-ai:#8b5cf6;--c-view:#0ea5a4;--c-set:#f08c2e;--c-out:#e5484d}
+:root{--bg:#edf0f3;--paper:#ffffff;--surface:#ffffff;--rail:#f5f6f8;--ink:#212935;--on-ink:#ffffff;--soft:#dce1e7;--hover:#8a97a8;--muted:#536071;--accent:#3f6aa8;--on-accent:#fff;--on-bg:#e4ebf5;--drop:#e6eefa;--scene:#eef2f7;--focus:#f3f7fd;--sub:#f5f6f8;--img:#eef1f5;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#1f2631;--code-fg:#e3e8ef;--code-muted:#9aa6b5;--code-line:#344050;--tip-bg:#2b3442;--tip-fg:#f1f4f8;--tip-head:#a9c7f0;--shadow:rgba(30,45,70,.07);--shadow-strong:rgba(30,45,70,.22);--c-file:var(--accent);--c-make:var(--accent);--c-ai:#8b5cf6;--c-view:var(--accent);--c-set:var(--accent);--c-out:var(--accent)}
 /* 어두운 화면 (아티팩트 규칙: 모든 색은 토큰, 시스템 설정과 직접 선택 모두 따름) */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="forest"]){--bg:#1d222a;--paper:#252c36;--surface:#2a313c;--rail:#202630;--ink:#ebf1fa;--on-ink:#1d222a;--soft:#414d5e;--hover:#7a8799;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--on-bg:#374760;--drop:#2c3a4f;--scene:#2a313c;--focus:#2c3547;--sub:#222831;--img:#2c333e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#151a21;--code-fg:#dbe3ee;--code-muted:#8794a5;--code-line:#2c3440;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);--c-file:#5aa0ff;--c-make:#3cc47f;--c-ai:#a98bff;--c-view:#2cc9c7;--c-set:#ffa552;--c-out:#ff6b70;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1d222a;--paper:#252c36;--surface:#2a313c;--rail:#202630;--ink:#ebf1fa;--on-ink:#1d222a;--soft:#414d5e;--hover:#7a8799;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--on-bg:#374760;--drop:#2c3a4f;--scene:#2a313c;--focus:#2c3547;--sub:#222831;--img:#2c333e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#151a21;--code-fg:#dbe3ee;--code-muted:#8794a5;--code-line:#2c3440;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);--c-file:#5aa0ff;--c-make:#3cc47f;--c-ai:#a98bff;--c-view:#2cc9c7;--c-set:#ffa552;--c-out:#ff6b70;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="forest"]){--bg:#1d222a;--paper:#252c36;--surface:#2a313c;--rail:#202630;--ink:#ebf1fa;--on-ink:#1d222a;--soft:#414d5e;--hover:#7a8799;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--on-bg:#374760;--drop:#2c3a4f;--scene:#2a313c;--focus:#2c3547;--sub:#222831;--img:#2c333e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#151a21;--code-fg:#dbe3ee;--code-muted:#8794a5;--code-line:#2c3440;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);--c-file:var(--accent);--c-make:var(--accent);--c-ai:#a98bff;--c-view:var(--accent);--c-set:var(--accent);--c-out:var(--accent);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d222a;--paper:#252c36;--surface:#2a313c;--rail:#202630;--ink:#ebf1fa;--on-ink:#1d222a;--soft:#414d5e;--hover:#7a8799;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--on-bg:#374760;--drop:#2c3a4f;--scene:#2a313c;--focus:#2c3547;--sub:#222831;--img:#2c333e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#151a21;--code-fg:#dbe3ee;--code-muted:#8794a5;--code-line:#2c3440;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);--c-file:var(--accent);--c-make:var(--accent);--c-ai:#a98bff;--c-view:var(--accent);--c-set:var(--accent);--c-out:var(--accent);color-scheme:dark}
 /* 어둡게·적녹: 검은색에 가까운 짙은 녹색 바탕 + 짙은 적색 강조 */
-:root[data-theme="forest"]{--bg:#0f1512;--paper:#151d19;--surface:#18211c;--rail:#121a16;--ink:#e6ede8;--on-ink:#0f1512;--soft:#2c3a33;--hover:#5f7468;--muted:#9fb1a6;--accent:#c2414b;--on-accent:#fff;--on-bg:#2a1d20;--drop:#2b1a1d;--scene:#1a2520;--focus:#1d2a24;--sub:#131b17;--img:#1c2621;--danger:#ef8a86;--danger-bg:#3a2224;--link:#8fd1b4;--code-bg:#0b100d;--code-fg:#d9e6de;--code-muted:#7f948a;--code-line:#22302a;--tip-bg:#e2ebe5;--tip-fg:#0f1512;--tip-head:#a3262f;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);--c-file:#4fa3e0;--c-make:#38b27a;--c-ai:#b08cff;--c-view:#2fbfa8;--c-set:#e9a04a;--c-out:#e0525b;color-scheme:dark}
+:root[data-theme="forest"]{--bg:#0f1512;--paper:#151d19;--surface:#18211c;--rail:#121a16;--ink:#e6ede8;--on-ink:#0f1512;--soft:#2c3a33;--hover:#5f7468;--muted:#9fb1a6;--accent:#c2414b;--on-accent:#fff;--on-bg:#2a1d20;--drop:#2b1a1d;--scene:#1a2520;--focus:#1d2a24;--sub:#131b17;--img:#1c2621;--danger:#ef8a86;--danger-bg:#3a2224;--link:#8fd1b4;--code-bg:#0b100d;--code-fg:#d9e6de;--code-muted:#7f948a;--code-line:#22302a;--tip-bg:#e2ebe5;--tip-fg:#0f1512;--tip-head:#a3262f;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);--c-file:var(--accent);--c-make:var(--accent);--c-ai:#4fae84;--c-view:var(--accent);--c-set:var(--accent);--c-out:var(--accent);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
@@ -57,6 +57,28 @@ body.no-rail #rail,body.narrow #rail{display:none}
 .rail-foot button{text-align:left;font-size:13px;border-color:transparent;background:transparent}
 .rail-foot button:hover{background:var(--on-bg)}
 .cut-gen{display:block;margin:8px auto 0;font-size:12px;padding:3px 8px;border-color:color-mix(in srgb,var(--c-ai) 45%,var(--soft))}
+.layout{align-items:flex-start}
+#insp{position:sticky;top:var(--top-h,112px);align-self:flex-start;flex:none;width:310px;height:calc(100vh - var(--top-h,112px));overflow:auto;padding:14px 14px 40px;background:var(--rail);border-left:1px solid var(--soft)}
+#insp[hidden],body.narrow #insp{display:none}
+@media (max-width:1100px){#insp{position:fixed;right:0;bottom:0;z-index:15;box-shadow:-8px 0 24px var(--shadow-strong)}}
+.insp-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.insp-head b{font-size:15px}
+#insp-sel{flex:1;color:var(--accent);font-weight:800}
+.insp-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;background:var(--bg);border:1px solid var(--soft);border-radius:9px;margin-bottom:12px}
+.insp-tabs button{border:0;background:transparent;font-size:13px;padding:6px 4px;border-radius:7px}
+.insp-tabs button.on{background:var(--paper);box-shadow:0 1px 3px var(--shadow);color:var(--accent);font-weight:700}
+#insp-body .sketch{margin:0}
+#insp-body .gen-col{display:flex;flex-direction:column;gap:8px}
+#insp-body textarea{width:100%;min-height:140px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:13px/1.6 Consolas,"D2Coding",monospace;resize:vertical;background:var(--surface);color:var(--ink)}
+#insp-body h4{margin:6px 0 2px;font-size:13px;color:var(--muted)}
+#insp-body .ref-list{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.insp-empty{color:var(--muted);font-size:13px}
+#rows tr.current>th.cut{box-shadow:inset 4px 0 var(--accent);background:var(--on-bg)}
+#cut-ctx{display:none}
+#cut-ctx.open{display:flex}
+.cut-more{padding:0 6px;font-size:14px;line-height:1.4}
+.adult-note{font-size:12px;line-height:1.6;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--sub)}
+.chip.adult-label{border-color:var(--accent);font-weight:700}
 .adult-mark{font-size:10px;font-weight:800;color:#fff;background:var(--c-out);border-radius:999px;padding:0 5px;margin-left:2px}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.5px}
 .logo span{color:var(--accent)}
@@ -333,7 +355,7 @@ body.drawing{overflow:hidden}
   </div>
   <div class="toolbar">
     <div class="tb-menu" id="m-view"><button id="b-view" class="tool" data-ic="🗂️" style="--c:var(--c-view)" aria-haspopup="true" aria-expanded="false" data-i18n="btn.view" data-tip-key="tip.view"></button>
-      <div class="dd" role="menu"><button id="v-rail" data-ic="📑" style="--c:var(--c-view)" data-i18n="view.rail" data-tip-key="tip.view.rail"></button><button id="v-doc" data-ic="📄" style="--c:var(--c-view)" data-i18n="view.doc" data-tip-key="tip.view.doc"></button><hr><button id="v-text" data-ic="🧾" style="--c:var(--c-file)" data-i18n="view.text" data-tip-key="tip.view.text"></button></div></div>
+      <div class="dd" role="menu"><button id="v-rail" data-ic="📑" style="--c:var(--c-view)" data-i18n="view.rail" data-tip-key="tip.view.rail"></button><button id="v-doc" data-ic="📄" style="--c:var(--c-view)" data-i18n="view.doc" data-tip-key="tip.view.doc"></button><button id="v-insp" data-ic="🧩" style="--c:var(--c-view)" data-i18n="view.insp" data-tip-key="tip.view.insp"></button><hr><button id="v-text" data-ic="🧾" style="--c:var(--c-file)" data-i18n="view.text" data-tip-key="tip.view.text"></button></div></div>
     <button id="b-open" class="hm tool" data-ic="📂" style="--c:var(--c-file)" data-i18n="btn.open" data-tip-key="tip.open"></button>
     <button id="b-new" class="hm tool" data-ic="🆕" style="--c:var(--c-file)" data-i18n="btn.new" data-tip-key="tip.new"></button>
     <span class="tb-sep"></span><span class="tb-grow"></span>
@@ -346,6 +368,7 @@ body.drawing{overflow:hidden}
     <span class="tb-sep"></span><span class="tb-grow"></span>
     <button id="b-copy" class="hm tool" data-ic="📋" style="--c:var(--c-ai)" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
     <button id="b-text" class="hm tool" data-ic="🧾" style="--c:var(--c-file)" data-i18n="btn.text" data-tip-key="tip.text"></button>
+    <button id="t-insp" class="tool" data-ic="🧩" style="--c:var(--c-view)" data-i18n="tb.insp" data-tip-key="tip.tb.insp"></button>
     <button id="t-setting" class="tool" data-ic="📘" style="--c:var(--c-set)" data-i18n="tb.setting" data-tip-key="tip.tb.setting"></button>
     <div class="tb-menu" id="m-more"><button id="b-more" class="tool" data-ic="⋯" style="--c:var(--c-set)" aria-haspopup="true" aria-expanded="false" data-i18n="btn.more" data-tip-key="tip.more"></button>
       <div class="dd" role="menu"><button id="b-saveas" class="hm" data-ic="🗃️" style="--c:var(--c-file)" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button><button id="b-prefs" class="hm" data-ic="⚙️" style="--c:var(--c-set)" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button><button id="b-fb" class="hm" data-ic="💬" style="--c:var(--c-view)" data-i18n="btn.fb" data-tip-key="tip.fb"></button></div></div>
@@ -401,6 +424,12 @@ body.drawing{overflow:hidden}
     <button id="b-addscene" data-i18n="btn.addscene" data-tip-key="tip.addscene"></button>
   </div>
 </main>
+<aside id="insp" aria-labelledby="insp-h">
+  <div class="insp-head"><b id="insp-h" data-i18n="insp.h"></b><span id="insp-sel"></span><button id="insp-close" class="small" data-tip-key="tip.insp.close" aria-label="✕">✕</button></div>
+  <div class="insp-tabs" role="tablist"><button id="it-sketch" role="tab" data-tab="sketch" data-i18n="insp.sketch" data-tip-key="tip.insp.sketch"></button><button id="it-refs" role="tab" data-tab="refs" data-i18n="insp.refs" data-tip-key="tip.insp.refs"></button><button id="it-gen" role="tab" data-tab="gen" data-i18n="insp.gen" data-tip-key="tip.insp.gen"></button></div>
+  <div id="insp-body"></div>
+</aside>
+<div id="cut-ctx" class="dd" role="menu" aria-labelledby="cut-ctx-h"></div>
 <aside id="textview" hidden>
   <div class="tv-head"><span data-i18n="tv.head"></span><button id="b-tv-close" class="small" data-i18n="btn.close" data-tip-key="tip.tvClose"></button></div>
   <pre id="tv"></pre>
@@ -448,6 +477,7 @@ body.drawing{overflow:hidden}
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
   <div id="syn-genres" class="chips"></div>
+  <p id="syn-adult-note" class="syn-sub adult-note"></p>
   <div class="syn-row">
     <label><span class="syn-label" data-i18n="syn.structure"></span><select id="syn-structure" data-tip-key="tip.syn.structure"></select></label>
     <label><span class="syn-label" data-i18n="syn.audience"></span><select id="syn-audience" data-tip-key="tip.syn.audience"></select></label>
@@ -676,7 +706,17 @@ const I18N = {
     'gen.progress': '그림 만드는 중… {i}/{n} (#{id})', 'gen.done': '그림 {n}장을 만들었어요', 'gen.copied': '그림은 나도 AI(유료)로 만들어요. 대신 컷별 그림 AI 프롬프트 {n}개를 복사했어요 — 다른 그림 AI에 하나씩 붙여 넣고, 받은 그림을 각 컷의 결과 칸에 넣으세요.',
     'gen.stopped': '멈췄어요: {msg}', 'vall.none': '영상을 만들 컷이 없어요 (결과 그림이나 콘티가 있고 영상이 없는 컷만 만들어요)',
     'vall.confirm': '{n}컷의 영상을 만들까요? 약 {c}크레딧이 들어요 (남은 크레딧 {left}). 컷마다 2~3분 걸려요.', 'vall.progress': '영상 만드는 중… {i}/{n} (#{id})', 'vall.done': '영상 {n}개를 만들었어요',
-    'genre.adult': '19', 'genre.adultNote': '성인 장르예요. 작품 연령 등급을 19세로 맞춰 주세요 (작품 설정). 나도 AI 그림·영상은 15세 수준까지만 만들어요.',
+    'genre.adult': '19', 'genre.adultNote': '성인 장르예요. 고르면 [성인 (19)] 라벨이 함께 붙고 작품 등급이 19세가 돼요. 나도 AI 그림·영상은 15세 수준까지만 만들어요.',
+    'genre.adultOn': '성인 라벨을 붙이고 작품 등급을 19세로 바꿨어요',
+    'genre.limits': '성인 라벨 없이(15세까지) 만들 수 없는 것: 노출·성행위 묘사나 강한 암시, 피가 튀고 신체가 훼손되는 잔혹한 장면의 구체적 묘사, 마약·자해 방법의 구체적 묘사와 미화. 이런 장면이 한 컷이라도 있으면 장르와 함께 [성인 (19)] 라벨을 고르세요. 잔인해서 성인인 공포·스릴러도 라벨만 붙이면 돼요.',
+    'insp.h': '컷 속성', 'insp.sketch': '콘티', 'insp.refs': '레퍼런스', 'insp.gen': '생성', 'insp.empty': '컷을 하나 고르세요',
+    'tip.insp.sketch': '콘티\n고른 컷의 콘티 그림을 넣고, 그리기·펜으로 그려요.', 'tip.insp.refs': '레퍼런스\n고른 컷의 참고 그림·링크를 넣고 용도를 적어요. 추천도 받을 수 있어요.',
+    'tip.insp.gen': '생성\n고른 컷의 그림 AI 프롬프트(Claude로 쓰기), 그림 만들기, 결과 그림과 영상을 다뤄요.', 'tip.insp.close': '컷 속성 닫기\n오른쪽 패널을 닫아요. 머리 막대의 [컷 속성]으로 다시 열어요.',
+    'tb.insp': '컷 속성', 'tip.tb.insp': '컷 속성\n오른쪽에 고른 컷의 콘티·레퍼런스·생성 패널을 열거나 닫아요. 표에서 컷을 누르면 패널 대상이 따라 바뀌어요.',
+    'view.insp': '컷 속성 패널', 'tip.view.insp': '컷 속성 패널\n오른쪽 컷 속성 패널을 보이거나 숨겨요.',
+    'tip.cut.more': '컷 메뉴\n콘티·레퍼런스·생성 도구, 그림 만들기, 옮기기, 넣기, 지우기. 컷 줄을 오른쪽 클릭해도 열려요.',
+    'ctx.sketch': '콘티 도구', 'ctx.refs': '레퍼런스 관리', 'ctx.gen': '프롬프트·결과', 'ctx.img': '그림 만들기', 'ctx.up': '위로 옮기기', 'ctx.down': '아래로 옮기기', 'ctx.ins': '아래에 컷 넣기', 'ctx.del': '컷 지우기',
+    'tip.ctx.sketch': '콘티 도구\n오른쪽 컷 속성의 [콘티] 탭을 열어요.', 'tip.ctx.refs': '레퍼런스 관리\n오른쪽 컷 속성의 [레퍼런스] 탭을 열어요.', 'tip.ctx.gen': '프롬프트·결과\n오른쪽 컷 속성의 [생성] 탭을 열어요.',
     'btn.charImg': '🖼 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
     'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
@@ -1020,7 +1060,17 @@ const I18N = {
     'gen.progress': 'Making images… {i}/{n} (#{id})', 'gen.done': 'Made {n} images', 'gen.copied': 'Images are made with Nado AI (paid). Instead, {n} image-AI prompts (one per cut) were copied — paste them into another image AI one by one and put the images into each cut\'s results.',
     'gen.stopped': 'Stopped: {msg}', 'vall.none': 'No cuts for video (only cuts with a result image or conti and no video)',
     'vall.confirm': 'Make videos for {n} cuts? It costs about {c} credits ({left} left). Each cut takes 2–3 minutes.', 'vall.progress': 'Making videos… {i}/{n} (#{id})', 'vall.done': 'Made {n} videos',
-    'genre.adult': '19', 'genre.adultNote': 'This is an adult genre. Set the work rating to 19+ (Work settings). Nado AI images and videos stay at the 15+ level.',
+    'genre.adult': '19', 'genre.adultNote': 'This is an adult genre. Picking it also adds the [Adult (19+)] label and sets the work rating to 19+. Nado AI images and videos stay at the 15+ level.',
+    'genre.adultOn': 'Added the adult label and set the work rating to 19+',
+    'genre.limits': 'Not allowed without the adult label (up to 15+): nudity or sex scenes or strong implication, detailed brutal scenes with blood and bodily harm, detailed or glorified drug use or self-harm methods. If even one cut has such a scene, pick the [Adult (19+)] label together with the genre. Horror or thrillers that are adult because of violence just need the label.',
+    'insp.h': 'Cut properties', 'insp.sketch': 'Conti', 'insp.refs': 'References', 'insp.gen': 'Generate', 'insp.empty': 'Pick a cut',
+    'tip.insp.sketch': 'Conti\nAdd the selected cut\'s conti image, or draw it with Draw or Pen.', 'tip.insp.refs': 'References\nAdd reference images and links for the selected cut and note their use. You can get suggestions too.',
+    'tip.insp.gen': 'Generate\nThe selected cut\'s image-AI prompt (write with Claude), image making, result images and videos.', 'tip.insp.close': 'Close cut properties\nCloses the right panel. Open it again with [Cut properties] in the toolbar.',
+    'tb.insp': 'Cut properties', 'tip.tb.insp': 'Cut properties\nOpens or closes the right panel with the selected cut\'s conti, references and generate tabs. Clicking a cut in the table switches the panel to it.',
+    'view.insp': 'Cut properties panel', 'tip.view.insp': 'Cut properties panel\nShows or hides the right cut properties panel.',
+    'tip.cut.more': 'Cut menu\nConti, reference and generate tools, make image, move, insert, delete. Right-clicking a cut row opens it too.',
+    'ctx.sketch': 'Conti tools', 'ctx.refs': 'Manage references', 'ctx.gen': 'Prompt · results', 'ctx.img': 'Make image', 'ctx.up': 'Move up', 'ctx.down': 'Move down', 'ctx.ins': 'Insert cut below', 'ctx.del': 'Delete cut',
+    'tip.ctx.sketch': 'Conti tools\nOpens the [Conti] tab of the right cut properties.', 'tip.ctx.refs': 'Manage references\nOpens the [References] tab of the right cut properties.', 'tip.ctx.gen': 'Prompt · results\nOpens the [Generate] tab of the right cut properties.',
     'btn.charImg': '🖼 Make character image', 'btn.charImgShort': '🖼 Make image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
     'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
@@ -2258,7 +2308,7 @@ function drawStyleChips() {
     const on = d.genres.includes(k);
     const b = btn(L(g.name), `${t('tip.styleGenre')}\n${L(g.name)}: ${L(g.tip)}`, () => {
       if (on) d.genres = d.genres.filter(x => x !== k);
-      else if (d.genres.length >= 3) { $('#style-msg').textContent = t('style.max3'); return; }
+      else if (!g.label && genreCount(d.genres) >= 3) { $('#style-msg').textContent = t('style.max3'); return; }
       else d.genres.push(k);
       $('#style-msg').textContent = ''; drawStyleChips();
     }, 'chip' + (on ? ' on' : ''));
@@ -2306,8 +2356,89 @@ function render() {
     s.cuts.forEach((c, ci) => tb.append(...renderCutRows(c, si, ci)));
   });
   tb.querySelectorAll('textarea.cell').forEach(grow);
-  renderSetting(); renderRail(); updateTitle(); refreshText();
+  renderSetting(); renderRail(); renderInsp(); updateTitle(); refreshText();
 }
+/* ================= 오른쪽 컷 속성 패널 (2안): 고른 컷의 콘티 · 레퍼런스 · 생성 =================
+  표와 같은 데이터를 쓴다. 패널에서 바꾸면 그 컷 줄만 다시 그리고, 표에서 다른 컷으로 가면 패널 대상만 바뀐다 */
+let selCut = [0, 0], inspTab = 'sketch';
+function selectCut(si, ci) {
+  if (selCut[0] === si && selCut[1] === ci) return;
+  selCut = [si, ci];
+  document.querySelectorAll('#rows tr.current').forEach(r => r.classList.remove('current'));
+  $(`#rows tr[data-cut="${si},${ci}"]`)?.classList.add('current');
+  renderInsp();
+}
+function refreshRow(si, ci) {
+  const tr = $(`#rows tr[data-cut="${si},${ci}"]`), cut = doc.scenes[si]?.cuts[ci];
+  if (!tr || !cut) return;
+  const gen = tr.nextElementSibling, [a, b] = renderCutRows(cut, si, ci);
+  tr.replaceWith(a); if (gen?.classList.contains('gen-row')) gen.replaceWith(b); else a.after(b);
+  a.querySelectorAll('textarea.cell').forEach(grow);
+}
+let inspObs = null;
+function renderInsp() {
+  const box = $('#insp-body'); if (!box || $('#insp').hidden) return;
+  if (!doc.scenes[selCut[0]]?.cuts[selCut[1]]) selCut = [0, 0];
+  const [si, ci] = selCut, cut = doc.scenes[si]?.cuts[ci];
+  document.querySelectorAll('.insp-tabs button').forEach(b => { const on = b.dataset.tab === inspTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  if (!cut) { $('#insp-sel').textContent = ''; box.replaceChildren(el('p', { class: 'insp-empty' }, t('insp.empty'))); return; }
+  const id = cutId(si, ci);
+  $('#insp-sel').textContent = '#' + id;
+  if (inspTab === 'sketch') { const h = el('div', { class: 'insp-sketch' }); h.append(renderSketch(cut, h, id)); box.replaceChildren(h); }
+  else if (inspTab === 'refs') { const h = el('div', { class: 'refs', tabindex: '0' }); renderRefs(cut, h); box.replaceChildren(h); }
+  else {
+    const pta = el('textarea', { placeholder: t('gen.prompt.ph') });
+    pta.value = cut.prompt;
+    pta.addEventListener('input', () => { cut.prompt = pta.value; touch(); });
+    pta.addEventListener('change', () => refreshRow(si, ci));
+    box.replaceChildren(el('div', { class: 'gen-col' }, el('h4', {}, t('gen.prompt')), pta, cutAiRow(cut, si, ci, pta),
+      el('h4', {}, t('gen.results')), videoRow(cut, si, ci), imgList(cut.results, { rolePh: t('gen.results.ph'), addLabel: t('btn.addresult') })));
+  }
+  // 패널에서 그림·레퍼런스를 넣고 빼면 표의 그 컷 줄도 맞춘다
+  if (!inspObs && window.MutationObserver) inspObs = new MutationObserver(() => { clearTimeout(inspObs.tm); inspObs.tm = setTimeout(() => refreshRow(...selCut), 60); });
+  if (inspObs) { inspObs.disconnect(); inspObs.observe(box, { childList: true, subtree: true }); }
+}
+document.addEventListener('focusin', e => { const tr = e.target.closest?.('#rows tr[data-cut]'); if (tr) selectCut(...tr.dataset.cut.split(',').map(Number)); });
+document.addEventListener('click', e => { const tr = e.target.closest?.('#rows tr[data-cut]'); if (tr) selectCut(...tr.dataset.cut.split(',').map(Number)); });
+// 컷 메뉴: 컷 줄 오른쪽 클릭, ⋯ 버튼, 키보드 메뉴 키·Shift+F10 (글 칸 안에서는 원래 편집 메뉴)
+let ctxBack = null;
+function closeCutMenu(back) { const m = $('#cut-ctx'); if (!m.classList.contains('open')) return; m.classList.remove('open'); if (back) ctxBack?.focus(); }
+function openCutMenu(si, ci, x, y, from) {
+  closeMenus(); selectCut(si, ci); ctxBack = from || null;
+  const m = $('#cut-ctx'), n = doc.scenes[si].cuts.length;
+  const go = tab => { setInsp(true); inspTab = tab; renderInsp(); };
+  const item = (ic, c, label, tip, fn, off) => { const b = btn(label, tip, () => { closeCutMenu(); fn(); }); b.dataset.ic = ic; b.style.setProperty('--c', `var(${c})`); b.setAttribute('role', 'menuitem'); if (off) b.disabled = true; return b; };
+  m.replaceChildren(el('b', { id: 'cut-ctx-h', style: 'padding:4px 10px;font-size:12px;color:var(--muted)' }, '#' + cutId(si, ci)),
+    item('🖍️', '--c-make', t('ctx.sketch'), t('tip.ctx.sketch'), () => go('sketch')),
+    item('🖼️', '--c-file', t('ctx.refs'), t('tip.ctx.refs'), () => go('refs')),
+    item('✨', '--c-ai', t('ctx.gen'), t('tip.ctx.gen'), () => go('gen')),
+    item('🎨', '--c-ai', t('ctx.img'), t('tip.cutImg'), () => makeCutImage(doc.scenes[si].cuts[ci], si, ci, null, null)),
+    el('hr'),
+    item('⬆️', '--c-view', t('ctx.up'), t('tip.cut.up'), () => moveCut(si, ci, -1), si === 0 && ci === 0),
+    item('⬇️', '--c-view', t('ctx.down'), t('tip.cut.down'), () => moveCut(si, ci, 1), si === doc.scenes.length - 1 && ci === n - 1),
+    item('➕', '--c-make', t('ctx.ins'), t('tip.cut.ins'), () => { doc.scenes[si].cuts.splice(ci + 1, 0, newCut()); render(); focusCut(si, ci + 1); touch(); }),
+    el('hr'),
+    item('🗑️', '--c-out', t('ctx.del'), t('tip.cut.del'), () => removeCut(si, ci)));
+  m.classList.add('open');
+  m.style.left = Math.max(8, Math.min(x, innerWidth - (m.offsetWidth || 240) - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - (m.offsetHeight || 360) - 8)) + 'px';
+  m.querySelector('button:not(:disabled)')?.focus();
+}
+document.addEventListener('contextmenu', e => {
+  const tr = e.target.closest?.('#rows tr[data-cut]');
+  if (!tr || e.target.closest('textarea,input,a,video')) return;
+  e.preventDefault(); openCutMenu(...tr.dataset.cut.split(',').map(Number), e.clientX, e.clientY, tr.querySelector('.cut-more'));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#cut-ctx').classList.contains('open')) { e.preventDefault(); closeCutMenu(true); return; }
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+    const tr = e.target.closest?.('#rows tr[data-cut]');
+    if (!tr || e.target.matches('textarea,input')) return;
+    e.preventDefault(); const b = tr.querySelector('.cut-more'), r = b.getBoundingClientRect(); openCutMenu(...tr.dataset.cut.split(',').map(Number), r.left, r.bottom + 4, b);
+  }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#cut-ctx') && !e.target.closest('.cut-more')) closeCutMenu(); });
+
 // 왼쪽 씬 목록: 누르면 그 씬으로 (입력 커서는 빼앗지 않는다)
 function renderRail() {
   const box = $('#rail-list'); if (!box) return;
@@ -2339,12 +2470,13 @@ function renderSceneRow(s, si) {
 
 function renderCutRows(cut, si, ci) {
   const id = cutId(si, ci);
-  const tr = el('tr');
+  const tr = el('tr', { 'data-cut': `${si},${ci}` });
+  if (selCut[0] === si && selCut[1] === ci) tr.classList.add('current');
   const n = (cut.prompt.trim() ? 1 : 0) + cut.results.length;
   tr.append(el('th', { class: 'cut', scope: 'row' }, el('div', { class: 'cut-id' }, '#' + id), el('div', { class: 'row-tools' },
     btn('↑', t('tip.cut.up'), () => moveCut(si, ci, -1)), btn('↓', t('tip.cut.down'), () => moveCut(si, ci, 1)),
     btn('＋', t('tip.cut.ins'), () => { doc.scenes[si].cuts.splice(ci + 1, 0, newCut()); render(); focusCut(si, ci + 1); touch(); }),
-    btn('✕', t('tip.cut.del'), () => removeCut(si, ci))),
+    btn('✕', t('tip.cut.del'), () => removeCut(si, ci)), (() => { const b = btn('⋯', t('tip.cut.more'), () => { const r = b.getBoundingClientRect(); openCutMenu(si, ci, r.left, r.bottom + 4, b); }, 'cut-more'); b.setAttribute('aria-haspopup', 'true'); return b; })()),
     btn(`${cut.open ? '▾' : '▸'} ${t('btn.gen')}${n ? ` (${n})` : ''}`, t('tip.gen'), () => { cut.open = !cut.open; render(); }, 'gen-toggle'),
     (() => { const b = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, null, b), 'cut-gen'); return b; })()));
   for (const [key, , ph] of FIELDS) {
@@ -3044,6 +3176,18 @@ const GENRES = {
     },
     guide: '섹시 코미디의 웃음은 긴장과 풀림의 리듬에서 나온다. 장치: 오해, 타이밍이 어긋나는 등장, 가리기와 들키기, 과장된 표정, 반복되는 말장난. 웃음의 대상이 상대의 동의 없는 노출이나 수치가 되지 않게 하고, 두 인물이 함께 웃게 한다. 연출: 큰 표정 컷, 땀·빨간 얼굴 효과, 소품으로 가리는 구도, 짧은 컷으로 박자 만들기. 노출은 작가가 직접 그리며 AI 그림은 15세 수준을 지킨다.',
   },
+  adult: {
+    label: true,
+    name: { ko: '성인 (19)', en: 'Adult (19+)' },
+    tip: { ko: '어느 장르와도 함께 고르는 성인 라벨. 노출·성행위 암시, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사처럼 15세를 넘는 수위가 한 컷이라도 있으면 고른다', en: 'An adult label you pick together with any genre. Pick it if even one cut goes beyond 15+, such as nudity or implied sex, brutal bodily harm, or detailed drugs or self-harm' },
+    hints: {
+      open: { ko: '수위가 높은 장면은 처음부터 보여 주지 말고 분위기로 예고한다', en: 'Do not open with the strongest scene; foreshadow it through mood' },
+      rise: { ko: '수위는 이야기의 필요에 맞춰 조금씩 올린다', en: 'Raise the intensity step by step as the story needs it' },
+      peak: { ko: '가장 센 장면도 암시·실루엣·컷 전환으로 연출하고, 노출 장면은 작가가 직접 그린다 (나도 AI 그림은 15세 수준)', en: 'Even the strongest scene uses suggestion, silhouettes and cut transitions; the author draws exposure scenes (Nado AI images stay at 15+)' },
+      end: { ko: '수위가 아닌 감정과 결과로 마무리한다', en: 'End on emotion and consequences, not intensity' },
+    },
+    guide: '성인 라벨: 작품 전체가 19세(청소년 이용불가)다. 수위가 높은 장면도 이야기에 필요한 만큼만, 암시·실루엣·컷 전환으로 연출한다. 실존 인물, 미성년자(또는 미성년자로 보이는 인물)의 성적 묘사, 동의 없는 성적 묘사의 미화는 어떤 경우에도 쓰지 않는다. 그림 AI용 프롬프트는 15세 수준으로 쓰고, 노출 장면은 작가가 직접 그린다고 적는다.',
+  },
 };
 const SCROLL_GUIDE = '세로 스크롤 공통: 여백은 시간이다. 세로로 긴 칸은 낙하·높이·긴장에 쓴다. 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.';
 // 독자층: 장르와 따로 고른다 (일본의 소년·소녀·청년·여성 구분). 이야기 갈래가 아니라 누구를 위한 작품인지
@@ -3123,6 +3267,7 @@ function buildPrompt(structKey, genres, total, opts = {}) {
 ## 출력 규칙 (반드시 지킬 것)
 - 나도콘티 텍스트만 출력한다. 앞뒤 설명, 코드 블록 표시(\`\`\`)를 쓰지 않는다.
 - 출력 언어: ${en ? 'English. 칸 이름도 영어로 쓴다' : '한국어'}.
+${isAdultWork() ? '- 수위: 19세 작품. 센 장면도 암시·컷 전환으로, 노출 장면은 작가가 그림' : '- 수위: 15세까지. 노출·성행위, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사는 쓰지 않는다'}
 - 컷 수: 약 ${total}개. 아래 이야기 구조의 비율에 맞춰 나눈다.
 - 형식:
 ---
@@ -3318,6 +3463,15 @@ function renderSynMedia() {
   }));
 }
 function applyMedium() { render(); } // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
+// 성인: 라벨(adult)은 다른 장르와 함께 고르는 꼬리표라 3개 제한에 세지 않는다. 성인 장르나 라벨을 고르면 라벨도 붙이고 작품 등급을 19세로
+const genreCount = arr => arr.filter(k => !GENRES[k]?.label).length;
+const isAdultWork = () => workRating() === '19' || synGenres.some(k => GENRES[k]?.adult || GENRES[k]?.label);
+function markAdult() {
+  if (!synGenres.includes('adult')) { synGenres = [...synGenres, 'adult']; $('#syn-genres .adult-label')?.classList.add('on'); const i = $('#syn-genres .adult-label input'); if (i) i.checked = true; }
+  if (workRating() !== '19') { setting.rating = '19'; renderRating(); touch(); }
+  toast(t('genre.adultOn'));
+}
+function renderAdultNote() { const n = $('#syn-adult-note'); if (n) n.textContent = t(isAdultWork() ? 'rating.note19' : 'genre.limits'); }
 function renderSynDialog() {
   $('#syn-text').value = setting.synopsis;
   renderSynChars();
@@ -3326,15 +3480,18 @@ function renderSynDialog() {
   if (!synAudience && setting.taste?.audience) synAudience = setting.taste.audience;
   renderSynMedia();
   const box = $('#syn-genres'); box.innerHTML = '';
-  for (const [k, g] of Object.entries(GENRES)) {
-    const chip = el('label', { class: 'chip' + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}${g.adult ? '\n' + t('genre.adultNote') : ''}` }, el('input', { type: 'checkbox' }), L(g.name), ...(g.adult ? [el('span', { class: 'adult-mark' }, t('genre.adult'))] : []));
+  for (const [k, g] of Object.entries(GENRES).sort((a, b) => !!b[1].label - !!a[1].label)) {
+    const chip = el('label', { class: 'chip' + (g.label ? ' adult-label' : '') + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}${g.adult || g.label ? '\n' + t('genre.adultNote') : ''}` }, el('input', { type: 'checkbox' }), L(g.name), ...(g.adult ? [el('span', { class: 'adult-mark' }, t('genre.adult'))] : []));
     chip.querySelector('input').checked = synGenres.includes(k);
     chip.querySelector('input').onchange = e => {
-      if (e.target.checked && synGenres.length >= 3) { e.target.checked = false; toast(t('syn.max3')); return; }
-      synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); if (e.target.checked && g.adult && workRating() !== '19') toast(t('genre.adultNote')); chip.classList.toggle('on', e.target.checked); renderBeats(); syncTaste();
+      if (e.target.checked && !g.label && genreCount(synGenres) >= 3) { e.target.checked = false; toast(t('syn.max3')); return; }
+      synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k);
+      if (e.target.checked && (g.adult || g.label)) markAdult();
+      chip.classList.toggle('on', e.target.checked); renderBeats(); syncTaste(); renderAdultNote();
     };
     box.append(chip);
   }
+  renderAdultNote();
   const sel = $('#syn-structure'), cur = sel.value || 'auto';
   sel.replaceChildren(el('option', { value: 'auto' }, t('syn.structure.auto')), ...Object.entries(STRUCTURES).map(([k, s]) => el('option', { value: k }, L(s.name))));
   sel.value = cur;
@@ -4321,6 +4478,12 @@ async function askClaude(q) {
 $('#askc').addEventListener('submit', e => { e.preventDefault(); const q = $('#askc-q').value; $('#askc-q').value = ''; askClaude(q); });
 $('#askc-more').addEventListener('submit', e => { e.preventDefault(); const q = $('#askc-q2').value; $('#askc-q2').value = ''; askClaude(q); });
 $('#askc-close').onclick = () => $('#askc-dlg').close();
+function setInsp(on) { prefs.insp = on; savePrefs(); $('#insp').hidden = !on; $('#t-insp').classList.toggle('on', on); $('#v-insp').classList.toggle('on', on); if (on) renderInsp(); }
+setInsp(prefs.insp !== undefined ? prefs.insp : innerWidth > 1100);
+$('#t-insp').onclick = () => setInsp($('#insp').hidden);
+$('#v-insp').onclick = () => setInsp($('#insp').hidden);
+$('#insp-close').onclick = () => setInsp(false);
+document.querySelectorAll('.insp-tabs button').forEach(b => { b.onclick = () => { inspTab = b.dataset.tab; renderInsp(); }; });
 // 방향 1: 나도보드는 무조건 시놉시스부터. 시놉시스가 빈 새 작품이면 시놉시스 창을 먼저 연다
 function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };

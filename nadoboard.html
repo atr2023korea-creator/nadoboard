@@ -1699,7 +1699,7 @@ async function newEpisode() {
 }
 
 /* ================= 그림 목록 (레퍼런스·결과·작품 설정 공통) ================= */
-const isVideo = img => /^video\//.test((img.blob || img.file)?.type || '') || /\.(mp4|webm|mov)$/i.test(img.path || '');
+const isVideo = img => /^video\//.test((img.blob || img.file)?.type || '') || /\.(mp4|webm|mov|m4v)$/i.test(img.path || '');
 function imgView(img, alt) { return !img.src ? el('div', { class: 'missing' }, t('img.missing', { path: img.path })) : isVideo(img) ? el('video', { src: img.src, controls: '', muted: '', playsinline: '', preload: 'metadata', 'aria-label': alt || '' }) : el('img', { src: img.src, alt }); }
 function roleInput(r, placeholder, list) {
   const inp = el('input', { class: 'ref-role', list, placeholder });

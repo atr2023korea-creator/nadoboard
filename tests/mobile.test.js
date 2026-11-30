@@ -42,7 +42,7 @@ setTimeout(async () => {
   // 2. 헤더 메뉴 접기
   const bar = $('header.bar');
   ok(!bar.classList.contains('menu-open') && $('#b-menu').dataset.tip.startsWith('메뉴\n'), '메뉴 버튼(말풍선 있음), 처음엔 접힘');
-  ok([...w.document.querySelectorAll('header.bar .hm')].map(b => b.id).join(',') === 'b-open,b-new,b-copy,b-text,b-saveas,b-prefs,b-fb', '메뉴 안 항목: 열기, 새 화, AI용 복사, 파일 내용 보기, 다른 이름으로 저장, 설정, 의견 보내기 (저장은 밖에)');
+  ok([...w.document.querySelectorAll('header.bar .hm')].map(b => b.id).join(',') === 'b-open,b-new,b-copy,b-text,b-saveas,b-prefs,b-fb,b-share', '메뉴 안 항목: 열기, 새 화, AI용 복사, 파일 내용 보기, 다른 이름으로 저장, 설정, 의견 보내기, 보내기(태블릿) (저장은 밖에)');
   $('#b-menu').click();
   ok(bar.classList.contains('menu-open') && $('#b-menu').getAttribute('aria-expanded') === 'true', '메뉴를 누르면 펼쳐짐');
 

@@ -355,6 +355,11 @@ body.drawing{overflow:hidden}
 .sketch.empty{flex-direction:row;flex-wrap:wrap;gap:6px}
 .sketch .draw-x{position:absolute;top:6px;right:40px;padding:2px 7px;font-size:12px}
 .sketch .pen-x{position:absolute;top:6px;right:74px;padding:2px 7px;font-size:12px}
+/* 터치 기기(태블릿·휴대폰): 손가락 크기 44px 이상, 숨김 없이 */
+@media (pointer: coarse){
+  .row-tools button,.scene-tools button,.cut-more,.cut-gen,.gen-toggle,.sketch button,.ref-meta button,.insp-tabs button,.dd button{min-width:44px;min-height:44px}
+  .row-tools,.scene-tools{opacity:1}
+}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -383,7 +388,7 @@ body.drawing{overflow:hidden}
     <button id="t-insp" class="tool" data-ic="🧩" style="--c:var(--c-view)" data-i18n="tb.insp" data-tip-key="tip.tb.insp"></button>
     <button id="t-setting" class="tool" data-ic="📘" style="--c:var(--c-set)" data-i18n="tb.setting" data-tip-key="tip.tb.setting"></button>
     <div class="tb-menu" id="m-more"><button id="b-more" class="tool" data-ic="⋯" style="--c:var(--c-set)" aria-haspopup="true" aria-expanded="false" data-i18n="btn.more" data-tip-key="tip.more"></button>
-      <div class="dd" role="menu"><button id="b-saveas" class="hm" data-ic="🗃️" style="--c:var(--c-file)" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button><button id="b-prefs" class="hm" data-ic="⚙️" style="--c:var(--c-set)" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button><button id="b-fb" class="hm" data-ic="💬" style="--c:var(--c-view)" data-i18n="btn.fb" data-tip-key="tip.fb"></button></div></div>
+      <div class="dd" role="menu"><button id="b-saveas" class="hm" data-ic="🗃️" style="--c:var(--c-file)" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button><button id="b-prefs" class="hm" data-ic="⚙️" style="--c:var(--c-set)" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button><button id="b-fb" class="hm" data-ic="💬" style="--c:var(--c-view)" data-i18n="btn.fb" data-tip-key="tip.fb"></button><button id="b-share" class="hm" data-ic="📤" style="--c:var(--c-file)" data-i18n="btn.share" data-tip-key="tip.share" hidden></button></div></div>
     <button id="b-save" class="primary tool" data-ic="💾" data-i18n="btn.save" data-tip-key="tip.save"></button>
     <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
   </div>
@@ -459,7 +464,7 @@ body.drawing{overflow:hidden}
   <div class="pref-row"><div><div data-i18n="prefs.theme"></div><div class="desc" data-i18n="prefs.theme.desc"></div></div>
     <select id="p-theme" data-tip-key="tip.theme"></select></div>
   <div class="pref-row" id="desk-box" hidden><div style="flex:1;min-width:0">
-    <div data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div>
+    <div id="desk-h" data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div>
     <div id="desk-claude" class="nado-status"></div>
     <div class="nado-form"><button id="desk-folder" data-i18n="btn.deskFolder" data-tip-key="tip.deskFolder"></button><button id="desk-connect" data-i18n="btn.deskConnect" data-tip-key="tip.deskConnect"></button></div>
   </div></div>
@@ -756,6 +761,9 @@ const I18N = {
     'part.context': '앞 화·복선', 'tip.part.context': '트리 방식에서 이 화의 위치(앞 화·다음 화·관련 복선). 끄면 화가 앞뒤와 덜 이어질 수 있어요.',
     'btn.lineZoom': '선 확대', 'tip.lineZoom': '선 확대\n이 레퍼런스의 선(굵기·도구·성격)을 확대한 그림을 크게 봐요. 수집기가 잘라 둔 그림이 있을 때만 보여요.', 'lineZoom.h': '선 확대',
     'reflib.lines': '선 느낌 견본 {n}장 (같은 얼굴을 선만 바꿔 확대)', 'line.prefix': '선', 'tip.lineSample': '선 느낌 고르기\n이 선 느낌을 그림체 칸에 넣어요. 그림 AI 프롬프트에 선 낱말로 붙어요.',
+    'desk.hTablet': '태블릿판', 'tip.deskFolderTablet': '작품 폴더 보기\n지금 연 작품이 이 태블릿의 어디(문서/NadoBoard)에 있는지 알려 줘요. 내 파일 앱에서 볼 수 있어요.',
+    'paste.touch': '길게 눌러 붙여넣기', 'btn.share': '보내기', 'tip.share': '보내기\n지금 대본(.ndc)을 카카오톡·메일·드라이브 같은 다른 앱으로 보내요. 그림은 함께 가지 않아요.', 'share.fail': '보내지 못했어요',
+    'draft.ask': '저장하지 않은 초안이 있어요 ({name}, {when}). 되살릴까요?\n(글만 되살아나요. 저장하지 않은 새 그림은 빠져요)', 'draft.done': '초안을 되살렸어요. 잊지 말고 저장하세요', 'draft.fail': '초안을 되살리지 못했어요',
     'btn.charImg': '🖼 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
     'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
@@ -1130,6 +1138,9 @@ const I18N = {
     'part.context': 'Earlier episodes & foreshadowing', 'tip.part.context': 'In tree mode, this episode\'s place (previous, next, related foreshadowing). Off: episodes may connect less well.',
     'btn.lineZoom': 'Zoom lines', 'tip.lineZoom': 'Zoom lines\nShows a large close-up of this reference\'s linework (weight, tool, character). Only when the collector saved a crop.', 'lineZoom.h': 'Linework close-up',
     'reflib.lines': '{n} linework samples (same face, only the lines change, zoomed)', 'line.prefix': 'Lines', 'tip.lineSample': 'Pick a linework feel\nPuts this linework into the art style field. It is added to image-AI prompts as line words.',
+    'desk.hTablet': 'Tablet app', 'tip.deskFolderTablet': 'Show work folder\nTells you where the current work is on this tablet (Documents/NadoBoard). You can see it in the My Files app.',
+    'paste.touch': 'long-press to paste', 'btn.share': 'Share', 'tip.share': 'Share\nSends the current script (.ndc) to another app such as KakaoTalk, mail or Drive. Images are not included.', 'share.fail': 'Could not share',
+    'draft.ask': 'There is an unsaved draft ({name}, {when}). Restore it?\n(Only the text comes back. New unsaved images are left out)', 'draft.done': 'Draft restored. Remember to save', 'draft.fail': 'Could not restore the draft',
     'btn.charImg': '🖼 Make character image', 'btn.charImgShort': '🖼 Make image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
     'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
@@ -1448,8 +1459,11 @@ function t(key, vars) {
   const g = mediumGroup(), mk = g && key + '@' + g;
   let s = (mk ? I18N[prefs.lang][mk] ?? I18N.ko[mk] : undefined) ?? I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
   if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  if (isTouch() && typeof s === 'string' && s.includes('Ctrl+V')) s = s.replace(/Ctrl\+V/g, I18N[prefs.lang]['paste.touch'] || I18N.ko['paste.touch']);
   return s;
 }
+// 터치가 주인 기기 (태블릿·휴대폰). 마우스가 있는 노트북 터치스크린은 아님
+const isTouch = () => { try { return !!window.nadoDesktop?.tablet || matchMedia('(pointer: coarse)').matches; } catch { return false; } };
 const W = () => FILE_WORDS[prefs.lang];
 
 /* ================= 데이터 ================= */
@@ -1980,6 +1994,9 @@ function renderDesktop() {
   const row = $('#desk-box'); if (!row) return;
   row.hidden = !isDesktop();
   if (!isDesktop()) return;
+  const tab = !!window.nadoDesktop?.tablet;
+  $('#desk-h').dataset.i18n = tab ? 'desk.hTablet' : 'desk.h'; $('#desk-h').textContent = t($('#desk-h').dataset.i18n);
+  $('#desk-folder').dataset.tipKey = tab ? 'tip.deskFolderTablet' : 'tip.deskFolder'; $('#desk-folder').dataset.tip = t($('#desk-folder').dataset.tipKey);
   $('#desk-ver').textContent = t('desk.ver', { v: String(window.nadoDesktop.version || '-'), os: String(window.nadoDesktop.platform || '') });
   const has = !!window.nadoDesktop.sample, on = has && deskClaude?.connected;
   $('#desk-claude').textContent = !has ? t('desk.claudeNone') : on ? t('desk.claudeOn', { how: String(deskClaude.how || 'Claude') }) : t('desk.claudeOff');
@@ -2496,7 +2513,7 @@ function openCutMenu(si, ci, x, y, from) {
 }
 document.addEventListener('contextmenu', e => {
   const tr = e.target.closest?.('#rows tr[data-cut]');
-  if (!tr || e.target.closest('textarea,input,a,video')) return;
+  if (!tr || e.target.closest('textarea,input,a,video') || pressShown) return;
   e.preventDefault(); openCutMenu(...tr.dataset.cut.split(',').map(Number), e.clientX, e.clientY, tr.querySelector('.cut-more'));
 });
 document.addEventListener('keydown', e => {
@@ -4966,6 +4983,33 @@ try { window.matchMedia?.(NARROW_Q).addEventListener('change', applyNarrow); } c
 applyNarrow();
 render();
 try { window.nadoDesktop?.setSaver?.(window.nadoSaveNow); } catch { }
+// 저장하지 않은 초안 (터치 기기만: 데스크톱은 닫을 때 묻는다). 글만 기억하고, 그림은 저장한 것만 경로로 남는다
+const DRAFT = 'nadoboard-draft';
+function keepDraft() {
+  if (!isTouch()) return;
+  try { if (!dirty) { localStorage.removeItem(DRAFT); return; } localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), name: fileName, doc: serialize(), setting: settingHasContent() ? serializeSetting() : '', outline: outlineText })); } catch { }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepDraft(); });
+addEventListener('pagehide', keepDraft);
+async function offerDraft() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); } catch { }
+  if (!d || !d.doc) return;
+  try { localStorage.removeItem(DRAFT); } catch { }
+  if (!(await ask(t('draft.ask', { name: d.name || t('fname.newShort'), when: new Date(d.at).toLocaleString() })))) return;
+  try {
+    doc = parseNdc(d.doc);
+    if (d.setting) setting = parseSetting(d.setting).setting;
+    outlineText = d.outline || '';
+    fileName = d.name || ''; dirty = true; render(); toast(t('draft.done'));
+  } catch { toast(t('draft.fail')); }
+}
+if (isTouch()) setTimeout(offerDraft, 300);
+// ⑥ 보내기 (태블릿판: 카카오톡·메일·드라이브 등 다른 앱으로 .ndc)
+$('#b-share').hidden = !window.nadoTablet?.share;
+$('#b-share').onclick = async () => {
+  const name = fileName || withExt(safeFile(suggestName()));
+  try { await window.nadoTablet.share({ name, data: serialize() }); } catch { toast(t('share.fail')); }
+};
 initClaude().then(() => { renderNado(); if (canNado() && nado.token) nadoRefresh(); });
 loadRefLib();
 if (!/jsdom/i.test(navigator.userAgent)) setTimeout(synFirst, 0);

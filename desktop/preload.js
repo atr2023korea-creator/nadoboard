@@ -20,6 +20,7 @@ ipcRenderer.on('nado:save-now', async (_e, reqId) => {
 contextBridge.exposeInMainWorld('nadoDesktop', {
   version: arg('version'),
   platform: process.platform,
+  tablet: false, // 태블릿판(tablet/)은 true — 편집기가 설정 줄 이름·터치 동작을 바꾼다
   pickFolder: () => inv('pick'),
   stat: (root, rel) => inv('stat', root, rel),
   list: (root, rel) => inv('list', root, rel),

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 나도웹툰 게시: 나도보드 작품 폴더(.ndc) → webtoon/works/<id>/ (정적 호스팅용)
-// 실행: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done]
+// 실행: node webtoon/publish.js <작품 폴더> [id] [--days 월,목] [--done] [--genre 일상]
 //   예: node webtoon/publish.js samples/나도웹툰 nado-webtoon --days 월,목
 //   --days: 연재 요일(홈의 요일 탭), --done: 완결. 안 주면 지난번 게시 값을 그대로 쓴다
 //   (게시 정보라서 .ndc 형식에는 넣지 않는다)
@@ -110,6 +110,7 @@ function publish(src, id, opt = {}) {
     cover,
     days: opt.days != null ? parseDays(opt.days) : (before.days || []),
     done: opt.done != null ? !!opt.done : !!before.done,
+    genre: opt.genre != null ? String(opt.genre).trim() : (before.genre || ''),   // 나도컷 첫 화면의 장르 거르기
     // 회차 목록 썸네일: 그 화의 첫 그림
     episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: images(e.text)[0] || undefined })),
   };
@@ -135,6 +136,7 @@ if (require.main === module) {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--days') opt.days = args[++i] || '';
     else if (args[i] === '--done') opt.done = true;
+    else if (args[i] === '--genre') opt.genre = args[++i] || '';
     else if (args[i] === '--ongoing') opt.done = false;
     else pos.push(args[i]);
   }

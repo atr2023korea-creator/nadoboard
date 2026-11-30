@@ -23,6 +23,7 @@ function build(out = path.join(ROOT, 'dist', 'nadocut')) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   fs.copyFileSync(path.join(SRC, 'index.html'), path.join(out, 'index.html'));
+  copyDir(path.join(SRC, 'assets'), path.join(out, 'assets'));   // 첫 화면 그림 (대표작·시연용 표지)
   copyDir(TOON, path.join(out, 'webtoon'));
   // GitHub Pages: 사용자 도메인, 밑줄 파일도 그대로 (nadocut/DEPLOY.md)
   fs.writeFileSync(path.join(out, 'CNAME'), 'nadocut.com\n');
@@ -36,7 +37,10 @@ function single() {
   const pre = /<script>window\.NADO_PRE=(.*?);<\/script>/s.exec(html);
   let page = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
   const icon = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(TOON, 'icon.svg')).toString('base64');
-  page = page.replace('href="webtoon/icon.svg"', `href="${icon}"`);
+  page = page.split('webtoon/icon.svg').join(icon);
+  // 첫 화면 그림도 안에 넣는다 (assets/이름.jpg → data:)
+  const A = path.join(SRC, 'assets');
+  for (const f of fs.readdirSync(A)) page = page.split('assets/' + f).join('data:image/jpeg;base64,' + fs.readFileSync(path.join(A, f)).toString('base64'));
   return page.replace(/<script>(\r?\n)'use strict';/, m => (pre ? `<script>window.NADO_PRE=${pre[1]};</script>\n` : '') + m);
 }
 

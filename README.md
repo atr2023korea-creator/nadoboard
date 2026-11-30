@@ -22,6 +22,7 @@
 |---|---|
 | [NDC-SPEC.md](NDC-SPEC.md) | 나도콘티 형식 규격 v0.2 |
 | [nadoboard.html](nadoboard.html) | 나도보드 편집기 (파일 하나, 크롬에서 열기) |
+| [viewer.html](viewer.html) | 나도 웹툰 뷰어: 공개 전 작가 미리보기. 편집기에서 만든 작품을 세로 스크롤로 보며 말풍선·컷 연출을 마무리하고 .ndc에 저장 |
 | [GENRE-GUIDE.md](GENRE-GUIDE.md) | 시놉시스로 얼개를 만들 때 쓰는 장르·구조 지식과 출처 |
 | [skills/](skills/) | Claude 스킬: 사용자 자신의 Claude가 나도콘티를 읽고 쓰게 함 |
 | [connector/](connector/) | 커넥터(MCP): Claude 데스크톱 앱·Claude Code가 내 컴퓨터의 작품 폴더를 직접 읽고 씀 |
@@ -63,6 +64,7 @@ First published on November 29, 2026.
 |---|---|
 | [NDC-SPEC.md](NDC-SPEC.md) | NadoConti format specification v0.2 (Korean, with English section names) |
 | [nadoboard.html](nadoboard.html) | NadoBoard editor (single file, open in Chrome) |
+| [viewer.html](viewer.html) | Nado Webtoon viewer: the author's preview before publishing. Read your work as a vertical-scroll webtoon, finish balloons and panel layout, and save back to .ndc |
 | [GENRE-GUIDE.md](GENRE-GUIDE.md) | Genre and story-structure knowledge with sources |
 | [skills/](skills/) | Claude skill that lets the user's own Claude read and write NadoConti |
 | [samples/나도웹툰/](samples/나도웹툰/) | Sample work |

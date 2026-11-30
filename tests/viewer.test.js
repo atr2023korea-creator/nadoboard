@@ -352,6 +352,19 @@ setTimeout(async () => {
   ok(!$('#bub-dlg').open && $('#edit-dlg').open && $('#edit-h').textContent.includes('대사 고치기') && $('#toast').textContent.includes('대사가 없어요'), '대사가 없는 컷이면 대사 고치기 창부터 열고 안내');
   $('#edit-cancel').click();
 
+  // 10-38. 영상 결과 (편집기의 "컷에서 영상 만들기": #### 결과에 - 영상: ![](….mp4))
+  const ep4 = '---\nformat: ndc\nversion: 0.2\ntitle: 나도 웹툰 작가\nepisode: 4\n---\n\n## 씬 1\n\n### #1-1\n#### 콘티\n![](assets/1화_1-1_콘티.svg)\n#### 결과\n- 영상: ![](assets/4화_1-1_결과.mp4)\n\n### #1-2\n#### 결과\n- 채택: ![](assets/4화_1-2_결과.webm)\n';
+  await run('openFiles')(folderMap(SAMPLE, { '나도웹툰_4화.ndc': ep4, 'assets/4화_1-1_결과.mp4': 'mp4', 'assets/4화_1-2_결과.webm': 'webm' }));
+  run('showEp(work.eps.length - 1)');
+  const vc = $$('#strip .cut');
+  ok(!!vc[0].querySelector('.panel img') && !vc[0].querySelector('video'), '채택하지 않은 영상은 그대로 두고 콘티 그림을 보여 줌');
+  const vid = vc[1].querySelector('.panel video');
+  ok(!!vid && !vc[1].querySelector('.panel img') && vid.hasAttribute('muted') && vid.hasAttribute('loop') && vid.hasAttribute('playsinline'), '채택한 영상은 <img>가 아니라 <video> (소리 없이 반복 재생)');
+  run('pickImage(0, 0)');
+  ok(!!$('#pick-list .cand video') && $$('#pick-list .cand')[1].textContent.includes('(영상)'), '그림 고르기 창에서도 영상은 영상 미리보기, "(영상)" 표시');
+  $('#pick-cancel').click();
+  await run('openFiles')(folderMap(SAMPLE));
+
   // 10-4. 자동 스크롤: 시간 흐름을 손으로 돌려서 시험
   const rafQ = [];
   let H = 5000, scrolled = 0;

@@ -59,7 +59,7 @@ async function authStatus(exe, opts) {
   try {
     const { out } = await run(exe, ['auth', 'status'], { ...opts, timeout: 20000 });
     const s = JSON.parse(out);
-    return { loggedIn: !!s.loggedIn, method: s.authMethod || '', org: s.orgName || s.organizationName || '', email: s.email || '' };
+    return { loggedIn: !!s.loggedIn, method: s.authMethod || '', org: s.orgName || s.organizationName || '' };
   } catch { return { loggedIn: false }; }
 }
 

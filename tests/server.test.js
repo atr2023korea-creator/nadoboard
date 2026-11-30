@@ -111,6 +111,56 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
   ok((await call('GET', url)).status === 401, '결과물은 로그인 필요');
   ok((await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'none', prompt: 'x' } })).status === 400, '없는 그림 공급자 → 400');
   ok((await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'mock', tier: '8k', prompt: 'x' } })).status === 400, '없는 그림 등급 → 400');
+  ok(pricing.IMAGE_PROVIDERS.preview === 'seedream-5-lite' && pricing.IMAGE_PROVIDERS.standard === 'seedream-5-lite' && pricing.IMAGE_PROVIDERS.high === 'nano-banana-2', '그림 공급사: preview·standard Seedream 5 Lite, high Nano Banana 2');
+  ok((await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), tier: 'high', prompt: 'x' } })).status === 501, '기본 공급사 연결 전 → 준비 중(501)');
+  {
+    const iapp = createApp({ store, providers: { text: mock, image: { 'seedream-5-lite': mock, 'nano-banana-2': { image: async o => { seen = o; return mock.image(o); } } } }, now: () => clock, dev: true });
+    let seen;
+    const icall = async (path, b) => { const res = await iapp(new Request('http://x' + path, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify(b) })); return { status: res.status, j: await res.json() }; };
+    const base = await icall('/v1/ai/image', { requestId: rid(), tier: 'preview', prompt: '주인공 기준 그림' });
+    ok(base.status === 200 && base.j.cost === 5, '공급사 생략 → 등급 기본 공급사(Seedream)로 그림');
+    const ed = await icall('/v1/ai/image', { requestId: rid(), tier: 'high', prompt: '같은 인물, 비 오는 골목', refs: [base.j.assetId] });
+    ok(ed.status === 200 && seen && seen.refs.length === 1 && seen.refs[0].type === 'image/png', '기준 그림(refs)이 공급사에 넘어감 (edit 방식)');
+    ok((await icall('/v1/ai/image', { requestId: rid(), tier: 'high', prompt: 'x', refs: ['없는것'] })).status === 400, '없는 기준 그림 → 400');
+    ok((await icall('/v1/ai/image', { requestId: rid(), tier: 'high', prompt: 'x', refs: [1, 2, 3, 4, 5] })).status === 400, '기준 그림 5장 이상 → 400');
+  }
+
+  /* ===== 6-1. 영상: 빠른 영상만, 고급 영상은 보류 ===== */
+  r = await call('POST', '/v1/ai/video', { token, body: { requestId: rid(), tier: 'high', prompt: '비 오는 골목', seconds: 5 } });
+  ok(r.status === 501 && r.j.error === 'not_ready' && /준비 중/.test(r.j.message), '고급 영상(Veo 3.1)은 보류 → 501 아직 준비 중');
+  ok(!('high' in pricing.VIDEO_TIERS) && pricing.VIDEO_ON_HOLD.includes('high'), '요금 표에 고급 영상 단가 없음, 보류 목록에 있음');
+  r = await call('POST', '/v1/ai/video', { token, body: { requestId: rid(), prompt: '비 오는 골목', seconds: 5 } });
+  ok(r.status === 501 && r.j.error === 'not_ready', 'MAGI-2 연결 전에는 빠른 영상도 준비 중');
+  const vapp = createApp({ store, providers: { text: mock, image: { mock }, video: { 'magi-2': mock } }, now: () => clock, dev: true });
+  const vreq = (method, path, b, tk = token) => vapp(new Request('http://x' + path, { method, headers: { authorization: 'Bearer ' + tk, 'content-type': 'application/json' }, body: b && JSON.stringify(b) }));
+  const vcall = (b, tk) => vreq('POST', '/v1/ai/video', b, tk);
+  const pic = (await (await vapp(new Request('http://x/v1/ai/image', { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ requestId: rid(), provider: 'mock', tier: 'preview', prompt: '첫 장면' }) }))).json()).assetId;
+  const vb = store.balance('writer@example.com');
+  const vr = await vcall({ requestId: rid(), prompt: '비 오는 골목', seconds: 5, image: pic }), vj = await vr.json();
+  ok(vr.status === 202 && vj.status === 'running' && vj.hold === 60 && vj.url === '/v1/jobs/' + vj.jobId, '영상은 바로 작업 ID를 돌려줌 (202, 예약 60)');
+  ok(store.balance('writer@example.com') === vb - 60, '만드는 동안 60 크레딧 예약');
+  await vapp.idle();
+  let jr = await vreq('GET', vj.url), jj = await jr.json();
+  ok(jr.status === 200 && jj.status === 'done' && jj.cost === 60 && jj.credits === vb - 60 && jj.url.startsWith('/v1/assets/'), '끝나면 결과 주소, 빠른 영상 5초 = 초당 12 × 5 = 60 크레딧');
+  ok((await vreq('GET', jj.url)).headers.get('content-type') === 'video/mp4', '영상 내려받기');
+  const rid2 = rid(), again1 = await (await vcall({ requestId: rid2, prompt: '골목', seconds: 4, image: pic })).json();
+  const again2 = await (await vcall({ requestId: rid2, prompt: '골목', seconds: 4, image: pic })).json();
+  await vapp.idle();
+  ok(again1.jobId === again2.jobId, '같은 requestId → 같은 작업 (한 번만 차감)');
+  const vbefore = store.balance('writer@example.com'), vf = await (await vcall({ requestId: rid(), prompt: '#실패', seconds: 4, image: pic })).json();
+  await vapp.idle();
+  jj = await (await vreq('GET', vf.url)).json();
+  ok(jj.status === 'failed' && jj.error === 'ai_failed' && jj.credits === vbefore, '영상 실패 → 작업 failed, 크레딧 돌려줌');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 11, image: pic })).status === 400, '영상은 10초까지');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 3, image: pic })).status === 400, '영상은 4초부터 (MAGI-2)');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5 })).status === 400, '그림 없이 영상 → 400');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5, image: pic, refs: [pic] })).status === 400, 'image와 refs는 둘 중 하나');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5, refs: Array(11).fill(pic) })).status === 400, '기준 그림 11장 → 400');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 5, image: 'nope' })).status === 400, '없는 그림 → 400');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 4, image: { type: 'image/jpeg', data: '/9j/4AAQ' } })).status === 202, '편집기 그림을 base64로 바로 보내도 됨');
+  ok((await vcall({ requestId: rid(), prompt: 'x', seconds: 4, image: { type: 'text/html', data: 'x' } })).status === 400, '그림이 아닌 첨부 → 400');
+  await vapp.idle();
+  ok((await vcall({ requestId: rid(), tier: 'high', prompt: 'x', seconds: 5, image: pic })).status === 501, '공급사가 있어도 고급 영상은 보류');
 
   // 다른 사람은 내 결과물을 못 봄
   r = await call('POST', '/v1/auth/start', { body: { email: 'other@example.com' } });

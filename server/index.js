@@ -32,7 +32,9 @@ function start({ port = 8787, dev = true, store = createStore(), providers } = {
     const mock = require('./providers/mock');
     let text = mock;
     if (process.env.ANTHROPIC_API_KEY) text = require('./providers/claude').createClaude({ apiKey: process.env.ANTHROPIC_API_KEY });
-    providers = { text, image: { mock } };
+    const video = {};
+    if (process.env.WAVESPEED_API_KEY) video['magi-2'] = require('./providers/wavespeed').createWaveSpeed({ apiKey: process.env.WAVESPEED_API_KEY });
+    providers = { text, image: { mock }, video };
   }
   const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,http://localhost:8080,http://127.0.0.1:8080').split(',');
   const handle = createApp({ store, providers, dev, origins });
@@ -45,7 +47,7 @@ if (require.main === module) {
   const port = +process.env.PORT || 8787;
   const store = createStore({ file: process.env.NADO_STORE_FILE || undefined });
   start({ port, store, dev: process.env.NADO_DEV !== '0' }).then(() =>
-    console.log(`나도 AI 서버(시험판) http://localhost:${port}  AI: ${process.env.ANTHROPIC_API_KEY ? 'Claude' : '모의'}`));
+    console.log(`나도 AI 서버(시험판) http://localhost:${port}  AI: ${process.env.ANTHROPIC_API_KEY ? 'Claude' : '모의'}, 영상: ${process.env.WAVESPEED_API_KEY ? 'MAGI-2(WaveSpeed)' : '준비 중'}`));
 }
 
 module.exports = { start, loadEnv };

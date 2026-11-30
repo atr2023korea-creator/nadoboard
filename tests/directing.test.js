@@ -26,6 +26,7 @@ setTimeout(() => {
   ok(!run(`directingText('episode', [])`).includes('장르:'), '장르를 안 고르면 장르 줄 없음');
   const keys = run('Object.keys(GENRES)');
   ok(keys.every(k => D.genre[k]), '모든 장르에 연출 줄이 있음: ' + keys.filter(k => !D.genre[k]).join(','));
+  ok(['adultRomance', 'affair', 'adultBl', 'harem', 'eroticThriller', 'sexyComedy'].every(k => D.genre[k]), '성인 장르 6개 연출 줄 (UI 브랜치와 합칠 때 대비)');
   run(`doc.scenes = [{ title: '', cuts: [newCut()] }]; doc.scenes[0].cuts[0].scene = '골목'`);
   const cp = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
   ok(D.cut.every(x => cp.includes(x)) && !cp.includes(D.episode[0]), '그림 프롬프트 요청에는 구도 규칙만');

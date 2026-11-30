@@ -574,7 +574,7 @@ const I18N = {
     'refrec.none': '맞는 레퍼런스가 없어요', 'refrec.noImg': '미리보기 없음',
     'btn.refrecAdd': '넣기', 'tip.refrecAdd': '넣기\n이 레퍼런스를 이 컷의 레퍼런스 칸에 넣어요. 용도는 고른 분야(자세·배경…)로 적혀요.',
     'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
-    'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
+    'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.time': '시간·날씨', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
     'btn.askCopy': 'Copy', 'tip.askCopy': '복사 (Copy)\n위 칸의 글을 복사해요. 다른 프로그램에 붙여 넣으세요.', 'toast.askCopied': '복사했어요', 'toast.copyManual': '복사하지 못했어요. 글을 골라 두었으니 Ctrl+C로 복사하세요',
     'btn.charImg': '🖼 캐릭터 이미지 만들기',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
@@ -895,7 +895,7 @@ const I18N = {
     'refrec.none': 'No matching references', 'refrec.noImg': 'No preview',
     'btn.refrecAdd': 'Add', 'tip.refrecAdd': 'Add\nAdds this reference to this cut\'s references. Its purpose is set to the chosen field (pose, background…).',
     'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
-    'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
+    'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.time': 'Time & weather', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
     'btn.askCopy': 'Copy', 'tip.askCopy': 'Copy\nCopies the text in the box above. Paste it into another program.', 'toast.askCopied': 'Copied', 'toast.copyManual': 'Could not copy. The text is selected, so press Ctrl+C to copy it',
     'btn.charImg': '🖼 Make character image',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
@@ -1991,17 +1991,21 @@ function refDirText(genres, n = 3) {
 }
 const refDirBlock = genres => { const l = genres?.length && refLib.length ? refDirText(genres) : []; return l.length ? `\n## 레퍼런스 연출법 (참고)\n${l.join('\n')}\n` : ''; };
 // 방향 7: 컷에 맞는 분야별 레퍼런스 (수집기 facets: 분야별 낱말, thumb: 작은 미리보기)
-const FACETS = ['pose', 'expression', 'camera', 'place', 'costume', 'props', 'lighting', 'style'];
+const FACETS = ['pose', 'expression', 'camera', 'place', 'time', 'costume', 'props', 'lighting', 'style'];
 const MEDIUM_ALIAS = { shortform: 'short' };
 const refFacet = (r, f) => (r.facets && Array.isArray(r.facets[f]) ? r.facets[f] : []).map(str).filter(Boolean);
 // 미리보기는 그림 데이터나 아티팩트 저장소 주소만 (남의 글이라 다른 주소는 쓰지 않음)
 const refThumb = r => { const v = str(r.thumb); return /^data:image\/(jpeg|png|webp);base64,/.test(v) || /^\/_blob\/[\w-]+$/.test(v) ? v : ''; };
 function recommendRefs(cut, facet) {
   const text = [cut.scene, cut.intent, cut.dialogue].join('\n'), genres = setting.taste?.genres || [], med = mediumKey();
+  const flat = text.replace(/\s+/g, ''), wr = RATINGS.indexOf(workRating());
   const out = [];
   for (const r of refLib) {
+    // 작품 등급보다 높은 레퍼런스는 추천하지 않는다
+    if (RATINGS.indexOf(normRating(r.rating)) > wr) continue;
     const hits = [];
-    for (const f of facet ? [facet] : FACETS) for (const w of refFacet(r, f)) if (w.length >= 2 && text.includes(w)) hits.push([f, w]);
+    // 띄어쓰기는 보지 않는다 ("로우앵글" = "로우 앵글")
+    for (const f of facet ? [facet] : FACETS) for (const w of refFacet(r, f)) if (w.length >= 2 && flat.includes(w.replace(/\s+/g, ''))) hits.push([f, w]);
     const g = refGenres(r).filter(k => genres.includes(k)).length;
     const m = refFacet(r, 'medium').map(x => MEDIUM_ALIAS[x] || x).includes(med) ? 1 : 0;
     if (facet && !refFacet(r, facet).length) continue;

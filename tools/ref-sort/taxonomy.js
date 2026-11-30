@@ -33,6 +33,44 @@ const FACETS = [
       ['3d', '3D 렌더', '3D render', '3D 렌더', '3D'],
     ]],
   ] },
+  // 선: 그림체(선+채색을 묶은 것)와 따로, 선의 느낌만. 확대해야 보이므로 그림이 있을 때만 고른다
+  { key: 'line', ko: '선', en: 'Linework', max: 5, single: ['굵기·강약', '도구 질감', '선 성격', '선 색'], hint: '확대해서 보이는 선만. 묶음마다 하나', hintEn: 'Only what a close-up shows. One per group', groups: [
+    ['굵기·강약', [
+      ['thin', '가는 선', 'Thin lines', '가는선', '얇은 선', '섬세한 선', '가느다란 선'],
+      ['thick', '굵은 선', 'Bold lines', '굵은선', '두꺼운 선', '두툼한 선'],
+      ['taper', '강약 있는 선', 'Tapered lines', '강약', '펜 강약', '필압', '끝이 가는 선', '선 강약'],
+      ['uniform', '고른 굵기 선', 'Uniform lines', '모노라인', '일정한 선', '균일한 선', '고른 선'],
+      ['outer', '바깥만 굵은 선', 'Heavy outline', '외곽선 강조', '굵은 외곽선', '두꺼운 외곽선'],
+    ]],
+    ['도구 질감', [
+      ['digital', '매끈한 디지털 선', 'Clean digital lines', '디지털 선', '매끈한 선', '벡터 선'],
+      ['gpen', 'G펜 잉크 선', 'G-pen ink lines', 'G펜', '지펜', '잉크 선', '펜선', '만화 펜'],
+      ['pencil', '연필 선', 'Pencil lines', '연필', '연필 선화', '흑연', '샤프 선'],
+      ['charcoal', '목탄·콩테 선', 'Charcoal lines', '목탄', '콩테', '목탄 선'],
+      ['brush', '붓 선', 'Brush lines', '붓선', '붓펜', '브러시 선'],
+      ['marker', '마커 선', 'Marker lines', '마커', '사인펜', '네임펜'],
+      ['ballpoint', '볼펜 선', 'Ballpoint lines', '볼펜', '볼펜 낙서'],
+      ['crayonline', '크레용 선', 'Crayon lines', '크레파스', '크레파스 선', '파스텔 선'],
+    ]],
+    ['선 성격', [
+      ['clean', '깔끔한 한 번 선', 'Clean single strokes', '깔끔한 선', '정돈된 선', '클린업', '한 번에 그은 선'],
+      ['sketchy', '겹친 스케치 선', 'Sketchy layered lines', '스케치 선', '러프 선', '러프', '여러 번 그은 선', '겹친 선'],
+      ['broken', '끊긴 열린 선', 'Broken open lines', '열린 선', '끊긴 선', '끊어진 선'],
+      ['wobbly', '떨리는 손맛 선', 'Wobbly hand-drawn lines', '떨리는 선', '손맛', '삐뚤한 선', '손그림 선'],
+      ['quick', '빠르고 거친 선', 'Quick rough strokes', '거친 선', '빠른 선', '휘갈긴 선', '속필'],
+    ]],
+    ['선 색', [
+      ['black', '검은 선', 'Black lines', '검정 선', '검은 선화'],
+      ['colored', '색 선', 'Colored lines', '색선', '컬러 선', '갈색 선', '컬러 선화'],
+      ['lineless', '선 없음', 'Lineless', '라인리스', '무선화', '외곽선 없음', '선 없는 그림'],
+    ]],
+    ['명암 선', [
+      ['hatch', '빗금 명암', 'Hatching', '빗금', '해칭 명암', '평행 빗금'],
+      ['crosshatch', '크로스해칭', 'Cross-hatching', '교차 빗금', '크로스 해칭'],
+      ['tone', '스크린톤', 'Screentone', '톤', '망점 톤', '스크린 톤'],
+      ['stipple', '점 찍기 명암', 'Stippling', '점묘 명암', '점 명암'],
+    ]],
+  ] },
   { key: 'pose', ko: '자세', en: 'Pose', max: 3, hint: '몸의 자세·동작·시선 방향', hintEn: 'Body pose, action, gaze direction', groups: [
     ['몸', [
       ['stand', '서 있음', 'Standing', '서 있음', '정면 서기', '전신 서기', '가만히 서 있음', '정면으로 서 있음', '콘트라포스토 서기', '다리 벌리고 섬', '넓게 벌린 다리', '짝다리', '다리 벌림', '팔 늘어뜨림', '섬'],
@@ -279,7 +317,7 @@ const FACETS = [
 
 // 등급 (편집기 RATINGS 와 같은 키). 이름은 편집기 번역 사전의 rating.* 와 같게
 // 묶음 이름의 영어 번역 (철칙 2: 한국어가 원문)
-const GROUP_EN = { '몸': 'Body', '시선·고개': 'Gaze & head', '손·팔': 'Hands & arms', '무기': 'Weapons', '둘이서': 'Two people', '샷 크기': 'Shot size', '앵글': 'Angle', '방향': 'Direction', '구도': 'Composition', '배경 없음': 'No background', '실내': 'Indoor', '바깥': 'Outdoor', '상상': 'Imaginary', '시간': 'Time', '날씨': 'Weather', '옷': 'Clothes', '장신구': 'Accessories', '머리·몸': 'Hair & body', '물건': 'Objects', '만화 효과': 'Manga effects', '빛': 'Light', '색': 'Color' };
+const GROUP_EN = { '몸': 'Body', '시선·고개': 'Gaze & head', '손·팔': 'Hands & arms', '무기': 'Weapons', '둘이서': 'Two people', '샷 크기': 'Shot size', '앵글': 'Angle', '방향': 'Direction', '구도': 'Composition', '배경 없음': 'No background', '실내': 'Indoor', '바깥': 'Outdoor', '상상': 'Imaginary', '시간': 'Time', '날씨': 'Weather', '옷': 'Clothes', '장신구': 'Accessories', '머리·몸': 'Hair & body', '물건': 'Objects', '만화 효과': 'Manga effects', '빛': 'Light', '색': 'Color', '굵기·강약': 'Weight', '도구 질감': 'Tool texture', '선 성격': 'Stroke character', '선 색': 'Line color', '명암 선': 'Shading lines' };
 
 const RATINGS = [['all', '전체', 'All ages'], ['12', '12세', '12+'], ['15', '15세', '15+'], ['19', '19세', '19+']];
 

@@ -35,7 +35,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   ok($('#refrec-dlg').open && $('#refrec-desc').textContent.startsWith('#1-1 · 장면 글에서 찾은 낱말:') && $('#refrec-desc').textContent.includes('비 오는 골목'), '장면 글에서 분야 낱말을 찾음');
   const cards = [...w.document.querySelectorAll('#refrec-list .rr')];
   ok(cards.length === 1 && cards[0].querySelector('b').textContent === '비 오는 골목 뒤돌아봄' && cards[0].querySelector('.rr-hit').textContent.includes('자세: 뒤돌아봄') && cards[0].querySelector('img').getAttribute('src') === PNG, '맞는 것만, 분야·낱말과 미리보기를 보여 줌');
-  ok($('#refrec-facets').children.length === 10 && [...w.document.querySelectorAll('#refrec-dlg button')].every(x => x.dataset.tip), '분야 고르기 칩(모든 분야 + 9분야, 시간·날씨 포함), 모든 버튼 말풍선');
+  ok($('#refrec-facets').children.length === 11 && [...w.document.querySelectorAll('#refrec-dlg button')].every(x => x.dataset.tip), '분야 고르기 칩(모든 분야 + 10분야, 시간·날씨·선 포함), 모든 버튼 말풍선');
   cards[0].querySelector('button').click(); await wait(80);
   ok(run('doc.scenes[0].cuts[0].refs.length') === 1 && run('doc.scenes[0].cuts[0].refs[0].role') === '자세' && run('doc.scenes[0].cuts[0].refs[0].img.blob.type') === 'image/png', '넣기: 미리보기 그림이 레퍼런스로, 용도 = 분야');
   ok($('#toast').textContent === '#1-1 레퍼런스에 넣었어요 (자세)', '알림');

@@ -19,6 +19,7 @@
 | 독자층 | `audience` | 편집기 `AUDIENCES` (kids·shonen·shojo·seinen·josei) | 하나 또는 빈 글자 |
 | 등급 | `rating` | 편집기 `RATINGS` (all·12·15·19) | **새로 넣음** |
 | 그림체 | `facets.style` | 아래 표 | |
+| 선 | `facets.line` | 아래 표 | **새로 넣음**. 굵기·강약·도구 질감·선 성격·선 색은 하나씩, 명암 선. 그림이 있을 때만. 선 확대 자리 `lineZoom` |
 | 자세 | `facets.pose` | 아래 표 | 시선·고개 방향 포함 |
 | 표정 | `facets.expression` | 아래 표 | |
 | 구도·카메라 | `facets.camera` | 아래 표 | 샷 크기·앵글·방향·구도 묶음 |
@@ -55,6 +56,12 @@
 - 만들기: `node tools/ref-sort/make-style-samples.js [키...] [--force]` — fal Seedream 5 Lite(장당 약 $0.035), 키는 홈 폴더 `.fal-key`(저장소 밖). 원본 1024px 는 `<보관함>/style-samples/`, 편집기용 256px webp 는 `tools/ref-sort/style-samples/`.
 - 기록: `tools/ref-sort/style-samples/samples.json` (그림체 값·출처 "직접 만든 것(AI 생성)"·도구·모델·seed·프롬프트, 고른 결과 `pick`: use·redo).
 - 고르기 화면: `sort.js review` 를 켜고 http://localhost:4318/styles
+
+## 선 견본과 선 확대
+- 선은 작은 그림으로는 안 보여서 **확대**해 보여 준다.
+- 선 견본: 선 값마다 같은 얼굴·손 확대 한 장 (`tools/ref-sort/line-samples.js`, `make-style-samples.js --set line`). 기록 `tools/ref-sort/line-samples/samples.json`의 `words`는 그림 AI 프롬프트에 붙일 영어 낱말.
+- 선 확대: 수집기가 분류할 때 Claude가 선이 잘 보이는 자리 `lineZoom`(0~1 비율 x·y·w·h)을 함께 고르고, 화면이 그 자리를 잘라 `refs/lines/<id>.jpg`(긴 변 512px)로 저장한다(`lineImage`). 보관함 카드에 [선 확대]로 보인다.
+- 그림 없이 글만으로 분류한 것은 선·확대 자리를 적지 않는다.
 
 ## 내보내는 형식 (편집기·데스크톱판·아티팩트 db 그대로)
 지금 형식을 바꾸지 않는다. `facets` 의 각 분야는 **한국어 이름 배열**, `medium` 만 키 배열.
@@ -94,6 +101,37 @@
 |  | `minimal` | 미니멀 | Minimal |
 |  | `pixel` | 픽셀아트 | Pixel art |
 |  | `3d` | 3D 렌더 | 3D render |
+
+### 선 `line` — Linework
+최대 5개. 확대해서 보이는 선만. 묶음마다 하나
+
+| 묶음 | 키 | 한국어 | English |
+|---|---|---|---|
+| 굵기·강약 | `thin` | 가는 선 | Thin lines |
+| 굵기·강약 | `thick` | 굵은 선 | Bold lines |
+| 굵기·강약 | `taper` | 강약 있는 선 | Tapered lines |
+| 굵기·강약 | `uniform` | 고른 굵기 선 | Uniform lines |
+| 굵기·강약 | `outer` | 바깥만 굵은 선 | Heavy outline |
+| 도구 질감 | `digital` | 매끈한 디지털 선 | Clean digital lines |
+| 도구 질감 | `gpen` | G펜 잉크 선 | G-pen ink lines |
+| 도구 질감 | `pencil` | 연필 선 | Pencil lines |
+| 도구 질감 | `charcoal` | 목탄·콩테 선 | Charcoal lines |
+| 도구 질감 | `brush` | 붓 선 | Brush lines |
+| 도구 질감 | `marker` | 마커 선 | Marker lines |
+| 도구 질감 | `ballpoint` | 볼펜 선 | Ballpoint lines |
+| 도구 질감 | `crayonline` | 크레용 선 | Crayon lines |
+| 선 성격 | `clean` | 깔끔한 한 번 선 | Clean single strokes |
+| 선 성격 | `sketchy` | 겹친 스케치 선 | Sketchy layered lines |
+| 선 성격 | `broken` | 끊긴 열린 선 | Broken open lines |
+| 선 성격 | `wobbly` | 떨리는 손맛 선 | Wobbly hand-drawn lines |
+| 선 성격 | `quick` | 빠르고 거친 선 | Quick rough strokes |
+| 선 색 | `black` | 검은 선 | Black lines |
+| 선 색 | `colored` | 색 선 | Colored lines |
+| 선 색 | `lineless` | 선 없음 | Lineless |
+| 명암 선 | `hatch` | 빗금 명암 | Hatching |
+| 명암 선 | `crosshatch` | 크로스해칭 | Cross-hatching |
+| 명암 선 | `tone` | 스크린톤 | Screentone |
+| 명암 선 | `stipple` | 점 찍기 명암 | Stippling |
 
 ### 자세 `pose` — Pose
 최대 3개. 몸의 자세·동작·시선 방향

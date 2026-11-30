@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="author" content="Jihyun Kim">
-<!-- 나도보드 · 나도콘티(.ndc): 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개). MIT License -->
+<meta name="author" content="Atrnova">
+<!-- 나도보드 · 나도콘티(.ndc): 나도콘티 개발자가 만듦 (2026-11-29 처음 공개). MIT License -->
 <title>나도보드</title>
 <style>
 :root{--bg:#efeeea;--paper:#f8f7f3;--surface:#f8f7f3;--ink:#2e2d2b;--on-ink:#f8f7f3;--soft:#d9d5cc;--hover:#9a968e;--muted:#74716a;--accent:#b8694c;--on-accent:#fff;--on-bg:#efe4dc;--drop:#f2e8e0;--scene:#e8e6e0;--focus:#f5f1e2;--sub:#f3f2ee;--img:#eae8e3;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#262624;--code-fg:#e3e0d9;--code-muted:#a6a39b;--code-line:#3a3936;--tip-bg:#3a3936;--tip-fg:#f3f1ec;--tip-head:#f0c8b4;--shadow:rgba(40,30,20,.06);--shadow-strong:rgba(40,30,20,.2)}
@@ -27,13 +27,14 @@ button.on{background:var(--on-bg);border-color:var(--accent)}
 button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
 main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.rating-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rating-row label{display:flex;gap:8px;align-items:center}
 .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
 button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.syn-big:hover{filter:brightness(1.05)}
 #b-setting::after{content:' ▾'}
 #b-setting.on::after{content:' ▴'}
 .meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
+input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #m-title{min-width:min(280px,100%)}#m-episode{width:80px}
 #setting{background:var(--surface);border-radius:8px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px var(--shadow)}
 #setting[hidden]{display:none}
@@ -296,6 +297,7 @@ body.drawing{overflow:hidden}
   <section id="setting" hidden>
     <h2 data-i18n="set.h"></h2>
     <p class="desc" data-i18n="set.desc"></p>
+    <div class="rating-row"><label><b data-i18n="set.rating"></b> <select id="s-rating" data-tip-key="tip.rating"></select></label> <span id="rating-note" class="syn-sub" hidden data-i18n="rating.note19"></span></div>
     <div class="set-block" style="margin-bottom:16px"><h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea></div>
     <div class="set-grid">
       <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small need-refs" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
@@ -618,6 +620,13 @@ const I18N = {
     'sheet.noImg': '보낼 수 있는 시트 그림이 없어요 (PNG·JPG·WebP·GIF)',
     'sheet.lookAsk': '{name}의 외모를 이렇게 넣을까요? 고쳐서 넣어도 돼요.',
     'tip.addchar': '+ 캐릭터\n캐릭터 카드를 하나 추가해요. 이름은 대본의 대사 이름(예: "민수: …")과 똑같이 써 주세요. 그래야 AI가 그 컷의 인물 외모를 지켜요.',
+    'set.rating': '작품 연령 등급',
+    'tip.rating': '작품 연령 등급\n작품 전체의 이용 등급이에요 (웹툰자율규제위원회 4단계). 등급은 작품에 하나뿐이에요: 19세 수위가 한 화·한 컷이라도 있으면 작품 전체가 19세예요 (15세판은 별도 작품으로). 뷰어·나도 웹툰이 이 등급으로 보여 줘요.',
+    'rating.all': '전체 이용가', 'rating.12': '12세 이용가', 'rating.15': '15세 이용가', 'rating.19': '19세 (청소년 이용불가)',
+    'rating.whole': '등급은 작품 전체에 하나예요. 19세 수위를 한 컷이라도 넣으면 작품 전체가 19세가 돼요 (15세판은 별도 작품으로).',
+    'rating.note19': '19세 작품이어도 나도 AI 그림·영상은 15세 수준까지만 만들어요. 밑그림·구도·배경·색칠·가림 처리는 AI로, 노출 장면은 작가가 직접 그려 주세요.',
+    'ai.err.policy': '이 장면은 나도 AI로 만들 수 없어요(15세 수준까지). 밑그림·배경만 AI로 만들고 직접 그려 주세요. 크레딧은 빠지지 않았어요',
+    'ai.err.suspended': '오늘 규칙에 여러 번 걸려서 나도 AI 그림·영상 만들기가 잠시 멈췄어요. 내일 다시 해 주세요',
     'meta.title': '작품명', 'meta.title.ph': '예: 나도 웹툰 작가', 'meta.episode': '화', 'meta.author': '작가', 'meta.author.ph': '이름',
     'set.h': '작품 설정',
     'set.desc': '이 작품의 모든 화가 함께 참고해요. AI는 그림을 만들 때 여기의 그림체와 캐릭터 외모를 지켜요. 저장하면 작품 폴더에 작품 설정 파일로 남아요.',
@@ -931,6 +940,13 @@ const I18N = {
     'sheet.noImg': 'There is no sheet image that can be sent (PNG, JPG, WebP, GIF)',
     'sheet.lookAsk': 'Put this as {name}\'s look? You can edit it first.',
     'tip.addchar': '+ Character\nAdds a character card. Write the name exactly as in the dialogue (e.g. "Minsu: …"), so the AI keeps that character\'s look in the cut.',
+    'set.rating': 'Work age rating',
+    'tip.rating': 'Work age rating\nThe age rating of the whole work (the 4 levels of the Korean webtoon self-regulation board). A work has only one rating: if even one episode or cut has 19+ content, the whole work is 19+ (make a 15+ version as a separate work). The viewer and Nado Webtoon show the work with this rating.',
+    'rating.all': 'All ages', 'rating.12': '12+', 'rating.15': '15+', 'rating.19': '19+ (adults only)',
+    'rating.whole': 'A work has one rating. Adding 19+ content to even one cut makes the whole work 19+ (make a 15+ version as a separate work).',
+    'rating.note19': 'Even for 19+ works, Nado AI images and videos are made only up to the 15+ level. Use AI for sketches, composition, backgrounds, coloring and covering, and draw explicit scenes yourself.',
+    'ai.err.policy': 'Nado AI cannot make this scene (up to 15+ only). Make only the sketch or background with AI and draw the rest yourself. No credits were used',
+    'ai.err.suspended': 'Nado AI image and video making is paused for today after several rule hits. Please try again tomorrow',
     'meta.title': 'Title', 'meta.title.ph': 'e.g. I Can Be a Webtoon Artist', 'meta.episode': 'Episode', 'meta.author': 'Author', 'meta.author.ph': 'Name',
     'set.h': 'Work settings',
     'set.desc': 'Every episode of this work refers to these. The AI follows the art style and character looks here when making images. Saved as a work settings file in the work folder.',
@@ -1265,7 +1281,7 @@ function newDoc() { return { title: '', episode: '1', author: '', scenes: [newSc
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 // extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { medium: '', synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
+function newSetting() { return { medium: '', rating: '', synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
@@ -1293,7 +1309,7 @@ function allImgs() {
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium); }
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium || !!s.rating); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
@@ -1311,12 +1327,17 @@ function planPaths() {
   }
 }
 function yamlVal(v) { v = String(v ?? ''); return /^[^:#"'\[\]{}&*!|>%@`,\n]*$/.test(v) && v.trim() === v ? v : JSON.stringify(v); }
+// 연령 등급: 웹툰자율규제위원회 4단계. 작품설정.md 머리말 하나뿐 (19세 컷이 하나라도 있으면 작품 전체가 19세)
+const RATINGS = ['all', '12', '15', '19'];
+function normRating(v) { v = String(v ?? '').trim().toLowerCase().replace(/(세|\+)$/, ''); return v === '전체' ? 'all' : RATINGS.includes(v) ? v : ''; }
+const workRating = () => normRating(setting?.rating) || 'all';
+const fmRating = meta => normRating(meta.rating ?? meta['등급']);
 function frontMatter(text) {
   const fm = /^---\n([\s\S]*?)\n---[ \t]*(\n|$)/.exec(text);
   if (!fm) return null;
   const meta = {};
   for (const l of fm[1].split('\n')) {
-    const m = /^(\w+):\s*(.*)$/.exec(l); if (!m) continue;
+    const m = /^([\w가-힣]+):\s*(.*)$/.exec(l); if (!m) continue;
     let v = m[2].trim();
     if (v.startsWith('"')) try { v = JSON.parse(v); } catch { }
     meta[m[1]] = String(v);
@@ -1419,7 +1440,7 @@ function serializeSetting() {
   planPaths();
   const s = setting, w = W();
   const out = [
-    '---', 'format: ndc-setting', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, ...(MEDIA[setting.medium] ? [`medium: ${setting.medium}`] : []), '---', '',
+    '---', 'format: ndc-setting', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, ...(MEDIA[setting.medium] ? [`medium: ${setting.medium}`] : []), ...(normRating(setting.rating) ? [`rating: ${normRating(setting.rating)}`] : []), '---', '',
     w.settingComment,
   ];
   if (s.synopsis.trim()) out.push('', `## ${w.synopsis}`, escBody(s.synopsis));
@@ -1494,6 +1515,7 @@ function parseSetting(text) {
   }
   flush();
   if (MEDIA[fm?.meta.medium]) s.medium = fm.meta.medium;
+  if (fm) s.rating = fmRating(fm.meta);
   return { setting: s, title: fm?.meta.title || '' };
 }
 
@@ -1864,7 +1886,7 @@ async function makeCharImage(ch, status, b) {
   b.disabled = true; say(t('charImg.making'));
   try {
     const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
-    const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt } });
+    const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt, rating: workRating() } });
     if (typeof r.credits === 'number') { nado.credits = r.credits; renderNado(); }
     const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
     ch.sheets = ch.sheets || [];
@@ -2123,6 +2145,7 @@ async function shareStyle(ts) {
 function render() {
   applyStatic();
   $('#m-title').value = doc.title; $('#m-episode').value = doc.episode; $('#m-author').value = doc.author;
+  renderRating();
   const tb = $('#rows'); tb.innerHTML = '';
   doc.scenes.forEach((s, si) => {
     tb.append(renderSceneRow(s, si));
@@ -2130,6 +2153,13 @@ function render() {
   });
   tb.querySelectorAll('textarea.cell').forEach(grow);
   renderSetting(); updateTitle(); refreshText();
+}
+function renderRating() {
+  const w = workRating();
+  $('#s-rating').replaceChildren(...RATINGS.map(k => el('option', { value: k }, t('rating.' + k))));
+  $('#s-rating').value = w;
+  // 회차: 작품 등급보다 낮게는 못 고른다
+  $('#rating-note').hidden = w !== '19';
 }
 function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(150, ta.scrollHeight) + 'px'; }
 
@@ -3208,7 +3238,7 @@ async function initClaude() {
 const AI_OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 function aiErrMsg(code) {
   if (AI_OFF.includes(code)) return t('ai.err.notGranted');
-  return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy' }[code] || 'ai.err.other');
+  return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended' }[code] || 'ai.err.other');
 }
 async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free' } = {}) {
   if (!sampleFn) return null;
@@ -3283,7 +3313,7 @@ async function makeVideo(cut, si, ci, status, b) {
   const t0 = Date.now();
   try {
     const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
-    const job = await nadoFetch('/v1/ai/video', { method: 'POST', body: { requestId: rid, tier: 'fast', prompt: videoPrompt(cut), seconds: sec, image: { type: frame.type, data: await blobB64(frame) } } });
+    const job = await nadoFetch('/v1/ai/video', { method: 'POST', body: { requestId: rid, tier: 'fast', rating: workRating(), prompt: videoPrompt(cut), seconds: sec, image: { type: frame.type, data: await blobB64(frame) } } });
     let st = job;
     while (st.status === 'running') {
       say(t('video.running', { t: fmtElapsed(Date.now() - t0) }));
@@ -4052,6 +4082,7 @@ async function importPasted() {
 }
 $('#s-world').addEventListener('input', e => { setting.world = e.target.value; touch(); });
 for (const k of ['title', 'episode', 'author']) $('#m-' + k).addEventListener('input', e => { doc[k] = e.target.value; touch(); });
+$('#s-rating').addEventListener('change', e => { setting.rating = e.target.value; renderRating(); touch(); toast(t(workRating() === '19' ? 'rating.note19' : 'rating.whole')); });
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();

@@ -5,7 +5,7 @@
 // - 안전: 작품 폴더(루트) 밖은 읽지도 쓰지도 않는다. 덮어쓰기 전에 .nado-backup/ 에 이전 내용을 남긴다.
 // - 토큰 최소(철칙 3): 결과는 짧은 텍스트. 작품 하나의 맥락은 nado_read_work 한 번으로.
 // 실행: node nado-mcp.js <작품들이 들어 있는 폴더>   (생략하면 NADO_WORKS 환경 변수, 그것도 없으면 현재 폴더)
-// 만든 사람: Jihyun Kim (대한민국) · MIT License
+// 만든 사람: 나도콘티 개발자 (Atrnova) · MIT License
 'use strict';
 const fs = require('fs');
 const path = require('path');

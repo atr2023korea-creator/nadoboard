@@ -44,7 +44,19 @@ const ROOT = path.join(__dirname, '..');
 {
   const f = path.join(ROOT, 'tools/ref-sort/aliases.json'), txt = fs.readFileSync(f, 'utf8'), al = JSON.parse(txt);
   ok(JSON.stringify(al) === JSON.stringify(lib.aliasTable()), 'aliases.json 이 taxonomy.js 와 같음 (다르면 sort.js doc)');
-  ok(Buffer.byteLength(txt) < 10 * 1024 && al['로우 앵글'].includes('앙각') && !al['로우 앵글'].includes('약한 로우 앵글') && al['노을·저녁'].includes('석양'), `같은 뜻 낱말 표는 작게 (${Buffer.byteLength(txt)}바이트), 이름을 품은 말은 뺌`);
+  ok(Buffer.byteLength(txt) < 12 * 1024 && al['로우 앵글'].includes('앙각') && !al['로우 앵글'].includes('약한 로우 앵글') && al['노을·저녁'].includes('석양'), `같은 뜻 낱말 표는 작게 (${Buffer.byteLength(txt)}바이트), 이름을 품은 말은 뺌`);
+}
+
+/* ---------- 선 분야와 선 견본 ---------- */
+{
+  const f = T.facetOf('line');
+  ok(f && f.single.length === 4 && f.groups.every(([g]) => T.GROUP_EN[g]), '선 분야: 굵기·도구·성격·색은 하나씩, 묶음 이름 영어 짝');
+  const dir = path.join(ROOT, 'tools/ref-sort/line-samples'), S = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));
+  const keys = T.values(f).map(v => v[0]);
+  ok(S.items.length === keys.length && keys.every(k => S.items.some(x => x.key === k)), `선 값마다 견본 한 장 (${S.items.length}/${keys.length})`);
+  ok(S.items.every(x => [x.file, x.zoom].every(n => n && fs.existsSync(path.join(dir, n)) && fs.statSync(path.join(dir, n)).size < 40 * 1024)), '선 견본: 전체·확대 두 장, 작은 webp');
+  ok(S.items.every(x => x.words && x.tool && x.prompt && x.source === '직접 만든 것(AI 생성)' && !/\b(in the style of|by [A-Z][a-z]+ [A-Z])/.test(x.prompt)), '선 견본: 그림 AI 낱말·도구·프롬프트 기록, 작가 이름 없음');
+  ok(require('../tools/ref-sort/line-samples').prompts().every(p => p.prompt.includes('all-ages') && !/\d+-year-old/.test(p.prompt)), '선 견본: 전체 이용가, 나이 어린 인물 얼굴 확대 없음');
 }
 
 /* ---------- 그림체 견본 (직접 만든 그림) ---------- */

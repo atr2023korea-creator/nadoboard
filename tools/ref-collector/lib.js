@@ -156,7 +156,7 @@ function schema(genreKeys, audKeys = [], mediaKeys = []) {
   const free = { type: 'object', additionalProperties: false, required: openKeys, properties: Object.fromEntries(openKeys.map(k => [k, strs])) };
   return {
     type: 'object', additionalProperties: false,
-    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'rating', 'facets', 'free', 'style', 'mood', 'directing', 'tags'],
+    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'rating', 'facets', 'free', 'lineZoom', 'style', 'mood', 'directing', 'tags'],
     properties: {
       title: str,
       genres: keysOf(genreKeys),
@@ -164,6 +164,7 @@ function schema(genreKeys, audKeys = [], mediaKeys = []) {
       rating: { type: 'string', enum: RATING_KEYS },
       facets,
       free,
+      lineZoom: { type: 'object', additionalProperties: false, required: ['x', 'y', 'w', 'h'], properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } },
       style: {
         type: 'object', additionalProperties: false,
         required: ['summary', 'line', 'color', 'shading', 'prompt'],
@@ -190,6 +191,7 @@ function systemPrompt(genres, audiences = [], media = []) {
     ...TAX.FACETS.map(f => `  ${f.key}(최대 ${f.max}, ${f.hint}): ${TAX.values(f).map(v => `${v[0]}=${v[1]}`).join(' ')}`),
     `  샷 크기·앵글·방향은 camera 에서 각각 하나만`,
     `- free: ${FACETS.filter(f => f.open).map(f => f.key).join('·')} 에서 위 목록에 꼭 없는 것만 짧은 한국어 낱말 (목록에 있으면 facets 에)`,
+    '- lineZoom: 첫 그림에서 선의 질감이 가장 잘 보이는 곳(눈·머리카락 끝·손·옷 주름)을 그림 너비·높이 대비 0~1 비율로. x,y 왼쪽 위, w,h 크기(그림의 1/5~1/3, 정사각형에 가깝게). 그림이 없으면 모두 0',
     '- style: summary 한 줄 요약, line 선, color 색, shading 명암·질감, prompt 영어 그림체 낱말',
     '- mood: 분위기 낱말 2~4개',
     '- directing: 웹툰 연출에 쓸 만한 기법 0~3개 (name 기법 이름, how 어떻게 쓰나 한 줄). 구도·샷 크기·앵글·빛·칸 리듬 등',
@@ -237,6 +239,16 @@ function normFacets(f, mediaKeys = [], free = {}) {
   }
   return out;
 }
+// 선 확대 자리: 0~1 비율. 너무 작거나(그림의 1/20 미만) 없으면 버린다. 소수 셋째 자리까지만 (보관함을 짧게)
+function normZoom(z) {
+  if (!z || typeof z !== 'object') return null;
+  const n = v => (Number.isFinite(+v) ? Math.min(1, Math.max(0, +v)) : 0), r = v => Math.round(v * 1000) / 1000;
+  let { x, y, w, h } = { x: n(z.x), y: n(z.y), w: n(z.w), h: n(z.h) };
+  if (w < 0.05 || h < 0.05) return null;
+  w = Math.min(w, 1 - x); h = Math.min(h, 1 - y);
+  if (w < 0.05 || h < 0.05) return null;
+  return { x: r(x), y: r(y), w: r(w), h: r(h) };
+}
 function normalize(raw, genreKeys, audKeys = [], mediaKeys = []) {
   const s = v => (typeof v === 'string' ? v.trim() : '');
   const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
@@ -247,6 +259,7 @@ function normalize(raw, genreKeys, audKeys = [], mediaKeys = []) {
     audience: audKeys.includes(s(raw && raw.audience)) ? s(raw.audience) : '',
     rating: RATING_KEYS.includes(s(raw && raw.rating)) ? s(raw.rating) : 'all',
     facets: normFacets(raw && raw.facets, mediaKeys, raw && raw.free),
+    ...(normZoom(raw && raw.lineZoom) ? { lineZoom: normZoom(raw.lineZoom) } : {}),
     style: { summary: s(st.summary), line: s(st.line), color: s(st.color), shading: s(st.shading), prompt: s(st.prompt) },
     mood: list(raw && raw.mood),
     directing: (Array.isArray(raw && raw.directing) ? raw.directing : [])
@@ -277,7 +290,10 @@ async function classify(link, { client = makeClient(), genres = loadGenres(), au
   const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
   let raw;
   try { raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
-  return normalize(raw, keys, akeys, mkeys);
+  const out = normalize(raw, keys, akeys, mkeys);
+  // 선은 그림을 확대해 봐야 알 수 있다: 그림 없이 글만으로 고른 선·확대 자리는 버린다
+  if (!(link.imagesData || (link.imageData ? [link.imageData] : [])).length) { delete out.facets.line; delete out.lineZoom; }
+  return out;
 }
 
 // 링크 → 보관함에 넣을 항목 하나
@@ -388,6 +404,20 @@ function saveRefImage(id, base64, dir = IMAGES) {
   return `images/${id}.jpg`;
 }
 const readRefImage = (id, dir = IMAGES) => readThumb(id, dir);
+// 선 확대 그림 (긴 변 512px): 분류 때 Claude가 고른 lineZoom 자리를 화면에서 잘라 보낸다 → refs/lines/<id>.jpg
+// 작은 미리보기로는 선의 질감(펜·연필·붓, 강약)이 보이지 않아서 따로 둔다
+const LINES = path.join(REFS_DIR, 'lines');
+const LINE_IMAGE_SIDE = 512;
+function saveLineImage(id, base64, dir = LINES) {
+  if (!okId(id)) throw new Error('그림 이름이 올바르지 않아요');
+  const buf = Buffer.from(String(base64 || ''), 'base64');
+  if (sniff(buf) !== 'image/jpeg') throw new Error('선 확대 그림은 JPEG 이어야 해요');
+  if (buf.length > THUMB_MAX * 2) throw new Error('선 확대 그림이 너무 커요');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}.jpg`), buf);
+  return `lines/${id}.jpg`;
+}
+const readLineImage = (id, dir = LINES) => readThumb(id, dir);
 
 // 그림 AI 가 만든 그림을 레퍼런스와 대조한다: 무엇이 닮았고 무엇이 다른지, 프롬프트에 무엇을 더하면 되는지
 const COMPARE_SCHEMA = {
@@ -456,7 +486,8 @@ async function refacet(item, opts = {}) {
     audience: item.audience || fresh.audience,
     genres: item.genres && item.genres.length ? item.genres : fresh.genres,
     image: item.image || fresh.image || '',
+    ...(fresh.lineZoom || item.lineZoom ? { lineZoom: fresh.lineZoom || item.lineZoom } : {}),
   };
 }
 
-module.exports = { FACETS, RATING_KEYS, canRefacet, IMAGES, REF_IMAGE_SIDE, saveRefImage, readRefImage, compareImages, COMPARE_SYSTEM, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+module.exports = { normZoom, LINES, LINE_IMAGE_SIDE, saveLineImage, readLineImage, FACETS, RATING_KEYS, canRefacet, IMAGES, REF_IMAGE_SIDE, saveRefImage, readRefImage, compareImages, COMPARE_SYSTEM, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

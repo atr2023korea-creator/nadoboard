@@ -7,10 +7,10 @@
 <!-- 나도보드 · 나도콘티(.ndc): 대한민국의 Jihyun Kim 이 만듦 (2026-11-29 처음 공개). MIT License -->
 <title>나도보드</title>
 <style>
-:root{--bg:#f4f3ef;--paper:#fff;--surface:#fff;--ink:#262626;--on-ink:#fff;--soft:#dedad2;--hover:#999;--muted:#7a776f;--accent:#ff6b3d;--on-accent:#fff;--on-bg:#fff1ea;--drop:#fff4ee;--scene:#f0ede6;--focus:#fffbe9;--sub:#fbfaf7;--img:#f7f7f7;--danger:#b33;--danger-bg:#fff5f5;--link:#2457c5;--code-bg:#1f1f1f;--code-fg:#e8e6e1;--code-muted:#bbb;--code-line:#333;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#ffd7c7;--shadow:rgba(0,0,0,.06);--shadow-strong:rgba(0,0,0,.22)}
+:root{--bg:#efeeea;--paper:#f8f7f3;--surface:#f8f7f3;--ink:#2e2d2b;--on-ink:#f8f7f3;--soft:#d9d5cc;--hover:#9a968e;--muted:#74716a;--accent:#b8694c;--on-accent:#fff;--on-bg:#efe4dc;--drop:#f2e8e0;--scene:#e8e6e0;--focus:#f5f1e2;--sub:#f3f2ee;--img:#eae8e3;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#262624;--code-fg:#e3e0d9;--code-muted:#a6a39b;--code-line:#3a3936;--tip-bg:#3a3936;--tip-fg:#f3f1ec;--tip-head:#f0c8b4;--shadow:rgba(40,30,20,.06);--shadow-strong:rgba(40,30,20,.2)}
 /* 어두운 화면 (아티팩트 규칙: 모든 색은 토큰, 시스템 설정과 직접 선택 모두 따름) */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17181a;--paper:#1f2023;--surface:#26272a;--ink:#e9e7e2;--on-ink:#17181a;--soft:#3d3e42;--hover:#77787d;--muted:#a19e95;--accent:#ff7d55;--on-accent:#1a0f0a;--on-bg:#3a2820;--drop:#33241d;--scene:#2a2b2e;--focus:#38331f;--sub:#1b1c1f;--img:#2a2b2e;--danger:#ff8f8f;--danger-bg:#3a2222;--link:#93b6ff;--code-bg:#0f1012;--code-fg:#e8e6e1;--code-muted:#8d8b85;--code-line:#2c2d30;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17181a;--paper:#1f2023;--surface:#26272a;--ink:#e9e7e2;--on-ink:#17181a;--soft:#3d3e42;--hover:#77787d;--muted:#a19e95;--accent:#ff7d55;--on-accent:#1a0f0a;--on-bg:#3a2820;--drop:#33241d;--scene:#2a2b2e;--focus:#38331f;--sub:#1b1c1f;--img:#2a2b2e;--danger:#ff8f8f;--danger-bg:#3a2222;--link:#93b6ff;--code-bg:#0f1012;--code-fg:#e8e6e1;--code-muted:#8d8b85;--code-line:#2c2d30;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1c1d1f;--paper:#222326;--surface:#26272a;--ink:#d8d5ce;--on-ink:#1c1d1f;--soft:#3a3b3f;--hover:#6f7075;--muted:#97948c;--accent:#c98366;--on-accent:#1c1d1f;--on-bg:#36291f;--drop:#30261e;--scene:#29292c;--focus:#322e1f;--sub:#202124;--img:#2a2b2e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#141516;--code-fg:#d8d5ce;--code-muted:#85837d;--code-line:#2c2d30;--tip-bg:#dedbd4;--tip-fg:#1d1d1f;--tip-head:#9c4a2c;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1d1f;--paper:#222326;--surface:#26272a;--ink:#d8d5ce;--on-ink:#1c1d1f;--soft:#3a3b3f;--hover:#6f7075;--muted:#97948c;--accent:#c98366;--on-accent:#1c1d1f;--on-bg:#36291f;--drop:#30261e;--scene:#29292c;--focus:#322e1f;--sub:#202124;--img:#2a2b2e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#141516;--code-fg:#d8d5ce;--code-muted:#85837d;--code-line:#2c2d30;--tip-bg:#dedbd4;--tip-fg:#1d1d1f;--tip-head:#9c4a2c;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
@@ -28,7 +28,7 @@ button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
 main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
-button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:#fff}
+button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.syn-big:hover{filter:brightness(1.05)}
 #b-setting::after{content:' ▾'}
 #b-setting.on::after{content:' ▴'}
@@ -129,6 +129,7 @@ dialog h3{margin:0 0 12px;font-size:16px}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
 .pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.pref-row[hidden]{display:none}
 .nado-status{font-size:13px;margin:6px 0;white-space:pre-line}
 .nado-form{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .nado-form input{flex:1 1 140px;min-width:0}
@@ -317,6 +318,8 @@ body.drawing{overflow:hidden}
   <label class="pref-row"><input type="checkbox" id="p-tips"><div><div data-i18n="prefs.tips"></div><div class="desc" data-i18n="prefs.tips.desc"></div></div></label>
   <div class="pref-row"><div><div data-i18n="prefs.lang"></div><div class="desc" data-i18n="prefs.lang.desc"></div></div>
     <select id="p-lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
+  <div class="pref-row"><div><div data-i18n="prefs.theme"></div><div class="desc" data-i18n="prefs.theme.desc"></div></div>
+    <select id="p-theme" data-tip-key="tip.theme"></select></div>
   <div class="pref-row" id="desk-box" hidden><div style="flex:1;min-width:0">
     <div data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div>
     <div class="nado-form"><button id="desk-folder" data-i18n="btn.deskFolder" data-tip-key="tip.deskFolder"></button></div>
@@ -677,6 +680,8 @@ const I18N = {
     'ai.estimate': '나도 AI에 묻는 중… (최대 약 {n}크레딧)',
     'ai.err.noAuth': '나도 AI 로그인이 필요해요. 설정에서 다시 로그인해 주세요', 'ai.err.badCode': '코드가 맞지 않거나 시간이 지났어요. 다시 받아 주세요',
     'ai.err.noPlan': '요금제가 필요해요', 'ai.err.noCredits': '크레딧이 모자라요. 충전하거나 다음 달을 기다려 주세요', 'ai.err.noModel': '지금 요금제로는 이 모델을 쓸 수 없어요', 'ai.err.tooBig': '요청이 너무 커요. 내용을 줄여 주세요',
+    'prefs.theme': '화면 테마', 'prefs.theme.desc': '눈이 편한 차분한 색이에요. 밝게·어둡게를 고르거나, 컴퓨터 설정을 따라가요.', 'tip.theme': '화면 테마\n밝은 화면과 어두운 화면 중에서 골라요. "컴퓨터 설정 따라가기"면 운영체제의 밝기 설정을 따라가요. 그리기·펜·말풍선 화면도 같은 테마가 돼요.',
+    'theme.system': '컴퓨터 설정 따라가기', 'theme.light': '밝게', 'theme.dark': '어둡게',
     'prefs.lang': '화면 언어', 'prefs.lang.desc': '저장하는 파일의 칸 이름도 이 언어로 써요. 읽을 때는 두 언어 모두 읽어요.',
     'toast.saved': "'{path}'에 저장했어요", 'toast.saveFail': '저장하지 못했어요: {msg}', 'toast.pickFolder': '작품을 저장할 폴더를 골라 주세요',
     'toast.opened': "'{name}'을 열었어요", 'toast.openedMissing': "'{name}'을 열었어요. 찾지 못한 그림 {n}개",
@@ -961,6 +966,8 @@ const I18N = {
     'ai.estimate': 'Asking Nado AI… (up to about {n} credits)',
     'ai.err.noAuth': 'You need to log in to Nado AI. Please log in again in Settings', 'ai.err.badCode': 'The code is wrong or expired. Please get a new one',
     'ai.err.noPlan': 'A plan is required', 'ai.err.noCredits': 'Not enough credits. Top up or wait for next month', 'ai.err.noModel': 'Your plan cannot use this model', 'ai.err.tooBig': 'The request is too big. Please shorten it',
+    'prefs.theme': 'Screen theme', 'prefs.theme.desc': 'Calm colors that are easy on the eyes. Choose light or dark, or follow your computer\'s setting.', 'tip.theme': 'Screen theme\nChoose a light or dark screen. "Follow computer setting" follows your operating system\'s brightness setting. The drawing, pen and balloon screens use the same theme.',
+    'theme.system': 'Follow computer setting', 'theme.light': 'Light', 'theme.dark': 'Dark',
     'prefs.lang': 'Screen language', 'prefs.lang.desc': 'Section names in saved files are also written in this language. Both languages are read when opening.',
     'toast.saved': "Saved to '{path}'", 'toast.saveFail': 'Could not save: {msg}', 'toast.pickFolder': 'Choose a folder to save the work in',
     'toast.opened': "Opened '{name}'", 'toast.openedMissing': "Opened '{name}'. {n} image(s) not found",
@@ -1108,6 +1115,10 @@ const SETTING_FILES = ['작품설정.md', 'setting.md'];
 let prefs = { tips: true, lang: 'ko' };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}') }; } catch { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
+// 화면 테마: prefs.theme = 'system' | 'light' | 'dark' (데스크톱판·펜·말풍선 화면도 이 값을 읽는다)
+const THEMES = ['system', 'light', 'dark'];
+function applyTheme() { if (!THEMES.includes(prefs.theme)) prefs.theme = 'system'; if (prefs.theme === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', prefs.theme); try { window.nadoDesktop?.setTheme?.(prefs.theme); } catch { } }
+applyTheme();
 function savePrefs() { try { localStorage.setItem('nadoboard-prefs', JSON.stringify(prefs)); } catch { } }
 function mediumGroup() { let m = ''; try { m = setting?.medium; } catch { } return m === 'anime' || m === 'live' || m === 'short' ? 'v' : m === 'comic' ? 'c' : ''; }
 function t(key, vars) {
@@ -1687,6 +1698,7 @@ function applyStatic() {
   document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
   $('#roles').replaceChildren(...t('roles').map(r => el('option', {}, r)));
   $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang;
+  $('#p-theme').replaceChildren(...THEMES.map(k => el('option', { value: k }, t('theme.' + k)))); $('#p-theme').value = prefs.theme;
 }
 
 /* ================= 화면: 작품 설정 ================= */
@@ -3602,6 +3614,7 @@ $('#b-menu').onclick = () => setMenu(!$('header.bar').classList.contains('menu-o
 document.querySelectorAll('header.bar .hm').forEach(b => b.addEventListener('click', () => setMenu(false)));
 $('#prefs-close').onclick = () => $('#prefs').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
+$('#p-theme').onchange = e => { prefs.theme = e.target.value; savePrefs(); applyTheme(); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); render(); }; // 다음 저장부터 파일 칸 이름도 이 언어로
 $('#b-addcut').onclick = addCut;
 $('#b-addscene').onclick = addScene;

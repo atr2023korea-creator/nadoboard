@@ -26,7 +26,7 @@ function loadKnowledge(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'),
   vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES; this.A = typeof AUDIENCES === "undefined" ? {} : AUDIENCES; this.M = typeof MEDIA === "undefined" ? {} : MEDIA;', ctx);
   const pick = o => Object.entries(o).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
   const media = pick(ctx.M);
-  return { genres: pick(ctx.G), audiences: pick(ctx.A), media: media.length ? media : DEFAULT_MEDIA, facets: FACETS };
+  return { genres: pick(ctx.G), audiences: pick(ctx.A), media: media.length ? media : DEFAULT_MEDIA, facets: FACETS.map(({ key, ko, en, max, open }) => ({ key, ko, en, max, open })), ratings: TAX.RATINGS.map(([key, ko, en]) => ({ key, ko, en })) };
 }
 // 편집기에 MEDIA 가 아직 없을 때 쓰는 같은 키 (원본은 편집기 MEDIA: 작품설정 머리말 medium: 과 같은 값)
 const DEFAULT_MEDIA = [
@@ -41,19 +41,16 @@ const loadAudiences = html => loadKnowledge(html).audiences;
 const loadMedia = html => loadKnowledge(html).media;
 
 /* ---------- 분야(facets): 한 레퍼런스를 분야별로 따로 나눠 상황에 맞게 꺼내 쓴다 ----------
-  medium 은 MEDIA 키(고른 것만), 나머지는 짧은 한국어 낱말. 장르(genres)·독자층(audience)은 따로 둔다 */
+  - 값 목록의 원본은 레퍼런스 분류 기준 tools/ref-sort/taxonomy.js (REF-TAXONOMY.md). 여기에 다시 쓰지 않는다
+  - Claude 에게는 값 키로만 받고(흩어지지 않게), 보관함에는 지금처럼 한국어 이름 배열로 둔다 (편집기 [🔎 추천]이 이 낱말을 찾음)
+  - medium 은 편집기 MEDIA 키. place·costume·props 만 목록에 없는 짧은 낱말을 남길 수 있다. 장르·독자층·등급은 따로 둔다 */
+const TAX = require('../ref-sort/taxonomy');
 const FACETS = [
-  { key: 'medium', ko: '매체', en: 'Medium', hint: '아래 매체 키 중 이 그림을 레퍼런스로 쓰기 좋은 것 1~2개 (한 장짜리 일러스트도 그림체·연출이 가장 가까운 매체로)' },
-  { key: 'style', ko: '그림체', en: 'Art style', hint: '그림체 종류 이름 (SD, 치비, 낙서체, 실사체, 반실사, 극화체, 셀화, 수채화풍, 픽셀아트, 3D 렌더, 미니멀 등)' },
-  { key: 'pose', ko: '자세', en: 'Pose', hint: '인물의 자세·동작 (예: 엎드림, 달리기, 뒤돌아봄, 칼을 듦)' },
-  { key: 'expression', ko: '표정', en: 'Expression', hint: '얼굴 표정·감정 표현 (예: 울음, 비웃음, 놀람)' },
-  { key: 'camera', ko: '구도·카메라', en: 'Shot & camera', hint: '샷 크기·앵글·구도 (예: 클로즈업, 로우 앵글, 전신, 대각선 구도)' },
-  { key: 'place', ko: '배경·장소', en: 'Place', hint: '배경과 장소 (예: 교실, 비 오는 골목, 왕궁, 흰 배경)' },
-  { key: 'costume', ko: '의상', en: 'Costume', hint: '옷차림 (예: 교복, 한복, 갑옷, 정장)' },
-  { key: 'props', ko: '소품', en: 'Props', hint: '눈에 띄는 물건 (예: 검, 우산, 스마트폰)' },
-  { key: 'lighting', ko: '조명·색감', en: 'Light & color', hint: '빛과 색 분위기 (예: 역광, 네온, 노을, 파스텔)' },
+  { key: 'medium', ko: '매체', en: 'Medium', max: 2, hint: '이 그림을 레퍼런스로 쓰기 좋은 매체 (한 장짜리 일러스트도 그림체·연출이 가장 가까운 매체로)' },
+  ...TAX.FACETS.map(f => ({ key: f.key, ko: f.ko, en: f.en, max: f.max, open: !!f.open, hint: f.hint })),
 ];
-const FACET_MAX = { medium: 2 }; // 나머지 분야는 4개까지
+const RATING_KEYS = TAX.RATINGS.map(r => r[0]);
+const valueKeys = f => TAX.values(f).map(v => v[0]);
 
 /* ---------- 링크 읽기 ---------- */
 function youtubeId(url) {
@@ -149,19 +146,24 @@ async function readLink(url, fetchFn = fetch) {
 function schema(genreKeys, audKeys = [], mediaKeys = []) {
   const str = { type: 'string' };
   const strs = { type: 'array', items: str };
+  const keysOf = keys => ({ type: 'array', items: { type: 'string', enum: keys } });
   const facets = {
     type: 'object', additionalProperties: false,
     required: FACETS.map(f => f.key),
-    properties: Object.fromEntries(FACETS.map(f => [f.key, f.key === 'medium' && mediaKeys.length ? { type: 'array', items: { type: 'string', enum: mediaKeys } } : strs])),
+    properties: Object.fromEntries(FACETS.map(f => [f.key, f.key === 'medium' ? (mediaKeys.length ? keysOf(mediaKeys) : strs) : keysOf(valueKeys(TAX.facetOf(f.key)))])),
   };
+  const openKeys = FACETS.filter(f => f.open).map(f => f.key);
+  const free = { type: 'object', additionalProperties: false, required: openKeys, properties: Object.fromEntries(openKeys.map(k => [k, strs])) };
   return {
     type: 'object', additionalProperties: false,
-    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'facets', 'style', 'mood', 'directing', 'tags'],
+    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'rating', 'facets', 'free', 'style', 'mood', 'directing', 'tags'],
     properties: {
       title: str,
-      genres: { type: 'array', items: { type: 'string', enum: genreKeys } },
+      genres: keysOf(genreKeys),
       ...(audKeys.length ? { audience: { type: 'string', enum: ['', ...audKeys] } } : {}),
+      rating: { type: 'string', enum: RATING_KEYS },
       facets,
+      free,
       style: {
         type: 'object', additionalProperties: false,
         required: ['summary', 'line', 'color', 'shading', 'prompt'],
@@ -181,14 +183,17 @@ function systemPrompt(genres, audiences = [], media = []) {
     '모든 글은 한국어로 짧게 쓴다. 단, style.prompt 만 그림 AI에 넣을 영어 낱말 묶음(쉼표로 구분, 15단어 안팎)으로 쓴다.',
     '- title: 이 레퍼런스를 부를 짧은 이름 (원래 제목을 그대로 베끼지 말고 무엇인지 알 수 있게)',
     '- genres: 아래 장르 중 가장 어울리는 1~3개를 어울리는 순서대로 (그림만으로 알 수 없으면 빈 배열). 조금이라도 닮은 장르를 다 넣지 않는다',
-    ...(audiences.length ? ['- audience: 그림체와 내용으로 보아 어울리는 독자층 하나 (판단하기 어려우면 빈 글자)'] : []),
-    '- facets: 분야별로 따로 나눈다. 나중에 "이 자세만", "이 배경만"처럼 꺼내 쓰므로 그림에 실제로 보이는 것만, 분야마다 짧은 낱말 0~4개 (없으면 빈 배열)',
-    ...FACETS.map(f => `  ${f.key}: ${f.hint}`),
+    ...(audiences.length ? ['- audience: 그림체와 내용으로 보아 어울리는 독자층을 꼭 하나 고른다. 정말 판단할 수 없을 때만 빈 글자'] : []),
+    `- rating: 노출·폭력·공포 정도로 본 등급 ${RATING_KEYS.join(' ')} 중 하나`,
+    '- facets: 분야별로 따로 나눈다. 나중에 "이 자세만", "이 배경만"처럼 꺼내 쓰므로 그림에 실제로 보이는 것만, 아래 분야별 값 키로만 답한다. 분야마다 (최대 개수)를 넘기지 않는다. 안 보이면 빈 배열',
+    ...(media.length ? [`  medium(최대 2, ${FACETS[0].hint}): ${media.map(m => m.key).join(' ')}`] : []),
+    ...TAX.FACETS.map(f => `  ${f.key}(최대 ${f.max}, ${f.hint}): ${TAX.values(f).map(v => `${v[0]}=${v[1]}`).join(' ')}`),
+    `  샷 크기·앵글·방향은 camera 에서 각각 하나만`,
+    `- free: ${FACETS.filter(f => f.open).map(f => f.key).join('·')} 에서 위 목록에 꼭 없는 것만 짧은 한국어 낱말 (목록에 있으면 facets 에)`,
     '- style: summary 한 줄 요약, line 선, color 색, shading 명암·질감, prompt 영어 그림체 낱말',
     '- mood: 분위기 낱말 2~4개',
     '- directing: 웹툰 연출에 쓸 만한 기법 0~3개 (name 기법 이름, how 어떻게 쓰나 한 줄). 구도·샷 크기·앵글·빛·칸 리듬 등',
-    '- tags: 찾기용 낱말 3~6개. 그림체 종류가 아래에 해당하면 그 이름을 맨 앞에 꼭 넣는다',
-    '  그림체 종류: SD(2~3등신, 머리 크고 팔다리 짧음), 치비, 낙서체(대충 그린 듯한 선), 병맛 그림체, 실사체, 반실사, 미소녀·미소년 그림체, 극화체, 셀화(애니풍), 수채화풍, 픽셀아트, 3D 렌더, 미니멀(단순한 도형)',
+    '- tags: 찾기용 낱말 3~6개. facets.style 에 고른 그림체가 있으면 그 이름을 맨 앞에 (SD 는 2~3등신, 머리 크고 팔다리 짧은 그림)',
     '그림이 없으면 제목과 설명만으로 판단하고, 알 수 없는 칸은 빈 글자로 둔다. 작가·작품 이름을 지어내지 않는다.',
     '',
     '장르:',
@@ -212,15 +217,25 @@ function userContent(link) {
 
 // Claude 답을 다시 확인한다 (장르는 아는 것만, 글자는 다듬기)
 const GENRE_MAX = 3; // 장르는 가장 어울리는 것 몇 개만 (많으면 장르로 거를 때 쓸모가 없다)
-function normFacets(f, mediaKeys = []) {
+// 값 키 → 한국어 이름 (보관함 형식). 모르는 키는 버리고, 하나만 고르는 묶음(샷 크기 등)·최대 개수를 지킨다.
+// 목록 밖 낱말(free)은 열린 분야(place·costume·props)에만, 자리가 남을 때. 빈 분야는 적지 않는다
+const FREE_LEN = 20;
+function normFacets(f, mediaKeys = [], free = {}) {
   const s = v => (typeof v === 'string' ? v.trim() : '');
   const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
-  const src = f && typeof f === 'object' ? f : {};
-  return Object.fromEntries(FACETS.map(({ key }) => {
-    let v = list(src[key]);
-    if (key === 'medium' && mediaKeys.length) v = v.filter(k => mediaKeys.includes(k));
-    return [key, v.slice(0, FACET_MAX[key] || 4)];
-  }));
+  const src = f && typeof f === 'object' ? f : {}, fr = free && typeof free === 'object' ? free : {};
+  const out = {};
+  for (const fc of FACETS) {
+    let v;
+    if (fc.key === 'medium') v = list(src.medium).filter(k => !mediaKeys.length || mediaKeys.includes(k)).slice(0, fc.max);
+    else {
+      const tf = TAX.facetOf(fc.key), ok = new Set(valueKeys(tf));
+      v = TAX.limitGroups(tf, list(src[fc.key]).filter(k => ok.has(k))).slice(0, fc.max).map(k => TAX.valueOf(fc.key, k)[1]);
+      if (fc.open) v = [...new Set([...v, ...list(fr[fc.key]).map(w => w.slice(0, FREE_LEN))])].slice(0, fc.max);
+    }
+    if (v.length) out[fc.key] = v;
+  }
+  return out;
 }
 function normalize(raw, genreKeys, audKeys = [], mediaKeys = []) {
   const s = v => (typeof v === 'string' ? v.trim() : '');
@@ -230,7 +245,8 @@ function normalize(raw, genreKeys, audKeys = [], mediaKeys = []) {
     title: s(raw && raw.title),
     genres: list(raw && raw.genres).filter(k => genreKeys.includes(k)).slice(0, GENRE_MAX),
     audience: audKeys.includes(s(raw && raw.audience)) ? s(raw.audience) : '',
-    facets: normFacets(raw && raw.facets, mediaKeys),
+    rating: RATING_KEYS.includes(s(raw && raw.rating)) ? s(raw.rating) : 'all',
+    facets: normFacets(raw && raw.facets, mediaKeys, raw && raw.free),
     style: { summary: s(st.summary), line: s(st.line), color: s(st.color), shading: s(st.shading), prompt: s(st.prompt) },
     mood: list(raw && raw.mood),
     directing: (Array.isArray(raw && raw.directing) ? raw.directing : [])
@@ -356,19 +372,28 @@ function setThumb(id, thumb, file = LIBRARY) {
   return items;
 }
 
-// 이미 모은 링크를 다시 분류해 분야(facets)를 채운다. 사람이 고친 이름·장르·그림체 글은 그대로 두고 비어 있던 것만 채운다
+// 다시 분류할 수 있나: 링크이거나, 미리보기를 남긴 내 그림 파일 (예전 내 그림 파일은 그림이 없어 못 한다)
+const canRefacet = (item, thumbs = THUMBS) => /^https?:\/\//i.test(item.url || '') || (item.kind === 'file' && !!item.thumb && !!readThumb(item.id, thumbs));
+// 이미 모은 것을 다시 분류해 분야(facets)·등급을 채운다. 사람이 고친 이름·장르·그림체 글은 그대로 두고 비어 있던 것만 채운다
 async function refacet(item, opts = {}) {
-  if (!/^https?:\/\//i.test(item.url || '')) throw new Error('내 그림 파일은 그림을 저장하지 않아 다시 분류할 수 없어요');
-  const fresh = item.kind === 'page' && Array.isArray(item.images) && item.images.length
-    ? await collectGroup({ url: item.url, title: item.title, images: item.images }, opts)
-    : await collect(item.url, opts);
+  let fresh;
+  if (/^https?:\/\//i.test(item.url || '')) {
+    fresh = item.kind === 'page' && Array.isArray(item.images) && item.images.length
+      ? await collectGroup({ url: item.url, title: item.title, images: item.images }, opts)
+      : await collect(item.url, opts);
+  } else {
+    const buf = item.kind === 'file' && item.thumb ? readThumb(item.id, opts.thumbs) : null;
+    if (!buf) throw new Error('이 내 그림 파일은 미리보기가 없어 다시 분류할 수 없어요');
+    fresh = await classify({ url: item.url, kind: 'file', title: item.title, description: '', imagesData: [{ media_type: 'image/jpeg', data: buf.toString('base64') }] }, opts);
+  }
   return {
     ...item,
     facets: fresh.facets,
+    rating: item.rating || fresh.rating,
     audience: item.audience || fresh.audience,
     genres: item.genres && item.genres.length ? item.genres : fresh.genres,
-    image: item.image || fresh.image,
+    image: item.image || fresh.image || '',
   };
 }
 
-module.exports = { FACETS, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+module.exports = { FACETS, RATING_KEYS, canRefacet, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

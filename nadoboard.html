@@ -137,7 +137,9 @@ dialog h3{margin:0 0 12px;font-size:16px}
 .nado-adv input{width:100%;margin-top:6px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
-#syn-dlg{width:min(760px,94vw);max-height:92vh;overflow:auto}
+#syn-dlg{width:min(900px,96vw);min-width:min(420px,96vw);max-width:98vw;max-height:94vh;overflow:auto;resize:both}
+#syn-text{min-height:160px;max-height:80vh;resize:vertical}
+.syn-text-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .syn-desc{font-size:13px;color:var(--muted);margin:-4px 0 12px}
 .syn-first{font-size:14px;font-weight:700;color:var(--accent);margin:-2px 0 8px}
 #fb-dlg{width:min(520px,94vw)}
@@ -350,7 +352,7 @@ body.drawing{overflow:hidden}
   <p class="syn-desc" data-i18n="syn.desc"></p>
   <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
   <div id="syn-media" class="chips"></div>
-  <div class="syn-label" data-i18n="set.synopsis"></div>
+  <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
   <div id="syn-genres" class="chips"></div>
@@ -684,6 +686,8 @@ const I18N = {
     'ai.err.noAuth': '나도 AI 로그인이 필요해요. 설정에서 다시 로그인해 주세요', 'ai.err.badCode': '코드가 맞지 않거나 시간이 지났어요. 다시 받아 주세요',
     'ai.err.noPlan': '요금제가 필요해요', 'ai.err.noCredits': '크레딧이 모자라요. 충전하거나 다음 달을 기다려 주세요', 'ai.err.noModel': '지금 요금제로는 이 모델을 쓸 수 없어요', 'ai.err.tooBig': '요청이 너무 커요. 내용을 줄여 주세요',
     'btn.dlgX': '닫기', 'tip.dlgX': '닫기 (Esc)\n이 창을 닫아요. 키보드 Esc를 눌러도 같아요.',
+    'btn.synBig': '⤢ 크게 보기', 'btn.synSmall': '⤡ 작게 보기',
+    'tip.synBig': '시놉시스 칸 크기\n누르면 시놉시스 칸을 크게 펼치고, 다시 누르면 줄여요. 칸 오른쪽 아래 모서리를 끌어도 크기를 바꿀 수 있고, 고른 크기는 기억해요.',
     'prefs.theme': '화면 테마', 'prefs.theme.desc': '눈이 편한 차분한 색이에요. 밝게·어둡게를 고르거나, 컴퓨터 설정을 따라가요.', 'tip.theme': '화면 테마\n밝은 화면과 어두운 화면 중에서 골라요. "컴퓨터 설정 따라가기"면 운영체제의 밝기 설정을 따라가요. 그리기·펜·말풍선 화면도 같은 테마가 돼요.',
     'theme.system': '컴퓨터 설정 따라가기', 'theme.light': '밝게', 'theme.dark': '어둡게',
     'prefs.lang': '화면 언어', 'prefs.lang.desc': '저장하는 파일의 칸 이름도 이 언어로 써요. 읽을 때는 두 언어 모두 읽어요.',
@@ -971,6 +975,8 @@ const I18N = {
     'ai.err.noAuth': 'You need to log in to Nado AI. Please log in again in Settings', 'ai.err.badCode': 'The code is wrong or expired. Please get a new one',
     'ai.err.noPlan': 'A plan is required', 'ai.err.noCredits': 'Not enough credits. Top up or wait for next month', 'ai.err.noModel': 'Your plan cannot use this model', 'ai.err.tooBig': 'The request is too big. Please shorten it',
     'btn.dlgX': 'Close', 'tip.dlgX': 'Close (Esc)\nCloses this window. Pressing Esc does the same.',
+    'btn.synBig': '⤢ Enlarge', 'btn.synSmall': '⤡ Shrink',
+    'tip.synBig': 'Synopsis box size\nPress to make the synopsis box large, press again to shrink it. You can also drag the bottom-right corner of the box, and the size you choose is remembered.',
     'prefs.theme': 'Screen theme', 'prefs.theme.desc': 'Calm colors that are easy on the eyes. Choose light or dark, or follow your computer\'s setting.', 'tip.theme': 'Screen theme\nChoose a light or dark screen. "Follow computer setting" follows your operating system\'s brightness setting. The drawing, pen and balloon screens use the same theme.',
     'theme.system': 'Follow computer setting', 'theme.light': 'Light', 'theme.dark': 'Dark',
     'prefs.lang': 'Screen language', 'prefs.lang.desc': 'Section names in saved files are also written in this language. Both languages are read when opening.',
@@ -2940,6 +2946,7 @@ function renderSynMedia() {
 function applyMedium() { render(); } // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
 function renderSynDialog() {
   $('#syn-text').value = setting.synopsis;
+  requestAnimationFrame(fitSynText);
   if (!synGenres.length && setting.taste?.genres.length) synGenres = [...setting.taste.genres];
   if (!synAudience && setting.taste?.audience) synAudience = setting.taste.audience;
   renderSynMedia();
@@ -3645,7 +3652,25 @@ $('#b-syn').onclick = () => openSyn(false);
 // 방향 1: 나도보드는 무조건 시놉시스부터. 시놉시스가 빈 새 작품이면 시놉시스 창을 먼저 연다
 function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
-$('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
+$('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); fitSynText(); });
+// 시놉시스 칸 크기: 고른 높이(prefs.synH)가 있으면 그 높이, 없으면 글에 맞춰 화면 절반까지 저절로
+const SYN_MIN = 160;
+let synAutoH = 0;
+const synIsBig = () => (prefs.synH || 0) > innerHeight * 0.5; // 크게 = 화면 절반보다 크게 고른 것
+function fitSynText() {
+  const ta = $('#syn-text'), b = $('#b-syn-big');
+  if (prefs.synH) ta.style.height = Math.max(SYN_MIN, prefs.synH) + 'px';
+  else { ta.style.height = 'auto'; synAutoH = Math.min(Math.max(SYN_MIN, ta.scrollHeight + 4), Math.round(innerHeight * 0.5)); ta.style.height = synAutoH + 'px'; }
+  if (b) b.textContent = t(synIsBig() ? 'btn.synSmall' : 'btn.synBig');
+}
+$('#syn-text').addEventListener('pointerup', e => { // 모서리를 끌어 바꾼 크기를 기억
+  const h = Math.round(e.currentTarget.offsetHeight);
+  if (h && Math.abs(h - (prefs.synH || synAutoH)) > 4) { prefs.synH = h; savePrefs(); fitSynText(); }
+});
+$('#b-syn-big').onclick = () => {
+  const big = synIsBig();
+  prefs.synH = big ? 0 : Math.round(innerHeight * 0.6); savePrefs(); fitSynText();
+};
 $('#syn-structure').onchange = renderBeats;
 $('#syn-audience').onchange = e => { synAudience = e.target.value; syncTaste(); };
 // 트리 방식

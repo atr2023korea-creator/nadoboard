@@ -2329,6 +2329,16 @@ const AUDIENCES = {
     guide: '여성: 어른의 연애와 일·가족·자아 같은 현실 문제. 섬세한 감정선, 절제된 연출, 대사 사이의 침묵과 일상 공간.',
   },
 };
+// 매체: 무엇으로 만드는 작품인가 (장르·독자층과 따로). 레퍼런스 보관함의 facets.medium 도 이 키를 쓴다
+const MEDIA = {
+  webtoon: { name: { ko: '웹툰', en: 'Webtoon' }, tip: { ko: '세로 스크롤로 읽는 디지털 만화', en: 'Digital comics read by vertical scrolling' } },
+  comic: { name: { ko: '출판 만화', en: 'Print comic' }, tip: { ko: '페이지를 넘겨 읽는 칸 나눈 만화 (망가·코믹스)', en: 'Paged comics with panels (manga, comics)' } },
+  anime: { name: { ko: '애니메이션', en: 'Animation' }, tip: { ko: '그림으로 움직이는 영상 (셀·2D·3D 애니)', en: 'Moving pictures made from drawings (cel, 2D, 3D)' } },
+  live: { name: { ko: '실사 영상', en: 'Live action' }, tip: { ko: '배우와 카메라로 찍은 영화·드라마', en: 'Films and dramas shot with actors and cameras' } },
+  shortform: { name: { ko: '숏폼', en: 'Short-form' }, tip: { ko: '1분 안팎의 세로 영상 (쇼츠·릴스·틱톡)', en: 'Vertical videos of about a minute (Shorts, Reels, TikTok)' } },
+  illust: { name: { ko: '일러스트', en: 'Illustration' }, tip: { ko: '한 장으로 완성되는 그림 (표지, 포스터, 팬아트)', en: 'A single finished picture (cover, poster, fan art)' } },
+  game: { name: { ko: '게임', en: 'Game' }, tip: { ko: '게임 화면·캐릭터·배경 아트', en: 'Game screens, characters and background art' } },
+};
 let synAudience = '';
 const audienceText = () => { const a = AUDIENCES[synAudience]; return a ? `\n## 독자층: ${a.name.ko}\n${a.guide}\n` : ''; };
 let synGenres = [];

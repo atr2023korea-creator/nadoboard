@@ -83,6 +83,32 @@ const ANSWER = {
   const item = await lib.collect('https://ex.com/p/1', { client: fakeClient(ANSWER), genres, now: new Date('2026-11-29T00:00:00Z'), fetch: fakeFetch({ 'https://ex.com/p/1': { type: 'text/html', body: PAGE } }) });
   ok(item.url === 'https://ex.com/p/1' && item.title === '네온 비 골목' && item.added === '2026-11-29' && item.id && !('imageData' in item), '보관함 항목: 그림 데이터는 저장하지 않고 주소만 남긴다');
 
+  /* 분야(facets): 매체는 편집기 MEDIA 키 안에서, 나머지는 분야마다 짧은 낱말 */
+  const media = lib.loadMedia();
+  ok(['webtoon', 'anime', 'live', 'shortform'].every(k => media.some(m => m.key === k)), '매체 목록을 nadoboard.html 의 MEDIA 에서 읽는다');
+  const fsch = req.output_config.format.schema.properties.facets;
+  ok(fsch && JSON.stringify(fsch.required) === JSON.stringify(lib.FACETS.map(f => f.key)) && JSON.stringify(fsch.properties.medium.items.enum) === JSON.stringify(media.map(m => m.key)), '분야를 구조화된 답으로 받고, 매체는 MEDIA 키 안에서만');
+  ok(/자세/.test(req.system[0].text) && /매체:/.test(req.system[0].text), '분야 설명과 매체 목록은 캐시되는 고정 부분에');
+  const fa = await lib.classify(page, { client: fakeClient({ ...ANSWER, facets: { medium: ['webtoon', 'tv', 'anime', 'illust'], pose: ['달리기', '달리기', ' 뒤돌아봄 ', '점프', '앉음', '누움'], place: [] } }), genres });
+  ok(fa.facets.medium.join() === 'webtoon,anime' && fa.facets.pose.join() === '달리기,뒤돌아봄,점프,앉음' && Array.isArray(fa.facets.lighting) && !fa.facets.lighting.length, '분야 다듬기: 모르는 매체 빼고 매체 2개·나머지 4개까지, 겹친 낱말 빼기');
+  ok(c.facets && Object.keys(c.facets).length === lib.FACETS.length, '분야를 안 주어도 빈 분야로 채운다');
+
+  /* 다시 분류: 사람이 고친 것은 두고 분야만 채운다 */
+  const old = { ...item, title: '내가 고친 이름', genres: ['romance'], facets: undefined };
+  const re = await lib.refacet(old, { client: fakeClient({ ...ANSWER, facets: { medium: ['webtoon'], pose: ['달리기'] } }), genres, fetch: fakeFetch({ 'https://ex.com/p/1': { type: 'text/html', body: PAGE } }) });
+  ok(re.title === '내가 고친 이름' && re.genres.join() === 'romance' && re.facets.medium.join() === 'webtoon' && re.facets.pose.join() === '달리기', '다시 분류: 이름·장르는 그대로, 분야만 채운다');
+  let reErr = '';
+  try { await lib.refacet({ url: '내 파일: a.png' }, { client: fakeClient(ANSWER), genres }); } catch (e) { reErr = e.message; }
+  ok(/다시 분류할 수 없어요/.test(reErr), '내 그림 파일은 다시 분류할 수 없다고 알린다');
+
+  /* 작은 미리보기 그림 */
+  const tdir = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-thumb-'));
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]).toString('base64');
+  ok(lib.saveThumb('abc1', jpg, tdir) === 'thumbs/abc1.jpg' && lib.readThumb('abc1', tdir).length === 44, '미리보기는 thumbs/<id>.jpg 로 저장하고 다시 읽는다');
+  const bad = [];
+  for (const [id, data] of [['../x', jpg], ['abc2', PNG.toString('base64')], ['abc3', Buffer.alloc(400 * 1024, 0xff).toString('base64')]]) { try { lib.saveThumb(id, data, tdir); } catch (e) { bad.push(e.message); } }
+  ok(bad.length === 3 && !lib.readThumb('../x', tdir), '미리보기: 이상한 이름, JPEG 아닌 것, 너무 큰 것은 거절');
+
   /* 보관함 */
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-refs-'));
   const file = path.join(tmp, 'library.json');

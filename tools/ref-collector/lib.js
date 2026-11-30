@@ -7,7 +7,11 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
-const LIBRARY = path.join(ROOT, 'refs', 'library.json');
+// 보관함 폴더: 기본은 저장소의 refs/ (NADO_REFS_DIR 로 바꿀 수 있음). 미리보기 그림은 refs/thumbs/
+const REFS_DIR = process.env.NADO_REFS_DIR || path.join(ROOT, 'refs');
+const LIBRARY = path.join(REFS_DIR, 'library.json');
+const THUMBS = path.join(REFS_DIR, 'thumbs');
+const THUMB_MAX = 300 * 1024;
 const MODEL = 'claude-opus-5-5';
 const MAX_PAGE = 2 * 1024 * 1024;
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -19,12 +23,28 @@ function loadKnowledge(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'),
   const end = html.indexOf('let synGenres');
   if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 GENRES 를 찾지 못했어요');
   const ctx = { prefs: { lang: 'ko' } };
-  vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES; this.A = typeof AUDIENCES === "undefined" ? {} : AUDIENCES;', ctx);
+  vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES; this.A = typeof AUDIENCES === "undefined" ? {} : AUDIENCES; this.M = typeof MEDIA === "undefined" ? {} : MEDIA;', ctx);
   const pick = o => Object.entries(o).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
-  return { genres: pick(ctx.G), audiences: pick(ctx.A) };
+  return { genres: pick(ctx.G), audiences: pick(ctx.A), media: pick(ctx.M), facets: FACETS };
 }
 const loadGenres = html => loadKnowledge(html).genres;
 const loadAudiences = html => loadKnowledge(html).audiences;
+const loadMedia = html => loadKnowledge(html).media;
+
+/* ---------- 분야(facets): 한 레퍼런스를 분야별로 따로 나눠 상황에 맞게 꺼내 쓴다 ----------
+  medium 은 MEDIA 키(고른 것만), 나머지는 짧은 한국어 낱말. 장르(genres)·독자층(audience)은 따로 둔다 */
+const FACETS = [
+  { key: 'medium', ko: '매체', en: 'Medium', hint: '아래 매체 키 중 이 그림이 속한 것 1~2개' },
+  { key: 'style', ko: '그림체', en: 'Art style', hint: '그림체 종류 이름 (SD, 치비, 낙서체, 실사체, 반실사, 극화체, 셀화, 수채화풍, 픽셀아트, 3D 렌더, 미니멀 등)' },
+  { key: 'pose', ko: '자세', en: 'Pose', hint: '인물의 자세·동작 (예: 엎드림, 달리기, 뒤돌아봄, 칼을 듦)' },
+  { key: 'expression', ko: '표정', en: 'Expression', hint: '얼굴 표정·감정 표현 (예: 울음, 비웃음, 놀람)' },
+  { key: 'camera', ko: '구도·카메라', en: 'Shot & camera', hint: '샷 크기·앵글·구도 (예: 클로즈업, 로우 앵글, 전신, 대각선 구도)' },
+  { key: 'place', ko: '배경·장소', en: 'Place', hint: '배경과 장소 (예: 교실, 비 오는 골목, 왕궁, 흰 배경)' },
+  { key: 'costume', ko: '의상', en: 'Costume', hint: '옷차림 (예: 교복, 한복, 갑옷, 정장)' },
+  { key: 'props', ko: '소품', en: 'Props', hint: '눈에 띄는 물건 (예: 검, 우산, 스마트폰)' },
+  { key: 'lighting', ko: '조명·색감', en: 'Light & color', hint: '빛과 색 분위기 (예: 역광, 네온, 노을, 파스텔)' },
+];
+const FACET_MAX = { medium: 2 }; // 나머지 분야는 4개까지
 
 /* ---------- 링크 읽기 ---------- */
 function youtubeId(url) {
@@ -117,16 +137,22 @@ async function readLink(url, fetchFn = fetch) {
 }
 
 /* ---------- Claude 에게 분류 맡기기 ---------- */
-function schema(genreKeys, audKeys = []) {
+function schema(genreKeys, audKeys = [], mediaKeys = []) {
   const str = { type: 'string' };
   const strs = { type: 'array', items: str };
+  const facets = {
+    type: 'object', additionalProperties: false,
+    required: FACETS.map(f => f.key),
+    properties: Object.fromEntries(FACETS.map(f => [f.key, f.key === 'medium' && mediaKeys.length ? { type: 'array', items: { type: 'string', enum: mediaKeys } } : strs])),
+  };
   return {
     type: 'object', additionalProperties: false,
-    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'style', 'mood', 'directing', 'tags'],
+    required: ['title', 'genres', ...(audKeys.length ? ['audience'] : []), 'facets', 'style', 'mood', 'directing', 'tags'],
     properties: {
       title: str,
       genres: { type: 'array', items: { type: 'string', enum: genreKeys } },
       ...(audKeys.length ? { audience: { type: 'string', enum: ['', ...audKeys] } } : {}),
+      facets,
       style: {
         type: 'object', additionalProperties: false,
         required: ['summary', 'line', 'color', 'shading', 'prompt'],
@@ -140,13 +166,15 @@ function schema(genreKeys, audKeys = []) {
 }
 
 // 시스템 프롬프트는 장르 목록만 바뀌므로 고정된 순서로 두어 캐시가 되게 한다 (철칙 3)
-function systemPrompt(genres, audiences = []) {
+function systemPrompt(genres, audiences = [], media = []) {
   return [
     '너는 웹툰 편집기 "나도보드"의 레퍼런스 분류가다. 링크(그림·영상·페이지) 하나를 보고 웹툰 작가가 참고할 점을 분류한다.',
     '모든 글은 한국어로 짧게 쓴다. 단, style.prompt 만 그림 AI에 넣을 영어 낱말 묶음(쉼표로 구분, 15단어 안팎)으로 쓴다.',
     '- title: 이 레퍼런스를 부를 짧은 이름 (원래 제목을 그대로 베끼지 말고 무엇인지 알 수 있게)',
     '- genres: 아래 장르 중 가장 어울리는 1~3개를 어울리는 순서대로 (그림만으로 알 수 없으면 빈 배열). 조금이라도 닮은 장르를 다 넣지 않는다',
     ...(audiences.length ? ['- audience: 그림체와 내용으로 보아 어울리는 독자층 하나 (판단하기 어려우면 빈 글자)'] : []),
+    '- facets: 분야별로 따로 나눈다. 나중에 "이 자세만", "이 배경만"처럼 꺼내 쓰므로 그림에 실제로 보이는 것만, 분야마다 짧은 낱말 0~4개 (없으면 빈 배열)',
+    ...FACETS.map(f => `  ${f.key}: ${f.hint}`),
     '- style: summary 한 줄 요약, line 선, color 색, shading 명암·질감, prompt 영어 그림체 낱말',
     '- mood: 분위기 낱말 2~4개',
     '- directing: 웹툰 연출에 쓸 만한 기법 0~3개 (name 기법 이름, how 어떻게 쓰나 한 줄). 구도·샷 크기·앵글·빛·칸 리듬 등',
@@ -157,6 +185,7 @@ function systemPrompt(genres, audiences = []) {
     '장르:',
     ...genres.map(g => `- ${g.key}: ${g.ko} — ${g.tip}`),
     ...(audiences.length ? ['', '독자층:', ...audiences.map(a => `- ${a.key}: ${a.ko} — ${a.tip}`)] : []),
+    ...(media.length ? ['', '매체:', ...media.map(m => `- ${m.key}: ${m.ko} — ${m.tip}`)] : []),
   ].join('\n');
 }
 
@@ -174,7 +203,17 @@ function userContent(link) {
 
 // Claude 답을 다시 확인한다 (장르는 아는 것만, 글자는 다듬기)
 const GENRE_MAX = 3; // 장르는 가장 어울리는 것 몇 개만 (많으면 장르로 거를 때 쓸모가 없다)
-function normalize(raw, genreKeys, audKeys = []) {
+function normFacets(f, mediaKeys = []) {
+  const s = v => (typeof v === 'string' ? v.trim() : '');
+  const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
+  const src = f && typeof f === 'object' ? f : {};
+  return Object.fromEntries(FACETS.map(({ key }) => {
+    let v = list(src[key]);
+    if (key === 'medium' && mediaKeys.length) v = v.filter(k => mediaKeys.includes(k));
+    return [key, v.slice(0, FACET_MAX[key] || 4)];
+  }));
+}
+function normalize(raw, genreKeys, audKeys = [], mediaKeys = []) {
   const s = v => (typeof v === 'string' ? v.trim() : '');
   const list = v => (Array.isArray(v) ? [...new Set(v.map(s).filter(Boolean))] : []);
   const st = raw && typeof raw.style === 'object' && raw.style ? raw.style : {};
@@ -182,6 +221,7 @@ function normalize(raw, genreKeys, audKeys = []) {
     title: s(raw && raw.title),
     genres: list(raw && raw.genres).filter(k => genreKeys.includes(k)).slice(0, GENRE_MAX),
     audience: audKeys.includes(s(raw && raw.audience)) ? s(raw.audience) : '',
+    facets: normFacets(raw && raw.facets, mediaKeys),
     style: { summary: s(st.summary), line: s(st.line), color: s(st.color), shading: s(st.shading), prompt: s(st.prompt) },
     mood: list(raw && raw.mood),
     directing: (Array.isArray(raw && raw.directing) ? raw.directing : [])
@@ -196,15 +236,15 @@ function makeClient() {
   return new Anthropic();
 }
 
-async function classify(link, { client = makeClient(), genres = loadGenres(), audiences = loadAudiences(), model = MODEL } = {}) {
-  const keys = genres.map(g => g.key), akeys = audiences.map(a => a.key);
+async function classify(link, { client = makeClient(), genres = loadGenres(), audiences = loadAudiences(), media = loadMedia(), model = MODEL } = {}) {
+  const keys = genres.map(g => g.key), akeys = audiences.map(a => a.key), mkeys = media.map(m => m.key);
   const res = await client.beta.messages.create({
     model,
     max_tokens: 4000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(keys, akeys) } },
-    system: [{ type: 'text', text: systemPrompt(genres, audiences), cache_control: { type: 'ephemeral' } }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: schema(keys, akeys, mkeys) } },
+    system: [{ type: 'text', text: systemPrompt(genres, audiences, media), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: userContent(link) }],
   });
   if (res.stop_reason === 'refusal') throw new Error('Claude가 이 링크는 분류하지 않았어요');
@@ -212,7 +252,7 @@ async function classify(link, { client = makeClient(), genres = loadGenres(), au
   const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
   let raw;
   try { raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('Claude 답을 읽지 못했어요'); }
-  return normalize(raw, keys, akeys);
+  return normalize(raw, keys, akeys, mkeys);
 }
 
 // 링크 → 보관함에 넣을 항목 하나
@@ -279,4 +319,47 @@ function removeItem(id, file = LIBRARY) {
   return items;
 }
 
-module.exports = { loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };
+/* ---------- 작은 미리보기 그림 (편집기 레퍼런스 칸에 보여 줄 것) ----------
+  - 화면이 긴 변 320px JPEG 으로 줄여 보내면 refs/thumbs/<id>.jpg 로 둔다. 원본은 저장하지 않는다.
+  - 저작권: 출처(item.url)와 함께 팀 안에서만 쓴다. 저장소·공개 페이지에 올리지 않는다. */
+const okId = id => /^[a-z0-9]{1,16}$/.test(String(id));
+const thumbPath = id => path.join(THUMBS, `${id}.jpg`);
+function saveThumb(id, base64, dir = THUMBS) {
+  if (!okId(id)) throw new Error('미리보기 이름이 올바르지 않아요');
+  const buf = Buffer.from(String(base64 || ''), 'base64');
+  if (sniff(buf) !== 'image/jpeg') throw new Error('미리보기는 JPEG 그림이어야 해요');
+  if (buf.length > THUMB_MAX) throw new Error('미리보기가 너무 커요');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}.jpg`), buf);
+  return `thumbs/${id}.jpg`;
+}
+function readThumb(id, dir = THUMBS) {
+  if (!okId(id)) return null;
+  try { return fs.readFileSync(path.join(dir, `${id}.jpg`)); } catch { return null; }
+}
+// 보관함 항목 하나에 미리보기 경로를 적는다
+function setThumb(id, thumb, file = LIBRARY) {
+  const items = readLibrary(file);
+  const it = items.find(x => x.id === id);
+  if (!it) return items;
+  it.thumb = thumb;
+  writeLibrary(items, file);
+  return items;
+}
+
+// 이미 모은 링크를 다시 분류해 분야(facets)를 채운다. 사람이 고친 이름·장르·그림체 글은 그대로 두고 비어 있던 것만 채운다
+async function refacet(item, opts = {}) {
+  if (!/^https?:\/\//i.test(item.url || '')) throw new Error('내 그림 파일은 그림을 저장하지 않아 다시 분류할 수 없어요');
+  const fresh = item.kind === 'page' && Array.isArray(item.images) && item.images.length
+    ? await collectGroup({ url: item.url, title: item.title, images: item.images }, opts)
+    : await collect(item.url, opts);
+  return {
+    ...item,
+    facets: fresh.facets,
+    audience: item.audience || fresh.audience,
+    genres: item.genres && item.genres.length ? item.genres : fresh.genres,
+    image: item.image || fresh.image,
+  };
+}
+
+module.exports = { FACETS, REFS_DIR, THUMBS, loadMedia, normFacets, saveThumb, readThumb, setThumb, thumbPath, refacet, loadKnowledge, loadAudiences, collectFiles, GROUP_MAX, sniff, getImage, collectGroup, LIBRARY, MODEL, loadGenres, youtubeId, extractMeta, readLink, schema, systemPrompt, userContent, normalize, classify, collect, idOf, readLibrary, writeLibrary, saveItem, removeItem };

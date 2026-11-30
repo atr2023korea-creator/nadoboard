@@ -12,11 +12,12 @@ const PLANS = {
 // 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
-// 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 기본 모델 Sonnet.
+// 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력) = 공식 1백만 토큰당 $ ÷ 10. 기본 모델 Sonnet.
+// long: 요청(입력 + 캐시 읽기)이 over 토큰을 넘으면 쓰는 단가 (Haiku 5.5)
 const TEXT_MODELS = {
-  sonnet: { id: 'claude-sonnet-5-5', in: 0.3, cacheRead: 0.03, out: 1.5 },
-  haiku: { id: 'claude-haiku-5-5', in: 0.1, cacheRead: 0.01, out: 0.5 },
-  opus: { id: 'claude-opus-5-5', in: 0.5, cacheRead: 0.05, out: 2.5 },
+  sonnet: { id: 'claude-sonnet-5-5', in: 0.2, cacheRead: 0.01, out: 1.0 },
+  haiku: { id: 'claude-haiku-5-5', in: 0.01, cacheRead: 0.001, out: 0.05, long: { over: 100000, in: 0.05, cacheRead: 0.005, out: 0.25 } },
+  opus: { id: 'claude-opus-5-5', in: 0.4, cacheRead: 0.02, out: 2.0 },
 };
 const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000 };
 
@@ -28,11 +29,16 @@ const VIDEO_TIERS = { fast: 12, high: 40 };
 const up = x => Math.max(1, Math.ceil(x - 1e-9));
 // usage: { inputTokens(캐시 읽기 제외), cacheReadTokens, outputTokens }
 function textCost(model, { inputTokens = 0, cacheReadTokens = 0, outputTokens = 0 }) {
-  const m = TEXT_MODELS[model];
+  let m = TEXT_MODELS[model];
+  if (m.long && inputTokens + cacheReadTokens > m.long.over) m = m.long;
   return up((inputTokens * m.in + cacheReadTokens * m.cacheRead + outputTokens * m.out) / 1000);
 }
-// 예약: 입력은 대략 (글자 수 / 2) 토큰, 캐시 없이, 출력은 최대치로 잡는다
-const textHold = (model, inputChars, maxTokens) => textCost(model, { inputTokens: Math.ceil(inputChars / 2), outputTokens: maxTokens });
+// 예약: 입력은 대략 (글자 수 / 2) 토큰, 캐시 없이, 출력은 최대치로 잡는다.
+// 입력 추정이 빗나가도 모자라지 않게 비싼 구간(long)이 있으면 그 단가로 잡는다 (남는 예약은 확정 때 돌려줌)
+function textHold(model, inputChars, maxTokens) {
+  const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars / 2);
+  return up((inputTokens * r.in + maxTokens * r.out) / 1000);
+}
 const imageCost = tier => IMAGE_TIERS[tier];
 
 module.exports = { PLANS, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, VIDEO_TIERS, textCost, textHold, imageCost };

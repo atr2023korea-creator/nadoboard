@@ -177,7 +177,7 @@ setTimeout(async () => {
 
   // 영어
   const lang = $('#s-lang'); lang.value = 'en'; lang.dispatchEvent(new w.Event('change')); await wait(150);
-  ok($('.logo span').textContent === 'NadoWebtoon' && $$('.sec-t').some(e => e.textContent === 'Series') && $('.tabs button').textContent === 'All' && d.documentElement.lang === 'en', '영어 화면');
+  ok($('.logo span').textContent === 'NadoCut Webtoon' && $$('.sec-t').some(e => e.textContent === 'Series') && $('.tabs button').textContent === 'All' && d.documentElement.lang === 'en', '영어 화면');
   lang.value = 'ko'; lang.dispatchEvent(new w.Event('change')); await wait(100);
 
   // 번역 짝 (철칙 2)

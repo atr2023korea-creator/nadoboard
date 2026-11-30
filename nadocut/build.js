@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// 나도컷 묶기: 첫 화면(nadocut/) + 웹툰관(webtoon/)을 배포할 폴더 하나로
+//   node nadocut/build.js            → dist/nadocut/ (index.html, webtoon/…) — 이 폴더를 그대로 정적 호스팅에 올린다
+//   node nadocut/build.js --single 파일.html → 첫 화면 한 파일판 (작품 목록·표지를 안에 넣어 휴대폰에 보내 보기용)
+// 주소: nadocut.com/ = 첫 화면, nadocut.com/webtoon/ = 웹툰관
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const SRC = __dirname, TOON = path.join(ROOT, 'webtoon');
+// 웹툰관에서 올리지 않는 것: 문서·게시 도구·한 파일판
+const SKIP = /\.(md|test\.js)$|^(publish|build-single)\.js$|^\.gitignore$|^나도웹툰\.html$/;
+
+function copyDir(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const d of fs.readdirSync(from, { withFileTypes: true })) {
+    if (SKIP.test(d.name)) continue;
+    const a = path.join(from, d.name), b = path.join(to, d.name);
+    d.isDirectory() ? copyDir(a, b) : fs.copyFileSync(a, b);
+  }
+}
+
+function build(out = path.join(ROOT, 'dist', 'nadocut')) {
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  fs.copyFileSync(path.join(SRC, 'index.html'), path.join(out, 'index.html'));
+  copyDir(TOON, path.join(out, 'webtoon'));
+  return out;
+}
+
+// 한 파일판: 웹툰관의 build-single이 모으는 목록·그림(NADO_PRE)을 첫 화면에 넣고, 아이콘도 안에 넣는다
+function single() {
+  const html = require(path.join(TOON, 'build-single.js')).build();
+  const pre = /<script>window\.NADO_PRE=(.*?);<\/script>/s.exec(html);
+  let page = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
+  const icon = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(TOON, 'icon.svg')).toString('base64');
+  page = page.replace('href="webtoon/icon.svg"', `href="${icon}"`);
+  return page.replace(/<script>(\r?\n)'use strict';/, m => (pre ? `<script>window.NADO_PRE=${pre[1]};</script>\n` : '') + m);
+}
+
+module.exports = { build, single };
+if (require.main === module) {
+  const i = process.argv.indexOf('--single');
+  if (i > 0) {
+    const out = process.argv[i + 1] || path.join(SRC, '나도컷.html');
+    fs.writeFileSync(out, single());
+    console.log('만듦: ' + out);
+  } else console.log('만듦: ' + build());
+}

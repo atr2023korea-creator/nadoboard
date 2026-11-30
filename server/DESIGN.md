@@ -34,7 +34,7 @@
 | 결과물 저장 | **Cloudflare R2** | 내려받기(전송) 요금이 없어 그림·영상 서비스에 유리. |
 | 언어 | **JavaScript(의존성 최소)** | 편집기·커넥터와 같은 언어, 혼자 읽고 고치기 쉬움. 핵심 코드는 웹 표준 `Request → Response`로 써서 Workers와 Node 양쪽에서 그대로 돈다. |
 | 로그인 | **이메일 확인 코드**(+나중에 구글 로그인) | 비밀번호 저장·유출 걱정이 없고, 사용자 대부분이 구글 메일을 씀. |
-| 메일 보내기 | 거래용 메일 서비스(예: Resend) | 무료 구간으로 시작 가능. ← 가입은 사용자에게 묻는다 |
+| 메일 보내기 | 거래용 메일 서비스(예: Resend) | 무료 구간으로 시작 가능. ← 가입은 사용자에게 묻는다. 발신 이름은 "나도컷"(또는 회사명 Atrnova), 발신 주소는 서비스용 주소(예: no-reply@nadocut.com). 개인 이름·개인 메일은 어디에도 쓰지 않는다(철칙 5). |
 | 결제 | **토스페이먼츠 자동결제(빌링)** 후보 | 한국 카드·간편결제, 월 구독 지원. 해외는 나중에 Stripe. ← 사업자·가입은 사용자 결정 |
 | 글 AI | Claude API, 공식 SDK `@anthropic-ai/sdk` | 편집기의 Claude 연동과 같은 결과. 기본 **Sonnet**(`claude-sonnet-5-5`), 가벼운 일은 Haiku, Opus는 studio만(biz 결정: Opus 기본은 원가 약 1.7배). 거절 시 서버쪽 대체(`fallbacks: "default"`, Haiku 제외). |
 | 그림·영상 AI | 공급자 어댑터(`providers/`) 하나씩 추가. 그림 공급사(biz e3d57f6): preview·standard = Seedream 5 Lite, high = Nano Banana 2 | 사용자가 고를 AI가 바뀌어도 요청 형식은 그대로. |

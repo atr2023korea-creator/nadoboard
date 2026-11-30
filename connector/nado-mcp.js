@@ -164,7 +164,7 @@ const TOOLS = {
       if (topic !== 'genres') return text;
       // 장르 문서는 고른 절만 (토큰 최소)
       const parts = text.split(/^(?=### )/m);
-      const heads = parts.slice(1).map(p => p.split('\n')[0].replace(/^### /, ''));
+      const heads = parts.slice(1).map(p => p.split(/\r?\n/)[0].replace(/^### /, '')); // 윈도우 CRLF 줄바꿈도
       const want = (names || []).map(n => String(n).trim()).filter(Boolean);
       // 목차는 이름만 한 줄로 (토큰 최소). 영어 키는 절 제목에 남아 있어 키로 불러도 찾는다
       if (!want.length) return `읽을 장르·구조·독자층을 names 에 넣어 다시 부르세요:\n${heads.map(h => h.replace(/\s*\([\w-]+\)$/, '')).join(', ')}`;

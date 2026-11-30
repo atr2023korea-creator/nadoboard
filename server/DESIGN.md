@@ -64,7 +64,7 @@
 
 - 크레딧 1개 = 원가 약 $0.01. 글 단가는 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다(사용자 결정, biz). 요청마다 소수까지 더한 뒤 올림(최소 1). Haiku는 요청이 10만 토큰을 넘으면 비싼 구간 단가.
 - 글: 모델별 1천 토큰당 입력·캐시 읽기·출력 단가(`TEXT_MODELS`). 예약은 캐시 없이 최대 출력 기준, 확정은 실제 사용량.
-- 그림: 등급별 장당 정액(preview 5 / standard 7 / high 14). 영상: 초당(fast 12 / high 40, 다음 단계).
+- 그림: 등급별 장당 정액(preview 5 / standard 7 / high 14). 영상: 초당 fast 12, creator 이상, 첫 공급사 MAGI-2(Sand AI, 720p). **고급 영상(high, Veo 3.1)은 보류**: MAGI-2와 비슷한데 비싸서, 다음에 고급 영상 요금제를 다시 짠다(사용자 결정 2026-11-30). 요청이 오면 `not_ready`(501).
 - 무료: 가입할 때 체험 크레딧 50을 한 번 준다. 유료: 매달 지급(basic 250 / creator 800 / studio 2700).
 - 이월·추가 구매: creator 1달, studio 2달 이월. 추가 크레딧 pack100·pack500(1년). 차감 순서는 **이월분 → 이번 달 지급분 → 추가 구매분**. 시험판은 잔액 합계만 보고, 묶음별 기한·차감 순서는 D1판(3단계)에서 장부에 묶음 칸을 두어 구현한다.
 - 장부 종류: `trial`(가입 체험), `grant`(구독 지급), `pack`(추가 구매), `hold`, `settle`, `refund`, `adjust`(운영자 조정), `expire`(기한 지남).
@@ -82,12 +82,13 @@
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
 | `POST /v1/ai/image` | `{ requestId, provider, tier?(preview|standard|high), prompt, refs? }` | `{ assetId, url, cost, credits }` |
+| `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(1~10) }` | `{ assetId, url, cost, credits }` (공급사 연결 전·보류 등급은 `not_ready`) |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |
 
 - `task`: `outline`(얼개), `cut-prompt`(컷 그림 프롬프트), `review`(검토), `free`(그 밖). 서버가 작업별 고정 안내문을 **맨 앞에 같은 순서로** 붙여 Claude 프롬프트 캐시를 쓴다 (철칙 3: 토큰 최소). 편집기는 지금처럼 필요한 맥락만 `input`에 담는다.
 - `images`: `[{ type: "image/png", data: "<base64>", what: "러프 콘티…" }]` — 편집기 `cutImages()`가 만드는 목록 그대로.
-- 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422).
+- 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422), `not_ready`(501, 준비 중·보류).
 - 글 흐름(스트리밍)은 2단계: 같은 주소에 `stream: true` → `text/event-stream`으로 조각을 보냄.
 
 ### 편집기 연결 (심화 세션에 요청할 것)

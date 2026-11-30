@@ -34,7 +34,7 @@ setTimeout(async () => {
   run(`doc.scenes[0].cuts[0].scene = '민수가 앉아 있다'; addCut(); render();`);
   const labels = [...w.document.querySelectorAll('#rows tr:not(.scene-row):not(.gen-row)')[0].querySelectorAll('td')].map(td => td.dataset.label);
   ok(labels.join(',') === '장면,연출 의도,대사(효과음),레퍼런스', '카드의 칸마다 이름표 (표 머리 칸 대신): ' + labels.join(','));
-  ok(w.document.querySelectorAll('#rows .row-tools button').length === 8 && w.document.querySelectorAll('#rows .gen-toggle').length === 2, '카드에서도 컷 도구(옮기기·넣기·지우기)와 프롬프트·결과 펼치기');
+  ok(w.document.querySelectorAll('#rows .row-tools button').length === 10 && w.document.querySelectorAll('#rows .gen-toggle').length === 2, '카드에서도 컷 도구(옮기기·넣기·지우기·⋯ 메뉴)와 프롬프트·결과 펼치기');
   const css = [...w.document.querySelectorAll('style')].map(s => s.textContent).join('\n');
   ok(/body\.narrow table[^{]*\{display:block/.test(css) && /body\.narrow thead\{display:none\}/.test(css), '좁은 화면 CSS: 표를 위아래로 쌓고 머리 줄을 숨김');
   ok(run('serialize()').includes('#### 장면\n민수가 앉아 있다'), '보여 주는 방식만 바뀌고 .ndc는 그대로');
@@ -42,7 +42,7 @@ setTimeout(async () => {
   // 2. 헤더 메뉴 접기
   const bar = $('header.bar');
   ok(!bar.classList.contains('menu-open') && $('#b-menu').dataset.tip.startsWith('메뉴\n'), '메뉴 버튼(말풍선 있음), 처음엔 접힘');
-  ok([...w.document.querySelectorAll('header.bar .hm')].map(b => b.id).join(',') === 'b-new,b-open,b-saveas,b-text,b-copy,b-prefs,b-fb', '메뉴 안 항목: 새 화, 열기, 다른 이름으로 저장, 파일 내용 보기, AI용 복사, 설정, 의견 보내기 (저장은 밖에)');
+  ok([...w.document.querySelectorAll('header.bar .hm')].map(b => b.id).join(',') === 'b-open,b-new,b-copy,b-text,b-saveas,b-prefs,b-fb', '메뉴 안 항목: 열기, 새 화, AI용 복사, 파일 내용 보기, 다른 이름으로 저장, 설정, 의견 보내기 (저장은 밖에)');
   $('#b-menu').click();
   ok(bar.classList.contains('menu-open') && $('#b-menu').getAttribute('aria-expanded') === 'true', '메뉴를 누르면 펼쳐짐');
 

@@ -34,7 +34,9 @@ function page(withDb) {
   await wait(200);
   ok(!A.w.document.body.classList.contains('has-refs') && !A.$('#b-reflib-set').classList.contains('need-refs'), 'db가 없어도 [레퍼런스에서 고르기]는 보임 (기본 그림체 견본)');
   A.run(`openRefLib($('#s-style'), [])`);
-  const sm = [...A.w.document.querySelectorAll('#reflib-list .rl-sample')];
+  const sm = [...A.w.document.querySelectorAll('#reflib-list .rl-sample:not(.rl-line)')];
+  const ln = [...A.w.document.querySelectorAll('#reflib-list .rl-line')];
+  ok(ln.length === 25 && ln.every(c => c.querySelector('img').getAttribute('src').startsWith('data:image/webp;base64,') && c.dataset.tip.startsWith('선 느낌 고르기\n') && c.querySelector('.rl-sum').textContent.startsWith('선: ')), '선 느낌 견본 25장 (확대 그림, 누르면 "선: 낱말")');
   ok(sm.length >= 20 && A.$('#reflib-list .rl-head').textContent.startsWith('기본 그림체 견본') && sm.every(c => c.querySelector('img').getAttribute('src').startsWith('data:image/webp;base64,') && c.dataset.tip.startsWith('이 그림체로 (기본 견본)\n')), '기본 그림체 견본: 작은 그림, 말풍선');
   sm[0].click();
   ok(A.run('setting.style').startsWith('SD·치비: Super-deformed chibi style') && !A.$('#reflib-dlg').open, '견본을 누르면 이름 + 그림 AI용 그림체 설명이 그림체 칸에');

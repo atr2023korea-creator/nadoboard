@@ -80,6 +80,18 @@ const png = name => new Blob([name], { type: 'image/png' });
   ok(calls.length === 1 && calls[0].n === 1 && calls[0].input.includes('"민수"') && calls[0].input.length < 300 && !calls[0].input.includes('지연'), 'Claude에게는 그림 한 장과 이름만 (짧은 요청)');
   ok(run('setting.characters[0].look') === '20대 남성, 짧은 검은 머리, 둥근 안경, 회색 후드티', '확인하면 외모 칸에 들어감');
 
+  // 6-1. 시놉시스 창 '등장인물' 단계: 뽑은 캐릭터마다 [🖼 이미지 만들기], 윤곽(외모)만 있고 시트가 없으면 눈에 띄게
+  run(`mergeChars('### 서연\\n- 역할: 조력자\\n- 외모: 20대 여성, 긴 갈색 머리')`);
+  const rows = [...$('#syn-chars').querySelectorAll('.syn-char')];
+  const seo = rows.find(r => r.textContent.includes('서연')), mins = rows.find(r => r.textContent.includes('민수'));
+  const seoBtn = seo?.querySelector('button');
+  ok(rows.length === 3 && seoBtn?.textContent === '🖼 이미지 만들기' && seoBtn.dataset.tip.startsWith('캐릭터 이미지 만들기\n') && seoBtn.classList.contains('primary'), '등장인물 단계에 캐릭터별 [🖼 이미지 만들기] (말풍선, 시트 없으면 강조)');
+  ok(mins.textContent.includes('시트 2장') && !mins.querySelector('button').classList.contains('primary'), '시트가 이미 있으면 장수 표시, 강조 안 함');
+  ok([...w.document.querySelectorAll('#s-chars .char')].find(c => c.querySelector('input').value === '서연').querySelector('.sheetbox-head button.ready')?.textContent === '🖼 캐릭터 이미지 만들기', '카드의 [캐릭터 이미지 만들기]도 윤곽이 나오면 강조');
+  run(`sampleFn = async () => ({ text: 'model sheet of Seoyeon', truncated: false }); __autoAsk = true; navigator.clipboard && (navigator.clipboard.writeText = async () => {});`);
+  seoBtn.click(); await wait(80);
+  ok(!w.document.querySelector('.syn-char .ai-status')?.textContent.includes('오류'), '나도 AI 없이 누르면 프롬프트를 건넴 (오류 없음)');
+
   // 7. 영어 파일
   run(`prefs.lang = 'en'; render();`);
   ok(run('serializeSetting()').includes('- sheet: ![front·side·back]'.replace('front·side·back', '정면·옆·뒤')) && $('#b-sheet').textContent === '🧍 Add character sheet', '영어판: 꼬리표 sheet, 버튼 번역');

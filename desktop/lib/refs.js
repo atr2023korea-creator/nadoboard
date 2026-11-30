@@ -33,11 +33,13 @@ function loadRefs(dir) {
   const list = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
   const items = list.slice(0, MAX_ITEMS).filter(x => x && typeof x === 'object').map(x => {
     const it = { ...x };
-    delete it.thumb;
+    delete it.thumb; delete it.lineThumb;
     const id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.id) ? x.id : '';
     if (id) {
       const f = path.join(dir, 'thumbs', id + '.jpg');
       try { const s = fs.statSync(f); if (s.isFile() && s.size <= MAX_THUMB) it.thumb = 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'); } catch { /* 작은 그림 없음 */ }
+      // 선 확대 그림 (수집기가 lines/<id>.jpg 로 잘라 둠, 항목의 lineImage) → [선 확대]
+      if (x.lineImage) { const lf = path.join(dir, 'lines', id + '.jpg'); try { const s = fs.statSync(lf); if (s.isFile() && s.size <= MAX_THUMB) it.lineThumb = 'data:image/jpeg;base64,' + fs.readFileSync(lf).toString('base64'); } catch { /* 없음 */ } }
     }
     return it;
   });

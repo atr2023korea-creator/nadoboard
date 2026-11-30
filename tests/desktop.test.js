@@ -159,7 +159,7 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
 
   /* ---------- 테마: 창 바탕색·운영체제 밝기를 편집기 설정에 맞춤 ---------- */
   const th = require(path.join(DESK, 'lib', 'theme'));
-  ok(th.bgFor('light', true) === '#efeeea' && th.bgFor('dark', false) === '#1c1d1f' && th.bgFor('system', true) === '#1c1d1f' && th.bgFor('이상한값', false) === '#efeeea', '테마별 창 바탕색 (system은 운영체제 따름, 모르는 값은 system)');
+  ok(th.bgFor('light', true) === '#edf0f3' && th.bgFor('dark', false) === '#1d222a' && th.bgFor('system', true) === '#1d222a' && th.bgFor('이상한값', false) === '#edf0f3' && th.bgFor('forest', false) === '#0f1512' && th.nativeOf('forest') === 'dark', '테마별 창 바탕색 (system은 운영체제 따름, 모르는 값은 system)');
   const pf = path.join(tmp, 'ud', 'desktop.json');
   ok(th.loadTheme(pf) === 'system', '테마 기록이 없으면 system');
   th.saveTheme(pf, 'dark');

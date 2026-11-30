@@ -73,6 +73,15 @@ const ANSWER = {
   const ca = await lib.classify(page, { client: fakeClient({ ...ANSWER, audience: 'seinen' }), genres });
   const cb = await lib.classify(page, { client: fakeClient({ ...ANSWER, audience: 'adult' }), genres });
   ok(ca.audience === 'seinen' && cb.audience === '', '독자층: 아는 것만 받는다');
+  /* 선: 그림을 보고 고르고, 선이 잘 보이는 자리(lineZoom)를 함께 받는다 */
+  const lc = fakeClient({ ...ANSWER, facets: { line: ['gpen', 'pencil', 'taper', 'thin', 'hatch', 'nope'] }, lineZoom: { x: 0.9, y: -1, w: 0.4, h: 0.3 } });
+  const cl = await lib.classify(page, { client: lc, genres });
+  ok(lc.calls[0].output_config.format.schema.properties.lineZoom && /lineZoom/.test(lc.calls[0].system[0].text) && /line\(최대 5/.test(lc.calls[0].system[0].text), '선 분야와 선 확대 자리를 묻는다');
+  ok(cl.facets.line.join() === 'G펜 잉크 선,강약 있는 선,빗금 명암', '선: 묶음마다 하나만(도구 질감·굵기), 모르는 키는 버림');
+  ok(cl.lineZoom.x === 0.9 && cl.lineZoom.y === 0 && Math.abs(cl.lineZoom.w - 0.1) < 1e-9 && cl.lineZoom.h === 0.3, '선 확대 자리는 그림 안으로 맞춘다');
+  ok(!lib.normZoom({ x: 0, y: 0, w: 0, h: 0 }) && !lib.normZoom({ x: 0.98, y: 0, w: 0.5, h: 0.5 }) && !lib.normZoom(null), '선 확대 자리: 없거나 너무 작으면 버린다');
+  const cn = await lib.classify(noimg, { client: fakeClient({ ...ANSWER, facets: { line: ['gpen'] }, lineZoom: { x: 0.1, y: 0.1, w: 0.3, h: 0.3 } }), genres });
+  ok(!cn.facets.line && !cn.lineZoom, '그림 없이 글만으로는 선·확대 자리를 적지 않는다');
   const many = await lib.classify(page, { client: fakeClient({ ...ANSWER, genres: ['cyberpunk', 'scifi', 'noir', 'action', 'mecha'] }), genres });
   ok(many.genres.join() === 'cyberpunk,scifi,noir' && /1~3개/.test(req.system[0].text), '장르는 가장 어울리는 3개까지만 (순서 유지)');
   ok(/sd=SD·치비/.test(req.system[0].text) && /facets\.style 에 고른 그림체가 있으면 그 이름을 맨 앞에/.test(req.system[0].text), '그림체 종류(SD·치비·낙서체…)를 분류 기준 값으로 고르고 꼬리표 맨 앞에 (캐시되는 고정 부분에)');
@@ -270,6 +279,15 @@ const ANSWER = {
 
   const I2 = qd.window.eval('I18N');
   ok(I2.ko['tip.dropZone'] && I2.ko['tip.drop'].startsWith('버리기'), '버리기 버튼과 그림 칸의 말풍선이 따로 있다');
+  ok(I2.ko['tip.lineZoom'].startsWith('선 확대') && I2.en['tip.lineZoom'].startsWith('Line close-up') && I2.ko['f.line'] !== '선', '선 확대 말풍선 (한·영), 선 설명 칸 이름은 선 분야와 겹치지 않게');
+  {
+    const ldir = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-line-'));
+    const jpgL = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]);
+    ok(lib.saveLineImage('l1', jpgL.toString('base64'), ldir) === 'lines/l1.jpg' && lib.readLineImage('l1', ldir).length === 44, '선 확대 그림은 lines/<id>.jpg 로 저장하고 다시 읽는다');
+    let le = ''; try { lib.saveLineImage('../x', jpgL.toString('base64'), ldir); } catch (e) { le = e.message; }
+    ok(/이름/.test(le), '선 확대 그림: 이상한 이름은 거절');
+    fs.rmSync(ldir, { recursive: true, force: true });
+  }
 })().catch(e => { console.log('FAIL 실행 오류: ' + e.stack); process.exitCode = 1; });
 
 /* 내 Claude 구독으로 연결 (Claude Code 에 맡기기) */

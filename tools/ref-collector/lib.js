@@ -25,8 +25,17 @@ function loadKnowledge(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'),
   const ctx = { prefs: { lang: 'ko' } };
   vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES; this.A = typeof AUDIENCES === "undefined" ? {} : AUDIENCES; this.M = typeof MEDIA === "undefined" ? {} : MEDIA;', ctx);
   const pick = o => Object.entries(o).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
-  return { genres: pick(ctx.G), audiences: pick(ctx.A), media: pick(ctx.M), facets: FACETS };
+  const media = pick(ctx.M);
+  return { genres: pick(ctx.G), audiences: pick(ctx.A), media: media.length ? media : DEFAULT_MEDIA, facets: FACETS };
 }
+// 편집기에 MEDIA 가 아직 없을 때 쓰는 같은 키 (원본은 편집기 MEDIA: 작품설정 머리말 medium: 과 같은 값)
+const DEFAULT_MEDIA = [
+  { key: 'webtoon', ko: '웹툰', en: 'Webtoon', tip: '세로로 스크롤하는 만화' },
+  { key: 'comic', ko: '출판 만화', en: 'Print comic', tip: '페이지를 넘기는 만화책' },
+  { key: 'anime', ko: '애니메이션', en: 'Animation', tip: '움직이는 그림' },
+  { key: 'live', ko: '실사 영화·드라마', en: 'Live-action film/drama', tip: '배우가 연기하는 영상' },
+  { key: 'short', ko: '숏폼', en: 'Short-form video', tip: '1분 안팎의 세로 영상' },
+];
 const loadGenres = html => loadKnowledge(html).genres;
 const loadAudiences = html => loadKnowledge(html).audiences;
 const loadMedia = html => loadKnowledge(html).media;
@@ -34,7 +43,7 @@ const loadMedia = html => loadKnowledge(html).media;
 /* ---------- 분야(facets): 한 레퍼런스를 분야별로 따로 나눠 상황에 맞게 꺼내 쓴다 ----------
   medium 은 MEDIA 키(고른 것만), 나머지는 짧은 한국어 낱말. 장르(genres)·독자층(audience)은 따로 둔다 */
 const FACETS = [
-  { key: 'medium', ko: '매체', en: 'Medium', hint: '아래 매체 키 중 이 그림이 속한 것 1~2개' },
+  { key: 'medium', ko: '매체', en: 'Medium', hint: '아래 매체 키 중 이 그림을 레퍼런스로 쓰기 좋은 것 1~2개 (한 장짜리 일러스트도 그림체·연출이 가장 가까운 매체로)' },
   { key: 'style', ko: '그림체', en: 'Art style', hint: '그림체 종류 이름 (SD, 치비, 낙서체, 실사체, 반실사, 극화체, 셀화, 수채화풍, 픽셀아트, 3D 렌더, 미니멀 등)' },
   { key: 'pose', ko: '자세', en: 'Pose', hint: '인물의 자세·동작 (예: 엎드림, 달리기, 뒤돌아봄, 칼을 듦)' },
   { key: 'expression', ko: '표정', en: 'Expression', hint: '얼굴 표정·감정 표현 (예: 울음, 비웃음, 놀람)' },

@@ -85,7 +85,7 @@ const ANSWER = {
 
   /* 분야(facets): 매체는 편집기 MEDIA 키 안에서, 나머지는 분야마다 짧은 낱말 */
   const media = lib.loadMedia();
-  ok(['webtoon', 'anime', 'live', 'shortform'].every(k => media.some(m => m.key === k)), '매체 목록을 nadoboard.html 의 MEDIA 에서 읽는다');
+  ok(media.map(m => m.key).join() === 'webtoon,comic,anime,live,short', '매체는 편집기 MEDIA 키 (작품설정 medium: 과 같은 값)');
   const fsch = req.output_config.format.schema.properties.facets;
   ok(fsch && JSON.stringify(fsch.required) === JSON.stringify(lib.FACETS.map(f => f.key)) && JSON.stringify(fsch.properties.medium.items.enum) === JSON.stringify(media.map(m => m.key)), '분야를 구조화된 답으로 받고, 매체는 MEDIA 키 안에서만');
   ok(/자세/.test(req.system[0].text) && /매체:/.test(req.system[0].text), '분야 설명과 매체 목록은 캐시되는 고정 부분에');

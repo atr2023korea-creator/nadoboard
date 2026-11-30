@@ -78,7 +78,7 @@ Expand-Archive $z.FullName node_modules/electron/dist -Force; Set-Content node_m
 편집기가 "이 자세만", "이 배경만"처럼 상황에 맞게 꺼내 쓰라고 분야별로 나눈다. 장르(`genres`, 1~3개)와 독자층(`audience`)은 따로 둔다.
 | 키 | 분야 | 값 |
 |---|---|---|
-| `medium` | 매체 | 편집기 `MEDIA` 키 2개까지: webtoon 웹툰, comic 출판 만화, anime 애니메이션, live 실사 영상, shortform 숏폼, illust 일러스트, game 게임 |
+| `medium` | 매체 | 편집기 `MEDIA` 키 2개까지 (작품설정 머리말 `medium:`과 같은 값): webtoon 웹툰, comic 출판 만화, anime 애니메이션, live 실사 영화·드라마, short 숏폼 |
 | `style` | 그림체 | SD, 치비, 낙서체, 실사체, 반실사, 극화체, 셀화, 수채화풍, 픽셀아트, 3D 렌더, 미니멀 등 (낱말 4개까지, 아래도 같음) |
 | `pose` | 자세 | 엎드림, 달리기, 뒤돌아봄 … |
 | `expression` | 표정 | 울음, 비웃음, 놀람 … |

@@ -4708,7 +4708,7 @@ function renderParts() {
 }
 $('#dev-reset').onclick = () => { prefs.devices = null; savePrefs(); renderDevices(); renderParts(); };
 $('#parts-reset').onclick = () => { prefs.promptOff = null; savePrefs(); renderParts(); };
-syncDevices(); // 창을 열기 전에 만드는 요청(컷 그림 등)도 고른 장치를 쓴다
+if (Array.isArray(prefs.devices)) syncDevices(); // 직접 고른 적이 있으면 창을 열기 전 요청(컷 그림 등)에도. 없으면 비워 둔다(기본 규칙만, 토큰 0)
 /* ---- 새 머리 막대 (2안): 펼침 메뉴, 보기, 바로 가기, Claude에게 묻기 ---- */
 function closeMenus(except) { document.querySelectorAll('.tb-menu.open').forEach(m => { if (m !== except) { m.classList.remove('open'); m.querySelector(':scope>button').setAttribute('aria-expanded', 'false'); } }); }
 document.querySelectorAll('.tb-menu').forEach(m => {

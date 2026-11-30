@@ -169,6 +169,14 @@ a.btnlike[hidden]{display:none}
 .need-refs{display:none!important}
 body.has-refs .need-refs{display:inline-flex!important}
 #reflib-dlg{width:min(720px,94vw)}
+#refrec-dlg{width:min(760px,94vw)}
+.refrec-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:min(60vh,560px);overflow:auto;margin:10px 0}
+.rr{border:1px solid var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.rr img{width:100%;height:120px;object-fit:cover;border-radius:6px;background:var(--img)}
+.rr .rr-noimg{height:120px;border-radius:6px;background:var(--img);display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:6px}
+.rr b{font-size:13px}
+.rr .rr-hit{color:var(--accent)}
+.rr .rr-src{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #reflib-list{display:flex;flex-direction:column;gap:8px;max-height:min(60vh,560px);overflow:auto;margin:8px 0}
 .rl{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
 .rl b{font-size:14px}
@@ -436,6 +444,13 @@ body.drawing{overflow:hidden}
   <div id="reflib-list"></div>
   <div class="syn-actions"><span style="flex:1"></span><button id="reflib-close" data-i18n="btn.close" data-tip-key="tip.reflibClose"></button></div>
 </dialog>
+<dialog id="refrec-dlg">
+  <h3 data-i18n="refrec.h"></h3>
+  <p class="syn-desc" id="refrec-desc"></p>
+  <div id="refrec-facets" class="chips"></div>
+  <div id="refrec-list" class="refrec-list"></div>
+  <div class="syn-actions"><span style="flex:1"></span><button id="refrec-close" data-i18n="btn.close" data-tip-key="tip.refrecClose"></button></div>
+</dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -503,6 +518,14 @@ const I18N = {
     'tip.setting': '작품 설정\n그림체, 세계관, 캐릭터를 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요. 한 번 더 누르면 접혀요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
+    'btn.refRec': '🔎 추천',
+    'tip.refRec': '분야별 레퍼런스 추천\n이 컷의 장면·연출 글과 작품의 장르·매체에 맞는 레퍼런스를 자세·표정·구도·배경 같은 분야별로 골라 보여 줘요. 마음에 드는 것을 이 컷의 레퍼런스로 넣어요.',
+    'refrec.h': '이 컷에 맞는 레퍼런스', 'refrec.desc': '#{id} · 장면 글에서 찾은 낱말: {words}', 'refrec.descNone': '#{id} · 장면 글과 맞는 낱말이 없어 장르·매체로 골랐어요',
+    'refrec.all': '모든 분야', 'tip.refrecFacet': '분야 고르기\n이 분야(자세, 표정, 구도…)로 맞는 레퍼런스만 봐요.',
+    'refrec.none': '맞는 레퍼런스가 없어요', 'refrec.noImg': '미리보기 없음',
+    'btn.refrecAdd': '넣기', 'tip.refrecAdd': '넣기\n이 레퍼런스를 이 컷의 레퍼런스 칸에 넣어요. 용도는 고른 분야(자세·배경…)로 적혀요.',
+    'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
+    'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
     'btn.reflib': '📚 레퍼런스에서 고르기',
     'tip.reflib': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 고른 장르에 맞는 그림체를 보고, 마음에 드는 설명이나 그림 AI용 프롬프트를 그림체 칸에 넣어요.',
     'reflib.h': '레퍼런스에서 그림체 고르기', 'reflib.desc': '{g} 장르 레퍼런스 {n}개', 'reflib.descAll': '모든 레퍼런스 {n}개',
@@ -763,6 +786,14 @@ const I18N = {
     'tip.setting': 'Work settings\nWrite the art style, world and characters. Every episode refers to them, and the AI follows them when making images. Click again to fold.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
+    'btn.refRec': '🔎 Suggest',
+    'tip.refRec': 'Suggest references by field\nShows references that match this cut\'s scene and direction text and the work\'s genres and medium, sorted by field such as pose, expression, framing and background. Add the ones you like as this cut\'s references.',
+    'refrec.h': 'References for this cut', 'refrec.desc': '#{id} · Words found in the scene text: {words}', 'refrec.descNone': '#{id} · No words matched the scene text, so these were picked by genre and medium',
+    'refrec.all': 'All fields', 'tip.refrecFacet': 'Pick a field\nShow only references that match in this field (pose, expression, framing…).',
+    'refrec.none': 'No matching references', 'refrec.noImg': 'No preview',
+    'btn.refrecAdd': 'Add', 'tip.refrecAdd': 'Add\nAdds this reference to this cut\'s references. Its purpose is set to the chosen field (pose, background…).',
+    'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
+    'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
     'btn.reflib': '📚 Pick from references',
     'tip.reflib': 'Pick from references\nBrowse the art styles of shared references that match the chosen genres, and put a description or image-AI prompt you like into the art style field.',
     'reflib.h': 'Pick an art style from references', 'reflib.desc': '{n} references for {g}', 'reflib.descAll': 'All {n} references',
@@ -1715,6 +1746,61 @@ function refDirText(genres, n = 3) {
   return out;
 }
 const refDirBlock = genres => { const l = genres?.length && refLib.length ? refDirText(genres) : []; return l.length ? `\n## 레퍼런스 연출법 (참고)\n${l.join('\n')}\n` : ''; };
+// 방향 7: 컷에 맞는 분야별 레퍼런스 (수집기 facets: 분야별 낱말, thumb: 작은 미리보기)
+const FACETS = ['pose', 'expression', 'camera', 'place', 'costume', 'props', 'lighting', 'style'];
+const MEDIUM_ALIAS = { shortform: 'short' };
+const refFacet = (r, f) => (r.facets && Array.isArray(r.facets[f]) ? r.facets[f] : []).map(str).filter(Boolean);
+// 미리보기는 그림 데이터나 아티팩트 저장소 주소만 (남의 글이라 다른 주소는 쓰지 않음)
+const refThumb = r => { const v = str(r.thumb); return /^data:image\/(jpeg|png|webp);base64,/.test(v) || /^\/_blob\/[\w-]+$/.test(v) ? v : ''; };
+function recommendRefs(cut, facet) {
+  const text = [cut.scene, cut.intent, cut.dialogue].join('\n'), genres = setting.taste?.genres || [], med = mediumKey();
+  const out = [];
+  for (const r of refLib) {
+    const hits = [];
+    for (const f of facet ? [facet] : FACETS) for (const w of refFacet(r, f)) if (w.length >= 2 && text.includes(w)) hits.push([f, w]);
+    const g = refGenres(r).filter(k => genres.includes(k)).length;
+    const m = refFacet(r, 'medium').map(x => MEDIUM_ALIAS[x] || x).includes(med) ? 1 : 0;
+    if (facet && !refFacet(r, facet).length) continue;
+    out.push({ r, hits, score: hits.length * 3 + g + m });
+  }
+  const matched = out.filter(x => x.hits.length);
+  const list = (matched.length ? matched : out.filter(x => x.score > 0)).sort((a, b) => b.score - a.score).slice(0, 24);
+  return { list, words: [...new Set(matched.flatMap(x => x.hits.map(h => h[1])))] };
+}
+let refrecJob = null;
+function openRefRec(cut, td) {
+  const si = doc.scenes.findIndex(s => s.cuts.includes(cut)), ci = doc.scenes[si]?.cuts.indexOf(cut) ?? -1;
+  refrecJob = { cut, td, id: si >= 0 ? cutId(si, ci) : '', facet: '' };
+  drawRefRec(); hideTip(); $('#refrec-dlg').showModal();
+}
+function drawRefRec() {
+  const j = refrecJob, { list, words } = recommendRefs(j.cut, j.facet);
+  $('#refrec-desc').textContent = words.length ? t('refrec.desc', { id: j.id, words: words.slice(0, 8).join(', ') }) : t('refrec.descNone', { id: j.id });
+  $('#refrec-facets').replaceChildren(...['', ...FACETS].map(f => {
+    const b = btn(f ? t('facet.' + f) : t('refrec.all'), t('tip.refrecFacet'), () => { j.facet = f; drawRefRec(); }, 'chip' + (j.facet === f ? ' on' : ''));
+    b.setAttribute('aria-pressed', String(j.facet === f)); return b;
+  }));
+  $('#refrec-list').replaceChildren(...(list.length ? list.map(({ r, hits }) => {
+    const th = refThumb(r), role = t('facet.' + (hits[0]?.[0] || j.facet || 'style'));
+    const why = hits.length ? hits.map(([f, w]) => `${t('facet.' + f)}: ${w}`).join(' · ') : refGenres(r).map(k => L(GENRES[k].name)).join(', ');
+    return el('div', { class: 'rr' },
+      th ? el('img', { src: th, alt: str(r.title) }) : el('div', { class: 'rr-noimg' }, t('refrec.noImg')),
+      el('b', {}, str(r.title)), el('div', { class: hits.length ? 'rr-hit' : 'rr-src' }, why),
+      btn(t('btn.refrecAdd'), t('tip.refrecAdd'), () => addRecRef(r, role), 'small'));
+  }) : [el('p', { class: 'syn-desc' }, t('refrec.none'))]));
+}
+async function addRecRef(r, role) {
+  const j = refrecJob, th = refThumb(r), title = str(r.title).slice(0, 60);
+  if (th) {
+    let b = null; try { b = await (await fetch(th)).blob(); } catch { b = null; }
+    j.cut.refs.push(b && /^image\//.test(b.type) ? { ...imgRef(b, title), role } : { kind: 'image', img: imgFromUrl(th), role, note: title });
+  } else {
+    const how = [str(r.style?.summary), ...FACETS.slice(0, 7).flatMap(f => refFacet(r, f))].filter(Boolean).join(', ').slice(0, 120);
+    j.cut.intent = j.cut.intent.trim() ? `${j.cut.intent.trim()}\n${role}: ${how}` : `${role}: ${how}`; // 그림이 없으면 글로 (연출 의도에)
+  }
+  if (th && j.td.isConnected) renderRefs(j.cut, j.td); else render();
+  touch(); toast(t('toast.refrecAdd', { id: j.id, role }));
+}
 let reflibJob = null;
 function openRefLib(target, genres) {
   reflibJob = { target, genres: genres.filter(k => GENRES[k]), all: !genres.length };
@@ -1907,7 +1993,8 @@ function renderRefs(cut, td) {
   td.append(list,
     el('div', { class: 'ref-add' },
       btn(t('btn.ref.img'), t('tip.ref.img'), () => pickImage(async f => { cut.refs.push(imgRef(await shrink(f))); renderRefs(cut, td); touch(); })),
-      btn(t('btn.ref.link'), t('tip.ref.link'), async () => { const u = await ask(t('prompt.link'), { input: '' }); if (u) { await addUrl(cut, u); renderRefs(cut, td); touch(); } })),
+      btn(t('btn.ref.link'), t('tip.ref.link'), async () => { const u = await ask(t('prompt.link'), { input: '' }); if (u) { await addUrl(cut, u); renderRefs(cut, td); touch(); } }),
+      btn(t('btn.refRec'), t('tip.refRec'), () => openRefRec(cut, td), 'need-refs')),
     el('div', { class: 'hint' }, t('ref.hint')));
 }
 
@@ -3312,6 +3399,7 @@ $('#b-reflib-set').onclick = () => openRefLib($('#s-style'), setting.taste?.genr
 $('#b-reflib-style').onclick = () => openRefLib($('#style-art'), styleJob?.d.genres || []);
 $('#reflib-all').onclick = () => { reflibJob.all = !reflibJob.all; drawRefLib(); };
 $('#reflib-close').onclick = () => $('#reflib-dlg').close();
+$('#refrec-close').onclick = () => $('#refrec-dlg').close();
 $('#style-close').onclick = endStyle;
 $('#style-keep').onclick = endStyle;
 $('#style-edit').onclick = () => { $('#style-confirm').hidden = true; $('#style-form').hidden = false; fillStyleForm(); };

@@ -58,7 +58,7 @@ body.editing .edit-only{display:inline-block}
 .cut-tools .del{color:#ff9b9b}
 .cut{margin-bottom:28px}
 .cut-id{font-size:11px;color:var(--muted);padding:0 16px 4px}
-.panel img{display:block;width:100%;height:auto;background:#fff;-webkit-user-drag:none;user-select:none}
+.panel img,.panel video{display:block;width:100%;height:auto;background:#fff;-webkit-user-drag:none;user-select:none}
 .panel.empty{margin:0 12px;min-height:min(70vw,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--soft);border-radius:6px;background:var(--surface);padding:24px 20px;text-align:center}
 .panel.empty .note{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:999px;padding:1px 9px}
 .panel.empty .desc{white-space:pre-line;color:var(--ink);opacity:.85}
@@ -106,7 +106,7 @@ body.paper .ep-end{padding-bottom:40px}
 .panel>.ov{position:absolute;inset:0;pointer-events:none}
 .ov>.item{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:none;pointer-events:auto}
 .ov>.item .who{display:none}
-.panel.fixed-h img{height:100%;object-fit:cover}
+.panel.fixed-h img,.panel.fixed-h video{height:100%;object-fit:cover}
 .panel.empty.fixed-h{min-height:0}
 .panel.sized{margin-left:auto;margin-right:auto}
 body.editing .item{cursor:pointer}
@@ -147,7 +147,7 @@ dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 #edit-ta{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:10px;margin-bottom:12px;resize:vertical}
 #pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px;max-height:60vh;overflow:auto}
 .cand{display:flex;flex-direction:column;gap:6px;padding:6px;font-size:12px;text-align:center}
-.cand img{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
+.cand img,.cand video{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
 .cand-miss{height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .cand.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .cut-tools .bub-open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
@@ -645,6 +645,17 @@ function FIELD_ORDER(head) {
 }
 
 /* ================= 보여 줄 것 고르기 ================= */
+// 결과 줄의 영상(.mp4·.webm, 편집기의 "컷에서 영상 만들기")은 <img>가 아니라 <video>로 보여 준다
+const VIDEO_RE = /\.(mp4|webm|mov|m4v)(\?|#|$)/i;
+const isVideo = p => VIDEO_RE.test(p || '');
+function mediaEl(src, path, alt, onload) {
+  if (!isVideo(path)) { const im = el('img', { src, alt, loading: 'lazy', decoding: 'async', draggable: false }); if (onload) im.onload = onload; return im; }
+  const v = el('video', { src, muted: true, loop: true, autoplay: true, playsInline: true, preload: 'metadata', draggable: false });
+  for (const a of ['muted', 'loop', 'autoplay', 'playsinline']) v.setAttribute(a, '');
+  v.setAttribute('aria-label', alt);
+  if (onload) v.onloadedmetadata = onload;
+  return v;
+}
 // 컷 그림: 결과에서 채택한 그림 → 콘티 그림 → 없음
 function cutImage(c) {
   const pick = c.results.find(r => /^(채택|adopted|chosen|final)$/i.test(r.role));
@@ -986,7 +997,7 @@ function pickImage(si, ci) {
   $('#pick-list').replaceChildren(...candidates(cut).map(c => {
     const src = srcOf(c.path);
     const b = el('button', { type: 'button', class: 'cand' + (c.path === now ? ' on' : ''), 'data-tip': t('tip.cand', { label: c.label }) },
-      src ? el('img', { src, alt: c.label }) : el('span', { class: 'cand-miss' }, t('cut.noImg')),
+      src ? mediaEl(src, c.path, c.label) : el('span', { class: 'cand-miss' }, t('cut.noImg')),
       el('span', {}, c.label + (c.path === now ? ' · ' + t('pick.now') : '')));
     b.onclick = () => {
       $('#pick-dlg').close();
@@ -1332,7 +1343,7 @@ function renderCut(c, si, ci) {
   const id = `${si + 1}-${ci + 1}`;
   const path = cutImage(c), src = srcOf(path), lay = parsePanel(c.panel);
   const panel = el('div', { class: 'panel' + (src ? '' : ' empty') });
-  if (src) { const im = el('img', { src, alt: c.scene || id, loading: 'lazy', decoding: 'async', draggable: false }); im.onload = () => layoutAll(im.closest('.cut') || document); panel.append(im); }
+  if (src) { const m = mediaEl(src, path, c.scene || id, () => layoutAll(m.closest('.cut') || document)); panel.append(m); }
   else panel.append(el('span', { class: 'note' }, t('cut.noImg')), c.scene ? el('div', { class: 'desc' }, c.scene) : null);
   if (lay.w && lay.w < 100) { panel.classList.add('sized'); panel.style.width = `calc(${lay.w}% - ${src ? 0 : 24}px)`; }
   if (lay.h) { panel.classList.add('fixed-h'); panel.style.aspectRatio = `100 / ${lay.h}`; }

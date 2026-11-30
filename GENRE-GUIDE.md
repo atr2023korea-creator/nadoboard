@@ -274,6 +274,39 @@ Reagan 외(2016)는 1,300여 편의 소설을 감정 분석해, 이야기의 감
 - 세로로 긴 칸은 낙하, 높이, 긴장감에 쓴다.
 - 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.
 
+## 4. 연출법 (Claude가 따로 말하지 않아도 지키는 규칙)
+Claude가 만든 이야기가 평이해지는 까닭은 "어디에 무엇을 둘지"(구조)만 알고 "어떻게 재미있게 할지"(연출)를 모르기 때문이다. 아래 원리를 짧은 규칙으로 바꿔 편집기의 `DIRECTING`(원본 하나)에 두었다. 구성 요청에는 구성 규칙만, 화 요청에는 화 규칙과 점검 목록만, 그림 프롬프트 요청에는 구도 규칙만 들어간다. `npm run build`가 스킬의 `references/directing.md`도 만든다. 아래 원리는 논문 문장을 옮긴 것이 아니라 원리만 우리 말로 다시 쓴 것이고, 행동 지침은 콘티용으로 옮긴 해석이다.
+
+### 이야기 연출
+- 서스펜스·호기심·놀람은 정보를 주는 순서가 다르다. 서스펜스는 결과를 미루고, 호기심은 결과를 먼저 보여 주고 과정을 숨기며, 놀람은 예고 없이 뒤집는다 (Brewer & Lichtenstein 1982; Hoeken & van Vliet 2000).
+- 호기심은 아는 것과 알고 싶은 것 사이의 틈에서 생긴다. 다 주지도, 하나도 안 주지도 않는다 (Loewenstein 1994).
+- 독자가 좋아하는 인물이 위험할 때 긴장이 커지고, 긴장 뒤의 흥분은 다음 감정을 키운다 (Zillmann의 성향 이론·흥분 전이).
+- 결말을 알아도 몰입해 있으면 "어떻게"의 긴장이 남는다 (Gerrig 1989). 몰입을 깨는 설명을 줄인다 (Green & Brock 2000).
+- 독자는 행동과 상황만 보고 감정을 추론한다. 감정은 이름 대지 않고 보여 준다 (Gernsbacher 외 1992; 김세종 2024).
+- 화 끝 클리프행어는 다음 화를 보고 싶은 마음을 확실히 높인다 (Hahn 외 2023). 연재 웹툰은 대개 사건 한가운데서 끊고 다음 화 첫 칸에서 바로 잇는다 (이원석 2016).
+- 무슨 일이 일어날지는 알리고 언제·어떻게는 숨긴다. 짧은 긴장은 화 끝으로, 긴 긴장은 복선과 회수로 건다 (황선태 2025).
+- 독자는 예측이 어긋나는 곳(목표·장소·관계가 바뀌는 곳)에서 사건의 경계를 느낀다. 반전은 그 자리에 둔다 (사건 분할 이론, Radvansky & Zacks 2017).
+- 씬은 목표→갈등→실패(더 나빠짐), 씬 사이는 반응→딜레마→결정 (Swain 1965, 작법서).
+- 긴장은 쌓았다 풀기를 번갈아 하고, 씬마다 새 정보를 낸다. 늘어지면 시간을 건너뛰고 결정적 순간은 느리게 한다 (김성재 2017).
+
+### 컷 연출
+- 씬 안의 컷은 도입→시작→(끌기)→절정→해소의 문법을 이룬다 (Cohn 2013·2014).
+- 결정적 순간을 그리지 않고 직전·직후만 보이면 독자가 채우며 더 오래 머문다 (Cohn & Wittenberg 2015; McCloud 1993의 클로저).
+- 칸 전환은 순간·동작·대상·장면·측면·무관 여섯 가지. 동작→동작만 반복하지 않는다. 같은 순간의 여러 부분을 보이면 시간이 멈춘다 (McCloud 1993; Cohn 외 2012).
+- 작은 칸·클로즈업을 쌓아 조인 뒤 큰 칸으로 터뜨린다. 같은 크기가 이어지면 박자가 일정해진다 (Natsume 1997, Holt & Fukuda 영역 2021).
+- 얼굴이 클수록, 배경이 단순할수록 감정을 빨리 읽는다 (Cutting & Armstrong 2016). 숏 크기는 감정 몰입에 영향을 준다 (Benini 외 2022). 같은 구도에서 점점 다가가면 감정이 오른다 (박민주 2021). 갈등·감정 순간엔 클로즈업 (김시은 2017).
+- 컷 길이는 이웃 컷과 이어지며 출렁이는 리듬이 좋다 (Cutting 외 2010). 요즘 영상은 더 가까운 숏과 빠른 컷을 쓴다 (Bordwell 2002).
+- 글은 그림보다 시선을 먼저 잡는다. 대사가 길면 그림이 안 읽힌다 (Laubrock 외 2018).
+- 독자는 설명 구간은 훑고, 보여 주는 결정적 장면에서 스크롤을 멈춘다. 화마다 결정적 장면 하나를 크게 (최보람·노선·박진완 2012).
+- 칸 사이 여백은 시간이고 숨 고르는 자리다. 결정적인 것은 스크롤 아래에 두어 늦게 드러낸다 (박민주 2021; 김현원 2020; 정규하·윤기헌 2009; Presser 외 2021).
+- 효과음은 글자 크기·굵기·위치로 소리를 나타내고, 칸 밖의 소리를 넣으면 듣는 사람의 반응이 강조된다 (목혜정 2014).
+
+### 장르별 차이
+- 액션은 동작→동작, 로맨스·일반은 분위기·인물 사이 전환이 많다 (Chen & Jhala 2023, 표본이 작아 경향으로만).
+- 액션 웹툰: 공격 방향을 스크롤 방향·대각선으로, 대치는 위아래로, 넓은 장면은 쪼갠다 (김건우·김문석 2016). 싸움은 짧은 칸을 빠르게 (김성재 2017).
+- 스릴러: 늦은 정보, 반복과 미세한 변형, 다가오는 소리 (황선태 2025). 공포: 소리와 이미지를 짝지어 공포를 부른다 (목혜정 2014).
+- 개그: 배경은 간단히, 아는 것을 비튼다 (김영찬 2024; 홍난지 2013). 말풍선 모양도 장르마다 다르다 (최수현 2025).
+
 ## 출처
 - Reagan, Mitchell, Kiley, Danforth, Dodds (2016). The emotional arcs of stories are dominated by six basic shapes. *EPJ Data Science* 5. [논문](https://epjds.epj.org/articles/epjdata/abs/2016/01/13688_2016_Article_93/13688_2016_Article_93.html) · [arXiv](https://arxiv.org/abs/1606.07772v3)
 - Noël Carroll (1990). *The Philosophy of Horror*. 복합 발견 플롯 요약: [Philosophy in Film](https://philosophyinfilm.com/2014/04/25/birth-as-a-problematic-test-case-for-art-horror-2/) (2차 자료, 원문 확인 권장)
@@ -289,3 +322,17 @@ Reagan 외(2016)는 1,300여 편의 소설을 감정 분석해, 이야기의 감
 - 김가영·김이진, 유동적 페이지. [earticle](https://m.earticle.net/Article/A408933)
 - 플랫폼 장르 분류: 네이버웹툰 10개 장르(일상·개그·판타지·액션·드라마·순정·감성·스릴러·시대극·스포츠, 2019년 기준) [웹툰가이드](https://www.webtoonguide.com/ko/board/nowmanhwa/13825) · 카카오페이지 만화 장르 탭 [카카오페이지](https://page.kakao.com/menu/10010/screen/83) (메뉴는 바뀔 수 있음) · 일본 애니메이션 장르·테마·독자층: [MyAnimeList 분류](https://myanimelist.net/anime.php) (2021년 재정리)
 - 회귀·빙의·환생: [경향신문](https://www.khan.co.kr/article/202202060923001) · 로맨스 판타지 구조: [웹툰가이드(한국콘텐츠진흥원)](https://www.webtoonguide.com/ko/board/column-list/13825)
+
+### 연출법(4절) 출처
+- Brewer & Lichtenstein (1982). Stories are to entertain. [IDEALS](https://www.ideals.illinois.edu/items/17648/bitstreams/63415/data.pdf) · Hoeken & van Vliet (2000). *Poetics* 27
+- Loewenstein (1994). The psychology of curiosity. *Psychological Bulletin* 116(1) · Gerrig (1989). Suspense in the absence of uncertainty · Green & Brock (2000). *JPSP* 79(5)
+- Zillmann, 성향 이론·흥분 전이: [Frontiers 2016](https://frontiersin.org/articles/10.3389/fpsyg.2016.01913/full) · Gernsbacher 외 (1992): [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4266527)
+- Hahn 외 (2023). 클리프행어 실험. *Media Psychology*. [doi](https://doi.org/10.1080/15213269.2023.2219456) · 사건 분할 이론: Radvansky & Zacks (2017) [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5734104) · Swain (1965), scene and sequel
+- Cohn (2014). The architecture of visual narrative comprehension. [doi](https://doi.org/10.3389/fpsyg.2014.00680) · Cohn & Wittenberg (2015) [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4689435) · Cohn, Taylor-Weiner & Grossman (2012) [doi](https://doi.org/10.3389/fpsyg.2012.00349) · McCloud (1993). *Understanding Comics*
+- Natsume Fusanosuke (1997), Holt & Fukuda 영역 (2021). [ejcjs](https://www.japanesestudies.org.uk/ejcjs/vol21/iss2/holt_fukuda.html) · Cutting & Armstrong (2016) [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4819543/) · Cutting, DeLong & Nothelfer (2010). *Psychological Science* 21 · Bordwell (2002). Intensified continuity. *Film Quarterly* 55(3) · Benini 외 (2022) [IRIS](https://iris.unibs.it/handle/11379/524342)
+- 시선 추적: Laubrock 외 (2018); Kirtley 외 (2023) [PDF](https://abdn.pure.elsevier.com/files/222332537/Kirtley_etal_ACP_Navigating_the_Narrative_VOR.pdf) · Presser, Braviano & Côrte-Real (2021). Webtoons: a parameter guide. [Convergences](https://convergencias.ipcb.pt/index.php/convergences/article/view/28) · Chen & Jhala (2023) [arXiv](https://arxiv.org/abs/2312.08720)
+- 김성재 (2017). 서사 웹툰에서 템포 연출의 재미 요소. [KoreaScience](https://www.koreascience.or.kr/article/JAKO201724963133415.pdf) · 이원석 (2016). 1화 마지막 칸과 2화 첫 칸의 연결 관계. [ScienceON](https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO201622341962406&dbt=NART)
+- 황선태 (2025). 웹툰 매체 형식과 스릴러 장르의 서스펜스 전략. [PDF](http://journal.dcs.or.kr/xml/47311/47311.pdf) · 김세종 (2024). 초점화와 동일시를 통한 몰입감 연출. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003075221)
+- 박민주 (2021). 웹툰에서의 영화 연출 적용. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002717281) · 김현원 (2020). 웹툰의 세로 스크롤 연출미학. [DBpia](https://www.dbpia.co.kr/journal/detail?nodeId=T15675488) · 최보람·노선·박진완 (2012). Scroll Tracking 실험. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001682646)
+- 홍민석·황중환 (2025). 세로 스크롤 웹툰의 역동적인 컷 구성. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003213895) · 목혜정 (2014). 웹툰의 사운드 표현. [KoreaScience](https://www.koreascience.or.kr/article/JAKO201430756851561.pdf) · 정규하·윤기헌 (2009). 웹툰의 새로운 표현형식. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001401244)
+- 김건우·김문석 (2016). 액션장르 세로스크롤 연출. [PDF](https://d-research.or.kr/wi_files/paper_pdf/1010_paper.pdf) · 최수현 (2025). 장르별 말풍선 형태. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003236716) · 김영찬 (2024). 장르에 따른 공간 표현. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003122415) · 홍난지 (2013). 개그웹툰의 웃음유발기제. [DBpia](https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE02442980)

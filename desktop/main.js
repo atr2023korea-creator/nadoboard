@@ -109,7 +109,7 @@ function buildMenu() {
 /* ---------- 테마 ---------- */
 function applyTheme(v) {
   theme = themeLib.normalize(v);
-  nativeTheme.themeSource = theme;
+  nativeTheme.themeSource = themeLib.nativeOf(theme);
   if (win) win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors));
   try { if (prefsFile && themeLib.loadTheme(prefsFile) !== theme) themeLib.saveTheme(prefsFile, theme); } catch { /* 무시 */ }
 }

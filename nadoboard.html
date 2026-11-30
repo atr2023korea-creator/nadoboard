@@ -7,22 +7,65 @@
 <!-- 나도보드 · 나도콘티(.ndc): 나도콘티 개발자가 만듦 (2026-11-29 처음 공개). MIT License -->
 <title>나도보드</title>
 <style>
-:root{--bg:#efeeea;--paper:#f8f7f3;--surface:#f8f7f3;--ink:#2e2d2b;--on-ink:#f8f7f3;--soft:#d9d5cc;--hover:#9a968e;--muted:#74716a;--accent:#b8694c;--on-accent:#fff;--on-bg:#efe4dc;--drop:#f2e8e0;--scene:#e8e6e0;--focus:#f5f1e2;--sub:#f3f2ee;--img:#eae8e3;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#262624;--code-fg:#e3e0d9;--code-muted:#a6a39b;--code-line:#3a3936;--tip-bg:#3a3936;--tip-fg:#f3f1ec;--tip-head:#f0c8b4;--shadow:rgba(40,30,20,.06);--shadow-strong:rgba(40,30,20,.2)}
+:root{--bg:#edf0f3;--paper:#ffffff;--surface:#ffffff;--rail:#f5f6f8;--ink:#212935;--on-ink:#ffffff;--soft:#dce1e7;--hover:#8a97a8;--muted:#536071;--accent:#3f6aa8;--on-accent:#fff;--on-bg:#e4ebf5;--drop:#e6eefa;--scene:#eef2f7;--focus:#f3f7fd;--sub:#f5f6f8;--img:#eef1f5;--danger:#a3413a;--danger-bg:#f6ebe9;--link:#3d5f99;--code-bg:#1f2631;--code-fg:#e3e8ef;--code-muted:#9aa6b5;--code-line:#344050;--tip-bg:#2b3442;--tip-fg:#f1f4f8;--tip-head:#a9c7f0;--shadow:rgba(30,45,70,.07);--shadow-strong:rgba(30,45,70,.22);--c-file:#2f80ed;--c-make:#20a464;--c-ai:#8b5cf6;--c-view:#0ea5a4;--c-set:#f08c2e;--c-out:#e5484d}
 /* 어두운 화면 (아티팩트 규칙: 모든 색은 토큰, 시스템 설정과 직접 선택 모두 따름) */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1c1d1f;--paper:#222326;--surface:#26272a;--ink:#d8d5ce;--on-ink:#1c1d1f;--soft:#3a3b3f;--hover:#6f7075;--muted:#97948c;--accent:#c98366;--on-accent:#1c1d1f;--on-bg:#36291f;--drop:#30261e;--scene:#29292c;--focus:#322e1f;--sub:#202124;--img:#2a2b2e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#141516;--code-fg:#d8d5ce;--code-muted:#85837d;--code-line:#2c2d30;--tip-bg:#dedbd4;--tip-fg:#1d1d1f;--tip-head:#9c4a2c;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1c1d1f;--paper:#222326;--surface:#26272a;--ink:#d8d5ce;--on-ink:#1c1d1f;--soft:#3a3b3f;--hover:#6f7075;--muted:#97948c;--accent:#c98366;--on-accent:#1c1d1f;--on-bg:#36291f;--drop:#30261e;--scene:#29292c;--focus:#322e1f;--sub:#202124;--img:#2a2b2e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#141516;--code-fg:#d8d5ce;--code-muted:#85837d;--code-line:#2c2d30;--tip-bg:#dedbd4;--tip-fg:#1d1d1f;--tip-head:#9c4a2c;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="forest"]){--bg:#1d222a;--paper:#252c36;--surface:#2a313c;--rail:#202630;--ink:#ebf1fa;--on-ink:#1d222a;--soft:#414d5e;--hover:#7a8799;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--on-bg:#374760;--drop:#2c3a4f;--scene:#2a313c;--focus:#2c3547;--sub:#222831;--img:#2c333e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#151a21;--code-fg:#dbe3ee;--code-muted:#8794a5;--code-line:#2c3440;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);--c-file:#5aa0ff;--c-make:#3cc47f;--c-ai:#a98bff;--c-view:#2cc9c7;--c-set:#ffa552;--c-out:#ff6b70;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d222a;--paper:#252c36;--surface:#2a313c;--rail:#202630;--ink:#ebf1fa;--on-ink:#1d222a;--soft:#414d5e;--hover:#7a8799;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--on-bg:#374760;--drop:#2c3a4f;--scene:#2a313c;--focus:#2c3547;--sub:#222831;--img:#2c333e;--danger:#e08b84;--danger-bg:#372424;--link:#8fa8d6;--code-bg:#151a21;--code-fg:#dbe3ee;--code-muted:#8794a5;--code-line:#2c3440;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.55);--c-file:#5aa0ff;--c-make:#3cc47f;--c-ai:#a98bff;--c-view:#2cc9c7;--c-set:#ffa552;--c-out:#ff6b70;color-scheme:dark}
+/* 어둡게·적녹: 검은색에 가까운 짙은 녹색 바탕 + 짙은 적색 강조 */
+:root[data-theme="forest"]{--bg:#0f1512;--paper:#151d19;--surface:#18211c;--rail:#121a16;--ink:#e6ede8;--on-ink:#0f1512;--soft:#2c3a33;--hover:#5f7468;--muted:#9fb1a6;--accent:#c2414b;--on-accent:#fff;--on-bg:#2a1d20;--drop:#2b1a1d;--scene:#1a2520;--focus:#1d2a24;--sub:#131b17;--img:#1c2621;--danger:#ef8a86;--danger-bg:#3a2224;--link:#8fd1b4;--code-bg:#0b100d;--code-fg:#d9e6de;--code-muted:#7f948a;--code-line:#22302a;--tip-bg:#e2ebe5;--tip-fg:#0f1512;--tip-head:#a3262f;--shadow:rgba(0,0,0,.35);--shadow-strong:rgba(0,0,0,.6);--c-file:#4fa3e0;--c-make:#38b27a;--c-ai:#b08cff;--c-view:#2fbfa8;--c-set:#e9a04a;--c-out:#e0525b;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
-header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--surface);border-bottom:1px solid var(--soft)}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--rail);border-bottom:1px solid var(--soft)}
+.titlebar{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,600px) minmax(0,1fr);align-items:center;gap:12px;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--soft)}
+.tb-left{display:flex;align-items:baseline;gap:8px;min-width:0}
+.askc{display:flex;align-items:center;gap:6px;background:var(--paper);border:1.5px solid color-mix(in srgb,var(--c-ai) 45%,var(--soft));border-radius:999px;padding:3px 4px 3px 12px;box-shadow:0 1px 4px var(--shadow)}
+.askc:focus-within{border-color:var(--c-ai);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-ai) 22%,transparent)}
+.askc>span{font-size:15px}
+#askc-q{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:5px 0;outline:none}
+#b-askc{border:0;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--c-ai),var(--accent))}
+#askc-a{white-space:pre-wrap;line-height:1.7;font-size:14px;max-height:60vh;overflow:auto;background:var(--sub);border-radius:10px;padding:12px 14px;margin:0 0 8px}
+#askc-a:empty{display:none}
+#askc-dlg{width:min(680px,94vw)}
+#askc-q2{flex:1;min-width:0}
+.toolbar{display:flex;align-items:center;gap:2px;padding:5px max(12px,env(safe-area-inset-right,0px)) 5px max(12px,env(safe-area-inset-left,0px));overflow-x:auto}
+.tool{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;padding:3px 6px;border:1px solid transparent;background:transparent;border-radius:10px;font-size:11.5px;white-space:nowrap}
+.tool:hover{background:var(--on-bg);border-color:transparent}
+.tool::before,.dd button::before,.ic::before{content:attr(data-ic);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font-size:16px;line-height:1;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;background:color-mix(in srgb,var(--c,var(--accent)) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--accent)) 35%,transparent)}
+.tool.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.tool.primary::before{background:rgba(255,255,255,.2);box-shadow:none}
+.tool.on{background:var(--on-bg);border-color:var(--accent)}
+.ic::before{width:22px;height:22px;font-size:13px;border-radius:7px;margin-right:6px;vertical-align:-5px}
+.tb-sep{width:1px;height:36px;background:var(--soft);margin:0 6px;flex:none}
+.tb-grow{flex:1}
+.tb-menu{position:relative}
+.dd{display:none;position:fixed;z-index:40;min-width:230px;background:var(--paper);border:1px solid var(--soft);border-radius:12px;box-shadow:0 12px 32px var(--shadow-strong);padding:6px;flex-direction:column;gap:2px}
+.tb-menu.open>.dd{display:flex}
+.dd button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:8px;font-size:14px}
+.dd button:hover,.dd button:focus-visible{background:var(--on-bg)}
+.dd button.on::after{content:'✓';margin-left:auto;color:var(--accent);font-weight:800}
+.dd hr{border:0;border-top:1px solid var(--soft);margin:4px 2px}
+/* 왼쪽 씬 목록 */
+#rail{position:sticky;top:var(--top-h,112px);align-self:flex-start;flex:none;width:178px;height:calc(100vh - var(--top-h,112px));overflow:auto;padding:14px 10px;background:var(--rail);border-right:1px solid var(--soft)}
+body.no-rail #rail,body.narrow #rail{display:none}
+.rail-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;margin-bottom:8px}
+.rail-list{display:flex;flex-direction:column;gap:4px}
+.rail-list button{display:block;width:100%;text-align:left;padding:7px 9px;font-size:13px;background:var(--paper)}
+.rail-list button b{display:block;font-size:12px;color:var(--accent)}
+.rail-list button small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-foot{border-top:1px solid var(--soft);margin-top:14px;padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.rail-foot button{text-align:left;font-size:13px;border-color:transparent;background:transparent}
+.rail-foot button:hover{background:var(--on-bg)}
+.cut-gen{display:block;margin:8px auto 0;font-size:12px;padding:3px 8px;border-color:color-mix(in srgb,var(--c-ai) 45%,var(--soft))}
+.adult-mark{font-size:10px;font-weight:800;color:#fff;background:var(--c-out);border-radius:999px;padding:0 5px;margin-left:2px}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.5px}
 .logo span{color:var(--accent)}
-#fname{color:var(--muted);font-size:13px;margin-right:auto;margin-left:6px}
+#fname{color:var(--muted);font-size:13px;margin-left:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button{font:inherit;font-size:14px;border:1px solid var(--soft);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.mode:focus-within,.chip:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 button:disabled{opacity:.5;cursor:default}
 button:hover{border-color:var(--hover)}
-button.primary{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 button.on{background:var(--on-bg);border-color:var(--accent)}
 button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
@@ -73,10 +116,10 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 #style-sum{white-space:pre-line;font-size:14px;line-height:1.6;background:var(--img);border-radius:8px;padding:10px;margin:0 0 12px}
 .char input.txt{font-size:14px;padding:6px 8px}
 .char .box-ta{min-height:60px}
-.sheet{overflow-x:auto;background:var(--paper);border-radius:6px;box-shadow:0 1px 3px var(--shadow)}
+.sheet{overflow-x:auto;background:var(--paper);border:1px solid var(--soft);border-radius:12px;box-shadow:0 2px 8px var(--shadow)}
 table{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed}
-th,td{border:2px solid var(--ink);vertical-align:top;padding:0}
-thead th{padding:12px 8px;font-size:18px;font-weight:700;background:var(--paper);cursor:help}
+th,td{border:1px solid var(--soft);vertical-align:top;padding:0}
+thead th{padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--rail);cursor:help}
 col.c-cut{width:100px}col.c-ref{width:27%}
 tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
 .scene-bar{display:flex;align-items:center;gap:10px}
@@ -86,7 +129,7 @@ tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
 .scene-tools{display:flex;gap:4px;opacity:.35}
 tr.scene-row:hover .scene-tools,tr.scene-row:focus-within .scene-tools{opacity:1}
 th.cut{padding:12px 6px;text-align:center}
-.cut-id{font-size:17px;font-weight:700}
+.cut-id{font-size:15px;font-weight:800;color:var(--accent)}
 .row-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:10px;opacity:.25;transition:opacity .15s}
 tr:hover .row-tools,tr:focus-within .row-tools{opacity:1}
 .row-tools button{padding:2px 7px;font-size:12px}
@@ -121,7 +164,7 @@ tr.gen-row td{background:var(--sub);padding:10px 12px}
 td.scene.drop-sketch .sketch{outline:2px dashed var(--accent)}
 .bottom{display:flex;gap:8px;margin:14px 0 60px}
 .bottom button{padding:10px 16px}
-aside#textview{position:sticky;top:calc(57px + env(safe-area-inset-top,0px));width:42%;max-width:640px;height:calc(100vh - 57px);display:flex;flex-direction:column;background:var(--code-bg);color:var(--code-fg)}
+aside#textview{position:sticky;top:var(--top-h,112px);width:42%;max-width:640px;height:calc(100vh - var(--top-h,112px));display:flex;flex-direction:column;background:var(--code-bg);color:var(--code-fg)}
 aside#textview[hidden]{display:none}
 .tv-head{padding:10px 14px;font-size:13px;color:var(--code-muted);border-bottom:1px solid var(--code-line)}
 #tv{flex:1;margin:0;padding:14px;overflow:auto;font:13px/1.6 Consolas,"D2Coding",monospace;white-space:pre-wrap;word-break:break-all}
@@ -233,10 +276,15 @@ body.has-claude .need-claude{display:inline-flex!important}
 .tv-head{display:flex;align-items:center;gap:8px}
 .tv-head span{flex:1}
 #b-tv-close{background:transparent;color:var(--code-fg);border-color:var(--code-line)}
-#b-menu{display:none}
+#b-menu{display:none;margin-left:auto}
 [data-tip]{-webkit-touch-callout:none}
 /* 휴대폰 모드 (좁은 화면, body.narrow): 컷 하나 = 카드 한 장. 데이터와 .ndc는 그대로, 보여 주는 방식만 바뀐다 */
-body.narrow #fname{flex-basis:100%;order:9;margin:0}
+body.narrow #fname{margin:0}
+body.narrow .titlebar{grid-template-columns:1fr;gap:6px}
+body.narrow .toolbar{flex-wrap:wrap;gap:4px}
+body.narrow .toolbar .tool:not(.hm):not(#b-save){display:none}
+body.narrow #b-view,body.narrow #b-more,body.narrow .tb-sep,body.narrow .tb-grow{display:none}
+body.narrow header.bar.menu-open .tb-menu,body.narrow header.bar.menu-open .tb-menu>.dd{display:contents}
 body.narrow #b-menu{display:inline-flex}
 body.narrow header.bar .hm{display:none}
 body.narrow header.bar.menu-open .hm{display:block;flex:1 1 calc(50% - 4px);text-align:left}
@@ -278,28 +326,48 @@ body.drawing{overflow:hidden}
 </head>
 <body>
 <header class="bar">
-  <div class="logo" data-i18n-html="logo">나도<span>보드</span></div>
-  <div id="fname"></div>
-  <button id="b-save" class="primary" data-i18n="btn.save" data-tip-key="tip.save"></button>
-  <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
-  <button id="b-new" class="hm" data-i18n="btn.new" data-tip-key="tip.new"></button>
-  <button id="b-open" class="hm" data-i18n="btn.open" data-tip-key="tip.open"></button>
-  <button id="b-saveas" class="hm" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
-  <button id="b-text" class="hm" data-i18n="btn.text" data-tip-key="tip.text"></button>
-  <button id="b-copy" class="hm" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
-  <button id="b-prefs" class="hm" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
-  <button id="b-fb" class="hm" data-i18n="btn.fb" data-tip-key="tip.fb"></button>
+  <div class="titlebar">
+    <div class="tb-left"><div class="logo" data-i18n-html="logo">나도<span>보드</span></div><div id="fname"></div></div>
+    <form id="askc" class="askc" autocomplete="off"><span aria-hidden="true">✨</span><input id="askc-q" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-askc" type="submit" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form>
+    <div></div>
+  </div>
+  <div class="toolbar">
+    <div class="tb-menu" id="m-view"><button id="b-view" class="tool" data-ic="🗂️" style="--c:var(--c-view)" aria-haspopup="true" aria-expanded="false" data-i18n="btn.view" data-tip-key="tip.view"></button>
+      <div class="dd" role="menu"><button id="v-rail" data-ic="📑" style="--c:var(--c-view)" data-i18n="view.rail" data-tip-key="tip.view.rail"></button><button id="v-doc" data-ic="📄" style="--c:var(--c-view)" data-i18n="view.doc" data-tip-key="tip.view.doc"></button><hr><button id="v-text" data-ic="🧾" style="--c:var(--c-file)" data-i18n="view.text" data-tip-key="tip.view.text"></button></div></div>
+    <button id="b-open" class="hm tool" data-ic="📂" style="--c:var(--c-file)" data-i18n="btn.open" data-tip-key="tip.open"></button>
+    <button id="b-new" class="hm tool" data-ic="🆕" style="--c:var(--c-file)" data-i18n="btn.new" data-tip-key="tip.new"></button>
+    <span class="tb-sep"></span><span class="tb-grow"></span>
+    <button id="t-addscene" class="tool" data-ic="🎬" style="--c:var(--c-make)" data-i18n="tb.addscene" data-tip-key="tip.tb.addscene"></button>
+    <button id="t-addcut" class="tool" data-ic="➕" style="--c:var(--c-make)" data-i18n="tb.addcut" data-tip-key="tip.tb.addcut"></button>
+    <button id="t-syn" class="tool" data-ic="🌳" style="--c:var(--c-make)" data-i18n="tb.syn" data-tip-key="tip.tb.syn"></button>
+    <span class="tb-sep"></span>
+    <button id="t-genall" class="tool" data-ic="🎨" style="--c:var(--c-ai)" data-i18n="tb.genall" data-tip-key="tip.tb.genall"></button>
+    <button id="t-videoall" class="tool" data-ic="🎥" style="--c:var(--c-out)" data-i18n="tb.videoall" data-tip-key="tip.tb.videoall"></button>
+    <span class="tb-sep"></span><span class="tb-grow"></span>
+    <button id="b-copy" class="hm tool" data-ic="📋" style="--c:var(--c-ai)" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
+    <button id="b-text" class="hm tool" data-ic="🧾" style="--c:var(--c-file)" data-i18n="btn.text" data-tip-key="tip.text"></button>
+    <button id="t-setting" class="tool" data-ic="📘" style="--c:var(--c-set)" data-i18n="tb.setting" data-tip-key="tip.tb.setting"></button>
+    <div class="tb-menu" id="m-more"><button id="b-more" class="tool" data-ic="⋯" style="--c:var(--c-set)" aria-haspopup="true" aria-expanded="false" data-i18n="btn.more" data-tip-key="tip.more"></button>
+      <div class="dd" role="menu"><button id="b-saveas" class="hm" data-ic="🗃️" style="--c:var(--c-file)" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button><button id="b-prefs" class="hm" data-ic="⚙️" style="--c:var(--c-set)" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button><button id="b-fb" class="hm" data-ic="💬" style="--c:var(--c-view)" data-i18n="btn.fb" data-tip-key="tip.fb"></button></div></div>
+    <button id="b-save" class="primary tool" data-ic="💾" data-i18n="btn.save" data-tip-key="tip.save"></button>
+    <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
+  </div>
 </header>
 <div class="layout">
+<nav id="rail" aria-labelledby="rail-h">
+  <div class="rail-head"><span id="rail-h" data-i18n="rail.h"></span><button id="rail-add" class="small" data-tip-key="tip.tb.addscene" aria-label="+">＋</button></div>
+  <div id="rail-list" class="rail-list"></div>
+  <div class="rail-foot"><button id="rail-setting" class="ic" data-ic="📘" style="--c:var(--c-set)" data-i18n="tb.setting" data-tip-key="tip.tb.setting"></button><button id="rail-syn" class="ic" data-ic="🌳" style="--c:var(--c-make)" data-i18n="tb.syn" data-tip-key="tip.tb.syn"></button></div>
+</nav>
 <main>
   <button id="b-syn" class="syn-big" data-i18n="btn.syn" data-tip-key="tip.syn"></button>
   <div class="meta">
     <label><span data-i18n="meta.title"></span><input id="m-title" data-i18n-ph="meta.title.ph"></label>
     <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
     <label><span data-i18n="meta.author"></span><input id="m-author" data-i18n-ph="meta.author.ph"></label>
-    <button id="b-setting" class="drop" aria-controls="setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
-    <button id="b-gaps" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
-    <button id="b-check" data-i18n="btn.check" data-tip-key="tip.check"></button>
+    <button id="b-setting" class="drop ic" data-ic="📘" style="--c:var(--c-set)" aria-controls="setting" data-i18n="btn.setting" data-tip-key="tip.setting"></button>
+    <button id="b-gaps" class="ic" data-ic="✍️" style="--c:var(--c-make)" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
+    <button id="b-check" class="ic" data-ic="🔍" style="--c:var(--c-view)" data-i18n="btn.check" data-tip-key="tip.check"></button>
   </div>
 
   <section id="setting" hidden>
@@ -338,6 +406,8 @@ body.drawing{overflow:hidden}
   <pre id="tv"></pre>
 </aside>
 </div>
+<dialog id="askc-dlg"><h3 data-i18n="askc.h"></h3><div id="askc-a" aria-live="polite"></div><div id="askc-status" class="ai-status"></div>
+  <form id="askc-more" class="syn-actions" autocomplete="off"><input id="askc-q2" class="txt" data-i18n-ph="askc.ph2" data-tip-key="tip.askcQ"><button id="b-askc2" type="submit" class="primary" data-i18n="btn.askc" data-tip-key="tip.askc"></button><button type="button" id="askc-close" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></form></dialog>
 <dialog id="picker"><h3 data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
 <dialog id="prefs">
   <h3 data-i18n="prefs.h"></h3>
@@ -560,7 +630,7 @@ const I18N = {
     'tip.text': '파일 내용 보기\n오른쪽에 저장될 텍스트를 그대로 보여 줘요. AI가 읽는 내용과 똑같아요. 표에 쓰는 대로 바로 바뀌어요. 한 번 더 누르면 닫혀요.',
     'tip.copy': 'AI용 복사\n작품 설정과 대본을 텍스트로 복사해요. Claude 같은 AI 채팅에 붙여넣으면 바로 이해해요. 그림은 assets 폴더에서 따로 올려 주세요.',
     'tip.prefs': '설정\n버튼 말풍선 켜기·끄기, 화면 언어(한국어/English)를 바꿀 수 있어요.',
-    'btn.fb': '💬 의견 보내기',
+    'btn.fb': '의견 보내기',
     'tip.fb': '의견 보내기\n불편한 점, 바라는 기능, 좋은 점을 만든 사람에게 바로 보내요. 이름이나 이메일은 함께 보내지 않아요.',
     'fb.h': '의견 보내기', 'fb.desc': '나도보드를 쓰면서 느낀 점을 자유롭게 적어 주세요. 이름·이메일은 저장하지 않아요.',
     'fb.k.bad': '불편한 점', 'fb.k.want': '바라는 기능', 'fb.k.good': '좋은 점', 'fb.k.etc': '기타',
@@ -585,6 +655,28 @@ const I18N = {
     'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
     'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.time': '시간·날씨', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
     'btn.askCopy': 'Copy', 'tip.askCopy': '복사 (Copy)\n위 칸의 글을 복사해요. 다른 프로그램에 붙여 넣으세요.', 'toast.askCopied': '복사했어요', 'toast.copyManual': '복사하지 못했어요. 글을 골라 두었으니 Ctrl+C로 복사하세요',
+    'btn.view': '보기', 'tip.view': '보기\n화면 배치를 골라요: 왼쪽 씬 목록과 원고, 원고만 크게, 파일 내용 나란히 보기.',
+    'view.rail': '씬 목록과 원고', 'tip.view.rail': '씬 목록과 원고\n왼쪽에 씬 목록을 보여 줘요. 씬을 누르면 그 씬으로 바로 가요.',
+    'view.doc': '원고만 보기', 'tip.view.doc': '원고만 보기\n씬 목록을 숨기고 대본 표를 넓게 봐요.',
+    'view.text': '파일 내용 나란히 보기', 'tip.view.text': '파일 내용 나란히 보기\n저장될 텍스트를 오른쪽에 나란히 보여 줘요. 다시 누르면 닫혀요.',
+    'btn.more': '더보기', 'tip.more': '더보기\n다른 이름으로 저장, 설정, 의견 보내기가 들어 있어요.',
+    'tb.addscene': '씬 추가', 'tip.tb.addscene': '씬 추가\n맨 아래에 새 씬을 하나 만들어요. 씬 = 같은 장소·시간의 컷 묶음.',
+    'tb.addcut': '컷 추가', 'tip.tb.addcut': '컷 추가\n마지막 씬 끝에 컷을 하나 더해요.',
+    'tb.syn': '얼개 만들기', 'tip.tb.syn': '콘티 얼개 만들기\n시놉시스·장르·등장인물로 씬과 컷 얼개를 한 번에 만들어요 (작품 설정 한번에 넣기 창).',
+    'tb.setting': '작품 설정', 'tip.tb.setting': '작품 설정\n그림체, 세계관, 캐릭터와 캐릭터 시트, 말풍선 붓을 적는 칸을 펼쳐요.',
+    'tb.genall': '대본대로 그림', 'tip.tb.genall': '대본대로 그림 만들기\n아직 결과 그림이 없는 컷마다 대본(장면·연출·인물 외모·그림체)으로 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 만들기 전에 컷 수와 크레딧을 보여 줘요. 나도 AI가 없으면 컷별 프롬프트 목록을 건네드려요.',
+    'tb.videoall': '영상 만들기', 'tip.tb.videoall': '영상 만들기 (나도 AI, 유료)\n결과 그림(없으면 콘티)이 있고 아직 영상이 없는 컷마다 4~10초 영상을 만들어요. 만들기 전에 컷 수와 예상 크레딧을 보여 줘요. 한 컷에 보통 2~3분.',
+    'rail.h': '씬 목록', 'tip.rail.scene': '씬으로 가기\n누르면 대본에서 이 씬으로 바로 가요.',
+    'askc.ph': 'Claude에게 무엇이든 물어보세요 (사용법, 연출, 아이디어…)', 'askc.ph2': '이어서 물어보기', 'btn.askc': '물어보기',
+    'tip.askc': 'Claude에게 물어보기 (Enter)\n사용법부터 연출·아이디어·잡다한 질문까지 물어봐요. 나도보드 기능 설명 중 질문과 관련된 것만 함께 보내요(토큰 절약). Claude가 연결되지 않았으면 질문을 복사해 드려요 — Claude 대화창에 붙여 넣으세요.',
+    'tip.askcQ': '질문 쓰는 칸\n궁금한 것을 쓰고 Enter를 누르세요. 예: "컷 순서는 어떻게 바꿔?", "회상 장면 연출 팁"',
+    'askc.h': 'Claude의 답', 'askc.empty': '물어볼 내용을 써 주세요', 'askc.copied': 'Claude가 아직 연결되지 않았어요. 질문(나도보드 설명 포함)을 복사했어요 — claude.ai 대화창에 붙여 넣으세요.',
+    'btn.cutImg': '🎨 그림', 'tip.cutImg': '이 컷 그림 만들기\n이 컷의 대본으로 그림을 만들어 결과 칸에 넣어요. 프롬프트 칸이 비어 있으면 Claude가 먼저 써요(없으면 기본 틀). 그림은 나도 AI(유료), 나도 AI가 없으면 프롬프트를 복사해 드려요.',
+    'gen.confirm': '{n}컷의 그림을 만들까요? 약 {c}크레딧이 들어요 (남은 크레딧 {left}).', 'gen.none': '그림을 만들 컷이 없어요 (장면이 적혀 있고 결과 그림이 없는 컷만 만들어요)',
+    'gen.progress': '그림 만드는 중… {i}/{n} (#{id})', 'gen.done': '그림 {n}장을 만들었어요', 'gen.copied': '그림은 나도 AI(유료)로 만들어요. 대신 컷별 그림 AI 프롬프트 {n}개를 복사했어요 — 다른 그림 AI에 하나씩 붙여 넣고, 받은 그림을 각 컷의 결과 칸에 넣으세요.',
+    'gen.stopped': '멈췄어요: {msg}', 'vall.none': '영상을 만들 컷이 없어요 (결과 그림이나 콘티가 있고 영상이 없는 컷만 만들어요)',
+    'vall.confirm': '{n}컷의 영상을 만들까요? 약 {c}크레딧이 들어요 (남은 크레딧 {left}). 컷마다 2~3분 걸려요.', 'vall.progress': '영상 만드는 중… {i}/{n} (#{id})', 'vall.done': '영상 {n}개를 만들었어요',
+    'genre.adult': '19', 'genre.adultNote': '성인 장르예요. 작품 연령 등급을 19세로 맞춰 주세요 (작품 설정). 나도 AI 그림·영상은 15세 수준까지만 만들어요.',
     'btn.charImg': '🖼 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
     'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
@@ -740,7 +832,7 @@ const I18N = {
     'btn.synBig': '⤢ 크게 보기', 'btn.synSmall': '⤡ 작게 보기',
     'tip.synBig': '시놉시스 칸 크기\n누르면 시놉시스 칸을 크게 펼치고, 다시 누르면 줄여요. 칸 오른쪽 아래 모서리를 끌어도 크기를 바꿀 수 있고, 고른 크기는 기억해요.',
     'prefs.theme': '화면 테마', 'prefs.theme.desc': '눈이 편한 차분한 색이에요. 밝게·어둡게를 고르거나, 컴퓨터 설정을 따라가요.', 'tip.theme': '화면 테마\n밝은 화면과 어두운 화면 중에서 골라요. "컴퓨터 설정 따라가기"면 운영체제의 밝기 설정을 따라가요. 그리기·펜·말풍선 화면도 같은 테마가 돼요.',
-    'theme.system': '컴퓨터 설정 따라가기', 'theme.light': '밝게', 'theme.dark': '어둡게',
+    'theme.system': '컴퓨터 설정 따라가기', 'theme.light': '밝게', 'theme.dark': '어둡게', 'theme.forest': '어둡게 · 적녹 (짙은 녹색 + 적색)',
     'prefs.lang': '화면 언어', 'prefs.lang.desc': '저장하는 파일의 칸 이름도 이 언어로 써요. 읽을 때는 두 언어 모두 읽어요.',
     'toast.saved': "'{path}'에 저장했어요", 'toast.saveFail': '저장하지 못했어요: {msg}', 'toast.pickFolder': '작품을 저장할 폴더를 골라 주세요',
     'toast.opened': "'{name}'을 열었어요", 'toast.openedMissing': "'{name}'을 열었어요. 찾지 못한 그림 {n}개",
@@ -882,7 +974,7 @@ const I18N = {
     'tip.text': 'View file text\nShows the exact text that will be saved, on the right. It is exactly what the AI reads. It updates as you type in the table. Click again to close.',
     'tip.copy': 'Copy for AI\nCopies the work settings and script as text. Paste it into an AI chat such as Claude and it understands right away. Upload images from the assets folder separately.',
     'tip.prefs': 'Settings\nTurn button tooltips on or off, and change the screen language (한국어/English).',
-    'btn.fb': '💬 Send feedback',
+    'btn.fb': 'Send feedback',
     'tip.fb': 'Send feedback\nSend inconveniences, wished features, and things you like straight to the maker. Your name and email are not sent.',
     'fb.h': 'Send feedback', 'fb.desc': 'Freely write what you felt while using NadoBoard. Names and emails are not saved.',
     'fb.k.bad': 'Inconvenience', 'fb.k.want': 'Wished feature', 'fb.k.good': 'Good point', 'fb.k.etc': 'Other',
@@ -907,6 +999,28 @@ const I18N = {
     'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
     'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.time': 'Time & weather', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
     'btn.askCopy': 'Copy', 'tip.askCopy': 'Copy\nCopies the text in the box above. Paste it into another program.', 'toast.askCopied': 'Copied', 'toast.copyManual': 'Could not copy. The text is selected, so press Ctrl+C to copy it',
+    'btn.view': 'View', 'tip.view': 'View\nChoose the layout: scene list with the script, script only, or file text side by side.',
+    'view.rail': 'Scene list and script', 'tip.view.rail': 'Scene list and script\nShows the scene list on the left. Click a scene to jump to it.',
+    'view.doc': 'Script only', 'tip.view.doc': 'Script only\nHides the scene list and shows the script table wide.',
+    'view.text': 'File text side by side', 'tip.view.text': 'File text side by side\nShows the text that will be saved on the right. Press again to close.',
+    'btn.more': 'More', 'tip.more': 'More\nSave as, Settings and Send feedback are here.',
+    'tb.addscene': 'Add scene', 'tip.tb.addscene': 'Add scene\nAdds a new scene at the bottom. A scene = cuts in the same place and time.',
+    'tb.addcut': 'Add cut', 'tip.tb.addcut': 'Add cut\nAdds one cut at the end of the last scene.',
+    'tb.syn': 'Outline', 'tip.tb.syn': 'Make the conti outline\nMakes scenes and cuts at once from the synopsis, genres and characters (the set-up window).',
+    'tb.setting': 'Work settings', 'tip.tb.setting': 'Work settings\nOpens the fields for art style, world, characters and character sheets, and balloon brushes.',
+    'tb.genall': 'Images from script', 'tip.tb.genall': 'Make images from the script\nFor every cut without a result image, makes an image from the script (scene, intent, character looks, art style). Claude writes the prompt (or a basic template) and Nado AI (paid) draws it. Shows the number of cuts and credits first. Without Nado AI, you get the list of prompts per cut.',
+    'tb.videoall': 'Make videos', 'tip.tb.videoall': 'Make videos (Nado AI, paid)\nFor every cut with a result image (or conti) and no video yet, makes a 4–10 second video. Shows the number of cuts and estimated credits first. Usually 2–3 minutes per cut.',
+    'rail.h': 'Scenes', 'tip.rail.scene': 'Go to scene\nJumps to this scene in the script.',
+    'askc.ph': 'Ask Claude anything (how to use, directing, ideas…)', 'askc.ph2': 'Ask a follow-up', 'btn.askc': 'Ask',
+    'tip.askc': 'Ask Claude (Enter)\nAsk anything from how to use NadoBoard to directing, ideas and random questions. Only the NadoBoard feature notes related to your question are sent (saves tokens). If Claude is not connected, the question is copied — paste it into a Claude chat.',
+    'tip.askcQ': 'Question box\nType your question and press Enter. E.g. "How do I reorder cuts?", "Tips for a flashback scene"',
+    'askc.h': 'Claude\'s answer', 'askc.empty': 'Type what you want to ask', 'askc.copied': 'Claude is not connected yet. The question (with NadoBoard notes) was copied — paste it into a claude.ai chat.',
+    'btn.cutImg': '🎨 Image', 'tip.cutImg': 'Make this cut\'s image\nMakes an image from this cut\'s script and puts it in the results. If the prompt is empty, Claude writes it first (or a basic template). Images are made with Nado AI (paid); without it, the prompt is copied for you.',
+    'gen.confirm': 'Make images for {n} cuts? It costs about {c} credits ({left} left).', 'gen.none': 'No cuts to draw (only cuts with a scene and no result image)',
+    'gen.progress': 'Making images… {i}/{n} (#{id})', 'gen.done': 'Made {n} images', 'gen.copied': 'Images are made with Nado AI (paid). Instead, {n} image-AI prompts (one per cut) were copied — paste them into another image AI one by one and put the images into each cut\'s results.',
+    'gen.stopped': 'Stopped: {msg}', 'vall.none': 'No cuts for video (only cuts with a result image or conti and no video)',
+    'vall.confirm': 'Make videos for {n} cuts? It costs about {c} credits ({left} left). Each cut takes 2–3 minutes.', 'vall.progress': 'Making videos… {i}/{n} (#{id})', 'vall.done': 'Made {n} videos',
+    'genre.adult': '19', 'genre.adultNote': 'This is an adult genre. Set the work rating to 19+ (Work settings). Nado AI images and videos stay at the 15+ level.',
     'btn.charImg': '🖼 Make character image', 'btn.charImgShort': '🖼 Make image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
     'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
@@ -1062,7 +1176,7 @@ const I18N = {
     'btn.synBig': '⤢ Enlarge', 'btn.synSmall': '⤡ Shrink',
     'tip.synBig': 'Synopsis box size\nPress to make the synopsis box large, press again to shrink it. You can also drag the bottom-right corner of the box, and the size you choose is remembered.',
     'prefs.theme': 'Screen theme', 'prefs.theme.desc': 'Calm colors that are easy on the eyes. Choose light or dark, or follow your computer\'s setting.', 'tip.theme': 'Screen theme\nChoose a light or dark screen. "Follow computer setting" follows your operating system\'s brightness setting. The drawing, pen and balloon screens use the same theme.',
-    'theme.system': 'Follow computer setting', 'theme.light': 'Light', 'theme.dark': 'Dark',
+    'theme.system': 'Follow computer setting', 'theme.light': 'Light', 'theme.dark': 'Dark', 'theme.forest': 'Dark · red-green (deep green + red)',
     'prefs.lang': 'Screen language', 'prefs.lang.desc': 'Section names in saved files are also written in this language. Both languages are read when opening.',
     'toast.saved': "Saved to '{path}'", 'toast.saveFail': 'Could not save: {msg}', 'toast.pickFolder': 'Choose a folder to save the work in',
     'toast.opened': "Opened '{name}'", 'toast.openedMissing': "Opened '{name}'. {n} image(s) not found",
@@ -1216,7 +1330,7 @@ let prefs = { tips: true, lang: 'ko' };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}') }; } catch { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
 // 화면 테마: prefs.theme = 'system' | 'light' | 'dark' (데스크톱판·펜·말풍선 화면도 이 값을 읽는다)
-const THEMES = ['system', 'light', 'dark'];
+const THEMES = ['system', 'light', 'dark', 'forest'];
 function applyTheme() { if (!THEMES.includes(prefs.theme)) prefs.theme = 'system'; if (prefs.theme === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', prefs.theme); try { window.nadoDesktop?.setTheme?.(prefs.theme); } catch { } }
 applyTheme();
 function savePrefs() { try { localStorage.setItem('nadoboard-prefs', JSON.stringify(prefs)); } catch { } }
@@ -2192,7 +2306,14 @@ function render() {
     s.cuts.forEach((c, ci) => tb.append(...renderCutRows(c, si, ci)));
   });
   tb.querySelectorAll('textarea.cell').forEach(grow);
-  renderSetting(); updateTitle(); refreshText();
+  renderSetting(); renderRail(); updateTitle(); refreshText();
+}
+// 왼쪽 씬 목록: 누르면 그 씬으로 (입력 커서는 빼앗지 않는다)
+function renderRail() {
+  const box = $('#rail-list'); if (!box) return;
+  box.replaceChildren(...doc.scenes.map((s, i) => btn('', t('tip.rail.scene'), () => {
+    $('#rows').querySelectorAll('tr.scene-row')[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  })).map((b, i) => { b.append(el('b', {}, t('scene.no', { n: i + 1 })), el('small', {}, doc.scenes[i].heading || t('scene.head.ph').split(' (')[0])); return b; }));
 }
 function renderRating() {
   const w = workRating();
@@ -2206,7 +2327,7 @@ function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(150, ta
 function renderSceneRow(s, si) {
   const head = el('input', { class: 'scene-head', placeholder: t('scene.head.ph') });
   head.value = s.heading;
-  head.addEventListener('input', () => { s.heading = head.value; touch(); });
+  head.addEventListener('input', () => { s.heading = head.value; touch(); renderRail(); });
   return el('tr', { class: 'scene-row' }, el('th', { colspan: '5' }, el('div', { class: 'scene-bar' },
     el('span', { class: 'scene-no' }, t('scene.no', { n: si + 1 })), head,
     el('div', { class: 'scene-tools' },
@@ -2224,7 +2345,8 @@ function renderCutRows(cut, si, ci) {
     btn('↑', t('tip.cut.up'), () => moveCut(si, ci, -1)), btn('↓', t('tip.cut.down'), () => moveCut(si, ci, 1)),
     btn('＋', t('tip.cut.ins'), () => { doc.scenes[si].cuts.splice(ci + 1, 0, newCut()); render(); focusCut(si, ci + 1); touch(); }),
     btn('✕', t('tip.cut.del'), () => removeCut(si, ci))),
-    btn(`${cut.open ? '▾' : '▸'} ${t('btn.gen')}${n ? ` (${n})` : ''}`, t('tip.gen'), () => { cut.open = !cut.open; render(); }, 'gen-toggle')));
+    btn(`${cut.open ? '▾' : '▸'} ${t('btn.gen')}${n ? ` (${n})` : ''}`, t('tip.gen'), () => { cut.open = !cut.open; render(); }, 'gen-toggle'),
+    (() => { const b = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, null, b), 'cut-gen'); return b; })()));
   for (const [key, , ph] of FIELDS) {
     const ta = el('textarea', { class: 'cell', placeholder: t(ph) });
     ta.value = cut[key];
@@ -2850,6 +2972,78 @@ const GENRES = {
     },
     guide: 'Reagan 외(2016): 이야기의 감정 곡선은 여섯 가지 기본 모양(상승, 하강, 하강→상승, 상승→하강, 상승→하강→상승, 하강→상승→하강)이 지배한다. 하나를 골라 설계하면 좋다. 연출: 풍경 컷과 여백, 손과 뒷모습 같은 간접 표현, 느린 컷 리듬.',
   },
+  adultRomance: {
+    name: { ko: '성인 로맨스', en: 'Adult romance' },
+    tip: { ko: '19세 이상 독자를 위한, 두 사람의 육체적·정서적 거리가 줄어드는 로맨스', en: 'A romance for readers 19+ in which the physical and emotional distance between two people closes' },
+    adult: true,
+    hints: {
+      open: { ko: '두 사람 사이에 팽팽한 긴장(끌림과 경계)을 먼저 만든다', en: 'First build taut tension between the two (attraction and wariness)' },
+      rise: { ko: '가까워질수록 비밀과 약점이 드러난다. 서로의 동의와 선택을 분명히 보여 준다', en: 'The closer they get, the more secrets and weaknesses show. Make mutual consent and choice clear' },
+      peak: { ko: '관계가 한 단계 넘어가는 순간. 암시, 컷 전환, 소품과 빛으로 연출하고 노출 장면은 작가가 직접 그린다 (AI 그림은 15세 수준)', en: 'The moment the relationship crosses a line. Stage it with suggestion, cut transitions, props and light; exposure scenes are drawn by the author (AI images stay at 15+ level)' },
+      end: { ko: '관계가 바뀐 다음 날의 어색함이나 새 갈등을 보여 주고 끊는다', en: 'Show the awkwardness or new conflict of the morning after, and cut' },
+    },
+    guide: '성인 로맨스의 핵심은 수위가 아니라 감정의 단계다. 장치: 천천히 줄어드는 거리, 닿을 듯 말 듯한 손, 망설임 뒤의 선택, 관계 후의 감정 변화. 동의와 존중이 보여야 설렘이 안전하게 읽힌다. 연출: 클로즈업(눈·손·숨), 문이 닫히는 컷, 커튼·그림자·소리 효과로 암시, 장면 전환으로 생략. 노출 장면은 작가가 직접 그리고, 편집기의 AI 그림은 15세 수준을 지킨다.',
+  },
+  affair: {
+    name: { ko: '치정·불륜', en: 'Obsession & affairs' },
+    tip: { ko: '금지된 감정과 배신, 집착이 얽혀 관계가 무너지는 이야기', en: 'A story of forbidden feelings, betrayal and obsession that tear relationships apart' },
+    adult: true,
+    hints: {
+      open: { ko: '겉으로 평온한 관계에 작은 균열(낯선 연락, 어긋난 시선)을 심는다', en: 'Plant a small crack (a strange message, a missed glance) in an outwardly calm relationship' },
+      rise: { ko: '거짓말이 거짓말을 낳는다. 들킬 뻔한 순간을 반복해 독자가 조마조마하게 한다', en: 'Lies breed lies. Repeat near-discoveries to keep the reader on edge' },
+      peak: { ko: '들통나는 순간과 각자의 대가. 감정 폭발은 표정과 침묵으로, 노출 장면은 작가가 직접 그린다 (AI 그림은 15세 수준)', en: 'The moment of exposure and what each one pays. Show the outburst through faces and silence; exposure scenes are drawn by the author (AI images stay at 15+ level)' },
+      end: { ko: '관계가 끝났는지 알 수 없는 상태로, 새 비밀을 보여 주고 끊는다', en: 'End with the relationship in limbo, reveal a new secret, and cut' },
+    },
+    guide: '치정물은 욕망보다 대가의 이야기다. 장치: 정보 격차(독자가 먼저 앎), 이중생활, 증거 소품(휴대폰·영수증·향기), 복수와 집착, 피해자의 시점 전환. 인물을 단순한 악역으로 만들지 말고 각자의 이유를 보여 준다. 연출: 문틈·거울·유리창 구도, 어두운 톤, 긴 침묵 컷 뒤 갑작스러운 폭로. 노출은 암시와 컷 전환으로, 직접 노출 장면은 작가가 그리며 AI 그림은 15세 수준을 지킨다.',
+  },
+  adultBl: {
+    name: { ko: '성인 BL·GL', en: 'Adult BL & GL' },
+    tip: { ko: '19세 이상 독자를 위한, 같은 성별의 두 사람이 깊어지는 관계 이야기', en: 'A story for readers 19+ about two people of the same gender deepening their relationship' },
+    adult: true,
+    hints: {
+      open: { ko: '두 사람의 성격 대비와 서로를 의식하는 순간을 보여 준다', en: 'Show how their personalities contrast and the moments they notice each other' },
+      rise: { ko: '감정의 온도 차와 주저함. 누가 먼저 다가가는지, 상대가 받아들이는지를 분명히 쓴다', en: 'Differences in emotional temperature and hesitation. Make clear who moves first and whether the other accepts' },
+      peak: { ko: '마음을 숨길 수 없는 순간. 손·시선·숨으로 암시하고 노출 장면은 작가가 직접 그린다 (AI 그림은 15세 수준)', en: 'The moment feelings cannot be hidden. Suggest through hands, gaze and breath; exposure scenes are drawn by the author (AI images stay at 15+ level)' },
+      end: { ko: '관계의 이름이 아직 정해지지 않은 채 끊는다', en: 'Cut while the relationship still has no name' },
+    },
+    guide: '성인 BL·GL도 로맨스의 만남·끌림·장벽·확인 흐름이 뼈대다. 장치: 관계 역학(주도와 배려의 균형), 질투와 오해, 둘만의 공간, 말하지 않는 감정. 동의와 서로를 존중하는 태도가 감정선을 지탱한다. 연출: 손·목선·눈의 클로즈업, 거리의 변화, 빛과 배경 톤, 컷 사이 여백으로 암시. 노출 장면은 작가가 직접 그리고 AI 그림은 15세 수준을 지킨다.',
+  },
+  harem: {
+    name: { ko: '하렘·역하렘', en: 'Harem & reverse harem' },
+    tip: { ko: '한 사람을 중심으로 여러 인물의 호감과 경쟁이 얽히는 이야기', en: 'A story where the affection and rivalry of several characters revolve around one person' },
+    adult: true,
+    hints: {
+      open: { ko: '중심 인물이 여러 인물과 각자 다른 계기로 엮이는 것을 보여 준다', en: 'Show the central character getting tied to several people, each for a different reason' },
+      rise: { ko: '인물마다 다른 매력과 갈등 축을 준다. 누구와 이어질지 독자가 고민하게 한다', en: 'Give each character a different charm and conflict line. Make the reader wonder who will end up together' },
+      peak: { ko: '선택을 피할 수 없는 순간. 각자의 감정이 한꺼번에 부딪힌다. 노출 장면은 작가가 직접 그린다 (AI 그림은 15세 수준)', en: 'A moment when choosing cannot be avoided and all feelings collide; exposure scenes are drawn by the author (AI images stay at 15+ level)' },
+      end: { ko: '선택을 미루거나 새 인물을 등장시키고 끊는다', en: 'Postpone the choice or introduce a new character, and cut' },
+    },
+    guide: '하렘물의 재미는 인물별 관계의 다양함이다. 인물마다 역할과 매력이 겹치지 않게 나눈다. 장치: 인물별 전용 에피소드, 질투와 경쟁, 오해 소동, 중심 인물의 고민. 모든 관계에서 서로의 동의와 존중을 지키고, 중심 인물을 상대가 소비하는 소품이 아니라 선택하는 사람으로 그린다. 연출: 여러 인물이 한 컷에 모인 구도, 표정 반응컷, 인물별 색과 배경. 노출은 작가가 직접 그리며 AI 그림은 15세 수준을 지킨다.',
+  },
+  eroticThriller: {
+    name: { ko: '에로틱 스릴러', en: 'Erotic thriller' },
+    tip: { ko: '끌림과 위험이 함께 오는, 믿을 수 없는 상대와의 아슬아슬한 이야기', en: 'An edgy story of attraction and danger together with a partner who cannot be trusted' },
+    adult: true,
+    hints: {
+      open: { ko: '매혹적이지만 어딘가 수상한 상대와의 만남. 독자에게만 단서를 하나 준다', en: 'Meeting a captivating yet suspicious partner. Give only the reader one clue' },
+      rise: { ko: '끌릴수록 위험도 커진다. 상대의 정체와 의도에 의심을 쌓는다', en: 'The stronger the pull, the greater the danger. Build doubt about the partner’s identity and intent' },
+      peak: { ko: '속았다는 것을 깨닫는 순간. 긴장은 시선과 소리로, 노출 장면은 작가가 직접 그린다 (AI 그림은 15세 수준)', en: 'The moment of realizing one was deceived. Carry tension through gaze and sound; exposure scenes are drawn by the author (AI images stay at 15+ level)' },
+      end: { ko: '누가 누구를 속였는지 뒤집는 반전을 보여 주고 끊는다', en: 'Reveal a twist on who deceived whom, and cut' },
+    },
+    guide: '에로틱 스릴러에서 긴장의 원천은 끌림과 불신의 동시 작동이다. 장치: 정보 격차, 이중 정체, 팜파탈·위험한 조력자, 권력 관계의 역전, 돌이킬 수 없는 선택. 동의의 경계가 흐려지는 위험을 이야기의 갈등으로 다루되, 강요를 낭만화하지 않는다. 연출: 어두운 조명, 그림자, 거울과 유리 반사, 짧은 컷의 빠른 전환, 암시와 장면 생략. 노출은 작가가 직접 그리고 AI 그림은 15세 수준을 지킨다.',
+  },
+  sexyComedy: {
+    name: { ko: '섹시 코미디', en: 'Sexy comedy' },
+    tip: { ko: '아슬아슬한 상황과 민망함으로 웃음을 주는 가벼운 성인 코미디', en: 'A light adult comedy that gets laughs from risqué situations and embarrassment' },
+    adult: true,
+    hints: {
+      open: { ko: '민망한 오해나 사고로 두 사람이 엮이는 상황을 만든다', en: 'Set up a situation where an embarrassing misunderstanding or accident ties two people together' },
+      rise: { ko: '오해를 풀려다 더 꼬인다. 아슬아슬하게 선을 넘지 않는 상황을 반복한다', en: 'Trying to clear the misunderstanding makes it worse. Repeat situations that nearly cross the line without crossing it' },
+      peak: { ko: '가장 민망한 순간을 큰 컷과 과장된 반응으로 터뜨린다. 노출 장면은 작가가 직접 그린다 (AI 그림은 15세 수준)', en: 'Burst the most embarrassing moment with a big panel and exaggerated reactions; exposure scenes are drawn by the author (AI images stay at 15+ level)' },
+      end: { ko: '수습한 줄 알았는데 새 사고가 터지며 끊는다', en: 'Everything seems fixed, then a new accident hits, and cut' },
+    },
+    guide: '섹시 코미디의 웃음은 긴장과 풀림의 리듬에서 나온다. 장치: 오해, 타이밍이 어긋나는 등장, 가리기와 들키기, 과장된 표정, 반복되는 말장난. 웃음의 대상이 상대의 동의 없는 노출이나 수치가 되지 않게 하고, 두 인물이 함께 웃게 한다. 연출: 큰 표정 컷, 땀·빨간 얼굴 효과, 소품으로 가리는 구도, 짧은 컷으로 박자 만들기. 노출은 작가가 직접 그리며 AI 그림은 15세 수준을 지킨다.',
+  },
 };
 const SCROLL_GUIDE = '세로 스크롤 공통: 여백은 시간이다. 세로로 긴 칸은 낙하·높이·긴장에 쓴다. 회차 끝은 다음 화를 누르게 만드는 훅으로 끝낸다.';
 // 독자층: 장르와 따로 고른다 (일본의 소년·소녀·청년·여성 구분). 이야기 갈래가 아니라 누구를 위한 작품인지
@@ -3133,11 +3327,11 @@ function renderSynDialog() {
   renderSynMedia();
   const box = $('#syn-genres'); box.innerHTML = '';
   for (const [k, g] of Object.entries(GENRES)) {
-    const chip = el('label', { class: 'chip' + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}` }, el('input', { type: 'checkbox' }), L(g.name));
+    const chip = el('label', { class: 'chip' + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}${g.adult ? '\n' + t('genre.adultNote') : ''}` }, el('input', { type: 'checkbox' }), L(g.name), ...(g.adult ? [el('span', { class: 'adult-mark' }, t('genre.adult'))] : []));
     chip.querySelector('input').checked = synGenres.includes(k);
     chip.querySelector('input').onchange = e => {
       if (e.target.checked && synGenres.length >= 3) { e.target.checked = false; toast(t('syn.max3')); return; }
-      synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); chip.classList.toggle('on', e.target.checked); renderBeats(); syncTaste();
+      synGenres = e.target.checked ? [...synGenres, k] : synGenres.filter(x => x !== k); if (e.target.checked && g.adult && workRating() !== '19') toast(t('genre.adultNote')); chip.classList.toggle('on', e.target.checked); renderBeats(); syncTaste();
     };
     box.append(chip);
   }
@@ -3343,13 +3537,13 @@ function videoRow(cut, si, ci) {
   b.hidden = !canNado();
   return el('div', { class: 'syn-actions' }, b, status);
 }
-async function makeVideo(cut, si, ci, status, b) {
+async function makeVideo(cut, si, ci, status, b, noAsk) {
   const id = cutId(si, ci), say = m => { status.textContent = m; };
   if (!nado.token) { await ask(t('video.needLogin')); return; }
   const frame = await videoFrame(cut);
   if (!frame) { say(t('video.noFrame')); return; }
   const sec = videoSeconds(cut), per = nado.pricing?.videoTiers?.fast || 12;
-  if (!(await ask(t('video.confirm', { id, s: sec, n: per * sec, left: nado.credits ?? '-' })))) return;
+  if (!noAsk && !(await ask(t('video.confirm', { id, s: sec, n: per * sec, left: nado.credits ?? '-' })))) return;
   b.disabled = true;
   const t0 = Date.now();
   try {
@@ -3368,6 +3562,7 @@ async function makeVideo(cut, si, ci, status, b) {
     cut.results.push({ img: vid, role: t('video.role'), note: '' });
     say(t('video.done')); cut.open = true; render(); touch();
     toast(t('video.done'));
+    return true;
   } catch (e) {
     const c = e?.code;
     say(c === 'no_model' ? t('video.needPlan') : c === 'not_ready' ? t('video.notReady') : t('video.failed', { msg: aiErrMsg(c) }));
@@ -3424,7 +3619,97 @@ function cutAiRow(cut, si, ci, pta) {
     if (text) { cut.prompt = text.trim(); pta.value = cut.prompt; touch(); }
     else pta.value = cut.prompt;
   }, 'small need-claude');
-  return el('div', { class: 'syn-actions' }, b, status);
+  const g = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, status, g), 'small');
+  return el('div', { class: 'syn-actions' }, b, g, status);
+}
+/* ================= 대본대로 그림 · 영상 (컷 하나 / 모든 컷) =================
+  프롬프트: 컷의 프롬프트 칸 → Claude(있으면, 이 컷과 나오는 인물만) → 기본 틀. 그림은 나도 AI(유료). 없으면 프롬프트를 건넨다 */
+function cutPromptBase(cut) {
+  const all = [cut.scene, cut.intent, cut.dialogue].join('\n');
+  const chars = setting.characters.filter(c => c.name && c.look && all.includes(c.name)).map(c => `${c.name}: ${oneLine(c.look)}`);
+  return [oneLine(cut.scene), oneLine(cut.intent), chars.length && 'characters: ' + chars.join('; '), setting.style.trim() && 'art style: ' + oneLine(setting.style), 'no text, no speech balloons'].filter(Boolean).join('. ').slice(0, 2000);
+}
+async function ensureCutPrompt(cut, status) {
+  if (cut.prompt.trim()) return cut.prompt.trim();
+  if (sampleFn) {
+    const imgs = cutImages(cut);
+    const text = await runClaude(buildCutPrompt(cut, imgs), { images: imgs.map(x => x.b), status, task: 'cut-prompt' });
+    if (text?.trim()) { cut.prompt = text.trim(); touch(); return cut.prompt; }
+  }
+  return cutPromptBase(cut);
+}
+const nadoReady = () => canNado() && !!nado.token;
+const imgCost = () => nado.pricing?.imageTiers?.standard || 7;
+async function nadoImage(prompt) {
+  const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt, rating: workRating() } });
+  if (typeof r.credits === 'number') { nado.credits = r.credits; renderNado(); }
+  const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
+  return imgFromBlob(blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/png' }));
+}
+async function makeCutImage(cut, si, ci, status, b) {
+  const say = m => { if (status) status.textContent = m; else if (m) toast(m); };
+  if (b) b.disabled = true;
+  try {
+    const prompt = await ensureCutPrompt(cut, status);
+    if (!nadoReady()) {
+      let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
+      await ask(t(copied ? 'charImg.copied' : 'charImg.manual'), { input: prompt, copy: true });
+      cut.open = true; render(); return;
+    }
+    if (!(await ask(t('gen.confirm', { n: 1, c: imgCost(), left: nado.credits ?? '-' })))) return;
+    say(t('charImg.making'));
+    cut.results.push({ img: await nadoImage(prompt), role: '', note: t('charImg.note') });
+    cut.open = true; render(); touch(); toast(t('gen.done', { n: 1 }));
+  } catch (e) {
+    say(e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`);
+    if (e?.code === 'no_auth') nadoLogout(true);
+  } finally { if (b) b.disabled = false; }
+}
+function cutsToDraw() { const l = []; eachCut(doc, (c, si, ci) => { if (c.scene.trim() && !c.results.some(r => !isVideo(r.img))) l.push([c, si, ci]); }); return l; }
+async function genAll(b) {
+  const list = cutsToDraw();
+  if (!list.length) { toast(t('gen.none')); return; }
+  b.disabled = true;
+  try {
+    if (!nadoReady()) {
+      const lines = [];
+      for (const [c, si, ci] of list) { toast(t('gen.progress', { i: lines.length + 1, n: list.length, id: cutId(si, ci) })); lines.push(`#${cutId(si, ci)}: ${await ensureCutPrompt(c)}`); }
+      const text = lines.join('\n\n');
+      let copied = false; try { await navigator.clipboard.writeText(text); copied = true; } catch { }
+      await ask(t('gen.copied', { n: list.length }), { input: text, copy: true });
+      render(); return;
+    }
+    if (!(await ask(t('gen.confirm', { n: list.length, c: imgCost() * list.length, left: nado.credits ?? '-' })))) return;
+    let done = 0;
+    for (const [c, si, ci] of list) {
+      toast(t('gen.progress', { i: done + 1, n: list.length, id: cutId(si, ci) }));
+      c.results.push({ img: await nadoImage(await ensureCutPrompt(c)), role: '', note: t('charImg.note') });
+      c.open = true; done++; render(); touch();
+    }
+    toast(t('gen.done', { n: done }));
+  } catch (e) {
+    toast(t('gen.stopped', { msg: e?.code === 'not_ready' ? t('charImg.notReady') : aiErrMsg(e?.code) }));
+    if (e?.code === 'no_auth') nadoLogout(true);
+  } finally { b.disabled = false; }
+}
+async function videoAll(b) {
+  if (!nadoReady()) { await ask(t('video.needLogin')); return; }
+  const list = [];
+  eachCut(doc, (c, si, ci) => { if ((c.sketch || c.results.some(r => !isVideo(r.img))) && !c.results.some(r => isVideo(r.img))) list.push([c, si, ci]); });
+  if (!list.length) { toast(t('vall.none')); return; }
+  const per = nado.pricing?.videoTiers?.fast || 12, cost = list.reduce((n, [c]) => n + per * videoSeconds(c), 0);
+  if (!(await ask(t('vall.confirm', { n: list.length, c: cost, left: nado.credits ?? '-' })))) return;
+  b.disabled = true;
+  let done = 0;
+  const status = { set textContent(m) { if (m) toast(m); } };
+  try {
+    for (const [c, si, ci] of list) {
+      toast(t('vall.progress', { i: done + 1, n: list.length, id: cutId(si, ci) }));
+      if (await makeVideo(c, si, ci, status, { disabled: false }, true)) done++;
+    }
+    toast(t('vall.done', { n: done }));
+  } finally { b.disabled = false; }
 }
 
 /* ================= 빈 칸 채우기 · 일관성 검사 (Claude가 창작자와 대화) =================
@@ -3976,6 +4261,66 @@ $('#s-synopsis').addEventListener('input', e => { setting.synopsis = e.target.va
 // 시놉시스로 얼개 만들기
 function openSyn(first) { hideTip(); renderSynDialog(); $('#syn-first').hidden = !first; $('#syn-dlg').showModal(); if (first) $('#syn-text').focus(); }
 $('#b-syn').onclick = () => openSyn(false);
+/* ---- 새 머리 막대 (2안): 펼침 메뉴, 보기, 바로 가기, Claude에게 묻기 ---- */
+function closeMenus(except) { document.querySelectorAll('.tb-menu.open').forEach(m => { if (m !== except) { m.classList.remove('open'); m.querySelector(':scope>button').setAttribute('aria-expanded', 'false'); } }); }
+document.querySelectorAll('.tb-menu').forEach(m => {
+  const b = m.querySelector(':scope>button'), dd = m.querySelector('.dd');
+  b.addEventListener('click', () => {
+    const open = !m.classList.contains('open'); closeMenus(m);
+    m.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+    if (open && !document.body.classList.contains('narrow')) {
+      const r = b.getBoundingClientRect();
+      dd.style.top = r.bottom + 4 + 'px'; dd.style.left = Math.max(8, Math.min(r.left, innerWidth - (dd.offsetWidth || 240) - 8)) + 'px';
+      dd.querySelector('button')?.focus();
+    }
+  });
+  dd.addEventListener('click', e => { if (e.target.closest('button') && !document.body.classList.contains('narrow')) closeMenus(); });
+});
+document.addEventListener('click', e => { if (!e.target.closest('.tb-menu')) closeMenus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.tb-menu.open')) { const b = document.querySelector('.tb-menu.open>button'); closeMenus(); b?.focus(); } });
+function setRail(on) { prefs.rail = on; savePrefs(); document.body.classList.toggle('no-rail', !on); $('#v-rail').classList.toggle('on', on); $('#v-doc').classList.toggle('on', !on); }
+setRail(prefs.rail !== false);
+$('#v-rail').onclick = () => setRail(true);
+$('#v-doc').onclick = () => setRail(false);
+$('#v-text').onclick = () => $('#b-text').click();
+$('#t-addscene').onclick = $('#rail-add').onclick = () => addScene();
+$('#t-addcut').onclick = () => $('#b-addcut').click();
+$('#t-syn').onclick = $('#rail-syn').onclick = () => openSyn(false);
+$('#t-setting').onclick = $('#rail-setting').onclick = () => { if ($('#setting').hidden) $('#b-setting').click(); $('#setting').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#t-genall').onclick = e => genAll(e.currentTarget);
+$('#t-videoall').onclick = e => videoAll(e.currentTarget);
+function fitTop() { document.documentElement.style.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); }
+addEventListener('resize', fitTop); fitTop();
+// Claude에게 묻기: 질문과 관련된 나도보드 기능 설명만 함께 보낸다 (철칙 3)
+let askcLast = '';
+function askcPrompt(q) {
+  const dict = I18N[prefs.lang] || I18N.ko;
+  const words = q.toLowerCase().split(/[\s,.?!·:()"'~]+/).filter(w => w.length >= 2);
+  const tips = Object.entries(dict).filter(([k, v]) => k.startsWith('tip.') && typeof v === 'string')
+    .map(([, v]) => [v, words.filter(w => v.toLowerCase().includes(w)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => '- ' + oneLine(x[0]));
+  return ['너는 나도보드(AI 웹툰·콘티 편집기) 도우미다. 사용법은 아래 기능 설명을 근거로 하고, 연출·아이디어·잡다한 질문에도 친절히 짧게 답한다. 버튼 이름은 [ ]로. ' + (prefs.lang === 'en' ? 'Answer in English.' : '한국어로 답한다.'),
+    `- 지금 작품: ${doc.title || W().untitled} ${doc.episode || 1}화 · ${MEDIA[mediumKey()].name.ko} · 씬 ${doc.scenes.length}개`,
+    tips.length ? '## 관련 기능\n' + tips.join('\n') : '',
+    askcLast ? '## 앞 답 (요약)\n' + clip(oneLine(askcLast), 300) : '',
+    '## 질문', q].filter(Boolean).join('\n');
+}
+async function askClaude(q) {
+  q = q.trim();
+  if (!q) { toast(t('askc.empty')); $('#askc-q').focus(); return; }
+  const prompt = askcPrompt(q);
+  if (!sampleFn) {
+    let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
+    await ask(t('askc.copied'), { input: prompt, copy: true }); return;
+  }
+  const dlg = $('#askc-dlg'), a = $('#askc-a');
+  a.textContent = ''; if (!dlg.open) dlg.showModal();
+  const text = await runClaude(prompt, { status: $('#askc-status'), busy: [$('#b-askc'), $('#b-askc2')], onText: x => { a.textContent = x; } });
+  if (text) { a.textContent = text; askcLast = text; }
+  $('#askc-q2').focus();
+}
+$('#askc').addEventListener('submit', e => { e.preventDefault(); const q = $('#askc-q').value; $('#askc-q').value = ''; askClaude(q); });
+$('#askc-more').addEventListener('submit', e => { e.preventDefault(); const q = $('#askc-q2').value; $('#askc-q2').value = ''; askClaude(q); });
+$('#askc-close').onclick = () => $('#askc-dlg').close();
 // 방향 1: 나도보드는 무조건 시놉시스부터. 시놉시스가 빈 새 작품이면 시놉시스 창을 먼저 연다
 function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };

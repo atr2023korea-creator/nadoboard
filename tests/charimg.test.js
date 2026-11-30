@@ -34,6 +34,7 @@ function page(opts = {}) {
 (async () => {
   const A = page(), { w, $, run, calls } = A;
   await wait(200);
+  w.__realAsk = w.eval('ask');
   run(`setting.characters = [Object.assign(newChar('민수'), { role: '주인공', look: '20대 남성, 둥근 안경', art: '굵은 먹선' })]; $('#setting').hidden = false; renderSetting();`);
   const b = [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 캐릭터 이미지 만들기');
   ok(b && b.dataset.tip.startsWith('캐릭터 이미지 만들기\n') && b.dataset.tip.includes('나도 AI'), '캐릭터 시트에 [🖼 캐릭터 이미지 만들기], 말풍선');
@@ -42,6 +43,15 @@ function page(opts = {}) {
   w.__asked = null; run(`ask = async (m, o) => { __asked = [m, o && o.input]; return null; }`);
   b.click(); await wait(60);
   ok(w.__asked && /나도 AI\(유료\)/.test(w.__asked[0]) && w.__asked[1].startsWith('character model sheet') && !calls.length, '나도 AI가 없으면 서버에 안 보내고 프롬프트를 건넴 (다른 그림 AI로)');
+  w.__autoAsk = undefined; run(`ask = __realAsk`); w.__clip = '';
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async x => { w.__clip = x; } }, configurable: true });
+  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 캐릭터 이미지 만들기').click(); await wait(60);
+  const cp = $('#ask-copy');
+  ok($('#ask-dlg').open && !cp.hidden && cp.textContent === 'Copy' && cp.dataset.tipKey === 'tip.askCopy', '프롬프트 창에 [Copy] 버튼, 말풍선');
+  w.__clip = ''; cp.click(); await wait();
+  ok(w.__clip.startsWith('character model sheet') && $('#toast').textContent === '복사했어요', '[Copy]: 프롬프트를 복사');
+  $('#ask-no').click(); await wait();
+  run(`ask("x")`); ok($('#ask-copy').hidden, '다른 확인 창에는 [Copy] 없음'); $('#ask-no').click();
   // 나도 AI: 확인 → 그림 → 시트에
   run(`nado.token = 'tok'; nado.credits = 100; nado.pricing = { imageTiers: { standard: 7 } }; ask = async m => { __asked = [m]; return true; }`);
   [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 캐릭터 이미지 만들기').click(); await wait(80);

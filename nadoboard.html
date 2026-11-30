@@ -503,7 +503,7 @@ body.drawing{overflow:hidden}
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
-  <div class="syn-actions"><span style="flex:1"></span><button id="ask-no" data-tip-key="tip.ask.no"></button><button id="ask-yes" class="primary" data-tip-key="tip.ask.yes"></button></div>
+  <div class="syn-actions"><span style="flex:1"></span><button id="ask-copy" hidden data-i18n="btn.askCopy" data-tip-key="tip.askCopy"></button><button id="ask-no" data-tip-key="tip.ask.no"></button><button id="ask-yes" class="primary" data-tip-key="tip.ask.yes"></button></div>
 </dialog>
 <dialog id="open-dlg">
   <h3 data-i18n="open.h"></h3>
@@ -575,6 +575,7 @@ const I18N = {
     'btn.refrecAdd': '넣기', 'tip.refrecAdd': '넣기\n이 레퍼런스를 이 컷의 레퍼런스 칸에 넣어요. 용도는 고른 분야(자세·배경…)로 적혀요.',
     'tip.refrecClose': '닫기\n추천 창을 닫아요.', 'toast.refrecAdd': '#{id} 레퍼런스에 넣었어요 ({role})',
     'facet.medium': '매체', 'facet.style': '그림체', 'facet.pose': '자세', 'facet.expression': '표정', 'facet.camera': '구도', 'facet.place': '배경', 'facet.costume': '의상', 'facet.props': '소품', 'facet.lighting': '조명·색감',
+    'btn.askCopy': 'Copy', 'tip.askCopy': '복사 (Copy)\n위 칸의 글을 복사해요. 다른 프로그램에 붙여 넣으세요.', 'toast.askCopied': '복사했어요', 'toast.copyManual': '복사하지 못했어요. 글을 골라 두었으니 Ctrl+C로 복사하세요',
     'btn.charImg': '🖼 캐릭터 이미지 만들기',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
     'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
@@ -895,6 +896,7 @@ const I18N = {
     'btn.refrecAdd': 'Add', 'tip.refrecAdd': 'Add\nAdds this reference to this cut\'s references. Its purpose is set to the chosen field (pose, background…).',
     'tip.refrecClose': 'Close\nCloses the suggestion window.', 'toast.refrecAdd': 'Added to #{id} references ({role})',
     'facet.medium': 'Medium', 'facet.style': 'Art style', 'facet.pose': 'Pose', 'facet.expression': 'Expression', 'facet.camera': 'Framing', 'facet.place': 'Background', 'facet.costume': 'Costume', 'facet.props': 'Props', 'facet.lighting': 'Lighting/Color',
+    'btn.askCopy': 'Copy', 'tip.askCopy': 'Copy\nCopies the text in the box above. Paste it into another program.', 'toast.askCopied': 'Copied', 'toast.copyManual': 'Could not copy. The text is selected, so press Ctrl+C to copy it',
     'btn.charImg': '🖼 Make character image',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
     'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
@@ -1251,12 +1253,15 @@ function el(tag, attrs = {}, ...kids) {
 function btn(label, tip, fn, cls) { const b = el('button', { type: 'button', class: cls, 'data-tip': tip }, label); b.addEventListener('click', fn); return b; }
 // 아티팩트에서는 confirm()·prompt() 창이 뜨지 않으므로 화면 안 창으로 묻는다.
 // input 이 있으면 글자를 받아 돌려주고(취소는 null), 없으면 true/false.
-function ask(message, { input = null } = {}) {
+function ask(message, { input = null, copy = false } = {}) {
   if (window.__autoAsk !== undefined) return Promise.resolve(input !== null ? (window.__autoAsk ? input : null) : !!window.__autoAsk); // 자동 시험용
   return new Promise(res => {
     const dlg = $('#ask-dlg'), inp = $('#ask-input');
     $('#ask-msg').textContent = message;
     inp.hidden = input === null; inp.value = input ?? '';
+    // [Copy]: 칸의 글을 복사 (그림 AI용 프롬프트 건네기 등)
+    $('#ask-copy').hidden = !copy;
+    $('#ask-copy').onclick = async () => { try { await navigator.clipboard.writeText(inp.value); toast(t('toast.askCopied')); } catch { inp.select(); toast(t('toast.copyManual')); } };
     $('#ask-yes').textContent = t('btn.ok'); $('#ask-no').textContent = t('btn.cancel');
     const done = v => { dlg.onclose = null; dlg.close(); res(v); };
     $('#ask-yes').onclick = () => done(input !== null ? inp.value : true);
@@ -1878,7 +1883,7 @@ async function makeCharImage(ch, status, b) {
   if (sampleFn) { const text = await runClaude(charImageAsk(ch), { status, busy: [b], task: 'free' }); if (text?.trim()) prompt = oneLine(text).slice(0, 3000); }
   if (!(canNado() && nado.token)) { // 무료 길: 프롬프트를 건넨다
     let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
-    await ask(t(copied ? 'charImg.copied' : 'charImg.manual'), { input: prompt });
+    await ask(t(copied ? 'charImg.copied' : 'charImg.manual'), { input: prompt, copy: true });
     say(''); return;
   }
   const per = nado.pricing?.imageTiers?.standard || 7;

@@ -54,12 +54,31 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   function requirePlan(u) { if (u.plan !== 'free' && !(u.periodEnd > now())) fail('no_plan'); }
 
   // 사용자별 동시 요청·분당 요청 한도
-  async function limited(email, fn) {
+  // 자리 하나를 잡고 놓는 함수를 돌려준다 (영상 작업은 끝날 때까지 자리를 잡고 있다)
+  function takeSlot(email) {
     const t = now(), list = (recent.get(email) || []).filter(x => t - x < 60000);
     if (list.length >= LIMITS.perMinute || (busy.get(email) || 0) >= LIMITS.concurrent) fail('rate_limited');
     list.push(t); recent.set(email, list); busy.set(email, (busy.get(email) || 0) + 1);
-    try { return await fn(); } finally { busy.set(email, busy.get(email) - 1); }
+    let done = false;
+    return () => { if (!done) { done = true; busy.set(email, busy.get(email) - 1); } };
   }
+  async function limited(email, fn) {
+    const release = takeSlot(email);
+    try { return await fn(); } finally { release(); }
+  }
+  // 내 결과물 중 그림만 (인물 기준 그림, 영상 첫 장면)
+  // 편집기의 컷 그림처럼 서버에 없는 그림은 { type, data(base64) }로 바로 보내도 된다 (10MB까지)
+  function ownImage(u, id) {
+    if (id && typeof id === 'object') {
+      if (!/^image\/(png|jpeg|webp)$/.test(id.type) || typeof id.data !== 'string' || !id.data) fail('bad_request');
+      if (id.data.length > 14e6) fail('too_big');
+      return { type: id.type, data: id.data };
+    }
+    const a = typeof id === 'string' && store.getAsset(id);
+    if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
+    return { type: a.type, data: a.data };
+  }
+  const running = new Set(); // 진행 중인 영상 작업 (시험·종료 때 기다리기용)
 
   // 같은 requestId는 한 번만 차감하고, 다시 오면 처음 결과를 그대로 돌려준다
   async function once(u, requestId, fn) {
@@ -123,7 +142,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       return json({ ok: true });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, videoOnHold: pricing.VIDEO_ON_HOLD }),
+    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD }),
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -158,11 +177,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       if (!prov) fail(b.provider ? 'bad_request' : 'not_ready');
       // refs: 인물 기준 그림 (내 결과물 assetId, 최대 4장) → 공급사 edit 방식으로 인물 일관성
       if (b.refs !== undefined && (!Array.isArray(b.refs) || b.refs.length > 4)) fail('bad_request');
-      const refs = (b.refs || []).map(id => {
-        const a = typeof id === 'string' && store.getAsset(id);
-        if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
-        return { type: a.type, data: a.data };
-      });
+      const refs = (b.refs || []).map(id => ownImage(u, id));
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const r = await charge(u, 'image', price, async () => ({ ...(await prov.image({ prompt: b.prompt, tier, refs })), cost: price }));
         const id = crypto.randomUUID();
@@ -171,23 +186,38 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       }));
       return json(result);
     },
+    // 영상은 오래 걸린다 (MAGI-2 5초 영상에 약 3분). 바로 작업 ID를 돌려주고(202), 결과는 GET /v1/jobs/<id>로 받는다.
     'POST /v1/ai/video': async req => {
       const u = auth(req); requirePlan(u);
       const b = await body(req), tier = b.tier || 'fast', seconds = Math.round(+b.seconds || 5);
       if (pricing.VIDEO_ON_HOLD.includes(tier)) fail('not_ready');
-      if (!pricing.VIDEO_TIERS[tier] || typeof b.prompt !== 'string' || !b.prompt || seconds < 1 || seconds > 10) fail('bad_request');
+      if (!pricing.VIDEO_TIERS[tier] || typeof b.prompt !== 'string' || !b.prompt || seconds < pricing.VIDEO.minSeconds || seconds > pricing.VIDEO.maxSeconds) fail('bad_request');
       if (!pricing.PLANS[u.plan]?.video) fail('no_model');
       const prov = providers.video?.[b.provider || 'magi-2'];
       if (!prov) fail('not_ready'); // 공급사 연결 전
-      if (b.prompt.length > 20000) fail('too_big');
+      if (b.prompt.length > 15000) fail('too_big');
+      // 그림 입력은 둘 중 하나: image(첫 장면 1장) 또는 refs(인물 기준 그림 최대 10장)
+      if ((b.image === undefined) === (b.refs === undefined)) fail('bad_request');
+      if (b.refs !== undefined && (!Array.isArray(b.refs) || !b.refs.length || b.refs.length > pricing.VIDEO.maxRefs)) fail('bad_request');
+      const pics = (b.refs || [b.image]).map(id => ownImage(u, id));
       const price = pricing.videoCost(tier, seconds);
-      const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, 'video', price, async () => ({ ...(await prov.video({ prompt: b.prompt, tier, seconds })), cost: price }));
-        const id = crypto.randomUUID();
-        store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now() });
-        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
-      }));
-      return json(result);
+      const result = await once(u, b.requestId, async () => {
+        if (credits(u.email) < price) fail('no_credits');
+        const release = takeSlot(u.email);
+        const id = crypto.randomUUID(), job = { email: u.email, task: 'video', status: 'running', at: now(), seconds, hold: price };
+        store.putJob(id, job);
+        const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
+        const work = charge(u, 'video', price, async () => ({ ...(await prov.video(input)), cost: price }))
+          .then(r => {
+            const aid = crypto.randomUUID();
+            store.putAsset(aid, { email: u.email, type: r.type, data: r.data, at: now() });
+            store.putJob(id, { ...job, status: 'done', assetId: aid, cost: r.cost, doneAt: now() });
+          }, e => store.putJob(id, { ...job, status: 'failed', error: e.code || 'ai_failed', doneAt: now() }))
+          .finally(() => { release(); running.delete(work); });
+        running.add(work);
+        return { jobId: id, status: 'running', url: '/v1/jobs/' + id, hold: price };
+      });
+      return json(result, 202);
     },
   };
 
@@ -200,13 +230,23 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     return json(meOf(store.getUser(u.email)));
   };
 
-  return async function handle(req) {
+  handle.idle = () => Promise.all([...running]); // 진행 중인 영상 작업이 모두 끝날 때까지
+  return handle;
+  async function handle(req) {
     const url = new URL(req.url), extra = cors(req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: extra });
     try {
       let res;
       const asset = req.method === 'GET' && /^\/v1\/assets\/([\w-]+)$/.exec(url.pathname);
-      if (asset) {
+      const jobm = req.method === 'GET' && /^\/v1\/jobs\/([\w-]+)$/.exec(url.pathname);
+      if (jobm) {
+        const u = auth(req), j = store.getJob(jobm[1]);
+        if (!j || j.email !== u.email) fail('not_found');
+        const out = { jobId: jobm[1], status: j.status, credits: credits(u.email) };
+        if (j.status === 'done') Object.assign(out, { assetId: j.assetId, url: '/v1/assets/' + j.assetId, cost: j.cost });
+        if (j.status === 'failed') Object.assign(out, { error: j.error, message: MSG[j.error] || MSG.ai_failed });
+        res = json(out);
+      } else if (asset) {
         const u = auth(req), a = store.getAsset(asset[1]);
         if (!a || a.email !== u.email) fail('not_found');
         res = new Response(Buffer.from(a.data, 'base64'), { headers: { 'content-type': a.type } });
@@ -221,7 +261,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       if (!(e instanceof ApiError)) { console.error(e); return json({ error: 'server', message: '서버 오류' }, 500, extra); }
       return json({ error: e.code, message: e.message }, STATUS[e.code] || 400, extra);
     }
-  };
+  }
 }
 
 module.exports = { createApp, LIMITS, SYSTEM };

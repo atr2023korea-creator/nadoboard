@@ -10,7 +10,7 @@
 ```
 편집기(nadoboard.html) ─┐                     ┌─ Claude API (글: 대본·콘티·그림 프롬프트)
 나도웹툰(webtoon/)   ───┼─ HTTPS ─▶ 나도 AI 서버 ─┼─ 그림 AI API (사용자가 고른 것)
-                        │   (로그인 토큰)        └─ 영상 AI API (나중)
+                        │   (로그인 토큰)        └─ 영상 AI API (WaveSpeedAI MAGI-2)
                         │
                         └─◀ 결과(글 / 그림 주소)    저장: 계정·구독·크레딧 장부(DB), 결과물(파일 저장소)
 ```
@@ -64,7 +64,7 @@
 
 - 크레딧 1개 = 원가 약 $0.01. 글 단가는 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다(사용자 결정, biz). 요청마다 소수까지 더한 뒤 올림(최소 1). Haiku는 요청이 10만 토큰을 넘으면 비싼 구간 단가.
 - 글: 모델별 1천 토큰당 입력·캐시 읽기·출력 단가(`TEXT_MODELS`). 예약은 캐시 없이 최대 출력 기준, 확정은 실제 사용량.
-- 그림: 등급별 장당 정액(preview 5 / standard 7 / high 14). 영상: 초당 fast 12, creator 이상, 첫 공급사 MAGI-2(Sand AI, 720p). **고급 영상(high, Veo 3.1)은 보류**: MAGI-2와 비슷한데 비싸서, 다음에 고급 영상 요금제를 다시 짠다(사용자 결정 2026-11-30). 요청이 오면 `not_ready`(501).
+- 그림: 등급별 장당 정액(preview 5 / standard 7 / high 14). 영상: 초당 fast 12, creator 이상, MAGI-2(Sand AI)를 **WaveSpeedAI**로 (사용자 결정, biz 656a62c 실측: 1080p 소리 포함 초당 $0.08, 5초에 약 167초. fal에는 MAGI-2가 없고 Sand AI 직접 API는 가입 막힘). **고급 영상(high, Veo 3.1)은 보류**: MAGI-2와 비슷한데 비싸서, 다음에 고급 영상 요금제를 다시 짠다(사용자 결정 2026-11-30). 요청이 오면 `not_ready`(501).
 - 무료: 가입할 때 체험 크레딧 50을 한 번 준다. 유료: 매달 지급(basic 250 / creator 800 / studio 2700).
 - 이월·추가 구매: creator 1달, studio 2달 이월. 추가 크레딧 pack100·pack500(1년). 차감 순서는 **이월분 → 이번 달 지급분 → 추가 구매분**. 시험판은 잔액 합계만 보고, 묶음별 기한·차감 순서는 D1판(3단계)에서 장부에 묶음 칸을 두어 구현한다.
 - 장부 종류: `trial`(가입 체험), `grant`(구독 지급), `pack`(추가 구매), `hold`, `settle`, `refund`, `adjust`(운영자 조정), `expire`(기한 지남).
@@ -82,7 +82,8 @@
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
 | `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
-| `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(1~10) }` | `{ assetId, url, cost, credits }` (공급사 연결 전·보류 등급은 `not_ready`) |
+| `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면) 또는 refs(인물 기준 그림 최대 10) — 각 그림은 내 assetId 또는 `{type, data(base64)}`, audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
+| `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, cost?, error?, message? }` 내 작업만 |
 | `GET /v1/assets/<id>` | — | 그림 파일 (본인 것만) |
 | `GET /v1/pricing` | — | 크레딧 표 (편집기가 예상 비용을 보여 줄 때) |
 
@@ -90,6 +91,7 @@
 - 그림 `provider`를 비우면 등급의 기본 공급사(`/v1/pricing`의 `imageProviders`). 연결 전이면 `not_ready`. `refs`는 인물 기준 그림 → 공급사 edit 방식(fal `/edit`, `image_urls`)으로 인물 일관성.
 - `images`: `[{ type: "image/png", data: "<base64>", what: "러프 콘티…" }]` — 편집기 `cutImages()`가 만드는 목록 그대로.
 - 오류 코드: `no_auth`(401), `bad_code`(401), `no_plan`(402), `no_model`(403), `no_credits`(402), `too_big`(413), `rate_limited`(429), `ai_failed`(502), `refused`(422), `not_ready`(501, 준비 중·보류).
+- 영상은 오래 걸려(약 3분) 작업 방식: 시작하면 바로 예약하고 202, 편집기는 `/v1/jobs/<id>`를 5~10초마다 보다가 done이면 결과를 받고 끝남 알림. 실패하면 예약을 돌려줌. 공급사는 4~30초를 받지만 크레딧 보호로 우선 10초까지. 실제 서버(3단계)는 Cloudflare Queues(또는 `waitUntil`)로 기다리고 작업은 D1에 둔다.
 - 글 흐름(스트리밍)은 2단계: 같은 주소에 `stream: true` → `text/event-stream`으로 조각을 보냄.
 
 ### 편집기 연결 (심화 세션에 요청할 것)
@@ -119,7 +121,7 @@ async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
 2. 실제 Claude 연결(로컬, 개발자 키) + 스트리밍 + 편집기 연결(심화 세션).
 3. Cloudflare에 올리기(D1·R2), 메일 발송 연결. ← 가입·배포·도메인(`api.nadotool.com`)은 사용자에게 묻는다
 4. 결제 연결(토스페이먼츠 웹훅 → 구독·크레딧 지급). ← 사업자·결제사 가입은 사용자 결정
-5. 그림 AI 공급자 추가, 영상.
+5. 그림 AI 공급자 추가(fal 또는 같은 키로 WaveSpeedAI의 Seedream 5·나노 바나나 2). 영상 MAGI-2는 공급자 준비됨(`providers/wavespeed.js`), 서비스용 키·충전·비밀값 보관은 사용자 결정.
 
 ## 7. 파일
 
@@ -131,7 +133,8 @@ server/
 ├─ pricing.js     크레딧 표 (원본 biz/크레딧-표.md)
 ├─ providers/
 │  ├─ mock.js     모의 AI (키 없이 시험)
-│  └─ claude.js   실제 Claude (2단계, 키가 있을 때만)
+│  ├─ claude.js   실제 Claude (2단계, 키가 있을 때만)
+│  └─ wavespeed.js 영상 MAGI-2 (WAVESPEED_API_KEY가 있을 때만)
 ├─ index.js       로컬 실행: node server/index.js  (http://localhost:8787)
 └─ .env.example   필요한 비밀 값 이름 (값은 넣지 않음)
 ```

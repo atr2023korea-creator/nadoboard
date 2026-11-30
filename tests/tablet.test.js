@@ -176,6 +176,20 @@ setTimeout(async () => {
   await w.nadoTablet.share({ name: '1화.ndc', data: '# 하나' });
   ok(w.__shared.length === 1 && /share\/1화\.ndc$/.test(w.__shared[0].files[0]), '보내기: 임시 폴더에 쓰고 안드로이드 공유 창');
 
+  // 3-7. 레퍼런스 보관함 (데스크톱판 lib/refs.js 와 같은 모양): 문서/NadoBoard/.refs/
+  ok((await w.nadoDesktop.refs()).items.length === 0, '보관함이 없으면 빈 목록');
+  const put = (p, s) => { files.set(p, typeof s === 'string' ? new Uint8Array(Buffer.from(s)) : s); };
+  files.set('NadoBoard/.refs', null); files.set('NadoBoard/.refs/thumbs', null); files.set('NadoBoard/.refs/lines', null);
+  put('NadoBoard/.refs/library.json', '﻿' + JSON.stringify({ items: [{ id: 'a1', title: '수채', style: { 채색: '수채' }, thumb: 'x', lineImage: 'lines/a1.jpg' }, { id: '../bad', title: '나쁜 id' }, 7] }));
+  put('NadoBoard/.refs/thumbs/a1.jpg', new Uint8Array([255, 216, 255]));
+  put('NadoBoard/.refs/lines/a1.jpg', new Uint8Array([255, 216, 1]));
+  const refs = (await w.nadoDesktop.refs()).items;
+  ok(refs.length === 2 && refs[0].thumb === 'data:image/jpeg;base64,/9j/' && refs[0].lineThumb === 'data:image/jpeg;base64,/9gB' && !refs[1].thumb, '보관함: 작은 그림·선 확대는 data: 주소, 이상한 id는 그림 없이, 잘못된 항목은 뺌');
+  const pick3 = w.showDirectoryPicker(); const d4 = await until(() => doc.querySelector('#nt-pick'));
+  ok(![...d4.querySelectorAll('.nt-work')].some(b => /\.refs/.test(b.textContent)), '보관함(.refs)은 작품 목록에 안 보임');
+  [...d4.querySelectorAll('button')].find(b => b.textContent === '취소').click(); await pick3.catch(() => {});
+  ok(/push-refs/.test(read('package.json')) && /push-works/.test(read('package.json')), 'PC에서 작품·레퍼런스를 옮기는 명령 (npm run push-works / push-refs)');
+
   // 4. 문구: 한국어 먼저, 영어 짝 (철칙 2)
   const tk = /const T = \{\s*ko: \{([\s\S]*?)\n    \},\n    en: \{([\s\S]*?)\n    \},/.exec(shimSrc);
   const keys = s => [...s.matchAll(/^\s+([a-zA-Z]+):/gm)].map(m => m[1]).sort().join();

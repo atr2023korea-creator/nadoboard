@@ -340,6 +340,33 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     dlg.showModal();
   }
 
+  /* ---------- 레퍼런스 보관함 (그림체 고르기 📚): 문서/NadoBoard/.refs/ — tools/push-refs.js 로 PC에서 옮겨 둔다 ----------
+     데스크톱판 lib/refs.js 와 같은 모양: { items } (작은 그림은 data: 주소). 읽기만 한다. */
+  const REFS = BASE + '/.refs', MAX_REFS = 2000;
+  let refsCache = null; // { mtime, value }
+  async function loadRefs() {
+    const lib = await stat(REFS + '/library.json');
+    if (!lib) return { items: [] };
+    if (refsCache && refsCache.mtime === lib.mtime) return refsCache.value;
+    let raw = null;
+    try { raw = JSON.parse(new TextDecoder().decode(fromB64((await FS.readFile({ path: REFS + '/library.json', directory: DIR })).data)).replace(/^﻿/, '')); } catch { return { items: [] }; }
+    const list = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
+    const jpg = async p => { try { return 'data:image/jpeg;base64,' + (await FS.readFile({ path: p, directory: DIR })).data; } catch { return ''; } };
+    const items = [];
+    for (const x of list.slice(0, MAX_REFS)) {
+      if (!x || typeof x !== 'object') continue;
+      const it = { ...x }; delete it.thumb; delete it.lineThumb;
+      const id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.id) ? x.id : '';
+      if (id) {
+        const th = await jpg(`${REFS}/thumbs/${id}.jpg`); if (th) it.thumb = th;
+        if (x.lineImage) { const ln = await jpg(`${REFS}/lines/${id}.jpg`); if (ln) it.lineThumb = ln; }
+      }
+      items.push(it);
+    }
+    refsCache = { mtime: lib.mtime, value: { items } };
+    return refsCache.value;
+  }
+
   // 편집기가 아는 앱 창구 이름(데스크톱판과 같음). 설정의 앱 줄: 버전, Claude 연결 상태, [Claude 연결], [작품 폴더 보기]
   const appInfo = App.getInfo ? App.getInfo().catch(() => null) : Promise.resolve(null);
   global.nadoDesktop = {
@@ -352,6 +379,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     cancelSample: () => { if (busy) busy.abort(); },
     setSaver: () => {}, // 앱이 꺼질 때 저장은 아직 안 함 (태블릿-점검.md)
     setTheme: () => {},
+    refs: () => loadRefs(),
     showFolder: name => infoDialog(t('folderTitle'), name ? t('folderInfo').replace('{name}', name) : t('folderNone')),
   };
   appInfo.then(i => { if (i && i.version) global.nadoDesktop.version = i.version + (i.build ? ' (' + i.build + ')' : ''); });

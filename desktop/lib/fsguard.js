@@ -2,15 +2,16 @@
 // 커넥터(connector/nado-mcp.js)와 같은 규칙:
 // - 작품 폴더(루트) 밖은 읽지도 쓰지도 않는다. 루트는 운영체제 대화상자·최근 작품·파일 연결로만 정해진다(화면은 경로를 못 준다).
 // - 덮어쓰기 전에 이전 내용을 .nado-backup/ 에 남긴다. .nado-backup/ 자체는 화면에서 보이지도, 쓰이지도 않는다.
-// - 쓰기는 나도콘티 파일(.ndc .md)과 그림만.
+// - 쓰기는 나도콘티 파일(.ndc .md), 그림, 영상(.mp4 .webm, 컷 영상 만들기)만.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const BACKUP = '.nado-backup';
-const WRITE_EXT = /\.(ndc|md|png|jpe?g|webp|gif)$/i;
-const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ndc': 'text/markdown', '.md': 'text/markdown' };
-const MAX_FILE = 64 * 1024 * 1024;
+const WRITE_EXT = /\.(ndc|md|png|jpe?g|webp|gif|mp4|webm)$/i;
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ndc': 'text/markdown', '.md': 'text/markdown', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+const MAX_FILE = 64 * 1024 * 1024, MAX_VIDEO = 512 * 1024 * 1024;
+const maxFor = f => (/\.(mp4|webm)$/i.test(f) ? MAX_VIDEO : MAX_FILE);
 
 class GuardError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -60,7 +61,7 @@ function createGuard() {
     const { full } = resolve(id, rel);
     const s = fs.statSync(full);
     if (!s.isFile()) throw new GuardError('TypeMismatch', '파일이 아니에요.');
-    if (s.size > MAX_FILE) throw new GuardError('NotAllowed', '파일이 너무 커요.');
+    if (s.size > maxFor(full)) throw new GuardError('NotAllowed', '파일이 너무 커요.');
     return { data: fs.readFileSync(full), mtime: s.mtimeMs, type: MIME[path.extname(full).toLowerCase()] || '' };
   }
   function mkdir(id, rel) {
@@ -70,9 +71,9 @@ function createGuard() {
   // 쓰기: 이미 있고 내용이 다르면 .nado-backup/<시각>_<이름> 으로 먼저 남긴다. 반환: 백업 상대 경로('' = 백업 없음)
   function write(id, rel, data, now = new Date()) {
     const { root, full } = resolve(id, rel);
-    if (!WRITE_EXT.test(full)) throw new GuardError('NotAllowed', '나도콘티 파일(.ndc .md)과 그림만 저장할 수 있어요.');
+    if (!WRITE_EXT.test(full)) throw new GuardError('NotAllowed', '나도콘티 파일(.ndc .md), 그림, 영상만 저장할 수 있어요.');
     const buf = Buffer.isBuffer(data) ? data : Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
-    if (buf.length > MAX_FILE) throw new GuardError('NotAllowed', '파일이 너무 커요.');
+    if (buf.length > maxFor(full)) throw new GuardError('NotAllowed', '파일이 너무 커요.');
     let backup = '';
     if (fs.existsSync(full)) {
       const old = fs.readFileSync(full);

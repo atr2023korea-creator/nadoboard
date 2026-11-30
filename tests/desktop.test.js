@@ -39,6 +39,10 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   ok(w2.backup !== w1.backup && fs.existsSync(path.join(work, w2.backup)), '같은 시각에 또 저장해도 백업이 덮이지 않음');
   g.write(r.id, 'assets/새그림.png', Buffer.from([1, 2, 3]));
   ok(fs.readFileSync(path.join(work, 'assets', '새그림.png')).length === 3 && !fs.existsSync(path.join(work, 'assets', '새그림.png.nado-tmp')), '그림 쓰기 (임시 파일 안 남음)');
+  const big = Buffer.alloc(80 * 1024 * 1024, 7); // 컷 영상 만들기: 큰 .mp4 (그림 한도 64MB보다 큼)
+  g.write(r.id, 'assets/컷1.mp4', big);
+  ok(fs.statSync(path.join(work, 'assets', '컷1.mp4')).size === big.length && g.read(r.id, 'assets/컷1.mp4').type === 'video/mp4', '영상(.mp4 80MB) 쓰기·읽기');
+  ok(throwsCode(() => g.write(r.id, 'assets/큰그림.png', big), 'NotAllowed'), '그림은 64MB까지');
   ok(!g.list(r.id, '').some(e => e.name === BACKUP) && g.list(r.id, '').some(e => e.name === 'assets' && e.kind === 'directory'), '목록에 백업 폴더는 안 보임');
   ok(g.stat(r.id, '없는파일.ndc') === null && g.stat(r.id, ep).kind === 'file', '있는지 보기');
   ok(g.read(r.id, ep).type === 'text/markdown' && g.read(r.id, 'assets/새그림.png').type === 'image/png', '읽기와 종류');

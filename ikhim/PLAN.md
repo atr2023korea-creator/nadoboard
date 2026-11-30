@@ -61,19 +61,20 @@
 3. **화풍 익히기**는 작가가 직접 그린 그림이 있을 때만(자기 그림 확인). 캐릭터 LoRA와 함께 붙인다(최대 3개).
 4. 열기 전에 한 번 더 시험: 두 인물 한 컷(LoRA 2개 vs 시트 나눠 쓰기), 스텝 500/1500, 학습 그림 20장, LoRA 세기 0.8~1.2.
 
-## 7. 서버 엔드포인트 초안 (서버 세션 몫, `server/`)
+## 7. 서버 엔드포인트 (서버 세션이 반영, 브랜치 claude/server-889e96, fal 실제 연결은 아직 모의)
 크레딧은 기존 예약→확정/실패 흐름을 그대로 쓴다.
 
 | 요청 | 하는 일 | 크레딧 |
 |---|---|---|
-| `POST /v1/characters/:id/sheet` `{ref_image, desc}` | 시트 12장 만들기 (Seedream 편집, 동시에) → 그림 주소 12개 | 60 |
-| `POST /v1/characters/:id/train` `{images[], trigger, kind: "character"\|"style"}` | 고른 그림(10~20장) zip → fal 학습 큐에 넣고 `job_id` 돌려줌. 끝나면 LoRA를 회사 저장소로 옮겨 계정에 묶음 | 450 (실패 시 환불) |
-| `GET /v1/train/:job_id` | 진행 상태(대기·학습 중·완료·실패), 예상 남은 시간 | 0 |
-| `POST /v1/images` 에 `lora: [{id, scale}]` 추가 | LoRA가 있으면 Klein LoRA 모델로, 없으면 지금처럼 | 5 (LoRA 등급) |
-| `DELETE /v1/loras/:id` | LoRA·학습 그림 삭제 | 0 |
+| `POST /v1/ikhim/sheet` `{requestId, ref, desc?}` | 시트 12장+캡션 만들기 (Seedream 편집, 동시에) | 60 (실패 시 전액 환불) |
+| `POST /v1/ikhim/train` `{requestId, images 10~20, kind, name, ownWork:true}` | 고른 그림으로 학습 시작 → 202와 작업 id | 450 (실패 시 환불) |
+| `GET /v1/jobs/<id>` | 진행 상태(공통 작업 주소). 끝나면 `loraId` | 0 |
+| `GET /v1/loras` · `DELETE /v1/loras/<id>` | 내 LoRA 목록 · 삭제 | 0 |
+| `POST /v1/ai/image` 에 `lora:[{id, scale 0~2}]` (최대 2개) | Klein LoRA 모델로 그림 | 5 |
 
-- LoRA id는 계정 소유 검사 후에만 쓸 수 있다(다른 계정 id면 403). fal로는 우리 저장소의 짧게 열리는 주소만 넘긴다.
-- 학습 트리거 단어는 서버가 정한다(`nado_<짧은 id>`). 프롬프트 앞에 자동으로 붙인다 → 작가는 몰라도 됨.
+- 남의 LoRA id는 403. 트리거 단어(`nado_xxxxxx`)는 서버가 정해 프롬프트 앞에 붙임 → 작가는 몰라도 됨.
+- `images`는 `assetId` / `{id, caption}` / `{type, data, caption}` 셋 다 받음. `ownWork:true`가 "내 그림이거나 쓸 권리가 있음" 확인.
+- 첫 익히기 할인 폭은 0(미정).
 
 ## 8. 편집기 초안 (심화 세션 몫, `nadoboard.html`)
 캐릭터 카드에 버튼 2개 (말풍선·ko/en 문구 함께):

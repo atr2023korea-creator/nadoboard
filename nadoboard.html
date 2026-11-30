@@ -42,6 +42,8 @@ input.txt,.meta input{font:inherit;font-size:16px;padding:8px 10px;border:1px so
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .char-head{display:flex;gap:6px}
 .char-head input{flex:1;font-weight:700}
+.char-art{display:flex;gap:6px;align-items:center}
+.char-art input{flex:1}
 .sheetbox{border:2px dashed var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px}
 .sheetbox.drop{background:var(--drop);border-color:var(--accent)}
 .sheetbox:focus{outline:2px solid var(--accent);outline-offset:1px}
@@ -318,6 +320,9 @@ body.drawing{overflow:hidden}
   </div>
   <div id="syn-beats" class="syn-beats"></div>
 
+  <div class="step"><b data-i18n="chars.step"></b> <span class="syn-sub" data-i18n="chars.desc"></span>
+    <div class="syn-actions"><button id="b-ai-chars" class="primary need-claude" data-i18n="btn.aiChars" data-tip-key="tip.aiChars"></button><button id="b-chars-prompt" data-i18n="btn.charsPrompt" data-tip-key="tip.charsPrompt"></button></div>
+  </div>
   <div class="syn-label" data-i18n="syn.mode"></div>
   <div id="syn-modes" class="modes"></div>
   <div id="syn-mode-desc" class="mode-desc"></div>
@@ -543,7 +548,13 @@ const I18N = {
     'set.world': '세계관', 'set.world.ph': '예: 2020년대 서울. 웹툰 작가를 꿈꾸는 평범한 직장인의 이야기',
     'set.chars': '캐릭터',
     'char.name.ph': '이름', 'char.look.ph': '외모: 20대 남성, 짧은 검은 머리, 둥근 안경', 'char.voice.ph': '말투: 소심하지만 끈기 있음',
-    'char.memo.ph': '그 밖의 설정 (성격, 관계, 비밀…)', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
+    'char.memo.ph': '그 밖의 설정 (성격, 관계, 비밀…)',
+    'char.role.ph': '역할 (예: 주인공, 조력자, 악역)', 'char.art.ph': '이 캐릭터의 그림체·작화 분위기 (예: 굵은 먹선, 차가운 푸른 색감)',
+    'tip.charArt': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 작품 장르에 맞는 그림체를 보고 이 캐릭터의 그림체 칸에 넣어요.',
+    'chars.step': '등장인물', 'chars.desc': '시놉시스에서 등장인물을 뽑아 캐릭터 카드(이름·역할·외모·말투)를 만들어요. 이미 있는 캐릭터는 빈 칸만 채워요.',
+    'btn.aiChars': '🧑 등장인물 뽑기', 'tip.aiChars': '등장인물 뽑기\nClaude가 시놉시스를 읽고 주요 인물 2~6명의 이름·역할·외모·말투 초안을 캐릭터 카드로 만들어요.',
+    'btn.charsPrompt': '등장인물 요청 복사', 'tip.charsPrompt': '등장인물 요청 복사\nClaude 밖에서 쓸 때: 요청을 복사해 다른 AI에 붙여 넣고, 받은 답을 아래 "받은 답 붙여넣기" 칸에 넣은 뒤 [붙여넣은 얼개 가져오기]를 누르세요.',
+    'toast.chars': '캐릭터 {n}명을 넣었어요 (새로 {added}명)', 'toast.charsCopied': '등장인물 요청을 복사했어요', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
     'btn.addstyle': '+ 그림체 샘플', 'btn.addcharimg': '+ 캐릭터 그림',
     'set.balloons': '말풍선 붓', 'set.balloons.desc': '직접 그린 말풍선 모양이에요. 웹툰 뷰어에서 말풍선 모양을 고를 때 이 이름으로 골라 써요.',
     'btn.addBalloon': '+ 말풍선 만들기',
@@ -797,7 +808,13 @@ const I18N = {
     'set.world': 'World', 'set.world.ph': 'e.g. Seoul in the 2020s. An ordinary office worker who dreams of becoming a webtoon artist',
     'set.chars': 'Characters',
     'char.name.ph': 'Name', 'char.look.ph': 'Look: man in his 20s, short black hair, round glasses', 'char.voice.ph': 'Voice: timid but persistent',
-    'char.memo.ph': 'Other notes (personality, relationships, secrets…)', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
+    'char.memo.ph': 'Other notes (personality, relationships, secrets…)',
+    'char.role.ph': 'Role (e.g. protagonist, ally, villain)', 'char.art.ph': 'This character\'s art style and drawing mood (e.g. bold ink lines, cold blue tones)',
+    'tip.charArt': 'Pick from references\nBrowse shared references that match the work\'s genres and put an art style into this character\'s art field.',
+    'chars.step': 'Characters', 'chars.desc': 'Extract characters from the synopsis and make character cards (name, role, look, voice). Existing characters only get their empty fields filled.',
+    'btn.aiChars': '🧑 Extract characters', 'tip.aiChars': 'Extract characters\nClaude reads the synopsis and makes draft character cards (name, role, look, voice) for 2–6 main characters.',
+    'btn.charsPrompt': 'Copy character request', 'tip.charsPrompt': 'Copy character request\nWhen using outside Claude: copy the request, paste it into another AI, put the answer into the "Paste the answer" box below, then press [Import pasted outline].',
+    'toast.chars': 'Added {n} characters ({added} new)', 'toast.charsCopied': 'Copied the character request', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
     'btn.addstyle': '+ Style sample', 'btn.addcharimg': '+ Character image',
     'set.balloons': 'Balloon brushes', 'set.balloons.desc': 'Balloon shapes you drew yourself. In the webtoon viewer, pick them by name when choosing a balloon shape.',
     'btn.addBalloon': '+ Make a balloon',
@@ -983,14 +1000,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -1080,7 +1097,7 @@ function newSetting() { return { medium: '', synopsis: '', style: '', styleRefs:
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
-function newChar(name = '') { return { name, look: '', voice: '', memo: '', sheets: [], refs: [] }; }
+function newChar(name = '') { return { name, role: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [] }; }
 const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
 function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true }; }
@@ -1246,8 +1263,10 @@ function serializeSetting() {
     out.push('', `## ${w.chars}`);
     for (const ch of s.characters) {
       out.push('', `### ${oneLine(ch.name) || w.noname}`);
+      if (ch.role?.trim()) out.push(`- ${w.role}: ${oneLine(ch.role)}`);
       if (ch.look.trim()) out.push(`- ${w.look}: ${oneLine(ch.look)}`);
       if (ch.voice.trim()) out.push(`- ${w.voice}: ${oneLine(ch.voice)}`);
+      if (ch.art?.trim()) out.push(`- ${w.art}: ${oneLine(ch.art)}`);
       out.push(...(ch.sheets || []).map(r => itemLine({ ...r, role: w.sheet, kind: 'image' })), ...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
       if (ch.memo.trim()) out.push(escBody(ch.memo));
     }
@@ -1281,8 +1300,8 @@ function parseSetting(text) {
     else if (sec === 'chars' && ch) {
       const memo = [];
       for (const l of rest) {
-        const m = /^\s*[-*]\s+(외모|말투|look|voice)\s*[:：]\s*(.*)$/i.exec(l);
-        if (m) ch[/외모|look/i.test(m[1]) ? 'look' : 'voice'] = m[2].trim(); else memo.push(l);
+        const m = /^\s*[-*]\s+(외모|말투|역할|그림체|look|voice|role|art)\s*[:：]\s*(.*)$/i.exec(l);
+        if (m) ch[{ 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art' }[m[1]] || m[1].toLowerCase()] = m[2].trim(); else memo.push(l);
       }
       ch.memo = unescBody(memo);
       const its = items.map(r => ({ img: r.img, role: r.role, note: r.note === ch.name ? '' : r.note }));
@@ -1576,8 +1595,10 @@ function renderSetting() {
     box.append(el('div', { class: 'char' },
       el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
         btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small')),
+      field('input', 'txt', 'char.role.ph', 'role'),
       sheetBox(ch),
       field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'),
+      (() => { const a = field('input', 'txt', 'char.art.ph', 'art'); return el('div', { class: 'char-art' }, a, btn('📚', t('tip.charArt'), () => openRefLib(a, setting.taste?.genres || []), 'small need-refs')); })(),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
       field('textarea', 'box-ta', 'char.memo.ph', 'memo')));
   });
@@ -2817,7 +2838,7 @@ function cutImages(cut) {
 }
 function buildCutPrompt(cut, imgs) {
   const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
-  const chars = s.characters.filter(c => c.name && c.look && all.includes(c.name)).map(c => `- ${c.name}: ${oneLine(c.look)}`);
+  const chars = s.characters.filter(c => c.name && (c.look || c.art) && all.includes(c.name)).map(c => `- ${c.name}: ${[c.look, c.art && `그림체 ${c.art}`].filter(Boolean).map(oneLine).join(' / ')}`);
   const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
   return [
     CUT_TASK[mediumKey()],
@@ -3326,7 +3347,33 @@ $('#syn-audience').onchange = e => { synAudience = e.target.value; syncTaste(); 
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;
-const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-ep')] });
+const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-ep'), $('#b-ai-chars')] });
+// 방향 2: 시놉시스 → 등장인물 → 캐릭터 카드 (토큰 최소: 시놉시스·매체·장르 이름·독자층만)
+function buildCharsPrompt() {
+  const g = synGenres.filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', '), a = AUDIENCES[synAudience]?.name.ko;
+  return [
+    '아래 시놉시스의 등장인물을 뽑아 이 형식으로만 쓴다. 설명·코드 블록 없이.',
+    '### 이름', '- 역할: 한 마디 (주인공, 조력자, 악역…)', '- 외모: 그림에 보이는 것만 한 줄 (나이대·성별, 머리, 얼굴, 체형, 옷)', '- 말투: 한 줄',
+    '', '- 주요 인물 2~6명. 시놉시스에 이름이 없으면 어울리는 이름을 짓는다.',
+    `- 매체: ${MEDIA[mediumKey()].name.ko}${g ? ` / 장르: ${g}` : ''}${a ? ` / 독자층: ${a}` : ''}`,
+    '', '## 시놉시스', setting.synopsis.trim(),
+  ].join('\n');
+}
+// 답(또는 붙여넣은 글)의 캐릭터를 카드로. 이미 있는 이름은 빈 칸만 채운다
+function mergeChars(text) {
+  const found = parseSetting('## 캐릭터\n' + String(text || '').replace(/^```[\w-]*\s*$/gm, '')).setting.characters.filter(c => c.name);
+  let added = 0;
+  for (const c of found) {
+    const ex = setting.characters.find(x => x.name === c.name);
+    if (!ex) { setting.characters.push(c); added++; continue; }
+    for (const k of ['role', 'look', 'voice']) if (!ex[k]?.trim() && c[k]) ex[k] = c[k];
+  }
+  if (!found.length) return 0;
+  $('#setting').hidden = false; $('#b-setting').classList.add('on');
+  renderSetting(); touch();
+  toast(t('toast.chars', { n: found.length, added }));
+  return found.length;
+}
 $('#b-ai-once').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const text = await runClaude(buildPrompt(chosenStructure(), synGenres, synCuts()), { ...aiUi(), onText: x => { $('#syn-paste').value = x; } });
@@ -3379,6 +3426,15 @@ $('#b-prompt').onclick = async () => {
   try { await navigator.clipboard.writeText(buildPrompt(chosenStructure(), synGenres, synCuts())); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); }
 };
 $('#b-import').onclick = () => importPasted();
+$('#b-ai-chars').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  const text = await runClaude(buildCharsPrompt(), aiUi());
+  if (text) mergeChars(text);
+};
+$('#b-chars-prompt').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  try { await navigator.clipboard.writeText(buildCharsPrompt()); toast(t('toast.charsCopied')); $('#syn-paste').focus(); } catch { toast(t('toast.copyFail')); }
+};
 // 빈 칸 채우기 · 일관성 검사
 $('#b-gaps').onclick = openGaps;
 $('#b-gap-next').onclick = () => gapStep(1, true);
@@ -3393,7 +3449,11 @@ $('#check-dlg').addEventListener('close', () => aiCtl?.abort());
 $('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { toast(t('toast.copyFail')); } };
 // 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
 async function importPasted() {
-  const ndc = extractNdc($('#syn-paste').value);
+  const raw = $('#syn-paste').value;
+  if (!extractNdc(raw) && /^###[ \t]+\S/m.test(raw) && /^\s*[-*]\s+(외모|역할|look|role)\s*[:：]/mi.test(raw)) {
+    if (mergeChars(raw)) { $('#syn-paste').value = ''; return true; }
+  }
+  const ndc = extractNdc(raw);
   let nd = null;
   try { nd = ndc && parseNdc(ndc); } catch { nd = null; }
   if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { toast(t('toast.importFail')); return; }

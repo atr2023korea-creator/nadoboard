@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>레퍼런스 분류 확인</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--fg:#222;--sub:#666;--line:#ddd;--on:#2f6fde;--onfg:#fff;--warn:#c4581b;--ok:#2b8a3e}
+@media (prefers-color-scheme:dark){:root{--bg:#18181a;--card:#232326;--fg:#eee;--sub:#aaa;--line:#3a3a3e;--on:#5b8ff0;--onfg:#fff;--warn:#f08c4a;--ok:#5fc27a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Malgun Gothic",sans-serif;display:grid;grid-template-columns:260px 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:16px;margin:0 12px 0 0}
+#count{color:var(--sub);flex:1}
+aside{overflow:auto;border-right:1px solid var(--line);padding:8px}
+main{overflow:auto;padding:12px 16px}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:focus-visible,.chip:focus-visible,input:focus-visible{outline:2px solid var(--on);outline-offset:1px}
+button.on{background:var(--on);color:var(--onfg);border-color:var(--on)}
+.filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin:2px 0;padding:4px}
+.it img,.it .noimg{width:40px;height:40px;object-fit:cover;border-radius:4px;flex:none;background:var(--line)}
+.it span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .c{font-size:11px;color:var(--sub)}
+.it.cur{border-color:var(--on)}
+.it.done .c{color:var(--ok)}
+.top{display:flex;gap:16px;align-items:flex-start;margin-bottom:12px}
+.top img,.top .noimg{width:280px;max-height:360px;object-fit:contain;border-radius:8px;background:var(--line);flex:none}
+.noimg{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px;text-align:center;min-height:120px}
+.meta h2{margin:0 0 4px;font-size:18px}
+.meta .src{font-size:12px;color:var(--sub);word-break:break-all}
+.meta .notes{color:var(--warn);font-size:12px}
+.meta .old{font-size:12px;color:var(--sub)}
+.row{display:grid;grid-template-columns:120px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.row>b{font-size:13px}
+.row>b small{display:block;color:var(--sub);font-weight:normal}
+.grp{display:inline-flex;flex-wrap:wrap;gap:4px;margin:0 10px 4px 0;align-items:center}
+.grp i{font-size:11px;color:var(--sub);font-style:normal;margin-right:2px}
+.chip{border-radius:14px;padding:2px 9px;font-size:13px}
+.chip.sug{border-style:dashed;border-color:var(--on)}
+.free{width:160px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.act{position:sticky;bottom:0;background:var(--bg);padding:8px 0;display:flex;gap:8px;border-top:1px solid var(--line)}
+.act .ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+#tip{position:fixed;z-index:9;max-width:320px;background:#222;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;white-space:pre-line;pointer-events:none;display:none}
+#tip b{display:block}
+@media (max-width:760px){body{grid-template-columns:1fr;height:auto}aside{max-height:30vh}.top{flex-direction:column}.top img{width:100%}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="h"></h1><span id="count"></span>
+  <button id="b-lang" data-tip-key="tip.lang"></button>
+  <button id="b-tips" data-tip-key="tip.tips"></button>
+</header>
+<aside>
+  <div class="filters" id="filters"></div>
+  <div id="list"></div>
+</aside>
+<main id="main"></main>
+<div id="tip" role="tooltip"></div>
+<script>
+'use strict';
+const I18N = {
+  ko: {
+    h: '레퍼런스 분류 확인', count: '확인 {d}/{n} · 확신 낮음 {low}',
+    'f.low': '확신 낮은 것', 'f.todo': '확인 안 한 것', 'f.all': '전체', 'f.done': '확인 끝',
+    'tip.f.low': '확신 낮은 것\n분류가 맞는지 덜 확실한 것부터 보여 줘요. 여기부터 고치면 빨라요.',
+    'tip.f.todo': '확인 안 한 것\n아직 사람이 확인하지 않은 것만, 확신 낮은 순서로 보여 줘요.',
+    'tip.f.all': '전체\n모든 레퍼런스를 확신 낮은 순서로 보여 줘요.',
+    'tip.f.done': '확인 끝\n사람이 확인을 마친 것만 보여 줘요.',
+    'tip.item': '{t}\n누르면 이 레퍼런스를 열어요. 확신 {c}',
+    lang: 'English', 'tip.lang': '언어 바꾸기\n화면 글을 영어로 바꿔요. 기본은 한국어예요.',
+    tipsOn: '말풍선 끄기', tipsOff: '말풍선 켜기', 'tip.tips': '말풍선 켜고 끄기\n익숙해졌으면 이 사용법 말풍선을 끌 수 있어요.',
+    noImg: '그림 없음\n(내 그림 파일은 원본을 저장하지 않아요)', src: '출처', srcNote: '남의 그림은 팀 안에서만 봐요. 출처를 꼭 함께 남겨요.',
+    old: '예전 낱말', from: { claude: 'Claude가 그림을 보고 제안', map: '예전 낱말을 기준에 맞춰 모음' }, conf: '확신',
+    medium: '매체', genres: '장르', audience: '독자층', rating: '등급', none: '없음',
+    'tip.medium': '매체\n이 그림을 레퍼런스로 쓰기 좋은 매체. 2개까지.',
+    'tip.genres': '장르\n이 그림이 어울리는 장르. 3개까지. 편집기의 장르 목록과 같아요.',
+    'tip.audience': '독자층\n누구를 위한 그림체인지. 하나만 골라요.',
+    'tip.rating': '등급\n노출·폭력·공포 정도. 하나만 골라요.',
+    'tip.chip': '{name}\n누르면 고르거나 빼요. 점선은 처음 제안된 값이에요.',
+    'tip.facet': '{name} ({key})\n{hint}. {max}개까지 고를 수 있어요. 숫자 키 {n}로 이 줄로 가요.',
+    freePh: '목록에 없는 낱말, 쉼표로', 'tip.free': '목록 밖 낱말\n목록에 없는 것만 짧게, 쉼표로 나눠 적어요.',
+    ok: '✓ 맞아요, 다음 (Enter)', 'tip.ok': '확인하고 다음\n이 분류가 맞다고 저장하고 다음 레퍼런스로 가요. 단축키 Enter',
+    prev: '← 이전', 'tip.prev': '이전\n앞의 레퍼런스로 가요. 단축키 ←', next: '다음 →', 'tip.next': '다음\n저장하지 않고 다음 레퍼런스로 가요. 단축키 →',
+    reset: '제안으로 되돌리기', 'tip.reset': '제안으로 되돌리기\n고친 것을 버리고 처음 제안 값으로 돌려요. 단축키 R',
+    max: '{name}은(는) {max}개까지예요', saved: '저장했어요', saveErr: '저장하지 못했어요: {e}', loadErr: '불러오지 못했어요: {e}',
+    keys: '단축키: Enter 확인·다음 · ←/→ 이전·다음 · 1~9,0 분야 줄로 · Tab 칩 사이 · Space 고르기 · R 되돌리기', empty: '여기에 보여 줄 레퍼런스가 없어요.',
+  },
+  en: {
+    h: 'Reference sorting review', count: 'Checked {d}/{n} · low confidence {low}',
+    'f.low': 'Low confidence', 'f.todo': 'Not checked', 'f.all': 'All', 'f.done': 'Checked',
+    'tip.f.low': 'Low confidence\nShows the least certain ones first. Fixing these first is fastest.',
+    'tip.f.todo': 'Not checked\nShows only the ones no one has checked yet, least certain first.',
+    'tip.f.all': 'All\nShows every reference, least certain first.',
+    'tip.f.done': 'Checked\nShows only the ones a person has finished checking.',
+    'tip.item': '{t}\nPress to open this reference. Confidence {c}',
+    lang: '한국어', 'tip.lang': 'Change language\nSwitches the screen to Korean. Korean is the default.',
+    tipsOn: 'Turn off tips', tipsOff: 'Turn on tips', 'tip.tips': 'Tips on/off\nOnce you are used to it, you can turn off these usage tips.',
+    noImg: 'No picture\n(your own picture files are not stored)', src: 'Source', srcNote: 'Other people\'s pictures are for the team only. Always keep the source.',
+    old: 'Old words', from: { claude: 'Suggested by Claude from the picture', map: 'Old words gathered to the standard' }, conf: 'Confidence',
+    medium: 'Medium', genres: 'Genres', audience: 'Audience', rating: 'Rating', none: 'None',
+    'tip.medium': 'Medium\nMedia this picture is a good reference for. Up to 2.',
+    'tip.genres': 'Genres\nGenres this picture fits. Up to 3. Same list as the editor.',
+    'tip.audience': 'Audience\nWho this art style is for. Pick one.',
+    'tip.rating': 'Rating\nHow much nudity, violence or horror. Pick one.',
+    'tip.chip': '{name}\nPress to pick or remove. Dashed means it was in the first suggestion.',
+    'tip.facet': '{name} ({key})\n{hint}. You can pick up to {max}. Number key {n} jumps to this row.',
+    freePh: 'Words not in the list, comma separated', 'tip.free': 'Words not in the list\nOnly things missing from the list, short, separated by commas.',
+    ok: '✓ Correct, next (Enter)', 'tip.ok': 'Confirm and next\nSaves this sorting as correct and goes to the next reference. Shortcut Enter',
+    prev: '← Previous', 'tip.prev': 'Previous\nGoes to the previous reference. Shortcut ←', next: 'Next →', 'tip.next': 'Next\nGoes to the next reference without saving. Shortcut →',
+    reset: 'Back to suggestion', 'tip.reset': 'Back to suggestion\nDrops your changes and returns to the first suggestion. Shortcut R',
+    max: '{name} allows up to {max}', saved: 'Saved', saveErr: 'Could not save: {e}', loadErr: 'Could not load: {e}',
+    keys: 'Keys: Enter confirm & next · ←/→ previous/next · 1–9,0 jump to a row · Tab between chips · Space pick · R reset', empty: 'No references to show here.',
+  },
+};
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const prefs = { lang: store.get('refsort.lang', 'ko'), tips: store.get('refsort.tips', '1') === '1' };
+const t = (k, v = {}) => String(I18N[prefs.lang][k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const L = (ko, en) => prefs.lang === 'en' && en ? en : ko;
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v);
+  e.append(...kids.flat().filter(x => x != null && x !== ''));
+  return e;
+}
+function btn(label, tip, on, cls = '') { const b = el('button', { type: 'button', class: cls, 'data-tip': tip }, label); b.addEventListener('click', on); return b; }
+
+/* 말풍선 (마우스·키보드 포커스 모두, 설정에서 끄기) */
+const tipEl = $('#tip');
+function showTip(e) {
+  const tg = e.target.closest?.('[data-tip]');
+  if (!prefs.tips || !tg) return hideTip();
+  const [h, ...rest] = tg.getAttribute('data-tip').split('\n');
+  tipEl.replaceChildren(el('b', {}, h), rest.join('\n'));
+  tipEl.style.display = 'block';
+  const r = tg.getBoundingClientRect(), w = tipEl.offsetWidth, hgt = tipEl.offsetHeight;
+  tipEl.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left)) + 'px';
+  tipEl.style.top = (r.bottom + hgt + 8 < innerHeight ? r.bottom + 6 : r.top - hgt - 6) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+document.addEventListener('mouseover', showTip); document.addEventListener('focusin', showTip);
+document.addEventListener('mouseout', e => { if (e.target.closest?.('[data-tip]')) hideTip(); }); document.addEventListener('focusout', hideTip);
+
+/* 자료 */
+let D = null, cur = 0, filter = 'low', draft = null, view = [];
+const prop = id => D.proposals[id];
+const isDone = id => !!(D.review[id] && D.review[id].ok);
+const confOf = id => isDone(id) ? 1 : (prop(id)?.conf ?? 0);
+function startDraft(it) {
+  const r = D.review[it.id], p = prop(it.id) || { medium: [], facets: {}, free: {}, rating: 'all' };
+  const src = r || p, copy = o => JSON.parse(JSON.stringify(o || {}));
+  draft = {
+    medium: copy(src.medium || []), facets: copy(src.facets), free: copy(src.free), rating: src.rating || 'all',
+    genres: copy(r?.genres || (it.genres.length ? it.genres : p.genres || [])), audience: r ? r.audience : (it.audience || p.audience || ''),
+  };
+  for (const f of D.facets) draft.facets[f.key] = draft.facets[f.key] || [];
+}
+function buildView() {
+  const all = D.items.slice().sort((a, b) => confOf(a.id) - confOf(b.id));
+  view = filter === 'all' ? all : filter === 'done' ? all.filter(x => isDone(x.id)) : filter === 'todo' ? all.filter(x => !isDone(x.id)) : all.filter(x => !isDone(x.id) && confOf(x.id) < 0.7);
+}
+
+/* 그리기 */
+function drawHead() {
+  document.documentElement.lang = prefs.lang;
+  document.title = t('h');
+  for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll('[data-tip-key]')) e.setAttribute('data-tip', t(e.dataset.tipKey));
+  $('#b-lang').textContent = t('lang');
+  $('#b-tips').textContent = prefs.tips ? t('tipsOn') : t('tipsOff');
+  const low = D ? D.items.filter(x => !isDone(x.id) && confOf(x.id) < 0.7).length : 0;
+  $('#count').textContent = D ? t('count', { d: D.items.filter(x => isDone(x.id)).length, n: D.items.length, low }) : '';
+}
+function drawList() {
+  $('#filters').replaceChildren(...['low', 'todo', 'all', 'done'].map(f => {
+    const b = btn(t('f.' + f), t('tip.f.' + f), () => { filter = f; buildView(); cur = 0; drawAll(); }, filter === f ? 'on' : '');
+    b.setAttribute('aria-pressed', String(filter === f)); return b;
+  }));
+  $('#list').replaceChildren(...view.map((it, i) => {
+    const b = el('button', { type: 'button', class: 'it' + (i === cur ? ' cur' : '') + (isDone(it.id) ? ' done' : ''), 'data-tip': t('tip.item', { t: it.title, c: confOf(it.id) }) },
+      it.thumb ? el('img', { src: '/thumb/' + it.id, alt: '', loading: 'lazy' }) : el('div', { class: 'noimg' }, '—'),
+      el('span', {}, it.title), el('span', { class: 'c' }, isDone(it.id) ? '✓' : String(confOf(it.id))));
+    b.addEventListener('click', () => { cur = i; drawAll(); });
+    return b;
+  }));
+}
+function chipRow(label, tip, opts, picked, max, onToggle, n) {
+  const row = el('div', { class: 'row', 'data-row': n ?? '' });
+  const groups = opts.map(([g, vals]) => el('span', { class: 'grp' }, g ? el('i', {}, g) : '', ...vals.map(([k, name, sug]) => {
+    const on = picked.includes(k);
+    const c = btn(name, t('tip.chip', { name }), () => onToggle(k), 'chip' + (on ? ' on' : '') + (sug ? ' sug' : ''));
+    c.setAttribute('aria-pressed', String(on)); return c;
+  })));
+  row.append(el('b', { tabindex: '-1', 'data-tip': tip }, label), el('div', {}, groups));
+  return row;
+}
+const toggle = (arr, k, max, name, single) => {
+  const i = arr.indexOf(k);
+  if (i >= 0) arr.splice(i, 1);
+  else if (single) arr.splice(0, arr.length, k);
+  else if (arr.length >= max) { toast(t('max', { name, max })); return; }
+  else arr.push(k);
+  drawMain(true);
+};
+function drawMain(keepFocus) {
+  const it = view[cur];
+  if (!it) { $('#main').replaceChildren(el('p', {}, t('empty'))); return; }
+  const focusTip = keepFocus && document.activeElement?.getAttribute('data-tip');
+  const p = prop(it.id) || {}, sug = (f, k) => (p.facets?.[f] || []).includes(k);
+  const oldWords = it.old ? Object.entries(it.old).filter(([k]) => k !== 'medium').flatMap(([, v]) => v).join(', ') : it.tags.join(', ');
+  const top = el('div', { class: 'top' },
+    it.thumb ? el('img', { src: '/thumb/' + it.id, alt: it.title }) : el('div', { class: 'noimg' }, t('noImg')),
+    el('div', { class: 'meta' }, el('h2', {}, it.title), el('div', {}, it.summary),
+      el('div', { class: 'src' }, `${t('src')}: ${it.url} — ${t('srcNote')}`),
+      el('div', { class: 'old' }, `${t('conf')} ${confOf(it.id)} · ${(t('from'))[p.from] || ''}`),
+      el('div', { class: 'old' }, `${t('old')}: ${oldWords}`),
+      (p.notes || []).length ? el('div', { class: 'notes' }, p.notes.join(' · ')) : ''));
+  const rows = [];
+  const mediaOpts = [['', D.media.map(m => [m.key, L(m.ko, m.en), (p.medium || []).includes(m.key)])]];
+  rows.push(chipRow(t('medium'), t('tip.medium'), mediaOpts, draft.medium, 2, k => toggle(draft.medium, k, 2, t('medium'))));
+  D.facets.forEach((f, i) => {
+    const name = L(f.ko, f.en), opts = f.groups.map(([g, vals]) => [L(g, D.groupEn[g]), vals.map(([k, ko, en]) => [k, L(ko, en), sug(f.key, k)])]);
+    const pick = k => {
+      const arr = draft.facets[f.key], g = f.groups.find(([, v]) => v.some(x => x[0] === k))[0];
+      if ((f.single || []).includes(g) && !arr.includes(k)) { const j = arr.findIndex(x => f.groups.find(([gg]) => gg === g)[1].some(v => v[0] === x)); if (j >= 0) { arr.splice(j, 1, k); drawMain(true); return; } }
+      toggle(arr, k, f.max, name);
+    };
+    const row = chipRow(name, t('tip.facet', { name, key: f.key, hint: L(f.hint, f.hintEn), max: f.max, n: (i + 1) % 10 }), opts, draft.facets[f.key], f.max, pick, (i + 1) % 10);
+    if (f.open) {
+      const inp = el('input', { class: 'free', placeholder: t('freePh'), 'data-tip': t('tip.free'), value: (draft.free[f.key] || []).join(', ') });
+      inp.addEventListener('change', () => { draft.free[f.key] = inp.value.split(/[,，]/).map(s => s.trim()).filter(Boolean).slice(0, f.max); });
+      row.lastChild.append(inp);
+    }
+    rows.push(row);
+  });
+  rows.push(chipRow(t('rating'), t('tip.rating'), [['', D.ratings.map(([k, ko, en]) => [k, L(ko, en), p.rating === k])]], [draft.rating], 1, k => { draft.rating = k; drawMain(true); }));
+  rows.push(chipRow(t('audience'), t('tip.audience'), [['', [['', t('none')], ...D.audiences.map(a => [a.key, L(a.ko, a.en)])]]], [draft.audience], 1, k => { draft.audience = k; drawMain(true); }));
+  rows.push(chipRow(t('genres'), t('tip.genres'), [['', D.genres.map(g => [g.key, L(g.ko, g.en), it.genres.includes(g.key)])]], draft.genres, 3, k => toggle(draft.genres, k, 3, t('genres'))));
+  const act = el('div', { class: 'act' },
+    btn(t('prev'), t('tip.prev'), () => go(-1)), btn(t('ok'), t('tip.ok'), confirmNext, 'ok'),
+    btn(t('next'), t('tip.next'), () => go(1)), btn(t('reset'), t('tip.reset'), resetDraft), el('span', { class: 'old' }, t('keys')));
+  $('#main').replaceChildren(top, ...rows, act);
+  if (focusTip) [...$('#main').querySelectorAll('[data-tip]')].find(e => e.getAttribute('data-tip') === focusTip)?.focus();
+}
+function drawAll() { drawHead(); drawList(); const it = view[cur]; if (it) startDraft(it); drawMain(); $('#list .cur')?.scrollIntoView({ block: 'nearest' }); }
+let toastT;
+function toast(m) { $('#count').textContent = m; clearTimeout(toastT); toastT = setTimeout(drawHead, 1600); }
+
+/* 움직이기·저장 */
+function go(d) { if (!view.length) return; cur = Math.max(0, Math.min(view.length - 1, cur + d)); drawAll(); }
+function resetDraft() { const it = view[cur]; if (!it) return; const r = D.review[it.id]; delete D.review[it.id]; startDraft(it); if (r) D.review[it.id] = r; drawMain(); }
+async function confirmNext() {
+  const it = view[cur]; if (!it) return;
+  document.activeElement?.blur?.(); // 쓰던 낱말 칸의 change 를 먼저
+  const data = { ...draft, ok: true };
+  try {
+    const r = await fetch('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: it.id, data }) });
+    if (!r.ok) throw new Error((await r.json()).error || r.status);
+    D.review[it.id] = data;
+  } catch (e) { toast(t('saveErr', { e: e.message })); return; }
+  const id = it.id; buildView();
+  if (!view.length && filter === 'low') { filter = 'todo'; buildView(); } // 확신 낮은 것을 다 보면 남은 것으로
+  const i = view.findIndex(x => x.id === id);
+  cur = Math.min(i >= 0 ? i + 1 : cur, Math.max(0, view.length - 1));
+  drawAll(); toast(t('saved'));
+}
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input')) { if (e.key === 'Enter') { e.target.blur(); confirmNext(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter' && !e.target.matches('button')) { e.preventDefault(); confirmNext(); }
+  else if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === 'r' || e.key === 'R') resetDraft();
+  else if (/^[0-9]$/.test(e.key)) { const row = $(`#main .row[data-row="${e.key}"]`); row?.querySelector('.chip')?.focus(); row?.scrollIntoView({ block: 'center' }); }
+});
+$('#b-lang').addEventListener('click', () => { prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; store.set('refsort.lang', prefs.lang); if (D) drawAll(); else drawHead(); });
+$('#b-tips').addEventListener('click', () => { prefs.tips = !prefs.tips; store.set('refsort.tips', prefs.tips ? '1' : '0'); hideTip(); drawHead(); });
+
+drawHead();
+fetch('/api/data').then(r => r.json()).then(d => { D = d; buildView(); if (!view.length) { filter = 'todo'; buildView(); } drawAll(); })
+  .catch(e => { $('#main').textContent = t('loadErr', { e: e.message }); });
+</script>
+</body>
+</html>

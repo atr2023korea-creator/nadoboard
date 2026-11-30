@@ -10,7 +10,8 @@
     "build": "node tools/build-aliases.js && node tools/build-skill.js && node tools/build-artifact.js",
     "connector": "node connector/nado-mcp.js samples",
     "refs": "node tools/ref-collector/server.js",
-    "refs-app": "electron tools/ref-collector/app.js"
+    "refs-app": "electron tools/ref-collector/app.js",
+    "refsort": "node tools/ref-sort/sort.js"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

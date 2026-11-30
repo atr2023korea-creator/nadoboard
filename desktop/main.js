@@ -16,6 +16,8 @@ const { menuTemplate, tr } = require('./lib/menu');
 const { setupUpdater } = require('./lib/updater');
 const { createWatcher } = require('./lib/watch');
 const themeLib = require('./lib/theme');
+const { createClaude } = require('./lib/claude');
+const claude = createClaude();
 
 const ORIGIN = 'nado://app';
 // 개발 중에는 다른 브랜치의 편집기로 시험할 수 있게 NADO_EDITOR로 바꿀 수 있다 (포장판은 늘 함께 넣은 편집기)
@@ -141,6 +143,20 @@ function registerIpc() {
   ipcMain.on('nado:drop', (e, p) => { if (!fromEditor(e) || typeof p !== 'string') return; const t = findOpenTarget(['', p]); if (t && t.file) openTarget(t); });
   ipcMain.on('nado:show-folder', e => { if (fromEditor(e) && current) shell.openPath(current.dir); });
   ipcMain.on('nado:save-result', (e, id, ok) => { const cb = saveWaits.get(id); if (cb && fromEditor(e)) { saveWaits.delete(id); cb(!!ok); } });
+  // 내 Claude 연결: 이 컴퓨터의 Claude Code를 사용자 구독 로그인으로 (lib/claude.js)
+  ipcMain.handle('nado:claude-status', wrap(() => claude.status()));
+  ipcMain.handle('nado:claude-sample', wrap(req => claude.sample(req)));
+  ipcMain.handle('nado:claude-connect', wrap(async () => {
+    if (!claude.findExe()) {
+      const c = await dialog.showMessageBox(win, { type: 'info', message: tr(lang, 'dlg.noClaude'), detail: tr(lang, 'dlg.noClaude.detail'), buttons: [tr(lang, 'dlg.getClaude'), tr(lang, 'dlg.cancel')], defaultId: 0, cancelId: 1, noLink: true });
+      if (c.response === 0) shell.openExternal('https://claude.ai/download');
+      return claude.status({ fresh: true });
+    }
+    const c = await dialog.showMessageBox(win, { type: 'info', message: tr(lang, 'dlg.login'), detail: tr(lang, 'dlg.login.detail'), buttons: [tr(lang, 'dlg.loginGo'), tr(lang, 'dlg.cancel')], defaultId: 0, cancelId: 1, noLink: true });
+    if (c.response !== 0) return claude.status({ fresh: true });
+    return claude.connect();
+  }));
+  ipcMain.on('nado:claude-cancel', e => { if (fromEditor(e)) claude.cancel(); });
   // 편집기가 테마를 바꾸면(시작할 때 한 번 + 설정에서) 창·메뉴·대화상자도 맞춘다
   ipcMain.on('nado:theme', (e, v) => { if (fromEditor(e)) applyTheme(v); });
   ipcMain.on('nado:lang', (e, l) => { if (e.sender === win?.webContents && (l === 'ko' || l === 'en') && l !== lang) { lang = l; buildMenu(); } });

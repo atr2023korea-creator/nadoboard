@@ -160,6 +160,44 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   const edHtml = fs.readFileSync(editorFile, 'utf8');
   if (edHtml.includes('nadoDesktop?.setTheme')) ok(edHtml.includes('--bg:' + th.BG.light) && edHtml.includes('--bg:' + th.BG.dark), '창 바탕색이 편집기 바탕색과 같음');
 
+  /* ---------- 내 Claude 연결 (가짜 Claude Code로) ---------- */
+  const { createClaude, cleanEnv } = require(path.join(DESK, 'lib', 'claude'));
+  const { EventEmitter } = require('events');
+  const calls = [];
+  const fakeSpawn = (behave) => (exe, args) => {
+    const p = new EventEmitter(); p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
+    let input = ''; p.stdin = { on() { }, end: s => { input = s; calls.push({ args, input }); setTimeout(() => behave(p, args, input), 5); } };
+    p.kill = () => setTimeout(() => p.emit('close', null), 1); p.unref = () => { };
+    return p;
+  };
+  const answer = (p, args) => {
+    if (args[0] === 'auth') p.stdout.emit('data', JSON.stringify({ loggedIn: true, orgName: '팀' }));
+    else p.stdout.emit('data', JSON.stringify({ type: 'assistant' }) + '\n' + JSON.stringify({ type: 'result', result: '답이에요', is_error: false }) + '\n');
+    p.emit('close', 0);
+  };
+  const cl = createClaude({ spawnFn: fakeSpawn(answer), find: () => 'claude.exe' });
+  const st = await cl.status();
+  ok(st.connected && st.how === 'Claude Code · 팀', '내 Claude 연결 상태 (Claude Code 로그인, 조직 이름)');
+  const png = Buffer.from([137, 80, 78, 71]).toString('base64');
+  const ans = await cl.sample({ input: '컷 프롬프트 써 줘', images: [{ type: 'image/png', data: png }, { type: 'text/html', data: 'x' }], task: 'prompt' });
+  const sent = calls[calls.length - 1], msg = JSON.parse(sent.input);
+  ok(ans.text === '답이에요' && !ans.truncated, '요청 → 답 글');
+  ok(sent.args.includes('--tools') && sent.args[sent.args.indexOf('--tools') + 1] === '' && sent.args.includes('--strict-mcp-config') && sent.args.includes('--no-session-persistence'), 'Claude에게 도구·MCP 없음, 기록 안 남김');
+  ok(msg.message.content.length === 2 && msg.message.content[0].type === 'image' && msg.message.content[1].text === '컷 프롬프트 써 줘', '그림은 허용된 종류만 붙여 보냄');
+  const needLogin = createClaude({ spawnFn: fakeSpawn((p, args) => { p.stdout.emit('data', JSON.stringify({ type: 'result', is_error: true, result: 'Not logged in · Please run /login' })); p.emit('close', 1); }), find: () => 'claude.exe' });
+  let le = null; try { await needLogin.sample({ input: '안녕' }); } catch (e) { le = e; }
+  ok(le && le.code === 'login', '로그인 안 됨 → code login');
+  let ne = null; try { await createClaude({ find: () => null }).sample({ input: '안녕' }); } catch (e) { ne = e; }
+  ok(ne && ne.code === 'noclaude' && !(await createClaude({ find: () => null }).status()).connected, 'Claude Code가 없으면 code noclaude');
+  const slow = createClaude({ spawnFn: fakeSpawn(() => { }), find: () => 'claude.exe' });
+  const pr = slow.sample({ input: '오래 걸리는 요청' });
+  let be = null; try { await slow.sample({ input: '또' }); } catch (e) { be = e; }
+  slow.cancel();
+  let ce = null; try { await pr; } catch (e) { ce = e; }
+  ok(be && be.code === 'busy' && ce && ce.code === 'cancelled', '한 번에 하나, 멈추기 → code cancelled');
+  ok(!('ANTHROPIC_API_KEY' in cleanEnv({ ANTHROPIC_API_KEY: 'x', CLAUDECODE: '1', PATH: 'p' })) && cleanEnv({ PATH: 'p' }).PATH === 'p', '개발자 API 키·다른 세션 설정을 물려주지 않음');
+  ok(['sample', 'claudeStatus', 'connectClaude', 'cancelSample'].every(k => exposed.has(k)), '창구: sample·claudeStatus·connectClaude·cancelSample');
+
   /* ---------- 바깥 변경 감시 ---------- */
   const { createWatcher } = require(path.join(DESK, 'lib', 'watch'));
   let got = [], clock = 1000;

@@ -28,6 +28,10 @@ const I18N = {
     'dlg.missing': '작품 폴더를 찾을 수 없어요:', 'dlg.ok': '확인',
     'dlg.about': '나도보드 {v}\n대한민국의 Jihyun Kim · MIT License\nAI 웹툰 대본·콘티 편집기',
     'dlg.update': '자동 업데이트는 아직 꺼져 있어요.\n새 버전은 나도컷(nadocut.com)에서 받으세요.',
+    'dlg.noClaude': '이 컴퓨터에서 Claude를 찾지 못했어요.', 'dlg.noClaude.detail': 'Claude 데스크톱 앱을 설치하고 내 계정으로 로그인한 뒤 다시 눌러 주세요. 나도보드는 그 안의 Claude Code로 내 구독을 써요.',
+    'dlg.getClaude': 'Claude 받으러 가기',
+    'dlg.login': '브라우저에서 내 Claude 계정으로 로그인해요.', 'dlg.login.detail': '로그인 창이 열려요. 팀 요금제를 쓰면 승인 화면의 "Switch organization(조직 전환)"으로 팀을 고르세요. 로그인이 끝나면 나도보드가 저절로 알아채요(최대 3분).',
+    'dlg.loginGo': '로그인 창 열기',
   },
   en: {
     'm.file': 'File', 'm.edit': 'Edit', 'm.view': 'View', 'm.help': 'Help',
@@ -52,6 +56,10 @@ const I18N = {
     'dlg.missing': 'Cannot find the work folder:', 'dlg.ok': 'OK',
     'dlg.about': 'NadoBoard {v}\nJihyun Kim, Republic of Korea · MIT License\nAI webtoon script & storyboard editor',
     'dlg.update': 'Automatic updates are off for now.\nGet new versions from NadoCut (nadocut.com).',
+    'dlg.noClaude': 'Claude was not found on this computer.', 'dlg.noClaude.detail': 'Install the Claude desktop app, sign in with your account, then press again. NadoBoard uses your subscription through its Claude Code.',
+    'dlg.getClaude': 'Get Claude',
+    'dlg.login': 'Sign in with your Claude account in the browser.', 'dlg.login.detail': 'A sign-in window opens. If you use a Team plan, choose your team with "Switch organization" on the approval screen. NadoBoard notices when you are signed in (up to 3 minutes).',
+    'dlg.loginGo': 'Open sign-in',
   },
 };
 

@@ -1,0 +1,40 @@
+// 실제 Claude 공급자 (2단계). ANTHROPIC_API_KEY가 서버 환경에 있을 때만 쓴다. 시험판·시험에서는 부르지 않는다.
+// 키는 server/.env 또는 배포 환경의 비밀 값에서만 읽는다. 코드·저장소에 넣지 않는다.
+'use strict';
+
+function createClaude({ apiKey, model = 'claude-opus-5-5' } = {}) {
+  if (!apiKey) throw new Error('ANTHROPIC_API_KEY 없음');
+  const Anthropic = require('@anthropic-ai/sdk');
+  const client = new Anthropic({ apiKey });
+  return {
+    name: 'claude',
+    async text({ system, input, images = [], maxTokens }) {
+      const content = [
+        ...images.map(im => ({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })),
+        { type: 'text', text: input },
+      ];
+      let msg;
+      try {
+        msg = await client.beta.messages.stream({
+          model, max_tokens: maxTokens,
+          betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+          // 작업별 고정 안내문을 맨 앞에 두고 캐시 (철칙 3: 토큰 최소)
+          system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+          messages: [{ role: 'user', content }],
+        }).finalMessage();
+      } catch (e) {
+        if (e instanceof Anthropic.RateLimitError) throw Object.assign(new Error(e.message), { code: 'rate_limited' });
+        throw Object.assign(new Error(e.message), { code: 'ai_failed' });
+      }
+      if (msg.stop_reason === 'refusal') throw Object.assign(new Error('refused'), { code: 'refused' });
+      const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
+      const u = msg.usage;
+      return {
+        text, truncated: msg.stop_reason === 'max_tokens',
+        usage: { inputTokens: u.input_tokens + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), outputTokens: u.output_tokens },
+      };
+    },
+  };
+}
+
+module.exports = { createClaude };

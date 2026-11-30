@@ -1,0 +1,153 @@
+// 나도 AI 서버 시험판: 모의 AI로 "로그인 → 크레딧 확인 → AI 요청 → 차감 → 결과" 흐름 (실제 API 키·네트워크 없음)
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const { createApp, LIMITS } = require('../server/core');
+const { createStore } = require('../server/store');
+const pricing = require('../server/pricing');
+const mock = require('../server/providers/mock');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+
+let clock = 1_800_000_000_000;
+const store = createStore();
+const handle = createApp({ store, providers: { text: mock, image: { mock } }, now: () => clock, dev: true, origins: ['https://nadotool.com'] });
+const call = async (method, p, { body, token, origin } = {}) => {
+  const headers = { 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  if (origin) headers.origin = origin;
+  const r = await handle(new Request('http://x' + p, { method, headers, body: body ? JSON.stringify(body) : undefined }));
+  const ct = r.headers.get('content-type') || '';
+  return { status: r.status, headers: r.headers, j: ct.includes('json') ? await r.json() : null, buf: ct.includes('json') ? null : Buffer.from(await r.arrayBuffer()) };
+};
+let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
+
+(async () => {
+  /* ===== 1. 로그인 ===== */
+  let r = await call('GET', '/v1/me');
+  ok(r.status === 401 && r.j.error === 'no_auth' && /로그인/.test(r.j.message), '로그인 없이 /v1/me → 401, 한국어 안내');
+  ok((await call('POST', '/v1/auth/start', { body: { email: 'not-email' } })).status === 400, '이메일 형식 검사');
+  r = await call('POST', '/v1/auth/start', { body: { email: 'Writer@Example.com' } });
+  ok(r.status === 200 && /^\d{6}$/.test(r.j.devCode), '확인 코드 발급 (시험판은 응답에 코드)');
+  const code = r.j.devCode;
+  ok((await call('POST', '/v1/auth/start', { body: { email: 'writer@example.com' } })).status === 429, '1분 안에 다시 보내기는 막음');
+  ok(!JSON.stringify(store.getCode('writer@example.com')).includes(code), '확인 코드는 해시로만 저장');
+  r = await call('POST', '/v1/auth/verify', { body: { email: 'writer@example.com', code: code === '000000' ? '111111' : '000000' } });
+  ok(r.status === 401 && r.j.error === 'bad_code', '틀린 코드 → 401');
+  r = await call('POST', '/v1/auth/verify', { body: { email: 'writer@example.com', code } });
+  ok(r.status === 200 && r.j.token && r.j.user.plan === 'free' && r.j.user.credits === 0, '맞는 코드 → 토큰, 무료·크레딧 0');
+  const token = r.j.token;
+  ok((await call('POST', '/v1/auth/verify', { body: { email: 'writer@example.com', code } })).status === 401, '한 번 쓴 코드는 다시 못 씀');
+
+  // 5번 틀리면 코드 폐기
+  r = await call('POST', '/v1/auth/start', { body: { email: 'b@example.com' } });
+  const codeB = r.j.devCode, wrong = codeB === '999999' ? '999998' : '999999';
+  for (let i = 0; i < LIMITS.codeTries; i++) await call('POST', '/v1/auth/verify', { body: { email: 'b@example.com', code: wrong } });
+  ok((await call('POST', '/v1/auth/verify', { body: { email: 'b@example.com', code: codeB } })).status === 401, '5번 틀리면 맞는 코드도 폐기');
+
+  /* ===== 2. 구독·크레딧 확인 ===== */
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: '안녕' } });
+  ok(r.status === 402 && r.j.error === 'no_plan', '무료 계정은 서버 AI 불가 → 402 no_plan');
+  r = await call('POST', '/v1/dev/subscribe', { token, body: { plan: 'pro' } });
+  const grant = pricing.PLANS.pro.monthlyCredits;
+  ok(r.status === 200 && r.j.plan === 'pro' && r.j.credits === grant, `구독(흉내) → 크레딧 ${grant} 지급`);
+  r = await call('GET', '/v1/me', { token });
+  ok(r.j.credits === grant && r.j.periodEnd > clock, '/v1/me에 남은 크레딧·기간');
+
+  /* ===== 3. AI 요청 → 차감 → 결과 ===== */
+  const id1 = rid();
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: id1, task: 'cut-prompt', input: '컷 1: 비 오는 골목, 지우가 우산을 접는다' } });
+  ok(r.status === 200 && /^\[모의 응답\]/.test(r.j.text) && r.j.cost >= 1 && r.j.credits === grant - r.j.cost, `글 요청 → 결과, ${r.j.cost} 크레딧 차감`);
+  const after1 = r.j.credits, cost1 = r.j.cost;
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: id1, task: 'cut-prompt', input: '컷 1: 비 오는 골목, 지우가 우산을 접는다' } });
+  ok(r.status === 200 && r.j.credits === after1 && store.balance('writer@example.com') === after1, '같은 requestId 다시 보내도 두 번 빠지지 않음');
+
+  r = await call('GET', '/v1/usage', { token });
+  const kinds = r.j.items.map(x => x.kind);
+  ok(kinds.includes('grant') && kinds.includes('hold') && kinds.includes('settle') && r.j.items.reduce((s, x) => s + x.amount, 0) === after1, '장부: 지급·예약·확정, 합계 = 잔액');
+  ok(r.j.items.find(x => x.kind === 'settle').cost === cost1, '장부에 실제 사용 크레딧 기록');
+
+  /* ===== 4. 실패·거절은 돌려준다 ===== */
+  const idF = rid();
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: idF, input: '#실패 시험' } });
+  ok(r.status === 502 && r.j.error === 'ai_failed' && store.balance('writer@example.com') === after1, 'AI 실패 → 502, 크레딧 그대로');
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: '#거절 시험' } });
+  ok(r.status === 422 && r.j.error === 'refused' && store.balance('writer@example.com') === after1, 'AI 거절 → 422, 크레딧 그대로');
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: idF, input: '이번엔 정상' } });
+  ok(r.status === 200, '실패한 requestId는 다시 보낼 수 있음');
+
+  /* ===== 5. 입력 검사·한도 ===== */
+  ok((await call('POST', '/v1/ai/text', { token, body: { input: '아이디 없음' } })).status === 400, 'requestId 없으면 400');
+  ok((await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: 'x'.repeat(LIMITS.inputChars + 1) } })).status === 413, '너무 긴 입력 → 413');
+  ok((await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: 'a', images: [{ type: 'text/html', data: 'x' }] } })).status === 400, '그림이 아닌 첨부 → 400');
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: 'a', images: [{ type: 'image/png', data: 'iVBO', what: '러프 콘티' }] } });
+  ok(r.status === 200, '편집기 cutImages() 모양의 그림 첨부 받음');
+
+  // 크레딧 부족: 남은 크레딧보다 큰 예약
+  store.addLedger({ at: clock, email: 'writer@example.com', kind: 'adjust', amount: -(store.balance('writer@example.com') - 3), task: 'test' });
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: '긴 답', maxTokens: 16000 } });
+  ok(r.status === 402 && r.j.error === 'no_credits' && store.balance('writer@example.com') === 3, '크레딧 부족 → 402, 차감 없음');
+  store.addLedger({ at: clock, email: 'writer@example.com', kind: 'adjust', amount: 500, task: 'test' });
+
+  /* ===== 6. 그림 → 결과물 저장 ===== */
+  r = await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'mock', prompt: '비 오는 골목, 웹툰 그림체' } });
+  const imgCost = pricing.imageCost('mock');
+  ok(r.status === 200 && r.j.cost === imgCost && /^\/v1\/assets\//.test(r.j.url), `그림 요청 → 결과물 주소, ${imgCost} 크레딧`);
+  const url = r.j.url;
+  r = await call('GET', url, { token });
+  ok(r.status === 200 && r.headers.get('content-type') === 'image/png' && r.buf[1] === 0x50, '결과물 내려받기 (PNG)');
+  ok((await call('GET', url)).status === 401, '결과물은 로그인 필요');
+  ok((await call('POST', '/v1/ai/image', { token, body: { requestId: rid(), provider: 'none', prompt: 'x' } })).status === 400, '없는 그림 공급자 → 400');
+
+  // 다른 사람은 내 결과물을 못 봄
+  r = await call('POST', '/v1/auth/start', { body: { email: 'other@example.com' } });
+  const other = (await call('POST', '/v1/auth/verify', { body: { email: 'other@example.com', code: r.j.devCode } })).j.token;
+  ok((await call('GET', url, { token: other })).status === 404, '남의 결과물 → 404');
+
+  /* ===== 7. 기간 만료·로그아웃·한도·CORS ===== */
+  const pe = store.getUser('writer@example.com').periodEnd;
+  store.upsertUser('writer@example.com', { periodEnd: clock - 1 });
+  r = await call('POST', '/v1/ai/text', { token, body: { requestId: rid(), input: '만료 뒤' } });
+  ok(r.status === 402 && r.j.error === 'no_plan', '구독 기간이 지나면 402');
+  store.upsertUser('writer@example.com', { periodEnd: pe });
+
+  // 분당 한도
+  const t2 = (await call('POST', '/v1/auth/verify', { body: { email: 'other@example.com', code: (await (async () => { clock += 61000; return (await call('POST', '/v1/auth/start', { body: { email: 'other@example.com' } })).j.devCode; })()) } })).j.token;
+  await call('POST', '/v1/dev/subscribe', { token: t2, body: {} });
+  let last;
+  for (let i = 0; i <= LIMITS.perMinute; i++) last = await call('POST', '/v1/ai/text', { token: t2, body: { requestId: rid(), input: 'a' } });
+  if (last.status !== 429) console.log('  ' + JSON.stringify(last.j));
+  ok(last.status === 429 && last.j.error === 'rate_limited', `분당 ${LIMITS.perMinute}번 넘으면 429`);
+
+  r = await call('GET', '/v1/me', { token, origin: 'https://nadotool.com' });
+  ok(r.headers.get('access-control-allow-origin') === 'https://nadotool.com', '허용한 주소(nadotool.com)에 CORS 허락');
+  r = await call('GET', '/v1/me', { token, origin: 'https://evil.example' });
+  ok(!r.headers.get('access-control-allow-origin'), '모르는 주소는 CORS 허락 안 함');
+
+  ok((await call('POST', '/v1/auth/logout', { token })).status === 200 && (await call('GET', '/v1/me', { token })).status === 401, '로그아웃하면 토큰 폐기');
+  clock += 31 * 86400000;
+  ok((await call('GET', '/v1/me', { token: other })).status === 401, '세션은 30일 뒤 만료');
+
+  /* ===== 8. 시험판 아닌 서버 ===== */
+  const prod = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: false });
+  const pr = await prod(new Request('http://x/v1/auth/start', { method: 'POST', body: JSON.stringify({ email: 'a@b.co' }) }));
+  ok(pr.status === 200 && !('devCode' in await pr.json()), '실제 모드는 확인 코드를 응답에 넣지 않음');
+  ok((await prod(new Request('http://x/v1/dev/subscribe', { method: 'POST', body: '{}' }))).status === 404, '실제 모드에는 구독 흉내 주소가 없음');
+
+  /* ===== 9. 실제 http로 한 바퀴 ===== */
+  const { start } = require('../server/index');
+  const srv = await start({ port: 0, dev: true, store: createStore(), providers: { text: mock, image: { mock } } });
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const post = (p, b, t) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(b) }).then(x => x.json());
+  const c = (await post('/v1/auth/start', { email: 'http@example.com' })).devCode;
+  const tk = (await post('/v1/auth/verify', { email: 'http@example.com', code: c })).token;
+  await post('/v1/dev/subscribe', {}, tk);
+  const res = await post('/v1/ai/text', { requestId: 'http-000001', input: '안녕하세요' }, tk);
+  ok(/모의 응답/.test(res.text) && res.credits === grant - res.cost, 'http 서버로 로그인 → 구독 → 요청 → 차감');
+  srv.close();
+
+  /* ===== 10. 보안: 키는 저장소에 없음 ===== */
+  const files = fs.readdirSync(path.join(ROOT, 'server'), { recursive: true }).map(f => path.join(ROOT, 'server', f)).filter(f => fs.statSync(f).isFile() && path.basename(f) !== '.env');
+  ok(files.every(f => !/sk-ant-[\w-]{10,}/.test(fs.readFileSync(f, 'utf8'))), 'server/ 파일에 API 키 없음');
+  ok(/^\.env$/m.test(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')), '.env는 .gitignore로 막힘');
+  ok(/^ANTHROPIC_API_KEY=$/m.test(fs.readFileSync(path.join(ROOT, 'server/.env.example'), 'utf8')), '.env.example은 값 없는 이름표');
+})().catch(e => { console.log('FAIL 실행 오류 ' + e.stack); process.exitCode = 1; });

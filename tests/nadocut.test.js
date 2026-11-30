@@ -87,6 +87,7 @@ function open(src, resources) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'nadocut-'));
   nb.build(out);
   ok(fs.existsSync(path.join(out, 'index.html')) && fs.existsSync(path.join(out, 'webtoon', 'index.html')) && fs.existsSync(path.join(out, 'webtoon', 'works', 'catalog.js')), '묶기: 첫 화면 + webtoon/ 한 폴더');
+  ok(fs.readFileSync(path.join(out, 'CNAME'), 'utf8').trim() === 'nadocut.com' && fs.existsSync(path.join(out, '.nojekyll')), '묶기: GitHub Pages용 CNAME(nadocut.com)·.nojekyll');
   ok(!fs.existsSync(path.join(out, 'webtoon', 'PLAN.md')) && !fs.existsSync(path.join(out, 'webtoon', 'publish.js')), '묶기: 문서·게시 도구는 올리지 않음');
   fs.rmSync(out, { recursive: true, force: true });
 

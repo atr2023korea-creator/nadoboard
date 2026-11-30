@@ -24,6 +24,9 @@ function build(out = path.join(ROOT, 'dist', 'nadocut')) {
   fs.mkdirSync(out, { recursive: true });
   fs.copyFileSync(path.join(SRC, 'index.html'), path.join(out, 'index.html'));
   copyDir(TOON, path.join(out, 'webtoon'));
+  // GitHub Pages: 사용자 도메인, 밑줄 파일도 그대로 (nadocut/DEPLOY.md)
+  fs.writeFileSync(path.join(out, 'CNAME'), 'nadocut.com\n');
+  fs.writeFileSync(path.join(out, '.nojekyll'), '');
   return out;
 }
 

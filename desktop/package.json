@@ -53,7 +53,8 @@
         "ko_KR",
         "en_US"
       ],
-      "shortcutName": "나도보드"
+      "shortcutName": "나도보드",
+      "include": "build/installer.nsh"
     },
     "mac": {
       "target": "dmg",

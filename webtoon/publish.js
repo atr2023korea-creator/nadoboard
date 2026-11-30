@@ -41,6 +41,8 @@ function episodeTitles(text) {
 function images(text) {
   return [...text.matchAll(/!\[[^\]]*\]\((assets\/[^)\s]+)\)/g)].map(m => m[1]);
 }
+// 표지·썸네일은 그림만 (영상 .mp4·.webm 빼고)
+const pics = text => images(text).filter(a => !/\.(mp4|webm)$/i.test(a));
 
 function readIf(p) { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } }
 
@@ -93,9 +95,9 @@ function publish(src, id, opt = {}) {
     images(e.text).forEach(a => used.add(a));
     fs.writeFileSync(path.join(out, e.n + '.js'), `NADO_EP(${JSON.stringify(id)},${e.n},${JSON.stringify(e.text)});\n`);
   }
-  const settingImgs = images(setting);
+  const settingImgs = pics(setting);
   // 표지: 1화의 첫 그림, 없으면 작품설정의 첫 그림
-  const cover = images(eps[0].text)[0] || settingImgs[0] || '';
+  const cover = pics(eps[0].text)[0] || settingImgs[0] || '';
   if (cover) used.add(cover);
   for (const a of used) {
     const from = path.join(src, a);
@@ -112,7 +114,7 @@ function publish(src, id, opt = {}) {
     done: opt.done != null ? !!opt.done : !!before.done,
     genre: opt.genre != null ? String(opt.genre).trim() : (before.genre || ''),   // 나도컷 첫 화면의 장르 거르기
     // 회차 목록 썸네일: 그 화의 첫 그림
-    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: images(e.text)[0] || undefined })),
+    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: pics(e.text)[0] || undefined })),
   };
   fs.writeFileSync(path.join(out, 'work.json'), JSON.stringify(work, null, 1) + '\n');
   writeCatalog();

@@ -92,7 +92,7 @@ body.chrome-off .rbar.bot{transform:translateY(110%)}
 .progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:30;width:0}
 .strip{max-width:720px;margin:0 auto;padding:60px 0 0}
 .cut{position:relative}
-.cut img{display:block;width:100%;height:auto;background:#fff}
+.cut img,.cut video{display:block;width:100%;height:auto;background:#fff}
 .panel{background:var(--panel);padding:26px 18px;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:12px;border-bottom:4px solid var(--bg)}
 .panel .scene{color:var(--sub);font-size:13.5px;font-style:italic;white-space:pre-line}
 .panel .scene::before{content:attr(data-label);display:block;font-style:normal;font-size:11px;letter-spacing:.5px;opacity:.75}
@@ -395,12 +395,16 @@ function parseNdc(text) {
     if (!cut || !field) continue;
     cut[field].push(raw.replace(/^\\/, ''));
   }
-  const img = arr => { for (const l of arr) { const m = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(l); if (m) return m[1]; } return ''; };
+  // 그림과 영상(.mp4·.webm, 결과 칸의 "- 영상:" 줄)을 나눠 읽는다
+  const isVid = p => /\.(mp4|webm)$/i.test(p);
+  const media = (arr, vid) => { for (const l of arr) { const m = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(l); if (m && isVid(m[1]) === vid) return m[1]; } return ''; };
+  const img = arr => media(arr, false);
   return cuts.map(c => {
     const chosen = c.result.find(l => /^\s*-\s*(채택|chosen|adopted)\s*:/i.test(l));
     return {
       id: c.id,
       img: img(chosen ? [chosen] : []) || img(c.conti),
+      video: media(c.result.filter(l => /^\s*-\s*(영상|video)\s*:/i.test(l)), true),
       scene: c.scene.join('\n').trim(),
       lines: c.lines.map(parseLine).filter(Boolean),
     };
@@ -630,7 +634,9 @@ async function renderReader(id, n) {
       l.kind === 'sfx' ? el('div', { class: 'sfx' }, l.say)
         : l.kind === 'caption' ? el('div', { class: 'caption' }, l.say)
           : el('div', { class: 'bubble' + (l.kind === 'thought' ? ' thought' : '') }, l.who ? el('small', {}, l.who) : null, l.say))) : null;
-    if (c.img) strip.append(el('section', { class: 'cut', 'data-cut': c.id }, el('img', { src: assetUrl(id, c.img), alt: c.scene, loading: 'lazy' }), lines));
+    // 영상 결과가 있으면 소리 없이 반복 재생 (그림은 첫 장면으로)
+    if (c.video) strip.append(el('section', { class: 'cut', 'data-cut': c.id }, el('video', { src: assetUrl(id, c.video), poster: c.img ? assetUrl(id, c.img) : null, 'aria-label': c.scene || null, muted: true, autoplay: true, loop: true, playsinline: true, preload: 'metadata' }), lines));
+    else if (c.img) strip.append(el('section', { class: 'cut', 'data-cut': c.id }, el('img', { src: assetUrl(id, c.img), alt: c.scene, loading: 'lazy' }), lines));
     else if (c.scene || lines) strip.append(el('section', { class: 'cut panel', 'data-cut': c.id },
       c.scene ? el('div', { class: 'scene', 'data-label': t('ep.noImage') }, c.scene) : null, lines));
   }

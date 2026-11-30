@@ -180,6 +180,11 @@ setTimeout(async () => {
   ok($('.logo span').textContent === 'NadoCut Webtoon' && $$('.sec-t').some(e => e.textContent === 'Series') && $('.tabs button').textContent === 'All' && d.documentElement.lang === 'en', '영어 화면');
   lang.value = 'ko'; lang.dispatchEvent(new w.Event('change')); await wait(100);
 
+  // 결과 칸의 영상 줄(- 영상: .mp4)은 그림으로 쓰지 않고 영상으로
+  const vc = w.eval("parseNdc('### 1-1\\n#### 결과\\n- 영상: ![](assets/a.mp4)\\n- 채택: ![](assets/a.png)\\n### 1-2\\n#### 콘티\\n![](assets/b.webm)\\n#### 결과\\n- 영상: ![](assets/b.webm)\\n')");
+  ok(vc[0].video === 'assets/a.mp4' && vc[0].img === 'assets/a.png' && vc[1].img === '' && vc[1].video === 'assets/b.webm', '영상 결과: 그림과 나눠 읽음');
+  ok(require(path.join(ROOT, 'webtoon', 'publish.js')).images('![](assets/a.mp4) ![](assets/b.png)').length === 2, '게시: 영상 파일도 복사 대상');
+
   // 번역 짝 (철칙 2)
   const I = w.eval('I18N');
   const ko = Object.keys(I.ko), en = Object.keys(I.en);

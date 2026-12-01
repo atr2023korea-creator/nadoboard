@@ -416,6 +416,12 @@ dialog.in-tab .dlg-x{display:none}
 .tree .tr-cut.on{background:var(--on-bg)}
 .tree .tr-cut.on b{color:var(--accent)}
 .tree .tr-other{opacity:.75}
+.tree .tr-part{font-size:12px;font-weight:800;color:var(--muted);padding:8px 6px 2px;border-radius:6px}
+.tree .tr-epi{padding-left:14px}
+.tree .tr-ep.cur{padding-left:14px;background:var(--on-bg)}
+.tree .tr-epi b{font-size:12.5px;flex:none}
+.tree [draggable=true]{cursor:grab}
+.tree .drop-on{box-shadow:inset 0 2px 0 var(--accent)}
 .tr-sep{font-size:11.5px;color:var(--muted);margin:10px 6px 2px;border-top:1px solid var(--soft);padding-top:8px}
 /* 미리보기 (웹툰처럼 세로) */
 .prev-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -454,6 +460,283 @@ body.narrow header.bar .dd hr{display:none}
   .split{width:14px}
 }
 </style>
+<script id="ndc-master">
+// ==ndc-master.js==
+// 원본: ndc-master.js (npm run build 가 tools/build-master.js 로 넣음. 여기를 고치지 말 것)
+/*
+  나도콘티 마스터 파일(_마스터.ndc) 공용 엔진 — 규격: NDC-SPEC.md 3절 (v0.3)
+  - 마스터 읽기·쓰기, 화 순서 바꾸기(복선 번호도 따라감), 화 파일 찾기, 예전 구성.md 바꾸기
+  - 백업 이름 만들기(시각_바꾼내용_마스터.ndc), 바뀐 점 말하기, 백업 솎아 내기(최근 50개 + 30일은 하루 1개 + 그 뒤는 한 달 1개)
+  - 브라우저(나도보드)와 Node(커넥터·데스크톱·시험)에서 함께 쓴다. 의존성 없음. 디스크는 만지지 않는다(순수 함수).
+  - 만든 사람: 나도콘티 개발자 (Atrnova). MIT License
+*/
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.NadoMaster = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const VERSION = '0.3';
+  const MASTER_FILES = ['_마스터.ndc', '_master.ndc'];
+  const LEGACY_FILES = ['구성.md', 'outline.md'];
+  const BACKUP_DIR = '.nado-backup';
+  const KEEP_RECENT = 50, DAILY_DAYS = 30;
+  const DAY = 86400000;
+
+  const L = {
+    ko: { part: '부', fs: '복선', sum: '요약', hook: '끝 훅', when: '때', file: '파일', ep: n => `${n}화`, master: '마스터',
+      comment: '<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ## 부 > ### 화(요약, 끝 훅, 때, 파일) > ## 복선 -->' },
+    en: { part: 'Part', fs: 'Foreshadowing', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', ep: n => `${n}`, master: 'master',
+      comment: '<!-- NadoConti master: read first. Episode order = this order. ## Part > ### Episode (summary, hook, when, file) > ## Foreshadowing -->' },
+  };
+
+  /* ---------- 읽기 ---------- */
+  function frontMatter(text) {
+    const m = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text || '');
+    const fm = {};
+    if (m) for (const line of m[1].split(/\r?\n/)) { const k = /^([\w-]+):\s*(.*)$/.exec(line); if (k) fm[k[1]] = k[2].replace(/^"(.*)"$/, '$1').trim(); }
+    return { fm, body: m ? (text || '').slice(m[0].length) : String(text || '').replace(/^﻿/, '') };
+  }
+  const isMasterName = n => MASTER_FILES.includes(n);
+  const isLegacyName = n => LEGACY_FILES.includes(n);
+  // 마스터(또는 예전 구성.md) 텍스트 → { title, lang, format, parts:[{title, summary, eps:[{no,title,summary,hook,when,file,extra}]}], foreshadow:[] }
+  function parse(text) {
+    const { fm, body } = frontMatter(text);
+    const out = { title: fm.title || '', lang: fm.lang === 'en' ? 'en' : (fm.lang === 'ko' ? 'ko' : ''), format: fm.format || '', version: fm.version || '', parts: [], foreshadow: [] };
+    let part = null, ep = null, inFs = false;
+    for (const line of body.replace(/\r\n?/g, '\n').split('\n')) {
+      let m;
+      if (/^<!--.*-->\s*$/.test(line)) continue;
+      if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
+        ep = null; inFs = /^(복선|foreshadow)/i.test(m[1]);
+        if (!inFs) { part = { title: m[1], summary: '', eps: [] }; out.parts.push(part); }
+        continue;
+      }
+      if ((m = /^###[ \t]+(?:ep\.?\s*|episode\s*)?(\d+)\s*(?:화)?\s*[·:\-–.]?\s*(.*?)\s*$/i.exec(line))) {
+        if (!part) { part = { title: '', summary: '', eps: [] }; out.parts.push(part); }
+        inFs = false; ep = { no: +m[1], title: m[2], summary: '', hook: '', when: '', file: '', extra: [] }; part.eps.push(ep); continue;
+      }
+      if (inFs) { if (/^\s*[-*]\s+/.test(line)) out.foreshadow.push(line.replace(/^\s*[-*]\s+/, '').trim()); continue; }
+      if (ep) {
+        if ((m = /^\s*[-*]\s*(요약|summary)\s*[:：]\s*(.*)$/i.exec(line))) ep.summary = m[2].trim();
+        else if ((m = /^\s*[-*]\s*(끝 훅|끝훅|훅|hook|ending hook)\s*[:：]\s*(.*)$/i.exec(line))) ep.hook = m[2].trim();
+        else if ((m = /^\s*[-*]\s*(때|when)\s*[:：]\s*(.*)$/i.exec(line))) ep.when = m[2].trim();
+        else if ((m = /^\s*[-*]\s*(파일|file)\s*[:：]\s*(.*)$/i.exec(line))) ep.file = m[2].trim();
+        else if (line.trim() && !ep.summary) ep.summary = line.replace(/^\s*[-*]\s*/, '').trim();
+        else if (line.trim()) ep.extra.push(line);
+        continue;
+      }
+      if (part && line.trim() && !/^#/.test(line)) part.summary += (part.summary ? '\n' : '') + line.trim();
+    }
+    return out;
+  }
+  // 독자가 읽는 차례대로 화 목록 (no = 보이는 화 번호 = 차례에서 계산)
+  function episodes(m) {
+    const out = [];
+    m.parts.forEach((p, pi) => p.eps.forEach(e => out.push(Object.assign({}, e, { order: out.length + 1, part: pi, label: e.no }))));
+    return out;
+  }
+  // 화 파일 이름의 번호 (나도웹툰_3화.ndc → 3, x_ep3.ndc → 3)
+  function fileNo(f) { const m = /_(?:(\d+)화|ep(\d+))\.ndc$/i.exec(f || ''); return m ? +(m[1] || m[2]) : 0; }
+  // - 파일: 이 없는 화는 폴더의 *_N화.ndc (N = 제목의 번호) 로 찾는다. 다른 화가 - 파일: 로 이미 가리킨 파일은 빼고.
+  // files: 작품 폴더의 .ndc 이름들
+  function resolveFiles(m, files) {
+    const all = m.parts.flatMap(p => p.eps);
+    const claimed = new Set(all.map(e => e.file).filter(Boolean));
+    const ndc = (files || []).filter(f => /\.ndc$/i.test(f) && !isMasterName(f) && !claimed.has(f));
+    for (const e of all) {
+      if (e.file) continue;
+      const hit = ndc.find(f => fileNo(f) === e.no);
+      if (hit) { e.file = hit; claimed.add(hit); ndc.splice(ndc.indexOf(hit), 1); }
+    }
+    return m;
+  }
+  // 새 화 파일 이름에 쓸 번호: 폴더에 없는 번호 (차례 번호가 비어 있으면 그것, 아니면 가장 큰 번호 + 1)
+  function freeFileNo(files, want) {
+    const used = new Set((files || []).map(fileNo).filter(Boolean));
+    if (want && !used.has(want)) return want;
+    return Math.max(0, ...used) + 1;
+  }
+
+  /* ---------- 쓰기 ---------- */
+  function yamlVal(v) { v = String(v == null ? '' : v); return /^[\s"'#&*!|>%@`{[\-?:]|[:#]\s|\s$/.test(v) ? JSON.stringify(v) : v; }
+  // 화 번호는 차례대로 다시 매긴다. - 파일: 은 파일 이름의 번호가 차례와 다를 때만 쓴다 (토큰 최소)
+  function serialize(m, opt) {
+    opt = opt || {};
+    const lang = opt.lang || m.lang || 'ko', w = L[lang] || L.ko;
+    const out = ['---', `format: ndc-master`, `version: ${VERSION}`, `title: ${yamlVal(m.title)}`, `lang: ${lang}`, '---', '', w.comment];
+    let n = 0;
+    for (const p of m.parts) {
+      if (p.title || n === 0 && !m.parts[0].title && p.eps.length) {
+        if (p.title) { out.push('', `## ${p.title}`); if (p.summary) out.push(...p.summary.split('\n')); }
+      }
+      for (const e of p.eps) {
+        n++;
+        out.push('', `### ${w.ep(n)}${e.title ? ' · ' + e.title : ''}`);
+        if (e.summary) out.push(`- ${w.sum}: ${e.summary}`);
+        if (e.hook) out.push(`- ${w.hook}: ${e.hook}`);
+        if (e.when) out.push(`- ${w.when}: ${e.when}`);
+        if (e.file && fileNo(e.file) !== n) out.push(`- ${w.file}: ${e.file}`);
+        for (const x of e.extra || []) out.push(x);
+      }
+    }
+    if (m.foreshadow.length) out.push('', `## ${w.fs}`, ...m.foreshadow.map(f => '- ' + f));
+    return out.join('\n') + '\n';
+  }
+  const fileNameFor = lang => (lang === 'en' ? '_master.ndc' : '_마스터.ndc');
+  // 예전 구성.md → 마스터. files 를 주면 화 파일 이름을 찾아 둔다 (순서를 바꿔도 파일이 따라가게)
+  function fromLegacy(text, files) {
+    const m = resolveFiles(parse(text), files);
+    if (!m.lang) m.lang = /^##\s+Part\b/m.test(text) ? 'en' : 'ko';
+    return { name: fileNameFor(m.lang), text: serialize(m) };
+  }
+
+  /* ---------- 순서 바꾸기 ---------- */
+  function clone(m) { return JSON.parse(JSON.stringify(m)); }
+  // 복선의 화 번호를 새 차례로 (map: 옛 번호 → 새 번호)
+  function renumberLine(line, map) {
+    const f = n => (map[n] != null ? map[n] : n);
+    if (/\d+화/.test(line)) return line.replace(/(\d+)화/g, (_, n) => f(+n) + '화');
+    return line.replace(/^(?:ep\.?\s*)?(\d+)(?=\s*:)/i, (_, n) => String(f(+n)))
+      .replace(/(:\s*)((?:(?:ep\.?\s*)?\d+\s*,?\s*)+)$/i, (s, a, list) => a + list.replace(/\d+/g, n => f(+n)));
+  }
+  // from 화를 to 번째 자리로 (둘 다 보이는 화 번호, 1부터). 앞으로 옮기면 to 화의 앞, 뒤로 옮기면 to 화의 뒤.
+  // files(작품 폴더의 .ndc 이름들)를 꼭 넘긴다: 이미 있는 화 파일을 찾아 - 파일: 로 따라가게 한다
+  // toPart: 넣을 부(0부터). 없으면 옆에 선 화(앞으로면 바로 뒤 화, 뒤로면 바로 앞 화)의 부. 목차 나무에서 끌어 놓을 땐 놓은 부를 넘긴다
+  function moveEpisode(m, from, to, files, toPart) {
+    m = resolveFiles(clone(m), files);
+    const flat = [];
+    m.parts.forEach((p, pi) => p.eps.forEach(e => flat.push({ e, pi })));
+    const n = flat.length;
+    if (!(from >= 1 && from <= n && to >= 1 && to <= n)) throw new Error('화 번호가 범위 밖이에요');
+    if (from === to) return m;
+    flat.forEach((x, i) => { x.old = i + 1; });
+    const [mv] = flat.splice(from - 1, 1);
+    const anchor = flat[to - 1 - (to > from ? 1 : 0)];   // 앞으로: 지금 to 화의 앞 / 뒤로: to 화(옮긴 뒤 to-1 자리)의 뒤
+    const pi = toPart != null && m.parts[toPart] ? toPart : (anchor ? anchor.pi : mv.pi);
+    flat.splice(to - 1, 0, Object.assign(mv, { pi }));
+    for (const p of m.parts) p.eps = [];
+    const map = {};
+    flat.forEach((x, i) => { map[x.old] = i + 1; m.parts[x.pi].eps.push(x.e); });
+    // 파일이 아직 없는 화(펼치기 전)는 새 번호로 펼치면 된다. 이미 있는 화는 - 파일: 로 따라간다
+    flat.forEach(x => { x.e.no = map[x.old]; });
+    m.foreshadow = m.foreshadow.map(f => renumberLine(f, map));
+    return m;
+  }
+
+  /* ---------- 바뀐 점 ---------- */
+  // 두 마스터의 화를 짝짓는다: 1) 같은 화 파일 2) 같은 제목 3) 같은 요약 4) 같은 번호(*_N화.ndc)
+  const fileKey = e => (e.file ? (fileNo(e.file) ? 'n:' + fileNo(e.file) : 'f:' + e.file) : 'n:' + e.no);
+  function pair(ea, eb) {
+    const map = new Map(), used = new Set();
+    const realFile = e => (e.file ? 'f:' + e.file : '');
+    for (const by of [realFile, e => 't:' + e.title, e => 's:' + e.summary, fileKey])
+      for (const a of ea) {
+        if (map.has(a)) continue;
+        const b = eb.find(x => !used.has(x) && by(x) === by(a) && by(a).length > 2);
+        if (b) { map.set(a, b); used.add(b); }
+      }
+    return map;
+  }
+  // 사람이 읽는 차이 목록 (되돌리기 전에 보여 줌): a = 예전, b = 새것
+  // files 를 주면 화 파일을 찾아 더 정확히 짝짓는다
+  function diff(aText, bText, lang, files) {
+    const a = resolveFiles(typeof aText === 'string' ? parse(aText) : clone(aText), files), b = resolveFiles(typeof bText === 'string' ? parse(bText) : clone(bText), files);
+    const en = (lang || b.lang || a.lang) === 'en';
+    const ea = episodes(a), eb = episodes(b), out = [];
+    const ab = pair(ea, eb), matchedB = new Set(ab.values());
+    const ep = n => (en ? `ep${n}` : `${n}화`);
+    for (const e of eb) if (!matchedB.has(e)) out.push({ kind: 'add', no: e.order, text: en ? `${ep(e.order)} added: ${e.title}` : `${ep(e.order)} 추가: ${e.title}` });
+    for (const e of ea) if (!ab.has(e)) out.push({ kind: 'del', no: e.order, text: en ? `${ep(e.order)} removed: ${e.title}` : `${ep(e.order)} 삭제: ${e.title}` });
+    // 짝이 있는 화들의 차례가 바뀌었나
+    const common = ea.filter(e => ab.has(e)), commonB = eb.filter(e => matchedB.has(e));
+    const same = (xs, ys) => xs.length === ys.length && xs.every((x, i) => ab.get(x) === ys[i]);
+    if (!same(common, commonB)) {
+      const moved = common.find(k => same(common.filter(x => x !== k), commonB.filter(y => y !== ab.get(k))));
+      if (moved) {
+        const q = moved.order, p = ab.get(moved).order, ref = ea[p - 1]; // 앞으로면 그 화의 앞, 뒤로면 그 화의 뒤에 섰다
+        out.push({ kind: 'move', from: q, to: p, text: en ? `ep${q} moved ${p < q ? 'before' : 'after'} ep${ref.order}` : `${q}화를 ${ref.order}화 ${p < q ? '앞으로' : '뒤로'}` });
+      } else out.push({ kind: 'order', text: en ? 'episode order changed' : '화 순서 바뀜' });
+    }
+    const F = en ? { title: 'title', summary: 'summary', hook: 'hook', when: 'when' } : { title: '제목', summary: '요약', hook: '끝 훅', when: '때' };
+    for (const o of ea) {
+      const e = ab.get(o);
+      if (!e) continue;
+      const ch = Object.keys(F).filter(f => (o[f] || '') !== (e[f] || ''));
+      if (ch.length) out.push({ kind: 'edit', no: e.order, fields: ch, text: `${ep(e.order)} ${ch.map(f => F[f]).join('·')}${en ? ' edited' : ' 고침'}` });
+    }
+    const pa = a.parts.map(p => p.title + '\n' + p.summary).join('\n'), pb = b.parts.map(p => p.title + '\n' + p.summary).join('\n');
+    if (pa !== pb) out.push({ kind: 'parts', text: en ? 'parts edited' : '부 고침' });
+    if (a.foreshadow.join('\n') !== b.foreshadow.join('\n') && !out.some(x => x.kind === 'move'))
+      out.push({ kind: 'fs', text: en ? 'foreshadowing edited' : '복선 고침' });
+    if (a.title !== b.title) out.push({ kind: 'title', text: en ? 'title edited' : '작품 제목 고침' });
+    return out;
+  }
+  // 백업 이름에 넣을 짧은 말 (예: 3화를-1화-앞으로)
+  function describeChange(oldText, newText, lang, files) {
+    const d = diff(oldText, newText, lang, files);
+    if (!d.length) return '';
+    const s = d[0].text + (d.length > 1 ? (lang === 'en' ? ` +${d.length - 1}` : ` 외 ${d.length - 1}`) : '');
+    return safeNote(s);
+  }
+  function safeNote(s) { return String(s || '').replace(/[\\/:*?"<>|_\r\n\t]+/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+
+  /* ---------- 백업 이름 ---------- */
+  const pad = n => String(n).padStart(2, '0');
+  function stamp(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; }
+  // 원래 파일 이름 → 백업 이름. 마스터는 시각_바꾼내용_마스터.ndc, 화 파일은 시각_파일이름 (바꾼내용을 주면 시각_바꾼내용_파일이름)
+  // taken: 이미 있는 이름인지 묻는 함수 (같은 분에 또 저장하면 시각 뒤에 -2, -3)
+  function backupName(file, note, now, taken) {
+    now = now || new Date();
+    const flat = String(file).split(/[\\/]+/).join('_');
+    const tail = isMasterName(flat) ? (flat === '_master.ndc' ? 'master.ndc' : '마스터.ndc') : flat;
+    const n = safeNote(note);
+    let k = 1, name;
+    do { name = `${stamp(now)}${k > 1 ? '-' + k : ''}_${n ? n + '_' : ''}${tail}`; k++; } while (taken && taken(name));
+    return name;
+  }
+  // 백업 이름 → { time(ms), note, target(원래 파일 이름) }. 예전 이름(20261201-143200_x, 2026-12-01T14-32-00-000Z_x)도 읽는다
+  function parseBackupName(name) {
+    let m, time = 0, rest = '';
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(?:-(\d+))?_(.+)$/.exec(name))) { time = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], 0, +(m[6] || 1) - 1).getTime(); rest = m[7]; }
+    else if ((m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})_(?:(\d+)_)?(.+)$/.exec(name))) { time = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], +(m[7] || 1) - 1).getTime(); rest = m[8]; }
+    else if ((m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z_(.+)$/.exec(name))) { time = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], +m[7]); rest = m[8]; }
+    else return null;
+    let note = '', target = rest;
+    const mm = /^(?:(.*)_)?(마스터|master)\.ndc$/.exec(rest);
+    if (mm) { note = mm[1] || ''; target = mm[2] === 'master' ? '_master.ndc' : '_마스터.ndc'; }
+    return { name, time, note, target };
+  }
+  // 한 파일의 백업 목록 (새것부터). names: .nado-backup 안의 이름들. 마스터는 두 언어 이름을 함께 본다
+  function listBackups(names, target) {
+    const want = isMasterName(target) ? MASTER_FILES : [target];
+    return (names || []).map(parseBackupName).filter(b => b && want.includes(b.target)).sort((a, b) => b.time - a.time || (b.name > a.name ? 1 : -1));
+  }
+  // 솎아 낼 이름들: 파일마다 최근 50개는 모두, 그보다 오래된 것은 30일 안이면 하루에 1개, 그 뒤로는 한 달에 1개(가장 새것)만 남긴다
+  // 이름을 못 읽는 파일은 건드리지 않는다
+  function prune(names, now, opt) {
+    opt = opt || {};
+    const keep = opt.keep || KEEP_RECENT, days = opt.days || DAILY_DAYS;
+    now = (now instanceof Date ? now : new Date(now || Date.now())).getTime();
+    const groups = {};
+    for (const n of names || []) { const b = parseBackupName(n); if (b) (groups[isMasterName(b.target) ? '\0master' : b.target] = groups[isMasterName(b.target) ? '\0master' : b.target] || []).push(b); }
+    const del = [];
+    for (const list of Object.values(groups)) {
+      list.sort((a, b) => b.time - a.time || (b.name > a.name ? 1 : -1));
+      const seen = new Set();
+      list.forEach((b, i) => {
+        if (i < keep) return;
+        const d = new Date(b.time);
+        const slot = now - b.time <= days * DAY ? `d${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : `m${d.getFullYear()}-${d.getMonth()}`;
+        if (seen.has(slot)) del.push(b.name); else seen.add(slot);
+      });
+    }
+    return del;
+  }
+
+  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune };
+});
+// ==ndc-master.js 끝==
+</script>
 </head>
 <body>
 <header class="bar">
@@ -480,6 +763,8 @@ body.narrow header.bar .dd hr{display:none}
             <hr>
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
+            <hr>
+            <button id="b-restore" class="hm" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
             <hr>
             <button id="b-copy" class="hm" role="menuitem" data-ic="📋" data-kbd="Ctrl+Shift+C" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
             <button id="b-share" class="hm" role="menuitem" data-ic="📤" data-i18n="btn.share" data-tip-key="tip.share" hidden></button>
@@ -907,6 +1192,15 @@ const I18N = {
     'paste.touch': '길게 눌러 붙여넣기', 'btn.share': '보내기', 'tip.share': '보내기\n지금 대본(.ndc)을 카카오톡·메일·드라이브 같은 다른 앱으로 보내요. 그림은 함께 가지 않아요.', 'share.fail': '보내지 못했어요',
     'draft.ask': '저장하지 않은 초안이 있어요 ({name}, {when}). 되살릴까요?\n(글만 되살아나요. 저장하지 않은 새 그림은 빠져요)', 'draft.done': '초안을 되살렸어요. 잊지 말고 저장하세요', 'draft.fail': '초안을 되살리지 못했어요',
     'tip.appMenu': '데스크톱판 메뉴 항목이에요.',
+    'btn.restore': '이전 목차로 되돌리기', 'tip.restore': '이전 목차로 되돌리기\n목차(_마스터.ndc)를 저장할 때마다 남긴 백업 중 하나를 골라요. 지금과 다른 점을 먼저 보여 주고, 되돌리면 지금 목차도 백업돼요.',
+    'restore.needFolder': '작품 폴더를 먼저 열어 주세요', 'restore.none': '되돌릴 이전 목차가 없어요', 'restore.readFail': '백업을 읽지 못했어요',
+    'restore.ask': '{when} 목차로 되돌릴까요? 지금과 다른 점:\n{list}\n\n(지금 목차는 백업돼요)', 'restore.same': '· 다른 점 없음', 'restore.note': '되돌리기', 'restore.done': '이전 목차로 되돌렸어요',
+    'toast.epMoved': '{from}화를 {to}번째로 옮기고 목차를 저장했어요 (예전 목차는 백업)', 'toast.epMovedUnsaved': '{from}화를 {to}번째로 옮겼어요. 저장하면 목차에 남아요',
+    'toast.masterOpen': '목차(_마스터.ndc)는 작품 폴더째 열어 주세요 ([열기] → 작품 폴더)', 'toast.saveFail': '저장하지 못했어요: {msg}', 'tip.pick': '누르면 이것을 골라요.',
+    'tip.tree.part': '부예요. 화를 여기로 끌어 놓으면 이 부의 맨 앞으로 옮겨요.', 'tip.tree.epOpen': '누르면 이 화를 열어요. 끌어서(또는 Alt+↑↓, 오른쪽 클릭) 순서를 바꿔요.',
+    'ep.open': '이 화 열기', 'tip.ep.open': '이 화 열기\n이 화 파일을 열어요. 저장하지 않은 내용이 있으면 먼저 물어봐요.',
+    'ep.up': '앞으로 옮기기', 'tip.ep.up': '앞으로 옮기기 (Alt+↑)\n이 화를 한 칸 앞으로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
+    'ep.down': '뒤로 옮기기', 'tip.ep.down': '뒤로 옮기기 (Alt+↓)\n이 화를 한 칸 뒤로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
     'mb.home': '홈', 'tip.mb.home': '홈 (Alt+H)\n작품 설정 한번에 넣기(얼개), 씬·컷 추가, 빈 칸 채우기, 일관성 검사, 대본대로 그림, 영상 만들기.',
     'mb.file': '파일', 'tip.mb.file': '파일 (Alt+F)\n새 화, 열기, 저장, 다른 이름으로 저장, AI용 복사, 보내기, 의견 보내기.',
     'mb.edit': '편집', 'tip.mb.edit': '편집 (Alt+E)\n고른 컷을 옮기기·넣기·지우기, 프롬프트·결과, 그림·영상 만들기, 컷 메뉴.',
@@ -1300,6 +1594,15 @@ const I18N = {
     'paste.touch': 'long-press to paste', 'btn.share': 'Share', 'tip.share': 'Share\nSends the current script (.ndc) to another app such as KakaoTalk, mail or Drive. Images are not included.', 'share.fail': 'Could not share',
     'draft.ask': 'There is an unsaved draft ({name}, {when}). Restore it?\n(Only the text comes back. New unsaved images are left out)', 'draft.done': 'Draft restored. Remember to save', 'draft.fail': 'Could not restore the draft',
     'tip.appMenu': 'A desktop app menu item.',
+    'btn.restore': 'Restore an earlier outline', 'tip.restore': 'Restore an earlier outline\nPick one of the backups saved each time the outline (_master.ndc) was saved. Shows what differs from now first; the current outline is backed up too.',
+    'restore.needFolder': 'Open the work folder first', 'restore.none': 'No earlier outline to restore', 'restore.readFail': 'Could not read the backup',
+    'restore.ask': 'Restore the outline from {when}? Differences from now:\n{list}\n\n(The current outline is backed up)', 'restore.same': '· No differences', 'restore.note': 'restore', 'restore.done': 'Restored the earlier outline',
+    'toast.epMoved': 'Moved ep{from} to position {to} and saved the outline (old outline backed up)', 'toast.epMovedUnsaved': 'Moved ep{from} to position {to}. Save to keep it in the outline',
+    'toast.masterOpen': 'Open the whole work folder for the outline (_master.ndc) ([Open] → work folder)', 'toast.saveFail': 'Could not save: {msg}', 'tip.pick': 'Click to pick this.',
+    'tip.tree.part': 'A part. Drop an episode here to move it to the start of this part.', 'tip.tree.epOpen': 'Click to open this episode. Drag (or Alt+↑↓, right-click) to reorder.',
+    'ep.open': 'Open this episode', 'tip.ep.open': 'Open this episode\nOpens this episode file. Asks first if there are unsaved changes.',
+    'ep.up': 'Move earlier', 'tip.ep.up': 'Move earlier (Alt+↑)\nMoves this episode one place earlier and saves the outline. The old outline is backed up.',
+    'ep.down': 'Move later', 'tip.ep.down': 'Move later (Alt+↓)\nMoves this episode one place later and saves the outline. The old outline is backed up.',
     'mb.home': 'Home', 'tip.mb.home': 'Home (Alt+H)\nSet up the whole work (outline), add scenes and cuts, fill empty fields, consistency check, images from script, make videos.',
     'mb.file': 'File', 'tip.mb.file': 'File (Alt+F)\nNew episode, open, save, save as, copy for AI, share, send feedback.',
     'mb.edit': 'Edit', 'tip.mb.edit': 'Edit (Alt+E)\nMove, insert or delete the selected cut, prompt and results, make image or video, cut menu.',
@@ -1964,7 +2267,7 @@ async function loadImages() {
 function canFolder() { return !!window.showDirectoryPicker && !window.claude; }
 async function pickDir() { return showDirectoryPicker({ id: 'nadoboard', mode: 'readwrite' }); }
 function withExt(n) { return n.replace(FILE_RE, '').trim() + '.ndc'; }
-function suggestName() { const w = W(); return safeFile(`${doc.title || w.untitled}_${w.epFile(doc.episode || 1)}`) + '.ndc'; }
+function suggestName() { const w = W(), no = NadoMaster.freeFileNo(folderFiles, +doc.episode || 1); return safeFile(`${doc.title || w.untitled}_${w.epFile(no)}`) + '.ndc'; }
 async function writeText(name, text) { const wr = await (await dir.getFileHandle(name, { create: true })).createWritable(); await wr.write(text); await wr.close(); }
 
 async function save(as) {
@@ -1992,8 +2295,10 @@ async function save(as) {
       }
     }
     if (settingHasContent() || settingFile) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; }
-    if (outlineText.trim() || outlineFile) { const on = outlineName(); await writeText(on, serializeOutline()); outlineFile = on; }
+    if (outlineText.trim() || outlineFile) await saveMaster();
+    await backupBeforeWrite(name, serialize());
     await writeText(name, serialize());
+    if (!folderFiles.includes(name)) folderFiles.push(name);
     fileName = name; dirty = false; updateTitle(); refreshText();
     toast(t('toast.saved', { path: `${dir.name}/${name}` }));
   } catch (e) {
@@ -2054,8 +2359,9 @@ async function saveZip(as, styled) {
 // 경로 → 파일 묶음으로 작품을 연다 (폴더 고르기, zip, .ndc 하나 공통)
 async function openFiles(map) {
   const top = [...map.keys()].filter(k => !k.includes('/'));
-  const names = top.filter(k => FILE_RE.test(k)).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
   const sf = SETTING_FILES.find(f => map.has(f)) || '', of = OUTLINE_FILES.find(f => map.has(f)) || '';
+  const ofText = of ? await map.get(of).text() : '';
+  const names = sortByMaster(top.filter(isEpFile), ofText);
   if (!names.length && !sf) { toast(t('toast.noFiles')); return; }
   let name = '';
   if (names.length) { name = names.length === 1 ? names[0] : await choose(names); if (!name) return; }
@@ -2063,7 +2369,7 @@ async function openFiles(map) {
     const nd = name ? parseNdc(await map.get(name).text()) : null;
     const ps = sf ? parseSetting(await map.get(sf).text()) : { setting: newSetting(), title: '' };
     dir = null; otherFiles = map; setting = ps.setting; settingFile = sf;
-    outlineText = of ? stripFrontMatter(await map.get(of).text()) : ''; outlineFile = of;
+    outlineText = of ? stripFrontMatter(ofText) : ''; outlineFile = of; folderFiles = names;
     doc = nd || { ...newDoc(), title: ps.title };
     fileName = name; dirty = false;
     for (const [img] of allImgs()) {
@@ -2088,7 +2394,7 @@ async function openPickedFolder(files) {
   await openFiles(stripTop([...files].map(f => [f.webkitRelativePath || f.name, f])));
 }
 async function openPickedZip(file) {
-  if (FILE_RE.test(file.name)) return openFiles(new Map([[file.name, file]]));
+  if (FILE_RE.test(file.name)) { if (isMasterFile(file.name)) { toast(t('toast.masterOpen')); return; } return openFiles(new Map([[file.name, file]])); }
   try {
     const JSZip = await loadZipLib();
     const z = await JSZip.loadAsync(file);
@@ -2097,11 +2403,11 @@ async function openPickedZip(file) {
     await openFiles(stripTop(entries));
   } catch (e) { toast(t('toast.zipFail', { msg: e.message })); }
 }
-function choose(names) {
+function choose(names, label = n => n) {
   return new Promise(res => {
     const dlg = $('#picker'), list = $('#picker-list');
     list.innerHTML = '';
-    for (const n of names) { const b = el('button', { type: 'button' }, n); b.onclick = () => { dlg.close(); res(n); }; list.append(b); }
+    for (const n of names) { const b = el('button', { type: 'button', 'data-tip': `${label(n)}\n${t('tip.pick')}` }, label(n)); b.onclick = () => { dlg.close(); res(n); }; list.append(b); }
     $('#picker-cancel').onclick = () => { dlg.close(); res(null); };
     dlg.showModal();
   });
@@ -2125,19 +2431,19 @@ async function openFolder() {
 async function openDirHandle(d, want) {
   try {
     const names = [];
-    for await (const [n, h] of d.entries()) if (h.kind === 'file' && FILE_RE.test(n)) names.push(n);
-    names.sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+    for await (const [n, h] of d.entries()) if (h.kind === 'file' && isEpFile(n)) names.push(n);
     let newSet = newSetting(), setTitle = '', sf = '';
     for (const f of SETTING_FILES) if (await exists(d, f)) { sf = f; ({ setting: newSet, title: setTitle } = parseSetting(await (await getFile(d, f)).text())); break; }
     let ot = '', of = '';
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
+    { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
     if (names.length) {
       name = want && names.includes(want) ? want : names.length === 1 ? names[0] : await choose(names);
       if (!name) return;
       nd = parseNdc(await (await getFile(d, name)).text());
     }
-    dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of;
+    dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names];
     doc = nd || { ...newDoc(), title: setTitle };
     fileName = name; dirty = false;
     await loadImages(); await fixNdxViews(); render();
@@ -2644,32 +2950,177 @@ function goCut(si, ci) {
   const tr = $(`#rows tr[data-cut="${si},${ci}"]`); tr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 const closedScenes = new Set();
+/* ================= 마스터 콘티 (_마스터.ndc, NDC-SPEC 3·4절) =================
+  작품의 목차·화 순서. 먼저 읽고, 없으면 예전 구성.md. 보이는 화 번호 = 마스터 차례 (화 파일의 episode: 는 이름표).
+  화 순서를 바꾸면 저장 전에 지금 마스터를 .nado-backup/시각_바꾼내용_마스터.ndc 로 남긴다 (데스크톱판은 fsguard 가 대신) */
+const isMasterFile = n => NadoMaster.isMasterName(n);
+const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n);
+const masterName = () => (prefs.lang === 'en' ? '_master.ndc' : '_마스터.ndc');
+let folderFiles = []; // 작품 폴더의 화 파일 이름들 (마스터 제외)
+function masterModel() { return NadoMaster.resolveFiles(NadoMaster.parse(outlineText), folderFiles.length ? folderFiles : fileName ? [fileName] : []); }
+// 화 파일 이름 → 마스터 차례 (목록 정렬·목차 나무)
+function epOrderOf(text, files) {
+  const map = new Map();
+  try { for (const e of NadoMaster.episodes(NadoMaster.resolveFiles(NadoMaster.parse(text), files))) if (e.file) map.set(e.file, e.order); } catch { }
+  return map;
+}
+function sortByMaster(names, text) { const o = epOrderOf(text, names); return [...names].sort((a, b) => (o.get(a) || 1e9) - (o.get(b) || 1e9) || a.localeCompare(b, 'ko', { numeric: true })); }
+const nowDate = () => new Date();
+// 브라우저 폴더: 백업 폴더 이름들
+async function backupDir(create) { try { return await dir.getDirectoryHandle('.nado-backup', { create: !!create }); } catch { return null; } }
+async function backupNames(bd) { const out = []; if (bd) for await (const [n, h] of bd.entries()) if (h.kind === 'file') out.push(n); return out; }
+// 브라우저 폴더에 저장할 때: 바뀌었으면 예전 것을 백업하고 솎아 낸다 (데스크톱·태블릿판은 앱이 대신)
+async function backupBeforeWrite(name, text, note) {
+  if (isDesktop() || !dir || !(await exists(dir, name))) return;
+  const old = await (await getFile(dir, name)).text();
+  if (old === text) return;
+  const bd = await backupDir(true); if (!bd) return;
+  const names = await backupNames(bd);
+  const bn = NadoMaster.backupName(name, isMasterFile(name) ? (note || NadoMaster.describeChange(old, text, prefs.lang, folderFiles)) : note, nowDate(), n => names.includes(n));
+  const wr = await (await bd.getFileHandle(bn, { create: true })).createWritable(); await wr.write(old); await wr.close();
+  for (const n of NadoMaster.prune([...names, bn], nowDate())) { try { await bd.removeEntry(n); } catch { } }
+}
+// 마스터 저장: 예전 구성.md 로 열린 작품이면 마스터로 쓰고 구성.md 는 백업한 뒤 지운다 (데스크톱판은 fsguard 가 치움)
+async function saveMaster(note) {
+  const on = outlineName(), text = serializeOutline(), old = outlineFile;
+  if (note && window.nadoDesktop?.write && dir?._root != null) {
+    const r = await window.nadoDesktop?.write?.(dir._root, on, text, note);
+    if (r?.error) throw new Error(r.error.message || r.error.code);
+  } else { await backupBeforeWrite(on, text, note); await writeText(on, text); }
+  outlineFile = on;
+  if (old && old !== on && !isMasterFile(old) && !isDesktop() && dir?.removeEntry && await exists(dir, old)) {
+    try {
+      const bd = await backupDir(true), names = await backupNames(bd);
+      const bn = NadoMaster.backupName(old, '', nowDate(), n => names.includes(n));
+      const wr = await (await bd.getFileHandle(bn, { create: true })).createWritable(); await wr.write(await (await getFile(dir, old)).text()); await wr.close();
+      await dir.removeEntry(old);
+    } catch { }
+  }
+}
+// 목차 나무에서 화 순서 바꾸기: from·to 는 보이는 화 번호(차례), toPart 는 놓은 부
+async function moveEp(from, to, toPart) {
+  let m2;
+  try { m2 = NadoMaster.moveEpisode(masterModel(), from, to, folderFiles, toPart); } catch { return; }
+  const before = NadoMaster.episodes(masterModel()).map(e => e.title).join('\n');
+  m2.title = doc.title || m2.title;
+  outlineText = stripFrontMatter(NadoMaster.serialize(m2, { lang: prefs.lang }));
+  if (NadoMaster.episodes(NadoMaster.parse(outlineText)).map(e => e.title).join('\n') === before && toPart == null) return;
+  renderRail(); if (typeof renderEpisodes === 'function') renderEpisodes();
+  if (dir) { try { await saveMaster(); toast(t('toast.epMoved', { from, to })); } catch (e) { toast(t('toast.saveFail', { msg: e?.message || '' })); } }
+  else { touch(); toast(t('toast.epMovedUnsaved', { from, to })); }
+}
+// 파일 메뉴: 이전 목차로 되돌리기 (백업 목록 → 고르기 → 지금과 다른 점 → 확인 → 쓰기. 지금 것은 백업된다)
+async function listMasterBackups() {
+  if (!dir) return [];
+  if (window.nadoDesktop?.backups && dir._root != null) {
+    const r = await window.nadoDesktop?.backups?.(dir._root, outlineName());
+    if (r?.error) return [];
+    return Array.isArray(r) ? r : (r?.value || []);
+  }
+  return NadoMaster.listBackups(await backupNames(await backupDir(false)), outlineName());
+}
+async function readMasterBackup(name) {
+  if (window.nadoDesktop?.readBackup && dir._root != null) {
+    const r = await window.nadoDesktop?.readBackup?.(dir._root, name);
+    const v = r?.value || r; if (r?.error || !v) throw new Error(r?.error?.message || 'backup');
+    return typeof v.data === 'string' ? v.data : await new Blob([v.data]).text();
+  }
+  return (await (await (await backupDir(false)).getFileHandle(name)).getFile()).text();
+}
+async function restoreMaster() {
+  if (!dir) { toast(t('restore.needFolder')); return; }
+  const list = await listMasterBackups();
+  if (!list.length) { toast(t('restore.none')); return; }
+  const label = b => `${new Date(b.time).toLocaleString()}${b.note ? ' · ' + b.note.replace(/-/g, ' ') : ''}`;
+  const pick = await choose(list.map(b => b.name), n => label(list.find(b => b.name === n)));
+  if (!pick) return;
+  let text; try { text = await readMasterBackup(pick); } catch { toast(t('restore.readFail')); return; }
+  const d = NadoMaster.diff(serializeOutline(), text, prefs.lang, folderFiles);
+  if (!(await ask(t('restore.ask', { when: label(list.find(b => b.name === pick)), list: d.length ? d.map(x => '· ' + x.text).join('\n') : t('restore.same') })))) return;
+  outlineText = stripFrontMatter(text);
+  try { await saveMaster(t('restore.note')); } catch (e) { toast(t('toast.saveFail', { msg: e?.message || '' })); return; }
+  renderRail(); if (typeof renderEpisodes === 'function') renderEpisodes(); refreshText();
+  toast(t('restore.done'));
+}
+
 function renderRail() {
   const box = $('#rail-list'); if (!box) return;
   const w = W(), firstLine = s => oneLine(s).slice(0, 40);
   const item = (cls, label, tip, fn, extra = {}) => { const b = btn('', tip, fn, cls); b.setAttribute('role', 'treeitem'); Object.entries(extra).forEach(([k, v]) => b.setAttribute(k, v)); b.append(...label); return b; };
   const out = [];
-  const epNo = doc.episode || '1';
-  out.push(item('tr-ep', [el('span', { class: 'tw' }, '📖'), el('b', {}, `${w.ep(epNo)}${doc.title ? ' · ' + doc.title : ''}`)], t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': 'true', 'aria-level': '1' }));
-  doc.scenes.forEach((s, si) => {
-    const open = !closedScenes.has(si);
-    const sb = item('tr-scene', [el('span', { class: 'tw' }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || '')], t('tip.rail.scene'), () => {
-      if (open) closedScenes.add(si); else closedScenes.delete(si);
-      renderRail(); $('#rows').querySelectorAll('tr.scene-row')[si]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, { 'aria-expanded': String(open), 'aria-level': '2' });
-    out.push(sb);
-    if (open) s.cuts.forEach((c, ci) => {
-      const b = item('tr-cut' + (selCut[0] === si && selCut[1] === ci ? ' on' : ''), [el('span', { class: 'tw' }, c.results.length ? '🖼' : c.sketch ? '✏' : '·'), el('b', {}, '#' + cutId(si, ci)), el('small', {}, firstLine(c.scene) || t('tree.empty'))], t('tip.tree.cut'), () => goCut(si, ci), { 'aria-level': '3', 'data-cut': `${si},${ci}` });
-      b.addEventListener('contextmenu', e => { e.preventDefault(); openCutMenu(si, ci, e.clientX, e.clientY, b); });
-      out.push(b);
+  // 이 화의 씬 → 컷
+  const sceneRows = () => {
+    const rows = [];
+    doc.scenes.forEach((s, si) => {
+      const open = !closedScenes.has(si);
+      rows.push(item('tr-scene', [el('span', { class: 'tw' }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || '')], t('tip.rail.scene'), () => {
+        if (open) closedScenes.add(si); else closedScenes.delete(si);
+        renderRail(); $('#rows').querySelectorAll('tr.scene-row')[si]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, { 'aria-expanded': String(open), 'aria-level': '3' }));
+      if (open) s.cuts.forEach((c, ci) => {
+        const b = item('tr-cut' + (selCut[0] === si && selCut[1] === ci ? ' on' : ''), [el('span', { class: 'tw' }, c.results.length ? '🖼' : c.sketch ? '✏' : '·'), el('b', {}, '#' + cutId(si, ci)), el('small', {}, firstLine(c.scene) || t('tree.empty'))], t('tip.tree.cut'), () => goCut(si, ci), { 'aria-level': '4', 'data-cut': `${si},${ci}` });
+        b.addEventListener('contextmenu', e => { e.preventDefault(); openCutMenu(si, ci, e.clientX, e.clientY, b); });
+        rows.push(b);
+      });
     });
-  });
-  // 구성(트리 방식 목차)에 있는 다른 화: 이름과 요약만 (그 화를 펼치려면 시놉시스 탭)
-  try {
-    const eps = allEps(parseOutline(outlineText)).filter(e => e.no !== String(epNo));
-    if (eps.length) out.push(el('div', { class: 'tr-sep' }, t('tree.outline')), ...eps.map(e => item('tr-other', [el('span', { class: 'tw' }, '📄'), el('b', {}, w.ep(e.no)), el('small', {}, e.title || '')], `${w.ep(e.no)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t('tip.tree.other')}`, () => openSyn(false), { 'aria-level': '1' })));
-  } catch { }
+    return rows;
+  };
+  const curRow = label => item('tr-ep cur', [el('span', { class: 'tw' }, '📖'), el('b', {}, label)], t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': 'true', 'aria-level': '2' });
+  let eps = [], m = null;
+  try { m = masterModel(); eps = NadoMaster.episodes(m); } catch { eps = []; }
+  const cur = eps.find(e => e.file && e.file === fileName) || (!fileName && eps.find(e => String(e.order) === String(doc.episode || '')));
+  if (!eps.length || !cur) out.push(curRow(`${w.ep(doc.episode || '1')}${doc.title ? ' · ' + doc.title : ''}`), ...sceneRows());
+  if (eps.length) {
+    if (!cur) out.push(el('div', { class: 'tr-sep' }, t('tree.outline')));
+    // 마스터 차례: 부 → 화. 화는 끌어서 순서를 바꾼다 (키보드 Alt+↑↓, 오른쪽 클릭 메뉴)
+    const drop = (target, to, part) => {
+      target.addEventListener('dragover', e => { if (dragEp) { e.preventDefault(); target.classList.add('drop-on'); } });
+      target.addEventListener('dragleave', () => target.classList.remove('drop-on'));
+      target.addEventListener('drop', e => { target.classList.remove('drop-on'); if (!dragEp) return; e.preventDefault(); const from = dragEp; dragEp = 0; moveEp(from, to, part); });
+    };
+    m.parts.forEach((p, pi) => {
+      const pe = eps.filter(e => e.part === pi);
+      if (p.title) { const ph = el('div', { class: 'tr-part', 'data-tip': `${p.title}\n${t('tip.tree.part')}` }, p.title); if (pe.length) drop(ph, pe[0].order, pi); out.push(ph); }
+      for (const e of pe) {
+        const isCur = e === cur;
+        const b = isCur ? curRow(`${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}`)
+          : item('tr-epi', [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || '')], `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => openEp(e), { 'aria-level': '2' });
+        b.draggable = true; b.dataset.order = e.order;
+        b.addEventListener('dragstart', ev => { dragEp = e.order; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(e.order)); } catch { } });
+        b.addEventListener('dragend', () => { dragEp = 0; });
+        b.addEventListener('keydown', ev => { if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); ev.stopPropagation(); const to = e.order + (ev.key === 'ArrowUp' ? -1 : 1); if (to >= 1 && to <= eps.length) moveEp(e.order, to); } });
+        b.addEventListener('contextmenu', ev => { ev.preventDefault(); openEpMenu(e, eps.length, ev.clientX, ev.clientY, b); });
+        drop(b, e.order, pi);
+        out.push(b);
+        if (isCur) out.push(...sceneRows());
+      }
+    });
+  }
   box.replaceChildren(...out);
+}
+let dragEp = 0;
+// 목차의 다른 화 열기 (작품 폴더가 열려 있을 때). 아직 파일이 없는 화는 시놉시스 탭에서 펼친다
+async function openEp(e) {
+  if (!e.file || !dir) { openSyn(false); return; }
+  if (e.file === fileName) return;
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  await openDirHandle(dir, e.file);
+}
+function openEpMenu(e, n, x, y, from) {
+  closeMenus(); closeCutMenu(); ctxBack = from || null;
+  const m = $('#cut-ctx');
+  const item = (ic, label, tip, fn, off) => { const b = btn(label, tip, () => { closeCutMenu(); fn(); }); b.dataset.ic = ic; b.setAttribute('role', 'menuitem'); if (off) b.disabled = true; return b; };
+  m.replaceChildren(el('b', { id: 'cut-ctx-h', style: 'padding:4px 10px;font-size:12px;color:var(--muted)' }, W().ep(e.order) + (e.title ? ' · ' + e.title : '')),
+    item('📂', t('ep.open'), t('tip.ep.open'), () => openEp(e), !e.file || e.file === fileName),
+    el('hr'),
+    item('⬆️', t('ep.up'), t('tip.ep.up'), () => moveEp(e.order, e.order - 1), e.order <= 1),
+    item('⬇️', t('ep.down'), t('tip.ep.down'), () => moveEp(e.order, e.order + 1), e.order >= n),
+    el('hr'),
+    item('🕘', t('btn.restore'), t('tip.restore'), () => restoreMaster(), !dir));
+  m.classList.add('open');
+  m.style.left = Math.max(8, Math.min(x, innerWidth - (m.offsetWidth || 240) - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - (m.offsetHeight || 260) - 8)) + 'px';
+  m.querySelector('button:not(:disabled)')?.focus();
 }
 // 미리보기: 대사 줄 → 말풍선 / 효과음 / 나레이션 상자
 function bubbles(text) {
@@ -3799,8 +4250,8 @@ ${s.synopsis.trim()}
 let outlineText = '';   // 목차 본문 (머리말 없이)
 let outlineFile = '';   // 작품 폴더에 이미 있던 목차 파일 이름
 let synMode = 'tree';   // 추천 방식이 기본
-const OUTLINE_FILES = ['구성.md', 'outline.md'];
-const outlineName = () => outlineFile || (prefs.lang === 'en' ? 'outline.md' : '구성.md');
+const OUTLINE_FILES = ['_마스터.ndc', '_master.ndc', '구성.md', 'outline.md']; // 마스터 먼저, 없으면 예전 구성.md
+const outlineName = () => (outlineFile && NadoMaster.isMasterName(outlineFile) ? outlineFile : masterName());
 function parseOutline(text) {
   const out = { parts: [], foreshadow: [] };
   let part = null, ep = null, inFs = false;
@@ -3889,9 +4340,9 @@ ${s.synopsis.trim()}
 }
 // 목차 파일: 머리말 + 본문
 function serializeOutline() {
-  return ['---', 'format: ndc-outline', `version: ${VERSION}`, `title: ${yamlVal(doc.title)}`, `lang: ${prefs.lang}`, '---', '',
-    prefs.lang === 'en' ? '<!-- NadoConti outline: ## part > ### episode (summary, hook) > ## Foreshadowing -->' : '<!-- 나도콘티 구성: ## 부 > ### 화(요약, 끝 훅) > ## 복선 -->',
-    '', outlineText.trim(), ''].join('\n');
+  const m = NadoMaster.parse(outlineText);
+  m.title = doc.title || m.title;
+  return NadoMaster.serialize(m, { lang: prefs.lang });
 }
 function stripFrontMatter(text) { text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n'); const fm = frontMatter(text); return (fm ? fm.body : text).replace(/^\s*<!--[\s\S]*?-->\s*/, '').trim(); }
 function renderModes() {
@@ -4501,8 +4952,8 @@ async function prevEpisodes(n = 2) {
   if (!isFinite(cur)) return [];
   const src = [];
   try {
-    if (dir) { for await (const [name, h] of dir.entries()) if (h.kind === 'file' && FILE_RE.test(name) && name !== fileName) src.push(() => h.getFile().then(f => f.text())); }
-    else for (const [name, b] of otherFiles) if (!name.includes('/') && FILE_RE.test(name) && name !== fileName) src.push(() => b.text());
+    if (dir) { for await (const [name, h] of dir.entries()) if (h.kind === 'file' && isEpFile(name) && name !== fileName) src.push(() => h.getFile().then(f => f.text())); }
+    else for (const [name, b] of otherFiles) if (!name.includes('/') && isEpFile(name) && name !== fileName) src.push(() => b.text());
   } catch { return []; }
   const docs = [];
   for (const read of src) { try { const d = parseNdc(await read()), e = parseFloat(d.episode); if (e < cur) docs.push([e, d]); } catch { } }
@@ -4777,6 +5228,7 @@ document.addEventListener('scroll', hideTip, true);
 function updateTitle() {
   const name = fileName ? `${dir ? dir.name + '/' : ''}${fileName}` : t('fname.new');
   $('#fname').textContent = (dirty ? '● ' : '') + name;
+  const rb = $('#b-restore'); if (rb) rb.disabled = !dir; // 이전 목차로 되돌리기: 작품 폴더를 열었을 때만 (데스크톱판·폴더 열기)
   document.title = (dirty ? '● ' : '') + (fileName || t('fname.newShort')) + ' - ' + t('app');
 }
 function fullText() {
@@ -5089,6 +5541,7 @@ $('#e-video').onclick = () => { const c = doc.scenes[selCut[0]]?.cuts[selCut[1]]
 $('#e-menu').onclick = () => { const b = $(`#rows tr[data-cut="${selCut.join(',')}"] .cut-more`); if (b) { const r = b.getBoundingClientRect(); openCutMenu(...selCut, r.left, r.bottom + 4, b); } };
 $('#t-addscene').onclick = $('#rail-add').onclick = () => { showTab('conti'); addScene(); };
 $('#t-addcut').onclick = () => { showTab('conti'); $('#b-addcut').click(); };
+$('#b-restore').onclick = () => restoreMaster();
 $('#t-genall').onclick = e => genAll(e.currentTarget);
 $('#t-videoall').onclick = e => videoAll(e.currentTarget);
 // 데스크톱판: 창의 기본 메뉴 줄 대신 앱 전용 항목(최근 작품, 폴더 열기, 되돌리기, 확대, 도움말 …)을 이 메뉴들 끝에 넣는다

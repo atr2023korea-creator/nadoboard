@@ -102,7 +102,7 @@ setTimeout(async () => {
   ok(saved.length === 1 && saved[0].filename === '테스트.zip', 'Claude 안에서 저장 = 내려받기 기능으로 zip: ' + (saved[0]?.filename));
   const z = await JSZip.loadAsync(await saved[0].data.arrayBuffer());
   const names = Object.keys(z.files).filter(k => !z.files[k].dir).sort();
-  ok(names.includes('테스트/테스트_2화.ndc') && names.includes('테스트/작품설정.md') && names.includes('테스트/구성.md') && names.some(k => /테스트\/assets\/2화_1-1_콘티\.png/.test(k)), 'zip 안: 대본·작품설정·구성·콘티 그림 ' + names.join(', '));
+  ok(names.includes('테스트/테스트_2화.ndc') && names.includes('테스트/작품설정.md') && names.includes('테스트/_마스터.ndc') && names.some(k => /테스트\/assets\/2화_1-1_콘티\.png/.test(k)), 'zip 안: 대본·작품설정·구성·콘티 그림 ' + names.join(', '));
   const before = run(`JSON.stringify({ d: doc.scenes.map(s => s.cuts.map(c => [c.scene, c.prompt, c.sketch && c.sketch.path])), syn: setting.synopsis, o: outlineText })`);
   run(`doc = newDoc(); setting = newSetting(); outlineText = ''; render();`);
   const file = new File([await saved[0].data.arrayBuffer()], '테스트.zip');

@@ -13,6 +13,7 @@ ok(pub.episodeTitles('### 1화 · 빈 원고\n### Ep. 2 · Next').toString() ===
 {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nadowt-'));
   fs.cpSync(WT, path.join(tmp, 'webtoon'), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'ndc-master.js'), path.join(tmp, 'ndc-master.js')); // 게시 도구가 마스터(_마스터.ndc) 규칙을 함께 씀
   const p2 = require(path.join(tmp, 'webtoon', 'publish.js'));
   const w = p2.publish(path.join(ROOT, 'samples', '나도웹툰'), 'test-work');
   ok(w.title === '나도 웹툰 작가' && w.episodes.length === 2 && w.episodes[0].title === '빈 원고', '예시 작품 게시: 제목·화 2개·화 제목');

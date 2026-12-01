@@ -103,5 +103,9 @@ medium: webtoon
 `## 스타일` = 작품 스타일(장르 1~3개, 독자층 하나). 장르 지식은 이 장르만 읽는다. 그림체는 `## 그림체`에만.
 영어: Synopsis, Art style, World, Style (Genre, Audience, Mood, Direction), Characters, Look, Voice.
 
-## 구성.md
-`references/tree-method.md` 참고.
+## _마스터.ndc (가장 먼저 읽기)
+화 순서(목차)·요약·끝 훅·복선. 화 순서 = 마스터의 차례. 형식과 만드는 법은 `references/tree-method.md`.
+- 화 파일 이름은 순서를 바꿔도 그대로다. `- 파일:`이 없으면 `*_N화.ndc`(N = 제목 번호). 화 파일의 `episode:`는 이름표.
+- 순서를 바꿀 땐 마스터만 고친다: 차례를 옮기고 번호를 다시 매기고, 번호가 달라진 화에 `- 파일:`을, 복선 번호도 새 차례로.
+- `- 때:`(이야기 속 시간)는 결과 먼저·회상처럼 차례와 시간이 어긋날 때만.
+- 예전 `구성.md`(format: ndc-outline)도 읽는다. 쓸 때는 `_마스터.ndc`로 (커넥터가 바꿔 주고 구성.md는 백업).

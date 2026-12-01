@@ -25,7 +25,11 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   stat: (root, rel) => inv('stat', root, rel),
   list: (root, rel) => inv('list', root, rel),
   read: (root, rel) => inv('read', root, rel),
-  write: (root, rel, data) => inv('write', root, rel, data),
+  // note: 마스터를 쓸 때 바꾼 내용(백업 이름에 붙음, 비우면 저절로). 결과 { backup, moved }
+  write: (root, rel, data, note) => inv('write', root, rel, data, note),
+  // 되돌리기(이전 목차로 되돌리기): 한 파일의 백업 목록 [{ name, time, note }] 새것부터, 백업 하나 읽기 { data }
+  backups: (root, file) => inv('backups', root, file),
+  readBackup: (root, name) => inv('read-backup', root, name),
   mkdir: (root, rel) => inv('mkdir', root, rel),
   setLang: lang => ipcRenderer.send('nado:lang', String(lang)),
   setTheme: theme => ipcRenderer.send('nado:theme', String(theme)),

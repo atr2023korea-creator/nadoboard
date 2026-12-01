@@ -721,7 +721,7 @@ function srcOf(path) {
 }
 const epNum = d => parseFloat(d.episode);
 async function openFiles(map) {
-  const names = [...map.keys()].filter(k => !k.includes('/') && FILE_RE.test(k));
+  const names = [...map.keys()].filter(k => !k.includes('/') && FILE_RE.test(k) && !/^_(마스터|master)\.ndc$/i.test(k)); // 마스터(목차)는 화가 아님
   if (!names.length) { toast(t('toast.noFiles')); return false; }
   const eps = [];
   let err = '';

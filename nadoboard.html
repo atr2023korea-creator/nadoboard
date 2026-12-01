@@ -376,7 +376,9 @@ header.bar .titlebar{grid-template-columns:minmax(0,1fr) minmax(240px,560px) min
 .dd button.on[data-kbd]::after{content:'✓  ' attr(data-kbd);color:var(--accent);font-weight:700}
 .dd button[hidden]{display:none}
 .tabbar{display:flex;align-items:flex-end;gap:10px;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
-.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs{display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+body.rail-on table,body.prev-on table{min-width:720px}
 .tabs [role=tab]{border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:transparent;padding:7px 16px;font-size:14px;color:var(--muted);white-space:nowrap;margin-bottom:-1px}
 .tabs [role=tab]:hover{color:var(--ink);background:var(--on-bg)}
 .tabs [role=tab].on{background:var(--bg);border-color:var(--soft);color:var(--ink);font-weight:700}

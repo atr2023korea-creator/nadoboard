@@ -89,6 +89,15 @@ function memDir(name, files) {
   // 대본이 있는 화: [콘티 표로 열기]
   run(`openDirTab(1)`);
   ok($$('#dir-body button').some(b => b.textContent === '📄 콘티 표로 열기'), '대본이 있는 화는 [콘티 표로 열기]');
+  // 5-2. 태블릿에서 짚은 것: 파일 고르기 창 첫 포커스는 제목, 줄거리 칸 글꼴 꼴이 올바름, 터치면 목차 최소 260px
+  run(`window.__pick = choose(['가.ndc', '나.ndc'])`);
+  ok($('#picker').open && w.document.activeElement === $('#picker-h'), '파일 고르기 창: 첫 포커스는 제목 (닫기 말풍선이 첫 파일을 가리지 않음)');
+  $('#picker-cancel').click();
+  const css = [...w.document.querySelectorAll('style')].map(x => x.textContent).join('');
+  ok(!/font:\d+px\/[\d.]+ inherit/.test(css), "잘못된 'font:14px/1.6 inherit' 꼴이 없음 (줄거리 안내 글 글자 사이가 벌어지던 것)");
+  run('window.__nd = window.nadoDesktop; window.nadoDesktop = { ...(window.nadoDesktop || {}), tablet: true }'); run("setW('l', 100)");
+  ok(w.document.documentElement.style.getPropertyValue('--w-rail') === '260px', '터치 화면: 목차 폭을 끌어도 260px 아래로 안 줄어듦');
+  run('window.nadoDesktop = window.__nd');
   // 6. 영어
   run(`prefs.lang = 'en'; applyStatic(); renderDir(); editMasterEp(2, x => { x.devices = deviceNames(['curiosity']); })`);
   ok($('#tab-dir').textContent === 'Directing' && run('outlineText').includes('- Directing: Curiosity') && run(`parseDirProp('Plot:\\n  a\\nDevices: Curiosity\\nCuts: 12')`).devices.join() === 'curiosity', '영어판 (마스터 칸도 영어, 영어 제안도 읽음)');

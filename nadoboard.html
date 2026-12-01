@@ -403,6 +403,7 @@ body.rail-on table,body.prev-on table{min-width:720px}
 .layout{display:flex;align-items:stretch;min-height:calc(100vh - var(--top-h,96px))}
 #rail{display:none;width:var(--w-rail,220px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px))}
 body.rail-on #rail{display:block}
+@media (pointer:coarse){#rail{width:var(--w-rail,300px);min-width:260px}}
 #preview{display:none;flex:none;width:var(--w-prev,340px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));overflow:auto;background:var(--rail);border-left:1px solid var(--soft);padding:12px 12px 40px}
 body.prev-on #preview{display:block}
 .split{display:none;flex:none;width:6px;cursor:col-resize;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:transparent;touch-action:none}
@@ -439,7 +440,7 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 #prop-body h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}
 #prop-body .chips{display:flex;flex-wrap:wrap;gap:4px}
 #prop-body .chips button{font-size:12px;padding:3px 9px;border-radius:999px}
-#prop-fb{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:8px;font:13px/1.5 inherit;background:var(--surface);color:var(--ink);resize:vertical}
+#prop-fb{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:8px;font:inherit;font-size:13px;line-height:1.5;background:var(--surface);color:var(--ink);resize:vertical}
 #view-dlg::backdrop{background:rgba(10,12,16,.94)}
 #view-dlg{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:rgba(10,12,16,.94);color:#fff}
 #view-dlg[open]{display:flex;flex-direction:column}
@@ -514,7 +515,7 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .dir-sec{background:var(--paper);border:1px solid var(--soft);border-radius:12px;padding:12px 14px;margin:10px 0}
 .dir-sec h3{margin:0 0 8px;font-size:15px}
 .dir-sec label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
-.dir-sec textarea,.dir-sec input[type=text],.dir-sec input[type=number]{width:100%;box-sizing:border-box;border:1px solid var(--soft);border-radius:8px;padding:8px;font:14px/1.6 inherit;background:var(--surface);color:var(--ink)}
+.dir-sec textarea,.dir-sec input[type=text],.dir-sec input[type=number]{width:100%;box-sizing:border-box;border:1px solid var(--soft);border-radius:8px;padding:8px;font:inherit;font-size:14px;line-height:1.6;background:var(--surface);color:var(--ink)}
 .dir-sec textarea{min-height:72px;resize:vertical}
 .dir-sec .chips{display:flex;flex-wrap:wrap;gap:4px}
 .dir-sec .chips button{font-size:12px;padding:3px 9px;border-radius:999px}
@@ -1387,7 +1388,7 @@ body.narrow header.bar .dd hr{display:none}
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
 <dialog id="cam-dlg"><h3 data-i18n="cam.h"></h3><p class="syn-sub" id="cam-desc"></p><div id="cam-list" class="cam-list"></div>
   <button id="cam-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
-<dialog id="picker"><h3 data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
+<dialog id="picker"><h3 id="picker-h" tabindex="-1" data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
 <dialog id="prefs">
   <h3 data-i18n="prefs.h"></h3>
   <label class="pref-row"><input type="checkbox" id="p-tips"><div><div data-i18n="prefs.tips"></div><div class="desc" data-i18n="prefs.tips.desc"></div></div></label>
@@ -3171,7 +3172,7 @@ function choose(names, label = n => n) {
     list.innerHTML = '';
     for (const n of names) { const b = el('button', { type: 'button', 'data-tip': `${label(n)}\n${t('tip.pick')}` }, label(n)); b.onclick = () => { dlg.close(); res(n); }; list.append(b); }
     $('#picker-cancel').onclick = () => { dlg.close(); res(null); };
-    dlg.showModal();
+    dlg.showModal(); try { $('#picker-h').focus(); } catch { } hideTip();
   });
 }
 // 휴대폰이나 폴더 고르기를 못 하는 브라우저: zip/.ndc 고르기를 맨 위에. 휴대폰에서는 파일 종류 제한도 푼다 (아이폰은 .ndc를 못 고르게 막음)
@@ -7316,7 +7317,7 @@ function setPrevMax(on) { document.body.classList.toggle('prev-max', on); $('#pr
 $('#prev-max').onclick = () => setPrevMax(!document.body.classList.contains('prev-max'));
 $('#prev-h').onclick = () => setPrevTab('view');
 $('#prop-h').onclick = () => setPrevTab('prop');
-function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? 140 : 220, px))); document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
+function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? (isTouch() ? 260 : 140) : 220, px))); document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
 if (prefs.wRail) setW('l', prefs.wRail); if (prefs.wPrev) setW('r', prefs.wPrev);
 for (const [k, id] of [['l', '#split-l'], ['r', '#split-r']]) {
   const sp = $(id), pane = $(k === 'l' ? '#rail' : '#preview');

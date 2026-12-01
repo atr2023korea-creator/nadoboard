@@ -36,7 +36,7 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     if (process.env.WAVESPEED_API_KEY) video['magi-2'] = require('./providers/wavespeed').createWaveSpeed({ apiKey: process.env.WAVESPEED_API_KEY });
     providers = { text, image: { mock }, video };
   }
-  const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,http://localhost:8080,http://127.0.0.1:8080').split(',');
+  const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,https://localhost,capacitor://localhost,http://localhost:8080,http://127.0.0.1:8080').split(',');
   // 나도 클라우드: 마스터 키(비밀값 NADO_CLOUD_KEY, base64 32바이트). 시험판에서 없으면 켤 때마다 새 키(껐다 켜면 못 읽음)
   if (cloud === undefined) {
     const { createCloud } = require('../cloud/server'), { createCloudStore } = require('../cloud/store'), { createVault } = require('../cloud/crypto');

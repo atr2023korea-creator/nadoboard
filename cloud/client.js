@@ -116,7 +116,7 @@
       ({ files, rev } = m);
     }
     // ② 서버 모습대로 받기 (바꾸기 전에 backup)
-    let pulled = 0, removed = 0;
+    let pulled = 0;
     const remote = {};
     for (const [p, f] of Object.entries(files)) {
       if (!safePath(p) || local[p] === f.h) continue;
@@ -128,12 +128,17 @@
       await folder.write(p, b); pulled++;
     }
     // 지난번에 맞춘 파일이 서버에서 사라졌으면 지운다 (백업 후). 마스터 백업은 클라우드에서 빠져도 기기에는 남긴다 (솎아 내기는 마스터 엔진 몫)
-    for (const p of Object.keys(local)) if (!(p in files) && p in st.files && !MASTER_BACKUP.test(p)) {
-      if (folder.backup) await folder.backup(p);
-      await folder.remove(p); removed++;
+    // 지우지 못했거나(어댑터가 못 지움) 일부러 남긴 파일은 "맞춘 모습"에 넣어 둔다 → 다음 맞추기 때 새 파일로 다시 올라가 되살아나지 않게
+    const kept = {}, gone = [];
+    for (const p of Object.keys(local)) if (!(p in files) && p in st.files) {
+      if (MASTER_BACKUP.test(p)) { kept[p] = local[p]; continue; }
+      try { if (folder.backup) await folder.backup(p); await folder.remove(p); gone.push(p); }
+      catch { kept[p] = local[p]; }
     }
-    await folder.saveState({ work: workId, rev, files: Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.h])), remote });
-    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote) };
+    if (gone.length) { const still = new Set(await folder.list()); for (const p of gone) if (still.has(p)) kept[p] = local[p]; }
+    const removed = gone.filter(p => !(p in kept)).length;
+    await folder.saveState({ work: workId, rev, files: { ...kept, ...Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.h])) }, remote });
+    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote), keptLocal: Object.keys(kept).filter(p => !MASTER_BACKUP.test(p)) };
   }
 
   // 나중에 받기로 한 파일 하나 받기 (컷을 열 때)

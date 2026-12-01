@@ -18,7 +18,9 @@ function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new P
     if (res.status === 429) throw err('rate_limited');
     let j = null;
     try { j = await res.json(); } catch { }
-    if (!res.ok || !j || (j.code && j.code !== 200)) throw err('ai_failed', `WaveSpeed ${res.status} ${j?.message || ''}`.trim());
+    const msg = `WaveSpeed ${res.status} ${j?.message || ''}`.trim();
+    if (res.status === 402 || /balance|insufficient|recharge|top.?up|credit/i.test(j?.message || '')) throw err('no_funds', msg);
+    if (!res.ok || !j || (j.code && j.code !== 200)) throw err('ai_failed', msg);
     return j.data || j;
   }
 
@@ -60,7 +62,9 @@ function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new P
     }
   }
 
-  return { name: 'wavespeed', video };
+  // 계정 잔액(달러). 잔액 감시(funds.js)가 1시간마다 부른다
+  async function balance() { const d = await call('/api/v3/balance'); const v = +(d.balance ?? d.amount ?? NaN); return Number.isFinite(v) ? v : null; }
+  return { name: 'wavespeed', video, balance };
 }
 
 module.exports = { createWaveSpeed };

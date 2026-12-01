@@ -25,6 +25,7 @@ function createClaude({ apiKey } = {}) {
         }).finalMessage();
       } catch (e) {
         if (e instanceof Anthropic.RateLimitError) throw Object.assign(new Error(e.message), { code: 'rate_limited' });
+        if (/credit balance|billing|insufficient|purchase credits/i.test(e.message || '')) throw Object.assign(new Error(e.message), { code: 'no_funds' });
         throw Object.assign(new Error(e.message), { code: 'ai_failed' });
       }
       if (msg.stop_reason === 'refusal') throw Object.assign(new Error('refused'), { code: 'refused' });

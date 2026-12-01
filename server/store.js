@@ -11,6 +11,9 @@ function createStore({ file } = {}) {
   return {
     // 계정
     getUser: email => db.users[email] || null,
+    // 운영용 작은 값 (잔액 감시 등)
+    getMeta: k => (db.meta || {})[k] ?? null,
+    setMeta(k, v) { db.meta = db.meta || {}; if (v === null) delete db.meta[k]; else db.meta[k] = v; save(); },
     users: () => Object.values(db.users),
     upsertUser(email, patch = {}) {
       const u = db.users[email] || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };

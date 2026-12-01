@@ -28,10 +28,10 @@ export class NadoServer extends DurableObject {
     const kv = sqlKv(ctx.storage.sql);
     let text = notReady;
     if (env.ANTHROPIC_API_KEY) text = claude.createClaude({ apiKey: env.ANTHROPIC_API_KEY });
-    const video = {};
-    if (env.WAVESPEED_API_KEY) video['magi-2'] = wavespeed.createWaveSpeed({ apiKey: env.WAVESPEED_API_KEY });
+    const video = {}, balances = {};
+    if (env.WAVESPEED_API_KEY) { video['magi-2'] = wavespeed.createWaveSpeed({ apiKey: env.WAVESPEED_API_KEY }); balances.wavespeed = () => video['magi-2'].balance(); }
     const cloud = createCloud({ store: createKvCloudStore(kv, r2Blobs(env.NADO_BLOBS)), vault: createVault(Buffer.from(env.NADO_CLOUD_KEY, 'base64')) });
-    this.app = createApp({
+    this.app = createApp({ balances,
       store: createKvStore(kv, r2Blobs(env.NADO_BLOBS)), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
       // 로그인은 구글로만. NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(이메일 확인 코드 로그인을 열고 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
       dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, adminKey: env.NADO_ADMIN_KEY || '',
@@ -39,7 +39,13 @@ export class NadoServer extends DurableObject {
       origins: (env.NADO_ORIGINS || DEFAULT_ORIGINS).split(',').map(s => s.trim()).filter(Boolean),
     });
   }
-  fetch(req) {
+  // 1시간마다 공급사 잔액 확인 (바닥나기 전에 관리자 알림, funds.js)
+  async alarm() {
+    try { if (this.app.funds) await this.app.funds.check(); } catch (e) { console.warn('[잔액 확인 실패]', e && e.message); }
+    await this.ctx.storage.setAlarm(Date.now() + 3600000);
+  }
+  async fetch(req) {
+    if (!this.alarmOn) { this.alarmOn = true; if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 60000); }
     if (this.env.NADO_LOCAL_TEST === '1' && !/^(localhost|127\.0\.0\.1)$/.test(new URL(req.url).hostname)) return new Response('local test only', { status: 403 });
     return this.app(req);
   }

@@ -11,6 +11,7 @@ const MODELS = {
 };
 // 웹툰 컷은 세로가 기본 (3:4). 미리보기는 작게 → 빠르고 가볍게
 const SIZES = { preview: { width: 768, height: 1024 }, standard: { width: 1152, height: 1536 }, high: { width: 1152, height: 1536 } };
+const FUNDS = /balance|insufficient|exhausted|credits? (are|is) (depleted|insufficient)|payment required|billing|top.?up/i;
 const SAFETY = /safety|nsfw|content.?polic|moderat|not allowed|prohibited|blocked/i;
 const err = (code, msg) => Object.assign(new Error(msg), { code });
 
@@ -26,6 +27,8 @@ function createFal({ apiKey, fetch = globalThis.fetch, base = 'https://fal.run/'
     const j = await r.json().catch(() => ({}));
     const detail = JSON.stringify(j.detail || j.error || j).slice(0, 300);
     if (r.status === 429) throw err('rate_limited', 'fal 요청이 너무 잦음');
+    // 잔액 부족은 사용자 탓이 아니므로 거절(refused)과 따로: no_funds → core가 환불하고 '점검 중' 안내 + 관리자 알림
+    if (r.status === 402 || ((r.status === 403 || r.status === 400) && FUNDS.test(detail))) throw err('no_funds', 'fal 잔액 부족: ' + detail);
     if (!r.ok) throw err(SAFETY.test(detail) ? 'refused' : 'ai_failed', 'fal 오류 ' + r.status + ': ' + detail);
     if (Array.isArray(j.has_nsfw_concepts) && j.has_nsfw_concepts.some(Boolean)) throw err('refused', 'fal 안전 필터');
     const img = j.images && j.images[0];

@@ -82,7 +82,13 @@ function textHold(model, inputChars, maxTokens) {
   const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars / 2);
   return up((inputTokens * r.in + maxTokens * r.out) / 1000);
 }
+// 공급사 원가(달러, 잔액 감시용 추정). 그림 장당, 영상 초당, 글 100만 토큰당 (입력/캐시 읽기/출력)
+const PROVIDER_USD = { 'seedream-5-lite': 0.035, 'nano-banana-2': 0.08, 'magi-2': 0.08, text: { sonnet: [3, 0.3, 15], haiku: [1, 0.1, 5], opus: [5, 0.5, 25] } };
+function textUsd(model, { inputTokens = 0, cacheReadTokens = 0, outputTokens = 0 } = {}) {
+  const p = PROVIDER_USD.text[model] || PROVIDER_USD.text.sonnet;
+  return (inputTokens * p[0] + cacheReadTokens * p[1] + outputTokens * p[2]) / 1e6;
+}
 const imageCost = tier => IMAGE_TIERS[tier];
 const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, EPISODE, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };
+module.exports = { PLANS, EPISODE, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost, PROVIDER_USD, textUsd };

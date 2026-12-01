@@ -39,6 +39,9 @@ function createKvStore(kv, blobs = null) {
   return {
     // 계정
     getUser: email => get('u:' + email),
+    // 운영용 작은 값 (잔액 감시 등)
+    getMeta: k => get('m:' + k),
+    setMeta(k, v) { if (v === null) kv.del('m:' + k); else put('m:' + k, v); },
     users: () => all('u:').map(([, u]) => u),
     upsertUser(email, patch = {}) {
       const u = get('u:' + email) || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };

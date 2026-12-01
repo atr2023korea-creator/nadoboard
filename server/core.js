@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const pricing = require('./pricing');
 const { createPolicy, RATINGS, POLICY } = require('./policy');
 const { createPasses } = require('./passes');
+const { createFunds } = require('./funds');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY, assetDays: 180 };
@@ -39,9 +40,9 @@ const MSG = {
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
-  bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.',
+  bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.', maintenance: '나도 AI 서버를 점검하고 있습니다. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았습니다.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, maintenance: 503 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
@@ -56,7 +57,8 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // adminKey: 이용권 발행용 관리자 키 (비밀값 NADO_ADMIN_KEY). 없으면 관리자 주소가 꺼진다
 // google: 구글 로그인 확인기(google.js). 실제 서버는 구글 로그인만 받는다. emailLogin: 이메일 확인 코드 로그인(개발·시험용, 기본은 dev일 때만)
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
-function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev,
+// balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
+function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev,
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -88,6 +90,9 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
+  const funds = store.getMeta ? createFunds({ store, now, alert, balances }) : null;
+  // 작업 → 공급사 (원가 기록·잔액 알림용)
+  const providerOf = task => /^(image|ikhim-sheet|ikhim-cut|ikhim-train)$/.test(task) ? 'fal' : task === 'video' ? 'wavespeed' : 'anthropic';
   // 헤비 업로더 한도: 하루(한국 시각 자정) 또는 주(가입한 때부터 7일) 단위로 allowance까지 채운다.
   // 남은 몫은 넘기지 않는다: 기간이 바뀌면 지난 기간 한도에서 남은 것을 거두고 새로 준다.
   // 한도를 먼저 쓴 것으로 셈한다 (기간 중에 산 추가 크레딧은 거두지 않음). 이용권을 쓰는 동안은 이용권이 크레딧을 준다
@@ -222,8 +227,11 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     catch (e) {
       store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: hold, task, ref });
       if (e.code === 'refused' && ctx) reject(u, ctx, 'provider_filter'); // 공급사 안전 필터(예: IMAGE_SAFETY)도 거절 횟수에 센다
+      // 공급사 잔액 바닥: 사용자에게는 '점검 중'(환불됨), 관리자에게는 바로 알림
+      if (e.code === 'no_funds') { if (funds) funds.outOfFunds(providerOf(task)); else alert({ at: now(), task, reason: 'out_of_funds' }); fail('maintenance'); }
       fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed');
     }
+    if (funds && out.usd > 0) funds.record(providerOf(task), out.usd, u.email);
     const cost = Math.min(out.cost, hold); // 예약보다 더 빼지 않는다
     store.addLedger({ at: now(), email: u.email, kind: 'settle', amount: hold - cost, task, ref, cost });
     return { ...out, cost };
@@ -321,7 +329,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const r = await charge(u, task, pricing.textHold(model, SYSTEM[task].length + b.input.length, maxTokens), async () => {
           const out = await providers.text.text({ model: pricing.TEXT_MODELS[model].id, system: SYSTEM[task], input: b.input, images, maxTokens });
-          return { ...out, cost: pricing.textCost(model, out.usage) };
+          return { ...out, cost: pricing.textCost(model, out.usage), usd: pricing.textUsd(model, out.usage) };
         });
         return { text: r.text, truncated: !!r.truncated, model, cost: r.cost, credits: credits(u.email) };
       }));
@@ -355,7 +363,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const prompt = loras ? loras.map(l => l.trigger).join(', ') + ', ' + b.prompt : b.prompt;
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const mctx = { ...ctx, model: loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier] };
-        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => ({ ...(await prov.image({ prompt, tier, refs, ...(loras ? { loras } : {}) })), cost: price }), mctx);
+        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => ({ ...(await prov.image({ prompt, tier, refs, ...(loras ? { loras } : {}) })), cost: price, usd: pricing.PROVIDER_USD[mctx.model] || 0 }), mctx);
         const id = await saveAsset(u, r, mctx);
         return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
       }));
@@ -378,7 +386,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const price = pricing.videoCost(tier, seconds);
       const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
       const mctx = { ...ctx, model: b.provider || 'magi-2' };
-      const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input), async r => ({ assetId: await saveAsset(u, r, mctx), seconds }), mctx));
+      const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input).then(r => ({ ...r, usd: seconds * pricing.PROVIDER_USD['magi-2'] })), async r => ({ assetId: await saveAsset(u, r, mctx), seconds }), mctx));
       return json(result, 202);
     },
     // 나도 익힘 1: 기준 그림 1장 → 같은 인물 시트 12장 (학습 재료). 동시에 그리고, 한 장이라도 실패하면 전액 돌려줌
@@ -392,7 +400,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const r = await charge(u, 'ikhim-sheet', pricing.IKHIM.sheet, async () => ({
           pics: await Promise.all(SHEET_VIEWS.slice(0, pricing.IKHIM.sheetImages).map(([p]) => prov.image({ prompt: lead + p, tier: 'standard', refs: [ref] }))),
-          cost: pricing.IKHIM.sheet,
+          cost: pricing.IKHIM.sheet, usd: pricing.PROVIDER_USD[pricing.IKHIM.sheetProvider] * pricing.IKHIM.sheetImages,
         }), ctx);
         const images = await Promise.all(r.pics.map(async (p, i) => { const id = await saveAsset(u, p, ctx); return { assetId: id, url: '/v1/assets/' + id, caption: SHEET_VIEWS[i][1] }; }));
         return { images, cost: r.cost, credits: credits(u.email) };
@@ -438,6 +446,14 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       audit(u.email, { kind: 'pass_assign' });
       return json(meOf(u));
     },
+    // 관리자: 공급사 잔액·알림 보기, 충전한 뒤 잔액 적어 두기 (잔액 API가 없는 fal·Anthropic)
+    'GET /v1/admin/funds': async req => { passes.admin(req); if (!funds) fail('not_ready'); return json(await funds.status()); },
+    'POST /v1/admin/funds': async req => {
+      passes.admin(req); if (!funds) fail('not_ready');
+      const b = await body(req);
+      try { funds.setBalance(String(b.provider || ''), +b.usd); } catch { fail('bad_request'); }
+      return json(await funds.status());
+    },
     'POST /v1/admin/passes/revoke': async req => { passes.admin(req); const b = await body(req); return json(passes.revoke(String(b.id || ''))); },
     'GET /v1/loras': async req => {
       const u = auth(req);
@@ -454,6 +470,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     return json(meOf(fresh(store.getUser(u.email))));
   };
 
+  handle.funds = funds; // Durable Object 알람이 1시간마다 funds.check()
   handle.idle = () => Promise.all([...running]); // 진행 중인 영상 작업이 모두 끝날 때까지
   return handle;
   async function handle(req) {

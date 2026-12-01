@@ -201,6 +201,15 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
   mf = Object.keys((await ms.c.manifest(mw)).files);
   ok(!mf.includes(bname(10)) && (await ms.c.history(mw)).items.length > 3, '기기에서 솎아 낸 백업은 클라우드에서도 지움 (판 기록에는 남음)');
 
+  /* ===== 7-3. 태블릿 앱(Capacitor) 출처 허락 (기본 설정) ===== */
+  const { start } = require('../server/index');
+  const srv = await start({ port: 0, dev: false, store: createStore(), providers: { text: mock, image: { mock } }, cloud });
+  try {
+    const at = o => fetch('http://127.0.0.1:' + srv.address().port + '/v1/pricing', { headers: { origin: o } }).then(x => x.headers.get('access-control-allow-origin'));
+    ok(await at('https://localhost') === 'https://localhost' && await at('capacitor://localhost') === 'capacitor://localhost', '태블릿 앱 주소(안드로이드 https://localhost, iOS capacitor://localhost)를 기본으로 허락');
+    ok(!(await at('https://evil.example')), '목록에 없는 주소는 허락 안 함');
+  } finally { srv.close(); }
+
   /* ===== 8. 데스크톱 폴더 어댑터 (실제 파일) ===== */
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-cloud-'));
   try {

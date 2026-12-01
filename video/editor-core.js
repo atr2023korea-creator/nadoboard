@@ -1,0 +1,229 @@
+// 나도 영상편집기 핵심: 한 화(.ndc)의 컷을 씬·컷 순서로 이어 붙인 타임라인과 편집 기록(_영상편집.md).
+// 화면(editor.html)과 node 시험이 함께 쓴다. .ndc 읽기·자막·길이 어림은 animatic-core.js를 그대로 쓴다.
+// 편집 기록은 .ndc와 겹치지 않게 "기본값에서 바꾼 것"만 적는다 (철칙 3).
+'use strict';
+(function (root) {
+  const A = (typeof module === 'object' && module.exports) ? require('./animatic-core.js') : root.NadoAnimatic;
+
+  const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/i;
+  const AUDIO_RE = /\.(mp3|wav|m4a|ogg|oga|aac|flac)$/i;
+  const TRANS = ['cut', 'dissolve', 'fade'];
+  const TR_WORD = { ko: { cut: '자르기', dissolve: '디졸브', fade: '페이드' }, en: { cut: 'cut', dissolve: 'dissolve', fade: 'fade' } };
+  const KEY_WORD = {
+    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작' },
+    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at' },
+  };
+
+  // 컷의 영상·그림: 채택 영상 → 영상 결과 → 채택 그림 → 첫 그림 → 콘티 → 없음(장면 글 카드)
+  function pickClip(f) {
+    const res = (f.results || '').split('\n').map(l => {
+      const m = /^\s*[-*]\s+(?:([^:：\n]{1,20}?)\s*[:：]\s+)?!\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))\)/.exec(l);
+      return m ? { role: (m[1] || '').trim(), path: m[2] || m[3] } : null;
+    }).filter(Boolean);
+    const adopted = r => /^(채택|adopted|chosen)$/i.test(r.role);
+    const vids = res.filter(r => VIDEO_RE.test(r.path));
+    const v = vids.find(adopted) || vids[0];
+    if (v) return { path: v.path, kind: 'video', from: adopted(v) ? 'adopted' : 'result' };
+    const im = A.pickImage(f);
+    return { path: im.path, kind: im.path ? 'image' : 'none', from: im.from };
+  }
+
+  /* ---------- 편집 기록 읽기·쓰기 ---------- */
+  function num(s) { const m = /(-?\d+(?:\.\d+)?)/.exec(s || ''); return m ? +m[1] : null; }
+  // 모든 컷의 기본 전환: 머리말 'transition: dissolve 0.5' (컷마다 같은 줄을 되풀이하지 않게)
+  function defaultTr(ed) { const m = /^(\w+)\s*([\d.]+)?/.exec((ed && ed.meta && ed.meta.transition) || ''); const ty = m && trOf(m[1]); return ty && ty !== 'cut' ? { type: ty, dur: m[2] ? +m[2] : 0.5 } : { type: 'cut', dur: 0 }; }
+  function sameTr(a, b) { return a.type === b.type && (a.type === 'cut' || Math.abs(a.dur - b.dur) < 1e-6); }
+  function blankEdit() { return { meta: {}, order: null, cuts: {}, audio: [] }; }
+  function wordIs(w, key) { w = w.trim().toLowerCase(); return w === KEY_WORD.ko[key].toLowerCase() || w === KEY_WORD.en[key].toLowerCase(); }
+  function trOf(w) {
+    w = w.trim().toLowerCase();
+    for (const k of TRANS) if (w === TR_WORD.ko[k] || w === TR_WORD.en[k]) return k;
+    return null;
+  }
+
+  function parseEdit(text) {
+    const { meta, body } = A.frontMatter(text || '');
+    const ed = blankEdit(); ed.meta = meta;
+    let sec = '';
+    for (const raw of body.split('\n')) {
+      const line = raw.trim(); let m;
+      if (!line) continue;
+      if ((m = /^##\s+(.+)$/.exec(line))) { sec = wordIs(m[1], 'cuts') ? 'cuts' : wordIs(m[1], 'sound') ? 'sound' : ''; continue; }
+      if (sec === 'cuts' && (m = /^([^:：]+)[:：]\s*(.+)$/.exec(line)) && wordIs(m[1], 'order')) { ed.order = m[2].split(/[\s,]+/).filter(Boolean).map(s => s.replace(/^#/, '')); continue; }
+      if (sec === 'cuts' && (m = /^[-*]\s+#?([^:：\s]+)\s*[:：]\s*(.*)$/.exec(line))) {
+        const c = {};
+        for (const part of m[2].split(/[,，]/)) {
+          const p = part.trim(); if (!p) continue;
+          const w = p.split(/\s+/), head = w[0];
+          if (wordIs(p, 'mute')) c.mute = true;
+          else if (wordIs(p, 'skip')) c.skip = true;
+          else if (wordIs(head, 'len')) c.len = num(p);
+          else if (wordIs(head, 'in')) c.in = num(p);
+          else if (wordIs(head, 'tr') && trOf(w[1] || '')) c.tr = { type: trOf(w[1]), dur: num(w.slice(2).join(' ')) ?? 0.5 };
+        }
+        ed.cuts[m[1]] = c; continue;
+      }
+      if (sec === 'sound' && (m = /^[-*]\s+([^:：]+)[:：]\s*(.+)$/.exec(line))) {
+        const kind = ['music', 'voice', 'sfx'].find(k => wordIs(m[1], k)); if (!kind) continue;
+        const parts = m[2].split(/[,，]/).map(s => s.trim()), a = { kind, path: parts[0].replace(/^<|>$/g, ''), at: 0, vol: 1 };
+        for (const p of parts.slice(1)) {
+          const head = p.split(/\s+/)[0];
+          if (wordIs(head, 'vol')) { const v = num(p); if (v != null) a.vol = /%/.test(p) || v > 1 ? v / 100 : v; }
+          else if (wordIs(head, 'at')) a.at = num(p) ?? 0;
+        }
+        ed.audio.push(a);
+      }
+    }
+    return ed;
+  }
+
+  const r2 = x => String(Math.round(x * 100) / 100);
+  function writeEdit(ed, lang, ndcIds) {
+    lang = lang === 'en' ? 'en' : 'ko';
+    const K = KEY_WORD[lang], sec = s => lang === 'ko' ? r2(s) + '초' : r2(s) + 's';
+    const out = ['---', 'format: nado-video', 'version: 0.1'];
+    for (const k of ['episode', 'aspect', 'transition', 'fit', 'subtitles']) if (ed.meta[k] != null && ed.meta[k] !== '') out.push(k + ': ' + ed.meta[k]);
+    out.push('---');
+    const lines = [];
+    if (ed.order && !(ndcIds && ed.order.join(' ') === ndcIds.join(' '))) lines.push(K.order + ': ' + ed.order.join(' '));
+    const dtr = defaultTr(ed);
+    const ids = ed.order || ndcIds || Object.keys(ed.cuts);
+    const seen = new Set(ids), all = ids.concat(Object.keys(ed.cuts).filter(id => !seen.has(id)));
+    for (const id of all) {
+      const c = ed.cuts[id]; if (!c) continue;
+      const p = [];
+      if (c.skip) p.push(K.skip);
+      if (c.len != null) p.push(K.len + ' ' + sec(c.len));
+      if (c.in) p.push(K.in + ' ' + sec(c.in));
+      if (c.tr && !sameTr(c.tr, dtr)) p.push(K.tr + ' ' + TR_WORD[lang][c.tr.type] + (c.tr.type === 'cut' ? '' : ' ' + sec(c.tr.dur)));
+      if (c.mute) p.push(K.mute);
+      if (p.length) lines.push('- ' + id + ': ' + p.join(', '));
+    }
+    if (lines.length) out.push('', '## ' + K.cuts, ...lines);
+    if (ed.audio.length) {
+      out.push('', '## ' + K.sound);
+      for (const a of ed.audio) {
+        const p = [a.path];
+        if (a.vol !== 1) p.push(K.vol + ' ' + Math.round(a.vol * 100) + '%');
+        if (a.at) p.push(K.at + ' ' + sec(a.at));
+        out.push('- ' + K[a.kind] + ': ' + p.join(', '));
+      }
+    }
+    return out.join('\n') + '\n';
+  }
+
+  // 1화.ndc 옆에 두는 편집 기록 이름 (읽을 때는 두 언어 모두)
+  function editFileName(epPath, lang) { return epPath.replace(/\.ndc$/i, '') + (lang === 'en' ? '_video-edit.md' : '_영상편집.md'); }
+  // 화 목록: 마스터(_마스터.ndc, 목차)는 화가 아님. 마스터 차례(masterEps: [{file, no}], ndc-master.js가 만든 것)가 있으면 그 순서,
+  // 차례에 없는 화 파일은 뒤에 번호 순. 돌려주는 것: [{ path, no }]
+  const MASTER_RE = /(^|\/)_(마스터|master)\.ndc$/i;
+  function episodeList(paths, masterEps) {
+    const eps = A.listEpisodes(paths).filter(p => !MASTER_RE.test(p));
+    const numOf = p => (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1];
+    const out = [], used = new Set();
+    for (const e of masterEps || []) if (e.file && eps.includes(e.file) && !used.has(e.file)) { out.push({ path: e.file, no: String(e.no || numOf(e.file)) }); used.add(e.file); }
+    for (const p of eps) if (!used.has(p)) out.push({ path: p, no: numOf(p) });
+    return out;
+  }
+  function findMaster(paths) { return paths.find(p => MASTER_RE.test(p) && !p.includes('/')) || null; }
+
+  function findEditFile(epPath, paths) { return [editFileName(epPath, 'ko'), editFileName(epPath, 'en')].find(p => paths.includes(p)) || null; }
+
+  // assets/1화_1-1_대사1.mp3 같은 음성 파일을 그 컷에 자동으로 붙인다
+  function autoVoices(paths, epNo, id) {
+    const pre = 'assets/' + epNo + '화_' + id + '_';
+    return paths.filter(p => p.startsWith(pre) && AUDIO_RE.test(p)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }
+
+  /* ---------- 타임라인 ---------- */
+  // ep: parseNdc 결과, ed: 편집 기록, opts: { paths: 작품 폴더 경로들, media: {경로: 초} 영상 길이, defaultCut }
+  function buildEdit(ep, ed, opts) {
+    opts = opts || {}; ed = ed || blankEdit();
+    const base = A.buildTimeline(ep, { defaultCut: opts.defaultCut || 2.5 });
+    const byId = new Map(), cutsF = new Map();
+    base.cuts.forEach(c => byId.set(c.id, c));
+    ep.scenes.forEach(s => s.cuts.forEach(c => cutsF.set(c.id, c.f)));
+    const ndcIds = base.cuts.map(c => c.id);
+    // 순서: 기록에 있는 것 먼저, 기록에 없는(새로 생긴) 컷은 대본 순서대로 끼워 넣음
+    let order = ndcIds;
+    if (ed.order) {
+      const known = ed.order.filter(id => byId.has(id)), set = new Set(known);
+      order = known.slice();
+      ndcIds.forEach((id, i) => { if (set.has(id)) return; const prev = ndcIds.slice(0, i).reverse().find(x => order.includes(x)); order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, id); set.add(id); });
+    }
+    const media = opts.media || {}, paths = opts.paths || [], epNo = ep.meta.episode || '';
+    const clips = [], dtr = defaultTr(ed); let t = 0;
+    for (const id of order) {
+      const b = byId.get(id), e = ed.cuts[id] || {};
+      const clip = pickClip(cutsF.get(id));
+      const vlen = clip.kind === 'video' && media[clip.path] ? Math.max(0.2, media[clip.path] - (e.in || 0)) : null;
+      const natural = b.auto && vlen ? vlen : b.dur;   // 길이를 안 적었으면 영상 길이
+      const dur = Math.max(0.2, e.len != null ? e.len : natural);
+      const item = {
+        id, scene: b.scene, sceneTitle: b.sceneTitle, text: b.text, move: b.move, clip,
+        natural, auto: e.len == null && b.auto && !vlen, edited: e.len != null, in: e.in || 0, mute: !!e.mute, skip: !!e.skip,
+        tr: e.tr ? (e.tr.type === 'cut' ? { type: 'cut', dur: 0 } : { type: e.tr.type, dur: e.tr.dur }) : Object.assign({}, dtr),
+        start: t, dur, subs: [], voices: autoVoices(paths, epNo, id),
+      };
+      if (!item.skip) {
+        const k = dur / b.dur; // 자막은 바뀐 길이에 맞춰 늘이고 줄인다
+        item.subs = b.subs.map(s => Object.assign({}, s, { start: t + (s.start - b.start) * k, end: t + (s.end - b.start) * k }));
+        t += dur;
+      } else item.dur = 0, item.skipDur = dur;
+      clips.push(item);
+    }
+    const shown = clips.filter(c => !c.skip);
+    shown.forEach((c, i) => { if (i === 0 && c.tr.type === 'dissolve') c.tr = { type: 'fade', dur: c.tr.dur }; c.tr.dur = Math.min(c.tr.dur, c.dur, i ? shown[i - 1].dur : c.dur); });
+    // 소리: 기록의 음악·음성 + 컷마다 자동 음성(대사 자막 시작에 맞춤)
+    const audio = ed.audio.map(a => Object.assign({}, a, { start: a.at || 0 }));
+    for (const c of shown) {
+      const talk = c.subs.filter(s => s.kind !== 'sfx');
+      c.voices.forEach((p, i) => audio.push({ kind: 'voice', path: p, start: (talk[i] || talk[talk.length - 1] || { start: c.start + 0.3 }).start, vol: 1, auto: true }));
+    }
+    return { clips, shown, audio, total: t, ndcIds, order };
+  }
+
+  function clipAt(tl, time) {
+    for (const c of tl.shown) if (time < c.start + c.dur) return c;
+    return tl.shown[tl.shown.length - 1] || null;
+  }
+
+  // 컷 사이 전환: 지금 컷의 시작 부분에서 { prev 비율(0~1, 남은 앞 컷), black(검정 비율) }
+  function blendAt(tl, time) {
+    const c = clipAt(tl, time); if (!c) return null;
+    const i = tl.shown.indexOf(c), into = time - c.start, d = c.tr.dur;
+    const out = { clip: c, prev: null, mix: 0, black: 0 };
+    if (d > 0 && into < d) {
+      const p = into / d;
+      if (c.tr.type === 'dissolve' && i > 0) { out.prev = tl.shown[i - 1]; out.mix = 1 - p; }
+      else if (c.tr.type === 'fade') out.black = 1 - p;
+    }
+    // 마지막 컷이 페이드면 끝도 검정으로
+    if (i === tl.shown.length - 1 && c.tr.type === 'fade' && d > 0 && c.start + c.dur - time < d) out.black = Math.max(out.black, 1 - (c.start + c.dur - time) / d);
+    return out;
+  }
+
+  function toSrt(tl) { return A.toSrt({ cuts: tl.shown }); }
+
+  // 화면 크기: 긴 변 1280 (720p) / 1920 (1080p)
+  function frameSize(aspect, long) {
+    const [w, h] = String(aspect || '16:9').split(':').map(Number); long = long || 1280;
+    const even = x => Math.round(x / 2) * 2;
+    return w >= h ? { w: long, h: even(long * h / w) } : { w: even(long * w / h), h: long };
+  }
+
+  // 녹화 형식: mp4를 원하면 되는 것 중에서, 안 되면 webm
+  const MIME = {
+    mp4: ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4'],
+    webm: ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'],
+  };
+  function pickMime(want, supported) {
+    const order = want === 'webm' ? MIME.webm.concat(MIME.mp4) : MIME.mp4.concat(MIME.webm);
+    const m = order.find(x => supported(x)) || '';
+    return { mime: m, ext: /mp4/.test(m) ? 'mp4' : 'webm' };
+  }
+
+  const api = { episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.NadoVideoEdit = api;
+})(typeof window !== 'undefined' ? window : globalThis);

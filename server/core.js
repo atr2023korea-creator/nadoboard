@@ -414,6 +414,16 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     // 관리자: 이용권 발행(코드 원문은 이 응답에 한 번만)·목록·취소
     'POST /v1/admin/passes': async req => { passes.admin(req); return json(passes.issue(await body(req))); },
     'GET /v1/admin/passes': async req => { passes.admin(req); return json({ items: passes.list() }); },
+    // 관리자: 발행한 코드를 계정(보여 주는 구글 이메일)에 바로 붙이기. 화면에 코드 칸이 없는 앱을 쓰는 사람용
+    'POST /v1/admin/passes/assign': async req => {
+      passes.admin(req);
+      const b = await body(req), email = String(b.email || '').trim().toLowerCase();
+      const hits = store.users().filter(x => (x.shownEmail || x.email) === email);
+      if (hits.length !== 1) fail('not_found'); // 그 이메일로 한 번이라도 로그인한 계정만
+      const u = passes.redeem(fresh(hits[0]), b.code);
+      audit(u.email, { kind: 'pass_assign' });
+      return json(meOf(u));
+    },
     'POST /v1/admin/passes/revoke': async req => { passes.admin(req); const b = await body(req); return json(passes.revoke(String(b.id || ''))); },
     'GET /v1/loras': async req => {
       const u = auth(req);

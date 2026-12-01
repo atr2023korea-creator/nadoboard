@@ -210,3 +210,17 @@ const mk = (store, adminKey = ADMIN) => {
   ok(!r.j.pass && r.j.credits <= 0 && r.j.plan === 'free', '무제한권을 끊으면 채워 둔 크레딧을 모두 거둠');
   ok((await c('POST', '/v1/admin/passes', { body: { type: 'owner' }, admin: ADMIN })).status === 200, '끊은 뒤에는 새 무제한권을 만들 수 있음');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 관리자가 코드를 계정에 바로 붙이기 (코드 칸이 없는 앱을 쓰는 사람용)
+(async () => {
+  const st = createStore(), c0 = mk(st);
+  const s = await c0('POST', '/v1/auth/start', { body: { email: 'assign@example.com' } });
+  const tok = (await c0('POST', '/v1/auth/verify', { body: { email: 'assign@example.com', code: s.j.devCode } })).j.token;
+  const code = (await c0('POST', '/v1/admin/passes', { body: { type: 'days' }, admin: ADMIN })).j.codes[0];
+  ok((await c0('POST', '/v1/admin/passes/assign', { body: { code: code.code, email: 'assign@example.com' } })).status === 403, '붙이기: 관리자 키 없으면 거절');
+  ok((await c0('POST', '/v1/admin/passes/assign', { body: { code: code.code, email: 'nobody@example.com' }, admin: ADMIN })).status === 404, '붙이기: 로그인한 적 없는 메일은 거절');
+  const r = await c0('POST', '/v1/admin/passes/assign', { body: { code: code.code, email: 'Assign@Example.com' }, admin: ADMIN });
+  ok(r.status === 200 && r.j.pass && r.j.pass.type === 'days', '붙이기: 관리자가 계정에 이용권을 붙임');
+  ok((await c0('GET', '/v1/me', { token: tok })).j.pass.type === 'days', '붙인 이용권이 그 계정의 앱에 바로 보임');
+  ok(st.auditOf('assign@example.com').some(a => a.kind === 'pass_assign'), '보안 기록에 관리자 붙이기 남김');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

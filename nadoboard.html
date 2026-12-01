@@ -5026,7 +5026,7 @@ function renderBeats() { $('#syn-beats').textContent = t('syn.beats', { list: ST
 let sampleFn = null, sampleImgMax = 0, aiCtl = null;
 /* ================= 나도 AI (유료: 나도 서버를 거쳐 Claude, server/DESIGN.md 5절) =================
   아티팩트 밖(파일·홈페이지)에서만. 로그인하면 sampleFn 자리에 같은 모양의 nadoServerSample 을 둔다 */
-const NADO_API_DEFAULT = 'http://localhost:8787'; // 시험판 서버. 정식 주소가 정해지면 바꾼다
+const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 AI 서버. 도메인(api.nadotool.com)이 붙으면 바꾼다
 let nado = { api: NADO_API_DEFAULT, token: '', email: '', plan: '', credits: null, pricing: null, msg: '' };
 try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
 function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '' })); } catch { } }
@@ -5153,7 +5153,7 @@ async function nadoPassRedeem() {
 }
 /* Google 로그인 (실제 서버의 유일한 로그인. 이메일 코드는 개발 서버 시험용으로 '개발자용' 안에만)
   웹: Google Identity Services → credential(ID 토큰)을 서버로. 데스크톱판: 기본 브라우저 + 루프백(desktop/lib/google.js) → code·verifier 를 서버로 (구글과 바꾸는 일은 서버가) */
-const NADO_GOOGLE_WEB_ID = ''; // 웹용 OAuth 클라이언트 ID (공개 값). 정해지면 넣는다
+const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 웹용 OAuth 클라이언트 ID (공개 값). 승인된 출처: nadotool.com·www·nadocut.com·localhost:8080
 let gsiLoad = null, gsiWait = null;
 function loadGsi() {
   if (window.google?.accounts?.id) return Promise.resolve();

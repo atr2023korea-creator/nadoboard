@@ -11,7 +11,7 @@ const USER = { email: 'g@gmail.com', plan: 'basic', periodEnd: 0, credits: 100, 
 
 function page({ webId = 'web-id', desktop = null, tablet = null, google = 'ok', gsi = 'prompt' } = {}) {
   const calls = [];
-  const html = webId ? src.replace("const NADO_GOOGLE_WEB_ID = '';", `const NADO_GOOGLE_WEB_ID = '${webId}';`) : src;
+  const html = src.replace(/const NADO_GOOGLE_WEB_ID = '[^']*';/, `const NADO_GOOGLE_WEB_ID = '${webId || ''}';`);
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/',
     beforeParse(w) {

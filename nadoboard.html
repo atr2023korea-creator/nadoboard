@@ -401,6 +401,12 @@ dialog.in-tab{position:static;display:block;width:auto;max-width:none;max-height
 dialog.in-tab:not([open]){display:none}
 dialog.in-tab .dlg-x{display:none}
 /* 목차 나무 */
+.cloud-st{font-size:13px;font-weight:700}
+.cloud-st[data-state=conflict],.cloud-st[data-state=error],.cloud-st[data-state=offline]{color:var(--danger)}
+.cloud-st[data-state=up]{color:var(--accent)}
+#cloud-dlg{width:min(860px,96vw)}
+.cloud-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.cloud-cmp pre{max-height:50vh;overflow:auto;background:var(--code-bg);color:var(--code-fg);padding:10px;border-radius:8px;font-size:12px;white-space:pre-wrap;word-break:break-all;margin:4px 0 0}
 .dd-app{display:contents}
 .dd-app:not(:empty)::before{content:'';display:block;border-top:1px solid var(--soft);margin:4px 2px}
 .tree{display:flex;flex-direction:column;gap:1px}
@@ -737,6 +743,181 @@ body.narrow header.bar .dd hr{display:none}
 });
 // ==ndc-master.js 끝==
 </script>
+<script id="nado-cloud">
+// ==cloud/client.js==
+// 원본: cloud/client.js (npm run build 가 tools/build-cloud.js 로 넣음. 여기를 고치지 말 것)
+// 나도 클라우드 클라이언트 모듈 (편집기·데스크톱·태블릿 공용, DESIGN.md 11장)
+// 브라우저: <script src="cloud/client.js"> → window.NadoCloud / Node: require('./cloud/client')
+// 파일 읽고 쓰기는 기기마다 다르므로 "폴더 어댑터"를 넘긴다:
+//   { list() → ['작품설정.md', 'assets/a.webp', …], read(path) → Uint8Array, write(path, bytes), remove(path),
+//     backup?(path) (바꾸거나 지우기 전 이전 내용 남기기), loadState() → 객체|null, saveState(obj) }
+// 맞추기 순서: ① 내가 바꾼 것 올리기(서버가 충돌을 "둘 다 남기기"로 처리) → ② 서버 모습대로 받기. 받은 파일은 해시를 확인한다.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.NadoCloud = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
+  // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
+  const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
+  const MASTER_BACKUPS_KEEP = 10; // 클라우드에 올릴 최근 마스터 백업 수
+  // 서버와 같은 경로 규칙 (서버를 믿지 않고 기기에서도 다시 본다)
+  function safePath(p) {
+    if (typeof p !== 'string' || !p || p.length > 200 || p !== p.normalize('NFC')) return false;
+    if (/[\\:\x00-\x1f*?"<>|]/.test(p) || p.startsWith('/')) return false;
+    if (MASTER_BACKUP.test(p)) return true;
+    const parts = p.split('/');
+    if (parts.length > 4 || parts.some(s => !s || s.startsWith('.') || s.endsWith(' ') || s.endsWith('.'))) return false;
+    return EXT.test(p);
+  }
+  async function sha256(bytes) {
+    const d = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  class CloudError extends Error { constructor(code, message, status) { super(message || code); this.code = code; this.status = status; } }
+
+  // 서버 요청 묶음. token은 기기 토큰 (주소에 넣지 않고 Authorization 머리로만)
+  function createClient({ api, token, fetch: f = globalThis.fetch.bind(globalThis) }) {
+    if (!/^https:\/\//.test(api) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(api)) throw new CloudError('https_only', '보안 연결(HTTPS) 주소만 쓸 수 있습니다.');
+    let tk = token;
+    async function call(method, path, body, raw) {
+      const headers = {};
+      if (tk) headers.authorization = 'Bearer ' + tk;
+      if (body !== undefined && !raw) headers['content-type'] = 'application/json';
+      const r = await f(api + path, { method, headers, body: raw ? body : body === undefined ? undefined : JSON.stringify(body) });
+      const ct = r.headers.get('content-type') || '';
+      if (!r.ok) { const j = ct.includes('json') ? await r.json() : {}; throw new CloudError(j.error || 'http_' + r.status, j.message, r.status); }
+      return ct.includes('json') ? r.json() : new Uint8Array(await r.arrayBuffer());
+    }
+    const w = id => '/v1/cloud/works/' + encodeURIComponent(id);
+    return {
+      setToken(t) { tk = t; },
+      // 로그인 (나도 AI와 같은 이메일 코드). device: 사용자가 알아볼 기기 이름
+      start: email => call('POST', '/v1/auth/start', { email }),
+      async verify(email, code, device, scopes) { const j = await call('POST', '/v1/auth/verify', { email, code, device, scopes }); tk = j.token; return j; },
+      logout: () => call('POST', '/v1/auth/logout', {}),
+      logoutAll: () => call('POST', '/v1/auth/logout-all', {}),
+      devices: () => call('GET', '/v1/devices'),
+      revokeDevice: id => call('DELETE', '/v1/devices/' + encodeURIComponent(id)),
+      audit: () => call('GET', '/v1/audit'),
+      // 작품
+      overview: () => call('GET', '/v1/cloud'),
+      createWork: (name, rating) => call('POST', '/v1/cloud/works', { name, rating }),
+      manifest: (id, since) => call('GET', w(id) + (since === undefined ? '' : '?since=' + since)),
+      missing: hashes => call('POST', '/v1/cloud/blobs/missing', { hashes }),
+      put: (hash, bytes) => call('PUT', '/v1/cloud/blobs/' + hash, bytes, true),
+      file: (id, hash) => call('GET', w(id) + '/files/' + hash),
+      commit: (id, base, changes) => call('POST', w(id) + '/commit', { base, changes }),
+      history: id => call('GET', w(id) + '/history'),
+      restore: (id, rev) => call('POST', w(id) + '/restore', { rev }),
+      removeWork: id => call('DELETE', w(id)),
+      undelete: id => call('POST', w(id) + '/undelete', {}),
+    };
+  }
+
+  // 작품 하나 맞추기. lazy(path)가 참이면 그 파일은 지금 받지 않고 나중에 fetchFile로 (태블릿: 그림 원본은 열 때)
+  // 결과: { rev, pushed, pulled, removed, conflicts:[{ path, savedAs? , kept? }], waiting:[나중에 받을 경로] }
+  // 올릴 경로 고르기: 보통 파일 전부 + 마스터 백업은 최근 keep개만 (화 파일 백업·오래된 백업은 올리지 않음)
+  // 마스터 엔진(ndc-master.js, window.NadoMaster)이 있으면 그 listBackups 순서를, 없으면 이름 순서(시각이 앞에 있어 새것이 뒤)를 쓴다
+  function pickPaths(paths, keep = MASTER_BACKUPS_KEEP) {
+    const ok = paths.filter(safePath), backs = ok.filter(p => MASTER_BACKUP.test(p));
+    let M = typeof globalThis !== 'undefined' && globalThis.NadoMaster;
+    if (!M && typeof require === 'function') { try { M = require('../ndc-master'); } catch { } }
+    let recent;
+    if (M && M.listBackups) recent = M.listBackups(backs.map(p => p.slice(13)), '_마스터.ndc').slice(0, keep).map(b => '.nado-backup/' + b.name);
+    else { // 엔진이 없을 때: 이름 앞 시각(YYYY-MM-DD_HHMM[-k])으로 새것부터
+      const key = p => p.slice(13).replace(/^(\d{4}-\d\d-\d\d_\d{4})(?:-(\d+))?_.*/, (m, t, k) => t + '-' + String(k || 1).padStart(4, '0'));
+      recent = backs.slice().sort((a, b) => key(b) < key(a) ? -1 : key(b) > key(a) ? 1 : 0).slice(0, keep);
+    }
+    const set = new Set(recent);
+    return ok.filter(p => !MASTER_BACKUP.test(p) || set.has(p));
+  }
+
+  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { }, masterBackups = MASTER_BACKUPS_KEEP } = {}) {
+    const st = (await folder.loadState()) || { work: workId, rev: 0, files: {}, remote: {} };
+    if (st.work && st.work !== workId) throw new CloudError('other_work', '이 폴더는 다른 클라우드 작품과 이어져 있습니다.');
+    st.remote = st.remote || {};
+    // 내 기기의 지금 모습
+    const local = {}, bytesOf = {};
+    for (const p of pickPaths(await folder.list(), masterBackups)) {
+      const b = await folder.read(p);
+      local[p] = await sha256(b); bytesOf[p] = b;
+    }
+    // ① 내가 바꾼 것
+    const changes = [];
+    for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) changes.push({ path: p, h });
+    for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p]) changes.push({ path: p, h: null });
+    let files, rev, conflicts = [], pushed = 0;
+    if (changes.length) {
+      const want = [...new Set(changes.filter(c => c.h).map(c => c.h))];
+      const { missing } = want.length ? await client.missing(want) : { missing: [] };
+      for (const h of missing) {
+        const p = changes.find(c => c.h === h).path;
+        onProgress({ step: 'up', path: p });
+        await client.put(h, bytesOf[p]);
+      }
+      const r = await client.commit(workId, st.rev, changes);
+      ({ files, rev } = r); conflicts = r.conflicts || []; pushed = changes.length;
+    } else {
+      const m = await client.manifest(workId, st.rev);
+      if (m.same) return { rev: st.rev, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: Object.keys(st.remote) };
+      ({ files, rev } = m);
+    }
+    // ② 서버 모습대로 받기 (바꾸기 전에 backup)
+    let pulled = 0, removed = 0;
+    const remote = {};
+    for (const [p, f] of Object.entries(files)) {
+      if (!safePath(p) || local[p] === f.h) continue;
+      if (!(p in local) && lazy(p)) { remote[p] = true; continue; }
+      onProgress({ step: 'down', path: p });
+      const b = await client.file(workId, f.h);
+      if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 맞춰 주세요.');
+      if (p in local && folder.backup && !MASTER_BACKUP.test(p)) await folder.backup(p); // 백업 파일은 바뀌지 않으므로 다시 백업하지 않음
+      await folder.write(p, b); pulled++;
+    }
+    // 지난번에 맞춘 파일이 서버에서 사라졌으면 지운다 (백업 후). 마스터 백업은 클라우드에서 빠져도 기기에는 남긴다 (솎아 내기는 마스터 엔진 몫)
+    for (const p of Object.keys(local)) if (!(p in files) && p in st.files && !MASTER_BACKUP.test(p)) {
+      if (folder.backup) await folder.backup(p);
+      await folder.remove(p); removed++;
+    }
+    await folder.saveState({ work: workId, rev, files: Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.h])), remote });
+    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote) };
+  }
+
+  // 나중에 받기로 한 파일 하나 받기 (컷을 열 때)
+  async function fetchFile(client, workId, folder, path) {
+    const st = await folder.loadState();
+    const h = st && st.files[path];
+    if (!h || !safePath(path)) throw new CloudError('not_found', '클라우드에 없는 파일입니다.');
+    const b = await client.file(workId, h);
+    if (await sha256(b) !== h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다.');
+    await folder.write(path, b);
+    delete st.remote[path];
+    await folder.saveState(st);
+    return b;
+  }
+
+  // 시험·태블릿 임시 저장용 메모리 폴더
+  function createMemoryFolder(init = {}) {
+    const files = new Map(Object.entries(init).map(([p, v]) => [p, typeof v === 'string' ? new TextEncoder().encode(v) : v]));
+    let state = null; const backups = [];
+    return {
+      files, backups,
+      list: async () => [...files.keys()],
+      read: async p => files.get(p),
+      write: async (p, b) => { files.set(p, b); },
+      remove: async p => { files.delete(p); },
+      backup: async p => { backups.push({ path: p, bytes: files.get(p) }); },
+      loadState: async () => state && JSON.parse(JSON.stringify(state)),
+      saveState: async s => { state = s; },
+      text: p => files.has(p) ? new TextDecoder().decode(files.get(p)) : undefined,
+    };
+  }
+
+  return { createClient, syncWork, fetchFile, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
+});
+// ==cloud/client.js 끝==
+</script>
 </head>
 <body>
 <header class="bar">
@@ -802,6 +983,7 @@ body.narrow header.bar .dd hr{display:none}
     </div>
     <form id="askc" class="askc" autocomplete="off"><span aria-hidden="true">✨</span><input id="askc-q" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-askc" type="submit" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form>
     <div class="tb-right">
+      <button id="cloud-st" class="top-btn cloud-st" type="button" hidden data-tip-key="tip.cloudSt">☁</button>
       <button id="b-prefs" class="hm top-btn" data-ic="⚙️" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
       <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
     </div>
@@ -882,6 +1064,9 @@ body.narrow header.bar .dd hr{display:none}
 <dialog id="askc-dlg"><h3 data-i18n="askc.h"></h3><div id="askc-a" aria-live="polite"></div><div id="askc-status" class="ai-status"></div>
   <form id="askc-more" class="syn-actions" autocomplete="off"><input id="askc-q2" class="txt" data-i18n-ph="askc.ph2" data-tip-key="tip.askcQ"><button id="b-askc2" type="submit" class="primary" data-i18n="btn.askc" data-tip-key="tip.askc"></button><button type="button" id="askc-close" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></form></dialog>
 <dialog id="linezoom-dlg"><h3 data-i18n="lineZoom.h"></h3><img id="linezoom-img" alt=""><p id="linezoom-cap" class="syn-sub"></p><button id="linezoom-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
+<dialog id="cloud-dlg"><h3 data-i18n="cloud.conflictH"></h3><p class="syn-sub" data-i18n="cloud.conflictDesc"></p><div id="cloud-conf"></div>
+  <div id="cloud-cmp" class="cloud-cmp" hidden><div><b id="cloud-a-h"></b><pre id="cloud-a"></pre></div><div><b id="cloud-b-h"></b><pre id="cloud-b"></pre></div></div>
+  <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
 <dialog id="picker"><h3 data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
 <dialog id="prefs">
   <h3 data-i18n="prefs.h"></h3>
@@ -909,6 +1094,14 @@ body.narrow header.bar .dd hr{display:none}
       <button id="nado-logout" data-i18n="btn.nadoLogout" data-tip-key="tip.nadoLogout"></button>
     </div>
     <details class="nado-adv"><summary data-i18n="nado.adv" data-tip-key="tip.nadoAdv"></summary><input id="nado-api" class="txt" data-i18n-ph="nado.api.ph"></details>
+  </div></div>
+  <div class="pref-row" id="cloud-box" hidden><div style="flex:1;min-width:0">
+    <div data-i18n="cloud.h"></div><div class="desc" data-i18n="cloud.desc"></div>
+    <label class="nado-form"><input type="checkbox" id="cloud-on" data-tip-key="tip.cloudOn"> <span data-i18n="cloud.on"></span></label>
+    <div id="cloud-status" class="nado-status" aria-live="polite"></div>
+    <div class="nado-form"><input id="cloud-device" class="txt" maxlength="40" data-i18n-ph="cloud.device.ph" data-tip-key="tip.cloudDevice"><button id="cloud-sync" data-i18n="btn.cloudSync" data-tip-key="tip.cloudSync"></button></div>
+    <div class="nado-form"><button id="cloud-devs" data-i18n="btn.cloudDevs" data-tip-key="tip.cloudDevs"></button><button id="cloud-audit" data-i18n="btn.cloudAudit" data-tip-key="tip.cloudAudit"></button><button id="cloud-logout-all" data-i18n="btn.cloudLogoutAll" data-tip-key="tip.cloudLogoutAll"></button></div>
+    <div id="cloud-dev-list"></div>
   </div></div>
   <button id="prefs-close" class="primary" data-i18n="btn.close"></button>
 </dialog>
@@ -1201,6 +1394,26 @@ const I18N = {
     'ep.open': '이 화 열기', 'tip.ep.open': '이 화 열기\n이 화 파일을 열어요. 저장하지 않은 내용이 있으면 먼저 물어봐요.',
     'ep.up': '앞으로 옮기기', 'tip.ep.up': '앞으로 옮기기 (Alt+↑)\n이 화를 한 칸 앞으로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
     'ep.down': '뒤로 옮기기', 'tip.ep.down': '뒤로 옮기기 (Alt+↓)\n이 화를 한 칸 뒤로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
+    'cloud.h': '나도 클라우드', 'cloud.desc': '작품 폴더를 클라우드에 올려 다른 기기(PC·태블릿)에서 이어 써요. 나도 AI 로그인을 같이 써요. 저장하면 몇 초 뒤 저절로 맞춰요.',
+    'cloud.on': '이 기기에서 클라우드 쓰기', 'tip.cloudOn': '클라우드 쓰기\n켜면 작품 폴더를 열 때와 저장할 때 클라우드와 맞춰요. 끄면 이 기기에서는 맞추지 않아요(올린 것은 그대로).',
+    'cloud.device.ph': '이 기기 이름 (예: 작업실 PC)', 'tip.cloudDevice': '이 기기 이름\n내 기기 목록과 보안 기록에 보이는 이름이에요. 다음에 나도 AI에 로그인할 때 이 이름으로 알려요.',
+    'btn.cloudSync': '☁ 지금 맞추기', 'tip.cloudSync': '지금 맞추기\n지금 연 작품 폴더를 클라우드와 바로 맞춰요. 처음이면 클라우드에 새 작품으로 올려요.',
+    'btn.cloudDevs': '내 기기', 'tip.cloudDevs': '내 기기\n이 계정으로 로그인한 기기 목록을 보여 줘요. 잃어버린 기기는 [기기 해제]로 끊어요.',
+    'btn.cloudAudit': '보안 기록', 'tip.cloudAudit': '보안 기록\n로그인, 기기 해제, 작품 지우기·되살리기 기록을 보여 줘요.',
+    'btn.cloudLogoutAll': '모든 기기에서 로그아웃', 'tip.cloudLogoutAll': '모든 기기에서 로그아웃\n이 계정의 모든 기기(이 기기 포함)를 로그아웃해요. 다시 쓰려면 이메일 코드로 로그인해요.',
+    'btn.cloudRevoke': '기기 해제', 'tip.cloudRevoke': '기기 해제\n이 기기의 로그인을 끊어요. 그 기기는 클라우드와 나도 AI를 더 쓸 수 없어요.',
+    'btn.cloudCmp': '두 판 비교', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
+    'tip.cloudSt': '누르면 지금 맞춰요 (충돌이 있으면 충돌 목록). 설정 > 나도 클라우드에서 켜고 꺼요.',
+    'cloud.st.ok': '☁✓ 맞춰짐', 'cloud.st.up': '☁↑ 올리는 중', 'cloud.st.conflict': '☁⚠ 충돌이 있어요', 'cloud.st.offline': '☁✕ 오프라인 (연결되면 다시 맞춰요)', 'cloud.st.error': '☁✕ 맞추지 못했어요', 'cloud.st.idle': '☁ 아직 맞추지 않음',
+    'cloud.dev.desktop': '나도보드 데스크톱', 'cloud.dev.tablet': '나도보드 태블릿', 'cloud.dev.web': '나도보드 웹',
+    'cloud.needLogin': '먼저 위의 나도 AI에 로그인하세요 (같은 계정으로 클라우드를 써요)', 'cloud.off': '설정에서 나도 클라우드를 켜 주세요', 'cloud.isOn': '이 기기에서 켜짐', 'cloud.isOff': '이 기기에서 꺼짐',
+    'cloud.usage': '쓴 용량 {used}MB / {quota}MB · 작품 {n}개', 'cloud.synced': '클라우드와 맞췄어요 (올림 {up}, 받음 {down})', 'cloud.thisDev': '이 기기', 'cloud.lastUsed': '마지막 사용 {when}',
+    'cloud.revokeAsk': "'{name}' 기기의 로그인을 끊을까요?", 'cloud.revoked': "'{name}' 기기를 해제했어요", 'cloud.logoutAllAsk': '이 기기를 포함해 모든 기기에서 로그아웃할까요?', 'cloud.loggedOutAll': '모든 기기에서 로그아웃했어요',
+    'cloud.auditH': '보안 기록 (최근 30개)', 'cloud.auditNone': '기록이 없어요', 'cloud.ev.login': '로그인', 'cloud.ev.logout_all': '모든 기기 로그아웃', 'cloud.ev.device_revoke': '기기 해제', 'cloud.ev.work_create': '작품 올림', 'cloud.ev.work_delete': '작품 지움', 'cloud.ev.work_undelete': '작품 되살림', 'cloud.ev.work_restore': '예전 판으로 되돌림',
+    'cloud.conflictH': '충돌 파일이 생겼어요', 'cloud.conflictDesc': '같은 파일을 두 기기에서 따로 고쳤어요. 둘 다 남겨 두었어요: 이 기기의 것은 그대로, 다른 기기의 것은 이름을 바꿔 두었어요.', 'cloud.conflictItem': '{path} ↔ {saved}', 'cloud.cmpNone': '(파일이 없어요)',
+    'cloud.kept': '지운 파일을 다른 기기가 고쳐서 살렸어요: {path}', 'cloud.pulledDirty': '다른 기기에서 바뀐 내용을 받았어요. 지금 고치던 것을 저장한 뒤 다시 열면 보여요',
+    'cloud.err.no_space': '클라우드 용량이 모자라요. 쓰지 않는 작품을 지우거나 요금제를 올려 주세요', 'cloud.err.bad_hash': '받은 파일이 깨졌어요. [지금 맞추기]로 다시 해 주세요', 'cloud.err.missing_blob': '올리던 파일 일부가 빠졌어요. [지금 맞추기]로 다시 해 주세요',
+    'cloud.err.other_work': '이 폴더는 다른 클라우드 작품과 이어져 있어요', 'cloud.err.no_auth': '로그인이 끝났어요. 나도 AI에 다시 로그인해 주세요', 'cloud.err.offline': '인터넷에 연결되지 않아 맞추지 못했어요', 'cloud.err.other': '클라우드 오류: {msg}',
     'mb.home': '홈', 'tip.mb.home': '홈 (Alt+H)\n작품 설정 한번에 넣기(얼개), 씬·컷 추가, 빈 칸 채우기, 일관성 검사, 대본대로 그림, 영상 만들기.',
     'mb.file': '파일', 'tip.mb.file': '파일 (Alt+F)\n새 화, 열기, 저장, 다른 이름으로 저장, AI용 복사, 보내기, 의견 보내기.',
     'mb.edit': '편집', 'tip.mb.edit': '편집 (Alt+E)\n고른 컷을 옮기기·넣기·지우기, 프롬프트·결과, 그림·영상 만들기, 컷 메뉴.',
@@ -1603,6 +1816,26 @@ const I18N = {
     'ep.open': 'Open this episode', 'tip.ep.open': 'Open this episode\nOpens this episode file. Asks first if there are unsaved changes.',
     'ep.up': 'Move earlier', 'tip.ep.up': 'Move earlier (Alt+↑)\nMoves this episode one place earlier and saves the outline. The old outline is backed up.',
     'ep.down': 'Move later', 'tip.ep.down': 'Move later (Alt+↓)\nMoves this episode one place later and saves the outline. The old outline is backed up.',
+    'cloud.h': 'Nado Cloud', 'cloud.desc': 'Upload the work folder to the cloud and continue on other devices (PC, tablet). Uses your Nado AI login. Syncs a few seconds after you save.',
+    'cloud.on': 'Use the cloud on this device', 'tip.cloudOn': 'Use the cloud\nWhen on, the work folder is synced when you open and save it. When off, this device does not sync (uploaded files stay).',
+    'cloud.device.ph': 'This device name (e.g. Studio PC)', 'tip.cloudDevice': 'Device name\nThe name shown in your device list and security log. Sent the next time you sign in to Nado AI.',
+    'btn.cloudSync': '☁ Sync now', 'tip.cloudSync': 'Sync now\nSyncs the open work folder with the cloud right away. The first time, it uploads it as a new cloud work.',
+    'btn.cloudDevs': 'My devices', 'tip.cloudDevs': 'My devices\nShows the devices signed in with this account. Disconnect a lost device with [Disconnect device].',
+    'btn.cloudAudit': 'Security log', 'tip.cloudAudit': 'Security log\nShows sign-ins, device disconnects, and work deletes and restores.',
+    'btn.cloudLogoutAll': 'Sign out everywhere', 'tip.cloudLogoutAll': 'Sign out everywhere\nSigns out every device on this account (including this one). Sign in again with an email code to continue.',
+    'btn.cloudRevoke': 'Disconnect device', 'tip.cloudRevoke': 'Disconnect device\nEnds this device\'s sign-in. That device can no longer use the cloud or Nado AI.',
+    'btn.cloudCmp': 'Compare both', 'tip.cloudCmp': 'Compare both\nShows this device\'s file and the conflicting file edited on another device side by side. Keep the right content and delete the other.',
+    'tip.cloudSt': 'Click to sync now (or see conflicts). Turn it on or off in Settings > Nado Cloud.',
+    'cloud.st.ok': '☁✓ Synced', 'cloud.st.up': '☁↑ Uploading', 'cloud.st.conflict': '☁⚠ There are conflicts', 'cloud.st.offline': '☁✕ Offline (syncs again when connected)', 'cloud.st.error': '☁✕ Could not sync', 'cloud.st.idle': '☁ Not synced yet',
+    'cloud.dev.desktop': 'NadoBoard desktop', 'cloud.dev.tablet': 'NadoBoard tablet', 'cloud.dev.web': 'NadoBoard web',
+    'cloud.needLogin': 'Sign in to Nado AI above first (the cloud uses the same account)', 'cloud.off': 'Turn on Nado Cloud in Settings', 'cloud.isOn': 'On for this device', 'cloud.isOff': 'Off for this device',
+    'cloud.usage': 'Used {used}MB / {quota}MB · {n} works', 'cloud.synced': 'Synced with the cloud (up {up}, down {down})', 'cloud.thisDev': 'this device', 'cloud.lastUsed': 'Last used {when}',
+    'cloud.revokeAsk': "Disconnect the device '{name}'?", 'cloud.revoked': "Disconnected '{name}'", 'cloud.logoutAllAsk': 'Sign out of every device, including this one?', 'cloud.loggedOutAll': 'Signed out everywhere',
+    'cloud.auditH': 'Security log (latest 30)', 'cloud.auditNone': 'No records', 'cloud.ev.login': 'Sign in', 'cloud.ev.logout_all': 'Signed out everywhere', 'cloud.ev.device_revoke': 'Device disconnected', 'cloud.ev.work_create': 'Work uploaded', 'cloud.ev.work_delete': 'Work deleted', 'cloud.ev.work_undelete': 'Work restored from trash', 'cloud.ev.work_restore': 'Restored an earlier version',
+    'cloud.conflictH': 'Conflicting files', 'cloud.conflictDesc': 'The same file was edited on two devices. Both were kept: this device\'s file is unchanged and the other device\'s file was saved under a new name.', 'cloud.conflictItem': '{path} ↔ {saved}', 'cloud.cmpNone': '(no file)',
+    'cloud.kept': 'A file you deleted was edited on another device, so it was kept: {path}', 'cloud.pulledDirty': 'Received changes from another device. Save what you are editing and reopen to see them',
+    'cloud.err.no_space': 'Not enough cloud storage. Delete unused works or upgrade your plan', 'cloud.err.bad_hash': 'A received file was damaged. Try [Sync now] again', 'cloud.err.missing_blob': 'Part of an upload was missing. Try [Sync now] again',
+    'cloud.err.other_work': 'This folder is linked to a different cloud work', 'cloud.err.no_auth': 'Your sign-in ended. Sign in to Nado AI again', 'cloud.err.offline': 'Could not sync: no internet connection', 'cloud.err.other': 'Cloud error: {msg}',
     'mb.home': 'Home', 'tip.mb.home': 'Home (Alt+H)\nSet up the whole work (outline), add scenes and cuts, fill empty fields, consistency check, images from script, make videos.',
     'mb.file': 'File', 'tip.mb.file': 'File (Alt+F)\nNew episode, open, save, save as, copy for AI, share, send feedback.',
     'mb.edit': 'Edit', 'tip.mb.edit': 'Edit (Alt+E)\nMove, insert or delete the selected cut, prompt and results, make image or video, cut menu.',
@@ -2301,6 +2534,7 @@ async function save(as) {
     if (!folderFiles.includes(name)) folderFiles.push(name);
     fileName = name; dirty = false; updateTitle(); refreshText();
     toast(t('toast.saved', { path: `${dir.name}/${name}` }));
+    scheduleCloud(); // 클라우드: 저장을 몇 초 모아서 맞춘다
   } catch (e) {
     if (e.name === 'AbortError') return;
     console.error(e); toast(t('toast.saveFail', { msg: e.message }));
@@ -2448,6 +2682,7 @@ async function openDirHandle(d, want) {
     fileName = name; dirty = false;
     await loadImages(); await fixNdxViews(); render();
     if (!nd && settingHasContent()) showTab('setting');
+    if (!cloud.busy) scheduleCloud(800); // 클라우드: 작품을 열면 맞춘다
     const n = allImgs().filter(([i]) => !i.src).length;
     toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
   } catch (e) { toast(e.message); }
@@ -4444,8 +4679,8 @@ let sampleFn = null, sampleImgMax = 0, aiCtl = null;
   아티팩트 밖(파일·홈페이지)에서만. 로그인하면 sampleFn 자리에 같은 모양의 nadoServerSample 을 둔다 */
 const NADO_API_DEFAULT = 'http://localhost:8787'; // 시험판 서버. 정식 주소가 정해지면 바꾼다
 let nado = { api: NADO_API_DEFAULT, token: '', email: '', plan: '', credits: null, pricing: null, msg: '' };
-try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); for (const k of ['api', 'token', 'email']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
-function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api, token: nado.token, email: nado.email })); } catch { } }
+try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
+function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '' })); } catch { } }
 const canNado = () => !window.claude;
 async function nadoFetch(path, { method = 'GET', body, signal } = {}) {
   let r;
@@ -4487,6 +4722,7 @@ function renderNado() {
   if (nado.msg) lines.push(nado.msg);
   $('#nado-status').textContent = lines.join('\n');
   if (document.activeElement !== $('#nado-api')) $('#nado-api').value = nado.api;
+  try { renderCloud(); } catch { } // 클라우드 칸 (아직 준비 전이면 건너뜀)
 }
 async function nadoRefresh() {
   if (!canNado() || !nado.token) { useNado(false); renderNado(); return; }
@@ -4523,12 +4759,174 @@ async function nadoVerify() {
   const code = $('#nado-code').value.trim(), email = $('#nado-email').value.trim() || nado.email;
   if (!/^\d{6}$/.test(code)) { nado.msg = t('nado.needCode'); renderNado(); return; }
   try {
-    const r = await nadoFetch('/v1/auth/verify', { method: 'POST', body: { email, code } });
-    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || email, msg: t('nado.welcome') });
+    const r = await nadoFetch('/v1/auth/verify', { method: 'POST', body: { email, code, device: deviceName(), scopes: ['ai', 'cloud'] } }); // 기기 이름: 설정 > 클라우드에서 바꿈
+    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || email, deviceId: String(r.deviceId || ''), msg: t('nado.welcome') });
     $('#nado-code').value = '';
     await nadoRefresh();
   } catch (e) { nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code); renderNado(); }
 }
+/* ================= 나도 클라우드 (기기 간 이어 쓰기, cloud/DESIGN.md) =================
+  공용 모듈 cloud/client.js(window.NadoCloud, npm run build 가 편집기에 넣음)로 작품 폴더를 맞춘다.
+  나도 AI 로그인(기기 토큰)을 같이 쓰고, 작품 폴더를 열 수 있을 때만(아티팩트판 X). 폴더 ↔ 클라우드 작품 연결과 맞춘 상태는 이 기기(localStorage)에 */
+const canCloud = () => canNado() && canFolder() && typeof NadoCloud !== 'undefined';
+let cloud = { status: 'idle', busy: false, again: false, timer: 0, conflicts: [] };
+function cloudStore() { try { return JSON.parse(localStorage.getItem('nadoboard-cloud') || '{}') || {}; } catch { return {}; } }
+function cloudKeep(o) { try { localStorage.setItem('nadoboard-cloud', JSON.stringify(o)); } catch { } }
+const cloudOn = () => !!cloudStore().on;
+const defaultDevice = () => t(window.nadoDesktop?.tablet ? 'cloud.dev.tablet' : isDesktop() ? 'cloud.dev.desktop' : 'cloud.dev.web');
+const deviceName = () => (cloudStore().device || '').trim() || defaultDevice();
+const cloudClient = () => NadoCloud.createClient({ api: nado.api.replace(/\/+$/, ''), token: nado.token, fetch: (u, o) => fetch(u, o) });
+const folderKey = () => (dir ? (dir._root != null ? 'd:' : 'b:') + dir.name : '');
+// 폴더 어댑터 (브라우저 폴더 핸들 · 데스크톱판 연결 코드의 핸들 공통)
+async function handleAt(d, path, create) {
+  const parts = path.split('/'); let h = d;
+  for (const s of parts.slice(0, -1)) h = await h.getDirectoryHandle(s, { create: !!create });
+  return { h, name: parts[parts.length - 1] };
+}
+function folderAdapter(d, wid) {
+  return {
+    async list() {
+      const out = [];
+      const walk = async (h, pre, depth) => {
+        for await (const [n, c] of h.entries()) {
+          if (c.kind === 'file') out.push(pre + n);
+          else if (depth < 2 && (n === 'assets' || n === '.nado-backup')) { try { await walk(c, pre + n + '/', depth + 1); } catch { } }
+        }
+      };
+      await walk(d, '', 0); return out;
+    },
+    async read(p) { const { h, name } = await handleAt(d, p); return new Uint8Array(await (await (await h.getFileHandle(name)).getFile()).arrayBuffer()); },
+    async write(p, b) {
+      if (isDesktop() && p.startsWith('.nado-backup/')) return; // 백업 폴더는 데스크톱판이 직접 관리한다
+      const { h, name } = await handleAt(d, p, true);
+      const w = await (await h.getFileHandle(name, { create: true })).createWritable(); await w.write(b); await w.close();
+    },
+    async remove(p) { const { h, name } = await handleAt(d, p); if (h.removeEntry) await h.removeEntry(name); },
+    // 바꾸거나 지우기 전 남기기: 데스크톱·태블릿판은 앱이 쓸 때마다 백업하므로 브라우저 폴더만
+    backup: isDesktop() ? undefined : async p => {
+      try {
+        const { h, name } = await handleAt(d, p), old = await (await h.getFileHandle(name)).getFile();
+        const bd = await d.getDirectoryHandle('.nado-backup', { create: true }), names = await backupNames(bd);
+        const bn = NadoMaster.backupName(p, '', new Date(), n => names.includes(n));
+        const w = await (await bd.getFileHandle(bn, { create: true })).createWritable(); await w.write(old); await w.close();
+      } catch { }
+    },
+    async loadState() { return cloudStore().state?.[wid] || null; },
+    async saveState(s) { const o = cloudStore(); o.state = { ...(o.state || {}), [wid]: s }; cloudKeep(o); },
+  };
+}
+// 상태 표시 (맨 위 오른쪽): ☁✓ 맞춰짐 · ☁↑ 올리는 중 · ☁⚠ 충돌 · ☁✕ 오프라인·오류
+const CLOUD_ICON = { ok: '☁✓', up: '☁↑', conflict: '☁⚠', offline: '☁✕', error: '☁✕', idle: '☁' };
+function setCloud(st) {
+  cloud.status = st;
+  const b = $('#cloud-st'); if (!b) return;
+  b.hidden = !(canCloud() && cloudOn() && nado.token);
+  b.textContent = CLOUD_ICON[st] || '☁';
+  b.dataset.state = st;
+  b.dataset.tip = `${t('cloud.st.' + st)}\n${t('tip.cloudSt')}`;
+}
+function cloudErr(e) {
+  const c = e?.code;
+  if (['no_space', 'bad_hash', 'missing_blob', 'other_work', 'no_auth'].includes(c)) return t('cloud.err.' + c);
+  if (c === 'network' || e instanceof TypeError) return t('cloud.err.offline');
+  return t('cloud.err.other', { msg: e?.message || c || '' });
+}
+function scheduleCloud(ms = 3000) { clearTimeout(cloud.timer); if (canCloud() && cloudOn() && nado.token && dir) cloud.timer = setTimeout(() => cloudSync(false), ms); }
+async function cloudSync(manual) {
+  if (!canCloud() || !cloudOn() || !nado.token || !dir) { if (manual) toast(t(!nado.token ? 'cloud.needLogin' : !dir ? 'restore.needFolder' : 'cloud.off')); return null; }
+  if (cloud.busy) { cloud.again = true; return null; }
+  cloud.busy = true; setCloud('up');
+  try {
+    const c = cloudClient(), st = cloudStore(), key = folderKey();
+    let wid = st.works?.[key];
+    if (!wid) {
+      const w = await c.createWork(String(doc.title || dir.name).slice(0, 100), workRating());
+      wid = w.id; const o = cloudStore(); o.works = { ...(o.works || {}), [key]: wid }; cloudKeep(o);
+    }
+    const r = await NadoCloud.syncWork(c, wid, folderAdapter(dir, wid), { onProgress: () => setCloud('up') });
+    cloud.conflicts = (r.conflicts || []).filter(x => x.savedAs);
+    for (const k of (r.conflicts || []).filter(x => x.kept === 'server')) toast(t('cloud.kept', { path: k.path }));
+    if (cloud.conflicts.length) showConflicts();
+    if ((r.pulled || r.removed) && fileName) {
+      if (!dirty) await openDirHandle(dir, fileName); else toast(t('cloud.pulledDirty'));
+    }
+    setCloud(cloud.conflicts.length ? 'conflict' : 'ok');
+    if (manual) toast(t('cloud.synced', { up: r.pushed, down: r.pulled }));
+    renderCloud();
+    return r;
+  } catch (e) {
+    setCloud(e?.code === 'network' || e instanceof TypeError ? 'offline' : 'error');
+    toast(cloudErr(e));
+    if (e?.code === 'no_auth') nadoLogout(true);
+    return null;
+  } finally { cloud.busy = false; if (cloud.again) { cloud.again = false; scheduleCloud(); } }
+}
+// 충돌: 서버가 둘 다 남긴다 (내 것은 그대로, 다른 기기 것은 savedAs 이름으로). [두 판 비교]
+function showConflicts() {
+  const box = $('#cloud-conf');
+  box.replaceChildren(...cloud.conflicts.map(c => el('div', { class: 'issue-row' },
+    el('div', { class: 'issue' }, t('cloud.conflictItem', { path: c.path, saved: c.savedAs })),
+    btn(t('btn.cloudCmp'), t('tip.cloudCmp'), () => compareConflict(c), 'small issue-fix'))));
+  $('#cloud-cmp').hidden = true;
+  $('#cloud-dlg').showModal();
+}
+async function compareConflict(c) {
+  const read = async p => { try { const { h, name } = await handleAt(dir, p); return await (await (await h.getFileHandle(name)).getFile()).text(); } catch { return t('cloud.cmpNone'); } };
+  $('#cloud-a-h').textContent = c.path; $('#cloud-b-h').textContent = c.savedAs;
+  $('#cloud-a').textContent = await read(c.path); $('#cloud-b').textContent = await read(c.savedAs);
+  $('#cloud-cmp').hidden = false;
+}
+// 설정의 '클라우드' 칸
+const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+async function renderCloud(fetchInfo) {
+  const box = $('#cloud-box'); if (!box) return;
+  box.hidden = !canCloud();
+  if (box.hidden) return;
+  const on = cloudOn(), auth = !!nado.token;
+  $('#cloud-on').checked = on;
+  if (document.activeElement !== $('#cloud-device')) $('#cloud-device').value = deviceName();
+  for (const id of ['#cloud-sync', '#cloud-devs', '#cloud-audit', '#cloud-logout-all']) $(id).disabled = !auth;
+  $('#cloud-sync').disabled = !auth || !on;
+  setCloud(cloud.status);
+  if (!auth) { $('#cloud-status').textContent = t('cloud.needLogin'); return; }
+  const lines = [t(on ? 'cloud.isOn' : 'cloud.isOff'), t('cloud.st.' + cloud.status)];
+  if (fetchInfo) {
+    try { const o = await cloudClient().overview(); cloud.usage = o; } catch (e) { cloud.usage = null; lines.push(cloudErr(e)); }
+  }
+  if (cloud.usage) lines.push(t('cloud.usage', { used: mb(cloud.usage.used || 0), quota: mb(cloud.usage.quota || 0), n: (cloud.usage.works || []).length }));
+  $('#cloud-status').textContent = lines.join('\n');
+}
+async function cloudDevices() {
+  const list = $('#cloud-dev-list');
+  try {
+    const { items = [] } = await cloudClient().devices();
+    list.replaceChildren(...items.map(d => el('div', { class: 'issue-row' },
+      el('div', { class: 'issue' }, `${d.name}${d.current ? ' · ' + t('cloud.thisDev') : ''}\n${t('cloud.lastUsed', { when: d.lastUsed ? new Date(d.lastUsed).toLocaleString() : '-' })}`),
+      btn(t('btn.cloudRevoke'), t('tip.cloudRevoke'), async () => {
+        if (!(await ask(t('cloud.revokeAsk', { name: d.name })))) return;
+        try { await cloudClient().revokeDevice(d.id); if (d.current) nadoLogout(true); toast(t('cloud.revoked', { name: d.name })); cloudDevices(); } catch (e) { toast(cloudErr(e)); }
+      }, 'small issue-fix'))));
+  } catch (e) { list.replaceChildren(el('p', { class: 'issue-note' }, cloudErr(e))); }
+}
+async function cloudAudit() {
+  try {
+    const { items = [] } = await cloudClient().audit();
+    const kind = k => (I18N[prefs.lang]['cloud.ev.' + k] ? t('cloud.ev.' + k) : k);
+    await ask(`${t('cloud.auditH')}\n\n${items.slice(0, 30).map(x => `${new Date(x.at).toLocaleString()} · ${kind(x.kind)}${x.device ? ' · ' + x.device : ''}`).join('\n') || t('cloud.auditNone')}`);
+  } catch (e) { toast(cloudErr(e)); }
+}
+$('#cloud-on').addEventListener('change', e => { const o = cloudStore(); o.on = e.target.checked; cloudKeep(o); renderCloud(true); if (o.on) scheduleCloud(300); else setCloud('idle'); });
+$('#cloud-device').addEventListener('change', e => { const o = cloudStore(); o.device = e.target.value.trim().slice(0, 40); cloudKeep(o); });
+$('#cloud-sync').onclick = () => cloudSync(true);
+$('#cloud-st').onclick = () => (cloud.status === 'conflict' && cloud.conflicts.length ? showConflicts() : cloudSync(true));
+$('#cloud-devs').onclick = () => cloudDevices();
+$('#cloud-audit').onclick = () => cloudAudit();
+$('#cloud-logout-all').onclick = async () => {
+  if (!(await ask(t('cloud.logoutAllAsk')))) return;
+  try { await cloudClient().logoutAll(); } catch (e) { toast(cloudErr(e)); }
+  nadoLogout(true); toast(t('cloud.loggedOutAll')); renderCloud();
+};
+$('#cloud-close').onclick = () => $('#cloud-dlg').close();
 // 데스크톱판: 프로그램이 내 컴퓨터의 Claude(내 구독 로그인)를 이어 준다 — 연결은 데스크톱판 몫, 편집기는 받아 쓰기만
 // nadoDesktop.sample({ input, images:[{type,data}], task }) → { text, truncated } (실패는 { code })
 async function deskSample(input, { images, signal, task = 'free' } = {}) {
@@ -5249,7 +5647,7 @@ $('#b-saveas').onclick = () => save(true);
 $('#b-setting').onclick = () => showTab(curTab === 'setting' ? 'conti' : 'setting');
 $('#b-text').onclick = () => showTab(curTab === 'text' ? 'conti' : 'text');
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
-$('#b-prefs').onclick = () => { hideTip(); renderDesktop(); $('#prefs').showModal(); };
+$('#b-prefs').onclick = () => { hideTip(); renderDesktop(); renderCloud(true); $('#prefs').showModal(); };
 
 /* ---------- 의견 보내기 ----------
    아티팩트 안: db의 feedback/<사람 id>/items 에 저장 (각자 자기 것만 쓰고, 주인만 모두 읽음)

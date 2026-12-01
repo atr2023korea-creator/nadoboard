@@ -501,6 +501,24 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .tree .tr-other{opacity:.75}
 .tree .tr-part{font-size:12px;font-weight:800;color:var(--muted);padding:8px 6px 2px;border-radius:6px}
 .tree .tr-epi{padding-left:14px}
+.tree .tr-part{display:flex;align-items:center;gap:4px;cursor:pointer}
+.tree .tr-part .tw{font-size:11px}
+.tree .tr-epi.nofile small{font-style:italic}
+/* 연출 설정 탭 */
+#pane-dir{padding:16px 20px 60px;max-width:900px}
+.dir-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.dir-head select{font-size:15px;font-weight:700;padding:4px 8px}
+.dir-sec{background:var(--paper);border:1px solid var(--soft);border-radius:12px;padding:12px 14px;margin:10px 0}
+.dir-sec h3{margin:0 0 8px;font-size:15px}
+.dir-sec label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+.dir-sec textarea,.dir-sec input[type=text],.dir-sec input[type=number]{width:100%;box-sizing:border-box;border:1px solid var(--soft);border-radius:8px;padding:8px;font:14px/1.6 inherit;background:var(--surface);color:var(--ink)}
+.dir-sec textarea{min-height:72px;resize:vertical}
+.dir-sec .chips{display:flex;flex-wrap:wrap;gap:4px}
+.dir-sec .chips button{font-size:12px;padding:3px 9px;border-radius:999px}
+.dir-sec .chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.dir-sec .dev-cat{font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 2px;display:block}
+.dir-prop{border:1px dashed var(--c-ai);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-line;background:color-mix(in srgb,var(--c-ai) 7%,transparent)}
+.dir-sum textarea{min-height:110px;font-size:15px}
 .tree .tr-ep.cur{padding-left:14px;background:var(--on-bg)}
 .tree .tr-epi b{font-size:12.5px;flex:none}
 .tree [draggable=true]{cursor:grab}
@@ -1184,10 +1202,11 @@ body.narrow header.bar .dd hr{display:none}
         <div class="tb-menu" id="m-view"><button id="mb-view" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="v" data-i18n="mb.view" data-tip-key="tip.mb.view"></button>
           <div class="dd" role="menu">
             <button id="v-conti" role="menuitem" data-ic="🗒️" data-kbd="Alt+1" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
-            <button id="v-syn" role="menuitem" data-ic="🌳" data-kbd="Alt+2" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
-            <button id="b-setting" role="menuitem" data-ic="📘" data-kbd="Alt+3" aria-controls="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
-            <button id="v-chars" role="menuitem" data-ic="🧍" data-kbd="Alt+4" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
-            <button id="b-text" class="hm" role="menuitem" data-ic="🧾" data-kbd="Alt+5" data-i18n="tab.text" data-tip-key="tip.text"></button>
+            <button id="v-dir" role="menuitem" data-ic="🎬" data-kbd="Alt+2" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
+            <button id="v-syn" role="menuitem" data-ic="🌳" data-kbd="Alt+3" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
+            <button id="b-setting" role="menuitem" data-ic="📘" data-kbd="Alt+4" aria-controls="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
+            <button id="v-chars" role="menuitem" data-ic="🧍" data-kbd="Alt+5" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
+            <button id="b-text" class="hm" role="menuitem" data-ic="🧾" data-kbd="Alt+6" data-i18n="tab.text" data-tip-key="tip.text"></button>
             <hr>
             <button id="v-rail" role="menuitem" data-ic="📑" data-kbd="Ctrl+Shift+1" data-i18n="view.rail" data-tip-key="tip.view.rail"></button>
             <button id="v-prev" role="menuitem" data-ic="📱" data-kbd="Ctrl+Shift+2" data-i18n="view.prev" data-tip-key="tip.view.prev"></button>
@@ -1205,6 +1224,7 @@ body.narrow header.bar .dd hr{display:none}
   <div class="tabbar">
     <div class="tabs" role="tablist">
       <button id="tab-conti" role="tab" data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
+      <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-syn" role="tab" data-tab="syn" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
       <button id="tab-setting" role="tab" data-tab="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
       <button id="tab-chars" role="tab" data-tab="chars" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
@@ -1244,6 +1264,7 @@ body.narrow header.bar .dd hr{display:none}
     <button id="b-addscene" data-i18n="btn.addscene" data-tip-key="tip.addscene"></button>
   </div>
 </section>
+<section id="pane-dir" class="pane" hidden><div id="dir-body"></div></section>
 <section id="pane-syn" class="pane" hidden></section>
 <section id="pane-setting" class="pane" hidden>
   <section id="setting" hidden>
@@ -1675,15 +1696,15 @@ const I18N = {
     'mb.edit': '편집', 'tip.mb.edit': '편집 (Alt+E)\n고른 컷을 옮기기·넣기·지우기, 프롬프트·결과, 그림·영상 만들기, 컷 메뉴.',
     'mb.view': '보기', 'tip.mb.view': '보기 (Alt+V)\n탭(콘티 표·시놉시스·작품 설정·캐릭터 시트·파일 내용)과 왼쪽 목차·오른쪽 미리보기 칸을 고르고 숨겨요.',
     'tab.conti': '콘티 표', 'tip.tab.conti': '콘티 표 (Alt+1)\n씬·컷 표에서 장면, 연출 의도, 대사, 레퍼런스를 써요.',
-    'tab.syn': '시놉시스', 'tip.tab.syn': '시놉시스 (Alt+2)\n시놉시스·장르·등장인물로 목차와 씬·컷 얼개를 만들어요 (작품 설정 한번에 넣기).',
-    'tab.setting': '작품 설정', 'tab.chars': '캐릭터 시트', 'tip.tab.chars': '캐릭터 시트 (Alt+4)\n캐릭터 카드(이름·역할·외모·말투)와 캐릭터 시트 그림, 캐릭터 이미지 만들기.',
+    'tab.syn': '시놉시스', 'tip.tab.syn': '시놉시스 (Alt+3)\n시놉시스·장르·등장인물로 목차와 씬·컷 얼개를 만들어요 (작품 설정 한번에 넣기).',
+    'tab.setting': '작품 설정', 'tab.chars': '캐릭터 시트', 'tip.tab.chars': '캐릭터 시트 (Alt+5)\n캐릭터 카드(이름·역할·외모·말투)와 캐릭터 시트 그림, 캐릭터 이미지 만들기.',
     'tab.text': '파일 내용 보기',
     'view.prev': '미리보기 칸', 'tip.view.prev': '미리보기 칸 (Ctrl+Shift+2)\n오른쪽에 고른 컷이나 이 화를 웹툰처럼 미리 보여 줘요. 다시 누르면 숨겨요.',
     'tip.split': '칸 너비\n끌어서 칸 너비를 바꿔요. 바꾼 너비는 기억해요. 두 번 누르면 처음 너비로. 키보드는 ← →.',
     'prev.h': '미리보기', 'prev.cut': '이 컷', 'prev.ep': '이 화 전체', 'prev.noPic': '아직 그림이 없어요',
     'tip.prev.cut': '이 컷\n고른 컷만 크게 보여 줘요.', 'tip.prev.ep': '이 화 전체\n이 화의 모든 컷을 웹툰처럼 세로로 이어 보여 줘요. 컷을 누르면 표에서 그 컷으로 가요.', 'tip.prev.close': '미리보기 닫기\n오른쪽 칸을 숨겨요. 보기 메뉴에서 다시 열어요.',
     'ctx.video': '영상 만들기', 'ctx.menu': '컷 메뉴 열기',
-    'tip.tree.ep': '이 화\n누르면 콘티 표 맨 위로 가요.', 'tip.tree.cut': '컷으로 가기\n누르면 표에서 이 컷으로 가고 미리보기에 보여요. 오른쪽 클릭하면 컷 메뉴.', 'tip.tree.other': '구성(목차)에 있는 화예요. 펼치려면 시놉시스 탭에서 [이 화 만들기].',
+    'tip.tree.ep': '이 화\n누르면 콘티 표 맨 위로 가요.', 'tip.tree.cut': '컷으로 가기\n누르면 표에서 이 컷으로 가고 미리보기에 보여요. 오른쪽 클릭하면 컷 메뉴.', 'tip.tree.other': '아직 대본이 없는 화예요. 누르면 [연출 설정] 탭에서 줄거리와 연출을 정하고 대본을 만들어요.',
     'tree.empty': '(빈 컷)', 'tree.outline': '구성의 다른 화',
     'btn.charImg': '🖼 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
     'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
@@ -1958,6 +1979,19 @@ const I18N = {
     'prop.cut': '#{id} 컷', 'prop.char': '「{name}」 캐릭터', 'prop.pose': '포즈·구성 (누르면 피드백에 더해요)', 'prop.fb': 'AI에 줄 피드백', 'prop.fb.ph': '예: 눈을 더 크게, 펜은 오른쪽 귀에, 배경은 밤으로', 'tip.prop.fb': 'AI에 줄 피드백\n[고쳐서 다시]를 누르면 이 글을 그림 프롬프트에 더해요. 파일에는 저장하지 않아요.',
     'pose.full': '전신 정면', 'pose.side': '옆모습', 'pose.back': '뒷모습', 'pose.faces': '표정 모음', 'pose.smile': '웃는 얼굴', 'tip.pose': '{w}\n피드백 칸에 "{w}"를 더해요.',
     'ai.err.maintenance': '지금은 잠시 AI를 쓸 수 없어요 (나도 AI 서버 점검 중). 크레딧은 빠지지 않았어요. 잠시 뒤 다시 해 주세요.',
+    'tab.dir': '연출 설정', 'tip.tab.dir': '연출 설정 (Alt+2)\n화마다 대충의 줄거리와 연출(연출 장치·끝 훅·장면 흐름·컷 수)을 정하고, Claude와 다듬은 뒤 이 화 대본을 만들어요. 목차에서 아직 대본이 없는 화를 누르면 열려요.',
+    'tip.tree.fold': '접기 (←)\n이 화의 씬들을 접어요.', 'tip.tree.unfold': '펼치기 (→)\n이 화의 씬들을 펼쳐요.', 'ep.dir': '연출 설정 열기', 'tip.ep.dir': '연출 설정 열기\n이 화의 줄거리와 연출 설정을 [연출 설정] 탭에서 봐요.',
+    'dir.h': '🎬 연출 설정', 'dir.ep': '화 고르기', 'tip.dir.ep': '화 고르기\n연출을 정할 화를 골라요. 아직 대본이 없는 화에는 (대본 없음)이 붙어요.', 'dir.noScript': '(대본 없음)', 'dir.isCur': '지금 콘티 표에 열린 화예요',
+    'dir.noOutline': '아직 목차가 없어요. 시놉시스 탭에서 목차를 만들면 화마다 줄거리와 연출을 정할 수 있어요.', 'dir.toSyn': '시놉시스에서 목차 만들기',
+    'dir.sum': '대충의 줄거리', 'dir.title': '화 제목', 'dir.title.ph': '예: 옥상의 비밀', 'tip.dir.title': '화 제목\n목차에 보이는 이 화의 제목이에요.', 'dir.sum.l': '줄거리', 'dir.sum.ph': '이 화에서 무슨 일이 일어나는지 1~3문장으로', 'tip.dir.sum': '대충의 줄거리\n이 화에서 일어나는 일을 짧게 써요. 마스터의 요약 칸에 저장되고, 대본을 만들 때 Claude가 이 줄거리를 따라요.',
+    'dir.set': '연출 설정', 'dir.devices': '이 화에 쓸 연출 장치', 'dir.hook': '화 끝 훅', 'dir.hook.ph': '예: 옥상 문이 저절로 잠긴다', 'tip.dir.hook': '화 끝 훅\n다음 화를 보고 싶게 화 끝을 어떻게 끊을지 써요. 마스터의 끝 훅 칸이에요.',
+    'hook.question': '질문을 남기기', 'hook.cliff': '위기 직전에 끊기', 'hook.twist': '반전 공개', 'hook.newface': '새 인물 등장', 'hook.emotion': '감정 폭발', 'tip.hookChip': '{w}\n끝 훅 칸에 "{w}"를 넣어요.',
+    'dir.flow': '장면 흐름 메모', 'dir.flow.ph': '예: 교실 → 옥상 → 밤길', 'tip.dir.flow': '장면 흐름 메모\n장면이 어떤 순서로 흘러갈지 한 줄로 써요.', 'dir.cuts': '컷 수 목표', 'tip.dir.cuts': '컷 수 목표\n이 화를 몇 컷으로 만들지 정해요. 비우면 시놉시스 탭의 컷 수를 써요.',
+    'dir.claude': 'Claude와 다듬기', 'dir.ask.ph': '예: 2화는 결과를 먼저 보여 주고 싶어', 'tip.dir.ask': 'Claude에게 할 말\n줄거리나 연출을 어떻게 바꾸고 싶은지 써요. Claude가 고친 제안을 보여 주고, [적용]을 누르면 반영해요.',
+    'btn.dirAsk': '✨ Claude에게 제안 받기', 'tip.btn.dirAsk': 'Claude에게 제안 받기\n이 화와 앞뒤 화 요약, 지금 연출 설정, 쓴 말만 보내 고친 줄거리·연출을 제안받아요.', 'dir.ask.empty': '어떻게 바꾸고 싶은지 먼저 써 주세요',
+    'dir.prop': 'Claude의 제안', 'btn.dirApply': '적용', 'tip.dirApply': '적용\n제안한 줄거리·끝 훅·연출을 이 화에 넣어요. 저장하면 마스터에 남아요.', 'btn.dirDrop': '버리기', 'tip.dirDrop': '버리기\n이 제안을 쓰지 않아요.', 'dir.applied': '제안을 이 화에 넣었어요', 'dir.prop.bad': 'Claude의 답에서 제안을 읽지 못했어요. 말을 조금 바꿔 다시 해 주세요.', 'prob.dir': '연출 설정을 마치지 못했어요',
+    'btn.dirMake': '📝 이 화 대본 만들기', 'tip.dirMake': '이 화 대본 만들기\n줄거리·앞뒤 화·끝 훅·연출 설정을 넣어 Claude가 이 화의 씬·컷 콘티를 만들어요. 다 되면 콘티 표로 열어요.', 'btn.dirOpen': '📄 콘티 표로 열기', 'tip.dirOpen': '콘티 표로 열기\n이 화는 대본이 있어요. 콘티 표에서 열어요.',
+    'dir.made': '{ep} 대본을 만들었어요 (씬 {s}개, 컷 {c}개). 저장하면 화 파일이 생겨요', 'dir.needClaude': '대본 만들기는 Claude 연결이 필요해요 (설정 → 나도 AI 또는 데스크톱판 내 Claude)',
     'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요',
     'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
@@ -2160,15 +2194,15 @@ const I18N = {
     'mb.edit': 'Edit', 'tip.mb.edit': 'Edit (Alt+E)\nMove, insert or delete the selected cut, prompt and results, make image or video, cut menu.',
     'mb.view': 'View', 'tip.mb.view': 'View (Alt+V)\nChoose tabs (conti table, synopsis, work settings, character sheets, file text) and show or hide the outline and preview panes.',
     'tab.conti': 'Conti table', 'tip.tab.conti': 'Conti table (Alt+1)\nWrite scenes, intent, dialogue and references in the scene and cut table.',
-    'tab.syn': 'Synopsis', 'tip.tab.syn': 'Synopsis (Alt+2)\nMake the outline and scene and cut plan from the synopsis, genres and characters (set up the whole work).',
-    'tab.setting': 'Work settings', 'tab.chars': 'Character sheets', 'tip.tab.chars': 'Character sheets (Alt+4)\nCharacter cards (name, role, look, voice), character sheet images, and making character images.',
+    'tab.syn': 'Synopsis', 'tip.tab.syn': 'Synopsis (Alt+3)\nMake the outline and scene and cut plan from the synopsis, genres and characters (set up the whole work).',
+    'tab.setting': 'Work settings', 'tab.chars': 'Character sheets', 'tip.tab.chars': 'Character sheets (Alt+5)\nCharacter cards (name, role, look, voice), character sheet images, and making character images.',
     'tab.text': 'File text',
     'view.prev': 'Preview pane', 'tip.view.prev': 'Preview pane (Ctrl+Shift+2)\nPreviews the selected cut or this episode like a webtoon on the right. Press again to hide.',
     'tip.split': 'Pane width\nDrag to change the pane width. It is remembered. Double-click for the default width. Keyboard: ← →.',
     'prev.h': 'Preview', 'prev.cut': 'This cut', 'prev.ep': 'Whole episode', 'prev.noPic': 'No image yet',
     'tip.prev.cut': 'This cut\nShows only the selected cut, large.', 'tip.prev.ep': 'Whole episode\nShows every cut of this episode in one vertical scroll like a webtoon. Click a cut to go to it in the table.', 'tip.prev.close': 'Close preview\nHides the right pane. Open it again from the View menu.',
     'ctx.video': 'Make video', 'ctx.menu': 'Open cut menu',
-    'tip.tree.ep': 'This episode\nGoes to the top of the conti table.', 'tip.tree.cut': 'Go to cut\nGoes to this cut in the table and shows it in the preview. Right-click for the cut menu.', 'tip.tree.other': 'An episode in the outline. To expand it, use [Make this episode] on the Synopsis tab.',
+    'tip.tree.ep': 'This episode\nGoes to the top of the conti table.', 'tip.tree.cut': 'Go to cut\nGoes to this cut in the table and shows it in the preview. Right-click for the cut menu.', 'tip.tree.other': 'An episode with no script yet. Click to set its plot and directing in the Directing tab and make the script.',
     'tree.empty': '(empty cut)', 'tree.outline': 'Other episodes in the outline',
     'btn.charImg': '🖼 Make character image', 'btn.charImgShort': '🖼 Make image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
     'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
@@ -2443,6 +2477,19 @@ const I18N = {
     'prop.cut': 'Cut #{id}', 'prop.char': 'Character "{name}"', 'prop.pose': 'Pose and layout (click to add to the feedback)', 'prop.fb': 'Feedback for the AI', 'prop.fb.ph': 'e.g. bigger eyes, pen behind the right ear, night background', 'tip.prop.fb': 'Feedback for the AI\n[Fix and redo] adds this text to the image prompt. It is not saved to the file.',
     'pose.full': 'full body, front', 'pose.side': 'side view', 'pose.back': 'back view', 'pose.faces': 'expression sheet', 'pose.smile': 'smiling', 'tip.pose': '{w}\nAdds "{w}" to the feedback box.',
     'ai.err.maintenance': 'AI is unavailable for a moment (Nado AI server maintenance). No credits were used. Please try again shortly.',
+    'tab.dir': 'Directing', 'tip.tab.dir': 'Directing (Alt+2)\nSet a rough plot and the directing (devices, ending hook, scene flow, cut count) for each episode, refine them with Claude, then make the episode script. Opens when you click an episode with no script yet in the outline.',
+    'tip.tree.fold': 'Fold (←)\nFolds the scenes of this episode.', 'tip.tree.unfold': 'Unfold (→)\nShows the scenes of this episode.', 'ep.dir': 'Open directing', 'tip.ep.dir': 'Open directing\nSee this episode’s plot and directing in the Directing tab.',
+    'dir.h': '🎬 Directing', 'dir.ep': 'Episode', 'tip.dir.ep': 'Episode\nPick the episode to direct. Episodes without a script are marked (no script).', 'dir.noScript': '(no script)', 'dir.isCur': 'This episode is open in the conti table',
+    'dir.noOutline': 'There is no outline yet. Make one in the Synopsis tab, then set the plot and directing for each episode.', 'dir.toSyn': 'Make the outline in Synopsis',
+    'dir.sum': 'Rough plot', 'dir.title': 'Episode title', 'dir.title.ph': 'e.g. The rooftop secret', 'tip.dir.title': 'Episode title\nThe title of this episode shown in the outline.', 'dir.sum.l': 'Plot', 'dir.sum.ph': 'What happens in this episode, in 1-3 sentences', 'tip.dir.sum': 'Rough plot\nWrite briefly what happens in this episode. It is saved in the master summary, and Claude follows it when making the script.',
+    'dir.set': 'Directing', 'dir.devices': 'Directing devices for this episode', 'dir.hook': 'Ending hook', 'dir.hook.ph': 'e.g. The rooftop door locks by itself', 'tip.dir.hook': 'Ending hook\nHow to cut the end so readers want the next episode. It is the master hook field.',
+    'hook.question': 'leave a question', 'hook.cliff': 'cut before the crisis', 'hook.twist': 'reveal a twist', 'hook.newface': 'a new character', 'hook.emotion': 'emotional outburst', 'tip.hookChip': '{w}\nPuts "{w}" into the hook box.',
+    'dir.flow': 'Scene flow note', 'dir.flow.ph': 'e.g. classroom → rooftop → night street', 'tip.dir.flow': 'Scene flow note\nOne line on the order of the scenes.', 'dir.cuts': 'Target cut count', 'tip.dir.cuts': 'Target cut count\nHow many cuts this episode has. Leave empty to use the Synopsis cut count.',
+    'dir.claude': 'Refine with Claude', 'dir.ask.ph': 'e.g. In episode 2 I want to show the result first', 'tip.dir.ask': 'What to tell Claude\nWrite how you want to change the plot or directing. Claude shows a revised proposal; press [Apply] to use it.',
+    'btn.dirAsk': '✨ Get a proposal from Claude', 'tip.btn.dirAsk': 'Get a proposal from Claude\nSends only the summaries of this and nearby episodes, the current directing and your note, and gets a revised plot and directing.', 'dir.ask.empty': 'First write how you want to change it',
+    'dir.prop': 'Claude’s proposal', 'btn.dirApply': 'Apply', 'tip.dirApply': 'Apply\nPuts the proposed plot, hook and directing into this episode. Saving keeps it in the master.', 'btn.dirDrop': 'Discard', 'tip.dirDrop': 'Discard\nDoes not use this proposal.', 'dir.applied': 'Applied the proposal to this episode', 'dir.prop.bad': 'Could not read a proposal from Claude’s answer. Rephrase and try again.', 'prob.dir': 'Could not finish the directing step',
+    'btn.dirMake': '📝 Make this episode’s script', 'tip.dirMake': 'Make this episode’s script\nClaude makes the scene and cut conti for this episode from the plot, nearby episodes, hook and directing. Then it opens in the conti table.', 'btn.dirOpen': '📄 Open in the conti table', 'tip.dirOpen': 'Open in the conti table\nThis episode has a script. Opens it in the conti table.',
+    'dir.made': 'Made the script for {ep} ({s} scenes, {c} cuts). Saving creates the episode file', 'dir.needClaude': 'Making a script needs a Claude connection (Settings → Nado AI, or My Claude in the desktop app)',
     'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment',
     'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
@@ -3608,6 +3655,9 @@ function goCut(si, ci) {
   const tr = $(`#rows tr[data-cut="${si},${ci}"]`); tr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 const closedScenes = new Set();
+// 목차 나무에서 접은 부(부 제목)와 지금 화 — 기억한다
+const treeClosed = { parts: new Set(Array.isArray(prefs.treeParts) ? prefs.treeParts : []), ep: !!prefs.treeEp };
+function keepTree() { prefs.treeParts = [...treeClosed.parts]; prefs.treeEp = treeClosed.ep; savePrefs(); }
 /* ================= 캐릭터 변신 (모습, NDC-SPEC 1절) =================
   같은 인물의 다른 모습. 개수 제한 없음. 모습의 빈 칸은 기본(### 아래)을 따른다.
   컷의 모습: 1) 글의 표기 민수(각성 후) 2) 화의 '- 때:'와 같은 때 3) 화 번호 범위('3화부터') 4) 기본 — NadoMaster.pickForm */
@@ -3800,6 +3850,9 @@ function renderRail() {
   const box = $('#rail-list'); if (!box) return;
   const w = W(), firstLine = s => oneLine(s).slice(0, 40);
   const item = (cls, label, tip, fn, extra = {}) => { const b = btn('', tip, fn, cls); b.setAttribute('role', 'treeitem'); Object.entries(extra).forEach(([k, v]) => b.setAttribute(k, v)); b.append(...label); return b; };
+  // ←: 접기, →: 펴기 (펼칠 수 있는 줄)
+  const fold = (b, isOpen, set) => b.addEventListener('keydown', ev => { if (ev.altKey || ev.ctrlKey) return; if (ev.key === 'ArrowLeft' && isOpen) { ev.preventDefault(); set(false); } else if (ev.key === 'ArrowRight' && !isOpen) { ev.preventDefault(); set(true); } });
+  const refocus = sel => { renderRail(); $(sel)?.focus(); };
   const out = [];
   // 이 화의 씬 → 컷
   const sceneRows = () => {
@@ -3809,7 +3862,8 @@ function renderRail() {
       rows.push(item('tr-scene', [el('span', { class: 'tw' }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || '')], t('tip.rail.scene'), () => {
         if (open) closedScenes.add(si); else closedScenes.delete(si);
         renderRail(); $('#rows').querySelectorAll('tr.scene-row')[si]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, { 'aria-expanded': String(open), 'aria-level': '3' }));
+      }, { 'aria-expanded': String(open), 'aria-level': '3', 'data-scene': String(si) }));
+      fold(rows[rows.length - 1], open, on => { if (on) closedScenes.delete(si); else closedScenes.add(si); refocus(`#rail-list [data-scene="${si}"]`); });
       if (open) s.cuts.forEach((c, ci) => {
         const b = item('tr-cut' + (selCut[0] === si && selCut[1] === ci ? ' on' : ''), [el('span', { class: 'tw' }, c.results.length ? '🖼' : c.sketch ? '✏' : '·'), el('b', {}, '#' + cutId(si, ci)), el('small', {}, firstLine(c.scene) || t('tree.empty'))], t('tip.tree.cut'), () => goCut(si, ci), { 'aria-level': '4', 'data-cut': `${si},${ci}` });
         b.addEventListener('contextmenu', e => { e.preventDefault(); openCutMenu(si, ci, e.clientX, e.clientY, b); });
@@ -3818,11 +3872,19 @@ function renderRail() {
     });
     return rows;
   };
-  const curRow = label => item('tr-ep cur', [el('span', { class: 'tw' }, '📖'), el('b', {}, label)], t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': 'true', 'aria-level': '2' });
+  // 지금 화: ▾/▸ 로 씬 전체 접기 (탐색기 폴더처럼), 이름을 누르면 콘티 표
+  const curRow = label => {
+    const open = !treeClosed.ep, set = on => { treeClosed.ep = !on; keepTree(); refocus('#rail-list .tr-ep.cur'); };
+    const tw = el('span', { class: 'tw', 'data-tip': t(open ? 'tip.tree.fold' : 'tip.tree.unfold') }, open ? '▾' : '▸');
+    tw.addEventListener('click', ev => { ev.stopPropagation(); set(!open); });
+    const b = item('tr-ep cur', [tw, el('span', { class: 'tw' }, '📖'), el('b', {}, label)], t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': String(open), 'aria-level': '2' });
+    fold(b, open, set);
+    return b;
+  };
   let eps = [], m = null;
   try { m = masterModel(); eps = NadoMaster.episodes(m); } catch { eps = []; }
   const cur = eps.find(e => e.file && e.file === fileName) || (!fileName && eps.find(e => String(e.order) === String(doc.episode || '')));
-  if (!eps.length || !cur) out.push(curRow(`${w.ep(doc.episode || '1')}${doc.title ? ' · ' + doc.title : ''}`), ...sceneRows());
+  if (!eps.length || !cur) out.push(curRow(`${w.ep(doc.episode || '1')}${doc.title ? ' · ' + doc.title : ''}`), ...(treeClosed.ep ? [] : sceneRows()));
   if (eps.length) {
     if (!cur) out.push(el('div', { class: 'tr-sep' }, t('tree.outline')));
     // 마스터 차례: 부 → 화. 화는 끌어서 순서를 바꾼다 (키보드 Alt+↑↓, 오른쪽 클릭 메뉴)
@@ -3833,11 +3895,20 @@ function renderRail() {
     };
     m.parts.forEach((p, pi) => {
       const pe = eps.filter(e => e.part === pi);
-      if (p.title) { const ph = el('div', { class: 'tr-part', 'data-tip': `${p.title}\n${t('tip.tree.part')}` }, p.title); if (pe.length) drop(ph, pe[0].order, pi); out.push(ph); }
+      const pOpen = !(p.title && treeClosed.parts.has(p.title));
+      if (p.title) {
+        const set = on => { if (on) treeClosed.parts.delete(p.title); else treeClosed.parts.add(p.title); keepTree(); refocus(`#rail-list .tr-part[data-part="${pi}"]`); };
+        const ph = el('div', { class: 'tr-part', role: 'treeitem', tabindex: '0', 'aria-expanded': String(pOpen), 'aria-level': '1', 'data-part': String(pi), 'data-tip': `${p.title}\n${t('tip.tree.part')}` }, el('span', { class: 'tw' }, pOpen ? '▾' : '▸'), p.title);
+        ph.addEventListener('click', () => set(!pOpen));
+        ph.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); set(!pOpen); } });
+        fold(ph, pOpen, set);
+        if (pe.length) drop(ph, pe[0].order, pi); out.push(ph);
+      }
+      if (!pOpen) return;
       for (const e of pe) {
         const isCur = e === cur;
         const b = isCur ? curRow(`${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}`)
-          : item('tr-epi', [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || '')], `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => openEp(e), { 'aria-level': '2' });
+          : item('tr-epi' + (e.file ? '' : ' nofile'), [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || '')], `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => openEp(e), { 'aria-level': '2' });
         b.draggable = true; b.dataset.order = e.order;
         b.addEventListener('dragstart', ev => { dragEp = e.order; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(e.order)); } catch { } });
         b.addEventListener('dragend', () => { dragEp = 0; });
@@ -3845,16 +3916,162 @@ function renderRail() {
         b.addEventListener('contextmenu', ev => { ev.preventDefault(); openEpMenu(e, eps.length, ev.clientX, ev.clientY, b); });
         drop(b, e.order, pi);
         out.push(b);
-        if (isCur) out.push(...sceneRows());
+        if (isCur && !treeClosed.ep) out.push(...sceneRows());
       }
     });
   }
   box.replaceChildren(...out);
 }
 let dragEp = 0;
+/* ================= 연출 설정 탭 (화마다: 대충의 줄거리 · 연출 장치 · 끝 훅 · 흐름 · 컷 수, Claude와 다듬기, 이 화 대본 만들기) =================
+  저장: 마스터 화 항목의 '- 요약:'(줄거리) · '- 끝 훅:' · '- 연출: 장치 a, b / 컷 30 / 흐름 …' 한 줄 (빈 것은 생략, 토큰 최소). 연출 줄 규격은 마스터 세션과 맞춤 */
+let dirEp = 0, dirProp = null; // dirProp: Claude 제안 { summary, hook, devices, flow, cuts, note }
+const DIR_RE = /^\s*[-*]\s*(연출|directing)\s*[:：]\s*(.*)$/i;
+const devByName = n => DIRECTING.devices.find(d => [d.name.ko, d.name.en, d.key].some(x => x && x.toLowerCase() === n.trim().toLowerCase()));
+function epDirParse(e) {
+  const out = { devices: [], cuts: '', flow: '' };
+  const line = (e?.extra || []).map(x => DIR_RE.exec(x)).find(Boolean); if (!line) return out;
+  for (const part of line[2].split(/\s+\/\s+/)) {
+    let m;
+    if ((m = /^(장치|devices?)\s+(.*)$/i.exec(part))) out.devices = m[2].split(/\s*,\s*/).map(devByName).filter(Boolean).map(d => d.key);
+    else if ((m = /^(컷|cuts?)\s+(\d+)/i.exec(part))) out.cuts = m[2];
+    else if ((m = /^(흐름|flow)\s+(.*)$/i.exec(part))) out.flow = m[2].trim();
+  }
+  return out;
+}
+function epDirLine(d) {
+  const en = prefs.lang === 'en', names = d.devices.map(k => DIRECTING.devices.find(x => x.key === k)).filter(Boolean).map(x => L(x.name));
+  const parts = [names.length && `${en ? 'devices' : '장치'} ${names.join(', ')}`, d.cuts && `${en ? 'cuts' : '컷'} ${d.cuts}`, d.flow.trim() && `${en ? 'flow' : '흐름'} ${oneLine(d.flow)}`].filter(Boolean);
+  return parts.length ? `- ${en ? 'Directing' : '연출'}: ${parts.join(' / ')}` : '';
+}
+// 마스터의 화 하나 고치기 (order = 보이는 화 번호)
+function editMasterEp(order, fn) {
+  const m = NadoMaster.parse(outlineText), list = m.parts.flatMap(p => p.eps), e = list[order - 1]; if (!e) return;
+  fn(e);
+  m.title = doc.title || m.title;
+  outlineText = stripFrontMatter(NadoMaster.serialize(m, { lang: prefs.lang }));
+  touch(); renderRail();
+}
+function setEpDir(order, d) { editMasterEp(order, e => { e.extra = (e.extra || []).filter(x => !DIR_RE.test(x)); const l = epDirLine(d); if (l) e.extra.push(l); }); }
+function dirEps() { try { return NadoMaster.episodes(masterModel()); } catch { return []; } }
+function openDirTab(order) {
+  const eps = dirEps();
+  if (order) dirEp = order;
+  else { const cur = eps.find(e => e.file && e.file === fileName); dirEp = cur ? cur.order : dirEp || (eps[0]?.order || 0); }
+  dirProp = null; showTab('dir');
+}
+const HOOKS = ['question', 'cliff', 'twist', 'newface', 'emotion'];
+function renderDir() {
+  const box = $('#dir-body'); if (!box) return;
+  const eps = dirEps();
+  if (!eps.length) {
+    box.replaceChildren(el('div', { class: 'dir-sec' }, el('h3', {}, t('dir.h')), el('p', {}, t('dir.noOutline')),
+      el('div', { class: 'syn-actions' }, btn(t('dir.toSyn'), t('tip.tab.syn'), () => openSyn(false), 'primary'))));
+    return;
+  }
+  if (!eps.some(e => e.order === dirEp)) dirEp = (eps.find(e => e.file && e.file === fileName) || eps[0]).order;
+  const e = eps.find(x => x.order === dirEp), raw = NadoMaster.parse(outlineText).parts.flatMap(p => p.eps)[dirEp - 1] || {}, d = epDirParse(raw);
+  const w = W(), isCur = !!(e.file && e.file === fileName);
+  const sel = el('select', { 'data-tip': t('tip.dir.ep'), 'aria-label': t('dir.ep') }, ...eps.map(x => { const o = el('option', { value: String(x.order) }, `${w.ep(x.order)}${x.title ? ' · ' + x.title : ''}${x.file ? '' : ' ' + t('dir.noScript')}`); if (x.order === dirEp) o.selected = true; return o; }));
+  sel.addEventListener('change', () => { dirEp = +sel.value; dirProp = null; renderDir(); });
+  const field = (tag, val, ph, tip, on, extra = {}) => { const x = el(tag, { placeholder: ph, 'data-tip': tip, ...extra }); x.value = val || ''; x.addEventListener(tag === 'select' ? 'change' : 'input', () => on(x.value)); return x; };
+  // 1) 대충의 줄거리 (맨 위)
+  const title = field('input', e.title, t('dir.title.ph'), t('tip.dir.title'), v => editMasterEp(dirEp, x => { x.title = v.trim(); }), { type: 'text' });
+  const sum = field('textarea', e.summary, t('dir.sum.ph'), t('tip.dir.sum'), v => editMasterEp(dirEp, x => { x.summary = oneLine(v); }));
+  // 2) 연출 설정
+  const devs = DIRECTING.deviceCats.map(c => {
+    const ds = DIRECTING.devices.filter(x => x.cat === c.key); if (!ds.length) return null;
+    return el('div', {}, el('span', { class: 'dev-cat', tabindex: '0', 'data-tip': `${L(c.name)}\n${L(c.tip)}` }, L(c.name)), el('div', { class: 'chips' }, ...ds.map(x => {
+      const on = d.devices.includes(x.key);
+      const b = btn(L(x.name), `${L(x.name)}\n${L(x.tip)}`, () => {
+        let keys = d.devices.filter(k => k !== x.key);
+        if (!on) { if (c.one) keys = keys.filter(k => DIRECTING.devices.find(y => y.key === k)?.cat !== c.key); keys.push(x.key); }
+        setEpDir(dirEp, { ...d, devices: keys }); renderDir();
+      }, on ? 'on' : '');
+      b.setAttribute('aria-pressed', String(on));
+      return b;
+    })));
+  }).filter(Boolean);
+  const hook = field('input', e.hook, t('dir.hook.ph'), t('tip.dir.hook'), v => editMasterEp(dirEp, x => { x.hook = oneLine(v); }), { type: 'text' });
+  const hookChips = el('div', { class: 'chips' }, ...HOOKS.map(k => btn(t('hook.' + k), t('tip.hookChip', { w: t('hook.' + k) }), () => { hook.value = hook.value.trim() ? `${hook.value.trim()} (${t('hook.' + k)})` : t('hook.' + k); hook.dispatchEvent(new Event('input')); })));
+  const flow = field('input', d.flow, t('dir.flow.ph'), t('tip.dir.flow'), v => setEpDir(dirEp, { ...epDirParse(NadoMaster.parse(outlineText).parts.flatMap(p => p.eps)[dirEp - 1]), flow: v }), { type: 'text' });
+  const cuts = field('input', d.cuts, String(synCuts()), t('tip.dir.cuts'), v => setEpDir(dirEp, { ...epDirParse(NadoMaster.parse(outlineText).parts.flatMap(p => p.eps)[dirEp - 1]), cuts: String(parseInt(v, 10) || '') }), { type: 'number', min: '4', max: '200' });
+  // 3) Claude와 다듬기
+  const askTa = el('textarea', { id: 'dir-ask', placeholder: t('dir.ask.ph'), 'data-tip': t('tip.dir.ask') });
+  const st = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+  const askB = btn(t('btn.dirAsk'), t('tip.btn.dirAsk'), () => dirAskClaude(askTa.value, st, askB), 'primary need-claude');
+  const prop = dirProp ? el('div', { class: 'dir-prop' }, el('b', {}, t('dir.prop')), '\n' + dirPropText(dirProp),
+    el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); }, 'small'))) : null;
+  // 4) 이 화 대본 만들기
+  const make = btn(e.file ? t('btn.dirOpen') : t('btn.dirMake'), e.file ? t('tip.dirOpen') : t('tip.dirMake'), () => e.file ? (isCur ? showTab('conti') : openEp(e)) : dirMakeScript(e, make, mst), 'primary');
+  const mst = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+  box.replaceChildren(
+    el('div', { class: 'dir-head' }, el('h2', { style: 'margin:0;font-size:18px' }, t('dir.h')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null),
+    el('section', { class: 'dir-sec dir-sum' }, el('h3', {}, t('dir.sum')), el('label', {}, t('dir.title')), title, el('label', {}, t('dir.sum.l')), sum),
+    el('section', { class: 'dir-sec' }, el('h3', {}, t('dir.set')), el('label', {}, t('dir.devices')), ...devs,
+      el('label', {}, t('dir.hook')), hookChips, hook, el('label', {}, t('dir.flow')), flow, el('label', {}, t('dir.cuts')), cuts),
+    el('section', { class: 'dir-sec' }, el('h3', {}, t('dir.claude')), askTa, el('div', { class: 'syn-actions' }, askB), st, prop),
+    el('section', { class: 'dir-sec' }, el('div', { class: 'syn-actions' }, make), mst));
+}
+// Claude 제안: 정해진 꼴로 받아 [적용]으로 반영 (토큰 최소: 이 화와 앞뒤 화 요약·지금 설정·작가 말만)
+function dirAskPrompt(q) {
+  const raw = NadoMaster.parse(outlineText).parts.flatMap(p => p.eps)[dirEp - 1] || {}, d = epDirParse(raw);
+  const names = DIRECTING.devices.map(x => x.name.ko).join(', ');
+  return ['너는 웹툰 연출 편집자다. 작가와 이 화의 줄거리와 연출을 다듬는다.',
+    '- 아래 꼴로만 답한다. 바꿀 것만 쓰고 그대로 둘 줄은 뺀다. 줄마다 한 줄.',
+    '요약: (이 화 대충의 줄거리 1~3문장)', '끝 훅: (화 끝을 어떻게 끊을지)', `장치: (쓸 연출 장치 이름, 쉼표로. 고를 수 있는 것: ${names})`, '흐름: (장면 흐름 한 줄, 화살표로)', '컷: (숫자)', '설명: (왜 이렇게 바꿨는지 한두 줄)',
+    `- 답 언어: ${prefs.lang === 'en' ? 'English (줄 이름은 위 한국어 그대로)' : '한국어'}`,
+    '\n## 이 화와 앞뒤', episodeContext(parseOutline(outlineText), String(dirEp)) || `- 이 화: ${dirEp}화 ${raw.title || ''} — ${raw.summary || ''}`,
+    '\n## 지금 연출 설정', epDirLine(d) || '(없음)',
+    '\n## 작가의 말', q.trim()].join('\n');
+}
+function parseDirProp(text) {
+  const p = {}; let m;
+  for (const line of String(text || '').split('\n')) {
+    if ((m = /^\s*(요약|summary)\s*[:：]\s*(.+)$/i.exec(line))) p.summary = m[2].trim();
+    else if ((m = /^\s*(끝 훅|hook)\s*[:：]\s*(.+)$/i.exec(line))) p.hook = m[2].trim();
+    else if ((m = /^\s*(장치|devices?)\s*[:：]\s*(.+)$/i.exec(line))) p.devices = m[2].split(/\s*[,，]\s*/).map(devByName).filter(Boolean).map(d => d.key);
+    else if ((m = /^\s*(흐름|flow)\s*[:：]\s*(.+)$/i.exec(line))) p.flow = m[2].trim();
+    else if ((m = /^\s*(컷|cuts?)\s*[:：]\s*(\d+)/i.exec(line))) p.cuts = m[2];
+    else if ((m = /^\s*(설명|note|why)\s*[:：]\s*(.+)$/i.exec(line))) p.note = m[2].trim();
+  }
+  return Object.keys(p).length ? p : null;
+}
+function dirPropText(p) {
+  const names = (p.devices || []).map(k => L(DIRECTING.devices.find(x => x.key === k).name));
+  return [p.summary && `${t('dir.sum.l')}: ${p.summary}`, p.hook && `${t('dir.hook')}: ${p.hook}`, names.length && `${t('dir.devices')}: ${names.join(', ')}`, p.flow && `${t('dir.flow')}: ${p.flow}`, p.cuts && `${t('dir.cuts')}: ${p.cuts}`, p.note && `💬 ${p.note}`].filter(Boolean).join('\n');
+}
+function applyDirProp(p) {
+  editMasterEp(dirEp, x => { if (p.summary) x.summary = oneLine(p.summary); if (p.hook) x.hook = oneLine(p.hook); });
+  const raw = NadoMaster.parse(outlineText).parts.flatMap(q => q.eps)[dirEp - 1], d = epDirParse(raw);
+  setEpDir(dirEp, { devices: p.devices || d.devices, cuts: p.cuts || d.cuts, flow: p.flow || d.flow });
+}
+async function dirAskClaude(q, st, b) {
+  if (!q.trim()) { toast(t('dir.ask.empty')); $('#dir-ask')?.focus(); return; }
+  if (!sampleFn) { let copied = false; try { await navigator.clipboard.writeText(dirAskPrompt(q)); copied = true; } catch { } await ask(t('askc.copied'), { input: dirAskPrompt(q), copy: true }); return; }
+  const text = await runClaude(dirAskPrompt(q), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
+  const p = parseDirProp(text);
+  if (text != null && !p) { showProblem(t('prob.dir'), { why: t('dir.prop.bad') }); return; }
+  if (p) { dirProp = p; renderDir(); }
+}
+// 이 화 대본 만들기: 줄거리·앞뒤 화·끝 훅·연출 설정을 넣어 콘티를 만든다 (진행 채움)
+async function dirMakeScript(e, b, st) {
+  if (!sampleFn) { toast(t('dir.needClaude')); return; }
+  if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
+  const raw = NadoMaster.parse(outlineText).parts.flatMap(p => p.eps)[e.order - 1] || {}, d = epDirParse(raw);
+  const extra = [d.flow.trim() && `## 장면 흐름 (작가가 정함)\n- ${oneLine(d.flow)}`].filter(Boolean).join('\n');
+  const prompt = buildPrompt('webtoonEp', synGenres, +d.cuts || synCuts(), { episode: String(e.order), context: episodeContext(parseOutline(outlineText), String(e.order)), devices: d.devices.length ? d.devices : synDevices, extra });
+  const text = await runClaude(prompt, { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
+  if (text == null) return;
+  let nd = null; try { nd = parseNdc(extractNdc(text) || ''); } catch { nd = null; }
+  if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { showProblem(t('prob.dir'), { why: t('toast.importFail') }); return; }
+  doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(e.order), scenes: nd.scenes };
+  fileName = ''; render(); touch(); showTab('conti');
+  toast(t('dir.made', { ep: W().ep(e.order), ...docStats(doc) }));
+}
 // 목차의 다른 화 열기 (작품 폴더가 열려 있을 때). 아직 파일이 없는 화는 시놉시스 탭에서 펼친다
 async function openEp(e) {
-  if (!e.file || !dir) { openSyn(false); return; }
+  if (!e.file || !dir) { openDirTab(e.order); return; }
   if (e.file === fileName) return;
   if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
   await openDirHandle(dir, e.file);
@@ -3865,6 +4082,7 @@ function openEpMenu(e, n, x, y, from) {
   const item = (ic, label, tip, fn, off) => { const b = btn(label, tip, () => { closeCutMenu(); fn(); }); b.dataset.ic = ic; b.setAttribute('role', 'menuitem'); if (off) b.disabled = true; return b; };
   m.replaceChildren(el('b', { id: 'cut-ctx-h', style: 'padding:4px 10px;font-size:12px;color:var(--muted)' }, W().ep(e.order) + (e.title ? ' · ' + e.title : '')),
     item('📂', t('ep.open'), t('tip.ep.open'), () => openEp(e), !e.file || e.file === fileName),
+    item('🎬', t('ep.dir'), t('tip.ep.dir'), () => openDirTab(e.order)),
     el('hr'),
     item('⬆️', t('ep.up'), t('tip.ep.up'), () => moveEp(e.order, e.order - 1), e.order <= 1),
     item('⬇️', t('ep.down'), t('tip.ep.down'), () => moveEp(e.order, e.order + 1), e.order >= n),
@@ -5169,7 +5387,7 @@ ${gtxt}
 ${audienceText()}${mediumText()}${refDirBlock(synGenres)}
 ## 웹툰 연출 (따로 말하지 않아도 지킬 것)
 ${SCROLL_GUIDE}
-${directingText('episode', genres)}${devicesText(synDevices, 'episode')}
+${directingText('episode', genres)}${devicesText(opts.devices || synDevices, 'episode')}${opts.extra ? '\n' + opts.extra + '\n' : ''}
 ${s.style.trim() ? `\n## 그림체\n${s.style.trim()}\n` : ''}${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}${opts.context ? `\n## 전체 구성에서 이 화의 위치 (반드시 이어지게)\n${opts.context}\n` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}
@@ -6956,7 +7174,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
     const k = e.key.toLowerCase(), m = menus().find(x => x.querySelector('.mb').dataset.key === k);
     if (m) { e.preventDefault(); openMenu(m); return; }
-    if (/^[1-5]$/.test(e.key)) { e.preventDefault(); showTab(TABS[+e.key - 1]); return; }
+    if (/^[1-6]$/.test(e.key)) { e.preventDefault(); const tb = TABS[+e.key - 1]; if (tb === 'syn') openSyn(false); else showTab(tb); return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveCut(selCut[0], selCut[1], e.key === 'ArrowUp' ? -1 : 1); return; }
   }
   if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -6973,7 +7191,7 @@ document.addEventListener('keyup', e => { if (e.key === 'Alt' && altAlone && !do
 document.addEventListener('mousedown', () => { altAlone = false; });
 
 // 탭: 콘티 표 · 시놉시스 · 작품 설정 · 캐릭터 시트 · 파일 내용 보기 (예전 대화상자·접힌 칸을 탭으로)
-const TABS = ['conti', 'syn', 'setting', 'chars', 'text'];
+const TABS = ['conti', 'dir', 'syn', 'setting', 'chars', 'text'];
 // 작품 설정(캐릭터)을 보여 줄 때: 시놉시스 탭에서 일하는 중이면 탭은 그대로 두고 표시만
 function revealSetting(tab) { if (curTab === 'syn') $('#setting').hidden = false; else showTab(tab); }
 let curTab = 'conti';
@@ -6984,6 +7202,7 @@ function showTab(name) {
   document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $('#pane-conti').hidden = name !== 'conti';
   $('#pane-syn').hidden = name !== 'syn';
+  $('#pane-dir').hidden = name !== 'dir'; if (name === 'dir') renderDir();
   $('#pane-setting').hidden = !(name === 'setting' || name === 'chars');
   $('#pane-text').hidden = name !== 'text';
   const st = $('#setting');
@@ -6999,6 +7218,7 @@ $('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 's
 document.querySelectorAll('.tabs [role=tab]').forEach(b => { b.onclick = () => b.dataset.tab === 'syn' ? openSyn(false) : showTab(b.dataset.tab); });
 $('#v-conti').onclick = () => showTab('conti');
 $('#v-syn').onclick = () => openSyn(false);
+$('#v-dir').onclick = () => openDirTab();
 $('#v-chars').onclick = () => showTab('chars');
 // 시놉시스 창은 대화상자 대신 탭 안에 그대로 펼친다 (id·안의 버튼은 그대로)
 $('#pane-syn').append($('#syn-dlg'));

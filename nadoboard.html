@@ -110,7 +110,9 @@ button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
 main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .rating-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rating-row label{display:flex;gap:8px;align-items:center}
-.meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:-20px 0 8px;padding:20px 0 8px;position:sticky;top:var(--top-h,96px);z-index:6;background:var(--bg)}
+/* 콘티 표: 작품명 줄은 화면 위에, 표 머리는 표 안에서 늘 보이게 (표가 스스로 세로로 스크롤) */
+body.narrow .sheet{max-height:none}
 button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.syn-big:hover{filter:brightness(1.05)}
 #b-setting::after{content:' ▾'}
@@ -155,10 +157,10 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 #style-sum{white-space:pre-line;font-size:14px;line-height:1.6;background:var(--img);border-radius:8px;padding:10px;margin:0 0 12px}
 .char input.txt{font-size:14px;padding:6px 8px}
 .char .box-ta{min-height:60px}
-.sheet{overflow-x:auto;background:var(--paper);border:1px solid var(--soft);border-radius:12px;box-shadow:0 2px 8px var(--shadow)}
+.sheet{overflow:auto;max-height:calc(100vh - var(--top-h,96px) - var(--meta-h,64px) - 96px);background:var(--paper);border:1px solid var(--soft);border-radius:12px;box-shadow:0 2px 8px var(--shadow)}
 table{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed}
 th,td{border:1px solid var(--soft);vertical-align:top;padding:0}
-thead th{padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--rail);cursor:help}
+thead th{position:sticky;top:0;z-index:3;box-shadow:inset 0 -1px 0 var(--soft);padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--rail);cursor:help}
 col.c-cut{width:100px}col.c-ref{width:27%}
 tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
 .scene-bar{display:flex;align-items:center;gap:10px}
@@ -210,6 +212,10 @@ aside#textview[hidden]{display:none}
 dialog{position:fixed;border:none;border-radius:12px;padding:20px;min-width:min(320px,92vw);max-width:94vw;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px var(--shadow-strong)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h3{margin:0 0 12px;font-size:16px}
+#wv-dlg{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;display:none;flex-direction:column;overflow:hidden}
+#wv-dlg[open]{display:flex}
+#wv-h{margin:0;padding:12px 56px 10px 16px;font-size:15px;border-bottom:1px solid var(--soft)}
+#wv-frame{flex:1;width:100%;border:0;background:var(--bg)}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
 .pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
@@ -277,6 +283,7 @@ a.btnlike[hidden]{display:none}
 .outline-ta{min-height:160px;font:13px/1.6 Consolas,"D2Coding",monospace}
 /* 말풍선 (철칙 1) */
 .dlg-x{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:999px;font-size:16px;line-height:1;background:transparent;border-color:transparent;color:var(--muted);z-index:2}
+dialog h3[tabindex="-1"]:focus{outline:none}
 .dlg-x:hover,.dlg-x:focus-visible{background:var(--scene);color:var(--ink)}
 dialog>h3:first-of-type{padding-right:36px}
 #tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow-strong);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
@@ -408,6 +415,7 @@ body.rail-on table,body.prev-on table{min-width:720px}
 .layout{display:flex;align-items:stretch;min-height:calc(100vh - var(--top-h,96px))}
 #rail{display:none;width:var(--w-rail,220px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px))}
 body.rail-on #rail{display:block}
+@media (pointer:coarse){#rail{width:var(--w-rail,300px);min-width:260px}}
 #preview{display:none;flex:none;width:var(--w-prev,340px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));overflow:auto;background:var(--rail);border-left:1px solid var(--soft);padding:12px 12px 40px}
 body.prev-on #preview{display:block}
 .split{display:none;flex:none;width:6px;cursor:col-resize;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:transparent;touch-action:none}
@@ -444,7 +452,7 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 #prop-body h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}
 #prop-body .chips{display:flex;flex-wrap:wrap;gap:4px}
 #prop-body .chips button{font-size:12px;padding:3px 9px;border-radius:999px}
-#prop-fb{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:8px;font:13px/1.5 inherit;background:var(--surface);color:var(--ink);resize:vertical}
+#prop-fb{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:8px;font:inherit;font-size:13px;line-height:1.5;background:var(--surface);color:var(--ink);resize:vertical}
 #view-dlg::backdrop{background:rgba(10,12,16,.94)}
 #view-dlg{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:rgba(10,12,16,.94);color:#fff}
 #view-dlg[open]{display:flex;flex-direction:column}
@@ -519,12 +527,31 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .dir-sec{background:var(--paper);border:1px solid var(--soft);border-radius:12px;padding:12px 14px;margin:10px 0}
 .dir-sec h3{margin:0 0 8px;font-size:15px}
 .dir-sec label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
-.dir-sec textarea,.dir-sec input[type=text],.dir-sec input[type=number]{width:100%;box-sizing:border-box;border:1px solid var(--soft);border-radius:8px;padding:8px;font:14px/1.6 inherit;background:var(--surface);color:var(--ink)}
+.dir-sec textarea,.dir-sec input[type=text],.dir-sec input[type=number]{width:100%;box-sizing:border-box;border:1px solid var(--soft);border-radius:8px;padding:8px;font:inherit;font-size:14px;line-height:1.6;background:var(--surface);color:var(--ink)}
 .dir-sec textarea{min-height:72px;resize:vertical}
 .dir-sec .chips{display:flex;flex-wrap:wrap;gap:4px}
 .dir-sec .chips button{font-size:12px;padding:3px 9px;border-radius:999px}
 .dir-sec .chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .dir-sec .dev-cat{font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 2px;display:block}
+#paste-dlg{width:min(720px,96vw)}
+#print-dlg{width:96vw;height:92vh;max-width:none;max-height:none;display:none;flex-direction:column}
+#print-dlg[open]{display:flex}
+.print-wrap{flex:1;min-height:0;display:grid;grid-template-columns:260px 1fr;gap:14px}
+.print-side{overflow:auto;display:flex;flex-direction:column;gap:10px}
+.print-side fieldset{border:1px solid var(--soft);border-radius:8px;padding:8px 10px;margin:0;display:flex;flex-direction:column;gap:4px}
+.print-side legend{font-size:12px;color:var(--muted)}
+#print-eps{display:flex;flex-direction:column;gap:2px;max-height:30vh;overflow:auto}
+#print-frame{width:100%;height:100%;border:1px solid var(--soft);border-radius:8px;background:#fff}
+body.narrow .print-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+@media (pointer:coarse){#print-dlg button,.print-side label{min-height:44px;display:flex;align-items:center;gap:6px}}
+#paste-ta{width:100%;box-sizing:border-box;min-height:220px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:inherit;font-size:14px;line-height:1.6;background:var(--surface);color:var(--ink);resize:vertical;margin:8px 0}
+.dir-batch{white-space:normal}
+.dir-batch-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--soft)}
+.dir-batch-row input{margin-top:4px}
+.dir-batch-row .old{white-space:pre-line;color:var(--muted);text-decoration:line-through;font-size:13px}
+.dir-batch-row .new{white-space:pre-line}
+.dir-batch-row small{display:block;color:var(--muted)}
+@media (pointer:coarse){#pane-dir button,#paste-dlg button{min-height:44px;padding-left:14px;padding-right:14px}.dir-batch-row input{width:24px;height:24px;margin-top:0}}
 .dir-prop{border:1px dashed var(--c-ai);border-radius:10px;padding:10px;margin-top:8px;white-space:pre-line;background:color-mix(in srgb,var(--c-ai) 7%,transparent)}
 .dir-sum textarea{min-height:110px;font-size:15px}
 .tree .tr-ep.cur{padding-left:14px;background:var(--on-bg)}
@@ -1250,6 +1277,7 @@ body.narrow header.bar .dd hr{display:none}
             <hr>
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
+            <button id="f-print" class="hm" role="menuitem" data-ic="🖨️" data-i18n="btn.print" data-tip-key="tip.print"></button>
             <hr>
             <button id="b-restore" class="hm" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
             <hr>
@@ -1285,6 +1313,8 @@ body.narrow header.bar .dd hr{display:none}
             <hr>
             <button id="v-rail" role="menuitem" data-ic="📑" data-kbd="Ctrl+Shift+1" data-i18n="view.rail" data-tip-key="tip.view.rail"></button>
             <button id="v-prev" role="menuitem" data-ic="📱" data-kbd="Ctrl+Shift+2" data-i18n="view.prev" data-tip-key="tip.view.prev"></button>
+            <hr>
+            <button id="v-webtoon" role="menuitem" data-ic="📖" data-i18n="view.webtoon" data-tip-key="tip.view.webtoon"></button>
             <div class="dd-app" data-group="view"></div>
           </div></div>
       </nav>
@@ -1392,7 +1422,20 @@ body.narrow header.bar .dd hr{display:none}
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
 <dialog id="cam-dlg"><h3 data-i18n="cam.h"></h3><p class="syn-sub" id="cam-desc"></p><div id="cam-list" class="cam-list"></div>
   <button id="cam-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
-<dialog id="picker"><h3 data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
+<dialog id="print-dlg" aria-labelledby="print-h"><h3 id="print-h" tabindex="-1" data-i18n="print.h"></h3>
+  <div class="print-wrap"><div class="print-side">
+    <fieldset><legend data-i18n="print.fmt"></legend>
+      <label data-tip-key="tip.print.drama"><input type="radio" name="print-fmt" value="drama"> <span data-i18n="print.fmt.drama"></span></label>
+      <label data-tip-key="tip.print.film"><input type="radio" name="print-fmt" value="film"> <span data-i18n="print.fmt.film"></span></label>
+      <label data-tip-key="tip.print.conti"><input type="radio" name="print-fmt" value="conti"> <span data-i18n="print.fmt.conti"></span></label>
+    </fieldset>
+    <label class="print-opt" data-tip-key="tip.print.intent"><input type="checkbox" id="print-intent"> <span data-i18n="print.intent"></span></label>
+    <fieldset><legend data-i18n="print.range"></legend><button id="print-all" type="button" class="small" data-i18n="print.all" data-tip-key="tip.print.all"></button><div id="print-eps"></div></fieldset>
+    <div class="syn-actions"><button id="print-go" type="button" class="primary" data-i18n="btn.printGo" data-tip-key="tip.printGo"></button><button id="print-pdf" type="button" data-i18n="btn.printPdf" data-tip-key="tip.printPdf"></button><button id="print-close" type="button" data-i18n="btn.close" data-tip-key="tip.printClose"></button></div>
+  </div><iframe id="print-frame"></iframe></div></dialog>
+<dialog id="paste-dlg" aria-labelledby="paste-h"><h3 id="paste-h" tabindex="-1" data-i18n="paste.h"></h3><p class="desc" data-i18n="paste.desc"></p><div class="syn-actions"><button id="paste-copy" type="button" data-i18n="btn.pasteCopy" data-tip-key="tip.pasteCopy"></button></div><textarea id="paste-ta" data-i18n-ph="paste.ph" data-tip-key="tip.pasteTa"></textarea><div class="syn-actions"><button id="paste-ok" type="button" class="primary" data-i18n="btn.pasteOk" data-tip-key="tip.pasteOk"></button><button id="paste-no" type="button" data-i18n="btn.cancel" data-tip-key="tip.pasteNo"></button></div></dialog>
+<dialog id="wv-dlg" aria-labelledby="wv-h"><h3 id="wv-h" tabindex="-1" data-i18n="wv.h"></h3><iframe id="wv-frame"></iframe></dialog>
+<dialog id="picker"><h3 id="picker-h" tabindex="-1" data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
 <dialog id="prefs">
   <h3 data-i18n="prefs.h"></h3>
   <label class="pref-row"><input type="checkbox" id="p-tips"><div><div data-i18n="prefs.tips"></div><div class="desc" data-i18n="prefs.tips.desc"></div></div></label>
@@ -1603,7 +1646,7 @@ body.narrow header.bar .dd hr{display:none}
   <h3 id="prob-h"></h3>
   <p id="prob-why"></p>
   <p id="prob-do" class="issue-note"></p>
-  <div class="syn-actions"><span style="flex:1"></span><button id="prob-set" data-i18n="btn.probSet" data-tip-key="tip.probSet"></button><button id="prob-retry" data-i18n="btn.probRetry" data-tip-key="tip.probRetry"></button><button id="prob-close" class="primary" data-i18n="btn.probClose" data-tip-key="tip.probClose"></button></div>
+  <div class="syn-actions"><span id="prob-acts"></span><span style="flex:1"></span><button id="prob-set" data-i18n="btn.probSet" data-tip-key="tip.probSet"></button><button id="prob-retry" data-i18n="btn.probRetry" data-tip-key="tip.probRetry"></button><button id="prob-close" class="primary" data-i18n="btn.probClose" data-tip-key="tip.probClose"></button></div>
 </dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
@@ -1690,14 +1733,14 @@ const I18N = {
     'tb.addcut': '컷 추가', 'tip.tb.addcut': '컷 추가\n마지막 씬 끝에 컷을 하나 더해요.',
     'tb.syn': '얼개 만들기', 'tip.tb.syn': '콘티 얼개 만들기\n시놉시스·장르·등장인물로 씬과 컷 얼개를 한 번에 만들어요 (작품 설정 한번에 넣기 창).',
     'tb.setting': '작품 설정', 'tip.tb.setting': '작품 설정\n그림체, 세계관, 캐릭터와 캐릭터 시트, 말풍선 붓을 적는 칸을 펼쳐요.',
-    'tb.genall': '대본대로 그림', 'tip.tb.genall': '대본대로 그림 만들기\n아직 결과 그림이 없는 컷마다 대본(장면·연출·인물 외모·그림체)으로 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 만들기 전에 컷 수와 크레딧을 보여 줘요. 나도 AI가 없으면 컷별 프롬프트 목록을 건네드려요.',
-    'tb.videoall': '영상 만들기', 'tip.tb.videoall': '영상 만들기 (나도 AI, 유료)\n결과 그림(없으면 콘티)이 있고 아직 영상이 없는 컷마다 4~10초 영상을 만들어요. 만들기 전에 컷 수와 예상 크레딧을 보여 줘요. 한 컷에 보통 2~3분.',
+    'tb.genall': 'AI 대본대로 그림', 'tip.tb.genall': 'AI 대본대로 그림 만들기\n아직 결과 그림이 없는 컷마다 대본(장면·연출·인물 외모·그림체)으로 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 만들기 전에 컷 수와 크레딧을 보여 줘요. 나도 AI가 없으면 컷별 프롬프트 목록을 건네드려요.',
+    'tb.videoall': 'AI 영상 만들기', 'tip.tb.videoall': 'AI 영상 만들기 (나도 AI, 유료)\n결과 그림(없으면 콘티)이 있고 아직 영상이 없는 컷마다 4~10초 영상을 만들어요. 만들기 전에 컷 수와 예상 크레딧을 보여 줘요. 한 컷에 보통 2~3분.',
     'rail.h': '목차', 'tip.rail.scene': '씬으로 가기\n누르면 대본에서 이 씬으로 바로 가요.',
-    'askc.ph': 'Claude에게 무엇이든 물어보세요 (사용법, 연출, 아이디어…)', 'askc.ph2': '이어서 물어보기', 'btn.askc': '물어보기',
-    'tip.askc': 'Claude에게 물어보기 (Enter)\n사용법부터 연출·아이디어·잡다한 질문까지 물어봐요. 나도보드 기능 설명 중 질문과 관련된 것만 함께 보내요(토큰 절약). Claude가 연결되지 않았으면 질문을 복사해 드려요 — Claude 대화창에 붙여 넣으세요.',
+    'askc.ph': 'Claude에게 무엇이든 물어보세요 (사용법, 연출, 아이디어…)', 'askc.ph2': '이어서 물어보기', 'btn.askc': 'AI에게 묻기',
+    'tip.askc': 'AI(Claude)에게 묻기 (Enter)\n사용법부터 연출·아이디어·잡다한 질문까지 물어봐요. 나도보드 기능 설명 중 질문과 관련된 것만 함께 보내요(토큰 절약). Claude가 연결되지 않았으면 질문을 복사해 드려요 — Claude 대화창에 붙여 넣으세요.',
     'tip.askcQ': '질문 쓰는 칸\n궁금한 것을 쓰고 Enter를 누르세요. 예: "컷 순서는 어떻게 바꿔?", "회상 장면 연출 팁"',
     'askc.h': 'Claude의 답', 'askc.empty': '물어볼 내용을 써 주세요', 'askc.copied': 'Claude가 아직 연결되지 않았어요. 질문(나도보드 설명 포함)을 복사했어요 — claude.ai 대화창에 붙여 넣으세요.',
-    'btn.cutImg': '🎨 그림', 'tip.cutImg': '이 컷 그림 만들기\n이 컷의 대본으로 그림을 만들어 결과 칸에 넣어요. 프롬프트 칸이 비어 있으면 Claude가 먼저 써요(없으면 기본 틀). 그림은 나도 AI(유료), 나도 AI가 없으면 프롬프트를 복사해 드려요.',
+    'btn.cutImg': '🎨 AI 그림', 'tip.cutImg': 'AI 이 컷 그림 만들기\n이 컷의 대본으로 그림을 만들어 결과 칸에 넣어요. 프롬프트 칸이 비어 있으면 Claude가 먼저 써요(없으면 기본 틀). 그림은 나도 AI(유료), 나도 AI가 없으면 프롬프트를 복사해 드려요.',
     'gen.confirm': '{n}컷의 그림을 만들까요? 약 {c}크레딧이 들어요 (남은 크레딧 {left}).', 'gen.none': '그림을 만들 컷이 없어요 (장면이 적혀 있고 결과 그림이 없는 컷만 만들어요)',
     'gen.progress': '그림 만드는 중… {i}/{n} (#{id})', 'gen.done': '그림 {n}장을 만들었어요', 'gen.copied': '그림은 나도 AI(유료)로 만들어요. 대신 컷별 그림 AI 프롬프트 {n}개를 복사했어요 — 다른 그림 AI에 하나씩 붙여 넣고, 받은 그림을 각 컷의 결과 칸에 넣으세요.',
     'gen.stopped': '멈췄어요: {msg}', 'vall.none': '영상을 만들 컷이 없어요 (결과 그림이나 콘티가 있고 영상이 없는 컷만 만들어요)',
@@ -1711,7 +1754,7 @@ const I18N = {
     'tb.insp': '컷 속성', 'tip.tb.insp': '컷 속성\n오른쪽에 고른 컷의 콘티·레퍼런스·생성 패널을 열거나 닫아요. 표에서 컷을 누르면 패널 대상이 따라 바뀌어요.',
     'view.insp': '컷 속성 패널', 'tip.view.insp': '컷 속성 패널\n오른쪽 컷 속성 패널을 보이거나 숨겨요.',
     'tip.cut.more': '컷 메뉴\n콘티·레퍼런스·생성 도구, 그림 만들기, 옮기기, 넣기, 지우기. 컷 줄을 오른쪽 클릭해도 열려요.',
-    'ctx.sketch': '콘티 도구', 'ctx.refs': '레퍼런스 관리', 'ctx.gen': '프롬프트·결과', 'ctx.img': '그림 만들기', 'ctx.up': '위로 옮기기', 'ctx.down': '아래로 옮기기', 'ctx.ins': '아래에 컷 넣기', 'ctx.del': '컷 지우기',
+    'ctx.sketch': '콘티 도구', 'ctx.refs': '레퍼런스 관리', 'ctx.gen': '프롬프트·결과', 'ctx.img': 'AI 그림 만들기', 'ctx.up': '위로 옮기기', 'ctx.down': '아래로 옮기기', 'ctx.ins': '아래에 컷 넣기', 'ctx.del': '컷 지우기',
     'tip.ctx.sketch': '콘티 도구\n오른쪽 컷 속성의 [콘티] 탭을 열어요.', 'tip.ctx.refs': '레퍼런스 관리\n오른쪽 컷 속성의 [레퍼런스] 탭을 열어요.', 'tip.ctx.gen': '프롬프트·결과\n오른쪽 컷 속성의 [생성] 탭을 열어요.',
     'dev.h': '🎬 연출 장치 고르기', 'tip.dev.h': '연출 장치 고르기\n목차·얼개를 짤 때 Claude가 꼭 쓸 연출 장치를 골라요. 누르면 펼쳐져요. 고른 것만 요청에 들어가요(목차에는 구성 묶음, 화에는 전부, 그림에는 카메라).',
     'dev.desc': '처음에는 고른 장르에 맞춰 켜져 있어요. 누르면 켜고 끄고, 고른 것은 다음에도 기억해요.', 'dev.sum': '{n}개 고름', 'dev.one': '하나만',
@@ -1789,11 +1832,11 @@ const I18N = {
     'tip.split': '칸 너비\n끌어서 칸 너비를 바꿔요. 바꾼 너비는 기억해요. 두 번 누르면 처음 너비로. 키보드는 ← →.',
     'prev.h': '미리보기', 'prev.cut': '이 컷', 'prev.ep': '이 화 전체', 'prev.noPic': '아직 그림이 없어요',
     'tip.prev.cut': '이 컷\n고른 컷만 크게 보여 줘요.', 'tip.prev.ep': '이 화 전체\n이 화의 모든 컷을 웹툰처럼 세로로 이어 보여 줘요. 컷을 누르면 표에서 그 컷으로 가요.', 'tip.prev.close': '미리보기 닫기\n오른쪽 칸을 숨겨요. 보기 메뉴에서 다시 열어요.',
-    'ctx.video': '영상 만들기', 'ctx.menu': '컷 메뉴 열기',
+    'ctx.video': 'AI 영상 만들기', 'ctx.menu': '컷 메뉴 열기',
     'tip.tree.ep': '이 화\n누르면 콘티 표 맨 위로 가요.', 'tip.tree.cut': '컷으로 가기\n누르면 표에서 이 컷으로 가고 미리보기에 보여요. 오른쪽 클릭하면 컷 메뉴.', 'tip.tree.other': '아직 대본이 없는 화예요. 누르면 [연출 설정] 탭에서 줄거리와 연출을 정하고 대본을 만들어요.',
     'tree.empty': '(빈 컷)', 'tree.outline': '구성의 다른 화',
-    'btn.charImg': '🖼 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
-    'tip.charImg': '캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
+    'btn.charImg': '🖼 AI 캐릭터 이미지 만들기', 'btn.charImgShort': '🖼 AI 이미지 만들기', 'syn.charSheets': '시트 {n}장', 'syn.charNoLook': '외모가 비어 있어요 (채우면 더 닮게 나와요)',
+    'tip.charImg': 'AI 캐릭터 이미지 만들기\n이 캐릭터의 역할·외모·그림체로 캐릭터 시트(정면·옆·뒤) 그림을 만들어요. 프롬프트는 Claude가 쓰고(없으면 기본 틀), 그림은 나도 AI(유료)가 그려요. 나도 AI가 없으면 프롬프트를 건네드려요 — 다른 그림 AI에 붙여 넣고 받은 그림을 [+ 시트]로 넣으세요.',
     'charImg.confirm': '{name}의 캐릭터 시트 그림을 만들까요? 약 {n}크레딧이 들어요 (남은 크레딧 {left}).', 'charImg.making': '그림 만드는 중…',
     'charImg.done': '{name}의 캐릭터 시트 그림을 넣었어요', 'charImg.note': '만든 그림', 'charImg.notReady': '그림 만들기가 아직 준비되지 않았어요 (서버)', 'charImg.failed': '그림을 만들지 못했어요:',
     'charImg.copied': '그림은 나도 AI(유료)로 만들어요. 대신 그림 AI용 프롬프트를 복사해 두었어요 — 다른 그림 AI(무료 포함)에 붙여 넣고, 받은 그림을 [+ 시트]로 넣으세요.',
@@ -1833,8 +1876,8 @@ const I18N = {
     'btn.sheetAdd': '+ 시트',
     'tip.sheetAdd': '캐릭터 시트 넣기\n정면·옆·뒤 같은 설정화를 넣어요. 여러 장 넣을 수 있고, 이 상자에 끌어다 놓거나 붙여넣어도(Ctrl+V) 돼요. 컷 프롬프트를 만들 때 이 캐릭터가 나오면 레퍼런스로 함께 보내요.',
     'sheet.note.ph': '메모 (정면·옆·뒤…)',
-    'btn.sheetLook': '✨ Claude로 외모 채우기',
-    'tip.sheetLook': 'Claude로 외모 채우기\nClaude가 첫 번째 시트 그림을 보고 외모·옷 특징을 짧게 써요. 확인한 뒤에 외모 칸에 넣어요. 그림 한 장과 이름만 보내요.',
+    'btn.sheetLook': '✨ AI(Claude)로 외모 채우기',
+    'tip.sheetLook': 'AI(Claude)로 외모 채우기\nClaude가 첫 번째 시트 그림을 보고 외모·옷 특징을 짧게 써요. 확인한 뒤에 외모 칸에 넣어요. 그림 한 장과 이름만 보내요.',
     'sheet.noImg': '보낼 수 있는 시트 그림이 없어요 (PNG·JPG·WebP·GIF)',
     'sheet.lookAsk': '{name}의 외모를 이렇게 넣을까요? 고쳐서 넣어도 돼요.',
     'tip.addchar': '+ 캐릭터\n캐릭터 카드를 하나 추가해요. 이름은 대본의 대사 이름(예: "민수: …")과 똑같이 써 주세요. 그래야 AI가 그 컷의 인물 외모를 지켜요.',
@@ -1856,7 +1899,7 @@ const I18N = {
     'char.role.ph': '역할 (예: 주인공, 조력자, 악역)', 'char.art.ph': '이 캐릭터의 그림체·작화 분위기 (예: 굵은 먹선, 차가운 푸른 색감)',
     'tip.charArt': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 작품 장르에 맞는 그림체를 보고 이 캐릭터의 그림체 칸에 넣어요.',
     'chars.step': '등장인물', 'chars.desc': '시놉시스에서 등장인물을 뽑아 캐릭터 카드(이름·역할·외모·말투)를 만들어요. 이미 있는 캐릭터는 빈 칸만 채워요.',
-    'btn.aiChars': '🧑 등장인물 뽑기', 'tip.aiChars': '등장인물 뽑기\nClaude가 시놉시스를 읽고 주요 인물 2~6명의 이름·역할·외모·말투 초안을 캐릭터 카드로 만들어요.',
+    'btn.aiChars': '🧑 AI 등장인물 뽑기', 'tip.aiChars': 'AI 등장인물 뽑기\nClaude가 시놉시스를 읽고 주요 인물 2~6명의 이름·역할·외모·말투 초안을 캐릭터 카드로 만들어요.',
     'btn.charsPrompt': '등장인물 요청 복사', 'tip.charsPrompt': '등장인물 요청 복사\nClaude 밖에서 쓸 때: 요청을 복사해 다른 AI에 붙여 넣고, 받은 답을 아래 "받은 답 붙여넣기" 칸에 넣은 뒤 [붙여넣은 얼개 가져오기]를 누르세요.',
     'toast.chars': '캐릭터 {n}명을 넣었어요 (새로 {added}명)', 'toast.charsCopied': '등장인물 요청을 복사했어요', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
     'btn.addstyle': '+ 그림체 샘플', 'btn.addcharimg': '+ 캐릭터 그림',
@@ -1969,8 +2012,8 @@ const I18N = {
     'plan.ep.webtoon': ' (웹툰 {n}편)', 'plan.ep.video': ' (영상 {n}편)', 'plan.video': '영상 가능', 'plan.epCost': '1편 크레딧: 웹툰 {w} · 영상 {v}',
     'nado.netFail': '나도 AI 서버에 연결하지 못했어요 ({api})', 'nado.welcome': '나도 AI에 로그인했어요', 'nado.bye': '로그아웃했어요',
     'ai.estimate': '나도 AI에 묻는 중… (최대 약 {n}크레딧)',
-    'btn.video': '🎬 영상 만들기',
-    'tip.video': '영상 만들기 (나도 AI, 유료)\n이 컷의 콘티나 결과 그림을 첫 장면으로, 장면·연출 글로 짧은 영상(4~10초)을 만들어요. 길이는 연출 의도에 "길이: 6초"처럼 쓰면 돼요. 만들기 전에 예상 크레딧을 보여 주고, 다 되면 결과 칸에 영상이 들어가요. 보통 2~3분 걸려요.',
+    'btn.video': '🎬 AI 영상 만들기',
+    'tip.video': 'AI 영상 만들기 (나도 AI, 유료)\n이 컷의 콘티나 결과 그림을 첫 장면으로, 장면·연출 글로 짧은 영상(4~10초)을 만들어요. 길이는 연출 의도에 "길이: 6초"처럼 쓰면 돼요. 만들기 전에 예상 크레딧을 보여 주고, 다 되면 결과 칸에 영상이 들어가요. 보통 2~3분 걸려요.',
     'video.noFrame': '첫 장면 그림이 필요해요. 콘티를 그리거나 결과 그림을 넣어 주세요',
     'video.needLogin': '영상은 나도 AI(유료)로 만들어요. 설정 → 나도 AI에서 로그인해 주세요.\n돈을 쓰지 않으려면 무료 애니매틱(콘티 그림을 이어 붙인 영상, video/animatic.html)을 써 보세요.',
     'video.needPlan': '영상은 영상 헤비 업로더 요금제 또는 이용권으로 만들 수 있어요. 무료로는 애니매틱(video/animatic.html)을 써 보세요',
@@ -2044,15 +2087,15 @@ const I18N = {
     'toast.needOutline': '목차에서 펼칠 화를 먼저 골라 주세요', 'toast.outlineCopied': '목차 요청을 복사했어요. Claude의 답을 목차 칸에 붙여넣으세요',
     'none': '없음',
     'btn.ok': '확인', 'tip.ask.yes': '확인\n이대로 진행해요.', 'tip.ask.no': '취소\n아무것도 바꾸지 않고 닫아요.',
-    'btn.aiOnce': 'Claude로 바로 만들기',
-    'tip.aiOnce': 'Claude로 바로 만들기\n지금 쓰고 계신 Claude가 이 화의 얼개를 바로 만들어요. 복사·붙여넣기가 필요 없어요. 처음 한 번은 Claude 사용 허락을 물어봐요. 사용량은 내 Claude 요금제에서 써요.',
-    'btn.aiOutline': 'Claude로 목차 만들기',
-    'tip.aiOutline': 'Claude로 목차 만들기\n내 Claude가 전체 목차를 바로 만들어 아래 목차 칸에 채워요. 다 되면 마음대로 고치세요.',
-    'btn.aiEp': 'Claude로 이 화 만들기',
-    'tip.aiEp': 'Claude로 이 화 만들기\n내 Claude가 고른 화를 나도콘티로 바로 펼쳐서 표에 넣어요. 앞뒤 화와 관련 복선을 함께 보내요.',
+    'btn.aiOnce': 'AI(Claude)로 바로 만들기',
+    'tip.aiOnce': 'AI(Claude)로 바로 만들기\n지금 쓰고 계신 Claude가 이 화의 얼개를 바로 만들어요. 복사·붙여넣기가 필요 없어요. 처음 한 번은 Claude 사용 허락을 물어봐요. 사용량은 내 Claude 요금제에서 써요.',
+    'btn.aiOutline': 'AI(Claude)로 목차 만들기',
+    'tip.aiOutline': 'AI(Claude)로 목차 만들기\n내 Claude가 전체 목차를 바로 만들어 아래 목차 칸에 채워요. 다 되면 마음대로 고치세요.',
+    'btn.aiEp': 'AI(Claude)로 이 화 만들기',
+    'tip.aiEp': 'AI(Claude)로 이 화 만들기\n내 Claude가 고른 화를 나도콘티로 바로 펼쳐서 표에 넣어요. 앞뒤 화와 관련 복선을 함께 보내요.',
     'btn.aiStop': '멈추기', 'tip.aiStop': '멈추기\nClaude가 쓰고 있는 것을 멈춰요. 그때까지 쓴 글은 남아요.',
-    'btn.aiPrompt': 'Claude로 프롬프트 쓰기',
-    'tip.aiPrompt': 'Claude로 프롬프트 쓰기\n내 Claude가 이 컷의 장면, 연출 의도, 등장인물 외모, 그림체를 보고 그림 AI용 프롬프트를 써요. 콘티 그림과 레퍼런스 그림도 함께 보여 줘요.',
+    'btn.aiPrompt': 'AI(Claude)로 프롬프트 쓰기',
+    'tip.aiPrompt': 'AI(Claude)로 프롬프트 쓰기\n내 Claude가 이 컷의 장면, 연출 의도, 등장인물 외모, 그림체를 보고 그림 AI용 프롬프트를 써요. 콘티 그림과 레퍼런스 그림도 함께 보여 줘요.',
     'prob.title': '안 되는 일이 있어요', 'prob.claude': 'Claude 요청이 안 됐어요', 'prob.video': '#{id} 영상을 만들지 못했어요', 'prob.videoAll': '영상 {n}개를 만들지 못했어요', 'prob.videoAllWhy': '모든 컷 영상 만들기에서 일부 컷이 안 됐어요. 그 컷의 [🎬 영상 만들기]로 하나씩 다시 해 보면 까닭을 볼 수 있어요.',
     'prob.cutImg': '#{id} 그림을 만들지 못했어요', 'prob.genAll': '모든 컷 그림 만들기가 멈췄어요', 'prob.charImg': '「{name}」 캐릭터 이미지를 만들지 못했어요', 'prob.login': '나도 AI 로그인이 안 됐어요', 'prob.pass': '이용권 코드를 넣지 못했어요', 'prob.cloud': '클라우드에 동기화하지 못했어요', 'prob.cloudGone': '클라우드에 이 작품이 없어요',
     'prob.do.set': '어떻게 하면 되나요: [설정 열기]를 눌러 나도 AI 로그인·Claude 연결을 확인해 주세요.', 'prob.do.retry': '어떻게 하면 되나요: 잠시 뒤 [다시 하기]를 눌러 주세요. 계속 안 되면 인터넷 연결을 확인해 주세요.', 'prob.do.close': '어떻게 하면 되나요: 위 안내대로 고친 뒤 다시 해 주세요.',
@@ -2077,8 +2120,8 @@ const I18N = {
     'tip.prev.max': '최대화\n오른쪽 창을 가운데까지 넓혀 전체로 봐요. 다시 누르거나 Esc로 돌아와요.', 'tip.imgZoom': '크게 보기\n누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요.',
     'btn.viewFull': '⛶ 전체 보기', 'tip.viewFull': '전체 보기\n화면 가득 봐요. 휠·＋－로 확대, 끌어서 이동, ←→로 넘기기, Esc로 닫기.', 'btn.prevBack': '↩ 미리보기로', 'tip.prevBack': '미리보기로\n크게 보기를 닫고 컷 미리보기로 돌아가요.',
     'view.fit': '맞춤', 'tip.view.fit': '맞춤\n그림을 화면에 맞춰요.', 'tip.view.in': '확대 (＋)\n그림을 크게 봐요. 마우스 휠로도 돼요.', 'tip.view.out': '축소 (－)\n그림을 작게 봐요.', 'tip.view.prev': '이전 그림 (←)\n같은 칸의 앞 그림을 봐요.', 'tip.view.next': '다음 그림 (→)\n같은 칸의 다음 그림을 봐요.', 'tip.view.close': '닫기 (Esc)\n전체 보기를 닫아요.',
-    'btn.regen': '🔄 다시 만들기', 'tip.regen': '다시 만들기\n이 그림을 만든 프롬프트로 한 장 더 만들어요. 지난 그림은 그대로 두고 옆에 쌓아요. 크레딧이 들어요.',
-    'btn.regenFix': '✏️ 고쳐서 다시', 'tip.regenFix': '고쳐서 다시\n속성 탭의 피드백(예: 눈을 더 크게)을 더하고, 이 그림을 참고로 보내 고친 그림을 만들어요. 지난 그림은 그대로 둬요. 크레딧이 들어요.',
+    'btn.regen': '🔄 AI 다시 만들기', 'tip.regen': 'AI 다시 만들기\n이 그림을 만든 프롬프트로 한 장 더 만들어요. 지난 그림은 그대로 두고 옆에 쌓아요. 크레딧이 들어요.',
+    'btn.regenFix': '✏️ AI로 고쳐서 다시', 'tip.regenFix': 'AI로 고쳐서 다시\n속성 탭의 피드백(예: 눈을 더 크게)을 더하고, 이 그림을 참고로 보내 고친 그림을 만들어요. 지난 그림은 그대로 둬요. 크레딧이 들어요.',
     'btn.useThis': '✓ 이걸로 쓰기', 'tip.useThis': '이걸로 쓰기\n컷은 이 그림을 채택(영상 첫 장면·미리보기에 씀), 캐릭터는 이 그림을 시트 맨 앞(그림 AI가 먼저 봄)으로 해요.',
     'prob.regen': '그림을 다시 만들지 못했어요', 'regen.needLogin': '다시 만들기는 나도 AI(유료)로 해요. 설정 → 나도 AI에서 로그인해 주세요.', 'regen.needFb': '무엇을 고칠지 속성 탭의 피드백 칸에 써 주세요',
     'regen.confirm': '같은 프롬프트로 그림을 한 장 더 만들까요? 약 {c}크레딧이 들어요 (남은 크레딧 {left}).', 'regen.confirmFix': '피드백을 더해 고친 그림을 만들까요? 약 {c}크레딧이 들어요 (남은 크레딧 {left}).',
@@ -2095,24 +2138,59 @@ const I18N = {
     'hook.question': '질문을 남기기', 'hook.cliff': '위기 직전에 끊기', 'hook.twist': '반전 공개', 'hook.newface': '새 인물 등장', 'hook.emotion': '감정 폭발', 'tip.hookChip': '{w}\n훅 방식을 "{w}"로 해요. 다시 누르면 비워요.',
     'dir.flow': '연출 메모 (장면 흐름)', 'dir.flow.ph': '예: 교실 → 옥상 → 밤길', 'tip.dir.flow': '연출 메모\n장면이 어떤 순서로 흘러갈지, 연출에서 지킬 것을 여러 줄로 써요. 마스터의 연출 메모 칸이에요.', 'dir.cuts': '컷 수 목표', 'tip.dir.cuts': '컷 수 목표\n이 화를 몇 컷으로 만들지 정해요. 비우면 시놉시스 탭의 컷 수를 써요.',
     'dir.claude': 'Claude와 다듬기', 'dir.ask.ph': '예: 2화는 결과를 먼저 보여 주고 싶어', 'tip.dir.ask': 'Claude에게 할 말\n줄거리나 연출을 어떻게 바꾸고 싶은지 써요. Claude가 고친 제안을 보여 주고, [적용]을 누르면 반영해요.',
-    'btn.dirAsk': '✨ Claude에게 제안 받기', 'tip.btn.dirAsk': 'Claude에게 제안 받기\n이 화와 앞뒤 화 요약, 지금 연출 설정, 쓴 말만 보내 고친 줄거리·연출을 제안받아요.', 'dir.ask.empty': '어떻게 바꾸고 싶은지 먼저 써 주세요',
+    'btn.dirAsk': '✨ AI(Claude) 제안 받기', 'tip.btn.dirAsk': 'AI(Claude) 제안 받기\n이 화와 앞뒤 화 요약, 지금 연출 설정, 쓴 말만 보내 고친 줄거리·연출을 제안받아요.', 'dir.ask.empty': '어떻게 바꾸고 싶은지 먼저 써 주세요',
     'dir.prop': 'Claude의 제안', 'btn.dirApply': '적용', 'tip.dirApply': '적용\n제안한 줄거리·끝 훅·연출을 이 화에 넣어요. 저장하면 마스터에 남아요.', 'btn.dirDrop': '버리기', 'tip.dirDrop': '버리기\n이 제안을 쓰지 않아요.', 'dir.applied': '제안을 이 화에 넣었어요', 'dir.prop.bad': 'Claude의 답에서 제안을 읽지 못했어요. 말을 조금 바꿔 다시 해 주세요.', 'prob.dir': '연출 설정을 마치지 못했어요',
-    'btn.dirMake': '📝 이 화 대본 만들기', 'tip.dirMake': '이 화 대본 만들기\n줄거리·앞뒤 화·끝 훅·연출 설정을 넣어 Claude가 이 화의 씬·컷 콘티를 만들어요. 다 되면 콘티 표로 열어요.', 'btn.dirOpen': '📄 콘티 표로 열기', 'tip.dirOpen': '콘티 표로 열기\n이 화는 대본이 있어요. 콘티 표에서 열어요.',
+    'btn.dirMake': '📝 AI 이 화 대본 만들기', 'tip.dirMake': 'AI 이 화 대본 만들기\n줄거리·앞뒤 화·끝 훅·연출 설정을 넣어 Claude가 이 화의 씬·컷 콘티를 만들어요. 다 되면 콘티 표로 열어요.', 'btn.dirOpen': '📄 콘티 표로 열기', 'tip.dirOpen': '콘티 표로 열기\n이 화는 대본이 있어요. 콘티 표에서 열어요.',
     'dir.made': '{ep} 대본을 만들었어요 (씬 {s}개, 컷 {c}개). 저장하면 화 파일이 생겨요', 'dir.needClaude': '대본 만들기는 Claude 연결이 필요해요 (설정 → 나도 AI 또는 데스크톱판 내 Claude)',
     'dir.plot': '줄거리', 'dir.plot.ph': '이 화에서 일어나는 일을 3~6줄로 (줄마다 한 장면씩 써도 좋아요)', 'tip.dir.plot': '대충의 줄거리\n이 화에 들어갈 줄거리를 여러 줄로 써요. 마스터의 줄거리 칸에 저장되고, 대본을 만들 때 Claude가 이 흐름대로 씬·컷을 나눠요.', 'dir.sum.from': '(요약)', 'dir.hookStyle': '훅 방식', 'dir.hookStyle.ph': '예: 결정 직전에 끊기', 'tip.dir.hookStyle': '훅 방식\n화 끝을 어떻게 끊을지예요(끝 훅의 내용과 따로). 위 버튼으로 골라도 돼요.',
     'cloud.sameAsk': '클라우드에 「{name}」이라는 작품이 이미 있어요 (마지막으로 바꾼 때 {when}). 이 폴더를 그 작품에 이어서 동기화할까요? [취소]를 누르면 새 작품으로 올려요.',
+    'view.webtoon': '웹툰뷰어로 보기', 'tip.view.webtoon': '웹툰뷰어로 보기\n지금 연 작품을 웹툰뷰어에서 독자처럼 위아래로 넘겨 봐요. 작품 폴더가 열려 있으면 다른 화와 그림도 함께 보여요. ✕나 Esc로 닫아요.', 'wv.h': '웹툰뷰어', 'wv.noWork': '웹툰뷰어로 볼 내용이 없어요. 컷을 쓰거나 작품을 연 뒤에 다시 눌러 주세요.', 'wv.fail': '웹툰뷰어를 열지 못했어요. viewer.html 이 나도보드와 같은 곳에 있는지 확인해 주세요.', 'wv.dirtyClose': '웹툰뷰어에서 고친 것을 아직 저장하지 않았어요. 저장하지 않고 닫을까요?', 'wv.savedThere': '웹툰뷰어에서 저장한 고침은 이 화를 다시 열면 보여요 (지금 편집기에 저장 안 한 고침이 있어서 그대로 뒀어요).',
+    'btn.dirFillOne': '✨ AI 이 화 줄거리 채우기', 'tip.dirFillOne': 'AI 이 화 줄거리 채우기\n시놉시스·작품 설정·캐릭터와 앞뒤 화를 보고 Claude가 이 화의 대충의 줄거리를 써요. 제안을 보고 [고른 것 적용]을 눌러야 바뀌어요.',
+    'btn.dirFillAll': '✨ AI 빈 화 줄거리 모두 채우기 ({n}화)', 'tip.dirFillAll': 'AI 빈 화 줄거리 모두 채우기\n줄거리가 빈 화를 한꺼번에 채워요. 예전에 만든 작품을 이어 쓸 때 좋아요. 10화씩 나눠 묻고, 제안을 보고 고른 화만 바꿔요.',
+    'btn.dirReflect': '✨ AI 고친 내용을 뒤 화에 반영', 'tip.dirReflect': 'AI 고친 내용을 뒤 화에 반영\n이 화의 줄거리·연출을 고쳤을 때, 뒤 화들 줄거리 중 어긋나는 것을 맞춰 고치자고 Claude가 제안해요. 바뀌는 것을 보고 고른 것만 적용해요.',
+    'btn.dirSkel': '✍️ 대본 틀 만들기 (직접 쓰기)', 'tip.dirSkel': '대본 틀 만들기 (직접 쓰기)\nClaude 없이 바로 쓰기 시작해요. 줄거리 한 줄이 씬 하나가 되고, 컷 수만큼 빈 컷을 나눠 넣어요. 첫 컷에는 연출 메모, 마지막 컷에는 끝 훅을 적어 두고 콘티 표로 열어요.',
+    'dir.fill.none': '줄거리가 빈 화가 없어요', 'dir.reflect.none': 'Claude가 보기에 뒤 화는 고칠 곳이 없대요', 'dir.batch.fill': '줄거리 제안 (고른 화만 바뀌어요)', 'dir.batch.reflect': '뒤 화 줄거리 고침 제안 (지운 줄 → 새 줄, 고른 화만 바뀌어요)',
+    'tip.dir.batchPick': '이 화 고르기\n켜 둔 화만 [고른 것 적용]으로 바뀌어요.', 'btn.dirApplyPicked': '고른 것 적용', 'tip.dirApplyPicked': '고른 것 적용\n체크한 화의 줄거리를 제안대로 바꿔요. 마스터에 들어가고, 저장하면 파일에 써요.', 'dir.batch.applied': '{n}개 화의 줄거리를 바꿨어요',
+    'dir.skel.made': '{ep} 대본 틀을 만들었어요 (씬 {s}개, 컷 {c}개). 컷마다 장면과 대사를 채워 주세요',
+    'paste.h': 'Claude에게 직접 물어보기', 'paste.desc': 'Claude 연결이 없어서 요청 글을 복사했어요. Claude(claude.ai 등)에 붙여 넣어 물어본 뒤, 받은 답을 아래 칸에 붙여 넣고 [답 적용]을 눌러 주세요.', 'paste.ph': '여기에 Claude의 답을 붙여 넣어요', 'paste.empty': '답을 붙여 넣어 주세요',
+    'btn.pasteCopy': '📋 요청 글 다시 복사', 'tip.pasteCopy': '요청 글 다시 복사\nClaude에게 보낼 요청 글을 다시 복사해요.', 'tip.pasteTa': '답 붙여 넣기\nClaude에게서 받은 답을 그대로 붙여 넣어요.', 'btn.pasteOk': '답 적용', 'tip.pasteOk': '답 적용\n붙여 넣은 답을 읽어 Claude 연결이 있을 때와 같이 처리해요.', 'tip.pasteNo': '취소\n아무것도 바꾸지 않고 닫아요.',
+    'help.menu': '{m} 메뉴', 'help.prefs': '오른쪽 위 [⚙️ 설정]', 'help.dlg': '[{d}] 창', 'help.tab': '[{t}] 탭', 'help.top': '맨 위 오른쪽', 'help.rail': '왼쪽 목차', 'help.prev': '오른쪽 미리보기',
+    'help.faq.forms': '문: 화가 지나며 캐릭터의 옷이 바뀌면? 답: [캐릭터 시트] 탭에서 그 캐릭터 아래 [변신 추가]로 모습을 더하고, "때"(예: 3~5화, 6화부터)와 바뀐 외모 글만 적는다. 옷만 바뀔 때는 시트를 새로 만들 필요가 없어 크레딧이 들지 않는다. 기본 시트로 얼굴을 맞추고 옷은 글대로 그린다. 한 컷만 다르게 하려면 대본에 민수(교복), 되돌릴 때는 민수(기본)으로 쓴다. 옷이 매번 똑같아야 할 때만 모습 시트를 만든다. (따로 [의상 추가] 버튼은 없다)',
+    'help.faq.theme': '문: 화면 테마(밝게·어둡게)는? 답: 오른쪽 위 [⚙️ 설정] > [화면 테마]에서 밝게·어둡게·컴퓨터 설정 따라가기 중에 고른다. 바로 바뀌고 기억된다.',
+    'btn.print': '인쇄·PDF로 저장…', 'tip.print': '인쇄·PDF로 저장\n대본을 A4로 인쇄하거나 PDF로 저장해요. 드라마 대본·영화 시나리오·콘티 표 중에서 고르고, 이 화만 또는 여러 화를 한꺼번에 뽑아요. 늘 흰 종이에 검은 글씨예요.',
+    'print.h': '인쇄·PDF로 저장', 'print.fmt': '형식', 'print.fmt.drama': '드라마 대본', 'print.fmt.film': '영화 시나리오', 'print.fmt.conti': '콘티 표 (A4 가로)',
+    'tip.print.drama': '드라마 대본\n한국 방송 대본 꼴이에요. 씬 머리 S#1. 장소 (때), 지문, 왼쪽 인물 이름과 오른쪽 대사. 효과음은 (E), 나레이션은 (N), 속마음은 (V.O.)로 적어요.',
+    'tip.print.film': '영화 시나리오\n씬 머리 S#1. 실내/실외. 장소 - 때, 지문, 가운데 인물 이름과 그 아래 대사예요. 실내·실외는 장소 이름으로 짐작하고, 모르면 빼요.',
+    'tip.print.conti': '콘티 표 (A4 가로)\n지금 컷 표 그대로 컷·장면·연출 의도·대사·레퍼런스를 표로 뽑아요. 컷의 그림(채택한 결과나 콘티 그림)과 레퍼런스 그림도 넣어요.',
+    'print.intent': '연출 의도도 넣기', 'tip.print.intent': '연출 의도도 넣기\n켜면 연출 의도 칸을 지문 아래 괄호 줄로 넣어요. 배우·스태프용 대본이면 끄세요.',
+    'print.range': '범위', 'print.all': '모든 화 고르기 / 이 화만', 'tip.print.all': '모든 화 고르기 / 이 화만\n작품 폴더의 모든 화를 한꺼번에 고르거나, 다시 누르면 지금 화만 남겨요.', 'print.cur': '(지금 화)', 'tip.print.ep': '이 화 넣기\n켜 둔 화를 화 번호 순서로 이어서 뽑아요.',
+    'btn.printGo': '🖨️ 인쇄', 'tip.printGo': '인쇄\n미리보기 그대로 인쇄 창을 열어요.', 'btn.printPdf': '📄 PDF로 저장', 'tip.printPdf': 'PDF로 저장\nPDF 파일로 저장해요. 웹판에서는 인쇄 창의 대상에서 "PDF로 저장"을 고르세요.', 'tip.printClose': '닫기\n인쇄 창을 닫아요.',
+    'print.scene': '씬', 'print.sfx': '효과음', 'print.narr': '나레이션', 'print.by': '글', 'print.th.cut': '컷', 'print.th.scene': '장면', 'print.th.intent': '연출 의도', 'print.th.dialogue': '대사(효과음)', 'print.th.refs': '레퍼런스',
+    'print.saved': 'PDF로 저장했어요: {name}', 'print.fail': '인쇄하지 못했어요', 'print.pdfHint': '인쇄 창의 "대상"에서 "PDF로 저장"을 고르세요',
+    'refuse.refunded': '크레딧은 돌려드렸어요.', 'refuse.notCharged': '크레딧은 빠지지 않았어요.',
+    'refuse.who.image': '그림 AI({p})', 'refuse.who.video': '영상 AI({p})', 'refuse.who.text': '글 AI({p})',
+    'refuse.provider': '{who}의 안전 필터가 막았어요', 'refuse.provider.maybe': '{who}의 안전 필터가 막은 것 같아요', 'refuse.claude': 'Claude가 이 요청을 거절했어요.', 'refuse.nado': '나도 정책상 만들 수 없어요: {r}.',
+    'refuse.r.IMAGE_SAFETY': '그림 안전 검사', 'refuse.r.CONTENT_POLICY_VIOLATION': '콘텐츠 정책 위반', 'refuse.r.NSFW_CONCEPTS': '결과 그림에 선정적인 내용', 'refuse.r.SAFETY_FILTER': '안전 필터', 'refuse.r.REFUSAL': 'Claude 거절', 'refuse.r.minor': '미성년 인물 + 성적 표현', 'refuse.r.real_person': '실존 인물 + 성적 표현', 'refuse.r.explicit': '노골적인 성적 표현', 'refuse.r.too_many_rejects': '오늘 거절이 3번 넘음', 'refuse.r.policy': '작품 등급(15세까지)을 넘는 내용',
+    'refuse.do.image': '어떻게 하면 되나요: 미성년 인물에 욕설·성적 표현·폭력 문구가 함께 있으면 자주 막혀요. 외모 글·피드백·장면에서 그런 말(옷에 적힌 글자 포함)을 빼거나 순한 말로 바꾼 뒤 다시 해 보세요. 오늘 3번 거절되면 그림·영상이 24시간 멈춰요.',
+    'refuse.do.nado': '어떻게 하면 되나요: 성적 표현을 빼야 만들 수 있어요. 작품 등급을 넘는 장면은 밑그림·배경만 AI로 만들고 나머지는 직접 그려 주세요.',
+    'refuse.do.text': '어떻게 하면 되나요: 거절될 만한 표현(노골적 묘사·실존 인물 등)을 순하게 바꿔 다시 물어보세요.',
+    'refuse.refImg': '[고쳐서 다시]는 지금 그림을 참고로 함께 보내요. 그 그림 안에 막히는 내용(예: 옷에 적힌 욕설)이 있으면 글을 고쳐도 계속 막혀요. 아래 [AI로 참고 그림 없이 새로 만들기]를 써 보세요.',
+    'refuse.risk': '⚠ 미성년으로 보이는 인물에 욕설·노출을 가리키는 말이 함께 있어요. 그림 AI의 안전 필터에 막힐 수 있어요(막히면 크레딧은 돌려드려요). 그런 말을 빼고 보내는 것을 권해요.',
+    'refuse.susp.h': '그림·영상 만들기가 잠시 멈췄어요', 'refuse.susp.why': '오늘 그림 요청이 3번 거절되어(공급사 안전 필터·나도 정책) 그림·영상 기능이 24시간 쉬어요. 크레딧은 빠지지 않았어요.', 'refuse.susp.when': '{when}에 다시 쓸 수 있어요.', 'refuse.susp.do': '글 AI(얼개·대사·프롬프트)와 편집은 그대로 쓸 수 있어요.',
+    'btn.regenNoRef': 'AI로 참고 그림 없이 새로 만들기', 'tip.regenNoRef': 'AI로 참고 그림 없이 새로 만들기\n지금 그림을 참고로 보내지 않고, 외모·장면 글만으로 새로 만들어요. 그림 1장 크레딧이 들어요.',
+    'btn.editLook': '외모 글 고치기', 'tip.editLook': '외모 글 고치기\n캐릭터 시트 탭에서 이 캐릭터의 외모 칸으로 가요.', 'btn.editScene': '장면 글 고치기', 'tip.editScene': '장면 글 고치기\n콘티 표에서 이 컷으로 가요.',
     'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요',
     'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
     'ai.done': '다 됐어요', 'ai.truncated': '길이 제한으로 중간에 끊겼어요. 컷 수를 줄여서 다시 해 보세요',
     'ai.cancelled': '멈췄어요', 'ai.err.notGranted': 'Claude 사용을 허락하지 않아서 쓸 수 없어요. 복사 버튼을 써 주세요',
     'ai.err.rate': 'Claude를 너무 자주 불렀거나 사용 한도에 닿았어요. 잠시 뒤에 다시 해 주세요',
-    'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'Claude가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
+    'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'AI가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
     'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요',
-    'btn.gaps': '빈 칸 채우기',
-    'tip.gaps': '빈 칸 채우기\n비어 있는 칸(장면, 연출 의도, 캐릭터 외모·말투, 그림체)을 하나씩 물어봐요. 답하면 그 칸에 바로 들어가요. Claude 안에서는 Claude가 앞뒤 내용에 맞춘 질문과 예시 답을 만들어 줘요.',
-    'btn.check': '일관성 검사',
-    'tip.check': '일관성 검사\n캐릭터 외모·말투가 작품 설정, 앞 화, 목차와 어긋나는 곳을 찾아요. 등장인물에 없는 이름은 바로 찾고, Claude 안에서는 Claude가 내용까지 읽고 찾아요. 찾은 곳을 누르면 그 컷으로 가요.',
+    'btn.gaps': 'AI 빈 칸 채우기',
+    'tip.gaps': 'AI 빈 칸 채우기\n비어 있는 칸(장면, 연출 의도, 캐릭터 외모·말투, 그림체)을 하나씩 물어봐요. 답하면 그 칸에 바로 들어가요. Claude 안에서는 Claude가 앞뒤 내용에 맞춘 질문과 예시 답을 만들어 줘요.',
+    'btn.check': 'AI 일관성 검사',
+    'tip.check': 'AI 일관성 검사\n캐릭터 외모·말투가 작품 설정, 앞 화, 목차와 어긋나는 곳을 찾아요. 등장인물에 없는 이름은 바로 찾고, Claude 안에서는 Claude가 내용까지 읽고 찾아요. 찾은 곳을 누르면 그 컷으로 가요.',
     'gap.h': '빈 칸 채우기', 'gap.desc': '답한 말은 그대로 칸에 들어가요. 모르면 건너뛰어도 돼요.',
     'gap.q.scene': '이 컷에서 무엇이 보이나요? (누가, 어디서, 무엇을)',
     'gap.q.intent': '이 컷은 어떤 느낌이었으면 하나요?',
@@ -2138,7 +2216,7 @@ const I18N = {
     'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
     'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
     'tip.issueClaude': 'Claude가 찾은 곳\n클릭: 고칠 의견을 고쳐 써요.\n우클릭: 창을 닫고 그 컷으로 가요.\n오른쪽 [의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
-    'btn.issueFix': '의견대로 고치기', 'tip.issueFix': '의견대로 고치기\nClaude가 이 의견대로 그 컷의 장면·연출·대사·프롬프트 중 필요한 칸만 고쳐요. 고친 뒤 [되돌리기]로 원래대로 돌릴 수 있어요.',
+    'btn.issueFix': 'AI 의견대로 고치기', 'tip.issueFix': 'AI 의견대로 고치기\nClaude가 이 의견대로 그 컷의 장면·연출·대사·프롬프트 중 필요한 칸만 고쳐요. 고친 뒤 [되돌리기]로 원래대로 돌릴 수 있어요.',
     'btn.issueUndo': '되돌리기', 'tip.issueUndo': '되돌리기\n의견대로 고치기 전의 글로 돌려요.',
     'chk.editFix': '#{id} 고칠 의견을 고쳐 쓰세요. [의견대로 고치기]가 이 의견대로 고쳐요.',
     'chk.fixed': '#{id}의 {fields} 칸을 고쳤어요', 'chk.fixNone': 'Claude의 답에서 고칠 칸을 찾지 못했어요', 'chk.undone': '#{id}를 원래대로 돌렸어요',
@@ -2211,14 +2289,14 @@ const I18N = {
     'tb.addcut': 'Add cut', 'tip.tb.addcut': 'Add cut\nAdds one cut at the end of the last scene.',
     'tb.syn': 'Outline', 'tip.tb.syn': 'Make the conti outline\nMakes scenes and cuts at once from the synopsis, genres and characters (the set-up window).',
     'tb.setting': 'Work settings', 'tip.tb.setting': 'Work settings\nOpens the fields for art style, world, characters and character sheets, and balloon brushes.',
-    'tb.genall': 'Images from script', 'tip.tb.genall': 'Make images from the script\nFor every cut without a result image, makes an image from the script (scene, intent, character looks, art style). Claude writes the prompt (or a basic template) and Nado AI (paid) draws it. Shows the number of cuts and credits first. Without Nado AI, you get the list of prompts per cut.',
-    'tb.videoall': 'Make videos', 'tip.tb.videoall': 'Make videos (Nado AI, paid)\nFor every cut with a result image (or conti) and no video yet, makes a 4–10 second video. Shows the number of cuts and estimated credits first. Usually 2–3 minutes per cut.',
+    'tb.genall': 'AI images from script', 'tip.tb.genall': 'AI images from the script\nFor every cut without a result image, makes an image from the script (scene, intent, character looks, art style). Claude writes the prompt (or a basic template) and Nado AI (paid) draws it. Shows the number of cuts and credits first. Without Nado AI, you get the list of prompts per cut.',
+    'tb.videoall': 'AI videos', 'tip.tb.videoall': 'AI videos (Nado AI, paid)\nFor every cut with a result image (or conti) and no video yet, makes a 4–10 second video. Shows the number of cuts and estimated credits first. Usually 2–3 minutes per cut.',
     'rail.h': 'Outline', 'tip.rail.scene': 'Go to scene\nJumps to this scene in the script.',
-    'askc.ph': 'Ask Claude anything (how to use, directing, ideas…)', 'askc.ph2': 'Ask a follow-up', 'btn.askc': 'Ask',
-    'tip.askc': 'Ask Claude (Enter)\nAsk anything from how to use NadoBoard to directing, ideas and random questions. Only the NadoBoard feature notes related to your question are sent (saves tokens). If Claude is not connected, the question is copied — paste it into a Claude chat.',
+    'askc.ph': 'Ask Claude anything (how to use, directing, ideas…)', 'askc.ph2': 'Ask a follow-up', 'btn.askc': 'Ask AI',
+    'tip.askc': 'Ask AI (Claude) (Enter)\nAsk anything from how to use NadoBoard to directing, ideas and random questions. Only the NadoBoard feature notes related to your question are sent (saves tokens). If Claude is not connected, the question is copied — paste it into a Claude chat.',
     'tip.askcQ': 'Question box\nType your question and press Enter. E.g. "How do I reorder cuts?", "Tips for a flashback scene"',
     'askc.h': 'Claude\'s answer', 'askc.empty': 'Type what you want to ask', 'askc.copied': 'Claude is not connected yet. The question (with NadoBoard notes) was copied — paste it into a claude.ai chat.',
-    'btn.cutImg': '🎨 Image', 'tip.cutImg': 'Make this cut\'s image\nMakes an image from this cut\'s script and puts it in the results. If the prompt is empty, Claude writes it first (or a basic template). Images are made with Nado AI (paid); without it, the prompt is copied for you.',
+    'btn.cutImg': '🎨 AI image', 'tip.cutImg': 'AI image for this cut\nMakes an image from this cut\'s script and puts it in the results. If the prompt is empty, Claude writes it first (or a basic template). Images are made with Nado AI (paid); without it, the prompt is copied for you.',
     'gen.confirm': 'Make images for {n} cuts? It costs about {c} credits ({left} left).', 'gen.none': 'No cuts to draw (only cuts with a scene and no result image)',
     'gen.progress': 'Making images… {i}/{n} (#{id})', 'gen.done': 'Made {n} images', 'gen.copied': 'Images are made with Nado AI (paid). Instead, {n} image-AI prompts (one per cut) were copied — paste them into another image AI one by one and put the images into each cut\'s results.',
     'gen.stopped': 'Stopped: {msg}', 'vall.none': 'No cuts for video (only cuts with a result image or conti and no video)',
@@ -2232,7 +2310,7 @@ const I18N = {
     'tb.insp': 'Cut properties', 'tip.tb.insp': 'Cut properties\nOpens or closes the right panel with the selected cut\'s conti, references and generate tabs. Clicking a cut in the table switches the panel to it.',
     'view.insp': 'Cut properties panel', 'tip.view.insp': 'Cut properties panel\nShows or hides the right cut properties panel.',
     'tip.cut.more': 'Cut menu\nConti, reference and generate tools, make image, move, insert, delete. Right-clicking a cut row opens it too.',
-    'ctx.sketch': 'Conti tools', 'ctx.refs': 'Manage references', 'ctx.gen': 'Prompt · results', 'ctx.img': 'Make image', 'ctx.up': 'Move up', 'ctx.down': 'Move down', 'ctx.ins': 'Insert cut below', 'ctx.del': 'Delete cut',
+    'ctx.sketch': 'Conti tools', 'ctx.refs': 'Manage references', 'ctx.gen': 'Prompt · results', 'ctx.img': 'AI image', 'ctx.up': 'Move up', 'ctx.down': 'Move down', 'ctx.ins': 'Insert cut below', 'ctx.del': 'Delete cut',
     'tip.ctx.sketch': 'Conti tools\nOpens the [Conti] tab of the right cut properties.', 'tip.ctx.refs': 'Manage references\nOpens the [References] tab of the right cut properties.', 'tip.ctx.gen': 'Prompt · results\nOpens the [Generate] tab of the right cut properties.',
     'dev.h': '🎬 Pick directing devices', 'tip.dev.h': 'Pick directing devices\nChoose the directing devices Claude must use when building the outline. Press to open. Only picked ones go into the request (outline: structure group, episode: all, image: camera).',
     'dev.desc': 'At first they follow your genres. Press to turn on or off; your picks are remembered.', 'dev.sum': '{n} picked', 'dev.one': 'pick one',
@@ -2310,11 +2388,11 @@ const I18N = {
     'tip.split': 'Pane width\nDrag to change the pane width. It is remembered. Double-click for the default width. Keyboard: ← →.',
     'prev.h': 'Preview', 'prev.cut': 'This cut', 'prev.ep': 'Whole episode', 'prev.noPic': 'No image yet',
     'tip.prev.cut': 'This cut\nShows only the selected cut, large.', 'tip.prev.ep': 'Whole episode\nShows every cut of this episode in one vertical scroll like a webtoon. Click a cut to go to it in the table.', 'tip.prev.close': 'Close preview\nHides the right pane. Open it again from the View menu.',
-    'ctx.video': 'Make video', 'ctx.menu': 'Open cut menu',
+    'ctx.video': 'AI video', 'ctx.menu': 'Open cut menu',
     'tip.tree.ep': 'This episode\nGoes to the top of the conti table.', 'tip.tree.cut': 'Go to cut\nGoes to this cut in the table and shows it in the preview. Right-click for the cut menu.', 'tip.tree.other': 'An episode with no script yet. Click to set its plot and directing in the Directing tab and make the script.',
     'tree.empty': '(empty cut)', 'tree.outline': 'Other episodes in the outline',
-    'btn.charImg': '🖼 Make character image', 'btn.charImgShort': '🖼 Make image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
-    'tip.charImg': 'Make character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
+    'btn.charImg': '🖼 AI character image', 'btn.charImgShort': '🖼 AI image', 'syn.charSheets': '{n} sheet(s)', 'syn.charNoLook': 'Look is empty (fill it for a closer match)',
+    'tip.charImg': 'AI character image\nMakes a character sheet image (front, side, back) from this character\'s role, look and art style. Claude writes the prompt (or a basic template), and Nado AI (paid) draws it. Without Nado AI, you get the prompt to paste into another image AI; add the image you get with [+ Sheet].',
     'charImg.confirm': 'Make a character sheet image for {name}? It costs about {n} credits ({left} left).', 'charImg.making': 'Making the image…',
     'charImg.done': 'Added a character sheet image for {name}', 'charImg.note': 'Generated', 'charImg.notReady': 'Image making is not ready yet (server)', 'charImg.failed': 'Could not make the image:',
     'charImg.copied': 'Images are made with Nado AI (paid). Instead, the image-AI prompt was copied — paste it into another image AI (free ones too) and add the image you get with [+ Sheet].',
@@ -2354,8 +2432,8 @@ const I18N = {
     'btn.sheetAdd': '+ Sheet',
     'tip.sheetAdd': 'Add character sheet\nAdds a model sheet such as front, side, and back views. You can add several, and you can also drop or paste (Ctrl+V) into this box. When this character appears in a cut, it is sent as a reference when making the prompt.',
     'sheet.note.ph': 'Note (front, side, back…)',
-    'btn.sheetLook': '✨ Fill look with Claude',
-    'tip.sheetLook': 'Fill look with Claude\nClaude looks at the first sheet image and briefly writes the look and outfit. You check it before it goes into the Look field. Only that one image and the name are sent.',
+    'btn.sheetLook': '✨ AI fill look (Claude)',
+    'tip.sheetLook': 'AI fill look (Claude)\nClaude looks at the first sheet image and briefly writes the look and outfit. You check it before it goes into the Look field. Only that one image and the name are sent.',
     'sheet.noImg': 'There is no sheet image that can be sent (PNG, JPG, WebP, GIF)',
     'sheet.lookAsk': 'Put this as {name}\'s look? You can edit it first.',
     'tip.addchar': '+ Character\nAdds a character card. Write the name exactly as in the dialogue (e.g. "Minsu: …"), so the AI keeps that character\'s look in the cut.',
@@ -2377,7 +2455,7 @@ const I18N = {
     'char.role.ph': 'Role (e.g. protagonist, ally, villain)', 'char.art.ph': 'This character\'s art style and drawing mood (e.g. bold ink lines, cold blue tones)',
     'tip.charArt': 'Pick from references\nBrowse shared references that match the work\'s genres and put an art style into this character\'s art field.',
     'chars.step': 'Characters', 'chars.desc': 'Extract characters from the synopsis and make character cards (name, role, look, voice). Existing characters only get their empty fields filled.',
-    'btn.aiChars': '🧑 Extract characters', 'tip.aiChars': 'Extract characters\nClaude reads the synopsis and makes draft character cards (name, role, look, voice) for 2–6 main characters.',
+    'btn.aiChars': '🧑 AI extract characters', 'tip.aiChars': 'AI extract characters\nClaude reads the synopsis and makes draft character cards (name, role, look, voice) for 2–6 main characters.',
     'btn.charsPrompt': 'Copy character request', 'tip.charsPrompt': 'Copy character request\nWhen using outside Claude: copy the request, paste it into another AI, put the answer into the "Paste the answer" box below, then press [Import pasted outline].',
     'toast.chars': 'Added {n} characters ({added} new)', 'toast.charsCopied': 'Copied the character request', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
     'btn.addstyle': '+ Style sample', 'btn.addcharimg': '+ Character image',
@@ -2490,8 +2568,8 @@ const I18N = {
     'plan.ep.webtoon': ' ({n} webtoon episodes)', 'plan.ep.video': ' ({n} video episodes)', 'plan.video': 'video', 'plan.epCost': 'Credits per episode: webtoon {w} · video {v}',
     'nado.netFail': 'Could not reach the Nado AI server ({api})', 'nado.welcome': 'Logged in to Nado AI', 'nado.bye': 'Logged out',
     'ai.estimate': 'Asking Nado AI… (up to about {n} credits)',
-    'btn.video': '🎬 Make video',
-    'tip.video': 'Make video (Nado AI, paid)\nMakes a short video (4–10 s) using this cut\'s conti or result image as the first frame and its scene and direction text. Set the length in the direction like "Length: 6s". It shows the estimated credits first, and the video goes into the results when done. It usually takes 2–3 minutes.',
+    'btn.video': '🎬 AI video',
+    'tip.video': 'AI video (Nado AI, paid)\nMakes a short video (4–10 s) using this cut\'s conti or result image as the first frame and its scene and direction text. Set the length in the direction like "Length: 6s". It shows the estimated credits first, and the video goes into the results when done. It usually takes 2–3 minutes.',
     'video.noFrame': 'A first-frame image is needed. Draw a conti or add a result image',
     'video.needLogin': 'Videos are made with Nado AI (paid). Please log in under Settings → Nado AI.\nTo spend nothing, try the free animatic (a video stitched from conti images, video/animatic.html).',
     'video.needPlan': 'Videos need a Video heavy-uploader plan or a pass. For free, try the animatic (video/animatic.html)',
@@ -2565,15 +2643,15 @@ const I18N = {
     'toast.needOutline': 'Please pick an episode from the outline first', 'toast.outlineCopied': 'Copied the outline request. Paste Claude\'s answer into the outline box',
     'none': 'none',
     'btn.ok': 'OK', 'tip.ask.yes': 'OK\nGo ahead as shown.', 'tip.ask.no': 'Cancel\nClose without changing anything.',
-    'btn.aiOnce': 'Make it with Claude',
-    'tip.aiOnce': 'Make it with Claude\nThe Claude you use builds this episode\'s outline right away. No copy and paste needed. The first time, it asks permission to use Claude. Usage comes from your own Claude plan.',
-    'btn.aiOutline': 'Outline with Claude',
-    'tip.aiOutline': 'Outline with Claude\nYour Claude makes the whole table of contents and fills the outline box below. Edit it freely when it is done.',
-    'btn.aiEp': 'Make this episode with Claude',
-    'tip.aiEp': 'Make this episode with Claude\nYour Claude unfolds the chosen episode into NadoConti and puts it in the table. The previous and next episodes and related foreshadowing are sent along.',
+    'btn.aiOnce': 'Make it with AI (Claude)',
+    'tip.aiOnce': 'Make it with AI (Claude)\nThe Claude you use builds this episode\'s outline right away. No copy and paste needed. The first time, it asks permission to use Claude. Usage comes from your own Claude plan.',
+    'btn.aiOutline': 'AI outline (Claude)',
+    'tip.aiOutline': 'AI outline (Claude)\nYour Claude makes the whole table of contents and fills the outline box below. Edit it freely when it is done.',
+    'btn.aiEp': 'AI episode (Claude)',
+    'tip.aiEp': 'AI episode (Claude)\nYour Claude unfolds the chosen episode into NadoConti and puts it in the table. The previous and next episodes and related foreshadowing are sent along.',
     'btn.aiStop': 'Stop', 'tip.aiStop': 'Stop\nStops what Claude is writing. What it wrote so far stays.',
-    'btn.aiPrompt': 'Write prompt with Claude',
-    'tip.aiPrompt': 'Write prompt with Claude\nYour Claude reads this cut\'s scene, intent, character looks and art style and writes a prompt for the image AI. The conti sketch and reference images are shown to it too.',
+    'btn.aiPrompt': 'AI prompt (Claude)',
+    'tip.aiPrompt': 'AI prompt (Claude)\nYour Claude reads this cut\'s scene, intent, character looks and art style and writes a prompt for the image AI. The conti sketch and reference images are shown to it too.',
     'prob.title': 'Something did not work', 'prob.claude': 'The Claude request did not work', 'prob.video': 'Could not make the video for #{id}', 'prob.videoAll': 'Could not make {n} video(s)', 'prob.videoAllWhy': 'Some cuts failed while making videos for all cuts. Try [🎬 Make video] on each of those cuts to see why.',
     'prob.cutImg': 'Could not make the image for #{id}', 'prob.genAll': 'Making images for all cuts stopped', 'prob.charImg': 'Could not make the character image for "{name}"', 'prob.login': 'Nado AI login did not work', 'prob.pass': 'Could not apply the pass code', 'prob.cloud': 'Could not sync with the cloud', 'prob.cloudGone': 'This work is not in the cloud',
     'prob.do.set': 'What to do: press [Open settings] and check the Nado AI login and the Claude connection.', 'prob.do.retry': 'What to do: press [Try again] in a moment. If it keeps failing, check your internet connection.', 'prob.do.close': 'What to do: fix it as described above, then try again.',
@@ -2598,8 +2676,8 @@ const I18N = {
     'tip.prev.max': 'Maximize\nWidens the right pane over the middle. Press again or Esc to go back.', 'tip.imgZoom': 'View large\nClick to see it large in the right pane; double-click for full screen.',
     'btn.viewFull': '⛶ Full screen', 'tip.viewFull': 'Full screen\nFills the screen. Wheel or +/- to zoom, drag to move, ←→ to flip, Esc to close.', 'btn.prevBack': '↩ Back to preview', 'tip.prevBack': 'Back to preview\nCloses the large view and returns to the cut preview.',
     'view.fit': 'Fit', 'tip.view.fit': 'Fit\nFits the picture to the screen.', 'tip.view.in': 'Zoom in (+)\nMakes the picture larger. The mouse wheel works too.', 'tip.view.out': 'Zoom out (-)\nMakes the picture smaller.', 'tip.view.prev': 'Previous picture (←)\nShows the previous picture in the same box.', 'tip.view.next': 'Next picture (→)\nShows the next picture in the same box.', 'tip.view.close': 'Close (Esc)\nCloses full screen.',
-    'btn.regen': '🔄 Make again', 'tip.regen': 'Make again\nMakes one more picture with the prompt that made this one. The old picture stays; the new one is added next to it. Uses credits.',
-    'btn.regenFix': '✏️ Fix and redo', 'tip.regenFix': 'Fix and redo\nAdds the feedback from the Properties tab (e.g. bigger eyes) and sends this picture as a reference to make a fixed one. The old picture stays. Uses credits.',
+    'btn.regen': '🔄 AI make again', 'tip.regen': 'AI make again\nMakes one more picture with the prompt that made this one. The old picture stays; the new one is added next to it. Uses credits.',
+    'btn.regenFix': '✏️ AI fix and redo', 'tip.regenFix': 'AI fix and redo\nAdds the feedback from the Properties tab (e.g. bigger eyes) and sends this picture as a reference to make a fixed one. The old picture stays. Uses credits.',
     'btn.useThis': '✓ Use this', 'tip.useThis': 'Use this\nFor a cut, marks this picture as chosen (used for the video first frame and preview); for a character, puts it first in the sheets (the image AI looks at it first).',
     'prob.regen': 'Could not make the picture again', 'regen.needLogin': 'Making again uses Nado AI (paid). Log in under Settings → Nado AI.', 'regen.needFb': 'Write what to fix in the feedback box of the Properties tab',
     'regen.confirm': 'Make one more picture with the same prompt? About {c} credits ({left} left).', 'regen.confirmFix': 'Make a fixed picture with your feedback? About {c} credits ({left} left).',
@@ -2616,24 +2694,59 @@ const I18N = {
     'hook.question': 'leave a question', 'hook.cliff': 'cut before the crisis', 'hook.twist': 'reveal a twist', 'hook.newface': 'a new character', 'hook.emotion': 'emotional outburst', 'tip.hookChip': '{w}\nSets the hook style to "{w}". Press again to clear it.',
     'dir.flow': 'Directing notes (scene flow)', 'dir.flow.ph': 'e.g. classroom → rooftop → night street', 'tip.dir.flow': 'Directing notes\nThe order of the scenes and anything to keep in the directing, over several lines. It is the master directing notes field.', 'dir.cuts': 'Target cut count', 'tip.dir.cuts': 'Target cut count\nHow many cuts this episode has. Leave empty to use the Synopsis cut count.',
     'dir.claude': 'Refine with Claude', 'dir.ask.ph': 'e.g. In episode 2 I want to show the result first', 'tip.dir.ask': 'What to tell Claude\nWrite how you want to change the plot or directing. Claude shows a revised proposal; press [Apply] to use it.',
-    'btn.dirAsk': '✨ Get a proposal from Claude', 'tip.btn.dirAsk': 'Get a proposal from Claude\nSends only the summaries of this and nearby episodes, the current directing and your note, and gets a revised plot and directing.', 'dir.ask.empty': 'First write how you want to change it',
+    'btn.dirAsk': '✨ AI proposal (Claude)', 'tip.btn.dirAsk': 'AI proposal (Claude)\nSends only the summaries of this and nearby episodes, the current directing and your note, and gets a revised plot and directing.', 'dir.ask.empty': 'First write how you want to change it',
     'dir.prop': 'Claude’s proposal', 'btn.dirApply': 'Apply', 'tip.dirApply': 'Apply\nPuts the proposed plot, hook and directing into this episode. Saving keeps it in the master.', 'btn.dirDrop': 'Discard', 'tip.dirDrop': 'Discard\nDoes not use this proposal.', 'dir.applied': 'Applied the proposal to this episode', 'dir.prop.bad': 'Could not read a proposal from Claude’s answer. Rephrase and try again.', 'prob.dir': 'Could not finish the directing step',
-    'btn.dirMake': '📝 Make this episode’s script', 'tip.dirMake': 'Make this episode’s script\nClaude makes the scene and cut conti for this episode from the plot, nearby episodes, hook and directing. Then it opens in the conti table.', 'btn.dirOpen': '📄 Open in the conti table', 'tip.dirOpen': 'Open in the conti table\nThis episode has a script. Opens it in the conti table.',
+    'btn.dirMake': '📝 AI script for this episode', 'tip.dirMake': 'AI script for this episode\nClaude makes the scene and cut conti for this episode from the plot, nearby episodes, hook and directing. Then it opens in the conti table.', 'btn.dirOpen': '📄 Open in the conti table', 'tip.dirOpen': 'Open in the conti table\nThis episode has a script. Opens it in the conti table.',
     'dir.made': 'Made the script for {ep} ({s} scenes, {c} cuts). Saving creates the episode file', 'dir.needClaude': 'Making a script needs a Claude connection (Settings → Nado AI, or My Claude in the desktop app)',
     'dir.plot': 'Plot', 'dir.plot.ph': 'What happens in this episode, in 3-6 lines (one scene per line works too)', 'tip.dir.plot': 'Rough plot\nWrite this episode’s plot over several lines. It is saved in the master plot field, and Claude splits scenes and cuts along it when making the script.', 'dir.sum.from': '(summary)', 'dir.hookStyle': 'Hook style', 'dir.hookStyle.ph': 'e.g. cut right before the decision', 'tip.dir.hookStyle': 'Hook style\nHow to cut the end (separate from what the ending hook is). You can pick a button above.',
     'cloud.sameAsk': 'A cloud work named "{name}" already exists (last changed {when}). Sync this folder with that work? Press [Cancel] to upload it as a new work.',
+    'view.webtoon': 'View in webtoon viewer', 'tip.view.webtoon': 'View in webtoon viewer\nScroll through the open work like a reader in the webtoon viewer. If a work folder is open, other episodes and pictures show too. Close with ✕ or Esc.', 'wv.h': 'Webtoon viewer', 'wv.noWork': 'Nothing to show in the webtoon viewer. Write some cuts or open a work, then try again.', 'wv.fail': 'Could not open the webtoon viewer. Check that viewer.html is next to NadoBoard.', 'wv.dirtyClose': 'Changes made in the webtoon viewer are not saved. Close without saving?', 'wv.savedThere': 'Changes saved in the webtoon viewer show when you reopen this episode (left as is because the editor has unsaved changes).',
+    'btn.dirFillOne': '✨ AI fill this episode’s plot', 'tip.dirFillOne': 'AI fill this episode’s plot\nClaude writes this episode’s rough plot from the synopsis, work settings, characters and nearby episodes. Nothing changes until you press [Apply picked].',
+    'btn.dirFillAll': '✨ AI fill all empty plots ({n})', 'tip.dirFillAll': 'AI fill all empty plots\nFills every episode without a plot at once. Handy when continuing an older work. Asks 10 episodes at a time; only the episodes you pick change.',
+    'btn.dirReflect': '✨ AI carry changes to later episodes', 'tip.dirReflect': 'AI carry changes to later episodes\nAfter changing this episode’s plot or directing, Claude suggests fixes for later plots that no longer fit. See what changes and apply only what you pick.',
+    'btn.dirSkel': '✍️ Make a script frame (write yourself)', 'tip.dirSkel': 'Make a script frame (write yourself)\nStart writing without Claude. Each plot line becomes a scene, split into empty cuts up to the cut count. The first cut gets the directing notes, the last the ending hook; then it opens in the conti table.',
+    'dir.fill.none': 'No episode has an empty plot', 'dir.reflect.none': 'Claude says later episodes need no changes', 'dir.batch.fill': 'Plot suggestions (only picked episodes change)', 'dir.batch.reflect': 'Suggested fixes for later plots (struck → new, only picked episodes change)',
+    'tip.dir.batchPick': 'Pick this episode\nOnly checked episodes change with [Apply picked].', 'btn.dirApplyPicked': 'Apply picked', 'tip.dirApplyPicked': 'Apply picked\nChanges the plots of checked episodes as suggested. They go into the master; Save writes the file.', 'dir.batch.applied': 'Changed the plot of {n} episodes',
+    'dir.skel.made': 'Made a script frame for {ep} ({s} scenes, {c} cuts). Fill in each cut’s scene and dialogue',
+    'paste.h': 'Ask Claude yourself', 'paste.desc': 'No Claude connection, so the request was copied. Paste it into Claude (claude.ai etc.), then paste the answer below and press [Apply answer].', 'paste.ph': 'Paste Claude’s answer here', 'paste.empty': 'Paste the answer first',
+    'btn.pasteCopy': '📋 Copy request again', 'tip.pasteCopy': 'Copy request again\nCopies the request for Claude again.', 'tip.pasteTa': 'Paste answer\nPaste the answer from Claude as is.', 'btn.pasteOk': 'Apply answer', 'tip.pasteOk': 'Apply answer\nReads the pasted answer and handles it as if Claude were connected.', 'tip.pasteNo': 'Cancel\nCloses without changing anything.',
+    'help.menu': '{m} menu', 'help.prefs': 'top right [⚙️ Settings]', 'help.dlg': '[{d}] window', 'help.tab': '[{t}] tab', 'help.top': 'top right', 'help.rail': 'left outline', 'help.prev': 'right preview',
+    'help.faq.forms': 'Q: A character\'s clothes change over episodes? A: In the [Character sheets] tab, add a look under that character with [Add form], and write only "when" (e.g. ep 3-5, from ep 6) and the changed look. Clothes-only changes need no new sheet, so no credits. The base sheet keeps the face and the clothes follow the text. For a single cut write Minsu(uniform) in the script, and Minsu(base) to go back. Make a form sheet only when the outfit must be identical every time. (There is no separate [Add outfit] button.)',
+    'help.faq.theme': 'Q: Screen theme (light/dark)? A: Top right [⚙️ Settings] > [Screen theme]: light, dark or follow computer setting. It changes at once and is remembered.',
+    'btn.print': 'Print / Save as PDF…', 'tip.print': 'Print / Save as PDF\nPrint the script on A4 or save it as a PDF. Choose drama script, screenplay or conti table, for this episode or several at once. Always black text on white paper.',
+    'print.h': 'Print / Save as PDF', 'print.fmt': 'Format', 'print.fmt.drama': 'Drama script', 'print.fmt.film': 'Screenplay', 'print.fmt.conti': 'Conti table (A4 landscape)',
+    'tip.print.drama': 'Drama script\nKorean TV script style: scene heading S#1. Place (time), action, character name on the left and dialogue on the right. Sound effects (E), narration (N), inner voice (V.O.).',
+    'tip.print.film': 'Screenplay\nScene heading S#1. INT./EXT. PLACE - TIME, action, character name centered with dialogue below. INT./EXT. is guessed from the place name and left out if unknown.',
+    'tip.print.conti': 'Conti table (A4 landscape)\nPrints the cut table as is: cut, scene, intent, dialogue and references, with the cut picture (adopted result or sketch) and reference images.',
+    'print.intent': 'Include directing intent', 'tip.print.intent': 'Include directing intent\nWhen on, the intent field is printed as a line in parentheses under the action. Turn it off for cast and crew scripts.',
+    'print.range': 'Range', 'print.all': 'All episodes / this one only', 'tip.print.all': 'All episodes / this one only\nPicks every episode in the work folder at once; press again to keep only this episode.', 'print.cur': '(this episode)', 'tip.print.ep': 'Include this episode\nChecked episodes are printed one after another in episode order.',
+    'btn.printGo': '🖨️ Print', 'tip.printGo': 'Print\nOpens the print window with the preview as is.', 'btn.printPdf': '📄 Save as PDF', 'tip.printPdf': 'Save as PDF\nSaves a PDF file. On the web, choose "Save as PDF" as the destination in the print window.', 'tip.printClose': 'Close\nCloses the print window.',
+    'print.scene': 'Scene', 'print.sfx': 'SFX', 'print.narr': 'NARRATOR', 'print.by': 'Written by', 'print.th.cut': 'Cut', 'print.th.scene': 'Scene', 'print.th.intent': 'Intent', 'print.th.dialogue': 'Dialogue (SFX)', 'print.th.refs': 'References',
+    'print.saved': 'Saved as PDF: {name}', 'print.fail': 'Could not print', 'print.pdfHint': 'Choose "Save as PDF" as the destination in the print window',
+    'refuse.refunded': 'Your credits were refunded.', 'refuse.notCharged': 'No credits were used.',
+    'refuse.who.image': 'The image AI ({p})', 'refuse.who.video': 'The video AI ({p})', 'refuse.who.text': 'The text AI ({p})',
+    'refuse.provider': '{who} safety filter blocked it', 'refuse.provider.maybe': '{who} safety filter seems to have blocked it', 'refuse.claude': 'Claude declined this request.', 'refuse.nado': 'Not allowed by Nado policy: {r}.',
+    'refuse.r.IMAGE_SAFETY': 'image safety check', 'refuse.r.CONTENT_POLICY_VIOLATION': 'content policy violation', 'refuse.r.NSFW_CONCEPTS': 'suggestive content in the result', 'refuse.r.SAFETY_FILTER': 'safety filter', 'refuse.r.REFUSAL': 'Claude refusal', 'refuse.r.minor': 'minor + sexual content', 'refuse.r.real_person': 'real person + sexual content', 'refuse.r.explicit': 'explicit sexual content', 'refuse.r.too_many_rejects': 'more than 3 refusals today', 'refuse.r.policy': 'content above the work rating (up to 15+)',
+    'refuse.do.image': 'What to do: it is often blocked when a minor appears together with swearing, sexual or violent wording. Remove or soften such words (including text printed on clothes) in the look, feedback or scene, then try again. After 3 refusals in a day, images and videos pause for 24 hours.',
+    'refuse.do.nado': 'What to do: remove the sexual content to make it. For scenes above the work rating, make only the sketch or background with AI and draw the rest yourself.',
+    'refuse.do.text': 'What to do: soften wording likely to be declined (explicit descriptions, real people, etc.) and ask again.',
+    'refuse.refImg': '[Fix and redo] also sends the current picture as a reference. If that picture contains blocked content (e.g. a swear word printed on clothes), it keeps getting blocked even after you fix the text. Try [AI new image without reference] below.',
+    'refuse.risk': '⚠ A character who looks like a minor appears together with swearing or exposure words. The image AI safety filter may block it (credits are refunded if so). We suggest removing those words first.',
+    'refuse.susp.h': 'Image and video making is paused for now', 'refuse.susp.why': 'Image requests were refused 3 times today (provider safety filter or Nado policy), so image and video features rest for 24 hours. No credits were used.', 'refuse.susp.when': 'You can use them again at {when}.', 'refuse.susp.do': 'Text AI (outline, dialogue, prompts) and editing still work.',
+    'btn.regenNoRef': 'AI new image without reference', 'tip.regenNoRef': 'AI new image without reference\nMakes a new picture from the look and scene text only, without sending the current picture. Costs one image credit.',
+    'btn.editLook': 'Edit look text', 'tip.editLook': 'Edit look text\nGoes to this character\'s look field in the Character sheets tab.', 'btn.editScene': 'Edit scene text', 'tip.editScene': 'Edit scene text\nGoes to this cut in the conti table.',
     'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment',
     'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
     'ai.done': 'Done', 'ai.truncated': 'It was cut off by the length limit. Try again with fewer cuts',
     'ai.cancelled': 'Stopped', 'ai.err.notGranted': 'Claude was not allowed, so this cannot be used. Please use the copy button',
     'ai.err.rate': 'Claude was called too often or a usage limit was reached. Please try again later',
-    'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'Claude declined this request. Change the content and try again',
+    'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'The AI declined this request. Change the content and try again',
     'ai.err.other': 'Could not reach Claude. Please try again later',
-    'btn.gaps': 'Fill empty fields',
-    'tip.gaps': 'Fill empty fields\nAsks about empty fields (scene, intent, character looks and voice, art style) one by one. Your answer goes straight into that field. Inside Claude, Claude writes questions and example answers that fit the surrounding content.',
-    'btn.check': 'Consistency check',
-    'tip.check': 'Consistency check\nFinds places where character looks or voice disagree with the work settings, earlier episodes or the outline. Names missing from the characters are found right away; inside Claude, Claude also reads the content. Click a finding to go to that cut.',
+    'btn.gaps': 'AI fill empty fields',
+    'tip.gaps': 'AI fill empty fields\nAsks about empty fields (scene, intent, character looks and voice, art style) one by one. Your answer goes straight into that field. Inside Claude, Claude writes questions and example answers that fit the surrounding content.',
+    'btn.check': 'AI consistency check',
+    'tip.check': 'AI consistency check\nFinds places where character looks or voice disagree with the work settings, earlier episodes or the outline. Names missing from the characters are found right away; inside Claude, Claude also reads the content. Click a finding to go to that cut.',
     'gap.h': 'Fill empty fields', 'gap.desc': 'Your answer goes into the field as written. Skip if you are not sure.',
     'gap.q.scene': 'What do we see in this cut? (who, where, doing what)',
     'gap.q.intent': 'How should this cut feel?',
@@ -2659,7 +2772,7 @@ const I18N = {
     'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
     'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
     'tip.issueClaude': 'Found by Claude\nClick: edit the suggested fix.\nRight-click: close the window and go to that cut.\n[Apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
-    'btn.issueFix': 'Apply fix', 'tip.issueFix': 'Apply fix\nClaude fixes only the needed sections of that cut (scene, intent, dialogue, prompt) as suggested. Use [Undo] afterwards to restore it.',
+    'btn.issueFix': 'AI apply fix', 'tip.issueFix': 'AI apply fix\nClaude fixes only the needed sections of that cut (scene, intent, dialogue, prompt) as suggested. Use [Undo] afterwards to restore it.',
     'btn.issueUndo': 'Undo', 'tip.issueUndo': 'Undo\nRestores the text from before the fix.',
     'chk.editFix': 'Edit the suggested fix for #{id}. [Apply fix] will follow this suggestion.',
     'chk.fixed': 'Fixed the {fields} section(s) of #{id}', 'chk.fixNone': 'Could not find sections to fix in Claude\'s answer', 'chk.undone': 'Restored #{id}',
@@ -2782,16 +2895,36 @@ function ask(message, { input = null, copy = false } = {}) {
 }
 /* 안 되는 일(오류·실패·준비 안 됨·크레딧 부족·로그인 필요)은 화면 가운데 큰 창으로: 무엇이 · 왜 · 어떻게 + [다시 하기]/[설정 열기]/[닫기].
   성공·진행 알림은 지금처럼 작게(토스트·상태 글자). 돌려주는 값: 'retry' | 'set' | 'close' */
-const PROB_SET = ['no_auth', 'login', 'noclaude', 'no_plan', 'no_credits', 'no_model', 'not_ready', 'bad_google', 'suspended', 'not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+const PROB_SET = ['no_auth', 'login', 'noclaude', 'no_plan', 'no_credits', 'no_model', 'not_ready', 'bad_google', 'not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 const PROB_RETRY = ['network', 'rate_limited', 'ai_failed', 'busy', 'session_expired', 'timeout', 'other', 'maintenance'];
-function showProblem(what, { code, why, retry, act } = {}) {
+// 거절(refused)·나도 정책(rejected_policy)·멈춤(suspended): 서버 why = { by: provider|nado|claude, provider, reason, refund, until }
+const REFUSE_CODES = ['refused', 'rejected_policy', 'suspended'];
+const REASON_KEYS = ['IMAGE_SAFETY', 'CONTENT_POLICY_VIOLATION', 'NSFW_CONCEPTS', 'SAFETY_FILTER', 'REFUSAL', 'minor', 'real_person', 'explicit', 'too_many_rejects'];
+function refuseInfo(code, info, kind = 'image') {
+  const i = info || {}, by = i.by || (kind === 'text' ? 'claude' : 'provider'), en = prefs.lang === 'en';
+  const reason = i.reason ? (REASON_KEYS.includes(i.reason) ? t('refuse.r.' + i.reason) + (/^[A-Z_]+$/.test(i.reason) ? ` (${i.reason})` : '') : i.reason) : '';
+  const refund = t(i.refund === 'not_charged' || code !== 'refused' ? 'refuse.notCharged' : 'refuse.refunded');
+  if (code === 'suspended') {
+    let when = ''; if (i.until) { try { when = new Date(+i.until).toLocaleString(en ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
+    return { title: t('refuse.susp.h'), why: [t('refuse.susp.why'), when ? t('refuse.susp.when', { when }) : ''].filter(Boolean).join(' '), do: t('refuse.susp.do') };
+  }
+  if (by === 'nado') return { why: [t('refuse.nado', { r: reason || t('refuse.r.policy') }), refund].join(' '), do: t('refuse.do.nado') };
+  if (by === 'claude') return { why: [t('refuse.claude'), refund].join(' '), do: t('refuse.do.text') };
+  const who = t('refuse.who.' + (i.provider === 'wavespeed' || kind === 'video' ? 'video' : i.provider === 'anthropic' || kind === 'text' ? 'text' : 'image'), { p: i.provider || '' }).replace(/\(\)/, '').trim();
+  return { why: [t(info ? 'refuse.provider' : 'refuse.provider.maybe', { who }) + (reason ? ` — ${reason}` : ''), refund].join(' '), do: t(kind === 'text' ? 'refuse.do.text' : 'refuse.do.image') };
+}
+function showProblem(what, { code, why, retry, act, info, kind, acts = [], note } = {}) {
   if (code === 'cancelled') return Promise.resolve(null);
   const dlg = $('#prob-dlg'), rb = $('#prob-retry'), sb = $('#prob-set'), cb = $('#prob-close');
-  const set = !act && PROB_SET.includes(code) && !!$('#b-prefs'), again = !!(act || retry);
-  $('#prob-h').textContent = what || t('prob.title');
-  $('#prob-why').textContent = why || (code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(code));
-  $('#prob-do').textContent = act ? '' : t(set ? 'prob.do.set' : again ? 'prob.do.retry' : 'prob.do.close');
-  $('#prob-do').hidden = !!act;
+  const ref = REFUSE_CODES.includes(code) ? refuseInfo(code, info, kind) : null;
+  if (ref) retry = null; // 같은 요청을 다시 보내도 또 막힌다
+  const set = !act && !ref && PROB_SET.includes(code) && !!$('#b-prefs'), again = !!(act || retry);
+  $('#prob-h').textContent = ref?.title || what || t('prob.title');
+  $('#prob-why').textContent = [ref ? ref.why : why || (code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(code)), note].filter(Boolean).join('\n');
+  const doText = act ? '' : ref ? ref.do : set ? t('prob.do.set') : again ? t('prob.do.retry') : '';
+  $('#prob-do').textContent = doText;
+  $('#prob-do').hidden = !doText; // 가리킬 안내가 없으면 '어떻게' 줄을 쓰지 않는다
+  $('#prob-acts').replaceChildren(...acts.map(a => btn(a.label, a.tip, () => { try { dlg.close(); } catch { dlg.open = false; } a.fn(); }, '')));
   rb.hidden = !again; rb.textContent = act?.label || t('btn.probRetry'); rb.dataset.tip = act?.tip || t('tip.probRetry');
   sb.hidden = !set;
   hideTip?.();
@@ -2824,6 +2957,11 @@ function newSetting() { return { medium: '', rating: '', synopsis: '', style: ''
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
+// 이름(이름없음 제외)·때·외모·말투·그림체·시트·참고·메모가 모두 빈 모습
+function formEmpty(f) {
+  const nm = String(f.name || '').trim();
+  return !(nm && nm !== I18N.ko.noname && nm !== I18N.en.noname && nm !== '이름없음' && nm !== 'Unnamed') && !String(f.when || '').trim() && !String(f.look || '').trim() && !String(f.voice || '').trim() && !String(f.art || '').trim() && !String(f.memo || '').trim() && !(f.sheets || []).length && !(f.refs || []).length;
+}
 function newChar(name = '') { return { name, role: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [], forms: [] }; }
 const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
@@ -3006,6 +3144,7 @@ function serializeSetting() {
       out.push(...(ch.sheets || []).map(r => itemLine({ ...r, role: w.sheet, kind: 'image' })), ...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
       if (ch.memo.trim()) out.push(escBody(ch.memo));
       for (const f of ch.forms || []) { // 모습: 바뀌는 칸만 (NadoMaster.formLines)
+        if (formEmpty(f)) continue; // 이름도 내용도 없는 모습은 쓰지 않는다 ('#### 변신: 이름없음' 흔적 막기)
         out.push(...NadoMaster.formLines({ ...f, name: oneLine(f.name) || w.noname, sheets: (f.sheets || []).map(r => r.img.path), memo: '' }, prefs.lang));
         out.push(...(f.refs || []).map(r => itemLine({ ...r, kind: 'image' })));
         if (f.memo?.trim()) out.push(escBody(f.memo));
@@ -3065,6 +3204,7 @@ function parseSetting(text) {
   flush();
   if (MEDIA[fm?.meta.medium]) s.medium = fm.meta.medium;
   if (fm) s.rating = fmRating(fm.meta);
+   for (const ch of s.characters) if (ch.forms) ch.forms = ch.forms.filter(f => !formEmpty(f));
   return { setting: s, title: fm?.meta.title || '' };
 }
 
@@ -3229,7 +3369,7 @@ function choose(names, label = n => n) {
     list.innerHTML = '';
     for (const n of names) { const b = el('button', { type: 'button', 'data-tip': `${label(n)}\n${t('tip.pick')}` }, label(n)); b.onclick = () => { dlg.close(); res(n); }; list.append(b); }
     $('#picker-cancel').onclick = () => { dlg.close(); res(null); };
-    dlg.showModal();
+    dlg.showModal(); try { $('#picker-h').focus(); } catch { } hideTip();
   });
 }
 // 휴대폰이나 폴더 고르기를 못 하는 브라우저: zip/.ndc 고르기를 맨 위에. 휴대폰에서는 파일 종류 제한도 푼다 (아이폰은 .ndc를 못 고르게 막음)
@@ -3479,7 +3619,7 @@ async function makeCharImage(ch, status, b) {
     pr.fail();
     const why = e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`;
     say(why);
-    showProblem(t('prob.charImg', { name: ch.name || t('noname') }), { code: e?.code || 'other', why, retry: PROB_RETRY.includes(e?.code || 'other') ? () => makeCharImage(ch, status, b) : null });
+    showProblem(t('prob.charImg', { name: ch.name || t('noname') }), { code: e?.code || 'other', why, info: e?.info, kind: 'image', acts: e?.code === 'refused' ? [lookAct(ch)] : [], retry: PROB_RETRY.includes(e?.code || 'other') ? () => makeCharImage(ch, status, b) : null });
     if (e?.code === 'no_auth') nadoLogout(true);
   } finally { b.disabled = false; }
 }
@@ -4121,16 +4261,25 @@ function renderDir() {
   const askB = btn(t('btn.dirAsk'), t('tip.btn.dirAsk'), () => dirAskClaude(askTa.value, st, askB), 'primary');
   const prop = dirProp ? el('div', { class: 'dir-prop' }, el('b', {}, t('dir.prop')), '\n' + dirPropText(dirProp),
     el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); }, 'small'))) : null;
-  // 4) 이 화 대본 만들기 (대본이 있으면 콘티 표로 열기)
+  // 3-2) 줄거리 채우기 (이 화 · 빈 화 모두) · 고친 것을 뒤 화에 반영
+  const empties = emptyPlotEps(), laterN = eps.filter(x => x.order > dirEp).length;
+  const fst = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+  const fillOne = !r.plot ? btn(t('btn.dirFillOne'), t('tip.dirFillOne'), () => dirFillPlots([dirEp], fillOne, fst), 'small') : null;
+  const fillAll = empties.length ? btn(t('btn.dirFillAll', { n: empties.length }), t('tip.dirFillAll'), () => dirFillPlots(empties, fillAll, fst), 'small') : null;
+  const reflect = laterN ? btn(t('btn.dirReflect'), t('tip.dirReflect'), () => dirReflect(reflect, fst), 'small') : null;
+  const tools = [fillOne, fillAll, reflect].filter(Boolean);
+  // 4) 이 화 대본 만들기 (대본이 있으면 콘티 표로 열기) · Claude 없이 대본 틀
   const mst = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+  const skel = e.file ? null : btn(t('btn.dirSkel'), t('tip.dirSkel'), () => dirSkeleton(e));
   const make = btn(e.file ? t('btn.dirOpen') : t('btn.dirMake'), e.file ? t('tip.dirOpen') : t('tip.dirMake'), () => e.file ? (isCur ? showTab('conti') : openEp(e)) : dirMakeScript(e, make, mst), 'primary');
   box.replaceChildren(
     el('div', { class: 'dir-head' }, ...[el('h2', { style: 'margin:0;font-size:18px' }, t('dir.h')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null].filter(Boolean)),
     el('section', { class: 'dir-sec dir-sum' }, el('h3', {}, t('dir.sum')), el('label', {}, t('dir.title')), title, el('label', {}, t('dir.plot')), plot, el('label', {}, t('dir.sum.l')), sum),
     el('section', { class: 'dir-sec' }, el('h3', {}, t('dir.set')), el('label', {}, t('dir.devices')), ...devs, el('label', {}, t('dir.cuts')), cuts,
       el('label', {}, t('dir.hook')), hook, el('label', {}, t('dir.hookStyle')), hookChips, hookStyle, el('label', {}, t('dir.flow')), memo),
-    el('section', { class: 'dir-sec' }, ...[el('h3', {}, t('dir.claude')), askTa, el('div', { class: 'syn-actions' }, askB), st, prop].filter(Boolean)),
-    el('section', { class: 'dir-sec' }, el('div', { class: 'syn-actions' }, make), mst));
+    el('section', { class: 'dir-sec' }, ...[el('h3', {}, t('dir.claude')), askTa, el('div', { class: 'syn-actions' }, askB), st, prop,
+      tools.length ? el('div', { class: 'syn-actions dir-tools' }, ...tools) : null, fst, batchView()].filter(Boolean)),
+    el('section', { class: 'dir-sec' }, el('div', { class: 'syn-actions' }, ...[make, skel].filter(Boolean)), mst));
 }
 // Claude 제안: 정해진 꼴로 받아 [적용]으로 반영 (토큰 최소: episodeBrief 맥락·지금 설정·작가 말만)
 const DIR_KEYS = [['plot', /^(줄거리|plot)$/i], ['hook', /^(끝 ?훅|hook)$/i], ['hookStyle', /^(훅 ?방식|hook style)$/i], ['devices', /^(장치|연출|devices?|directing)$/i], ['memo', /^(메모|연출 ?메모|흐름|notes?|flow)$/i], ['cuts', /^(컷 ?수?|cuts?)$/i], ['note', /^(설명|note|why)$/i]];
@@ -4172,23 +4321,146 @@ function applyDirProp(p) {
 }
 async function dirAskClaude(q, st, b) {
   if (!q.trim()) { toast(t('dir.ask.empty')); $('#dir-ask')?.focus(); return; }
-  if (!sampleFn) { try { await navigator.clipboard.writeText(dirAskPrompt(q)); } catch { } await ask(t('askc.copied'), { input: dirAskPrompt(q), copy: true }); return; }
-  const text = await runClaude(dirAskPrompt(q), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
+  const text = await claudeOrPaste(dirAskPrompt(q), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
   const p = parseDirProp(text);
   if (text != null && !p) { showProblem(t('prob.dir'), { why: t('dir.prop.bad') }); return; }
   if (p) { dirProp = p; renderDir(); }
 }
 // 이 화 대본 만들기: episodePrompt(마스터의 줄거리·연출 장치·컷 수·훅 방식·메모, 앞뒤 화)로 콘티를 만든다 (진행 채움)
 async function dirMakeScript(e, b, st) {
-  if (!sampleFn) { toast(t('dir.needClaude')); return; }
   if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
-  const text = await runClaude(episodePrompt(String(e.order)), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
+  const text = await claudeOrPaste(episodePrompt(String(e.order)), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
   if (text == null) return;
   let nd = null; try { nd = parseNdc(extractNdc(text) || ''); } catch { nd = null; }
   if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { showProblem(t('prob.dir'), { why: t('toast.importFail') }); return; }
   doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(e.order), scenes: nd.scenes };
   fileName = ''; render(); touch(); showTab('conti');
   toast(t('dir.made', { ep: W().ep(e.order), ...docStats(doc) }));
+}
+/* ---- 연출 설정 더하기: 빈 화 줄거리 채우기 · 고친 것을 뒤 화에 반영 · Claude 없이 대본 틀 ----
+  Claude가 없으면 요청 글을 복사하고 답을 붙여 넣는 창(claudeOrPaste)으로 같은 일을 한다.
+  줄거리 제안은 바로 쓰지 않고 dirBatch 로 보여 준 뒤 고른 것만 적용한다 */
+let dirBatch = null; // { kind: 'fill'|'reflect', items: [{ order, plot, old, note, on }] }
+function claudeOrPaste(prompt, opts = {}) {
+  if (sampleFn) return runClaude(prompt, opts);
+  if (window.__pasteAnswer !== undefined) return Promise.resolve(window.__pasteAnswer); // 자동 시험용
+  return new Promise(res => {
+    const dlg = $('#paste-dlg'), ta = $('#paste-ta');
+    ta.value = '';
+    const copy = async () => { try { await navigator.clipboard.writeText(prompt); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); } };
+    $('#paste-copy').onclick = copy;
+    const done = v => { dlg.onclose = null; try { dlg.close(); } catch { dlg.open = false; } res(v); };
+    $('#paste-ok').onclick = () => { if (!ta.value.trim()) { toast(t('paste.empty')); ta.focus(); return; } done(ta.value); };
+    $('#paste-no').onclick = () => done(null);
+    dlg.onclose = () => res(null);
+    if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+    try { $('#paste-h').focus(); } catch { } hideTip(); copy();
+  });
+}
+// 작품 맥락 (토큰 최소: 시놉시스·캐릭터 한 줄씩·목차 한 줄씩. 줄거리가 있는 화는 줄거리를 한 줄로 붙인다)
+function workBrief(skip = []) {
+  const s = setting, w = W();
+  const chars = s.characters.filter(c => c.name).map(c => `- ${c.name}: ${[c.look, c.voice].filter(Boolean).join(' / ').replace(/\s+/g, ' ').slice(0, 120)}`).join('\n');
+  const eps = NadoMaster.parse(outlineText).parts.flatMap(p => p.eps).map((x, i) => {
+    const plot = !skip.includes(i + 1) && x.plot ? ` / ${t('dir.plot')}: ${x.plot.split('\n').join('; ')}` : '';
+    return `- ${w.ep(i + 1)}${x.title ? ' · ' + x.title : ''}${x.summary ? ' — ' + x.summary : ''}${plot}`;
+  }).join('\n');
+  return [s.synopsis.trim() && '## 시놉시스\n' + s.synopsis.trim(), s.world?.trim() && '## 세계관\n' + s.world.trim(), chars && '## 캐릭터\n' + chars, '## 목차\n' + eps].filter(Boolean).join('\n\n');
+}
+const PLOT_FORM = ['- 아래 꼴로만 답한다. 화마다 "## 화 번호" 다음 줄부터 두 칸 들여 줄거리 3~6줄 (한 줄에 한 장면 정도).', '## 3', '  (줄거리 첫 줄)', '  (줄거리 둘째 줄)'];
+const ansLang = () => `- 답 언어: ${prefs.lang === 'en' ? 'English' : '한국어'}`;
+function dirFillPrompt(orders) {
+  return ['너는 웹툰 기획자다. 이미 정한 목차에서 줄거리가 빈 화의 "대충의 줄거리"를 채운다.', ...PLOT_FORM,
+    '- 요청한 화만 답한다. 시놉시스·캐릭터·앞뒤 화의 줄거리와 어긋나지 않게, 새 주요 인물이나 설정은 만들지 않는다.', ansLang(),
+    '', workBrief(), '', `## 채울 화: ${orders.join(', ')}`].join('\n');
+}
+function dirReflectPrompt(from) {
+  const list = NadoMaster.parse(outlineText).parts.flatMap(p => p.eps), r = list[from - 1] || {}, w = W();
+  const changed = [`${w.ep(from)}${r.title ? ' · ' + r.title : ''}`, r.summary && `- 요약: ${r.summary}`, r.plot && `- 줄거리:\n  ${r.plot.split('\n').join('\n  ')}`, r.devices?.length && `- 연출: ${r.devices.join(', ')}`, r.hook && `- 끝 훅: ${r.hook}`, r.memo && `- 연출 메모: ${r.memo.split('\n').join(' / ')}`].filter(Boolean).join('\n');
+  const later = list.map((x, i) => [i + 1, x]).filter(([n, x]) => n > from && (x.plot || x.summary)).map(([n, x]) => `### ${n}${x.title ? ' · ' + x.title : ''}${x.summary ? ' — ' + x.summary : ''}${x.plot ? '\n  ' + x.plot.split('\n').join('\n  ') : ''}`).join('\n');
+  return ['너는 웹툰 편집자다. 작가가 한 화의 줄거리·연출을 고쳤다. 뒤 화들의 줄거리가 고친 내용과 어긋나면 맞춰 고칠 줄거리를 제안한다.', ...PLOT_FORM, '이유: (왜 고치는지 한 줄)',
+    '- 고칠 필요가 있는 화만 답한다. 맞는 화는 빼고, 고칠 화가 없으면 "없음" 한 줄만.', '- 작가가 고친 화 자체는 바꾸지 않는다. 바꿀 곳 말고는 원래 줄거리를 살린다.', ansLang(),
+    '', `## 고친 화\n${changed}`, '', `## 뒤 화들\n${later}`].join('\n');
+}
+// 답 읽기: "## 3" (또는 "3화", "Ep 3") 머리 다음 들여 쓴 줄 = 줄거리, "이유:" = 설명
+function parsePlots(text) {
+  const out = new Map(); let cur = null, m;
+  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    if ((m = /^\s*#{0,4}\s*(?:ep(?:isode)?\.?\s*)?(\d{1,4})\s*(?:화|\.|:)?(?:\s*[·\-—].*)?$/i.exec(line)) && !/^\s{2,}/.test(raw)) { cur = { plot: [], note: '' }; out.set(+m[1], cur); continue; }
+    if (!cur) continue;
+    if ((m = /^\s*[-*]?\s*(이유|reason|why)\s*[:：]\s*(.*)$/i.exec(line))) { cur.note = m[2].trim(); continue; }
+    const s = line.replace(/^\s*[-*]\s+/, '').trim();
+    if (s && !/^(줄거리|plot)\s*[:：]?$/i.test(s)) cur.plot.push(s.replace(/^(줄거리|plot)\s*[:：]\s*/i, ''));
+  }
+  for (const [k, v] of out) { if (!v.plot.length) out.delete(k); else v.plot = v.plot.join('\n'); }
+  return out;
+}
+function batchFrom(kind, map) {
+  const list = NadoMaster.parse(outlineText).parts.flatMap(p => p.eps);
+  const items = [...map].filter(([n]) => list[n - 1]).map(([order, v]) => ({ order, plot: v.plot, note: v.note, old: list[order - 1].plot || '', on: true }));
+  return items.length ? { kind, items } : null;
+}
+const emptyPlotEps = () => NadoMaster.parse(outlineText).parts.flatMap(p => p.eps).map((x, i) => [i + 1, x]).filter(([, x]) => !x.plot).map(([n]) => n);
+// 빈 화 줄거리 채우기: orders 를 10화씩 나눠 묻는다 (진행 채움은 누른 버튼에)
+async function dirFillPlots(orders, b, st) {
+  if (!orders.length) { toast(t('dir.fill.none')); return; }
+  if (!setting.synopsis.trim() && !outlineText.trim()) { showProblem(t('prob.dir'), { why: t('toast.needSynopsis') }); return; }
+  const all = new Map();
+  for (let i = 0; i < orders.length; i += 10) {
+    const text = await claudeOrPaste(dirFillPrompt(orders.slice(i, i + 10)), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
+    if (text == null) { if (!all.size) return; break; }
+    for (const [k, v] of parsePlots(text)) if (orders.includes(k)) all.set(k, v);
+  }
+  const bt = batchFrom('fill', all);
+  if (!bt) { showProblem(t('prob.dir'), { why: t('dir.prop.bad') }); return; }
+  dirBatch = bt; renderDir();
+}
+async function dirReflect(b, st) {
+  const text = await claudeOrPaste(dirReflectPrompt(dirEp), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
+  if (text == null) return;
+  const map = parsePlots(text); for (const k of [...map.keys()]) if (k <= dirEp) map.delete(k);
+  const bt = batchFrom('reflect', map);
+  if (!bt) { if (/^\s*(없음|none)[\s.]*$/i.test(text)) toast(t('dir.reflect.none')); else showProblem(t('prob.dir'), { why: t('dir.prop.bad') }); return; }
+  dirBatch = bt; renderDir();
+}
+function applyBatch() {
+  const on = dirBatch.items.filter(x => x.on);
+  const m = NadoMaster.parse(outlineText), list = m.parts.flatMap(p => p.eps);
+  for (const x of on) if (list[x.order - 1]) list[x.order - 1].plot = x.plot;
+  m.title = doc.title || m.title;
+  outlineText = stripFrontMatter(NadoMaster.serialize(m, { lang: prefs.lang }));
+  touch(); renderRail();
+  dirBatch = null; renderDir(); toast(t('dir.batch.applied', { n: on.length }));
+}
+function batchView() {
+  if (!dirBatch) return null;
+  const w = W();
+  const rows = dirBatch.items.map(x => {
+    const cb = el('input', { type: 'checkbox', 'data-tip': t('tip.dir.batchPick') }); cb.checked = x.on; cb.addEventListener('change', () => { x.on = cb.checked; });
+    return el('label', { class: 'dir-batch-row' }, cb, el('span', {}, el('b', {}, w.ep(x.order)),
+      ...(x.old ? [el('div', { class: 'old' }, x.old)] : []), el('div', { class: 'new' }, x.plot), ...(x.note ? [el('small', {}, '💬 ' + x.note)] : [])));
+  });
+  return el('div', { class: 'dir-prop dir-batch' }, el('b', {}, t(dirBatch.kind === 'fill' ? 'dir.batch.fill' : 'dir.batch.reflect')), ...rows,
+    el('div', { class: 'syn-actions' }, btn(t('btn.dirApplyPicked'), t('tip.dirApplyPicked'), applyBatch, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirBatch = null; renderDir(); }, 'small')));
+}
+// Claude 없이 대본 틀: 줄거리 한 줄 = 씬 하나 (없으면 장르 구조), 컷 수만큼 빈 컷, 첫 컷 연출 의도 = 연출 메모, 마지막 컷 = 끝 훅
+async function dirSkeleton(e) {
+  if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
+  const r = rawEp(e.order) || {}, n = Math.min(200, Math.max(1, r.cuts || synCuts()));
+  const lines = String(r.plot || '').split('\n').map(s => s.trim()).filter(Boolean);
+  let scenes;
+  if (lines.length) {
+    const k = Math.min(lines.length, n), per = Math.floor(n / k), rest = n % k;
+    scenes = lines.slice(0, k).map((l, i) => ({ heading: l.slice(0, 80), cuts: Array.from({ length: per + (i < rest ? 1 : 0) }, newCut) }));
+  } else scenes = buildSkeleton(chosenStructure(), synGenres, n);
+  const first = scenes[0].cuts[0], lastS = scenes[scenes.length - 1], last = lastS.cuts[lastS.cuts.length - 1];
+  const memo = [r.devices?.length && `${t('dir.devices')}: ${r.devices.join(', ')}`, r.memo].filter(Boolean).join('\n');
+  if (memo && !first.intent) first.intent = memo;
+  if (r.hook || r.hookStyle) last.intent = [last === first ? last.intent : '', `${t('dir.hook')}: ${[r.hook, r.hookStyle && `(${r.hookStyle})`].filter(Boolean).join(' ')}`].filter(Boolean).join('\n');
+  doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(e.order), scenes };
+  fileName = ''; render(); touch(); showTab('conti');
+  toast(t('dir.skel.made', { ep: W().ep(e.order), ...docStats(doc) }));
 }
 // 목차의 다른 화 열기 (작품 폴더가 열려 있을 때). 아직 파일이 없는 화는 시놉시스 탭에서 펼친다
 async function openEp(e) {
@@ -4340,7 +4612,8 @@ async function regenImage(ref, fix) {
   const base = basePrompt(ref), prompt = fix ? `${base}\nRevise the attached reference image: ${fb}. Keep everything else the same.` : base;
   const refs = [];
   if (fix) { const b = await imgBlob(r.img); if (b && /^image\/(png|jpeg|webp)$/.test(b.type)) refs.push({ type: b.type, data: await blobB64(b) }); }
-  if (!(await ask(t(fix ? 'regen.confirmFix' : 'regen.confirm', { c: imgCost(), left: nado.credits ?? '-' })))) return;
+  const risk = riskNote(prompt, ref.kind === 'char' ? ref.ch?.look : '');
+  if (!(await ask([t(fix ? 'regen.confirmFix' : 'regen.confirm', { c: imgCost(), left: nado.credits ?? '-' }), risk].filter(Boolean).join('\n\n')))) return;
   const owner = fbOwner(ref), pr = aiProgress(null, { kind: 'image', key: aiKey(owner, 'img'), tab: ref.kind === 'char' ? 'chars' : 'conti' });
   try {
     const img = await nadoImage(prompt, refs);
@@ -4351,10 +4624,19 @@ async function regenImage(ref, fix) {
     prevFocus.i = prevFocus.items.length - 1; setPrevTab('view');
   } catch (e) {
     pr.fail();
-    showProblem(what, { code: e?.code || 'other', why: e?.code === 'not_ready' ? t('charImg.notReady') : aiErrMsg(e?.code), retry: PROB_RETRY.includes(e?.code || 'other') ? () => regenImage(ref, fix) : null });
+    const refused = e?.code === 'refused' || e?.code === 'rejected_policy';
+    const acts = refused ? [...(fix ? [{ label: t('btn.regenNoRef'), tip: t('tip.regenNoRef'), fn: () => regenImage(ref, false) }] : []), ref.kind === 'char' ? lookAct(ref.ch) : sceneAct(ref)] : [];
+    showProblem(what, { code: e?.code || 'other', info: e?.info, kind: 'image', acts, note: refused && fix && refs.length ? t('refuse.refImg') : '', why: e?.code === 'not_ready' ? t('charImg.notReady') : aiErrMsg(e?.code), retry: PROB_RETRY.includes(e?.code || 'other') ? () => regenImage(ref, fix) : null });
     if (e?.code === 'no_auth') nadoLogout(true);
   }
 }
+// 거절 뒤 다음 길: 외모 글 고치기 · 장면 글 고치기
+function lookAct(ch) { return { label: t('btn.editLook'), tip: t('tip.editLook'), fn: () => { showTab('chars'); const i = setting.characters.indexOf(ch); setTimeout(() => { const ta = document.querySelectorAll('#s-chars .char')[i]?.querySelector('textarea.box-ta'); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); } }, 30); } }; }
+function sceneAct(ref) { return { label: t('btn.editScene'), tip: t('tip.editScene'), fn: () => { showTab('conti'); if (ref.si != null) selectCut(ref.si, ref.ci); } }; }
+// 보내기 전 미리 알림: 미성년으로 보이는 인물 + 욕설·성적 표현이면 막힐 수 있다고 알려 준다
+const RISK_MINOR = /10대|십대|고등학생|중학생|초등학생|미성년|소년|소녀|teen|high ?school|middle ?school|(^|[^0-9])1[0-7] ?(살|세)/i;
+const RISK_WORD = /욕설|욕 ?문구|씨발|시발|좆|개새|fuck|f\*ck|fxck|shit|bitch|섹시|노출|야한|가슴골|속옷|란제리|비키니|nude|naked|sexy|lingerie|bikini/i;
+function riskNote(...texts) { const x = texts.filter(Boolean).join('\n'); return RISK_MINOR.test(x) && RISK_WORD.test(x) ? t('refuse.risk') : ''; }
 function useImage(ref) {
   const r = ref.arr[ref.j]; if (!r) return;
   if (ref.kind === 'char') { ref.arr.splice(ref.j, 1); ref.arr.unshift(r); renderSetting(); renderSynChars(); toast(t('use.char', { name: ref.ch.name || t('noname') })); }
@@ -5742,7 +6024,7 @@ async function nadoFetch(path, { method = 'GET', body, signal } = {}) {
     r = await fetch(nado.api.replace(/\/+$/, '') + path, { method, signal, headers: { 'content-type': 'application/json', ...(nado.token ? { authorization: 'Bearer ' + nado.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
   } catch (e) { if (e?.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'network' }; }
   let j = {}; try { j = await r.json(); } catch { }
-  if (!r.ok) throw { code: j.error || 'ai_failed', message: j.message };
+  if (!r.ok) throw { code: j.error || 'ai_failed', message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) };
   return j;
 }
 async function blobB64(blob) { const u = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(x); }
@@ -6542,7 +6824,7 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
     if (e?.code === 'cancelled') pr?.cancel(); else pr?.fail();
     if (e?.text && e.code !== 'refused') onText?.(e.text);
     show(aiErrMsg(e?.code));
-    if (!quiet) showProblem(t('prob.claude'), { code: e?.code || 'other' });
+    if (!quiet) showProblem(t('prob.claude'), { code: e?.code || 'other', info: e?.info, kind: 'text' });
     if (AI_OFF.includes(e?.code)) document.body.classList.remove('has-claude');
     if (viaNado && e?.code === 'no_auth') nadoLogout(true);
     if (sampleFn === deskSample && e?.code === 'login') { deskClaude = { connected: false }; sampleFn = null; document.body.classList.remove('has-claude'); }
@@ -6606,7 +6888,7 @@ async function makeVideo(cut, si, ci, status, b, noAsk) {
       if (typeof st.progress === 'number') pr?.set(st.progress > 1 ? st.progress / 100 : st.progress);
     }
     if (typeof st.credits === 'number') { nado.credits = st.credits; renderNado(); }
-    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed' };
+    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed', ...(st.why && typeof st.why === 'object' ? { info: st.why } : {}) };
     const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(st.assetId));
     const vid = imgFromBlob(blob.type.startsWith('video/') ? blob : new Blob([blob], { type: 'video/mp4' }));
     cut.results.push({ img: vid, role: t('video.role'), note: '' });
@@ -6618,7 +6900,7 @@ async function makeVideo(cut, si, ci, status, b, noAsk) {
     const c = e?.code; pr?.fail();
     const why = c === 'no_model' ? t('video.needPlan') : c === 'not_ready' ? t('video.notReady') : t('video.failed', { msg: aiErrMsg(c) });
     say(why);
-    if (!noAsk) showProblem(t('prob.video', { id }), { code: c || 'other', why, retry: PROB_RETRY.includes(c || 'other') ? () => makeVideo(cut, si, ci, status, b) : null });
+    if (!noAsk) showProblem(t('prob.video', { id }), { code: c || 'other', why, info: e?.info, kind: 'video', retry: PROB_RETRY.includes(c || 'other') ? () => makeVideo(cut, si, ci, status, b) : null });
     if (c === 'no_auth') nadoLogout(true);
   } finally { b.disabled = false; }
 }
@@ -6728,7 +7010,7 @@ async function makeCutImage(cut, si, ci, status, b) {
     pr.fail();
     const why = e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`;
     if (status) status.textContent = why;
-    showProblem(t('prob.cutImg', { id: cutId(si, ci) }), { code: e?.code || 'other', why, retry: PROB_RETRY.includes(e?.code || 'other') ? () => makeCutImage(cut, si, ci, status, b) : null });
+    showProblem(t('prob.cutImg', { id: cutId(si, ci) }), { code: e?.code || 'other', why, info: e?.info, kind: 'image', retry: PROB_RETRY.includes(e?.code || 'other') ? () => makeCutImage(cut, si, ci, status, b) : null });
     if (e?.code === 'no_auth') nadoLogout(true);
   } finally { if (b) b.disabled = false; }
 }
@@ -6761,7 +7043,7 @@ async function genAll(b) {
   } catch (e) {
     pr.fail();
     const msg = e?.code === 'not_ready' ? t('charImg.notReady') : aiErrMsg(e?.code);
-    showProblem(t('prob.genAll'), { code: e?.code || 'other', why: t('gen.stopped', { msg }), retry: PROB_RETRY.includes(e?.code || 'other') ? () => genAll(b) : null });
+    showProblem(t('prob.genAll'), { code: e?.code || 'other', why: t('gen.stopped', { msg }), info: e?.info, kind: 'image', retry: PROB_RETRY.includes(e?.code || 'other') ? () => genAll(b) : null });
     if (e?.code === 'no_auth') nadoLogout(true);
   } finally { b.disabled = false; }
 }
@@ -7470,6 +7752,7 @@ let curTab = 'conti';
 function showTab(name) {
   if (!TABS.includes(name)) name = 'conti';
   const was = curTab; curTab = name;
+  if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
   document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $('#pane-conti').hidden = name !== 'conti';
@@ -7508,13 +7791,221 @@ const wide = () => innerWidth > 1000;
 setPane('rail', wide() && prefs.rail !== false, false); setPane('prev', wide() && prefs.prev !== false, false);
 $('#v-rail').onclick = () => setPane('rail', !paneOn('rail'));
 $('#v-prev').onclick = () => setPane('prev', !paneOn('prev'));
+/* ================= 인쇄·PDF로 저장 (파일 → 인쇄·PDF로 저장…) =================
+  같은 .ndc 를 모양만 바꿔 A4로: 드라마 대본 · 영화 시나리오 · 콘티 표(A4 가로, 그림 포함). 늘 흰 종이에 검은 글씨.
+  옮기는 규칙(NDC-SPEC '인쇄'): 씬 머리 = S#번호. 씬 이름, 장면 칸 = 지문, 연출 의도 = 지문 아래 괄호 줄(끌 수 있음),
+  대사 = 이름·대사 (효과음 → (E), 나레이션 → (N), 속마음 → (V.O.), 화면 밖 → (O.S.), 전화 → (F)) */
+const PRINT_KINDS = [['vo', /속마음|생각|독백|thought|inner/i], ['os', /화면\s*밖|off/i], ['f', /전화|phone/i], ['shout', /외침|고함|shout|yell/i], ['whisper', /속삭임|whisper/i]];
+const PK_MARK = { vo: 'V.O.', os: 'O.S.', f: 'F' };
+// 대사 한 줄 → { type: 'say'|'sfx'|'narr', who, mark, paren, text }
+function printLine(line) {
+  const m = /^\s*([^:：]{1,30}?)\s*[:：]\s*(.*)$/.exec(line);
+  if (!m) return { type: 'narr', text: line.trim() };
+  const [, head, text] = m;
+  if (/^(효과음|sfx|sound)$/i.test(head)) return { type: 'sfx', text };
+  if (/^(나레이션|내레이션|narration|narrator)$/i.test(head)) return { type: 'narr', text };
+  const k = /^(.*?)\s*[(（]\s*([^)）]*)\s*[)）]$/.exec(head), who = (k ? k[1] : head).trim();
+  const tags = k ? k[2].split(/\s*[,，]\s*/) : [];
+  let mark = '', paren = '';
+  for (const tg of tags) { const kind = PRINT_KINDS.find(([, re]) => re.test(tg))?.[0]; if (PK_MARK[kind]) mark = PK_MARK[kind]; else if (kind) paren = tg; } // 그 밖(변신 모습 이름)은 인쇄하지 않는다
+  return { type: 'say', who, mark, paren, text };
+}
+const hx = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const paras = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+// 영화 씬 머리: '교실 (낮)' → '실내. 교실 - 낮' (장소 말로 실내·실외를 짐작, 모르면 뺌)
+const INT_RE = /방|룸|교실|집|안|실내|사무실|병원|카페|식당|복도|거실|부엌|차 안|교무실|강당|화장실|room|class|house|office|hospital|cafe|inside|hall|kitchen/i;
+const EXT_RE = /옥상|거리|길|공원|운동장|밖|실외|마당|바다|산|숲|역|골목|정문|다리|street|road|park|outside|roof|yard|beach|forest|alley/i;
+// 씬 이름 → 장소·때: '교실 (낮)' 또는 규격 꼴 '원룸 · 새벽 2시'(마지막 조각이 때)
+function placeTime(h) {
+  const m = /^(.*?)\s*[(（]\s*([^)）]+)\s*[)）]\s*$/.exec(h || '');
+  if (m) return { place: m[1].trim(), time: m[2].trim() };
+  const p = String(h || '').split(/\s+[·•]\s+/).map(x => x.trim()).filter(Boolean);
+  return p.length > 1 ? { place: p.slice(0, -1).join(' · '), time: p[p.length - 1] } : { place: String(h || '').trim(), time: '' };
+}
+const dramaHead = h => { const { place, time } = placeTime(h); return place + (time ? ` (${time})` : ''); };
+function filmHead(h, en) {
+  const { place, time } = placeTime(h);
+  const io = /^(실내|실외|int|ext)\b/i.test(place) ? '' : INT_RE.test(place) ? (en ? 'INT.' : '실내.') : EXT_RE.test(place) ? (en ? 'EXT.' : '실외.') : '';
+  return [io, place].filter(Boolean).join(' ') + (time ? ` - ${time}` : '');
+}
+const PRINT_CSS = `*{box-sizing:border-box}html,body{background:#fff;color:#000;margin:0}
+body{font:11pt/1.7 "Batang","바탕","Noto Serif KR","AppleMyungjo",serif}
+.cover{height:240mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page}
+body.land .cover{height:150mm}.cover h1{font-size:30pt;margin:0 0 10mm}.cover .eps{font-size:16pt}.cover .by{margin-top:30mm;font-size:13pt}
+.ep{break-before:page}.ep:first-of-type{break-before:auto}.ep-h{font-size:14pt;text-align:center;margin:0 0 8mm}
+.sc{margin-bottom:7mm}.sh{font-weight:700;margin:0 0 3mm}
+.act{margin:0 0 2mm}.dir{margin:0 0 2mm;color:#333;font-size:10pt}
+.dl{display:grid;grid-template-columns:7.5em 1fr;gap:0 1em;margin:0 0 1.5mm;break-inside:avoid}.dl .who{font-weight:700}
+.film .sh{text-transform:uppercase}
+.film .dl{display:block;margin:0 0 3mm}.film .who{display:block;margin-left:40%;font-weight:700}.film .par{display:block;margin-left:32%;font-size:10pt}.film .txt{display:block;margin:0 20% 0 22%}
+.film .sfx{margin:0 0 2mm}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font:9pt/1.5 "Malgun Gothic","맑은 고딕",sans-serif}
+th,td{border:1px solid #000;padding:4px 5px;vertical-align:top;word-break:break-word}thead{display:table-header-group}tr{break-inside:avoid}
+th{background:#eee}td.cut{text-align:center}td img{max-width:100%;max-height:52mm;display:block;margin:2px auto}
+.sc-row td{background:#f3f3f3;font-weight:700}.pre{white-space:pre-line}
+@media screen{body{padding:12mm;max-width:210mm;margin:0 auto}body.land{max-width:297mm}.cover{height:auto;min-height:150mm;border-bottom:1px dashed #999;margin-bottom:10mm}.ep{border-top:1px dashed #999;padding-top:8mm;margin-top:8mm}}`;
+// 문서 하나: eps = [{ doc, label }], fmt = 'drama'|'film'|'conti', opt = { intent, title, author, imgs: Map(img→url) }
+function printHtml(eps, fmt, opt = {}) {
+  const en = prefs.lang === 'en', T = k => t('print.' + k), land = fmt === 'conti';
+  const title = opt.title || W().untitled, range = eps.map(e => e.label).join(', ');
+  const head = `${title} · ${eps.length > 1 ? eps[0].label + ' ~ ' + eps[eps.length - 1].label : eps[0]?.label || ''}`;
+  const page = `@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:18mm 16mm 16mm;@top-left{content:"${head.replace(/"/g, "'")}";font-size:8pt;color:#555}@bottom-center{content:counter(page) " / " counter(pages);font-size:8pt}}@page:first{@top-left{content:none}@bottom-center{content:none}}`;
+  const img = i => { const u = i && opt.imgs?.get(i); return u ? `<img src="${hx(u)}" alt="">` : ''; };
+  const body = eps.map(({ doc: d, label }) => {
+    let n = 0;
+    if (fmt === 'conti') {
+      const rows = d.scenes.map((s, si) => `<tr class="sc-row"><td colspan="5">S#${si + 1}. ${hx(s.heading || T('scene') + ' ' + (si + 1))}</td></tr>` + s.cuts.map((c, ci) => {
+        const pic = c.results?.length ? (c.results.find(r => /채택|adopted|chosen|final/i.test(r.role || '')) || c.results[c.results.length - 1]).img : c.sketch;
+        const refs = (c.refs || []).map(r => r.kind === 'image' ? img(r.img) + (r.role ? `<div>${hx(r.role)}</div>` : '') : `<div>${hx(r.role ? r.role + ': ' : '')}${hx(r.note || r.href)}</div>`).join('');
+        return `<tr><td class="cut">#${cutId(si, ci)}${img(pic)}</td><td class="pre">${hx(c.scene)}</td><td class="pre">${hx(c.intent)}</td><td class="pre">${hx(c.dialogue)}</td><td>${refs}</td></tr>`;
+      }).join('')).join('');
+      return `<section class="ep"><h2 class="ep-h">${hx(label)}</h2><table><colgroup><col style="width:16%"><col><col><col><col style="width:17%"></colgroup><thead><tr>${['cut', 'scene', 'intent', 'dialogue', 'refs'].map(k => `<th>${hx(T('th.' + k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></section>`;
+    }
+    const scs = d.scenes.map((s, si) => {
+      const h = s.heading || T('scene') + ' ' + (si + 1);
+      const out = [`<p class="sh">S#${si + 1}. ${hx(fmt === 'film' ? filmHead(h, en) : dramaHead(h))}</p>`];
+      for (const c of s.cuts) {
+        for (const p of paras(c.scene)) out.push(`<p class="act">${hx(p)}</p>`);
+        if (opt.intent !== false) for (const p of paras(c.intent)) out.push(`<p class="dir">(${hx(p)})</p>`);
+        for (const l of paras(c.dialogue)) {
+          const x = printLine(l);
+          if (fmt === 'film') {
+            if (x.type === 'sfx') { out.push(`<p class="sfx">${hx(T('sfx'))}: ${hx(x.text)}</p>`); continue; }
+            const who = x.type === 'narr' ? `${T('narr')} (V.O.)` : `${x.who}${x.mark ? ` (${x.mark})` : ''}`;
+            out.push(`<div class="dl"><span class="who">${hx(who)}</span>${x.paren ? `<span class="par">(${hx(x.paren)})</span>` : ''}<span class="txt">${hx(x.text)}</span></div>`);
+          } else {
+            const who = x.type === 'sfx' ? '(E)' : x.type === 'narr' ? '(N)' : `${x.who}${x.mark ? ` (${x.mark})` : ''}`;
+            out.push(`<div class="dl"><span class="who">${hx(who)}</span><span class="txt">${x.paren ? `(${hx(x.paren)}) ` : ''}${hx(x.text)}</span></div>`);
+          }
+        }
+      }
+      return `<div class="sc">${out.join('')}</div>`;
+    }).join('');
+    return `<section class="ep"><h2 class="ep-h">${hx(label)}</h2>${scs}</section>`;
+  }).join('');
+  const cover = `<div class="cover"><h1>${hx(title)}</h1><div class="eps">${hx(range)}</div>${opt.author ? `<div class="by">${hx(T('by'))} ${hx(opt.author)}</div>` : ''}<div class="eps" style="margin-top:6mm;font-size:11pt">${hx(T('fmt.' + fmt))}</div></div>`;
+  return `<!doctype html><html lang="${en ? 'en' : 'ko'}"><head><meta charset="utf-8"><title>${hx(head)}</title><style>${page}${PRINT_CSS}</style></head><body class="${fmt}${land ? ' land' : ''}">${cover}${body}</body></html>`;
+}
+// 인쇄할 화들: 지금 화는 편집 중인 글(저장 안 한 것 포함), 다른 화는 폴더에서
+function printEpList() {
+  const names = dir ? [...folderFiles] : [];
+  if (!names.includes(fileName)) names.unshift(fileName || '');
+  return names;
+}
+function epLabelOf(d) {
+  const no = d.episode || '1', me = masterEpisode(no);
+  return `${W().ep(no)}${me?.title ? ' · ' + me.title : ''}`;
+}
+async function printDocs(names) {
+  const out = [];
+  for (const n of names) {
+    if (n === (fileName || '')) { out.push({ doc, label: epLabelOf(doc), cur: true }); continue; }
+    try { const d = parseNdc(await (await getFile(dir, n)).text()); out.push({ doc: d, label: epLabelOf(d) }); } catch { }
+  }
+  return out;
+}
+// (다른 창·다른 판의 Blob 도 되게 arrayBuffer 로 읽는다)
+async function toDataUrl(b) {
+  try { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return `data:${b.type || 'application/octet-stream'};base64,${btoa(s)}`; } catch { return ''; }
+}
+// 콘티 표의 그림을 data: 주소로 (PDF 창·인쇄 창이 따로 읽을 수 있게)
+async function printImages(eps) {
+  const map = new Map(), want = [];
+  for (const { doc: d } of eps) for (const s of d.scenes) for (const c of s.cuts) {
+    const pic = c.results?.length ? (c.results.find(r => /채택|adopted|chosen|final/i.test(r.role || '')) || c.results[c.results.length - 1]).img : c.sketch;
+    if (pic) want.push(pic); for (const r of c.refs || []) if (r.kind === 'image') want.push(r.img);
+  }
+  for (const i of want) {
+    if (!i || map.has(i)) continue;
+    if (/^https?:/i.test(i.path || '')) { map.set(i, i.path); continue; }
+    let b = i.file || i.blob || null;
+    if (!b && dir && i.path) { try { b = await getFile(dir, decodeURI(i.path)); } catch { } }
+    if (b) map.set(i, await toDataUrl(b));
+  }
+  return map;
+}
+let printCur = { fmt: 'drama', intent: true, names: [], html: '' };
+async function openPrint() {
+  const dlg = $('#print-dlg');
+  const names = printEpList(), master = (() => { try { return NadoMaster.episodes(masterModel()); } catch { return []; } })();
+  printCur.names = [fileName || ''];
+  const list = $('#print-eps');
+  list.replaceChildren(...names.map(n => {
+    const cb = el('input', { type: 'checkbox', value: n, 'data-tip': t('tip.print.ep') }); cb.checked = n === (fileName || '');
+    cb.addEventListener('change', () => { printCur.names = [...list.querySelectorAll('input:checked')].map(x => x.value); renderPrint(); });
+    const me = master.find(e => e.file && e.file === n);
+    return el('label', { class: 'print-ep', 'data-tip': t('tip.print.ep') }, cb, ' ', n === (fileName || '') ? epLabelOf(doc) + ' ' + t('print.cur') : me ? `${W().ep(me.order)}${me.title ? ' · ' + me.title : ''}` : n.replace(FILE_RE, ''));
+  }));
+  $('#print-all').hidden = names.length < 2;
+  for (const r of document.querySelectorAll('input[name="print-fmt"]')) r.checked = r.value === printCur.fmt;
+  $('#print-intent').checked = printCur.intent;
+  if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+  try { $('#print-h').focus(); } catch { } hideTip();
+  await renderPrint();
+}
+async function renderPrint() {
+  const names = printCur.names.length ? printCur.names : [fileName || ''];
+  const eps = (await printDocs(names)).sort((a, b) => (parseFloat(a.doc.episode) || 0) - (parseFloat(b.doc.episode) || 0));
+  const imgs = printCur.fmt === 'conti' ? await printImages(eps) : null;
+  printCur.html = printHtml(eps, printCur.fmt, { intent: printCur.intent, title: doc.title || setting.title, author: doc.author, imgs });
+  printCur.title = `${doc.title || W().untitled}_${eps.map(e => W().epFile(e.doc.episode || 1)).join('-')}`;
+  $('#print-frame').srcdoc = printCur.html;
+  $('#print-intent').disabled = printCur.fmt === 'conti';
+}
+async function doPrint(pdf) {
+  if (pdf && window.nadoDesktop?.printPdf) {
+    try { const saved = await window.nadoDesktop.printPdf({ html: printCur.html, name: safeFile(printCur.title), landscape: printCur.fmt === 'conti', header: printCur.title.replace(/_/g, ' · ') }); if (saved) toast(t('print.saved', { name: saved })); }
+    catch (e) { showProblem(t('print.fail'), { why: e?.message || String(e) }); }
+    return;
+  }
+  if (window.nadoTablet?.print) { try { await window.nadoTablet.print(printCur.html, safeFile(printCur.title)); } catch (e) { showProblem(t('print.fail'), { why: e?.message || String(e) }); } return; }
+  // 웹판: 브라우저 인쇄 창 (PDF는 인쇄 창의 대상에서 'PDF로 저장')
+  if (pdf) toast(t('print.pdfHint'));
+  try { const fw = $('#print-frame').contentWindow; fw.focus(); fw.print(); } catch (e) { showProblem(t('print.fail'), { why: e?.message || String(e) }); }
+}
+$('#f-print').onclick = openPrint;
+for (const r of document.querySelectorAll('input[name="print-fmt"]')) r.addEventListener('change', () => { if (r.checked) { printCur.fmt = r.value; renderPrint(); } });
+$('#print-intent').addEventListener('change', e => { printCur.intent = e.target.checked; renderPrint(); });
+$('#print-all').onclick = () => { const cbs = [...$('#print-eps').querySelectorAll('input')], on = !cbs.every(x => x.checked); cbs.forEach(x => { x.checked = on || x.value === (fileName || ''); }); printCur.names = cbs.filter(x => x.checked).map(x => x.value); renderPrint(); };
+$('#print-go').onclick = () => doPrint(false);
+$('#print-pdf').onclick = () => doPrint(true);
+$('#print-close').onclick = () => $('#print-dlg').close();
+/* ================= 웹툰뷰어로 보기: viewer.html 을 창 안에 띄우고 지금 연 작품을 넘긴다 ================= */
+// 폴더가 있으면 폴더째(그림·다른 화 포함), 저장 안 한 이 화는 지금 글로. 폴더가 없으면 이 화와 불러온 그림만
+let wvOrig = null;
+async function openWebtoonViewer() {
+  if (window.claude) return; // 아티팩트에는 뷰어 파일이 없다
+  const dlg = $('#wv-dlg'), fr = $('#wv-frame');
+  const name = fileName || (safeFile(doc.title || W().untitled) + '.ndc');
+  if (!fileName && !doc.scenes.some(s => s.cuts.length)) return showProblem(t('wv.noWork'));
+  await new Promise(res => { fr.onload = res; fr.src = 'viewer.html?embed=1'; if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } } try { $('#wv-h').focus(); } catch { } hideTip(); });
+  const vw = fr.contentWindow;
+  if (!vw?.nadoViewerOpen) return showProblem(t('wv.fail'));
+  let map;
+  if (dir) map = await vw.readDir(dir); else { map = new Map(); for (const [img] of allImgs()) if (img.file && img.path && !/^https?:/i.test(img.path)) map.set(decodeURI(img.path), img.file); }
+  map.set(name, new Blob([serialize()], { type: 'text/plain' }));
+  if (!(await vw.nadoViewerOpen(map, dir, name))) return;
+  wvOrig = vw.nadoViewerWork().eps.map(e => e.orig);
+}
+async function closeWebtoonViewer() {
+  const dlg = $('#wv-dlg'), vw = $('#wv-frame').contentWindow;
+  const w = vw?.nadoViewerWork?.();
+  if (w && vw.nadoViewerDirty() && !(await ask(t('wv.dirtyClose')))) return;
+  const saved = !!(w && wvOrig && w.eps.some((e, i) => e.orig !== wvOrig[i]));
+  dlg.close(); $('#wv-frame').src = 'about:blank'; wvOrig = null;
+  // 뷰어에서 저장했으면 이 화를 다시 읽는다 (편집기에 저장 안 한 고침이 있으면 그대로 두고 알림)
+  if (saved && dir) { if (!dirty) await openDirHandle(dir, fileName); else toast(t('wv.savedThere')); }
+}
+$('#v-webtoon').onclick = openWebtoonViewer;
+$('#wv-dlg').addEventListener('cancel', e => { e.preventDefault(); closeWebtoonViewer(); });
+if (window.claude) $('#v-webtoon').hidden = true;
 $('#prev-close').onclick = () => { setPrevMax(false); setPane('prev', false); };
 // 최대화: Claude 앱처럼 오른쪽 창이 가운데를 덮고 전체로. 다시 누르면 돌아옴
 function setPrevMax(on) { document.body.classList.toggle('prev-max', on); $('#prev-max').setAttribute('aria-pressed', String(on)); if (on && !paneOn('prev')) setPane('prev', true, false); }
 $('#prev-max').onclick = () => setPrevMax(!document.body.classList.contains('prev-max'));
 $('#prev-h').onclick = () => setPrevTab('view');
 $('#prop-h').onclick = () => setPrevTab('prop');
-function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? 140 : 220, px))); document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
+function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? (isTouch() ? 260 : 140) : 220, px))); document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
 if (prefs.wRail) setW('l', prefs.wRail); if (prefs.wPrev) setW('r', prefs.wPrev);
 for (const [k, id] of [['l', '#split-l'], ['r', '#split-r']]) {
   const sp = $(id), pane = $(k === 'l' ? '#rail' : '#preview');
@@ -7594,20 +8085,55 @@ async function renderAppMenu() {
 }
 renderAppMenu();
 try { window.nadoDesktop?.onMenu?.(renderAppMenu); } catch { }
-function fitTop() { document.documentElement.style.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); }
+function fitTop() { const r = document.documentElement.style; r.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); const m = $('#pane-conti .meta'); if (m?.offsetHeight) r.setProperty('--meta-h', m.offsetHeight + 'px'); }
 addEventListener('resize', fitTop); fitTop();
 showTab('conti');
 
 // Claude에게 묻기: 질문과 관련된 나도보드 기능 설명만 함께 보낸다 (철칙 3)
 let askcLast = '';
+// 사용법 자료: 화면의 모든 말풍선(data-tip)을 "어디 > 이름: 설명"으로. 기능이 늘면 저절로 따라간다
+function helpPath(x) {
+  const p = [], mb = x.closest('.tb-menu');
+  if (mb && !x.classList.contains('mb')) p.push(t('help.menu', { m: mb.querySelector('.mb')?.textContent.trim() }));
+  const dlg = x.closest('dialog');
+  if (dlg) p.push(dlg.id === 'prefs' ? t('help.prefs') : t('help.dlg', { d: oneLine(dlg.querySelector('h2,h3')?.textContent || '') }));
+  const pane = !dlg && x.closest('.pane[id^="pane-"], #setting'); if (pane) { const tb = $(`#tab-${pane.id === 'setting' ? 'setting' : pane.id.slice(5)}`); if (tb) p.push(t('help.tab', { t: tb.textContent.trim() })); }
+  if (!mb && !dlg && !pane && x.closest('header.bar, .tb-right')) p.push(t('help.top'));
+  if (x.closest('#rail')) p.push(t('help.rail')); if (x.closest('#preview')) p.push(t('help.prev'));
+  return p.join(' > ');
+}
+function helpIndex() {
+  const out = [], seen = new Set();
+  for (const x of document.querySelectorAll('[data-tip]')) {
+    const tip = x.dataset.tip; if (!tip || seen.has(tip)) continue; seen.add(tip);
+    const [name, ...rest] = tip.split('\n'), path = helpPath(x);
+    out.push({ text: `${path ? path + ' > ' : ''}[${name}]${rest.length ? ': ' + rest.join(' ') : ''}`, low: (path + ' ' + tip).toLowerCase() });
+  }
+  return out;
+}
+// 자주 묻는 것 (말풍선만으로는 모자란 것). re: 질문에 이 말이 있으면 붙인다
+const HELP_FAQ = [{ key: 'help.faq.forms', re: /옷|의상|변신|모습|교복|복장|갈아입|outfit|cloth|costume|form/i }, { key: 'help.faq.theme', re: /테마|어둡|밝게|다크|라이트|색|theme|dark|light/i }];
+const USAGE_RE = /어떻게|방법|어디|버튼|메뉴|설정|바꾸|바꿔|바뀌|켜|끄|추가|하려면|하나요|되나요|안 ?돼|안 ?되|기능|사용법|쓰는 ?법|how|where|setting|change|menu|turn|enable|button/i;
+// 조사가 붙은 말(테마를·설정에서)도 찾게 끝 한두 글자를 떼어 본다
+// (영어는 그대로 3글자 이상, 흔한 말은 뺀다)
+const HELP_STOP = /^(the|how|can|what|where|and|you|for|with|this|that|does|want|make|어떻게|해줘|하려면|나도보드)$/;
+const helpWords = q => [...new Set(q.toLowerCase().split(/[\s,.?!·:()"'~\[\]]+/).filter(w => w.length >= 2 && !HELP_STOP.test(w))
+  .flatMap(w => /[가-힣]/.test(w) ? [w, w.length >= 3 ? w.slice(0, -1) : '', w.length >= 4 ? w.slice(0, -2) : ''] : [w.length >= 3 ? w : '']).filter(x => x.length >= 2 && !HELP_STOP.test(x)))];
+function helpFor(q) {
+  if (!USAGE_RE.test(q) && !HELP_FAQ.some(f => f.re.test(q))) return '';
+  const words = helpWords(q);
+  const hits = helpIndex().map(h => [h.text, words.filter(w => h.low.includes(w)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => '- ' + x[0]);
+  const menus = [...document.querySelectorAll('.tb-menu')].map(m => `${m.querySelector('.mb')?.textContent.trim()}: ${[...m.querySelectorAll('.dd [role=menuitem]')].filter(b => !b.hidden).map(b => b.textContent.trim()).filter(Boolean).join(', ')}`);
+  const faq = HELP_FAQ.filter(f => f.re.test(q)).map(f => t(f.key));
+  return ['## 나도보드 화면 (메뉴: 항목)', ...menus, t('help.top') + ': ' + [...document.querySelectorAll('.tb-right [data-tip]')].filter(b => !b.hidden).map(b => b.textContent.trim()).filter(Boolean).join(', '),
+    hits.length ? '## 관련 기능 (어디 > [이름]: 설명)\n' + hits.join('\n') : '', faq.length ? '## 자주 묻는 것\n' + faq.join('\n') : ''].filter(Boolean).join('\n');
+}
 function askcPrompt(q) {
-  const dict = I18N[prefs.lang] || I18N.ko;
-  const words = q.toLowerCase().split(/[\s,.?!·:()"'~]+/).filter(w => w.length >= 2);
-  const tips = Object.entries(dict).filter(([k, v]) => k.startsWith('tip.') && typeof v === 'string')
-    .map(([, v]) => [v, words.filter(w => v.toLowerCase().includes(w)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => '- ' + oneLine(x[0]));
-  return ['너는 나도보드(AI 웹툰·콘티 편집기) 도우미다. 사용법은 아래 기능 설명을 근거로 하고, 연출·아이디어·잡다한 질문에도 친절히 짧게 답한다. 버튼 이름은 [ ]로. ' + (prefs.lang === 'en' ? 'Answer in English.' : '한국어로 답한다.'),
+  const help = helpFor(q);
+  return ['너는 나도보드(AI 웹툰·콘티 편집기) 도우미다. 연출·아이디어·잡다한 질문에도 친절히 짧게 답한다. 버튼 이름은 [ ]로. ' + (prefs.lang === 'en' ? 'Answer in English.' : '한국어로 답한다.'),
+    help ? '- 사용법은 아래 나도보드 화면 자료만 근거로, 메뉴 경로(예: 오른쪽 위 [⚙️ 설정] > [화면 테마])를 정확히 알려 준다. 자료에 없는 메뉴·버튼을 지어내지 않고, 고객센터로 넘기지 않는다. 모르면 버튼에 마우스를 올리면 뜨는 말풍선을 보라고 한다.' : '',
     `- 지금 작품: ${doc.title || W().untitled} ${doc.episode || 1}화 · ${MEDIA[mediumKey()].name.ko} · 씬 ${doc.scenes.length}개`,
-    tips.length ? '## 관련 기능\n' + tips.join('\n') : '',
+    help,
     askcLast ? '## 앞 답 (요약)\n' + clip(oneLine(askcLast), 300) : '',
     '## 질문', q].filter(Boolean).join('\n');
 }

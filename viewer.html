@@ -179,6 +179,7 @@ body.autoing #toast{bottom:84px}
 header.bar{transition:transform .25s}
 body.auto-run header.bar{transform:translateY(-100%)}
 #b-auto[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+html.embed #b-open{display:none}
 </style>
 </head>
 <body>
@@ -752,6 +753,17 @@ async function openFiles(map) {
   toast(t('toast.opened', { title: work.title, n: eps.length }) + (missing ? ' · ' + t('toast.missing', { n: missing }) : ''));
   return true;
 }
+// 나도보드의 [웹툰뷰어로 보기]: 편집기가 작품(파일 지도·폴더)을 넘겨 연다. want 화를 먼저 보여 준다
+if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed"); // 나도보드 창 안: 열기 단추는 숨김 (작품은 편집기가 넘겨줌)
+window.nadoViewerOpen = async (map, dir, want) => {
+  if (!(await openFiles(map))) return false;
+  work.dir = dir || null;
+  const i = work.eps.findIndex(e => e.name === want);
+  if (i > 0) showEp(i);
+  return true;
+};
+window.nadoViewerWork = () => work;          // 편집기가 닫을 때 저장 여부를 본다
+window.nadoViewerDirty = () => dirtyEps().length > 0;
 // 모든 경로가 같은 맨 위 폴더 안에 있으면 그 폴더 이름을 떼어 낸다 (nadoboard.html의 stripTop과 같음)
 function stripTop(entries) {
   const firsts = new Set(entries.map(([p]) => p.split('/')[0]));

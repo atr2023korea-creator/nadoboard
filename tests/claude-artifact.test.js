@@ -89,7 +89,7 @@ setTimeout(async () => {
   // 컷마다 Claude로 프롬프트 쓰기 (콘티 그림 함께)
   w.__nb = new Blob(['x'], { type: 'image/png' });
   run(`doc.scenes[0].cuts[0].sketch = { blob: window.__nb, src:'blob:s', path:'', saved:false }; doc.scenes[0].cuts[0].open = true; render();`);
-  const aiBtn = [...w.document.querySelectorAll('tr.gen-row button')].find(b => b.textContent === 'Claude로 프롬프트 쓰기');
+  const aiBtn = [...w.document.querySelectorAll('tr.gen-row button')].find(b => b.textContent === 'AI(Claude)로 프롬프트 쓰기');
   ok(!!aiBtn && !!aiBtn.dataset.tip, '컷의 "Claude로 프롬프트 쓰기" 버튼과 말풍선');
   aiBtn.click(); await wait(80);
   const pc = calls[calls.length - 1];
@@ -114,7 +114,7 @@ setTimeout(async () => {
 
   // 영어
   run(`prefs.lang = 'en'; render(); renderSynDialog();`);
-  ok($('#b-ai-once').textContent === 'Make it with Claude' && [...w.document.querySelectorAll('tr.gen-row button')].some(b => b.textContent === 'Write prompt with Claude'), '영어판 버튼');
+  ok($('#b-ai-once').textContent === 'Make it with AI (Claude)' && [...w.document.querySelectorAll('tr.gen-row button')].some(b => b.textContent === 'AI prompt (Claude)'), '영어판 버튼');
   const ko = Object.keys(w.eval('I18N.ko')), en = Object.keys(w.eval('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !['picker-cancel', 'prefs-close'].includes(b.id));

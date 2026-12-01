@@ -18,7 +18,7 @@ w.addEventListener('error', e => errors.push(e.message));
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
 
   // 1. 메뉴: 그림·영상 만들기는 홈 메뉴에, 메뉴 항목은 아이콘·말풍선
-  ok($('#m-home #t-genall').textContent === '대본대로 그림' && $('#m-home #t-videoall').textContent === '영상 만들기', '홈 메뉴에 [🎨 대본대로 그림] [🎥 영상 만들기]');
+  ok($('#m-home #t-genall').textContent === 'AI 대본대로 그림' && $('#m-home #t-videoall').textContent === 'AI 영상 만들기', '홈 메뉴에 [🎨 대본대로 그림] [🎥 영상 만들기]');
   $('#mb-file').click();
   ok($('#m-file').classList.contains('open') && $$('#m-file .dd button').every(b => b.dataset.ic && b.dataset.tip), '파일 메뉴: 아이콘·말풍선 있는 항목');
   w.document.body.click();
@@ -36,7 +36,7 @@ w.addEventListener('error', e => errors.push(e.message));
   ok($$('#rail-list .tr-scene')[1].textContent.includes('옥상 · 밤'), '씬 제목을 쓰면 목차도 바로 바뀜');
 
   // 3. Claude에게 묻기: 연결 없으면 질문 복사, 있으면 답 창
-  ok($('#askc-q').placeholder.startsWith('Claude에게 무엇이든') && $('#b-askc').dataset.tip.startsWith('Claude에게 물어보기'), '가운데 [Claude에게 물어보기] 칸');
+  ok($('#askc-q').placeholder.startsWith('Claude에게 무엇이든') && $('#b-askc').dataset.tip.startsWith('AI(Claude)에게 묻기'), '가운데 [Claude에게 물어보기] 칸');
   const seen = [];
   w.__seen = seen;
   run(`ask = async (m, o) => { __seen.push({ m, o }); return true; }`);
@@ -53,7 +53,7 @@ w.addEventListener('error', e => errors.push(e.message));
 
   // 4. 대본대로 그림: 나도 AI 없으면 컷별 프롬프트 목록을 건넴
   run(`doc.scenes[0].cuts[0].scene = '비 오는 골목, 우산 쓴 민수'; doc.scenes[0].cuts.push(newCut()); doc.scenes[0].cuts[1].scene = '편의점 안'; render();`);
-  ok($$('#rows .cut-gen').length === run('doc.scenes.reduce((n, s) => n + s.cuts.length, 0)') && $('#rows .cut-gen').dataset.tip.startsWith('이 컷 그림 만들기\n'), '컷마다 [🎨 그림] (말풍선)');
+  ok($$('#rows .cut-gen').length === run('doc.scenes.reduce((n, s) => n + s.cuts.length, 0)') && $('#rows .cut-gen').dataset.tip.startsWith('AI 이 컷 그림 만들기\n'), '컷마다 [🎨 그림] (말풍선)');
   seen.length = 0;
   $('#t-genall').click(); await wait(80);
   ok(seen.length === 1 && seen[0].m.includes('2개') && seen[0].o.input.includes('#1-1: 비 오는 골목') && seen[0].o.input.includes('#1-2: 편의점 안'), '나도 AI 없이: 장면이 있는 2컷의 프롬프트 목록');
@@ -113,5 +113,5 @@ w.addEventListener('error', e => errors.push(e.message));
 
   // 7. 영어판
   run(`prefs.lang = 'en'; render();`);
-  ok($('#t-genall').textContent === 'Images from script' && $('#askc-q').placeholder.startsWith('Ask Claude'), '영어판 번역');
+  ok($('#t-genall').textContent === 'AI images from script' && $('#askc-q').placeholder.startsWith('Ask Claude'), '영어판 번역');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

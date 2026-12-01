@@ -114,7 +114,9 @@ const S = () => w.eval('nadoVideo.state');
   ok(ko.length === enk.length && ko.every(k => enk.includes(k)), `번역 짝 (ko ${ko.length} / en ${enk.length})`);
   const used = [...html.matchAll(/data-(?:i18n|tip-key)="([^"]+)"|\bt\('([\w.]+)'/g)].map(m => m[1] || m[2]).filter(k => !k.endsWith('.'));
   ok(used.every(k => k in I18N.ko), '화면에서 쓰는 문구가 사전에 모두 있음 ' + used.filter(k => !(k in I18N.ko)).join(','));
-  ok(['파일', '편집', '보기', '내보내기', '도움말'].every((n, i) => $$('#menubar>.m>button')[i].textContent === n), '탐색기식 글자 메뉴: 파일·편집·보기·내보내기·도움말');
+  const mbs = $$('#menubar>.m>button');
+  ok(mbs.length === 4 && ['홈', '파일', '편집', '보기'].every((n, i) => mbs[i].textContent === n), '나도보드와 같은 글자 메뉴: 홈·파일·편집·보기');
+  ok($$('.menu button').every(b => b.dataset.ic) && $('#b-prefs').dataset.ic === '⚙️' && !$('#b-prefs').closest('.menu'), '메뉴 항목마다 아이콘, 설정은 오른쪽 위 ⚙️');
   ok(!/\stitle="/.test(html) && !/setAttribute\('title'/.test(html), '브라우저 기본 title 툴팁 안 씀');
 
   // 작품 폴더 열기 (폴더 고르기와 같은 모양)
@@ -137,6 +139,9 @@ const S = () => w.eval('nadoVideo.state');
   ok(editMenu.classList.contains('open') && editMenu.firstElementChild.getAttribute('aria-expanded') === 'true', '편집 메뉴 열기');
   key('Escape');
   ok(!editMenu.classList.contains('open'), 'Esc로 메뉴 닫기');
+  key('h', { altKey: true });
+  ok($$('#menubar>.m')[0].classList.contains('open') && w.document.activeElement.dataset.act === 'play', 'Alt+H로 홈 메뉴 열고 첫 항목에 포커스');
+  key('Escape');
 
   // 컷 고르기 → 속성
   $$('#tr-v .blk')[2].click();
@@ -203,10 +208,10 @@ const S = () => w.eval('nadoVideo.state');
   ok(S().ep.tl.order[0] === '2-2' && S().ep.ed.meta.aspect === '1:1' && /저장한 편집/.test($('#toast').textContent), '저장한 편집을 다시 불러옴');
 
   // 설정: 영어, 말풍선 끄기
-  $('[data-act=prefs]').click();
+  $('#b-prefs').click();
   ok($('#prefs').open, '파일 → 설정');
   $('#p-lang').value = 'en'; $('#p-lang').dispatchEvent(new w.Event('change'));
-  ok($$('#menubar>.m>button')[0].textContent === 'File' && $('[data-act=open]').dataset.tip.startsWith('Open work folder') && $('#ep-sel').options[0].textContent === 'Ep. 1', '영어로 바꾸기');
+  ok($$('#menubar>.m>button')[0].textContent === 'Home' && $$('#menubar>.m>button')[1].textContent === 'File' && $('[data-act=open]').dataset.tip.startsWith('Open work folder') && $('#ep-sel').options[0].textContent === 'Ep. 1', '영어로 바꾸기');
   ok($('#props').textContent === '' || /Cut|Click/.test($('#props').textContent), '속성 칸도 영어');
   $('#p-tips').checked = false; $('#p-tips').dispatchEvent(new w.Event('change'));
   ok(w.eval('prefs.tips') === false, '설정에서 말풍선 끄기');

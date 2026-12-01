@@ -25,12 +25,15 @@ input[type=number]{width:72px}
 #menubar>.m>button[aria-expanded=true],#menubar>.m>button:hover{background:var(--soft)}
 .menu{position:absolute;left:0;top:100%;min-width:230px;background:var(--sub);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;display:none}
 .m.open>.menu{display:block}
-.menu button{display:flex;width:100%;justify-content:space-between;gap:16px;background:none;border:0;border-radius:6px;text-align:left;padding:5px 10px;min-height:30px}
+.menu button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;border-radius:6px;text-align:left;padding:4px 10px 4px 6px;min-height:32px;white-space:nowrap}
+.menu button::before{content:attr(data-ic);width:22px;flex:none;text-align:center;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.menu button[data-kbd]::after{content:attr(data-kbd);margin-left:auto;padding-left:18px;font-size:12px;color:var(--muted)}
+.menu button[aria-checked=true]::after{content:"✓";margin-left:auto;padding-left:18px;color:var(--accent);font-weight:700}
+.logo{font-weight:700;margin-right:10px;white-space:nowrap}
+.top-btn{background:none;border:0;display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+.top-btn::before{content:attr(data-ic);font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif}
+.top-btn:hover{background:var(--soft)}
 .menu button:hover,.menu button:focus{background:var(--soft)}
-.menu button kbd{color:var(--muted);font:12px system-ui}
-.menu button[aria-checked]::before{content:"";display:inline-block;width:16px;flex:none}
-.menu button[aria-checked=true]::before{content:"✓"}
-.menu button>span{flex:1}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 #menubar .title{flex:1;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 #menubar .title b{color:var(--ink)}
@@ -95,60 +98,64 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </head>
 <body>
 <nav id="menubar" role="menubar">
-  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.file" data-tip-key="tip.menu.file"></button>
+  <span class="logo" data-i18n="app.name"></span>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="h" data-i18n="menu.home" data-tip-key="tip.menu.home"></button>
     <div class="menu" role="menu">
-      <button role="menuitem" data-act="open" data-tip-key="tip.open"><span data-i18n="act.open"></span><kbd>Ctrl+O</kbd></button>
-      <button role="menuitem" data-act="save" data-tip-key="tip.save"><span data-i18n="act.save"></span><kbd>Ctrl+S</kbd></button>
+      <button role="menuitem" data-act="play" data-ic="▶️" data-kbd="Space" data-i18n="act.play" data-tip-key="tip.play"></button>
+      <button role="menuitem" data-act="save" data-ic="💾" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
+      <button role="menuitem" data-act="expMp4" data-ic="🎬" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
       <hr>
-      <button role="menuitem" data-act="addMusic" data-tip-key="tip.addMusic"><span data-i18n="act.addMusic"></span></button>
-      <button role="menuitem" data-act="addVoice" data-tip-key="tip.addVoice"><span data-i18n="act.addVoice"></span></button>
-      <hr>
-      <button role="menuitem" data-act="prefs" data-tip-key="tip.prefs"><span data-i18n="act.prefs"></span></button>
+      <button role="menuitem" data-act="addMusic" data-ic="🎵" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
+      <button role="menuitem" data-act="allDissolve" data-ic="🎞️" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
     </div></div>
-  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.edit" data-tip-key="tip.menu.edit"></button>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="f" data-i18n="menu.file" data-tip-key="tip.menu.file"></button>
     <div class="menu" role="menu">
-      <button role="menuitem" data-act="undo" data-tip-key="tip.undo"><span data-i18n="act.undo"></span><kbd>Ctrl+Z</kbd></button>
-      <button role="menuitem" data-act="redo" data-tip-key="tip.redo"><span data-i18n="act.redo"></span><kbd>Ctrl+Y</kbd></button>
+      <button role="menuitem" data-act="open" data-ic="📂" data-kbd="Ctrl+O" data-i18n="act.open" data-tip-key="tip.open"></button>
+      <button role="menuitem" data-act="save" data-ic="💾" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
       <hr>
-      <button role="menuitem" data-act="moveL" data-tip-key="tip.moveL"><span data-i18n="act.moveL"></span><kbd>Alt+←</kbd></button>
-      <button role="menuitem" data-act="moveR" data-tip-key="tip.moveR"><span data-i18n="act.moveR"></span><kbd>Alt+→</kbd></button>
-      <button role="menuitem" data-act="skip" data-tip-key="tip.skip"><span data-i18n="act.skip"></span><kbd>Delete</kbd></button>
-      <button role="menuitem" data-act="resetCut" data-tip-key="tip.resetCut"><span data-i18n="act.resetCut"></span></button>
+      <button role="menuitem" data-act="addMusic" data-ic="🎵" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
+      <button role="menuitem" data-act="addVoice" data-ic="🔈" data-i18n="act.addVoice" data-tip-key="tip.addVoice"></button>
       <hr>
-      <button role="menuitem" data-act="allCut" data-tip-key="tip.allCut"><span data-i18n="act.allCut"></span></button>
-      <button role="menuitem" data-act="allDissolve" data-tip-key="tip.allDissolve"><span data-i18n="act.allDissolve"></span></button>
-      <button role="menuitem" data-act="allFade" data-tip-key="tip.allFade"><span data-i18n="act.allFade"></span></button>
-      <hr>
-      <button role="menuitem" data-act="resetAll" data-tip-key="tip.resetAll"><span data-i18n="act.resetAll"></span></button>
+      <button role="menuitem" data-act="expMp4" data-ic="🎬" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
+      <button role="menuitem" data-act="expWebm" data-ic="🌐" data-i18n="act.expWebm" data-tip-key="tip.expWebm"></button>
+      <button role="menuitem" data-act="expSrt" data-ic="💬" data-i18n="act.expSrt" data-tip-key="tip.expSrt"></button>
+      <button role="menuitemradio" data-act="quality" data-v="1280" aria-checked="true" data-ic="📺" data-i18n="act.q720" data-tip-key="tip.q720"></button>
+      <button role="menuitemradio" data-act="quality" data-v="1920" aria-checked="false" data-ic="🖥️" data-i18n="act.q1080" data-tip-key="tip.q1080"></button>
     </div></div>
-  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.view" data-tip-key="tip.menu.view"></button>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="e" data-i18n="menu.edit" data-tip-key="tip.menu.edit"></button>
     <div class="menu" role="menu">
-      <button role="menuitemradio" data-act="aspect" data-v="16:9" aria-checked="false" data-tip-key="tip.a169"><span data-i18n="act.a169"></span></button>
-      <button role="menuitemradio" data-act="aspect" data-v="9:16" aria-checked="false" data-tip-key="tip.a916"><span data-i18n="act.a916"></span></button>
-      <button role="menuitemradio" data-act="aspect" data-v="1:1" aria-checked="false" data-tip-key="tip.a11"><span data-i18n="act.a11"></span></button>
+      <button role="menuitem" data-act="undo" data-ic="↩️" data-kbd="Ctrl+Z" data-i18n="act.undo" data-tip-key="tip.undo"></button>
+      <button role="menuitem" data-act="redo" data-ic="↪️" data-kbd="Ctrl+Y" data-i18n="act.redo" data-tip-key="tip.redo"></button>
       <hr>
-      <button role="menuitemcheckbox" data-act="subs" aria-checked="true" data-tip-key="tip.subs"><span data-i18n="act.subs"></span></button>
-      <button role="menuitemcheckbox" data-act="fit" aria-checked="false" data-tip-key="tip.fit"><span data-i18n="act.fit"></span></button>
-      <button role="menuitemcheckbox" data-act="ids" aria-checked="false" data-tip-key="tip.ids"><span data-i18n="act.ids"></span></button>
+      <button role="menuitem" data-act="moveL" data-ic="⬅️" data-kbd="Alt+←" data-i18n="act.moveL" data-tip-key="tip.moveL"></button>
+      <button role="menuitem" data-act="moveR" data-ic="➡️" data-kbd="Alt+→" data-i18n="act.moveR" data-tip-key="tip.moveR"></button>
+      <button role="menuitem" data-act="skip" data-ic="🚫" data-kbd="Delete" data-i18n="act.skip" data-tip-key="tip.skip"></button>
+      <button role="menuitem" data-act="resetCut" data-ic="🔄" data-i18n="act.resetCut" data-tip-key="tip.resetCut"></button>
       <hr>
-      <button role="menuitem" data-act="zoomIn" data-tip-key="tip.zoomIn"><span data-i18n="act.zoomIn"></span><kbd>+</kbd></button>
-      <button role="menuitem" data-act="zoomOut" data-tip-key="tip.zoomOut"><span data-i18n="act.zoomOut"></span><kbd>-</kbd></button>
+      <button role="menuitem" data-act="allCut" data-ic="✂️" data-i18n="act.allCut" data-tip-key="tip.allCut"></button>
+      <button role="menuitem" data-act="allDissolve" data-ic="🎞️" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
+      <button role="menuitem" data-act="allFade" data-ic="🌑" data-i18n="act.allFade" data-tip-key="tip.allFade"></button>
+      <hr>
+      <button role="menuitem" data-act="resetAll" data-ic="🧹" data-i18n="act.resetAll" data-tip-key="tip.resetAll"></button>
     </div></div>
-  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.export" data-tip-key="tip.menu.export"></button>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="v" data-i18n="menu.view" data-tip-key="tip.menu.view"></button>
     <div class="menu" role="menu">
-      <button role="menuitem" data-act="expMp4" data-tip-key="tip.expMp4"><span data-i18n="act.expMp4"></span></button>
-      <button role="menuitem" data-act="expWebm" data-tip-key="tip.expWebm"><span data-i18n="act.expWebm"></span></button>
-      <button role="menuitem" data-act="expSrt" data-tip-key="tip.expSrt"><span data-i18n="act.expSrt"></span></button>
+      <button role="menuitemradio" data-act="aspect" data-v="16:9" aria-checked="false" data-ic="🖥️" data-i18n="act.a169" data-tip-key="tip.a169"></button>
+      <button role="menuitemradio" data-act="aspect" data-v="9:16" aria-checked="false" data-ic="📱" data-i18n="act.a916" data-tip-key="tip.a916"></button>
+      <button role="menuitemradio" data-act="aspect" data-v="1:1" aria-checked="false" data-ic="⬜" data-i18n="act.a11" data-tip-key="tip.a11"></button>
       <hr>
-      <button role="menuitemradio" data-act="quality" data-v="1280" aria-checked="true" data-tip-key="tip.q720"><span data-i18n="act.q720"></span></button>
-      <button role="menuitemradio" data-act="quality" data-v="1920" aria-checked="false" data-tip-key="tip.q1080"><span data-i18n="act.q1080"></span></button>
-    </div></div>
-  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.help" data-tip-key="tip.menu.help"></button>
-    <div class="menu" role="menu">
-      <button role="menuitem" data-act="help" data-tip-key="tip.help"><span data-i18n="act.help"></span><kbd>F1</kbd></button>
+      <button role="menuitemcheckbox" data-act="subs" aria-checked="true" data-ic="💬" data-i18n="act.subs" data-tip-key="tip.subs"></button>
+      <button role="menuitemcheckbox" data-act="fit" aria-checked="false" data-ic="🔲" data-i18n="act.fit" data-tip-key="tip.fit"></button>
+      <button role="menuitemcheckbox" data-act="ids" aria-checked="false" data-ic="#️⃣" data-i18n="act.ids" data-tip-key="tip.ids"></button>
+      <hr>
+      <button role="menuitem" data-act="zoomIn" data-ic="🔍" data-kbd="+" data-i18n="act.zoomIn" data-tip-key="tip.zoomIn"></button>
+      <button role="menuitem" data-act="zoomOut" data-ic="🔎" data-kbd="-" data-i18n="act.zoomOut" data-tip-key="tip.zoomOut"></button>
+      <hr>
+      <button role="menuitem" data-act="help" data-ic="❓" data-kbd="F1" data-i18n="act.help" data-tip-key="tip.help"></button>
     </div></div>
   <span class="title" id="w-title"></span>
   <select id="ep-sel" hidden data-tip-key="tip.ep"></select>
+  <button id="b-prefs" class="top-btn" data-act="prefs" data-ic="⚙️" data-i18n="act.prefs" data-tip-key="tip.prefs"></button>
 </nav>
 
 <section id="start">
@@ -211,7 +218,7 @@ const I18N = {
     'app.name': '나도 영상편집기',
     'start.h': '컷 영상을 이어 붙여 한 화의 영상으로',
     'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요.',
-    'menu.file': '파일', 'menu.edit': '편집', 'menu.view': '보기', 'menu.export': '내보내기', 'menu.help': '도움말',
+    'menu.home': '홈', 'menu.file': '파일', 'menu.edit': '편집', 'menu.view': '보기', 'act.play': '재생 / 멈춤',
     'act.open': '작품 폴더 열기', 'act.save': '편집 저장', 'act.addMusic': '음악 넣기…', 'act.addVoice': '음성·효과음 넣기…', 'act.prefs': '설정',
     'act.undo': '되돌리기', 'act.redo': '다시 하기', 'act.moveL': '컷 앞으로', 'act.moveR': '컷 뒤로', 'act.skip': '컷 빼기 / 살리기', 'act.resetCut': '이 컷 원래대로',
     'act.allCut': '모든 컷 전환: 자르기', 'act.allDissolve': '모든 컷 전환: 디졸브', 'act.allFade': '모든 컷 전환: 페이드', 'act.resetAll': '편집 모두 원래대로',
@@ -232,11 +239,10 @@ const I18N = {
     'tr.cut': '자르기', 'tr.dissolve': '디졸브', 'tr.fade': '페이드',
     'kind.music': '음악', 'kind.voice': '음성', 'kind.sfx': '효과음',
     'busy.export': '내보내는 중… {p}%', 'busy.note': '영상 길이만큼 걸려요. 이 탭을 닫거나 숨기지 마세요.',
-    'tip.menu.file': '파일\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 설정',
-    'tip.menu.edit': '편집\n되돌리기, 컷 순서 바꾸기, 컷 빼기, 전환 한꺼번에 바꾸기',
-    'tip.menu.view': '보기\n화면 비율, 자막, 화면 채우기, 타임라인 크기',
-    'tip.menu.export': '내보내기\n영상(mp4·webm)과 자막 파일로 저장해요.',
-    'tip.menu.help': '도움말\n영상편집기 사용법',
+    'tip.menu.home': '홈 (Alt+H)\n자주 쓰는 것: 재생, 편집 저장, 영상 내보내기, 음악 넣기, 디졸브',
+    'tip.menu.file': '파일 (Alt+F)\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 영상·자막 내보내기, 화질',
+    'tip.menu.edit': '편집 (Alt+E)\n되돌리기, 컷 순서 바꾸기, 컷 빼기, 전환 한꺼번에 바꾸기',
+    'tip.menu.view': '보기 (Alt+V)\n화면 비율, 자막, 화면 채우기, 타임라인 크기, 사용법',
     'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
     'tip.save': '편집 저장 (Ctrl+S)\n이 화의 편집(순서·길이·전환·소리)을 작품 폴더의 "…_영상편집.md"에 저장해요. 대본(.ndc)은 건드리지 않아요.',
     'tip.addMusic': '음악 넣기\n배경 음악 파일을 골라 처음부터 깔아요. 볼륨과 시작은 소리 트랙에서 고쳐요.',
@@ -307,13 +313,13 @@ const I18N = {
     'msg.nothing': '먼저 타임라인에서 컷을 골라 주세요.',
     'ep.label': '{n}화', 'sec': '{s}초',
     'kind.cut.video': '영상', 'kind.cut.image': '그림', 'kind.cut.none': '장면 글',
-    'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 내보내기 → 영상(mp4)으로 한 화의 영상을 만들어요.',
+    'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 홈(또는 파일) → 영상 내보내기(mp4)로 한 화의 영상을 만들어요.',
   },
   en: {
     'app.name': 'Nado Video Editor',
     'start.h': 'Join cut videos into one episode video',
     'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4.',
-    'menu.file': 'File', 'menu.edit': 'Edit', 'menu.view': 'View', 'menu.export': 'Export', 'menu.help': 'Help',
+    'menu.home': 'Home', 'menu.file': 'File', 'menu.edit': 'Edit', 'menu.view': 'View', 'act.play': 'Play / Pause',
     'act.open': 'Open work folder', 'act.save': 'Save edit', 'act.addMusic': 'Add music…', 'act.addVoice': 'Add voice / SFX…', 'act.prefs': 'Settings',
     'act.undo': 'Undo', 'act.redo': 'Redo', 'act.moveL': 'Move cut earlier', 'act.moveR': 'Move cut later', 'act.skip': 'Leave out / bring back cut', 'act.resetCut': 'Reset this cut',
     'act.allCut': 'All transitions: cut', 'act.allDissolve': 'All transitions: dissolve', 'act.allFade': 'All transitions: fade', 'act.resetAll': 'Reset whole edit',
@@ -334,11 +340,10 @@ const I18N = {
     'tr.cut': 'Cut', 'tr.dissolve': 'Dissolve', 'tr.fade': 'Fade',
     'kind.music': 'Music', 'kind.voice': 'Voice', 'kind.sfx': 'SFX',
     'busy.export': 'Exporting… {p}%', 'busy.note': 'It takes as long as the video. Do not close or hide this tab.',
-    'tip.menu.file': 'File\nOpen work folder, save edit, add music and voice, settings',
-    'tip.menu.edit': 'Edit\nUndo, reorder cuts, leave out cuts, change all transitions',
-    'tip.menu.view': 'View\nAspect ratio, subtitles, fill the frame, timeline size',
-    'tip.menu.export': 'Export\nSave as video (mp4, webm) and subtitle file.',
-    'tip.menu.help': 'Help\nHow to use the video editor',
+    'tip.menu.home': 'Home (Alt+H)\nThe most used: play, save edit, export video, add music, dissolve',
+    'tip.menu.file': 'File (Alt+F)\nOpen work folder, save edit, add music and voice, export video and subtitles, quality',
+    'tip.menu.edit': 'Edit (Alt+E)\nUndo, reorder cuts, leave out cuts, change all transitions',
+    'tip.menu.view': 'View (Alt+V)\nAspect ratio, subtitles, fill the frame, timeline size, how to use',
     'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
     'tip.save': 'Save edit (Ctrl+S)\nSaves this episode\'s edit (order, length, transitions, sound) to "…_video-edit.md" in the work folder. The script (.ndc) is not touched.',
     'tip.addMusic': 'Add music\nChoose a background music file to lay under the whole video. Change volume and start on the sound track.',
@@ -409,7 +414,7 @@ const I18N = {
     'msg.nothing': 'Choose a cut on the timeline first.',
     'ep.label': 'Ep. {n}', 'sec': '{s}s',
     'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
-    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Export → Video (mp4) makes the episode video.',
+    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (mp4) makes the episode video.',
   },
 };
 
@@ -722,6 +727,7 @@ for (const m of document.querySelectorAll('#menubar>.m')) {
 }
 document.addEventListener('click', e => { if (!e.target.closest('#menubar')) closeMenus(); });
 const ACT = {
+  play: () => playing ? stop() : play(),
   open: () => pickFolder(), save: () => saveEdit(), addMusic: () => addAudio('music'), addVoice: () => addAudio('voice'), prefs: () => openPrefs(),
   undo, redo, moveL: () => moveCut(-1), moveR: () => moveCut(1), skip: toggleSkip,
   resetCut: () => { const c = selClip(); if (!c) return toast(t('msg.nothing')); change(ed => { delete ed.cuts[c.id]; }); },
@@ -736,7 +742,7 @@ const ACT = {
   quality: b => { prefs.quality = +b.dataset.v; savePrefs(); menuUi(); },
   help: () => $('#help').showModal(),
 };
-const NEEDS_EP = new Set(['save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'fit', 'zoomIn', 'zoomOut', 'expMp4', 'expWebm', 'expSrt']);
+const NEEDS_EP = new Set(['play', 'save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'fit', 'zoomIn', 'zoomOut', 'expMp4', 'expWebm', 'expSrt']);
 for (const b of document.querySelectorAll('.menu [data-act]')) b.onclick = () => { closeMenus(); const a = b.dataset.act; if (NEEDS_EP.has(a) && !ep) return; ACT[a](b); };
 function zoom(k) { prefs.zoom = Math.max(6, Math.min(240, prefs.zoom * k)); savePrefs(); renderTimeline(); }
 function openPrefs() { $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang; $('#prefs').showModal(); }
@@ -968,6 +974,7 @@ $('#busy-stop').onclick = () => {
   rec._cancel = true; stop();
   if (rec.state === 'inactive') { rec = null; $('#busy').hidden = true; setAspect(); } else finishRec(); // 녹화 시작 전이면 바로 닫기
 };
+$('#b-prefs').onclick = () => { closeMenus(); openPrefs(); };
 $('#prefs-close').onclick = () => $('#prefs').close();
 $('#help-close').onclick = () => $('#help').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); if (!prefs.tips) hideTip(); };
@@ -976,6 +983,7 @@ addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.retur
 document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (e.key === 'Escape') { closeMenus(); return; }
+  if (e.altKey && !mod && /^[hfev]$/i.test(e.key)) { const b = document.querySelector('#menubar [data-key=' + e.key.toLowerCase() + ']'); if (b) { e.preventDefault(); b.click(); b.nextElementSibling.querySelector('button').focus(); } return; }
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); pickFolder(); return; }
   if (e.key === 'F1') { e.preventDefault(); $('#help').showModal(); return; }
   if (!ep || rec || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;

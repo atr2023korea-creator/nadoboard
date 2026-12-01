@@ -18,6 +18,7 @@ const { createWatcher } = require('./lib/watch');
 const themeLib = require('./lib/theme');
 const { createClaude } = require('./lib/claude');
 const refsLib = require('./lib/refs');
+const { googleLogin } = require('./lib/google');
 const claude = createClaude();
 
 const ORIGIN = 'nado://app';
@@ -202,6 +203,8 @@ function registerIpc() {
     return claude.connect();
   }));
   ipcMain.handle('nado:refs', wrap(() => refsLib.loadRefs(refsLib.getRefsDir(prefsFile))));
+  // Google 로그인: 기본 브라우저 + 루프백(lib/google.js). 결과 { code, verifier, redirectUri } (서버가 구글과 바꿈)
+  ipcMain.handle('nado:google-login', wrap(() => googleLogin({ openExternal: u => shell.openExternal(u) })));
   ipcMain.handle('nado:app-menu', wrap(() => appMenuItems()));
   ipcMain.on('nado:menu-run', (e, a) => { if (fromEditor(e)) runMenuAction(a); });
   ipcMain.on('nado:claude-cancel', e => { if (fromEditor(e)) claude.cancel(); });

@@ -114,6 +114,19 @@
 
   // 1화.ndc 옆에 두는 편집 기록 이름 (읽을 때는 두 언어 모두)
   function editFileName(epPath, lang) { return epPath.replace(/\.ndc$/i, '') + (lang === 'en' ? '_video-edit.md' : '_영상편집.md'); }
+  // 화 목록: 마스터(_마스터.ndc, 목차)는 화가 아님. 마스터 차례(masterEps: [{file, no}], ndc-master.js가 만든 것)가 있으면 그 순서,
+  // 차례에 없는 화 파일은 뒤에 번호 순. 돌려주는 것: [{ path, no }]
+  const MASTER_RE = /(^|\/)_(마스터|master)\.ndc$/i;
+  function episodeList(paths, masterEps) {
+    const eps = A.listEpisodes(paths).filter(p => !MASTER_RE.test(p));
+    const numOf = p => (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1];
+    const out = [], used = new Set();
+    for (const e of masterEps || []) if (e.file && eps.includes(e.file) && !used.has(e.file)) { out.push({ path: e.file, no: String(e.no || numOf(e.file)) }); used.add(e.file); }
+    for (const p of eps) if (!used.has(p)) out.push({ path: p, no: numOf(p) });
+    return out;
+  }
+  function findMaster(paths) { return paths.find(p => MASTER_RE.test(p) && !p.includes('/')) || null; }
+
   function findEditFile(epPath, paths) { return [editFileName(epPath, 'ko'), editFileName(epPath, 'en')].find(p => paths.includes(p)) || null; }
 
   // assets/1화_1-1_대사1.mp3 같은 음성 파일을 그 컷에 자동으로 붙인다
@@ -210,7 +223,7 @@
     return { mime: m, ext: /mp4/.test(m) ? 'mp4' : 'webm' };
   }
 
-  const api = { defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

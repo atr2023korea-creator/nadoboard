@@ -52,6 +52,11 @@ ok(E.writeEdit({ meta: {}, order: base.ndcIds.slice(), cuts: {}, audio: [] }, 'k
 ok(E.editFileName('나도웹툰_1화.ndc', 'ko') === '나도웹툰_1화_영상편집.md' && E.editFileName('x_1화.ndc', 'en') === 'x_1화_video-edit.md', '기록 파일 이름');
 ok(E.findEditFile('x_1화.ndc', ['x_1화.ndc', 'x_1화_video-edit.md']) === 'x_1화_video-edit.md' && E.findEditFile('x_1화.ndc', []) === null, '기록 파일 찾기 (두 언어)');
 
+/* ---------- 화 목록 ---------- */
+ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
+ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
+ok(E.findMaster(['a/_마스터.ndc', '_마스터.ndc']) === '_마스터.ndc' && E.findMaster(['x_1화.ndc']) === null, '작품 폴더 맨 위의 마스터 찾기');
+
 /* ---------- 타임라인 ---------- */
 const tl = E.buildEdit(ep1, ed, { paths: ['assets/1화_1-1_대사1.mp3', 'assets/1화_1-1_대사2.wav', 'assets/2화_1-1_대사1.mp3'] });
 ok(tl.order.join() === '1-2,1-3,2-1,1-1,2-2', '기록에 없는 컷(1-3, 2-1)은 대본에서 바로 앞 컷 뒤에 끼움');
@@ -82,7 +87,8 @@ ok(E.pickMime('mp4', m => /mp4/.test(m)).ext === 'mp4' && E.pickMime('mp4', m =>
 const VDIR = path.join(ROOT, 'video');
 const html = fs.readFileSync(path.join(VDIR, 'editor.html'), 'utf8')
   .replace('<script src="animatic-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'animatic-core.js'), 'utf8') + '</script>')
-  .replace('<script src="editor-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'editor-core.js'), 'utf8') + '</script>');
+  .replace('<script src="editor-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'editor-core.js'), 'utf8') + '</script>')
+  .replace('<script src="../ndc-master.js"></script>', () => fs.existsSync(path.join(ROOT, 'ndc-master.js')) ? '<script>' + fs.readFileSync(path.join(ROOT, 'ndc-master.js'), 'utf8') + '</script>' : '');
 const errors = [];
 const dom = new JSDOM(html, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',

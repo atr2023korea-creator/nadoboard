@@ -210,6 +210,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
 <script src="animatic-core.js"></script>
 <script src="editor-core.js"></script>
+<script src="../ndc-master.js"></script>
 <script>
 'use strict';
 /* ================= 번역 사전 — 한국어가 원본, 영어는 번역. 새 문구는 두 언어를 함께 ================= */
@@ -463,13 +464,18 @@ const extOf = p => (p.split('.').pop() || '').toLowerCase();
 const blobOf = p => { const f = work.files.get(p); return f && new Blob([f], { type: MIME[extOf(p)] || f.type || '' }); };
 
 async function openFiles(map, dir) {
-  const eps = A.listEpisodes([...map.keys()]);
+  // 화 순서: 마스터(_마스터.ndc)가 있으면 그 차례 (공용 엔진 ndc-master.js), 없으면 화 번호 순
+  let masterEps = null;
+  const mp = E.findMaster([...map.keys()]), M = window.NadoMaster;
+  if (mp && M) try { const m = M.parse(await readText(map.get(mp))); M.resolveFiles(m, [...map.keys()].filter(p => !p.includes('/'))); masterEps = M.episodes(m); } catch (e) { }
+  const list = E.episodeList([...map.keys()], masterEps), eps = list.map(e => e.path);
   if (!eps.length) { toast(t('msg.noNdc')); return false; }
+  epNos = new Map(list.map(e => [e.path, e.no]));
   let title = '', medium = 'webtoon';
   const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
   if (sp) { const m = A.frontMatter(await readText(map.get(sp))).meta; title = m.title || ''; medium = m.medium || medium; }
   stop(); clearMedia();
-  work = { title, medium, files: map, eps, dir: dir || null };
+  work = { title, medium, files: map, eps, dir: dir || null, master: !!masterEps };
   $('#start').hidden = true; $('#app').hidden = false; $('#ep-sel').hidden = false;
   await loadEp(eps[0]);
   applyI18n();
@@ -505,8 +511,9 @@ function folderPick(files) {
   }
   return openFiles(map);
 }
-function epNum(p) { return (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1]; }
-function epNo() { return ep.ndc.meta.episode || epNum(ep.path); }
+let epNos = new Map(); // 화 파일 → 보이는 화 번호 (마스터 차례)
+function epNum(p) { return epNos.get(p) || (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1]; }
+function epNo() { return (work.master && epNos.get(ep.path)) || ep.ndc.meta.episode || epNum(ep.path); }
 function fillEpSel() {
   const s = $('#ep-sel');
   s.replaceChildren(...work.eps.map(p => el('option', { value: p, textContent: t('ep.label', { n: epNum(p) }) })));

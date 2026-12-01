@@ -150,8 +150,9 @@
       const toBytes = async d => {
         if (d && typeof d === 'object' && d.type === 'write') d = d.data;
         if (typeof d === 'string') return new TextEncoder().encode(d);
-        if (d instanceof Blob) return new Uint8Array(await d.arrayBuffer());
-        if (d instanceof ArrayBuffer) return new Uint8Array(d);
+        // 웹툰뷰어(같은 출처 iframe)가 넘기는 Blob·ArrayBuffer는 다른 창의 것이라 instanceof로는 못 알아본다
+        if (d && typeof d.arrayBuffer === 'function') return new Uint8Array(await d.arrayBuffer());
+        if (Object.prototype.toString.call(d) === '[object ArrayBuffer]') return new Uint8Array(d);
         if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
         throw new TypeError('write');
       };
@@ -278,7 +279,10 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
 
   /* ---------- 안드로이드 뒤로 가기: 열린 창을 닫고, 없으면 앱을 내린다 (끄지 않아 저장 안 한 내용이 남음) ---------- */
   App.addListener('backButton', () => {
-    const open = [...document.querySelectorAll('dialog[open]')].pop();
+    // 맨 위 창부터: 모달(showModal) 창이 문서 순서상 앞에 있어도 먼저 닫는다 (예: 웹툰뷰어 창 아래의 시놉시스 칸)
+    const all = [...document.querySelectorAll('dialog[open]')];
+    const modal = all.filter(d => { try { return d.matches(':modal'); } catch { return false; } });
+    const open = (modal.length ? modal : all).pop();
     if (open) { open.dispatchEvent(new Event('cancel', { cancelable: true })) && open.close(); return; }
     const bar = document.querySelector('header.bar.menu-open');
     if (bar) { document.getElementById('b-menu')?.click(); return; }

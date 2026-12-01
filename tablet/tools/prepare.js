@@ -46,6 +46,11 @@ function listFiles(dir, base = '') {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? listFiles(path.join(dir, e.name), base + e.name + '/') : [base + e.name]);
 }
 
+// NADO_VIEWER > 다른 브랜치 편집기(NADO_EDITOR) 옆의 viewer.html > 저장소의 viewer.html
+function viewerSrc(editor) {
+  return [process.env.NADO_VIEWER, process.env.NADO_EDITOR && path.join(path.dirname(editor), 'viewer.html'), path.join(ROOT, 'viewer.html')].filter(Boolean).find(p => fs.existsSync(p)) || null;
+}
+
 function prepare() {
   const src = process.env.NADO_EDITOR || path.join(ROOT, 'nadoboard.html');
   const html = fs.readFileSync(src, 'utf8');
@@ -53,18 +58,21 @@ function prepare() {
   fs.mkdirSync(WWW, { recursive: true });
   fs.writeFileSync(path.join(WWW, 'index.html'), transform(html));
   for (const f of EXTRA) { fs.mkdirSync(path.dirname(path.join(WWW, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(WWW, f)); }
+  // 웹툰뷰어: 편집기 [보기 → 웹툰뷰어로 보기]가 같은 폴더의 viewer.html 을 창 안에 연다 (같은 출처여야 폴더 핸들을 넘길 수 있음)
+  const viewer = viewerSrc(src);
+  if (viewer) fs.copyFileSync(viewer, path.join(WWW, 'viewer.html'));
   copyDir(path.join(ROOT, 'vendor'), path.join(WWW, 'vendor'));
   if (!fs.existsSync(path.join(WEB, 'icons', 'icon-512.png'))) require('./icon.js');
   for (const f of ['tablet-shim.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(WEB, f), path.join(WWW, f));
   copyDir(path.join(WEB, 'icons'), path.join(WWW, 'icons'));
   // 서비스 워커: 판 번호 = 편집기 내용의 해시 (편집기가 바뀌면 보관본도 새로)
   const files = ['./', ...listFiles(WWW)].filter(f => !/\.map$/.test(f));
-  const ver = crypto.createHash('sha1').update(html).digest('hex').slice(0, 10);
+  const ver = crypto.createHash('sha1').update(html).update(viewer ? fs.readFileSync(viewer) : '').digest('hex').slice(0, 10);
   fs.writeFileSync(path.join(WWW, 'sw.js'), fs.readFileSync(path.join(WEB, 'sw.js'), 'utf8').replace('__VERSION__', ver).replace('__FILES__', JSON.stringify(files)));
   const size = listFiles(WWW).reduce((n, f) => n + fs.statSync(path.join(WWW, f)).size, 0);
-  console.log(`태블릿 앱 파일 준비: www/ (${files.length - 1}개, ${(size / 1048576).toFixed(1)}MB, 편집기 ${path.relative(ROOT, src)}, 판 ${ver})`);
+  console.log(`태블릿 앱 파일 준비: www/ (${files.length - 1}개, ${(size / 1048576).toFixed(1)}MB, 편집기 ${path.relative(ROOT, src)}${viewer ? ', 웹툰뷰어 포함' : ''}, 판 ${ver})`);
   return { ver, files };
 }
 
 if (require.main === module) prepare();
-module.exports = { transform, prepare, HEAD, JSZIP_CDN, EXTRA };
+module.exports = { transform, prepare, viewerSrc, HEAD, JSZIP_CDN, EXTRA };

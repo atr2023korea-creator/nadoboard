@@ -9,13 +9,14 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
 const read = p => fs.readFileSync(path.join(T, p), 'utf8');
 const editorPath = process.env.NADO_EDITOR || path.join(ROOT, 'nadoboard.html');
 const editor = fs.readFileSync(editorPath, 'utf8');
-const { transform, HEAD, JSZIP_CDN, EXTRA } = require(path.join(T, 'tools', 'prepare.js'));
+const { transform, viewerSrc, HEAD, JSZIP_CDN, EXTRA } = require(path.join(T, 'tools', 'prepare.js'));
 const shimSrc = read('web/tablet-shim.js').split('\r\n').join('\n'); // 윈도우 체크아웃(CRLF)에서도 같게
 
 // 1. 앱용 index.html: 편집기 그대로 + 머리에 연결 코드, zip 라이브러리는 같이 넣은 파일로
 const out = transform(editor);
 ok(out.includes('<head>\n' + HEAD) || /<head[^>]*>\n<link rel="manifest"/.test(out), '<head> 바로 뒤에 설치형 웹앱 정보와 tablet-shim.js');
 ok(out.indexOf('tablet-shim.js') < out.indexOf('<script>') || out.indexOf('tablet-shim.js') < out.search(/<script(?! src="tablet)/), '연결 코드가 편집기 스크립트보다 먼저');
+{ const v = viewerSrc(process.env.NADO_EDITOR || path.join(T, '..', 'nadoboard.html')); ok(!!v && /viewer.html$/.test(v) && fs.existsSync(v), '웹툰뷰어(viewer.html)를 편집기 옆에 함께 넣음 ([보기 → 웹툰뷰어로 보기])'); }
 ok(!out.includes(JSZIP_CDN) && out.includes('vendor/jszip/jszip.min.js') && fs.existsSync(path.join(ROOT, 'vendor/jszip/jszip.min.js')), '인터넷 없이도 저장·열기: jszip은 vendor/ 파일로');
 ok(out.replace('\n' + HEAD, '').split('vendor/jszip/jszip.min.js').join(JSZIP_CDN) === editor, '그 밖에는 편집기를 한 글자도 바꾸지 않음');
 ok(EXTRA.every(f => fs.existsSync(path.join(ROOT, f))) && /DRAW_URL = \{ draw: 'draw.html', pen: 'pen.html', balloon: 'balloon.html' \}/.test(editor), '그리기·펜·말풍선 화면과 부품을 같이 넣음 (편집기가 부르는 이름과 같음)');
@@ -162,6 +163,10 @@ setTimeout(async () => {
   await write(assets, 'c1.png', new Uint8Array([137, 80, 78, 71]));
   const f = await (await assets.getFileHandle('c1.png')).getFile();
   ok(f.type === 'image/png' && (await f.arrayBuffer()).byteLength === 4, '그림은 assets/ 에 그대로 (바이트 보존)');
+  // 웹툰뷰어(같은 출처 iframe)는 자기 창의 Blob·ArrayBuffer로 쓴다 → 다른 창의 것도 받아야 함 (여기서는 node의 Blob = 다른 창)
+  await write(assets, 'c2.png', new Blob([new Uint8Array([1, 2, 3])]));
+  await write(assets, 'c3.png', new Uint8Array([4, 5]).buffer);
+  ok((await (await (await assets.getFileHandle('c2.png')).getFile()).arrayBuffer()).byteLength === 3 && (await (await (await assets.getFileHandle('c3.png')).getFile()).arrayBuffer()).byteLength === 2, '다른 창(웹툰뷰어)의 Blob·ArrayBuffer도 쓰기');
   let e1 = ''; try { await write(dh, 'x.exe', 'a'); } catch (e) { e1 = e.name; }
   let e2 = ''; try { await dh.getFileHandle('../밖.ndc', { create: true }); } catch (e) { e2 = e.name; }
   let e3 = ''; try { await dh.getFileHandle('.nado-backup', { create: true }); } catch (e) { e3 = e.name; }
@@ -181,6 +186,12 @@ setTimeout(async () => {
   // 3-4. 안드로이드 뒤로 가기: 열린 창 닫기 → 없으면 앱 내리기
   const d0 = doc.createElement('dialog'); doc.body.append(d0); d0.showModal();
   w.__listeners.backButton(); ok(!d0.open && !w.__minimized, '뒤로 가기: 열린 창을 닫음');
+  { // 모달 창(웹툰뷰어)이 문서 순서상 앞이어도 그 창부터 닫음 (뒤의 열린 칸 창은 그대로). jsdom엔 :modal 이 없어 matches로 흉내
+    const m = doc.createElement('dialog'), p = doc.createElement('dialog'); doc.body.prepend(m); doc.body.append(p);
+    m.setAttribute('open', ''); p.setAttribute('open', ''); const mt = m.matches.bind(m); m.matches = s => s === ':modal' || mt(s);
+    w.__listeners.backButton(); ok(!m.open && p.open && !w.__minimized, '뒤로 가기: 맨 위 모달 창(웹툰뷰어)부터 닫음');
+    p.remove(); m.remove();
+  }
   w.__listeners.backButton(); ok(w.__minimized === true, '뒤로 가기: 열린 창이 없으면 앱을 내림 (끄지 않아 작업이 남음)');
 
   // 3-5. Claude: 키가 없으면 login, 키 넣기 창 → 확인(401이면 거절) → 저장 → 요청

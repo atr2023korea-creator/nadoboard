@@ -3,9 +3,9 @@
 'use strict';
 
 // 헤비 업로더 1편 크레딧 (사용자 확정 2026-12-01, biz/요금제.md)
-// 웹툰 1편 = 그림 40컷 × 컷당 평균 1.5장 = 60장 × 표준 그림 7 + 대본·프롬프트 글 30 = 450
+// 웹툰 1편 = 70컷(네이버웹툰 작가 실태조사 한 화 평균 68.3컷, 사용자 정정 2026-12-01) × 컷당 평균 1.5장 = 105장 × 표준 그림 7 + 대본·프롬프트 글 45 = 780
 // 영상 1편 = 인스타 숏폼 30초 × 장면 1.5배 = 45초 × MAGI-2 12 + 장면 첫 그림·글 60 = 600 (사용자 정정 2026-12-01 "영상 한 편은 30초")
-const EPISODE = { webtoon: 60 * 7 + 30, video: 45 * 12 + 60 };
+const EPISODE = { webtoon: 105 * 7 + 45, video: 45 * 12 + 60 };
 
 // 요금제 (krw = 부가세 포함 월 원화). sale: false = 새로 팔지 않음 (이미 가입한 사람·이용권·시험용)
 // 헤비 업로더는 한도가 하루(day, 한국 시각 자정 기준) 또는 주(week, 가입한 때 기준) 단위:
@@ -15,10 +15,10 @@ const PLANS = {
   free: { monthlyCredits: 0, trialCredits: 50, rolloverMonths: 0, models: ['sonnet', 'haiku'], krw: 0 },
   basic: { monthlyCredits: 250, rolloverMonths: 0, models: ['sonnet', 'haiku'], krw: 9900 },
   // 웹툰 헤비 업로더 (주 1편이 예전 '작가'를 대신함)
-  webtoon_w1: { period: 'week', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 39000, cloud: 'creator' },
-  webtoon_d1: { period: 'day', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 190000, cloud: 'creator' },
-  webtoon_d5: { period: 'day', allowance: EPISODE.webtoon * 5, episodes: 5, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 790000, cloud: 'studio' },
-  webtoon_d10: { period: 'day', allowance: EPISODE.webtoon * 10, episodes: 10, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 1490000, cloud: 'studio' },
+  webtoon_w1: { period: 'week', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 69000, cloud: 'creator' },
+  webtoon_d1: { period: 'day', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 330000, cloud: 'creator' },
+  webtoon_d5: { period: 'day', allowance: EPISODE.webtoon * 5, episodes: 5, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 1390000, cloud: 'studio' },
+  webtoon_d10: { period: 'day', allowance: EPISODE.webtoon * 10, episodes: 10, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 2590000, cloud: 'studio' },
   // 영상 헤비 업로더 (예전 '스튜디오'를 대신함)
   video_w1: { period: 'week', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 49000, cloud: 'creator' },
   video_d1: { period: 'day', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 290000, cloud: 'studio' },

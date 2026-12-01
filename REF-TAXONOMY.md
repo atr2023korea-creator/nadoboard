@@ -51,9 +51,12 @@
 4. `node tools/ref-sort/sort.js export` — `<보관함>/sort/library.sorted.json` 으로 내보내 보기. `export --apply` 는 `library.backup-<시각>.json` 으로 백업한 뒤 `library.json` 을 바꾼다.
 5. `node tools/ref-sort/sort.js db` — 아티팩트 db `refs` 문서(`<보관함>/sort/refs-db.json`, `{id, data}` 목록). 출처 주소는 남기고 내 파일 이름·그림 주소는 뺀다. 미리보기는 아티팩트 세션이 assets 로 넣는다.
 
-## 그림체 견본 그림 (직접 만든 것, AI 생성)
-- 그림체 값마다 같은 장면 한 장: 「하루의 길」 하루가 비 그친 골목에 선 상반신, 전체 이용가. 작가 이름 없이 그림체를 말로 묘사 (`tools/ref-sort/style-samples.js`).
-- 만들기: `node tools/ref-sort/make-style-samples.js [키...] [--force]` — fal Seedream 5 Lite(장당 약 $0.035), 키는 홈 폴더 `.fal-key`(저장소 밖). 원본 1024px 는 `<보관함>/style-samples/`, 편집기용 256px webp 는 `tools/ref-sort/style-samples/`.
+## 견본 그림 — 모두 나도 대표 캐릭터 「나도리」 한 명으로 (직접 만든 것, AI 생성)
+- 나도리 기준 그림: `design/mascot/시안1_기본전신.png` (git 밖). 캐릭터 시트(앞·옆·뒤, 표정 6, 묶은 머리)는 `node tools/ref-sort/mascot.js sheet` → `design/mascot/sheet/`.
+- 견본은 기준 그림을 참조로 넣어 fal Seedream 5 Lite 편집(장당 약 $0.035)으로 만든다: `node tools/ref-sort/make-style-samples.js [키...] [--force] [--set line|camera]`. 키는 홈 폴더 `.fal-key`(저장소 밖). 원본 1024px 는 `<보관함>/<묶음>/`, 화면용 256px webp 는 `tools/ref-sort/<묶음>/`.
+- 그림체(`style-samples`): 비 그친 골목의 상반신. 참조를 넣으면 애니풍으로 끌려가는 12개(병맛·카툰·반실사·실사·두껍게 칠한·플랫·포스터·미국 만화·레트로·미니멀·픽셀·3D)는 참조 없이 생김새를 글로 써서 만든다(`TEXT_KEYS`).
+- 선(`line-samples`): 얼굴·손 바스트샷, 확대 그림 `<키>.zoom.webp` 와 그림 AI 낱말 `words`.
+- 카메라(`camera-samples`): 학교 옥상에서 카메라만 바꿈. 샷 크기·앵글·방향 전부 + 구도 5개(나란히 배치·캐릭터 시트 제외). `tip` = 연출 뜻 한·영 (올려다보기=강함, 내려다보기=약함, 눈높이=믿음). 치마 입은 인물이라 로우 앵글은 허리 위로.
 - 기록: `tools/ref-sort/style-samples/samples.json` (그림체 값·출처 "직접 만든 것(AI 생성)"·도구·모델·seed·프롬프트, 고른 결과 `pick`: use·redo).
 - 고르기 화면: `sort.js review` 를 켜고 http://localhost:4318/styles
 

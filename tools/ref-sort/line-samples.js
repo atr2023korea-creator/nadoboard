@@ -1,12 +1,13 @@
 // 선 견본 그림: 분류 기준(taxonomy.js)의 선 값마다 같은 얼굴·손 확대 한 장씩 (선만 달라서 비교가 쉽게)
 // - 우리가 직접 만든 그림(AI 생성). 살아 있는 작가 이름으로 흉내 내지 않고 선을 말로 묘사한다
-// - 장면: 20대 여성의 얼굴·머리카락 끝·턱 가까이 든 손 확대 (미성년 얼굴 확대는 그림 AI 검사에 막혀서 어른으로). 선이 잘 보이게 흰 종이 위 선화, 색은 거의 없이 (선 색 값만 예외)
+// - 장면: 나도 대표 캐릭터 「나도리」(참조 그림)의 얼굴·머리카락 끝·턱 가까이 든 손. 선이 잘 보이게 흰 종이 위 선화
 // - words: 그림 AI 프롬프트에 붙일 짧은 영어 낱말 (편집기·수집기가 그대로 쓸 수 있게)
 // - 결과: tools/ref-sort/line-samples/<키>.webp + samples.json
 'use strict';
 const T = require('./taxonomy');
 
-const SCENE = 'Close-up portrait of a Korean woman in her twenties wearing a gray t-shirt: face in three-quarter view, shoulder-length bob hair with loose strands, one hand raised near her chin, a red hair tie on the wrist. Drawn on plain white paper, the linework fills the frame and is clearly visible. Calm everyday illustration, all-ages content, no text, no watermark, no signature.';
+const SCENE = 'Bust-shot portrait of the girl from the reference image, keeping her design exactly (short bob with loose strands, black ink dip pen behind her right ear, sailor uniform collar and scarf): face in three-quarter view, one hand raised near her chin. Drawn on plain white paper, the linework fills the frame and is clearly visible. Calm everyday illustration, all-ages content, no text, no watermark, no signature.';
+const REDRAW = 'Redraw this character with exactly this kind of linework, replacing the drawing style of the reference image:';
 const PLAIN = 'Black-and-white line drawing, no color, no shading.';
 
 // 선 값 키 → [그림 AI 낱말(짧게), 견본용 묘사]
@@ -42,7 +43,7 @@ const OWN_COLOR = new Set(['black', 'colored', 'lineless', 'hatch', 'crosshatch'
 
 function prompts() {
   const f = T.facetOf('line');
-  return T.values(f).map(([key, ko, en]) => ({ key, ko, en, words: LINE_EN[key][0], prompt: `${LINE_EN[key][1]} ${OWN_COLOR.has(key) ? '' : PLAIN + ' '}${SCENE}` }));
+  return T.values(f).map(([key, ko, en]) => ({ key, ko, en, words: LINE_EN[key][0], prompt: `${REDRAW} ${LINE_EN[key][1]} ${OWN_COLOR.has(key) ? '' : PLAIN + ' '}${SCENE}` }));
 }
 
-module.exports = { SCENE, LINE_EN, prompts };
+module.exports = { REDRAW, SCENE, LINE_EN, prompts };

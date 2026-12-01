@@ -1,11 +1,16 @@
 // 그림체 견본 그림: 분류 기준(taxonomy.js)의 그림체 값마다 같은 장면 한 장씩 (비교가 쉽게)
 // - 우리가 직접 만든 그림(AI 생성)이라 저작권 걱정이 없다. 살아 있는 작가 이름으로 화풍을 흉내 내지 않고 그림체를 말로 묘사한다
-// - 장면: 예시 작품 「하루의 길」 주인공(samples/하루의길/작품설정.md 외모)이 비 그친 골목에 선 상반신. 15세 이하 수위
+// - 장면: 나도 대표 캐릭터 「나도리」(design/mascot/시안1_기본전신.png 를 참조 그림으로 넣음)가 비 그친 골목에 선 상반신. 모든 연령용
 // - 결과: tools/ref-sort/style-samples/<키>.webp (256px) + samples.json(그림체 값·만든 도구·프롬프트)
 'use strict';
 const T = require('./taxonomy');
 
-const SCENE = 'Upper-body portrait of a 17-year-old Korean girl: slim, shoulder-length brown bob hair, dark brown tired and wary eyes, gray short-sleeve t-shirt, black backpack straps, a red hair tie on her wrist. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light. Fully clothed, all-ages content, no text, no watermark, no signature.';
+const SCENE = 'Upper-body portrait of the girl from the reference image, keeping her design exactly (light-brown short bob, green eyes, black ink dip pen behind her right ear, white short-sleeved sailor uniform with navy collar and red scarf), holding a sketchbook. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light, gentle hopeful smile, all-ages content, no text, no watermark, no signature.';
+// 참조 그림을 넣으면 그림체가 참조(애니풍)로 끌려가는 것들: 참조 없이 글로 생김새를 그려서 만든다
+const TEXT_KEYS = new Set(['gag', 'cartoon', 'semireal', 'real', 'painterly', 'flat', 'poster', 'comicbook', 'retro', 'minimal', 'pixel', '3d']);
+const TEXT_SCENE = 'Upper-body portrait of a cheerful schoolgirl character: light-brown short bob just above the shoulders, bright green eyes, a black ink dip pen tucked behind her right ear, a white short-sleeved summer sailor uniform with a navy collar with white stripes and a red scarf, holding a black sketchbook. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light, gentle hopeful smile, all-ages content, no text, no watermark, no signature.';
+// 참조 그림의 그림체를 따라가지 않도록 앞에 붙인다
+const REDRAW = 'Redraw this character completely in the following art style, replacing the art style of the reference image:';
 
 // 그림체 값 키 → 영어 그림체 묘사 (작가 이름 없이)
 const STYLE_EN = {
@@ -34,7 +39,7 @@ const STYLE_EN = {
 
 function prompts() {
   const f = T.facetOf('style');
-  return T.values(f).map(([key, ko, en]) => ({ key, ko, en, prompt: `${STYLE_EN[key]} ${SCENE}` }));
+  return T.values(f).map(([key, ko, en]) => ({ key, ko, en, ...(TEXT_KEYS.has(key) ? { mode: 'text', prompt: `${STYLE_EN[key]} ${TEXT_SCENE}` } : { prompt: `${REDRAW} ${STYLE_EN[key]} ${SCENE}` }) }));
 }
 
-module.exports = { SCENE, STYLE_EN, prompts };
+module.exports = { TEXT_KEYS, TEXT_SCENE, REDRAW, SCENE, STYLE_EN, prompts };

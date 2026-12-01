@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { falKey } = require('./make-style-samples');
+const falKey = (...a) => require('./make-style-samples').falKey(...a); // 늦게 불러 순환 참조를 피한다
 
 const EDIT_MODEL = 'fal-ai/bytedance/seedream/v5/lite/edit';
 const ROOT_MAIN = process.env.NADO_MAIN_DIR || 'C:/project-app/project-nado';

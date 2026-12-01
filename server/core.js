@@ -6,7 +6,7 @@ const pricing = require('./pricing');
 const { createPolicy, RATINGS, POLICY } = require('./policy');
 
 const DAY = 86400000;
-const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY };
+const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY };
 
 // 작업별 고정 안내문: 요청 맨 앞에 같은 순서로 두어 프롬프트 캐시를 쓴다 (철칙 3)
 const SYSTEM = {
@@ -37,16 +37,21 @@ const MSG = {
   no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
+  no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const SCOPES = ['ai', 'cloud', 'cloud:read'];
+// 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
+const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : null;
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
-function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(),
+// cloud: 나도 클라우드(cloud/server.js). httpsOnly: 실제 서버는 켠다 (평문 HTTP 거절 + HSTS)
+function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false,
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -56,16 +61,26 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
     // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
     const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
-    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', vary: 'origin' } : {};
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', vary: 'origin' } : {};
   };
   const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
 
-  function auth(req) {
+  // 기기 토큰 확인. 쓸 때마다 기한을 30일로 늘리되 처음 로그인부터 90일은 넘지 않는다
+  function session(req) {
     const m = /^Bearer (\S+)$/.exec(req.headers.get('authorization') || '');
-    const s = m && store.getSession(sha(m[1]));
+    const hash = m && sha(m[1]), s = hash && store.getSession(hash);
     if (!s || s.expires < now()) fail('no_auth');
-    return store.getUser(s.email);
+    const need = scopeFor(new URL(req.url).pathname);
+    if (need && s.scopes && !s.scopes.includes(need)) fail('forbidden');
+    const t = now();
+    if (t - (s.lastUsed || 0) > 3600000) { // 한 시간에 한 번만 기록 (날짜만 보여 준다)
+      const cap = (s.created || t) + LIMITS.sessionMax;
+      store.setSession(hash, { ...s, lastUsed: t, expires: Math.max(s.expires, Math.min(t + LIMITS.sessionTtl, cap)) });
+    }
+    return { u: store.getUser(s.email), s, hash };
   }
+  const auth = req => session(req).u;
+  const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
   const meOf = u => ({ email: u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email) });
 
@@ -194,14 +209,36 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         const trial = pricing.PLANS.free.trialCredits;
         if (trial) store.addLedger({ at: now(), email, kind: 'trial', amount: trial, task: 'free' });
       }
-      const token = crypto.randomBytes(32).toString('base64url');
-      store.setSession(sha(token), { email, expires: now() + LIMITS.sessionTtl });
-      return json({ token, user: meOf(u) });
+      // 로그인 한 번 = 기기 하나 = 토큰 하나. 기기 이름은 사용자가 보는 이름일 뿐 (기기 고유번호는 받지 않는다)
+      const device = typeof b.device === 'string' && b.device.trim() ? b.device.trim().slice(0, 40) : '이름 없는 기기';
+      const scopes = Array.isArray(b.scopes) && b.scopes.length ? b.scopes : ['ai', 'cloud'];
+      if (!scopes.every(x => SCOPES.includes(x))) fail('bad_request');
+      const token = crypto.randomBytes(32).toString('base64url'), deviceId = crypto.randomUUID();
+      store.setSession(sha(token), { email, expires: now() + LIMITS.sessionTtl, created: now(), lastUsed: now(), deviceId, device, scopes });
+      audit(email, { kind: 'login', device });
+      return json({ token, user: meOf(u), deviceId });
     },
     'POST /v1/auth/logout': async req => {
-      auth(req);
-      store.delSession(sha(req.headers.get('authorization').slice(7)));
+      store.delSession(session(req).hash);
       return json({ ok: true });
+    },
+    // 모든 기기에서 로그아웃 (이 기기 포함)
+    'POST /v1/auth/logout-all': async req => {
+      const { u } = session(req);
+      for (const [h] of store.sessionsOf(u.email)) store.delSession(h);
+      audit(u.email, { kind: 'logout_all' });
+      return json({ ok: true });
+    },
+    // 내 기기 목록: 이름·마지막 사용 날짜만
+    'GET /v1/devices': async req => {
+      const { u, s } = session(req);
+      return json({ items: store.sessionsOf(u.email).filter(([, x]) => x.expires >= now())
+        .map(([, x]) => ({ id: x.deviceId || '', name: x.device || '이름 없는 기기', lastUsed: x.lastUsed || x.created || 0, scopes: x.scopes || ['ai', 'cloud'], current: x.deviceId === s.deviceId })) });
+    },
+    // 보안 기록: 로그인·기기 해제·작품 지우기·되살리기
+    'GET /v1/audit': async req => {
+      const { u } = session(req);
+      return json({ items: store.auditOf(u.email, 100).map(({ email, ...r }) => r) });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
     'GET /v1/pricing': async () => json({ plans: pricing.PLANS, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }),
@@ -340,7 +377,10 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   return handle;
   async function handle(req) {
     const url = new URL(req.url), extra = cors(req);
+    if (httpsOnly) extra['strict-transport-security'] = 'max-age=31536000; includeSubDomains';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: extra });
+    // 실제 서버: 평문 HTTP 거절 (앞단 프록시가 붙인 x-forwarded-proto도 본다)
+    if (httpsOnly && url.protocol !== 'https:' && req.headers.get('x-forwarded-proto') !== 'https') return json({ error: 'https_only', message: MSG.https_only }, 403, extra);
     try {
       let res;
       const asset = req.method === 'GET' && /^\/v1\/assets\/([\w-]+)$/.exec(url.pathname);
@@ -352,6 +392,19 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         if (j.status === 'done') Object.assign(out, { cost: j.cost }, j.assetId ? { assetId: j.assetId, url: '/v1/assets/' + j.assetId } : {}, j.loraId ? { loraId: j.loraId } : {});
         if (j.status === 'failed') Object.assign(out, { error: j.error, message: MSG[j.error] || MSG.ai_failed });
         res = json(out);
+      } else if (req.method === 'DELETE' && /^\/v1\/devices\/[\w-]+$/.test(url.pathname)) {
+        // 기기 해제: 잃어버린 태블릿의 토큰을 바로 무효로
+        const { u } = session(req), id = url.pathname.slice(12);
+        const hit = store.sessionsOf(u.email).find(([, x]) => x.deviceId === id);
+        if (!hit) fail('not_found');
+        store.delSession(hit[0]);
+        audit(u.email, { kind: 'device_revoke', device: hit[1].device });
+        res = json({ ok: true });
+      } else if (cloud && /^\/v1\/cloud(\/|$)/.test(url.pathname)) {
+        const { u, s } = session(req);
+        res = await cloud.handle(req, url, { user: u, device: { id: s.deviceId || '', name: s.device || '이름 없는 기기' },
+          can: need => !s.scopes || s.scopes.includes(need) || (need === 'cloud:read' && s.scopes.includes('cloud')),
+          fail, json, body, audit: ev => audit(u.email, ev) });
       } else if (req.method === 'DELETE' && /^\/v1\/loras\/[\w-]+$/.test(url.pathname)) {
         // LoRA와 학습 그림을 함께 지운다
         const u = auth(req), id = url.pathname.slice(10), l = store.getLora(id);

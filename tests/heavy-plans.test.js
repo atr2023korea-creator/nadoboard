@@ -11,8 +11,8 @@ const { PLANS, EPISODE } = pricing, DAY = 86400000, KST = 9 * 3600000;
 const USD = 1400, IMG = 49, SEC = 112; // 원가 기준 (원): $1, Seedream 장당, MAGI-2 초당
 
 /* 1. 표 */
-ok(EPISODE.webtoon === 450 && EPISODE.video === 600, '1편 = 웹툰 450 크레딧(그림 60장+글), 영상 600 크레딧(30초 × 장면 1.5배 = 45초 + 장면 그림·글)');
-const krw = { webtoon_w1: 39000, webtoon_d1: 190000, webtoon_d5: 790000, webtoon_d10: 1490000, video_w1: 49000, video_d1: 290000, video_d5: 1350000, video_d10: 2490000 };
+ok(EPISODE.webtoon === 780 && EPISODE.video === 600, '1편 = 웹툰 780 크레딧(70컷 × 1.5 = 그림 105장+글), 영상 600 크레딧(30초 × 장면 1.5배 = 45초 + 장면 그림·글)');
+const krw = { webtoon_w1: 69000, webtoon_d1: 330000, webtoon_d5: 1390000, webtoon_d10: 2590000, video_w1: 49000, video_d1: 290000, video_d5: 1350000, video_d10: 2490000 };
 ok(Object.entries(krw).every(([k, v]) => PLANS[k] && PLANS[k].krw === v), '가격 (부가세 포함 월): 사용자 확정값');
 ok(Object.keys(krw).every(k => PLANS[k].allowance === EPISODE[PLANS[k].kind] * PLANS[k].episodes), '한도 = 편수 × 1편 크레딧');
 const onSale = Object.keys(PLANS).filter(k => PLANS[k].sale !== false);
@@ -21,7 +21,7 @@ ok(PLANS.video_d1.video && !PLANS.webtoon_d10.video, '영상은 영상 요금제
 // 원가율: 한 달(30일, 주 요금제는 30/7주) 한도를 모두 쓴다고 해도 부가세 뺀 매출보다 원가가 적다
 for (const k of Object.keys(krw)) {
   const p = PLANS[k], n = p.period === 'week' ? 30 / 7 : 30, eps = p.episodes * n;
-  const cost = p.kind === 'webtoon' ? eps * 60 * IMG : eps * 45 * SEC;
+  const cost = p.kind === 'webtoon' ? eps * 105 * IMG : eps * 45 * SEC;
   const rate = cost / (p.krw / 1.1);
   ok(rate < 0.85, `${k}: 다 써도 원가율 ${Math.round(rate * 100)}% (부가세 뺀 매출 대비)`);
 }
@@ -40,15 +40,15 @@ ok(Object.values(PLANS).every(p => !p.cloud || CLOUD_PLANS[p.cloud]), '헤비 �
   const s = await call('POST', '/v1/auth/start', { body: { email: 'heavy@example.com' } });
   const tok = (await call('POST', '/v1/auth/verify', { body: { email: 'heavy@example.com', code: s.j.devCode } })).j.token;
   let r = await call('POST', '/v1/dev/subscribe', { token: tok, body: { plan: 'webtoon_d5' } });
-  ok(r.j.plan === 'webtoon_d5' && r.j.credits === 50 + 2250 && r.j.limit.cap === 2250 && r.j.limit.period === 'day', '하루 5편 가입 → 오늘 2250 크레딧 (체험 50 별도)');
+  ok(r.j.plan === 'webtoon_d5' && r.j.credits === 50 + 3900 && r.j.limit.cap === 3900 && r.j.limit.period === 'day', '하루 5편 가입 → 오늘 3900 크레딧 (체험 50 별도)');
   const midnight = Math.floor((clock + KST) / DAY + 1) * DAY - KST;
   ok(r.j.limit.next === midnight, '다음 채움 = 한국 시각 자정');
-  store.addLedger({ at: clock, email: 'heavy@example.com', kind: 'use', amount: -2000, task: 't' }); // 오늘 2000 씀
+  store.addLedger({ at: clock, email: 'heavy@example.com', kind: 'use', amount: -3650, task: 't' }); // 오늘 3650 씀
   clock = midnight - 60000;
   ok((await call('GET', '/v1/me', { token: tok })).j.credits === 300, '자정 전: 남은 300');
   clock = midnight + 60000;
   r = await call('GET', '/v1/me', { token: tok });
-  ok(r.j.credits === 50 + 2250 || r.j.credits === 2250 + 50, '자정 지나면 2250으로 다시 (남은 250은 넘기지 않음, 체험 50은 그대로)');
+  ok(r.j.credits === 50 + 3900, '자정 지나면 3900으로 다시 (남은 250은 넘기지 않음, 체험 50은 그대로)');
   ok((await call('GET', '/v1/me', { token: tok })).j.credits === r.j.credits, '같은 날 다시 물어도 한 번만 채움');
   // 하루 안 쓰고 지나도 쌓이지 않음
   clock += DAY;
@@ -64,12 +64,12 @@ ok(Object.values(PLANS).every(p => !p.cloud || CLOUD_PLANS[p.cloud]), '헤비 �
   const s2 = await call('POST', '/v1/auth/start', { body: { email: 'weekly@example.com' } });
   const t2 = (await call('POST', '/v1/auth/verify', { body: { email: 'weekly@example.com', code: s2.j.devCode } })).j.token;
   r = await call('POST', '/v1/dev/subscribe', { token: t2, body: { plan: 'webtoon_w1' } });
-  ok(r.j.credits === 50 + 450 && r.j.limit.period === 'week' && r.j.limit.next === clock + 7 * DAY, '주 1편 가입 → 이번 주 450, 다음 채움은 7일 뒤');
-  store.addLedger({ at: clock, email: 'weekly@example.com', kind: 'use', amount: -400, task: 't' });
+  ok(r.j.credits === 50 + 780 && r.j.limit.period === 'week' && r.j.limit.next === clock + 7 * DAY, '주 1편 가입 → 이번 주 780, 다음 채움은 7일 뒤');
+  store.addLedger({ at: clock, email: 'weekly@example.com', kind: 'use', amount: -730, task: 't' });
   clock += 3 * DAY;
   ok((await call('GET', '/v1/me', { token: t2 })).j.credits === 100, '주 중간에는 다시 채우지 않음');
   clock += 4 * DAY + 1000;
-  ok((await call('GET', '/v1/me', { token: t2 })).j.credits === 450 + 50, '7일 지나면 450으로 다시 (남은 50 한도는 넘기지 않음)');
+  ok((await call('GET', '/v1/me', { token: t2 })).j.credits === 780 + 50, '7일 지나면 780으로 다시 (남은 50 한도는 넘기지 않음)');
 
   /* 4. 구독이 끝나면 채우지 않음 · 영상 권한 */
   clock += 30 * DAY;
@@ -83,5 +83,5 @@ ok(Object.values(PLANS).every(p => !p.cloud || CLOUD_PLANS[p.cloud]), '헤비 �
 (async () => {
   const h = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true });
   const j = await (await h(new Request('http://x/v1/pricing'))).json();
-  ok(j.episode && j.episode.webtoon === 450 && j.episode.video === 600, '/v1/pricing에 1편 크레딧 episode');
+  ok(j.episode && j.episode.webtoon === 780 && j.episode.video === 600, '/v1/pricing에 1편 크레딧 episode');
 })();

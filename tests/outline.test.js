@@ -67,6 +67,6 @@ setTimeout(async () => {
   ok(run(`parseSetting(serializeSetting()).setting.synopsis`) === run(`setting.synopsis`) && run(`serializeSetting()`).includes('## Synopsis'), '영어 시놉시스 왕복');
   const ko = Object.keys(w.eval('I18N.ko')), en = Object.keys(w.eval('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
-  const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && b.id !== 'picker-cancel' && b.id !== 'prefs-close');
+  const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !b.classList.contains('mb') && b.id !== 'picker-cancel' && b.id !== 'prefs-close');
   ok(noTip.length === 0, '모든 버튼 말풍선 ' + noTip.map(b => b.id || b.textContent).join('|'));
 }, 300);

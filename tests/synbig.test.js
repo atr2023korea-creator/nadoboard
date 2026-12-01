@@ -12,7 +12,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
 const key = (k, o = {}) => w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, ...o }));
 setTimeout(() => {
   // 1. 맨 위 줄: 글자 메뉴 넷, 가운데 Claude, 오른쪽 설정. 늘 보이는 버튼은 최소
-  ok($$('.menubar .mb').map(b => b.textContent).join() === '홈,파일,편집,보기' && $$('.menubar .mb').every(b => b.dataset.tip), '글자 메뉴: 홈·파일·편집·보기 (말풍선)');
+  ok($$('.menubar .mb').map(b => b.textContent).join() === '홈,파일,편집,보기' && $$('.menubar .mb').every(b => !b.dataset.tip), '글자 메뉴: 홈·파일·편집·보기 (이름에는 말풍선 없음 — 대표님 2026-12-01, 펼친 항목에만)');
   ok($('.titlebar #askc') && $('.tb-right #b-prefs').textContent === '설정', '가운데 Claude 대화창, 오른쪽 [설정]');
   const items = $$('.menubar .dd button');
   ok(items.length >= 28 && items.every(b => b.dataset.tip && b.textContent.trim()), `메뉴 항목 ${items.length}개 모두 말풍선·이름`);

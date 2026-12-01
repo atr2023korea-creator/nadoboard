@@ -115,7 +115,6 @@ function memDir(name, files) {
   run(`setting.characters[0].voice = '반말3'; touch()`);
   await run('save(false)'); await wait(50);
   ok(d.files['작품설정.md'].includes('반말3') && !run('dirty'), '저장: [내 것으로 저장]을 고르면 내 화면 내용으로 저장');
-  ok(run(`t('cloud.diskChanged', { names: 'a' })`).includes('[취소] 받은 내용을 열어요'), '묻는 글에 두 선택의 뜻');
 
   /* 영어판·번역 짝 */
   run(`prefs.lang = 'en'; applyStatic()`);

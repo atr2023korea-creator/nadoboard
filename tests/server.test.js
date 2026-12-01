@@ -199,8 +199,11 @@ let n = 0; const rid = () => 'req-' + String(++n).padStart(6, '0');
 
   /* ===== 8. 시험판 아닌 서버 ===== */
   const prod = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: false });
-  const pr = await prod(new Request('http://x/v1/auth/start', { method: 'POST', body: JSON.stringify({ email: 'a@b.co' }) }));
-  ok(pr.status === 200 && !('devCode' in await pr.json()), '실제 모드는 확인 코드를 응답에 넣지 않음');
+  const pr0 = await prod(new Request('http://x/v1/auth/start', { method: 'POST', body: JSON.stringify({ email: 'a@b.co' }) }));
+  ok(pr0.status === 404, '실제 모드는 이메일 코드 로그인이 닫힘 (구글 로그인만, tests/server-google.test.js)');
+  const prodMail = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: false, emailLogin: true, sendCode: async () => { } });
+  const pr = await prodMail(new Request('http://x/v1/auth/start', { method: 'POST', body: JSON.stringify({ email: 'a@b.co' }) }));
+  ok(pr.status === 200 && !('devCode' in await pr.json()), '이메일 로그인을 따로 켜도 실제 모드는 확인 코드를 응답에 넣지 않음');
   const pn = await prod(new Request('http://x/v1/pricing', { headers: { origin: 'null' } }));
   ok(!pn.headers.get('access-control-allow-origin'), '실제 모드는 출처 null·localhost를 허락하지 않음');
   ok((await prod(new Request('http://x/v1/dev/subscribe', { method: 'POST', body: '{}' }))).status === 404, '실제 모드에는 구독 흉내 주소가 없음');

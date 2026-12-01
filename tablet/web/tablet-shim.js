@@ -204,6 +204,23 @@
   /* ---------- 작품 폴더 고르기 창 (운영체제 폴더 고르기 대신) ---------- */
   const safeWork = n => String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^\.+/, '').trim().slice(0, 80);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); e.append(...kids); return e; };
+  // 오류·안 되는 일은 화면 가운데 창으로 크게 알린다 (2026-12-01 사용자 지시: 작은 글씨로만 두지 않음)
+  Object.assign(T.ko, {
+    errTitle: '⚠ 안 됐어요', errOk: '확인', errOkTip: '확인\n이 알림 창을 닫아요.',
+  });
+  Object.assign(T.en, {
+    errTitle: '⚠ It did not work', errOk: 'OK', errOkTip: 'OK\nClose this message.',
+  });
+  function errorBox(text) {
+    document.getElementById('nt-err')?.remove();
+    const ok = el('button', { type: 'button', class: 'primary', 'data-tip': t('errOkTip') }, t('errOk'));
+    const d = el('dialog', { id: 'nt-err', class: 'nt-pick', role: 'alertdialog', 'aria-label': t('errTitle') }, el('h3', {}, t('errTitle')), el('p', { class: 'nt-err-text', style: 'font-size:18px;line-height:1.6;margin:10px 0 18px;white-space:pre-wrap' }, String(text || '')), el('div', { class: 'nt-row nt-end' }, ok));
+    ok.addEventListener('click', () => { d.close(); d.remove(); });
+    d.addEventListener('cancel', e => { e.preventDefault(); ok.click(); });
+    document.body.append(d);
+    try { d.showModal(); } catch { d.setAttribute('open', ''); }
+    ok.focus();
+  }
   async function works() {
     try { await FS.mkdir({ path: BASE, directory: DIR, recursive: true }); } catch { /* 이미 있음 */ }
     try { return (await FS.readdir({ path: BASE, directory: DIR })).files.filter(f => f.type === 'directory' && !f.name.startsWith('.')).map(f => f.name).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true })); } catch { return []; }
@@ -231,7 +248,7 @@
         const n = safeWork(input.value);
         if (!n) { msg.textContent = t('badName'); return; }
         if (list.includes(n)) { msg.textContent = t('exists'); return; }
-        try { await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true }); finish(n); } catch (e) { msg.textContent = (e && e.message) || String(e); }
+        try { await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true }); finish(n); } catch (e) { msg.textContent = (e && e.message) || String(e); errorBox(msg.textContent); }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); make.click(); } });
       const cancel = el('button', { type: 'button', 'data-tip': t('cancelTip') }, t('cancel'));
@@ -357,7 +374,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         if (!k) { msg.textContent = t('keyEmpty'); return; }
         msg.textContent = t('keyChecking'); save.disabled = true;
         try { await checkKey(k); setKey(k); input.value = ''; done(); }
-        catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); }
+        catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); errorBox(msg.textContent); }
         finally { save.disabled = false; }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
@@ -434,6 +451,17 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   global.nadoTablet = {
     platform: C.getPlatform(),
     base: 'Documents/' + BASE,
+    // 나도보드 클라우드 창용: 태블릿 작품 폴더(문서/NadoBoard/<작품>) 목록과 폴더 핸들. 핸들은 showDirectoryPicker 것과 같아서 folderKey 는 'd:'+name
+    works: () => works(),
+    async workDir(name, { create = false } = {}) {
+      const n = safeWork(name);
+      if (!n) throw new DOMException(t('badName'), 'TypeError');
+      if (!(await works()).includes(n)) {
+        if (!create) throw new DOMException(n + t('missing'), 'NotFoundError');
+        await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true });
+      }
+      return new DirHandle(n, '', n);
+    },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {
       const u8 = typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data;
@@ -452,8 +480,9 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   const CLOUD_PREF = 'nadoboard-tablet-cloud', NADO_KEY = 'nadoboard-nado-ai', STATE = '.nado-cloud.json';
   Object.assign(T.ko, {
     cloud: '☁ 클라우드', cloudTip: '나도 클라우드\nPC에서 하던 작품을 이 태블릿으로 받거나, 지금 작품을 올려서 다른 기기에서 이어 해요.',
-    cTitle: '나도 클라우드', cHint: 'PC·태블릿에서 같은 작품을 이어서 써요. 나도 AI와 같은 이메일로 로그인해요.',
-    cEmail: '이메일', cSend: '코드 받기', cSendTip: '코드 받기\n이메일로 6자리 코드를 보내요.', cCode: '받은 6자리 코드', cLogin: '로그인', cLoginTip: '로그인\n받은 코드로 이 태블릿을 연결해요. 기기 목록에 이 태블릿 이름이 남아요.',
+    cTitle: '나도 클라우드', cHint: 'PC·태블릿에서 같은 작품을 이어서 써요. 나도 AI와 같은 구글 계정으로 로그인해요.',
+    gLogin: 'G 구글로 로그인', gLoginTip: '구글로 로그인\n이 태블릿에 등록된 구글 계정으로 나도 클라우드·나도 AI에 로그인해요. 기기 목록에 이 태블릿 이름이 남아요. 구글 비밀번호는 나도가 받지 않아요.',
+    gNotReady: '구글 로그인을 아직 준비 중이에요. (앱에 구글 클라이언트 ID가 아직 없어요)', gCancel: '구글 로그인을 취소했어요.', gBad: '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.',
     cWorks: '클라우드의 작품', cNone: '클라우드에 올린 작품이 아직 없어요.', cGet: '받기', cGetTip: '이 작품 받기\n클라우드의 이 작품을 태블릿의 문서/NadoBoard 에 받아요. 글을 먼저 받고 그림은 컷을 열 때 받아요.',
     cUp: '지금 작품 올리기', cUpTip: '지금 작품 올리기\n지금 연 작품을 클라우드에 올려요. 그 뒤로는 저장할 때마다 저절로 맞춰요.',
     cSync: '지금 맞추기', cSyncTip: '지금 맞추기\n지금 연 작품을 클라우드와 바로 맞춰요 (올리고 받기).',
@@ -470,8 +499,9 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   });
   Object.assign(T.en, {
     cloud: '☁ Cloud', cloudTip: 'Nado Cloud\nGet a work you started on your PC onto this tablet, or upload the current work to continue on other devices.',
-    cTitle: 'Nado Cloud', cHint: 'Continue the same work on PC and tablet. Sign in with the same email as Nado AI.',
-    cEmail: 'Email', cSend: 'Get code', cSendTip: 'Get code\nSend a 6-digit code to your email.', cCode: 'The 6-digit code', cLogin: 'Sign in', cLoginTip: 'Sign in\nConnect this tablet with the code. This tablet\'s name is shown in your device list.',
+    cTitle: 'Nado Cloud', cHint: 'Continue the same work on PC and tablet. Sign in with the same Google account as Nado AI.',
+    gLogin: 'G Sign in with Google', gLoginTip: 'Sign in with Google\nSign in to Nado Cloud and Nado AI with a Google account on this tablet. This tablet\'s name is shown in your device list. Nado never receives your Google password.',
+    gNotReady: 'Google sign-in is not ready yet. (The app has no Google client ID yet)', gCancel: 'Google sign-in was cancelled.', gBad: 'Could not verify the Google sign-in. Please sign in again.',
     cWorks: 'Works in the cloud', cNone: 'No works in the cloud yet.', cGet: 'Get', cGetTip: 'Get this work\nDownload this work into Documents/NadoBoard on this tablet. Text first; images when you open a cut.',
     cUp: 'Upload current work', cUpTip: 'Upload current work\nUpload the open work to the cloud. After that it syncs every time you save.',
     cSync: 'Sync now', cSyncTip: 'Sync now\nSync the open work with the cloud right away (upload and download).',
@@ -492,6 +522,37 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   const nadoAuth = () => { try { return JSON.parse(localStorage.getItem(NADO_KEY) || '{}'); } catch { return {}; } };
   const apiOf = () => nadoAuth().api || 'http://localhost:8787';
   const deviceName = () => { const m = /;\s*([A-Z]{2,}-[A-Z0-9]+)\s*(?:Build|\))/.exec(navigator.userAgent || ''); return (lang() === 'en' ? 'Tablet' : '태블릿') + (m ? ' · ' + m[1] : ''); };
+  /* ---------- 구글 로그인 (나도 클라우드·나도 AI 공통, 실제 서버는 구글 로그인만) ----------
+     - 앱 안 웹뷰에서 구글 로그인 화면을 열면 안 된다(구글 정책). 안드로이드 Credential Manager(Sign in with Google)를 쓰는
+       @capgo/capacitor-social-login 플러그인으로 ID 토큰만 받아 서버 POST /v1/auth/google {idToken, device, scopes}에 보낸다.
+     - serverClientId(=토큰의 aud)는 **웹 클라이언트 ID**. 안드로이드 클라이언트 ID는 구글 콘솔에만 등록(패키지 이름 + SHA-1)하고 앱에는 넣지 않는다.
+     - 편집기의 나도 AI 로그인(웹용 구글 버튼)은 태블릿에서 nadoTablet.googleLogin() 을 대신 부른다. */
+  const GOOGLE_WEB_CLIENT_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 구글 콘솔 "나도 웹" 클라이언트 ID (….apps.googleusercontent.com, 공개 값). 비어 있으면 구글 로그인은 '준비 중'
+  // 구글 로그인은 진짜 서버에서만 된다: 주소가 비었거나 이 기기(localhost, 시험 서버)면 이 주소로 로그인하고, 그 뒤로 나도 AI·클라우드도 이 주소를 쓴다
+  const NADO_API_REAL = 'https://nado-api.atr2023korea.workers.dev'; // 정식 주소(api.nadotool.com)가 정해지면 바꾼다
+  const googleApi = () => { const a = nadoAuth().api || ''; return !a || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(a) ? NADO_API_REAL : a; };
+  const googleId = () => (typeof global.NADO_GOOGLE_CLIENT_ID === 'string' ? global.NADO_GOOGLE_CLIENT_ID : GOOGLE_WEB_CLIENT_ID); // 시험·임시 확인용으로 바깥에서 줄 수도 있음
+  const Social = (() => { try { return plugin('SocialLogin'); } catch { return null; } })();
+  let socialReady = null;
+  async function googleLogin({ scopes = ['ai', 'cloud'], clientId = googleId() } = {}) {
+    if (!clientId || !Social) throw { code: 'not_ready', message: t('gNotReady') };
+    socialReady = socialReady || Social.initialize({ google: { webClientId: clientId, skipAuthOnlyAuthorizationAfterSignIn: true } });
+    try { await socialReady; } catch (e) { socialReady = null; throw e; }
+    let r;
+    try { r = await Social.login({ provider: 'google', options: {} }); }
+    catch (e) { throw { code: 'cancel', message: /cancel/i.test(String((e && (e.message || e.code)) || e)) ? t('gCancel') : t('gBad') }; }
+    const idToken = r && r.result && r.result.idToken;
+    if (!idToken) throw { code: 'bad_google', message: t('gBad') };
+    let res, j = {};
+    try { res = await fetch(googleApi().replace(/\/+$/, '') + '/v1/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, device: deviceName(), scopes }) }); }
+    catch { throw { code: 'network', message: t('cOffline') }; }
+    try { j = await res.json(); } catch { /* 빈 응답 */ }
+    if (!res.ok) throw { code: j.error || 'server', message: j.error === 'not_ready' ? t('gNotReady') : j.error === 'bad_google' ? t('gBad') : (j.message || String(res.status)) };
+    const email = (j.user && j.user.email) || '';
+    try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: googleApi(), token: j.token, email, deviceId: j.deviceId || '' })); } catch { /* 무시 */ }
+    return j; // { token, user, deviceId } (서버 verify 와 같은 모양)
+  }
+  async function googleLogout() { try { if (Social) await Social.logout({ provider: 'google' }); } catch { /* 이미 끊김 */ } }
   // 작품 폴더 어댑터 (cloud/client.js 의 폴더 모양): 경로는 작품 폴더 안 상대 경로
   function cloudFolder(work) {
     const P = rel => { if (!CloudLib.safePath(rel) && rel !== STATE) throw new Error('path'); return full(work, rel); };
@@ -522,12 +583,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         return `${BACKUP}/${name}`;
       },
       async loadState() {
-        if (editorCloud()) { const e = edStore(), wid = (e.works || {})['d:' + work]; return wid ? ((e.state || {})[wid] || { work: wid, rev: 0, files: {}, remote: {} }) : null; }
+        if (editorCloud()) { const e = edScope().sc, wid = (e.works || {})['d:' + work]; return wid ? ((e.state || {})[wid] || { work: wid, rev: 0, files: {}, remote: {} }) : null; }
         try { return JSON.parse(new TextDecoder().decode(fromB64((await FS.readFile({ path: full(work, STATE), directory: DIR })).data))); } catch { return null; }
       },
       async saveState(o) {
         // 나도보드에 클라우드가 있으면 그 기록(localStorage 'nadoboard-cloud')에 같은 모양으로 남겨, 그다음 맞추기는 나도보드가 한다
-        if (editorCloud()) { const e = edStore(); e.on = true; e.works = { ...(e.works || {}), ['d:' + work]: o.work }; e.state = { ...(e.state || {}), [o.work]: o }; edKeep(e); return; }
+        if (editorCloud()) { const { o: all, sc } = edScope(); all.on = true; sc.works = { ...(sc.works || {}), ['d:' + work]: o.work }; sc.state = { ...(sc.state || {}), [o.work]: o }; edKeep(all); return; }
         await FS.writeFile({ path: full(work, STATE), data: toB64(new TextEncoder().encode(JSON.stringify(o))), directory: DIR, recursive: true }); },
     };
   }
@@ -536,6 +597,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   const editorCloud = () => typeof global.cloudSync === 'function' && typeof global.folderAdapter === 'function';
   const edStore = () => { try { return JSON.parse(localStorage.getItem('nadoboard-cloud') || '{}') || {}; } catch { return {}; } };
   const edKeep = o => { try { localStorage.setItem('nadoboard-cloud', JSON.stringify(o)); } catch { /* 무시 */ } };
+  // 나도보드는 연결·맞춘 상태를 서버 주소·계정마다 나눠 둔다(o.acct[`${api}|${email}`]). 그 함수(cloudScope)가 있으면 지금 계정 몫을 쓴다
+  const edScope = () => { const o = edStore(); return { o, sc: typeof global.cloudScope === 'function' ? global.cloudScope(o) : o }; };
   const client = () => CloudLib.createClient({ api: apiOf(), token: nadoAuth().token || '' });
   const linked = async work => { try { return (await cloudFolder(work).loadState()) || null; } catch { return null; } };
   // 상태 표시 (오른쪽 아래, 누르면 클라우드 창)
@@ -582,7 +645,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       if (!st || !st.remote || !Object.keys(st.remote).some(p => p.startsWith(rel + '/'))) return false;
       await FS.mkdir({ path: full(work, rel), directory: DIR, recursive: true }); return true;
     };
-    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => cloudDialog(finish)); return b; };
+    // 나도보드에 클라우드 창(nadoCloudWindow)이 있으면 그 창 하나로: 고르기 창은 닫고(취소) 나도보드 창을 연다
+    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => { if (typeof global.nadoCloudWindow === 'function') { finish(null, new DOMException(t('cancelled'), 'AbortError')); global.nadoCloudWindow(); } else cloudDialog(finish); }); return b; };
     global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }
@@ -595,20 +659,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     const close = el('button', { type: 'button', 'data-tip': t('cCloseTip') }, t('cClose'));
     close.addEventListener('click', () => { dlg.close(); dlg.remove(); });
     dlg.addEventListener('cancel', e => { e.preventDefault(); close.click(); });
-    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); } finally { b.disabled = false; } }); return b; };
+    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); errorBox(msg.textContent); } finally { b.disabled = false; } }); return b; };
     const check = (label, tip, key) => { const c = el('input', { type: 'checkbox' }); c.checked = !!cPref()[key]; c.addEventListener('change', () => { setCPref({ [key]: c.checked }); apply19(); }); return el('label', { class: 'nt-check', 'data-tip': tip }, c, ' ' + label); };
     async function render() {
       body.replaceChildren();
-      if (!nadoAuth().token) { // 로그인 (나도 AI와 같은 이메일 코드)
-        const email = el('input', { type: 'email', class: 'nt-new', placeholder: t('cEmail'), 'aria-label': t('cEmail'), autocomplete: 'email' });
-        email.value = nadoAuth().email || '';
-        const code = el('input', { type: 'text', class: 'nt-new', placeholder: t('cCode'), 'aria-label': t('cCode'), inputmode: 'numeric', autocomplete: 'one-time-code' });
-        body.append(el('div', { class: 'nt-row' }, email, btn(t('cSend'), t('cSendTip'), async () => { await client().start(email.value.trim()); msg.textContent = '✓'; code.focus(); })),
-          el('div', { class: 'nt-row' }, code, btn(t('cLogin'), t('cLoginTip'), async () => {
-            const j = await client().verify(email.value.trim(), code.value.trim(), deviceName(), ['ai', 'cloud']);
-            try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: apiOf(), token: j.token, email: email.value.trim() })); } catch { /* 무시 */ }
-            await render();
-          }, 'primary')));
+      if (!nadoAuth().token) { // 로그인: 구글 하나 (나도 AI와 같은 토큰)
+        body.append(el('div', { class: 'nt-row' }, btn(t('gLogin'), t('gLoginTip'), async () => { await googleLogin(); out.hidden = false; await render(); }, 'primary')));
         return;
       }
       const list = el('div', { class: 'nt-list' });
@@ -622,7 +678,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
           const label = `☁ ${w.name}${w.rating === '19' ? ' · 19' : ''} · ${Math.max(1, Math.round((w.size || 0) / 1024))}KB`;
           list.append(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, label), btn(t('cGet'), t('cGetTip'), async () => {
             const name = safeWork(w.name);
-            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); return; } }
+            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); errorBox(msg.textContent); return; } }
             await FS.mkdir({ path: join(BASE, name), directory: DIR, recursive: true });
             await cloudFolder(name).saveState((await linked(name)) || { work: w.id, rev: 0, files: {}, remote: {} });
             const r = await syncNow(name);
@@ -634,11 +690,11 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
             list.after(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, t('cGot').replace('{name}', name)), open));
           })));
         }
-      } catch (e) { msg.textContent = errText(e); }
+      } catch (e) { msg.textContent = errText(e); errorBox(msg.textContent); }
       const cur = cloud.current;
       if (!editorCloud()) body.append(el('div', { class: 'nt-row nt-wrap' },
         btn(t('cUp'), t('cUpTip'), async () => {
-          if (!cur) { msg.textContent = t('cNoWork'); return; }
+          if (!cur) { msg.textContent = t('cNoWork'); errorBox(msg.textContent); return; }
           const st = await linked(cur);
           if (!st || !st.work) {
             let rating = 'all';
@@ -651,7 +707,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
           msg.textContent = t('cDone').replace('{up}', r ? r.pushed : 0).replace('{down}', r ? r.pulled : 0);
           await render();
         }),
-        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
+        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); errorBox(msg.textContent); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
       body.append(check(t('cPrefetch'), t('cPrefetchTip'), 'prefetch'), check(t('cShow19'), t('cShow19Tip'), 'show19'));
       renderConflicts();
     }
@@ -669,8 +725,9 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     }
     const out = btn(t('cLogout'), t('cLogoutTip'), async () => {
       try { await client().logout(); } catch { /* 이미 끊김 */ }
+      await googleLogout();
       try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), token: '' })); } catch { /* 무시 */ }
-      setStatus(''); await render();
+      out.hidden = true; setStatus(''); await render();
     });
     dlg.append(el('h3', {}, t('cTitle')), el('p', { class: 'nt-hint' }, t('cHint')), body, msg, el('div', { class: 'nt-row nt-end' }, out, close));
     document.body.append(dlg);
@@ -684,7 +741,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
 .nt-grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.nt-wrap{flex-wrap:wrap;margin:10px 0}.nt-check{display:flex;align-items:center;gap:6px;min-height:40px}
 .nt-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nt-compare pre{white-space:pre-wrap;max-height:40vh;overflow:auto;font-size:12px;background:var(--sub);padding:8px;border-radius:8px}
 body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
-  if (global.nadoTablet) Object.assign(global.nadoTablet, { cloudDialog: CloudLib ? () => cloudDialog() : null });
+  // googleLogin: 편집기의 구글 버튼이 태블릿에서는 이것을 부른다 → { token, user, deviceId } (토큰은 'nadoboard-nado-ai'에도 저장됨)
+  if (global.nadoTablet) Object.assign(global.nadoTablet, { cloudDialog: CloudLib ? () => cloudDialog() : null, googleLogin, googleLogout, googleReady: () => !!(googleId() && Social) });
 
-  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks }; // 시험용
+  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

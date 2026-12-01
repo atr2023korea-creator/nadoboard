@@ -42,6 +42,14 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line;left:0;top:0}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+#fail{width:min(540px,92vw);max-width:none;padding:26px 28px 22px;text-align:center;font-size:16px;line-height:1.6;border:2px solid #e5484d}
+#fail .fail-ic{font-size:46px;line-height:1}
+#fail h2{font-size:22px;margin:8px 0 10px}
+#fail-why{margin:0 0 12px;white-space:pre-line;word-break:break-all}
+#fail-fix{margin:0;text-align:left;background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-line}
+#fail-fix::before{content:attr(data-head);display:block;font-weight:700;margin-bottom:2px}
+#fail .dlg-actions{justify-content:center;margin-top:18px}
+#fail .dlg-actions button{min-width:120px;min-height:40px;font-size:15px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tip-bg);color:var(--tip-fg);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -88,6 +96,13 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div class="dlg-actions"><button id="prefs-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
 </dialog>
 
+<dialog id="fail" role="alertdialog" aria-labelledby="fail-title" aria-describedby="fail-why">
+  <div class="fail-ic" aria-hidden="true">⚠️</div>
+  <h2 id="fail-title"></h2>
+  <p id="fail-why"></p>
+  <p id="fail-fix"></p>
+  <div class="dlg-actions"><button id="fail-retry" class="primary" data-i18n="btn.retry" data-tip-key="tip.retry"></button><button id="fail-close" data-i18n="btn.close" data-tip-key="tip.failClose"></button></div>
+</dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status"></div>
 
@@ -124,9 +139,23 @@ const I18N = {
     'tip.p.ids': '컷 번호 보이기\n화면에 컷 번호를 써요.',
     'tip.p.lang': '언어\n화면 글자 언어를 바꿔요.',
     'tip.close': '닫기\n설정 창을 닫아요.',
-    'msg.noNdc': '이 폴더에 .ndc 파일이 없어요. 작품 폴더를 골라 주세요.',
+    'tip.failClose': '닫기\n이 창을 닫아요.',
+    'fail.fixHead': '이렇게 해 보세요',
+    'btn.retry': '다시 하기', 'tip.retry': '다시 하기\n방금 안 된 일을 한 번 더 해요.',
+    'btn.pickAgain': '다른 폴더 고르기', 'tip.pickAgain': '다른 폴더 고르기\n작품 폴더를 다시 골라요.',
+    'fail.noNdc.title': '작품 폴더를 열 수 없어요',
+    'fail.noNdc.why': '고른 폴더에 콘티 파일(.ndc)이 하나도 없어요.',
+    'fail.noNdc.fix': '나도보드에서 저장한 작품 폴더(1화.ndc 같은 화 파일이 들어 있는 폴더)를 골라 주세요.',
+    'fail.noRec.title': '영상을 내보낼 수 없어요',
+    'fail.noRec.why': '이 브라우저에는 화면을 영상으로 녹화하는 기능이 없어요.',
+    'fail.noRec.fix': '크롬이나 엣지 최신판에서 애니매틱을 열어 주세요.\n자막 파일(srt)은 지금도 내보낼 수 있어요.',
+    'fail.rec.title': '영상을 만들지 못했어요',
+    'fail.rec.why': '녹화하는 중에 문제가 생겼어요.{err}',
+    'fail.rec.fix': '이 탭을 앞에 띄워 둔 채로 다시 해 보세요.',
+    'fail.media.title': '그림 {n}개를 열 수 없어요',
+    'fail.media.why': '파일이 깨졌거나 브라우저가 읽지 못하는 형식이에요.\n{list}',
+    'fail.media.fix': '그 컷은 "그림 없음"으로 보여 줘요.\n그림을 png·jpg로 다시 저장해 작품 폴더에 넣고, 폴더를 다시 열어 주세요.',
     'msg.loaded': '{n}화를 열었어요. 컷 {c}개, {sec}초',
-    'msg.noRec': '이 브라우저는 영상 녹화를 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.',
     'msg.saved': '{name} 파일을 만들었어요.',
     'msg.noImg': '그림 없음',
     'ep.label': '{n}화',
@@ -159,9 +188,23 @@ const I18N = {
     'tip.p.ids': 'Show cut numbers\nWrites the cut number on screen.',
     'tip.p.lang': 'Language\nChange the screen language.',
     'tip.close': 'Close\nClose the settings.',
-    'msg.noNdc': 'There is no .ndc file in this folder. Please choose a work folder.',
+    'tip.failClose': 'Close\nClose this window.',
+    'fail.fixHead': 'Try this',
+    'btn.retry': 'Try again', 'tip.retry': 'Try again\nDo what just failed once more.',
+    'btn.pickAgain': 'Choose another folder', 'tip.pickAgain': 'Choose another folder\nChoose the work folder again.',
+    'fail.noNdc.title': 'Cannot open the work folder',
+    'fail.noNdc.why': 'There is no conti file (.ndc) in the chosen folder.',
+    'fail.noNdc.fix': 'Choose a work folder saved by NadoBoard (one with episode files such as 1화.ndc).',
+    'fail.noRec.title': 'Cannot export video',
+    'fail.noRec.why': 'This browser cannot record the screen as video.',
+    'fail.noRec.fix': 'Open the animatic in the latest Chrome or Edge.\nYou can still export the subtitle file (srt).',
+    'fail.rec.title': 'Could not make the video',
+    'fail.rec.why': 'Something went wrong while recording.{err}',
+    'fail.rec.fix': 'Keep this tab in front and try again.',
+    'fail.media.title': 'Cannot open {n} picture(s)',
+    'fail.media.why': 'The file is broken or in a format the browser cannot read.\n{list}',
+    'fail.media.fix': 'Those cuts show "No picture".\nSave the picture again as png or jpg, put it in the work folder and open the folder again.',
     'msg.loaded': 'Opened episode {n}. {c} cuts, {sec}s',
-    'msg.noRec': 'This browser cannot record video. Please open it in Chrome or Edge.',
     'msg.saved': 'Made {name}.',
     'msg.noImg': 'No picture',
     'ep.label': 'Ep. {n}',
@@ -181,6 +224,26 @@ function t(key, vars) {
   return s;
 }
 const $ = s => document.querySelector(s);
+/* 오류·실패·준비 안 됨은 화면 가운데 큰 창 (성공·진행 알림만 아래 작은 글씨) */
+let failRetry = null;
+function failBox(key, vars, retry) {
+  $('#fail-title').textContent = t(key + '.title', vars);
+  $('#fail-why').textContent = t(key + '.why', vars);
+  const fx = $('#fail-fix'); fx.textContent = t(key + '.fix', vars); fx.dataset.head = t('fail.fixHead');
+  const rb = $('#fail-retry'), cb = $('#fail-close');
+  failRetry = retry ? retry.run : null; rb.hidden = !retry; cb.classList.toggle('primary', !retry);
+  if (retry) { rb.dataset.i18n = retry.label; rb.dataset.tipKey = retry.tip; rb.textContent = t(retry.label); rb.dataset.tip = t(retry.tip); }
+  hideTip(); const d = $('#fail'); if (!d.open) d.showModal();
+  (retry ? rb : cb).focus();
+}
+function errText(e) { const m = e && (e.message || e.name || (e.error && e.error.message)); return m ? ' (' + m + ')' : ''; }
+const badFiles = new Set(); // 불러오다 실패한 그림 (한 번에 모아 큰 창으로)
+function showBadFiles() {
+  if (!badFiles.size) return false;
+  const list = [...badFiles]; badFiles.clear();
+  failBox('fail.media', { n: list.length, list: list.slice(0, 6).join('\n') + (list.length > 6 ? '\n…' : '') });
+  return true;
+}
 let toastTimer = 0;
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2800); }
 function applyI18n() {
@@ -204,7 +267,7 @@ const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 
 
 async function openFiles(map) { // map: Map(작품 폴더 안 경로 → Blob)
   const eps = A.listEpisodes([...map.keys()]);
-  if (!eps.length) { toast(t('msg.noNdc')); return false; }
+  if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: () => $('#folder-in').click() }); return false; }
   let title = '', medium = 'webtoon';
   const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
   if (sp) { const m = A.frontMatter(await readText(map.get(sp))).meta; title = m.title || ''; medium = m.medium || medium; }
@@ -239,6 +302,7 @@ async function loadEp(path) {
   now = 0;
   await Promise.all(ep.tl.cuts.map(c => loadImage(c.image.path)));
   fillEpSel(); renderTimeline(); draw();
+  if (showBadFiles()) return;
   toast(t('msg.loaded', { n: parsed.meta.episode || epNum(path), c: ep.tl.cuts.length, sec: ep.tl.total.toFixed(1) }));
 }
 function loadImage(p) {
@@ -247,7 +311,7 @@ function loadImage(p) {
     const ext = (p.split('.').pop() || '').toLowerCase();
     const blob = new Blob([work.files.get(p)], { type: MIME[ext] || '' });
     const im = new Image(); im._url = URL.createObjectURL(blob);
-    im.onload = () => res(); im.onerror = () => { images.delete(p); res(); };
+    im.onload = () => res(); im.onerror = () => { images.delete(p); badFiles.add(p); res(); };
     images.set(p, im); im.src = im._url;
     setTimeout(res, 3000); // 못 읽는 그림 때문에 멈추지 않게
   });
@@ -376,12 +440,18 @@ function exportSrt() { if (ep) save(new Blob([A.toSrt(ep.tl)], { type: 'text/pla
 function exportVideo() {
   if (!ep) return;
   if (rec) { stop(); finishRec(); return; }
-  if (!cv.captureStream || !window.MediaRecorder) { toast(t('msg.noRec')); return; }
+  if (!cv.captureStream || !window.MediaRecorder) { failBox('fail.noRec'); return; }
   const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)) || '';
   const chunks = [];
   rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 6e6 } : {});
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  rec.onstop = () => { save(new Blob(chunks, { type: 'video/webm' }), baseName() + '.webm'); rec = null; playUi(); };
+  rec.onerror = e => { rec._err = errText(e) || ' '; stop(); finishRec(); };
+  rec.onstop = () => {
+    const r = rec; rec = null; playUi();
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    if (r._err || blob.size < 2048) { failBox('fail.rec', { err: (r._err || '').trim() ? r._err : '' }, { label: 'btn.retry', tip: 'tip.retry', run: exportVideo }); return; } // 비어 나온 영상은 실패로
+    save(blob, baseName() + '.webm');
+  };
   stop(); seek(0); rec.start(250); play();
 }
 function finishRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
@@ -420,11 +490,13 @@ $('#b-export').onclick = exportVideo;
 $('#b-srt').onclick = exportSrt;
 $('#b-prefs').onclick = () => { $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-lang').value = prefs.lang; $('#prefs').showModal(); };
 $('#prefs-close').onclick = () => $('#prefs').close();
+$('#fail-close').onclick = () => $('#fail').close();
+$('#fail-retry').onclick = () => { const f = failRetry; failRetry = null; $('#fail').close(); if (f) f(); };
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); if (!prefs.tips) hideTip(); };
 $('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); draw(); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
 document.addEventListener('keydown', e => {
-  if (!ep || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#prefs').open) return;
+  if (!ep || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#prefs').open || $('#fail').open) return;
   if (e.key === ' ') { e.preventDefault(); playing ? stop() : play(); }
   else if (e.key === 'Home') seek(0);
   else if (e.key === 'ArrowRight') step(1);

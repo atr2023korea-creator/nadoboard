@@ -101,6 +101,11 @@ function memDir(name, files) {
   $('#cloudw-close').click();
   ok(typeof w.nadoCloudWindow === 'function', 'window.nadoCloudWindow (태블릿 고르기 창의 [☁ 클라우드]가 염)');
   run(`delete window.nadoTablet`);
+  // 8-2. 같은 이름 작품 구분, 창을 열면 포커스는 제목
+  run(`NadoCloud.createClient = (() => { const old = NadoCloud.createClient; return () => ({ ...old(), overview: async () => ({ used: 0, quota: 1, works: [{ id: 'a', name: '거북이날다', size: 1, updatedAt: 1 }, { id: 'b', name: '거북이날다', size: 2, updatedAt: 2 }], trash: [] }) }); })()`);
+  run('dir = null'); await run('openCloudWindow()'); await wait();
+  ok($('#cloudw-body').textContent.includes('거북이날다 (2)') && w.document.activeElement === $('#cloudw-h'), '같은 이름이면 (2)로 구분, 창을 열면 포커스는 제목 (✕ 말풍선이 안 뜸)');
+  $('#cloudw-close').click();
   // 9. 영어판
   run(`prefs.lang = 'en'; applyStatic(); setCloud(cloud.status)`);
   ok($('#cloud-st').textContent.includes('Cloud') && $('#b-cloudw').textContent === 'Open cloud work…' && run(`t('btn.cloudGet')`) === 'Get on this computer', '영어판');

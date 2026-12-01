@@ -34,7 +34,9 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     if (process.env.ANTHROPIC_API_KEY) text = require('./providers/claude').createClaude({ apiKey: process.env.ANTHROPIC_API_KEY });
     const video = {};
     if (process.env.WAVESPEED_API_KEY) video['magi-2'] = require('./providers/wavespeed').createWaveSpeed({ apiKey: process.env.WAVESPEED_API_KEY });
-    providers = { text, image: { mock }, video };
+    // 그림: FAL_KEY가 있으면 fal(Seedream 5 Lite·Nano Banana 2), 없으면 모의 그림만
+    const image = process.env.FAL_KEY ? require('./providers/fal').createFal({ apiKey: process.env.FAL_KEY }) : { mock };
+    providers = { text, image, video };
   }
   const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,https://localhost,capacitor://localhost,http://localhost:8080,http://127.0.0.1:8080').split(',');
   // 나도 클라우드: 마스터 키(비밀값 NADO_CLOUD_KEY, base64 32바이트). 시험판에서 없으면 켤 때마다 새 키(껐다 켜면 못 읽음)
@@ -43,7 +45,8 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     const key = process.env.NADO_CLOUD_KEY ? Buffer.from(process.env.NADO_CLOUD_KEY, 'base64') : dev ? require('crypto').randomBytes(32) : null;
     cloud = key ? createCloud({ store: createCloudStore(), vault: createVault(key) }) : null;
   }
-  const handle = createApp({ store, providers, dev, origins, cloud, httpsOnly: process.env.NADO_HTTPS_ONLY === '1' });
+  const handle = createApp({ store, providers, dev, origins, cloud, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '',
+    google: require('./google').createGoogle({ clientIds: { web: process.env.NADO_GOOGLE_WEB_ID, desktop: process.env.NADO_GOOGLE_DESKTOP_ID, android: process.env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: process.env.NADO_GOOGLE_DESKTOP_SECRET || '' }) });
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));
 }

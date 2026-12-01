@@ -112,7 +112,7 @@ medium: webtoon
 영어: Synopsis, Art style, World, Style (Genre, Audience, Mood, Direction), Characters, Look, Voice.
 
 ## _마스터.ndc (가장 먼저 읽기)
-화 순서(목차)·요약·끝 훅·복선. 화 순서 = 마스터의 차례. 형식과 만드는 법은 `references/tree-method.md`.
+화 순서(목차)·요약·끝 훅·줄거리·연출 설정·복선. 화 순서 = 마스터의 차례. 형식과 만드는 법은 `references/tree-method.md`.
 - 화 파일 이름은 순서를 바꿔도 그대로다. `- 파일:`이 없으면 `*_N화.ndc`(N = 제목 번호). 화 파일의 `episode:`는 이름표.
 - 순서를 바꿀 땐 마스터만 고친다: 차례를 옮기고 번호를 다시 매기고, 번호가 달라진 화에 `- 파일:`을, 복선 번호도 새 차례로.
 - `- 때:`(이야기 속 시간)는 결과 먼저·회상처럼 차례와 시간이 어긋날 때만.

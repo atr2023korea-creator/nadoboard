@@ -9,3 +9,5 @@ node_modules/
 .env.*
 api-key
 *.key
+.dev.vars
+.wrangler/

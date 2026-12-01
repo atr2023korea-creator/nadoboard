@@ -14,6 +14,7 @@ const CLOUD_PLANS = {
   studio: { quota: 500 * GB, keep: 100, keepDays: 90 },
 };
 const TRASH_DAYS = 30;
+const PRICING_PLANS = require('../server/pricing').PLANS;
 const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
 // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
 const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
@@ -33,7 +34,8 @@ function safePath(p) {
 }
 
 function createCloud({ store, vault, now = () => Date.now() }) {
-  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? u.plan : 'free'] || CLOUD_PLANS.free;
+  // 요금제 → 용량 등급 (헤비 업로더·이용권은 server/pricing.js의 cloud 칸)
+  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? ((PRICING_PLANS[u.plan] || {}).cloud || u.plan) : 'free'] || CLOUD_PLANS.free;
   const used = email => store.blobsOf(email).reduce((s, b) => s + b.size, 0);
   function dataKey(email) {
     let w = store.getKey(email);
@@ -56,10 +58,10 @@ function createCloud({ store, vault, now = () => Date.now() }) {
     }
     return refs;
   }
-  function gc(email, keepAlso = []) {
+  async function gc(email, keepAlso = []) {
     const refs = tidy(email);
     for (const h of keepAlso) refs.add(h);
-    for (const b of store.blobsOf(email)) if (!refs.has(b.h) && !pending.has(email + ':' + b.h)) store.delBlob(email, b.h);
+    for (const b of store.blobsOf(email)) if (!refs.has(b.h) && !pending.has(email + ':' + b.h)) await store.delBlob(email, b.h);
   }
   // 올렸지만 아직 확정 안 한 덩어리 (확정 전 정리에서 지우지 않음, 1일 지나면 정리 대상)
   const pending = new Map();
@@ -126,7 +128,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
       if (sha256(bytes) !== blob) fail('bad_hash');
       if (!store.hasBlob(u.email, blob)) {
         if (used(u.email) + bytes.length > planOf(u).quota) fail('no_space');
-        store.putBlob(u.email, blob, { size: bytes.length, box: vault.encrypt(dataKey(u.email), u.email, blob, bytes) });
+        await store.putBlob(u.email, blob, { size: bytes.length, box: vault.encrypt(dataKey(u.email), u.email, blob, bytes) });
       }
       markPending(u.email, blob);
       return json({ ok: true });
@@ -155,7 +157,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
     // 파일 내용 받기: 이 작품(지금 또는 지난 판)에 있는 덩어리만
     if (fileHash && method === 'GET') {
       const inWork = Object.values(w.files).some(f => f.h === fileHash) || w.history.some(h => Object.values(h.files).some(f => f.h === fileHash));
-      const b = inWork && store.getBlob(u.email, fileHash);
+      const b = inWork && await store.getBlob(u.email, fileHash);
       if (!b) fail('not_found');
       const bytes = vault.decrypt(dataKey(u.email), u.email, fileHash, b.box);
       return new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-nado-hash': fileHash, 'cache-control': 'private, no-store' } });
@@ -169,7 +171,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
       w.history.push({ rev, at: now(), device: ctx.device.name, changed, files: { ...h.files }, restoredFrom: h.rev });
       save(id, { ...w, rev, files: { ...h.files }, updatedAt: now(), ownerPlan: u.plan, ownerPeriodEnd: u.periodEnd });
       audit({ kind: 'work_restore', work: id, rev: h.rev });
-      gc(u.email);
+      await gc(u.email);
       return json({ rev });
     }
     if (sub === 'commit' && method === 'POST') {
@@ -180,9 +182,8 @@ function createCloud({ store, vault, now = () => Date.now() }) {
         if (!c || !safePath(c.path) || seen.has(c.path) || (c.h !== null && c.h !== undefined && !HASH.test(c.h))) fail('bad_path');
         seen.add(c.path);
         if (c.h) {
-          const bl = store.getBlob(u.email, c.h);
-          if (!bl) fail('missing_blob');
-          if (bl.size > MAX[kindOf(c.path)]) fail('too_big');
+          if (!store.hasBlob(u.email, c.h)) fail('missing_blob');
+          if (store.blobSize(u.email, c.h) > MAX[kindOf(c.path)]) fail('too_big');
         }
       }
       // 기준 판의 모습 (보관 기간이 지나 없으면 "모르는 기준" → 서버와 다른 것은 모두 충돌로 남긴다)
@@ -193,7 +194,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
         const serverChanged = !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
         if ((cur || {}).h === (mine || undefined)) continue; // 이미 같다
         if (!serverChanged || !cur) { // 서버는 안 바꿈, 또는 서버가 지웠는데 나는 고침(고침이 이긴다)
-          if (mine) next[c.path] = { h: mine, n: store.getBlob(u.email, mine).size, d: dev, t };
+          if (mine) next[c.path] = { h: mine, n: store.blobSize(u.email, mine), d: dev, t };
           else if (!serverChanged) delete next[c.path];
           else continue;
           changed.push(c.path);
@@ -201,7 +202,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
           conflicts.push({ path: c.path, kept: 'server' });
         } else { // 둘 다 다르게 고침 → 둘 다 남긴다
           const savedAs = conflictName(c.path, dev, t, next);
-          next[savedAs] = { h: mine, n: store.getBlob(u.email, mine).size, d: dev, t };
+          next[savedAs] = { h: mine, n: store.blobSize(u.email, mine), d: dev, t };
           conflicts.push({ path: c.path, savedAs });
           changed.push(savedAs);
         }
@@ -211,7 +212,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
       const rev = w.rev + 1;
       w.history.push({ rev, at: t, device: dev, changed, files: next });
       save(id, { ...w, rev, files: next, updatedAt: t, ownerPlan: u.plan, ownerPeriodEnd: u.periodEnd });
-      gc(u.email);
+      await gc(u.email);
       return json({ rev, conflicts, files: next });
     }
     fail('not_found');

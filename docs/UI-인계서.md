@@ -707,3 +707,28 @@ Claude 커넥터 등이 같은 폴더 파일을 고치면 확인 창: "바깥(Cl
 - 컷 메뉴 `#cut-ctx`(오른쪽 클릭·`.cut-more` ⋯·메뉴 키/Shift+F10), 함수 `openCutMenu`.
 - 아이콘 색은 두 가지만: 강조색(`--accent`)과 AI색(`--c-ai`).
 - 성인 라벨 `GENRES.adult`(`label: true`, 3개 제한에 안 셈, 고르면 등급 19), 라벨 없으면 `#syn-adult-note`에 수위 안내, 얼개 요청에 수위 한 줄.
+
+## 탐색기식 화면 (2026-12-01, 화이트보드) — 기능은 그대로, 자리만 옮김
+원칙: 윈도우 탐색기·Claude 데스크톱 앱처럼 3단. 늘 보이는 것은 글자 메뉴·Claude 대화창·설정·탭뿐이고, 나머지 버튼은 메뉴 안이나 고른 컷(우클릭)에서 나온다.
+- 맨 위 줄 `.titlebar`: 글자 메뉴 `.menubar`(홈 `#m-home` · 파일 `#m-file` · 편집 `#m-edit` · 보기 `#m-view`, Alt+H/F/E/V, Alt만 누르면 [홈]에 초점, 화살표 ↑↓←→, Esc) · 가운데 `#askc` · 오른쪽 `#b-prefs`(설정), 휴대폰은 `#b-menu`.
+- 탭 줄 `.tabs`: 콘티 표 `#tab-conti` · 시놉시스 `#tab-syn` · 작품 설정 `#tab-setting` · 캐릭터 시트 `#tab-chars` · 파일 내용 보기 `#tab-text` (Alt+1~5). 오른쪽 끝 `#fname`.
+- 칸: 왼쪽 목차 `#rail`(`#rail-list` 나무: 화 → 씬 → 컷, 씬은 펼치고 접기) | 가운데 `main` 안의 `#pane-conti` `#pane-syn` `#pane-setting` `#pane-text` | 오른쪽 미리보기 `#preview`(`#prev-body`, [이 컷] `#prev-cut` / [이 화 전체] `#prev-ep`, 닫기 `#prev-close`).
+- 칸 사이 `#split-l` `#split-r`: 끌어서 너비(← → 키도), 두 번 누르면 처음 너비. `prefs.wRail` `prefs.wPrev` 에 기억. 목차·미리보기 보이기는 `prefs.rail` `prefs.prev`, 미리보기 방식 `prefs.prevMode`.
+- 1000px 이하: 목차·미리보기는 처음엔 숨김, 보기 메뉴로 겹쳐 연다. 700px 이하(휴대폰 `body.narrow`): 메뉴는 [메뉴] 하나로 펼침. 터치 기기는 메뉴·탭·나무·칸 손잡이 44px.
+- 데스크톱판: 창의 기본 메뉴 줄은 숨기고(단축키는 그대로), 기본 메뉴에만 있던 항목은 `nadoDesktop.appMenu()`로 받아 글자 메뉴 끝 `.dd-app`에 넣는다(`runMenu(action)`, 바뀌면 `onMenu`).
+
+### 예전 자리 → 새 자리 (빠진 기능 없음)
+| 기능 (id) | 예전 자리 | 새 자리 |
+|---|---|---|
+| 작품 설정 한번에 넣기 `#b-syn` | 맨 위 큰 버튼 | 홈 메뉴 첫 줄, 탭 [시놉시스] (`#syn-dlg`는 대화상자 대신 탭 안에 그대로 펼침 `dialog.in-tab`) |
+| 씬 추가 `#t-addscene` · 컷 추가 `#t-addcut` | 도구 막대 | 홈 메뉴, 목차 칸 머리 [＋] `#rail-add`, 표 아래 `#b-addcut` `#b-addscene`(그대로) |
+| 빈 칸 채우기 `#b-gaps` · 일관성 검사 `#b-check` | 작품명 줄 | 홈 메뉴 |
+| 대본대로 그림 `#t-genall` · 영상 만들기 `#t-videoall` | 도구 막대 | 홈 메뉴 |
+| 새 화 `#b-new` · 열기 `#b-open` · 저장 `#b-save` · 다른 이름 `#b-saveas` · AI용 복사 `#b-copy` · 보내기 `#b-share` · 의견 보내기 `#b-fb` | 도구 막대 / 더보기 | 파일 메뉴 (Ctrl+Alt+N · Ctrl+O · Ctrl+S · Ctrl+Shift+S · Ctrl+Shift+C) |
+| 직접 작품 설정 `#b-setting` | 작품명 줄 [▾] | 보기 메뉴, 탭 [작품 설정] (`#setting`은 그대로 한 벌, 탭이 바뀌면 `.no-chars`) |
+| 캐릭터 카드·[+ 캐릭터]·[캐릭터 시트 넣기]·[캐릭터 이미지 만들기] | 작품 설정 안 | 탭 [캐릭터 시트] (`#setting.only-chars`, `.chars-block`) |
+| 파일 내용 보기 `#b-text` · `#textview` | 오른쪽 검은 칸 | 보기 메뉴, 탭 [파일 내용 보기] (`#pane-text`) |
+| 설정 `#b-prefs` | 더보기 | 맨 위 오른쪽 |
+| 씬 목록 / 컷 속성 패널(콘티·레퍼런스·생성 탭) | 왼쪽 / 오른쪽 | 왼쪽 목차 나무 / 오른쪽 미리보기. 콘티·레퍼런스·프롬프트는 표 안 그 자리 그대로(컷 메뉴가 그곳으로 데려감) |
+| 컷 옮기기·넣기·지우기·그림·영상·프롬프트 펼치기 | 컷 머리 작은 버튼 · ⋯ · 우클릭 | 그대로 + 편집 메뉴(고른 컷: Alt+↑ Alt+↓ · Ctrl+Enter · Ctrl+Shift+Del · Ctrl+G · Shift+F10), 목차의 컷 우클릭 |
+| 데스크톱 기본 메뉴(최근 작품, 작품 폴더 열기, 레퍼런스 보관함 폴더, 끝내기, 되돌리기·잘라내기·붙여넣기, 새로 고침·확대·축소·전체 화면·개발자 도구, 나도컷 사이트·업데이트·정보) | 창 맨 위 메뉴 줄 | 파일·편집·보기 메뉴 끝 (`.dd-app`) |

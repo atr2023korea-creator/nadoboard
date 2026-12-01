@@ -44,6 +44,10 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   cancelSample: () => ipcRenderer.send('nado:claude-cancel'),
   // 레퍼런스 보관함 (그림체 고르기): { items } — 작은 그림은 data: 주소
   refs: () => unwrap(inv('refs')),
+  // 앱 메뉴 항목 (최근 작품·폴더 열기·보관함 폴더·되돌리기·확대·전체 화면·도움말 등): 편집기 글자 메뉴에 넣는다
+  appMenu: () => unwrap(inv('app-menu')),
+  runMenu: action => ipcRenderer.send('nado:menu-run', String(action)),
+  onMenu: cb => { ipcRenderer.removeAllListeners('nado:menu-changed'); ipcRenderer.on('nado:menu-changed', () => cb()); },
   // 메인이 "이 작품을 열어 줘"(최근 작품, 파일 두 번 누르기, 놓기) / "바깥에서 바뀌었어"라고 할 때
   onOpen: cb => { ipcRenderer.removeAllListeners('nado:open'); ipcRenderer.on('nado:open', (_e, v) => cb(v)); },
   onExternal: cb => { ipcRenderer.removeAllListeners('nado:external'); ipcRenderer.on('nado:external', (_e, v) => cb(v)); },

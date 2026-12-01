@@ -20,9 +20,12 @@ const HEAD = [
   '<link rel="apple-touch-icon" href="icons/icon-192.png">',
   // 마스터 콘티 엔진(ndc-master.js, NDC-SPEC v0.3): 있으면 연결 코드보다 먼저 (백업 이름·솎아 내기에 씀)
   ...(fs.existsSync(path.join(ROOT, 'ndc-master.js')) ? ['<script src="ndc-master.js"></script>'] : []),
+  // 나도 클라우드 공용 모듈(cloud/client.js → window.NadoCloud): 있으면 함께 (PC에서 하던 작품을 이어 하기)
+  ...(fs.existsSync(path.join(ROOT, 'cloud', 'client.js')) ? ['<script src="cloud/client.js"></script>'] : []),
   '<script src="tablet-shim.js"></script>',
 ].join('\n');
-const EXTRA = ['draw.html', 'pen.html', 'balloon.html', 'ndx-core.js', 'ndc-master.js'].filter(f => f !== 'ndc-master.js' || fs.existsSync(path.join(ROOT, f)));
+const OPTIONAL = ['ndc-master.js', 'cloud/client.js']; // 다른 세션 작업: main에 들어와 있으면 함께 넣는다
+const EXTRA = ['draw.html', 'pen.html', 'balloon.html', 'ndx-core.js', ...OPTIONAL].filter(f => !OPTIONAL.includes(f) || fs.existsSync(path.join(ROOT, f)));
 
 // 편집기 html → 앱용 index.html (시험에서도 쓴다)
 function transform(html) {
@@ -49,7 +52,7 @@ function prepare() {
   fs.rmSync(WWW, { recursive: true, force: true });
   fs.mkdirSync(WWW, { recursive: true });
   fs.writeFileSync(path.join(WWW, 'index.html'), transform(html));
-  for (const f of EXTRA) fs.copyFileSync(path.join(ROOT, f), path.join(WWW, f));
+  for (const f of EXTRA) { fs.mkdirSync(path.dirname(path.join(WWW, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(WWW, f)); }
   copyDir(path.join(ROOT, 'vendor'), path.join(WWW, 'vendor'));
   if (!fs.existsSync(path.join(WEB, 'icons', 'icon-512.png'))) require('./icon.js');
   for (const f of ['tablet-shim.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(WEB, f), path.join(WWW, f));

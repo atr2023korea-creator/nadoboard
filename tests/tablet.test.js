@@ -58,17 +58,53 @@ function fakeCap(w) {
   const Share = { share: async o => { shared.push(o); } };
   w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share }, registerPlugin: n => ({ Filesystem, App, Share })[n] };
   w.__listeners = listeners; w.__shared = shared;
-  w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
+  w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
 // 마스터 콘티 엔진(ndc-master.js)이 저장소에 있으면 앱처럼 연결 코드 앞에 넣는다 (prepare.js 와 같음)
 const MASTER_JS = path.join(ROOT, 'ndc-master.js'), hasMaster = fs.existsSync(MASTER_JS);
-const page = editor.replace(/<head[^>]*>/i, m => m + (hasMaster ? '\n<script>' + fs.readFileSync(MASTER_JS, 'utf8') + '</script>' : '') + '\n<script>' + shimSrc + '</script>');
+const CLOUD_JS = path.join(ROOT, 'cloud', 'client.js'), hasCloud = fs.existsSync(CLOUD_JS);
+// 가짜 나도 클라우드 서버 (cloud/server.js 와 같은 길, 메모리): 작품·파일(해시)·판 번호·충돌 시 둘 다 남기기
+const crypto = require('crypto');
+const H = b => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex');
+const cs = { works: {}, blobs: {}, token: '', verify: null, offline: false };
+function csAdd(id, name, rating, fl) { const wk = cs.works[id] = { name, rating, rev: 1, files: {}, log: { 1: Object.keys(fl) } }; for (const [p, t] of Object.entries(fl)) { const b = Buffer.from(t); cs.blobs[H(b)] = b; wk.files[p] = { h: H(b), n: b.length }; } }
+async function cloudServer(url, opt) {
+  if (cs.offline) throw new TypeError('Failed to fetch');
+  const u = new URL(url), m = opt.method || 'GET', body = typeof opt.body === 'string' ? JSON.parse(opt.body) : opt.body;
+  const res = (st, j, bytes) => ({ ok: st < 300, status: st, headers: { get: () => bytes ? 'application/octet-stream' : 'application/json' }, json: async () => j, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) });
+  let r;
+  if (u.pathname === '/v1/auth/start') return res(200, { ok: true });
+  if (u.pathname === '/v1/auth/verify') { cs.verify = body; cs.token = 'tok1'; return res(200, { token: 'tok1', deviceId: 'd1' }); }
+  if ((opt.headers || {}).authorization !== 'Bearer ' + cs.token) return res(401, { error: 'no_auth' });
+  if (u.pathname === '/v1/cloud') return res(200, { works: Object.entries(cs.works).map(([id, wk]) => ({ id, name: wk.name, rev: wk.rev, rating: wk.rating, size: 10 })) });
+  if (u.pathname === '/v1/cloud/works' && m === 'POST') { const id = 'w' + (Object.keys(cs.works).length + 1); csAdd(id, body.name, body.rating, {}); cs.works[id].rev = 0; return res(200, { id }); }
+  if (u.pathname === '/v1/cloud/blobs/missing') return res(200, { missing: body.hashes.filter(h => !cs.blobs[h]) });
+  if ((r = /^\/v1\/cloud\/blobs\/(\w+)$/.exec(u.pathname))) { cs.blobs[r[1]] = Buffer.from(body); return res(200, {}); }
+  if ((r = /^\/v1\/cloud\/works\/(\w+)\/files\/(\w+)$/.exec(u.pathname))) return res(200, null, new Uint8Array(cs.blobs[r[2]]));
+  if ((r = /^\/v1\/cloud\/works\/(\w+)\/commit$/.exec(u.pathname))) {
+    const wk = cs.works[r[1]], conflicts = [], since = new Set();
+    for (let v = body.base + 1; v <= wk.rev; v++) for (const q of wk.log[v] || []) since.add(q);
+    wk.rev++; wk.log[wk.rev] = [];
+    for (const c of body.changes) {
+      let p = c.path;
+      if (since.has(p)) { const savedAs = p.replace(/(\.\w+)$/, ' (태블릿)$1'); conflicts.push({ path: p, savedAs }); p = savedAs; }
+      if (c.h) wk.files[p] = { h: c.h, n: 1 }; else delete wk.files[p];
+      wk.log[wk.rev].push(p);
+    }
+    return res(200, { rev: wk.rev, files: wk.files, conflicts });
+  }
+  if ((r = /^\/v1\/cloud\/works\/(\w+)$/.exec(u.pathname))) { const wk = cs.works[r[1]]; return res(200, u.searchParams.get('since') == wk.rev ? { same: true, rev: wk.rev } : { rev: wk.rev, files: wk.files }); }
+  return res(404, { error: 'not_found' });
+}
+
+const page = editor.replace(/<head[^>]*>/i, m => m + (hasMaster ? '\n<script>' + fs.readFileSync(MASTER_JS, 'utf8') + '</script>' : '') + (hasCloud ? '\n<script>' + fs.readFileSync(CLOUD_JS, 'utf8') + '</script>' : '') + '\n<script>' + shimSrc + '</script>');
 const errors = [];
 const dom = new JSDOM(page, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://localhost/',
   beforeParse(w) {
     fakeCap(w);
     w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+    if (!(w.crypto && w.crypto.subtle)) Object.defineProperty(w, 'crypto', { value: require('crypto').webcrypto, configurable: true }); // 클라우드 해시(SHA-256)
     if (!w.Blob.prototype.arrayBuffer) w.Blob.prototype.arrayBuffer = function () { return new Promise(r => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsArrayBuffer(this); }); };
     w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   },
@@ -215,11 +251,82 @@ setTimeout(async () => {
   [...d4.querySelectorAll('button')].find(b => b.textContent === '취소').click(); await pick3.catch(() => {});
   ok(/push-refs/.test(read('package.json')) && /push-works/.test(read('package.json')), 'PC에서 작품·레퍼런스를 옮기는 명령 (npm run push-works / push-refs)');
 
+  // 3-8. 나도 클라우드 (cloud/client.js 가 저장소에 있을 때): 로그인 → 받기(그림은 나중에) → 열 때 받기 → 올리기 → 충돌 → 19세 가림
+  ok(HEAD.includes('cloud/client.js') === hasCloud && EXTRA.includes('cloud/client.js') === hasCloud, '클라우드 모듈이 있으면 앱에 함께 넣음');
+  if (!hasCloud) ok(!w.nadoTablet.cloudDialog && !doc.querySelector('#nt-cloud-st'), '클라우드 모듈이 없으면 클라우드 기능 없음');
+  else {
+    const S = w.__nadoTabletShim;
+    w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
+    csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });
+    // 작품 고르기 창에 [☁ 클라우드] (말풍선)
+    const pk = w.showDirectoryPicker(); const pd = await until(() => doc.querySelector('#nt-pick'));
+    const cb = [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent));
+    ok(!!cb && cb.dataset.tip.includes('\n'), '작품 고르기 창에 [☁ 클라우드] 버튼 (말풍선)');
+    cb.click();
+    await until(() => doc.querySelector('#nt-cloud input[type=email]'));
+    const cd = doc.querySelector('#nt-cloud');
+    ok(!!cd && [...cd.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), '클라우드 창: 처음엔 로그인, 모든 버튼 말풍선');
+    cd.querySelector('input[type=email]').value = 'a@b.co';
+    [...cd.querySelectorAll('button')].find(b => b.textContent === '코드 받기').click(); await wait(40);
+    cd.querySelector('input[inputmode=numeric]').value = '123456';
+    [...cd.querySelectorAll('button')].find(b => b.textContent === '로그인').click();
+    const getBtn = await until(() => [...cd.querySelectorAll('button')].find(b => b.textContent === '받기'));
+    ok(cs.verify && /^태블릿/.test(cs.verify.device) && cs.verify.scopes.includes('cloud') && JSON.parse(w.localStorage.getItem('nadoboard-nado-ai')).token === 'tok1', '로그인: 기기 이름(태블릿)을 보내고, 토큰은 나도 AI와 함께 씀');
+    ok(/구름길 · 19/.test(cd.textContent), '클라우드 작품 목록 (19세 표시)');
+    getBtn.click();
+    const openBtn = await until(() => [...cd.querySelectorAll('button')].find(b => b.textContent === '열기'));
+    ok(!!openBtn && txt('NadoBoard/구름길/구름길_1화.ndc') === '# 1화' && !files.has('NadoBoard/구름길/assets/c1.png'), '받기: 글은 받고 그림 원본은 나중에 (데이터 아끼기)');
+    const st0 = JSON.parse(txt('NadoBoard/구름길/.nado-cloud.json'));
+    ok(st0.work === 'w9' && st0.remote['assets/c1.png'], '맞춘 모습은 작품 폴더의 .nado-cloud.json (나중에 받을 그림 기억)');
+    openBtn.click(); let fin = ''; try { fin = (await pk).name; } catch { }
+    ok(fin === '구름길', '[열기]: 받은 작품을 바로 고름');
+    const gd = new S.DirHandle('구름길', '', '구름길');
+    const nm = []; for await (const [n] of gd.entries()) nm.push(n);
+    ok(!nm.includes('.nado-cloud.json') && nm.includes('구름길_1화.ndc'), '목록에 .nado-cloud.json 은 안 보임');
+    const cimg = await (await (await gd.getDirectoryHandle('assets')).getFileHandle('c1.png')).getFile();
+    ok((await cimg.arrayBuffer()).byteLength === 4 && !JSON.parse(txt('NadoBoard/구름길/.nado-cloud.json')).remote['assets/c1.png'], '컷을 열 때(그림 읽을 때) 그 그림만 받음');
+    await wait(80);
+    ok(doc.body.classList.contains('nt-hide19') && /blur/.test([...doc.querySelectorAll('style')].map(x => x.textContent).join('')), '19세 작품은 그림을 흐리게 (기본)');
+    w.localStorage.setItem('nadoboard-tablet-cloud', JSON.stringify({ show19: true })); S.hooks.opened('구름길'); await wait(80);
+    ok(!doc.body.classList.contains('nt-hide19'), '설정에서 켜면 보임');
+    await until(() => !S.busy, 500);
+    // 고치고 올리기
+    await write(gd, '구름길_1화.ndc', '# 1화 고침');
+    const r1 = await S.syncNow('구름길');
+    ok(r1 && r1.pushed >= 1 && cs.blobs[H(Buffer.from('# 1화 고침'))] && doc.querySelector('#nt-cloud-st').textContent.includes('☁✓'), '저장한 것을 올림, 상태 ☁✓');
+    // 다른 기기에서도 같은 파일을 고침 → 충돌: 둘 다 남김
+    const wk = cs.works.w9; const ob = Buffer.from('# PC에서 고침'); cs.blobs[H(ob)] = ob; wk.rev++; wk.files['구름길_1화.ndc'] = { h: H(ob), n: 1 }; wk.log[wk.rev] = ['구름길_1화.ndc'];
+    await write(gd, '구름길_1화.ndc', '# 태블릿에서 고침');
+    const r2 = await S.syncNow('구름길');
+    ok(r2 && r2.conflicts.length === 1 && doc.querySelector('#nt-cloud-st').textContent.includes('⚠'), '충돌: 상태 ⚠');
+    ok(txt('NadoBoard/구름길/구름길_1화.ndc') === '# PC에서 고침' && txt('NadoBoard/구름길/구름길_1화 (태블릿).ndc') === '# 태블릿에서 고침', '둘 다 남김: 지금 판 + 따로 남긴 판');
+    ok([...files.keys()].some(k => /^NadoBoard\/구름길\/\.nado-backup\/.*클라우드받기/.test(k)), '받은 내용으로 바꾸기 전 백업 (시각_클라우드받기_파일이름)');
+    [...doc.querySelectorAll('#nt-cloud')].forEach(d => d.remove());
+    doc.querySelector('#nt-cloud-st').click();
+    const cmp = await until(() => [...doc.querySelectorAll('#nt-cloud button')].find(b => b.textContent === '두 판 비교'));
+    ok(!!cmp, '상태를 누르면 클라우드 창, 충돌은 [두 판 비교]');
+    cmp.click();
+    const pane = await until(() => doc.querySelector('#nt-cloud .nt-compare'));
+    ok(pane && /PC에서 고침/.test(pane.textContent) && /태블릿에서 고침/.test(pane.textContent), '두 판을 나란히 보여 줌');
+    [...doc.querySelectorAll('#nt-cloud button')].find(b => b.textContent === '닫기').click();
+    // 인터넷이 없으면 기기에 저장하고 ✕
+    cs.offline = true;
+    let off = ''; try { await S.syncNow('구름길'); } catch (e) { off = e.message || 'x'; }
+    ok(off && doc.querySelector('#nt-cloud-st').textContent.includes('✕') && txt('NadoBoard/구름길/구름길_1화.ndc') === '# PC에서 고침', '인터넷이 없으면 ✕, 작품은 기기에 그대로');
+    cs.offline = false;
+    // 폴더 어댑터: 마스터 백업은 목록에 들어감, 화 백업은 안 들어감
+    put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_마스터.ndc', 'm'); put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_1화.ndc', 'x');
+    const lst = await S.cloudFolder('구름길').list();
+    ok(lst.includes('.nado-backup/2026-12-01_1000_마스터.ndc') && !lst.includes('.nado-backup/2026-12-01_1000_1화.ndc') && !lst.includes('.nado-cloud.json'), '폴더 어댑터 목록: 마스터 백업만 함께');
+  }
+
   // 4. 문구: 한국어 먼저, 영어 짝 (철칙 2)
   const tk = /const T = \{\s*ko: \{([\s\S]*?)\n    \},\n    en: \{([\s\S]*?)\n    \},/.exec(shimSrc);
-  const keys = s => [...s.matchAll(/^\s+([a-zA-Z]+):/gm)].map(m => m[1]).sort().join();
+  const keyList = s => [...s.matchAll(/(?:^\s*|, )([A-Za-z_]\w*): ['`]/gm)].map(m => m[1]);
+  const keys = s => keyList(s).sort().join();
   const ex = [...shimSrc.matchAll(/Object\.assign\(T\.(ko|en), \{([\s\S]*?)\n  \}\);/g)];
-  ok(tk && keys(tk[1]) === keys(tk[2]) && ex.length === 2 && keys(ex[0][2]) === keys(ex[1][2]), '연결 코드 문구: 한국어·영어 짝이 같음');
+  const exKeys = l => keyList(ex.filter(m => m[1] === l).map(m => m[2]).join('\n')).sort().join();
+  ok(tk && keys(tk[1]) === keys(tk[2]) && ex.length >= 2 && exKeys('ko') === exKeys('en') && exKeys('ko').length > 50, '연결 코드 문구: 한국어·영어 짝이 같음');
   w.localStorage.setItem('nadoboard-prefs', JSON.stringify({ lang: 'en' }));
   const p3 = w.showDirectoryPicker(); const d3 = await until(() => doc.querySelector('#nt-pick'));
   ok(/Choose a work folder/.test(d3.textContent), '화면 언어를 영어로 하면 창도 영어');

@@ -26,6 +26,13 @@ npm run install-apk         # USB 디버깅으로 연결된 기기에 깔고 켜
 | `tools/icon.js` | 임시 아이콘(콘티 칸 셋) — 디자인 아이콘이 나오면 바꾼다 |
 | `android/` | Capacitor가 만든 안드로이드 프로젝트 (com.atrnova.nadoboard, 나도보드, 0.1.0) |
 
+## 나도 클라우드 (PC에서 하던 작품을 태블릿에서 이어 하기)
+- `cloud/client.js`(클라우드 세션)가 저장소에 있으면 `prepare.js`가 함께 넣고, 없으면 이 기능은 꺼져 있다.
+- 작품은 이미 `문서/NadoBoard/<작품>/`에 파일로 있으므로, IndexedDB 대신 **그 폴더를 그대로 쓰는 어댑터**(`cloudFolder`, 데스크톱 `folder-node.js`와 같은 모양)를 쓴다. 맞춘 모습은 `.nado-cloud.json`에 둔다.
+- 작품 고르기 창 [☁ 클라우드] → 로그인(나도 AI와 같은 토큰, 기기 이름 "태블릿 · 모델") → 클라우드 작품 [받기](글 먼저, 그림은 컷을 열 때 `fetchFile`) / [지금 작품 올리기] / [지금 맞추기], "그림 모두 미리 받기", "19세 작품 그림 보이기"(기본 끔 → 그림 흐림).
+- 저장하면 4초 모아서 맞춘다. 인터넷이 없으면 기기에 두고 연결되면 맞춘다. 오른쪽 아래 상태 ☁✓ / ☁↑ / ☁⚠(누르면 [두 판 비교]) / ☁✕.
+- 서버 주소는 나도 AI 설정의 주소. 서버 `NADO_ORIGINS`에 앱 주소 `https://localhost`가 있어야 한다.
+
 ## Claude 연결 (태블릿)
 - 태블릿에는 Claude Code가 없어서, 데스크톱판의 "이 컴퓨터의 Claude Code" 대신 **사용자가 태블릿에서 직접 넣는 Anthropic API 키**로 부른다. 설정 → [내 Claude 연결] → 키 넣기 → Anthropic에 맞는지 확인 → 이 기기 안(localStorage)에만 저장. 키는 앱·저장소에 없다.
 - 요청은 나도 AI 서버와 같게: 모델 Sonnet 5.5, 최대 4000, 작업별 고정 안내문(server/core.js `SYSTEM`)을 캐시.

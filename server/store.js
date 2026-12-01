@@ -4,7 +4,7 @@
 const fs = require('fs');
 
 function createStore({ file } = {}) {
-  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {}, loras: {}, policyLog: [], audit: [], passes: {}, orders: {}, payLog: [] };
+  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {}, loras: {}, policyLog: [], audit: [], passes: {}, orders: {}, payLog: [], points: [] };
   if (file && fs.existsSync(file)) db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
   const save = () => { if (file) fs.writeFileSync(file, JSON.stringify(db)); };
 
@@ -38,6 +38,10 @@ function createStore({ file } = {}) {
     ordersOf: email => Object.values(db.orders).filter(o => o.email === email).sort((a, b) => b.createdAt - a.createdAt),
     addPayLog(row) { db.payLog.push(row); save(); },
     payLogOf: email => db.payLog.filter(r => r.email === email),
+    // 독자 포인트 장부 (더하기만, server/points.js)
+    addPointRow(row) { db.points.push(row); save(); return row; },
+    pointRows: email => db.points.filter(r => r.email === email),
+    allPointRows: () => db.points,
     // 장부
     addLedger(row) { db.ledger.push(row); save(); return row; },
     balance: email => db.ledger.reduce((s, r) => s + (r.email === email ? r.amount : 0), 0),

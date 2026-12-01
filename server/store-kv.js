@@ -80,6 +80,10 @@ function createKvStore(kv) {
     ordersOf: email => (get('oi:' + email) || []).map(id => get('o:' + id)).filter(Boolean).sort((a, b) => b.createdAt - a.createdAt),
     addPayLog(row) { push('pl:' + row.email, row); },
     payLogOf: email => get('pl:' + email) || [],
+    // 독자 포인트 장부 (계정마다 pt:<email>, 더하기만). 정산용 전체 목록은 실제 D1판에서 기간 색인으로 바꾼다
+    addPointRow(row) { push('pt:' + row.email, row); return row; },
+    pointRows: email => get('pt:' + email) || [],
+    allPointRows: () => all('pt:').flatMap(([, a]) => a),
     // 장부 (계정마다 한 줄 목록)
     addLedger(row) { push('l:' + row.email, row); return row; },
     balance: email => (get('l:' + email) || []).reduce((s, r) => s + r.amount, 0),

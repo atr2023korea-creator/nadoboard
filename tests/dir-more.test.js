@@ -95,7 +95,7 @@ function memDir(name, files) {
   const p2 = run(`claudeOrPaste('요청 글')`); await wait(); $('#paste-no').click();
   ok(await p2 === null, '[취소] → 아무것도 안 함');
 
-  ok(html.includes('@media (pointer:coarse){#pane-dir button.small,#pane-dir .chips button,#paste-dlg button{min-height:44px') && html.includes('.dir-batch-row input{width:24px;height:24px'), '터치 화면: 작은 버튼 높이 44px, 체크칸 24px');
+  ok(html.includes('@media (pointer:coarse){#pane-dir button,#paste-dlg button{min-height:44px') && html.includes('.dir-batch-row input{width:24px;height:24px'), '터치 화면: 작은 버튼 높이 44px, 체크칸 24px');
   // 7. 번역 짝
   const keys = /^(btn\.dir(FillOne|FillAll|Reflect|Skel|ApplyPicked)|tip\.dir(FillOne|FillAll|Reflect|Skel|ApplyPicked)|dir\.(fill|reflect|batch|skel)|tip\.dir\.batchPick|paste\.|btn\.paste|tip\.paste)/;
   const ko = Object.keys(run('I18N.ko')).filter(k => keys.test(k)), en = Object.keys(run('I18N.en')).filter(k => keys.test(k));

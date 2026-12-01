@@ -3,7 +3,7 @@
   "appName": "나도보드",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#efeeea",
+    "backgroundColor": "#edf0f3",
     "allowMixedContent": false,
     "captureInput": true
   }

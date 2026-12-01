@@ -12,7 +12,7 @@ setTimeout(() => {
   const root = w.document.documentElement;
   ok(run('prefs.theme') === 'system' && !root.hasAttribute('data-theme'), '기본은 컴퓨터 설정 따라가기');
   const sel = $('#p-theme');
-  ok([...sel.options].map(o => o.textContent).join() === '컴퓨터 설정 따라가기,밝게,어둡게,어둡게 · 적녹 (짙은 녹색 + 적색)' && sel.dataset.tip.startsWith('화면 테마\n'), '설정에 화면 테마 고르기 (말풍선)');
+  ok([...sel.options].map(o => o.textContent).join() === '컴퓨터 설정 따라가기,밝게,어둡게,어둡게 · 적녹 (짙은 녹색 + 적색),봄 (벚꽃 분홍 · 연두),여름 (바다 파랑 · 햇살 노랑),가을 (단풍 주황 · 갈색),겨울 (눈 흰색 · 차가운 남색)' && sel.dataset.tip.startsWith('화면 테마\n'), '설정에 화면 테마 고르기 (말풍선)');
   sel.value = 'dark'; sel.dispatchEvent(new w.Event('change'));
   ok(root.getAttribute('data-theme') === 'dark' && JSON.parse(w.localStorage.getItem('nadoboard-prefs')).theme === 'dark', '어둡게: 화면에 바로, 설정에 저장 (theme: dark)');
   sel.value = 'light'; sel.dispatchEvent(new w.Event('change'));
@@ -29,4 +29,19 @@ setTimeout(() => {
     const d = new JSDOM(src, { runScripts: 'outside-only', url: 'http://localhost/' + f });
     ok(/:root\[data-theme="dark"\]\{/.test(src) && /prefs\.theme === 'light' \|\| prefs\.theme === 'dark'/.test(src) && !/#ff6b3d/.test(src), `${f}: 같은 테마 값을 읽고 차분한 색`);
   }
+  // 계절 테마 (2026-12-01): 봄·여름·가을·겨울, 모두 밝은 바탕, 글자 대비 4.5:1 이상, 데스크톱 창 바탕색도 같은 값
+  const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const th = require(path.join(ROOT, 'desktop', 'lib', 'theme.js'));
+  const css2 = html.replace(/\r/g, '');
+  for (const k of ['spring', 'summer', 'autumn', 'winter']) {
+    const m = new RegExp(`:root\\[data-theme="${k}"\\]\\{([^}]*)\\}`).exec(css2);
+    const v = n => (new RegExp(`--${n}:(#[0-9a-f]{6})`).exec(m?.[1] || '') || [])[1];
+    const ok1 = m && [cr(v('ink'), v('bg')), cr(v('ink'), v('paper')), cr(v('muted'), v('paper')), cr(v('muted'), v('bg')), cr(v('accent'), v('paper')), cr('#ffffff', v('accent'))].every(x => x >= 4.5);
+    sel.value = k; sel.dispatchEvent(new w.Event('change'));
+    ok(ok1 && root.getAttribute('data-theme') === k && /color-scheme:light/.test(m[1]), `${k} 테마: 고르면 화면에 바로, 글자 대비 4.5:1 이상`);
+    ok(th.bgFor(k, true) === v('bg') && th.nativeOf(k) === 'light', `${k}: 데스크톱 창 바탕색이 편집기와 같음 (${v('bg')}), 운영체제 메뉴는 밝게`);
+  }
+  ok(/:root:not\(\[data-theme\]\)\{/.test(css2), '어둡게(컴퓨터 설정)는 테마를 고르지 않았을 때만 (계절 테마를 덮지 않음)');
+  for (const f of ['pen.html', 'balloon.html']) ok(/\['spring', 'summer', 'autumn', 'winter'\]\.includes\(prefs\.theme\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f}: 계절 테마면 밝게`);
 }, 200);

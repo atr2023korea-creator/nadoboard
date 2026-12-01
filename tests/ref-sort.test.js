@@ -59,6 +59,17 @@ const ROOT = path.join(__dirname, '..');
   ok(require('../tools/ref-sort/line-samples').prompts().every(p => p.prompt.includes('all-ages') && !/\d+-year-old/.test(p.prompt)), '선 견본: 전체 이용가, 나이 어린 인물 얼굴 확대 없음');
 }
 
+/* ---------- 카메라 견본 (나도리 한 명, 카메라만 바꿈) ---------- */
+{
+  const dir = path.join(ROOT, 'tools/ref-sort/camera-samples'), S = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));
+  const C = require('../tools/ref-sort/camera-samples'), keys = T.values(T.facetOf('camera')).map(v => v[0]);
+  ok(Object.keys(C.CAMERA).every(k => keys.includes(k)) && ['ecu', 'cu', 'bust', 'ms', 'full', 'long', 'eye', 'low', 'high', 'dutch', 'frontal', 'side', 'quarter', 'back'].every(k => C.CAMERA[k]), '카메라 견본: 샷 크기·앵글·방향은 모두, 값 키는 분류 기준 그대로');
+  ok(S.items.length === Object.keys(C.CAMERA).length && S.items.every(x => fs.existsSync(path.join(dir, x.file)) && fs.statSync(path.join(dir, x.file)).size < 40 * 1024), `카메라 견본: 값마다 한 장, 작은 webp (${S.items.length})`);
+  ok(S.items.every(x => x.tip && x.tip.ko && x.tip.en && /나도리/.test(x.tool)), '카메라 견본: 연출 뜻 한·영, 나도리 참조로 만듦');
+  ok(/강/.test(C.CAMERA.low[1]) && /약/.test(C.CAMERA.high[1]) && /믿음/.test(C.CAMERA.eye[1]), '앵글 뜻: 올려다보기=강함, 내려다보기=약함, 눈높이=믿음');
+  ok(C.prompts().every(p => p.prompt.includes('all-ages')) && !/full shot/.test(C.CAMERA.low[0]), '카메라 견본: 전체 이용가, 로우 앵글은 전신을 아래에서 찍지 않음');
+}
+
 /* ---------- 그림체 견본 (직접 만든 그림) ---------- */
 {
   const dir = path.join(ROOT, 'tools/ref-sort/style-samples'), S = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));

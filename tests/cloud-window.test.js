@@ -1,5 +1,5 @@
 // 클라우드 창: 오른쪽 위 [☁ 클라우드](글자) · 파일 > [클라우드 작품 열기] → 내 작품 목록·사용량, [이 컴퓨터로 받기](폴더 고르기 → 받기 → 열기),
-// 지금 작품 [지금 맞추기], [지난 판]·[이 판으로 되돌리기], [휴지통으로]·[되살리기], 내 기기. 태블릿판은 nadoCloudTarget 으로 폴더를 만들어 줌
+// 지금 작품 [지금 동기화], [지난 판]·[이 판으로 되돌리기], [휴지통으로]·[되살리기], 내 기기. 태블릿판은 nadoCloudTarget 으로 폴더를 만들어 줌
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -60,9 +60,9 @@ function memDir(name, files) {
   get.click(); await wait(300);
   ok(calls.some(c => c[0] === 'sync' && c[1] === 'w7') && w.__d.files['거북이날다_1화.ndc'] === NDC, '고른 폴더에 작품을 받음');
   ok(!$('#cloudw-dlg').open && run('dir?.name') === '거북이' && run('doc.title') === '거북이날다' && run(`cloudScope(cloudStore()).works['b:거북이']`) === 'w7' && run('cloudOn()'), '받은 작품을 바로 열고, 그 폴더를 작품에 이어 둠 (클라우드 켜짐)');
-  // 4. 다시 열면: 지금 연 작품, [지금 맞추기]
+  // 4. 다시 열면: 지금 연 작품, [지금 동기화]
   st.click(); await wait();
-  ok(body().includes('📂 거북이') && body().includes('거북이날다 · 지금 연 작품') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기') && $$('#cloudw-body button').some(b => b.textContent === '☁ 지금 맞추기' || b.textContent.includes('지금 맞추기')), '지금 연 작품과 [지금 맞추기]');
+  ok(body().includes('📂 거북이') && body().includes('거북이날다 · 지금 연 작품') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기') && $$('#cloudw-body button').some(b => b.textContent === '☁ 지금 동기화' || b.textContent.includes('지금 동기화')), '지금 연 작품과 [지금 동기화]');
   // 5. 지난 판 → 되돌리기
   $$('#cloudw-body button').find(b => b.textContent === '지난 판').click(); await wait();
   ok(body().includes('지난 판 · 거북이날다') && body().includes('3판') && body().includes('지금 판') && body().includes('2판'), '지난 판 목록 (판·때·기기·바뀐 파일)');

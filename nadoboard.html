@@ -453,6 +453,11 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 #cloudw-dlg{width:min(680px,calc(100vw - 32px))}
 .cloudw-sec{margin:12px 0}.cloudw-sec h4{margin:0 0 6px;font-size:14px}
 .cloudw-sec .issue-row{align-items:center}
+#cloudw-dlg{box-sizing:border-box;overflow-x:hidden}
+.cloudw-row{flex-wrap:wrap}
+.cloudw-row .issue{flex:1 1 200px;overflow:hidden;text-overflow:ellipsis}
+.cloudw-acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-left:auto;max-width:100%}
+.cloudw-acts button{white-space:nowrap}
 #cloudw-body .cloudw-on{display:flex;align-items:center;gap:6px;min-height:36px}
 .cloudw-hist{border-left:3px solid var(--accent);padding-left:10px}
 .cloud-st[data-state=conflict],.cloud-st[data-state=error],.cloud-st[data-state=offline]{color:var(--danger)}
@@ -1634,26 +1639,26 @@ const I18N = {
     'ep.open': '이 화 열기', 'tip.ep.open': '이 화 열기\n이 화 파일을 열어요. 저장하지 않은 내용이 있으면 먼저 물어봐요.',
     'ep.up': '앞으로 옮기기', 'tip.ep.up': '앞으로 옮기기 (Alt+↑)\n이 화를 한 칸 앞으로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
     'ep.down': '뒤로 옮기기', 'tip.ep.down': '뒤로 옮기기 (Alt+↓)\n이 화를 한 칸 뒤로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
-    'cloud.h': '나도 클라우드', 'cloud.desc': '작품 폴더를 클라우드에 올려 다른 기기(PC·태블릿)에서 이어 써요. 나도 AI 로그인을 같이 써요. 저장하면 몇 초 뒤 저절로 맞춰요.',
-    'cloud.on': '이 기기에서 클라우드 쓰기', 'tip.cloudOn': '클라우드 쓰기\n켜면 작품 폴더를 열 때와 저장할 때 클라우드와 맞춰요. 끄면 이 기기에서는 맞추지 않아요(올린 것은 그대로).',
+    'cloud.h': '나도 클라우드', 'cloud.desc': '작품 폴더를 클라우드에 올려 다른 기기(PC·태블릿)에서 이어 써요. 나도 AI 로그인을 같이 써요. 저장하면 몇 초 뒤 저절로 동기화해요.',
+    'cloud.on': '이 기기에서 클라우드 쓰기', 'tip.cloudOn': '클라우드 쓰기\n켜면 작품 폴더를 열 때와 저장할 때 클라우드와 동기화해요. 끄면 이 기기에서는 동기화하지 않아요(올린 것은 그대로).',
     'cloud.device.ph': '이 기기 이름 (예: 작업실 PC)', 'tip.cloudDevice': '이 기기 이름\n내 기기 목록과 보안 기록에 보이는 이름이에요. 다음에 나도 AI에 로그인할 때 이 이름으로 알려요.',
-    'btn.cloudSync': '☁ 지금 맞추기', 'tip.cloudSync': '지금 맞추기\n지금 연 작품 폴더를 클라우드와 바로 맞춰요. 처음이면 클라우드에 새 작품으로 올려요.',
+    'btn.cloudSync': '☁ 지금 동기화', 'tip.cloudSync': '지금 동기화\n지금 연 작품 폴더를 클라우드와 바로 동기화해요. 처음이면 클라우드에 새 작품으로 올려요.',
     'btn.cloudDevs': '내 기기', 'tip.cloudDevs': '내 기기\n이 계정으로 로그인한 기기 목록을 보여 줘요. 잃어버린 기기는 [기기 해제]로 끊어요.',
     'btn.cloudAudit': '보안 기록', 'tip.cloudAudit': '보안 기록\n로그인, 기기 해제, 작품 지우기·되살리기 기록을 보여 줘요.',
     'btn.cloudLogoutAll': '모든 기기에서 로그아웃', 'tip.cloudLogoutAll': '모든 기기에서 로그아웃\n이 계정의 모든 기기(이 기기 포함)를 로그아웃해요. 다시 쓰려면 이메일 코드로 로그인해요.',
     'btn.cloudRevoke': '기기 해제', 'tip.cloudRevoke': '기기 해제\n이 기기의 로그인을 끊어요. 그 기기는 클라우드와 나도 AI를 더 쓸 수 없어요.',
     'btn.cloudCmp': '두 판 비교', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
-    'tip.cloudSt': '누르면 클라우드 창을 열어요. 내 클라우드 작품 목록·받기·지금 맞추기·지난 판·휴지통·내 기기가 있어요.',
-    'cloud.st.ok': '☁✓ 맞춰짐', 'cloud.st.up': '☁↑ 올리는 중', 'cloud.st.conflict': '☁⚠ 충돌이 있어요', 'cloud.st.offline': '☁✕ 오프라인 (연결되면 다시 맞춰요)', 'cloud.st.error': '☁✕ 맞추지 못했어요', 'cloud.st.idle': '☁ 아직 맞추지 않음',
+    'tip.cloudSt': '누르면 클라우드 창을 열어요. 내 클라우드 작품 목록·받기·지금 동기화·지난 판·휴지통·내 기기가 있어요.',
+    'cloud.st.ok': '☁✓ 동기화됨', 'cloud.st.up': '☁↑ 올리는 중', 'cloud.st.conflict': '☁⚠ 충돌이 있어요', 'cloud.st.offline': '☁✕ 오프라인 (연결되면 다시 동기화해요)', 'cloud.st.error': '☁✕ 동기화하지 못했어요', 'cloud.st.idle': '☁ 아직 동기화하지 않음',
     'cloud.dev.desktop': '나도보드 데스크톱', 'cloud.dev.tablet': '나도보드 태블릿', 'cloud.dev.web': '나도보드 웹',
     'cloud.needLogin': '먼저 위의 나도 AI에 로그인하세요 (같은 계정으로 클라우드를 써요)', 'cloud.off': '설정에서 나도 클라우드를 켜 주세요', 'cloud.isOn': '이 기기에서 켜짐', 'cloud.isOff': '이 기기에서 꺼짐',
-    'cloud.usage': '쓴 용량 {used}MB / {quota}MB · 작품 {n}개', 'cloud.synced': '클라우드와 맞췄어요 (올림 {up}, 받음 {down})', 'cloud.thisDev': '이 기기', 'cloud.lastUsed': '마지막 사용 {when}',
+    'cloud.usage': '쓴 용량 {used}MB / {quota}MB · 작품 {n}개', 'cloud.synced': '클라우드와 동기화했어요 (올림 {up}, 받음 {down})', 'cloud.thisDev': '이 기기', 'cloud.lastUsed': '마지막 사용 {when}',
     'cloud.revokeAsk': "'{name}' 기기의 로그인을 끊을까요?", 'cloud.revoked': "'{name}' 기기를 해제했어요", 'cloud.logoutAllAsk': '이 기기를 포함해 모든 기기에서 로그아웃할까요?', 'cloud.loggedOutAll': '모든 기기에서 로그아웃했어요',
     'cloud.auditH': '보안 기록 (최근 30개)', 'cloud.auditNone': '기록이 없어요', 'cloud.ev.login': '로그인', 'cloud.ev.logout_all': '모든 기기 로그아웃', 'cloud.ev.device_revoke': '기기 해제', 'cloud.ev.work_create': '작품 올림', 'cloud.ev.work_delete': '작품 지움', 'cloud.ev.work_undelete': '작품 되살림', 'cloud.ev.work_restore': '예전 판으로 되돌림',
     'cloud.conflictH': '충돌 파일이 생겼어요', 'cloud.conflictDesc': '같은 파일을 두 기기에서 따로 고쳤어요. 둘 다 남겨 두었어요: 이 기기의 것은 그대로, 다른 기기의 것은 이름을 바꿔 두었어요.', 'cloud.conflictItem': '{path} ↔ {saved}', 'cloud.cmpNone': '(파일이 없어요)',
     'cloud.kept': '지운 파일을 다른 기기가 고쳐서 살렸어요: {path}', 'cloud.keptLocal': '다른 기기에서 지운 파일 {n}개가 이 기기에는 남아 있어요: {list}', 'cloud.pulledDirty': '다른 기기에서 바뀐 내용을 받았어요. 지금 고치던 것을 저장한 뒤 다시 열면 보여요',
-    'cloud.err.no_space': '클라우드 용량이 모자라요. 쓰지 않는 작품을 지우거나 요금제를 올려 주세요', 'cloud.err.bad_hash': '받은 파일이 깨졌어요. [지금 맞추기]로 다시 해 주세요', 'cloud.err.missing_blob': '올리던 파일 일부가 빠졌어요. [지금 맞추기]로 다시 해 주세요',
-    'cloud.err.other_work': '이 폴더는 다른 클라우드 작품과 이어져 있어요', 'cloud.err.no_auth': '로그인이 끝났어요. 나도 AI에 다시 로그인해 주세요', 'cloud.err.offline': '인터넷에 연결되지 않아 맞추지 못했어요', 'cloud.err.other': '클라우드 오류: {msg}',
+    'cloud.err.no_space': '클라우드 용량이 모자라요. 쓰지 않는 작품을 지우거나 요금제를 올려 주세요', 'cloud.err.bad_hash': '받은 파일이 깨졌어요. [지금 동기화]로 다시 해 주세요', 'cloud.err.missing_blob': '올리던 파일 일부가 빠졌어요. [지금 동기화]로 다시 해 주세요',
+    'cloud.err.other_work': '이 폴더는 다른 클라우드 작품과 이어져 있어요', 'cloud.err.no_auth': '로그인이 끝났어요. 나도 AI에 다시 로그인해 주세요', 'cloud.err.offline': '인터넷에 연결되지 않아 동기화하지 못했어요', 'cloud.err.other': '클라우드 오류: {msg}',
     'ctx.cam': '카메라 고르기', 'tip.cam': '카메라 고르기 (Ctrl+Shift+K)\n나도리 견본 그림을 보며 샷 크기·앵글·방향·구도를 골라요. 누르면 고른 컷의 연출 의도에 "카메라: 로우 앵글"처럼 한 줄 들어가고, 그림 AI 프롬프트에도 반영돼요.',
     'cam.h': '카메라 고르기 (나도리 견본)', 'cam.desc': '#{id} 컷에 쓸 카메라를 그림으로 보고 고르세요. 마우스를 올리면 연출 뜻이 보여요.', 'cam.prefix': '카메라', 'cam.added': '#{id} 연출 의도에 넣었어요: 카메라 {name}', 'cam.none': '카메라 견본이 아직 없어요 (npm run build)',
     'cam.g.shot': '샷 크기', 'cam.g.angle': '앵글 (높이)', 'cam.g.dir': '방향', 'cam.g.comp': '구도', 'cam.g.etc': '그 밖의 것', 'btn.camOpen': '📷 카메라 견본으로 고르기',
@@ -1921,16 +1926,16 @@ const I18N = {
     'btn.aiPrompt': 'Claude로 프롬프트 쓰기',
     'tip.aiPrompt': 'Claude로 프롬프트 쓰기\n내 Claude가 이 컷의 장면, 연출 의도, 등장인물 외모, 그림체를 보고 그림 AI용 프롬프트를 써요. 콘티 그림과 레퍼런스 그림도 함께 보여 줘요.',
     'prob.title': '안 되는 일이 있어요', 'prob.claude': 'Claude 요청이 안 됐어요', 'prob.video': '#{id} 영상을 만들지 못했어요', 'prob.videoAll': '영상 {n}개를 만들지 못했어요', 'prob.videoAllWhy': '모든 컷 영상 만들기에서 일부 컷이 안 됐어요. 그 컷의 [🎬 영상 만들기]로 하나씩 다시 해 보면 까닭을 볼 수 있어요.',
-    'prob.cutImg': '#{id} 그림을 만들지 못했어요', 'prob.genAll': '모든 컷 그림 만들기가 멈췄어요', 'prob.charImg': '「{name}」 캐릭터 이미지를 만들지 못했어요', 'prob.login': '나도 AI 로그인이 안 됐어요', 'prob.pass': '이용권 코드를 넣지 못했어요', 'prob.cloud': '클라우드에 맞추지 못했어요', 'prob.cloudGone': '클라우드에 이 작품이 없어요',
+    'prob.cutImg': '#{id} 그림을 만들지 못했어요', 'prob.genAll': '모든 컷 그림 만들기가 멈췄어요', 'prob.charImg': '「{name}」 캐릭터 이미지를 만들지 못했어요', 'prob.login': '나도 AI 로그인이 안 됐어요', 'prob.pass': '이용권 코드를 넣지 못했어요', 'prob.cloud': '클라우드에 동기화하지 못했어요', 'prob.cloudGone': '클라우드에 이 작품이 없어요',
     'prob.do.set': '어떻게 하면 되나요: [설정 열기]를 눌러 나도 AI 로그인·Claude 연결을 확인해 주세요.', 'prob.do.retry': '어떻게 하면 되나요: 잠시 뒤 [다시 하기]를 눌러 주세요. 계속 안 되면 인터넷 연결을 확인해 주세요.', 'prob.do.close': '어떻게 하면 되나요: 위 안내대로 고친 뒤 다시 해 주세요.',
     'btn.probRetry': '다시 하기', 'tip.probRetry': '다시 하기\n방금 안 된 일을 한 번 더 해요.', 'btn.probSet': '설정 열기', 'tip.probSet': '설정 열기\n설정 창을 열어 나도 AI 로그인·Claude 연결을 확인해요.', 'btn.probClose': '닫기', 'tip.probClose': '닫기 (Esc)\n이 창을 닫아요. 하던 작업은 그대로예요.',
     'cloud.gone': '이 폴더와 연결된 클라우드 작품을 지금 서버에서 찾지 못했어요. 다른 서버(시험 서버)에서 만든 연결이거나 작품이 지워졌을 수 있어요. 다시 올릴까요?', 'btn.cloudReup': '다시 올리기', 'tip.cloudReup': '다시 올리기\n예전 연결을 풀고 이 폴더를 지금 서버에 새 작품으로 올려요. 내 컴퓨터의 파일은 그대로예요.',
     'nado.pass.already': '이 계정에 이미 들어 있는 이용권이에요 (다른 기기에서 넣음). 이 기기에서도 그대로 쓸 수 있어요', 'nado.pass.needLogin': '이용권 코드는 로그인한 뒤에 넣을 수 있어요. 먼저 [Google로 로그인]을 눌러 주세요.',
     'cloud.label': '클라우드', 'cloudw.h': '나도 클라우드', 'btn.cloudw': '클라우드 작품 열기…', 'tip.cloudw': '클라우드 작품 열기\n클라우드 창을 열어요. 다른 기기(태블릿 등)에서 올린 작품을 이 컴퓨터로 받고, 지난 판·휴지통·내 기기를 봐요.',
     'cloudw.cant': '이 판에서는 클라우드를 쓸 수 없어요. 데스크톱판·태블릿판이나 크롬·엣지에서 작품 폴더를 열어 주세요.', 'cloudw.needLogin': '클라우드는 나도 AI 계정으로 써요. 먼저 Google로 로그인해 주세요.', 'cloudw.noLogin': '로그인 전',
-    'cloudw.curH': '지금 연 작품', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': '아직 클라우드에 없어요. [지금 맞추기]를 누르면 올려요', 'cloudw.noCur': '열린 작품 폴더가 없어요. 아래 목록에서 [이 컴퓨터로 받기]를 누르거나 파일 > 작품 폴더 열기를 하세요.',
+    'cloudw.curH': '지금 연 작품', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': '아직 클라우드에 없어요. [지금 동기화]를 누르면 올려요', 'cloudw.noCur': '열린 작품 폴더가 없어요. 아래 목록에서 [이 컴퓨터로 받기]를 누르거나 파일 > 작품 폴더 열기를 하세요.',
     'cloudw.worksH': '내 클라우드 작품', 'cloudw.none': '클라우드에 올린 작품이 아직 없어요.', 'cloudw.here': '지금 연 작품', 'cloudw.meta': '{size} · 마지막으로 바꾼 때 {when}',
-    'btn.cloudGet': '이 컴퓨터로 받기', 'tip.cloudGet': '이 컴퓨터로 받기\n받을 폴더를 고르면 이 작품을 그 폴더에 받고 바로 열어요. 새 빈 폴더를 만들어 고르면 좋아요. 그 뒤로는 저장할 때마다 저절로 맞춰요.',
+    'btn.cloudGet': '이 컴퓨터로 받기', 'tip.cloudGet': '이 컴퓨터로 받기\n받을 폴더를 고르면 이 작품을 그 폴더에 받고 바로 열어요. 새 빈 폴더를 만들어 고르면 좋아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.',
     'btn.cloudHist': '지난 판', 'tip.cloudHist': '지난 판\n이 작품이 언제 어느 기기에서 바뀌었는지 보고, 원하는 판으로 되돌려요.', 'btn.cloudDel': '휴지통으로', 'tip.cloudDel': '휴지통으로\n이 작품을 클라우드 휴지통으로 옮겨요. 내 컴퓨터의 파일은 그대로이고, 휴지통에서 되살릴 수 있어요.',
     'btn.cloudConf': '충돌 파일 보기', 'tip.cloudConf': '충돌 파일 보기\n두 기기에서 같은 파일을 고쳐 둘 다 남긴 파일을 보고 비교해요.',
     'cloudw.histH': '지난 판 · {name}', 'cloudw.rev': '{rev}판', 'cloudw.latest': '지금 판', 'cloudw.changed': '바뀐 파일 {n}개 {list}', 'cloudw.histNone': '기록이 없어요.',
@@ -1939,7 +1944,7 @@ const I18N = {
     'cloudw.trashH': '휴지통', 'cloudw.trashed': '휴지통에 넣은 때 {when} (30일 뒤 지워져요)', 'btn.cloudUndel': '되살리기', 'tip.cloudUndel': '되살리기\n휴지통의 이 작품을 클라우드 작품 목록으로 되돌려요.', 'cloudw.undeleted': '「{name}」을 되살렸어요',
     'cloudw.delAsk': '「{name}」을 클라우드 휴지통으로 옮길까요? 내 컴퓨터의 파일은 그대로예요.', 'cloudw.deleted': '「{name}」을 휴지통으로 옮겼어요', 'cloudw.devH': '내 기기',
     'cloudw.pickAsk': '「{name}」을 받을 폴더를 골라 주세요. 새 빈 폴더를 만들어 고르면 좋아요.', 'cloudw.relinkAsk': '「{folder}」 폴더는 다른 클라우드 작품과 이어져 있어요. 「{name}」으로 바꿔 이을까요?',
-    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 맞춰요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 맞추는 중이에요. 끝난 뒤 다시 해 주세요', 'prob.cloudGet': '「{name}」을 받지 못했어요',
+    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'prob.cloudGet': '「{name}」을 받지 못했어요',
     'prop.h': '속성', 'tip.prevT.view': '미리보기\n고른 컷이나 이 화 전체를 웹툰처럼 보고, 누른 그림을 크게 봐요.', 'tip.prevT.prop': '속성\n고른 것(컷·캐릭터·그림)의 빠른 설정 버튼과 AI에 줄 피드백 칸이에요.',
     'tip.prev.max': '최대화\n오른쪽 창을 가운데까지 넓혀 전체로 봐요. 다시 누르거나 Esc로 돌아와요.', 'tip.imgZoom': '크게 보기\n누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요.',
     'btn.viewFull': '⛶ 전체 보기', 'tip.viewFull': '전체 보기\n화면 가득 봐요. 휠·＋－로 확대, 끌어서 이동, ←→로 넘기기, Esc로 닫기.', 'btn.prevBack': '↩ 미리보기로', 'tip.prevBack': '미리보기로\n크게 보기를 닫고 컷 미리보기로 돌아가요.',
@@ -5733,7 +5738,7 @@ async function openCloudWindow() {
 async function renderCloudWindow(fetchInfo) {
   const body = $('#cloudw-body'), say = m => { $('#cloudw-msg').textContent = m || ''; };
   const sec = (title, ...kids) => el('section', { class: 'cloudw-sec' }, el('h4', {}, title), ...kids.filter(Boolean));
-  const row = (text, ...bs) => el('div', { class: 'issue-row' }, el('div', { class: 'issue' }, text), ...bs.filter(Boolean));
+  const row = (text, ...bs) => el('div', { class: 'issue-row cloudw-row' }, el('div', { class: 'issue' }, text), el('div', { class: 'cloudw-acts' }, ...bs.filter(Boolean)));
   $('#cloudw-usage').textContent = '';
   if (!canCloud()) { body.replaceChildren(el('p', {}, t('cloudw.cant'))); return; }
   if (!nado.token) {

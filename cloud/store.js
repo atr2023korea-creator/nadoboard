@@ -13,6 +13,7 @@ function createCloudStore() {
     hasBlob: (email, h) => !!(blobs[email] && blobs[email][h]),
     putBlob(email, h, rec) { (blobs[email] = blobs[email] || {})[h] = rec; },
     getBlob: (email, h) => (blobs[email] && blobs[email][h]) || null,
+    blobSize: (email, h) => (blobs[email] && blobs[email][h] ? blobs[email][h].size : 0),
     delBlob(email, h) { if (blobs[email]) delete blobs[email][h]; },
     blobsOf: email => Object.entries(blobs[email] || {}).map(([h, b]) => ({ h, size: b.size })),
     // 작품: { email, name, rating, rev, files, history:[{ rev, at, device, changed, files }], deleted }

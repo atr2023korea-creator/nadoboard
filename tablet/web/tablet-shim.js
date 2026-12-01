@@ -150,8 +150,9 @@
       const toBytes = async d => {
         if (d && typeof d === 'object' && d.type === 'write') d = d.data;
         if (typeof d === 'string') return new TextEncoder().encode(d);
-        if (d instanceof Blob) return new Uint8Array(await d.arrayBuffer());
-        if (d instanceof ArrayBuffer) return new Uint8Array(d);
+        // 웹툰뷰어(같은 출처 iframe)가 넘기는 Blob·ArrayBuffer는 다른 창의 것이라 instanceof로는 못 알아본다
+        if (d && typeof d.arrayBuffer === 'function') return new Uint8Array(await d.arrayBuffer());
+        if (Object.prototype.toString.call(d) === '[object ArrayBuffer]') return new Uint8Array(d);
         if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
         throw new TypeError('write');
       };
@@ -278,7 +279,10 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
 
   /* ---------- 안드로이드 뒤로 가기: 열린 창을 닫고, 없으면 앱을 내린다 (끄지 않아 저장 안 한 내용이 남음) ---------- */
   App.addListener('backButton', () => {
-    const open = [...document.querySelectorAll('dialog[open]')].pop();
+    // 맨 위 창부터: 모달(showModal) 창이 문서 순서상 앞에 있어도 먼저 닫는다 (예: 웹툰뷰어 창 아래의 시놉시스 칸)
+    const all = [...document.querySelectorAll('dialog[open]')];
+    const modal = all.filter(d => { try { return d.matches(':modal'); } catch { return false; } });
+    const open = (modal.length ? modal : all).pop();
     if (open) { open.dispatchEvent(new Event('cancel', { cancelable: true })) && open.close(); return; }
     const bar = document.querySelector('header.bar.menu-open');
     if (bar) { document.getElementById('b-menu')?.click(); return; }
@@ -462,6 +466,13 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       }
       return new DirHandle(n, '', n);
     },
+    // [파일 → 인쇄·PDF로 저장]: 편집기가 만든 인쇄용 HTML을 안드로이드 인쇄 창으로 (거기서 'PDF로 저장'도 됨). 앱 안 플러그인 NadoPrint
+    // 용지: A4, @page 에 landscape 가 있으면(콘티 표) 가로
+    async print(html, name) {
+      const P = plugin('NadoPrint');
+      const title = String(name || 'NadoBoard').replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '').trim() || 'NadoBoard';
+      await P.print({ html: String(html || ''), name: title, landscape: /@page[^{]*\{[^}]*landscape/i.test(String(html || '')) });
+    },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {
       const u8 = typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data;
@@ -484,18 +495,18 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     gLogin: 'G 구글로 로그인', gLoginTip: '구글로 로그인\n이 태블릿에 등록된 구글 계정으로 나도 클라우드·나도 AI에 로그인해요. 기기 목록에 이 태블릿 이름이 남아요. 구글 비밀번호는 나도가 받지 않아요.',
     gNotReady: '구글 로그인을 아직 준비 중이에요. (앱에 구글 클라이언트 ID가 아직 없어요)', gCancel: '구글 로그인을 취소했어요.', gBad: '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.',
     cWorks: '클라우드의 작품', cNone: '클라우드에 올린 작품이 아직 없어요.', cGet: '받기', cGetTip: '이 작품 받기\n클라우드의 이 작품을 태블릿의 문서/NadoBoard 에 받아요. 글을 먼저 받고 그림은 컷을 열 때 받아요.',
-    cUp: '지금 작품 올리기', cUpTip: '지금 작품 올리기\n지금 연 작품을 클라우드에 올려요. 그 뒤로는 저장할 때마다 저절로 맞춰요.',
-    cSync: '지금 맞추기', cSyncTip: '지금 맞추기\n지금 연 작품을 클라우드와 바로 맞춰요 (올리고 받기).',
+    cUp: '지금 작품 올리기', cUpTip: '지금 작품 올리기\n지금 연 작품을 클라우드에 올려요. 그 뒤로는 저장할 때마다 저절로 동기화해요.',
+    cSync: '☁ 지금 동기화', cSyncTip: '지금 동기화\n지금 연 작품을 클라우드와 바로 동기화해요 (올리고 받기).',
     cPrefetch: '그림 모두 미리 받기', cPrefetchTip: '그림 모두 미리 받기\n켜면 작품을 받을 때 그림 원본까지 한 번에 받아요 (데이터를 많이 써요). 끄면 컷을 열 때 받아요.',
     cShow19: '19세 작품 그림 보이기', cShow19Tip: '19세 작품 그림 보이기\n끄면(기본) 19세 작품의 그림을 흐리게 가려요. 작가가 직접 켜요.',
     cLogout: '로그아웃', cLogoutTip: '로그아웃\n이 태블릿의 클라우드·나도 AI 연결을 끊어요. 태블릿에 받은 작품은 그대로 남아요.',
     cClose: '닫기', cCloseTip: '닫기\n클라우드 창을 닫아요.',
-    cDone: '맞췄어요: 올림 {up}, 받음 {down}', cGot: '"{name}"을(를) 받았어요. 열까요?', cOpen: '열기', cOpenTip: '열기\n받은 작품을 바로 열어요.',
-    cExists: '태블릿에 같은 이름의 다른 작품이 있어요.', cNoWork: '먼저 작품을 열어 주세요.', cOffline: '인터넷이 없어요. 태블릿에 저장해 두고, 연결되면 맞출게요.',
+    cDone: '동기화했어요: 올림 {up}, 받음 {down}', cGot: '"{name}"을(를) 받았어요. 열까요?', cOpen: '열기', cOpenTip: '열기\n받은 작품을 바로 열어요.',
+    cExists: '태블릿에 같은 이름의 다른 작품이 있어요.', cNoWork: '먼저 작품을 열어 주세요.', cOffline: '인터넷이 없어요. 태블릿에 저장해 두고, 연결되면 동기화할게요.',
     cConflict: '다른 기기에서도 같은 파일을 고쳤어요. 둘 다 남겼어요:', cCompare: '두 판 비교', cCompareTip: '두 판 비교\n이 파일의 지금 판과 따로 남긴 판을 나란히 보여 줘요.',
     cMine: '따로 남긴 판', cTheirs: '지금 판', cErr: '클라우드 오류: ',
-    st_ok: '☁✓ 맞춰짐', st_up: '☁↑ 올리는 중', st_warn: '☁⚠ 충돌 있음', st_off: '☁✕ 연결 안 됨',
-    stTip: '클라우드 상태\n☁✓ 맞춰짐, ↑ 올리는 중·기다림, ⚠ 충돌(눌러서 보기), ✕ 인터넷 없음·오류. 누르면 클라우드 창이 열려요.',
+    st_ok: '☁✓ 동기화됨', st_up: '☁↑ 동기화 중', st_warn: '☁⚠ 충돌 있음', st_off: '☁✕ 동기화하지 못했어요',
+    stTip: '클라우드 상태\n☁✓ 동기화됨, ↑ 동기화 중·기다림, ⚠ 충돌(눌러서 보기), ✕ 인터넷 없음·오류. 누르면 클라우드 창이 열려요.',
   });
   Object.assign(T.en, {
     cloud: '☁ Cloud', cloudTip: 'Nado Cloud\nGet a work you started on your PC onto this tablet, or upload the current work to continue on other devices.',
@@ -520,7 +531,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   const cPref = () => { try { return JSON.parse(localStorage.getItem(CLOUD_PREF) || '{}'); } catch { return {}; } };
   const setCPref = o => { try { localStorage.setItem(CLOUD_PREF, JSON.stringify({ ...cPref(), ...o })); } catch { /* 무시 */ } };
   const nadoAuth = () => { try { return JSON.parse(localStorage.getItem(NADO_KEY) || '{}'); } catch { return {}; } };
-  const apiOf = () => nadoAuth().api || 'http://localhost:8787';
+  // 서버 주소를 따로 정하지 않았으면(빈칸) 나도보드와 같이 실제 서버로. 예전엔 localhost(시험 서버)로 가서 클라우드 그림 받기가 실패했다
+  const apiOf = () => nadoAuth().api || NADO_API_REAL;
   const deviceName = () => { const m = /;\s*([A-Z]{2,}-[A-Z0-9]+)\s*(?:Build|\))/.exec(navigator.userAgent || ''); return (lang() === 'en' ? 'Tablet' : '태블릿') + (m ? ' · ' + m[1] : ''); };
   /* ---------- 구글 로그인 (나도 클라우드·나도 AI 공통, 실제 서버는 구글 로그인만) ----------
      - 앱 안 웹뷰에서 구글 로그인 화면을 열면 안 된다(구글 정책). 안드로이드 Credential Manager(Sign in with Google)를 쓰는
@@ -645,8 +657,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       if (!st || !st.remote || !Object.keys(st.remote).some(p => p.startsWith(rel + '/'))) return false;
       await FS.mkdir({ path: full(work, rel), directory: DIR, recursive: true }); return true;
     };
-    // 나도보드에 클라우드 창(nadoCloudWindow)이 있으면 그 창 하나로: 고르기 창은 닫고(취소) 나도보드 창을 연다
-    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => { if (typeof global.nadoCloudWindow === 'function') { finish(null, new DOMException(t('cancelled'), 'AbortError')); global.nadoCloudWindow(); } else cloudDialog(finish); }); return b; };
+    // 나도보드에 클라우드 창(openCloudWindow)이 있으면 그 창 하나로: 고르기 창은 닫고(취소) 나도보드 창을 연다
+    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => { const ed = typeof global.openCloudWindow === 'function' ? global.openCloudWindow : global.nadoCloudWindow; if (typeof ed === 'function') { finish(null, new DOMException(t('cancelled'), 'AbortError')); ed(); } else cloudDialog(finish); }); return b; };
+    // 나도보드 클라우드 창의 [이 기기로 받기]: 받을 폴더 = 문서/NadoBoard/<작품 이름> (없으면 만듦). 19세 표시는 여기서 기억해 그림을 가린다
+    global.nadoCloudTarget = async (name, w) => { const d = await global.nadoTablet.workDir(name, { create: true }); if (w && w.rating) cloud.rating[d.name] = w.rating; return d; };
+    // 나도보드가 syncWork 에 넘길 설정: 그림 원본은 컷을 열 때 받기(설정 '그림 모두 미리 받기'를 켜면 한 번에)
+    global.nadoCloudSyncOpts = () => ({ lazy: !cPref().prefetch });
     global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }
@@ -744,5 +760,5 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
   // googleLogin: 편집기의 구글 버튼이 태블릿에서는 이것을 부른다 → { token, user, deviceId } (토큰은 'nadoboard-nado-ai'에도 저장됨)
   if (global.nadoTablet) Object.assign(global.nadoTablet, { cloudDialog: CloudLib ? () => cloudDialog() : null, googleLogin, googleLogout, googleReady: () => !!(googleId() && Social) });
 
-  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin }; // 시험용
+  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

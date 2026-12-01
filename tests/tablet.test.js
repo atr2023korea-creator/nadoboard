@@ -9,13 +9,14 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
 const read = p => fs.readFileSync(path.join(T, p), 'utf8');
 const editorPath = process.env.NADO_EDITOR || path.join(ROOT, 'nadoboard.html');
 const editor = fs.readFileSync(editorPath, 'utf8');
-const { transform, HEAD, JSZIP_CDN, EXTRA } = require(path.join(T, 'tools', 'prepare.js'));
+const { transform, viewerSrc, HEAD, JSZIP_CDN, EXTRA } = require(path.join(T, 'tools', 'prepare.js'));
 const shimSrc = read('web/tablet-shim.js').split('\r\n').join('\n'); // 윈도우 체크아웃(CRLF)에서도 같게
 
 // 1. 앱용 index.html: 편집기 그대로 + 머리에 연결 코드, zip 라이브러리는 같이 넣은 파일로
 const out = transform(editor);
 ok(out.includes('<head>\n' + HEAD) || /<head[^>]*>\n<link rel="manifest"/.test(out), '<head> 바로 뒤에 설치형 웹앱 정보와 tablet-shim.js');
 ok(out.indexOf('tablet-shim.js') < out.indexOf('<script>') || out.indexOf('tablet-shim.js') < out.search(/<script(?! src="tablet)/), '연결 코드가 편집기 스크립트보다 먼저');
+{ const v = viewerSrc(process.env.NADO_EDITOR || path.join(T, '..', 'nadoboard.html')); ok(!!v && /viewer.html$/.test(v) && fs.existsSync(v), '웹툰뷰어(viewer.html)를 편집기 옆에 함께 넣음 ([보기 → 웹툰뷰어로 보기])'); }
 ok(!out.includes(JSZIP_CDN) && out.includes('vendor/jszip/jszip.min.js') && fs.existsSync(path.join(ROOT, 'vendor/jszip/jszip.min.js')), '인터넷 없이도 저장·열기: jszip은 vendor/ 파일로');
 ok(out.replace('\n' + HEAD, '').split('vendor/jszip/jszip.min.js').join(JSZIP_CDN) === editor, '그 밖에는 편집기를 한 글자도 바꾸지 않음');
 ok(EXTRA.every(f => fs.existsSync(path.join(ROOT, f))) && /DRAW_URL = \{ draw: 'draw.html', pen: 'pen.html', balloon: 'balloon.html' \}/.test(editor), '그리기·펜·말풍선 화면과 부품을 같이 넣음 (편집기가 부르는 이름과 같음)');
@@ -59,7 +60,8 @@ function fakeCap(w) {
   // 가짜 구글 로그인 플러그인 (@capgo/capacitor-social-login 모양: result.idToken)
   const SocialLogin = { inits: [], logins: 0, outs: 0, async initialize(o) { this.inits.push(o); }, async login(o) { this.logins++; if (this.cancel) throw new Error('User cancelled'); return { provider: o.provider, result: { idToken: 'gid-' + this.logins } }; }, async logout() { this.outs++; } };
   w.__social = SocialLogin;
-  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin })[n] };
+  const printed = []; const NadoPrint = { print: async o => { printed.push(o); } }; w.__printed = printed;
+  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint })[n] };
   w.__listeners = listeners; w.__shared = shared;
   w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
@@ -133,7 +135,7 @@ setTimeout(async () => {
 
   // 3-1. 편집기가 부르는 앱 창구는 모두 있음 (?. 로 부르는 선택 기능 openDropped·refs 말고)
   const called = [...new Set([...editor.matchAll(/nadoDesktop\.([a-zA-Z]+)/g)].map(m => m[1]))];
-  const optional = ['openDropped', 'refs'];
+  const optional = ['openDropped', 'refs', 'printPdf']; // printPdf: 데스크톱 PDF 저장 (태블릿은 nadoTablet.print → 안드로이드 인쇄 창)
   const missing = called.filter(n => !optional.includes(n) && !(n in w.nadoDesktop));
   ok(missing.length === 0, '편집기가 부르는 nadoDesktop 창구가 태블릿에도 있음 ' + missing.join(','));
   ok(w.nadoDesktop.tablet === true && w.nadoDesktop.platform === 'android' && typeof w.nadoTablet.share === 'function', '태블릿 표시(tablet·platform)와 보내기 창구');
@@ -162,6 +164,10 @@ setTimeout(async () => {
   await write(assets, 'c1.png', new Uint8Array([137, 80, 78, 71]));
   const f = await (await assets.getFileHandle('c1.png')).getFile();
   ok(f.type === 'image/png' && (await f.arrayBuffer()).byteLength === 4, '그림은 assets/ 에 그대로 (바이트 보존)');
+  // 웹툰뷰어(같은 출처 iframe)는 자기 창의 Blob·ArrayBuffer로 쓴다 → 다른 창의 것도 받아야 함 (여기서는 node의 Blob = 다른 창)
+  await write(assets, 'c2.png', new Blob([new Uint8Array([1, 2, 3])]));
+  await write(assets, 'c3.png', new Uint8Array([4, 5]).buffer);
+  ok((await (await (await assets.getFileHandle('c2.png')).getFile()).arrayBuffer()).byteLength === 3 && (await (await (await assets.getFileHandle('c3.png')).getFile()).arrayBuffer()).byteLength === 2, '다른 창(웹툰뷰어)의 Blob·ArrayBuffer도 쓰기');
   let e1 = ''; try { await write(dh, 'x.exe', 'a'); } catch (e) { e1 = e.name; }
   let e2 = ''; try { await dh.getFileHandle('../밖.ndc', { create: true }); } catch (e) { e2 = e.name; }
   let e3 = ''; try { await dh.getFileHandle('.nado-backup', { create: true }); } catch (e) { e3 = e.name; }
@@ -181,6 +187,12 @@ setTimeout(async () => {
   // 3-4. 안드로이드 뒤로 가기: 열린 창 닫기 → 없으면 앱 내리기
   const d0 = doc.createElement('dialog'); doc.body.append(d0); d0.showModal();
   w.__listeners.backButton(); ok(!d0.open && !w.__minimized, '뒤로 가기: 열린 창을 닫음');
+  { // 모달 창(웹툰뷰어)이 문서 순서상 앞이어도 그 창부터 닫음 (뒤의 열린 칸 창은 그대로). jsdom엔 :modal 이 없어 matches로 흉내
+    const m = doc.createElement('dialog'), p = doc.createElement('dialog'); doc.body.prepend(m); doc.body.append(p);
+    m.setAttribute('open', ''); p.setAttribute('open', ''); const mt = m.matches.bind(m); m.matches = s => s === ':modal' || mt(s);
+    w.__listeners.backButton(); ok(!m.open && p.open && !w.__minimized, '뒤로 가기: 맨 위 모달 창(웹툰뷰어)부터 닫음');
+    p.remove(); m.remove();
+  }
   w.__listeners.backButton(); ok(w.__minimized === true, '뒤로 가기: 열린 창이 없으면 앱을 내림 (끄지 않아 작업이 남음)');
 
   // 3-5. Claude: 키가 없으면 login, 키 넣기 창 → 확인(401이면 거절) → 저장 → 요청
@@ -220,17 +232,23 @@ setTimeout(async () => {
   // 3-6. 보내기 (다른 앱으로)
   await w.nadoTablet.share({ name: '1화.ndc', data: '# 하나' });
   ok(w.__shared.length === 1 && /share\/1화\.ndc$/.test(w.__shared[0].files[0]), '보내기: 임시 폴더에 쓰고 안드로이드 공유 창');
+  // [파일 → 인쇄·PDF로 저장]: 나도보드가 nadoTablet.print(html, 이름)을 부르면 안드로이드 인쇄 창(앱 안 플러그인 NadoPrint)으로
+  await w.nadoTablet.print('<style>@page { size: A4 landscape; }</style><p>콘티</p>', '하루의길_1화.ndc');
+  await w.nadoTablet.print('<p>대본</p>', 'a/b:c');
+  ok(w.__printed.length === 2 && w.__printed[0].landscape === true && w.__printed[0].name === '하루의길_1화' && w.__printed[0].html.includes('콘티') && w.__printed[1].landscape === false && w.__printed[1].name === 'abc', '인쇄·PDF로 저장: 인쇄 창으로 (콘티 표는 가로, 이름에서 확장자·못 쓰는 글자 뺌)');
   // 나도보드 클라우드 창용 창구: 작품 목록·작품 폴더 핸들 (없으면 만들기, 이름 다듬기)
   { let miss = null; try { await w.nadoTablet.workDir('없는작품'); } catch (e) { miss = e; }
     const dh = await w.nadoTablet.workDir('구름/받기:', { create: true });
     ok(miss && miss.name === 'NotFoundError' && dh.kind === 'directory' && dh.name === '구름받기' && dh._root === '구름받기' && (await w.nadoTablet.works()).includes('구름받기'), 'nadoTablet.workDir: 없으면 NotFound, create면 문서/NadoBoard/에 만들고 핸들(폴더 키 d:이름)');
     await write(dh, '1화.ndc', '# 받음'); ok(txt('NadoBoard/구름받기/1화.ndc') === '# 받음', 'workDir 핸들로 쓰기'); }
   if (hasCloud) { // 나도보드에 클라우드 창이 있으면 고르기 창의 [☁ 클라우드]는 그 창을 연다 (창 하나로)
-    let opened = 0; w.nadoCloudWindow = () => { opened++; };
+    let opened = 0; const keepOpen = w.openCloudWindow; w.openCloudWindow = () => { opened++; };
     const pk = w.showDirectoryPicker().catch(e => e); const pd = await until(() => doc.querySelector('#nt-pick'));
     [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent)).click();
-    const r = await pk; delete w.nadoCloudWindow;
-    ok(opened === 1 && r && r.name === 'AbortError' && !doc.querySelector('#nt-pick') && !doc.querySelector('#nt-cloud'), '나도보드 클라우드 창(nadoCloudWindow)이 있으면 그 창으로 (태블릿 창은 안 띄움)');
+    const r = await pk; w.openCloudWindow = keepOpen;
+    ok(opened === 1 && r && r.name === 'AbortError' && !doc.querySelector('#nt-pick') && !doc.querySelector('#nt-cloud'), '나도보드 클라우드 창(openCloudWindow)이 있으면 그 창으로 (태블릿 창은 안 띄움)');
+    const td = await w.nadoCloudTarget('비/오는:날', { id: 'w77', rating: '19' });
+    ok(td.name === '비오는날' && td._root === '비오는날' && (await w.nadoTablet.works()).includes('비오는날') && w.nadoCloudSyncOpts().lazy === true, '나도보드 [이 기기로 받기]용 nadoCloudTarget: 문서/NadoBoard/<이름> 핸들, 받기 설정은 그림 나중에(lazy)');
   }
 
   // 3-6b. 마스터 콘티(_마스터.ndc) 백업 규칙 (NDC-SPEC 4절, ndc-master.js — 데스크톱 fsguard 와 같음)
@@ -279,9 +297,12 @@ setTimeout(async () => {
     const edSc = () => { const o = ls('nadoboard-cloud'); return run("typeof cloudScope === 'function'") ? w.cloudScope(o) : o; };
     const stateOf = n => edMode ? (edSc().state || {})[(edSc().works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
     const badge = k => { const b = doc.querySelector('#nt-cloud-st'); return edMode ? (!b || b.hidden) : !!b && b.textContent.includes(k); };
+    w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ token: 'x' }));
+    ok(S.apiOf() === 'https://nado-api.atr2023korea.workers.dev', '서버 주소가 빈칸이면 실제 서버로 (localhost 시험 서버로 가서 클라우드 그림 받기가 실패하던 문제)');
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });
     // 작품 고르기 창에 [☁ 클라우드] (말풍선)
+    const edWin = w.openCloudWindow, edWin2 = w.nadoCloudWindow; w.openCloudWindow = w.nadoCloudWindow = undefined; // 태블릿 자체 창 시험(나도보드 클라우드 창이 없는 판처럼). 아래 3-9 앞에서 되돌림
     const pk = w.showDirectoryPicker(); const pd = await until(() => doc.querySelector('#nt-pick'));
     const cb = [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent));
     ok(!!cb && cb.dataset.tip.includes('\n'), '작품 고르기 창에 [☁ 클라우드] 버튼 (말풍선)');
@@ -358,6 +379,7 @@ setTimeout(async () => {
     put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_마스터.ndc', 'm'); put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_1화.ndc', 'x');
     const lst = await S.cloudFolder('구름길').list();
     ok(lst.includes('.nado-backup/2026-12-01_1000_마스터.ndc') && !lst.includes('.nado-backup/2026-12-01_1000_1화.ndc') && !lst.includes('.nado-cloud.json'), '폴더 어댑터 목록: 마스터 백업만 함께');
+    w.openCloudWindow = edWin; w.nadoCloudWindow = edWin2;
   }
 
   // 3-9. 진짜 클라우드 서버 코드(server/core + cloud/server, 메모리 저장)로: PC(folder-node)에서 올린 작품을 태블릿에서 받고, 태블릿에서 고친 것을 PC가 받음

@@ -17,25 +17,23 @@ w.addEventListener('error', e => errors.push(e.message));
   await wait(200);
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
 
-  // 1. 머리 막대: 아이콘 + 한글 이름, 모든 도구에 말풍선
-  const tools = $$('.toolbar .tool');
-  ok(tools.length >= 13 && tools.every(b => b.dataset.ic && b.dataset.tip), '도구마다 색 아이콘과 말풍선 ' + tools.filter(b => !b.dataset.tip).map(b => b.id));
-  ok($('#t-genall').textContent === '대본대로 그림' && $('#t-videoall').textContent === '영상 만들기', '머리 막대에 [🎨 대본대로 그림] [🎥 영상 만들기]');
-  // 펼침 메뉴
-  $('#b-more').click();
-  ok($('#m-more').classList.contains('open') && $('#b-more').getAttribute('aria-expanded') === 'true' && $$('#m-more .dd button').every(b => b.dataset.ic && b.dataset.tip), '더보기 메뉴: 아이콘·말풍선 있는 항목');
+  // 1. 메뉴: 그림·영상 만들기는 홈 메뉴에, 메뉴 항목은 아이콘·말풍선
+  ok($('#m-home #t-genall').textContent === '대본대로 그림' && $('#m-home #t-videoall').textContent === '영상 만들기', '홈 메뉴에 [🎨 대본대로 그림] [🎥 영상 만들기]');
+  $('#mb-file').click();
+  ok($('#m-file').classList.contains('open') && $$('#m-file .dd button').every(b => b.dataset.ic && b.dataset.tip), '파일 메뉴: 아이콘·말풍선 있는 항목');
   w.document.body.click();
-  ok(!$('#m-more').classList.contains('open'), '바깥을 누르면 메뉴가 닫힘');
-  $('#b-view').click(); $('#v-doc').click();
-  ok(w.document.body.classList.contains('no-rail') && $('#v-doc').classList.contains('on') && run('prefs.rail') === false, '보기 → 원고만 보기 (기억)');
+  ok(!$('#m-file').classList.contains('open'), '바깥을 누르면 메뉴가 닫힘');
+  run(`setPane('rail', true)`);
   $('#v-rail').click();
-  ok(!w.document.body.classList.contains('no-rail'), '보기 → 씬 목록과 원고');
+  ok(!w.document.body.classList.contains('rail-on') && run('prefs.rail') === false, '보기 → 목차 칸 숨기기 (기억)');
+  $('#v-rail').click();
+  ok(w.document.body.classList.contains('rail-on'), '보기 → 목차 칸 보이기');
 
-  // 2. 씬 목록
+  // 2. 목차
   $('#t-addscene').click(); await wait();
-  ok($$('#rail-list button').length === run('doc.scenes.length') && $('#rail-list button').dataset.tip.startsWith('씬으로 가기\n'), '씬 목록 = 대본의 씬 (말풍선)');
+  ok($$('#rail-list .tr-scene').length === run('doc.scenes.length') && $('#rail-list .tr-scene').dataset.tip.startsWith('씬으로 가기\n'), '목차의 씬 = 대본의 씬 (말풍선)');
   const head = $$('.scene-head')[1]; head.value = '옥상 · 밤'; head.dispatchEvent(new w.Event('input'));
-  ok($$('#rail-list button')[1].textContent.includes('옥상 · 밤'), '씬 제목을 쓰면 목록도 바로 바뀜');
+  ok($$('#rail-list .tr-scene')[1].textContent.includes('옥상 · 밤'), '씬 제목을 쓰면 목차도 바로 바뀜');
 
   // 3. Claude에게 묻기: 연결 없으면 질문 복사, 있으면 답 창
   ok($('#askc-q').placeholder.startsWith('Claude에게 무엇이든') && $('#b-askc').dataset.tip.startsWith('Claude에게 물어보기'), '가운데 [Claude에게 물어보기] 칸');
@@ -77,20 +75,18 @@ w.addEventListener('error', e => errors.push(e.message));
   // 6. 성인 장르
   ok(run("Object.values(GENRES).filter(g => g.adult).length") === 6 && run("GENRES.adult.label") === true && run("['adultRomance','affair','adultBl','harem','eroticThriller','sexyComedy'].every(k => GENRES[k]?.hints?.peak?.ko && GENRES[k].name.en)"), '성인 장르 6개 (한국어 + 영어)');
 
-  // 6-2. 오른쪽 컷 속성 패널 + 컷 메뉴
-  run(`setInsp(true)`);
+  // 6-2. 고른 컷 · 미리보기 · 컷 메뉴
+  run(`setPane('prev', true)`);
   const rows = $$('#rows tr[data-cut]');
   rows[1].querySelector('textarea').dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
-  ok($('#insp-sel').textContent === '#1-2' && rows[1].classList.contains('current') && $$('.insp-tabs button').every(b => b.dataset.tip), '표에서 컷을 고르면 패널 대상이 바뀜 (탭 말풍선)');
-  $('#it-gen').click();
-  ok($('#insp-body textarea') && $$('#insp-body button').some(b => b.textContent === '🎨 그림'), '생성 탭: 프롬프트 칸과 [🎨 그림]');
+  ok(rows[1].classList.contains('current') && $('#prev-body .wb-cut').dataset.cut === '0,1', '표에서 컷을 고르면 미리보기가 그 컷');
   rows[1].querySelector('.cut-more').click();
   const menu = $$('#cut-ctx button');
   ok($('#cut-ctx').classList.contains('open') && menu.length === 8 && menu.every(b => b.dataset.tip && b.dataset.ic), '⋯ 컷 메뉴: 8개 항목 (아이콘·말풍선)');
-  menu.find(b => b.textContent === '레퍼런스 관리').click();
-  ok(!$('#cut-ctx').classList.contains('open') && $('#it-refs').classList.contains('on'), '메뉴에서 레퍼런스 관리 → 패널 레퍼런스 탭');
-  $('#insp-close').click();
-  ok($('#insp').hidden && run('prefs.insp') === false, '패널 닫기 (기억)');
+  menu.find(b => b.textContent === '프롬프트·결과').click();
+  ok(!$('#cut-ctx').classList.contains('open') && run('doc.scenes[0].cuts[1].open') === true, '메뉴에서 프롬프트·결과 → 그 컷의 프롬프트·결과 줄을 펼침');
+  $('#prev-close').click();
+  ok(!w.document.body.classList.contains('prev-on') && run('prefs.prev') === false, '미리보기 닫기 (기억)');
 
   // 6-3. 태블릿판: 보내기 버튼은 nadoTablet.share 가 있을 때만, 설정 줄 이름, 터치 기기 붙여넣기 문구
   ok($('#b-share').hidden && $('#b-share').dataset.tip.startsWith('보내기\n'), '[보내기]는 태블릿판에서만 보임 (말풍선)');

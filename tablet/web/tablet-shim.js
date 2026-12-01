@@ -76,11 +76,13 @@
   const pad2 = n => String(n).padStart(2, '0');
   const M_stamp = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`; // ndc-master.js 없을 때
   const backupNames = async root => { try { return (await FS.readdir({ path: join(join(BASE, root), BACKUP), directory: DIR })).files.map(f => f.name); } catch { return []; } };
+  // 클라우드(나도 클라우드)가 끼어드는 자리: 저장 뒤 맞추기, 나중에 받을 그림 받기, 작품 열기 (클라우드가 없으면 아무것도 안 함)
+  const hooks = { wrote() {}, fetchLazy: async () => false, lazyDir: async () => false, opened() {}, pickerExtra: null };
   const disk = {
     stat: (root, rel) => stat(full(root, rel)),
     async list(root, rel) {
       const r = await FS.readdir({ path: full(root, rel), directory: DIR });
-      return r.files.filter(f => f.name !== BACKUP).map(f => ({ name: f.name, kind: f.type === 'directory' ? 'directory' : 'file' }));
+      return r.files.filter(f => !f.name.startsWith('.')).map(f => ({ name: f.name, kind: f.type === 'directory' ? 'directory' : 'file' }));
     },
     async read(root, rel) {
       const p = full(root, rel), s = await stat(p);
@@ -117,6 +119,7 @@
         await FS.deleteFile({ path: lp, directory: DIR });
       }
       if (M && (backup || moved.length)) for (const n of M.prune(names, now)) { try { await FS.deleteFile({ path: full(root, `${BACKUP}/${n}`), directory: DIR }); } catch { /* 이미 없음 */ } }
+      hooks.wrote(root, rel);
       return { backup, moved };
     },
     // 되돌리기 메뉴용 (데스크톱 nadoDesktop.backups·readBackup 과 같음): 한 파일의 백업 [{ name, time, note }] 새것부터
@@ -173,17 +176,18 @@
       const rel = join(this._rel, plainName(name));
       const s = await call(() => disk.stat(this._root, rel));
       if (s && s.kind !== 'file') throw new DOMException(name + t('isDir'), 'TypeMismatchError');
-      if (!s && !opt.create) throw new DOMException(name + t('missing'), 'NotFoundError');
+      if (!s && !opt.create && !(await hooks.fetchLazy(this._root, rel))) throw new DOMException(name + t('missing'), 'NotFoundError');
       return new FileHandle(this._root, rel, name);
     }
     async getDirectoryHandle(name, opt = {}) {
       const rel = join(this._rel, plainName(name));
       const s = await call(() => disk.stat(this._root, rel));
       if (s && s.kind !== 'directory') throw new DOMException(name + t('isFile'), 'TypeMismatchError');
-      if (!s) { if (!opt.create) throw new DOMException(name + t('missing'), 'NotFoundError'); await call(() => disk.mkdir(this._root, rel)); }
+      if (!s) { if (!opt.create && !(await hooks.lazyDir(this._root, rel))) throw new DOMException(name + t('missing'), 'NotFoundError'); await call(() => disk.mkdir(this._root, rel)); }
       return new DirHandle(this._root, rel, name);
     }
     async *entries() {
+      if (!this._rel) hooks.opened(this._root);
       for (const e of await call(() => disk.list(this._root, this._rel))) {
         const rel = join(this._rel, e.name);
         yield [e.name, e.kind === 'directory' ? new DirHandle(this._root, rel, e.name) : new FileHandle(this._root, rel, e.name)];
@@ -233,7 +237,9 @@
       const cancel = el('button', { type: 'button', 'data-tip': t('cancelTip') }, t('cancel'));
       cancel.addEventListener('click', () => finish(null, new DOMException(t('cancelled'), 'AbortError')));
       dlg.addEventListener('cancel', e => { e.preventDefault(); cancel.click(); });
-      dlg.append(el('h3', {}, t('title')), el('p', { class: 'nt-hint' }, t('hint')), items, el('div', { class: 'nt-row' }, input, make), msg, el('div', { class: 'nt-row nt-end' }, cancel));
+      const end = el('div', { class: 'nt-row nt-end' }, cancel);
+      if (hooks.pickerExtra) end.prepend(hooks.pickerExtra(finish));
+      dlg.append(el('h3', {}, t('title')), el('p', { class: 'nt-hint' }, t('hint')), items, el('div', { class: 'nt-row' }, input, make), msg, end);
       document.body.append(dlg);
       dlg.showModal();
     });
@@ -435,5 +441,238 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       await Share.share({ title: name, files: [r.uri] });
     },
   };
-  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork }; // 시험용
+  /* ---------- 나도 클라우드: PC에서 하던 작품을 태블릿에서 이어 하기 (cloud/client.js = window.NadoCloud 가 있을 때만) ----------
+     - 작품은 이미 태블릿의 문서/NadoBoard/<작품>/ 에 파일로 있으므로, 그 폴더를 그대로 쓰는 어댑터를 만든다(데스크톱 folder-node.js 와 같은 모양).
+       맞춘 모습은 작품 폴더 안 .nado-cloud.json (점 파일이라 동기화·작품 목록에서 빠짐).
+     - 로그인·토큰은 나도 AI와 같은 것(localStorage 'nadoboard-nado-ai')을 함께 쓴다. 로그인 때 기기 이름을 보낸다.
+     - 그림 원본(assets/)은 컷을 열 때 받는다(데이터 아끼기). 설정 "그림 모두 미리 받기"를 켜면 한 번에.
+     - 저장하면 몇 초 모아서 맞춘다. 인터넷이 없으면 기기에 먼저 저장하고 연결되면 맞춘다. 상태: ☁✓ ↑ ⚠ ✕
+     - 충돌: 서버가 둘 다 남긴다(savedAs). 알리고 [두 판 비교]. 19세 작품은 그림을 기본으로 흐리게(설정에서 켬). */
+  const CloudLib = global.NadoCloud;
+  const CLOUD_PREF = 'nadoboard-tablet-cloud', NADO_KEY = 'nadoboard-nado-ai', STATE = '.nado-cloud.json';
+  Object.assign(T.ko, {
+    cloud: '☁ 클라우드', cloudTip: '나도 클라우드\nPC에서 하던 작품을 이 태블릿으로 받거나, 지금 작품을 올려서 다른 기기에서 이어 해요.',
+    cTitle: '나도 클라우드', cHint: 'PC·태블릿에서 같은 작품을 이어서 써요. 나도 AI와 같은 이메일로 로그인해요.',
+    cEmail: '이메일', cSend: '코드 받기', cSendTip: '코드 받기\n이메일로 6자리 코드를 보내요.', cCode: '받은 6자리 코드', cLogin: '로그인', cLoginTip: '로그인\n받은 코드로 이 태블릿을 연결해요. 기기 목록에 이 태블릿 이름이 남아요.',
+    cWorks: '클라우드의 작품', cNone: '클라우드에 올린 작품이 아직 없어요.', cGet: '받기', cGetTip: '이 작품 받기\n클라우드의 이 작품을 태블릿의 문서/NadoBoard 에 받아요. 글을 먼저 받고 그림은 컷을 열 때 받아요.',
+    cUp: '지금 작품 올리기', cUpTip: '지금 작품 올리기\n지금 연 작품을 클라우드에 올려요. 그 뒤로는 저장할 때마다 저절로 맞춰요.',
+    cSync: '지금 맞추기', cSyncTip: '지금 맞추기\n지금 연 작품을 클라우드와 바로 맞춰요 (올리고 받기).',
+    cPrefetch: '그림 모두 미리 받기', cPrefetchTip: '그림 모두 미리 받기\n켜면 작품을 받을 때 그림 원본까지 한 번에 받아요 (데이터를 많이 써요). 끄면 컷을 열 때 받아요.',
+    cShow19: '19세 작품 그림 보이기', cShow19Tip: '19세 작품 그림 보이기\n끄면(기본) 19세 작품의 그림을 흐리게 가려요. 작가가 직접 켜요.',
+    cLogout: '로그아웃', cLogoutTip: '로그아웃\n이 태블릿의 클라우드·나도 AI 연결을 끊어요. 태블릿에 받은 작품은 그대로 남아요.',
+    cClose: '닫기', cCloseTip: '닫기\n클라우드 창을 닫아요.',
+    cDone: '맞췄어요: 올림 {up}, 받음 {down}', cGot: '"{name}"을(를) 받았어요. 열까요?', cOpen: '열기', cOpenTip: '열기\n받은 작품을 바로 열어요.',
+    cExists: '태블릿에 같은 이름의 다른 작품이 있어요.', cNoWork: '먼저 작품을 열어 주세요.', cOffline: '인터넷이 없어요. 태블릿에 저장해 두고, 연결되면 맞출게요.',
+    cConflict: '다른 기기에서도 같은 파일을 고쳤어요. 둘 다 남겼어요:', cCompare: '두 판 비교', cCompareTip: '두 판 비교\n이 파일의 지금 판과 따로 남긴 판을 나란히 보여 줘요.',
+    cMine: '따로 남긴 판', cTheirs: '지금 판', cErr: '클라우드 오류: ',
+    st_ok: '☁✓ 맞춰짐', st_up: '☁↑ 올리는 중', st_warn: '☁⚠ 충돌 있음', st_off: '☁✕ 연결 안 됨',
+    stTip: '클라우드 상태\n☁✓ 맞춰짐, ↑ 올리는 중·기다림, ⚠ 충돌(눌러서 보기), ✕ 인터넷 없음·오류. 누르면 클라우드 창이 열려요.',
+  });
+  Object.assign(T.en, {
+    cloud: '☁ Cloud', cloudTip: 'Nado Cloud\nGet a work you started on your PC onto this tablet, or upload the current work to continue on other devices.',
+    cTitle: 'Nado Cloud', cHint: 'Continue the same work on PC and tablet. Sign in with the same email as Nado AI.',
+    cEmail: 'Email', cSend: 'Get code', cSendTip: 'Get code\nSend a 6-digit code to your email.', cCode: 'The 6-digit code', cLogin: 'Sign in', cLoginTip: 'Sign in\nConnect this tablet with the code. This tablet\'s name is shown in your device list.',
+    cWorks: 'Works in the cloud', cNone: 'No works in the cloud yet.', cGet: 'Get', cGetTip: 'Get this work\nDownload this work into Documents/NadoBoard on this tablet. Text first; images when you open a cut.',
+    cUp: 'Upload current work', cUpTip: 'Upload current work\nUpload the open work to the cloud. After that it syncs every time you save.',
+    cSync: 'Sync now', cSyncTip: 'Sync now\nSync the open work with the cloud right away (upload and download).',
+    cPrefetch: 'Download all images', cPrefetchTip: 'Download all images\nWhen on, original images are downloaded together with the work (uses more data). When off, they download when you open a cut.',
+    cShow19: 'Show images of 19+ works', cShow19Tip: 'Show images of 19+ works\nWhen off (default), images of 19+ works are blurred. The author turns it on.',
+    cLogout: 'Sign out', cLogoutTip: 'Sign out\nDisconnect this tablet from the cloud and Nado AI. Works already on this tablet stay.',
+    cClose: 'Close', cCloseTip: 'Close\nClose the cloud window.',
+    cDone: 'Synced: {up} up, {down} down', cGot: 'Got "{name}". Open it?', cOpen: 'Open', cOpenTip: 'Open\nOpen the downloaded work now.',
+    cExists: 'A different work with this name is already on this tablet.', cNoWork: 'Please open a work first.', cOffline: 'No internet. Saved on this tablet; it will sync when you are online.',
+    cConflict: 'The same file was also edited on another device. Both were kept:', cCompare: 'Compare', cCompareTip: 'Compare\nShow the current version and the separately kept version side by side.',
+    cMine: 'Kept separately', cTheirs: 'Current', cErr: 'Cloud error: ',
+    st_ok: '☁✓ Synced', st_up: '☁↑ Uploading', st_warn: '☁⚠ Conflict', st_off: '☁✕ Offline',
+    stTip: 'Cloud status\n☁✓ synced, ↑ uploading or waiting, ⚠ conflict (tap to see), ✕ offline or error. Tap to open the cloud window.',
+  });
+  const cloud = { current: '', timer: 0, busy: null, again: false, conflicts: [], rating: {} };
+  const cPref = () => { try { return JSON.parse(localStorage.getItem(CLOUD_PREF) || '{}'); } catch { return {}; } };
+  const setCPref = o => { try { localStorage.setItem(CLOUD_PREF, JSON.stringify({ ...cPref(), ...o })); } catch { /* 무시 */ } };
+  const nadoAuth = () => { try { return JSON.parse(localStorage.getItem(NADO_KEY) || '{}'); } catch { return {}; } };
+  const apiOf = () => nadoAuth().api || 'http://localhost:8787';
+  const deviceName = () => { const m = /;\s*([A-Z]{2,}-[A-Z0-9]+)\s*(?:Build|\))/.exec(navigator.userAgent || ''); return (lang() === 'en' ? 'Tablet' : '태블릿') + (m ? ' · ' + m[1] : ''); };
+  // 작품 폴더 어댑터 (cloud/client.js 의 폴더 모양): 경로는 작품 폴더 안 상대 경로
+  function cloudFolder(work) {
+    const P = rel => { if (!CloudLib.safePath(rel) && rel !== STATE) throw new Error('path'); return full(work, rel); };
+    async function walk(rel, depth, out) {
+      if (depth > 4) return out;
+      let r; try { r = await FS.readdir({ path: full(work, rel), directory: DIR }); } catch { return out; }
+      for (const f of r.files) {
+        if (f.name.startsWith('.')) continue;
+        const sub = rel ? rel + '/' + f.name : f.name;
+        if (f.type === 'directory') await walk(sub, depth + 1, out); else if (CloudLib.safePath(sub.normalize('NFC'))) out.push(sub.normalize('NFC'));
+      }
+      return out;
+    }
+    return {
+      // 보통 파일 + .nado-backup/ 안의 마스터 백업 (몇 개 올릴지는 client.pickPaths 가 고름)
+      async list() { const out = await walk('', 1, []); for (const n of await backupNames(work)) if (CloudLib.safePath(BACKUP + '/' + n)) out.push(BACKUP + '/' + n); return out; },
+      read: async rel => fromB64((await FS.readFile({ path: P(rel), directory: DIR })).data),
+      write: async (rel, bytes) => { await FS.writeFile({ path: P(rel), data: toB64(bytes), directory: DIR, recursive: true }); },
+      remove: async rel => { try { await FS.deleteFile({ path: P(rel), directory: DIR }); } catch { /* 이미 없음 */ } },
+      // 받은 내용으로 바꾸기 전: .nado-backup/시각_클라우드받기_파일이름 (마스터 규격과 같은 이름)
+      async backup(rel) {
+        const p = P(rel);
+        if (!(await stat(p))) return '';
+        const names = await backupNames(work), M = global.NadoMaster, now = new Date();
+        const tail = rel.replace(/\//g, '_');
+        const name = M ? M.backupName(tail, '클라우드받기', now, n => names.includes(n)) : `${M_stamp(now)}_클라우드받기_${tail}`;
+        await FS.writeFile({ path: full(work, `${BACKUP}/${name}`), data: (await FS.readFile({ path: p, directory: DIR })).data, directory: DIR, recursive: true });
+        return `${BACKUP}/${name}`;
+      },
+      async loadState() { try { return JSON.parse(new TextDecoder().decode(fromB64((await FS.readFile({ path: full(work, STATE), directory: DIR })).data))); } catch { return null; } },
+      async saveState(o) { await FS.writeFile({ path: full(work, STATE), data: toB64(new TextEncoder().encode(JSON.stringify(o))), directory: DIR, recursive: true }); },
+    };
+  }
+  const client = () => CloudLib.createClient({ api: apiOf(), token: nadoAuth().token || '' });
+  const linked = async work => { try { return (await cloudFolder(work).loadState()) || null; } catch { return null; } };
+  // 상태 표시 (오른쪽 아래, 누르면 클라우드 창)
+  let badge = null;
+  function setStatus(k) {
+    if (!badge) { badge = el('button', { type: 'button', id: 'nt-cloud-st', class: 'nt-cloud-st', 'data-tip': t('stTip') }); badge.addEventListener('click', () => cloudDialog()); document.body.append(badge); }
+    badge.hidden = !k; if (!k) return;
+    badge.dataset.st = k; badge.textContent = t('st_' + k);
+  }
+  // 19세 작품 그림 가리기: 지금 연 작품이 클라우드에서 19세면 (설정에서 켜지 않았을 때)
+  const apply19 = () => document.body && document.body.classList.toggle('nt-hide19', cloud.rating[cloud.current] === '19' && !cPref().show19);
+  async function syncNow(work, { prefetch = cPref().prefetch } = {}) {
+    if (cloud.busy) { cloud.again = true; return cloud.busy; }
+    const st = await linked(work);
+    if (!st || !st.work || !nadoAuth().token) return null;
+    setStatus('up');
+    cloud.busy = (async () => {
+      try {
+        const r = await CloudLib.syncWork(client(), st.work, cloudFolder(work), { lazy: p => !prefetch && p.startsWith('assets/') });
+        if (r.conflicts && r.conflicts.some(c => c.savedAs)) { cloud.conflicts = r.conflicts.filter(c => c.savedAs).map(c => ({ ...c, work })); setStatus('warn'); }
+        else setStatus('ok');
+        return r;
+      } catch (e) { setStatus('off'); throw e; }
+      finally { cloud.busy = null; if (cloud.again) { cloud.again = false; setTimeout(() => syncNow(work).catch(() => {}), 0); } }
+    })();
+    return cloud.busy;
+  }
+  if (CloudLib) {
+    hooks.opened = work => { cloud.current = work; linked(work).then(st => { if (st && st.work) { setStatus(navigator.onLine === false ? 'off' : 'ok'); syncNow(work).catch(() => {}); } else setStatus(''); apply19(); }); };
+    hooks.wrote = (work, rel) => {
+      if (rel === STATE || rel.startsWith(BACKUP + '/')) return;
+      clearTimeout(cloud.timer);
+      cloud.timer = setTimeout(() => linked(work).then(st => { if (!st || !st.work) return; if (navigator.onLine === false) { setStatus('off'); return; } syncNow(work).catch(() => {}); }), 4000); // 몇 초 모아서
+    };
+    // 나중에 받기로 한 그림: 편집기가 열려고 할 때 받는다
+    hooks.fetchLazy = async (work, rel) => {
+      const st = await linked(work);
+      if (!st || !st.remote || !st.remote[rel]) return false;
+      try { await CloudLib.fetchFile(client(), st.work, cloudFolder(work), rel); return true; } catch { setStatus('off'); return false; }
+    };
+    hooks.lazyDir = async (work, rel) => {
+      const st = await linked(work);
+      if (!st || !st.remote || !Object.keys(st.remote).some(p => p.startsWith(rel + '/'))) return false;
+      await FS.mkdir({ path: full(work, rel), directory: DIR, recursive: true }); return true;
+    };
+    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => cloudDialog(finish)); return b; };
+    global.addEventListener('online', () => { if (cloud.current) syncNow(cloud.current).catch(() => {}); });
+    global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
+  }
+  function errText(e) { return e && (e.code === 'network' || /fetch|network/i.test(e.message || '')) ? t('cOffline') : t('cErr') + ((e && (e.message || e.code)) || e); }
+  // 클라우드 창. finish: 작품 고르기 창에서 열었으면, 받은 작품을 바로 고르게
+  async function cloudDialog(finish) {
+    const dlg = el('dialog', { id: 'nt-cloud', class: 'nt-pick', 'aria-label': t('cTitle') });
+    const msg = el('p', { class: 'nt-msg', role: 'status' });
+    const body = el('div', {});
+    const close = el('button', { type: 'button', 'data-tip': t('cCloseTip') }, t('cClose'));
+    close.addEventListener('click', () => { dlg.close(); dlg.remove(); });
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close.click(); });
+    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); } finally { b.disabled = false; } }); return b; };
+    const check = (label, tip, key) => { const c = el('input', { type: 'checkbox' }); c.checked = !!cPref()[key]; c.addEventListener('change', () => { setCPref({ [key]: c.checked }); apply19(); }); return el('label', { class: 'nt-check', 'data-tip': tip }, c, ' ' + label); };
+    async function render() {
+      body.replaceChildren();
+      if (!nadoAuth().token) { // 로그인 (나도 AI와 같은 이메일 코드)
+        const email = el('input', { type: 'email', class: 'nt-new', placeholder: t('cEmail'), 'aria-label': t('cEmail'), autocomplete: 'email' });
+        email.value = nadoAuth().email || '';
+        const code = el('input', { type: 'text', class: 'nt-new', placeholder: t('cCode'), 'aria-label': t('cCode'), inputmode: 'numeric', autocomplete: 'one-time-code' });
+        body.append(el('div', { class: 'nt-row' }, email, btn(t('cSend'), t('cSendTip'), async () => { await client().start(email.value.trim()); msg.textContent = '✓'; code.focus(); })),
+          el('div', { class: 'nt-row' }, code, btn(t('cLogin'), t('cLoginTip'), async () => {
+            const j = await client().verify(email.value.trim(), code.value.trim(), deviceName(), ['ai', 'cloud']);
+            try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: apiOf(), token: j.token, email: email.value.trim() })); } catch { /* 무시 */ }
+            await render();
+          }, 'primary')));
+        return;
+      }
+      const list = el('div', { class: 'nt-list' });
+      body.append(el('h4', {}, t('cWorks')), list);
+      try {
+        const { works: ws = [] } = await client().overview();
+        const mine = await works();
+        if (!ws.length) list.append(el('p', { class: 'nt-empty' }, t('cNone')));
+        for (const w of ws) {
+          cloud.rating[safeWork(w.name)] = w.rating;
+          const label = `☁ ${w.name}${w.rating === '19' ? ' · 19' : ''} · ${Math.max(1, Math.round((w.size || 0) / 1024))}KB`;
+          list.append(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, label), btn(t('cGet'), t('cGetTip'), async () => {
+            const name = safeWork(w.name);
+            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); return; } }
+            await FS.mkdir({ path: join(BASE, name), directory: DIR, recursive: true });
+            await cloudFolder(name).saveState((await linked(name)) || { work: w.id, rev: 0, files: {}, remote: {} });
+            const r = await syncNow(name);
+            msg.textContent = t('cDone').replace('{up}', r ? r.pushed : 0).replace('{down}', r ? r.pulled : 0);
+            const open = btn(t('cOpen'), t('cOpenTip'), async () => {
+              dlg.close(); dlg.remove();
+              if (finish) finish(name); else if (typeof global.nadoOpenDir === 'function') await global.nadoOpenDir(new DirHandle(name, '', name), '');
+            }, 'primary');
+            list.after(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, t('cGot').replace('{name}', name)), open));
+          })));
+        }
+      } catch (e) { msg.textContent = errText(e); }
+      const cur = cloud.current;
+      body.append(el('div', { class: 'nt-row nt-wrap' },
+        btn(t('cUp'), t('cUpTip'), async () => {
+          if (!cur) { msg.textContent = t('cNoWork'); return; }
+          const st = await linked(cur);
+          if (!st || !st.work) {
+            let rating = 'all';
+            try { for (const f of await disk.list(cur, '')) if (/\.ndc$/i.test(f.name)) { if (/^rating:\s*19/m.test(new TextDecoder().decode((await disk.read(cur, f.name)).data))) rating = '19'; break; } } catch { /* 모름 */ }
+            const w = await client().createWork(cur, rating);
+            cloud.rating[cur] = rating;
+            await cloudFolder(cur).saveState({ work: w.id, rev: 0, files: {}, remote: {} });
+          }
+          const r = await syncNow(cur);
+          msg.textContent = t('cDone').replace('{up}', r ? r.pushed : 0).replace('{down}', r ? r.pulled : 0);
+          await render();
+        }),
+        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
+      body.append(check(t('cPrefetch'), t('cPrefetchTip'), 'prefetch'), check(t('cShow19'), t('cShow19Tip'), 'show19'));
+      renderConflicts();
+    }
+    // 충돌: 서버가 둘 다 남긴 파일(savedAs) — 알리고 두 판 비교
+    function renderConflicts() {
+      body.querySelector('.nt-conflicts')?.remove();
+      if (!cloud.conflicts.length) return;
+      const box = el('div', { class: 'nt-conflicts' }, el('p', {}, '⚠ ' + t('cConflict')));
+      for (const c of cloud.conflicts) box.append(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, `${c.path} → ${c.savedAs}`), btn(t('cCompare'), t('cCompareTip'), async () => {
+        const read = async p => { try { return new TextDecoder().decode((await disk.read(c.work, p)).data); } catch { return ''; } };
+        const [a, b] = await Promise.all([read(c.path), read(c.savedAs)]);
+        box.append(el('div', { class: 'nt-compare' }, el('div', {}, el('b', {}, t('cTheirs')), el('pre', {}, a)), el('div', {}, el('b', {}, t('cMine')), el('pre', {}, b))));
+      })));
+      body.append(box);
+    }
+    const out = btn(t('cLogout'), t('cLogoutTip'), async () => {
+      try { await client().logout(); } catch { /* 이미 끊김 */ }
+      try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), token: '' })); } catch { /* 무시 */ }
+      setStatus(''); await render();
+    });
+    dlg.append(el('h3', {}, t('cTitle')), el('p', { class: 'nt-hint' }, t('cHint')), body, msg, el('div', { class: 'nt-row nt-end' }, out, close));
+    document.body.append(dlg);
+    dlg.showModal();
+    await render();
+    out.hidden = !nadoAuth().token;
+  }
+  if (CloudLib) document.addEventListener('DOMContentLoaded', () => document.head.append(el('style', { id: 'nt-cloud-style' }, `
+.nt-cloud-st{position:fixed;right:14px;bottom:14px;z-index:30;min-height:44px;border-radius:999px;padding:6px 14px;box-shadow:0 4px 14px var(--shadow-strong)}
+.nt-cloud-st[data-st=warn]{border-color:var(--danger);color:var(--danger)}
+.nt-grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.nt-wrap{flex-wrap:wrap;margin:10px 0}.nt-check{display:flex;align-items:center;gap:6px;min-height:40px}
+.nt-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nt-compare pre{white-space:pre-wrap;max-height:40vh;overflow:auto;font-size:12px;background:var(--sub);padding:8px;border-radius:8px}
+body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
+  if (global.nadoTablet) Object.assign(global.nadoTablet, { cloudDialog: CloudLib ? () => cloudDialog() : null });
+
+  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

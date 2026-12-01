@@ -48,12 +48,12 @@ function page({ webId = 'web-id', desktop = null, tablet = null, google = 'ok', 
   let { $, run, w, calls } = P;
   ok($('#nado-google') && $('#nado-google').textContent === 'Google로 로그인' && $('#nado-google').dataset.tip.startsWith('Google로 로그인\n'), '[Google로 로그인] 버튼 (말풍선)');
   ok($('#nado-out').querySelectorAll('input').length === 0 && $('#nado-email').closest('details.nado-adv') && $('#nado-email').dataset.tip.startsWith('이메일 (시험 로그인)\n'), '이메일 코드 로그인은 "개발자용" 안으로 (말풍선)');
-  ok($('.nado-adv summary').textContent.startsWith('개발자용'), '접는 칸 이름: 개발자용 (서버 주소·시험 로그인)');
+  ok($('#nado-box details:not(#nado-plans) summary').textContent.startsWith('개발자용'), '접는 칸 이름: 개발자용 (서버 주소·시험 로그인)');
   // 2. 웹: GIS credential → 서버
   $('#nado-google').click(); await wait(80);
   const g = calls.find(c => c.p === '/v1/auth/google');
   ok(w.__gsiInit.client_id === 'web-id' && g && g.body.idToken === 'idtok' && g.body.device && g.body.scopes.join() === 'ai,cloud' && !g.body.code, '웹: POST /v1/auth/google {idToken, device, scopes}');
-  ok(run('nado.token') === 'gt1' && run('nado.deviceId') === 'd1' && $('#nado-status').textContent.startsWith('g@gmail.com · basic 요금제') && $('#nado-out').hidden && $('#nado-dev').hidden, '로그인하면 구글 이메일·요금제 표시, 로그인 칸 숨김');
+  ok(run('nado.token') === 'gt1' && run('nado.deviceId') === 'd1' && $('#nado-status').textContent.startsWith('g@gmail.com · 기본 요금제') && $('#nado-out').hidden && $('#nado-dev').hidden, '로그인하면 구글 이메일·요금제 표시, 로그인 칸 숨김');
   // 3. 바로 안 뜨면 구글 버튼을 그려서
   P = page({ gsi: 'button' }); await wait(200); ({ $, run, w, calls } = P);
   $('#nado-google').click(); await wait();

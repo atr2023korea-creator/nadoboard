@@ -49,7 +49,7 @@ function page({ artifact = false, failText = null } = {}) {
   ok(calls[0].url === 'http://localhost:8787/v1/auth/start' && calls[0].body.email === 'a@b.co' && $('#nado-code').value === '123456' && $('#nado-status').textContent.includes('시험 서버 코드: 123456'), '코드 받기 (시험 서버는 코드를 바로 채워 줌)');
   $('#nado-verify').click(); await wait(80);
   ok(run('nado.token') === 'tok1' && w.document.body.classList.contains('has-claude') && run('sampleFn === nadoServerSample'), '로그인하면 Claude 버튼들이 나도 AI로');
-  ok($('#nado-status').textContent.startsWith('a@b.co · basic 요금제 · 남은 크레딧 250') && $('#nado-status').textContent.includes('최대 약 5크레딧'), '요금제·남은 크레딧·예상 크레딧 표시');
+  ok($('#nado-status').textContent.startsWith('a@b.co · 기본 요금제 · 남은 크레딧 250') && $('#nado-status').textContent.includes('최대 약 5크레딧'), '요금제·남은 크레딧·예상 크레딧 표시');
   ok(JSON.parse(w.localStorage.getItem('nadoboard-nado-ai')).token === 'tok1' && !w.localStorage.getItem('nadoboard-prefs')?.includes('tok1'), '로그인은 이 기기에만 따로 저장');
   ok(!$('#nado-out').hidden === false && !$('#nado-in').hidden, '로그인하면 로그아웃·새로고침 버튼');
 

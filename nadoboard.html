@@ -5028,8 +5028,9 @@ let sampleFn = null, sampleImgMax = 0, aiCtl = null;
   아티팩트 밖(파일·홈페이지)에서만. 로그인하면 sampleFn 자리에 같은 모양의 nadoServerSample 을 둔다 */
 const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 AI 서버. 도메인(api.nadotool.com)이 붙으면 바꾼다
 let nado = { api: NADO_API_DEFAULT, token: '', email: '', plan: '', credits: null, pricing: null, msg: '' };
-try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
-function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '' })); } catch { } }
+// 서버 주소는 기본값과 다를 때만 저장한다(기본 주소가 바뀌면 따라가게). 예전 시험판 기본값(localhost:8787)이 저장돼 있으면 무시
+try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); if (sv.api === 'http://localhost:8787' && !sv.token) delete sv.api; for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
+function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api === NADO_API_DEFAULT ? '' : nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '' })); } catch { } }
 const canNado = () => !window.claude;
 async function nadoFetch(path, { method = 'GET', body, signal } = {}) {
   let r;

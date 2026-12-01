@@ -180,6 +180,7 @@ function registerIpc() {
     return r;
   }));
   ipcMain.handle('nado:mkdir', wrap((id, rel) => guard.mkdir(id, rel)));
+  ipcMain.handle('nado:remove', wrap((id, rel) => { if (typeof rel === 'string' && !/[\/]/.test(rel)) watcher.markOwn(rel); return guard.remove(id, rel, new Date()); }));
   ipcMain.handle('nado:backups', wrap((id, file) => guard.backups(id, file)));
   ipcMain.handle('nado:read-backup', wrap((id, name) => { const v = guard.readBackup(id, name); return { data: new Uint8Array(v.data), type: v.type }; }));
   const fromEditor = e => e.sender === win?.webContents && e.senderFrame?.url.startsWith(ORIGIN + '/');

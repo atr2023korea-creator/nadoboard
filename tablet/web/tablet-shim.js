@@ -451,6 +451,17 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   global.nadoTablet = {
     platform: C.getPlatform(),
     base: 'Documents/' + BASE,
+    // 나도보드 클라우드 창용: 태블릿 작품 폴더(문서/NadoBoard/<작품>) 목록과 폴더 핸들. 핸들은 showDirectoryPicker 것과 같아서 folderKey 는 'd:'+name
+    works: () => works(),
+    async workDir(name, { create = false } = {}) {
+      const n = safeWork(name);
+      if (!n) throw new DOMException(t('badName'), 'TypeError');
+      if (!(await works()).includes(n)) {
+        if (!create) throw new DOMException(n + t('missing'), 'NotFoundError');
+        await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true });
+      }
+      return new DirHandle(n, '', n);
+    },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {
       const u8 = typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data;
@@ -634,7 +645,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       if (!st || !st.remote || !Object.keys(st.remote).some(p => p.startsWith(rel + '/'))) return false;
       await FS.mkdir({ path: full(work, rel), directory: DIR, recursive: true }); return true;
     };
-    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => cloudDialog(finish)); return b; };
+    // 나도보드에 클라우드 창(nadoCloudWindow)이 있으면 그 창 하나로: 고르기 창은 닫고(취소) 나도보드 창을 연다
+    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => { if (typeof global.nadoCloudWindow === 'function') { finish(null, new DOMException(t('cancelled'), 'AbortError')); global.nadoCloudWindow(); } else cloudDialog(finish); }); return b; };
     global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }

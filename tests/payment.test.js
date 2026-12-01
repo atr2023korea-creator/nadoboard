@@ -34,6 +34,8 @@ async function setup(store = createStore()) {
     const { products } = require('../server/payment');
     const ps = products();
     ok(Object.keys(ps).filter(k => k.startsWith('plan:')).join() === 'plan:basic,plan:webtoon_w1,plan:webtoon_d1,plan:webtoon_d5,plan:webtoon_d10,plan:video_w1,plan:video_d1,plan:video_d5,plan:video_d10', '상품: 판매 중 요금제(기본 + 헤비 업로더 8개), 무료·이용권·판매 중지 없음');
+    const P = pricing.PAY;
+    ok(P.passSale === null && P.graceDays === 3 && P.retryDays.join() === '1,2,3' && P.refundDays === 7 && !Object.keys(ps).some(k => /annual|year/.test(k)), '대표님 확정(2026-12-01): 3일권 안 팖·유예 3일·1·2·3일 뒤 재시도·7일 환불·연간 할인 없음');
     ok(ps['plan:webtoon_d1'].krw === 330000 && ps['pack:pack500'].krw === 17900 && !ps['pass:days'], '값은 pricing.js 그대로, 기간 이용권 판매는 대표 결정 전이라 없음');
   }
 

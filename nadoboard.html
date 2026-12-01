@@ -1455,6 +1455,7 @@ body.narrow header.bar .dd hr{display:none}
 <dialog id="pay-dlg" aria-labelledby="pay-h"><h3 id="pay-h" data-i18n="pay.h"></h3>
   <p id="pay-now" class="nado-status" aria-live="polite"></p>
   <p id="pay-test" class="issue-note" data-i18n="pay.testNote" hidden></p>
+  <p id="pay-app" class="issue-note" data-i18n="pay.appNote" hidden></p>
   <div id="pay-list" class="pay-list"></div>
   <details id="pay-hist-box" class="nado-adv"><summary data-i18n="pay.hist" data-tip-key="tip.payHist"></summary><div id="pay-hist" class="pay-list"></div></details>
   <p class="syn-sub" data-i18n="pay.rules"></p>
@@ -1818,8 +1819,9 @@ const I18N = {
     'btn.payRefund': '환불 요청', 'tip.payRefund': '환불 요청\n결제하고 7일 안에만 돼요. 그동안 쓴 크레딧 값을 빼고 돌려드려요. 요금제는 무료로 돌아가요.', 'btn.payReceipt': '영수증', 'tip.payReceipt': '영수증\n결제 대행사의 영수증을 새 창으로 열어요.',
     'pay.now': '지금 요금제: {plan}', 'pay.none': '아직 결제한 요금제가 없어요.', 'pay.next': '다음 결제일: {date} · {won}', 'pay.cancelAt': '해지 예정: {date}까지 쓰고 끝나요.', 'pay.pastDue': '결제가 밀렸어요. {date}에 다시 결제해 봐요. 카드 한도·잔액을 확인해 주세요.',
     'pay.nextProduct': '다음 결제일부터: {name}', 'pay.passNote': '이용권을 쓰는 중이라 요금제 결제는 필요 없어요.', 'pay.pack': '추가 크레딧 {n}개', 'pay.packRow': '{name} · {won} · 1년',
-    'pay.askSub': '{name}을(를) 매달 {won}에 자동 결제할까요?\n언제든 해지할 수 있고, 7일 안에는 환불할 수 있어요.', 'pay.askUp': '{name}(으)로 바로 바꿀까요?\n남은 기간 값 {credit}을 빼고 {won}을 결제해요. 그다음부터는 매달 새 요금이에요.',
-    'pay.askOnce': '{name}을(를) {won}에 살까요?', 'pay.askNext': '다음 결제일({date})부터 {name}(으)로 바꿀까요? 지금은 돈이 나가지 않아요.',
+    'pay.askSub': '{name}을(를) 매달 {won}에 자동 결제할까요?\n언제든 해지할 수 있어요. 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값은 빼고 돌려드려요.', 'pay.askUp': '{name}(으)로 바로 바꿀까요?\n남은 기간 값 {credit}을 빼고 {won}을 결제해요. 그다음부터는 매달 새 요금이에요.',
+    'pay.askOnce': '{name}을(를) {won}에 살까요?\n7일 안에는 안 쓴 크레딧만큼 환불할 수 있어요.',
+    'pay.appNote': '앱에서는 결제하지 않아요. 요금제·추가 크레딧은 나도컷 웹(nadocut.com)에서 결제해 주세요. 여기서는 확인·해지·환불 요청을 할 수 있어요.', 'tip.payApp': '앱에서는 결제 안 함\n요금제·추가 크레딧은 나도컷 웹(nadocut.com)에서 결제해 주세요. 같은 구글 계정이면 앱에도 바로 반영돼요.', 'pay.askNext': '다음 결제일({date})부터 {name}(으)로 바꿀까요? 지금은 돈이 나가지 않아요.',
     'pay.askCancel': '해지할까요? {date}까지는 그대로 쓰고, 그다음 결제는 되지 않아요.', 'pay.askRefund': '이 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 요금제는 무료로 돌아가요.',
     'pay.ok': '결제했어요. 고마워요!', 'pay.nextOk': '다음 결제일부터 바뀌어요', 'pay.cancelOk': '해지했어요. 기간 끝까지 쓸 수 있어요', 'pay.resumeOk': '해지를 취소했어요', 'pay.refundOk': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요',
     'pay.biz': '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · {addr} · 고객센터 {cs}',
@@ -2310,8 +2312,9 @@ const I18N = {
     'btn.payRefund': 'Request refund', 'tip.payRefund': 'Request refund\nOnly within 7 days of paying. We return the amount minus the value of the credits you used. Your plan goes back to Free.', 'btn.payReceipt': 'Receipt', 'tip.payReceipt': 'Receipt\nOpens the payment provider receipt in a new window.',
     'pay.now': 'Current plan: {plan}', 'pay.none': 'You have not paid for a plan yet.', 'pay.next': 'Next payment: {date} · {won}', 'pay.cancelAt': 'Cancelled: ends after {date}.', 'pay.pastDue': 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.',
     'pay.nextProduct': 'From the next payment: {name}', 'pay.passNote': 'You are using a pass, so you do not need to pay for a plan.', 'pay.pack': '{n} extra credits', 'pay.packRow': '{name} · {won} · 1 year',
-    'pay.askSub': 'Pay {won} every month for {name}?\nYou can cancel any time and get a refund within 7 days.', 'pay.askUp': 'Switch to {name} now?\nThe {credit} left in this period is taken off and {won} is charged. After that the new monthly price applies.',
-    'pay.askOnce': 'Buy {name} for {won}?', 'pay.askNext': 'Switch to {name} from the next payment date ({date})? Nothing is charged now.',
+    'pay.askSub': 'Pay {won} every month for {name}?\nYou can cancel any time. Within 7 days you can get a refund, minus the value of the credits you used.', 'pay.askUp': 'Switch to {name} now?\nThe {credit} left in this period is taken off and {won} is charged. After that the new monthly price applies.',
+    'pay.askOnce': 'Buy {name} for {won}?\nWithin 7 days you can get a refund for the credits you have not used.',
+    'pay.appNote': 'Payments are not made in the app. Please pay for plans and extra credits on the NadoCut website (nadocut.com). Here you can check, cancel or request a refund.', 'tip.payApp': 'No payments in the app\nPlease pay for plans and extra credits on the NadoCut website (nadocut.com). With the same Google account it shows up in the app right away.', 'pay.askNext': 'Switch to {name} from the next payment date ({date})? Nothing is charged now.',
     'pay.askCancel': 'Cancel your plan? You keep using it until {date} and will not be charged after that.', 'pay.askRefund': 'Refund this payment? We return it minus the value of the credits you used, and your plan goes back to Free.',
     'pay.ok': 'Payment done. Thank you!', 'pay.nextOk': 'It will switch on the next payment date', 'pay.cancelOk': 'Cancelled. You can use it until the end of the period', 'pay.resumeOk': 'Cancellation undone', 'pay.refundOk': '{won} refunded. It can take 3-7 days depending on your card company',
     'pay.biz': 'Company {name} · Representative {ceo} · Business registration no. {reg} · Mail-order business no. {mail} · {addr} · Support {cs}',
@@ -5335,6 +5338,8 @@ async function renderPay() {
   if (s?.nextProduct && !s.cancelAt) lines.push(t('pay.nextProduct', { name: payName(s.nextProduct) }));
   $('#pay-now').textContent = lines.join('\n');
   $('#pay-test').hidden = !st.test;
+  const inApp = !!window.nadoTablet; // 태블릿 앱(구글 플레이): 앱 안에서는 팔지 않고 웹 결제 안내 (PAYMENT.md 0장 9번)
+  $('#pay-app').hidden = !inApp;
   $('#pay-biz').hidden = !bizReady(); $('#pay-biz').textContent = bizReady() ? t('pay.biz', NADO_BIZ) : '';
   $('#pay-cancel').hidden = !s || !!s.cancelAt; $('#pay-resume').hidden = !s?.cancelAt;
   // 상품 목록: 요금제(지금보다 비싸면 바로, 싸면 다음 결제일부터) → 추가 크레딧
@@ -5346,11 +5351,12 @@ async function renderPay() {
     if (p.kind === 'plan') {
       label.textContent = plans[code] ? planRow(code, plans[code]) : `${payName(p.id)} · ${t('plan.krw', { won: won(p.krw) })}`;
       if (code === me.plan) { row.classList.add('cur'); b = payBtn('btn.payCur', 'tip.payCur', null, true); }
+      else if (inApp) b = payBtn('btn.payBuy', 'tip.payApp', null, true);
       else if (curKrw && p.krw < curKrw) b = payBtn('btn.payDown', 'tip.payDown', () => payBuy(p.id));
       else b = payBtn(curKrw ? 'btn.payUp' : 'btn.payBuy', curKrw ? 'tip.payUp' : 'tip.payBuy', () => payBuy(p.id), !!me.pass);
     } else {
       label.textContent = t('pay.packRow', { name: payName(p.id), won: won(p.krw) });
-      b = payBtn('btn.payPack', paid ? 'tip.payPack' : 'tip.payPackOff', () => payBuy(p.id), !paid);
+      b = payBtn('btn.payPack', inApp ? 'tip.payApp' : paid ? 'tip.payPack' : 'tip.payPackOff', () => payBuy(p.id), !paid || inApp);
     }
     row.append(label, b);
     return row;
@@ -5392,6 +5398,7 @@ async function payWindow(c) {
   return r?.billingKey;
 }
 async function payBuy(id) {
+  if (window.nadoTablet) return; // 앱에서는 결제하지 않는다
   try {
     const q = await nadoFetch('/v1/pay/quote', { method: 'POST', body: { product: id } });
     const p = (payState?.products || []).find(x => x.id === id) || {}, name = payName(id);

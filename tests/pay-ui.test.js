@@ -86,6 +86,11 @@ const wait = (ms = 60) => new Promise(r => setTimeout(r, ms));
   rowOf('기본 ·').querySelector('button').click(); await wait(150);
   ok($('#prob-dlg').open && $('#prob-h').textContent === '결제가 되지 않았어요' && $('#prob-why').textContent.includes('카드 한도'), '결제 실패 → 가운데 창 (무엇이·왜)');
   $('#prob-close').click(); breakConfirm = false;
+  // 태블릿 앱: 결제 버튼은 잠기고 웹 결제 안내, 해지·기록은 그대로
+  w.nadoTablet = {}; await run('renderPay()'); await wait();
+  ok(!$('#pay-app').hidden && $('#pay-app').textContent.includes('nadocut.com') && rows().every(r => r.querySelector('button').disabled) && rowOf('기본 ·').querySelector('button').dataset.tip.startsWith('앱에서는 결제 안 함\n'), '태블릿 앱: 결제 버튼 잠김 + 웹 결제 안내');
+  delete w.nadoTablet; await run('renderPay()'); await wait();
+  ok($('#pay-app').hidden && !rowOf('기본 ·').querySelector('button').disabled, '웹·데스크톱: 결제 버튼 그대로');
   // 영어판
   run(`prefs.lang = 'en'; applyStatic();`); await run('renderPay()'); await wait();
   ok($('#pay-now').textContent.startsWith('Current plan: Free') && $('#pay-h').textContent === 'Plans & payment' && rowOf('Basic · ₩9,900 a month').querySelector('button').textContent === 'Pay', '영어판');

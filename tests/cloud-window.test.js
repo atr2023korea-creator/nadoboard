@@ -52,7 +52,7 @@ function memDir(name, files) {
   run(`nado.token = 'tk'; nado.email = 'a@b.c'`);
   $('#b-cloudw').click(); await wait();
   const body = () => $('#cloudw-body').textContent;
-  ok($('#cloudw-usage').textContent === '쓴 용량 3.0MB / 1024MB · 작품 1개' && body().includes('거북이날다') && body().includes('20KB') && body().includes('열린 작품 폴더가 없어요'), '사용량과 내 클라우드 작품 (크기·바꾼 때), 열린 작품 없음 안내');
+  ok($('#cloudw-usage').textContent === '쓴 용량 3.0MB / 1GB · 작품 1개' && body().includes('거북이날다') && body().includes('20KB') && body().includes('열린 작품 폴더가 없어요'), '사용량과 내 클라우드 작품 (크기·바꾼 때), 열린 작품 없음 안내');
   ok($$('#cloudw-dlg button, #cloudw-dlg input').every(b => b.dataset.tip || b.closest('[data-tip]')), '클라우드 창의 모든 버튼·칸 말풍선');
   // 3. [이 컴퓨터로 받기] → 폴더 고르기 → 받기 → 열기
   w.__d = memDir('거북이', {});

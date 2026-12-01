@@ -16,7 +16,7 @@ const PLANS = {
   basic: { monthlyCredits: 250, rolloverMonths: 0, models: ['sonnet', 'haiku'], krw: 9900 },
   // 웹툰 헤비 업로더 (주 1편이 예전 '작가'를 대신함)
   webtoon_w1: { period: 'week', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 69000, cloud: 'creator' },
-  webtoon_d1: { period: 'day', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 330000, cloud: 'creator' },
+  webtoon_d1: { period: 'day', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 330000, cloud: 'studio' },
   webtoon_d5: { period: 'day', allowance: EPISODE.webtoon * 5, episodes: 5, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 1390000, cloud: 'studio' },
   webtoon_d10: { period: 'day', allowance: EPISODE.webtoon * 10, episodes: 10, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 2590000, cloud: 'studio' },
   // 영상 헤비 업로더 (예전 '스튜디오'를 대신함)

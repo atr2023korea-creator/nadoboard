@@ -57,7 +57,7 @@ function memDir(name, files) {
   NadoCloud.syncWork = async (c, wid, folder) => { __calls.push(['sync', wid, (await folder.list()).sort().join(',')]); return __next(); };`);
   w.__next = () => ({ rev: 1, pushed: 2, pulled: 0, removed: 0, conflicts: [], waiting: [] });
   $('#cloud-on').checked = true; $('#cloud-on').dispatchEvent(new w.Event('change')); await wait(60);
-  ok(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).on === true && $('#cloud-status').textContent.includes('쓴 용량 3.0MB / 1024MB · 작품 1개'), '켜기 (기억), 용량 보이기');
+  ok(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).on === true && $('#cloud-status').textContent.includes('쓴 용량 3.0MB / 1GB · 작품 1개'), '켜기 (기억), 용량 보이기');
   // 4. 작품 폴더 맞추기: 처음엔 클라우드 작품 만들기
   const files = { '나도_1화.ndc': NDC(1), '작품설정.md': '---\nformat: ndc-setting\ntitle: 나도\n---\n' };
   w.__d = memDir('나도', files);

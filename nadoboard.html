@@ -114,6 +114,7 @@ main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-i
 /* 콘티 표: 작품명 줄은 화면 위에, 표 머리는 표 안에서 늘 보이게 (표가 스스로 세로로 스크롤) */
 body.narrow .sheet{max-height:none}
 .meta-check{margin-left:auto;align-self:flex-end;white-space:nowrap;border-color:color-mix(in srgb,var(--c-ai) 45%,var(--soft))}
+@media (pointer:coarse){.meta-check{min-height:44px}}
 button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.syn-big:hover{filter:brightness(1.05)}
 #b-setting::after{content:' ▾'}

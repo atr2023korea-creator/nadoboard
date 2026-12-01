@@ -22,3 +22,4 @@ ok(html.includes("r.setProperty('--meta-h', m.offsetHeight + 'px')"), '작품명
 // 모든 테마의 --bg·--rail 은 불투명 색 (비치지 않음)
 const themes = [...html.matchAll(/--bg:(#[0-9a-f]{6});[^}]*?--rail:(#[0-9a-f]{6})/gi)];
 ok(themes.length >= 8, `테마 ${themes.length}개 모두 바탕색이 불투명(#rrggbb)`);
+ok(html.includes('@media (pointer:coarse){.meta-check{min-height:44px}}'), '터치 화면: [🔍 AI 일관성 검사] 높이 44px');

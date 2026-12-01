@@ -117,7 +117,7 @@ setTimeout(async () => {
   ok($('#b-ai-once').textContent === 'Make it with AI (Claude)' && [...w.document.querySelectorAll('tr.gen-row button')].some(b => b.textContent === 'AI prompt (Claude)'), '영어판 버튼');
   const ko = Object.keys(w.eval('I18N.ko')), en = Object.keys(w.eval('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
-  const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !['picker-cancel', 'prefs-close'].includes(b.id));
+  const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !b.classList.contains('mb') && !['picker-cancel', 'prefs-close'].includes(b.id));
   ok(noTip.length === 0, '모든 버튼 말풍선 ' + noTip.map(b => b.id || b.textContent).join('|'));
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join('|'));
 }, 300);

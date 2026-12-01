@@ -1252,7 +1252,7 @@ body.narrow header.bar .dd hr{display:none}
     <div class="tb-left">
       <div class="logo" data-i18n-html="logo">나도<span>보드</span></div>
       <nav class="menubar" role="menubar" aria-label="menu">
-        <div class="tb-menu" id="m-home"><button id="mb-home" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="h" data-i18n="mb.home" data-tip-key="tip.mb.home"></button>
+        <div class="tb-menu" id="m-home"><button id="mb-home" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="h" data-i18n="mb.home"></button>
           <div class="dd" role="menu">
             <button id="b-syn" class="hm" role="menuitem" data-ic="🌳" data-i18n="btn.syn" data-tip-key="tip.syn"></button>
             <button id="t-addscene" class="hm" role="menuitem" data-ic="🎬" data-i18n="tb.addscene" data-tip-key="tip.tb.addscene"></button>
@@ -1264,7 +1264,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="t-genall" class="hm" role="menuitem" data-ic="🎨" style="--c:var(--c-ai)" data-i18n="tb.genall" data-tip-key="tip.tb.genall"></button>
             <button id="t-videoall" class="hm" role="menuitem" data-ic="🎥" style="--c:var(--c-ai)" data-i18n="tb.videoall" data-tip-key="tip.tb.videoall"></button>
           </div></div>
-        <div class="tb-menu" id="m-file"><button id="mb-file" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="f" data-i18n="mb.file" data-tip-key="tip.mb.file"></button>
+        <div class="tb-menu" id="m-file"><button id="mb-file" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="f" data-i18n="mb.file"></button>
           <div class="dd" role="menu">
             <button id="b-new" class="hm" role="menuitem" data-ic="🆕" data-kbd="Ctrl+Alt+N" data-i18n="btn.new" data-tip-key="tip.new"></button>
             <button id="b-open" class="hm" role="menuitem" data-ic="📂" data-kbd="Ctrl+O" data-i18n="btn.open" data-tip-key="tip.open"></button>
@@ -1282,7 +1282,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-fb" class="hm" role="menuitem" data-ic="💬" data-i18n="btn.fb" data-tip-key="tip.fb"></button>
             <div class="dd-app" data-group="file"></div><div class="dd-app" data-group="help"></div>
           </div></div>
-        <div class="tb-menu" id="m-edit"><button id="mb-edit" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="e" data-i18n="mb.edit" data-tip-key="tip.mb.edit"></button>
+        <div class="tb-menu" id="m-edit"><button id="mb-edit" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="e" data-i18n="mb.edit"></button>
           <div class="dd" role="menu">
             <button id="e-up" role="menuitem" data-ic="⬆️" data-kbd="Alt+↑" data-i18n="ctx.up" data-tip-key="tip.cut.up"></button>
             <button id="e-down" role="menuitem" data-ic="⬇️" data-kbd="Alt+↓" data-i18n="ctx.down" data-tip-key="tip.cut.down"></button>
@@ -1297,7 +1297,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="e-menu" role="menuitem" data-ic="⋯" data-kbd="Shift+F10" data-i18n="ctx.menu" data-tip-key="tip.cut.more"></button>
             <div class="dd-app" data-group="edit"></div>
           </div></div>
-        <div class="tb-menu" id="m-view"><button id="mb-view" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="v" data-i18n="mb.view" data-tip-key="tip.mb.view"></button>
+        <div class="tb-menu" id="m-view"><button id="mb-view" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="v" data-i18n="mb.view"></button>
           <div class="dd" role="menu">
             <button id="v-conti" role="menuitem" data-ic="🗒️" data-kbd="Alt+1" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
             <button id="v-dir" role="menuitem" data-ic="🎬" data-kbd="Alt+2" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
@@ -1411,7 +1411,7 @@ body.narrow header.bar .dd hr{display:none}
 </dialog>
 <dialog id="cloudw-dlg" aria-labelledby="cloudw-h"><h3 id="cloudw-h" tabindex="-1" data-i18n="cloudw.h"></h3>
   <p id="cloudw-usage" class="syn-sub"></p><div id="cloudw-body"></div><p id="cloudw-msg" class="ai-status" role="status" aria-live="polite"></p>
-  <div class="syn-actions"><span style="flex:1"></span><button id="cloudw-close" type="button" class="primary" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
+  <div class="syn-actions"><span id="cloudw-left"></span><span style="flex:1"></span><button id="cloudw-close" type="button" class="primary" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
 <dialog id="cloud-dlg"><h3 data-i18n="cloud.conflictH"></h3><p class="syn-sub" data-i18n="cloud.conflictDesc"></p><div id="cloud-conf"></div>
   <div id="cloud-cmp" class="cloud-cmp" hidden><div><b id="cloud-a-h"></b><pre id="cloud-a"></pre></div><div><b id="cloud-b-h"></b><pre id="cloud-b"></pre></div></div>
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
@@ -6312,7 +6312,7 @@ async function renderCloudWindow(fetchInfo) {
   const body = $('#cloudw-body'), say = m => { $('#cloudw-msg').textContent = m || ''; };
   const sec = (title, ...kids) => el('section', { class: 'cloudw-sec' }, el('h4', {}, title), ...kids.filter(Boolean));
   const row = (text, ...bs) => el('div', { class: 'issue-row cloudw-row' }, el('div', { class: 'issue' }, text), el('div', { class: 'cloudw-acts' }, ...bs.filter(Boolean)));
-  $('#cloudw-usage').textContent = '';
+  $('#cloudw-usage').textContent = ''; $('#cloudw-left').replaceChildren();
   if (!canCloud()) { body.replaceChildren(el('p', {}, t('cloudw.cant'))); return; }
   if (!nado.token) {
     body.replaceChildren(el('p', {}, t('cloudw.needLogin')), el('div', { class: 'syn-actions' },
@@ -6327,12 +6327,13 @@ async function renderCloudWindow(fetchInfo) {
   if (cloud.usage) $('#cloudw-usage').textContent = t('cloud.usage', { used: mb(ov.used || 0), quota: mb(ov.quota || 0), n: works.length });
   const sc = cloudScope(cloudStore()), curWid = dir ? sc.works?.[folderKey()] : '';
   // 지금 연 작품
+  // [지금 동기화]는 창의 왼쪽 아래 (대표님 2026-12-01), 말풍선은 위로 떠서 버튼을 가리지 않음
+  if (dir) $('#cloudw-left').replaceChildren(btn(t('btn.cloudSync'), t('tip.cloudSync'), async () => {
+    if (!cloudOn()) { const o = cloudStore(); o.on = true; cloudKeep(o); renderCloud(); }
+    const r = await cloudSync(true); if (r) say(t('cloud.synced', { up: r.pushed, down: r.pulled })); renderCloudWindow(true);
+  }, 'primary cloudw-sync'));
   const cur = !dir ? el('p', { class: 'issue-note' }, t(onTablet() ? 'cloudw.noCurDev' : 'cloudw.noCur'))
     : row(`${t('cloudw.cur', { name: dir.name })}\n${!cloudOn() ? t('cloud.isOff') : curWid ? t('cloud.st.' + cloud.status) : t('cloudw.curNew')}`,
-      btn(t('btn.cloudSync'), t('tip.cloudSync'), async () => {
-        if (!cloudOn()) { const o = cloudStore(); o.on = true; cloudKeep(o); renderCloud(); }
-        const r = await cloudSync(true); if (r) say(t('cloud.synced', { up: r.pushed, down: r.pulled })); renderCloudWindow(true);
-      }, 'small primary'),
       cloud.conflicts.length ? btn(t('btn.cloudConf'), t('tip.cloudConf'), () => showConflicts(), 'small') : null);
   // 작품 목록
   const seenName = {};

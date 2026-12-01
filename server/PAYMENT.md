@@ -107,3 +107,57 @@
 3. 빌링키 암호화 저장, 추가 크레딧 묶음별 기한(1년)·차감 순서(D1판 장부 묶음 칸과 함께).
 4. 결제 완료·실패·해지 알림 메일(발신 "나도컷"), 영수증 링크.
 5. 실제 채널 전환·예약 실행(`wrangler.toml` `[triggers]`) 켜기 ← 대표님 허락.
+
+## 8. 해외 독자의 19세 웹툰 결제 (조사 2026-12-01, 대표님 "응, 알아봐")
+
+지금 상황: PayPal 불가, 엑심베이 최종 거절(12-01, "성인물은 매입사·국제 카드 브랜드의 취급 제한·금지 업종"). Stripe·Paddle·Airwallex 같은 큰 결제사도 성인 콘텐츠를 금지한다. 국내 PG의 해외 카드 결제도 같은 카드 브랜드 규칙을 따르므로 성인물은 막힌다고 보는 게 맞다(엑심베이 거절 사유가 바로 그것).
+→ 해외 19세 결제를 받을 길은 **성인 전문 결제사(고위험 IPSP)** 뿐이다.
+
+### 8-1. 대표님이 고를 것 (추천 ★)
+
+| # | 고를 것 | 추천 | 다른 길 |
+|---|---|---|---|
+| 1 | 먼저 문의할 곳 | ★ **CCBill + Verotel 두 곳에 동시에 문의**(문의 메일 초안: 공유 노트 `해외성인결제-문의초안.md`, 대표님 허락 뒤 회사 메일로) | Segpay(공개 FAQ가 미국·영국·유럽 사업자만이라고 함) · Epoch(미국·EU 법인만 받음 → 제외) |
+| 2 | 둘 다 거절되면 | ★ **19세관은 국내만 연다.** 해외 독자에게는 15세 이하 작품만 결제·노출 | 유럽(아일랜드·네덜란드 등) 법인을 따로 세워 다시 신청(시간·비용 큼, 매출이 커진 뒤 검토) |
+| 3 | 해외 19세에 실을 작품 규칙 | ★ **카드 브랜드 규칙에 맞춰 금지 소재를 넓힌다**: 미성년처럼 보이는 인물(교복·학년·"로리" 같은 말 포함), 친족 근친, 비동의·의식 없는 상태, 동물 — 그림이어도 금지 | 해외 19세관을 열지 않음 |
+| 4 | 해외 독자 나이 확인 | ★ **생년월일 확인 + 법으로 실제 나이 인증을 요구하는 지역(영국, 미국 일부 주 등)은 19세관 차단**, 매출이 커지면 외부 나이 인증 서비스 | 처음부터 외부 나이 인증(건당 비용) |
+| 5 | 앱 | ★ **앱(구글 플레이·앱스토어)에는 19세 작품을 넣지 않는다**(웹에서만) | — (구글 플레이는 그림이어도 성적인 콘텐츠를 금지) |
+| 6 | 해외 19세 포인트 값 | ★ **수수료를 반영해 해외 19세용 포인트 묶음을 따로**(예: 같은 포인트에 15% 더) | 국내와 같은 값(수수료를 회사가 떠안음) |
+
+### 8-2. 성인 전문 결제사 비교 (공개 자료 기준, 계약 조건은 문의로 확인)
+
+| | CCBill | Verotel | Segpay | Epoch |
+|---|---|---|---|---|
+| 한국 사업자 가입 | 공개 목록 없음. "어디서든" 받는다고 하나 확인 필요(미국·아일랜드·영국 법인) | 공개 정보 없음(네덜란드 전자화폐기관) — 문의 | FAQ: 미국·영국·유럽 사업자 | **불가**: "미국 또는 EU 지역 사업자만" |
+| 그림 성인물 | 그림만 따로 금지하지 않음. 18세 미만 모델·"Lolita" 같은 말·근친·강간·동물 금지, 18 U.S.C. 2257 준수 | 공개 규칙 못 찾음 — 문의 | 만화·애니·AI 그림도 같은 규칙: 미성년 암시 금지, 근친(친족) 금지, 비동의·의식 없음 금지, 게시 전 검수 | 공개 규칙 못 찾음 |
+| 포인트(토큰) 충전 | 허용("tokens, digital gifts") | 미확인 | 미확인 | 허용(tokens·credits) |
+| 수수료 | 성인 약 10.8~14.5% + 연 등록비 | 약 13~15.5% (+정기결제 1.5%) | 견적제 | 신규 15%부터, 차지백 $12.50 |
+| 보증금(rolling reserve) | 비공개, 해지 뒤 6개월~1년 보관 | 10%를 6개월 | 5%를 6개월 | 없다고 함 |
+| 정산 | 여러 통화 | 매주 정산서, 14일 뒤 지급 | 2주 뒤 | 미공개 |
+| 연동 | 결제 페이지(호스팅) + **포스트백·웹훅** | FlexPay API | 결제 페이지 + 포스트백 | 호스팅 결제 페이지 + API |
+
+공통 비용: 카드 브랜드 고위험 등록비 **Visa 연 $950 + Mastercard $500~1,000**(결제사가 대신 걷음).
+Workers 연동은 셋 다 "호스팅 결제 페이지 → 결과를 우리 서버에 알림(포스트백·웹훅)" 방식이라 지금 결제 모듈에 **어댑터 하나(`payments/ccbill.js` 등)** 를 더하면 된다. 독자 포인트 장부의 충전 출처(`source`)에 `ccbill`·`verotel`을 더하고, 19세 회차는 이 출처와 국내 PG 출처만 쓰게 한다(PayPal 출처는 지금처럼 건너뜀).
+
+### 8-3. 해외 19세관을 열려면 지켜야 할 운영 의무 (Mastercard 성인 콘텐츠 기준, 2021 AN 5196 — 결제사가 계약 때 확인)
+1. **게시 전 검수**: 모든 19세 회차를 올리기 전에 사람이 본다(금지 소재·미성년처럼 보이는 인물).
+2. **작가 계약·신원·나이 확인**: 올리는 작가마다 서면 약관 동의 + 신원·성인 확인(그림이라 '등장인물'은 실존 인물이 아니지만, 실존 인물을 본뜬 그림은 그 사람의 동의 필요).
+3. **신고 처리**: 불법·비동의 콘텐츠 신고는 **영업일 7일 안**에 처리, 그려진 사람(실존 인물)이 내려 달라고 할 수 있는 길.
+4. **월 보고**: 신고된 콘텐츠와 조치를 결제사에 매달 보고.
+5. **사이트 표기**: 18+ 입장 확인, 신고·삭제 요청 링크, 가격·환불 규정, 결제 화면에는 성적인 그림을 두지 않음.
+→ 이미 있는 19세관 운영안(`adult/운영안.md`)의 검수·신고 흐름에 위 1~5를 맞추면 된다. 회사 AI로는 지금처럼 15세 수위까지만 만든다.
+
+위험: 2025년 여름 Visa·Mastercard 압박으로 스팀·itch.io가 성인 게임(그림 포함)을 내리거나 숨겼다. 성인 전문 결제사를 써도 **카드 브랜드 정책이 바뀌면 갑자기 막힐 수 있으므로**, 해외 19세 매출에 사업 전체를 기대지 않는다(국내 19세관·15세 이하 해외 판매가 기본).
+
+### 8-4. 근거
+- 엑심베이 거절: 총괄 전달(2026-12-01)
+- [CCBill 성인 사업](https://ccbill.com/industries/adult-business) · [CCBill 이용 정책(AUP)](https://ccbill.com/cs/client/policies/ccbill/acceptable_use.html) · [CCBill 리뷰(수수료)](https://www.selecthub.com/p/payment-processing-software/ccbill/) · [CCBill 리뷰(국가)](https://www.merchantmaverick.com/reviews/ccbill-review/)
+- [Segpay 금지 콘텐츠](https://gethelp.segpay.com/docs/Content/ComplianceDocs/ProhibitedContent.htm) · [Segpay 고객 FAQ](https://segpay.com/csfaq/) · [Segpay 성인 사이트 점검표](https://segpay.com/wp-content/uploads/2024/12/Adult_Content_Website_Checklist.pdf)
+- [Verotel](https://www.verotel.com/) · [Verotel 리뷰](https://paymentreview.com/reviews/verotel/)
+- [Epoch 사업자 안내](https://epoch.com/business_services)
+- [성인 결제사 비교 2025](https://thepaymentsedge.com/payments/processor-showdown-2025/) · [성인 결제사 수수료·보증금](https://exclu.at/blog/adult-payment-processor)
+- [Mastercard 성인 콘텐츠 기준(2021)](https://mastercard.com/news/perspectives/2021/protecting-our-network-protecting-you-preventing-illegal-adult-content-on-our-network) · [기준 해설](https://adultbizlaw.com/2021/04/27/mastercards-new-rules-the-details-for-paysite-and-platform-owners-operators/)
+- [스팀·itch.io 성인 게임 사태(2025)](https://www.pcgamer.com/software/platforms/valve-confirms-credit-card-companies-pressured-it-to-delist-certain-adult-games-from-steam)
+- [구글 플레이 성적인 콘텐츠 정책](https://support.google.com/googleplay/android-developer/answer/9878810)
+- [포트원: 고위험 업종(포인트 충전 모델)](https://blog.portone.io/opi_high-risk-industry/)
+

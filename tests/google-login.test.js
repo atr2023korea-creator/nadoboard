@@ -9,13 +9,14 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
 const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
 const USER = { email: 'g@gmail.com', plan: 'basic', periodEnd: 0, credits: 100, pass: null };
 
-function page({ webId = 'web-id', desktop = null, google = 'ok', gsi = 'prompt' } = {}) {
+function page({ webId = 'web-id', desktop = null, tablet = null, google = 'ok', gsi = 'prompt' } = {}) {
   const calls = [];
   const html = webId ? src.replace("const NADO_GOOGLE_WEB_ID = '';", `const NADO_GOOGLE_WEB_ID = '${webId}';`) : src;
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/',
     beforeParse(w) {
       if (desktop) w.nadoDesktop = desktop;
+      if (tablet) w.nadoTablet = tablet;
       // 가짜 Google Identity Services
       let cb = null;
       w.google = { accounts: { id: {
@@ -78,6 +79,14 @@ function page({ webId = 'web-id', desktop = null, google = 'ok', gsi = 'prompt' 
   P = page({ desktop: { googleLogin: async () => { throw { code: 'timeout' }; } } }); await wait(200);
   P.$('#nado-google').click(); await wait(80);
   ok(P.$('#nado-status').textContent.includes('2분 안에'), '데스크톱: 2분 시간 초과 안내');
+  // 5-2. 태블릿판: 앱 창구 nadoTablet.googleLogin (GIS·서버 직접 요청 없이)
+  let tabArgs = null;
+  P = page({ tablet: { googleReady: async () => true, googleLogin: async a => { tabArgs = a; return { token: 'gt1', user: USER, deviceId: 'd9' }; } } }); await wait(200);
+  P.$('#nado-google').click(); await wait(80);
+  ok(tabArgs && tabArgs.scopes.join() === 'ai,cloud' && !P.w.__gsiInit && !P.calls.some(c => c.p === '/v1/auth/google') && P.run('nado.token') === 'gt1' && P.run('nado.deviceId') === 'd9' && P.$('#nado-status').textContent.startsWith('g@gmail.com'), '태블릿: nadoTablet.googleLogin({scopes}) 결과로 로그인 (GIS 안 씀)');
+  P = page({ tablet: { googleReady: () => false, googleLogin: async () => { throw new Error('부르면 안 됨'); } } }); await wait(200);
+  P.$('#nado-google').click(); await wait(80);
+  ok(P.$('#nado-status').textContent.includes('아직 준비되지 않았어요') && !P.w.__gsiInit, '태블릿: googleReady() 가 false 면 준비 안 됨 안내');
   // 6. 영어판
   P.run(`prefs.lang = 'en'; applyStatic(); renderNado();`);
   ok(P.$('#nado-google').textContent === 'Sign in with Google' && P.$('#nado-google').dataset.tip.startsWith('Sign in with Google\n'),'영어판: Sign in with Google');

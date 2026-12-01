@@ -5143,6 +5143,15 @@ async function gsiCredential() {
 }
 async function nadoGoogle() {
   try {
+    // 태블릿판: 웹뷰에서는 GIS 를 못 쓰므로 앱 창구가 로그인·저장까지 한다 → {token, user, deviceId}
+    if (window.nadoTablet?.googleLogin) {
+      if (window.nadoTablet?.googleReady && !(await window.nadoTablet?.googleReady())) throw { code: 'not_ready' };
+      nado.msg = t('nado.g.wait'); renderNado();
+      const r = await window.nadoTablet?.googleLogin({ scopes: ['ai', 'cloud'] });
+      Object.assign(nado, { token: String(r?.token || ''), email: r?.user?.email || '', deviceId: String(r?.deviceId || ''), msg: t('nado.welcome') });
+      if (!nado.token) throw { code: 'bad_google' };
+      await nadoRefresh(); return;
+    }
     let body;
     if (window.nadoDesktop?.googleLogin) {
       nado.msg = t('nado.g.wait'); renderNado();

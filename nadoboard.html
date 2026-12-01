@@ -110,7 +110,9 @@ button.small{font-size:12px;padding:3px 9px}
 .layout{display:flex;align-items:flex-start}
 main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .rating-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rating-row label{display:flex;gap:8px;align-items:center}
-.meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.meta{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:-20px 0 8px;padding:20px 0 8px;position:sticky;top:var(--top-h,96px);z-index:6;background:var(--bg)}
+/* 콘티 표: 작품명 줄은 화면 위에, 표 머리는 표 안에서 늘 보이게 (표가 스스로 세로로 스크롤) */
+body.narrow .sheet{max-height:none}
 button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.syn-big:hover{filter:brightness(1.05)}
 #b-setting::after{content:' ▾'}
@@ -155,10 +157,10 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 #style-sum{white-space:pre-line;font-size:14px;line-height:1.6;background:var(--img);border-radius:8px;padding:10px;margin:0 0 12px}
 .char input.txt{font-size:14px;padding:6px 8px}
 .char .box-ta{min-height:60px}
-.sheet{overflow-x:auto;background:var(--paper);border:1px solid var(--soft);border-radius:12px;box-shadow:0 2px 8px var(--shadow)}
+.sheet{overflow:auto;max-height:calc(100vh - var(--top-h,96px) - var(--meta-h,64px) - 96px);background:var(--paper);border:1px solid var(--soft);border-radius:12px;box-shadow:0 2px 8px var(--shadow)}
 table{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed}
 th,td{border:1px solid var(--soft);vertical-align:top;padding:0}
-thead th{padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--rail);cursor:help}
+thead th{position:sticky;top:0;z-index:3;box-shadow:inset 0 -1px 0 var(--soft);padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--rail);cursor:help}
 col.c-cut{width:100px}col.c-ref{width:27%}
 tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
 .scene-bar{display:flex;align-items:center;gap:10px}
@@ -7456,6 +7458,7 @@ let curTab = 'conti';
 function showTab(name) {
   if (!TABS.includes(name)) name = 'conti';
   const was = curTab; curTab = name;
+  if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
   document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $('#pane-conti').hidden = name !== 'conti';
@@ -7609,7 +7612,7 @@ async function renderAppMenu() {
 }
 renderAppMenu();
 try { window.nadoDesktop?.onMenu?.(renderAppMenu); } catch { }
-function fitTop() { document.documentElement.style.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); }
+function fitTop() { const r = document.documentElement.style; r.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); const m = $('#pane-conti .meta'); if (m?.offsetHeight) r.setProperty('--meta-h', m.offsetHeight + 'px'); }
 addEventListener('resize', fitTop); fitTop();
 showTab('conti');
 

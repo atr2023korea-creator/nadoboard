@@ -62,7 +62,8 @@ function memDir(name, files) {
   ok(!$('#cloudw-dlg').open && run('dir?.name') === '거북이' && run('doc.title') === '거북이날다' && run(`cloudScope(cloudStore()).works['b:거북이']`) === 'w7' && run('cloudOn()'), '받은 작품을 바로 열고, 그 폴더를 작품에 이어 둠 (클라우드 켜짐)');
   // 4. 다시 열면: 지금 연 작품, [지금 동기화]
   st.click(); await wait();
-  ok(body().includes('📂 거북이') && body().includes('거북이날다 · 지금 연 작품') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기') && $$('#cloudw-body button').some(b => b.textContent === '☁ 지금 동기화' || b.textContent.includes('지금 동기화')), '지금 연 작품과 [지금 동기화]');
+  ok(body().includes('📂 거북이') && body().includes('거북이날다 · 지금 연 작품') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기') && [...w.document.querySelectorAll('#cloudw-left button')].some(b => b.textContent === '☁ 지금 동기화' || b.textContent.includes('지금 동기화')), '지금 연 작품과 [지금 동기화]');
+  ok($('#cloudw-left button') && $('#cloudw-left').nextElementSibling.style.flex === '1 1 0%' && $('#cloudw-left').parentElement.lastElementChild.id === 'cloudw-close', '[지금 동기화]는 창 왼쪽 아래, [닫기]는 오른쪽 (겹치지 않음)');
   // 5. 지난 판 → 되돌리기
   $$('#cloudw-body button').find(b => b.textContent === '지난 판').click(); await wait();
   ok(body().includes('지난 판 · 거북이날다') && body().includes('3판') && body().includes('지금 판') && body().includes('2판'), '지난 판 목록 (판·때·기기·바뀐 파일)');

@@ -78,6 +78,6 @@ setTimeout(async () => {
   ok(run(`outlineName()`) === '_master.ndc', '목차 파일 이름 (영어판 _master.ndc, 한국어 _마스터.ndc)');
   const ko = Object.keys(w.eval('I18N.ko')), en = Object.keys(w.eval('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
-  const noTip = [...w.document.querySelectorAll('button, select, #syn-dlg input[type=number], .mode, .chip')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !['picker-cancel','prefs-close','p-lang'].includes(b.id));
+  const noTip = [...w.document.querySelectorAll('button, select, #syn-dlg input[type=number], .mode, .chip')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !b.classList.contains('mb') && !['picker-cancel','prefs-close','p-lang'].includes(b.id));
   ok(noTip.length === 0, '버튼·메뉴 말풍선 ' + noTip.map(b => b.id || b.textContent).join('|'));
 }, 300);

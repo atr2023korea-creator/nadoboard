@@ -80,9 +80,17 @@ const pct = n => parseFloat(n.style.getPropertyValue('--ai-p')) || 0;
   run(`showTab('conti'); render()`);
   ok([...w.document.querySelectorAll('#pane-conti button')].some(x => x.dataset.aiKey === run(`aiKey(doc.scenes[0].cuts[0], 'img')`)), '컷의 [그림 만들기]도 그 컷의 진행을 이어 받음');
   // 9. 테마 색·움직임 줄이기·문구
-  ok(/\.ai-run\{background-image:linear-gradient\(90deg,color-mix\(in srgb,var\(--c-ai\)/.test(html) && /@media \(prefers-reduced-motion:no-preference\)\{\.ai-run\.ai-wait\{animation/.test(html), '테마 색(--c-ai)으로 채우고, 깜빡임은 움직임 줄이기 설정을 지킴');
+  ok(/\.ai-run\{background-image:linear-gradient\(100deg,[^}]*\),linear-gradient\(90deg,color-mix\(in srgb,var\(--c-ai\)/.test(html) && /@media \(prefers-reduced-motion:no-preference\)\{\.ai-run\.ai-wait\{animation/.test(html), '테마 색(--c-ai)으로 채우고, 깜빡임은 움직임 줄이기 설정을 지킴');
   run(`prefs.lang = 'en'; applyStatic()`);
   ok(run(`t('ai.prog.left', { s: 5 })`) === 'In progress · about 5s left', '영어판 문구');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });
+// 도는 동안 빛이 지나감(shimmer), 움직임 줄이기면 느리고 약하게, 끝나거나 실패하면 멈춤 (대표님 2026-12-01)
+{
+  const h2 = require('fs').readFileSync(require('path').join(__dirname, '..', 'nadoboard.html'), 'utf8');
+  const ok2 = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+  ok2(/\.ai-run\{background-image:linear-gradient\(100deg,transparent 40%,var\(--ai-shine\) 50%,transparent 60%\),/.test(h2) && /animation:aiShine 1\.8s linear infinite/.test(h2) && /@keyframes aiShine\{from\{background-position:100% 0,0 0\}to\{background-position:0% 0,0 0\}\}/.test(h2), 'AI가 도는 동안 게이지 위로 왼쪽→오른쪽 빛이 지나감 (탭·버튼 같은 .ai-run)');
+  ok2(/@media \(prefers-reduced-motion:reduce\)\{\.ai-run\{animation-duration:5s;--ai-shine:rgba\(255,255,255,\.18\)\}\}/.test(h2), '움직임 줄이기: 느리고 약하게');
+  ok2(/\.ai-run\.ai-done\{animation:none/.test(h2) && /\.ai-run\.ai-fail\{[^}]*animation:none/.test(h2) && /#b-askc\.ai-run\{[^}]*animation:aiShineAsk/.test(h2) && h2.includes("n.classList.toggle('ai-done', st === 'done')"), '끝나거나 실패하면 멈춤, 가운데 [AI에게 묻기]도 빛');
+}

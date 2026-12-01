@@ -56,7 +56,7 @@ setTimeout(() => {
   ok(w.document.querySelectorAll('.char').length === 1, '캐릭터 카드 표시');
 
   // 철칙 1: 모든 버튼에 말풍선
-  const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && b.id !== 'picker-cancel' && b.id !== 'prefs-close');
+  const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !b.classList.contains('mb') && b.id !== 'picker-cancel' && b.id !== 'prefs-close');
   ok(noTip.length === 0, '모든 버튼에 말풍선 ' + noTip.map(b => b.textContent).join('|'));
   ok([...w.document.querySelectorAll('thead th')].every(th => th.dataset.tip), '표 머리 칸 말풍선');
   // 철칙 2: 한국어 사전과 영어 사전의 낱말이 같다

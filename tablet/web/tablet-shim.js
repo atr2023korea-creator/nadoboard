@@ -73,6 +73,9 @@
   const fromB64 = b => { const s = atob(b), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; };
   const stat = async path => { try { const s = await FS.stat({ path, directory: DIR }); return { kind: s.type === 'directory' ? 'directory' : 'file', mtime: Number(s.mtime) || Date.now() }; } catch { return null; } };
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const pad2 = n => String(n).padStart(2, '0');
+  const M_stamp = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`; // ndc-master.js 없을 때
+  const backupNames = async root => { try { return (await FS.readdir({ path: join(join(BASE, root), BACKUP), directory: DIR })).files.map(f => f.name); } catch { return []; } };
   const disk = {
     stat: (root, rel) => stat(full(root, rel)),
     async list(root, rel) {
@@ -84,17 +87,50 @@
       const r = await FS.readFile({ path: p, directory: DIR });
       return { data: fromB64(r.data), mtime: s ? s.mtime : Date.now(), type: MIME[ext(rel)] || READ_ONLY[ext(rel)] || '' };
     },
-    // 이미 있고 내용이 다르면 .nado-backup/<시각>_<이름> 으로 먼저 남긴다
-    async write(root, rel, u8) {
+    // 이미 있고 내용이 다르면 .nado-backup/ 에 먼저 남긴다. 이름·솎아 내기는 ndc-master.js(NDC-SPEC 4절, 데스크톱 fsguard와 같음):
+    //   화: 시각_파일이름, 마스터: 시각_바꾼내용_마스터.ndc (note 가 비면 예전 내용과 비교해 저절로), 최근 50개 + 30일 하루 1개 + 그 뒤 한 달 1개
+    //   마스터(_마스터.ndc)를 쓰면 예전 구성.md·outline.md 는 백업하고 치운다. ndc-master.js 가 없는 예전 판이면 시각_파일이름만.
+    async write(root, rel, u8, note = '') {
       if (!MIME[ext(rel)]) throw new DOMException(t('badType') + rel, 'NotAllowedError');
-      const p = full(root, rel);
+      const p = full(root, rel), M = global.NadoMaster, now = new Date();
+      const flat = rel.replace(/\//g, '_'), isMaster = !!(M && M.isMasterName(flat));
+      const names = await backupNames(root);
+      const backupOf = async (name, old, nt) => {
+        const b = M ? M.backupName(name, nt, now, n => names.includes(n)) : `${M_stamp(now)}_${name}`;
+        names.push(b);
+        await FS.writeFile({ path: full(root, `${BACKUP}/${b}`), data: toB64(old), directory: DIR, recursive: true });
+        return `${BACKUP}/${b}`;
+      };
+      let backup = '';
+      const moved = [];
       if (await stat(p)) {
         const old = fromB64((await FS.readFile({ path: p, directory: DIR })).data);
-        if (same(old, u8)) return;
-        const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '');
-        await FS.writeFile({ path: full(root, `${BACKUP}/${stamp}_${rel.replace(/\//g, '_')}`), data: toB64(old), directory: DIR, recursive: true });
+        if (same(old, u8)) return { backup, moved };
+        if (isMaster && !note) { try { note = M.describeChange(new TextDecoder().decode(old), new TextDecoder().decode(u8), lang(), (await disk.list(root, '')).map(f => f.name)); } catch { note = ''; } }
+        backup = await backupOf(flat, old, note);
       }
       await FS.writeFile({ path: p, data: toB64(u8), directory: DIR, recursive: true });
+      if (isMaster) for (const l of M.LEGACY_FILES) {
+        const lp = full(root, l);
+        if (!(await stat(lp))) continue;
+        moved.push(await backupOf(l, fromB64((await FS.readFile({ path: lp, directory: DIR })).data), ''));
+        await FS.deleteFile({ path: lp, directory: DIR });
+      }
+      if (M && (backup || moved.length)) for (const n of M.prune(names, now)) { try { await FS.deleteFile({ path: full(root, `${BACKUP}/${n}`), directory: DIR }); } catch { /* 이미 없음 */ } }
+      return { backup, moved };
+    },
+    // 되돌리기 메뉴용 (데스크톱 nadoDesktop.backups·readBackup 과 같음): 한 파일의 백업 [{ name, time, note }] 새것부터
+    async backups(root, file) {
+      if (typeof file !== 'string' || !file || /[\\/]/.test(file)) throw new TypeError('file');
+      const M = global.NadoMaster;
+      if (!M) return [];
+      return M.listBackups(await backupNames(root), file).map(b => ({ name: b.name, time: b.time, note: b.note }));
+    },
+    async readBackup(root, name) {
+      const M = global.NadoMaster;
+      if (typeof name !== 'string' || /[\\/]|\.\./.test(name) || (M && !M.parseBackupName(name))) throw new DOMException(t('outside'), 'NotAllowedError');
+      const r = await FS.readFile({ path: full(root, `${BACKUP}/${name}`), directory: DIR });
+      return { data: fromB64(r.data), type: 'text/markdown' };
     },
     mkdir: (root, rel) => FS.mkdir({ path: full(root, rel), directory: DIR, recursive: true }),
   };
@@ -380,6 +416,10 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     setSaver: () => {}, // 앱이 꺼질 때 저장은 아직 안 함 (태블릿-점검.md)
     setTheme: () => {},
     refs: () => loadRefs(),
+    // 마스터 콘티 되돌리기 (데스크톱 preload 와 같은 이름): root 는 폴더 핸들의 _root(작품 이름)
+    write: async (root, rel, data, note) => call(async () => disk.write(root, rel, typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof ArrayBuffer ? new Uint8Array(data) : data, note || '')),
+    backups: (root, file) => call(() => disk.backups(root, file)),
+    readBackup: (root, name) => call(() => disk.readBackup(root, name)),
     showFolder: name => infoDialog(t('folderTitle'), name ? t('folderInfo').replace('{name}', name) : t('folderNone')),
   };
   appInfo.then(i => { if (i && i.version) global.nadoDesktop.version = i.version + (i.build ? ' (' + i.build + ')' : ''); });

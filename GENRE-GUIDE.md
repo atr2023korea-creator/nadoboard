@@ -301,6 +301,12 @@ Claude가 만든 이야기가 평이해지는 까닭은 "어디에 무엇을 둘
 - 칸 사이 여백은 시간이고 숨 고르는 자리다. 결정적인 것은 스크롤 아래에 두어 늦게 드러낸다 (박민주 2021; 김현원 2020; 정규하·윤기헌 2009; Presser 외 2021).
 - 효과음은 글자 크기·굵기·위치로 소리를 나타내고, 칸 밖의 소리를 넣으면 듣는 사람의 반응이 강조된다 (목혜정 2014).
 
+### 카메라 앵글 (실험으로 확인된 것만)
+- 아래에서 올려다본 인물은 강하고 우월하게, 위에서 내려다본 인물은 약하게 보인다. 호감은 달라지지 않는다. 컷이 이야기 순서로 이어질 때와 두 인물을 대비할 때 효과가 난다 (Kraft 1987; Mandell & Shaw 1973; Sevenants & d'Ydewalle 2006: 체스 장면에서 올려다본 쪽을 승자로 고른 비율 59%, 다른 앵글은 10~12%).
+- 눈높이 정면이 가장 믿음직하고, 위·아래로 30° 틀면 믿음이 준다 (Baranowski & Hecht 2018).
+- 위협은 가깝고 올려다볼 때 무서움이 커진다. 즐거운 일상은 가깝게 찍어도 더 좋아지지 않는다 (Cores-Sarría, Hale & Lang 2022).
+- 왼쪽에서 오른쪽으로 움직이는 동작이 더 세고 빠르게 보인다. 가로로 읽는 문화에서만 그렇다 (Maass, Pagani & Berta 2007). 세로 스크롤에서는 가로로 놓은 컷 안에서만 쓴다.
+- 근거가 없거나 엇갈리는 것: 기울어진 구도가 불안을 준다는 것은 실험이 없는 관습이다. 어깨 너머 컷이나 인물 사이 거리로 관계를 보여 주는 것도 직접 실험이 없다. TV 앵커와 광고 연구는 결과가 엇갈린다 (Tiemens 1970; McCain 외 1977; Meyers-Levy & Peracchio 1992). 위쪽에 놓으면 힘 있어 보인다는 조직도 효과는 대규모 재현에서 나오지 않았다 (Giessner & Schubert 2007).
 ### 장르별 차이
 - 액션은 동작→동작, 로맨스·일반은 분위기·인물 사이 전환이 많다 (Chen & Jhala 2023, 표본이 작아 경향으로만).
 - 액션 웹툰: 공격 방향을 스크롤 방향·대각선으로, 대치는 위아래로, 넓은 장면은 쪼갠다 (김건우·김문석 2016). 싸움은 짧은 칸을 빠르게 (김성재 2017).
@@ -336,3 +342,4 @@ Claude가 만든 이야기가 평이해지는 까닭은 "어디에 무엇을 둘
 - 박민주 (2021). 웹툰에서의 영화 연출 적용. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002717281) · 김현원 (2020). 웹툰의 세로 스크롤 연출미학. [DBpia](https://www.dbpia.co.kr/journal/detail?nodeId=T15675488) · 최보람·노선·박진완 (2012). Scroll Tracking 실험. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001682646)
 - 홍민석·황중환 (2025). 세로 스크롤 웹툰의 역동적인 컷 구성. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003213895) · 목혜정 (2014). 웹툰의 사운드 표현. [KoreaScience](https://www.koreascience.or.kr/article/JAKO201430756851561.pdf) · 정규하·윤기헌 (2009). 웹툰의 새로운 표현형식. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001401244)
 - 김건우·김문석 (2016). 액션장르 세로스크롤 연출. [PDF](https://d-research.or.kr/wi_files/paper_pdf/1010_paper.pdf) · 최수현 (2025). 장르별 말풍선 형태. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003236716) · 김영찬 (2024). 장르에 따른 공간 표현. [KCI](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART003122415) · 홍난지 (2013). 개그웹툰의 웃음유발기제. [DBpia](https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE02442980)
+- 카메라 앵글: Kraft (1987) *Memory & Cognition* 15 [doi](https://doi.org/10.3758/BF03197032) · Sevenants & d'Ydewalle (2006) *Psychologica Belgica* 46(3) [doi](https://doi.org/10.5334/pb-46-3-199) · Mandell & Shaw (1973) *Journal of Broadcasting* 17 · Baranowski & Hecht (2018) *Empirical Studies of the Arts* [doi](https://doi.org/10.1177/0276237417710762) · Cores-Sarría, Hale & Lang (2022) *Journal of Media Psychology* [doi](https://doi.org/10.1027/1864-1105/a000295) · Maass, Pagani & Berta (2007) *Social Cognition* 25 · Meyers-Levy & Peracchio (1992) [doi](https://doi.org/10.2307/3172711) · Giessner & Schubert (2007) [doi](https://doi.org/10.1016/j.obhdp.2006.10.001)

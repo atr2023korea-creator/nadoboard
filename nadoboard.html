@@ -4220,6 +4220,7 @@ const DIRECTING = {
     '숏 크기와 앵글을 반드시 쓴다 (extreme close-up, close-up, medium, full, wide, high/low angle).',
     '연출 의도의 장치를 구도로 바꾼다: 조이기=tight close-up, 터뜨리기=wide shot, 고립=small figure in large negative space, 서스펜스=threat visible in foreground or background, 생략=show the aftermath.',
     '감정 컷은 얼굴을 크게, 배경은 단순하게.',
+    '앵글은 힘의 차이에 쓴다: 강한 쪽은 low angle, 약한 쪽은 high angle로 대비하고 힘이 뒤집히면 앵글도 뒤집는다. 믿음·대화·일상은 eye level이 기본, 기울인 앵글은 아껴 쓴다. 위협은 close-up + low angle.',
   ],
   // 장르별 연출 차이 (장르 열쇠 → 한 줄). 같은 갈래는 같은 문장을 쓴다
   genre: {},
@@ -4306,8 +4307,10 @@ DIRECTING.devices = [
   { cat: 'camera', key: 'wide', name: { ko: '원경', en: 'Wide shot' }, tip: { ko: '장소와 고립감을 넓게 보여 줍니다', en: 'Show the place and isolation from afar' }, line: '씬 첫 컷과 고립은 원경으로', on: true },
   { cat: 'camera', key: 'pushIn', name: { ko: '점점 다가가기', en: 'Push in' }, tip: { ko: '같은 구도에서 컷마다 더 가까이 갑니다', en: 'Keep the framing and move closer each panel' }, line: '감정이 오를 때 같은 구도에서 점점 다가간다', genres: ['drama', 'psycho', 'romance'] },
   { cat: 'camera', key: 'pov', name: { ko: '시점 컷', en: 'POV shot' }, tip: { ko: '인물의 눈으로 본 화면을 보여 줍니다', en: 'Show what the character sees through their eyes' }, line: '인물의 눈으로 본 시점 컷을 쓴다', genres: ['horror', 'thriller', 'romance'] },
-  { cat: 'camera', key: 'angle', name: { ko: '높이 보기·낮게 보기', en: 'High & low angles' }, tip: { ko: '위에서 보면 작고 약하게, 아래에서 보면 크고 위압적으로', en: 'From above looks small and weak; from below, big and overpowering' }, line: '부감은 약함, 앙각은 위압. 대치는 위아래로 놓는다', genres: ['action', 'hero', 'power', 'martial', 'mecha'] },
-  { cat: 'camera', key: 'dutch', name: { ko: '기울어진 구도', en: 'Dutch angle' }, tip: { ko: '화면을 기울여 불안과 혼란을 줍니다', en: 'Tilt the frame for unease and confusion' }, line: '불안한 순간은 기울어진 구도', genres: ['psycho', 'horror', 'noir'] },
+  { cat: 'camera', key: 'angle', name: { ko: '높이 보기·낮게 보기', en: 'High & low angles' }, tip: { ko: '아래에서 올려다보면 강하고 우월하게, 위에서 내려다보면 약하게 보입니다. 두 인물을 대비할 때 가장 잘 먹힙니다', en: 'Seen from below, a character looks strong and dominant; from above, weak. Works best when contrasting two characters' }, line: '힘의 차이는 강한 쪽 올려다보기, 약한 쪽 내려다보기로 대비. 힘이 뒤집히면 앵글도', genres: ['action', 'hero', 'power', 'martial', 'mecha'] },
+  { cat: 'camera', key: 'dutch', name: { ko: '기울어진 구도', en: 'Dutch angle' }, tip: { ko: '화면을 기울여 불안과 혼란을 줍니다. 실험 근거는 없는 관습이라 아껴 씁니다', en: 'Tilt the frame for unease and confusion. A convention without experimental support, so use sparingly' }, line: '불안한 순간 한두 컷만 기울어진 구도', genres: ['psycho', 'horror', 'noir'] },
+  { cat: 'camera', key: 'eyeLevel', name: { ko: '눈높이', en: 'Eye level' }, tip: { ko: '인물을 눈높이 정면에서 보면 가장 믿음이 갑니다. 대화·일상·믿음이 필요한 장면의 기본', en: 'A character seen at eye level, head-on, feels most trustworthy. The default for dialogue, daily life and scenes that need trust' }, line: '대화·믿음이 필요한 장면은 눈높이 정면', on: true },
+  { cat: 'camera', key: 'threatLow', name: { ko: '위협은 가깝게 올려다보기', en: 'Threat: close and from below' }, tip: { ko: '위협하는 대상을 가깝게, 아래에서 올려다보면 무서움이 커집니다', en: 'Showing a threat close up and from below makes it scarier' }, line: '위협은 가깝게, 아래에서 올려다보게', genres: ['horror', 'thriller', 'occult', 'survival'] },
   // 칸 전환
   { cat: 'transition', key: 'actionCut', name: { ko: '동작 잇기', en: 'Action to action' }, tip: { ko: '한 동작에서 다음 동작으로 바로 잇습니다', en: 'Go straight from one action to the next' }, line: '동작→동작으로 빠르게 잇는다', genres: ['action', 'sword', 'gun', 'fist', 'power', 'hero', 'martial', 'sports', 'chase'] },
   { cat: 'transition', key: 'reaction', name: { ko: '반응 컷', en: 'Reaction shot' }, tip: { ko: '말하는 사람 대신 듣는 사람을 보여 줍니다', en: 'Show the listener instead of the speaker' }, line: '중요한 말 뒤에는 듣는 사람의 반응 컷', on: true },

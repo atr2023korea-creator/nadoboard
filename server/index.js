@@ -45,7 +45,10 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     const key = process.env.NADO_CLOUD_KEY ? Buffer.from(process.env.NADO_CLOUD_KEY, 'base64') : dev ? require('crypto').randomBytes(32) : null;
     cloud = key ? createCloud({ store: createCloudStore(), vault: createVault(key) }) : null;
   }
-  const handle = createApp({ store, providers, dev, origins, cloud, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '',
+  // 결제: 포트원 비밀값이 있으면 포트원(시험 채널), 없으면 시험판은 모의 결제 (돈이 오가지 않음)
+  const payProvider = process.env.PORTONE_API_SECRET ? require('./payments/portone').createPortOne({ apiSecret: process.env.PORTONE_API_SECRET, webhookSecret: process.env.PORTONE_WEBHOOK_SECRET || '', storeId: process.env.PORTONE_STORE_ID || '', channelKey: process.env.PORTONE_CHANNEL_KEY || '' })
+    : dev ? require('./payments/mock').createMockPay() : null;
+  const handle = createApp({ store, providers, dev, origins, cloud, payProvider, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '',
     google: require('./google').createGoogle({ clientIds: { web: process.env.NADO_GOOGLE_WEB_ID, desktop: process.env.NADO_GOOGLE_DESKTOP_ID, android: process.env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: process.env.NADO_GOOGLE_DESKTOP_SECRET || '' }) });
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));

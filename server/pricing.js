@@ -39,6 +39,11 @@ const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan:
 // 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
+// 결제 (server/payment.js, server/PAYMENT.md). periodDays: 구독 한 기간, refundDays: 청약철회(전자상거래법 7일),
+// retryDays: 자동결제 실패 뒤 다시 시도(1·2·3일 뒤), graceDays: 첫 실패부터 계속 쓸 수 있는 날, minKrw: 대행사 최소 결제 금액
+// passSale: 기간 이용권을 결제로 팔지 (대표 결정 전 null = 코드 발행만. 예: { days: 3, credits: 300, krw: 9900 })
+const PAY = { periodDays: 30, refundDays: 7, retryDays: [1, 2, 3], graceDays: 3, minKrw: 100, passSale: null };
+
 // 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다 (사용자 결정, biz 4c03db5).
 // 기본 모델 Sonnet. long: 요청(입력 + 캐시 읽기)이 over 토큰을 넘으면 쓰는 단가 (Haiku 5.5)
 const TEXT_MODELS = {
@@ -85,4 +90,4 @@ function textHold(model, inputChars, maxTokens) {
 const imageCost = tier => IMAGE_TIERS[tier];
 const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, EPISODE, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };
+module.exports = { PLANS, EPISODE, PASSES, PACKS, PAY, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };

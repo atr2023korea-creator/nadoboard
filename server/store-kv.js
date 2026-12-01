@@ -70,6 +70,16 @@ function createKvStore(kv) {
     putPass(hash, rec) { put('ps:' + hash, rec); },
     getPass: hash => get('ps:' + hash),
     passes: () => all('ps:'),
+    // 결제 주문 (주문 ID = 대행사 결제 ID). 계정별 목록은 oi:<email> · 돈 기록(더하기만)은 계정마다 pl:<email>
+    putOrder(id, rec) {
+      put('o:' + id, rec);
+      const ids = get('oi:' + rec.email) || [];
+      if (!ids.includes(id)) { ids.push(id); put('oi:' + rec.email, ids); }
+    },
+    getOrder: id => get('o:' + id),
+    ordersOf: email => (get('oi:' + email) || []).map(id => get('o:' + id)).filter(Boolean).sort((a, b) => b.createdAt - a.createdAt),
+    addPayLog(row) { push('pl:' + row.email, row); },
+    payLogOf: email => get('pl:' + email) || [],
     // 장부 (계정마다 한 줄 목록)
     addLedger(row) { push('l:' + row.email, row); return row; },
     balance: email => (get('l:' + email) || []).reduce((s, r) => s + r.amount, 0),

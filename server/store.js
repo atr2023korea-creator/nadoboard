@@ -4,7 +4,7 @@
 const fs = require('fs');
 
 function createStore({ file } = {}) {
-  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {}, loras: {}, policyLog: [], audit: [], passes: {} };
+  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {}, loras: {}, policyLog: [], audit: [], passes: {}, orders: {}, payLog: [] };
   if (file && fs.existsSync(file)) db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
   const save = () => { if (file) fs.writeFileSync(file, JSON.stringify(db)); };
 
@@ -32,6 +32,12 @@ function createStore({ file } = {}) {
     putPass(hash, rec) { db.passes[hash] = rec; save(); },
     getPass: hash => db.passes[hash] || null,
     passes: () => Object.entries(db.passes),
+    // 결제 주문 (주문 ID = 대행사 결제 ID) · 돈 기록(더하기만)
+    putOrder(id, rec) { db.orders[id] = rec; save(); },
+    getOrder: id => db.orders[id] || null,
+    ordersOf: email => Object.values(db.orders).filter(o => o.email === email).sort((a, b) => b.createdAt - a.createdAt),
+    addPayLog(row) { db.payLog.push(row); save(); },
+    payLogOf: email => db.payLog.filter(r => r.email === email),
     // 장부
     addLedger(row) { db.ledger.push(row); save(); return row; },
     balance: email => db.ledger.reduce((s, r) => s + (r.email === email ? r.amount : 0), 0),

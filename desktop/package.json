@@ -31,6 +31,7 @@
       "shim.js",
       "lib/**",
       "editor/nadoboard.html",
+      "editor/ndc-master.js",
       "package.json"
     ],
     "fileAssociations": [

@@ -2,7 +2,8 @@
 // 나도콘티 커넥터 (MCP 서버)
 // - Claude 데스크톱 앱·Claude Code가 사용자 컴퓨터의 작품 폴더를 직접 읽고 쓰게 한다. 사용자 자신의 Claude로 돈다.
 // - 추가 설치 없이 Node.js 하나로 돈다 (MCP stdio: 한 줄에 JSON-RPC 메시지 하나).
-// - 안전: 작품 폴더(루트) 밖은 읽지도 쓰지도 않는다. 덮어쓰기 전에 .nado-backup/ 에 이전 내용을 남긴다.
+// - 안전: 작품 폴더(루트) 밖은 읽지도 쓰지도 않는다. 덮어쓰기 전에 .nado-backup/ 에 이전 내용을 남긴다(오래된 백업은 솎아 냄).
+// - 마스터 파일(_마스터.ndc)을 가장 먼저 읽는다. 예전 구성.md 는 쓸 때 마스터로 바꿔 준다(규격: NDC-SPEC.md 3절).
 // - 토큰 최소(철칙 3): 결과는 짧은 텍스트. 작품 하나의 맥락은 nado_read_work 한 번으로.
 // 실행: node nado-mcp.js <작품들이 들어 있는 폴더>   (생략하면 NADO_WORKS 환경 변수, 그것도 없으면 현재 폴더)
 // 만든 사람: 나도콘티 개발자 (Atrnova) · MIT License
@@ -14,7 +15,9 @@ const VERSION = '0.2.0';
 const ROOT = path.resolve(process.argv[2] || process.env.NADO_WORKS || process.cwd());
 const SKILL_DIR = path.join(__dirname, '..', 'skills', 'nadoconti');
 const SETTING_FILES = ['작품설정.md', 'setting.md'];
-const OUTLINE_FILES = ['구성.md', 'outline.md'];
+// 마스터 엔진: 저장소에서는 ../ndc-master.js, 데스크톱판에 묶일 때는 같은 폴더
+const M = (() => { try { return require('../ndc-master.js'); } catch { return require('./ndc-master.js'); } })();
+const MASTER_FILES = M.MASTER_FILES, OUTLINE_FILES = M.LEGACY_FILES;
 const TEXT_EXT = /\.(ndc|md)$/i;
 const IMG_EXT = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
 const MAX_IMG = 5 * 1024 * 1024;
@@ -45,23 +48,41 @@ function formatOf(text) { const m = /^---\r?\n[\s\S]*?^format:\s*(\S+)/m.exec(te
 function checkText(file, text) {
   const name = path.basename(file);
   const fmt = formatOf(text);
-  if (/\.ndc$/i.test(name)) {
+  if (MASTER_FILES.includes(name)) {
+    if (fmt !== 'ndc-master' && fmt !== 'ndc-outline') return '마스터 파일 머리말에 "format: ndc-master" 가 있어야 해요.';
+    if (!/^###[ \t]+\S/m.test(text)) return '화(### 1화 · 제목)가 하나도 없어요.';
+  } else if (/\.ndc$/i.test(name)) {
     if (!text.startsWith('---')) return '나도콘티는 머리말(---)로 시작해야 해요.';
     if (fmt !== 'ndc') return '머리말에 "format: ndc" 가 있어야 해요.';
     if (!/^###[ \t]+#?\S/m.test(text)) return '컷(### #씬-컷)이 하나도 없어요.';
   } else if (SETTING_FILES.includes(name) && fmt && fmt !== 'ndc-setting') return '작품 설정 파일의 format 은 ndc-setting 이에요.';
-  else if (OUTLINE_FILES.includes(name) && fmt && fmt !== 'ndc-outline') return '구성 파일의 format 은 ndc-outline 이에요.';
+  else if (OUTLINE_FILES.includes(name) && fmt && fmt !== 'ndc-outline' && fmt !== 'ndc-master') return '구성 파일의 format 은 ndc-outline 이에요.';
   return '';
 }
+const isEpisode = f => /\.ndc$/i.test(f) && !MASTER_FILES.includes(f);
 function stats(text) {
   const scenes = (text.match(/^##[ \t]/gm) || []).length, cuts = (text.match(/^###[ \t]/gm) || []).length;
   return `씬 ${scenes}, 컷 ${cuts}`;
 }
 
+/* ---------- 백업 (이름·솎아 내기 규칙은 ndc-master.js) ---------- */
+function backupFile(dir, name, old, note) {
+  const bdir = path.join(dir, M.BACKUP_DIR);
+  fs.mkdirSync(bdir, { recursive: true });
+  const b = M.backupName(name, note, new Date(), n => exists(path.join(bdir, n)));
+  fs.writeFileSync(path.join(bdir, b), old);
+  return `${M.BACKUP_DIR}/${b}`;
+}
+// 최근 50개는 모두, 30일 안은 하루 1개, 그 뒤는 한 달 1개만 남긴다
+function pruneBackups(dir) {
+  const bdir = path.join(dir, M.BACKUP_DIR);
+  for (const n of M.prune(fs.readdirSync(bdir), new Date())) { try { fs.unlinkSync(path.join(bdir, n)); } catch {} }
+}
+
 /* ---------- 도구 ---------- */
 const TOOLS = {
   nado_list_works: {
-    description: '작품 폴더 목록과 각 작품의 화 수, 작품설정·구성 유무를 본다. / List works with episode counts.',
+    description: '작품 폴더 목록과 각 작품의 화 수, 작품설정·마스터 유무를 본다. / List works with episode counts.',
     inputSchema: { type: 'object', properties: {} },
     run() {
       if (!exists(ROOT)) return `작품 루트 폴더가 없어요: ${ROOT}`;
@@ -69,29 +90,32 @@ const TOOLS = {
         .filter(d => d.isDirectory() && !d.name.startsWith('.')).map(d => d.name).sort(byName)
         .map(n => {
           const dir = path.join(ROOT, n);
-          const eps = fs.readdirSync(dir).filter(f => /\.ndc$/i.test(f)).length;
-          const s = firstFile(dir, SETTING_FILES), o = firstFile(dir, OUTLINE_FILES);
+          const eps = fs.readdirSync(dir).filter(isEpisode).length;
+          const s = firstFile(dir, SETTING_FILES), o = firstFile(dir, MASTER_FILES) || firstFile(dir, OUTLINE_FILES);
           return `- ${n}: 화 ${eps}개${s ? ', ' + s : ''}${o ? ', ' + o : ''}`;
         });
       return rows.length ? `작품 루트: ${ROOT}\n${rows.join('\n')}` : `작품 루트(${ROOT})에 작품 폴더가 없어요. nado_write_file 로 새 작품을 만들 수 있어요.`;
     },
   },
   nado_read_work: {
-    description: '작품 하나의 맥락을 한 번에 읽는다: 작품설정·구성 전문과 화 파일 목록(씬·컷 수). 화 본문은 nado_read_file 로. / Read a work\'s settings, outline and episode list.',
+    description: '작품 하나의 맥락을 한 번에 읽는다: 마스터(_마스터.ndc: 화 순서·요약·복선)·작품설정 전문과 화 파일 목록(씬·컷 수). 화 본문은 nado_read_file 로. / Read a work\'s settings, outline and episode list.',
     inputSchema: { type: 'object', properties: { work: { type: 'string', description: '작품 폴더 이름' } }, required: ['work'] },
     run({ work }) {
       const dir = workDir(work);
       if (!exists(dir)) throw new UserError(`작품 폴더가 없어요: ${work}`);
-      const s = firstFile(dir, SETTING_FILES), o = firstFile(dir, OUTLINE_FILES);
-      const eps = fs.readdirSync(dir).filter(f => /\.ndc$/i.test(f)).sort(byName)
+      const s = firstFile(dir, SETTING_FILES), mf = firstFile(dir, MASTER_FILES), o = mf || firstFile(dir, OUTLINE_FILES);
+      const files = fs.readdirSync(dir);
+      const eps = files.filter(isEpisode).sort(byName)
         .map(f => `- ${f} (${stats(readText(path.join(dir, f)))})`);
       const assets = exists(path.join(dir, 'assets')) ? fs.readdirSync(path.join(dir, 'assets')).length : 0;
+      // 마스터를 가장 먼저 (화 순서 = 마스터의 차례). 예전 구성.md 는 마스터로 바꿔 보여 준다
+      const master = !o ? '' : mf ? readText(path.join(dir, o)) : M.fromLegacy(readText(path.join(dir, o)), files).text;
       return [
         `# 작품: ${work}`,
-        `## 화 파일\n${eps.join('\n') || '(없음)'}`,
-        `그림: assets/ ${assets}개 (목록은 nado_list_assets)`,
+        o ? `## ${mf || `${o} (다음에 쓸 때 _마스터.ndc 로 바뀜)`}\n${master}` : '## 마스터(목차) 없음',
         s ? `## ${s}\n${readText(path.join(dir, s))}` : '## 작품 설정 없음',
-        o ? `## ${o}\n${readText(path.join(dir, o))}` : '## 구성(목차) 없음',
+        `## 화 파일 (이름순. 읽는 순서는 마스터의 차례)\n${eps.join('\n') || '(없음)'}`,
+        `그림: assets/ ${assets}개 (목록은 nado_list_assets)`,
       ].join('\n\n');
     },
   },
@@ -107,7 +131,7 @@ const TOOLS = {
   },
   nado_write_file: {
     description: '작품 폴더에 .ndc 또는 .md 파일을 쓴다 (작품 폴더가 없으면 만든다). 덮어쓰기 전 이전 내용은 .nado-backup/ 에 남는다. 쓰기 전에 사용자 확인을 받을 것. / Write a .ndc or .md file (previous version backed up).',
-    inputSchema: { type: 'object', properties: { work: { type: 'string' }, file: { type: 'string', description: '작품 폴더 바로 아래 파일 이름. 예: 나도웹툰_3화.ndc, 구성.md' }, text: { type: 'string', description: '파일 전체 내용 (나도콘티 형식)' } }, required: ['work', 'file', 'text'] },
+    inputSchema: { type: 'object', properties: { work: { type: 'string' }, file: { type: 'string', description: '작품 폴더 바로 아래 파일 이름. 예: 나도웹툰_3화.ndc, _마스터.ndc' }, text: { type: 'string', description: '파일 전체 내용 (나도콘티 형식)' } }, required: ['work', 'file', 'text'] },
     run({ work, file, text }) {
       const full = inWork(work, file);
       if (path.dirname(full) !== workDir(work)) throw new UserError('파일은 작품 폴더 바로 아래에만 쓸 수 있어요 (assets 는 편집기에서).');
@@ -116,19 +140,32 @@ const TOOLS = {
       text = text.replace(/\r\n?/g, '\n').replace(/^```[\w-]*\n|\n```\s*$/g, '');
       const bad = checkText(full, text);
       if (bad) throw new UserError(`저장하지 않았어요: ${bad} (형식은 nado_guide topic=format)`);
-      fs.mkdirSync(path.dirname(full), { recursive: true });
-      let backup = '';
-      if (exists(full)) {
-        const old = readText(full);
-        if (old === text) return `바뀐 내용이 없어요: ${work}/${file}`;
-        const bdir = path.join(workDir(work), '.nado-backup');
-        fs.mkdirSync(bdir, { recursive: true });
-        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-        backup = path.join('.nado-backup', `${stamp}_${path.basename(full)}`);
-        fs.writeFileSync(path.join(workDir(work), backup), old);
+      const dir = workDir(work);
+      fs.mkdirSync(dir, { recursive: true });
+      const files = fs.readdirSync(dir);
+      let name = path.basename(full);
+      // 예전 구성.md 로 쓰거나 마스터에 예전 형식(ndc-outline)을 쓰면 마스터 형식으로 바꿔 쓴다 (둘을 함께 두지 않음)
+      if (OUTLINE_FILES.includes(name) || (MASTER_FILES.includes(name) && formatOf(text) === 'ndc-outline')) {
+        const conv = M.fromLegacy(text, files);
+        if (OUTLINE_FILES.includes(name)) name = firstFile(dir, MASTER_FILES) || conv.name;
+        text = conv.text;
       }
-      fs.writeFileSync(full, text.endsWith('\n') ? text : text + '\n');
-      return `저장했어요: ${work}/${file}${/\.ndc$/i.test(full) ? ` (${stats(text)})` : ''}${backup ? `. 이전 내용: ${backup}` : ''}. 나도보드 편집기에서 열면 표로 보여요.`;
+      text = text.endsWith('\n') ? text : text + '\n';
+      const target = path.join(dir, name), isMaster = MASTER_FILES.includes(name);
+      const backups = [];
+      if (exists(target)) {
+        const old = readText(target);
+        if (old === text) return `바뀐 내용이 없어요: ${work}/${name}`;
+        backups.push(backupFile(dir, name, old, isMaster ? M.describeChange(old, text, M.parse(text).lang || 'ko', files) : ''));
+      }
+      if (isMaster) for (const l of OUTLINE_FILES.filter(f => exists(path.join(dir, f)))) {
+        backups.push(backupFile(dir, l, readText(path.join(dir, l)), '')); // 마스터로 바꾸기 전 예전 구성.md 를 백업하고 치운다
+        fs.unlinkSync(path.join(dir, l));
+      }
+      fs.writeFileSync(target, text);
+      if (backups.length) pruneBackups(dir);
+      const instead = name !== path.basename(full) ? ` (${path.basename(full)} 대신 마스터 파일로)` : '';
+      return `저장했어요: ${work}/${name}${instead}${isEpisode(name) ? ` (${stats(text)})` : ''}${backups.length ? `. 이전 내용: ${backups.join(', ')}` : ''}. 나도보드에서 열면 표로 보여요.`;
     },
   },
   nado_list_assets: {
@@ -176,7 +213,7 @@ const TOOLS = {
 };
 
 const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 커넥터. 작품 루트: ${ROOT}
-- 시작: nado_list_works → nado_read_work(작품) 한 번으로 작품설정·구성·화 목록을 본다.
+- 시작: nado_list_works → nado_read_work(작품) 한 번으로 마스터(_마스터.ndc)·작품설정·화 목록을 본다. 화 순서는 마스터의 차례이고, 화 파일 이름은 순서를 바꿔도 그대로다.
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.

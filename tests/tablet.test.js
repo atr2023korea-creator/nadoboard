@@ -220,6 +220,18 @@ setTimeout(async () => {
   // 3-6. 보내기 (다른 앱으로)
   await w.nadoTablet.share({ name: '1화.ndc', data: '# 하나' });
   ok(w.__shared.length === 1 && /share\/1화\.ndc$/.test(w.__shared[0].files[0]), '보내기: 임시 폴더에 쓰고 안드로이드 공유 창');
+  // 나도보드 클라우드 창용 창구: 작품 목록·작품 폴더 핸들 (없으면 만들기, 이름 다듬기)
+  { let miss = null; try { await w.nadoTablet.workDir('없는작품'); } catch (e) { miss = e; }
+    const dh = await w.nadoTablet.workDir('구름/받기:', { create: true });
+    ok(miss && miss.name === 'NotFoundError' && dh.kind === 'directory' && dh.name === '구름받기' && dh._root === '구름받기' && (await w.nadoTablet.works()).includes('구름받기'), 'nadoTablet.workDir: 없으면 NotFound, create면 문서/NadoBoard/에 만들고 핸들(폴더 키 d:이름)');
+    await write(dh, '1화.ndc', '# 받음'); ok(txt('NadoBoard/구름받기/1화.ndc') === '# 받음', 'workDir 핸들로 쓰기'); }
+  if (hasCloud) { // 나도보드에 클라우드 창이 있으면 고르기 창의 [☁ 클라우드]는 그 창을 연다 (창 하나로)
+    let opened = 0; w.nadoCloudWindow = () => { opened++; };
+    const pk = w.showDirectoryPicker().catch(e => e); const pd = await until(() => doc.querySelector('#nt-pick'));
+    [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent)).click();
+    const r = await pk; delete w.nadoCloudWindow;
+    ok(opened === 1 && r && r.name === 'AbortError' && !doc.querySelector('#nt-pick') && !doc.querySelector('#nt-cloud'), '나도보드 클라우드 창(nadoCloudWindow)이 있으면 그 창으로 (태블릿 창은 안 띄움)');
+  }
 
   // 3-6b. 마스터 콘티(_마스터.ndc) 백업 규칙 (NDC-SPEC 4절, ndc-master.js — 데스크톱 fsguard 와 같음)
   ok(HEAD.includes('ndc-master.js') === hasMaster && EXTRA.includes('ndc-master.js') === hasMaster, 'ndc-master.js 가 있으면 앱에 함께 넣고 연결 코드보다 먼저 읽음');
@@ -264,7 +276,8 @@ setTimeout(async () => {
     // 나도보드에 클라우드 화면이 있으면(edMode) 맞춘 모습은 나도보드 기록(localStorage 'nadoboard-cloud')에, 상태 표시도 나도보드 것
     const edMode = run("typeof cloudSync === 'function' && typeof folderAdapter === 'function'");
     const ls = k => JSON.parse(w.localStorage.getItem(k) || '{}');
-    const stateOf = n => edMode ? (ls('nadoboard-cloud').state || {})[(ls('nadoboard-cloud').works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
+    const edSc = () => { const o = ls('nadoboard-cloud'); return run("typeof cloudScope === 'function'") ? w.cloudScope(o) : o; };
+    const stateOf = n => edMode ? (edSc().state || {})[(edSc().works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
     const badge = k => { const b = doc.querySelector('#nt-cloud-st'); return edMode ? (!b || b.hidden) : !!b && b.textContent.includes(k); };
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });

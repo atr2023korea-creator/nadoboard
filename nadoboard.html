@@ -3999,18 +3999,18 @@ function renderDir() {
   // 3) Claude와 다듬기
   const askTa = el('textarea', { id: 'dir-ask', placeholder: t('dir.ask.ph'), 'data-tip': t('tip.dir.ask') });
   const st = el('div', { class: 'ai-status', 'aria-live': 'polite' });
-  const askB = btn(t('btn.dirAsk'), t('tip.btn.dirAsk'), () => dirAskClaude(askTa.value, st, askB), 'primary need-claude');
+  const askB = btn(t('btn.dirAsk'), t('tip.btn.dirAsk'), () => dirAskClaude(askTa.value, st, askB), 'primary');
   const prop = dirProp ? el('div', { class: 'dir-prop' }, el('b', {}, t('dir.prop')), '\n' + dirPropText(dirProp),
     el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); }, 'small'))) : null;
   // 4) 이 화 대본 만들기
   const make = btn(e.file ? t('btn.dirOpen') : t('btn.dirMake'), e.file ? t('tip.dirOpen') : t('tip.dirMake'), () => e.file ? (isCur ? showTab('conti') : openEp(e)) : dirMakeScript(e, make, mst), 'primary');
   const mst = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   box.replaceChildren(
-    el('div', { class: 'dir-head' }, el('h2', { style: 'margin:0;font-size:18px' }, t('dir.h')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null),
+    el('div', { class: 'dir-head' }, ...[el('h2', { style: 'margin:0;font-size:18px' }, t('dir.h')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null].filter(Boolean)),
     el('section', { class: 'dir-sec dir-sum' }, el('h3', {}, t('dir.sum')), el('label', {}, t('dir.title')), title, el('label', {}, t('dir.sum.l')), sum),
     el('section', { class: 'dir-sec' }, el('h3', {}, t('dir.set')), el('label', {}, t('dir.devices')), ...devs,
       el('label', {}, t('dir.hook')), hookChips, hook, el('label', {}, t('dir.flow')), flow, el('label', {}, t('dir.cuts')), cuts),
-    el('section', { class: 'dir-sec' }, el('h3', {}, t('dir.claude')), askTa, el('div', { class: 'syn-actions' }, askB), st, prop),
+    el('section', { class: 'dir-sec' }, ...[el('h3', {}, t('dir.claude')), askTa, el('div', { class: 'syn-actions' }, askB), st, prop].filter(Boolean)),
     el('section', { class: 'dir-sec' }, el('div', { class: 'syn-actions' }, make), mst));
 }
 // Claude 제안: 정해진 꼴로 받아 [적용]으로 반영 (토큰 최소: 이 화와 앞뒤 화 요약·지금 설정·작가 말만)

@@ -56,7 +56,7 @@ function memDir(name, files) {
   $$('#rail-list .tr-epi').find(b => b.textContent.includes('2화')).click(); await wait();
   ok(!$('#pane-dir').hidden && !$('#syn-dlg').open && $('#dir-body select').value === '2', '대본 없는 2화를 누르면 시놉시스가 아니라 [연출 설정] 탭이 2화로');
   const secs = $$('#dir-body .dir-sec');
-  ok(secs[0].querySelector('h3').textContent === '대충의 줄거리' && secs[0].querySelector('textarea').value === '누가 떨어진다' && secs[0].querySelector('input').value === '옥상', '맨 위에 대충의 줄거리 (화 제목·줄거리)');
+  ok(secs[0].querySelector('h3').textContent === '대충의 줄거리' && secs[0].querySelector('textarea').value === '누가 떨어진다' && secs[0].querySelector('input').value === '옥상', '맨 위에 대충의 줄거리 (화 제목·줄거리)'); ok(!$('#dir-body').textContent.includes('null'), '빈 칸이 "null"로 보이지 않음');
   ok($$('#dir-body button, #dir-body select, #dir-body input, #dir-body textarea').every(x => x.dataset.tip || x.closest('[data-tip]')), '연출 설정의 모든 버튼·칸 말풍선');
   // 줄거리 고치기 → 마스터 요약
   const sum = secs[0].querySelector('textarea'); sum.value = '친구가 옥상에서 떨어진 결과부터 보여 준다'; sum.dispatchEvent(new w.Event('input'));

@@ -1,13 +1,13 @@
 // 화면 테마(편집기 설정 'nadoboard-prefs'.theme)를 창에도 맞춘다: 창 바탕색(켜질 때 흰 화면 번쩍임 방지), 운영체제 메뉴·대화상자 밝기.
-// 값과 색은 편집기와 같다: system(운영체제 따름) | light | dark | forest(어둡게·적녹) | spring summer autumn winter(계절, 밝게), 밝게 #edf0f3, 어둡게 #1d222a, 적녹 #0f1512
+// 값과 색은 편집기와 같다: system(운영체제 따름) | light | dark | forest(어둡게·적녹) | spring summer(계절, 밝게) autumn winter(계절, 어둡게), 밝게 #edf0f3, 어둡게 #1d222a, 적녹 #0f1512
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const THEMES = ['system', 'light', 'dark', 'forest', 'spring', 'summer', 'autumn', 'winter'];
-const BG = { light: '#edf0f3', dark: '#1d222a', forest: '#0f1512', spring: '#f6eef1', summer: '#eaf4fa', autumn: '#f5ede2', winter: '#eef2f8' };
+const BG = { light: '#edf0f3', dark: '#1d222a', forest: '#0f1512', spring: '#f6eef1', summer: '#eaf4fa', autumn: '#1a130e', winter: '#0a1110' };
 // 운영체제 메뉴·대화상자 밝기 (nativeTheme.themeSource 는 system|light|dark 만 받는다)
-const SEASONS = ['spring', 'summer', 'autumn', 'winter']; // 계절 테마는 모두 밝은 바탕
-const nativeOf = v => (normalize(v) === 'forest' ? 'dark' : SEASONS.includes(normalize(v)) ? 'light' : normalize(v));
+const DARK = ['forest', 'autumn', 'winter'], LIGHT = ['spring', 'summer']; // 계절 테마: 봄·여름 밝게, 가을·겨울 어둡게
+const nativeOf = v => (DARK.includes(normalize(v)) ? 'dark' : LIGHT.includes(normalize(v)) ? 'light' : normalize(v));
 const normalize = v => (THEMES.includes(v) ? v : 'system');
 const bgFor = (theme, systemDark) => BG[normalize(theme) === 'system' ? (systemDark ? 'dark' : 'light') : normalize(theme)];
 // 다음에 켤 때 편집기가 뜨기 전에 바탕색을 알 수 있게 데스크톱 설정 파일에 기억한다

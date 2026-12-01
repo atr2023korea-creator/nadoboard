@@ -128,8 +128,8 @@ const T = k => I18N[prefs.lang][k] ?? I18N.ko[k];
 const $ = s => document.querySelector(s);
 document.documentElement.lang = prefs.lang;
 if (prefs.theme === 'light' || prefs.theme === 'dark') document.documentElement.setAttribute('data-theme', prefs.theme);
-else if (prefs.theme === 'forest') document.documentElement.setAttribute('data-theme', 'dark'); // 편집기의 다른 테마: 적녹은 어둡게, 계절 테마는 밝게
-else if (['spring', 'summer', 'autumn', 'winter'].includes(prefs.theme)) document.documentElement.setAttribute('data-theme', 'light');
+else if (['forest', 'autumn', 'winter'].includes(prefs.theme)) document.documentElement.setAttribute('data-theme', 'dark'); // 편집기의 다른 테마: 적녹·가을·겨울은 어둡게, 봄·여름은 밝게
+else if (['spring', 'summer'].includes(prefs.theme)) document.documentElement.setAttribute('data-theme', 'light');
 document.querySelectorAll('[data-k]').forEach(e => {
   const [label, tip] = T(e.dataset.k);
   if (e.tagName !== 'INPUT') (e.querySelector('span') || e).textContent = label;

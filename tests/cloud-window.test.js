@@ -97,7 +97,13 @@ function memDir(name, files) {
   ok(lazyOf[0] === 'none', 'nadoCloudSyncOpts 가 lazy:false(그림 미리 받기)면 한 번에 받음');
   run(`window.nadoCloudSyncOpts = undefined`);
   run('dir = null'); await run('openCloudWindow()'); await wait();
-  ok($$('#cloudw-body button').some(b => b.textContent === '이 기기로 받기') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기'), '태블릿에서는 [이 기기로 받기]');
+  // 이미 이 기기 폴더(d:거북이날다)에 이어진 작품: [받기] 대신 '이 기기의 ○○ 폴더에 있어요' · [열기] (같은 작품을 두 번 받지 않게)
+  ok($$('#cloudw-body button').some(b => b.textContent === '열기' && b.dataset.tip.startsWith('이 기기에서 열기')) && !$$('#cloudw-body button').some(b => /받기$/.test(b.textContent)) && $('#cloudw-body').textContent.includes('이 기기의 「거북이날다」 폴더에 있어요'), '이미 받은 작품은 [이 기기로 받기] 대신 [열기]');
+  run(`window.nadoTablet.workDir = async (n, o) => { __made.push('open:' + n + ':' + !!o?.create); return window.__d3; }`);
+  await run(`(async () => { const b = [...document.querySelectorAll('#cloudw-body button')].find(b => b.textContent === '열기'); b.click(); })()`); await wait(150);
+  ok(!$('#cloudw-dlg').open && run('dir') === w.__d3 && made.includes('open:거북이날다:false'), '[열기] → 이어진 폴더(문서/NadoBoard/거북이날다)를 만들지 않고 바로 엶');
+  run(`{ const o = cloudStore(); cloudScope(o).works = {}; cloudKeep(o); }`); run('dir = null'); await run('openCloudWindow()'); await wait();
+  ok($$('#cloudw-body button').some(b => b.textContent === '이 기기로 받기') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기'), '이어진 폴더가 없으면 태블릿에서는 [이 기기로 받기]');
   $('#cloudw-close').click();
   ok(typeof w.nadoCloudWindow === 'function', 'window.nadoCloudWindow (태블릿 고르기 창의 [☁ 클라우드]가 염)');
   run(`delete window.nadoTablet`);

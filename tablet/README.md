@@ -29,9 +29,16 @@ npm run install-apk         # USB 디버깅으로 연결된 기기에 깔고 켜
 ## 나도 클라우드 (PC에서 하던 작품을 태블릿에서 이어 하기)
 - `cloud/client.js`(클라우드 세션)가 저장소에 있으면 `prepare.js`가 함께 넣고, 없으면 이 기능은 꺼져 있다.
 - 작품은 이미 `문서/NadoBoard/<작품>/`에 파일로 있으므로, IndexedDB 대신 **그 폴더를 그대로 쓰는 어댑터**(`cloudFolder`, 데스크톱 `folder-node.js`와 같은 모양)를 쓴다. 맞춘 모습은 `.nado-cloud.json`에 둔다.
-- 작품 고르기 창 [☁ 클라우드] → 로그인(나도 AI와 같은 토큰, 기기 이름 "태블릿 · 모델") → 클라우드 작품 [받기](글 먼저, 그림은 컷을 열 때 `fetchFile`) / [지금 작품 올리기] / [지금 맞추기], "그림 모두 미리 받기", "19세 작품 그림 보이기"(기본 끔 → 그림 흐림).
+- 작품 고르기 창 [☁ 클라우드] → **구글로 로그인**(아래, 나도 AI와 같은 토큰, 기기 이름 "태블릿 · 모델") → 클라우드 작품 [받기](글 먼저, 그림은 컷을 열 때 `fetchFile`) / [지금 작품 올리기] / [지금 맞추기], "그림 모두 미리 받기", "19세 작품 그림 보이기"(기본 끔 → 그림 흐림).
 - 저장하면 4초 모아서 맞춘다. 인터넷이 없으면 기기에 두고 연결되면 맞춘다. 오른쪽 아래 상태 ☁✓ / ☁↑ / ☁⚠(누르면 [두 판 비교]) / ☁✕.
 - 서버 주소는 나도 AI 설정의 주소. 서버 `NADO_ORIGINS`에 앱 주소 `https://localhost`가 있어야 한다.
+
+## 구글 로그인 (나도 클라우드·나도 AI, 2026-12-01 사용자 결정: 로그인은 구글 하나)
+- 앱 안 웹뷰에서 구글 로그인 화면을 열면 안 된다(구글 정책). 안드로이드 **Credential Manager**(Sign in with Google)를 쓰는 `@capgo/capacitor-social-login`(8.7.11 고정, `capacitor.config.json`에서 구글만 켬)으로 ID 토큰을 받아 서버 `POST /v1/auth/google {idToken, device, scopes}`로 보낸다. 응답은 `{token, user, deviceId}`.
+- `web/tablet-shim.js`의 `GOOGLE_WEB_CLIENT_ID`에 **웹** 클라이언트 ID(토큰의 aud)를 넣는다. 비어 있으면 "준비 중". 안드로이드 클라이언트 ID는 앱에 넣지 않고 구글 콘솔에만 등록한다(패키지 이름 + SHA-1).
+- SHA-1 뽑기: `npm run sha1`(이 PC의 디버그 키) · `npm run sha1 -- <출시키.jks> <별칭>`(출시 키, 비밀번호는 keytool이 직접 물음) · `npm run sha1 -- --apk <서명된.apk>`. 디버그 키는 PC마다 다르다. 플레이 앱 서명을 쓰면 플레이 콘솔의 앱 서명 키 SHA-1도 등록.
+- 편집기(나도보드)의 웹용 구글 버튼은 태블릿에서 `nadoTablet.googleLogin()`을 부르면 된다(`googleReady()`로 준비 여부). 토큰은 `nadoboard-nado-ai`에 함께 저장된다. 오류: `bad_google`(401) → 다시 로그인, `not_ready`(501) → 준비 중.
+- 기기에 구글 계정이 하나는 있어야 한다. 구글 콘솔 동의 화면이 "테스트"면 시험할 계정을 테스트 사용자에 넣는다.
 
 ## Claude 연결 (태블릿)
 - 태블릿에는 Claude Code가 없어서, 데스크톱판의 "이 컴퓨터의 Claude Code" 대신 **사용자가 태블릿에서 직접 넣는 Anthropic API 키**로 부른다. 설정 → [내 Claude 연결] → 키 넣기 → Anthropic에 맞는지 확인 → 이 기기 안(localStorage)에만 저장. 키는 앱·저장소에 없다.

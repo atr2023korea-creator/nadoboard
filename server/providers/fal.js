@@ -13,7 +13,9 @@ const MODELS = {
 const SIZES = { preview: { width: 768, height: 1024 }, standard: { width: 1152, height: 1536 }, high: { width: 1152, height: 1536 } };
 const FUNDS = /balance|insufficient|exhausted|credits? (are|is) (depleted|insufficient)|payment required|billing|top.?up/i;
 const SAFETY = /safety|nsfw|content.?polic|moderat|not allowed|prohibited|blocked/i;
-const err = (code, msg) => Object.assign(new Error(msg), { code });
+const err = (code, msg, reason) => Object.assign(new Error(msg), { code }, reason ? { reason } : {});
+// 거절 이유 코드: 응답 문구 안의 IMAGE_SAFETY·content_policy_violation 같은 코드, 없으면 SAFETY_FILTER
+const reasonOf = s => { const m = /\b([A-Za-z]+_)*[A-Za-z]*(SAFETY|POLICY|NSFW|MODERATION)[A-Za-z_]*\b/i.exec(s || ''); return m ? m[0].toUpperCase() : 'SAFETY_FILTER'; };
 
 function createFal({ apiKey, fetch = globalThis.fetch, base = 'https://fal.run/', timeoutMs = 120000 } = {}) {
   if (!apiKey) throw new Error('FAL_KEY 없음');
@@ -29,8 +31,8 @@ function createFal({ apiKey, fetch = globalThis.fetch, base = 'https://fal.run/'
     if (r.status === 429) throw err('rate_limited', 'fal 요청이 너무 잦음');
     // 잔액 부족은 사용자 탓이 아니므로 거절(refused)과 따로: no_funds → core가 환불하고 '점검 중' 안내 + 관리자 알림
     if (r.status === 402 || ((r.status === 403 || r.status === 400) && FUNDS.test(detail))) throw err('no_funds', 'fal 잔액 부족: ' + detail);
-    if (!r.ok) throw err(SAFETY.test(detail) ? 'refused' : 'ai_failed', 'fal 오류 ' + r.status + ': ' + detail);
-    if (Array.isArray(j.has_nsfw_concepts) && j.has_nsfw_concepts.some(Boolean)) throw err('refused', 'fal 안전 필터');
+    if (!r.ok) throw SAFETY.test(detail) ? err('refused', 'fal 오류 ' + r.status + ': ' + detail, reasonOf(detail)) : err('ai_failed', 'fal 오류 ' + r.status + ': ' + detail);
+    if (Array.isArray(j.has_nsfw_concepts) && j.has_nsfw_concepts.some(Boolean)) throw err('refused', 'fal 안전 필터', 'NSFW_CONCEPTS');
     const img = j.images && j.images[0];
     if (!img || !img.url) throw err('ai_failed', 'fal 응답에 그림이 없음');
     // 결과 주소에서 그림을 받아 base64로 (data: 주소로 오면 그대로)

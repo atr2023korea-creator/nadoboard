@@ -44,8 +44,9 @@ const MSG = {
 };
 const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, maintenance: 503 };
 
-class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
-const fail = code => { throw new ApiError(code); };
+// why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
+class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
+const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const SCOPES = ['ai', 'cloud', 'cloud:read'];
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
@@ -162,9 +163,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   };
   // 정책: 등급(rating)은 기록·검수용이고 생성 상한은 늘 15세 수준. 걸리면 예약(hold) 전에 거절 → 크레딧 안 빠짐
   const recentRejects = email => store.policyLogOf(email).filter(r => r.at > now() - POLICY.window).length;
-  function reject(u, ctx, reason) {
-    // 프롬프트 원문은 남기지 않는다 (요청 ID·계정·사유만)
-    store.addPolicyLog({ at: now(), email: u.email, task: ctx.task, requestId: ctx.requestId, rating: ctx.rating, reason });
+  function reject(u, ctx, reason, why) {
+    // 프롬프트 원문은 남기지 않는다 (요청 ID·계정·사유만). why: 누가 막았나·이유 코드
+    store.addPolicyLog({ at: now(), email: u.email, task: ctx.task, requestId: ctx.requestId, rating: ctx.rating, reason, ...(why ? { by: why.by, provider: why.provider, code: why.reason } : {}) });
     const n = recentRejects(u.email);
     if (reason === 'minor' || n >= POLICY.dailyLimit) alert({ at: now(), email: u.email, task: ctx.task, requestId: ctx.requestId, rating: ctx.rating, reason, count: n, suspended: n >= POLICY.dailyLimit });
   }
@@ -172,8 +173,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     const rating = b.rating === undefined ? 'all' : b.rating;
     if (!RATINGS.includes(rating)) fail('bad_request');
     const ctx = { task, rating, requestId: typeof b.requestId === 'string' ? b.requestId.slice(0, 64) : '' };
-    if (recentRejects(u.email) >= POLICY.dailyLimit) fail('suspended');
-    for (const t of texts) { const hit = policy.check(t); if (hit) { reject(u, ctx, hit.reason); fail('rejected_policy'); } }
+    if (recentRejects(u.email) >= POLICY.dailyLimit) fail('suspended', { by: 'nado', reason: 'too_many_rejects', refund: 'not_charged' });
+    for (const t of texts) { const hit = policy.check(t); if (hit) { const why = { by: 'nado', reason: hit.reason, refund: 'not_charged' }; reject(u, ctx, hit.reason, why); fail('rejected_policy', why); } }
     return ctx;
   }
   // 오래 걸리는 작업 (영상·익히기): 예약하고 바로 202. 끝나면 finish(결과)가 작업에 붙일 값을 돌려준다
@@ -194,7 +195,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         }
         return store.putJob(id, { ...job, status: 'done', cost: r.cost, doneAt: now(), ...extra });
       },
-        e => store.putJob(id, { ...job, status: 'failed', error: e.code || 'ai_failed', doneAt: now() }))
+        e => store.putJob(id, { ...job, status: 'failed', error: e.code || 'ai_failed', doneAt: now(), ...(e.why ? { why: e.why } : {}) }))
       .finally(() => { release(); running.delete(work); });
     running.add(work);
     return { jobId: id, status: 'running', url: '/v1/jobs/' + id, hold: price };
@@ -226,10 +227,12 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     try { out = await call(); }
     catch (e) {
       store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: hold, task, ref });
-      if (e.code === 'refused' && ctx) reject(u, ctx, 'provider_filter'); // 공급사 안전 필터(예: IMAGE_SAFETY)도 거절 횟수에 센다
+      const prov = providerOf(task), why = e.code === 'refused' ? { by: prov === 'anthropic' ? 'claude' : 'provider', provider: prov, reason: e.reason || (prov === 'anthropic' ? 'REFUSAL' : 'SAFETY_FILTER'), refund: 'refunded' } : null;
+      if (why && ctx) reject(u, ctx, 'provider_filter', why); // 공급사 안전 필터(예: IMAGE_SAFETY)·Claude 거절도 거절 횟수에 센다
       // 공급사 잔액 바닥: 사용자에게는 '점검 중'(환불됨), 관리자에게는 바로 알림
       if (e.code === 'no_funds') { if (funds) funds.outOfFunds(providerOf(task)); else alert({ at: now(), task, reason: 'out_of_funds' }); fail('maintenance'); }
-      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed');
+      if (why) console.warn('[거절]', task, why.by, why.reason);
+      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed', why || undefined);
     }
     if (funds && out.usd > 0) funds.record(providerOf(task), out.usd, u.email);
     const cost = Math.min(out.cost, hold); // 예약보다 더 빼지 않는다
@@ -447,6 +450,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       return json(meOf(u));
     },
     // 관리자: 공급사 잔액·알림 보기, 충전한 뒤 잔액 적어 두기 (잔액 API가 없는 fal·Anthropic)
+    // 관리자: 한 계정의 최근 거절 기록 (원문 없음: 때·작업·요청 ID·누가·이유)
+    'GET /v1/admin/rejects': async (req, url) => { passes.admin(req); const email = String(url.searchParams.get('email') || '').toLowerCase(); if (!email) fail('bad_request'); const keys = [email, ...store.users().filter(x => (x.shownEmail || '').toLowerCase() === email).map(x => x.email)]; return json({ items: [...new Set(keys)].flatMap(k => store.policyLogOf(k)).sort((a, b) => b.at - a.at).slice(0, 50) }); },
     'GET /v1/admin/funds': async req => { passes.admin(req); if (!funds) fail('not_ready'); return json(await funds.status()); },
     'POST /v1/admin/funds': async req => {
       passes.admin(req); if (!funds) fail('not_ready');
@@ -488,7 +493,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         if (!j || j.email !== u.email) fail('not_found');
         const out = { jobId: jobm[1], status: j.status, credits: credits(u.email) };
         if (j.status === 'done') Object.assign(out, { cost: j.cost }, j.assetId ? { assetId: j.assetId, url: '/v1/assets/' + j.assetId } : {}, j.loraId ? { loraId: j.loraId } : {});
-        if (j.status === 'failed') Object.assign(out, { error: j.error, message: MSG[j.error] || MSG.ai_failed });
+        if (j.status === 'failed') Object.assign(out, { error: j.error, message: MSG[j.error] || MSG.ai_failed }, j.why ? { why: j.why } : {});
         res = json(out);
       } else if (req.method === 'DELETE' && /^\/v1\/devices\/[\w-]+$/.test(url.pathname)) {
         // 기기 해제: 잃어버린 태블릿의 토큰을 바로 무효로
@@ -524,7 +529,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       return res;
     } catch (e) {
       if (!(e instanceof ApiError)) { console.error(e); return json({ error: 'server', message: '서버 오류' }, 500, extra); }
-      return json({ error: e.code, message: e.message }, STATUS[e.code] || 400, extra);
+      return json({ error: e.code, message: e.message, ...(e.why ? { why: e.why } : {}) }, STATUS[e.code] || 400, extra);
     }
   }
 }

@@ -12,7 +12,7 @@ setTimeout(() => {
   const root = w.document.documentElement;
   ok(run('prefs.theme') === 'system' && !root.hasAttribute('data-theme'), '기본은 컴퓨터 설정 따라가기');
   const sel = $('#p-theme');
-  ok([...sel.options].map(o => o.textContent).join() === '컴퓨터 설정 따라가기,밝게,어둡게,어둡게 · 적녹 (짙은 녹색 + 적색),봄 (벚꽃 분홍 · 연두),여름 (바다 파랑 · 햇살 노랑),가을 (단풍 주황 · 갈색),겨울 (눈 흰색 · 차가운 남색)' && sel.dataset.tip.startsWith('화면 테마\n'), '설정에 화면 테마 고르기 (말풍선)');
+  ok([...sel.options].map(o => o.textContent).join() === '컴퓨터 설정 따라가기,밝게,어둡게,어둡게 · 적녹 (짙은 녹색 + 적색),봄 (벚꽃 분홍 · 연두),여름 (바다 파랑 · 햇살 노랑),가을 (어두운 갈색 밤 · 단풍 주황),겨울 (깊은 밤 · 초록빛, 나도 홈페이지 색)' && sel.dataset.tip.startsWith('화면 테마\n'), '설정에 화면 테마 고르기 (말풍선)');
   sel.value = 'dark'; sel.dispatchEvent(new w.Event('change'));
   ok(root.getAttribute('data-theme') === 'dark' && JSON.parse(w.localStorage.getItem('nadoboard-prefs')).theme === 'dark', '어둡게: 화면에 바로, 설정에 저장 (theme: dark)');
   sel.value = 'light'; sel.dispatchEvent(new w.Event('change'));
@@ -36,12 +36,15 @@ setTimeout(() => {
   const css2 = html.replace(/\r/g, '');
   for (const k of ['spring', 'summer', 'autumn', 'winter']) {
     const m = new RegExp(`:root\\[data-theme="${k}"\\]\\{([^}]*)\\}`).exec(css2);
-    const v = n => (new RegExp(`--${n}:(#[0-9a-f]{6})`).exec(m?.[1] || '') || [])[1];
-    const ok1 = m && [cr(v('ink'), v('bg')), cr(v('ink'), v('paper')), cr(v('muted'), v('paper')), cr(v('muted'), v('bg')), cr(v('accent'), v('paper')), cr('#ffffff', v('accent'))].every(x => x >= 4.5);
+    const v = n => { const x = (new RegExp(`--${n}:(#[0-9a-f]{6}|#[0-9a-f]{3})(?![0-9a-f])`).exec(m?.[1] || '') || [])[1] || ''; return x.length === 4 ? '#' + [...x.slice(1)].map(c => c + c).join('') : x; };
+    const ok1 = m && [cr(v('ink'), v('bg')), cr(v('ink'), v('paper')), cr(v('muted'), v('paper')), cr(v('muted'), v('bg')), cr(v('accent'), v('paper')), cr(v('on-accent'), v('accent'))].every(x => x >= 4.5);
+    const scheme = ['autumn', 'winter'].includes(k) ? 'dark' : 'light';
     sel.value = k; sel.dispatchEvent(new w.Event('change'));
-    ok(ok1 && root.getAttribute('data-theme') === k && /color-scheme:light/.test(m[1]), `${k} 테마: 고르면 화면에 바로, 글자 대비 4.5:1 이상`);
-    ok(th.bgFor(k, true) === v('bg') && th.nativeOf(k) === 'light', `${k}: 데스크톱 창 바탕색이 편집기와 같음 (${v('bg')}), 운영체제 메뉴는 밝게`);
+    ok(ok1 && root.getAttribute('data-theme') === k && new RegExp('color-scheme:' + scheme).test(m[1]), `${k} 테마: 고르면 화면에 바로, 글자 대비 4.5:1 이상 (${scheme === 'dark' ? '어둡게' : '밝게'})`);
+    ok(th.bgFor(k, true) === v('bg') && th.nativeOf(k) === scheme, `${k}: 데스크톱 창 바탕색이 편집기와 같음 (${v('bg')}), 운영체제 메뉴 ${scheme}`);
   }
+  const site = fs.readFileSync(path.join(ROOT, 'nadocut', 'index.html'), 'utf8');
+  ok(['#0a1110', '#f4f8ef', '#c6f490', '#b9c9c0'].every(c => site.includes(c) && new RegExp(`:root\\[data-theme="winter"\\]\\{[^}]*${c}`).test(css2)), '겨울 = 나도 홈페이지(nadocut.com) 고유색: 깊은 밤 바탕, 초록빛 박하 강조');
   ok(/:root:not\(\[data-theme\]\)\{/.test(css2), '어둡게(컴퓨터 설정)는 테마를 고르지 않았을 때만 (계절 테마를 덮지 않음)');
-  for (const f of ['pen.html', 'balloon.html']) ok(/\['spring', 'summer', 'autumn', 'winter'\]\.includes\(prefs\.theme\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f}: 계절 테마면 밝게`);
+  for (const f of ['pen.html', 'balloon.html']) ok(/\['forest', 'autumn', 'winter'\]\.includes\(prefs\.theme\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f}: 가을·겨울·적녹은 어둡게, 봄·여름은 밝게`);
 }, 200);

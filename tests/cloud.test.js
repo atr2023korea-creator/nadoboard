@@ -201,6 +201,25 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
   mf = Object.keys((await ms.c.manifest(mw)).files);
   ok(!mf.includes(bname(10)) && (await ms.c.history(mw)).items.length > 3, '기기에서 솎아 낸 백업은 클라우드에서도 지움 (판 기록에는 남음)');
 
+  // 다른 기기가 마스터 백업을 솎아 내도, 아직 그 백업을 가진 기기가 되살려 올리지 않음
+  await C.syncWork(ms.c, mw, mB); await C.syncWork(ms.c, mw, mB);
+  mf = Object.keys((await ms.c.manifest(mw)).files);
+  ok(!mf.includes(bname(10)) && mB.text(bname(10)) === '마스터 판 10', '솎아 낸 백업을 다른 기기가 다시 올리지 않음 (기기에는 남음)');
+
+  /* ===== 7-2b. 못 지우는 기기 (어댑터 remove가 안 되는 곳) ===== */
+  const nd = await login('noremove@example.com', 'PC');
+  const nw = (await nd.c.createWork('못 지움')).id;
+  const nA = C.createMemoryFolder({ '1화.ndc': '1', '2화.ndc': '2' });
+  const nB = C.createMemoryFolder(); nB.remove = async () => { }; // 지우는 척만 함
+  const nC = C.createMemoryFolder(); nC.remove = async () => { throw new Error('지울 수 없음'); };
+  await C.syncWork(nd.c, nw, nA); await C.syncWork(nd.c, nw, nB); await C.syncWork(nd.c, nw, nC);
+  await nA.remove('2화.ndc'); await C.syncWork(nd.c, nw, nA);
+  r = await C.syncWork(nd.c, nw, nB);
+  const r2 = await C.syncWork(nd.c, nw, nC);
+  ok(r.keptLocal[0] === '2화.ndc' && r.removed === 0 && r2.keptLocal[0] === '2화.ndc', '못 지운 파일은 알려 줌 (keptLocal)');
+  await C.syncWork(nd.c, nw, nB); await C.syncWork(nd.c, nw, nC);
+  ok(!('2화.ndc' in (await nd.c.manifest(nw)).files), '못 지운 파일을 다음 맞추기 때 새 파일로 되살려 올리지 않음');
+
   /* ===== 7-3. 태블릿 앱(Capacitor) 출처 허락 (기본 설정) ===== */
   const { start } = require('../server/index');
   const srv = await start({ port: 0, dev: false, store: createStore(), providers: { text: mock, image: { mock } }, cloud });

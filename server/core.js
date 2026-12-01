@@ -7,7 +7,7 @@ const { createPolicy, RATINGS, POLICY } = require('./policy');
 const { createPasses } = require('./passes');
 
 const DAY = 86400000;
-const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY };
+const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY, assetDays: 180 };
 
 // 작업별 고정 안내문: 요청 맨 앞에 같은 순서로 두어 프롬프트 캐시를 쓴다 (철칙 3)
 const SYSTEM = {
@@ -134,21 +134,25 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   }
   // 내 결과물 중 그림만 (인물 기준 그림, 영상 첫 장면)
   // 편집기의 컷 그림처럼 서버에 없는 그림은 { type, data(base64) }로 바로 보내도 된다 (10MB까지)
-  function ownImage(u, id) {
+  async function ownImage(u, id) {
     if (id && typeof id === 'object') {
       if (!/^image\/(png|jpeg|webp)$/.test(id.type) || typeof id.data !== 'string' || !id.data) fail('bad_request');
       if (id.data.length > 14e6) fail('too_big');
       return { type: id.type, data: id.data };
     }
-    const a = typeof id === 'string' && store.getAsset(id);
+    const a = typeof id === 'string' && await store.getAsset(id);
     if (!a || a.email !== u.email || !/^image\//.test(a.type)) fail('bad_request');
     return { type: a.type, data: a.data };
   }
   const running = new Set(); // 진행 중인 오래 걸리는 작업 (시험·종료 때 기다리기용)
   // 결과물에 메타데이터(모델·날짜·요청 ID·등급)를 함께 둔다. 내려받을 때 x-nado-* 머리로 준다
-  const saveAsset = (u, r, ctx = {}) => {
+  // 실제 서버는 결과 파일을 R2에 두고 kv에는 메타데이터만 (store-kv.js). 보관 기간(LIMITS.assetDays)이 지난 결과는 저장할 때 함께 지운다
+  const saveAsset = async (u, r, ctx = {}) => {
     const id = crypto.randomUUID();
-    store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now(), meta: { model: ctx.model || '', requestId: ctx.requestId || '', rating: ctx.rating || 'all' } });
+    await store.putAsset(id, { email: u.email, type: r.type, data: r.data, at: now(), meta: { model: ctx.model || '', requestId: ctx.requestId || '', rating: ctx.rating || 'all' } });
+    if (store.assetsOf && store.delAsset) {
+      for (const old of store.assetsOf(u.email)) if (old.at < now() - LIMITS.assetDays * DAY) await store.delAsset(old.id);
+    }
     return id;
   };
   // 정책: 등급(rating)은 기록·검수용이고 생성 상한은 늘 15세 수준. 걸리면 예약(hold) 전에 거절 → 크레딧 안 빠짐
@@ -174,10 +178,10 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     const id = crypto.randomUUID(), job = { email: u.email, task, status: 'running', at: now(), hold: price };
     store.putJob(id, job);
     const work = charge(u, task, price, async () => ({ ...(await run()), cost: price }), ctx)
-      .then(r => {
+      .then(async r => {
         // 결과를 저장하다 실패하면(예: 너무 큼) 쓴 크레딧을 돌려주고 실패로 둔다 (작업이 '진행 중'으로 멈추지 않게)
         let extra;
-        try { extra = finish(r); }
+        try { extra = await finish(r); }
         catch (e) {
           console.error('[작업 결과 저장 실패]', task, e && e.message);
           store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: r.cost, task, ref: id });
@@ -191,10 +195,10 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     return { jobId: id, status: 'running', url: '/v1/jobs/' + id, hold: price };
   }
   // 학습 그림 한 장: 내 assetId | { id, caption } | { type, data, caption }
-  function trainImage(u, x) {
+  async function trainImage(u, x) {
     const caption = x && typeof x === 'object' && x.caption !== undefined ? x.caption : '';
     if (typeof caption !== 'string' || caption.length > 500) fail('bad_request');
-    const img = ownImage(u, x && typeof x === 'object' && typeof x.id === 'string' ? x.id : x);
+    const img = await ownImage(u, x && typeof x === 'object' && typeof x.id === 'string' ? x.id : x);
     return { ...img, caption };
   }
 
@@ -346,13 +350,13 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       if (!prov) fail(b.provider && !loras ? 'bad_request' : 'not_ready');
       // refs: 인물 기준 그림 (내 결과물 assetId, 최대 4장) → 공급사 edit 방식으로 인물 일관성
       if (b.refs !== undefined && (!Array.isArray(b.refs) || b.refs.length > 4)) fail('bad_request');
-      const refs = (b.refs || []).map(id => ownImage(u, id));
+      const refs = await Promise.all((b.refs || []).map(id => ownImage(u, id)));
       // 트리거 단어는 서버가 정해 두었다가 프롬프트 앞에 붙인다 (작가는 몰라도 됨)
       const prompt = loras ? loras.map(l => l.trigger).join(', ') + ', ' + b.prompt : b.prompt;
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const mctx = { ...ctx, model: loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier] };
         const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => ({ ...(await prov.image({ prompt, tier, refs, ...(loras ? { loras } : {}) })), cost: price }), mctx);
-        const id = saveAsset(u, r, mctx);
+        const id = await saveAsset(u, r, mctx);
         return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
       }));
       return json(result);
@@ -370,17 +374,17 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       // 그림 입력은 둘 중 하나: image(첫 장면 1장) 또는 refs(인물 기준 그림 최대 10장)
       if ((b.image === undefined) === (b.refs === undefined)) fail('bad_request');
       if (b.refs !== undefined && (!Array.isArray(b.refs) || !b.refs.length || b.refs.length > pricing.VIDEO.maxRefs)) fail('bad_request');
-      const pics = (b.refs || [b.image]).map(id => ownImage(u, id));
+      const pics = await Promise.all((b.refs || [b.image]).map(id => ownImage(u, id)));
       const price = pricing.videoCost(tier, seconds);
       const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
       const mctx = { ...ctx, model: b.provider || 'magi-2' };
-      const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input), r => ({ assetId: saveAsset(u, r, mctx), seconds }), mctx));
+      const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input), async r => ({ assetId: await saveAsset(u, r, mctx), seconds }), mctx));
       return json(result, 202);
     },
     // 나도 익힘 1: 기준 그림 1장 → 같은 인물 시트 12장 (학습 재료). 동시에 그리고, 한 장이라도 실패하면 전액 돌려줌
     'POST /v1/ikhim/sheet': async req => {
       const u = auth(req); requirePlan(u);
-      const b = await body(req), ref = ownImage(u, b.ref), desc = b.desc === undefined ? '' : b.desc, ctx = { ...gate(u, 'ikhim-sheet', b, [desc]), model: pricing.IKHIM.sheetProvider };
+      const b = await body(req), ref = await ownImage(u, b.ref), desc = b.desc === undefined ? '' : b.desc, ctx = { ...gate(u, 'ikhim-sheet', b, [desc]), model: pricing.IKHIM.sheetProvider };
       if (typeof desc !== 'string' || desc.length > 2000) fail('bad_request');
       const prov = providers.image?.[pricing.IKHIM.sheetProvider];
       if (!prov) fail('not_ready');
@@ -390,7 +394,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
           pics: await Promise.all(SHEET_VIEWS.slice(0, pricing.IKHIM.sheetImages).map(([p]) => prov.image({ prompt: lead + p, tier: 'standard', refs: [ref] }))),
           cost: pricing.IKHIM.sheet,
         }), ctx);
-        const images = r.pics.map((p, i) => { const id = saveAsset(u, p, ctx); return { assetId: id, url: '/v1/assets/' + id, caption: SHEET_VIEWS[i][1] }; });
+        const images = await Promise.all(r.pics.map(async (p, i) => { const id = await saveAsset(u, p, ctx); return { assetId: id, url: '/v1/assets/' + id, caption: SHEET_VIEWS[i][1] }; }));
         return { images, cost: r.cost, credits: credits(u.email) };
       }));
       return json(result);
@@ -402,7 +406,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       if (b.ownWork !== true) fail('no_rights'); // 남의 그림으로 학습 금지 (권리 확인)
       if (!T.kinds.includes(kind) || typeof name !== 'string' || name.length > 100) fail('bad_request');
       if (!Array.isArray(b.images) || b.images.length < T.trainImages.min || b.images.length > T.trainImages.max) fail('bad_request');
-      const images = b.images.map(x => trainImage(u, x));
+      const images = await Promise.all(b.images.map(x => trainImage(u, x)));
       const ctx = { ...gate(u, 'ikhim-train', b, [name, ...images.map(x => x.caption)]), model: T.trainProvider };
       if (images.reduce((n, x) => n + x.data.length, 0) > 80e6) fail('too_big');
       const prov = providers.train?.[T.trainProvider];
@@ -490,7 +494,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         store.delLora(id);
         res = json({ ok: true });
       } else if (asset) {
-        const u = auth(req), a = store.getAsset(asset[1]);
+        const u = auth(req), a = await store.getAsset(asset[1]);
         if (!a || a.email !== u.email) fail('not_found');
         const m = a.meta || {};
         res = new Response(Buffer.from(a.data, 'base64'), { headers: { 'content-type': a.type, 'x-nado-model': m.model || '', 'x-nado-request': m.requestId || '', 'x-nado-rating': m.rating || 'all', 'x-nado-created': new Date(a.at).toISOString() } });

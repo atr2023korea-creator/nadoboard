@@ -32,7 +32,7 @@ export class NadoServer extends DurableObject {
     if (env.WAVESPEED_API_KEY) video['magi-2'] = wavespeed.createWaveSpeed({ apiKey: env.WAVESPEED_API_KEY });
     const cloud = createCloud({ store: createKvCloudStore(kv, r2Blobs(env.NADO_BLOBS)), vault: createVault(Buffer.from(env.NADO_CLOUD_KEY, 'base64')) });
     this.app = createApp({
-      store: createKvStore(kv), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
+      store: createKvStore(kv, r2Blobs(env.NADO_BLOBS)), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
       // 로그인은 구글로만. NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(이메일 확인 코드 로그인을 열고 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
       dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, adminKey: env.NADO_ADMIN_KEY || '',
       google: createGoogle({ clientIds: { web: env.NADO_GOOGLE_WEB_ID, desktop: env.NADO_GOOGLE_DESKTOP_ID, android: env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: env.NADO_GOOGLE_DESKTOP_SECRET || '' }),

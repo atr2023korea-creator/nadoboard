@@ -81,14 +81,41 @@ const enc = s => new TextEncoder().encode(s);
   ok(/httpsOnly: true/.test(wk) && wk.includes("this.env.NADO_LOCAL_TEST === '1' && !/^(localhost|127\\.0\\.0\\.1)$/") && /env\.NADO_CLOUD_KEY/.test(wk), 'worker: HTTPS만·실제 모드·마스터 키는 비밀값에서');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
 
-// 큰 결과물(영상 등)은 kv 값 한도를 넘지 않게 나눠 저장하고 그대로 되읽는다
-(() => {
+// AI 결과물: R2가 있으면 파일은 R2(계정 해시 경로), kv에는 메타데이터만. 없으면 kv에 1MB씩 나눔. 예전 방식도 읽음. 보관 기간 지나면 지움
+(async () => {
   const kv2 = memKv(), st = createKvStore(kv2);
   const big = Buffer.alloc(3_500_000, 7).toString('base64');
-  st.putAsset('vid1', { email: 'a@b.c', type: 'video/mp4', data: big, at: 1 });
+  await st.putAsset('vid1', { email: 'a@b.c', type: 'video/mp4', data: big, at: 1 });
   const maxVal = Math.max(...[...kv2.list('')].map(([, v]) => v.length));
-  const back = st.getAsset('vid1');
-  ok(back.data === big && back.type === 'video/mp4' && maxVal <= 1_000_200, '큰 결과물은 1MB씩 나눠 저장하고 그대로 되읽음');
-  st.putAsset('img1', { email: 'a@b.c', type: 'image/png', data: 'abc', at: 1 });
-  ok(st.getAsset('img1').data === 'abc' && !st.getAsset('nope'), '작은 결과물은 그대로');
-})();
+  ok((await st.getAsset('vid1')).data === big && maxVal <= 1_000_200, 'R2 없을 때: 큰 결과물은 kv에 1MB씩 나눠 저장하고 그대로 되읽음');
+
+  const kv3 = memKv(), r2 = memBlobs(), st3 = createKvStore(kv3, r2);
+  kv3.put('a:old', JSON.stringify({ email: 'a@b.c', type: 'image/png', data: 'b2xk', at: 1 })); // R2로 옮기기 전에 저장된 결과
+  const png = Buffer.alloc(2_600_000, 9).toString('base64');
+  await st3.putAsset('img1', { email: 'a@b.c', type: 'image/png', data: png, at: 5, meta: { model: 'nano-banana-2' } });
+  const meta = JSON.parse(kv3.get('a:img1'));
+  ok(meta.r2 && !meta.data && meta.size === Buffer.from(png, 'base64').length && [...r2.m.keys()].every(k => k.startsWith('as/') && k.endsWith('/img1') && k.split('/')[1].length === 32), 'R2 있을 때: 파일은 R2(as/계정해시/id, 이메일 없음), kv에는 메타데이터만');
+  const back = await st3.getAsset('img1');
+  ok(back.data === png && back.meta.model === 'nano-banana-2', 'R2 결과물을 그대로 되읽음');
+  ok((await st3.getAsset('old')).data === 'b2xk', '예전(kv base64) 결과물도 그대로 읽음');
+  await st3.delAsset('img1');
+  ok(!(await st3.getAsset('img1')) && r2.m.size === 0 && !st3.assetsOf('a@b.c').some(x => x.id === 'img1'), '지우면 R2 파일·메타데이터·목록 모두 지움');
+
+  // 서버 흐름: 보관 기간(180일) 지난 결과는 새 결과를 저장할 때 지움, /v1/assets는 그대로
+  let t = 1_800_000_000_000;
+  const kv4 = memKv(), r24 = memBlobs(), st4 = createKvStore(kv4, r24);
+  const app = createApp({ store: st4, providers: { text: mock, image: { mock } }, now: () => t, dev: true });
+  const call = async (m, p, body, token) => app(new Request('http://x' + p, { method: m, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body && JSON.stringify(body) }));
+  const s1 = await (await call('POST', '/v1/auth/start', { email: 'r2@example.com' })).json();
+  const tok = (await (await call('POST', '/v1/auth/verify', { email: 'r2@example.com', code: s1.devCode })).json()).token;
+  const r1 = await (await call('POST', '/v1/ai/image', { prompt: '고양이', provider: 'mock', requestId: 'r2-img-0001' }, tok)).json();
+  const g = await call('GET', '/v1/assets/' + r1.assetId, null, tok);
+  ok(g.status === 200 && g.headers.get('content-type') === 'image/png' && r24.m.size === 1, '서버: 결과물이 R2에 들어가고 /v1/assets로 그대로 받음');
+  const ref = await call('POST', '/v1/ai/image', { prompt: '같은 고양이', provider: 'mock', refs: [r1.assetId], requestId: 'r2-img-0002' }, tok);
+  ok(ref.status === 200, '서버: R2 결과물을 참조 그림으로 씀');
+  t += 181 * 86400000;
+  const s2 = await (await call('POST', '/v1/auth/start', { email: 'r2@example.com' })).json();
+  const tok2 = (await (await call('POST', '/v1/auth/verify', { email: 'r2@example.com', code: s2.devCode })).json()).token;
+  await call('POST', '/v1/ai/image', { prompt: '새 그림', provider: 'mock', requestId: 'r2-img-0003' }, tok2);
+  ok((await call('GET', '/v1/assets/' + r1.assetId, null, tok2)).status === 404 && r24.m.size === 1, '서버: 180일 지난 결과물은 새로 저장할 때 R2에서도 지움');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

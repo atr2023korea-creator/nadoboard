@@ -37,6 +37,7 @@ function memDir(name, files) {
   ok(parts.length === 2 && parts[0].textContent.startsWith('▾') && parts.every(p => p.getAttribute('aria-expanded') === 'true' && p.dataset.tip), '부 줄에 ▾ (펼침), 말풍선');
   const cur = $('#rail-list .tr-ep.cur');
   ok(cur.textContent.startsWith('▾') && $$('#rail-list .tr-scene').length === 2, '지금 화 줄에도 ▾, 씬 2개가 보임');
+  ok($$('#rail-list .tw.fold').length === 5 && $$('#rail-list .tw.fold').every(x => x.dataset.tip?.startsWith('접기 (←)\n')) && /\.tree \.tw\.fold\{[^}]*width:28px;height:28px;[^}]*font-size:18px/.test(html) && /pointer:coarse\)\{\.tree \.tw\.fold\{width:44px;height:44px/.test(html), '접기 화살표: 부·화·씬 같은 크기(18px, 누르는 곳 28px·터치 44px), 말풍선');
   cur.querySelector('.tw').click(); await wait();
   ok($$('#rail-list .tr-scene').length === 0 && $('#rail-list .tr-ep.cur').getAttribute('aria-expanded') === 'false' && run('prefs.treeEp') === true, '화 ▾ 누르면 씬 전체 접기 (기억)');
   key($('#rail-list .tr-ep.cur'), 'ArrowRight'); await wait();

@@ -502,7 +502,10 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .tree .tr-part{font-size:12px;font-weight:800;color:var(--muted);padding:8px 6px 2px;border-radius:6px}
 .tree .tr-epi{padding-left:14px}
 .tree .tr-part{display:flex;align-items:center;gap:4px;cursor:pointer}
-.tree .tr-part .tw{font-size:11px}
+.tree .tw.fold{display:inline-grid;place-items:center;width:28px;height:28px;margin:-4px 0 -4px -6px;font-size:18px;line-height:1;color:var(--ink);border-radius:7px;cursor:pointer;align-self:center}
+.tree .tw.fold:hover,.tree [role=treeitem]:focus-visible .tw.fold{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+.tree .tr-part,.tree .tr-scene,.tree .tr-ep.cur{align-items:center}
+@media (pointer:coarse){.tree .tw.fold{width:44px;height:44px;font-size:22px}}
 .tree .tr-epi.nofile small{font-style:italic}
 /* 연출 설정 탭 */
 #pane-dir{padding:16px 20px 60px;max-width:900px}
@@ -1980,7 +1983,7 @@ const I18N = {
     'pose.full': '전신 정면', 'pose.side': '옆모습', 'pose.back': '뒷모습', 'pose.faces': '표정 모음', 'pose.smile': '웃는 얼굴', 'tip.pose': '{w}\n피드백 칸에 "{w}"를 더해요.',
     'ai.err.maintenance': '지금은 잠시 AI를 쓸 수 없어요 (나도 AI 서버 점검 중). 크레딧은 빠지지 않았어요. 잠시 뒤 다시 해 주세요.',
     'tab.dir': '연출 설정', 'tip.tab.dir': '연출 설정 (Alt+2)\n화마다 대충의 줄거리와 연출(연출 장치·끝 훅·장면 흐름·컷 수)을 정하고, Claude와 다듬은 뒤 이 화 대본을 만들어요. 목차에서 아직 대본이 없는 화를 누르면 열려요.',
-    'tip.tree.fold': '접기 (←)\n이 화의 씬들을 접어요.', 'tip.tree.unfold': '펼치기 (→)\n이 화의 씬들을 펼쳐요.', 'ep.dir': '연출 설정 열기', 'tip.ep.dir': '연출 설정 열기\n이 화의 줄거리와 연출 설정을 [연출 설정] 탭에서 봐요.',
+    'tip.tree.fold': '접기 (←)\n이 화의 씬들을 접어요.', 'tip.tree.unfold': '펼치기 (→)\n이 화의 씬들을 펼쳐요.', 'tip.tree.foldPart': '접기 (←)\n이 부의 화들을 접어요.', 'tip.tree.unfoldPart': '펼치기 (→)\n이 부의 화들을 펼쳐요.', 'tip.tree.foldScene': '접기 (←)\n이 씬의 컷들을 접어요.', 'tip.tree.unfoldScene': '펼치기 (→)\n이 씬의 컷들을 펼쳐요.', 'ep.dir': '연출 설정 열기', 'tip.ep.dir': '연출 설정 열기\n이 화의 줄거리와 연출 설정을 [연출 설정] 탭에서 봐요.',
     'dir.h': '🎬 연출 설정', 'dir.ep': '화 고르기', 'tip.dir.ep': '화 고르기\n연출을 정할 화를 골라요. 아직 대본이 없는 화에는 (대본 없음)이 붙어요.', 'dir.noScript': '(대본 없음)', 'dir.isCur': '지금 콘티 표에 열린 화예요',
     'dir.noOutline': '아직 목차가 없어요. 시놉시스 탭에서 목차를 만들면 화마다 줄거리와 연출을 정할 수 있어요.', 'dir.toSyn': '시놉시스에서 목차 만들기',
     'dir.sum': '대충의 줄거리', 'dir.title': '화 제목', 'dir.title.ph': '예: 옥상의 비밀', 'tip.dir.title': '화 제목\n목차에 보이는 이 화의 제목이에요.', 'dir.sum.l': '줄거리', 'dir.sum.ph': '이 화에서 무슨 일이 일어나는지 1~3문장으로', 'tip.dir.sum': '대충의 줄거리\n이 화에서 일어나는 일을 짧게 써요. 마스터의 요약 칸에 저장되고, 대본을 만들 때 Claude가 이 줄거리를 따라요.',
@@ -2478,7 +2481,7 @@ const I18N = {
     'pose.full': 'full body, front', 'pose.side': 'side view', 'pose.back': 'back view', 'pose.faces': 'expression sheet', 'pose.smile': 'smiling', 'tip.pose': '{w}\nAdds "{w}" to the feedback box.',
     'ai.err.maintenance': 'AI is unavailable for a moment (Nado AI server maintenance). No credits were used. Please try again shortly.',
     'tab.dir': 'Directing', 'tip.tab.dir': 'Directing (Alt+2)\nSet a rough plot and the directing (devices, ending hook, scene flow, cut count) for each episode, refine them with Claude, then make the episode script. Opens when you click an episode with no script yet in the outline.',
-    'tip.tree.fold': 'Fold (←)\nFolds the scenes of this episode.', 'tip.tree.unfold': 'Unfold (→)\nShows the scenes of this episode.', 'ep.dir': 'Open directing', 'tip.ep.dir': 'Open directing\nSee this episode’s plot and directing in the Directing tab.',
+    'tip.tree.fold': 'Fold (←)\nFolds the scenes of this episode.', 'tip.tree.unfold': 'Unfold (→)\nShows the scenes of this episode.', 'tip.tree.foldPart': 'Fold (←)\nFolds the episodes of this part.', 'tip.tree.unfoldPart': 'Unfold (→)\nShows the episodes of this part.', 'tip.tree.foldScene': 'Fold (←)\nFolds the cuts of this scene.', 'tip.tree.unfoldScene': 'Unfold (→)\nShows the cuts of this scene.', 'ep.dir': 'Open directing', 'tip.ep.dir': 'Open directing\nSee this episode’s plot and directing in the Directing tab.',
     'dir.h': '🎬 Directing', 'dir.ep': 'Episode', 'tip.dir.ep': 'Episode\nPick the episode to direct. Episodes without a script are marked (no script).', 'dir.noScript': '(no script)', 'dir.isCur': 'This episode is open in the conti table',
     'dir.noOutline': 'There is no outline yet. Make one in the Synopsis tab, then set the plot and directing for each episode.', 'dir.toSyn': 'Make the outline in Synopsis',
     'dir.sum': 'Rough plot', 'dir.title': 'Episode title', 'dir.title.ph': 'e.g. The rooftop secret', 'tip.dir.title': 'Episode title\nThe title of this episode shown in the outline.', 'dir.sum.l': 'Plot', 'dir.sum.ph': 'What happens in this episode, in 1-3 sentences', 'tip.dir.sum': 'Rough plot\nWrite briefly what happens in this episode. It is saved in the master summary, and Claude follows it when making the script.',
@@ -3859,7 +3862,7 @@ function renderRail() {
     const rows = [];
     doc.scenes.forEach((s, si) => {
       const open = !closedScenes.has(si);
-      rows.push(item('tr-scene', [el('span', { class: 'tw' }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || '')], t('tip.rail.scene'), () => {
+      rows.push(item('tr-scene', [el('span', { class: 'tw fold', 'data-tip': t(open ? 'tip.tree.foldScene' : 'tip.tree.unfoldScene') }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || '')], t('tip.rail.scene'), () => {
         if (open) closedScenes.add(si); else closedScenes.delete(si);
         renderRail(); $('#rows').querySelectorAll('tr.scene-row')[si]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, { 'aria-expanded': String(open), 'aria-level': '3', 'data-scene': String(si) }));
@@ -3875,7 +3878,7 @@ function renderRail() {
   // 지금 화: ▾/▸ 로 씬 전체 접기 (탐색기 폴더처럼), 이름을 누르면 콘티 표
   const curRow = label => {
     const open = !treeClosed.ep, set = on => { treeClosed.ep = !on; keepTree(); refocus('#rail-list .tr-ep.cur'); };
-    const tw = el('span', { class: 'tw', 'data-tip': t(open ? 'tip.tree.fold' : 'tip.tree.unfold') }, open ? '▾' : '▸');
+    const tw = el('span', { class: 'tw fold', 'data-tip': t(open ? 'tip.tree.fold' : 'tip.tree.unfold') }, open ? '▾' : '▸');
     tw.addEventListener('click', ev => { ev.stopPropagation(); set(!open); });
     const b = item('tr-ep cur', [tw, el('span', { class: 'tw' }, '📖'), el('b', {}, label)], t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': String(open), 'aria-level': '2' });
     fold(b, open, set);
@@ -3898,7 +3901,7 @@ function renderRail() {
       const pOpen = !(p.title && treeClosed.parts.has(p.title));
       if (p.title) {
         const set = on => { if (on) treeClosed.parts.delete(p.title); else treeClosed.parts.add(p.title); keepTree(); refocus(`#rail-list .tr-part[data-part="${pi}"]`); };
-        const ph = el('div', { class: 'tr-part', role: 'treeitem', tabindex: '0', 'aria-expanded': String(pOpen), 'aria-level': '1', 'data-part': String(pi), 'data-tip': `${p.title}\n${t('tip.tree.part')}` }, el('span', { class: 'tw' }, pOpen ? '▾' : '▸'), p.title);
+        const ph = el('div', { class: 'tr-part', role: 'treeitem', tabindex: '0', 'aria-expanded': String(pOpen), 'aria-level': '1', 'data-part': String(pi), 'data-tip': `${p.title}\n${t('tip.tree.part')}` }, el('span', { class: 'tw fold', 'data-tip': t(pOpen ? 'tip.tree.foldPart' : 'tip.tree.unfoldPart') }, pOpen ? '▾' : '▸'), p.title);
         ph.addEventListener('click', () => set(!pOpen));
         ph.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); set(!pOpen); } });
         fold(ph, pOpen, set);

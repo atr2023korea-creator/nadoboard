@@ -60,7 +60,8 @@ function fakeCap(w) {
   // 가짜 구글 로그인 플러그인 (@capgo/capacitor-social-login 모양: result.idToken)
   const SocialLogin = { inits: [], logins: 0, outs: 0, async initialize(o) { this.inits.push(o); }, async login(o) { this.logins++; if (this.cancel) throw new Error('User cancelled'); return { provider: o.provider, result: { idToken: 'gid-' + this.logins } }; }, async logout() { this.outs++; } };
   w.__social = SocialLogin;
-  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin })[n] };
+  const printed = []; const NadoPrint = { print: async o => { printed.push(o); } }; w.__printed = printed;
+  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint })[n] };
   w.__listeners = listeners; w.__shared = shared;
   w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
@@ -134,7 +135,7 @@ setTimeout(async () => {
 
   // 3-1. 편집기가 부르는 앱 창구는 모두 있음 (?. 로 부르는 선택 기능 openDropped·refs 말고)
   const called = [...new Set([...editor.matchAll(/nadoDesktop\.([a-zA-Z]+)/g)].map(m => m[1]))];
-  const optional = ['openDropped', 'refs'];
+  const optional = ['openDropped', 'refs', 'printPdf']; // printPdf: 데스크톱 PDF 저장 (태블릿은 nadoTablet.print → 안드로이드 인쇄 창)
   const missing = called.filter(n => !optional.includes(n) && !(n in w.nadoDesktop));
   ok(missing.length === 0, '편집기가 부르는 nadoDesktop 창구가 태블릿에도 있음 ' + missing.join(','));
   ok(w.nadoDesktop.tablet === true && w.nadoDesktop.platform === 'android' && typeof w.nadoTablet.share === 'function', '태블릿 표시(tablet·platform)와 보내기 창구');
@@ -231,6 +232,10 @@ setTimeout(async () => {
   // 3-6. 보내기 (다른 앱으로)
   await w.nadoTablet.share({ name: '1화.ndc', data: '# 하나' });
   ok(w.__shared.length === 1 && /share\/1화\.ndc$/.test(w.__shared[0].files[0]), '보내기: 임시 폴더에 쓰고 안드로이드 공유 창');
+  // [파일 → 인쇄·PDF로 저장]: 나도보드가 nadoTablet.print(html, 이름)을 부르면 안드로이드 인쇄 창(앱 안 플러그인 NadoPrint)으로
+  await w.nadoTablet.print('<style>@page { size: A4 landscape; }</style><p>콘티</p>', '하루의길_1화.ndc');
+  await w.nadoTablet.print('<p>대본</p>', 'a/b:c');
+  ok(w.__printed.length === 2 && w.__printed[0].landscape === true && w.__printed[0].name === '하루의길_1화' && w.__printed[0].html.includes('콘티') && w.__printed[1].landscape === false && w.__printed[1].name === 'abc', '인쇄·PDF로 저장: 인쇄 창으로 (콘티 표는 가로, 이름에서 확장자·못 쓰는 글자 뺌)');
   // 나도보드 클라우드 창용 창구: 작품 목록·작품 폴더 핸들 (없으면 만들기, 이름 다듬기)
   { let miss = null; try { await w.nadoTablet.workDir('없는작품'); } catch (e) { miss = e; }
     const dh = await w.nadoTablet.workDir('구름/받기:', { create: true });

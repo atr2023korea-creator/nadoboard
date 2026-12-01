@@ -466,6 +466,13 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       }
       return new DirHandle(n, '', n);
     },
+    // [파일 → 인쇄·PDF로 저장]: 편집기가 만든 인쇄용 HTML을 안드로이드 인쇄 창으로 (거기서 'PDF로 저장'도 됨). 앱 안 플러그인 NadoPrint
+    // 용지: A4, @page 에 landscape 가 있으면(콘티 표) 가로
+    async print(html, name) {
+      const P = plugin('NadoPrint');
+      const title = String(name || 'NadoBoard').replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '').trim() || 'NadoBoard';
+      await P.print({ html: String(html || ''), name: title, landscape: /@page[^{]*\{[^}]*landscape/i.test(String(html || '')) });
+    },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {
       const u8 = typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data;

@@ -6,6 +6,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+// 마스터·백업 규칙(ndc-master.js): 저장소에서는 맨 위 폴더, 설치판에서는 editor/ 에 복사된 것 (tools/prepare.js)
+const M = (() => { try { return require('../../ndc-master.js'); } catch { return require('../editor/ndc-master.js'); } })();
 
 const BACKUP = '.nado-backup';
 const WRITE_EXT = /\.(ndc|md|png|jpe?g|webp|gif|mp4|webm)$/i;
@@ -68,32 +70,70 @@ function createGuard() {
     const { full } = resolve(id, rel);
     fs.mkdirSync(full, { recursive: true });
   }
-  // 쓰기: 이미 있고 내용이 다르면 .nado-backup/<시각>_<이름> 으로 먼저 남긴다. 반환: 백업 상대 경로('' = 백업 없음)
-  function write(id, rel, data, now = new Date()) {
+  function backupOf(root, rel, old, note, now) {
+    const bdir = path.join(root, BACKUP);
+    fs.mkdirSync(bdir, { recursive: true });
+    const name = M.backupName(rel, note, now, n => fs.existsSync(path.join(bdir, n)));
+    fs.writeFileSync(path.join(bdir, name), old);
+    return `${BACKUP}/${name}`;
+  }
+  // 쓰기: 이미 있고 내용이 다르면 .nado-backup/ 에 먼저 남긴다. 이름 규칙은 ndc-master.js (마스터: 시각_바꾼내용_마스터.ndc, 화: 시각_파일이름)
+  // - note: 바꾼 내용(예: '3화를 1화 앞으로'). 마스터에서 비우면 예전 내용과 비교해 저절로 붙인다
+  // - 마스터(_마스터.ndc)를 쓰면 예전 구성.md·outline.md 는 백업하고 치운다 (둘을 함께 두지 않음)
+  // - 백업을 남기면 솎아 낸다: 최근 50개 + 30일 안은 하루 1개 + 그 뒤는 한 달 1개
+  // 반환: { backup: 백업 상대 경로('' = 백업 없음), moved: 치운 예전 구성 파일들 }
+  function write(id, rel, data, now = new Date(), note = '') {
     const { root, full } = resolve(id, rel);
     if (!WRITE_EXT.test(full)) throw new GuardError('NotAllowed', '나도콘티 파일(.ndc .md), 그림, 영상만 저장할 수 있어요.');
     const buf = Buffer.isBuffer(data) ? data : Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
     if (buf.length > maxFor(full)) throw new GuardError('NotAllowed', '파일이 너무 커요.');
+    const flat = path.relative(root, full).split(path.sep).join('_');
+    const isMaster = M.isMasterName(flat);
     let backup = '';
+    const moved = [];
     if (fs.existsSync(full)) {
       const old = fs.readFileSync(full);
-      if (old.equals(buf)) return { backup };
-      const bdir = path.join(root, BACKUP);
-      fs.mkdirSync(bdir, { recursive: true });
-      const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
-      const flat = path.relative(root, full).split(path.sep).join('_');
-      let name = `${stamp}_${flat}`, k = 2;
-      while (fs.existsSync(path.join(bdir, name))) name = `${stamp}_${k++}_${flat}`;
-      fs.writeFileSync(path.join(bdir, name), old);
-      backup = `${BACKUP}/${name}`;
+      if (old.equals(buf)) return { backup, moved };
+      if (isMaster && !note) { try { note = M.describeChange(old.toString('utf8'), buf.toString('utf8'), '', fs.readdirSync(root)); } catch { note = ''; } }
+      backup = backupOf(root, flat, old, note, now);
     }
     fs.mkdirSync(path.dirname(full), { recursive: true });
     const tmp = full + '.nado-tmp';
     fs.writeFileSync(tmp, buf);
     fs.renameSync(tmp, full); // 쓰다 끊겨도 원본이 반쯤 깨지지 않게
-    return { backup };
+    if (isMaster) for (const l of M.LEGACY_FILES) {
+      const lp = path.join(root, l);
+      if (!fs.existsSync(lp)) continue;
+      moved.push(backupOf(root, l, fs.readFileSync(lp), '', now));
+      fs.unlinkSync(lp);
+    }
+    if (backup || moved.length) prune(root, now);
+    return { backup, moved };
   }
-  return { addRoot, resolve, stat, list, read, write, mkdir, roots };
+  function prune(root, now = new Date()) {
+    const bdir = path.join(root, BACKUP);
+    if (!fs.existsSync(bdir)) return [];
+    const del = M.prune(fs.readdirSync(bdir), now);
+    for (const n of del) { try { fs.unlinkSync(path.join(bdir, n)); } catch {} }
+    return del;
+  }
+  // 되돌리기 메뉴용: 한 파일의 백업 목록 (새것부터) [{ name, time, note }]. 마스터는 두 언어 이름을 함께
+  function backups(id, rel) {
+    const { root } = resolve(id, '');
+    const bdir = path.join(root, BACKUP);
+    if (typeof rel !== 'string' || !rel || /[\\/]/.test(rel)) throw new GuardError('TypeError', '파일 이름 하나가 필요해요.');
+    if (!fs.existsSync(bdir)) return [];
+    return M.listBackups(fs.readdirSync(bdir), rel).map(b => ({ name: b.name, time: b.time, note: b.note }));
+  }
+  // 백업 하나 읽기 (이름만 받는다. 되돌리기는 이 내용을 write 로 다시 쓰면 지금 내용도 백업된다)
+  function readBackup(id, name) {
+    const { root } = resolve(id, '');
+    if (typeof name !== 'string' || !M.parseBackupName(name) || /[\\/]|\.\./.test(name)) throw new GuardError('NotAllowed', '백업 이름이 아니에요.');
+    const full = path.join(root, BACKUP, name);
+    if (!fs.existsSync(full)) throw new GuardError('NotFound', '백업이 없어요.');
+    return { data: fs.readFileSync(full), type: 'text/markdown' };
+  }
+  return { addRoot, resolve, stat, list, read, write, mkdir, prune, backups, readBackup, roots };
 }
 
 module.exports = { createGuard, GuardError, BACKUP, WRITE_EXT };

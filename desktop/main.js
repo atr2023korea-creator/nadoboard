@@ -173,13 +173,15 @@ function registerIpc() {
     if (topNdc(rel)) remember(guard.roots.get(id), rel); // 연 화를 최근 작품에 기억
     return { data: new Uint8Array(v.data), mtime: v.mtime, type: v.type };
   }));
-  ipcMain.handle('nado:write', wrap((id, rel, data) => {
+  ipcMain.handle('nado:write', wrap((id, rel, data, note) => {
     if (typeof rel === 'string' && !/[\/]/.test(rel)) watcher.markOwn(rel); // 내가 쓴 건 바깥 변경으로 치지 않는다
-    const r = guard.write(id, rel, data);
+    const r = guard.write(id, rel, data, new Date(), typeof note === 'string' ? note : '');
     if (topNdc(rel)) remember(guard.roots.get(id), rel);
     return r;
   }));
   ipcMain.handle('nado:mkdir', wrap((id, rel) => guard.mkdir(id, rel)));
+  ipcMain.handle('nado:backups', wrap((id, file) => guard.backups(id, file)));
+  ipcMain.handle('nado:read-backup', wrap((id, name) => { const v = guard.readBackup(id, name); return { data: new Uint8Array(v.data), type: v.type }; }));
   const fromEditor = e => e.sender === win?.webContents && e.senderFrame?.url.startsWith(ORIGIN + '/');
   // 끌어다 놓은 .ndc: preload가 준 경로를 다시 확인(.ndc 파일인지)한 뒤 그 작품 폴더를 연다
   ipcMain.on('nado:drop', (e, p) => { if (!fromEditor(e) || typeof p !== 'string') return; const t = findOpenTarget(['', p]); if (t && t.file) openTarget(t); });

@@ -124,7 +124,7 @@ setTimeout(async () => {
   $('#b-gaps').click(); await wait();
   ok(!$('#gap-dlg').open && $('#toast').textContent === '빈 칸이 없어요. 잘 채워져 있어요!', '빈 칸이 없으면 알림만');
   run(`prefs.lang = 'en'; render();`);
-  ok($('#b-gaps').textContent === 'Fill empty fields' && $('#b-check').textContent === 'Consistency check', '영어판 버튼');
+  ok($('#b-gaps').textContent === 'AI fill empty fields' && $('#b-check').textContent === 'AI consistency check', '영어판 버튼');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !['picker-cancel', 'prefs-close'].includes(b.id));

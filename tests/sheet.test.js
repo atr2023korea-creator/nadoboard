@@ -38,7 +38,7 @@ const png = name => new Blob([name], { type: 'image/png' });
   // 3. 카드 속 시트 상자
   const box = $('#s-chars .char .sheetbox');
   ok(box && box.querySelector('img') && box.querySelector('.sheetbox-head b').textContent === '캐릭터 시트' && [...box.querySelectorAll('button')].every(b => b.dataset.tip), '카드 맨 위에 시트 상자 (큰 그림, 말풍선)');
-  ok([...box.querySelectorAll('button')].some(b => b.textContent === '✨ Claude로 외모 채우기' && b.classList.contains('need-claude')), 'Claude 안에서만 보이는 [Claude로 외모 채우기]');
+  ok([...box.querySelectorAll('button')].some(b => b.textContent === '✨ AI(Claude)로 외모 채우기' && b.classList.contains('need-claude')), 'Claude 안에서만 보이는 [Claude로 외모 채우기]');
   const note = box.querySelector('input.ref-role'); note.value = '정면·옆·뒤'; note.dispatchEvent(new w.Event('input'));
   // 기존 캐릭터를 골라 한 장 더 (여러 장)
   w.__sheet2 = png('back');
@@ -85,9 +85,9 @@ const png = name => new Blob([name], { type: 'image/png' });
   const rows = [...$('#syn-chars').querySelectorAll('.syn-char')];
   const seo = rows.find(r => r.textContent.includes('서연')), mins = rows.find(r => r.textContent.includes('민수'));
   const seoBtn = seo?.querySelector('button');
-  ok(rows.length === 3 && seoBtn?.textContent === '🖼 이미지 만들기' && seoBtn.dataset.tip.startsWith('캐릭터 이미지 만들기\n') && seoBtn.classList.contains('primary'), '등장인물 단계에 캐릭터별 [🖼 이미지 만들기] (말풍선, 시트 없으면 강조)');
+  ok(rows.length === 3 && seoBtn?.textContent === '🖼 AI 이미지 만들기' && seoBtn.dataset.tip.startsWith('AI 캐릭터 이미지 만들기\n') && seoBtn.classList.contains('primary'), '등장인물 단계에 캐릭터별 [🖼 이미지 만들기] (말풍선, 시트 없으면 강조)');
   ok(mins.textContent.includes('시트 2장') && !mins.querySelector('button').classList.contains('primary'), '시트가 이미 있으면 장수 표시, 강조 안 함');
-  ok([...w.document.querySelectorAll('#s-chars .char')].find(c => c.querySelector('input').value === '서연').querySelector('.sheetbox-head button.ready')?.textContent === '🖼 캐릭터 이미지 만들기', '카드의 [캐릭터 이미지 만들기]도 윤곽이 나오면 강조');
+  ok([...w.document.querySelectorAll('#s-chars .char')].find(c => c.querySelector('input').value === '서연').querySelector('.sheetbox-head button.ready')?.textContent === '🖼 AI 캐릭터 이미지 만들기', '카드의 [캐릭터 이미지 만들기]도 윤곽이 나오면 강조');
   run(`sampleFn = async () => ({ text: 'model sheet of Seoyeon', truncated: false }); __autoAsk = true; navigator.clipboard && (navigator.clipboard.writeText = async () => {});`);
   seoBtn.click(); await wait(80);
   ok(!w.document.querySelector('.syn-char .ai-status')?.textContent.includes('오류'), '나도 AI 없이 누르면 프롬프트를 건넴 (오류 없음)');

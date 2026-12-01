@@ -1,6 +1,6 @@
 // Cloudflare Workers 입구: 모든 요청을 Durable Object 하나(NadoServer)에 넘긴다.
 // Durable Object는 요청을 한 줄로 처리하고 SQLite(동기 API)를 가지고 있어, core.js·cloud/server.js를 그대로 쓴다.
-// 비밀값(wrangler secret put): NADO_CLOUD_KEY(필수), NADO_ADMIN_KEY(이용권 발행), NADO_GOOGLE_DESKTOP_SECRET(데스크톱 구글 로그인), ANTHROPIC_API_KEY(글 AI), WAVESPEED_API_KEY(영상 AI)
+// 비밀값(wrangler secret put): NADO_CLOUD_KEY(필수), NADO_ADMIN_KEY(이용권 발행), NADO_GOOGLE_DESKTOP_SECRET(데스크톱 구글 로그인), ANTHROPIC_API_KEY(글 AI), WAVESPEED_API_KEY(영상 AI), FAL_KEY(그림 AI)
 // 공개 값([vars]): NADO_GOOGLE_WEB_ID·NADO_GOOGLE_DESKTOP_ID·NADO_GOOGLE_ANDROID_ID (구글 OAuth 클라이언트 ID)
 // 값은 코드·저장소 어디에도 넣지 않는다.
 import { DurableObject } from 'cloudflare:workers';
@@ -13,6 +13,7 @@ import cloudCrypto from '../cloud/crypto.js';
 import claude from './providers/claude.js';
 import googleMod from './google.js';
 import wavespeed from './providers/wavespeed.js';
+import falMod from './providers/fal.js';
 const { createApp } = core, { createKvStore, sqlKv } = storeKv, { createCloud } = cloudServer, { createKvCloudStore, r2Blobs } = cloudStoreKv, { createVault } = cloudCrypto, { createGoogle } = googleMod;
 
 const DEFAULT_ORIGINS = 'https://nadotool.com,https://www.nadotool.com,https://nadocut.com,https://localhost,capacitor://localhost,nado://app';
@@ -31,7 +32,7 @@ export class NadoServer extends DurableObject {
     if (env.WAVESPEED_API_KEY) video['magi-2'] = wavespeed.createWaveSpeed({ apiKey: env.WAVESPEED_API_KEY });
     const cloud = createCloud({ store: createKvCloudStore(kv, r2Blobs(env.NADO_BLOBS)), vault: createVault(Buffer.from(env.NADO_CLOUD_KEY, 'base64')) });
     this.app = createApp({
-      store: createKvStore(kv), providers: { text, image: {}, video }, cloud,
+      store: createKvStore(kv), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
       // 로그인은 구글로만. NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(이메일 확인 코드 로그인을 열고 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
       dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, adminKey: env.NADO_ADMIN_KEY || '',
       google: createGoogle({ clientIds: { web: env.NADO_GOOGLE_WEB_ID, desktop: env.NADO_GOOGLE_DESKTOP_ID, android: env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: env.NADO_GOOGLE_DESKTOP_SECRET || '' }),

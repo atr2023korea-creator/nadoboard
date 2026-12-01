@@ -18,9 +18,13 @@ const loopback = u => typeof u === 'string' && /^http:\/\/(127\.0\.0\.1|\[::1\])
 
 // clientIds: { web, desktop, android } (공개 값). desktopSecret: 데스크톱 code 교환용 (비밀값)
 function createGoogle({ clientIds = {}, desktopSecret = '', fetch = globalThis.fetch, now = () => Date.now() } = {}) {
+  // 비밀값을 붙여 넣을 때 줄바꿈·BOM이 함께 들어가면 구글이 invalid_client로 거절한다 → 앞뒤 공백·BOM 제거
+  desktopSecret = String(desktopSecret || '').replace(/[^\x21-\x7e]/g, ''); // 비밀값은 눈에 보이는 영문·숫자·기호뿐
+  clientIds = Object.fromEntries(Object.entries(clientIds).map(([k, v]) => [k, String(v || '').trim()]));
   const auds = Object.values(clientIds).filter(Boolean);
   let keys = null, keysUntil = 0;
-  const bad = why => { const e = new Error('google: ' + why); e.code = 'bad_google'; throw e; };
+  // 실패 이유는 서버 기록에만 남긴다 (토큰·코드·비밀값은 남기지 않음, 이유 낱말과 구글 오류 코드만)
+  const bad = (why, extra) => { console.warn('[구글 로그인 실패]', why, extra || ''); const e = new Error('google: ' + why); e.code = 'bad_google'; throw e; };
 
   async function publicKey(kid) {
     if (!keys || now() > keysUntil || !keys[kid]) {
@@ -67,7 +71,7 @@ function createGoogle({ clientIds = {}, desktopSecret = '', fetch = globalThis.f
       body: new URLSearchParams({ code, code_verifier: verifier, redirect_uri: redirectUri, client_id: clientIds.desktop, client_secret: desktopSecret, grant_type: 'authorization_code' }).toString(),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.id_token) bad('exchange');
+    if (!r.ok || !j.id_token) bad('exchange', r.status + ' ' + (j.error || '') + ' ' + String(j.error_description || '').slice(0, 120));
     return verifyIdToken(j.id_token); // 구글 토큰(access/refresh)은 쓰지도 저장하지도 않는다
   }
 

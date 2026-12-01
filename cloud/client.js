@@ -85,7 +85,7 @@
     return ok.filter(p => !MASTER_BACKUP.test(p) || set.has(p));
   }
 
-  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { }, masterBackups = MASTER_BACKUPS_KEEP } = {}) {
+  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { }, masterBackups = MASTER_BACKUPS_KEEP, allowMassDelete = false } = {}) {
     const st = (await folder.loadState()) || { work: workId, rev: 0, files: {}, remote: {} };
     if (st.work && st.work !== workId) throw new CloudError('other_work', '이 폴더는 다른 클라우드 작품과 이어져 있습니다.');
     st.remote = st.remote || {};
@@ -95,6 +95,10 @@
       const b = await folder.read(p);
       local[p] = await sha256(b); bytesOf[p] = b;
     }
+    // 안전장치 1 (2026-12-01 사고: 같은 작품을 새 빈 폴더로 받을 때 다른 폴더의 맞춘 기록을 써서, 파일 17개를 모두 '내가 지움'으로 올림)
+    // 맞춘 기록의 파일이 이 폴더에 하나도 없으면 이 폴더의 기록이 아니다 → 기록을 버리고 처음 받기로
+    const tracked = Object.keys(st.files).filter(p => !st.remote[p] && !MASTER_BACKUP.test(p));
+    if (tracked.length && !tracked.some(p => p in local)) { st.rev = 0; st.files = {}; st.remote = {}; }
     // ① 내가 바꾼 것
     const changes = [];
     for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
@@ -102,6 +106,10 @@
       changes.push(m > 0 ? { path: p, h, m } : { path: p, h });
     }
     for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p]) changes.push({ path: p, h: null });
+    // 안전장치 2: 한 번에 많이(5개 이상, 맞춘 파일의 절반 넘게) 지우려 하면 멈추고 묻게 (allowMassDelete: 사용자가 확인했을 때만)
+    const dels = changes.filter(c => !c.h).length;
+    if (dels >= 5 && dels * 2 > Object.keys(st.files).length && !allowMassDelete)
+      throw new CloudError('mass_delete', `클라우드에서 파일 ${dels}개를 한 번에 지우려고 해서 멈췄어요. 이 폴더에서 정말 지운 것이 아니라면 그대로 두세요. 클라우드의 파일은 그대로예요.`);
     let files, rev, conflicts = [], pushed = 0;
     if (changes.length) {
       const want = [...new Set(changes.filter(c => c.h).map(c => c.h))];

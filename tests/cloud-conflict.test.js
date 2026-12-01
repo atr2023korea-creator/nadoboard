@@ -87,3 +87,25 @@ const NEW = OLD + '- 시트: ![강하루 시트](assets/캐릭터_강하루_시�
   const res = await (async () => { try { await pc.commit(id, 0, [{ path: '1화.ndc', h: null, m: 'x' }]); return null; } catch (e) { return e.code; } })();
   ok(res === 'bad_request', '고친 때(m)가 숫자가 아니면 거절');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 2026-12-01 사고 2: 같은 작품을 새 빈 폴더로 받을 때 다른 폴더의 맞춘 기록(state)을 쓰면 파일이 모두 '내가 지움'으로 올라가 클라우드가 비었다
+(async () => {
+  const pc = await login('m@example.com', '나도보드 데스크톱');
+  const { id } = await pc.createWork('거북이날다', 'all');
+  const init = {}; for (let i = 1; i <= 8; i++) init[`assets/컷${i}.jpg`] = new Uint8Array([i]); init['작품설정.md'] = NEW; init['1화.ndc'] = '대사';
+  const A = folder(init);
+  await C.syncWork(pc, id, A);
+  const shared = await A.loadState(); // 작품마다 하나뿐인 기록 (폴더 구분 없음)
+  // 새 빈 폴더 B로 받기 — 같은 기록을 씀
+  const B = folder({}); B.loadState = async () => JSON.parse(JSON.stringify(shared));
+  let r = await C.syncWork(pc, id, B);
+  ok(r.pushed === 0 && r.pulled === 10 && B.text('작품설정.md') === NEW, '새 빈 폴더: 다른 폴더의 기록이면 버리고 처음 받기 (아무것도 지우지 않고 10개 받음)');
+  const m = await pc.manifest(id);
+  ok(Object.keys(m.files).length === 10, '클라우드 파일은 그대로 10개');
+  // 폴더에서 파일 대부분이 사라짐(옮김·실수) → 한 번에 많이 지우지 않고 멈춤
+  for (let i = 1; i <= 7; i++) A.files.delete(`assets/컷${i}.jpg`);
+  let e = null; try { await C.syncWork(pc, id, A); } catch (x) { e = x; }
+  ok(e && e.code === 'mass_delete' && /7개/.test(e.message) && Object.keys((await pc.manifest(id)).files).length === 10, '한 번에 많이(7개) 지우려 하면 멈춤 (mass_delete), 클라우드는 그대로');
+  r = await C.syncWork(pc, id, A, { allowMassDelete: true });
+  ok(Object.keys((await pc.manifest(id)).files).length === 3, '사용자가 확인하면(allowMassDelete) 지움');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

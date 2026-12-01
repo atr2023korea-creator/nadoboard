@@ -10,10 +10,14 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
+  // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
+  const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
+  const MASTER_BACKUPS_KEEP = 10; // 클라우드에 올릴 최근 마스터 백업 수
   // 서버와 같은 경로 규칙 (서버를 믿지 않고 기기에서도 다시 본다)
   function safePath(p) {
     if (typeof p !== 'string' || !p || p.length > 200 || p !== p.normalize('NFC')) return false;
     if (/[\\:\x00-\x1f*?"<>|]/.test(p) || p.startsWith('/')) return false;
+    if (MASTER_BACKUP.test(p)) return true;
     const parts = p.split('/');
     if (parts.length > 4 || parts.some(s => !s || s.startsWith('.') || s.endsWith(' ') || s.endsWith('.'))) return false;
     return EXT.test(p);
@@ -65,14 +69,29 @@
 
   // 작품 하나 맞추기. lazy(path)가 참이면 그 파일은 지금 받지 않고 나중에 fetchFile로 (태블릿: 그림 원본은 열 때)
   // 결과: { rev, pushed, pulled, removed, conflicts:[{ path, savedAs? , kept? }], waiting:[나중에 받을 경로] }
-  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { } } = {}) {
+  // 올릴 경로 고르기: 보통 파일 전부 + 마스터 백업은 최근 keep개만 (화 파일 백업·오래된 백업은 올리지 않음)
+  // 마스터 엔진(ndc-master.js, window.NadoMaster)이 있으면 그 listBackups 순서를, 없으면 이름 순서(시각이 앞에 있어 새것이 뒤)를 쓴다
+  function pickPaths(paths, keep = MASTER_BACKUPS_KEEP) {
+    const ok = paths.filter(safePath), backs = ok.filter(p => MASTER_BACKUP.test(p));
+    let M = typeof globalThis !== 'undefined' && globalThis.NadoMaster;
+    if (!M && typeof require === 'function') { try { M = require('../ndc-master'); } catch { } }
+    let recent;
+    if (M && M.listBackups) recent = M.listBackups(backs.map(p => p.slice(13)), '_마스터.ndc').slice(0, keep).map(b => '.nado-backup/' + b.name);
+    else { // 엔진이 없을 때: 이름 앞 시각(YYYY-MM-DD_HHMM[-k])으로 새것부터
+      const key = p => p.slice(13).replace(/^(\d{4}-\d\d-\d\d_\d{4})(?:-(\d+))?_.*/, (m, t, k) => t + '-' + String(k || 1).padStart(4, '0'));
+      recent = backs.slice().sort((a, b) => key(b) < key(a) ? -1 : key(b) > key(a) ? 1 : 0).slice(0, keep);
+    }
+    const set = new Set(recent);
+    return ok.filter(p => !MASTER_BACKUP.test(p) || set.has(p));
+  }
+
+  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { }, masterBackups = MASTER_BACKUPS_KEEP } = {}) {
     const st = (await folder.loadState()) || { work: workId, rev: 0, files: {}, remote: {} };
     if (st.work && st.work !== workId) throw new CloudError('other_work', '이 폴더는 다른 클라우드 작품과 이어져 있습니다.');
     st.remote = st.remote || {};
     // 내 기기의 지금 모습
     const local = {}, bytesOf = {};
-    for (const p of await folder.list()) {
-      if (!safePath(p)) continue;
+    for (const p of pickPaths(await folder.list(), masterBackups)) {
       const b = await folder.read(p);
       local[p] = await sha256(b); bytesOf[p] = b;
     }
@@ -105,10 +124,11 @@
       onProgress({ step: 'down', path: p });
       const b = await client.file(workId, f.h);
       if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 맞춰 주세요.');
-      if (p in local && folder.backup) await folder.backup(p);
+      if (p in local && folder.backup && !MASTER_BACKUP.test(p)) await folder.backup(p); // 백업 파일은 바뀌지 않으므로 다시 백업하지 않음
       await folder.write(p, b); pulled++;
     }
-    for (const p of Object.keys(local)) if (!(p in files)) {
+    // 지난번에 맞춘 파일이 서버에서 사라졌으면 지운다 (백업 후). 마스터 백업은 클라우드에서 빠져도 기기에는 남긴다 (솎아 내기는 마스터 엔진 몫)
+    for (const p of Object.keys(local)) if (!(p in files) && p in st.files && !MASTER_BACKUP.test(p)) {
       if (folder.backup) await folder.backup(p);
       await folder.remove(p); removed++;
     }
@@ -146,5 +166,5 @@
     };
   }
 
-  return { createClient, syncWork, fetchFile, createMemoryFolder, safePath, sha256, CloudError };
+  return { createClient, syncWork, fetchFile, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
 });

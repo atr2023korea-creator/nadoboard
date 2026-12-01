@@ -26,7 +26,14 @@ function createNodeFolder(dir) {
     return out;
   }
   return {
-    list: async () => fs.existsSync(base) ? walk('', 1, []) : [],
+    // 보통 파일 + .nado-backup/ 안의 마스터 백업 (몇 개를 올릴지는 client.pickPaths가 고른다)
+    list: async () => {
+      if (!fs.existsSync(base)) return [];
+      const out = walk('', 1, []), bdir = path.join(base, '.nado-backup');
+      if (fs.existsSync(bdir)) for (const d of fs.readdirSync(bdir, { withFileTypes: true }))
+        if (d.isFile() && safePath('.nado-backup/' + d.name.normalize('NFC'))) out.push('.nado-backup/' + d.name.normalize('NFC'));
+      return out;
+    },
     read: async p => new Uint8Array(fs.readFileSync(full(p))),
     async write(p, bytes) { const f = full(p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, bytes); },
     async remove(p) { const f = full(p); if (fs.existsSync(f)) fs.unlinkSync(f); },
@@ -35,8 +42,12 @@ function createNodeFolder(dir) {
       if (!fs.existsSync(f)) return '';
       const bdir = path.join(base, '.nado-backup');
       fs.mkdirSync(bdir, { recursive: true });
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const name = `${stamp}_${p.replace(/\//g, '_')}`;
+      // 이름은 마스터 규격(NDC-SPEC v0.3 4절)과 같게: 시각_바꾼내용_마스터.ndc / 시각_바꾼내용_파일이름
+      const d = new Date(), two = n => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}`;
+      const flat = p.replace(/\//g, '_'), tail = flat === '_마스터.ndc' ? '마스터.ndc' : flat === '_master.ndc' ? 'master.ndc' : flat;
+      let name, k = 1;
+      do { name = `${stamp}${k > 1 ? '-' + k : ''}_클라우드받기_${tail}`; k++; } while (fs.existsSync(path.join(bdir, name)));
       fs.copyFileSync(f, path.join(bdir, name));
       return path.join('.nado-backup', name);
     },

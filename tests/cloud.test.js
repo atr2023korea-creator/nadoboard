@@ -172,6 +172,35 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
   ok(pr.status === 200 && /max-age=\d+/.test(pr.headers.get('strict-transport-security')), '실제 서버: HTTPS + HSTS');
   ok(!!(await err(Promise.resolve().then(() => C.createClient({ api: 'http://api.example' })))), '클라이언트도 HTTPS 주소만 (localhost 시험 제외)');
 
+  /* ===== 7-2. 마스터 콘티: _마스터.ndc + 최근 마스터 백업만 (NDC-SPEC v0.3 4절) ===== */
+  ok(['.nado-backup/2026-12-01_1432_화순서_마스터.ndc', '.nado-backup/2026-12-01_1432-2_master.ndc', '_마스터.ndc'].every(p => safePath(p) && C.safePath(p)), '마스터·마스터 백업 경로는 허락');
+  ok(['.nado-backup/2026-12-01_1432_1화.ndc', '.nado-backup/../_마스터.ndc', '.nado-backup/a/b_마스터.ndc', '.nado-backup/.x_마스터.ndc', '.nado-backup/x_마스터.md'].every(p => !safePath(p) && !C.safePath(p)), '화 파일 백업·이상한 백업 경로는 거절');
+  const pk = C.pickPaths(['.nado-backup/2026-12-01_1432_마스터.ndc', '.nado-backup/2026-12-01_1432-2_순서_마스터.ndc', '.nado-backup/2026-11-30_2359_master.ndc'], 1);
+  ok(pk.length === 1 && pk[0].includes('1432-2'), '같은 분에 또 저장한 백업(-2)이 더 새것');
+  const ms = await login('master@example.com', 'PC');
+  const mw = (await ms.c.createWork('마스터 작품')).id;
+  const bname = i => `.nado-backup/2026-11-${String(i).padStart(2, '0')}_0900_화순서_마스터.ndc`;
+  const mInit = { '_마스터.ndc': '---\nformat: ndc-master\n---\n', '1화.ndc': '화', '.nado-backup/2026-11-30_0900_1화.ndc': '화 백업' };
+  for (let i = 1; i <= 12; i++) mInit[bname(i)] = '마스터 판 ' + i;
+  const mA = C.createMemoryFolder(mInit);
+  await C.syncWork(ms.c, mw, mA);
+  let mf = Object.keys((await ms.c.manifest(mw)).files);
+  ok(mf.includes('_마스터.ndc') && mf.filter(p => p.startsWith('.nado-backup/')).length === C.MASTER_BACKUPS_KEEP && mf.includes(bname(12)) && !mf.includes(bname(2)), `마스터 백업은 최근 ${C.MASTER_BACKUPS_KEEP}개만 올림`);
+  ok(!mf.includes('.nado-backup/2026-11-30_0900_1화.ndc'), '화 파일 백업은 올리지 않음');
+  const mB = C.createMemoryFolder();
+  await C.syncWork(ms.c, mw, mB);
+  ok(mB.text('_마스터.ndc').includes('ndc-master') && mB.text(bname(12)) === '마스터 판 12', '다른 기기가 마스터와 최근 백업을 받음');
+  await mA.write(bname(13), enc('마스터 판 13'));
+  await C.syncWork(ms.c, mw, mA);
+  mf = Object.keys((await ms.c.manifest(mw)).files);
+  ok(mf.includes(bname(13)) && !mf.includes(bname(3)), '새 백업이 생기면 클라우드에서 가장 오래된 것이 빠짐');
+  await C.syncWork(ms.c, mw, mB);
+  ok(mB.text(bname(13)) === '마스터 판 13' && mB.text(bname(3)) === '마스터 판 3', '클라우드에서 빠진 백업도 기기에는 남김 (솎아 내기는 마스터 엔진 몫)');
+  await mA.remove(bname(10));
+  await C.syncWork(ms.c, mw, mA);
+  mf = Object.keys((await ms.c.manifest(mw)).files);
+  ok(!mf.includes(bname(10)) && (await ms.c.history(mw)).items.length > 3, '기기에서 솎아 낸 백업은 클라우드에서도 지움 (판 기록에는 남음)');
+
   /* ===== 8. 데스크톱 폴더 어댑터 (실제 파일) ===== */
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-cloud-'));
   try {
@@ -182,16 +211,18 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
     fs.writeFileSync(path.join(A, '1화.ndc'), '첫 판');
     fs.writeFileSync(path.join(A, 'assets', '그림.png'), Buffer.from([9, 9]));
     fs.mkdirSync(path.join(A, '.nado-backup')); fs.writeFileSync(path.join(A, '.nado-backup', 'old.ndc'), '백업');
+    fs.writeFileSync(path.join(A, '.nado-backup', '2026-12-01_0900_화순서_마스터.ndc'), '마스터 백업');
     fs.writeFileSync(path.join(A, '메모.txt'), '올리지 않음');
     const fa = createNodeFolder(A), fb = createNodeFolder(B);
     r = await C.syncWork(dk1.c, w2, fa);
-    ok(r.pushed === 2, '폴더 어댑터: 숨김 폴더·허용 안 된 확장자는 올리지 않음');
+    ok(r.pushed === 3, '폴더 어댑터: 숨김 폴더(마스터 백업 빼고)·허용 안 된 확장자는 올리지 않음');
     await C.syncWork(dk1.c, w2, fb);
     ok(fs.readFileSync(path.join(B, '1화.ndc'), 'utf8') === '첫 판' && fs.readFileSync(path.join(B, 'assets', '그림.png'))[1] === 9 && fs.existsSync(path.join(B, '.nado-cloud.json')), '다른 폴더로 받음 (하위 폴더 포함, 상태 파일)');
     fs.writeFileSync(path.join(A, '1화.ndc'), '둘째 판');
     await C.syncWork(dk1.c, w2, fa); await C.syncWork(dk1.c, w2, fb);
-    const bk = fs.readdirSync(path.join(B, '.nado-backup'));
-    ok(fs.readFileSync(path.join(B, '1화.ndc'), 'utf8') === '둘째 판' && bk.length === 1 && fs.readFileSync(path.join(B, '.nado-backup', bk[0]), 'utf8') === '첫 판', '덮어쓰기 전 .nado-backup/ 에 이전 내용');
+    const bk = fs.readdirSync(path.join(B, '.nado-backup')).filter(n => !/마스터\.ndc$/.test(n));
+    ok(fs.readFileSync(path.join(B, '.nado-backup', '2026-12-01_0900_화순서_마스터.ndc'), 'utf8') === '마스터 백업', '폴더 어댑터: 마스터 백업도 .nado-backup/ 으로 받음');
+    ok(fs.readFileSync(path.join(B, '1화.ndc'), 'utf8') === '둘째 판' && bk.length === 1 && /^\d{4}-\d\d-\d\d_\d{4}_클라우드받기_1화\.ndc$/.test(bk[0]) && fs.readFileSync(path.join(B, '.nado-backup', bk[0]), 'utf8') === '첫 판', '덮어쓰기 전 .nado-backup/ 에 이전 내용');
     ok((await err(fb.write('../밖.ndc', enc('x')))) && !fs.existsSync(path.join(tmp, '밖.ndc')), '폴더 어댑터: 작품 폴더 밖 쓰기 거절');
     ok((await err(C.syncWork(dk1.c, (await dk1.c.createWork('다른 작품')).id, fa))).code === 'other_work', '한 폴더는 한 클라우드 작품에만 이어짐');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

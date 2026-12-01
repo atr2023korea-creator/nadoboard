@@ -15,6 +15,8 @@ const CLOUD_PLANS = {
 };
 const TRASH_DAYS = 30;
 const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
+// 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
+const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
 const MAX = { text: 2 * MB, image: 30 * MB, video: 300 * MB };
 const kindOf = p => /\.(ndc|md|json|svg)$/i.test(p) ? 'text' : /\.(mp4|webm)$/i.test(p) ? 'video' : 'image';
 const HASH = /^[0-9a-f]{64}$/;
@@ -24,6 +26,7 @@ const RATINGS = ['all', '12', '15', '19'];
 function safePath(p) {
   if (typeof p !== 'string' || !p || p.length > 200 || p !== p.normalize('NFC')) return false;
   if (/[\\:\x00-\x1f*?"<>|]/.test(p) || p.startsWith('/')) return false;
+  if (MASTER_BACKUP.test(p)) return true;
   const parts = p.split('/');
   if (parts.length > 4 || parts.some(s => !s || s.startsWith('.') || s.endsWith(' ') || s.endsWith('.'))) return false;
   return EXT.test(p);

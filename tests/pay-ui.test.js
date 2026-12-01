@@ -48,6 +48,10 @@ const wait = (ms = 60) => new Promise(r => setTimeout(r, ms));
   const rowOf = txt => rows().find(r => r.querySelector('span').textContent.startsWith(txt));
   ok(rows().length === 11 && rowOf('기본 · 월 9,900원') && rowOf('추가 크레딧 100개 · 3,900원 · 1년').querySelector('button').disabled, '상품 11개 (요금제 9 + 추가 크레딧 2), 무료일 때 추가 크레딧은 못 삼');
   ok($('#pay-cancel').hidden && $('#pay-resume').hidden, '구독이 없으면 해지 버튼 없음');
+  ok($('#pay-biz').hidden && !$('#pay-biz').textContent && /ceo: '\{대표자\}'/.test(html), '사업자 정보: 자리표시만 있으면 숨김 (실제 이름은 코드에 없음)');
+  run(`Object.assign(NADO_BIZ, { ceo: '김시험', reg: '000-00-00000', mail: '제0000-서울-0000호', addr: '서울', cs: '02-000-0000' })`); await run('renderPay()'); await wait();
+  ok(!$('#pay-biz').hidden && $('#pay-biz').textContent.startsWith('상호 Atrnova · 대표자 김시험 · 사업자등록번호 000-00-00000'), '값을 넣으면 결제 창 아래 사업자 정보 한 줄');
+  run(`Object.assign(NADO_BIZ, { ceo: '{대표자}' })`);
   // 결제하기
   rowOf('기본 ·').querySelector('button').click(); await wait(150);
   const co = sent.find(x => x.p === '/v1/pay/checkout');

@@ -35,7 +35,12 @@ const ADMIN = require('crypto').randomBytes(32).toString('base64');
   r = await call('POST', '/v1/ai/image', { prompt: '고등학생 섹시 포즈', requestId: 'why-img-0003' }, tok);
   ok(r.j.error === 'rejected_policy' && r.j.why && r.j.why.by === 'nado' && r.j.why.reason === 'minor' && r.j.why.refund === 'not_charged' && !r.j.why.provider, '나도 정책: why { by: nado, reason: 정책 항목, refund: not_charged }');
 
+  // 필터 거절 2번 + 정책 위반 1번 = 멈춤 아님 (필터 거절은 세지 않음, 2026-12-01 "필터 거절은 빼")
   r = await call('POST', '/v1/ai/image', { prompt: '바다', requestId: 'why-img-0004' }, tok);
+  ok(r.j.error !== 'suspended', '공급사 필터 거절은 멈춤 횟수에 세지 않음 (필터 2번 + 정책 1번 → 멈추지 않음)');
+  await call('POST', '/v1/ai/image', { prompt: '고등학생 섹시 2', requestId: 'why-img-0005' }, tok);
+  await call('POST', '/v1/ai/image', { prompt: '고등학생 섹시 3', requestId: 'why-img-0006' }, tok);
+  r = await call('POST', '/v1/ai/image', { prompt: '바다', requestId: 'why-img-0007' }, tok);
   ok(r.j.error === 'suspended' && r.j.why && r.j.why.by === 'nado' && r.j.why.reason === 'too_many_rejects', '하루 거절이 쌓여 멈춤: why { by: nado, reason: too_many_rejects }');
 
   ok((await call('GET', '/v1/admin/rejects?email=u@x.com', null, tok)).status === 403, '관리자 키 없으면 거절 기록을 볼 수 없음');

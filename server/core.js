@@ -162,8 +162,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     return id;
   };
   // 정책: 등급(rating)은 기록·검수용이고 생성 상한은 늘 15세 수준. 걸리면 예약(hold) 전에 거절 → 크레딧 안 빠짐
-  // 관리자가 풀어 준(cleared) 거절은 세지 않는다
-  const recentOf = email => store.policyLogOf(email).filter(r => r.at > now() - POLICY.window && !r.cleared);
+  // 멈춤 횟수는 나도 정책 위반만 센다 (2026-12-01 대표 결정 "필터 거절은 빼": 공급사 안전 필터·Claude 거절(provider_filter)은 기록만, 크레딧은 어차피 돌려줌)
+  // 관리자가 풀어 준(cleared) 거절도 세지 않는다
+  const recentOf = email => store.policyLogOf(email).filter(r => r.at > now() - POLICY.window && !r.cleared && r.reason !== 'provider_filter');
   const recentRejects = email => recentOf(email).length;
   // 멈춤이 풀리는 때: 최근 거절이 한도 아래로 내려가는 시각
   const suspendedUntil = email => { const a = recentOf(email).map(r => r.at).sort((x, y) => x - y); return a.length >= POLICY.dailyLimit ? a[a.length - POLICY.dailyLimit] + POLICY.window : 0; };
@@ -232,7 +233,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     catch (e) {
       store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: hold, task, ref });
       const prov = providerOf(task), why = e.code === 'refused' ? { by: prov === 'anthropic' ? 'claude' : 'provider', provider: prov, reason: e.reason || (prov === 'anthropic' ? 'REFUSAL' : 'SAFETY_FILTER'), refund: 'refunded' } : null;
-      if (why && ctx) reject(u, ctx, 'provider_filter', why); // 공급사 안전 필터(예: IMAGE_SAFETY)·Claude 거절도 거절 횟수에 센다
+      if (why && ctx) reject(u, ctx, 'provider_filter', why); // 공급사 안전 필터(예: IMAGE_SAFETY)·Claude 거절은 기록만 (멈춤 횟수에는 세지 않음)
       // 공급사 잔액 바닥: 사용자에게는 '점검 중'(환불됨), 관리자에게는 바로 알림
       if (e.code === 'no_funds') { if (funds) funds.outOfFunds(providerOf(task)); else alert({ at: now(), task, reason: 'out_of_funds' }); fail('maintenance'); }
       if (why) console.warn('[거절]', task, why.by, why.reason);

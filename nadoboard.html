@@ -480,6 +480,19 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .cloudw-acts button{white-space:nowrap}
 #cloudw-body .cloudw-on{display:flex;align-items:center;gap:6px;min-height:36px}
 .cloudw-hist{border-left:3px solid var(--accent);padding-left:10px}
+.cloudw-foot{margin-top:10px}
+.cloudw-folder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--soft)}
+.cloudw-folder>.cloudw-tog{font-weight:600;text-align:left;background:none;border:none;color:var(--ink);padding:4px 2px;cursor:pointer}
+.cloudw-folder .issue{flex:1 1 200px;font-size:12px;opacity:.8;white-space:pre-line}
+.cloudw-files{margin:0 0 8px 18px;border-left:2px solid var(--soft);padding-left:8px}
+.cloudw-file{display:flex;align-items:center;gap:8px;min-height:28px;font-size:13px}
+.cloudw-th{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cloudw-th img{max-width:36px;max-height:36px;border-radius:3px;object-fit:cover}
+.cloudw-fn{flex:1 1 140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloudw-st{flex:none;font-size:12px}
+.cloudw-when{flex:none;font-size:11px;opacity:.7}
+.cloudw-sub{background:none;border:none;color:var(--ink);padding:4px 0;cursor:pointer;font-size:13px}
+.cloudw-legend{font-size:11px;opacity:.7;margin:2px 0 6px}
 .cloud-st[data-state=conflict],.cloud-st[data-state=error],.cloud-st[data-state=offline]{color:var(--danger)}
 .cloud-st[data-state=up]{color:var(--accent)}
 #cloud-dlg{width:min(860px,96vw)}
@@ -1152,7 +1165,7 @@ body.narrow header.bar .dd hr{display:none}
   }
 
   // 작품 하나 맞추기. lazy(path)가 참이면 그 파일은 지금 받지 않고 나중에 fetchFile로 (태블릿: 그림 원본은 열 때)
-  // 결과: { rev, pushed, pulled, removed, conflicts:[{ path, savedAs? , kept? }], waiting:[나중에 받을 경로] }
+  // 결과: { rev, pushed, pulled, removed, conflicts:[{ path, savedAs? , kept? }], waiting:[나중에 받을 경로], pushedPaths, pulledPaths, removedPaths }
   // 올릴 경로 고르기: 보통 파일 전부 + 마스터 백업은 최근 keep개만 (화 파일 백업·오래된 백업은 올리지 않음)
   // 마스터 엔진(ndc-master.js, window.NadoMaster)이 있으면 그 listBackups 순서를, 없으면 이름 순서(시각이 앞에 있어 새것이 뒤)를 쓴다
   function pickPaths(paths, keep = MASTER_BACKUPS_KEEP) {
@@ -1199,12 +1212,12 @@ body.narrow header.bar .dd hr{display:none}
       ({ files, rev } = r); conflicts = r.conflicts || []; pushed = changes.length;
     } else {
       const m = await client.manifest(workId, st.rev);
-      if (m.same) return { rev: st.rev, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: Object.keys(st.remote) };
+      if (m.same) return { rev: st.rev, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: Object.keys(st.remote), pushedPaths: [], pulledPaths: [], removedPaths: [] };
       ({ files, rev } = m);
     }
     // ② 서버 모습대로 받기 (바꾸기 전에 backup)
     let pulled = 0;
-    const remote = {};
+    const remote = {}, pulledPaths = [];
     for (const [p, f] of Object.entries(files)) {
       if (!safePath(p) || local[p] === f.h) continue;
       if (!(p in local) && lazy(p)) { remote[p] = true; continue; }
@@ -1212,7 +1225,7 @@ body.narrow header.bar .dd hr{display:none}
       const b = await client.file(workId, f.h);
       if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 맞춰 주세요.');
       if (p in local && folder.backup && !MASTER_BACKUP.test(p)) await folder.backup(p); // 백업 파일은 바뀌지 않으므로 다시 백업하지 않음
-      await folder.write(p, b); pulled++;
+      await folder.write(p, b); pulled++; pulledPaths.push(p);
     }
     // 지난번에 맞춘 파일이 서버에서 사라졌으면 지운다 (백업 후). 마스터 백업은 클라우드에서 빠져도 기기에는 남긴다 (솎아 내기는 마스터 엔진 몫)
     // 지우지 못했거나(어댑터가 못 지움) 일부러 남긴 파일은 "맞춘 모습"에 넣어 둔다 → 다음 맞추기 때 새 파일로 다시 올라가 되살아나지 않게
@@ -1225,7 +1238,8 @@ body.narrow header.bar .dd hr{display:none}
     if (gone.length) { const still = new Set(await folder.list()); for (const p of gone) if (still.has(p)) kept[p] = local[p]; }
     const removed = gone.filter(p => !(p in kept)).length;
     await folder.saveState({ work: workId, rev, files: { ...kept, ...Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.h])) }, remote });
-    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote), keptLocal: Object.keys(kept).filter(p => !MASTER_BACKUP.test(p)) };
+    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote), keptLocal: Object.keys(kept).filter(p => !MASTER_BACKUP.test(p)),
+      pushedPaths: changes.map(c => c.path), pulledPaths, removedPaths: gone.filter(p => !(p in kept)) };
   }
 
   // 나중에 받기로 한 파일 하나 받기 (컷을 열 때)
@@ -1429,7 +1443,7 @@ body.narrow header.bar .dd hr{display:none}
 </dialog>
 <dialog id="cloudw-dlg" aria-labelledby="cloudw-h"><h3 id="cloudw-h" tabindex="-1" data-i18n="cloudw.h"></h3>
   <p id="cloudw-usage" class="syn-sub"></p><div id="cloudw-body"></div><p id="cloudw-msg" class="ai-status" role="status" aria-live="polite"></p>
-  <div class="syn-actions"><span id="cloudw-left"></span><span style="flex:1"></span><button id="cloudw-close" type="button" class="primary" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
+  <div class="syn-actions cloudw-foot"><button id="cloudw-sync" type="button" class="primary" data-i18n="btn.cloudwSync" data-tip-key="tip.cloudwSync" hidden></button><span style="flex:1"></span><button id="cloudw-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
 <dialog id="cloud-dlg"><h3 data-i18n="cloud.conflictH"></h3><p class="syn-sub" data-i18n="cloud.conflictDesc"></p><div id="cloud-conf"></div>
   <div id="cloud-cmp" class="cloud-cmp" hidden><div><b id="cloud-a-h"></b><pre id="cloud-a"></pre></div><div><b id="cloud-b-h"></b><pre id="cloud-b"></pre></div></div>
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
@@ -2128,7 +2142,7 @@ const I18N = {
     'cloudw.trashH': '휴지통', 'cloudw.trashed': '휴지통에 넣은 때 {when} (30일 뒤 지워져요)', 'btn.cloudUndel': '되살리기', 'tip.cloudUndel': '되살리기\n휴지통의 이 작품을 클라우드 작품 목록으로 되돌려요.', 'cloudw.undeleted': '「{name}」을 되살렸어요',
     'cloudw.delAsk': '「{name}」을 클라우드 휴지통으로 옮길까요? 내 컴퓨터의 파일은 그대로예요.', 'cloudw.deleted': '「{name}」을 휴지통으로 옮겼어요', 'cloudw.devH': '내 기기',
     'cloudw.pickAsk': '「{name}」을 받을 폴더를 골라 주세요. 새 빈 폴더를 만들어 고르면 좋아요.', 'cloudw.relinkAsk': '「{folder}」 폴더는 다른 클라우드 작품과 이어져 있어요. 「{name}」으로 바꿔 이을까요?',
-    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'prob.cloudGet': '「{name}」을 받지 못했어요',
+    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'cloud.staleAuto': '「{names}」이(가) 다른 기기에서 바뀌어서 자동 저장을 멈췄어요. 저장(Ctrl+S)을 누르면 어느 쪽을 남길지 골라요', 'cloud.upToDate': '이미 클라우드와 맞춰져 있어요', 'cloud.upToDateAt': '이미 클라우드와 맞춰져 있어요 · 마지막으로 올린 때 {when}', 'cloudw.step.save': '저장하는 중…', 'cloudw.step.up': '올리는 중… {path}', 'cloudw.step.down': '받는 중… {path}', 'cloudw.fst.up': '↑ 올리는 중', 'cloudw.fst.down': '↓ 받는 중', 'cloudw.fst.save': '저장하는 중', 'cloudw.fst.ok': '✓ 맞춰짐', 'cloudw.fst.cloud': '☁ 클라우드', 'cloudw.fst.local': '● 아직 안 올라감', 'cloudw.fst.lazy': '☁ 열 때 받기', 'cloudw.fst.pending': '↓ 받을 차례', 'cloudw.fst.conflict': '⚠ 충돌', 'cloudw.dirty': '● 저장 안 한 고침이 있어요. 몇 초 뒤 저절로 저장하고 올려요', 'cloudw.assets': '📁 assets (그림·영상 {n}개)', 'cloudw.legend': '✓ 맞춰짐 · ↑ 올리는 중 · ↓ 받을 차례 · ● 아직 안 올라감 · ☁ 클라우드에만 · ⚠ 충돌', 'cloudw.filesFail': '파일 목록을 불러오지 못했어요', 'cloudw.loading': '파일 목록을 불러오는 중…', 'cloudw.filesNone': '아직 파일이 없어요', 'tip.cloudFolder': '작품 폴더 펼치기·접기\n누르면 이 작품의 클라우드 파일 목록을 펼치거나 접어요. 파일마다 맞춰졌는지, 언제 어느 기기에서 바뀌었는지 보여요.', 'tip.cloudAssets': '그림 폴더 펼치기·접기\n이 작품의 그림·영상 파일을 펼치거나 접어요. 이 기기에 있는 그림은 작은 미리보기로 보여요.', 'btn.cloudwSync': '☁ 동기화', 'tip.cloudwSync': '동기화 (저장 → 올리기 → 받기)\n저장 안 한 고침을 먼저 저장하고, 바뀐 파일을 클라우드에 올리고, 다른 기기에서 바뀐 파일을 받아요. 진행 상황은 위 파일 목록에 보여요.', 'prob.cloudGet': '「{name}」을 받지 못했어요',
     'prop.h': '속성', 'tip.prevT.view': '미리보기\n고른 컷이나 이 화 전체를 웹툰처럼 보고, 누른 그림을 크게 봐요.', 'tip.prevT.prop': '속성\n고른 것(컷·캐릭터·그림)의 빠른 설정 버튼과 AI에 줄 피드백 칸이에요.',
     'tip.prev.max': '최대화\n오른쪽 창을 가운데까지 넓혀 전체로 봐요. 다시 누르거나 Esc로 돌아와요.', 'tip.imgZoom': '크게 보기\n누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요.',
     'btn.viewFull': '⛶ 전체 보기', 'tip.viewFull': '전체 보기\n화면 가득 봐요. 휠·＋－로 확대, 끌어서 이동, ←→로 넘기기, Esc로 닫기.', 'btn.prevBack': '↩ 미리보기로', 'tip.prevBack': '미리보기로\n크게 보기를 닫고 컷 미리보기로 돌아가요.',
@@ -2689,7 +2703,7 @@ const I18N = {
     'cloudw.trashH': 'Trash', 'cloudw.trashed': 'Moved to trash {when} (deleted after 30 days)', 'btn.cloudUndel': 'Restore', 'tip.cloudUndel': 'Restore\nBrings this work back from the trash to your cloud works.', 'cloudw.undeleted': 'Restored "{name}"',
     'cloudw.delAsk': 'Move "{name}" to the cloud trash? Files on your computer stay as they are.', 'cloudw.deleted': 'Moved "{name}" to the trash', 'cloudw.devH': 'My devices',
     'cloudw.pickAsk': 'Pick the folder to get "{name}" into. A new empty folder works best.', 'cloudw.relinkAsk': 'The folder "{folder}" is linked to another cloud work. Link it to "{name}" instead?',
-    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'btn.cloudGetDev': 'Get on this device', 'tip.cloudGetDev': 'Get on this device\nDownloads this work to this device (Documents/NadoBoard) and opens it. Text first; images are fetched when you open a cut. After that it syncs whenever you save.', 'cloudw.noCurDev': 'No work is open. Press [Get on this device] below, or pick a work to open.', 'cloudw.devShow': 'Show devices', 'cloudw.existsAsk': 'A folder named "{name}" already exists and may be a different work. Get it into this folder? (Files with the same name are both kept)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'prob.cloudGet': 'Could not get "{name}"',
+    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'btn.cloudGetDev': 'Get on this device', 'tip.cloudGetDev': 'Get on this device\nDownloads this work to this device (Documents/NadoBoard) and opens it. Text first; images are fetched when you open a cut. After that it syncs whenever you save.', 'cloudw.noCurDev': 'No work is open. Press [Get on this device] below, or pick a work to open.', 'cloudw.devShow': 'Show devices', 'cloudw.existsAsk': 'A folder named "{name}" already exists and may be a different work. Get it into this folder? (Files with the same name are both kept)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'cloud.staleAuto': '"{names}" changed on another device, so auto-save stopped. Press Save (Ctrl+S) to choose which to keep', 'cloud.upToDate': 'Already in sync with the cloud', 'cloud.upToDateAt': 'Already in sync with the cloud · last uploaded {when}', 'cloudw.step.save': 'Saving…', 'cloudw.step.up': 'Uploading… {path}', 'cloudw.step.down': 'Downloading… {path}', 'cloudw.fst.up': '↑ Uploading', 'cloudw.fst.down': '↓ Downloading', 'cloudw.fst.save': 'Saving', 'cloudw.fst.ok': '✓ In sync', 'cloudw.fst.cloud': '☁ Cloud', 'cloudw.fst.local': '● Not uploaded yet', 'cloudw.fst.lazy': '☁ Gets when opened', 'cloudw.fst.pending': '↓ To download', 'cloudw.fst.conflict': '⚠ Conflict', 'cloudw.dirty': '● You have unsaved edits. They are saved and uploaded automatically in a few seconds', 'cloudw.assets': '📁 assets (images and videos {n})', 'cloudw.legend': '✓ In sync · ↑ Uploading · ↓ To download · ● Not uploaded yet · ☁ Cloud only · ⚠ Conflict', 'cloudw.filesFail': 'Could not load the file list', 'cloudw.loading': 'Loading the file list…', 'cloudw.filesNone': 'No files yet', 'tip.cloudFolder': 'Expand or collapse the work folder\nShows or hides this work\'s cloud files. Each file shows whether it is in sync, and when and on which device it changed.', 'tip.cloudAssets': 'Expand or collapse the image folder\nShows or hides this work\'s image and video files. Images on this device appear as small previews.', 'btn.cloudwSync': '☁ Sync', 'tip.cloudwSync': 'Sync (save → upload → download)\nSaves unsaved edits first, uploads changed files to the cloud, and downloads files changed on other devices. Progress shows in the file list above.', 'prob.cloudGet': 'Could not get "{name}"',
     'prop.h': 'Properties', 'tip.prevT.view': 'Preview\nSee the chosen cut or the whole episode like a webtoon, and see a clicked picture large.', 'tip.prevT.prop': 'Properties\nQuick setting buttons for the chosen item (cut, character or picture) and a feedback box for the AI.',
     'tip.prev.max': 'Maximize\nWidens the right pane over the middle. Press again or Esc to go back.', 'tip.imgZoom': 'View large\nClick to see it large in the right pane; double-click for full screen.',
     'btn.viewFull': '⛶ Full screen', 'tip.viewFull': 'Full screen\nFills the screen. Wheel or +/- to zoom, drag to move, ←→ to flip, Esc to close.', 'btn.prevBack': '↩ Back to preview', 'tip.prevBack': 'Back to preview\nCloses the large view and returns to the cut preview.',
@@ -3253,6 +3267,26 @@ function withExt(n) { return n.replace(FILE_RE, '').trim() + '.ndc'; }
 function suggestName() { const w = W(), no = NadoMaster.freeFileNo(folderFiles, +doc.episode || 1); return safeFile(`${doc.title || w.untitled}_${w.epFile(no)}`) + '.ndc'; }
 async function writeText(name, text) { const wr = await (await dir.getFileHandle(name, { create: true })).createWritable(); await wr.write(text); await wr.close(); }
 
+// 아직 폴더에 없는 그림(새로 넣거나 AI가 만든 것)을 assets/에 쓴다
+async function writePendingImgs() {
+  planPaths();
+  const pending = allImgs().filter(([i]) => !i.saved && i.blob);
+  if (!pending.length) return 0;
+  const assets = await dir.getDirectoryHandle('assets', { create: true });
+  for (const [img] of pending) {
+    let fn = img.path.slice('assets/'.length);
+    while (await exists(assets, fn)) fn = fn.replace(/(_(\d+))?(\.\w+)$/, (_, a, k, ext) => `_${(+k || 1) + 1}${ext}`);
+    const wr = await (await assets.getFileHandle(fn, { create: true })).createWritable();
+    await wr.write(img.blob); await wr.close();
+    img.path = 'assets/' + fn; img.saved = true; img.file = img.blob; img.blob = null;
+  }
+  return pending.length;
+}
+// AI가 만든 그림·영상(크레딧을 쓴 결과물)은 만들자마자 작품 폴더에 쓴다. 저장을 잊거나 앱이 꺼져도 남게
+async function keepNewImgs() {
+  if (!canFolder() || !dir) return;
+  try { await writePendingImgs(); } catch (e) { console.warn('[그림 바로 저장 실패]', e); }
+}
 /* 기준(base): 연 때·저장한 때 디스크의 글(disk)과 그때 메모리를 쓴 글(mem). 파일 셋: 이 화(ep)·작품설정(set)·마스터(out)
   - 고친 것(edited): 지금 메모리 ≠ base.mem  → dirty 가 켜져 있어도 실제로 고친 게 없을 수 있다
   - 바뀐 것(diskChanged): 지금 디스크 ≠ base.disk → 다른 기기에서 받았거나 바깥에서 바뀜 */
@@ -3294,9 +3328,13 @@ async function saveClash(names) {
       .then(v => res(null));
   });
 }
-async function save(as) {
-  if (!canFolder()) return saveZip(as);
-  await askStyle();
+// quiet: 자동 저장(클라우드가 켜져 있을 때 고치고 몇 초 뒤) — 스타일 창·알림 없이, 다른 기기에서 바뀐 파일이 있으면 저장하지 않고 알린다
+let saving = false;
+async function save(as, { quiet = false } = {}) {
+  if (!canFolder()) return quiet ? undefined : saveZip(as);
+  if (quiet && (saving || !dir || !fileName)) return;
+  if (!quiet) await askStyle();
+  saving = true;
   try {
     if (!dir) { toast(t('toast.pickFolder')); dir = await pickDir(); }
     let name = fileName;
@@ -3306,35 +3344,39 @@ async function save(as) {
       name = withExt(safeFile(n.replace(FILE_RE, '')));
       if (name !== fileName && await exists(dir, name) && !(await ask(t('confirm.overwrite', { name })))) return;
     }
-    // 연 뒤에 다른 기기·바깥에서 바뀐 파일을 옛 판으로 덮지 않게
-    const pick = await saveClash([name, settingFile, outlineFile].filter(Boolean));
-    if (pick === null) return;
-    if (pick === 'theirs') { dirty = false; await openDirHandle(dir, fileName); return; }
-    planPaths();
-    const pending = allImgs().filter(([i]) => !i.saved && i.blob);
-    if (pending.length) {
-      const assets = await dir.getDirectoryHandle('assets', { create: true });
-      for (const [img] of pending) {
-        let fn = img.path.slice('assets/'.length);
-        while (await exists(assets, fn)) fn = fn.replace(/(_(\d+))?(\.\w+)$/, (_, a, k, ext) => `_${(+k || 1) + 1}${ext}`);
-        const wr = await (await assets.getFileHandle(fn, { create: true })).createWritable();
-        await wr.write(img.blob); await wr.close();
-        img.path = 'assets/' + fn; img.saved = true; img.file = img.blob; img.blob = null;
-      }
+    // 연 뒤에 다른 기기·바깥에서 바뀐 파일을 옛 판으로 덮지 않게 (자동 저장은 묻지 않고 멈춘다)
+    if (quiet) {
+      const now = await diskNow(), names = [name, settingFile, outlineFile].filter(Boolean);
+      const list = BASE_KEYS.filter(k => names.includes(base.files[k]) && diskChanged(now, k));
+      if (list.length) { if (!cloud.staleWarned) { cloud.staleWarned = true; toast(t('cloud.staleAuto', { names: list.map(baseName).join(', ') })); } return; }
+    } else {
+      const pick = await saveClash([name, settingFile, outlineFile].filter(Boolean));
+      if (pick === null) return;
+      if (pick === 'theirs') { dirty = false; await openDirHandle(dir, fileName); return; }
     }
+    cloud.staleWarned = false;
+    await writePendingImgs();
     if (settingHasContent() || settingFile) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; }
     if (outlineText.trim() || outlineFile) await saveMaster();
-    await backupBeforeWrite(name, serialize());
-    await writeText(name, serialize());
+    const text = serialize();
+    await backupBeforeWrite(name, text);
+    await writeText(name, text);
     if (!folderFiles.includes(name)) folderFiles.push(name);
     fileName = name; dirty = false; updateTitle(); refreshText();
     await markBase();
-    toast(t('toast.saved', { path: `${dir.name}/${name}` }));
+    if (!quiet) toast(t('toast.saved', { path: `${dir.name}/${name}` }));
     scheduleCloud(); // 클라우드: 저장을 몇 초 모아서 맞춘다
   } catch (e) {
     if (e.name === 'AbortError') return;
     console.error(e); toast(t('toast.saveFail', { msg: e.message }));
-  }
+  } finally { saving = false; }
+}
+// 클라우드가 켜져 있으면 고치고 3초 동안 손을 멈출 때 저절로 저장 (저장해야 올라간다는 것을 몰라도 되게)
+let autoSaveT = 0;
+const autoSaveOn = () => canFolder() && !!dir && !!fileName && canCloud() && cloudOn() && !!nado.token;
+function scheduleAutoSave(ms = 3000) {
+  clearTimeout(autoSaveT);
+  if (autoSaveOn()) autoSaveT = setTimeout(() => { if (dirty && !cloud.busy) save(false, { quiet: true }); else if (dirty) scheduleAutoSave(ms); }, ms);
 }
 // zip 라이브러리는 zip이 필요할 때만 불러온다 (cdnjs, 버전 고정)
 let zipLibP = null;
@@ -3473,7 +3515,7 @@ async function openDirHandle(d, want) {
       if (!name) return;
       nd = parseNdc(await (await getFile(d, name)).text());
     }
-    dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names];
+    dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; clearTimeout(autoSaveT);
     doc = nd || { ...newDoc(), title: setTitle };
     fileName = name; dirty = false;
     await loadImages(); await fixNdxViews(); render();
@@ -3685,6 +3727,7 @@ async function makeCharImage(ch, status, b) {
     ch.sheets = ch.sheets || [];
     ch.sheets.push({ img: imgFromBlob(blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/png' })), role: '', note: t('charImg.note'), gen: { prompt } });
     aiRecord('image', Date.now() - t0); pr.done();
+    await keepNewImgs(); // 크레딧을 쓴 그림은 바로 폴더에
     renderSetting(); touch(); toast(t('charImg.done', { name: ch.name || t('noname') }));
   } catch (e) {
     pr.fail();
@@ -4689,6 +4732,7 @@ async function regenImage(ref, fix) {
   try {
     const img = await nadoImage(prompt, refs);
     ref.arr.push({ img, role: '', note: t(fix ? 'regen.noteFix' : 'regen.note'), gen: { prompt: base } });
+    await keepNewImgs(); // 크레딧을 쓴 그림은 바로 폴더에
     pr.done(); touch(); toast(t('regen.done'));
     if (ref.kind === 'char') { renderSetting(); renderSynChars(); } else { ref.cut.open = true; render(); }
     prevFocus = { items: ref.arr.filter(x => x.img?.src && !isVideo(x.img)).map((x, k) => ({ img: { src: x.img.src }, cap: x.role || x.note || '', ref: { ...ref, j: ref.arr.indexOf(x) } })), i: 0 };
@@ -6496,8 +6540,10 @@ function scheduleCloud(ms = 3000) { clearTimeout(cloud.timer); if (canCloud() &&
 async function cloudSync(manual) {
   if (!canCloud() || !cloudOn() || !nado.token || !dir) { if (manual) toast(t(!nado.token ? 'cloud.needLogin' : !dir ? 'restore.needFolder' : 'cloud.off')); return null; }
   if (cloud.busy) { cloud.again = true; return null; }
-  if (manual && dirty) { await save(false); if (dirty) return null; clearTimeout(cloud.timer); } // 이름을 묻다 그만두면 동기화도 그만
-  cloud.busy = true; setCloud('up');
+  // 동기화 = 저장 → 올리기 → 받기. 저장 안 한 고침이 있으면 먼저 저장한다 (폴더에 있어야 올라가므로)
+  // [동기화]를 누르면 저장부터. 자동 동기화는 저장하지 않는다(자동 저장이 따로 하고, 받은 판은 mergePulled 가 합침)
+  if (manual && dirty) { cloudProgress('save'); await save(false); if (dirty) { cloudProgress(''); return null; } } // 이름을 묻다 그만두거나 [받은 것 열기]면 동기화도 그만
+  cloud.busy = true; setCloud('up'); clearTimeout(cloud.timer);
   const key = folderKey(), linked = cloudScope(cloudStore()).works?.[key] || '';
   try {
     const c = cloudClient();
@@ -6510,16 +6556,20 @@ async function cloudSync(manual) {
       else wid = (await c.createWork(name, workRating())).id;
       const o = cloudStore(), sc = cloudScope(o); sc.works = { ...(sc.works || {}), [key]: wid }; cloudKeep(o);
     }
-    const r = await NadoCloud.syncWork(c, wid, folderAdapter(dir, wid), { ...cloudSyncOpts({ id: wid, name: dir.name }), onProgress: () => setCloud('up') });
+    cloudProgress('up');
+    const r = await NadoCloud.syncWork(c, wid, folderAdapter(dir, wid), { ...cloudSyncOpts({ id: wid, name: dir.name }), onProgress: p => { setCloud('up'); cloudProgress(p.step, p.path); } });
     cloud.conflicts = (r.conflicts || []).filter(x => x.savedAs);
     for (const k of (r.conflicts || []).filter(x => x.kept === 'server')) toast(t('cloud.kept', { path: k.path }));
     if (r.keptLocal?.length) toast(t('cloud.keptLocal', { n: r.keptLocal.length, list: r.keptLocal.slice(0, 3).join(', ') })); // 못 지운 파일: 다시 올라가지 않게 모듈이 맞춘 목록에 남겨 둠
     if (cloud.conflicts.length) showConflicts();
+    if (r.pushed) { const o = cloudStore(), sc = cloudScope(o); sc.lastUp = { ...(sc.lastUp || {}), [wid]: Date.now() }; cloudKeep(o); }
+    // 받은 파일을 화면에 반영: 고치던 것이 없으면 다시 열기. 고치는 중이면(동기화하는 사이 고침) 저장할 때 덮지 않고 묻는다(save의 diskChanged)
     if ((r.pulled || r.removed) && fileName) {
       if (!dirty) await openDirHandle(dir, fileName); else await mergePulled();
     }
     setCloud(cloud.conflicts.length ? 'conflict' : 'ok');
-    if (manual) toast(t('cloud.synced', { up: r.pushed, down: r.pulled }));
+    cloudProgress('');
+    if (manual) toast(cloudResult(r, wid));
     renderCloud();
     return r;
   } catch (e) {
@@ -6535,7 +6585,19 @@ async function cloudSync(manual) {
     if (manual) showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e), retry: () => cloudSync(true) }); else toast(cloudErr(e));
     if (e?.code === 'no_auth') nadoLogout(true);
     return null;
-  } finally { cloud.busy = false; if (cloud.again) { cloud.again = false; scheduleCloud(300); } }
+  } finally { cloud.busy = false; cloudProgress(''); if (cloud.again) { cloud.again = false; scheduleCloud(300); } }
+}
+// 동기화 결과 글: 바뀐 것이 없으면 "이미 맞춰져 있어요 · 마지막으로 올린 때" (올림 0 을 '안 올라감'으로 오해하지 않게)
+function cloudResult(r, wid) {
+  if (r.pushed || r.pulled || r.removed) return t('cloud.synced', { up: r.pushed, down: r.pulled });
+  const last = cloudScope(cloudStore()).lastUp?.[wid];
+  return last ? t('cloud.upToDateAt', { when: fmtWhen(last) }) : t('cloud.upToDate');
+}
+// 진행 표시: 클라우드 창이 열려 있으면 맨 아래 글과 그 파일 줄에 (저장 중 → 올리는 중 → 받는 중)
+function cloudProgress(step, path) {
+  const msg = $('#cloudw-msg'); if (!msg || !$('#cloudw-dlg')?.open) return;
+  msg.textContent = step ? t('cloudw.step.' + step, { path: path || '' }) : '';
+  if (path) for (const row of document.querySelectorAll('#cloudw-body .cloudw-file')) if (row.dataset.path === path) { const m = row.querySelector('.cloudw-st'); if (m) m.textContent = t('cloudw.fst.' + step); }
 }
 // 충돌: 서버가 둘 다 남긴다 (내 것은 그대로, 다른 기기 것은 savedAs 이름으로). [두 판 비교]
 function showConflicts() {
@@ -6570,6 +6632,7 @@ const onTablet = () => !!(window.nadoTablet || window.nadoDesktop?.tablet);
 window.nadoCloudWindow = () => openCloudWindow(); // 태블릿판 작품 고르기 창의 [☁ 클라우드]가 이 창을 연다
 async function openCloudWindow() {
   hideTip(); cloudwHist = null; $('#cloudw-msg').textContent = '';
+  { const w = dir && cloudScope(cloudStore()).works?.[folderKey()]; if (w) cloudwOpen.add(w); }
   const dlg = $('#cloudw-dlg');
   if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
   try { $('#cloudw-h').focus(); } catch { } hideTip();
@@ -6580,7 +6643,7 @@ async function renderCloudWindow(fetchInfo) {
   const body = $('#cloudw-body'), say = m => { $('#cloudw-msg').textContent = m || ''; };
   const sec = (title, ...kids) => el('section', { class: 'cloudw-sec' }, el('h4', {}, title), ...kids.filter(Boolean));
   const row = (text, ...bs) => el('div', { class: 'issue-row cloudw-row' }, el('div', { class: 'issue' }, text), el('div', { class: 'cloudw-acts' }, ...bs.filter(Boolean)));
-  $('#cloudw-usage').textContent = ''; $('#cloudw-left').replaceChildren();
+  $('#cloudw-usage').textContent = '';
   if (!canCloud()) { body.replaceChildren(el('p', {}, t('cloudw.cant'))); return; }
   if (!nado.token) {
     body.replaceChildren(el('p', {}, t('cloudw.needLogin')), el('div', { class: 'syn-actions' },
@@ -6594,19 +6657,24 @@ async function renderCloudWindow(fetchInfo) {
   const ov = cloud.usage || {}, works = ov.works || [], trash = ov.trash || [];
   if (cloud.usage) $('#cloudw-usage').textContent = t('cloud.usage', { used: cloudSize(ov.used), quota: cloudSize(ov.quota), n: works.length });
   const sc = cloudScope(cloudStore()), curWid = dir ? sc.works?.[folderKey()] : '';
-  // 지금 연 작품
-  // [지금 동기화]는 창의 왼쪽 아래 (대표님 2026-12-01), 말풍선은 위로 떠서 버튼을 가리지 않음
-  if (dir) $('#cloudw-left').replaceChildren(btn(t('btn.cloudSync'), t('tip.cloudSync'), async () => {
+  if (fetchInfo) cloudwMan = {}; // 동기화 뒤에는 파일 목록을 새로
+  // 창 아래 왼쪽 [☁ 동기화] (저장 → 올리기 → 받기)
+  const syncB = $('#cloudw-sync');
+  syncB.hidden = !dir;
+  syncB.onclick = async () => {
     if (!cloudOn()) { const o = cloudStore(); o.on = true; cloudKeep(o); renderCloud(); }
-    const r = await cloudSync(true); if (r) say(t('cloud.synced', { up: r.pushed, down: r.pulled })); renderCloudWindow(true);
-  }, 'primary cloudw-sync'));
+    if (curWid) cloudwOpen.add(curWid);
+    const r = await cloudSync(true); await renderCloudWindow(true); if (r) say(cloudResult(r, cloudScope(cloudStore()).works?.[folderKey()]));
+  };
+  // 지금 연 작품
+  const curSt = !cloudOn() ? t('cloud.isOff') : !curWid ? t('cloudw.curNew') : dirty ? t('cloudw.dirty') : t('cloud.st.' + cloud.status);
   const cur = !dir ? el('p', { class: 'issue-note' }, t(onTablet() ? 'cloudw.noCurDev' : 'cloudw.noCur'))
-    : row(`${t('cloudw.cur', { name: dir.name })}\n${!cloudOn() ? t('cloud.isOff') : curWid ? t('cloud.st.' + cloud.status) : t('cloudw.curNew')}`,
+    : row(`${t('cloudw.cur', { name: dir.name })}\n${curSt}`,
       cloud.conflicts.length ? btn(t('btn.cloudConf'), t('tip.cloudConf'), () => showConflicts(), 'small') : null);
-  // 작품 목록
+  // 작품 목록 = 폴더 (펼치면 파일 목록, 지금 연 작품은 처음부터 펼침)
   const seenName = {};
-  const list = works.length ? works.map(w => row(
-    `${w.name}${(seenName[w.name] = (seenName[w.name] || 0) + 1) > 1 ? ` (${seenName[w.name]})` : ''}${w.rating === '19' ? ' · 19' : ''}${w.id === curWid ? ' · ' + t('cloudw.here') : ''}\n${t('cloudw.meta', { size: fmtSize(w.size), when: fmtWhen(w.updatedAt) })}`,
+  const list = works.length ? works.map(w => cloudwFolder(w,
+    `${(seenName[w.name] = (seenName[w.name] || 0) + 1) > 1 ? ` (${seenName[w.name]})` : ''}${w.rating === '19' ? ' · 19' : ''}${w.id === curWid ? ' · ' + t('cloudw.here') : ''}`,
     w.id === curWid ? null : btn(t(onTablet() ? 'btn.cloudGetDev' : 'btn.cloudGet'), t(onTablet() ? 'tip.cloudGetDev' : 'tip.cloudGet'), () => cloudReceive(w), 'small primary'),
     btn(t('btn.cloudHist'), t('tip.cloudHist'), () => cloudHistory(w), 'small'),
     btn(t('btn.cloudDel'), t('tip.cloudDel'), async () => {
@@ -6634,6 +6702,47 @@ async function renderCloudWindow(fetchInfo) {
     sec(t('cloudw.worksH'), ...list),
     hist, tr,
     sec(t('cloudw.devH'), el('div', { class: 'syn-actions' }, btn(t('cloudw.devShow'), t('tip.cloudDevs'), () => cloudDevices(devs), 'small')), devs)].filter(Boolean));
+}
+// 작품 폴더 한 줄 + (펼쳤으면) 파일 목록
+let cloudwOpen = new Set(), cloudwMan = {};
+function cloudwFolder(w, extra, ...bs) {
+  const open = cloudwOpen.has(w.id);
+  const tog = btn(`${open ? '▾' : '▸'} 📁 ${w.name}${extra}`, t('tip.cloudFolder'), () => { if (cloudwOpen.has(w.id)) cloudwOpen.delete(w.id); else cloudwOpen.add(w.id); renderCloudWindow(false); }, 'cloudw-tog');
+  tog.setAttribute('aria-expanded', String(open));
+  const head = el('div', { class: 'cloudw-folder' }, tog, el('div', { class: 'issue' }, t('cloudw.meta', { size: fmtSize(w.size), when: fmtWhen(w.updatedAt) })), el('div', { class: 'cloudw-acts' }, ...bs.filter(Boolean)));
+  if (!open) return head;
+  const box = el('div', { class: 'cloudw-files' }, el('p', { class: 'issue-note' }, t('cloudw.loading')));
+  cloudwFiles(w, box);
+  return el('div', {}, head, box);
+}
+async function cloudwFiles(w, box) {
+  let m = cloudwMan[w.id];
+  if (!m || m.rev !== w.rev) {
+    try { m = cloudwMan[w.id] = await cloudClient().manifest(w.id); }
+    catch { box.replaceChildren(el('p', { class: 'issue-note' }, t('cloudw.filesFail'))); return; }
+  }
+  const sc = cloudScope(cloudStore()), here = !!dir && sc.works?.[folderKey()] === w.id, st = (here && sc.state?.[w.id]) || { files: {}, remote: {} };
+  const files = m.files || {};
+  let local = [];
+  if (here) { try { local = (await folderAdapter(dir, w.id).list()).filter(p => NadoCloud.safePath(p) && !p.startsWith('.nado-backup/')); } catch { } }
+  const paths = [...new Set([...Object.keys(files), ...local])].filter(p => !p.startsWith('.nado-backup/')).sort((a, b) => a.localeCompare(b));
+  const stOf = p => / \(충돌 /.test(p) ? 'conflict' : !here ? 'cloud' : !files[p] ? 'local' : st.remote?.[p] ? 'lazy' : st.files?.[p] === files[p].h ? 'ok' : 'pending';
+  let thumbs = 0;
+  const fileRow = p => {
+    const f = files[p], img = /\.(png|jpe?g|webp|gif)$/i.test(p), vid = /\.(mp4|webm)$/i.test(p);
+    const th = el('span', { class: 'cloudw-th' }, img ? '🖼' : vid ? '🎞' : '📄');
+    if (img && here && local.includes(p) && thumbs++ < 60) (async () => { try { const { h, name } = await handleAt(dir, p); const u = URL.createObjectURL(await (await h.getFileHandle(name)).getFile()); th.replaceChildren(el('img', { src: u, alt: '' })); } catch { } })();
+    return el('div', { class: 'cloudw-file', 'data-path': p }, th, el('span', { class: 'cloudw-fn' }, p.replace(/^assets\//, '')),
+      el('span', { class: 'cloudw-st' }, t('cloudw.fst.' + stOf(p))), el('span', { class: 'cloudw-when' }, f ? `${fmtWhen(f.m || f.t)}${f.d ? ' · ' + f.d : ''}` : ''));
+  };
+  const top = paths.filter(p => !p.startsWith('assets/')), assets = paths.filter(p => p.startsWith('assets/'));
+  const akey = w.id + ':assets', aopen = !cloudwOpen.has(akey + ':closed');
+  const sub = assets.length ? btn(`${aopen ? '▾' : '▸'} ${t('cloudw.assets', { n: assets.length })}`, t('tip.cloudAssets'), () => { if (aopen) cloudwOpen.add(akey + ':closed'); else cloudwOpen.delete(akey + ':closed'); renderCloudWindow(false); }, 'cloudw-sub') : null;
+  if (sub) sub.setAttribute('aria-expanded', String(aopen));
+  box.replaceChildren(...[
+    el('p', { class: 'cloudw-legend' }, t('cloudw.legend')),
+    ...(paths.length ? top.map(fileRow) : [el('p', { class: 'issue-note' }, t('cloudw.filesNone'))]),
+    sub, ...(aopen ? [el('div', { class: 'cloudw-files' }, ...assets.map(fileRow))] : [])].filter(Boolean));
 }
 async function cloudHistory(w) {
   try { const { items = [] } = await cloudClient().history(w.id); cloudwHist = { w, items }; }
@@ -6970,6 +7079,7 @@ async function makeVideo(cut, si, ci, status, b, noAsk) {
     const vid = imgFromBlob(blob.type.startsWith('video/') ? blob : new Blob([blob], { type: 'video/mp4' }));
     cut.results.push({ img: vid, role: t('video.role'), note: '' });
     aiRecord('video', Date.now() - t0); pr?.done();
+    await keepNewImgs(); // 크레딧을 쓴 영상은 바로 폴더에
     say(t('video.done')); cut.open = true; render(); touch();
     toast(t('video.done'));
     return true;
@@ -7081,6 +7191,7 @@ async function makeCutImage(cut, si, ci, status, b) {
     pr.queue(false); pr.restart(aiEst('image'));
     say(t('charImg.making'));
     cut.results.push({ img: await nadoImage(prompt), role: '', note: t('charImg.note'), gen: { prompt } });
+    await keepNewImgs();
     pr.done();
     cut.open = true; render(); touch(); toast(t('gen.done', { n: 1 }));
   } catch (e) {
@@ -7113,7 +7224,7 @@ async function genAll(b) {
     for (const [c, si, ci] of list) {
       pr.restart((c.prompt.trim() || !sampleFn ? 0 : aiEst('claude:cut-prompt')) + aiEst('image')); pr.step(done, list.length);
       toast(t('gen.progress', { i: done + 1, n: list.length, id: cutId(si, ci) }));
-      const gp = await ensureCutPrompt(c); c.results.push({ img: await nadoImage(gp), role: '', note: t('charImg.note'), gen: { prompt: gp } });
+      const gp = await ensureCutPrompt(c); c.results.push({ img: await nadoImage(gp), role: '', note: t('charImg.note'), gen: { prompt: gp } }); await keepNewImgs();
       c.open = true; done++; render(); touch();
     }
     pr.done(); toast(t('gen.done', { n: done }));
@@ -7583,7 +7694,7 @@ function fullText() {
   return parts.join('\n');
 }
 function refreshText() { if (!$('#textview').hidden) $('#tv').textContent = fullText(); }
-function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); }
+function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); }
 
 /* ================= 연결 ================= */
 $('#b-new').onclick = newEpisode;

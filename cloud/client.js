@@ -68,7 +68,7 @@
   }
 
   // 작품 하나 맞추기. lazy(path)가 참이면 그 파일은 지금 받지 않고 나중에 fetchFile로 (태블릿: 그림 원본은 열 때)
-  // 결과: { rev, pushed, pulled, removed, conflicts:[{ path, savedAs? , kept? }], waiting:[나중에 받을 경로] }
+  // 결과: { rev, pushed, pulled, removed, conflicts:[{ path, savedAs? , kept? }], waiting:[나중에 받을 경로], pushedPaths, pulledPaths, removedPaths }
   // 올릴 경로 고르기: 보통 파일 전부 + 마스터 백업은 최근 keep개만 (화 파일 백업·오래된 백업은 올리지 않음)
   // 마스터 엔진(ndc-master.js, window.NadoMaster)이 있으면 그 listBackups 순서를, 없으면 이름 순서(시각이 앞에 있어 새것이 뒤)를 쓴다
   function pickPaths(paths, keep = MASTER_BACKUPS_KEEP) {
@@ -115,12 +115,12 @@
       ({ files, rev } = r); conflicts = r.conflicts || []; pushed = changes.length;
     } else {
       const m = await client.manifest(workId, st.rev);
-      if (m.same) return { rev: st.rev, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: Object.keys(st.remote) };
+      if (m.same) return { rev: st.rev, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: Object.keys(st.remote), pushedPaths: [], pulledPaths: [], removedPaths: [] };
       ({ files, rev } = m);
     }
     // ② 서버 모습대로 받기 (바꾸기 전에 backup)
     let pulled = 0;
-    const remote = {};
+    const remote = {}, pulledPaths = [];
     for (const [p, f] of Object.entries(files)) {
       if (!safePath(p) || local[p] === f.h) continue;
       if (!(p in local) && lazy(p)) { remote[p] = true; continue; }
@@ -128,7 +128,7 @@
       const b = await client.file(workId, f.h);
       if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 맞춰 주세요.');
       if (p in local && folder.backup && !MASTER_BACKUP.test(p)) await folder.backup(p); // 백업 파일은 바뀌지 않으므로 다시 백업하지 않음
-      await folder.write(p, b); pulled++;
+      await folder.write(p, b); pulled++; pulledPaths.push(p);
     }
     // 지난번에 맞춘 파일이 서버에서 사라졌으면 지운다 (백업 후). 마스터 백업은 클라우드에서 빠져도 기기에는 남긴다 (솎아 내기는 마스터 엔진 몫)
     // 지우지 못했거나(어댑터가 못 지움) 일부러 남긴 파일은 "맞춘 모습"에 넣어 둔다 → 다음 맞추기 때 새 파일로 다시 올라가 되살아나지 않게
@@ -141,7 +141,8 @@
     if (gone.length) { const still = new Set(await folder.list()); for (const p of gone) if (still.has(p)) kept[p] = local[p]; }
     const removed = gone.filter(p => !(p in kept)).length;
     await folder.saveState({ work: workId, rev, files: { ...kept, ...Object.fromEntries(Object.entries(files).map(([p, f]) => [p, f.h])) }, remote });
-    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote), keptLocal: Object.keys(kept).filter(p => !MASTER_BACKUP.test(p)) };
+    return { rev, pushed, pulled, removed, conflicts, waiting: Object.keys(remote), keptLocal: Object.keys(kept).filter(p => !MASTER_BACKUP.test(p)),
+      pushedPaths: changes.map(c => c.path), pulledPaths, removedPaths: gone.filter(p => !(p in kept)) };
   }
 
   // 나중에 받기로 한 파일 하나 받기 (컷을 열 때)

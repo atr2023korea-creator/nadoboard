@@ -12,6 +12,8 @@ npm run install-apk         # USB 디버깅으로 연결된 기기에 깔고 켜
 - 저장소 맨 위에서는 `npm run tablet`(www/만 만들기), `npm run tablet-apk`.
 - 편집기가 바뀌면(데스크톱 UI 세션의 새 디자인이 main에 들어오면) **`npm run apk` 다시 한 번**이면 된다. 다른 브랜치 편집기로: `NADO_EDITOR=<html> npm run apk`.
 - 빌드 도구: 안드로이드 스튜디오(JDK·SDK). `tools/gradle.js`가 스튜디오의 JBR과 `%LOCALAPPDATA%/Android/Sdk`를 찾아 쓴다. Capacitor 8 플러그인이 JDK 21을 요구해서 `android/settings.gradle`의 foojay로 Gradle이 JDK 21을 한 번 받아 둔다(2026-11-30 허락). JDK 25에서 돌도록 Gradle은 9.3.1.
+- PC 작품 옮기기: `npm run push-works -- "C:/Users/pc/Documents/나도작품"` (앱이 직접 써서 안드로이드 11+에서도 읽힘, 태블릿에 이미 있는 파일은 안 건드림)
+- 레퍼런스 보관함 옮기기: `npm run push-refs -- "C:/project-app/project-nado/refs"` → 그림체 고르기 📚 (데스크톱판 `refs()`와 같은 모양, library.json + thumbs/lines만, 설치 파일에는 안 넣음). 옮긴 뒤 앱을 다시 켜야 목록이 새로 읽힌다.
 - 시험: 저장소 맨 위 `npm test` (`tests/tablet.test.js`, 안드로이드 도구 없이 돈다).
 - 기기 화면 확인: `adb forward tcp:9334 localabstract:webview_devtools_remote_<pid>` → `http://127.0.0.1:9334/json`의 ws로 CDP(디버그 apk만 열림).
 

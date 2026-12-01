@@ -48,14 +48,14 @@ input[type=number]{width:72px}
 #tree button.on{background:#22302b;color:var(--accent)}
 #tree button.skip{opacity:.45;text-decoration:line-through}
 #work{display:flex;flex-direction:column;min-width:0;min-height:0}
-#tlwrap{position:relative;overflow:auto;border-bottom:1px solid var(--line);padding:0 0 8px;flex:1;min-height:200px}
+#tlwrap{position:relative;overflow:auto;border-bottom:1px solid var(--line);padding:0 0 8px;flex:none;max-height:55%}
 #tlin{position:relative;min-width:100%}
 #ruler{height:24px;position:relative;border-bottom:1px solid var(--line);cursor:pointer;color:var(--muted);font-size:11px}
 #ruler span{position:absolute;top:4px;border-left:1px solid var(--line);padding-left:3px}
-.track{position:relative;height:56px;margin-top:6px}
-.track.s{height:26px}.track.a{height:32px}
-.lane{position:sticky;left:0;z-index:3;display:inline-block;font-size:11px;color:var(--muted);background:var(--bg);padding:0 6px;border-radius:0 6px 6px 0}
-.blk{position:absolute;top:0;bottom:0;border-radius:6px;border:1px solid rgba(255,255,255,.15);overflow:hidden;font-size:12px;line-height:1.3;padding:3px 6px;box-sizing:border-box;cursor:grab;white-space:nowrap;user-select:none}
+.track{position:relative;height:70px;margin-top:4px}
+.track.s{height:40px}.track.a{height:46px}
+.lane{position:sticky;left:0;z-index:3;display:inline-block;font-size:11px;line-height:14px;color:var(--muted);padding:0 6px}
+.blk{position:absolute;top:14px;bottom:0;border-radius:6px;border:1px solid rgba(255,255,255,.15);overflow:hidden;font-size:12px;line-height:1.3;padding:3px 6px;box-sizing:border-box;cursor:grab;white-space:nowrap;user-select:none}
 .blk.video{background:var(--vid)}.blk.image{background:var(--img)}.blk.none{background:var(--none)}
 .blk.aud{background:var(--aud);cursor:pointer}.blk.sub{background:var(--sub-c);cursor:default;font-size:11px;padding:2px 4px}
 .blk.on{outline:2px solid var(--accent);outline-offset:-1px}
@@ -65,7 +65,7 @@ input[type=number]{width:72px}
 .blk .tr{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent);pointer-events:none}
 .blk.drop-before{box-shadow:-3px 0 0 var(--accent)}.blk.drop-after{box-shadow:3px 0 0 var(--accent)}
 #head{position:absolute;top:0;bottom:0;width:2px;background:#ff5a5a;pointer-events:none;z-index:4}
-#props{padding:10px 14px;overflow:auto;max-height:42%}
+#props{padding:10px 14px;overflow:auto;flex:1}
 #props h4{margin:0 0 8px;font-size:14px}
 .prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
 .prow>label:first-child{min-width:96px;color:var(--muted)}
@@ -531,7 +531,13 @@ function loadClip(clip) {
     return new Promise(res => {
       const v = document.createElement('video');
       v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(blobOf(p));
-      v.onloadedmetadata = () => res(); v.onerror = () => { videos.delete(p); res(); };
+      v.onloadedmetadata = () => {
+        if (isFinite(v.duration)) return res();
+        // 브라우저가 녹화한 webm은 길이가 비어 있을 때가 많음: 끝으로 넘겨 길이를 알아낸 뒤 처음으로
+        v.ondurationchange = () => { if (!isFinite(v.duration)) return; v.ondurationchange = null; v.currentTime = 0; res(); };
+        v.currentTime = 1e101;
+      };
+      v.onerror = () => { videos.delete(p); v.remove(); res(); };
       v.addEventListener('seeked', () => { if (!playing) draw(); });
       videos.set(p, v); $('#vids').append(v); hookVideoAudio(v);
       setTimeout(res, 4000);
@@ -909,7 +915,8 @@ function exportVideo(want) {
   if (!cv.captureStream || !window.MediaRecorder) { toast(t('msg.noRec')); return; }
   const fmtPick = E.pickMime(want, m => MediaRecorder.isTypeSupported(m));
   if (want === 'mp4' && fmtPick.ext !== 'mp4') toast(t('msg.webmInstead'));
-  stop(); setAspect(prefs.quality); audioCtx();
+  stop(); setAspect(prefs.quality);
+  const a = audioCtx(); if (a && a.state === 'suspended') a.resume(); // 꺼진 소리 장치로 녹화하면 영상이 비어 나옴
   const stream = cv.captureStream(30);
   if (recDest) for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
   const chunks = [], name = baseName() + '.' + fmtPick.ext;
@@ -920,7 +927,8 @@ function exportVideo(want) {
     rec = null; $('#busy').hidden = true; setAspect();
   };
   $('#busy').hidden = false; busyUi();
-  now = 0; syncVideos(); rec.start(250); setTimeout(play, 300); // 첫 영상이 준비될 틈
+  now = 0; syncVideos(); draw();
+  setTimeout(() => { if (!rec) return; rec.start(250); play(); }, 300); // 첫 영상이 준비될 틈 (녹화는 재생과 함께 시작)
 }
 function busyUi() { const p = ep.tl.total ? now / ep.tl.total : 0; $('#busy-msg').textContent = t('busy.export', { p: Math.round(p * 100) }); $('#busy-bar').value = p; }
 function finishRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
@@ -955,7 +963,11 @@ $('#b-home').onclick = () => seek(0);
 $('#b-prev').onclick = () => step(-1);
 $('#b-next').onclick = () => step(1);
 $('#ruler').onclick = e => { const r = $('#ruler').getBoundingClientRect(); seek((e.clientX - r.left) / pps); };
-$('#busy-stop').onclick = () => { if (rec) { rec._cancel = true; stop(); finishRec(); } };
+$('#busy-stop').onclick = () => {
+  if (!rec) return;
+  rec._cancel = true; stop();
+  if (rec.state === 'inactive') { rec = null; $('#busy').hidden = true; setAspect(); } else finishRec(); // 녹화 시작 전이면 바로 닫기
+};
 $('#prefs-close').onclick = () => $('#prefs').close();
 $('#help-close').onclick = () => $('#help').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); if (!prefs.tips) hideTip(); };

@@ -494,6 +494,17 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .cloudw-when{flex:none;font-size:11px;opacity:.7}
 .cloudw-sub{background:none;border:none;color:var(--ink);padding:4px 0;cursor:pointer;font-size:13px}
 .cloudw-legend{font-size:11px;opacity:.7;margin:2px 0 6px}
+#aiget-dlg{width:min(760px,calc(100vw - 32px));box-sizing:border-box}
+.aiget-list{max-height:60vh;overflow:auto}
+.aiget-day{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:600;font-size:13px}
+.aiget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.aiget-it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border:2px solid var(--soft);border-radius:6px;cursor:pointer;font-size:12px}
+.aiget-it:has(input:checked){border-color:var(--accent)}
+.aiget-it input{align-self:flex-start;margin:0}
+.aiget-th{width:96px;height:96px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.aiget-th img,.aiget-th video{max-width:96px;max-height:96px;object-fit:contain}
+.aiget-foot{flex-wrap:wrap;gap:6px}
+@media (pointer:coarse){#aiget-dlg button,.aiget-it{min-height:44px;min-width:44px}}
 @media (pointer:coarse){#cloudw-dlg button,#cloud-dlg button{min-height:44px;min-width:44px}.cloudw-folder>.cloudw-tog,.cloudw-sub{min-height:44px}}
 .cloud-st[data-state=conflict],.cloud-st[data-state=error],.cloud-st[data-state=offline]{color:var(--danger)}
 .cloud-st[data-state=up]{color:var(--accent)}
@@ -1310,6 +1321,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-new" class="hm" role="menuitem" data-ic="🆕" data-kbd="Ctrl+Alt+N" data-i18n="btn.new" data-tip-key="tip.new"></button>
             <button id="b-open" class="hm" role="menuitem" data-ic="📂" data-kbd="Ctrl+O" data-i18n="btn.open" data-tip-key="tip.open"></button>
             <button id="b-cloudw" class="hm" role="menuitem" data-ic="☁️" data-i18n="btn.cloudw" data-tip-key="tip.cloudw" hidden></button>
+            <button id="b-aiget" class="hm" role="menuitem" data-ic="🖼️" data-i18n="btn.aiget" data-tip-key="tip.aiget"></button>
             <hr>
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
@@ -1454,6 +1466,9 @@ body.narrow header.bar .dd hr{display:none}
 <dialog id="cloudw-dlg" aria-labelledby="cloudw-h"><h3 id="cloudw-h" tabindex="-1" data-i18n="cloudw.h"></h3>
   <p id="cloudw-usage" class="syn-sub"></p><div id="cloudw-body"></div><p id="cloudw-msg" class="ai-status" role="status" aria-live="polite"></p>
   <div class="syn-actions cloudw-foot"><button id="cloudw-sync" type="button" class="primary" data-i18n="btn.cloudwSync" data-tip-key="tip.cloudwSync" hidden></button><span style="flex:1"></span><button id="cloudw-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
+<dialog id="aiget-dlg" aria-labelledby="aiget-h"><h3 id="aiget-h" tabindex="-1" data-i18n="aiget.h"></h3><p class="syn-sub" data-i18n="aiget.desc"></p>
+  <div id="aiget-list" class="aiget-list"></div><p id="aiget-msg" class="ai-status" role="status" aria-live="polite"></p>
+  <div class="syn-actions aiget-foot"><button id="aiget-all" type="button" data-i18n="btn.aigetAll" data-tip-key="tip.aigetAll"></button><button id="aiget-save" type="button" class="primary" data-i18n="btn.aigetSave" data-tip-key="tip.aigetSave"></button><button id="aiget-cuts" type="button" data-i18n="btn.aigetCuts" data-tip-key="tip.aigetCuts"></button><span style="flex:1"></span><button id="aiget-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
 <dialog id="cloud-dlg"><h3 data-i18n="cloud.conflictH"></h3><p class="syn-sub" data-i18n="cloud.conflictDesc"></p><div id="cloud-conf"></div>
   <div id="cloud-cmp" class="cloud-cmp" hidden><div><b id="cloud-a-h"></b><pre id="cloud-a"></pre></div><div><b id="cloud-b-h"></b><pre id="cloud-b"></pre></div></div>
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
@@ -2152,7 +2167,7 @@ const I18N = {
     'cloudw.trashH': '휴지통', 'cloudw.trashed': '휴지통에 넣은 때 {when} (30일 뒤 지워져요)', 'btn.cloudUndel': '되살리기', 'tip.cloudUndel': '되살리기\n휴지통의 이 작품을 클라우드 작품 목록으로 되돌려요.', 'cloudw.undeleted': '「{name}」을 되살렸어요',
     'cloudw.delAsk': '「{name}」을 클라우드 휴지통으로 옮길까요? 내 컴퓨터의 파일은 그대로예요.', 'cloudw.deleted': '「{name}」을 휴지통으로 옮겼어요', 'cloudw.devH': '내 기기',
     'cloudw.pickAsk': '「{name}」을 받을 폴더를 골라 주세요. 새 빈 폴더를 만들어 고르면 좋아요.', 'cloudw.relinkAsk': '「{folder}」 폴더는 다른 클라우드 작품과 이어져 있어요. 「{name}」으로 바꿔 이을까요?',
-    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'cloud.err.mass_delete': '이 폴더에서 파일이 한꺼번에 많이 사라져서, 클라우드에서도 지우기 전에 멈췄어요. 클라우드의 파일은 그대로예요. 폴더를 옮겼거나 실수로 지운 것이면 [지난 판]·[이 컴퓨터로 받기]로 되찾을 수 있어요.', 'btn.cloudOpenHere': '열기', 'tip.cloudOpenHere': '이 기기에서 열기\n이 작품은 이미 이 기기의 폴더에 받아 두었어요. 그 폴더를 열어요. 같은 작품을 한 번 더 받지 않아요.', 'cloudw.onDevice': '📂 이 기기의 「{folder}」 폴더에 있어요', 'cloudw.hereGone': '이 기기의 「{folder}」 폴더를 찾지 못했어요. 지워졌거나 옮겨졌을 수 있어요. 다시 받을 수 있어요.', 'cloudw.pickHere': '「{folder}」 폴더를 골라 주세요', 'cloud.staleAuto': '「{names}」이(가) 다른 기기에서 바뀌어서 자동 저장을 멈췄어요. 저장(Ctrl+S)을 누르면 어느 쪽을 남길지 골라요', 'cloud.upToDate': '이미 클라우드와 맞춰져 있어요', 'cloud.upToDateAt': '이미 클라우드와 맞춰져 있어요 · 마지막으로 올린 때 {when}', 'cloudw.step.save': '저장하는 중…', 'cloudw.step.up': '올리는 중… {path}', 'cloudw.step.down': '받는 중… {path}', 'cloudw.fst.up': '↑ 올리는 중', 'cloudw.fst.down': '↓ 받는 중', 'cloudw.fst.save': '저장하는 중', 'cloudw.fst.ok': '✓ 맞춰짐', 'cloudw.fst.cloud': '☁ 클라우드', 'cloudw.fst.local': '● 아직 안 올라감', 'cloudw.fst.lazy': '☁ 열 때 받기', 'cloudw.fst.pending': '↓ 받을 차례', 'cloudw.fst.conflict': '⚠ 충돌', 'cloudw.dirty': '● 저장 안 한 고침이 있어요. 몇 초 뒤 저절로 저장하고 올려요', 'cloudw.assets': '📁 assets (그림·영상 {n}개)', 'cloudw.legend': '✓ 맞춰짐 · ↑ 올리는 중 · ↓ 받을 차례 · ● 아직 안 올라감 · ☁ 클라우드에만 · ⚠ 충돌', 'cloudw.filesFail': '파일 목록을 불러오지 못했어요', 'cloudw.loading': '파일 목록을 불러오는 중…', 'cloudw.filesNone': '아직 파일이 없어요', 'tip.cloudFolder': '작품 폴더 펼치기·접기\n누르면 이 작품의 클라우드 파일 목록을 펼치거나 접어요. 파일마다 맞춰졌는지, 언제 어느 기기에서 바뀌었는지 보여요.', 'tip.cloudAssets': '그림 폴더 펼치기·접기\n이 작품의 그림·영상 파일을 펼치거나 접어요. 이 기기에 있는 그림은 작은 미리보기로 보여요.', 'btn.cloudwSync': '☁ 동기화', 'tip.cloudwSync': '동기화 (저장 → 올리기 → 받기)\n저장 안 한 고침을 먼저 저장하고, 바뀐 파일을 클라우드에 올리고, 다른 기기에서 바뀐 파일을 받아요. 진행 상황은 위 파일 목록에 보여요.', 'prob.cloudGet': '「{name}」을 받지 못했어요',
+    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'btn.aiget': '내 AI 그림 다시 받기…', 'tip.aiget': '내 AI 그림 다시 받기\n나도 AI로 만든 그림·영상을 서버(만든 뒤 180일 보관)에서 다시 받아요. 저장하기 전에 앱이 꺼졌거나 다시 깔려 그림을 잃었을 때 써요. 크레딧은 들지 않아요.', 'aiget.h': '내 AI 그림 다시 받기', 'aiget.desc': '나도 AI로 만든 그림·영상이에요 (만든 뒤 180일 보관). 고른 것을 작품 폴더에 받거나, 그림이 없는 컷에 만든 순서대로 붙여요. 크레딧은 들지 않아요.', 'aiget.needLogin': '나도 AI에 로그인하면 내가 만든 그림 목록이 보여요. 설정 > 나도 AI에서 로그인해 주세요.', 'aiget.loading': '목록을 불러오는 중…', 'aiget.none': '서버에 남아 있는 내 AI 그림이 없어요.', 'aiget.day': '{date} · {n}개', 'aiget.picked': '{n}개 골랐어요', 'btn.aigetAll': '모두 고르기', 'btn.aigetNone': '모두 풀기', 'tip.aigetAll': '모두 고르기\n목록의 그림을 모두 골라요. 이미 다 골랐으면 모두 풀어요.', 'btn.aigetDay': '이 날 모두', 'tip.aigetDay': '이 날 모두 고르기\n이 날짜에 만든 그림을 모두 골라요. 다시 누르면 풀어요.', 'btn.aigetSave': '작품 폴더에 받기', 'tip.aigetSave': '작품 폴더에 받기\n고른 그림을 지금 연 작품의 assets 폴더에 파일로 받아요(이름: AI_날짜_시각). 같은 그림이 이미 있으면 건너뛰고 덮어쓰지 않아요.', 'btn.aigetCuts': '컷에 붙이기', 'tip.aigetCuts': '컷에 붙이기\n고른 그림을 만든 순서대로, 아직 그림이 없는 컷에 앞에서부터 하나씩 붙여요. [전체 만들기]는 컷 순서대로 그리므로 순서가 맞아요. 붙이기 전에 어느 컷에 붙일지 보여 주고 물어요.', 'tip.aigetIt': '그림 고르기\n누르면 고르거나 풀어요. 만든 시각이 아래에 있어요.', 'aiget.needPick': '먼저 그림을 골라 주세요', 'aiget.needFolder': '먼저 작품 폴더를 열어 주세요 (파일 > 작품 폴더 열기)', 'aiget.getting': '받는 중… ({i}/{n})', 'aiget.saved': '{n}개를 assets 폴더에 받았어요{skip}', 'aiget.skip': ' (이미 있던 {n}개는 건너뜀)', 'aiget.cutsAsk': '고른 그림 {n}개를 그림 없는 컷에 만든 순서대로 붙일까요?\n{list}', 'aiget.noCuts': '그림이 없는 컷이 없어요', 'aiget.cutsDone': '컷 {n}개에 그림을 붙였어요', 'aiget.note': '다시 받은 AI 그림', 'aiget.failH': '내 AI 그림을 받지 못했어요', 'cloud.err.mass_delete': '이 폴더에서 파일이 한꺼번에 많이 사라져서, 클라우드에서도 지우기 전에 멈췄어요. 클라우드의 파일은 그대로예요. 폴더를 옮겼거나 실수로 지운 것이면 [지난 판]·[이 컴퓨터로 받기]로 되찾을 수 있어요.', 'btn.cloudOpenHere': '열기', 'tip.cloudOpenHere': '이 기기에서 열기\n이 작품은 이미 이 기기의 폴더에 받아 두었어요. 그 폴더를 열어요. 같은 작품을 한 번 더 받지 않아요.', 'cloudw.onDevice': '📂 이 기기의 「{folder}」 폴더에 있어요', 'cloudw.hereGone': '이 기기의 「{folder}」 폴더를 찾지 못했어요. 지워졌거나 옮겨졌을 수 있어요. 다시 받을 수 있어요.', 'cloudw.pickHere': '「{folder}」 폴더를 골라 주세요', 'cloud.staleAuto': '「{names}」이(가) 다른 기기에서 바뀌어서 자동 저장을 멈췄어요. 저장(Ctrl+S)을 누르면 어느 쪽을 남길지 골라요', 'cloud.upToDate': '이미 클라우드와 맞춰져 있어요', 'cloud.upToDateAt': '이미 클라우드와 맞춰져 있어요 · 마지막으로 올린 때 {when}', 'cloudw.step.save': '저장하는 중…', 'cloudw.step.up': '올리는 중… {path}', 'cloudw.step.down': '받는 중… {path}', 'cloudw.fst.up': '↑ 올리는 중', 'cloudw.fst.down': '↓ 받는 중', 'cloudw.fst.save': '저장하는 중', 'cloudw.fst.ok': '✓ 맞춰짐', 'cloudw.fst.cloud': '☁ 클라우드', 'cloudw.fst.local': '● 아직 안 올라감', 'cloudw.fst.lazy': '☁ 열 때 받기', 'cloudw.fst.pending': '↓ 받을 차례', 'cloudw.fst.conflict': '⚠ 충돌', 'cloudw.dirty': '● 저장 안 한 고침이 있어요. 몇 초 뒤 저절로 저장하고 올려요', 'cloudw.assets': '📁 assets (그림·영상 {n}개)', 'cloudw.legend': '✓ 맞춰짐 · ↑ 올리는 중 · ↓ 받을 차례 · ● 아직 안 올라감 · ☁ 클라우드에만 · ⚠ 충돌', 'cloudw.filesFail': '파일 목록을 불러오지 못했어요', 'cloudw.loading': '파일 목록을 불러오는 중…', 'cloudw.filesNone': '아직 파일이 없어요', 'tip.cloudFolder': '작품 폴더 펼치기·접기\n누르면 이 작품의 클라우드 파일 목록을 펼치거나 접어요. 파일마다 맞춰졌는지, 언제 어느 기기에서 바뀌었는지 보여요.', 'tip.cloudAssets': '그림 폴더 펼치기·접기\n이 작품의 그림·영상 파일을 펼치거나 접어요. 이 기기에 있는 그림은 작은 미리보기로 보여요.', 'btn.cloudwSync': '☁ 동기화', 'tip.cloudwSync': '동기화 (저장 → 올리기 → 받기)\n저장 안 한 고침을 먼저 저장하고, 바뀐 파일을 클라우드에 올리고, 다른 기기에서 바뀐 파일을 받아요. 진행 상황은 위 파일 목록에 보여요.', 'prob.cloudGet': '「{name}」을 받지 못했어요',
     'prop.h': '속성', 'tip.prevT.view': '미리보기\n고른 컷이나 이 화 전체를 웹툰처럼 보고, 누른 그림을 크게 봐요.', 'tip.prevT.prop': '속성\n고른 것(컷·캐릭터·그림)의 빠른 설정 버튼과 AI에 줄 피드백 칸이에요.',
     'tip.prev.max': '최대화\n오른쪽 창을 가운데까지 넓혀 전체로 봐요. 다시 누르거나 Esc로 돌아와요.', 'tip.imgZoom': '크게 보기\n누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요.',
     'btn.viewFull': '⛶ 전체 보기', 'tip.viewFull': '전체 보기\n화면 가득 봐요. 휠·＋－로 확대, 끌어서 이동, ←→로 넘기기, Esc로 닫기.', 'btn.prevBack': '↩ 미리보기로', 'tip.prevBack': '미리보기로\n크게 보기를 닫고 컷 미리보기로 돌아가요.',
@@ -2713,7 +2728,7 @@ const I18N = {
     'cloudw.trashH': 'Trash', 'cloudw.trashed': 'Moved to trash {when} (deleted after 30 days)', 'btn.cloudUndel': 'Restore', 'tip.cloudUndel': 'Restore\nBrings this work back from the trash to your cloud works.', 'cloudw.undeleted': 'Restored "{name}"',
     'cloudw.delAsk': 'Move "{name}" to the cloud trash? Files on your computer stay as they are.', 'cloudw.deleted': 'Moved "{name}" to the trash', 'cloudw.devH': 'My devices',
     'cloudw.pickAsk': 'Pick the folder to get "{name}" into. A new empty folder works best.', 'cloudw.relinkAsk': 'The folder "{folder}" is linked to another cloud work. Link it to "{name}" instead?',
-    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'btn.cloudGetDev': 'Get on this device', 'tip.cloudGetDev': 'Get on this device\nDownloads this work to this device (Documents/NadoBoard) and opens it. Text first; images are fetched when you open a cut. After that it syncs whenever you save.', 'cloudw.noCurDev': 'No work is open. Press [Get on this device] below, or pick a work to open.', 'cloudw.devShow': 'Show devices', 'cloudw.existsAsk': 'A folder named "{name}" already exists and may be a different work. Get it into this folder? (Files with the same name are both kept)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'cloud.err.mass_delete': 'Many files disappeared from this folder at once, so syncing stopped before deleting them from the cloud. The cloud files are unchanged. If you moved the folder or deleted them by mistake, get them back with [Past versions] or [Get on this computer].', 'btn.cloudOpenHere': 'Open', 'tip.cloudOpenHere': 'Open on this device\nThis work is already in a folder on this device. Opens that folder. It is not downloaded again.', 'cloudw.onDevice': '📂 In the "{folder}" folder on this device', 'cloudw.hereGone': 'Could not find the "{folder}" folder on this device. It may have been deleted or moved. You can get it again.', 'cloudw.pickHere': 'Please choose the "{folder}" folder', 'cloud.staleAuto': '"{names}" changed on another device, so auto-save stopped. Press Save (Ctrl+S) to choose which to keep', 'cloud.upToDate': 'Already in sync with the cloud', 'cloud.upToDateAt': 'Already in sync with the cloud · last uploaded {when}', 'cloudw.step.save': 'Saving…', 'cloudw.step.up': 'Uploading… {path}', 'cloudw.step.down': 'Downloading… {path}', 'cloudw.fst.up': '↑ Uploading', 'cloudw.fst.down': '↓ Downloading', 'cloudw.fst.save': 'Saving', 'cloudw.fst.ok': '✓ In sync', 'cloudw.fst.cloud': '☁ Cloud', 'cloudw.fst.local': '● Not uploaded yet', 'cloudw.fst.lazy': '☁ Gets when opened', 'cloudw.fst.pending': '↓ To download', 'cloudw.fst.conflict': '⚠ Conflict', 'cloudw.dirty': '● You have unsaved edits. They are saved and uploaded automatically in a few seconds', 'cloudw.assets': '📁 assets (images and videos {n})', 'cloudw.legend': '✓ In sync · ↑ Uploading · ↓ To download · ● Not uploaded yet · ☁ Cloud only · ⚠ Conflict', 'cloudw.filesFail': 'Could not load the file list', 'cloudw.loading': 'Loading the file list…', 'cloudw.filesNone': 'No files yet', 'tip.cloudFolder': 'Expand or collapse the work folder\nShows or hides this work\'s cloud files. Each file shows whether it is in sync, and when and on which device it changed.', 'tip.cloudAssets': 'Expand or collapse the image folder\nShows or hides this work\'s image and video files. Images on this device appear as small previews.', 'btn.cloudwSync': '☁ Sync', 'tip.cloudwSync': 'Sync (save → upload → download)\nSaves unsaved edits first, uploads changed files to the cloud, and downloads files changed on other devices. Progress shows in the file list above.', 'prob.cloudGet': 'Could not get "{name}"',
+    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'btn.cloudGetDev': 'Get on this device', 'tip.cloudGetDev': 'Get on this device\nDownloads this work to this device (Documents/NadoBoard) and opens it. Text first; images are fetched when you open a cut. After that it syncs whenever you save.', 'cloudw.noCurDev': 'No work is open. Press [Get on this device] below, or pick a work to open.', 'cloudw.devShow': 'Show devices', 'cloudw.existsAsk': 'A folder named "{name}" already exists and may be a different work. Get it into this folder? (Files with the same name are both kept)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'btn.aiget': 'Get my AI images again…', 'tip.aiget': 'Get my AI images again\nDownloads images and videos you made with Nado AI again from the server (kept 180 days after making). Use it when the app closed or was reinstalled before you saved. No credits are used.', 'aiget.h': 'Get my AI images again', 'aiget.desc': 'Images and videos you made with Nado AI (kept 180 days). Save the ones you pick to the work folder, or attach them to cuts without images in the order they were made. No credits are used.', 'aiget.needLogin': 'Sign in to Nado AI to see the images you made. Sign in at Settings > Nado AI.', 'aiget.loading': 'Loading the list…', 'aiget.none': 'No AI images of yours are left on the server.', 'aiget.day': '{date} · {n}', 'aiget.picked': '{n} picked', 'btn.aigetAll': 'Pick all', 'btn.aigetNone': 'Unpick all', 'tip.aigetAll': 'Pick all\nPicks every image in the list. If all are picked, unpicks them.', 'btn.aigetDay': 'Whole day', 'tip.aigetDay': 'Pick the whole day\nPicks every image made on this date. Press again to unpick.', 'btn.aigetSave': 'Save to work folder', 'tip.aigetSave': 'Save to work folder\nSaves the picked images as files in the open work\'s assets folder (named AI_date_time). Images already there are skipped, never overwritten.', 'btn.aigetCuts': 'Attach to cuts', 'tip.aigetCuts': 'Attach to cuts\nAttaches the picked images, in the order they were made, one by one to cuts that have no image yet, from the first. [Make all] draws cuts in order, so the order matches. Shows which cut gets which image and asks first.', 'tip.aigetIt': 'Pick an image\nPress to pick or unpick. The time it was made is below.', 'aiget.needPick': 'Pick images first', 'aiget.needFolder': 'Open a work folder first (File > Open work folder)', 'aiget.getting': 'Downloading… ({i}/{n})', 'aiget.saved': 'Saved {n} to the assets folder{skip}', 'aiget.skip': ' ({n} already there were skipped)', 'aiget.cutsAsk': 'Attach the {n} picked images to cuts without images, in the order they were made?\n{list}', 'aiget.noCuts': 'There are no cuts without images', 'aiget.cutsDone': 'Attached images to {n} cuts', 'aiget.note': 'AI image got again', 'aiget.failH': 'Could not get your AI images', 'cloud.err.mass_delete': 'Many files disappeared from this folder at once, so syncing stopped before deleting them from the cloud. The cloud files are unchanged. If you moved the folder or deleted them by mistake, get them back with [Past versions] or [Get on this computer].', 'btn.cloudOpenHere': 'Open', 'tip.cloudOpenHere': 'Open on this device\nThis work is already in a folder on this device. Opens that folder. It is not downloaded again.', 'cloudw.onDevice': '📂 In the "{folder}" folder on this device', 'cloudw.hereGone': 'Could not find the "{folder}" folder on this device. It may have been deleted or moved. You can get it again.', 'cloudw.pickHere': 'Please choose the "{folder}" folder', 'cloud.staleAuto': '"{names}" changed on another device, so auto-save stopped. Press Save (Ctrl+S) to choose which to keep', 'cloud.upToDate': 'Already in sync with the cloud', 'cloud.upToDateAt': 'Already in sync with the cloud · last uploaded {when}', 'cloudw.step.save': 'Saving…', 'cloudw.step.up': 'Uploading… {path}', 'cloudw.step.down': 'Downloading… {path}', 'cloudw.fst.up': '↑ Uploading', 'cloudw.fst.down': '↓ Downloading', 'cloudw.fst.save': 'Saving', 'cloudw.fst.ok': '✓ In sync', 'cloudw.fst.cloud': '☁ Cloud', 'cloudw.fst.local': '● Not uploaded yet', 'cloudw.fst.lazy': '☁ Gets when opened', 'cloudw.fst.pending': '↓ To download', 'cloudw.fst.conflict': '⚠ Conflict', 'cloudw.dirty': '● You have unsaved edits. They are saved and uploaded automatically in a few seconds', 'cloudw.assets': '📁 assets (images and videos {n})', 'cloudw.legend': '✓ In sync · ↑ Uploading · ↓ To download · ● Not uploaded yet · ☁ Cloud only · ⚠ Conflict', 'cloudw.filesFail': 'Could not load the file list', 'cloudw.loading': 'Loading the file list…', 'cloudw.filesNone': 'No files yet', 'tip.cloudFolder': 'Expand or collapse the work folder\nShows or hides this work\'s cloud files. Each file shows whether it is in sync, and when and on which device it changed.', 'tip.cloudAssets': 'Expand or collapse the image folder\nShows or hides this work\'s image and video files. Images on this device appear as small previews.', 'btn.cloudwSync': '☁ Sync', 'tip.cloudwSync': 'Sync (save → upload → download)\nSaves unsaved edits first, uploads changed files to the cloud, and downloads files changed on other devices. Progress shows in the file list above.', 'prob.cloudGet': 'Could not get "{name}"',
     'prop.h': 'Properties', 'tip.prevT.view': 'Preview\nSee the chosen cut or the whole episode like a webtoon, and see a clicked picture large.', 'tip.prevT.prop': 'Properties\nQuick setting buttons for the chosen item (cut, character or picture) and a feedback box for the AI.',
     'tip.prev.max': 'Maximize\nWidens the right pane over the middle. Press again or Esc to go back.', 'tip.imgZoom': 'View large\nClick to see it large in the right pane; double-click for full screen.',
     'btn.viewFull': '⛶ Full screen', 'tip.viewFull': 'Full screen\nFills the screen. Wheel or +/- to zoom, drag to move, ←→ to flip, Esc to close.', 'btn.prevBack': '↩ Back to preview', 'tip.prevBack': 'Back to preview\nCloses the large view and returns to the cut preview.',
@@ -3292,10 +3307,12 @@ async function writePendingImgs() {
   }
   return pending.length;
 }
-// AI가 만든 그림·영상(크레딧을 쓴 결과물)은 만들자마자 작품 폴더에 쓴다. 저장을 잊거나 앱이 꺼져도 남게
+// AI가 만든 그림·영상(크레딧을 쓴 결과물)은 만들자마자 작품 폴더에 쓰고, 작품 파일도 저장한다(그림 연결이 남게).
+// 저장을 잊거나 앱이 꺼지거나 다시 깔려도 남게 (2026-12-01 대표님 [전체 만들기] 중 설치판이 다시 깔려 그림을 모두 잃음)
 async function keepNewImgs() {
   if (!canFolder() || !dir) return;
-  try { await writePendingImgs(); } catch (e) { console.warn('[그림 바로 저장 실패]', e); }
+  try { await writePendingImgs(); } catch (e) { console.warn('[그림 바로 저장 실패]', e); return; }
+  if (fileName) { dirty = true; await save(false, { quiet: true }); }
 }
 /* 기준(base): 연 때·저장한 때 디스크의 글(disk)과 그때 메모리를 쓴 글(mem). 파일 셋: 이 화(ep)·작품설정(set)·마스터(out)
   - 고친 것(edited): 지금 메모리 ≠ base.mem  → dirty 가 켜져 있어도 실제로 고친 게 없을 수 있다
@@ -6886,6 +6903,95 @@ $('#cloud-sync').onclick = () => cloudSync(true);
 $('#cloud-st').onclick = () => openCloudWindow();
 $('#b-cloudw').onclick = () => openCloudWindow();
 $('#cloudw-close').onclick = () => $('#cloudw-dlg').close();
+/* ================= 내 AI 그림 다시 받기 (파일 > 내 AI 그림 다시 받기…) =================
+  나도 AI로 만든 그림·영상은 서버에 180일 남는다(GET /v1/assets). 저장 전에 앱이 꺼지거나 다시 깔려 잃었으면 여기서 다시 받는다. 크레딧 안 듦.
+  고른 것을 작품 assets 폴더에 받거나, 그림 없는 컷에 만든 순서대로 붙인다([전체 만들기]는 컷 순서대로 그리므로 순서가 맞음) */
+let aiget = { items: [], pick: new Set(), blobs: {} };
+const AIGET_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+async function aigetBlob(id) { return aiget.blobs[id] || (aiget.blobs[id] = await nadoBlob('/v1/assets/' + encodeURIComponent(id))); }
+async function openAiGet() {
+  hideTip();
+  const dlg = $('#aiget-dlg'); if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+  try { $('#aiget-h').focus(); } catch { }
+  aiget.pick = new Set(); $('#aiget-msg').textContent = '';
+  const list = $('#aiget-list');
+  if (!canNado() || !nado.token) { list.replaceChildren(el('p', { class: 'issue-note' }, t('aiget.needLogin'))); aigetBtns(); return; }
+  list.replaceChildren(el('p', { class: 'issue-note' }, t('aiget.loading')));
+  try { aiget.items = (await nadoFetch('/v1/assets?limit=300')).items || []; }
+  catch (e) { list.replaceChildren(el('p', { class: 'issue-note' }, aiErrMsg(e?.code))); aiget.items = []; aigetBtns(); return; }
+  drawAiGet();
+}
+function aigetBtns() {
+  const n = aiget.pick.size, has = aiget.items.length > 0;
+  $('#aiget-all').disabled = !has; $('#aiget-save').disabled = !n; $('#aiget-cuts').disabled = !n;
+  $('#aiget-all').textContent = t(has && n === aiget.items.length ? 'btn.aigetNone' : 'btn.aigetAll');
+  if (n) $('#aiget-msg').textContent = t('aiget.picked', { n });
+}
+function drawAiGet() {
+  const list = $('#aiget-list');
+  if (!aiget.items.length) { list.replaceChildren(el('p', { class: 'issue-note' }, t('aiget.none'))); aigetBtns(); return; }
+  const loc = prefs.lang === 'en' ? 'en-US' : 'ko-KR', days = new Map();
+  for (const it of aiget.items) { const d = new Date(it.at).toLocaleDateString(loc); if (!days.has(d)) days.set(d, []); days.get(d).push(it); }
+  const queue = [];
+  const out = [];
+  for (const [d, items] of days) {
+    const grid = el('div', { class: 'aiget-grid' });
+    const dayB = btn(t('btn.aigetDay'), t('tip.aigetDay'), () => { const all = items.every(x => aiget.pick.has(x.id)); for (const x of items) all ? aiget.pick.delete(x.id) : aiget.pick.add(x.id); drawAiGet(); }, 'small');
+    out.push(el('div', { class: 'aiget-day' }, el('span', {}, t('aiget.day', { date: d, n: items.length })), dayB), grid);
+    for (const it of items) {
+      const cb = el('input', { type: 'checkbox' }); cb.checked = aiget.pick.has(it.id);
+      cb.addEventListener('change', () => { cb.checked ? aiget.pick.add(it.id) : aiget.pick.delete(it.id); aigetBtns(); });
+      const vid = /^video\//.test(it.type), th = el('span', { class: 'aiget-th' }, vid ? '🎞' : '🖼');
+      if (!vid) queue.push([it.id, th]);
+      grid.append(el('label', { class: 'aiget-it', 'data-tip': t('tip.aigetIt') }, cb, th, el('span', {}, new Date(it.at).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' }))));
+    }
+  }
+  list.replaceChildren(...out);
+  aigetBtns();
+  // 미리보기는 3개씩 차례로 (한꺼번에 받지 않게)
+  const run = async () => { while (queue.length) { const [id, th] = queue.shift(); if (!th.isConnected) continue; try { const b = await aigetBlob(id); th.replaceChildren(el('img', { src: URL.createObjectURL(b), alt: '' })); } catch { } } };
+  for (let k = 0; k < 3; k++) run();
+}
+const aigetPicked = () => aiget.items.filter(x => aiget.pick.has(x.id)).sort((a, b) => a.at - b.at); // 만든 순서
+const aigetName = it => { const d = new Date(it.at), p = n => String(n).padStart(2, '0'); return `AI_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${it.id.slice(0, 8)}.${AIGET_EXT[it.type] || 'png'}`; };
+// [작품 폴더에 받기]: assets/AI_날짜_시각_id.확장자 (같은 이름이 있으면 건너뜀 — 덮어쓰지 않음)
+async function aigetSave() {
+  const say = m => { $('#aiget-msg').textContent = m; };
+  if (!canFolder() || !dir) { say(t('aiget.needFolder')); return; }
+  const picked = aigetPicked(); if (!picked.length) { say(t('aiget.needPick')); return; }
+  const assets = await dir.getDirectoryHandle('assets', { create: true });
+  let n = 0, skip = 0;
+  for (const it of picked) {
+    const name = aigetName(it);
+    if (await exists(assets, name)) { skip++; continue; }
+    say(t('aiget.getting', { i: n + skip + 1, n: picked.length }));
+    try { const b = await aigetBlob(it.id); const w = await (await assets.getFileHandle(name, { create: true })).createWritable(); await w.write(b); await w.close(); n++; }
+    catch (e) { showProblem(t('aiget.failH'), { code: e?.code || 'other', why: aiErrMsg(e?.code) }); break; }
+  }
+  say(t('aiget.saved', { n, skip: skip ? t('aiget.skip', { n: skip }) : '' }));
+  if (n) scheduleCloud();
+}
+// [컷에 붙이기]: 그림 없는 컷에 앞에서부터, 고른 그림을 만든 순서대로 (붙이기 전에 어디에 붙일지 보여 주고 묻기)
+async function aigetCuts() {
+  const say = m => { $('#aiget-msg').textContent = m; };
+  const picked = aigetPicked(); if (!picked.length) { say(t('aiget.needPick')); return; }
+  const empty = []; eachCut(doc, (c, si, ci) => { if (!c.results.some(r => !isVideo(r.img))) empty.push([c, si, ci]); });
+  if (!empty.length) { say(t('aiget.noCuts')); return; }
+  const loc = prefs.lang === 'en' ? 'en-US' : 'ko-KR';
+  const pairs = picked.filter(it => !/^video\//.test(it.type)).slice(0, empty.length).map((it, k) => [it, ...empty[k]]);
+  if (!(await ask(t('aiget.cutsAsk', { n: pairs.length, list: pairs.map(([it, , si, ci]) => `#${cutId(si, ci)} ← ${new Date(it.at).toLocaleTimeString(loc)}`).join('\n') })))) return;
+  for (const [it, c] of pairs) {
+    try { const b = await aigetBlob(it.id); c.results.push({ img: imgFromBlob(b), role: '', note: t('aiget.note') }); c.open = true; }
+    catch (e) { showProblem(t('aiget.failH'), { code: e?.code || 'other', why: aiErrMsg(e?.code) }); break; }
+  }
+  render(); touch(); await keepNewImgs();
+  say(t('aiget.cutsDone', { n: pairs.length }));
+}
+$('#b-aiget').onclick = () => openAiGet();
+$('#aiget-close').onclick = () => $('#aiget-dlg').close();
+$('#aiget-all').onclick = () => { const all = aiget.pick.size === aiget.items.length; aiget.pick = new Set(all ? [] : aiget.items.map(x => x.id)); drawAiGet(); };
+$('#aiget-save').onclick = () => aigetSave();
+$('#aiget-cuts').onclick = () => aigetCuts();
 $('#cloud-devs').onclick = () => cloudDevices();
 $('#cloud-audit').onclick = () => cloudAudit();
 $('#cloud-logout-all').onclick = async () => {

@@ -126,6 +126,8 @@ function createKvStore(kv, blobs = null) {
       for (let k = 0; k < a.parts; k++) data += kv.get('ac:' + id + ':' + k) || '';
       return { ...a, data };
     },
+    // 결과물 메타데이터만 (그림 데이터 없이): 내 AI 결과물 목록용
+    assetMeta(id) { const a = get('a:' + id); if (!a) return null; const { data, ...m } = a; return { ...m, size: a.size || (a.parts ? null : Math.floor(String(data || '').length * 3 / 4)) }; },
     // 계정의 결과물 목록 (보관 기간 지우기용)
     assetsOf: email => (get('ai:' + email) || []).map(([id, at]) => ({ id, at })),
     async delAsset(id) {

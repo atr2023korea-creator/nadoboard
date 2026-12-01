@@ -324,6 +324,12 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       return json({ items: store.auditOf(u.email, 100).map(({ email, ...r }) => r) });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
+    // 내 AI 결과물 목록 (최신순, 보관 180일). 앱이 꺼지거나 다시 깔려 저장 전 그림을 잃었을 때 다시 받기. 내 계정 것만
+    'GET /v1/assets': async (req, url) => {
+      const u = auth(req), since = +url.searchParams.get('since') || 0, limit = Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200));
+      const list = store.assetsOf(u.email).filter(a => a.at >= since).sort((a, b) => b.at - a.at).slice(0, limit);
+      return json({ items: list.map(a => { const m = (store.assetMeta && store.assetMeta(a.id)) || {}; return m.email && m.email !== u.email ? null : { id: a.id, at: a.at, type: m.type || '', size: m.size ?? null, model: (m.meta || {}).model || '', url: '/v1/assets/' + a.id }; }).filter(Boolean), keepDays: LIMITS.assetDays });
+    },
     'GET /v1/pricing': async () => json({ plans: pricing.PLANS, episode: pricing.EPISODE, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }),
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));

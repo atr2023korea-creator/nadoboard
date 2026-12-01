@@ -55,6 +55,7 @@ function createStore({ file } = {}) {
     // 결과물 (시험판은 메모리에 base64. 실제는 R2)
     putAsset(id, rec) { db.assets[id] = rec; save(); },
     getAsset: id => db.assets[id] || null,
+    assetMeta(id) { const a = db.assets[id]; if (!a) return null; const { data, ...m } = a; return { ...m, size: Math.floor(String(data || '').length * 3 / 4) }; },
     assetsOf: email => Object.entries(db.assets).filter(([, a]) => a.email === email).map(([id, a]) => ({ id, at: a.at || 0 })),
     delAsset(id) { delete db.assets[id]; save(); },
     // 오래 걸리는 작업 (영상). 실제는 D1 + Queue

@@ -168,7 +168,7 @@
 
   // 작품 폴더(경로 → 글) 에서 화 목록: 화 번호 순
   function listEpisodes(paths) {
-    return paths.filter(p => /\.ndc$/i.test(p) && !p.includes('/.nado-backup/') && !p.startsWith('.nado-backup/'))
+    return paths.filter(p => /\.ndc$/i.test(p) && !p.includes('/.nado-backup/') && !p.startsWith('.nado-backup/') && !/(^|\/)_(마스터|master)\.ndc$/i.test(p)) // 마스터(목차)는 화가 아님
       .sort((a, b) => (+(/(\d+)\D*\.ndc$/i.exec(a) || [0, 0])[1]) - (+(/(\d+)\D*\.ndc$/i.exec(b) || [0, 0])[1]) || a.localeCompare(b));
   }
 

@@ -25,8 +25,9 @@
       const toBytes = async d => {
         if (d && typeof d === 'object' && d.type === 'write') d = d.data;
         if (typeof d === 'string') return new TextEncoder().encode(d);
-        if (d instanceof Blob) return new Uint8Array(await d.arrayBuffer());
-        if (d instanceof ArrayBuffer) return new Uint8Array(d);
+        // 웹툰뷰어(다른 창 iframe)의 Blob·ArrayBuffer 는 instanceof 가 안 맞으므로 모양으로 본다
+        if (d && typeof d.arrayBuffer === 'function') return new Uint8Array(await d.arrayBuffer());
+        if (d instanceof ArrayBuffer || Object.prototype.toString.call(d) === '[object ArrayBuffer]') return new Uint8Array(d);
         if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
         throw new TypeError('쓸 수 없는 내용이에요.');
       };

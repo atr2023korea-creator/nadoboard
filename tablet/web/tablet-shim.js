@@ -645,8 +645,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       if (!st || !st.remote || !Object.keys(st.remote).some(p => p.startsWith(rel + '/'))) return false;
       await FS.mkdir({ path: full(work, rel), directory: DIR, recursive: true }); return true;
     };
-    // 나도보드에 클라우드 창(nadoCloudWindow)이 있으면 그 창 하나로: 고르기 창은 닫고(취소) 나도보드 창을 연다
-    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => { if (typeof global.nadoCloudWindow === 'function') { finish(null, new DOMException(t('cancelled'), 'AbortError')); global.nadoCloudWindow(); } else cloudDialog(finish); }); return b; };
+    // 나도보드에 클라우드 창(openCloudWindow)이 있으면 그 창 하나로: 고르기 창은 닫고(취소) 나도보드 창을 연다
+    hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => { const ed = typeof global.openCloudWindow === 'function' ? global.openCloudWindow : global.nadoCloudWindow; if (typeof ed === 'function') { finish(null, new DOMException(t('cancelled'), 'AbortError')); ed(); } else cloudDialog(finish); }); return b; };
+    // 나도보드 클라우드 창의 [이 기기로 받기]: 받을 폴더 = 문서/NadoBoard/<작품 이름> (없으면 만듦). 19세 표시는 여기서 기억해 그림을 가린다
+    global.nadoCloudTarget = async (name, w) => { const d = await global.nadoTablet.workDir(name, { create: true }); if (w && w.rating) cloud.rating[d.name] = w.rating; return d; };
+    // 나도보드가 syncWork 에 넘길 설정: 그림 원본은 컷을 열 때 받기(설정 '그림 모두 미리 받기'를 켜면 한 번에)
+    global.nadoCloudSyncOpts = () => ({ lazy: !cPref().prefetch });
     global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }

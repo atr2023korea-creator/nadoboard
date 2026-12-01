@@ -226,11 +226,13 @@ setTimeout(async () => {
     ok(miss && miss.name === 'NotFoundError' && dh.kind === 'directory' && dh.name === '구름받기' && dh._root === '구름받기' && (await w.nadoTablet.works()).includes('구름받기'), 'nadoTablet.workDir: 없으면 NotFound, create면 문서/NadoBoard/에 만들고 핸들(폴더 키 d:이름)');
     await write(dh, '1화.ndc', '# 받음'); ok(txt('NadoBoard/구름받기/1화.ndc') === '# 받음', 'workDir 핸들로 쓰기'); }
   if (hasCloud) { // 나도보드에 클라우드 창이 있으면 고르기 창의 [☁ 클라우드]는 그 창을 연다 (창 하나로)
-    let opened = 0; w.nadoCloudWindow = () => { opened++; };
+    let opened = 0; const keepOpen = w.openCloudWindow; w.openCloudWindow = () => { opened++; };
     const pk = w.showDirectoryPicker().catch(e => e); const pd = await until(() => doc.querySelector('#nt-pick'));
     [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent)).click();
-    const r = await pk; delete w.nadoCloudWindow;
-    ok(opened === 1 && r && r.name === 'AbortError' && !doc.querySelector('#nt-pick') && !doc.querySelector('#nt-cloud'), '나도보드 클라우드 창(nadoCloudWindow)이 있으면 그 창으로 (태블릿 창은 안 띄움)');
+    const r = await pk; w.openCloudWindow = keepOpen;
+    ok(opened === 1 && r && r.name === 'AbortError' && !doc.querySelector('#nt-pick') && !doc.querySelector('#nt-cloud'), '나도보드 클라우드 창(openCloudWindow)이 있으면 그 창으로 (태블릿 창은 안 띄움)');
+    const td = await w.nadoCloudTarget('비/오는:날', { id: 'w77', rating: '19' });
+    ok(td.name === '비오는날' && td._root === '비오는날' && (await w.nadoTablet.works()).includes('비오는날') && w.nadoCloudSyncOpts().lazy === true, '나도보드 [이 기기로 받기]용 nadoCloudTarget: 문서/NadoBoard/<이름> 핸들, 받기 설정은 그림 나중에(lazy)');
   }
 
   // 3-6b. 마스터 콘티(_마스터.ndc) 백업 규칙 (NDC-SPEC 4절, ndc-master.js — 데스크톱 fsguard 와 같음)
@@ -282,6 +284,7 @@ setTimeout(async () => {
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });
     // 작품 고르기 창에 [☁ 클라우드] (말풍선)
+    const edWin = w.openCloudWindow; w.openCloudWindow = undefined; // 태블릿 자체 창 시험(나도보드 클라우드 창이 없는 판처럼). 아래 3-9 앞에서 되돌림
     const pk = w.showDirectoryPicker(); const pd = await until(() => doc.querySelector('#nt-pick'));
     const cb = [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent));
     ok(!!cb && cb.dataset.tip.includes('\n'), '작품 고르기 창에 [☁ 클라우드] 버튼 (말풍선)');
@@ -358,6 +361,7 @@ setTimeout(async () => {
     put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_마스터.ndc', 'm'); put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_1화.ndc', 'x');
     const lst = await S.cloudFolder('구름길').list();
     ok(lst.includes('.nado-backup/2026-12-01_1000_마스터.ndc') && !lst.includes('.nado-backup/2026-12-01_1000_1화.ndc') && !lst.includes('.nado-cloud.json'), '폴더 어댑터 목록: 마스터 백업만 함께');
+    w.openCloudWindow = edWin;
   }
 
   // 3-9. 진짜 클라우드 서버 코드(server/core + cloud/server, 메모리 저장)로: PC(folder-node)에서 올린 작품을 태블릿에서 받고, 태블릿에서 고친 것을 PC가 받음

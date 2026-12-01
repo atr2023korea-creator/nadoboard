@@ -420,6 +420,17 @@ dialog.in-tab .dlg-x{display:none}
 .cam-pick b{font-size:13px}
 .cam-pick small{font-size:11.5px;color:var(--muted);line-height:1.4}
 .cam-head{grid-column:1/-1;margin:6px 0 0;font-size:13px;color:var(--muted)}
+.forms{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--soft);padding-top:8px}
+.form-card{border:1px solid var(--soft);border-left:3px solid var(--accent);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--sub)}
+#setting.only-chars .chars{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+.form-card .char-head{min-width:0}
+.form-card .char-head input{flex:1;min-width:0}
+.form-mark{font-size:12px;font-weight:800;color:var(--accent);align-self:center;white-space:nowrap}
+.add-form{align-self:flex-start}
+.form-chips{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.form-chip{font-size:11px;padding:2px 6px;border-radius:999px;border-color:color-mix(in srgb,var(--accent) 45%,var(--soft));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.form-chip.marked{background:var(--on-bg);border-color:var(--accent)}
+.ep-when input{flex:1;min-width:0}
 .dd-app{display:contents}
 .dd-app:not(:empty)::before{content:'';display:block;border-top:1px solid var(--soft);margin:4px 2px}
 .tree{display:flex;flex-direction:column;gap:1px}
@@ -1190,7 +1201,7 @@ body.narrow header.bar .dd hr{display:none}
       <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
     </div>
-    <div class="set-block chars-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
+    <div class="set-block chars-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
     <div class="set-block" id="s-balloon-block" style="margin-top:16px"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
   </section>
 </section>
@@ -1310,6 +1321,7 @@ body.narrow header.bar .dd hr{display:none}
         <label><span class="syn-label" data-i18n="tree.ep"></span><select id="syn-ep" data-tip-key="tip.tree.ep"></select></label>
       </div>
       <div id="syn-ep-info" class="syn-beats"></div>
+      <label class="syn-row ep-when"><span class="syn-label" data-i18n="ep.when"></span><input id="syn-ep-when" class="txt" data-i18n-ph="ep.when.ph" data-tip-key="tip.ep.when"></label>
       <div class="syn-actions"><button id="b-ai-ep" class="primary need-claude" data-i18n="btn.aiEp" data-tip-key="tip.aiEp"></button><button id="b-ep-prompt" data-i18n="btn.epPrompt" data-tip-key="tip.epPrompt"></button></div>
     </div>
   </div>
@@ -1568,6 +1580,14 @@ const I18N = {
     'ctx.cam': '카메라 고르기', 'tip.cam': '카메라 고르기 (Ctrl+Shift+K)\n나도리 견본 그림을 보며 샷 크기·앵글·방향·구도를 골라요. 누르면 고른 컷의 연출 의도에 "카메라: 로우 앵글"처럼 한 줄 들어가고, 그림 AI 프롬프트에도 반영돼요.',
     'cam.h': '카메라 고르기 (나도리 견본)', 'cam.desc': '#{id} 컷에 쓸 카메라를 그림으로 보고 고르세요. 마우스를 올리면 연출 뜻이 보여요.', 'cam.prefix': '카메라', 'cam.added': '#{id} 연출 의도에 넣었어요: 카메라 {name}', 'cam.none': '카메라 견본이 아직 없어요 (npm run build)',
     'cam.g.shot': '샷 크기', 'cam.g.angle': '앵글 (높이)', 'cam.g.dir': '방향', 'cam.g.comp': '구도', 'cam.g.etc': '그 밖의 것', 'btn.camOpen': '📷 카메라 견본으로 고르기',
+    'btn.addForm': '+ 변신 추가', 'tip.addForm': '변신 추가\n같은 인물의 다른 모습(각성 후, 어린 시절, 변장 등)을 더해요. 개수 제한이 없어요. 모습마다 때·외모·말투·그림체·시트를 따로 두고, 빈 칸은 기본 모습을 따라요.',
+    'form.mark': '변신', 'form.name.ph': '모습 이름 (예: 각성 후, 어린 시절)', 'tip.form.name': '모습 이름\n컷에서 민수(각성 후)처럼 이 이름으로 불러요.',
+    'form.when.ph': '때 (예: 3화부터, 3~5화, 10년 전)', 'tip.form.when': '때\n이 모습이 나오는 때. "3화부터", "3~5화", "5화 #2-3부터"처럼 화 번호(목차 차례)로, 또는 목차의 화에 적은 때(예: 10년 전)와 같은 글로 써요. 목록에서 골라도 돼요.',
+    'form.look.ph': '이 모습의 외모 (비우면 기본 외모)', 'tip.form.look': '이 모습의 외모\n이 모습일 때의 전체 외모예요. 그림 AI에는 그 컷의 모습 하나만 보내요.', 'form.voice.ph': '말투 (비우면 기본)', 'form.art.ph': '그림체 (비우면 기본)',
+    'tip.form.up': '위로\n이 모습을 한 칸 위로 옮겨요.', 'tip.form.del': '모습 지우기\n이 모습을 지워요. 지우기 전에 한 번 더 물어봐요.', 'confirm.form.del': "'{name}' 모습을 지울까요?",
+    'form.base': '기본', 'form.baseMark': '기본', 'form.auto': '자동', 'tip.formChip': '이 컷의 모습\n누르면 모습을 바꿔요. 자동(목차의 때·화 번호)과 같으면 표기하지 않고, 다르면 장면 칸에 민수(각성 후)처럼 적어요.', 'tip.formChipMarked': '장면 칸에 직접 표기한 모습이에요.', 'tip.formPick': '이 모습으로\n이 컷에서 이 인물을 이 모습으로 그려요.',
+    'ep.when': '이 화의 때', 'ep.when.ph': '이야기 속 시간 (예: 10년 전, 회상). 비우면 차례대로', 'tip.ep.when': '이 화의 때\n회상·결과 먼저처럼 이야기 속 시간이 차례와 다를 때 적어요. 캐릭터 모습의 때와 같은 글이면 이 화에서는 그 모습이 돼요.',
+    'toast.formWhen': '화 순서를 바꿔서 모습 {n}개의 때 번호도 고쳤어요 (저장하면 작품설정에 남아요)',
     'mb.home': '홈', 'tip.mb.home': '홈 (Alt+H)\n작품 설정 한번에 넣기(얼개), 씬·컷 추가, 빈 칸 채우기, 일관성 검사, 대본대로 그림, 영상 만들기.',
     'mb.file': '파일', 'tip.mb.file': '파일 (Alt+F)\n새 화, 열기, 저장, 다른 이름으로 저장, AI용 복사, 보내기, 의견 보내기.',
     'mb.edit': '편집', 'tip.mb.edit': '편집 (Alt+E)\n고른 컷을 옮기기·넣기·지우기, 프롬프트·결과, 그림·영상 만들기, 컷 메뉴.',
@@ -1993,6 +2013,14 @@ const I18N = {
     'ctx.cam': 'Pick camera', 'tip.cam': 'Pick camera (Ctrl+Shift+K)\nChoose shot size, angle, direction and composition by looking at Nadori sample images. Clicking adds a line like "Camera: Low angle" to the selected cut\'s intent, which also goes into the image-AI prompt.',
     'cam.h': 'Pick camera (Nadori samples)', 'cam.desc': 'Pick the camera for cut #{id} by its image. Hover to see what it does for directing.', 'cam.prefix': 'Camera', 'cam.added': 'Added to #{id} intent: Camera {name}', 'cam.none': 'No camera samples yet (npm run build)',
     'cam.g.shot': 'Shot size', 'cam.g.angle': 'Angle (height)', 'cam.g.dir': 'Direction', 'cam.g.comp': 'Composition', 'cam.g.etc': 'Others', 'btn.camOpen': '📷 Pick with camera samples',
+    'btn.addForm': '+ Add form', 'tip.addForm': 'Add form\nAdds another form of the same person (awakened, childhood, disguise…). No limit. Each form has its own when, look, voice, art style and sheets; empty fields follow the base form.',
+    'form.mark': 'Form', 'form.name.ph': 'Form name (e.g. Awakened, Childhood)', 'tip.form.name': 'Form name\nIn cuts, call it like Minsu(Awakened).',
+    'form.when.ph': 'When (e.g. from ep3, ep3-5, 10 years ago)', 'tip.form.when': 'When\nWhen this form appears: episode numbers in outline order like "from ep3", "ep3-5", or the same text as an episode\'s when in the outline (e.g. 10 years ago). You can pick from the list.',
+    'form.look.ph': 'Look of this form (empty = base look)', 'tip.form.look': 'Look of this form\nThe whole look in this form. Only the cut\'s form is sent to the image AI.', 'form.voice.ph': 'Voice (empty = base)', 'form.art.ph': 'Art style (empty = base)',
+    'tip.form.up': 'Up\nMoves this form up one place.', 'tip.form.del': 'Delete form\nDeletes this form. Asks once more first.', 'confirm.form.del': "Delete the form '{name}'?",
+    'form.base': 'base', 'form.baseMark': 'base', 'form.auto': 'auto', 'tip.formChip': 'Form in this cut\nClick to change the form. If it matches auto (outline when / episode number) nothing is written; otherwise the scene gets a mark like Minsu(Awakened).', 'tip.formChipMarked': 'Marked by hand in the scene.', 'tip.formPick': 'Use this form\nDraws this person in this form in this cut.',
+    'ep.when': 'When in the story', 'ep.when.ph': 'Story time (e.g. 10 years ago, flashback). Empty = in order', 'tip.ep.when': 'When in the story\nWrite it when story time differs from the order, like flashbacks. If it matches a character form\'s when, that form is used in this episode.',
+    'toast.formWhen': 'Episode order changed, so {n} form when-numbers were updated (saved to work settings on save)',
     'mb.home': 'Home', 'tip.mb.home': 'Home (Alt+H)\nSet up the whole work (outline), add scenes and cuts, fill empty fields, consistency check, images from script, make videos.',
     'mb.file': 'File', 'tip.mb.file': 'File (Alt+F)\nNew episode, open, save, save as, copy for AI, share, send feedback.',
     'mb.edit': 'Edit', 'tip.mb.edit': 'Edit (Alt+E)\nMove, insert or delete the selected cut, prompt and results, make image or video, cut menu.',
@@ -2405,7 +2433,7 @@ function newSetting() { return { medium: '', rating: '', synopsis: '', style: ''
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
-function newChar(name = '') { return { name, role: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [] }; }
+function newChar(name = '') { return { name, role: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [], forms: [] }; }
 const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
 function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true }; }
@@ -2426,6 +2454,10 @@ function allImgs() {
   for (const [img, names] of owners) out.push([img, `${w.charPrefix}_${names.join('_')}_${w.sheet}`]);
   for (const b of setting.balloons || []) out.push([b.img, `${w.balloonPrefix}_${b.name || w.noname}`]);
   for (const ch of setting.characters) for (const r of ch.refs) out.push([r.img, `${w.charPrefix}_${ch.name || w.noname}`]);
+  for (const ch of setting.characters) for (const f of ch.forms || []) { // 모습 시트: 캐릭터_민수_각성-후_시트
+    for (const r of f.sheets || []) out.push([r.img, NadoMaster.formSheetName(ch.name || w.noname, f.name || w.noname, prefs.lang)]);
+    for (const r of f.refs || []) out.push([r.img, `${w.charPrefix}_${ch.name || w.noname}_${f.name || w.noname}`]);
+  }
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
@@ -2582,6 +2614,11 @@ function serializeSetting() {
       if (ch.art?.trim()) out.push(`- ${w.art}: ${oneLine(ch.art)}`);
       out.push(...(ch.sheets || []).map(r => itemLine({ ...r, role: w.sheet, kind: 'image' })), ...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
       if (ch.memo.trim()) out.push(escBody(ch.memo));
+      for (const f of ch.forms || []) { // 모습: 바뀌는 칸만 (NadoMaster.formLines)
+        out.push(...NadoMaster.formLines({ ...f, name: oneLine(f.name) || w.noname, sheets: (f.sheets || []).map(r => r.img.path), memo: '' }, prefs.lang));
+        out.push(...(f.refs || []).map(r => itemLine({ ...r, kind: 'image' })));
+        if (f.memo?.trim()) out.push(escBody(f.memo));
+      }
     }
   }
   if (s.balloons?.length) out.push('', `## ${w.balloons}`, ...s.balloons.map(b => itemLine({ kind: 'image', role: balloonName(b.name) || w.noname, img: b.img, note: '' })));
@@ -2593,7 +2630,7 @@ function parseSetting(text) {
   text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const fm = frontMatter(text);
   const s = newSetting();
-  let sec = null, ch = null, buf = [];
+  let sec = null, ch = null, form = null, buf = [];
   const flush = () => {
     const items = [], rest = [];
     const lines = buf; buf = [];
@@ -2611,25 +2648,26 @@ function parseSetting(text) {
       else if (/연출|direction/.test(k)) s.taste.direction = v;
     }
     else if (sec === 'chars' && ch) {
-      const memo = [];
+      const o = form || ch, memo = []; // 모습(#### 변신:)이면 그 모습에, 아니면 기본에
       for (const l of rest) {
-        const m = /^\s*[-*]\s+(외모|말투|역할|그림체|look|voice|role|art)\s*[:：]\s*(.*)$/i.exec(l);
-        if (m) ch[{ 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art' }[m[1]] || m[1].toLowerCase()] = m[2].trim(); else memo.push(l);
+        const m = /^\s*[-*]\s+(외모|말투|역할|그림체|때|look|voice|role|art|when)\s*[:：]\s*(.*)$/i.exec(l);
+        if (m) o[{ 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art', 때: 'when' }[m[1]] || m[1].toLowerCase()] = m[2].trim(); else memo.push(l);
       }
-      ch.memo = unescBody(memo);
+      o.memo = unescBody(memo);
       const its = items.map(r => ({ img: r.img, role: r.role, note: r.note === ch.name ? '' : r.note }));
-      ch.sheets = its.filter(r => isSheetRole(r.role)).map(r => ({ ...r, role: '' })); ch.refs = its.filter(r => !isSheetRole(r.role));
+      o.sheets = its.filter(r => isSheetRole(r.role)).map(r => ({ ...r, role: '' })); o.refs = its.filter(r => !isSheetRole(r.role));
     }
   };
   for (const line of (fm ? fm.body : text).split('\n')) {
     let m;
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
-      flush(); ch = null;
+      flush(); ch = null; form = null;
       const h = m[1].toLowerCase();
       sec = /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /말풍선|balloon/.test(h) ? 'balloons' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
       continue;
     }
-    if (sec === 'chars' && (m = /^###[ \t]+(.*?)\s*$/.exec(line))) { flush(); ch = newChar(m[1]); s.characters.push(ch); continue; }
+    if (sec === 'chars' && ch && (m = /^####[ \t]+(.*?)\s*$/.exec(line))) { flush(); form = newForm(m[1].replace(/^(변신|모습|form|transformation)[ \t]*[:：][ \t]*/i, '').trim()); ch.forms.push(form); continue; }
+    if (sec === 'chars' && (m = /^###[ \t]+(.*?)\s*$/.exec(line))) { flush(); form = null; ch = newChar(m[1]); s.characters.push(ch); continue; }
     if (/^\s*<!--.*-->\s*$/.test(line) || /^#[ \t]/.test(line)) continue;
     if (sec) buf.push(line);
   }
@@ -2955,8 +2993,9 @@ function renderSetting() {
       field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'),
       (() => { const a = field('input', 'txt', 'char.art.ph', 'art'); return el('div', { class: 'char-art' }, a, btn('📚', t('tip.charArt'), () => openRefLib(a, setting.taste?.genres || []), 'small')); })(),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
-      field('textarea', 'box-ta', 'char.memo.ph', 'memo')));
+      field('textarea', 'box-ta', 'char.memo.ph', 'memo'), formsBox(ch)));
   });
+  renderWhenList();
 }
 
 /* ================= 캐릭터 시트 ================= */
@@ -3343,6 +3382,96 @@ function goCut(si, ci) {
   const tr = $(`#rows tr[data-cut="${si},${ci}"]`); tr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 const closedScenes = new Set();
+/* ================= 캐릭터 변신 (모습, NDC-SPEC 1절) =================
+  같은 인물의 다른 모습. 개수 제한 없음. 모습의 빈 칸은 기본(### 아래)을 따른다.
+  컷의 모습: 1) 글의 표기 민수(각성 후) 2) 화의 '- 때:'와 같은 때 3) 화 번호 범위('3화부터') 4) 기본 — NadoMaster.pickForm */
+function newForm(name = '') { return { name, when: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [] }; }
+// 모습 카드의 시트 상자는 기본 시트 상자를 그대로 쓴다: 이름 '민수(각성 후)', 빈 외모·그림체는 기본을 따름
+function formProxy(ch, f) {
+  return {
+    get name() { return `${ch.name || t('noname')}(${f.name || t('noname')})`; }, get role() { return ch.role; },
+    get look() { return f.look || ch.look; }, set look(v) { f.look = v; }, get art() { return f.art || ch.art; }, get voice() { return f.voice || ch.voice; },
+    get sheets() { return f.sheets; }, set sheets(v) { f.sheets = v; },
+  };
+}
+function formsBox(ch) {
+  ch.forms = ch.forms || [];
+  const box = el('div', { class: 'forms' });
+  ch.forms.forEach((f, i) => {
+    const fld = (tag, ph, key, extra = {}) => { const e = el(tag, { class: tag === 'textarea' ? 'box-ta' : 'txt', placeholder: t(ph), ...extra }); e.value = f[key] || ''; e.addEventListener('input', () => { f[key] = key === 'name' ? e.value.trim() : e.value; touch(); }); return e; };
+    box.append(el('div', { class: 'form-card' },
+      el('div', { class: 'char-head' }, el('span', { class: 'form-mark' }, t('form.mark')), fld('input', 'form.name.ph', 'name', { 'data-tip': t('tip.form.name') }),
+        btn('↑', t('tip.form.up'), () => { if (i) { ch.forms.splice(i - 1, 0, ch.forms.splice(i, 1)[0]); renderSetting(); touch(); } }, 'small'),
+        btn('✕', t('tip.form.del'), async () => { if (await ask(t('confirm.form.del', { name: f.name || t('noname') }))) { ch.forms.splice(i, 1); renderSetting(); touch(); } }, 'small')),
+      fld('input', 'form.when.ph', 'when', { list: 'when-list', 'data-tip': t('tip.form.when') }),
+      sheetBox(formProxy(ch, f)),
+      fld('textarea', 'form.look.ph', 'look', { 'data-tip': t('tip.form.look') }), fld('input', 'form.voice.ph', 'voice'), fld('input', 'form.art.ph', 'art')));
+  });
+  box.append(btn(t('btn.addForm'), t('tip.addForm'), () => { ch.forms.push(newForm()); renderSetting(); touch(); }, 'small add-form'));
+  return box;
+}
+// 모습의 '때' 고르기 목록: 마스터의 화 번호('3화부터')와 화마다 적은 때(이야기 속 시간)
+function renderWhenList() {
+  const dl = $('#when-list'); if (!dl) return;
+  let eps = []; try { eps = NadoMaster.episodes(NadoMaster.parse(outlineText)); } catch { }
+  const vals = [...new Set([...eps.map(e => (prefs.lang === 'en' ? `from ep${e.order}` : `${e.order}화부터`)), ...eps.map(e => e.when).filter(Boolean)])];
+  dl.replaceChildren(...vals.map(v => el('option', { value: v })));
+}
+// 이 컷의 모습 판단에 쓰는 것: 마스터 차례 번호, 그 화의 때, 컷 위치, 컷 글
+function cutCtx(cut, si, ci) {
+  let ep = +doc.episode || 1, when = '';
+  try {
+    const eps = NadoMaster.episodes(masterModel());
+    const e = eps.find(x => x.file && x.file === fileName) || (!fileName && eps.find(x => x.order === ep));
+    if (e) { ep = e.order; when = e.when || ''; }
+  } catch { }
+  return { ep, cut: [si + 1, ci + 1], when, text: [cut.scene, cut.intent, cut.dialogue].join('\n') };
+}
+function cutPos(cut) { let at = [0, 0]; eachCut(doc, (c, si, ci) => { if (c === cut) at = [si, ci]; }); return at; }
+const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 컷 머리의 작은 꼬리표: 모습이 있는 인물만 '민수: 각성 후'. 누르면 모습 고르기
+function formChips(cut, si, ci) {
+  const ctx = cutCtx(cut, si, ci);
+  const chars = setting.characters.filter(c => c.name && (c.forms || []).length && ctx.text.includes(c.name));
+  if (!chars.length) return '';
+  return el('div', { class: 'form-chips' }, ...chars.map(ch => {
+    const f = NadoMaster.pickForm(ch, ctx), marked = !!NadoMaster.formMark(cut.scene, ch);
+    const b = btn(`${ch.name}: ${f ? f.name : t('form.base')}`, `${t('tip.formChip')}${marked ? '\n' + t('tip.formChipMarked') : ''}`, () => { const r = b.getBoundingClientRect(); openFormMenu(cut, si, ci, ch, r.left, r.bottom + 4, b); }, 'form-chip' + (marked ? ' marked' : ''));
+    return b;
+  }));
+}
+// 모습 바꾸기: 자동과 같으면 표기를 빼고(토큰 최소), 다르면 장면 칸에 '민수(각성 후)' / '민수(기본)'
+function setCutForm(cut, si, ci, ch, formName) {
+  const strip = s => String(s || '').replace(new RegExp(escRe(ch.name) + '\\s*[(（][^)）]*[)）]', 'g'), ch.name);
+  let scene = strip(cut.scene);
+  const auto = NadoMaster.pickForm(ch, cutCtx({ ...cut, scene }, si, ci));
+  if ((auto ? auto.name : '') !== (formName || '')) {
+    const mark = `${ch.name}(${formName || t('form.baseMark')})`;
+    scene = scene.includes(ch.name) ? scene.replace(ch.name, mark) : scene ? `${mark} ${scene}` : mark;
+  }
+  cut.scene = scene; refreshRow(si, ci); renderPreview(); touch();
+}
+function openFormMenu(cut, si, ci, ch, x, y, from) {
+  closeMenus(); closeCutMenu(); ctxBack = from || null;
+  const m = $('#cut-ctx'), ctx = cutCtx(cut, si, ci), cur = NadoMaster.pickForm(ch, ctx);
+  const auto = NadoMaster.pickForm(ch, { ...ctx, text: [String(cut.scene).replace(new RegExp(escRe(ch.name) + '\\s*[(（][^)）]*[)）]', 'g'), ch.name), cut.intent, cut.dialogue].join('\n') });
+  const item = (label, name) => {
+    const b = btn(label + ((auto ? auto.name : '') === (name || '') ? ` · ${t('form.auto')}` : ''), t('tip.formPick'), () => { closeCutMenu(); setCutForm(cut, si, ci, ch, name); });
+    b.dataset.ic = (cur ? cur.name : '') === (name || '') ? '✔️' : '🧍'; b.setAttribute('role', 'menuitem'); return b;
+  };
+  m.replaceChildren(el('b', { id: 'cut-ctx-h', style: 'padding:4px 10px;font-size:12px;color:var(--muted)' }, `#${cutId(si, ci)} · ${ch.name}`),
+    item(t('form.base'), ''), ...ch.forms.map(f => item(f.name || t('noname'), f.name)));
+  m.classList.add('open');
+  m.style.left = Math.max(8, Math.min(x, innerWidth - (m.offsetWidth || 240) - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - (m.offsetHeight || 260) - 8)) + 'px';
+  m.querySelector('button')?.focus();
+}
+// 그림 요청에 보낼 인물: 그 컷의 모습 하나만 (외모·그림체·시트)
+function castFor(cut) {
+  const [si, ci] = cutPos(cut);
+  return NadoMaster.castOf(setting.characters, cutCtx(cut, si, ci)).map(c => ({ ...c, look: oneLine(c.look), art: oneLine(c.art) }));
+}
+
 /* ================= 마스터 콘티 (_마스터.ndc, NDC-SPEC 3·4절) =================
   작품의 목차·화 순서. 먼저 읽고, 없으면 예전 구성.md. 보이는 화 번호 = 마스터 차례 (화 파일의 episode: 는 이름표).
   화 순서를 바꾸면 저장 전에 지금 마스터를 .nado-backup/시각_바꾼내용_마스터.ndc 로 남긴다 (데스크톱판은 fsguard 가 대신) */
@@ -3397,6 +3526,11 @@ async function moveEp(from, to, toPart) {
   const before = NadoMaster.episodes(masterModel()).map(e => e.title).join('\n');
   m2.title = doc.title || m2.title;
   outlineText = stripFrontMatter(NadoMaster.serialize(m2, { lang: prefs.lang }));
+  if (m2.orderMap) { // 모습의 '- 때: 3화부터' 번호도 새 차례로 (작품설정은 다음 저장 때)
+    let changed = 0;
+    for (const c of setting.characters) for (const f of c.forms || []) { const nw = NadoMaster.renumberWhen(f.when, m2.orderMap); if (nw !== f.when) { f.when = nw; changed++; } }
+    if (changed) { touch(); renderSetting(); toast(t('toast.formWhen', { n: changed })); }
+  }
   if (NadoMaster.episodes(NadoMaster.parse(outlineText)).map(e => e.title).join('\n') === before && toPart == null) return;
   renderRail(); if (typeof renderEpisodes === 'function') renderEpisodes();
   if (dir) { try { await saveMaster(); toast(t('toast.epMoved', { from, to })); } catch (e) { toast(t('toast.saveFail', { msg: e?.message || '' })); } }
@@ -3623,7 +3757,7 @@ function renderCutRows(cut, si, ci) {
   const tr = el('tr', { 'data-cut': `${si},${ci}` });
   if (selCut[0] === si && selCut[1] === ci) tr.classList.add('current');
   const n = (cut.prompt.trim() ? 1 : 0) + cut.results.length;
-  tr.append(el('th', { class: 'cut', scope: 'row' }, el('div', { class: 'cut-id' }, '#' + id), el('div', { class: 'row-tools' },
+  tr.append(el('th', { class: 'cut', scope: 'row' }, el('div', { class: 'cut-id' }, '#' + id), formChips(cut, si, ci), el('div', { class: 'row-tools' },
     btn('↑', t('tip.cut.up'), () => moveCut(si, ci, -1)), btn('↓', t('tip.cut.down'), () => moveCut(si, ci, 1)),
     btn('＋', t('tip.cut.ins'), () => { doc.scenes[si].cuts.splice(ci + 1, 0, newCut()); render(); focusCut(si, ci + 1); touch(); }),
     btn('✕', t('tip.cut.del'), () => removeCut(si, ci)), (() => { const b = btn('⋯', t('tip.cut.more'), () => { const r = b.getBoundingClientRect(); openCutMenu(si, ci, r.left, r.bottom + 4, b); }, 'cut-more'); b.setAttribute('aria-haspopup', 'true'); return b; })()),
@@ -4765,6 +4899,19 @@ function renderEpInfo() {
   const o = parseOutline(outlineText), eps = allEps(o), i = eps.findIndex(e => e.no === $('#syn-ep').value);
   $('#syn-ep-info').textContent = i < 0 ? '' : t('tree.ep.info', { part: eps[i].part.title || t('none'), prev: epLabel(eps[i - 1]), cur: epLabel(eps[i]), next: epLabel(eps[i + 1]) });
   $('#syn-ep-info').style.whiteSpace = 'pre-line';
+  // 이 화의 '- 때:' (이야기 속 시간). 모습의 때와 같으면 그 모습이 된다
+  const wi = $('#syn-ep-when'); if (!wi) return;
+  let me = null; try { me = NadoMaster.episodes(NadoMaster.parse(outlineText)).find(e => String(e.order) === String($('#syn-ep').value)); } catch { }
+  wi.disabled = !me; if (document.activeElement !== wi) wi.value = me?.when || '';
+}
+function setEpWhen(v) {
+  const no = +$('#syn-ep').value; if (!no) return;
+  const m = NadoMaster.parse(outlineText); let k = 0;
+  for (const p of m.parts) for (const e of p.eps) if (++k === no) e.when = v.trim();
+  m.title = doc.title || m.title;
+  outlineText = stripFrontMatter(NadoMaster.serialize(m, { lang: prefs.lang }));
+  if ($('#syn-outline')) $('#syn-outline').value = outlineText;
+  touch(); renderWhenList();
 }
 function docStats(d) { let c = 0; d.scenes.forEach(s => c += s.cuts.length); return { s: d.scenes.length, c }; }
 function docHasContent() { return doc.scenes.some(s => s.heading || s.cuts.some(cutHasContent)); }
@@ -5226,17 +5373,17 @@ const CUT_TASK = {
 function cutImages(cut) {
   const list = [];
   if (cut.sketch) list.push({ b: cut.sketch.view || cut.sketch.blob || cut.sketch.file, what: '러프 콘티: 구도·인물 배치·카메라를 그대로 따를 것' });
-  const all = [cut.scene, cut.intent, cut.dialogue].join('\n'), seen = new Set();
-  for (const ch of setting.characters) if (ch.name && all.includes(ch.name)) for (const r of ch.sheets || []) {
-    if (seen.has(r.img)) continue; seen.add(r.img);
-    list.push({ b: r.img.blob || r.img.file, what: `캐릭터 시트(${ch.name}): 얼굴·머리·옷을 그대로 따를 것` });
+  // 그 컷에 나오는 인물의 그 모습 시트만 (모습에 시트가 없으면 기본 시트를 얼굴만 참고)
+  for (const x of NadoMaster.castSheets(castFor(cut))) {
+    const r = x.path; if (!r?.img) continue;
+    list.push({ b: r.img.blob || r.img.file, what: `캐릭터 시트(${x.who}): ${x.faceOnly ? '얼굴만 참고, 옷·몸은 외모 글을 따를 것' : '얼굴·머리·옷을 그대로 따를 것'}` });
   }
   for (const r of cut.refs) if (r.kind === 'image') list.push({ b: r.img.blob || r.img.file, what: `레퍼런스(${r.role || '참고'})` });
   return list.filter(x => x.b && /^image\/(jpeg|png|webp|gif)$/.test(x.b.type)).slice(0, sampleImgMax);
 }
 function buildCutPrompt(cut, imgs) {
   const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
-  const chars = s.characters.filter(c => c.name && (c.look || c.art) && all.includes(c.name)).map(c => `- ${c.name}: ${[c.look, c.art && `그림체 ${c.art}`].filter(Boolean).map(oneLine).join(' / ')}`);
+  const chars = NadoMaster.castLines(castFor(cut), 'ko'); // 그 컷의 모습 하나만 (민수(각성 후): 외모 / 그림체)
   const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
   return [
     CUT_TASK[mediumKey()],
@@ -6131,6 +6278,7 @@ $('#e-menu').onclick = () => { const b = $(`#rows tr[data-cut="${selCut.join(','
 $('#t-addscene').onclick = $('#rail-add').onclick = () => { showTab('conti'); addScene(); };
 $('#t-addcut').onclick = () => { showTab('conti'); $('#b-addcut').click(); };
 $('#b-restore').onclick = () => restoreMaster();
+$('#syn-ep-when').addEventListener('change', e => setEpWhen(e.target.value));
 $('#t-genall').onclick = e => genAll(e.currentTarget);
 $('#t-videoall').onclick = e => videoAll(e.currentTarget);
 // 데스크톱판: 창의 기본 메뉴 줄 대신 앱 전용 항목(최근 작품, 폴더 열기, 되돌리기, 확대, 도움말 …)을 이 메뉴들 끝에 넣는다

@@ -40,6 +40,10 @@ npm run install-apk         # USB 디버깅으로 연결된 기기에 깔고 켜
 - 편집기(나도보드)의 웹용 구글 버튼은 태블릿에서 `nadoTablet.googleLogin()`을 부르면 된다(`googleReady()`로 준비 여부). 토큰은 `nadoboard-nado-ai`에 함께 저장된다. 오류: `bad_google`(401) → 다시 로그인, `not_ready`(501) → 준비 중.
 - 기기에 구글 계정이 하나는 있어야 한다. 구글 콘솔 동의 화면이 "테스트"면 시험할 계정을 테스트 사용자에 넣는다.
 
+## 정식 서버 전, 태블릿에서 나도 AI 시험하기 (2026-12-01)
+- `npm run local-ai`: 이 PC에서 나도 AI 시험 서버를 켜고 `adb reverse tcp:8787`로 태블릿의 `localhost:8787`(편집기 기본 주소)을 PC로 잇는다. USB를 다시 꽂으면 다시 실행.
+- 비밀값은 `server/.env`(저장소 밖). `ANTHROPIC_API_KEY`가 있으면 진짜 Claude. 장부는 `NADO_STORE_FILE`(%LOCALAPPDATA%/nado-server/store.json)에 남아 껐다 켜도 로그인이 유지된다. 시험판이라 이메일 코드가 화면에 바로 채워진다.
+
 ## Claude 연결 (태블릿)
 - 태블릿에는 Claude Code가 없어서, 데스크톱판의 "이 컴퓨터의 Claude Code" 대신 **사용자가 태블릿에서 직접 넣는 Anthropic API 키**로 부른다. 설정 → [내 Claude 연결] → 키 넣기 → Anthropic에 맞는지 확인 → 이 기기 안(localStorage)에만 저장. 키는 앱·저장소에 없다.
 - 요청은 나도 AI 서버와 같게: 모델 Sonnet 5.5, 최대 4000, 작업별 고정 안내문(server/core.js `SYSTEM`)을 캐시.

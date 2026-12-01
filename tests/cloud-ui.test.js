@@ -65,7 +65,7 @@ function memDir(name, files) {
   run('clearTimeout(cloud.timer)');
   await run('cloudSync(true)'); await wait();
   ok(calls.some(c => c[0] === 'createWork' && c[1] === '나도' && c[2] === 'all') && calls.some(c => c[0] === 'sync' && c[1] === 'w1' && c[2] === '나도_1화.ndc,작품설정.md'), '처음 맞추기: 클라우드 작품을 만들고(이름·등급) 폴더를 맞춤');
-  ok(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).works['b:나도'] === 'w1' && !$('#cloud-st').hidden && $('#cloud-st').textContent === '☁✓' && $('#cloud-st').dataset.tip.startsWith('☁✓ 맞춰짐\n'), '폴더 ↔ 클라우드 작품 연결 기억, 상태 ☁✓ (말풍선)');
+  ok(run(`cloudScope(cloudStore()).works['b:나도']`) === 'w1' && Object.keys(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).acct || {}).length === 1 && !$('#cloud-st').hidden && $('#cloud-st').textContent === '☁✓' && $('#cloud-st').dataset.tip.startsWith('☁✓ 맞춰짐\n'), '폴더 ↔ 클라우드 작품 연결 기억, 상태 ☁✓ (말풍선)');
   // 5. 충돌: 둘 다 남김 → 알림과 [두 판 비교], 지운 파일 살림 알림
   files['나도_1화 (충돌 태블릿).ndc'] = NDC(1).replace('1화 장면', '태블릿에서 고친 장면');
   w.__next = () => ({ rev: 2, pushed: 1, pulled: 1, removed: 0, conflicts: [{ path: '나도_1화.ndc', savedAs: '나도_1화 (충돌 태블릿).ndc' }, { path: '작품설정.md', kept: 'server' }], waiting: [] });
@@ -76,7 +76,24 @@ function memDir(name, files) {
   // 6. 오류 안내
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'no_space' }); };
   await run('cloudSync(true)'); await wait();
-  ok($('#toast').textContent.startsWith('클라우드 용량이 모자라요') && $('#cloud-st').textContent === '☁✕', '오류 코드 → 한국어 안내 (no_space), 상태 ☁✕');
+  ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 맞추지 못했어요' && $('#prob-why').textContent.startsWith('클라우드 용량이 모자라요') && !$('#prob-retry').hidden && $('#cloud-st').textContent === '☁✕', '[지금 맞추기] 오류는 가운데 큰 창 (무엇·왜·[다시 하기]), 상태 ☁✕');
+  $('#prob-close').click();
+  w.__next = () => { throw Object.assign(new Error('x'), { code: 'other_work' }); };
+  await run('cloudSync(false)'); await wait();
+  ok(!$('#prob-dlg').open && $('#toast').textContent.length > 0, '저절로 맞추다 난 오류는 창을 띄우지 않고 작게 (☁✕)');
+  // 6-0. 연결된 작품이 이 서버에 없음(not_found): '클라우드에 이 작품이 없어요' → [다시 올리기] 누르면 연결을 풀고 새로 만듦
+  w.__next = () => { throw Object.assign(new Error('x'), { code: 'not_found' }); };
+  const made = calls.filter(c => c[0] === 'createWork').length;
+  const p0 = run('cloudSync(false)'); await wait();
+  ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 이 작품이 없어요' && $('#prob-why').textContent.endsWith('다시 올릴까요?') && $('#prob-retry').textContent === '다시 올리기' && $('#prob-retry').dataset.tip.startsWith('다시 올리기\n') && $('#prob-set').hidden, '없는 작품: 가운데 창 "클라우드에 이 작품이 없어요" + [다시 올리기] (말풍선)');
+  w.__next = () => ({ rev: 1, pushed: 2, pulled: 0, removed: 0, conflicts: [], waiting: [] });
+  $('#prob-retry').click(); await p0; await wait(600);
+  ok(calls.filter(c => c[0] === 'createWork').length === made + 1 && $('#cloud-st').textContent === '☁✓', '[다시 올리기] → 연결을 풀고 새 작품으로 올림');
+  // 서버·계정별로 따로
+  run(`nado.email = 'other@b.c'`);
+  ok(!run(`cloudScope(cloudStore()).works?.['b:나도']`), '다른 계정이면 연결이 섞이지 않음 (서버 주소·계정별 저장)');
+  run(`nado.email = 'a@b.c'`);
+  ok(run(`cloudScope(cloudStore()).works['b:나도']`) === 'w1', '원래 계정으로 돌아오면 연결 그대로');
   // 6-1. 다른 기기에서 지운 파일을 이 기기에서 못 지웠으면 안내 (모듈은 다시 올리지 않게 맞춘 목록에 남겨 둠)
   w.__next = () => ({ rev: 3, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: [], keptLocal: ['나도_9화.ndc'] });
   await run('cloudSync(false)'); await wait();

@@ -56,7 +56,10 @@ function fakeCap(w) {
   const App = { addListener: (n, f) => { listeners[n] = f; }, minimizeApp: () => { w.__minimized = true; }, getInfo: async () => ({ version: '0.1.0', build: '1' }) };
   const shared = [];
   const Share = { share: async o => { shared.push(o); } };
-  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share }, registerPlugin: n => ({ Filesystem, App, Share })[n] };
+  // 가짜 구글 로그인 플러그인 (@capgo/capacitor-social-login 모양: result.idToken)
+  const SocialLogin = { inits: [], logins: 0, outs: 0, async initialize(o) { this.inits.push(o); }, async login(o) { this.logins++; if (this.cancel) throw new Error('User cancelled'); return { provider: o.provider, result: { idToken: 'gid-' + this.logins } }; }, async logout() { this.outs++; } };
+  w.__social = SocialLogin;
+  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin })[n] };
   w.__listeners = listeners; w.__shared = shared;
   w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
@@ -66,7 +69,7 @@ const CLOUD_JS = path.join(ROOT, 'cloud', 'client.js'), hasCloud = fs.existsSync
 // 가짜 나도 클라우드 서버 (cloud/server.js 와 같은 길, 메모리): 작품·파일(해시)·판 번호·충돌 시 둘 다 남기기
 const crypto = require('crypto');
 const H = b => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex');
-const cs = { works: {}, blobs: {}, token: '', verify: null, offline: false };
+const cs = { works: {}, blobs: {}, token: '', verify: null, google: null, googleFail: '', offline: false };
 function csAdd(id, name, rating, fl) { const wk = cs.works[id] = { name, rating, rev: 1, files: {}, log: { 1: Object.keys(fl) } }; for (const [p, t] of Object.entries(fl)) { const b = Buffer.from(t); cs.blobs[H(b)] = b; wk.files[p] = { h: H(b), n: b.length }; } }
 async function cloudServer(url, opt) {
   if (cs.real) return cs.real(url, opt); // 진짜 서버 코드로 시험할 때
@@ -76,6 +79,7 @@ async function cloudServer(url, opt) {
   let r;
   if (u.pathname === '/v1/auth/start') return res(200, { ok: true });
   if (u.pathname === '/v1/auth/verify') { cs.verify = body; cs.token = 'tok1'; return res(200, { token: 'tok1', deviceId: 'd1' }); }
+  if (u.pathname === '/v1/auth/google') { if (cs.googleFail) return res(cs.googleFail === 'not_ready' ? 501 : 401, { error: cs.googleFail, message: 'x' }); cs.google = body; cs.token = 'tok1'; return res(200, { token: 'tok1', user: { email: 'writer@gmail.com' }, deviceId: 'd1' }); }
   if ((opt.headers || {}).authorization !== 'Bearer ' + cs.token) return res(401, { error: 'no_auth' });
   if (u.pathname === '/v1/cloud') return res(200, { works: Object.entries(cs.works).map(([id, wk]) => ({ id, name: wk.name, rev: wk.rev, rating: wk.rating, size: 10 })) });
   if (u.pathname === '/v1/cloud/works' && m === 'POST') { const id = 'w' + (Object.keys(cs.works).length + 1); csAdd(id, body.name, body.rating, {}); cs.works[id].rev = 0; return res(200, { id }); }
@@ -269,15 +273,27 @@ setTimeout(async () => {
     const cb = [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent));
     ok(!!cb && cb.dataset.tip.includes('\n'), '작품 고르기 창에 [☁ 클라우드] 버튼 (말풍선)');
     cb.click();
-    await until(() => doc.querySelector('#nt-cloud input[type=email]'));
+    const gBtn = () => [...doc.querySelectorAll('#nt-cloud button')].find(b => /구글로 로그인/.test(b.textContent));
+    await until(gBtn);
     const cd = doc.querySelector('#nt-cloud');
-    ok(!!cd && [...cd.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), '클라우드 창: 처음엔 로그인, 모든 버튼 말풍선');
-    cd.querySelector('input[type=email]').value = 'a@b.co';
-    [...cd.querySelectorAll('button')].find(b => b.textContent === '코드 받기').click(); await wait(40);
-    cd.querySelector('input[inputmode=numeric]').value = '123456';
-    [...cd.querySelectorAll('button')].find(b => b.textContent === '로그인').click();
+    ok(!!cd && !cd.querySelector('input[type=email]') && [...cd.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), '클라우드 창: 처음엔 구글 로그인 버튼 하나(이메일 코드 없음), 모든 버튼 말풍선');
+    gBtn().click(); await wait(40);
+    ok(/준비 중/.test(cd.textContent) && w.__social.logins === 0 && !w.nadoTablet.googleReady(), '구글 클라이언트 ID가 아직 없으면 "준비 중" (플러그인을 부르지 않음)');
+    w.NADO_GOOGLE_CLIENT_ID = 'web-test.apps.googleusercontent.com';
+    w.__social.cancel = true; gBtn().click(); await wait(40);
+    ok(/취소/.test(cd.textContent) && !cs.google, '구글 로그인을 취소하면 알리고 서버에 보내지 않음');
+    w.__social.cancel = false;
+    cs.googleFail = 'bad_google'; gBtn().click(); await wait(40);
+    ok(/확인하지 못했/.test(cd.textContent) && !JSON.parse(w.localStorage.getItem('nadoboard-nado-ai')).token, '서버가 bad_google(401)이면 다시 로그인하라고 알림');
+    cs.googleFail = 'not_ready'; gBtn().click(); await wait(40);
+    ok(/준비 중/.test(cd.textContent), '서버가 not_ready(501)이면 "준비 중"');
+    cs.googleFail = '';
+    gBtn().click();
     const getBtn = await until(() => [...cd.querySelectorAll('button')].find(b => b.textContent === '받기'));
-    ok(cs.verify && /^태블릿/.test(cs.verify.device) && cs.verify.scopes.includes('cloud') && JSON.parse(w.localStorage.getItem('nadoboard-nado-ai')).token === 'tok1', '로그인: 기기 이름(태블릿)을 보내고, 토큰은 나도 AI와 함께 씀');
+    ok(w.__social.inits.at(-1).google.webClientId === 'web-test.apps.googleusercontent.com' && cs.google && cs.google.idToken && /^태블릿/.test(cs.google.device) && cs.google.scopes.includes('cloud') && cs.google.scopes.includes('ai'),
+      '구글 로그인: 플러그인(Credential Manager)에 웹 클라이언트 ID, 받은 ID 토큰·기기 이름·범위를 /v1/auth/google 로');
+    const au = JSON.parse(w.localStorage.getItem('nadoboard-nado-ai'));
+    ok(au.token === 'tok1' && au.email === 'writer@gmail.com' && w.nadoTablet.googleReady() && typeof w.nadoTablet.googleLogin === 'function', '토큰은 나도 AI와 함께 씀, 편집기 구글 버튼용 nadoTablet.googleLogin');
     ok(/구름길 · 19/.test(cd.textContent), '클라우드 작품 목록 (19세 표시)');
     getBtn.click();
     const openBtn = await until(() => [...cd.querySelectorAll('button')].find(b => b.textContent === '열기'));
@@ -368,6 +384,22 @@ setTimeout(async () => {
     ok(up && up.pushed >= 1 && fs.readFileSync(path.join(pcDir, '바다_1화.ndc'), 'utf8') === '# 1화 태블릿', '진짜 서버: 태블릿에서 고친 것을 PC가 받음 (이어 쓰기)');
     const dv = await tab.c.devices();
     ok(dv.items.some(x => x.name === '갤럭시 탭') && dv.items.some(x => x.name === '작업실 PC'), '진짜 서버: 기기 목록에 태블릿 이름이 남음');
+    // 진짜 서버의 구글 로그인 길(서버가 구글 로그인을 지원하는 판일 때): 이메일 코드가 닫힌 실제 서버처럼 dev 아님
+    if (fs.readFileSync(path.join(ROOT, 'server/core.js'), 'utf8').includes('/v1/auth/google')) {
+      const google = { verifyIdToken: async t => { if (!/^gid-/.test(t)) { const e = new Error('bad'); e.code = 'bad_google'; throw e; } return { sub: '1098765', email: 'writer@gmail.com' }; } };
+      const gApp = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, now: () => clock, google, cloud: cloudSrv });
+      cs.real = (url, init = {}) => gApp(new Request(url, init));
+      w.NADO_GOOGLE_CLIENT_ID = 'web-test.apps.googleusercontent.com';
+      w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost' }));
+      const gj = await S.googleLogin();
+      const me = await C.createClient({ api: 'http://localhost', fetch: cs.real, token: gj.token }).devices();
+      ok(gj.token && gj.user.email === 'writer@gmail.com' && me.items.some(x => /^태블릿/.test(x.name)), '진짜 서버: 구글 ID 토큰으로 로그인(/v1/auth/google), 기기 이름 남음');
+      let bad = null; w.__social.login = async () => ({ result: { idToken: 'forged' } });
+      try { await S.googleLogin(); } catch (e) { bad = e; }
+      ok(bad && bad.code === 'bad_google', '진짜 서버: 확인 안 되는 토큰은 bad_google');
+      const r = await gApp(new Request('http://localhost/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"a@b.co"}' }));
+      ok(r.status === 404, '진짜 서버(실제 설정): 이메일 코드 로그인은 닫힘');
+    }
     fs.rmSync(pcDir, { recursive: true, force: true });
     cs.real = null;
   }

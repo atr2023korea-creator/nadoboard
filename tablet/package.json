@@ -11,14 +11,16 @@
     "apk": "node tools/prepare.js && cap sync android && node tools/gradle.js assembleDebug",
     "install-apk": "node tools/install.js",
     "push-works": "node tools/push-works.js",
-    "push-refs": "node tools/push-refs.js"
+    "push-refs": "node tools/push-refs.js",
+    "sha1": "node tools/sha1.js"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.3",
     "@capacitor/filesystem": "8.1.6",
-    "@capacitor/share": "8.0.3"
+    "@capacitor/share": "8.0.3",
+    "@capgo/capacitor-social-login": "8.7.11"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3"

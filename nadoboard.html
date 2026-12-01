@@ -114,6 +114,7 @@ main{flex:1;min-width:0;padding-block:20px;padding-left:max(16px,env(safe-area-i
 /* 콘티 표: 작품명 줄은 화면 위에, 표 머리는 표 안에서 늘 보이게 (표가 스스로 세로로 스크롤) */
 body.narrow .sheet{max-height:none}
 .meta-check{margin-left:auto;align-self:flex-end;white-space:nowrap;border-color:color-mix(in srgb,var(--c-ai) 45%,var(--soft))}
+@media (pointer:coarse){.meta-check{min-height:44px}}
 button.syn-big{display:block;width:100%;margin:0 0 14px;padding:14px 20px;font-size:20px;font-weight:700;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.syn-big:hover{filter:brightness(1.05)}
 #b-setting::after{content:' ▾'}
@@ -234,10 +235,16 @@ dialog h3{margin:0 0 12px;font-size:16px}
 #prob-why{font-size:15px;white-space:pre-line}
 #prob-dlg button[hidden]{display:none}
 /* AI 진행: 실행 버튼과 그 탭 머리에 왼쪽부터 색이 채워진다 (따로 게이지 바 없음). --ai-p = 0%~100% */
-.ai-run{background-image:linear-gradient(90deg,color-mix(in srgb,var(--c-ai) 40%,transparent) var(--ai-p,0%),transparent var(--ai-p,0%))!important;opacity:1!important}
-.ai-run.ai-fail{background-image:linear-gradient(90deg,color-mix(in srgb,var(--danger) 50%,transparent) 100%,transparent 100%)!important}
-#b-askc.ai-run{background-image:linear-gradient(90deg,rgba(255,255,255,.38) var(--ai-p,0%),transparent var(--ai-p,0%)),linear-gradient(135deg,var(--c-ai),var(--accent))!important}
-@media (prefers-reduced-motion:no-preference){.ai-run.ai-wait{animation:aiWait 1.6s ease-in-out infinite}@keyframes aiWait{50%{filter:brightness(1.12)}}}
+/* 도는 동안 왼쪽에서 오른쪽으로 빛이 지나간다(shimmer): 맨 위 층이 300% 넓이의 빛 줄, 위치를 100%→0%로 옮김 */
+:root{--ai-shine:rgba(255,255,255,.55)}:root[data-theme=dark],:root[data-theme=forest],:root[data-theme=autumn],:root[data-theme=winter]{--ai-shine:rgba(255,255,255,.22)}@media (prefers-color-scheme:dark){:root:not([data-theme]){--ai-shine:rgba(255,255,255,.22)}}
+.ai-run{background-image:linear-gradient(100deg,transparent 40%,var(--ai-shine) 50%,transparent 60%),linear-gradient(90deg,color-mix(in srgb,var(--c-ai) 40%,transparent) var(--ai-p,0%),transparent var(--ai-p,0%))!important;background-size:300% 100%,100% 100%!important;background-repeat:no-repeat!important;background-position:100% 0,0 0;animation:aiShine 1.8s linear infinite;opacity:1!important}
+.ai-run.ai-done{animation:none!important;background-position:-100% 0,0 0}
+@keyframes aiShine{from{background-position:100% 0,0 0}to{background-position:0% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.ai-run{animation-duration:5s;--ai-shine:rgba(255,255,255,.18)}}
+.ai-run.ai-fail{background-image:linear-gradient(90deg,color-mix(in srgb,var(--danger) 50%,transparent) 100%,transparent 100%)!important;background-size:100% 100%!important;animation:none}
+#b-askc.ai-run{background-image:linear-gradient(100deg,transparent 40%,var(--ai-shine) 50%,transparent 60%),linear-gradient(90deg,rgba(255,255,255,.38) var(--ai-p,0%),transparent var(--ai-p,0%)),linear-gradient(135deg,var(--c-ai),var(--accent))!important;background-size:300% 100%,100% 100%,100% 100%!important;background-position:100% 0,0 0,0 0;animation:aiShineAsk 1.8s linear infinite}
+@keyframes aiShineAsk{from{background-position:100% 0,0 0,0 0}to{background-position:0% 0,0 0,0 0}}
+@media (prefers-reduced-motion:no-preference){.ai-run.ai-wait{animation:aiShine 1.8s linear infinite,aiWait 1.6s ease-in-out infinite}@keyframes aiWait{50%{filter:brightness(1.12)}}}
 .tabs [role=tab].ai-mark::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-ai);margin-left:6px;vertical-align:middle}
 .tabs [role=tab].ai-mark.ai-mark-fail::after{background:var(--danger)}
 .nado-form input{flex:1 1 140px;min-width:0}
@@ -6965,13 +6972,13 @@ function aiLine(r, now) {
 function aiPaint(n, p, st, line, wait) {
   if (!n.dataset.aiTip) n.dataset.aiTip = n.dataset.tip || '';
   const base = n.dataset.tipKey ? t(n.dataset.tipKey) : n.dataset.aiTip;
-  n.classList.add('ai-run'); n.classList.toggle('ai-fail', st === 'fail'); n.classList.toggle('ai-wait', !!wait);
+  n.classList.add('ai-run'); n.classList.toggle('ai-fail', st === 'fail'); n.classList.toggle('ai-wait', !!wait); n.classList.toggle('ai-done', st === 'done');
   n.style.setProperty('--ai-p', (p * 100).toFixed(1) + '%');
   n.dataset.tip = base ? `${base}\n${line}` : line;
   aiPainted.add(n);
 }
 function aiUnpaint(n) {
-  n.classList.remove('ai-run', 'ai-fail', 'ai-wait'); n.style.removeProperty('--ai-p');
+  n.classList.remove('ai-run', 'ai-fail', 'ai-wait', 'ai-done'); n.style.removeProperty('--ai-p');
   if (n.dataset.aiTip !== undefined) { n.dataset.tip = n.dataset.tipKey ? t(n.dataset.tipKey) : n.dataset.aiTip; delete n.dataset.aiTip; }
   aiPainted.delete(n);
 }

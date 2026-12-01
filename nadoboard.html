@@ -530,6 +530,8 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .dir-sec .chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .dir-sec .dev-cat{font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 2px;display:block}
 #paste-dlg{width:min(720px,96vw)}
+#prob-acts{display:inline-flex;flex-wrap:wrap;gap:8px}
+@media (pointer:coarse){#prob-dlg button{min-height:44px;min-width:44px}}
 #print-dlg{width:96vw;height:92vh;max-width:none;max-height:none;display:none;flex-direction:column}
 #print-dlg[open]{display:flex}
 .print-wrap{flex:1;min-height:0;display:grid;grid-template-columns:260px 1fr;gap:14px}
@@ -1629,7 +1631,7 @@ body.narrow header.bar .dd hr{display:none}
   <div class="syn-actions"><span style="flex:1"></span><button id="refrec-close" data-i18n="btn.close" data-tip-key="tip.refrecClose"></button></div>
 </dialog>
 <dialog id="prob-dlg" role="alertdialog" aria-labelledby="prob-h" aria-describedby="prob-why">
-  <h3 id="prob-h"></h3>
+  <h3 id="prob-h" tabindex="-1"></h3>
   <p id="prob-why"></p>
   <p id="prob-do" class="issue-note"></p>
   <div class="syn-actions"><span id="prob-acts"></span><span style="flex:1"></span><button id="prob-set" data-i18n="btn.probSet" data-tip-key="tip.probSet"></button><button id="prob-retry" data-i18n="btn.probRetry" data-tip-key="tip.probRetry"></button><button id="prob-close" class="primary" data-i18n="btn.probClose" data-tip-key="tip.probClose"></button></div>
@@ -2865,7 +2867,7 @@ function refuseInfo(code, info, kind = 'image') {
   if (by === 'nado') return { why: [t('refuse.nado', { r: reason || t('refuse.r.policy') }), refund].join(' '), do: t('refuse.do.nado') };
   if (by === 'claude') return { why: [t('refuse.claude'), refund].join(' '), do: t('refuse.do.text') };
   const who = t('refuse.who.' + (i.provider === 'wavespeed' || kind === 'video' ? 'video' : i.provider === 'anthropic' || kind === 'text' ? 'text' : 'image'), { p: i.provider || '' }).replace(/\(\)/, '').trim();
-  return { why: [t(info ? 'refuse.provider' : 'refuse.provider.maybe', { who }) + (reason ? ` — ${reason}` : ''), refund].join(' '), do: t(kind === 'text' ? 'refuse.do.text' : 'refuse.do.image') };
+  return { why: [t(info ? 'refuse.provider' : 'refuse.provider.maybe', { who }) + (reason ? ` — ${reason}` : '') + '.', refund].join(' '), do: t(kind === 'text' ? 'refuse.do.text' : 'refuse.do.image') };
 }
 function showProblem(what, { code, why, retry, act, info, kind, acts = [], note } = {}) {
   if (code === 'cancelled') return Promise.resolve(null);
@@ -2889,7 +2891,8 @@ function showProblem(what, { code, why, retry, act, info, kind, acts = [], note 
     cb.onclick = () => done('close');
     dlg.onclose = () => res('close');
     if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
-    try { (again ? rb : cb).focus(); } catch { }
+    // 첫 포커스는 제목: 버튼 말풍선이 저절로 떠서 창 밖을 가리지 않게 (Enter 대신 버튼을 눌러 고름, Esc 는 닫기)
+    try { $('#prob-h').focus(); } catch { } hideTip?.();
   });
 }
 function openPrefsAt(sel) { $('#b-prefs')?.click(); setTimeout(() => { try { $(sel)?.scrollIntoView({ block: 'center' }); } catch { } }, 60); }

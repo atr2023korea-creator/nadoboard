@@ -40,6 +40,7 @@ const backupFiles = d => { const b = d.subs['.nado-backup']; if (!b) return {}; 
   w.__autoAsk = true;
   const files = { '_마스터.ndc': MASTER, '나도_1화.ndc': NDC(1), '나도_2화.ndc': NDC(2), '나도_3화.ndc': NDC(3) };
   w.__d = memDir('나도', files);
+  ok($('#b-restore').disabled && $('#b-restore').classList.contains('hm'), '폴더를 열기 전에는 [이전 목차로 되돌리기] 꺼짐 (휴대폰 메뉴에도 있음)');
   await run(`openDirHandle(__d, '나도_2화.ndc')`); await wait();
   ok(run('fileName') === '나도_2화.ndc' && JSON.stringify(run('folderFiles')) === JSON.stringify(['나도_1화.ndc', '나도_2화.ndc', '나도_3화.ndc']) && run('outlineFile') === '_마스터.ndc', '_마스터.ndc 를 먼저 읽고, 화 목록에서는 뺌');
   run(`setPane('rail', true)`);
@@ -54,6 +55,7 @@ const backupFiles = d => { const b = d.subs['.nado-backup']; if (!b) return {}; 
   ok($$('#rail-list .tr-epi, #rail-list .tr-ep.cur')[0].textContent.includes('저녁') && $('#rail-list .tr-ep.cur').textContent.includes('3화 · 점심'), '목차 나무도 새 차례 (지금 화 번호 = 차례)');
   // 3. 이전 목차로 되돌리기
   ok($('#m-file #b-restore').dataset.tip.startsWith('이전 목차로 되돌리기\n'), '파일 메뉴 [이전 목차로 되돌리기] (말풍선)');
+  ok(!$('#b-restore').disabled, '폴더를 열면 [이전 목차로 되돌리기] 켜짐');
   const asked = []; w.__asked = asked;
   run(`choose = async (names, label) => { __asked.push(names.map(label)); return names[0]; }; ask = async m => { __asked.push(m); return true; };`);
   await run(`restoreMaster()`); await wait();

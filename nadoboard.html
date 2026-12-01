@@ -764,7 +764,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
             <hr>
-            <button id="b-restore" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
+            <button id="b-restore" class="hm" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
             <hr>
             <button id="b-copy" class="hm" role="menuitem" data-ic="📋" data-kbd="Ctrl+Shift+C" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
             <button id="b-share" class="hm" role="menuitem" data-ic="📤" data-i18n="btn.share" data-tip-key="tip.share" hidden></button>
@@ -5228,6 +5228,7 @@ document.addEventListener('scroll', hideTip, true);
 function updateTitle() {
   const name = fileName ? `${dir ? dir.name + '/' : ''}${fileName}` : t('fname.new');
   $('#fname').textContent = (dirty ? '● ' : '') + name;
+  const rb = $('#b-restore'); if (rb) rb.disabled = !dir; // 이전 목차로 되돌리기: 작품 폴더를 열었을 때만 (데스크톱판·폴더 열기)
   document.title = (dirty ? '● ' : '') + (fileName || t('fname.newShort')) + ' - ' + t('app');
 }
 function fullText() {

@@ -292,6 +292,8 @@ setTimeout(async () => {
     const edSc = () => { const o = ls('nadoboard-cloud'); return run("typeof cloudScope === 'function'") ? w.cloudScope(o) : o; };
     const stateOf = n => edMode ? (edSc().state || {})[(edSc().works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
     const badge = k => { const b = doc.querySelector('#nt-cloud-st'); return edMode ? (!b || b.hidden) : !!b && b.textContent.includes(k); };
+    w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ token: 'x' }));
+    ok(S.apiOf() === 'https://nado-api.atr2023korea.workers.dev', '서버 주소가 빈칸이면 실제 서버로 (localhost 시험 서버로 가서 클라우드 그림 받기가 실패하던 문제)');
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });
     // 작품 고르기 창에 [☁ 클라우드] (말풍선)

@@ -524,7 +524,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   const cPref = () => { try { return JSON.parse(localStorage.getItem(CLOUD_PREF) || '{}'); } catch { return {}; } };
   const setCPref = o => { try { localStorage.setItem(CLOUD_PREF, JSON.stringify({ ...cPref(), ...o })); } catch { /* 무시 */ } };
   const nadoAuth = () => { try { return JSON.parse(localStorage.getItem(NADO_KEY) || '{}'); } catch { return {}; } };
-  const apiOf = () => nadoAuth().api || 'http://localhost:8787';
+  // 서버 주소를 따로 정하지 않았으면(빈칸) 나도보드와 같이 실제 서버로. 예전엔 localhost(시험 서버)로 가서 클라우드 그림 받기가 실패했다
+  const apiOf = () => nadoAuth().api || NADO_API_REAL;
   const deviceName = () => { const m = /;\s*([A-Z]{2,}-[A-Z0-9]+)\s*(?:Build|\))/.exec(navigator.userAgent || ''); return (lang() === 'en' ? 'Tablet' : '태블릿') + (m ? ' · ' + m[1] : ''); };
   /* ---------- 구글 로그인 (나도 클라우드·나도 AI 공통, 실제 서버는 구글 로그인만) ----------
      - 앱 안 웹뷰에서 구글 로그인 화면을 열면 안 된다(구글 정책). 안드로이드 Credential Manager(Sign in with Google)를 쓰는
@@ -752,5 +753,5 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
   // googleLogin: 편집기의 구글 버튼이 태블릿에서는 이것을 부른다 → { token, user, deviceId } (토큰은 'nadoboard-nado-ai'에도 저장됨)
   if (global.nadoTablet) Object.assign(global.nadoTablet, { cloudDialog: CloudLib ? () => cloudDialog() : null, googleLogin, googleLogout, googleReady: () => !!(googleId() && Social) });
 
-  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin }; // 시험용
+  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

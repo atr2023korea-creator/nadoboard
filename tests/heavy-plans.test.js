@@ -79,3 +79,9 @@ ok(Object.values(PLANS).every(p => !p.cloud || CLOUD_PLANS[p.cloud]), '헤비 �
   clock += 8 * DAY;
   ok((await call('GET', '/v1/me', { token: t3 })).j.credits === before, '구독 기간이 끝나면 더 채우지 않음');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+// /v1/pricing에 1편 크레딧(episode)이 들어감 (나도보드 요금제 보기)
+(async () => {
+  const h = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true });
+  const j = await (await h(new Request('http://x/v1/pricing'))).json();
+  ok(j.episode && j.episode.webtoon === 450 && j.episode.video === 600, '/v1/pricing에 1편 크레딧 episode');
+})();

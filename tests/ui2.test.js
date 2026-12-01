@@ -82,7 +82,7 @@ w.addEventListener('error', e => errors.push(e.message));
   ok(rows[1].classList.contains('current') && $('#prev-body .wb-cut').dataset.cut === '0,1', '표에서 컷을 고르면 미리보기가 그 컷');
   rows[1].querySelector('.cut-more').click();
   const menu = $$('#cut-ctx button');
-  ok($('#cut-ctx').classList.contains('open') && menu.length === 8 && menu.every(b => b.dataset.tip && b.dataset.ic), '⋯ 컷 메뉴: 8개 항목 (아이콘·말풍선)');
+  ok($('#cut-ctx').classList.contains('open') && menu.length === 9 && menu.every(b => b.dataset.tip && b.dataset.ic), '⋯ 컷 메뉴: 9개 항목 (카메라 고르기 포함, 아이콘·말풍선)');
   menu.find(b => b.textContent === '프롬프트·결과').click();
   ok(!$('#cut-ctx').classList.contains('open') && run('doc.scenes[0].cuts[1].open') === true, '메뉴에서 프롬프트·결과 → 그 컷의 프롬프트·결과 줄을 펼침');
   $('#prev-close').click();

@@ -11,7 +11,8 @@ for (const x of items || []) {
   if (x.pick !== 'use' || !/^[\w-]+$/.test(x.key || '') || !/^[\w-]+\.webp$/.test(x.file || '')) continue;
   const f = path.join(dir, x.file); if (!fs.existsSync(f)) continue;
   // 그림체 칸에 넣을 설명 = 프롬프트의 그림체 부분 (장면·인물 설명 앞까지)
-  const desc = String(x.prompt || '').split(/ (?:Upper-body|Full-body|Half-body)/)[0].trim();
+  // 나도리 견본처럼 '이 캐릭터를 다음 그림체로 다시 그려라: ' 머리말이 붙은 것은 떼어 낸다
+  const desc = String(x.prompt || '').replace(/^Redraw this character[^:]*:\s*/i, '').split(/ (?:Upper-body|Full-body|Half-body)/)[0].trim();
   out.push({ k: x.key, ko: x.ko, en: x.en, d: desc, img: 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64') });
 }
 const html = fs.readFileSync(file, 'utf8');

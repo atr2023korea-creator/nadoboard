@@ -5,8 +5,8 @@
 const http = require('http');
 const crypto = require('crypto');
 
-// 공개 값 (데스크톱용 OAuth 클라이언트 ID). 정해지면 넣는다. 시험·개발 때는 환경 변수 NADO_GOOGLE_DESKTOP_ID
-const NADO_GOOGLE_DESKTOP_ID = '';
+// 공개 값 (데스크톱용 OAuth 클라이언트 ID). 시험·개발 때는 환경 변수 NADO_GOOGLE_DESKTOP_ID 로 바꿀 수 있다
+const NADO_GOOGLE_DESKTOP_ID = '1041882452629-4jvbrurgaoi6h9bp9hu4idvk1gun8m62.apps.googleusercontent.com';
 const b64url = buf => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function makePkce() {

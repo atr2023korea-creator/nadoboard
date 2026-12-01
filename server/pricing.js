@@ -10,6 +10,10 @@ const PLANS = {
 };
 
 // 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
+// 이용권 (관리자가 코드 발행, passes.js). 평생권 = 회사 작가(끝나는 날 없음, 30일마다 월 크레딧까지 다시 채움),
+// 기간권 = 작가 지망생(받은 날부터 days일, 크레딧 묶음). 발행할 때 바꿀 수 있다. redeemDays: 코드를 넣어야 하는 기한 (사용자 결정 2026-12-01)
+const PASSES = { lifetime: { plan: 'studio', monthlyCredits: 2700 }, days: { plan: 'creator', days: 3, credits: 300 }, redeemDays: 30 };
+
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
 // 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다 (사용자 결정, biz 4c03db5).
@@ -58,4 +62,4 @@ function textHold(model, inputChars, maxTokens) {
 const imageCost = tier => IMAGE_TIERS[tier];
 const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };
+module.exports = { PLANS, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };

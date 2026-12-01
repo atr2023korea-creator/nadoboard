@@ -4,6 +4,7 @@
 const crypto = require('crypto');
 const pricing = require('./pricing');
 const { createPolicy, RATINGS, POLICY } = require('./policy');
+const { createPasses } = require('./passes');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY };
@@ -38,8 +39,9 @@ const MSG = {
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
+  bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
@@ -51,7 +53,10 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
 // cloud: 나도 클라우드(cloud/server.js). httpsOnly: 실제 서버는 켠다 (평문 HTTP 거절 + HSTS)
-function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false,
+// adminKey: 이용권 발행용 관리자 키 (비밀값 NADO_ADMIN_KEY). 없으면 관리자 주소가 꺼진다
+// google: 구글 로그인 확인기(google.js). 실제 서버는 구글 로그인만 받는다. emailLogin: 이메일 확인 코드 로그인(개발·시험용, 기본은 dev일 때만)
+// 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
+function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev,
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -77,12 +82,13 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const cap = (s.created || t) + LIMITS.sessionMax;
       store.setSession(hash, { ...s, lastUsed: t, expires: Math.max(s.expires, Math.min(t + LIMITS.sessionTtl, cap)) });
     }
-    return { u: store.getUser(s.email), s, hash };
+    return { u: passes.refresh(store.getUser(s.email)), s, hash };
   }
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
-  const meOf = u => ({ email: u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email) });
+  const passes = createPasses({ store, now, fail, audit, adminKey });
+  const meOf = u => ({ email: u.shownEmail || u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u) });
 
   // 유료 요금제는 기간 안에서만. 무료는 가입 체험 크레딧이 있는 만큼 (크레딧 검사가 막는다)
   function requirePlan(u) { if (u.plan !== 'free' && !(u.periodEnd > now())) fail('no_plan'); }
@@ -183,8 +189,26 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     return { ...out, cost };
   }
 
+  // 로그인 한 번 = 기기 하나 = 토큰 하나. 기기 이름은 사용자가 보는 이름일 뿐 (기기 고유번호는 받지 않는다)
+  function openSession(key, shownEmail, b) {
+    const device = typeof b.device === 'string' && b.device.trim() ? b.device.trim().slice(0, 40) : '이름 없는 기기';
+    const scopes = Array.isArray(b.scopes) && b.scopes.length ? b.scopes : ['ai', 'cloud'];
+    if (!scopes.every(x => SCOPES.includes(x))) fail('bad_request');
+    let u = passes.refresh(store.getUser(key));
+    if (!u) { // 처음 가입: 체험 크레딧 한 번
+      u = store.upsertUser(key, shownEmail ? { shownEmail } : {});
+      const trial = pricing.PLANS.free.trialCredits;
+      if (trial) store.addLedger({ at: now(), email: key, kind: 'trial', amount: trial, task: 'free' });
+    } else if (shownEmail && u.shownEmail !== shownEmail) u = store.upsertUser(key, { shownEmail }); // 구글 이메일이 바뀌면 보여 주는 이메일만 바꾼다
+    const token = crypto.randomBytes(32).toString('base64url'), deviceId = crypto.randomUUID();
+    store.setSession(sha(token), { email: key, expires: now() + LIMITS.sessionTtl, created: now(), lastUsed: now(), deviceId, device, scopes });
+    audit(key, { kind: 'login', device });
+    return json({ token, user: meOf(u), deviceId });
+  }
+
   const routes = {
     'POST /v1/auth/start': async req => {
+      if (!emailLogin) fail('not_found'); // 실제 서버는 구글 로그인만
       const { email: raw } = await body(req), email = String(raw || '').trim().toLowerCase();
       if (!isEmail(email)) fail('bad_request');
       const old = store.getCode(email);
@@ -195,6 +219,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       return json(dev ? { ok: true, devCode: code } : { ok: true });
     },
     'POST /v1/auth/verify': async req => {
+      if (!emailLogin) fail('not_found');
       const b = await body(req), email = String(b.email || '').trim().toLowerCase(), rec = store.getCode(email);
       if (!rec || now() - rec.sentAt > LIMITS.codeTtl) fail('bad_code');
       if (sha(email + ':' + String(b.code)) !== rec.hash) {
@@ -203,20 +228,16 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         fail('bad_code');
       }
       store.delCode(email);
-      let u = store.getUser(email);
-      if (!u) { // 처음 가입: 체험 크레딧 한 번
-        u = store.upsertUser(email);
-        const trial = pricing.PLANS.free.trialCredits;
-        if (trial) store.addLedger({ at: now(), email, kind: 'trial', amount: trial, task: 'free' });
-      }
-      // 로그인 한 번 = 기기 하나 = 토큰 하나. 기기 이름은 사용자가 보는 이름일 뿐 (기기 고유번호는 받지 않는다)
-      const device = typeof b.device === 'string' && b.device.trim() ? b.device.trim().slice(0, 40) : '이름 없는 기기';
-      const scopes = Array.isArray(b.scopes) && b.scopes.length ? b.scopes : ['ai', 'cloud'];
-      if (!scopes.every(x => SCOPES.includes(x))) fail('bad_request');
-      const token = crypto.randomBytes(32).toString('base64url'), deviceId = crypto.randomUUID();
-      store.setSession(sha(token), { email, expires: now() + LIMITS.sessionTtl, created: now(), lastUsed: now(), deviceId, device, scopes });
-      audit(email, { kind: 'login', device });
-      return json({ token, user: meOf(u), deviceId });
+      return openSession(email, '', b);
+    },
+    // 구글 로그인: 웹·안드로이드는 { idToken }, 데스크톱은 { code, verifier, redirectUri } (시스템 브라우저 + PKCE + 루프백)
+    'POST /v1/auth/google': async req => {
+      if (!google) fail('not_ready');
+      const b = await body(req);
+      let g;
+      try { g = b.idToken ? await google.verifyIdToken(b.idToken) : await google.exchangeDesktop(b); }
+      catch (e) { if (e.code === 'bad_google') fail('bad_google'); throw e; }
+      return openSession('g:' + g.sub, g.email, b);
     },
     'POST /v1/auth/logout': async req => {
       store.delSession(session(req).hash);
@@ -358,6 +379,16 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         r => { const id = crypto.randomUUID(); store.putLora(id, { email: u.email, kind, name, trigger, file: { type: r.type, data: r.data }, trainSet: images, at: now() }); return { loraId: id }; }, ctx));
       return json(result, 202);
     },
+    // 이용권 코드 넣기 (AI를 쓸 수 있는 기기만)
+    'POST /v1/pass/redeem': async req => {
+      const { u, s } = session(req), b = await body(req);
+      if (s.scopes && !s.scopes.includes('ai')) fail('forbidden');
+      return json(meOf(passes.redeem(u, b.code)));
+    },
+    // 관리자: 이용권 발행(코드 원문은 이 응답에 한 번만)·목록·취소
+    'POST /v1/admin/passes': async req => { passes.admin(req); return json(passes.issue(await body(req))); },
+    'GET /v1/admin/passes': async req => { passes.admin(req); return json({ items: passes.list() }); },
+    'POST /v1/admin/passes/revoke': async req => { passes.admin(req); const b = await body(req); return json(passes.revoke(String(b.id || ''))); },
     'GET /v1/loras': async req => {
       const u = auth(req);
       return json({ loras: store.lorasOf(u.email).map(({ id, kind, name, at }) => ({ id, kind, name, at })) });

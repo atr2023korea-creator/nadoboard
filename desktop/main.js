@@ -104,6 +104,36 @@ function buildMenu() {
   const t = toElectron(menuTemplate(lang, { recent, isMac, hasFolder: !!current }));
   if (isMac) t.unshift({ role: 'appMenu' });
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
+  win?.webContents.send('nado:menu-changed');
+}
+// 편집기의 글자 메뉴(홈·파일·편집·보기)에 넣을 앱 전용 항목. 윈도우에서는 창의 기본 메뉴 줄을 숨기고(단축키는 그대로) 편집기 메뉴 하나만 보인다.
+// 편집기에 이미 있는 것(새 화·열기·저장·다른 이름)은 뺀다. 돌려주는 값: [{ group: file|edit|view|help, label, tip, kbd, action, enabled }]
+const EDITOR_HAS = new Set(['new', 'open', 'save', 'saveas']);
+function appMenuItems() {
+  const groups = ['file', 'edit', 'view', 'help'], out = [];
+  const kbd = a => (a || '').replace('CmdOrCtrl', 'Ctrl');
+  const walk = (items, group, prefix = '') => {
+    for (const m of items) {
+      if (m.type === 'separator') continue;
+      if (m.submenu) { walk(m.submenu, group, m.label + ': '); continue; }
+      if (m.enabled === false && !m.action && !m.role) continue;
+      const action = m.action || (m.role ? 'role:' + m.role : '');
+      if (!action || EDITOR_HAS.has(action)) continue;
+      out.push({ group, label: prefix + m.label, tip: m.tip || '', kbd: kbd(m.accelerator), action, enabled: m.enabled !== false });
+    }
+  };
+  menuTemplate(lang, { recent, isMac: process.platform === 'darwin', hasFolder: !!current }).forEach((g, i) => walk(g.submenu, groups[i]));
+  return out;
+}
+const ROLE_RUN = {
+  undo: wc => wc.undo(), redo: wc => wc.redo(), cut: wc => wc.cut(), copy: wc => wc.copy(), paste: wc => wc.paste(), selectAll: wc => wc.selectAll(),
+  zoomIn: wc => wc.setZoomLevel(wc.getZoomLevel() + 0.5), zoomOut: wc => wc.setZoomLevel(wc.getZoomLevel() - 0.5), resetZoom: wc => wc.setZoomLevel(0),
+  togglefullscreen: () => win?.setFullScreen(!win.isFullScreen()),
+};
+function runMenuAction(a) {
+  a = String(a || '');
+  if (a.startsWith('role:')) { const f = ROLE_RUN[a.slice(5)]; if (f && win) f(win.webContents); return; }
+  runAction(a);
 }
 
 /* ---------- 테마 ---------- */
@@ -169,6 +199,8 @@ function registerIpc() {
     return claude.connect();
   }));
   ipcMain.handle('nado:refs', wrap(() => refsLib.loadRefs(refsLib.getRefsDir(prefsFile))));
+  ipcMain.handle('nado:app-menu', wrap(() => appMenuItems()));
+  ipcMain.on('nado:menu-run', (e, a) => { if (fromEditor(e)) runMenuAction(a); });
   ipcMain.on('nado:claude-cancel', e => { if (fromEditor(e)) claude.cancel(); });
   // 편집기가 테마를 바꾸면(시작할 때 한 번 + 설정에서) 창·메뉴·대화상자도 맞춘다
   ipcMain.on('nado:theme', (e, v) => { if (fromEditor(e)) applyTheme(v); });
@@ -195,6 +227,8 @@ function createWindow() {
     width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', show: false, backgroundColor: themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors),
     webPreferences: { additionalArguments: [`--nado-version=${app.getVersion()}`], preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
+  // 윈도우·리눅스: 기본 메뉴 줄은 숨긴다 (편집기의 글자 메뉴 하나만, 단축키는 그대로 동작). Alt를 눌러도 다시 나오지 않는다
+  if (process.platform !== 'darwin') { win.setAutoHideMenuBar(false); win.setMenuBarVisibility(false); }
   const wc = win.webContents;
   wc.setWindowOpenHandler(({ url }) => { if (/^https:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, to) => { if (!to.startsWith(ORIGIN + '/')) { e.preventDefault(); if (/^https:\/\//i.test(to)) shell.openExternal(to); } });

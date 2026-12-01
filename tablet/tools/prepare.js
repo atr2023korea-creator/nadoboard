@@ -18,9 +18,11 @@ const HEAD = [
   '<meta name="theme-color" content="#1c1d1f">',
   '<link rel="icon" href="icons/icon-192.png">',
   '<link rel="apple-touch-icon" href="icons/icon-192.png">',
+  // 마스터 콘티 엔진(ndc-master.js, NDC-SPEC v0.3): 있으면 연결 코드보다 먼저 (백업 이름·솎아 내기에 씀)
+  ...(fs.existsSync(path.join(ROOT, 'ndc-master.js')) ? ['<script src="ndc-master.js"></script>'] : []),
   '<script src="tablet-shim.js"></script>',
 ].join('\n');
-const EXTRA = ['draw.html', 'pen.html', 'balloon.html', 'ndx-core.js'];
+const EXTRA = ['draw.html', 'pen.html', 'balloon.html', 'ndx-core.js', 'ndc-master.js'].filter(f => f !== 'ndc-master.js' || fs.existsSync(path.join(ROOT, f)));
 
 // 편집기 html → 앱용 index.html (시험에서도 쓴다)
 function transform(html) {

@@ -69,6 +69,7 @@ const H = b => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex');
 const cs = { works: {}, blobs: {}, token: '', verify: null, offline: false };
 function csAdd(id, name, rating, fl) { const wk = cs.works[id] = { name, rating, rev: 1, files: {}, log: { 1: Object.keys(fl) } }; for (const [p, t] of Object.entries(fl)) { const b = Buffer.from(t); cs.blobs[H(b)] = b; wk.files[p] = { h: H(b), n: b.length }; } }
 async function cloudServer(url, opt) {
+  if (cs.real) return cs.real(url, opt); // 진짜 서버 코드로 시험할 때
   if (cs.offline) throw new TypeError('Failed to fetch');
   const u = new URL(url), m = opt.method || 'GET', body = typeof opt.body === 'string' ? JSON.parse(opt.body) : opt.body;
   const res = (st, j, bytes) => ({ ok: st < 300, status: st, headers: { get: () => bytes ? 'application/octet-stream' : 'application/json' }, json: async () => j, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) });
@@ -318,6 +319,51 @@ setTimeout(async () => {
     put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_마스터.ndc', 'm'); put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_1화.ndc', 'x');
     const lst = await S.cloudFolder('구름길').list();
     ok(lst.includes('.nado-backup/2026-12-01_1000_마스터.ndc') && !lst.includes('.nado-backup/2026-12-01_1000_1화.ndc') && !lst.includes('.nado-cloud.json'), '폴더 어댑터 목록: 마스터 백업만 함께');
+  }
+
+  // 3-9. 진짜 클라우드 서버 코드(server/core + cloud/server, 메모리 저장)로: PC(folder-node)에서 올린 작품을 태블릿에서 받고, 태블릿에서 고친 것을 PC가 받음
+  if (hasCloud && fs.existsSync(path.join(ROOT, 'cloud', 'server.js'))) {
+    const S = w.__nadoTabletShim;
+    const { createApp } = require(path.join(ROOT, 'server/core'));
+    const { createStore } = require(path.join(ROOT, 'server/store'));
+    const mock = require(path.join(ROOT, 'server/providers/mock'));
+    const { createCloud } = require(path.join(ROOT, 'cloud/server'));
+    const { createCloudStore } = require(path.join(ROOT, 'cloud/store'));
+    const { createVault } = require(path.join(ROOT, 'cloud/crypto'));
+    const { createNodeFolder } = require(path.join(ROOT, 'cloud/folder-node'));
+    const C = require(CLOUD_JS);
+    let clock = 1_800_000_000_000;
+    const cloudSrv = createCloud({ store: createCloudStore(), vault: createVault(crypto.randomBytes(32)), now: () => clock });
+    const handle = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, now: () => clock, dev: true, cloud: cloudSrv });
+    cs.real = (url, init = {}) => handle(new Request(url, init));
+    const login = async device => { const c = C.createClient({ api: 'http://localhost', fetch: cs.real }); const { devCode } = await c.start('writer@example.com'); const j = await c.verify('writer@example.com', devCode, device, ['ai', 'cloud']); clock += 61000; return { c, j }; };
+    // PC: 작품 폴더를 올림
+    const os = require('os');
+    const pcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-tab-'));
+    fs.writeFileSync(path.join(pcDir, '작품설정.md'), '# 바다'); fs.writeFileSync(path.join(pcDir, '바다_1화.ndc'), '# 1화 PC');
+    fs.mkdirSync(path.join(pcDir, 'assets')); fs.writeFileSync(path.join(pcDir, 'assets', 'c1.png'), Buffer.from([137, 80, 78, 71]));
+    const pc = await login('작업실 PC');
+    const wk = await pc.c.createWork('바다', 'all');
+    await C.syncWork(pc.c, wk.id, createNodeFolder(pcDir));
+    // 태블릿: 로그인(토큰은 나도 AI와 함께) → 받기 (그림은 나중에)
+    const tab = await login('갤럭시 탭');
+    w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost', token: tab.j.token }));
+    w.localStorage.setItem('nadoboard-tablet-cloud', '{}');
+    await S.cloudFolder('바다').saveState({ work: wk.id, rev: 0, files: {}, remote: {} });
+    const g = await S.syncNow('바다');
+    ok(g && txt('NadoBoard/바다/바다_1화.ndc') === '# 1화 PC' && !files.has('NadoBoard/바다/assets/c1.png'), '진짜 서버: PC에서 올린 작품을 태블릿이 받음 (그림은 나중에)');
+    const bd = new S.DirHandle('바다', '', '바다');
+    const img = await (await (await bd.getDirectoryHandle('assets')).getFileHandle('c1.png')).getFile();
+    ok((await img.arrayBuffer()).byteLength === 4, '진짜 서버: 컷을 열 때 그림을 받음 (해시 확인)');
+    // 태블릿에서 고침 → PC가 받음
+    await write(bd, '바다_1화.ndc', '# 1화 태블릿');
+    const up = await S.syncNow('바다');
+    await C.syncWork(pc.c, wk.id, createNodeFolder(pcDir));
+    ok(up && up.pushed >= 1 && fs.readFileSync(path.join(pcDir, '바다_1화.ndc'), 'utf8') === '# 1화 태블릿', '진짜 서버: 태블릿에서 고친 것을 PC가 받음 (이어 쓰기)');
+    const dv = await tab.c.devices();
+    ok(dv.items.some(x => x.name === '갤럭시 탭') && dv.items.some(x => x.name === '작업실 PC'), '진짜 서버: 기기 목록에 태블릿 이름이 남음');
+    fs.rmSync(pcDir, { recursive: true, force: true });
+    cs.real = null;
   }
 
   // 4. 문구: 한국어 먼저, 영어 짝 (철칙 2)

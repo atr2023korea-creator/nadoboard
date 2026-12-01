@@ -419,6 +419,11 @@ dialog.in-tab:not([open]){display:none}
 dialog.in-tab .dlg-x{display:none}
 /* 목차 나무 */
 .cloud-st{font-size:13px;font-weight:700}
+#cloudw-dlg{width:min(680px,calc(100vw - 32px))}
+.cloudw-sec{margin:12px 0}.cloudw-sec h4{margin:0 0 6px;font-size:14px}
+.cloudw-sec .issue-row{align-items:center}
+#cloudw-body .cloudw-on{display:flex;align-items:center;gap:6px;min-height:36px}
+.cloudw-hist{border-left:3px solid var(--accent);padding-left:10px}
 .cloud-st[data-state=conflict],.cloud-st[data-state=error],.cloud-st[data-state=offline]{color:var(--danger)}
 .cloud-st[data-state=up]{color:var(--accent)}
 #cloud-dlg{width:min(860px,96vw)}
@@ -1112,6 +1117,7 @@ body.narrow header.bar .dd hr{display:none}
           <div class="dd" role="menu">
             <button id="b-new" class="hm" role="menuitem" data-ic="🆕" data-kbd="Ctrl+Alt+N" data-i18n="btn.new" data-tip-key="tip.new"></button>
             <button id="b-open" class="hm" role="menuitem" data-ic="📂" data-kbd="Ctrl+O" data-i18n="btn.open" data-tip-key="tip.open"></button>
+            <button id="b-cloudw" class="hm" role="menuitem" data-ic="☁️" data-i18n="btn.cloudw" data-tip-key="tip.cloudw" hidden></button>
             <hr>
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
@@ -1155,7 +1161,7 @@ body.narrow header.bar .dd hr{display:none}
     </div>
     <form id="askc" class="askc" autocomplete="off"><span aria-hidden="true">✨</span><input id="askc-q" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-askc" type="submit" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form>
     <div class="tb-right">
-      <button id="cloud-st" class="top-btn cloud-st" type="button" hidden data-tip-key="tip.cloudSt">☁</button>
+      <button id="cloud-st" class="top-btn cloud-st" type="button" hidden data-tip-key="tip.cloudSt"><span class="cloud-ic">☁</span> <span data-i18n="cloud.label"></span></button>
       <button id="b-prefs" class="hm top-btn" data-ic="⚙️" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
       <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
     </div>
@@ -1236,6 +1242,9 @@ body.narrow header.bar .dd hr{display:none}
 <dialog id="askc-dlg"><h3 data-i18n="askc.h"></h3><div id="askc-a" aria-live="polite"></div><div id="askc-status" class="ai-status"></div>
   <form id="askc-more" class="syn-actions" autocomplete="off"><input id="askc-q2" class="txt" data-i18n-ph="askc.ph2" data-tip-key="tip.askcQ"><button id="b-askc2" type="submit" class="primary" data-i18n="btn.askc" data-tip-key="tip.askc"></button><button type="button" id="askc-close" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></form></dialog>
 <dialog id="linezoom-dlg"><h3 data-i18n="lineZoom.h"></h3><img id="linezoom-img" alt=""><p id="linezoom-cap" class="syn-sub"></p><button id="linezoom-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
+<dialog id="cloudw-dlg" aria-labelledby="cloudw-h"><h3 id="cloudw-h" data-i18n="cloudw.h"></h3>
+  <p id="cloudw-usage" class="syn-sub"></p><div id="cloudw-body"></div><p id="cloudw-msg" class="ai-status" role="status" aria-live="polite"></p>
+  <div class="syn-actions"><span style="flex:1"></span><button id="cloudw-close" type="button" class="primary" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
 <dialog id="cloud-dlg"><h3 data-i18n="cloud.conflictH"></h3><p class="syn-sub" data-i18n="cloud.conflictDesc"></p><div id="cloud-conf"></div>
   <div id="cloud-cmp" class="cloud-cmp" hidden><div><b id="cloud-a-h"></b><pre id="cloud-a"></pre></div><div><b id="cloud-b-h"></b><pre id="cloud-b"></pre></div></div>
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
@@ -1593,7 +1602,7 @@ const I18N = {
     'btn.cloudLogoutAll': '모든 기기에서 로그아웃', 'tip.cloudLogoutAll': '모든 기기에서 로그아웃\n이 계정의 모든 기기(이 기기 포함)를 로그아웃해요. 다시 쓰려면 이메일 코드로 로그인해요.',
     'btn.cloudRevoke': '기기 해제', 'tip.cloudRevoke': '기기 해제\n이 기기의 로그인을 끊어요. 그 기기는 클라우드와 나도 AI를 더 쓸 수 없어요.',
     'btn.cloudCmp': '두 판 비교', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
-    'tip.cloudSt': '누르면 지금 맞춰요 (충돌이 있으면 충돌 목록). 설정 > 나도 클라우드에서 켜고 꺼요.',
+    'tip.cloudSt': '누르면 클라우드 창을 열어요. 내 클라우드 작품 목록·받기·지금 맞추기·지난 판·휴지통·내 기기가 있어요.',
     'cloud.st.ok': '☁✓ 맞춰짐', 'cloud.st.up': '☁↑ 올리는 중', 'cloud.st.conflict': '☁⚠ 충돌이 있어요', 'cloud.st.offline': '☁✕ 오프라인 (연결되면 다시 맞춰요)', 'cloud.st.error': '☁✕ 맞추지 못했어요', 'cloud.st.idle': '☁ 아직 맞추지 않음',
     'cloud.dev.desktop': '나도보드 데스크톱', 'cloud.dev.tablet': '나도보드 태블릿', 'cloud.dev.web': '나도보드 웹',
     'cloud.needLogin': '먼저 위의 나도 AI에 로그인하세요 (같은 계정으로 클라우드를 써요)', 'cloud.off': '설정에서 나도 클라우드를 켜 주세요', 'cloud.isOn': '이 기기에서 켜짐', 'cloud.isOff': '이 기기에서 꺼짐',
@@ -1876,6 +1885,20 @@ const I18N = {
     'btn.probRetry': '다시 하기', 'tip.probRetry': '다시 하기\n방금 안 된 일을 한 번 더 해요.', 'btn.probSet': '설정 열기', 'tip.probSet': '설정 열기\n설정 창을 열어 나도 AI 로그인·Claude 연결을 확인해요.', 'btn.probClose': '닫기', 'tip.probClose': '닫기 (Esc)\n이 창을 닫아요. 하던 작업은 그대로예요.',
     'cloud.gone': '이 폴더와 연결된 클라우드 작품을 지금 서버에서 찾지 못했어요. 다른 서버(시험 서버)에서 만든 연결이거나 작품이 지워졌을 수 있어요. 다시 올릴까요?', 'btn.cloudReup': '다시 올리기', 'tip.cloudReup': '다시 올리기\n예전 연결을 풀고 이 폴더를 지금 서버에 새 작품으로 올려요. 내 컴퓨터의 파일은 그대로예요.',
     'nado.pass.already': '이 계정에 이미 들어 있는 이용권이에요 (다른 기기에서 넣음). 이 기기에서도 그대로 쓸 수 있어요', 'nado.pass.needLogin': '이용권 코드는 로그인한 뒤에 넣을 수 있어요. 먼저 [Google로 로그인]을 눌러 주세요.',
+    'cloud.label': '클라우드', 'cloudw.h': '나도 클라우드', 'btn.cloudw': '클라우드 작품 열기…', 'tip.cloudw': '클라우드 작품 열기\n클라우드 창을 열어요. 다른 기기(태블릿 등)에서 올린 작품을 이 컴퓨터로 받고, 지난 판·휴지통·내 기기를 봐요.',
+    'cloudw.cant': '이 판에서는 클라우드를 쓸 수 없어요. 데스크톱판·태블릿판이나 크롬·엣지에서 작품 폴더를 열어 주세요.', 'cloudw.needLogin': '클라우드는 나도 AI 계정으로 써요. 먼저 Google로 로그인해 주세요.', 'cloudw.noLogin': '로그인 전',
+    'cloudw.curH': '지금 연 작품', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': '아직 클라우드에 없어요. [지금 맞추기]를 누르면 올려요', 'cloudw.noCur': '열린 작품 폴더가 없어요. 아래 목록에서 [이 컴퓨터로 받기]를 누르거나 파일 > 작품 폴더 열기를 하세요.',
+    'cloudw.worksH': '내 클라우드 작품', 'cloudw.none': '클라우드에 올린 작품이 아직 없어요.', 'cloudw.here': '지금 연 작품', 'cloudw.meta': '{size} · 마지막으로 바꾼 때 {when}',
+    'btn.cloudGet': '이 컴퓨터로 받기', 'tip.cloudGet': '이 컴퓨터로 받기\n받을 폴더를 고르면 이 작품을 그 폴더에 받고 바로 열어요. 새 빈 폴더를 만들어 고르면 좋아요. 그 뒤로는 저장할 때마다 저절로 맞춰요.',
+    'btn.cloudHist': '지난 판', 'tip.cloudHist': '지난 판\n이 작품이 언제 어느 기기에서 바뀌었는지 보고, 원하는 판으로 되돌려요.', 'btn.cloudDel': '휴지통으로', 'tip.cloudDel': '휴지통으로\n이 작품을 클라우드 휴지통으로 옮겨요. 내 컴퓨터의 파일은 그대로이고, 휴지통에서 되살릴 수 있어요.',
+    'btn.cloudConf': '충돌 파일 보기', 'tip.cloudConf': '충돌 파일 보기\n두 기기에서 같은 파일을 고쳐 둘 다 남긴 파일을 보고 비교해요.',
+    'cloudw.histH': '지난 판 · {name}', 'cloudw.rev': '{rev}판', 'cloudw.latest': '지금 판', 'cloudw.changed': '바뀐 파일 {n}개 {list}', 'cloudw.histNone': '기록이 없어요.',
+    'btn.cloudRestore': '이 판으로 되돌리기', 'tip.cloudRestore': '이 판으로 되돌리기\n이 판의 파일들을 새 판으로 되살려요. 지금 판도 기록에 남아서 다시 되돌릴 수 있어요.',
+    'cloudw.restoreAsk': '「{name}」을 {rev}판으로 되돌릴까요? 지금 판도 기록에 남아요.', 'cloudw.restored': '「{name}」을 {rev}판으로 되돌렸어요',
+    'cloudw.trashH': '휴지통', 'cloudw.trashed': '휴지통에 넣은 때 {when} (30일 뒤 지워져요)', 'btn.cloudUndel': '되살리기', 'tip.cloudUndel': '되살리기\n휴지통의 이 작품을 클라우드 작품 목록으로 되돌려요.', 'cloudw.undeleted': '「{name}」을 되살렸어요',
+    'cloudw.delAsk': '「{name}」을 클라우드 휴지통으로 옮길까요? 내 컴퓨터의 파일은 그대로예요.', 'cloudw.deleted': '「{name}」을 휴지통으로 옮겼어요', 'cloudw.devH': '내 기기',
+    'cloudw.pickAsk': '「{name}」을 받을 폴더를 골라 주세요. 새 빈 폴더를 만들어 고르면 좋아요.', 'cloudw.relinkAsk': '「{folder}」 폴더는 다른 클라우드 작품과 이어져 있어요. 「{name}」으로 바꿔 이을까요?',
+    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'cloudw.busy': '지금 맞추는 중이에요. 끝난 뒤 다시 해 주세요', 'prob.cloudGet': '「{name}」을 받지 못했어요',
     'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요',
     'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
@@ -2051,7 +2074,7 @@ const I18N = {
     'btn.cloudLogoutAll': 'Sign out everywhere', 'tip.cloudLogoutAll': 'Sign out everywhere\nSigns out every device on this account (including this one). Sign in again with an email code to continue.',
     'btn.cloudRevoke': 'Disconnect device', 'tip.cloudRevoke': 'Disconnect device\nEnds this device\'s sign-in. That device can no longer use the cloud or Nado AI.',
     'btn.cloudCmp': 'Compare both', 'tip.cloudCmp': 'Compare both\nShows this device\'s file and the conflicting file edited on another device side by side. Keep the right content and delete the other.',
-    'tip.cloudSt': 'Click to sync now (or see conflicts). Turn it on or off in Settings > Nado Cloud.',
+    'tip.cloudSt': 'Opens the cloud window: your cloud works, get on this computer, sync now, past versions, trash and devices.',
     'cloud.st.ok': '☁✓ Synced', 'cloud.st.up': '☁↑ Uploading', 'cloud.st.conflict': '☁⚠ There are conflicts', 'cloud.st.offline': '☁✕ Offline (syncs again when connected)', 'cloud.st.error': '☁✕ Could not sync', 'cloud.st.idle': '☁ Not synced yet',
     'cloud.dev.desktop': 'NadoBoard desktop', 'cloud.dev.tablet': 'NadoBoard tablet', 'cloud.dev.web': 'NadoBoard web',
     'cloud.needLogin': 'Sign in to Nado AI above first (the cloud uses the same account)', 'cloud.off': 'Turn on Nado Cloud in Settings', 'cloud.isOn': 'On for this device', 'cloud.isOff': 'Off for this device',
@@ -2334,6 +2357,20 @@ const I18N = {
     'btn.probRetry': 'Try again', 'tip.probRetry': 'Try again\nDoes the thing that just failed once more.', 'btn.probSet': 'Open settings', 'tip.probSet': 'Open settings\nOpens Settings so you can check the Nado AI login and the Claude connection.', 'btn.probClose': 'Close', 'tip.probClose': 'Close (Esc)\nCloses this window. Your work stays as it is.',
     'cloud.gone': 'The cloud work linked to this folder was not found on this server. The link may have been made on another server (a test server), or the work was deleted. Upload it again?', 'btn.cloudReup': 'Upload again', 'tip.cloudReup': 'Upload again\nRemoves the old link and uploads this folder to this server as a new work. Files on your computer stay as they are.',
     'nado.pass.already': 'This pass is already on your account (entered on another device). You can use it here too', 'nado.pass.needLogin': 'You can enter a pass code after logging in. Press [Log in with Google] first.',
+    'cloud.label': 'Cloud', 'cloudw.h': 'Nado Cloud', 'btn.cloudw': 'Open cloud work…', 'tip.cloudw': 'Open cloud work\nOpens the cloud window. Get works uploaded from other devices (such as a tablet) onto this computer, and see past versions, the trash and your devices.',
+    'cloudw.cant': 'The cloud is not available in this version. Open a work folder in the desktop or tablet app, or in Chrome or Edge.', 'cloudw.needLogin': 'The cloud uses your Nado AI account. Log in with Google first.', 'cloudw.noLogin': 'not logged in',
+    'cloudw.curH': 'Open work', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': 'Not in the cloud yet. Press [Sync now] to upload it', 'cloudw.noCur': 'No work folder is open. Press [Get on this computer] below, or use File > Open work folder.',
+    'cloudw.worksH': 'My cloud works', 'cloudw.none': 'No works in the cloud yet.', 'cloudw.here': 'open now', 'cloudw.meta': '{size} · last changed {when}',
+    'btn.cloudGet': 'Get on this computer', 'tip.cloudGet': 'Get on this computer\nPick a folder and this work is downloaded into it and opened. A new empty folder works best. After that it syncs whenever you save.',
+    'btn.cloudHist': 'Past versions', 'tip.cloudHist': 'Past versions\nSee when and on which device this work changed, and go back to a version.', 'btn.cloudDel': 'Move to trash', 'tip.cloudDel': 'Move to trash\nMoves this work to the cloud trash. Files on your computer stay, and you can restore it from the trash.',
+    'btn.cloudConf': 'See conflicts', 'tip.cloudConf': 'See conflicts\nSee and compare files that were changed on two devices, where both versions were kept.',
+    'cloudw.histH': 'Past versions · {name}', 'cloudw.rev': 'version {rev}', 'cloudw.latest': 'current', 'cloudw.changed': '{n} file(s) changed {list}', 'cloudw.histNone': 'No history.',
+    'btn.cloudRestore': 'Go back to this version', 'tip.cloudRestore': 'Go back to this version\nRestores the files of this version as a new version. The current version stays in the history, so you can go back again.',
+    'cloudw.restoreAsk': 'Go back to version {rev} of "{name}"? The current version stays in the history.', 'cloudw.restored': 'Went back to version {rev} of "{name}"',
+    'cloudw.trashH': 'Trash', 'cloudw.trashed': 'Moved to trash {when} (deleted after 30 days)', 'btn.cloudUndel': 'Restore', 'tip.cloudUndel': 'Restore\nBrings this work back from the trash to your cloud works.', 'cloudw.undeleted': 'Restored "{name}"',
+    'cloudw.delAsk': 'Move "{name}" to the cloud trash? Files on your computer stay as they are.', 'cloudw.deleted': 'Moved "{name}" to the trash', 'cloudw.devH': 'My devices',
+    'cloudw.pickAsk': 'Pick the folder to get "{name}" into. A new empty folder works best.', 'cloudw.relinkAsk': 'The folder "{folder}" is linked to another cloud work. Link it to "{name}" instead?',
+    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'prob.cloudGet': 'Could not get "{name}"',
     'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment',
     'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
@@ -5311,7 +5348,8 @@ function cloudUnlink(key, wid) { const o = cloudStore(), sc = cloudScope(o); if 
 const defaultDevice = () => t(window.nadoDesktop?.tablet ? 'cloud.dev.tablet' : isDesktop() ? 'cloud.dev.desktop' : 'cloud.dev.web');
 const deviceName = () => (cloudStore().device || '').trim() || defaultDevice();
 const cloudClient = () => NadoCloud.createClient({ api: nado.api.replace(/\/+$/, ''), token: nado.token, fetch: (u, o) => fetch(u, o) });
-const folderKey = () => (dir ? (dir._root != null ? 'd:' : 'b:') + dir.name : '');
+const folderKeyOf = d => (d ? (d._root != null ? 'd:' : 'b:') + d.name : '');
+const folderKey = () => folderKeyOf(dir);
 // 폴더 어댑터 (브라우저 폴더 핸들 · 데스크톱판 연결 코드의 핸들 공통)
 async function handleAt(d, path, create) {
   const parts = path.split('/'); let h = d;
@@ -5355,10 +5393,11 @@ const CLOUD_ICON = { ok: '☁✓', up: '☁↑', conflict: '☁⚠', offline: '�
 function setCloud(st) {
   cloud.status = st;
   const b = $('#cloud-st'); if (!b) return;
-  b.hidden = !(canCloud() && cloudOn() && nado.token);
-  b.textContent = CLOUD_ICON[st] || '☁';
+  b.hidden = !canCloud();
+  const ic = b.querySelector('.cloud-ic'); if (ic) ic.textContent = !(cloudOn() && nado.token) ? '☁' : CLOUD_ICON[st] || '☁';
+  if ($('#b-cloudw')) $('#b-cloudw').hidden = !canCloud();
   b.dataset.state = st;
-  b.dataset.tip = `${t('cloud.st.' + st)}\n${t('tip.cloudSt')}`;
+  b.dataset.tip = `${t('cloud.label')} · ${!nado.token ? t('cloudw.noLogin') : !cloudOn() ? t('cloud.isOff') : t('cloud.st.' + st)}\n${t('tip.cloudSt')}`;
 }
 function cloudErr(e) {
   const c = e?.code;
@@ -5421,6 +5460,120 @@ async function compareConflict(c) {
   $('#cloud-a').textContent = await read(c.path); $('#cloud-b').textContent = await read(c.savedAs);
   $('#cloud-cmp').hidden = false;
 }
+/* ================= 클라우드 창 (오른쪽 위 ☁ 클라우드 · 파일 > 클라우드 작품) =================
+  내 클라우드 작품 목록·사용량, 작품마다 [이 컴퓨터로 받기]·[지난 판]·[휴지통으로], 지금 작품 [지금 맞추기], 휴지통 [되살리기], 내 기기.
+  받기: 받을 폴더를 고르면(태블릿판은 window.nadoCloudTarget(이름)이 폴더를 만들어 줌) 그 폴더를 작품에 이어 맞춘 뒤 연다 */
+const fmtWhen = ms => (ms ? new Date(ms).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR') : '-');
+const fmtSize = n => ((n || 0) < 1048576 ? `${Math.max(1, Math.round((n || 0) / 1024))}KB` : `${mb(n)}MB`);
+let cloudwHist = null; // { w, items }
+async function openCloudWindow() {
+  hideTip(); cloudwHist = null; $('#cloudw-msg').textContent = '';
+  const dlg = $('#cloudw-dlg');
+  if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+  await renderCloudWindow(true);
+}
+async function renderCloudWindow(fetchInfo) {
+  const body = $('#cloudw-body'), say = m => { $('#cloudw-msg').textContent = m || ''; };
+  const sec = (title, ...kids) => el('section', { class: 'cloudw-sec' }, el('h4', {}, title), ...kids.filter(Boolean));
+  const row = (text, ...bs) => el('div', { class: 'issue-row' }, el('div', { class: 'issue' }, text), ...bs.filter(Boolean));
+  $('#cloudw-usage').textContent = '';
+  if (!canCloud()) { body.replaceChildren(el('p', {}, t('cloudw.cant'))); return; }
+  if (!nado.token) {
+    body.replaceChildren(el('p', {}, t('cloudw.needLogin')), el('div', { class: 'syn-actions' },
+      btn(t('btn.nadoGoogle'), t('tip.nadoGoogle'), async () => { await nadoGoogle(); if (nado.token) renderCloudWindow(true); }, 'primary')));
+    return;
+  }
+  const onBox = el('input', { type: 'checkbox', 'data-tip': t('tip.cloudOn') });
+  onBox.checked = cloudOn();
+  onBox.addEventListener('change', () => { const o = cloudStore(); o.on = onBox.checked; cloudKeep(o); renderCloud(); if (o.on) scheduleCloud(300); else setCloud('idle'); renderCloudWindow(false); });
+  if (fetchInfo) { try { cloud.usage = await cloudClient().overview(); } catch (e) { cloud.usage = null; say(cloudErr(e)); } }
+  const ov = cloud.usage || {}, works = ov.works || [], trash = ov.trash || [];
+  if (cloud.usage) $('#cloudw-usage').textContent = t('cloud.usage', { used: mb(ov.used || 0), quota: mb(ov.quota || 0), n: works.length });
+  const sc = cloudScope(cloudStore()), curWid = dir ? sc.works?.[folderKey()] : '';
+  // 지금 연 작품
+  const cur = !dir ? el('p', { class: 'issue-note' }, t('cloudw.noCur'))
+    : row(`${t('cloudw.cur', { name: dir.name })}\n${!cloudOn() ? t('cloud.isOff') : curWid ? t('cloud.st.' + cloud.status) : t('cloudw.curNew')}`,
+      btn(t('btn.cloudSync'), t('tip.cloudSync'), async () => {
+        if (!cloudOn()) { const o = cloudStore(); o.on = true; cloudKeep(o); renderCloud(); }
+        const r = await cloudSync(true); if (r) say(t('cloud.synced', { up: r.pushed, down: r.pulled })); renderCloudWindow(true);
+      }, 'small primary'),
+      cloud.conflicts.length ? btn(t('btn.cloudConf'), t('tip.cloudConf'), () => showConflicts(), 'small') : null);
+  // 작품 목록
+  const list = works.length ? works.map(w => row(
+    `${w.name}${w.rating === '19' ? ' · 19' : ''}${w.id === curWid ? ' · ' + t('cloudw.here') : ''}\n${t('cloudw.meta', { size: fmtSize(w.size), when: fmtWhen(w.updatedAt) })}`,
+    w.id === curWid ? null : btn(t('btn.cloudGet'), t('tip.cloudGet'), () => cloudReceive(w), 'small primary'),
+    btn(t('btn.cloudHist'), t('tip.cloudHist'), () => cloudHistory(w), 'small'),
+    btn(t('btn.cloudDel'), t('tip.cloudDel'), async () => {
+      if (!(await ask(t('cloudw.delAsk', { name: w.name })))) return;
+      try { await cloudClient().removeWork(w.id); toast(t('cloudw.deleted', { name: w.name })); } catch (e) { showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e) }); }
+      renderCloudWindow(true);
+    }, 'small'))) : [el('p', { class: 'issue-note' }, t('cloudw.none'))];
+  // 지난 판
+  const hist = cloudwHist && el('section', { class: 'cloudw-sec cloudw-hist' }, el('h4', {}, t('cloudw.histH', { name: cloudwHist.w.name })),
+    ...(cloudwHist.items.length ? cloudwHist.items.slice(0, 30).map((h, i) => row(
+      `${t('cloudw.rev', { rev: h.rev })} · ${fmtWhen(h.at)}${h.device ? ' · ' + h.device : ''}${i === 0 ? ' · ' + t('cloudw.latest') : ''}\n${t('cloudw.changed', { n: (h.changed || []).length, list: (h.changed || []).slice(0, 3).join(', ') })}`,
+      i === 0 ? null : btn(t('btn.cloudRestore'), t('tip.cloudRestore'), () => cloudRestore(cloudwHist.w, h.rev), 'small'))) : [el('p', { class: 'issue-note' }, t('cloudw.histNone'))]),
+    btn(t('btn.close'), t('tip.dlgX'), () => { cloudwHist = null; renderCloudWindow(false); }, 'small'));
+  // 휴지통
+  const tr = trash.length ? sec(t('cloudw.trashH'), ...trash.map(w => row(`${w.name}\n${t('cloudw.trashed', { when: fmtWhen(w.deletedAt) })}`,
+    btn(t('btn.cloudUndel'), t('tip.cloudUndel'), async () => {
+      try { await cloudClient().undelete(w.id); toast(t('cloudw.undeleted', { name: w.name })); } catch (e) { showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e) }); }
+      renderCloudWindow(true);
+    }, 'small')))) : null;
+  // 내 기기
+  const devs = el('div', { id: 'cloudw-devs' });
+  body.replaceChildren(
+    el('label', { class: 'cloudw-on', 'data-tip': t('tip.cloudOn') }, onBox, ' ' + t('cloud.on')),
+    sec(t('cloudw.curH'), cur),
+    sec(t('cloudw.worksH'), ...list),
+    hist, tr,
+    sec(t('cloudw.devH'), el('div', { class: 'syn-actions' }, btn(t('btn.cloudDevs'), t('tip.cloudDevs'), () => cloudDevices(devs), 'small')), devs));
+}
+async function cloudHistory(w) {
+  try { const { items = [] } = await cloudClient().history(w.id); cloudwHist = { w, items }; }
+  catch (e) { showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e) }); return; }
+  renderCloudWindow(false);
+}
+async function cloudRestore(w, rev) {
+  if (!(await ask(t('cloudw.restoreAsk', { name: w.name, rev })))) return;
+  try { await cloudClient().restore(w.id, rev); toast(t('cloudw.restored', { name: w.name, rev })); }
+  catch (e) { showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e) }); return; }
+  const sc = cloudScope(cloudStore());
+  if (dir && sc.works?.[folderKey()] === w.id) await cloudSync(false); // 지금 연 작품이면 되살린 판을 바로 받음
+  cloudHistory(w);
+}
+// [이 컴퓨터로 받기]: 받을 폴더 고르기 → 그 폴더를 이 작품에 잇기 → 맞추기(받기) → 열기
+async function cloudReceive(w) {
+  const say = m => { $('#cloudw-msg').textContent = m || ''; };
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (cloud.busy) { say(t('cloudw.busy')); return; }
+  let d;
+  if (typeof window.nadoCloudTarget === 'function') { try { d = await window.nadoCloudTarget(w.name, w); } catch (e) { showProblem(t('prob.cloudGet', { name: w.name }), { code: e?.code, why: cloudErr(e) }); return; } }
+  else {
+    if (!(await ask(t('cloudw.pickAsk', { name: w.name })))) return;
+    try { d = await pickDir(); } catch (e) { if (e?.name !== 'AbortError') showProblem(t('prob.cloudGet', { name: w.name }), { why: e?.message || String(e) }); return; }
+  }
+  if (!d) return;
+  const key = folderKeyOf(d), o = cloudStore(), sc = cloudScope(o);
+  const other = sc.works?.[key];
+  if (other && other !== w.id && !(await ask(t('cloudw.relinkAsk', { folder: d.name, name: w.name })))) return;
+  sc.works = { ...(sc.works || {}), [key]: w.id }; o.on = true; cloudKeep(o);
+  cloud.busy = true; setCloud('up'); say(t('cloudw.getting', { name: w.name }));
+  try {
+    const r = await NadoCloud.syncWork(cloudClient(), w.id, folderAdapter(d, w.id), { onProgress: () => setCloud('up') });
+    cloud.conflicts = (r.conflicts || []).filter(x => x.savedAs);
+    setCloud(cloud.conflicts.length ? 'conflict' : 'ok');
+    say(t('cloudw.got', { name: w.name, n: r.pulled || 0 }));
+  } catch (e) {
+    setCloud('error'); say('');
+    showProblem(t('prob.cloudGet', { name: w.name }), { code: e?.code, why: cloudErr(e), retry: () => cloudReceive(w) });
+    return;
+  } finally { cloud.busy = false; }
+  $('#cloudw-dlg').close();
+  dirty = false;
+  await openDirHandle(d);
+  renderCloud();
+}
 // 설정의 '클라우드' 칸
 const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
 async function renderCloud(fetchInfo) {
@@ -5441,15 +5594,14 @@ async function renderCloud(fetchInfo) {
   if (cloud.usage) lines.push(t('cloud.usage', { used: mb(cloud.usage.used || 0), quota: mb(cloud.usage.quota || 0), n: (cloud.usage.works || []).length }));
   $('#cloud-status').textContent = lines.join('\n');
 }
-async function cloudDevices() {
-  const list = $('#cloud-dev-list');
+async function cloudDevices(list = $('#cloud-dev-list')) {
   try {
     const { items = [] } = await cloudClient().devices();
     list.replaceChildren(...items.map(d => el('div', { class: 'issue-row' },
       el('div', { class: 'issue' }, `${d.name}${d.current ? ' · ' + t('cloud.thisDev') : ''}\n${t('cloud.lastUsed', { when: d.lastUsed ? new Date(d.lastUsed).toLocaleString() : '-' })}`),
       btn(t('btn.cloudRevoke'), t('tip.cloudRevoke'), async () => {
         if (!(await ask(t('cloud.revokeAsk', { name: d.name })))) return;
-        try { await cloudClient().revokeDevice(d.id); if (d.current) nadoLogout(true); toast(t('cloud.revoked', { name: d.name })); cloudDevices(); } catch (e) { toast(cloudErr(e)); }
+        try { await cloudClient().revokeDevice(d.id); if (d.current) nadoLogout(true); toast(t('cloud.revoked', { name: d.name })); cloudDevices(list); } catch (e) { toast(cloudErr(e)); }
       }, 'small issue-fix'))));
   } catch (e) { list.replaceChildren(el('p', { class: 'issue-note' }, cloudErr(e))); }
 }
@@ -5463,7 +5615,9 @@ async function cloudAudit() {
 $('#cloud-on').addEventListener('change', e => { const o = cloudStore(); o.on = e.target.checked; cloudKeep(o); renderCloud(true); if (o.on) scheduleCloud(300); else setCloud('idle'); });
 $('#cloud-device').addEventListener('change', e => { const o = cloudStore(); o.device = e.target.value.trim().slice(0, 40); cloudKeep(o); });
 $('#cloud-sync').onclick = () => cloudSync(true);
-$('#cloud-st').onclick = () => (cloud.status === 'conflict' && cloud.conflicts.length ? showConflicts() : cloudSync(true));
+$('#cloud-st').onclick = () => openCloudWindow();
+$('#b-cloudw').onclick = () => openCloudWindow();
+$('#cloudw-close').onclick = () => $('#cloudw-dlg').close();
 $('#cloud-devs').onclick = () => cloudDevices();
 $('#cloud-audit').onclick = () => cloudAudit();
 $('#cloud-logout-all').onclick = async () => {

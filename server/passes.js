@@ -32,7 +32,7 @@ function createPasses({ store, now, fail, audit, adminKey }) {
   const all = () => store.passes();
   const view = (hash, p) => ({
     id: p.id, type: p.type, plan: p.plan, credits: p.credits, days: p.days || 0, note: p.note || '', tail: p.tail,
-    createdAt: p.createdAt, redeemBy: p.redeemBy, usedBy: p.usedBy || '', usedAt: p.usedAt || 0, revokedAt: p.revokedAt || 0,
+    createdAt: p.createdAt, redeemBy: p.redeemBy, usedBy: p.usedBy ? ((store.getUser(p.usedBy) || {}).shownEmail || p.usedBy) : '', usedAt: p.usedAt || 0, revokedAt: p.revokedAt || 0,
     status: p.revokedAt ? 'revoked' : p.usedBy ? 'used' : p.redeemBy < now() ? 'expired' : 'ready',
   });
 

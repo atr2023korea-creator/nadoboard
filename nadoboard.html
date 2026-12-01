@@ -217,6 +217,13 @@ dialog h3{margin:0 0 12px;font-size:16px}
 .nado-status{font-size:13px;margin:6px 0;white-space:pre-line}
 .nado-form{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .nado-form[hidden]{display:none}
+/* AI 진행: 실행 버튼과 그 탭 머리에 왼쪽부터 색이 채워진다 (따로 게이지 바 없음). --ai-p = 0%~100% */
+.ai-run{background-image:linear-gradient(90deg,color-mix(in srgb,var(--c-ai) 40%,transparent) var(--ai-p,0%),transparent var(--ai-p,0%))!important;opacity:1!important}
+.ai-run.ai-fail{background-image:linear-gradient(90deg,color-mix(in srgb,var(--danger) 50%,transparent) 100%,transparent 100%)!important}
+#b-askc.ai-run{background-image:linear-gradient(90deg,rgba(255,255,255,.38) var(--ai-p,0%),transparent var(--ai-p,0%)),linear-gradient(135deg,var(--c-ai),var(--accent))!important}
+@media (prefers-reduced-motion:no-preference){.ai-run.ai-wait{animation:aiWait 1.6s ease-in-out infinite}@keyframes aiWait{50%{filter:brightness(1.12)}}}
+.tabs [role=tab].ai-mark::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-ai);margin-left:6px;vertical-align:middle}
+.tabs [role=tab].ai-mark.ai-mark-fail::after{background:var(--danger)}
 .nado-form input{flex:1 1 140px;min-width:0}
 .nado-adv summary{font-size:12px;color:var(--muted);cursor:pointer}
 .nado-adv input{width:100%;margin-top:6px}
@@ -1853,6 +1860,8 @@ const I18N = {
     'btn.aiStop': '멈추기', 'tip.aiStop': '멈추기\nClaude가 쓰고 있는 것을 멈춰요. 그때까지 쓴 글은 남아요.',
     'btn.aiPrompt': 'Claude로 프롬프트 쓰기',
     'tip.aiPrompt': 'Claude로 프롬프트 쓰기\n내 Claude가 이 컷의 장면, 연출 의도, 등장인물 외모, 그림체를 보고 그림 AI용 프롬프트를 써요. 콘티 그림과 레퍼런스 그림도 함께 보여 줘요.',
+    'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요',
+    'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
     'ai.done': '다 됐어요', 'ai.truncated': '길이 제한으로 중간에 끊겼어요. 컷 수를 줄여서 다시 해 보세요',
     'ai.cancelled': '멈췄어요', 'ai.err.notGranted': 'Claude 사용을 허락하지 않아서 쓸 수 없어요. 복사 버튼을 써 주세요',
@@ -2303,6 +2312,8 @@ const I18N = {
     'btn.aiStop': 'Stop', 'tip.aiStop': 'Stop\nStops what Claude is writing. What it wrote so far stays.',
     'btn.aiPrompt': 'Write prompt with Claude',
     'tip.aiPrompt': 'Write prompt with Claude\nYour Claude reads this cut\'s scene, intent, character looks and art style and writes a prompt for the image AI. The conti sketch and reference images are shown to it too.',
+    'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment',
+    'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
     'ai.done': 'Done', 'ai.truncated': 'It was cut off by the length limit. Try again with fewer cuts',
     'ai.cancelled': 'Stopped', 'ai.err.notGranted': 'Claude was not allowed, so this cannot be used. Please use the copy button',
@@ -3051,6 +3062,7 @@ function sheetBox(ch) {
   const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   const look = btn(t('btn.sheetLook'), t('tip.sheetLook'), () => fillLook(ch, status, look), 'small need-claude');
   const mk = btn(t('btn.charImg'), t('tip.charImg'), () => makeCharImage(ch, status, mk), 'small' + (charImgReady(ch) ? ' ready' : ''));
+  look.dataset.aiKey = aiKey(ch, 'look'); mk.dataset.aiKey = aiKey(ch, 'img');
   box.append(el('div', { class: 'sheetbox-head' }, el('b', {}, t('sheet.title')), btn(t('btn.sheetAdd'), t('tip.sheetAdd'), () => pickImage(add), 'small'), look, mk));
   if (!ch.sheets.length) box.append(el('div', { class: 'sheetbox-empty' }, t('sheet.empty')));
   else box.append(el('div', { class: 'sheetbox-list' }, ...ch.sheets.map((r, j) => {
@@ -3083,6 +3095,7 @@ function renderSynChars() {
     const info = el('div', { class: 'syn-char-info' }, el('b', {}, ch.name), ch.role ? ` · ${oneLine(ch.role)}` : '',
       el('span', {}, ' — ' + (n ? t('syn.charSheets', { n }) : ch.look?.trim() ? oneLine(ch.look).slice(0, 40) : t('syn.charNoLook'))));
     const mk = btn(t('btn.charImgShort'), t('tip.charImg'), async () => { await makeCharImage(ch, status, mk); renderSynChars(); }, 'small' + (charImgReady(ch) ? ' primary' : ''));
+    mk.dataset.aiKey = aiKey(ch, 'img');
     return el('div', { class: 'syn-char' }, info, mk, status);
   }));
 }
@@ -3100,15 +3113,20 @@ function charImageAsk(ch) { // Claude 에게: 이름·외모·그림체만 (토�
 async function makeCharImage(ch, status, b) {
   const say = m => { status.textContent = m; };
   let prompt = charImagePrompt(ch);
-  if (sampleFn) { const text = await runClaude(charImageAsk(ch), { status, busy: [b], task: 'free' }); if (text?.trim()) prompt = oneLine(text).slice(0, 3000); }
+  const pay = canNado() && !!nado.token, pr = aiProgress(b, { kind: 'image', key: aiKey(ch, 'img'), est: (sampleFn ? aiEst('claude:free') : 0) + (pay ? aiEst('image') : 0) });
+  if (sampleFn) { const text = await runClaude(charImageAsk(ch), { status, busy: [b], task: 'free', prog: false }); if (text?.trim()) prompt = oneLine(text).slice(0, 3000); }
   if (!(canNado() && nado.token)) { // 무료 길: 프롬프트를 건넨다
+    pr.done();
     let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
     await ask(t(copied ? 'charImg.copied' : 'charImg.manual'), { input: prompt, copy: true });
     say(''); return;
   }
   const per = nado.pricing?.imageTiers?.standard || 7;
-  if (!(await ask(t('charImg.confirm', { name: ch.name || t('noname'), n: per, left: nado.credits ?? '-' })))) return;
+  pr.queue(true);
+  if (!(await ask(t('charImg.confirm', { name: ch.name || t('noname'), n: per, left: nado.credits ?? '-' })))) { pr.cancel(); return; }
+  pr.queue(false); pr.restart(aiEst('image'));
   b.disabled = true; say(t('charImg.making'));
+  const t0 = Date.now();
   try {
     const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
     const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt, rating: workRating() } });
@@ -3116,8 +3134,10 @@ async function makeCharImage(ch, status, b) {
     const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
     ch.sheets = ch.sheets || [];
     ch.sheets.push({ img: imgFromBlob(blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/png' })), role: '', note: t('charImg.note') });
+    aiRecord('image', Date.now() - t0); pr.done();
     renderSetting(); touch(); toast(t('charImg.done', { name: ch.name || t('noname') }));
   } catch (e) {
+    pr.fail();
     say(e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`);
     if (e?.code === 'no_auth') nadoLogout(true);
   } finally { b.disabled = false; }
@@ -3806,7 +3826,7 @@ function renderCutRows(cut, si, ci) {
     btn('＋', t('tip.cut.ins'), () => { doc.scenes[si].cuts.splice(ci + 1, 0, newCut()); render(); focusCut(si, ci + 1); touch(); }),
     btn('✕', t('tip.cut.del'), () => removeCut(si, ci)), (() => { const b = btn('⋯', t('tip.cut.more'), () => { const r = b.getBoundingClientRect(); openCutMenu(si, ci, r.left, r.bottom + 4, b); }, 'cut-more'); b.setAttribute('aria-haspopup', 'true'); return b; })()),
     btn(`${cut.open ? '▾' : '▸'} ${t('btn.gen')}${n ? ` (${n})` : ''}`, t('tip.gen'), () => { cut.open = !cut.open; render(); }, 'gen-toggle'),
-    (() => { const b = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, null, b), 'cut-gen'); return b; })()));
+    (() => { const b = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, null, b), 'cut-gen'); b.dataset.aiKey = aiKey(cut, 'img'); return b; })()));
   for (const [key, , ph] of FIELDS) {
     const ta = el('textarea', { class: 'cell', placeholder: t(ph) });
     ta.value = cut[key];
@@ -5024,7 +5044,7 @@ function renderBeats() { $('#syn-beats').textContent = t('syn.beats', { list: ST
   - Claude 안에서 연 아티팩트에서만 켜진다. 사용량은 보는 사람의 Claude 요금제에서 쓴다.
   - 처음 부를 때 Claude가 사용 허락을 묻는다. 밖에서 열면 버튼이 숨고 복사 버튼만 남는다.
 */
-let sampleFn = null, sampleImgMax = 0, aiCtl = null;
+let sampleFn = null, sampleImgMax = 0;
 /* ================= 나도 AI (유료: 나도 서버를 거쳐 Claude, server/DESIGN.md 5절) =================
   아티팩트 밖(파일·홈페이지)에서만. 로그인하면 sampleFn 자리에 같은 모양의 nadoServerSample 을 둔다 */
 const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 AI 서버. 도메인(api.nadotool.com)이 붙으면 바꾼다
@@ -5415,23 +5435,126 @@ function aiErrMsg(code) {
   if (AI_OFF.includes(code)) return t('ai.err.notGranted');
   return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended' }[code] || 'ai.err.other');
 }
-async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free' } = {}) {
+/* ================= AI 진행 표시 (웹·데스크톱·태블릿 같은 코드) =================
+  aiProgress(버튼, {kind, key, tab, est}) → {step(끝난 수, 전체), set(0~1), queue(기다림?), restart(예상 ms), done(), fail(), cancel()}
+  - 서버가 진행률을 안 주면 예상 시간(종류별, 이 기기에서 잰 평균)으로 90%까지 채우고 기다린다. 끝나면 100% → 원래대로. 실패는 빨간색 잠깐.
+  - key(data-ai-key)가 같은 버튼은 다시 그려져도 계속 채워진다. 탭 머리도 같은 진행(가장 늦은 것)으로 채우고, 다른 탭에서 끝나면 작은 표시를 남긴다 */
+const AI_EST = { claude: 20000, image: 25000, video: 150000 };
+const aiRuns = new Set(), aiPainted = new Set(), aiTabMark = {};
+let aiTimer = 0, aiObjN = 0;
+const aiObjIds = new WeakMap();
+function aiKey(obj, kind) { if (!aiObjIds.has(obj)) aiObjIds.set(obj, ++aiObjN); return kind + ':' + aiObjIds.get(obj); }
+function aiTimes() { try { return JSON.parse(localStorage.getItem('nadoboard-ai-times') || '{}') || {}; } catch { return {}; } }
+function aiEst(kind) { const m = aiTimes()[kind]; return m > 0 ? m : AI_EST[kind.split(':')[0]] || 20000; }
+function aiRecord(kind, ms) { if (!(ms > 0)) return; const m = aiTimes(); m[kind] = m[kind] > 0 ? Math.round(m[kind] * 0.7 + ms * 0.3) : Math.round(ms); try { localStorage.setItem('nadoboard-ai-times', JSON.stringify(m)); } catch { } }
+function aiTabOf(node) {
+  if (!node?.closest) return curTab;
+  if (node.closest('#syn-dlg,#pane-syn')) return 'syn';
+  if (node.closest('#pane-conti')) return 'conti';
+  if (node.closest('#setting')) return curTab === 'setting' ? 'setting' : 'chars';
+  return curTab;
+}
+function aiProgress(target, { kind = 'claude', key = '', tab, est } = {}) {
+  const node = target instanceof Element ? target : null;
+  const r = { node, key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false };
+  aiRuns.add(r); aiTick();
+  if (!aiTimer) aiTimer = setInterval(aiTick, 250);
+  const end = st => { if (r.state !== 'run') return; r.state = st; r.p = 1; aiTick(); if (st !== 'cancel' && r.tab && r.tab !== curTab) aiTabMark[r.tab] = st === 'fail' || aiTabMark[r.tab] === 'fail' ? 'fail' : 'done'; setTimeout(() => { aiRuns.delete(r); aiTick(); }, st === 'fail' ? 1500 : st === 'cancel' ? 0 : 700); };
+  return {
+    step(done, total) { r.done = done; r.total = total; r.it0 = Date.now(); aiTick(); },
+    set(p) { r.fixed = Math.max(0, Math.min(1, p)); aiTick(); },
+    queue(on) { r.queued = on; r.it0 = Date.now(); aiTick(); },
+    restart(ms) { if (ms) r.est = ms; r.it0 = Date.now(); aiTick(); },
+    done: () => end('done'), fail: () => end('fail'), cancel: () => end('cancel'),
+  };
+}
+function aiP(r, now) {
+  if (r.state !== 'run') return 1;
+  if (r.queued) return 0;
+  const sub = Math.min(0.9, (now - r.it0) / r.est * 0.9);
+  if (r.fixed != null) return r.fixed;
+  return r.total ? Math.min(1, (r.done + sub) / r.total) : sub;
+}
+function aiLine(r, now) {
+  if (r.state === 'done') return t('ai.prog.done');
+  if (r.state === 'fail') return t('ai.prog.fail');
+  if (r.queued) return t('ai.prog.queued');
+  const left = Math.round((r.est * (r.total ? r.total - r.done : 1) - (now - r.it0)) / 1000);
+  const tm = left < 2 ? t('ai.prog.wait') : left >= 90 ? t('ai.prog.leftMin', { m: Math.round(left / 60) }) : t('ai.prog.left', { s: left });
+  return r.total ? `${t('ai.prog.count', { i: r.done, n: r.total })} · ${tm}` : tm;
+}
+function aiPaint(n, p, st, line, wait) {
+  if (!n.dataset.aiTip) n.dataset.aiTip = n.dataset.tip || '';
+  const base = n.dataset.tipKey ? t(n.dataset.tipKey) : n.dataset.aiTip;
+  n.classList.add('ai-run'); n.classList.toggle('ai-fail', st === 'fail'); n.classList.toggle('ai-wait', !!wait);
+  n.style.setProperty('--ai-p', (p * 100).toFixed(1) + '%');
+  n.dataset.tip = base ? `${base}\n${line}` : line;
+  aiPainted.add(n);
+}
+function aiUnpaint(n) {
+  n.classList.remove('ai-run', 'ai-fail', 'ai-wait'); n.style.removeProperty('--ai-p');
+  if (n.dataset.aiTip !== undefined) { n.dataset.tip = n.dataset.tipKey ? t(n.dataset.tipKey) : n.dataset.aiTip; delete n.dataset.aiTip; }
+  aiPainted.delete(n);
+}
+function aiTick() {
+  const now = Date.now(), seen = new Set(), tabs = {};
+  for (const r of aiRuns) {
+    r.p = aiP(r, now);
+    const line = aiLine(r, now), wait = r.state === 'run' && !r.queued && r.fixed == null && r.p >= 0.9 * (r.total ? (r.done + 1) / r.total : 1) - 1e-6;
+    const nodes = r.key ? [...document.querySelectorAll(`[data-ai-key="${r.key}"]`)] : [];
+    if (r.node?.isConnected && !nodes.includes(r.node)) nodes.push(r.node);
+    for (const n of nodes) { aiPaint(n, r.p, r.state, line, wait); seen.add(n); }
+    if (r.tab) (tabs[r.tab] = tabs[r.tab] || []).push(r);
+  }
+  if (aiTabMark[curTab]) delete aiTabMark[curTab];
+  for (const b of document.querySelectorAll('.tabs [role=tab]')) {
+    const name = b.dataset.tab, list = tabs[name], mark = aiTabMark[name];
+    b.classList.toggle('ai-mark', !!mark && !list?.length); b.classList.toggle('ai-mark-fail', mark === 'fail');
+    if (list?.length) {
+      const run = list.filter(r => r.state === 'run'), use = run.length ? run : list;
+      const p = Math.min(...use.map(r => r.p)), st = run.length ? 'run' : list.some(r => r.state === 'fail') ? 'fail' : 'done';
+      aiPaint(b, p, st, run.length ? t('ai.prog.tab', { n: run.length, pct: Math.round(p * 100) }) : t(st === 'fail' ? 'ai.prog.fail' : 'ai.prog.done'));
+      seen.add(b);
+    }
+  }
+  for (const n of [...aiPainted]) if (!seen.has(n)) aiUnpaint(n);
+  for (const b of document.querySelectorAll('.tabs [role=tab]')) {
+    const mark = aiTabMark[b.dataset.tab];
+    if (!aiPainted.has(b) && b.dataset.tipKey) b.dataset.tip = mark ? `${t(b.dataset.tipKey)}\n${t(mark === 'fail' ? 'ai.prog.tabFail' : 'ai.prog.tabDone')}` : t(b.dataset.tipKey);
+  }
+  if (!aiRuns.size && aiTimer) { clearInterval(aiTimer); aiTimer = 0; }
+}
+// Claude 요청은 한 번에 하나씩 차례대로 (겹치면 앞 요청을 끊거나 'busy' 로 실패하던 것을 대기열로)
+const aiCtls = new Set();
+let aiQueue = Promise.resolve(), aiActive = 0;
+function aiAbort(stopBtn) { for (const c of aiCtls) if (!stopBtn || c.stopBtn === stopBtn) c.ctl.abort(); }
+async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab } = {}) {
   if (!sampleFn) return null;
-  aiCtl?.abort();
-  const ctl = aiCtl = new AbortController();
+  const ctl = new AbortController(), me = { ctl, stopBtn }; aiCtls.add(me);
+  const kind = 'claude:' + task, pr = prog === false ? null : aiProgress(prog || busy[0] || null, { kind, tab });
+  const prev = aiQueue; let release; aiQueue = new Promise(r => { release = r; });
+  const queued = aiActive++ > 0;
   const show = (msg, on) => { if (status) { status.textContent = msg; status.classList.toggle('busy', !!on); } };
   const viaNado = sampleFn === nadoServerSample, est = viaNado ? nadoEstimate(input) : null;
-  show(est ? t('ai.estimate', { n: est }) : t('ai.thinking'), true);
   if (stopBtn) { stopBtn.hidden = false; stopBtn.onclick = () => ctl.abort(); }
   busy.forEach(b => { b.disabled = true; });
+  let t0 = 0;
   try {
+    const showEst = () => show(est ? t('ai.estimate', { n: est }) : t('ai.thinking'), true);
+    if (queued) { show(t('ai.queued'), true); pr?.queue(true); } else showEst();
+    await prev;
+    if (ctl.signal.aborted) throw { code: 'cancelled' };
+    if (queued) { pr?.queue(false); showEst(); }
+    t0 = Date.now();
     const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); onText?.(text); } };
     if (viaNado || sampleFn === deskSample) opts.task = task;
     if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
     const r = await sampleFn(input, opts);
     show(t(r.truncated ? 'ai.truncated' : 'ai.done'));
+    aiRecord(kind, Date.now() - t0); pr?.done();
     return r.text;
   } catch (e) {
+    if (e?.code === 'cancelled') pr?.cancel(); else pr?.fail();
     if (e?.text && e.code !== 'refused') onText?.(e.text);
     show(aiErrMsg(e?.code));
     if (AI_OFF.includes(e?.code)) document.body.classList.remove('has-claude');
@@ -5441,7 +5564,7 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
   } finally {
     if (stopBtn) stopBtn.hidden = true;
     busy.forEach(b => { b.disabled = false; });
-    if (aiCtl === ctl) aiCtl = null;
+    aiCtls.delete(me); aiActive--; release();
   }
 }
 /* ================= 컷 → 영상 (나도 AI, 작업 방식: POST /v1/ai/video → GET /v1/jobs/<id>) =================
@@ -5474,7 +5597,7 @@ const fmtElapsed = ms => { const s = Math.floor(ms / 1000); return `${Math.floor
 function videoRow(cut, si, ci) {
   const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   const b = btn(t('btn.video'), t('tip.video'), () => makeVideo(cut, si, ci, status, b), 'small');
-  b.hidden = !canNado();
+  b.hidden = !canNado(); b.dataset.aiKey = aiKey(cut, 'video');
   return el('div', { class: 'syn-actions' }, b, status);
 }
 async function makeVideo(cut, si, ci, status, b, noAsk) {
@@ -5485,7 +5608,7 @@ async function makeVideo(cut, si, ci, status, b, noAsk) {
   const sec = videoSeconds(cut), per = nado.pricing?.videoTiers?.fast || 12;
   if (!noAsk && !(await ask(t('video.confirm', { id, s: sec, n: per * sec, left: nado.credits ?? '-' })))) return;
   b.disabled = true;
-  const t0 = Date.now();
+  const t0 = Date.now(), pr = noAsk ? null : aiProgress(b, { kind: 'video', key: aiKey(cut, 'video'), tab: 'conti' });
   try {
     const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
     const job = await nadoFetch('/v1/ai/video', { method: 'POST', body: { requestId: rid, tier: 'fast', rating: workRating(), prompt: videoPrompt(cut), seconds: sec, image: { type: frame.type, data: await blobB64(frame) } } });
@@ -5494,17 +5617,19 @@ async function makeVideo(cut, si, ci, status, b, noAsk) {
       say(t('video.running', { t: fmtElapsed(Date.now() - t0) }));
       await new Promise(r => setTimeout(r, window.__videoPollMs ?? 6000));
       st = await nadoFetch('/v1/jobs/' + encodeURIComponent(job.jobId));
+      if (typeof st.progress === 'number') pr?.set(st.progress > 1 ? st.progress / 100 : st.progress);
     }
     if (typeof st.credits === 'number') { nado.credits = st.credits; renderNado(); }
     if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed' };
     const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(st.assetId));
     const vid = imgFromBlob(blob.type.startsWith('video/') ? blob : new Blob([blob], { type: 'video/mp4' }));
     cut.results.push({ img: vid, role: t('video.role'), note: '' });
+    aiRecord('video', Date.now() - t0); pr?.done();
     say(t('video.done')); cut.open = true; render(); touch();
     toast(t('video.done'));
     return true;
   } catch (e) {
-    const c = e?.code;
+    const c = e?.code; pr?.fail();
     say(c === 'no_model' ? t('video.needPlan') : c === 'not_ready' ? t('video.notReady') : t('video.failed', { msg: aiErrMsg(c) }));
     if (c === 'no_auth') nadoLogout(true);
   } finally { b.disabled = false; }
@@ -5555,13 +5680,14 @@ function cutAiRow(cut, si, ci, pta) {
   const b = btn(t('btn.aiPrompt'), t('tip.aiPrompt'), async () => {
     const imgs = cutImages(cut);
     const text = await runClaude(buildCutPrompt(cut, imgs), {
-      images: imgs.map(x => x.b), status, busy: [b], task: 'cut-prompt',
+      images: imgs.map(x => x.b), status, busy: [b], task: 'cut-prompt', tab: 'conti',
       onText: x => { pta.value = x; },
     });
     if (text) { cut.prompt = text.trim(); pta.value = cut.prompt; touch(); }
     else pta.value = cut.prompt;
   }, 'small need-claude');
   const g = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, status, g), 'small');
+  b.dataset.aiKey = aiKey(cut, 'prompt'); g.dataset.aiKey = aiKey(cut, 'img');
   return el('div', { class: 'syn-actions' }, b, g, status);
 }
 /* ================= 대본대로 그림 · 영상 (컷 하나 / 모든 컷) =================
@@ -5575,7 +5701,7 @@ async function ensureCutPrompt(cut, status) {
   if (cut.prompt.trim()) return cut.prompt.trim();
   if (sampleFn) {
     const imgs = cutImages(cut);
-    const text = await runClaude(buildCutPrompt(cut, imgs), { images: imgs.map(x => x.b), status, task: 'cut-prompt' });
+    const text = await runClaude(buildCutPrompt(cut, imgs), { images: imgs.map(x => x.b), status, task: 'cut-prompt', prog: false });
     if (text?.trim()) { cut.prompt = text.trim(); touch(); return cut.prompt; }
   }
   return cutPromptBase(cut);
@@ -5584,26 +5710,34 @@ const nadoReady = () => canNado() && !!nado.token;
 const imgCost = () => nado.pricing?.imageTiers?.standard || 7;
 async function nadoImage(prompt) {
   const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  const t0 = Date.now();
   const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt, rating: workRating() } });
   if (typeof r.credits === 'number') { nado.credits = r.credits; renderNado(); }
   const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
+  aiRecord('image', Date.now() - t0);
   return imgFromBlob(blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/png' }));
 }
 async function makeCutImage(cut, si, ci, status, b) {
   const say = m => { if (status) status.textContent = m; else if (m) toast(m); };
   if (b) b.disabled = true;
+  const pr = aiProgress(b, { kind: 'image', key: aiKey(cut, 'img'), tab: 'conti', est: (cut.prompt.trim() || !sampleFn ? 0 : aiEst('claude:cut-prompt')) + (nadoReady() ? aiEst('image') : 0) });
   try {
     const prompt = await ensureCutPrompt(cut, status);
     if (!nadoReady()) {
+      pr.done();
       let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
       await ask(t(copied ? 'charImg.copied' : 'charImg.manual'), { input: prompt, copy: true });
       cut.open = true; render(); return;
     }
-    if (!(await ask(t('gen.confirm', { n: 1, c: imgCost(), left: nado.credits ?? '-' })))) return;
+    pr.queue(true);
+    if (!(await ask(t('gen.confirm', { n: 1, c: imgCost(), left: nado.credits ?? '-' })))) { pr.cancel(); return; }
+    pr.queue(false); pr.restart(aiEst('image'));
     say(t('charImg.making'));
     cut.results.push({ img: await nadoImage(prompt), role: '', note: t('charImg.note') });
+    pr.done();
     cut.open = true; render(); touch(); toast(t('gen.done', { n: 1 }));
   } catch (e) {
+    pr.fail();
     say(e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`);
     if (e?.code === 'no_auth') nadoLogout(true);
   } finally { if (b) b.disabled = false; }
@@ -5613,24 +5747,29 @@ async function genAll(b) {
   const list = cutsToDraw();
   if (!list.length) { toast(t('gen.none')); return; }
   b.disabled = true;
+  const pr = aiProgress(b, { kind: 'image', tab: 'conti', est: aiEst('claude:cut-prompt') });
   try {
     if (!nadoReady()) {
       const lines = [];
-      for (const [c, si, ci] of list) { toast(t('gen.progress', { i: lines.length + 1, n: list.length, id: cutId(si, ci) })); lines.push(`#${cutId(si, ci)}: ${await ensureCutPrompt(c)}`); }
-      const text = lines.join('\n\n');
+      for (const [c, si, ci] of list) { pr.step(lines.length, list.length); toast(t('gen.progress', { i: lines.length + 1, n: list.length, id: cutId(si, ci) })); lines.push(`#${cutId(si, ci)}: ${await ensureCutPrompt(c)}`); }
+      const text = lines.join('\n\n'); pr.done();
       let copied = false; try { await navigator.clipboard.writeText(text); copied = true; } catch { }
       await ask(t('gen.copied', { n: list.length }), { input: text, copy: true });
       render(); return;
     }
-    if (!(await ask(t('gen.confirm', { n: list.length, c: imgCost() * list.length, left: nado.credits ?? '-' })))) return;
+    pr.queue(true);
+    if (!(await ask(t('gen.confirm', { n: list.length, c: imgCost() * list.length, left: nado.credits ?? '-' })))) { pr.cancel(); return; }
+    pr.queue(false);
     let done = 0;
     for (const [c, si, ci] of list) {
+      pr.restart((c.prompt.trim() || !sampleFn ? 0 : aiEst('claude:cut-prompt')) + aiEst('image')); pr.step(done, list.length);
       toast(t('gen.progress', { i: done + 1, n: list.length, id: cutId(si, ci) }));
       c.results.push({ img: await nadoImage(await ensureCutPrompt(c)), role: '', note: t('charImg.note') });
       c.open = true; done++; render(); touch();
     }
-    toast(t('gen.done', { n: done }));
+    pr.done(); toast(t('gen.done', { n: done }));
   } catch (e) {
+    pr.fail();
     toast(t('gen.stopped', { msg: e?.code === 'not_ready' ? t('charImg.notReady') : aiErrMsg(e?.code) }));
     if (e?.code === 'no_auth') nadoLogout(true);
   } finally { b.disabled = false; }
@@ -5643,15 +5782,17 @@ async function videoAll(b) {
   const per = nado.pricing?.videoTiers?.fast || 12, cost = list.reduce((n, [c]) => n + per * videoSeconds(c), 0);
   if (!(await ask(t('vall.confirm', { n: list.length, c: cost, left: nado.credits ?? '-' })))) return;
   b.disabled = true;
-  let done = 0;
-  const status = { set textContent(m) { if (m) toast(m); } };
+  let done = 0, k = 0;
+  const status = { set textContent(m) { if (m) toast(m); } }, pr = aiProgress(b, { kind: 'video', tab: 'conti' });
   try {
     for (const [c, si, ci] of list) {
+      pr.step(k++, list.length);
       toast(t('vall.progress', { i: done + 1, n: list.length, id: cutId(si, ci) }));
       if (await makeVideo(c, si, ci, status, { disabled: false }, true)) done++;
     }
+    if (done) pr.done(); else pr.fail();
     toast(t('vall.done', { n: done }));
-  } finally { b.disabled = false; }
+  } finally { b.disabled = false; pr.cancel(); }
 }
 
 /* ================= 빈 칸 채우기 · 일관성 검사 (Claude가 창작자와 대화) =================
@@ -5733,7 +5874,7 @@ async function openGaps() {
   $('#gap-dlg').showModal();
   showGap();
   if (!sampleFn) return;
-  const text = await runClaude(buildGapPrompt(list), { status: $('#gap-ai'), stopBtn: $('#b-gap-stop'), task: 'review' });
+  const text = await runClaude(buildGapPrompt(list), { status: $('#gap-ai'), stopBtn: $('#b-gap-stop'), task: 'review', prog: $('#b-gaps') });
   const a = parseGapAnswer(text);
   list.forEach((g, k) => { const x = a[k + 1]; if (x?.q) { g.q = x.q; g.opts = x.opts; } });
   if (gapState?.list === list) showGap(true);
@@ -5760,7 +5901,7 @@ function gapStep(d, fill) {
 function closeGaps() {
   if (!gapState) return;
   const n = gapState.filled;
-  gapState = null; aiCtl?.abort();
+  gapState = null; aiAbort($('#b-gap-stop'));
   render();
   if (n) toast(t('toast.gapsDone', { n, left: findGaps().length }));
 }
@@ -5891,7 +6032,7 @@ function parseFix(text) {
 async function applyIssue(it, row, draw) {
   const cut = doc.scenes[it.si]?.cuts[it.ci]; if (!cut || !it.fix) return;
   const status = $('#check-ai');
-  const text = await runClaude(buildFixPrompt(it, cut), { status, stopBtn: $('#b-check-stop'), task: 'review' });
+  const text = await runClaude(buildFixPrompt(it, cut), { status, stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
   if (text == null) return;
   const ch = parseFix(text);
   if (!ch) { status.textContent = t('chk.fixNone'); return; }
@@ -5927,7 +6068,7 @@ async function openCheck() {
   $('#check-ai').textContent = sampleFn ? '' : t('chk.noClaude');
   $('#check-dlg').showModal();
   if (!sampleFn) return;
-  const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop'), task: 'review' });
+  const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
   if (text == null || !$('#check-dlg').open) return;
   list.append(...issueSection('chk.claude', parseCheck(text).map(x => ({ ...x, claude: true })), 'chk.none'));
 }
@@ -6333,6 +6474,7 @@ let curTab = 'conti';
 function showTab(name) {
   if (!TABS.includes(name)) name = 'conti';
   const was = curTab; curTab = name;
+  if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
   document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $('#pane-conti').hidden = name !== 'conti';
   $('#pane-syn').hidden = name !== 'syn';
@@ -6470,9 +6612,9 @@ async function askClaude(q) {
     let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
     await ask(t('askc.copied'), { input: prompt, copy: true }); return;
   }
-  const dlg = $('#askc-dlg'), a = $('#askc-a');
+  const dlg = $('#askc-dlg'), a = $('#askc-a'), from = dlg.open ? $('#b-askc2') : $('#b-askc');
   a.textContent = ''; if (!dlg.open) dlg.showModal();
-  const text = await runClaude(prompt, { status: $('#askc-status'), busy: [$('#b-askc'), $('#b-askc2')], onText: x => { a.textContent = x; } });
+  const text = await runClaude(prompt, { status: $('#askc-status'), busy: [$('#b-askc'), $('#b-askc2')], prog: from, onText: x => { a.textContent = x; } });
   if (text) { a.textContent = text; askcLast = text; }
   $('#askc-q2').focus();
 }
@@ -6537,13 +6679,13 @@ function mergeChars(text) {
 }
 $('#b-ai-once').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
-  const text = await runClaude(buildPrompt(chosenStructure(), synGenres, synCuts()), { ...aiUi(), onText: x => { $('#syn-paste').value = x; } });
+  const text = await runClaude(buildPrompt(chosenStructure(), synGenres, synCuts()), { ...aiUi(), prog: $('#b-ai-once'), onText: x => { $('#syn-paste').value = x; } });
   if (text) { $('#syn-paste').value = text; await importPasted(); }
 };
 $('#b-ai-outline').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const eps = Math.min(300, Math.max(2, parseInt($('#syn-eps').value, 10) || 10));
-  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), onText: x => { $('#syn-outline').value = x; } });
+  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), prog: $('#b-ai-outline'), onText: x => { $('#syn-outline').value = x; } });
   outlineText = stripFrontMatter(text ?? $('#syn-outline').value);
   $('#syn-outline').value = outlineText; touch(); renderEpisodes();
 };
@@ -6552,7 +6694,7 @@ $('#b-ai-ep').onclick = async () => {
   const no = $('#syn-ep').value;
   if (!no) { toast(t('toast.needOutline')); return; }
   const prompt = buildPrompt('webtoonEp', synGenres, synCuts(), { episode: no, context: episodeContext(parseOutline(outlineText), no) });
-  const text = await runClaude(prompt, { ...aiUi(), onText: x => { $('#syn-paste').value = x; } });
+  const text = await runClaude(prompt, { ...aiUi(), prog: $('#b-ai-ep'), onText: x => { $('#syn-paste').value = x; } });
   if (text) { $('#syn-paste').value = text; await importPasted(); }
 };
 // 열기 창 (폴더에 직접 접근할 수 없을 때)
@@ -6589,7 +6731,7 @@ $('#b-prompt').onclick = async () => {
 $('#b-import').onclick = () => importPasted();
 $('#b-ai-chars').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
-  const text = await runClaude(buildCharsPrompt(), aiUi());
+  const text = await runClaude(buildCharsPrompt(), { ...aiUi(), prog: $('#b-ai-chars') });
   if (text) mergeChars(text);
 };
 $('#b-chars-prompt').onclick = async () => {
@@ -6606,7 +6748,7 @@ $('#gap-dlg').addEventListener('close', closeGaps);
 $('#gap-ans').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); gapStep(1, true); } });
 $('#b-check').onclick = openCheck;
 $('#check-close').onclick = () => $('#check-dlg').close();
-$('#check-dlg').addEventListener('close', () => aiCtl?.abort());
+$('#check-dlg').addEventListener('close', () => aiAbort($('#b-check-stop')));
 $('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { toast(t('toast.copyFail')); } };
 // 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
 async function importPasted() {

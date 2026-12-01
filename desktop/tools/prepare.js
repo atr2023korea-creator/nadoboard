@@ -11,3 +11,6 @@ console.log(`편집기 복사: ${path.relative(process.cwd(), dst)} (${fs.statSy
 // 마스터·백업 규칙(ndc-master.js): lib/fsguard.js 와 편집기가 함께 쓴다
 fs.copyFileSync(path.join(__dirname, '..', '..', 'ndc-master.js'), path.join(path.dirname(dst), 'ndc-master.js'));
 console.log('마스터 엔진 복사: editor/ndc-master.js');
+// 웹툰뷰어(viewer.html): 편집기의 [웹툰뷰어로 보기]가 앱 안에서 연다
+fs.copyFileSync(path.join(__dirname, '..', '..', 'viewer.html'), path.join(path.dirname(dst), 'viewer.html'));
+console.log('웹툰뷰어 복사: editor/viewer.html');

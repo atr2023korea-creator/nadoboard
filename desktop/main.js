@@ -213,7 +213,7 @@ function registerIpc() {
   ipcMain.on('nado:lang', (e, l) => { if (e.sender === win?.webContents && (l === 'ko' || l === 'en') && l !== lang) { lang = l; buildMenu(); } });
 }
 
-/* ---------- 편집기 내보내기: nado://app/ 아래에는 편집기와 연결 코드만 있다 ---------- */
+/* ---------- 편집기 내보내기: nado://app/ 아래에는 편집기·웹툰뷰어와 연결 코드만 있다 ---------- */
 function registerProtocol() {
   protocol.handle('nado', req => {
     const u = new URL(req.url);
@@ -222,6 +222,8 @@ function registerProtocol() {
       const html = fs.readFileSync(EDITOR, 'utf8').replace(/<head[^>]*>/i, m => `${m}\n<script src="${ORIGIN}/desktop-shim.js"></script>`);
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
+    // 웹툰뷰어: 편집기의 [웹툰뷰어로 보기] 창 안에서 연다 (작품은 편집기가 넘겨준다)
+    if (u.pathname === '/viewer.html') return new Response(fs.readFileSync(path.join(path.dirname(EDITOR), 'viewer.html')), { headers: { 'content-type': 'text/html; charset=utf-8' } });
     if (u.pathname === '/desktop-shim.js') return new Response(fs.readFileSync(SHIM), { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
     return new Response('', { status: 404 });
   });

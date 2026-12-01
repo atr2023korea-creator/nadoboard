@@ -43,7 +43,8 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     const key = process.env.NADO_CLOUD_KEY ? Buffer.from(process.env.NADO_CLOUD_KEY, 'base64') : dev ? require('crypto').randomBytes(32) : null;
     cloud = key ? createCloud({ store: createCloudStore(), vault: createVault(key) }) : null;
   }
-  const handle = createApp({ store, providers, dev, origins, cloud, httpsOnly: process.env.NADO_HTTPS_ONLY === '1' });
+  const handle = createApp({ store, providers, dev, origins, cloud, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '',
+    google: require('./google').createGoogle({ clientIds: { web: process.env.NADO_GOOGLE_WEB_ID, desktop: process.env.NADO_GOOGLE_DESKTOP_ID, android: process.env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: process.env.NADO_GOOGLE_DESKTOP_SECRET || '' }) });
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));
 }

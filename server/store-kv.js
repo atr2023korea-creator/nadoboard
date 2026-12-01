@@ -65,6 +65,10 @@ function createKvStore(kv) {
     // 보안 기록 (계정마다 최근 500줄)
     addAudit(row) { push('au:' + row.email, row, 500); },
     auditOf: (email, limit = 100) => (get('au:' + email) || []).slice(-limit).reverse(),
+    // 이용권 (코드 해시 → 기록)
+    putPass(hash, rec) { put('ps:' + hash, rec); },
+    getPass: hash => get('ps:' + hash),
+    passes: () => all('ps:'),
     // 장부 (계정마다 한 줄 목록)
     addLedger(row) { push('l:' + row.email, row); return row; },
     balance: email => (get('l:' + email) || []).reduce((s, r) => s + r.amount, 0),

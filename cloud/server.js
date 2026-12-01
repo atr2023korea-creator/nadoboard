@@ -14,6 +14,7 @@ const CLOUD_PLANS = {
   studio: { quota: 500 * GB, keep: 100, keepDays: 90 },
 };
 const TRASH_DAYS = 30;
+const PRICING_PLANS = require('../server/pricing').PLANS;
 const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
 // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
 const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
@@ -33,7 +34,8 @@ function safePath(p) {
 }
 
 function createCloud({ store, vault, now = () => Date.now() }) {
-  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? u.plan : 'free'] || CLOUD_PLANS.free;
+  // 요금제 → 용량 등급 (헤비 업로더·이용권은 server/pricing.js의 cloud 칸)
+  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? ((PRICING_PLANS[u.plan] || {}).cloud || u.plan) : 'free'] || CLOUD_PLANS.free;
   const used = email => store.blobsOf(email).reduce((s, b) => s + b.size, 0);
   function dataKey(email) {
     let w = store.getKey(email);

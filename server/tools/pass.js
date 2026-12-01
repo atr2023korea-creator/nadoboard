@@ -1,0 +1,59 @@
+// 나도 AI 이용권 발행 도구 (관리자만). 관리자 키는 환경 변수 NADO_ADMIN_KEY 또는 이 컴퓨터의 잠근 예비본(secret.js)에서 읽는다.
+//   node server/tools/pass.js issue --type lifetime --count 3 --note "회사 작가"     평생권 (기본: 스튜디오, 월 2700 크레딧)
+//   node server/tools/pass.js issue --type days --count 10 --days 3 --credits 300     기간권 (기본: 작가 요금제, 3일, 300 크레딧)
+//        공통 선택: --redeem-days 30 (코드를 넣어야 하는 기한, 일)  --plan creator  --api https://...
+//   node server/tools/pass.js list                 발행한 이용권 목록 (코드 원문은 없음, 끝 4글자만)
+//   node server/tools/pass.js revoke <id>          취소 (안 쓴 코드는 못 쓰게, 쓴 이용권은 바로 끝남)
+// 코드 원문은 발행할 때 이 화면에 한 번만 나온다. 서버에는 해시만 있어 다시 볼 수 없다.
+'use strict';
+const secret = require('./secret');
+
+function parse(argv) {
+  const o = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) o[a.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = argv[++i];
+    else o._.push(a);
+  }
+  return o;
+}
+const day = t => new Date(t).toLocaleDateString('ko-KR');
+const TYPE = { lifetime: '평생권', days: '기간권' }, STATE = { ready: '안 씀', used: '사용 중', revoked: '취소됨', expired: '기한 지남' };
+
+async function main(argv, { fetch = globalThis.fetch, log = console.log, key = null } = {}) {
+  const o = parse(argv), [cmd, arg] = o._;
+  const api = (o.api || process.env.NADO_API || 'http://localhost:8787').replace(/\/$/, '');
+  if (!/^https:\/\//.test(api) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(api)) throw new Error('보안 주소(https)만 쓸 수 있습니다: ' + api);
+  const k = key || secret.read('NADO_ADMIN_KEY');
+  if (!k) throw new Error('관리자 키가 없습니다. node server/tools/secret.js make NADO_ADMIN_KEY 로 먼저 만들어 주세요.');
+  const call = async (method, p, body) => {
+    const r = await fetch(api + p, { method, headers: { authorization: 'Admin ' + k, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || ('서버 오류 ' + r.status));
+    return j;
+  };
+  const num = v => v === undefined ? undefined : +v;
+  if (cmd === 'issue') {
+    const r = await call('POST', '/v1/admin/passes', { type: o.type, count: num(o.count), days: num(o.days), credits: num(o.credits), plan: o.plan, redeemDays: num(o.redeemDays), note: o.note });
+    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
+    log('※ 코드는 지금 한 번만 보입니다. 받을 사람에게 바로 전해 주세요.');
+    for (const c of r.codes) log(`  ${c.code}   (번호 ${c.id})`);
+    return r;
+  }
+  if (cmd === 'list') {
+    const r = await call('GET', '/v1/admin/passes');
+    if (!r.items.length) log('발행한 이용권이 없습니다.');
+    for (const p of r.items) log(`${p.id}  ${TYPE[p.type]}  …${p.tail}  ${STATE[p.status]}${p.usedBy ? '  ' + p.usedBy : ''}  ${p.note}  (발행 ${day(p.createdAt)})`);
+    return r;
+  }
+  if (cmd === 'revoke') {
+    if (!arg) throw new Error('취소할 번호를 써 주세요: pass.js revoke <번호>');
+    const r = await call('POST', '/v1/admin/passes/revoke', { id: arg });
+    log(`${r.id} 취소했습니다.${r.usedBy ? ' (' + r.usedBy + ' 계정의 이용권이 끝났습니다)' : ''}`);
+    return r;
+  }
+  throw new Error('issue | list | revoke 중 하나를 써 주세요.');
+}
+
+if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
+module.exports = { main, parse };

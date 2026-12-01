@@ -64,7 +64,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   // 요금제 낮음 / 실패
   plan = 'basic';
   await run('makeVideo(doc.scenes[0].cuts[0], 0, 0, __st, __b)');
-  ok(st.textContent.startsWith('영상은 크리에이터 요금제 이상'), '요금제가 낮으면 안내');
+  ok(st.textContent.startsWith('영상은 영상 헤비 업로더 요금제 또는 이용권'), '요금제가 낮으면 안내');
   plan = 'creator'; polls = 0; failJob = true;
   await run('makeVideo(doc.scenes[0].cuts[0], 0, 0, __st, __b)');
   ok(st.textContent.startsWith('영상을 만들지 못했어요') && run('nado.credits') === 800 && run('doc.scenes[0].cuts[0].results.length') === 2, '실패하면 안내, 크레딧은 돌려받은 값으로, 결과는 그대로');

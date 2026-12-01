@@ -20,7 +20,7 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(init.result.protocolVersion === '2025-06-18' && init.result.capabilities.tools && init.result.instructions.includes('트리 방식'), '연결(initialize)과 사용 안내');
   p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await rpc('tools/list', {});
-  ok(list.result.tools.length === 7 && list.result.tools.every(t => t.inputSchema && t.description), '도구 7개: ' + list.result.tools.map(t => t.name).join(', '));
+  ok(list.result.tools.length === 8 && list.result.tools.every(t => t.inputSchema && t.description), '도구 8개: ' + list.result.tools.map(t => t.name).join(', '));
   ok(/나도웹툰: 화 2개, 작품설정\.md, _마스터\.ndc/.test(txt(await call('nado_list_works', {}))), '작품 목록');
   const w = txt(await call('nado_read_work', { work: '나도웹툰' }));
   ok(w.includes('나도웹툰_2화.ndc (씬 3, 컷 7)') && w.includes('## 시놉시스') && w.includes('### 2화 · 두 번째 컷'), '작품 맥락 한 번에 (화 목록·작품설정·구성)');

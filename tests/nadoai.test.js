@@ -46,7 +46,7 @@ function page({ artifact = false, failText = null } = {}) {
   $('#nado-send').click(); await wait();
   ok($('#nado-status').textContent.includes('이메일을 써 주세요') && !calls.length, '이메일 없으면 안내');
   $('#nado-email').value = 'a@b.co'; $('#nado-send').click(); await wait();
-  ok(calls[0].url === 'http://localhost:8787/v1/auth/start' && calls[0].body.email === 'a@b.co' && $('#nado-code').value === '123456' && $('#nado-status').textContent.includes('시험 서버 코드: 123456'), '코드 받기 (시험 서버는 코드를 바로 채워 줌)');
+  ok(calls[0].url === 'https://nado-api.atr2023korea.workers.dev/v1/auth/start' && calls[0].body.email === 'a@b.co' && $('#nado-code').value === '123456' && $('#nado-status').textContent.includes('시험 서버 코드: 123456'), '코드 받기 (시험 서버는 코드를 바로 채워 줌)');
   $('#nado-verify').click(); await wait(80);
   ok(run('nado.token') === 'tok1' && w.document.body.classList.contains('has-claude') && run('sampleFn === nadoServerSample'), '로그인하면 Claude 버튼들이 나도 AI로');
   ok($('#nado-status').textContent.startsWith('a@b.co · 기본 요금제 · 남은 크레딧 250') && $('#nado-status').textContent.includes('최대 약 5크레딧'), '요금제·남은 크레딧·예상 크레딧 표시');

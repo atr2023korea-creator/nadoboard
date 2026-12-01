@@ -98,6 +98,14 @@ w.HTMLAnchorElement.prototype.click = function () { saved.push(this.download); }
   const used = [...html.matchAll(/data-(?:i18n|tip-key)="([^"]+)"/g)].map(m => m[1]);
   ok(used.every(k => k in I18N.ko), '화면에서 쓰는 문구가 사전에 모두 있음');
 
+  // 오류·안 됨 알림은 가운데 큰 창 (무엇이·왜·어떻게 + 버튼)
+  const failKeys = [...new Set([...html.matchAll(/failBox\('([\w.]+)'/g)].map(m => m[1]))];
+  ok(failKeys.length >= 4 && failKeys.every(k => ['title', 'why', 'fix'].every(p => I18N.ko[k + '.' + p] && I18N.en[k + '.' + p])), '큰 오류 창 문구: 제목·이유·해결 방법이 ko/en 모두 ' + failKeys.join(','));
+  const failOpen = () => $('#fail').open && !!$('#fail-title').textContent && !!$('#fail-why').textContent && !!$('#fail-fix').textContent;
+  const closeFail = () => { $('#fail-close').click(); return !$('#fail').open; };
+  ok(await w.eval('folderPick')([]) === false && failOpen() && /작품 폴더를 열 수 없어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === '다른 폴더 고르기', '.ndc 없는 폴더: 가운데 큰 창 + 다른 폴더 고르기');
+  ok(w.document.activeElement === $('#fail-retry') && $('#fail-close').dataset.tip && closeFail(), '큰 창 버튼에 포커스·말풍선, 닫기 누르면 닫힘');
+
   // 작품 폴더 열기 (폴더 고르기와 같은 모양: 맨 위 폴더 이름이 붙은 경로)
   const files = [];
   const walk = (d, pre) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) walk(p, pre + n + '/'); else { const f = new w.File([fs.readFileSync(p)], n); Object.defineProperty(f, 'webkitRelativePath', { value: pre + n }); files.push(f); } } };
@@ -123,7 +131,16 @@ w.HTMLAnchorElement.prototype.click = function () { saved.push(this.download); }
   $('#b-srt').click();
   ok(saved[0] === '나도 웹툰 작가_1화_애니매틱.srt', '자막 파일 내보내기: ' + saved[0]);
   $('#b-export').click();
-  ok(/브라우저|Chrome/.test($('#toast').textContent), '녹화를 못 하는 브라우저면 알려 줌');
+  ok(failOpen() && /영상을 내보낼 수 없어요/.test($('#fail-title').textContent) && /크롬|엣지/.test($('#fail-fix').textContent) && $('#fail-retry').hidden, '녹화를 못 하는 브라우저: 가운데 큰 창 (닫기만)');
+  ok(closeFail(), '녹화 안 됨 창 닫기');
+  // 비어 나온 영상 → 실패 큰 창 + 다시 하기
+  w.HTMLCanvasElement.prototype.captureStream = () => ({});
+  w.MediaRecorder = class { static isTypeSupported(m) { return /webm/.test(m); } constructor() { this.state = 'inactive'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; this.onstop(); } };
+  $('#b-export').click(); w.eval('stop(); finishRec()');
+  ok(failOpen() && /영상을 만들지 못했어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === '다시 하기' && !saved.some(n => /\.webm$/.test(n)), '비어 나온 영상: 내려받지 않고 실패 큰 창 + 다시 하기');
+  ok(closeFail(), '실패 창 닫기');
+  delete w.MediaRecorder; delete w.HTMLCanvasElement.prototype.captureStream;
+  ok(w.eval("badFiles.add('assets/깨진.png'); showBadFiles()") === true && /그림 1개를 열 수 없어요/.test($('#fail-title').textContent) && /깨진\.png/.test($('#fail-why').textContent) && closeFail(), '못 연 그림: 이름을 보여 주는 큰 창');
 
   $('#ep-sel').value = $('#ep-sel').options[1].value;
   $('#ep-sel').dispatchEvent(new w.Event('change'));

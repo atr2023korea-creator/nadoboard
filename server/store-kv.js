@@ -37,6 +37,7 @@ function createKvStore(kv) {
   return {
     // 계정
     getUser: email => get('u:' + email),
+    users: () => all('u:').map(([, u]) => u),
     upsertUser(email, patch = {}) {
       const u = get('u:' + email) || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };
       const n = { ...u, ...patch }; put('u:' + email, n); return n;

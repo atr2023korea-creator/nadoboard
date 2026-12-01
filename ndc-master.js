@@ -32,7 +32,20 @@
   ];
   const MULTI = { plot: 1, memo: 1 };
   const newEp = (no, title) => ({ no, title: title || '', summary: '', hook: '', when: '', plot: '', devices: [], cuts: 0, hookStyle: '', memo: '', file: '', extra: [] });
-  const splitList = s => String(s || '').split(/\s*[,，、·]\s*/).map(x => x.trim()).filter(Boolean);
+  // 장치 이름에 '·'가 들어간 것이 있어(놀람·반전) 쉼표로만 나눈다
+  const splitList = s => String(s || '').split(/\s*[,，、]\s*/).map(x => x.trim()).filter(Boolean);
+  // '- 연출:' 한 줄. 장치 이름만(쉼표) 또는 나도보드 예전 꼴 '장치 a, b / 컷 36 / 흐름 x → y'도 읽는다
+  function readDirecting(ep, v) {
+    const segs = v.split(/\s+\/\s+/);
+    if (segs.length === 1 && !/^(장치|devices)\s/i.test(v)) { ep.devices = splitList(v); return; }
+    for (const g of segs) {
+      let m;
+      if ((m = /^(?:장치|devices)\s+(.*)$/i.exec(g))) ep.devices = splitList(m[1]);
+      else if ((m = /^(?:컷|cuts?)\s*(\d+)/i.exec(g))) ep.cuts = +m[1];
+      else if ((m = /^(?:흐름|flow)\s+(.*)$/i.exec(g))) ep.memo = (ep.memo ? ep.memo + '\n' : '') + m[1].trim();
+      else if (g.trim()) ep.devices.push(...splitList(g));
+    }
+  }
 
   /* ---------- 읽기 ---------- */
   function frontMatter(text) {
@@ -72,7 +85,7 @@
         const key = kv && (EP_KEYS.find(([re]) => re.test(kv[1].trim())) || [])[1];
         if (key) {
           const v = kv[2].trim();
-          if (key === 'devices') ep.devices = splitList(v);
+          if (key === 'devices') readDirecting(ep, v);
           else if (key === 'cuts') ep.cuts = parseInt(v, 10) || 0;
           else { ep[key] = v; if (MULTI[key]) multi = key; }
         }

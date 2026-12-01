@@ -85,3 +85,9 @@ const DIRECTING = { devices: [...html.matchAll(/\{ cat: '\w+', key: '(\w+)', nam
 const dk = html.match(/function deviceKeys\(names = \[\]\) \{[\s\S]*?\n\}/)[0];
 const deviceKeys = new Function('DIRECTING', dk + '\nreturn deviceKeys;')(DIRECTING);
 ok(deviceKeys(['반응 컷', 'Long gap', 'silence', '없는 장치']).join() === 'reaction,longGap,silence', '장치 이름(한/영)·열쇠 → 열쇠, 모르는 이름은 버림');
+
+
+// 6. 장치 이름의 '·'는 나누지 않음, 나도보드 예전 한 줄 꼴도 읽음
+const one = M.parse('## 1부\n### 1화 · 가\n- 요약: s\n- 연출: 장치 호기심, 놀람·반전 / 컷 36 / 흐름 옥상 → 병원 → 교실\n').parts[0].eps[0];
+ok(one.devices.join('|') === '호기심|놀람·반전' && one.cuts === 36 && one.memo === '옥상 → 병원 → 교실' && !one.extra.length, "예전 한 줄 꼴 '장치 … / 컷 36 / 흐름 …' → 연출·컷 수·연출 메모");
+ok(M.parse('## 1부\n### 1화\n- 연출: 놀람·반전, 반응 컷\n').parts[0].eps[0].devices.join('|') === '놀람·반전|반응 컷' && M.parse('## P\n### 1\n- Directing: devices Curiosity, Surprise & twist / cuts 36 / flow a → b\n').parts[0].eps[0].cuts === 36, '쉼표로만 나눔, 영어 devices/cuts/flow');

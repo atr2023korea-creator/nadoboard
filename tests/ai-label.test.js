@@ -14,7 +14,7 @@ const FN_RE = new RegExp(`\\b(${AI_FNS.join('|')})\\(`);
   const ko = w.eval('I18N.ko'), en = w.eval('I18N.en');
   const keys = new Set(), ids = new Set();
   // 1) 코드로 만드는 버튼: btn(t('키'), 말풍선, () => AI함수(...)) — 같은 줄의 다음 btn( 앞까지
-  for (const line of html.split('\n')) {
+  for (const line of html.split(/\r?\n/)) {
     const segs = line.split(/\bbtn\(/).slice(1);
     for (const seg of segs) {
       const m = /^(?:[^,]*?\?\s*t\('[\w.]+'\)\s*:\s*)?t\('([\w.]+)'/.exec(seg) || /^[^,]*?:\s*t\('([\w.]+)'\)/.exec(seg);
@@ -33,7 +33,7 @@ const FN_RE = new RegExp(`\\b(${AI_FNS.join('|')})\\(`);
   // 말풍선 첫 줄 (버튼에 붙은 말풍선 키)
   const tipBad = [];
   for (const id of ids) { const e = w.document.getElementById(id); const tk = e?.dataset.tipKey; if (tk && !(/AI/.test((ko[tk] || '').split('\n')[0]) && /AI/.test((en[tk] || '').split('\n')[0]))) tipBad.push(tk); }
-  for (const line of html.split('\n')) for (const seg of line.split(/\bbtn\(/).slice(1)) {
+  for (const line of html.split(/\r?\n/)) for (const seg of line.split(/\bbtn\(/).slice(1)) {
     const m = /^t\('([\w.]+)'[^)]*\),\s*t\('([\w.]+)'/.exec(seg);
     if (m && FN_RE.test(seg) && !(/AI/.test((ko[m[2]] || '').split('\n')[0]) && /AI/.test((en[m[2]] || '').split('\n')[0]))) tipBad.push(m[2]);
   }

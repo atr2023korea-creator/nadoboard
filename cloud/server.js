@@ -1,6 +1,7 @@
 // 나도 클라우드 서버 부분: /v1/cloud/* (DESIGN.md 10장). server/core.js 가 로그인 확인 뒤 여기로 넘긴다.
 // 흐름: 없는 덩어리 묻기 → 덩어리 올리기(해시 확인·암호화) → "기준 판 N에서 이렇게 바뀜" 한 번에 확정(commit)
-// 충돌: 같은 파일을 다르게 고쳤으면 나중 쪽을 "이름 (충돌 기기 날짜).확장자"로 나란히 남긴다. 지움보다 고침이 이긴다.
+// 충돌: 같은 파일을 다르게 고쳤으면 둘 다 남긴다 — 원래 이름은 ① 그림 연결 줄(assets/…)을 잃지 않는 쪽 ② 더 최근에 고친 쪽(기기가 알려 준 고친 때 m)
+//   ③ 모르면 서버 쪽. 밀린 쪽은 "이름 (충돌 기기 날짜).확장자"로 나란히. 지움보다 고침이 이긴다.
 'use strict';
 const crypto = require('crypto');
 const { sha256 } = require('./crypto');
@@ -84,6 +85,26 @@ function createCloud({ store, vault, now = () => Date.now() }) {
     let name = `${base} (충돌 ${who} ${stamp})${ext}`, i = 2;
     while (taken[name]) name = `${base} (충돌 ${who} ${stamp} ${i++})${ext}`;
     return name;
+  }
+
+  // 충돌 때 원래 이름을 누가 가질까: 내(올리는 기기) 판이 이기면 true
+  // ① 글 파일에서 한쪽만 그림 연결(assets/…)을 잃게 되면 잃지 않는 쪽 (크레딧을 써서 만든 시트·컷 그림 연결이 사라지지 않게)
+  // ② 기기가 알려 준 고친 때(m)가 서버 판의 고친 때(m, 없으면 올린 때 t)보다 나중이면 내 판
+  const LINK = /assets\/[^\s)"'\]>]+/g;
+  async function textOf(email, h) {
+    const b = await store.getBlob(email, h);
+    return b ? Buffer.from(vault.decrypt(dataKey(email), email, h, b.box)).toString('utf8') : null;
+  }
+  async function mineWins(email, path, cur, mine, m) {
+    if (kindOf(path) === 'text') {
+      const [a, b] = await Promise.all([textOf(email, mine), textOf(email, cur.h)]);
+      if (a !== null && b !== null) {
+        const la = new Set(a.match(LINK) || []), lb = new Set(b.match(LINK) || []);
+        const loseIfServer = [...la].some(x => !lb.has(x)), loseIfMine = [...lb].some(x => !la.has(x));
+        if (loseIfServer !== loseIfMine) return loseIfServer;
+      }
+    }
+    return m > 0 && m > (cur.m || cur.t || 0);
   }
 
   // ctx: { user, device:{ id, name }, can(scope), fail, json, body, audit(ev) }
@@ -181,6 +202,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
       for (const c of b.changes) {
         if (!c || !safePath(c.path) || seen.has(c.path) || (c.h !== null && c.h !== undefined && !HASH.test(c.h))) fail('bad_path');
         seen.add(c.path);
+        if (c.m !== undefined && !(Number.isFinite(c.m) && c.m >= 0)) fail('bad_request');
         if (c.h) {
           if (!store.hasBlob(u.email, c.h)) fail('missing_blob');
           if (store.blobSize(u.email, c.h) > MAX[kindOf(c.path)]) fail('too_big');
@@ -191,18 +213,25 @@ function createCloud({ store, vault, now = () => Date.now() }) {
       const next = { ...w.files }, t = now(), dev = ctx.device.name, conflicts = [], changed = [];
       for (const c of b.changes) {
         const cur = w.files[c.path], mine = c.h || null;
+        const m = c.m > 0 ? Math.min(c.m, t + 5 * 60000) : 0; // 기기 시계가 앞서 있어도 서버 시각 + 5분까지만 믿는다
+        const entry = () => ({ h: mine, n: store.blobSize(u.email, mine), d: dev, t, ...(m ? { m } : {}) });
         const serverChanged = !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
         if ((cur || {}).h === (mine || undefined)) continue; // 이미 같다
         if (!serverChanged || !cur) { // 서버는 안 바꿈, 또는 서버가 지웠는데 나는 고침(고침이 이긴다)
-          if (mine) next[c.path] = { h: mine, n: store.blobSize(u.email, mine), d: dev, t };
+          if (mine) next[c.path] = entry();
           else if (!serverChanged) delete next[c.path];
           else continue;
           changed.push(c.path);
         } else if (!mine) { // 나는 지웠는데 서버는 고침 → 서버 것을 살린다
           conflicts.push({ path: c.path, kept: 'server' });
-        } else { // 둘 다 다르게 고침 → 둘 다 남긴다
+        } else if (await mineWins(u.email, c.path, cur, mine, m)) { // 둘 다 고침, 내 판이 원래 이름 → 서버 판을 그 기기 이름으로 옆에
+          const savedAs = conflictName(c.path, cur.d, cur.t || t, next);
+          next[savedAs] = cur; next[c.path] = entry();
+          conflicts.push({ path: c.path, savedAs, kept: 'mine' });
+          changed.push(c.path, savedAs);
+        } else { // 둘 다 고침, 서버 판이 원래 이름 → 내 판을 옆에
           const savedAs = conflictName(c.path, dev, t, next);
-          next[savedAs] = { h: mine, n: store.blobSize(u.email, mine), d: dev, t };
+          next[savedAs] = entry();
           conflicts.push({ path: c.path, savedAs });
           changed.push(savedAs);
         }

@@ -22,9 +22,9 @@ async function connect() {
   if (!pid) throw new Error('나도보드 앱을 켜지 못했어요. 태블릿 연결(USB 디버깅)과 앱 설치를 확인해 주세요.');
   try { adb('forward', '--remove', 'tcp:' + PORT); } catch { /* 없음 */ }
   adb('forward', 'tcp:' + PORT, 'localabstract:webview_devtools_remote_' + pid.split(/\s+/)[0]);
-  let page = null; // 앱이 막 켜졌으면 화면이 준비될 때까지 잠깐 기다린다
+  let page = null; // 앱이 막 켜졌으면 화면이 준비될 때까지 잠깐 기다린다. 인쇄용 숨은 웹뷰(about:blank)보다 앱 화면을 먼저
   for (let i = 0; i < 20 && !page; i++) {
-    try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(p => p.type === 'page'); } catch { /* 아직 */ }
+    try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).filter(p => p.type === 'page').sort((a, b) => (a.url === 'about:blank') - (b.url === 'about:blank'))[0]; } catch { /* 아직 */ }
     if (!page) await sleep(500);
   }
   if (!page) throw new Error('앱 화면을 찾지 못했어요.');

@@ -13,6 +13,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const M = require('../ndc-master.js');
 
 const HERE = __dirname;
 const WORKS = path.join(HERE, 'works');
@@ -71,14 +72,20 @@ function publish(src, id, opt = {}) {
   // 주소 #<id>--<화> 에 쓰이므로 '--'와 claude.ai가 쓰는 이름은 피한다
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || /^(settings|sidebar|customize|upgrade|downloads|comment)$/.test(id)) throw new Error('id는 영어 소문자·숫자와 - 하나씩만: ' + id);
   const setting = readIf(path.join(src, '작품설정.md')) || readIf(path.join(src, 'setting.md'));
-  const outline = readIf(path.join(src, '구성.md')) || readIf(path.join(src, 'outline.md'));
-  const titles = episodeTitles(outline);
-  const files = fs.readdirSync(src).filter(f => f.endsWith('.ndc'));
+  const files = fs.readdirSync(src).filter(f => f.endsWith('.ndc') && !M.isMasterName(f));
+  // 마스터(_마스터.ndc)가 있으면 화 순서·제목은 마스터의 차례 (화 파일 이름은 순서를 바꿔도 그대로)
+  const masterText = M.MASTER_FILES.map(f => readIf(path.join(src, f))).find(Boolean);
+  const order = {};
+  let titles;
+  if (masterText) {
+    titles = {};
+    for (const e of M.episodes(M.resolveFiles(M.parse(masterText), files))) { titles[e.order] = e.title; if (e.file) order[e.file] = e.order; }
+  } else titles = episodeTitles(readIf(path.join(src, '구성.md')) || readIf(path.join(src, 'outline.md')));
   const eps = [];
   for (const f of files) {
     const text = fs.readFileSync(path.join(src, f), 'utf8');
     const fm = frontMatter(text);
-    const n = +fm.episode || +(/(\d+)\D*\.ndc$/.exec(f) || [])[1];
+    const n = masterText ? order[f] : +fm.episode || +(/(\d+)\D*\.ndc$/.exec(f) || [])[1];
     if (!n) continue;
     eps.push({ n, text, fm });
   }

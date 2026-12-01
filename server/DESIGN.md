@@ -160,3 +160,4 @@ server/
 ├─ index.js       로컬 실행: node server/index.js  (http://localhost:8787)
 └─ .env.example   필요한 비밀 값 이름 (값은 넣지 않음)
 ```
+- 나도 클라우드(작품 동기화)는 `cloud/`에 있고 `createApp({ cloud })`로 붙는다. 기기 토큰·기기 해제·권한·HTTPS만은 이 서버에 함께 들어갔다 → `cloud/DESIGN.md`.

@@ -67,15 +67,15 @@ setTimeout(async () => {
   ok(clip.includes('2화 얼개') && clip.includes('episode: 2') && clip.includes('앞 화: 1화 빈 원고') && clip.includes('끝 훅: 모니터에 낯선 그림자') && clip.includes('그림자의 목소리 → 거둘 곳: 12화') && !clip.includes('오래된 펜'), '2단계 요청에 앞뒤 화·관련 복선만');
   // 저장 파일
   const ot = run(`serializeOutline()`);
-  ok(ot.startsWith('---\nformat: ndc-outline') && ot.includes('### 2화 · 그림자'), '구성 파일 형식');
+  ok(ot.startsWith('---\nformat: ndc-master') && ot.includes('### 2화 · 그림자'), '목차는 마스터 형식 (format: ndc-master)');
   ok(run(`stripFrontMatter(serializeOutline())`) === outline.trim(), '구성 파일 왕복 동일');
-  ok(run(`fullText()`).includes('===== 구성.md ====='), 'AI용 복사에 구성 포함');
+  ok(run(`fullText()`).includes('===== _마스터.ndc ====='), 'AI용 복사에 마스터(목차) 포함');
   // 영어
   run(`prefs.lang='en'; render(); renderSynDialog();`);
   ok($('#syn-mode-desc').textContent.includes('Snowflake Method') && w.document.querySelector('#syn-modes .badge').textContent === 'Recommended', '영어 설명·추천 표시');
   const enOut = ['## Part 1 · Start', 'flow', '', '### 1 · Blank page', '- Summary: decides', '- Hook: shadow', '', '## Foreshadowing', '- 1: pen → paid off in: 3'].join('\n');
   ok(w.eval('parseOutline')(enOut).parts[0].eps[0].hook === 'shadow' && w.eval('parseOutline')(enOut).foreshadow.length === 1, '영어 목차 읽기');
-  ok(run(`outlineName()`) === '구성.md' || run(`outlineName()`) === 'outline.md', '구성 파일 이름');
+  ok(run(`outlineName()`) === '_master.ndc', '목차 파일 이름 (영어판 _master.ndc, 한국어 _마스터.ndc)');
   const ko = Object.keys(w.eval('I18N.ko')), en = Object.keys(w.eval('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   const noTip = [...w.document.querySelectorAll('button, select, #syn-dlg input[type=number], .mode, .chip')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !['picker-cancel','prefs-close','p-lang'].includes(b.id));

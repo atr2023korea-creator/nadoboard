@@ -14,7 +14,7 @@ const safe = n => String(n).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^
 const hasNdc = d => fs.readdirSync(d).some(f => /\.ndc$/i.test(f));
 const walk = (d, b = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name.startsWith('.') ? [] : e.isDirectory() ? walk(path.join(d, e.name), b + e.name + '/') : [b + e.name]);
 function titleOf(dir) {
-  const f = fs.readdirSync(dir).find(x => /\.ndc$/i.test(x));
+  const f = fs.readdirSync(dir).find(x => /\.ndc$/i.test(x) && !/^_(마스터|master)\.ndc$/i.test(x)); // 마스터는 화가 아님
   const m = f && /^title:\s*(.+)$/m.exec(fs.readFileSync(path.join(dir, f), 'utf8').split(/\n---/)[0]);
   const t = m && m[1].trim();
   return safe(t && t !== '제목없음' ? t : path.basename(dir));

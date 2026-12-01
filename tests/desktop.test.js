@@ -33,9 +33,9 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
 
   const ep = '나도웹툰_1화.ndc', before = fs.readFileSync(path.join(work, ep), 'utf8');
   ok(g.write(r.id, ep, before).backup === '', '내용이 같으면 백업 없이 그대로');
-  const w1 = g.write(r.id, ep, before + '\n고침\n', new Date('2026-11-30T01:02:03Z'));
-  ok(w1.backup === `${BACKUP}/20261130-010203_${ep}` && fs.readFileSync(path.join(work, w1.backup), 'utf8') === before, '덮어쓰기 전 .nado-backup/ 에 이전 내용');
-  const w2 = g.write(r.id, ep, before + '\n또 고침\n', new Date('2026-11-30T01:02:03Z'));
+  const w1 = g.write(r.id, ep, before + '\n고침\n', new Date(2026, 10, 30, 1, 2, 3));
+  ok(w1.backup === `${BACKUP}/2026-11-30_0102_${ep}` && fs.readFileSync(path.join(work, w1.backup), 'utf8') === before, '덮어쓰기 전 .nado-backup/ 에 이전 내용');
+  const w2 = g.write(r.id, ep, before + '\n또 고침\n', new Date(2026, 10, 30, 1, 2, 3));
   ok(w2.backup !== w1.backup && fs.existsSync(path.join(work, w2.backup)), '같은 시각에 또 저장해도 백업이 덮이지 않음');
   g.write(r.id, 'assets/새그림.png', Buffer.from([1, 2, 3]));
   ok(fs.readFileSync(path.join(work, 'assets', '새그림.png')).length === 3 && !fs.existsSync(path.join(work, 'assets', '새그림.png.nado-tmp')), '그림 쓰기 (임시 파일 안 남음)');
@@ -68,8 +68,8 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
   ok(typeof ctx.showDirectoryPicker === 'function', 'showDirectoryPicker를 데스크톱 창구로 바꿔 끼움 (편집기 canFolder() 참)');
   const dir = await ctx.showDirectoryPicker({ id: 'nadoboard', mode: 'readwrite' });
   ok(picks === 1 && dir.kind === 'directory' && dir.name === '작품', '폴더 고르기 → 폴더 핸들');
-  const names = []; for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.ndc$/.test(n)) names.push(n);
-  ok(names.length === 2, '폴더 안 화 목록 (for await entries)');
+  const names = []; for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.ndc$/.test(n) && n !== '_마스터.ndc') names.push(n);
+  ok(names.length === 2, '폴더 안 화 목록 (for await entries, 마스터 빼고)');
   const txt = await (await (await dir.getFileHandle(ep)).getFile()).text();
   ok(txt.includes('또 고침'), '파일 읽기 (getFile().text())');
   // 편집기 save()와 같은 순서: 그림 폴더 → 그림 → 대본

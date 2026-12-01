@@ -47,6 +47,7 @@ function fakeCap(w) {
     async readdir({ path: p }) { if (files.get(norm(p)) !== null) throw new Error('Folder does not exist'); return { files: kids(p).map(k => ({ name: k.split('/').pop(), type: files.get(k) === null ? 'directory' : 'file' })) }; },
     async readFile({ path: p }) { const v = files.get(norm(p)); if (!v) throw new Error('File does not exist'); return { data: Buffer.from(v).toString('base64') }; },
     async writeFile({ path: p, data }) { p = norm(p); const parts = p.split('/'); for (let i = 1; i < parts.length; i++) if (!files.has(parts.slice(0, i).join('/'))) files.set(parts.slice(0, i).join('/'), null); files.set(p, new Uint8Array(Buffer.from(data, 'base64'))); return { uri: 'file:///x/' + p }; },
+    async deleteFile({ path: p }) { p = norm(p); if (!files.has(p)) throw new Error('File does not exist'); files.delete(p); },
     async mkdir({ path: p }) { const parts = norm(p).split('/'); for (let i = 1; i <= parts.length; i++) if (!files.has(parts.slice(0, i).join('/'))) files.set(parts.slice(0, i).join('/'), null); },
     async checkPermissions() { return { publicStorage: 'granted' }; },
     async requestPermissions() { return { publicStorage: 'granted' }; },
@@ -59,7 +60,9 @@ function fakeCap(w) {
   w.__listeners = listeners; w.__shared = shared;
   w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
-const page = editor.replace(/<head[^>]*>/i, m => m + '\n<script>' + shimSrc + '</script>');
+// 마스터 콘티 엔진(ndc-master.js)이 저장소에 있으면 앱처럼 연결 코드 앞에 넣는다 (prepare.js 와 같음)
+const MASTER_JS = path.join(ROOT, 'ndc-master.js'), hasMaster = fs.existsSync(MASTER_JS);
+const page = editor.replace(/<head[^>]*>/i, m => m + (hasMaster ? '\n<script>' + fs.readFileSync(MASTER_JS, 'utf8') + '</script>' : '') + '\n<script>' + shimSrc + '</script>');
 const errors = [];
 const dom = new JSDOM(page, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://localhost/',
@@ -80,6 +83,7 @@ const run = s => w.eval(s);
 const wait = (ms = 30) => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms = 2000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = f(); if (v) return v; await wait(20); } return null; };
 const doc = w.document;
+const put = (p, s) => { files.set(p, typeof s === 'string' ? new Uint8Array(Buffer.from(s)) : s); };
 const txt = p => Buffer.from(files.get(p) || []).toString('utf8');
 
 setTimeout(async () => {
@@ -176,9 +180,30 @@ setTimeout(async () => {
   await w.nadoTablet.share({ name: '1화.ndc', data: '# 하나' });
   ok(w.__shared.length === 1 && /share\/1화\.ndc$/.test(w.__shared[0].files[0]), '보내기: 임시 폴더에 쓰고 안드로이드 공유 창');
 
+  // 3-6b. 마스터 콘티(_마스터.ndc) 백업 규칙 (NDC-SPEC 4절, ndc-master.js — 데스크톱 fsguard 와 같음)
+  ok(HEAD.includes('ndc-master.js') === hasMaster && EXTRA.includes('ndc-master.js') === hasMaster, 'ndc-master.js 가 있으면 앱에 함께 넣고 연결 코드보다 먼저 읽음');
+  if (hasMaster) {
+    const M = w.NadoMaster, bdir = 'NadoBoard/하루의길/.nado-backup/';
+    const bnames = () => [...files.keys()].filter(k => k.startsWith(bdir)).map(k => k.slice(bdir.length));
+    ok(bnames().some(n => M.parseBackupName(n) && M.parseBackupName(n).target === '1화.ndc'), '화 파일 백업 이름: 시각_파일이름 (ndc-master.js 규칙)');
+    put('NadoBoard/하루의길/구성.md', ['---', 'format: ndc-outline', 'title: 하루의길', '---', ''].join('\n'));
+    const m1 = ['---', 'format: ndc-master', 'version: 0.3', 'title: 하루의길', '---', '', '### 1화. 시작', ''].join('\n'), m2 = m1.replace('시작', '출발');
+    let r1 = await w.nadoDesktop.write('하루의길', '_마스터.ndc', m1);
+    ok(!files.has('NadoBoard/하루의길/구성.md') && r1.moved.length === 1 && bnames().some(n => /구성.md$/.test(n)), '마스터를 쓰면 예전 구성.md 는 백업하고 치움');
+    const r2 = await w.nadoDesktop.write('하루의길', '_마스터.ndc', m2);
+    const bl = await w.nadoDesktop.backups('하루의길', '_마스터.ndc');
+    ok(/_마스터\.ndc$/.test(r2.backup) && bl.length === 1 && bl[0].note, '마스터 백업: 시각_바꾼내용_마스터.ndc (바꾼 내용 저절로) ' + (bl[0] && bl[0].name));
+    const rb = await w.nadoDesktop.readBackup('하루의길', bl[0].name);
+    ok(new TextDecoder().decode(rb.data) === m1, '되돌리기용 백업 읽기 (readBackup)');
+    let eb = ''; try { await w.nadoDesktop.readBackup('하루의길', '../1화.ndc'); } catch (e) { eb = e.name; }
+    ok(eb === 'NotAllowedError', '백업 이름이 아니면 읽지 않음');
+    for (let i = 0; i < 55; i++) { const n = M.backupName('1화.ndc', '', new Date(2026, 9, 1 + (i % 28), 10, i), x => files.has(bdir + x)); put(bdir + n, 'x'); }
+    await write(dh, '1화.ndc', '# 셋');
+    ok(bnames().filter(n => (M.parseBackupName(n) || {}).target === '1화.ndc').length < 57, '백업이 쌓이면 솎아 냄 (최근 50개 + 하루 1개 + 한 달 1개)');
+  }
+
   // 3-7. 레퍼런스 보관함 (데스크톱판 lib/refs.js 와 같은 모양): 문서/NadoBoard/.refs/
   ok((await w.nadoDesktop.refs()).items.length === 0, '보관함이 없으면 빈 목록');
-  const put = (p, s) => { files.set(p, typeof s === 'string' ? new Uint8Array(Buffer.from(s)) : s); };
   files.set('NadoBoard/.refs', null); files.set('NadoBoard/.refs/thumbs', null); files.set('NadoBoard/.refs/lines', null);
   put('NadoBoard/.refs/library.json', '﻿' + JSON.stringify({ items: [{ id: 'a1', title: '수채', style: { 채색: '수채' }, thumb: 'x', lineImage: 'lines/a1.jpg' }, { id: '../bad', title: '나쁜 id' }, 7] }));
   put('NadoBoard/.refs/thumbs/a1.jpg', new Uint8Array([255, 216, 255]));

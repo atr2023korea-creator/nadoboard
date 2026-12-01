@@ -125,6 +125,16 @@ const S = () => w.eval('nadoVideo.state');
   ok($$('.menu button').every(b => b.dataset.ic) && $('#b-prefs').dataset.ic === '⚙️' && !$('#b-prefs').closest('.menu'), '메뉴 항목마다 아이콘, 설정은 오른쪽 위 ⚙️');
   ok(!/\stitle="/.test(html) && !/setAttribute\('title'/.test(html), '브라우저 기본 title 툴팁 안 씀');
 
+  // 오류·안 됨 알림은 가운데 큰 창 (무엇이·왜·어떻게 + 버튼)
+  const failKeys = [...new Set([...html.matchAll(/failBox\('([\w.]+)'/g)].map(m => m[1]))];
+  ok(failKeys.length >= 6 && failKeys.every(k => ['title', 'why', 'fix'].every(p => I18N.ko[k + '.' + p] && I18N.en[k + '.' + p])), '큰 오류 창 문구: 제목·이유·해결 방법이 ko/en 모두 ' + failKeys.join(','));
+  const failOpen = () => $('#fail').open && !!$('#fail-title').textContent && !!$('#fail-why').textContent && !!$('#fail-fix').textContent;
+  const closeFail = () => { $('#fail-close').click(); return !$('#fail').open; };
+  ok(await w.eval('folderPick')([]) === false && failOpen() && /작품 폴더를 열 수 없어요/.test($('#fail-title').textContent), '.ndc 없는 폴더: 가운데 큰 창');
+  ok(!$('#fail-retry').hidden && $('#fail-retry').textContent === '다른 폴더 고르기' && /^다른 폴더 고르기\n/.test($('#fail-retry').dataset.tip) && $('#fail-close').dataset.tip, '큰 창 버튼: 다시 하기(다른 폴더 고르기)·닫기, 말풍선 있음');
+  ok(w.document.activeElement === $('#fail-retry') && $('#fail').getAttribute('role') === 'alertdialog', '큰 창이 뜨면 버튼에 포커스, 알림 창 역할');
+  ok(closeFail(), '닫기 누르면 닫힘');
+
   // 작품 폴더 열기 (폴더 고르기와 같은 모양)
   const files = [];
   const walk = (d, pre) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) walk(p, pre + n + '/'); else { const f = new w.File([fs.readFileSync(p)], n); Object.defineProperty(f, 'webkitRelativePath', { value: pre + n }); files.push(f); } } };
@@ -203,7 +213,29 @@ const S = () => w.eval('nadoVideo.state');
   await w.eval('exportSrt()');
   ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.srt'), '내보내기 → 자막 파일');
   $('[data-act=expMp4]').click();
-  ok(/브라우저|Chrome/.test($('#toast').textContent), '녹화를 못 하는 브라우저면 알려 줌');
+  ok(failOpen() && /영상을 내보낼 수 없어요/.test($('#fail-title').textContent) && /크롬|엣지/.test($('#fail-fix').textContent) && $('#fail-retry').hidden && $('#fail-close').classList.contains('primary'), '녹화를 못 하는 브라우저: 가운데 큰 창 (닫기만)');
+  ok(closeFail(), '녹화 안 됨 창 닫기');
+  // mp4를 못 만드는 브라우저 → [webm으로 만들기] → 비어 나온 영상은 실패 창 + [다시 하기]
+  w.HTMLCanvasElement.prototype.captureStream = () => ({ addTrack() { }, getTracks: () => [] });
+  w.MediaRecorder = class { static isTypeSupported(m) { return /webm/.test(m); } constructor() { this.state = 'inactive'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; this.onstop(); } };
+  $('[data-act=expMp4]').click();
+  ok(failOpen() && /mp4로 만들 수 없어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === 'webm으로 만들기', 'mp4 안 됨: 큰 창 + webm으로 만들기 버튼');
+  $('#fail-retry').click();
+  ok(!$('#fail').open && !$('#busy').hidden, 'webm으로 만들기 → 내보내기 시작');
+  await wait(350); w.eval('finishRec(); stop()');
+  ok(failOpen() && /영상을 만들지 못했어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === '다시 하기' && $('#busy').hidden, '비어 나온 영상: 실패 큰 창 + 다시 하기');
+  ok(closeFail(), '실패 창 닫기');
+  delete w.MediaRecorder; delete w.HTMLCanvasElement.prototype.captureStream;
+  // 컷을 안 고르고 컷 기능 → 큰 창
+  w.eval('sel = null');
+  $('[data-act=skip]').click();
+  ok(failOpen() && /컷을 고르지 않았어요/.test($('#fail-title').textContent), '컷 안 고르고 빼기: 큰 창');
+  ok(closeFail(), '컷 안 고름 창 닫기');
+  // 못 연 파일 → 한 번에 모아 큰 창 + [다시 열기]
+  ok(w.eval("badFiles.add('assets/깨진.png'); showBadFiles()") === true && /파일 1개를 열 수 없어요/.test($('#fail-title').textContent) && /깨진.png/.test($('#fail-why').textContent) && $('#fail-retry').textContent === '다시 열기', '못 연 파일: 이름을 보여 주는 큰 창 + 다시 열기');
+  ok(closeFail() && w.eval('showBadFiles()') === false, '못 연 파일 창 닫기 (한 번만 뜸)');
+  w.eval("badFiles.add('assets/깨진.png'); showBadFiles()"); const before = S().ep.ed.meta.aspect, dirtyBefore = S().dirty; $('#fail-retry').click(); await wait(80);
+  ok(!$('#fail').open && /다시 읽었어요/.test($('#toast').textContent) && S().ep.ed.meta.aspect === before && S().dirty === dirtyBefore,'다시 열기: 파일만 다시 읽고 편집은 그대로');
 
   // 2화로 바꾸고, 저장한 기록이 있는 1화로 돌아오면 편집이 되살아남
   $('#ep-sel').value = $('#ep-sel').options[1].value; $('#ep-sel').dispatchEvent(new w.Event('change'));

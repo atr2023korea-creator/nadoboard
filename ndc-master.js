@@ -19,11 +19,20 @@
   const DAY = 86400000;
 
   const L = {
-    ko: { part: '부', fs: '복선', sum: '요약', hook: '끝 훅', when: '때', file: '파일', ep: n => `${n}화`, master: '마스터',
-      comment: '<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ## 부 > ### 화(요약, 끝 훅, 때, 파일) > ## 복선 -->' },
-    en: { part: 'Part', fs: 'Foreshadowing', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', ep: n => `${n}`, master: 'master',
-      comment: '<!-- NadoConti master: read first. Episode order = this order. ## Part > ### Episode (summary, hook, when, file) > ## Foreshadowing -->' },
+    ko: { part: '부', fs: '복선', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', ep: n => `${n}화`, master: '마스터',
+      comment: '<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ## 부 > ### 화(요약, 끝 훅, 때, 줄거리, 연출, 파일) > ## 복선 -->' },
+    en: { part: 'Part', fs: 'Foreshadowing', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', ep: n => `${n}`, master: 'master',
+      comment: '<!-- NadoConti master: read first. Episode order = this order. ## Part > ### Episode (summary, hook, when, plot, directing, file) > ## Foreshadowing -->' },
   };
+  // 화의 칸 이름 (한/영 모두 읽음). 줄거리·연출 메모는 여러 줄: 다음 줄부터 두 칸 들여 쓴다
+  const EP_KEYS = [
+    [/^(요약|summary)$/i, 'summary'], [/^(끝 ?훅|훅|hook|ending hook)$/i, 'hook'], [/^(때|when)$/i, 'when'], [/^(파일|file)$/i, 'file'],
+    [/^(줄거리|plot|outline)$/i, 'plot'], [/^(연출|연출 장치|directing|devices)$/i, 'devices'], [/^(컷 ?수|cuts|cut count)$/i, 'cuts'],
+    [/^(훅 ?방식|hook style)$/i, 'hookStyle'], [/^(연출 ?메모|directing notes?|notes)$/i, 'memo'],
+  ];
+  const MULTI = { plot: 1, memo: 1 };
+  const newEp = (no, title) => ({ no, title: title || '', summary: '', hook: '', when: '', plot: '', devices: [], cuts: 0, hookStyle: '', memo: '', file: '', extra: [] });
+  const splitList = s => String(s || '').split(/\s*[,，、·]\s*/).map(x => x.trim()).filter(Boolean);
 
   /* ---------- 읽기 ---------- */
   function frontMatter(text) {
@@ -38,10 +47,16 @@
   function parse(text) {
     const { fm, body } = frontMatter(text);
     const out = { title: fm.title || '', lang: fm.lang === 'en' ? 'en' : (fm.lang === 'ko' ? 'ko' : ''), format: fm.format || '', version: fm.version || '', parts: [], foreshadow: [] };
-    let part = null, ep = null, inFs = false;
+    let part = null, ep = null, inFs = false, multi = '';
     for (const line of body.replace(/\r\n?/g, '\n').split('\n')) {
       let m;
       if (/^<!--.*-->\s*$/.test(line)) continue;
+      // 여러 줄 칸(줄거리·연출 메모)의 이어지는 줄: 들여 쓴 줄
+      if (ep && multi) {
+        if (/^(\t| {2,})\S/.test(line) && !/^\s*[-*]\s*[^:：\s][^:：]{0,20}[:：]/.test(line)) { ep[multi] += (ep[multi] ? '\n' : '') + line.trim(); continue; }
+        if (!line.trim()) continue;
+        multi = '';
+      }
       if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
         ep = null; inFs = /^(복선|foreshadow)/i.test(m[1]);
         if (!inFs) { part = { title: m[1], summary: '', eps: [] }; out.parts.push(part); }
@@ -49,14 +64,18 @@
       }
       if ((m = /^###[ \t]+(?:ep\.?\s*|episode\s*)?(\d+)\s*(?:화)?\s*[·:\-–.]?\s*(.*?)\s*$/i.exec(line))) {
         if (!part) { part = { title: '', summary: '', eps: [] }; out.parts.push(part); }
-        inFs = false; ep = { no: +m[1], title: m[2], summary: '', hook: '', when: '', file: '', extra: [] }; part.eps.push(ep); continue;
+        inFs = false; multi = ''; ep = newEp(+m[1], m[2]); part.eps.push(ep); continue;
       }
       if (inFs) { if (/^\s*[-*]\s+/.test(line)) out.foreshadow.push(line.replace(/^\s*[-*]\s+/, '').trim()); continue; }
       if (ep) {
-        if ((m = /^\s*[-*]\s*(요약|summary)\s*[:：]\s*(.*)$/i.exec(line))) ep.summary = m[2].trim();
-        else if ((m = /^\s*[-*]\s*(끝 훅|끝훅|훅|hook|ending hook)\s*[:：]\s*(.*)$/i.exec(line))) ep.hook = m[2].trim();
-        else if ((m = /^\s*[-*]\s*(때|when)\s*[:：]\s*(.*)$/i.exec(line))) ep.when = m[2].trim();
-        else if ((m = /^\s*[-*]\s*(파일|file)\s*[:：]\s*(.*)$/i.exec(line))) ep.file = m[2].trim();
+        const kv = /^\s*[-*]\s*([^:：]{1,20}?)\s*[:：]\s*(.*)$/.exec(line);
+        const key = kv && (EP_KEYS.find(([re]) => re.test(kv[1].trim())) || [])[1];
+        if (key) {
+          const v = kv[2].trim();
+          if (key === 'devices') ep.devices = splitList(v);
+          else if (key === 'cuts') ep.cuts = parseInt(v, 10) || 0;
+          else { ep[key] = v; if (MULTI[key]) multi = key; }
+        }
         else if (line.trim() && !ep.summary) ep.summary = line.replace(/^\s*[-*]\s*/, '').trim();
         else if (line.trim()) ep.extra.push(line);
         continue;
@@ -111,6 +130,12 @@
         if (e.summary) out.push(`- ${w.sum}: ${e.summary}`);
         if (e.hook) out.push(`- ${w.hook}: ${e.hook}`);
         if (e.when) out.push(`- ${w.when}: ${e.when}`);
+        const multiLine = (k, v) => { v = String(v || '').split('\n').map(s => s.trim()).filter(Boolean); if (v.length) out.push(`- ${w[k]}:`, ...v.map(s => '  ' + s)); };
+        multiLine('plot', e.plot);
+        if ((e.devices || []).length) out.push(`- ${w.devices}: ${e.devices.join(', ')}`);
+        if (e.cuts) out.push(`- ${w.cuts}: ${e.cuts}`);
+        if (e.hookStyle) out.push(`- ${w.hookStyle}: ${e.hookStyle}`);
+        multiLine('memo', e.memo);
         if (e.file && fileNo(e.file) !== n) out.push(`- ${w.file}: ${e.file}`);
         for (const x of e.extra || []) out.push(x);
       }
@@ -124,6 +149,34 @@
     const m = resolveFiles(parse(text), files);
     if (!m.lang) m.lang = /^##\s+Part\b/m.test(text) ? 'en' : 'ko';
     return { name: fileNameFor(m.lang), text: serialize(m) };
+  }
+
+  /* ---------- 화 하나 펼치기 ---------- */
+  // 화 하나를 펼칠 때 AI 요청에 넣을 맥락 (토큰 최소: 이 화의 줄거리·연출, 앞뒤 화는 요약·훅만, 관련 복선만)
+  // order: 보이는 화 번호(차례). 장치 이름은 그대로 적는다. opt.devices === false 면 뺀다 (나도보드는 고른 장치의 규칙 줄을 따로 붙이므로)
+  function episodeBrief(m, order, opt) {
+    opt = opt || {};
+    if (typeof m === 'string') m = parse(m);
+    const eps = episodes(m), i = eps.findIndex(e => e.order === +order);
+    if (i < 0) return '';
+    const cur = eps[i], prev = eps[i - 1], next = eps[i + 1], part = m.parts[cur.part];
+    const one = s => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
+    const fs = m.foreshadow.filter(f => new RegExp(`(^|[^0-9])${cur.order}(화|[^0-9]|$)`).test(f));
+    const ind = s => String(s).split('\n').map(x => '  ' + x).join('\n');
+    return [
+      part && part.title ? `- 속한 부: ${part.title}${part.summary ? ` — ${one(part.summary)}` : ''}` : '',
+      `- 앞 화: ${prev ? `${prev.order}화 ${prev.title} — ${prev.summary}${prev.hook ? ` (끝 훅: ${prev.hook})` : ''}` : '없음 (첫 화)'}`,
+      `- 이 화: ${cur.order}화 ${cur.title}${cur.summary ? ` — ${cur.summary}` : ''}${cur.hook ? ` (끝 훅: ${cur.hook})` : ''}`,
+      cur.when ? `- 이 화의 때: ${cur.when}` : '',
+      cur.plot ? `- 이 화 줄거리 (이 흐름대로 씬·컷을 나눈다):\n${ind(cur.plot)}` : '',
+      (cur.devices || []).length && opt.devices !== false ? `- 이 화 연출 장치: ${cur.devices.join(', ')}` : '',
+      cur.cuts ? `- 컷 수 목표: ${cur.cuts}` : '',
+      cur.hookStyle ? `- 끝 훅 방식: ${cur.hookStyle}` : '',
+      cur.memo ? `- 연출 메모:\n${ind(cur.memo)}` : '',
+      `- 다음 화: ${next ? `${next.order}화 ${next.title} — ${next.summary}` : '없음 (마지막 화)'}`,
+      fs.length ? `- 이 화와 관련된 복선:\n${fs.map(f => `  - ${f}`).join('\n')}` : '',
+      '- 이 화는 앞 화의 끝 훅에서 이어 시작하고, 이 화의 끝 훅으로 끝낸다.',
+    ].filter(Boolean).join('\n');
   }
 
   /* ---------- 순서 바꾸기 ---------- */
@@ -195,11 +248,12 @@
         out.push({ kind: 'move', from: q, to: p, text: en ? `ep${q} moved ${p < q ? 'before' : 'after'} ep${ref.order}` : `${q}화를 ${ref.order}화 ${p < q ? '앞으로' : '뒤로'}` });
       } else out.push({ kind: 'order', text: en ? 'episode order changed' : '화 순서 바뀜' });
     }
-    const F = en ? { title: 'title', summary: 'summary', hook: 'hook', when: 'when' } : { title: '제목', summary: '요약', hook: '끝 훅', when: '때' };
+    const F = en ? { title: 'title', summary: 'summary', hook: 'hook', when: 'when', plot: 'plot', dir: 'directing' } : { title: '제목', summary: '요약', hook: '끝 훅', when: '때', plot: '줄거리', dir: '연출' };
+    const val = (x, f) => (f === 'dir' ? [(x.devices || []).join(','), x.cuts || '', x.hookStyle || '', x.memo || ''].join('|') : x[f] || '');
     for (const o of ea) {
       const e = ab.get(o);
       if (!e) continue;
-      const ch = Object.keys(F).filter(f => (o[f] || '') !== (e[f] || ''));
+      const ch = Object.keys(F).filter(f => val(o, f) !== val(e, f));
       if (ch.length) out.push({ kind: 'edit', no: e.order, fields: ch, text: `${ep(e.order)} ${ch.map(f => F[f]).join('·')}${en ? ' edited' : ' 고침'}` });
     }
     const pa = a.parts.map(p => p.title + '\n' + p.summary).join('\n'), pb = b.parts.map(p => p.title + '\n' + p.summary).join('\n');
@@ -397,6 +451,6 @@
     return out;
   }
 
-  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
+  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, episodeBrief, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
     FORM_WORDS: FW, parseCharacters, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets };
 });

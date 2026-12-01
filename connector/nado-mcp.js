@@ -98,7 +98,7 @@ const TOOLS = {
     },
   },
   nado_read_work: {
-    description: '작품 하나의 맥락을 한 번에 읽는다: 마스터(_마스터.ndc: 화 순서·요약·복선)·작품설정 전문과 화 파일 목록(씬·컷 수). 화 본문은 nado_read_file 로. / Read a work\'s settings, outline and episode list.',
+    description: '작품 하나의 맥락을 한 번에 읽는다: 마스터(_마스터.ndc: 화 순서·요약·줄거리·연출·복선)·작품설정 전문과 화 파일 목록(씬·컷 수). 화 본문은 nado_read_file 로. / Read a work\'s settings, outline and episode list.',
     inputSchema: { type: 'object', properties: { work: { type: 'string', description: '작품 폴더 이름' } }, required: ['work'] },
     run({ work }) {
       const dir = workDir(work);
@@ -251,6 +251,7 @@ const TOOLS = {
 const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 커넥터. 작품 루트: ${ROOT}
 - 시작: nado_list_works → nado_read_work(작품) 한 번으로 마스터(_마스터.ndc)·작품설정·화 목록을 본다. 화 순서는 마스터의 차례이고, 화 파일 이름은 순서를 바꿔도 그대로다.
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
+- 화 하나를 펼칠 때는 마스터의 그 화 줄거리(- 줄거리:)대로 씬·컷을 나누고, 연출 설정(- 연출:·- 컷 수:·- 훅 방식:·- 연출 메모:)이 있으면 작품 전체 설정보다 먼저 따른다.
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 그림 프롬프트를 쓸 때 인물의 외모·시트는 nado_cast(그 컷)로 본다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다.
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.

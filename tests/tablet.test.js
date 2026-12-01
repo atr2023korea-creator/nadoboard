@@ -264,7 +264,8 @@ setTimeout(async () => {
     // 나도보드에 클라우드 화면이 있으면(edMode) 맞춘 모습은 나도보드 기록(localStorage 'nadoboard-cloud')에, 상태 표시도 나도보드 것
     const edMode = run("typeof cloudSync === 'function' && typeof folderAdapter === 'function'");
     const ls = k => JSON.parse(w.localStorage.getItem(k) || '{}');
-    const stateOf = n => edMode ? (ls('nadoboard-cloud').state || {})[(ls('nadoboard-cloud').works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
+    const edSc = () => { const o = ls('nadoboard-cloud'); return run("typeof cloudScope === 'function'") ? w.cloudScope(o) : o; };
+    const stateOf = n => edMode ? (edSc().state || {})[(edSc().works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
     const badge = k => { const b = doc.querySelector('#nt-cloud-st'); return edMode ? (!b || b.hidden) : !!b && b.textContent.includes(k); };
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });

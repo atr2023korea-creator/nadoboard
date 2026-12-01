@@ -572,12 +572,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         return `${BACKUP}/${name}`;
       },
       async loadState() {
-        if (editorCloud()) { const e = edStore(), wid = (e.works || {})['d:' + work]; return wid ? ((e.state || {})[wid] || { work: wid, rev: 0, files: {}, remote: {} }) : null; }
+        if (editorCloud()) { const e = edScope().sc, wid = (e.works || {})['d:' + work]; return wid ? ((e.state || {})[wid] || { work: wid, rev: 0, files: {}, remote: {} }) : null; }
         try { return JSON.parse(new TextDecoder().decode(fromB64((await FS.readFile({ path: full(work, STATE), directory: DIR })).data))); } catch { return null; }
       },
       async saveState(o) {
         // 나도보드에 클라우드가 있으면 그 기록(localStorage 'nadoboard-cloud')에 같은 모양으로 남겨, 그다음 맞추기는 나도보드가 한다
-        if (editorCloud()) { const e = edStore(); e.on = true; e.works = { ...(e.works || {}), ['d:' + work]: o.work }; e.state = { ...(e.state || {}), [o.work]: o }; edKeep(e); return; }
+        if (editorCloud()) { const { o: all, sc } = edScope(); all.on = true; sc.works = { ...(sc.works || {}), ['d:' + work]: o.work }; sc.state = { ...(sc.state || {}), [o.work]: o }; edKeep(all); return; }
         await FS.writeFile({ path: full(work, STATE), data: toB64(new TextEncoder().encode(JSON.stringify(o))), directory: DIR, recursive: true }); },
     };
   }
@@ -586,6 +586,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   const editorCloud = () => typeof global.cloudSync === 'function' && typeof global.folderAdapter === 'function';
   const edStore = () => { try { return JSON.parse(localStorage.getItem('nadoboard-cloud') || '{}') || {}; } catch { return {}; } };
   const edKeep = o => { try { localStorage.setItem('nadoboard-cloud', JSON.stringify(o)); } catch { /* 무시 */ } };
+  // 나도보드는 연결·맞춘 상태를 서버 주소·계정마다 나눠 둔다(o.acct[`${api}|${email}`]). 그 함수(cloudScope)가 있으면 지금 계정 몫을 쓴다
+  const edScope = () => { const o = edStore(); return { o, sc: typeof global.cloudScope === 'function' ? global.cloudScope(o) : o }; };
   const client = () => CloudLib.createClient({ api: apiOf(), token: nadoAuth().token || '' });
   const linked = async work => { try { return (await cloudFolder(work).loadState()) || null; } catch { return null; } };
   // 상태 표시 (오른쪽 아래, 누르면 클라우드 창)

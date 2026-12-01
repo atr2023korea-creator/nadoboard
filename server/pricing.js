@@ -2,18 +2,40 @@
 // 기준: 크레딧 1개 = 원가 약 $0.01. 요청마다 소수까지 더한 뒤 올림 (최소 1).
 'use strict';
 
+// 헤비 업로더 1편 크레딧 (사용자 확정 2026-12-01, biz/요금제.md)
+// 웹툰 1편 = 그림 40컷 × 컷당 평균 1.5장 = 60장 × 표준 그림 7 + 대본·프롬프트 글 30 = 450
+// 영상 1편 = 인스타 숏폼 60초 × 장면 1.5배 = 90초 × MAGI-2 12 + 장면 첫 그림·글 120 = 1200
+const EPISODE = { webtoon: 60 * 7 + 30, video: 90 * 12 + 120 };
+
+// 요금제 (krw = 부가세 포함 월 원화). sale: false = 새로 팔지 않음 (이미 가입한 사람·이용권·시험용)
+// 헤비 업로더는 한도가 하루(day, 한국 시각 자정 기준) 또는 주(week, 가입한 때 기준) 단위:
+// 기간마다 allowance까지 채우고, 남은 몫은 다음 기간으로 넘기지 않는다 (core.js allowance)
+// cloud: 나도 클라우드 용량 등급 (cloud/server.js CLOUD_PLANS)
 const PLANS = {
-  free: { monthlyCredits: 0, trialCredits: 50, rolloverMonths: 0, models: ['sonnet', 'haiku'] },
-  basic: { monthlyCredits: 250, rolloverMonths: 0, models: ['sonnet', 'haiku'] },
-  creator: { monthlyCredits: 800, rolloverMonths: 1, models: ['sonnet', 'haiku'], video: true },
-  studio: { monthlyCredits: 2700, rolloverMonths: 2, models: ['sonnet', 'haiku', 'opus'], video: true },
+  free: { monthlyCredits: 0, trialCredits: 50, rolloverMonths: 0, models: ['sonnet', 'haiku'], krw: 0 },
+  basic: { monthlyCredits: 250, rolloverMonths: 0, models: ['sonnet', 'haiku'], krw: 9900 },
+  // 웹툰 헤비 업로더 (주 1편이 예전 '작가'를 대신함)
+  webtoon_w1: { period: 'week', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 39000, cloud: 'creator' },
+  webtoon_d1: { period: 'day', allowance: EPISODE.webtoon, episodes: 1, kind: 'webtoon', models: ['sonnet', 'haiku'], krw: 190000, cloud: 'creator' },
+  webtoon_d5: { period: 'day', allowance: EPISODE.webtoon * 5, episodes: 5, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 790000, cloud: 'studio' },
+  webtoon_d10: { period: 'day', allowance: EPISODE.webtoon * 10, episodes: 10, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 1490000, cloud: 'studio' },
+  // 영상 헤비 업로더 (예전 '스튜디오'를 대신함)
+  video_w1: { period: 'week', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 99000, cloud: 'creator' },
+  video_d1: { period: 'day', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 590000, cloud: 'studio' },
+  video_d5: { period: 'day', allowance: EPISODE.video * 5, episodes: 5, kind: 'video', models: ['sonnet', 'haiku', 'opus'], video: true, krw: 2690000, cloud: 'studio' },
+  video_d10: { period: 'day', allowance: EPISODE.video * 10, episodes: 10, kind: 'video', models: ['sonnet', 'haiku', 'opus'], video: true, krw: 4990000, cloud: 'studio' },
+  // 이용권 전용 (팔지 않음). 크레딧은 이용권이 준다 (passes.js)
+  pass: { monthlyCredits: 0, models: ['sonnet', 'haiku', 'opus'], video: true, krw: 0, sale: false, cloud: 'studio' },
+  // 판매 중지 (2026-12-01 헤비 업로더로 바꿈, 사용자 결정 "기본만 남기기"). 이미 가입한 사람·시험용
+  creator: { monthlyCredits: 800, rolloverMonths: 1, models: ['sonnet', 'haiku'], video: true, krw: 29900, sale: false },
+  studio: { monthlyCredits: 2700, rolloverMonths: 2, models: ['sonnet', 'haiku', 'opus'], video: true, krw: 99000, sale: false },
 };
 
-// 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
 // 이용권 (관리자가 코드 발행, passes.js). 평생권 = 회사 작가(끝나는 날 없음, 30일마다 월 크레딧까지 다시 채움),
 // 기간권 = 작가 지망생(받은 날부터 days일, 크레딧 묶음). 발행할 때 바꿀 수 있다. redeemDays: 코드를 넣어야 하는 기한 (사용자 결정 2026-12-01)
-const PASSES = { lifetime: { plan: 'studio', monthlyCredits: 2700 }, days: { plan: 'creator', days: 3, credits: 300 }, redeemDays: 30 };
+const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan: 'pass', days: 3, credits: 300 }, redeemDays: 30 };
 
+// 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
 // 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다 (사용자 결정, biz 4c03db5).
@@ -62,4 +84,4 @@ function textHold(model, inputChars, maxTokens) {
 const imageCost = tier => IMAGE_TIERS[tier];
 const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };
+module.exports = { PLANS, EPISODE, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };

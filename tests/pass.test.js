@@ -50,10 +50,10 @@ const mk = (store, adminKey = ADMIN) => {
     && (await call('POST', '/v1/admin/passes', { body: { type: 'gold' }, admin: ADMIN })).status === 400, '발행 값 검사 (개수 50까지·무료 요금제 안 됨·종류)');
 
   let r = await call('POST', '/v1/admin/passes', { body: { type: 'lifetime', count: 3, note: '회사 작가' }, admin: ADMIN });
-  ok(r.status === 200 && r.j.codes.length === 3 && r.j.plan === pricing.PASSES.lifetime.plan && r.j.credits === 2700, '평생권 3개 발행 (기본: 스튜디오·월 2700)');
+  ok(r.status === 200 && r.j.codes.length === 3 && r.j.plan === 'pass' && r.j.credits === 2700, '평생권 3개 발행 (기본: 이용권 요금제·월 2700)');
   const life = r.j.codes;
   r = await call('POST', '/v1/admin/passes', { body: { type: 'days', count: 2 }, admin: ADMIN });
-  ok(r.j.days === 3 && r.j.credits === 300 && r.j.plan === 'creator', '기간권 발행 (기본: 작가 요금제·3일·300)');
+  ok(r.j.days === 3 && r.j.credits === 300 && r.j.plan === 'pass', '기간권 발행 (기본: 3일·300)');
   let days = r.j.codes;
   const dump = JSON.stringify(store.passes());
   ok(![...life, ...days].some(c => dump.includes(c.code) || dump.includes(c.code.slice(5).replace(/-/g, ''))), '서버에는 코드 원문 없이 해시만');
@@ -62,7 +62,7 @@ const mk = (store, adminKey = ADMIN) => {
 
   /* 3. 평생권 넣기 */
   r = await call('POST', '/v1/pass/redeem', { token: userTok, body: { code: life[0].code.toLowerCase() } });
-  ok(r.status === 200 && r.j.plan === 'studio' && r.j.pass.type === 'lifetime' && r.j.credits === 50 + 2700, '평생권 넣기 → 스튜디오, 체험 50 + 2700');
+  ok(r.status === 200 && r.j.plan === 'pass' && r.j.pass.type === 'lifetime' && r.j.credits === 50 + 2700, '평생권 넣기 → 이용권 요금제(영상·고급 모델 포함), 체험 50 + 2700');
   ok(r.j.pass.nextRefill === clock + 30 * DAY && !r.j.pass.until, '다음 채움 날짜(30일 뒤) 표시, 끝나는 날 없음');
   ok((await call('POST', '/v1/pass/redeem', { token: userTok, body: { code: life[0].code } })).j.error === 'pass_used', '같은 코드 다시 → 이미 넣음');
   ok((await call('POST', '/v1/pass/redeem', { token: userTok, body: { code: life[1].code } })).j.error === 'pass_active', '평생권 쓰는 중에는 다른 이용권 안 받음');
@@ -85,7 +85,7 @@ const mk = (store, adminKey = ADMIN) => {
   clock += 365 * DAY;
   wt = await login('writer@example.com');
   r = await call('GET', '/v1/me', { token: wt });
-  ok(r.j.plan === 'studio' && r.j.pass && r.j.periodEnd > clock + 100 * 365 * DAY, '1년 뒤에도 평생권 그대로');
+  ok(r.j.plan === 'pass' && r.j.pass && r.j.periodEnd > clock + 100 * 365 * DAY, '1년 뒤에도 평생권 그대로');
   // 다시 로그인해도 (새 토큰 — 수명은 90일) 이용권 유지
   const userTok2 = await login('writer@example.com');
   ok((await call('GET', '/v1/me', { token: userTok2 })).j.pass.type === 'lifetime', '다시 로그인해도 이용권 유지');
@@ -95,7 +95,7 @@ const mk = (store, adminKey = ADMIN) => {
   const oldDays = days; // 처음 발행한 것은 넣는 기한(30일)이 지났으므로 새로 발행
   days = (await call('POST', '/v1/admin/passes', { body: { type: 'days', count: 2 }, admin: ADMIN })).j.codes;
   r = await call('POST', '/v1/pass/redeem', { token: other2, body: { code: days[0].code } });
-  ok(r.status === 200 && r.j.plan === 'creator' && r.j.pass.until === clock + 3 * DAY && r.j.credits === 50 + 300, '기간권 넣기 → 3일, 300 크레딧');
+  ok(r.status === 200 && r.j.plan === 'pass' && r.j.pass.until === clock + 3 * DAY && r.j.credits === 50 + 300, '기간권 넣기 → 3일, 300 크레딧');
   r = await call('POST', '/v1/ai/text', { token: other2, body: { task: 'outline', input: '시놉시스', requestId: 'pass-req-2' } });
   ok(r.status === 200, '기간권으로 나도 AI 쓰기');
   clock += 3 * DAY;

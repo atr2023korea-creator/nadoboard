@@ -82,13 +82,39 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const cap = (s.created || t) + LIMITS.sessionMax;
       store.setSession(hash, { ...s, lastUsed: t, expires: Math.max(s.expires, Math.min(t + LIMITS.sessionTtl, cap)) });
     }
-    return { u: passes.refresh(store.getUser(s.email)), s, hash };
+    return { u: fresh(store.getUser(s.email)), s, hash };
   }
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
   const passes = createPasses({ store, now, fail, audit, adminKey });
-  const meOf = u => ({ email: u.shownEmail || u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u) });
+  // 헤비 업로더 한도: 하루(한국 시각 자정) 또는 주(가입한 때부터 7일) 단위로 allowance까지 채운다.
+  // 남은 몫은 넘기지 않는다: 기간이 바뀌면 지난 기간 한도에서 남은 것을 거두고 새로 준다.
+  // 한도를 먼저 쓴 것으로 셈한다 (기간 중에 산 추가 크레딧은 거두지 않음). 이용권을 쓰는 동안은 이용권이 크레딧을 준다
+  function allowance(u) {
+    const p = u && pricing.PLANS[u.plan];
+    if (!p || !p.allowance || u.pass || !(u.periodEnd > now())) return u;
+    const len = p.period === 'week' ? 7 * DAY : DAY, origin = p.period === 'week' ? (u.subStart || 0) : -9 * 3600000;
+    const key = Math.floor((now() - origin) / len);
+    const a = u.allow;
+    if (a && a.key === key && a.plan === u.plan) return u;
+    let bal = store.balance(u.email);
+    if (a) {
+      const left = Math.max(0, Math.min(a.cap - (a.base - bal), a.cap, bal));
+      if (left) { store.addLedger({ at: now(), email: u.email, kind: 'allowance_end', amount: -left, task: a.plan }); bal -= left; }
+    }
+    store.addLedger({ at: now(), email: u.email, kind: 'allowance', amount: p.allowance, task: u.plan });
+    return store.upsertUser(u.email, { allow: { key, plan: u.plan, cap: p.allowance, base: bal + p.allowance } });
+  }
+  const fresh = u => allowance(passes.refresh(u));
+  const meOf = u => ({ email: u.shownEmail || u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u), limit: limitOf(u) });
+  // 헤비 업로더: 이번 기간 한도와 다음에 채워지는 때
+  function limitOf(u) {
+    const p = pricing.PLANS[u.plan];
+    if (!p || !p.allowance || u.pass || !u.allow) return null;
+    const len = p.period === 'week' ? 7 * DAY : DAY, origin = p.period === 'week' ? (u.subStart || 0) : -9 * 3600000;
+    return { period: p.period, cap: p.allowance, episodes: p.episodes, kind: p.kind, next: (u.allow.key + 1) * len + origin };
+  }
 
   // 유료 요금제는 기간 안에서만. 무료는 가입 체험 크레딧이 있는 만큼 (크레딧 검사가 막는다)
   function requirePlan(u) { if (u.plan !== 'free' && !(u.periodEnd > now())) fail('no_plan'); }
@@ -194,7 +220,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     const device = typeof b.device === 'string' && b.device.trim() ? b.device.trim().slice(0, 40) : '이름 없는 기기';
     const scopes = Array.isArray(b.scopes) && b.scopes.length ? b.scopes : ['ai', 'cloud'];
     if (!scopes.every(x => SCOPES.includes(x))) fail('bad_request');
-    let u = passes.refresh(store.getUser(key));
+    let u = fresh(store.getUser(key));
     if (!u) { // 처음 가입: 체험 크레딧 한 번
       u = store.upsertUser(key, shownEmail ? { shownEmail } : {});
       const trial = pricing.PLANS.free.trialCredits;
@@ -398,10 +424,10 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   // 시험판 전용: 구독 흉내 (실제는 결제사 웹훅이 한다)
   if (dev) routes['POST /v1/dev/subscribe'] = async req => {
     const u = auth(req), b = await body(req), plan = pricing.PLANS[b.plan] && b.plan !== 'free' ? b.plan : 'creator';
-    store.upsertUser(u.email, { plan, periodEnd: now() + 30 * DAY });
+    store.upsertUser(u.email, { plan, periodEnd: now() + 30 * DAY, subStart: now() });
     const grant = pricing.PLANS[plan].monthlyCredits;
     if (grant) store.addLedger({ at: now(), email: u.email, kind: 'grant', amount: grant, task: plan });
-    return json(meOf(store.getUser(u.email)));
+    return json(meOf(fresh(store.getUser(u.email))));
   };
 
   handle.idle = () => Promise.all([...running]); // 진행 중인 영상 작업이 모두 끝날 때까지

@@ -1,0 +1,214 @@
+// 나도 영상편집기 (video/editor.html): 컷 영상·그림 고르기, 편집 기록(_영상편집.md) 읽기·쓰기, 순서·길이·빼기·전환·소리,
+// 화면(글자 메뉴, 모든 버튼·메뉴 말풍선, 번역 짝, 작품 열기, 타임라인, 속성, 저장, 내보내기)
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const A = require(path.join(ROOT, 'video', 'animatic-core.js'));
+const E = require(path.join(ROOT, 'video', 'editor-core.js'));
+const SAMPLE = path.join(ROOT, 'samples', '나도웹툰');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+
+/* ---------- 컷 영상 고르기 ---------- */
+const pc = r => E.pickClip({ results: r });
+ok(pc('- ![](assets/a.png)\n- 영상: ![](assets/a.mp4)').kind === 'video' && pc('- ![](assets/a.png)\n- 영상: ![](assets/a.mp4)').path === 'assets/a.mp4', '결과에 영상이 있으면 그림보다 영상');
+ok(pc('- 영상: ![](assets/a.mp4)\n- 채택: ![](assets/b.webm)').path === 'assets/b.webm' && pc('- 채택: ![](assets/b.webm)').from === 'adopted', '채택한 영상 먼저');
+ok(pc('- 채택: ![](assets/a.png)').kind === 'image' && E.pickClip({ sketch: '![](assets/c.svg)' }).from === 'sketch' && E.pickClip({}).kind === 'none', '영상 없으면 그림 → 콘티 → 장면 글');
+
+/* ---------- 편집 기록 ---------- */
+const ep1 = A.parseNdc(fs.readFileSync(path.join(SAMPLE, '나도웹툰_1화.ndc'), 'utf8'));
+const base = E.buildEdit(ep1, null, {});
+ok(base.ndcIds.join(',') === '1-1,1-2,1-3,2-1,2-2' && base.shown.length === 5, '편집 없으면 대본 순서 그대로 컷 5개');
+const tl0 = A.buildTimeline(ep1);
+ok(near(base.total, tl0.total) && base.clips.every((c, i) => near(c.dur, tl0.cuts[i].dur)), '편집 없으면 애니매틱과 같은 길이');
+
+const edText = `---
+format: nado-video
+version: 0.1
+episode: 1
+aspect: 9:16
+---
+
+## 컷
+순서: 1-2 1-1 2-2
+- 1-1: 길이 4초, 시작 0.5초, 전환 디졸브 0.5초, 소리 끔
+- 2-1: 빼기
+
+## 소리
+- 음악: assets/bgm.mp3, 볼륨 40%
+- 음성: assets/a.mp3, 시작 3.2초
+`;
+const ed = E.parseEdit(edText);
+ok(ed.meta.aspect === '9:16' && ed.order.join() === '1-2,1-1,2-2', '기록 읽기: 비율과 순서');
+ok(ed.cuts['1-1'].len === 4 && ed.cuts['1-1'].in === 0.5 && ed.cuts['1-1'].tr.type === 'dissolve' && ed.cuts['1-1'].tr.dur === 0.5 && ed.cuts['1-1'].mute && ed.cuts['2-1'].skip, '기록 읽기: 길이·앞 자르기·전환·소리 끔·빼기');
+ok(ed.audio.length === 2 && ed.audio[0].vol === 0.4 && ed.audio[1].at === 3.2 && ed.audio[1].kind === 'voice', '기록 읽기: 음악 볼륨, 음성 시작');
+ok(E.writeEdit(ed, 'ko', base.ndcIds) === edText, '기록 쓰기 (한국어): 읽은 글과 똑같이');
+const en = E.writeEdit(ed, 'en', base.ndcIds);
+ok(/## Cuts\nOrder: 1-2 1-1 2-2\n- 1-1: length 4s, in 0.5s, transition dissolve 0.5s, mute\n- 2-1: skip/.test(en) && /- Music: assets\/bgm.mp3, volume 40%/.test(en), '기록 쓰기 (영어)');
+ok(E.writeEdit(E.parseEdit(en), 'ko', base.ndcIds) === edText, '영어 기록도 읽음 (두 언어)');
+const empty = E.writeEdit(E.blankEdit(), 'ko', base.ndcIds);
+ok(empty === '---\nformat: nado-video\nversion: 0.1\n---\n', '바꾼 것 없으면 머리말뿐 (토큰 최소)');
+ok(E.writeEdit({ meta: {}, order: base.ndcIds.slice(), cuts: {}, audio: [] }, 'ko', base.ndcIds) === empty, '대본과 같은 순서는 쓰지 않음');
+ok(E.editFileName('나도웹툰_1화.ndc', 'ko') === '나도웹툰_1화_영상편집.md' && E.editFileName('x_1화.ndc', 'en') === 'x_1화_video-edit.md', '기록 파일 이름');
+ok(E.findEditFile('x_1화.ndc', ['x_1화.ndc', 'x_1화_video-edit.md']) === 'x_1화_video-edit.md' && E.findEditFile('x_1화.ndc', []) === null, '기록 파일 찾기 (두 언어)');
+
+/* ---------- 타임라인 ---------- */
+const tl = E.buildEdit(ep1, ed, { paths: ['assets/1화_1-1_대사1.mp3', 'assets/1화_1-1_대사2.wav', 'assets/2화_1-1_대사1.mp3'] });
+ok(tl.order.join() === '1-2,1-3,2-1,1-1,2-2', '기록에 없는 컷(1-3, 2-1)은 대본에서 바로 앞 컷 뒤에 끼움');
+const by = id => tl.clips.find(c => c.id === id);
+ok(by('2-1').skip && by('2-1').dur === 0 && tl.shown.length === 4, '뺀 컷은 시간 0, 보이는 컷 4개');
+ok(by('1-1').dur === 4 && by('1-1').edited && by('1-1').in === 0.5 && by('1-1').mute, '길이 4초로 바꿈');
+ok(tl.shown.every((c, i) => i === 0 || near(c.start, tl.shown[i - 1].start + tl.shown[i - 1].dur)) && near(tl.total, tl.shown.reduce((s, c) => s + c.dur, 0)), '보이는 컷이 빈틈없이 이어짐');
+const c11 = by('1-1');
+ok(c11.subs.length && c11.subs.every(s => s.start >= c11.start - 1e-9 && s.end <= c11.start + c11.dur + 1e-9), '자막이 바뀐 길이·자리에 맞춰 옮겨짐');
+ok(c11.voices.length === 2 && tl.audio.filter(a => a.auto).length === 2 && near(tl.audio.find(a => a.auto).start, c11.subs.find(s => s.kind !== 'sfx').start), '1화_1-1_대사*.mp3는 그 컷 대사 시작에 자동으로');
+ok(tl.audio[0].kind === 'music' && tl.audio[0].start === 0 && tl.audio[1].start === 3.2, '기록의 음악·음성');
+const v = E.buildEdit(A.parseNdc('---\nepisode: 1\n---\n## 씬 1\n### #1-1\n#### 결과\n- 채택: ![](assets/v.mp4)\n### #1-2\n#### 장면\n밤\n'), E.parseEdit('## 컷\n- 1-1: 시작 1초\n- 1-2: 전환 페이드 0.4초'), { media: { 'assets/v.mp4': 5 } });
+ok(v.clips[0].clip.kind === 'video' && v.clips[0].dur === 4 && !v.clips[0].auto, '길이를 안 적은 영상 컷은 영상 길이 (앞 자르기 뺀 것)');
+const b1 = E.blendAt(v, v.clips[1].start + 0.1);
+ok(b1.clip.id === '1-2' && near(b1.black, 0.75) && !b1.prev, '페이드: 검게 시작해 밝아짐');
+const dis = E.buildEdit(ep1, E.parseEdit('## 컷\n- 1-1: 전환 디졸브 1초\n- 1-2: 전환 디졸브 1초'), {});
+const b2 = E.blendAt(dis, dis.clips[1].start + 0.25);
+ok(b2.prev && b2.prev.id === '1-1' && near(b2.mix, 0.75), '디졸브: 앞 컷이 서서히 사라짐');
+ok(dis.clips[0].tr.type === 'fade', '첫 컷의 디졸브는 페이드로 (앞 컷이 없음)');
+const dt = E.buildEdit(ep1, E.parseEdit('---\ntransition: fade 0.4\n---\n## 컷\n- 1-2: 전환 자르기'), {});
+ok(dt.clips[0].tr.type === 'fade' && dt.clips[1].tr.type === 'cut' && dt.clips[2].tr.type === 'fade' && near(dt.clips[2].tr.dur, 0.4), '머리말 transition = 모든 컷 기본 전환, 컷마다 바꿀 수 있음');
+ok(E.clipAt(tl, 0).id === '1-2' && E.clipAt(tl, 9999).id === '2-2', '시간 → 컷 (편집한 순서)');
+ok(/^1\n00:00:00,\d{3} --> /.test(E.toSrt(tl)) && E.toSrt(tl).split(' --> ').length - 1 === tl.shown.reduce((s, c) => s + c.subs.length, 0), '자막 파일은 편집한 순서·빼기를 따름');
+ok(JSON.stringify(E.frameSize('9:16')) === '{"w":720,"h":1280}' && JSON.stringify(E.frameSize('16:9', 1920)) === '{"w":1920,"h":1080}' && E.frameSize('1:1').w === 1280, '화면 크기 720p·1080p');
+ok(E.pickMime('mp4', m => /mp4/.test(m)).ext === 'mp4' && E.pickMime('mp4', m => /webm/.test(m)).ext === 'webm' && E.pickMime('webm', () => true).ext === 'webm', '녹화 형식: mp4 안 되면 webm');
+
+/* ---------- 화면 ---------- */
+const VDIR = path.join(ROOT, 'video');
+const html = fs.readFileSync(path.join(VDIR, 'editor.html'), 'utf8')
+  .replace('<script src="animatic-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'animatic-core.js'), 'utf8') + '</script>')
+  .replace('<script src="editor-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'editor-core.js'), 'utf8') + '</script>');
+const errors = [];
+const dom = new JSDOM(html, {
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',
+  beforeParse(win) {
+    win.HTMLCanvasElement.prototype.getContext = () => null;
+    // 그림은 바로 불러온 것으로 (jsdom은 그림을 읽지 않음)
+    Object.defineProperty(win.HTMLImageElement.prototype, 'src', { set(v) { this._s = v; setTimeout(() => this.onload && this.onload(), 0); }, get() { return this._s; } });
+    win.confirm = () => true;
+  },
+});
+const w = dom.window;
+w.URL.createObjectURL = () => 'blob:x';
+w.URL.revokeObjectURL = () => {};
+w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+w.addEventListener('error', e => errors.push(e.message));
+const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+const I18N = w.eval('I18N');
+const saved = [];
+w.HTMLAnchorElement.prototype.click = function () { saved.push(this.download); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const key = (k, o) => w.document.dispatchEvent(new w.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true }, o)));
+const S = () => w.eval('nadoVideo.state');
+
+(async () => {
+  ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
+  ok(!$('#start').hidden && $('#app').hidden, '처음에는 열기 화면');
+  const ko = Object.keys(I18N.ko), enk = Object.keys(I18N.en);
+  ok(ko.length === enk.length && ko.every(k => enk.includes(k)), `번역 짝 (ko ${ko.length} / en ${enk.length})`);
+  const used = [...html.matchAll(/data-(?:i18n|tip-key)="([^"]+)"|\bt\('([\w.]+)'/g)].map(m => m[1] || m[2]).filter(k => !k.endsWith('.'));
+  ok(used.every(k => k in I18N.ko), '화면에서 쓰는 문구가 사전에 모두 있음 ' + used.filter(k => !(k in I18N.ko)).join(','));
+  ok(['파일', '편집', '보기', '내보내기', '도움말'].every((n, i) => $$('#menubar>.m>button')[i].textContent === n), '탐색기식 글자 메뉴: 파일·편집·보기·내보내기·도움말');
+  ok(!/\stitle="/.test(html) && !/setAttribute\('title'/.test(html), '브라우저 기본 title 툴팁 안 씀');
+
+  // 작품 폴더 열기 (폴더 고르기와 같은 모양)
+  const files = [];
+  const walk = (d, pre) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) walk(p, pre + n + '/'); else { const f = new w.File([fs.readFileSync(p)], n); Object.defineProperty(f, 'webkitRelativePath', { value: pre + n }); files.push(f); } } };
+  walk(SAMPLE, '나도웹툰/');
+  const loaded = await w.eval('folderPick')(files);
+  ok(loaded === true && $('#start').hidden && !$('#app').hidden, '작품 폴더 열기');
+  ok(/나도 웹툰 작가/.test($('#w-title').textContent) && $('#ep-sel').options.length === 2, '제목과 화 2개');
+  ok($$('#tree button').length === 5 && $$('#tree h3').length === 2, '왼쪽 목록: 씬 2개, 컷 5개');
+  ok($$('#tr-v .blk').length === 5 && $$('#tr-s .blk').length === 6, '타임라인: 컷 5개, 자막 6개');
+  ok($$('#tr-v .blk')[0].classList.contains('image') && $$('#tr-v .blk')[1].classList.contains('none'), '콘티 있는 컷은 그림, 없는 컷은 장면 글');
+
+  const tipless = () => $$('button, select, input:not([type=file]), [role=button], .grip, [role^=menuitem]').filter(e => !e.dataset.tip || e.dataset.tip.split('\n').length < 2);
+  ok(tipless().length === 0, '모든 버튼·메뉴에 말풍선(이름 + 사용법) ' + tipless().map(e => e.id || e.className || e.textContent).join(','));
+
+  // 메뉴 열고 닫기
+  const editMenu = $$('#menubar>.m')[1];
+  editMenu.firstElementChild.click();
+  ok(editMenu.classList.contains('open') && editMenu.firstElementChild.getAttribute('aria-expanded') === 'true', '편집 메뉴 열기');
+  key('Escape');
+  ok(!editMenu.classList.contains('open'), 'Esc로 메뉴 닫기');
+
+  // 컷 고르기 → 속성
+  $$('#tr-v .blk')[2].click();
+  ok(S().sel.id === '1-3' && $('#props h4').textContent.includes('#1-3') && $$('#tree button.on').length === 1, '타임라인 블록 누르면 고르고 아래에 속성');
+  ok(tipless().length === 0, '속성 칸에도 모두 말풍선');
+  key('ArrowRight');
+  ok(S().sel.id === '2-1', '→ 키로 다음 컷');
+
+  // 순서 바꾸기·되돌리기
+  key('ArrowLeft', { altKey: true });
+  ok(S().ep.tl.order.join() === '1-1,1-2,2-1,1-3,2-2' && S().dirty && /•/.test($('#w-title').textContent), 'Alt+← 로 컷 앞으로, 저장 안 함 표시');
+  key('z', { ctrlKey: true });
+  ok(S().ep.tl.order.join() === '1-1,1-2,1-3,2-1,2-2' && S().ep.ed.order === null, 'Ctrl+Z 되돌리기');
+  key('y', { ctrlKey: true });
+  ok(S().ep.tl.order.join() === '1-1,1-2,2-1,1-3,2-2', 'Ctrl+Y 다시 하기');
+  w.eval('dropCut')('2-2', '1-1', false);
+  ok(S().ep.tl.order[0] === '2-2', '끌어 놓기로 순서 바꾸기');
+
+  // 길이·빼기·전환
+  const lenIn = $$('#props input[type=number]')[0];
+  lenIn.value = '5'; lenIn.dispatchEvent(new w.Event('change'));
+  const c21 = () => S().ep.tl.clips.find(c => c.id === '2-1');
+  ok(c21().dur === 5 && S().ep.ed.cuts['2-1'].len === 5, '속성에서 길이 5초');
+  key('Delete');
+  ok(c21().skip && S().ep.tl.shown.length === 4 && $$('#tr-v .blk').length === 4 && $('#tree button.skip'), 'Delete로 컷 빼기 (목록에는 줄 그어 남음)');
+  key('Delete');
+  ok(!c21().skip, '다시 Delete로 살리기');
+  $('[data-act=allDissolve]').click();
+  ok(S().ep.tl.shown.slice(1).every(c => c.tr.type === 'dissolve') && S().ep.tl.shown[0].tr.type === 'fade', '편집 → 모든 컷 전환: 디졸브');
+  const trSel = $('#props select'); trSel.value = 'cut'; trSel.dispatchEvent(new w.Event('change'));
+  ok(c21().tr.type === 'cut', '속성에서 이 컷 전환: 자르기');
+
+  // 보기
+  $('[data-act=aspect][data-v="1:1"]').click();
+  ok(S().ep.ed.meta.aspect === '1:1' && $('#cv').width === 1280 && $('#cv').height === 1280 && $('[data-act=aspect][data-v="1:1"]').getAttribute('aria-checked') === 'true', '보기 → 정사각 1:1');
+  $('[data-act=subs]').click();
+  ok(S().ep.ed.meta.subtitles === 'off' && $('[data-act=subs]').getAttribute('aria-checked') === 'false', '보기 → 자막 끄기');
+  const z0 = w.eval('prefs.zoom'); $('[data-act=zoomIn]').click();
+  ok(w.eval('prefs.zoom') > z0, '보기 → 타임라인 크게');
+
+  // 저장: 바꾼 것만 짧게
+  const blobs = [];
+  const RealBlob = w.Blob;
+  w.eval('download = (b, n) => { __saved.push([b, n]); }');
+  w.__saved = blobs;
+  await w.eval('saveEdit()');
+  ok(blobs.length === 1 && blobs[0][1] === '나도웹툰_1화_영상편집.md' && !S().dirty, '파일 → 편집 저장: 나도웹툰_1화_영상편집.md');
+  const savedText = await w.eval('readText')(blobs[0][0]);
+  ok(/^---\nformat: nado-video\nversion: 0\.1\nepisode: 1\naspect: 1:1\ntransition: dissolve 0\.5\nsubtitles: off\n---\n\n## 컷\n순서: 2-2 1-1 1-2 2-1 1-3\n- 2-1: 길이 5초, 전환 자르기\n$/.test(savedText) && !/장면|대사/.test(savedText), '저장 글: 바꾼 것만, 대본 내용은 안 씀\n' + savedText);
+  ok(RealBlob && savedText.split('\n').length < 14, '저장 글이 짧음 (' + savedText.split('\n').length + '줄)');
+
+  // 내보내기
+  await w.eval('exportSrt()');
+  ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.srt'), '내보내기 → 자막 파일');
+  $('[data-act=expMp4]').click();
+  ok(/브라우저|Chrome/.test($('#toast').textContent), '녹화를 못 하는 브라우저면 알려 줌');
+
+  // 2화로 바꾸고, 저장한 기록이 있는 1화로 돌아오면 편집이 되살아남
+  $('#ep-sel').value = $('#ep-sel').options[1].value; $('#ep-sel').dispatchEvent(new w.Event('change'));
+  await wait(60);
+  ok(/2화/.test($('#toast').textContent) && S().ep.tl.order[0] === '1-1', '2화로 바꾸기');
+  $('#ep-sel').value = $('#ep-sel').options[0].value; $('#ep-sel').dispatchEvent(new w.Event('change'));
+  await wait(60);
+  ok(S().ep.tl.order[0] === '2-2' && S().ep.ed.meta.aspect === '1:1' && /저장한 편집/.test($('#toast').textContent), '저장한 편집을 다시 불러옴');
+
+  // 설정: 영어, 말풍선 끄기
+  $('[data-act=prefs]').click();
+  ok($('#prefs').open, '파일 → 설정');
+  $('#p-lang').value = 'en'; $('#p-lang').dispatchEvent(new w.Event('change'));
+  ok($$('#menubar>.m>button')[0].textContent === 'File' && $('[data-act=open]').dataset.tip.startsWith('Open work folder') && $('#ep-sel').options[0].textContent === 'Ep. 1', '영어로 바꾸기');
+  ok($('#props').textContent === '' || /Cut|Click/.test($('#props').textContent), '속성 칸도 영어');
+  $('#p-tips').checked = false; $('#p-tips').dispatchEvent(new w.Event('change'));
+  ok(w.eval('prefs.tips') === false, '설정에서 말풍선 끄기');
+  ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join('|'));
+})().catch(e => { console.log('FAIL 실행 오류 ' + e.stack); process.exitCode = 1; });

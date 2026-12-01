@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나도 영상편집기</title>
+<!-- 나도 영상편집기: 한 화의 컷 영상·그림을 씬·컷 순서로 이어 붙여 편집하고 영상(mp4·webm)·자막(.srt)으로 내보낸다.
+     편집 기록은 작품 폴더의 "1화_영상편집.md"(바꾼 것만). 핵심 계산: editor-core.js, 계획: PLAN.md -->
+<style>
+:root{--bg:#121316;--sub:#1b1d21;--soft:#2c2f35;--line:#34373e;--ink:#eceef1;--muted:#9aa0a8;--accent:#7fb7a4;--on-accent:#0f1012;--vid:#3d5f8f;--img:#4f6b4a;--none:#5a4b3c;--aud:#6b4f7a;--sub-c:#7a6a3a;--tip-bg:#f4f1ea;--tip-fg:#222;--tip-head:#000;--shadow:rgba(0,0,0,.45)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font:14px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:var(--sub);border:1px solid var(--soft);border-radius:8px;padding:5px 10px;cursor:pointer;min-height:32px}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select,input[type=number]{background:var(--sub);border:1px solid var(--soft);border-radius:6px;padding:3px 6px;min-height:30px}
+input[type=number]{width:72px}
+[hidden]{display:none!important}
+/* 글자 메뉴 (윈도우 탐색기처럼) */
+#menubar{display:flex;align-items:center;gap:2px;padding:2px 8px;border-bottom:1px solid var(--line);background:var(--sub);position:relative;z-index:20}
+#menubar>.m{position:relative}
+#menubar>.m>button{background:none;border:0;border-radius:6px;min-height:30px;padding:4px 10px}
+#menubar>.m>button[aria-expanded=true],#menubar>.m>button:hover{background:var(--soft)}
+.menu{position:absolute;left:0;top:100%;min-width:230px;background:var(--sub);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;display:none}
+.m.open>.menu{display:block}
+.menu button{display:flex;width:100%;justify-content:space-between;gap:16px;background:none;border:0;border-radius:6px;text-align:left;padding:5px 10px;min-height:30px}
+.menu button:hover,.menu button:focus{background:var(--soft)}
+.menu button kbd{color:var(--muted);font:12px system-ui}
+.menu button[aria-checked]::before{content:"";display:inline-block;width:16px;flex:none}
+.menu button[aria-checked=true]::before{content:"✓"}
+.menu button>span{flex:1}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+#menubar .title{flex:1;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+#menubar .title b{color:var(--ink)}
+#ep-sel{min-height:28px}
+/* 처음 화면 */
+#start{max-width:560px;margin:12vh auto 0;padding:0 16px;text-align:center}
+#start h1{font-size:22px;margin:0 0 6px}
+#start p{color:var(--muted);margin:0 0 22px}
+/* 세 칸: 왼쪽 목록 | 가운데 작업 | 오른쪽 미리보기 */
+#app{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr) minmax(300px,36%);min-height:0}
+#tree{border-right:1px solid var(--line);overflow:auto;padding:6px 4px}
+#tree h3{font-size:12.5px;color:var(--muted);margin:10px 8px 2px;font-weight:600}
+#tree button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:3px 8px;min-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tree button:hover{background:var(--soft)}
+#tree button.on{background:#22302b;color:var(--accent)}
+#tree button.skip{opacity:.45;text-decoration:line-through}
+#work{display:flex;flex-direction:column;min-width:0;min-height:0}
+#tlwrap{position:relative;overflow:auto;border-bottom:1px solid var(--line);padding:0 0 8px;flex:1;min-height:200px}
+#tlin{position:relative;min-width:100%}
+#ruler{height:24px;position:relative;border-bottom:1px solid var(--line);cursor:pointer;color:var(--muted);font-size:11px}
+#ruler span{position:absolute;top:4px;border-left:1px solid var(--line);padding-left:3px}
+.track{position:relative;height:56px;margin-top:6px}
+.track.s{height:26px}.track.a{height:32px}
+.lane{position:sticky;left:0;z-index:3;display:inline-block;font-size:11px;color:var(--muted);background:var(--bg);padding:0 6px;border-radius:0 6px 6px 0}
+.blk{position:absolute;top:0;bottom:0;border-radius:6px;border:1px solid rgba(255,255,255,.15);overflow:hidden;font-size:12px;line-height:1.3;padding:3px 6px;box-sizing:border-box;cursor:grab;white-space:nowrap;user-select:none}
+.blk.video{background:var(--vid)}.blk.image{background:var(--img)}.blk.none{background:var(--none)}
+.blk.aud{background:var(--aud);cursor:pointer}.blk.sub{background:var(--sub-c);cursor:default;font-size:11px;padding:2px 4px}
+.blk.on{outline:2px solid var(--accent);outline-offset:-1px}
+.blk small{display:block;opacity:.8}
+.blk.auto small::after{content:" *"}
+.blk .grip{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;background:rgba(255,255,255,.18)}
+.blk .tr{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent);pointer-events:none}
+.blk.drop-before{box-shadow:-3px 0 0 var(--accent)}.blk.drop-after{box-shadow:3px 0 0 var(--accent)}
+#head{position:absolute;top:0;bottom:0;width:2px;background:#ff5a5a;pointer-events:none;z-index:4}
+#props{padding:10px 14px;overflow:auto;max-height:42%}
+#props h4{margin:0 0 8px;font-size:14px}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.prow>label:first-child{min-width:96px;color:var(--muted)}
+.note{color:var(--muted);font-size:12.5px}
+#preview{border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0;padding:8px}
+#stage{display:flex;justify-content:center;align-items:center;background:#000;border-radius:10px;overflow:hidden;flex:1;min-height:180px}
+#cv{display:block;max-width:100%;max-height:100%;height:auto}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+#clock{font-variant-numeric:tabular-nums;color:var(--muted);margin-left:auto}
+#vids{position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
+dialog{background:var(--sub);color:var(--ink);border:1px solid var(--soft);border-radius:14px;max-width:min(480px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.pref-row{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.pref-row .desc{color:var(--muted);font-size:13px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#help-body{white-space:pre-line;font-size:13.5px}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50}
+#busy>div{background:var(--sub);border:1px solid var(--soft);border-radius:14px;padding:18px 22px;text-align:center;max-width:360px}
+#busy progress{width:100%;accent-color:var(--accent)}
+#tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line;left:0;top:0}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tip-bg);color:var(--tip-fg);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:60;white-space:pre-line}
+#toast.show{opacity:1}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-auto-rows:auto}#tree{max-height:160px;border-right:0;border-bottom:1px solid var(--line)}#preview{border-left:0;order:-1}#stage{min-height:200px}}
+</style>
+</head>
+<body>
+<nav id="menubar" role="menubar">
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.file" data-tip-key="tip.menu.file"></button>
+    <div class="menu" role="menu">
+      <button role="menuitem" data-act="open" data-tip-key="tip.open"><span data-i18n="act.open"></span><kbd>Ctrl+O</kbd></button>
+      <button role="menuitem" data-act="save" data-tip-key="tip.save"><span data-i18n="act.save"></span><kbd>Ctrl+S</kbd></button>
+      <hr>
+      <button role="menuitem" data-act="addMusic" data-tip-key="tip.addMusic"><span data-i18n="act.addMusic"></span></button>
+      <button role="menuitem" data-act="addVoice" data-tip-key="tip.addVoice"><span data-i18n="act.addVoice"></span></button>
+      <hr>
+      <button role="menuitem" data-act="prefs" data-tip-key="tip.prefs"><span data-i18n="act.prefs"></span></button>
+    </div></div>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.edit" data-tip-key="tip.menu.edit"></button>
+    <div class="menu" role="menu">
+      <button role="menuitem" data-act="undo" data-tip-key="tip.undo"><span data-i18n="act.undo"></span><kbd>Ctrl+Z</kbd></button>
+      <button role="menuitem" data-act="redo" data-tip-key="tip.redo"><span data-i18n="act.redo"></span><kbd>Ctrl+Y</kbd></button>
+      <hr>
+      <button role="menuitem" data-act="moveL" data-tip-key="tip.moveL"><span data-i18n="act.moveL"></span><kbd>Alt+←</kbd></button>
+      <button role="menuitem" data-act="moveR" data-tip-key="tip.moveR"><span data-i18n="act.moveR"></span><kbd>Alt+→</kbd></button>
+      <button role="menuitem" data-act="skip" data-tip-key="tip.skip"><span data-i18n="act.skip"></span><kbd>Delete</kbd></button>
+      <button role="menuitem" data-act="resetCut" data-tip-key="tip.resetCut"><span data-i18n="act.resetCut"></span></button>
+      <hr>
+      <button role="menuitem" data-act="allCut" data-tip-key="tip.allCut"><span data-i18n="act.allCut"></span></button>
+      <button role="menuitem" data-act="allDissolve" data-tip-key="tip.allDissolve"><span data-i18n="act.allDissolve"></span></button>
+      <button role="menuitem" data-act="allFade" data-tip-key="tip.allFade"><span data-i18n="act.allFade"></span></button>
+      <hr>
+      <button role="menuitem" data-act="resetAll" data-tip-key="tip.resetAll"><span data-i18n="act.resetAll"></span></button>
+    </div></div>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.view" data-tip-key="tip.menu.view"></button>
+    <div class="menu" role="menu">
+      <button role="menuitemradio" data-act="aspect" data-v="16:9" aria-checked="false" data-tip-key="tip.a169"><span data-i18n="act.a169"></span></button>
+      <button role="menuitemradio" data-act="aspect" data-v="9:16" aria-checked="false" data-tip-key="tip.a916"><span data-i18n="act.a916"></span></button>
+      <button role="menuitemradio" data-act="aspect" data-v="1:1" aria-checked="false" data-tip-key="tip.a11"><span data-i18n="act.a11"></span></button>
+      <hr>
+      <button role="menuitemcheckbox" data-act="subs" aria-checked="true" data-tip-key="tip.subs"><span data-i18n="act.subs"></span></button>
+      <button role="menuitemcheckbox" data-act="fit" aria-checked="false" data-tip-key="tip.fit"><span data-i18n="act.fit"></span></button>
+      <button role="menuitemcheckbox" data-act="ids" aria-checked="false" data-tip-key="tip.ids"><span data-i18n="act.ids"></span></button>
+      <hr>
+      <button role="menuitem" data-act="zoomIn" data-tip-key="tip.zoomIn"><span data-i18n="act.zoomIn"></span><kbd>+</kbd></button>
+      <button role="menuitem" data-act="zoomOut" data-tip-key="tip.zoomOut"><span data-i18n="act.zoomOut"></span><kbd>-</kbd></button>
+    </div></div>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.export" data-tip-key="tip.menu.export"></button>
+    <div class="menu" role="menu">
+      <button role="menuitem" data-act="expMp4" data-tip-key="tip.expMp4"><span data-i18n="act.expMp4"></span></button>
+      <button role="menuitem" data-act="expWebm" data-tip-key="tip.expWebm"><span data-i18n="act.expWebm"></span></button>
+      <button role="menuitem" data-act="expSrt" data-tip-key="tip.expSrt"><span data-i18n="act.expSrt"></span></button>
+      <hr>
+      <button role="menuitemradio" data-act="quality" data-v="1280" aria-checked="true" data-tip-key="tip.q720"><span data-i18n="act.q720"></span></button>
+      <button role="menuitemradio" data-act="quality" data-v="1920" aria-checked="false" data-tip-key="tip.q1080"><span data-i18n="act.q1080"></span></button>
+    </div></div>
+  <div class="m"><button aria-haspopup="true" aria-expanded="false" data-i18n="menu.help" data-tip-key="tip.menu.help"></button>
+    <div class="menu" role="menu">
+      <button role="menuitem" data-act="help" data-tip-key="tip.help"><span data-i18n="act.help"></span><kbd>F1</kbd></button>
+    </div></div>
+  <span class="title" id="w-title"></span>
+  <select id="ep-sel" hidden data-tip-key="tip.ep"></select>
+</nav>
+
+<section id="start">
+  <h1 data-i18n="start.h"></h1>
+  <p data-i18n="start.p"></p>
+  <button id="b-open2" class="primary" data-i18n="act.open" data-tip-key="tip.open"></button>
+</section>
+
+<div id="app" hidden>
+  <aside id="tree" aria-label="cuts"></aside>
+  <section id="work">
+    <div id="tlwrap">
+      <div id="tlin">
+        <div id="ruler" data-tip-key="tip.ruler"></div>
+        <div class="track v" id="tr-v"><span class="lane" data-i18n="lane.v"></span></div>
+        <div class="track s" id="tr-s"><span class="lane" data-i18n="lane.s"></span></div>
+        <div class="track a" id="tr-a"><span class="lane" data-i18n="lane.a"></span></div>
+        <div id="head"></div>
+      </div>
+    </div>
+    <div id="props"></div>
+  </section>
+  <aside id="preview">
+    <div id="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
+    <div class="transport">
+      <button id="b-play" class="primary" data-tip-key="tip.play"></button>
+      <button id="b-home" data-i18n="btn.home" data-tip-key="tip.home"></button>
+      <button id="b-prev" data-i18n="btn.prev" data-tip-key="tip.prev"></button>
+      <button id="b-next" data-i18n="btn.next" data-tip-key="tip.next"></button>
+      <span id="clock">0:00.0 / 0:00.0</span>
+    </div>
+    <p class="note" data-i18n="note.auto"></p>
+  </aside>
+</div>
+
+<div id="vids"></div>
+<input id="folder-in" type="file" webkitdirectory multiple hidden>
+<input id="audio-in" type="file" accept="audio/*" hidden>
+
+<dialog id="prefs">
+  <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
+  <label class="pref-row"><span data-i18n="prefs.lang"></span>
+    <select id="p-lang" data-tip-key="tip.p.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
+  <div class="dlg-actions"><button id="prefs-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+<dialog id="help"><div id="help-body" data-i18n="help.body"></div>
+  <div class="dlg-actions"><button id="help-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
+<div id="busy" hidden><div><p id="busy-msg"></p><progress id="busy-bar" max="1" value="0"></progress>
+  <p class="note" data-i18n="busy.note"></p><button id="busy-stop" data-i18n="btn.stopExport" data-tip-key="tip.stopExport"></button></div></div>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status"></div>
+
+<script src="animatic-core.js"></script>
+<script src="editor-core.js"></script>
+<script>
+'use strict';
+/* ================= 번역 사전 — 한국어가 원본, 영어는 번역. 새 문구는 두 언어를 함께 ================= */
+const I18N = {
+  ko: {
+    'app.name': '나도 영상편집기',
+    'start.h': '컷 영상을 이어 붙여 한 화의 영상으로',
+    'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요.',
+    'menu.file': '파일', 'menu.edit': '편집', 'menu.view': '보기', 'menu.export': '내보내기', 'menu.help': '도움말',
+    'act.open': '작품 폴더 열기', 'act.save': '편집 저장', 'act.addMusic': '음악 넣기…', 'act.addVoice': '음성·효과음 넣기…', 'act.prefs': '설정',
+    'act.undo': '되돌리기', 'act.redo': '다시 하기', 'act.moveL': '컷 앞으로', 'act.moveR': '컷 뒤로', 'act.skip': '컷 빼기 / 살리기', 'act.resetCut': '이 컷 원래대로',
+    'act.allCut': '모든 컷 전환: 자르기', 'act.allDissolve': '모든 컷 전환: 디졸브', 'act.allFade': '모든 컷 전환: 페이드', 'act.resetAll': '편집 모두 원래대로',
+    'act.a169': '가로 16:9', 'act.a916': '세로 9:16 (숏폼)', 'act.a11': '정사각 1:1', 'act.subs': '자막 넣기', 'act.fit': '화면 꽉 채우기', 'act.ids': '컷 번호 보이기',
+    'act.zoomIn': '타임라인 크게', 'act.zoomOut': '타임라인 작게',
+    'act.expMp4': '영상 내보내기 (mp4)', 'act.expWebm': '영상 내보내기 (webm)', 'act.expSrt': '자막 파일 (.srt)', 'act.q720': '화질 720p', 'act.q1080': '화질 1080p',
+    'act.help': '사용법',
+    'lane.v': '영상', 'lane.s': '자막', 'lane.a': '소리',
+    'btn.play': '▶ 재생', 'btn.pause': '❚❚ 멈춤', 'btn.home': '⏮', 'btn.prev': '◀ 컷', 'btn.next': '컷 ▶', 'btn.close': '닫기', 'btn.stopExport': '그만 내보내기',
+    'btn.resetLen': '원래 길이', 'btn.delAudio': '이 소리 빼기',
+    'note.auto': '* 표시 컷은 길이를 대사로 어림했어요. 블록 오른쪽 끝을 끌면 길이가 바뀌고, 블록을 끌어 놓으면 순서가 바뀌어요.',
+    'prefs.tips': '말풍선 도움말', 'prefs.tipsDesc': '버튼·메뉴에 마우스를 올리면 사용법을 보여 줘요.', 'prefs.lang': '언어',
+    'p.cut': '컷 #{id}', 'p.from.video': '🎬 영상: {path}', 'p.from.image': '🖼 그림: {path}', 'p.from.none': '📝 그림 없음 — 장면 글을 카드로 보여 줘요',
+    'p.len': '길이 (초)', 'p.in': '앞 자르기 (초)', 'p.tr': '들어오는 전환', 'p.trDur': '전환 길이 (초)', 'p.mute': '영상 소리 끄기', 'p.skip': '이 컷 빼기',
+    'p.natural': '원래 {sec}초', 'p.voices': '자동 음성: {list}',
+    'p.audio': '{kind}: {path}', 'p.vol': '볼륨 (%)', 'p.at': '시작 (초)', 'p.autoVoice': '컷 이름으로 자동으로 붙은 음성이에요. 빼려면 파일 이름을 바꿔 주세요.',
+    'p.empty': '타임라인에서 컷이나 소리를 누르면 여기서 고쳐요.',
+    'tr.cut': '자르기', 'tr.dissolve': '디졸브', 'tr.fade': '페이드',
+    'kind.music': '음악', 'kind.voice': '음성', 'kind.sfx': '효과음',
+    'busy.export': '내보내는 중… {p}%', 'busy.note': '영상 길이만큼 걸려요. 이 탭을 닫거나 숨기지 마세요.',
+    'tip.menu.file': '파일\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 설정',
+    'tip.menu.edit': '편집\n되돌리기, 컷 순서 바꾸기, 컷 빼기, 전환 한꺼번에 바꾸기',
+    'tip.menu.view': '보기\n화면 비율, 자막, 화면 채우기, 타임라인 크기',
+    'tip.menu.export': '내보내기\n영상(mp4·webm)과 자막 파일로 저장해요.',
+    'tip.menu.help': '도움말\n영상편집기 사용법',
+    'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
+    'tip.save': '편집 저장 (Ctrl+S)\n이 화의 편집(순서·길이·전환·소리)을 작품 폴더의 "…_영상편집.md"에 저장해요. 대본(.ndc)은 건드리지 않아요.',
+    'tip.addMusic': '음악 넣기\n배경 음악 파일을 골라 처음부터 깔아요. 볼륨과 시작은 소리 트랙에서 고쳐요.',
+    'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요.',
+    'tip.prefs': '설정\n말풍선 도움말 끄기, 언어',
+    'tip.undo': '되돌리기 (Ctrl+Z)\n방금 한 편집을 취소해요.',
+    'tip.redo': '다시 하기 (Ctrl+Y)\n되돌린 편집을 다시 해요.',
+    'tip.moveL': '컷 앞으로 (Alt+←)\n고른 컷을 한 칸 앞으로 옮겨요. 타임라인에서 블록을 끌어 놓아도 돼요.',
+    'tip.moveR': '컷 뒤로 (Alt+→)\n고른 컷을 한 칸 뒤로 옮겨요.',
+    'tip.skip': '컷 빼기 / 살리기 (Delete)\n고른 컷을 영상에서 빼요. 대본에서는 지워지지 않고, 다시 누르면 살아나요.',
+    'tip.resetCut': '이 컷 원래대로\n고른 컷의 길이·자르기·전환·소리 설정을 처음대로 돌려요.',
+    'tip.allCut': '모든 컷 전환: 자르기\n컷이 바로 바뀌어요 (가장 흔한 방법).',
+    'tip.allDissolve': '모든 컷 전환: 디졸브\n앞 컷이 서서히 사라지며 겹쳐 바뀌어요 (0.5초).',
+    'tip.allFade': '모든 컷 전환: 페이드\n검게 어두워졌다가 밝아지며 바뀌어요 (0.5초).',
+    'tip.resetAll': '편집 모두 원래대로\n순서·길이·전환·소리를 모두 대본 그대로 돌려요. 되돌리기로 취소할 수 있어요.',
+    'tip.a169': '가로 16:9\n유튜브·영화용 화면이에요.',
+    'tip.a916': '세로 9:16\n숏폼(쇼츠·릴스·틱톡)용 세로 화면이에요.',
+    'tip.a11': '정사각 1:1\nSNS 게시물용 화면이에요.',
+    'tip.subs': '자막 넣기\n대사·효과음을 화면에 자막으로 써요. 끄면 내보낸 영상에도 자막이 없어요.',
+    'tip.fit': '화면 꽉 채우기\n켜면 비율이 다른 영상·그림을 잘라서 화면을 꽉 채워요. 끄면 다 보이게 넣고 남는 곳은 검게.',
+    'tip.ids': '컷 번호 보이기\n화면 왼쪽 위에 #1-1 같은 컷 번호를 써요. 검토용이라 내보낸 영상에도 들어가요.',
+    'tip.zoomIn': '타임라인 크게 (+)\n1초를 더 넓게 보여 줘요.',
+    'tip.zoomOut': '타임라인 작게 (-)\n한 화 전체를 한눈에 봐요.',
+    'tip.expMp4': '영상 내보내기 (mp4)\n처음부터 끝까지 한 번 재생하며 녹화해서 mp4로 저장해요. 브라우저가 mp4를 못 만들면 webm으로 저장해요.',
+    'tip.expWebm': '영상 내보내기 (webm)\n웹용 영상 형식이에요. 유튜브에 바로 올릴 수 있어요.',
+    'tip.expSrt': '자막 파일 (.srt)\n편집한 순서·길이에 맞춘 자막 파일이에요. 유튜브·다른 편집 프로그램에서 읽혀요.',
+    'tip.q720': '화질 720p\n빠르고 파일이 작아요.',
+    'tip.q1080': '화질 1080p\n더 선명하지만 파일이 커요.',
+    'tip.help': '사용법 (F1)\n영상편집기 쓰는 법을 짧게 보여 줘요.',
+    'tip.ep': '화 고르기\n편집할 화를 골라요.',
+    'tip.ruler': '시간 자\n누르면 그 때로 옮겨요.',
+    'tip.play': '재생 / 멈춤 (스페이스)\n편집한 영상을 미리 봐요.',
+    'tip.home': '처음으로 (Home)\n맨 앞으로 돌아가요.',
+    'tip.prev': '앞 컷 (←)\n앞 컷의 시작으로 가요.',
+    'tip.next': '다음 컷 (→)\n다음 컷의 시작으로 가요.',
+    'tip.stopExport': '그만 내보내기\n녹화를 멈춰요. 저장하지 않아요.',
+    'tip.p.tips': '말풍선 도움말 켜기·끄기\n익숙해지면 꺼도 돼요.',
+    'tip.p.lang': '언어\n화면 글자 언어를 바꿔요. 편집 기록도 이 언어로 써요.',
+    'tip.close': '닫기\n이 창을 닫아요.',
+    'tip.tree': '#{id} · {kind}\n{text}\n누르면 이 컷을 골라 그 때로 가요.',
+    'tip.blk': '#{id} · {sec}초{auto} · {kind}\n{text}\n누르면 골라요. 끌어 놓으면 순서가 바뀌고, 오른쪽 끝을 끌면 길이가 바뀌어요.',
+    'tip.blkAuto': ' (어림)',
+    'tip.grip': '길이 바꾸기\n왼쪽·오른쪽으로 끌어 이 컷의 길이를 바꿔요 (0.1초 단위).',
+    'tip.aud': '{kind} · {name}\n누르면 볼륨·시작을 고쳐요.',
+    'tip.subBlk': '자막\n{text}',
+    'tip.p.len': '길이 (초)\n이 컷이 화면에 나오는 시간이에요. 영상보다 짧으면 뒤를 잘라요.',
+    'tip.p.resetLen': '원래 길이\n대본의 길이(또는 영상 길이)로 돌려요.',
+    'tip.p.in': '앞 자르기 (초)\n영상 앞부분을 이만큼 건너뛰고 시작해요.',
+    'tip.p.tr': '들어오는 전환\n앞 컷에서 이 컷으로 바뀌는 방법이에요: 자르기·디졸브·페이드.',
+    'tip.p.trDur': '전환 길이 (초)\n디졸브·페이드가 걸리는 시간이에요.',
+    'tip.p.mute': '영상 소리 끄기\n이 컷 영상에 든 소리를 꺼요.',
+    'tip.p.skip': '이 컷 빼기\n영상에서 빼요. 대본에서는 지워지지 않아요.',
+    'tip.p.vol': '볼륨 (%)\n100이 원래 크기예요.',
+    'tip.p.at': '시작 (초)\n영상의 몇 초부터 이 소리가 나올지예요.',
+    'tip.p.delAudio': '이 소리 빼기\n편집에서 이 소리를 빼요. 파일은 지워지지 않아요.',
+    'msg.noNdc': '이 폴더에 .ndc 파일이 없어요. 작품 폴더를 골라 주세요.',
+    'msg.loaded': '{n}화를 열었어요. 컷 {c}개, {sec}초{edit}',
+    'msg.loadedEdit': ' (저장한 편집을 불러왔어요)',
+    'msg.saved': '{name} 파일에 저장했어요.',
+    'msg.downloaded': '{name} 파일을 내려받았어요. 작품 폴더에 넣으면 다음에 이어서 편집해요.',
+    'msg.noRec': '이 브라우저는 영상 녹화를 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.',
+    'msg.exported': '{name} 파일을 만들었어요.',
+    'msg.webmInstead': '이 브라우저는 mp4를 못 만들어서 webm으로 저장해요.',
+    'msg.noImg': '그림 없음',
+    'msg.audioCopied': '{name}을(를) 작품 폴더 assets에 넣었어요.',
+    'msg.audioMem': '{name}을(를) 넣었어요. 다음에도 쓰려면 이 파일을 작품 폴더 assets에 넣어 주세요.',
+    'msg.unsaved': '저장하지 않은 편집이 있어요.',
+    'msg.nothing': '먼저 타임라인에서 컷을 골라 주세요.',
+    'ep.label': '{n}화', 'sec': '{s}초',
+    'kind.cut.video': '영상', 'kind.cut.image': '그림', 'kind.cut.none': '장면 글',
+    'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 내보내기 → 영상(mp4)으로 한 화의 영상을 만들어요.',
+  },
+  en: {
+    'app.name': 'Nado Video Editor',
+    'start.h': 'Join cut videos into one episode video',
+    'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4.',
+    'menu.file': 'File', 'menu.edit': 'Edit', 'menu.view': 'View', 'menu.export': 'Export', 'menu.help': 'Help',
+    'act.open': 'Open work folder', 'act.save': 'Save edit', 'act.addMusic': 'Add music…', 'act.addVoice': 'Add voice / SFX…', 'act.prefs': 'Settings',
+    'act.undo': 'Undo', 'act.redo': 'Redo', 'act.moveL': 'Move cut earlier', 'act.moveR': 'Move cut later', 'act.skip': 'Leave out / bring back cut', 'act.resetCut': 'Reset this cut',
+    'act.allCut': 'All transitions: cut', 'act.allDissolve': 'All transitions: dissolve', 'act.allFade': 'All transitions: fade', 'act.resetAll': 'Reset whole edit',
+    'act.a169': 'Landscape 16:9', 'act.a916': 'Vertical 9:16 (short-form)', 'act.a11': 'Square 1:1', 'act.subs': 'Burn in subtitles', 'act.fit': 'Fill the frame', 'act.ids': 'Show cut numbers',
+    'act.zoomIn': 'Zoom timeline in', 'act.zoomOut': 'Zoom timeline out',
+    'act.expMp4': 'Export video (mp4)', 'act.expWebm': 'Export video (webm)', 'act.expSrt': 'Subtitle file (.srt)', 'act.q720': 'Quality 720p', 'act.q1080': 'Quality 1080p',
+    'act.help': 'How to use',
+    'lane.v': 'Video', 'lane.s': 'Subtitles', 'lane.a': 'Sound',
+    'btn.play': '▶ Play', 'btn.pause': '❚❚ Pause', 'btn.home': '⏮', 'btn.prev': '◀ Cut', 'btn.next': 'Cut ▶', 'btn.close': 'Close', 'btn.stopExport': 'Stop exporting',
+    'btn.resetLen': 'Original length', 'btn.delAudio': 'Remove this sound',
+    'note.auto': '* Cuts marked * have a length estimated from the dialogue. Drag the right end of a block to change its length; drag a block to change the order.',
+    'prefs.tips': 'Help bubbles', 'prefs.tipsDesc': 'Show how to use a button or menu when you hover over it.', 'prefs.lang': 'Language',
+    'p.cut': 'Cut #{id}', 'p.from.video': '🎬 Video: {path}', 'p.from.image': '🖼 Picture: {path}', 'p.from.none': '📝 No picture: the scene text is shown as a card',
+    'p.len': 'Length (s)', 'p.in': 'Trim start (s)', 'p.tr': 'Transition in', 'p.trDur': 'Transition length (s)', 'p.mute': 'Mute video sound', 'p.skip': 'Leave out this cut',
+    'p.natural': 'Originally {sec}s', 'p.voices': 'Auto voice: {list}',
+    'p.audio': '{kind}: {path}', 'p.vol': 'Volume (%)', 'p.at': 'Start (s)', 'p.autoVoice': 'This voice was attached automatically by its file name. Rename the file to remove it.',
+    'p.empty': 'Click a cut or sound on the timeline to change it here.',
+    'tr.cut': 'Cut', 'tr.dissolve': 'Dissolve', 'tr.fade': 'Fade',
+    'kind.music': 'Music', 'kind.voice': 'Voice', 'kind.sfx': 'SFX',
+    'busy.export': 'Exporting… {p}%', 'busy.note': 'It takes as long as the video. Do not close or hide this tab.',
+    'tip.menu.file': 'File\nOpen work folder, save edit, add music and voice, settings',
+    'tip.menu.edit': 'Edit\nUndo, reorder cuts, leave out cuts, change all transitions',
+    'tip.menu.view': 'View\nAspect ratio, subtitles, fill the frame, timeline size',
+    'tip.menu.export': 'Export\nSave as video (mp4, webm) and subtitle file.',
+    'tip.menu.help': 'Help\nHow to use the video editor',
+    'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
+    'tip.save': 'Save edit (Ctrl+S)\nSaves this episode\'s edit (order, length, transitions, sound) to "…_video-edit.md" in the work folder. The script (.ndc) is not touched.',
+    'tip.addMusic': 'Add music\nChoose a background music file to lay under the whole video. Change volume and start on the sound track.',
+    'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.',
+    'tip.prefs': 'Settings\nTurn off help bubbles, language',
+    'tip.undo': 'Undo (Ctrl+Z)\nCancel the last edit.',
+    'tip.redo': 'Redo (Ctrl+Y)\nDo the undone edit again.',
+    'tip.moveL': 'Move cut earlier (Alt+←)\nMoves the chosen cut one place earlier. You can also drag the block.',
+    'tip.moveR': 'Move cut later (Alt+→)\nMoves the chosen cut one place later.',
+    'tip.skip': 'Leave out / bring back cut (Delete)\nLeaves the chosen cut out of the video. It stays in the script; press again to bring it back.',
+    'tip.resetCut': 'Reset this cut\nReturns the chosen cut\'s length, trim, transition and sound to the original.',
+    'tip.allCut': 'All transitions: cut\nCuts change instantly (the most common way).',
+    'tip.allDissolve': 'All transitions: dissolve\nThe previous cut fades out over the next one (0.5s).',
+    'tip.allFade': 'All transitions: fade\nFades through black (0.5s).',
+    'tip.resetAll': 'Reset whole edit\nReturns order, lengths, transitions and sound to the script. You can undo it.',
+    'tip.a169': 'Landscape 16:9\nFor YouTube and film.',
+    'tip.a916': 'Vertical 9:16\nFor short-form (Shorts, Reels, TikTok).',
+    'tip.a11': 'Square 1:1\nFor social media posts.',
+    'tip.subs': 'Burn in subtitles\nWrites dialogue and SFX on screen. When off, the exported video has no subtitles either.',
+    'tip.fit': 'Fill the frame\nWhen on, videos and pictures of another ratio are cropped to fill the frame. When off, they fit inside with black bars.',
+    'tip.ids': 'Show cut numbers\nWrites the cut number like #1-1 at the top left. For review: it is also in the exported video.',
+    'tip.zoomIn': 'Zoom timeline in (+)\nShows each second wider.',
+    'tip.zoomOut': 'Zoom timeline out (-)\nSee the whole episode at once.',
+    'tip.expMp4': 'Export video (mp4)\nPlays once from start to end while recording and saves an mp4. If the browser cannot make mp4, it saves webm.',
+    'tip.expWebm': 'Export video (webm)\nA web video format. You can upload it to YouTube directly.',
+    'tip.expSrt': 'Subtitle file (.srt)\nSubtitles timed to the edited order and lengths. YouTube and other editors read it.',
+    'tip.q720': 'Quality 720p\nFaster, smaller file.',
+    'tip.q1080': 'Quality 1080p\nSharper, larger file.',
+    'tip.help': 'How to use (F1)\nA short guide to the video editor.',
+    'tip.ep': 'Choose episode\nPick the episode to edit.',
+    'tip.ruler': 'Time ruler\nClick to move to that time.',
+    'tip.play': 'Play / Pause (Space)\nPreview the edited video.',
+    'tip.home': 'To start (Home)\nGo back to the start.',
+    'tip.prev': 'Previous cut (←)\nGo to the start of the previous cut.',
+    'tip.next': 'Next cut (→)\nGo to the start of the next cut.',
+    'tip.stopExport': 'Stop exporting\nStops recording. Nothing is saved.',
+    'tip.p.tips': 'Help bubbles on/off\nTurn off once you are used to it.',
+    'tip.p.lang': 'Language\nChange the screen language. The edit file is also written in it.',
+    'tip.close': 'Close\nClose this window.',
+    'tip.tree': '#{id} · {kind}\n{text}\nClick to choose this cut and go to it.',
+    'tip.blk': '#{id} · {sec}s{auto} · {kind}\n{text}\nClick to choose. Drag to reorder; drag the right end to change the length.',
+    'tip.blkAuto': ' (estimated)',
+    'tip.grip': 'Change length\nDrag left or right to change this cut\'s length (0.1s steps).',
+    'tip.aud': '{kind} · {name}\nClick to change volume and start.',
+    'tip.subBlk': 'Subtitle\n{text}',
+    'tip.p.len': 'Length (s)\nHow long this cut is on screen. Shorter than the video trims its end.',
+    'tip.p.resetLen': 'Original length\nBack to the script length (or the video length).',
+    'tip.p.in': 'Trim start (s)\nSkips this much of the start of the video.',
+    'tip.p.tr': 'Transition in\nHow the previous cut changes into this one: cut, dissolve, fade.',
+    'tip.p.trDur': 'Transition length (s)\nHow long the dissolve or fade takes.',
+    'tip.p.mute': 'Mute video sound\nTurns off the sound in this cut\'s video.',
+    'tip.p.skip': 'Leave out this cut\nLeaves it out of the video. It stays in the script.',
+    'tip.p.vol': 'Volume (%)\n100 is the original loudness.',
+    'tip.p.at': 'Start (s)\nThe time in the video when this sound starts.',
+    'tip.p.delAudio': 'Remove this sound\nRemoves it from the edit. The file is not deleted.',
+    'msg.noNdc': 'There is no .ndc file in this folder. Please choose a work folder.',
+    'msg.loaded': 'Opened episode {n}. {c} cuts, {sec}s{edit}',
+    'msg.loadedEdit': ' (saved edit loaded)',
+    'msg.saved': 'Saved to {name}.',
+    'msg.downloaded': 'Downloaded {name}. Put it in the work folder to continue editing next time.',
+    'msg.noRec': 'This browser cannot record video. Please open it in Chrome or Edge.',
+    'msg.exported': 'Made {name}.',
+    'msg.webmInstead': 'This browser cannot make mp4, so it saves webm.',
+    'msg.noImg': 'No picture',
+    'msg.audioCopied': 'Put {name} into the work folder\'s assets.',
+    'msg.audioMem': 'Added {name}. To use it next time, put the file into the work folder\'s assets.',
+    'msg.unsaved': 'There are unsaved edits.',
+    'msg.nothing': 'Choose a cut on the timeline first.',
+    'ep.label': 'Ep. {n}', 'sec': '{s}s',
+    'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
+    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Export → Video (mp4) makes the episode video.',
+  },
+};
+
+/* ================= 설정 — 처음에는 나도보드 설정(말풍선·언어)을 따른다 ================= */
+const A = window.NadoAnimatic, E = window.NadoVideoEdit;
+let prefs = { tips: true, lang: 'ko', zoom: 40, quality: 1280, ids: false };
+try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch (e) { }
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadovideo-prefs') || '{}') }; } catch (e) { }
+if (!I18N[prefs.lang]) prefs.lang = 'ko';
+function savePrefs() { try { localStorage.setItem('nadovideo-prefs', JSON.stringify(prefs)); } catch (e) { } }
+function t(key, vars) {
+  let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  return s;
+}
+const $ = s => document.querySelector(s);
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props) { if (k === 'dataset') Object.assign(e.dataset, props[k]); else if (k in e && k !== 'list') e[k] = props[k]; else e.setAttribute(k, props[k]); } e.append(...kids.filter(k => k != null)); return e; };
+let toastTimer = 0;
+function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 3200); }
+const secTxt = x => t('sec', { s: (Math.round(x * 10) / 10).toFixed(1) });
+function applyI18n() {
+  document.documentElement.lang = prefs.lang;
+  for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll('[data-tip-key]')) { e.dataset.tip = t(e.dataset.tipKey); if (!e.textContent.trim() || e.tagName === 'SELECT' || e.tagName === 'INPUT') e.setAttribute('aria-label', e.dataset.tip.split('\n')[0]); }
+  titleUi();
+  if (work) { fillEpSel(); render(); }
+  menuUi(); playUi();
+}
+function titleUi() {
+  const tt = $('#w-title'); tt.replaceChildren();
+  if (work) tt.append(el('b', null, work.title || ''), ' · ', t('ep.label', { n: ep ? epNo() : '' }), dirty ? ' •' : '');
+  document.title = (work ? `${dirty ? '• ' : ''}${work.title} · ` : '') + t('app.name');
+}
+
+/* ================= 작품 열기 ================= */
+let work = null;   // { title, medium, files: Map(경로 → Blob), eps: [경로], dir: 폴더 핸들(쓸 수 있으면) }
+let ep = null;     // { path, ndc, ed, tl }
+let dirty = false, undoStack = [], redoStack = [], sel = null;
+const images = new Map(), videos = new Map(), buffers = new Map();
+function readText(b) {
+  if (b.text) return b.text();
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(b); });
+}
+const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac' };
+const extOf = p => (p.split('.').pop() || '').toLowerCase();
+const blobOf = p => { const f = work.files.get(p); return f && new Blob([f], { type: MIME[extOf(p)] || f.type || '' }); };
+
+async function openFiles(map, dir) {
+  const eps = A.listEpisodes([...map.keys()]);
+  if (!eps.length) { toast(t('msg.noNdc')); return false; }
+  let title = '', medium = 'webtoon';
+  const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
+  if (sp) { const m = A.frontMatter(await readText(map.get(sp))).meta; title = m.title || ''; medium = m.medium || medium; }
+  stop(); clearMedia();
+  work = { title, medium, files: map, eps, dir: dir || null };
+  $('#start').hidden = true; $('#app').hidden = false; $('#ep-sel').hidden = false;
+  await loadEp(eps[0]);
+  applyI18n();
+  return true;
+}
+function clearMedia() {
+  for (const im of images.values()) if (im._url) URL.revokeObjectURL(im._url);
+  for (const v of videos.values()) { v.pause(); URL.revokeObjectURL(v.src); v.remove(); }
+  images.clear(); videos.clear(); buffers.clear();
+}
+async function readDir(handle, pre, map) { // 쓸 수 있는 폴더(크롬): 하위 폴더까지 읽기
+  for await (const [name, h] of handle.entries()) {
+    if (name.startsWith('.') || name === 'node_modules') continue;
+    if (h.kind === 'directory') await readDir(h, pre + name + '/', map);
+    else map.set(pre + name, await h.getFile());
+  }
+  return map;
+}
+async function pickFolder() {
+  if (window.showDirectoryPicker) {
+    try { const dir = await showDirectoryPicker({ id: 'nado-work', mode: 'readwrite' }); return openFiles(await readDir(dir, '', new Map()), dir); }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  $('#folder-in').click();
+}
+function folderPick(files) {
+  const map = new Map();
+  for (const f of files) {
+    const rel = (f.webkitRelativePath || f.name).split('/');
+    if (rel.length > 1) rel.shift();
+    if (rel.some(s => s.startsWith('.'))) continue;
+    map.set(rel.join('/'), f);
+  }
+  return openFiles(map);
+}
+function epNum(p) { return (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1]; }
+function epNo() { return ep.ndc.meta.episode || epNum(ep.path); }
+function fillEpSel() {
+  const s = $('#ep-sel');
+  s.replaceChildren(...work.eps.map(p => el('option', { value: p, textContent: t('ep.label', { n: epNum(p) }) })));
+  if (ep) s.value = ep.path;
+}
+async function loadEp(path) {
+  if (dirty && ep && !(await askDiscard())) { fillEpSel(); return; }
+  stop();
+  const ndc = A.parseNdc(await readText(work.files.get(path)));
+  if (!work.title) work.title = ndc.meta.title || '';
+  const ef = E.findEditFile(path, [...work.files.keys()]);
+  const ed = ef ? E.parseEdit(await readText(work.files.get(ef))) : E.blankEdit();
+  if (!ed.meta.aspect) ed.meta.aspect = A.defaultAspect(work.medium);
+  ep = { path, ndc, ed, tl: null, editFile: ef };
+  dirty = false; undoStack = []; redoStack = []; sel = null; now = 0;
+  rebuild();
+  await Promise.all(ep.tl.clips.map(c => loadClip(c.clip)).concat(ep.tl.audio.map(a => loadAudio(a.path))));
+  rebuild(); setAspect(); render(); draw();
+  toast(t('msg.loaded', { n: epNo(), c: ep.tl.shown.length, sec: ep.tl.total.toFixed(1), edit: ef ? t('msg.loadedEdit') : '' }));
+}
+function askDiscard() { return Promise.resolve(window.confirm ? confirm(t('msg.unsaved')) : true); }
+function loadClip(clip) {
+  const p = clip.path;
+  if (!p || !work.files.has(p)) return Promise.resolve();
+  if (clip.kind === 'video') {
+    if (videos.has(p)) return Promise.resolve();
+    return new Promise(res => {
+      const v = document.createElement('video');
+      v.preload = 'auto'; v.playsInline = true; v.src = URL.createObjectURL(blobOf(p));
+      v.onloadedmetadata = () => res(); v.onerror = () => { videos.delete(p); res(); };
+      v.addEventListener('seeked', () => { if (!playing) draw(); });
+      videos.set(p, v); $('#vids').append(v); hookVideoAudio(v);
+      setTimeout(res, 4000);
+    });
+  }
+  if (images.has(p)) return Promise.resolve();
+  return new Promise(res => {
+    const im = new Image(); im._url = URL.createObjectURL(blobOf(p));
+    im.onload = () => res(); im.onerror = () => { images.delete(p); res(); };
+    images.set(p, im); im.src = im._url;
+    setTimeout(res, 3000);
+  });
+}
+async function loadAudio(p) {
+  if (buffers.has(p) || !work.files.has(p)) return;
+  buffers.set(p, null);
+  try { const ac = audioCtx(); if (!ac) return; const ab = await work.files.get(p).arrayBuffer(); buffers.set(p, await ac.decodeAudioData(ab)); } catch (e) { buffers.delete(p); }
+}
+function mediaDur() { const m = {}; for (const [p, v] of videos) if (isFinite(v.duration) && v.duration > 0) m[p] = v.duration; return m; }
+function rebuild() { ep.tl = E.buildEdit(ep.ndc, ep.ed, { paths: [...work.files.keys()], media: mediaDur() }); }
+
+/* ================= 편집 ================= */
+function snapshot() { return JSON.stringify(ep.ed); }
+function change(fn) {
+  undoStack.push(snapshot()); if (undoStack.length > 200) undoStack.shift(); redoStack = [];
+  fn(ep.ed); dirty = true; afterChange();
+}
+function afterChange() { rebuild(); for (const a of ep.tl.audio) loadAudio(a.path); if (now > ep.tl.total) now = Math.max(0, ep.tl.total - 0.001); render(); draw(); titleUi(); }
+function undo() { if (!ep || !undoStack.length) return; redoStack.push(snapshot()); ep.ed = JSON.parse(undoStack.pop()); dirty = true; afterChange(); }
+function redo() { if (!ep || !redoStack.length) return; undoStack.push(snapshot()); ep.ed = JSON.parse(redoStack.pop()); dirty = true; afterChange(); }
+function cutEdit(id, patch) {
+  change(ed => {
+    const c = Object.assign({}, ed.cuts[id], patch);
+    for (const k of Object.keys(c)) if (c[k] == null || c[k] === false || c[k] === 0 && k === 'in' || (k === 'tr' && E.sameTr(c.tr, E.defaultTr(ed)))) delete c[k];
+    if (Object.keys(c).length) ed.cuts[id] = c; else delete ed.cuts[id];
+  });
+}
+function selClip() { return sel && sel.type === 'clip' ? ep.tl.clips.find(c => c.id === sel.id) : null; }
+function fullOrder() { return (ep.ed.order || ep.tl.order).slice(); }
+function setOrder(order) { change(ed => { ed.order = order.join(' ') === ep.tl.ndcIds.join(' ') ? null : order; }); }
+function moveCut(d) {
+  const c = selClip(); if (!c) { toast(t('msg.nothing')); return; }
+  const o = fullOrder(), i = o.indexOf(c.id), j = i + d;
+  if (j < 0 || j >= o.length) return;
+  o.splice(i, 1); o.splice(j, 0, c.id); setOrder(o);
+}
+function dropCut(id, targetId, after) {
+  if (id === targetId) return;
+  const o = fullOrder(); o.splice(o.indexOf(id), 1);
+  o.splice(o.indexOf(targetId) + (after ? 1 : 0), 0, id); setOrder(o);
+}
+function toggleSkip() { const c = selClip(); if (!c) { toast(t('msg.nothing')); return; } cutEdit(c.id, { skip: !c.skip }); }
+function setLen(c, v) { v = Math.max(0.2, Math.round(v * 10) / 10); cutEdit(c.id, { len: Math.abs(v - c.natural) < 0.05 ? null : v }); }
+function allTrans(type) { change(ed => { if (type === 'cut') delete ed.meta.transition; else ed.meta.transition = type + ' 0.5'; for (const id of Object.keys(ed.cuts)) { delete ed.cuts[id].tr; if (!Object.keys(ed.cuts[id]).length) delete ed.cuts[id]; } }); }
+
+/* ================= 화면 그리기: 목록 · 타임라인 · 속성 ================= */
+function render() {
+  if (!ep) return;
+  renderTree(); renderTimeline(); renderProps(); menuUi();
+}
+function cutKind(c) { return t('kind.cut.' + c.clip.kind); }
+function renderTree() {
+  const box = $('#tree'); box.replaceChildren();
+  const byId = new Map(ep.tl.clips.map(c => [c.id, c]));
+  ep.ndc.scenes.forEach(sc => {
+    box.append(el('h3', null, sc.title));
+    for (const cut of sc.cuts) {
+      const c = byId.get(cut.id); if (!c) continue;
+      const icon = c.clip.kind === 'video' ? '🎬' : c.clip.kind === 'image' ? '🖼' : '📝';
+      const b = el('button', { className: (c.skip ? 'skip ' : '') + (sel && sel.type === 'clip' && sel.id === c.id ? 'on' : ''), dataset: { id: c.id } }, `${icon} #${c.id} ${(c.text.split('\n')[0] || '').slice(0, 30)}`);
+      b.dataset.tip = t('tip.tree', { id: c.id, kind: cutKind(c), text: c.text.split('\n')[0] || '' });
+      b.onclick = () => { selectClip(c.id, true); };
+      box.append(b);
+    }
+  });
+}
+let pps = 40;
+function renderTimeline() {
+  pps = prefs.zoom;
+  const total = Math.max(ep.tl.total, 1), W = Math.ceil(total * pps) + 120;
+  $('#tlin').style.width = W + 'px';
+  const ru = $('#ruler'); ru.replaceChildren();
+  const stepS = pps >= 60 ? 1 : pps >= 25 ? 2 : pps >= 12 ? 5 : 10;
+  for (let s = 0; s <= total + stepS; s += stepS) ru.append(el('span', { style: `left:${s * pps}px` }, fmt(s, true)));
+  const tv = $('#tr-v'), ts = $('#tr-s'), ta = $('#tr-a');
+  for (const tr of [tv, ts, ta]) tr.querySelectorAll('.blk').forEach(b => b.remove());
+  for (const c of ep.tl.shown) {
+    const on = sel && sel.type === 'clip' && sel.id === c.id;
+    const b = el('div', { className: `blk ${c.clip.kind}${c.auto ? ' auto' : ''}${on ? ' on' : ''}`, draggable: true, tabIndex: 0, role: 'button', dataset: { id: c.id }, style: `left:${c.start * pps}px;width:${Math.max(6, c.dur * pps)}px` },
+      `#${c.id}`, el('small', null, secTxt(c.dur)));
+    b.dataset.tip = t('tip.blk', { id: c.id, sec: c.dur.toFixed(1), auto: c.auto ? t('tip.blkAuto') : '', kind: cutKind(c), text: c.text.split('\n')[0] || '' });
+    if (c.tr.type !== 'cut') b.prepend(el('div', { className: 'tr', style: `width:${c.tr.dur * pps}px` }));
+    const g = el('div', { className: 'grip' }); g.dataset.tip = t('tip.grip'); b.append(g);
+    b.onclick = e => { if (!e.target.classList.contains('grip')) selectClip(c.id, true); };
+    b.onkeydown = e => { if (e.key === 'Enter') selectClip(c.id, true); };
+    b.ondragstart = e => { if (e.target.classList.contains('grip')) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; };
+    b.ondragover = e => { e.preventDefault(); const after = e.offsetX > b.offsetWidth / 2; b.classList.toggle('drop-after', after); b.classList.toggle('drop-before', !after); };
+    b.ondragleave = () => b.classList.remove('drop-after', 'drop-before');
+    b.ondrop = e => { e.preventDefault(); const after = b.classList.contains('drop-after'); b.classList.remove('drop-after', 'drop-before'); dropCut(e.dataTransfer.getData('text/plain'), c.id, after); };
+    g.onpointerdown = e => gripDrag(e, c, b);
+    tv.append(b);
+    for (const s of c.subs) {
+      const sb = el('div', { className: 'blk sub', style: `left:${s.start * pps}px;width:${Math.max(4, (s.end - s.start) * pps)}px` }, A.subText(s));
+      sb.dataset.tip = t('tip.subBlk', { text: A.subText(s) }); ts.append(sb);
+    }
+  }
+  ep.tl.audio.forEach((a, i) => {
+    const buf = buffers.get(a.path), d = buf ? buf.duration : 3, name = a.path.split('/').pop();
+    const on = sel && sel.type === 'audio' && sel.path === a.path && sel.start === a.start;
+    const b = el('div', { className: 'blk aud' + (on ? ' on' : ''), tabIndex: 0, role: 'button', style: `left:${a.start * pps}px;width:${Math.max(20, Math.min(d, Math.max(0, ep.tl.total - a.start) || d) * pps)}px;opacity:${a.auto ? .75 : 1}` }, (a.kind === 'music' ? '♪ ' : '🔈 ') + name);
+    b.dataset.tip = t('tip.aud', { kind: t('kind.' + a.kind), name });
+    b.onclick = () => { sel = { type: 'audio', path: a.path, start: a.start, auto: !!a.auto, i: a.auto ? -1 : i }; render(); };
+    ta.append(b);
+  });
+  headUi();
+}
+function gripDrag(e, c, b) {
+  e.preventDefault(); e.stopPropagation();
+  const x0 = e.clientX, w0 = c.dur; let v = w0;
+  const mv = ev => { v = Math.max(0.2, Math.round((w0 + (ev.clientX - x0) / pps) * 10) / 10); b.style.width = v * pps + 'px'; b.querySelector('small').textContent = secTxt(v); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (Math.abs(v - w0) >= 0.05) setLen(c, v); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}
+function selectClip(id, go) {
+  sel = { type: 'clip', id }; const c = selClip();
+  if (go && c && !c.skip) seek(c.start + 0.001);
+  render();
+}
+function headUi() { const h = $('#head'); if (h && ep) h.style.left = now * pps + 'px'; }
+function field(labelKey, tipKey, input, ...extra) {
+  input.dataset.tipKey = tipKey; input.dataset.tip = t(tipKey); input.setAttribute('aria-label', t(labelKey));
+  return el('div', { className: 'prow' }, el('label', null, t(labelKey)), input, ...extra);
+}
+function numIn(v, step, min, on) { const i = el('input', { type: 'number', step: String(step), min: String(min), value: String(Math.round(v * 100) / 100) }); i.onchange = () => { const x = parseFloat(i.value); if (isFinite(x)) on(x); }; return i; }
+function renderProps() {
+  const box = $('#props'); box.replaceChildren();
+  if (sel && sel.type === 'audio') return renderAudioProps(box);
+  const c = selClip();
+  if (!c) { box.append(el('p', { className: 'note' }, t('p.empty'))); return; }
+  box.append(el('h4', null, t('p.cut', { id: c.id }) + ' · ' + (c.sceneTitle || '')));
+  box.append(el('p', { className: 'note' }, t('p.from.' + c.clip.kind, { path: c.clip.path })));
+  const rl = el('button', { textContent: t('btn.resetLen'), dataset: { tipKey: 'tip.p.resetLen' } }); rl.dataset.tip = t('tip.p.resetLen');
+  rl.onclick = () => cutEdit(c.id, { len: null });
+  box.append(field('p.len', 'tip.p.len', numIn(c.skip ? c.skipDur : c.dur, 0.1, 0.2, v => setLen(c, v)), el('span', { className: 'note' }, t('p.natural', { sec: c.natural.toFixed(1) })), rl));
+  if (c.clip.kind === 'video') box.append(field('p.in', 'tip.p.in', numIn(c.in, 0.1, 0, v => cutEdit(c.id, { in: Math.max(0, v) || null }))));
+  const trSel = el('select', null, ...E.TRANS.map(k => el('option', { value: k, textContent: t('tr.' + k) }))); trSel.value = c.tr.type;
+  trSel.onchange = () => cutEdit(c.id, { tr: { type: trSel.value, dur: c.tr.dur || 0.5 } });
+  const trDur = numIn(c.tr.dur || 0.5, 0.1, 0.1, v => cutEdit(c.id, { tr: { type: c.tr.type === 'cut' ? 'dissolve' : c.tr.type, dur: Math.max(0.1, v) } }));
+  box.append(field('p.tr', 'tip.p.tr', trSel), field('p.trDur', 'tip.p.trDur', trDur));
+  if (c.tr.type === 'cut') trDur.disabled = true;
+  if (c.clip.kind === 'video') { const m = el('input', { type: 'checkbox', checked: c.mute }); m.onchange = () => cutEdit(c.id, { mute: m.checked }); box.append(field('p.mute', 'tip.p.mute', m)); }
+  const sk = el('input', { type: 'checkbox', checked: c.skip }); sk.onchange = () => cutEdit(c.id, { skip: sk.checked }); box.append(field('p.skip', 'tip.p.skip', sk));
+  if (c.voices.length) box.append(el('p', { className: 'note' }, t('p.voices', { list: c.voices.map(p => p.split('/').pop()).join(', ') })));
+}
+function renderAudioProps(box) {
+  const a = sel.auto ? ep.tl.audio.find(x => x.auto && x.path === sel.path) : ep.ed.audio[sel.i];
+  if (!a) { sel = null; return renderProps(); }
+  box.append(el('h4', null, t('p.audio', { kind: t('kind.' + a.kind), path: a.path })));
+  if (sel.auto) { box.append(el('p', { className: 'note' }, t('p.autoVoice'))); return; }
+  const i = sel.i;
+  box.append(field('p.vol', 'tip.p.vol', numIn(a.vol * 100, 5, 0, v => change(ed => { ed.audio[i].vol = Math.max(0, v) / 100; }))));
+  box.append(field('p.at', 'tip.p.at', numIn(a.at || 0, 0.1, 0, v => { change(ed => { ed.audio[i].at = Math.max(0, v); }); sel.start = Math.max(0, v); render(); })));
+  const del = el('button', { textContent: t('btn.delAudio') }); del.dataset.tipKey = 'tip.p.delAudio'; del.dataset.tip = t('tip.p.delAudio');
+  del.onclick = () => { change(ed => { ed.audio.splice(i, 1); }); sel = null; render(); };
+  box.append(el('div', { className: 'prow' }, del));
+}
+
+/* ================= 메뉴 ================= */
+function menuUi() {
+  const asp = ep ? ep.ed.meta.aspect : '16:9';
+  for (const b of document.querySelectorAll('[data-act=aspect]')) b.setAttribute('aria-checked', String(b.dataset.v === asp));
+  for (const b of document.querySelectorAll('[data-act=quality]')) b.setAttribute('aria-checked', String(+b.dataset.v === +prefs.quality));
+  $('[data-act=subs]').setAttribute('aria-checked', String(!ep || ep.ed.meta.subtitles !== 'off'));
+  $('[data-act=fit]').setAttribute('aria-checked', String(!!ep && ep.ed.meta.fit === 'cover'));
+  $('[data-act=ids]').setAttribute('aria-checked', String(!!prefs.ids));
+}
+function closeMenus() { for (const m of document.querySelectorAll('#menubar>.m')) { m.classList.remove('open'); m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
+for (const m of document.querySelectorAll('#menubar>.m')) {
+  const top = m.firstElementChild;
+  top.onclick = () => { const open = !m.classList.contains('open'); closeMenus(); if (open) { m.classList.add('open'); top.setAttribute('aria-expanded', 'true'); hideTip(); } };
+  top.onmouseenter = () => { if (document.querySelector('#menubar>.m.open') && !m.classList.contains('open')) top.click(); };
+}
+document.addEventListener('click', e => { if (!e.target.closest('#menubar')) closeMenus(); });
+const ACT = {
+  open: () => pickFolder(), save: () => saveEdit(), addMusic: () => addAudio('music'), addVoice: () => addAudio('voice'), prefs: () => openPrefs(),
+  undo, redo, moveL: () => moveCut(-1), moveR: () => moveCut(1), skip: toggleSkip,
+  resetCut: () => { const c = selClip(); if (!c) return toast(t('msg.nothing')); change(ed => { delete ed.cuts[c.id]; }); },
+  allCut: () => allTrans('cut'), allDissolve: () => allTrans('dissolve'), allFade: () => allTrans('fade'),
+  resetAll: () => change(ed => { ed.order = null; ed.cuts = {}; ed.audio = []; }),
+  aspect: b => { change(ed => { ed.meta.aspect = b.dataset.v; }); setAspect(); },
+  subs: () => change(ed => { if (ed.meta.subtitles === 'off') delete ed.meta.subtitles; else ed.meta.subtitles = 'off'; }),
+  fit: () => change(ed => { if (ed.meta.fit === 'cover') delete ed.meta.fit; else ed.meta.fit = 'cover'; }),
+  ids: () => { prefs.ids = !prefs.ids; savePrefs(); menuUi(); draw(); },
+  zoomIn: () => zoom(1.4), zoomOut: () => zoom(1 / 1.4),
+  expMp4: () => exportVideo('mp4'), expWebm: () => exportVideo('webm'), expSrt: () => exportSrt(),
+  quality: b => { prefs.quality = +b.dataset.v; savePrefs(); menuUi(); },
+  help: () => $('#help').showModal(),
+};
+const NEEDS_EP = new Set(['save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'fit', 'zoomIn', 'zoomOut', 'expMp4', 'expWebm', 'expSrt']);
+for (const b of document.querySelectorAll('.menu [data-act]')) b.onclick = () => { closeMenus(); const a = b.dataset.act; if (NEEDS_EP.has(a) && !ep) return; ACT[a](b); };
+function zoom(k) { prefs.zoom = Math.max(6, Math.min(240, prefs.zoom * k)); savePrefs(); renderTimeline(); }
+function openPrefs() { $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang; $('#prefs').showModal(); }
+
+/* ================= 저장 ================= */
+async function writeFile(rel, blob) { // 쓸 수 있는 폴더에 파일 쓰기 (하위 폴더 만들기)
+  const parts = rel.split('/'); let d = work.dir;
+  for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
+  const fh = await d.getFileHandle(parts[parts.length - 1], { create: true }), w = await fh.createWritable();
+  await w.write(blob); await w.close();
+}
+async function saveEdit() {
+  if (!ep) return;
+  const name = ep.editFile || E.editFileName(ep.path, prefs.lang);
+  ep.ed.meta.episode = ep.ed.meta.episode || epNo();
+  const text = E.writeEdit(ep.ed, prefs.lang, ep.tl.ndcIds), blob = new Blob([text], { type: 'text/markdown' });
+  if (work.dir) {
+    try { await writeFile(name, blob); work.files.set(name, blob); ep.editFile = name; dirty = false; titleUi(); toast(t('msg.saved', { name })); return; } catch (e) { }
+  }
+  download(blob, name.split('/').pop()); work.files.set(name, blob); ep.editFile = name; dirty = false; titleUi();
+  toast(t('msg.downloaded', { name: name.split('/').pop() }));
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let audioKind = 'music';
+function addAudio(kind) { audioKind = kind; $('#audio-in').click(); }
+async function addAudioFile(f) {
+  const path = 'assets/' + f.name;
+  work.files.set(path, f);
+  let copied = false;
+  if (work.dir) try { await writeFile(path, f); copied = true; } catch (e) { }
+  await loadAudio(path);
+  change(ed => { ed.audio.push({ kind: audioKind, path, at: audioKind === 'music' ? 0 : Math.round(now * 10) / 10, vol: audioKind === 'music' ? 0.5 : 1 }); });
+  toast(t(copied ? 'msg.audioCopied' : 'msg.audioMem', { name: f.name }));
+}
+
+/* ================= 미리보기 그리기 ================= */
+const cv = $('#cv'), ctx = cv.getContext ? cv.getContext('2d') : null;
+function setAspect(long) {
+  const s = E.frameSize(ep ? ep.ed.meta.aspect : '16:9', long || 1280);
+  if (cv.width !== s.w || cv.height !== s.h) { cv.width = s.w; cv.height = s.h; }
+  menuUi(); draw();
+}
+function wrapText(text, maxW) {
+  const out = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const ch of [...para]) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch.trimStart(); } else line += ch; }
+    out.push(line);
+  }
+  return out;
+}
+function drawClip(c, time, alpha) {
+  const W = cv.width, H = cv.height, U = Math.min(W, H) / 720, cover = ep.ed.meta.fit === 'cover';
+  const p = Math.min(1, Math.max(0, (time - c.start) / (c.dur || 1)));
+  ctx.globalAlpha = alpha;
+  const src = c.clip.kind === 'video' ? videos.get(c.clip.path) : images.get(c.clip.path);
+  const sw = src && (src.videoWidth || src.naturalWidth), sh = src && (src.videoHeight || src.naturalHeight);
+  if (src && sw) {
+    let s = 1, dx = 0;
+    if (c.clip.kind === 'image') { // 그림은 애니매틱처럼 카메라 움직임
+      if (c.move === 'in') s = 1 + 0.12 * p; else if (c.move === 'out') s = 1.12 - 0.12 * p;
+      else if (c.move === 'drift') s = 1 + 0.03 * p;
+      else if (c.move === 'right' || c.move === 'left') { s = 1.15; dx = (c.move === 'right' ? 1 : -1) * (p - 0.5) * 0.1 * W; }
+    }
+    const k = (cover ? Math.max(W / sw, H / sh) : Math.min(W / sw, H / sh)) * s, iw = sw * k, ih = sh * k;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(src, (W - iw) / 2 - dx, (H - ih) / 2, iw, ih);
+  } else {
+    ctx.fillStyle = '#1b1d21'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#9aa0a8'; ctx.font = `${22 * U}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(`${c.sceneTitle}  ·  ${t('msg.noImg')}`, W / 2, H * 0.14);
+    ctx.fillStyle = '#eceef1'; ctx.font = `${34 * U}px sans-serif`;
+    wrapText(c.text, W * 0.75).forEach((l, i) => ctx.fillText(l, W / 2, H * 0.3 + i * 48 * U));
+  }
+  ctx.globalAlpha = 1;
+}
+function drawSubs(c, time) {
+  const W = cv.width, H = cv.height, U = Math.min(W, H) / 720;
+  for (const s of c.subs) {
+    if (time < s.start || time >= s.end) continue;
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    if (s.kind === 'sfx') {
+      ctx.font = `900 ${64 * U}px sans-serif`; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 10 * U; ctx.strokeStyle = '#000'; ctx.strokeText(s.text, W / 2, H * 0.3); ctx.fillStyle = '#ffd34d'; ctx.fillText(s.text, W / 2, H * 0.3);
+      continue;
+    }
+    const narr = s.kind === 'narr';
+    ctx.font = `${s.kind === 'think' || s.kind === 'whisper' ? 'italic ' : ''}${s.kind === 'shout' ? '900 ' : '600 '}${(s.kind === 'shout' ? 44 : 36) * U}px sans-serif`;
+    const lines = wrapText(A.subText(s), W * 0.86), lh = 46 * U;
+    ctx.textBaseline = 'alphabetic';
+    let y = narr ? H * 0.1 + lh : H - 40 * U - (lines.length - 1) * lh;
+    if (narr) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W * 0.05, y - lh, W * 0.9, lines.length * lh + 18 * U); }
+    for (const l of lines) { ctx.lineWidth = 7 * U; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
+  }
+}
+function draw() {
+  if (!ctx || !ep) return;
+  const W = cv.width, H = cv.height, U = Math.min(W, H) / 720;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const b = E.blendAt(ep.tl, now); if (!b) return;
+  const c = b.clip;
+  drawClip(c, now, 1);
+  if (b.prev && b.mix > 0) drawClip(b.prev, b.prev.start + b.prev.dur, b.mix);
+  if (b.black > 0) { ctx.fillStyle = `rgba(0,0,0,${b.black})`; ctx.fillRect(0, 0, W, H); }
+  if (prefs.ids) { ctx.font = `bold ${22 * U}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(12 * U, 12 * U, ctx.measureText('#' + c.id).width + 20 * U, 34 * U); ctx.fillStyle = '#fff'; ctx.fillText('#' + c.id, 22 * U, 18 * U); }
+  if (ep.ed.meta.subtitles !== 'off') drawSubs(c, now);
+}
+
+/* ================= 재생 · 소리 ================= */
+let now = 0, playing = false, raf = 0, t0 = 0, rec = null, ac = null, master = null, recDest = null, sources = [];
+function audioCtx() {
+  if (ac) return ac;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  ac = new AC(); master = ac.createGain(); master.connect(ac.destination);
+  if (ac.createMediaStreamDestination) { recDest = ac.createMediaStreamDestination(); master.connect(recDest); }
+  for (const v of videos.values()) hookVideoAudio(v);
+  return ac;
+}
+function hookVideoAudio(v) { // 영상 속 소리도 녹화에 섞이게
+  if (!ac || v._gain) return;
+  try { const src = ac.createMediaElementSource(v); v._gain = ac.createGain(); src.connect(v._gain); v._gain.connect(master); } catch (e) { }
+}
+function fmt(x, short) { const m = Math.floor(x / 60), s = x % 60; return short ? m + ':' + String(Math.floor(s)).padStart(2, '0') : m + ':' + s.toFixed(1).padStart(4, '0'); }
+function playUi() {
+  $('#b-play').textContent = t(playing ? 'btn.pause' : 'btn.play');
+  if (ep) $('#clock').textContent = fmt(now) + ' / ' + fmt(ep.tl.total);
+  headUi();
+}
+function syncVideos() { // 지금 컷(과 디졸브의 앞 컷) 영상만 맞추고 나머지는 멈춤
+  const b = E.blendAt(ep.tl, now), act = new Set();
+  if (b) {
+    const c = b.clip;
+    if (c.clip.kind === 'video' && videos.has(c.clip.path)) {
+      const v = videos.get(c.clip.path), target = c.in + (now - c.start); act.add(v);
+      if (v._gain) v._gain.gain.value = c.mute ? 0 : 1;
+      if (playing) { if (Math.abs(v.currentTime - target) > 0.3) v.currentTime = target; if (v.paused && target < v.duration) v.play().catch(() => { }); }
+      else if (Math.abs(v.currentTime - target) > 0.04) v.currentTime = Math.min(target, (v.duration || 1e9) - 0.05);
+    }
+    if (b.prev && b.prev.clip.kind === 'video' && videos.has(b.prev.clip.path)) { const v = videos.get(b.prev.clip.path); if (!act.has(v)) { act.add(v); v.pause(); } }
+    // 다음 영상 컷을 미리 시작 위치에
+    const nx = ep.tl.shown[ep.tl.shown.indexOf(c) + 1];
+    if (nx && nx.clip.kind === 'video' && videos.has(nx.clip.path) && nx.start - now < 1) { const v = videos.get(nx.clip.path); if (!act.has(v)) { act.add(v); if (!v.paused) v.pause(); if (Math.abs(v.currentTime - nx.in) > 0.1) v.currentTime = nx.in; } }
+  }
+  for (const v of videos.values()) if (!act.has(v) && !v.paused) v.pause();
+}
+function startAudio() {
+  stopAudio(); const a = audioCtx(); if (!a) return;
+  if (a.state === 'suspended') a.resume();
+  for (const it of ep.tl.audio) {
+    const buf = buffers.get(it.path); if (!buf) continue;
+    const off = now - it.start; if (off >= buf.duration) continue;
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = it.vol; s.connect(g); g.connect(master);
+    s.start(a.currentTime + Math.max(0, -off), Math.max(0, off)); sources.push(s);
+  }
+}
+function stopAudio() { for (const s of sources) try { s.stop(); } catch (e) { } sources = []; }
+function frame(ts) {
+  now = (ts - t0) / 1000;
+  if (now >= ep.tl.total) { now = Math.max(0, ep.tl.total - 0.001); syncVideos(); draw(); stop(); finishRec(); return; }
+  syncVideos(); draw(); playUi(); if (rec) busyUi();
+  raf = requestAnimationFrame(frame);
+}
+function play() { if (!ep || playing || !ep.tl.total) return; if (now >= ep.tl.total - 0.01) now = 0; playing = true; audioCtx(); t0 = performance.now() - now * 1000; startAudio(); raf = requestAnimationFrame(frame); playUi(); }
+function stop() { playing = false; cancelAnimationFrame(raf); stopAudio(); for (const v of videos.values()) v.pause(); playUi(); }
+function seek(x) { if (!ep) return; const was = playing; if (was) stop(); now = Math.max(0, Math.min(Math.max(0, ep.tl.total - 0.001), x)); syncVideos(); draw(); playUi(); if (was) play(); }
+function step(d) { if (!ep || !ep.tl.shown.length) return; const c = E.clipAt(ep.tl, now), i = ep.tl.shown.indexOf(c) + d, n = ep.tl.shown[Math.max(0, Math.min(ep.tl.shown.length - 1, i))]; sel = { type: 'clip', id: n.id }; seek(n.start + 0.001); render(); }
+
+/* ================= 내보내기 ================= */
+function baseName() { return `${work.title || 'nado'}_${t('ep.label', { n: epNo() }).replace(/[\s.]/g, '')}`; }
+function exportSrt() { download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
+function exportVideo(want) {
+  if (rec) return;
+  if (!cv.captureStream || !window.MediaRecorder) { toast(t('msg.noRec')); return; }
+  const fmtPick = E.pickMime(want, m => MediaRecorder.isTypeSupported(m));
+  if (want === 'mp4' && fmtPick.ext !== 'mp4') toast(t('msg.webmInstead'));
+  stop(); setAspect(prefs.quality); audioCtx();
+  const stream = cv.captureStream(30);
+  if (recDest) for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
+  const chunks = [], name = baseName() + '.' + fmtPick.ext;
+  rec = new MediaRecorder(stream, fmtPick.mime ? { mimeType: fmtPick.mime, videoBitsPerSecond: prefs.quality > 1280 ? 12e6 : 6e6 } : {});
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    if (!rec._cancel) { download(new Blob(chunks, { type: fmtPick.mime.split(';')[0] || 'video/webm' }), name); toast(t('msg.exported', { name })); }
+    rec = null; $('#busy').hidden = true; setAspect();
+  };
+  $('#busy').hidden = false; busyUi();
+  now = 0; syncVideos(); rec.start(250); setTimeout(play, 300); // 첫 영상이 준비될 틈
+}
+function busyUi() { const p = ep.tl.total ? now / ep.tl.total : 0; $('#busy-msg').textContent = t('busy.export', { p: Math.round(p * 100) }); $('#busy-bar').value = p; }
+function finishRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
+
+/* ================= 말풍선 도움말 (data-tip) ================= */
+const tipEl = $('#tip');
+let tipTimer = 0, tipTarget = null;
+function showTip(target) {
+  if (!prefs.tips || !target.dataset.tip) return;
+  const [head, ...rest] = target.dataset.tip.split('\n');
+  tipEl.replaceChildren(el('b', null, head), rest.join('\n'));
+  tipEl.classList.add('show');
+  const r = target.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8), y = r.bottom + 8;
+  if (y + th > innerHeight - 8) y = r.top - th - 8;
+  tipEl.style.left = x + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { clearTimeout(tipTimer); tipTarget = null; tipEl.classList.remove('show'); }
+function queueTip(target) { if (target === tipTarget) return; hideTip(); tipTarget = target; tipTimer = setTimeout(() => showTip(target), 350); }
+document.addEventListener('mouseover', e => { const tg = e.target.closest && e.target.closest('[data-tip]'); if (tg) queueTip(tg); else hideTip(); });
+document.addEventListener('focusin', e => { const tg = e.target.closest && e.target.closest('[data-tip]'); if (tg) { hideTip(); tipTarget = tg; showTip(tg); } });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('mousedown', hideTip);
+
+/* ================= 연결 ================= */
+$('#b-open2').onclick = () => pickFolder();
+$('#folder-in').onchange = e => { if (e.target.files.length) folderPick([...e.target.files]); e.target.value = ''; };
+$('#audio-in').onchange = e => { const f = e.target.files[0]; if (f && ep) addAudioFile(f); e.target.value = ''; };
+$('#ep-sel').onchange = e => loadEp(e.target.value);
+$('#b-play').onclick = () => playing ? stop() : play();
+$('#b-home').onclick = () => seek(0);
+$('#b-prev').onclick = () => step(-1);
+$('#b-next').onclick = () => step(1);
+$('#ruler').onclick = e => { const r = $('#ruler').getBoundingClientRect(); seek((e.clientX - r.left) / pps); };
+$('#busy-stop').onclick = () => { if (rec) { rec._cancel = true; stop(); finishRec(); } };
+$('#prefs-close').onclick = () => $('#prefs').close();
+$('#help-close').onclick = () => $('#help').close();
+$('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); if (!prefs.tips) hideTip(); };
+$('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'Escape') { closeMenus(); return; }
+  if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); pickFolder(); return; }
+  if (e.key === 'F1') { e.preventDefault(); $('#help').showModal(); return; }
+  if (!ep || rec || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveEdit(); }
+  else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  else if (e.key === ' ') { e.preventDefault(); playing ? stop() : play(); }
+  else if (e.key === 'Home') seek(0);
+  else if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); moveCut(-1); }
+  else if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); moveCut(1); }
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'Delete') toggleSkip();
+  else if (e.key === '+' || e.key === '=') zoom(1.4);
+  else if (e.key === '-') zoom(1 / 1.4);
+});
+// 데스크톱판·시험에서 작품을 바로 여는 창구
+window.nadoVideo = { openFiles, loadEp, get state() { return { work, ep, now, playing, sel, dirty }; }, seek, play, stop, ACT };
+applyI18n();
+</script>
+</body>
+</html>

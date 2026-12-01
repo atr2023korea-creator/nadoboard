@@ -19,6 +19,7 @@ const themeLib = require('./lib/theme');
 const { createClaude } = require('./lib/claude');
 const refsLib = require('./lib/refs');
 const { googleLogin } = require('./lib/google');
+const printLib = require('./lib/print');
 const claude = createClaude();
 
 const ORIGIN = 'nado://app';
@@ -206,6 +207,8 @@ function registerIpc() {
   // Google 로그인: 기본 브라우저 + 루프백(lib/google.js). 결과 { code, verifier, redirectUri } (서버가 구글과 바꿈)
   ipcMain.handle('nado:google-login', wrap(() => googleLogin({ openExternal: u => shell.openExternal(u) })));
   ipcMain.handle('nado:app-menu', wrap(() => appMenuItems()));
+  // 인쇄·PDF로 저장: 보이지 않는 창에서 A4 PDF로 만들고 저장 위치를 묻는다 (저장한 파일 이름, 취소면 null)
+  ipcMain.handle('nado:print-pdf', wrap(req => printLib.printPdf(req, { BrowserWindow, dialog, parent: win, defaultDir: current?.dir })));
   ipcMain.on('nado:menu-run', (e, a) => { if (fromEditor(e)) runMenuAction(a); });
   ipcMain.on('nado:claude-cancel', e => { if (fromEditor(e)) claude.cancel(); });
   // 편집기가 테마를 바꾸면(시작할 때 한 번 + 설정에서) 창·메뉴·대화상자도 맞춘다

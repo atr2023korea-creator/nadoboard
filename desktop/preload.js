@@ -49,6 +49,8 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   refs: () => unwrap(inv('refs')),
   // 앱 메뉴 항목 (최근 작품·폴더 열기·보관함 폴더·되돌리기·확대·전체 화면·도움말 등): 편집기 글자 메뉴에 넣는다
   appMenu: () => unwrap(inv('app-menu')),
+  // 인쇄·PDF로 저장: { html, name, landscape, header } → 저장한 파일 이름 (취소면 null)
+  printPdf: req => unwrap(inv('print-pdf', req)),
   runMenu: action => ipcRenderer.send('nado:menu-run', String(action)),
   onMenu: cb => { ipcRenderer.removeAllListeners('nado:menu-changed'); ipcRenderer.on('nado:menu-changed', () => cb()); },
   // 메인이 "이 작품을 열어 줘"(최근 작품, 파일 두 번 누르기, 놓기) / "바깥에서 바뀌었어"라고 할 때

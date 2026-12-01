@@ -529,6 +529,16 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .dir-sec .chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .dir-sec .dev-cat{font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 2px;display:block}
 #paste-dlg{width:min(720px,96vw)}
+#print-dlg{width:96vw;height:92vh;max-width:none;max-height:none;display:none;flex-direction:column}
+#print-dlg[open]{display:flex}
+.print-wrap{flex:1;min-height:0;display:grid;grid-template-columns:260px 1fr;gap:14px}
+.print-side{overflow:auto;display:flex;flex-direction:column;gap:10px}
+.print-side fieldset{border:1px solid var(--soft);border-radius:8px;padding:8px 10px;margin:0;display:flex;flex-direction:column;gap:4px}
+.print-side legend{font-size:12px;color:var(--muted)}
+#print-eps{display:flex;flex-direction:column;gap:2px;max-height:30vh;overflow:auto}
+#print-frame{width:100%;height:100%;border:1px solid var(--soft);border-radius:8px;background:#fff}
+body.narrow .print-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+@media (pointer:coarse){#print-dlg button,.print-side label{min-height:44px;display:flex;align-items:center;gap:6px}}
 #paste-ta{width:100%;box-sizing:border-box;min-height:220px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:inherit;font-size:14px;line-height:1.6;background:var(--surface);color:var(--ink);resize:vertical;margin:8px 0}
 .dir-batch{white-space:normal}
 .dir-batch-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--soft)}
@@ -1262,6 +1272,7 @@ body.narrow header.bar .dd hr{display:none}
             <hr>
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
+            <button id="f-print" class="hm" role="menuitem" data-ic="🖨️" data-i18n="btn.print" data-tip-key="tip.print"></button>
             <hr>
             <button id="b-restore" class="hm" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
             <hr>
@@ -1406,6 +1417,17 @@ body.narrow header.bar .dd hr{display:none}
   <button id="cloud-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
 <dialog id="cam-dlg"><h3 data-i18n="cam.h"></h3><p class="syn-sub" id="cam-desc"></p><div id="cam-list" class="cam-list"></div>
   <button id="cam-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
+<dialog id="print-dlg" aria-labelledby="print-h"><h3 id="print-h" tabindex="-1" data-i18n="print.h"></h3>
+  <div class="print-wrap"><div class="print-side">
+    <fieldset><legend data-i18n="print.fmt"></legend>
+      <label data-tip-key="tip.print.drama"><input type="radio" name="print-fmt" value="drama"> <span data-i18n="print.fmt.drama"></span></label>
+      <label data-tip-key="tip.print.film"><input type="radio" name="print-fmt" value="film"> <span data-i18n="print.fmt.film"></span></label>
+      <label data-tip-key="tip.print.conti"><input type="radio" name="print-fmt" value="conti"> <span data-i18n="print.fmt.conti"></span></label>
+    </fieldset>
+    <label class="print-opt" data-tip-key="tip.print.intent"><input type="checkbox" id="print-intent"> <span data-i18n="print.intent"></span></label>
+    <fieldset><legend data-i18n="print.range"></legend><button id="print-all" type="button" class="small" data-i18n="print.all" data-tip-key="tip.print.all"></button><div id="print-eps"></div></fieldset>
+    <div class="syn-actions"><button id="print-go" type="button" class="primary" data-i18n="btn.printGo" data-tip-key="tip.printGo"></button><button id="print-pdf" type="button" data-i18n="btn.printPdf" data-tip-key="tip.printPdf"></button><button id="print-close" type="button" data-i18n="btn.close" data-tip-key="tip.printClose"></button></div>
+  </div><iframe id="print-frame"></iframe></div></dialog>
 <dialog id="paste-dlg" aria-labelledby="paste-h"><h3 id="paste-h" tabindex="-1" data-i18n="paste.h"></h3><p class="desc" data-i18n="paste.desc"></p><div class="syn-actions"><button id="paste-copy" type="button" data-i18n="btn.pasteCopy" data-tip-key="tip.pasteCopy"></button></div><textarea id="paste-ta" data-i18n-ph="paste.ph" data-tip-key="tip.pasteTa"></textarea><div class="syn-actions"><button id="paste-ok" type="button" class="primary" data-i18n="btn.pasteOk" data-tip-key="tip.pasteOk"></button><button id="paste-no" type="button" data-i18n="btn.cancel" data-tip-key="tip.pasteNo"></button></div></dialog>
 <dialog id="wv-dlg" aria-labelledby="wv-h"><h3 id="wv-h" tabindex="-1" data-i18n="wv.h"></h3><iframe id="wv-frame"></iframe></dialog>
 <dialog id="picker"><h3 id="picker-h" tabindex="-1" data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
@@ -2098,6 +2120,16 @@ const I18N = {
     'help.menu': '{m} 메뉴', 'help.prefs': '오른쪽 위 [⚙️ 설정]', 'help.dlg': '[{d}] 창', 'help.tab': '[{t}] 탭', 'help.top': '맨 위 오른쪽', 'help.rail': '왼쪽 목차', 'help.prev': '오른쪽 미리보기',
     'help.faq.forms': '문: 화가 지나며 캐릭터의 옷이 바뀌면? 답: [캐릭터 시트] 탭에서 그 캐릭터 아래 [변신 추가]로 모습을 더하고, "때"(예: 3~5화, 6화부터)와 바뀐 외모 글만 적는다. 옷만 바뀔 때는 시트를 새로 만들 필요가 없어 크레딧이 들지 않는다. 기본 시트로 얼굴을 맞추고 옷은 글대로 그린다. 한 컷만 다르게 하려면 대본에 민수(교복), 되돌릴 때는 민수(기본)으로 쓴다. 옷이 매번 똑같아야 할 때만 모습 시트를 만든다. (따로 [의상 추가] 버튼은 없다)',
     'help.faq.theme': '문: 화면 테마(밝게·어둡게)는? 답: 오른쪽 위 [⚙️ 설정] > [화면 테마]에서 밝게·어둡게·컴퓨터 설정 따라가기 중에 고른다. 바로 바뀌고 기억된다.',
+    'btn.print': '인쇄·PDF로 저장…', 'tip.print': '인쇄·PDF로 저장\n대본을 A4로 인쇄하거나 PDF로 저장해요. 드라마 대본·영화 시나리오·콘티 표 중에서 고르고, 이 화만 또는 여러 화를 한꺼번에 뽑아요. 늘 흰 종이에 검은 글씨예요.',
+    'print.h': '인쇄·PDF로 저장', 'print.fmt': '형식', 'print.fmt.drama': '드라마 대본', 'print.fmt.film': '영화 시나리오', 'print.fmt.conti': '콘티 표 (A4 가로)',
+    'tip.print.drama': '드라마 대본\n한국 방송 대본 꼴이에요. 씬 머리 S#1. 장소 (때), 지문, 왼쪽 인물 이름과 오른쪽 대사. 효과음은 (E), 나레이션은 (N), 속마음은 (V.O.)로 적어요.',
+    'tip.print.film': '영화 시나리오\n씬 머리 S#1. 실내/실외. 장소 - 때, 지문, 가운데 인물 이름과 그 아래 대사예요. 실내·실외는 장소 이름으로 짐작하고, 모르면 빼요.',
+    'tip.print.conti': '콘티 표 (A4 가로)\n지금 컷 표 그대로 컷·장면·연출 의도·대사·레퍼런스를 표로 뽑아요. 컷의 그림(채택한 결과나 콘티 그림)과 레퍼런스 그림도 넣어요.',
+    'print.intent': '연출 의도도 넣기', 'tip.print.intent': '연출 의도도 넣기\n켜면 연출 의도 칸을 지문 아래 괄호 줄로 넣어요. 배우·스태프용 대본이면 끄세요.',
+    'print.range': '범위', 'print.all': '모든 화 고르기 / 이 화만', 'tip.print.all': '모든 화 고르기 / 이 화만\n작품 폴더의 모든 화를 한꺼번에 고르거나, 다시 누르면 지금 화만 남겨요.', 'print.cur': '(지금 화)', 'tip.print.ep': '이 화 넣기\n켜 둔 화를 화 번호 순서로 이어서 뽑아요.',
+    'btn.printGo': '🖨️ 인쇄', 'tip.printGo': '인쇄\n미리보기 그대로 인쇄 창을 열어요.', 'btn.printPdf': '📄 PDF로 저장', 'tip.printPdf': 'PDF로 저장\nPDF 파일로 저장해요. 웹판에서는 인쇄 창의 대상에서 "PDF로 저장"을 고르세요.', 'tip.printClose': '닫기\n인쇄 창을 닫아요.',
+    'print.scene': '씬', 'print.sfx': '효과음', 'print.narr': '나레이션', 'print.by': '글', 'print.th.cut': '컷', 'print.th.scene': '장면', 'print.th.intent': '연출 의도', 'print.th.dialogue': '대사(효과음)', 'print.th.refs': '레퍼런스',
+    'print.saved': 'PDF로 저장했어요: {name}', 'print.fail': '인쇄하지 못했어요', 'print.pdfHint': '인쇄 창의 "대상"에서 "PDF로 저장"을 고르세요',
     'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요',
     'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
@@ -2611,6 +2643,16 @@ const I18N = {
     'help.menu': '{m} menu', 'help.prefs': 'top right [⚙️ Settings]', 'help.dlg': '[{d}] window', 'help.tab': '[{t}] tab', 'help.top': 'top right', 'help.rail': 'left outline', 'help.prev': 'right preview',
     'help.faq.forms': 'Q: A character\'s clothes change over episodes? A: In the [Character sheets] tab, add a look under that character with [Add form], and write only "when" (e.g. ep 3-5, from ep 6) and the changed look. Clothes-only changes need no new sheet, so no credits. The base sheet keeps the face and the clothes follow the text. For a single cut write Minsu(uniform) in the script, and Minsu(base) to go back. Make a form sheet only when the outfit must be identical every time. (There is no separate [Add outfit] button.)',
     'help.faq.theme': 'Q: Screen theme (light/dark)? A: Top right [⚙️ Settings] > [Screen theme]: light, dark or follow computer setting. It changes at once and is remembered.',
+    'btn.print': 'Print / Save as PDF…', 'tip.print': 'Print / Save as PDF\nPrint the script on A4 or save it as a PDF. Choose drama script, screenplay or conti table, for this episode or several at once. Always black text on white paper.',
+    'print.h': 'Print / Save as PDF', 'print.fmt': 'Format', 'print.fmt.drama': 'Drama script', 'print.fmt.film': 'Screenplay', 'print.fmt.conti': 'Conti table (A4 landscape)',
+    'tip.print.drama': 'Drama script\nKorean TV script style: scene heading S#1. Place (time), action, character name on the left and dialogue on the right. Sound effects (E), narration (N), inner voice (V.O.).',
+    'tip.print.film': 'Screenplay\nScene heading S#1. INT./EXT. PLACE - TIME, action, character name centered with dialogue below. INT./EXT. is guessed from the place name and left out if unknown.',
+    'tip.print.conti': 'Conti table (A4 landscape)\nPrints the cut table as is: cut, scene, intent, dialogue and references, with the cut picture (adopted result or sketch) and reference images.',
+    'print.intent': 'Include directing intent', 'tip.print.intent': 'Include directing intent\nWhen on, the intent field is printed as a line in parentheses under the action. Turn it off for cast and crew scripts.',
+    'print.range': 'Range', 'print.all': 'All episodes / this one only', 'tip.print.all': 'All episodes / this one only\nPicks every episode in the work folder at once; press again to keep only this episode.', 'print.cur': '(this episode)', 'tip.print.ep': 'Include this episode\nChecked episodes are printed one after another in episode order.',
+    'btn.printGo': '🖨️ Print', 'tip.printGo': 'Print\nOpens the print window with the preview as is.', 'btn.printPdf': '📄 Save as PDF', 'tip.printPdf': 'Save as PDF\nSaves a PDF file. On the web, choose "Save as PDF" as the destination in the print window.', 'tip.printClose': 'Close\nCloses the print window.',
+    'print.scene': 'Scene', 'print.sfx': 'SFX', 'print.narr': 'NARRATOR', 'print.by': 'Written by', 'print.th.cut': 'Cut', 'print.th.scene': 'Scene', 'print.th.intent': 'Intent', 'print.th.dialogue': 'Dialogue (SFX)', 'print.th.refs': 'References',
+    'print.saved': 'Saved as PDF: {name}', 'print.fail': 'Could not print', 'print.pdfHint': 'Choose "Save as PDF" as the destination in the print window',
     'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment',
     'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
@@ -7497,6 +7539,185 @@ const wide = () => innerWidth > 1000;
 setPane('rail', wide() && prefs.rail !== false, false); setPane('prev', wide() && prefs.prev !== false, false);
 $('#v-rail').onclick = () => setPane('rail', !paneOn('rail'));
 $('#v-prev').onclick = () => setPane('prev', !paneOn('prev'));
+/* ================= 인쇄·PDF로 저장 (파일 → 인쇄·PDF로 저장…) =================
+  같은 .ndc 를 모양만 바꿔 A4로: 드라마 대본 · 영화 시나리오 · 콘티 표(A4 가로, 그림 포함). 늘 흰 종이에 검은 글씨.
+  옮기는 규칙(NDC-SPEC '인쇄'): 씬 머리 = S#번호. 씬 이름, 장면 칸 = 지문, 연출 의도 = 지문 아래 괄호 줄(끌 수 있음),
+  대사 = 이름·대사 (효과음 → (E), 나레이션 → (N), 속마음 → (V.O.), 화면 밖 → (O.S.), 전화 → (F)) */
+const PRINT_KINDS = [['vo', /속마음|생각|독백|thought|inner/i], ['os', /화면\s*밖|off/i], ['f', /전화|phone/i], ['shout', /외침|고함|shout|yell/i], ['whisper', /속삭임|whisper/i]];
+const PK_MARK = { vo: 'V.O.', os: 'O.S.', f: 'F' };
+// 대사 한 줄 → { type: 'say'|'sfx'|'narr', who, mark, paren, text }
+function printLine(line) {
+  const m = /^\s*([^:：]{1,30}?)\s*[:：]\s*(.*)$/.exec(line);
+  if (!m) return { type: 'narr', text: line.trim() };
+  const [, head, text] = m;
+  if (/^(효과음|sfx|sound)$/i.test(head)) return { type: 'sfx', text };
+  if (/^(나레이션|내레이션|narration|narrator)$/i.test(head)) return { type: 'narr', text };
+  const k = /^(.*?)\s*[(（]\s*([^)）]*)\s*[)）]$/.exec(head), who = (k ? k[1] : head).trim();
+  const tags = k ? k[2].split(/\s*[,，]\s*/) : [];
+  let mark = '', paren = '';
+  for (const tg of tags) { const kind = PRINT_KINDS.find(([, re]) => re.test(tg))?.[0]; if (PK_MARK[kind]) mark = PK_MARK[kind]; else if (kind) paren = tg; } // 그 밖(변신 모습 이름)은 인쇄하지 않는다
+  return { type: 'say', who, mark, paren, text };
+}
+const hx = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const paras = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+// 영화 씬 머리: '교실 (낮)' → '실내. 교실 - 낮' (장소 말로 실내·실외를 짐작, 모르면 뺌)
+const INT_RE = /방|룸|교실|집|안|실내|사무실|병원|카페|식당|복도|거실|부엌|차 안|교무실|강당|화장실|room|class|house|office|hospital|cafe|inside|hall|kitchen/i;
+const EXT_RE = /옥상|거리|길|공원|운동장|밖|실외|마당|바다|산|숲|역|골목|정문|다리|street|road|park|outside|roof|yard|beach|forest|alley/i;
+// 씬 이름 → 장소·때: '교실 (낮)' 또는 규격 꼴 '원룸 · 새벽 2시'(마지막 조각이 때)
+function placeTime(h) {
+  const m = /^(.*?)\s*[(（]\s*([^)）]+)\s*[)）]\s*$/.exec(h || '');
+  if (m) return { place: m[1].trim(), time: m[2].trim() };
+  const p = String(h || '').split(/\s+[·•]\s+/).map(x => x.trim()).filter(Boolean);
+  return p.length > 1 ? { place: p.slice(0, -1).join(' · '), time: p[p.length - 1] } : { place: String(h || '').trim(), time: '' };
+}
+const dramaHead = h => { const { place, time } = placeTime(h); return place + (time ? ` (${time})` : ''); };
+function filmHead(h, en) {
+  const { place, time } = placeTime(h);
+  const io = /^(실내|실외|int|ext)\b/i.test(place) ? '' : INT_RE.test(place) ? (en ? 'INT.' : '실내.') : EXT_RE.test(place) ? (en ? 'EXT.' : '실외.') : '';
+  return [io, place].filter(Boolean).join(' ') + (time ? ` - ${time}` : '');
+}
+const PRINT_CSS = `*{box-sizing:border-box}html,body{background:#fff;color:#000;margin:0}
+body{font:11pt/1.7 "Batang","바탕","Noto Serif KR","AppleMyungjo",serif}
+.cover{height:240mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page}
+body.land .cover{height:150mm}.cover h1{font-size:30pt;margin:0 0 10mm}.cover .eps{font-size:16pt}.cover .by{margin-top:30mm;font-size:13pt}
+.ep{break-before:page}.ep:first-of-type{break-before:auto}.ep-h{font-size:14pt;text-align:center;margin:0 0 8mm}
+.sc{margin-bottom:7mm}.sh{font-weight:700;margin:0 0 3mm}
+.act{margin:0 0 2mm}.dir{margin:0 0 2mm;color:#333;font-size:10pt}
+.dl{display:grid;grid-template-columns:7.5em 1fr;gap:0 1em;margin:0 0 1.5mm;break-inside:avoid}.dl .who{font-weight:700}
+.film .sh{text-transform:uppercase}
+.film .dl{display:block;margin:0 0 3mm}.film .who{display:block;margin-left:40%;font-weight:700}.film .par{display:block;margin-left:32%;font-size:10pt}.film .txt{display:block;margin:0 20% 0 22%}
+.film .sfx{margin:0 0 2mm}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font:9pt/1.5 "Malgun Gothic","맑은 고딕",sans-serif}
+th,td{border:1px solid #000;padding:4px 5px;vertical-align:top;word-break:break-word}thead{display:table-header-group}tr{break-inside:avoid}
+th{background:#eee}td.cut{text-align:center}td img{max-width:100%;max-height:52mm;display:block;margin:2px auto}
+.sc-row td{background:#f3f3f3;font-weight:700}.pre{white-space:pre-line}
+@media screen{body{padding:12mm;max-width:210mm;margin:0 auto}body.land{max-width:297mm}.cover{height:auto;min-height:150mm;border-bottom:1px dashed #999;margin-bottom:10mm}.ep{border-top:1px dashed #999;padding-top:8mm;margin-top:8mm}}`;
+// 문서 하나: eps = [{ doc, label }], fmt = 'drama'|'film'|'conti', opt = { intent, title, author, imgs: Map(img→url) }
+function printHtml(eps, fmt, opt = {}) {
+  const en = prefs.lang === 'en', T = k => t('print.' + k), land = fmt === 'conti';
+  const title = opt.title || W().untitled, range = eps.map(e => e.label).join(', ');
+  const head = `${title} · ${eps.length > 1 ? eps[0].label + ' ~ ' + eps[eps.length - 1].label : eps[0]?.label || ''}`;
+  const page = `@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:18mm 16mm 16mm;@top-left{content:"${head.replace(/"/g, "'")}";font-size:8pt;color:#555}@bottom-center{content:counter(page) " / " counter(pages);font-size:8pt}}@page:first{@top-left{content:none}@bottom-center{content:none}}`;
+  const img = i => { const u = i && opt.imgs?.get(i); return u ? `<img src="${hx(u)}" alt="">` : ''; };
+  const body = eps.map(({ doc: d, label }) => {
+    let n = 0;
+    if (fmt === 'conti') {
+      const rows = d.scenes.map((s, si) => `<tr class="sc-row"><td colspan="5">S#${si + 1}. ${hx(s.heading || T('scene') + ' ' + (si + 1))}</td></tr>` + s.cuts.map((c, ci) => {
+        const pic = c.results?.length ? (c.results.find(r => /채택|adopted|chosen|final/i.test(r.role || '')) || c.results[c.results.length - 1]).img : c.sketch;
+        const refs = (c.refs || []).map(r => r.kind === 'image' ? img(r.img) + (r.role ? `<div>${hx(r.role)}</div>` : '') : `<div>${hx(r.role ? r.role + ': ' : '')}${hx(r.note || r.href)}</div>`).join('');
+        return `<tr><td class="cut">#${cutId(si, ci)}${img(pic)}</td><td class="pre">${hx(c.scene)}</td><td class="pre">${hx(c.intent)}</td><td class="pre">${hx(c.dialogue)}</td><td>${refs}</td></tr>`;
+      }).join('')).join('');
+      return `<section class="ep"><h2 class="ep-h">${hx(label)}</h2><table><colgroup><col style="width:16%"><col><col><col><col style="width:17%"></colgroup><thead><tr>${['cut', 'scene', 'intent', 'dialogue', 'refs'].map(k => `<th>${hx(T('th.' + k))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></section>`;
+    }
+    const scs = d.scenes.map((s, si) => {
+      const h = s.heading || T('scene') + ' ' + (si + 1);
+      const out = [`<p class="sh">S#${si + 1}. ${hx(fmt === 'film' ? filmHead(h, en) : dramaHead(h))}</p>`];
+      for (const c of s.cuts) {
+        for (const p of paras(c.scene)) out.push(`<p class="act">${hx(p)}</p>`);
+        if (opt.intent !== false) for (const p of paras(c.intent)) out.push(`<p class="dir">(${hx(p)})</p>`);
+        for (const l of paras(c.dialogue)) {
+          const x = printLine(l);
+          if (fmt === 'film') {
+            if (x.type === 'sfx') { out.push(`<p class="sfx">${hx(T('sfx'))}: ${hx(x.text)}</p>`); continue; }
+            const who = x.type === 'narr' ? `${T('narr')} (V.O.)` : `${x.who}${x.mark ? ` (${x.mark})` : ''}`;
+            out.push(`<div class="dl"><span class="who">${hx(who)}</span>${x.paren ? `<span class="par">(${hx(x.paren)})</span>` : ''}<span class="txt">${hx(x.text)}</span></div>`);
+          } else {
+            const who = x.type === 'sfx' ? '(E)' : x.type === 'narr' ? '(N)' : `${x.who}${x.mark ? ` (${x.mark})` : ''}`;
+            out.push(`<div class="dl"><span class="who">${hx(who)}</span><span class="txt">${x.paren ? `(${hx(x.paren)}) ` : ''}${hx(x.text)}</span></div>`);
+          }
+        }
+      }
+      return `<div class="sc">${out.join('')}</div>`;
+    }).join('');
+    return `<section class="ep"><h2 class="ep-h">${hx(label)}</h2>${scs}</section>`;
+  }).join('');
+  const cover = `<div class="cover"><h1>${hx(title)}</h1><div class="eps">${hx(range)}</div>${opt.author ? `<div class="by">${hx(T('by'))} ${hx(opt.author)}</div>` : ''}<div class="eps" style="margin-top:6mm;font-size:11pt">${hx(T('fmt.' + fmt))}</div></div>`;
+  return `<!doctype html><html lang="${en ? 'en' : 'ko'}"><head><meta charset="utf-8"><title>${hx(head)}</title><style>${page}${PRINT_CSS}</style></head><body class="${fmt}${land ? ' land' : ''}">${cover}${body}</body></html>`;
+}
+// 인쇄할 화들: 지금 화는 편집 중인 글(저장 안 한 것 포함), 다른 화는 폴더에서
+function printEpList() {
+  const names = dir ? [...folderFiles] : [];
+  if (!names.includes(fileName)) names.unshift(fileName || '');
+  return names;
+}
+function epLabelOf(d) {
+  const no = d.episode || '1', me = masterEpisode(no);
+  return `${W().ep(no)}${me?.title ? ' · ' + me.title : ''}`;
+}
+async function printDocs(names) {
+  const out = [];
+  for (const n of names) {
+    if (n === (fileName || '')) { out.push({ doc, label: epLabelOf(doc), cur: true }); continue; }
+    try { const d = parseNdc(await (await getFile(dir, n)).text()); out.push({ doc: d, label: epLabelOf(d) }); } catch { }
+  }
+  return out;
+}
+// (다른 창·다른 판의 Blob 도 되게 arrayBuffer 로 읽는다)
+async function toDataUrl(b) {
+  try { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return `data:${b.type || 'application/octet-stream'};base64,${btoa(s)}`; } catch { return ''; }
+}
+// 콘티 표의 그림을 data: 주소로 (PDF 창·인쇄 창이 따로 읽을 수 있게)
+async function printImages(eps) {
+  const map = new Map(), want = [];
+  for (const { doc: d } of eps) for (const s of d.scenes) for (const c of s.cuts) {
+    const pic = c.results?.length ? (c.results.find(r => /채택|adopted|chosen|final/i.test(r.role || '')) || c.results[c.results.length - 1]).img : c.sketch;
+    if (pic) want.push(pic); for (const r of c.refs || []) if (r.kind === 'image') want.push(r.img);
+  }
+  for (const i of want) {
+    if (!i || map.has(i)) continue;
+    if (/^https?:/i.test(i.path || '')) { map.set(i, i.path); continue; }
+    let b = i.file || i.blob || null;
+    if (!b && dir && i.path) { try { b = await getFile(dir, decodeURI(i.path)); } catch { } }
+    if (b) map.set(i, await toDataUrl(b));
+  }
+  return map;
+}
+let printCur = { fmt: 'drama', intent: true, names: [], html: '' };
+async function openPrint() {
+  const dlg = $('#print-dlg');
+  const names = printEpList(), master = (() => { try { return NadoMaster.episodes(masterModel()); } catch { return []; } })();
+  printCur.names = [fileName || ''];
+  const list = $('#print-eps');
+  list.replaceChildren(...names.map(n => {
+    const cb = el('input', { type: 'checkbox', value: n, 'data-tip': t('tip.print.ep') }); cb.checked = n === (fileName || '');
+    cb.addEventListener('change', () => { printCur.names = [...list.querySelectorAll('input:checked')].map(x => x.value); renderPrint(); });
+    const me = master.find(e => e.file && e.file === n);
+    return el('label', { class: 'print-ep', 'data-tip': t('tip.print.ep') }, cb, ' ', n === (fileName || '') ? epLabelOf(doc) + ' ' + t('print.cur') : me ? `${W().ep(me.order)}${me.title ? ' · ' + me.title : ''}` : n.replace(FILE_RE, ''));
+  }));
+  $('#print-all').hidden = names.length < 2;
+  for (const r of document.querySelectorAll('input[name="print-fmt"]')) r.checked = r.value === printCur.fmt;
+  $('#print-intent').checked = printCur.intent;
+  if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+  try { $('#print-h').focus(); } catch { } hideTip();
+  await renderPrint();
+}
+async function renderPrint() {
+  const names = printCur.names.length ? printCur.names : [fileName || ''];
+  const eps = (await printDocs(names)).sort((a, b) => (parseFloat(a.doc.episode) || 0) - (parseFloat(b.doc.episode) || 0));
+  const imgs = printCur.fmt === 'conti' ? await printImages(eps) : null;
+  printCur.html = printHtml(eps, printCur.fmt, { intent: printCur.intent, title: doc.title || setting.title, author: doc.author, imgs });
+  printCur.title = `${doc.title || W().untitled}_${eps.map(e => W().epFile(e.doc.episode || 1)).join('-')}`;
+  $('#print-frame').srcdoc = printCur.html;
+  $('#print-intent').disabled = printCur.fmt === 'conti';
+}
+async function doPrint(pdf) {
+  if (pdf && window.nadoDesktop?.printPdf) {
+    try { const saved = await window.nadoDesktop.printPdf({ html: printCur.html, name: safeFile(printCur.title), landscape: printCur.fmt === 'conti', header: printCur.title.replace(/_/g, ' · ') }); if (saved) toast(t('print.saved', { name: saved })); }
+    catch (e) { showProblem(t('print.fail'), { why: e?.message || String(e) }); }
+    return;
+  }
+  if (window.nadoTablet?.print) { try { await window.nadoTablet.print(printCur.html, safeFile(printCur.title)); } catch (e) { showProblem(t('print.fail'), { why: e?.message || String(e) }); } return; }
+  // 웹판: 브라우저 인쇄 창 (PDF는 인쇄 창의 대상에서 'PDF로 저장')
+  if (pdf) toast(t('print.pdfHint'));
+  try { const fw = $('#print-frame').contentWindow; fw.focus(); fw.print(); } catch (e) { showProblem(t('print.fail'), { why: e?.message || String(e) }); }
+}
+$('#f-print').onclick = openPrint;
+for (const r of document.querySelectorAll('input[name="print-fmt"]')) r.addEventListener('change', () => { if (r.checked) { printCur.fmt = r.value; renderPrint(); } });
+$('#print-intent').addEventListener('change', e => { printCur.intent = e.target.checked; renderPrint(); });
+$('#print-all').onclick = () => { const cbs = [...$('#print-eps').querySelectorAll('input')], on = !cbs.every(x => x.checked); cbs.forEach(x => { x.checked = on || x.value === (fileName || ''); }); printCur.names = cbs.filter(x => x.checked).map(x => x.value); renderPrint(); };
+$('#print-go').onclick = () => doPrint(false);
+$('#print-pdf').onclick = () => doPrint(true);
+$('#print-close').onclick = () => $('#print-dlg').close();
 /* ================= 웹툰뷰어로 보기: viewer.html 을 창 안에 띄우고 지금 연 작품을 넘긴다 ================= */
 // 폴더가 있으면 폴더째(그림·다른 화 포함), 저장 안 한 이 화는 지금 글로. 폴더가 없으면 이 화와 불러온 그림만
 let wvOrig = null;

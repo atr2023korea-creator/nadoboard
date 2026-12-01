@@ -160,6 +160,8 @@ if (!I18N[prefs.lang]) prefs.lang = 'ko';
 const T = k => I18N[prefs.lang][k] ?? I18N.ko[k];
 document.documentElement.lang = prefs.lang;
 if (prefs.theme === 'light' || prefs.theme === 'dark') document.documentElement.setAttribute('data-theme', prefs.theme);
+else if (prefs.theme === 'forest') document.documentElement.setAttribute('data-theme', 'dark'); // 편집기의 다른 테마: 적녹은 어둡게, 계절 테마는 밝게
+else if (['spring', 'summer', 'autumn', 'winter'].includes(prefs.theme)) document.documentElement.setAttribute('data-theme', 'light');
 document.querySelectorAll('[data-k]').forEach(e => {
   const [label, tip] = T(e.dataset.k);
   (e.querySelector('span') || e).textContent = label;

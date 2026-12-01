@@ -5522,12 +5522,12 @@ async function renderCloudWindow(fetchInfo) {
     }, 'small')))) : null;
   // 내 기기
   const devs = el('div', { id: 'cloudw-devs' });
-  body.replaceChildren(
+  body.replaceChildren(...[
     el('label', { class: 'cloudw-on', 'data-tip': t('tip.cloudOn') }, onBox, ' ' + t('cloud.on')),
     sec(t('cloudw.curH'), cur),
     sec(t('cloudw.worksH'), ...list),
     hist, tr,
-    sec(t('cloudw.devH'), el('div', { class: 'syn-actions' }, btn(t('btn.cloudDevs'), t('tip.cloudDevs'), () => cloudDevices(devs), 'small')), devs));
+    sec(t('cloudw.devH'), el('div', { class: 'syn-actions' }, btn(t('btn.cloudDevs'), t('tip.cloudDevs'), () => cloudDevices(devs), 'small')), devs)].filter(Boolean));
 }
 async function cloudHistory(w) {
   try { const { items = [] } = await cloudClient().history(w.id); cloudwHist = { w, items }; }

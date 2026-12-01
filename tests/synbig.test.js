@@ -24,7 +24,7 @@ setTimeout(() => {
   key('Escape');
   ok(!$('#m-file').classList.contains('open'), 'Esc → 닫힘');
   // 2. 탭
-  ok($$('.tabs [role=tab]').map(b => b.textContent).join() === '콘티 표,시놉시스,작품 설정,캐릭터 시트,파일 내용 보기' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: 콘티 표·시놉시스·작품 설정·캐릭터 시트·파일 내용 보기 (말풍선)');
+  ok($$('.tabs [role=tab]').map(b => b.textContent).join() === '콘티 표,연출 설정,시놉시스,작품 설정,캐릭터 시트,파일 내용 보기' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: 콘티 표·연출 설정·시놉시스·작품 설정·캐릭터 시트·파일 내용 보기 (말풍선)');
   ok(!$('#pane-conti').hidden && $('#pane-syn').hidden && $('#setting').hidden && $('#tab-conti').classList.contains('on'), '처음엔 콘티 표');
   $('#b-syn').click();
   ok(!$('#pane-syn').hidden && $('#syn-dlg').open && $('#pane-syn #syn-dlg') && $('#tab-syn').classList.contains('on') && $('#syn-dlg h3').textContent === '작품 설정 한번에 넣기', '[작품 설정 한번에 넣기] → 시놉시스 탭 안에 그대로 펼침');
@@ -32,8 +32,8 @@ setTimeout(() => {
   ok(!$('#setting').hidden && $('#setting').classList.contains('no-chars') && !$('#syn-dlg').open && $('#b-setting').classList.contains('on'), '작품 설정 탭 (캐릭터 칸은 캐릭터 시트 탭으로)');
   $('#tab-chars').click();
   ok(!$('#setting').hidden && $('#setting').classList.contains('only-chars') && $('#setting .chars-block #b-sheet').previousElementSibling === $('#b-addchar'), '캐릭터 시트 탭: 캐릭터 카드와 [캐릭터 시트 넣기]');
-  key('5', { altKey: true });
-  ok(!$('#textview').hidden && !$('#pane-text').hidden && $('#tab-text').classList.contains('on'), 'Alt+5 → 파일 내용 보기 탭');
+  key('6', { altKey: true });
+  ok(!$('#textview').hidden && !$('#pane-text').hidden && $('#tab-text').classList.contains('on'), 'Alt+6 → 파일 내용 보기 탭');
   $('#b-tv-close').click();
   ok(!$('#pane-conti').hidden && $('#textview').hidden, '[닫기] → 콘티 표로');
   // 3. 목차 나무 · 미리보기 · 칸 너비

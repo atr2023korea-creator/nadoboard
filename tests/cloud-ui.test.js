@@ -65,7 +65,7 @@ function memDir(name, files) {
   run('clearTimeout(cloud.timer)');
   await run('cloudSync(true)'); await wait();
   ok(calls.some(c => c[0] === 'createWork' && c[1] === '나도' && c[2] === 'all') && calls.some(c => c[0] === 'sync' && c[1] === 'w1' && c[2] === '나도_1화.ndc,작품설정.md'), '처음 맞추기: 클라우드 작품을 만들고(이름·등급) 폴더를 맞춤');
-  ok(run(`cloudScope(cloudStore()).works['b:나도']`) === 'w1' && Object.keys(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).acct || {}).length === 1 && !$('#cloud-st').hidden && $('#cloud-st .cloud-ic').textContent === '☁✓' && $('#cloud-st').dataset.tip.startsWith('클라우드 · ☁✓ 맞춰짐\n') && $('#cloud-st').textContent.endsWith('클라우드'), '폴더 ↔ 클라우드 작품 연결 기억, 상태 ☁✓ (말풍선)');
+  ok(run(`cloudScope(cloudStore()).works['b:나도']`) === 'w1' && Object.keys(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).acct || {}).length === 1 && !$('#cloud-st').hidden && $('#cloud-st .cloud-ic').textContent === '☁✓' && $('#cloud-st').dataset.tip.startsWith('클라우드 · ☁✓ 동기화됨\n') && $('#cloud-st').textContent.endsWith('클라우드'), '폴더 ↔ 클라우드 작품 연결 기억, 상태 ☁✓ (말풍선)');
   // 5. 충돌: 둘 다 남김 → 알림과 [두 판 비교], 지운 파일 살림 알림
   files['나도_1화 (충돌 태블릿).ndc'] = NDC(1).replace('1화 장면', '태블릿에서 고친 장면');
   w.__next = () => ({ rev: 2, pushed: 1, pulled: 1, removed: 0, conflicts: [{ path: '나도_1화.ndc', savedAs: '나도_1화 (충돌 태블릿).ndc' }, { path: '작품설정.md', kept: 'server' }], waiting: [] });
@@ -76,7 +76,7 @@ function memDir(name, files) {
   // 6. 오류 안내
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'no_space' }); };
   await run('cloudSync(true)'); await wait();
-  ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 맞추지 못했어요' && $('#prob-why').textContent.startsWith('클라우드 용량이 모자라요') && !$('#prob-retry').hidden && $('#cloud-st .cloud-ic').textContent === '☁✕', '[지금 맞추기] 오류는 가운데 큰 창 (무엇·왜·[다시 하기]), 상태 ☁✕');
+  ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 동기화하지 못했어요' && $('#prob-why').textContent.startsWith('클라우드 용량이 모자라요') && !$('#prob-retry').hidden && $('#cloud-st .cloud-ic').textContent === '☁✕', '[지금 동기화] 오류는 가운데 큰 창 (무엇·왜·[다시 하기]), 상태 ☁✕');
   $('#prob-close').click();
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'other_work' }); };
   await run('cloudSync(false)'); await wait();

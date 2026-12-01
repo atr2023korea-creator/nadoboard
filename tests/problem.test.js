@@ -72,6 +72,14 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; this.disp
   $('#nado-pass-code').value = 'NADO-AAAA-BBBB-CCCC'; await run('nadoPassRedeem()');
   ok(D.open && $('#prob-h').textContent === '이용권 코드를 넣지 못했어요' && $('#prob-why').textContent.includes('[Google로 로그인]'), '이용권: 로그인 전이면 "먼저 Google로 로그인" 창');
   $('#prob-close').click();
+  // 7-1. 서버 점검(503 maintenance): 크레딧 안 빠짐, 가운데 창 + [다시 하기], 진행 채움은 실패(빨강)
+  imgErr = 'maintenance';
+  run(`nado.token = 'tok'`);
+  const cb = w.document.createElement('button'); w.__cb = cb; $('#pane-conti').append(cb);
+  await run('makeCutImage(doc.scenes[0].cuts[0], 0, 0, null, __cb)'); await wait();
+  ok(D.open && $('#prob-why').textContent.includes('지금은 잠시 AI를 쓸 수 없어요') && $('#prob-why').textContent.includes('크레딧은 빠지지 않았어요') && !$('#prob-retry').hidden && cb.classList.contains('ai-fail'), '서버 점검(maintenance): 쉬운 안내 + [다시 하기], 버튼 진행은 빨강(실패)');
+  $('#prob-close').click();
+  ok(run(`t('ai.err.maintenance')`) !== run(`t('ai.err.other')`), 'maintenance 문구');
   // 8. 영어판
   run(`prefs.lang = 'en'; applyStatic()`);
   ok($('#prob-close').textContent === 'Close' && $('#prob-retry').dataset.tip.startsWith('Try again\n') && run(`t('prob.cloudGone')`) === 'This work is not in the cloud', '영어판');

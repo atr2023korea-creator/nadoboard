@@ -45,7 +45,7 @@ const backupFiles = d => { const b = d.subs['.nado-backup']; if (!b) return {}; 
   ok(run('fileName') === '나도_2화.ndc' && JSON.stringify(run('folderFiles')) === JSON.stringify(['나도_1화.ndc', '나도_2화.ndc', '나도_3화.ndc']) && run('outlineFile') === '_마스터.ndc', '_마스터.ndc 를 먼저 읽고, 화 목록에서는 뺌');
   run(`setPane('rail', true)`);
   const rows = $$('#rail-list .tr-epi, #rail-list .tr-ep.cur');
-  ok(rows.length === 3 && $('#rail-list .tr-ep.cur').textContent.includes('2화 · 점심') && $$('#rail-list .tr-epi').every(b => b.draggable && b.dataset.tip) && $('#rail-list .tr-part').textContent === '1부 · 시작', '목차 나무: 부 → 화(마스터 차례), 지금 화는 펼쳐짐, 다른 화는 끌 수 있음');
+  ok(rows.length === 3 && $('#rail-list .tr-ep.cur').textContent.includes('2화 · 점심') && $$('#rail-list .tr-epi').every(b => b.draggable && b.dataset.tip) && $('#rail-list .tr-part').textContent === '▾1부 · 시작', '목차 나무: 부 → 화(마스터 차례), 지금 화는 펼쳐짐, 다른 화는 끌 수 있음');
   // 2. 화 순서 바꾸기 (3화를 1화 앞으로) → 마스터 저장 + 백업 이름
   await run(`moveEp(3, 1)`); await wait();
   const m1 = files['_마스터.ndc'];

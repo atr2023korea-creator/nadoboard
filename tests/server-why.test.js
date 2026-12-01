@@ -43,3 +43,25 @@ const ADMIN = require('crypto').randomBytes(32).toString('base64');
   const it = r.j.items || [];
   ok(r.status === 200 && it.length >= 3 && it.some(x => x.requestId === 'why-img-0001' && x.by === 'provider' && x.code === 'CONTENT_POLICY_VIOLATION') && it.some(x => x.by === 'nado' && x.reason === 'minor') && !JSON.stringify(it).includes('FXCK'), '관리자: 최근 거절 기록 (누가·이유 코드·요청 ID, 원문 없음)');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 관리자 멈춤 풀기 (2026-12-01 대표님 계정): 거절 횟수 0으로, 기록은 남기고 cleared 표시. 멈춤 응답에는 풀리는 때(until)·막힌 것(blocked)
+(async () => {
+  const { createKvStore, memKv } = require('../server/store-kv');
+  let t = Date.UTC(2027, 0, 1);
+  const store = createKvStore(memKv());
+  const app = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, adminKey: ADMIN, now: () => t });
+  const call = async (m, p, body, token, admin) => { const x = await app(new Request('http://x' + p, { method: m, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(admin ? { authorization: 'Admin ' + admin } : {}) }, body: body && JSON.stringify(body) })); return { status: x.status, j: await x.json() }; };
+  const s1 = await call('POST', '/v1/auth/start', { email: 'v@x.com' });
+  const tok = (await call('POST', '/v1/auth/verify', { email: 'v@x.com', code: s1.j.devCode })).j.token;
+  const first = t;
+  for (let i = 0; i < 3; i++) { await call('POST', '/v1/ai/image', { prompt: '고등학생 섹시 ' + i, requestId: 'clr-img-000' + i }, tok); t += 60000; }
+  let r = await call('POST', '/v1/ai/image', { prompt: '바다', requestId: 'clr-img-0009' }, tok);
+  ok(r.j.error === 'suspended' && r.j.why.until === first + 86400000 && r.j.why.blocked.join() === 'image,video', '멈춤 응답: 풀리는 때(until, 첫 거절 + 24시간)·막힌 것(그림·영상)');
+  ok((await call('POST', '/v1/admin/rejects/clear', { email: 'v@x.com' }, tok)).status === 403, '관리자 키 없으면 멈춤을 풀 수 없음');
+  r = await call('POST', '/v1/admin/rejects/clear', { email: 'v@x.com' }, null, ADMIN);
+  ok(r.status === 200 && r.j.recent === 0, '관리자: 멈춤 풀기 → 지금 거절 횟수 0');
+  r = await call('POST', '/v1/ai/image', { prompt: '바다', requestId: 'clr-img-0010' }, tok);
+  ok(r.j.error !== 'suspended' && r.status !== 403, '풀린 뒤 바로 그림 요청이 멈춤에 막히지 않음');
+  const items = (await call('GET', '/v1/admin/rejects?email=v@x.com', null, null, ADMIN)).j.items;
+  ok(items.length === 3 && items.every(x => x.cleared), '거절 기록은 지우지 않고 풀어 줌(cleared) 표시로 남김');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

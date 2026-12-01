@@ -53,6 +53,7 @@ function createStore({ file } = {}) {
     // 정책 거절 기록 (요청 ID·계정·사유. 프롬프트 원문은 남기지 않음). 공급사·수사 요청 대응용
     addPolicyLog(row) { db.policyLog.push(row); save(); },
     policyLogOf: email => db.policyLog.filter(r => r.email === email),
+    clearPolicyLog(email, at) { for (const r of db.policyLog) if (r.email === email && !r.cleared) r.cleared = at; save(); },
     // 익힌 LoRA (작가 계정에만 묶임. 파일과 학습 그림을 함께 둔다. 실제는 R2)
     putLora(id, rec) { db.loras[id] = rec; save(); },
     getLora: id => db.loras[id] || null,

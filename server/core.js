@@ -162,7 +162,11 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     return id;
   };
   // 정책: 등급(rating)은 기록·검수용이고 생성 상한은 늘 15세 수준. 걸리면 예약(hold) 전에 거절 → 크레딧 안 빠짐
-  const recentRejects = email => store.policyLogOf(email).filter(r => r.at > now() - POLICY.window).length;
+  // 관리자가 풀어 준(cleared) 거절은 세지 않는다
+  const recentOf = email => store.policyLogOf(email).filter(r => r.at > now() - POLICY.window && !r.cleared);
+  const recentRejects = email => recentOf(email).length;
+  // 멈춤이 풀리는 때: 최근 거절이 한도 아래로 내려가는 시각
+  const suspendedUntil = email => { const a = recentOf(email).map(r => r.at).sort((x, y) => x - y); return a.length >= POLICY.dailyLimit ? a[a.length - POLICY.dailyLimit] + POLICY.window : 0; };
   function reject(u, ctx, reason, why) {
     // 프롬프트 원문은 남기지 않는다 (요청 ID·계정·사유만). why: 누가 막았나·이유 코드
     store.addPolicyLog({ at: now(), email: u.email, task: ctx.task, requestId: ctx.requestId, rating: ctx.rating, reason, ...(why ? { by: why.by, provider: why.provider, code: why.reason } : {}) });
@@ -173,7 +177,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     const rating = b.rating === undefined ? 'all' : b.rating;
     if (!RATINGS.includes(rating)) fail('bad_request');
     const ctx = { task, rating, requestId: typeof b.requestId === 'string' ? b.requestId.slice(0, 64) : '' };
-    if (recentRejects(u.email) >= POLICY.dailyLimit) fail('suspended', { by: 'nado', reason: 'too_many_rejects', refund: 'not_charged' });
+    if (recentRejects(u.email) >= POLICY.dailyLimit) fail('suspended', { by: 'nado', reason: 'too_many_rejects', refund: 'not_charged', until: suspendedUntil(u.email), blocked: ['image', 'video'] });
     for (const t of texts) { const hit = policy.check(t); if (hit) { const why = { by: 'nado', reason: hit.reason, refund: 'not_charged' }; reject(u, ctx, hit.reason, why); fail('rejected_policy', why); } }
     return ctx;
   }
@@ -452,6 +456,15 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     // 관리자: 공급사 잔액·알림 보기, 충전한 뒤 잔액 적어 두기 (잔액 API가 없는 fal·Anthropic)
     // 관리자: 한 계정의 최근 거절 기록 (원문 없음: 때·작업·요청 ID·누가·이유)
     'GET /v1/admin/rejects': async (req, url) => { passes.admin(req); const email = String(url.searchParams.get('email') || '').toLowerCase(); if (!email) fail('bad_request'); const keys = [email, ...store.users().filter(x => (x.shownEmail || '').toLowerCase() === email).map(x => x.email)]; return json({ items: [...new Set(keys)].flatMap(k => store.policyLogOf(k)).sort((a, b) => b.at - a.at).slice(0, 50) }); },
+    // 관리자: 멈춤 풀기 — 그 계정의 지금 거절 횟수를 0으로 (기록은 남기고 '풀어 줌' 표시)
+    'POST /v1/admin/rejects/clear': async req => {
+      passes.admin(req);
+      const email = String((await body(req)).email || '').toLowerCase(); if (!email) fail('bad_request');
+      const keys = [...new Set([email, ...store.users().filter(x => (x.shownEmail || '').toLowerCase() === email).map(x => x.email)])];
+      for (const k of keys) store.clearPolicyLog(k, now());
+      for (const k of keys) audit(k, { kind: 'admin_clear_rejects' });
+      return json({ ok: true, accounts: keys.length, recent: keys.reduce((s, k) => s + recentRejects(k), 0) });
+    },
     'GET /v1/admin/funds': async req => { passes.admin(req); if (!funds) fail('not_ready'); return json(await funds.status()); },
     'POST /v1/admin/funds': async req => {
       passes.admin(req); if (!funds) fail('not_ready');

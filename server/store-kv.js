@@ -127,6 +127,7 @@ function createKvStore(kv, blobs = null) {
     // 정책 거절 기록 (요청 ID·계정·사유만)
     addPolicyLog(row) { push('p:' + row.email, row, 1000); },
     policyLogOf: email => get('p:' + email) || [],
+    clearPolicyLog(email, at) { const a = get('p:' + email); if (a) put('p:' + email, a.map(r => r.cleared ? r : { ...r, cleared: at })); },
     // LoRA
     putLora(id, rec) { put('lo:' + id, rec); },
     getLora: id => get('lo:' + id),

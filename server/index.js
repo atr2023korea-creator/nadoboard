@@ -27,7 +27,7 @@ function toNodeHandler(handle, base) {
   };
 }
 
-function start({ port = 8787, dev = true, store = createStore(), providers } = {}) {
+function start({ port = 8787, dev = true, store = createStore(), providers, cloud } = {}) {
   if (!providers) {
     const mock = require('./providers/mock');
     let text = mock;
@@ -37,7 +37,13 @@ function start({ port = 8787, dev = true, store = createStore(), providers } = {
     providers = { text, image: { mock }, video };
   }
   const origins = (process.env.NADO_ORIGINS || 'https://nadotool.com,http://localhost:8080,http://127.0.0.1:8080').split(',');
-  const handle = createApp({ store, providers, dev, origins });
+  // 나도 클라우드: 마스터 키(비밀값 NADO_CLOUD_KEY, base64 32바이트). 시험판에서 없으면 켤 때마다 새 키(껐다 켜면 못 읽음)
+  if (cloud === undefined) {
+    const { createCloud } = require('../cloud/server'), { createCloudStore } = require('../cloud/store'), { createVault } = require('../cloud/crypto');
+    const key = process.env.NADO_CLOUD_KEY ? Buffer.from(process.env.NADO_CLOUD_KEY, 'base64') : dev ? require('crypto').randomBytes(32) : null;
+    cloud = key ? createCloud({ store: createCloudStore(), vault: createVault(key) }) : null;
+  }
+  const handle = createApp({ store, providers, dev, origins, cloud, httpsOnly: process.env.NADO_HTTPS_ONLY === '1' });
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));
 }

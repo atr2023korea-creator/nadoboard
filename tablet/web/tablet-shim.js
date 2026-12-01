@@ -204,6 +204,23 @@
   /* ---------- 작품 폴더 고르기 창 (운영체제 폴더 고르기 대신) ---------- */
   const safeWork = n => String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^\.+/, '').trim().slice(0, 80);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); e.append(...kids); return e; };
+  // 오류·안 되는 일은 화면 가운데 창으로 크게 알린다 (2026-12-01 사용자 지시: 작은 글씨로만 두지 않음)
+  Object.assign(T.ko, {
+    errTitle: '⚠ 안 됐어요', errOk: '확인', errOkTip: '확인\n이 알림 창을 닫아요.',
+  });
+  Object.assign(T.en, {
+    errTitle: '⚠ It did not work', errOk: 'OK', errOkTip: 'OK\nClose this message.',
+  });
+  function errorBox(text) {
+    document.getElementById('nt-err')?.remove();
+    const ok = el('button', { type: 'button', class: 'primary', 'data-tip': t('errOkTip') }, t('errOk'));
+    const d = el('dialog', { id: 'nt-err', class: 'nt-pick', role: 'alertdialog', 'aria-label': t('errTitle') }, el('h3', {}, t('errTitle')), el('p', { class: 'nt-err-text', style: 'font-size:18px;line-height:1.6;margin:10px 0 18px;white-space:pre-wrap' }, String(text || '')), el('div', { class: 'nt-row nt-end' }, ok));
+    ok.addEventListener('click', () => { d.close(); d.remove(); });
+    d.addEventListener('cancel', e => { e.preventDefault(); ok.click(); });
+    document.body.append(d);
+    try { d.showModal(); } catch { d.setAttribute('open', ''); }
+    ok.focus();
+  }
   async function works() {
     try { await FS.mkdir({ path: BASE, directory: DIR, recursive: true }); } catch { /* 이미 있음 */ }
     try { return (await FS.readdir({ path: BASE, directory: DIR })).files.filter(f => f.type === 'directory' && !f.name.startsWith('.')).map(f => f.name).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true })); } catch { return []; }
@@ -231,7 +248,7 @@
         const n = safeWork(input.value);
         if (!n) { msg.textContent = t('badName'); return; }
         if (list.includes(n)) { msg.textContent = t('exists'); return; }
-        try { await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true }); finish(n); } catch (e) { msg.textContent = (e && e.message) || String(e); }
+        try { await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true }); finish(n); } catch (e) { msg.textContent = (e && e.message) || String(e); errorBox(msg.textContent); }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); make.click(); } });
       const cancel = el('button', { type: 'button', 'data-tip': t('cancelTip') }, t('cancel'));
@@ -357,7 +374,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         if (!k) { msg.textContent = t('keyEmpty'); return; }
         msg.textContent = t('keyChecking'); save.disabled = true;
         try { await checkKey(k); setKey(k); input.value = ''; done(); }
-        catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); }
+        catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); errorBox(msg.textContent); }
         finally { save.disabled = false; }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
@@ -499,8 +516,11 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
        @capgo/capacitor-social-login 플러그인으로 ID 토큰만 받아 서버 POST /v1/auth/google {idToken, device, scopes}에 보낸다.
      - serverClientId(=토큰의 aud)는 **웹 클라이언트 ID**. 안드로이드 클라이언트 ID는 구글 콘솔에만 등록(패키지 이름 + SHA-1)하고 앱에는 넣지 않는다.
      - 편집기의 나도 AI 로그인(웹용 구글 버튼)은 태블릿에서 nadoTablet.googleLogin() 을 대신 부른다. */
-  const GOOGLE_WEB_CLIENT_ID = ''; // 구글 콘솔 "나도 웹" 클라이언트 ID (….apps.googleusercontent.com, 공개 값). 비어 있으면 구글 로그인은 '준비 중'
-  const googleId = () => GOOGLE_WEB_CLIENT_ID || global.NADO_GOOGLE_CLIENT_ID || ''; // 시험·임시 확인용으로 바깥에서 줄 수도 있음
+  const GOOGLE_WEB_CLIENT_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 구글 콘솔 "나도 웹" 클라이언트 ID (….apps.googleusercontent.com, 공개 값). 비어 있으면 구글 로그인은 '준비 중'
+  // 구글 로그인은 진짜 서버에서만 된다: 주소가 비었거나 이 기기(localhost, 시험 서버)면 이 주소로 로그인하고, 그 뒤로 나도 AI·클라우드도 이 주소를 쓴다
+  const NADO_API_REAL = 'https://nado-api.atr2023korea.workers.dev'; // 정식 주소(api.nadotool.com)가 정해지면 바꾼다
+  const googleApi = () => { const a = nadoAuth().api || ''; return !a || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(a) ? NADO_API_REAL : a; };
+  const googleId = () => (typeof global.NADO_GOOGLE_CLIENT_ID === 'string' ? global.NADO_GOOGLE_CLIENT_ID : GOOGLE_WEB_CLIENT_ID); // 시험·임시 확인용으로 바깥에서 줄 수도 있음
   const Social = (() => { try { return plugin('SocialLogin'); } catch { return null; } })();
   let socialReady = null;
   async function googleLogin({ scopes = ['ai', 'cloud'], clientId = googleId() } = {}) {
@@ -513,12 +533,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     const idToken = r && r.result && r.result.idToken;
     if (!idToken) throw { code: 'bad_google', message: t('gBad') };
     let res, j = {};
-    try { res = await fetch(apiOf().replace(/\/+$/, '') + '/v1/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, device: deviceName(), scopes }) }); }
+    try { res = await fetch(googleApi().replace(/\/+$/, '') + '/v1/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, device: deviceName(), scopes }) }); }
     catch { throw { code: 'network', message: t('cOffline') }; }
     try { j = await res.json(); } catch { /* 빈 응답 */ }
     if (!res.ok) throw { code: j.error || 'server', message: j.error === 'not_ready' ? t('gNotReady') : j.error === 'bad_google' ? t('gBad') : (j.message || String(res.status)) };
     const email = (j.user && j.user.email) || '';
-    try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: apiOf(), token: j.token, email })); } catch { /* 무시 */ }
+    try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: googleApi(), token: j.token, email, deviceId: j.deviceId || '' })); } catch { /* 무시 */ }
     return j; // { token, user, deviceId } (서버 verify 와 같은 모양)
   }
   async function googleLogout() { try { if (Social) await Social.logout({ provider: 'google' }); } catch { /* 이미 끊김 */ } }
@@ -625,7 +645,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     const close = el('button', { type: 'button', 'data-tip': t('cCloseTip') }, t('cClose'));
     close.addEventListener('click', () => { dlg.close(); dlg.remove(); });
     dlg.addEventListener('cancel', e => { e.preventDefault(); close.click(); });
-    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); } finally { b.disabled = false; } }); return b; };
+    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); errorBox(msg.textContent); } finally { b.disabled = false; } }); return b; };
     const check = (label, tip, key) => { const c = el('input', { type: 'checkbox' }); c.checked = !!cPref()[key]; c.addEventListener('change', () => { setCPref({ [key]: c.checked }); apply19(); }); return el('label', { class: 'nt-check', 'data-tip': tip }, c, ' ' + label); };
     async function render() {
       body.replaceChildren();
@@ -644,7 +664,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
           const label = `☁ ${w.name}${w.rating === '19' ? ' · 19' : ''} · ${Math.max(1, Math.round((w.size || 0) / 1024))}KB`;
           list.append(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, label), btn(t('cGet'), t('cGetTip'), async () => {
             const name = safeWork(w.name);
-            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); return; } }
+            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); errorBox(msg.textContent); return; } }
             await FS.mkdir({ path: join(BASE, name), directory: DIR, recursive: true });
             await cloudFolder(name).saveState((await linked(name)) || { work: w.id, rev: 0, files: {}, remote: {} });
             const r = await syncNow(name);
@@ -656,11 +676,11 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
             list.after(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, t('cGot').replace('{name}', name)), open));
           })));
         }
-      } catch (e) { msg.textContent = errText(e); }
+      } catch (e) { msg.textContent = errText(e); errorBox(msg.textContent); }
       const cur = cloud.current;
       if (!editorCloud()) body.append(el('div', { class: 'nt-row nt-wrap' },
         btn(t('cUp'), t('cUpTip'), async () => {
-          if (!cur) { msg.textContent = t('cNoWork'); return; }
+          if (!cur) { msg.textContent = t('cNoWork'); errorBox(msg.textContent); return; }
           const st = await linked(cur);
           if (!st || !st.work) {
             let rating = 'all';
@@ -673,7 +693,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
           msg.textContent = t('cDone').replace('{up}', r ? r.pushed : 0).replace('{down}', r ? r.pulled : 0);
           await render();
         }),
-        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
+        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); errorBox(msg.textContent); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
       body.append(check(t('cPrefetch'), t('cPrefetchTip'), 'prefetch'), check(t('cShow19'), t('cShow19Tip'), 'show19'));
       renderConflicts();
     }

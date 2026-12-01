@@ -12,7 +12,8 @@
     "install-apk": "node tools/install.js",
     "push-works": "node tools/push-works.js",
     "push-refs": "node tools/push-refs.js",
-    "sha1": "node tools/sha1.js"
+    "sha1": "node tools/sha1.js",
+    "local-ai": "node tools/local-ai.js"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

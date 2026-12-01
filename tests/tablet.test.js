@@ -277,8 +277,12 @@ setTimeout(async () => {
     await until(gBtn);
     const cd = doc.querySelector('#nt-cloud');
     ok(!!cd && !cd.querySelector('input[type=email]') && [...cd.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), '클라우드 창: 처음엔 구글 로그인 버튼 하나(이메일 코드 없음), 모든 버튼 말풍선');
+    w.NADO_GOOGLE_CLIENT_ID = ''; // 클라이언트 ID가 없는 판처럼
     gBtn().click(); await wait(40);
     ok(/준비 중/.test(cd.textContent) && w.__social.logins === 0 && !w.nadoTablet.googleReady(), '구글 클라이언트 ID가 아직 없으면 "준비 중" (플러그인을 부르지 않음)');
+    { const eb = doc.querySelector('#nt-err'), okb = eb && eb.querySelector('button');
+      ok(!!eb && eb.hasAttribute('open') && /준비 중/.test(eb.textContent) && okb && okb.dataset.tip.includes('\n'), '안 되는 일은 화면 가운데 창으로 크게 알림 (확인 버튼 말풍선)');
+      okb && okb.click(); ok(!doc.querySelector('#nt-err'), '확인을 누르면 알림 창이 닫힘'); }
     w.NADO_GOOGLE_CLIENT_ID = 'web-test.apps.googleusercontent.com';
     w.__social.cancel = true; gBtn().click(); await wait(40);
     ok(/취소/.test(cd.textContent) && !cs.google, '구글 로그인을 취소하면 알리고 서버에 보내지 않음');
@@ -293,7 +297,7 @@ setTimeout(async () => {
     ok(w.__social.inits.at(-1).google.webClientId === 'web-test.apps.googleusercontent.com' && cs.google && cs.google.idToken && /^태블릿/.test(cs.google.device) && cs.google.scopes.includes('cloud') && cs.google.scopes.includes('ai'),
       '구글 로그인: 플러그인(Credential Manager)에 웹 클라이언트 ID, 받은 ID 토큰·기기 이름·범위를 /v1/auth/google 로');
     const au = JSON.parse(w.localStorage.getItem('nadoboard-nado-ai'));
-    ok(au.token === 'tok1' && au.email === 'writer@gmail.com' && w.nadoTablet.googleReady() && typeof w.nadoTablet.googleLogin === 'function', '토큰은 나도 AI와 함께 씀, 편집기 구글 버튼용 nadoTablet.googleLogin');
+    ok(au.token === 'tok1' && au.email === 'writer@gmail.com' && /^https:\/\/nado-api\./.test(au.api) && w.nadoTablet.googleReady() && typeof w.nadoTablet.googleLogin === 'function', '토큰은 나도 AI와 함께 씀(시험 서버 주소였으면 진짜 서버 주소로), 편집기 구글 버튼용 nadoTablet.googleLogin');
     ok(/구름길 · 19/.test(cd.textContent), '클라우드 작품 목록 (19세 표시)');
     getBtn.click();
     const openBtn = await until(() => [...cd.querySelectorAll('button')].find(b => b.textContent === '열기'));

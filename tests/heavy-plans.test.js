@@ -11,8 +11,8 @@ const { PLANS, EPISODE } = pricing, DAY = 86400000, KST = 9 * 3600000;
 const USD = 1400, IMG = 49, SEC = 112; // 원가 기준 (원): $1, Seedream 장당, MAGI-2 초당
 
 /* 1. 표 */
-ok(EPISODE.webtoon === 450 && EPISODE.video === 1200, '1편 = 웹툰 450 크레딧(그림 60장+글), 영상 1200 크레딧(90초+장면 그림·글)');
-const krw = { webtoon_w1: 39000, webtoon_d1: 190000, webtoon_d5: 790000, webtoon_d10: 1490000, video_w1: 99000, video_d1: 590000, video_d5: 2690000, video_d10: 4990000 };
+ok(EPISODE.webtoon === 450 && EPISODE.video === 600, '1편 = 웹툰 450 크레딧(그림 60장+글), 영상 600 크레딧(30초 × 장면 1.5배 = 45초 + 장면 그림·글)');
+const krw = { webtoon_w1: 39000, webtoon_d1: 190000, webtoon_d5: 790000, webtoon_d10: 1490000, video_w1: 49000, video_d1: 290000, video_d5: 1350000, video_d10: 2490000 };
 ok(Object.entries(krw).every(([k, v]) => PLANS[k] && PLANS[k].krw === v), '가격 (부가세 포함 월): 사용자 확정값');
 ok(Object.keys(krw).every(k => PLANS[k].allowance === EPISODE[PLANS[k].kind] * PLANS[k].episodes), '한도 = 편수 × 1편 크레딧');
 const onSale = Object.keys(PLANS).filter(k => PLANS[k].sale !== false);
@@ -21,7 +21,7 @@ ok(PLANS.video_d1.video && !PLANS.webtoon_d10.video, '영상은 영상 요금제
 // 원가율: 한 달(30일, 주 요금제는 30/7주) 한도를 모두 쓴다고 해도 부가세 뺀 매출보다 원가가 적다
 for (const k of Object.keys(krw)) {
   const p = PLANS[k], n = p.period === 'week' ? 30 / 7 : 30, eps = p.episodes * n;
-  const cost = p.kind === 'webtoon' ? eps * 60 * IMG : eps * 90 * SEC;
+  const cost = p.kind === 'webtoon' ? eps * 60 * IMG : eps * 45 * SEC;
   const rate = cost / (p.krw / 1.1);
   ok(rate < 0.85, `${k}: 다 써도 원가율 ${Math.round(rate * 100)}% (부가세 뺀 매출 대비)`);
 }

@@ -4,8 +4,8 @@
 
 // 헤비 업로더 1편 크레딧 (사용자 확정 2026-12-01, biz/요금제.md)
 // 웹툰 1편 = 그림 40컷 × 컷당 평균 1.5장 = 60장 × 표준 그림 7 + 대본·프롬프트 글 30 = 450
-// 영상 1편 = 인스타 숏폼 60초 × 장면 1.5배 = 90초 × MAGI-2 12 + 장면 첫 그림·글 120 = 1200
-const EPISODE = { webtoon: 60 * 7 + 30, video: 90 * 12 + 120 };
+// 영상 1편 = 인스타 숏폼 30초 × 장면 1.5배 = 45초 × MAGI-2 12 + 장면 첫 그림·글 60 = 600 (사용자 정정 2026-12-01 "영상 한 편은 30초")
+const EPISODE = { webtoon: 60 * 7 + 30, video: 45 * 12 + 60 };
 
 // 요금제 (krw = 부가세 포함 월 원화). sale: false = 새로 팔지 않음 (이미 가입한 사람·이용권·시험용)
 // 헤비 업로더는 한도가 하루(day, 한국 시각 자정 기준) 또는 주(week, 가입한 때 기준) 단위:
@@ -20,10 +20,10 @@ const PLANS = {
   webtoon_d5: { period: 'day', allowance: EPISODE.webtoon * 5, episodes: 5, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 790000, cloud: 'studio' },
   webtoon_d10: { period: 'day', allowance: EPISODE.webtoon * 10, episodes: 10, kind: 'webtoon', models: ['sonnet', 'haiku', 'opus'], krw: 1490000, cloud: 'studio' },
   // 영상 헤비 업로더 (예전 '스튜디오'를 대신함)
-  video_w1: { period: 'week', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 99000, cloud: 'creator' },
-  video_d1: { period: 'day', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 590000, cloud: 'studio' },
-  video_d5: { period: 'day', allowance: EPISODE.video * 5, episodes: 5, kind: 'video', models: ['sonnet', 'haiku', 'opus'], video: true, krw: 2690000, cloud: 'studio' },
-  video_d10: { period: 'day', allowance: EPISODE.video * 10, episodes: 10, kind: 'video', models: ['sonnet', 'haiku', 'opus'], video: true, krw: 4990000, cloud: 'studio' },
+  video_w1: { period: 'week', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 49000, cloud: 'creator' },
+  video_d1: { period: 'day', allowance: EPISODE.video, episodes: 1, kind: 'video', models: ['sonnet', 'haiku'], video: true, krw: 290000, cloud: 'studio' },
+  video_d5: { period: 'day', allowance: EPISODE.video * 5, episodes: 5, kind: 'video', models: ['sonnet', 'haiku', 'opus'], video: true, krw: 1350000, cloud: 'studio' },
+  video_d10: { period: 'day', allowance: EPISODE.video * 10, episodes: 10, kind: 'video', models: ['sonnet', 'haiku', 'opus'], video: true, krw: 2490000, cloud: 'studio' },
   // 이용권 전용 (팔지 않음). 크레딧은 이용권이 준다 (passes.js)
   pass: { monthlyCredits: 0, models: ['sonnet', 'haiku', 'opus'], video: true, krw: 0, sale: false, cloud: 'studio' },
   // 판매 중지 (2026-12-01 헤비 업로더로 바꿈, 사용자 결정 "기본만 남기기"). 이미 가입한 사람·시험용

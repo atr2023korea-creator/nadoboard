@@ -477,6 +477,7 @@ body.narrow header.bar .dd hr{display:none}
 /*
   나도콘티 마스터 파일(_마스터.ndc) 공용 엔진 — 규격: NDC-SPEC.md 3절 (v0.3)
   - 마스터 읽기·쓰기, 화 순서 바꾸기(복선 번호도 따라감), 화 파일 찾기, 예전 구성.md 바꾸기
+  - 캐릭터 변신(모습): 작품설정의 #### 변신 읽기·쓰기, 컷마다 모습 고르기, 그림 AI에 보낼 외모·시트 (1절)
   - 백업 이름 만들기(시각_바꾼내용_마스터.ndc), 바뀐 점 말하기, 백업 솎아 내기(최근 50개 + 30일은 하루 1개 + 그 뒤는 한 달 1개)
   - 브라우저(나도보드)와 Node(커넥터·데스크톱·시험)에서 함께 쓴다. 의존성 없음. 디스크는 만지지 않는다(순수 함수).
   - 만든 사람: 나도콘티 개발자 (Atrnova). MIT License
@@ -630,6 +631,8 @@ body.narrow header.bar .dd hr{display:none}
     flat.forEach((x, i) => { map[x.old] = i + 1; m.parts[x.pi].eps.push(x.e); });
     // 파일이 아직 없는 화(펼치기 전)는 새 번호로 펼치면 된다. 이미 있는 화는 - 파일: 로 따라간다
     flat.forEach(x => { x.e.no = map[x.old]; });
+    // 옛 번호 → 새 번호. 작품설정의 변신 '- 때: 3화부터' 같은 번호도 renumberWhen(글, orderMap)으로 함께 고친다
+    Object.defineProperty(m, 'orderMap', { value: map, enumerable: false });
     m.foreshadow = m.foreshadow.map(f => renumberLine(f, map));
     return m;
   }
@@ -744,7 +747,134 @@ body.narrow header.bar .dd hr{display:none}
     return del;
   }
 
-  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune };
+  /* ---------- 캐릭터 변신(모습) — 규격: NDC-SPEC.md 1절 '변신' ---------- */
+  // 작품설정.md 의 ### 캐릭터 아래 '#### 변신: 이름'(영어 '#### Form: name')이 같은 인물의 다른 모습. 개수 제한 없음.
+  // 모습의 빈 칸은 기본 모습을 따른다. 컷에서는 '민수(각성 후)'로 가리키고, 표기가 없으면 그 화의 차례·때로 고른다.
+  const FIELD = { 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art', 때: 'when', look: 'look', voice: 'voice', role: 'role', art: 'art', when: 'when' };
+  const FW = {
+    ko: { form: '변신', when: '때', look: '외모', voice: '말투', art: '그림체', sheet: '시트', base: '기본' },
+    en: { form: 'Form', when: 'When', look: 'Look', voice: 'Voice', art: 'Art', sheet: 'sheet', base: 'base' },
+  };
+  const BASE_WORDS = ['기본', '기본 모습', 'base', 'default'];
+  const FORM_HEAD = /^####[ \t]+(?:(?:변신|모습|form|transformation)[ \t]*[:：][ \t]*)?(.*?)\s*$/i;
+  const imgPaths = line => [...String(line).matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map(x => x[1]);
+  function newForm(name) { return { name, when: '', look: '', voice: '', art: '', sheets: [], refs: [], memo: '' }; }
+  // 작품설정.md 텍스트 → [{ name, role, look, voice, art, sheets:[경로], refs:[경로], memo, forms:[{ name, when, look, voice, art, sheets, refs, memo }] }]
+  function parseCharacters(text) {
+    const out = [];
+    let inChars = false, ch = null, cur = null;
+    for (const line of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+      let m;
+      if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) { inChars = /^(캐릭터|등장인물|characters?)$/i.test(m[1].trim()); ch = cur = null; continue; }
+      if (!inChars) continue;
+      if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { ch = Object.assign(newForm(m[1]), { role: '', forms: [] }); delete ch.when; out.push(ch); cur = ch; continue; }
+      if (!ch) continue;
+      if ((m = FORM_HEAD.exec(line))) { cur = newForm(m[1]); ch.forms.push(cur); continue; }
+      if ((m = /^\s*[-*]\s+([^:：]+?)\s*[:：]\s*(.*)$/.exec(line))) {
+        const k = m[1].trim(), key = FIELD[k] || FIELD[k.toLowerCase()];
+        const paths = imgPaths(m[2]);
+        if (paths.length) { (/^(시트|sheet)$/i.test(k) ? cur.sheets : cur.refs).push(...paths); continue; }
+        if (key && key in cur) { cur[key] = m[2].trim(); continue; }
+      }
+      if (line.trim() && !/^\s*<!--.*-->\s*$/.test(line)) cur.memo += (cur.memo ? '\n' : '') + line;
+    }
+    return out;
+  }
+  // 모습 하나 → 작품설정.md 줄들 (빈 칸 생략, 토큰 최소)
+  function formLines(f, lang) {
+    const w = FW[lang] || FW.ko, out = ['', `#### ${w.form}: ${f.name}`];
+    for (const k of ['when', 'look', 'voice', 'art']) if (String(f[k] || '').trim()) out.push(`- ${w[k]}: ${String(f[k]).replace(/\s*\n\s*/g, ' ').trim()}`);
+    for (const p of f.sheets || []) out.push(`- ${w.sheet}: ![](${typeof p === 'string' ? p : p.path || p.img || ''})`);
+    if (String(f.memo || '').trim()) out.push(f.memo.trim());
+    return out;
+  }
+  // 모습 시트 그림 이름: 캐릭터_민수_각성-후_시트 (영어 char_Minsu_Awakened_sheet)
+  function formSheetName(charName, formName, lang) {
+    const s = x => String(x || '').trim().replace(/[\\/:*?"<>|_\s]+/g, '-');
+    return lang === 'en' ? `char_${s(charName)}_${s(formName)}_sheet` : `캐릭터_${s(charName)}_${s(formName)}_시트`;
+  }
+  // '- 때:' 읽기 → { from: { ep, cut:[씬,컷]|null } | null, to: 화|null, text }. 번호는 마스터 차례(독자가 읽는 순서)
+  function parseWhen(text) {
+    const t = String(text || '').trim(), r = { from: null, to: null, text: t };
+    let m;
+    const cut = (s, c) => (s ? [+s, +c] : null);
+    if ((m = /(\d+)\s*화?\s*[~\-–]\s*(\d+)\s*화/.exec(t)) || (m = /ep\.?\s*(\d+)\s*[~\-–]\s*(?:ep\.?\s*)?(\d+)/i.exec(t))) { r.from = { ep: +m[1], cut: null }; r.to = +m[2]; }
+    else if ((m = /(\d+)\s*화(?:\s*#(\d+)-(\d+))?\s*(?:부터|이후|~)/.exec(t)) || (m = /(?:from|since)\s*ep\.?\s*(\d+)(?:\s*#(\d+)-(\d+))?/i.exec(t)) || (m = /ep\.?\s*(\d+)(?:\s*#(\d+)-(\d+))?\s*(?:\+|on(?:ward)?s?\b)/i.exec(t))) r.from = { ep: +m[1], cut: cut(m[2], m[3]) };
+    else if ((m = /^(\d+)\s*화(?:\s*#(\d+)-(\d+))?$/.exec(t)) || (m = /^ep\.?\s*(\d+)(?:\s*#(\d+)-(\d+))?$/i.exec(t))) { r.from = { ep: +m[1], cut: cut(m[2], m[3]) }; r.to = +m[1]; }
+    if ((m = /(\d+)\s*화\s*까지/.exec(t)) || (m = /(?:until|to)\s*ep\.?\s*(\d+)/i.exec(t))) r.to = +m[1];
+    return r;
+  }
+  // 화 번호를 새 차례로 (마스터 순서를 바꿨을 때 모습의 '- 때:'도 따라가게). map: 옛 번호 → 새 번호
+  function renumberWhen(text, map) {
+    const f = n => (map[n] != null ? map[n] : n);
+    return String(text || '').replace(/(\d+)(\s*화)/g, (_, n, a) => f(+n) + a).replace(/\b(ep\.?\s*)(\d+)/gi, (_, a, n) => a + f(+n));
+  }
+  const cmpPos = (a, b) => a.ep - b.ep || ((a.cut ? a.cut[0] * 1e4 + a.cut[1] : 0) - (b.cut ? b.cut[0] * 1e4 + b.cut[1] : 0));
+  const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // 글 안의 '이름(모습)' 표기 → 모습 이름 | '기본' | '' (표기 없음). 괄호 안은 쉼표·가운뎃점으로 여럿 (예: 민수(각성 후, 외침))
+  function formMark(text, ch) {
+    const re = new RegExp(esc(ch.name) + '\\s*[(（]([^)）]*)[)）]', 'g');
+    let m;
+    while ((m = re.exec(String(text || '')))) for (const tok of m[1].split(/\s*[,，·/]\s*/)) {
+      const k = tok.trim().toLowerCase();
+      if (BASE_WORDS.includes(k)) return '기본';
+      const f = (ch.forms || []).find(x => x.name.trim().toLowerCase() === k);
+      if (f) return f.name;
+    }
+    return '';
+  }
+  // 이 컷에서 이 인물의 모습: 1) 글의 표기 2) 화의 '때'(마스터)와 같은 '때'를 가진 모습 3) 화 번호 범위 4) 기본(null)
+  // ctx: { ep: 마스터 차례 번호, cut: [씬,컷], when: 마스터의 그 화 '- 때:', text: 컷의 글(장면·연출 의도·대사) }
+  // 화에 '- 때:'가 있으면(회상·결과 먼저) 화 번호 범위는 쓰지 않는다: 이야기 속 시간이 차례와 다르기 때문
+  function pickForm(ch, ctx) {
+    ctx = ctx || {};
+    const forms = ch.forms || [];
+    if (!forms.length) return null;
+    const mark = formMark(ctx.text, ch);
+    if (mark) return mark === '기본' ? null : forms.find(f => f.name === mark);
+    const when = String(ctx.when || '').trim();
+    if (when) {
+      const k = when.toLowerCase();
+      return forms.find(f => { const w = String(f.when || '').trim().toLowerCase(); return w && (w === k || w.includes(k) || k.includes(w)); }) || null;
+    }
+    if (!ctx.ep) return null;
+    const at = { ep: +ctx.ep, cut: ctx.cut || null };
+    let best = null, bestFrom = null;
+    for (const f of forms) {
+      const w = parseWhen(f.when);
+      if (!w.from) continue;
+      if (w.to != null && at.ep > w.to) continue;
+      if (w.from.ep > at.ep) continue;
+      if (w.from.ep === at.ep && w.from.cut && (!at.cut || cmpPos(at, w.from) < 0)) continue;
+      if (!bestFrom || cmpPos(w.from, bestFrom) >= 0) { best = f; bestFrom = w.from; }
+    }
+    return best;
+  }
+  // 모습을 입힌 인물: 모습의 빈 칸은 기본을 따른다. 모습에 시트가 없으면 기본 시트를 '얼굴만 참고'로 (옷·몸은 외모 글을 따름)
+  function applyForm(ch, f) {
+    const pick = k => String((f && f[k]) || ch[k] || '').trim();
+    const own = f && f.sheets && f.sheets.length;
+    return { name: ch.name, form: f ? f.name : '', look: pick('look'), voice: pick('voice'), art: pick('art'), sheets: own ? f.sheets.slice() : (ch.sheets || []).slice(), faceOnly: !!(f && !own && (ch.sheets || []).length) };
+  }
+  // 이 컷에 나오는 인물들(이름이 글에 있는 사람)과 그 모습. 그림 AI 에는 이것만 보낸다 (토큰 최소)
+  function castOf(chars, ctx) {
+    const text = String((ctx && ctx.text) || '');
+    return (chars || []).filter(c => c.name && text.includes(c.name)).map(c => applyForm(c, pickForm(c, ctx)));
+  }
+  // 그림 프롬프트 요청에 넣을 인물 줄: '- 민수(각성 후): 외모 / 그림체 …' (빈 것 생략)
+  function castLines(cast, lang) {
+    const w = FW[lang] || FW.ko;
+    return cast.filter(c => c.look || c.art).map(c => `- ${c.name}${c.form ? `(${c.form})` : ''}: ${[c.look, c.art && `${w.art} ${c.art}`].filter(Boolean).join(' / ')}`);
+  }
+  // 그 컷의 시트 그림과 설명 (첨부용). [{ path, who, faceOnly }]
+  function castSheets(cast) {
+    const seen = new Set(), out = [];
+    for (const c of cast) for (const p of c.sheets) if (!seen.has(p)) { seen.add(p); out.push({ path: p, who: c.form ? `${c.name}(${c.form})` : c.name, faceOnly: c.faceOnly }); }
+    return out;
+  }
+
+  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
+    FORM_WORDS: FW, parseCharacters, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets };
 });
 // ==ndc-master.js 끝==
 </script>

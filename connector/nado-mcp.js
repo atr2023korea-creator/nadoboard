@@ -168,6 +168,42 @@ const TOOLS = {
       return `저장했어요: ${work}/${name}${instead}${isEpisode(name) ? ` (${stats(text)})` : ''}${backups.length ? `. 이전 내용: ${backups.join(', ')}` : ''}. 나도보드에서 열면 표로 보여요.`;
     },
   },
+  nado_cast: {
+    description: '컷에 나오는 인물과 그 컷의 모습(변신)을 본다: 모습별 외모·말투·그림체·시트 경로만 (그림 프롬프트를 쓸 때). cut 을 비우면 화의 컷마다 한 줄. / Characters in a cut with their form (look, sheets).',
+    inputSchema: { type: 'object', properties: { work: { type: 'string' }, file: { type: 'string', description: '화 파일. 예: 나도웹툰_2화.ndc' }, cut: { type: 'string', description: '컷 번호. 예: 2-3 (비우면 화 전체)' } }, required: ['work', 'file'] },
+    run({ work, file, cut }) {
+      const dir = workDir(work), full = inWork(work, file);
+      if (!isEpisode(path.basename(full)) || !exists(full)) throw new UserError(`화 파일이 없어요: ${file}`);
+      const s = firstFile(dir, SETTING_FILES);
+      const chars = s ? M.parseCharacters(readText(path.join(dir, s))) : [];
+      if (!chars.length) return '작품설정에 캐릭터가 없어요.';
+      // 이 화의 차례 번호와 이야기 속 시간: 마스터에서 (없으면 머리말 episode)
+      const text = readText(full), files = fs.readdirSync(dir);
+      const mf = firstFile(dir, MASTER_FILES) || firstFile(dir, OUTLINE_FILES);
+      const ep = mf ? M.episodes(M.resolveFiles(M.parse(readText(path.join(dir, mf))), files)).find(e => e.file === path.basename(full)) : null;
+      const order = ep ? ep.order : +(M.frontMatter(text).fm.episode || 0), when = ep ? ep.when : '';
+      // 컷마다 장면·연출 의도·대사 글
+      const cuts = [];
+      for (const block of text.replace(/\r\n?/g, '\n').split(/^(?=###[ \t])/m).slice(1)) {
+        const m = /^###[ \t]+#?(\d+)-(\d+)/.exec(block);
+        if (!m) continue;
+        const body = block.split(/^(?=####[ \t])/m).filter(p => /^####[ \t]+(장면|연출 의도|대사|scene|intent|dialogue)\s*$/im.test(p.split('\n')[0])).join('\n');
+        cuts.push({ id: `${m[1]}-${m[2]}`, at: [+m[1], +m[2]], text: body });
+      }
+      const head = `${path.basename(full)}: ${order ? `${order}화` : '차례 모름'}${when ? `, 때: ${when}` : ''}`;
+      const who = c => c.form ? `${c.name}(${c.form})` : c.name;
+      if (!cut) {
+        const rows = cuts.map(c => `#${c.id}: ${M.castOf(chars, { ep: order, cut: c.at, when, text: c.text }).map(who).join(', ') || '-'}`);
+        return `${head}\n${rows.join('\n')}\n(외모·시트는 cut 을 넣어 다시 부르세요)`;
+      }
+      const c = cuts.find(x => x.id === String(cut).replace(/^#/, ''));
+      if (!c) throw new UserError(`컷이 없어요: #${cut}`);
+      const cast = M.castOf(chars, { ep: order, cut: c.at, when, text: c.text });
+      if (!cast.length) return `${head}\n#${c.id}: 이름이 나오는 인물이 없어요.`;
+      return [`${head}\n#${c.id}`, ...cast.map(x => [`- ${who(x)}`, x.look && `외모: ${x.look}`, x.voice && `말투: ${x.voice}`, x.art && `그림체: ${x.art}`].filter(Boolean).join(' / ')
+        + (x.sheets.length ? `\n  시트${x.faceOnly ? '(얼굴만 참고)' : ''}: ${x.sheets.join(', ')}` : ''))].join('\n');
+    },
+  },
   nado_list_assets: {
     description: '작품의 assets/ 그림 파일 목록. / List image files in a work\'s assets folder.',
     inputSchema: { type: 'object', properties: { work: { type: 'string' } }, required: ['work'] },
@@ -216,6 +252,7 @@ const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 �
 - 시작: nado_list_works → nado_read_work(작품) 한 번으로 마스터(_마스터.ndc)·작품설정·화 목록을 본다. 화 순서는 마스터의 차례이고, 화 파일 이름은 순서를 바꿔도 그대로다.
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
+- 그림 프롬프트를 쓸 때 인물의 외모·시트는 nado_cast(그 컷)로 본다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다.
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
 - 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것(작품설정의 ## 스타일)만 읽는다.`;
 

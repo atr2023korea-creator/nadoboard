@@ -284,7 +284,7 @@ setTimeout(async () => {
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });
     // 작품 고르기 창에 [☁ 클라우드] (말풍선)
-    const edWin = w.openCloudWindow; w.openCloudWindow = undefined; // 태블릿 자체 창 시험(나도보드 클라우드 창이 없는 판처럼). 아래 3-9 앞에서 되돌림
+    const edWin = w.openCloudWindow, edWin2 = w.nadoCloudWindow; w.openCloudWindow = w.nadoCloudWindow = undefined; // 태블릿 자체 창 시험(나도보드 클라우드 창이 없는 판처럼). 아래 3-9 앞에서 되돌림
     const pk = w.showDirectoryPicker(); const pd = await until(() => doc.querySelector('#nt-pick'));
     const cb = [...pd.querySelectorAll('button')].find(b => /클라우드/.test(b.textContent));
     ok(!!cb && cb.dataset.tip.includes('\n'), '작품 고르기 창에 [☁ 클라우드] 버튼 (말풍선)');
@@ -361,7 +361,7 @@ setTimeout(async () => {
     put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_마스터.ndc', 'm'); put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_1화.ndc', 'x');
     const lst = await S.cloudFolder('구름길').list();
     ok(lst.includes('.nado-backup/2026-12-01_1000_마스터.ndc') && !lst.includes('.nado-backup/2026-12-01_1000_1화.ndc') && !lst.includes('.nado-cloud.json'), '폴더 어댑터 목록: 마스터 백업만 함께');
-    w.openCloudWindow = edWin;
+    w.openCloudWindow = edWin; w.nadoCloudWindow = edWin2;
   }
 
   // 3-9. 진짜 클라우드 서버 코드(server/core + cloud/server, 메모리 저장)로: PC(folder-node)에서 올린 작품을 태블릿에서 받고, 태블릿에서 고친 것을 PC가 받음

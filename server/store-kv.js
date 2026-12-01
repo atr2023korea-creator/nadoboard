@@ -78,8 +78,21 @@ function createKvStore(kv) {
     getRequest: key => get('rq:' + key),
     setRequest(key, rec) { if (rec === null) kv.del('rq:' + key); else put('rq:' + key, rec); },
     // 결과물 (AI 그림. 실제로 큰 파일이 많아지면 R2로 옮긴다)
-    putAsset(id, rec) { put('a:' + id, rec); },
-    getAsset: id => get('a:' + id),
+    // 결과물(그림·영상). Durable Object SQLite는 값 하나가 약 2MB까지라, 큰 base64는 1MB씩 나눠 'ac:<id>:<n>'에 둔다
+    putAsset(id, rec) {
+      const data = String(rec.data || ''), N = 1000000;
+      if (data.length <= N) { put('a:' + id, rec); return; }
+      const parts = Math.ceil(data.length / N);
+      for (let i = 0; i < parts; i++) kv.put('ac:' + id + ':' + i, data.slice(i * N, (i + 1) * N));
+      put('a:' + id, { ...rec, data: '', parts });
+    },
+    getAsset(id) {
+      const a = get('a:' + id);
+      if (!a || !a.parts) return a;
+      let data = '';
+      for (let i = 0; i < a.parts; i++) data += kv.get('ac:' + id + ':' + i) || '';
+      return { ...a, data };
+    },
     putJob(id, rec) { put('j:' + id, rec); },
     getJob: id => get('j:' + id),
     // 정책 거절 기록 (요청 ID·계정·사유만)

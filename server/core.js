@@ -174,7 +174,17 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     const id = crypto.randomUUID(), job = { email: u.email, task, status: 'running', at: now(), hold: price };
     store.putJob(id, job);
     const work = charge(u, task, price, async () => ({ ...(await run()), cost: price }), ctx)
-      .then(r => store.putJob(id, { ...job, status: 'done', cost: r.cost, doneAt: now(), ...finish(r) }),
+      .then(r => {
+        // 결과를 저장하다 실패하면(예: 너무 큼) 쓴 크레딧을 돌려주고 실패로 둔다 (작업이 '진행 중'으로 멈추지 않게)
+        let extra;
+        try { extra = finish(r); }
+        catch (e) {
+          console.error('[작업 결과 저장 실패]', task, e && e.message);
+          store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: r.cost, task, ref: id });
+          return store.putJob(id, { ...job, status: 'failed', error: 'ai_failed', doneAt: now() });
+        }
+        return store.putJob(id, { ...job, status: 'done', cost: r.cost, doneAt: now(), ...extra });
+      },
         e => store.putJob(id, { ...job, status: 'failed', error: e.code || 'ai_failed', doneAt: now() }))
       .finally(() => { release(); running.delete(work); });
     running.add(work);

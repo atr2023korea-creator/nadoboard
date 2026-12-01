@@ -80,3 +80,15 @@ const enc = s => new TextEncoder().encode(s);
   ok(/new_sqlite_classes = \["NadoServer"\]/.test(wt) && /bucket_name = "nado-cloud"/.test(wt) && !/NADO_CLOUD_KEY\s*=/.test(wt), 'wrangler.toml: SQLite Durable Object·R2, 비밀값 없음');
   ok(/httpsOnly: true/.test(wk) && wk.includes("this.env.NADO_LOCAL_TEST === '1' && !/^(localhost|127\\.0\\.0\\.1)$/") && /env\.NADO_CLOUD_KEY/.test(wk), 'worker: HTTPS만·실제 모드·마스터 키는 비밀값에서');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 큰 결과물(영상 등)은 kv 값 한도를 넘지 않게 나눠 저장하고 그대로 되읽는다
+(() => {
+  const kv2 = memKv(), st = createKvStore(kv2);
+  const big = Buffer.alloc(3_500_000, 7).toString('base64');
+  st.putAsset('vid1', { email: 'a@b.c', type: 'video/mp4', data: big, at: 1 });
+  const maxVal = Math.max(...[...kv2.list('')].map(([, v]) => v.length));
+  const back = st.getAsset('vid1');
+  ok(back.data === big && back.type === 'video/mp4' && maxVal <= 1_000_200, '큰 결과물은 1MB씩 나눠 저장하고 그대로 되읽음');
+  st.putAsset('img1', { email: 'a@b.c', type: 'image/png', data: 'abc', at: 1 });
+  ok(st.getAsset('img1').data === 'abc' && !st.getAsset('nope'), '작은 결과물은 그대로');
+})();

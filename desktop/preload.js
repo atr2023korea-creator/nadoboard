@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   backups: (root, file) => inv('backups', root, file),
   readBackup: (root, name) => inv('read-backup', root, name),
   mkdir: (root, rel) => inv('mkdir', root, rel),
+  remove: (root, rel) => inv('remove', root, rel), // 지우기 (먼저 .nado-backup/ 에 남김)
   setLang: lang => ipcRenderer.send('nado:lang', String(lang)),
   setTheme: theme => ipcRenderer.send('nado:theme', String(theme)),
   setSaver: fn => { saver = typeof fn === 'function' ? fn : null; },

@@ -77,6 +77,10 @@ function memDir(name, files) {
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'no_space' }); };
   await run('cloudSync(true)'); await wait();
   ok($('#toast').textContent.startsWith('클라우드 용량이 모자라요') && $('#cloud-st').textContent === '☁✕', '오류 코드 → 한국어 안내 (no_space), 상태 ☁✕');
+  // 6-1. 다른 기기에서 지운 파일을 이 기기에서 못 지웠으면 안내 (모듈은 다시 올리지 않게 맞춘 목록에 남겨 둠)
+  w.__next = () => ({ rev: 3, pushed: 0, pulled: 0, removed: 0, conflicts: [], waiting: [], keptLocal: ['나도_9화.ndc'] });
+  await run('cloudSync(false)'); await wait();
+  ok($('#toast').textContent === '다른 기기에서 지운 파일 1개가 이 기기에는 남아 있어요: 나도_9화.ndc', '못 지운 파일(keptLocal) 안내');
   // 7. 내 기기·해제·보안 기록·모든 기기 로그아웃
   $('#cloud-devs').click(); await wait();
   const rows = $$('#cloud-dev-list .issue-row');

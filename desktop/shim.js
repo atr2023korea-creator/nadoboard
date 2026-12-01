@@ -63,6 +63,8 @@
       if (!s) { if (!opt.create) throw new DOMException(name + ' 이(가) 없어요.', 'NotFoundError'); await call(D.mkdir(this._root, rel)); }
       return new DirHandle(this._root, rel, name);
     }
+    // 지우기: 데스크톱판이 먼저 .nado-backup/ 에 남기고 지운다 (클라우드에서 다른 기기가 지운 파일)
+    async removeEntry(name) { if (!D.remove) throw new DOMException('지울 수 없어요.', 'NotAllowedError'); await call(D.remove(this._root, join(this._rel, plainName(name)))); }
     async *entries() {
       const only = this._only; this._only = '';
       for (const e of await call(D.list(this._root, this._rel))) {

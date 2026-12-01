@@ -110,6 +110,18 @@ function createGuard() {
     if (backup || moved.length) prune(root, now);
     return { backup, moved };
   }
+  // 지우기 (클라우드에서 다른 기기가 지운 파일): 먼저 .nado-backup/ 에 남기고 지운다. 나도콘티 파일·그림·영상만, 폴더는 안 됨
+  function remove(id, rel, now = new Date()) {
+    const { root, full } = resolve(id, rel);
+    if (!WRITE_EXT.test(full)) throw new GuardError('NotAllowed', '나도콘티 파일(.ndc .md), 그림, 영상만 지울 수 있어요.');
+    if (!fs.existsSync(full)) return { backup: '' };
+    if (!fs.statSync(full).isFile()) throw new GuardError('TypeMismatch', '파일이 아니에요.');
+    const flat = path.relative(root, full).split(path.sep).join('_');
+    const backup = backupOf(root, flat, fs.readFileSync(full), '', now);
+    fs.unlinkSync(full);
+    prune(root, now);
+    return { backup };
+  }
   function prune(root, now = new Date()) {
     const bdir = path.join(root, BACKUP);
     if (!fs.existsSync(bdir)) return [];
@@ -133,7 +145,7 @@ function createGuard() {
     if (!fs.existsSync(full)) throw new GuardError('NotFound', '백업이 없어요.');
     return { data: fs.readFileSync(full), type: 'text/markdown' };
   }
-  return { addRoot, resolve, stat, list, read, write, mkdir, prune, backups, readBackup, roots };
+  return { addRoot, resolve, stat, list, read, write, remove, mkdir, prune, backups, readBackup, roots };
 }
 
 module.exports = { createGuard, GuardError, BACKUP, WRITE_EXT };

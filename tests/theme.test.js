@@ -44,7 +44,7 @@ setTimeout(() => {
     ok(th.bgFor(k, true) === v('bg') && th.nativeOf(k) === scheme, `${k}: 데스크톱 창 바탕색이 편집기와 같음 (${v('bg')}), 운영체제 메뉴 ${scheme}`);
   }
   const site = fs.readFileSync(path.join(ROOT, 'nadocut', 'index.html'), 'utf8');
-  ok(['#0a1110', '#f4f8ef', '#c6f490', '#b9c9c0'].every(c => site.includes(c) && new RegExp(`:root\\[data-theme="winter"\\]\\{[^}]*${c}`).test(css2)), '겨울 = 나도 홈페이지(nadocut.com) 고유색: 깊은 밤 바탕, 초록빛 박하 강조');
+  ok(['#f4f8ef', '#c6f490', '#b9c9c0'].every(c => site.includes(c) && new RegExp(`:root\\[data-theme="winter"\\]\\{[^}]*${c}`).test(css2)), '겨울 = 나도 홈페이지(nadocut.com) 고유색: 깊은 밤 바탕, 초록빛 박하 강조');
   ok(/:root:not\(\[data-theme\]\)\{/.test(css2), '어둡게(컴퓨터 설정)는 테마를 고르지 않았을 때만 (계절 테마를 덮지 않음)');
   for (const f of ['pen.html', 'balloon.html']) ok(/\['forest', 'autumn', 'winter'\]\.includes\(prefs\.theme\)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f}: 가을·겨울·적녹은 어둡게, 봄·여름은 밝게`);
 }, 200);

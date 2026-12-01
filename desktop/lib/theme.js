@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const THEMES = ['system', 'light', 'dark', 'forest', 'spring', 'summer', 'autumn', 'winter'];
-const BG = { light: '#edf0f3', dark: '#1d222a', forest: '#0f1512', spring: '#f6eef1', summer: '#eaf4fa', autumn: '#1a130e', winter: '#0a1110' };
+const BG = { light: '#edf0f3', dark: '#1d222a', forest: '#0f1512', spring: '#f6eef1', summer: '#eaf4fa', autumn: '#080605', winter: '#030605' };
 // 운영체제 메뉴·대화상자 밝기 (nativeTheme.themeSource 는 system|light|dark 만 받는다)
 const DARK = ['forest', 'autumn', 'winter'], LIGHT = ['spring', 'summer']; // 계절 테마: 봄·여름 밝게, 가을·겨울 어둡게
 const nativeOf = v => (DARK.includes(normalize(v)) ? 'dark' : LIGHT.includes(normalize(v)) ? 'light' : normalize(v));

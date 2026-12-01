@@ -43,7 +43,7 @@ const userNs = { id: async () => 'u_123' };
   await wait(200);
   ok(A.errors.length === 0, '스크립트 오류 없음 ' + A.errors.join('|'));
   const b = A.$('#b-fb');
-  ok(b && b.textContent === '💬 의견 보내기' && b.dataset.tip.startsWith('의견 보내기\n') && b.classList.contains('hm'), '머리말에 [💬 의견 보내기] (휴대폰에서는 메뉴 안), 말풍선');
+  ok(b && b.textContent === '의견 보내기' && b.dataset.ic === '💬' && b.closest('#m-file') && b.dataset.tip.startsWith('의견 보내기\n') && b.classList.contains('hm'), '파일 메뉴에 [💬 의견 보내기] (아이콘, 휴대폰에서는 메뉴 안), 말풍선');
   b.click();
   ok(A.$('#fb-dlg').open && A.$('#fb-kinds').children.length === 4 && A.$('#fb-kinds .chip.on').textContent === '불편한 점', '창: 종류 4개, 처음은 불편한 점');
   ok([...A.w.document.querySelectorAll('#fb-dlg button, #fb-dlg a')].every(e => e.dataset.tip), '창 안 모든 버튼·링크 말풍선');
@@ -91,5 +91,5 @@ const userNs = { id: async () => 'u_123' };
   /* ===== 4. 영어판 ===== */
   A.run(`prefs.lang = 'en'; applyStatic();`);
   await wait();
-  ok(A.$('#b-fb').textContent === '💬 Send feedback', '영어판 버튼');
+  ok(A.$('#b-fb').textContent === 'Send feedback', '영어판 버튼');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

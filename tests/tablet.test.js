@@ -1,0 +1,209 @@
+// 태블릿판 (tablet/): 앱 파일 준비, 연결 코드(폴더 저장·Claude API), 설정 파일. 안드로이드 도구 없이 돈다.
+// 다른 브랜치 편집기로 시험: NADO_EDITOR=<html> node tests/tablet.test.js
+'use strict';
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const T = path.join(ROOT, 'tablet');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const read = p => fs.readFileSync(path.join(T, p), 'utf8');
+const editorPath = process.env.NADO_EDITOR || path.join(ROOT, 'nadoboard.html');
+const editor = fs.readFileSync(editorPath, 'utf8');
+const { transform, HEAD, JSZIP_CDN, EXTRA } = require(path.join(T, 'tools', 'prepare.js'));
+const shimSrc = read('web/tablet-shim.js').split('\r\n').join('\n'); // 윈도우 체크아웃(CRLF)에서도 같게
+
+// 1. 앱용 index.html: 편집기 그대로 + 머리에 연결 코드, zip 라이브러리는 같이 넣은 파일로
+const out = transform(editor);
+ok(out.includes('<head>\n' + HEAD) || /<head[^>]*>\n<link rel="manifest"/.test(out), '<head> 바로 뒤에 설치형 웹앱 정보와 tablet-shim.js');
+ok(out.indexOf('tablet-shim.js') < out.indexOf('<script>') || out.indexOf('tablet-shim.js') < out.search(/<script(?! src="tablet)/), '연결 코드가 편집기 스크립트보다 먼저');
+ok(!out.includes(JSZIP_CDN) && out.includes('vendor/jszip/jszip.min.js') && fs.existsSync(path.join(ROOT, 'vendor/jszip/jszip.min.js')), '인터넷 없이도 저장·열기: jszip은 vendor/ 파일로');
+ok(out.replace('\n' + HEAD, '').split('vendor/jszip/jszip.min.js').join(JSZIP_CDN) === editor, '그 밖에는 편집기를 한 글자도 바꾸지 않음');
+ok(EXTRA.every(f => fs.existsSync(path.join(ROOT, f))) && /DRAW_URL = \{ draw: 'draw.html', pen: 'pen.html', balloon: 'balloon.html' \}/.test(editor), '그리기·펜·말풍선 화면과 부품을 같이 넣음 (편집기가 부르는 이름과 같음)');
+
+// 2. 설정 파일: 앱 이름 나도보드, 회사 Atrnova, 데스크톱판과 같은 앱 id (철칙 5: 개인 이름 없음)
+const cap = JSON.parse(read('capacitor.config.json')), pkg = JSON.parse(read('package.json')), man = JSON.parse(read('web/manifest.webmanifest'));
+ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && cap.webDir === 'www', 'Capacitor: com.atrnova.nadoboard · 나도보드 · www');
+ok(man.name === '나도보드' && man.lang === 'ko' && man.display === 'standalone' && man.orientation === 'any' && man.icons.some(i => i.purpose === 'maskable'), '설치형 웹앱 정보: 한국어 이름, 가로·세로 모두, 아이콘');
+ok(['icon-192.png', 'icon-512.png', 'icon-maskable.png'].every(f => fs.existsSync(path.join(T, 'web/icons', f))), '아이콘 파일 있음');
+const holder = (/Copyright \(c\) \d{4} (.+)/.exec(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8')) || [])[1] || '';
+const own = ['package.json', 'capacitor.config.json', 'web/tablet-shim.js', 'web/manifest.webmanifest', 'web/sw.js', 'tools/prepare.js', 'tools/gradle.js', 'tools/install.js', 'tools/icon.js', 'README.md',
+  'android/app/build.gradle', 'android/app/src/main/AndroidManifest.xml', 'android/app/src/main/res/values/strings.xml'].map(read).join('\n');
+ok(holder && !own.includes(holder) && !own.includes(holder.split(' ')[0]) && pkg.author === 'Atrnova', '개인 이름 없음, 만든 곳 Atrnova (철칙 5)');
+const am = read('android/app/src/main/AndroidManifest.xml');
+ok(/adjustResize/.test(am) && /WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/.test(am) && !/MANAGE_EXTERNAL_STORAGE/.test(am), '안드로이드: 키보드가 화면을 가리지 않게, 저장 권한은 옛 안드로이드에만');
+ok(/foojay-resolver/.test(read('android/settings.gradle')), '빌드: JDK 21 자동 받기 (Capacitor 8 플러그인)');
+const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+ok(/tablet/.test(rootPkg.scripts['tablet'] || '') && /tablet/.test(rootPkg.scripts['tablet-apk'] || ''), '맨 위 npm run tablet / tablet-apk');
+
+// 3. 연결 코드를 가짜 Capacitor(메모리 파일)와 함께 편집기 앞에 넣고 돌린다
+const files = new Map(); // 'Documents 아래 경로' → Uint8Array, 폴더는 null
+const fetches = [];
+let fetchReply = () => ({ status: 200, body: { content: [{ type: 'text', text: '답' }], stop_reason: 'end_turn' } });
+function fakeCap(w) {
+  const norm = p => p.replace(/\/+$/, '');
+  const kids = p => [...files.keys()].filter(k => k.startsWith(norm(p) + '/') && !k.slice(norm(p).length + 1).includes('/'));
+  const Filesystem = {
+    async stat({ path: p }) { p = norm(p); if (!files.has(p)) throw new Error('File does not exist'); return { type: files.get(p) === null ? 'directory' : 'file', mtime: 1 }; },
+    async readdir({ path: p }) { if (files.get(norm(p)) !== null) throw new Error('Folder does not exist'); return { files: kids(p).map(k => ({ name: k.split('/').pop(), type: files.get(k) === null ? 'directory' : 'file' })) }; },
+    async readFile({ path: p }) { const v = files.get(norm(p)); if (!v) throw new Error('File does not exist'); return { data: Buffer.from(v).toString('base64') }; },
+    async writeFile({ path: p, data }) { p = norm(p); const parts = p.split('/'); for (let i = 1; i < parts.length; i++) if (!files.has(parts.slice(0, i).join('/'))) files.set(parts.slice(0, i).join('/'), null); files.set(p, new Uint8Array(Buffer.from(data, 'base64'))); return { uri: 'file:///x/' + p }; },
+    async mkdir({ path: p }) { const parts = norm(p).split('/'); for (let i = 1; i <= parts.length; i++) if (!files.has(parts.slice(0, i).join('/'))) files.set(parts.slice(0, i).join('/'), null); },
+    async checkPermissions() { return { publicStorage: 'granted' }; },
+    async requestPermissions() { return { publicStorage: 'granted' }; },
+  };
+  const listeners = {};
+  const App = { addListener: (n, f) => { listeners[n] = f; }, minimizeApp: () => { w.__minimized = true; }, getInfo: async () => ({ version: '0.1.0', build: '1' }) };
+  const shared = [];
+  const Share = { share: async o => { shared.push(o); } };
+  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share }, registerPlugin: n => ({ Filesystem, App, Share })[n] };
+  w.__listeners = listeners; w.__shared = shared;
+  w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
+}
+const page = editor.replace(/<head[^>]*>/i, m => m + '\n<script>' + shimSrc + '</script>');
+const errors = [];
+const dom = new JSDOM(page, {
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://localhost/',
+  beforeParse(w) {
+    fakeCap(w);
+    w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+    if (!w.Blob.prototype.arrayBuffer) w.Blob.prototype.arrayBuffer = function () { return new Promise(r => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsArrayBuffer(this); }); };
+    w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  },
+});
+const w = dom.window;
+w.Element.prototype.scrollIntoView = () => {};
+w.URL.createObjectURL = () => 'blob:x';
+w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+w.HTMLDialogElement.prototype.close = function () { if (!this.open) return; this.open = false; this.dispatchEvent(new w.Event('close')); };
+w.addEventListener('error', e => errors.push(e.message));
+const run = s => w.eval(s);
+const wait = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 2000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = f(); if (v) return v; await wait(20); } return null; };
+const doc = w.document;
+const txt = p => Buffer.from(files.get(p) || []).toString('utf8');
+
+setTimeout(async () => {
+  ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
+  ok(typeof w.showDirectoryPicker === 'function' && run('canFolder()'), '앱에서는 "폴더에 직접 저장"이 켜짐 (zip 대신)');
+
+  // 3-1. 편집기가 부르는 앱 창구는 모두 있음 (?. 로 부르는 선택 기능 openDropped·refs 말고)
+  const called = [...new Set([...editor.matchAll(/nadoDesktop\.([a-zA-Z]+)/g)].map(m => m[1]))];
+  const optional = ['openDropped', 'refs'];
+  const missing = called.filter(n => !optional.includes(n) && !(n in w.nadoDesktop));
+  ok(missing.length === 0, '편집기가 부르는 nadoDesktop 창구가 태블릿에도 있음 ' + missing.join(','));
+  ok(w.nadoDesktop.tablet === true && w.nadoDesktop.platform === 'android' && typeof w.nadoTablet.share === 'function', '태블릿 표시(tablet·platform)와 보내기 창구');
+  await wait(); ok(w.nadoDesktop.version === '0.1.0 (1)', '설정에 보일 앱 버전');
+
+  // 3-2. 작품 폴더 고르기 창: 새 작품 만들기 → 저장 → 파일이 Documents/NadoBoard/<작품>/ 에
+  const pick = w.showDirectoryPicker();
+  const dlg = await until(() => doc.querySelector('#nt-pick'));
+  ok(!!dlg && dlg.open && /아직 작품이 없어요/.test(dlg.textContent), '작품 폴더 고르기 창 (처음엔 빈 목록 안내)');
+  ok([...dlg.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), '창의 모든 버튼에 말풍선 (이름\\n사용법, 철칙 1)');
+  dlg.querySelector('.nt-new').value = '하루의/길:';
+  dlg.querySelector('button.primary').click();
+  const dh = await pick;
+  ok(dh.kind === 'directory' && dh.name === '하루의길' && files.get('NadoBoard/하루의길') === null, '새 작품 이름에서 / : 같은 글자를 빼고 폴더를 만듦');
+  const write = async (d, name, data) => { const h = await d.getFileHandle(name, { create: true }); const x = await h.createWritable(); await x.write(data); await x.close(); };
+  await write(dh, '1화.ndc', '# 하나');
+  ok(txt('NadoBoard/하루의길/1화.ndc') === '# 하나', '쓰기: 문서/NadoBoard/<작품>/1화.ndc');
+  await write(dh, '1화.ndc', '# 하나');
+  ok(![...files.keys()].some(k => k.includes('.nado-backup')), '같은 내용이면 백업을 만들지 않음');
+  await write(dh, '1화.ndc', '# 둘');
+  const bk = [...files.keys()].filter(k => k.startsWith('NadoBoard/하루의길/.nado-backup/'));
+  ok(bk.length === 1 && txt(bk[0]) === '# 하나' && /_1화\.ndc$/.test(bk[0]) && txt('NadoBoard/하루의길/1화.ndc') === '# 둘', '덮어쓰기 전에 .nado-backup/ 에 이전 내용');
+  const names = []; for await (const [n] of dh.entries()) names.push(n);
+  ok(names.join() === '1화.ndc', '목록에 .nado-backup 은 안 보임');
+  const assets = await dh.getDirectoryHandle('assets', { create: true });
+  await write(assets, 'c1.png', new Uint8Array([137, 80, 78, 71]));
+  const f = await (await assets.getFileHandle('c1.png')).getFile();
+  ok(f.type === 'image/png' && (await f.arrayBuffer()).byteLength === 4, '그림은 assets/ 에 그대로 (바이트 보존)');
+  let e1 = ''; try { await write(dh, 'x.exe', 'a'); } catch (e) { e1 = e.name; }
+  let e2 = ''; try { await dh.getFileHandle('../밖.ndc', { create: true }); } catch (e) { e2 = e.name; }
+  let e3 = ''; try { await dh.getFileHandle('.nado-backup', { create: true }); } catch (e) { e3 = e.name; }
+  let e4 = ''; try { await dh.getFileHandle('없음.ndc'); } catch (e) { e4 = e.name; }
+  ok(e1 === 'NotAllowedError' && e2 === 'TypeError' && e3 === 'TypeError' && e4 === 'NotFoundError', '막기: .ndc·.md·그림·영상 말고 쓰기, 작품 폴더 밖, 백업 폴더, 없는 파일 열기');
+
+  // 3-3. 다시 고를 때는 목록에 작품이 보이고, 취소하면 AbortError
+  const pick2 = w.showDirectoryPicker();
+  const dlg2 = await until(() => doc.querySelector('#nt-pick'));
+  ok([...dlg2.querySelectorAll('.nt-work')].map(b => b.textContent).join() === '📁 하루의길', '작품 목록');
+  dlg2.querySelector('.nt-new').value = '하루의길'; dlg2.querySelector('button.primary').click(); await wait();
+  ok(/같은 이름/.test(dlg2.querySelector('.nt-msg').textContent), '같은 이름 작품은 새로 만들지 않고 안내');
+  [...dlg2.querySelectorAll('button')].find(b => b.textContent === '취소').click();
+  let ab = ''; try { await pick2; } catch (e) { ab = e.name; }
+  ok(ab === 'AbortError' && !doc.querySelector('#nt-pick'), '취소하면 AbortError (편집기가 조용히 넘어감)');
+
+  // 3-4. 안드로이드 뒤로 가기: 열린 창 닫기 → 없으면 앱 내리기
+  const d0 = doc.createElement('dialog'); doc.body.append(d0); d0.showModal();
+  w.__listeners.backButton(); ok(!d0.open && !w.__minimized, '뒤로 가기: 열린 창을 닫음');
+  w.__listeners.backButton(); ok(w.__minimized === true, '뒤로 가기: 열린 창이 없으면 앱을 내림 (끄지 않아 작업이 남음)');
+
+  // 3-5. Claude: 키가 없으면 login, 키 넣기 창 → 확인(401이면 거절) → 저장 → 요청
+  let c0 = null; try { await w.nadoDesktop.sample({ input: '안녕' }); } catch (e) { c0 = e; }
+  ok(c0 && c0.code === 'login' && !(await w.nadoDesktop.claudeStatus()).connected, '키가 없으면 연결 안 됨 (login)');
+  const kp = w.nadoDesktop.connectClaude();
+  const kd = await until(() => doc.querySelector('#nt-key'));
+  ok(!!kd && kd.querySelector('input').type === 'password' && [...kd.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), 'Claude 연결 창: 키는 가려서 입력, 버튼마다 말풍선');
+  fetchReply = () => ({ status: 401, body: { error: { message: 'invalid x-api-key' } } });
+  kd.querySelector('input').value = 'sk-ant-bad'; kd.querySelector('button.primary').click(); await wait(60);
+  ok(/맞지 않아요/.test(kd.querySelector('.nt-msg').textContent) && !w.localStorage.getItem('nadoboard-tablet-claude'), '틀린 키는 저장하지 않고 안내');
+  fetchReply = () => ({ status: 200, body: { data: [] } });
+  kd.querySelector('input').value = ' sk-ant-good '; kd.querySelector('button.primary').click(); await kp;
+  ok(/\/v1\/models/.test(fetches.at(-1).url) && fetches.at(-1).opt.headers['x-api-key'] === 'sk-ant-good', '키 확인은 Anthropic /v1/models 로');
+  ok((await w.nadoDesktop.claudeStatus()).connected && !doc.querySelector('#nt-key'), '맞는 키는 이 기기에 저장하고 연결됨');
+  fetchReply = () => ({ status: 200, body: { content: [{ type: 'text', text: '컷 ' }, { type: 'text', text: '프롬프트' }], stop_reason: 'max_tokens' } });
+  const r = await w.nadoDesktop.sample({ input: '컷 1', task: 'cut-prompt', images: [{ type: 'image/png', data: 'iVBORw0KGgo=' }, { type: 'text/html', data: 'x' }] });
+  const req = fetches.at(-1), body = JSON.parse(req.opt.body);
+  ok(req.url === 'https://api.anthropic.com/v1/messages' && req.opt.headers['anthropic-dangerous-direct-browser-access'] === 'true' && req.opt.headers['anthropic-version'], 'Anthropic API를 앱에서 바로 부름 (키는 이 기기 → api.anthropic.com 만)');
+  ok(body.model === 'claude-sonnet-5-5' && body.max_tokens === 4000, '모델·길이는 나도 AI 서버 기본값과 같음 (Sonnet 5.5, 4000)');
+  const srv = fs.readFileSync(path.join(ROOT, 'server/core.js'), 'utf8');
+  ok(body.system[0].cache_control && srv.includes(body.system[0].text) && /그림 AI 프롬프트/.test(body.system[0].text), '작업별 고정 안내문은 서버와 같은 문장, 캐시 (철칙 3)');
+  ok(body.messages[0].content.length === 2 && body.messages[0].content[0].type === 'image' && body.messages[0].content[1].text === '컷 1', '그림은 image 블록으로 (그림이 아닌 것은 뺌)');
+  ok(r.text === '컷 프롬프트' && r.truncated === true, '답 글을 이어 붙이고, 길이 끊김 표시');
+  fetchReply = () => ({ status: 429, body: { error: { message: 'rate' } } });
+  let c1 = null; try { await w.nadoDesktop.sample({ input: 'a' }); } catch (e) { c1 = e; }
+  ok(c1 && c1.code === 'rate_limited', '사용량 한도는 rate_limited (편집기가 아는 오류 이름)');
+  ok(run('typeof initDeskClaude') === 'function', '편집기의 앱 Claude 연결(initDeskClaude)을 그대로 씀');
+  await run('initDeskClaude()');
+  ok(run('sampleFn === deskSample') && doc.body.classList.contains('has-claude'), '연결되면 편집기의 Claude 버튼이 켜짐');
+  // 끊기
+  const kp2 = w.nadoDesktop.connectClaude(); const kd2 = await until(() => doc.querySelector('#nt-key'));
+  const del = [...kd2.querySelectorAll('button')].find(b => b.textContent === '연결 끊기');
+  ok(!!del && !del.hidden, '연결된 뒤에는 [연결 끊기]'); del.click(); await kp2;
+  ok(!w.localStorage.getItem('nadoboard-tablet-claude'), '연결 끊기: 저장한 키를 지움');
+
+  // 3-6. 보내기 (다른 앱으로)
+  await w.nadoTablet.share({ name: '1화.ndc', data: '# 하나' });
+  ok(w.__shared.length === 1 && /share\/1화\.ndc$/.test(w.__shared[0].files[0]), '보내기: 임시 폴더에 쓰고 안드로이드 공유 창');
+
+  // 3-7. 레퍼런스 보관함 (데스크톱판 lib/refs.js 와 같은 모양): 문서/NadoBoard/.refs/
+  ok((await w.nadoDesktop.refs()).items.length === 0, '보관함이 없으면 빈 목록');
+  const put = (p, s) => { files.set(p, typeof s === 'string' ? new Uint8Array(Buffer.from(s)) : s); };
+  files.set('NadoBoard/.refs', null); files.set('NadoBoard/.refs/thumbs', null); files.set('NadoBoard/.refs/lines', null);
+  put('NadoBoard/.refs/library.json', '﻿' + JSON.stringify({ items: [{ id: 'a1', title: '수채', style: { 채색: '수채' }, thumb: 'x', lineImage: 'lines/a1.jpg' }, { id: '../bad', title: '나쁜 id' }, 7] }));
+  put('NadoBoard/.refs/thumbs/a1.jpg', new Uint8Array([255, 216, 255]));
+  put('NadoBoard/.refs/lines/a1.jpg', new Uint8Array([255, 216, 1]));
+  const refs = (await w.nadoDesktop.refs()).items;
+  ok(refs.length === 2 && refs[0].thumb === 'data:image/jpeg;base64,/9j/' && refs[0].lineThumb === 'data:image/jpeg;base64,/9gB' && !refs[1].thumb, '보관함: 작은 그림·선 확대는 data: 주소, 이상한 id는 그림 없이, 잘못된 항목은 뺌');
+  const pick3 = w.showDirectoryPicker(); const d4 = await until(() => doc.querySelector('#nt-pick'));
+  ok(![...d4.querySelectorAll('.nt-work')].some(b => /\.refs/.test(b.textContent)), '보관함(.refs)은 작품 목록에 안 보임');
+  [...d4.querySelectorAll('button')].find(b => b.textContent === '취소').click(); await pick3.catch(() => {});
+  ok(/push-refs/.test(read('package.json')) && /push-works/.test(read('package.json')), 'PC에서 작품·레퍼런스를 옮기는 명령 (npm run push-works / push-refs)');
+
+  // 4. 문구: 한국어 먼저, 영어 짝 (철칙 2)
+  const tk = /const T = \{\s*ko: \{([\s\S]*?)\n    \},\n    en: \{([\s\S]*?)\n    \},/.exec(shimSrc);
+  const keys = s => [...s.matchAll(/^\s+([a-zA-Z]+):/gm)].map(m => m[1]).sort().join();
+  const ex = [...shimSrc.matchAll(/Object\.assign\(T\.(ko|en), \{([\s\S]*?)\n  \}\);/g)];
+  ok(tk && keys(tk[1]) === keys(tk[2]) && ex.length === 2 && keys(ex[0][2]) === keys(ex[1][2]), '연결 코드 문구: 한국어·영어 짝이 같음');
+  w.localStorage.setItem('nadoboard-prefs', JSON.stringify({ lang: 'en' }));
+  const p3 = w.showDirectoryPicker(); const d3 = await until(() => doc.querySelector('#nt-pick'));
+  ok(/Choose a work folder/.test(d3.textContent), '화면 언어를 영어로 하면 창도 영어');
+  [...d3.querySelectorAll('button')].find(b => b.textContent === 'Cancel').click(); await p3.catch(() => {});
+
+  // 5. 앱이 아닐 때(설치형 웹앱·브라우저)는 아무것도 바꾸지 않음
+  const web = new JSDOM('<!doctype html><html><head></head><body></body></html>', { runScripts: 'outside-only', url: 'http://localhost/' });
+  web.window.eval(shimSrc);
+  ok(!web.window.showDirectoryPicker && !web.window.nadoDesktop, '브라우저에서는 편집기 기능 그대로 (폴더 창구·앱 창구 없음)');
+  ok(/__VERSION__/.test(read('web/sw.js')) && /__FILES__/.test(read('web/sw.js')) && /u\.origin !== location\.origin\) return/.test(read('web/sw.js')), '서비스 워커: 판마다 새 보관함, 바깥 주소(나도 AI 서버)는 건드리지 않음');
+  process.exit();
+}, 300);

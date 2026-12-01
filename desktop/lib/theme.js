@@ -1,10 +1,12 @@
 // 화면 테마(편집기 설정 'nadoboard-prefs'.theme)를 창에도 맞춘다: 창 바탕색(켜질 때 흰 화면 번쩍임 방지), 운영체제 메뉴·대화상자 밝기.
-// 값과 색은 편집기와 같다: system(운영체제 따름) | light | dark, 밝게 #efeeea, 어둡게 #1c1d1f
+// 값과 색은 편집기와 같다: system(운영체제 따름) | light | dark | forest(어둡게·적녹), 밝게 #edf0f3, 어둡게 #1d222a, 적녹 #0f1512
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const THEMES = ['system', 'light', 'dark'];
-const BG = { light: '#efeeea', dark: '#1c1d1f' };
+const THEMES = ['system', 'light', 'dark', 'forest'];
+const BG = { light: '#edf0f3', dark: '#1d222a', forest: '#0f1512' };
+// 운영체제 메뉴·대화상자 밝기 (nativeTheme.themeSource 는 system|light|dark 만 받는다)
+const nativeOf = v => (normalize(v) === 'forest' ? 'dark' : normalize(v));
 const normalize = v => (THEMES.includes(v) ? v : 'system');
 const bgFor = (theme, systemDark) => BG[normalize(theme) === 'system' ? (systemDark ? 'dark' : 'light') : normalize(theme)];
 // 다음에 켤 때 편집기가 뜨기 전에 바탕색을 알 수 있게 데스크톱 설정 파일에 기억한다
@@ -15,4 +17,4 @@ function saveTheme(file, theme) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(o));
 }
-module.exports = { THEMES, BG, normalize, bgFor, loadTheme, saveTheme };
+module.exports = { THEMES, BG, normalize, nativeOf, bgFor, loadTheme, saveTheme };

@@ -6512,7 +6512,7 @@ async function handleAt(d, path, create) {
   for (const s of parts.slice(0, -1)) h = await h.getDirectoryHandle(s, { create: !!create });
   return { h, name: parts[parts.length - 1] };
 }
-function folderAdapter(d, wid) {
+function folderAdapter(d, wid, { fresh = false } = {}) {
   return {
     async list() {
       const out = [];
@@ -6541,8 +6541,19 @@ function folderAdapter(d, wid) {
         const w = await (await bd.getFileHandle(bn, { create: true })).createWritable(); await w.write(old); await w.close();
       } catch { }
     },
-    async loadState() { return cloudScope(cloudStore()).state?.[wid] || null; },
-    async saveState(s) { const o = cloudStore(), sc = cloudScope(o); sc.state = { ...(sc.state || {}), [wid]: s }; cloudKeep(o); },
+    // 맞춘 기록(state)은 작품마다 하나지만 어느 폴더의 기록인지(folder)를 함께 적는다.
+    // 다른 폴더의 기록을 쓰면 빈 폴더가 "내가 다 지웠다"로 읽혀 클라우드 파일을 지운다 (2026-12-01 실제로 일어남) → 그 기록은 쓰지 않는다
+    async loadState() {
+      const s = cloudScope(cloudStore()).state?.[wid] || null, key = folderKeyOf(d);
+      if (!s) return null;
+      if (s.folder ? s.folder !== key : fresh) return null; // 다른 폴더의 기록 · 새로 받는 폴더에는 폴더 표시 없는 옛 기록도 쓰지 않음
+      if (Object.keys(s.files || {}).some(p => !p.startsWith('.nado-backup/'))) { // 빈 폴더는 "다 지움"이 아니다: 처음부터 받는다
+        const here = (await this.list()).filter(p => !p.startsWith('.nado-backup/'));
+        if (!here.length) return null;
+      }
+      return s;
+    },
+    async saveState(s) { const o = cloudStore(), sc = cloudScope(o); sc.state = { ...(sc.state || {}), [wid]: { ...s, folder: folderKeyOf(d) } }; cloudKeep(o); },
   };
 }
 // 상태 표시 (맨 위 오른쪽): ☁✓ 맞춰짐 · ☁↑ 올리는 중 · ☁⚠ 충돌 · ☁✕ 오프라인·오류
@@ -6842,7 +6853,7 @@ async function cloudReceive(w) {
   cloud.busy = true; setCloud('up'); say(t('cloudw.getting', { name: w.name }));
   try {
     // 태블릿판은 데이터 아끼기: 글 먼저, 그림(assets/)은 컷을 열 때 (설정 '그림 모두 미리 받기'를 켜면 한 번에)
-    const r = await NadoCloud.syncWork(cloudClient(), w.id, folderAdapter(d, w.id), { ...cloudSyncOpts(w), onProgress: () => setCloud('up') });
+    const r = await NadoCloud.syncWork(cloudClient(), w.id, folderAdapter(d, w.id, { fresh: true }), { ...cloudSyncOpts(w), onProgress: () => setCloud('up') });
     cloud.conflicts = (r.conflicts || []).filter(x => x.savedAs);
     setCloud(cloud.conflicts.length ? 'conflict' : 'ok');
     try { tab?.cloudRating?.(d.name, w.rating); } catch { } // 19세 작품 그림 가리기는 태블릿판이

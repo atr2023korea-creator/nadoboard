@@ -161,3 +161,4 @@ server/
 └─ .env.example   필요한 비밀 값 이름 (값은 넣지 않음)
 ```
 - 나도 클라우드(작품 동기화)는 `cloud/`에 있고 `createApp({ cloud })`로 붙는다. 기기 토큰·기기 해제·권한·HTTPS만은 이 서버에 함께 들어갔다 → `cloud/DESIGN.md`.
+- 이용권(`passes.js`): 관리자가 `node server/tools/pass.js issue --type lifetime|days`로 코드(NADO-XXXX-XXXX-XXXX, 서버엔 해시만)를 발행하고, 사용자는 `POST /v1/pass/redeem`으로 넣는다. 평생권 = 스튜디오·30일마다 월 2700까지 다시 채움(쌓이지 않음), 기간권 = 작가 요금제·3일·300(끝나면 남은 이용권 크레딧은 사라짐). 넣는 기한 30일, 15분에 5번 틀리면 15분 막음, 관리자 키는 비밀값 `NADO_ADMIN_KEY`(+ `tools/secret.js`로 잠근 예비본). 정책 검사·15세 상한은 그대로.

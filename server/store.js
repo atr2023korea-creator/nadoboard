@@ -4,7 +4,7 @@
 const fs = require('fs');
 
 function createStore({ file } = {}) {
-  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {}, loras: {}, policyLog: [], audit: [] };
+  let db = { users: {}, codes: {}, sessions: {}, ledger: [], requests: {}, assets: {}, jobs: {}, loras: {}, policyLog: [], audit: [], passes: {} };
   if (file && fs.existsSync(file)) db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
   const save = () => { if (file) fs.writeFileSync(file, JSON.stringify(db)); };
 
@@ -27,6 +27,10 @@ function createStore({ file } = {}) {
     // 보안 기록 (사용자에게 보여 줌): 로그인·기기 해제·작품 지우기 등. IP·위치는 남기지 않는다
     addAudit(row) { db.audit.push(row); save(); },
     auditOf: (email, limit = 100) => db.audit.filter(r => r.email === email).slice(-limit).reverse(),
+    // 이용권 (코드 해시 → 기록)
+    putPass(hash, rec) { db.passes[hash] = rec; save(); },
+    getPass: hash => db.passes[hash] || null,
+    passes: () => Object.entries(db.passes),
     // 장부
     addLedger(row) { db.ledger.push(row); save(); return row; },
     balance: email => db.ledger.reduce((s, r) => s + (r.email === email ? r.amount : 0), 0),

@@ -4,6 +4,7 @@
 const crypto = require('crypto');
 const pricing = require('./pricing');
 const { createPolicy, RATINGS, POLICY } = require('./policy');
+const { createPasses } = require('./passes');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY };
@@ -38,8 +39,9 @@ const MSG = {
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
+  bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409 };
 
 class ApiError extends Error { constructor(code) { super(MSG[code] || code); this.code = code; } }
 const fail = code => { throw new ApiError(code); };
@@ -51,7 +53,8 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
 // cloud: 나도 클라우드(cloud/server.js). httpsOnly: 실제 서버는 켠다 (평문 HTTP 거절 + HSTS)
-function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false,
+// adminKey: 이용권 발행용 관리자 키 (비밀값 NADO_ADMIN_KEY). 없으면 관리자 주소가 꺼진다
+function createApp({ store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '',
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -77,12 +80,13 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
       const cap = (s.created || t) + LIMITS.sessionMax;
       store.setSession(hash, { ...s, lastUsed: t, expires: Math.max(s.expires, Math.min(t + LIMITS.sessionTtl, cap)) });
     }
-    return { u: store.getUser(s.email), s, hash };
+    return { u: passes.refresh(store.getUser(s.email)), s, hash };
   }
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
-  const meOf = u => ({ email: u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email) });
+  const passes = createPasses({ store, now, fail, audit, adminKey });
+  const meOf = u => ({ email: u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u) });
 
   // 유료 요금제는 기간 안에서만. 무료는 가입 체험 크레딧이 있는 만큼 (크레딧 검사가 막는다)
   function requirePlan(u) { if (u.plan !== 'free' && !(u.periodEnd > now())) fail('no_plan'); }
@@ -203,7 +207,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         fail('bad_code');
       }
       store.delCode(email);
-      let u = store.getUser(email);
+      let u = passes.refresh(store.getUser(email));
       if (!u) { // 처음 가입: 체험 크레딧 한 번
         u = store.upsertUser(email);
         const trial = pricing.PLANS.free.trialCredits;
@@ -358,6 +362,16 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
         r => { const id = crypto.randomUUID(); store.putLora(id, { email: u.email, kind, name, trigger, file: { type: r.type, data: r.data }, trainSet: images, at: now() }); return { loraId: id }; }, ctx));
       return json(result, 202);
     },
+    // 이용권 코드 넣기 (AI를 쓸 수 있는 기기만)
+    'POST /v1/pass/redeem': async req => {
+      const { u, s } = session(req), b = await body(req);
+      if (s.scopes && !s.scopes.includes('ai')) fail('forbidden');
+      return json(meOf(passes.redeem(u, b.code)));
+    },
+    // 관리자: 이용권 발행(코드 원문은 이 응답에 한 번만)·목록·취소
+    'POST /v1/admin/passes': async req => { passes.admin(req); return json(passes.issue(await body(req))); },
+    'GET /v1/admin/passes': async req => { passes.admin(req); return json({ items: passes.list() }); },
+    'POST /v1/admin/passes/revoke': async req => { passes.admin(req); const b = await body(req); return json(passes.revoke(String(b.id || ''))); },
     'GET /v1/loras': async req => {
       const u = auth(req);
       return json({ loras: store.lorasOf(u.email).map(({ id, kind, name, at }) => ({ id, kind, name, at })) });

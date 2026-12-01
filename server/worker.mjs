@@ -1,6 +1,6 @@
 // Cloudflare Workers 입구: 모든 요청을 Durable Object 하나(NadoServer)에 넘긴다.
 // Durable Object는 요청을 한 줄로 처리하고 SQLite(동기 API)를 가지고 있어, core.js·cloud/server.js를 그대로 쓴다.
-// 비밀값(wrangler secret put): NADO_CLOUD_KEY(필수), RESEND_API_KEY(로그인 코드 메일), ANTHROPIC_API_KEY(선택)
+// 비밀값(wrangler secret put): NADO_CLOUD_KEY(필수), NADO_ADMIN_KEY(이용권 발행), RESEND_API_KEY(로그인 코드 메일), ANTHROPIC_API_KEY(선택)
 // 값은 코드·저장소 어디에도 넣지 않는다.
 import { DurableObject } from 'cloudflare:workers';
 import { Buffer } from 'node:buffer';
@@ -45,7 +45,7 @@ export class NadoServer extends DurableObject {
     this.app = createApp({
       store: createKvStore(kv), providers: { text, image: {}, video: {} }, cloud,
       // NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(확인 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
-      dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, sendCode: mailer(env),
+      dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, sendCode: mailer(env), adminKey: env.NADO_ADMIN_KEY || '',
       origins: (env.NADO_ORIGINS || DEFAULT_ORIGINS).split(',').map(s => s.trim()).filter(Boolean),
     });
   }

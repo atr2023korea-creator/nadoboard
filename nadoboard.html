@@ -424,6 +424,7 @@ dialog.in-tab .dlg-x{display:none}
 .prev-tabs button{border:0;background:transparent;font-size:13px;font-weight:700;padding:4px 12px;border-radius:7px;color:var(--muted)}
 .prev-tabs button.on{background:var(--paper);box-shadow:0 1px 3px var(--shadow);color:var(--accent)}
 #prev-seg{margin:8px 0}
+#prev-seg[hidden],#prop-body[hidden],#prev-body[hidden]{display:none}
 body.prev-max main,body.prev-max #split-r{display:none!important}
 body.prev-max #preview{flex:1;width:auto}
 body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
@@ -439,13 +440,15 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 #prop-body .chips{display:flex;flex-wrap:wrap;gap:4px}
 #prop-body .chips button{font-size:12px;padding:3px 9px;border-radius:999px}
 #prop-fb{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:8px;font:13px/1.5 inherit;background:var(--surface);color:var(--ink);resize:vertical}
+#view-dlg::backdrop{background:rgba(10,12,16,.94)}
 #view-dlg{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:rgba(10,12,16,.94);color:#fff}
 #view-dlg[open]{display:flex;flex-direction:column}
 .view-stage{flex:1;overflow:hidden;position:relative;touch-action:none;cursor:grab}
 .view-stage.drag{cursor:grabbing}
 #view-img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;user-select:none}
 .view-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(0,0,0,.5)}
-.view-bar button{min-width:40px}
+.view-bar button{min-width:40px;color:var(--ink);background:var(--paper);border:1px solid var(--soft)}
+.view-bar button.primary{color:var(--on-accent);background:var(--accent)}
 #view-cap{font-size:13px;opacity:.85}
 #cloudw-dlg{width:min(680px,calc(100vw - 32px))}
 .cloudw-sec{margin:12px 0}.cloudw-sec h4{margin:0 0 6px;font-size:14px}

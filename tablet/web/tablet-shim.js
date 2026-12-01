@@ -499,8 +499,11 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
        @capgo/capacitor-social-login 플러그인으로 ID 토큰만 받아 서버 POST /v1/auth/google {idToken, device, scopes}에 보낸다.
      - serverClientId(=토큰의 aud)는 **웹 클라이언트 ID**. 안드로이드 클라이언트 ID는 구글 콘솔에만 등록(패키지 이름 + SHA-1)하고 앱에는 넣지 않는다.
      - 편집기의 나도 AI 로그인(웹용 구글 버튼)은 태블릿에서 nadoTablet.googleLogin() 을 대신 부른다. */
-  const GOOGLE_WEB_CLIENT_ID = ''; // 구글 콘솔 "나도 웹" 클라이언트 ID (….apps.googleusercontent.com, 공개 값). 비어 있으면 구글 로그인은 '준비 중'
-  const googleId = () => GOOGLE_WEB_CLIENT_ID || global.NADO_GOOGLE_CLIENT_ID || ''; // 시험·임시 확인용으로 바깥에서 줄 수도 있음
+  const GOOGLE_WEB_CLIENT_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 구글 콘솔 "나도 웹" 클라이언트 ID (….apps.googleusercontent.com, 공개 값). 비어 있으면 구글 로그인은 '준비 중'
+  // 구글 로그인은 진짜 서버에서만 된다: 주소가 비었거나 이 기기(localhost, 시험 서버)면 이 주소로 로그인하고, 그 뒤로 나도 AI·클라우드도 이 주소를 쓴다
+  const NADO_API_REAL = 'https://nado-api.atr2023korea.workers.dev'; // 정식 주소(api.nadotool.com)가 정해지면 바꾼다
+  const googleApi = () => { const a = nadoAuth().api || ''; return !a || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(a) ? NADO_API_REAL : a; };
+  const googleId = () => (typeof global.NADO_GOOGLE_CLIENT_ID === 'string' ? global.NADO_GOOGLE_CLIENT_ID : GOOGLE_WEB_CLIENT_ID); // 시험·임시 확인용으로 바깥에서 줄 수도 있음
   const Social = (() => { try { return plugin('SocialLogin'); } catch { return null; } })();
   let socialReady = null;
   async function googleLogin({ scopes = ['ai', 'cloud'], clientId = googleId() } = {}) {
@@ -513,12 +516,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     const idToken = r && r.result && r.result.idToken;
     if (!idToken) throw { code: 'bad_google', message: t('gBad') };
     let res, j = {};
-    try { res = await fetch(apiOf().replace(/\/+$/, '') + '/v1/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, device: deviceName(), scopes }) }); }
+    try { res = await fetch(googleApi().replace(/\/+$/, '') + '/v1/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, device: deviceName(), scopes }) }); }
     catch { throw { code: 'network', message: t('cOffline') }; }
     try { j = await res.json(); } catch { /* 빈 응답 */ }
     if (!res.ok) throw { code: j.error || 'server', message: j.error === 'not_ready' ? t('gNotReady') : j.error === 'bad_google' ? t('gBad') : (j.message || String(res.status)) };
     const email = (j.user && j.user.email) || '';
-    try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: apiOf(), token: j.token, email })); } catch { /* 무시 */ }
+    try { localStorage.setItem(NADO_KEY, JSON.stringify({ ...nadoAuth(), api: googleApi(), token: j.token, email, deviceId: j.deviceId || '' })); } catch { /* 무시 */ }
     return j; // { token, user, deviceId } (서버 verify 와 같은 모양)
   }
   async function googleLogout() { try { if (Social) await Social.logout({ provider: 'google' }); } catch { /* 이미 끊김 */ } }

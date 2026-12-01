@@ -9,7 +9,7 @@ function findOpenTarget(argv, cwd = process.cwd()) {
     if (typeof a !== 'string' || !a || a.startsWith('-')) continue;
     const p = path.resolve(cwd, a);
     let s; try { s = fs.statSync(p); } catch { continue; }
-    if (s.isFile() && /\.ndc$/i.test(p)) return { dir: path.dirname(p), file: path.basename(p) };
+    if (s.isFile() && /\.ndc$/i.test(p)) return { dir: path.dirname(p), file: /^_(마스터|master)\.ndc$/i.test(path.basename(p)) ? '' : path.basename(p) };
     if (s.isDirectory() && fs.readdirSync(p).some(f => /\.ndc$|^(작품설정|setting)\.md$/i.test(f))) return { dir: p, file: '' };
   }
   return null;

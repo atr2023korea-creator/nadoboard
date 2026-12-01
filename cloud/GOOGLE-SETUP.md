@@ -20,7 +20,13 @@
 |---|---|---|
 | **웹 애플리케이션** | 나도 웹 | 승인된 JavaScript 원본: `https://nadotool.com`, `https://www.nadotool.com`, `https://nadocut.com`, `http://localhost:8080` (리디렉션 URI는 비워 둠) |
 | **데스크톱 앱** | 나도 데스크톱 | 넣을 것 없음. 만들면 **보안 비밀번호**가 함께 나옵니다 (아래 4번) |
-| **Android** | 나도 태블릿 | 패키지 이름(태블릿 세션이 알려 드림), SHA-1 인증서 지문(태블릿 세션이 명령으로 뽑아 드림) |
+| **Android** | 나도 태블릿 | 패키지 이름 `com.atrnova.nadoboard`, SHA-1 인증서 지문 (아래) |
+
+**Android SHA-1 지문** (자세한 내용은 `tablet/README.md`의 "구글 로그인" 절)
+- 시험용(디버그) 키: `cd tablet; npm run sha1`로 뽑습니다. 이 PC의 값은 `94:0B:84:F8:E0:E0:F8:55:F3:BE:56:96:D3:5A:AA:98:F8:6A:DD:89`입니다(PC마다 다름). 시험용 Android 클라이언트를 이 값으로 하나 만듭니다.
+- 출시 키: 아직 없습니다(만들 때는 대표님 허락을 받습니다). 만든 뒤 `npm run sha1 -- <출시키.jks> <별칭>`으로 뽑습니다(비밀번호는 keytool이 직접 물음). 서명된 apk에서는 `npm run sha1 -- --apk <파일.apk>`.
+- 구글 플레이 앱 서명을 쓰면 플레이 콘솔 → 앱 무결성 → **앱 서명 키 SHA-1**로도 Android 클라이언트를 하나 더 만듭니다.
+- 태블릿 앱에는 **웹 클라이언트 ID**만 들어갑니다(`tablet/web/tablet-shim.js`의 `GOOGLE_WEB_CLIENT_ID`). Android 클라이언트 ID는 앱에 넣지 않고, 구글에 앱을 등록하는 용도로만 씁니다.
 
 ## 4. Claude에게 알려 줄 것
 - 웹·데스크톱·안드로이드 **클라이언트 ID** 3개 (`….apps.googleusercontent.com` 모양). 공개 값이라 채팅에 붙여 넣어도 됩니다.

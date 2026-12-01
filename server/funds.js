@@ -31,9 +31,11 @@ function createFunds({ store, now = () => Date.now(), alert = () => { }, balance
     return s / 3;
   };
   // 관리자가 충전한 뒤 적어 두는 잔액 (잔액 API가 없는 공급사용)
-  function setBalance(provider, usd) {
+  // expiring: 그중 기한이 있는 몫 { usd, at } (예: 프로모션 크레딧). 기한 전에는 그 몫부터 쓴다고 보고, 기한이 지나면 남은 몫을 뺀다
+  function setBalance(provider, usd, expiring = null) {
     if (!PROVIDERS.includes(provider) || !(usd >= 0)) throw Object.assign(new Error('bad'), { code: 'bad_request' });
-    set('fb:' + provider, { usd, at: now(), spent: 0 });
+    if (expiring && !(expiring.usd >= 0 && expiring.usd <= usd && expiring.at > 0)) throw Object.assign(new Error('bad'), { code: 'bad_request' });
+    set('fb:' + provider, { usd, at: now(), spent: 0, ...(expiring ? { expiring } : {}) });
     set('fn:' + provider, null); // 충전했으니 알림 다시 가능
   }
   async function balanceOf(provider) {
@@ -41,7 +43,10 @@ function createFunds({ store, now = () => Date.now(), alert = () => { }, balance
       try { const v = await balances[provider](); if (typeof v === 'number') return { usd: v, source: 'api' }; } catch { }
     }
     const b = get('fb:' + provider, null);
-    return b ? { usd: +(b.usd - (b.spent || 0)).toFixed(2), source: 'estimate', since: b.at } : { usd: null, source: 'unknown' };
+    if (!b) return { usd: null, source: 'unknown' };
+    const spent = b.spent || 0, ex = b.expiring;
+    const lost = ex && now() >= ex.at ? Math.max(0, ex.usd - spent) : 0; // 기한이 지나 사라진 몫
+    return { usd: +(b.usd - spent - lost).toFixed(2), source: 'estimate', since: b.at, ...(ex ? { expiring: { usd: +Math.max(0, ex.usd - spent).toFixed(2), at: ex.at, gone: now() >= ex.at } } : {}) };
   }
   function notify(provider, reason, info) {
     const d = dayOf(now()), last = get('fn:' + provider, null);

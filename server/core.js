@@ -451,7 +451,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     'POST /v1/admin/funds': async req => {
       passes.admin(req); if (!funds) fail('not_ready');
       const b = await body(req);
-      try { funds.setBalance(String(b.provider || ''), +b.usd); } catch { fail('bad_request'); }
+      try { funds.setBalance(String(b.provider || ''), +b.usd, b.expiring ? { usd: +b.expiring.usd, at: +b.expiring.at } : null); } catch { fail('bad_request'); }
       return json(await funds.status());
     },
     'POST /v1/admin/passes/revoke': async req => { passes.admin(req); const b = await body(req); return json(passes.revoke(String(b.id || ''))); },

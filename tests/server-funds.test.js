@@ -73,3 +73,18 @@ const DAY = 86400000, ADMIN = require('crypto').randomBytes(32).toString('base64
   const app2 = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true });
   ok(app2.funds, '메모리 저장소에서도 잔액 감시가 켜짐');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 기한이 있는 몫(프로모션 크레딧): 기한 전에는 그 몫부터 쓰고, 기한이 지나면 남은 몫을 뺀다
+(async () => {
+  let t = Date.UTC(2027, 1, 1);
+  const st = createKvStore(memKv()), f = createFunds({ store: st, now: () => t });
+  f.setBalance('anthropic', 134.82, { usd: 119.82, at: t + 10 * DAY });
+  f.record('anthropic', 20, 'a@x.com');
+  let p = (await f.check()).find(x => x.provider === 'anthropic');
+  ok(p.usd === 114.82 && p.expiring.usd === 99.82 && !p.expiring.gone, '기한 전: 전체에서 쓴 만큼 뺌, 기한 있는 몫 남은 값 표시');
+  t += 11 * DAY;
+  p = (await f.check()).find(x => x.provider === 'anthropic');
+  ok(p.usd === 15 && p.expiring.gone, '기한 뒤: 남은 프로모션 몫이 빠지고 구매분만 남음');
+  let e = null; try { f.setBalance('anthropic', 10, { usd: 20, at: t }); } catch (x) { e = x; }
+  ok(e && e.code === 'bad_request', '기한 있는 몫이 전체보다 크면 거절');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

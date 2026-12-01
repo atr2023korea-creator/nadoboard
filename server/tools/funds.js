@@ -8,7 +8,7 @@ const SRC = { api: '실제', estimate: '추정', unknown: '모름(충전액을 �
 
 async function main(argv, { fetch = globalThis.fetch, log = console.log, key = null } = {}) {
   const i = argv.indexOf('--api'), api = (i >= 0 ? argv[i + 1] : process.env.NADO_API || 'http://localhost:8787').replace(/\/$/, '');
-  const args = argv.filter((a, k) => a !== '--api' && argv[k - 1] !== '--api');
+  const FLAG = /^--(api|expire)$/, args = argv.filter((a, k) => !FLAG.test(a) && !FLAG.test(argv[k - 1] || ''));
   if (!/^https:\/\//.test(api) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(api)) throw new Error('보안 주소(https)만 쓸 수 있습니다: ' + api);
   const k = key || secret.read('NADO_ADMIN_KEY');
   if (!k) throw new Error('관리자 키가 없습니다.');
@@ -21,10 +21,13 @@ async function main(argv, { fetch = globalThis.fetch, log = console.log, key = n
   let r;
   if (args[0] === 'set') {
     if (!NAME[args[1]] || !(+args[2] >= 0)) throw new Error('쓰는 법: funds.js set fal|anthropic|wavespeed <달러>');
-    r = await call('POST', { provider: args[1], usd: +args[2] });
+    // --expire 119.82@2026-12-22T15:49:00+09:00 : 그중 기한이 있는 몫
+    const e = argv.indexOf('--expire'), ex = e >= 0 ? /^([0-9.]+)@(.+)$/.exec(argv[e + 1] || '') : null;
+    if (e >= 0 && (!ex || !Date.parse(ex[2]))) throw new Error('--expire 금액@날짜 (예: 119.82@2026-12-22T15:49:00+09:00)');
+    r = await call('POST', { provider: args[1], usd: +args[2], ...(ex ? { expiring: { usd: +ex[1], at: Date.parse(ex[2]) } } : {}) });
   } else if (args[0] === 'status' || !args[0]) r = await call('GET');
   else throw new Error('status | set 중 하나를 써 주세요.');
-  for (const p of r.providers) log(`${p.low ? '⚠ ' : '  '}${NAME[p.provider]}: 잔액 ${p.usd === null ? '?' : '$' + p.usd} (${SRC[p.source]}) · 최근 3일 하루 평균 $${p.avg3} · 알림 기준 $${p.need}`);
+  for (const p of r.providers) log(`${p.low ? '⚠ ' : '  '}${NAME[p.provider]}: 잔액 ${p.usd === null ? '?' : '$' + p.usd} (${SRC[p.source]}) · 최근 3일 하루 평균 $${p.avg3} · 알림 기준 $${p.need}${p.expiring ? ` · 그중 $${p.expiring.usd}는 ${new Date(p.expiring.at).toLocaleString('ko-KR')}에 ${p.expiring.gone ? '사라짐' : '사라짐 예정'}` : ''}`);
   for (const a of r.alerts.slice(0, 5)) log(`  알림 ${new Date(a.at).toLocaleString('ko-KR')} ${NAME[a.provider]} ${a.reason === 'out_of_funds' ? '잔액 바닥(요청 거절됨)' : '잔액 적음'}`);
   return r;
 }

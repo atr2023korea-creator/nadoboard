@@ -74,7 +74,8 @@ function memDir(name, files) {
   $$('#cloudw-body button').find(b => b.textContent === '되살리기').click(); await wait();
   ok(body().includes('지운 작품') && calls.some(c => c[0] === 'undelete' && c[1] === 'w2'), '휴지통 [되살리기]');
   // 7. 내 기기
-  $$('#cloudw-body button').find(b => b.textContent.includes('내 기기')).click(); await wait();
+  ok(($('#cloudw-body').textContent.match(/내 기기/g) || []).length === 1, '"내 기기" 제목은 한 번만');
+  $$('#cloudw-body button').find(b => b.textContent === '기기 목록 보기').click(); await wait();
   ok($('#cloudw-devs').textContent.includes('작업실 PC · 이 기기') && $('#cloudw-devs').textContent.includes('태블릿'), '내 기기 목록 (창 안에서)');
   // 8. 태블릿판: nadoCloudTarget 이 받을 폴더를 만들어 줌 (폴더 고르기 없이)
   const made = []; w.__made = made;
@@ -82,6 +83,24 @@ function memDir(name, files) {
   run(`cloudScope(cloudStore()).works = {}`); run('cloudKeep(cloudStore())');
   await run(`cloudReceive({ id: 'w7', name: '거북이날다' })`); await wait(100);
   ok(made[0] === '거북이날다' && w.__d2.files['거북이날다_1화.ndc'] === NDC, '태블릿판: nadoCloudTarget(이름)으로 받을 폴더');
+  // 8-1. 태블릿판 창구: nadoTablet.workDir(이름, {create}) · 데이터 아끼기(lazy) · 19세 알림 · window.nadoCloudWindow
+  run(`delete window.nadoCloudTarget`);
+  const lazyOf = []; w.__lazyOf = lazyOf; const rated = []; w.__rated = rated;
+  run(`const __sw = NadoCloud.syncWork; NadoCloud.syncWork = async (c, wid, f, o) => { __lazyOf.push(o?.lazy ? o.lazy('assets/a.png') + ',' + o.lazy('a_1화.ndc') : 'none'); return __sw(c, wid, f, o); }`);
+  w.__d3 = memDir('거북이날다', {}); Object.assign(w.__d3, { _root: 'tab' });
+  run(`window.nadoTablet = { workDir: async (n, o) => { if (!o?.create) throw Object.assign(new Error('nf'), { name: 'NotFoundError' }); return window.__d3; }, cloudPrefetch: () => false, cloudRating: (n, r) => __rated.push(n + ':' + r) }`);
+  run(`cloudScope(cloudStore()).works = {}`);
+  await run(`cloudReceive({ id: 'w7', name: '거북이날다', rating: '19' })`); await wait(100);
+  ok(w.__d3.files['거북이날다_1화.ndc'] === NDC && lazyOf[0] === 'true,false' && rated[0] === '거북이날다:19' && run(`cloudScope(cloudStore()).works['d:거북이날다']`) === 'w7', '태블릿판: workDir 로 폴더를 만들어 받음, 그림은 나중에(lazy), 19세 알림');
+  run(`window.nadoCloudSyncOpts = () => ({ lazy: false })`); lazyOf.length = 0;
+  run(`cloudScope(cloudStore()).works = {}`); await run(`cloudReceive({ id: 'w7', name: '거북이날다' })`); await wait(100);
+  ok(lazyOf[0] === 'none', 'nadoCloudSyncOpts 가 lazy:false(그림 미리 받기)면 한 번에 받음');
+  run(`window.nadoCloudSyncOpts = undefined`);
+  run('dir = null'); await run('openCloudWindow()'); await wait();
+  ok($$('#cloudw-body button').some(b => b.textContent === '이 기기로 받기') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기'), '태블릿에서는 [이 기기로 받기]');
+  $('#cloudw-close').click();
+  ok(typeof w.nadoCloudWindow === 'function', 'window.nadoCloudWindow (태블릿 고르기 창의 [☁ 클라우드]가 염)');
+  run(`delete window.nadoTablet`);
   // 9. 영어판
   run(`prefs.lang = 'en'; applyStatic(); setCloud(cloud.status)`);
   ok($('#cloud-st').textContent.includes('Cloud') && $('#b-cloudw').textContent === 'Open cloud work…' && run(`t('btn.cloudGet')`) === 'Get on this computer', '영어판');

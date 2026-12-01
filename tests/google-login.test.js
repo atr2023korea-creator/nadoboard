@@ -47,6 +47,7 @@ function page({ webId = 'web-id', desktop = null, tablet = null, google = 'ok', 
   let P = page(); await wait(200);
   let { $, run, w, calls } = P;
   ok($('#nado-google') && $('#nado-google').textContent === 'Google로 로그인' && $('#nado-google').dataset.tip.startsWith('Google로 로그인\n'), '[Google로 로그인] 버튼 (말풍선)');
+  ok(['#nado-in', '#nado-pass'].every(s => w.getComputedStyle($(s)).display === 'none'), '로그인 전: 이용권 코드 칸·[로그아웃]은 실제로 안 보임 (display:none)');
   ok($('#nado-out').querySelectorAll('input').length === 0 && $('#nado-email').closest('details.nado-adv') && $('#nado-email').dataset.tip.startsWith('이메일 (시험 로그인)\n'), '이메일 코드 로그인은 "개발자용" 안으로 (말풍선)');
   ok($('#nado-box details:not(#nado-plans) summary').textContent.startsWith('개발자용'), '접는 칸 이름: 개발자용 (서버 주소·시험 로그인)');
   // 2. 웹: GIS credential → 서버

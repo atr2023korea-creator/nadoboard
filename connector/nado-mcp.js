@@ -228,12 +228,19 @@ const TOOLS = {
     },
   },
   nado_guide: {
-    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), review(빈 칸 질문·일관성 검사), genres(장르·구조, 고를 이름을 names 에). / Read the NadoConti rules on demand.',
-    inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['format', 'tree', 'review', 'genres'] }, names: { type: 'array', items: { type: 'string' }, description: 'genres 일 때 읽을 장르·구조 이름 (예: 공포, 웹툰 한 화). 비우면 목차만' } }, required: ['topic'] },
+    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), directing(연출법, 얼개·컷·그림 프롬프트 전에. names 에 장르를 주면 그 장르 줄만), review(빈 칸 질문·일관성 검사), genres(장르·구조, 고를 이름을 names 에). / Read the NadoConti rules on demand.',
+    inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['format', 'tree', 'directing', 'review', 'genres'] }, names: { type: 'array', items: { type: 'string' }, description: 'genres·directing 일 때 읽을 장르·구조 이름 (예: 공포, 웹툰 한 화). genres 는 비우면 목차만' } }, required: ['topic'] },
     run({ topic, names }) {
-      const file = { format: 'format.md', tree: 'tree-method.md', review: 'review.md', genres: 'genres.md' }[topic];
-      if (!file) throw new UserError('topic 은 format, tree, review, genres 중 하나예요.');
+      const file = { format: 'format.md', tree: 'tree-method.md', directing: 'directing.md', review: 'review.md', genres: 'genres.md' }[topic];
+      if (!file) throw new UserError('topic 은 format, tree, directing, review, genres 중 하나예요.');
       const text = readText(path.join(SKILL_DIR, 'references', file));
+      if (topic === 'directing') {
+        // 장르별 줄은 고른 장르만 (토큰 최소). 장르를 안 주면 장르별 절을 뺀다
+        const want = (names || []).map(n => String(n).trim()).filter(Boolean);
+        const [head, genre = ''] = text.split(/^(?=## 장르별)/m);
+        const lines = genre.split(/\r?\n/).filter(l => l.startsWith('- ') && want.some(w => l.split(':')[0].includes(w)));
+        return head.replace(/\s+$/, '\n') + (lines.length ? `\n## 장르별\n${lines.join('\n')}\n` : '');
+      }
       if (topic !== 'genres') return text;
       // 장르 문서는 고른 절만 (토큰 최소)
       const parts = text.split(/^(?=### )/m);
@@ -251,6 +258,7 @@ const TOOLS = {
 const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 커넥터. 작품 루트: ${ROOT}
 - 시작: nado_list_works → nado_read_work(작품) 한 번으로 마스터(_마스터.ndc)·작품설정·화 목록을 본다. 화 순서는 마스터의 차례이고, 화 파일 이름은 순서를 바꿔도 그대로다.
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
+- 얼개·컷·그림 프롬프트를 만들기 전에 nado_guide(topic=directing, names=[고른 장르])로 연출법을 읽고 따로 말하지 않아도 따른다. 규칙 문서 속 references/*.md 는 nado_guide 의 같은 이름 topic 이다.
 - 화 하나를 펼칠 때는 마스터의 그 화 줄거리(- 줄거리:)대로 씬·컷을 나누고, 연출 설정(- 연출:·- 컷 수:·- 훅 방식:·- 연출 메모:)이 있으면 작품 전체 설정보다 먼저 따른다.
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 그림 프롬프트를 쓸 때 인물의 외모·시트는 nado_cast(그 컷)로 본다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다.

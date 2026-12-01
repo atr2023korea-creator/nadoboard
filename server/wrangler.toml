@@ -28,3 +28,7 @@ new_sqlite_classes = ["NadoServer"]
 [[r2_buckets]]
 binding = "NADO_BLOBS"
 bucket_name = "nado-cloud"
+
+# 정기결제 갱신: 결제를 열 때(대표님 허락 뒤) 아래 두 줄의 # 을 지운다. 한국 시각 매일 09·15·21시 (UTC 0·6·12시)
+# [triggers]
+# crons = ["0 0,6,12 * * *"]

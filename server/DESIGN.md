@@ -35,7 +35,7 @@
 | 언어 | **JavaScript(의존성 최소)** | 편집기·커넥터와 같은 언어, 혼자 읽고 고치기 쉬움. 핵심 코드는 웹 표준 `Request → Response`로 써서 Workers와 Node 양쪽에서 그대로 돈다. |
 | 로그인 | **이메일 확인 코드**(+나중에 구글 로그인) | 비밀번호 저장·유출 걱정이 없고, 사용자 대부분이 구글 메일을 씀. |
 | 메일 보내기 | 거래용 메일 서비스(예: Resend) | 무료 구간으로 시작 가능. ← 가입은 사용자에게 묻는다. 발신 이름은 "나도컷"(또는 회사명 Atrnova), 발신 주소는 서비스용 주소(예: no-reply@nadocut.com). 개인 이름·개인 메일은 어디에도 쓰지 않는다(철칙 5). |
-| 결제 | **토스페이먼츠 자동결제(빌링)** 후보 | 한국 카드·간편결제, 월 구독 지원. 해외는 나중에 Stripe. ← 사업자·가입은 사용자 결정 |
+| 결제 | **포트원 V2 + 토스페이먼츠** 추천 (→ `PAYMENT.md`) | 한국 카드·간편결제·자동결제, 해외는 나중에 같은 연결에 채널 추가. 지금은 시험 모드만. ← 가입·계약은 대표님 결정 |
 | 글 AI | Claude API, 공식 SDK `@anthropic-ai/sdk` | 편집기의 Claude 연동과 같은 결과. 기본 **Sonnet**(`claude-sonnet-5-5`), 가벼운 일은 Haiku, Opus는 studio만(biz 결정: Opus 기본은 원가 약 1.7배). 거절 시 서버쪽 대체(`fallbacks: "default"`, Haiku 제외). |
 | 그림·영상 AI | 공급자 어댑터(`providers/`) 하나씩 추가. 그림 공급사(biz e3d57f6): preview·standard = Seedream 5 Lite, high = Nano Banana 2 | 사용자가 고를 AI가 바뀌어도 요청 형식은 그대로. |
 
@@ -141,7 +141,7 @@ async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
 1. **(지금) 로컬 시험판** — 모의 AI로 "로그인 → 크레딧 확인 → AI 요청 → 차감 → 결과". `npm test`에 포함.
 2. 실제 Claude 연결(로컬, 개발자 키) + 스트리밍 + 편집기 연결(심화 세션).
 3. Cloudflare에 올리기(D1·R2), 메일 발송 연결. ← 가입·배포·도메인(`api.nadotool.com`)은 사용자에게 묻는다
-4. 결제 연결(토스페이먼츠 웹훅 → 구독·크레딧 지급). ← 사업자·결제사 가입은 사용자 결정
+4. 결제 연결 — 설계·시험 모드 코드 됨(`PAYMENT.md`, `payment.js`, `payments/`). 실제 대행사 가입·키·채널 전환은 대표님 결정
 5. 그림 AI 공급자 추가(fal 또는 같은 키로 WaveSpeedAI의 Seedream 5·나노 바나나 2). 영상 MAGI-2는 공급자 준비됨(`providers/wavespeed.js`), 서비스용 키·충전·비밀값 보관은 사용자 결정.
 
 ## 7. 파일
@@ -153,6 +153,8 @@ server/
 ├─ store.js       메모리 장부(시험판), 파일로 저장 선택. 나중에 D1판을 같은 모양으로
 ├─ pricing.js     크레딧 표 (원본 biz/크레딧-표.md)
 ├─ policy.js      그림·영상 정책 사전 검사 (등급과 상관없이 15세 수준 상한)
+├─ payment.js     결제: 구독·갱신·해지·환불·업그레이드 (PAYMENT.md)
+├─ payments/      결제 대행사 어댑터: mock.js(시험) · portone.js(실제) · webhook.js(서명)
 ├─ providers/
 │  ├─ mock.js     모의 AI (키 없이 시험)
 │  ├─ claude.js   실제 Claude (2단계, 키가 있을 때만)

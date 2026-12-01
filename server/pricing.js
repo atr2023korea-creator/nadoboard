@@ -39,6 +39,27 @@ const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan:
 // 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
+// 결제 (server/payment.js, server/PAYMENT.md). periodDays: 구독 한 기간, refundDays: 청약철회(전자상거래법 7일),
+// retryDays: 자동결제 실패 뒤 다시 시도(1·2·3일 뒤), graceDays: 첫 실패부터 계속 쓸 수 있는 날, minKrw: 대행사 최소 결제 금액
+// passSale: 기간 이용권을 결제로 팔지 (대표 결정 전 null = 코드 발행만. 예: { days: 3, credits: 300, krw: 9900 })
+const PAY = { periodDays: 30, refundDays: 7, retryDays: [1, 2, 3], graceDays: 3, minKrw: 100, passSale: null };
+
+// 독자 포인트·작가 정산 (server/points.js, PAYMENT.md 9장. 대표님 확정 2026-12-01).
+// 1P = 100원(부가세 포함). 지갑: general(국내 PG·PayPal·보너스) / adult(해외 성인 전용 — 성인 전문 결제사로만 충전, 19세관 전용).
+// adultKr: 국내 본인인증(만 19세) 계정이면 그 출처 포인트로 19세를 열 수 있음. PayPal은 성인 디지털 콘텐츠 금지라 false
+// share: 작가 몫 = 순매출 × 비율. 19세는 무조건 5:5(예외 없음), 일반은 70%·신규 1년 80%
+// 순매출 = 낸 돈 − 부가세(1/11) − 결제 수수료 − 환전 수수료 (보너스 포인트는 0). 차지백은 그 묶음으로 낸 작가 몫을 되돌림
+const POINTS = {
+  krwPerPoint: 100, vatRate: 1 / 11, paidDays: 5 * 365, bonusDays: 90, refundDays: 7,
+  share: { general: 0.7, generalNew: 0.8, adult: 0.5 },
+  sources: {
+    kr_pg: { wallet: 'general', adultKr: true },   // 포트원 + 토스페이먼츠 (국내)
+    paypal: { wallet: 'general', adultKr: false }, // 해외 일반
+    bonus: { wallet: 'general', adultKr: true },   // 이벤트·보상 (순매출 0)
+    adult: { wallet: 'adult', adultKr: false },    // 해외 성인 전문 결제사 (Verotel·CCBill 등, 계약 전)
+  },
+};
+
 // 글: 1천 토큰당 크레딧 (입력 / 캐시 읽기 / 출력). 원가보다 높게 두고 남는 돈으로 서버비·인건비를 낸다 (사용자 결정, biz 4c03db5).
 // 기본 모델 Sonnet. long: 요청(입력 + 캐시 읽기)이 over 토큰을 넘으면 쓰는 단가 (Haiku 5.5)
 const TEXT_MODELS = {
@@ -85,4 +106,4 @@ function textHold(model, inputChars, maxTokens) {
 const imageCost = tier => IMAGE_TIERS[tier];
 const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, EPISODE, PASSES, PACKS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };
+module.exports = { PLANS, EPISODE, PASSES, PACKS, PAY, POINTS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost };

@@ -87,7 +87,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
-  const passes = createPasses({ store, now, fail, audit, adminKey });
+  const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 헤비 업로더 한도: 하루(한국 시각 자정) 또는 주(가입한 때부터 7일) 단위로 allowance까지 채운다.
   // 남은 몫은 넘기지 않는다: 기간이 바뀌면 지난 기간 한도에서 남은 것을 거두고 새로 준다.
   // 한도를 먼저 쓴 것으로 셈한다 (기간 중에 산 추가 크레딧은 거두지 않음). 이용권을 쓰는 동안은 이용권이 크레딧을 준다

@@ -1,7 +1,8 @@
 // 나도 AI 이용권 발행 도구 (관리자만). 관리자 키는 환경 변수 NADO_ADMIN_KEY 또는 이 컴퓨터의 잠근 예비본(secret.js)에서 읽는다.
-//   node server/tools/pass.js issue --type lifetime --count 3 --note "회사 작가"     평생권 (기본: 스튜디오, 월 2700 크레딧)
-//   node server/tools/pass.js issue --type days --count 10 --days 3 --credits 300     기간권 (기본: 작가 요금제, 3일, 300 크레딧)
+//   node server/tools/pass.js issue --type lifetime --count 3 --note "회사 작가"     평생권 (기본: 이용권 요금제, 월 2700 크레딧)
+//   node server/tools/pass.js issue --type days --count 10 --days 3 --credits 300     기간권 (기본: 이용권 요금제, 3일, 300 크레딧)
 //        공통 선택: --redeem-days 30 (코드를 넣어야 하는 기한, 일)  --plan creator  --api https://...
+//   node server/tools/pass.js issue --type owner --note "대표"                        대표 무제한권 (하나만)
 //   node server/tools/pass.js list                 발행한 이용권 목록 (코드 원문은 없음, 끝 4글자만)
 //   node server/tools/pass.js revoke <id>          취소 (안 쓴 코드는 못 쓰게, 쓴 이용권은 바로 끝남)
 // 코드 원문은 발행할 때 이 화면에 한 번만 나온다. 서버에는 해시만 있어 다시 볼 수 없다.
@@ -18,7 +19,7 @@ function parse(argv) {
   return o;
 }
 const day = t => new Date(t).toLocaleDateString('ko-KR');
-const TYPE = { lifetime: '평생권', days: '기간권' }, STATE = { ready: '안 씀', used: '사용 중', revoked: '취소됨', expired: '기한 지남' };
+const TYPE = { lifetime: '평생권', days: '기간권', owner: '대표 무제한권' }, STATE = { ready: '안 씀', used: '사용 중', revoked: '취소됨', expired: '기한 지남' };
 
 async function main(argv, { fetch = globalThis.fetch, log = console.log, key = null } = {}) {
   const o = parse(argv), [cmd, arg] = o._;
@@ -35,7 +36,7 @@ async function main(argv, { fetch = globalThis.fetch, log = console.log, key = n
   const num = v => v === undefined ? undefined : +v;
   if (cmd === 'issue') {
     const r = await call('POST', '/v1/admin/passes', { type: o.type, count: num(o.count), days: num(o.days), credits: num(o.credits), plan: o.plan, redeemDays: num(o.redeemDays), note: o.note });
-    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
+    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'owner' ? '크레딧 무제한' : r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
     log('※ 코드는 지금 한 번만 보입니다. 받을 사람에게 바로 전해 주세요.');
     for (const c of r.codes) log(`  ${c.code}   (번호 ${c.id})`);
     return r;

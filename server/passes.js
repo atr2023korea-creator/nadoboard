@@ -27,7 +27,7 @@ function normalize(code) {
 }
 const hashOf = norm => sha('nado-pass:' + norm);
 
-function createPasses({ store, now, fail, audit, adminKey }) {
+function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) {
   const P = pricing.PASSES;
   const all = () => store.passes();
   const view = (hash, p) => ({
@@ -38,7 +38,7 @@ function createPasses({ store, now, fail, audit, adminKey }) {
 
   // 이용권이 끝나면: 요금제를 받기 전으로 되돌리고 남은 이용권 크레딧을 거둔다
   function end(u, why) {
-    const left = Math.min(store.balance(u.email), u.pass.credits);
+    const left = u.pass.type === 'owner' ? store.balance(u.email) : Math.min(store.balance(u.email), u.pass.credits); // 무제한권을 끊으면 채워 둔 크레딧을 모두 거둔다
     if (left > 0) store.addLedger({ at: now(), email: u.email, kind: 'pass_end', amount: -left, task: u.pass.id });
     audit(u.email, { kind: 'pass_end', pass: u.pass.id, why });
     return store.upsertUser(u.email, { plan: u.pass.prevPlan || 'free', periodEnd: u.pass.prevPeriodEnd || 0, pass: null });
@@ -49,6 +49,7 @@ function createPasses({ store, now, fail, audit, adminKey }) {
     const rec = store.getPass(u.pass.hash);
     if (!rec || rec.revokedAt) return end(u, 'revoked');
     if (u.pass.type === 'days' && now() >= u.pass.until) return end(u, 'expired');
+    if (u.pass.type === 'owner') return owner(u);
     if (u.pass.type === 'lifetime' && now() - u.pass.refilledAt >= MONTH) {
       const top = u.pass.credits - store.balance(u.email);
       if (top > 0) store.addLedger({ at: now(), email: u.email, kind: 'pass_refill', amount: top, task: u.pass.id });
@@ -57,9 +58,25 @@ function createPasses({ store, now, fail, audit, adminKey }) {
     }
     return u;
   }
+  // 대표 무제한권: 잔액이 바닥(OWNER.floor) 아래로 내려가면 다시 채운다 → 크레딧 때문에 막히지 않음.
+  // 안전장치(계정이 털렸을 때): 하루(한국 시각) 쓴 크레딧이 OWNER.alertCredits(원가 약 5만 원)를 넘으면 관리자에게 하루 한 번 알림.
+  // 분당 요청 수·동시 요청 한도, 정책 검사·15세 상한은 그대로. 이상하면 관리자가 revoke로 바로 끊는다
+  function owner(u) {
+    const t = now(), day = Math.floor((t + 9 * 3600000) / DAY);
+    const used = -store.ledgerOf(u.email, 2000).filter(r => Math.floor((r.at + 9 * 3600000) / DAY) === day && !/^pass/.test(r.kind)).reduce((s, r) => s + r.amount, 0);
+    let patch = null;
+    if (used > P.owner.alertCredits && u.pass.alertedDay !== day) {
+      alert({ at: t, email: u.email, task: 'owner_pass', reason: 'owner_daily_spend', credits: used, krw: Math.round(used * P.owner.krwPerCredit) });
+      audit(u.email, { kind: 'pass_alert', pass: u.pass.id, credits: used });
+      patch = { ...u.pass, alertedDay: day };
+    }
+    const bal = store.balance(u.email);
+    if (bal < P.owner.floor) store.addLedger({ at: t, email: u.email, kind: 'pass_refill', amount: P.owner.floor * 2 - bal, task: u.pass.id });
+    return patch ? store.upsertUser(u.email, { pass: patch }) : u;
+  }
   // 사용자에게 보여 줄 모습 (평생권은 다음 채움 날짜)
   const status = u => u && u.pass ? {
-    type: u.pass.type, plan: u.pass.plan, credits: u.pass.credits, since: u.pass.since,
+    type: u.pass.type, plan: u.pass.plan, credits: u.pass.credits, since: u.pass.since, unlimited: u.pass.type === 'owner',
     until: u.pass.type === 'days' ? u.pass.until : 0, nextRefill: u.pass.type === 'lifetime' ? u.pass.refilledAt + MONTH : 0,
   } : null;
 
@@ -74,14 +91,14 @@ function createPasses({ store, now, fail, audit, adminKey }) {
     if (!rec || rec.revokedAt || (rec.usedBy && rec.usedBy !== u.email)) bad();
     if (rec.usedBy === u.email) fail('pass_used');
     if (rec.redeemBy < t) fail('pass_late');
-    if (u.pass && u.pass.type === 'lifetime') fail('pass_active');
+    if (u.pass && (u.pass.type === 'lifetime' || u.pass.type === 'owner')) fail('pass_active');
     if (u.pass) u = end(u, 'replaced'); // 기간권을 쓰는 중에 새 이용권을 넣으면 새것으로 바꾼다
     store.putPass(hash, { ...rec, usedBy: u.email, usedAt: t });
     const pass = { hash, id: rec.id, type: rec.type, plan: rec.plan, credits: rec.credits, since: t,
       until: rec.type === 'days' ? t + rec.days * DAY : 0, refilledAt: t, prevPlan: u.plan, prevPeriodEnd: u.periodEnd || 0 };
-    store.addLedger({ at: t, email: u.email, kind: 'pass', amount: rec.credits, task: rec.id });
+    if (rec.credits) store.addLedger({ at: t, email: u.email, kind: 'pass', amount: rec.credits, task: rec.id });
     audit(u.email, { kind: 'pass_redeem', pass: rec.id, type: rec.type });
-    return store.upsertUser(u.email, { plan: rec.plan, periodEnd: rec.type === 'days' ? pass.until : FOREVER, pass, passTries: null });
+    return refresh(store.upsertUser(u.email, { plan: rec.plan, periodEnd: rec.type === 'days' ? pass.until : FOREVER, pass, passTries: null }));
   }
 
   // 관리자 확인: 키 해시를 일정 시간 비교. 키가 설정되지 않은 서버에서는 관리자 주소가 없는 것처럼
@@ -92,7 +109,9 @@ function createPasses({ store, now, fail, audit, adminKey }) {
     if (!m || !crypto.timingSafeEqual(a, b)) fail('forbidden');
   }
   function issue(b) {
-    const type = b.type === 'lifetime' ? 'lifetime' : b.type === 'days' ? 'days' : fail('bad_request');
+    const type = ['lifetime', 'days', 'owner'].includes(b.type) ? b.type : fail('bad_request');
+    // 대표 무제한권은 하나만 (취소하지 않은 것이 있으면 새로 못 만듦)
+    if (type === 'owner' && ((b.count !== undefined && +b.count !== 1) || all().some(([, p]) => p.type === 'owner' && !p.revokedAt))) fail('bad_request');
     const d = P[type], count = b.count === undefined ? 1 : +b.count;
     const plan = b.plan === undefined ? d.plan : b.plan;
     const credits = b.credits === undefined ? (type === 'lifetime' ? d.monthlyCredits : d.credits) : +b.credits;

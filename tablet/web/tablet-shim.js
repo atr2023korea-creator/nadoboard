@@ -521,15 +521,27 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         await FS.writeFile({ path: full(work, `${BACKUP}/${name}`), data: (await FS.readFile({ path: p, directory: DIR })).data, directory: DIR, recursive: true });
         return `${BACKUP}/${name}`;
       },
-      async loadState() { try { return JSON.parse(new TextDecoder().decode(fromB64((await FS.readFile({ path: full(work, STATE), directory: DIR })).data))); } catch { return null; } },
-      async saveState(o) { await FS.writeFile({ path: full(work, STATE), data: toB64(new TextEncoder().encode(JSON.stringify(o))), directory: DIR, recursive: true }); },
+      async loadState() {
+        if (editorCloud()) { const e = edStore(), wid = (e.works || {})['d:' + work]; return wid ? ((e.state || {})[wid] || { work: wid, rev: 0, files: {}, remote: {} }) : null; }
+        try { return JSON.parse(new TextDecoder().decode(fromB64((await FS.readFile({ path: full(work, STATE), directory: DIR })).data))); } catch { return null; }
+      },
+      async saveState(o) {
+        // 나도보드에 클라우드가 있으면 그 기록(localStorage 'nadoboard-cloud')에 같은 모양으로 남겨, 그다음 맞추기는 나도보드가 한다
+        if (editorCloud()) { const e = edStore(); e.on = true; e.works = { ...(e.works || {}), ['d:' + work]: o.work }; e.state = { ...(e.state || {}), [o.work]: o }; edKeep(e); return; }
+        await FS.writeFile({ path: full(work, STATE), data: toB64(new TextEncoder().encode(JSON.stringify(o))), directory: DIR, recursive: true }); },
     };
   }
+  // 나도보드(편집기)에 클라우드 화면이 들어 있으면(2026-12 이후) 맞추기·상태 표시·올리기는 나도보드가 맡는다 → 둘이 따로 맞춰 가짜 충돌이 나지 않게.
+  // 태블릿은 나도보드에 없는 것만: 클라우드 작품을 새 폴더로 [받기], 그림은 열 때 받기, 19세 그림 가림.
+  const editorCloud = () => typeof global.cloudSync === 'function' && typeof global.folderAdapter === 'function';
+  const edStore = () => { try { return JSON.parse(localStorage.getItem('nadoboard-cloud') || '{}') || {}; } catch { return {}; } };
+  const edKeep = o => { try { localStorage.setItem('nadoboard-cloud', JSON.stringify(o)); } catch { /* 무시 */ } };
   const client = () => CloudLib.createClient({ api: apiOf(), token: nadoAuth().token || '' });
   const linked = async work => { try { return (await cloudFolder(work).loadState()) || null; } catch { return null; } };
   // 상태 표시 (오른쪽 아래, 누르면 클라우드 창)
   let badge = null;
   function setStatus(k) {
+    if (editorCloud()) { if (badge) badge.hidden = true; return; } // 나도보드의 상태 표시를 쓴다
     if (!badge) { badge = el('button', { type: 'button', id: 'nt-cloud-st', class: 'nt-cloud-st', 'data-tip': t('stTip') }); badge.addEventListener('click', () => cloudDialog()); document.body.append(badge); }
     badge.hidden = !k; if (!k) return;
     badge.dataset.st = k; badge.textContent = t('st_' + k);
@@ -553,9 +565,9 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     return cloud.busy;
   }
   if (CloudLib) {
-    hooks.opened = work => { cloud.current = work; linked(work).then(st => { if (st && st.work) { setStatus(navigator.onLine === false ? 'off' : 'ok'); syncNow(work).catch(() => {}); } else setStatus(''); apply19(); }); };
+    hooks.opened = work => { cloud.current = work; if (editorCloud()) { apply19(); return; } linked(work).then(st => { if (st && st.work) { setStatus(navigator.onLine === false ? 'off' : 'ok'); syncNow(work).catch(() => {}); } else setStatus(''); apply19(); }); };
     hooks.wrote = (work, rel) => {
-      if (rel === STATE || rel.startsWith(BACKUP + '/')) return;
+      if (editorCloud() || rel === STATE || rel.startsWith(BACKUP + '/')) return;
       clearTimeout(cloud.timer);
       cloud.timer = setTimeout(() => linked(work).then(st => { if (!st || !st.work) return; if (navigator.onLine === false) { setStatus('off'); return; } syncNow(work).catch(() => {}); }), 4000); // 몇 초 모아서
     };
@@ -571,7 +583,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       await FS.mkdir({ path: full(work, rel), directory: DIR, recursive: true }); return true;
     };
     hooks.pickerExtra = finish => { const b = el('button', { type: 'button', 'data-tip': t('cloudTip') }, t('cloud')); b.addEventListener('click', () => cloudDialog(finish)); return b; };
-    global.addEventListener('online', () => { if (cloud.current) syncNow(cloud.current).catch(() => {}); });
+    global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }
   function errText(e) { return e && (e.code === 'network' || /fetch|network/i.test(e.message || '')) ? t('cOffline') : t('cErr') + ((e && (e.message || e.code)) || e); }
@@ -624,7 +636,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         }
       } catch (e) { msg.textContent = errText(e); }
       const cur = cloud.current;
-      body.append(el('div', { class: 'nt-row nt-wrap' },
+      if (!editorCloud()) body.append(el('div', { class: 'nt-row nt-wrap' },
         btn(t('cUp'), t('cUpTip'), async () => {
           if (!cur) { msg.textContent = t('cNoWork'); return; }
           const st = await linked(cur);

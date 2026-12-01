@@ -257,6 +257,11 @@ setTimeout(async () => {
   if (!hasCloud) ok(!w.nadoTablet.cloudDialog && !doc.querySelector('#nt-cloud-st'), '클라우드 모듈이 없으면 클라우드 기능 없음');
   else {
     const S = w.__nadoTabletShim;
+    // 나도보드에 클라우드 화면이 있으면(edMode) 맞춘 모습은 나도보드 기록(localStorage 'nadoboard-cloud')에, 상태 표시도 나도보드 것
+    const edMode = run("typeof cloudSync === 'function' && typeof folderAdapter === 'function'");
+    const ls = k => JSON.parse(w.localStorage.getItem(k) || '{}');
+    const stateOf = n => edMode ? (ls('nadoboard-cloud').state || {})[(ls('nadoboard-cloud').works || {})['d:' + n]] : JSON.parse(txt('NadoBoard/' + n + '/.nado-cloud.json'));
+    const badge = k => { const b = doc.querySelector('#nt-cloud-st'); return edMode ? (!b || b.hidden) : !!b && b.textContent.includes(k); };
     w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'http://localhost:8787' }));
     csAdd('w9', '구름길', '19', { '작품설정.md': '# 구름길', '구름길_1화.ndc': '# 1화', 'assets/c1.png': 'PNG!' });
     // 작품 고르기 창에 [☁ 클라우드] (말풍선)
@@ -277,15 +282,16 @@ setTimeout(async () => {
     getBtn.click();
     const openBtn = await until(() => [...cd.querySelectorAll('button')].find(b => b.textContent === '열기'));
     ok(!!openBtn && txt('NadoBoard/구름길/구름길_1화.ndc') === '# 1화' && !files.has('NadoBoard/구름길/assets/c1.png'), '받기: 글은 받고 그림 원본은 나중에 (데이터 아끼기)');
-    const st0 = JSON.parse(txt('NadoBoard/구름길/.nado-cloud.json'));
-    ok(st0.work === 'w9' && st0.remote['assets/c1.png'], '맞춘 모습은 작품 폴더의 .nado-cloud.json (나중에 받을 그림 기억)');
+    const st0 = stateOf('구름길');
+    ok(st0 && st0.work === 'w9' && st0.remote['assets/c1.png'], '맞춘 모습을 기억 (나중에 받을 그림 포함) — ' + (edMode ? '나도보드 클라우드 기록' : '.nado-cloud.json'));
+    if (edMode) ok(ls('nadoboard-cloud').on === true && !files.has('NadoBoard/구름길/.nado-cloud.json') && ![...cd.querySelectorAll('button')].some(b => b.textContent === '지금 작품 올리기'), '나도보드에 클라우드가 있으면: 받은 작품을 나도보드 클라우드에 이어 줌 (맞추기·올리기는 나도보드가)');
     openBtn.click(); let fin = ''; try { fin = (await pk).name; } catch { }
     ok(fin === '구름길', '[열기]: 받은 작품을 바로 고름');
     const gd = new S.DirHandle('구름길', '', '구름길');
     const nm = []; for await (const [n] of gd.entries()) nm.push(n);
     ok(!nm.includes('.nado-cloud.json') && nm.includes('구름길_1화.ndc'), '목록에 .nado-cloud.json 은 안 보임');
     const cimg = await (await (await gd.getDirectoryHandle('assets')).getFileHandle('c1.png')).getFile();
-    ok((await cimg.arrayBuffer()).byteLength === 4 && !JSON.parse(txt('NadoBoard/구름길/.nado-cloud.json')).remote['assets/c1.png'], '컷을 열 때(그림 읽을 때) 그 그림만 받음');
+    ok((await cimg.arrayBuffer()).byteLength === 4 && !stateOf('구름길').remote['assets/c1.png'], '컷을 열 때(그림 읽을 때) 그 그림만 받음');
     await wait(80);
     ok(doc.body.classList.contains('nt-hide19') && /blur/.test([...doc.querySelectorAll('style')].map(x => x.textContent).join('')), '19세 작품은 그림을 흐리게 (기본)');
     w.localStorage.setItem('nadoboard-tablet-cloud', JSON.stringify({ show19: true })); S.hooks.opened('구름길'); await wait(80);
@@ -294,16 +300,16 @@ setTimeout(async () => {
     // 고치고 올리기
     await write(gd, '구름길_1화.ndc', '# 1화 고침');
     const r1 = await S.syncNow('구름길');
-    ok(r1 && r1.pushed >= 1 && cs.blobs[H(Buffer.from('# 1화 고침'))] && doc.querySelector('#nt-cloud-st').textContent.includes('☁✓'), '저장한 것을 올림, 상태 ☁✓');
+    ok(r1 && r1.pushed >= 1 && cs.blobs[H(Buffer.from('# 1화 고침'))] && badge('☁✓'), '저장한 것을 올림, 상태 ☁✓ (나도보드 클라우드가 있으면 그쪽 표시)');
     // 다른 기기에서도 같은 파일을 고침 → 충돌: 둘 다 남김
     const wk = cs.works.w9; const ob = Buffer.from('# PC에서 고침'); cs.blobs[H(ob)] = ob; wk.rev++; wk.files['구름길_1화.ndc'] = { h: H(ob), n: 1 }; wk.log[wk.rev] = ['구름길_1화.ndc'];
     await write(gd, '구름길_1화.ndc', '# 태블릿에서 고침');
     const r2 = await S.syncNow('구름길');
-    ok(r2 && r2.conflicts.length === 1 && doc.querySelector('#nt-cloud-st').textContent.includes('⚠'), '충돌: 상태 ⚠');
+    ok(r2 && r2.conflicts.length === 1 && badge('⚠'), '충돌: 상태 ⚠');
     ok(txt('NadoBoard/구름길/구름길_1화.ndc') === '# PC에서 고침' && txt('NadoBoard/구름길/구름길_1화 (태블릿).ndc') === '# 태블릿에서 고침', '둘 다 남김: 지금 판 + 따로 남긴 판');
     ok([...files.keys()].some(k => /^NadoBoard\/구름길\/\.nado-backup\/.*클라우드받기/.test(k)), '받은 내용으로 바꾸기 전 백업 (시각_클라우드받기_파일이름)');
     [...doc.querySelectorAll('#nt-cloud')].forEach(d => d.remove());
-    doc.querySelector('#nt-cloud-st').click();
+    if (edMode) w.nadoTablet.cloudDialog(); else doc.querySelector('#nt-cloud-st').click();
     const cmp = await until(() => [...doc.querySelectorAll('#nt-cloud button')].find(b => b.textContent === '두 판 비교'));
     ok(!!cmp, '상태를 누르면 클라우드 창, 충돌은 [두 판 비교]');
     cmp.click();
@@ -313,7 +319,7 @@ setTimeout(async () => {
     // 인터넷이 없으면 기기에 저장하고 ✕
     cs.offline = true;
     let off = ''; try { await S.syncNow('구름길'); } catch (e) { off = e.message || 'x'; }
-    ok(off && doc.querySelector('#nt-cloud-st').textContent.includes('✕') && txt('NadoBoard/구름길/구름길_1화.ndc') === '# PC에서 고침', '인터넷이 없으면 ✕, 작품은 기기에 그대로');
+    ok(off && badge('✕') && txt('NadoBoard/구름길/구름길_1화.ndc') === '# PC에서 고침', '인터넷이 없으면 ✕, 작품은 기기에 그대로');
     cs.offline = false;
     // 폴더 어댑터: 마스터 백업은 목록에 들어감, 화 백업은 안 들어감
     put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_마스터.ndc', 'm'); put('NadoBoard/구름길/.nado-backup/2026-12-01_1000_1화.ndc', 'x');

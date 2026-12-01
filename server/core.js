@@ -87,7 +87,7 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
-  const passes = createPasses({ store, now, fail, audit, adminKey });
+  const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 헤비 업로더 한도: 하루(한국 시각 자정) 또는 주(가입한 때부터 7일) 단위로 allowance까지 채운다.
   // 남은 몫은 넘기지 않는다: 기간이 바뀌면 지난 기간 한도에서 남은 것을 거두고 새로 준다.
   // 한도를 먼저 쓴 것으로 셈한다 (기간 중에 산 추가 크레딧은 거두지 않음). 이용권을 쓰는 동안은 이용권이 크레딧을 준다
@@ -414,6 +414,16 @@ function createApp({ store, providers, now = () => Date.now(), dev = false, orig
     // 관리자: 이용권 발행(코드 원문은 이 응답에 한 번만)·목록·취소
     'POST /v1/admin/passes': async req => { passes.admin(req); return json(passes.issue(await body(req))); },
     'GET /v1/admin/passes': async req => { passes.admin(req); return json({ items: passes.list() }); },
+    // 관리자: 발행한 코드를 계정(보여 주는 구글 이메일)에 바로 붙이기. 화면에 코드 칸이 없는 앱을 쓰는 사람용
+    'POST /v1/admin/passes/assign': async req => {
+      passes.admin(req);
+      const b = await body(req), email = String(b.email || '').trim().toLowerCase();
+      const hits = store.users().filter(x => (x.shownEmail || x.email) === email);
+      if (hits.length !== 1) fail('not_found'); // 그 이메일로 한 번이라도 로그인한 계정만
+      const u = passes.redeem(fresh(hits[0]), b.code);
+      audit(u.email, { kind: 'pass_assign' });
+      return json(meOf(u));
+    },
     'POST /v1/admin/passes/revoke': async req => { passes.admin(req); const b = await body(req); return json(passes.revoke(String(b.id || ''))); },
     'GET /v1/loras': async req => {
       const u = auth(req);

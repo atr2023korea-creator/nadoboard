@@ -8,7 +8,9 @@
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const NAMES = ['NADO_CLOUD_KEY', 'NADO_ADMIN_KEY'];
+const NAMES = ['NADO_CLOUD_KEY', 'NADO_ADMIN_KEY', 'ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY'];
+// 공급사에서 받은 키(사람이 붙여 넣음). 화면에 보이지 않게 받아 잠근 예비본에만 둔다 → 그다음 push로 서버에
+const PASTED = ['ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY'];
 const dir = () => process.env.NADO_SECRET_DIR || path.join(os.homedir(), '.nado');
 const fileOf = name => path.join(dir(), name + '.dpapi');
 
@@ -37,6 +39,31 @@ if (require.main === module) {
   const [cmd, name, flag] = process.argv.slice(2);
   if (!NAMES.includes(name)) { console.error('쓰는 법: node server/tools/secret.js make|push|check ' + NAMES.join('|')); process.exit(2); }
   const f = fileOf(name);
+  if (cmd === 'ask') {
+    // node server/tools/secret.js ask ANTHROPIC_API_KEY : 붙여 넣은 값을 화면에 보이지 않게 받아 잠근 예비본에 저장 (값은 출력하지 않음)
+    if (!PASTED.includes(name)) { console.error('ask는 공급사 키에만 씁니다: ' + PASTED.join(', ')); process.exit(2); }
+    fs.mkdirSync(dir(), { recursive: true });
+    process.stdout.write(name + ' 값을 붙여 넣고 Enter (글자는 보이지 않습니다): ');
+    const stdin = process.stdin; let v = '';
+    if (stdin.isTTY) stdin.setRawMode(true);
+    stdin.resume(); stdin.setEncoding('utf8');
+    stdin.on('data', ch => {
+      for (const c of ch) {
+        if (c === '\u0003') { process.stdout.write('\n취소했습니다.\n'); process.exit(1); }
+        if (c === '\r' || c === '\n') {
+          if (stdin.isTTY) stdin.setRawMode(false);
+          stdin.pause(); process.stdout.write('\n');
+          v = v.trim();
+          if (v.length < 20) { console.error('값이 너무 짧습니다. 다시 해 주세요.'); process.exit(1); }
+          protect(f, v);
+          console.log(name + ': 받았습니다 (' + v.length + '글자). 이 컴퓨터의 잠근 예비본에 넣었습니다. Claude에게 "넣었어"라고 알려 주세요.');
+          process.exit(0);
+        }
+        if (c === '\u007f' || c === '\b') v = v.slice(0, -1); else v += c;
+      }
+    });
+    return;
+  }
   if (cmd === 'make') {
     if (fs.existsSync(f)) { console.error(`이미 ${name} 예비본이 있습니다(${f}). 덮어쓰면 클라우드 작품을 못 읽게 될 수 있어 멈춥니다. Cloudflare에 다시 넣으려면 push를 쓰세요.`); process.exit(1); }
     fs.mkdirSync(dir(), { recursive: true });

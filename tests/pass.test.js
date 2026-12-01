@@ -167,3 +167,60 @@ const mk = (store, adminKey = ADMIN) => {
   const src = ['server/passes.js', 'server/tools/pass.js', 'server/tools/secret.js', 'server/worker.mjs', 'server/wrangler.toml'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
   ok(!/NADO_ADMIN_KEY\s*=\s*["'][^"']+/.test(src) && /env\.NADO_ADMIN_KEY/.test(src) && /ProtectedData\]::Protect/.test(src), '관리자 키는 비밀값·잠근 예비본에서만 (코드에 값 없음)');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 대표 무제한권 (owner): 크레딧 때문에 막히지 않음, 하나만, 하루 많이 쓰면 관리자 알림, 분당 한도·정책은 그대로, 끊으면 모두 거둠
+(async () => {
+  let t = 1_900_000_000_000;
+  const alerts = [], st = createStore();
+  const h = createApp({ store: st, providers: { text: mock, image: { mock } }, now: () => t, dev: true, adminKey: ADMIN, alert: e => alerts.push(e) });
+  const c = async (method, p, { body, token, admin } = {}) => {
+    const headers = { 'content-type': 'application/json' };
+    if (token) headers.authorization = 'Bearer ' + token; if (admin) headers.authorization = 'Admin ' + admin;
+    const r = await h(new Request('http://x' + p, { method, headers, body: body ? JSON.stringify(body) : undefined }));
+    return { status: r.status, j: await r.json() };
+  };
+  let r = await c('POST', '/v1/admin/passes', { body: { type: 'owner', note: '대표' }, admin: ADMIN });
+  ok(r.status === 200 && r.j.codes.length === 1, '대표 무제한권 발행');
+  const code = r.j.codes[0];
+  ok((await c('POST', '/v1/admin/passes', { body: { type: 'owner' }, admin: ADMIN })).status === 400, '무제한권은 하나만 (취소 전에는 또 못 만듦)');
+  ok((await c('POST', '/v1/admin/passes', { body: { type: 'owner', count: 2 }, admin: ADMIN })).status === 400, '무제한권 여러 개 발행 거절');
+  const s = await c('POST', '/v1/auth/start', { body: { email: 'owner@example.com' } });
+  const tok = (await c('POST', '/v1/auth/verify', { body: { email: 'owner@example.com', code: s.j.devCode } })).j.token;
+  r = await c('POST', '/v1/pass/redeem', { token: tok, body: { code: code.code } });
+  ok(r.status === 200 && r.j.pass.type === 'owner' && r.j.pass.unlimited && r.j.credits >= pricing.PASSES.owner.floor, '무제한권 넣기 → 크레딧 바닥 위로 채움, unlimited 표시');
+  // 많이 써도 다시 채워져 막히지 않음
+  st.addLedger({ at: t, email: 'owner@example.com', kind: 'use', amount: -(r.j.credits - 5), task: 'big' });
+  r = await c('GET', '/v1/me', { token: tok });
+  ok(r.j.credits >= pricing.PASSES.owner.floor, '거의 다 써도 다음 요청에 다시 채움 (무제한)');
+  ok(alerts.some(a => a.reason === 'owner_daily_spend' && a.krw > 50000), '하루 원가 5만 원 넘게 쓰면 관리자 알림');
+  const n = alerts.length;
+  await c('GET', '/v1/me', { token: tok });
+  ok(alerts.length === n, '알림은 하루 한 번');
+  r = await c('POST', '/v1/ai/text', { token: tok, body: { task: 'outline', input: '시놉시스', requestId: 'owner-req-1' } });
+  ok(r.status === 200, '무제한권으로 AI 쓰기');
+  r = await c('POST', '/v1/ai/image', { token: tok, body: { prompt: 'nude', tier: 'standard', requestId: 'owner-req-2' } });
+  ok(r.j.error === 'rejected_policy', '무제한권도 정책 검사·15세 상한 그대로');
+  let limited = false;
+  for (let i = 0; i < 40 && !limited; i++) limited = (await c('POST', '/v1/ai/text', { token: tok, body: { input: 'a', requestId: 'owner-rate-' + String(i).padStart(3, '0') } })).status === 429;
+  ok(limited, '무제한권도 분당 요청 한도 그대로');
+  r = await c('POST', '/v1/pass/redeem', { token: tok, body: { code: 'NADO-AAAA-BBBB-CCCC' } });
+  // 끊기
+  await c('POST', '/v1/admin/passes/revoke', { body: { id: code.id }, admin: ADMIN });
+  r = await c('GET', '/v1/me', { token: tok });
+  ok(!r.j.pass && r.j.credits <= 0 && r.j.plan === 'free', '무제한권을 끊으면 채워 둔 크레딧을 모두 거둠');
+  ok((await c('POST', '/v1/admin/passes', { body: { type: 'owner' }, admin: ADMIN })).status === 200, '끊은 뒤에는 새 무제한권을 만들 수 있음');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 관리자가 코드를 계정에 바로 붙이기 (코드 칸이 없는 앱을 쓰는 사람용)
+(async () => {
+  const st = createStore(), c0 = mk(st);
+  const s = await c0('POST', '/v1/auth/start', { body: { email: 'assign@example.com' } });
+  const tok = (await c0('POST', '/v1/auth/verify', { body: { email: 'assign@example.com', code: s.j.devCode } })).j.token;
+  const code = (await c0('POST', '/v1/admin/passes', { body: { type: 'days' }, admin: ADMIN })).j.codes[0];
+  ok((await c0('POST', '/v1/admin/passes/assign', { body: { code: code.code, email: 'assign@example.com' } })).status === 403, '붙이기: 관리자 키 없으면 거절');
+  ok((await c0('POST', '/v1/admin/passes/assign', { body: { code: code.code, email: 'nobody@example.com' }, admin: ADMIN })).status === 404, '붙이기: 로그인한 적 없는 메일은 거절');
+  const r = await c0('POST', '/v1/admin/passes/assign', { body: { code: code.code, email: 'Assign@Example.com' }, admin: ADMIN });
+  ok(r.status === 200 && r.j.pass && r.j.pass.type === 'days', '붙이기: 관리자가 계정에 이용권을 붙임');
+  ok((await c0('GET', '/v1/me', { token: tok })).j.pass.type === 'days', '붙인 이용권이 그 계정의 앱에 바로 보임');
+  ok(st.auditOf('assign@example.com').some(a => a.kind === 'pass_assign'), '보안 기록에 관리자 붙이기 남김');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

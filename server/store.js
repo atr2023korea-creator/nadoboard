@@ -11,6 +11,7 @@ function createStore({ file } = {}) {
   return {
     // 계정
     getUser: email => db.users[email] || null,
+    users: () => Object.values(db.users),
     upsertUser(email, patch = {}) {
       const u = db.users[email] || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };
       db.users[email] = { ...u, ...patch }; save(); return db.users[email];

@@ -42,9 +42,9 @@ const DAY = 86400000, NOW = Date.UTC(2026, 11, 1, 3, 0);
   $('#nado-pass-go').click(); await wait();
   ok($('#nado-status').textContent.includes('이용권 코드를 써 주세요') && !calls.some(c => c.p === '/v1/pass/redeem'), '코드가 없으면 안내만');
   // 오류
-  const tryCode = async c => { $('#nado-pass-code').value = c; $('#nado-pass-go').click(); await wait(); return $('#nado-status').textContent; };
+  const tryCode = async c => { $('#prob-close').click(); $('#nado-pass-code').value = c; $('#nado-pass-go').click(); await wait(); return $('#nado-status').textContent; };
   ok((await tryCode('NADO-BAD0-0000-000')).includes('이용권 코드가 맞지 않아요'), '틀린 코드 (bad_pass)');
-  ok((await tryCode('NADO-USED-0000-000')).includes('이미 이 계정에 넣은 이용권'), '이미 넣은 코드 (pass_used)');
+  ok((await tryCode('NADO-USED-0000-000')).includes('이 계정에 이미 들어 있는 이용권이에요') && !$('#prob-dlg')?.open, '이미 넣은 코드(pass_used): 오류 창이 아니라 "이미 들어 있어요" 안내 + 새로고침');
   ok((await tryCode('NADO-LATE-0000-000')).includes('기간이 지났어요'), '기한 지남 (pass_late)');
   ok((await tryCode('NADO-WAIT-0000-000')).includes('15분 뒤에'), '여러 번 틀림 (wait)');
   ok($('#nado-pass-code').value === 'NADO-WAIT-0000-000', '실패하면 코드를 지우지 않음');

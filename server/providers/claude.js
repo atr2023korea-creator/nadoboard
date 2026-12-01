@@ -25,9 +25,10 @@ function createClaude({ apiKey } = {}) {
         }).finalMessage();
       } catch (e) {
         if (e instanceof Anthropic.RateLimitError) throw Object.assign(new Error(e.message), { code: 'rate_limited' });
+        if (/credit balance|billing|insufficient|purchase credits/i.test(e.message || '')) throw Object.assign(new Error(e.message), { code: 'no_funds' });
         throw Object.assign(new Error(e.message), { code: 'ai_failed' });
       }
-      if (msg.stop_reason === 'refusal') throw Object.assign(new Error('refused'), { code: 'refused' });
+      if (msg.stop_reason === 'refusal') throw Object.assign(new Error('refused'), { code: 'refused', reason: 'REFUSAL' });
       const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
       const u = msg.usage;
       return {

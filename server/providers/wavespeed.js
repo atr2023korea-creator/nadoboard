@@ -4,7 +4,10 @@
 'use strict';
 
 const DONE = 'completed', FAILED = ['failed', 'cancelled', 'timeout', 'deleted'];
-const err = (code, msg) => Object.assign(new Error(msg || code), { code });
+const err = (code, msg, reason) => Object.assign(new Error(msg || code), { code }, reason ? { reason } : {});
+// 공급사 안전 필터 문구 → 거절(refused) + 이유 코드 (나도보드에 '누가·왜' 보여 주기)
+const SAFETY = /safety|nsfw|sensitive|content.?polic|moderat|not allowed|prohibited|violat/i;
+const reasonOf = s => { const m = /\b([A-Za-z]+_)*[A-Za-z]*(SAFETY|POLICY|NSFW|MODERATION)[A-Za-z_]*\b/i.exec(s || ''); return m ? m[0].toUpperCase() : 'SAFETY_FILTER'; };
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new Promise(r => setTimeout(r, ms)),
@@ -18,7 +21,9 @@ function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new P
     if (res.status === 429) throw err('rate_limited');
     let j = null;
     try { j = await res.json(); } catch { }
-    if (!res.ok || !j || (j.code && j.code !== 200)) throw err('ai_failed', `WaveSpeed ${res.status} ${j?.message || ''}`.trim());
+    const msg = `WaveSpeed ${res.status} ${j?.message || ''}`.trim();
+    if (res.status === 402 || /balance|insufficient|recharge|top.?up|credit/i.test(j?.message || '')) throw err('no_funds', msg);
+    if (!res.ok || !j || (j.code && j.code !== 200)) throw SAFETY.test(j?.message || '') ? err('refused', msg, reasonOf(j.message)) : err('ai_failed', msg);
     return j.data || j;
   }
 
@@ -54,13 +59,15 @@ function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new P
         const buf = Buffer.from(await res.arrayBuffer());
         return { type: res.headers.get('content-type') || 'video/mp4', data: buf.toString('base64'), providerId: job.id };
       }
-      if (FAILED.includes(r.status)) throw err('ai_failed', `영상 ${r.status} ${r.error || ''}`.trim());
+      if (FAILED.includes(r.status)) throw SAFETY.test(r.error || '') ? err('refused', `영상 ${r.status} ${r.error}`, reasonOf(r.error)) : err('ai_failed', `영상 ${r.status} ${r.error || ''}`.trim());
       if (Date.now() > until) throw err('ai_failed', '영상 만들기 시간 초과');
       await sleep(pollMs);
     }
   }
 
-  return { name: 'wavespeed', video };
+  // 계정 잔액(달러). 잔액 감시(funds.js)가 1시간마다 부른다
+  async function balance() { const d = await call('/api/v3/balance'); const v = +(d.balance ?? d.amount ?? NaN); return Number.isFinite(v) ? v : null; }
+  return { name: 'wavespeed', video, balance };
 }
 
 module.exports = { createWaveSpeed };

@@ -582,6 +582,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       // 보통 파일 + .nado-backup/ 안의 마스터 백업 (몇 개 올릴지는 client.pickPaths 가 고름)
       async list() { const out = await walk('', 1, []); for (const n of await backupNames(work)) if (CloudLib.safePath(BACKUP + '/' + n)) out.push(BACKUP + '/' + n); return out; },
       read: async rel => fromB64((await FS.readFile({ path: P(rel), directory: DIR })).data),
+      mtime: async rel => { try { return Number((await FS.stat({ path: P(rel), directory: DIR })).mtime) || 0; } catch { return 0; } }, // 충돌 때 더 최근 판이 원래 이름
       write: async (rel, bytes) => { await FS.writeFile({ path: P(rel), data: toB64(bytes), directory: DIR, recursive: true }); },
       remove: async rel => { try { await FS.deleteFile({ path: P(rel), directory: DIR }); } catch { /* 이미 없음 */ } },
       // 받은 내용으로 바꾸기 전: .nado-backup/시각_클라우드받기_파일이름 (마스터 규격과 같은 이름)

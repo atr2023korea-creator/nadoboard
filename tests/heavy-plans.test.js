@@ -85,3 +85,11 @@ ok(Object.values(PLANS).every(p => !p.cloud || CLOUD_PLANS[p.cloud]), '헤비 �
   const j = await (await h(new Request('http://x/v1/pricing'))).json();
   ok(j.episode && j.episode.webtoon === 780 && j.episode.video === 600, '/v1/pricing에 1편 크레딧 episode');
 })();
+
+// 클라우드 용량 구간 (2026-12-01 확정): 주 1편 = 크리에이터 100GB, 하루 1편 이상 = 스튜디오 500GB
+{
+  const { CLOUD_PLANS: CP } = require('../cloud/server');
+  const P2 = require('../server/pricing').PLANS, GB = 1024 ** 3;
+  ok(CP.free.quota === GB && CP.basic.quota === 20 * GB && CP.creator.quota === 100 * GB && CP.studio.quota === 500 * GB && CP.free.keep === 10 && CP.free.keepDays === 7 && CP.studio.keep === 100 && CP.studio.keepDays === 90, '클라우드 구간: 무료 1GB·기본 20GB·크리에이터 100GB·스튜디오 500GB');
+  ok(['webtoon_w1', 'video_w1'].every(k => P2[k].cloud === 'creator') && ['webtoon_d1', 'webtoon_d5', 'webtoon_d10', 'video_d1', 'video_d5', 'video_d10'].every(k => P2[k].cloud === 'studio'), '헤비: 주 1편 크리에이터, 하루 1편 이상 스튜디오');
+}

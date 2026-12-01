@@ -28,7 +28,9 @@ function sqlKv(sql) {
   };
 }
 
-function createKvStore(kv) {
+// blobs: 결과 파일 보관함 (Cloudflare R2, cloud/store-kv.js의 r2Blobs 모양: put/get/delete). 없으면 kv에 둔다
+function createKvStore(kv, blobs = null) {
+  const who = email => require('crypto').createHash('sha256').update('nado-asset:' + email).digest('hex').slice(0, 32);
   const get = k => { const v = kv.get(k); return v === undefined ? null : JSON.parse(v); };
   const put = (k, v) => kv.put(k, JSON.stringify(v));
   const push = (k, row, cap = Infinity) => { const a = get(k) || []; a.push(row); put(k, a.length > cap ? a.slice(-cap) : a); };
@@ -37,6 +39,9 @@ function createKvStore(kv) {
   return {
     // 계정
     getUser: email => get('u:' + email),
+    // 운영용 작은 값 (잔액 감시 등)
+    getMeta: k => get('m:' + k),
+    setMeta(k, v) { if (v === null) kv.del('m:' + k); else put('m:' + k, v); },
     users: () => all('u:').map(([, u]) => u),
     upsertUser(email, patch = {}) {
       const u = get('u:' + email) || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };
@@ -92,13 +97,51 @@ function createKvStore(kv) {
     getRequest: key => get('rq:' + key),
     setRequest(key, rec) { if (rec === null) kv.del('rq:' + key); else put('rq:' + key, rec); },
     // 결과물 (AI 그림. 실제로 큰 파일이 많아지면 R2로 옮긴다)
-    putAsset(id, rec) { put('a:' + id, rec); },
-    getAsset: id => get('a:' + id),
+    // 결과물(그림·영상). blobs(R2)가 있으면 파일은 R2('as/<계정 해시>/<id>'), kv('a:<id>')에는 메타데이터만.
+    // R2가 없으면(시험) 예전처럼 kv에 두되 1MB씩 나눈다. 예전 방식으로 저장된 결과도 그대로 읽는다
+    async putAsset(id, rec) {
+      const data = String(rec.data || '');
+      if (blobs) {
+        const key = 'as/' + who(rec.email) + '/' + id, bytes = Buffer.from(data, 'base64');
+        await blobs.put(key, bytes);
+        put('a:' + id, { ...rec, data: '', r2: key, size: bytes.length });
+      } else {
+        const N = 1000000;
+        if (data.length <= N) put('a:' + id, rec);
+        else {
+          const parts = Math.ceil(data.length / N);
+          for (let k = 0; k < parts; k++) kv.put('ac:' + id + ':' + k, data.slice(k * N, (k + 1) * N));
+          put('a:' + id, { ...rec, data: '', parts });
+        }
+      }
+      const ids = get('ai:' + rec.email) || [];
+      ids.push([id, rec.at || 0]); put('ai:' + rec.email, ids);
+    },
+    async getAsset(id) {
+      const a = get('a:' + id);
+      if (!a) return null;
+      if (a.r2) { const b = blobs && await blobs.get(a.r2); return b ? { ...a, data: Buffer.from(b).toString('base64') } : null; }
+      if (!a.parts) return a;
+      let data = '';
+      for (let k = 0; k < a.parts; k++) data += kv.get('ac:' + id + ':' + k) || '';
+      return { ...a, data };
+    },
+    // 계정의 결과물 목록 (보관 기간 지우기용)
+    assetsOf: email => (get('ai:' + email) || []).map(([id, at]) => ({ id, at })),
+    async delAsset(id) {
+      const a = get('a:' + id);
+      if (!a) return;
+      if (a.r2 && blobs) await blobs.delete(a.r2);
+      for (let k = 0; k < (a.parts || 0); k++) kv.del('ac:' + id + ':' + k);
+      kv.del('a:' + id);
+      put('ai:' + a.email, (get('ai:' + a.email) || []).filter(([x]) => x !== id));
+    },
     putJob(id, rec) { put('j:' + id, rec); },
     getJob: id => get('j:' + id),
     // 정책 거절 기록 (요청 ID·계정·사유만)
     addPolicyLog(row) { push('p:' + row.email, row, 1000); },
     policyLogOf: email => get('p:' + email) || [],
+    clearPolicyLog(email, at) { const a = get('p:' + email); if (a) put('p:' + email, a.map(r => r.cleared ? r : { ...r, cleared: at })); },
     // LoRA
     putLora(id, rec) { put('lo:' + id, rec); },
     getLora: id => get('lo:' + id),

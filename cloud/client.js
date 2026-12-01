@@ -2,7 +2,7 @@
 // 브라우저: <script src="cloud/client.js"> → window.NadoCloud / Node: require('./cloud/client')
 // 파일 읽고 쓰기는 기기마다 다르므로 "폴더 어댑터"를 넘긴다:
 //   { list() → ['작품설정.md', 'assets/a.webp', …], read(path) → Uint8Array, write(path, bytes), remove(path),
-//     backup?(path) (바꾸거나 지우기 전 이전 내용 남기기), loadState() → 객체|null, saveState(obj) }
+//     backup?(path) (바꾸거나 지우기 전 이전 내용 남기기), mtime?(path) → 고친 때(ms, 충돌 때 더 최근 판이 원래 이름을 갖게), loadState() → 객체|null, saveState(obj) }
 // 맞추기 순서: ① 내가 바꾼 것 올리기(서버가 충돌을 "둘 다 남기기"로 처리) → ② 서버 모습대로 받기. 받은 파일은 해시를 확인한다.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -97,7 +97,10 @@
     }
     // ① 내가 바꾼 것
     const changes = [];
-    for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) changes.push({ path: p, h });
+    for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
+      let m = 0; if (folder.mtime) { try { m = Math.floor(+(await folder.mtime(p)) || 0); } catch { } }
+      changes.push(m > 0 ? { path: p, h, m } : { path: p, h });
+    }
     for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p]) changes.push({ path: p, h: null });
     let files, rev, conflicts = [], pushed = 0;
     if (changes.length) {

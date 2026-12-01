@@ -11,6 +11,9 @@ function createStore({ file } = {}) {
   return {
     // 계정
     getUser: email => db.users[email] || null,
+    // 운영용 작은 값 (잔액 감시 등)
+    getMeta: k => (db.meta || {})[k] ?? null,
+    setMeta(k, v) { db.meta = db.meta || {}; if (v === null) delete db.meta[k]; else db.meta[k] = v; save(); },
     users: () => Object.values(db.users),
     upsertUser(email, patch = {}) {
       const u = db.users[email] || { email, plan: 'free', periodEnd: 0, createdAt: Date.now() };
@@ -52,12 +55,15 @@ function createStore({ file } = {}) {
     // 결과물 (시험판은 메모리에 base64. 실제는 R2)
     putAsset(id, rec) { db.assets[id] = rec; save(); },
     getAsset: id => db.assets[id] || null,
+    assetsOf: email => Object.entries(db.assets).filter(([, a]) => a.email === email).map(([id, a]) => ({ id, at: a.at || 0 })),
+    delAsset(id) { delete db.assets[id]; save(); },
     // 오래 걸리는 작업 (영상). 실제는 D1 + Queue
     putJob(id, rec) { db.jobs[id] = rec; save(); },
     getJob: id => db.jobs[id] || null,
     // 정책 거절 기록 (요청 ID·계정·사유. 프롬프트 원문은 남기지 않음). 공급사·수사 요청 대응용
     addPolicyLog(row) { db.policyLog.push(row); save(); },
     policyLogOf: email => db.policyLog.filter(r => r.email === email),
+    clearPolicyLog(email, at) { for (const r of db.policyLog) if (r.email === email && !r.cleared) r.cleared = at; save(); },
     // 익힌 LoRA (작가 계정에만 묶임. 파일과 학습 그림을 함께 둔다. 실제는 R2)
     putLora(id, rec) { db.loras[id] = rec; save(); },
     getLora: id => db.loras[id] || null,

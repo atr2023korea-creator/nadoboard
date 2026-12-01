@@ -204,6 +204,23 @@
   /* ---------- 작품 폴더 고르기 창 (운영체제 폴더 고르기 대신) ---------- */
   const safeWork = n => String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^\.+/, '').trim().slice(0, 80);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); e.append(...kids); return e; };
+  // 오류·안 되는 일은 화면 가운데 창으로 크게 알린다 (2026-12-01 사용자 지시: 작은 글씨로만 두지 않음)
+  Object.assign(T.ko, {
+    errTitle: '⚠ 안 됐어요', errOk: '확인', errOkTip: '확인\n이 알림 창을 닫아요.',
+  });
+  Object.assign(T.en, {
+    errTitle: '⚠ It did not work', errOk: 'OK', errOkTip: 'OK\nClose this message.',
+  });
+  function errorBox(text) {
+    document.getElementById('nt-err')?.remove();
+    const ok = el('button', { type: 'button', class: 'primary', 'data-tip': t('errOkTip') }, t('errOk'));
+    const d = el('dialog', { id: 'nt-err', class: 'nt-pick', role: 'alertdialog', 'aria-label': t('errTitle') }, el('h3', {}, t('errTitle')), el('p', { class: 'nt-err-text', style: 'font-size:18px;line-height:1.6;margin:10px 0 18px;white-space:pre-wrap' }, String(text || '')), el('div', { class: 'nt-row nt-end' }, ok));
+    ok.addEventListener('click', () => { d.close(); d.remove(); });
+    d.addEventListener('cancel', e => { e.preventDefault(); ok.click(); });
+    document.body.append(d);
+    try { d.showModal(); } catch { d.setAttribute('open', ''); }
+    ok.focus();
+  }
   async function works() {
     try { await FS.mkdir({ path: BASE, directory: DIR, recursive: true }); } catch { /* 이미 있음 */ }
     try { return (await FS.readdir({ path: BASE, directory: DIR })).files.filter(f => f.type === 'directory' && !f.name.startsWith('.')).map(f => f.name).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true })); } catch { return []; }
@@ -231,7 +248,7 @@
         const n = safeWork(input.value);
         if (!n) { msg.textContent = t('badName'); return; }
         if (list.includes(n)) { msg.textContent = t('exists'); return; }
-        try { await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true }); finish(n); } catch (e) { msg.textContent = (e && e.message) || String(e); }
+        try { await FS.mkdir({ path: join(BASE, n), directory: DIR, recursive: true }); finish(n); } catch (e) { msg.textContent = (e && e.message) || String(e); errorBox(msg.textContent); }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); make.click(); } });
       const cancel = el('button', { type: 'button', 'data-tip': t('cancelTip') }, t('cancel'));
@@ -357,7 +374,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         if (!k) { msg.textContent = t('keyEmpty'); return; }
         msg.textContent = t('keyChecking'); save.disabled = true;
         try { await checkKey(k); setKey(k); input.value = ''; done(); }
-        catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); }
+        catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); errorBox(msg.textContent); }
         finally { save.disabled = false; }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
@@ -628,7 +645,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     const close = el('button', { type: 'button', 'data-tip': t('cCloseTip') }, t('cClose'));
     close.addEventListener('click', () => { dlg.close(); dlg.remove(); });
     dlg.addEventListener('cancel', e => { e.preventDefault(); close.click(); });
-    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); } finally { b.disabled = false; } }); return b; };
+    const btn = (label, tip, fn, cls) => { const b = el('button', { type: 'button', 'data-tip': tip, ...(cls ? { class: cls } : {}) }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = errText(e); errorBox(msg.textContent); } finally { b.disabled = false; } }); return b; };
     const check = (label, tip, key) => { const c = el('input', { type: 'checkbox' }); c.checked = !!cPref()[key]; c.addEventListener('change', () => { setCPref({ [key]: c.checked }); apply19(); }); return el('label', { class: 'nt-check', 'data-tip': tip }, c, ' ' + label); };
     async function render() {
       body.replaceChildren();
@@ -647,7 +664,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
           const label = `☁ ${w.name}${w.rating === '19' ? ' · 19' : ''} · ${Math.max(1, Math.round((w.size || 0) / 1024))}KB`;
           list.append(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, label), btn(t('cGet'), t('cGetTip'), async () => {
             const name = safeWork(w.name);
-            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); return; } }
+            if (mine.includes(name)) { const st = await linked(name); if (!st || st.work !== w.id) { msg.textContent = t('cExists'); errorBox(msg.textContent); return; } }
             await FS.mkdir({ path: join(BASE, name), directory: DIR, recursive: true });
             await cloudFolder(name).saveState((await linked(name)) || { work: w.id, rev: 0, files: {}, remote: {} });
             const r = await syncNow(name);
@@ -659,11 +676,11 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
             list.after(el('div', { class: 'nt-row' }, el('span', { class: 'nt-grow' }, t('cGot').replace('{name}', name)), open));
           })));
         }
-      } catch (e) { msg.textContent = errText(e); }
+      } catch (e) { msg.textContent = errText(e); errorBox(msg.textContent); }
       const cur = cloud.current;
       if (!editorCloud()) body.append(el('div', { class: 'nt-row nt-wrap' },
         btn(t('cUp'), t('cUpTip'), async () => {
-          if (!cur) { msg.textContent = t('cNoWork'); return; }
+          if (!cur) { msg.textContent = t('cNoWork'); errorBox(msg.textContent); return; }
           const st = await linked(cur);
           if (!st || !st.work) {
             let rating = 'all';
@@ -676,7 +693,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
           msg.textContent = t('cDone').replace('{up}', r ? r.pushed : 0).replace('{down}', r ? r.pulled : 0);
           await render();
         }),
-        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
+        btn(t('cSync'), t('cSyncTip'), async () => { if (!cur) { msg.textContent = t('cNoWork'); errorBox(msg.textContent); return; } const r = await syncNow(cur); msg.textContent = r ? t('cDone').replace('{up}', r.pushed).replace('{down}', r.pulled) : t('cNoWork'); renderConflicts(); })));
       body.append(check(t('cPrefetch'), t('cPrefetchTip'), 'prefetch'), check(t('cShow19'), t('cShow19Tip'), 'show19'));
       renderConflicts();
     }

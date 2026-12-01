@@ -280,6 +280,9 @@ setTimeout(async () => {
     w.NADO_GOOGLE_CLIENT_ID = ''; // 클라이언트 ID가 없는 판처럼
     gBtn().click(); await wait(40);
     ok(/준비 중/.test(cd.textContent) && w.__social.logins === 0 && !w.nadoTablet.googleReady(), '구글 클라이언트 ID가 아직 없으면 "준비 중" (플러그인을 부르지 않음)');
+    { const eb = doc.querySelector('#nt-err'), okb = eb && eb.querySelector('button');
+      ok(!!eb && eb.hasAttribute('open') && /준비 중/.test(eb.textContent) && okb && okb.dataset.tip.includes('\n'), '안 되는 일은 화면 가운데 창으로 크게 알림 (확인 버튼 말풍선)');
+      okb && okb.click(); ok(!doc.querySelector('#nt-err'), '확인을 누르면 알림 창이 닫힘'); }
     w.NADO_GOOGLE_CLIENT_ID = 'web-test.apps.googleusercontent.com';
     w.__social.cancel = true; gBtn().click(); await wait(40);
     ok(/취소/.test(cd.textContent) && !cs.google, '구글 로그인을 취소하면 알리고 서버에 보내지 않음');

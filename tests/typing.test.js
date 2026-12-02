@@ -95,6 +95,18 @@ setTimeout(async () => {
   ok(!tabs.classList.contains('compact'), '다시 넓히면 글자로');
   run(`prevFocus = null; setPrevTab('set'); setPane('prev', true, false); renderPreview();`);
   ok($('#prev-seg').hidden && !$('#set-body').hidden, '작품 설정 탭에서는 [이 컷][이 화 전체]가 드러나지 않음');
+  // 표 칸 너비 조절 (대표님 11)
+  run(`render()`);
+  const rs = $$('.sheet thead .col-rs');
+  ok(rs.length === 4 && rs.every(h => h.dataset.tip?.startsWith('칸 너비 조절\n') && h.getAttribute('role') === 'separator' && h.tabIndex === 0), '머리 칸 사이마다 너비 손잡이 4개 (말풍선·키보드)');
+  run(`prefs.colW = [100, 200, 200, 200, 300]; setColPair(1, 50)`);
+  ok(run('prefs.colW.join()') === '100,250,150,200,300' && $$('.sheet colgroup col')[1].style.width === '250px', '끌면 그 칸과 오른쪽 칸 너비를 나눠 바꿈 (전체는 그대로)');
+  run(`setColPair(1, 500)`);
+  ok(run('prefs.colW[2]') === 100, '오른쪽 칸은 최소 너비 아래로 안 줄어듦');
+  rs[1].dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  ok(run('prefs.colW[1]') === 284, '← 키로도 조절');
+  rs[1].dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true }));
+  ok(!run('prefs.colW') && $$('.sheet colgroup col')[1].style.width === '', '두 번 누르면 처음 너비');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
   await wait(60); w.close();
 }, 400);

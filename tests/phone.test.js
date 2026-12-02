@@ -1,0 +1,191 @@
+// 나도메모(핸드폰 앱): 메모 규격(ndc-memo.js) → 클라우드에서 PC와 충돌 없음 → 앱 화면(말풍선·번역 짝·목차·메모 저장·올리기·음성 없을 때 가운데 창)
+'use strict';
+const fs = require('fs'), path = require('path');
+const { JSDOM } = require('jsdom');
+const M = require('../ndc-memo');
+const NM = require('../ndc-master');
+const ROOT = path.join(__dirname, '..');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const wait = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 3000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await f()) return true; await wait(20); } return false; };
+
+const EP1 = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/나도웹툰_1화.ndc'), 'utf8');
+const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.ndc'), 'utf8');
+
+(async () => {
+  /* ===== 1. 메모 규격 ===== */
+  const memo = { to: { file: '나도웹툰_1화.ndc', kind: 'cut', n: 2, m: 1 }, hint: M.hintOf(EP1, { kind: 'cut', n: 2, m: 1 }), body: '팀장 대사를 더 차갑게.\n![](assets/1화_2-1_메모1.jpg)' };
+  const txt = M.serialize(memo);
+  ok(txt.startsWith('---\nformat: ndc-memo\nto: 나도웹툰_1화.ndc #2-1\nhint: 창밖이 밝다.') && !/done:|title:|device:/.test(txt), '메모 파일: format·to·hint만, 빈 칸·제목·기기는 쓰지 않음(토큰 최소)');
+  const back = M.parse(txt);
+  ok(back && back.to.kind === 'cut' && back.to.n === 2 && back.to.m === 1 && back.body === memo.body && back.done === '', '메모 읽기·쓰기가 같은 내용으로 돌아옴');
+  ok(M.parse('# 그냥 글') === null && M.parse('---\nformat: ndc\n---\n') === null, '메모 형식이 아닌 .md는 null');
+  ok(M.parseTo('내 웹툰 1화.ndc 씬3').kind === 'scene' && M.parseTo('내 웹툰 1화.ndc').file === '내 웹툰 1화.ndc' && M.parseTo('a.ndc 장면2').novel, 'to: 화 파일 이름에 공백이 있어도 .ndc까지가 파일, 씬·소설 장면');
+  ok(M.serialize({ to: { file: 'a.ndc', kind: 'ep' }, hint: 'x', body: 'b' }).indexOf('hint') < 0, '화 메모에는 hint 없음');
+  const d = new Date(2026, 11, 2, 14, 5);
+  const p1 = M.fileName({ file: '나도웹툰_1화.ndc', kind: 'cut', n: 2, m: 3, date: d });
+  ok(p1 === '메모/나도웹툰_1화_2-3_1202-1405.md', '이름: 메모/화파일_2-3_시각.md (# 없음)');
+  ok(M.fileName({ file: '나도웹툰_1화.ndc', kind: 'cut', n: 2, m: 3, date: d, taken: [p1] }) === '메모/나도웹툰_1화_2-3_1202-1405-2.md', '같은 분이면 -2');
+  ok(M.fileName({ file: '나도웹툰_1화.ndc', kind: 'cut', n: 2, m: 3, date: d, taken: ['메모/적용함/나도웹툰_1화_2-3_1202-1405.md'] }).endsWith('-2.md'), '적용함으로 옮긴 이름과도 겹치지 않음');
+  ok(M.fileName({ file: 'x_1화.ndc', kind: 'scene', n: 2, date: d }) === '메모/x_1화_씬2_1202-1405.md' && M.fileName({ file: 'x_ep1.ndc', kind: 'scene', n: 2, date: d, lang: 'en' }) === 'memo/x_ep1_scene2_1202-1405.md' && M.fileName({ file: 'x_1화.ndc', date: d }) === '메모/x_1화_1202-1405.md', '씬·화 메모 이름, 영어판 memo/');
+  ok(M.appliedPath(p1) === '메모/적용함/나도웹툰_1화_2-3_1202-1405.md' && M.appliedPath('memo/a.md') === 'memo/applied/a.md' && M.appliedPath('작품설정.md') === null, '적용함 경로 (폴더 언어 그대로)');
+  ok(M.isMemoPath(p1).applied === false && M.isMemoPath('메모/적용함/a.md').applied && !M.isMemoPath('메모/a.png') && !M.isMemoPath('메모/x/y/a.md'), '메모 경로 알아보기');
+  const C = require('../cloud/client');
+  ok(C.safePath(p1) && C.safePath('메모/적용함/나도웹툰_1화_2-3_1202-1405-2.md'), '메모 경로는 클라우드 경로 규칙(safePath)을 통과');
+
+  // 목차·찾기
+  const o = M.outline(EP1);
+  ok(!o.novel && o.scenes.length === 2 && o.scenes[0].cuts.length === 3 && o.scenes[0].title === '원룸 · 새벽 2시' && o.scenes[1].cuts[0].hint.startsWith('창밖이 밝다'), '화 파일 목차: 씬·컷·컷 hint(장면 첫 20자)');
+  ok(M.locate(back, EP1).status === 'ok', '찾기: 그대로면 ok');
+  const shifted = EP1.replace('### #2-1', '### #2-1\n#### 장면\n새로 끼운 컷\n\n### #2-2').replace(/### #2-2\n#### 장면\n모니터에 완성된/, '### #2-3\n#### 장면\n모니터에 완성된');
+  const lc = M.locate(back, shifted);
+  ok(lc.status === 'moved' && lc.n === 2 && lc.m === 2, '컷을 앞에 끼워 번호가 밀려도 hint로 원래 컷을 찾음(moved)');
+  const changed = EP1.replace(/창밖이 밝다\.[^\n]*/, '완전히 다른 장면');
+  ok(M.locate(back, changed).status === 'changed', '번호는 있으나 장면이 바뀌면 changed');
+  ok(M.locate({ ...back, to: { ...back.to, n: 9 } }, changed).status === 'missing' && M.locate({ ...back, to: { ...back.to, n: 9 } }, changed).kind === 'ep', '못 찾으면 missing → 화 메모로');
+  ok(M.locate({ to: { file: 'a', kind: 'scene', n: 2 }, hint: '원룸 · 다음 날 아침' }, EP1).status === 'ok', '씬 메모 찾기 (hint = 장소·시간)');
+  const novel = '---\nformat: ndc\nmedium: novel\n---\n\n## 장면 1 · 원룸\n불 꺼진 방.\n민수.\n### 메모\n작가 메모\n\n## 장면 2\n아침이다.';
+  const on = M.outline(novel);
+  ok(on.novel && on.scenes.length === 2 && on.scenes[0].hint === '불 꺼진 방.' && !on.scenes[0].cuts.length, '소설 화: 장면만, hint = 첫 문단, ### 메모는 컷이 아님');
+  // 제목
+  const mst = NM.resolveFiles(NM.parse(MASTER), ['나도웹툰_1화.ndc', '나도웹툰_2화.ndc']), eps = NM.episodes(mst);
+  const e1 = eps.find(e => e.file === '나도웹툰_1화.ndc');
+  ok(M.title(back.to, eps) === `${e1.order}화 · 씬 2 · #2-1` && M.title(back.to, eps, 'en') === `Ep ${e1.order} · Scene 2 · #2-1`, '보이는 제목은 마스터 차례로 계산: "1화 · 씬 2 · #2-1"');
+  ok(M.title({ file: 'x.ndc', kind: 'scene', n: 1 }, eps, 'ko', { novel: true }) === 'x · 장면 1', '마스터에 없는 화는 파일 이름, 소설은 장면');
+  const done = M.parse(M.serialize({ ...back, done: 'ai' }));
+  ok(done.done === 'ai' && M.serialize({ ...back, done: 'field' }, 'en').includes('done: memo') && M.parse(M.serialize({ ...back, done: 'seen' }, 'en')).done === 'seen', 'done: 적용한 방법 (한/영)');
+
+  /* ===== 2. 클라우드: 폰 메모 + PC 화 고침 = 충돌 없음 ===== */
+  const { createApp } = require('../server/core');
+  const { createStore } = require('../server/store');
+  const mock = require('../server/providers/mock');
+  const { createCloud } = require('../cloud/server');
+  const { createCloudStore } = require('../cloud/store');
+  const { createVault } = require('../cloud/crypto');
+  let clock = 1_800_000_000_000;
+  const cloud = createCloud({ store: createCloudStore(), vault: createVault(require('crypto').randomBytes(32)), now: () => clock });
+  const handle = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, now: () => clock, dev: true, cloud });
+  const fetchApp = (url, init = {}) => handle(new Request(url, init));
+  const API = 'http://localhost';
+  const enc = s => new TextEncoder().encode(s);
+  async function login(device) { const c = C.createClient({ api: API, fetch: fetchApp }); const { devCode } = await c.start('w@example.com'); const j = await c.verify('w@example.com', devCode, device, device === 'pc' ? undefined : ['cloud']); clock += 61000; return { c, j }; }
+  async function putAll(c, id, base, files) {
+    const ch = [];
+    for (const [p, s] of Object.entries(files)) { const b = typeof s === 'string' ? enc(s) : s, h = await C.sha256(b); if ((await c.missing([h])).missing.length) await c.put(h, b); ch.push({ path: p, h: s === null ? null : h }); }
+    return c.commit(id, base, ch);
+  }
+  const pc = await login('pc'), ph = await login('휴대폰 · SM-S916N');
+  const { id } = await pc.c.createWork('나도웹툰');
+  let r = await putAll(pc.c, id, 0, { '_마스터.ndc': MASTER, '나도웹툰_1화.ndc': EP1, '나도웹툰_2화.ndc': EP1.replace('episode: 1', 'episode: 2'), 'assets/a.png': new Uint8Array([1, 2, 3]) });
+  const base = r.rev;
+  const r2 = await putAll(pc.c, id, base, { '나도웹툰_1화.ndc': EP1 + '\n' });
+  const r3 = await putAll(ph.c, id, base, { [p1]: txt });
+  ok(r3.conflicts.length === 0 && r3.files[p1] && r3.files['나도웹툰_1화.ndc'].h === r2.files['나도웹툰_1화.ndc'].h, '폰이 낡은 기준 판으로 메모를 올려도 PC의 화 고침과 충돌 없이 둘 다 남음');
+  const mtxt = await ph.c.file(id, r3.files[p1].h);
+  ok(M.parse(new TextDecoder().decode(mtxt)).to.n === 2, '클라우드에서 받은 메모를 다시 읽음');
+  const ap = M.appliedPath(p1), h1 = r3.files[p1].h;
+  ok((await pc.c.missing([h1])).missing.length === 0, '적용함으로 옮길 때 같은 내용은 다시 올리지 않음(이미 있음)');
+  const r4 = await pc.c.commit(id, r3.rev, [{ path: p1, h: null }, { path: ap, h: h1 }]);
+  ok(!r4.files[p1] && r4.files[ap] && !r4.conflicts.length, 'PC가 메모를 적용함으로 옮김 (한 번에 확정)');
+  const r5 = await putAll(ph.c, id, r3.rev, { [p1]: txt.replace('차갑게', '더 차갑게') });
+  ok(r5.files[p1] && r5.files[ap], '옮긴 뒤 폰이 옛 메모를 고치면 고침이 이겨 되살아남(잃는 것 없음)');
+
+  /* ===== 3. 앱 화면 ===== */
+  require('../phone/build').build();
+  const DIST = path.join(ROOT, 'dist', 'phone');
+  let html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  html = html.replace(/<script src="([\w.-]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(DIST, f), 'utf8') + '</script>');
+  ok(!/<script src="(?!cloud\/)/.test(html) && fs.existsSync(path.join(DIST, 'sw.js')) && /nadomemo-[0-9a-f]{10}/.test(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8')) && fs.existsSync(path.join(DIST, 'icon-192.png')), '묶기: dist/phone 에 화면·엔진·서비스 워커(판 번호)·아이콘');
+  const man = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
+  ok(man.name === '나도메모' && man.display === 'standalone' && man.icons.some(i => i.sizes === '512x512'), '설치형 웹앱 manifest');
+  ok(!/김|igokim|atr2023/.test(fs.readFileSync(path.join(ROOT, 'phone/index.html'), 'utf8').replace(/atr2023korea\.workers\.dev/g, '')), '개인 이름·메일 없음(서버 주소 제외)');
+
+  const fetched = [];
+  const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://nadotool.com/memo/', beforeParse(w) {
+    w.localStorage.setItem('nadomemo', JSON.stringify({ token: ph.j.token, email: 'w@example.com', api: API, lang: 'ko' }));
+    w.fetch = (u, o) => { fetched.push(u); return fetchApp(u, o); };
+    w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+    Object.defineProperty(w, 'crypto', { value: require('crypto').webcrypto, configurable: true });
+    w.Blob = Blob; w.URL.createObjectURL = () => 'blob:x';
+  } });
+  const w = dom.window, $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)], run = s => w.eval(s);
+  const I = run('I18N');
+  const ko = Object.keys(I.ko), en = Object.keys(I.en);
+  ok(ko.length === en.length && ko.every(k => k in I.en), `번역 짝: 한국어 ${ko.length}개 = 영어 ${en.length}개`);
+  const src = fs.readFileSync(path.join(ROOT, 'phone/index.html'), 'utf8');
+  const used = [...new Set([...src.matchAll(/(?:data-i18n(?:-ph)?|data-tip-key)="([\w.]+)"|(?:(?<![\w.])t\(|key:|tip: |'data-tip-key': )'([\w.]+)'/g)].map(m => m[1] || m[2]))];
+  const missing = used.filter(k => !(k in I.ko) && !/^(done|err)\.$/.test(k));
+  ok(!missing.length, '쓰는 문구 키가 모두 사전에 있음' + (missing.length ? ': ' + missing.join(', ') : ''));
+  ok(await until(() => $$('#works .card').length === 1), '첫 화면: 클라우드 작품 목록');
+  const allBtnTip = () => $$('button').every(b => b.dataset.tipKey && I.ko[b.dataset.tipKey] && I.en[b.dataset.tipKey]);
+  ok(allBtnTip(), '모든 버튼에 말풍선(한/영)');
+  ok(await until(() => /📝 1/.test($('#works').textContent)), '작품 카드에 적용 안 된 메모 수 📝');
+  ok(!/■/.test($('#b-sync').textContent) && $('#b-sync').textContent === '☁✓', '상태 ☁✓');
+  // 말풍선: 길게 누르기
+  const pev = type => Object.assign(new w.Event(type, { bubbles: true }), { pointerType: 'touch' });
+  w.document.querySelector('#b-reload').dispatchEvent(pev('pointerdown'));
+  await wait(600);
+  ok(!$('#tip').hidden && $('#tip').textContent.startsWith('새로 고침'), '길게 누르면 말풍선(이름 + 사용법)');
+  w.document.dispatchEvent(pev('pointerup')); await wait(1000);
+  // 작품 열기 → 목차
+  $$('#works .card button.pri')[0].click();
+  ok(await until(() => $$('#tree .node').length >= 2), '작품 화면: 마스터 차례대로 화 목록');
+  const epBtn = $$('#tree .node').find(b => b.textContent.includes('들킨') || b.textContent.startsWith(e1.order + '화'));
+  const epNode = $$('#tree .node').find(b => b._node && b._node.file === '나도웹툰_1화.ndc');
+  ok(epNode && /📝1/.test(epNode.textContent), '목차의 화에 📝 메모 수');
+  epNode.click();
+  ok(await until(() => $$('#tree .node').some(b => b._node && b._node.kind === 'scene')), '화를 누르면 그 화 파일만 받아 씬을 펼침');
+  ok($('#memo-title').textContent === `${e1.order}화` && !$('#editor').hidden, '화를 고르면 메모장, 제목 자동');
+  const sc2 = $$('#tree .node').find(b => b._node && b._node.kind === 'scene' && b._node.n === 2);
+  sc2.querySelector('.tw').click();
+  ok(await until(() => $$('#tree .node').some(b => b._node && b._node.kind === 'cut' && b._node.n === 2 && b._node.m === 1)), '씬을 펼치면 컷');
+  const cut = $$('#tree .node').find(b => b._node && b._node.kind === 'cut' && b._node.n === 2 && b._node.m === 1);
+  cut.click(); await wait();
+  ok($('#memo-title').textContent === `${e1.order}화 · 씬 2 · #2-1` && $('#memo-hint').textContent.includes('창밖이 밝다'), '컷 메모장 제목 "1화 · 씬 2 · #2-1"과 그 컷 글');
+  ok($$('#memo-list .mc').length === 2 && $$('#memo-list .mc.done').length === 1 && $('#memo-list').textContent.includes('더 차갑게') && $('#memo-list .mc.done').textContent.includes('적용됨'), '그 컷의 기존 메모 보기 (적용한 메모는 흐리게 ✓ 적용됨, 고치기·지우기 없음)');
+  ok(!$('#memo-list .mc.done button'), '적용한 메모는 고치기·지우기 버튼 없음');
+  ok(allBtnTip(), '작품 화면의 모든 버튼(목차·메모 카드)에도 말풍선');
+  // 새 메모 저장 → 올리기
+  $('#memo-text').value = '여기서 컷을 하나 더 넣자';
+  $('#b-save').click();
+  ok(await until(async () => { const mf = await ph.c.manifest(id); return Object.keys(mf.files).filter(p => M.isMemoPath(p) && !M.isMemoPath(p).applied).length === 2; }), '저장하면 메모 파일이 클라우드에 올라감');
+  const mf = await ph.c.manifest(id);
+  const np = Object.keys(mf.files).find(p => M.isMemoPath(p) && !M.isMemoPath(p).applied && p !== p1);
+  const nm = M.parse(new TextDecoder().decode(await ph.c.file(id, mf.files[np].h)));
+  ok(/^메모\/나도웹툰_1화_2-1_\d{4}-\d{4}\.md$/.test(np) && nm.to.n === 2 && nm.to.m === 1 && nm.hint.startsWith('창밖이 밝다') && nm.body === '여기서 컷을 하나 더 넣자', '올라간 메모: 이름·to·hint·본문');
+  ok(mf.files['나도웹툰_1화.ndc'].h === r2.files['나도웹툰_1화.ndc'].h, '폰은 화 파일을 고치지 않음');
+  ok(await until(() => $$('#memo-list .mc').length === 3 && /📝2/.test(cut.textContent)), '저장 뒤 메모 목록·📝 갱신');
+  // 음성: 브라우저가 지원하지 않으면 가운데 창
+  $('#b-mic').click(); await wait();
+  ok(!$('#dlg-back').hidden && $('#dlg').classList.contains('bad') && $('#dlg').textContent.includes('키보드'), '말로 쓰기를 못 쓰면 가운데 창으로 키보드 마이크 안내');
+  $('#dlg .btns button').click(); await wait();
+  // 음성 지원: 받아 적기 + 기호
+  let recog = null;
+  w.webkitSpeechRecognition = class { constructor() { recog = this; } start() { } stop() { } };
+  $('#memo-text').value = '';
+  $('#b-mic').click();
+  ok(recog && recog.lang === 'ko-KR' && $('#b-mic').textContent.includes('그만'), '말로 쓰기: 한국어로 듣기 시작');
+  recog.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '팀장이 들어온다 마침표 줄 바꿈 민수 놀람' }], { isFinal: true })] });
+  ok($('#memo-text').value === '팀장이 들어온다.\n민수 놀람', '말한 글이 메모에 적히고 "마침표"·"줄 바꿈"은 기호로');
+  $('#b-mic').click();
+  ok($('#b-mic').textContent.includes('말로 쓰기'), '다시 누르면 그만 듣기');
+  // 오프라인: 쌓아 두었다가 올리기
+  Object.defineProperty(w.navigator, 'onLine', { value: false, configurable: true });
+  $('#memo-text').value = '지하철에서 쓴 메모';
+  $('#b-save').click(); await wait(100);
+  ok(/☁✕1/.test($('#b-sync').textContent), '인터넷이 없으면 ☁✕ + 올릴 메모 수');
+  Object.defineProperty(w.navigator, 'onLine', { value: true, configurable: true });
+  w.dispatchEvent(new w.Event('online'));
+  ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).filter(p => M.isMemoPath(p)).length === 4), '연결되면 저절로 올림');
+  ok(await until(() => $('#b-sync').textContent === '☁✓'), '올린 뒤 ☁✓');
+  // 그림 폴더
+  $('#b-back').click(); await until(() => $$('#works .card').length === 1);
+  $$('#works .card button')[0].click();
+  ok(await until(() => $$('#assets .cell').length === 1 && $('#assets-sum').textContent.includes('그림 1개')), '그림 폴더: assets 그림 목록');
+  ok(allBtnTip(), '그림 폴더 버튼 말풍선');
+  // 로그인 만료 → 가운데 창
+  w.eval("prefs.token = 'bad'; makeClient()");
+  $('#b-reload') && w.eval('showWorks()'); await wait(150);
+  ok(!$('#dlg-back').hidden && $('#dlg').textContent.includes('다시 로그인'), '로그인이 끝나면 가운데 창으로 다시 로그인 안내');
+  dom.window.close();
+})().catch(e => { console.log('FAIL 실행 오류: ' + (e && e.stack || e)); process.exitCode = 1; });

@@ -1,0 +1,175 @@
+/*
+  나도 메모(ndc-memo) 공용 엔진 — 규격: phone/DESIGN.md 10.0절
+  - 메모 하나 = 작품 폴더 메모/(영어 memo/) 안의 .md 파일 하나. 적용한 메모는 메모/적용함/(memo/applied/)
+  - 무엇에 붙는 메모인지는 머리말 to: 만 믿는다(파일 이름은 사람용·겹치지 않게)
+  - 화 파일에서 씬·컷 목차 뽑기, 컷 번호가 밀렸을 때 hint(장면 첫 20자)로 다시 찾기, 보이는 제목 만들기
+  - 핸드폰 앱·나도보드(PC·태블릿)·커넥터·시험이 함께 쓴다. 의존성 없음. 디스크는 만지지 않는다(순수 함수).
+  - 만든 사람: 나도콘티 개발자 (Atrnova). MIT License
+*/
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.NadoMemo = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const DIR = { ko: '메모', en: 'memo' };
+  const APPLIED = { ko: '적용함', en: 'applied' };
+  // 적용한 방법: 메모 칸에 넣음 / AI로 적용 / 다 봤음
+  const DONE = { field: { ko: '메모칸', en: 'memo' }, ai: { ko: 'AI', en: 'ai' }, seen: { ko: '봄', en: 'seen' } };
+  const HINT_LEN = 20;
+  const PATH_RE = /^(메모|memo)\/(?:(적용함|applied)\/)?([^/]+\.md)$/;
+
+  // 메모 파일 경로인가 → { applied, lang, name } | null
+  function isMemoPath(p) {
+    const m = PATH_RE.exec(String(p || '').normalize('NFC'));
+    return m ? { applied: !!m[2], lang: m[1] === 'memo' ? 'en' : 'ko', name: m[3] } : null;
+  }
+  const normHint = s => String(s || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, HINT_LEN);
+
+  /* ---------- to: 읽기·쓰기 ---------- */
+  // '나도웹툰_1화.ndc #2-3' / '나도웹툰_1화.ndc 씬2' / '… 장면2' / '… scene2' / '나도웹툰_1화.ndc'
+  function parseTo(s) {
+    const m = /^(.*?\.ndc)(?:\s+(.*))?$/i.exec(String(s || '').trim());
+    if (!m || !m[1]) return null;
+    const rest = (m[2] || '').trim();
+    let k;
+    if (!rest) return { file: m[1], kind: 'ep', n: 0, m: 0 };
+    if ((k = /^#(\d+)-(\d+)$/.exec(rest))) return { file: m[1], kind: 'cut', n: +k[1], m: +k[2] };
+    if ((k = /^(씬|장면|scene)\s*(\d+)$/i.exec(rest))) return { file: m[1], kind: 'scene', n: +k[2], m: 0, novel: k[1] === '장면' };
+    return null;
+  }
+  function formatTo(to, lang = 'ko') {
+    if (!to || !to.file) return '';
+    if (to.kind === 'cut') return `${to.file} #${to.n}-${to.m}`;
+    if (to.kind === 'scene') return `${to.file} ${lang === 'en' ? 'scene' : to.novel ? '장면' : '씬'}${to.n}`;
+    return to.file;
+  }
+
+  /* ---------- 메모 파일 읽기·쓰기 ---------- */
+  function frontMatter(text) {
+    const m = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text || '');
+    const fm = {};
+    if (m) for (const line of m[1].split(/\r?\n/)) { const k = /^([\w-]+):\s*(.*)$/.exec(line); if (k) fm[k[1]] = k[2].replace(/^"(.*)"$/, '$1').trim(); }
+    return { fm, body: m ? text.slice(m[0].length) : null };
+  }
+  const doneKey = v => { const s = String(v || '').trim(); for (const k in DONE) if (s === DONE[k].ko || s.toLowerCase() === DONE[k].en) return k; return ''; };
+  // → { to:{file,kind,n,m}, hint, done:'field'|'ai'|'seen'|'', body } | null(메모 형식이 아님)
+  function parse(text) {
+    const { fm, body } = frontMatter(String(text || '').replace(/\r\n?/g, '\n'));
+    if (body === null || fm.format !== 'ndc-memo') return null;
+    const to = parseTo(fm.to);
+    if (!to) return null;
+    return { to, hint: fm.hint || '', done: doneKey(fm.done), body: body.replace(/^\n+/, '').replace(/\s+$/, '') };
+  }
+  // 빈 칸은 줄째 생략 (철칙 3)
+  function serialize(memo, lang = 'ko') {
+    const L = lang === 'en' ? 'en' : 'ko';
+    const lines = ['---', 'format: ndc-memo', 'to: ' + formatTo(memo.to, L)];
+    if (memo.to.kind !== 'ep' && memo.hint) lines.push('hint: ' + normHint(memo.hint));
+    if (memo.done && DONE[memo.done]) lines.push('done: ' + DONE[memo.done][L]);
+    lines.push('---');
+    const body = String(memo.body || '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+    return lines.join('\n') + '\n' + (body ? body + '\n' : '');
+  }
+
+  /* ---------- 이름 ---------- */
+  const two = n => String(n).padStart(2, '0');
+  const stamp = d => `${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`;
+  // 새 메모 경로. taken: 이미 있는 경로들(배열·Set)
+  function fileName({ file, kind = 'ep', n = 0, m = 0, novel = false, date = new Date(), lang = 'ko', taken = [] }) {
+    const L = lang === 'en' ? 'en' : 'ko';
+    const has = new Set(Array.from(taken || [], p => String(p).normalize('NFC')));
+    const base = String(file).replace(/\.ndc$/i, '').replace(/[\\/:*?"<>|#\x00-\x1f]/g, '-');
+    const tgt = kind === 'cut' ? `_${n}-${m}` : kind === 'scene' ? `_${L === 'en' ? 'scene' : novel ? '장면' : '씬'}${n}` : '';
+    const head = `${DIR[L]}/${base}${tgt}_${stamp(date)}`;
+    const taken2 = name => has.has(name) || has.has(appliedPath(name));
+    let p = `${head}.md`, k = 2;
+    while (taken2(p)) p = `${head}-${k++}.md`;
+    return p.normalize('NFC');
+  }
+  // 메모/x.md → 메모/적용함/x.md (폴더 언어는 그대로)
+  function appliedPath(p) {
+    const i = isMemoPath(p);
+    if (!i) return null;
+    return `${DIR[i.lang]}/${APPLIED[i.lang]}/${i.name}`;
+  }
+
+  /* ---------- 화 파일 목차 ---------- */
+  // 화 파일(.ndc) → { novel, scenes:[{ n, title, hint, line, cuts:[{ n, m, hint, line }] }] }
+  // 씬: '## 씬 N · 장소 · 시간' (소설 '## 장면 N', 영어 '## Scene N'). 컷: '### #N-M'. 컷 hint = '#### 장면' 칸 첫 줄
+  function outline(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    let i = 0;
+    if (/^﻿?---$/.test(lines[0])) { i = 1; while (i < lines.length && lines[i] !== '---') i++; i++; }
+    const { fm } = frontMatter(String(text || '').replace(/\r\n?/g, '\n'));
+    const scenes = [];
+    let sc = null, cut = null, field = '', novelBody = false;
+    for (; i < lines.length; i++) {
+      const L = lines[i];
+      let k;
+      if ((k = /^##\s+(씬|장면|scene)\s*(\d+)?\s*(?:[·•|:\-–]\s*(.*))?$/i.exec(L))) {
+        const word = k[1];
+        sc = { n: k[2] ? +k[2] : scenes.length + 1, word, title: (k[3] || '').trim(), hint: '', line: i, cuts: [] };
+        scenes.push(sc); cut = null; field = ''; novelBody = true;
+        continue;
+      }
+      if (/^#{1,2}\s/.test(L)) { sc = null; cut = null; continue; } // 씬 밖의 다른 제목(마스터 꼴 등)
+      if (!sc) continue;
+      if ((k = /^###\s+#(\d+)-(\d+)\s*$/.exec(L))) { cut = { n: +k[1], m: +k[2], hint: '', line: i }; sc.cuts.push(cut); field = ''; novelBody = false; continue; }
+      if (/^###\s/.test(L)) { cut = null; field = ''; novelBody = false; continue; } // 소설의 ### 메모 등
+      if ((k = /^####\s+(.*)$/.exec(L))) { field = k[1].trim().toLowerCase(); continue; }
+      if (!L.trim() || /^<!--.*-->\s*$/.test(L)) continue;
+      if (cut && !cut.hint && (field === '장면' || field === 'scene')) cut.hint = normHint(L);
+      else if (!cut && novelBody && !sc.hint) sc.hint = normHint(L);
+    }
+    const novel = String(fm.medium || '').toLowerCase() === 'novel' || (scenes.length > 0 && scenes.every(s => !s.cuts.length) && scenes.some(s => s.word === '장면'));
+    if (!novel) for (const s of scenes) s.hint = normHint(s.title); // 웹툰 씬의 hint = 장소·시간, 소설 장면은 첫 문단
+    return { novel, scenes };
+  }
+  // 그 대상의 hint
+  function hintOf(epText, to) {
+    const o = typeof epText === 'string' ? outline(epText) : epText;
+    if (!to || to.kind === 'ep') return '';
+    const sc = o.scenes.find(s => s.n === to.n);
+    if (to.kind === 'scene') return sc ? sc.hint : '';
+    const c = sc && sc.cuts.find(x => x.m === to.m) || o.scenes.flatMap(s => s.cuts).find(x => x.n === to.n && x.m === to.m);
+    return c ? c.hint : '';
+  }
+  // 화 파일 안에서 대상 찾기 → { kind, n, m, status: ok | moved | changed | missing }
+  function locate(memo, epText) {
+    const to = memo.to, o = typeof epText === 'string' ? outline(epText) : epText;
+    if (to.kind === 'ep') return { kind: 'ep', n: 0, m: 0, status: 'ok' };
+    const hint = normHint(memo.hint);
+    const same = h => !!hint && !!h && (h === hint || h.startsWith(hint) || hint.startsWith(h));
+    if (to.kind === 'cut') {
+      const all = o.scenes.flatMap(s => s.cuts);
+      const c = all.find(x => x.n === to.n && x.m === to.m);
+      if (c && (!hint || same(c.hint))) return { kind: 'cut', n: c.n, m: c.m, status: 'ok' };
+      const hit = hint && all.find(x => same(x.hint));
+      if (hit) return { kind: 'cut', n: hit.n, m: hit.m, status: 'moved' };
+      if (c) return { kind: 'cut', n: c.n, m: c.m, status: 'changed' };
+      return { kind: 'ep', n: 0, m: 0, status: 'missing' };
+    }
+    const hs = s => s.hint;
+    const s = o.scenes.find(x => x.n === to.n);
+    if (s && (!hint || same(hs(s)))) return { kind: 'scene', n: s.n, m: 0, status: 'ok' };
+    const hit = hint && o.scenes.find(x => same(hs(x)));
+    if (hit) return { kind: 'scene', n: hit.n, m: 0, status: 'moved' };
+    if (s) return { kind: 'scene', n: s.n, m: 0, status: 'changed' };
+    return { kind: 'ep', n: 0, m: 0, status: 'missing' };
+  }
+
+  /* ---------- 보이는 제목 ---------- */
+  // eps: NadoMaster.episodes(resolveFiles(parse(마스터), 파일들)) — 차례(order)·제목(title)·파일(file)
+  // → '1화 · 씬 2 · #2-3' / '1화 · 장면 2' / 영어 'Ep 1 · Scene 2 · #2-3'. 마스터에 없는 화는 파일 이름
+  function title(to, eps, lang = 'ko', o = { novel: !!to.novel }) {
+    const en = lang === 'en';
+    const e = (eps || []).find(x => x.file === to.file);
+    const ep = e ? (en ? `Ep ${e.order}` : `${e.order}화`) : String(to.file).replace(/\.ndc$/i, '');
+    const parts = [ep];
+    if (to.kind === 'scene' || to.kind === 'cut') parts.push(en ? `Scene ${to.n}` : `${o.novel ? '장면' : '씬'} ${to.n}`);
+    if (to.kind === 'cut') parts.push(`#${to.n}-${to.m}`);
+    return parts.join(' · ');
+  }
+
+  return { DIR, APPLIED, DONE, HINT_LEN, isMemoPath, normHint, parseTo, formatTo, parse, serialize, stamp, fileName, appliedPath, outline, hintOf, locate, title };
+});

@@ -1,0 +1,85 @@
+// 가운데 [웹툰][소설][영상] 판 (2026-12-02 대표님: "가운데 메인창에만 탭으로 웹툰과 영상, 소설을 자유롭게 옮겨도")
+// 같은 화의 판을 따로: 웹툰 = 화 파일, 소설 = 소설/<같은 이름>, 영상 = 영상/<같은 이름>. 목차·작품설정은 같음
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
+function memDir(files, name = '나도') {
+  const sub = pre => ({
+    kind: 'directory', name: pre ? pre.split('/').slice(-2, -1)[0] : name,
+    async *entries() {
+      const seen = new Set();
+      for (const p of Object.keys(files)) {
+        if (!p.startsWith(pre)) continue;
+        const rest = p.slice(pre.length), i = rest.indexOf('/');
+        if (i < 0) yield [rest, fileH(pre + rest)];
+        else if (!seen.has(rest.slice(0, i))) { seen.add(rest.slice(0, i)); yield [rest.slice(0, i), sub(pre + rest.slice(0, i) + '/')]; }
+      }
+    },
+    async getDirectoryHandle(n, o = {}) { const p = pre + n + '/'; if (!o.create && !Object.keys(files).some(k => k.startsWith(p))) throw new DOMException('없음', 'NotFoundError'); return sub(p); },
+    async getFileHandle(n, o = {}) { const p = pre + n; if (!(p in files)) { if (!o.create) throw new DOMException('없음', 'NotFoundError'); files[p] = ''; } return fileH(p); },
+    async removeEntry(n) { delete files[pre + n]; },
+  });
+  const fileH = p => ({
+    kind: 'file', name: p.split('/').pop(),
+    async getFile() { return new File([files[p]], p.split('/').pop()); },
+    async createWritable() { let buf = ''; return { write: async d => { buf += typeof d === 'string' ? d : await d.text(); }, close: async () => { files[p] = buf; } }; },
+  });
+  return sub('');
+}
+const EP = ['---', 'format: ndc', 'title: 나도', 'episode: 1', '---', '', '## 씬 1 · 골목 · 밤', '', '### #1-1', '#### 장면', '하루가 골목을 뛴다.', '#### 대사', '하루: 헉헉', ''].join('\n');
+const files = { '나도_1화.ndc': EP };
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/' });
+const w = dom.window, errors = [];
+w.Element.prototype.scrollIntoView = () => {};
+w.URL.createObjectURL = () => 'blob:x';
+w.confirm = () => true; w.__autoAsk = true; w.showDirectoryPicker = async () => w.__dir; // 폴더에 직접 저장하는 브라우저처럼
+w.addEventListener('error', e => errors.push(e.message));
+const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+setTimeout(async () => {
+  const run = s => w.eval(s);
+  ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join(' | '));
+  run(`askStyle = async () => {}`);
+  w.__dir = memDir(files);
+  await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(100);
+  const tabs = $$('#med-tabs [data-med]');
+  ok(tabs.map(b => b.textContent).join() === '웹툰,소설,영상' && tabs.every(b => b.dataset.tip) && $('#med-webtoon').classList.contains('on') && $('#med-tabs').compareDocumentPosition($('.tabs')) & 4, '가운데 탭 줄 맨 앞 [웹툰][소설][영상] (말풍선), 처음은 웹툰');
+  // 소설 판
+  $('#med-novel').click(); await wait(100);
+  ok(run('medView') === 'novel' && run('novelMode()') && !$('#novel-body').hidden && run('novelBody()') === '' && run('fileName') === '나도_1화.ndc' && $('#med-novel').getAttribute('aria-selected') === 'true', '[소설] → 같은 화의 빈 소설 판 (웹툰 글은 그대로 둠)');
+  ok(!$('#med-seed').hidden && $('#med-seed').textContent.includes('소설 판이 아직 비어'), '빈 판: [웹툰 콘티를 뼈대로 가져오기]');
+  $('#b-med-seed').click(); await wait(100);
+  ok(run('novelBody()').includes('하루가 골목을 뛴다.') && $('#med-seed').hidden && run('dirty'), '뼈대 가져오기: 웹툰 컷 → 소설 장면 글');
+  await run('save(false)'); await wait(60);
+  ok(files['소설/나도_1화.ndc']?.includes('하루가 골목을 뛴다.') && files['나도_1화.ndc'] === EP && run('fileName') === '나도_1화.ndc', '저장: 소설/나도_1화.ndc (웹툰 파일은 그대로)');
+  ok($('#fname').textContent.endsWith('소설/나도_1화.ndc'), '위에 소설 판 경로');
+  // 목차는 같음
+  ok($('#rail-list .tr-ep.cur') && $$('#rail-list .tr-scene').length >= 1, '목차 나무는 같음');
+  // 웹툰으로 돌아가기
+  $('#med-webtoon').click(); await wait(100);
+  ok(run('medView') === 'webtoon' && !run('novelMode()') && run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && $('#novel-body').hidden, '[웹툰] → 컷 표 그대로');
+  // 고친 채로 바꾸면 먼저 저장
+  run(`doc.scenes[0].cuts[0].intent = '긴장'; touch();`);
+  $('#med-video').click(); await wait(150);
+  ok(files['나도_1화.ndc'].includes('긴장'), '고친 것이 있으면 바꾸기 전에 저장 (폴더가 있을 때)');
+  ok(run('medView') === 'video' && !run('novelMode()') && run('mediumKey()') === 'anime' && !$('#med-seed').hidden, '[영상] → 빈 영상 판 (영상 칸 이름·요청)');
+  $('#b-med-seed').click(); await wait(100);
+  ok(run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && /길이: [\d.]+초/.test(run('doc.scenes[0].cuts[0].intent')), '영상 뼈대: 컷 = 샷, 길이 어림');
+  await run('save(false)'); await wait(60);
+  ok(files['영상/나도_1화.ndc']?.includes('하루가 골목을 뛴다.'), '저장: 영상/나도_1화.ndc');
+  // 다시 열 때 보던 판으로
+  await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(100);
+  ok(run('medView') === 'video' && /길이/.test(run('doc.scenes[0].cuts[0].intent')), '다시 열면 보던 판 (영상)');
+  // 클라우드 맞추기 목록
+  const list = await run(`folderAdapter(__dir, 'w').list()`);
+  ok(list.includes('소설/나도_1화.ndc') && list.includes('영상/나도_1화.ndc'), '클라우드 맞추기가 소설/·영상/ 도 봄');
+  // 키보드 ←→
+  $('#med-video').focus(); $('#med-video').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  ok(w.document.activeElement === $('#med-webtoon'), '←→ 로 판 탭 옮겨 다니기');
+  ok(html.includes('@media (pointer:coarse){.med-tabs button,.med-seed button{min-height:44px}}'), '터치 44px');
+  const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
+  ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
+  ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
+  await wait(60); w.close();
+}, 400);

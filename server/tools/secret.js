@@ -8,9 +8,9 @@
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const NAMES = ['NADO_CLOUD_KEY', 'NADO_ADMIN_KEY', 'NADO_PAY_KEY', 'ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY', 'PORTONE_API_SECRET', 'PORTONE_WEBHOOK_SECRET'];
+const NAMES = ['NADO_CLOUD_KEY', 'NADO_ADMIN_KEY', 'NADO_PAY_KEY', 'ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY', 'FAL_BILLING_KEY', 'PORTONE_API_SECRET', 'PORTONE_WEBHOOK_SECRET'];
 // 공급사에서 받은 키(사람이 붙여 넣음). 화면에 보이지 않게 받아 잠근 예비본에만 둔다 → 그다음 push로 서버에
-const PASTED = ['ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY', 'PORTONE_API_SECRET', 'PORTONE_WEBHOOK_SECRET']; // 포트원 값은 콘솔에서 복사 → ask (server/PAYMENT.md 6장)
+const PASTED = ['ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY', 'FAL_BILLING_KEY', 'PORTONE_API_SECRET', 'PORTONE_WEBHOOK_SECRET']; // 포트원 값은 콘솔에서 복사 → ask (server/PAYMENT.md 6장)
 const dir = () => process.env.NADO_SECRET_DIR || path.join(os.homedir(), '.nado');
 const fileOf = name => path.join(dir(), name + '.dpapi');
 

@@ -51,7 +51,40 @@ nav{background:var(--rail);border-right:1px solid var(--soft);padding:8px;overfl
 nav button{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;text-align:left;padding:8px 10px;border-radius:6px;color:var(--muted)}
 nav button:hover{background:var(--focus);color:var(--ink)}
 nav button[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 3px var(--shadow)}
-main{overflow:auto;padding:20px 24px}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0}
+main{overflow:auto;padding:20px 24px;flex:1}
+main:focus{outline:none}
+#statbar{display:flex;flex-wrap:wrap;gap:8px 28px;padding:10px 24px;background:var(--paper);border-bottom:1px solid var(--soft)}
+#statbar[hidden]{display:none}
+.stat{display:flex;flex-direction:column;min-width:0}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat .v{font-weight:600;font-variant-numeric:tabular-nums}
+.gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:20px}
+.gcard{background:var(--paper);border:1px solid var(--soft);border-radius:8px;padding:16px;text-align:center}
+.gcard.low{border-color:var(--danger)}
+.gcard h3{margin:0 0 8px;font-size:15px}
+.gwrap{display:inline-block;border-radius:50%}
+.gauge{width:140px;height:140px}
+.gauge circle{fill:none;stroke-width:10}
+.gauge .track{stroke:var(--soft)}
+.gauge .bar{stroke:var(--accent);stroke-linecap:round}
+.gauge.low .bar{stroke:var(--danger)}
+.gauge .pct{font-size:20px;font-weight:700;fill:var(--ink)}
+.gauge.low .pct{fill:var(--danger)}
+.gusd{font-size:18px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.gsub{font-size:12px;color:var(--muted);margin-top:2px}
+.gsub.bad{color:var(--danger);font-weight:600}
+a.topup{display:inline-block;margin-top:10px;padding:6px 12px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);text-decoration:none}
+a.topup:hover{background:var(--accent);color:var(--on-accent)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px}
+.panel{background:var(--paper);border:1px solid var(--soft);border-radius:8px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:14px}
+.bars{display:flex;flex-direction:column;gap:6px}
+.brow{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;font-size:13px}
+.bk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{height:10px;background:var(--rail);border-radius:5px;overflow:hidden}
+.bf{display:block;height:100%;background:var(--accent);border-radius:5px}
+.bn{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 main h2{font-size:18px;margin:0 0 16px;display:flex;align-items:center;gap:12px}
 main h2 .sp{flex:1}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -132,7 +165,7 @@ tr.click:hover td{background:var(--focus)}
   </header>
   <div class="body">
     <nav id="nav" aria-label="관리 메뉴"></nav>
-    <main id="main" tabindex="-1"></main>
+    <div class="col"><div id="statbar" hidden></div><main id="main" tabindex="-1"></main></div>
   </div>
 </div>
 

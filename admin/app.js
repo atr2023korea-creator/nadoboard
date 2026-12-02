@@ -94,6 +94,17 @@
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
+      'bar.online': '지금 접속', 'bar.onlineV': '{n}명', 'bar.authors': '작가 수익', 'bar.authorsV': '이번 달 {m}원 · 누적 {t}원', 'bar.dl': '내려받기', 'bar.dlV': '{t}회 · 이번 달 {m}회', 'bar.top': '가장 많이 받은 나라', 'bar.topV': '{c} {n}회', 'bar.none': '아직 없음',
+      'tip.bar.online': '지금 접속\n최근 5분 안에 나도 서버를 쓴 계정 수입니다. 서버 메모리에서만 세고 저장하지 않습니다.',
+      'tip.bar.authors': '작가 수익\n나도컷 독자 포인트로 작가에게 돌아갈 몫입니다(19세 5:5, 일반 70%, 신규 1년 80%, 차지백 뺌).',
+      'tip.bar.dl': '내려받기\n나도보드·스킬·설치판을 내려받은 횟수입니다. 나라 단위로만 세고 IP는 저장하지 않습니다.',
+      'tip.bar.top': '가장 많이 받은 나라\n내려받기가 가장 많은 나라입니다. 대시보드에 나라별 막대가 있습니다.',
+      'dl.countries': '나라별 내려받기', 'dl.products': '제품별 내려받기', 'dl.none': '아직 내려받기 기록이 없습니다.', 'dl.zz': '모름',
+      'dl.p.board-html': '나도보드 (웹 파일)', 'dl.p.board-zip': '나도보드 묶음', 'dl.p.skill': '나도콘티 스킬', 'dl.p.pc': 'PC 설치판', 'dl.p.tablet': '태블릿 앱', 'dl.p.memo': '나도메모',
+      'g.left': '남음', 'g.of': '기준 {b}의 {p}%', 'g.expiring': '그중 {u}는 {d}에 사라짐', 'g.gone': '기한 지난 몫 {u} 빠짐', 'g.topup': '충전하러 가기', 'g.unknownMsg': '잔액을 모릅니다. 충전한 뒤 [충전액 적기]로 적어 주세요.', 'g.lowMsg': '부족: 3일치 또는 $20 아래',
+      'tip.topup': '충전하러 가기\n이 업체의 결제(충전) 페이지를 새 창으로 엽니다. 충전한 뒤 [충전액 적기]로 지금 잔액을 적으면 게이지가 맞춰집니다.',
+      'tip.gauge': '잔액 게이지\n원은 기준(마지막 충전 뒤 가장 많았던 잔액) 대비 남은 비율입니다. 빨간색이면 곧 바닥납니다.',
+      'f.expUsd': '그중 기한 있는 몫 (달러, 없으면 비움)', 'f.expAt': '그 몫이 사라지는 날',
       'err.title': '되지 않았습니다', 'err.net': '서버에 연결하지 못했습니다. 인터넷과 서버 주소를 확인해 주세요.', 'err.session': '관리자 세션이 끝났습니다. 다시 로그인해 주세요.',
       'err.forbidden': '이 일을 할 권한이 없습니다. 대표(owner)만 할 수 있거나, 관리자 명단에 없는 계정입니다.', 'err.bad_code': 'OTP 6자리가 맞지 않습니다. 앱의 새 숫자로 다시 넣어 주세요.', 'err.wait': '너무 많이 틀렸습니다. 15분 뒤에 다시 해 주세요.',
       'err.bad_request': '넣은 값이 올바르지 않습니다. 빈 칸과 숫자 범위를 확인해 주세요.', 'err.not_found': '찾을 수 없습니다.', 'err.google': '구글 로그인을 불러오지 못했습니다. 이 주소가 구글 로그인에 등록되었는지 확인해 주세요.', 'err.required': '{f} 칸을 채워 주세요.',
@@ -188,6 +199,17 @@
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
+      'bar.online': 'Online now', 'bar.onlineV': '{n}', 'bar.authors': 'Author earnings', 'bar.authorsV': 'This month {m} KRW · total {t} KRW', 'bar.dl': 'Downloads', 'bar.dlV': '{t} · this month {m}', 'bar.top': 'Top country', 'bar.topV': '{c} {n}', 'bar.none': 'None yet',
+      'tip.bar.online': 'Online now\nAccounts that used the Nado server in the last 5 minutes. Counted only in server memory, not stored.',
+      'tip.bar.authors': 'Author earnings\nShares going to authors from NadoCut reader points (adult 50:50, general 70%, 80% in the first year, minus chargebacks).',
+      'tip.bar.dl': 'Downloads\nTimes NadoBoard, the skill and installers were downloaded. Counted by country only; IPs are not stored.',
+      'tip.bar.top': 'Top country\nThe country with the most downloads. The dashboard has bars by country.',
+      'dl.countries': 'Downloads by country', 'dl.products': 'Downloads by product', 'dl.none': 'No downloads recorded yet.', 'dl.zz': 'Unknown',
+      'dl.p.board-html': 'NadoBoard (web file)', 'dl.p.board-zip': 'NadoBoard bundle', 'dl.p.skill': 'NadoConti skill', 'dl.p.pc': 'PC installer', 'dl.p.tablet': 'Tablet app', 'dl.p.memo': 'NadoMemo',
+      'g.left': 'left', 'g.of': '{p}% of {b}', 'g.expiring': '{u} of it expires on {d}', 'g.gone': 'Expired part {u} removed', 'g.topup': 'Top up', 'g.unknownMsg': 'Balance unknown. After topping up, record it with [Record top-up].', 'g.lowMsg': 'Low: under 3 days of use or $20',
+      'tip.topup': 'Top up\nOpens this provider\'s billing (top-up) page in a new window. After topping up, record the balance with [Record top-up] to align the gauge.',
+      'tip.gauge': 'Balance gauge\nThe ring shows what is left against the base (highest balance since the last top-up). Red means it will run out soon.',
+      'f.expUsd': 'Part with an expiry (USD, empty if none)', 'f.expAt': 'Date that part expires',
       'err.title': 'That did not work', 'err.net': 'Could not reach the server. Check the internet and the server address.', 'err.session': 'The admin session ended. Please sign in again.',
       'err.forbidden': 'You are not allowed to do this. It is owner-only, or the account is not on the admin list.', 'err.bad_code': 'The 6 OTP digits are wrong. Enter the new number from the app.', 'err.wait': 'Too many wrong tries. Try again in 15 minutes.',
       'err.bad_request': 'Something entered is not valid. Check empty fields and number ranges.', 'err.not_found': 'Not found.', 'err.google': 'Could not load Google sign-in. Check this address is registered for Google sign-in.', 'err.required': 'Please fill in {f}.',
@@ -429,8 +451,38 @@
       h('tbody', {}, rows.map(r => h('tr', { class: onRow ? 'click' : null, onclick: onRow ? () => onRow(r) : null }, cols.map(([, f, cls]) => { const v = f(r); return h('td', { class: cls }, v instanceof Node ? v : v ?? ''); }))))));
   }
   const tag = (text, kind) => h('span', { class: 'tag' + (kind ? ' ' + kind : ''), text });
+  // 모든 화면 윗줄: 접속자·작가 수익·내려받기·1위 나라
+  const region = c => { if (c === 'ZZ') return t('dl.zz'); try { return new Intl.DisplayNames([S.lang], { type: 'region' }).of(c) || c; } catch { return c; } };
+  async function statbar() {
+    const bar = $('statbar');
+    try {
+      const d = await call('GET', '/v1/admin/stats');
+      S.stats = d;
+      const item = (k, v, tk) => h('div', { class: 'stat', tabindex: '0', tip: t(tk) }, h('span', { class: 'k', text: t(k) }), h('span', { class: 'v', text: v }));
+      const dl = d.downloads;
+      bar.replaceChildren(...[
+        item('bar.online', t('bar.onlineV', { n: num(d.online) }), 'tip.bar.online'),
+        d.authors ? item('bar.authors', t('bar.authorsV', { m: num(d.authors.monthKrw), t: num(d.authors.totalKrw) }), 'tip.bar.authors') : null,
+        item('bar.dl', t('bar.dlV', { t: num(dl.total), m: num(dl.month) }), 'tip.bar.dl'),
+        item('bar.top', dl.top ? t('bar.topV', { c: region(dl.top.country), n: num(dl.top.n) }) : t('bar.none'), 'tip.bar.top')].filter(Boolean));
+      bar.hidden = false;
+    } catch { bar.hidden = true; } // 윗줄은 보조 정보: 실패해도 창을 띄우지 않음 (본문 오류는 가운데 창)
+  }
+  // 원형 게이지 (SVG 선)
+  function gauge(pct, low) {
+    const NS = 'http://www.w3.org/2000/svg', R = 52, C = 2 * Math.PI * R, mk = (tag, a) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+    const svg = mk('svg', { viewBox: '0 0 120 120', class: 'gauge' + (low ? ' low' : ''), role: 'img', 'aria-label': pct === null ? '-' : pct + '%' });
+    svg.append(mk('circle', { cx: 60, cy: 60, r: R, class: 'track' }));
+    if (pct !== null) svg.append(mk('circle', { cx: 60, cy: 60, r: R, class: 'bar', 'stroke-dasharray': (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1), transform: 'rotate(-90 60 60)' }));
+    const tx = mk('text', { x: 60, y: 67, 'text-anchor': 'middle', class: 'pct' }); tx.textContent = pct === null ? '-' : pct + '%';
+    svg.append(tx);
+    return svg;
+  }
+  // 막대 (나라별·제품별)
+  const bars = (rows, label) => { const max = Math.max(1, ...rows.map(r => r[1])); return h('div', { class: 'bars' }, rows.map(([k, n]) => h('div', { class: 'brow' }, h('span', { class: 'bk', text: label(k) }), h('span', { class: 'bt' }, h('span', { class: 'bf', style: 'width:' + Math.max(2, Math.round(n / max * 100)) + '%' })), h('span', { class: 'bn', text: num(n) })))); };
+
   const go = safe(async id => {
-    S.page = id; renderNav(); hideTip();
+    S.page = id; renderNav(); hideTip(); await statbar();
     main().replaceChildren(h('div', { class: 'empty', text: t('loading') }));
     await PAGES[id]();
     main().focus({ preventScroll: true });
@@ -450,6 +502,12 @@
         tile(t('dash.rejects'), num(d.policy.rejects24h), t('dash.rejectsSub', { a: num(d.policy.suspended) }), d.policy.suspended > 0),
         tile(t('dash.funds'), num(d.funds), '', d.funds > 0),
         tile(t('dash.errors'), num(d.errors24h), '', d.errors24h > 0)));
+      if (S.stats) {
+        const dl = S.stats.downloads, pname = k => I18N[S.lang]['dl.p.' + k] ? t('dl.p.' + k) : k;
+        m.append(h('div', { class: 'cols' },
+          h('div', { class: 'panel' }, h('h3', { text: t('dl.countries') }), dl.countries.length ? bars(dl.countries.slice(0, 10), region) : h('div', { class: 'empty', text: t('dl.none') })),
+          h('div', { class: 'panel' }, h('h3', { text: t('dl.products') }), Object.keys(dl.products).length ? bars(Object.entries(dl.products).sort((a, b) => b[1] - a[1]), pname) : h('div', { class: 'empty', text: t('dl.none') }))));
+      }
     },
 
     async users(q = store.get('q', '')) {
@@ -536,18 +594,26 @@
 
     async funds() {
       const m = page('nav.funds', owner() ? btn(t('btn.setFunds'), 'tip.setFunds', safe(async () => {
-        const v = await dialog({ title: t('btn.setFunds'), msg: t('f.note'), fields: [{ name: 'provider', label: t('f.provider'), type: 'select', options: [['anthropic', 'Anthropic'], ['fal', 'fal']], value: 'fal' }, { name: 'usd', label: t('f.usd'), type: 'number', required: true }] });
+        const v = await dialog({ title: t('btn.setFunds'), msg: t('f.note'), fields: [
+          { name: 'provider', label: t('f.provider'), type: 'select', options: [['anthropic', 'Anthropic'], ['fal', 'fal'], ['wavespeed', 'WaveSpeed']], value: 'anthropic' },
+          { name: 'usd', label: t('f.usd'), type: 'number', required: true }, { name: 'expUsd', label: t('f.expUsd'), type: 'number' }, { name: 'expAt', label: t('f.expAt'), type: 'date' }] });
         if (!v) return;
-        await call('POST', '/v1/admin/funds', { provider: v.provider, usd: +v.usd }); toast(t('saved')); go('funds');
+        const b = { provider: v.provider, usd: +v.usd };
+        if (v.expUsd !== '' && v.expAt) b.expiring = { usd: +v.expUsd, at: Date.parse(v.expAt + 'T23:59:59+09:00') };
+        await call('POST', '/v1/admin/funds', b); toast(t('saved')); go('funds');
       }), 'primary') : null);
       m.append(h('p', { class: 'note', text: t('f.note') }));
-      const j = await call('GET', '/v1/admin/funds');
-      const NAME = { anthropic: 'Anthropic', fal: 'fal', wavespeed: 'WaveSpeed' };
-      m.append(table([
-        ['th.provider', r => NAME[r.provider] || r.provider], ['th.usd', r => r.usd === null ? '-' : num(r.usd), 'num'], ['th.source', r => t('f.' + r.source), null, 'tipth.source'],
-        ['th.avg', r => num(r.avg3), 'num'], ['th.need', r => num(r.need), 'num'], ['th.status', r => r.usd === null ? '' : tag(t(r.low ? 'f.low' : 'f.okay'), r.low ? 'bad' : 'good'), null, 'tipth.status'],
-      ], j.providers));
-      m.append(h('h3', { text: t('f.alerts') }), table([['th.at', r => when(r.at)], ['th.provider', r => NAME[r.provider] || r.provider], ['th.msg', r => r.reason]], (j.alerts || []).slice(0, 20)));
+      const j = await call('GET', '/v1/admin/balances');
+      const NAME = { anthropic: 'Anthropic', fal: 'fal', wavespeed: 'WaveSpeed' }, usd = x => '$' + (+x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      m.append(h('div', { class: 'gauges' }, j.providers.map(p => h('div', { class: 'gcard' + (p.low ? ' low' : '') },
+        h('h3', { text: NAME[p.provider] || p.provider }),
+        h('div', { class: 'gwrap', tabindex: '0', tip: t('tip.gauge') }, gauge(p.pct, p.low)),
+        h('div', { class: 'gusd', text: p.usd === null ? '-' : usd(p.usd) + ' ' + t('g.left') }),
+        h('div', { class: 'gsub', text: p.usd === null ? t('g.unknownMsg') : t('f.' + p.source) + (p.base ? ' · ' + t('g.of', { b: usd(p.base), p: p.pct }) : '') }),
+        p.expiring ? h('div', { class: 'gsub', text: p.expiring.gone ? t('g.gone', { u: usd(p.expiring.usd) }) : t('g.expiring', { u: usd(p.expiring.usd), d: day(p.expiring.at) }) }) : null,
+        p.low ? h('div', { class: 'gsub bad', text: t('g.lowMsg') + ' (' + usd(p.need) + ')' }) : null,
+        p.billingUrl ? h('a', { class: 'topup', href: p.billingUrl, target: '_blank', rel: 'noopener noreferrer', tip: t('tip.topup') }, t('g.topup')) : null))));
+      m.append(h('h3', { text: t('f.alerts') }), table([['th.at', r => when(r.at)], ['th.provider', r => NAME[r.provider] || r.provider], ['th.msg', r => r.reason]], j.alerts || []));
     },
 
     async notices() {

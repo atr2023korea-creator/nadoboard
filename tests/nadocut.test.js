@@ -67,10 +67,12 @@ function open(src, resources) {
   ok($('#studio h2').textContent === '내 이야기의 첫 컷,나도 할 수 있다.' && $$('.process li').length === 3 && $$('.process li')[0].textContent.includes('Claude와 Markdown 원고'), '만드는 법: 세 단계');
   ok($('.maker-link').getAttribute('href') === '#studio', '작가로 시작하기 → 만드는 법');
 
-  // 요금제 (초안)
+  // 요금제 (대표님 확정 2026-12-01: 무료·기본·웹툰 헤비·영상 헤비, 연간 할인 없음)
   const plans = $$('.plan');
-  ok(plans.length === 4 && plans[1].textContent.includes('9,900원') && plans[1].textContent.includes('그림 약 35장') && plans[2].classList.contains('pick'), '요금제 초안 4개 (기본 9,900원 = 그림 약 35장, 작가 추천)');
-  ok($('#plans .note').textContent.includes('초안'), '초안이라고 표시');
+  ok(plans.length === 4 && plans[1].textContent.includes('9,900원') && plans[1].textContent.includes('그림 약 35장') && plans[1].textContent.includes('20GB') && plans[1].classList.contains('pick')
+    && plans[2].textContent.includes('69,000원부터') && plans[2].textContent.includes('2,590,000원') && plans[3].textContent.includes('49,000원부터') && !$('#plans').textContent.includes('2달 무료'), '요금제 4개 (기본 9,900원 추천 + 웹툰·영상 헤비 업로더, 연간 할인 없음)');
+  ok($('#plans .note').textContent.includes('7일') && $('#plans .note a').href.includes('nadotool.com/pricing.html'), '환불 규정 요약 + 요금 안내 링크');
+  ok([...$$('footer a')].some(a => a.href.includes('terms.html')) && $('#biz').hidden, '꼬리말: 이용약관 링크, 사업자 정보 칸은 자리표시라 숨김');
   ok($('#app .howto').textContent.includes('홈 화면에 추가'), '앱 설치 안내');
   // 앱 설치: 첫 화면도 설치 정보(PNG 아이콘)와 설치 버튼을 가진다
   const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'nadocut', 'manifest.webmanifest'), 'utf8'));

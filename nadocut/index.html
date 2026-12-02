@@ -99,6 +99,8 @@ nav a:hover,.maker-link:hover{color:var(--mint)}
 .vision h2{font-size:clamp(25px,3.3vw,44px)}
 .vision p{max-width:64ch;color:var(--muted);margin-top:10px}
 code{color:var(--mint)}
+.note a{color:var(--mint)}
+footer .biz{flex-basis:100%;margin:0;font-size:12px;line-height:1.6}
 footer{border-top:1px solid var(--line);min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;padding-block:16px calc(16px + env(safe-area-inset-bottom))}
 footer nav{font-size:13px;font-weight:500;gap:16px;flex-wrap:wrap}
 footer nav a{text-underline-offset:3px}
@@ -174,7 +176,7 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
     <h2 data-i18n="plans.h"></h2>
     <p data-i18n="plans.p"></p>
     <div class="plan-list" id="plan-list"></div>
-    <p class="note" data-i18n="plans.note"></p>
+    <p class="note" data-i18n-html="plans.note"></p>
   </section>
 
   <section class="app wrap" id="app">
@@ -198,8 +200,12 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
   <nav>
     <a href="https://nadotool.com" data-i18n="foot.tool" data-tip-key="tip.foot.tool"></a>
     <a href="https://github.com/atr2023korea-creator/nadoboard" data-i18n="foot.code" data-tip-key="tip.foot.code"></a>
+    <a href="https://nadotool.com/pricing.html" data-i18n="foot.pricing" data-tip-key="tip.foot.pricing"></a>
+    <a href="https://nadotool.com/terms.html" data-i18n="foot.terms" data-tip-key="tip.foot.terms"></a>
+    <a href="https://nadotool.com/privacy.html" data-i18n="foot.privacy" data-tip-key="tip.foot.privacy"></a>
   </nav>
   <span data-i18n="foot.demo"></span>
+  <p class="biz" id="biz" hidden></p>
 </footer>
 
 <dialog id="work-dialog" aria-labelledby="dialog-title"><button type="button" class="close" data-i18n="btn.close" data-tip-key="tip.close.work"></button><div class="dialog-body"><h2 id="dialog-title"></h2><p id="dialog-summary"></p><div id="dialog-content"></div></div></dialog>
@@ -227,11 +233,12 @@ const I18N = {
     'step.1': 'Claude와 Markdown 원고를 다듬습니다.', 'step.2': '원고에서 컷마다 이미지 프롬프트를 만듭니다.', 'step.3': '프롬프트와 레퍼런스로 이미지를 만들고 웹툰을 엮습니다.',
     'plans.h': '내 AI로는 무료, 편하게 쓰려면 구독',
     'plans.p': '무료로는 내가 쓰는 AI(Claude 등)를 연결해서 만들어요. 구독하면 나도컷이 AI를 대신 준비해 크레딧으로 바로 만들어요.',
-    'plans.note': '※ 요금제 초안이에요. 값과 크레딧은 정식으로 열 때 바뀔 수 있어요. 크레딧 1개는 AI 사용료 약 1센트예요.',
-    'plan.free': '무료', 'plan.basic': '기본', 'plan.creator': '작가', 'plan.studio': '스튜디오', 'plan.month': '/ 월', 'plan.won': '{p}원', 'plan.pick': '추천',
-    'plan.free.1': '내 AI 연결로 만들기', 'plan.free.2': '가입 체험 크레딧 50', 'plan.free.3': '저장 1GB',
-    'plan.credits': '매달 {c}크레딧', 'plan.images': '그림 약 {n}장', 'plan.video': '영상 약 {s}초',
-    'plan.carry': '남은 크레딧 {m}달까지 이월', 'plan.seats': '팀 자리 {n}', 'plan.store': '저장 {g}', 'plan.yearly': '1년 {p}원 (2달 무료)',
+    'plans.note': '※ 모든 금액은 부가세 포함이에요. 30일마다 자동 결제되고 언제든 해지할 수 있어요. 결제한 날부터 7일 안에는 쓴 크레딧 값만 빼고 환불해요. 크레딧 1개는 AI 사용료 약 1센트예요. 유료 결제는 결제 대행사 심사가 끝나면 열어요. <a href="https://nadotool.com/pricing.html" data-tip-key="tip.foot.pricing">요금 안내·환불 규정 자세히</a>',
+    'plan.free': '무료', 'plan.basic': '기본', 'plan.heavyWebtoon': '웹툰 헤비 업로더', 'plan.heavyVideo': '영상 헤비 업로더', 'plan.month': '/ 30일', 'plan.won': '{p}원', 'plan.from': '{p}원부터', 'plan.pick': '추천',
+    'plan.free.1': '내 AI 연결로 만들기', 'plan.free.2': '가입 체험 크레딧 50', 'plan.free.3': '클라우드 1GB',
+    'plan.credits': '매달 {c}크레딧', 'plan.images': '그림 약 {n}장', 'plan.noCarry': '남은 크레딧은 다음 달로 안 넘어가요', 'plan.store': '클라우드 {g}', 'plan.packs': '추가 크레딧 100개 3,900원 · 500개 17,900원',
+    'plan.tier': '{n} · {p}원', 'plan.tier.w1': '주 1편', 'plan.tier.d1': '하루 1편', 'plan.tier.d5': '하루 5편', 'plan.tier.d10': '하루 10편',
+    'plan.ep.webtoon': '1편 = 70컷 (그림 약 105장)', 'plan.ep.video': '1편 = 숏폼 30초', 'plan.heavyStore': '클라우드 100GB (하루 1편 이상 500GB)',
     'app.h': '휴대폰 홈 화면에 나도컷을', 'app.p': '스토어 없이 바로 설치하는 앱이에요. 설치하면 주소창 없이 전체 화면으로 읽어요.',
     'app.android': '안드로이드 · 크롬', 'app.android.s': '위의 "앱 설치하기" 버튼, 또는 크롬 메뉴 ⋮ → 홈 화면에 추가(앱 설치)',
     'app.install': '앱 설치하기', 'app.installed': '이미 앱으로 열려 있어요.',
@@ -242,8 +249,9 @@ const I18N = {
     'app.iphone': '아이폰 · 사파리', 'app.iphone.s': '공유 버튼 → 홈 화면에 추가',
     'app.store': '스토어 앱', 'app.store.s': '구글 플레이·앱스토어 앱은 나중에 나와요.',
     'vision.h': '웹툰에서 시작해, 이야기의 우주로.',
-    'vision.p': '서로 다른 작가의 작품이 한곳에 모이고, 하나의 원고가 웹툰에서 애니메이션과 영상으로 이어지는 곳을 만들고 있습니다. 글과 그림을 함께 담는 나도보드의 프로젝트 형식은 <code>.ndc</code>로 구상하고 있습니다.',
-    'foot.credit': '© 나도컷', 'foot.tool': '나도보드 (nadotool.com)', 'foot.code': '소스 코드 (GitHub)', 'foot.demo': '대표작과 일부 표지는 시연용',
+    'vision.p': '서로 다른 작가의 작품이 한곳에 모이고, 하나의 원고가 웹툰에서 애니메이션과 영상으로 이어지는 곳을 만들고 있습니다. 글과 그림을 함께 담는 나도보드의 프로젝트 형식 <code>.ndc</code>는 누구나 쓸 수 있게 공개되어 있습니다.',
+    'foot.credit': '© 나도컷', 'foot.tool': '나도보드 (nadotool.com)', 'foot.code': '소스 코드 (GitHub)', 'foot.demo': '대표작과 일부 표지는 시연용', 'foot.pricing': '요금 안내', 'foot.terms': '이용약관', 'foot.privacy': '개인정보처리방침',
+    'biz': '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · 주소 {addr} · 고객센터 {cs} · {email}',
     'dlg.firstcut': '“저 문 너머엔 뭐가 있을까?” · 1화 첫 컷 미리보기', 'dlg.demo': '가상 작품 소개 · 홈페이지 시연용',
     'dlg.rainAlt': '비 오는 골목 끝의 빛나는 문을 향해 걸어가는 노란 우산을 든 아이',
     'btn.close': '닫기', 'set.title': '설정', 'set.lang': '언어', 'set.tips': '사용법 말풍선', 'set.tips.sub': '버튼에 마우스를 올리거나 길게 누르면 설명을 보여 줘요',
@@ -261,6 +269,9 @@ const I18N = {
     'tip.studio.cta': '나도보드 시작하기\n나도보드 홈페이지(nadotool.com)의 시작 안내로 가요.',
     'tip.foot.tool': '나도보드\n웹툰 편집기 나도보드의 홈페이지로 가요.',
     'tip.foot.code': '소스 코드\nGitHub의 공개 저장소로 가요.',
+    'tip.foot.pricing': '요금 안내\n무료·기본·헤비 업로더 요금제, 추가 크레딧, 클라우드 용량, 환불 규정을 나도툴 홈페이지에서 봐요.',
+    'tip.foot.terms': '이용약관\n결제·해지·환불 규칙을 포함한 나도 서비스 약관을 봐요.',
+    'tip.foot.privacy': '개인정보처리방침\n어떤 정보를 받고 어떻게 지키는지 봐요.',
     'tip.close.work': '닫기 (Esc)\n작품 창을 닫고 누른 버튼으로 돌아가요.',
     'tip.close.set': '닫기 (Esc)\n설정 창을 닫아요. 바꾼 것은 바로 저장돼요.',
     'tip.lang': '언어\n화면 글자를 한국어 또는 영어로 바꿔요.',
@@ -279,11 +290,12 @@ const I18N = {
     'step.1': 'Polish your Markdown script with Claude.', 'step.2': 'Turn the script into an image prompt for every cut.', 'step.3': 'Make images from prompts and references, and assemble the webtoon.',
     'plans.h': 'Free with your own AI, subscribe for convenience',
     'plans.p': 'On the free plan you connect the AI you already use (like Claude). Subscribers get AI provided by NadoCut and create right away with credits.',
-    'plans.note': '※ Draft plans. Prices and credits may change at launch. One credit is about one cent of AI usage.',
-    'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.creator': 'Creator', 'plan.studio': 'Studio', 'plan.month': '/ mo', 'plan.won': '₩{p}', 'plan.pick': 'Best',
-    'plan.free.1': 'Create with your own AI', 'plan.free.2': '50 trial credits on sign-up', 'plan.free.3': '1GB storage',
-    'plan.credits': '{c} credits a month', 'plan.images': 'About {n} images', 'plan.video': 'About {s}s of video',
-    'plan.carry': 'Unused credits roll over for {m} mo.', 'plan.seats': '{n} team seats', 'plan.store': '{g} storage', 'plan.yearly': '₩{p} a year (2 months free)',
+    'plans.note': '※ All prices include VAT. Plans renew every 30 days and you can cancel any time. Within 7 days of paying, we refund everything except the value of credits already used. One credit is about one cent of AI usage. Paid plans open once the payment agent review is complete. <a href="https://nadotool.com/pricing.html" data-tip-key="tip.foot.pricing">Full pricing and refund policy</a>',
+    'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.heavyWebtoon': 'Heavy uploader · Webtoon', 'plan.heavyVideo': 'Heavy uploader · Video', 'plan.month': '/ 30 days', 'plan.won': '₩{p}', 'plan.from': 'From ₩{p}', 'plan.pick': 'Best',
+    'plan.free.1': 'Create with your own AI', 'plan.free.2': '50 trial credits on sign-up', 'plan.free.3': '1GB cloud',
+    'plan.credits': '{c} credits a month', 'plan.images': 'About {n} images', 'plan.noCarry': 'Unused credits do not roll over', 'plan.store': '{g} cloud', 'plan.packs': 'Extra credits: 100 for ₩3,900 · 500 for ₩17,900',
+    'plan.tier': '{n} · ₩{p}', 'plan.tier.w1': '1 a week', 'plan.tier.d1': '1 a day', 'plan.tier.d5': '5 a day', 'plan.tier.d10': '10 a day',
+    'plan.ep.webtoon': '1 episode = 70 cuts (about 105 images)', 'plan.ep.video': '1 episode = 30-second short', 'plan.heavyStore': '100GB cloud (500GB at 1+ a day)',
     'app.h': 'NadoCut on your home screen', 'app.p': 'An app you install without a store. Once installed, it reads full-screen without the address bar.',
     'app.android': 'Android · Chrome', 'app.android.s': 'The "Install app" button above, or Chrome menu ⋮ → Add to Home screen (Install app)',
     'app.install': 'Install app', 'app.installed': 'You are already using the app.',
@@ -294,8 +306,9 @@ const I18N = {
     'app.iphone': 'iPhone · Safari', 'app.iphone.s': 'Share button → Add to Home Screen',
     'app.store': 'Store apps', 'app.store.s': 'Google Play and App Store apps come later.',
     'vision.h': 'Starting with webtoons, toward a universe of stories.',
-    'vision.p': 'We are building a place where works by many creators gather, and one script flows from webtoon into animation and video. NadoBoard\'s project format, holding words and pictures together, is planned as <code>.ndc</code>.',
-    'foot.credit': '© NadoCut', 'foot.tool': 'NadoBoard (nadotool.com)', 'foot.code': 'Source code (GitHub)', 'foot.demo': 'The featured work and some covers are demos',
+    'vision.p': 'We are building a place where works by many creators gather, and one script flows from webtoon into animation and video. NadoBoard\'s project format, holding words and pictures together, <code>.ndc</code>, is open for anyone to use.',
+    'foot.credit': '© NadoCut', 'foot.tool': 'NadoBoard (nadotool.com)', 'foot.code': 'Source code (GitHub)', 'foot.demo': 'The featured work and some covers are demos', 'foot.pricing': 'Pricing', 'foot.terms': 'Terms of Use', 'foot.privacy': 'Privacy Policy',
+    'biz': 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · Address {addr} · Support {cs} · {email}',
     'dlg.firstcut': '"What could be beyond that door?" · Ep. 1 first-cut preview', 'dlg.demo': 'Fictional series · homepage demo',
     'dlg.rainAlt': 'A child with a yellow umbrella walking toward a glowing door at the end of a rainy alley',
     'btn.close': 'Close', 'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Help tooltips', 'set.tips.sub': 'Hover or long-press a button to see what it does',
@@ -313,6 +326,9 @@ const I18N = {
     'tip.studio.cta': 'Start NadoBoard\nGo to the getting-started page on nadotool.com.',
     'tip.foot.tool': 'NadoBoard\nGo to the home page of the NadoBoard editor.',
     'tip.foot.code': 'Source code\nGo to the public GitHub repository.',
+    'tip.foot.pricing': 'Pricing\nSee the free, Basic and heavy-uploader plans, extra credits, cloud storage and the refund policy on the NadoTool site.',
+    'tip.foot.terms': 'Terms of Use\nRead the Nado terms, including payment, cancellation and refunds.',
+    'tip.foot.privacy': 'Privacy Policy\nSee what information we collect and how we protect it.',
     'tip.close.work': 'Close (Esc)\nClose the series window and return to the button you pressed.',
     'tip.close.set': 'Close (Esc)\nClose settings. Changes are saved right away.',
     'tip.lang': 'Language\nSwitch the interface between Korean and English.',
@@ -333,14 +349,18 @@ const DEMO = [
   { id: 'moon', image: 'assets/cover-3.jpg', genre: { ko: 'SF', en: 'SF' }, title: { ko: '달의 뒷면에서', en: 'From the Far Side of the Moon' },
     summary: { ko: '옥상에 떨어진 신호를 따라가니 달의 뒷면에서 오래전 잊힌 목소리가 들려온다.', en: 'Following a signal that landed on a rooftop, a long-forgotten voice calls from the far side of the moon.' } },
 ];
-// 요금제 초안 (biz/크레딧-표.md, 2026-11-30, 확정 전). 그림 1장(보통) 7크레딧, 영상 1초(빠름) 12크레딧
+// 요금제 (대표님 확정 2026-12-01. 원본 server/pricing.js PLANS·PACKS, cloud/server.js CLOUD_PLANS). 그림 1장(보통) 7크레딧
+// 연간 할인은 나중(결정), 옛 작가·스튜디오는 판매 중지. 자세한 안내·환불 규정은 nadotool.com/pricing.html
 const PLANS = [
   { id: 'free', price: 0 },
-  { id: 'basic', price: 9900, year: 99000, credits: 250, carry: 0, seats: 1, store: '10GB' },
-  { id: 'creator', price: 29900, year: 299000, credits: 800, carry: 1, seats: 1, store: '50GB', video: true, pick: true },
-  { id: 'studio', price: 99000, year: 990000, credits: 2700, carry: 2, seats: 5, store: '500GB', video: true },
+  { id: 'basic', price: 9900, credits: 250, store: '20GB', pick: true },
+  { id: 'heavyWebtoon', ep: 'webtoon', tiers: { w1: 69000, d1: 330000, d5: 1390000, d10: 2590000 } },
+  { id: 'heavyVideo', ep: 'video', tiers: { w1: 49000, d1: 290000, d5: 1350000, d10: 2490000 } },
 ];
-const IMAGE_CREDITS = 7, VIDEO_CREDITS_PER_SEC = 12;
+const IMAGE_CREDITS = 7;
+// 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 (points.html·nadotool biz.js와 같은 값)
+const NADO_BIZ = { name: 'Atrnova', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{주소}', cs: '{고객센터}', email: 'help@nadotool.com' };
+const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));
 
 // ── 설정: 웹툰관과 같은 저장 ──
 const STORE_KEY = 'nadowebtoon';
@@ -433,15 +453,16 @@ workDlg.addEventListener('close', () => opener?.focus());
 function renderPlans() {
   $('#plan-list').replaceChildren(...PLANS.map(p => {
     const items = p.id === 'free' ? [t('plan.free.1'), t('plan.free.2'), t('plan.free.3')]
+      : p.tiers ? [t('plan.ep.' + p.ep), ...Object.entries(p.tiers).map(([k, v]) => t('plan.tier', { n: t('plan.tier.' + k), p: fmt(v) })), t('plan.heavyStore')]
       : [t('plan.credits', { c: fmt(p.credits) }), t('plan.images', { n: fmt(Math.floor(p.credits / IMAGE_CREDITS)) }),
-        p.video ? t('plan.video', { s: fmt(Math.floor(p.credits / VIDEO_CREDITS_PER_SEC)) }) : null,
-        p.carry ? t('plan.carry', { m: p.carry }) : null, p.seats > 1 ? t('plan.seats', { n: p.seats }) : null,
-        t('plan.store', { g: p.store }), t('plan.yearly', { p: fmt(p.year) })].filter(Boolean);
+        t('plan.noCarry'), t('plan.store', { g: p.store }), t('plan.packs')];
+    const price = p.tiers ? t('plan.from', { p: fmt(Math.min(...Object.values(p.tiers))) }) : t('plan.won', { p: fmt(p.price) });
     return el('article', { class: 'plan' + (p.pick ? ' pick' : '') },
       el('h3', {}, t('plan.' + p.id), p.pick ? el('span', { class: 'tag' }, t('plan.pick')) : null),
-      el('div', { class: 'price' }, t('plan.won', { p: fmt(p.price) }), ' ', el('small', {}, t('plan.month'))),
+      el('div', { class: 'price' }, price, ' ', el('small', {}, t('plan.month'))),
       el('ul', {}, items.map(x => el('li', {}, x))));
   }));
+  const biz = $('#biz'); biz.hidden = !bizReady(); biz.textContent = bizReady() ? t('biz', NADO_BIZ) : '';
 }
 
 // ── 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기, 설정에서 끄기 ──

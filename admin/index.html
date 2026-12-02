@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https: http://localhost:* http://127.0.0.1:*; frame-src https://accounts.google.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>나도 관리자</title>
+<style>
+:root{--bg:#edf0f3;--paper:#fff;--rail:#f5f6f8;--ink:#212935;--soft:#dce1e7;--muted:#536071;--accent:#3f6aa8;--on-accent:#fff;--focus:#f3f7fd;--danger:#a3413a;--danger-bg:#f6ebe9;--ok:#2f7a4f;--tip-bg:#2b3442;--tip-fg:#f1f4f8;--tip-head:#a9c7f0;--shadow:rgba(30,45,70,.08);--shadow-strong:rgba(30,45,70,.28)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d222a;--paper:#252c36;--rail:#202630;--ink:#ebf1fa;--soft:#414d5e;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--focus:#2c3547;--danger:#e08b84;--danger-bg:#372424;--ok:#7fcf9f;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d222a;--paper:#252c36;--rail:#202630;--ink:#ebf1fa;--soft:#414d5e;--muted:#b6c3d1;--accent:#8fb0e0;--on-accent:#1d222a;--focus:#2c3547;--danger:#e08b84;--danger-bg:#372424;--ok:#7fcf9f;--tip-bg:#dfe6ef;--tip-fg:#1d222a;--tip-head:#2f5a94;--shadow:rgba(0,0,0,.3);--shadow-strong:rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--soft);background:var(--paper);border-radius:6px;padding:6px 12px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.danger{color:var(--danger);border-color:var(--danger)}
+button.danger.primary{background:var(--danger);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{border:1px solid var(--soft);background:var(--paper);border-radius:6px;padding:6px 8px;min-width:0}
+textarea{width:100%;min-height:120px;resize:vertical}
+[hidden]{display:none!important}
+.ic{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* 로그인 */
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:var(--paper);border:1px solid var(--soft);border-radius:10px;box-shadow:0 2px 10px var(--shadow);padding:24px;width:100%;max-width:380px}
+.card h1{font-size:20px;margin:0 0 4px}
+.card p{margin:0 0 16px;color:var(--muted)}
+.card label{display:block;margin:12px 0 4px;color:var(--muted);font-size:13px}
+.card input{width:100%}
+.card .row{display:flex;gap:8px;margin-top:16px}
+.card .row button{flex:1}
+#gbtn{min-height:44px;margin-top:8px}
+#otp{font-size:22px;letter-spacing:6px;text-align:center}
+/* 작업 공간 */
+#app{display:grid;grid-template-rows:48px 1fr;height:100%}
+header{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--paper);border-bottom:1px solid var(--soft)}
+header .brand{font-weight:700}
+header .env{font-size:12px;color:var(--muted);border:1px solid var(--soft);border-radius:4px;padding:0 6px}
+header .sp{flex:1}
+header button{border:none;background:none;padding:6px 8px;display:flex;align-items:center;gap:6px}
+header button:hover{background:var(--focus)}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.body{display:grid;grid-template-columns:200px 1fr;min-height:0}
+nav{background:var(--rail);border-right:1px solid var(--soft);padding:8px;overflow:auto}
+nav button{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;text-align:left;padding:8px 10px;border-radius:6px;color:var(--muted)}
+nav button:hover{background:var(--focus);color:var(--ink)}
+nav button[aria-current="page"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 3px var(--shadow)}
+main{overflow:auto;padding:20px 24px}
+main h2{font-size:18px;margin:0 0 16px;display:flex;align-items:center;gap:12px}
+main h2 .sp{flex:1}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.tile{background:var(--paper);border:1px solid var(--soft);border-radius:8px;padding:14px}
+.tile .k{color:var(--muted);font-size:12px}
+.tile .v{font-size:22px;font-weight:700;margin-top:2px}
+.tile .s{color:var(--muted);font-size:12px}
+.tile.warn .v{color:var(--danger)}
+.tablewrap{overflow:auto;background:var(--paper);border:1px solid var(--soft);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--soft);text-align:left;white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:12px;background:var(--rail);position:sticky;top:0}
+td.num,th.num{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--focus)}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--soft);border-radius:4px;padding:0 6px}
+.tag.bad{color:var(--danger);border-color:var(--danger)}
+.tag.good{color:var(--ok);border-color:var(--ok)}
+.detail{margin-top:16px;background:var(--paper);border:1px solid var(--soft);border-radius:8px;padding:16px}
+.detail h3{margin:0 0 8px;font-size:16px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;margin-bottom:12px}
+.kv div:nth-child(odd){color:var(--muted)}
+.note{color:var(--muted);font-size:13px;margin:8px 0}
+/* 가운데 창 */
+.dim{position:fixed;inset:0;background:rgba(10,15,25,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:var(--paper);border-radius:10px;box-shadow:0 10px 40px var(--shadow-strong);width:100%;max-width:440px;padding:20px;max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 8px;font-size:17px}
+.dlg.err h3{color:var(--danger)}
+.dlg .msg{white-space:pre-wrap;margin-bottom:12px}
+.dlg label{display:block;margin:10px 0 4px;color:var(--muted);font-size:13px}
+.dlg input,.dlg select{width:100%}
+.dlg .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.codes{font-family:Consolas,monospace;background:var(--rail);border:1px solid var(--soft);border-radius:6px;padding:8px;white-space:pre;overflow:auto;user-select:all}
+/* 말풍선 */
+#tip{position:fixed;z-index:100;max-width:300px;background:var(--tip-bg);color:var(--tip-fg);border-radius:6px;padding:8px 10px;font-size:12.5px;line-height:1.45;pointer-events:none;box-shadow:0 4px 14px var(--shadow-strong);white-space:pre-wrap}
+#tip b{display:block;color:var(--tip-head);margin-bottom:2px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tip-bg);color:var(--tip-fg);padding:8px 14px;border-radius:6px;z-index:60}
+@media (max-width:720px){.body{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--soft)}nav button{width:auto;white-space:nowrap}main{padding:16px}header .who{display:none}}
+</style>
+</head>
+<body>
+<noscript>이 화면은 자바스크립트가 필요합니다.</noscript>
+
+<section id="login" hidden>
+  <div class="card">
+    <h1 data-i="app.title"></h1>
+    <p data-i="login.lead"></p>
+    <div id="step1">
+      <div id="gbtn"></div>
+      <div id="devLogin" hidden>
+        <label for="devEmail" data-i="login.devEmail"></label>
+        <input id="devEmail" type="email" autocomplete="username">
+        <div class="row"><button id="bDevSend" data-tk="tip.devSend" data-i="btn.devSend"></button></div>
+        <label for="devCode" data-i="login.devCode"></label>
+        <input id="devCode" inputmode="numeric" maxlength="6">
+        <div class="row"><button id="bDevVerify" class="primary" data-tk="tip.devVerify" data-i="btn.devVerify"></button></div>
+      </div>
+    </div>
+    <div id="step2" hidden>
+      <p id="who2"></p>
+      <label for="otp" data-i="login.otp"></label>
+      <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <div class="row"><button id="bBack" data-tk="tip.back" data-i="btn.back"></button><button id="bOtp" class="primary" data-tk="tip.otp" data-i="btn.otp"></button></div>
+    </div>
+    <div class="row"><button id="bServer" data-tk="tip.server" data-i="btn.server"></button></div>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <span class="brand" data-i="app.title"></span>
+    <span class="env" id="envTag"></span>
+    <span class="sp"></span>
+    <button id="bSettings" data-tk="tip.settings"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="btn.settings"></span></button>
+    <button id="bMe" data-tk="tip.me"><span class="avatar" id="meAv"></span><span class="who" id="meEmail"></span></button>
+  </header>
+  <div class="body">
+    <nav id="nav" aria-label="관리 메뉴"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="tip" hidden></div>
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

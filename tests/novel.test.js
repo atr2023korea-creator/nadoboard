@@ -57,7 +57,9 @@ setTimeout(async () => {
   ok($('#tab-conti').textContent === '소설', '탭 이름: 소설 — ' + $('#tab-conti').textContent);
   ok($('#nv-text').value === run(`novelBody()`) && $('#nv-text').value.startsWith('불 꺼진 방'), '편집기 글 = 파일 본문 그대로');
   run(`outlineText = '## 1부\\n\\n### 1화 · 들킨 비밀\\n- 요약: 팀장이 콘티를 본다\\n- 끝 훅: 마감 14일\\n- 줄거리:\\n  민수가 밤새 그린다\\n  팀장이 본다\\n\\n### 2화 · 빈 원고\\n- 요약: 결심'; render();`);
-  ok([...w.document.querySelectorAll('#novel-body .nv-ep b')].map(b => b.textContent).join(',') === '1화,2화' && $('#novel-body .nv-ep.on b').textContent === '1화', '왼쪽 화 목록 (마스터 차례, 지금 화 표시)');
+  ok(!$('#novel-body .nv-ep') && [...w.document.querySelectorAll('#rail-list .tr-ep.cur b, #rail-list .tr-epi b')].map(b => b.textContent).join(',').startsWith('1화') && $('#rail-list .tr-ep.cur').textContent.includes('1화'), '화 목록은 왼쪽 목차 하나 (소설 탭 안에 또 두지 않음)');
+  const tools = [...w.document.querySelectorAll('#novel-body .nv-tools button')];
+  ok(tools.some(b => b.textContent === '✍️ AI 이 화 전체 쓰기') && tools.some(b => b.textContent.includes('AI 이어 쓰기')) && tools.every(b => b.dataset.tip), '눈에 보이는 [AI 이 화 전체 쓰기]·[AI 이어 쓰기] 버튼 (말풍선)');
   ok(/1화 · 들킨 비밀 — 팀장이 콘티를 본다/.test($('#novel-body .nv-plan summary').textContent) && $('#novel-body .nv-plan').textContent.includes('끝 훅: 마감 14일'), '이 화의 계획(마스터 요약·끝 훅·줄거리)');
   const ta = $('#nv-text');
   ta.value = ta.value + '\n민수는 고개를 숙였다.'; ta.dispatchEvent(new w.Event('input'));
@@ -66,8 +68,8 @@ setTimeout(async () => {
   ok(w.document.querySelectorAll('#rail-list .tr-cut').length === 0 && w.document.querySelectorAll('#rail-list .tr-scene').length === 2, '목차 나무: 화 → 장면');
   run(`prevMode = 'ep'; renderPreview();`);
   ok(w.document.querySelectorAll('#prev-body .nv-read p').length === 6, '미리보기: 웹소설 읽기 (문단 6개)');
-  $('#novel-body .nv-ep:not(.on)').click(); await new Promise(r => setTimeout(r, 50));
-  ok(run(`doc.episode`) === '2' && run(`novelBody()`) === '' && $('#novel-body .nv-ep.on b').textContent === '2화', '글 없는 화를 누르면 빈 글로 시작');
+  $('#rail-list .tr-epi').click(); await new Promise(r => setTimeout(r, 50));
+  ok(run(`doc.episode`) === '2' && run(`novelBody()`) === '' && $('#rail-list .tr-ep.cur').textContent.includes('2화') && $('#pane-dir').hidden, '목차에서 글 없는 화를 누르면 연출 설정이 아니라 빈 글로 시작');
   run(`doc.scenes = parseNovelBody('첫 문단.\\n둘째 문단.'); render(); novelCaret = 5; novelAddScene();`);
   ok(run(`novelBody()`) === '첫 문단.\n\n## 장면 2\n둘째 문단.', '장면 나누기: 커서 자리에 ## 장면 — ' + JSON.stringify(run('novelBody()')));
 

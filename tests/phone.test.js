@@ -219,4 +219,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   $('#b-reload') && w.eval('showWorks()'); await wait(150);
   ok(!$('#dlg-back').hidden && $('#dlg').textContent.includes('다시 로그인'), '로그인이 끝나면 가운데 창으로 다시 로그인 안내');
   dom.window.close();
+  // 시험용 ?api=same: localhost 에서만 그 주소를 서버로 (다른 곳에서는 무시 — 링크로 로그인을 딴 서버에 보내지 못하게)
+  const apiAt = async url => { const d2 = new JSDOM(html, { runScripts: 'dangerously', url, beforeParse(x) { x.fetch = async () => ({ ok: false, status: 401, headers: { get: () => 'application/json' }, json: async () => ({ error: 'no_auth' }) }); } }); await wait(80); const a = d2.window.eval('apiOf()'); d2.window.close(); return a; };
+  ok(await apiAt('http://localhost:8080/?api=same') === 'http://localhost:8080' && await apiAt('https://evil.example/?api=same') === 'https://nado-api.atr2023korea.workers.dev', '?api=same 은 localhost 에서만 (다른 주소는 기본 서버)');
 })().catch(e => { console.log('FAIL 실행 오류: ' + (e && e.stack || e)); process.exitCode = 1; });

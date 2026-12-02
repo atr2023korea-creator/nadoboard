@@ -779,6 +779,8 @@ $('#b-set').onclick = async () => {
 /* ================= 시작 ================= */
 (async () => {
   applyI18n();
+  // 시험용(phone/serve.js): ?api=same 이면 이 주소로 서버 요청 (같은 주소만 허락 — 링크로 다른 서버에 로그인을 보내지 못하게)
+  try { if (new URLSearchParams(location.search).get('api') === 'same' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)) { prefs.api = location.origin; savePrefs(); history.replaceState({}, '', location.pathname); } } catch { }
   S.queue = (await kv.get('q')) || [];
   makeClient(); renderSync();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

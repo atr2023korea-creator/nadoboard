@@ -6,6 +6,7 @@ const pricing = require('./pricing');
 const { createPolicy, RATINGS, POLICY } = require('./policy');
 const { createPasses } = require('./passes');
 const { createPayments } = require('./payment');
+const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
 
 const DAY = 86400000;
@@ -45,16 +46,17 @@ const MSG = {
   pay_failed: '결제가 되지 않았습니다. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았습니다.', pay_pending: '결제가 아직 끝나지 않았습니다. 결제창을 마친 뒤 다시 확인해 주세요.',
   pay_mismatch: '결제 금액이 맞지 않아 반영하지 않았습니다. 고객센터가 확인한 뒤 돌려드립니다.', refund_late: '결제하고 7일이 지나 환불 대신 해지만 할 수 있습니다. 이번 기간은 끝까지 쓸 수 있습니다.',
   same_plan: '이미 쓰고 있는 요금제입니다.', bad_sig: '서명이 맞지 않습니다.',
+  points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_mismatch: 409, refund_late: 410, same_plan: 409, bad_sig: 401, maintenance: 503 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_mismatch: 409, refund_late: 410, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read'];
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points']; // points: 나도컷 독자(포인트 충전·환불만)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
-const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets|pay)\b/.test(p) ? 'ai' : null;
+const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets|pay)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
@@ -64,7 +66,7 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // payProvider: 결제 대행사 어댑터(payments/mock.js·portone.js). 없으면 결제 주소가 꺼진다
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
-function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null,
+function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -96,7 +98,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
-  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, provider: payProvider }) : null;
+  // 실제 대행사는 빌링키를 잠글 키(paySealer, payments/seal.js)가 있어야 결제를 켠다. 시험(모의) 대행사는 없어도 됨
+  if (payProvider && payProvider.name !== 'mock' && !paySealer) { console.warn('[나도 결제] NADO_PAY_KEY/NADO_CLOUD_KEY가 없어 결제를 끕니다 (빌링키를 잠글 수 없음)'); payProvider = null; }
+  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
   const funds = store.getMeta ? createFunds({ store, now, alert, balances }) : null;
   // 작업 → 공급사 (원가 기록·잔액 알림용)
   const providerOf = task => /^(image|ikhim-sheet|ikhim-cut|ikhim-train)$/.test(task) ? 'fal' : task === 'video' ? 'wavespeed' : 'anthropic';
@@ -112,13 +116,13 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     if (a && a.key === key && a.plan === u.plan) return u;
     let bal = store.balance(u.email);
     if (a) {
-      const left = Math.max(0, Math.min(a.cap - (a.base - bal), a.cap, bal));
+      const left = Math.max(0, Math.min(a.cap - (a.base - bal), a.cap, freeBalance(store, u.email, now()))); // 산 추가 크레딧은 거두지 않음
       if (left) { store.addLedger({ at: now(), email: u.email, kind: 'allowance_end', amount: -left, task: a.plan }); bal -= left; }
     }
     store.addLedger({ at: now(), email: u.email, kind: 'allowance', amount: p.allowance, task: u.plan });
     return store.upsertUser(u.email, { allow: { key, plan: u.plan, cap: p.allowance, base: bal + p.allowance } });
   }
-  const fresh = u => allowance(passes.refresh(u));
+  const fresh = u => allowance(passes.refresh(pay ? pay.sweepDue(u) : u)); // 추가 크레딧 기한 정리 → 이용권 → 헤비 한도
   const meOf = u => ({ email: u.shownEmail || u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u), limit: limitOf(u) });
   // 헤비 업로더: 이번 기간 한도와 다음에 채워지는 때
   function limitOf(u) {
@@ -505,6 +509,11 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     'POST /v1/pay/webhook': async req => json(await pay.webhook(await req.text(), req.headers)),
     // 정기결제 갱신: 예약 실행(Workers cron)이 관리자 키로 부른다
     'POST /v1/admin/pay/renew': async req => { passes.admin(req); return json(await pay.renew()); },
+    // 나도컷 독자 포인트 충전 (권한 points). 같은 주문·확인·환불 흐름, 상품은 points:* 만
+    'GET /v1/points/status': async req => { const u = auth(req); return json(pay.pointsStatus(u)); },
+    'POST /v1/points/checkout': async req => { const u = auth(req), b = await body(req), id = String(b.product || ''); if (!/^points:/.test(id)) fail('bad_request'); return json(pay.checkout(u, id)); },
+    'POST /v1/points/confirm': async req => { const u = auth(req), b = await body(req), o = store.getOrder(String(b.orderId || '')); if (!o || !/^points:/.test(o.product)) fail('not_found'); await pay.confirm(u, { orderId: o.id }); return json(pay.pointsStatus(store.getUser(u.email))); },
+    'POST /v1/points/refund': async req => { const u = auth(req), b = await body(req), o = store.getOrder(String(b.orderId || '')); if (!o || !/^points:/.test(o.product)) fail('not_found'); const r = await pay.refund(u, o.id); return json({ ...r, ...pay.pointsStatus(store.getUser(u.email)) }); },
   });
 
   // 시험판 + 모의 대행사 전용: 화면의 '시험 결제'가 결제창 대신 부른다 (자동결제는 카드 등록 흉내 → 빌링키, 일회 결제는 결제됨 표시)

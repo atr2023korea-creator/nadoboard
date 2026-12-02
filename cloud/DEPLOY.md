@@ -16,6 +16,7 @@
    - 공급사에서 받은 키: `node server/tools/secret.js ask ANTHROPIC_API_KEY` (붙여 넣기, 글자 안 보임) → `... push ANTHROPIC_API_KEY`
      (`WAVESPEED_API_KEY`·`FAL_KEY`도 같다)
    - 구글 데스크톱 비밀값: `npx wrangler secret put NADO_GOOGLE_DESKTOP_SECRET` (표준 입력으로)
+   - 결제(대표님 허락 뒤): `node server/tools/secret.js make NADO_PAY_KEY`(빌링키 잠금), 포트원 콘솔 값은 `ask PORTONE_API_SECRET`·`ask PORTONE_WEBHOOK_SECRET` → `push`. 상점 ID·채널 키는 `[vars]`. `PORTONE_LIVE`는 넣지 않는다(시험 채널)
    - 공개 값(허락 주소·구글 클라이언트 ID)은 `wrangler.toml`의 `[vars]`에 있다
 4. 확인: `node server/tools/secret.js check NADO_CLOUD_KEY` (값은 보여 주지 않고 풀리는지만)
 

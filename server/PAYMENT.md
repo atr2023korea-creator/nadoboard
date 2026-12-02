@@ -78,13 +78,14 @@
 
 ## 4. 보안
 
-- **카드 번호는 받지 않는다.** 결제창은 대행사 것이고, 서버는 빌링키(대행사가 준 대신 쓰는 열쇠)만 계정에 둔다. 실제 서버에서는 빌링키를 클라우드 마스터 키로 암호화해 두는 것을 3단계에서 한다.
+- **카드 번호는 받지 않는다.** 결제창은 대행사 것이고, 서버는 빌링키(대행사가 준 대신 쓰는 열쇠)만 계정에 둔다. 빌링키는 **잠가서**(AES-256-GCM, 계정을 덧붙임 데이터로) 저장한다 — 키는 비밀값 `NADO_PAY_KEY`, 없으면 `NADO_CLOUD_KEY`에서 HKDF로 결제 전용 키를 따로 뽑음(`payments/seal.js`). 잠글 키가 없으면 포트원 결제를 켜지 않는다.
 - **금액은 서버 값만.** 주문 금액은 `pricing.js`, 반영 전 대행사에서 다시 읽은 금액과 맞춰 본다.
 - **웹훅 서명**: Standard Webhooks(HMAC-SHA256, `webhook-id.timestamp.본문`), 5분 넘은 것 거절, 서명 여러 개(키 교체 중) 허용, 일정 시간 비교.
 - **두 번 반영 막기**: 주문 상태(`ready → paid`)와 웹훅 ID 기록. 확인을 여러 번 눌러도, 웹훅이 여러 번 와도 크레딧은 한 번.
 - **기록**: 돈 기록(`payLog`: order·paid·fail·mismatch·refund·cancel)은 더하기만. 크레딧은 기존 장부에 `grant`·`pack`·`pay_refund`.
 - **비밀값**: `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET`은 Workers 비밀값(`wrangler secret put`). 공개 값 `PORTONE_STORE_ID`·`PORTONE_CHANNEL_KEY`. `PORTONE_LIVE=1`이 아니면 시험 채널로 본다. 저장소에는 이름표(`.env.example`)만.
-- 갱신 주소 `POST /v1/admin/pay/renew`는 관리자 키로만. 결제 주소는 `ai` 권한이 있는 기기만(읽기 전용 기기 X).
+- 갱신 주소 `POST /v1/admin/pay/renew`는 관리자 키로만. 결제 주소는 `ai` 권한이 있는 기기만(읽기 전용 기기 X). 독자 포인트 주소(`/v1/points/*`)는 `points` 권한 기기만 — 독자 기기는 나도 AI·클라우드를 못 쓴다.
+- **화면 SDK 버전 고정**: `@portone/browser-sdk`를 정확한 번호로(`pricing.js` `PAY.sdk`, 지금 0.2.1). 나도보드 결제 창과 나도컷 충전 창(`nadocut/points.html`)이 같은 주소를 쓰고 시험이 둘이 같은지 본다. (이 패키지는 포트원의 결제창 본체를 포트원 서버에서 불러온다 — 결제창 자체는 포트원이 관리)
 
 ## 5. 약관에 넣을 문장 (총괄에게 보냄, `site/`는 총괄이 고침)
 
@@ -98,15 +99,17 @@
 3. **심사용 사이트**: 상품·가격표, 환불 규정(약관), 사업자 정보 칸(상호·대표자·사업자등록번호·통신판매업 번호·주소·고객센터 전화·이메일)이 보이는 페이지 — nadocut.com 꼬리말·요금 페이지(총괄 담당)
 4. **자동결제(빌링) 신청**: 정기결제 상품이라는 설명(월 구독·자동 갱신·해지 방법)
 5. 담당자 연락처(회사 대표 메일·전화), 가입비·연관리비 결제 수단 (계약 형태마다 다름)
-6. 가입이 끝나면 포트원 콘솔에서 **API Secret·웹훅 비밀값**(비밀), **상점 ID·채널 키**(공개)를 받아 → 총괄/개발 세션이 `wrangler secret put`으로 넣는다(대표님이 채팅에 붙여 넣지 않기). 웹훅 주소는 `https://<서버>/v1/pay/webhook`.
+6. 가입이 끝나면 포트원 콘솔에서 **API Secret·웹훅 비밀값**(비밀), **상점 ID·채널 키**(공개)를 받아 → 비밀값은 대표님이 `node server/tools/secret.js ask PORTONE_API_SECRET`(글자 안 보임)로 넣고 `push`로 서버에, 공개 값은 `wrangler.toml` `[vars]`에(대표님이 채팅에 붙여 넣지 않기). 웹훅 주소는 `https://<서버>/v1/pay/webhook`. 단계별 안내: 공유 노트 `결제-대표님할일.md`.
 
 ## 7. 남은 일 (다음 단계)
 
 1. 대표님 결정(0장) → 포트원 가입·토스페이먼츠 테스트 채널 → 시험 채널 키로 `wrangler dev` 끝까지 시험.
-2. 화면 결제창: 포트원 브라우저 SDK(`@portone/browser-sdk`)를 나도보드 결제 창에 붙이기(지금은 시험 모드 흉내).
-3. 빌링키 암호화 저장, 추가 크레딧 묶음별 기한(1년)·차감 순서(D1판 장부 묶음 칸과 함께).
-4. 결제 완료·실패·해지 알림 메일(발신 "나도컷"), 영수증 링크.
+2. ~~화면 결제창~~ ✔ 2026-12-02: 고정 버전 SDK를 나도보드 [요금제·결제] 창과 나도컷 충전 창(`nadocut/points.html`)에 붙임. 서버에 포트원 키가 없으면 지금처럼 모의, 시험 채널 키가 들어오면 포트원 시험 결제창. 태블릿 앱·Claude 아티팩트 안에서는 팔지 않고 웹 결제 안내.
+3. ~~빌링키 암호화·추가 크레딧 기한~~ ✔ 2026-12-02: 10장.
+4. 결제 알림: ✔ 틀(`payments/notice.js`, 한국어 원본 + 영어)·결제 창 '최근 알림'·영수증 링크. **남음: 메일 발송**(발신 "나도컷", 대표님 허락 뒤 메일 서비스를 고르고 `createApp({ payNotify })`에 연결).
 5. 실제 채널 전환·예약 실행(`wrangler.toml` `[triggers]`) 켜기 ← 대표님 허락.
+6. 독자 포인트 결제 수수료: 지금은 어림값(카드 3.4%)으로 묶음에 적는다. 포트원·토스 정산 자료가 오면 실제 값으로 맞추는 일(작가 몫 계산에 쓰임).
+7. 나도컷 웹툰관에서 충전 창(`points.html`)으로 가는 길(유료 회차 [열기]·설정) — 웹툰관을 맡은 세션이 링크를 붙인다.
 
 ## 8. 해외 독자의 19세 웹툰 결제 (조사 2026-12-01, 대표님 "응, 알아봐")
 
@@ -251,3 +254,15 @@ Workers 연동은 셋 다 "호스팅 결제 페이지 → 결과를 우리 서�
 - **고정비 주의**: 연 등록비(약 $1,450)는 매출이 작을 때 실제 수수료를 크게 올린다. 해외 19세 매출이 월 $1,000이면 등록비만 약 12%가 더해진다 → 처음에는 **해외 19세관을 매출이 보일 때 여는 것**도 방법.
 - 추천: **CCBill 1순위로 견적 받기, Segpay·Verotel에 같은 글로 동시에 견적 요청**(문의 초안 `해외성인결제-문의초안.md`에 Segpay 추가). 셋 중 '수수료 + 보증금 + 한국 사업자 가능'을 함께 보고 고른다.
 - 추가 근거: [성인 결제 2026 정리](https://tubepress.io/guides/adult-payment-processors) · [CommerceGate 리뷰](https://igamingpaymentsolutions.com/providers/commercegate) · [RocketGate 리뷰](https://paymentreview.com/reviews/rocketgate/) · [성인 크리에이터 수수료 2026](https://paymentgods.com/blog/credit-card-processing/credit-card-processing-fees-for-adult-content-creators-complete-2026-breakdown)
+
+## 10. 2단계 구현 (2026-12-02, '나도 결제' 세션)
+
+| 무엇 | 어떻게 | 코드·시험 |
+|---|---|---|
+| 포트원 SDK | `@portone/browser-sdk@0.2.1`을 jsDelivr에서 모듈로 부름(버전 고정). 자동결제 = `requestIssueBillingKey`, 한 번 결제 = `requestPayment`. 상점 ID·채널 키·금액은 서버가 주문마다 준다 | `nadoboard.html` `PORTONE_SDK`, `nadocut/points.html`, `tests/pay-ui.test.js` |
+| 빌링키 잠금 | 4장. 예전(잠그기 전) 값은 그대로 읽히고 다음 저장 때 잠김 | `payments/seal.js`, `tests/pay-more.test.js` 1 |
+| 추가 크레딧 차감 순서 | 요금제·체험·이용권·한도 크레딧 **먼저** → 추가 크레딧 묶음(기한이 빠른 것부터). 예약을 돌려받으면 가져간 묶음으로 돌려줌. 이용권·헤비 한도가 끝날 때 거두는 몫에서 산 추가 크레딧은 빠짐 | `credit-lots.js`, `passes.js`·`core.js` allowance |
+| 추가 크레딧 기한 | 묶음마다 결제일 + 1년(`PAY.packDays`). 지나면 그 묶음에서 안 쓴 것만 `pack_expire` 줄로 거둠(장부는 더하기만). 계정 칸 `packUntil`(가장 빠른 기한)이 지났을 때만 정리 → 요청마다 장부를 다 읽지 않음. 갱신 예약 실행 때도 정리 | `payment.js` `sweep` |
+| 추가 크레딧 환불 | 그 묶음에서 안 쓴 만큼 비례(요금제 크레딧을 먼저 쓰므로 보통 전액) | `payment.js` refund |
+| 알림 | 결제 완료·충전 완료·자동결제 실패(몇 번째·다시 시도할 날·유예 끝)·해지·해지 취소·구독 끝(이유)·환불·추가 크레딧 기한 지남. 돈 기록에 `notice` 줄 + `payNotify`(메일 연결 자리, 지금 없음). 결제 창 '최근 알림'에 새것부터 10개, 영수증 버튼 | `payments/notice.js` |
+| 독자 포인트 충전 | 상품 `points:p10·p30·p50·p100`(1P=100원, 덤 없음 — **대표님 확정 전 값**, `pricing.js` `POINTS.packs`). 주소 `GET /v1/points/status`, `POST /v1/points/checkout·confirm·refund` (`points` 권한). 결제가 확인되면 `kr_pg` 묶음(낸 돈·수수료 어림값). 환불은 7일 안·하나도 안 썼을 때 전액 | `payment.js`, `core.js`, `nadocut/points.html`, `tests/points-ui.test.js` |

@@ -36,13 +36,15 @@ const PLANS = {
 // owner = 대표 본인 무제한권 (하나만, 사용자 결정 2026-12-01 "내꺼는 크레딧 무제한"): 잔액이 floor 아래면 다시 채움, 하루 alertCredits(원가 약 5만 원) 넘게 쓰면 관리자 알림
 const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan: 'pass', days: 3, credits: 300 }, owner: { plan: 'pass', credits: 0, floor: 10000, alertCredits: 3600, krwPerCredit: 14 }, redeemDays: 30 };
 
-// 추가 크레딧 (basic 이상, 유효 1년). 차감 순서: 이월분 → 이번 달 지급분 → 추가 구매분
+// 추가 크레딧 (basic 이상, 유효 1년 = PAY.packDays). 차감 순서: 요금제·체험·이용권 크레딧 먼저 → 추가 구매분(기한이 빠른 묶음부터).
+// 묶음마다 기한이 따로라 기한이 지나면 그 묶음에서 안 쓴 것만 거둔다 (server/credit-lots.js)
 const PACKS = { pack100: { credits: 100, krw: 3900 }, pack500: { credits: 500, krw: 17900 } };
 
 // 결제 (server/payment.js, server/PAYMENT.md). periodDays: 구독 한 기간, refundDays: 청약철회(전자상거래법 7일),
 // retryDays: 자동결제 실패 뒤 다시 시도(1·2·3일 뒤), graceDays: 첫 실패부터 계속 쓸 수 있는 날, minKrw: 대행사 최소 결제 금액
 // passSale: 기간 이용권을 결제로 팔지 (대표 결정 전 null = 코드 발행만. 예: { days: 3, credits: 300, krw: 9900 })
-const PAY = { periodDays: 30, refundDays: 7, retryDays: [1, 2, 3], graceDays: 3, minKrw: 100, passSale: null };
+// packDays: 추가 크레딧 묶음 기한(1년, 대표님 확정 2026-12-01). sdk: 화면이 쓰는 포트원 브라우저 SDK 버전 (고정, 나도보드·나도컷 같은 값)
+const PAY = { periodDays: 30, refundDays: 7, retryDays: [1, 2, 3], graceDays: 3, minKrw: 100, passSale: null, packDays: 365, sdk: '@portone/browser-sdk@0.2.1' };
 
 // 독자 포인트·작가 정산 (server/points.js, PAYMENT.md 9장. 대표님 확정 2026-12-01).
 // 1P = 100원(부가세 포함). 지갑: general(국내 PG·PayPal·보너스) / adult(해외 성인 전용 — 성인 전문 결제사로만 충전, 19세관 전용).
@@ -52,8 +54,11 @@ const PAY = { periodDays: 30, refundDays: 7, retryDays: [1, 2, 3], graceDays: 3,
 const POINTS = {
   krwPerPoint: 100, vatRate: 1 / 11, paidDays: 5 * 365, bonusDays: 90, refundDays: 7,
   share: { general: 0.7, generalNew: 0.8, adult: 0.5 },
+  // 국내 독자 충전 묶음 (포트원 + 토스페이먼츠 → 출처 kr_pg). 1P = 100원 그대로, 덤 없음 — 대표님 확정 전 값(덤·묶음은 나중에 여기만 고침)
+  packs: { p10: { points: 10, krw: 1000 }, p30: { points: 30, krw: 3000 }, p50: { points: 50, krw: 5000 }, p100: { points: 100, krw: 10000 } },
   sources: {
-    kr_pg: { wallet: 'general', adultKr: true },   // 포트원 + 토스페이먼츠 (국내)
+    // feeRate: 결제사 정산 자료가 오기 전 수수료 어림값 (카드 약 3.4%). 실제 값으로 맞추는 일은 PAYMENT.md 7장 남은 일
+    kr_pg: { wallet: 'general', adultKr: true, feeRate: 0.034 },   // 포트원 + 토스페이먼츠 (국내)
     paypal: { wallet: 'general', adultKr: false }, // 해외 일반
     bonus: { wallet: 'general', adultKr: true },   // 이벤트·보상 (순매출 0)
     adult: { wallet: 'adult', adultKr: false },    // 해외 성인 전문 결제사 (Verotel·CCBill 등, 계약 전)

@@ -31,7 +31,7 @@ setTimeout(() => {
   ok(!$('#pane-syn').hidden && $('#syn-dlg').open && $('#pane-syn #syn-dlg') && $('#tab-syn').classList.contains('on') && $('#syn-dlg h3').textContent === '작품 설정 한번에 넣기', '[작품 설정 한번에 넣기] → 시놉시스 탭 안에 그대로 펼침');
   $('#set-h').click();
   ok(!$('#setting').hidden && !$('#set-body').hidden && $('#set-body #setting') && $('#syn-dlg').open && $('#tab-syn').classList.contains('on') && $('#b-setting').classList.contains('on') && $('#set-h').getAttribute('aria-selected') === 'true', '[작품 설정] → 오른쪽 창 탭 (가운데 시놉시스는 그대로)');
-  const vt = $$('#set-vtabs [role=tab]');
+  const vt = $$('#set-vtabs [role=tab]').filter(b => !b.hidden); // 소설 문체 탭은 소설일 때만
   ok(vt.map(b => b.dataset.sec).join() === 'info,style,world,chars,balloons' && vt.every(b => b.dataset.tip && b.textContent.trim()) && $('#set-vtabs').getAttribute('aria-orientation') === 'vertical', '세로 탭: 기본·그림체·세계관·캐릭터·말풍선 (말풍선 글)');
   ok(vt[0].classList.contains('on') && $('#set-sec-info').classList.contains('on') && !$('#set-sec-style').classList.contains('on') && w.getComputedStyle($('#set-sec-style')).display === 'none', '처음엔 [기본]만 보임');
   vt[0].focus(); vt[0].dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));

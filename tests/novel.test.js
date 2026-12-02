@@ -56,6 +56,11 @@ setTimeout(async () => {
   ok(run(`(() => { const s = parseSetting(serializeSetting()).setting; return s.medium === 'novel' && s.prose.pov === '1인칭 (민수)' && s.prose.length === '5000자' && s.source === '나도 웹툰 작가'; })()`), '작품설정 왕복 (문체·원작)');
   ok(run(`parseSetting('---\\nformat: ndc-setting\\nmedium: novel\\n---\\n## Prose\\n- POV: first person\\n- Tense: past').setting.prose.tense`) === 'past', '영어 ## Prose 읽기');
   run(`render()`);
+  ok(!$('#s-prose-block').hidden && w.document.querySelectorAll('#s-prose input').length === 4 && !$('#set-vt-prose').hidden && $('#set-vt-prose').textContent.includes('문체') && $('#set-vt-prose').dataset.tip.startsWith('문체\n'), '작품설정 세로 탭 "문체" (칸 4개, 말풍선)');
+  ok([...w.document.querySelectorAll('#set-vtabs button')].map(b => b.dataset.sec).join(',').startsWith('info,style,prose,'), '문체 탭은 그림체 뒤');
+  run(`window.__d = doc; doc = newDoc(); setting.medium = 'webtoon'; renderSetting();`);
+  ok($('#s-prose-block').hidden && $('#set-vt-prose').hidden, '소설이 아니면 문체 탭 숨김');
+  run(`doc = window.__d; setting.medium = 'novel'; render();`);
   ok(/목표 5,000자의 \d+%/.test($('#nv-count').textContent), '목표 분량 %: ' + $('#nv-count').textContent);
   ok(run(`JSON.stringify(novelCount('가 나\\n다'))`) === JSON.stringify({ all: 4, bare: 3, sheets: 1 }), '글자 수 (공백 포함·제외·원고지)');
 

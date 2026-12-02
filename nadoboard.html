@@ -548,7 +548,7 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 .ep-when input{flex:1;min-width:0}
 .dd-app{display:contents}
 /* 소설 (매체 novel): 장면 카드·읽기 화면. 웹툰 메뉴 항목은 숨기고 소설 항목만 */
-body:not(.novel) .nv-only,body.novel .wt-only,body:not(.novel-work):not(.novel) .nv-work-only{display:none!important}
+body:not(.novel) .nv-only,body.novel .wt-only{display:none!important}
 body.novel #m-edit .dd>:is(button,hr):not(.nv-only){display:none}
 body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
 .novel-body{max-width:820px;margin:0 auto;padding:8px 4px 40px}
@@ -1510,6 +1510,7 @@ body.narrow header.bar .dd hr{display:none}
         <h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
       </div>
       <div class="set-block" data-sec="style" data-sec-ic="🎨"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
+      <div class="set-block" id="s-prose-block" data-sec="prose" data-sec-ic="✍️" hidden><h3 data-i18n="set.prose"></h3><p class="desc" data-i18n="set.prose.desc"></p><div id="s-prose" class="nv-prose"></div></div>
       <div class="set-block" data-sec="world" data-sec-ic="🌏"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
       <div class="set-block chars-block" data-sec="chars" data-sec-ic="🧍"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
       <div class="set-block" id="s-balloon-block" data-sec="balloons" data-sec-ic="💬"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
@@ -3762,6 +3763,7 @@ function renderSetting() {
       field('textarea', 'box-ta', 'char.memo.ph', 'memo'), formsBox(ch)));
   });
   renderWhenList();
+  renderNovelSetting(); // 소설: 문체 세로 탭
 }
 
 /* ================= 캐릭터 시트 ================= */
@@ -8749,6 +8751,8 @@ function novelPreview() {
 // 작품설정 탭의 '문체' (소설일 때만 보임)
 function renderNovelSetting() {
   const box = $('#s-prose'); if (!box) return;
+  const blk = $('#s-prose-block'), hide = !(isNovel() || novelMode());
+  if (blk && blk.hidden !== hide) { blk.hidden = hide; renderSetVtabs?.(); }
   const p = setting.prose || {};
   box.replaceChildren(...PROSE_KEYS.map(k => {
     const inp = el('input', { class: 'txt', placeholder: t('ph.prose.' + k), 'data-tip': t('tip.prose.' + k) }); inp.value = p[k] || '';
@@ -8909,6 +8913,7 @@ function novelI18n() {
       'nv.cnt': '{n}자', 'tip.nv.up': '위로\n이 장면을 한 칸 위로 옮겨요.', 'tip.nv.down': '아래로\n이 장면을 한 칸 아래로 옮겨요.', 'tip.nv.del': '장면 지우기\n이 장면 카드를 지워요. 쓴 글이 있으면 먼저 물어요.',
       'nv.total': '이 화: 공백 포함 {all}자 · 공백 제외 {bare}자 · 원고지 약 {sheets}매', 'nv.goal': '목표 {goal}자의 {p}%',
       'nv.confirm.del': '장면 {n}을 지울까요? 쓴 글도 함께 지워져요.', 'nv.prev.empty': '(아직 본문이 없어요)',
+      'set.sec.prose': '문체', 'tip.sec.prose': '문체\n소설의 시점·시제·말투·한 회 분량이에요. 매체가 소설일 때만 보여요. AI가 장면을 쓸 때 따라요.',
       'set.prose': '문체', 'set.prose.desc': '소설의 시점·시제·말투·한 회 분량이에요. AI가 장면을 쓰거나 이어 쓸 때 이 문체를 따라요.',
       'ph.prose.pov': '예: 1인칭 (민수)', 'ph.prose.tense': '예: 과거형', 'ph.prose.tone': '예: 짧은 문장, 담담하게', 'ph.prose.length': '예: 5000자',
       'tip.prose.pov': '시점\n누구의 눈으로 이야기하나요? 예: 1인칭 (민수), 3인칭 전지적', 'tip.prose.tense': '시제\n예: 과거형, 현재형',
@@ -8937,6 +8942,7 @@ function novelI18n() {
       'nv.cnt': '{n} chars', 'tip.nv.up': 'Up\nMoves this scene up one place.', 'tip.nv.down': 'Down\nMoves this scene down one place.', 'tip.nv.del': 'Delete scene\nDeletes this scene card. Asks first if it has text.',
       'nv.total': 'This episode: {all} chars with spaces · {bare} without · about {sheets} manuscript pages', 'nv.goal': '{p}% of the {goal}-char goal',
       'nv.confirm.del': 'Delete scene {n}? Its text will be deleted too.', 'nv.prev.empty': '(No text yet)',
+      'set.sec.prose': 'Prose', 'tip.sec.prose': 'Prose\nPoint of view, tense, tone and episode length of the novel. Shown only when the medium is Novel. The AI follows it when writing scenes.',
       'set.prose': 'Prose', 'set.prose.desc': 'Point of view, tense, tone and episode length of the novel. The AI follows this when it writes or continues a scene.',
       'ph.prose.pov': 'e.g. First person (Minsu)', 'ph.prose.tense': 'e.g. Past tense', 'ph.prose.tone': 'e.g. Short sentences, calm', 'ph.prose.length': 'e.g. 5000 chars',
       'tip.prose.pov': 'Point of view\nWhose eyes tell the story? e.g. First person (Minsu), third person omniscient', 'tip.prose.tense': 'Tense\ne.g. Past tense, present tense',

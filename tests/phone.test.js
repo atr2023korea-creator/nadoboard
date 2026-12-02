@@ -221,5 +221,20 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   dom.window.close();
   // 시험용 ?api=same: localhost 에서만 그 주소를 서버로 (다른 곳에서는 무시 — 링크로 로그인을 딴 서버에 보내지 못하게)
   const apiAt = async url => { const d2 = new JSDOM(html, { runScripts: 'dangerously', url, beforeParse(x) { x.fetch = async () => ({ ok: false, status: 401, headers: { get: () => 'application/json' }, json: async () => ({ error: 'no_auth' }) }); } }); await wait(80); const a = d2.window.eval('apiOf()'); d2.window.close(); return a; };
+  // 시험 모드 구글 로그인(phone/serve.js 의 /dev-login): 돌아온 #login=열쇠 로 토큰을 한 번 받아 로그인, #loginerr 는 가운데 창
+  const asked = [];
+  const d3 = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost:8080/#login=k1', beforeParse(x) {
+    x.localStorage.setItem('nadomemo', JSON.stringify({ api: 'http://localhost:8080' }));
+    x.TextEncoder = TextEncoder; x.TextDecoder = TextDecoder;
+    x.fetch = async u => { asked.push(String(u)); const j = String(u).includes('/dev-login/take?key=k1') ? { token: 'tk-dev', user: { email: 'me@example.com' } } : { used: 0, quota: 1, works: [] };
+      return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => j }; };
+  } });
+  await wait(200);
+  ok(d3.window.eval('devLoginMode()') && d3.window.eval('prefs.token') === 'tk-dev' && asked[0] === '/dev-login/take?key=k1' && d3.window.location.hash === '' && !d3.window.document.querySelector('#v-works').hidden, '시험 모드 로그인: #login=열쇠 → 토큰 받아 작품 목록으로 (주소의 열쇠는 지움)');
+  d3.window.close();
+  const d4 = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost:8080/#loginerr=bad_google', beforeParse(x) { x.localStorage.setItem('nadomemo', JSON.stringify({ api: 'http://localhost:8080', lang: 'ko' })); x.fetch = async () => ({ ok: false, status: 404, headers: { get: () => 'application/json' }, json: async () => ({}) }); } });
+  await wait(150);
+  ok(!d4.window.document.querySelector('#dlg-back').hidden && d4.window.document.querySelector('#dlg').textContent.includes('로그인하지 못했어요') && !d4.window.document.querySelector('#v-login').hidden, '시험 모드 로그인 실패는 가운데 창');
+  d4.window.close();
   ok(await apiAt('http://localhost:8080/?api=same') === 'http://localhost:8080' && await apiAt('https://evil.example/?api=same') === 'https://nado-api.atr2023korea.workers.dev', '?api=same 은 localhost 에서만 (다른 주소는 기본 서버)');
 })().catch(e => { console.log('FAIL 실행 오류: ' + (e && e.stack || e)); process.exitCode = 1; });

@@ -32,11 +32,56 @@ async function seedLocal() {
   return 'http://localhost:8787';
 }
 
+// 구글 로그인 (시험용): 웹용 구글 키는 localhost 주소를 허락하지 않아(2026-12-02 확인: 버튼 403) 폰의 설치형 앱에서 로그인 창이 about:blank 로 멈춘다.
+// 그래서 데스크톱판과 같은 방식을 쓴다 — 데스크톱용 구글 키 + 127.0.0.1 루프백 + PKCE. code 를 토큰으로 바꾸는 일은 나도 서버가 한다(비밀값은 서버에만).
+//   폰 앱 → /dev-login → 구글 → http://127.0.0.1:PORT/dev-login/cb → 나도 서버 POST /v1/auth/google → http://localhost:PORT/#login=<한 번 쓰는 열쇠> → 앱이 /dev-login/take 로 받음
+const crypto = require('crypto');
+const DESKTOP_ID = process.env.NADO_GOOGLE_DESKTOP_ID || require(path.join(ROOT, 'desktop/lib/google.js')).NADO_GOOGLE_DESKTOP_ID;
+const pending = new Map(), done = new Map();
+const b64u = b => b.toString('base64url');
+const sweep = () => { const t = Date.now(); for (const m of [pending, done]) for (const [k, v] of m) if (t - v.at > 5 * 60000) m.delete(k); };
+function devLogin(q, s, target) {
+  sweep();
+  const u = new URL(q.url, 'http://127.0.0.1'), back = `http://localhost:${PORT}/`;
+  const go = to => { s.writeHead(302, { location: to, 'cache-control': 'no-store' }); s.end(); };
+  if (u.pathname === '/dev-login') {
+    const verifier = b64u(crypto.randomBytes(48)), state = b64u(crypto.randomBytes(16));
+    pending.set(state, { verifier, device: String(u.searchParams.get('device') || '휴대폰').slice(0, 40), at: Date.now() });
+    const redirectUri = `http://127.0.0.1:${PORT}/dev-login/cb`;
+    return go('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: DESKTOP_ID, redirect_uri: redirectUri, response_type: 'code', scope: 'openid email',
+      code_challenge: b64u(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state, prompt: 'select_account' }));
+  }
+  if (u.pathname === '/dev-login/cb') {
+    const p = pending.get(u.searchParams.get('state') || ''); pending.delete(u.searchParams.get('state') || '');
+    const code = u.searchParams.get('code');
+    if (!p || !code) return go(back + '#loginerr=' + (u.searchParams.get('error') === 'access_denied' ? 'cancelled' : 'bad_google'));
+    const body = JSON.stringify({ code, verifier: p.verifier, redirectUri: `http://127.0.0.1:${PORT}/dev-login/cb`, device: p.device, scopes: ['cloud'] });
+    const lib = target.protocol === 'https:' ? https : http;
+    const up = lib.request({ protocol: target.protocol, hostname: target.hostname, port: target.port || undefined, path: '/v1/auth/google', method: 'POST', headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } }, r => {
+      let t = ''; r.on('data', d => t += d); r.on('end', () => {
+        let j = {}; try { j = JSON.parse(t); } catch { }
+        if (r.statusCode !== 200 || !j.token) return go(back + '#loginerr=' + encodeURIComponent(j.error || 'http_' + r.statusCode));
+        const key = b64u(crypto.randomBytes(18)); done.set(key, { j, at: Date.now() });
+        go(back + '#login=' + key);
+      });
+    });
+    up.on('error', () => go(back + '#loginerr=network'));
+    return up.end(body);
+  }
+  if (u.pathname === '/dev-login/take') { // 한 번만 받을 수 있다
+    const k = u.searchParams.get('key') || '', v = done.get(k); done.delete(k);
+    s.writeHead(v ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return s.end(JSON.stringify(v ? v.j : { error: 'not_found' }));
+  }
+  s.writeHead(404); s.end();
+}
+
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png' };
 (async () => {
   const DIST = require('./build').build();
   const target = new URL(local ? await seedLocal() : (args.find(a => /^https?:\/\//.test(a)) || REAL));
   http.createServer((q, s) => {
+    if (q.url.startsWith('/dev-login')) return devLogin(q, s, target);
     if (q.url.startsWith('/v1/')) { // 나도 서버로 넘김 (Origin·Referer·쿠키는 빼고)
       const headers = { ...q.headers, host: target.host };
       for (const h of ['origin', 'referer', 'cookie']) delete headers[h];

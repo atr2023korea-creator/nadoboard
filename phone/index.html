@@ -361,7 +361,22 @@ function loadGsi() {
   if (window.google?.accounts?.id) return Promise.resolve();
   return gsiLoad || (gsiLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = res; s.onerror = () => { gsiLoad = null; rej({ code: 'network' }); }; document.head.append(s); }));
 }
+// 시험 모드(phone/serve.js, ?api=same): 웹용 구글 키가 localhost 를 허락하지 않으므로 PC 연결 프로그램의 데스크톱식 로그인으로 (팝업 없이 페이지 이동)
+const devLoginMode = () => prefs.api === location.origin && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
+async function devLoginReturn() {
+  const h = new URLSearchParams(location.hash.slice(1)), key = h.get('login'), err = h.get('loginerr');
+  if (!key && !err) return false;
+  history.replaceState({}, '', location.pathname);
+  try {
+    if (err) throw { code: err };
+    const r = await fetch('/dev-login/take?key=' + encodeURIComponent(key)), j = await r.json();
+    if (!r.ok) throw { code: j.error || 'bad_google' };
+    await afterLogin(j);
+  } catch (e) { show('login'); if (e?.code !== 'cancelled') loginFail(e); }
+  return true;
+}
 async function googleLogin() {
+  if (devLoginMode()) { location.href = '/dev-login?device=' + encodeURIComponent(await deviceName()); return; }
   try {
     await loadGsi();
     const idToken = await new Promise((resolve, reject) => {
@@ -784,6 +799,7 @@ $('#b-set').onclick = async () => {
   S.queue = (await kv.get('q')) || [];
   makeClient(); renderSync();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  if (await devLoginReturn()) return;
   if (prefs.token) { showWorks(); flush(); } else show('login');
 })();
 </script>

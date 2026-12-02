@@ -54,7 +54,7 @@ const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read', 'points']; // points: 나도컷 독자(포인트 충전·환불만)
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pub']; // pub: 나도보드 → 나도컷 게시 // points: 나도컷 독자(포인트 충전·환불만)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
 const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets|pay)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
@@ -66,7 +66,7 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // payProvider: 결제 대행사 어댑터(payments/mock.js·portone.js). 없으면 결제 주소가 꺼진다
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
-function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
+function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, pub = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -563,6 +563,13 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         store.delSession(hit[0]);
         audit(u.email, { kind: 'device_revoke', device: hit[1].device });
         res = json({ ok: true });
+      } else if (pub && /^\/v1\/pub\//.test(url.pathname)) {
+        // 나도컷 게시 (pub/server.js): 공개 목록·화는 로그인 없이, 게시·작가 통계는 로그인. 조회수의 사람 구분은 pub 안에서 그날만 쓰는 해시로
+        let ses; const tryS = () => { if (ses === undefined) { try { ses = session(req); } catch { ses = null; } } return ses; };
+        res = await pub.handle(req, url, { json,
+          auth: () => { const x = tryS(); if (!x) fail('no_auth'); return x.u; },
+          can: need => { const x = tryS(); return !!x && (!x.s.scopes || x.s.scopes.includes(need)); },
+          viewer: () => { const x = req.headers.get('authorization') ? tryS() : null; return x ? 'u:' + x.u.email : 'ip:' + (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || ''); } });
       } else if (cloud && /^\/v1\/cloud(\/|$)/.test(url.pathname)) {
         const { u, s } = session(req);
         res = await cloud.handle(req, url, { user: u, device: { id: s.deviceId || '', name: s.device || '이름 없는 기기' },

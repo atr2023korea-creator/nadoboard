@@ -59,6 +59,7 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(txt(await call('nado_guide', { topic: 'prompt' })).includes('## 순서'), '그림 프롬프트 규칙');
   ok(txt(await call('nado_guide', { topic: 'review' })).includes('## 일관성 검사'), '빈 칸 질문·일관성 검사 안내');
   ok(txt(await call('nado_guide', { topic: 'format' })).includes('## 작품설정.md'), '형식 규칙');
+  ok(txt(await call('nado_guide', { topic: 'novel' })).includes('한 줄 = 한 문단'), '소설 화 쓰기 안내 (topic=novel)');
   const unk = await rpc('foo/bar', {});
   ok(unk.error?.code === -32601, '모르는 요청은 오류로 답함');
   ok(stderr.includes('작품 루트') && !out.trim(), '로그는 stderr 로만');

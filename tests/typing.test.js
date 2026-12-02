@@ -1,0 +1,78 @@
+// 표 칸 쓰기 (2026-12-02 대표님: "장면이나 연출칸에 글자 들여쓰기가 안되고 반응도 엄청 느렸어", "만든 그림이 어디 있는지 알 수 없어",
+// "반복을 줄여야 그림AI도 헷갈리지 않을테니"): 칠 때 미리보기는 그 컷만·한글 조합 중엔 미루기, Tab 들여쓰기, 장면 칸의 만든 그림 카드,
+// 컷 프롬프트 요청은 고정 순서·60~100단어, 다시 만들기에도 캐릭터 시트
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/' });
+const w = dom.window, errors = [];
+w.Element.prototype.scrollIntoView = () => {};
+w.URL.createObjectURL = () => 'blob:x';
+w.confirm = () => true; w.__autoAsk = true;
+w.addEventListener('error', e => errors.push(e.message));
+const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+const wait = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const inp = (ta, composing) => ta.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: !!composing }));
+const keyOn = (x, key, o = {}) => { const e = new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o }); x.dispatchEvent(e); return e; };
+setTimeout(async () => {
+  const run = s => w.eval(s);
+  ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join(' | '));
+  run(`doc = newDoc(); doc.scenes[0].cuts[0].scene = '골목'; addCut(); doc.scenes[0].cuts[1].scene = '옥상'; render(); setPane('prev', true); prevMode = 'ep'; setPrevTab('view');`);
+  await wait();
+  // A. 칠 때 미리보기는 그 컷 하나만 바꾼다 (다른 컷 그림 요소는 그대로)
+  const other = $('#prev-body .wb-cut[data-cut="0,1"]');
+  const ta = $('#rows tr[data-cut="0,0"] td.scene textarea');
+  run('dirty = false'); ta.value = '비 오는 골목'; inp(ta, true); await wait(350);
+  ok(run('doc.scenes[0].cuts[0].scene') === '비 오는 골목' && !run('dirty') && $('#prev-body .wb-cut[data-cut="0,0"]').textContent.includes('골목') && !$('#prev-body .wb-cut[data-cut="0,0"]').textContent.includes('비 오는'), '한글 조합 중: 값만 담고 저장 표시·미리보기는 미룸');
+  ta.dispatchEvent(new w.CompositionEvent('compositionend', { bubbles: true })); await wait(350);
+  ok(run('dirty') && $('#prev-body .wb-cut[data-cut="0,0"]').textContent.includes('비 오는 골목'), '조합이 끝나면 한 번에 반영 (미리보기에 새 글)');
+  ok($('#prev-body .wb-cut[data-cut="0,1"]') === other, '다른 컷 미리보기는 다시 만들지 않음');
+  // B. Tab 들여쓰기 (장면·연출 의도)
+  ta.value = '첫 줄\n둘째 줄'; ta.selectionStart = 0; ta.selectionEnd = ta.value.length;
+  const e1 = keyOn(ta, 'Tab');
+  ok(e1.defaultPrevented && ta.value === '  첫 줄\n  둘째 줄' && run('doc.scenes[0].cuts[0].scene') === '  첫 줄\n  둘째 줄', 'Tab: 고른 줄 모두 들여쓰기 (칸 값에도)');
+  ta.selectionStart = 0; ta.selectionEnd = ta.value.length; keyOn(ta, 'Tab', { shiftKey: true });
+  ok(ta.value === '첫 줄\n둘째 줄', 'Shift+Tab: 내어쓰기');
+  ta.selectionStart = ta.selectionEnd = 1; keyOn(ta, 'Tab');
+  ok(ta.value === '첫   줄\n둘째 줄' && ta.selectionStart === 3, '고른 것 없으면 커서 자리에 공백 두 칸');
+  keyOn(ta, 'Escape'); const e2 = keyOn(ta, 'Tab');
+  ok(!e2.defaultPrevented, 'Esc 다음 Tab 은 다음 칸으로 (키보드로 칸을 빠져나갈 수 있음)');
+  const it = $('#rows tr[data-cut="0,0"] td.intent textarea'), dl = $('#rows tr[data-cut="0,0"] td.dialogue textarea');
+  ok(keyOn(it, 'Tab').defaultPrevented && !keyOn(dl, 'Tab').defaultPrevented, '연출 의도 칸도 들여쓰기, 대사 칸은 그대로');
+  ok(run(`t('tip.th.scene')`).includes('Tab은 들여쓰기') && run(`t('tip.th.intent')`).includes('Esc를 누른 다음 Tab'), '말풍선에 Tab 안내');
+  run(`doc.scenes[0].cuts[0].scene = '  들여쓴 줄'`);
+  ok(run(`parseNdc(serialize()).scenes[0].cuts[0].scene`) === '  들여쓴 줄', '파일에 앞 공백이 남음');
+  // C. 만든 그림 카드
+  ok($('#rows tr[data-cut="0,0"] .res-cards').hidden, '만든 그림이 없으면 카드 없음');
+  run(`const c = doc.scenes[0].cuts[0]; c.results = [1,2,3,4,5,6].map(i => ({ img: imgFromBlob(new Blob(['p' + i], { type: 'image/png' })), role: i === 2 ? '채택' : '', note: '' })); render();`);
+  const cards = $$('#rows tr[data-cut="0,0"] td.scene .res-card');
+  ok(cards.length === 4 && cards[0].classList.contains('pick') && cards.every(c => c.dataset.tip?.startsWith('만든 그림 (6장)\n') && c.tabIndex === 0), '장면 칸에 작은 카드 4장 (채택 먼저, 말풍선, 키보드)');
+  const more = $('#rows tr[data-cut="0,0"] .res-more');
+  ok(more && more.textContent === '+2' && more.dataset.tip, '더 있으면 [+2] (말풍선)');
+  cards[1].querySelector('img').click(); await wait();
+  ok(run('prevFocus') && run('prevFocus.items.length') === 4 && run('prevFocus.items[1].ref.kind') === 'cut' && !$('#prev-body .prev-big') === false, '카드를 누르면 오른쪽 창에 크게 (다시 만들기·속성이 그 그림으로)');
+  keyOn(cards[0], 'Enter'); await wait();
+  ok(run('prevFocus.i') === 0, 'Enter 로도 크게 보기');
+  more.click(); await wait();
+  ok(run('doc.scenes[0].cuts[0].open') === true, '[+2] → 프롬프트·결과 줄 펼침');
+  ok(html.includes('@media (pointer:coarse){.res-card{width:44px;height:44px}'), '터치 화면에서는 44px');
+  // D. 프롬프트 요청: 고정 순서·60~100단어·반복 없이
+  const pr = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
+  ok(pr.includes('60~100단어') && pr.includes('순서 고정: 숏 크기·앵글 → 인물마다 고정 외모') && pr.includes('no text, no watermark') && pr.includes('같은 말을 두 번 쓰지 않는다') && !pr.includes('장면이 본체'), '컷 프롬프트 요청: 고정 순서·60~100단어·반복 없이');
+  // 다시 만들기에도 캐릭터 시트
+  run(`setting.characters = [Object.assign(newChar('민수'), { look: '단발', sheets: [{ img: imgFromBlob(new Blob(['s'], { type: 'image/png' })), path: 'assets/s.png', role: '', note: '' }] })];
+       doc.scenes[0].cuts[1].scene = '민수가 웃는다'; doc.scenes[0].cuts[1].prompt = 'a smiling girl'; doc.scenes[0].cuts[1].results = [{ img: imgFromBlob(new Blob(['r'], { type: 'image/png' })), role: '', note: '' }];
+       nado.token = 'tok'; nado.credits = 50; shrink = async b => b; blobB64 = async () => 'eA=='; imgBlob = async () => new Blob(['r'], { type: 'image/png' }); keepNewImgs = async () => {};
+       window.__sent = []; nadoImage = async (p, refs) => { window.__sent.push({ p, refs }); return imgFromBlob(new Blob(['n'], { type: 'image/png' })); };`);
+  const R = `{ kind: 'cut', cut: doc.scenes[0].cuts[1], si: 0, ci: 1, arr: doc.scenes[0].cuts[1].results, j: 0 }`;
+  await run(`regenImage(${R}, false)`); await wait();
+  const s1 = w.__sent[0];
+  ok(s1 && s1.refs.length === 1 && s1.p.startsWith('a smiling girl') && s1.p.includes('character sheets'), '다시 만들기: 캐릭터 시트를 참고 그림으로 + 안내 한 줄');
+  run(`fbText.set(doc.scenes[0].cuts[1], '눈을 크게')`);
+  await run(`regenImage(${R}, true)`); await wait();
+  const s2 = w.__sent[1];
+  ok(s2 && s2.refs.length === 2 && s2.p.includes('Revise the first attached reference image: 눈을 크게') && s2.p.includes('The other attached image(s) are character sheets'), '고쳐서 다시: 고칠 그림이 첫 장, 그다음 시트');
+  ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
+  w.close();
+}, 400);

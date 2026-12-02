@@ -85,7 +85,20 @@
     return ok.filter(p => !MASTER_BACKUP.test(p) || set.has(p));
   }
 
-  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { }, masterBackups = MASTER_BACKUPS_KEEP, allowMassDelete = false } = {}) {
+  // 빈 콘티 위험: 이 폴더의 글(.ndc·.md)이 클라우드의 글보다 훨씬 적은데 올리려 할 때 (새로 만든 빈 콘티를 내용 있는 클라우드 작품에 동기화)
+  // local/cloud: { 경로: 바이트 수 }. 결과 { risky, localText, cloudText, localCount, cloudCount }
+  const TEXT_FILE = /\.(ndc|md|txt)$/i;
+  function emptyRisk(local, cloud) {
+    const real = o => Object.entries(o).filter(([p]) => safePath(p) && !p.startsWith('.nado-backup/') && !/ \(충돌 /.test(p));
+    const L = real(local), C = real(cloud), text = a => a.filter(([p]) => TEXT_FILE.test(p)).reduce((n, [, b]) => n + (b || 0), 0);
+    const info = { localText: text(L), cloudText: text(C), localCount: L.length, cloudCount: C.length };
+    info.risky = (info.cloudText >= 1500 && info.localText * 2 < info.cloudText) || (info.cloudCount >= 4 && info.localCount * 2 < info.cloudCount);
+    return info;
+  }
+
+  // mode: 'sync'(동기화: 올리고 받기) · 'up'(올리기: 클라우드를 이 폴더 모습 그대로, 지난 판에 남음) · 'down'(내려받기: 이 폴더를 클라우드 모습으로, 이 폴더에만 있는 파일은 그대로)
+  // guard(info): 올리기 전에 빈 콘티 위험(emptyRisk)이 있으면 불림. false 면 'cancelled' 로 멈춤 (아무것도 바뀌지 않음)
+  async function syncWork(client, workId, folder, { lazy = () => false, onProgress = () => { }, masterBackups = MASTER_BACKUPS_KEEP, allowMassDelete = false, mode = 'sync', guard = null } = {}) {
     const st = (await folder.loadState()) || { work: workId, rev: 0, files: {}, remote: {} };
     if (st.work && st.work !== workId) throw new CloudError('other_work', '이 폴더는 다른 클라우드 작품과 이어져 있습니다.');
     st.remote = st.remote || {};
@@ -99,19 +112,32 @@
     // 맞춘 기록의 파일이 이 폴더에 하나도 없으면 이 폴더의 기록이 아니다 → 기록을 버리고 처음 받기로
     const tracked = Object.keys(st.files).filter(p => !st.remote[p] && !MASTER_BACKUP.test(p));
     if (tracked.length && !tracked.some(p => p in local)) { st.rev = 0; st.files = {}; st.remote = {}; }
+    // 올리기·내려받기는 지금 클라우드 모습을 기준으로 (지난 기록과 상관없이)
+    let full = null;
+    if (mode === 'up' || mode === 'down') {
+      full = await client.manifest(workId);
+      if (mode === 'up') { st.rev = full.rev; st.files = Object.fromEntries(Object.entries(full.files || {}).map(([p, f]) => [p, f.h])); st.remote = {}; }
+    }
     // ① 내가 바꾼 것
     const changes = [];
-    for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
+    if (mode !== 'down') for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
       let m = 0; if (folder.mtime) { try { m = Math.floor(+(await folder.mtime(p)) || 0); } catch { } }
       changes.push(m > 0 ? { path: p, h, m } : { path: p, h });
     }
-    for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p]) changes.push({ path: p, h: null });
+    if (mode !== 'down') for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p] && !(mode === 'up' && MASTER_BACKUP.test(p))) changes.push({ path: p, h: null });
     // 안전장치 2: 한 번에 많이(5개 이상, 맞춘 파일의 절반 넘게) 지우려 하면 멈추고 묻게 (allowMassDelete: 사용자가 확인했을 때만)
     const dels = changes.filter(c => !c.h).length;
     if (dels >= 5 && dels * 2 > Object.keys(st.files).length && !allowMassDelete)
       throw new CloudError('mass_delete', `클라우드에서 파일 ${dels}개를 한 번에 지우려고 해서 멈췄어요. 이 폴더에서 정말 지운 것이 아니라면 그대로 두세요. 클라우드의 파일은 그대로예요.`);
+    // 안전장치 3: 빈 콘티로 내용 있는 클라우드를 덮으려 하면 묻기
+    if (guard && changes.some(c => c.h)) {
+      const cm = full || await client.manifest(workId);
+      const info = emptyRisk(Object.fromEntries(Object.entries(bytesOf).map(([p, b]) => [p, b.length])), Object.fromEntries(Object.entries(cm.files || {}).map(([p, f]) => [p, f.n || 0])));
+      if (info.risky && !(await guard({ ...info, mode }))) throw new CloudError('cancelled', '사용자가 멈췄어요. 아무것도 바뀌지 않았어요.');
+    }
     let files, rev, conflicts = [], pushed = 0;
-    if (changes.length) {
+    if (mode === 'down') ({ files, rev } = full);
+    else if (changes.length) {
       const want = [...new Set(changes.filter(c => c.h).map(c => c.h))];
       const { missing } = want.length ? await client.missing(want) : { missing: [] };
       for (const h of missing) {
@@ -134,14 +160,14 @@
       if (!(p in local) && lazy(p)) { remote[p] = true; continue; }
       onProgress({ step: 'down', path: p });
       const b = await client.file(workId, f.h);
-      if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 맞춰 주세요.');
+      if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 동기화해 주세요.');
       if (p in local && folder.backup && !MASTER_BACKUP.test(p)) await folder.backup(p); // 백업 파일은 바뀌지 않으므로 다시 백업하지 않음
       await folder.write(p, b); pulled++; pulledPaths.push(p);
     }
     // 지난번에 맞춘 파일이 서버에서 사라졌으면 지운다 (백업 후). 마스터 백업은 클라우드에서 빠져도 기기에는 남긴다 (솎아 내기는 마스터 엔진 몫)
     // 지우지 못했거나(어댑터가 못 지움) 일부러 남긴 파일은 "맞춘 모습"에 넣어 둔다 → 다음 맞추기 때 새 파일로 다시 올라가 되살아나지 않게
     const kept = {}, gone = [];
-    for (const p of Object.keys(local)) if (!(p in files) && p in st.files) {
+    if (mode !== 'down') for (const p of Object.keys(local)) if (!(p in files) && p in st.files) {
       if (MASTER_BACKUP.test(p)) { kept[p] = local[p]; continue; }
       try { if (folder.backup) await folder.backup(p); await folder.remove(p); gone.push(p); }
       catch { kept[p] = local[p]; }
@@ -183,5 +209,5 @@
     };
   }
 
-  return { createClient, syncWork, fetchFile, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
+  return { createClient, syncWork, emptyRisk, fetchFile, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
 });

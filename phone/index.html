@@ -42,7 +42,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 @media (max-width:719px){#tree{width:100%;max-width:none;border-right:0}#pane{display:none}body.show-pane #tree{display:none}body.show-pane #pane{display:flex}}
 .node{display:flex;align-items:center;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;padding:8px;min-height:44px;gap:6px}
 .node.sel{background:var(--chip);font-weight:600}
-.node .tw{width:18px;flex:none;color:var(--sub)}
+.node .tw{width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--sub);margin:-6px 0 -6px -6px}
 .node .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .node .ct{color:var(--acc);font-size:14px;flex:none}
 .kids{margin-left:14px}
@@ -180,7 +180,7 @@ const I18N = {
     'tip.getCode': '코드 받기 (개발자용)\n시험 서버에서 이메일 확인 코드를 받아요.', 'tip.verify': '로그인 (개발자용)\n받은 6자리 코드로 로그인해요.',
     'tip.reload': '새로 고침\n클라우드의 작품 목록을 다시 받아요.', 'tip.open': '메모 쓰기\n이 작품의 목차를 열고 화·씬·컷에 메모를 남겨요.',
     'tip.assets': '그림 폴더\n이 작품 assets 폴더의 그림을 보고, 받고, 올려요.', 'tip.toTree': '목차로\n목차 나무로 돌아가요.',
-    'tip.node': '목차\n누르면 이 부분(작품 전체·부·화·씬·컷)의 메모장이 열려요. ▸를 누르면 펼쳐요. 📝는 아직 적용 안 된 메모 수예요.',
+    'tip.node': '목차\n누르면 이 부분(작품 전체·부·화·씬·컷)의 메모장이 열려요. ▸를 누르면 펼쳐요. 폰에서는 닫힌 줄을 처음 누르면 펼치고, 다시 누르면 메모장이 열려요. 📝는 아직 적용 안 된 메모 수예요.',
     'tip.mic': '말로 쓰기\n누르고 말하면 글로 적혀요. "마침표", "줄 바꿈"이라고 말하면 기호가 들어가요. 다시 누르면 멈춰요.',
     'tip.photo': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 그림은 작품의 assets 폴더에 올라가요.',
     'tip.new': '새 메모\n같은 곳에 메모를 하나 더 써요.', 'tip.save': '저장\n메모를 저장하고 나도 클라우드에 올려요. 인터넷이 없으면 나중에 올려요.',
@@ -225,7 +225,7 @@ const I18N = {
     'tip.getCode': 'Get code (developers)\nGet an email code from the test server.', 'tip.verify': 'Sign in (developers)\nSign in with the 6-digit code.',
     'tip.reload': 'Refresh\nReload the list of works from the cloud.', 'tip.open': 'Write memos\nOpen the outline and leave memos on episodes, scenes and cuts.',
     'tip.assets': 'Image folder\nView, download and upload images in this work’s assets folder.', 'tip.toTree': 'Outline\nGo back to the outline tree.',
-    'tip.node': 'Outline\nTap to open the memo for this item (whole work, part, episode, scene or cut). Tap ▸ to expand. 📝 is the number of memos not applied yet.',
+    'tip.node': 'Outline\nTap to open the memo for this item (whole work, part, episode, scene or cut). Tap ▸ to expand. On a phone, the first tap on a closed item expands it and the next tap opens the memo. 📝 is the number of memos not applied yet.',
     'tip.mic': 'Speak\nTap and talk to type. Say "period" or "new line" for symbols. Tap again to stop.',
     'tip.photo': 'Attach photo\nTake or pick a photo for this memo. It is uploaded to the work’s assets folder.',
     'tip.new': 'New memo\nWrite another memo for the same place.', 'tip.save': 'Save\nSave the memo and upload it to Nado Cloud. Offline, it uploads later.',
@@ -494,7 +494,7 @@ function nodeBtn(label, node, depth, expandable, onExpand) {
   const kids = el('div', { class: 'kids', hidden: true });
   b.onclick = async e => {
     const onTw = e.target === tw;
-    if (expandable && (onTw || kids.hidden)) { const open = kids.hidden; kids.hidden = !open; tw.textContent = open ? '▾' : '▸'; b.setAttribute('aria-expanded', String(open)); if (open && !kids.childElementCount) await onExpand(kids); if (onTw) return; }
+    if (expandable && (onTw || kids.hidden)) { const open = kids.hidden; kids.hidden = !open; tw.textContent = open ? '▾' : '▸'; b.setAttribute('aria-expanded', String(open)); if (open && !kids.childElementCount) await onExpand(kids); if (onTw || (open && innerWidth < 720)) return; } // 폰(좁은 화면): 처음 누르면 펼치기만, 다시 누르면 메모장
     select(b);
   };
   return { b, kids };

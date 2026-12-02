@@ -519,6 +519,17 @@ dialog.in-tab .dlg-x{display:none}
 .med-tabs button{display:inline-flex;align-items:center;gap:5px}
 .med-tabs button::before{content:'';width:15px;height:15px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .med-tabs button.on{background:var(--paper);box-shadow:0 1px 3px var(--shadow);color:var(--accent)}
+.med-tabs button.cur:not(.on){color:var(--ink)}
+.dir-work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px;margin:8px 0}
+.dir-work-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+.dir-work-ta{min-height:70px}
+.dir-work-wrap{overflow-x:auto}
+.dir-work-tbl{border-collapse:collapse;width:100%;font-size:13px}
+.dir-work-tbl th,.dir-work-tbl td{border-bottom:1px solid var(--soft);padding:6px 8px;text-align:left;vertical-align:top}
+.dir-work-tbl tbody tr{cursor:pointer}
+.dir-work-tbl tbody tr:hover{background:var(--on-bg)}
+.dir-work-tbl tbody tr.on{background:var(--on-bg);box-shadow:inset 3px 0 0 var(--accent)}
+@media (pointer:coarse){.dir-work-tbl td{padding:12px 8px}}
 .med-seed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px;font-size:13px}
 .med-seed[hidden]{display:none}
 @media (pointer:coarse){.med-tabs button,.med-seed button{min-height:44px}}
@@ -1764,7 +1775,7 @@ body.narrow header.bar .dd hr{display:none}
       <button id="med-video" role="tab" type="button" data-med="video" data-ic="🎬" data-i18n="med.video" data-tip-key="tip.med.video"></button>
     </div>
     <div class="tabs" role="tablist">
-      <button id="tab-conti" role="tab" data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
+      <button id="tab-conti" role="tab" hidden data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
       <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-syn" role="tab" data-tab="syn" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
       <button id="tab-chars" role="tab" data-tab="chars" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
@@ -2434,6 +2445,12 @@ const I18N = {
     'home.start': '새로 시작', 'home.webtoon': '웹툰', 'home.webtoon.d': '씬·컷 콘티 표로 대본을 쓰고 AI로 그림까지', 'home.novel': '소설', 'home.novel.d': '화마다 통 글로 쓰고 AI로 이어 쓰기', 'home.video': '영상', 'home.video.d': '컷 = 샷, 길이·카메라를 정하는 샷 표',
     'tip.home.webtoon': '웹툰으로 시작\n가운데 [웹툰] 판으로 편집 화면을 열어요.', 'tip.home.novel': '소설로 시작\n가운데 [소설] 판으로 편집 화면을 열어요.', 'tip.home.video': '영상으로 시작\n가운데 [영상] 판으로 편집 화면을 열어요.',
     'home.work': '작품', 'home.close': '편집 화면으로', 'tip.home.close': '편집 화면으로 (Esc)\n홈 화면을 닫고 지금 작품으로 돌아가요.',
+    'dir.epH': '화별 연출', 'dir.w.desc': '모든 화가 함께 지킬 분위기·연출 방향과, 화마다 정한 연출을 한눈에 봐요. 화를 누르면 아래에서 그 화를 고쳐요.',
+    'dir.w.mood': '작품 분위기', 'dir.w.mood.ph': '예: 축축하고 어두운 밤, 가끔 따뜻한 빛', 'tip.dir.w.mood': '작품 분위기\n모든 화가 함께 지킬 분위기예요. AI가 대본·그림을 만들 때 참고해요(작품 설정 파일의 스타일에 저장).',
+    'dir.w.dir': '작품 연출 방향', 'dir.w.dir.ph': '예: 세로로 긴 칸으로 도망치는 느낌, 얼굴보다 발·손으로 감정 전하기', 'tip.dir.w.dir': '작품 연출 방향\n모든 화가 함께 지킬 연출 원칙이에요. 화별 연출보다 먼저 지켜요.',
+    'dir.w.all': '모든 화 한눈에', 'dir.w.ep': '화', 'dir.w.sum': '요약·줄거리', 'dir.w.dev': '연출 장치', 'dir.w.cuts': '컷 수', 'dir.w.hook': '끝 훅',
+    'tip.dir.w.ep': '화\n목차 차례의 화 번호와 제목이에요.', 'tip.dir.w.sum': '요약·줄거리\n그 화의 요약(없으면 줄거리 첫 줄)이에요.', 'tip.dir.w.dev': '연출 장치\n그 화에서 꼭 쓸 연출 장치예요.', 'tip.dir.w.cuts': '컷 수\n그 화의 목표 컷 수예요.', 'tip.dir.w.hook': '끝 훅\n그 화를 끝낼 장면(다음 화로 이끄는 것)이에요.',
+    'tip.dir.w.row': '{ep}\n누르면 아래 화별 연출에서 이 화를 고쳐요.',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -2677,9 +2694,9 @@ const I18N = {
     'prop.cut': '#{id} 컷', 'prop.char': '「{name}」 캐릭터', 'prop.pose': '포즈·구성 (누르면 피드백에 더해요)', 'prop.fb': 'AI에 줄 피드백', 'prop.fb.ph': '예: 눈을 더 크게, 펜은 오른쪽 귀에, 배경은 밤으로', 'tip.prop.fb': 'AI에 줄 피드백\n[고쳐서 다시]를 누르면 이 글을 그림 프롬프트에 더해요. 파일에는 저장하지 않아요.',
     'pose.full': '전신 정면', 'pose.side': '옆모습', 'pose.back': '뒷모습', 'pose.faces': '표정 모음', 'pose.smile': '웃는 얼굴', 'tip.pose': '{w}\n피드백 칸에 "{w}"를 더해요.',
     'ai.err.maintenance': '지금은 잠시 AI를 쓸 수 없어요 (나도 AI 서버 점검 중). 크레딧은 빠지지 않았어요. 잠시 뒤 다시 해 주세요.',
-    'tab.dir': '연출 설정', 'tip.tab.dir': '연출 설정 (Alt+2)\n화마다 대충의 줄거리와 연출(연출 장치·끝 훅·장면 흐름·컷 수)을 정하고, Claude와 다듬은 뒤 이 화 대본을 만들어요. 목차에서 아직 대본이 없는 화를 누르면 열려요.',
+    'tab.dir': '작품 연출', 'tip.tab.dir': '작품 연출 (Alt+2)\n작품 전체의 분위기·연출 방향과 모든 화의 연출을 한눈에 봐요. 화를 누르면 그 화의 줄거리·연출 장치·끝 훅·컷 수를 고치고 Claude와 다듬은 뒤 대본을 만들어요.',
     'tip.tree.fold': '접기 (←)\n이 화의 씬들을 접어요.', 'tip.tree.unfold': '펼치기 (→)\n이 화의 씬들을 펼쳐요.', 'tip.tree.foldPart': '접기 (←)\n이 부의 화들을 접어요.', 'tip.tree.unfoldPart': '펼치기 (→)\n이 부의 화들을 펼쳐요.', 'tip.tree.foldScene': '접기 (←)\n이 씬의 컷들을 접어요.', 'tip.tree.unfoldScene': '펼치기 (→)\n이 씬의 컷들을 펼쳐요.', 'ep.dir': '연출 설정 열기', 'tip.ep.dir': '연출 설정 열기\n이 화의 줄거리와 연출 설정을 [연출 설정] 탭에서 봐요.',
-    'dir.h': '🎬 연출 설정', 'dir.ep': '화 고르기', 'tip.dir.ep': '화 고르기\n연출을 정할 화를 골라요. 아직 대본이 없는 화에는 (대본 없음)이 붙어요.', 'dir.noScript': '(대본 없음)', 'dir.isCur': '지금 콘티 표에 열린 화예요',
+    'dir.h': '작품 연출', 'dir.ep': '화 고르기', 'tip.dir.ep': '화 고르기\n연출을 정할 화를 골라요. 아직 대본이 없는 화에는 (대본 없음)이 붙어요.', 'dir.noScript': '(대본 없음)', 'dir.isCur': '지금 콘티 표에 열린 화예요',
     'dir.noOutline': '아직 목차가 없어요. 시놉시스 탭에서 목차를 만들면 화마다 줄거리와 연출을 정할 수 있어요.', 'dir.toSyn': '시놉시스에서 목차 만들기',
     'dir.sum': '대충의 줄거리', 'dir.title': '화 제목', 'dir.title.ph': '예: 옥상의 비밀', 'tip.dir.title': '화 제목\n목차에 보이는 이 화의 제목이에요.', 'dir.sum.l': '요약 (한 줄)', 'dir.sum.ph': '목차에 보이는 한 줄 요약', 'tip.dir.sum': '요약 (한 줄)\n목차에 보이는 이 화의 한 줄 요약이에요. 마스터의 요약 칸이에요.',
     'dir.set': '연출 설정', 'dir.devices': '이 화에 쓸 연출 장치', 'dir.hook': '끝 훅 (끝 장면)', 'dir.hook.ph': '예: 옥상 문이 저절로 잠긴다', 'tip.dir.hook': '끝 훅\n다음 화를 보고 싶게 하는 끝 장면의 내용이에요. 마스터의 끝 훅 칸이에요.',
@@ -3064,6 +3081,12 @@ const I18N = {
     'home.start': 'Start new', 'home.webtoon': 'Webtoon', 'home.webtoon.d': 'Write the script as a scene and cut conti table, up to AI images', 'home.novel': 'Novel', 'home.novel.d': 'Write each episode as running text, continue with AI', 'home.video': 'Video', 'home.video.d': 'A shot table where cut = shot, with length and camera',
     'tip.home.webtoon': 'Start as a webtoon\nOpens the editor in the middle [Webtoon] version.', 'tip.home.novel': 'Start as a novel\nOpens the editor in the middle [Novel] version.', 'tip.home.video': 'Start as a video\nOpens the editor in the middle [Video] version.',
     'home.work': 'Work', 'home.close': 'To the editor', 'tip.home.close': 'To the editor (Esc)\nCloses the home screen and returns to the current work.',
+    'dir.epH': 'Episode directing', 'dir.w.desc': 'See the mood and directing every episode follows, and each episode\'s directing at a glance. Click an episode to edit it below.',
+    'dir.w.mood': 'Work mood', 'dir.w.mood.ph': 'e.g. damp, dark nights with an occasional warm light', 'tip.dir.w.mood': 'Work mood\nThe mood every episode follows. The AI refers to it when making scripts and images (saved in the style of the work settings file).',
+    'dir.w.dir': 'Work directing', 'dir.w.dir.ph': 'e.g. tall panels that feel like running away; show feelings with feet and hands rather than faces', 'tip.dir.w.dir': 'Work directing\nDirecting rules every episode follows. They come before each episode\'s directing.',
+    'dir.w.all': 'All episodes at a glance', 'dir.w.ep': 'Episode', 'dir.w.sum': 'Summary / plot', 'dir.w.dev': 'Devices', 'dir.w.cuts': 'Cuts', 'dir.w.hook': 'Ending hook',
+    'tip.dir.w.ep': 'Episode\nEpisode number and title in the outline order.', 'tip.dir.w.sum': 'Summary / plot\nThe episode summary (or the first plot line).', 'tip.dir.w.dev': 'Devices\nDirecting devices to use in the episode.', 'tip.dir.w.cuts': 'Cuts\nTarget cut count of the episode.', 'tip.dir.w.hook': 'Ending hook\nThe scene that ends the episode (pulls into the next).',
+    'tip.dir.w.row': '{ep}\nClick to edit this episode in episode directing below.',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -3307,9 +3330,9 @@ const I18N = {
     'prop.cut': 'Cut #{id}', 'prop.char': 'Character "{name}"', 'prop.pose': 'Pose and layout (click to add to the feedback)', 'prop.fb': 'Feedback for the AI', 'prop.fb.ph': 'e.g. bigger eyes, pen behind the right ear, night background', 'tip.prop.fb': 'Feedback for the AI\n[Fix and redo] adds this text to the image prompt. It is not saved to the file.',
     'pose.full': 'full body, front', 'pose.side': 'side view', 'pose.back': 'back view', 'pose.faces': 'expression sheet', 'pose.smile': 'smiling', 'tip.pose': '{w}\nAdds "{w}" to the feedback box.',
     'ai.err.maintenance': 'AI is unavailable for a moment (Nado AI server maintenance). No credits were used. Please try again shortly.',
-    'tab.dir': 'Directing', 'tip.tab.dir': 'Directing (Alt+2)\nSet a rough plot and the directing (devices, ending hook, scene flow, cut count) for each episode, refine them with Claude, then make the episode script. Opens when you click an episode with no script yet in the outline.',
+    'tab.dir': 'Work directing', 'tip.tab.dir': 'Work directing (Alt+2)\nSee the mood and directing of the whole work and every episode at a glance. Click an episode to edit its plot, devices, ending hook and cut count, refine with Claude, then make the script.',
     'tip.tree.fold': 'Fold (←)\nFolds the scenes of this episode.', 'tip.tree.unfold': 'Unfold (→)\nShows the scenes of this episode.', 'tip.tree.foldPart': 'Fold (←)\nFolds the episodes of this part.', 'tip.tree.unfoldPart': 'Unfold (→)\nShows the episodes of this part.', 'tip.tree.foldScene': 'Fold (←)\nFolds the cuts of this scene.', 'tip.tree.unfoldScene': 'Unfold (→)\nShows the cuts of this scene.', 'ep.dir': 'Open directing', 'tip.ep.dir': 'Open directing\nSee this episode’s plot and directing in the Directing tab.',
-    'dir.h': '🎬 Directing', 'dir.ep': 'Episode', 'tip.dir.ep': 'Episode\nPick the episode to direct. Episodes without a script are marked (no script).', 'dir.noScript': '(no script)', 'dir.isCur': 'This episode is open in the conti table',
+    'dir.h': 'Work directing', 'dir.ep': 'Episode', 'tip.dir.ep': 'Episode\nPick the episode to direct. Episodes without a script are marked (no script).', 'dir.noScript': '(no script)', 'dir.isCur': 'This episode is open in the conti table',
     'dir.noOutline': 'There is no outline yet. Make one in the Synopsis tab, then set the plot and directing for each episode.', 'dir.toSyn': 'Make the outline in Synopsis',
     'dir.sum': 'Rough plot', 'dir.title': 'Episode title', 'dir.title.ph': 'e.g. The rooftop secret', 'tip.dir.title': 'Episode title\nThe title of this episode shown in the outline.', 'dir.sum.l': 'Summary (one line)', 'dir.sum.ph': 'The one-line summary shown in the outline', 'tip.dir.sum': 'Summary (one line)\nThe one-line summary of this episode shown in the outline. It is the master summary field.',
     'dir.set': 'Directing', 'dir.devices': 'Directing devices for this episode', 'dir.hook': 'Ending hook', 'dir.hook.ph': 'e.g. The rooftop door locks by itself', 'tip.dir.hook': 'Ending hook\nWhat the final scene shows so readers want the next episode. It is the master hook field.',
@@ -3981,7 +4004,7 @@ async function switchMed(v) {
   toast(t('med.switched', { m: t('med.' + v) }));
 }
 function renderMed() {
-  for (const b of document.querySelectorAll('#med-tabs [data-med]')) { const on = b.dataset.med === medView; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+  for (const b of document.querySelectorAll('#med-tabs [data-med]')) { const on = b.dataset.med === medView; b.classList.toggle('on', on && curTab === 'conti'); b.classList.toggle('cur', on); b.setAttribute('aria-selected', String(on && curTab === 'conti')); }
   document.body.dataset.med = medView; $('#med-tabs')?.setAttribute('aria-label', t('med.label'));
   // 빈 소설·영상 판: 웹툰 콘티를 뼈대로 가져오기
   const seed = $('#med-seed'); if (!seed) return;
@@ -5293,6 +5316,7 @@ function renderDir() {
     return;
   }
   if (!eps.some(e => e.order === dirEp)) dirEp = (eps.find(e => e.file && e.file === fileName) || eps[0]).order;
+  const workSec = dirWorkSec(eps);
   const e = eps.find(x => x.order === dirEp), r = rawEp(dirEp) || {}, keys = deviceKeys(r.devices || []);
   const w = W(), isCur = !!(e.file && e.file === fileName);
   const sel = el('select', { 'data-tip': t('tip.dir.ep'), 'aria-label': t('dir.ep') }, ...eps.map(x => { const o = el('option', { value: String(x.order) }, `${w.ep(x.order)}${x.title ? ' · ' + x.title : ''}${x.file ? '' : ' ' + t('dir.noScript')}`); if (x.order === dirEp) o.selected = true; return o; }));
@@ -5345,14 +5369,32 @@ function renderDir() {
   const want = +(e.cuts || 0) || 0, have = isCur ? docStats(doc).c : 0;
   const more = isCur && want && have < want ? btn(t('btn.dirMore'), t('tip.dirMore'), () => dirMakeScript(e, more, mst, true), 'small') : null;
   if (more) more.dataset.aiAct = 'more';
-  box.replaceChildren(
-    el('div', { class: 'dir-head' }, ...[el('h2', { style: 'margin:0;font-size:18px' }, t('dir.h')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null].filter(Boolean)),
+  box.replaceChildren(workSec,
+    el('div', { class: 'dir-head', id: 'dir-ep-head' }, ...[el('h2', { style: 'margin:0;font-size:18px' }, t('dir.epH')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null].filter(Boolean)),
     el('section', { class: 'dir-sec dir-sum' }, el('h3', {}, t('dir.sum')), el('label', {}, t('dir.title')), title, el('label', {}, t('dir.plot')), plot, el('label', {}, t('dir.sum.l')), sum),
     el('section', { class: 'dir-sec' }, el('h3', {}, t('dir.set')), el('label', {}, t('dir.devices')), ...devs, el('label', {}, t('dir.cuts')), cuts,
       el('label', {}, t('dir.hook')), hook, el('label', {}, t('dir.hookStyle')), hookChips, hookStyle, el('label', {}, t('dir.flow')), memo),
     el('section', { class: 'dir-sec' }, ...[el('h3', {}, t('dir.claude')), askTa, el('div', { class: 'syn-actions' }, askB), st, prop,
       tools.length ? el('div', { class: 'syn-actions dir-tools' }, ...tools) : null, fst, batchView()].filter(Boolean)),
     el('section', { class: 'dir-sec' }, el('div', { class: 'syn-actions' }, ...[make, skel].filter(Boolean)), mst));
+}
+// 작품 전체 연출 (연출 탭 맨 위): 작품 분위기·연출 방향(모든 화가 지킬 것, 작품설정 ## 스타일) + 모든 화 한눈에. 화를 누르면 아래 '화별 연출'이 그 화로
+function dirWorkSec(eps) {
+  const ts = setting.taste || (setting.taste = newTaste());
+  const ta = (key, ph, tip) => { const x = el('textarea', { class: 'box-ta dir-work-ta', placeholder: t(ph), 'data-tip': t(tip) }); x.value = ts[key] || ''; x.addEventListener('input', () => { ts[key] = x.value; touch(); }); return x; };
+  const head = el('tr', {}, ...['dir.w.ep', 'dir.w.sum', 'dir.w.dev', 'dir.w.cuts', 'dir.w.hook'].map(k => el('th', { 'data-tip': t('tip.' + k) }, t(k))));
+  const rows = eps.map(e => {
+    const r = rawEp(e.order) || {}, on = e.order === dirEp;
+    const tr = el('tr', { class: on ? 'on' : '', tabindex: '0', 'data-tip': t('tip.dir.w.row', { ep: W().ep(e.order) }) },
+      el('td', {}, el('b', {}, W().ep(e.order)), e.title ? ' ' + e.title : ''), el('td', {}, r.summary || (r.plot || '').split('\n')[0] || '—'),
+      el('td', {}, (r.devices || []).join(', ') || '—'), el('td', {}, r.cuts ? String(r.cuts) : '—'), el('td', {}, r.hook || '—'));
+    const go = () => { dirEp = e.order; dirProp = null; renderDir(); $('#dir-ep-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    tr.addEventListener('click', go); tr.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
+    return tr;
+  });
+  return el('section', { class: 'dir-sec dir-work' }, el('h2', { style: 'margin:0 0 6px;font-size:18px' }, t('dir.h')), el('p', { class: 'desc' }, t('dir.w.desc')),
+    el('div', { class: 'dir-work-grid' }, el('label', {}, t('dir.w.mood'), ta('mood', 'dir.w.mood.ph', 'tip.dir.w.mood')), el('label', {}, t('dir.w.dir'), ta('direction', 'dir.w.dir.ph', 'tip.dir.w.dir'))),
+    el('h3', {}, t('dir.w.all')), el('div', { class: 'dir-work-wrap' }, el('table', { class: 'dir-work-tbl' }, el('thead', {}, head), el('tbody', {}, ...rows))));
 }
 // Claude 제안: 정해진 꼴로 받아 [적용]으로 반영 (토큰 최소: episodeBrief 맥락·지금 설정·작가 말만)
 const DIR_KEYS = [['plot', /^(줄거리|plot)$/i], ['hook', /^(끝 ?훅|hook)$/i], ['hookStyle', /^(훅 ?방식|hook style)$/i], ['devices', /^(장치|연출|devices?|directing)$/i], ['memo', /^(메모|연출 ?메모|흐름|notes?|flow)$/i], ['cuts', /^(컷 ?수?|cuts?)$/i], ['note', /^(설명|note|why)$/i]];
@@ -9384,6 +9426,7 @@ function revealSetting(tab) { if (tab === 'setting' || curTab === 'syn') openSet
 let curTab = 'conti';
 function showTab(name) {
   if (!TABS.includes(name)) name = 'conti';
+  if (!$('#home')?.hidden) closeHome(); // 위 탭을 누르면 홈 화면을 닫고 그 탭으로 (예전엔 홈 뒤에서만 바뀌어 안 들어가지는 것처럼 보였음)
   if (name === 'setting') { openSetting(); return; } // 작품 설정은 오른쪽 창의 탭 (가운데 탭은 그대로)
   const was = curTab; curTab = name;
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
@@ -9402,7 +9445,7 @@ function showTab(name) {
   $('#textview').hidden = name !== 'text'; $('#b-text').classList.toggle('on', name === 'text'); if (name === 'text') refreshText();
   if (was === 'syn' && name !== 'syn' && $('#syn-dlg').open) { synClosing = true; $('#syn-dlg').close(); synClosing = false; }
   if (name === 'chars') renderSetting();
-  aiTabRefresh();
+  aiTabRefresh(); renderMed();
 }
 let synClosing = false;
 $('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn') showTab('conti'); });
@@ -9644,7 +9687,7 @@ $('#prop-h').onclick = () => setPrevTab('prop');
 $('#set-h').onclick = () => setPrevTab('set');
 $('#cloudp-h').onclick = () => setPrevTab('cloud');
 $('#memo-h').onclick = () => { memoFocus = null; setPrevTab('memo'); };
-document.querySelectorAll('#med-tabs [data-med]').forEach(b => { b.onclick = () => switchMed(b.dataset.med); });
+document.querySelectorAll('#med-tabs [data-med]').forEach(b => { b.onclick = async () => { closeHome(); if (curTab !== 'conti') showTab('conti'); await switchMed(b.dataset.med); renderMed(); }; });
 $('#med-tabs').addEventListener('keydown', e => { const bs = [...document.querySelectorAll('#med-tabs [data-med]')], i = bs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i < 0 || !d) return; e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); });
 $('#b-med-seed').onclick = () => medSeed();
 // 선 아이콘: 지금 있는 것과 새로 생기는 data-ic 모두 (메뉴·탭·오른쪽 클릭 메뉴)

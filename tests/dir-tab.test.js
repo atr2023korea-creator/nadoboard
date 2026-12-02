@@ -49,14 +49,15 @@ function memDir(name, files) {
   key($$('#rail-list .tr-part')[1], 'ArrowRight'); await wait();
   ok($$('#rail-list .tr-epi').some(b => b.textContent.includes('4화')), '부도 → 로 펼치기');
   // 2. 탭 순서·단축키
-  ok($$('.tabs [role=tab]').map(b => b.dataset.tab).join() === 'conti,dir,syn,chars,text' && $('#tab-dir').dataset.tip.startsWith('연출 설정 (Alt+2)\n'), '[콘티 표] 오른쪽에 [연출 설정] 탭 (Alt+2, 말풍선)');
+  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.dataset.tab).join() === 'dir,syn,chars,text' && $('#tab-conti').hidden && $('#tab-dir').textContent === '작품 연출' && $('#tab-dir').dataset.tip.startsWith('작품 연출 (Alt+2)\n'), '[웹툰][소설][영상] 다음에 [작품 연출] 탭 (콘티 표 탭은 판 탭이 대신, Alt+2, 말풍선)');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '2', altKey: true, bubbles: true }));
   ok(!$('#pane-dir').hidden && $('#tab-dir').classList.contains('on') && $('#dir-body select').value === '1', 'Alt+2 → 연출 설정 (지금 화)');
   // 3. 대본 없는 화를 누르면 연출 설정 탭이 그 화로
   run(`showTab('conti')`);
   $$('#rail-list .tr-epi').find(b => b.textContent.includes('2화')).click(); await wait();
   ok(!$('#pane-dir').hidden && !$('#syn-dlg').open && $('#dir-body select').value === '2', '대본 없는 2화를 누르면 시놉시스가 아니라 [연출 설정] 탭이 2화로');
-  const secs = $$('#dir-body .dir-sec');
+  ok($('#dir-body .dir-work h2').textContent === '작품 연출' && $$('#dir-body .dir-work-tbl tbody tr').length >= 2 && $('#dir-body .dir-work-tbl tr.on') && $$('#dir-body .dir-work textarea').length === 2, '맨 위에 작품 전체 연출 (분위기·연출 방향 + 모든 화 한눈에, 지금 화 표시)');
+  const secs = $$('#dir-body .dir-sec:not(.dir-work)');
   ok(secs[0].querySelector('h3').textContent === '대충의 줄거리' && $('#dir-plot').value === '' && $('#dir-plot').placeholder === '(요약) 누가 떨어진다' && secs[0].querySelector('input').value === '옥상', '맨 위에 대충의 줄거리 (비어 있으면 요약을 흐리게)'); ok(!$('#dir-body').textContent.includes('null'), '빈 칸이 "null"로 보이지 않음');
   ok($$('#dir-body button, #dir-body select, #dir-body input, #dir-body textarea').every(x => x.dataset.tip || x.closest('[data-tip]')), '연출 설정의 모든 버튼·칸 말풍선');
   // 줄거리(여러 줄) → 마스터 '- 줄거리:' (요약과 따로)
@@ -100,7 +101,7 @@ function memDir(name, files) {
   run('window.nadoDesktop = window.__nd');
   // 6. 영어
   run(`prefs.lang = 'en'; applyStatic(); renderDir(); editMasterEp(2, x => { x.devices = deviceNames(['curiosity']); })`);
-  ok($('#tab-dir').textContent === 'Directing' && run('outlineText').includes('- Directing: Curiosity') && run(`parseDirProp('Plot:\\n  a\\nDevices: Curiosity\\nCuts: 12')`).devices.join() === 'curiosity', '영어판 (마스터 칸도 영어, 영어 제안도 읽음)');
+  ok($('#tab-dir').textContent === 'Work directing' && run('outlineText').includes('- Directing: Curiosity') && run(`parseDirProp('Plot:\\n  a\\nDevices: Curiosity\\nCuts: 12')`).devices.join() === 'curiosity', '영어판 (마스터 칸도 영어, 영어 제안도 읽음)');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

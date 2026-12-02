@@ -25,7 +25,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   await wait(250);
   $('#b-syn').click();
   const b = $('#b-ai-chars');
-  ok(b && b.textContent === '🧑 AI 등장인물 뽑기' && b.dataset.tip.startsWith('AI 등장인물 뽑기\n') && $('#b-chars-prompt').dataset.tip, '시놉시스 창에 [🧑 등장인물 뽑기]·[등장인물 요청 복사], 말풍선');
+  ok(b && b.textContent === 'AI 등장인물 뽑기' && b.dataset.tip.startsWith('AI 등장인물 뽑기\n') && $('#b-chars-prompt').dataset.tip, '시놉시스 창에 [🧑 등장인물 뽑기]·[등장인물 요청 복사], 말풍선');
   b.click(); await wait();
   ok(!calls.length && $('#toast').textContent.length > 0, '시놉시스가 비면 묻지 않고 안내');
   run(`setting.synopsis = '회사원 민수가 밤마다 웹툰을 그린다. 친구 지연이 돕는다.'; setting.medium = 'anime'; synGenres = ['drama']; synAudience = 'seinen';`);

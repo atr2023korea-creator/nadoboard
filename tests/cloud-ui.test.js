@@ -1,5 +1,5 @@
 // 편집기의 나도 클라우드 화면: 로그인 때 기기 이름, 설정 '나도 클라우드' 칸(켜기·용량·내 기기·해제·모든 기기 로그아웃·보안 기록),
-// 작품 폴더 맞추기(처음엔 작품 만들기), 상태 표시 ☁✓/↑/⚠/✕, 충돌 알림과 [두 판 비교], 오류 안내, 폴더 어댑터
+// 작품 폴더 맞추기(처음엔 작품 만들기), 상태 표시 ✓/↑//✕, 충돌 알림과 [두 판 비교], 오류 안내, 폴더 어댑터
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -65,22 +65,22 @@ function memDir(name, files) {
   run('clearTimeout(cloud.timer)');
   await run('cloudSync(true)'); await wait();
   ok(calls.some(c => c[0] === 'createWork' && c[1] === '나도' && c[2] === 'all') && calls.some(c => c[0] === 'sync' && c[1] === 'w1' && c[2] === '나도_1화.ndc,작품설정.md'), '처음 맞추기: 클라우드 작품을 만들고(이름·등급) 폴더를 맞춤');
-  ok(run(`cloudScope(cloudStore()).works['b:나도']`) === 'w1' && Object.keys(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).acct || {}).length === 1 && !$('#cloud-st').hidden && $('#cloud-st .cloud-ic').textContent === '☁✓' && $('#cloud-st').dataset.tip.startsWith('클라우드 · ☁✓ 동기화됨\n') && $('#cloud-st').textContent.endsWith('클라우드'), '폴더 ↔ 클라우드 작품 연결 기억, 상태 ☁✓ (말풍선)');
+  ok(run(`cloudScope(cloudStore()).works['b:나도']`) === 'w1' && Object.keys(JSON.parse(w.localStorage.getItem('nadoboard-cloud')).acct || {}).length === 1 && !$('#cloud-st').hidden && $('#cloud-st .cloud-ic').textContent === '✓' && $('#cloud-st').dataset.tip.startsWith('클라우드 · ✓ 동기화됨\n') && $('#cloud-st').textContent.endsWith('클라우드'), '폴더 클라우드 작품 연결 기억, 상태 ✓ (말풍선)');
   // 5. 충돌: 둘 다 남김 → 알림과 [두 판 비교], 지운 파일 살림 알림
   files['나도_1화 (충돌 태블릿).ndc'] = NDC(1).replace('1화 장면', '태블릿에서 고친 장면');
   w.__next = () => ({ rev: 2, pushed: 1, pulled: 1, removed: 0, conflicts: [{ path: '나도_1화.ndc', savedAs: '나도_1화 (충돌 태블릿).ndc' }, { path: '작품설정.md', kept: 'server' }], waiting: [] });
   await run('cloudSync(false)'); await wait();
-  ok($('#cloud-dlg').open && $('#cloud-conf').textContent.includes('나도_1화.ndc ↔ 나도_1화 (충돌 태블릿).ndc') && $('#cloud-st .cloud-ic').textContent === '☁⚠', '충돌 파일 알림 창, 상태 ☁⚠');
+  ok($('#cloud-dlg').open && $('#cloud-conf').textContent.includes('나도_1화.ndc 나도_1화 (충돌 태블릿).ndc') && $('#cloud-st .cloud-ic').textContent === '!', '충돌 파일 알림 창, 상태 ! (구름은 선 아이콘)');
   $('#cloud-conf button').click(); await wait();
   ok(!$('#cloud-cmp').hidden && $('#cloud-a').textContent.includes('1화 장면') && $('#cloud-b').textContent.includes('태블릿에서 고친 장면') && $('#cloud-conf button').dataset.tip.startsWith('두 판 비교\n'), '[두 판 비교]: 두 파일을 나란히');
   // 6. 오류 안내
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'no_space' }); };
   await run('cloudSync(true)'); await wait();
-  ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 동기화하지 못했어요' && $('#prob-why').textContent.startsWith('클라우드 용량이 모자라요') && !$('#prob-retry').hidden && $('#cloud-st .cloud-ic').textContent === '☁✕', '[지금 동기화] 오류는 가운데 큰 창 (무엇·왜·[다시 하기]), 상태 ☁✕');
+  ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 동기화하지 못했어요' && $('#prob-why').textContent.startsWith('클라우드 용량이 모자라요') && !$('#prob-retry').hidden && $('#cloud-st .cloud-ic').textContent === '✕', '[지금 동기화] 오류는 가운데 큰 창 (무엇·왜·[다시 하기]), 상태 ✕');
   $('#prob-close').click();
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'other_work' }); };
   await run('cloudSync(false)'); await wait();
-  ok(!$('#prob-dlg').open && $('#toast').textContent.length > 0, '저절로 맞추다 난 오류는 창을 띄우지 않고 작게 (☁✕)');
+  ok(!$('#prob-dlg').open && $('#toast').textContent.length > 0, '저절로 맞추다 난 오류는 창을 띄우지 않고 작게 (✕)');
   // 6-0. 연결된 작품이 이 서버에 없음(not_found): '클라우드에 이 작품이 없어요' → [다시 올리기] 누르면 연결을 풀고 새로 만듦
   w.__next = () => { throw Object.assign(new Error('x'), { code: 'not_found' }); };
   const made = calls.filter(c => c[0] === 'createWork').length;
@@ -88,7 +88,7 @@ function memDir(name, files) {
   ok($('#prob-dlg').open && $('#prob-h').textContent === '클라우드에 이 작품이 없어요' && $('#prob-why').textContent.endsWith('다시 올릴까요?') && $('#prob-retry').textContent === '다시 올리기' && $('#prob-retry').dataset.tip.startsWith('다시 올리기\n') && $('#prob-set').hidden, '없는 작품: 가운데 창 "클라우드에 이 작품이 없어요" + [다시 올리기] (말풍선)');
   w.__next = () => ({ rev: 1, pushed: 2, pulled: 0, removed: 0, conflicts: [], waiting: [] });
   $('#prob-retry').click(); await p0; await wait(600);
-  ok(calls.filter(c => c[0] === 'createWork').length === made + 1 && $('#cloud-st .cloud-ic').textContent === '☁✓', '[다시 올리기] → 연결을 풀고 새 작품으로 올림');
+  ok(calls.filter(c => c[0] === 'createWork').length === made + 1 && $('#cloud-st .cloud-ic').textContent === '✓', '[다시 올리기] → 연결을 풀고 새 작품으로 올림');
   // 서버·계정별로 따로
   run(`nado.email = 'other@b.c'`);
   ok(!run(`cloudScope(cloudStore()).works?.['b:나도']`), '다른 계정이면 연결이 섞이지 않음 (서버 주소·계정별 저장)');
@@ -122,5 +122,5 @@ function memDir(name, files) {
   ok($('#cloud-box').hidden, 'Claude 아티팩트 안에서는 클라우드 칸 숨김');
   // 10. 영어판
   run(`delete window.claude; prefs.lang = 'en'; applyStatic(); renderCloud();`);
-  ok($('#cloud-sync').textContent === '☁ Sync now', '영어판 번역');
+  ok($('#cloud-sync').textContent === 'Sync now', '영어판 번역');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

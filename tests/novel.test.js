@@ -59,7 +59,7 @@ setTimeout(async () => {
   run(`outlineText = '## 1부\\n\\n### 1화 · 들킨 비밀\\n- 요약: 팀장이 콘티를 본다\\n- 끝 훅: 마감 14일\\n- 줄거리:\\n  민수가 밤새 그린다\\n  팀장이 본다\\n\\n### 2화 · 빈 원고\\n- 요약: 결심'; render();`);
   ok(!$('#novel-body .nv-ep') && [...w.document.querySelectorAll('#rail-list .tr-ep.cur b, #rail-list .tr-epi b')].map(b => b.textContent).join(',').startsWith('1화') && $('#rail-list .tr-ep.cur').textContent.includes('1화'), '화 목록은 왼쪽 목차 하나 (소설 탭 안에 또 두지 않음)');
   const tools = [...w.document.querySelectorAll('#novel-body .nv-tools button')];
-  ok(tools.some(b => b.textContent === '✍️ AI 이 화 전체 쓰기') && tools.some(b => b.textContent.includes('AI 이어 쓰기')) && tools.every(b => b.dataset.tip), '눈에 보이는 [AI 이 화 전체 쓰기]·[AI 이어 쓰기] 버튼 (말풍선)');
+  ok(tools.some(b => b.textContent === 'AI 이 화 전체 쓰기') && tools.some(b => b.textContent.includes('AI 이어 쓰기')) && tools.every(b => b.dataset.tip), '눈에 보이는 [AI 이 화 전체 쓰기]·[AI 이어 쓰기] 버튼 (말풍선)');
   ok(/1화 · 들킨 비밀 — 팀장이 콘티를 본다/.test($('#novel-body .nv-plan summary').textContent) && $('#novel-body .nv-plan').textContent.includes('끝 훅: 마감 14일'), '이 화의 계획(마스터 요약·끝 훅·줄거리)');
   const ta = $('#nv-text');
   ta.value = ta.value + '\n민수는 고개를 숙였다.'; ta.dispatchEvent(new w.Event('input'));

@@ -14,8 +14,8 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   await wait(200);
   // 1. 테마 질문: 정확한 경로
   const p = run(`askcPrompt('테마를 어두운 색으로 바꾸려면 어떻게 해?')`);
-  ok(p.includes('오른쪽 위 [⚙️ 설정] > [화면 테마]') && p.includes('지어내지 않고') && p.includes('고객센터로 넘기지 않는다'), '테마 질문: 설정 경로를 근거로, 없는 메뉴를 지어내지 않게');
-  ok(/- 오른쪽 위 \[⚙️ 설정\] > \[화면 테마\]: /.test(p), '말풍선에서 만든 자료에 "오른쪽 위 [⚙️ 설정] > [화면 테마]: 설명" 줄');
+  ok(p.includes('오른쪽 위 [설정] > [화면 테마]') && p.includes('지어내지 않고') && p.includes('고객센터로 넘기지 않는다'), '테마 질문: 설정 경로를 근거로, 없는 메뉴를 지어내지 않게');
+  ok(/- 오른쪽 위 \[설정\] > \[화면 테마\]: /.test(p), '말풍선에서 만든 자료에 "오른쪽 위 [설정] > [화면 테마]: 설명" 줄');
   ok(p.includes('## 나도보드 화면 (메뉴: 항목)') && /\n보기: [^\n]*웹툰뷰어로 보기/.test(p) && /\n파일: /.test(p), '메뉴 지도 (메뉴: 항목, 새 메뉴도 저절로)');
   // 2. 메뉴 안 항목의 경로
   const p2 = run(`askcPrompt('웹툰뷰어는 어디서 열어?')`);
@@ -36,7 +36,7 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   // 6. 영어
   run(`prefs.lang = 'en'; applyStatic()`);
   const pe = run(`askcPrompt('how do I change the theme?')`);
-  ok(pe.includes('top right [⚙️ Settings] > [Screen theme]') && pe.includes('Answer in English.'), '영어판');
+  ok(pe.includes('top right [Settings] > [Screen theme]') && pe.includes('Answer in English.'), '영어판');
   const ko = Object.keys(run('I18N.ko')).filter(k => k.startsWith('help.')), en = Object.keys(run('I18N.en')).filter(k => k.startsWith('help.'));
   ok(ko.length === 9 && ko.join() === en.join(), '번역 짝 (help.* 9개)');
   setTimeout(() => process.exit(), 50);

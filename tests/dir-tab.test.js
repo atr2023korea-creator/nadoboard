@@ -83,12 +83,12 @@ function memDir(name, files) {
   ok(ot2.includes('- 줄거리:\n  결과를 먼저 보여 준다\n  이유를 쫓는다') && ot2.includes('- 연출: 호기심, 놀람·반전') && ot2.includes('- 컷 수: 36') && ot2.includes('- 연출 메모:\n  옥상 → 병원 → 교실'), '[적용] → 줄거리·장치·컷 수에 반영 (메모는 그대로)');
   // 5. 이 화 대본 만들기 → 콘티 표
   run(`sampleFn = async input => { window.__script = input; return { text: ${JSON.stringify(NDC(2).replace('2화 장면', '친구가 떨어져 있다'))} }; }`);
-  $$('#dir-body button').find(b => b.textContent === '📝 AI 이 화 대본 만들기').click(); await wait(150);
+  $$('#dir-body button').find(b => b.textContent === 'AI 이 화 대본 만들기').click(); await wait(150);
   ok(w.__script.includes('"나도" 2화') && w.__script.includes('약 36개') && w.__script.includes('주 장치 호기심') && w.__script.includes('이유를 쫓는다') && w.__script.includes('옥상 → 병원 → 교실'), '대본 요청(episodePrompt): 2화·컷 36·고른 장치·줄거리·연출 메모');
   ok(!$('#pane-conti').hidden && run('doc.episode') === '2' && run('doc.scenes[0].cuts[0].scene') === '친구가 떨어져 있다' && run('fileName') === '', '만든 대본을 콘티 표로 (저장하면 새 화 파일)');
   // 대본이 있는 화: [콘티 표로 열기]
   run(`openDirTab(1)`);
-  ok($$('#dir-body button').some(b => b.textContent === '📄 콘티 표로 열기'), '대본이 있는 화는 [콘티 표로 열기]');
+  ok($$('#dir-body button').some(b => b.textContent === '콘티 표로 열기'), '대본이 있는 화는 [콘티 표로 열기]');
   // 5-2. 태블릿에서 짚은 것: 파일 고르기 창 첫 포커스는 제목, 줄거리 칸 글꼴 꼴이 올바름, 터치면 목차 최소 260px
   run(`window.__pick = choose(['가.ndc', '나.ndc'])`);
   ok($('#picker').open && w.document.activeElement === $('#picker-h'), '파일 고르기 창: 첫 포커스는 제목 (닫기 말풍선이 첫 파일을 가리지 않음)');

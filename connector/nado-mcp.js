@@ -238,7 +238,7 @@ const TOOLS = {
     },
   },
   nado_guide: {
-    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), directing(연출법, 얼개·컷·그림 프롬프트 전에. names 에 장르를 주면 그 장르 줄만), prompt(컷 → 그림·영상 프롬프트 순서·길이·참고 그림), review(빈 칸 질문·일관성 검사), genres(장르·구조, 고를 이름을 names 에), novel(소설 화 쓰기: 작품설정 medium: novel 일 때). / Read the NadoConti rules on demand.',
+    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), directing(연출법, 얼개·컷·그림 프롬프트 전에. names 에 장르를 주면 그 장르 줄만), prompt(컷 → 그림·영상 프롬프트 순서·길이·참고 그림), review(빈 칸 질문·일관성·복선·시간 검사·관점별 원고 점검), genres(장르·구조, 고를 이름을 names 에), novel(소설 화 쓰기: 작품설정 medium: novel 일 때). / Read the NadoConti rules on demand.',
     inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['format', 'tree', 'directing', 'prompt', 'review', 'genres', 'novel'] }, names: { type: 'array', items: { type: 'string' }, description: 'genres·directing 일 때 읽을 장르·구조 이름 (예: 공포, 웹툰 한 화). genres 는 비우면 목차만' } }, required: ['topic'] },
     run({ topic, names }) {
       const file = { format: 'format.md', tree: 'tree-method.md', directing: 'directing.md', prompt: 'image-prompt.md', review: 'review.md', genres: 'genres.md', novel: 'novel.md' }[topic];

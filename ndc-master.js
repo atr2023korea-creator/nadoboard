@@ -341,10 +341,10 @@
   /* ---------- 캐릭터 변신(모습) — 규격: NDC-SPEC.md 1절 '변신' ---------- */
   // 작품설정.md 의 ### 캐릭터 아래 '#### 변신: 이름'(영어 '#### Form: name')이 같은 인물의 다른 모습. 개수 제한 없음.
   // 모습의 빈 칸은 기본 모습을 따른다. 컷에서는 '민수(각성 후)'로 가리키고, 표기가 없으면 그 화의 차례·때로 고른다.
-  const FIELD = { 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art', 때: 'when', look: 'look', voice: 'voice', role: 'role', art: 'art', when: 'when' };
+  const FIELD = { 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art', 때: 'when', '부르는 이름': 'aka', 호칭: 'aka', look: 'look', voice: 'voice', role: 'role', art: 'art', when: 'when', aka: 'aka', 'called': 'aka' };
   const FW = {
-    ko: { form: '변신', when: '때', look: '외모', voice: '말투', art: '그림체', sheet: '시트', base: '기본' },
-    en: { form: 'Form', when: 'When', look: 'Look', voice: 'Voice', art: 'Art', sheet: 'sheet', base: 'base' },
+    ko: { form: '변신', when: '때', look: '외모', voice: '말투', art: '그림체', sheet: '시트', base: '기본', aka: '부르는 이름', near: '보일 때만' },
+    en: { form: 'Form', when: 'When', look: 'Look', voice: 'Voice', art: 'Art', sheet: 'sheet', base: 'base', aka: 'Called', near: 'only if shown' },
   };
   const BASE_WORDS = ['기본', '기본 모습', 'base', 'default'];
   const FORM_HEAD = /^####[ \t]+(?:(?:변신|모습|form|transformation)[ \t]*[:：][ \t]*)?(.*?)\s*$/i;
@@ -358,7 +358,7 @@
       let m;
       if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) { inChars = /^(캐릭터|등장인물|characters?)$/i.test(m[1].trim()); ch = cur = null; continue; }
       if (!inChars) continue;
-      if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { ch = Object.assign(newForm(m[1]), { role: '', forms: [] }); delete ch.when; out.push(ch); cur = ch; continue; }
+      if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { ch = Object.assign(newForm(m[1]), { role: '', aka: '', forms: [] }); delete ch.when; out.push(ch); cur = ch; continue; }
       if (!ch) continue;
       if ((m = FORM_HEAD.exec(line))) { cur = newForm(m[1]); ch.forms.push(cur); continue; }
       if ((m = /^\s*[-*]\s+([^:：]+?)\s*[:：]\s*(.*)$/.exec(line))) {
@@ -403,8 +403,16 @@
   const cmpPos = (a, b) => a.ep - b.ep || ((a.cut ? a.cut[0] * 1e4 + a.cut[1] : 0) - (b.cut ? b.cut[0] * 1e4 + b.cut[1] : 0));
   const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // 글 안의 '이름(모습)' 표기 → 모습 이름 | '기본' | '' (표기 없음). 괄호 안은 쉼표·가운뎃점으로 여럿 (예: 민수(각성 후, 외침))
+  // 이 인물을 부르는 이름들: 이름, '- 부르는 이름:'(쉼표로 여럿), 한글 세·네 글자 이름이면 성을 뺀 이름(강하루 → 하루). 긴 것부터
+  function callNames(ch) {
+    const name = String((ch && ch.name) || '').trim(), out = name ? [name] : [];
+    for (const a of String((ch && ch.aka) || '').split(/\s*[,，、/]\s*/)) if (a.trim()) out.push(a.trim());
+    if (/^[가-힣]{3,4}$/.test(name)) out.push(name.slice(1));
+    return [...new Set(out)].sort((a, b) => b.length - a.length);
+  }
+  const mentions = (ch, text) => callNames(ch).some(n => String(text || '').includes(n));
   function formMark(text, ch) {
-    const re = new RegExp(esc(ch.name) + '\\s*[(（]([^)）]*)[)）]', 'g');
+    const re = new RegExp('(?:' + callNames(ch).map(esc).join('|') + ')\\s*[(（]([^)）]*)[)）]', 'g');
     let m;
     while ((m = re.exec(String(text || '')))) for (const tok of m[1].split(/\s*[,，·/]\s*/)) {
       const k = tok.trim().toLowerCase();
@@ -447,23 +455,34 @@
     const own = f && f.sheets && f.sheets.length;
     return { name: ch.name, form: f ? f.name : '', look: pick('look'), voice: pick('voice'), art: pick('art'), sheets: own ? f.sheets.slice() : (ch.sheets || []).slice(), faceOnly: !!(f && !own && (ch.sheets || []).length) };
   }
-  // 이 컷에 나오는 인물들(이름이 글에 있는 사람)과 그 모습. 그림 AI 에는 이것만 보낸다 (토큰 최소)
+  // 이 컷에 나오는 인물들(부르는 이름이 글에 있는 사람)과 그 모습. 그림 AI 에는 이것만 보낸다 (토큰 최소)
+  // 이름이 하나도 없는 컷(발 클로즈업 등)은 ctx.near(같은 씬의 가까운 컷 글: 앞 컷부터, 그다음 뒤 컷)에서 처음 찾은 인물을 '보일 때만'(near: true)으로 이어받는다
   function castOf(chars, ctx) {
-    const text = String((ctx && ctx.text) || '');
-    return (chars || []).filter(c => c.name && text.includes(c.name)).map(c => applyForm(c, pickForm(c, ctx)));
+    ctx = ctx || {};
+    const named = c => c.name;
+    let who = (chars || []).filter(c => named(c) && mentions(c, ctx.text)), near = false;
+    if (!who.length) for (const t of ctx.near || []) { who = (chars || []).filter(c => named(c) && mentions(c, t)); if (who.length) { near = true; break; } }
+    return who.map(c => Object.assign(applyForm(c, pickForm(c, near ? Object.assign({}, ctx, { text: '' }) : ctx)), near ? { near: true } : {}));
   }
-  // 그림 프롬프트 요청에 넣을 인물 줄: '- 민수(각성 후): 외모 / 그림체 …' (빈 것 생략)
+  // 같은 씬 컷 글 목록에서 i번째 컷의 '가까운 컷' 순서: 앞 컷(가까운 것부터) → 뒤 컷
+  function nearTexts(texts, i) {
+    const out = [];
+    for (let k = i - 1; k >= 0; k--) out.push(texts[k]);
+    for (let k = i + 1; k < texts.length; k++) out.push(texts[k]);
+    return out;
+  }
+  // 그림 프롬프트 요청에 넣을 인물 줄: '- 민수(각성 후): 외모 / 그림체 …' (빈 것 생략). 이어받은 인물은 '(보일 때만)'
   function castLines(cast, lang) {
     const w = FW[lang] || FW.ko;
-    return cast.filter(c => c.look || c.art).map(c => `- ${c.name}${c.form ? `(${c.form})` : ''}: ${[c.look, c.art && `${w.art} ${c.art}`].filter(Boolean).join(' / ')}`);
+    return cast.filter(c => c.look || c.art).map(c => `- ${c.name}${c.form ? `(${c.form})` : ''}${c.near ? ` (${w.near})` : ''}: ${[c.look, c.art && `${w.art} ${c.art}`].filter(Boolean).join(' / ')}`);
   }
   // 그 컷의 시트 그림과 설명 (첨부용). [{ path, who, faceOnly }]
   function castSheets(cast) {
     const seen = new Set(), out = [];
-    for (const c of cast) for (const p of c.sheets) if (!seen.has(p)) { seen.add(p); out.push({ path: p, who: c.form ? `${c.name}(${c.form})` : c.name, faceOnly: c.faceOnly }); }
+    for (const c of cast) for (const p of c.sheets) if (!seen.has(p)) { seen.add(p); out.push({ path: p, who: c.form ? `${c.name}(${c.form})` : c.name, faceOnly: c.faceOnly, near: !!c.near }); }
     return out;
   }
 
   return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, episodeBrief, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
-    FORM_WORDS: FW, parseCharacters, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets };
+    FORM_WORDS: FW, parseCharacters, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets, callNames, mentions, nearTexts };
 });

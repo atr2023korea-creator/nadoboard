@@ -11,7 +11,7 @@ w.URL.createObjectURL = () => 'blob:x';
 w.confirm = () => true; w.__autoAsk = true;
 w.addEventListener('error', e => errors.push(e.message));
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
-const strip = `(k,v)=> ['blob','src','saved','open'].includes(k) ? undefined : v`;
+const strip = `(k,v)=> ['blob','src','saved','open','promptSrc'].includes(k) ? undefined : v`;
 setTimeout(() => {
   const run = s => w.eval(s);
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join(' | '));
@@ -40,7 +40,7 @@ setTimeout(() => {
     Object.assign(doc.scenes[1].cuts[1], {scene:'모니터에 완성된 첫 컷.', intent:'작은 성취', dialogue:'나레이션: 첫 컷이었다.'});
     setting.style='흑백 펜선에 따뜻한 회색 톤.\\n굵은 외곽선, 배경은 단순하게.';
     setting.world='2020년대 서울. 웹툰 작가를 꿈꾸는 평범한 직장인의 이야기.';
-    setting.characters=[{name:'민수', role:'주인공', look:'20대 후반 남성, 짧은 검은 머리, 둥근 안경, 회색 후드티', voice:'소심하지만 끈기 있음. 혼잣말이 많다', art:'굵은 먹선', memo:'낮에는 회사원, 밤에는 웹툰 지망생.', sheets:[{img:{src:'',path:'assets/캐릭터_민수_시트.png',saved:true}, role:'', note:'정면·옆·뒤'}], refs:[{img:{src:'',path:'assets/캐릭터_민수.svg',saved:true}, role:'정면', note:''}]}];
+    setting.characters=[{name:'민수', role:'주인공', aka:'', look:'20대 후반 남성, 짧은 검은 머리, 둥근 안경, 회색 후드티', voice:'소심하지만 끈기 있음. 혼잣말이 많다', art:'굵은 먹선', memo:'낮에는 회사원, 밤에는 웹툰 지망생.', sheets:[{img:{src:'',path:'assets/캐릭터_민수_시트.png',saved:true}, role:'', note:'정면·옆·뒤'}], refs:[{img:{src:'',path:'assets/캐릭터_민수.svg',saved:true}, role:'정면', note:''}]}];
     render();`);
   const text = run(`serialize()`);
   ok(text.includes('## 씬 1 · 원룸 · 새벽 2시') && text.includes('### #2-2') && text.includes('#### 프롬프트'), '씬·컷·칸 구조');

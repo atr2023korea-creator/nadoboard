@@ -159,7 +159,7 @@ const I18N = {
     'memo.listening': '듣고 있어요… 말을 마치면 [■ 그만 듣기]', 'memo.editing': '이 메모를 고치는 중이에요', 'memo.hint': '이 컷: {hint}',
     'memo.delQ': '이 메모를 지울까요?', 'memo.delWhy': '아직 적용하지 않은 메모예요. 지워도 클라우드의 지난 판에서 되살릴 수 있어요.',
     'done.field': '메모 칸', 'done.ai': 'AI', 'done.seen': '봄',
-    'tree.work': '📚 작품 전체', 'tree.part': '{n}부', 'tree.workHint': '작품 전체에 남기는 메모', 'tree.partHint': '이 부 전체에 남기는 메모', 'tree.ep': '{n}화 · {title}', 'tree.scene': '씬 {n}', 'tree.novelScene': '장면 {n}', 'tree.whole': '화 전체 메모', 'tree.loading': '불러오는 중…',
+    'tree.work': '📚 작품 전체', 'tree.variant.novel': '📖 소설 판', 'tree.variant.video': '🎬 영상 판', 'tree.part': '{n}부', 'tree.workHint': '작품 전체에 남기는 메모', 'tree.partHint': '이 부 전체에 남기는 메모', 'tree.ep': '{n}화 · {title}', 'tree.scene': '씬 {n}', 'tree.novelScene': '장면 {n}', 'tree.whole': '화 전체 메모', 'tree.loading': '불러오는 중…',
     'assets.upload': '⬆ 올리기', 'assets.sum': '그림 {n}개 · {size}', 'assets.none': 'assets 폴더에 그림이 없어요.', 'assets.tap': '눌러서 받기', 'assets.down': '⬇ 내려받기', 'assets.close': '닫기',
     'assets.queued': '{n}개를 올릴 차례에 넣었어요', 'assets.video': '영상',
     'sync.ok': '☁✓', 'sync.up': '☁↑{n}', 'sync.off': '☁✕', 'sync.done': '모두 올렸어요',
@@ -204,7 +204,7 @@ const I18N = {
     'memo.listening': 'Listening… press [■ Stop listening] when done', 'memo.editing': 'Editing this memo', 'memo.hint': 'This cut: {hint}',
     'memo.delQ': 'Delete this memo?', 'memo.delWhy': 'This memo has not been applied yet. You can restore it from an earlier cloud version.',
     'done.field': 'memo field', 'done.ai': 'AI', 'done.seen': 'seen',
-    'tree.work': '📚 Whole work', 'tree.part': 'Part {n}', 'tree.workHint': 'Memo for the whole work', 'tree.partHint': 'Memo for this whole part', 'tree.ep': 'Ep {n} · {title}', 'tree.scene': 'Scene {n}', 'tree.novelScene': 'Scene {n}', 'tree.whole': 'Memo for the whole episode', 'tree.loading': 'Loading…',
+    'tree.work': '📚 Whole work', 'tree.variant.novel': '📖 Novel version', 'tree.variant.video': '🎬 Video version', 'tree.part': 'Part {n}', 'tree.workHint': 'Memo for the whole work', 'tree.partHint': 'Memo for this whole part', 'tree.ep': 'Ep {n} · {title}', 'tree.scene': 'Scene {n}', 'tree.novelScene': 'Scene {n}', 'tree.whole': 'Memo for the whole episode', 'tree.loading': 'Loading…',
     'assets.upload': '⬆ Upload', 'assets.sum': '{n} images · {size}', 'assets.none': 'No images in the assets folder.', 'assets.tap': 'Tap to load', 'assets.down': '⬇ Download', 'assets.close': 'Close',
     'assets.queued': 'Queued {n} to upload', 'assets.video': 'Video',
     'sync.ok': '☁✓', 'sync.up': '☁↑{n}', 'sync.off': '☁✕', 'sync.done': 'All uploaded',
@@ -519,9 +519,14 @@ async function loadMemos() {
 }
 const sameTo = (a, b) => a.file === b.file && a.kind === b.kind && a.n === b.n && a.m === b.m;
 // 이 목차 줄 아래의 메모인가: 작품 전체 = 모두, 부 = 그 부 메모 + 그 부의 화들, 화·씬·컷 = 그 아래
-const under = (to, node) => node.kind === 'work' ? true
-  : node.kind === 'part' ? (to.kind === 'part' && to.n === node.n) || node.files.includes(to.file)
-  : to.file === node.file && (node.kind === 'ep' || (to.kind !== 'ep' && to.n === node.n && (node.kind === 'scene' || to.m === node.m)));
+// 매체 판(작품_1화_소설.ndc 등)의 메모는 원래 화·부·작품 전체 수에도 센다
+const under = (to, node) => {
+  if (node.kind === 'work') return true;
+  const base = (NadoMemo.variantOf(to.file) || {}).base;
+  if (node.kind === 'part') return (to.kind === 'part' && to.n === node.n) || node.files.includes(to.file) || node.files.includes(base);
+  if (node.kind === 'ep') return to.file === node.file || base === node.file;
+  return to.file === node.file && to.kind !== 'ep' && to.n === node.n && (node.kind === 'scene' || to.m === node.m);
+};
 const countFor = node => S.work.memos.filter(x => !x.applied && under(x.memo.to, node)).length;
 function nodeBtn(label, node, depth, expandable, onExpand) {
   const ct = el('span', { class: 'ct' }), tw = el('span', { class: 'tw', text: expandable ? '▸' : '' });
@@ -560,18 +565,24 @@ async function epOutline(file) {
   if (!W.outlines[file]) W.outlines[file] = NadoMemo.outline(await fileText(W.w.id, file));
   return W.outlines[file];
 }
-async function expandEp(e, kids) {
+// 화(또는 그 화의 매체 판) 파일을 펼쳐 씬·컷. 원래 화 아래에는 같은 폴더의 판 파일(_소설·_영상)도 줄로 보인다
+function expandEp(e, kids) { return expandFile(e.file, kids, true); }
+async function expandFile(file, kids, withVariants) {
   kids.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
   try {
-    const o = await epOutline(e.file), out = [];
+    const o = await epOutline(file), out = [];
     for (const s of o.scenes) {
-      const node = { file: e.file, kind: 'scene', n: s.n, m: 0, novel: o.novel };
+      const node = { file, kind: 'scene', n: s.n, m: 0, novel: o.novel };
       const lab = t(o.novel ? 'tree.novelScene' : 'tree.scene', { n: s.n }) + (s.title ? ' · ' + s.title : '');
       const { b, kids: k2 } = nodeBtn(lab, node, 1, !!s.cuts.length, k => {
-        k.replaceChildren(...s.cuts.map(c => nodeBtn(`#${c.n}-${c.m}` + (c.hint ? ' ' + c.hint : ''), { file: e.file, kind: 'cut', n: c.n, m: c.m }, 2, false).b));
+        k.replaceChildren(...s.cuts.map(c => nodeBtn(`#${c.n}-${c.m}` + (c.hint ? ' ' + c.hint : ''), { file, kind: 'cut', n: c.n, m: c.m }, 2, false).b));
         refreshCounts();
       });
       out.push(b, k2);
+    }
+    if (withVariants) for (const v of NadoMemo.variantsOf(file, Object.keys(S.mf[S.work.w.id].files || {}))) {
+      const { b, kids: k3 } = nodeBtn(t('tree.variant.' + v.medium), { file: v.file, kind: 'ep', n: 0, m: 0 }, 1, true, k => expandFile(v.file, k, false));
+      out.push(b, k3);
     }
     kids.replaceChildren(...out); refreshCounts();
   } catch (err) { kids.replaceChildren(); problem(err); }

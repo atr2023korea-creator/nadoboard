@@ -64,6 +64,12 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(M.locate({ to: { ...pto, n: 9 }, hint: '없는 부' }, MASTER).kind === 'work' && M.locate({ to: wto }, MASTER).status === 'ok', '부를 못 찾으면 작품 전체 메모로');
   ok(M.title(pto, eps, 'ko', { parts: mst.parts }) === '2부 · 위기' && M.title(pto, eps) === '2부' && M.title(pto, eps, 'en') === 'Part 2' && M.title(wto, eps) === '작품 전체' && M.title(wto, eps, 'en') === 'Whole work', '부·작품 제목');
   ok(M.partsOf(MASTER).length === mst.parts.length && M.partsOf(mst)[1].hint === '2부 · 위기', '부 목록: 마스터 글·읽은 마스터 둘 다 (## 복선 제외)');
+  // 매체 판 파일 (같은 폴더의 꼬리 파일 작품_1화_소설.ndc·_영상.ndc, nado-pc 37bdd66)
+  ok(M.variantOf('나도웹툰_1화_소설.ndc').base === '나도웹툰_1화.ndc' && M.variantOf('나도웹툰_1화_video.ndc').medium === 'video' && M.variantOf('나도웹툰_1화.ndc') === null && M.variantOf('소설_1화.ndc') === null, '판 파일 알아보기 (_소설·_novel·_영상·_video)');
+  ok(JSON.stringify(M.variantsOf('나도웹툰_1화.ndc', ['나도웹툰_1화_영상.ndc', '나도웹툰_1화_소설.ndc', '나도웹툰_2화_소설.ndc']).map(v => v.medium)) === '["novel","video"]', '화의 판 파일 찾기 (다른 화의 판은 빼고)');
+  const mst2 = NM.resolveFiles(NM.parse(MASTER), ['나도웹툰_1화.ndc', '나도웹툰_1화_소설.ndc', '나도웹툰_1화_영상.ndc', '나도웹툰_2화.ndc']);
+  ok(NM.episodes(mst2).every(e => !M.variantOf(e.file)), '판 파일은 마스터 차례에 따로 잡히지 않음');
+  ok(M.title(M.parseTo('나도웹툰_1화_소설.ndc 씬2'), eps) === `${e1.order}화 소설 판 · 장면 2` && M.title(M.parseTo('나도웹툰_1화_영상.ndc #2-3'), eps) === `${e1.order}화 영상 판 · 씬 2 · #2-3` && M.title(M.parseTo('나도웹툰_1화_novel.ndc'), eps, 'en') === `Ep ${e1.order} (novel)`, '판 메모 제목: "1화 소설 판 · 장면 2" (소설 판은 씬 대신 장면)');
   const done = M.parse(M.serialize({ ...back, done: 'ai' }));
   ok(done.done === 'ai' && M.serialize({ ...back, done: 'field' }, 'en').includes('done: memo') && M.parse(M.serialize({ ...back, done: 'seen' }, 'en')).done === 'seen', 'done: 적용한 방법 (한/영)');
 
@@ -88,7 +94,8 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   }
   const pc = await login('pc'), ph = await login('휴대폰 · SM-S916N');
   const { id } = await pc.c.createWork('나도웹툰');
-  let r = await putAll(pc.c, id, 0, { '_마스터.ndc': MASTER, '나도웹툰_1화.ndc': EP1, '나도웹툰_2화.ndc': EP1.replace('episode: 1', 'episode: 2'), 'assets/a.png': new Uint8Array([1, 2, 3]) });
+  let r = await putAll(pc.c, id, 0, { '_마스터.ndc': MASTER, '나도웹툰_1화.ndc': EP1, '나도웹툰_2화.ndc': EP1.replace('episode: 1', 'episode: 2'), 'assets/a.png': new Uint8Array([1, 2, 3]),
+    '나도웹툰_1화_소설.ndc': '---\nformat: ndc\nmedium: novel\n---\n\n## 장면 1 · 원룸\n불 꺼진 방에 모니터 불빛만 남아 있었다.\n\n## 장면 2 · 회사\n팀장이 원고를 넘겼다.\n' });
   const base = r.rev;
   const r2 = await putAll(pc.c, id, base, { '나도웹툰_1화.ndc': EP1 + '\n' });
   const r3 = await putAll(ph.c, id, base, { [p1]: txt });
@@ -126,7 +133,8 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(ko.length === en.length && ko.every(k => k in I.en), `번역 짝: 한국어 ${ko.length}개 = 영어 ${en.length}개`);
   const src = fs.readFileSync(path.join(ROOT, 'phone/index.html'), 'utf8');
   const used = [...new Set([...src.matchAll(/(?:data-i18n(?:-ph)?|data-tip-key)="([\w.]+)"|(?:(?<![\w.])t\(|key:|tip: |'data-tip-key': )'([\w.]+)'/g)].map(m => m[1] || m[2]))];
-  const missing = used.filter(k => !(k in I.ko) && !/^(done|err)\.$/.test(k));
+  // 'tree.variant.' + 매체 처럼 앞부분만 쓰는 키는 그 앞부분으로 시작하는 키가 있으면 된다
+  const missing = used.filter(k => !(k in I.ko) && !(/\.$/.test(k) && ko.some(x => x.startsWith(k))));
   ok(!missing.length, '쓰는 문구 키가 모두 사전에 있음' + (missing.length ? ': ' + missing.join(', ') : ''));
   ok(await until(() => $$('#works .card').length === 1), '첫 화면: 클라우드 작품 목록');
   const allBtnTip = () => $$('button').every(b => b.dataset.tipKey && I.ko[b.dataset.tipKey] && I.en[b.dataset.tipKey]);
@@ -209,6 +217,23 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   $('#b-save').click();
   ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).some(p => /^메모\/_마스터_\d{4}-\d{4}\.md$/.test(p))), '작품 전체 메모가 클라우드에 올라감');
   ok(allBtnTip(), '부·작품 목차 줄에도 말풍선');
+  // 매체 판: 화 아래 [📖 소설 판] 줄 → 펼치면 장면, 메모 제목 "1화 소설 판 · 장면 2"
+  ok(!$$('#tree .node').some(b => b._node && b._node.kind === 'ep' && b._node.file === '나도웹툰_1화_소설.ndc' && b.parentElement === $('#tree')), '소설 판 파일은 따로 된 화로 나오지 않음');
+  const vNode = $$('#tree .node').find(b => b._node && b._node.file === '나도웹툰_1화_소설.ndc' && b._node.kind === 'ep');
+  ok(vNode && vNode.textContent.includes('📖 소설 판'), '화를 펼치면 그 아래 [📖 소설 판] 줄');
+  vNode.querySelector('.tw').click();
+  ok(await until(() => $$('#tree .node').some(b => b._node && b._node.file === '나도웹툰_1화_소설.ndc' && b._node.kind === 'scene' && b._node.n === 2)), '소설 판을 펼치면 장면');
+  const vs = $$('#tree .node').find(b => b._node && b._node.file === '나도웹툰_1화_소설.ndc' && b._node.kind === 'scene' && b._node.n === 2);
+  ok(vs.textContent.startsWith('장면 2'), '소설 판 목차 줄은 "장면 N"');
+  vs.click(); await wait();
+  ok($('#memo-title').textContent === `${e1.order}화 소설 판 · 장면 2`, '소설 판 장면 메모 제목 자동');
+  $('#memo-text').value = '팀장 장면을 더 길게';
+  $('#b-save').click();
+  let vp = null;
+  ok(await until(async () => { const f = (await ph.c.manifest(id)).files; vp = Object.keys(f).find(p => /^메모\/나도웹툰_1화_소설_장면2_/.test(p)); return !!vp; }), '소설 판 메모가 클라우드에 올라감 (메모/나도웹툰_1화_소설_장면2_…)');
+  const vmm = M.parse(new TextDecoder().decode(await ph.c.file(id, (await ph.c.manifest(id)).files[vp].h)));
+  ok(vmm.to.file === '나도웹툰_1화_소설.ndc' && vmm.to.kind === 'scene' && vmm.to.novel && vmm.hint === '팀장이 원고를 넘겼다.', '판 메모: to 나도웹툰_1화_소설.ndc 장면2, hint = 장면 첫 문단');
+  ok(await until(() => /📝/.test(epNode.textContent) && Number((epNode.textContent.match(/📝(\d+)/) || [])[1]) >= 3), '판 메모도 원래 화의 📝 수에 셈');
   // 그림 폴더
   $('#b-back').click(); await until(() => $$('#works .card').length === 1);
   $$('#works .card button')[0].click();

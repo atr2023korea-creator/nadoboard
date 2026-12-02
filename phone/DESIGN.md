@@ -230,6 +230,7 @@ done: 메모칸
 | `title(to, eps, lang, { novel, parts })` | 보이는 제목 "1화 · 씬 2 · #2-3", 부 "2부 · 위기", "작품 전체" (마스터 차례로 몇 화를 계산, `ndc-master.js`의 `episodes`·`resolveFiles` 사용) |
 | `partsOf(master)` | 마스터의 부 목록 `[{ n, title, hint }]` (## 복선 제외) |
 | `isMasterFile(f)` | `_마스터.ndc`·`_master.ndc`인가 (작품 전체·부 메모) |
+| `variantOf(f)` · `variantsOf(epFile, files)` | 매체 판 파일(같은 폴더의 꼬리 `작품_1화_소설.ndc`·`_영상.ndc`, 영어 `_novel`·`_video`, nado-pc 37bdd66) → `{ base, medium }`. 판은 마스터 차례에 넣지 않고, 메모 `to:`는 판 파일 이름 그대로(`작품_1화_소설.ndc 장면2`), 제목은 "1화 소설 판 · 장면 2". 폰 목차는 화 아래 [📖 소설 판]·[🎬 영상 판] 줄 |
 - 시험: `tests/phone.test.js`(규격·이름·locate 모든 status·제목).
 
 ### 10.1 nado-cloud2 몫 (클라우드 서버·동기화)

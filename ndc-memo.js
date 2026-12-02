@@ -184,21 +184,42 @@
     return { kind: 'ep', n: 0, m: 0, status: 'missing' };
   }
 
+  /* ---------- 매체 판 파일 (nado-pc 37bdd66) ---------- */
+  // 같은 화의 소설·영상 판은 같은 폴더의 꼬리 파일: 작품_1화_소설.ndc(영어 _novel), 작품_1화_영상.ndc(_video). 마스터는 하나, 판은 차례에 넣지 않는다
+  const VARIANT_RE = /^(.+)_(소설|novel|영상|video)\.ndc$/i;
+  const VARIANT_TAIL = { novel: { ko: '_소설', en: '_novel' }, video: { ko: '_영상', en: '_video' } };
+  const VARIANT_NAME = { novel: { ko: '소설 판', en: '(novel)' }, video: { ko: '영상 판', en: '(video)' } };
+  // → { base: '작품_1화.ndc', medium: 'novel'|'video' } | null
+  function variantOf(f) {
+    const m = VARIANT_RE.exec(String(f || ''));
+    return m ? { base: m[1] + '.ndc', medium: /^(소설|novel)$/i.test(m[2]) ? 'novel' : 'video' } : null;
+  }
+  // 화 파일의 판 파일들 (files: 작품 폴더의 경로들) → [{ file, medium }]
+  function variantsOf(epFile, files) {
+    const base = String(epFile).replace(/\.ndc$/i, ''), set = new Set(files || []), out = [];
+    for (const medium of ['novel', 'video']) for (const L of ['ko', 'en']) { const f = base + VARIANT_TAIL[medium][L] + '.ndc'; if (set.has(f) && !out.some(x => x.file === f)) out.push({ file: f, medium }); }
+    return out;
+  }
+
   /* ---------- 보이는 제목 ---------- */
   // eps: NadoMaster.episodes(resolveFiles(parse(마스터), 파일들)) — 차례(order)·제목(title)·파일(file)
   // → '1화 · 씬 2 · #2-3' / '1화 · 장면 2' / 영어 'Ep 1 · Scene 2 · #2-3'. 마스터에 없는 화는 파일 이름
   // 부: o.parts(마스터의 부)가 있으면 그 제목('1부 · 시작'), 없으면 '1부'. 작품 전체: '작품 전체'
+  // 매체 판(같은 폴더의 꼬리 파일 작품_1화_소설.ndc·_영상.ndc): '1화 소설 판' (마스터 차례에는 없고 원래 화를 따른다)
   function title(to, eps, lang = 'ko', o = { novel: !!to.novel }) {
     const en = lang === 'en';
     if (to.kind === 'work') return en ? 'Whole work' : '작품 전체';
     if (to.kind === 'part') { const p = o && o.parts && o.parts[to.n - 1]; return (p && p.title) || (en ? `Part ${to.n}` : `${to.n}부`); }
-    const e = (eps || []).find(x => x.file === to.file);
-    const ep = e ? (en ? `Ep ${e.order}` : `${e.order}화`) : String(to.file).replace(/\.ndc$/i, '');
+    const v = variantOf(to.file);
+    const e = (eps || []).find(x => x.file === (v ? v.base : to.file));
+    let ep = e ? (en ? `Ep ${e.order}` : `${e.order}화`) : String(v ? v.base : to.file).replace(/\.ndc$/i, '');
+    if (v) ep += ' ' + VARIANT_NAME[v.medium][en ? 'en' : 'ko'];
+    if (v && v.medium === 'novel') o = Object.assign({}, o, { novel: true });
     const parts = [ep];
     if (to.kind === 'scene' || to.kind === 'cut') parts.push(en ? `Scene ${to.n}` : `${o.novel ? '장면' : '씬'} ${to.n}`);
     if (to.kind === 'cut') parts.push(`#${to.n}-${to.m}`);
     return parts.join(' · ');
   }
 
-  return { DIR, APPLIED, DONE, HINT_LEN, isMemoPath, isMasterFile, partsOf, normHint, parseTo, formatTo, parse, serialize, stamp, fileName, appliedPath, outline, hintOf, locate, title };
+  return { DIR, APPLIED, DONE, HINT_LEN, isMemoPath, isMasterFile, partsOf, variantOf, variantsOf, VARIANT_NAME, normHint, parseTo, formatTo, parse, serialize, stamp, fileName, appliedPath, outline, hintOf, locate, title };
 });

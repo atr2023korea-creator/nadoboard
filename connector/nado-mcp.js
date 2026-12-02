@@ -60,12 +60,18 @@ function checkText(file, text) {
   return '';
 }
 const isEpisode = f => /\.ndc$/i.test(f) && !MASTER_FILES.includes(f);
+// 매체 판 (NDC-SPEC 5절): 같은 화의 소설·영상 판 = 같은 폴더의 꼬리 파일 작품_1화_소설.ndc · _영상.ndc (영어 _novel · _video)
+const TAIL_RE = /_(소설|novel|영상|video)\.ndc$/i;
+const tailOf = f => { const m = TAIL_RE.exec(f); return !m ? '' : /소설|novel/i.test(m[1]) ? 'novel' : 'video'; };
+const baseOf = f => f.replace(TAIL_RE, '.ndc');
+const isBaseEp = f => isEpisode(f) && !tailOf(f);   // 화 수는 웹툰(기본) 판만 센다
+const TAIL_KO = { novel: '소설 판', video: '영상 판' };
 function stats(text) {
   const scenes = (text.match(/^##[ \t]/gm) || []).length, cuts = (text.match(/^###[ \t]+#/gm) || []).length;
-  // 소설 화(컷 없이 ## 장면 아래 본문): 장면 수와 본문 글자 수 (NDC-SPEC 2-1절)
-  if (!cuts && /^##[ \t]+(장면|scene)/im.test(text)) {
-    const chars = text.replace(/^---[\s\S]*?\n---/, '').split(/\r?\n/).filter(l => l.trim() && !/^(#|<!--)/.test(l)).join('').length;
-    return `소설, 장면 ${scenes}, ${chars}자`;
+  // 소설 화(컷 없이 본문, '## 장면'은 선택): 장면 수와 본문 글자 수 (NDC-SPEC 2-1절)
+  const body = text.replace(/^---[\s\S]*?\n---/, '').split(/\r?\n/).filter(l => l.trim() && !/^(#|<!--)/.test(l));
+  if (!cuts && (/^medium:\s*novel/im.test(text) || /^##[ \t]+(장면|scene)/im.test(text) || body.length)) {
+    return `소설, ${scenes ? `장면 ${scenes}, ` : ''}${body.join('').length}자`;
   }
   return `씬 ${scenes}, 컷 ${cuts}`;
 }
@@ -95,9 +101,10 @@ const TOOLS = {
         .filter(d => d.isDirectory() && !d.name.startsWith('.')).map(d => d.name).sort(byName)
         .map(n => {
           const dir = path.join(ROOT, n);
-          const eps = fs.readdirSync(dir).filter(isEpisode).length;
+          const all = fs.readdirSync(dir).filter(isEpisode), eps = all.filter(isBaseEp).length;
+          const tails = ['novel', 'video'].map(k => [k, all.filter(f => tailOf(f) === k).length]).filter(([, c]) => c).map(([k, c]) => `${TAIL_KO[k]} ${c}`);
           const s = firstFile(dir, SETTING_FILES), o = firstFile(dir, MASTER_FILES) || firstFile(dir, OUTLINE_FILES);
-          return `- ${n}: 화 ${eps}개${s ? ', ' + s : ''}${o ? ', ' + o : ''}`;
+          return `- ${n}: 화 ${eps}개${tails.length ? ` (${tails.join(', ')})` : ''}${s ? ', ' + s : ''}${o ? ', ' + o : ''}`;
         });
       return rows.length ? `작품 루트: ${ROOT}\n${rows.join('\n')}` : `작품 루트(${ROOT})에 작품 폴더가 없어요. nado_write_file 로 새 작품을 만들 수 있어요.`;
     },
@@ -110,8 +117,12 @@ const TOOLS = {
       if (!exists(dir)) throw new UserError(`작품 폴더가 없어요: ${work}`);
       const s = firstFile(dir, SETTING_FILES), mf = firstFile(dir, MASTER_FILES), o = mf || firstFile(dir, OUTLINE_FILES);
       const files = fs.readdirSync(dir);
-      const eps = files.filter(isEpisode).sort(byName)
-        .map(f => `- ${f} (${stats(readText(path.join(dir, f)))})`);
+      // 화마다 웹툰(기본) 판 한 줄 + 같은 화의 소설·영상 판(꼬리 파일)을 이어서. 기본 판 없이 꼬리 판만 있는 화도 보인다
+      const all = files.filter(isEpisode), bases = [...new Set(all.map(baseOf))].sort(byName);
+      const eps = bases.map(b => {
+        const parts = all.filter(f => baseOf(f) === b).sort((x, y) => (tailOf(x) ? 1 : 0) - (tailOf(y) ? 1 : 0)).map(f => `${tailOf(f) ? TAIL_KO[tailOf(f)] + ' ' : ''}${f} (${stats(readText(path.join(dir, f)))})`);
+        return `- ${all.includes(b) ? '' : '(웹툰 판 없음) '}${parts.join(' · ')}`;
+      });
       const assets = exists(path.join(dir, 'assets')) ? fs.readdirSync(path.join(dir, 'assets')).length : 0;
       // 마스터를 가장 먼저 (화 순서 = 마스터의 차례). 예전 구성.md 는 마스터로 바꿔 보여 준다
       const master = !o ? '' : mf ? readText(path.join(dir, o)) : M.fromLegacy(readText(path.join(dir, o)), files).text;
@@ -271,7 +282,8 @@ const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 �
 - 얼개·컷·그림 프롬프트를 만들기 전에 nado_guide(topic=directing, names=[고른 장르])로 연출법을 읽고 따로 말하지 않아도 따른다. 규칙 문서 속 references/*.md 는 nado_guide 의 같은 이름 topic 이다.
 - 화 하나를 펼칠 때는 마스터의 그 화 줄거리(- 줄거리:)대로 씬·컷을 나누고, 연출 설정(- 연출:·- 컷 수:·- 훅 방식:·- 연출 메모:)이 있으면 작품 전체 설정보다 먼저 따른다.
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
-- 작품설정 머리말이 medium: novel(소설)이면 구조는 마스터에서 끝나고 화 파일은 그 화의 글 전체(한 줄 = 한 문단, 장면은 원할 때만): nado_guide(topic=novel). 작품설정 ## 문체의 고른 값대로 쓴다.
+- 한 화의 소설·영상 판은 같은 폴더의 꼬리 파일(작품_1화_소설.ndc · _영상.ndc, 영어 _novel · _video, 머리말 medium: novel|video)이다. 화 순서는 웹툰 판 이름으로 마스터에서 찾는다. 새 판을 쓸 때도 이 이름을 지킨다.
+- 소설 판(또는 작품설정 머리말이 medium: novel인 예전 소설 작품)은 구조는 마스터에서 끝나고 화 파일은 그 화의 글 전체(한 줄 = 한 문단, 장면은 원할 때만): nado_guide(topic=novel). 작품설정 ## 문체의 고른 값대로 쓴다.
 - 그림 프롬프트를 쓸 때는 nado_guide(topic=prompt)를 따르고, 인물의 외모·시트는 nado_cast(그 컷)로 본다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다. 성 뺀 이름(강하루 → 하루)·부르는 이름도 같은 인물이고, 이름 없는 컷은 같은 씬 가까운 컷 인물을 (보일 때만) 따른다. 프롬프트에는 이름 대신 나이·성별·머리·옷을 앞쪽에 짧게.
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
 - 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것(작품설정의 ## 스타일)만 읽는다.`;

@@ -65,6 +65,14 @@ function parseDays(str) {
   }).filter(Boolean))].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b));
 }
 
+// 매체 판 (NDC-SPEC 5절): 같은 화의 소설·영상 판은 같은 폴더의 꼬리 파일 작품_1화_소설.ndc · _영상.ndc (영어 _novel · _video)
+const TAIL_RE = /_(소설|novel|영상|video)\.ndc$/i;
+const tailOf = f => { const m = TAIL_RE.exec(f); return !m ? '' : /소설|novel/i.test(m[1]) ? 'novel' : 'video'; };
+const baseOf = f => f.replace(TAIL_RE, '.ndc');
+
+// 작품 폴더 하나 → 웹툰관 작품. 소설 판 꼬리 파일이 있으면 웹소설 작품(<id>-novel)도 함께 게시한다
+//   (웹툰 판이 하나도 없고 소설 판만 있으면 그 소설이 <id>). 예전 소설 작품(작품설정 medium: novel, 꼬리 없는 화)은 그대로 웹소설로.
+//   영상 판(_영상.ndc)은 웹툰관에 올리지 않는다 (영상편집기·나도컷 영상관 몫)
 function publish(src, id, opt = {}) {
   src = path.resolve(src);
   if (!fs.statSync(src).isDirectory()) throw new Error('작품 폴더가 아니에요: ' + src);
@@ -73,34 +81,48 @@ function publish(src, id, opt = {}) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || /^(settings|sidebar|customize|upgrade|downloads|comment)$/.test(id)) throw new Error('id는 영어 소문자·숫자와 - 하나씩만: ' + id);
   const setting = readIf(path.join(src, '작품설정.md')) || readIf(path.join(src, 'setting.md'));
   const files = fs.readdirSync(src).filter(f => f.endsWith('.ndc') && !M.isMasterName(f));
-  // 마스터(_마스터.ndc)가 있으면 화 순서·제목은 마스터의 차례 (화 파일 이름은 순서를 바꿔도 그대로)
+  const baseFiles = files.filter(f => !tailOf(f)), novelFiles = files.filter(f => tailOf(f) === 'novel');
+  // 마스터(_마스터.ndc)가 있으면 화 순서·제목은 마스터의 차례 (화 파일 이름은 순서를 바꿔도 그대로). 판 파일은 웹툰 판 이름으로 차례를 찾는다
   const masterText = M.MASTER_FILES.map(f => readIf(path.join(src, f))).find(Boolean);
   const order = {};
   let titles;
   if (masterText) {
     titles = {};
-    for (const e of M.episodes(M.resolveFiles(M.parse(masterText), files))) { titles[e.order] = e.title; if (e.file) order[e.file] = e.order; }
+    for (const e of M.episodes(M.resolveFiles(M.parse(masterText), [...new Set([...baseFiles, ...novelFiles.map(baseOf)])]))) { titles[e.order] = e.title; if (e.file) order[e.file] = e.order; }
   } else titles = episodeTitles(readIf(path.join(src, '구성.md')) || readIf(path.join(src, 'outline.md')));
-  const eps = [];
-  for (const f of files) {
-    const text = fs.readFileSync(path.join(src, f), 'utf8');
-    const fm = frontMatter(text);
-    const n = masterText ? order[f] : +fm.episode || +(/(\d+)\D*\.ndc$/.exec(f) || [])[1];
-    if (!n) continue;
-    eps.push({ n, text, fm });
-  }
-  if (!eps.length) throw new Error('.ndc 화가 없어요: ' + src);
-  eps.sort((a, b) => a.n - b.n);
-  const fm1 = eps[0].fm;
+  const read = list => {
+    const eps = [];
+    for (const f of list) {
+      const text = fs.readFileSync(path.join(src, f), 'utf8');
+      const fm = frontMatter(text);
+      const n = masterText ? order[baseOf(f)] : +fm.episode || +(/(\d+)\D*\.ndc$/.exec(baseOf(f)) || [])[1];
+      if (n) eps.push({ n, text, fm });
+    }
+    return eps.sort((a, b) => a.n - b.n);
+  };
   const sfm = frontMatter(setting);
-
+  const oldNovel = String(sfm.medium || '').trim() === 'novel';   // 예전 소설 작품: 꼬리 없는 화가 소설
+  const baseEps = read(baseFiles), novelEps = read(novelFiles);
+  if (!baseEps.length && !novelEps.length) throw new Error('.ndc 화가 없어요: ' + src);
+  const make = (wid, eps, novel) => writeWork(src, wid, eps, { novel, setting, sfm, titles, opt });
+  let main = baseEps.length ? make(id, baseEps, oldNovel) : null;
+  if (novelEps.length) {
+    const nw = make(main ? id + '-novel' : id, novelEps, true);
+    if (main) { main.pair = nw.id; nw.pair = main.id; saveWork(main); saveWork(nw); }   // 웹툰 ↔ 웹소설 서로 가리키기
+    else main = nw;
+  }
+  writeCatalog();
+  return main;
+}
+const saveWork = w => fs.writeFileSync(path.join(WORKS, w.id, 'work.json'), JSON.stringify(w, null, 1) + '\n');
+function writeWork(src, id, eps, { novel, setting, sfm, titles, opt }) {
+  const fm1 = eps[0].fm;
   const out = path.join(WORKS, id);
   let before = {}; try { before = JSON.parse(fs.readFileSync(path.join(out, 'work.json'), 'utf8')); } catch {}
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
   const used = new Set();
-  // 소설(작품설정 medium: novel, NDC-SPEC 2-1절): 작가 메모(### 메모)는 독자에게 내보내지 않는다
-  const novel = String(sfm.medium || '').trim() === 'novel';
+  // 소설: 작가 메모(### 메모)는 독자에게 내보내지 않는다 (NDC-SPEC 2-1절)
   if (novel) for (const e of eps) e.text = novelPublic(e.text);
   for (const e of eps) {
     images(e.text).forEach(a => used.add(a));
@@ -130,8 +152,7 @@ function publish(src, id, opt = {}) {
     episodes: eps.map(e => novel ? { n: e.n, title: titles[e.n] || '', ...novelInfo(e.text) } : { n: e.n, title: titles[e.n] || '', thumb: pics(e.text)[0] || undefined }),
   };
   if (novel) work.medium = 'novel';
-  fs.writeFileSync(path.join(out, 'work.json'), JSON.stringify(work, null, 1) + '\n');
-  writeCatalog();
+  saveWork(work);
   return work;
 }
 
@@ -168,7 +189,7 @@ function writeCatalog() {
   return works;
 }
 
-module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug, parseDays, rating, isAdult, novelPublic, novelInfo };
+module.exports = { publish, writeCatalog, tailOf, baseOf, frontMatter, synopsis, episodeTitles, images, slug, parseDays, rating, isAdult, novelPublic, novelInfo };
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = {}, pos = [];

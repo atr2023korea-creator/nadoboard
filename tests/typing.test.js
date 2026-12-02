@@ -73,6 +73,20 @@ setTimeout(async () => {
   await run(`regenImage(${R}, true)`); await wait();
   const s2 = w.__sent[1];
   ok(s2 && s2.refs.length === 2 && s2.p.includes('Revise the first attached reference image: 눈을 크게') && s2.p.includes('The other attached image(s) are character sheets'), '고쳐서 다시: 고칠 그림이 첫 장, 그다음 시트');
+  // 오른쪽 창 탭 줄: 좁으면 아이콘만 (글자·말풍선은 남김)
+  const head = $('#preview .prev-head'), tabs = $('.prev-tabs');
+  const size = (x, k, v) => Object.defineProperty(x, k, { configurable: true, get: () => v });
+  [...tabs.children].forEach(b => size(b, 'scrollWidth', 90)); run(`$('#cloudp-h').hidden = false`);
+  size(head, 'clientWidth', 600); run('fitPrevTabs()');
+  ok(!tabs.classList.contains('compact'), '넓으면 탭 글자 그대로');
+  size(head, 'clientWidth', 320); run('fitPrevTabs()');
+  const tb = [...tabs.children];
+  ok(tabs.classList.contains('compact') && tb.every(b => b.dataset.ic && b.textContent.trim() && b.dataset.tip), '좁으면 아이콘만 (☁ 클라우드 탭도), 글자·말풍선은 남김');
+  ok(html.includes('.prev-tabs.compact button{font-size:0') && html.includes('.prev-head .prev-tabs{flex:0 1 auto;min-width:0;overflow-x:auto'), '잘리지 않게: 아이콘만, 그래도 넘치면 탭 줄 안에서 가로로');
+  size(head, 'clientWidth', 600); run('fitPrevTabs()');
+  ok(!tabs.classList.contains('compact'), '다시 넓히면 글자로');
+  run(`prevFocus = null; setPrevTab('set'); setPane('prev', true, false); renderPreview();`);
+  ok($('#prev-seg').hidden && !$('#set-body').hidden, '작품 설정 탭에서는 [이 컷][이 화 전체]가 드러나지 않음');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
-  w.close();
+  await wait(60); w.close();
 }, 400);

@@ -56,6 +56,7 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   const d1 = txt(await call('nado_guide', { topic: 'directing', names: ['공포'] }));
   ok(d0.includes('## 화(씬·컷) 단계') && !d0.includes('## 장르별'), '연출법: 장르를 안 주면 장르별 줄은 뺌 (' + d0.length + '자)');
   ok(d1.includes('- 공포·') && !d1.includes('- 로맨스') && d1.length < d0.length + 300, '연출법: 고른 장르 줄만');
+  ok(txt(await call('nado_guide', { topic: 'prompt' })).includes('## 순서'), '그림 프롬프트 규칙');
   ok(txt(await call('nado_guide', { topic: 'review' })).includes('## 일관성 검사'), '빈 칸 질문·일관성 검사 안내');
   ok(txt(await call('nado_guide', { topic: 'format' })).includes('## 작품설정.md'), '형식 규칙');
   ok(txt(await call('nado_guide', { topic: 'novel' })).includes('한 줄 = 한 문단'), '소설 화 쓰기 안내 (topic=novel)');

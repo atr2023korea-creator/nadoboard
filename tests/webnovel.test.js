@@ -126,7 +126,7 @@ setTimeout(async () => {
 
   // 3. 첫 화면·묶기
   const home = fs.readFileSync(path.join(ROOT, 'nadocut', 'index.html'), 'utf8');
-  ok(home.includes('href="webtoon/#novel" data-i18n="shelf.novel" data-tip-key="tip.shelf.novel"') && home.includes("'shelf.novel': '웹소설 열기 ›'") && home.includes("'shelf.novel': 'Web novels ›'"), '나도컷 첫 화면에 [웹소설 열기] (한/영·말풍선)');
+  ok(home.includes("id: 'novel', open: 'webtoon/#novel'") && home.includes("'hall.novel.open': '소설관 열기 ›'") && home.includes("'hall.novel.open': 'Open novels ›'") && home.includes("'tip.hall.open'"), '나도컷 첫 화면 소설관에 [소설관 열기] (한/영·말풍선)');
   const b = require(path.join(ROOT, 'nadocut', 'build.js'));
   const dist = b.build(fs.mkdtempSync(path.join(os.tmpdir(), 'nadocut-')));
   ok(fs.readFileSync(path.join(dist, 'novel', 'index.html'), 'utf8').includes('../webtoon/#novel'), 'nadocut.com/novel/ → 웹소설');

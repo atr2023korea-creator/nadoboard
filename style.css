@@ -515,3 +515,5 @@ html.drawer-open{overflow:hidden}
 /* 쪽 안 글 링크 색(.block p a)이 버튼 글자까지 바꾸지 않게 */
 .block .pill:not(.ghost),.faq .pill:not(.ghost){color:var(--accent-fg);text-decoration:none}
 .block .pill.ghost,.faq .pill.ghost{color:var(--fg);text-decoration:none}
+.acct-menu{width:max-content;min-width:240px;max-width:min(320px,calc(100vw - 24px))}
+.acct-menu .who{word-break:keep-all;overflow-wrap:anywhere}

@@ -146,6 +146,16 @@ dialog h3{margin:0 0 14px;font-size:16px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .pref-row input[type=checkbox]{width:20px;height:20px;margin-top:2px}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
+/* 게시용 그림 굽기: 굽는 동안 독자에게 안 보일 것은 숨기고 가로 800px 흰 바탕으로 */
+.bake-msg{white-space:pre-line;font-size:13px;line-height:1.55;margin:0 0 12px}
+#bake-prog{width:100%;margin-bottom:12px}
+#bake-out{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px}
+#bake-out img{height:120px;width:auto;border:1px solid var(--soft);background:#fff}
+body.baking main#strip{width:800px;max-width:none;margin:0;background:#fff;color:#151515}
+body.baking .ep-head,body.baking .ep-end,body.baking .scene-label,body.baking .cut-id,body.baking .cut-tools,body.baking .rs,body.baking .panel.empty .note{display:none!important}
+body.baking .say .who{color:#777}
+body.baking .panel.empty{background:#f2f2f0;border-color:#d6d6d2}
+body.baking .panel.empty .desc{color:#333}
 dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .dlg-desc{font-size:13px;color:var(--muted);margin:-6px 0 10px}
 #edit-ta{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:10px;margin-bottom:12px;resize:vertical}
@@ -192,6 +202,7 @@ html.embed #b-open{display:none}
   <button id="b-redo" class="edit-only" disabled data-i18n="btn.redo" data-tip-key="tip.redo"></button>
   <button id="b-auto" hidden aria-pressed="false" data-i18n="btn.auto" data-tip-key="tip.auto"></button>
   <button id="b-edit" hidden aria-pressed="false" data-i18n="btn.edit" data-tip-key="tip.edit"></button>
+  <button id="b-bake" hidden data-i18n="btn.bake" data-tip-key="tip.bake"></button>
   <button id="b-open" data-i18n="btn.open" data-tip-key="tip.open"></button>
   <button id="b-prefs" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
 </header>
@@ -264,6 +275,14 @@ html.embed #b-open{display:none}
   <label class="rng"><span data-i18n="size.hh"></span><input id="sz-h" type="range" min="0" max="300" step="5" data-tip-key="tip.sz.h"><output id="sz-hv"></output></label>
   <label class="rng"><span data-i18n="size.gap"></span><input id="sz-gap" type="range" min="0" max="400" step="4" data-tip-key="tip.sz.gap"><output id="sz-gapv"></output></label>
   <div class="dlg-actions"><button id="sz-reset" data-i18n="btn.reset" data-tip-key="tip.sz.reset"></button><button id="size-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="bake-dlg">
+  <h3 data-i18n="bake.h"></h3>
+  <p id="bake-msg" class="bake-msg"></p>
+  <progress id="bake-prog" max="1" value="0" hidden></progress>
+  <div id="bake-out"></div>
+  <div class="dlg-actions"><button id="bake-all" data-i18n="btn.bakeAll" data-tip-key="tip.bakeAll"></button><button id="bake-one" class="primary" data-i18n="btn.bakeOne" data-tip-key="tip.bakeOne"></button><button id="bake-close" data-i18n="btn.close" data-tip-key="tip.bakeClose"></button></div>
 </dialog>
 
 <dialog id="picker">
@@ -413,6 +432,19 @@ const I18N = {
     'pick.h': '#{id} 그림 고르기', 'pick.desc': '이 컷에 쓸 그림을 누르세요.', 'pick.sketch': '콘티', 'pick.result': '결과 {n}', 'pick.now': '지금 그림',
     'toast.saved': '저장했어요: {names}', 'toast.downloaded': '고친 파일을 내려받았어요: {names} — 작품 폴더의 같은 파일과 바꾸세요',
     'toast.saveFail': '저장하지 못했어요 {msg}', 'confirm.unsaved': '저장하지 않은 고친 내용이 있어요. 버리고 계속할까요?',
+    'btn.bake': '게시용 그림 굽기', 'tip.bake': '게시용 그림 굽기\n지금 보이는 웹툰(그림·말풍선·대사)을 나도컷에 올릴 세로 그림으로 구워요. 가로 800px, 1280px 높이 조각으로 나눠요. 크레딧은 들지 않아요.',
+    'bake.h': '게시용 그림 굽기', 'bake.intro': '{ep}을(를) 말풍선까지 그대로 세로 그림으로 구워요.\n가로 800px · 높이 1280px 조각(WebP) · 저장하지 않은 고침도 그대로 구워요.\n{where}',
+    'bake.whereDir': '작품 폴더의 {dir} 폴더에 저장해요 (전에 구운 것은 바꿔요).', 'bake.whereZip': 'zip 파일로 내려받아요. 압축을 풀어 작품 폴더에 넣으세요.',
+    'btn.bakeOne': '이 화 굽기', 'tip.bakeOne': '이 화 굽기\n지금 보고 있는 화만 구워요.',
+    'btn.bakeAll': '모든 화 굽기', 'tip.bakeAll': '모든 화 굽기\n이 작품의 모든 화를 차례로 구워요. 화가 많으면 시간이 걸려요.',
+    'tip.bakeClose': '닫기\n굽기 창을 닫아요. 이미 구운 그림은 그대로 남아요.',
+    'bake.working': '{ep} 굽는 중… ({i}/{n})', 'bake.done': '다 구웠어요: {list}\n모두 {count}장 · {mb}MB · {where}',
+    'bake.doneEp': '{ep} {k}장', 'bake.savedDir': '{dir} 폴더에 저장', 'bake.savedZip': '{name} 내려받음',
+    'bake.warnEmpty': '⚠ 그림 없는 컷 {n}개는 장면 글 상자로 구워졌어요. 결과 그림을 채택한 뒤 다시 구우면 좋아요.',
+    'bake.warnVideo': '⚠ 영상 컷 {n}개는 지금 보이는 한 장면만 그림으로 들어갔어요.',
+    'bake.fail': '굽지 못했어요.\n{msg}', 'bake.noCanvas': '이 브라우저는 그림 굽기를 할 수 없어요. 크롬이나 엣지에서 열어 주세요.',
+    'bake.taint': '다른 사이트의 그림이 섞여 있어 구울 수 없어요. 작품 폴더나 zip으로 열어 주세요.',
+    'bake.dir': '게시', 'bake.epDir': '{n}화',
   },
   en: {
     'app.name': 'Nado Webtoon Viewer',
@@ -540,6 +572,19 @@ const I18N = {
     'pick.h': 'Choose picture #{id}', 'pick.desc': 'Press the picture to use for this cut.', 'pick.sketch': 'Storyboard', 'pick.result': 'Result {n}', 'pick.now': 'current',
     'toast.saved': 'Saved: {names}', 'toast.downloaded': 'Downloaded the edited files: {names} — replace the same files in your work folder',
     'toast.saveFail': 'Could not save {msg}', 'confirm.unsaved': 'You have unsaved edits. Discard them and continue?',
+    'btn.bake': 'Bake pictures for publishing', 'tip.bake': 'Bake pictures for publishing\nBakes the webtoon as you see it (pictures, balloons, lines) into tall pictures to post on NadoCut. 800px wide, split into 1280px-high pieces. Uses no credits.',
+    'bake.h': 'Bake pictures for publishing', 'bake.intro': 'Bakes {ep} into tall pictures, balloons and all.\n800px wide · 1280px-high pieces (WebP) · unsaved edits are baked as they are.\n{where}',
+    'bake.whereDir': 'Saves to the {dir} folder in your work folder (replaces earlier bakes).', 'bake.whereZip': 'Downloads a zip file. Unzip it into your work folder.',
+    'btn.bakeOne': 'Bake this episode', 'tip.bakeOne': 'Bake this episode\nBakes only the episode you are viewing.',
+    'btn.bakeAll': 'Bake all episodes', 'tip.bakeAll': 'Bake all episodes\nBakes every episode of this work in turn. Takes a while if there are many.',
+    'tip.bakeClose': 'Close\nCloses the bake window. Pictures already baked stay.',
+    'bake.working': 'Baking {ep}… ({i}/{n})', 'bake.done': 'Done: {list}\n{count} pictures in all · {mb}MB · {where}',
+    'bake.doneEp': '{ep}: {k}', 'bake.savedDir': 'saved in the {dir} folder', 'bake.savedZip': 'downloaded {name}',
+    'bake.warnEmpty': '⚠ {n} cuts without a picture were baked as scene-text boxes. Adopt result pictures and bake again.',
+    'bake.warnVideo': '⚠ {n} video cuts went in as the single frame shown now.',
+    'bake.fail': 'Could not bake.\n{msg}', 'bake.noCanvas': 'This browser cannot bake pictures. Please open it in Chrome or Edge.',
+    'bake.taint': 'Pictures from another site are mixed in, so it cannot bake. Please open the work folder or zip.',
+    'bake.dir': 'publish', 'bake.epDir': 'ep{n}',
   },
 };
 
@@ -744,7 +789,7 @@ async function openFiles(map) {
   work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map, dir: null, rating: ratingOf(settingText) };
   showRating();
   updateSaveBtn();
-  $('#start').hidden = true; $('#strip').hidden = false; $('#b-edit').hidden = false; $('#b-auto').hidden = false; $('#ep-sel').hidden = eps.length < 2;
+  $('#start').hidden = true; $('#strip').hidden = false; $('#b-edit').hidden = false; $('#b-auto').hidden = false; $('#b-bake').hidden = false; $('#ep-sel').hidden = eps.length < 2;
   $('#w-title').textContent = work.title;
   document.title = `${work.title} · ${t('app.name')}`;
   fillEpSel();
@@ -1610,6 +1655,240 @@ $('#strip').addEventListener('click', e => {
 $('#size-close').onclick = () => $('#size-dlg').close();
 for (const id of ['#sz-w', '#sz-h', '#sz-gap']) { $(id).oninput = previewSize; $(id).onchange = commitSize; }
 $('#sz-reset').onclick = () => { setSize(work.eps[cur], sizeAt[0], sizeAt[1], { w: null, h: null, gap: null }); sizeDialog(...sizeAt); };
+/* ================= 게시용 그림 굽기 (나도컷 게시, 대표님 결정 2026-12-02) =================
+   다듬은 화면(그림·말풍선·대사)을 가로 800px 세로 그림으로 굽고, 1280px 높이 조각(WebP)으로 나눈다. 조각은 되도록 컷 사이 틈에서 자른다.
+   저장: 폴더로 열었으면 작품 폴더의 게시/<n>화/01.webp… + 정보.json(어느 글로 구웠는지), 아니면 zip 내려받기.
+   나도보드 [나도컷에 올리기]가 이 조각을 올린다 (서버 pub/: 조각마다 컷 하나인 화). 크레딧 0 */
+const BAKE = { w: 800, slice: 1280, q: 0.82, bg: '#ffffff' };
+// 자를 자리: 남은 높이가 한 조각보다 크면, 조각 높이의 절반~전부 사이에서 가장 아래쪽 컷 틈, 없으면 딱 그 높이
+function sliceAt(H, gaps, max = BAKE.slice) {
+  const out = [];
+  let y = 0;
+  while (H - y > max) {
+    const g = gaps.filter(v => v > y + max / 2 && v <= y + max).pop();
+    y = Math.round(g ?? y + max);
+    out.push(y);
+  }
+  return [0, ...out, Math.ceil(H)].reduce((a, v, i, all) => (i ? a.concat([[all[i - 1], v]]) : a), []).filter(([a, b]) => b > a);
+}
+const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+const pureMove = m => m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1;
+
+// 말풍선 몸통(svg)을 그림으로: 계산된 색·선을 속성으로 박고, 밖으로 나간 꼬리까지 보이게 상자를 넓힌다
+async function bubbleImage(svg) {
+  const r = svg.getBoundingClientRect();
+  let x0 = 0, y0 = 0, x1 = r.width, y1 = r.height;
+  const clone = svg.cloneNode(true), src = svg.querySelectorAll('path'), dst = clone.querySelectorAll('path');
+  src.forEach((p, i) => {
+    const b = p.getBoundingClientRect(), cs = getComputedStyle(p), d = dst[i];
+    x0 = Math.min(x0, b.left - r.left); y0 = Math.min(y0, b.top - r.top); x1 = Math.max(x1, b.right - r.left); y1 = Math.max(y1, b.bottom - r.top);
+    for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray', 'fill-opacity', 'stroke-opacity', 'opacity']) {
+      const v = cs.getPropertyValue(k); if (v && v !== 'none' || k === 'fill' || k === 'stroke') d.setAttribute(k, v || 'none');
+    }
+    d.removeAttribute('class');
+  });
+  const pad = 8; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  // 원래 viewBox는 css px과 1:1 (layoutBubble) → 넓힌 상자도 같은 단위
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}`);
+  clone.setAttribute('width', (x1 - x0).toFixed(1)); clone.setAttribute('height', (y1 - y0).toFixed(1));
+  clone.removeAttribute('class'); clone.removeAttribute('style');
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  await img.decode();
+  return { img, dx: x0, dy: y0, w: x1 - x0, h: y1 - y0, left: r.left, top: r.top };
+}
+// 글자: 브라우저가 줄바꿈한 그대로, 글자 하나씩 그 자리에
+function textOps(root, ox, oy) {
+  const ops = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const host = n.parentElement;
+    if (!host || !n.textContent.trim()) continue;
+    const cs = getComputedStyle(host);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const sw = parseFloat(cs.getPropertyValue('-webkit-text-stroke-width')) || 0, sc = cs.getPropertyValue('-webkit-text-stroke-color');
+    const sh = /^(rgba?\([^)]*\)|#\w+)\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/.exec(cs.textShadow || '');
+    const rg = document.createRange(), str = n.textContent;
+    for (let i = 0; i < str.length;) {
+      const cp = str.codePointAt(i), len = cp > 0xffff ? 2 : 1, ch = str.slice(i, i + len);
+      if (ch.trim()) {
+        rg.setStart(n, i); rg.setEnd(n, i + len);
+        const b = rg.getBoundingClientRect();
+        if (b.width) ops.push({ kind: 'ch', ch, x: b.left - ox, y: b.top - oy, h: b.height, font, color: cs.color, sw, sc, sh: sh ? { c: sh[1], x: +sh[2], y: +sh[3], b: +sh[4] } : null });
+      }
+      i += len;
+    }
+  }
+  return ops;
+}
+// 화 하나를 화면에 펼쳐 놓고 그릴 것 목록을 만든다
+async function bakeOps(strip) {
+  const imgs = [...strip.querySelectorAll('.panel img')];
+  await Promise.all(imgs.map(m => m.complete ? null : new Promise(r => { m.onload = m.onerror = r; })));
+  layoutAll(strip); await frame();
+  const o = strip.getBoundingClientRect(), ox = o.left, oy = o.top;
+  const ops = [], gaps = [], warn = { empty: 0, video: 0 };
+  const cuts = [...strip.querySelectorAll('.cut')];
+  cuts.forEach((c, i) => { if (i) { const a = cuts[i - 1].getBoundingClientRect().bottom, b = c.getBoundingClientRect().top; gaps.push((a + b) / 2 - oy); } });
+  for (const p of strip.querySelectorAll('.panel')) {
+    const r = p.getBoundingClientRect();
+    if (p.classList.contains('empty')) {
+      const cs = getComputedStyle(p);
+      ops.push({ kind: 'box', x: r.left - ox, y: r.top - oy, w: r.width, h: r.height, bg: cs.backgroundColor, line: cs.borderTopColor });
+      warn.empty++;
+      const d = p.querySelector('.desc'); if (d) ops.push(...textOps(d, ox, oy));
+    }
+    for (const m of p.querySelectorAll('img,video')) {
+      const b = m.getBoundingClientRect(); if (!b.width) continue;
+      if (m.tagName === 'VIDEO') { warn.video++; if (m.readyState < 2) continue; }
+      ops.push({ kind: 'img', el: m, x: b.left - ox, y: b.top - oy, w: b.width, h: b.height, cover: getComputedStyle(m).objectFit === 'cover' });
+    }
+  }
+  for (const w of strip.querySelectorAll('.say .who')) ops.push(...textOps(w, ox, oy));
+  for (const b of strip.querySelectorAll('.bub')) {
+    if (!b.getClientRects().length) continue;
+    const t = getComputedStyle(b).transform;
+    const m = t && t !== 'none' ? new DOMMatrix(t) : null, turn = m && !pureMove(m);
+    if (turn) b.style.transform = 'none';   // 돌린 말풍선(효과 글자)은 바로 세워서 재고, 그릴 때 돌린다
+    const r = b.getBoundingClientRect();
+    const op = { kind: 'bub', y: r.top - oy - (turn ? r.height : 0), h: r.height * (turn ? 3 : 1), parts: [], m: turn ? m : null, cx: r.left - ox + r.width / 2, cy: r.top - oy + r.height / 2 };
+    const svg = b.querySelector('.bsvg');
+    if (svg) { const im = await bubbleImage(svg); op.parts.push({ kind: 'svg', img: im.img, x: im.left - ox + im.dx, y: im.top - oy + im.dy, w: im.w, h: im.h }); op.y = Math.min(op.y, im.top - oy + im.dy); op.h = Math.max(op.h, im.h * (turn ? 2 : 1)); }
+    op.parts.push(...textOps(b.querySelector('.tx') || b, ox, oy));
+    if (turn) b.style.transform = '';
+    ops.push(op);
+  }
+  const last = cuts[cuts.length - 1];
+  const H = last ? last.getBoundingClientRect().bottom - oy : strip.scrollHeight;
+  return { ops, gaps, H, warn };
+}
+function drawCh(ctx, c) {
+  ctx.font = c.font; ctx.textBaseline = 'middle';
+  const y = c.y + c.h / 2;
+  if (c.sw) { ctx.lineWidth = c.sw; ctx.lineJoin = 'round'; ctx.strokeStyle = c.sc; ctx.strokeText(c.ch, c.x, y); }
+  if (c.sh) { ctx.save(); Object.assign(ctx, { shadowColor: c.sh.c, shadowOffsetX: c.sh.x, shadowOffsetY: c.sh.y, shadowBlur: c.sh.b, fillStyle: c.color }); ctx.fillText(c.ch, c.x, y); ctx.fillText(c.ch, c.x, y); ctx.restore(); }
+  ctx.fillStyle = c.color; ctx.fillText(c.ch, c.x, y);
+}
+function drawOp(ctx, op) {
+  if (op.kind === 'box') {
+    ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h);
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = op.line; ctx.strokeRect(op.x + .5, op.y + .5, op.w - 1, op.h - 1); ctx.restore();
+  } else if (op.kind === 'img') {
+    const e = op.el, iw = e.naturalWidth || e.videoWidth, ih = e.naturalHeight || e.videoHeight;
+    ctx.fillStyle = '#fff'; ctx.fillRect(op.x, op.y, op.w, op.h);
+    if (!iw || !ih) return;
+    if (op.cover) {   // 높이를 정한 컷: 가운데를 잘라 채움 (object-fit: cover)
+      const k = Math.max(op.w / iw, op.h / ih), sw = op.w / k, sh = op.h / k;
+      ctx.drawImage(e, (iw - sw) / 2, (ih - sh) / 2, sw, sh, op.x, op.y, op.w, op.h);
+    } else ctx.drawImage(e, op.x, op.y, op.w, op.h);
+  } else if (op.kind === 'ch') drawCh(ctx, op);
+  else if (op.kind === 'bub') {
+    ctx.save();
+    if (op.m) { ctx.translate(op.cx, op.cy); ctx.transform(op.m.a, op.m.b, op.m.c, op.m.d, 0, 0); ctx.translate(-op.cx, -op.cy); }
+    for (const p of op.parts) p.kind === 'svg' ? ctx.drawImage(p.img, p.x, p.y, p.w, p.h) : drawCh(ctx, p);
+    ctx.restore();
+  }
+}
+const opTop = op => op.kind === 'ch' ? op.y : op.y, opBot = op => op.y + (op.h || 0);
+function toBlob(cv) {
+  return new Promise((res, rej) => {
+    try {
+      cv.toBlob(b => {
+        if (b && b.type === 'image/webp') return res({ blob: b, ext: 'webp' });
+        cv.toBlob(j => j ? res({ blob: j, ext: 'jpg' }) : rej(new Error('toBlob')), 'image/jpeg', .9);   // WebP를 못 만드는 브라우저(사파리)
+      }, 'image/webp', BAKE.q);
+    } catch (e) { rej(e); }
+  });
+}
+// 화 i 를 구워 조각 목록으로
+async function bakeEp(i) {
+  const keep = { cur, editing: document.body.classList.contains('editing'), y: scrollY };
+  const strip = $('#strip');
+  document.body.classList.remove('editing');
+  document.body.classList.add('baking');
+  try {
+    cur = i; renderEp(); await frame();
+    const { ops, gaps, H, warn } = await bakeOps(strip);
+    const out = [];
+    for (const [y0, y1] of sliceAt(H, gaps)) {
+      const cv = document.createElement('canvas');
+      cv.width = BAKE.w; cv.height = y1 - y0;
+      const ctx = cv.getContext('2d');
+      if (!ctx) throw new Error(t('bake.noCanvas'));
+      ctx.fillStyle = BAKE.bg; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.translate(0, -y0);
+      for (const op of ops) if (opBot(op) >= y0 && opTop(op) <= y1) drawOp(ctx, op);
+      try { out.push({ ...(await toBlob(cv)), h: cv.height }); }
+      catch (e) { throw new Error(e.name === 'SecurityError' ? t('bake.taint') : e.message); }
+    }
+    return { slices: out, warn };
+  } finally {
+    document.body.classList.remove('baking');
+    document.body.classList.toggle('editing', keep.editing);
+    cur = keep.cur; renderEp(); scrollTo(0, keep.y);
+  }
+}
+const bakeEpNo = e => e.doc.episode || work.eps.indexOf(e) + 1;
+const bakeDirOf = e => [t('bake.dir'), t('bake.epDir', { n: bakeEpNo(e) })];
+// 폴더면 게시/<n>화/ 에 (전에 구운 조각은 지우고), 아니면 zip 하나에 모아 내려받기
+async function bakeSave(results) {
+  if (work.dir && work.dir.getDirectoryHandle) {
+    for (const { ep, slices } of results) {
+      const [top, sub] = bakeDirOf(ep);
+      const d = await (await work.dir.getDirectoryHandle(top, { create: true })).getDirectoryHandle(sub, { create: true });
+      for await (const [n] of d.entries()) if (/^\d+\.(webp|jpg)$/.test(n)) await d.removeEntry(n);
+      const names = [];
+      for (const [k, s] of slices.entries()) { const name = String(k + 1).padStart(2, '0') + '.' + s.ext; names.push(name); await writeDir(d, name, s.blob); }
+      await writeDir(d, '정보.json', JSON.stringify({ v: 1, file: ep.name, episode: bakeEpNo(ep), src: hashStr(ep.text), width: BAKE.w, pieces: names, at: new Date().toISOString() }, null, 1) + '\n');
+    }
+    return t('bake.savedDir', { dir: bakeDirOf(results[0].ep).join('/') + (results.length > 1 ? ' …' : '') });
+  }
+  const z = new (await loadZipLib())();
+  for (const { ep, slices } of results) slices.forEach((s, k) => z.file(bakeDirOf(ep).join('/') + '/' + String(k + 1).padStart(2, '0') + '.' + s.ext, s.blob));
+  const name = `${work.title}_${t('bake.dir')}.zip`.replace(/[\\/:*?"<>|]/g, '');
+  const a = el('a', { href: URL.createObjectURL(await z.generateAsync({ type: 'blob' })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return t('bake.savedZip', { name });
+}
+function openBake() {
+  if (!work) return;
+  const where = work.dir && work.dir.getDirectoryHandle ? t('bake.whereDir', { dir: t('bake.dir') }) : t('bake.whereZip');
+  $('#bake-msg').textContent = t('bake.intro', { ep: epLabel(work.eps[cur]), where });
+  $('#bake-out').replaceChildren(); $('#bake-prog').hidden = true;
+  $('#bake-all').hidden = work.eps.length < 2;
+  for (const b of ['#bake-one', '#bake-all']) $(b).disabled = false;
+  $('#bake-dlg').showModal();
+}
+async function runBake(all) {
+  const list = all ? work.eps.map((e, i) => i) : [cur];
+  const btns = ['#bake-one', '#bake-all', '#bake-close'].map(s => $(s));
+  btns.forEach(b => b.disabled = true);
+  const prog = $('#bake-prog'); prog.hidden = false; prog.max = list.length; prog.value = 0;
+  const results = [], warn = { empty: 0, video: 0 };
+  try {
+    if (!document.createElement('canvas').getContext?.('2d')) throw new Error(t('bake.noCanvas'));
+    for (const [k, i] of list.entries()) {
+      $('#bake-msg').textContent = t('bake.working', { ep: epLabel(work.eps[i]), i: k + 1, n: list.length });
+      const r = await bakeEp(i);
+      results.push({ ep: work.eps[i], slices: r.slices }); warn.empty += r.warn.empty; warn.video += r.warn.video;
+      prog.value = k + 1;
+    }
+    const where = await bakeSave(results);
+    const count = results.reduce((s, r) => s + r.slices.length, 0), bytes = results.reduce((s, r) => s + r.slices.reduce((a, x) => a + x.blob.size, 0), 0);
+    $('#bake-msg').textContent = [t('bake.done', { list: results.map(r => t('bake.doneEp', { ep: epLabel(r.ep), k: r.slices.length })).join(', '), count, mb: (bytes / 1048576).toFixed(1), where }),
+      warn.empty ? t('bake.warnEmpty', { n: warn.empty }) : '', warn.video ? t('bake.warnVideo', { n: warn.video }) : ''].filter(Boolean).join('\n');
+    $('#bake-out').replaceChildren(...results[results.length - 1].slices.map(s => el('img', { src: URL.createObjectURL(s.blob), alt: '' })));
+  } catch (e) {
+    $('#bake-msg').textContent = t('bake.fail', { msg: e.message || String(e) });   // 오류는 가운데 창에 (작은 알림 말고)
+  } finally {
+    btns.forEach(b => b.disabled = false); prog.hidden = true;
+  }
+}
+$('#b-bake').onclick = openBake;
+$('#bake-one').onclick = () => runBake(false);
+$('#bake-all').onclick = () => runBake(true);
+$('#bake-close').onclick = () => $('#bake-dlg').close();
 $('#b-save').onclick = saveAll;
 $('#b-undo').onclick = undo;
 $('#b-redo').onclick = redo;

@@ -368,6 +368,8 @@ async function devLoginReturn() {
   const h = new URLSearchParams(location.hash.slice(1)), key = h.get('login'), err = h.get('loginerr');
   if (!key && !err) return false;
   history.replaceState({}, '', location.pathname);
+  // 시험 모드 로그인은 serve.js 가 돌려보낸 것 → 이 주소가 곧 서버 창구 (다른 브라우저(삼성 인터넷 등)로 로그인해도 맞게)
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin) && prefs.api !== location.origin) { prefs.api = location.origin; savePrefs(); makeClient(); }
   try {
     if (err) throw { code: err };
     const r = await fetch('/dev-login/take?key=' + encodeURIComponent(key)), j = await r.json();

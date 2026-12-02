@@ -60,6 +60,14 @@ setTimeout(async () => {
   // D. 프롬프트 요청: 고정 순서·60~100단어·반복 없이
   const pr = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
   ok(pr.includes('60~100단어') && pr.includes('순서 고정: 숏 크기·앵글 → 인물마다 고정 외모') && pr.includes('no text, no watermark') && pr.includes('같은 말을 두 번 쓰지 않는다') && !pr.includes('장면이 본체'), '컷 프롬프트 요청: 고정 순서·60~100단어·반복 없이');
+  // 방향·손발 규칙 (스킬 image-prompt.md): 고정 앞부분에 한 번, 같은 씬 앞 컷을 짧게
+  ok(pr.includes('- 방향: 자리·이동·시선은 화면 기준(frame-left/right') && pr.includes('her right hand (on frame-left)') && pr.includes('마주 보는 두 사람은 서로를 향한다') && pr.includes('- 몸: 몸통 방향을 먼저') && pr.includes('엄지'), '방향·손발 규칙 (화면 기준·180도·엄지)');
+  ok(pr.indexOf('- 방향:') < pr.indexOf('\n장면:') && pr.split('- 방향:').length === 2, '규칙은 요청 앞부분에 한 번만');
+  ok(!pr.includes('같은 씬 앞 컷 ('), '씬 첫 컷은 앞 컷 없음');
+  run(`addCut(); doc.scenes[0].cuts[2].scene = '하루가 뒤돌아본다'; doc.scenes[0].cuts[0].prompt = 'wide shot, girl on frame-left, door on frame-right'; doc.scenes[0].cuts[1].prompt = ''; doc.scenes[0].cuts[1].scene = '태구가 다가온다'`);
+  const pr3 = run(`buildCutPrompt(doc.scenes[0].cuts[2], [])`);
+  ok(pr3.includes('같은 씬 앞 컷 (인물·고정물의 화면 쪽 기준):\n#1-1 wide shot, girl on frame-left, door on frame-right\n#1-2 태구가 다가온다') && pr3.indexOf('같은 씬 앞 컷') < pr3.indexOf('\n장면: 하루가 뒤돌아본다'), '같은 씬 첫 컷·바로 앞 컷 (프롬프트가 있으면 그것)');
+  ok(run(`sceneAnchor(doc.scenes[0].cuts[2])`).length < 300, '앞 컷은 짧게 (토큰 최소)');
   // 다시 만들기에도 캐릭터 시트
   run(`setting.characters = [Object.assign(newChar('민수'), { look: '단발', sheets: [{ img: imgFromBlob(new Blob(['s'], { type: 'image/png' })), path: 'assets/s.png', role: '', note: '' }] })];
        doc.scenes[0].cuts[1].scene = '민수가 웃는다'; doc.scenes[0].cuts[1].prompt = 'a smiling girl'; doc.scenes[0].cuts[1].results = [{ img: imgFromBlob(new Blob(['r'], { type: 'image/png' })), role: '', note: '' }];

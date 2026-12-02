@@ -7662,6 +7662,14 @@ function cutImages(cut) {
   for (const r of cut.refs) if (r.kind === 'image') list.push({ b: r.img.blob || r.img.file, what: `레퍼런스(${r.role || '참고'})` });
   return list.filter(x => x.b && /^image\/(jpeg|png|webp|gif)$/.test(x.b.type)).slice(0, sampleImgMax);
 }
+// 같은 씬 앞 컷 (180도 규칙: 첫 컷이 정한 자리를 잇는다). 씬 첫 컷과 바로 앞 컷만, 프롬프트가 있으면 그것(화면 쪽이 적혀 있음), 짧게
+function sceneAnchor(cut) {
+  const [si, ci] = cutPos(cut); if (!(ci > 0)) return '';
+  const cuts = doc.scenes[si].cuts, pick = [...new Set([0, ci - 1])].filter(i => i < ci);
+  const line = i => { const c = cuts[i], x = oneLine(c.prompt) || oneLine(c.scene); return x ? `#${cutId(si, i)} ${clip(x, 160)}` : ''; };
+  const ls = pick.map(line).filter(Boolean);
+  return ls.length ? `\n같은 씬 앞 컷 (인물·고정물의 화면 쪽 기준):\n${ls.join('\n')}` : '';
+}
 function buildCutPrompt(cut, imgs) {
   const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
   const chars = NadoMaster.castLines(castFor(cut), 'ko'); // 그 컷의 모습 하나만 (민수(각성 후): 외모 / 그림체)
@@ -7671,12 +7679,16 @@ function buildCutPrompt(cut, imgs) {
     '- 프롬프트만: 설명·따옴표·코드 블록 없이 영어 한 단락, 60~100단어.',
     '- 순서 고정: 숏 크기·앵글 → 인물마다 고정 외모(나이·성별·체형·머리·눈 → 옷·신발, 아래 외모 낱말 그대로, 이름 대신) → 이 컷만의 표정·자세·소품 → 배경·시간·광원 하나와 방향 → 그림체 한 구절 → no text, no watermark.',
     '- 같은 말을 두 번 쓰지 않는다: 감정 형용사를 늘어놓지 말고 연출 의도는 구도·빛으로만. 장면에 없는 소품·인물은 넣지 않는다. 대사·효과음은 글자로 넣지 않고 표정·몸짓에만.',
+    // 방향·손발 (스킬 image-prompt.md '방향 기준'·'몸의 방향 맞추기'). 고정 앞부분에 한 번만 (캐시, 컷마다 반복 안 함)
+    '- 방향: 자리·이동·시선은 화면 기준(frame-left/right, foreground/background, facing the camera, facing frame-left). 몸의 한쪽은 인물 기준에 화면 쪽을 함께(her right hand (on frame-left)). 장면 칸의 왼쪽·오른쪽은 화면 기준, "하루의 왼손"처럼 사람이 붙으면 인물 기준. 같은 씬 앞 컷에서 정한 인물·문·창의 화면 쪽을 지키고 마주 보는 두 사람은 서로를 향한다(축 넘기기는 연출 의도에 있을 때만).',
+    '- 몸: 몸통 방향을 먼저(body facing …), 발끝은 몸통과 같은 쪽(고개만 돌리면 head turned … 따로). 쉬는 팔의 엄지는 앞쪽, 손등이 보이면 엄지는 몸통 쪽, 손바닥이 보이면 바깥쪽. 손·발 클로즈업은 어느 손/발·발끝·엄지 쪽을 화면 기준으로.',
     chars.some(l => l.includes('(보일 때만)')) ? '- (보일 때만) 인물은 이 컷에 그 사람이 보일 때만 넣고 그 외모를 따른다 (몸 일부만 보여도 옷·신발을 맞춘다).' : '',
     directingText('cut'),
     devicesText(synDevices, 'cut').trim(),
     imgs.length ? `- 첨부 그림: ${imgs.map((x, i) => `${i + 1}번 ${x.what}`).join(', ')}` : '',
     s.style.trim() ? `\n그림체: ${oneLine(s.style)}` : '',
     chars.length ? `\n등장인물:\n${chars.join('\n')}` : '',
+    sceneAnchor(cut),
     `\n장면: ${oneLine(cut.scene) || '(없음)'}`,
     cut.intent.trim() ? `연출 의도: ${oneLine(cut.intent)}` : '',
     cut.dialogue.trim() ? `대사(참고만): ${oneLine(cut.dialogue)}` : '',

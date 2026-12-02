@@ -52,8 +52,8 @@ setTimeout(async () => {
   $('#b-med-seed').click(); await wait(100);
   ok(run('novelBody()').includes('하루가 골목을 뛴다.') && $('#med-seed').hidden && run('dirty'), '뼈대 가져오기: 웹툰 컷 → 소설 장면 글');
   await run('save(false)'); await wait(60);
-  ok(files['소설/나도_1화.ndc']?.includes('하루가 골목을 뛴다.') && files['나도_1화.ndc'] === EP && run('fileName') === '나도_1화.ndc', '저장: 소설/나도_1화.ndc (웹툰 파일은 그대로)');
-  ok($('#fname').textContent.endsWith('소설/나도_1화.ndc'), '위에 소설 판 경로');
+  ok(files['나도_1화_소설.ndc']?.includes('하루가 골목을 뛴다.') && files['나도_1화.ndc'] === EP && run('fileName') === '나도_1화.ndc', '저장: 같은 폴더의 나도_1화_소설.ndc (웹툰 파일은 그대로), 머리말 medium: novel');
+  ok($('#fname').textContent.endsWith('나도_1화_소설.ndc') && files['나도_1화_소설.ndc'].includes('medium: novel'), '위에 소설 판 파일 이름');
   // 목차는 같음
   ok($('#rail-list .tr-ep.cur') && $$('#rail-list .tr-scene').length >= 1, '목차 나무는 같음');
   // 웹툰으로 돌아가기
@@ -67,13 +67,26 @@ setTimeout(async () => {
   $('#b-med-seed').click(); await wait(100);
   ok(run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && /길이: [\d.]+초/.test(run('doc.scenes[0].cuts[0].intent')), '영상 뼈대: 컷 = 샷, 길이 어림');
   await run('save(false)'); await wait(60);
-  ok(files['영상/나도_1화.ndc']?.includes('하루가 골목을 뛴다.'), '저장: 영상/나도_1화.ndc');
+  ok(files['나도_1화_영상.ndc']?.includes('하루가 골목을 뛴다.') && files['나도_1화_영상.ndc'].includes('medium: video') && !files['나도_1화.ndc'].includes('medium:'), '저장: 나도_1화_영상.ndc (medium: video), 웹툰 파일은 medium 줄 없음');
   // 다시 열 때 보던 판으로
   await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'video' && /길이/.test(run('doc.scenes[0].cuts[0].intent')), '다시 열면 보던 판 (영상)');
   // 클라우드 맞추기 목록
   const list = await run(`folderAdapter(__dir, 'w').list()`);
-  ok(list.includes('소설/나도_1화.ndc') && list.includes('영상/나도_1화.ndc'), '클라우드 맞추기가 소설/·영상/ 도 봄');
+  ok(list.includes('나도_1화_소설.ndc') && list.includes('나도_1화_영상.ndc'), '클라우드 맞추기 목록에 판 파일(같은 폴더)');
+  ok(run('folderFiles.join()') === '나도_1화.ndc' && !run(`isEpFile('나도_1화_소설.ndc')`) && run(`NadoMaster.fileNo('나도_1화_소설.ndc')`) === 0, '판 꼬리 파일은 화 목록·마스터 차례에 따로 잡히지 않음');
+  // 예전 작품 그대로: 소설 작품(medium: novel, 화 파일이 소설 글)과 웹툰 작품
+  run(`medView = 'webtoon'; prefs.medView = 'webtoon'`);
+  const NOV = { '작품설정.md': '---\nformat: ndc-setting\ntitle: 길\nmedium: novel\n---\n\n## 시놉시스\n하루가 떠난다\n', '길_1화.ndc': '---\nformat: ndc\ntitle: 길\nepisode: 1\n---\n\n하루는 문을 열었다.\n\n## 장면 2\n밤이었다.\n' };
+  w.__nd = memDir(NOV, '길');
+  await run(`openDirHandle(__nd, '길_1화.ndc')`); await wait(100);
+  ok(run('medView') === 'webtoon' && run('novelMode()') && run('novelBody()').startsWith('하루는 문을 열었다.') && run('setting.medium') === 'novel', '예전 소설 작품(medium: novel)은 그대로 소설 화면으로 열림');
+  run(`doc.scenes[0].prose += '\\n비가 왔다.'; touch();`); await run('save(false)'); await wait(60);
+  ok(NOV['길_1화.ndc'].includes('비가 왔다.') && !Object.keys(NOV).some(k => /_(소설|novel)\.ndc$/.test(k)), '예전 소설 작품은 화 파일 그대로에 저장 (꼬리 파일을 만들지 않음)');
+  const WEB = { '나도_1화.ndc': EP };
+  w.__wd = memDir(WEB);
+  await run(`openDirHandle(__wd, '나도_1화.ndc')`); await wait(100);
+  ok(run('medView') === 'webtoon' && !run('novelMode()') && run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && $('#med-webtoon').classList.contains('on'), '웹툰 작품은 그대로 컷 표');
   // 키보드 ←→
   $('#med-video').focus(); $('#med-video').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   ok(w.document.activeElement === $('#med-webtoon'), '←→ 로 판 탭 옮겨 다니기');

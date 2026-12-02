@@ -2350,8 +2350,8 @@ const I18N = {
     'btn.med.go': '같은 작품의 {m} 판으로', 'tip.med.go': '같은 작품의 다른 판으로\n이 작품 안에서 가운데 [웹툰][소설][영상] 판을 바꿔요. 지금 판은 그대로 두고 그 판은 따로 저장돼요.',
     'med.label': '매체 판', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상',
     'tip.med.webtoon': '웹툰 판\n이 화의 웹툰 콘티(컷 표)예요. 목차·작품 설정·캐릭터는 세 판이 함께 써요.',
-    'tip.med.novel': '소설 판\n같은 화를 소설로 써요. 작품 폴더의 소설/ 폴더에 같은 이름으로 따로 저장돼요(웹툰 판은 그대로).',
-    'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 영상/ 폴더에 따로 저장돼요.',
+    'tip.med.novel': '소설 판\n같은 화를 소설로 써요. 같은 폴더에 "화 이름_소설.ndc"로 따로 저장돼요(웹툰 판은 그대로).',
+    'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 같은 폴더에 "화 이름_영상.ndc"로 따로 저장돼요.',
     'med.unsaved': '저장하지 못한 고침이 있어요. 저장하지 않고 다른 판으로 갈까요?', 'med.switched': '{m} 판으로 바꿨어요',
     'med.seed.novel': '이 화의 소설 판이 아직 비어 있어요.', 'med.seed.video': '이 화의 영상 판이 아직 비어 있어요.',
     'btn.med.seed': '웹툰 콘티를 뼈대로 가져오기', 'tip.med.seed': '웹툰 콘티를 뼈대로 가져오기\n이 화의 웹툰 콘티를 이 판의 뼈대로 옮겨 와요(소설이면 장면 글, 영상이면 샷 표). 웹툰 판은 그대로예요. 크레딧이 들지 않아요.',
@@ -2962,8 +2962,8 @@ const I18N = {
     'btn.med.go': 'Go to the {m} version of this work', 'tip.med.go': 'Go to another version of this work\nSwitches the middle [Webtoon][Novel][Video] version inside this work. The current version stays, and that version is saved separately.',
     'med.label': 'Medium version', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video',
     'tip.med.webtoon': 'Webtoon version\nThe webtoon conti (cut table) of this episode. The outline, work settings and characters are shared by all three versions.',
-    'tip.med.novel': 'Novel version\nWrite the same episode as a novel. Saved separately under the same name in the novel/ folder of the work (the webtoon version stays).',
-    'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the video/ folder.',
+    'tip.med.novel': 'Novel version\nWrite the same episode as a novel. Saved separately in the same folder as "episode name_novel.ndc" (the webtoon version stays).',
+    'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the same folder as "episode name_video.ndc".',
     'med.unsaved': 'There are changes that could not be saved. Switch to the other version without saving?', 'med.switched': 'Switched to the {m} version',
     'med.seed.novel': 'The novel version of this episode is still empty.', 'med.seed.video': 'The video version of this episode is still empty.',
     'btn.med.seed': 'Use the webtoon conti as a base', 'tip.med.seed': 'Use the webtoon conti as a base\nBrings this episode\'s webtoon conti in as the base of this version (scene text for a novel, a shot table for video). The webtoon version stays. Uses no credits.',
@@ -3582,7 +3582,7 @@ function serialize() {
   const d = doc, w = W();
   const out = [
     '---', 'format: ndc', `version: ${VERSION}`,
-    `title: ${yamlVal(d.title)}`, `episode: ${yamlVal(d.episode)}`, `author: ${yamlVal(d.author)}`,
+    `title: ${yamlVal(d.title)}`, `episode: ${yamlVal(d.episode)}`, `author: ${yamlVal(d.author)}`, ...(medView === 'video' ? ['medium: video'] : []),
     `setting: ${settingName()}`, `lang: ${prefs.lang}`, '---', '',
     w.comment(settingName()),
   ];
@@ -3794,16 +3794,18 @@ async function keepNewImgs() {
 let base = { disk: {}, mem: {}, files: {} };
 const BASE_KEYS = ['ep', 'set', 'out'];
 /* ================= 매체 판 (가운데 [웹툰][소설][영상], 2026-12-02 대표님 '가운데 탭') =================
-  같은 화의 판을 따로 둔다: 웹툰 = 작품 폴더의 화 파일, 소설 = 소설/<같은 이름>.ndc (영어 novel/), 영상 = 영상/<같은 이름>.ndc (video/).
+  같은 화의 판을 같은 폴더에 꼬리로 둔다 (공유 노트 '한작품-웹툰소설영상-형식제안.md'): 웹툰 = 작품_1화.ndc(그대로), 소설 = 작품_1화_소설.ndc(영어 _novel), 영상 = 작품_1화_영상.ndc(_video).
+  꼬리 파일은 화 목록·마스터 차례에 따로 잡히지 않는다(NadoMaster.fileNo 가 _N화.ndc 끝만 읽음). 판 파일 머리말에 medium: novel|video 한 줄.
   목차(마스터)·작품설정·캐릭터·미리보기 칸은 같고, 가운데 판만 바뀐다. 바꿀 때 고친 것이 있으면 먼저 저장한다 */
-const MED_DIR = { novel: { ko: '소설', en: 'novel' }, video: { ko: '영상', en: 'video' } };
+const MED_DIR = { novel: { ko: '_소설', en: '_novel' }, video: { ko: '_영상', en: '_video' } }; // 화 파일 이름 꼬리
+const MED_TAIL_RE = /_(소설|novel|영상|video)\.ndc$/i;
 let medView = 'webtoon';
 const medDirName = (v, lang = prefs.lang) => MED_DIR[v]?.[lang === 'en' ? 'en' : 'ko'] || '';
-const viewPath = (name, v = medView) => !name || v === 'webtoon' ? name : `${medDirName(v)}/${name}`;
+const viewPath = (name, v = medView, lang) => !name || v === 'webtoon' ? name : name.replace(/\.ndc$/i, '') + medDirName(v, lang) + '.ndc';
 // 그 판 파일 읽기 (두 언어 폴더 모두) → 글 | null
 async function readViewText(name, v = medView) {
   if (!dir || !name) return null;
-  for (const p of v === 'webtoon' ? [name] : [`${medDirName(v, 'ko')}/${name}`, `${medDirName(v, 'en')}/${name}`]) { try { return await (await getFile(dir, p)).text(); } catch { } }
+  for (const p of v === 'webtoon' ? [name] : [viewPath(name, v, 'ko'), viewPath(name, v, 'en')]) { try { return await (await getFile(dir, p)).text(); } catch { } }
   return null;
 }
 function emptyViewDoc(v, from) {
@@ -3924,8 +3926,10 @@ async function save(as, { quiet = false } = {}) {
     if (settingHasContent() || settingFile) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; }
     if (outlineText.trim() || outlineFile) await saveMaster();
     const text = serialize();
-    if (medView === 'webtoon') { await backupBeforeWrite(name, text); await writeText(name, text); if (!folderFiles.includes(name)) folderFiles.push(name); }
-    else { const vp = viewPath(name), h = await handleAt(dir, vp, true), wr = await (await h.h.getFileHandle(h.name, { create: true })).createWritable(); await wr.write(text); await wr.close(); } // 소설·영상 판: 폴더 안 같은 이름
+    const vp = viewPath(name); // 소설·영상 판: 같은 폴더의 꼬리 파일 (작품_1화_소설.ndc)
+    await backupBeforeWrite(vp, text);
+    await writeText(vp, text);
+    if (medView === 'webtoon' && !folderFiles.includes(name)) folderFiles.push(name);
     fileName = name; dirty = false; updateTitle(); refreshText();
     await markBase();
     if (!quiet) toast(t('toast.saved', { path: `${dir.name}/${viewPath(name)}` }));
@@ -4710,7 +4714,7 @@ function castFor(cut) {
   작품의 목차·화 순서. 먼저 읽고, 없으면 예전 구성.md. 보이는 화 번호 = 마스터 차례 (화 파일의 episode: 는 이름표).
   화 순서를 바꾸면 저장 전에 지금 마스터를 .nado-backup/시각_바꾼내용_마스터.ndc 로 남긴다 (데스크톱판은 fsguard 가 대신) */
 const isMasterFile = n => NadoMaster.isMasterName(n);
-const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n);
+const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n) && !/_(소설|novel|영상|video)\.ndc$/i.test(n); // 소설·영상 판 꼬리 파일은 화가 아님
 const masterName = () => (prefs.lang === 'en' ? '_master.ndc' : '_마스터.ndc');
 let folderFiles = []; // 작품 폴더의 화 파일 이름들 (마스터 제외)
 function masterModel() { return NadoMaster.resolveFiles(NadoMaster.parse(outlineText), folderFiles.length ? folderFiles : fileName ? [fileName] : []); }
@@ -7326,7 +7330,7 @@ function folderAdapter(d, wid, { fresh = false } = {}) {
       const walk = async (h, pre, depth) => {
         for await (const [n, c] of h.entries()) {
           if (c.kind === 'file') out.push(pre + n);
-          else if (depth < 2 && (n === 'assets' || n === '.nado-backup' || n === '메모' || n === 'memo' || n === '소설' || n === 'novel' || n === '영상' || n === 'video' || (depth === 1 && (n === '적용함' || n === 'applied') && /^(메모|memo)\/$/.test(pre)))) { try { await walk(c, pre + n + '/', depth + 1); } catch { } }
+          else if (depth < 2 && (n === 'assets' || n === '.nado-backup' || n === '메모' || n === 'memo' || (depth === 1 && (n === '적용함' || n === 'applied') && /^(메모|memo)\/$/.test(pre)))) { try { await walk(c, pre + n + '/', depth + 1); } catch { } }
         }
       };
       await walk(d, '', 0); return out;
@@ -9580,7 +9584,7 @@ function parseNovelBody(body) {
 }
 function serializeNovel() {
   const d = doc;
-  return ['---', 'format: ndc', `version: ${NOVEL_VERSION}`, `title: ${yamlVal(d.title)}`, `episode: ${yamlVal(d.episode)}`, `author: ${yamlVal(d.author)}`, `setting: ${settingName()}`, `lang: ${prefs.lang}`, '---', '', NW().comment, '', novelBody()].join('\n').replace(/\n+$/, '') + '\n';
+  return ['---', 'format: ndc', `version: ${NOVEL_VERSION}`, `title: ${yamlVal(d.title)}`, `episode: ${yamlVal(d.episode)}`, `author: ${yamlVal(d.author)}`, ...(medView === 'novel' ? ['medium: novel'] : []), `setting: ${settingName()}`, `lang: ${prefs.lang}`, '---', '', NW().comment, '', novelBody()].join('\n').replace(/\n+$/, '') + '\n';
 }
 // 소설 화 파일인가: 컷 제목(### #1-1)이 없고, '##' 앞이나 바로 아래에 본문 줄이 있다
 function looksNovel(body) {

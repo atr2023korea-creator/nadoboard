@@ -35,6 +35,19 @@ nav a:hover,.maker-link:hover{color:var(--mint)}
 .maker-link{text-decoration:none;border:1px solid #64736a;padding:9px 13px;border-radius:5px;font-size:13px;white-space:nowrap}
 .ib{background:none;border:0;color:var(--muted);width:38px;height:38px;border-radius:6px;font-size:17px}
 .ib:hover{color:var(--mint);background:#1e2c25}
+.ib svg,.acct svg{width:20px;height:20px;display:block}
+.login-btn{background:var(--mint);color:var(--mint-ink);border:0;border-radius:5px;padding:8px 13px;font-weight:800;font-size:13px;white-space:nowrap}
+.login-btn:hover{background:#d9ffaa}
+.acct-wrap{position:relative}
+.acct{display:flex;align-items:center;gap:8px;background:none;border:1px solid #64736a;color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;font-size:13px;max-width:260px}
+.acct .face{width:28px;height:28px;border-radius:50%;background:#1e2c25;color:var(--mint);display:flex;align-items:center;justify-content:center;flex:none}
+.acct .mail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:220px;background:var(--card);border:1px solid #496353;border-radius:10px;padding:8px;box-shadow:0 10px 30px #000a;display:flex;flex-direction:column;gap:2px;z-index:20}
+.acct-menu .who{font-size:12px;color:var(--muted);padding:6px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;overflow-wrap:anywhere}
+.acct-menu a,.acct-menu button{display:block;text-align:left;background:none;border:0;color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:6px;font-size:14px}
+.acct-menu a:hover,.acct-menu button:hover{background:#1e2c25;color:var(--mint)}
+.hall+.hall{margin-top:0;padding-top:10px}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:34px 18px;text-align:center;color:var(--muted);font-size:14px}
 /* 대표작 배너 */
 .hero{min-height:clamp(540px,47vw,740px);position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden}
 .hero img{position:absolute;z-index:-3;inset:0 0 0 auto;width:75%;height:100%;object-fit:cover;object-position:50% 52%}
@@ -52,10 +65,10 @@ nav a:hover,.maker-link:hover{color:var(--mint)}
 /* 웹툰관 */
 .shelf{position:relative;margin-top:-34px;scroll-margin-top:88px;padding-bottom:66px}
 .shelf-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:20px}
-.shelf h2,.studio h2,.plans h2,.app h2{font-size:clamp(25px,4vw,49px)}
+.shelf h2,.studio h2,.app h2{font-size:clamp(25px,4vw,49px)}
 .shelf-head p{font-size:13px;color:var(--muted);margin-top:6px}
 .shelf-head a{color:var(--mint);font-weight:800;text-decoration:none;white-space:nowrap}
-.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:760px}
 .filters button{background:none;border:1px solid var(--line);color:var(--muted);padding:6px 11px;border-radius:5px;font-size:12px;white-space:nowrap}
 .filters button[aria-pressed=true]{color:#102015;background:var(--mint);border-color:var(--mint);font-weight:850}
 .cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(9px,1.35vw,22px)}
@@ -72,19 +85,6 @@ nav a:hover,.maker-link:hover{color:var(--mint)}
 .process li{border-top:1px solid #476050;padding:13px 0;display:flex;gap:14px;line-height:1.6}
 .process li>span:first-child{color:var(--mint);font-variant-numeric:tabular-nums;font-weight:800}
 .process li:last-child{border-bottom:1px solid #476050}
-/* 요금제 (초안) */
-.plans{padding-block:64px;scroll-margin-top:85px}
-.plans>p{color:var(--muted);max-width:60ch;margin:10px 0 24px}
-.plan-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(9px,1.35vw,18px)}
-.plan{border:1px solid var(--line);border-radius:8px;padding:20px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.plan.pick{border-color:var(--mint)}
-.plan h3{font-size:18px;display:flex;align-items:center;gap:8px}
-.tag{font-size:11px;font-weight:850;padding:2px 8px;border-radius:5px;background:var(--mint);color:var(--mint-ink)}
-.price{font-size:26px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.price small{font-size:13px;font-weight:500;color:var(--muted)}
-.plan ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--muted)}
-.plan li::before{content:"· ";color:var(--mint);font-weight:900}
-.note{margin-top:14px;font-size:12.5px;color:var(--muted)}
 /* 앱 */
 .app{background:var(--deep);border-block:1px solid var(--deep-line);padding-block:56px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;scroll-margin-top:85px}
 .app p{color:var(--muted);margin:12px 0 0;max-width:44ch}
@@ -125,19 +125,29 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
 [data-tip]{-webkit-touch-callout:none}
-@media(max-width:950px){.cards{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.hero img{width:84%}.plan-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){header{height:58px;gap:16px}nav{gap:12px;font-size:12px}.brand{font-size:20px}.brand img{width:30px;height:30px}.maker-link{display:none}.hero{min-height:580px;align-items:flex-end}.hero img{width:100%;height:100%;object-position:57% 43%}.hero::before{background:linear-gradient(0deg,#0a1110 2%,#0a1110eb 25%,#0a11109e 48%,#0a11100c 78%)}.hero-copy{padding-bottom:80px}.hero h1{font-size:57px}.shelf{margin-top:-18px;padding-bottom:42px}.shelf-head{align-items:start;flex-direction:column}.studio,.app{grid-template-columns:1fr;gap:23px;padding-block:43px}.plans{padding-block:43px}.vision{padding-block:40px}.card strong{font-size:13px}.card small{font-size:10px}}
-@media(max-width:420px){.plan-list{grid-template-columns:1fr}}
+@media(max-width:950px){.cards{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.hero img{width:84%}}
+@media(max-width:600px){header{height:auto;min-height:58px;gap:6px 12px;flex-wrap:wrap;padding-block:8px}header>nav{order:3;width:100%;gap:18px;font-size:13px}.brand{font-size:20px}.brand img{width:30px;height:30px}.maker-link{padding:6px 8px;font-size:12px}.right{gap:4px}.ib{width:32px}.login-btn{padding:7px 9px;font-size:12px}.acct .mail{display:none}.acct{padding:3px}.filters{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:flex-start;scrollbar-width:none;padding-bottom:2px}.hero{min-height:580px;align-items:flex-end}.hero img{width:100%;height:100%;object-position:57% 43%}.hero::before{background:linear-gradient(0deg,#0a1110 2%,#0a1110eb 25%,#0a11109e 48%,#0a11100c 78%)}.hero-copy{padding-bottom:80px}.hero h1{font-size:57px}.shelf{margin-top:-18px;padding-bottom:42px}.shelf-head{align-items:start;flex-direction:column}.studio,.app{grid-template-columns:1fr;gap:23px;padding-block:43px}.vision{padding-block:40px}.card strong{font-size:13px}.card small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="wrap">
   <a class="brand" href="#top" data-tip-key="tip.brand"><img src="webtoon/icon.svg" alt=""><span data-i18n="brand"></span></a>
-  <nav data-i18n-aria="nav.aria"><a href="#browse" data-i18n="nav.browse" data-tip-key="tip.nav.browse"></a><a href="#studio" data-i18n="nav.studio" data-tip-key="tip.nav.studio"></a></nav>
+  <nav data-i18n-aria="nav.aria"><a href="#hall-webtoon" data-i18n="hall.webtoon" data-tip-key="tip.nav.webtoon"></a><a href="#hall-novel" data-i18n="hall.novel" data-tip-key="tip.nav.novel"></a><a href="#hall-video" data-i18n="hall.video" data-tip-key="tip.nav.video"></a></nav>
   <div class="right">
-    <a class="maker-link" href="#studio" data-i18n="maker" data-tip-key="tip.maker"></a>
-    <button class="ib" id="b-settings" type="button" data-tip-key="tip.settings">⚙</button>
+    <a class="maker-link" href="https://nadotool.com" data-i18n="maker" data-tip-key="tip.maker"></a>
+    <button class="ib" id="b-settings" type="button" data-tip-key="tip.settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="login-btn" id="b-login" type="button" data-i18n="btn.login" data-tip-key="tip.login"></button>
+    <div class="acct-wrap" id="acct-wrap" hidden>
+      <button class="acct" id="b-acct" type="button" aria-haspopup="true" aria-expanded="false" data-tip-key="tip.acct"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.3-3.6 4-5.4 7.2-5.4s5.9 1.8 7.2 5.4"/></svg></span><span class="mail" id="acct-mail"></span></button>
+      <div class="acct-menu" id="acct-menu" hidden>
+        <div class="who" id="acct-who"></div>
+        <a href="points.html" data-i18n="acct.me" data-tip-key="tip.acct.me"></a>
+        <a href="author.html" id="acct-author" data-i18n="acct.author" data-tip-key="tip.acct.author" hidden></a>
+        <button type="button" id="b-logout" data-i18n="btn.logout" data-tip-key="tip.logout"></button>
+      </div>
+    </div>
+    <div id="gsi-box" hidden></div>
   </div>
 </header>
 <main id="top">
@@ -149,18 +159,12 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
       <p data-i18n="hero.p"></p>
       <div class="actions">
         <button class="primary" type="button" data-work="rain" data-tip-key="tip.hero.read"><span data-i18n="hero.read"></span> <span aria-hidden="true">↗</span></button>
-        <a class="secondary" href="#browse" data-i18n="hero.more" data-tip-key="tip.hero.more"></a>
+        <a class="secondary" href="#hall-webtoon" data-i18n="hero.more" data-tip-key="tip.hero.more"></a>
       </div>
     </div>
   </section>
 
-  <section class="shelf wrap" id="browse">
-    <div class="shelf-head">
-      <div><h2 data-i18n="shelf.h"></h2><p><span data-i18n="shelf.p"></span> <a href="webtoon/" data-i18n="shelf.all" data-tip-key="tip.shelf.all"></a> <a href="webtoon/#novel" data-i18n="shelf.novel" data-tip-key="tip.shelf.novel"></a></p></div>
-      <div class="filters" id="filters" data-i18n-aria="shelf.filters"></div>
-    </div>
-    <div class="cards" id="cards"></div>
-  </section>
+  <div id="halls"></div>
 
   <section class="studio wrap" id="studio">
     <div><h2 data-i18n-html="studio.h"></h2><p data-i18n="studio.p"></p>
@@ -170,13 +174,6 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
       <li><span>02</span><span data-i18n="step.2"></span></li>
       <li><span>03</span><span data-i18n="step.3"></span></li>
     </ol>
-  </section>
-
-  <section class="plans wrap" id="plans">
-    <h2 data-i18n="plans.h"></h2>
-    <p data-i18n="plans.p"></p>
-    <div class="plan-list" id="plan-list"></div>
-    <p class="note" data-i18n-html="plans.note"></p>
   </section>
 
   <section class="app wrap" id="app">
@@ -200,7 +197,6 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
   <nav>
     <a href="https://nadotool.com" data-i18n="foot.tool" data-tip-key="tip.foot.tool"></a>
     <a href="https://github.com/atr2023korea-creator/nadoboard" data-i18n="foot.code" data-tip-key="tip.foot.code"></a>
-    <a href="https://nadotool.com/pricing.html" data-i18n="foot.pricing" data-tip-key="tip.foot.pricing"></a>
     <a href="https://nadotool.com/terms.html" data-i18n="foot.terms" data-tip-key="tip.foot.terms"></a>
     <a href="https://nadotool.com/privacy.html" data-i18n="foot.privacy" data-tip-key="tip.foot.privacy"></a>
   </nav>
@@ -214,6 +210,7 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
   <div class="set"><label for="s-lang" data-i18n="set.lang"></label><select id="s-lang" data-tip-key="tip.lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
   <div class="set"><label for="s-tips"><span data-i18n="set.tips"></span><small data-i18n="set.tips.sub"></small></label><input type="checkbox" id="s-tips" data-tip-key="tip.tipsToggle"></div>
 </div></dialog>
+<dialog id="prob-dlg" aria-labelledby="prob-h"><div class="dialog-body"><h2 id="prob-h"></h2><p id="prob-why"></p><button type="button" class="primary" id="prob-close" data-i18n="btn.close" data-tip-key="tip.close.prob"></button></div></dialog>
 <div id="tip" role="tooltip"></div>
 
 <script>
@@ -221,24 +218,21 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
 // ── 번역 사전 (한국어가 원본, 영어는 번역). 문구는 ChatGPT 시안을 최대한 살렸다 ──
 const I18N = {
   ko: {
-    'brand': '나도컷', 'nav.aria': '주 메뉴', 'nav.browse': '웹툰관', 'nav.studio': '만드는 법', 'maker': '작가로 시작하기',
+    'brand': '나도컷', 'nav.aria': '주 메뉴', 'maker': '작가로 시작하기', 'hall.webtoon': '웹툰관', 'hall.novel': '소설관', 'hall.video': '영상관',
+    'hall.webtoon.p': '세로로 내려 읽는 나도컷 웹툰이에요.', 'hall.novel.p': '글로 읽는 나도컷 웹소설이에요. 글자 크기·배경 색·읽어 주기를 바꿀 수 있어요.', 'hall.video.p': '웹툰과 소설이 영상이 되는 곳이에요.',
+    'hall.webtoon.open': '웹툰관 열기 ›', 'hall.novel.open': '소설관 열기 ›',
+    'hall.empty': '이 관의 첫 작품을 기다리고 있어요.', 'hall.video.empty': '영상관은 첫 작품을 준비하고 있어요. 나도보드에서 만든 컷·씬 영상이 이곳에 올라와요.', 'hall.genreEmpty': '{g} 작품이 아직 없어요. 다른 장르를 골라 보세요.',
+    'btn.login': '로그인', 'btn.logout': '로그아웃', 'acct.me': '내 정보 · 포인트', 'acct.author': '작가 페이지', 'acct.who': '{email} 계정으로 로그인했어요.',
+    'prob.login': '로그인이 되지 않았어요', 'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.bad_google': '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
     'hero.title': '비가<br>그치면', 'hero.meta': '대표 미리보기 · 판타지 · 1화',
     'hero.p': '비가 멎지 않는 골목 끝, 어제까진 없던 문이 열렸다. 노란 우산을 쓴 아이가 빛이 새는 문 앞으로 걸어간다.',
     'hero.read': '첫 컷 읽기', 'hero.more': '다른 작품 둘러보기',
-    'shelf.h': '웹툰관', 'shelf.p': '나도컷에서 읽는 이야기를 미리 만나보세요.', 'shelf.all': '웹툰관 열기 ›', 'shelf.filters': '작품 장르',
+    'shelf.filters': '작품 장르',
     'genre.all': '전체', 'card.first': '첫 컷', 'card.demo': '시연용 표지', 'card.open': '{n}화 연재 중',
     'studio.h': '내 이야기의 첫 컷,<br>나도 할 수 있다.',
     'studio.p': '글이 있다면 그림을, 그림이 있다면 이야기를 더해 보세요. 나도보드에서 컷마다 장면을 구체화하고, 나도컷에 작품을 올리는 흐름을 구상합니다.',
     'studio.cta': '나도보드 시작하기',
     'step.1': 'Claude와 Markdown 원고를 다듬습니다.', 'step.2': '원고에서 컷마다 이미지 프롬프트를 만듭니다.', 'step.3': '프롬프트와 레퍼런스로 이미지를 만들고 웹툰을 엮습니다.',
-    'plans.h': '내 AI로는 무료, 편하게 쓰려면 구독',
-    'plans.p': '무료로는 내가 쓰는 AI(Claude 등)를 연결해서 만들어요. 구독하면 나도컷이 AI를 대신 준비해 크레딧으로 바로 만들어요.',
-    'plans.note': '※ 모든 금액은 부가세 포함이에요. 30일마다 자동 결제되고 언제든 해지할 수 있어요. 결제한 날부터 7일 안에는 쓴 크레딧 값만 빼고 환불해요. 크레딧 1개는 AI 사용료 약 1센트예요. 유료 결제는 결제 대행사 심사가 끝나면 열어요. <a href="https://nadotool.com/pricing.html" data-tip-key="tip.foot.pricing">요금 안내·환불 규정 자세히</a>',
-    'plan.free': '무료', 'plan.basic': '기본', 'plan.heavyWebtoon': '웹툰 헤비 업로더', 'plan.heavyVideo': '영상 헤비 업로더', 'plan.month': '/ 30일', 'plan.won': '{p}원', 'plan.from': '{p}원부터', 'plan.pick': '추천',
-    'plan.free.1': '내 AI 연결로 만들기', 'plan.free.2': '가입 체험 크레딧 50', 'plan.free.3': '클라우드 1GB',
-    'plan.credits': '매달 {c}크레딧', 'plan.images': '그림 약 {n}장', 'plan.noCarry': '남은 크레딧은 다음 달로 안 넘어가요', 'plan.store': '클라우드 {g}', 'plan.packs': '추가 크레딧 100개 3,900원 · 500개 17,900원',
-    'plan.tier': '{n} · {p}원', 'plan.tier.w1': '주 1편', 'plan.tier.d1': '하루 1편', 'plan.tier.d5': '하루 5편', 'plan.tier.d10': '하루 10편',
-    'plan.ep.webtoon': '1편 = 70컷 (그림 약 105장)', 'plan.ep.video': '1편 = 숏폼 30초', 'plan.heavyStore': '클라우드 100GB (하루 1편 이상 500GB)',
     'app.h': '휴대폰 홈 화면에 나도컷을', 'app.p': '스토어 없이 바로 설치하는 앱이에요. 설치하면 주소창 없이 전체 화면으로 읽어요.',
     'app.android': '안드로이드 · 크롬', 'app.android.s': '위의 "앱 설치하기" 버튼, 또는 크롬 메뉴 ⋮ → 홈 화면에 추가(앱 설치)',
     'app.install': '앱 설치하기', 'app.installed': '이미 앱으로 열려 있어요.',
@@ -250,53 +244,55 @@ const I18N = {
     'app.store': '스토어 앱', 'app.store.s': '구글 플레이·앱스토어 앱은 나중에 나와요.',
     'vision.h': '웹툰에서 시작해, 이야기의 우주로.',
     'vision.p': '서로 다른 작가의 작품이 한곳에 모이고, 하나의 원고가 웹툰에서 애니메이션과 영상으로 이어지는 곳을 만들고 있습니다. 글과 그림을 함께 담는 나도보드의 프로젝트 형식 <code>.ndc</code>는 누구나 쓸 수 있게 공개되어 있습니다.',
-    'foot.credit': '© 나도컷', 'foot.tool': '나도보드 (nadotool.com)', 'foot.code': '소스 코드 (GitHub)', 'foot.demo': '대표작과 일부 표지는 시연용', 'foot.pricing': '요금 안내', 'foot.terms': '이용약관', 'foot.privacy': '개인정보처리방침',
+    'foot.credit': '© 나도컷', 'foot.tool': '나도보드 (nadotool.com)', 'foot.code': '소스 코드 (GitHub)', 'foot.demo': '대표작과 일부 표지는 시연용', 'foot.terms': '이용약관', 'foot.privacy': '개인정보처리방침',
     'biz': '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · 주소 {addr} · 고객센터 {cs} · {email}',
     'dlg.firstcut': '“저 문 너머엔 뭐가 있을까?” · 1화 첫 컷 미리보기', 'dlg.demo': '가상 작품 소개 · 홈페이지 시연용',
     'dlg.rainAlt': '비 오는 골목 끝의 빛나는 문을 향해 걸어가는 노란 우산을 든 아이',
     'btn.close': '닫기', 'set.title': '설정', 'set.lang': '언어', 'set.tips': '사용법 말풍선', 'set.tips.sub': '버튼에 마우스를 올리거나 길게 누르면 설명을 보여 줘요',
     'tip.brand': '나도컷\n첫 화면 맨 위로 가요.',
-    'tip.nav.browse': '웹툰관\n작품 목록으로 내려가요.',
-    'tip.nav.studio': '만드는 법\n나도보드로 웹툰을 만드는 세 단계를 봐요.',
-    'tip.maker': '작가로 시작하기\n만드는 법으로 가요. 작가 신청 창구는 곧 열려요.',
+    'tip.nav.webtoon': '웹툰관\n이 화면의 웹툰관 칸으로 내려가요.',
+    'tip.nav.novel': '소설관\n이 화면의 소설관 칸으로 내려가요.',
+    'tip.nav.video': '영상관\n이 화면의 영상관 칸으로 내려가요.',
+    'tip.maker': '작가로 시작하기\n작품을 만드는 도구 나도보드의 홈페이지(nadotool.com)로 가요.',
+    'tip.login': '로그인\n구글 계정으로 나도컷에 로그인해요. 포인트와 내 정보가 이 계정에 쌓여요.',
+    'tip.acct': '내 계정\n누르면 내 정보·로그아웃 메뉴가 열려요.',
+    'tip.acct.me': '내 정보 · 포인트\n내 계정과 포인트, 충전 기록을 봐요.',
+    'tip.acct.author': '작가 페이지\n내 작품의 조회수와 유료 조회수를 봐요. 작가에게만 보여요.',
+    'tip.logout': '로그아웃\n이 기기에서 나도컷 계정 연결을 끊어요.',
+    'tip.hall.open': '{h} 열기\n요일별 연재·이어 보기가 있는 나도컷 {h}으로 가요.',
     'tip.settings': '설정\n언어와 말풍선 켜기·끄기를 바꿔요. 웹툰관과 같은 설정이에요.',
     'tip.hero.read': '첫 컷 읽기\n「비가 그치면」 1화 첫 컷을 미리 봐요 (시연용).',
     'tip.hero.more': '다른 작품 둘러보기\n바로 아래 웹툰관으로 내려가요.',
-    'shelf.novel': '웹소설 열기 ›', 'tip.shelf.novel': '웹소설 열기\n글로 읽는 나도컷 웹소설로 가요. 글자 크기·배경 색·읽어 주기를 바꿀 수 있어요.',
-    'tip.shelf.all': '웹툰관 열기\n요일별 연재·이어 보기·자동 스크롤이 있는 나도컷 웹툰관으로 가요.',
     'tip.genre': '{g}\n이 장르 작품만 보여 줘요.',
     'tip.card.real': '{t}\n누르면 웹툰관에서 이 작품을 열어요.',
     'tip.card.demo': '{t}\n작품 소개를 미리 봐요. 홈페이지 시연용 작품이에요.',
     'tip.studio.cta': '나도보드 시작하기\n나도보드 홈페이지(nadotool.com)의 시작 안내로 가요.',
     'tip.foot.tool': '나도보드\n웹툰 편집기 나도보드의 홈페이지로 가요.',
     'tip.foot.code': '소스 코드\nGitHub의 공개 저장소로 가요.',
-    'tip.foot.pricing': '요금 안내\n무료·기본·헤비 업로더 요금제, 추가 크레딧, 클라우드 용량, 환불 규정을 나도툴 홈페이지에서 봐요.',
     'tip.foot.terms': '이용약관\n결제·해지·환불 규칙을 포함한 나도 서비스 약관을 봐요.',
     'tip.foot.privacy': '개인정보처리방침\n어떤 정보를 받고 어떻게 지키는지 봐요.',
     'tip.close.work': '닫기 (Esc)\n작품 창을 닫고 누른 버튼으로 돌아가요.',
     'tip.close.set': '닫기 (Esc)\n설정 창을 닫아요. 바꾼 것은 바로 저장돼요.',
+    'tip.close.prob': '닫기 (Esc)\n알림 창을 닫아요.',
     'tip.lang': '언어\n화면 글자를 한국어 또는 영어로 바꿔요.',
     'tip.tipsToggle': '사용법 말풍선 켜기·끄기\n익숙해졌으면 꺼도 돼요.',
   },
   en: {
-    'brand': 'NadoCut', 'nav.aria': 'Main menu', 'nav.browse': 'Webtoons', 'nav.studio': 'How to make', 'maker': 'Start as a creator',
+    'brand': 'NadoCut', 'nav.aria': 'Main menu', 'maker': 'Start as a creator', 'hall.webtoon': 'Webtoons', 'hall.novel': 'Novels', 'hall.video': 'Videos',
+    'hall.webtoon.p': 'NadoCut webtoons you read by scrolling down.', 'hall.novel.p': 'NadoCut web novels you read as text, with text size, background and read-aloud settings.', 'hall.video.p': 'Where webtoons and novels become video.',
+    'hall.webtoon.open': 'Open webtoons ›', 'hall.novel.open': 'Open novels ›',
+    'hall.empty': 'Waiting for the first work in this hall.', 'hall.video.empty': 'The video hall is getting its first works ready. Cut and scene videos made in NadoBoard will appear here.', 'hall.genreEmpty': 'No {g} works yet. Try another genre.',
+    'btn.login': 'Sign in', 'btn.logout': 'Sign out', 'acct.me': 'My account · points', 'acct.author': 'Creator page', 'acct.who': 'Signed in as {email}.',
+    'prob.login': 'Sign-in failed', 'err.network': 'Could not reach the Nado server. Check your connection and try again shortly.', 'err.bad_google': 'Could not verify your Google sign-in. Please sign in again.', 'err.other': 'Something went wrong. Please try again shortly.',
     'hero.title': 'When the<br>rain stops', 'hero.meta': 'Featured preview · Fantasy · Ep. 1',
     'hero.p': 'At the end of an alley where the rain never stops, a door that wasn\'t there yesterday has opened. A child with a yellow umbrella walks toward the light spilling out.',
     'hero.read': 'Read the first cut', 'hero.more': 'Browse other series',
-    'shelf.h': 'Webtoons', 'shelf.p': 'Get a first look at stories you can read on NadoCut.', 'shelf.all': 'Open the webtoon hall ›', 'shelf.filters': 'Genres',
+    'shelf.filters': 'Genres',
     'genre.all': 'All', 'card.first': 'First cut', 'card.demo': 'Demo cover', 'card.open': '{n} episodes',
     'studio.h': 'The first cut of your story.<br>You can do it too.',
     'studio.p': 'If you have words, add pictures; if you have pictures, add a story. Shape each cut\'s scene in NadoBoard and publish your work on NadoCut.',
     'studio.cta': 'Start NadoBoard',
     'step.1': 'Polish your Markdown script with Claude.', 'step.2': 'Turn the script into an image prompt for every cut.', 'step.3': 'Make images from prompts and references, and assemble the webtoon.',
-    'plans.h': 'Free with your own AI, subscribe for convenience',
-    'plans.p': 'On the free plan you connect the AI you already use (like Claude). Subscribers get AI provided by NadoCut and create right away with credits.',
-    'plans.note': '※ All prices include VAT. Plans renew every 30 days and you can cancel any time. Within 7 days of paying, we refund everything except the value of credits already used. One credit is about one cent of AI usage. Paid plans open once the payment agent review is complete. <a href="https://nadotool.com/pricing.html" data-tip-key="tip.foot.pricing">Full pricing and refund policy</a>',
-    'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.heavyWebtoon': 'Heavy uploader · Webtoon', 'plan.heavyVideo': 'Heavy uploader · Video', 'plan.month': '/ 30 days', 'plan.won': '₩{p}', 'plan.from': 'From ₩{p}', 'plan.pick': 'Best',
-    'plan.free.1': 'Create with your own AI', 'plan.free.2': '50 trial credits on sign-up', 'plan.free.3': '1GB cloud',
-    'plan.credits': '{c} credits a month', 'plan.images': 'About {n} images', 'plan.noCarry': 'Unused credits do not roll over', 'plan.store': '{g} cloud', 'plan.packs': 'Extra credits: 100 for ₩3,900 · 500 for ₩17,900',
-    'plan.tier': '{n} · ₩{p}', 'plan.tier.w1': '1 a week', 'plan.tier.d1': '1 a day', 'plan.tier.d5': '5 a day', 'plan.tier.d10': '10 a day',
-    'plan.ep.webtoon': '1 episode = 70 cuts (about 105 images)', 'plan.ep.video': '1 episode = 30-second short', 'plan.heavyStore': '100GB cloud (500GB at 1+ a day)',
     'app.h': 'NadoCut on your home screen', 'app.p': 'An app you install without a store. Once installed, it reads full-screen without the address bar.',
     'app.android': 'Android · Chrome', 'app.android.s': 'The "Install app" button above, or Chrome menu ⋮ → Add to Home screen (Install app)',
     'app.install': 'Install app', 'app.installed': 'You are already using the app.',
@@ -308,31 +304,36 @@ const I18N = {
     'app.store': 'Store apps', 'app.store.s': 'Google Play and App Store apps come later.',
     'vision.h': 'Starting with webtoons, toward a universe of stories.',
     'vision.p': 'We are building a place where works by many creators gather, and one script flows from webtoon into animation and video. NadoBoard\'s project format, holding words and pictures together, <code>.ndc</code>, is open for anyone to use.',
-    'foot.credit': '© NadoCut', 'foot.tool': 'NadoBoard (nadotool.com)', 'foot.code': 'Source code (GitHub)', 'foot.demo': 'The featured work and some covers are demos', 'foot.pricing': 'Pricing', 'foot.terms': 'Terms of Use', 'foot.privacy': 'Privacy Policy',
+    'foot.credit': '© NadoCut', 'foot.tool': 'NadoBoard (nadotool.com)', 'foot.code': 'Source code (GitHub)', 'foot.demo': 'The featured work and some covers are demos', 'foot.terms': 'Terms of Use', 'foot.privacy': 'Privacy Policy',
     'biz': 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · Address {addr} · Support {cs} · {email}',
     'dlg.firstcut': '"What could be beyond that door?" · Ep. 1 first-cut preview', 'dlg.demo': 'Fictional series · homepage demo',
     'dlg.rainAlt': 'A child with a yellow umbrella walking toward a glowing door at the end of a rainy alley',
     'btn.close': 'Close', 'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Help tooltips', 'set.tips.sub': 'Hover or long-press a button to see what it does',
     'tip.brand': 'NadoCut\nBack to the top of the home page.',
-    'tip.nav.browse': 'Webtoons\nScroll down to the series list.',
-    'tip.nav.studio': 'How to make\nSee the three steps to make a webtoon with NadoBoard.',
-    'tip.maker': 'Start as a creator\nGo to "How to make". Creator applications open soon.',
+    'tip.nav.webtoon': 'Webtoons\nScroll down to the webtoon hall on this page.',
+    'tip.nav.novel': 'Novels\nScroll down to the novel hall on this page.',
+    'tip.nav.video': 'Videos\nScroll down to the video hall on this page.',
+    'tip.maker': 'Start as a creator\nGo to nadotool.com, home of NadoBoard, the tool for making works.',
+    'tip.login': 'Sign in\nSign in to NadoCut with your Google account. Points and your account info are kept there.',
+    'tip.acct': 'My account\nOpens the menu with your account and sign-out.',
+    'tip.acct.me': 'My account · points\nSee your account, points and charge history.',
+    'tip.acct.author': 'Creator page\nSee views and paid views of your works. Only creators see this.',
+    'tip.logout': 'Sign out\nDisconnect your NadoCut account on this device.',
+    'tip.hall.open': 'Open {h}\nGo to NadoCut {h} with weekly updates and continue reading.',
     'tip.settings': 'Settings\nChange language and tooltips. Shared with the webtoon hall.',
     'tip.hero.read': 'Read the first cut\nPreview the first cut of "When the rain stops" Ep. 1 (demo).',
     'tip.hero.more': 'Browse other series\nScroll down to the webtoon shelf.',
-    'shelf.novel': 'Web novels ›', 'tip.shelf.novel': 'Web novels\nGo to NadoCut web novels you read as text, with text size, background and read-aloud settings.',
-    'tip.shelf.all': 'Open the webtoon hall\nGo to the NadoCut webtoon hall with weekly updates, continue reading and auto-scroll.',
     'tip.genre': '{g}\nShow only this genre.',
     'tip.card.real': '{t}\nOpen this series in the webtoon hall.',
     'tip.card.demo': '{t}\nPreview the series. This is a homepage demo.',
     'tip.studio.cta': 'Start NadoBoard\nGo to the getting-started page on nadotool.com.',
     'tip.foot.tool': 'NadoBoard\nGo to the home page of the NadoBoard editor.',
     'tip.foot.code': 'Source code\nGo to the public GitHub repository.',
-    'tip.foot.pricing': 'Pricing\nSee the free, Basic and heavy-uploader plans, extra credits, cloud storage and the refund policy on the NadoTool site.',
     'tip.foot.terms': 'Terms of Use\nRead the Nado terms, including payment, cancellation and refunds.',
     'tip.foot.privacy': 'Privacy Policy\nSee what information we collect and how we protect it.',
     'tip.close.work': 'Close (Esc)\nClose the series window and return to the button you pressed.',
     'tip.close.set': 'Close (Esc)\nClose settings. Changes are saved right away.',
+    'tip.close.prob': 'Close (Esc)\nClose this notice.',
     'tip.lang': 'Language\nSwitch the interface between Korean and English.',
     'tip.tipsToggle': 'Help tooltips on/off\nTurn off once you know your way around.',
   },
@@ -351,15 +352,15 @@ const DEMO = [
   { id: 'moon', image: 'assets/cover-3.jpg', genre: { ko: 'SF', en: 'SF' }, title: { ko: '달의 뒷면에서', en: 'From the Far Side of the Moon' },
     summary: { ko: '옥상에 떨어진 신호를 따라가니 달의 뒷면에서 오래전 잊힌 목소리가 들려온다.', en: 'Following a signal that landed on a rooftop, a long-forgotten voice calls from the far side of the moon.' } },
 ];
-// 요금제 (대표님 확정 2026-12-01. 원본 server/pricing.js PLANS·PACKS, cloud/server.js CLOUD_PLANS). 그림 1장(보통) 7크레딧
-// 연간 할인은 나중(결정), 옛 작가·스튜디오는 판매 중지. 자세한 안내·환불 규정은 nadotool.com/pricing.html
-const PLANS = [
-  { id: 'free', price: 0 },
-  { id: 'basic', price: 9900, credits: 250, store: '20GB', pick: true },
-  { id: 'heavyWebtoon', ep: 'webtoon', tiers: { w1: 69000, d1: 330000, d5: 1390000, d10: 2590000 } },
-  { id: 'heavyVideo', ep: 'video', tiers: { w1: 49000, d1: 290000, d5: 1350000, d10: 2490000 } },
-];
-const IMAGE_CREDITS = 7;
+// 관마다 장르 (나도보드 GENRES에서 독자용으로 고름 — 19세 장르는 성인 인증 전에는 없음)
+const HALL_GENRES = [
+  ['판타지', 'Fantasy'], ['현대 판타지', 'Modern fantasy'], ['로맨스', 'Romance'], ['로맨스 판타지', 'Romance fantasy'], ['액션', 'Action'], ['무협', 'Martial arts (murim)'],
+  ['스릴러', 'Thriller'], ['공포', 'Horror'], ['미스터리·추리', 'Mystery'], ['SF', 'Sci-fi'], ['이세계', 'Isekai'], ['사극·시대극', 'Historical'],
+  ['학원·청춘', 'School & youth'], ['일상·힐링', 'Slice of life'], ['드라마·감성', 'Drama'], ['개그', 'Comedy'], ['스포츠', 'Sports'], ['BL·GL', 'BL & GL'],
+].map(([ko, en]) => ({ ko, en }));
+const HALLS = [{ id: 'webtoon', open: 'webtoon/#webtoon' }, { id: 'novel', open: 'webtoon/#novel' }, { id: 'video', open: null }];
+const NADO_API = 'https://nado-api.atr2023korea.workers.dev'; // 나도 서버 (points.html과 같은 곳)
+const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 공개 값 (points.html과 같음)
 // 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 (points.html·nadotool biz.js와 같은 값)
 const NADO_BIZ = { name: '에이티알노바(ATR NOVA)', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{사업장주소}', cs: '{고객센터}', email: 'help@nadotool.com' };
 const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));
@@ -388,6 +389,7 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-aria]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.i18nAria)); });
   document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
   $('#b-settings').setAttribute('aria-label', t('set.title'));
+  renderMe();
   document.title = S.lang === 'en' ? 'NadoCut — where stories begin' : '나도컷 — 이야기가 시작되는 곳';
 }
 
@@ -399,29 +401,42 @@ window.NADO_CATALOG = c => { catalog = forReaders(c); renderShelf(); };
 if (window.NADO_PRE?.catalog) catalog = forReaders(window.NADO_PRE.catalog);
 const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/');
 function works() {
-  const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, title: w.title, genre: w.genre || (w.medium === 'novel' ? (S.lang === 'en' ? 'Web novel' : '웹소설') : (S.lang === 'en' ? 'Webtoon' : '웹툰')), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
+  const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, hall: w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 'video' : 'webtoon', title: w.title, gko: w.genre || '', genre: genreName(w.genre), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
   // 대표작·시연용 표지가 먼저, 실제 웹툰관 작품은 뒤에 (실제 표지가 아직 콘티뿐이라)
-  return [...DEMO.map(d => ({ ...d, title: L(d.title), genre: L(d.genre), summary: L(d.summary) })), ...real];
+  return [...DEMO.map(d => ({ ...d, hall: 'webtoon', gko: d.genre.ko, title: L(d.title), genre: L(d.genre), summary: L(d.summary) })), ...real];
 }
-let genre = 'all';
-function renderShelf() {
-  const list = works();
-  const genres = ['all', ...new Set(list.map(w => w.genre))];
-  if (!genres.includes(genre)) genre = 'all';
-  $('#filters').replaceChildren(...genres.map(g => {
-    const name = g === 'all' ? t('genre.all') : g;
-    const b = el('button', { type: 'button', 'aria-pressed': String(g === genre), 'data-tip': t('tip.genre', { g: name }) }, name);
-    b.addEventListener('click', () => { genre = g; renderShelf(); });
+// 작품 장르(한국어)가 장르 목록의 어느 것인지: 같은 이름 또는 앞부분(일상 → 일상·힐링)
+const genreOf = gko => HALL_GENRES.find(g => g.ko === gko || g.ko.split(/[·\s]/)[0] === gko);
+const genreName = gko => { const g = genreOf(gko); return g ? L(g) : (gko || ''); };
+const pick = {}; // 관마다 고른 장르 (ko 이름, 'all')
+function renderHalls() { $('#halls').replaceChildren(...HALLS.map(renderHall)); }
+const renderShelf = renderHalls;
+function renderHall(h, i) {
+  const list = works().filter(w => w.hall === h.id);
+  const sel = pick[h.id] || 'all';
+  const extra = [...new Set(list.map(w => w.gko).filter(g => g && !genreOf(g)))].map(ko => ({ ko, en: ko }));
+  const genres = [{ ko: 'all' }, ...HALL_GENRES, ...extra];
+  const filters = el('div', { class: 'filters', role: 'group', 'aria-label': t('shelf.filters') }, genres.map(g => {
+    const name = g.ko === 'all' ? t('genre.all') : L(g);
+    const b = el('button', { type: 'button', 'aria-pressed': String(g.ko === sel), 'data-tip': t('tip.genre', { g: name }) }, name);
+    b.addEventListener('click', () => { pick[h.id] = g.ko; renderHalls(); document.getElementById('hall-' + h.id)?.querySelector('[aria-pressed=true]')?.focus(); });
     return b;
   }));
-  $('#cards').replaceChildren(...list.filter(w => genre === 'all' || w.genre === genre).map(w => {
-    const poster = el('span', { class: 'poster', 'aria-hidden': 'true' }, w.image ? '' : w.title.slice(0, 1));
-    if (w.image) poster.style.backgroundImage = `url("${w.image}")`;
-    const sub = w.real ? [w.genre, ' · ', el('b', {}, t('card.open', { n: w.eps }))] : [w.genre + ' · ' + (w.id === 'rain' ? t('card.first') : t('card.demo'))];
-    return w.real
-      ? el('a', { class: 'card', href: 'webtoon/#' + w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.real', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub))
-      : el('button', { class: 'card', type: 'button', 'data-work': w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.demo', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub));
-  }));
+  const shown = list.filter(w => sel === 'all' || w.gko === sel || genreOf(w.gko)?.ko === sel);
+  const cards = shown.length ? el('div', { class: 'cards' }, shown.map(card))
+    : el('div', { class: 'empty' }, sel !== 'all' && list.length ? t('hall.genreEmpty', { g: L(genres.find(g => g.ko === sel)) }) : t(h.id === 'video' ? 'hall.video.empty' : 'hall.empty'));
+  const name = t('hall.' + h.id);
+  const open = h.open ? el('a', { href: h.open, 'data-tip': t('tip.hall.open', { h: name }) }, t('hall.' + h.id + '.open')) : null;
+  return el('section', { class: 'shelf hall wrap', id: 'hall-' + h.id, 'aria-labelledby': 'hall-h-' + h.id },
+    el('div', { class: 'shelf-head' }, el('div', {}, el('h2', { id: 'hall-h-' + h.id }, name), el('p', {}, t('hall.' + h.id + '.p'), ' ', open)), filters), cards);
+}
+function card(w) {
+  const poster = el('span', { class: 'poster', 'aria-hidden': 'true' }, w.image ? '' : w.title.slice(0, 1));
+  if (w.image) poster.style.backgroundImage = `url("${w.image}")`;
+  const sub = w.real ? [w.genre, ' · ', el('b', {}, t('card.open', { n: w.eps }))] : [w.genre + ' · ' + (w.id === 'rain' ? t('card.first') : t('card.demo'))];
+  return w.real
+    ? el('a', { class: 'card', href: 'webtoon/#' + w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.real', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub))
+    : el('button', { class: 'card', type: 'button', 'data-work': w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.demo', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub));
 }
 function loadCatalog() {
   if (catalog) return renderShelf();
@@ -451,21 +466,56 @@ document.addEventListener('click', e => {
 });
 workDlg.addEventListener('close', () => opener?.focus());
 
-// ── 요금제 카드 ──
-function renderPlans() {
-  $('#plan-list').replaceChildren(...PLANS.map(p => {
-    const items = p.id === 'free' ? [t('plan.free.1'), t('plan.free.2'), t('plan.free.3')]
-      : p.tiers ? [t('plan.ep.' + p.ep), ...Object.entries(p.tiers).map(([k, v]) => t('plan.tier', { n: t('plan.tier.' + k), p: fmt(v) })), t('plan.heavyStore')]
-      : [t('plan.credits', { c: fmt(p.credits) }), t('plan.images', { n: fmt(Math.floor(p.credits / IMAGE_CREDITS)) }),
-        t('plan.noCarry'), t('plan.store', { g: p.store }), t('plan.packs')];
-    const price = p.tiers ? t('plan.from', { p: fmt(Math.min(...Object.values(p.tiers))) }) : t('plan.won', { p: fmt(p.price) });
-    return el('article', { class: 'plan' + (p.pick ? ' pick' : '') },
-      el('h3', {}, t('plan.' + p.id), p.pick ? el('span', { class: 'tag' }, t('plan.pick')) : null),
-      el('div', { class: 'price' }, price, ' ', el('small', {}, t('plan.month'))),
-      el('ul', {}, items.map(x => el('li', {}, x))));
-  }));
-  const biz = $('#biz'); biz.hidden = !bizReady(); biz.textContent = bizReady() ? t('biz', NADO_BIZ) : '';
+// ── 사업자 정보 칸 (자리표시가 남으면 숨김) ──
+function renderBiz() { const biz = $('#biz'); biz.hidden = !bizReady(); biz.textContent = bizReady() ? t('biz', NADO_BIZ) : ''; }
+
+// ── 로그인: 구글 (points.html과 같은 계정 저장 'nadocut-reader', 같은 서버) ──
+const me = (() => { try { return JSON.parse(localStorage.getItem('nadocut-reader')) || {}; } catch { return {}; } })();
+function saveMe() { try { const o = JSON.parse(localStorage.getItem('nadocut-reader')) || {}; localStorage.setItem('nadocut-reader', JSON.stringify({ ...o, token: me.token || '', email: me.email || '', author: !!me.author })); } catch { } }
+async function call(p, body) {
+  let r;
+  try { r = await fetch((me.api || NADO_API) + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(me.token ? { authorization: 'Bearer ' + me.token } : {}) }, body: JSON.stringify(body || {}) }); }
+  catch { throw { code: 'network' }; }
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) throw { code: j.error || 'other' };
+  return j;
 }
+function problem(e) {
+  if (e?.code === 'cancelled') return;
+  $('#prob-h').textContent = t('prob.login');
+  $('#prob-why').textContent = (I18N[S.lang]['err.' + e?.code] || I18N.ko['err.' + e?.code]) ? t('err.' + e.code) : t('err.other');
+  try { $('#prob-dlg').showModal(); } catch { $('#prob-dlg').open = true; }
+}
+let gsiLoad = null;
+const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : gsiLoad || (gsiLoad = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = res; sc.onerror = () => { gsiLoad = null; rej({ code: 'network' }); }; document.head.append(sc); }));
+async function login() {
+  try {
+    await loadGsi();
+    const idToken = await new Promise((resolve, reject) => {
+      window.google.accounts.id.initialize({ client_id: NADO_GOOGLE_WEB_ID, ux_mode: 'popup', callback: r => r?.credential ? resolve(r.credential) : reject({ code: 'bad_google' }) });
+      window.google.accounts.id.prompt(n => { if (n?.isNotDisplayed?.() || n?.isSkippedMoment?.()) { const b = $('#gsi-box'); b.hidden = false; b.replaceChildren(); window.google.accounts.id.renderButton(b, { theme: 'outline', size: 'medium', locale: S.lang }); } });
+    });
+    const r = await call('/v1/auth/google', { idToken, device: '나도컷 웹', scopes: ['points'] });
+    // 작가 표시: 서버가 알려 주면 (작가 페이지는 게시 세션이 서버 통계·권한과 함께 만든다)
+    me.token = String(r.token || ''); me.email = r.user?.email || ''; me.author = !!(r.user?.author || r.user?.roles?.includes?.('author'));
+    $('#gsi-box').hidden = true; saveMe(); renderMe();
+  } catch (e) { problem(e); }
+}
+async function logout() { try { await call('/v1/auth/logout', {}); } catch { } me.token = ''; me.email = ''; me.author = false; saveMe(); menu(false); renderMe(); }
+function renderMe() {
+  const on = !!(me.token && me.email);
+  $('#b-login').hidden = on; $('#acct-wrap').hidden = !on;
+  $('#acct-mail').textContent = me.email || ''; $('#acct-who').textContent = on ? t('acct.who', { email: me.email }) : '';
+  $('#b-acct').setAttribute('aria-label', me.email || t('btn.login'));
+  $('#acct-author').hidden = !me.author; // 일반 독자에게는 작가 페이지 링크가 없다
+}
+const menu = open => { $('#acct-menu').hidden = !open; $('#b-acct').setAttribute('aria-expanded', String(open)); if (open) hideTip(); };
+$('#b-login').addEventListener('click', login);
+$('#b-logout').addEventListener('click', logout);
+$('#b-acct').addEventListener('click', e => { e.stopPropagation(); menu($('#acct-menu').hidden); });
+document.addEventListener('click', e => { if (!$('#acct-menu').hidden && !$('#acct-wrap').contains(e.target)) menu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#acct-menu').hidden) { menu(false); $('#b-acct').focus(); } });
+$('#prob-close').addEventListener('click', () => $('#prob-dlg').close());
 
 // ── 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기, 설정에서 끄기 ──
 const tipEl = $('#tip');
@@ -493,7 +543,7 @@ document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[d
 const setDlg = $('#dlg-set');
 $('#b-settings').addEventListener('click', () => { $('#s-lang').value = S.lang; $('#s-tips').checked = S.tips; setDlg.showModal(); });
 setDlg.addEventListener('close', () => $('#b-settings').focus());
-$('#s-lang').addEventListener('change', e => { S.lang = e.target.value; save(); applyI18n(); renderShelf(); renderPlans(); const n = $('#install-note'); if (!n.hidden) n.textContent = t(n.dataset.key); });
+$('#s-lang').addEventListener('change', e => { S.lang = e.target.value; save(); applyI18n(); renderHalls(); renderBiz(); const n = $('#install-note'); if (!n.hidden) n.textContent = t(n.dataset.key); });
 $('#s-tips').addEventListener('change', e => { S.tips = e.target.checked; save(); hideTip(); });
 
 // ── 앱 설치: 크롬이 설치를 허락하면 바로, 아니면 이 브라우저에 맞는 방법 안내 ──
@@ -512,7 +562,7 @@ $('#b-install').addEventListener('click', async () => {
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 applyI18n();
-renderPlans();
+renderBiz();
 loadCatalog();
 </script>
 </body>

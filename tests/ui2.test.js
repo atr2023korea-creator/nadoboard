@@ -18,7 +18,7 @@ w.addEventListener('error', e => errors.push(e.message));
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
 
   // 1. 메뉴: 그림·영상 만들기는 홈 메뉴에, 메뉴 항목은 아이콘·말풍선
-  ok($('#m-home #t-genall').textContent === 'AI 대본대로 그림' && $('#m-home #t-videoall').textContent === 'AI 영상 만들기', '홈 메뉴에 [🎨 대본대로 그림] [🎥 영상 만들기]');
+  ok($('#m-edit #t-genall').textContent === 'AI 대본대로 그림' && $('#m-edit #t-videoall').textContent === 'AI 영상 만들기' && !$('#m-home .dd'), '편집 메뉴에 [🎨 대본대로 그림] [🎥 영상 만들기] (홈은 홈 화면)');
   $('#mb-file').click();
   ok($('#m-file').classList.contains('open') && $$('#m-file .dd button').every(b => b.dataset.ic && b.dataset.tip), '파일 메뉴: 아이콘·말풍선 있는 항목');
   w.document.body.click();

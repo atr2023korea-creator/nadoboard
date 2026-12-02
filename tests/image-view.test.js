@@ -30,7 +30,7 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   w.__autoAsk = true;
   run(`setPane('prev', true, false)`);
   // 1. 머리: [미리보기][속성] 탭, [최대화]
-  ok($('#prev-h').getAttribute('role') === 'tab' && $('#prop-h').textContent === '속성' && ['#prev-h', '#prop-h', '#prev-max', '#prev-close'].every(s => $(s).dataset.tip), '오른쪽 창 머리: [미리보기][속성] 탭, [최대화]·[✕] (말풍선)');
+  ok($('#prev-h').getAttribute('role') === 'tab' && $('#prop-h').textContent === 'AI' && ['#prev-h', '#prop-h', '#prev-max', '#prev-close'].every(s => $(s).dataset.tip), '오른쪽 창 머리: [미리보기][속성] 탭, [최대화]·[✕] (말풍선)');
   click($('#prop-h'));
   ok(!$('#prop-body').hidden && $('#prev-body').hidden && $('#prop-h').classList.contains('on') && $('#prop-body').textContent.includes('#1-1 컷') && $('#prop-fb'), '[속성] 탭: 고른 컷의 빠른 설정과 피드백 칸');
   click($('#prev-h'));
@@ -89,7 +89,7 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   ok(run('setting.characters[0].sheets[0].img.blob.size') === 2 && run(`(async () => await setting.characters[0].sheets[0].img.blob.text())()`) !== undefined, '[이걸로 쓰기]: 캐릭터 시트 맨 앞으로');
   // 5. 영어
   run(`prefs.lang = 'en'; applyStatic()`);
-  ok($('#prop-h').textContent === 'Properties' && run(`t('btn.regenFix')`) === '✏️ AI fix and redo', '영어판');
+  ok($('#prop-h').textContent === 'AI' && run(`t('btn.regenFix')`) === '✏️ AI fix and redo', '영어판');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

@@ -173,6 +173,25 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
 .dlg-foot{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 16px;border-top:1px solid var(--line);color:var(--sub);font-size:12px}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--tip-bg);color:var(--tip-fg);padding:8px 14px;border-radius:10px;font-size:13.5px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+/* 웹소설: 웹툰·웹소설 고르기, 글 읽기 화면 (종이 색·글자 크기·줄 간격·여백·글꼴은 이 기기에 기억) */
+.kinds{display:flex;gap:6px;margin:16px 0 2px}
+.kinds button{padding:7px 18px;border-radius:999px;border:1px solid var(--line);font-weight:800;color:var(--sub)}
+.kinds button[aria-selected=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.eplist .t small.first{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+body.reading.ntext-on{--paper-bg:var(--bg);--paper-fg:var(--fg);background:var(--paper-bg)}
+body.ntext-on[data-paper=white]{--paper-bg:#fff;--paper-fg:#1d1f1e}
+body.ntext-on[data-paper=sepia]{--paper-bg:#f4ecd8;--paper-fg:#3b3227}
+body.ntext-on[data-paper=gray]{--paper-bg:#2b2f2e;--paper-fg:#d9dedc}
+body.ntext-on[data-paper=black]{--paper-bg:#000;--paper-fg:#c9cdcb}
+.ntext{max-width:680px;margin:0 auto;padding:76px var(--nt-pad,22px) 0;font-size:var(--nt-fs,17px);line-height:var(--nt-lh,1.9);color:var(--paper-fg);word-break:keep-all;overflow-wrap:anywhere}
+.ntext.serif{font-family:"Nanum Myeongjo","Noto Serif KR","AppleMyungjo",Batang,serif}
+.ntext p{margin:0 0 .95em;border-radius:4px;transition:background .2s}
+.ntext .div{text-align:center;opacity:.55;margin:1.8em 0;letter-spacing:.6em}
+.ntext p.speak{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.ntext .chars{text-align:center;font-size:12.5px;opacity:.6;margin:2em 0 0}
+body.ntext-on .end{color:var(--paper-fg)}
+body.tts-on #b-tts{color:var(--accent);font-weight:800}
+#dlg-text .set select{min-width:120px}
 </style>
 </head>
 <body>
@@ -198,6 +217,16 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
   <div class="set"><label for="s-autopay"><span data-i18n="set.autoPay"></span><small data-i18n="set.autoPay.sub"></small></label>
     <input type="checkbox" id="s-autopay" data-tip-key="tip.autoPay"></div>
   <div class="dlg-foot"><span data-i18n="app.credit"></span><button class="pill ghost" id="b-set-close" data-tip-key="tip.close" data-i18n="btn.close"></button></div>
+</dialog>
+<dialog id="dlg-text">
+  <h2 data-i18n="txt.title"></h2>
+  <div class="set"><label for="x-size"><span data-i18n="txt.size"></span></label><select id="x-size" data-tip-key="tip.txt.size"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+  <div class="set"><label for="x-line"><span data-i18n="txt.line"></span></label><select id="x-line" data-tip-key="tip.txt.line"><option value="1" data-i18n="txt.narrow"></option><option value="2" data-i18n="txt.normal"></option><option value="3" data-i18n="txt.wide"></option></select></div>
+  <div class="set"><label for="x-pad"><span data-i18n="txt.pad"></span></label><select id="x-pad" data-tip-key="tip.txt.pad"><option value="1" data-i18n="txt.narrow"></option><option value="2" data-i18n="txt.normal"></option><option value="3" data-i18n="txt.wide"></option></select></div>
+  <div class="set"><label for="x-paper"><span data-i18n="txt.paper"></span><small data-i18n="txt.paper.sub"></small></label><select id="x-paper" data-tip-key="tip.txt.paper"><option value="app" data-i18n="txt.paper.app"></option><option value="white" data-i18n="txt.paper.white"></option><option value="sepia" data-i18n="txt.paper.sepia"></option><option value="gray" data-i18n="txt.paper.gray"></option><option value="black" data-i18n="txt.paper.black"></option></select></div>
+  <div class="set"><label for="x-font"><span data-i18n="txt.font"></span></label><select id="x-font" data-tip-key="tip.txt.font"><option value="sans" data-i18n="txt.font.sans"></option><option value="serif" data-i18n="txt.font.serif"></option></select></div>
+  <div class="set"><label for="x-rate"><span data-i18n="txt.rate"></span><small data-i18n="txt.rate.sub"></small></label><select id="x-rate" data-tip-key="tip.txt.rate"><option value="0.8" data-i18n="txt.slow"></option><option value="1" data-i18n="txt.normal"></option><option value="1.25" data-i18n="txt.fast"></option></select></div>
+  <div class="dlg-foot"><button class="pill ghost" id="b-text-reset" data-tip-key="tip.txt.reset" data-i18n="txt.reset"></button><button class="pill ghost" id="b-text-close" data-tip-key="tip.close" data-i18n="btn.close"></button></div>
 </dialog>
 <script>
 'use strict';
@@ -257,6 +286,18 @@ const I18N = {
     'tip.play': '자동 스크롤 시작 (스페이스)\n화면이 저절로 천천히 내려가요.',
     'tip.pause': '자동 스크롤 멈춤 (스페이스)\n잠깐 멈춰요. 화면을 눌러도 멈춰요.',
     'tip.autoClose': '자동 스크롤 끄기 (Esc)\n조절판을 닫고 손으로 내려 읽어요.',
+    'kind.webtoon': '웹툰', 'kind.novel': '웹소설', 'tip.kind.webtoon': '웹툰\n그림으로 읽는 웹툰 목록이에요.', 'tip.kind.novel': '웹소설\n글로 읽는 웹소설 목록이에요. 글자 크기·배경·듣기를 바꿀 수 있어요.',
+    'home.novelEmpty': '아직 올라온 웹소설이 없어요.', 'ep.chars': '{n}자', 'novel.by': '글 {a}',
+    'btn.text': 'Aa', 'tip.text': '글 읽기 설정\n글자 크기·줄 간격·여백·배경 색·글꼴·읽어 주기 빠르기를 바꿔요. 이 기기에 기억해요.',
+    'btn.tts': '듣기', 'tip.tts': '듣기 (L)\n기기 목소리로 지금 보이는 문단부터 읽어 줘요. 한 번 더 누르면 멈춰요. 읽는 문단은 밝게 표시돼요.',
+    'tts.none': '이 기기에서는 읽어 주기를 쓸 수 없어요', 'tts.on': '읽어 주기를 시작했어요. 다시 누르면 멈춰요',
+    'txt.title': '글 읽기 설정', 'txt.size': '글자 크기', 'txt.line': '줄 간격', 'txt.pad': '여백', 'txt.paper': '배경 색', 'txt.paper.sub': '앱 화면은 설정의 화면 밝기를 따라요',
+    'txt.paper.app': '앱 화면과 같게', 'txt.paper.white': '흰색', 'txt.paper.sepia': '미색 (종이)', 'txt.paper.gray': '회색', 'txt.paper.black': '검정',
+    'txt.font': '글꼴', 'txt.font.sans': '고딕', 'txt.font.serif': '명조', 'txt.rate': '읽어 주기 빠르기', 'txt.rate.sub': '듣기 버튼의 목소리 빠르기',
+    'txt.narrow': '좁게', 'txt.normal': '보통', 'txt.wide': '넓게', 'txt.slow': '느리게', 'txt.fast': '빠르게', 'txt.reset': '처음대로',
+    'tip.txt.size': '글자 크기\n1(작게)~5(크게). 기본은 3이에요.', 'tip.txt.line': '줄 간격\n줄과 줄 사이를 좁게·보통·넓게.', 'tip.txt.pad': '여백\n글 양옆의 빈 곳을 좁게·보통·넓게.',
+    'tip.txt.paper': '배경 색\n글 읽기 화면의 종이 색이에요. 밤에는 검정·회색, 낮에는 흰색·미색이 편해요.', 'tip.txt.font': '글꼴\n고딕(깔끔하게) 또는 명조(책처럼).',
+    'tip.txt.rate': '읽어 주기 빠르기\n듣기 버튼으로 읽어 줄 때의 빠르기예요.', 'tip.txt.reset': '처음대로\n글 읽기 설정을 모두 기본값으로 되돌려요.',
   },
   en: {
     'app.name': 'NadoCut Webtoon', 'app.credit': '© NadoCut', 'btn.up': 'NadoCut',
@@ -312,6 +353,18 @@ const I18N = {
     'tip.play': 'Start auto-scroll (Space)\nThe page scrolls down slowly by itself.',
     'tip.pause': 'Pause auto-scroll (Space)\nPause for a moment. Tapping the screen also pauses.',
     'tip.autoClose': 'Turn off auto-scroll (Esc)\nClose the controls and scroll by hand.',
+    'kind.webtoon': 'Webtoon', 'kind.novel': 'Web novel', 'tip.kind.webtoon': 'Webtoon\nWebtoons you read in pictures.', 'tip.kind.novel': 'Web novel\nWeb novels you read as text. You can change text size, background and listen.',
+    'home.novelEmpty': 'No web novels yet.', 'ep.chars': '{n} chars', 'novel.by': 'By {a}',
+    'btn.text': 'Aa', 'tip.text': 'Reading settings\nChange text size, line spacing, margins, background, font and read-aloud speed. Saved on this device.',
+    'btn.tts': 'Listen', 'tip.tts': 'Listen (L)\nThe device voice reads from the paragraph on screen. Tap again to stop. The paragraph being read is highlighted.',
+    'tts.none': 'Read-aloud is not available on this device', 'tts.on': 'Started reading aloud. Tap again to stop',
+    'txt.title': 'Reading settings', 'txt.size': 'Text size', 'txt.line': 'Line spacing', 'txt.pad': 'Margins', 'txt.paper': 'Background', 'txt.paper.sub': 'App screen follows the Brightness setting',
+    'txt.paper.app': 'Same as app', 'txt.paper.white': 'White', 'txt.paper.sepia': 'Paper (sepia)', 'txt.paper.gray': 'Gray', 'txt.paper.black': 'Black',
+    'txt.font': 'Font', 'txt.font.sans': 'Sans', 'txt.font.serif': 'Serif', 'txt.rate': 'Read-aloud speed', 'txt.rate.sub': 'Voice speed for the Listen button',
+    'txt.narrow': 'Narrow', 'txt.normal': 'Normal', 'txt.wide': 'Wide', 'txt.slow': 'Slow', 'txt.fast': 'Fast', 'txt.reset': 'Reset',
+    'tip.txt.size': 'Text size\n1 (small) to 5 (large). Default is 3.', 'tip.txt.line': 'Line spacing\nNarrow, normal or wide space between lines.', 'tip.txt.pad': 'Margins\nNarrow, normal or wide space beside the text.',
+    'tip.txt.paper': 'Background\nThe paper color of the reading screen. Black or gray at night, white or paper by day.', 'tip.txt.font': 'Font\nSans (clean) or serif (book-like).',
+    'tip.txt.rate': 'Read-aloud speed\nHow fast the Listen voice reads.', 'tip.txt.reset': 'Reset\nPut all reading settings back to default.',
   },
 };
 
@@ -325,7 +378,10 @@ store.set.autoPay ??= false;   // 유료 회차 포인트 자동 결제 (돈이 
 store.last = store.last || {};   // 작품 id → { n: 화, y: 읽은 비율 0~1, at: 시각 }
 store.read = store.read || {};   // 작품 id → [읽은 화]
 store.fav = store.fav || [];     // 관심 웹툰 id
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ set: store.set, last: store.last, read: store.read, fav: store.fav })); } catch {} }
+store.npos = store.npos || {};   // 소설 '작품/화' → 마지막으로 보던 문단 번호 (글자 크기를 바꿔도 같은 곳)
+store.set.text = { size: 3, line: 2, pad: 2, paper: 'app', font: 'sans', rate: 1, ...(store.set.text || {}) };
+if (!['webtoon', 'novel'].includes(store.set.kind)) store.set.kind = 'webtoon';
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ set: store.set, last: store.last, read: store.read, fav: store.fav, npos: store.npos })); } catch {} }
 
 const S = store.set;
 const t = (k, v = {}) => (I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
@@ -465,6 +521,7 @@ async function route() {
     app.replaceChildren(el('div', { class: 'wrap empty' }, t('home.loadFail')));
     return;
   }
+  if (id === 'novel' || id === 'webtoon') { S.kind = id; save(); return renderHome(); }
   if (id && n) return renderReader(id, +n);
   if (id) return renderWork(id);
   renderHome();
@@ -501,9 +558,15 @@ function workCard(w) {
     el('div', { class: 'meta' }, el('b', {}, w.title), el('small', {}, w.author || '')));
 }
 
+const kindOf = w => w.medium === 'novel' ? 'novel' : 'webtoon';
 function renderHome() {
   document.title = t('app.name');
   const wrap = el('div', { class: 'wrap' });
+  // 웹툰 · 웹소설 (한 앱, 목록·유료·19세 규칙은 같다)
+  const all = catalog.works, kindWorks = all.filter(w => kindOf(w) === S.kind);
+  const kinds = el('div', { class: 'kinds', role: 'tablist' }, ['webtoon', 'novel'].map(k => el('button', { role: 'tab', 'aria-selected': String(S.kind === k), 'data-tip-key': 'tip.kind.' + k, onclick() { if (S.kind === k) return; S.kind = k; save(); renderHome(); } }, t('kind.' + k))));
+  wrap.append(kinds);
+  catalog = { ...catalog, works: kindWorks };
   // 가장 최근에 읽은 작품 (첫머리 배너에서 이어 보기)
   const recent = Object.entries(store.last).sort((a, b) => b[1].at - a[1].at).find(([id]) => findWork(id));
   // 오늘 밤 읽을 이야기
@@ -537,6 +600,8 @@ function renderHome() {
   }, k === 'all' ? t('tab.all') : k === 'done' ? t('tab.done') : t('day.' + k)));
   wrap.append(el('h2', { class: 'sec-t' }, t('home.works')), bar, grid);
   fill();
+  if (S.kind === 'novel' && !kindWorks.length) grid.replaceChildren(el('div', { class: 'empty' }, t('home.novelEmpty')));
+  catalog = { ...catalog, works: all };
   applyI18n(wrap);
   app.replaceChildren(wrap);
 }
@@ -554,7 +619,7 @@ function renderWork(id) {
     list.replaceChildren(...eps.map(e => el('li', { class: read.has(e.n) ? 'read' : null },
       el('a', { href: H.ep(id, e.n), 'data-tip': t('tip.ep', { n: e.n, t: e.title }) },
         el('span', { class: 'thumb' }, e.thumb ? el('img', { src: assetUrl(id, e.thumb), alt: '', loading: 'lazy' }) : e.n),
-        el('span', { class: 't' }, el('b', {}, e.title || t('ep.label', { n: e.n })), el('small', {}, t('ep.label', { n: e.n }) + (read.has(e.n) ? ' · ' + t('ep.read') : ''))),
+        el('span', { class: 't' }, el('b', {}, e.title || t('ep.label', { n: e.n })), el('small', {}, t('ep.label', { n: e.n }) + (e.chars ? ' · ' + t('ep.chars', { n: e.chars.toLocaleString() }) : '') + (read.has(e.n) ? ' · ' + t('ep.read') : '')), e.first ? el('small', { class: 'first' }, e.first) : null),
         last?.n === e.n ? el('span', { class: 'here' }, t('ep.here')) : null))));
   };
   const sortBtn = el('button', { class: 'ib', 'data-tip-key': 'tip.sort', onclick() { S.newestFirst = !S.newestFirst; save(); sortBtn.textContent = S.newestFirst ? t('work.sortNew') : t('work.sortOld'); fill(); } }, S.newestFirst ? t('work.sortNew') : t('work.sortOld'));
@@ -562,7 +627,7 @@ function renderWork(id) {
   const wrap = el('div', { class: 'wrap' },
     el('div', { class: 'whead' }, coverEl(w),
       el('div', { class: 'winfo' }, el('h1', {}, w.title),
-        w.author ? el('div', { class: 'by' }, t('work.by', { a: w.author })) : null,
+        w.author ? el('div', { class: 'by' }, t(kindOf(w) === 'novel' ? 'novel.by' : 'work.by', { a: w.author })) : null,
         daysText(w) ? el('div', { class: 'days' }, daysText(w)) : null,
         favBtn(id))),
     w.synopsis ? el('p', { class: 'syn' }, w.synopsis) : null,
@@ -590,11 +655,13 @@ async function renderReader(id, n) {
   const top = el('div', { class: 'rbar top' }, el('div', { class: 'wrap' },
     el('a', { class: 'ib', href: H.work(id), 'data-tip-key': 'tip.back' }, t('btn.back')),
     el('div', { class: 'ttl' }, el('small', {}, w.title), el('span', {}, label)),
+    kindOf(w) === 'novel' ? el('button', { class: 'ib', id: 'b-text', 'data-tip-key': 'tip.text', onclick: e => { e.stopPropagation(); openTextSet(); } }, t('btn.text')) : null,
     favBtn(id, 'ib fav')));
   const bot = el('div', { class: 'rbar bot' }, el('div', { class: 'wrap' },
     el('button', { class: 'ib', id: 'b-prev', disabled: !prev, 'data-tip-key': 'tip.prev', onclick: () => go(prev) }, '‹ ' + t('btn.prev')),
     el('a', { class: 'ib', href: H.work(id), 'data-tip-key': 'tip.list' }, '☰ ' + t('btn.list')),
     el('button', { class: 'ib', id: 'b-auto', 'data-tip-key': 'tip.auto', onclick: e => { e.stopPropagation(); openAuto(); } }, '⏬ ' + t('btn.auto')),
+    kindOf(w) === 'novel' ? el('button', { class: 'ib', id: 'b-tts', 'data-tip-key': 'tip.tts', onclick: e => { e.stopPropagation(); tts.toggle(); } }, '🔊 ' + t('btn.tts')) : null,
     el('button', { class: 'ib', id: 'b-next', disabled: !next, 'data-tip-key': 'tip.next', onclick: () => go(next) }, t('btn.next') + ' ›')));
 
   // 자동 스크롤 조절판: 재생·멈춤, 느리게, 속도 막대(1~10), 빠르게, 닫기. 스크롤하는 동안에도 떠 있어 속도를 바로 바꾼다
@@ -630,7 +697,9 @@ async function renderReader(id, n) {
   catch { strip.append(el('div', { class: 'wrap empty' }, t('ep.loadFail'))); return; }
   if (location.hash !== H.ep(id, n)) return; // 그사이 다른 화로 갔으면 그만
 
-  for (const c of parseNdc(text)) {
+  const isNovel = kindOf(w) === 'novel';
+  if (isNovel) { strip.classList.add('ntext-strip'); strip.style.padding = '0'; strip.append(novelView(text)); document.body.classList.add('ntext-on'); applyText(); }
+  else for (const c of parseNdc(text)) {
     const lines = c.lines.length ? el('div', { class: 'lines' }, c.lines.map(l =>
       l.kind === 'sfx' ? el('div', { class: 'sfx' }, l.say)
         : l.kind === 'caption' ? el('div', { class: 'caption' }, l.say)
@@ -660,6 +729,7 @@ async function renderReader(id, n) {
   store.last[id] = { n, y: resumeY, at: Date.now() }; save();
   const docH = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
   window.scrollTo(0, resumeY > 0.02 && resumeY < 0.98 ? resumeY * docH() : 0);
+  if (isNovel) { const p = store.npos[id + '/' + n]; if (p > 0) strip.querySelectorAll('.ntext p')[p]?.scrollIntoView({ block: 'start' }); }
 
   // 스크롤: 진행 막대, 내리면 메뉴 숨기기, 위치 기억
   let lastY = scrollY, saveT;
@@ -668,11 +738,12 @@ async function renderReader(id, n) {
     bar.style.width = (p * 100) + '%';
     if (!auto) document.body.classList.toggle('chrome-off', y > lastY && y > 80 && p < 0.97);
     lastY = y;
-    clearTimeout(saveT); saveT = setTimeout(() => { store.last[id] = { n, y: p, at: Date.now() }; save(); }, 300);
+    clearTimeout(saveT); saveT = setTimeout(() => { store.last[id] = { n, y: p, at: Date.now() }; if (isNovel) store.npos[id + '/' + n] = topPara(); save(); }, 300);
   };
   // 화면 누르면: 자동 스크롤 중이면 멈춤·다시 재생, 아니면 메뉴 보이기·숨기기
   const onTap = e => {
     if (e.target.closest('.rbar,button,a,.end,.autoctl')) return;
+    if (tts.on) return tts.stop();
     if (document.body.classList.contains('automode')) return toggleAuto();
     document.body.classList.toggle('chrome-off');
   };
@@ -712,18 +783,88 @@ async function renderReader(id, n) {
     else if (e.key === 'ArrowRight') go(next);
     else if (e.key === '+' || e.key === '=') setSpeed(S.speed + 1);
     else if (e.key === '-') setSpeed(S.speed - 1);
+    else if (isNovel && (e.key === 'l' || e.key === 'L')) tts.toggle();
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   strip.addEventListener('click', onTap);
   document.addEventListener('keydown', onKey);
   stopReader = () => {
-    closeAuto();
+    closeAuto(); tts.stop(); document.body.classList.remove('ntext-on');
     window.removeEventListener('scroll', onScroll); document.removeEventListener('keydown', onKey);
     clearTimeout(saveT);
   };
   if (carryAuto) { carryAuto = false; window.scrollTo(0, 0); openAuto(); }
   window.__reader = { toggleAuto, openAuto, closeAuto, setSpeed, atEnd, get auto() { return auto; } }; // 시험용
 }
+
+// ── 웹소설 글 읽기 (NDC-SPEC 2-1절: 머리말 + 통 글, '## 장면'은 나눔표, '### 메모'는 게시 때 빠지지만 혹시 남아도 안 보임) ──
+function novelParas(text) {
+  const src = text.replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/<!--[\s\S]*?-->/g, '');
+  const out = []; let memo = false;
+  for (const raw of src.split('\n')) {
+    if (/^##(?!#)/.test(raw)) { memo = false; if (out.length) out.push({ div: true }); continue; }
+    if (/^###/.test(raw)) { memo = true; continue; }
+    if (/^#[ \t]/.test(raw) || memo || !raw.trim()) continue;
+    out.push({ p: raw.replace(/^\\/, '') });
+  }
+  while (out.length && out[out.length - 1].div) out.pop();
+  return out;
+}
+function novelView(text) {
+  const paras = novelParas(text), chars = paras.filter(x => x.p).map(x => x.p).join('').length;
+  return el('article', { class: 'ntext' }, paras.map(x => x.div ? el('div', { class: 'div', 'aria-hidden': 'true' }, '＊ ＊ ＊') : el('p', {}, x.p)),
+    el('div', { class: 'chars' }, t('ep.chars', { n: chars.toLocaleString() })));
+}
+// 화면 맨 위에 걸린 문단 번호 (이어 읽기·듣기 시작점)
+function topPara() {
+  const ps = [...document.querySelectorAll('.ntext p')];
+  const i = ps.findIndex(p => p.getBoundingClientRect().bottom > 70);
+  return Math.max(0, i);
+}
+const TXT = { size: [15, 16, 17, 19, 21], line: [1.6, 1.9, 2.2], pad: [14, 22, 34] };
+function applyText() {
+  const x = S.text, a = document.querySelector('.ntext');
+  document.body.dataset.paper = x.paper;
+  if (!a) return;
+  a.style.setProperty('--nt-fs', TXT.size[x.size - 1] + 'px'); a.style.setProperty('--nt-lh', TXT.line[x.line - 1]); a.style.setProperty('--nt-pad', TXT.pad[x.pad - 1] + 'px');
+  a.classList.toggle('serif', x.font === 'serif');
+}
+const dlgText = $('#dlg-text');
+function openTextSet() {
+  const x = S.text;
+  $('#x-size').value = x.size; $('#x-line').value = x.line; $('#x-pad').value = x.pad; $('#x-paper').value = x.paper; $('#x-font').value = x.font; $('#x-rate').value = String(x.rate);
+  dlgText.showModal();
+}
+// 글자 크기를 바꿔도 보던 문단을 그대로
+function setText(k, v) { const p = topPara(); S.text[k] = v; save(); applyText(); document.querySelectorAll('.ntext p')[p]?.scrollIntoView({ block: 'start' }); }
+[['x-size', 'size', Number], ['x-line', 'line', Number], ['x-pad', 'pad', Number], ['x-paper', 'paper', String], ['x-font', 'font', String], ['x-rate', 'rate', Number]]
+  .forEach(([eid, k, f]) => $('#' + eid).addEventListener('change', e => setText(k, f(e.target.value))));
+$('#b-text-reset').addEventListener('click', () => { S.text = { size: 3, line: 2, pad: 2, paper: 'app', font: 'sans', rate: 1 }; save(); applyText(); openTextSet(); });
+$('#b-text-close').addEventListener('click', () => dlgText.close());
+// 읽어 주기: 기기(브라우저) 목소리, 서버·비용 없음. 지금 보이는 문단부터 차례로, 읽는 문단은 밝게
+const tts = {
+  on: false, i: 0,
+  ok: () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance),
+  voice(lang) { try { const vs = speechSynthesis.getVoices(); return vs.find(v => v.lang?.toLowerCase().startsWith(lang)) || null; } catch { return null; } },
+  toggle() { this.on ? this.stop() : this.start(); },
+  start() {
+    if (!this.ok()) return toast(t('tts.none'));
+    this.on = true; this.i = topPara(); document.body.classList.add('tts-on'); toast(t('tts.on')); this.say();
+  },
+  say() {
+    const ps = [...document.querySelectorAll('.ntext p')], p = ps[this.i];
+    ps.forEach(x => x.classList.remove('speak'));
+    if (!this.on || !p) return this.stop();
+    p.classList.add('speak');
+    if (p.getBoundingClientRect().top > innerHeight * 0.7 || p.getBoundingClientRect().bottom < 60) p.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const u = new SpeechSynthesisUtterance(p.textContent), lang = (document.querySelector('.strip')?.lang || S.lang || 'ko').slice(0, 2);
+    u.lang = lang === 'en' ? 'en-US' : 'ko-KR'; u.rate = S.text.rate || 1; const v = this.voice(lang); if (v) u.voice = v;
+    u.onend = () => { if (this.on) { this.i++; this.say(); } };
+    u.onerror = () => this.stop();
+    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { this.stop(); }
+  },
+  stop() { this.on = false; try { window.speechSynthesis?.cancel(); } catch { } document.body.classList.remove('tts-on'); document.querySelectorAll('.ntext p.speak').forEach(x => x.classList.remove('speak')); },
+};
 
 // ── 설정 ──
 const dlg = $('#dlg-settings');

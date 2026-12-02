@@ -361,7 +361,7 @@ const PLANS = [
 ];
 const IMAGE_CREDITS = 7;
 // 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 (points.html·nadotool biz.js와 같은 값)
-const NADO_BIZ = { name: '에이티알노바(ATR NOVA)', ceo: '김지현', reg: '710-08-03643', mail: '{통신판매업신고번호}', addr: '부산광역시 금정구 금강로578번길 20-6, 402호(구서동, 홈원주택)', cs: '{고객센터}', email: 'help@nadotool.com' };
+const NADO_BIZ = { name: '에이티알노바(ATR NOVA)', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{사업장주소}', cs: '{고객센터}', email: 'help@nadotool.com' };
 const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));
 
 // ── 설정: 웹툰관과 같은 저장 ──

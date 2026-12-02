@@ -826,6 +826,8 @@ const I18N = {
   },
 };
 
+// 모든 쪽이 함께 쓰는 머리줄·메뉴(shell.js)와 쪽별 내용(data/*.js)의 문구를 합친다
+for (const l of ['ko', 'en']) Object.assign(I18N[l], window.NADO_MORE_I18N?.[l]);
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const store = {
@@ -855,6 +857,8 @@ function applyLang() {
   bl.setAttribute('aria-label', t('tip.lang').split('\n')[0]);
   $$('[data-set-lang]').forEach(b => b.classList.toggle('on', b.dataset.setLang === prefs.lang));
   if (typeof fillBiz === 'function') fillBiz(prefs.lang);
+  if (typeof nadoShell === 'object') nadoShell.render();
+  (window.NADO_PAGE_RENDER || []).forEach(f => f());
   onLang();
 }
 function setLang(l) { prefs.lang = l; store.set('nado.lang', l); applyLang(); }
@@ -960,4 +964,5 @@ if (stage) {
   raf = requestAnimationFrame(tick);
 }
 
+if (typeof nadoShell === 'object') nadoShell.init();
 applyLang();

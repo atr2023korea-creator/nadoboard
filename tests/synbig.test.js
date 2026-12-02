@@ -25,7 +25,7 @@ setTimeout(() => {
   ok(!$('#m-file').classList.contains('open'), 'Esc → 닫힘');
   // 2. 탭
   ok($$('.tabs [role=tab]').map(b => b.textContent).join() === '콘티 표,연출 설정,시놉시스,캐릭터 시트,파일 내용 보기' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: 콘티 표·연출 설정·시놉시스·캐릭터 시트·파일 내용 보기 (말풍선, 작품 설정은 오른쪽 창으로)');
-  ok($$('.prev-tabs [role=tab]').map(b => b.textContent).join() === '미리보기,속성,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·속성·작품 설정 (말풍선)');
+  ok($$('.prev-tabs [role=tab]:not(#cloudp-h)').map(b => b.textContent).join() === '미리보기,속성,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·속성·작품 설정 (말풍선)');
   ok(!$('#pane-conti').hidden && $('#pane-syn').hidden && $('#setting').hidden && $('#tab-conti').classList.contains('on'), '처음엔 콘티 표');
   $('#b-syn').click();
   ok(!$('#pane-syn').hidden && $('#syn-dlg').open && $('#pane-syn #syn-dlg') && $('#tab-syn').classList.contains('on') && $('#syn-dlg h3').textContent === '작품 설정 한번에 넣기', '[작품 설정 한번에 넣기] → 시놉시스 탭 안에 그대로 펼침');

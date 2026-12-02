@@ -305,6 +305,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
   .mast .wrap{height:auto;flex-wrap:wrap;padding-block:10px;row-gap:6px}
   .mast nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none;margin-inline:-6px}
   .mast nav a{font-size:13px;padding:6px 10px}
+  @media(max-width:420px){.mast nav a{font-size:12.5px;padding:6px 7px}}
   .mast .pill.sm{display:none}
   .brand{font-size:20px}
   .hero{min-height:auto}
@@ -334,3 +335,18 @@ table.tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
 }
 .add-row{margin-top:10px;font-size:12.5px;color:var(--sub);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;display:inline-block}
 .d-label em.ok{color:var(--accent)}
+
+/* ---------- 요금 안내 (pricing.html) · 사업자 정보 칸 ---------- */
+.price-cards article{display:flex;flex-direction:column;gap:8px}
+.price-cards article.pick{border-color:var(--accent)}
+.price-cards h3{margin:0}
+.price-cards .price{color:var(--fg);font-size:15px}
+.price-cards .price b{font-size:clamp(24px,2.6vw,30px);font-weight:900;letter-spacing:-.03em}
+.price-cards .price small{color:var(--sub)}
+.price-cards ul{margin:4px 0 0;padding-left:18px;color:var(--sub);font-size:14.5px}
+.price-cards li+li{margin-top:4px}
+.price-cards .pill{align-self:flex-start;margin-top:auto}
+table.price-tbl{min-width:0}
+.price-tbl caption{text-align:left;font-weight:900;font-size:18px;padding:14px 0 6px}
+.price-tbl td:nth-child(2){color:var(--fg);font-weight:800;font-variant-numeric:tabular-nums}
+.foot .biz{margin-top:12px;font-size:12px;line-height:1.6;color:var(--sub)}

@@ -1,0 +1,164 @@
+<!doctype html>
+<!-- 나도툴 · 요금 안내 (값의 원본: server/pricing.js · cloud/server.js, 대표님 확정 2026-12-01) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나도툴 · 요금 안내</title>
+<meta name="description" content="나도보드·나도 AI 요금 안내: 무료(내 AI 연결), 기본 9,900원, 웹툰·영상 헤비 업로더 요금제, 추가 크레딧, 나도 클라우드 용량, 환불 규정.">
+<meta property="og:title" content="나도툴 · 요금 안내">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<meta name="theme-color" content="#2b312f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="pricing">
+
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="./" data-tip-key="tip.brand.home"><span class="moon" aria-hidden="true"></span><span>나도<b>툴</b></span></a>
+    <nav data-i18n-aria="nav.label">
+      <a href="./#demo" data-i18n="nav.demo" data-tip-key="tip.nav.demo"></a>
+      <a href="make.html" data-i18n="nav.make" data-tip-key="tip.nav.make"></a>
+      <a href="start.html" data-i18n="nav.install" data-tip-key="tip.nav.install"></a>
+      <a href="pricing.html" aria-current="page" data-i18n="nav.pricing" data-tip-key="tip.nav.pricing"></a>
+      <a href="https://nadocut.com" target="_blank" rel="noopener" data-i18n="nav.nadocut" data-tip-key="tip.nav.nadocut"></a>
+    </nav>
+    <div class="ctrl">
+      <button id="b-lang" class="mini" type="button" data-tip-key="tip.lang"></button>
+      <button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+      <a class="pill sm" href="start.html" data-i18n="cta.free" data-tip-key="tip.cta.free"></a>
+      <div id="prefs" class="prefs" hidden>
+        <b data-i18n="prefs.h"></b>
+        <label class="row" data-tip-key="tip.prefs.tips">
+          <input type="checkbox" id="p-tips">
+          <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
+        </label>
+        <div class="row lang-row">
+          <span data-i18n="prefs.lang"></span>
+          <span class="seg">
+            <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
+            <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap page-hero">
+    <p class="kicker" data-i18n="pr.kicker"></p>
+    <h1 data-i18n-html="pr.h"></h1>
+    <p data-i18n="pr.lead"></p>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="pr.base.h"></h2>
+    <p class="lead" data-i18n="pr.base.p"></p>
+    <div class="trio price-cards">
+      <article>
+        <span class="tag" data-i18n="pr.free.tag"></span>
+        <h3 data-i18n="pr.free.h"></h3>
+        <p class="price"><b data-i18n="pr.free.price"></b></p>
+        <ul><li data-i18n="pr.free.1"></li><li data-i18n="pr.free.2"></li><li data-i18n="pr.free.3"></li></ul>
+        <a class="pill sm" href="start.html" data-i18n="cta.free" data-tip-key="tip.cta.free"></a>
+      </article>
+      <article class="pick">
+        <span class="tag" data-i18n="pr.basic.tag"></span>
+        <h3 data-i18n="pr.basic.h"></h3>
+        <p class="price"><b data-i18n="pr.basic.price"></b> <small data-i18n="pr.month"></small></p>
+        <ul><li data-i18n="pr.basic.1"></li><li data-i18n="pr.basic.2"></li><li data-i18n="pr.basic.3"></li><li data-i18n="pr.basic.4"></li></ul>
+      </article>
+      <article>
+        <span class="tag" data-i18n="pr.pack.tag"></span>
+        <h3 data-i18n="pr.pack.h"></h3>
+        <p class="price"><b data-i18n="pr.pack.price1"></b> <small data-i18n="pr.pack.unit1"></small></p>
+        <p class="price"><b data-i18n="pr.pack.price2"></b> <small data-i18n="pr.pack.unit2"></small></p>
+        <ul><li data-i18n="pr.pack.1"></li><li data-i18n="pr.pack.2"></li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="pr.heavy.h"></h2>
+    <p class="lead" data-i18n="pr.heavy.p"></p>
+    <div class="split">
+      <div class="tbl-wrap">
+        <table class="tbl price-tbl">
+          <caption data-i18n="pr.wt.cap"></caption>
+          <thead><tr><th data-i18n="pr.c.plan"></th><th data-i18n="pr.c.price"></th><th data-i18n="pr.c.cloud"></th></tr></thead>
+          <tbody>
+            <tr><td data-i18n="pr.p.w1"></td><td data-i18n="pr.wt.w1"></td><td>100GB</td></tr>
+            <tr><td data-i18n="pr.p.d1"></td><td data-i18n="pr.wt.d1"></td><td>500GB</td></tr>
+            <tr><td data-i18n="pr.p.d5"></td><td data-i18n="pr.wt.d5"></td><td>500GB</td></tr>
+            <tr><td data-i18n="pr.p.d10"></td><td data-i18n="pr.wt.d10"></td><td>500GB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl price-tbl">
+          <caption data-i18n="pr.vd.cap"></caption>
+          <thead><tr><th data-i18n="pr.c.plan"></th><th data-i18n="pr.c.price"></th><th data-i18n="pr.c.cloud"></th></tr></thead>
+          <tbody>
+            <tr><td data-i18n="pr.p.w1"></td><td data-i18n="pr.vd.w1"></td><td>100GB</td></tr>
+            <tr><td data-i18n="pr.p.d1"></td><td data-i18n="pr.vd.d1"></td><td>500GB</td></tr>
+            <tr><td data-i18n="pr.p.d5"></td><td data-i18n="pr.vd.d5"></td><td>500GB</td></tr>
+            <tr><td data-i18n="pr.p.d10"></td><td data-i18n="pr.vd.d10"></td><td>500GB</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="note" data-i18n-html="pr.heavy.note"></p>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="pr.cloud.h"></h2>
+    <p class="lead" data-i18n="pr.cloud.p"></p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="pr.c.plan"></th><th data-i18n="pr.c.cloud"></th><th data-i18n="pr.c.ver"></th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="pr.free.h"></td><td>1GB</td><td data-i18n="pr.ver.free"></td></tr>
+          <tr><td data-i18n="pr.basic.h"></td><td>20GB</td><td data-i18n="pr.ver.basic"></td></tr>
+          <tr><td data-i18n="pr.cl.w1"></td><td>100GB</td><td data-i18n="pr.ver.basic"></td></tr>
+          <tr><td data-i18n="pr.cl.d1"></td><td>500GB</td><td data-i18n="pr.ver.big"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap block" id="refund">
+    <h2 data-i18n="pr.rf.h"></h2>
+    <ul class="feat-list">
+      <li><b data-i18n="pr.rf.1.h"></b><span data-i18n="pr.rf.1.p"></span></li>
+      <li><b data-i18n="pr.rf.2.h"></b><span data-i18n="pr.rf.2.p"></span></li>
+      <li><b data-i18n="pr.rf.3.h"></b><span data-i18n="pr.rf.3.p"></span></li>
+      <li><b data-i18n="pr.rf.4.h"></b><span data-i18n="pr.rf.4.p"></span></li>
+      <li><b data-i18n="pr.rf.5.h"></b><span data-i18n="pr.rf.5.p"></span></li>
+    </ul>
+    <p class="note" data-i18n-html="pr.rf.note"></p>
+  </section>
+</main>
+<footer class="wrap foot">
+  <div class="foot-top">
+    <strong data-i18n="brand"></strong>
+    <span data-i18n="foot.note"></span>
+  </div>
+  <p class="maker" data-i18n="foot.maker"></p>
+  <p class="links">
+    <a href="https://nadocut.com" target="_blank" rel="noopener" data-tip-key="tip.nav.nadocut" data-i18n="nav.nadocut"></a>
+    <a href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">GitHub</a>
+    <a href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec" data-i18n="foot.spec"></a>
+    <a href="privacy.html" data-tip-key="tip.privacy" data-i18n="foot.privacy"></a>
+    <a href="pricing.html" data-tip-key="tip.nav.pricing" data-i18n="foot.pricing"></a>
+    <a href="terms.html" data-tip-key="tip.terms" data-i18n="foot.terms"></a>
+  </p>
+  <p class="biz" data-biz hidden></p>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+<script src="biz.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

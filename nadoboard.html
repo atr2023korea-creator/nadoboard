@@ -447,6 +447,15 @@ dialog.in-tab .dlg-x{display:none}
 .prev-tabs button.on{background:var(--paper);box-shadow:0 1px 3px var(--shadow);color:var(--accent)}
 #prev-seg{margin:8px 0}
 #prev-seg[hidden],#prop-body[hidden],#prev-body[hidden]{display:none}
+/* 장면 칸의 만든 그림 카드 (아주 작게) */
+.res-cards{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
+.res-cards[hidden]{display:none}
+.res-card{width:36px;height:36px;border-radius:6px;overflow:hidden;border:1px solid var(--soft);background:var(--sub);cursor:zoom-in;flex:none}
+.res-card.pick{border:2px solid var(--accent)}
+.res-card img{width:100%;height:100%;object-fit:cover;display:block}
+.res-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.res-cards .res-more{font-size:11px;padding:2px 6px;min-height:0}
+@media (pointer:coarse){.res-card{width:44px;height:44px}.res-cards .res-more{min-height:44px;min-width:44px}}
 /* 작품 설정 탭(오른쪽 창): 왼쪽 세로 탭 → 오른쪽에 그 묶음만 */
 #set-body{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
 #set-body[hidden]{display:none}
@@ -2009,8 +2018,9 @@ const I18N = {
     'confirm.char.del': "'{name}' 캐릭터를 지울까요?",
     'th.cut': '컷', 'th.scene': '장면', 'th.intent': '연출 의도', 'th.dialogue': '대사(효과음)', 'th.refs': '레퍼런스',
     'tip.th.cut': '컷\n컷 번호(#씬-컷)는 순서대로 자동으로 매겨져요. 줄에 마우스를 올리면 옮기기·넣기·지우기 버튼이 보여요.',
-    'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요.',
-    'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요.',
+    'res.card': '만든 그림 {n}장', 'tip.resCard': '만든 그림 ({n}장)\n이 컷에 AI로 만든 그림이에요. 누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요. 모두 보려면 [▸ 프롬프트·결과]를 펼쳐요.', 'tip.resMore': '만든 그림 더 보기\n프롬프트·결과 줄을 펼쳐 이 컷에 만든 그림을 모두 보여 줘요.',
+    'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
+    'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
     'th.cut@v': '샷', 'th.scene@v': '화면', 'th.intent@v': '연출·카메라', 'th.dialogue@v': '대사·소리',
     'tip.th.cut@v': '샷\n샷 번호(#씬-샷)는 순서대로 자동으로 매겨져요. 영상 매체에서는 컷 하나가 카메라 샷 하나예요.',
@@ -2579,8 +2589,9 @@ const I18N = {
     'confirm.char.del': "Delete the character '{name}'?",
     'th.cut': 'Cut', 'th.scene': 'Scene', 'th.intent': 'Intent', 'th.dialogue': 'Dialogue (SFX)', 'th.refs': 'References',
     'tip.th.cut': 'Cut\nCut numbers (#scene-cut) are assigned automatically in order. Hover over a row to see move, insert and delete buttons.',
-    'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti.',
-    'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition.',
+    'res.card': '{n} made pictures', 'tip.resCard': 'Made pictures ({n})\nPictures the AI made for this cut. Click to see one large in the right pane, double-click to fill the screen. To see all, open [▸ Prompt · Results].', 'tip.resMore': 'See more made pictures\nOpens the prompt and results row to show every picture made for this cut.',
+    'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
+    'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
     'th.cut@v': 'Shot', 'th.scene@v': 'Frame', 'th.intent@v': 'Direction/Camera', 'th.dialogue@v': 'Dialogue/Sound',
     'tip.th.cut@v': 'Shot\nShot numbers (#scene-shot) are assigned automatically in order. In video media, one cut is one camera shot.',
@@ -4755,7 +4766,7 @@ function openSetting(sec) { if (sec) setSec = sec; setPrevTab('set'); }
 // 그림 요소 → 데이터 (imgList·캐릭터 시트가 그릴 때 붙여 둠: el.__nado = { arr, j, kind:'cut'|'char', cut, si, ci, ch })
 const IMG_AREAS = '#rows, #setting, #syn-dlg, #prev-body';
 function imgItems(target) {
-  const box = target.closest('.ref-list, .sheetbox-list, .sketch, .wb-cut, td') || target.parentElement;
+  const box = target.closest('.res-cards, .ref-list, .sheetbox-list, .sketch, .wb-cut, td') || target.parentElement;
   const els = [...box.querySelectorAll('img, video')].filter(x => x.src && !x.closest('button'));
   return { items: els.map(x => ({ img: { src: x.currentSrc || x.src, video: x.tagName === 'VIDEO' }, cap: x.alt || x.getAttribute('aria-label') || '', ref: x.__nado || null })), i: Math.max(0, els.indexOf(target)) };
 }
@@ -4845,9 +4856,13 @@ async function regenImage(ref, fix) {
   if (!nadoReady()) { showProblem(what, { code: 'no_auth', why: t('regen.needLogin') }); return; }
   const fb = (fbText.get(fbOwner(ref)) || '').trim();
   if (fix && !fb) { if (ref.kind === 'char') propChar = ref.ch; setPrevTab('prop'); toast(t('regen.needFb')); setTimeout(() => $('#prop-fb')?.focus(), 30); return; }
-  const base = basePrompt(ref), prompt = fix ? `${base}\nRevise the attached reference image: ${fb}. Keep everything else the same.` : base;
+  const base = basePrompt(ref);
   const refs = [];
   if (fix) { const b = await imgBlob(r.img); if (b && /^image\/(png|jpeg|webp)$/.test(b.type)) refs.push({ type: b.type, data: await blobB64(b) }); }
+  // 컷 그림을 다시 만들 때도 그 컷 인물의 캐릭터 시트를 함께 (고칠 그림이 첫 장, 모두 4장 안)
+  const sheets = ref.kind === 'cut' && ref.cut ? (await sheetRefs(ref.cut)).slice(0, 4 - refs.length) : [];
+  refs.push(...sheets);
+  const prompt = [fix ? `${base}\nRevise the ${sheets.length ? 'first ' : ''}attached reference image: ${fb}. Keep everything else the same.` : base, sheets.length ? (fix ? SHEET_NOTE.replace('The attached image(s) are', 'The other attached image(s) are') : SHEET_NOTE) : ''].filter(Boolean).join('\n');
   const risk = riskNote(prompt, ref.kind === 'char' ? ref.ch?.look : '');
   if (!(await ask([t(fix ? 'regen.confirmFix' : 'regen.confirm', { c: imgCost(), left: nado.credits ?? '-' }), risk].filter(Boolean).join('\n\n')))) return;
   const owner = fbOwner(ref), pr = aiProgress(null, { kind: 'image', key: aiKey(owner, 'img'), tab: ref.kind === 'char' ? 'chars' : 'conti' });
@@ -4930,24 +4945,41 @@ function renderPreview() {
   $('#prev-seg').hidden = !!prevFocus;
   if (prevFocus) { if (!prevFocus.items[prevFocus.i]) prevFocus = null; else { box.replaceChildren(bigView()); return; } }
   $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep');
-  const panel = (c, si, ci) => {
-    const pic = cutPic(c), on = si === selCut[0] && ci === selCut[1];
-    const fig = el('figure', { class: 'wb-cut' + (on ? ' on' : ''), 'data-cut': `${si},${ci}` },
-      pic ? imgView(pic, '#' + cutId(si, ci)) : el('div', { class: 'wb-blank' }, oneLine(c.scene) || t('prev.noPic')),
-      ...bubbles(c.dialogue), el('figcaption', {}, '#' + cutId(si, ci)));
-    fig.addEventListener('click', () => goCut(si, ci));
-    return fig;
-  };
+  const panel = prevPanel;
   const list = [];
   if (prevMode === 'cut') { const c = doc.scenes[selCut[0]]?.cuts[selCut[1]]; if (c) list.push(panel(c, ...selCut)); }
   else eachCut(doc, (c, si, ci) => list.push(panel(c, si, ci)));
   box.replaceChildren(...(list.length ? list : [el('p', { class: 'insp-empty' }, t('insp.empty'))]));
   if (prevMode === 'ep') box.querySelector('.wb-cut.on')?.scrollIntoView({ block: 'nearest' });
 }
+function prevPanel(c, si, ci) {
+  const pic = cutPic(c), on = si === selCut[0] && ci === selCut[1];
+  const fig = el('figure', { class: 'wb-cut' + (on ? ' on' : ''), 'data-cut': `${si},${ci}` },
+    pic ? imgView(pic, '#' + cutId(si, ci)) : el('div', { class: 'wb-blank' }, oneLine(c.scene) || t('prev.noPic')),
+    ...bubbles(c.dialogue), el('figcaption', {}, '#' + cutId(si, ci)));
+  fig.addEventListener('click', () => goCut(si, ci));
+  return fig;
+}
+// 글을 칠 때는 미리보기를 통째로 다시 만들지 않고 그 컷 하나만 (그림 요소는 그대로 옮겨 다시 그리지 않음)
+function refreshPrevCut(si, ci) {
+  if (prevTab !== 'view' || prevFocus || !paneOn('prev')) return;
+  const old = $(`#prev-body .wb-cut[data-cut="${si},${ci}"]`), c = doc.scenes[si]?.cuts[ci];
+  if (!old || !c) return;
+  const nf = prevPanel(c, si, ci), keep = old.firstElementChild;
+  if (keep && !keep.classList.contains('wb-blank') && cutPic(c)) nf.firstElementChild.replaceWith(keep);
+  old.replaceWith(nf);
+}
 const schedulePreview = () => { clearTimeout(prevTimer); prevTimer = setTimeout(renderPreview, 300); };
+function previewOnType(e) {
+  if (e.isComposing) return; // 한글 조합 중엔 미룸 (compositionend 에 한 번)
+  const tr = e.target.closest?.('#rows tr[data-cut]'); if (!tr) return;
+  const [si, ci] = tr.dataset.cut.split(',').map(Number);
+  clearTimeout(prevTimer); prevTimer = setTimeout(() => refreshPrevCut(si, ci), 300);
+}
 $('#prev-cut').onclick = () => { prevMode = 'cut'; prefs.prevMode = 'cut'; savePrefs(); renderPreview(); };
 $('#prev-ep').onclick = () => { prevMode = 'ep'; prefs.prevMode = 'ep'; savePrefs(); renderPreview(); };
-document.addEventListener('input', e => { if (e.target.closest?.('#rows')) schedulePreview(); });
+document.addEventListener('input', previewOnType);
+document.addEventListener('compositionend', previewOnType);
 const renderInsp = () => renderPreview(); // 예전 이름 (컷 속성 패널 → 미리보기)
 document.addEventListener('focusin', e => { const tr = e.target.closest?.('#rows tr[data-cut]'); if (tr) selectCut(...tr.dataset.cut.split(',').map(Number)); });
 document.addEventListener('click', e => { const tr = e.target.closest?.('#rows tr[data-cut]'); if (tr) selectCut(...tr.dataset.cut.split(',').map(Number)); });
@@ -4999,7 +5031,31 @@ function renderRating() {
   // 회차: 작품 등급보다 낮게는 못 고른다
   $('#rating-note').hidden = w !== '19';
 }
-function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(150, ta.scrollHeight) + 'px'; }
+function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(150, ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; }
+// 칠 때: 표 전체를 다시 배치하지 않게 접지 않고, 넘칠 때만 늘린다 (한 화면 그림에 한 번). 줄이는 것은 칸을 떠날 때
+function growSoon(ta) {
+  if (ta.__grow) return;
+  ta.__grow = requestAnimationFrame(() => { ta.__grow = 0; if (ta.scrollHeight > ta.clientHeight) ta.style.height = Math.max(150, ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; });
+}
+// 장면·연출 의도 칸: Tab = 들여쓰기, Shift+Tab = 내어쓰기 (고른 줄 모두). Esc 다음 Tab 은 다음 칸으로
+const INDENT = '  ';
+function indentKey(e, ta) {
+  if (e.key === 'Escape') { ta.__escTab = true; return; }
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) { ta.__escTab = false; return; }
+  if (ta.__escTab) { ta.__escTab = false; return; }
+  e.preventDefault();
+  const v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+  const ls = v.lastIndexOf('\n', a - 1) + 1, le = b > a && v[b - 1] === '\n' ? b - 1 : b;
+  if (!e.shiftKey && a === b) { ta.setRangeText(INDENT, a, b, 'end'); }
+  else {
+    const lines = v.slice(ls, le).split('\n');
+    const out = lines.map(l => e.shiftKey ? l.replace(/^( {1,2}|\t)/, '') : INDENT + l).join('\n');
+    const first = e.shiftKey ? lines[0].length - lines[0].replace(/^( {1,2}|\t)/, '').length : INDENT.length;
+    ta.setRangeText(out, ls, le);
+    ta.selectionStart = Math.max(ls, a + (e.shiftKey ? -first : first)); ta.selectionEnd = ls + out.length + (b > le ? b - le : 0);
+  }
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
 
 function renderSceneRow(s, si) {
   const head = el('input', { class: 'scene-head', placeholder: t('scene.head.ph') });
@@ -5028,9 +5084,12 @@ function renderCutRows(cut, si, ci) {
   for (const [key, , ph] of FIELDS) {
     const ta = el('textarea', { class: 'cell', placeholder: t(ph) });
     ta.value = cut[key];
-    ta.addEventListener('input', () => { cut[key] = ta.value; grow(ta); touch(); });
+    const onIn = e => { cut[key] = ta.value; if (e?.isComposing) return; growSoon(ta); touch(); }; // 한글 조합 중엔 값만
+    ta.addEventListener('input', onIn); ta.addEventListener('compositionend', () => onIn());
+    ta.addEventListener('blur', () => grow(ta));
+    if (key === 'scene' || key === 'intent') ta.addEventListener('keydown', e => indentKey(e, ta));
     const td = el('td', { class: key, 'data-label': t('th.' + key) });
-    if (key === 'scene') td.append(renderSketch(cut, td, id));
+    if (key === 'scene') td.append(renderSketch(cut, td, id), resCards(cut, si, ci));
     td.append(ta); tr.append(td);
   }
   const rtd = el('td', { class: 'refs', tabindex: '0', 'data-label': t('th.refs') });
@@ -5051,12 +5110,30 @@ function renderCutRows(cut, si, ci) {
   // 대본(장면·연출 의도·대사)을 프롬프트보다 나중에 고치면 '예전 프롬프트' 알림
   const stale = el('div', { class: 'stale-note', 'data-tip': t('tip.stale') }, t('stale.note'));
   const upd = () => { stale.hidden = !promptStale(cut); };
-  upd(); tr.addEventListener('input', upd);
+  upd(); tr.addEventListener('input', e => { if (!e.isComposing) upd(); }); tr.addEventListener('compositionend', upd);
   pta.addEventListener('input', () => { setCutPrompt(cut, pta.value); upd(); touch(); });
   gen.append(el('td', { colspan: '5' }, el('div', { class: 'gen' },
     el('div', {}, el('h4', {}, t('gen.prompt')), stale, pta, cutAiRow(cut, si, ci, pta)),
     el('div', {}, el('h4', {}, t('gen.results')), videoRow(cut, si, ci), imgList(cut.results, { rolePh: t('gen.results.ph'), addLabel: t('btn.addresult'), owner: { kind: 'cut', cut, si, ci } })))));
   return [tr, gen];
+}
+// 만든 그림(결과)을 장면 칸에 아주 작은 카드로: 채택한 것 먼저, 그다음 새것부터 4장, 더 있으면 [+N]. 누르면 오른쪽 창에 크게
+function resCards(cut, si, ci) {
+  const pics = cut.results.map((x, j) => ({ x, j })).filter(o => o.x.img?.src && !isVideo(o.x.img));
+  const box = el('div', { class: 'res-cards' }); box.hidden = !pics.length;
+  if (!pics.length) return box;
+  const pick = pics.find(o => /채택|chosen/i.test(o.x.role));
+  const order = [...(pick ? [pick] : []), ...pics.filter(o => o !== pick).reverse()];
+  const tip = t('tip.resCard', { n: pics.length });
+  for (const o of order.slice(0, 4)) {
+    const im = el('img', { src: o.x.img.src, alt: `#${cutId(si, ci)} ${o.x.role || o.x.note || ''}`.trim(), draggable: 'false', loading: 'lazy', 'data-tip': tip });
+    im.__nado = { arr: cut.results, j: o.j, kind: 'cut', cut, si, ci };
+    const card = el('span', { class: 'res-card' + (o === pick ? ' pick' : ''), tabindex: '0', role: 'button', 'aria-label': t('res.card', { n: pics.length }), 'data-tip': tip }, im);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusImage(im, false); } });
+    box.append(card);
+  }
+  if (pics.length > 4) box.append(btn('+' + (pics.length - 4), t('tip.resMore'), () => { cut.open = true; render(); }, 'res-more'));
+  return box;
 }
 function renderSketch(cut, td, id) {
   const box = el('div', { class: 'sketch ' + (cut.sketch ? 'has' : 'empty') });
@@ -7374,10 +7451,9 @@ function buildCutPrompt(cut, imgs) {
   const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
   return [
     CUT_TASK[mediumKey()],
-    '- 프롬프트만 출력한다. 설명, 따옴표, 코드 블록 없이 영어 한 단락.',
-    '- 장면이 본체. 연출 의도는 조명·색감·구도·표정으로 바꾼다.',
-    '- 대사와 효과음은 그림에 글자로 넣지 않는다 (말풍선 없음). 표정과 몸짓에만 반영한다.',
-    '- 등장인물 외모와 그림체를 지킨다. 인물이 나오면 나이·성별·머리·옷을 프롬프트 앞쪽에 짧게 먼저 쓰고 이름 대신 그 외모로 부른다. 그림체는 끝에 한 구절만. 전체 100단어 안.',
+    '- 프롬프트만: 설명·따옴표·코드 블록 없이 영어 한 단락, 60~100단어.',
+    '- 순서 고정: 숏 크기·앵글 → 인물마다 고정 외모(나이·성별·체형·머리·눈 → 옷·신발, 아래 외모 낱말 그대로, 이름 대신) → 이 컷만의 표정·자세·소품 → 배경·시간·광원 하나와 방향 → 그림체 한 구절 → no text, no watermark.',
+    '- 같은 말을 두 번 쓰지 않는다: 감정 형용사를 늘어놓지 말고 연출 의도는 구도·빛으로만. 장면에 없는 소품·인물은 넣지 않는다. 대사·효과음은 글자로 넣지 않고 표정·몸짓에만.',
     chars.some(l => l.includes('(보일 때만)')) ? '- (보일 때만) 인물은 이 컷에 그 사람이 보일 때만 넣고 그 외모를 따른다 (몸 일부만 보여도 옷·신발을 맞춘다).' : '',
     directingText('cut'),
     devicesText(synDevices, 'cut').trim(),
@@ -7411,7 +7487,7 @@ function cutAiRow(cut, si, ci, pta) {
 function cutPromptBase(cut) {
   // 인물 외모를 맨 앞에 (묻히지 않게), 그림체는 끝에 한 번
   const chars = castFor(cut).filter(c => c.look).map(c => `${c.name}${c.near ? ' (if shown)' : ''}: ${c.look}`);
-  return [chars.length && 'characters: ' + chars.join('; '), oneLine(cut.scene), oneLine(cut.intent), setting.style.trim() && 'art style: ' + oneLine(setting.style), 'no text, no speech balloons'].filter(Boolean).join('. ').slice(0, 2000);
+  return [chars.length && 'characters: ' + chars.join('; '), oneLine(cut.scene), oneLine(cut.intent), setting.style.trim() && 'art style: ' + oneLine(setting.style), 'no text, no speech balloons, no watermark'].filter(Boolean).join('. ').slice(0, 2000);
 }
 // 프롬프트가 어느 대본 글(장면·연출 의도·대사)로 만들어졌나. 대본을 고치면 '예전 프롬프트'로 보고 알린다 (파일에는 쓰지 않음: 열 때의 글을 기준으로)
 function promptSrcOf(c) { return [c.scene, c.intent, c.dialogue].map(x => String(x || '').trim()).join('\n'); }

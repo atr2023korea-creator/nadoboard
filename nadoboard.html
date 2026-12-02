@@ -606,6 +606,10 @@ button.danger:disabled{opacity:.45}
 body:not(.novel) .nv-only,body.novel .wt-only{display:none!important}
 body.novel #m-edit .dd>:is(button,hr):not(.nv-only){display:none}
 body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
+.nv-wrap.one{display:block}
+.nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.nv-tools .nv-ai{border-color:var(--c-ai,#7b5cff);color:var(--c-ai,#7b5cff);font-weight:700}
+@media (pointer:coarse){.nv-tools button{min-height:44px}}
 .novel-body{padding:8px 4px 40px}
 .nv-wrap{display:flex;gap:14px;align-items:flex-start}
 .nv-eps{flex:0 0 170px;position:sticky;top:calc(var(--top-h,0px) + 8px);display:flex;flex-direction:column;gap:2px;max-height:70vh;overflow:auto}
@@ -2324,6 +2328,10 @@ const I18N = {
     'memo.moved': '컷 번호가 바뀌어 #{id}에서 찾았어요.', 'memo.changed': '#{id}의 장면 글이 메모를 쓸 때와 달라졌어요. 맞는 컷인지 봐 주세요.', 'memo.missing': '붙어 있던 컷·씬을 못 찾았어요. 넣으면 지금 고른 컷에 들어가요.',
     'memo.put': '#{id}의 {field} 칸에 메모를 넣었어요', 'memo.failH': '메모를 옮기지 못했어요', 'memo.failWhy': '메모 파일을 메모/적용함 폴더로 옮기는 중에 문제가 생겼어요: {msg}\n작품 폴더에 쓸 수 있는지 보고 다시 해 주세요.',
     'memo.newToast': '핸드폰에서 온 메모 {n}개', 'btn.memoSee': '보기', 'tip.memoSee': '보기\n오른쪽 창의 [📝 메모] 탭을 열어요.', 'tip.memoNoteX': '닫기\n이 알림을 닫아요. 메모는 [📝 메모] 탭에 그대로 있어요.',
+    'nv.b.write': 'AI 이 화 전체 쓰기', 'tip.tree.nvNew': '눌러서 이 화 글을 쓰기 시작해요. 연출 설정은 오른쪽 클릭 메뉴에서 열어요.',
+    'tip.issueNovel': 'Claude가 찾은 곳\n누르면 창을 닫고 그 장면으로 가요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 그 장면 글을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issueFixNv': 'AI 의견대로 고치기\n그 장면 글만 Claude에게 보내 의견대로 고친 글로 바꿔요. 마음에 안 들면 [되돌리기]. 크레딧이 들어요.',
+    'chk.fixLabelNv': '장면 {n} 고칠 의견', 'chk.fixedNv': '장면 {n}의 글을 고쳤어요', 'chk.undoneNv': '장면 {n}의 글을 되돌렸어요',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -2923,6 +2931,10 @@ const I18N = {
     'memo.moved': 'The cut number changed; found it at #{id}.', 'memo.changed': 'The scene text of #{id} changed since the memo was written. Check it is the right cut.', 'memo.missing': 'Could not find the cut or scene it was attached to. Putting it in uses the cut you chose now.',
     'memo.put': 'Put the memo into the {field} cell of #{id}', 'memo.failH': 'Could not move the memo', 'memo.failWhy': 'Something went wrong while moving the memo file to the memo/applied folder: {msg}\nCheck that the work folder can be written to and try again.',
     'memo.newToast': '{n} memos from your phone', 'btn.memoSee': 'See', 'tip.memoSee': 'See\nOpens the [📝 Memos] tab in the right pane.', 'tip.memoNoteX': 'Close\nCloses this notice. The memos stay in the [📝 Memos] tab.',
+    'nv.b.write': 'AI write whole episode', 'tip.tree.nvNew': 'Click to start writing this episode. Open directing settings from the right-click menu.',
+    'tip.issueNovel': 'Found by Claude\nClick to close the window and go to that scene. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude rewrites that scene as suggested (can be undone).',
+    'tip.issueFixNv': 'AI apply fix\nSends only that scene to Claude and replaces it with the fixed text. Use [Undo] if you do not like it. Uses credits.',
+    'chk.fixLabelNv': 'Suggested fix for scene {n}', 'chk.fixedNv': 'Fixed the text of scene {n}', 'chk.undoneNv': 'Undid the change to scene {n}',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -4758,7 +4770,7 @@ function renderRail() {
       for (const e of pe) {
         const isCur = e === cur;
         const b = isCur ? curRow(`${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}`)
-          : item('tr-epi' + (e.file ? '' : ' nofile'), [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || ''), e.file && badge(mi.ep.get(e.file), { file: e.file, kind: 'ep' })].filter(Boolean), `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => openEp(e), { 'aria-level': '2' });
+          : item('tr-epi' + (e.file ? '' : ' nofile'), [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || ''), e.file && badge(mi.ep.get(e.file), { file: e.file, kind: 'ep' })].filter(Boolean), `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(novelMode() ? (e.file ? 'tip.tree.epOpen' : 'tip.tree.nvNew') : e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => novelMode() ? novelOpenEp(e) : openEp(e), { 'aria-level': '2' });
         b.draggable = true; b.dataset.order = e.order;
         b.addEventListener('dragstart', ev => { dragEp = e.order; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(e.order)); } catch { } });
         b.addEventListener('dragend', () => { dragEp = 0; });
@@ -8422,6 +8434,7 @@ function parseCheck(text) {
   return out;
 }
 function issueItem(it) {
+  if (it.novel) return novelIssueRow(it);
   const text = (it.si != null ? `#${cutId(it.si, it.ci)}  ` : '') + it.msg + (it.fix ? `\n→ ${it.fix}` : '');
   if (it.si != null && it.claude) return claudeIssueRow(it);
   if (it.si != null) return btn(text, t('tip.issue'), () => goIssue(it), 'issue');
@@ -8497,7 +8510,70 @@ function goIssue(it) {
 }
 async function checkPrompt() {
   const names = setting.characters.map(c => c.name.trim()).filter(Boolean);
+  if (novelMode()) return buildNovelCheckPrompt();
   return buildCheckPrompt(voiceSamples(await prevEpisodes(), names));
+}
+// 소설 화 검사: 장면마다 글을 보낸다 (컷이 없으니 '장면N | 문제 | 제안')
+function buildNovelCheckPrompt() {
+  const s = setting, chars = s.characters.filter(c => c.name.trim()), w = NW();
+  const ep = allEps(parseOutline(outlineText)).find(e => e.no === String(doc.episode));
+  return [
+    '소설 한 화의 일관성을 검사한다.',
+    '- 등장인물의 외모·말투, 세계관, 이 화 요약과 어긋나는 곳만 찾는다. 취향이나 문장 다듬기는 말하지 않는다.',
+    `- 한 줄에 하나: ${w.scene}N | 문제 | 고칠 제안 (장면과 상관없으면 장면 자리에 -). 없으면 "없음" 한 줄.`,
+    '- 다른 말은 쓰지 않는다.' + (prefs.lang === 'en' ? ' Write in English.' : ''),
+    chars.length ? `\n등장인물 (작품 설정의 지금 글이 기준):\n${chars.map(c => { const aka = NadoMaster.callNames(c).filter(n => n !== c.name.trim()); return `- ${c.name.trim()}${aka.length ? ` (=${aka.join(', ')})` : ''}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`; }).join('\n')}` : '',
+    s.world.trim() ? `세계관: ${clip(oneLine(s.world), 300)}` : '',
+    ep?.summary ? `이 화 요약: ${ep.summary}${ep.hook ? ` (끝 훅: ${ep.hook})` : ''}` : '',
+    `\n이 화:\n${doc.scenes.map((sc, i) => `## ${w.scene} ${i + 1}${sc.heading ? ' · ' + oneLine(sc.heading) : ''}\n${novelLines(sc.prose) || '(빈 장면)'}`).join('\n')}`,
+  ].filter(Boolean).join('\n');
+}
+// "장면2 | 문제 | 제안" → [{ scene: 1, msg, fix }]
+function parseNovelCheck(text) {
+  const out = [];
+  for (const l of String(text || '').split('\n')) {
+    const p = l.replace(/^\s*[-*]\s*/, '').split(/\s*\|\s*/);
+    if (p.length < 2 || !p[1].trim()) continue;
+    const m = /(\d+)/.exec(p[0]), si = m ? +m[1] - 1 : null, ok = si != null && !!doc.scenes[si];
+    out.push({ scene: ok ? si : null, msg: p[1].trim(), fix: (p[2] || '').trim(), claude: true, novel: true });
+  }
+  return out;
+}
+function novelIssueRow(it) {
+  const row = el('div', { class: 'issue-row' });
+  const where = it.scene != null ? `${NW().scene} ${it.scene + 1}  ` : '';
+  const draw = () => {
+    const head = btn(`${where}${it.msg}`, t('tip.issueNovel'), () => { $('#check-dlg').close(); if (it.scene != null) novelGoScene(it.scene); }, 'issue-head');
+    const ta = el('textarea', { class: 'issue-fix-ta', rows: '1', 'aria-label': t('chk.fixLabelNv', { n: it.scene != null ? it.scene + 1 : '-' }), placeholder: t('chk.fixPh'), 'data-tip': t('tip.issueFixTa') });
+    ta.value = it.fix || '';
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; };
+    ta.addEventListener('input', () => { it.fix = ta.value; if (!it.undo) act.disabled = !it.fix.trim() || it.scene == null; fit(); });
+    ta.addEventListener('keydown', e => indentKey(e, ta));
+    const act = it.undo
+      ? btn(t('btn.issueUndo'), t('tip.issueUndo'), () => { const sc = doc.scenes[it.undo.si]; if (sc) sc.prose = it.undo.before; it.undo = null; render(); touch(); $('#check-ai').textContent = t('chk.undoneNv', { n: it.scene + 1 }); draw(); }, 'small issue-fix')
+      : btn(t('btn.issueFix'), t('tip.issueFixNv'), () => { it.fix = ta.value.trim(); applyNovelIssue(it, draw); }, 'small issue-fix need-claude');
+    if (!it.undo) act.disabled = !it.fix?.trim() || it.scene == null;
+    row.classList.toggle('applied', !!it.undo);
+    row.replaceChildren(el('div', { class: 'issue-body' }, head, el('div', { class: 'issue-fix-line' }, el('span', { 'aria-hidden': 'true' }, '→'), ta)), act);
+    requestAnimationFrame(fit);
+  };
+  draw();
+  return row;
+}
+// 의견대로 고치기: 그 장면 글만 보내고 고친 장면 글을 받는다 (토큰 최소). 되돌리기용으로 앞 글을 남김
+async function applyNovelIssue(it, draw) {
+  const sc = doc.scenes[it.scene]; if (!sc || !it.fix) return;
+  const status = $('#check-ai');
+  const prompt = [novelPromptHead(), `## 고칠 장면 (${NW().scene} ${it.scene + 1})\n${novelLines(sc.prose) || '(빈 장면)'}`,
+    `## 할 일\n아래 의견대로 이 장면 글만 고쳐 다시 쓴다. 의견과 상관없는 문장은 그대로 둔다. 장면 머리 줄 없이 본문만.\n- 의견: ${oneLine(it.fix)}${it.msg ? ` (문제: ${oneLine(it.msg)})` : ''}`].join('\n\n');
+  const text = await runClaude(prompt, { status, stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
+  if (text == null) return;
+  const clean = novelClean(text, false);
+  if (!clean) { status.textContent = t('chk.fixNone'); return; }
+  it.undo = { si: it.scene, before: sc.prose };
+  sc.prose = clean; novelProp = null; render(); touch();
+  status.textContent = t('chk.fixedNv', { n: it.scene + 1 });
+  draw();
 }
 async function openCheck() {
   hideTip();
@@ -8508,7 +8584,7 @@ async function openCheck() {
   if (!sampleFn) return;
   const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
   if (text == null || !$('#check-dlg').open) return;
-  list.append(...issueSection('chk.claude', parseCheck(text).map(x => ({ ...x, claude: true })), 'chk.none'));
+  list.append(...issueSection('chk.claude', novelMode() ? parseNovelCheck(text) : parseCheck(text).map(x => ({ ...x, claude: true })), 'chk.none'));
 }
 
 /* ================= 그리기 화면 (Klecks 그림판, draw.html) =================
@@ -9451,9 +9527,12 @@ function renderNovelPane() {
     b.append(el('b', {}, w.ep(e.order)), el('span', {}, e.title || ''));
     return b;
   };
-  const list = el('nav', { class: 'nv-eps', 'aria-label': t('nv.eps') }, el('div', { class: 'nv-eps-h' }, t('nv.eps')),
-    ...(eps.length ? eps.map(epBtn) : [el('div', { class: 'nv-ep on' }, el('b', {}, w.ep(doc.episode || '1')), el('span', {}, doc.title || ''))]),
-    btn(t('nv.epPlan'), t('tip.nv.epPlan'), () => openDirTab(cur?.order || 1), 'small nv-plan-btn'));
+  void epBtn; // 화 목록은 왼쪽 목차 나무 하나로 (소설 탭 안에 또 두지 않음, 2026-12-02 대표님)
+  const aiBtn = (kind, ic, label, tip) => { const b = btn(`${ic} ${t(label)}`, t(tip), () => novelAi(kind, b), 'small nv-ai'); b.style.setProperty('--c', 'var(--c-ai)'); return b; };
+  const tools = el('div', { class: 'nv-tools' },
+    aiBtn('write', '✍️', 'nv.b.write', 'tip.nv.write'), aiBtn('cont', '➡️', 'nv.m.cont', 'tip.nv.cont'), aiBtn('rewrite', '📝', 'nv.m.rewrite', 'tip.nv.rewrite'),
+    btn(`➕ ${t('nv.m.add')}`, t('tip.nv.m.add'), () => novelAddScene(), 'small'),
+    el('span', { style: 'flex:1' }), btn(t('nv.epPlan'), t('tip.nv.epPlan'), () => openDirTab(cur?.order || 1), 'small nv-plan-btn'));
   // 이 화의 계획 (마스터: 요약·끝 훅·줄거리) — 읽기만, 고치기는 연출 설정 탭
   const plan = cur && (cur.summary || cur.hook || cur.plot) ? el('details', { class: 'nv-plan' }, el('summary', { 'data-tip': t('tip.nv.plan') }, `${w.ep(cur.order)}${cur.title ? ' · ' + cur.title : ''}${cur.summary ? ' — ' + cur.summary : ''}`),
     ...(cur.hook ? [el('p', {}, `${t('nv.plan.hook')}: ${cur.hook}`)] : []), ...(cur.plot ? String(cur.plot).split('\n').map(l => el('p', {}, '· ' + l.trim())) : [])) : null;
@@ -9462,10 +9541,10 @@ function renderNovelPane() {
   ta.addEventListener('input', () => { doc.scenes = parseNovelBody(ta.value); novelGrow(ta); touch(); novelCountShow(); novelPrevSoon(); novelRailSoon(); });
   const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
   ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
-  const main = el('div', { class: 'nv-main' }, ...(plan ? [plan] : []), ta, el('div', { class: 'ai-status nv-status' }),
+  const main = el('div', { class: 'nv-main' }, tools, ...(plan ? [plan] : []), ta, el('div', { class: 'ai-status nv-status' }),
     ...(novelProp ? [novelPropBox()] : []),
     el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' })));
-  $('#novel-body').replaceChildren(el('div', { class: 'nv-wrap' }, list, main));
+  $('#novel-body').replaceChildren(el('div', { class: 'nv-wrap one' }, main));
   novelGrow(ta); novelCountShow();
   return true;
 }

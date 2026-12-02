@@ -25,6 +25,14 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   const w = txt(await call('nado_read_work', { work: '나도웹툰' }));
   ok(w.includes('나도웹툰_2화.ndc (씬 3, 컷 7)') && w.includes('## 시놉시스') && w.includes('### 2화 · 두 번째 컷'), '작품 맥락 한 번에 (화 목록·작품설정·구성)');
   ok(txt(await call('nado_read_file', { work: '나도웹툰', file: '나도웹툰_2화.ndc' })).includes('이거… 네가 그렸어?'), '화 파일 읽기');
+  // 매체 판(꼬리 파일): 같은 화에 묶어 보이고, 화 수는 웹툰 판만 센다 (NDC-SPEC 5절)
+  const wd = path.join(root, '나도웹툰');
+  fs.writeFileSync(path.join(wd, '나도웹툰_1화_소설.ndc'), '---\nformat: ndc\nversion: 0.4\nmedium: novel\n---\n\n불 꺼진 방.\n"나도…"\n');
+  fs.writeFileSync(path.join(wd, '나도웹툰_9화_novel.ndc'), '---\nformat: ndc\nmedium: novel\n---\n\nOnly a novel.\n');
+  const lw = txt(await call('nado_list_works', {})), rw = txt(await call('nado_read_work', { work: '나도웹툰' }));
+  ok(/나도웹툰: 화 2개 \(소설 판 2\)/.test(lw), '작품 목록: 화 수는 웹툰 판만, 판 수는 따로');
+  ok(/- 나도웹툰_1화\.ndc \(씬 \d+, 컷 \d+\) · 소설 판 나도웹툰_1화_소설\.ndc \(소설, \d+자\)/.test(rw) && rw.includes('- (웹툰 판 없음) 소설 판 나도웹툰_9화_novel.ndc'), '작품 맥락: 화마다 판을 묶어서');
+  fs.rmSync(path.join(wd, '나도웹툰_1화_소설.ndc')); fs.rmSync(path.join(wd, '나도웹툰_9화_novel.ndc'));
   // 안전장치
   const r1 = await call('nado_read_file', { work: '나도웹툰', file: '../../secret.md' });
   const r2 = await call('nado_read_work', { work: '..' });

@@ -28,6 +28,27 @@ ok(!wk.episodes[0].thumb && fs.readdirSync(path.join(out, 'assets')).length === 
 const w19 = pub.publish(src, 'nado-novel-19', { rating: '19' });
 ok(w19.rating === '19' && !fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'catalog.js'), 'utf8').includes('nado-novel-19'), '19세 웹소설도 독자 목록에서 빠짐 (웹툰과 같은 규칙)');
 const work = JSON.parse(fs.readFileSync(path.join(out, 'work.json'), 'utf8'));
+// 매체 판 (NDC-SPEC 5절): 한 폴더에 웹툰 화 + 소설 판 꼬리 파일 + 영상 판 → 웹툰 작품과 웹소설 작품(<id>-novel)을 따로 게시
+{
+  const mix = path.join(tmp, '거북이날다');
+  fs.mkdirSync(mix);
+  fs.writeFileSync(path.join(mix, '작품설정.md'), '---\nformat: ndc-setting\ntitle: 거북이날다\n---\n');
+  fs.writeFileSync(path.join(mix, '_마스터.ndc'), '---\nformat: ndc-master\ntitle: 거북이날다\n---\n\n## 1부\n\n### 1화 · 날다\n- 파일: 거북이날다_2화.ndc\n\n### 2화 · 높다\n- 파일: 거북이날다_1화.ndc\n');
+  const toonEp = n => `---\nformat: ndc\ntitle: 거북이날다\nepisode: ${n}\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n${n}번 파일 하늘.\n`;
+  fs.writeFileSync(path.join(mix, '거북이날다_1화.ndc'), toonEp(1));
+  fs.writeFileSync(path.join(mix, '거북이날다_2화.ndc'), toonEp(2));
+  fs.writeFileSync(path.join(mix, '거북이날다_2화_소설.ndc'), '---\nformat: ndc\nversion: 0.4\ntitle: 거북이날다\nmedium: novel\n---\n\n거북이가 처음 날아올랐다.\n### 메모\n비밀\n');
+  fs.writeFileSync(path.join(mix, '거북이날다_1화_novel.ndc'), '---\nformat: ndc\ntitle: 거북이날다\nmedium: novel\n---\n\nHigher still.\n');
+  fs.writeFileSync(path.join(mix, '거북이날다_1화_영상.ndc'), '---\nformat: ndc\ntitle: 거북이날다\nmedium: video\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n영상 샷.\n');
+  const tw = pub.publish(mix, 'turtle');
+  const nv = JSON.parse(fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'turtle-novel', 'work.json'), 'utf8'));
+  ok(!tw.medium && tw.episodes.length === 2 && tw.pair === 'turtle-novel' && nv.medium === 'novel' && nv.pair === 'turtle', '판 파일: 웹툰 작품 + 웹소설 작품(turtle-novel), 서로 가리킴');
+  const n1 = fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'turtle-novel', '1.js'), 'utf8'), t1 = fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'turtle', '1.js'), 'utf8');
+  ok(n1.includes('거북이가 처음 날아올랐다') && !n1.includes('비밀') && t1.includes('2번 파일 하늘'), '판의 화 번호도 마스터 차례 (웹툰 판 이름으로 찾음), 메모는 빠짐');
+  ok(nv.episodes.map(e => e.n + e.title).join() === '1날다,2높다' && fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'turtle-novel', '2.js'), 'utf8').includes('Higher still'), '영어 꼬리(_novel)도 읽음');
+  ok(!fs.readFileSync(path.join(tmp, 'webtoon', 'works', 'turtle', '1.js'), 'utf8').includes('영상 샷') && !fs.existsSync(path.join(tmp, 'webtoon', 'works', 'turtle-video')), '영상 판은 웹툰관에 안 올림');
+  ok(pub.tailOf('a_1화_소설.ndc') === 'novel' && pub.tailOf('a_1화_video.ndc') === 'video' && pub.tailOf('a_1화.ndc') === '' && pub.baseOf('a_1화_novel.ndc') === 'a_1화.ndc', '꼬리 읽기 (한/영)');
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 
 // 2. 앱: 한 파일판 방식(NADO_PRE)으로 목록·화를 넣어 연다

@@ -28,7 +28,7 @@ const errors = []; w.addEventListener('error', e => errors.push(e.message));
 
   // 2. 매체
   const media = [...w.document.querySelectorAll('#syn-media .chip')];
-  ok(media.length === 5 && media.map(b => b.textContent).join() === '웹툰,출판 만화,애니메이션,실사 영화·드라마,숏폼' && media.every(b => b.dataset.tip.includes('\n')), '매체 5가지, 말풍선');
+  ok(media.length === 6 && media.map(b => b.textContent).join() === '웹툰,출판 만화,애니메이션,실사 영화·드라마,숏폼,소설' && media.every(b => b.dataset.tip.includes('\n')), '매체 6가지(소설 포함), 말풍선');
   ok($('#syn-media .chip.on').textContent === '웹툰' && run('mediumKey()') === 'webtoon', '기본은 웹툰');
   ok($('thead th').textContent === '컷', '웹툰: 컷');
   media[3].click();

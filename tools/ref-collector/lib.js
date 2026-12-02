@@ -25,7 +25,7 @@ function loadKnowledge(html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'),
   const ctx = { prefs: { lang: 'ko' } };
   vm.runInNewContext(html.slice(start, end) + '\nthis.G = GENRES; this.A = typeof AUDIENCES === "undefined" ? {} : AUDIENCES; this.M = typeof MEDIA === "undefined" ? {} : MEDIA;', ctx);
   const pick = o => Object.entries(o).map(([key, g]) => ({ key, ko: g.name.ko, en: g.name.en, tip: g.tip.ko }));
-  const media = pick(ctx.M);
+  const media = pick(ctx.M).filter(m => m.key !== 'novel'); // 소설은 글 매체라 그림 레퍼런스 분야에 넣지 않는다
   return { genres: pick(ctx.G), audiences: pick(ctx.A), media: media.length ? media : DEFAULT_MEDIA, facets: FACETS.map(({ key, ko, en, max, open }) => ({ key, ko, en, max, open })), ratings: TAX.RATINGS.map(([key, ko, en]) => ({ key, ko, en })) };
 }
 // 편집기에 MEDIA 가 아직 없을 때 쓰는 같은 키 (원본은 편집기 MEDIA: 작품설정 머리말 medium: 과 같은 값)

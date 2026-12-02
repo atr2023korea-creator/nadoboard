@@ -1,6 +1,6 @@
 ---
 name: nadoconti
-description: 나도보드의 나도콘티(.ndc) 웹툰 대본·콘티를 읽고 쓰고, 시놉시스에서 얼개(목차·씬·컷)를 만들고, 컷을 그림 AI 프롬프트로 바꾼다. .ndc 파일, _마스터.ndc(화 순서·목차), 작품설정.md, 구성.md, 웹툰 대본·콘티·컷 나누기·얼개·장르 연출·그림 프롬프트를 다룰 때 사용. Use for NadoConti (.ndc) webtoon scripts and storyboards, outlining from a synopsis, and image prompts per cut.
+description: 나도보드의 나도콘티(.ndc) 웹툰 대본·콘티를 읽고 쓰고, 시놉시스에서 얼개(목차·씬·컷)를 만들고, 컷을 그림 AI 프롬프트로 바꾼다. .ndc 파일, _마스터.ndc(화 순서·목차), 작품설정.md, 구성.md, 웹툰 대본·콘티·컷 나누기·얼개·장르 연출·그림 프롬프트, 나도보드 소설·웹소설 본문(장면 쓰기·이어 쓰기·웹툰 각색)을 다룰 때 사용. Use for NadoConti (.ndc) webtoon scripts and storyboards, novels, outlining from a synopsis, and image prompts per cut.
 ---
 
 # 나도콘티 (.ndc)
@@ -53,6 +53,9 @@ description: 나도보드의 나도콘티(.ndc) 웹툰 대본·콘티를 읽고 
 
 ### 화 순서 바꾸기 (연출: 결과 먼저, 회상 등)
 `_마스터.ndc`만 고친다 (`references/format.md`의 마스터 절). 화 파일은 이름도 내용도 바꾸지 않는다.
+
+### 소설 (작품설정 `medium: novel`)
+컷·칸 없이 `## 장면` 아래 본문(한 줄 = 한 문단)을 쓴다. `references/novel.md`를 읽고 따른다 (문체·장면 쓰기·이어 쓰기·웹툰 콘티로 각색).
 
 ### 고치기·이어 쓰기
 형식을 유지한다. 컷 번호는 씬과 컷 순서로 다시 매긴다(`#씬-컷`). 사용자가 쓴 글은 묻지 않고 바꾸지 않는다.

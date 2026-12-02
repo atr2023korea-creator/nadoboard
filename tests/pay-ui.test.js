@@ -91,7 +91,28 @@ const wait = (ms = 60) => new Promise(r => setTimeout(r, ms));
   ok(!$('#pay-app').hidden && $('#pay-app').textContent.includes('nadocut.com') && rows().every(r => r.querySelector('button').disabled) && rowOf('기본 ·').querySelector('button').dataset.tip.startsWith('앱에서는 결제 안 함\n'), '태블릿 앱: 결제 버튼 잠김 + 웹 결제 안내');
   delete w.nadoTablet; await run('renderPay()'); await wait();
   ok($('#pay-app').hidden && !rowOf('기본 ·').querySelector('button').disabled, '웹·데스크톱: 결제 버튼 그대로');
+  // Claude 아티팩트 안: 팔지 않고 웹 결제 안내
+  w.claude = { use: async () => null }; await run('renderPay()'); await wait();
+  ok(!$('#pay-art').hidden && $('#pay-app').hidden && rows().every(r => r.querySelector('button').disabled) && rowOf('기본 ·').querySelector('button').dataset.tip.startsWith('Claude 안에서는 결제 안 함\n'), 'Claude 아티팩트 안: 결제 버튼 잠김 + 웹 결제 안내');
+  delete w.claude; await run('renderPay()'); await wait();
+  // 최근 알림 (결제 완료·해지·환불 …) + 영수증
+  const notes = [...w.document.querySelectorAll('#pay-notes .pay-row')];
+  ok(notes.length >= 5 && notes[0].textContent.includes('환불 완료') && notes.some(r => r.textContent.includes('결제 완료: 웹툰 주 1편')) && notes.some(r => r.textContent.includes('해지 신청')) && $('#pay-note-box summary').dataset.tipKey === 'tip.payNotes', '최근 알림: 새것 먼저(환불 완료·해지 신청·결제 완료), 말풍선');
+  ok(notes.some(r => [...r.querySelectorAll('button')].some(b => b.textContent === '영수증')), '결제 완료 알림에 영수증 버튼');
+  // 추가 크레딧 묶음과 기한
+  rowOf('기본 ·').querySelector('button').click(); await wait(150);
+  rowOf('추가 크레딧 100개').querySelector('button').click(); await wait(150);
+  ok(/추가 크레딧 100개 · .+까지/.test($('#pay-now').textContent), '추가 크레딧을 사면 지금 요금제 줄 아래에 묶음 기한(1년)');
+  // 포트원 시험 채널: 서버가 포트원 값을 주면 고정 버전 SDK의 결제창을 부른다 (여기서는 SDK를 흉내)
+  const calls = [];
+  w.PortOne = { requestPayment: async q => { calls.push(q); pg.pay(q.paymentId, q.totalAmount); return { paymentId: q.paymentId }; }, requestIssueBillingKey: async q => { calls.push(q); return { code: 'FAILURE_TYPE_PG', message: 'card declined' }; } };
+  const r1 = await run(`payWindow({ orderId: 'o1', orderName: '나도 AI pack100', recurring: false, client: { provider: 'portone', storeId: 'store-test-1', channelKey: 'channel-key-test-1', paymentId: 'o1', totalAmount: 3900, currency: 'CURRENCY_KRW', payMethod: 'CARD', customerId: 'ui@example.com' } })`);
+  ok(r1 === undefined && calls[0].storeId === 'store-test-1' && calls[0].totalAmount === 3900 && calls[0].paymentId === 'o1' && calls[0].currency === 'CURRENCY_KRW', '포트원 결제창: 서버가 준 상점·채널 키·금액 그대로 (카드 번호는 포트원 창에서만)');
+  let err = null; try { await run(`payWindow({ orderId: 'o2', orderName: 'x', recurring: true, client: { provider: 'portone', storeId: 's', channelKey: 'c', issueId: 'o2', customerId: 'ui@example.com' } })`); } catch (e) { err = e; }
+  ok(err && err.code === 'pay_failed' && calls[1].billingKeyMethod === 'CARD' && calls[1].issueId === 'o2', '카드 등록 실패 → pay_failed (가운데 창으로)');
+  delete w.PortOne;
+  ok(/const PORTONE_SDK = 'https:\/\/cdn\.jsdelivr\.net\/npm\/@portone\/browser-sdk@\d+\.\d+\.\d+\/dist\/v2\.js'/.test(html), 'SDK 주소는 정확한 버전으로 고정');
   // 영어판
   run(`prefs.lang = 'en'; applyStatic();`); await run('renderPay()'); await wait();
-  ok($('#pay-now').textContent.startsWith('Current plan: Free') && $('#pay-h').textContent === 'Plans & payment' && rowOf('Basic · ₩9,900 a month').querySelector('button').textContent === 'Pay', '영어판');
+  ok($('#pay-now').textContent.startsWith('Current plan: Basic') && $('#pay-now').textContent.includes('100 extra credits · until') && $('#pay-h').textContent === 'Plans & payment' && rowOf('Webtoon').querySelector('button').textContent === 'Switch' && $('#pay-note-box summary').textContent === 'Recent notices', '영어판 (묶음 기한·최근 알림 포함)');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

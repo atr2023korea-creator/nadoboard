@@ -2032,8 +2032,10 @@ body.narrow header.bar .dd hr{display:none}
   <p id="pay-now" class="nado-status" aria-live="polite"></p>
   <p id="pay-test" class="issue-note" data-i18n="pay.testNote" hidden></p>
   <p id="pay-app" class="issue-note" data-i18n="pay.appNote" hidden></p>
+  <p id="pay-art" class="issue-note" data-i18n="pay.artNote" hidden></p>
   <div id="pay-list" class="pay-list"></div>
   <details id="pay-hist-box" class="nado-adv"><summary data-i18n="pay.hist" data-tip-key="tip.payHist"></summary><div id="pay-hist" class="pay-list"></div></details>
+  <details id="pay-note-box" class="nado-adv"><summary data-i18n="pay.notes" data-tip-key="tip.payNotes"></summary><div id="pay-notes" class="pay-list"></div></details>
   <p class="syn-sub" data-i18n="pay.rules"></p>
   <p id="pay-biz" class="syn-sub" hidden></p>
   <div class="syn-actions"><button id="pay-cancel" data-i18n="btn.payCancel" data-tip-key="tip.payCancel" hidden></button><button id="pay-resume" data-i18n="btn.payResume" data-tip-key="tip.payResume" hidden></button><span style="flex:1"></span><button id="pay-close" class="primary" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div>
@@ -2428,7 +2430,12 @@ const I18N = {
     'pay.askCancel': '해지할까요? {date}까지는 그대로 쓰고, 그다음 결제는 되지 않아요.', 'pay.askRefund': '이 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 요금제는 무료로 돌아가요.',
     'pay.ok': '결제했어요. 고마워요!', 'pay.nextOk': '다음 결제일부터 바뀌어요', 'pay.cancelOk': '해지했어요. 기간 끝까지 쓸 수 있어요', 'pay.resumeOk': '해지를 취소했어요', 'pay.refundOk': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요',
     'pay.biz': '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · {addr} · 고객센터 {cs}',
-    'pay.st.paid': '결제', 'pay.st.refunded': '환불 {won}', 'pay.st.failed': '안 됨', 'pay.st.review': '확인 중', 'pay.histRow': '{date} · {name} · {won} · {st}', 'pay.histNone': '아직 결제 기록이 없어요.',
+    'pay.st.paid': '결제', 'pay.st.refunded': '환불 {won}', 'pay.st.failed': '안 됨', 'pay.st.review': '확인 중', 'pay.histRow': '{date} · {name} · {won} · {st}',
+    'pay.histNone': '아직 결제 기록이 없어요.',
+    'pay.artNote': 'Claude 안(아티팩트)에서는 결제하지 않아요. 요금제·추가 크레딧은 나도컷 웹(nadocut.com)에서 결제해 주세요.', 'tip.payArt': 'Claude 안에서는 결제 안 함\n요금제·추가 크레딧은 나도컷 웹(nadocut.com)에서 결제해 주세요.',
+    'pay.packLeft': '추가 크레딧 {n}개 · {date}까지', 'pay.notes': '최근 알림', 'tip.payNotes': '최근 알림\n결제 완료·자동결제 실패·해지·환불·추가 크레딧 기한 같은 결제 소식을 모아 보여 줘요. 메일로 보낼 내용과 같아요.', 'pay.notesNone': '아직 알림이 없어요.',
+    'pay.note.paid': '{date} · 결제 완료: {name} {won}', 'pay.note.pay_failed': '{date} · 자동결제가 되지 않았어요({n}번째). {until}에 다시 결제해 볼게요.', 'pay.note.canceled': '{date} · 해지 신청: {until}까지 쓰고 더는 결제하지 않아요.',
+    'pay.note.resumed': '{date} · 해지를 취소했어요. 구독이 이어져요.', 'pay.note.sub_ended': '{date} · 구독이 끝났어요: {name}', 'pay.note.refunded': '{date} · 환불 완료: {won}', 'pay.note.pack_expired': '{date} · 1년이 지난 추가 크레딧 {n}개를 거뒀어요.',
     'prob.pay': '결제가 되지 않았어요', 'pay.err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'pay.err.pay_pending': '결제가 아직 끝나지 않았어요. 결제 창을 마친 뒤 다시 해 주세요.',
     'pay.err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'pay.err.refund_late': '결제하고 7일이 지나 환불 대신 해지만 할 수 있어요. 이번 기간은 끝까지 쓸 수 있어요.',
     'pay.err.same_plan': '이미 쓰고 있는 요금제예요.', 'pay.err.no_plan': '추가 크레딧은 유료 요금제나 이용권이 있을 때만 살 수 있어요.', 'pay.err.pass_active': '이용권을 쓰는 중이라 요금제를 결제할 필요가 없어요.', 'pay.err.not_ready': '결제는 아직 준비 중이에요. 열리면 알려 드릴게요.',
@@ -3027,7 +3034,12 @@ const I18N = {
     'pay.askCancel': 'Cancel your plan? You keep using it until {date} and will not be charged after that.', 'pay.askRefund': 'Refund this payment? We return it minus the value of the credits you used, and your plan goes back to Free.',
     'pay.ok': 'Payment done. Thank you!', 'pay.nextOk': 'It will switch on the next payment date', 'pay.cancelOk': 'Cancelled. You can use it until the end of the period', 'pay.resumeOk': 'Cancellation undone', 'pay.refundOk': '{won} refunded. It can take 3-7 days depending on your card company',
     'pay.biz': 'Company {name} · Representative {ceo} · Business registration no. {reg} · Mail-order business no. {mail} · {addr} · Support {cs}',
-    'pay.st.paid': 'Paid', 'pay.st.refunded': 'Refunded {won}', 'pay.st.failed': 'Failed', 'pay.st.review': 'Under review', 'pay.histRow': '{date} · {name} · {won} · {st}', 'pay.histNone': 'No payments yet.',
+    'pay.st.paid': 'Paid', 'pay.st.refunded': 'Refunded {won}', 'pay.st.failed': 'Failed', 'pay.st.review': 'Under review', 'pay.histRow': '{date} · {name} · {won} · {st}',
+    'pay.histNone': 'No payments yet.',
+    'pay.artNote': 'Payments are not made inside Claude (artifact). Please pay for plans and extra credits on the NadoCut website (nadocut.com).', 'tip.payArt': 'No payments inside Claude\nPlease pay for plans and extra credits on the NadoCut website (nadocut.com).',
+    'pay.packLeft': '{n} extra credits · until {date}', 'pay.notes': 'Recent notices', 'tip.payNotes': 'Recent notices\nShows payment news such as completed payments, failed automatic payments, cancellations, refunds and extra-credit expiry. Same as what would be emailed.', 'pay.notesNone': 'No notices yet.',
+    'pay.note.paid': '{date} · Paid: {name} {won}', 'pay.note.pay_failed': '{date} · Automatic payment failed (attempt {n}). We will try again on {until}.', 'pay.note.canceled': '{date} · Canceled: you can use it until {until}, with no more payments.',
+    'pay.note.resumed': '{date} · Cancellation undone. Your subscription continues.', 'pay.note.sub_ended': '{date} · Subscription ended: {name}', 'pay.note.refunded': '{date} · Refunded: {won}', 'pay.note.pack_expired': '{date} · {n} extra credits older than 1 year were removed.',
     'prob.pay': 'The payment did not go through', 'pay.err.pay_failed': 'The payment did not go through. Check your card limit and balance, or try another card. No money was taken.', 'pay.err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
     'pay.err.pay_mismatch': 'The payment amount did not match, so it was not applied. Support will check it and return the money.', 'pay.err.refund_late': 'More than 7 days have passed since payment, so you can only cancel instead of getting a refund. You can use it until the end of this period.',
     'pay.err.same_plan': 'You are already on this plan.', 'pay.err.no_plan': 'Extra credits can only be bought with a paid plan or a pass.', 'pay.err.pass_active': 'You are using a pass, so you do not need to pay for a plan.', 'pay.err.not_ready': 'Payment is not ready yet. We will let you know when it opens.',
@@ -7005,10 +7017,12 @@ async function renderPay() {
   else if (s.cancelAt) lines.push(t('pay.cancelAt', { date: passDate(s.cancelAt) }));
   else lines.push(t('pay.next', { date: passDate(s.nextAt), won: won(s.amount) }));
   if (s?.nextProduct && !s.cancelAt) lines.push(t('pay.nextProduct', { name: payName(s.nextProduct) }));
+  for (const k of st.packs || []) lines.push(t('pay.packLeft', { n: k.left, date: passDate(k.until) })); // 추가 크레딧 묶음마다 기한 (1년)
   $('#pay-now').textContent = lines.join('\n');
   $('#pay-test').hidden = !st.test;
-  const inApp = !!window.nadoTablet; // 태블릿 앱(구글 플레이): 앱 안에서는 팔지 않고 웹 결제 안내 (PAYMENT.md 0장 9번)
-  $('#pay-app').hidden = !inApp;
+  // 태블릿 앱(구글 플레이)·Claude 아티팩트 안에서는 팔지 않고 웹 결제 안내 (PAYMENT.md 0장 9번)
+  const inArt = !window.nadoTablet && !!window.claude, inApp = !!window.nadoTablet || inArt, appTip = inArt ? 'tip.payArt' : 'tip.payApp';
+  $('#pay-app').hidden = !window.nadoTablet; $('#pay-art').hidden = !inArt;
   $('#pay-biz').hidden = !bizReady(); $('#pay-biz').textContent = bizReady() ? t('pay.biz', NADO_BIZ) : '';
   $('#pay-cancel').hidden = !s || !!s.cancelAt; $('#pay-resume').hidden = !s?.cancelAt;
   // 상품 목록: 요금제(지금보다 비싸면 바로, 싸면 다음 결제일부터) → 추가 크레딧
@@ -7020,12 +7034,12 @@ async function renderPay() {
     if (p.kind === 'plan') {
       label.textContent = plans[code] ? planRow(code, plans[code]) : `${payName(p.id)} · ${t('plan.krw', { won: won(p.krw) })}`;
       if (code === me.plan) { row.classList.add('cur'); b = payBtn('btn.payCur', 'tip.payCur', null, true); }
-      else if (inApp) b = payBtn('btn.payBuy', 'tip.payApp', null, true);
+      else if (inApp) b = payBtn('btn.payBuy', appTip, null, true);
       else if (curKrw && p.krw < curKrw) b = payBtn('btn.payDown', 'tip.payDown', () => payBuy(p.id));
       else b = payBtn(curKrw ? 'btn.payUp' : 'btn.payBuy', curKrw ? 'tip.payUp' : 'tip.payBuy', () => payBuy(p.id), !!me.pass);
     } else {
       label.textContent = t('pay.packRow', { name: payName(p.id), won: won(p.krw) });
-      b = payBtn('btn.payPack', inApp ? 'tip.payApp' : paid ? 'tip.payPack' : 'tip.payPackOff', () => payBuy(p.id), !paid || inApp);
+      b = payBtn('btn.payPack', inApp ? appTip : paid ? 'tip.payPack' : 'tip.payPackOff', () => payBuy(p.id), !paid || inApp);
     }
     row.append(label, b);
     return row;
@@ -7043,31 +7057,41 @@ async function renderPay() {
   });
   if (!hist.length) { const p = document.createElement('p'); p.className = 'syn-sub'; p.textContent = t('pay.histNone'); hist.push(p); }
   $('#pay-hist').replaceChildren(...hist);
+  // 최근 알림 (서버 payments/notice.js와 같은 소식, 메일은 아직 보내지 않음)
+  const notes = (st.notices || []).filter(n => (I18N[prefs.lang] || I18N.ko)['pay.note.' + n.type]).map(n => {
+    const row = document.createElement('div'), label = document.createElement('span');
+    row.className = 'pay-row';
+    label.textContent = t('pay.note.' + n.type, { date: passDate(n.at), name: payName(n.product), won: won(n.amount), n: n.type === 'pay_failed' ? n.fails : n.credits, until: n.until ? passDate(n.until) : '-' });
+    row.append(label);
+    if (n.receiptUrl && /^https:\/\//.test(n.receiptUrl)) row.append(payBtn('btn.payReceipt', 'tip.payReceipt', () => window.open(n.receiptUrl, '_blank', 'noopener')));
+    return row;
+  });
+  if (!notes.length) { const p = document.createElement('p'); p.className = 'syn-sub'; p.textContent = t('pay.notesNone'); notes.push(p); }
+  $('#pay-notes').replaceChildren(...notes);
   renderNado();
 }
-// 포트원 결제 창 (실제 대행사). 자동결제는 카드 등록(빌링키 발급), 한 번 결제는 결제 창
+// 포트원 결제 창 (실제 대행사). 자동결제는 카드 등록(빌링키 발급), 한 번 결제는 결제 창.
+// SDK는 npm @portone/browser-sdk 를 정확한 버전으로 고정해 부른다 (server/pricing.js PAY.sdk, 나도컷 충전 창 nadocut/points.html 과 같은 값).
+// 키(상점 ID·채널 키)는 서버가 주문마다 준다: 시험 채널 키면 포트원 시험 결제창, 서버에 키가 없으면 모의 대행사(시험 모드 흉내)
+const PORTONE_SDK = 'https://cdn.jsdelivr.net/npm/@portone/browser-sdk@0.2.1/dist/v2.js';
 let portoneLoad = null;
 function loadPortOne() {
-  if (window.PortOne) return Promise.resolve();
-  return portoneLoad || (portoneLoad = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = 'https://cdn.portone.io/v2/browser-sdk.js'; sc.async = true;
-    sc.onload = () => res(); sc.onerror = () => { portoneLoad = null; rej({ code: 'network' }); };
-    document.head.append(sc);
-  }));
+  if (window.PortOne) return Promise.resolve(window.PortOne);
+  return portoneLoad || (portoneLoad = import(PORTONE_SDK).then(m => m.default || m, () => { portoneLoad = null; throw { code: 'network' }; }));
 }
 async function payWindow(c) {
   const cl = c.client || {};
   if (cl.provider === 'mock') return (await nadoFetch('/v1/dev/pay-test', { method: 'POST', body: { orderId: c.orderId } })).billingKey;
   if (cl.provider !== 'portone') throw { code: 'not_ready' };
-  await loadPortOne();
+  const PortOne = await loadPortOne();
   const r = c.recurring
-    ? await window.PortOne.requestIssueBillingKey({ storeId: cl.storeId, channelKey: cl.channelKey, billingKeyMethod: cl.billingKeyMethod || 'CARD', issueId: cl.issueId, issueName: c.orderName, customer: { customerId: cl.customerId } })
-    : await window.PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
+    ? await PortOne.requestIssueBillingKey({ storeId: cl.storeId, channelKey: cl.channelKey, billingKeyMethod: cl.billingKeyMethod || 'CARD', issueId: cl.issueId, issueName: c.orderName, customer: { customerId: cl.customerId } })
+    : await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
   if (r?.code !== undefined) throw /CANCEL/i.test(String(r.code)) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message ? t('pay.err.pay_failed') + '\n(' + r.message + ')' : '' };
   return r?.billingKey;
 }
 async function payBuy(id) {
-  if (window.nadoTablet) return; // 앱에서는 결제하지 않는다
+  if (window.nadoTablet || window.claude) return; // 앱·Claude 아티팩트 안에서는 결제하지 않는다
   try {
     const q = await nadoFetch('/v1/pay/quote', { method: 'POST', body: { product: id } });
     const p = (payState?.products || []).find(x => x.id === id) || {}, name = payName(id);

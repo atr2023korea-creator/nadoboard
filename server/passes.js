@@ -7,6 +7,7 @@
 'use strict';
 const crypto = require('crypto');
 const pricing = require('./pricing');
+const { freeBalance } = require('./credit-lots');
 
 const DAY = 86400000, MONTH = 30 * DAY, FOREVER = 8.64e15;
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 없음 (32글자)
@@ -38,7 +39,7 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
 
   // 이용권이 끝나면: 요금제를 받기 전으로 되돌리고 남은 이용권 크레딧을 거둔다
   function end(u, why) {
-    const left = u.pass.type === 'owner' ? store.balance(u.email) : Math.min(store.balance(u.email), u.pass.credits); // 무제한권을 끊으면 채워 둔 크레딧을 모두 거둔다
+    const left = Math.min(freeBalance(store, u.email, now()), u.pass.type === 'owner' ? Infinity : u.pass.credits); // 무제한권을 끊으면 채워 둔 크레딧을 모두 거둔다. 산 추가 크레딧은 거두지 않음
     if (left > 0) store.addLedger({ at: now(), email: u.email, kind: 'pass_end', amount: -left, task: u.pass.id });
     audit(u.email, { kind: 'pass_end', pass: u.pass.id, why });
     return store.upsertUser(u.email, { plan: u.pass.prevPlan || 'free', periodEnd: u.pass.prevPeriodEnd || 0, pass: null });

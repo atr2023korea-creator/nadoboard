@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나도컷 — 포인트 충전</title>
+<meta name="theme-color" content="#0a1110">
+<link rel="icon" href="webtoon/icon.svg" type="image/svg+xml">
+<style>
+/* 나도컷 독자 포인트 충전 (server/PAYMENT.md 9장). 국내 = 포트원 + 토스페이먼츠 → 출처 kr_pg. 카드 번호는 포트원 결제창에서만 넣는다 */
+:root{color-scheme:dark;--bg:#0a1110;--ink:#f4f8ef;--muted:#b9c9c0;--mint:#c6f490;--mint-ink:#0f2113;--line:#36463d;--card:#101c17;--warn:#ffcf8a;--tip-bg:#f4f8ef;--tip-fg:#0f2113;--tip-head:#2f7a3c}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0}
+p{line-height:1.65;word-break:keep-all}
+a{color:inherit}
+button,select,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:640px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:21px;text-decoration:none;letter-spacing:-.04em}
+.brand img{width:32px;height:32px;border-radius:8px}
+h1{font-size:26px;letter-spacing:-.04em;margin:6px 0 4px}
+h2{font-size:17px;margin:22px 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.muted{color:var(--muted);font-size:13px}
+.note{color:var(--warn);font-size:13px;margin-top:8px}
+.bal{font-size:30px;font-weight:900;color:var(--mint)}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row span{flex:1;min-width:0}
+.btn{background:#22362c;color:var(--ink);border:1px solid #496353;border-radius:6px;padding:7px 12px;white-space:nowrap}
+.btn.primary{background:var(--mint);color:var(--mint-ink);border-color:var(--mint);font-weight:800}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=email],input[type=text]{background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0;flex:1}
+select{color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+footer{margin-top:28px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)}
+.set{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+dialog{background:var(--card);color:var(--ink);border:1px solid #496353;border-radius:10px;padding:20px;width:min(440px,calc(100% - 32px))}
+dialog::backdrop{background:#020704d9}
+dialog h2{margin:0 0 8px}
+dialog p{white-space:pre-line;color:var(--muted)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+/* 말풍선 (철칙 1) */
+#tip{position:fixed;z-index:100;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:8px;box-shadow:0 6px 20px #0008;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+</style>
+</head>
+<body>
+<main>
+  <header><a class="brand" href="./" data-tip-key="tip.home"><img src="webtoon/icon.svg" alt=""><span data-i18n="brand"></span></a></header>
+  <h1 data-i18n="h"></h1>
+  <p class="muted" data-i18n="lead"></p>
+  <p id="test-note" class="note" data-i18n="testNote" hidden></p>
+  <p id="app-note" class="note" data-i18n="appNote" hidden></p>
+
+  <h2 data-i18n="login.h"></h2>
+  <div class="box" id="login-box">
+    <p id="who" class="muted"></p>
+    <div id="login-btns" class="row">
+      <button class="btn primary" id="b-google" type="button" data-i18n="btn.google" data-tip-key="tip.google"></button>
+      <div id="gsi-box" hidden></div>
+    </div>
+    <!-- 개발 서버(localhost)에서만: 이메일 확인 코드 로그인 -->
+    <div id="dev-login" hidden>
+      <div class="row"><input type="email" id="dev-email" data-i18n-ph="ph.email" autocomplete="email"><button class="btn" id="b-code" type="button" data-i18n="btn.code" data-tip-key="tip.code"></button></div>
+      <div class="row"><input type="text" id="dev-code" inputmode="numeric" data-i18n-ph="ph.code"><button class="btn" id="b-verify" type="button" data-i18n="btn.verify" data-tip-key="tip.verify"></button></div>
+    </div>
+    <div class="row" id="out-row" hidden><span></span><button class="btn" id="b-logout" type="button" data-i18n="btn.logout" data-tip-key="tip.logout"></button></div>
+  </div>
+
+  <div id="signed" hidden>
+    <h2 data-i18n="bal.h"></h2>
+    <div class="box"><div class="bal" id="bal">-</div><p class="muted" id="bal-adult" hidden></p></div>
+
+    <h2 data-i18n="buy.h"></h2>
+    <div class="box" id="packs"></div>
+    <p class="muted" data-i18n="rules"></p>
+
+    <h2 data-i18n="hist.h"></h2>
+    <div class="box" id="hist"></div>
+
+    <h2 data-i18n="notes.h"></h2>
+    <div class="box" id="notes"></div>
+  </div>
+
+  <footer>
+    <div class="set">
+      <label><span data-i18n="set.lang"></span> <select id="s-lang" data-tip-key="tip.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
+      <label><input type="checkbox" id="s-tips" data-tip-key="tip.tipsToggle"> <span data-i18n="set.tips"></span></label>
+    </div>
+    <p id="biz" hidden></p>
+  </footer>
+</main>
+
+<dialog id="ask-dlg" aria-labelledby="ask-h"><h2 id="ask-h"></h2><p id="ask-p"></p>
+  <div class="acts"><button class="btn" id="ask-no" type="button" data-i18n="btn.no" data-tip-key="tip.no"></button><button class="btn primary" id="ask-yes" type="button" data-i18n="btn.yes" data-tip-key="tip.yes"></button></div></dialog>
+<!-- 오류는 가운데 창 (모든 나도 프로그램 규칙) -->
+<dialog id="prob-dlg" aria-labelledby="prob-h"><h2 id="prob-h"></h2><p id="prob-why"></p>
+  <div class="acts"><button class="btn primary" id="prob-close" type="button" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+// 한국어가 원본, 영어는 번역 (철칙 2)
+const I18N = {
+  ko: {
+    brand: '나도컷', h: '포인트 충전', lead: '포인트로 유료 회차를 열어요. 1P = 100원(부가세 포함)이에요.',
+    testNote: '시험 모드예요. 실제 돈은 나가지 않아요.', appNote: '앱 안에서는 충전하지 않아요. 나도컷 웹(nadocut.com)에서 충전해 주세요. 같은 구글 계정이면 앱에도 바로 반영돼요.',
+    'login.h': '로그인', who: '{email} 계정으로 로그인했어요.', whoNone: '충전하려면 구글 계정으로 로그인해 주세요.',
+    'btn.google': '구글로 로그인', 'tip.google': '구글로 로그인\n나도컷 계정은 구글 계정으로 만들어요. 포인트는 이 계정에 쌓여요.',
+    'ph.email': '이메일 (개발 서버 시험용)', 'ph.code': '확인 코드 6자리', 'btn.code': '코드 받기', 'tip.code': '코드 받기 (개발 서버 전용)\n시험용 이메일 로그인이에요. 실제 서버는 구글 로그인만 돼요.',
+    'btn.verify': '확인', 'tip.verify': '확인\n받은 6자리 코드로 로그인해요.', 'btn.logout': '로그아웃', 'tip.logout': '로그아웃\n이 기기에서 나도컷 계정 연결을 끊어요. 포인트는 계정에 그대로 있어요.',
+    'bal.h': '내 포인트', bal: '{n}P', balAdult: '성인 전용 포인트 {n}P (19세 작품에만)',
+    'buy.h': '충전하기', pack: '{p}P · {won}', 'btn.buy': '충전하기', 'tip.buy': '충전하기\n결제 대행사(포트원) 창이 열려요. 카드 번호는 그 창에만 넣고, 금액은 나도 서버가 정한 값이에요.',
+    'tip.buyApp': '앱에서는 충전 안 함\n나도컷 웹(nadocut.com)에서 충전해 주세요.',
+    rules: '충전한 포인트는 5년 동안 쓸 수 있어요. 하나도 쓰지 않은 충전은 7일 안에 전액 환불할 수 있어요. 포인트는 현금으로 바꿀 수 없어요.',
+    'hist.h': '충전 기록', histNone: '아직 충전 기록이 없어요.', histRow: '{date} · {p}P · {won} · {st}',
+    'st.paid': '충전됨', 'st.refunded': '환불함', 'st.failed': '안 됨', 'st.review': '확인 중',
+    'btn.receipt': '영수증', 'tip.receipt': '영수증\n결제 대행사의 영수증을 새 창으로 열어요.',
+    'btn.refund': '환불 요청', 'tip.refund': '환불 요청\n충전하고 7일 안, 하나도 쓰지 않았을 때만 돼요. 결제한 수단으로 전액 돌려드려요.',
+    'notes.h': '최근 알림', notesNone: '아직 알림이 없어요.', 'note.points_paid': '{date} · 충전 완료: {p}P ({won})', 'note.refunded': '{date} · 환불 완료: {won}',
+    askBuy: '{p}P를 {won}에 충전할까요?\n결제 대행사 창에서 결제를 마치면 바로 들어와요.', askRefund: '이 충전을 환불할까요?\n{won}을 결제한 수단으로 돌려드려요.', askH: '확인',
+    'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
+    ok: '{p}P를 충전했어요.', refundOk: '{won}을 환불했어요.',
+    'prob.pay': '충전이 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '포인트 정보를 불러오지 못했어요',
+    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.',
+    'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
+    'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '충전하고 7일이 지나 환불할 수 없어요.', 'err.points_used': '이미 쓴 포인트가 있는 충전은 환불할 수 없어요.',
+    'err.not_ready': '결제가 아직 준비되지 않았어요. 잠시 뒤 다시 해 주세요.', 'err.bad_google': '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
+    'set.lang': '언어', 'tip.lang': '언어\n화면 글자를 한국어 또는 영어로 바꿔요.', 'set.tips': '사용법 말풍선', 'tip.tipsToggle': '사용법 말풍선\n끄면 버튼 설명이 뜨지 않아요. 익숙해졌을 때 꺼 두세요.',
+    'tip.home': '나도컷 첫 화면\n웹툰관으로 돌아가요.',
+    biz: '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 {mail} · {addr} · 고객센터 {cs}',
+  },
+  en: {
+    brand: 'NadoCut', h: 'Charge points', lead: 'Use points to unlock paid episodes. 1P = KRW 100 (VAT included).',
+    testNote: 'Test mode. No real money is charged.', appNote: 'Points are not charged in the app. Please charge on the NadoCut website (nadocut.com). With the same Google account it shows up in the app right away.',
+    'login.h': 'Sign in', who: 'Signed in as {email}.', whoNone: 'Sign in with Google to charge points.',
+    'btn.google': 'Sign in with Google', 'tip.google': 'Sign in with Google\nYour NadoCut account uses your Google account. Points are kept in this account.',
+    'ph.email': 'Email (dev server test)', 'ph.code': '6-digit code', 'btn.code': 'Get code', 'tip.code': 'Get code (dev server only)\nTest email sign-in. The real server only accepts Google sign-in.',
+    'btn.verify': 'Verify', 'tip.verify': 'Verify\nSign in with the 6-digit code you received.', 'btn.logout': 'Sign out', 'tip.logout': 'Sign out\nDisconnects your NadoCut account on this device. Your points stay in the account.',
+    'bal.h': 'My points', bal: '{n}P', balAdult: 'Adult-only points {n}P (19+ works only)',
+    'buy.h': 'Charge', pack: '{p}P · {won}', 'btn.buy': 'Charge', 'tip.buy': 'Charge\nOpens the payment provider (PortOne) window. Card numbers go only into that window, and the amount is set by the Nado server.',
+    'tip.buyApp': 'No charging in the app\nPlease charge on the NadoCut website (nadocut.com).',
+    rules: 'Charged points can be used for 5 years. A charge you have not used at all can be fully refunded within 7 days. Points cannot be exchanged for cash.',
+    'hist.h': 'Charge history', histNone: 'No charges yet.', histRow: '{date} · {p}P · {won} · {st}',
+    'st.paid': 'Charged', 'st.refunded': 'Refunded', 'st.failed': 'Failed', 'st.review': 'Under review',
+    'btn.receipt': 'Receipt', 'tip.receipt': 'Receipt\nOpens the payment provider receipt in a new window.',
+    'btn.refund': 'Request refund', 'tip.refund': 'Request refund\nOnly within 7 days and only if none of it was used. The full amount goes back to your payment method.',
+    'notes.h': 'Recent notices', notesNone: 'No notices yet.', 'note.points_paid': '{date} · Charged: {p}P ({won})', 'note.refunded': '{date} · Refunded: {won}',
+    askBuy: 'Charge {p}P for {won}?\nThe points arrive as soon as you finish paying in the provider window.', askRefund: 'Refund this charge?\n{won} goes back to your payment method.', askH: 'Confirm',
+    'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
+    ok: '{p}P charged.', refundOk: '{won} refunded.',
+    'prob.pay': 'Charging failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load your points',
+    'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.',
+    'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
+    'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since charging, so it cannot be refunded.', 'err.points_used': 'A charge with used points cannot be refunded.',
+    'err.not_ready': 'Payments are not ready yet. Please try again shortly.', 'err.bad_google': 'Could not verify your Google sign-in. Please sign in again.', 'err.other': 'Something went wrong. Please try again shortly.',
+    'set.lang': 'Language', 'tip.lang': 'Language\nSwitch the interface between Korean and English.', 'set.tips': 'Help tooltips', 'tip.tipsToggle': 'Help tooltips\nWhen off, button descriptions do not appear. Turn off once you are used to it.',
+    'tip.home': 'NadoCut home\nBack to the webtoon hall.',
+    biz: 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · {addr} · Support {cs}',
+  },
+};
+// 포트원 브라우저 SDK: 정확한 버전으로 고정 (server/pricing.js PAY.sdk, 나도보드 결제 창과 같은 값)
+const PORTONE_SDK = 'https://cdn.jsdelivr.net/npm/@portone/browser-sdk@0.2.1/dist/v2.js';
+const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 서버 (나도보드와 같은 곳)
+const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 공개 값. 승인된 출처에 nadocut.com 있음
+/* 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 */
+const NADO_BIZ = { name: 'Atrnova', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{주소}', cs: '{고객센터}' };
+const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));
+
+// 설정: 웹툰관·첫 화면과 같은 저장 (언어·말풍선)
+const store = (() => { try { return JSON.parse(localStorage.getItem('nadowebtoon')) || {}; } catch { return {}; } })();
+const S = store.set = store.set || { lang: 'ko', theme: 'dusk', tips: true, speed: 3 };
+function saveSet() { try { const o = JSON.parse(localStorage.getItem('nadowebtoon')) || {}; o.set = S; localStorage.setItem('nadowebtoon', JSON.stringify(o)); } catch { } }
+const t = (k, v = {}) => (I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const $ = q => document.querySelector(q);
+const won = n => S.lang === 'en' ? 'KRW ' + Number(n || 0).toLocaleString('en-US') : Number(n || 0).toLocaleString('ko-KR') + '원';
+const day = ms => new Date(ms).toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
+const inApp = () => !!window.nadoTablet || !!window.claude; // 앱·Claude 안에서는 팔지 않음
+
+// 나도 계정 (독자 기기: 권한 points만 — 나도 AI·클라우드는 못 씀)
+const me = (() => { try { return JSON.parse(localStorage.getItem('nadocut-reader')) || {}; } catch { return {}; } })();
+// ?api= 는 내 컴퓨터 개발 서버만 (다른 주소로 토큰을 보내게 만드는 링크를 막음)
+{ const q = new URLSearchParams(location.search).get('api'); if (q && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) me.api = q; }
+const api = () => me.api || NADO_API_DEFAULT;
+const isDev = () => /^http:\/\/(localhost|127\.0\.0\.1)/.test(api());
+function saveMe() { try { localStorage.setItem('nadocut-reader', JSON.stringify({ token: me.token || '', email: me.email || '', ...(isDev() ? { api: me.api } : {}) })); } catch { } }
+async function call(p, { method = 'GET', body } = {}) {
+  let r;
+  try { r = await fetch(api() + p, { method, headers: { 'content-type': 'application/json', ...(me.token ? { authorization: 'Bearer ' + me.token } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw { code: 'network' }; }
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) throw { code: j.error || 'other', message: j.message || '' };
+  return j;
+}
+
+// 가운데 창: 확인·오류
+function ask(msg) {
+  const d = $('#ask-dlg'); $('#ask-h').textContent = t('askH'); $('#ask-p').textContent = msg;
+  if (window.__autoAsk) return Promise.resolve(true);
+  return new Promise(res => { $('#ask-yes').onclick = () => { d.close(); res(true); }; $('#ask-no').onclick = () => { d.close(); res(false); }; try { d.showModal(); } catch { d.open = true; } });
+}
+function problem(what, e) {
+  if (e?.code === 'cancelled') return;
+  if (e?.code === 'no_auth') { me.token = ''; saveMe(); render(); }
+  const d = $('#prob-dlg'); $('#prob-h').textContent = what;
+  $('#prob-why').textContent = I18N[S.lang]['err.' + e?.code] || I18N.ko['err.' + e?.code] ? t('err.' + e.code) + (e.why ? '\n(' + e.why + ')' : '') : t('err.other');
+  try { d.showModal(); } catch { d.open = true; }
+}
+$('#prob-close').onclick = () => $('#prob-dlg').close();
+
+// 로그인: 구글(실제 서버) / 이메일 코드(개발 서버만)
+let gsiLoad = null;
+const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : gsiLoad || (gsiLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = res; s.onerror = () => { gsiLoad = null; rej({ code: 'network' }); }; document.head.append(s); }));
+async function google() {
+  try {
+    await loadGsi();
+    const idToken = await new Promise((resolve, reject) => {
+      window.google.accounts.id.initialize({ client_id: NADO_GOOGLE_WEB_ID, ux_mode: 'popup', callback: r => r?.credential ? resolve(r.credential) : reject({ code: 'bad_google' }) });
+      window.google.accounts.id.prompt(n => { if (n?.isNotDisplayed?.() || n?.isSkippedMoment?.()) { const b = $('#gsi-box'); b.hidden = false; b.replaceChildren(); window.google.accounts.id.renderButton(b, { theme: 'outline', size: 'large', locale: S.lang }); } });
+    });
+    await signed(await call('/v1/auth/google', { method: 'POST', body: { idToken, device: '나도컷 웹', scopes: ['points'] } }));
+  } catch (e) { problem(t('prob.login'), e); }
+}
+async function devCode() { try { const r = await call('/v1/auth/start', { method: 'POST', body: { email: $('#dev-email').value.trim() } }); if (r.devCode) $('#dev-code').value = r.devCode; } catch (e) { problem(t('prob.login'), e); } }
+async function devVerify() { try { await signed(await call('/v1/auth/verify', { method: 'POST', body: { email: $('#dev-email').value.trim(), code: $('#dev-code').value.trim(), device: '나도컷 웹', scopes: ['points'] } })); } catch (e) { problem(t('prob.login'), e); } }
+async function signed(r) { me.token = String(r.token || ''); me.email = r.user?.email || ''; saveMe(); await load(); }
+async function logout() { try { await call('/v1/auth/logout', { method: 'POST', body: {} }); } catch { } me.token = ''; me.email = ''; saveMe(); st = null; render(); }
+
+// 포트원 결제창 (한 번 결제). 서버에 포트원 키가 없으면(개발) 모의 대행사로 흉내
+let portoneLoad = null;
+function loadPortOne() {
+  if (window.PortOne) return Promise.resolve(window.PortOne);
+  return portoneLoad || (portoneLoad = import(PORTONE_SDK).then(m => m.default || m, () => { portoneLoad = null; throw { code: 'network' }; }));
+}
+async function payWindow(c) {
+  const cl = c.client || {};
+  if (cl.provider === 'mock') return call('/v1/dev/pay-test', { method: 'POST', body: { orderId: c.orderId } });
+  if (cl.provider !== 'portone') throw { code: 'not_ready' };
+  const PortOne = await loadPortOne();
+  const r = await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
+  if (r?.code !== undefined) throw /CANCEL/i.test(String(r.code)) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
+}
+async function buy(p) {
+  if (inApp()) return;
+  if (!(await ask(t('askBuy', { p: p.points, won: won(p.krw) })))) return;
+  try {
+    const c = await call('/v1/points/checkout', { method: 'POST', body: { product: p.id } }); // 금액은 보내지 않는다 (서버 값만)
+    await payWindow(c);
+    st = await call('/v1/points/confirm', { method: 'POST', body: { orderId: c.orderId } });
+    render();
+  } catch (e) { problem(t('prob.pay'), e); await load(); }
+}
+async function refund(o) {
+  if (!(await ask(t('askRefund', { won: won(o.amount) })))) return;
+  try { st = await call('/v1/points/refund', { method: 'POST', body: { orderId: o.id } }); render(); }
+  catch (e) { problem(t('prob.pay'), e); }
+}
+
+// 화면
+let st = null;
+const btn = (label, tip, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t(label); b.dataset.tip = t(tip); if (dis) b.disabled = true; else b.onclick = fn; return b; };
+const rowOf = (text, ...btns) => { const r = document.createElement('div'), s = document.createElement('span'); r.className = 'row'; s.textContent = text; r.append(s, ...btns); return r; };
+const empty = k => { const p = document.createElement('p'); p.className = 'muted'; p.textContent = t(k); return p; };
+const pointsOf = id => +(String(id).match(/\d+/) || [0])[0];
+function render() {
+  document.documentElement.lang = S.lang;
+  document.title = S.lang === 'en' ? 'NadoCut — Charge points' : '나도컷 — 포인트 충전';
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+  document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
+  $('#s-lang').value = S.lang; $('#s-tips').checked = !!S.tips;
+  $('#biz').hidden = !bizReady(); $('#biz').textContent = bizReady() ? t('biz', NADO_BIZ) : '';
+  $('#app-note').hidden = !inApp();
+  const on = !!me.token;
+  $('#who').textContent = on ? t('who', { email: me.email || '-' }) : t('whoNone');
+  $('#login-btns').hidden = on; $('#dev-login').hidden = on || !isDev(); $('#out-row').hidden = !on; $('#signed').hidden = !on || !st;
+  if (!on || !st) return;
+  $('#test-note').hidden = !st.test;
+  $('#bal').textContent = t('bal', { n: (st.balance?.general || 0).toLocaleString() });
+  $('#bal-adult').hidden = !st.balance?.adult; $('#bal-adult').textContent = t('balAdult', { n: st.balance?.adult || 0 });
+  $('#packs').replaceChildren(...(st.products || []).map(p => { const b = btn('btn.buy', inApp() ? 'tip.buyApp' : 'tip.buy', () => buy(p), inApp()); b.classList.add('primary'); return rowOf(t('pack', { p: p.points, won: won(p.krw) }), b); }));
+  const hist = (st.history || []).map(o => {
+    const bs = [];
+    if (o.receiptUrl && /^https:\/\//.test(o.receiptUrl)) bs.push(btn('btn.receipt', 'tip.receipt', () => window.open(o.receiptUrl, '_blank', 'noopener')));
+    if (o.refundable) bs.push(btn('btn.refund', 'tip.refund', () => refund(o)));
+    return rowOf(t('histRow', { date: day(o.at), p: pointsOf(o.product), won: won(o.amount), st: t('st.' + (['paid', 'refunded', 'failed'].includes(o.status) ? o.status : 'review')) }), ...bs);
+  });
+  $('#hist').replaceChildren(...(hist.length ? hist : [empty('histNone')]));
+  const notes = (st.notices || []).filter(n => I18N.ko['note.' + n.type]).map(n => rowOf(t('note.' + n.type, { date: day(n.at), p: n.points || pointsOf(n.product), won: won(n.amount) })));
+  $('#notes').replaceChildren(...(notes.length ? notes : [empty('notesNone')]));
+}
+async function load() {
+  if (!me.token) return render();
+  try { st = await call('/v1/points/status'); } catch (e) { st = null; problem(t('prob.load'), e); }
+  render();
+}
+$('#b-google').onclick = google; $('#b-code').onclick = devCode; $('#b-verify').onclick = devVerify; $('#b-logout').onclick = logout;
+$('#s-lang').onchange = e => { S.lang = e.target.value; saveSet(); render(); };
+$('#s-tips').onchange = e => { S.tips = e.target.checked; saveSet(); hideTip(); };
+
+// 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기, 아래 설정에서 끄기
+const tipEl = $('#tip'); let tipTarget = null, pressTimer = null;
+function showTip(target) {
+  if (!S.tips || !target?.dataset.tip) return hideTip();
+  const [head, ...rest] = target.dataset.tip.split('\n'), b = document.createElement('b'); b.textContent = head;
+  tipEl.replaceChildren(b, rest.join('\n')); tipTarget = target; tipEl.classList.add('show');
+  const r = target.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let y = r.bottom + 8; if (y + h > innerHeight - 8) y = r.top - h - 8;
+  tipEl.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.classList.remove('show'); tipTarget = null; }
+document.addEventListener('mouseover', e => { const tg = e.target.closest?.('[data-tip]'); if (tg !== tipTarget) tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { const tg = e.target.closest?.('[data-tip]'); tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[data-tip]'); clearTimeout(pressTimer); if (tg) pressTimer = setTimeout(() => showTip(tg), 500); }, { passive: true });
+['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));
+
+load();
+</script>
+</body>
+</html>

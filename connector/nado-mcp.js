@@ -238,7 +238,7 @@ const TOOLS = {
     },
   },
   nado_guide: {
-    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), directing(연출법, 얼개·컷·그림 프롬프트 전에. names 에 장르를 주면 그 장르 줄만), prompt(컷 → 그림·영상 프롬프트 순서·길이·참고 그림), review(빈 칸 질문·일관성 검사), genres(장르·구조, 고를 이름을 names 에), novel(소설 화 쓰기: 작품설정 medium: novel 일 때). / Read the NadoConti rules on demand.',
+    description: '나도콘티 규칙을 필요한 만큼만 읽는다. topic: format(형식), tree(트리 방식), directing(연출법, 얼개·컷·그림 프롬프트 전에. names 에 장르를 주면 그 장르 줄만), prompt(컷 → 그림·영상 프롬프트 순서·길이·참고 그림), review(빈 칸 질문·일관성·복선·시간 검사·관점별 원고 점검), genres(장르·구조, 고를 이름을 names 에), novel(소설 화 쓰기: 작품설정 medium: novel 일 때). / Read the NadoConti rules on demand.',
     inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['format', 'tree', 'directing', 'prompt', 'review', 'genres', 'novel'] }, names: { type: 'array', items: { type: 'string' }, description: 'genres·directing 일 때 읽을 장르·구조 이름 (예: 공포, 웹툰 한 화). genres 는 비우면 목차만' } }, required: ['topic'] },
     run({ topic, names }) {
       const file = { format: 'format.md', tree: 'tree-method.md', directing: 'directing.md', prompt: 'image-prompt.md', review: 'review.md', genres: 'genres.md', novel: 'novel.md' }[topic];
@@ -271,7 +271,7 @@ const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 �
 - 얼개·컷·그림 프롬프트를 만들기 전에 nado_guide(topic=directing, names=[고른 장르])로 연출법을 읽고 따로 말하지 않아도 따른다. 규칙 문서 속 references/*.md 는 nado_guide 의 같은 이름 topic 이다.
 - 화 하나를 펼칠 때는 마스터의 그 화 줄거리(- 줄거리:)대로 씬·컷을 나누고, 연출 설정(- 연출:·- 컷 수:·- 훅 방식:·- 연출 메모:)이 있으면 작품 전체 설정보다 먼저 따른다.
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
-- 작품설정 머리말이 medium: novel(소설)이면 컷 없이 장면 아래 본문을 쓴다: nado_guide(topic=novel).
+- 작품설정 머리말이 medium: novel(소설)이면 구조는 마스터에서 끝나고 화 파일은 그 화의 글 전체(한 줄 = 한 문단, 장면은 원할 때만): nado_guide(topic=novel). 작품설정 ## 문체의 고른 값대로 쓴다.
 - 그림 프롬프트를 쓸 때는 nado_guide(topic=prompt)를 따르고, 인물의 외모·시트는 nado_cast(그 컷)로 본다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다. 성 뺀 이름(강하루 → 하루)·부르는 이름도 같은 인물이고, 이름 없는 컷은 같은 씬 가까운 컷 인물을 (보일 때만) 따른다. 프롬프트에는 이름 대신 나이·성별·머리·옷을 앞쪽에 짧게.
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
 - 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것(작품설정의 ## 스타일)만 읽는다.`;

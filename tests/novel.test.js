@@ -1,4 +1,5 @@
-// 소설 (매체 novel): .ndc 소설 화 쓰기·읽기, 작품설정 ## 문체, 장면 카드 화면, AI 장면 쓰기·이어 쓰기 제안, AI 없는 뼈대 옮기기
+// 소설 (매체 novel): 화 파일 = 통 글(.ndc v0.4), [소설] 탭(화 목록 + 통 글 편집기), 작품설정 ## 문체(분류 칩), AI 이 화 쓰기·이어 쓰기·풀어 쓰기 제안,
+// 시놉시스 매체 버튼 막기, 다른 매체로 다시 만들기(새 작품 폴더)
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -14,101 +15,169 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
 const run = s => w.eval(s);
 const $ = s => w.document.querySelector(s);
 
+// 메모리 폴더 (FileSystemDirectoryHandle 흉내): 다시 만들기 시험용
+function memDir(name, files = {}) {
+  const kids = new Map();
+  const h = {
+    kind: 'directory', name, _kids: kids,
+    async getDirectoryHandle(n, o = {}) { if (!kids.has(n)) { if (!o.create) throw Object.assign(new Error('nf'), { name: 'NotFoundError' }); kids.set(n, memDir(n)); } return kids.get(n); },
+    async getFileHandle(n, o = {}) {
+      if (!kids.has(n)) { if (!o.create) throw Object.assign(new Error('nf'), { name: 'NotFoundError' }); kids.set(n, { kind: 'file', name: n, data: '' }); }
+      const f = kids.get(n);
+      return { kind: 'file', name: n, async getFile() { const x = new w.File([f.data], n); x.text = async () => f.data; return x; }, async createWritable() { let buf = ''; return { async write(x) { buf += typeof x === 'string' ? x : await x.text(); }, async close() { f.data = buf; } }; } };
+    },
+    async *entries() { for (const [n, v] of kids) yield [n, v.kind === 'directory' ? v : { kind: 'file', name: n }]; },
+    async removeEntry(n) { kids.delete(n); },
+  };
+  for (const [n, d] of Object.entries(files)) kids.set(n, { kind: 'file', name: n, data: d });
+  return h;
+}
+
 setTimeout(async () => {
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join(' | '));
   ok(run(`!!MEDIA.novel && MEDIA.novel.name.ko === '소설' && !!MEDIA.novel.guide`), '매체 목록에 소설');
 
-  // 1. 소설 작품: 장면 카드 화면
-  run(`setting.medium = 'novel'; doc = { ...newDoc(), title: '나도 소설', episode: '1', scenes: [
-    { heading: '원룸 · 새벽 2시', cuts: [newCut()], prose: '불 꺼진 방에 모니터 불빛만 남아 있었다.\\n\\n민수는 펜을 내려놓았다.\\n"나도… 할 수 있을까?"\\n# 해시로 시작하는 문단' , memo: '다음 장면에서 팀장 등장' },
-    { heading: '회사 · 아침', cuts: [newCut()], prose: '팀장이 민수의 책상 앞에 섰다.\\n"이거 네가 그린 거야?"' } ] }; render();`);
-  ok(w.document.body.classList.contains('novel'), '소설 화면 켜짐 (body.novel)');
-  ok(w.document.querySelectorAll('#novel-body .nv-card').length === 2 && !$('#novel-body').hidden, '장면 카드 2개');
-  ok($('#tab-conti').textContent === '본문', '탭 이름: 본문 — ' + $('#tab-conti').textContent);
-  ok(w.document.querySelectorAll('#rail-list .tr-cut').length === 0 && [...w.document.querySelectorAll('#rail-list .tr-scene b')].map(b => b.textContent).join(',') === '장면 1,장면 2', '목차 나무: 화 → 장면 (컷 없음)');
-  ok(/공백 포함 \d+자/.test($('#nv-count').textContent), '글자 수 표시: ' + $('#nv-count').textContent);
-  run(`prevMode = 'ep'; renderPreview();`);
-  ok(w.document.querySelectorAll('#prev-body .nv-read p').length === 6, '미리보기: 웹소설 읽기 화면 (문단 6개, 빈 줄 뺌)');
-
-  // 2. 저장 형식
+  // 1. 화 파일 = 통 글
+  run(`setting.medium = 'novel'; doc = { ...newDoc(), title: '나도 소설', episode: '1', scenes: parseNovelBody('불 꺼진 방에 모니터 불빛만 남아 있었다.\\n\\n민수는 펜을 내려놓았다.\\n"나도… 할 수 있을까?"\\n\\\\# 해시로 시작하는 문단\\n### 메모\\n다음 장면에서 팀장 등장\\n## 회사 · 아침\\n팀장이 민수의 책상 앞에 섰다.') }; render();`);
   const text = run(`serialize()`);
   ok(/^version: 0\.4$/m.test(text) && text.includes('<!-- 나도콘티 소설:'), '머리말 v0.4·한 줄 안내');
-  ok(text.includes('## 장면 1 · 원룸 · 새벽 2시\n불 꺼진 방에 모니터 불빛만 남아 있었다.\n민수는 펜을 내려놓았다.'), '장면 아래 한 줄 = 한 문단, 빈 줄 없음');
-  ok(text.includes('\\# 해시로 시작하는 문단'), '줄 보호 (\\#)');
-  ok(text.includes('### 메모\n다음 장면에서 팀장 등장') && !/^### #/m.test(text) && !/^####/m.test(text), '### 메모만, 컷·칸 없음');
-  const back = run(`JSON.stringify(parseNdc(serialize()).scenes.map(s => [s.heading, s.prose, s.memo || '']))`);
-  const want = JSON.stringify([['원룸 · 새벽 2시', '불 꺼진 방에 모니터 불빛만 남아 있었다.\n민수는 펜을 내려놓았다.\n"나도… 할 수 있을까?"\n# 해시로 시작하는 문단', '다음 장면에서 팀장 등장'], ['회사 · 아침', '팀장이 민수의 책상 앞에 섰다.\n"이거 네가 그린 거야?"', '']]);
-  ok(back === want, '소설 화 저장 → 열기 왕복');
-  if (back !== want) { console.log(back); console.log(want); }
-  // 작품설정 없이 연 소설 화도 소설로 (웹툰 작품이라도 본문이 있으면 지우지 않음)
-  run(`setting.medium = ''`);
-  ok(run(`(doc = parseNdc(${JSON.stringify(text)}), novelMode())`), '작품설정 없이 연 소설 화도 소설 화면');
-  ok(run(`serialize()`).includes('## 장면 2 · 회사 · 아침'), '그때 저장해도 본문을 잃지 않음');
-  ok(run(`parseNdc('---\\nformat: ndc\\n---\\n## Scene 1 · Office\\nShe sat down.\\n### Memo\\nnote').scenes[0].prose`) === 'She sat down.', '영어 소설 화 읽기');
+  ok(text.includes('-->\n\n불 꺼진 방에 모니터 불빛만 남아 있었다.\n민수는 펜을 내려놓았다.\n"나도… 할 수 있을까?"\n\\# 해시로'), '첫 장면은 머리 줄 없이 통 글, 빈 줄 없음, 줄 보호');
+  ok(text.includes('### 메모\n다음 장면에서 팀장 등장\n\n## 장면 2 · 회사 · 아침\n팀장이'), '장면 나누기·메모는 쓰고 싶을 때만');
+  ok(!/^### #/m.test(text) && !/^####/m.test(text), '컷·칸 없음');
+  ok(run(`serialize()`) === run(`(doc = parseNdc(serialize()), serialize())`), '저장 → 열기 → 저장 같음');
+  ok(run(`parseNdc('---\\nformat: ndc\\n---\\n그냥 글만 있는 화.\\n둘째 문단.').scenes[0].prose`) === '그냥 글만 있는 화.\n둘째 문단.', '머리 줄 없는 통 글 화 읽기');
+  ok(run(`parseNdc('---\\nformat: ndc\\n---\\n## Scene 1 · Office\\nShe sat down.\\n### Memo\\nnote').scenes[0].memo`) === 'note', '영어 소설 화 읽기');
   ok(run(`parseNdc('---\\nformat: ndc\\n---\\n## 씬 1\\n### #1-1\\n#### 장면\\n책상.').scenes[0].cuts[0].scene`) === '책상.', '웹툰 화는 그대로 웹툰으로');
-  run(`setting.medium = 'novel'`);
+  run(`setting.medium = ''`);
+  ok(run(`novelMode()`), '작품설정 없이 연 소설 화도 소설 화면');
+  run(`setting.medium = 'novel'; render();`);
 
-  // 3. 작품설정 ## 문체
-  run(`setting.prose = { pov: '1인칭 (민수)', tense: '과거형', tone: '', length: '5000자' }; setting.source = '나도 웹툰 작가';`);
-  const st = run(`serializeSetting()`);
-  ok(st.includes('## 문체\n- 시점: 1인칭 (민수)\n- 시제: 과거형\n- 한 회 분량: 5000자') && !st.includes('- 말투:'), '## 문체 (빈 칸 생략): ' + (st.match(/## 문체[\s\S]*?(\n\n|$)/) || [''])[0].replace(/\n/g, ' / '));
-  ok(/^source: 나도 웹툰 작가$/m.test(st) && /^medium: novel$/m.test(st), '머리말 medium: novel, source:');
-  ok(run(`(() => { const s = parseSetting(serializeSetting()).setting; return s.medium === 'novel' && s.prose.pov === '1인칭 (민수)' && s.prose.length === '5000자' && s.source === '나도 웹툰 작가'; })()`), '작품설정 왕복 (문체·원작)');
-  ok(run(`parseSetting('---\\nformat: ndc-setting\\nmedium: novel\\n---\\n## Prose\\n- POV: first person\\n- Tense: past').setting.prose.tense`) === 'past', '영어 ## Prose 읽기');
-  run(`render()`);
-  ok(!$('#s-prose-block').hidden && w.document.querySelectorAll('#s-prose input').length === 4 && !$('#set-vt-prose').hidden && $('#set-vt-prose').textContent.includes('문체') && $('#set-vt-prose').dataset.tip.startsWith('문체\n'), '작품설정 세로 탭 "문체" (칸 4개, 말풍선)');
+  // 2. [소설] 탭: 화 목록 + 통 글 편집기
+  ok(w.document.body.classList.contains('novel') && !$('#novel-body').hidden && $('#pane-conti .sheet') && w.getComputedStyle($('#pane-conti .sheet')).display === 'none', '소설 화면 (콘티 표 숨김)');
+  ok($('#tab-conti').textContent === '소설', '탭 이름: 소설 — ' + $('#tab-conti').textContent);
+  ok($('#nv-text').value === run(`novelBody()`) && $('#nv-text').value.startsWith('불 꺼진 방'), '편집기 글 = 파일 본문 그대로');
+  run(`outlineText = '## 1부\\n\\n### 1화 · 들킨 비밀\\n- 요약: 팀장이 콘티를 본다\\n- 끝 훅: 마감 14일\\n- 줄거리:\\n  민수가 밤새 그린다\\n  팀장이 본다\\n\\n### 2화 · 빈 원고\\n- 요약: 결심'; render();`);
+  ok([...w.document.querySelectorAll('#novel-body .nv-ep b')].map(b => b.textContent).join(',') === '1화,2화' && $('#novel-body .nv-ep.on b').textContent === '1화', '왼쪽 화 목록 (마스터 차례, 지금 화 표시)');
+  ok(/1화 · 들킨 비밀 — 팀장이 콘티를 본다/.test($('#novel-body .nv-plan summary').textContent) && $('#novel-body .nv-plan').textContent.includes('끝 훅: 마감 14일'), '이 화의 계획(마스터 요약·끝 훅·줄거리)');
+  const ta = $('#nv-text');
+  ta.value = ta.value + '\n민수는 고개를 숙였다.'; ta.dispatchEvent(new w.Event('input'));
+  ok(run(`doc.scenes[1].prose`).endsWith('민수는 고개를 숙였다.') && run('dirty'), '편집기에 쓰면 바로 저장 글에');
+  ok(/공백 포함 \d+자/.test($('#nv-count').textContent), '글자 수: ' + $('#nv-count').textContent);
+  ok(w.document.querySelectorAll('#rail-list .tr-cut').length === 0 && w.document.querySelectorAll('#rail-list .tr-scene').length === 2, '목차 나무: 화 → 장면');
+  run(`prevMode = 'ep'; renderPreview();`);
+  ok(w.document.querySelectorAll('#prev-body .nv-read p').length === 6, '미리보기: 웹소설 읽기 (문단 6개)');
+  $('#novel-body .nv-ep:not(.on)').click(); await new Promise(r => setTimeout(r, 50));
+  ok(run(`doc.episode`) === '2' && run(`novelBody()`) === '' && $('#novel-body .nv-ep.on b').textContent === '2화', '글 없는 화를 누르면 빈 글로 시작');
+  run(`doc.scenes = parseNovelBody('첫 문단.\\n둘째 문단.'); render(); novelCaret = 5; novelAddScene();`);
+  ok(run(`novelBody()`) === '첫 문단.\n\n## 장면 2\n둘째 문단.', '장면 나누기: 커서 자리에 ## 장면 — ' + JSON.stringify(run('novelBody()')));
+
+  // 3. 작품설정 '문체' 세로 탭: 분류 칩
+  ok(!$('#s-prose-block').hidden && !$('#set-vt-prose').hidden && $('#set-vt-prose').dataset.tip.startsWith('문체\n'), '문체 세로 탭 (말풍선)');
   ok([...w.document.querySelectorAll('#set-vtabs button')].map(b => b.dataset.sec).join(',').startsWith('info,style,prose,'), '문체 탭은 그림체 뒤');
+  const rowNames = [...w.document.querySelectorAll('#s-prose .nv-prose-h')].map(x => x.textContent.replace(/ \(.*\)$/, ''));
+  ok(rowNames.join(',') === '시점,시제,서술 어미,문장,어조,꾸밈,서술,속마음,문단,느낌,말투,한 회 분량', '문체 축 12개: ' + rowNames.join(','));
+  const chip = (row, name) => [...w.document.querySelectorAll('#s-prose .nv-prose-row')][row].querySelectorAll('button.chip');
+  [...chip(0)].find(b => b.textContent === '3인칭 관찰자').click();
+  [...chip(7)].find(b => b.textContent === '자유 간접').click();
+  ok(run(`setting.prose.pov`) === '3인칭 관찰자' && $('#s-prose .nv-warn') && $('#s-prose .nv-warn').textContent.includes('속마음'), '칩 고르기 + 맞지 않는 조합 알림');
+  [...chip(7)].find(b => b.textContent === '자유 간접').click();
+  ok(run(`setting.prose.thought`) === undefined && !$('#s-prose .nv-warn'), '다시 누르면 풀림');
+  for (const n of ['담담한', '서정적인', '어두운']) [...chip(9)].find(b => b.textContent === n).click();
+  ok(run(`setting.prose.feel`) === '서정적인, 어두운', '느낌은 2개까지 (먼저 고른 것이 빠짐)');
+  [...chip(2)].find(b => b.textContent === '-했다').click();
+  run(`setting.prose.length = '5000자'; setting.prose.tone = '사투리 없음'; setting.source = '나도 웹툰 작가'`);
+  const st = run(`serializeSetting()`);
+  ok(st.includes('## 문체\n- 시점: 3인칭 관찰자\n- 서술 어미: -했다\n- 느낌: 서정적인, 어두운\n- 말투: 사투리 없음\n- 한 회 분량: 5000자'), '## 문체 (고른 것만, 정해진 순서)');
+  ok(/^source: 나도 웹툰 작가$/m.test(st) && /^medium: novel$/m.test(st), '머리말 medium: novel, source:');
+  ok(run(`(() => { const s = parseSetting(serializeSetting()).setting; const sort = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); return sort(s.prose) === sort(setting.prose) && s.source === '나도 웹툰 작가'; })()`), '작품설정 왕복');
+  ok(run(`(prefs.lang = 'en', serializeSetting())`).includes('## Prose\n- POV: Third person objective\n- Register: Plain written\n- Feel: Lyrical, Dark'), '영어판: 같은 고름을 영어 이름으로');
+  ok(run(`JSON.stringify(proseOpts('pov', 'Third person objective'))`) === '["thirdObj"]' && run(`parseSetting('---\\nformat: ndc-setting\\nmedium: novel\\n---\\n## Prose\\n- POV: First person (protagonist)\\n- Tense: present').setting.prose.pov`) === 'First person (protagonist)', '영어 ## Prose 읽기');
+  run(`prefs.lang = 'ko'; setting.prose.pov = '1인칭 (민수)'; render();`);
+  ok($('#s-prose .nv-custom')?.textContent === '1인칭 (민수)', '목록에 없는 값은 그대로 보여 줌');
+  ok(run(`JSON.stringify(novelCount('가 나\\n다'))`) === JSON.stringify({ all: 4, bare: 3, sheets: 1 }), '글자 수 (공백 포함·제외·원고지)');
   run(`window.__d = doc; doc = newDoc(); setting.medium = 'webtoon'; renderSetting();`);
   ok($('#s-prose-block').hidden && $('#set-vt-prose').hidden, '소설이 아니면 문체 탭 숨김');
   run(`doc = window.__d; setting.medium = 'novel'; render();`);
-  ok(/목표 5,000자의 \d+%/.test($('#nv-count').textContent), '목표 분량 %: ' + $('#nv-count').textContent);
-  ok(run(`JSON.stringify(novelCount('가 나\\n다'))`) === JSON.stringify({ all: 4, bare: 3, sheets: 1 }), '글자 수 (공백 포함·제외·원고지)');
 
   // 4. 메뉴: 크레딧 드는 것엔 AI, 아닌 것엔 없음 (철칙 1)
-  ok(/AI/.test($('#nv-write').textContent) && /AI/.test($('#nv-cont').textContent), 'AI 장면 쓰기·이어 쓰기 글자에 AI');
-  ok(!/AI/.test($('#nv-addscene').textContent) && !/AI/.test($('#f-toconti').textContent) && !/AI/.test($('#f-tonovel').textContent), '크레딧 없는 항목엔 AI 없음');
-  const noTip = [...w.document.querySelectorAll('#novel-body button, #novel-body summary, #nv-write, #nv-cont, #nv-addscene, #f-toconti, #f-tonovel, #s-prose input, #novel-body input, #novel-body textarea')].filter(b => !b.dataset.tip);
+  ok(['#nv-write', '#nv-cont', '#nv-rewrite'].every(s => /AI/.test($(s).textContent)), 'AI 이 화 쓰기·이어 쓰기·풀어 쓰기 글자에 AI');
+  ok(!/AI/.test($('#nv-addscene').textContent) && !/AI/.test($('#f-remake').textContent), '크레딧 없는 항목엔 AI 없음');
+  const noTip = [...w.document.querySelectorAll('#novel-body button, #novel-body summary, #novel-body textarea, #nv-write, #nv-cont, #nv-rewrite, #nv-addscene, #f-remake, #s-prose button, #s-prose input')].filter(b => !b.dataset.tip);
   ok(noTip.length === 0, '소설 화면 모든 버튼·칸에 말풍선 ' + noTip.map(b => b.id || b.className).join('|'));
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
-  ok(run(`(prefs.lang = 'en', render(), document.querySelector('#tab-conti').textContent)`) === 'Text' && run(`serialize()`).includes('## Scene 1 · '), '영어판: 탭 Text, 파일 ## Scene');
+  ok(run(`(prefs.lang = 'en', render(), document.querySelector('#tab-conti').textContent)`) === 'Novel', '영어판 탭 Novel');
   run(`prefs.lang = 'ko'; render();`);
 
   // 5. AI 요청: 고정된 앞부분(캐시) + 필요한 맥락만 (철칙 3)
-  const p1 = run(`novelScenePrompt(1)`), p2 = run(`novelContPrompt(0, 5)`), head = run(`novelPromptHead()`);
-  ok(p1.startsWith(head) && p2.startsWith(head), '두 요청의 앞부분이 같음 (캐시)');
-  ok(head.includes('## 문체 (반드시 따를 것)\n- 시점: 1인칭 (민수)') && head.includes('한 줄에 한 문단'), '문체·출력 규칙');
-  ok(p1.includes('## 앞 장면 끝부분') && p1.includes('장면 2 (회사 · 아침)') && !p1.includes('assets/'), '장면 쓰기: 앞 장면 끝 + 할 일, 그림 없음');
-  ok(p2.includes('## 바로 뒤에 오는 글') && p2.includes('3~6개'), '이어 쓰기: 커서 뒤 글도');
-  run(`setting.taste = { genres: ['thriller'], audience: '', mood: '', direction: '' }`);
-  ok(run(`novelPromptHead()`).includes('### 스릴러') && run(`novelPromptHead()`).includes(run('MEDIA.novel.guide')), '장르 지식(GENRES) 재사용 + 소설 한 줄');
+  run(`doc.episode = '1'; doc.scenes = parseNovelBody('민수가 앉았다.\\n## 회사\\n팀장이 섰다.'); setting.taste = { genres: ['thriller'], audience: '', mood: '', direction: '' }; render();`);
+  const head = run(`novelPromptHead()`), p1 = run(`novelWritePrompt()`), p2 = run(`novelContPrompt(4, novelBody())`), p3 = run(`novelRewritePrompt('뼈대')`);
+  ok([p1, p2, p3].every(p => p.startsWith(head)), '세 요청의 앞부분이 같음 (캐시)');
+  ok(head.includes('## 문체 (반드시 따를 것)\n- 시점: 1인칭 (민수)\n- 서술 어미: 서술은 해라체(-다)') && head.includes('### 스릴러') && head.includes(run('MEDIA.novel.guide')), '문체 분류의 짧은 안내 + 장르 지식 재사용');
+  ok(p1.includes('## 이 화 (마스터)') && p1.includes('팀장이 콘티를 본다') && p1.includes('끝 훅으로 끊는다'), '이 화 쓰기: 마스터의 이 화만');
+  ok(p2.includes('## 바로 뒤에 오는 글') && !p2.includes('## 회사'), '이어 쓰기: 장면 머리 줄은 빼고 앞뒤 글만');
 
-  // 6. AI 장면 쓰기 → 제안 → 넣기 (Claude 없으면 붙여 넣기 창, 시험은 __pasteAnswer)
-  w.__pasteAnswer = '```\n## 제목\n팀장은 대답을 기다렸다.\n\n민수는 고개를 들었다.\n```';
-  run(`novelSel = 1; doc.scenes[1].prose = '팀장이 섰다.'`);
+  // 6. AI → 제안 → 넣기 / 바꾸기 (Claude 없으면 붙여 넣기 창, 시험은 __pasteAnswer)
+  w.__pasteAnswer = '```\n# 제목\n팀장은 대답을 기다렸다.\n\n민수는 고개를 들었다.\n```';
   await run(`novelAi('write', null)`);
-  ok(run(`novelProp && novelProp.text`) === '팀장은 대답을 기다렸다.\n민수는 고개를 들었다.', 'AI 답 정리 (코드 블록·제목·빈 줄 뺌)');
-  ok(run(`doc.scenes[1].prose`) === '팀장이 섰다.' && !!$('#novel-body .nv-card[data-scene="1"] .nv-prop'), '바로 넣지 않고 제안으로');
+  ok(run(`novelProp && novelProp.text`) === '팀장은 대답을 기다렸다.\n민수는 고개를 들었다.' && !!$('#novel-body .nv-prop') && !run(`novelBody()`).includes('기다렸다'), '바로 넣지 않고 정리된 제안으로');
   $('#novel-body .nv-prop button.primary').click();
-  ok(run(`doc.scenes[1].prose`) === '팀장이 섰다.\n팀장은 대답을 기다렸다.\n민수는 고개를 들었다.' && run(`novelProp`) === null, '[넣기] → 장면 끝에');
+  ok(run(`novelBody()`).endsWith('팀장이 섰다.\n팀장은 대답을 기다렸다.\n민수는 고개를 들었다.'), '[넣기] → 끝에');
   w.__pasteAnswer = '그 사이 한 문장.';
-  run(`novelSel = 0; doc.scenes[0].prose = '첫째.\\n둘째.'`);
-  await run(`(async () => { render(); const ta = document.querySelector('#novel-body .nv-card[data-scene="0"] .nv-text'); ta.focus(); ta.setSelectionRange(3, 3); await novelAi('cont', null); })()`);
+  run(`doc.scenes = parseNovelBody('첫째.\\n둘째.'); render(); novelCaret = 3;`);
+  await run(`novelAi('cont', null)`); run(`novelPut()`);
+  ok(run(`novelBody()`) === '첫째.\n그 사이 한 문장.\n둘째.', '이어 쓰기는 커서 자리에');
+  w.__pasteAnswer = '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.';
+  run(`doc.scenes = parseNovelBody('민수가 앉았다.\\n### 메모\\n외로움'); render();`);
+  await run(`novelAi('rewrite', null)`);
+  ok($('#novel-body .nv-prop button.primary').textContent === '바꾸기', '풀어 쓰기 제안은 [바꾸기]');
   run(`novelPut()`);
-  ok(run(`doc.scenes[0].prose`) === '첫째.\n그 사이 한 문장.\n둘째.', '이어 쓰기는 커서 자리에: ' + JSON.stringify(run(`doc.scenes[0].prose`)));
+  ok(run(`novelBody()`) === '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.', '고른 글이 없으면 이 화 전체를 바꿈');
   delete w.__pasteAnswer;
 
-  // 7. AI 없이 뼈대 옮기기
+  // 7. 뼈대 옮기기 규칙
   run(`setting.characters = [{ ...newChar('민수'), aka: '김민수' }, newChar('팀장')]`);
   const cuts = JSON.parse(run(`JSON.stringify(proseToCuts('팀장이 민수의 책상 앞에 섰다.\\n"이거 네가 그린 거야?"\\n민수는 얼굴이 빨개졌다.\\n“네…”\\n그는 "그래" 하고 웃었다.', charNames()).map(c => [c.scene, c.dialogue]))`));
-  ok(JSON.stringify(cuts) === JSON.stringify([['팀장이 민수의 책상 앞에 섰다.', '민수: 이거 네가 그린 거야?'], ['민수는 얼굴이 빨개졌다.', '민수: 네…'], ['그는 "그래" 하고 웃었다.', '']]), '소설 → 콘티: 문단 = 컷 장면, 따옴표 = 대사 (앞 문단의 인물) ' + JSON.stringify(cuts));
-  ok(run(`cutsToProse([{ ...newCut(), scene: '불 꺼진 방.', intent: '외로움', dialogue: '민수(속마음): 할 수 있을까?\\n효과음: 딸깍\\n나레이션: 새벽이었다.' }])`) === '불 꺼진 방.\n"할 수 있을까?"\n딸깍\n새벽이었다.', '콘티 → 소설: 대사는 따옴표, 연출 의도는 뺌');
-  // 옮기기: 새 작품 (폴더 고르기는 시험에서 막혀 저장은 못 하지만 상태는 새 작품)
-  run(`dirty = false; doc.scenes = [{ heading: '원룸', cuts: [newCut()], prose: '민수가 앉았다.\\n"좋아."' }]; render();`);
-  run(`window.showDirectoryPicker = undefined;`);
-  await run(`convertWork(false).catch(() => {})`);
-  ok(run(`setting.medium`) === 'webtoon' && run(`setting.source`) === '나도 소설' && !run(`novelMode()`), '웹툰 콘티 뼈대로: 새 작품(매체 웹툰, 원작 이어 둠)');
-  ok(run(`doc.scenes[0].cuts.map(c => c.scene + '|' + c.dialogue).join('/')`) === '민수가 앉았다.|민수: 좋아.', '옮긴 컷: ' + run(`doc.scenes[0].cuts.map(c => c.scene + '|' + c.dialogue).join('/')`));
-  ok(!w.document.body.classList.contains('novel') && w.document.querySelectorAll('#rows tr.scene-row').length === 1, '콘티 표로 돌아옴');
+  ok(JSON.stringify(cuts) === JSON.stringify([['팀장이 민수의 책상 앞에 섰다.', '민수: 이거 네가 그린 거야?'], ['민수는 얼굴이 빨개졌다.', '민수: 네…'], ['그는 "그래" 하고 웃었다.', '']]), '소설 → 콘티: 문단 = 컷 장면, 따옴표 = 대사');
+  ok(run(`JSON.stringify(cutsToProse([{ ...newCut(), scene: '불 꺼진 방.', intent: '외로움', dialogue: '민수(속마음): 할 수 있을까?\\n효과음: 딸깍\\n나레이션: 새벽이었다.' }]))`) === JSON.stringify({ prose: '불 꺼진 방.\n"할 수 있을까?"\n딸깍\n새벽이었다.', memo: '외로움' }), '콘티 → 소설: 대사는 따옴표, 연출 의도는 메모로');
+  ok(run(`shotSeconds({ dialogue: '' })`) === 2.5 && run(`shotSeconds({ dialogue: '민수: ' + '가'.repeat(30) })`) === 4.5, '샷 길이 어림 (최소 2.5초)');
+
+  // 8. 시놉시스 매체 버튼: 웹툰 컷이 있으면 [소설]을 막고 다시 만들기로 안내
+  run(`setting.medium = 'webtoon'; setting.characters = [newChar('거북')]; doc = { ...newDoc(), title: '거북이날다', episode: '1' }; Object.assign(doc.scenes[0].cuts[0], { scene: '거북이가 하늘을 난다.', intent: '자유', dialogue: '거북: "날자!"' }); doc.scenes[0].heading = '바다'; dirty = false; render(); openSyn?.();`);
+  const novelChip = [...w.document.querySelectorAll('#syn-media .chip')].find(b => b.textContent === '소설');
+  novelChip.click();
+  ok(run(`setting.medium`) === 'webtoon' && $('#prob-dlg').open && $('#prob-h').textContent === '매체를 바로 바꿀 수 없어요', '[소설]을 누르면 매체를 안 바꾸고 가운데 창');
+  const remakeBtn = [...w.document.querySelectorAll('#prob-acts button')].find(b => b.textContent.startsWith('다른 매체로'));
+  ok(!!remakeBtn && !!remakeBtn.dataset.tip, '창에 [다른 매체로 다시 만들기…]');
+  remakeBtn.click();
+  ok($('#remake-dlg').open && $('#remake-dlg .chip.on').textContent === '소설', '다시 만들기 창 (소설 골라 둠)');
+  ok([...w.document.querySelectorAll('#remake-dlg button')].every(b => b.dataset.tip), '다시 만들기 창 버튼 말풍선');
+  try { $('#remake-dlg').close(); } catch { }
+  try { $('#syn-dlg').close(); } catch { }
+
+  // 9. 다시 만들기: 새 작품 폴더 (메모리 폴더로), 모든 화, 원작은 그대로
+  const ep2 = '---\nformat: ndc\nversion: 0.2\ntitle: 거북이날다\nepisode: 2\n---\n\n## 씬 1 · 하늘\n\n### #1-1\n#### 장면\n구름 위.\n#### 대사\n거북: 높다!\n';
+  const master = '---\nformat: ndc-master\nversion: 0.3\ntitle: 거북이날다\nlang: ko\n---\n\n## 1부\n\n### 1화 · 날다\n- 요약: 거북이가 난다\n- 연출: 침묵 컷\n- 컷 수: 30\n\n### 2화 · 높다\n- 요약: 더 높이\n';
+  const src = memDir('거북이날다', { '거북이날다_1화.ndc': run('serialize()'), '거북이날다_2화.ndc': ep2, '_마스터.ndc': master, '작품설정.md': run('serializeSetting()') });
+  const parent = memDir('문서');
+  w.showDirectoryPicker = async () => parent;
+  w.__src = src;
+  await run(`openDirHandle(window.__src, '거북이날다_1화.ndc')`);
+  ok(run('fileName') === '거북이날다_1화.ndc' && run('folderFiles.length') === 2, '원작 폴더 열기');
+  await run(`remakeWork('novel', true, '거북이날다 (소설)')`);
+  const out = parent._kids.get('거북이날다 (소설)');
+  ok(!!out && out._kids.has('거북이날다_1화.ndc') && out._kids.has('거북이날다_2화.ndc') && out._kids.has('작품설정.md') && out._kids.has('_마스터.ndc'), '새 폴더에 모든 화·작품설정·마스터: ' + (out ? [...out._kids.keys()].join(',') : '없음'));
+  const n1 = out._kids.get('거북이날다_1화.ndc').data, n2 = out._kids.get('거북이날다_2화.ndc').data;
+  ok(n1.includes('## 장면 1 · 바다\n거북이가 하늘을 난다.\n"날자!"\n### 메모\n자유') && n2.includes('구름 위.\n"높다!"'), '화마다 소설 뼈대 (대사 따옴표, 연출 의도는 메모)');
+  const ns = out._kids.get('작품설정.md').data, nm = out._kids.get('_마스터.ndc').data;
+  ok(/^medium: novel$/m.test(ns) && /^source: 거북이날다$/m.test(ns), '새 작품설정: 소설, 원작 이어 둠');
+  ok(nm.includes('- 요약: 거북이가 난다') && !nm.includes('- 연출:') && !nm.includes('- 컷 수:'), '마스터: 화 순서·요약 그대로, 컷 연출 줄은 뺌');
+  ok(src._kids.get('거북이날다_1화.ndc').data.includes('### #1-1') && /medium: webtoon/.test(src._kids.get('작품설정.md').data), '원작 폴더는 그대로');
+  ok(run('dir.name') === '거북이날다 (소설)' && run('novelMode()') && $('#nv-text').value.startsWith('## 장면 1 · 바다'), '새 작품이 소설 화면으로 열림');
+  // 소설 → 숏폼: 컷 = 샷, 길이 어림
+  await run(`remakeWork('short', false, '거북이날다 (숏폼)')`);
+  const sh = parent._kids.get('거북이날다 (숏폼)')?._kids.get('거북이날다_1화.ndc')?.data || '';
+  ok(sh.includes('#### 장면\n거북이가 하늘을 난다.') && /#### 대사\n거북: 날자!/.test(sh), '소설 → 숏폼: 문단 = 컷, 따옴표 = 대사');
+  ok(/#### 연출 의도\n길이: \d+(\.\d)?초/.test(sh), '영상 매체: 연출 의도에 길이 어림');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
 }, 300);

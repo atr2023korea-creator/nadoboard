@@ -24,14 +24,18 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   run(`setting.characters = [Object.assign(newChar('민수'), { look: '20대', voice: '존댓말' })]; Object.assign(doc.scenes[0].cuts[0], { scene: '옥상', dialogue: '민수: 안녕, 나도 할 수 있을까?' }); render();`);
   await run('openCheck()'); await wait();
   const row = $('#check-list .issue-row');
-  ok(row && row.querySelector('.issue').textContent.startsWith('#1-1  민수 말투가 반말이다\n→ 민수는 존댓말을 쓴다'), 'Claude가 찾은 항목: 문제와 고칠 의견');
-  const main = row.querySelector('.issue'), fix = row.querySelector('.issue-fix');
-  ok(main.dataset.tip.includes('클릭: 고칠 의견을 고쳐 써요') && main.dataset.tip.includes('우클릭: 창을 닫고 그 컷으로') && fix.textContent === 'AI 의견대로 고치기' && fix.dataset.tip.startsWith('AI 의견대로 고치기\n'), '말풍선에 클릭·우클릭·[의견대로 고치기] 안내');
-  // 클릭 = 의견 고치기
-  w.__autoAsk = undefined;
-  run(`ask = async (m, o) => { __askMsg = m; return '민수는 존댓말을 쓰고 끝을 "요"로'; }`);
-  main.click(); await wait();
-  ok(w.__askMsg.startsWith('#1-1 고칠 의견을 고쳐 쓰세요') && $('#check-list .issue').textContent.endsWith('→ 민수는 존댓말을 쓰고 끝을 "요"로') && $('#check-dlg').open, '클릭: 의견을 고쳐 씀 (창은 그대로)');
+  const main = row && row.querySelector('.issue-head'), ta = row && row.querySelector('textarea.issue-fix-ta'), fix = row && row.querySelector('.issue-fix');
+  ok(main && main.textContent === '#1-1  민수 말투가 반말이다' && ta.value === '민수는 존댓말을 쓴다', 'Claude가 찾은 항목: 문제 + 바로 고쳐 쓰는 의견 칸');
+  ok(main.dataset.tip.includes('누르면 창을 닫고 그 컷으로') && ta.dataset.tip.startsWith('고칠 의견\n') && ta.getAttribute('aria-label') === '#1-1 고칠 의견' && fix.textContent === 'AI 의견대로 고치기' && fix.dataset.tip.startsWith('AI 의견대로 고치기\n'), '말풍선: 머리(그 컷으로)·의견 칸·[AI 의견대로 고치기]');
+  // 의견 칸에서 바로 고쳐 쓰기 (새 창 없이), Tab 들여쓰기
+  let asked = false; run(`ask = async () => { window.__asked = true; return null; }`);
+  ta.value = '민수는 존댓말을 쓰고 끝을 "요"로'; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ta.selectionStart = ta.selectionEnd = 0; const tabE = new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }); ta.dispatchEvent(tabE);
+  ok(tabE.defaultPrevented && ta.value === '  민수는 존댓말을 쓰고 끝을 "요"로' && !w.__asked && $('#check-dlg').open, '의견 칸에서 바로 고쳐 씀 (Tab 들여쓰기, 새 창 없음)');
+  ta.value = ''; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(fix.disabled, '의견이 비면 [AI 의견대로 고치기] 꺼짐');
+  ta.value = '민수는 존댓말을 쓰고 끝을 "요"로'; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+  ok(!fix.disabled, '다시 쓰면 켜짐');
   // 의견대로 고치기
   $('#check-list .issue-fix').click(); await wait(80);
   const req = calls[1];
@@ -40,9 +44,14 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   ok($('#check-ai').textContent === '#1-1의 대사(효과음) 칸을 고쳤어요' && $('#check-list .issue-row').classList.contains('applied') && $('#check-list .issue-fix').textContent === '되돌리기', '알림, 고친 항목 표시, [되돌리기]로 바뀜');
   $('#check-list .issue-fix').click(); await wait();
   ok(run('doc.scenes[0].cuts[0].dialogue') === '민수: 안녕, 나도 할 수 있을까?' && $('#check-list .issue-fix').textContent === 'AI 의견대로 고치기', '[되돌리기]로 원래대로');
-  // 우클릭 = 그 컷으로
-  $('#check-list .issue').dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-  ok(!$('#check-dlg').open, '우클릭: 창을 닫고 그 컷으로');
+  // 머리 글 누르기 = 그 컷으로
+  $('#check-list .issue-head').click();
+  ok(!$('#check-dlg').open, '머리 글을 누르면 창을 닫고 그 컷으로');
+  // 검사 대상: 성 뺀 이름·부르는 이름만 쓴 컷도 (작품 설정의 지금 외모가 기준)
+  run(`setting.characters = [Object.assign(newChar('강하루'), { look: '10대 후반 여자, 흰 크록스', aka: '꼬맹이' })]; doc = newDoc(); doc.scenes[0].cuts[0].scene = '하루가 뛴다. 운동화'; addCut(); doc.scenes[0].cuts[1].scene = '빈 골목'; addCut(); doc.scenes[0].cuts[2].dialogue = '태구: 꼬맹이 어디 갔어'; render();`);
+  const cp = run('buildCheckPrompt()');
+  ok(cp.includes('#1-1 인물: 강하루 | 장면: 하루가 뛴다. 운동화') && cp.includes('- 강하루 (=꼬맹이, 하루): 외모 10대 후반 여자, 흰 크록스') && cp.includes('작품 설정의 지금 글이 기준') && !cp.includes('#1-2'), '일관성 검사: "하루"만 쓴 컷도 강하루로 검사 (부르는 이름 함께, 인물 없는 컷은 빼고)');
+  ok(cp.includes('#1-3') , '부르는 이름(꼬맹이)이 나오는 대사 컷도');
   ok(run(`JSON.stringify(parseFix('#### 장면\\n바다\\n#### 연출 의도\\n쓸쓸함'))`) === JSON.stringify({ scene: '바다', intent: '쓸쓸함' }) && run(`parseFix('그냥 말')`) === null, '답 읽기: 칸 제목 있는 것만');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);

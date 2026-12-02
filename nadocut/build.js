@@ -30,6 +30,9 @@ function build(out = path.join(ROOT, 'dist', 'nadocut')) {
   for (const f of ['manifest.webmanifest', 'sw.js']) fs.copyFileSync(path.join(SRC, f), path.join(out, f));   // 앱 설치
   copyDir(path.join(SRC, 'assets'), path.join(out, 'assets'));   // 첫 화면 그림 (대표작·시연용 표지)
   copyDir(TOON, path.join(out, 'webtoon'));
+  // nadocut.com/novel/ = 웹툰관 앱의 웹소설 (같은 앱, 목록만 웹소설)
+  fs.mkdirSync(path.join(out, 'novel'), { recursive: true });
+  fs.writeFileSync(path.join(out, 'novel', 'index.html'), '<!doctype html><meta charset="utf-8"><title>나도컷 웹소설</title><meta http-equiv="refresh" content="0;url=../webtoon/#novel"><a href="../webtoon/#novel">나도컷 웹소설</a>\n');
   // GitHub Pages: 사용자 도메인, 밑줄 파일도 그대로 (nadocut/DEPLOY.md)
   fs.writeFileSync(path.join(out, 'CNAME'), 'nadocut.com\n');
   fs.writeFileSync(path.join(out, '.nojekyll'), '');

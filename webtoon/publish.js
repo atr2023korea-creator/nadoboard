@@ -99,6 +99,9 @@ function publish(src, id, opt = {}) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
   const used = new Set();
+  // 소설(작품설정 medium: novel, NDC-SPEC 2-1절): 작가 메모(### 메모)는 독자에게 내보내지 않는다
+  const novel = String(sfm.medium || '').trim() === 'novel';
+  if (novel) for (const e of eps) e.text = novelPublic(e.text);
   for (const e of eps) {
     images(e.text).forEach(a => used.add(a));
     fs.writeFileSync(path.join(out, e.n + '.js'), `NADO_EP(${JSON.stringify(id)},${e.n},${JSON.stringify(e.text)});\n`);
@@ -123,12 +126,30 @@ function publish(src, id, opt = {}) {
     genre: opt.genre != null ? String(opt.genre).trim() : (before.genre || ''),   // 나도컷 첫 화면의 장르 거르기
     // 등급(작품 단위): --rating > 작품설정.md 머리말 rating:/등급: > 없으면 all (화 파일의 rating은 무시, NDC-SPEC)
     rating: rating(opt.rating != null ? opt.rating : (sfm.rating || sfm['등급'] || 'all')),
-    // 회차 목록 썸네일: 그 화의 첫 그림
-    episodes: eps.map(e => ({ n: e.n, title: titles[e.n] || '', thumb: pics(e.text)[0] || undefined })),
+    // 회차 목록 썸네일: 그 화의 첫 그림. 소설은 글자 수·첫 문장
+    episodes: eps.map(e => novel ? { n: e.n, title: titles[e.n] || '', ...novelInfo(e.text) } : { n: e.n, title: titles[e.n] || '', thumb: pics(e.text)[0] || undefined }),
   };
+  if (novel) work.medium = 'novel';
   fs.writeFileSync(path.join(out, 'work.json'), JSON.stringify(work, null, 1) + '\n');
   writeCatalog();
   return work;
+}
+
+// 소설 화: 머리말·본문은 그대로, '### 메모'(작가만 보는 말)는 다음 '## 장면' 앞까지 뺀다
+function novelPublic(text) {
+  let memo = false;
+  return text.replace(/\r\n?/g, '\n').split('\n').filter(l => {
+    if (/^##(?!#)/.test(l)) { memo = false; return true; }
+    if (/^###/.test(l)) { memo = true; return false; }
+    return !memo;
+  }).join('\n');
+}
+// 소설 화의 본문 줄(머리말·주석·제목 줄 빼고)
+const novelBodyLines = text => text.replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/<!--[\s\S]*?-->/g, '').split('\n').filter(l => l.trim() && !/^#/.test(l)).map(l => l.replace(/^\\/, ''));
+// 회차 목록에 보일 글자 수(공백 포함, 줄바꿈 뺌)와 첫 문장(40자)
+function novelInfo(text) {
+  const ls = novelBodyLines(text), first = ls[0] || '';
+  return { chars: ls.join('').length, first: first.length > 40 ? first.slice(0, 40) + '…' : first };
 }
 
 const RATINGS = ['all', '12', '15', '19'];
@@ -147,7 +168,7 @@ function writeCatalog() {
   return works;
 }
 
-module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug, parseDays, rating, isAdult };
+module.exports = { publish, writeCatalog, frontMatter, synopsis, episodeTitles, images, slug, parseDays, rating, isAdult, novelPublic, novelInfo };
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = {}, pos = [];

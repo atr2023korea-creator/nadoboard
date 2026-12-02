@@ -344,6 +344,13 @@ body.has-claude .need-claude{display:inline-flex!important}
 .issue-row .issue{flex:1;margin:0;min-width:0}
 .issue-row .issue-fix{flex:none;align-self:center;white-space:nowrap}
 .issue-row.applied .issue{border-color:var(--accent);background:var(--on-bg)}
+.issue-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;border:1px solid var(--soft);border-radius:8px;padding:6px 8px}
+.issue-row.applied .issue-body{border-color:var(--accent);background:var(--on-bg)}
+.issue-head{display:block;width:100%;text-align:left;border:0;background:transparent;padding:2px 0;white-space:pre-line;line-height:1.55;font-weight:600}
+.issue-fix-line{display:flex;gap:6px;align-items:flex-start}
+.issue-fix-line>span{padding-top:6px;color:var(--accent);font-weight:700}
+.issue-fix-ta{flex:1;min-width:0;min-height:34px;resize:vertical;font:inherit;font-size:14px;line-height:1.5;padding:5px 8px;border:1px solid var(--soft);border-radius:6px;background:var(--surface);color:var(--ink);overflow:hidden}
+@media (pointer:coarse){.issue-head,.issue-fix-ta{min-height:44px}}
 .issue-note{font-size:13px;color:var(--muted);margin:4px 0}
 .tv-head{display:flex;align-items:center;gap:8px}
 .tv-head span{flex:1}
@@ -470,6 +477,30 @@ dialog.in-tab .dlg-x{display:none}
 #set-body #setting>.set-block:not(.on){display:none}
 #set-body #setting .chars{grid-template-columns:minmax(0,1fr)}#set-body .char,#set-body .char *{min-width:0;max-width:100%}#set-body #setting{overflow-x:hidden}
 .prev-tabs button{white-space:nowrap}
+/* 오른쪽 창이 좁아 탭 글자가 다 안 들어가면 아이콘만 (글자는 남겨 두어 읽어 주기·말풍선은 그대로). 그래도 넘치면 탭 줄 안에서 가로로 넘김 */
+.prev-head .prev-tabs{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.prev-tabs.compact button{font-size:0;padding:4px 9px}
+/* 핸드폰 메모 (나도메모) */
+#memo-h:not([data-n="0"])::after{content:' ' attr(data-n);color:var(--accent)}
+#memo-body[hidden]{display:none}
+.memo-badge{flex:none;margin-left:auto;font-size:11px;font-weight:700;color:var(--accent);background:var(--on-bg);border-radius:999px;padding:0 6px;cursor:pointer}
+.memo-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px}
+.memo-head b{flex:1 1 140px;min-width:0}
+.memo-card{border:1px solid var(--soft);border-left:3px solid var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 8px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.memo-card.applied{border-left-color:var(--soft);opacity:.75}
+.memo-card .memo-t{font-weight:700;font-size:13px}
+.memo-card .memo-new{font-size:11px;color:var(--on-accent);background:var(--accent);border-radius:999px;padding:0 6px;margin-left:6px}
+.memo-card small{color:var(--muted)}
+.memo-card .memo-warn{font-size:12px;background:#fff4c2;color:#5c4700;border-radius:6px;padding:3px 6px}
+.memo-card .memo-txt{white-space:pre-wrap;font-size:14px;line-height:1.55;margin:0}
+.memo-card .memo-imgs{display:flex;flex-wrap:wrap;gap:4px}
+.memo-card .memo-imgs img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--soft)}
+.memo-card .memo-acts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px}
+.memo-note{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:8px;align-items:center;background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px var(--shadow);max-width:calc(100vw - 32px);font-size:13px}
+.memo-note[hidden]{display:none}
+.memo-note button{font-size:12px}
+@media (pointer:coarse){.memo-card button,.memo-note button,.memo-head button{min-height:44px;min-width:44px}.memo-badge{padding:6px 10px;font-size:13px}}
+.prev-tabs.compact button::before{content:attr(data-ic);font-size:16px;line-height:1.3;font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif}
 @media (pointer:coarse){.vtabs button,.prev-tabs button{min-height:44px;min-width:44px}}
 body.prev-max main,body.prev-max #split-r{display:none!important}
 body.prev-max #preview{flex:1;width:auto}
@@ -575,22 +606,27 @@ button.danger:disabled{opacity:.45}
 body:not(.novel) .nv-only,body.novel .wt-only{display:none!important}
 body.novel #m-edit .dd>:is(button,hr):not(.nv-only){display:none}
 body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
-.novel-body{max-width:820px;margin:0 auto;padding:8px 4px 40px}
-.nv-card{border:1px solid var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--bg)}
-.nv-card.on{border-color:var(--accent,#4a7cff);box-shadow:0 0 0 1px var(--accent,#4a7cff)}
-.nv-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.nv-head .nv-heading{flex:1;min-width:0}
-.nv-head .dim{opacity:.35}
-.nv-cnt,.nv-count{font-size:12px;opacity:.7;white-space:nowrap}
-.nv-text{width:100%;box-sizing:border-box;min-height:160px;resize:vertical;font:inherit;font-size:16px;line-height:1.9;padding:10px 12px;border:1px solid var(--soft);border-radius:8px;background:transparent;color:inherit}
-.nv-memo-box{margin-top:6px;font-size:13px}.nv-memo-box summary{cursor:pointer;opacity:.75}
-.nv-memo{width:100%;box-sizing:border-box;min-height:60px;font:inherit;font-size:13px;padding:6px 8px;border:1px dashed var(--soft);border-radius:6px;background:transparent;color:inherit}
+.novel-body{padding:8px 4px 40px}
+.nv-wrap{display:flex;gap:14px;align-items:flex-start}
+.nv-eps{flex:0 0 170px;position:sticky;top:calc(var(--top-h,0px) + 8px);display:flex;flex-direction:column;gap:2px;max-height:70vh;overflow:auto}
+.nv-eps-h{font-size:12px;opacity:.7;margin:0 0 4px}
+.nv-ep{display:flex;gap:6px;align-items:baseline;text-align:left;border:0;background:transparent;color:inherit;padding:5px 8px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+.nv-ep span{opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-ep.on{background:var(--soft)}.nv-ep.nofile{opacity:.6}
+.nv-plan-btn{margin-top:8px}
+.nv-main{flex:1;min-width:0;max-width:820px}
+.nv-plan{font-size:13px;margin:0 0 8px;padding:6px 10px;border:1px dashed var(--soft);border-radius:8px}.nv-plan summary{cursor:pointer}.nv-plan p{margin:4px 0}
+.nv-text{width:100%;box-sizing:border-box;min-height:360px;resize:vertical;font:inherit;font-size:16px;line-height:1.9;padding:12px 14px;border:1px solid var(--soft);border-radius:8px;background:transparent;color:inherit}
+.nv-count{font-size:12px;opacity:.7}
 .nv-prop{margin-top:10px;padding:10px 12px;border:1px dashed var(--c-ai,#8a5cf6);border-radius:8px}
 .nv-prop-h{font-weight:600;font-size:13px;margin-bottom:6px;color:var(--c-ai,#8a5cf6)}.nv-prop p{margin:0 0 6px;line-height:1.8}
-.nv-bottom{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.nv-prose{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.nv-prose-row{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.nv-bottom{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.nv-prose{display:flex;flex-direction:column;gap:10px}.nv-prose-row{display:flex;flex-direction:column;gap:4px;font-size:13px}.nv-prose-h{font-weight:600}
+.nv-prose .chips{display:flex;flex-wrap:wrap;gap:4px}.nv-custom{font-size:12px;padding:2px 8px;border:1px dashed var(--soft);border-radius:10px}
+.nv-warn{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#b26a00;margin:4px 0 0}
+.remake-dlg{max-width:560px}.remake-dlg .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}.remake-dlg .rm-how{font-size:13px;opacity:.85;margin:6px 0 10px}.remake-dlg label .txt{display:block;width:100%;margin-top:4px}
+@media (max-width:700px){.nv-wrap{flex-direction:column}.nv-eps{position:static;flex:none;flex-direction:row;flex-wrap:wrap;max-height:none}}
 .nv-read{padding:12px 14px;line-height:1.95;font-size:15px}.nv-read h4{margin:18px 0 10px;font-size:13px;opacity:.65;text-align:center}
-.nv-read p{margin:0 0 .9em;text-indent:.6em;word-break:keep-all}.nv-read-scene{cursor:pointer;border-radius:6px}.nv-read-scene.on h4{opacity:1}
+.nv-read p{margin:0 0 .9em;text-indent:.6em;word-break:keep-all}.nv-read-scene{cursor:pointer;border-radius:6px}
 .dd-app:not(:empty)::before{content:'';display:block;border-top:1px solid var(--soft);margin:4px 2px}
 .tree{display:flex;flex-direction:column;gap:1px}
 .tree button{display:flex;align-items:baseline;gap:6px;width:100%;text-align:left;border:0;background:transparent;padding:5px 6px;border-radius:6px;font-size:13px;min-width:0}
@@ -1184,6 +1220,186 @@ body.narrow header.bar .dd hr{display:none}
 });
 // ==ndc-master.js 끝==
 </script>
+<script id="ndc-memo">
+// ==ndc-memo.js==
+// 원본: ndc-memo.js (npm run build 가 tools/build-master.js 로 넣음. 여기를 고치지 말 것)
+/*
+  나도 메모(ndc-memo) 공용 엔진 — 규격: phone/DESIGN.md 10.0절
+  - 메모 하나 = 작품 폴더 메모/(영어 memo/) 안의 .md 파일 하나. 적용한 메모는 메모/적용함/(memo/applied/)
+  - 무엇에 붙는 메모인지는 머리말 to: 만 믿는다(파일 이름은 사람용·겹치지 않게)
+  - 화 파일에서 씬·컷 목차 뽑기, 컷 번호가 밀렸을 때 hint(장면 첫 20자)로 다시 찾기, 보이는 제목 만들기
+  - 핸드폰 앱·나도보드(PC·태블릿)·커넥터·시험이 함께 쓴다. 의존성 없음. 디스크는 만지지 않는다(순수 함수).
+  - 만든 사람: 나도콘티 개발자 (Atrnova). MIT License
+*/
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.NadoMemo = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const DIR = { ko: '메모', en: 'memo' };
+  const APPLIED = { ko: '적용함', en: 'applied' };
+  // 적용한 방법: 메모 칸에 넣음 / AI로 적용 / 다 봤음
+  const DONE = { field: { ko: '메모칸', en: 'memo' }, ai: { ko: 'AI', en: 'ai' }, seen: { ko: '봄', en: 'seen' } };
+  const HINT_LEN = 20;
+  const PATH_RE = /^(메모|memo)\/(?:(적용함|applied)\/)?([^/]+\.md)$/;
+
+  // 메모 파일 경로인가 → { applied, lang, name } | null
+  function isMemoPath(p) {
+    const m = PATH_RE.exec(String(p || '').normalize('NFC'));
+    return m ? { applied: !!m[2], lang: m[1] === 'memo' ? 'en' : 'ko', name: m[3] } : null;
+  }
+  const normHint = s => String(s || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, HINT_LEN);
+
+  /* ---------- to: 읽기·쓰기 ---------- */
+  // '나도웹툰_1화.ndc #2-3' / '나도웹툰_1화.ndc 씬2' / '… 장면2' / '… scene2' / '나도웹툰_1화.ndc'
+  function parseTo(s) {
+    const m = /^(.*?\.ndc)(?:\s+(.*))?$/i.exec(String(s || '').trim());
+    if (!m || !m[1]) return null;
+    const rest = (m[2] || '').trim();
+    let k;
+    if (!rest) return { file: m[1], kind: 'ep', n: 0, m: 0 };
+    if ((k = /^#(\d+)-(\d+)$/.exec(rest))) return { file: m[1], kind: 'cut', n: +k[1], m: +k[2] };
+    if ((k = /^(씬|장면|scene)\s*(\d+)$/i.exec(rest))) return { file: m[1], kind: 'scene', n: +k[2], m: 0, novel: k[1] === '장면' };
+    return null;
+  }
+  function formatTo(to, lang = 'ko') {
+    if (!to || !to.file) return '';
+    if (to.kind === 'cut') return `${to.file} #${to.n}-${to.m}`;
+    if (to.kind === 'scene') return `${to.file} ${lang === 'en' ? 'scene' : to.novel ? '장면' : '씬'}${to.n}`;
+    return to.file;
+  }
+
+  /* ---------- 메모 파일 읽기·쓰기 ---------- */
+  function frontMatter(text) {
+    const m = /^﻿?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text || '');
+    const fm = {};
+    if (m) for (const line of m[1].split(/\r?\n/)) { const k = /^([\w-]+):\s*(.*)$/.exec(line); if (k) fm[k[1]] = k[2].replace(/^"(.*)"$/, '$1').trim(); }
+    return { fm, body: m ? text.slice(m[0].length) : null };
+  }
+  const doneKey = v => { const s = String(v || '').trim(); for (const k in DONE) if (s === DONE[k].ko || s.toLowerCase() === DONE[k].en) return k; return ''; };
+  // → { to:{file,kind,n,m}, hint, done:'field'|'ai'|'seen'|'', body } | null(메모 형식이 아님)
+  function parse(text) {
+    const { fm, body } = frontMatter(String(text || '').replace(/\r\n?/g, '\n'));
+    if (body === null || fm.format !== 'ndc-memo') return null;
+    const to = parseTo(fm.to);
+    if (!to) return null;
+    return { to, hint: fm.hint || '', done: doneKey(fm.done), body: body.replace(/^\n+/, '').replace(/\s+$/, '') };
+  }
+  // 빈 칸은 줄째 생략 (철칙 3)
+  function serialize(memo, lang = 'ko') {
+    const L = lang === 'en' ? 'en' : 'ko';
+    const lines = ['---', 'format: ndc-memo', 'to: ' + formatTo(memo.to, L)];
+    if (memo.to.kind !== 'ep' && memo.hint) lines.push('hint: ' + normHint(memo.hint));
+    if (memo.done && DONE[memo.done]) lines.push('done: ' + DONE[memo.done][L]);
+    lines.push('---');
+    const body = String(memo.body || '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+    return lines.join('\n') + '\n' + (body ? body + '\n' : '');
+  }
+
+  /* ---------- 이름 ---------- */
+  const two = n => String(n).padStart(2, '0');
+  const stamp = d => `${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`;
+  // 새 메모 경로. taken: 이미 있는 경로들(배열·Set)
+  function fileName({ file, kind = 'ep', n = 0, m = 0, novel = false, date = new Date(), lang = 'ko', taken = [] }) {
+    const L = lang === 'en' ? 'en' : 'ko';
+    const has = new Set(Array.from(taken || [], p => String(p).normalize('NFC')));
+    const base = String(file).replace(/\.ndc$/i, '').replace(/[\\/:*?"<>|#\x00-\x1f]/g, '-');
+    const tgt = kind === 'cut' ? `_${n}-${m}` : kind === 'scene' ? `_${L === 'en' ? 'scene' : novel ? '장면' : '씬'}${n}` : '';
+    const head = `${DIR[L]}/${base}${tgt}_${stamp(date)}`;
+    const taken2 = name => has.has(name) || has.has(appliedPath(name));
+    let p = `${head}.md`, k = 2;
+    while (taken2(p)) p = `${head}-${k++}.md`;
+    return p.normalize('NFC');
+  }
+  // 메모/x.md → 메모/적용함/x.md (폴더 언어는 그대로)
+  function appliedPath(p) {
+    const i = isMemoPath(p);
+    if (!i) return null;
+    return `${DIR[i.lang]}/${APPLIED[i.lang]}/${i.name}`;
+  }
+
+  /* ---------- 화 파일 목차 ---------- */
+  // 화 파일(.ndc) → { novel, scenes:[{ n, title, hint, line, cuts:[{ n, m, hint, line }] }] }
+  // 씬: '## 씬 N · 장소 · 시간' (소설 '## 장면 N', 영어 '## Scene N'). 컷: '### #N-M'. 컷 hint = '#### 장면' 칸 첫 줄
+  function outline(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    let i = 0;
+    if (/^﻿?---$/.test(lines[0])) { i = 1; while (i < lines.length && lines[i] !== '---') i++; i++; }
+    const { fm } = frontMatter(String(text || '').replace(/\r\n?/g, '\n'));
+    const scenes = [];
+    let sc = null, cut = null, field = '', novelBody = false;
+    for (; i < lines.length; i++) {
+      const L = lines[i];
+      let k;
+      if ((k = /^##\s+(씬|장면|scene)\s*(\d+)?\s*(?:[·•|:\-–]\s*(.*))?$/i.exec(L))) {
+        const word = k[1];
+        sc = { n: k[2] ? +k[2] : scenes.length + 1, word, title: (k[3] || '').trim(), hint: '', line: i, cuts: [] };
+        scenes.push(sc); cut = null; field = ''; novelBody = true;
+        continue;
+      }
+      if (/^#{1,2}\s/.test(L)) { sc = null; cut = null; continue; } // 씬 밖의 다른 제목(마스터 꼴 등)
+      if (!sc) continue;
+      if ((k = /^###\s+#(\d+)-(\d+)\s*$/.exec(L))) { cut = { n: +k[1], m: +k[2], hint: '', line: i }; sc.cuts.push(cut); field = ''; novelBody = false; continue; }
+      if (/^###\s/.test(L)) { cut = null; field = ''; novelBody = false; continue; } // 소설의 ### 메모 등
+      if ((k = /^####\s+(.*)$/.exec(L))) { field = k[1].trim().toLowerCase(); continue; }
+      if (!L.trim() || /^<!--.*-->\s*$/.test(L)) continue;
+      if (cut && !cut.hint && (field === '장면' || field === 'scene')) cut.hint = normHint(L);
+      else if (!cut && novelBody && !sc.hint) sc.hint = normHint(L);
+    }
+    const novel = String(fm.medium || '').toLowerCase() === 'novel' || (scenes.length > 0 && scenes.every(s => !s.cuts.length) && scenes.some(s => s.word === '장면'));
+    if (!novel) for (const s of scenes) s.hint = normHint(s.title); // 웹툰 씬의 hint = 장소·시간, 소설 장면은 첫 문단
+    return { novel, scenes };
+  }
+  // 그 대상의 hint
+  function hintOf(epText, to) {
+    const o = typeof epText === 'string' ? outline(epText) : epText;
+    if (!to || to.kind === 'ep') return '';
+    const sc = o.scenes.find(s => s.n === to.n);
+    if (to.kind === 'scene') return sc ? sc.hint : '';
+    const c = sc && sc.cuts.find(x => x.m === to.m) || o.scenes.flatMap(s => s.cuts).find(x => x.n === to.n && x.m === to.m);
+    return c ? c.hint : '';
+  }
+  // 화 파일 안에서 대상 찾기 → { kind, n, m, status: ok | moved | changed | missing }
+  function locate(memo, epText) {
+    const to = memo.to, o = typeof epText === 'string' ? outline(epText) : epText;
+    if (to.kind === 'ep') return { kind: 'ep', n: 0, m: 0, status: 'ok' };
+    const hint = normHint(memo.hint);
+    const same = h => !!hint && !!h && (h === hint || h.startsWith(hint) || hint.startsWith(h));
+    if (to.kind === 'cut') {
+      const all = o.scenes.flatMap(s => s.cuts);
+      const c = all.find(x => x.n === to.n && x.m === to.m);
+      if (c && (!hint || same(c.hint))) return { kind: 'cut', n: c.n, m: c.m, status: 'ok' };
+      const hit = hint && all.find(x => same(x.hint));
+      if (hit) return { kind: 'cut', n: hit.n, m: hit.m, status: 'moved' };
+      if (c) return { kind: 'cut', n: c.n, m: c.m, status: 'changed' };
+      return { kind: 'ep', n: 0, m: 0, status: 'missing' };
+    }
+    const hs = s => s.hint;
+    const s = o.scenes.find(x => x.n === to.n);
+    if (s && (!hint || same(hs(s)))) return { kind: 'scene', n: s.n, m: 0, status: 'ok' };
+    const hit = hint && o.scenes.find(x => same(hs(x)));
+    if (hit) return { kind: 'scene', n: hit.n, m: 0, status: 'moved' };
+    if (s) return { kind: 'scene', n: s.n, m: 0, status: 'changed' };
+    return { kind: 'ep', n: 0, m: 0, status: 'missing' };
+  }
+
+  /* ---------- 보이는 제목 ---------- */
+  // eps: NadoMaster.episodes(resolveFiles(parse(마스터), 파일들)) — 차례(order)·제목(title)·파일(file)
+  // → '1화 · 씬 2 · #2-3' / '1화 · 장면 2' / 영어 'Ep 1 · Scene 2 · #2-3'. 마스터에 없는 화는 파일 이름
+  function title(to, eps, lang = 'ko', o = { novel: !!to.novel }) {
+    const en = lang === 'en';
+    const e = (eps || []).find(x => x.file === to.file);
+    const ep = e ? (en ? `Ep ${e.order}` : `${e.order}화`) : String(to.file).replace(/\.ndc$/i, '');
+    const parts = [ep];
+    if (to.kind === 'scene' || to.kind === 'cut') parts.push(en ? `Scene ${to.n}` : `${o.novel ? '장면' : '씬'} ${to.n}`);
+    if (to.kind === 'cut') parts.push(`#${to.n}-${to.m}`);
+    return parts.join(' · ');
+  }
+
+  return { DIR, APPLIED, DONE, HINT_LEN, isMemoPath, normHint, parseTo, formatTo, parse, serialize, stamp, fileName, appliedPath, outline, hintOf, locate, title };
+});
+// ==ndc-memo.js 끝==
+</script>
 <script id="nado-cloud">
 // ==cloud/client.js==
 // 원본: cloud/client.js (npm run build 가 tools/build-cloud.js 로 넣음. 여기를 고치지 말 것)
@@ -1431,8 +1647,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-save" class="hm" role="menuitem" data-ic="💾" data-kbd="Ctrl+S" data-i18n="btn.save" data-tip-key="tip.save"></button>
             <button id="b-saveas" class="hm" role="menuitem" data-ic="🗃️" data-kbd="Ctrl+Shift+S" data-i18n="btn.saveas" data-tip-key="tip.saveas"></button>
             <button id="f-print" class="hm" role="menuitem" data-ic="🖨️" data-i18n="btn.print" data-tip-key="tip.print"></button>
-            <button id="f-toconti" class="nv-only" role="menuitem" data-ic="🗒️" data-i18n="btn.toConti" data-tip-key="tip.toConti"></button>
-            <button id="f-tonovel" class="wt-only" role="menuitem" data-ic="📖" data-i18n="btn.toNovel" data-tip-key="tip.toNovel"></button>
+            <button id="f-remake" role="menuitem" data-ic="🔁" data-i18n="btn.remake" data-tip-key="tip.remake"></button>
             <hr>
             <button id="b-restore" class="hm" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
             <hr>
@@ -1456,6 +1671,7 @@ body.narrow header.bar .dd hr{display:none}
             <hr>
             <button id="nv-write" class="nv-only" role="menuitem" data-ic="✍️" style="--c:var(--c-ai)" data-i18n="nv.m.write" data-tip-key="tip.nv.write"></button>
             <button id="nv-cont" class="nv-only" role="menuitem" data-ic="➡️" style="--c:var(--c-ai)" data-i18n="nv.m.cont" data-tip-key="tip.nv.cont"></button>
+            <button id="nv-rewrite" class="nv-only" role="menuitem" data-ic="📝" style="--c:var(--c-ai)" data-i18n="nv.m.rewrite" data-tip-key="tip.nv.rewrite"></button>
             <button id="nv-addscene" class="nv-only" role="menuitem" data-ic="➕" data-i18n="nv.m.add" data-tip-key="tip.nv.m.add"></button>
             <hr>
             <button id="e-menu" role="menuitem" data-ic="⋯" data-kbd="Shift+F10" data-i18n="ctx.menu" data-tip-key="tip.cut.more"></button>
@@ -1542,13 +1758,14 @@ body.narrow header.bar .dd hr{display:none}
 </main>
 <div id="split-r" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
 <aside id="preview" aria-labelledby="prev-h">
-  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="cloudp-h" role="tab" type="button" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button></div>
+  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🔧" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button></div>
     <span style="flex:1"></span>
     <button id="prev-max" class="small" type="button" aria-label="⤢" data-tip-key="tip.prev.max">⤢</button>
     <button id="prev-close" class="small" type="button" aria-label="✕" data-tip-key="tip.prev.close">✕</button></div>
   <div id="prev-seg" class="seg" role="group"><button id="prev-cut" type="button" data-i18n="prev.cut" data-tip-key="tip.prev.cut"></button><button id="prev-ep" type="button" data-i18n="prev.ep" data-tip-key="tip.prev.ep"></button></div>
   <div id="prev-body" class="webtoon"></div>
   <div id="prop-body" hidden></div>
+  <div id="memo-body" hidden></div>
   <div id="cloudp-body" hidden></div>
   <!-- 작품 설정: 왼쪽 세로 탭(블록마다 하나, renderSetVtabs 가 .set-block[data-sec] 에서 만든다) → 오른쪽에 그 내용 -->
   <div id="set-body" hidden>
@@ -1572,6 +1789,7 @@ body.narrow header.bar .dd hr{display:none}
 </div>
 <dialog id="askc-dlg"><h3 data-i18n="askc.h"></h3><div id="askc-a" aria-live="polite"></div><div id="askc-status" class="ai-status"></div>
   <form id="askc-more" class="syn-actions" autocomplete="off"><input id="askc-q2" class="txt" data-i18n-ph="askc.ph2" data-tip-key="tip.askcQ"><button id="b-askc2" type="submit" class="primary" data-i18n="btn.askc" data-tip-key="tip.askc"></button><button type="button" id="askc-close" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></form></dialog>
+<dialog id="remake-dlg" class="remake-dlg" aria-labelledby="remake-h"><div id="remake-body"></div></dialog>
 <dialog id="linezoom-dlg"><h3 data-i18n="lineZoom.h"></h3><img id="linezoom-img" alt=""><p id="linezoom-cap" class="syn-sub"></p><button id="linezoom-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></dialog>
 <dialog id="view-dlg" aria-label="">
   <div id="view-stage" class="view-stage"><img id="view-img" alt="" draggable="false"></div>
@@ -2097,6 +2315,15 @@ const I18N = {
     'th.cut': '컷', 'th.scene': '장면', 'th.intent': '연출 의도', 'th.dialogue': '대사(효과음)', 'th.refs': '레퍼런스',
     'tip.th.cut': '컷\n컷 번호(#씬-컷)는 순서대로 자동으로 매겨져요. 줄에 마우스를 올리면 옮기기·넣기·지우기 버튼이 보여요.',
     'res.card': '만든 그림 {n}장', 'tip.resCard': '만든 그림 ({n}장)\n이 컷에 AI로 만든 그림이에요. 누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요. 모두 보려면 [▸ 프롬프트·결과]를 펼쳐요.', 'tip.resMore': '만든 그림 더 보기\n프롬프트·결과 줄을 펼쳐 이 컷에 만든 그림을 모두 보여 줘요.',
+    'memo.tab': '📝 메모', 'tip.prevT.memo': '핸드폰 메모\n나도메모 앱에서 보낸 메모예요. 칸에 넣거나 [다 씀]으로 끝내요.', 'memo.count': '아직 안 쓴 메모 {n}개',
+    'tip.memoBadge': '핸드폰 메모 {n}개\n눌러서 메모를 보고 적용해요.', 'memo.all': '모든 핸드폰 메모', 'btn.memoAll': '모두 보기', 'tip.memoAll': '모두 보기\n이 자리 말고 작품의 모든 메모를 보여 줘요.',
+    'memo.showApplied': '쓴 메모도 보기', 'tip.memoApplied': '쓴 메모도 보기\n켜면 이미 칸에 넣었거나 [다 씀]으로 끝낸 메모도 보여요 (지우지 않고 메모/적용함 폴더에 둬요).',
+    'memo.new': '새', 'memo.none': '보여 줄 메모가 없어요.', 'memo.photo': '메모 사진', 'memo.putTo': '칸에 넣기:', 'tip.memoPut': '{field} 칸에 넣기\n메모 글을 이 컷의 {field} 칸 끝에 붙이고, 사진은 레퍼런스로 넣어요. 넣은 메모는 [쓴 메모]로 옮겨요. 크레딧이 들지 않아요.',
+    'btn.memoOpenEp': '그 화 열기', 'tip.memoOpenEp': '그 화 열기\n이 메모가 붙은 화를 열어요. 연 뒤에 칸에 넣을 수 있어요.', 'btn.memoDone': '✓ 다 씀', 'tip.memoDone': '다 씀\n아무것도 바꾸지 않고 이 메모를 끝낸 것으로 표시해요. 지우지 않고 메모/적용함 폴더에 둬요.',
+    'memo.done.field': '칸에 넣음', 'memo.done.ai': 'AI로 적용함', 'memo.done.seen': '다 씀', 'memo.refRole': '핸드폰 메모',
+    'memo.moved': '컷 번호가 바뀌어 #{id}에서 찾았어요.', 'memo.changed': '#{id}의 장면 글이 메모를 쓸 때와 달라졌어요. 맞는 컷인지 봐 주세요.', 'memo.missing': '붙어 있던 컷·씬을 못 찾았어요. 넣으면 지금 고른 컷에 들어가요.',
+    'memo.put': '#{id}의 {field} 칸에 메모를 넣었어요', 'memo.failH': '메모를 옮기지 못했어요', 'memo.failWhy': '메모 파일을 메모/적용함 폴더로 옮기는 중에 문제가 생겼어요: {msg}\n작품 폴더에 쓸 수 있는지 보고 다시 해 주세요.',
+    'memo.newToast': '핸드폰에서 온 메모 {n}개', 'btn.memoSee': '보기', 'tip.memoSee': '보기\n오른쪽 창의 [📝 메모] 탭을 열어요.', 'tip.memoNoteX': '닫기\n이 알림을 닫아요. 메모는 [📝 메모] 탭에 그대로 있어요.',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -2426,10 +2653,10 @@ const I18N = {
     'tip.checkCopy': '검사 요청 복사\n등장인물 설정, 앞 화 대사, 이 화에서 인물이 나오는 컷만 담은 검사 요청을 복사해요. Claude 채팅에 붙여넣으세요.',
     'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
     'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
-    'tip.issueClaude': 'Claude가 찾은 곳\n클릭: 고칠 의견을 고쳐 써요.\n우클릭: 창을 닫고 그 컷으로 가요.\n오른쪽 [의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issueClaude': 'Claude가 찾은 곳\n누르면 창을 닫고 그 컷으로 가요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issueFixTa': '고칠 의견\n여기서 바로 고쳐 써요. 줄을 바꾸거나 Tab으로 들여쓸 수 있어요(다음 칸으로는 Esc 다음 Tab). [AI 의견대로 고치기]가 이 글대로 고쳐요.', 'chk.fixLabel': '#{id} 고칠 의견', 'chk.fixPh': '어떻게 고칠지 써요',
     'btn.issueFix': 'AI 의견대로 고치기', 'tip.issueFix': 'AI 의견대로 고치기\nClaude가 이 의견대로 그 컷의 장면·연출·대사·프롬프트 중 필요한 칸만 고쳐요. 고친 뒤 [되돌리기]로 원래대로 돌릴 수 있어요.',
     'btn.issueUndo': '되돌리기', 'tip.issueUndo': '되돌리기\n의견대로 고치기 전의 글로 돌려요.',
-    'chk.editFix': '#{id} 고칠 의견을 고쳐 쓰세요. [의견대로 고치기]가 이 의견대로 고쳐요.',
     'chk.fixed': '#{id}의 {fields} 칸을 고쳤어요', 'chk.fixNone': 'Claude의 답에서 고칠 칸을 찾지 못했어요', 'chk.undone': '#{id}를 원래대로 돌렸어요',
     'tip.issueSet': '작품 설정 열기\n누르면 창이 닫히고 작품 설정이 열려요.',
     'btn.menu': '메뉴', 'tip.menu': '메뉴\n새 화, 열기, 다른 이름으로 저장, 파일 내용 보기, AI용 복사, 설정을 펼치거나 접어요.',
@@ -2687,6 +2914,15 @@ const I18N = {
     'th.cut': 'Cut', 'th.scene': 'Scene', 'th.intent': 'Intent', 'th.dialogue': 'Dialogue (SFX)', 'th.refs': 'References',
     'tip.th.cut': 'Cut\nCut numbers (#scene-cut) are assigned automatically in order. Hover over a row to see move, insert and delete buttons.',
     'res.card': '{n} made pictures', 'tip.resCard': 'Made pictures ({n})\nPictures the AI made for this cut. Click to see one large in the right pane, double-click to fill the screen. To see all, open [▸ Prompt · Results].', 'tip.resMore': 'See more made pictures\nOpens the prompt and results row to show every picture made for this cut.',
+    'memo.tab': '📝 Memos', 'tip.prevT.memo': 'Phone memos\nMemos sent from the NadoMemo app. Put them into a cell or end them with [Done].', 'memo.count': '{n} memos not used yet',
+    'tip.memoBadge': '{n} phone memos\nClick to see and use the memos.', 'memo.all': 'All phone memos', 'btn.memoAll': 'See all', 'tip.memoAll': 'See all\nShows every memo in the work, not just this place.',
+    'memo.showApplied': 'Show used memos', 'tip.memoApplied': 'Show used memos\nWhen on, memos already put into a cell or ended with [Done] are shown too (they are kept in the memo/applied folder, not deleted).',
+    'memo.new': 'New', 'memo.none': 'No memos to show.', 'memo.photo': 'Memo photo', 'memo.putTo': 'Put into:', 'tip.memoPut': 'Put into {field}\nAdds the memo text to the end of this cut\'s {field} cell, and its photos as references. The memo then moves to used memos. Uses no credits.',
+    'btn.memoOpenEp': 'Open that episode', 'tip.memoOpenEp': 'Open that episode\nOpens the episode this memo belongs to. Then you can put it into a cell.', 'btn.memoDone': '✓ Done', 'tip.memoDone': 'Done\nMarks this memo as finished without changing anything. It is kept in the memo/applied folder, not deleted.',
+    'memo.done.field': 'Put into a cell', 'memo.done.ai': 'Applied with AI', 'memo.done.seen': 'Done', 'memo.refRole': 'Phone memo',
+    'memo.moved': 'The cut number changed; found it at #{id}.', 'memo.changed': 'The scene text of #{id} changed since the memo was written. Check it is the right cut.', 'memo.missing': 'Could not find the cut or scene it was attached to. Putting it in uses the cut you chose now.',
+    'memo.put': 'Put the memo into the {field} cell of #{id}', 'memo.failH': 'Could not move the memo', 'memo.failWhy': 'Something went wrong while moving the memo file to the memo/applied folder: {msg}\nCheck that the work folder can be written to and try again.',
+    'memo.newToast': '{n} memos from your phone', 'btn.memoSee': 'See', 'tip.memoSee': 'See\nOpens the [📝 Memos] tab in the right pane.', 'tip.memoNoteX': 'Close\nCloses this notice. The memos stay in the [📝 Memos] tab.',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -3016,10 +3252,10 @@ const I18N = {
     'tip.checkCopy': 'Copy check request\nCopies a check request with only the character settings, earlier episode dialogue and the cuts in this episode where characters appear. Paste it into a Claude chat.',
     'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
     'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
-    'tip.issueClaude': 'Found by Claude\nClick: edit the suggested fix.\nRight-click: close the window and go to that cut.\n[Apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
+    'tip.issueClaude': 'Found by Claude\nClick to close the window and go to that cut. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
+    'tip.issueFixTa': 'Suggested fix\nEdit it right here. You can add lines or indent with Tab (Esc then Tab moves on). [AI apply fix] follows this text.', 'chk.fixLabel': 'Suggested fix for #{id}', 'chk.fixPh': 'Write how to fix it',
     'btn.issueFix': 'AI apply fix', 'tip.issueFix': 'AI apply fix\nClaude fixes only the needed sections of that cut (scene, intent, dialogue, prompt) as suggested. Use [Undo] afterwards to restore it.',
     'btn.issueUndo': 'Undo', 'tip.issueUndo': 'Undo\nRestores the text from before the fix.',
-    'chk.editFix': 'Edit the suggested fix for #{id}. [Apply fix] will follow this suggestion.',
     'chk.fixed': 'Fixed the {fields} section(s) of #{id}', 'chk.fixNone': 'Could not find sections to fix in Claude\'s answer', 'chk.undone': 'Restored #{id}',
     'tip.issueSet': 'Open work settings\nCloses the window and opens the work settings.',
     'btn.menu': 'Menu', 'tip.menu': 'Menu\nOpens or folds New episode, Open, Save as, View file text, Copy for AI and Settings.',
@@ -3525,6 +3761,7 @@ const diskChanged = (now, k) => !!base.files[k] && now[k] != null && base.disk[k
 const baseName = k => base.files[k] || '';
 // 받은 뒤: 내가 안 고친 파일은 받은 판으로 바꿔 넣고, 둘 다 고친 파일은 묻는다
 async function mergePulled() {
+  loadMemos(true); // 받은 것 중 핸드폰 메모
   const ed0 = edited();
   if (!BASE_KEYS.some(k => ed0[k])) { dirty = false; await openDirHandle(dir, fileName); return; } // 실제 고친 게 없음: 그냥 다시 연다
   const now = await diskNow(), took = [];
@@ -3744,6 +3981,7 @@ async function openDirHandle(d, want) {
     if (!cloud.busy) scheduleCloud(800); // 클라우드: 작품을 열면 맞춘다
     const n = allImgs().filter(([i]) => !i.src).length;
     toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
+    loadMemos(true); // 핸드폰 메모 (나도메모)
   } catch (e) { toast(e.message); }
 }
 /* ================= 데스크톱판 (desktop/, window.nadoDesktop 이 있을 때만) ================= */
@@ -4464,19 +4702,20 @@ function renderRail() {
   // ←: 접기, →: 펴기 (펼칠 수 있는 줄)
   const fold = (b, isOpen, set) => b.addEventListener('keydown', ev => { if (ev.altKey || ev.ctrlKey) return; if (ev.key === 'ArrowLeft' && isOpen) { ev.preventDefault(); set(false); } else if (ev.key === 'ArrowRight' && !isOpen) { ev.preventDefault(); set(true); } });
   const refocus = sel => { renderRail(); $(sel)?.focus(); };
-  const out = [];
+  const out = [], mi = memoIndex();
+  const badge = (n, focus) => memoBadge(n, focus);
   // 이 화의 씬 → 컷
   const sceneRows = () => {
     const rows = [];
     doc.scenes.forEach((s, si) => {
       const open = !closedScenes.has(si);
-      rows.push(item('tr-scene', [el('span', { class: 'tw fold', 'data-tip': t(open ? 'tip.tree.foldScene' : 'tip.tree.unfoldScene') }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || '')], t('tip.rail.scene'), () => {
+      rows.push(item('tr-scene', [el('span', { class: 'tw fold', 'data-tip': t(open ? 'tip.tree.foldScene' : 'tip.tree.unfoldScene') }, open ? '▾' : '▸'), el('b', {}, t('scene.no', { n: si + 1 })), el('small', {}, s.heading || ''), badge(mi.sc.get(si), { file: fileName, kind: 'scene', si })].filter(Boolean), t('tip.rail.scene'), () => {
         if (open) closedScenes.add(si); else closedScenes.delete(si);
-        renderRail(); (novelMode() ? $(`#novel-body .nv-card[data-scene="${si}"]`) : $('#rows').querySelectorAll('tr.scene-row')[si])?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        renderRail(); if (novelMode()) novelGoScene(si); else $('#rows').querySelectorAll('tr.scene-row')[si]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, { 'aria-expanded': String(open), 'aria-level': '3', 'data-scene': String(si) }));
       fold(rows[rows.length - 1], open, on => { if (on) closedScenes.delete(si); else closedScenes.add(si); refocus(`#rail-list [data-scene="${si}"]`); });
       if (open && !novelMode()) s.cuts.forEach((c, ci) => {
-        const b = item('tr-cut' + (selCut[0] === si && selCut[1] === ci ? ' on' : ''), [el('span', { class: 'tw' }, c.results.length ? '🖼' : c.sketch ? '✏' : '·'), el('b', {}, '#' + cutId(si, ci)), el('small', {}, firstLine(c.scene) || t('tree.empty'))], t('tip.tree.cut'), () => goCut(si, ci), { 'aria-level': '4', 'data-cut': `${si},${ci}` });
+        const b = item('tr-cut' + (selCut[0] === si && selCut[1] === ci ? ' on' : ''), [el('span', { class: 'tw' }, c.results.length ? '🖼' : c.sketch ? '✏' : '·'), el('b', {}, '#' + cutId(si, ci)), el('small', {}, firstLine(c.scene) || t('tree.empty')), badge(mi.cu.get(`${si},${ci}`), { file: fileName, kind: 'cut', si, ci })].filter(Boolean), t('tip.tree.cut'), () => goCut(si, ci), { 'aria-level': '4', 'data-cut': `${si},${ci}` });
         b.addEventListener('contextmenu', e => { e.preventDefault(); openCutMenu(si, ci, e.clientX, e.clientY, b); });
         rows.push(b);
       });
@@ -4488,7 +4727,7 @@ function renderRail() {
     const open = !treeClosed.ep, set = on => { treeClosed.ep = !on; keepTree(); refocus('#rail-list .tr-ep.cur'); };
     const tw = el('span', { class: 'tw fold', 'data-tip': t(open ? 'tip.tree.fold' : 'tip.tree.unfold') }, open ? '▾' : '▸');
     tw.addEventListener('click', ev => { ev.stopPropagation(); set(!open); });
-    const b = item('tr-ep cur', [tw, el('span', { class: 'tw' }, '📖'), el('b', {}, label)], t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': String(open), 'aria-level': '2' });
+    const b = item('tr-ep cur', [tw, el('span', { class: 'tw' }, '📖'), el('b', {}, label), badge(mi.ep.get(fileName), { file: fileName, kind: 'ep' })].filter(Boolean), t('tip.tree.ep'), () => { showTab('conti'); $('#pane-conti').scrollIntoView({ block: 'start' }); }, { 'aria-expanded': String(open), 'aria-level': '2' });
     fold(b, open, set);
     return b;
   };
@@ -4519,7 +4758,7 @@ function renderRail() {
       for (const e of pe) {
         const isCur = e === cur;
         const b = isCur ? curRow(`${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}`)
-          : item('tr-epi' + (e.file ? '' : ' nofile'), [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || '')], `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => openEp(e), { 'aria-level': '2' });
+          : item('tr-epi' + (e.file ? '' : ' nofile'), [el('span', { class: 'tw' }, e.file ? '📄' : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || ''), e.file && badge(mi.ep.get(e.file), { file: e.file, kind: 'ep' })].filter(Boolean), `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => openEp(e), { 'aria-level': '2' });
         b.draggable = true; b.dataset.order = e.order;
         b.addEventListener('dragstart', ev => { dragEp = e.order; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(e.order)); } catch { } });
         b.addEventListener('dragend', () => { dragEp = 0; });
@@ -4534,6 +4773,161 @@ function renderRail() {
   box.replaceChildren(...out);
 }
 let dragEp = 0;
+/* ================= 핸드폰 메모 (나도메모) — 규격 phone/DESIGN.md 10장, 엔진 ndc-memo.js(window.NadoMemo)
+  - 핸드폰은 화 파일을 고치지 않고 작품 폴더 메모/(memo/)에 .md 만 더한다 (클라우드 맞추기로 PC 에 옴)
+  - 목차 나무에 📝N, 오른쪽 창 [📝 메모] 탭에서 보고 [칸에 넣기](장면·연출 의도·대사, 사진은 레퍼런스로) 또는 [다 씀]
+  - 끝낸 메모는 지우지 않고 메모/적용함/(memo/applied/)으로 옮기며 머리말에 done: 을 붙인다. AI 를 쓰지 않음(크레딧 없음) */
+let memos = [], memoShowApplied = false, memoFocus = null, memoToasted = '';
+const MEMO_SEEN = 'nadoboard-memo-seen';
+function memoSeen() { try { return JSON.parse(localStorage.getItem(MEMO_SEEN) || '{}')[folderKey()] || []; } catch { return []; } }
+function memoKeepSeen(paths) { try { const o = JSON.parse(localStorage.getItem(MEMO_SEEN) || '{}'); o[folderKey()] = [...new Set([...(o[folderKey()] || []), ...paths])].slice(-500); localStorage.setItem(MEMO_SEEN, JSON.stringify(o)); } catch { } }
+async function loadMemos(notify) {
+  const out = [];
+  if (dir && window.NadoMemo) for (const top of ['메모', 'memo']) {
+    let h; try { h = await dir.getDirectoryHandle(top); } catch { continue; }
+    const read = async (dh, pre) => {
+      for await (const [n, c] of dh.entries()) {
+        if (c.kind === 'directory') { if (pre === top + '/' && (n === '적용함' || n === 'applied')) await read(c, pre + n + '/'); continue; }
+        const at = NadoMemo.isMemoPath(pre + n); if (!at) continue;
+        try { const f = await c.getFile(), m = NadoMemo.parse(await f.text()); if (m) out.push({ path: pre + n, applied: at.applied, lang: at.lang, memo: m, time: f.lastModified || 0 }); } catch { }
+      }
+    };
+    try { await read(h, top + '/'); } catch { }
+  }
+  memos = out.sort((a, b) => a.time - b.time);
+  if (notify) memoNotify(); // 메모 창이 열려 있어 '본 것'이 되기 전에 먼저 알린다
+  renderRail(); updateMemoTab();
+  if (prevTab === 'memo') renderMemos();
+  return memos;
+}
+// 지금 연 화의 목차를 메모 엔진 꼴로 (파일로 쓰지 않고 표에서 바로: 칠 때마다 serialize 하지 않게)
+function memoOutline() {
+  return { novel: novelMode(), scenes: doc.scenes.map((s, si) => ({ n: si + 1, title: s.heading || '', hint: NadoMemo.normHint(s.heading), cuts: (s.cuts || []).map((c, ci) => ({ n: si + 1, m: ci + 1, hint: NadoMemo.normHint(String(c.scene || '').split('\n').find(l => l.trim()) || '') })) })) };
+}
+// 메모마다 지금 자리 (번호가 밀려도 장면 첫 글로 찾음) + 화·씬·컷별 개수 (적용 안 한 것만)
+function memoIndex() {
+  const pos = new Map(), ep = new Map(), sc = new Map(), cu = new Map();
+  if (!memos.length || !window.NadoMemo) return { pos, ep, sc, cu };
+  const o = fileName && !novelMode() ? memoOutline() : null;
+  for (const x of memos) {
+    const f = x.memo.to.file, here = o && f === fileName;
+    const at = here ? NadoMemo.locate(x.memo, o) : { kind: x.memo.to.kind, n: x.memo.to.n, m: x.memo.to.m, status: here ? 'ok' : 'other' };
+    pos.set(x, at);
+    if (x.applied) continue;
+    ep.set(f, (ep.get(f) || 0) + 1);
+    if (!here) continue;
+    if (at.kind !== 'ep') sc.set(at.n - 1, (sc.get(at.n - 1) || 0) + 1);
+    if (at.kind === 'cut') { const k = `${at.n - 1},${at.m - 1}`; cu.set(k, (cu.get(k) || 0) + 1); }
+  }
+  return { pos, ep, sc, cu };
+}
+function memoBadge(n, focus) {
+  if (!n) return null;
+  const b = el('span', { class: 'memo-badge', 'data-tip': t('tip.memoBadge', { n }) }, '📝' + n);
+  b.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); openMemos(focus); });
+  return b;
+}
+function updateMemoTab() {
+  const b = $('#memo-h'); if (!b) return;
+  const n = memos.filter(x => !x.applied).length;
+  b.hidden = !memos.length; b.dataset.n = String(n);
+  b.dataset.tip = t('tip.prevT.memo') + (n ? '\n' + t('memo.count', { n }) : '');
+  if (b.hidden && prevTab === 'memo') setPrevTab('view');
+}
+function openMemos(focus) { memoFocus = focus || null; setPrevTab('memo'); }
+const memoImgPaths = body => [...String(body || '').matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map(m => m[1]);
+const memoText = body => String(body || '').split('\n').filter(l => !/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(l)).join('\n').trim();
+function memoIn(x, f, at) {
+  if (x.memo.to.file !== f.file) return false;
+  if (f.kind === 'ep') return true;
+  if (f.kind === 'scene') return at.kind !== 'ep' && at.n === f.si + 1;
+  return at.kind === 'cut' && at.n === f.si + 1 && at.m === f.ci + 1;
+}
+// 메모가 붙을 컷: 컷 메모는 그 컷, 씬 메모는 그 씬 첫 컷, 화 메모·못 찾은 메모는 지금 고른 컷
+function memoCut(at) {
+  if (at.kind === 'cut') { const c = doc.scenes[at.n - 1]?.cuts[at.m - 1]; if (c) return [c, at.n - 1, at.m - 1]; }
+  if (at.kind === 'scene') { const c = doc.scenes[at.n - 1]?.cuts[0]; if (c) return [c, at.n - 1, 0]; }
+  const c = doc.scenes[selCut[0]]?.cuts[selCut[1]]; return c ? [c, selCut[0], selCut[1]] : [null, 0, 0];
+}
+async function memoPut(x, at, key) {
+  const [cut, si, ci] = memoCut(at); if (!cut) return;
+  const txt = memoText(x.memo.body);
+  if (txt) cut[key] = cut[key].trim() ? `${cut[key].replace(/\s+$/, '')}\n${txt}` : txt;
+  for (const p of memoImgPaths(x.memo.body)) { // 사진은 그 컷의 레퍼런스로 (그림은 글 칸에 넣지 않음)
+    if (cut.refs.some(r => r.img?.path === p)) continue;
+    const img = { path: p, src: '' };
+    try { const f = await getFile(dir, decodeURI(p)); img.file = f; img.src = URL.createObjectURL(f); } catch { }
+    cut.refs.push({ kind: 'image', img, role: t('memo.refRole'), note: '' });
+  }
+  render(); touch();
+  toast(t('memo.put', { id: cutId(si, ci), field: t('th.' + key) }));
+  await memoDone(x, 'field');
+}
+// 끝낸 메모: 머리말에 done: 을 붙여 적용함 폴더로 (지우지 않고 보관)
+async function memoDone(x, done) {
+  const np = NadoMemo.appliedPath(x.path); if (!np || !dir) return false;
+  try {
+    const memo = { ...x.memo, done }, text = NadoMemo.serialize(memo, x.lang);
+    const nh = await handleAt(dir, np, true);
+    const w = await (await nh.h.getFileHandle(nh.name, { create: true })).createWritable(); await w.write(text); await w.close();
+    const oh = await handleAt(dir, x.path); await oh.h.removeEntry(oh.name);
+    Object.assign(x, { path: np, applied: true, memo });
+    renderRail(); updateMemoTab(); if (prevTab === 'memo') renderMemos();
+    if (!cloud.busy) scheduleCloud(800);
+    return true;
+  } catch (e) {
+    showProblem(t('memo.failH'), { why: t('memo.failWhy', { msg: e?.message || String(e || '') }) });
+    return false;
+  }
+}
+function renderMemos() {
+  const box = $('#memo-body'); if (!box) return;
+  const lang = prefs.lang === 'en' ? 'en' : 'ko', eps = dirEps(), mi = memoIndex(), seen = new Set(memoSeen());
+  const order = x => { const at = mi.pos.get(x), e = eps.find(e => e.file === x.memo.to.file); return [e ? e.order : 9999, at.kind === 'ep' ? 0 : at.n, at.kind === 'cut' ? at.m : 0, x.time]; };
+  const cmp = (a, b) => { const p = order(a), q = order(b); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return p[i] - q[i]; return 0; };
+  const list = memos.filter(x => (memoShowApplied || !x.applied) && (!memoFocus || memoIn(x, memoFocus, mi.pos.get(x)))).sort(cmp);
+  const fTitle = memoFocus ? NadoMemo.title({ file: memoFocus.file, kind: memoFocus.kind, n: (memoFocus.si ?? -1) + 1, m: (memoFocus.ci ?? -1) + 1 }, eps, lang) : t('memo.all');
+  const show = el('label', { 'data-tip': t('tip.memoApplied') }, el('input', { type: 'checkbox' }), ' ' + t('memo.showApplied'));
+  show.firstChild.checked = memoShowApplied;
+  show.firstChild.addEventListener('change', e => { memoShowApplied = e.target.checked; renderMemos(); });
+  const head = el('div', { class: 'memo-head' }, el('b', {}, fTitle), memoFocus ? btn(t('btn.memoAll'), t('tip.memoAll'), () => { memoFocus = null; renderMemos(); }, 'small') : null, show);
+  const cards = list.map(x => {
+    const at = mi.pos.get(x), here = x.memo.to.file === fileName, e = eps.find(e => e.file === x.memo.to.file);
+    const to = { ...x.memo.to, kind: at.kind, n: at.n, m: at.m };
+    const c = el('div', { class: 'memo-card' + (x.applied ? ' applied' : ''), 'data-path': x.path },
+      el('div', { class: 'memo-t' }, NadoMemo.title(to, eps, lang), !x.applied && !seen.has(x.path) ? el('span', { class: 'memo-new' }, t('memo.new')) : ''),
+      el('small', {}, (x.time ? new Date(x.time).toLocaleString(lang === 'en' ? 'en' : 'ko') : '') + (x.applied ? ' · ' + t('memo.done.' + (x.memo.done || 'seen')) : '')));
+    const warn = here && !x.applied && { moved: 'memo.moved', changed: 'memo.changed', missing: 'memo.missing' }[at.status];
+    if (warn) c.append(el('div', { class: 'memo-warn' }, t(warn, { id: at.kind === 'cut' ? `${at.n}-${at.m}` : String(at.n) })));
+    const txt = memoText(x.memo.body); if (txt) c.append(el('p', { class: 'memo-txt' }, txt));
+    const ps = memoImgPaths(x.memo.body);
+    if (ps.length) {
+      const imgs = el('div', { class: 'memo-imgs' }); c.append(imgs);
+      for (const p of ps) { const im = el('img', { alt: t('memo.photo'), loading: 'lazy' }); imgs.append(im); getFile(dir, decodeURI(p)).then(f => { im.src = URL.createObjectURL(f); }).catch(() => { im.replaceWith(el('small', {}, t('img.missing', { path: p }))); }); }
+    }
+    if (!x.applied) {
+      const acts = el('div', { class: 'memo-acts' });
+      if (here && !novelMode()) acts.append(el('span', {}, t('memo.putTo')), ...['scene', 'intent', 'dialogue'].map(k => btn(t('th.' + k), t('tip.memoPut', { field: t('th.' + k) }), () => memoPut(x, at, k), 'small')));
+      else if (e?.file || folderFiles.includes(x.memo.to.file)) acts.append(btn(t('btn.memoOpenEp'), t('tip.memoOpenEp'), () => openEp(e || { file: x.memo.to.file }), 'small')); // 마스터에 없는 화도 폴더에 있으면
+      acts.append(btn(t('btn.memoDone'), t('tip.memoDone'), () => memoDone(x, 'seen'), 'small'));
+      c.append(acts);
+    }
+    return c;
+  });
+  box.replaceChildren(head, ...(cards.length ? cards : [el('p', { class: 'insp-empty' }, t('memo.none'))]));
+  memoKeepSeen(list.filter(x => !x.applied).map(x => x.path));
+}
+// 새로 들어온 메모 알림 (작게, 성공류): "핸드폰에서 온 메모 3개 [보기]"
+function memoNotify() {
+  const seen = new Set(memoSeen()), fresh = memos.filter(x => !x.applied && !seen.has(x.path)), key = fresh.map(x => x.path).join('|');
+  if (!fresh.length || key === memoToasted) return;
+  memoToasted = key;
+  let n = $('#memo-note');
+  if (!n) { n = el('div', { id: 'memo-note', class: 'memo-note', role: 'status', 'aria-live': 'polite', hidden: '' }); document.body.append(n); }
+  const close = () => { n.hidden = true; clearTimeout(memoNotify.h); };
+  n.replaceChildren(el('span', {}, t('memo.newToast', { n: fresh.length })), btn(t('btn.memoSee'), t('tip.memoSee'), () => { close(); openMemos(null); }, 'small'), btn('✕', t('tip.memoNoteX'), close, 'small'));
+  n.hidden = false; clearTimeout(memoNotify.h); memoNotify.h = setTimeout(close, 12000);
+}
 /* ================= 연출 설정 탭 (화마다: 대충의 줄거리 · 연출 장치 · 컷 수 · 끝 훅·훅 방식 · 연출 메모, Claude와 다듬기, 이 화 대본 만들기) =================
   저장은 마스터 규격(NDC-SPEC, 마스터 세션): '- 줄거리:'(여러 줄) · '- 연출:'(장치 이름, 쉼표) · '- 컷 수:' · '- 훅 방식:' · '- 연출 메모:'(여러 줄) · '- 끝 훅:'.
   NadoMaster.parse 의 화 객체(plot, devices[], cuts, hookStyle, memo)를 바꾼 뒤 NadoMaster.serialize 로 쓴다 */
@@ -4848,15 +5242,15 @@ let prevMode = prefs.prevMode === 'ep' ? 'ep' : 'cut', prevTimer = 0;
 let prevFocus = null, prevTab = 'view', propChar = null; // prevFocus: { items:[{ img, cap, ref? }], i }
 const fbText = new WeakMap(); // 피드백 칸 (컷·캐릭터마다, 파일에는 저장하지 않음 — 토큰 최소)
 function setPrevTab(tab) {
-  prevTab = tab === 'prop' || tab === 'set' || tab === 'cloud' ? tab : 'view';
+  prevTab = tab === 'prop' || tab === 'set' || tab === 'cloud' || tab === 'memo' ? tab : 'view';
   if (prevTab === 'set' && curTab === 'chars') showTab('conti'); // 캐릭터 시트 탭이 #setting 을 빌려 쓰는 중이면 돌려받음
-  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#set-h', 'set'], ['#cloudp-h', 'cloud']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
-  $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#cloudp-body').hidden = prevTab !== 'cloud'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
+  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#set-h', 'set'], ['#memo-h', 'memo'], ['#cloudp-h', 'cloud']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
+  $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#cloudp-body').hidden = prevTab !== 'cloud'; $('#memo-body').hidden = prevTab !== 'memo'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
   $('#set-body').hidden = prevTab !== 'set'; if (curTab !== 'chars') $('#setting').hidden = prevTab !== 'set';
   $('#b-setting').classList.toggle('on', prevTab === 'set'); $('#b-setting').setAttribute('aria-expanded', String(prevTab === 'set'));
   if (!paneOn('prev')) setPane('prev', true, false);
   if (prevTab === 'set') { if (aiTabMark.setting) { delete aiTabMark.setting; aiTick(); } renderSetting(); }
-  else if (prevTab === 'prop') renderProp(); else if (prevTab === 'cloud') renderCloudPane(true); else renderPreview();
+  else if (prevTab === 'prop') renderProp(); else if (prevTab === 'cloud') renderCloudPane(true); else if (prevTab === 'memo') renderMemos(); else renderPreview();
 }
 // 오른쪽 창의 '작품 설정'이 보이는가 (AI 진행 표시·알림이 쓴다)
 const setOpen = () => prevTab === 'set' && paneOn('prev') && curTab !== 'chars';
@@ -4888,7 +5282,7 @@ $('#set-vtabs').addEventListener('keydown', e => {
 // 작품 설정을 연다 (가운데 탭은 그대로, 오른쪽 창의 '작품 설정' 탭으로). sec 를 주면 그 세로 탭으로
 function openSetting(sec) { if (sec) setSec = sec; setPrevTab('set'); }
 // 그림 요소 → 데이터 (imgList·캐릭터 시트가 그릴 때 붙여 둠: el.__nado = { arr, j, kind:'cut'|'char', cut, si, ci, ch })
-const IMG_AREAS = '#rows, #setting, #syn-dlg, #prev-body';
+const IMG_AREAS = '#rows, #setting, #syn-dlg, #prev-body, #memo-body';
 function imgItems(target) {
   const box = target.closest('.res-cards, .ref-list, .sheetbox-list, .sketch, .wb-cut, td') || target.parentElement;
   const els = [...box.querySelectorAll('img, video')].filter(x => x.src && !x.closest('button'));
@@ -5065,6 +5459,7 @@ function renderProp() {
 }
 function renderPreview() {
   if (prevTab === 'prop') { renderProp(); return; }
+  if (prevTab === 'set' || prevTab === 'memo') return; // 작품 설정·메모 탭이면 미리보기를 그리지 않는다 ([이 컷][이 화 전체]가 드러나지 않게)
   if (prevTab === 'cloud') return; // [☁ 클라우드] 보기는 컷을 고를 때마다 다시 그리지 않는다 (서버에 자꾸 묻지 않게)
   const box = $('#prev-body'); if (!box || !paneOn('prev')) return;
   if (novelMode()) { $('#prev-seg').hidden = false; $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep'); box.replaceChildren(novelPreview()); return; } // 소설: 읽기 화면
@@ -6404,7 +6799,7 @@ function syncTaste() {
 function renderSynMedia() {
   const cur = mediumKey();
   $('#syn-media').replaceChildren(...Object.entries(MEDIA).map(([k, m]) => {
-    const b = btn(L(m.name), `${L(m.name)}\n${L(m.tip)}`, () => { setting.medium = k; renderSynMedia(); applyMedium(); touch(); }, 'chip' + (k === cur ? ' on' : ''));
+    const b = btn(L(m.name), `${L(m.name)}\n${L(m.tip)}`, () => { if (mediumBlocked(k)) return; setting.medium = k; renderSynMedia(); applyMedium(); touch(); }, 'chip' + (k === cur ? ' on' : ''));
     b.setAttribute('aria-pressed', String(k === cur)); return b;
   }));
 }
@@ -6822,7 +7217,7 @@ function folderAdapter(d, wid, { fresh = false } = {}) {
       const walk = async (h, pre, depth) => {
         for await (const [n, c] of h.entries()) {
           if (c.kind === 'file') out.push(pre + n);
-          else if (depth < 2 && (n === 'assets' || n === '.nado-backup')) { try { await walk(c, pre + n + '/', depth + 1); } catch { } }
+          else if (depth < 2 && (n === 'assets' || n === '.nado-backup' || n === '메모' || n === 'memo' || (depth === 1 && (n === '적용함' || n === 'applied') && /^(메모|memo)\/$/.test(pre)))) { try { await walk(c, pre + n + '/', depth + 1); } catch { } }
         }
       };
       await walk(d, '', 0); return out;
@@ -7650,6 +8045,14 @@ function cutImages(cut) {
   for (const r of cut.refs) if (r.kind === 'image') list.push({ b: r.img.blob || r.img.file, what: `레퍼런스(${r.role || '참고'})` });
   return list.filter(x => x.b && /^image\/(jpeg|png|webp|gif)$/.test(x.b.type)).slice(0, sampleImgMax);
 }
+// 같은 씬 앞 컷 (180도 규칙: 첫 컷이 정한 자리를 잇는다). 씬 첫 컷과 바로 앞 컷만, 프롬프트가 있으면 그것(화면 쪽이 적혀 있음), 짧게
+function sceneAnchor(cut) {
+  const [si, ci] = cutPos(cut); if (!(ci > 0)) return '';
+  const cuts = doc.scenes[si].cuts, pick = [...new Set([0, ci - 1])].filter(i => i < ci);
+  const line = i => { const c = cuts[i], x = oneLine(c.prompt) || oneLine(c.scene); return x ? `#${cutId(si, i)} ${clip(x, 160)}` : ''; };
+  const ls = pick.map(line).filter(Boolean);
+  return ls.length ? `\n같은 씬 앞 컷 (인물·고정물의 화면 쪽 기준):\n${ls.join('\n')}` : '';
+}
 function buildCutPrompt(cut, imgs) {
   const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
   const chars = NadoMaster.castLines(castFor(cut), 'ko'); // 그 컷의 모습 하나만 (민수(각성 후): 외모 / 그림체)
@@ -7659,12 +8062,16 @@ function buildCutPrompt(cut, imgs) {
     '- 프롬프트만: 설명·따옴표·코드 블록 없이 영어 한 단락, 60~100단어.',
     '- 순서 고정: 숏 크기·앵글 → 인물마다 고정 외모(나이·성별·체형·머리·눈 → 옷·신발, 아래 외모 낱말 그대로, 이름 대신) → 이 컷만의 표정·자세·소품 → 배경·시간·광원 하나와 방향 → 그림체 한 구절 → no text, no watermark.',
     '- 같은 말을 두 번 쓰지 않는다: 감정 형용사를 늘어놓지 말고 연출 의도는 구도·빛으로만. 장면에 없는 소품·인물은 넣지 않는다. 대사·효과음은 글자로 넣지 않고 표정·몸짓에만.',
+    // 방향·손발 (스킬 image-prompt.md '방향 기준'·'몸의 방향 맞추기'). 고정 앞부분에 한 번만 (캐시, 컷마다 반복 안 함)
+    '- 방향: 자리·이동·시선은 화면 기준(frame-left/right, foreground/background, facing the camera, facing frame-left). 몸의 한쪽은 인물 기준에 화면 쪽을 함께(her right hand (on frame-left)). 장면 칸의 왼쪽·오른쪽은 화면 기준, "하루의 왼손"처럼 사람이 붙으면 인물 기준. 같은 씬 앞 컷에서 정한 인물·문·창의 화면 쪽을 지키고 마주 보는 두 사람은 서로를 향한다(축 넘기기는 연출 의도에 있을 때만).',
+    '- 몸: 몸통 방향을 먼저(body facing …), 발끝은 몸통과 같은 쪽(고개만 돌리면 head turned … 따로). 쉬는 팔의 엄지는 앞쪽, 손등이 보이면 엄지는 몸통 쪽, 손바닥이 보이면 바깥쪽. 손·발 클로즈업은 어느 손/발·발끝·엄지 쪽을 화면 기준으로.',
     chars.some(l => l.includes('(보일 때만)')) ? '- (보일 때만) 인물은 이 컷에 그 사람이 보일 때만 넣고 그 외모를 따른다 (몸 일부만 보여도 옷·신발을 맞춘다).' : '',
     directingText('cut'),
     devicesText(synDevices, 'cut').trim(),
     imgs.length ? `- 첨부 그림: ${imgs.map((x, i) => `${i + 1}번 ${x.what}`).join(', ')}` : '',
     s.style.trim() ? `\n그림체: ${oneLine(s.style)}` : '',
     chars.length ? `\n등장인물:\n${chars.join('\n')}` : '',
+    sceneAnchor(cut),
     `\n장면: ${oneLine(cut.scene) || '(없음)'}`,
     cut.intent.trim() ? `연출 의도: ${oneLine(cut.intent)}` : '',
     cut.dialogue.trim() ? `대사(참고만): ${oneLine(cut.dialogue)}` : '',
@@ -7981,11 +8388,13 @@ async function prevEpisodes(n = 2) {
   return docs.sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
 }
 function buildCheckPrompt(prevLines = []) {
-  const s = setting, chars = s.characters.filter(c => c.name.trim()), names = chars.map(c => c.name.trim()), cuts = [];
+  const s = setting, chars = s.characters.filter(c => c.name.trim()), cuts = [];
   eachCut(doc, (c, si, ci) => {
     const all = [c.scene, c.dialogue, c.prompt].join('\n');
-    if (!names.some(n => all.includes(n)) && !speakers(c.dialogue).length) return;
-    cuts.push(`#${cutId(si, ci)} ` + [c.scene.trim() && `장면: ${oneLine(c.scene)}`, c.dialogue.trim() && `대사: ${oneLine(c.dialogue)}`, c.prompt.trim() && `프롬프트: ${oneLine(c.prompt)}`].filter(Boolean).join(' | '));
+    const cast = castFor(c).filter(x => !x.near).map(x => x.name); // 이름·성 뺀 이름·부르는 이름으로 찾은 인물 (가까운 컷에서 이어받은 '보일 때만'은 빼고)
+    if (!cast.length && !chars.some(ch => NadoMaster.mentions(ch, all)) && !speakers(c.dialogue).length) return;
+    const unnamed = cast.filter(n => !all.includes(n)); // 글에 온 이름이 없을 때만 (토큰 최소)
+    cuts.push(`#${cutId(si, ci)} ` + [unnamed.length && `인물: ${unnamed.join(', ')}`, c.scene.trim() && `장면: ${oneLine(c.scene)}`, c.dialogue.trim() && `대사: ${oneLine(c.dialogue)}`, c.prompt.trim() && `프롬프트: ${oneLine(c.prompt)}`].filter(Boolean).join(' | '));
   });
   const ep = allEps(parseOutline(outlineText)).find(e => e.no === String(doc.episode));
   return [
@@ -7993,7 +8402,7 @@ function buildCheckPrompt(prevLines = []) {
     '- 등장인물의 외모·말투, 앞 화 대사, 세계관, 이 화 요약과 어긋나는 곳만 찾는다. 취향이나 문장 다듬기는 말하지 않는다.',
     '- 한 줄에 하나: 컷번호 | 문제 | 고칠 제안 (컷과 상관없으면 컷번호 자리에 -). 없으면 "없음" 한 줄.',
     '- 다른 말은 쓰지 않는다.' + (prefs.lang === 'en' ? ' Write in English.' : ''),
-    chars.length ? `\n등장인물:\n${chars.map(c => `- ${c.name.trim()}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`).join('\n')}` : '',
+    chars.length ? `\n등장인물 (작품 설정의 지금 글이 기준. 장면·프롬프트가 이것과 다르면 장면·프롬프트를 고친다):\n${chars.map(c => { const aka = NadoMaster.callNames(c).filter(n => n !== c.name.trim()); return `- ${c.name.trim()}${aka.length ? ` (=${aka.join(', ')})` : ''}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`; }).join('\n')}` : '',
     s.world.trim() ? `세계관: ${clip(oneLine(s.world), 300)}` : '',
     ep?.summary ? `이 화 요약: ${ep.summary}${ep.hook ? ` (끝 훅: ${ep.hook})` : ''}` : '',
     prevLines.length ? `앞 화 대사:\n${prevLines.join('\n')}` : '',
@@ -8022,18 +8431,19 @@ function issueItem(it) {
 function claudeIssueRow(it) {
   const row = el('div', { class: 'issue-row' });
   const draw = () => {
-    const main = btn(`#${cutId(it.si, it.ci)}  ${it.msg}${it.fix ? `\n→ ${it.fix}` : ''}`, t('tip.issueClaude'), async () => {
-      const v = await ask(t('chk.editFix', { id: cutId(it.si, it.ci) }), { input: it.fix || '' });
-      if (v == null) return;
-      it.fix = v.trim(); draw();
-    }, 'issue');
-    main.addEventListener('contextmenu', e => { e.preventDefault(); goIssue(it); });
+    const head = btn(`#${cutId(it.si, it.ci)}  ${it.msg}`, t('tip.issueClaude'), () => goIssue(it), 'issue-head');
+    const ta = el('textarea', { class: 'issue-fix-ta', rows: '1', 'aria-label': t('chk.fixLabel', { id: cutId(it.si, it.ci) }), placeholder: t('chk.fixPh'), 'data-tip': t('tip.issueFixTa') });
+    ta.value = it.fix || '';
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; };
+    ta.addEventListener('input', () => { it.fix = ta.value; if (!it.undo) act.disabled = !it.fix.trim(); fit(); });
+    ta.addEventListener('keydown', e => indentKey(e, ta));
     const act = it.undo
       ? btn(t('btn.issueUndo'), t('tip.issueUndo'), () => { undoIssue(it); draw(); }, 'small issue-fix')
-      : btn(t('btn.issueFix'), t('tip.issueFix'), () => applyIssue(it, row, draw), 'small issue-fix need-claude');
-    if (!it.fix) act.disabled = !it.undo;
+      : btn(t('btn.issueFix'), t('tip.issueFix'), () => { it.fix = ta.value.trim(); applyIssue(it, row, draw); }, 'small issue-fix need-claude');
+    if (!it.fix?.trim()) act.disabled = !it.undo;
     row.classList.toggle('applied', !!it.undo);
-    row.replaceChildren(main, act);
+    row.replaceChildren(el('div', { class: 'issue-body' }, head, el('div', { class: 'issue-fix-line' }, el('span', { 'aria-hidden': 'true' }, '→'), ta)), act);
+    requestAnimationFrame(fit);
   };
   draw();
   return row;
@@ -8763,6 +9173,17 @@ $('#prev-h').onclick = () => setPrevTab('view');
 $('#prop-h').onclick = () => setPrevTab('prop');
 $('#set-h').onclick = () => setPrevTab('set');
 $('#cloudp-h').onclick = () => setPrevTab('cloud');
+$('#memo-h').onclick = () => { memoFocus = null; setPrevTab('memo'); };
+// 탭 글자가 오른쪽 창 머리에 다 안 들어가면 아이콘만 (창 너비·언어·탭 수가 바뀔 때마다 다시 잼)
+function fitPrevTabs() {
+  const head = $('#preview .prev-head'), tabs = $('.prev-tabs'); if (!head || !tabs) return;
+  tabs.classList.remove('compact');
+  const need = [...tabs.children].filter(b => !b.hidden).reduce((n, b) => n + b.scrollWidth, 0);
+  const others = [...head.children].filter(x => x !== tabs && x.tagName === 'BUTTON' && !x.hidden).reduce((n, x) => n + (x.offsetWidth || 0) + 8, 0); // 빈칸 늘이개(span)는 빼고 버튼만
+  tabs.classList.toggle('compact', need > 0 && need + others + 24 > head.clientWidth);
+}
+if (window.ResizeObserver) new ResizeObserver(() => fitPrevTabs()).observe($('#preview'));
+new MutationObserver(() => requestAnimationFrame(fitPrevTabs)).observe($('.prev-tabs'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 // 오른쪽 창 탭 줄도 ←→ 로 옮겨 다님
 $('.prev-tabs').addEventListener('keydown', e => {
   const tabs = [...$('.prev-tabs').querySelectorAll('[role=tab]:not([hidden])')], i = tabs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -8836,18 +9257,108 @@ $('#syn-ep-when').addEventListener('change', e => setEpWhen(e.target.value));
 $('#t-genall').onclick = e => genAll(e.currentTarget);
 $('#t-videoall').onclick = e => videoAll(e.currentTarget);
 /* ================= 소설 (매체 novel, NDC-SPEC 2-1절 · 나도보드 소설 세션) =================
-  같은 .ndc 를 쓴다: 화 = 회/장, '## 장면 N · 장소 · 때' 아래 본문(한 줄 = 한 문단, 빈 줄 없음), '### 메모'(선택). 컷·칸은 없다.
-  데이터: doc.scenes[i].prose = 본문, .memo = 작가 메모 (cuts 는 다른 코드가 깨지지 않게 빈 컷 하나를 그대로 둔다)
-  작품설정 '## 문체' = setting.prose { pov, tense, tone, length }, 머리말 'source:' = setting.source (각색한 원작)
-  이 덩어리 밖의 고리: mediumGroup('n'), MEDIA.novel, serialize·parseNdc·serializeSetting·parseSetting·render·renderRail·renderPreview 첫 줄 */
+  소설은 목차(_마스터.ndc)에서 구조가 끝난다. 화 파일은 머리말 + 통 글(한 줄 = 한 문단). '## 장면'·'### 메모'는 쓰고 싶을 때만.
+  가운데 [소설] 탭 = 왼쪽 화 목록(마스터 차례) + 이 화의 통 글 편집기. 편집기 글 = 파일 본문 그대로 (표 칸 ↔ 파일 1:1)
+  데이터: doc.scenes[i] = { heading, prose, memo? , cuts:[빈 컷] } (다른 코드가 깨지지 않게 빈 컷 하나를 둔다)
+  작품설정 '## 문체' = setting.prose { pov, tense, ending, rhythm, force, ornament, mode, thought, para, feel, tone, length } — 분류는 PROSE_STYLE (docs/문체-분류.md)
+  다른 매체로 다시 만들기: 파일 > [다른 매체로 다시 만들기…] → 새 작품 폴더 (원작은 그대로, 머리말 source:)
+  이 덩어리 밖의 고리: mediumGroup('n'), MEDIA.novel, serialize·parseNdc·serializeSetting·parseSetting·render·renderRail·renderPreview·addScene·renderSetting 끝·시놉시스 매체 버튼 */
 const NOVEL_VERSION = '0.4';
 const NOVEL_WORDS = {
-  ko: { scene: '장면', memo: '메모', prose: '문체', pov: '시점', tense: '시제', tone: '말투', length: '한 회 분량', comment: '<!-- 나도콘티 소설: ## 장면 아래 한 줄 = 한 문단 -->' },
-  en: { scene: 'Scene', memo: 'Memo', prose: 'Prose', pov: 'POV', tense: 'Tense', tone: 'Tone', length: 'Length', comment: '<!-- NadoConti novel: under ## Scene, one line = one paragraph -->' },
+  ko: { scene: '장면', memo: '메모', prose: '문체', pov: '시점', tense: '시제', ending: '서술 어미', rhythm: '문장', force: '어조', ornament: '꾸밈', mode: '서술', thought: '속마음', para: '문단', feel: '느낌', tone: '말투', length: '한 회 분량', len: '길이', sec: '초', comment: '<!-- 나도콘티 소설: 한 줄 = 한 문단. 구조는 _마스터.ndc -->' },
+  en: { scene: 'Scene', memo: 'Memo', prose: 'Prose', pov: 'POV', tense: 'Tense', ending: 'Register', rhythm: 'Sentences', force: 'Force', ornament: 'Ornament', mode: 'Mode', thought: 'Thought', para: 'Paragraphs', feel: 'Feel', tone: 'Tone', length: 'Length', len: 'Length', sec: 's', comment: '<!-- NadoConti novel: one line = one paragraph. Structure is in _master.ndc -->' },
 };
 const NW = () => NOVEL_WORDS[prefs.lang] || NOVEL_WORDS.ko;
-const PROSE_KEYS = ['pov', 'tense', 'tone', 'length'];
-const PROSE_KEY = { '시점': 'pov', 'pov': 'pov', 'point of view': 'pov', '시제': 'tense', 'tense': 'tense', '말투': 'tone', '문장': 'tone', 'tone': 'tone', 'voice': 'tone', '한 회 분량': 'length', '분량': 'length', 'length': 'length' };
+// 문체 분류 (철칙 2: 한국어 원문 → 영어 번역). guide 는 AI 요청에 한 줄로만 (철칙 3). 근거·정합성: docs/문체-분류.md
+const po = (ko, en, tko, ten, guide) => ({ name: { ko, en }, tip: { ko: tko, en: ten }, guide });
+const PROSE_STYLE = {
+  pov: { opts: {
+    first: po('1인칭 주인공', 'First person (protagonist)', '"나"가 주인공이에요. 내 속마음만 알아요.', '"I" am the protagonist. Only my own thoughts are known.', '"나"가 주인공으로 말한다. 다른 인물의 속마음은 짐작만'),
+    firstObs: po('1인칭 관찰자', 'First person (observer)', '"나"가 곁에서 주인공을 지켜봐요. 주인공 속마음은 짐작만 해요.', '"I" watch the protagonist from nearby, only guessing their thoughts.', '"나"는 곁의 관찰자. 주인공의 속마음은 말·행동으로만 짐작'),
+    thirdLim: po('3인칭 인물 시점', 'Third person limited', '"그/그녀"로 쓰되 한 인물의 눈과 속마음만 따라가요.', 'He/she, following one character’s eyes and thoughts only.', '3인칭, 한 인물에 붙어 그 인물이 보고 아는 것만'),
+    thirdObj: po('3인칭 관찰자', 'Third person objective', '겉으로 보이는 말과 행동만 써요. 누구의 속마음도 쓰지 않아요.', 'Only visible words and actions; no one’s thoughts.', '3인칭 카메라 눈. 속마음을 쓰지 않고 말·행동·사물로만'),
+    omni: po('전지적 작가', 'Omniscient', '모든 인물의 속마음과 사건을 다 알아요.', 'Knows every character’s thoughts and all events.', '전지적 서술자. 여러 인물의 속마음을 오가되 지금 누구 속인지 분명히'),
+    multi: po('여러 인물 시점', 'Multiple POV', '장면이나 화마다 시점 인물이 바뀌어요.', 'The viewpoint character changes per scene or episode.', '장면마다 시점 인물을 하나로, 바뀔 때는 장면을 나눈다'),
+  } },
+  tense: { opts: {
+    past: po('과거형', 'Past', '"문을 열었다". 소설의 기본이에요.', '"She opened the door." The usual novel tense.', '과거형'),
+    present: po('현재형', 'Present', '"문을 연다". 지금 눈앞에서 벌어지는 느낌이에요.', '"She opens the door." Feels like it is happening now.', '현재형'),
+  } },
+  ending: { opts: {
+    plain: po('-했다', 'Plain written', '해라체. 그는 문을 열었다. 소설의 기본 서술이에요.', 'Neutral written narration (Korean -다 endings).', '서술은 해라체(-다)'),
+    formal: po('-했습니다', 'Formal storyteller', '합쇼체. 그는 문을 열었습니다. 들려주는 이야기 느낌이에요.', 'Polite storyteller narration (Korean -습니다).', '서술은 합쇼체(-습니다), 들려주는 말투'),
+    warm: po('-했어요', 'Warm read-aloud', '해요체. 그는 문을 열었어요. 다정하게 읽어 주는 느낌이에요.', 'Warm, friendly read-aloud narration (Korean -요).', '서술은 해요체(-요), 다정하게'),
+    casual: po('-했어', 'Casual spoken', '반말 독백. 나는 문을 열었어. 친구에게 털어놓는 느낌이에요.', 'Casual spoken monologue (Korean informal).', '서술은 반말 독백(-어), 털어놓듯'),
+  } },
+  rhythm: { opts: {
+    concise: po('간결체', 'Concise', '짧은 문장으로 빠르게 끊어요.', 'Short, quick sentences.', '문장은 짧게 끊는다'),
+    elaborate: po('만연체', 'Elaborate', '길게 이어지는 문장으로 흐르듯 써요.', 'Long, flowing sentences.', '문장을 길게 이어 흐르게'),
+  } },
+  force: { opts: {
+    strong: po('강건체', 'Vigorous', '힘 있고 단호한 말투예요.', 'Forceful and decisive.', '힘 있고 단호하게'),
+    gentle: po('우유체', 'Gentle', '부드럽고 온화한 말투예요.', 'Soft and gentle.', '부드럽고 온화하게'),
+  } },
+  ornament: { opts: {
+    dry: po('건조체', 'Plain', '꾸밈 없이 사실만 담백하게 써요.', 'Plain, unadorned facts.', '꾸밈말을 줄이고 담백하게'),
+    florid: po('화려체', 'Ornate', '비유와 꾸밈말을 풍부하게 써요.', 'Rich in imagery and figures of speech.', '비유와 감각적인 꾸밈을 풍부하게'),
+  } },
+  mode: { opts: {
+    show: po('장면 보여 주기', 'Showing', '설명보다 행동·감각·대사로 보여 줘요.', 'Show through action, senses and dialogue rather than explain.', '설명하지 말고 행동·감각·대사로 보여 준다'),
+    tell: po('요약해 말하기', 'Telling', '시간과 사건을 요약해 빠르게 이끌어요.', 'Summarise time and events to move fast.', '사건과 시간을 요약해 빠르게 이끈다'),
+    dialogue: po('대화 중심', 'Dialogue-driven', '대사가 이야기를 이끌어요. 서술은 짧게.', 'Dialogue drives the story; narration stays short.', '대사로 이야기를 이끌고 서술은 짧게'),
+  } },
+  thought: { opts: {
+    direct: po('직접 (따옴표·괄호)', 'Direct thought', '속마음을 따옴표나 괄호로 그대로 보여 줘요.', 'Thoughts quoted directly in quotes or brackets.', '속마음은 작은따옴표로 직접'),
+    free: po('자유 간접', 'Free indirect', '속마음을 서술 문장에 녹여 써요.', 'Thoughts blended into the narration.', '속마음을 따옴표 없이 서술에 녹인다'),
+    narrated: po('서술로 전함', 'Narrated', '"그는 두려웠다"처럼 서술자가 전해요.', 'The narrator reports thoughts ("he was afraid").', '속마음은 서술자가 요약해 전한다'),
+  } },
+  para: { opts: {
+    short: po('짧은 문단 (웹소설)', 'Short (web novel)', '한두 줄 문단. 휴대폰으로 읽기 좋아요.', 'One- or two-line paragraphs, easy on a phone.', '문단은 한두 문장으로 짧게'),
+    medium: po('보통 문단', 'Medium', '서너 문장 문단이에요.', 'Three- or four-sentence paragraphs.', '문단은 서너 문장'),
+    long: po('긴 문단 (종이책)', 'Long (print)', '종이책처럼 길게 이어지는 문단이에요.', 'Long paragraphs like a printed book.', '문단을 길게'),
+  } },
+  feel: { multi: 2, opts: {
+    calm: po('담담한', 'Calm', '감정을 누르고 차분하게.', 'Restrained and calm.', '담담하게'),
+    lyrical: po('서정적인', 'Lyrical', '풍경과 감정이 시처럼 어우러지게.', 'Poetic blend of scenery and feeling.', '서정적으로'),
+    humor: po('유머러스한', 'Humorous', '웃음이 나는 말과 상황.', 'Funny lines and situations.', '유머를 섞어'),
+    tense: po('긴장감 있는', 'Tense', '숨 막히게 조여 오게.', 'Tight and suspenseful.', '긴장감 있게'),
+    warm: po('따뜻한', 'Warm', '마음이 데워지는 결.', 'Heart-warming.', '따뜻하게'),
+    cynical: po('냉소적인', 'Cynical', '비꼬고 차가운 시선.', 'Sardonic and cold.', '냉소적으로'),
+    dreamy: po('몽환적인', 'Dreamy', '꿈처럼 흐릿하고 신비롭게.', 'Hazy and mysterious like a dream.', '몽환적으로'),
+    solemn: po('장중한', 'Solemn', '무게 있고 엄숙하게.', 'Weighty and solemn.', '장중하게'),
+    brisk: po('경쾌한', 'Brisk', '가볍고 빠른 박자.', 'Light and quick.', '경쾌하게'),
+    dark: po('어두운', 'Dark', '음울하고 무거운 결.', 'Gloomy and heavy.', '어둡게'),
+  } },
+};
+const PROSE_KEYS = ['pov', 'tense', 'ending', 'rhythm', 'force', 'ornament', 'mode', 'thought', 'para', 'feel', 'tone', 'length'];
+// 파일의 칸 이름(두 언어 + 예전 이름) → 키
+const PROSE_KEY = (() => {
+  const o = { 'point of view': 'pov', 'voice': 'tone', '분량': 'length', '문장 호흡': 'rhythm', '서술 방식': 'mode', '속마음 표현': 'thought', 'paragraph': 'para', 'narration': 'ending' };
+  for (const lang of ['ko', 'en']) for (const k of PROSE_KEYS) o[NOVEL_WORDS[lang][k].toLowerCase()] = k;
+  return o;
+})();
+// 고른 값(이름, 두 언어) → 보기 키 목록
+function proseOpts(axis, value) {
+  const ax = PROSE_STYLE[axis]; if (!ax) return [];
+  return String(value || '').split(/[,，]/).map(v => v.trim().toLowerCase()).filter(Boolean)
+    .map(v => Object.keys(ax.opts).find(k => [ax.opts[k].name.ko, ax.opts[k].name.en, k].some(n => n.toLowerCase() === v))).filter(Boolean);
+}
+// 파일·화면에 쓰는 값: 고른 보기는 지금 언어 이름으로, 모르는 글은 그대로
+function proseValue(axis, value) {
+  const ax = PROSE_STYLE[axis]; if (!ax) return oneLine(value);
+  const parts = String(value || '').split(/[,，]/).map(v => v.trim()).filter(Boolean);
+  return parts.map(v => { const k = proseOpts(axis, v)[0]; return k ? L(ax.opts[k].name) : v; }).join(', ');
+}
+// 정합성: 서로 맞지 않는 조합 (막지 않고 알려만 준다, docs/문체-분류.md 3절)
+function proseConflicts(p = setting.prose || {}) {
+  const has = (a, k) => proseOpts(a, p[a]).includes(k), out = [];
+  if (has('pov', 'thirdObj') && (has('thought', 'direct') || has('thought', 'free'))) out.push('objThought');
+  if (has('pov', 'firstObs') && has('thought', 'free')) out.push('obsFree');
+  if (has('para', 'short') && has('rhythm', 'elaborate')) out.push('shortLong');
+  if ((has('ending', 'formal') || has('ending', 'warm')) && has('force', 'strong')) out.push('politeStrong');
+  for (const [a, b] of [['calm', 'tense'], ['warm', 'cynical'], ['humor', 'solemn'], ['brisk', 'solemn'], ['brisk', 'dark']]) if (has('feel', a) && has('feel', b)) out.push('feel');
+  return [...new Set(out)];
+}
 function isNovel() { try { return setting?.medium === 'novel'; } catch { return false; } }
 // 소설 화면인가: 작품이 소설이고 이 화에 웹툰 컷 내용이 없을 때, 또는 작품설정 없이 연 소설 화 (컷 내용이 있으면 표로 보여서 지우지 않는다)
 function novelMode() {
@@ -8860,46 +9371,53 @@ function novelMode() {
 // 한 줄 = 한 문단: 빈 줄은 빼고 줄 끝 공백 정리 (철칙 3)
 const novelLines = s => String(s || '').split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim()).join('\n');
 function newNovelScene(heading = '') { return { heading, cuts: [newCut()], prose: '' }; }
-function serializeNovel() {
-  const d = doc, w = NW();
-  const out = ['---', 'format: ndc', `version: ${NOVEL_VERSION}`, `title: ${yamlVal(d.title)}`, `episode: ${yamlVal(d.episode)}`, `author: ${yamlVal(d.author)}`, `setting: ${settingName()}`, `lang: ${prefs.lang}`, '---', '', w.comment];
+// 파일 본문 = 편집기 글. 첫 장면이 이름 없으면 머리 줄 없이 바로 글 (통 글)
+function novelBody(d = doc) {
+  const w = NW(), out = []; let n = 0;
   d.scenes.forEach((s, si) => {
-    out.push('', `## ${w.scene} ${si + 1}${s.heading.trim() ? ' · ' + oneLine(s.heading) : ''}`);
-    const body = novelLines(s.prose); if (body) out.push(escBody(body));
+    const head = (s.heading || '').trim(), body = novelLines(s.prose);
+    if (si > 0 || head) { if (out.length) out.push(''); out.push(`## ${w.scene} ${++n}${head ? ' · ' + oneLine(head) : ''}`); } else n++;
+    if (body) out.push(escBody(body));
     if ((s.memo || '').trim()) out.push(`### ${w.memo}`, escBody(s.memo));
   });
-  return out.join('\n') + '\n';
+  return out.join('\n');
 }
-// 소설 화 파일인가: 컷 제목(### #1-1)이 없고 '##' 바로 아래에 본문 줄이 있다
-function looksNovel(body) {
-  let inScene = false, sub = false;
-  for (const l of body.split('\n')) {
-    if (/^###[ \t]+#/.test(l)) return false;
-    if (/^##[ \t]/.test(l)) { inScene = true; sub = false; continue; }
-    if (/^###[ \t]/.test(l)) { sub = true; continue; }
-    if (inScene && !sub && l.trim() && !/^\s*<!--.*-->\s*$/.test(l)) return true;
-  }
-  return false;
-}
-function parseNovel(fm) {
-  const d = { title: fm.meta.title || '', episode: fm.meta.episode || '', author: fm.meta.author || '', scenes: [] };
-  let scene = null, memo = false, prose = [], mem = [];
-  const done = () => { if (scene) { scene.prose = unescBody(prose); if (mem.length) { const m = unescBody(mem); if (m) scene.memo = m; } } prose = []; mem = []; memo = false; };
-  for (const line of fm.body.split('\n')) {
+function parseNovelBody(body) {
+  const scenes = []; let scene = null, memo = false, prose = [], mem = [];
+  const done = () => { if (scene) { scene.prose = unescBody(prose); const m = unescBody(mem); if (m) scene.memo = m; else delete scene.memo; } prose = []; mem = []; memo = false; };
+  const start = h => { done(); scene = newNovelScene(h); scenes.push(scene); };
+  for (const line of String(body || '').split('\n')) {
     let m;
-    if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) { done(); scene = newNovelScene(m[1].replace(/^(장면|씬|scene)\s*\d*\s*[·:\-–]?\s*/i, '')); d.scenes.push(scene); continue; }
-    if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { memo = true; continue; } // '### 메모' (모르는 ### 도 메모로 읽어 글을 잃지 않는다)
+    if ((m = /^##(?:[ \t]+(.*?))?\s*$/.exec(line)) && !/^###/.test(line)) { start((m[1] || '').replace(/^(장면|씬|scene)\s*\d*\s*[·:\-–]?\s*/i, '')); continue; }
+    if (/^###/.test(line)) { if (!scene) start(''); memo = true; continue; } // '### 메모' (모르는 ### 도 메모로 읽어 글을 잃지 않는다)
     if (/^\s*<!--.*-->\s*$/.test(line)) continue;
-    if (!scene) continue;
+    if (!scene) { if (!line.trim()) continue; start(''); }
     (memo ? mem : prose).push(line);
   }
   done();
-  if (!d.scenes.length) d.scenes.push(newNovelScene());
-  return d;
+  if (!scenes.length) scenes.push(newNovelScene());
+  return scenes;
 }
-// 작품설정 '## 문체' 줄 (빈 칸은 줄째 생략)
+function serializeNovel() {
+  const d = doc;
+  return ['---', 'format: ndc', `version: ${NOVEL_VERSION}`, `title: ${yamlVal(d.title)}`, `episode: ${yamlVal(d.episode)}`, `author: ${yamlVal(d.author)}`, `setting: ${settingName()}`, `lang: ${prefs.lang}`, '---', '', NW().comment, '', novelBody()].join('\n').replace(/\n+$/, '') + '\n';
+}
+// 소설 화 파일인가: 컷 제목(### #1-1)이 없고, '##' 앞이나 바로 아래에 본문 줄이 있다
+function looksNovel(body) {
+  let sub = false;
+  for (const l of body.split('\n')) {
+    if (/^###[ \t]+#/.test(l)) return false;
+    if (/^##(?!#)/.test(l)) { sub = false; continue; }
+    if (/^###/.test(l)) { sub = true; continue; }
+    if (/^#[ \t]/.test(l)) continue; // '# 제목' 줄은 읽지 않는다
+    if (!sub && l.trim() && !/^\s*<!--.*-->\s*$/.test(l)) return true;
+  }
+  return false;
+}
+function parseNovel(fm) { return { title: fm.meta.title || '', episode: fm.meta.episode || '', author: fm.meta.author || '', scenes: parseNovelBody(fm.body) }; }
+// 작품설정 '## 문체' 줄 (고른 것만, 빈 칸은 줄째 생략)
 function novelSettingLines(s) {
-  const p = s.prose || {}, w = NW(), ls = PROSE_KEYS.filter(k => String(p[k] || '').trim()).map(k => `- ${w[k]}: ${oneLine(p[k])}`);
+  const p = s.prose || {}, w = NW(), ls = PROSE_KEYS.filter(k => String(p[k] || '').trim()).map(k => `- ${w[k]}: ${proseValue(k, p[k])}`);
   return ls.length ? ['', `## ${w.prose}`, ...ls] : [];
 }
 function parseProse(lines) {
@@ -8909,110 +9427,139 @@ function parseProse(lines) {
 }
 // 글자 수: 공백 포함(줄바꿈 뺌)·공백 제외·원고지(200자) 매수
 function novelCount(text) { const s = String(text || ''); const all = s.replace(/\n/g, '').length; return { all, bare: s.replace(/\s/g, '').length, sheets: Math.ceil(all / 200) }; }
+const novelAllText = () => doc.scenes.map(s => s.prose || '').join('\n');
 const novelTarget = () => { const m = /(\d[\d,]*)/.exec(setting.prose?.length || ''); return m ? +m[1].replace(/,/g, '') : 0; };
 const fmtN = n => n.toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR');
 
-/* ---- 화면: 가운데 장면 카드 · 오른쪽 읽기 화면 · 작품설정의 문체 ---- */
-let novelSel = 0, novelProp = null; // novelProp = { si, kind:'write'|'cont', text, at }
-// render() 첫머리에서 부른다: 소설이면 장면 카드를 그리고 true
+/* ---- [소설] 탭: 왼쪽 화 목록 · 가운데 이 화의 통 글 · 아래 글자 수 · AI 제안 ---- */
+let novelSel = 0, novelProp = null, novelCaret = -1; // novelProp = { kind:'write'|'cont'|'rewrite', text, at, end }
+function novelEps() {
+  let eps = []; try { eps = NadoMaster.episodes(masterModel()); } catch { eps = []; }
+  const cur = eps.find(e => e.file && e.file === fileName) || (!fileName && eps.find(e => String(e.order) === String(doc.episode || ''))) || null;
+  return { eps, cur };
+}
+// render() 첫머리에서 부른다: 소설이면 [소설] 탭을 그리고 true
 function renderNovelPane() {
   const on = novelMode();
   document.body.classList.toggle('novel', on);
-  document.body.classList.toggle('novel-work', isNovel());
   $('#novel-body').hidden = !on;
   renderNovelSetting();
   if (!on) { $('#novel-body').replaceChildren(); return false; }
-  if (novelSel >= doc.scenes.length) novelSel = doc.scenes.length - 1;
-  const cards = doc.scenes.map((s, si) => novelCard(s, si));
-  const add = btn(t('nv.add'), t('tip.nv.add'), () => novelAddScene(), 'nv-add');
-  $('#novel-body').replaceChildren(...cards, el('div', { class: 'nv-bottom' }, add, el('span', { id: 'nv-count', class: 'nv-count' })));
-  $('#novel-body').querySelectorAll('textarea').forEach(nvGrow);
-  novelCountShow();
+  const w = W(), { eps, cur } = novelEps();
+  const epBtn = e => {
+    const b = btn('', `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(e === cur ? 'tip.nv.epCur' : e.file ? 'tip.nv.epOpen' : 'tip.nv.epNew')}`, () => novelOpenEp(e), 'nv-ep' + (e === cur ? ' on' : '') + (e.file || e === cur ? '' : ' nofile'));
+    b.append(el('b', {}, w.ep(e.order)), el('span', {}, e.title || ''));
+    return b;
+  };
+  const list = el('nav', { class: 'nv-eps', 'aria-label': t('nv.eps') }, el('div', { class: 'nv-eps-h' }, t('nv.eps')),
+    ...(eps.length ? eps.map(epBtn) : [el('div', { class: 'nv-ep on' }, el('b', {}, w.ep(doc.episode || '1')), el('span', {}, doc.title || ''))]),
+    btn(t('nv.epPlan'), t('tip.nv.epPlan'), () => openDirTab(cur?.order || 1), 'small nv-plan-btn'));
+  // 이 화의 계획 (마스터: 요약·끝 훅·줄거리) — 읽기만, 고치기는 연출 설정 탭
+  const plan = cur && (cur.summary || cur.hook || cur.plot) ? el('details', { class: 'nv-plan' }, el('summary', { 'data-tip': t('tip.nv.plan') }, `${w.ep(cur.order)}${cur.title ? ' · ' + cur.title : ''}${cur.summary ? ' — ' + cur.summary : ''}`),
+    ...(cur.hook ? [el('p', {}, `${t('nv.plan.hook')}: ${cur.hook}`)] : []), ...(cur.plot ? String(cur.plot).split('\n').map(l => el('p', {}, '· ' + l.trim())) : [])) : null;
+  const ta = el('textarea', { id: 'nv-text', class: 'nv-text', placeholder: t('ph.nv.text'), 'data-tip': t('tip.nv.text'), spellcheck: 'true' });
+  ta.value = novelBody();
+  ta.addEventListener('input', () => { doc.scenes = parseNovelBody(ta.value); novelGrow(ta); touch(); novelCountShow(); novelPrevSoon(); novelRailSoon(); });
+  const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
+  ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
+  const main = el('div', { class: 'nv-main' }, ...(plan ? [plan] : []), ta, el('div', { class: 'ai-status nv-status' }),
+    ...(novelProp ? [novelPropBox()] : []),
+    el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' })));
+  $('#novel-body').replaceChildren(el('div', { class: 'nv-wrap' }, list, main));
+  novelGrow(ta); novelCountShow();
   return true;
 }
-function nvGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(ta.classList.contains('nv-memo') ? 60 : 160, ta.scrollHeight) + 'px'; }
-function novelCard(s, si) {
-  const w = NW(), n = doc.scenes.length;
-  const head = el('input', { class: 'nv-heading txt', placeholder: t('ph.nv.heading'), 'data-tip': t('tip.nv.heading') }); head.value = s.heading || '';
-  head.addEventListener('input', () => { s.heading = head.value; touch(); renderRail(); novelPrevSoon(); });
-  const ta = el('textarea', { class: 'nv-text', placeholder: t('ph.nv.text'), 'data-tip': t('tip.nv.text'), spellcheck: 'true' }); ta.value = s.prose || '';
-  ta.addEventListener('input', () => { s.prose = ta.value; nvGrow(ta); touch(); novelCountShow(); novelPrevSoon(); });
-  const memoTa = el('textarea', { class: 'nv-memo', placeholder: t('ph.nv.memo'), 'data-tip': t('tip.nv.memo') }); memoTa.value = s.memo || '';
-  memoTa.addEventListener('input', () => { if (memoTa.value.trim()) s.memo = memoTa.value; else delete s.memo; nvGrow(memoTa); touch(); });
-  const memo = el('details', { class: 'nv-memo-box' }, el('summary', { 'data-tip': t('tip.nv.memo') }, t('nv.memo')), memoTa);
-  if ((s.memo || '').trim()) memo.open = true;
-  const card = el('section', { class: 'nv-card' + (si === novelSel ? ' on' : ''), 'data-scene': String(si) },
-    el('div', { class: 'nv-head' }, el('b', {}, `${w.scene} ${si + 1}`), head, el('span', { class: 'nv-cnt' }, t('nv.cnt', { n: fmtN(novelCount(s.prose).all) })),
-      btn('↑', t('tip.nv.up'), () => novelMove(si, -1), 'small' + (si ? '' : ' dim')),
-      btn('↓', t('tip.nv.down'), () => novelMove(si, 1), 'small' + (si < n - 1 ? '' : ' dim')),
-      btn('✕', t('tip.nv.del'), () => novelDel(si), 'small')),
-    ta, memo, el('div', { class: 'ai-status nv-status' }));
-  card.addEventListener('focusin', () => novelPick(si));
-  if (novelProp && novelProp.si === si) card.append(novelPropBox());
-  return card;
+function novelGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(360, ta.scrollHeight + 4) + 'px'; }
+// 커서가 있는 장면 번호 (첫 장면은 머리 줄이 없을 수 있다)
+function novelSceneAt(text, pos) {
+  const before = String(text).slice(0, pos).split('\n'), heads = before.filter(l => /^##(?!#)/.test(l)).length;
+  const firstHead = /^##(?!#)/.test(String(text).split('\n').find(l => l.trim()) || '');
+  return Math.max(0, Math.min(doc.scenes.length - 1, firstHead ? heads - 1 : heads));
 }
-function novelPick(si) {
-  if (novelSel === si) return;
-  novelSel = si;
-  document.querySelectorAll('#novel-body .nv-card').forEach(c => c.classList.toggle('on', +c.dataset.scene === si));
-  renderPreview();
+// 목차 나무에서 장면을 누르면 그 줄로
+function novelGoScene(si) {
+  const ta = $('#nv-text'); if (!ta) return;
+  const lines = ta.value.split('\n'), firstHead = /^##(?!#)/.test(lines.find(l => l.trim()) || '');
+  let n = firstHead ? -1 : 0, pos = 0, target = 0;
+  if (si > 0 || firstHead) for (const l of lines) { if (/^##(?!#)/.test(l) && ++n === si) { target = pos; break; } pos += l.length + 1; }
+  pos = target;
+  ta.focus(); try { ta.setSelectionRange(pos, pos); } catch { }
+  novelSel = si; renderPreview();
 }
 function novelCountShow() {
-  const all = doc.scenes.map(s => s.prose || '').join('\n'), c = novelCount(all), goal = novelTarget();
+  const c = novelCount(novelAllText()), goal = novelTarget();
   const box = $('#nv-count'); if (box) box.textContent = t('nv.total', { all: fmtN(c.all), bare: fmtN(c.bare), sheets: fmtN(c.sheets) }) + (goal ? ' · ' + t('nv.goal', { goal: fmtN(goal), p: Math.round(c.all / goal * 100) }) : '');
-  document.querySelectorAll('#novel-body .nv-card').forEach(card => { const s = doc.scenes[+card.dataset.scene]; const x = card.querySelector('.nv-cnt'); if (s && x) x.textContent = t('nv.cnt', { n: fmtN(novelCount(s.prose).all) }); });
 }
-function novelPrevSoon() { clearTimeout(novelPrevSoon.h); novelPrevSoon.h = setTimeout(() => { renderPreview(); }, 300); }
-function novelAddScene(at = doc.scenes.length) {
-  doc.scenes.splice(at, 0, newNovelScene()); novelSel = at; novelProp = null;
-  render(); touch();
-  const c = $(`#novel-body .nv-card[data-scene="${at}"]`); c?.scrollIntoView({ behavior: 'smooth', block: 'center' }); c?.querySelector('.nv-heading')?.focus();
+function novelPrevSoon() { clearTimeout(novelPrevSoon.h); novelPrevSoon.h = setTimeout(() => renderPreview(), 300); }
+function novelRailSoon() { clearTimeout(novelRailSoon.h); novelRailSoon.h = setTimeout(() => renderRail(), 600); }
+// 장면 나누기: 커서 자리(없으면 끝)에 '## 장면' 줄
+function novelAddScene() {
+  const ta = $('#nv-text'); showTab('conti');
+  const text = ta ? ta.value : novelBody(), at = ta && novelCaret >= 0 ? novelCaret : text.length;
+  const line = `## ${NW().scene}`, head = text.slice(0, at).replace(/\s+$/, ''), tail = text.slice(at).replace(/^\s+/, '');
+  doc.scenes = parseNovelBody([head, '', line, tail].filter((x, i) => x || i === 1).join('\n'));
+  novelProp = null; render(); touch();
+  const t2 = $('#nv-text'); if (t2) { const p = t2.value.indexOf(line, head.length) + line.length; t2.focus(); try { t2.setSelectionRange(p, p); } catch { } }
 }
-function novelMove(si, dir) {
-  const to = si + dir; if (to < 0 || to >= doc.scenes.length) return;
-  doc.scenes.splice(to, 0, doc.scenes.splice(si, 1)[0]); novelSel = to; novelProp = null; render(); touch();
-  $(`#novel-body .nv-card[data-scene="${to}"] .nv-text`)?.focus();
+async function novelOpenEp(e) {
+  const { cur } = novelEps();
+  if (e === cur) return;
+  if (e.file) return openEp(e);
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(e.order), scenes: [newNovelScene()] };
+  fileName = ''; dirty = false; novelProp = null; render();
+  toast(t('nv.epNewMade', { ep: W().ep(e.order) }));
 }
-async function novelDel(si) {
-  const s = doc.scenes[si];
-  if (((s.prose || '').trim() || (s.memo || '').trim()) && !(await ask(t('nv.confirm.del', { n: si + 1 })))) return;
-  doc.scenes.splice(si, 1); if (!doc.scenes.length) doc.scenes.push(newNovelScene());
-  novelSel = Math.min(si, doc.scenes.length - 1); novelProp = null; render(); touch();
-}
-// 오른쪽: 웹소설 읽기 화면 (고른 장면 / 이 화 전체)
+// 오른쪽: 웹소설 읽기 화면 (커서가 있는 장면 / 이 화 전체)
 function novelPreview() {
   const list = prevMode === 'cut' ? [[doc.scenes[novelSel], novelSel]] : doc.scenes.map((s, i) => [s, i]);
   const out = [];
   for (const [s, si] of list) {
     if (!s) continue;
-    const sec = el('section', { class: 'nv-read-scene' + (si === novelSel ? ' on' : '') }, el('h4', {}, `${NW().scene} ${si + 1}${s.heading ? ' · ' + s.heading : ''}`),
-      ...(novelLines(s.prose) ? novelLines(s.prose).split('\n').map(p => el('p', {}, p)) : [el('p', { class: 'insp-empty' }, t('nv.prev.empty'))]));
-    sec.addEventListener('click', () => { novelPick(si); $(`#novel-body .nv-card[data-scene="${si}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    const lines = novelLines(s.prose);
+    const sec = el('section', { class: 'nv-read-scene' + (si === novelSel ? ' on' : '') }, ...(s.heading || si ? [el('h4', {}, `${NW().scene} ${si + 1}${s.heading ? ' · ' + s.heading : ''}`)] : []),
+      ...(lines ? lines.split('\n').map(p => el('p', {}, p)) : [el('p', { class: 'insp-empty' }, t('nv.prev.empty'))]));
+    sec.addEventListener('click', () => novelGoScene(si));
     out.push(sec);
   }
   return el('div', { class: 'nv-read' }, ...out);
 }
-// 작품설정 탭의 '문체' (소설일 때만 보임)
+// 작품설정 '문체' 세로 탭: 축마다 고르기 칩 (다시 누르면 풀림, 느낌은 2개까지) + 말투 메모·한 회 분량 + 맞지 않는 조합 알림
 function renderNovelSetting() {
   const box = $('#s-prose'); if (!box) return;
   const blk = $('#s-prose-block'), hide = !(isNovel() || novelMode());
   if (blk && blk.hidden !== hide) { blk.hidden = hide; renderSetVtabs?.(); }
-  const p = setting.prose || {};
-  box.replaceChildren(...PROSE_KEYS.map(k => {
-    const inp = el('input', { class: 'txt', placeholder: t('ph.prose.' + k), 'data-tip': t('tip.prose.' + k) }); inp.value = p[k] || '';
-    inp.addEventListener('input', () => { setting.prose = { ...(setting.prose || {}), [k]: inp.value }; if (!PROSE_KEYS.some(x => String(setting.prose[x] || '').trim())) delete setting.prose; touch(); if (k === 'length') novelCountShow(); });
-    return el('label', { class: 'nv-prose-row' }, el('span', {}, NW()[k]), inp);
-  }));
+  const p = setting.prose || {}, w = NW();
+  const set = (k, v) => { const np = { ...(setting.prose || {}) }; if (String(v || '').trim()) np[k] = v; else delete np[k]; if (Object.keys(np).length) setting.prose = np; else delete setting.prose; touch(); renderNovelSetting(); if (k === 'length') novelCountShow(); };
+  const rows = Object.entries(PROSE_STYLE).map(([axis, ax]) => {
+    const on = proseOpts(axis, p[axis]);
+    const chips = Object.entries(ax.opts).map(([k, o]) => btn(L(o.name), `${L(o.name)}\n${L(o.tip)}`, () => {
+      let next = on.includes(k) ? on.filter(x => x !== k) : ax.multi ? [...on, k].slice(-ax.multi) : [k];
+      set(axis, next.map(x => L(ax.opts[x].name)).join(', '));
+    }, 'chip' + (on.includes(k) ? ' on' : '')));
+    const custom = String(p[axis] || '').trim() && !on.length ? [el('span', { class: 'nv-custom', 'data-tip': t('tip.prose.custom') }, p[axis])] : [];
+    return el('div', { class: 'nv-prose-row' }, el('span', { class: 'nv-prose-h', 'data-tip': t('tip.prose.' + axis) }, w[axis] + (ax.multi ? t('nv.upTo', { n: ax.multi }) : '')), el('div', { class: 'chips' }, ...chips, ...custom));
+  });
+  const field = k => { const inp = el('input', { class: 'txt', placeholder: t('ph.prose.' + k), 'data-tip': t('tip.prose.' + k) }); inp.value = p[k] || ''; inp.addEventListener('change', () => set(k, inp.value)); return el('label', { class: 'nv-prose-row' }, el('span', { class: 'nv-prose-h' }, w[k]), inp); };
+  const bad = proseConflicts(p);
+  box.replaceChildren(...rows, field('tone'), field('length'), ...(bad.length ? [el('p', { class: 'nv-warn' }, ...bad.map(k => el('span', {}, '⚠ ' + t('prose.bad.' + k))))] : []));
 }
 
-/* ---- AI(Claude): 장면 쓰기 · 이어 쓰기. 결과는 바로 넣지 않고 제안으로 보여 준다 ---- */
+/* ---- AI(Claude): 이 화 쓰기 · 이어 쓰기 · 소설로 풀어 쓰기. 결과는 바로 넣지 않고 제안으로 보여 준다 ---- */
 // 고정된 앞부분(작품 → 문체 → 인물 → 장르 → 출력 규칙): 여러 번 보내도 같아서 캐시로 다시 쓴다 (철칙 3)
+function proseGuideLines(p = setting.prose || {}) {
+  return PROSE_KEYS.filter(k => String(p[k] || '').trim()).map(k => {
+    const ax = PROSE_STYLE[k], ks = proseOpts(k, p[k]);
+    const g = ax && ks.length ? ks.map(x => ax.opts[x].guide).join(', ') : oneLine(p[k]);
+    return `- ${NOVEL_WORDS.ko[k]}: ${g}`;
+  }).join('\n');
+}
 function novelPromptHead() {
-  const s = setting, en = prefs.lang === 'en', p = s.prose || {};
+  const s = setting, en = prefs.lang === 'en';
   const genres = (s.taste?.genres || []).filter(k => GENRES[k]);
   const aud = AUDIENCES[s.taste?.audience];
   const chars = s.characters.filter(c => c.name).map(c => `- ${c.name}${c.role ? ` (${oneLine(c.role)})` : ''}: ${[c.look, c.voice].map(oneLine).filter(Boolean).join(' / ')}`).join('\n');
-  const prose = PROSE_KEYS.filter(k => String(p[k] || '').trim()).map(k => `- ${NOVEL_WORDS.ko[k]}: ${oneLine(p[k])}`).join('\n');
+  const prose = proseGuideLines();
   return [
     `너는 소설가다. 작가와 함께 소설 "${doc.title || '제목없음'}"을 쓴다.`,
     s.synopsis.trim() && `## 시놉시스\n${s.synopsis.trim()}`,
@@ -9021,62 +9568,72 @@ function novelPromptHead() {
     chars && `## 인물 (외모 / 말투)\n${chars}`,
     genres.length && `## 장르\n${genres.map(g => `### ${GENRES[g].name.ko}\n${GENRES[g].guide}`).join('\n\n')}\n${MEDIA.novel.guide}`,
     aud && `## 독자층: ${aud.name.ko}\n${aud.guide}`,
-    `## 출력 규칙\n- 소설 본문만 쓴다. 제목·설명·코드 블록 표시(\`\`\`)를 쓰지 않는다.\n- 한 줄에 한 문단. 문단 사이에 빈 줄을 두지 않는다.\n- 대사는 큰따옴표 "…" 안에 쓴다.\n- 출력 언어: ${en ? 'English' : '한국어'}\n${isAdultWork() ? '- 수위: 19세 작품. 센 장면도 암시와 장면 전환으로' : '- 수위: 15세까지. 노출·성행위, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사는 쓰지 않는다'}`,
+    `## 출력 규칙\n- 소설 본문만 쓴다. 설명·코드 블록 표시(\`\`\`)를 쓰지 않는다.\n- 한 줄에 한 문단. 문단 사이에 빈 줄을 두지 않는다.\n- 대사는 큰따옴표 "…" 안에 쓴다.\n- 출력 언어: ${en ? 'English (서술 어미 축은 같은 뜻의 영어 어조로)' : '한국어'}\n${isAdultWork() ? '- 수위: 19세 작품. 센 장면도 암시와 장면 전환으로' : '- 수위: 15세까지. 노출·성행위, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사는 쓰지 않는다'}`,
   ].filter(Boolean).join('\n\n');
 }
 const novelTail = (text, n = 1200) => { const s = novelLines(text); return s.length > n ? '…' + s.slice(-n) : s; };
-function novelScenePrompt(si) {
-  const s = doc.scenes[si], ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep);
-  const prev = doc.scenes.slice(0, si).map(x => x.prose || '').join('\n'), goal = novelTarget();
-  const size = goal ? Math.max(300, Math.round(goal / Math.max(1, doc.scenes.length))) : 1500;
+function novelWritePrompt() {
+  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep), cur = novelAllText(), goal = novelTarget() || 5000;
+  const left = Math.max(1000, goal - novelCount(cur).all);
   return [novelPromptHead(),
     brief && `## 이 화 (마스터)\n${brief}`,
-    prev.trim() && `## 앞 장면 끝부분\n${novelTail(prev)}`,
-    (s.prose || '').trim() && `## 이 장면에 이미 쓴 글 (이어서)\n${novelTail(s.prose, 800)}`,
-    (s.memo || '').trim() && `## 작가 메모\n${s.memo.trim()}`,
-    `## 할 일\n${ep}화 장면 ${si + 1}${s.heading ? ` (${oneLine(s.heading)})` : ''}의 본문을 ${(s.prose || '').trim() ? '이어서 ' : ''}쓴다. 약 ${fmtN(size)}자.`,
+    cur.trim() && `## 이 화에 이미 쓴 글 (끝부분, 이어서)\n${novelTail(cur)}`,
+    `## 할 일\n${ep}화를 ${cur.trim() ? '이어서 ' : ''}쓴다. 약 ${fmtN(left)}자. 마스터의 줄거리 순서를 따르고 끝 훅으로 끊는다.`,
   ].filter(Boolean).join('\n\n');
 }
-function novelContPrompt(si, at) {
-  const s = doc.scenes[si], txt = s.prose || '', before = doc.scenes.slice(0, si).map(x => x.prose || '').join('\n') + '\n' + txt.slice(0, at), after = txt.slice(at);
+function novelContPrompt(at, text) {
+  const before = text.slice(0, at), after = text.slice(at);
   return [novelPromptHead(),
-    `## 지금까지 쓴 글 (끝부분)\n${novelTail(before, 1500) || '(아직 없음)'}`,
-    after.trim() && `## 바로 뒤에 오는 글 (앞부분, 이어지게)\n${novelLines(after).slice(0, 400)}`,
-    (s.memo || '').trim() && `## 작가 메모\n${s.memo.trim()}`,
+    `## 지금까지 쓴 글 (끝부분)\n${novelTail(before.replace(/^#{2,}.*$/gm, ''), 1500) || '(아직 없음)'}`,
+    after.trim() && `## 바로 뒤에 오는 글 (앞부분, 이어지게)\n${novelLines(after.replace(/^#{2,}.*$/gm, '')).slice(0, 400)}`,
     `## 할 일\n바로 이어지는 문단을 3~6개 쓴다. 앞 글을 되풀이하지 않는다.`,
   ].filter(Boolean).join('\n\n');
 }
-// AI 답 정리: 코드 블록 표시·제목·빈 줄 빼기
-const novelClean = text => novelLines(String(text || '').replace(/^```.*$/gm, '').replace(/^#{1,6}[ \t].*$/gm, ''));
+function novelRewritePrompt(part) {
+  return [novelPromptHead(),
+    `## 풀어 쓸 글 (뼈대)\n${part}`,
+    `## 할 일\n위 글을 문체에 맞는 소설 본문으로 풀어 쓴다. 사건·대사·순서는 지키고 장면 묘사와 인물의 속마음을 더한다. '## 장면' 줄은 그대로 두고, '### 메모' 아래 글은 연출 메모이니 본문에 녹이고 메모 줄은 빼고 쓴다.`,
+  ].join('\n\n');
+}
+// AI 답 정리: 코드 블록 표시·(장면 머리 줄 말고) 제목·빈 줄 빼기
+const novelClean = (text, keepHeads) => novelLines(String(text || '').replace(/^```.*$/gm, '').split('\n').filter(l => !/^#{1,6}[ \t]/.test(l) || (keepHeads && /^##[ \t]/.test(l))).join('\n'));
 async function novelAi(kind, b) {
   closeMenus?.();
   if (!novelMode()) { showProblem(t('nv.prob'), { why: t('nv.notNovel') }); return; }
-  const si = Math.min(novelSel, doc.scenes.length - 1), card = $(`#novel-body .nv-card[data-scene="${si}"]`), ta = card?.querySelector('.nv-text');
-  const at = kind === 'cont' ? (ta && document.activeElement === ta ? ta.selectionEnd : (doc.scenes[si].prose || '').length) : 0;
-  const text = await claudeOrPaste(kind === 'cont' ? novelContPrompt(si, at) : novelScenePrompt(si), { status: card?.querySelector('.nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' });
-  if (text == null) return;
-  const clean = novelClean(text);
+  showTab('conti');
+  const ta = $('#nv-text'), text = ta ? ta.value : novelBody();
+  let at = text.length, end = text.length, prompt;
+  if (kind === 'cont') { at = end = novelCaret >= 0 ? Math.min(novelCaret, text.length) : text.length; prompt = novelContPrompt(at, text); }
+  else if (kind === 'rewrite') {
+    const s = ta ? ta.selectionStart : 0, e = ta ? ta.selectionEnd : 0;
+    [at, end] = e > s ? [s, e] : [0, text.length];
+    const part = text.slice(at, end);
+    if (!part.trim()) { showProblem(t('nv.prob'), { why: t('nv.rewrite.empty') }); return; }
+    prompt = novelRewritePrompt(part);
+  } else prompt = novelWritePrompt();
+  const answer = await claudeOrPaste(prompt, { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' });
+  if (answer == null) return;
+  const clean = novelClean(answer, kind === 'rewrite');
   if (!clean) { showProblem(t('nv.prob'), { why: t('nv.empty') }); return; }
-  novelProp = { si, kind, text: clean, at: kind === 'cont' ? at : (doc.scenes[si].prose || '').length };
+  novelProp = { kind, text: clean, at, end };
   render();
-  $(`#novel-body .nv-card[data-scene="${si}"] .nv-prop`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('#novel-body .nv-prop')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function novelPropBox() {
   const p = novelProp;
-  return el('div', { class: 'nv-prop' }, el('div', { class: 'nv-prop-h' }, t(p.kind === 'cont' ? 'nv.prop.cont' : 'nv.prop.write')),
+  return el('div', { class: 'nv-prop' }, el('div', { class: 'nv-prop-h' }, t('nv.prop.' + p.kind)),
     ...p.text.split('\n').map(x => el('p', {}, x)),
-    el('div', { class: 'syn-actions' }, btn(t('nv.prop.put'), t('tip.nv.prop.put'), () => novelPut(), 'primary'), btn(t('nv.prop.drop'), t('tip.nv.prop.drop'), () => { novelProp = null; render(); }, '')));
+    el('div', { class: 'syn-actions' }, btn(t(p.kind === 'rewrite' ? 'nv.prop.swap' : 'nv.prop.put'), t(p.kind === 'rewrite' ? 'tip.nv.prop.swap' : 'tip.nv.prop.put'), () => novelPut(), 'primary'), btn(t('nv.prop.drop'), t('tip.nv.prop.drop'), () => { novelProp = null; render(); }, '')));
 }
-// 제안 넣기: 이어 쓰기는 커서 자리에, 장면 쓰기는 끝에 (사용자가 쓴 글은 지우지 않는다)
+// 제안 넣기: 이어 쓰기는 커서 자리에, 이 화 쓰기는 끝에, 풀어 쓰기는 고른 글 자리를 바꿈
 function novelPut() {
   const p = novelProp; if (!p) return;
-  const s = doc.scenes[p.si]; if (!s) { novelProp = null; render(); return; }
-  const cur = s.prose || '', at = Math.min(p.at, cur.length), head = cur.slice(0, at), tail = cur.slice(at);
-  s.prose = [head.replace(/\s+$/, ''), p.text, tail.replace(/^\s+/, '')].filter(Boolean).join('\n');
+  const cur = novelBody(), at = Math.min(p.at, cur.length), end = Math.min(Math.max(p.end, at), cur.length);
+  doc.scenes = parseNovelBody([cur.slice(0, at).replace(/\s+$/, ''), p.text, cur.slice(end).replace(/^\s+/, '')].filter(Boolean).join('\n'));
   novelProp = null; render(); touch(); toast(t('nv.put'));
 }
 
-/* ---- AI 없이 뼈대 옮기기 (크레딧 없음): 소설 ↔ 웹툰 콘티. 결과는 새 작품 폴더 ---- */
+/* ---- 다른 매체로 다시 만들기 (파일 메뉴, 크레딧 없음): 새 작품 폴더에 뼈대, 원작은 그대로 ---- */
 // 문단 전체가 따옴표 대사인가 ("…", “…”, 「…」, 『…』). 안쪽에 닫는 따옴표가 또 있으면 섞인 문단이라 장면 글로 둔다
 function quoteOnly(p) { const m = /^(["“「『])(.+)(["”」』])$/.exec(p); return m && !/["”」』]/.test(m[2]) ? m[2] : null; }
 function charNames() { return setting.characters.flatMap(c => [c.name, ...String(c.aka || '').split(/[,，]/)]).map(x => String(x || '').trim()).filter(Boolean); }
@@ -9094,116 +9651,237 @@ function proseToCuts(prose, names) {
   }
   return cuts.length ? cuts : [newCut()];
 }
-// 웹툰 콘티 → 소설 문단: 장면 글은 문단으로, 대사는 따옴표로, 나레이션·효과음은 그대로 (연출 의도는 빼는 연출 메모)
+// 웹툰 콘티 → 소설 문단: 장면 글은 문단으로, 대사는 따옴표로, 나레이션·효과음은 그대로. 연출 의도는 지우지 않고 장면 메모로 (AI 풀어 쓰기의 재료)
 function cutsToProse(cuts) {
-  const out = [];
+  const out = [], memo = [];
   for (const c of cuts) {
     out.push(...String(c.scene || '').split('\n').map(x => x.trim()).filter(Boolean));
     for (const l of String(c.dialogue || '').split('\n').map(x => x.trim()).filter(Boolean)) {
       const m = /^([^:：]{1,30}?)(?:\(([^)]*)\))?\s*[:：]\s*(.+)$/.exec(l);
       if (!m) { out.push(l); continue; }
-      const who = m[1].trim();
-      out.push(/^(나레이션|내레이션|narration|효과음|sfx|sound)$/i.test(who) ? m[3].trim() : `"${m[3].trim().replace(/^["“]|["”]$/g, '')}"`);
+      out.push(/^(나레이션|내레이션|narration|효과음|sfx|sound)$/i.test(m[1].trim()) ? m[3].trim() : `"${m[3].trim().replace(/^["“]|["”]$/g, '')}"`);
     }
+    if (oneLine(c.intent)) memo.push(oneLine(c.intent));
   }
-  return out.join('\n');
+  return { prose: out.join('\n'), memo: memo.join('\n') };
 }
 function novelToContiScenes(scenes) { const names = charNames(); return scenes.map(s => ({ heading: s.heading || '', cuts: proseToCuts(s.prose, names) })); }
-function contiToNovelScenes(scenes) { return scenes.map(s => ({ ...newNovelScene(s.heading || ''), prose: cutsToProse(s.cuts) })); }
-// 작품 그림(그림체·캐릭터 시트)은 새 폴더에 다시 쓰도록 저장 안 된 그림으로 바꾼다
-async function unsaveImg(im) { if (!im?.saved) return im; try { const b = await imgBlob(im); return b ? imgFromBlob(b) : im; } catch { return im; } }
-async function convertWork(toNovel) {
+function contiToNovelScenes(scenes) { return scenes.map(s => { const { prose, memo } = cutsToProse(s.cuts); const n = { ...newNovelScene(s.heading || ''), prose }; if (memo) n.memo = memo; return n; }); }
+// 영상 샷 길이 어림 (애니매틱과 같은 규칙: 글자당 0.13초 + 줄마다 0.4초, 효과음 0.8초, 최소 2.5초)
+function shotSeconds(c) {
+  let s = 0;
+  for (const l of String(c.dialogue || '').split('\n').filter(x => x.trim())) { const m = /^([^:：]{1,30}?)\s*[:：]\s*(.+)$/.exec(l); s += /^(효과음|sfx|sound)/i.test(m?.[1] || '') ? 0.8 : (m ? m[2] : l).length * 0.13 + 0.4; }
+  return Math.max(2.5, Math.round(s * 2) / 2);
+}
+const VIDEO_MEDIA = ['anime', 'live', 'short'];
+const REMAKE_TO = ['novel', 'webtoon', 'comic', 'anime', 'live', 'short'];
+let remakeTo = '', remakeAll = false;
+function openRemake(pre) {
   closeMenus?.();
-  if (toNovel === novelMode()) return;
-  if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
-  if (!(await ask(t(toNovel ? 'nv.confirm.toNovel' : 'nv.confirm.toConti')))) return;
-  const src = doc.title || (fileName || '').replace(FILE_RE, '');
-  const scenes = toNovel ? contiToNovelScenes(doc.scenes) : novelToContiScenes(doc.scenes);
-  const ns = { ...setting, medium: toNovel ? 'novel' : 'webtoon', source: src, styleRefs: [], characters: [] };
-  for (const r of setting.styleRefs) ns.styleRefs.push({ ...r, img: await unsaveImg(r.img) });
-  for (const ch of setting.characters) {
-    const c = { ...ch, sheets: [], refs: [], forms: [] };
-    for (const r of ch.sheets || []) c.sheets.push({ ...r, img: await unsaveImg(r.img) });
-    for (const r of ch.refs || []) c.refs.push({ ...r, img: await unsaveImg(r.img) });
-    for (const f of ch.forms || []) { const g = { ...f, sheets: [], refs: [] }; for (const r of f.sheets || []) g.sheets.push({ ...r, img: await unsaveImg(r.img) }); for (const r of f.refs || []) g.refs.push({ ...r, img: await unsaveImg(r.img) }); c.forms.push(g); }
-    ns.characters.push(c);
+  const curM = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
+  remakeTo = pre && pre !== curM ? pre : (curM === 'novel' ? 'webtoon' : 'novel');
+  const multi = canFolder() && !!dir && folderFiles.length > 1;
+  remakeAll = remakeAll && multi;
+  const dlg = $('#remake-dlg');
+  const draw = () => {
+    const name = el('input', { id: 'remake-name', class: 'txt', 'data-tip': t('tip.rm.name') });
+    name.value = `${doc.title || W().untitled} (${L(MEDIA[remakeTo].name)})`;
+    $('#remake-body').replaceChildren(el('h3', { id: 'remake-h' }, t('rm.h')), el('p', { class: 'syn-sub' }, t('rm.desc')),
+      el('div', { class: 'syn-label' }, t('rm.to')),
+      el('div', { class: 'chips' }, ...REMAKE_TO.map(k => { const b = btn(L(MEDIA[k].name), `${L(MEDIA[k].name)}\n${L(MEDIA[k].tip)}`, () => { remakeTo = k; draw(); }, 'chip' + (k === remakeTo ? ' on' : '')); if (k === curM) b.disabled = true; return b; })),
+      el('div', { class: 'syn-label' }, t('rm.scope')),
+      el('div', { class: 'chips' }, btn(t('rm.ep'), t('tip.rm.ep'), () => { remakeAll = false; draw(); }, 'chip' + (remakeAll ? '' : ' on')),
+        (() => { const b = btn(t('rm.all', { n: folderFiles.length }), t(multi ? 'tip.rm.all' : 'tip.rm.allOff'), () => { remakeAll = true; draw(); }, 'chip' + (remakeAll ? ' on' : '')); b.disabled = !multi; return b; })()),
+      el('p', { class: 'rm-how' }, t('rm.how.' + (remakeTo === 'novel' ? 'novel' : curM === 'novel' ? 'fromNovel' : VIDEO_MEDIA.includes(remakeTo) ? 'video' : 'same'))),
+      el('label', { class: 'syn-label' }, t('rm.name'), name),
+      el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n); }, 'primary'),
+        btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
+  };
+  draw(); hideTip?.();
+  if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+}
+// 한 화 바꾸기 (그림은 새 폴더에 다시 쓰도록 '저장 안 된 그림'으로)
+async function remakeImg(im) {
+  if (!im) return im;
+  try { const b = await imgBlob(im); if (b) return imgFromBlob(b); } catch { }
+  try { if (dir && im.path && !/^[a-z]+:/i.test(im.path)) return imgFromBlob(await getFile(dir, im.path)); } catch { }
+  return im;
+}
+async function remakeEp(d, to, from) {
+  const out = { ...d, scenes: [] };
+  if (to === 'novel') out.scenes = contiToNovelScenes(d.scenes);
+  else if (from === 'novel') out.scenes = novelToContiScenes(d.scenes);
+  else {
+    for (const s of d.scenes) {
+      const cuts = [];
+      for (const c of s.cuts) {
+        const n = { ...c, extra: [...(c.extra || [])], sketch: await remakeImg(c.sketch), refs: [], results: [] };
+        for (const r of c.refs) n.refs.push(r.kind === 'image' ? { ...r, img: await remakeImg(r.img) } : { ...r });
+        for (const r of c.results) n.results.push({ ...r, img: await remakeImg(r.img) });
+        delete n.promptSrc; cuts.push(n);
+      }
+      out.scenes.push({ ...s, cuts });
+    }
   }
-  ns.balloons = []; // 말풍선 붓은 웹툰 뷰어용이라 옮기지 않는다
-  if (!toNovel) delete ns.prose;
-  setting = ns;
-  doc = { ...newDoc(), title: doc.title, author: doc.author, episode: doc.episode, scenes };
-  dir = null; fileName = ''; settingFile = ''; outlineFile = ''; otherFiles = new Map(); folderFiles = []; base = { disk: {}, mem: {}, files: {} };
-  novelSel = 0; novelProp = null; dirty = true;
-  render(); showTab('conti');
-  toast(t(toNovel ? 'nv.made.novel' : 'nv.made.conti', { n: doc.scenes.length }));
-  await save(true);
+  // 영상 매체: 컷 = 샷. 연출 의도에 길이가 없으면 대사 읽는 시간으로 어림해 한 줄
+  if (VIDEO_MEDIA.includes(to)) { const w = NW(); for (const s of out.scenes) for (const n of s.cuts) if (cutHasContent(n) && !/(길이|length)\s*[:：]/i.test(n.intent || '')) n.intent = [n.intent, `${w.len}: ${shotSeconds(n)}${w.sec}`].filter(x => String(x || '').trim()).join('\n'); }
+  return out;
+}
+async function remakeWork(to, all, folderName) {
+  const from = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
+  if (to === from) return;
+  if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
+  const srcDir = dir, curName = fileName || suggestName();
+  try {
+    // 1. 바꿀 화들 (지금 화 먼저, 그다음 폴더의 다른 화)
+    const eps = [{ name: curName, d: doc }];
+    if (all && srcDir) for (const n of folderFiles) if (n !== curName) { try { eps.push({ name: n, d: parseNdc(await (await getFile(srcDir, n)).text()) }); } catch { } }
+    const conv = [];
+    const epFrom = d => d === doc ? from : d.scenes.some(s => s.cuts.some(cutHasContent)) ? 'cut' : d.scenes.some(s => (s.prose || '').trim()) ? 'novel' : from;
+    for (const e of eps) { const f = epFrom(e.d); conv.push({ name: e.name, d: f === 'novel' && to === 'novel' ? e.d : await remakeEp(e.d, to, f) }); }
+    // 2. 작품설정: 시놉시스·세계관·캐릭터·장르는 이어받고, 매체·원작(source)만 바꿈
+    const ns = { ...setting, medium: to, source: doc.title || curName.replace(FILE_RE, ''), styleRefs: [], characters: [], balloons: [] };
+    for (const r of setting.styleRefs) ns.styleRefs.push({ ...r, img: await remakeImg(r.img) });
+    for (const ch of setting.characters) {
+      const c = { ...ch, sheets: [], refs: [], forms: [] };
+      for (const r of ch.sheets || []) c.sheets.push({ ...r, img: await remakeImg(r.img) });
+      for (const r of ch.refs || []) c.refs.push({ ...r, img: await remakeImg(r.img) });
+      for (const f of ch.forms || []) { const g = { ...f, sheets: [], refs: [] }; for (const r of f.sheets || []) g.sheets.push({ ...r, img: await remakeImg(r.img) }); for (const r of f.refs || []) g.refs.push({ ...r, img: await remakeImg(r.img) }); c.forms.push(g); }
+      ns.characters.push(c);
+    }
+    if (to === 'webtoon' || to === 'comic') for (const b of setting.balloons || []) ns.balloons.push({ ...b, img: await remakeImg(b.img) });
+    if (to !== 'novel') delete ns.prose;
+    // 3. 마스터: 화 순서·요약·끝 훅·줄거리·복선은 그대로, 소설이면 컷 연출 줄(연출·컷 수·훅 방식·연출 메모)은 뺌
+    let master = outlineText;
+    if (to === 'novel' && master.trim()) { try { const m = NadoMaster.parse(master); m.parts.forEach(p => p.eps.forEach(e => { e.devices = []; e.cuts = 0; e.hookStyle = ''; e.memo = ''; })); master = stripFrontMatter(NadoMaster.serialize(m, { lang: prefs.lang })); } catch { } }
+    const title = doc.title, author = doc.author;
+    // 4. 새 폴더에 쓰기 (폴더를 못 쓰는 곳은 지금 화만 새 작품으로 열고 저장 창)
+    if (!canFolder()) {
+      setting = ns; outlineText = master; doc = conv[0].d; dir = null; fileName = ''; settingFile = ''; outlineFile = ''; otherFiles = new Map(); folderFiles = []; base = { disk: {}, mem: {}, files: {} };
+      novelProp = null; dirty = true; render(); showTab('conti');
+      toast(t('rm.made', { n: 1, name: folderName })); await save(true); return;
+    }
+    toast(t('rm.pick'));
+    const parent = await pickDir();
+    const nd = await parent.getDirectoryHandle(String(folderName || `${title} (${L(MEDIA[to].name)})`).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'nado', { create: true });
+    let used = false; for await (const _ of nd.entries()) { used = true; break; }
+    if (used && !(await ask(t('rm.notEmpty', { name: nd.name })))) return;
+    dir = nd; setting = ns; settingFile = ''; outlineText = master; outlineFile = ''; otherFiles = new Map(); folderFiles = conv.map(c => c.name); base = { disk: {}, mem: {}, files: {} };
+    for (const c of conv) { doc = { ...c.d, title, author }; fileName = c.name; await writePendingImgs(); await writeText(c.name, serialize()); }
+    await writeText(settingName(), serializeSetting()); settingFile = settingName();
+    if (outlineText.trim()) await saveMaster();
+    dirty = false; novelProp = null;
+    await openDirHandle(nd, curName);
+    toast(t('rm.made', { n: conv.length, name: nd.name }));
+  } catch (e) {
+    if (e?.name === 'AbortError') return;
+    console.error(e); showProblem(t('rm.fail'), { why: String(e?.message || e) });
+  }
+}
+// 시놉시스 창의 매체 버튼: 이미 만든 웹툰 컷이 있는데 [소설]을 누르면(또는 소설 글이 있는데 다른 매체를 누르면) 매체를 바꾸지 않고 다시 만들기로 안내
+function mediumBlocked(k) {
+  const cuts = doc.scenes.some(s => s.cuts.some(cutHasContent)), prose = doc.scenes.some(s => (s.prose || '').trim());
+  const why = k === 'novel' && cuts ? 'rm.block.toNovel' : k !== 'novel' && prose && (isNovel() || novelMode()) ? 'rm.block.fromNovel' : '';
+  if (!why) return false;
+  showProblem(t('rm.block.h'), { why: t(why, { m: L(MEDIA[k]?.name) }), acts: [{ label: t('btn.remake'), tip: t('tip.remake'), fn: () => openRemake(k) }] });
+  return true;
 }
 $('#nv-write').onclick = e => novelAi('write', e.currentTarget);
 $('#nv-cont').onclick = e => novelAi('cont', e.currentTarget);
-$('#nv-addscene').onclick = () => { closeMenus?.(); showTab('conti'); novelAddScene(novelSel + 1); };
-$('#f-toconti').onclick = () => convertWork(false);
-$('#f-tonovel').onclick = () => convertWork(true);
+$('#nv-rewrite').onclick = e => novelAi('rewrite', e.currentTarget);
+$('#nv-addscene').onclick = () => { closeMenus?.(); novelAddScene(); };
+$('#f-remake').onclick = () => openRemake();
 
 // 소설 화면 문구 (철칙 2: 한국어 원문 → 영어 번역). I18N 바로 뒤에서 합친다. '@n' = 소설일 때만 바뀌는 문구 (mediumGroup)
 function novelI18n() {
   return {
     ko: {
-      'tab.conti@n': '본문', 'tip.tab.conti@n': '본문 (Alt+1)\n장면 카드마다 소설 본문을 써요. 오른쪽에서 웹소설처럼 읽어 볼 수 있어요.',
-      'scene.no@n': '장면 {n}', 'tip.tb.addscene@n': '장면 추가\n맨 아래에 새 장면 카드를 하나 만들어요. 장면 = 같은 장소·때의 이야기 묶음.',
-      'nv.add': '+ 장면 추가', 'tip.nv.add': '장면 추가\n이 화 끝에 새 장면 카드를 넣어요. 장면마다 장소·때를 적고 본문을 써요.',
-      'ph.nv.heading': '장소 · 때 (예: 원룸 · 새벽 2시)', 'tip.nv.heading': '장면 제목\n이 장면의 장소와 때예요. 파일에는 "## 장면 1 · 원룸 · 새벽 2시"로 저장돼요.',
-      'ph.nv.text': '여기에 본문을 써요. 한 줄이 한 문단이에요.', 'tip.nv.text': '본문\n소설 글을 써요. Enter로 문단을 나눠요(빈 줄은 저장할 때 빠져요). 대사는 "…" 따옴표 안에 써요.',
-      'nv.memo': '메모', 'ph.nv.memo': '나만 보는 메모 (자료, 다음에 쓸 것 …)', 'tip.nv.memo': '작가 메모\n나만 보는 메모예요. 파일에 "### 메모"로 남고, AI가 이 장면을 쓸 때 참고만 해요.',
-      'nv.cnt': '{n}자', 'tip.nv.up': '위로\n이 장면을 한 칸 위로 옮겨요.', 'tip.nv.down': '아래로\n이 장면을 한 칸 아래로 옮겨요.', 'tip.nv.del': '장면 지우기\n이 장면 카드를 지워요. 쓴 글이 있으면 먼저 물어요.',
+      'tab.conti@n': '소설', 'tip.tab.conti@n': '소설 (Alt+1)\n왼쪽에서 화를 고르고, 그 화의 글을 통으로 써요. 구조(화 순서·줄거리)는 연출 설정 탭의 마스터에 있어요.',
+      'scene.no@n': '장면 {n}', 'tip.tb.addscene@n': '장면 나누기\n커서 자리(없으면 끝)에 "## 장면" 줄을 넣어 장면을 나눠요. 안 나눠도 돼요.',
+      'nv.eps': '화 목록', 'tip.nv.epCur': '지금 쓰는 화예요.', 'tip.nv.epOpen': '누르면 이 화의 글을 열어요.', 'tip.nv.epNew': '아직 글이 없는 화예요. 누르면 빈 글로 시작해요.',
+      'nv.epPlan': '화 순서·줄거리 고치기', 'tip.nv.epPlan': '화 순서·줄거리 고치기\n연출 설정 탭에서 마스터(화 순서·요약·끝 훅·줄거리)를 고쳐요.',
+      'tip.nv.plan': '이 화의 계획\n마스터에 적은 요약·끝 훅·줄거리예요. AI가 이 화를 쓸 때 따라요. 고치기는 연출 설정 탭에서.', 'nv.plan.hook': '끝 훅',
+      'ph.nv.text': '여기에 이 화의 글을 통으로 써요. 한 줄이 한 문단이에요.', 'tip.nv.text': '이 화의 글\n저장되는 파일 내용 그대로예요. Enter로 문단을 나눠요(빈 줄은 저장할 때 빠져요). 대사는 "…" 안에. 장면을 나누고 싶으면 "## 장면" 줄, 나만 볼 메모는 "### 메모" 줄 아래에.',
       'nv.total': '이 화: 공백 포함 {all}자 · 공백 제외 {bare}자 · 원고지 약 {sheets}매', 'nv.goal': '목표 {goal}자의 {p}%',
-      'nv.confirm.del': '장면 {n}을 지울까요? 쓴 글도 함께 지워져요.', 'nv.prev.empty': '(아직 본문이 없어요)',
-      'set.sec.prose': '문체', 'tip.sec.prose': '문체\n소설의 시점·시제·말투·한 회 분량이에요. 매체가 소설일 때만 보여요. AI가 장면을 쓸 때 따라요.',
-      'set.prose': '문체', 'set.prose.desc': '소설의 시점·시제·말투·한 회 분량이에요. AI가 장면을 쓰거나 이어 쓸 때 이 문체를 따라요.',
-      'ph.prose.pov': '예: 1인칭 (민수)', 'ph.prose.tense': '예: 과거형', 'ph.prose.tone': '예: 짧은 문장, 담담하게', 'ph.prose.length': '예: 5000자',
-      'tip.prose.pov': '시점\n누구의 눈으로 이야기하나요? 예: 1인칭 (민수), 3인칭 전지적', 'tip.prose.tense': '시제\n예: 과거형, 현재형',
-      'tip.prose.tone': '말투\n문장의 느낌이에요. 예: 짧은 문장, 담담하게, 사투리 없음', 'tip.prose.length': '한 회 분량\n한 화의 목표 글자 수예요. 본문 아래에 몇 %를 썼는지 보여 줘요. 예: 5000자',
-      'nv.prob': '소설 AI', 'nv.notNovel': '소설 화면에서만 쓸 수 있어요. 시놉시스 창에서 매체를 "소설"로 고르세요.', 'nv.empty': 'AI가 본문을 돌려주지 않았어요. 다시 해 보세요.',
-      'nv.prop.write': 'AI가 쓴 장면 (제안)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)', 'nv.prop.put': '넣기', 'nv.prop.drop': '버리기',
-      'tip.nv.prop.put': '넣기\n이 제안을 본문에 넣어요. 장면 쓰기는 장면 끝에, 이어 쓰기는 커서가 있던 자리에 들어가요.', 'tip.nv.prop.drop': '버리기\n이 제안을 넣지 않고 닫아요.', 'nv.put': 'AI 제안을 본문에 넣었어요',
+      'nv.epNewMade': '{ep}를 빈 글로 시작했어요. 저장하면 화 파일이 생겨요.', 'nv.prev.empty': '(아직 글이 없어요)',
+      'set.sec.prose': '문체', 'tip.sec.prose': '문체\n소설의 시점·시제·서술 어미·문장·어조·느낌을 골라요. 매체가 소설일 때만 보여요. AI가 글을 쓸 때 따라요.',
+      'set.prose': '문체', 'set.prose.desc': '고른 것만 작품설정에 한 줄씩 저장돼요. 다시 누르면 풀려요. 서로 맞지 않는 조합은 아래에 알려 드려요.',
+      'nv.upTo': ' ({n}개까지)', 'tip.prose.custom': '직접 쓴 값\n목록에 없는 말이라 그대로 두었어요. 칩을 누르면 바뀌어요.',
+      'tip.prose.pov': '시점\n누구의 눈으로 이야기하나요?', 'tip.prose.tense': '시제\n이야기를 과거로 쓰나요, 지금으로 쓰나요?', 'tip.prose.ending': '서술 어미\n서술 문장의 끝맺음이에요. 독자와의 거리가 달라져요.',
+      'tip.prose.rhythm': '문장\n문장의 길이(호흡)예요.', 'tip.prose.force': '어조\n말투의 세기예요.', 'tip.prose.ornament': '꾸밈\n비유·꾸밈말의 양이에요.',
+      'tip.prose.mode': '서술\n이야기를 어떻게 끌고 가나요?', 'tip.prose.thought': '속마음\n인물의 생각을 어떻게 보여 주나요?', 'tip.prose.para': '문단\n문단의 길이예요. 웹소설은 짧게.', 'tip.prose.feel': '느낌\n글 전체의 정서예요. 2개까지 골라요.',
+      'tip.prose.tone': '말투 메모\n그 밖에 지킬 말투를 직접 써요. 예: 사투리 없음, 존댓말 대사', 'tip.prose.length': '한 회 분량\n한 화의 목표 글자 수예요. 글 아래에 몇 %를 썼는지 보여 줘요. 예: 5000자',
+      'ph.prose.tone': '예: 사투리 없음, 주인공은 존댓말', 'ph.prose.length': '예: 5000자',
+      'prose.bad.objThought': '3인칭 관찰자는 속마음을 쓰지 않아요. 속마음은 "서술로 전함"도 피하는 게 맞아요.', 'prose.bad.obsFree': '1인칭 관찰자는 남의 속마음을 서술에 녹일 수 없어요 (짐작만).',
+      'prose.bad.shortLong': '짧은 문단과 만연체는 호흡이 어긋나요.', 'prose.bad.politeStrong': '-했습니다·-했어요 어미는 부드러워서 강건체와 부딪혀요.', 'prose.bad.feel': '고른 느낌 둘이 서로 반대예요.',
+      'nv.prob': '소설 AI', 'nv.notNovel': '소설 화면에서만 쓸 수 있어요. 시놉시스 창에서 매체를 "소설"로 고르세요.', 'nv.empty': 'AI가 글을 돌려주지 않았어요. 다시 해 보세요.', 'nv.rewrite.empty': '풀어 쓸 글이 없어요. 글을 쓰거나 고른 뒤 다시 해 보세요.',
+      'nv.prop.write': 'AI가 쓴 이 화 (제안)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)', 'nv.prop.rewrite': 'AI가 풀어 쓴 글 (제안, 고른 글을 바꿈)',
+      'nv.prop.put': '넣기', 'nv.prop.swap': '바꾸기', 'nv.prop.drop': '버리기',
+      'tip.nv.prop.put': '넣기\n이 제안을 글에 넣어요. 이 화 쓰기는 끝에, 이어 쓰기는 커서가 있던 자리에 들어가요.', 'tip.nv.prop.swap': '바꾸기\n고른 글(안 골랐으면 이 화 전체)을 이 제안으로 바꿔요.', 'tip.nv.prop.drop': '버리기\n이 제안을 쓰지 않고 닫아요.', 'nv.put': 'AI 제안을 글에 넣었어요',
       'nv.someone': '누군가',
-      'nv.m.write': 'AI 장면 쓰기', 'tip.nv.write': 'AI 장면 쓰기\n고른 장면의 본문을 AI가 써요. 마스터의 이 화 줄거리, 앞 장면 끝부분, 문체·인물·장르를 함께 보내요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
-      'nv.m.cont': 'AI 이어 쓰기', 'tip.nv.cont': 'AI 이어 쓰기\n본문의 커서 자리(없으면 장면 끝)부터 이어지는 문단 3~6개를 AI가 써요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
-      'nv.m.add': '장면 추가', 'tip.nv.m.add': '장면 추가\n고른 장면 바로 뒤에 새 장면 카드를 넣어요.',
-      'btn.toConti': '웹툰 콘티 뼈대로 옮기기…', 'tip.toConti': '웹툰 콘티 뼈대로 옮기기\n이 소설 화를 웹툰 콘티의 뼈대로 옮겨 새 작품을 만들어요. 문단은 컷의 장면 칸, 따옴표 대사는 대사 칸이 돼요. AI를 쓰지 않아 크레딧이 들지 않아요. 지금 작품은 그대로 두고 새 폴더에 저장해요.',
-      'btn.toNovel': '소설 뼈대로 옮기기…', 'tip.toNovel': '소설 뼈대로 옮기기\n이 웹툰 콘티 화를 소설의 뼈대로 옮겨 새 작품을 만들어요. 장면 글은 문단, 대사는 따옴표 문단이 돼요(연출 의도·그림은 빠져요). AI를 쓰지 않아 크레딧이 들지 않아요. 지금 작품은 그대로 두고 새 폴더에 저장해요.',
-      'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 옮길까요?',
-      'nv.confirm.toNovel': '이 화를 소설 뼈대로 옮겨 새 작품을 만들까요?\n장면 글은 문단으로, 대사는 따옴표로 옮겨요(연출 의도·그림은 빠져요). 지금 작품은 그대로 두고 새 폴더에 저장해요.',
-      'nv.confirm.toConti': '이 화를 웹툰 콘티 뼈대로 옮겨 새 작품을 만들까요?\n문단은 컷의 장면 칸으로, 따옴표 대사는 대사 칸으로 옮겨요. 지금 작품은 그대로 두고 새 폴더에 저장해요.',
-      'nv.made.novel': '소설 뼈대를 만들었어요 (장면 {n}개). 새 작품 폴더에 저장하세요.', 'nv.made.conti': '웹툰 콘티 뼈대를 만들었어요 (씬 {n}개). 새 작품 폴더에 저장하세요.',
+      'nv.m.write': 'AI 이 화 쓰기', 'tip.nv.write': 'AI 이 화 쓰기\n마스터의 이 화 줄거리·끝 훅과 문체·인물·장르로 AI가 이 화를 써요(이미 쓴 글이 있으면 이어서). 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
+      'nv.m.cont': 'AI 이어 쓰기', 'tip.nv.cont': 'AI 이어 쓰기\n커서 자리(없으면 끝)부터 이어지는 문단 3~6개를 AI가 써요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
+      'nv.m.rewrite': 'AI 소설로 풀어 쓰기', 'tip.nv.rewrite': 'AI 소설로 풀어 쓰기\n고른 글(안 골랐으면 이 화 전체)을 문체에 맞는 소설 글로 풀어 써요. 웹툰에서 옮긴 뼈대를 살릴 때 좋아요. 메모(연출 의도)는 묘사로 녹여요. 크레딧이 들어요.',
+      'nv.m.add': '장면 나누기', 'tip.nv.m.add': '장면 나누기\n커서 자리에 "## 장면" 줄을 넣어 장면을 나눠요.',
+      'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 다시 만들까요?',
+      'btn.remake': '다른 매체로 다시 만들기…', 'tip.remake': '다른 매체로 다시 만들기\n이 작품을 소설·웹툰·출판 만화·애니메이션·실사·숏폼의 뼈대로 옮겨 새 작품 폴더에 만들어요. 원작은 그대로 두고 원작 이름으로 이어 둬요. AI를 쓰지 않아 크레딧이 들지 않아요.',
+      'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고, 고른 매체의 새 작품 폴더에 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
+      'rm.to': '무엇으로', 'rm.scope': '어디까지', 'rm.ep': '이 화만', 'tip.rm.ep': '이 화만\n지금 연 화 하나만 다시 만들어요.',
+      'rm.all': '모든 화 ({n}개)', 'tip.rm.all': '모든 화\n작품 폴더의 화를 모두 한 번에 다시 만들어요.', 'tip.rm.allOff': '모든 화\n작품 폴더로 연 작품에서만 돼요 (zip·한 파일로 열었으면 이 화만).',
+      'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 풀어 쓰기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
+      'rm.how.fromNovel': '문단은 컷의 장면 칸, 문단 전체가 따옴표인 대사는 대사 칸(말한 사람은 앞 문단의 인물)이 돼요.',
+      'rm.how.video': '컷이 그대로 샷이 되고, 채택한 그림은 첫 장면으로 함께 옮겨요. 연출 의도에 "길이: N초"(대사 읽는 시간으로 어림)를 붙여요. 그다음 [AI 모든 컷 영상]과 영상편집기로 이어 가요.',
+      'rm.how.same': '컷과 그림을 그대로 옮기고 매체만 바꿔요. 칸 이름과 AI 요청이 그 매체에 맞게 바뀌어요.',
+      'rm.name': '새 작품 폴더 이름', 'tip.rm.name': '새 작품 폴더 이름\n다음에 고르는 곳 안에 이 이름으로 폴더를 만들어요.',
+      'rm.go': '뼈대 만들기', 'tip.rm.go': '뼈대 만들기\n새 작품 폴더에 뼈대를 만들고 열어요. AI를 쓰지 않아 크레딧이 들지 않아요.',
+      'rm.pick': '새 작품 폴더를 만들 곳(상위 폴더)을 골라 주세요', 'rm.notEmpty': "'{name}' 폴더가 비어 있지 않아요. 같은 이름의 파일은 덮어써요. 계속할까요?",
+      'rm.made': "'{name}'에 {n}개 화의 뼈대를 만들었어요", 'rm.fail': '다시 만들지 못했어요',
+      'rm.block.h': '매체를 바로 바꿀 수 없어요', 'rm.block.toNovel': '이 작품에는 이미 웹툰 콘티 컷이 있어요. 매체만 소설로 바꾸면 새로 만드는 화만 소설이 되어 한 작품에 섞여요.\n원작은 그대로 두고 소설판을 새 작품 폴더에 만들어 보세요.',
+      'rm.block.fromNovel': '이 작품에는 소설 글이 있어요. 매체만 {m}(으)로 바꾸면 소설 화와 컷 화가 섞여요.\n원작은 그대로 두고 {m}판을 새 작품 폴더에 만들어 보세요.',
     },
     en: {
-      'tab.conti@n': 'Text', 'tip.tab.conti@n': 'Text (Alt+1)\nWrite the novel text in each scene card. Read it like a web novel on the right.',
-      'scene.no@n': 'Scene {n}', 'tip.tb.addscene@n': 'Add scene\nAdds a new scene card at the bottom. A scene = part of the story in the same place and time.',
-      'nv.add': '+ Add scene', 'tip.nv.add': 'Add scene\nAdds a new scene card at the end of this episode. Write the place and time, then the text.',
-      'ph.nv.heading': 'Place · time (e.g. Studio · 2 a.m.)', 'tip.nv.heading': 'Scene title\nThe place and time of this scene. Saved in the file as "## Scene 1 · Studio · 2 a.m.".',
-      'ph.nv.text': 'Write the text here. One line is one paragraph.', 'tip.nv.text': 'Text\nWrite the novel. Press Enter to start a paragraph (blank lines are dropped when saving). Put dialogue in "…" quotes.',
-      'nv.memo': 'Memo', 'ph.nv.memo': 'A memo only you see (research, what comes next …)', 'tip.nv.memo': 'Writer memo\nOnly you see it. Kept in the file as "### Memo"; the AI only uses it as a hint when writing this scene.',
-      'nv.cnt': '{n} chars', 'tip.nv.up': 'Up\nMoves this scene up one place.', 'tip.nv.down': 'Down\nMoves this scene down one place.', 'tip.nv.del': 'Delete scene\nDeletes this scene card. Asks first if it has text.',
+      'tab.conti@n': 'Novel', 'tip.tab.conti@n': 'Novel (Alt+1)\nPick an episode on the left and write its whole text. The structure (episode order, plot) lives in the master on the Directing tab.',
+      'scene.no@n': 'Scene {n}', 'tip.tb.addscene@n': 'Split scene\nInserts a "## Scene" line at the cursor (or the end) to split scenes. Optional.',
+      'nv.eps': 'Episodes', 'tip.nv.epCur': 'The episode you are writing.', 'tip.nv.epOpen': 'Opens this episode’s text.', 'tip.nv.epNew': 'No text yet. Click to start it empty.',
+      'nv.epPlan': 'Edit order & plot', 'tip.nv.epPlan': 'Edit order & plot\nEdit the master (episode order, summary, hook, plot) on the Directing tab.',
+      'tip.nv.plan': 'Plan for this episode\nThe summary, hook and plot from the master. The AI follows them when writing. Edit them on the Directing tab.', 'nv.plan.hook': 'Hook',
+      'ph.nv.text': 'Write the whole text of this episode here. One line is one paragraph.', 'tip.nv.text': 'Episode text\nExactly what is saved in the file. Press Enter for a new paragraph (blank lines are dropped on save). Put dialogue in "…". To split scenes add a "## Scene" line; a "### Memo" line starts a memo only you see.',
       'nv.total': 'This episode: {all} chars with spaces · {bare} without · about {sheets} manuscript pages', 'nv.goal': '{p}% of the {goal}-char goal',
-      'nv.confirm.del': 'Delete scene {n}? Its text will be deleted too.', 'nv.prev.empty': '(No text yet)',
-      'set.sec.prose': 'Prose', 'tip.sec.prose': 'Prose\nPoint of view, tense, tone and episode length of the novel. Shown only when the medium is Novel. The AI follows it when writing scenes.',
-      'set.prose': 'Prose', 'set.prose.desc': 'Point of view, tense, tone and episode length of the novel. The AI follows this when it writes or continues a scene.',
-      'ph.prose.pov': 'e.g. First person (Minsu)', 'ph.prose.tense': 'e.g. Past tense', 'ph.prose.tone': 'e.g. Short sentences, calm', 'ph.prose.length': 'e.g. 5000 chars',
-      'tip.prose.pov': 'Point of view\nWhose eyes tell the story? e.g. First person (Minsu), third person omniscient', 'tip.prose.tense': 'Tense\ne.g. Past tense, present tense',
-      'tip.prose.tone': 'Tone\nHow the sentences feel. e.g. Short sentences, calm, no dialect', 'tip.prose.length': 'Episode length\nTarget characters per episode. Shows below the text how much you have written. e.g. 5000',
-      'nv.prob': 'Novel AI', 'nv.notNovel': 'Only works on the novel screen. Choose "Novel" as the medium in the synopsis window.', 'nv.empty': 'The AI returned no text. Try again.',
-      'nv.prop.write': 'Scene written by AI (suggestion)', 'nv.prop.cont': 'Text continued by AI (suggestion)', 'nv.prop.put': 'Insert', 'nv.prop.drop': 'Discard',
-      'tip.nv.prop.put': 'Insert\nPuts this suggestion into the text: a written scene goes at the end, a continuation goes where the cursor was.', 'tip.nv.prop.drop': 'Discard\nCloses this suggestion without inserting it.', 'nv.put': 'Inserted the AI suggestion',
+      'nv.epNewMade': 'Started {ep} empty. Saving creates its file.', 'nv.prev.empty': '(No text yet)',
+      'set.sec.prose': 'Prose', 'tip.sec.prose': 'Prose\nChoose point of view, tense, register, sentences, force and feel of the novel. Shown only when the medium is Novel. The AI follows it.',
+      'set.prose': 'Prose', 'set.prose.desc': 'Only what you pick is saved, one line each. Click again to unpick. Combinations that clash are noted below.',
+      'nv.upTo': ' (up to {n})', 'tip.prose.custom': 'Custom value\nNot in the list, so it was kept as written. Click a chip to replace it.',
+      'tip.prose.pov': 'Point of view\nWhose eyes tell the story?', 'tip.prose.tense': 'Tense\nIs the story told in the past or the present?', 'tip.prose.ending': 'Register\nHow narration sentences end (Korean verb endings). It sets the distance to the reader.',
+      'tip.prose.rhythm': 'Sentences\nSentence length (breath).', 'tip.prose.force': 'Force\nHow strong the voice is.', 'tip.prose.ornament': 'Ornament\nHow much imagery and decoration.',
+      'tip.prose.mode': 'Mode\nHow the story moves forward.', 'tip.prose.thought': 'Thought\nHow characters’ thoughts are shown.', 'tip.prose.para': 'Paragraphs\nParagraph length. Short for web novels.', 'tip.prose.feel': 'Feel\nThe overall emotion. Pick up to 2.',
+      'tip.prose.tone': 'Tone memo\nAny other voice rules, written freely. e.g. no dialect, polite dialogue', 'tip.prose.length': 'Episode length\nTarget characters per episode. Shows below the text how much you have written. e.g. 5000',
+      'ph.prose.tone': 'e.g. no dialect, the lead speaks politely', 'ph.prose.length': 'e.g. 5000 chars',
+      'prose.bad.objThought': 'Third person objective does not show thoughts. Avoid "Narrated" thoughts too.', 'prose.bad.obsFree': 'A first-person observer cannot blend others’ thoughts into the narration (only guess).',
+      'prose.bad.shortLong': 'Short paragraphs and elaborate sentences pull against each other.', 'prose.bad.politeStrong': 'Polite registers are soft and clash with a vigorous force.', 'prose.bad.feel': 'Two of the chosen feels are opposites.',
+      'nv.prob': 'Novel AI', 'nv.notNovel': 'Only works on the novel screen. Choose "Novel" as the medium in the synopsis window.', 'nv.empty': 'The AI returned no text. Try again.', 'nv.rewrite.empty': 'There is no text to rewrite. Write or select some text, then try again.',
+      'nv.prop.write': 'This episode written by AI (suggestion)', 'nv.prop.cont': 'Text continued by AI (suggestion)', 'nv.prop.rewrite': 'Text rewritten by AI (suggestion, replaces the selection)',
+      'nv.prop.put': 'Insert', 'nv.prop.swap': 'Replace', 'nv.prop.drop': 'Discard',
+      'tip.nv.prop.put': 'Insert\nPuts this suggestion into the text: an episode draft goes at the end, a continuation where the cursor was.', 'tip.nv.prop.swap': 'Replace\nReplaces the selected text (or the whole episode) with this suggestion.', 'tip.nv.prop.drop': 'Discard\nCloses this suggestion without using it.', 'nv.put': 'Inserted the AI suggestion',
       'nv.someone': 'Someone',
-      'nv.m.write': 'AI write scene', 'tip.nv.write': "AI write scene\nThe AI writes the text of the chosen scene, using this episode's plot from the master, the end of the previous scene, and the prose, characters and genres. The result is shown as a suggestion; press [Insert] to use it. Uses credits.",
-      'nv.m.cont': 'AI continue', 'tip.nv.cont': 'AI continue\nThe AI writes 3–6 paragraphs that follow from the cursor (or the end of the scene). The result is shown as a suggestion; press [Insert] to use it. Uses credits.',
-      'nv.m.add': 'Add scene', 'tip.nv.m.add': 'Add scene\nAdds a new scene card right after the chosen scene.',
-      'btn.toConti': 'Turn into a webtoon conti skeleton…', 'tip.toConti': 'Turn into a webtoon conti skeleton\nMakes a new work by moving this novel episode into a webtoon conti skeleton. Paragraphs become scene cells, quoted lines become dialogue. No AI, so no credits. The current work stays as it is; the new one is saved in a new folder.',
-      'btn.toNovel': 'Turn into a novel skeleton…', 'tip.toNovel': 'Turn into a novel skeleton\nMakes a new work by moving this webtoon conti episode into a novel skeleton. Scene text becomes paragraphs, dialogue becomes quoted paragraphs (intent and images are left out). No AI, so no credits. The current work stays as it is; the new one is saved in a new folder.',
-      'nv.confirm.save': 'There are unsaved changes. Save first and then convert?',
-      'nv.confirm.toNovel': 'Make a new work by turning this episode into a novel skeleton?\nScene text becomes paragraphs and dialogue becomes quotes (intent and images are left out). The current work stays as it is; the new one is saved in a new folder.',
-      'nv.confirm.toConti': 'Make a new work by turning this episode into a webtoon conti skeleton?\nParagraphs become scene cells and quoted lines become dialogue. The current work stays as it is; the new one is saved in a new folder.',
-      'nv.made.novel': 'Made a novel skeleton ({n} scenes). Save it in a new work folder.', 'nv.made.conti': 'Made a webtoon conti skeleton ({n} scenes). Save it in a new work folder.',
+      'nv.m.write': 'AI write episode', 'tip.nv.write': "AI write episode\nThe AI writes this episode from the master's plot and hook, with the prose style, characters and genres (continuing if text exists). Shown as a suggestion; press [Insert] to use it. Uses credits.",
+      'nv.m.cont': 'AI continue', 'tip.nv.cont': 'AI continue\nThe AI writes 3–6 paragraphs that follow from the cursor (or the end). Shown as a suggestion; press [Insert] to use it. Uses credits.',
+      'nv.m.rewrite': 'AI rewrite as novel', 'tip.nv.rewrite': 'AI rewrite as novel\nRewrites the selected text (or the whole episode) as novel prose in your style. Good for skeletons moved from a webtoon. Memos (directing notes) become description. Uses credits.',
+      'nv.m.add': 'Split scene', 'tip.nv.m.add': 'Split scene\nInserts a "## Scene" line at the cursor to split scenes.',
+      'nv.confirm.save': 'There are unsaved changes. Save first and then remake?',
+      'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form in a new work folder. The original stays as it is and is linked by name. No AI, so no credits.',
+      'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made in a new work folder for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
+      'rm.to': 'Into', 'rm.scope': 'How much', 'rm.ep': 'This episode', 'tip.rm.ep': 'This episode\nRemakes only the episode that is open.',
+      'rm.all': 'All episodes ({n})', 'tip.rm.all': 'All episodes\nRemakes every episode in the work folder at once.', 'tip.rm.allOff': 'All episodes\nOnly for works opened as a folder (zip or single file: this episode only).',
+      'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI rewrite as novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
+      'rm.how.fromNovel': 'Paragraphs become scene cells; paragraphs that are only a quote become dialogue (spoken by the character in the paragraph before).',
+      'rm.how.video': 'Cuts become shots, and chosen pictures come along as first frames. "Length: Ns" (estimated from dialogue) is added to the intent. Then continue with [AI video for all cuts] and the video editor.',
+      'rm.how.same': 'Cuts and pictures are copied as they are; only the medium changes, so cell names and AI requests fit it.',
+      'rm.name': 'New work folder name', 'tip.rm.name': 'New work folder name\nA folder with this name is made inside the place you pick next.',
+      'rm.go': 'Make skeleton', 'tip.rm.go': 'Make skeleton\nMakes the skeleton in a new work folder and opens it. No AI, so no credits.',
+      'rm.pick': 'Pick where to make the new work folder (the parent folder)', 'rm.notEmpty': "The folder '{name}' is not empty. Files with the same name will be overwritten. Continue?",
+      'rm.made': "Made skeletons for {n} episode(s) in '{name}'", 'rm.fail': 'Could not remake',
+      'rm.block.h': 'The medium cannot be changed directly', 'rm.block.toNovel': 'This work already has webtoon conti cuts. Changing only the medium to Novel would mix novel episodes into it.\nKeep the original and make a novel edition in a new work folder.',
+      'rm.block.fromNovel': 'This work has novel text. Changing only the medium to {m} would mix novel and cut episodes.\nKeep the original and make a {m} edition in a new work folder.',
     },
   };
 }

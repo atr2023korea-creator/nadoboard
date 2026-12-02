@@ -154,7 +154,7 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
 
   <section class="shelf wrap" id="browse">
     <div class="shelf-head">
-      <div><h2 data-i18n="shelf.h"></h2><p><span data-i18n="shelf.p"></span> <a href="webtoon/" data-i18n="shelf.all" data-tip-key="tip.shelf.all"></a></p></div>
+      <div><h2 data-i18n="shelf.h"></h2><p><span data-i18n="shelf.p"></span> <a href="webtoon/" data-i18n="shelf.all" data-tip-key="tip.shelf.all"></a> <a href="webtoon/#novel" data-i18n="shelf.novel" data-tip-key="tip.shelf.novel"></a></p></div>
       <div class="filters" id="filters" data-i18n-aria="shelf.filters"></div>
     </div>
     <div class="cards" id="cards"></div>
@@ -254,6 +254,7 @@ const I18N = {
     'tip.settings': '설정\n언어와 말풍선 켜기·끄기를 바꿔요. 웹툰관과 같은 설정이에요.',
     'tip.hero.read': '첫 컷 읽기\n「비가 그치면」 1화 첫 컷을 미리 봐요 (시연용).',
     'tip.hero.more': '다른 작품 둘러보기\n바로 아래 웹툰관으로 내려가요.',
+    'shelf.novel': '웹소설 열기 ›', 'tip.shelf.novel': '웹소설 열기\n글로 읽는 나도컷 웹소설로 가요. 글자 크기·배경 색·읽어 주기를 바꿀 수 있어요.',
     'tip.shelf.all': '웹툰관 열기\n요일별 연재·이어 보기·자동 스크롤이 있는 나도컷 웹툰관으로 가요.',
     'tip.genre': '{g}\n이 장르 작품만 보여 줘요.',
     'tip.card.real': '{t}\n누르면 웹툰관에서 이 작품을 열어요.',
@@ -306,6 +307,7 @@ const I18N = {
     'tip.settings': 'Settings\nChange language and tooltips. Shared with the webtoon hall.',
     'tip.hero.read': 'Read the first cut\nPreview the first cut of "When the rain stops" Ep. 1 (demo).',
     'tip.hero.more': 'Browse other series\nScroll down to the webtoon shelf.',
+    'shelf.novel': 'Web novels ›', 'tip.shelf.novel': 'Web novels\nGo to NadoCut web novels you read as text, with text size, background and read-aloud settings.',
     'tip.shelf.all': 'Open the webtoon hall\nGo to the NadoCut webtoon hall with weekly updates, continue reading and auto-scroll.',
     'tip.genre': '{g}\nShow only this genre.',
     'tip.card.real': '{t}\nOpen this series in the webtoon hall.',
@@ -377,7 +379,7 @@ window.NADO_CATALOG = c => { catalog = forReaders(c); renderShelf(); };
 if (window.NADO_PRE?.catalog) catalog = forReaders(window.NADO_PRE.catalog);
 const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/');
 function works() {
-  const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, title: w.title, genre: w.genre || (S.lang === 'en' ? 'Webtoon' : '웹툰'), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
+  const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, title: w.title, genre: w.genre || (w.medium === 'novel' ? (S.lang === 'en' ? 'Web novel' : '웹소설') : (S.lang === 'en' ? 'Webtoon' : '웹툰')), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
   // 대표작·시연용 표지가 먼저, 실제 웹툰관 작품은 뒤에 (실제 표지가 아직 콘티뿐이라)
   return [...DEMO.map(d => ({ ...d, title: L(d.title), genre: L(d.genre), summary: L(d.summary) })), ...real];
 }

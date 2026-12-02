@@ -569,6 +569,7 @@ body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
 #cloudw-dlg{width:min(1100px,calc(100vw - 32px));height:min(900px,calc(100vh - 32px));max-height:calc(100vh - 32px);flex-direction:column}
 #cloudw-dlg[open]{display:flex}
 #cloudw-body{flex:1;overflow:auto;min-height:0}
+#cloudw-dlg>.ai-status{flex:none} /* .ai-status의 flex-basis:100%가 세로 창에서 높이를 다 차지해 목록이 0px가 되던 것 */
 #cloudw-dlg .cloudw-th{width:56px;height:56px}#cloudw-dlg .cloudw-th img{max-width:56px;max-height:56px}
 #cloudw-dlg .cloudw-file{min-height:36px;font-size:14px}
 #cloudp-body[hidden]{display:none}

@@ -10,7 +10,7 @@ const { slimNdc, media, readerText } = require('./slim');
 const { createPolicy, RATINGS } = require('../server/policy');
 
 const MB = 1024 ** 2, DAY = 86400000;
-const LIMITS = { image: 3 * MB, video: 30 * MB, ndc: 1 * MB, works: 50, episodes: 2000, trashDays: 30, title: 60, pen: 20, synopsis: 500, genres: 2 };
+const LIMITS = { slices: 300, image: 3 * MB, video: 30 * MB, ndc: 1 * MB, works: 50, episodes: 2000, trashDays: 30, title: 60, pen: 20, synopsis: 500, genres: 2 };
 const HASH = /^[0-9a-f]{64}$/;
 // 게시본 그림 이름은 내용 해시 (나도보드가 WebP로 바꿔 올린다). SVG는 받지 않는다(그림 안 스크립트 위험 — 나도보드가 WebP로 바꿔 올림)
 const ASSET = /^assets\/([0-9a-f]{64})\.(webp|jpg|png|mp4|webm)$/;
@@ -203,8 +203,8 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
       for (let base = id, i = 2; store.getWork(id); i++) id = base + '-' + i;
       const t = now();
       store.putWork(id, { email: u.email, title: f.title, pen: f.pen, synopsis: f.synopsis || '', genres: f.genres || [], rating: f.rating || 'all', days: f.days || [], done: !!f.done, ai: !!f.ai,
-        lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status: 'review', rights: t, createdAt: t, updatedAt: t, deleted: 0 });
-      return json({ id, status: 'review' }, 201);
+        lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status: 'live', rights: t, createdAt: t, updatedAt: t, deleted: 0 });
+      return json({ id, status: 'live' }, 201);
     }
     if ((m = /^\/v1\/pub\/works\/([a-z0-9-]+)$/.exec(p)) && (M === 'PUT' || M === 'DELETE')) {
       const w = own(u, m[1]);
@@ -217,8 +217,14 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
       if (!n) no('bad_request', { field: 'n' });
       if (M === 'DELETE') { if (!old) no('not_found'); store.putEp(w.id, n, { ...old, deleted: now() }); return json({ ok: true, keepDays: LIMITS.trashDays }); }
       if (!old && store.epsOf(w.id).length >= LIMITS.episodes) no('too_many');
-      const raw = String(b.ndc || '');
-      if (!raw || Buffer.byteLength(raw) > LIMITS.ndc) no('bad_request', { field: 'ndc' });
+      // 웹툰: 웹툰뷰어에서 말풍선까지 구운 세로 그림 조각 목록(images) → 조각마다 컷 하나인 독자용 화 (대표님 결정 2026-12-02)
+      // 소설·옛 방식: ndc 글. 대사 글(text)은 정책 검사에만 쓰고 저장하지 않는다
+      let raw;
+      if (Array.isArray(b.images)) {
+        if (!b.images.length || b.images.length > LIMITS.slices) no('bad_request', { field: 'images' });
+        raw = `---\ntitle: ${w.title}\nepisode: ${n}\n---\n` + b.images.map((a, i) => `### ${i + 1}\n#### 결과\n- 채택: ![](${String(a)})`).join('\n') + '\n';
+      } else raw = String(b.ndc || '');
+      if (!raw || Buffer.byteLength(raw) > LIMITS.ndc || String(b.text || '').length > LIMITS.ndc) no('bad_request', { field: 'ndc' });
       const ndc = slimNdc(raw);
       const refs = media(ndc);
       const bad = refs.filter(a => !ASSET.test(a));
@@ -227,13 +233,13 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
       const missing = [...new Set(refs.map(a => ASSET.exec(a)[1]).filter(h => !store.hasBlob(h)))];
       if (missing.length) no('missing_images', { missing });
       const title = str(b.title, LIMITS.title, 'title');
-      check(title + '\n' + readerText(ndc), w.rating);
+      check(title + '\n' + readerText(ndc) + '\n' + String(b.text || ''), w.rating);
       let at = b.publishAt == null || b.publishAt === '' ? now() : typeof b.publishAt === 'number' ? b.publishAt : Date.parse(b.publishAt);
       if (!Number.isFinite(at) || at < now() - 60000 || at > now() + 365 * DAY) no('bad_time');
       at = Math.max(at, now());
       const price = Math.max(0, Math.floor(+b.price || 0)), freeAt = b.freeAt ? +new Date(b.freeAt) || 0 : 0;   // 유료 자리만 (결제 세션 몫)
-      // 작품이 검수 중이면 화도 검수 대기, 승인된 작품이면 바로(예약 시각에) 공개
-      const status = w.status === 'live' ? 'ready' : 'review';
+      // 검수는 자동 검사만 (대표님 결정 2026-12-02): 통과하면 바로(예약 시각에) 공개, 운영자가 막은 작품만 대기
+      const status = w.status === 'blocked' ? 'review' : 'ready';
       store.putEp(w.id, n, { title, ndc, publishAt: at, price, freeAt, status, rev: (old ? old.rev : 0) + 1, updatedAt: now(), deleted: 0, blocked: old ? !!old.blocked : false });
       store.putWork(w.id, { ...w, updatedAt: now() });
       return json({ n, status: epState(w, store.getEp(w.id, n)), rev: (old ? old.rev : 0) + 1, publishAt: at });
@@ -249,19 +255,21 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
     }
   }
 
-  // 운영자 (server/tools 에서): 검수 대기 목록·승인·막기
+  // 운영자 (server/tools 에서, 신고 처리): 최근 올라온 것·막기·풀기. 승인 단계는 없다(자동 검사만)
   const admin = {
-    review: () => store.allWorks().filter(w => !w.deleted && w.status === 'review').map(w => ({ id: w.id, title: w.title, pen: w.pen, rating: w.rating, episodes: store.epsOf(w.id).map(e => e.n) })),
-    approve(id) {
-      const w = store.getWork(id); if (!w) no('not_found');
-      store.putWork(id, { ...w, status: 'live' });
-      for (const e of store.epsOf(id)) if (e.status === 'review' && !e.blocked) store.putEp(id, e.n, { ...e, status: 'ready' });
-      return true;
-    },
+    recent: (since = 0) => store.allWorks().filter(w => !w.deleted && w.updatedAt >= since).map(w => ({ id: w.id, title: w.title, pen: w.pen, rating: w.rating, status: w.status, episodes: store.epsOf(w.id).map(e => e.n) })),
     block(id, n) {
       const w = store.getWork(id); if (!w) no('not_found');
       if (n == null) store.putWork(id, { ...w, status: 'blocked' });
       else { const e = store.getEp(id, n); if (!e) no('not_found'); store.putEp(id, n, { ...e, blocked: true, status: 'review' }); }
+      return true;
+    },
+    unblock(id, n) {
+      const w = store.getWork(id); if (!w) no('not_found');
+      if (n == null) {
+        store.putWork(id, { ...w, status: 'live' });
+        for (const e of store.epsOf(id)) if (e.status === 'review' && !e.blocked) store.putEp(id, e.n, { ...e, status: 'ready' });
+      } else { const e = store.getEp(id, n); if (!e) no('not_found'); store.putEp(id, n, { ...e, blocked: false, status: 'ready' }); }
       return true;
     },
   };

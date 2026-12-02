@@ -1,0 +1,24 @@
+// 나도컷 게시 저장소 — 시험판(메모리). 실제는 D1(작품·화 표) + R2 공개 버킷(그림), 같은 함수 모양으로 바꾼다.
+'use strict';
+
+function createPubStore() {
+  const works = new Map(), eps = new Map(), blobs = new Map();
+  const key = (id, n) => id + '/' + n;
+  return {
+    getWork: id => works.get(id) || null,
+    putWork: (id, w) => { works.set(id, { ...w, id }); },
+    delWork: id => { works.delete(id); for (const k of [...eps.keys()]) if (k.startsWith(id + '/')) eps.delete(k); },
+    allWorks: () => [...works.values()],
+    getEp: (id, n) => eps.get(key(id, n)) || null,
+    putEp: (id, n, e) => { eps.set(key(id, n), { ...e, n }); },
+    delEp: (id, n) => { eps.delete(key(id, n)); },
+    epsOf: id => [...eps.entries()].filter(([k]) => k.startsWith(id + '/')).map(([, e]) => e).sort((a, b) => a.n - b.n),
+    hasBlob: h => blobs.has(h),
+    getBlob: h => blobs.get(h) || null,
+    putBlob: (h, b) => { blobs.set(h, b); },
+    delBlob: h => { blobs.delete(h); },
+    allBlobs: () => [...blobs.entries()].map(([h, b]) => ({ h, ...b })),
+  };
+}
+
+module.exports = { createPubStore };

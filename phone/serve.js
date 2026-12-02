@@ -43,33 +43,59 @@ const sweep = () => { const t = Date.now(); for (const m of [pending, done]) for
 function devLogin(q, s, target) {
   sweep();
   const u = new URL(q.url, 'http://127.0.0.1'), back = `http://localhost:${PORT}/`;
+  const log = m => console.log(new Date().toTimeString().slice(0, 8) + ' 로그인 ' + m); // 토큰·코드는 찍지 않는다
   const go = to => { s.writeHead(302, { location: to, 'cache-control': 'no-store' }); s.end(); };
-  if (u.pathname === '/dev-login') {
+  const json = (code, o) => { s.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); s.end(JSON.stringify(o)); };
+  const authUrl = (sid = '') => {
     const verifier = b64u(crypto.randomBytes(48)), state = b64u(crypto.randomBytes(16));
-    pending.set(state, { verifier, device: String(u.searchParams.get('device') || '휴대폰').slice(0, 40), at: Date.now() });
-    const redirectUri = `http://127.0.0.1:${PORT}/dev-login/cb`;
-    return go('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: DESKTOP_ID, redirect_uri: redirectUri, response_type: 'code', scope: 'openid email',
-      code_challenge: b64u(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state, prompt: 'select_account' }));
+    pending.set(state, { verifier, sid, device: String(u.searchParams.get('device') || '휴대폰').slice(0, 40), at: Date.now() });
+    return 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: DESKTOP_ID, redirect_uri: `http://127.0.0.1:${PORT}/dev-login/cb`, response_type: 'code', scope: 'openid email',
+      code_challenge: b64u(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state, prompt: 'select_account' });
+  };
+  if (u.pathname === '/dev-login') { // 폰에서 바로 구글 로그인
+    log('시작 (폰, 기기: ' + (u.searchParams.get('device') || '') + ')');
+    return go(authUrl());
+  }
+  // PC에서 로그인: 폰의 안드로이드 구글 계정 화면(본인 인증)이 크롬으로 돌아오는 길을 끊어(2026-12-02) 로그인은 PC 브라우저에서 하고 결과를 폰으로 넘긴다
+  if (u.pathname === '/dev-login/pc') {
+    const sid = b64u(crypto.randomBytes(18)), url = authUrl(sid);
+    log('시작 (PC 브라우저, 기기: ' + (u.searchParams.get('device') || '') + ')');
+    const { spawn } = require('child_process');
+    try { process.platform === 'win32' ? spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref() : spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], { detached: true, stdio: 'ignore' }).unref(); }
+    catch (e) { log('PC 브라우저를 열지 못함 ' + e.message); return json(500, { error: 'no_browser' }); }
+    return json(200, { sid });
+  }
+  if (u.pathname === '/dev-login/poll') { // 폰이 2초마다 묻는다. 결과는 한 번만
+    const k = 'sid:' + (u.searchParams.get('sid') || ''), v = done.get(k);
+    if (!v) return json(202, { wait: true });
+    done.delete(k); log('폰이 결과 받아 감: ' + (v.j.token ? '성공' : v.j.error));
+    return json(v.j.token ? 200 : 400, v.j);
   }
   if (u.pathname === '/dev-login/cb') {
     const p = pending.get(u.searchParams.get('state') || ''); pending.delete(u.searchParams.get('state') || '');
     const code = u.searchParams.get('code');
-    if (!p || !code) return go(back + '#loginerr=' + (u.searchParams.get('error') === 'access_denied' ? 'cancelled' : 'bad_google'));
+    log('구글에서 돌아옴: ' + (code ? '코드 있음' : '코드 없음') + (p ? '' : ', 모르는 state(이미 썼거나 PC 프로그램을 다시 켬)') + (u.searchParams.get('error') ? ', 구글 오류 ' + u.searchParams.get('error') : ''));
+    const pcPage = (ok, msg) => { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); s.end(`<!doctype html><meta charset="utf-8"><title>나도메모</title><body style="font:20px system-ui;padding:40px;text-align:center"><h1>${ok ? '로그인했어요' : '로그인하지 못했어요'}</h1><p>${msg}</p>`); };
+    const fail = err => p && p.sid ? (done.set('sid:' + p.sid, { j: { error: err }, at: Date.now() }), pcPage(false, '핸드폰의 나도메모에서 다시 눌러 주세요. (코드: ' + err + ')')) : go(back + '#loginerr=' + err);
+    if (!p || !code) return fail(u.searchParams.get('error') === 'access_denied' ? 'cancelled' : 'bad_google');
     const body = JSON.stringify({ code, verifier: p.verifier, redirectUri: `http://127.0.0.1:${PORT}/dev-login/cb`, device: p.device, scopes: ['cloud'] });
     const lib = target.protocol === 'https:' ? https : http;
     const up = lib.request({ protocol: target.protocol, hostname: target.hostname, port: target.port || undefined, path: '/v1/auth/google', method: 'POST', headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) } }, r => {
       let t = ''; r.on('data', d => t += d); r.on('end', () => {
         let j = {}; try { j = JSON.parse(t); } catch { }
-        if (r.statusCode !== 200 || !j.token) return go(back + '#loginerr=' + encodeURIComponent(j.error || 'http_' + r.statusCode));
+        log('나도 서버 ' + r.statusCode + (j.error ? ' ' + j.error + ' ' + (j.message || '') : ' 성공'));
+        if (r.statusCode !== 200 || !j.token) return fail(encodeURIComponent(j.error || 'http_' + r.statusCode));
+        if (p.sid) { done.set('sid:' + p.sid, { j, at: Date.now() }); return pcPage(true, '이 창은 닫고 핸드폰의 나도메모로 돌아가세요. 잠시 뒤 작품 목록이 떠요.'); }
         const key = b64u(crypto.randomBytes(18)); done.set(key, { j, at: Date.now() });
         go(back + '#login=' + key);
       });
     });
-    up.on('error', () => go(back + '#loginerr=network'));
+    up.on('error', e => { log('나도 서버에 닿지 못함 ' + e.message); fail('network'); });
     return up.end(body);
   }
   if (u.pathname === '/dev-login/take') { // 한 번만 받을 수 있다
     const k = u.searchParams.get('key') || '', v = done.get(k); done.delete(k);
+    log('앱이 토큰 받아 감: ' + (v ? '성공' : '열쇠 없음'));
     s.writeHead(v ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return s.end(JSON.stringify(v ? v.j : { error: 'not_found' }));
   }

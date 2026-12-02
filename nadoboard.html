@@ -344,6 +344,13 @@ body.has-claude .need-claude{display:inline-flex!important}
 .issue-row .issue{flex:1;margin:0;min-width:0}
 .issue-row .issue-fix{flex:none;align-self:center;white-space:nowrap}
 .issue-row.applied .issue{border-color:var(--accent);background:var(--on-bg)}
+.issue-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;border:1px solid var(--soft);border-radius:8px;padding:6px 8px}
+.issue-row.applied .issue-body{border-color:var(--accent);background:var(--on-bg)}
+.issue-head{display:block;width:100%;text-align:left;border:0;background:transparent;padding:2px 0;white-space:pre-line;line-height:1.55;font-weight:600}
+.issue-fix-line{display:flex;gap:6px;align-items:flex-start}
+.issue-fix-line>span{padding-top:6px;color:var(--accent);font-weight:700}
+.issue-fix-ta{flex:1;min-width:0;min-height:34px;resize:vertical;font:inherit;font-size:14px;line-height:1.5;padding:5px 8px;border:1px solid var(--soft);border-radius:6px;background:var(--surface);color:var(--ink);overflow:hidden}
+@media (pointer:coarse){.issue-head,.issue-fix-ta{min-height:44px}}
 .issue-note{font-size:13px;color:var(--muted);margin:4px 0}
 .tv-head{display:flex;align-items:center;gap:8px}
 .tv-head span{flex:1}
@@ -2430,10 +2437,10 @@ const I18N = {
     'tip.checkCopy': '검사 요청 복사\n등장인물 설정, 앞 화 대사, 이 화에서 인물이 나오는 컷만 담은 검사 요청을 복사해요. Claude 채팅에 붙여넣으세요.',
     'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
     'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
-    'tip.issueClaude': 'Claude가 찾은 곳\n클릭: 고칠 의견을 고쳐 써요.\n우클릭: 창을 닫고 그 컷으로 가요.\n오른쪽 [의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issueClaude': 'Claude가 찾은 곳\n누르면 창을 닫고 그 컷으로 가요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issueFixTa': '고칠 의견\n여기서 바로 고쳐 써요. 줄을 바꾸거나 Tab으로 들여쓸 수 있어요(다음 칸으로는 Esc 다음 Tab). [AI 의견대로 고치기]가 이 글대로 고쳐요.', 'chk.fixLabel': '#{id} 고칠 의견', 'chk.fixPh': '어떻게 고칠지 써요',
     'btn.issueFix': 'AI 의견대로 고치기', 'tip.issueFix': 'AI 의견대로 고치기\nClaude가 이 의견대로 그 컷의 장면·연출·대사·프롬프트 중 필요한 칸만 고쳐요. 고친 뒤 [되돌리기]로 원래대로 돌릴 수 있어요.',
     'btn.issueUndo': '되돌리기', 'tip.issueUndo': '되돌리기\n의견대로 고치기 전의 글로 돌려요.',
-    'chk.editFix': '#{id} 고칠 의견을 고쳐 쓰세요. [의견대로 고치기]가 이 의견대로 고쳐요.',
     'chk.fixed': '#{id}의 {fields} 칸을 고쳤어요', 'chk.fixNone': 'Claude의 답에서 고칠 칸을 찾지 못했어요', 'chk.undone': '#{id}를 원래대로 돌렸어요',
     'tip.issueSet': '작품 설정 열기\n누르면 창이 닫히고 작품 설정이 열려요.',
     'btn.menu': '메뉴', 'tip.menu': '메뉴\n새 화, 열기, 다른 이름으로 저장, 파일 내용 보기, AI용 복사, 설정을 펼치거나 접어요.',
@@ -3020,10 +3027,10 @@ const I18N = {
     'tip.checkCopy': 'Copy check request\nCopies a check request with only the character settings, earlier episode dialogue and the cuts in this episode where characters appear. Paste it into a Claude chat.',
     'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
     'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
-    'tip.issueClaude': 'Found by Claude\nClick: edit the suggested fix.\nRight-click: close the window and go to that cut.\n[Apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
+    'tip.issueClaude': 'Found by Claude\nClick to close the window and go to that cut. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
+    'tip.issueFixTa': 'Suggested fix\nEdit it right here. You can add lines or indent with Tab (Esc then Tab moves on). [AI apply fix] follows this text.', 'chk.fixLabel': 'Suggested fix for #{id}', 'chk.fixPh': 'Write how to fix it',
     'btn.issueFix': 'AI apply fix', 'tip.issueFix': 'AI apply fix\nClaude fixes only the needed sections of that cut (scene, intent, dialogue, prompt) as suggested. Use [Undo] afterwards to restore it.',
     'btn.issueUndo': 'Undo', 'tip.issueUndo': 'Undo\nRestores the text from before the fix.',
-    'chk.editFix': 'Edit the suggested fix for #{id}. [Apply fix] will follow this suggestion.',
     'chk.fixed': 'Fixed the {fields} section(s) of #{id}', 'chk.fixNone': 'Could not find sections to fix in Claude\'s answer', 'chk.undone': 'Restored #{id}',
     'tip.issueSet': 'Open work settings\nCloses the window and opens the work settings.',
     'btn.menu': 'Menu', 'tip.menu': 'Menu\nOpens or folds New episode, Open, Save as, View file text, Copy for AI and Settings.',
@@ -7986,11 +7993,13 @@ async function prevEpisodes(n = 2) {
   return docs.sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
 }
 function buildCheckPrompt(prevLines = []) {
-  const s = setting, chars = s.characters.filter(c => c.name.trim()), names = chars.map(c => c.name.trim()), cuts = [];
+  const s = setting, chars = s.characters.filter(c => c.name.trim()), cuts = [];
   eachCut(doc, (c, si, ci) => {
     const all = [c.scene, c.dialogue, c.prompt].join('\n');
-    if (!names.some(n => all.includes(n)) && !speakers(c.dialogue).length) return;
-    cuts.push(`#${cutId(si, ci)} ` + [c.scene.trim() && `장면: ${oneLine(c.scene)}`, c.dialogue.trim() && `대사: ${oneLine(c.dialogue)}`, c.prompt.trim() && `프롬프트: ${oneLine(c.prompt)}`].filter(Boolean).join(' | '));
+    const cast = castFor(c).filter(x => !x.near).map(x => x.name); // 이름·성 뺀 이름·부르는 이름으로 찾은 인물 (가까운 컷에서 이어받은 '보일 때만'은 빼고)
+    if (!cast.length && !chars.some(ch => NadoMaster.mentions(ch, all)) && !speakers(c.dialogue).length) return;
+    const unnamed = cast.filter(n => !all.includes(n)); // 글에 온 이름이 없을 때만 (토큰 최소)
+    cuts.push(`#${cutId(si, ci)} ` + [unnamed.length && `인물: ${unnamed.join(', ')}`, c.scene.trim() && `장면: ${oneLine(c.scene)}`, c.dialogue.trim() && `대사: ${oneLine(c.dialogue)}`, c.prompt.trim() && `프롬프트: ${oneLine(c.prompt)}`].filter(Boolean).join(' | '));
   });
   const ep = allEps(parseOutline(outlineText)).find(e => e.no === String(doc.episode));
   return [
@@ -7998,7 +8007,7 @@ function buildCheckPrompt(prevLines = []) {
     '- 등장인물의 외모·말투, 앞 화 대사, 세계관, 이 화 요약과 어긋나는 곳만 찾는다. 취향이나 문장 다듬기는 말하지 않는다.',
     '- 한 줄에 하나: 컷번호 | 문제 | 고칠 제안 (컷과 상관없으면 컷번호 자리에 -). 없으면 "없음" 한 줄.',
     '- 다른 말은 쓰지 않는다.' + (prefs.lang === 'en' ? ' Write in English.' : ''),
-    chars.length ? `\n등장인물:\n${chars.map(c => `- ${c.name.trim()}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`).join('\n')}` : '',
+    chars.length ? `\n등장인물 (작품 설정의 지금 글이 기준. 장면·프롬프트가 이것과 다르면 장면·프롬프트를 고친다):\n${chars.map(c => { const aka = NadoMaster.callNames(c).filter(n => n !== c.name.trim()); return `- ${c.name.trim()}${aka.length ? ` (=${aka.join(', ')})` : ''}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`; }).join('\n')}` : '',
     s.world.trim() ? `세계관: ${clip(oneLine(s.world), 300)}` : '',
     ep?.summary ? `이 화 요약: ${ep.summary}${ep.hook ? ` (끝 훅: ${ep.hook})` : ''}` : '',
     prevLines.length ? `앞 화 대사:\n${prevLines.join('\n')}` : '',
@@ -8027,18 +8036,19 @@ function issueItem(it) {
 function claudeIssueRow(it) {
   const row = el('div', { class: 'issue-row' });
   const draw = () => {
-    const main = btn(`#${cutId(it.si, it.ci)}  ${it.msg}${it.fix ? `\n→ ${it.fix}` : ''}`, t('tip.issueClaude'), async () => {
-      const v = await ask(t('chk.editFix', { id: cutId(it.si, it.ci) }), { input: it.fix || '' });
-      if (v == null) return;
-      it.fix = v.trim(); draw();
-    }, 'issue');
-    main.addEventListener('contextmenu', e => { e.preventDefault(); goIssue(it); });
+    const head = btn(`#${cutId(it.si, it.ci)}  ${it.msg}`, t('tip.issueClaude'), () => goIssue(it), 'issue-head');
+    const ta = el('textarea', { class: 'issue-fix-ta', rows: '1', 'aria-label': t('chk.fixLabel', { id: cutId(it.si, it.ci) }), placeholder: t('chk.fixPh'), 'data-tip': t('tip.issueFixTa') });
+    ta.value = it.fix || '';
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; };
+    ta.addEventListener('input', () => { it.fix = ta.value; if (!it.undo) act.disabled = !it.fix.trim(); fit(); });
+    ta.addEventListener('keydown', e => indentKey(e, ta));
     const act = it.undo
       ? btn(t('btn.issueUndo'), t('tip.issueUndo'), () => { undoIssue(it); draw(); }, 'small issue-fix')
-      : btn(t('btn.issueFix'), t('tip.issueFix'), () => applyIssue(it, row, draw), 'small issue-fix need-claude');
-    if (!it.fix) act.disabled = !it.undo;
+      : btn(t('btn.issueFix'), t('tip.issueFix'), () => { it.fix = ta.value.trim(); applyIssue(it, row, draw); }, 'small issue-fix need-claude');
+    if (!it.fix?.trim()) act.disabled = !it.undo;
     row.classList.toggle('applied', !!it.undo);
-    row.replaceChildren(main, act);
+    row.replaceChildren(el('div', { class: 'issue-body' }, head, el('div', { class: 'issue-fix-line' }, el('span', { 'aria-hidden': 'true' }, '→'), ta)), act);
+    requestAnimationFrame(fit);
   };
   draw();
   return row;

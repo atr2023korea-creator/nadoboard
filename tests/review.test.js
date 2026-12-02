@@ -105,7 +105,7 @@ setTimeout(async () => {
   ok(creq.includes('- 민수: 외모 둥근 안경, 회색 후드티 / 말투 존댓말, 말끝을 흐림') && creq.includes('- 수아: 말투 반말, 짧게'), '검사 요청에 인물 외모·말투');
   ok(creq.includes('이 화 요약: 수아에게 들킨다 (끝 훅: 팀장의 한마디)') && creq.includes('앞 화 대사:\n- 민수: "저기요… 혹시"'), '검사 요청에 목차의 이 화 요약과 앞 화 대사');
   ok(creq.includes('#1-1 장면: 민수가') && !creq.includes('#1-3') && !creq.includes('#1-4'), '인물이 나오는 컷만 보냄 (토큰 최소)');
-  const items = [...$('#check-list').querySelectorAll('.issue, .issue-note')].map(x => x.textContent);
+  const items = [...$('#check-list').querySelectorAll('.issue, .issue-head, .issue-note')].map(x => x.textContent);
   ok(items.some(x => x.startsWith('#1-2  수아가 반말')) && items.some(x => x.startsWith('2화 요약과')) && items.some(x => x.startsWith('없는 컷')), 'Claude가 찾은 것 표시 (없는 컷 번호는 이동 없이)');
   ok([...$('#check-list').querySelectorAll('button')].every(b => b.dataset.tip), '찾은 곳 버튼마다 말풍선');
   [...$('#check-list').querySelectorAll('button.issue')].find(b => b.textContent.startsWith('#1-2')).click();

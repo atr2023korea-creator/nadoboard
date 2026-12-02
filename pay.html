@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나도툴 · 요금제 결제</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2b312f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<style>
+/* 나도보드 요금제 웹 결제 (server/PAYMENT.md 11장). PC·태블릿 나도보드의 [요금제·결제]가 크롬으로 이 쪽을 연다.
+   카드 번호는 포트원 결제창에서만 넣고, 금액은 나도 서버가 정한 값만 쓴다. 색은 홈페이지(style.css)와 같은 계열 */
+:root{color-scheme:dark;--bg:#2b312f;--card:#3a423f;--panel:#323936;--fg:#eef1ef;--sub:#b3bcb7;--line:#4b5450;--accent:#86cdb3;--accent-fg:#17241f;--warn:#e3cf9f;--tip-bg:#eef1ef;--tip-fg:#1d2321;--tip-head:#2f7a62}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 "Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3,p{margin:0}
+a{color:var(--accent)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+main{max-width:760px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 48px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;text-decoration:none;color:var(--fg);letter-spacing:-.03em}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-style:normal;font-size:15px}
+h1{font-size:26px;letter-spacing:-.035em;margin:4px 0}
+h2{font-size:16px;margin:24px 0 8px}
+.sub{color:var(--sub);font-size:13.5px}
+.note{color:var(--warn);font-size:13.5px;margin-top:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0 4px;flex-wrap:wrap}
+.steps li{flex:1;min-width:120px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--sub);background:var(--panel)}
+.steps li b{display:block;font-size:12px;font-weight:600}
+.steps li.on{border-color:var(--accent);color:var(--fg)}
+.steps li.done{color:var(--accent)}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>span{flex:1;min-width:0}
+.row.pick{background:color-mix(in srgb,var(--accent) 14%,transparent);margin:0 -14px;padding:9px 14px}
+.row.cur>span{color:var(--accent)}
+.grp{font-size:12.5px;color:var(--sub);padding:12px 0 2px;border-top:1px solid var(--line)}
+.grp:first-child{padding-top:0;border-top:0}
+.btn{background:#465049;color:var(--fg);border:1px solid #5c6863;border-radius:6px;padding:6px 12px;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=email],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-width:0;flex:1}
+select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--sub)}
+.set{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.links{display:flex;gap:14px;flex-wrap:wrap}
+dialog{background:var(--card);color:var(--fg);border:1px solid #5c6863;border-radius:10px;padding:20px;width:min(460px,calc(100% - 32px))}
+dialog::backdrop{background:#0d1110d9}
+dialog h2{margin:0 0 8px}
+dialog p{white-space:pre-line;color:var(--sub)}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+#tip{position:fixed;z-index:100;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:8px;box-shadow:0 6px 20px #0008;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="./" data-tip-key="tip.home"><i aria-hidden="true">나</i><span data-i18n="brand"></span></a>
+  </header>
+  <h1 data-i18n="h"></h1>
+  <p class="sub" data-i18n="lead"></p>
+  <p id="from-app" class="note" data-i18n="fromApp" hidden></p>
+  <p id="test-note" class="note" data-i18n="testNote" hidden></p>
+  <p id="app-note" class="note" data-i18n="appNote" hidden></p>
+  <ol class="steps" id="steps">
+    <li data-step="1"><b data-i18n="step.n1"></b><span data-i18n="step.1"></span></li>
+    <li data-step="2"><b data-i18n="step.n2"></b><span data-i18n="step.2"></span></li>
+    <li data-step="3"><b data-i18n="step.n3"></b><span data-i18n="step.3"></span></li>
+    <li data-step="4"><b data-i18n="step.n4"></b><span data-i18n="step.4"></span></li>
+  </ol>
+
+  <h2 data-i18n="login.h"></h2>
+  <div class="box">
+    <p id="who" class="sub"></p>
+    <div id="login-btns" class="row">
+      <button class="btn primary" id="b-google" type="button" data-i18n="btn.google" data-tip-key="tip.google"></button>
+      <div id="gsi-box" hidden></div>
+    </div>
+    <!-- 개발 서버(localhost)에서만: 이메일 확인 코드 로그인 -->
+    <div id="dev-login" hidden>
+      <div class="row"><input type="email" id="dev-email" data-i18n-ph="ph.email" autocomplete="email"><button class="btn" id="b-code" type="button" data-i18n="btn.code" data-tip-key="tip.code"></button></div>
+      <div class="row"><input type="text" id="dev-code" inputmode="numeric" data-i18n-ph="ph.code"><button class="btn" id="b-verify" type="button" data-i18n="btn.verify" data-tip-key="tip.verify"></button></div>
+    </div>
+    <div class="row" id="out-row" hidden><span></span><button class="btn" id="b-logout" type="button" data-i18n="btn.logout" data-tip-key="tip.logout"></button></div>
+  </div>
+
+  <div id="now-box" hidden>
+    <h2 data-i18n="now.h"></h2>
+    <div class="box"><p id="now" style="white-space:pre-line"></p>
+      <div class="acts" style="justify-content:flex-start;margin-top:10px">
+        <button class="btn" id="b-cancel" type="button" data-i18n="btn.cancel" data-tip-key="tip.cancel" hidden></button>
+        <button class="btn" id="b-resume" type="button" data-i18n="btn.resume" data-tip-key="tip.resume" hidden></button>
+      </div>
+    </div>
+  </div>
+
+  <h2 data-i18n="pick.h"></h2>
+  <div class="box" id="list"><p class="sub" data-i18n="loading"></p></div>
+  <p class="sub" style="margin-top:8px" data-i18n="rules"></p>
+
+  <div id="hist-box" hidden>
+    <h2 data-i18n="hist.h"></h2>
+    <div class="box" id="hist"></div>
+  </div>
+
+  <footer>
+    <div class="links">
+      <a href="pricing.html" data-tip-key="tip.pricing" data-i18n="link.pricing"></a>
+      <a href="pricing.html#refund" data-tip-key="tip.refundRule" data-i18n="link.refund"></a>
+      <a href="terms.html#pay" data-tip-key="tip.terms" data-i18n="link.terms"></a>
+      <a href="support.html" data-tip-key="tip.support" data-i18n="link.support"></a>
+    </div>
+    <div class="set">
+      <label><span data-i18n="set.lang"></span> <select id="s-lang" data-tip-key="tip.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
+      <label><input type="checkbox" id="s-tips" data-tip-key="tip.tipsToggle"> <span data-i18n="set.tips"></span></label>
+    </div>
+    <p id="biz" hidden></p>
+    <p>© Atrnova</p>
+  </footer>
+</main>
+
+<dialog id="ask-dlg" aria-labelledby="ask-h"><h2 id="ask-h"></h2><p id="ask-p"></p>
+  <div class="acts"><button class="btn" id="ask-no" type="button" data-i18n="btn.no" data-tip-key="tip.no"></button><button class="btn primary" id="ask-yes" type="button" data-i18n="btn.yes" data-tip-key="tip.yes"></button></div></dialog>
+<!-- 결제 완료: 앱으로 돌아가기 안내 -->
+<dialog id="done-dlg" aria-labelledby="done-h"><h2 id="done-h" data-i18n="done.h"></h2><p id="done-p"></p><p id="done-back" style="margin-top:10px"></p><p id="done-closeHint" class="note" data-i18n="done.closeHint" hidden></p>
+  <div class="acts"><button class="btn" id="done-stay" type="button" data-i18n="btn.stay" data-tip-key="tip.stay"></button><button class="btn primary" id="done-close" type="button" data-i18n="btn.closeTab" data-tip-key="tip.closeTab"></button></div></dialog>
+<!-- 오류는 가운데 창 (모든 나도 프로그램 규칙) -->
+<dialog id="prob-dlg" aria-labelledby="prob-h"><h2 id="prob-h"></h2><p id="prob-why"></p>
+  <div class="acts"><button class="btn primary" id="prob-close" type="button" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+// 한국어가 원본, 영어는 번역 (철칙 2)
+const I18N = {
+  ko: {
+    title: '나도툴 · 요금제 결제', brand: '나도툴', h: '요금제 결제', lead: '나도보드의 나도 AI 요금제와 추가 크레딧을 결제해요. 결제는 이 웹 페이지에서만 하고, 같은 구글 계정이면 나도보드에 바로 반영돼요.',
+    fromApp: '나도보드에서 열었어요. 결제를 마치면 이 창을 닫고 나도보드로 돌아가면 돼요.',
+    testNote: '시험 모드예요. 실제 돈은 나가지 않아요.', appNote: '앱 안에서는 결제하지 않아요. 컴퓨터나 휴대폰의 웹 브라우저(크롬 등)에서 nadotool.com/pay.html 을 열어 주세요.',
+    'step.n1': '1단계', 'step.1': '로그인', 'step.n2': '2단계', 'step.2': '요금제 고르기', 'step.n3': '3단계', 'step.3': '결제창에서 결제', 'step.n4': '4단계', 'step.4': '나도보드로 돌아가기',
+    'login.h': '1. 로그인', who: '{email} 계정으로 로그인했어요.', whoNone: '나도보드에서 나도 AI에 로그인한 구글 계정으로 로그인해 주세요.',
+    'btn.google': '구글로 로그인', 'tip.google': '구글로 로그인\n나도보드의 나도 AI와 같은 구글 계정으로 로그인해요. 이 페이지는 결제만 할 수 있는 권한을 받아요.',
+    'ph.email': '이메일 (개발 서버 시험용)', 'ph.code': '확인 코드 6자리', 'btn.code': '코드 받기', 'tip.code': '코드 받기 (개발 서버 전용)\n시험용 이메일 로그인이에요. 실제 서버는 구글 로그인만 돼요.',
+    'btn.verify': '확인', 'tip.verify': '확인\n받은 6자리 코드로 로그인해요.', 'btn.logout': '로그아웃', 'tip.logout': '로그아웃\n이 브라우저에서 결제 로그인을 끊어요. 요금제와 크레딧은 계정에 그대로 있어요.',
+    'now.h': '지금 요금제', now: '지금 요금제: {plan}', none: '아직 결제한 요금제가 없어요.', next: '다음 결제일: {date} · {won}', cancelAt: '해지 예정: {date}까지 쓰고 끝나요.',
+    pastDue: '결제가 밀렸어요. {date}에 다시 결제해 봐요. 카드 한도·잔액을 확인해 주세요.', nextProduct: '다음 결제일부터: {name}', passNote: '이용권을 쓰는 중이라 요금제 결제는 필요 없어요.', packLeft: '추가 크레딧 {n}개 · {date}까지',
+    'pick.h': '2. 요금제 고르기', loading: '요금표를 불러오는 중이에요.', 'grp.basic': '기본', 'grp.webtoon': '웹툰 헤비 업로더', 'grp.video': '영상 헤비 업로더', 'grp.pack': '추가 크레딧 (유료 요금제·이용권이 있을 때, 1년 동안 사용)',
+    picked: '나도보드에서 고른 것', 'plan.krw': '월 {won}', 'per.day': '하루 {c} 크레딧{ep}', 'per.week': '주 {c} 크레딧{ep}', 'per.month': '매달 {c} 크레딧', 'ep.webtoon': ' (웹툰 {n}편)', 'ep.video': ' (영상 {n}편)', video: '영상 가능',
+    packRow: '추가 크레딧 {n}개 · {won}',
+    'plan.free': '무료', 'plan.basic': '기본', 'plan.webtoon_w1': '웹툰 주 1편', 'plan.webtoon_d1': '웹툰 하루 1편', 'plan.webtoon_d5': '웹툰 하루 5편', 'plan.webtoon_d10': '웹툰 하루 10편',
+    'plan.video_w1': '영상 주 1편', 'plan.video_d1': '영상 하루 1편', 'plan.video_d5': '영상 하루 5편', 'plan.video_d10': '영상 하루 10편', 'plan.pass': '이용권', 'plan.creator': '작가 (판매 중지)', 'plan.studio': '스튜디오 (판매 중지)', pack: '추가 크레딧 {n}개',
+    'btn.buy': '결제하기', 'tip.buy': '결제하기\n이 요금제로 결제해요. 결제 대행사(포트원) 창이 열리고, 카드 번호는 그 창에만 넣어요. 금액은 나도 서버가 정한 값이에요.',
+    'btn.loginBuy': '로그인하고 결제', 'tip.loginBuy': '로그인하고 결제\n먼저 구글로 로그인한 뒤 바로 결제를 이어 가요.',
+    'btn.up': '바꾸기', 'tip.up': '바꾸기 (바로)\n더 높은 요금제로 바로 바꿔요. 지금 기간에 남은 날 값만큼 빼고 결제해요.',
+    'btn.down': '다음 결제일부터', 'tip.down': '다음 결제일부터 바꾸기\n더 낮은 요금제는 다음 결제일부터 바뀌어요. 지금은 돈이 나가지 않아요.',
+    'btn.cur': '지금 요금제', 'tip.cur': '지금 요금제\n쓰고 있는 요금제예요.',
+    'btn.pack': '사기', 'tip.pack': '추가 크레딧 사기\n크레딧 묶음을 한 번 결제로 사요. 1년 동안 쓸 수 있어요.', 'tip.packOff': '추가 크레딧 사기\n유료 요금제나 이용권이 있어야 살 수 있어요.',
+    'tip.buyApp': '앱에서는 결제 안 함\n웹 브라우저에서 nadotool.com/pay.html 을 열어 결제해 주세요.',
+    rules: '요금제는 매달 같은 날 자동 결제(부가세 포함)돼요. 해지하면 이번 기간 끝까지 쓰고 더 결제되지 않아요. 결제하고 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값만큼 빼고 돌려드려요.',
+    'btn.cancel': '해지하기', 'tip.cancel': '해지하기\n다음 결제를 멈춰요. 이번 기간이 끝날 때까지는 그대로 쓸 수 있고, 끝나기 전에는 [해지 취소]로 되돌릴 수 있어요.',
+    'btn.resume': '해지 취소', 'tip.resume': '해지 취소\n해지를 되돌려 다음 결제일에 다시 자동 결제해요.',
+    'hist.h': '결제 기록', histNone: '아직 결제 기록이 없어요.', histRow: '{date} · {name} · {won} · {st}', 'st.paid': '결제', 'st.refunded': '환불 {won}', 'st.failed': '안 됨', 'st.review': '확인 중',
+    'btn.receipt': '영수증', 'tip.receipt': '영수증\n결제 대행사의 영수증을 새 창으로 열어요.',
+    'btn.refund': '환불 요청', 'tip.refund': '환불 요청\n결제하고 7일 안에만 돼요. 그동안 쓴 크레딧 값을 빼고 돌려드려요. 요금제는 무료로 돌아가요.',
+    askH: '확인', askSub: '{name}을(를) 매달 {won}에 자동 결제할까요?\n언제든 해지할 수 있어요. 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값은 빼고 돌려드려요.',
+    askUp: '{name}(으)로 바로 바꿀까요?\n남은 기간 값 {credit}을 빼고 {won}을 결제해요. 그다음부터는 매달 새 요금이에요.', askOnce: '{name}을(를) {won}에 살까요?\n7일 안에는 안 쓴 크레딧만큼 환불할 수 있어요.',
+    askNext: '다음 결제일({date})부터 {name}(으)로 바꿀까요? 지금은 돈이 나가지 않아요.', askCancel: '해지할까요? {date}까지는 그대로 쓰고, 그다음 결제는 되지 않아요.', askRefund: '이 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 요금제는 무료로 돌아가요.',
+    'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
+    'done.h': '결제를 마쳤어요', 'done.paid': '{name} · {won} 결제가 끝났어요.', 'done.next': '{name}(으)로 다음 결제일({date})부터 바뀌어요. 지금은 돈이 나가지 않았어요.', 'done.refund': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요.',
+    'done.cancel': '해지했어요. {date}까지는 그대로 쓸 수 있어요.', 'done.resume': '해지를 취소했어요. 다음 결제일에 다시 자동 결제돼요.',
+    'done.back': '이제 이 창을 닫고 나도보드로 돌아가세요. 나도보드에는 이미 반영됐어요. 바로 안 보이면 나도보드의 [설정 → 나도 AI]를 다시 열어 주세요.',
+    'done.closeHint': '이 창은 직접 닫아 주세요 (브라우저 탭의 닫기 단추).',
+    'btn.stay': '이 페이지 계속 보기', 'tip.stay': '이 페이지 계속 보기\n완료 창만 닫고 결제 페이지에 남아요. 결제 기록·영수증을 볼 수 있어요.',
+    'btn.closeTab': '창 닫고 나도보드로', 'tip.closeTab': '창 닫고 나도보드로\n이 브라우저 탭을 닫아요. 나도보드로 돌아가면 바뀐 요금제가 보여요.',
+    'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요',
+    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.forbidden': '이 로그인으로는 결제할 수 없어요. 로그아웃한 뒤 다시 로그인해 주세요.',
+    'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
+    'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '결제하고 7일이 지나 환불 대신 해지만 할 수 있어요. 이번 기간은 끝까지 쓸 수 있어요.',
+    'err.same_plan': '이미 쓰고 있는 요금제예요.', 'err.no_plan': '추가 크레딧은 유료 요금제나 이용권이 있을 때만 살 수 있어요.', 'err.pass_active': '이용권을 쓰는 중이라 요금제를 결제할 필요가 없어요.',
+    'err.not_ready': '결제는 아직 준비 중이에요. 열리면 알려 드릴게요.', 'err.bad_google': '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.', 'err.origin': '이 주소에서는 구글 로그인을 쓸 수 없어요. nadotool.com 에서 열어 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
+    'set.lang': '언어', 'tip.lang': '언어\n화면 글자를 한국어 또는 영어로 바꿔요.', 'set.tips': '사용법 말풍선', 'tip.tipsToggle': '사용법 말풍선\n끄면 버튼 설명이 뜨지 않아요. 익숙해졌을 때 꺼 두세요. 홈페이지와 같은 설정이에요.',
+    'tip.home': '나도툴 첫 화면\n홈페이지로 가요.', 'link.pricing': '요금 안내', 'tip.pricing': '요금 안내\n요금제마다 무엇을 쓸 수 있는지 자세히 봐요.', 'link.refund': '환불 규정', 'tip.refundRule': '환불 규정\n언제, 얼마나 환불되는지 봐요.',
+    'link.terms': '이용약관(유료 서비스)', 'tip.terms': '이용약관\n유료 서비스와 결제에 관한 약관을 봐요.', 'link.support': '고객센터', 'tip.support': '고객센터\n결제가 이상하면 여기로 알려 주세요.',
+    biz: '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · {addr} · 고객센터 {cs}',
+  },
+  en: {
+    title: 'NadoTool · Pay for a plan', brand: 'NadoTool', h: 'Pay for a plan', lead: 'Pay for Nado AI plans and extra credits for NadoBoard. Payments are made only on this web page, and with the same Google account they show up in NadoBoard right away.',
+    fromApp: 'Opened from NadoBoard. When you finish paying, close this window and go back to NadoBoard.',
+    testNote: 'Test mode. No real money is charged.', appNote: 'Payments are not made inside the app. Please open nadotool.com/pay.html in a web browser (such as Chrome) on your computer or phone.',
+    'step.n1': 'Step 1', 'step.1': 'Sign in', 'step.n2': 'Step 2', 'step.2': 'Choose a plan', 'step.n3': 'Step 3', 'step.3': 'Pay in the payment window', 'step.n4': 'Step 4', 'step.4': 'Back to NadoBoard',
+    'login.h': '1. Sign in', who: 'Signed in as {email}.', whoNone: 'Sign in with the Google account you use for Nado AI in NadoBoard.',
+    'btn.google': 'Sign in with Google', 'tip.google': 'Sign in with Google\nSign in with the same Google account as Nado AI in NadoBoard. This page only gets permission to make payments.',
+    'ph.email': 'Email (dev server test)', 'ph.code': '6-digit code', 'btn.code': 'Get code', 'tip.code': 'Get code (dev server only)\nTest email sign-in. The real server only accepts Google sign-in.',
+    'btn.verify': 'Verify', 'tip.verify': 'Verify\nSign in with the 6-digit code you received.', 'btn.logout': 'Sign out', 'tip.logout': 'Sign out\nSigns this browser out of payments. Your plan and credits stay in your account.',
+    'now.h': 'Current plan', now: 'Current plan: {plan}', none: 'You have not paid for a plan yet.', next: 'Next payment: {date} · {won}', cancelAt: 'Cancelled: ends after {date}.',
+    pastDue: 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.', nextProduct: 'From the next payment: {name}', passNote: 'You are using a pass, so you do not need to pay for a plan.', packLeft: '{n} extra credits · until {date}',
+    'pick.h': '2. Choose a plan', loading: 'Loading prices.', 'grp.basic': 'Basic', 'grp.webtoon': 'Webtoon heavy uploader', 'grp.video': 'Video heavy uploader', 'grp.pack': 'Extra credits (with a paid plan or pass, usable for 1 year)',
+    picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon episodes)', 'ep.video': ' ({n} video episodes)', video: 'video',
+    packRow: '{n} extra credits · {won}',
+    'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.webtoon_w1': 'Webtoon 1 a week', 'plan.webtoon_d1': 'Webtoon 1 a day', 'plan.webtoon_d5': 'Webtoon 5 a day', 'plan.webtoon_d10': 'Webtoon 10 a day',
+    'plan.video_w1': 'Video 1 a week', 'plan.video_d1': 'Video 1 a day', 'plan.video_d5': 'Video 5 a day', 'plan.video_d10': 'Video 10 a day', 'plan.pass': 'Pass', 'plan.creator': 'Creator (no longer sold)', 'plan.studio': 'Studio (no longer sold)', pack: '{n} extra credits',
+    'btn.buy': 'Pay', 'tip.buy': 'Pay\nPays for this plan. The payment provider (PortOne) window opens, and card numbers go only into that window. The amount is set by the Nado server.',
+    'btn.loginBuy': 'Sign in and pay', 'tip.loginBuy': 'Sign in and pay\nSign in with Google first, then the payment continues right away.',
+    'btn.up': 'Switch', 'tip.up': 'Switch (now)\nSwitches to a higher plan right away. The value of the days left in this period is taken off.',
+    'btn.down': 'From next payment', 'tip.down': 'Switch from the next payment date\nA lower plan starts on the next payment date. Nothing is charged now.',
+    'btn.cur': 'Current plan', 'tip.cur': 'Current plan\nThe plan you are using.',
+    'btn.pack': 'Buy', 'tip.pack': 'Buy extra credits\nBuys a credit pack with a one-time payment. Usable for 1 year.', 'tip.packOff': 'Buy extra credits\nYou need a paid plan or a pass to buy them.',
+    'tip.buyApp': 'No payments in the app\nPlease open nadotool.com/pay.html in a web browser to pay.',
+    rules: 'Plans are charged automatically on the same day every month (VAT included). If you cancel, you keep using it until the end of this period and are not charged again. Within 7 days of paying you can get a refund, minus the value of the credits you used.',
+    'btn.cancel': 'Cancel plan', 'tip.cancel': 'Cancel plan\nStops the next payment. You can keep using it until this period ends, and undo it with [Undo cancel] before then.',
+    'btn.resume': 'Undo cancel', 'tip.resume': 'Undo cancel\nUndoes the cancellation so you are charged again on the next payment date.',
+    'hist.h': 'Payment history', histNone: 'No payments yet.', histRow: '{date} · {name} · {won} · {st}', 'st.paid': 'Paid', 'st.refunded': 'Refunded {won}', 'st.failed': 'Failed', 'st.review': 'Under review',
+    'btn.receipt': 'Receipt', 'tip.receipt': 'Receipt\nOpens the payment provider receipt in a new window.',
+    'btn.refund': 'Request refund', 'tip.refund': 'Request refund\nOnly within 7 days of paying. We return it minus the value of the credits you used, and your plan goes back to Free.',
+    askH: 'Confirm', askSub: 'Pay {won} every month for {name}?\nYou can cancel any time. Within 7 days you can get a refund, minus the value of the credits you used.',
+    askUp: 'Switch to {name} now?\nThe {credit} left in this period is taken off and {won} is charged. After that the new monthly price applies.', askOnce: 'Buy {name} for {won}?\nWithin 7 days you can get a refund for the credits you have not used.',
+    askNext: 'Switch to {name} from the next payment date ({date})? Nothing is charged now.', askCancel: 'Cancel your plan? You keep using it until {date} and will not be charged after that.', askRefund: 'Refund this payment? We return it minus the value of the credits you used, and your plan goes back to Free.',
+    'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
+    'done.h': 'Payment complete', 'done.paid': '{name} · {won} has been paid.', 'done.next': 'You switch to {name} from the next payment date ({date}). Nothing was charged now.', 'done.refund': '{won} refunded. It can take 3-7 days depending on your card company.',
+    'done.cancel': 'Cancelled. You can keep using it until {date}.', 'done.resume': 'Cancellation undone. You will be charged again on the next payment date.',
+    'done.back': 'Now close this window and go back to NadoBoard. It is already applied there. If you do not see it yet, open [Settings → Nado AI] in NadoBoard again.',
+    'done.closeHint': 'Please close this window yourself (the close button on the browser tab).',
+    'btn.stay': 'Stay on this page', 'tip.stay': 'Stay on this page\nCloses only this message and stays on the payment page, where you can see your history and receipts.',
+    'btn.closeTab': 'Close and go back', 'tip.closeTab': 'Close and go back to NadoBoard\nCloses this browser tab. Go back to NadoBoard to see your new plan.',
+    'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices',
+    'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.forbidden': 'This sign-in cannot make payments. Sign out and sign in again.',
+    'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
+    'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since payment, so you can only cancel instead of getting a refund. You can use it until the end of this period.',
+    'err.same_plan': 'You are already on this plan.', 'err.no_plan': 'Extra credits can only be bought with a paid plan or a pass.', 'err.pass_active': 'You are using a pass, so you do not need to pay for a plan.',
+    'err.not_ready': 'Payment is not ready yet. We will let you know when it opens.', 'err.bad_google': 'Could not verify your Google sign-in. Please sign in again.', 'err.origin': 'Google sign-in does not work at this address. Please open it on nadotool.com.', 'err.other': 'Something went wrong. Please try again shortly.',
+    'set.lang': 'Language', 'tip.lang': 'Language\nSwitch the interface between Korean and English.', 'set.tips': 'Help tooltips', 'tip.tipsToggle': 'Help tooltips\nWhen off, button descriptions do not appear. Turn off once you are used to it. Same setting as the homepage.',
+    'tip.home': 'NadoTool home\nGo to the homepage.', 'link.pricing': 'Pricing', 'tip.pricing': 'Pricing\nSee in detail what each plan includes.', 'link.refund': 'Refund policy', 'tip.refundRule': 'Refund policy\nSee when and how much is refunded.',
+    'link.terms': 'Terms (paid services)', 'tip.terms': 'Terms of use\nSee the terms for paid services and payments.', 'link.support': 'Support', 'tip.support': 'Support\nTell us here if something is wrong with a payment.',
+    biz: 'Company {name} · Representative {ceo} · Business registration no. {reg} · Mail-order business no. {mail} · {addr} · Support {cs}',
+  },
+};
+// 포트원 브라우저 SDK: 정확한 버전으로 고정 (server/pricing.js PAY.sdk, 나도보드·나도컷 충전 창과 같은 값)
+const PORTONE_SDK = 'https://cdn.jsdelivr.net/npm/@portone/browser-sdk@0.2.1/dist/v2.js';
+const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 서버 (나도보드와 같은 곳)
+const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 공개 값 (홈페이지·나도컷과 같음)
+/* 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 */
+const NADO_BIZ = { name: 'Atrnova', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{주소}', cs: '{고객센터}' };
+const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));
+
+// 설정: 홈페이지(main.js)와 같은 저장 (nado.lang · nado.tips)
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+const Q = new URLSearchParams(location.search);
+const S = {
+  lang: ['ko', 'en'].includes(Q.get('lang')) ? Q.get('lang') : ls.get('nado.lang') === 'en' ? 'en' : 'ko',
+  tips: ls.get('nado.tips') !== '0',
+};
+const t = (k, v = {}) => (I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const $ = q => document.querySelector(q);
+const won = n => S.lang === 'en' ? '₩' + Number(n || 0).toLocaleString('en-US') : Number(n || 0).toLocaleString('ko-KR') + '원';
+const day = ms => new Date(ms).toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
+const inApp = () => !!window.nadoTablet || !!window.nadoDesktop || !!window.claude; // 앱·Claude 안에서는 팔지 않음 (PAYMENT.md 0장 9번)
+// 나도보드가 열 때 붙이는 값: ?from=app (돌아가기 안내) · ?product=plan:basic (고른 요금제) — 금액은 받지 않는다
+const FROM_APP = /^(app|desktop|tablet)$/.test(Q.get('from') || '');
+const PICK = /^(plan|pack):[a-z0-9_]{1,24}$/.test(Q.get('product') || '') ? Q.get('product') : /^[a-z0-9_]{1,24}$/.test(Q.get('plan') || '') ? 'plan:' + Q.get('plan') : '';
+
+// 나도 계정 (웹 결제 기기: 권한 pay만 — 나도 AI·클라우드는 못 씀)
+const me = (() => { try { return JSON.parse(ls.get('nadotool-pay')) || {}; } catch { return {}; } })();
+// ?api= 는 내 컴퓨터 개발 서버만 (다른 주소로 토큰을 보내게 만드는 링크를 막음)
+{ const q = Q.get('api'); if (q && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) me.api = q; else if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(me.api || '')) delete me.api; }
+const api = () => me.api || NADO_API_DEFAULT;
+const isDev = () => /^http:\/\/(localhost|127\.0\.0\.1)/.test(api());
+function saveMe() { ls.set('nadotool-pay', JSON.stringify({ token: me.token || '', email: me.email || '', ...(isDev() ? { api: me.api } : {}) })); }
+async function call(p, { method = 'GET', body } = {}) {
+  let r;
+  try { r = await fetch(api() + p, { method, headers: { 'content-type': 'application/json', ...(me.token ? { authorization: 'Bearer ' + me.token } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw { code: 'network' }; }
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) throw { code: j.error || 'other', message: j.message || '' };
+  return j;
+}
+
+// 가운데 창: 확인·완료·오류
+const openDlg = d => { try { d.showModal(); } catch { d.open = true; } };
+function ask(msg) {
+  const d = $('#ask-dlg'); $('#ask-h').textContent = t('askH'); $('#ask-p').textContent = msg;
+  if (window.__autoAsk) return Promise.resolve(true);
+  return new Promise(res => { $('#ask-yes').onclick = () => { d.close(); res(true); }; $('#ask-no').onclick = () => { d.close(); res(false); }; openDlg(d); });
+}
+function problem(what, e) {
+  if (e?.code === 'cancelled') return;
+  if (e?.code === 'no_auth' || e?.code === 'forbidden') { me.token = ''; saveMe(); st = null; render(); }
+  $('#prob-h').textContent = what;
+  $('#prob-why').textContent = (I18N.ko['err.' + e?.code] ? t('err.' + e.code) : t('err.other')) + (e?.why ? '\n(' + e.why + ')' : '');
+  openDlg($('#prob-dlg'));
+}
+let stage = 0; // 0 = 결제 전, 3 = 결제창, 4 = 끝
+function done(msg) {
+  stage = 4; render();
+  $('#done-p').textContent = msg; $('#done-back').textContent = t('done.back'); $('#done-closeHint').hidden = true;
+  openDlg($('#done-dlg'));
+}
+$('#prob-close').onclick = () => $('#prob-dlg').close();
+$('#done-stay').onclick = () => $('#done-dlg').close();
+$('#done-close').onclick = () => { window.close(); setTimeout(() => { if (!window.closed) $('#done-closeHint').hidden = false; }, 300); }; // 스크립트가 연 창이 아니면 브라우저가 닫기를 막음 → 직접 닫기 안내
+
+// 로그인: 구글(실제 서버) / 이메일 코드(개발 서버만). 나도 AI와 같은 계정(이메일)이라 결제가 나도보드에 바로 반영된다
+let gsiLoad = null;
+const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : gsiLoad || (gsiLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = res; s.onerror = () => { gsiLoad = null; rej({ code: 'network' }); }; document.head.append(s); }));
+async function google() {
+  try {
+    await loadGsi();
+    const idToken = await new Promise((resolve, reject) => {
+      window.google.accounts.id.initialize({ client_id: NADO_GOOGLE_WEB_ID, ux_mode: 'popup', callback: r => r?.credential ? resolve(r.credential) : reject({ code: 'bad_google' }) });
+      window.google.accounts.id.prompt(n => { if (n?.isNotDisplayed?.() || n?.isSkippedMoment?.()) { if (/invalid_client|unregistered_origin/.test(n.getNotDisplayedReason?.() || '')) return reject({ code: 'origin' }); const b = $('#gsi-box'); b.hidden = false; b.replaceChildren(); window.google.accounts.id.renderButton(b, { theme: 'outline', size: 'large', locale: S.lang }); } });
+    });
+    await signed(await call('/v1/auth/google', { method: 'POST', body: { idToken, device: '나도툴 웹 결제', scopes: ['pay'] } }));
+    return true;
+  } catch (e) { problem(t('prob.login'), e); return false; }
+}
+async function devCode() { try { const r = await call('/v1/auth/start', { method: 'POST', body: { email: $('#dev-email').value.trim() } }); if (r.devCode) $('#dev-code').value = r.devCode; } catch (e) { problem(t('prob.login'), e); } }
+async function devVerify() { try { await signed(await call('/v1/auth/verify', { method: 'POST', body: { email: $('#dev-email').value.trim(), code: $('#dev-code').value.trim(), device: '나도툴 웹 결제', scopes: ['pay'] } })); } catch (e) { problem(t('prob.login'), e); } }
+async function signed(r) { me.token = String(r.token || ''); me.email = r.user?.email || ''; saveMe(); $('#gsi-box').hidden = true; await load(); }
+async function logout() { try { await call('/v1/auth/logout', { method: 'POST', body: {} }); } catch { } me.token = ''; me.email = ''; saveMe(); st = null; render(); }
+
+// 포트원 결제창. 자동결제는 카드 등록(빌링키 발급), 한 번 결제는 결제창. 서버에 포트원 키가 없으면(개발) 모의 대행사로 흉내
+let portoneLoad = null;
+function loadPortOne() {
+  if (window.PortOne) return Promise.resolve(window.PortOne);
+  return portoneLoad || (portoneLoad = import(PORTONE_SDK).then(m => m.default || m, () => { portoneLoad = null; throw { code: 'network' }; }));
+}
+async function payWindow(c) {
+  const cl = c.client || {};
+  if (cl.provider === 'mock') return (await call('/v1/dev/pay-test', { method: 'POST', body: { orderId: c.orderId } })).billingKey;
+  if (cl.provider !== 'portone') throw { code: 'not_ready' };
+  const PortOne = await loadPortOne();
+  const r = c.recurring
+    ? await PortOne.requestIssueBillingKey({ storeId: cl.storeId, channelKey: cl.channelKey, billingKeyMethod: cl.billingKeyMethod || 'CARD', issueId: cl.issueId, issueName: c.orderName, customer: { customerId: cl.customerId } })
+    : await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
+  if (r?.code !== undefined) throw /CANCEL/i.test(String(r.code)) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
+  return r?.billingKey;
+}
+const planName = code => I18N.ko['plan.' + code] ? t('plan.' + code) : code || '-';
+const payName = id => { const [k, v = ''] = String(id || '').split(':'); return k === 'plan' ? planName(v) : k === 'pack' ? t('pack', { n: pricing?.packs?.[v]?.credits ?? v.replace(/\D/g, '') }) : String(id || '-'); };
+async function buy(id) {
+  if (inApp()) return;
+  if (!me.token && !(await google())) return; // 로그인하고 바로 이어서
+  if (!st) return;
+  try {
+    const q = await call('/v1/pay/quote', { method: 'POST', body: { product: id } });
+    const p = (st.products || []).find(x => x.id === id) || {}, name = payName(id);
+    const msg = q.mode === 'next' ? t('askNext', { name, date: day(q.at) }) : q.credit ? t('askUp', { name, won: won(q.amount), credit: won(q.credit) }) : t(p.recurring ? 'askSub' : 'askOnce', { name, won: won(q.amount) });
+    if (!(await ask(msg))) return;
+    const c = await call('/v1/pay/checkout', { method: 'POST', body: { product: id } }); // 금액은 보내지 않는다 (서버 값만)
+    if (c.mode === 'next') { await load(); return done(t('done.next', { name, date: day(q.at) })); }
+    stage = 3; render();
+    const billingKey = c.amount > 0 && !c.reuseKey ? await payWindow(c) : undefined;
+    await call('/v1/pay/confirm', { method: 'POST', body: { orderId: c.orderId, ...(billingKey ? { billingKey } : {}) } });
+    await load();
+    done(t('done.paid', { name, won: won(c.amount) }));
+  } catch (e) { stage = 0; problem(t('prob.pay'), e); await load(); }
+}
+async function cancelSub() {
+  const s = st?.sub; if (!s) return;
+  if (!(await ask(t('askCancel', { date: day(s.nextAt || s.cancelAt) })))) return;
+  try { await call('/v1/pay/cancel', { method: 'POST', body: {} }); await load(); done(t('done.cancel', { date: day(st?.sub?.cancelAt || s.nextAt) })); } catch (e) { problem(t('prob.pay'), e); }
+}
+async function resumeSub() {
+  try { await call('/v1/pay/resume', { method: 'POST', body: {} }); await load(); done(t('done.resume')); } catch (e) { problem(t('prob.pay'), e); }
+}
+async function refund(o) {
+  if (!(await ask(t('askRefund')))) return;
+  try { const r = await call('/v1/pay/refund', { method: 'POST', body: { orderId: o.id } }); await load(); done(t('done.refund', { won: won(r.refund || 0) })); } catch (e) { problem(t('prob.pay'), e); }
+}
+
+// 화면
+let st = null, pricing = null;
+const btn = (label, tip, fn, dis, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = t(label); b.dataset.tip = t(tip); if (dis) b.disabled = true; else b.onclick = fn; return b; };
+const rowOf = (text, ...btns) => { const r = document.createElement('div'), s = document.createElement('span'); r.className = 'row'; s.textContent = text; r.append(s, ...btns); return r; };
+const empty = k => { const p = document.createElement('p'); p.className = 'sub'; p.textContent = t(k); return p; };
+const grpOf = k => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t(k); return d; };
+function planRow(code, p) {
+  const ep = p.episodes ? t(p.kind === 'video' ? 'ep.video' : 'ep.webtoon', { n: p.episodes }) : '';
+  const amt = p.period ? t(p.period === 'week' ? 'per.week' : 'per.day', { c: (p.allowance ?? 0).toLocaleString(), ep }) : t('per.month', { c: p.monthlyCredits ?? 0 });
+  return `${planName(code)} · ${t('plan.krw', { won: won(p.krw) })} · ${amt}${p.video ? ' · ' + t('video') : ''}`;
+}
+// 파는 상품: 로그인 전에는 요금표(/v1/pricing)로, 로그인 뒤에는 서버가 준 결제 상품(/v1/pay/status)으로
+function goods() {
+  if (st) return st.products || [];
+  const plans = Object.entries(pricing?.plans || {}).filter(([, p]) => p.sale !== false && p.krw > 0).map(([k, p]) => ({ id: 'plan:' + k, kind: 'plan', krw: p.krw, recurring: true }));
+  const packs = Object.entries(pricing?.packs || {}).map(([k, p]) => ({ id: 'pack:' + k, kind: 'pack', krw: p.krw, credits: p.credits, recurring: false }));
+  return plans.concat(packs);
+}
+function render() {
+  document.documentElement.lang = S.lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+  document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
+  $('#s-lang').value = S.lang; $('#s-tips').checked = !!S.tips;
+  $('#biz').hidden = !bizReady(); $('#biz').textContent = bizReady() ? t('biz', NADO_BIZ) : '';
+  $('#app-note').hidden = !inApp(); $('#from-app').hidden = !FROM_APP;
+  const on = !!me.token;
+  $('#who').textContent = on ? t('who', { email: me.email || '-' }) : t('whoNone');
+  $('#login-btns').hidden = on; $('#dev-login').hidden = on || !isDev(); $('#out-row').hidden = !on;
+  $('#test-note').hidden = !st?.test;
+  // 단계: 1 로그인 → 2 고르기 → 3 결제창 → 4 돌아가기
+  const cur = !on ? 1 : stage || 2;
+  document.querySelectorAll('#steps li').forEach(li => { const n = +li.dataset.step; li.classList.toggle('on', n === cur); li.classList.toggle('done', n < cur); if (n === cur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+  // 지금 요금제
+  const m = st?.me || {}, s = st?.sub;
+  $('#now-box').hidden = !on || !st;
+  if (on && st) {
+    const lines = [t('now', { plan: planName(m.plan || 'free') })];
+    if (m.pass) lines.push(t('passNote'));
+    else if (!s) lines.push(t('none'));
+    else if (s.status === 'past_due') lines.push(t('pastDue', { date: day(s.nextAt) }));
+    else if (s.cancelAt) lines.push(t('cancelAt', { date: day(s.cancelAt) }));
+    else lines.push(t('next', { date: day(s.nextAt), won: won(s.amount) }));
+    if (s?.nextProduct && !s.cancelAt) lines.push(t('nextProduct', { name: payName(s.nextProduct) }));
+    for (const k of st.packs || []) lines.push(t('packLeft', { n: k.left, date: day(k.until) }));
+    $('#now').textContent = lines.join('\n');
+    $('#b-cancel').hidden = !s || !!s.cancelAt || inApp(); $('#b-resume').hidden = !s?.cancelAt || inApp();
+  }
+  // 상품 목록: 기본 → 웹툰 → 영상 → 추가 크레딧. 지금보다 비싸면 바로 바꾸기, 싸면 다음 결제일부터
+  const plans = pricing?.plans || {}, curKrw = s && !s.cancelAt ? (plans[m.plan]?.krw || 0) : 0, paid = !!m.pass || (!!s && m.plan && m.plan !== 'free');
+  const list = goods(), out = [];
+  if (!list.length) out.push(empty(pricing ? 'err.not_ready' : 'loading'));
+  for (const g of ['basic', 'webtoon', 'video', 'pack']) {
+    const items = list.filter(p => g === 'pack' ? p.kind === 'pack' : p.kind === 'plan' && (g === 'basic' ? !/^plan:(webtoon|video)_/.test(p.id) : p.id.startsWith('plan:' + g + '_')));
+    if (!items.length) continue;
+    out.push(grpOf('grp.' + g));
+    for (const p of items) {
+      const code = p.id.split(':')[1];
+      let b, text;
+      if (p.kind === 'plan') {
+        text = plans[code] ? planRow(code, plans[code]) : `${payName(p.id)} · ${t('plan.krw', { won: won(p.krw) })}`;
+        if (inApp()) b = btn('btn.buy', 'tip.buyApp', null, true);
+        else if (!on) b = btn('btn.loginBuy', 'tip.loginBuy', () => buy(p.id), false, p.id === PICK);
+        else if (code === m.plan && s) b = btn('btn.cur', 'tip.cur', null, true);
+        else if (curKrw && p.krw < curKrw) b = btn('btn.down', 'tip.down', () => buy(p.id));
+        else b = btn(curKrw ? 'btn.up' : 'btn.buy', curKrw ? 'tip.up' : 'tip.buy', () => buy(p.id), !!m.pass, p.id === PICK || !curKrw && code === 'basic' && !PICK);
+      } else {
+        text = t('packRow', { n: p.credits, won: won(p.krw) });
+        b = inApp() ? btn('btn.pack', 'tip.buyApp', null, true) : on && !paid ? btn('btn.pack', 'tip.packOff', null, true) : btn(on ? 'btn.pack' : 'btn.loginBuy', on ? 'tip.pack' : 'tip.loginBuy', () => buy(p.id), false, p.id === PICK);
+      }
+      const r = rowOf(text, b); r.dataset.id = p.id;
+      if (p.id === PICK) { r.classList.add('pick'); r.firstChild.textContent = t('picked') + ' · ' + text; }
+      if (p.kind === 'plan' && code === m.plan && s) r.classList.add('cur');
+      out.push(r);
+    }
+  }
+  $('#list').replaceChildren(...out);
+  // 결제 기록
+  $('#hist-box').hidden = !on || !st;
+  if (on && st) {
+    const hist = (st.history || []).map(o => {
+      const bs = [], stx = o.status === 'refunded' ? t('st.refunded', { won: won(o.refund || 0) }) : t('st.' + (['paid', 'failed', 'review'].includes(o.status) ? o.status : 'review'));
+      if (o.receiptUrl && /^https:\/\//.test(o.receiptUrl)) bs.push(btn('btn.receipt', 'tip.receipt', () => window.open(o.receiptUrl, '_blank', 'noopener')));
+      if (o.refundable && !inApp()) bs.push(btn('btn.refund', 'tip.refund', () => refund(o)));
+      return rowOf(t('histRow', { date: day(o.at), name: payName(o.product), won: won(o.amount), st: stx }), ...bs);
+    });
+    $('#hist').replaceChildren(...(hist.length ? hist : [empty('histNone')]));
+  }
+}
+let scrolled = false;
+async function load() {
+  if (!pricing) { try { pricing = await call('/v1/pricing'); } catch (e) { problem(t('prob.load'), e); } }
+  if (me.token) { try { st = await call('/v1/pay/status'); } catch (e) { st = null; problem(t('prob.load'), e); } }
+  else st = null;
+  render();
+  if (PICK && !scrolled) { const r = document.querySelector(`#list .row[data-id="${PICK}"]`); if (r) { scrolled = true; r.scrollIntoView?.({ block: 'center' }); } }
+}
+$('#b-google').onclick = google; $('#b-code').onclick = devCode; $('#b-verify').onclick = devVerify; $('#b-logout').onclick = logout;
+$('#b-cancel').onclick = cancelSub; $('#b-resume').onclick = resumeSub;
+$('#s-lang').onchange = e => { S.lang = e.target.value; ls.set('nado.lang', S.lang); render(); };
+$('#s-tips').onchange = e => { S.tips = e.target.checked; ls.set('nado.tips', S.tips ? '1' : '0'); hideTip(); };
+
+// 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기, 아래 설정에서 끄기
+const tipEl = $('#tip'); let tipTarget = null, pressTimer = null;
+function showTip(target) {
+  if (!S.tips || !target?.dataset.tip) return hideTip();
+  const [head, ...rest] = target.dataset.tip.split('\n'), b = document.createElement('b'); b.textContent = head;
+  tipEl.replaceChildren(b, rest.join('\n')); tipTarget = target; tipEl.classList.add('show');
+  const r = target.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let y = r.bottom + 8; if (y + h > innerHeight - 8) y = r.top - h - 8;
+  tipEl.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.classList.remove('show'); tipTarget = null; }
+document.addEventListener('mouseover', e => { const tg = e.target.closest?.('[data-tip]'); if (tg !== tipTarget) tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { const tg = e.target.closest?.('[data-tip]'); tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[data-tip]'); clearTimeout(pressTimer); if (tg) pressTimer = setTimeout(() => showTip(tg), 500); }, { passive: true });
+['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));
+
+render();
+load();
+</script>
+</body>
+</html>

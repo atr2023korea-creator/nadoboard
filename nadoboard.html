@@ -1531,7 +1531,11 @@ body.narrow header.bar .dd hr{display:none}
     }
     if (mode !== 'down') for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p] && !(mode === 'up' && MASTER_BACKUP.test(p))) changes.push({ path: p, h: null });
     // 안전장치 2: 한 번에 많이(5개 이상, 맞춘 파일의 절반 넘게) 지우려 하면 멈추고 묻게 (allowMassDelete: 사용자가 확인했을 때만)
-    const dels = changes.filter(c => !c.h).length;
+    // 옮기기(같은 파일이 다른 폴더에 새로 생김: 메모/x.md → 메모/적용함/x.md)는 지움으로 세지 않는다 (메모 여러 개를 한 번에 [✓ 다 씀])
+    const base = p => p.slice(p.lastIndexOf('/') + 1);
+    // [✓ 다 씀]은 옮기면서 머리말에 done: 을 더하므로 내용이 아니라 파일 이름으로 알아본다
+    const added = new Set(changes.filter(c => c.h && !(c.path in st.files)).map(c => base(c.path)));
+    const dels = changes.filter(c => !c.h && !added.has(base(c.path))).length;
     if (dels >= 5 && dels * 2 > Object.keys(st.files).length && !allowMassDelete)
       throw new CloudError('mass_delete', `클라우드에서 파일 ${dels}개를 한 번에 지우려고 해서 멈췄어요. 이 폴더에서 정말 지운 것이 아니라면 그대로 두세요. 클라우드의 파일은 그대로예요.`);
     // 안전장치 3: 빈 콘티로 내용 있는 클라우드를 덮으려 하면 묻기

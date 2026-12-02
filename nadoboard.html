@@ -126,8 +126,8 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 #setting[hidden]{display:none}
 #setting h2{font-size:17px;margin:0 0 4px}
 #setting .desc{font-size:13px;color:var(--muted);margin:0 0 14px}
-.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-bottom:16px}
 .set-block h3{font-size:14px;margin:0 0 6px}
+#setting.only-chars>.set-block+.set-block,#pane-setting #setting>.set-block+.set-block{margin-top:16px}
 .box-ta{width:100%;min-height:90px;border:1px solid var(--soft);border-radius:8px;padding:10px;font:inherit;font-size:14px;line-height:1.6;resize:vertical;background:var(--surface);color:var(--ink)}
 .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
@@ -447,6 +447,21 @@ dialog.in-tab .dlg-x{display:none}
 .prev-tabs button.on{background:var(--paper);box-shadow:0 1px 3px var(--shadow);color:var(--accent)}
 #prev-seg{margin:8px 0}
 #prev-seg[hidden],#prop-body[hidden],#prev-body[hidden]{display:none}
+/* 작품 설정 탭(오른쪽 창): 왼쪽 세로 탭 → 오른쪽에 그 묶음만 */
+#set-body{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+#set-body[hidden]{display:none}
+.vtabs{flex:none;width:76px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
+.vtabs button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-left:3px solid transparent;background:transparent;border-radius:8px;padding:8px 4px;font-size:12px;font-weight:700;line-height:1.25;color:var(--muted);text-align:center;word-break:keep-all}
+.vtabs button .vt-ic{font-size:18px;line-height:1}
+#set-body .rating-row label{flex-direction:column;align-items:stretch;gap:4px;width:100%}#set-body .rating-row select{width:100%;max-width:100%}#set-body .box-ta{min-height:160px}
+.vtabs button:hover{background:var(--soft)}
+.vtabs button.on{background:var(--paper);color:var(--accent);border-left-color:var(--accent);box-shadow:0 1px 3px var(--shadow)}
+.vtabs button[hidden]{display:none}
+#set-body #setting{flex:1;min-width:0;padding:12px 14px}
+#set-body #setting>.set-block:not(.on){display:none}
+#set-body #setting .chars{grid-template-columns:minmax(0,1fr)}#set-body .char,#set-body .char *{min-width:0;max-width:100%}#set-body #setting{overflow-x:hidden}
+.prev-tabs button{white-space:nowrap}
+@media (pointer:coarse){.vtabs button,.prev-tabs button{min-height:44px;min-width:44px}}
 body.prev-max main,body.prev-max #split-r{display:none!important}
 body.prev-max #preview{flex:1;width:auto}
 body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
@@ -1425,7 +1440,6 @@ body.narrow header.bar .dd hr{display:none}
       <button id="tab-conti" role="tab" data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
       <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-syn" role="tab" data-tab="syn" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
-      <button id="tab-setting" role="tab" data-tab="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
       <button id="tab-chars" role="tab" data-tab="chars" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
       <button id="tab-text" role="tab" data-tab="text" data-i18n="tab.text" data-tip-key="tip.text"></button>
     </div>
@@ -1467,20 +1481,8 @@ body.narrow header.bar .dd hr{display:none}
 </section>
 <section id="pane-dir" class="pane" hidden><div id="dir-body"></div></section>
 <section id="pane-syn" class="pane" hidden></section>
-<section id="pane-setting" class="pane" hidden>
-  <section id="setting" hidden>
-    <h2 data-i18n="set.h"></h2>
-    <p class="desc" data-i18n="set.desc"></p>
-    <div class="rating-row"><label><b data-i18n="set.rating"></b> <select id="s-rating" data-tip-key="tip.rating"></select></label> <span id="rating-note" class="syn-sub" hidden data-i18n="rating.note19"></span></div>
-    <div class="set-block" style="margin-bottom:16px"><h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea></div>
-    <div class="set-grid">
-      <div class="set-block"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
-      <div class="set-block"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
-    </div>
-    <div class="set-block chars-block"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
-    <div class="set-block" id="s-balloon-block" style="margin-top:16px"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
-  </section>
-</section>
+<!-- 가운데 '캐릭터 시트' 탭: 그때만 #setting 을 여기로 옮겨 캐릭터 칸만 넓게 보여 준다 (평소 #setting 은 오른쪽 창의 '작품 설정' 탭) -->
+<section id="pane-setting" class="pane" hidden></section>
 <section id="pane-text" class="pane" hidden>
   <aside id="textview" hidden>
     <div class="tv-head"><span data-i18n="tv.head"></span><button id="b-tv-close" class="small" data-i18n="btn.close" data-tip-key="tip.tvClose"></button></div>
@@ -1490,13 +1492,29 @@ body.narrow header.bar .dd hr{display:none}
 </main>
 <div id="split-r" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
 <aside id="preview" aria-labelledby="prev-h">
-  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button></div>
+  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button></div>
     <span style="flex:1"></span>
     <button id="prev-max" class="small" type="button" aria-label="⤢" data-tip-key="tip.prev.max">⤢</button>
     <button id="prev-close" class="small" type="button" aria-label="✕" data-tip-key="tip.prev.close">✕</button></div>
   <div id="prev-seg" class="seg" role="group"><button id="prev-cut" type="button" data-i18n="prev.cut" data-tip-key="tip.prev.cut"></button><button id="prev-ep" type="button" data-i18n="prev.ep" data-tip-key="tip.prev.ep"></button></div>
   <div id="prev-body" class="webtoon"></div>
   <div id="prop-body" hidden></div>
+  <!-- 작품 설정: 왼쪽 세로 탭(블록마다 하나, renderSetVtabs 가 .set-block[data-sec] 에서 만든다) → 오른쪽에 그 내용 -->
+  <div id="set-body" hidden>
+    <div id="set-vtabs" class="vtabs" role="tablist" aria-orientation="vertical"></div>
+    <section id="setting" hidden>
+      <div class="set-block" data-sec="info" data-sec-ic="📘">
+        <h2 data-i18n="set.h"></h2>
+        <p class="desc" data-i18n="set.desc"></p>
+        <div class="rating-row"><label><b data-i18n="set.rating"></b> <select id="s-rating" data-tip-key="tip.rating"></select></label> <span id="rating-note" class="syn-sub" hidden data-i18n="rating.note19"></span></div>
+        <h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
+      </div>
+      <div class="set-block" data-sec="style" data-sec-ic="🎨"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
+      <div class="set-block" data-sec="world" data-sec-ic="🌏"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
+      <div class="set-block chars-block" data-sec="chars" data-sec-ic="🧍"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
+      <div class="set-block" id="s-balloon-block" data-sec="balloons" data-sec-ic="💬"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
+    </section>
+  </div>
 </aside>
 <div id="cut-ctx" class="dd" role="menu" aria-labelledby="cut-ctx-h"></div>
 </div>
@@ -1811,7 +1829,12 @@ const I18N = {
     'fb.readonly': '이 화면은 보기 전용이라 의견을 저장할 수 없어요. 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.fail': '보내지 못했어요 ({msg}). 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.gh': 'GitHub 이슈 쓰기 화면을 새 창으로 열었어요. [Submit new issue]를 누르면 전달돼요. GitHub 계정이 필요해요. 창이 안 열렸으면 아래 [GitHub에 남기기]를 누르세요.',
-    'tip.setting': '직접 작품 설정\n그림체, 세계관, 캐릭터, 캐릭터 시트를 직접 적어요. 누르면 아래로 펼쳐지고 다시 누르면 접혀요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요.',
+    'tip.setting': '작품 설정 (Alt+4)\n오른쪽 창의 작품 설정 탭을 열어요. 왼쪽 세로 탭(기본·그림체·세계관·캐릭터·말풍선)을 눌러 묶음을 골라 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요.',
+    'set.sec.info': '기본', 'tip.sec.info': '기본\n연령 등급과 시놉시스(작품 전체 줄거리)를 적어요. 위아래 화살표로 다른 세로 탭으로 옮겨요.',
+    'set.sec.style': '그림체', 'tip.sec.style': '그림체\n그림체 설명과 그림체 레퍼런스 그림이에요. AI가 모든 컷 그림을 만들 때 따라요.',
+    'set.sec.world': '세계관', 'tip.sec.world': '세계관\n시대·장소·규칙처럼 이야기의 바탕을 적어요.',
+    'set.sec.chars': '캐릭터', 'tip.sec.chars': '캐릭터\n캐릭터 카드(이름·역할·외모·말투)와 캐릭터 시트 그림이에요. 넓게 보려면 가운데 [캐릭터 시트] 탭을 써요.',
+    'set.sec.balloons': '말풍선', 'tip.sec.balloons': '말풍선 붓\n직접 그린 말풍선 모양이에요. 대사 칸에서 골라 써요.',
     'tip.addcut': '+ 컷 추가\n마지막 씬의 끝에 새 컷을 하나 넣어요.',
     'tip.addscene': '+ 새 씬\n장소나 시간이 바뀔 때 새 씬을 만들어요. 컷 번호의 앞 숫자가 하나 올라가요.',
     'btn.refRec': '🔎 추천',
@@ -2376,7 +2399,12 @@ const I18N = {
     'fb.readonly': 'This screen is view-only, so feedback cannot be saved. Please send it with [Leave it on GitHub] below.',
     'fb.fail': 'Could not send it ({msg}). Please send it with [Leave it on GitHub] below.',
     'fb.gh': 'Opened the GitHub new issue page in a new window. Press [Submit new issue] to deliver it. You need a GitHub account. If no window opened, press [Leave it on GitHub] below.',
-    'tip.setting': 'Edit work settings\nWrite the art style, world, characters and character sheets yourself. Press to open it below, press again to fold. Every episode refers to them, and the AI follows them when making images.',
+    'tip.setting': 'Work settings (Alt+4)\nOpens the Work settings tab in the right pane. Pick a group from the vertical tabs on the left (Basics, Art style, World, Characters, Balloons) and write it. Every episode refers to them, and the AI follows them when making images.',
+    'set.sec.info': 'Basics', 'tip.sec.info': 'Basics\nWrite the age rating and the synopsis (the whole story). Use the up and down arrows to move to another vertical tab.',
+    'set.sec.style': 'Art style', 'tip.sec.style': 'Art style\nThe art style description and art style reference pictures. The AI follows them for every cut image.',
+    'set.sec.world': 'World', 'tip.sec.world': 'World\nWrite the base of the story, such as the era, place and rules.',
+    'set.sec.chars': 'Characters', 'tip.sec.chars': 'Characters\nCharacter cards (name, role, look, voice) and character sheet pictures. For a wide view, use the [Character sheets] tab in the middle.',
+    'set.sec.balloons': 'Balloons', 'tip.sec.balloons': 'Balloon brushes\nBalloon shapes you drew yourself. Pick them in the dialogue box.',
     'tip.addcut': '+ Add cut\nAdds a new cut at the end of the last scene.',
     'tip.addscene': '+ New scene\nMake a new scene when the place or time changes. The first number of the cut number goes up by one.',
     'btn.refRec': '🔎 Suggest',
@@ -3707,7 +3735,7 @@ function applyStatic() {
 const balloonName = n => String(n || '').replace(/[:：\n]/g, ' ').trim().slice(0, 20);
 function renderBalloons() {
   const box = $('#s-balloons'); if (!box) return;
-  $('#s-balloon-block').hidden = !canDraw() && !(setting.balloons || []).length;
+  $('#s-balloon-block').hidden = !canDraw() && !(setting.balloons || []).length; renderSetVtabs();
   $('#b-addballoon').hidden = !canDraw();
   box.replaceChildren(...(setting.balloons || []).map((b, i) => el('div', { class: 'balloon' },
     imgView(b.img, b.name), el('div', { class: 'bname' }, b.name || t('noname')),
@@ -4719,13 +4747,45 @@ let prevMode = prefs.prevMode === 'ep' ? 'ep' : 'cut', prevTimer = 0;
 let prevFocus = null, prevTab = 'view', propChar = null; // prevFocus: { items:[{ img, cap, ref? }], i }
 const fbText = new WeakMap(); // 피드백 칸 (컷·캐릭터마다, 파일에는 저장하지 않음 — 토큰 최소)
 function setPrevTab(tab) {
-  prevTab = tab === 'prop' ? 'prop' : 'view';
-  $('#prev-h').classList.toggle('on', prevTab === 'view'); $('#prop-h').classList.toggle('on', prevTab === 'prop');
-  $('#prev-h').setAttribute('aria-selected', String(prevTab === 'view')); $('#prop-h').setAttribute('aria-selected', String(prevTab === 'prop'));
+  prevTab = tab === 'prop' || tab === 'set' ? tab : 'view';
+  if (prevTab === 'set' && curTab === 'chars') showTab('conti'); // 캐릭터 시트 탭이 #setting 을 빌려 쓰는 중이면 돌려받음
+  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#set-h', 'set']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
   $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
+  $('#set-body').hidden = prevTab !== 'set'; if (curTab !== 'chars') $('#setting').hidden = prevTab !== 'set';
+  $('#b-setting').classList.toggle('on', prevTab === 'set'); $('#b-setting').setAttribute('aria-expanded', String(prevTab === 'set'));
   if (!paneOn('prev')) setPane('prev', true, false);
-  if (prevTab === 'prop') renderProp(); else renderPreview();
+  if (prevTab === 'set') { if (aiTabMark.setting) { delete aiTabMark.setting; aiTick(); } renderSetting(); }
+  else if (prevTab === 'prop') renderProp(); else renderPreview();
 }
+// 오른쪽 창의 '작품 설정'이 보이는가 (AI 진행 표시·알림이 쓴다)
+const setOpen = () => prevTab === 'set' && paneOn('prev') && curTab !== 'chars';
+// 작품 설정 세로 탭: #setting 안의 .set-block[data-sec] 하나가 탭 하나 (글자 set.sec.<키>, 말풍선 tip.sec.<키>, 아이콘 data-sec-ic). 블록이 숨으면 탭도 숨김
+let setSec = 'info';
+function renderSetVtabs() {
+  const box = $('#set-vtabs'), blocks = [...$('#setting').querySelectorAll(':scope > .set-block[data-sec]')];
+  const shown = blocks.filter(b => !b.hidden);
+  if (!shown.some(b => b.dataset.sec === setSec)) setSec = shown[0]?.dataset.sec || 'info';
+  box.replaceChildren(...blocks.map(b => {
+    const k = b.dataset.sec, on = k === setSec;
+    if (!b.id) b.id = 'set-sec-' + k;
+    const btn = el('button', { type: 'button', role: 'tab', id: 'set-vt-' + k, 'aria-controls': b.id, 'aria-selected': String(on), tabindex: on ? '0' : '-1', 'data-sec': k, 'data-tip-key': 'tip.sec.' + k, 'data-tip': t('tip.sec.' + k) },
+      el('span', { class: 'vt-ic', 'aria-hidden': 'true' }, b.dataset.secIc || '•'), el('span', {}, t('set.sec.' + k)));
+    btn.hidden = b.hidden; btn.classList.toggle('on', on);
+    b.setAttribute('role', 'tabpanel'); b.setAttribute('aria-labelledby', btn.id);
+    b.classList.toggle('on', on);
+    return btn;
+  }));
+}
+function setSetSec(k, focus) { setSec = k; renderSetVtabs(); if (focus) $('#set-vt-' + k)?.focus(); }
+$('#set-vtabs').addEventListener('click', e => { const b = e.target.closest('button[data-sec]'); if (b) setSetSec(b.dataset.sec); });
+$('#set-vtabs').addEventListener('keydown', e => {
+  const btns = [...$('#set-vtabs').querySelectorAll('button:not([hidden])')], i = btns.indexOf(document.activeElement);
+  const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+  if (i < 0 || j === undefined) return;
+  e.preventDefault(); setSetSec(btns[(j + btns.length) % btns.length].dataset.sec, true);
+});
+// 작품 설정을 연다 (가운데 탭은 그대로, 오른쪽 창의 '작품 설정' 탭으로). sec 를 주면 그 세로 탭으로
+function openSetting(sec) { if (sec) setSec = sec; setPrevTab('set'); }
 // 그림 요소 → 데이터 (imgList·캐릭터 시트가 그릴 때 붙여 둠: el.__nado = { arr, j, kind:'cut'|'char', cut, si, ci, ch })
 const IMG_AREAS = '#rows, #setting, #syn-dlg, #prev-body';
 function imgItems(target) {
@@ -7137,7 +7197,7 @@ function aiTabOf(node) {
   if (!node?.closest) return curTab;
   if (node.closest('#syn-dlg,#pane-syn')) return 'syn';
   if (node.closest('#pane-conti')) return 'conti';
-  if (node.closest('#setting')) return curTab === 'setting' ? 'setting' : 'chars';
+  if (node.closest('#setting')) return curTab === 'chars' ? 'chars' : 'setting';
   return curTab;
 }
 function aiProgress(target, { kind = 'claude', key = '', tab, est } = {}) {
@@ -7193,7 +7253,8 @@ function aiTick() {
     if (r.tab) (tabs[r.tab] = tabs[r.tab] || []).push(r);
   }
   if (aiTabMark[curTab]) delete aiTabMark[curTab];
-  for (const b of document.querySelectorAll('.tabs [role=tab]')) {
+  if (aiTabMark.setting && setOpen()) delete aiTabMark.setting;
+  for (const b of document.querySelectorAll('.tabs [role=tab], #set-h')) {
     const name = b.dataset.tab, list = tabs[name], mark = aiTabMark[name];
     b.classList.toggle('ai-mark', !!mark && !list?.length); b.classList.toggle('ai-mark-fail', mark === 'fail');
     if (list?.length) {
@@ -7204,7 +7265,7 @@ function aiTick() {
     }
   }
   for (const n of [...aiPainted]) if (!seen.has(n)) aiUnpaint(n);
-  for (const b of document.querySelectorAll('.tabs [role=tab]')) {
+  for (const b of document.querySelectorAll('.tabs [role=tab], #set-h')) {
     const mark = aiTabMark[b.dataset.tab];
     if (!aiPainted.has(b) && b.dataset.tipKey) b.dataset.tip = mark ? `${t(b.dataset.tipKey)}\n${t(mark === 'fail' ? 'ai.prog.tabFail' : 'ai.prog.tabDone')}` : t(b.dataset.tipKey);
   }
@@ -7961,7 +8022,7 @@ $('#b-new').onclick = newEpisode;
 $('#b-open').onclick = openFolder;
 $('#b-save').onclick = () => save(false);
 $('#b-saveas').onclick = () => save(true);
-$('#b-setting').onclick = () => showTab(curTab === 'setting' ? 'conti' : 'setting');
+$('#b-setting').onclick = () => setOpen() ? setPrevTab('view') : openSetting();
 $('#b-text').onclick = () => showTab(curTab === 'text' ? 'conti' : 'text');
 $('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
 $('#b-prefs').onclick = () => { hideTip(); renderDesktop(); renderCloud(true); $('#prefs').showModal(); };
@@ -8195,10 +8256,11 @@ document.addEventListener('mousedown', () => { altAlone = false; });
 // 탭: 콘티 표 · 시놉시스 · 작품 설정 · 캐릭터 시트 · 파일 내용 보기 (예전 대화상자·접힌 칸을 탭으로)
 const TABS = ['conti', 'dir', 'syn', 'setting', 'chars', 'text'];
 // 작품 설정(캐릭터)을 보여 줄 때: 시놉시스 탭에서 일하는 중이면 탭은 그대로 두고 표시만
-function revealSetting(tab) { if (curTab === 'syn') $('#setting').hidden = false; else showTab(tab); }
+function revealSetting(tab) { if (tab === 'setting' || curTab === 'syn') openSetting(); else showTab(tab); }
 let curTab = 'conti';
 function showTab(name) {
   if (!TABS.includes(name)) name = 'conti';
+  if (name === 'setting') { openSetting(); return; } // 작품 설정은 오른쪽 창의 탭 (가운데 탭은 그대로)
   const was = curTab; curTab = name;
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
@@ -8206,15 +8268,16 @@ function showTab(name) {
   $('#pane-conti').hidden = name !== 'conti';
   $('#pane-syn').hidden = name !== 'syn';
   $('#pane-dir').hidden = name !== 'dir'; if (name === 'dir') renderDir();
-  $('#pane-setting').hidden = !(name === 'setting' || name === 'chars');
+  $('#pane-setting').hidden = name !== 'chars';
   $('#pane-text').hidden = name !== 'text';
+  // 캐릭터 시트 탭이면 #setting 을 가운데로 빌려 오고(캐릭터 칸만), 아니면 오른쪽 창으로 돌려준다
   const st = $('#setting');
-  st.hidden = !(name === 'setting' || name === 'chars');
-  st.classList.toggle('only-chars', name === 'chars'); st.classList.toggle('no-chars', name === 'setting');
-  $('#b-setting').classList.toggle('on', name === 'setting'); $('#b-setting').setAttribute('aria-expanded', String(name === 'setting'));
+  if (name === 'chars') { $('#pane-setting').append(st); if (prevTab === 'set') setPrevTab('view'); } else if (st.parentElement !== $('#set-body')) $('#set-body').append(st);
+  st.classList.toggle('only-chars', name === 'chars');
+  st.hidden = name === 'chars' ? false : !setOpen();
   $('#textview').hidden = name !== 'text'; $('#b-text').classList.toggle('on', name === 'text'); if (name === 'text') refreshText();
   if (was === 'syn' && name !== 'syn' && $('#syn-dlg').open) { synClosing = true; $('#syn-dlg').close(); synClosing = false; }
-  if (name === 'setting' || name === 'chars') renderSetting();
+  if (name === 'chars') renderSetting();
 }
 let synClosing = false;
 $('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn') showTab('conti'); });
@@ -8453,6 +8516,12 @@ function setPrevMax(on) { document.body.classList.toggle('prev-max', on); $('#pr
 $('#prev-max').onclick = () => setPrevMax(!document.body.classList.contains('prev-max'));
 $('#prev-h').onclick = () => setPrevTab('view');
 $('#prop-h').onclick = () => setPrevTab('prop');
+$('#set-h').onclick = () => setPrevTab('set');
+// 오른쪽 창 탭 줄도 ←→ 로 옮겨 다님
+$('.prev-tabs').addEventListener('keydown', e => {
+  const tabs = [...$('.prev-tabs').querySelectorAll('[role=tab]')], i = tabs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (i < 0 || !d) return; e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); n.click();
+});
 function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? (isTouch() ? 260 : 140) : 220, px))); document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
 if (prefs.wRail) setW('l', prefs.wRail); if (prefs.wPrev) setW('r', prefs.wPrev);
 for (const [k, id] of [['l', '#split-l'], ['r', '#split-r']]) {
@@ -8914,7 +8983,7 @@ function helpPath(x) {
   if (mb && !x.classList.contains('mb')) p.push(t('help.menu', { m: mb.querySelector('.mb')?.textContent.trim() }));
   const dlg = x.closest('dialog');
   if (dlg) p.push(dlg.id === 'prefs' ? t('help.prefs') : t('help.dlg', { d: oneLine(dlg.querySelector('h2,h3')?.textContent || '') }));
-  const pane = !dlg && x.closest('.pane[id^="pane-"], #setting'); if (pane) { const tb = $(`#tab-${pane.id === 'setting' ? 'setting' : pane.id.slice(5)}`); if (tb) p.push(t('help.tab', { t: tb.textContent.trim() })); }
+  const pane = !dlg && x.closest('.pane[id^="pane-"], #set-body'); if (pane) { const tb = pane.id === 'set-body' ? $('#set-h') : $(`#tab-${pane.id.slice(5)}`); if (tb) p.push(t('help.tab', { t: tb.textContent.trim() })); }
   if (!mb && !dlg && !pane && x.closest('header.bar, .tb-right')) p.push(t('help.top'));
   if (x.closest('#rail')) p.push(t('help.rail')); if (x.closest('#preview')) p.push(t('help.prev'));
   return p.join(' > ');

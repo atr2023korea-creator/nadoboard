@@ -49,7 +49,7 @@ function memDir(name, files) {
   key($$('#rail-list .tr-part')[1], 'ArrowRight'); await wait();
   ok($$('#rail-list .tr-epi').some(b => b.textContent.includes('4화')), '부도 → 로 펼치기');
   // 2. 탭 순서·단축키
-  ok($$('.tabs [role=tab]').map(b => b.dataset.tab).join() === 'conti,dir,syn,setting,chars,text' && $('#tab-dir').dataset.tip.startsWith('연출 설정 (Alt+2)\n'), '[콘티 표] 오른쪽에 [연출 설정] 탭 (Alt+2, 말풍선)');
+  ok($$('.tabs [role=tab]').map(b => b.dataset.tab).join() === 'conti,dir,syn,chars,text' && $('#tab-dir').dataset.tip.startsWith('연출 설정 (Alt+2)\n'), '[콘티 표] 오른쪽에 [연출 설정] 탭 (Alt+2, 말풍선)');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '2', altKey: true, bubbles: true }));
   ok(!$('#pane-dir').hidden && $('#tab-dir').classList.contains('on') && $('#dir-body select').value === '1', 'Alt+2 → 연출 설정 (지금 화)');
   // 3. 대본 없는 화를 누르면 연출 설정 탭이 그 화로

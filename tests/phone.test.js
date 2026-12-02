@@ -52,6 +52,18 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   const e1 = eps.find(e => e.file === '나도웹툰_1화.ndc');
   ok(M.title(back.to, eps) === `${e1.order}화 · 씬 2 · #2-1` && M.title(back.to, eps, 'en') === `Ep ${e1.order} · Scene 2 · #2-1`, '보이는 제목은 마스터 차례로 계산: "1화 · 씬 2 · #2-1"');
   ok(M.title({ file: 'x.ndc', kind: 'scene', n: 1 }, eps, 'ko', { novel: true }) === 'x · 장면 1', '마스터에 없는 화는 파일 이름, 소설은 장면');
+  // 부·작품 전체 메모 (마스터 파일에 붙음)
+  const pto = M.parseTo('_마스터.ndc 부2'), wto = M.parseTo('_master.ndc');
+  ok(pto.kind === 'part' && pto.n === 2 && wto.kind === 'work' && M.parseTo('_마스터.ndc 씬2') === null && M.parseTo('나도웹툰_1화.ndc').kind === 'ep', 'to: 작품 전체(_마스터.ndc)·부(_마스터.ndc 부2)');
+  const pm = { to: pto, hint: M.hintOf(MASTER, pto), body: '2부는 더 어둡게' };
+  ok(M.serialize(pm) === '---\nformat: ndc-memo\nto: _마스터.ndc 부2\nhint: 2부 · 위기\n---\n2부는 더 어둡게\n' && M.serialize(pm, 'en').includes('to: _마스터.ndc part2') && M.parse(M.serialize(pm, 'en')).to.kind === 'part', '부 메모: hint = 부 제목 (영어 part2)');
+  ok(!M.serialize({ to: wto, hint: 'x', body: 'b' }).includes('hint'), '작품 전체 메모에는 hint 없음');
+  ok(M.fileName({ file: '_마스터.ndc', kind: 'part', n: 2, date: d }) === '메모/_마스터_부2_1202-1405.md' && M.fileName({ file: '_마스터.ndc', kind: 'work', date: d }) === '메모/_마스터_1202-1405.md' && C.safePath('메모/_마스터_부2_1202-1405.md'), '부·작품 메모 이름 (클라우드 경로 규칙 통과)');
+  const swapped = MASTER.replace('## 1부 · 시작', '## 1부 · 프롤로그\n\n## 1-2부 · 시작');
+  ok(M.locate(pm, MASTER).status === 'ok' && M.locate(pm, swapped).status === 'moved' && M.locate(pm, swapped).n === 3, '부를 앞에 끼워 순서가 밀려도 부 제목으로 다시 찾음');
+  ok(M.locate({ to: { ...pto, n: 9 }, hint: '없는 부' }, MASTER).kind === 'work' && M.locate({ to: wto }, MASTER).status === 'ok', '부를 못 찾으면 작품 전체 메모로');
+  ok(M.title(pto, eps, 'ko', { parts: mst.parts }) === '2부 · 위기' && M.title(pto, eps) === '2부' && M.title(pto, eps, 'en') === 'Part 2' && M.title(wto, eps) === '작품 전체' && M.title(wto, eps, 'en') === 'Whole work', '부·작품 제목');
+  ok(M.partsOf(MASTER).length === mst.parts.length && M.partsOf(mst)[1].hint === '2부 · 위기', '부 목록: 마스터 글·읽은 마스터 둘 다 (## 복선 제외)');
   const done = M.parse(M.serialize({ ...back, done: 'ai' }));
   ok(done.done === 'ai' && M.serialize({ ...back, done: 'field' }, 'en').includes('done: memo') && M.parse(M.serialize({ ...back, done: 'seen' }, 'en')).done === 'seen', 'done: 적용한 방법 (한/영)');
 
@@ -178,6 +190,25 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   w.dispatchEvent(new w.Event('online'));
   ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).filter(p => M.isMemoPath(p)).length === 4), '연결되면 저절로 올림');
   ok(await until(() => $('#b-sync').textContent === '☁✓'), '올린 뒤 ☁✓');
+  // 부·작품 전체도 고를 수 있음
+  const workNode = $$('#tree .node').find(b => b._node && b._node.kind === 'work');
+  const partNode = $$('#tree .node').find(b => b._node && b._node.kind === 'part' && b._node.n === 1);
+  ok(workNode && partNode && $$('#tree .node')[0] === workNode && /📝/.test(workNode.textContent), '목차 맨 위에 작품 전체, 부도 목차 줄 (작품 전체 📝 = 모든 메모)');
+  ok(/📝/.test(partNode.textContent) === mst.parts[0].eps.some(e => e.file === '나도웹툰_1화.ndc'), '부의 📝는 그 부의 화 메모까지 셈');
+  partNode.click(); await wait();
+  ok($('#memo-title').textContent === mst.parts[0].title && $('#memo-hint').textContent === '이 부 전체에 남기는 메모' && !$('#editor').hidden, '부를 고르면 메모장, 제목은 부 제목');
+  $('#memo-text').value = '1부는 더 밝게';
+  $('#b-save').click();
+  let pp = null;
+  ok(await until(async () => { const f = (await ph.c.manifest(id)).files; pp = Object.keys(f).find(p => /^메모\/_마스터_부1_/.test(p)); return !!pp; }), '부 메모가 클라우드에 올라감');
+  const pmm = M.parse(new TextDecoder().decode(await ph.c.file(id, (await ph.c.manifest(id)).files[pp].h)));
+  ok(pmm.to.kind === 'part' && pmm.to.file === '_마스터.ndc' && pmm.to.n === 1 && pmm.hint === M.normHint(mst.parts[0].title), '부 메모: to _마스터.ndc 부1, hint = 부 제목');
+  workNode.click(); await wait();
+  ok($('#memo-title').textContent === '작품 전체', '작품 전체를 고르면 "작품 전체" 메모장');
+  $('#memo-text').value = '전체적으로 대사를 줄이자';
+  $('#b-save').click();
+  ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).some(p => /^메모\/_마스터_\d{4}-\d{4}\.md$/.test(p))), '작품 전체 메모가 클라우드에 올라감');
+  ok(allBtnTip(), '부·작품 목차 줄에도 말풍선');
   // 그림 폴더
   $('#b-back').click(); await until(() => $$('#works .card').length === 1);
   $$('#works .card button')[0].click();

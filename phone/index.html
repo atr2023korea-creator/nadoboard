@@ -147,18 +147,18 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 const I18N = {
   ko: {
     'app.name': '나도메모',
-    'login.intro': '나도 클라우드에 올린 작품을 고르고, 화·씬·컷마다 메모를 남겨요. 남긴 메모는 PC·태블릿 나도보드에서 보고 적용해요.',
+    'login.intro': '나도 클라우드에 올린 작품을 고르고, 작품 전체·부·화·씬·컷마다 메모를 남겨요. 남긴 메모는 PC·태블릿 나도보드에서 보고 적용해요.',
     'login.google': '구글로 로그인', 'login.dev': '개발자용 (시험 서버 이메일 코드)', 'login.email.ph': '이메일', 'login.code.ph': '받은 6자리 코드',
     'login.getCode': '코드 받기', 'login.verify': '로그인', 'login.pickBtn': '아래 구글 버튼을 눌러 주세요.',
     'works.reload': '새로 고침', 'works.sum': '작품 {n}개 · 클라우드 {used} / {quota}', 'works.none': '나도 클라우드에 올린 작품이 없어요. PC나 태블릿 나도보드에서 [☁ 클라우드]로 작품을 올려 주세요.',
     'works.open': '메모 쓰기', 'works.assets': '🖼 그림', 'works.legacy': '예전 목차(구성.md)', 'works.noMaster': '목차(마스터)가 없어요', 'works.memos': '📝 {n}', 'works.offline': '인터넷이 없어 저장해 둔 목록을 보여요.',
     'memo.toTree': '◀ 목차', 'memo.ph': '메모를 쓰거나 [🎤 말로 쓰기]를 누르세요', 'memo.mic': '🎤 말로 쓰기', 'memo.micStop': '■ 그만 듣기', 'memo.photo': '📷 사진 붙이기',
-    'memo.new': '새 메모', 'memo.save': '저장', 'memo.pick': '왼쪽 목차에서 화·씬·컷을 고르면 메모장이 열려요.', 'memo.edit': '고치기', 'memo.del': '지우기',
+    'memo.new': '새 메모', 'memo.save': '저장', 'memo.pick': '왼쪽 목차에서 작품 전체·부·화·씬·컷 중 하나를 고르면 메모장이 열려요.', 'memo.edit': '고치기', 'memo.del': '지우기',
     'memo.applied': '✓ 적용됨 ({how})', 'memo.waiting': '↑ 올릴 차례', 'memo.saved': '저장했어요', 'memo.savedOff': '저장했어요. 인터넷이 되면 올려요', 'memo.empty': '메모가 비어 있어요',
     'memo.listening': '듣고 있어요… 말을 마치면 [■ 그만 듣기]', 'memo.editing': '이 메모를 고치는 중이에요', 'memo.hint': '이 컷: {hint}',
     'memo.delQ': '이 메모를 지울까요?', 'memo.delWhy': '아직 적용하지 않은 메모예요. 지워도 클라우드의 지난 판에서 되살릴 수 있어요.',
     'done.field': '메모 칸', 'done.ai': 'AI', 'done.seen': '봄',
-    'tree.ep': '{n}화 · {title}', 'tree.scene': '씬 {n}', 'tree.novelScene': '장면 {n}', 'tree.whole': '화 전체 메모', 'tree.loading': '불러오는 중…',
+    'tree.work': '📚 작품 전체', 'tree.part': '{n}부', 'tree.workHint': '작품 전체에 남기는 메모', 'tree.partHint': '이 부 전체에 남기는 메모', 'tree.ep': '{n}화 · {title}', 'tree.scene': '씬 {n}', 'tree.novelScene': '장면 {n}', 'tree.whole': '화 전체 메모', 'tree.loading': '불러오는 중…',
     'assets.upload': '⬆ 올리기', 'assets.sum': '그림 {n}개 · {size}', 'assets.none': 'assets 폴더에 그림이 없어요.', 'assets.tap': '눌러서 받기', 'assets.down': '⬇ 내려받기', 'assets.close': '닫기',
     'assets.queued': '{n}개를 올릴 차례에 넣었어요', 'assets.video': '영상',
     'sync.ok': '☁✓', 'sync.up': '☁↑{n}', 'sync.off': '☁✕', 'sync.done': '모두 올렸어요',
@@ -180,7 +180,7 @@ const I18N = {
     'tip.getCode': '코드 받기 (개발자용)\n시험 서버에서 이메일 확인 코드를 받아요.', 'tip.verify': '로그인 (개발자용)\n받은 6자리 코드로 로그인해요.',
     'tip.reload': '새로 고침\n클라우드의 작품 목록을 다시 받아요.', 'tip.open': '메모 쓰기\n이 작품의 목차를 열고 화·씬·컷에 메모를 남겨요.',
     'tip.assets': '그림 폴더\n이 작품 assets 폴더의 그림을 보고, 받고, 올려요.', 'tip.toTree': '목차로\n목차 나무로 돌아가요.',
-    'tip.node': '목차\n누르면 이 부분의 메모장이 열려요. ▸를 누르면 펼쳐요. 📝는 아직 적용 안 된 메모 수예요.',
+    'tip.node': '목차\n누르면 이 부분(작품 전체·부·화·씬·컷)의 메모장이 열려요. ▸를 누르면 펼쳐요. 📝는 아직 적용 안 된 메모 수예요.',
     'tip.mic': '말로 쓰기\n누르고 말하면 글로 적혀요. "마침표", "줄 바꿈"이라고 말하면 기호가 들어가요. 다시 누르면 멈춰요.',
     'tip.photo': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 그림은 작품의 assets 폴더에 올라가요.',
     'tip.new': '새 메모\n같은 곳에 메모를 하나 더 써요.', 'tip.save': '저장\n메모를 저장하고 나도 클라우드에 올려요. 인터넷이 없으면 나중에 올려요.',
@@ -192,18 +192,18 @@ const I18N = {
   },
   en: {
     'app.name': 'NadoMemo',
-    'login.intro': 'Pick a work you uploaded to Nado Cloud and leave memos on episodes, scenes and cuts. You can view and apply them later in NadoBoard on PC or tablet.',
+    'login.intro': 'Pick a work you uploaded to Nado Cloud and leave memos on the whole work, parts, episodes, scenes and cuts. You can view and apply them later in NadoBoard on PC or tablet.',
     'login.google': 'Sign in with Google', 'login.dev': 'For developers (test server email code)', 'login.email.ph': 'Email', 'login.code.ph': 'The 6-digit code you got',
     'login.getCode': 'Get code', 'login.verify': 'Sign in', 'login.pickBtn': 'Please press the Google button below.',
     'works.reload': 'Refresh', 'works.sum': '{n} works · Cloud {used} / {quota}', 'works.none': 'No works in Nado Cloud yet. Upload one from NadoBoard on PC or tablet with [☁ Cloud].',
     'works.open': 'Write memos', 'works.assets': '🖼 Images', 'works.legacy': 'Old outline (outline.md)', 'works.noMaster': 'No master (outline)', 'works.memos': '📝 {n}', 'works.offline': 'No internet. Showing the saved list.',
     'memo.toTree': '◀ Outline', 'memo.ph': 'Type a memo or press [🎤 Speak]', 'memo.mic': '🎤 Speak', 'memo.micStop': '■ Stop listening', 'memo.photo': '📷 Attach photo',
-    'memo.new': 'New memo', 'memo.save': 'Save', 'memo.pick': 'Pick an episode, scene or cut in the outline to open a memo.', 'memo.edit': 'Edit', 'memo.del': 'Delete',
+    'memo.new': 'New memo', 'memo.save': 'Save', 'memo.pick': 'Pick the whole work, a part, episode, scene or cut in the outline to open a memo.', 'memo.edit': 'Edit', 'memo.del': 'Delete',
     'memo.applied': '✓ Applied ({how})', 'memo.waiting': '↑ Waiting to upload', 'memo.saved': 'Saved', 'memo.savedOff': 'Saved. It will upload when you are online', 'memo.empty': 'The memo is empty',
     'memo.listening': 'Listening… press [■ Stop listening] when done', 'memo.editing': 'Editing this memo', 'memo.hint': 'This cut: {hint}',
     'memo.delQ': 'Delete this memo?', 'memo.delWhy': 'This memo has not been applied yet. You can restore it from an earlier cloud version.',
     'done.field': 'memo field', 'done.ai': 'AI', 'done.seen': 'seen',
-    'tree.ep': 'Ep {n} · {title}', 'tree.scene': 'Scene {n}', 'tree.novelScene': 'Scene {n}', 'tree.whole': 'Memo for the whole episode', 'tree.loading': 'Loading…',
+    'tree.work': '📚 Whole work', 'tree.part': 'Part {n}', 'tree.workHint': 'Memo for the whole work', 'tree.partHint': 'Memo for this whole part', 'tree.ep': 'Ep {n} · {title}', 'tree.scene': 'Scene {n}', 'tree.novelScene': 'Scene {n}', 'tree.whole': 'Memo for the whole episode', 'tree.loading': 'Loading…',
     'assets.upload': '⬆ Upload', 'assets.sum': '{n} images · {size}', 'assets.none': 'No images in the assets folder.', 'assets.tap': 'Tap to load', 'assets.down': '⬇ Download', 'assets.close': 'Close',
     'assets.queued': 'Queued {n} to upload', 'assets.video': 'Video',
     'sync.ok': '☁✓', 'sync.up': '☁↑{n}', 'sync.off': '☁✕', 'sync.done': 'All uploaded',
@@ -225,7 +225,7 @@ const I18N = {
     'tip.getCode': 'Get code (developers)\nGet an email code from the test server.', 'tip.verify': 'Sign in (developers)\nSign in with the 6-digit code.',
     'tip.reload': 'Refresh\nReload the list of works from the cloud.', 'tip.open': 'Write memos\nOpen the outline and leave memos on episodes, scenes and cuts.',
     'tip.assets': 'Image folder\nView, download and upload images in this work’s assets folder.', 'tip.toTree': 'Outline\nGo back to the outline tree.',
-    'tip.node': 'Outline\nTap to open the memo for this part. Tap ▸ to expand. 📝 is the number of memos not applied yet.',
+    'tip.node': 'Outline\nTap to open the memo for this item (whole work, part, episode, scene or cut). Tap ▸ to expand. 📝 is the number of memos not applied yet.',
     'tip.mic': 'Speak\nTap and talk to type. Say "period" or "new line" for symbols. Tap again to stop.',
     'tip.photo': 'Attach photo\nTake or pick a photo for this memo. It is uploaded to the work’s assets folder.',
     'tip.new': 'New memo\nWrite another memo for the same place.', 'tip.save': 'Save\nSave the memo and upload it to Nado Cloud. Offline, it uploads later.',
@@ -463,7 +463,9 @@ async function openWork(w) {
     const master = mp ? NadoMaster.parse(await fileText(w.id, mp)) : NadoMaster.parse(NadoMaster.fromLegacy(await fileText(w.id, lp), ndcs).text);
     NadoMaster.resolveFiles(master, ndcs);
     const eps = NadoMaster.episodes(master);
-    S.work = { w, master, eps, lang: master.lang || prefs.lang, outlines: {}, memos: [], nodes: [] };
+    const lang = master.lang || prefs.lang;
+    // 작품 전체·부 메모는 마스터 파일에 붙인다 (to: _마스터.ndc / _마스터.ndc 부1)
+    S.work = { w, master, eps, lang, masterFile: mp || NadoMaster.fileNameFor(lang), outlines: {}, memos: [], nodes: [] };
     await loadMemos();
     renderTree();
   } catch (e) { tree.replaceChildren(); problem(e, () => openWork(w)); }
@@ -480,7 +482,10 @@ async function loadMemos() {
   W.memos = out.sort((a, b) => a.t - b.t);
 }
 const sameTo = (a, b) => a.file === b.file && a.kind === b.kind && a.n === b.n && a.m === b.m;
-const under = (to, node) => to.file === node.file && (node.kind === 'ep' || (to.kind !== 'ep' && to.n === node.n && (node.kind === 'scene' || to.m === node.m)));
+// 이 목차 줄 아래의 메모인가: 작품 전체 = 모두, 부 = 그 부 메모 + 그 부의 화들, 화·씬·컷 = 그 아래
+const under = (to, node) => node.kind === 'work' ? true
+  : node.kind === 'part' ? (to.kind === 'part' && to.n === node.n) || node.files.includes(to.file)
+  : to.file === node.file && (node.kind === 'ep' || (to.kind !== 'ep' && to.n === node.n && (node.kind === 'scene' || to.m === node.m)));
 const countFor = node => S.work.memos.filter(x => !x.applied && under(x.memo.to, node)).length;
 function nodeBtn(label, node, depth, expandable, onExpand) {
   const ct = el('span', { class: 'ct' }), tw = el('span', { class: 'tw', text: expandable ? '▸' : '' });
@@ -497,15 +502,19 @@ function nodeBtn(label, node, depth, expandable, onExpand) {
 function refreshCounts() { for (const b of S.work.nodes) { const n = countFor(b._node); b._ct.textContent = n ? '📝' + n : ''; } }
 function renderTree() {
   const W = S.work, tree = $('#tree'); W.nodes = [];
-  const out = [];
-  W.master.parts.forEach((p, pi) => {
-    if (p.title) out.push(el('div', { class: 'part', text: p.title }));
-    for (const e of W.eps.filter(x => x.part === pi)) {
-      if (!e.file) continue;
-      const node = { file: e.file, kind: 'ep', n: 0, m: 0 };
-      const { b, kids } = nodeBtn(t('tree.ep', { n: e.order, title: e.title || '' }).replace(/ · $/, ''), node, 0, true, k => expandEp(e, k));
-      out.push(b, kids);
-    }
+  const out = [nodeBtn(t('tree.work'), { file: W.masterFile, kind: 'work', n: 0, m: 0 }, 0, false).b];
+  const epNodes = pi => W.eps.filter(x => x.part === pi && x.file).flatMap(e => {
+    const { b, kids } = nodeBtn(t('tree.ep', { n: e.order, title: e.title || '' }).replace(/ · $/, ''), { file: e.file, kind: 'ep', n: 0, m: 0 }, 1, true, k => expandEp(e, k));
+    return [b, kids];
+  });
+  const parts = W.master.parts, named = parts.length > 1 || parts.some(p => p.title);
+  parts.forEach((p, pi) => {
+    if (!named) { out.push(...epNodes(pi)); return; }
+    // 부도 고를 수 있는 목차 줄 (처음엔 펼쳐 둠)
+    const node = { file: W.masterFile, kind: 'part', n: pi + 1, m: 0, files: W.eps.filter(x => x.part === pi && x.file).map(x => x.file) };
+    const { b, kids } = nodeBtn(p.title || t('tree.part', { n: pi + 1 }), node, 0, true, () => { });
+    kids.append(...epNodes(pi)); kids.hidden = false; b.querySelector('.tw').textContent = '▾'; b.setAttribute('aria-expanded', 'true');
+    out.push(b, kids);
   });
   tree.replaceChildren(...out);
   refreshCounts();
@@ -545,9 +554,9 @@ function showPane(node) {
   $('#memo-list').replaceChildren(); $('#memo-hint').textContent = '';
   if (!node) return;
   const W = S.work, o = W.outlines[node.file];
-  $('#memo-title').textContent = NadoMemo.title(node, W.eps, prefs.lang, { novel: !!(o && o.novel) });
-  const hint = node.kind === 'ep' ? '' : o ? NadoMemo.hintOf(o, node) : '';
-  $('#memo-hint').textContent = node.kind === 'cut' && hint ? t('memo.hint', { hint }) : node.kind === 'ep' ? t('tree.whole') : '';
+  $('#memo-title').textContent = NadoMemo.title(node, W.eps, prefs.lang, { novel: !!(o && o.novel), parts: W.master.parts });
+  const hint = node.kind === 'cut' && o ? NadoMemo.hintOf(o, node) : '';
+  $('#memo-hint').textContent = hint ? t('memo.hint', { hint }) : ({ ep: t('tree.whole'), part: t('tree.partHint'), work: t('tree.workHint') })[node.kind] || '';
   const list = W.memos.filter(x => sameTo(x.memo.to, node));
   $('#memo-list').replaceChildren(...list.map(memoCard));
   $('#memo-text').value = ''; $('#b-new').hidden = true;
@@ -570,8 +579,10 @@ async function saveMemo() {
   const body = $('#memo-text').value.trim(), node = S.target, W = S.work;
   if (!node) return;
   if (!body) return dialog({ title: t('memo.empty'), buttons: [{ key: 'dlg.ok', tip: 'tip.ok' }] });
-  const o = node.kind === 'ep' ? null : await epOutline(node.file).catch(() => null);
-  const memo = { to: { file: node.file, kind: node.kind, n: node.n, m: node.m, novel: !!(o && o.novel) }, hint: o ? NadoMemo.hintOf(o, node) : '', body };
+  const o = node.kind === 'scene' || node.kind === 'cut' ? await epOutline(node.file).catch(() => null) : null;
+  // hint: 씬·컷은 화 파일에서, 부는 마스터의 부 제목에서 (순서가 바뀌어도 다시 찾게)
+  const hint = node.kind === 'part' ? NadoMemo.hintOf(W.master, node) : o ? NadoMemo.hintOf(o, node) : '';
+  const memo = { to: { file: node.file, kind: node.kind, n: node.n, m: node.m, novel: !!(o && o.novel) }, hint, body };
   const lang = W.lang === 'en' ? 'en' : 'ko';
   const path = S.editing ? S.editing.path : NadoMemo.fileName({ file: node.file, kind: node.kind, n: node.n, m: node.m, novel: memo.to.novel, lang, taken: allPaths(W.w.id) });
   const text = NadoMemo.serialize(memo, lang);
@@ -640,9 +651,12 @@ $('#f-photo').onchange = async e => {
   try {
     const { bytes, ext } = await shrink(f), node = S.target, W = S.work;
     if (bytes.length > 30 * 1048576) return problem({ code: 'too_big' });
+    const en = W.lang === 'en';
     const no = NadoMaster.fileNo(node.file) || (W.eps.find(x => x.file === node.file) || {}).order || 0;
-    const tgt = node.kind === 'cut' ? `_${node.n}-${node.m}` : node.kind === 'scene' ? `_${W.lang === 'en' ? 'scene' : '씬'}${node.n}` : '';
-    let k = 1, p; do p = `assets/${no}${W.lang === 'en' ? 'ep' : '화'}${tgt}_${W.lang === 'en' ? 'memo' : '메모'}${k++}.${ext}`; while (allPaths(W.w.id).includes(p));
+    const tgt = node.kind === 'cut' ? `_${node.n}-${node.m}` : node.kind === 'scene' ? `_${en ? 'scene' : '씬'}${node.n}` : '';
+    // 그림 이름: 화·씬·컷 '1화_2-3_메모1', 부 '부2_메모1', 작품 전체 '작품_메모1'
+    const head = node.kind === 'part' ? `${en ? 'part' : '부'}${node.n}` : node.kind === 'work' ? (en ? 'work' : '작품') : `${no}${en ? 'ep' : '화'}${tgt}`;
+    let k = 1, p; do p = `assets/${head}_${en ? 'memo' : '메모'}${k++}.${ext}`; while (allPaths(W.w.id).includes(p));
     await enqueue({ work: W.w.id, path: p, bytes, m: Date.now() });
     insertText(`\n![](${p})\n`);
   } catch (err) { problem(err); }

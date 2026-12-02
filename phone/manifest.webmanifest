@@ -1,7 +1,7 @@
 {
   "name": "나도메모",
   "short_name": "나도메모",
-  "description": "나도 클라우드의 작품에 화·씬·컷 메모를 남기는 앱",
+  "description": "나도 클라우드의 작품에 부·화·씬·컷 메모를 남기는 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

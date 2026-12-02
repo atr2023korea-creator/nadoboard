@@ -26,12 +26,19 @@
   const normHint = s => String(s || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, HINT_LEN);
 
   /* ---------- to: 읽기·쓰기 ---------- */
-  // '나도웹툰_1화.ndc #2-3' / '나도웹툰_1화.ndc 씬2' / '… 장면2' / '… scene2' / '나도웹툰_1화.ndc'
+  // 대상 종류: work(작품 전체) · part(부) · ep(화) · scene(씬·소설 장면) · cut(컷)
+  // '_마스터.ndc' / '_마스터.ndc 부1' / '나도웹툰_1화.ndc' / '나도웹툰_1화.ndc 씬2' / '… 장면2' / '… scene2' / '나도웹툰_1화.ndc #2-3'
+  const isMasterFile = f => /^_(마스터|master)\.ndc$/i.test(String(f || ''));
   function parseTo(s) {
     const m = /^(.*?\.ndc)(?:\s+(.*))?$/i.exec(String(s || '').trim());
     if (!m || !m[1]) return null;
     const rest = (m[2] || '').trim();
     let k;
+    if (isMasterFile(m[1])) {
+      if (!rest) return { file: m[1], kind: 'work', n: 0, m: 0 };
+      if ((k = /^(부|part)\s*(\d+)$/i.exec(rest))) return { file: m[1], kind: 'part', n: +k[2], m: 0 };
+      return null;
+    }
     if (!rest) return { file: m[1], kind: 'ep', n: 0, m: 0 };
     if ((k = /^#(\d+)-(\d+)$/.exec(rest))) return { file: m[1], kind: 'cut', n: +k[1], m: +k[2] };
     if ((k = /^(씬|장면|scene)\s*(\d+)$/i.exec(rest))) return { file: m[1], kind: 'scene', n: +k[2], m: 0, novel: k[1] === '장면' };
@@ -41,6 +48,7 @@
     if (!to || !to.file) return '';
     if (to.kind === 'cut') return `${to.file} #${to.n}-${to.m}`;
     if (to.kind === 'scene') return `${to.file} ${lang === 'en' ? 'scene' : to.novel ? '장면' : '씬'}${to.n}`;
+    if (to.kind === 'part') return `${to.file} ${lang === 'en' ? 'part' : '부'}${to.n}`;
     return to.file;
   }
 
@@ -64,7 +72,7 @@
   function serialize(memo, lang = 'ko') {
     const L = lang === 'en' ? 'en' : 'ko';
     const lines = ['---', 'format: ndc-memo', 'to: ' + formatTo(memo.to, L)];
-    if (memo.to.kind !== 'ep' && memo.hint) lines.push('hint: ' + normHint(memo.hint));
+    if (memo.to.kind !== 'ep' && memo.to.kind !== 'work' && memo.hint) lines.push('hint: ' + normHint(memo.hint));
     if (memo.done && DONE[memo.done]) lines.push('done: ' + DONE[memo.done][L]);
     lines.push('---');
     const body = String(memo.body || '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
@@ -79,7 +87,7 @@
     const L = lang === 'en' ? 'en' : 'ko';
     const has = new Set(Array.from(taken || [], p => String(p).normalize('NFC')));
     const base = String(file).replace(/\.ndc$/i, '').replace(/[\\/:*?"<>|#\x00-\x1f]/g, '-');
-    const tgt = kind === 'cut' ? `_${n}-${m}` : kind === 'scene' ? `_${L === 'en' ? 'scene' : novel ? '장면' : '씬'}${n}` : '';
+    const tgt = kind === 'cut' ? `_${n}-${m}` : kind === 'scene' ? `_${L === 'en' ? 'scene' : novel ? '장면' : '씬'}${n}` : kind === 'part' ? `_${L === 'en' ? 'part' : '부'}${n}` : '';
     const head = `${DIR[L]}/${base}${tgt}_${stamp(date)}`;
     const taken2 = name => has.has(name) || has.has(appliedPath(name));
     let p = `${head}.md`, k = 2;
@@ -125,21 +133,39 @@
     if (!novel) for (const s of scenes) s.hint = normHint(s.title); // 웹툰 씬의 hint = 장소·시간, 소설 장면은 첫 문단
     return { novel, scenes };
   }
-  // 그 대상의 hint
+  // 마스터의 부 목록 → [{ n, title, hint }] (## 복선 제외). master: 마스터 글 또는 NadoMaster.parse 결과({ parts })
+  function partsOf(master) {
+    let titles;
+    if (typeof master === 'string') titles = master.replace(/\r\n?/g, '\n').split('\n').map(l => /^##[ \t]+(.*?)\s*$/.exec(l)).filter(Boolean).map(m => m[1]).filter(x => !/^(복선|foreshadow)/i.test(x));
+    else titles = ((master && master.parts) || []).map(p => p.title || '');
+    return titles.map((title, i) => ({ n: i + 1, title, hint: normHint(title) }));
+  }
+  // 그 대상의 hint. 부는 마스터(글·읽은 것), 씬·컷은 화 파일(글·outline)
   function hintOf(epText, to) {
+    if (!to || to.kind === 'ep' || to.kind === 'work') return '';
+    if (to.kind === 'part') { const p = partsOf(epText)[to.n - 1]; return p ? p.hint : ''; }
     const o = typeof epText === 'string' ? outline(epText) : epText;
-    if (!to || to.kind === 'ep') return '';
     const sc = o.scenes.find(s => s.n === to.n);
     if (to.kind === 'scene') return sc ? sc.hint : '';
     const c = sc && sc.cuts.find(x => x.m === to.m) || o.scenes.flatMap(s => s.cuts).find(x => x.n === to.n && x.m === to.m);
     return c ? c.hint : '';
   }
   // 화 파일 안에서 대상 찾기 → { kind, n, m, status: ok | moved | changed | missing }
+  // 부 메모는 epText 자리에 마스터(글·읽은 것)를 준다. 부를 못 찾으면 작품 전체 메모로
   function locate(memo, epText) {
-    const to = memo.to, o = typeof epText === 'string' ? outline(epText) : epText;
-    if (to.kind === 'ep') return { kind: 'ep', n: 0, m: 0, status: 'ok' };
+    const to = memo.to;
+    if (to.kind === 'ep' || to.kind === 'work') return { kind: to.kind, n: 0, m: 0, status: 'ok' };
     const hint = normHint(memo.hint);
     const same = h => !!hint && !!h && (h === hint || h.startsWith(hint) || hint.startsWith(h));
+    if (to.kind === 'part') {
+      const ps = partsOf(epText), p = ps[to.n - 1];
+      if (p && (!hint || same(p.hint))) return { kind: 'part', n: p.n, m: 0, status: 'ok' };
+      const hit = hint && ps.find(x => same(x.hint));
+      if (hit) return { kind: 'part', n: hit.n, m: 0, status: 'moved' };
+      if (p) return { kind: 'part', n: p.n, m: 0, status: 'changed' };
+      return { kind: 'work', n: 0, m: 0, status: 'missing' };
+    }
+    const o = typeof epText === 'string' ? outline(epText) : epText;
     if (to.kind === 'cut') {
       const all = o.scenes.flatMap(s => s.cuts);
       const c = all.find(x => x.n === to.n && x.m === to.m);
@@ -161,8 +187,11 @@
   /* ---------- 보이는 제목 ---------- */
   // eps: NadoMaster.episodes(resolveFiles(parse(마스터), 파일들)) — 차례(order)·제목(title)·파일(file)
   // → '1화 · 씬 2 · #2-3' / '1화 · 장면 2' / 영어 'Ep 1 · Scene 2 · #2-3'. 마스터에 없는 화는 파일 이름
+  // 부: o.parts(마스터의 부)가 있으면 그 제목('1부 · 시작'), 없으면 '1부'. 작품 전체: '작품 전체'
   function title(to, eps, lang = 'ko', o = { novel: !!to.novel }) {
     const en = lang === 'en';
+    if (to.kind === 'work') return en ? 'Whole work' : '작품 전체';
+    if (to.kind === 'part') { const p = o && o.parts && o.parts[to.n - 1]; return (p && p.title) || (en ? `Part ${to.n}` : `${to.n}부`); }
     const e = (eps || []).find(x => x.file === to.file);
     const ep = e ? (en ? `Ep ${e.order}` : `${e.order}화`) : String(to.file).replace(/\.ndc$/i, '');
     const parts = [ep];
@@ -171,5 +200,5 @@
     return parts.join(' · ');
   }
 
-  return { DIR, APPLIED, DONE, HINT_LEN, isMemoPath, normHint, parseTo, formatTo, parse, serialize, stamp, fileName, appliedPath, outline, hintOf, locate, title };
+  return { DIR, APPLIED, DONE, HINT_LEN, isMemoPath, isMasterFile, partsOf, normHint, parseTo, formatTo, parse, serialize, stamp, fileName, appliedPath, outline, hintOf, locate, title };
 });

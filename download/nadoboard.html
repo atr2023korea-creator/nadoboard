@@ -6533,7 +6533,11 @@ async function regenImage(ref, fix) {
   // 컷 그림을 다시 만들 때도 그 컷 인물의 캐릭터 시트를 함께 (고칠 그림이 첫 장, 모두 4장 안)
   const sheets = ref.kind === 'cut' && ref.cut ? (await sheetRefs(ref.cut)).slice(0, 4 - refs.length) : [];
   refs.push(...sheets);
-  const prompt = [fix ? `${base}\nRevise the ${sheets.length ? 'first ' : ''}attached reference image: ${fb}. Keep everything else the same.` : base, sheets.length ? (fix ? SHEET_NOTE.replace('The attached image(s) are', 'The other attached image(s) are') : SHEET_NOTE) : ''].filter(Boolean).join('\n');
+  let prompt = [fix ? `${base}\nRevise the ${sheets.length ? 'first ' : ''}attached reference image: ${fb}. Keep everything else the same.` : base, sheets.length ? (fix ? SHEET_NOTE.replace('The attached image(s) are', 'The other attached image(s) are') : SHEET_NOTE) : ''].filter(Boolean).join('\n');
+  if (ref.kind === 'cut' && ref.cut) { // 컷 그림은 [AI 그림]과 같은 요청 꼴: 그림체 고정 문장·같은 씬 앞 컷 그림(고쳐서 다시는 고칠 그림이 첫 장)
+    const q = await cutImageReq(ref.cut, fix ? `${base}\nRevise the first attached reference image: ${fb}. Keep everything else the same.` : base, { first: fix ? refs[0] || null : null });
+    prompt = q.prompt; refs.splice(0, refs.length, ...q.refs);
+  }
   const risk = riskNote(prompt, ref.kind === 'char' ? ref.ch?.look : '');
   const regenMsg = [t(fix ? 'regen.confirmFix' : 'regen.confirm', { c: imgCost(), left: nado.credits ?? '-' }), risk].filter(Boolean).join('\n\n');
   if (!(await (risk ? ask(regenMsg) : creditAsk(regenMsg)))) return; // 위험 안내가 있으면 끈 설정이어도 묻는다
@@ -9378,7 +9382,7 @@ function buildCutPrompt(cut, imgs) {
   return [
     CUT_TASK[mediumKey()],
     '- 프롬프트만: 설명·따옴표·코드 블록 없이 영어 한 단락, 60~100단어.',
-    '- 순서 고정: 숏 크기·앵글 → 인물마다 고정 외모(나이·성별·체형·머리·눈 → 옷·신발, 아래 외모 낱말 그대로, 이름 대신) → 이 컷만의 표정·자세·소품 → 배경·시간·광원 하나와 방향 → 그림체 한 구절 → no text, no watermark.',
+    '- 순서 고정: 숏 크기·앵글 → 인물마다 고정 외모(나이·성별·체형·머리·눈 → 옷·신발, 아래 외모 낱말 그대로, 이름 대신) → 이 컷만의 표정·자세·소품 → 배경·시간·광원 하나와 방향 → no text, no watermark.',
     '- 같은 말을 두 번 쓰지 않는다: 감정 형용사를 늘어놓지 말고 연출 의도는 구도·빛으로만. 장면에 없는 소품·인물은 넣지 않는다. 대사·효과음은 글자로 넣지 않고 표정·몸짓에만.',
     // 방향·손발 (스킬 image-prompt.md '방향 기준'·'몸의 방향 맞추기'). 고정 앞부분에 한 번만 (캐시, 컷마다 반복 안 함)
     '- 방향: 자리·이동·시선은 화면 기준(frame-left/right, foreground/background, facing the camera, facing frame-left). 몸의 한쪽은 인물 기준에 화면 쪽을 함께(her right hand (on frame-left)). 장면 칸의 왼쪽·오른쪽은 화면 기준, "하루의 왼손"처럼 사람이 붙으면 인물 기준. 같은 씬 앞 컷에서 정한 인물·문·창의 화면 쪽을 지키고 마주 보는 두 사람은 서로를 향한다(축 넘기기는 연출 의도에 있을 때만).',
@@ -9387,6 +9391,8 @@ function buildCutPrompt(cut, imgs) {
     '- 발: 왼발·오른발이 뒤바뀌거나 뒤집히지 않게 "anatomically correct feet, toes pointing the same way as the body"를 넣고, 신발이 짝짝이면 어느 발(화면 쪽)에 무엇인지 쓴다.',
     '- 흉터·점·문신은 오래된 고정 특징: "old healed scar, thin pale line, no blood, no fresh wound". 빛이 흉터를 비추는 식의 강조는 장면이 요구할 때만.',
     '- 장면·대사에 피·상처가 없으면 끝에 "no blood, no injury". 대본에 없는 폭력·피·상처를 지어내지 않는다.',
+    '- 그림체 문장은 쓰지 않는다: 편집기가 끝에 작품 고정 그림체 문장을 모든 컷에 글자 그대로 붙인다. 배경도 그 그림체로 그린다. 사진 같은 낱말(realistic, photo-like, detailed, 8k, cinematic, DSLR)은 쓰지 않는다.',
+    '- 같은 씬 앞 컷과 장소가 같으면 배경 묘사 구절을 앞 컷 프롬프트에서 글자 그대로 가져온다. 숏 크기·앵글도 같으면 인물 위치(frame-left 등)·화면 속 크기·거리를 그대로 두고 자세·표정만 바꾼다.',
     chars.some(l => l.includes('(보일 때만)')) ? '- (보일 때만) 인물은 이 컷에 그 사람이 보일 때만 넣고 그 외모를 따른다 (몸 일부만 보여도 옷·신발을 맞춘다).' : '',
     directingText('cut'),
     devicesText(synDevices, 'cut').trim(),
@@ -9394,6 +9400,7 @@ function buildCutPrompt(cut, imgs) {
     s.style.trim() ? `\n그림체: ${oneLine(s.style)}` : '',
     chars.length ? `\n등장인물:\n${chars.join('\n')}` : '',
     sceneAnchor(cut),
+    (pp => pp ? `\n앞 컷 프롬프트(같은 씬, 배경·위치를 이어받을 때만 참고): ${oneLine(pp)}` : '')(prevSceneCut(cut)?.cut.prompt),
     `\n장면: ${oneLine(cut.scene) || '(없음)'}`,
     cut.intent.trim() ? `연출 의도: ${oneLine(cut.intent)}` : '',
     cut.dialogue.trim() ? `대사(참고만): ${oneLine(cut.dialogue)}` : '',
@@ -9477,9 +9484,55 @@ async function sheetRefs(cut) {
 }
 const SHEET_NOTE = 'The attached image(s) are character sheets: use them only to keep each character\'s face, hair and outfit. Do not copy their layout, poses or background.';
 async function drawCut(prompt, cut) {
-  prompt = promptGuard(cut, prompt);
-  const refs = await sheetRefs(cut);
-  return nadoImage(refs.length ? `${prompt}\n${SHEET_NOTE}` : prompt, refs, { size: cutImageSize() });
+  const q = await cutImageReq(cut, prompt);
+  return nadoImage(q.prompt, q.refs, { size: cutImageSize() });
+}
+/* 그림체가 뒤 컷으로 갈수록 실사로 흔들리던 것 (2026-12-03 대표님, 거북이날다 1화 비교):
+  AI가 컷마다 그림체 문장을 바꿔 쓰며 점점 줄였고(4화 뒤쪽은 "muted watercolor"만), 기본 틀 컷은 그림체가 한국어로만 갔다.
+  → 작품 그림체를 영어 한 구절로 한 번 정해(이 브라우저에 보관) 모든 컷 끝에 글자 그대로 + 실사 막음말. 사진 같은 낱말은 뺀다 */
+const PHOTO_WORDS = /,?\s*\b(?:hyper-?realistic|photo-?realistic|realistic(?: lighting| textures?| rendering| style)?|photographic|photograph(?:y)?(?= style)|DSLR|bokeh|8k|4k|HDR|octane render|3D render|cinematic still|ultra-?detailed|hyper-?detailed|highly detailed)\b/gi;
+const noPhoto = p => String(p || '').replace(PHOTO_WORDS, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+const STYLE_TAIL = 'Hand-drawn illustration for the whole frame including the background, not photorealistic, no photographic background, no 3D render.';
+const styleEnKey = ko => 'nadoboard-style-en:' + srcHash(ko);
+async function styleLock() {
+  const ko = oneLine(setting?.style || '');
+  if (!ko) return STYLE_TAIL;
+  let en = /[가-힣]/.test(ko) ? (() => { try { return localStorage.getItem(styleEnKey(ko)) || ''; } catch { return ''; } })() : ko;
+  if (!en && sampleFn) {
+    try {
+      en = oneLine(await runClaude(`Translate this webtoon art-style description into one concise English image-prompt phrase (at most 40 words). Keep every visual point. Output only the phrase.\n\n${ko}`, { task: 'free', prog: false, quiet: true, maxTokens: 200 }) || '').replace(/^["']|["'.]$/g, '');
+      if (en) try { localStorage.setItem(styleEnKey(ko), en); } catch { }
+    } catch { en = ''; }
+  }
+  return `Art style, identical in every panel of this work: ${en || ko}. ${STYLE_TAIL}`;
+}
+// 같은 씬에서 이 컷 바로 앞(그림이 있는 가장 가까운) 컷: 쓰기로 한 그림, 없으면 마지막 그림
+function prevSceneCut(cut) {
+  const [si, ci] = cutPos(cut), cuts = doc.scenes[si]?.cuts || [];
+  for (let k = ci - 1; k >= 0; k--) {
+    const c = cuts[k], pics = (c.results || []).filter(r => r.img && !isVideo(r.img));
+    const r = pics.find(x => isChosen(x)) || pics[pics.length - 1];
+    if (r || c.prompt.trim()) return { cut: c, r };
+  }
+  return null;
+}
+const PREV_NOTE = 'The first attached image is the previous panel of the same scene. Keep its background, location details, art style, colors and lighting. If this panel has the same shot size and angle, also keep its composition, camera distance and each character\'s position and scale, changing only poses and expressions as described. Do not copy its poses.';
+async function cutImageReq(cut, prompt, { first = null } = {}) {
+  let p = noPhoto(promptGuard(cut, prompt));
+  const refs = first ? [first] : [], notes = [];
+  if (!first) {
+    const pv = prevSceneCut(cut)?.r;
+    try {
+      const raw = pv && (pv.img.blob || pv.img.file || await imgBlob(pv.img));
+      const b = raw && /^image\//.test(raw.type) ? await shrink(raw, 1024) : null;
+      if (b && /^image\/(png|jpeg|webp)$/.test(b.type)) { refs.push({ type: b.type, data: await blobB64(b) }); notes.push(PREV_NOTE); }
+    } catch { }
+  }
+  const sheets = (await sheetRefs(cut)).slice(0, 4 - refs.length);
+  refs.push(...sheets);
+  if (sheets.length) notes.push(refs.length > sheets.length ? SHEET_NOTE.replace('The attached image(s) are', 'The other attached image(s) are') : SHEET_NOTE);
+  p = p.replace(/[.\s]*$/, '.') + ' ' + await styleLock();
+  return { prompt: [p, ...notes].join('\n'), refs };
 }
 const nadoReady = () => canNado() && !!nado.token;
 const imgCost = () => nado.pricing?.imageTiers?.standard || 7;

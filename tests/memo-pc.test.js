@@ -1,4 +1,4 @@
-// 나도보드(PC·태블릿)의 핸드폰 메모 (phone/DESIGN.md 10.2): 메모/ 읽기, 목차 나무 📝N, [📝 메모] 탭, 칸에 넣기, 다 씀(적용함으로 옮김), 새 메모 알림
+// 나도보드(PC·태블릿)의 핸드폰 메모 (phone/DESIGN.md 10.2): 메모/ 읽기, 목차 나무 N, [메모] 탭, 칸에 넣기, 다 씀(적용함으로 옮김), 새 메모 알림
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8');
@@ -60,23 +60,23 @@ setTimeout(async () => {
   w.__dir = memDir(files);
   await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(150);
   ok(run('memos.length') === 6 && run('memos.filter(x => x.applied).length') === 1, '메모/ 읽기: 형식 아닌 .md 는 빼고, 적용함 폴더도 (6개, 1개는 쓴 메모)');
-  // 목차 나무 📝N
+  // 목차 나무 N
   const badge = sel => $(`#rail-list ${sel} .memo-badge`)?.textContent;
-  ok(badge('.tr-ep.cur') === '📝4' && badge('[data-scene="0"]') === '📝2' && badge('[data-scene="1"]') === '📝1' && badge('[data-cut="0,1"]') === '📝1' && badge('[data-cut="0,2"]') === '📝1' && !badge('[data-cut="0,0"]'), '목차 나무: 화 📝4 · 씬 · 컷 (번호가 밀린 메모는 장면 글로 찾은 #1-3 에)');
-  ok($('#rail-list [data-cut="0,1"] .memo-badge').dataset.tip.startsWith('핸드폰 메모 1개\n'), '📝 말풍선');
-  ok(!$('#memo-h').hidden && $('#memo-h').dataset.n === '5' && $('#memo-h').dataset.tip.startsWith('핸드폰 메모\n'), '오른쪽 창 [📝 메모] 탭 (안 쓴 메모 5개, 말풍선)');
+  ok(badge('.tr-ep.cur') === '4' && badge('[data-scene="0"]') === '2' && badge('[data-scene="1"]') === '1' && badge('[data-cut="0,1"]') === '1' && badge('[data-cut="0,2"]') === '1' && !badge('[data-cut="0,0"]'), '목차 나무: 화 4 · 씬 · 컷 (번호가 밀린 메모는 장면 글로 찾은 #1-3 에)');
+  ok($('#rail-list [data-cut="0,1"] .memo-badge').dataset.tip.startsWith('핸드폰 메모 1개\n'), '말풍선');
+  ok(!$('#memo-h').hidden && $('#memo-h').dataset.n === '5' && $('#memo-h').dataset.tip.startsWith('핸드폰 메모\n'), '오른쪽 창 [메모] 탭 (안 쓴 메모 5개, 말풍선)');
   // 새 메모 알림
   ok(!$('#memo-note').hidden && $('#memo-note').textContent.startsWith('핸드폰에서 온 메모 5개') && $$('#memo-note button').every(b => b.dataset.tip), '새 메모 알림 + [보기] (말풍선)');
-  // 컷 📝 누르기 → 그 자리 메모만
-  $('#rail-list [data-cut="0,1"] .memo-badge').click(); await wait();
+ // 컷 누르기 → 그 자리 메모만
+ $('#rail-list [data-cut="0,1"] .memo-badge').click(); await wait();
   let cards = $$('#memo-body .memo-card');
-  ok(run('prevTab') === 'memo' && cards.length === 1 && cards[0].querySelector('.memo-t').textContent.startsWith('나도_1화 · 씬 1 · #1-2') && cards[0].querySelector('.memo-txt').textContent === '숨을 더 거칠게\n발소리 크게', '📝 누르면 그 컷 메모 (제목·글)');
+  ok(run('prevTab') === 'memo' && cards.length === 1 && cards[0].querySelector('.memo-t').textContent.startsWith('나도_1화 · 씬 1 · #1-2') && cards[0].querySelector('.memo-txt').textContent === '숨을 더 거칠게\n발소리 크게', '누르면 그 컷 메모 (제목·글)');
   ok($$('#memo-body button').every(b => b.dataset.tip), '메모 창 모든 버튼 말풍선');
   // 칸에 넣기 (연출 의도)
   [...cards[0].querySelectorAll('button')].find(b => b.textContent === '연출 의도').click(); await wait(80);
   ok(run('doc.scenes[0].cuts[1].intent') === '숨을 더 거칠게\n발소리 크게' && run('dirty'), '[칸에 넣기: 연출 의도] → 그 컷 칸에');
   ok(!('메모/나도_1화_1-2_1202-0900.md' in files) && files['메모/적용함/나도_1화_1-2_1202-0900.md'].includes('done: 메모칸') && files['메모/적용함/나도_1화_1-2_1202-0900.md'].includes('숨을 더 거칠게'), '넣은 메모는 적용함 폴더로 (done: 메모칸, 지우지 않음)');
-  ok($('#rail-list [data-cut="0,1"] .memo-badge') == null && $('#memo-h').dataset.n === '4', '📝 개수 줄어듦');
+  ok($('#rail-list [data-cut="0,1"] .memo-badge') == null && $('#memo-h').dataset.n === '4', '개수 줄어듦');
   // 번호가 밀린 메모: 노란 한 줄
   run(`openMemos({ file: '나도_1화.ndc', kind: 'cut', si: 0, ci: 2 })`); await wait();
   ok($('#memo-body .memo-warn')?.textContent === '컷 번호가 바뀌어 #1-3에서 찾았어요.', '번호가 밀린 메모: "#1-3에서 찾았어요"');
@@ -112,7 +112,7 @@ setTimeout(async () => {
   ok(!$('#memo-note').hidden && $('#memo-note').textContent.startsWith('핸드폰에서 온 메모 1개'), '새로 들어온 메모만 알림');
   // 영어판
   run(`prefs.lang = 'en'; applyStatic(); updateMemoTab()`); await wait();
-  ok($('#memo-h').textContent === '📝 Memos', '영어판 탭');
+  ok($('#memo-h').textContent === 'Memos', '영어판 탭');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   ok(html.includes('@media (pointer:coarse){.memo-card button,.memo-note button,.memo-head button{min-height:44px'), '터치 화면 44px');

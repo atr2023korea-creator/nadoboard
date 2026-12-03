@@ -90,7 +90,7 @@ function fakeServer(init) {
   run('clearTimeout(cloud.timer)');
   // 클라우드 창: 크게, [동기화]·[올리기]·[내려받기] (말풍선)
   await run('openCloudWindow()'); await wait(150);
-  ok(/width:min\(1100px/.test(html) && ['#cloudw-sync', '#cloudw-up', '#cloudw-down'].every(id => !$(id).hidden && $(id).dataset.tip) && $('#cloudw-up').textContent === '↑ 올리기' && $('#cloudw-down').textContent === '↓ 내려받기', '클라우드 창: 크게, 아래에 [☁ 동기화]·[↑ 올리기]·[↓ 내려받기] (말풍선)');
+  ok(/width:min\(1100px/.test(html) && ['#cloudw-sync', '#cloudw-up', '#cloudw-down'].every(id => !$(id).hidden && $(id).dataset.tip) && $('#cloudw-up').textContent === '↑ 올리기' && $('#cloudw-down').textContent === '↓ 내려받기', '클라우드 창: 크게, 아래에 [ 동기화]·[↑ 올리기]·[↓ 내려받기] (말풍선)');
   // [동기화] → 빨간 경고 창 (자동 시험 답 없이 진짜 창)
   const before = srv2.S.commits.length;
   $('#cloudw-sync').click(); await wait(150);
@@ -102,13 +102,13 @@ function fakeServer(init) {
   // 추천 [클라우드 것 내려받기] → 올리지 않고 받음
   $('#cloudg-down').click(); await wait(400);
   ok(srv2.S.commits.length === before && files['거북이날다_1화.ndc'] === BIG, '[클라우드 것 내려받기]: 클라우드는 그대로, 이 폴더에 내용 있는 콘티를 받음');
-  // 미리보기 칸의 [☁ 클라우드]: 폴더 나무 + 버튼
-  ok(!$('#cloudp-h').hidden && $('#cloudp-h').dataset.tip, '미리보기 칸에 [☁ 클라우드] 탭 (말풍선)');
+ // 미리보기 칸의 [ 클라우드]: 폴더 나무 + 버튼
+ ok(!$('#cloudp-h').hidden && $('#cloudp-h').dataset.tip, '미리보기 칸에 [ 클라우드] 탭 (말풍선)');
   $('#cloudp-h').click(); await wait(300);
   const pb = $('#cloudp-body');
-  ok(!pb.hidden && pb.textContent.includes('거북이날다') && pb.querySelector('.cloudw-file[data-path="거북이날다_1화.ndc"]') && pb.textContent.includes('✓ 동기화됨'), '[☁ 클라우드] 보기: 작품 폴더 나무, 지금 작품은 펼쳐서 파일과 상태');
+  ok(!pb.hidden && pb.textContent.includes('거북이날다') && pb.querySelector('.cloudw-file[data-path="거북이날다_1화.ndc"]') && pb.textContent.includes('✓ 동기화됨'), '[ 클라우드] 보기: 작품 폴더 나무, 지금 작품은 펼쳐서 파일과 상태');
   const pbs = [...pb.querySelectorAll('button')];
-  ok(['☁ 동기화', '↑ 올리기', '↓ 내려받기'].every(x => pbs.some(b => b.textContent === x)) && pbs.every(b => b.dataset.tip), '[☁ 클라우드] 보기에도 [동기화]·[올리기]·[내려받기] (모든 버튼 말풍선)');
+  ok(['동기화', '↑ 올리기', '↓ 내려받기'].every(x => pbs.some(b => b.textContent === x)) && pbs.every(b => b.dataset.tip), '[ 클라우드] 보기에도 [동기화]·[올리기]·[내려받기] (모든 버튼 말풍선)');
   // [올리기]: 확인 뒤 이 폴더 모습 그대로 (고친 1화)
   files['거북이날다_1화.ndc'] = BIG + '\n#### 새 컷\n';
   await run(`cloudRun('up')`); await wait(200);

@@ -53,7 +53,7 @@ function page(withDb) {
   await wait(200);
   ok(w.document.body.classList.contains('has-refs') && run('refLib.length') === 3, 'db refs를 읽음 (그림체 없는 항목은 버림)');
   const btn = $('#b-reflib-set');
-  ok(btn.textContent === '📚 레퍼런스에서 고르기' && btn.dataset.tip.startsWith('레퍼런스에서 고르기\n') && $('#b-reflib-style').dataset.tip, '작품 설정·스타일 창 그림체 칸에 버튼과 말풍선');
+  ok(btn.textContent === '레퍼런스에서 고르기' && btn.dataset.tip.startsWith('레퍼런스에서 고르기\n') && $('#b-reflib-style').dataset.tip, '작품 설정·스타일 창 그림체 칸에 버튼과 말풍선');
   run(`setting.taste.genres = ['horror']; setting.style = '';`);
   btn.click();
   ok($('#reflib-dlg').open && $('#reflib-list').querySelectorAll('.rl-pick:not(.rl-sample)').length === 2 && $('#reflib-desc').textContent === '공포 장르 레퍼런스 2개', '고른 장르(공포)에 맞는 것만');

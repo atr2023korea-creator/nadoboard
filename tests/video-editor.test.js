@@ -52,6 +52,24 @@ ok(E.writeEdit({ meta: {}, order: base.ndcIds.slice(), cuts: {}, audio: [] }, 'k
 ok(E.editFileName('나도웹툰_1화.ndc', 'ko') === '나도웹툰_1화_영상편집.md' && E.editFileName('x_1화.ndc', 'en') === 'x_1화_video-edit.md', '기록 파일 이름');
 ok(E.findEditFile('x_1화.ndc', ['x_1화.ndc', 'x_1화_video-edit.md']) === 'x_1화_video-edit.md' && E.findEditFile('x_1화.ndc', []) === null, '기록 파일 찾기 (두 언어)');
 
+/* ---------- 컷 나누기 · 속도 ---------- */
+const splitText = '---\nformat: nado-video\nversion: 0.1\n---\n\n## 컷\n- 1-2: 나눔 1초, 속도 2배\n- 1-2.2: 길이 3초\n';
+const edS = E.parseEdit(splitText);
+ok(edS.cuts['1-2'].split.join() === '1' && edS.cuts['1-2'].speed === 2 && edS.cuts['1-2.2'].len === 3, '기록 읽기: 나눔 지점·속도·조각 길이');
+const tlS = E.buildEdit(ep1, edS, {});
+const b12 = base.clips.find(c => c.id === '1-2');
+ok(tlS.shown.map(c => c.id).join() === '1-1,1-2,1-2.2,1-3,2-1,2-2' && tlS.defIds.join() === '1-1,1-2,1-2.2,1-3,2-1,2-2', '나눈 컷은 조각 1-2, 1-2.2로 이어짐');
+const p1 = tlS.shown.find(c => c.id === '1-2'), p2 = tlS.shown.find(c => c.id === '1-2.2');
+ok(near(p1.dur, 1) && near(p2.dur, 3) && p1.speed === 1 && p2.base === '1-2' && p2.piece === 2 && p2.pieces === 2 && near(tlS.total, base.total - b12.dur + 4), '조각 길이 (그림 컷은 속도 무시), 전체 길이');
+ok(p1.subs.length + p2.subs.length === b12.subs.length, '나눈 조각에 자막이 빠짐없이 나뉨');
+ok(E.writeEdit(edS, 'ko', tlS.defIds) === splitText && /- 1-2: split 1s, speed 2x/.test(E.writeEdit(edS, 'en', tlS.defIds)), '기록 쓰기: 나눔·속도 (한국어·영어)');
+const epV = JSON.parse(JSON.stringify(ep1)); epV.scenes[0].cuts[0].f.results = '- 채택: ![](assets/v.mp4)';
+const tlV = E.buildEdit(epV, { meta: {}, order: null, cuts: { '1-1': { speed: 2 } }, audio: [] }, { media: { 'assets/v.mp4': 8 } });
+const tlV2 = E.buildEdit(epV, { meta: {}, order: null, cuts: { '1-1': { speed: 2, split: [4] } }, audio: [] }, { media: { 'assets/v.mp4': 8 } });
+ok(tlV.shown[0].dur === 4 && tlV2.shown[0].dur === 2 && tlV2.shown[1].id === '1-1.2' && tlV2.shown[1].dur === 4 && tlV2.shown[1].src === 4, '영상 컷 속도 2배: 8초 영상이 4초, 4초에서 나누면 앞 조각 2초(2배)·뒤 조각은 원본 4초부터');
+const vItem = { start: 10, dur: 4, skip: false, clip: { kind: 'video' }, src: 1, speed: 2, from: 0, to: 9 };
+ok(E.splitPoint(vItem, 11) === 3 && E.splitPoint(vItem, 10.1) === null && E.splitPoint(vItem, 13.9) === null && E.sourceTime(vItem, 11.5) === 4, '나눌 지점·원본 위치: 영상 속도 2배면 원본은 2배로 흐름');
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
@@ -122,7 +140,8 @@ const S = () => w.eval('nadoVideo.state');
   ok(used.every(k => k in I18N.ko), '화면에서 쓰는 문구가 사전에 모두 있음 ' + used.filter(k => !(k in I18N.ko)).join(','));
   const mbs = $$('#menubar>.m>button');
   ok(mbs.length === 4 && ['홈', '파일', '편집', '보기'].every((n, i) => mbs[i].textContent === n), '나도보드와 같은 글자 메뉴: 홈·파일·편집·보기');
-  ok($$('.menu button').every(b => b.dataset.ic) && $('#b-prefs').dataset.ic === '⚙️' && !$('#b-prefs').closest('.menu'), '메뉴 항목마다 아이콘, 설정은 오른쪽 위 ⚙️');
+  ok($$('.menu button').every(b => b.dataset.ic) && $('#b-prefs').dataset.ic === 'gear' && !$('#b-prefs').closest('.menu'), '메뉴 항목마다 아이콘, 설정은 오른쪽 위 톱니');
+  ok(!/\p{Extended_Pictographic}|️|[▶⏮❚◀]/u.test(html) && $$('[data-ic]').every(b => w.eval('ICON_PATHS')[b.dataset.ic] && /url\(/.test(b.style.getPropertyValue('--ico'))), '이모지 없음: 모든 아이콘은 단색 선 아이콘(SVG)');
   ok(!/\stitle="/.test(html) && !/setAttribute\('title'/.test(html), '브라우저 기본 title 툴팁 안 씀');
 
   // 오류·안 됨 알림은 가운데 큰 창 (무엇이·왜·어떻게 + 버튼)
@@ -212,19 +231,62 @@ const S = () => w.eval('nadoVideo.state');
   // 내보내기
   await w.eval('exportSrt()');
   ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.srt'), '내보내기 → 자막 파일');
-  $('[data-act=expMp4]').click();
+  // [내보내기 형식] 창: 형식·화질·용량
+  const expGo = (fmt, q, size) => { $('[data-act=exp]').click(); if (fmt) $('#exp-fmt').value = fmt; if (q) $('#exp-q').value = q; if (size) $('#exp-size').value = size; $('#exp-fmt').dispatchEvent(new w.Event('change')); $('#exp-go').click(); };
+  $('[data-act=exp]').click();
+  ok($('#exp').open && [...$('#exp-fmt').options].map(o => o.value).join() === 'mp4,webm,mov,gif,mkv,avi' && $('#exp-q').options.length === 2 && $('#exp-size').options.length === 3 && /예상 크기/.test($('#exp-note').textContent), '내보내기 창: 형식 6가지(mp4·webm·mov·gif·mkv·avi)·화질·용량, 예상 크기');
+  ok(['#exp-fmt', '#exp-q', '#exp-size', '#exp-go', '#exp-cancel'].every(s => $(s).dataset.tip && $(s).dataset.tip.split('\n').length > 1), '내보내기 창 모든 칸·버튼 말풍선');
+  $('#exp-fmt').value = 'gif'; $('#exp-fmt').dispatchEvent(new w.Event('change'));
+  ok(/나도 서버에서 바꿔요/.test($('#exp-note').textContent), 'gif 고르면 "서버에서 바꿔요" 안내');
+  $('#exp-cancel').click();
+  ok(!$('#exp').open, '취소로 닫기');
+  ok(!$$('.menu [data-act]').some(b => /^(expMp4|expWebm|quality)$/.test(b.dataset.act)), '메뉴의 형식·화질 항목은 창 하나로 합침 (중복 버튼 없음)');
+  expGo('mp4');
   ok(failOpen() && /영상을 내보낼 수 없어요/.test($('#fail-title').textContent) && /크롬|엣지/.test($('#fail-fix').textContent) && $('#fail-retry').hidden && $('#fail-close').classList.contains('primary'), '녹화를 못 하는 브라우저: 가운데 큰 창 (닫기만)');
   ok(closeFail(), '녹화 안 됨 창 닫기');
   // mp4를 못 만드는 브라우저 → [webm으로 만들기] → 비어 나온 영상은 실패 창 + [다시 하기]
   w.HTMLCanvasElement.prototype.captureStream = () => ({ addTrack() { }, getTracks: () => [] });
   w.MediaRecorder = class { static isTypeSupported(m) { return /webm/.test(m); } constructor() { this.state = 'inactive'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; this.onstop(); } };
-  $('[data-act=expMp4]').click();
+  expGo('mp4');
   ok(failOpen() && /mp4로 만들 수 없어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === 'webm으로 만들기', 'mp4 안 됨: 큰 창 + webm으로 만들기 버튼');
   $('#fail-retry').click();
   ok(!$('#fail').open && !$('#busy').hidden, 'webm으로 만들기 → 내보내기 시작');
   await wait(350); w.eval('finishRec(); stop()');
   ok(failOpen() && /영상을 만들지 못했어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === '다시 하기' && $('#busy').hidden, '비어 나온 영상: 실패 큰 창 + 다시 하기');
   ok(closeFail(), '실패 창 닫기');
+  // 서버 변환: 로그인 안 했으면 큰 창, 로그인했으면 녹화(webm) → POST /v1/convert → 작업 → 결과 받기
+  expGo('mov');
+  ok(failOpen() && /로그인이 필요해요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === 'webm으로 만들기', 'mov: 로그인 안 했으면 큰 창 + webm으로 만들기');
+  ok(closeFail(), '로그인 필요 창 닫기');
+  w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'https://api.test', token: 'tok' }));
+  const calls = [];
+  w.fetch = async (u, o) => {
+    calls.push([u, o && o.method || 'GET', o && o.body ? JSON.parse(o.body) : null, o && o.headers && o.headers.authorization]);
+    const js = x => ({ ok: true, status: 200, json: async () => x });
+    if (u.endsWith('/v1/convert')) return js({ jobId: 'j1', status: 'running', url: '/v1/jobs/j1' });
+    if (u.endsWith('/v1/jobs/j1')) return js({ jobId: 'j1', status: 'done', url: '/v1/assets/a1' });
+    if (u.endsWith('/v1/assets/a1')) return { ok: true, status: 200, blob: async () => new w.Blob(['MOV'], { type: 'video/quicktime' }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  w.eval('sleep = () => Promise.resolve()');
+  w.MediaRecorder = class { static isTypeSupported(m) { return /webm/.test(m); } constructor(s, o) { this.state = 'inactive'; this.o = o; w.__recOpt = o; } start() { this.state = 'recording'; this.ondataavailable({ data: new w.Blob([new Uint8Array(4096)]) }); } stop() { this.state = 'inactive'; this.onstop(); } };
+  blobs.length = 0;
+  expGo('mov', '1920', 'small');
+  await wait(350); w.eval('finishRec(); stop()'); await wait(80);
+  ok(w.__recOpt.videoBitsPerSecond === E.bitrate(1920, 'small') && /webm/.test(w.__recOpt.mimeType), '녹화는 브라우저가 되는 webm, 고른 화질·용량의 비트레이트');
+  ok(calls[0] && calls[0][0] === 'https://api.test/v1/convert' && calls[0][1] === 'POST' && calls[0][2].format === 'mov' && calls[0][2].video.type === 'video/webm' && calls[0][2].video.data && calls[0][3] === 'Bearer tok', 'POST /v1/convert { format: mov, video: {type, data} } + 로그인 토큰');
+  ok(calls.some(c => c[0].endsWith('/v1/jobs/j1')) && blobs.some(b => b[1] === '나도 웹툰 작가_1화.mov') && $('#busy').hidden, '작업이 끝나면 바꾼 파일(.mov)을 내려받음');
+  // 서버 실패 → 큰 창 + [바꾸지 않은 영상 받기]
+  w.fetch = async () => ({ ok: false, status: 502, json: async () => ({ error: 'ai_failed', message: '서버 오류' }) });
+  blobs.length = 0;
+  expGo('gif');
+  await wait(350); w.eval('finishRec(); stop()'); await wait(80);
+  ok(failOpen() && /gif\(으\)로 바꾸지 못했어요/.test($('#fail-title').textContent) && /서버 오류/.test($('#fail-why').textContent) && $('#fail-retry').textContent === '바꾸지 않은 영상 받기', '변환 실패: 큰 창 + 바꾸지 않은 영상 받기');
+  $('#fail-retry').click();
+  ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.webm'), '바꾸지 않은 영상(webm) 받기');
+  w.localStorage.removeItem('nadoboard-nado-ai'); delete w.fetch; delete w.__recOpt;
+  ok(E.exportPlan('mp4', m => /mp4/.test(m)).convert === null && E.exportPlan('gif', m => /mp4/.test(m)).convert === 'gif' && E.exportPlan('webm', m => /webm/.test(m)).ext === 'webm' && E.exportPlan('mp4', () => false).none, '형식 계획: 되는 녹화는 그대로, 나머지는 서버 변환');
+  ok(E.estimateMB(30, 1920, 'mid') === 30 && E.estimateMB(30, 1280, 'small') === 6, '예상 크기: 1080p 보통 30초 ≈ 30MB');
   delete w.MediaRecorder; delete w.HTMLCanvasElement.prototype.captureStream;
   // 컷을 안 고르고 컷 기능 → 큰 창
   w.eval('sel = null');
@@ -244,6 +306,44 @@ const S = () => w.eval('nadoVideo.state');
   $('#ep-sel').value = $('#ep-sel').options[0].value; $('#ep-sel').dispatchEvent(new w.Event('change'));
   await wait(60);
   ok(S().ep.tl.order[0] === '2-2' && S().ep.ed.meta.aspect === '1:1' && /저장한 편집/.test($('#toast').textContent), '저장한 편집을 다시 불러옴');
+
+  // 컷 나누기 (S) · 나누기 없애기
+  const c12 = S().ep.tl.shown.find(c => c.id === '1-2');
+  w.eval('seek')(c12.start + 1); w.eval("sel = { type: 'clip', id: '1-2' }");
+  key('s');
+  ok(S().ep.ed.cuts['1-2'] && S().ep.ed.cuts['1-2'].split.length === 1 && S().ep.tl.shown.some(c => c.id === '1-2.2') && $$('#tr-v .blk').length === S().ep.tl.shown.length && $$('#tree button').some(b => b.textContent.includes('#1-2.2')), 'S 키로 재생 위치에서 컷 나누기: 타임라인·목록에 조각');
+  w.eval("sel = { type: 'clip', id: '1-2.2' }; render()");
+  ok(/조각 2\/2/.test($('#props').textContent) && tipless().length === 0, '조각 속성: 조각 2/2, 나누기 없애기 버튼(말풍선)');
+  w.eval('seek')(S().ep.tl.shown.find(c => c.id === '1-2').start + 0.05); key('s');
+  ok(failOpen() && /나눌 수 없어요/.test($('#fail-title').textContent), '컷 맨 앞에서 나누기: 큰 창');
+  closeFail();
+  $('[data-act=unsplit]').click();
+  ok(!S().ep.tl.shown.some(c => c.id === '1-2.2') && !(S().ep.ed.cuts['1-2'] || {}).split, '나누기 없애기: 하나로');
+  // 숏폼 30초 선 (9:16)
+  $('[data-act=aspect][data-v="9:16"]').click();
+  ok($('.mark30') && $('.mark30').dataset.tip.startsWith('숏폼 30초') && $('#stage').style.aspectRatio.replace(/\s/g, '') === '720/1280', '세로 9:16: 타임라인에 숏폼 30초 선, 미리보기 칸이 9:16');
+  $('[data-act=aspect][data-v="16:9"]').click();
+  ok(!$('.mark30'), '가로 16:9에서는 30초 선 없음');
+
+  // 저장 안 한 편집이 있을 때 화 바꾸기: confirm 대신 화면 안 창
+  const ep1Path = $('#ep-sel').options[0].value, ep2Path = $('#ep-sel').options[1].value;
+  $('[data-act=allCut]').click();
+  ok(S().dirty, '편집하면 저장 안 함 상태');
+  $('#ep-sel').value = ep2Path; $('#ep-sel').dispatchEvent(new w.Event('change'));
+  await wait(20);
+  ok($('#ask').open && /저장하지 않은 편집/.test($('#ask-msg').textContent) && ['#ask-save', '#ask-discard', '#ask-keep'].every(s => $(s).textContent && $(s).dataset.tip.split('\n').length > 1), '저장 안 한 편집: 화면 안 창 (저장하고·저장 안 하고·그대로), 말풍선');
+  $('#ask-keep').click(); await wait(20);
+  ok(!$('#ask').open && S().ep.path === ep1Path && $('#ep-sel').value === ep1Path && S().dirty, '그대로 있기: 화도 편집도 그대로');
+
+  // 나도보드 가운데 탭 [영상 편집](iframe)에서 작품을 넘겨받기
+  const hostFiles = files.map(f => [f.webkitRelativePath.split('/').slice(1).join('/'), f]);
+  w.__autoAsk = true;
+  await w.eval('nadoVideo').openFromHost({ type: 'nado-video-open', files: hostFiles, episode: ep2Path });
+  ok(S().ep.path === ep2Path && !S().dirty && !$('#app').hidden, '탭에서 넘겨받은 작품의 고른 화를 열기 (저장 안 한 편집은 먼저 물어봄)');
+  w.dispatchEvent(new w.MessageEvent('message', { data: { type: 'nado-video-open', files: hostFiles, episode: ep1Path } }));
+  await wait(80);
+  ok(S().ep.path === ep1Path, "postMessage {type:'nado-video-open'} 로도 열기");
+  delete w.__autoAsk;
 
   // 설정: 영어, 말풍선 끄기
   $('#b-prefs').click();

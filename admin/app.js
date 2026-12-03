@@ -10,7 +10,7 @@
       'login.devEmail': '시험 서버: 이메일', 'login.devCode': '받은 6자리 코드', 'login.otp': 'OTP 앱의 6자리', 'login.as': '{e} 계정으로 로그인했습니다.',
       'btn.devSend': '코드 받기', 'btn.devVerify': '이메일로 로그인', 'btn.back': '뒤로', 'btn.otp': '확인', 'btn.server': '서버 주소',
       'btn.settings': '설정', 'btn.search': '찾기', 'btn.reveal': '전체 이메일 보기', 'btn.adjust': '크레딧 조정', 'btn.unsuspend': '멈춤 풀기',
-      'btn.issue': '이용권 발행', 'btn.assign': '계정에 붙이기', 'btn.revoke': '취소', 'btn.refund': '환불', 'btn.view': '보기', 'btn.csv': 'CSV 내려받기',
+      'btn.extend': '기한 늘리기', 'btn.issue': '이용권 발행', 'btn.assign': '계정에 붙이기', 'btn.revoke': '취소', 'btn.refund': '환불', 'btn.view': '보기', 'btn.csv': 'CSV 내려받기',
       'btn.block': '막기', 'btn.unblock': '풀기', 'btn.setFunds': '충전액 적기', 'btn.newNotice': '새 공지', 'btn.edit': '고치기', 'btn.reload': '새로 고침',
       'btn.ok': '확인', 'btn.cancel': '닫기', 'btn.copy': '복사', 'btn.logout': '로그아웃', 'btn.close': '닫기', 'btn.more': '더 보기',
       'tip.devSend': '코드 받기\n시험 서버(내 컴퓨터)에서만 보입니다. 이메일로 6자리 코드를 받습니다.',
@@ -36,6 +36,8 @@
       'tip.adjust': '크레딧 조정\n크레딧을 더하거나(+) 뺍니다(-). 사유를 꼭 씁니다. 대표만 할 수 있습니다.',
       'tip.unsuspend': '멈춤 풀기\n정책 거절이 쌓여 멈춘 그림·영상 기능을 바로 풉니다. 거절 기록은 남습니다.',
       'tip.issue': '이용권 발행\n평생권·기간권·대표 무제한권 코드를 만듭니다. 코드 원문은 한 번만 보입니다.',
+      'tip.extend': '기한 늘리기\n안 쓴 이용권의 코드를 넣어야 하는 기한을 발행일부터 다시 정합니다(최대 5년). 기간권은 쓸 수 있는 날도 바꿀 수 있고, 이미 쓰는 기간권은 받은 날부터 다시 계산합니다. 대표만 할 수 있습니다.',
+      'x.ids': '이용권 번호 (띄어쓰기로 구분, 기본은 안 쓴 것 모두. 쓰는 중인 기간권도 넣을 수 있음)', 'x.redeem': '코드를 넣어야 하는 기한 (발행일부터 며칠, 최대 1827 = 5년)', 'x.days': '기간권의 쓸 수 있는 날 (비우면 그대로, 최대 1827. 쓰는 중이면 받은 날부터)', 'x.done': '{n}개의 기한을 늘렸습니다.', 'x.skip': '그대로 둔 것 {n}개 (취소됨, 없는 번호, 쓸 수 있는 날 없이 고른 쓰는 중 이용권)',
       'tip.assign': '계정에 붙이기\n발행한 코드를 그 구글 계정에 바로 넣어 줍니다. 그 계정이 한 번 로그인했어야 합니다.',
       'tip.revoke': '취소\n안 쓴 코드는 못 쓰게, 쓰는 중인 이용권은 바로 끝냅니다.',
       'tip.refund': '환불\n결제하고 7일 안이면 쓴 크레딧 값만 빼고 돌려줍니다. 사유를 꼭 씁니다.',
@@ -57,6 +59,17 @@
       'tip.lang': '언어\n화면 글자를 한국어·영어로 바꿉니다.',
       'tip.tips': '말풍선\n버튼에 마우스를 올리면 나오는 설명을 켜거나 끕니다.',
       'tip.apiBox': '서버 주소\n예: https://nado-api.atr2023korea.workers.dev',
+      'nav.pricing': '요금제', 'tip.nav.pricing': '요금제\n요금제·추가 크레딧의 값과 판매 여부를 봅니다. 대표는 고칠 수 있고, 저장하면 홈페이지 요금 안내에 바로 나옵니다.',
+      'btn.prSave': '바꾼 값 저장', 'tip.prSave': '바꾼 값 저장\n고친 칸만 모아 "바뀌는 것 비교" 창을 띄웁니다. 사유를 적고 확인하면 저장되고 홈페이지에 바로 반영됩니다. 대표만 할 수 있습니다.',
+      'pr.plans': '요금제', 'pr.packs': '추가 크레딧 묶음', 'pr.none': '바뀐 칸이 없습니다.', 'pr.cmp': '바뀌는 것 비교', 'pr.cmpMsg': '아래 값으로 바꿉니다. 홈페이지 요금 안내에 바로 나옵니다.\n이미 구독 중인 사람은 다음 결제일부터 새 값이 적용됩니다(올린 요금은 30일 전 안내와 동의가 필요).', 'pr.reason': '바꾸는 사유', 'pr.done': '{n}칸을 바꿨습니다.',
+      'pr.unlinked': '주의: 결제 서버가 아직 이 값을 쓰지 않습니다. 지금 요금을 바꾸면 홈페이지 안내와 실제 결제 금액이 달라집니다.', 'pr.changed': '마지막으로 바꾼 때: {t}', 'pr.base': '기본값 {v}',
+      'pr.col.item': '항목', 'pr.col.from': '지금', 'pr.col.to': '바뀐 뒤', 'pr.yes': '판매', 'pr.no': '판매 안 함',
+      'th.plan2': '요금제', 'th.sale': '판매', 'th.krwM': '요금(원)', 'th.mcred': '월 크레딧', 'th.trial': '가입 체험 크레딧', 'th.allow': '한도(크레딧)', 'th.eps': '편수', 'th.cloud': '클라우드 용량', 'th.pcred': '크레딧', 'th.pkrw': '값(원)',
+      'tipth.sale': '판매\n켜면 홈페이지·결제 화면에서 새로 가입할 수 있습니다. 끄면 이미 가입한 사람만 그대로 씁니다.', 'tipth.krwM': '요금(원)\n부가세를 포함한 한 달(30일) 값입니다.', 'tipth.mcred': '월 크레딧\n결제할 때마다 주는 크레딧입니다.', 'tipth.allow': '한도(크레딧)\n헤비 업로더가 하루 또는 한 주마다 받는 크레딧입니다. 남은 것은 넘어가지 않습니다.', 'tipth.eps': '편수\n한도로 만들 수 있는 편수(안내용)입니다.', 'tipth.cloud': '클라우드 용량\n나도 클라우드 저장 용량 등급입니다 (무료 1GB·기본 20GB·크리에이터 100GB·스튜디오 500GB).',
+      'tip.prInput': '{name}\n{base}. 숫자를 고친 뒤 [바꾼 값 저장]을 누르세요.', 'tip.prSale': '판매\n켜면 새로 가입할 수 있습니다. 고친 뒤 [바꾼 값 저장]을 누르세요.',
+      'per.month': '월', 'per.week': '주', 'per.day': '하루', 'cl.free': '무료 1GB', 'cl.basic': '기본 20GB', 'cl.creator': '크리에이터 100GB', 'cl.studio': '스튜디오 500GB',
+      'pl.free': '무료', 'pl.basic': '기본', 'pl.webtoon_w1': '웹툰 주 1편', 'pl.webtoon_d1': '웹툰 하루 1편', 'pl.webtoon_d5': '웹툰 하루 5편', 'pl.webtoon_d10': '웹툰 하루 10편', 'pl.video_w1': '영상 주 1편', 'pl.video_d1': '영상 하루 1편', 'pl.video_d5': '영상 하루 5편', 'pl.video_d10': '영상 하루 10편', 'pl.pass': '이용권 전용', 'pl.creator': '크리에이터 (예전)', 'pl.studio': '스튜디오 (예전)', 'pl.pack100': '추가 100 크레딧', 'pl.pack500': '추가 500 크레딧',
+      'fd.sale': '판매', 'fd.krw': '요금', 'fd.monthlyCredits': '월 크레딧', 'fd.trialCredits': '가입 체험 크레딧', 'fd.allowance': '한도', 'fd.episodes': '편수', 'fd.cloud': '클라우드 용량', 'fd.credits': '크레딧',
       'nav.dash': '대시보드', 'nav.users': '회원', 'nav.passes': '이용권', 'nav.orders': '결제', 'nav.settle': '작가 정산', 'nav.pub': '나도컷 게시', 'nav.funds': '외부 AI 잔액', 'nav.notices': '공지', 'nav.log': '기록',
       'dash.users': '회원', 'dash.usersSub': '7일 {a} · 30일 {b} 가입', 'dash.paying': '유료 구독', 'dash.payingSub': '이용권 {a}명', 'dash.paid': '{m} 결제', 'dash.paidSub': '{n}건', 'dash.refund': '{m} 환불', 'dash.refundSub': '{n}건',
       'dash.credits': '크레딧 사용', 'dash.creditsSub': '오늘 {a}', 'dash.ai': 'AI 원가 30일', 'dash.aiSub': 'Anthropic {a} · fal {b} · WaveSpeed {c}', 'dash.rejects': '정책 거절 24시간', 'dash.rejectsSub': '멈춘 계정 {a}', 'dash.funds': '잔액 경고 3일', 'dash.errors': '서버 오류 24시간',
@@ -90,7 +103,7 @@
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
-      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기',
+      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기',
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
@@ -115,7 +128,7 @@
       'login.devEmail': 'Test server: email', 'login.devCode': 'The 6-digit code you got', 'login.otp': '6 digits from the OTP app', 'login.as': 'Signed in as {e}.',
       'btn.devSend': 'Get code', 'btn.devVerify': 'Sign in with email', 'btn.back': 'Back', 'btn.otp': 'Confirm', 'btn.server': 'Server address',
       'btn.settings': 'Settings', 'btn.search': 'Search', 'btn.reveal': 'Show full email', 'btn.adjust': 'Adjust credits', 'btn.unsuspend': 'Lift suspension',
-      'btn.issue': 'Issue passes', 'btn.assign': 'Attach to account', 'btn.revoke': 'Revoke', 'btn.refund': 'Refund', 'btn.view': 'View', 'btn.csv': 'Download CSV',
+      'btn.extend': 'Extend deadline', 'btn.issue': 'Issue passes', 'btn.assign': 'Attach to account', 'btn.revoke': 'Revoke', 'btn.refund': 'Refund', 'btn.view': 'View', 'btn.csv': 'Download CSV',
       'btn.block': 'Block', 'btn.unblock': 'Unblock', 'btn.setFunds': 'Record top-up', 'btn.newNotice': 'New notice', 'btn.edit': 'Edit', 'btn.reload': 'Reload',
       'btn.ok': 'OK', 'btn.cancel': 'Close', 'btn.copy': 'Copy', 'btn.logout': 'Sign out', 'btn.close': 'Close', 'btn.more': 'More',
       'tip.devSend': 'Get code\nOnly on a test server (your computer). Sends a 6-digit code to the email.',
@@ -141,6 +154,8 @@
       'tip.adjust': 'Adjust credits\nAdd (+) or remove (-) credits. A reason is required. Owner only.',
       'tip.unsuspend': 'Lift suspension\nImmediately lifts the image/video stop caused by repeated policy rejections. The records stay.',
       'tip.issue': 'Issue passes\nCreate lifetime, period or owner-unlimited codes. The code text is shown only once.',
+      'tip.extend': 'Extend deadline\nReset the redeem-by date of unused passes, counted from the issue date (up to 5 years). For period passes you can also change the usable days; passes already in use are recalculated from the day they were redeemed. Owner only.',
+      'x.ids': 'Pass numbers (space separated; default is all unused. Period passes in use can be added too)', 'x.redeem': 'Days to redeem from the issue date (max 1827 = 5 years)', 'x.days': 'Usable days of period passes (empty = unchanged, max 1827; from the redeem day if in use)', 'x.done': 'Extended {n} passes.', 'x.skip': '{n} left unchanged (revoked, unknown, or in use without usable days)',
       'tip.assign': 'Attach to account\nPut an issued code straight onto that Google account. The account must have signed in once.',
       'tip.revoke': 'Revoke\nUnused codes become unusable; a pass in use ends at once.',
       'tip.refund': 'Refund\nWithin 7 days of payment, refunds minus the value of credits used. A reason is required.',
@@ -162,6 +177,17 @@
       'tip.lang': 'Language\nSwitch the page between Korean and English.',
       'tip.tips': 'Tooltips\nTurn the hover explanations on or off.',
       'tip.apiBox': 'Server address\ne.g. https://nado-api.atr2023korea.workers.dev',
+      'nav.pricing': 'Plans', 'tip.nav.pricing': 'Plans\nSee prices and availability of plans and credit packs. The owner can edit them; saved values show on the homepage pricing right away.',
+      'btn.prSave': 'Save changes', 'tip.prSave': 'Save changes\nCollects only the edited cells and opens a "compare changes" window. Enter a reason and confirm to save; the homepage updates right away. Owner only.',
+      'pr.plans': 'Plans', 'pr.packs': 'Credit packs', 'pr.none': 'Nothing has changed.', 'pr.cmp': 'Compare changes', 'pr.cmpMsg': 'These values will change. The homepage pricing updates right away.\nExisting subscribers get the new values from their next billing date (a price increase needs 30 days notice and consent).', 'pr.reason': 'Reason for the change', 'pr.done': 'Changed {n} cells.',
+      'pr.unlinked': 'Warning: the payment server does not use these values yet. Changing prices now makes the homepage differ from what is actually charged.', 'pr.changed': 'Last changed: {t}', 'pr.base': 'Default {v}',
+      'pr.col.item': 'Item', 'pr.col.from': 'Now', 'pr.col.to': 'After', 'pr.yes': 'On sale', 'pr.no': 'Not sold',
+      'th.plan2': 'Plan', 'th.sale': 'On sale', 'th.krwM': 'Price (KRW)', 'th.mcred': 'Monthly credits', 'th.trial': 'Sign-up trial credits', 'th.allow': 'Allowance (credits)', 'th.eps': 'Episodes', 'th.cloud': 'Cloud storage', 'th.pcred': 'Credits', 'th.pkrw': 'Price (KRW)',
+      'tipth.sale': 'On sale\nWhen on, people can newly sign up on the homepage and checkout. When off, only existing members keep it.', 'tipth.krwM': 'Price (KRW)\nPrice for one month (30 days) including VAT.', 'tipth.mcred': 'Monthly credits\nCredits given on every payment.', 'tipth.allow': 'Allowance (credits)\nCredits heavy uploaders get each day or week. Leftovers do not carry over.', 'tipth.eps': 'Episodes\nEpisodes the allowance covers (for display).', 'tipth.cloud': 'Cloud storage\nNado Cloud storage tier (Free 1GB, Basic 20GB, Creator 100GB, Studio 500GB).',
+      'tip.prInput': '{name}\n{base}. Edit the number, then press [Save changes].', 'tip.prSale': 'On sale\nWhen on, people can newly sign up. Press [Save changes] after editing.',
+      'per.month': 'Month', 'per.week': 'Week', 'per.day': 'Day', 'cl.free': 'Free 1GB', 'cl.basic': 'Basic 20GB', 'cl.creator': 'Creator 100GB', 'cl.studio': 'Studio 500GB',
+      'pl.free': 'Free', 'pl.basic': 'Basic', 'pl.webtoon_w1': 'Webtoon 1 per week', 'pl.webtoon_d1': 'Webtoon 1 per day', 'pl.webtoon_d5': 'Webtoon 5 per day', 'pl.webtoon_d10': 'Webtoon 10 per day', 'pl.video_w1': 'Video 1 per week', 'pl.video_d1': 'Video 1 per day', 'pl.video_d5': 'Video 5 per day', 'pl.video_d10': 'Video 10 per day', 'pl.pass': 'Pass only', 'pl.creator': 'Creator (legacy)', 'pl.studio': 'Studio (legacy)', 'pl.pack100': '100 extra credits', 'pl.pack500': '500 extra credits',
+      'fd.sale': 'On sale', 'fd.krw': 'Price', 'fd.monthlyCredits': 'Monthly credits', 'fd.trialCredits': 'Sign-up trial credits', 'fd.allowance': 'Allowance', 'fd.episodes': 'Episodes', 'fd.cloud': 'Cloud storage', 'fd.credits': 'Credits',
       'nav.dash': 'Dashboard', 'nav.users': 'Members', 'nav.passes': 'Passes', 'nav.orders': 'Payments', 'nav.settle': 'Author payouts', 'nav.pub': 'NadoCut posts', 'nav.funds': 'AI balances', 'nav.notices': 'Notices', 'nav.log': 'Logs',
       'dash.users': 'Members', 'dash.usersSub': '{a} in 7 days · {b} in 30 days', 'dash.paying': 'Paid subscribers', 'dash.payingSub': '{a} on passes', 'dash.paid': 'Paid in {m}', 'dash.paidSub': '{n} payments', 'dash.refund': 'Refunded in {m}', 'dash.refundSub': '{n} refunds',
       'dash.credits': 'Credits used', 'dash.creditsSub': 'Today {a}', 'dash.ai': 'AI cost, 30 days', 'dash.aiSub': 'Anthropic {a} · fal {b} · WaveSpeed {c}', 'dash.rejects': 'Policy rejections, 24 h', 'dash.rejectsSub': '{a} suspended', 'dash.funds': 'Balance warnings, 3 days', 'dash.errors': 'Server errors, 24 h',
@@ -195,7 +221,7 @@
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
-      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post',
+      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans',
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
@@ -412,6 +438,7 @@
     dash: 'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z',
     users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
     passes: 'M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM13 5v14',
+    pricing: 'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01',
     orders: 'M2 7h20v12H2zM2 11h20M6 15h4',
     settle: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
     pub: 'M4 4h16v16H4zM4 9h16M9 20V9',
@@ -419,7 +446,7 @@
     notices: 'M3 11l18-8v18L3 13zM7 12v5a2 2 0 0 0 4 0v-3',
     log: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
   };
-  const NAV = [['dash'], ['users'], ['passes'], ['orders', 'pay'], ['settle', 'points'], ['pub', 'pub'], ['funds', 'funds'], ['notices'], ['log']];
+  const NAV = [['dash'], ['users'], ['passes'], ['pricing'], ['orders', 'pay'], ['settle', 'points'], ['pub', 'pub'], ['funds', 'funds'], ['notices'], ['log']];
   const icon = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONS[id]); s.append(p); return s; };
   function renderNav() {
     $('nav').replaceChildren(...NAV.filter(([, f]) => !f || S.features[f]).map(([id]) =>
@@ -528,8 +555,10 @@
     },
 
     async passes() {
-      const m = page('nav.passes', owner() ? btn(t('btn.assign'), 'tip.assign', safe(assignPass)) : null, owner() ? btn(t('btn.issue'), 'tip.issue', safe(issuePass), 'primary') : null);
+      let items = [];
+      const m = page('nav.passes', owner() ? btn(t('btn.extend'), 'tip.extend', safe(() => extendPass(items))) : null, owner() ? btn(t('btn.assign'), 'tip.assign', safe(assignPass)) : null, owner() ? btn(t('btn.issue'), 'tip.issue', safe(issuePass), 'primary') : null);
       const j = await call('GET', '/v1/admin/passes');
+      items = j.items;
       m.append(table([
         ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => r.plan], ['th.credits', r => num(r.credits), 'num'], ['th.days', r => r.days || '', 'num'],
         ['th.note', r => r.note], ['th.tail', r => '…' + r.tail], ['th.status', r => tag(t('st.' + r.status), r.status === 'used' ? 'good' : r.status === 'ready' ? '' : 'bad'), null, 'tipth.status'],
@@ -539,6 +568,49 @@
           await call('POST', '/v1/admin/passes/revoke', { id: r.id }); toast(t('saved')); go('passes');
         }), 'danger') : ''],
       ], j.items));
+    },
+
+    async pricing() {
+      const j = await call('GET', '/v1/admin/pricing'), edit = owner(), inputs = [];
+      const cell = (group, key, field, d) => {
+        if (!(field in d.now)) return '';
+        const name = t('pl.' + key) + ' · ' + t('fd.' + field);
+        if (!edit) return field === 'sale' ? (d.now.sale ? t('pr.yes') : t('pr.no')) : field === 'cloud' ? t('cl.' + d.now.cloud) : num(d.now[field]);
+        let el;
+        if (field === 'sale') { el = h('input', { type: 'checkbox', tip: t('tip.prSale'), 'aria-label': name }); el.checked = d.now.sale; }
+        else if (field === 'cloud') { el = h('select', { tip: t('tip.prInput', { name, base: t('pr.base', { v: t('cl.' + d.base.cloud) }) }), 'aria-label': name }, j.cloud.map(c => h('option', { value: c, selected: c === d.now.cloud }, t('cl.' + c)))); }
+        else { el = h('input', { type: 'number', min: '0', step: '1', class: 'numin', tip: t('tip.prInput', { name, base: t('pr.base', { v: num(d.base[field]) }) }), 'aria-label': name }); el.value = String(d.now[field]); }
+        inputs.push({ group, key, field, el, now: d.now[field] });
+        return el;
+      };
+      const m = page('nav.pricing', edit ? btn(t('btn.prSave'), 'tip.prSave', safe(async () => {
+        const patch = { plans: {}, packs: {} };
+        for (const x of inputs) {
+          const v = x.field === 'sale' ? x.el.checked : x.field === 'cloud' ? x.el.value : x.el.value === '' ? null : +x.el.value;
+          if (v !== x.now) (patch[x.group][x.key] = patch[x.group][x.key] || {})[x.field] = v;
+        }
+        const { changes } = await call('POST', '/v1/admin/pricing/preview', { patch });
+        if (!changes.length) return dialog({ title: t('pr.cmp'), msg: t('pr.none'), cancel: false });
+        const show = (f, v) => f === 'sale' ? (v ? t('pr.yes') : t('pr.no')) : f === 'cloud' ? t('cl.' + v) : num(v);
+        const cmp = h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['pr.col.item', 'pr.col.from', 'pr.col.to'].map(k => h('th', { scope: 'col', tabindex: '0', tip: t('tipth.generic', { name: t(k) }) }, t(k))))),
+          h('tbody', {}, changes.map(c => h('tr', {}, h('td', { text: t('pl.' + c.key) + ' · ' + t('fd.' + c.field) }), h('td', { class: 'num', text: show(c.field, c.from) }), h('td', { class: 'num', text: show(c.field, c.to) }))))));
+        const v = await dialog({ title: t('pr.cmp'), msg: t('pr.cmpMsg') + (j.payLinked ? '' : '\n\n' + t('pr.unlinked')), body: cmp, fields: [{ name: 'reason', label: t('pr.reason'), required: true, max: 200 }], ok: t('btn.prSave'), danger: true });
+        if (!v) return;
+        const r = await call('POST', '/v1/admin/pricing', { patch, reason: v.reason });
+        toast(t('pr.done', { n: num(r.changes.length) })); go('pricing');
+      }), 'primary') : null);
+      if (!j.payLinked) m.append(h('p', { class: 'note warn', text: t('pr.unlinked') }));
+      if (j.changedAt) m.append(h('p', { class: 'note', text: t('pr.changed', { t: when(j.changedAt) }) }));
+      const plans = Object.entries(j.plans).map(([key, d]) => ({ key, ...d }));
+      m.append(h('h3', { text: t('pr.plans') }), table([
+        ['th.plan2', r => t('pl.' + r.key) + ' (' + t('per.' + r.period) + ')'], ['th.sale', r => cell('plans', r.key, 'sale', r), null, 'tipth.sale'], ['th.krwM', r => cell('plans', r.key, 'krw', r), 'num', 'tipth.krwM'],
+        ['th.mcred', r => cell('plans', r.key, 'monthlyCredits', r), 'num', 'tipth.mcred'], ['th.trial', r => cell('plans', r.key, 'trialCredits', r), 'num'],
+        ['th.allow', r => cell('plans', r.key, 'allowance', r), 'num', 'tipth.allow'], ['th.eps', r => cell('plans', r.key, 'episodes', r), 'num', 'tipth.eps'], ['th.cloud', r => cell('plans', r.key, 'cloud', r), null, 'tipth.cloud'],
+      ], plans));
+      const packs = Object.entries(j.packs).map(([key, d]) => ({ key, ...d }));
+      m.append(h('h3', { text: t('pr.packs') }), table([
+        ['th.plan2', r => t('pl.' + r.key)], ['th.pkrw', r => cell('packs', r.key, 'krw', r), 'num'], ['th.pcred', r => cell('packs', r.key, 'credits', r), 'num'],
+      ], packs));
     },
 
     async orders(status = '') {
@@ -679,6 +751,17 @@
     const j = await call('POST', '/v1/admin/passes', b);
     const text = j.codes.map(c => c.code).join('\n');
     await dialog({ title: t('p.result'), msg: t('p.resultMsg'), cancel: false, body: h('div', {}, h('div', { class: 'codes', text }), h('div', { class: 'tools' }, btn(t('btn.copy'), 'tip.copy', () => navigator.clipboard.writeText(text).then(() => toast(t('copied')), () => { })))) });
+    go('passes');
+  }
+  async function extendPass(items) {
+    const open = items.filter(p => p.status === 'ready' || p.status === 'expired').map(p => p.id).join(' ');
+    const v = await dialog({ title: t('btn.extend'), fields: [
+      { name: 'ids', label: t('x.ids'), type: 'textarea', value: open, required: true, max: 4000 },
+      { name: 'redeemDays', label: t('x.redeem'), type: 'number', value: '1827', required: true }, { name: 'days', label: t('x.days'), type: 'number' }] });
+    if (!v) return;
+    const r = await call('POST', '/v1/admin/passes/extend', { ids: v.ids.split(/[\s,]+/).filter(Boolean), redeemDays: +v.redeemDays, ...(v.days !== '' ? { days: +v.days } : {}) });
+    const skipped = r.skipped.length + r.notFound.length;
+    await dialog({ title: t('btn.extend'), msg: t('x.done', { n: num(r.updated.length) }) + (skipped ? '\n' + t('x.skip', { n: num(skipped) }) : ''), cancel: false });
     go('passes');
   }
   async function assignPass() {

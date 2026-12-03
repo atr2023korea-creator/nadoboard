@@ -9,6 +9,7 @@ const { createPayments } = require('./payment');
 const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
 const { createAdmin } = require('./admin');
+const { createPriceBook } = require('./price-book');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY, assetDays: 180 };
@@ -102,10 +103,11 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
+  const book = createPriceBook({ store, fail }), prices = book.get; // 관리자가 고친 요금표 (없으면 pricing.js 기본값)
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 실제 대행사는 빌링키를 잠글 키(paySealer, payments/seal.js)가 있어야 결제를 켠다. 시험(모의) 대행사는 없어도 됨
   if (payProvider && payProvider.name !== 'mock' && !paySealer) { console.warn('[나도 결제] NADO_PAY_KEY/NADO_CLOUD_KEY가 없어 결제를 끕니다 (빌링키를 잠글 수 없음)'); payProvider = null; }
-  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
+  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, prices, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
   const funds = store.getMeta ? createFunds({ store, now, alert, balances }) : null;
   // 작업 → 공급사 (원가 기록·잔액 알림용)
   const providerOf = task => /^(image|ikhim-sheet|ikhim-cut|ikhim-train)$/.test(task) ? 'fal' : task === 'video' ? 'wavespeed' : 'anthropic';
@@ -113,7 +115,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   // 남은 몫은 넘기지 않는다: 기간이 바뀌면 지난 기간 한도에서 남은 것을 거두고 새로 준다.
   // 한도를 먼저 쓴 것으로 셈한다 (기간 중에 산 추가 크레딧은 거두지 않음). 이용권을 쓰는 동안은 이용권이 크레딧을 준다
   function allowance(u) {
-    const p = u && pricing.PLANS[u.plan];
+    const p = u && prices().PLANS[u.plan];
     if (!p || !p.allowance || u.pass || !(u.periodEnd > now())) return u;
     const len = p.period === 'week' ? 7 * DAY : DAY, origin = p.period === 'week' ? (u.subStart || 0) : -9 * 3600000;
     const key = Math.floor((now() - origin) / len);
@@ -131,7 +133,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const meOf = u => ({ email: u.shownEmail || u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u), limit: limitOf(u) });
   // 헤비 업로더: 이번 기간 한도와 다음에 채워지는 때
   function limitOf(u) {
-    const p = pricing.PLANS[u.plan];
+    const p = prices().PLANS[u.plan];
     if (!p || !p.allowance || u.pass || !u.allow) return null;
     const len = p.period === 'week' ? 7 * DAY : DAY, origin = p.period === 'week' ? (u.subStart || 0) : -9 * 3600000;
     return { period: p.period, cap: p.allowance, episodes: p.episodes, kind: p.kind, next: (u.allow.key + 1) * len + origin };
@@ -268,7 +270,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     let u = fresh(store.getUser(key));
     if (!u) { // 처음 가입: 체험 크레딧 한 번
       u = store.upsertUser(key, shownEmail ? { shownEmail } : {});
-      const trial = pricing.PLANS.free.trialCredits;
+      const trial = prices().PLANS.free.trialCredits;
       if (trial) store.addLedger({ at: now(), email: key, kind: 'trial', amount: trial, task: 'free' });
     } else if (shownEmail && u.shownEmail !== shownEmail) u = store.upsertUser(key, { shownEmail }); // 구글 이메일이 바뀌면 보여 주는 이메일만 바꾼다
     const token = crypto.randomBytes(32).toString('base64url'), deviceId = crypto.randomUUID();
@@ -339,7 +341,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const list = store.assetsOf(u.email).filter(a => a.at >= since).sort((a, b) => b.at - a.at).slice(0, limit);
       return json({ items: list.map(a => { const m = (store.assetMeta && store.assetMeta(a.id)) || {}; return m.email && m.email !== u.email ? null : { id: a.id, at: a.at, type: m.type || '', size: m.size ?? null, model: (m.meta || {}).model || '', url: '/v1/assets/' + a.id }; }).filter(Boolean), keepDays: LIMITS.assetDays });
     },
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, episode: pricing.EPISODE, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }),
+    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -502,7 +504,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   };
 
   // 관리자 화면 (server/admin.js): 관리자 명단 + OTP 세션·역할·감사 기록. 예전 관리자 주소도 관리자 세션을 받는다
-  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, pub, downloads });
+  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, passes, book, pub, downloads });
   passes.admin = adm.check; Object.assign(routes, adm.routes);
 
   // 결제 (server/PAYMENT.md). 금액은 서버 값만, 결제 확인은 대행사에 다시 물어서, 같은 결제는 한 번만

@@ -961,17 +961,21 @@ function loadClip(clip) {
     if (videos.has(p)) return Promise.resolve();
     return new Promise(res => {
       const v = document.createElement('video');
+      // 4초 안에 길이를 못 알면 먼저 넘어가고(기본 길이로 그림), 늦게라도 알면 타임라인을 다시 만든다
+      // (크롬 무작위 시험 12-03: 큰 파일·느린 PC에서 2.5초로 남아, 고친 길이가 저장에서 빠지던 것)
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      const known = () => { if (!done) return fin(); if (ep && videos.get(p) === v) { rebuild(); render(); draw(); } };
       v.preload = 'metadata'; v.playsInline = true; v.src = URL.createObjectURL(blobOf(p));
       v.onloadedmetadata = () => {
-        if (isFinite(v.duration)) return res();
+        if (isFinite(v.duration)) return known();
         // 브라우저가 녹화한 webm은 길이가 비어 있을 때가 많음: 끝으로 넘겨 길이를 알아낸 뒤 처음으로
-        v.ondurationchange = () => { if (!isFinite(v.duration)) return; v.ondurationchange = null; v.currentTime = 0; res(); };
+        v.ondurationchange = () => { if (!isFinite(v.duration)) return; v.ondurationchange = null; v.currentTime = 0; known(); };
         v.currentTime = 1e101;
       };
-      v.onerror = () => { videos.delete(p); v.remove(); badFiles.add(p); res(); };
+      v.onerror = () => { videos.delete(p); v.remove(); badFiles.add(p); if (done && ep) { rebuild(); render(); draw(); showBadFiles(); } fin(); };
       v.addEventListener('seeked', () => { if (!playing) draw(); });
       videos.set(p, v); $('#vids').append(v); hookVideoAudio(v);
-      setTimeout(res, 4000);
+      setTimeout(fin, 4000);
     });
   }
   if (images.has(p)) return Promise.resolve();

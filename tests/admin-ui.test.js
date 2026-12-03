@@ -74,7 +74,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   $('#otp').value = totp(s1, Date.now()); $('#bOtp').click(); await wait(100);
   ok(!$('#app').hidden && $('#login').hidden && $('#meEmail').textContent === 'boss@example.com', 'OTP가 맞으면 관리자 화면');
   const navs = $$('#nav button').map(b => b.dataset.page);
-  ok(navs.join() === 'dash,users,passes,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
+  ok(navs.join() === 'dash,users,passes,pricing,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
   ok($$('.tile').length === 9 && /회원/.test($('main').textContent), '대시보드 타일');
 
   // 윗줄: 접속자·작가 수익·내려받기·1위 나라 (모든 화면)
@@ -93,7 +93,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(/잔액을 모릅니다/.test(cards[1].textContent) && cards[1].querySelector('circle.bar') === null, '모르는 잔액은 게이지를 비우고 적는 법 안내');
 
   // 모든 화면을 돌며 말풍선 확인
-  const pages = ['dash', 'users', 'passes', 'orders', 'settle', 'funds', 'notices', 'log'];
+  const pages = ['dash', 'users', 'passes', 'pricing', 'orders', 'settle', 'funds', 'notices', 'log'];
   let bad = [];
   for (const p of pages) { w.NadoAdmin.go(p); await wait(80); bad = bad.concat(untipped(w).map(el => p + ':' + (el.textContent || el.tagName))); if (dlg(w)) { bad.push(p + ':오류창 ' + dlg(w).textContent); await okDlg(w); } }
   ok(bad.length === 0, '모든 화면의 버튼·메뉴·표 머리·입력칸에 말풍선' + (bad.length ? ' — 없음: ' + bad.slice(0, 5).join(' | ') : ''));
@@ -144,6 +144,17 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(dlg(w) && /2개의 기한을 늘렸습니다/.test(dlg(w).textContent), '기한 늘리기 결과 창');
   await okDlg(w); await wait(80);
   ok(store.passes().every(([, p]) => p.redeemBy === p.createdAt + 1827 * 86400000), '서버에 5년으로 반영');
+
+  // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
+  w.NadoAdmin.go('pricing'); await wait(80);
+  ok(/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 미연결 경고, 모든 칸 말풍선');
+  const krwIn = $$('main input[type=number]').find(el => el.getAttribute('aria-label') === '기본 · 요금');
+  ok(krwIn && krwIn.value === '9900' && /기본값 9,900/.test(krwIn.dataset.tip), '기본 요금 칸 (말풍선에 기본값)');
+  krwIn.value = '12000';
+  $$('main h2 button').find(b => b.textContent === '바꾼 값 저장').click(); await wait(80);
+  ok(dlg(w) && /바뀌는 것 비교/.test(dlg(w).textContent) && /9,900/.test(dlg(w).textContent) && /12,000/.test(dlg(w).textContent) && /다음 결제일부터/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger') && untipped(w).length === 0, '바뀌는 것 비교 창 (지금 → 바뀐 뒤, 구독자 규칙 안내)');
+  dlg(w).querySelector('#f_reason').value = '시험'; await okDlg(w); await wait(100);
+  ok(store.getMeta('pr').plans.basic.krw === 12000, '저장 → 서버 요금표에 반영');
 
   // 기록
   w.NadoAdmin.go('log'); await wait(80);

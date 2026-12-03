@@ -132,6 +132,36 @@ const DAY = 86400000;
   r = await call('POST', '/v1/admin/passes/extend', { auth: 'Admin admin-test-key', body: { ids: [p1.id], redeemDays: 60 } });
   ok(r.status === 200 && r.j.updated[0].redeemBy === r.j.updated[0].createdAt + 60 * DAY && r.j.updated[0].days === 365, '명령줄 관리자 키로도, days 없으면 일수 그대로');
 
+  // 요금제 고치기 → /v1/pricing(홈페이지)에 바로 반영
+  ok((await call('GET', '/v1/pricing')).j.plans.basic.krw === 9900, '처음에는 pricing.js 기본값');
+  r = await call('GET', '/v1/admin/pricing', { auth: S });
+  ok(r.status === 200 && r.j.plans.basic.now.krw === 9900 && r.j.plans.basic.base.krw === 9900 && r.j.plans.webtoon_w1.now.allowance === 780 && r.j.packs.pack100.now.credits === 100 && r.j.payLinked === false && !('models' in r.j.plans.basic.now), '직원도 요금표를 봄 (고칠 수 있는 칸만, 결제 연결 여부)');
+  const patch = { plans: { basic: { krw: 12000 }, creator: { sale: true }, webtoon_w1: { cloud: 'studio' } }, packs: { pack100: { credits: 120 } } };
+  ok((await call('POST', '/v1/admin/pricing/preview', { auth: S, body: { patch } })).status === 403 && (await call('POST', '/v1/admin/pricing', { auth: S, body: { patch, reason: 'x' } })).status === 403, '직원은 요금제를 못 바꿈');
+  r = await call('POST', '/v1/admin/pricing/preview', { auth: A, body: { patch } });
+  ok(r.status === 200 && r.j.changes.length === 4 && r.j.changes.some(c => c.key === 'basic' && c.field === 'krw' && c.from === 9900 && c.to === 12000) && r.j.changes.some(c => c.key === 'creator' && c.from === false && c.to === true), '바뀌는 것 비교 (지금 → 바뀐 뒤)');
+  ok((await call('GET', '/v1/pricing')).j.plans.basic.krw === 9900, '미리 보기는 저장하지 않음');
+  ok((await call('POST', '/v1/admin/pricing', { auth: A, body: { patch } })).status === 400, '사유 필수');
+  for (const bad of [{ plans: { basic: { models: ['opus'] } } }, { plans: { basic: { krw: -1 } } }, { plans: { basic: { krw: 1.5 } } }, { plans: { nope: { krw: 1 } } }, { plans: { free: { krw: 1000 } } }, { plans: { webtoon_w1: { cloud: 'huge' } } }, { plans: { webtoon_w1: { allowance: 0 } } }, { packs: { pack100: { credits: 0 } } }])
+    ok((await call('POST', '/v1/admin/pricing', { auth: A, body: { patch: bad, reason: 'x' } })).status === 400, '틀린 값·칸은 거절 ' + JSON.stringify(bad));
+  r = await call('POST', '/v1/admin/pricing', { auth: A, body: { patch, reason: '요금 조정' } });
+  ok(r.status === 200 && r.j.changes.length === 4, '대표가 저장');
+  let pj = (await call('GET', '/v1/pricing')).j;
+  ok(pj.plans.basic.krw === 12000 && pj.plans.creator.sale === true && pj.plans.webtoon_w1.cloud === 'studio' && pj.packs.pack100.credits === 120 && pj.plans.basic.monthlyCredits === 250 && pj.plans.basic.models.length === 2 && pj.episode.webtoon === 780, '/v1/pricing가 저장 값을 먼저 (나머지는 기본값, 응답 모양 그대로)');
+  ok((await call('POST', '/v1/admin/pricing', { auth: A, body: { patch, reason: '같은 값' } })).j.changes.length === 0, '같은 값이면 바뀌는 것 없음');
+  await call('POST', '/v1/admin/pricing', { auth: A, body: { patch: { plans: { free: { trialCredits: 80 } } }, reason: '체험 늘림' } });
+  {
+    const st = createStore(); st.setMeta('pr', store.getMeta('pr'));
+    const h3 = createApp({ store: st, providers: { text: mock }, dev: true });
+    const c3 = async (m, p, body, tok) => (await h3(new Request('http://x' + p, { method: m, headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }))).json();
+    const s3 = await c3('POST', '/v1/auth/start', { email: 'trial.new@example.com' }), t3 = (await c3('POST', '/v1/auth/verify', { email: 'trial.new@example.com', code: s3.devCode })).token;
+    ok((await c3('GET', '/v1/me', null, t3)).credits === 80, '서버도 저장 값을 씀 (새 가입 체험 크레딧 50 → 80)');
+  }
+  r = await call('POST', '/v1/admin/pricing', { auth: A, body: { patch: { plans: { basic: { krw: null }, creator: { sale: null }, webtoon_w1: { cloud: null }, free: { trialCredits: null } }, packs: { pack100: { credits: null } } }, reason: '되돌림' } });
+  pj = (await call('GET', '/v1/pricing')).j;
+  ok(r.j.changes.some(c => c.key === 'basic' && c.from === 12000 && c.to === 9900) && pj.plans.basic.krw === 9900 && pj.plans.creator.sale === false && pj.packs.pack100.credits === 100 && !store.getMeta('pr').plans.basic, '빈 값(null)은 기본값으로 되돌림');
+  ok((await call('GET', '/v1/admin/log', { auth: S })).j.items.some(x => x.action === 'pricing' && x.reason === '요금 조정' && /basic\.krw 9900→12000/.test(x.target)), '감사 기록에 바뀐 값·사유');
+
   // 공지
   r = await call('POST', '/v1/admin/notices', { auth: S, body: { title: '점검 안내', body: '12월 3일 새벽 점검', site: 'nadocut' } });
   ok(r.status === 200 && r.j.id, '공지 쓰기');

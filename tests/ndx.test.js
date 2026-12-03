@@ -146,6 +146,9 @@ patchZip();
     ok(/<stack name="인물"[^>]*opacity="0.5" visibility="hidden" nado:collapsed="1">\s*<layer name="선화"[^>]*\/>\s*<layer name="밑색"[^>]*\/>\s*<\/stack>\s*<layer name="배경"/.test(fxml) && fr.layers[0].folder && fr.layers[0].folder === fr.layers[1].folder && fr.layers[0].folder.name === '인물' && fr.layers[0].folder.visible === false && fr.layers[0].folder.opacity === 0.5 && fr.layers[0].folder.collapsed === true && !fr.layers[2].folder, '레이어 폴더: 안쪽 stack으로 저장하고 다시 읽음 (이름·숨김·투명도·접힘)');
     const deep = NDX.parseStackXml('<image w="1" h="1"><stack><stack name="A"><layer name="a" src="a.png"/><stack name="B"><layer name="b" src="b.png"/></stack><layer name="c" src="c.png"/></stack><layer name="d" src="d.png"/></stack></image>');
     ok(deep.layers.map(l => l.folder ? l.folder.name : '-').join() === 'A,A,A,-', '더 깊은 폴더는 바깥 폴더에 함께 넣어 읽음'); }
+  // 다른 프로그램(MyPaint 등)이 잘라 저장한 레이어: x·y 자리를 읽음 (그림판은 늘리지 않고 그 자리에 놓음)
+  { const xy = NDX.parseStackXml('<image w="400" h="300"><stack><layer name="a" src="a.png" x="200" y="100"/><layer name="b" src="b.png"/></stack></image>');
+    ok(xy.layers[0].x === 200 && xy.layers[0].y === 100 && xy.layers[1].x === 0 && xy.layers[1].y === 0, '레이어 자리 x·y를 읽음 (없으면 0)'); }
   // 레이어 마스크: data/…mask.png + stack.xml의 nado:mask (모르는 파일로 따로 남지 않음)
   { const mz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [], maskPng: new Uint8Array([7, 7]) }, { name: '배경', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
     const mzip = await JSZip.loadAsync(mz), mxml = await mzip.file('stack.xml').async('string'), mr = await NDX.readNdx(JSZip, mz, 'uint8array');
@@ -472,6 +475,15 @@ patchZip();
   // 두 손가락이 닿으면 끌던 것(그라데이션·자·고른 것 옮기기)을 처음대로
   ok(pe("(() => { gradDrag = { id: 1, a: { x: 0, y: 0 }, b: { x: 9, y: 9 } }; rulerDrag = { id: 1, a: { x: 0, y: 0 }, b: { x: 1, y: 1 } }; dropDrags(); return !gradDrag && !rulerDrag; })()"), '두 손가락: 그라데이션·자 놓기 취소');
   ok(pe("(() => { const t = { tx: 30, ty: 40, sx: 1, sy: 1, rot: 0 }, keep = sel; sel = { t, box: { x0: 0, y0: 0, x1: 10, y1: 10 }, float: makeCanvas(10, 10), kind: 'raster' }; selDrag = { id: 1, mode: 'move', p0: { x: 0, y: 0 }, t0: { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 } }; dropDrags(); const r = !selDrag && sel.t.tx === 0 && sel.t.ty === 0; sel = keep; drawSelUI(); return r; })()"), '두 손가락: 고른 것을 옮기던 중이면 옮기기 전 자리로');
+  // 폴더 맨 아래 레이어의 클리핑은 바탕이 없어 그림에 효과가 없음: 레이어 창·버튼·합치기도 같은 규칙
+  { const u = pe('undoStack.length');
+    $p('#ladd').click(); $p('#lclip').click();
+    ok(pe('clipOn(active)') && $p('.lrow.on.clip'), '클리핑 켬: 아래에 바탕이 있으면 클리핑 표시');
+    $p('#lfold').click();
+    ok(!pe('clipOn(active)') && !$p('.lrow.on.clip') && $p('#lclip').classList.contains('on') && !$p('#lclip').disabled, '폴더 맨 아래가 되면 클리핑 표시 없음 (켜진 것은 끌 수 있음)');
+    $p('#lclip').click();
+    ok(!pe('active.clip') && $p('#lclip').disabled, '폴더 맨 아래에서는 클리핑을 켤 수 없음');
+    while (pe('undoStack.length') > u) $p('#undo').click(); }
   { const u = pe('undoStack.length'); $p('#ladd').click(); $p('#lmask').click(); $p('#ldel').click();
     ok(!pe('maskEdit'), '마스크를 고치다 레이어를 지우면 마스크 고치기를 끔');
     $p('#undo').click(); pe('maskEdit = true'); $p('#undo').click();

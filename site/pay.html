@@ -181,12 +181,12 @@ const I18N = {
     'note.h': '최근 알림', noteRow: '{date} · {msg}', 'n.paid': '결제 완료: {name}', 'n.price_up': '요금이 바뀌어요: {name}', 'n.pay_failed': '자동결제가 되지 않았어요: {name}', 'n.canceled': '해지 신청 완료: {name}', 'n.resumed': '해지 취소: {name}', 'n.sub_ended': '구독이 끝났어요: {name}', 'n.refunded': '환불 완료: {name}', 'n.pack_expired': '추가 크레딧 기한이 지났어요', 'n.other': '결제 알림: {name}',
     'hist.h': '결제 기록', histNone: '아직 결제 기록이 없어요.', histRow: '{date} · {name} · {won} · {st}', 'st.paid': '결제', 'st.refunded': '환불 {won}', 'st.failed': '안 됨', 'st.review': '확인 중',
     'btn.receipt': '영수증', 'tip.receipt': '영수증\n결제 대행사의 영수증을 새 창으로 열어요.',
-    'btn.refund': '환불 요청', 'tip.refund': '환불 요청\n결제하고 7일 안에만 돼요. 그동안 쓴 크레딧 값을 빼고 돌려드려요. 요금제는 무료로 돌아가요.',
+    'btn.refund': '환불 요청', 'tip.refund': '환불 요청\n결제하고 7일 안에만 돼요. 그동안 쓴 크레딧 값을 빼고 돌려드려요. 요금제는 무료로 돌아가요.', askRefundPack: '이 추가 크레딧 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 이 묶음에 남은 크레딧은 사라져요. 요금제는 그대로예요.',
     askH: '확인', askSub: '{name}을(를) 매달 {won}에 자동 결제할까요?\n언제든 해지할 수 있어요. 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값은 빼고 돌려드려요.',
     askUp: '{name}(으)로 바로 바꿀까요?\n남은 기간 값 {credit}을 빼고 {won}을 결제해요. 그다음부터는 매달 새 요금이에요.', askOnce: '{name}을(를) {won}에 살까요?\n7일 안에는 안 쓴 크레딧만큼 환불할 수 있어요.',
     askNext: '다음 결제일({date})부터 {name}(으)로 바꿀까요? 지금은 돈이 나가지 않아요.', askCancel: '해지할까요? {date}까지는 그대로 쓰고, 그다음 결제는 되지 않아요.', askRefund: '이 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 요금제는 무료로 돌아가요.',
     'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
-    'done.h': '결제를 마쳤어요', 'done.paid': '{name} · {won} 결제가 끝났어요.', 'done.next': '{name}(으)로 다음 결제일({date})부터 바뀌어요. 지금은 돈이 나가지 않았어요.', 'done.refund': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요.',
+    'done.h': '결제를 마쳤어요', 'done.hOk': '바꿨어요', 'done.hRefund': '환불했어요', 'done.paid': '{name} · {won} 결제가 끝났어요.', 'done.next': '{name}(으)로 다음 결제일({date})부터 바뀌어요. 지금은 돈이 나가지 않았어요.', 'done.refund': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요.',
     'done.cancel': '해지했어요. {date}까지는 그대로 쓸 수 있어요.', 'done.resume': '해지를 취소했어요. 다음 결제일에 다시 자동 결제돼요.',
     'done.back': '이제 이 창을 닫고 나도보드로 돌아가세요. 나도보드에는 이미 반영됐어요. 바로 안 보이면 나도보드의 [설정 → 나도 AI]를 다시 열어 주세요.',
     'done.closeHint': '이 창은 직접 닫아 주세요 (브라우저 탭의 닫기 단추).',
@@ -195,7 +195,7 @@ const I18N = {
     'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요',
     'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.forbidden': '이 로그인으로는 결제할 수 없어요. 로그아웃한 뒤 다시 로그인해 주세요.',
     'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
-    'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '결제하고 7일이 지나 환불 대신 해지만 할 수 있어요. 이번 기간은 끝까지 쓸 수 있어요.',
+    'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '결제하고 7일이 지나 환불 대신 해지만 할 수 있어요. 이번 기간은 끝까지 쓸 수 있어요.', 'err.refund_order': '요금제를 바꾼 뒤에는 마지막 요금제 결제부터 환불할 수 있어요.',
     'err.same_plan': '이미 쓰고 있는 요금제예요.', 'err.no_plan': '추가 크레딧은 유료 요금제나 이용권이 있을 때만 살 수 있어요.', 'err.pass_active': '이용권을 쓰는 중이라 요금제를 결제할 필요가 없어요.',
     'err.not_ready': '결제는 아직 준비 중이에요. 열리면 알려 드릴게요.', 'err.bad_google': '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.', 'err.origin': '이 주소에서는 구글 로그인을 쓸 수 없어요. nadotool.com 에서 열어 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
     'set.lang': '언어', 'tip.lang': '언어\n화면 글자를 한국어 또는 영어로 바꿔요.', 'set.tips': '사용법 말풍선', 'tip.tipsToggle': '사용법 말풍선\n끄면 버튼 설명이 뜨지 않아요. 익숙해졌을 때 꺼 두세요. 홈페이지와 같은 설정이에요.',
@@ -235,12 +235,12 @@ const I18N = {
     'note.h': 'Recent notices', noteRow: '{date} · {msg}', 'n.paid': 'Payment complete: {name}', 'n.price_up': 'Price change: {name}', 'n.pay_failed': 'Automatic payment failed: {name}', 'n.canceled': 'Subscription canceled: {name}', 'n.resumed': 'Cancellation undone: {name}', 'n.sub_ended': 'Subscription ended: {name}', 'n.refunded': 'Refund complete: {name}', 'n.pack_expired': 'Extra credits expired', 'n.other': 'Payment notice: {name}',
     'hist.h': 'Payment history', histNone: 'No payments yet.', histRow: '{date} · {name} · {won} · {st}', 'st.paid': 'Paid', 'st.refunded': 'Refunded {won}', 'st.failed': 'Failed', 'st.review': 'Under review',
     'btn.receipt': 'Receipt', 'tip.receipt': 'Receipt\nOpens the payment provider receipt in a new window.',
-    'btn.refund': 'Request refund', 'tip.refund': 'Request refund\nOnly within 7 days of paying. We return it minus the value of the credits you used, and your plan goes back to Free.',
+    'btn.refund': 'Request refund', 'tip.refund': 'Request refund\nOnly within 7 days of paying. We return it minus the value of the credits you used, and your plan goes back to Free.', askRefundPack: 'Refund this extra-credit payment? We return it minus the value of the credits you used, and the credits left in this pack are removed. Your plan stays the same.',
     askH: 'Confirm', askSub: 'Pay {won} every month for {name}?\nYou can cancel any time. Within 7 days you can get a refund, minus the value of the credits you used.',
     askUp: 'Switch to {name} now?\nThe {credit} left in this period is taken off and {won} is charged. After that the new monthly price applies.', askOnce: 'Buy {name} for {won}?\nWithin 7 days you can get a refund for the credits you have not used.',
     askNext: 'Switch to {name} from the next payment date ({date})? Nothing is charged now.', askCancel: 'Cancel your plan? You keep using it until {date} and will not be charged after that.', askRefund: 'Refund this payment? We return it minus the value of the credits you used, and your plan goes back to Free.',
     'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
-    'done.h': 'Payment complete', 'done.paid': '{name} · {won} has been paid.', 'done.next': 'You switch to {name} from the next payment date ({date}). Nothing was charged now.', 'done.refund': '{won} refunded. It can take 3-7 days depending on your card company.',
+    'done.h': 'Payment complete', 'done.hOk': 'All set', 'done.hRefund': 'Refunded', 'done.paid': '{name} · {won} has been paid.', 'done.next': 'You switch to {name} from the next payment date ({date}). Nothing was charged now.', 'done.refund': '{won} refunded. It can take 3-7 days depending on your card company.',
     'done.cancel': 'Cancelled. You can keep using it until {date}.', 'done.resume': 'Cancellation undone. You will be charged again on the next payment date.',
     'done.back': 'Now close this window and go back to NadoBoard. It is already applied there. If you do not see it yet, open [Settings → Nado AI] in NadoBoard again.',
     'done.closeHint': 'Please close this window yourself (the close button on the browser tab).',
@@ -249,7 +249,7 @@ const I18N = {
     'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices',
     'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.forbidden': 'This sign-in cannot make payments. Sign out and sign in again.',
     'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
-    'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since payment, so you can only cancel instead of getting a refund. You can use it until the end of this period.',
+    'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since payment, so you can only cancel instead of getting a refund. You can use it until the end of this period.', 'err.refund_order': 'After changing plans, refunds start from your latest plan payment.',
     'err.same_plan': 'You are already on this plan.', 'err.no_plan': 'Extra credits can only be bought with a paid plan or a pass.', 'err.pass_active': 'You are using a pass, so you do not need to pay for a plan.',
     'err.not_ready': 'Payment is not ready yet. We will let you know when it opens.', 'err.bad_google': 'Could not verify your Google sign-in. Please sign in again.', 'err.origin': 'Google sign-in does not work at this address. Please open it on nadotool.com.', 'err.other': 'Something went wrong. Please try again shortly.',
     'set.lang': 'Language', 'tip.lang': 'Language\nSwitch the interface between Korean and English.', 'set.tips': 'Help tooltips', 'tip.tipsToggle': 'Help tooltips\nWhen off, button descriptions do not appear. Turn off once you are used to it. Same setting as the homepage.',
@@ -273,7 +273,10 @@ const S = {
   lang: ['ko', 'en'].includes(Q.get('lang')) ? Q.get('lang') : ls.get('nado.lang') === 'en' ? 'en' : 'ko',
   tips: ls.get('nado.tips') !== '0',
 };
-const t = (k, v = {}) => (I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+// 한국어 조사: 앞 글자 받침에 맞춰 을(를)·(으)로·이(가)를 고른다 (예: '추가 크레딧 100개를', '기본으로'). 받침을 모르는 글자는 그대로 둠
+const jong = c => { const n = c.charCodeAt(0) - 0xAC00; if (n >= 0 && n < 11172) return n % 28; if (!/[0-9]/.test(c)) return -1; const d = '013678'.indexOf(c); return d < 0 ? 0 : [21, 8, 16, 1, 8, 8][d]; };
+const josa = s => s.replace(/(.)(을\(를\)|\(으\)로|이\(가\))/g, (m, c, p) => { const j = jong(c); if (j < 0) return m; return c + (p === '을(를)' ? (j ? '을' : '를') : p === '이(가)' ? (j ? '이' : '가') : (j && j !== 8 ? '으로' : '로')); });
+const t = (k, v = {}) => josa((I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? ''));
 const $ = q => document.querySelector(q);
 const won = n => S.lang === 'en' ? '₩' + Number(n || 0).toLocaleString('en-US') : Number(n || 0).toLocaleString('ko-KR') + '원';
 const day = ms => new Date(ms).toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -313,9 +316,9 @@ function problem(what, e) {
   openDlg($('#prob-dlg'));
 }
 let stage = 0; // 0 = 결제 전, 3 = 결제창, 4 = 끝
-function done(msg) {
+function done(msg, head = 'done.h') {
   stage = 4; render();
-  $('#done-p').textContent = msg; $('#done-back').textContent = t('done.back'); $('#done-closeHint').hidden = true;
+  $('#done-h').textContent = t(head); $('#done-p').textContent = msg; $('#done-back').textContent = t('done.back'); $('#done-closeHint').hidden = true;
   openDlg($('#done-dlg'));
 }
 $('#prob-close').onclick = () => $('#prob-dlg').close();
@@ -355,7 +358,8 @@ async function payWindow(c) {
   const r = c.recurring
     ? await PortOne.requestIssueBillingKey({ storeId: cl.storeId, channelKey: cl.channelKey, billingKeyMethod: cl.billingKeyMethod || 'CARD', issueId: cl.issueId, issueName: c.orderName, customer: { customerId: cl.customerId } })
     : await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
-  if (r?.code !== undefined) throw /CANCEL/i.test(String(r.code)) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
+  // 사용자가 결제창을 닫은 것은 오류 창 없이 조용히 (토스는 code가 FAILURE_TYPE_PG이고 pgCode·문구에 PAY_PROCESS_CANCELED가 옴)
+  if (r?.code !== undefined) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
   return r?.billingKey;
 }
 const planName = code => I18N.ko['plan.' + code] ? t('plan.' + code) : code || '-';
@@ -370,7 +374,7 @@ async function buy(id) {
     const msg = q.mode === 'next' ? t('askNext', { name, date: day(q.at) }) : q.credit ? t('askUp', { name, won: won(q.amount), credit: won(q.credit) }) : t(p.recurring ? 'askSub' : 'askOnce', { name, won: won(q.amount) });
     if (!(await ask(msg))) return;
     const c = await call('/v1/pay/checkout', { method: 'POST', body: { product: id } }); // 금액은 보내지 않는다 (서버 값만)
-    if (c.mode === 'next') { await load(); return done(t('done.next', { name, date: day(q.at) })); }
+    if (c.mode === 'next') { await load(); return done(t('done.next', { name, date: day(q.at) }), 'done.hOk'); }
     stage = 3; render();
     const billingKey = c.amount > 0 && !c.reuseKey ? await payWindow(c) : undefined;
     await call('/v1/pay/confirm', { method: 'POST', body: { orderId: c.orderId, ...(billingKey ? { billingKey } : {}) } });
@@ -381,18 +385,18 @@ async function buy(id) {
 async function cancelSub() {
   const s = st?.sub; if (!s) return;
   if (!(await ask(t('askCancel', { date: day(s.nextAt || s.cancelAt) })))) return;
-  try { await call('/v1/pay/cancel', { method: 'POST', body: {} }); await load(); done(t('done.cancel', { date: day(st?.sub?.cancelAt || s.nextAt) })); } catch (e) { problem(t('prob.pay'), e); }
+  try { await call('/v1/pay/cancel', { method: 'POST', body: {} }); await load(); done(t('done.cancel', { date: day(st?.sub?.cancelAt || s.nextAt) }), 'done.hOk'); } catch (e) { problem(t('prob.pay'), e); }
 }
 async function resumeSub() {
-  try { await call('/v1/pay/resume', { method: 'POST', body: {} }); await load(); done(t('done.resume')); } catch (e) { problem(t('prob.pay'), e); }
+  try { await call('/v1/pay/resume', { method: 'POST', body: {} }); await load(); done(t('done.resume'), 'done.hOk'); } catch (e) { problem(t('prob.pay'), e); }
 }
 async function priceOk() {
   const up = st?.sub?.priceUp; if (!up) return;
-  try { await call('/v1/pay/price-ok', { method: 'POST', body: {} }); await load(); done(t('done.priceOk', { date: day(up.at), to: won(up.krw) })); } catch (e) { problem(t('prob.pay'), e); }
+  try { await call('/v1/pay/price-ok', { method: 'POST', body: {} }); await load(); done(t('done.priceOk', { date: day(up.at), to: won(up.krw) }), 'done.hOk'); } catch (e) { problem(t('prob.pay'), e); }
 }
 async function refund(o) {
-  if (!(await ask(t('askRefund')))) return;
-  try { const r = await call('/v1/pay/refund', { method: 'POST', body: { orderId: o.id } }); await load(); done(t('done.refund', { won: won(r.refund || 0) })); } catch (e) { problem(t('prob.pay'), e); }
+  if (!(await ask(t(String(o.product || '').startsWith('pack:') ? 'askRefundPack' : 'askRefund')))) return;
+  try { const r = await call('/v1/pay/refund', { method: 'POST', body: { orderId: o.id } }); await load(); done(t('done.refund', { won: won(r.refund || 0) }), 'done.hRefund'); } catch (e) { problem(t('prob.pay'), e); }
 }
 
 // 화면

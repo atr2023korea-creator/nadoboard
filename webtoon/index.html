@@ -93,6 +93,7 @@ body.chrome-off .rbar.bot{transform:translateY(110%)}
 .strip{max-width:720px;margin:0 auto;padding:60px 0 0}
 .cut{position:relative}
 .cut img,.cut video{display:block;width:100%;height:auto;background:#fff}
+.vid-strip{background:#000}.vcut{margin-bottom:6px}.vcut video{background:#000;max-height:100vh;object-fit:contain}
 .panel{background:var(--panel);padding:26px 18px;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:12px;border-bottom:4px solid var(--bg)}
 .panel .scene{color:var(--sub);font-size:13.5px;font-style:italic;white-space:pre-line}
 .panel .scene::before{content:attr(data-label);display:block;font-style:normal;font-size:11px;letter-spacing:.5px;opacity:.75}
@@ -288,7 +289,7 @@ const I18N = {
     'tip.pause': '자동 스크롤 멈춤 (스페이스)\n잠깐 멈춰요. 화면을 눌러도 멈춰요.',
     'tip.autoClose': '자동 스크롤 끄기 (Esc)\n조절판을 닫고 손으로 내려 읽어요.',
     'kind.webtoon': '웹툰', 'kind.novel': '웹소설', 'tip.kind.webtoon': '웹툰\n그림으로 읽는 웹툰 목록이에요.', 'tip.kind.novel': '웹소설\n글로 읽는 웹소설 목록이에요. 글자 크기·배경·듣기를 바꿀 수 있어요.',
-    'home.novelEmpty': '아직 올라온 웹소설이 없어요.', 'ep.chars': '{n}자', 'novel.by': '글 {a}',
+    'home.novelEmpty': '아직 올라온 웹소설이 없어요.', 'kind.video': '영상', 'tip.kind.video': '영상\n컷 영상을 소리와 함께 이어서 보는 목록이에요. 한 컷이 끝나면 다음 컷이 저절로 나와요.', 'home.videoEmpty': '아직 올라온 영상이 없어요.', 'ep.chars': '{n}자', 'novel.by': '글 {a}',
     'btn.text': 'Aa', 'tip.text': '글 읽기 설정\n글자 크기·줄 간격·여백·배경 색·글꼴·읽어 주기 빠르기를 바꿔요. 이 기기에 기억해요.',
     'btn.tts': '듣기', 'tip.tts': '듣기 (L)\n기기 목소리로 지금 보이는 문단부터 읽어 줘요. 한 번 더 누르면 멈춰요. 읽는 문단은 밝게 표시돼요.',
     'tts.none': '이 기기에서는 읽어 주기를 쓸 수 없어요', 'tts.on': '읽어 주기를 시작했어요. 다시 누르면 멈춰요',
@@ -355,7 +356,7 @@ const I18N = {
     'tip.pause': 'Pause auto-scroll (Space)\nPause for a moment. Tapping the screen also pauses.',
     'tip.autoClose': 'Turn off auto-scroll (Esc)\nClose the controls and scroll by hand.',
     'kind.webtoon': 'Webtoon', 'kind.novel': 'Web novel', 'tip.kind.webtoon': 'Webtoon\nWebtoons you read in pictures.', 'tip.kind.novel': 'Web novel\nWeb novels you read as text. You can change text size, background and listen.',
-    'home.novelEmpty': 'No web novels yet.', 'ep.chars': '{n} chars', 'novel.by': 'By {a}',
+    'home.novelEmpty': 'No web novels yet.', 'kind.video': 'Video', 'tip.kind.video': 'Video\nVideos you watch cut by cut with sound. When a cut ends, the next one plays by itself.', 'home.videoEmpty': 'No videos yet.', 'ep.chars': '{n} chars', 'novel.by': 'By {a}',
     'btn.text': 'Aa', 'tip.text': 'Reading settings\nChange text size, line spacing, margins, background, font and read-aloud speed. Saved on this device.',
     'btn.tts': 'Listen', 'tip.tts': 'Listen (L)\nThe device voice reads from the paragraph on screen. Tap again to stop. The paragraph being read is highlighted.',
     'tts.none': 'Read-aloud is not available on this device', 'tts.on': 'Started reading aloud. Tap again to stop',
@@ -381,7 +382,8 @@ store.read = store.read || {};   // 작품 id → [읽은 화]
 store.fav = store.fav || [];     // 관심 웹툰 id
 store.npos = store.npos || {};   // 소설 '작품/화' → 마지막으로 보던 문단 번호 (글자 크기를 바꿔도 같은 곳)
 store.set.text = { size: 3, line: 2, pad: 2, paper: 'app', font: 'sans', rate: 1, ...(store.set.text || {}) };
-if (!['webtoon', 'novel'].includes(store.set.kind)) store.set.kind = 'webtoon';
+const KINDS = ['webtoon', 'novel', 'video'];   // 나도컷 종류: 웹툰·웹소설·영상
+if (!KINDS.includes(store.set.kind)) store.set.kind = 'webtoon';
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ set: store.set, last: store.last, read: store.read, fav: store.fav, npos: store.npos })); } catch {} }
 
 const S = store.set;
@@ -545,12 +547,20 @@ async function route() {
   try {
     await getCatalog();
     // 앱을 켜 둔 사이 나도보드에서 새로 올린 작품: 목록에 없으면 서버 목록을 한 번 더 받는다
-    if (id && id !== 'novel' && id !== 'webtoon' && !findWork(id) && apiCatP) { apiCatP = null; merged = false; await getCatalog(true); }
+    if (id && !KINDS.includes(id) && !findWork(id) && apiCatP) {
+      apiCatP = null; merged = false; await getCatalog(true);
+      // 방금 올린 작품은 목록(서버 캐시 60초)에 아직 없을 수 있다 → 작품 하나를 바로 물어 넣는다
+      if (!findWork(id) && /^[\w-]{1,64}$/.test(id) && !PRE && typeof fetch === 'function' && /^https?:$/.test(location.protocol)) {
+        const one = await fetch(`${API}/v1/pub/works/${encodeURIComponent(id)}`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const ok = one && one.id === id && forReaders({ works: [one] }).works[0];
+        if (ok) { apiIds.add(id); catalog.works.push(ok); }
+      }
+    }
   } catch {
     app.replaceChildren(el('div', { class: 'wrap empty' }, t('home.loadFail')));
     return;
   }
-  if (id === 'novel' || id === 'webtoon') { S.kind = id; save(); return renderHome(); }
+  if (KINDS.includes(id)) { S.kind = id; save(); return renderHome(); }
   if (id && n) return renderReader(id, +n);
   if (id) return renderWork(id);
   renderHome();
@@ -587,13 +597,13 @@ function workCard(w) {
     el('div', { class: 'meta' }, el('b', {}, w.title), el('small', {}, w.author || '')));
 }
 
-const kindOf = w => w.medium === 'novel' ? 'novel' : 'webtoon';
+const kindOf = w => w.medium === 'novel' || w.medium === 'video' ? w.medium : 'webtoon';
 function renderHome() {
   document.title = t('app.name');
   const wrap = el('div', { class: 'wrap' });
   // 웹툰 · 웹소설 (한 앱, 목록·유료·19세 규칙은 같다)
   const all = catalog.works, kindWorks = all.filter(w => kindOf(w) === S.kind);
-  const kinds = el('div', { class: 'kinds', role: 'tablist' }, ['webtoon', 'novel'].map(k => el('button', { role: 'tab', 'aria-selected': String(S.kind === k), 'data-tip-key': 'tip.kind.' + k, onclick() { if (S.kind === k) return; S.kind = k; save(); renderHome(); } }, t('kind.' + k))));
+  const kinds = el('div', { class: 'kinds', role: 'tablist' }, KINDS.map(k => el('button', { role: 'tab', 'aria-selected': String(S.kind === k), 'data-tip-key': 'tip.kind.' + k, onclick() { if (S.kind === k) return; S.kind = k; save(); renderHome(); } }, t('kind.' + k))));
   wrap.append(kinds);
   catalog = { ...catalog, works: kindWorks };
   // 가장 최근에 읽은 작품 (첫머리 배너에서 이어 보기)
@@ -619,8 +629,9 @@ function renderHome() {
   const bar = el('div', { class: 'tabs', role: 'tablist' });
   const fill = () => {
     bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === S.tab)));
-    const list = catalog.works.filter(w => inTab(w, S.tab));
-    grid.replaceChildren(...(list.length ? list.map(workCard) : [el('div', { class: 'empty' }, catalog.works.length ? t('home.tabEmpty') : t('home.empty'))]));
+    // 요일 탭을 눌렀을 때도 고른 종류(웹툰·웹소설·영상)의 작품만
+    const list = kindWorks.filter(w => inTab(w, S.tab));
+    grid.replaceChildren(...(list.length ? list.map(workCard) : [el('div', { class: 'empty' }, kindWorks.length ? t('home.tabEmpty') : t(S.kind === 'novel' ? 'home.novelEmpty' : S.kind === 'video' ? 'home.videoEmpty' : 'home.empty'))]));
   };
   for (const k of tabs) bar.append(el('button', {
     role: 'tab', 'data-k': k, class: k === todayKey() ? 'today' : null,
@@ -629,7 +640,6 @@ function renderHome() {
   }, k === 'all' ? t('tab.all') : k === 'done' ? t('tab.done') : t('day.' + k)));
   wrap.append(el('h2', { class: 'sec-t' }, t('home.works')), bar, grid);
   fill();
-  if (S.kind === 'novel' && !kindWorks.length) grid.replaceChildren(el('div', { class: 'empty' }, t('home.novelEmpty')));
   catalog = { ...catalog, works: all };
   applyI18n(wrap);
   app.replaceChildren(wrap);
@@ -726,8 +736,32 @@ async function renderReader(id, n) {
   catch { strip.append(el('div', { class: 'wrap empty' }, t('ep.loadFail'))); return; }
   if (location.hash !== H.ep(id, n)) return; // 그사이 다른 화로 갔으면 그만
 
-  const isNovel = kindOf(w) === 'novel';
-  if (isNovel) { strip.classList.add('ntext-strip'); strip.style.padding = '0'; strip.append(novelView(text)); document.body.classList.add('ntext-on'); applyText(); }
+  const isNovel = kindOf(w) === 'novel', isVideo = kindOf(w) === 'video';
+  if (isVideo) {
+    // 영상 작품: 컷 영상을 소리 켠 채 차례로. 한 컷이 끝나면 다음 컷으로 내려가 이어 재생
+    strip.classList.add('vid-strip');
+    for (const c of parseNdc(text)) {
+      if (!c.video && !c.img) continue;
+      const lines = c.lines.length ? el('div', { class: 'lines' }, c.lines.map(l => el('div', { class: l.kind === 'sfx' ? 'sfx' : l.kind === 'caption' ? 'caption' : 'bubble' }, l.who ? el('small', {}, l.who) : null, l.say))) : null;
+      const media = c.video
+        ? el('video', { src: assetUrl(id, c.video), poster: c.img ? assetUrl(id, c.img) : null, 'aria-label': c.scene || null, controls: true, playsinline: true, preload: 'auto' })
+        : el('img', { src: assetUrl(id, c.img), alt: c.scene, loading: 'lazy' });
+      strip.append(el('section', { class: 'cut vcut', 'data-cut': c.id }, media, lines));
+    }
+    const vids = [...strip.querySelectorAll('video')];
+    vids.forEach((v, i) => {
+      v.addEventListener('play', () => vids.forEach(o => { if (o !== v && !o.paused) o.pause(); }));
+      v.addEventListener('ended', () => {
+        const nx = vids[i + 1];
+        if (!nx) return strip.querySelector('.end')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        nx.closest('section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nx.play()?.catch(() => {});
+      });
+    });
+    // 첫 컷은 바로 재생해 본다 (브라우저가 소리 자동 재생을 막으면 재생 단추를 누르면 됨)
+    if (vids[0]) vids[0].play()?.catch(() => {});
+  }
+  else if (isNovel) { strip.classList.add('ntext-strip'); strip.style.padding = '0'; strip.append(novelView(text)); document.body.classList.add('ntext-on'); applyText(); }
   else for (const c of parseNdc(text)) {
     const lines = c.lines.length ? el('div', { class: 'lines' }, c.lines.map(l =>
       l.kind === 'sfx' ? el('div', { class: 'sfx' }, l.say)

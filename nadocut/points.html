@@ -244,7 +244,7 @@ async function payWindow(c) {
   if (cl.provider !== 'portone') throw { code: 'not_ready' };
   const PortOne = await loadPortOne();
   const r = await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
-  if (r?.code !== undefined) throw /CANCEL/i.test(String(r.code)) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
+  if (r?.code !== undefined) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? /* 토스: 창 닫기는 code가 FAILURE_TYPE_PG, pgCode·문구에 PAY_PROCESS_CANCELED */ { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
 }
 async function buy(p) {
   if (inApp()) return;

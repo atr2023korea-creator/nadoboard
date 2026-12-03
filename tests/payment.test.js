@@ -260,6 +260,28 @@ async function setup(store = createStore()) {
     ok(u.plan === 'basic' && u.sub.amount === 9900 && u.sub.nextProduct === '', '다음 결제일에 기본 9,900원으로 갱신');
   }
 
+  /* 6-1. 요금제를 올린 뒤 환불: 마지막 요금제 결제부터 (예전 기본 결제만 환불해 지금 요금제가 끊기지 않게) */
+  {
+    const { call, login, pg, store, tick } = await setup();
+    const tok = await login('upref@example.com');
+    let r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    const basic = r.j.orderId;
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: basic, billingKey: pg.issueBillingKey() } });
+    tick(60 * 1000);
+    r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:webtoon_w1' } });
+    const up = r.j.orderId;
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: up } });
+    let st = (await call('GET', '/v1/pay/status', { token: tok })).j.history;
+    ok(st.find(o => o.id === basic).refundable === false && st.find(o => o.id === up).refundable === true, '올린 뒤: 예전 기본 결제는 환불 버튼 없음, 마지막 결제만 환불 가능');
+    r = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: basic } });
+    ok(r.status === 409 && r.j.error === 'refund_order' && store.getUser('upref@example.com').plan === 'webtoon_w1', '예전 기본 결제만 환불 → 거절, 지금 요금제 그대로');
+    r = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: up } });
+    st = (await call('GET', '/v1/pay/status', { token: tok })).j.history;
+    ok(r.status === 200 && store.getUser('upref@example.com').plan === 'free' && st.find(o => o.id === basic).refundable === true, '마지막 결제 환불 → 무료, 이제 기본 결제도 환불 가능');
+    r = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: basic } });
+    ok(r.status === 200 && pg.payment(basic).cancelled > 0, '기본 결제도 환불');
+  }
+
   /* 7. 실제 서버 저장소(kv)도 같은 모양 */
   {
     const { call, login, pg } = await setup(createKvStore(memKv()));

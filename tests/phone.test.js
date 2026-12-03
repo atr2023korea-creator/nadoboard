@@ -264,11 +264,47 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   const vmm = M.parse(new TextDecoder().decode(await ph.c.file(id, (await ph.c.manifest(id)).files[vp].h)));
   ok(vmm.to.file === '나도웹툰_1화_소설.ndc' && vmm.to.kind === 'scene' && vmm.to.novel && vmm.hint === '팀장이 원고를 넘겼다.', '판 메모: to 나도웹툰_1화_소설.ndc 장면2, hint = 장면 첫 문단');
   ok(await until(() => cnt(epNode) >= 3), '판 메모도 원래 화의 메모 수에 셈');
+  // 폰 실기기 시험에서 찾은 6개 (569b0cf)
+  {
+    // 4) 마스터에만 있고 화 파일이 없는 화(3·4·5화)도 목차에 흐린 줄 (누를 수 없음)
+    const todo = $$('#tree .node.todo');
+    ok(todo.length === 3 && todo[0].textContent.includes('들킨 비밀') && todo[0].textContent.includes('아직 안 쓴 화 (메모는 위의 부에)') && todo.every(x => x.tagName === 'DIV'), '아직 안 쓴 화(3·4·5화)도 목차에 흐린 줄로, 누를 수 없음');
+    // 1) [고치기]: [새 메모]는 글 칸 위 #edit-bar 안 ([저장]과 같은 줄에 없음)
+    cut.click(); await wait();
+    const live = $$('#memo-list .mc:not(.done)').find(c => c.querySelector('[data-tip-key="tip.edit"]'));
+    live.querySelector('[data-tip-key="tip.edit"]').click(); await wait();
+    ok(!$('#edit-bar').hidden && $('#edit-bar').contains($('#b-new')) && !$('#b-save').parentElement.contains($('#b-new')) && $('#memo-text').value !== '', '[고치기]: 글 칸 위에 "고치는 중"과 [새 메모], [저장] 줄에는 [새 메모]가 없음');
+    $('#b-new').click(); await wait();
+    ok($('#edit-bar').hidden && $('#memo-text').value === '', '[새 메모]를 누르면 빈 메모장, 고치는 중 표시 숨김');
+    // 3) 아직 클라우드에 없는 메모(올릴 차례에만) 지우기 → "되살릴 수 없어요", 클라우드에 있는 메모는 예전 문구
+    $('#memo-text').value = '아직 안 올린 메모'; $('#b-save').click(); await wait(150);
+    const localCard = $$('#memo-list .mc').find(c => c.textContent.includes('아직 안 올린 메모'));
+    localCard.querySelector('[data-tip-key="tip.del"]').click(); await wait();
+    ok(!$('#dlg-back').hidden && $('#dlg').classList.contains('bad') && $('#dlg').textContent.includes('지우면 되살릴 수 없어요'), '올리기 전 메모 지우기: 가운데 창 "되살릴 수 없어요" (빨간 창)');
+    $$('#dlg button').find(b => b.dataset.tipKey === 'tip.delYes').click(); await wait(500);
+    const cloudCard = $$('#memo-list .mc:not(.done)').find(c => c.textContent.includes('여기서 컷을 하나 더 넣자'));
+    cloudCard.querySelector('[data-tip-key="tip.del"]').click(); await wait();
+    ok(!$('#dlg-back').hidden && $('#dlg').textContent.includes('지난 판에서 되살릴 수 있어요') && !$('#dlg').textContent.includes('되살릴 수 없어요'), '클라우드에 있는 메모 지우기: 예전 문구 "지난 판에서 되살릴 수 있어요"');
+    $$('#dlg button').find(b => b.dataset.tipKey === 'tip.cancel').click(); await wait(500);
+    ok(w.eval('S.queue.length') === 0, '지운 로컬 메모는 올릴 차례에서도 빠짐');
+    // 2) 창이 열린 채 폰 [뒤로](popstate) → 창만 닫히고 화면은 그대로
+    const v0 = w.eval('S.view');
+    $('#b-set').click(); await wait();
+    ok(!$('#dlg-back').hidden, '설정 창 열림');
+    w.dispatchEvent(new w.PopStateEvent('popstate', { state: null })); await wait();
+    ok($('#dlg-back').hidden && w.eval('S.view') === v0, '창이 열린 채 [뒤로] → 창만 닫히고 뒤 화면은 그대로');
+    $('#b-set').click(); await wait();
+    $$('#dlg button').find(b => b.dataset.tipKey === 'tip.close').click(); await wait(600);
+    ok($('#dlg-back').hidden && w.eval('S.view') === v0 && !w.eval('DLG.pop'), '버튼으로 닫아도 창이 쌓은 기록만 되돌리고 화면은 그대로');
+    // 5) 창은 맨 위부터 (마지막 버튼에 포커스를 줘도 스크롤하지 않음)
+    ok(/focus\(\{ preventScroll: true \}\); box\.scrollTop = 0/.test(fs.readFileSync(path.join(ROOT, 'phone/index.html'), 'utf8')), '창은 맨 위부터 (포커스에 preventScroll, scrollTop 0)');
+  }
   // 그림 폴더
   $('#b-back').click(); await until(() => $$('#works .card').length === 1);
   $$('#works .card button')[0].click();
   ok(await until(() => $$('#assets .cell').length === 1 && $('#assets-sum').textContent.includes('그림 1개')), '그림 폴더: assets 그림 목록');
   ok(allBtnTip(), '그림 폴더 버튼 말풍선');
+  ok($('#h-title').textContent === '나도웹툰 · 그림' && !$('#h-title').textContent.includes('assets'), '그림 화면 제목 "작품 · 그림" (assets 아님)');
   // 영상: 창 안에서 바로 재생 (2026-12-03 대표님 "응, 만들어")
   { const mf0 = await pc.c.manifest(id); await putAll(pc.c, id, mf0.rev, { 'assets/영상1.mp4': new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]) }); }
   $('#b-back').click(); await until(() => $$('#works .card').length === 1);
@@ -355,6 +391,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   const d4 = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost:8080/#loginerr=bad_google', beforeParse(x) { x.localStorage.setItem('nadomemo', JSON.stringify({ api: 'http://localhost:8080', lang: 'ko' })); x.fetch = async () => ({ ok: false, status: 404, headers: { get: () => 'application/json' }, json: async () => ({}) }); } });
   await wait(150);
   ok(!d4.window.document.querySelector('#dlg-back').hidden && d4.window.document.querySelector('#dlg').textContent.includes('로그인하지 못했어요') && !d4.window.document.querySelector('#v-login').hidden, '시험 모드 로그인 실패는 가운데 창');
+  ok(d4.window.document.querySelector('#b-sync').hidden, '로그인 화면에서는 누를 수 없는 구름 버튼을 감춤');
   d4.window.close();
   ok(await apiAt('http://localhost:8080/?api=same') === 'http://localhost:8080' && await apiAt('https://evil.example/?api=same') === 'https://nado-api.atr2023korea.workers.dev', '?api=same 은 localhost 에서만 (다른 주소는 기본 서버)');
 

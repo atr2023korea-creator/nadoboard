@@ -3023,6 +3023,7 @@ const I18N = {
     'dt.new': '새 탭', 'dt.add': '+', 'tip.dt.add': '새 탭\n새 작품 탭을 열어요. 한 탭에서 AI가 일하는 동안 다른 탭에서 다른 작품을 작업할 수 있어요. 탭은 {n}개까지 열 수 있어요.',
     'tip.dt.go': '{name}\n이 탭의 작품으로 바꿔요. 탭마다 작품·저장·AI 작업이 따로예요.', 'tip.dt.goAi': '{name}\nAI 작업 {n}개 진행 중 · {pct}%\n이 탭의 작품으로 바꿔요.', 'dt.unsaved': '저장 안 함',
     'dt.x': '닫기', 'tip.dt.x': '탭 닫기\n이 탭을 닫아요. 저장하지 않은 고침이 있으면 먼저 물어봐요.', 'dt.max': '탭은 {n}개까지 열 수 있어요. 안 쓰는 탭을 닫고 다시 해 주세요.',
+    'dt.dupH': '이미 다른 탭에 열려 있어요', 'dt.dup': '이 화는 「{name}」 탭에 이미 열려 있어요. 두 탭에서 같은 화를 고치면 서로 덮어쓸 수 있어서, 그 탭으로 옮겨요.', 'dt.moved': '이미 열려 있는 탭으로 옮겼어요',
     'dt.maxH': '탭을 더 열 수 없어요', 'dt.failH': '새 탭을 열지 못했어요',
     'dt.closeAi': '이 탭에서 AI 작업이 아직 진행 중이에요. 닫으면 작업이 멈춰요. 그래도 닫을까요?', 'dt.closeSave': '이 탭의 작품을 저장하지 않았어요. 저장하고 닫을까요?', 'dt.closeDrop': '저장하지 않고 닫을까요? 저장하지 않은 고침은 사라져요.',
     'dt.fail': '새 탭을 열지 못했어요. 이 화면(파일로 바로 연 편집기 등)에서는 탭을 쓸 수 없어요. 데스크톱판이나 인터넷 주소로 열어 주세요.', 'm.newTab': '새 탭', 'tip.m.newTab': '새 탭\n새 작품 탭을 열어요. 지금 탭의 작품은 그대로 두고 다른 작품을 열 수 있어요.',
@@ -3715,6 +3716,7 @@ const I18N = {
     'dt.new': 'New tab', 'dt.add': '+', 'tip.dt.add': 'New tab\nOpens a new work tab. While AI works in one tab, you can work on another work in a different tab. Up to {n} tabs.',
     'tip.dt.go': '{name}\nSwitches to the work in this tab. Each tab keeps its own work, saving, and AI tasks.', 'tip.dt.goAi': '{name}\n{n} AI task(s) running · {pct}%\nSwitches to the work in this tab.', 'dt.unsaved': 'Not saved',
     'dt.x': 'Close', 'tip.dt.x': 'Close tab\nCloses this tab. If there are unsaved changes, it asks first.', 'dt.max': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
+    'dt.dupH': 'Already open in another tab', 'dt.dup': 'This episode is already open in the "{name}" tab. Editing the same episode in two tabs can overwrite each other, so you will be moved to that tab.', 'dt.moved': 'Moved to the tab where it is already open',
     'dt.maxH': 'Cannot open more tabs', 'dt.failH': 'Could not open a new tab',
     'dt.closeAi': 'AI work is still running in this tab. Closing it stops the work. Close anyway?', 'dt.closeSave': 'The work in this tab is not saved. Save and close?', 'dt.closeDrop': 'Close without saving? Unsaved changes will be lost.',
     'dt.fail': 'Could not open a new tab. Tabs are not available here (for example, an editor opened directly from a file). Open it in the desktop app or from a web address.', 'm.newTab': 'New tab', 'tip.m.newTab': 'New tab\nOpens a new work tab. The work in this tab stays, and you can open another work.',
@@ -4644,8 +4646,9 @@ async function openDirHandle(d, want, { first = false } = {}) {
     else if (names.length) {
       name = want && names.includes(want) ? want : names.length === 1 || first ? names[0] : await choose(names);
       if (!name) return;
-      nd = parseNdc(await (await getFile(d, name)).text());
     }
+    if (await dtDupStop(d, name)) return; // 다른 탭에 이미 열린 화: 그 탭으로
+    if (name && !viewOnly) nd = parseNdc(await (await getFile(d, name)).text());
     dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; viewFiles = tails; clearTimeout(autoSaveT);
     doc = nd || { ...newDoc(), title: setTitle };
     fileName = name; dirty = false;
@@ -11811,9 +11814,10 @@ function dtName() { return fileName ? viewPath(fileName).replace(FILE_RE, '') : 
 // 이 탭의 이름·저장 상태를 허브에 알린다 (updateTitle 마다, 바뀐 때만)
 function dtReport(force) {
   const s = dtSlot(); if (!s) return;
+  if (s.dir !== dir) force = true;
   const name = dtName(), tip = fileName ? `${dir ? dir.name + '/' : ''}${viewPath(fileName)}` : name, key = name + '\n' + tip + '\n' + dirty;
   if (!force && key === dtLast) return;
-  dtLast = key; Object.assign(s, { name, tip, dirty });
+  dtLast = key; Object.assign(s, { name, tip, dirty, dir, vpath: fileName ? viewPath(fileName) : '' });
   try { dtTop.dtPaint(); } catch { }
 }
 // 이 탭의 AI 작업을 허브에 알린다 (aiTick 마다)
@@ -11893,6 +11897,25 @@ function renderAiJobs() {
     if (r.tab) row.dataset.tip = t('tip.ai.jobOther', { tab: r.tab.name || t('ai.jobs.other'), what: r.label, line });
   });
 }
+// 같은 작품의 같은 화(같은 판 파일)가 이미 다른 탭에 열려 있으면 그 탭 번호 (두 탭이 서로 덮어쓰지 않게, 총괄4 2026-12-03)
+async function dtFindOpen(d, name, skip = dtMine) {
+  const hub = dtHub(); if (!hub || !d || !name) return null;
+  const vp = viewPath(name);
+  for (const s of hub.slots) {
+    if (s.id === skip || s.free || !s.dir || s.vpath !== vp) continue;
+    let same = s.dir === d || (d._root != null && s.dir._root === d._root);
+    if (!same && d._root == null) { try { same = !!(await s.dir.isSameEntry?.(d)); } catch { } }
+    if (same) return s.id;
+  }
+  return null;
+}
+async function dtDupStop(d, name) {
+  const id = await dtFindOpen(d, name); if (id == null) return false;
+  const s = dtSlot(id);
+  dtTop.dtShow(id); // 그 탭으로 옮긴 뒤 그 탭 가운데에 알림
+  try { (s?.win || window).showProblem(t('dt.dupH'), { why: t('dt.dup', { name: s?.name || name }) }); } catch { }
+  return true;
+}
 // 새 탭 (맨 위 페이지에서만). home: 새 탭에 홈 화면을 띄울지. 돌려주는 값: 그 탭의 window (준비되면)
 function dtNew({ home = true } = {}) {
   const hub = window.__nadoHub; if (!hub) return Promise.resolve(null);
@@ -11968,6 +11991,8 @@ function dtInit() {
   const others = () => hub.slots.filter(x => x.win && x.win !== window);
   // 열기: 지금 탭이 비었으면 거기, 작품이 열려 있으면 새 탭에
   window.nadoOpenDir = async (h, f) => {
+    const had = await dtFindOpen(h, f, -1);
+    if (had != null) { dtShow(had); toast(t('dt.moved')); return true; }
     let w = hub.slots.find(x => x.id === hub.active)?.win || window;
     try { if (w.dtBusy()) w = await dtNew({ home: false }); } catch { }
     if (!w) return false;
@@ -11983,7 +12008,7 @@ function dtInit() {
   };
   window.nadoIsDirty = () => dirty || others().some(x => x.dirty);
   window.nadoExternalChange = async names => { let r = await ext0(names); for (const x of others()) { try { r = (await x.win.nadoExternalChange(names)) || r; } catch { } } return r; };
-  addEventListener('beforeunload', e => { if (others().some(x => x.dirty)) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if (others().some(x => x.dirty) || hub.slots.some(x => (x.jobs || []).some(j => j.state === 'run'))) { e.preventDefault(); e.returnValue = ''; } });
 }
 // 다른 탭에서 설정(언어·테마·말풍선)을 바꾸면 이 탭도 따른다
 addEventListener('storage', e => {

@@ -66,5 +66,18 @@ const until = async (f, ms = 20000) => { const t0 = Date.now(); while (Date.now(
   fw.__autoAsk = true; // 저장 때 뜨는 스타일 정의 창(철칙 4)은 이 시험에서 건너뜀
   const saved = await D.saver();
   ok(saved && files['작품_1화.ndc'].includes('1화 고친 장면.') && files['작품_2화.ndc'].includes('2화 고친 장면.') && !run('nadoIsDirty()'), '데스크톱 "저장하고 닫기": 모든 탭을 저장');
+  // 같은 화를 두 탭에서 열지 않음 (서로 덮어쓰지 않게)
+  run('dtShow(0)');
+  openCb({ id: 'r1', name: '작품', file: '작품_2화.ndc' }); await wait(300);
+  ok(run('__nadoHub.slots.length') === 2 && run('__nadoHub.active') === 1 && $('#toast').textContent === '이미 열려 있는 탭으로 옮겼어요', '최근 작품에서 이미 열린 화를 고르면 새 탭 대신 그 탭으로');
+  run('dtShow(0)');
+  await w.eval(`openDirHandle(dir, '작품_2화.ndc')`); await wait(100);
+  ok(run('fileName') === '작품_1화.ndc' && run('__nadoHub.active') === 1 && fw.document.querySelector('#prob-dlg').open && fw.document.querySelector('#prob-h').textContent === '이미 다른 탭에 열려 있어요', '첫 탭에서 2화를 열려 하면: 첫 탭은 그대로, 2화 탭으로 옮기고 가운데 창으로 알림');
+  fw.document.querySelector('#prob-dlg').open = false;
+  // 프로그램을 닫을 때: 다른 탭에서 AI 가 돌면 확인
+  fw.eval(`window.__pr = aiProgress(null, { label: 'AI 시험' })`); await wait(400);
+  const ev = new w.Event('beforeunload', { cancelable: true }); w.dispatchEvent(ev);
+  ok(ev.defaultPrevented, '프로그램을 닫을 때 AI가 도는 탭이 있으면 확인 (데스크톱은 닫기 전에 물음)');
+  fw.eval('__pr.done()');
   w.close();
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

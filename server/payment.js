@@ -1,7 +1,7 @@
 // 나도 AI 결제: 구독(정기결제)·추가 크레딧·업그레이드·해지·환불. 설계는 server/PAYMENT.md.
 // - 결제 대행사(PG)는 바꿔 끼우는 어댑터(payments/*.js): 시험 = mock, 실제 = portone(국내 토스페이먼츠 등).
 // - 카드 번호는 받지 않는다. 화면은 대행사 결제창을 띄우고, 서버는 대행사에 직접 다시 물어 확인한다.
-// - 금액은 서버 값만 믿는다(pricing.js). 같은 결제는 한 번만 반영한다(주문 상태 + 웹훅 ID).
+// - 금액은 서버 값만 믿는다(요금표 = prices(): pricing.js 기본값 위에 관리자가 고친 값, server/price-book.js). 같은 결제는 한 번만 반영한다(주문 상태 + 웹훅 ID).
 // - 돈 기록(payLog)은 크레딧 장부처럼 더하기만 한다.
 'use strict';
 const crypto = require('crypto');
@@ -12,11 +12,11 @@ const { plainSealer } = require('./payments/seal');
 
 const DAY = 86400000;
 
-// 팔 수 있는 상품 (값은 pricing.js에서만). plan:<요금제> = 매달 자동결제, pack:<묶음> = 한 번 결제
-function products() {
+// 팔 수 있는 상품 (값은 요금표 P에서만, 기본 pricing.js). plan:<요금제> = 매달 자동결제, pack:<묶음> = 한 번 결제
+function products(P = pricing) {
   const out = {};
-  for (const [k, p] of Object.entries(pricing.PLANS)) if (p.sale !== false && p.krw > 0) out['plan:' + k] = { kind: 'plan', plan: k, krw: p.krw, recurring: true };
-  for (const [k, p] of Object.entries(pricing.PACKS)) out['pack:' + k] = { kind: 'pack', pack: k, krw: p.krw, credits: p.credits, recurring: false };
+  for (const [k, p] of Object.entries(P.PLANS)) if (p.sale !== false && p.krw > 0) out['plan:' + k] = { kind: 'plan', plan: k, krw: p.krw, recurring: true };
+  for (const [k, p] of Object.entries(P.PACKS)) out['pack:' + k] = { kind: 'pack', pack: k, krw: p.krw, credits: p.credits, recurring: false };
   const s = pricing.PAY.passSale; // 기간 이용권 판매 (대표 결정 전에는 null = 팔지 않음)
   if (s) out['pass:days'] = { kind: 'pass', days: s.days, credits: s.credits, krw: s.krw, recurring: false };
   // 나도컷 독자 포인트 충전 (국내 = 포트원 + 토스페이먼츠 → 출처 kr_pg). 나도 AI 요금제가 없어도 산다
@@ -25,15 +25,17 @@ function products() {
 }
 
 // 한 기간에 주는 크레딧 (환불 때 '쓴 크레딧 값' 계산용). 헤비 업로더는 30일 동안 받을 한도 합
-function periodCredits(plan) {
-  const p = pricing.PLANS[plan] || {};
+function periodCredits(plan, P = pricing) {
+  const p = P.PLANS[plan] || {};
   if (p.allowance) return p.allowance * (p.period === 'week' ? pricing.PAY.periodDays / 7 : pricing.PAY.periodDays);
   return p.monthlyCredits || 0;
 }
 
 // sealer: 빌링키 잠금(payments/seal.js). notify: 알림을 밖으로 보낼 곳(메일 등, 지금은 없음 — 알림 줄은 payLog에 남는다)
-function createPayments({ store, now, fail, audit, alert = () => { }, provider, sealer = plainSealer, notify = () => { } }) {
+// prices: 관리자가 고친 요금표(price-book.js get). 부를 때마다 저장소를 읽으므로 담아 두지 않고 그때그때 부른다
+function createPayments({ store, now, fail, audit, alert = () => { }, provider, sealer = plainSealer, notify = () => { }, prices = () => pricing }) {
   const PAY = pricing.PAY, PERIOD = PAY.periodDays * DAY;
+  const prods = () => products(prices()), PLANS = () => prices().PLANS;
   const log = row => store.addPayLog({ at: now(), ...row });
   const points = createPoints({ store, now });
   // 알림: 돈 기록에 한 줄(결제 창 '최근 알림') + 밖으로 보낼 곳. 보내다 실패해도 결제는 그대로
@@ -41,11 +43,11 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
   // 잠긴 빌링키 풀기. 풀리지 않으면(다른 계정 칸으로 옮겨짐·키가 바뀜) 빈 값 → 결제 실패로 처리되고 운영자 알림
   const keyOf = u => { try { return sealer.open(u.email, u.sub?.billingKey || ''); } catch { alert({ at: now(), email: u.email, task: 'payment', reason: 'billing_key_unreadable' }); return ''; } };
   const newId = () => 'nado_' + crypto.randomUUID().replace(/-/g, '');
-  const paidPlan = u => u.plan !== 'free' && u.plan !== 'pass' && (pricing.PLANS[u.plan]?.krw || 0) > 0 && u.periodEnd > now();
+  const paidPlan = u => u.plan !== 'free' && u.plan !== 'pass' && (PLANS()[u.plan]?.krw || 0) > 0 && u.periodEnd > now();
 
   // 업그레이드·다운그레이드 견적: 남은 기간 값만큼 빼 준다(일할). 낮은 요금제로는 다음 결제일부터
   function quote(u, code) {
-    const prod = products()[code];
+    const prod = prods()[code];
     if (!prod) fail('bad_request');
     if (prod.kind !== 'plan') {
       if (prod.kind === 'pack' && !paidPlan(u) && !u.pass) fail('no_plan'); // 추가 크레딧은 유료 요금제·이용권이 있을 때만
@@ -55,7 +57,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     const sub = u.sub;
     if (!sub || sub.status === 'ended' || !paidPlan(u)) return { product: code, mode: 'now', amount: prod.krw, credit: 0 };
     if (u.plan === prod.plan) fail('same_plan');
-    const cur = pricing.PLANS[u.plan].krw;
+    const cur = PLANS()[u.plan].krw;
     if (prod.krw < cur) return { product: code, mode: 'next', amount: prod.krw, credit: 0, at: u.periodEnd };
     const left = Math.max(0, u.periodEnd - now()) / PERIOD;
     const credit = Math.floor((sub.amount || cur) * Math.min(1, left) / 10) * 10; // 10원 아래 버림
@@ -65,7 +67,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 결제 시작: 주문(금액은 서버 값)을 만들고 대행사 결제창에 넘길 값을 준다
   function checkout(u, code) {
-    const q = quote(u, code), prod = products()[code];
+    const q = quote(u, code), prod = prods()[code];
     if (q.mode === 'next') { // 다운그레이드: 돈을 받지 않고 다음 결제일에 바꾼다
       store.upsertUser(u.email, { sub: { ...u.sub, nextProduct: code } });
       audit(u.email, { kind: 'pay_downgrade', product: code });
@@ -78,7 +80,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     return { mode: 'now', orderId: order.id, product: code, amount: order.amount, credit: order.credit, orderName: orderName(code), recurring: !!prod.recurring, reuseKey,
       client: provider.clientConfig({ order, recurring: !!prod.recurring, customerId: u.email }) };
   }
-  const orderName = code => /^points:/.test(code) ? '나도컷 포인트 ' + (products()[code]?.points || '') + 'P' : '나도 AI ' + code.replace(/^(plan|pack|pass):/, '');
+  const orderName = code => /^points:/.test(code) ? '나도컷 포인트 ' + (prods()[code]?.points || '') + 'P' : '나도 AI ' + code.replace(/^(plan|pack|pass):/, '');
 
   // 화면이 결제창을 마치고 부른다. 자동결제는 받은 빌링키(또는 저장된 것)로 서버가 직접 결제한다.
   // 일회 결제는 대행사에 다시 물어 확인만 한다 (화면이 '결제됨'이라고 해도 믿지 않는다)
@@ -87,7 +89,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status === 'paid') return done(order);
     if (order.status !== 'ready') fail('pay_failed');
-    const prod = products()[order.product];
+    const prod = prods()[order.product];
     if (prod.recurring) {
       const key = typeof billingKey === 'string' && billingKey ? billingKey : keyOf(u);
       if (!key) fail('bad_request');
@@ -115,15 +117,17 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       fail('pay_mismatch');
     }
     order = { ...order, status: 'paid', paidAt: now(), method: pay.method || '', receiptUrl: pay.receiptUrl || '' };
-    const prod = products()[order.product], u = store.getUser(order.email);
+    const prod = prods()[order.product], u = store.getUser(order.email);
     let granted = 0;
     if (prod.kind === 'plan') {
-      const p = pricing.PLANS[prod.plan];
+      const p = PLANS()[prod.plan];
       const keep = order.kind === 'renew' && u.sub?.nextAt ? u.sub.nextAt : now(); // 갱신은 원래 결제일(기간 끝)부터 이어서 (유예 중에 쓴 날도 그 기간에 셈)
       const periodEnd = keep + PERIOD;
       granted = p.monthlyCredits || 0;
       if (granted) store.addLedger({ at: now(), email: u.email, kind: 'grant', amount: granted, task: prod.plan, ref: order.id });
-      const sub = { ...(u.sub || {}), product: order.product, status: 'active', amount: prod.krw, nextAt: periodEnd, fails: 0, retryAt: 0, cancelAt: 0, nextProduct: '', lastOrder: order.id };
+      const amount = order.kind === 'renew' ? order.amount : prod.krw; // 구독자가 약속한 값: 갱신은 실제로 낸 값(올린 값에 동의 안 했으면 예전 값)
+      const sub = { ...(u.sub || {}), product: order.product, status: 'active', amount, nextAt: periodEnd, fails: 0, retryAt: 0, cancelAt: 0, nextProduct: '', lastOrder: order.id };
+      if (amount >= (sub.priceUp?.krw || 0)) { delete sub.priceUp; } // 올린 값으로 결제됐으면(또는 새로 가입) 안내 끝
       store.upsertUser(u.email, { plan: prod.plan, periodEnd, subStart: order.kind === 'renew' && u.subStart ? u.subStart : now(), sub });
     } else if (prod.kind === 'pack') {
       granted = prod.credits;
@@ -173,10 +177,11 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       if (!s || s.status !== 'active' && s.status !== 'past_due') continue;
       if (s.cancelAt) { if (now() >= s.cancelAt) { end(u, 'canceled'); res.ended++; } continue; }
       const due = s.status === 'past_due' ? s.retryAt : s.nextAt;
+      priceNotice(u, s);
       if (!due || now() < due) continue;
-      const code = s.nextProduct && products()[s.nextProduct] ? s.nextProduct : s.product, prod = products()[code];
+      const code = s.nextProduct && prods()[s.nextProduct] ? s.nextProduct : s.product, prod = prods()[code];
       if (!prod) { end(u, 'not_for_sale'); res.ended++; continue; } // 판매 중지된 요금제는 갱신하지 않는다(이미 가입한 사람은 기간 끝까지)
-      const order = { id: newId(), email: u.email, product: code, amount: prod.krw, credit: 0, kind: 'renew', status: 'ready', createdAt: now() };
+      const order = { id: newId(), email: u.email, product: code, amount: renewAmount(store.getUser(u.email).sub, code, prod, s.nextAt || due), credit: 0, kind: 'renew', status: 'ready', createdAt: now() };
       store.putOrder(order.id, order);
       try {
         await provider.chargeBilling({ paymentId: order.id, billingKey: keyOf(u), amount: order.amount, orderName: orderName(code), customerId: u.email });
@@ -195,6 +200,38 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     }
     return res;
   }
+  // 요금이 바뀐 뒤 구독자 규칙 (총괄3 제안, 대표님 확인 전 기본값, PAYMENT.md 12장):
+  // 다음 결제일부터 새 값. 내린 값은 바로 그 결제부터. 올린 값은 30일 전 안내 + 동의가 있어야 올린 값으로 결제, 없으면 예전 값(sub.amount) 유지.
+  // 다음 결제일에 다른 요금제로 바꾸기로 한 사람(nextProduct)은 그 요금제의 지금 값(스스로 고른 것)
+  const NOTICE_DAYS = 30;
+  function renewAmount(s, code, prod, dueAt) {
+    if (code !== s.product || !s.amount) return prod.krw;
+    if (prod.krw <= s.amount) return prod.krw;
+    const up = s.priceUp;
+    return up && up.krw === prod.krw && up.ok && dueAt - up.at >= NOTICE_DAYS * DAY ? prod.krw : s.amount;
+  }
+  // 올린 값 안내: 처음 알게 된 날을 적고(30일 셈의 시작), 알림을 한 번 남긴다. 값을 다시 내리면 안내를 지운다
+  function priceNotice(u, s) {
+    const prod = prods()[s.product];
+    if (!prod || !s.amount || s.cancelAt) return;
+    if (prod.krw > s.amount) {
+      if (s.priceUp?.krw === prod.krw) return;
+      const priceUp = { krw: prod.krw, from: s.amount, at: now(), ok: false };
+      store.upsertUser(u.email, { sub: { ...s, priceUp } });
+      note(u.email, 'price_up', { product: s.product, amount: prod.krw, from: s.amount, until: earliestUp(s, priceUp) });
+    } else if (s.priceUp) { const { priceUp, ...rest } = s; store.upsertUser(u.email, { sub: rest }); }
+  }
+  // 올린 값이 처음 적용될 수 있는 결제일: 안내한 날부터 30일이 지난 뒤 첫 결제일
+  function earliestUp(s, up) { let at = s.nextAt || now(); while (at - up.at < NOTICE_DAYS * DAY) at += PERIOD; return at; }
+  // 올린 값 동의 (결제 화면 [새 값에 동의]). 동의하지 않으면 예전 값으로 계속, 해지는 언제든
+  function priceOk(u) {
+    const s = u.sub;
+    if (!s || s.status === 'ended' || !s.priceUp) fail('not_found');
+    store.upsertUser(u.email, { sub: { ...s, priceUp: { ...s.priceUp, ok: true, okAt: now() } } });
+    audit(u.email, { kind: 'price_ok', amount: s.priceUp.krw });
+    log({ email: u.email, kind: 'price_ok', amount: s.priceUp.krw, from: s.priceUp.from });
+  }
+
   // 구독 끝: 요금제는 기간 끝(periodEnd)까지 그대로 두고 더 갱신하지 않는다
   function end(u, why) {
     store.upsertUser(u.email, { sub: { ...u.sub, status: 'ended', endedAt: now(), why } });
@@ -224,15 +261,15 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status !== 'paid') fail('pay_failed');
     if (now() - order.paidAt > PAY.refundDays * DAY) fail('refund_late');
-    const prod = products()[order.product], bal = store.balance(u.email);
+    const prod = prods()[order.product], bal = store.balance(u.email);
     let used = 0, back = order.amount, revoke = 0;
     if (prod.kind === 'points') return refundPoints(u, order);
     if (prod.kind === 'plan') {
       // 결제한 뒤 AI에 쓴 크레딧 (예약·확정·돌려줌을 더한 값)
       used = -store.ledgerOf(u.email, 5000).filter(r => r.at >= order.paidAt && /^(hold|settle|refund)$/.test(r.kind)).reduce((s, r) => s + r.amount, 0);
-      const per = periodCredits(prod.plan) || 1;
+      const per = periodCredits(prod.plan, prices()) || 1;
       back = Math.max(0, order.amount - Math.ceil(order.amount * Math.max(0, used) / per / 10) * 10);
-      revoke = Math.min(bal, Math.max(0, (order.granted || 0) - used) + (pricing.PLANS[prod.plan].allowance && u.allow ? Math.min(bal, u.allow.cap) : 0));
+      revoke = Math.min(bal, Math.max(0, (order.granted || 0) - used) + (PLANS()[prod.plan]?.allowance && u.allow ? Math.min(bal, u.allow.cap) : 0));
     } else if (prod.kind === 'pack') {
       // 추가 크레딧: 그 묶음에서 안 쓴 만큼 (차감 순서상 요금제 크레딧을 먼저 쓰므로 묶음은 가장 늦게 줄어든다)
       const lot = packLots(store.ledgerOf(u.email, 1e9), now()).packs.find(p => p.ref === order.id);
@@ -294,7 +331,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     .map(r => ({ type: r.type, at: r.at, product: r.product || '', amount: r.amount || 0, receiptUrl: r.receiptUrl || '', until: r.until || r.retryAt || r.nextAt || 0, credits: r.credits || 0, points: r.points || 0, fails: r.fails || 0, why: r.why || '' }));
 
   // 화면에 보여 줄 결제 상태
-  const AI_NOTES = ['paid', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+  const AI_NOTES = ['paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
   const histRow = (o, t) => ({ id: o.id, product: o.product, amount: o.amount, status: o.status, at: o.paidAt || o.createdAt, refund: o.refund || 0, receiptUrl: o.receiptUrl || '',
     refundable: o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY });
   // 독자 포인트 상태 (나도컷 충전 창): 지갑 잔액·충전 기록·알림
@@ -303,18 +340,23 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     return {
       provider: provider.name, test: !!provider.test, sdk: PAY.sdk,
       balance: { general: points.balance(u.email, 'general'), adult: points.balance(u.email, 'adult') },
-      products: Object.entries(products()).filter(([, p]) => p.kind === 'points').map(([id, p]) => ({ id, krw: p.krw, points: p.points })),
+      products: Object.entries(prods()).filter(([, p]) => p.kind === 'points').map(([id, p]) => ({ id, krw: p.krw, points: p.points })),
       history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && /^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
       notices: noticesOf(u, ['points_paid', 'refunded']).filter(n => /^points:/.test(n.product)),
     };
+  }
+  // 다음 결제일에 실제로 나갈 돈 (요금이 바뀌었을 때 위 규칙대로)
+  function nextAmount(s) {
+    const code = s.nextProduct && prods()[s.nextProduct] ? s.nextProduct : s.product, prod = prods()[code];
+    return prod ? renewAmount(s, code, prod, s.nextAt || now()) : s.amount;
   }
   function status(u) {
     const s = u.sub && u.sub.status !== 'ended' ? u.sub : null;
     const t = now();
     return {
       provider: provider.name, test: !!provider.test,
-      sub: s ? { product: s.product, status: s.status, amount: s.amount, nextAt: s.cancelAt ? 0 : s.status === 'past_due' ? s.retryAt : s.nextAt, cancelAt: s.cancelAt || 0, nextProduct: s.nextProduct || '', fails: s.fails || 0 } : null,
-      products: Object.entries(products()).filter(([, p]) => p.kind !== 'points').map(([id, p]) => ({ id, kind: p.kind, krw: p.krw, credits: p.credits || 0, recurring: p.recurring })),
+      sub: s ? { product: s.product, status: s.status, amount: nextAmount(s), priceUp: s.priceUp && !s.cancelAt ? { krw: s.priceUp.krw, from: s.priceUp.from, ok: !!s.priceUp.ok, at: earliestUp(s, s.priceUp) } : null, nextAt: s.cancelAt ? 0 : s.status === 'past_due' ? s.retryAt : s.nextAt, cancelAt: s.cancelAt || 0, nextProduct: s.nextProduct || '', fails: s.fails || 0 } : null,
+      products: Object.entries(prods()).filter(([, p]) => p.kind !== 'points').map(([id, p]) => ({ id, kind: p.kind, krw: p.krw, credits: p.credits || 0, recurring: p.recurring })),
       history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && !/^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
       packs: packsOf(u), // 남은 추가 크레딧 묶음과 기한
       notices: noticesOf(u, AI_NOTES).filter(n => !/^points:/.test(n.product)),
@@ -322,7 +364,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     };
   }
 
-  return { products, quote, checkout, confirm, apply, webhook, renew, cancel, resume, refund, status, pointsStatus, sweep, sweepDue, points };
+  return { products: prods, priceBook: true, quote, checkout, confirm, apply, webhook, renew, cancel, resume, priceOk, refund, status, pointsStatus, sweep, sweepDue, points };
 }
 
 module.exports = { createPayments, products, periodCredits };

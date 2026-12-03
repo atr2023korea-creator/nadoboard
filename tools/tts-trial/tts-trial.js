@@ -34,7 +34,7 @@ const EMO = {
 const LEVEL = ['', 'slightly', 'clearly', 'very'];
 // 화자 → 목소리 (서술자 1 + 인물 2)
 const CAST = {
-  gemini: { 서술: 'Kore', 민수: 'Puck', 팀장: 'Charon' },
+  gemini: { 서술: 'Kore', 나도리: 'Leda', 선생님: 'Charon' },
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -76,7 +76,7 @@ async function eleven(key) {
   const vs = await (await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': key } })).json();
   const ids = (vs.voices || []).map(v => v.voice_id);
   if (ids.length < 1) throw new Error('목소리 목록이 비었어요');
-  const cast = { 서술: ids[0], 민수: ids[1] || ids[0], 팀장: ids[2] || ids[0] };
+  const cast = { 서술: ids[0], 나도리: ids[1] || ids[0], 선생님: ids[2] || ids[0] };
   const parts = [];
   for (const l of lines) {
     const e = EMO[l.emo] || EMO.담담;
@@ -93,7 +93,7 @@ async function typecast(key) {
   const list = Array.isArray(vl) ? vl : vl.voices || vl.result || [];
   const ids = list.map(v => v.voice_id || v.id).filter(Boolean);
   if (!ids.length) throw new Error('목소리 목록이 비었어요: ' + JSON.stringify(vl).slice(0, 200));
-  const cast = { 서술: ids[0], 민수: ids[1] || ids[0], 팀장: ids[2] || ids[0] };
+  const cast = { 서술: ids[0], 나도리: ids[1] || ids[0], 선생님: ids[2] || ids[0] };
   const parts = [];
   for (const l of lines) {
     const e = EMO[l.emo] || EMO.담담;

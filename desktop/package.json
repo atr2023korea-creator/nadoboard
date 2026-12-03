@@ -33,6 +33,12 @@
       "editor/nadoboard.html",
       "editor/ndc-master.js",
       "editor/viewer.html",
+      "editor/pen.html",
+      "editor/draw.html",
+      "editor/balloon.html",
+      "editor/ndx-core.js",
+      "editor/vendor/**",
+      "editor/video/**",
       "package.json"
     ],
     "fileAssociations": [

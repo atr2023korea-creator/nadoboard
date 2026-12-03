@@ -22,13 +22,24 @@ setTimeout(async () => {
   ok($$('#home button').every(b => b.dataset.tip), '홈 화면 모든 버튼 말풍선');
   $('#home-warn-x').click();
   ok($('#home-warn').hidden && run('prefs.homeWarnOff') === true, '경고 ✕ → 닫고 다시 안 띄움');
-  $('#home-novel').click(); await wait(80);
-  ok($('#home').hidden && run('medView') === 'novel', '홈에서 [소설] → 편집 화면, 소설 판');
+  // 어도비식 홈: 위 [새 작품][열기], 새 작품 빠르게 시작(판·컷 길이 모양), 최근 작품, 오른쪽 위 내 정보
+  const pre = $$('#home-presets .home-preset');
+  ok($('#home-h').textContent === '나도보드에 오신 것을 환영합니다' && $('#home-new') && $('#home-open') && pre.length === 6 && pre[0].textContent.includes('웹툰 · 휴대폰 1화면') && pre[0].textContent.includes('800 × 1422') && pre[2].textContent.includes('800 × 2844') && pre.every(b => b.dataset.tip && b.querySelector('.shape')), '홈: 새 작품·열기, 빠르게 시작(웹툰 휴대폰 1화면·1.5배·2배, 소설, 영상 세로·가로) 모양 카드 (말풍선)');
+  ok($('#home-recent').textContent.includes('아직 연 작품이 없어요') && $('#home-me').textContent.includes('로그인') && $('#home-me').dataset.tip.startsWith('로그인'), '최근 작품(없으면 안내), 오른쪽 위 로그인');
+  run(`nado.token = 'tk'; nado.email = 'me@x.com'; nado.credits = 120; renderHome();`);
+  $('#home-me').click();
+  ok($('#home-email').textContent === 'me@x.com' && !$('#home-me-dd').hidden && $('#home-me-info').textContent.includes('남은 크레딧: 120') && $('#home-me-out').textContent === '로그아웃', '로그인하면 동그라미 + 이메일, 누르면 내 정보·로그아웃');
+  $('#home-me-dd').hidden = true; run(`nado.token = ''`);
+  pre[3].click(); await wait(80);
+  ok($('#home').hidden && run('medView') === 'novel' && $('#syn-dlg').open, '빠르게 시작 [소설] → 소설 판 + 시놉시스 창');
   $('#mb-home').click(); await wait();
   ok(!$('#home').hidden && $('#home-warn').hidden && !$('#m-home .dd'), '[홈] 메뉴 이름 = 홈 화면 (펼치는 메뉴 없음, 끈 경고는 그대로 꺼짐)');
   $('#home').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   ok($('#home').hidden, 'Esc 로 편집 화면');
-  $('#home-webtoon').click(); await wait(80);
+  run(`openHome()`); $$('#home-presets .home-preset')[2].click(); await wait(80);
+  ok(run('medView') === 'webtoon' && run('cutSize().h') === 2844 && $('#m-cutsize').value === 'p2' && $('#m-cutsize').dataset.tip, '빠르게 시작 [웹툰 2배] → 웹툰 판, 컷 그림 크기 800×2844 (콘티 표 위에서 바꿀 수 있음)');
+  run(`openHome()`); $('#home-new').click(); await wait(80);
+  ok($('#home').hidden && run('medView') === 'webtoon' && !run('dir') && run('curTab') === 'conti', '[새 작품] → 묻지 않고 바로 빈 작업 화면');
   // 2. 홈 메뉴 항목은 파일·편집으로
   ok($('#m-file #b-syn') && ['t-addscene', 't-addcut', 't-genall', 't-videoall', 'b-gaps', 'b-check'].every(id => $('#m-edit #' + id)), '홈 메뉴 항목 → 파일(작품 설정 한번에)·편집(씬·컷·그림·영상·빈 칸·검사)');
   // 3. AI 탭

@@ -36,8 +36,8 @@ function page(opts = {}) {
   await wait(200);
   w.__realAsk = w.eval('ask');
   run(`setting.characters = [Object.assign(newChar('민수'), { role: '주인공', look: '20대 남성, 둥근 안경', art: '굵은 먹선' })]; $('#setting').hidden = false; renderSetting();`);
-  const b = [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 AI 캐릭터 이미지 만들기');
-  ok(b && b.dataset.tip.startsWith('AI 캐릭터 이미지 만들기\n') && b.dataset.tip.includes('나도 AI'), '캐릭터 시트에 [🖼 캐릭터 이미지 만들기], 말풍선');
+  const b = [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === 'AI 캐릭터 이미지 만들기');
+  ok(b && b.dataset.tip.startsWith('AI 캐릭터 이미지 만들기\n') && b.dataset.tip.includes('나도 AI'), '캐릭터 시트에 [ 캐릭터 이미지 만들기], 말풍선');
   ok(run(`charImagePrompt(setting.characters[0])`).startsWith('character model sheet, full body, front view, side view and back view') && run(`charImagePrompt(setting.characters[0])`).includes('look: 20대 남성, 둥근 안경; art style: 굵은 먹선'), 'Claude 없이 쓰는 기본 틀 프롬프트');
   // 무료 길: 나도 AI 없음 → 프롬프트 건네기
   w.__asked = null; run(`ask = async (m, o) => { __asked = [m, o && o.input]; return null; }`);
@@ -45,7 +45,7 @@ function page(opts = {}) {
   ok(w.__asked && /나도 AI\(유료\)/.test(w.__asked[0]) && w.__asked[1].startsWith('character model sheet') && !calls.length, '나도 AI가 없으면 서버에 안 보내고 프롬프트를 건넴 (다른 그림 AI로)');
   w.__autoAsk = undefined; run(`ask = __realAsk`); w.__clip = '';
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async x => { w.__clip = x; } }, configurable: true });
-  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 AI 캐릭터 이미지 만들기').click(); await wait(60);
+  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === 'AI 캐릭터 이미지 만들기').click(); await wait(60);
   const cp = $('#ask-copy');
   ok($('#ask-dlg').open && !cp.hidden && cp.textContent === 'Copy' && cp.dataset.tipKey === 'tip.askCopy', '프롬프트 창에 [Copy] 버튼, 말풍선');
   w.__clip = ''; cp.click(); await wait();
@@ -54,7 +54,7 @@ function page(opts = {}) {
   run(`ask("x")`); ok($('#ask-copy').hidden, '다른 확인 창에는 [Copy] 없음'); $('#ask-no').click();
   // 나도 AI: 확인 → 그림 → 시트에
   run(`nado.token = 'tok'; nado.credits = 100; nado.pricing = { imageTiers: { standard: 7 } }; ask = async m => { __asked = [m]; return true; }`);
-  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 AI 캐릭터 이미지 만들기').click(); await wait(80);
+  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === 'AI 캐릭터 이미지 만들기').click(); await wait(80);
   ok(w.__asked[0] === '민수의 캐릭터 시트 그림을 만들까요? 약 7크레딧이 들어요 (남은 크레딧 100).', '만들기 전 예상 크레딧 확인');
   const req = calls.find(c => c.p === '/v1/ai/image');
   ok(req && req.body.tier === 'standard' && req.body.prompt.startsWith('character model sheet') && typeof req.body.requestId === 'string', '나도 AI 그림 요청 (표준 등급)');
@@ -62,7 +62,7 @@ function page(opts = {}) {
   // Claude 가 있으면 Claude 가 프롬프트를 씀 (이름·외모·그림체만)
   const got = [];
   run(`sampleFn = async (i) => { __got.push(i); return { text: 'anime model sheet of Minsu, round glasses', truncated: false }; }`); w.__got = got;
-  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === '🖼 AI 캐릭터 이미지 만들기').click(); await wait(80);
+  [...w.document.querySelectorAll('#s-chars .sheetbox button')].find(x => x.textContent === 'AI 캐릭터 이미지 만들기').click(); await wait(80);
   ok(got[0].includes('인물: 민수; role: 주인공; look: 20대 남성, 둥근 안경; art style: 굵은 먹선') && got[0].length < 400 && calls.filter(c => c.p === '/v1/ai/image')[1].body.prompt === 'anime model sheet of Minsu, round glasses', 'Claude가 프롬프트를 쓰고 (짧은 요청) 그대로 그림 요청');
 
   // 데스크톱판 레퍼런스

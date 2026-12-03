@@ -13,6 +13,9 @@
   // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
   const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
   const MASTER_BACKUPS_KEEP = 10; // 클라우드에 올릴 최근 마스터 백업 수
+  // 큰 파일(영상)은 16MB 조각으로 나눠 조각마다 올린다 (서버 한 번 올리기 한도 30MB, cloud/server.js PART와 같아야 함)
+  const PART = 16 * 1024 * 1024;
+  const splitParts = b => { const a = []; for (let i = 0; i < b.length; i += PART) a.push(b.subarray(i, Math.min(i + PART, b.length))); return a; };
   // 서버와 같은 경로 규칙 (서버를 믿지 않고 기기에서도 다시 본다)
   function safePath(p) {
     if (typeof p !== 'string' || !p || p.length > 200 || p !== p.normalize('NFC')) return false;
@@ -103,7 +106,7 @@
     if (st.work && st.work !== workId) throw new CloudError('other_work', '이 폴더는 다른 클라우드 작품과 이어져 있습니다.');
     st.remote = st.remote || {};
     // 내 기기의 지금 모습
-    const local = {}, bytesOf = {};
+    const local = {}, bytesOf = {}, partsOf = {}; // partsOf[경로] = [[조각 해시, 바이트]…] (PART보다 큰 파일만)
     // 파일 이름은 NFC(한글이 합쳐진 꼴)로 맞춰 비교·올리기. 맥·아이폰은 NFD(자모가 나뉜 꼴)로 줄 수 있어, 실제 읽기·쓰기·지우기는 그 기기의 이름(raw)으로
     // 같은 이름이 두 꼴로 다 있으면 NFC 쪽만 쓴다 (클라우드에 같은 이름이 두 번 생기지 않게)
     const rawOf = {};
@@ -112,6 +115,7 @@
     for (const p of pickPaths(Object.keys(rawOf), masterBackups)) {
       const b = await folder.read(R(p));
       local[p] = await sha256(b); bytesOf[p] = b;
+      if (b.length > PART) { partsOf[p] = []; for (const x of splitParts(b)) partsOf[p].push([await sha256(x), x]); }
     }
     // 안전장치 1 (2026-12-01 사고: 같은 작품을 새 빈 폴더로 받을 때 다른 폴더의 맞춘 기록을 써서, 파일 17개를 모두 '내가 지움'으로 올림)
     // 맞춘 기록의 파일이 이 폴더에 하나도 없으면 이 폴더의 기록이 아니다 → 기록을 버리고 처음 받기로
@@ -127,7 +131,9 @@
     const changes = [];
     if (mode !== 'down') for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
       let m = 0; if (folder.mtime) { try { m = Math.floor(+(await folder.mtime(R(p))) || 0); } catch { } }
-      changes.push(m > 0 ? { path: p, h, m } : { path: p, h });
+      const c = m > 0 ? { path: p, h, m } : { path: p, h };
+      if (partsOf[p]) c.p = partsOf[p].map(x => x[0]);
+      changes.push(c);
     }
     if (mode !== 'down') for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p] && !(mode === 'up' && MASTER_BACKUP.test(p))) changes.push({ path: p, h: null });
     // 안전장치 2: 한 번에 많이(5개 이상, 맞춘 파일의 절반 넘게) 지우려 하면 멈추고 묻게 (allowMassDelete: 사용자가 확인했을 때만)
@@ -147,12 +153,19 @@
     let files, rev, conflicts = [], pushed = 0;
     if (mode === 'down') ({ files, rev } = full);
     else if (changes.length) {
-      const want = [...new Set(changes.filter(c => c.h).map(c => c.h))];
-      const { missing } = want.length ? await client.missing(want) : { missing: [] };
+      // 올릴 덩어리: 보통 파일은 파일 통째, 큰 파일은 조각마다
+      const blobOf = new Map();
+      for (const c of changes) if (c.h) {
+        if (partsOf[c.path]) partsOf[c.path].forEach(([h, b], i) => blobOf.set(h, { path: c.path, bytes: b, part: i + 1, parts: partsOf[c.path].length }));
+        else blobOf.set(c.h, { path: c.path, bytes: bytesOf[c.path] });
+      }
+      const want = [...blobOf.keys()];
+      const missing = [];
+      for (let i = 0; i < want.length; i += 5000) missing.push(...(await client.missing(want.slice(i, i + 5000))).missing);
       for (const h of missing) {
-        const p = changes.find(c => c.h === h).path;
-        onProgress({ step: 'up', path: p });
-        await client.put(h, bytesOf[p]);
+        const x = blobOf.get(h);
+        onProgress(x.parts ? { step: 'up', path: x.path, part: x.part, parts: x.parts } : { step: 'up', path: x.path });
+        await client.put(h, x.bytes);
       }
       const r = await client.commit(workId, st.rev, changes);
       ({ files, rev } = r); conflicts = r.conflicts || []; pushed = changes.length;
@@ -168,7 +181,7 @@
       if (!safePath(p) || local[p] === f.h) continue;
       if (!(p in local) && lazy(p)) { remote[p] = true; continue; }
       onProgress({ step: 'down', path: p });
-      const b = await client.file(workId, f.h);
+      const b = await getFile(client, workId, f, n => onProgress({ step: 'down', path: p, part: n, parts: f.p.length }));
       if (await sha256(b) !== f.h) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 동기화해 주세요.');
       if (p in local && folder.backup && !MASTER_BACKUP.test(p)) await folder.backup(R(p)); // 백업 파일은 바뀌지 않으므로 다시 백업하지 않음
       await folder.write(R(p), b); pulled++; pulledPaths.push(p);
@@ -188,7 +201,23 @@
       pushedPaths: changes.map(c => c.path), pulledPaths, removedPaths: gone.filter(p => !(p in kept)) };
   }
 
-  // 나중에 받기로 한 파일 하나 받기 (컷을 열 때)
+  // 매니페스트 항목 { h, n, p? } 의 내용 받기. 조각으로 나뉜 파일은 조각마다 받아 해시를 보고 잇는다
+  async function getFile(client, workId, f, onPart = () => { }) {
+    if (!Array.isArray(f.p)) return client.file(workId, f.h);
+    const bufs = [];
+    for (let i = 0; i < f.p.length; i++) {
+      onPart(i + 1);
+      const b = await client.file(workId, f.p[i]);
+      if (await sha256(b) !== f.p[i]) throw new CloudError('bad_hash', '받은 파일이 깨졌습니다. 다시 동기화해 주세요.');
+      bufs.push(b);
+    }
+    const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
+    let at = 0;
+    for (let i = 0; i < bufs.length; i++) { all.set(bufs[i], at); at += bufs[i].length; bufs[i] = null; } // 이어 붙인 조각은 바로 놓아 준다
+    return all;
+  }
+
+  // 나중에 받기로 한 파일 하나 받기 (컷을 열 때). 조각으로 나뉜 파일은 서버가 이어서 통째로 보내 준다
   async function fetchFile(client, workId, folder, path) {
     const st = await folder.loadState();
     const h = st && st.files[path];
@@ -218,5 +247,5 @@
     };
   }
 
-  return { createClient, syncWork, emptyRisk, fetchFile, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
+  return { createClient, syncWork, emptyRisk, fetchFile, PART, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
 });

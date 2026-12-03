@@ -99,6 +99,18 @@ body.paper .ep-end{padding-bottom:40px}
 .bub.pink{--bf:#fff4f7;--bs:#c43d67}
 .bub.drip-c{--bf:#f6f4f1;--bs:#5a0f0f;color:#3a0b0b}
 .th{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;pointer-events:auto;touch-action:none;z-index:4}
+.th.th-root{background:#ff9f1a;width:12px;height:12px;margin:-6px 0 0 -6px}
+.th.th-bend{background:#fff;border-color:var(--accent);width:12px;height:12px;margin:-6px 0 0 -6px}
+/* 회상·꿈·과거처럼 시공간이 바뀌는 씬: 검은 배경 + 들어가고 나오는 전환 띠 (- 전환: 회상(줄)) */
+.scene.fb{background:#000;color:#eee;margin-bottom:0;padding-top:28px;padding-bottom:1px}
+.scene.fb .say .who,.scene.fb .scene-label,.scene.fb .cut-id{color:#9a9a9a}
+.scene.fb .bub.txt{color:#f4f4f4;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.scene.fb .panel.empty{background:#161616;border-color:#3a3a3a}
+.scene.fb .panel.empty .desc{color:#ddd}
+.trans{display:block;width:100%;pointer-events:none}
+.trans-out{margin-bottom:96px}
+.trans>svg{display:block;width:100%;height:100%}
+.fb-sel{min-height:28px;font-size:12px}
 /* 그림 위 말풍선 */
 .panel{position:relative;container-type:inline-size}
 .lines{container-type:inline-size}
@@ -228,6 +240,7 @@ html.embed #b-open{display:none}
   <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
   <label class="pref-row"><input id="p-paper" type="checkbox" data-tip-key="tip.p.paper"><span><span data-i18n="prefs.paper"></span><div class="desc" data-i18n="prefs.paperDesc"></div></span></label>
   <label class="pref-row"><input id="p-autonext" type="checkbox" data-tip-key="tip.p.autoNext"><span><span data-i18n="prefs.autoNext"></span><div class="desc" data-i18n="prefs.autoNextDesc"></div></span></label>
+  <label class="pref-row"><input id="p-fbauto" type="checkbox" data-tip-key="tip.p.fbAuto"><span><span data-i18n="prefs.fbAuto"></span><div class="desc" data-i18n="prefs.fbAutoDesc"></div></span></label>
   <label class="pref-row"><input id="p-ids" type="checkbox" data-tip-key="tip.p.ids"><span><span data-i18n="prefs.ids"></span><div class="desc" data-i18n="prefs.idsDesc"></div></span></label>
   <label class="pref-row"><span style="flex:1"><span data-i18n="prefs.lang"></span><div class="desc" data-i18n="prefs.langDesc"></div></span>
     <select id="p-lang" data-tip-key="tip.p.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
@@ -265,6 +278,10 @@ html.embed #b-open{display:none}
   <div id="bub-styles" class="st-grid"></div>
   <div class="bub-sec" data-i18n="bub.tail"></div>
   <div id="bub-tails" class="tail-row"></div>
+  <div class="bub-sec" data-i18n="bub.tailShape"></div>
+  <label class="rng"><span data-i18n="tl.len"></span><input id="tl-len" type="range" min="20" max="300" step="10" data-tip-key="tip.tl.len"><output id="tl-lenv"></output></label>
+  <label class="rng"><span data-i18n="tl.bend"></span><input id="tl-bend" type="range" min="-150" max="150" step="10" data-tip-key="tip.tl.bend"><output id="tl-bendv"></output></label>
+  <div class="tail-row"><button id="tl-reset" type="button" data-i18n="btn.tlReset" data-tip-key="tip.tlReset"></button></div>
   <p class="dlg-desc" data-i18n="bub.tailHint"></p>
   <div class="dlg-actions"><button id="bub-place" data-tip-key="tip.place"></button><button id="bub-reset" data-i18n="btn.reset" data-tip-key="tip.bubReset"></button><button id="bub-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
 </dialog>
@@ -406,7 +423,17 @@ const I18N = {
     'btn.bubbles': '말풍선 모음', 'tip.bubbles': '말풍선 모음\n이 컷 대사의 말풍선 모양(26가지)·꼬리·자리를 골라요. 그림 위 말풍선을 직접 눌러도 열려요.',
     'bub.lines': '대사 줄 (꾸밀 말풍선 고르기)', 'tip.bubLine': '대사 {n}번째 줄\n이 줄의 말풍선을 꾸며요.', 'toast.noLines': '이 컷에는 대사가 없어요. 먼저 대사를 넣어 주세요',
     'bub.brushes': '내 말풍선 붓 (작품 설정에서 손으로 그린 모양)', 'tip.brush': '{name}\n작품 설정의 말풍선 붓이에요. 편집기의 [+ 말풍선 만들기]로 손으로 그린 모양이에요.',
-    'tip.tailHandle': '꼬리 끝\n끌어서 말하는 사람(입)을 가리키게 해요.', 'bub.tailHint': '그림 위 말풍선은 파란 점(꼬리 끝)을 끌어서 말하는 사람을 가리키게 할 수 있어요.',
+    'tip.tailHandle': '꼬리 끝\n끌어서 말하는 사람(입)을 가리키게 해요. 멀리 끌면 꼬리가 바깥으로 길어지고, 말풍선 가까이 끌면 짧아져요.', 'bub.tailHint': '그림 위 말풍선: 파란 점(꼬리 끝)으로 말하는 사람을 가리키고, 주황 점(뿌리)으로 꼬리가 나오는 자리를 옮기고, 흰 점으로 꼬리를 휘어요.',
+    'tip.tailRoot': '꼬리 뿌리\n끌어서 말풍선 둘레의 어디에서 꼬리가 나올지 옮겨요.', 'tip.tailBend': '꼬리 휨\n옆으로 끌어서 꼬리를 그쪽으로 휘게 해요.',
+    'bub.tailShape': '꼬리 모양', 'tl.len': '길이', 'tl.bend': '휨',
+    'tip.tl.len': '꼬리 길이\n왼쪽으로 밀면 짧게(말풍선 쪽으로 넣기), 오른쪽으로 밀면 바깥으로 길게 빼요. 방향 꼬리(↓ 등)에 써요. 그림 위에서 끝을 끌어 놓은 꼬리는 끝 자리가 길이예요.',
+    'tip.tl.bend': '꼬리 휨\n가운데는 곧게, 왼쪽·오른쪽으로 밀면 그쪽으로 휘어요. 처음에는 조금 휜 자동이에요.',
+    'btn.tlReset': '꼬리 모양 처음대로', 'tip.tlReset': '꼬리 모양 처음대로\n꼬리 뿌리 자리·길이·휨을 처음(자동)으로 되돌려요. 꼬리 방향은 그대로예요.',
+    'prefs.fbAuto': '회상 씬 자동 검은 배경', 'prefs.fbAutoDesc': '씬 제목·연출 의도에 회상·과거·꿈·기억이 있으면',
+    'tip.p.fbAuto': '회상 씬 자동 검은 배경\n씬 제목이나 연출 의도에 회상·과거·꿈·기억이 있으면 그 씬을 검은 배경으로 보여 주고, 들어가고 나올 때 줄 그라데이션을 넣어요. 끄면 "- 전환:" 줄을 적은 씬만 바뀌어요.',
+    'fb.auto': '전환: 자동', 'fb.autoOn': '전환: 자동 (회상 감지)', 'fb.none': '전환: 없음',
+    'fb.grad': '회상: 그라데이션', 'fb.lines': '회상: 줄 그라데이션', 'fb.rays': '회상: 집중선', 'fb.line': '회상: 선 하나', 'fb.blur': '회상: 번짐',
+    'tip.fbSel': '전환 효과\n회상·꿈·과거처럼 시공간이 바뀌는 씬을 검은 배경으로 보여 주고, 들어가고 나올 때 효과를 넣어요.\n자동: 씬 제목이나 연출 의도에 회상·과거·꿈·기억이 있으면 줄 그라데이션.\n고르면 씬 제목 아래에 "- 전환:" 한 줄로 저장돼요.',
     'st.spike': '가시', 'tip.st.spike': '가시\n날카로운 말, 짜증, 긴장된 대사.',
     'st.wave': '물결', 'tip.st.wave': '물결\n떨리는 목소리, 겁먹음, 몽롱함.',
     'st.shaky': '떨림', 'tip.st.shaky': '떨림\n손떨림 선. 불안, 추위, 울먹임.',
@@ -546,7 +573,17 @@ const I18N = {
     'btn.bubbles': 'Balloons', 'tip.bubbles': 'Balloons\nChoose the shape (26 kinds), tail and place of this cut\'s balloons. You can also press a balloon on the picture.',
     'bub.lines': 'Lines (pick a balloon to style)', 'tip.bubLine': 'Line {n}\nStyle this line\'s balloon.', 'toast.noLines': 'This cut has no lines yet. Add some dialogue first',
     'bub.brushes': 'My balloon brushes (shapes drawn by hand in work settings)', 'tip.brush': '{name}\nA balloon brush from your work settings, drawn by hand with [+ New balloon] in the editor.',
-    'tip.tailHandle': 'Tail tip\nDrag it to point at the speaker (their mouth).', 'bub.tailHint': 'For balloons on the picture, drag the blue dot (tail tip) to point at the speaker.',
+    'tip.tailHandle': 'Tail tip\nDrag it to point at the speaker (their mouth). Drag far to make the tail longer, close to the balloon to make it shorter.', 'bub.tailHint': 'On the picture: the blue dot (tail tip) points at the speaker, the orange dot (root) moves where the tail starts, and the white dot bends the tail.',
+    'tip.tailRoot': 'Tail root\nDrag it to move where on the balloon edge the tail starts.', 'tip.tailBend': 'Tail bend\nDrag it sideways to bend the tail that way.',
+    'bub.tailShape': 'Tail shape', 'tl.len': 'Length', 'tl.bend': 'Bend',
+    'tip.tl.len': 'Tail length\nSlide left for a short tail (tucked toward the balloon), right to pull it out long. For direction tails (↓ etc.). For tails dragged on the picture, the tip position sets the length.',
+    'tip.tl.bend': 'Tail bend\nCenter is straight; slide left or right to bend it that way. By default it bends a little (auto).',
+    'btn.tlReset': 'Reset tail shape', 'tip.tlReset': 'Reset tail shape\nResets the tail root, length and bend to auto. The tail direction stays.',
+    'prefs.fbAuto': 'Black background for flashbacks', 'prefs.fbAutoDesc': 'When the scene title or intent says flashback, past, dream or memory',
+    'tip.p.fbAuto': 'Black background for flashbacks\nIf a scene title or intent mentions a flashback, the past, a dream or a memory, the scene gets a black background with line gradients going in and out. Turn off to change only scenes with a "- Transition:" line.',
+    'fb.auto': 'Transition: auto', 'fb.autoOn': 'Transition: auto (flashback found)', 'fb.none': 'Transition: none',
+    'fb.grad': 'Flashback: gradient', 'fb.lines': 'Flashback: line gradient', 'fb.rays': 'Flashback: speed lines', 'fb.line': 'Flashback: single line', 'fb.blur': 'Flashback: blur',
+    'tip.fbSel': 'Transition\nShows a scene that jumps in time or space (flashback, dream, the past) on a black background, with an effect going in and out.\nAuto: a line gradient if the scene title or intent mentions a flashback, the past, a dream or a memory.\nYour choice is saved as one "- Transition:" line under the scene title.',
     'st.spike': 'Spiky', 'tip.st.spike': 'Spiky\nSharp words, irritation, tense lines.',
     'st.wave': 'Wavy', 'tip.st.wave': 'Wavy\nTrembling voice, fear, dreaminess.',
     'st.shaky': 'Shaky', 'tip.st.shaky': 'Shaky\nA hand-drawn wobbly line. Anxiety, cold, tearful.',
@@ -589,7 +626,7 @@ const I18N = {
 };
 
 /* ================= 설정 — 이 브라우저에만 저장. 처음에는 편집기 설정(말풍선·언어)을 따른다 ================= */
-let prefs = { tips: true, lang: 'ko', ids: false, speed: 4, autoNext: true, paper: false };
+let prefs = { tips: true, lang: 'ko', ids: false, speed: 4, autoNext: true, paper: false, fbAuto: true };
 try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch { }
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoviewer-prefs') || '{}') }; } catch { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
@@ -699,6 +736,8 @@ function parseNdc(text) {
       if (!scene) { scene = { heading: '', cuts: [], h: -1 }; d.scenes.push(scene); }
       cut = { sketch: '', scene: '', intent: '', dialogue: '', panel: '', results: [], at: [i, i + 1], f: {}, order: [] }; scene.cuts.push(cut); return;
     }
+    // 씬 제목 아래(첫 컷 전)의 "- 전환: 회상(줄)" 한 줄 (영어 "- Transition: flashback(lines)")
+    if (scene && !cut && (m = TRANS_LINE.exec(line))) { scene.trans = parseTrans(m[1]); scene.tl = i; return; }
     if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(i); field = HEAD_KEY[m[1].toLowerCase()] || null; fh = i; buf = []; cut.order.push([FIELD_ORDER(m[1]), i]); return; }
     if (/^\s*<!--.*-->\s*$/.test(line)) return;
     if (field) buf.push(line);
@@ -1025,6 +1064,72 @@ function setSceneHeading(ep, si, value) {
   commitEdit(ep, lines);
 }
 
+/* ================= 회상·시공간 전환 씬: 검은 배경 + 들어가고 나오는 전환 띠 =================
+   파일: 씬 제목 바로 아래 "- 전환: 회상(줄)" (영어 "- Transition: flashback(lines)"), 끄기는 "- 전환: 없음".
+   괄호 안 효과: 그라데이션·줄·집중선·선·번짐 (영어 gradient·lines·rays·line·blur). 괄호가 없으면 줄.
+   줄이 없어도 씬 제목·연출 의도에 회상·과거·꿈·기억이 있으면 자동(설정에서 끔). 띠는 SVG라 굽기에도 그대로 들어간다 */
+const TRANS = { grad: ['그라데이션', 'gradient'], lines: ['줄', 'lines'], rays: ['집중선', 'rays'], line: ['선', 'line'], blur: ['번짐', 'blur'] };
+const TRANS_IDS = Object.keys(TRANS);
+const TRANS_LINE = /^\s*[-*]\s*(?:전환|transition)\s*[:：]\s*(.+?)\s*$/i;
+function parseTrans(v) {
+  v = String(v).trim();
+  if (/^(없음|none|off|끔)$/i.test(v)) return 'none';
+  const inner = (/[(（]([^)）]*)[)）]/.exec(v) || [, v])[1].trim().toLowerCase();
+  return TRANS_IDS.find(id => TRANS[id][0] === inner || TRANS[id][1] === inner) || 'lines';
+}
+const transText = (fx, en) => fx === 'none' ? (en ? 'none' : '없음') : en ? `flashback(${TRANS[fx][1]})` : `회상(${TRANS[fx][0]})`;
+// 자동: 씬 제목은 낱말만 있어도, 연출 의도는 "회상"·"과거"(하다·했다 꼴 빼고)·"꿈 속"·"기억 속"처럼 장면을 말할 때만
+const FB_HEAD = /회상|과거|꿈|기억|flashback|dream|memory|the past/i;
+const FB_INTENT = /회상(?!하|해|했|한|할)|과거(?!형|에도|와 달리)|꿈\s*(속|장면|씬)|기억\s*(속|장면|씬)|flashback|dream (sequence|scene)|memory scene/i;
+const fbDetect = s => FB_HEAD.test(s.heading || '') || s.cuts.some(c => FB_INTENT.test(c.intent || ''));
+// 씬의 전환 효과 id (없으면 null)
+function sceneFx(s) {
+  if (s.trans) return s.trans === 'none' ? null : s.trans;
+  return prefs.fbAuto && fbDetect(s) ? 'lines' : null;
+}
+// 씬의 "- 전환:" 줄을 쓰거나(fx) 지운다('auto')
+function setSceneTrans(ep, si, fx) {
+  const sc = ep.doc.scenes[si]; if (sc.h < 0) return;
+  const lines = ep.text.split('\n');
+  if (sc.tl != null) lines.splice(sc.tl, 1);
+  if (fx !== 'auto') lines.splice(sc.h + 1, 0, `- ${isEn(ep) ? 'Transition' : '전환'}: ${transText(fx, isEn(ep))}`);
+  commitEdit(ep, lines);
+}
+// 전환 띠 SVG: in = 위(바탕)에서 아래(검정)로, out = 거꾸로. 같은 씬이면 같은 모양(씨앗)
+const BAND_H = { grad: 240, lines: 240, rays: 260, line: 72, blur: 220 };
+let bandSeq = 0;
+function transBand(fx, dir, seed) {
+  const W = 720, H = BAND_H[fx] || 240, r = rng(seed), id = 'tb' + (++bandSeq);
+  let g = '', defs = '';
+  if (fx === 'grad') {
+    defs = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000"/></linearGradient>`;
+    g = `<rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+  } else if (fx === 'lines') {
+    const n = 26, s = H / n;
+    for (let i = 0; i < n; i++) { const th = Math.max(.6, s * Math.pow((i + 1) / n, 1.7)); g += `<rect x="0" y="${(i * s + s - th).toFixed(1)}" width="${W}" height="${(th + .4).toFixed(1)}"/>`; }
+  } else if (fx === 'rays') {
+    const top = H * .72;
+    g = `<rect x="0" y="${top.toFixed(1)}" width="${W}" height="${(H - top + .5).toFixed(1)}"/>`;
+    for (let i = 0; i < 130; i++) {
+      const x = r() * W, w = 1.5 + r() * 5, L = H * (.12 + r() * .6);
+      g += `<path d="M${(x - w / 2).toFixed(1)} ${(top + 1).toFixed(1)}L${x.toFixed(1)} ${(top - L).toFixed(1)}L${(x + w / 2).toFixed(1)} ${(top + 1).toFixed(1)}Z"/>`;
+    }
+  } else if (fx === 'line') {
+    g = `<rect x="0" y="${H * .2}" width="${W}" height="3"/><rect x="0" y="${H * .42}" width="${W}" height="${H * .58 + .5}"/>`;
+  } else {   // blur: 번진 구름 가장자리
+    defs = `<filter id="${id}" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>`;
+    let d = `M-40 ${H + 20}L-40 ${H * .5}`;
+    for (let x = -40; x <= W + 40; x += 40) d += `Q${x + 20} ${(H * (.3 + r() * .25)).toFixed(1)} ${x + 40} ${(H * (.45 + r() * .15)).toFixed(1)}`;
+    g = `<path d="${d}L${W + 40} ${H + 20}Z" filter="url(#${id})"/><rect x="0" y="${H * .8}" width="${W}" height="${H * .2 + .5}"/>`;
+  }
+  if (dir === 'out') g = `<g transform="translate(0 ${H}) scale(1 -1)">${g}</g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="#000">${defs ? '<defs>' + defs + '</defs>' : ''}${g}</svg>`;
+  const box = el('div', { class: `trans trans-${dir} fx-${fx}`, 'aria-hidden': 'true' });
+  box.style.height = H + 'px';
+  box.innerHTML = svg;
+  return box;
+}
+
 /* ================= 저장 ================= */
 function downloadFile(name, text) {
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown' })), download: name });
@@ -1209,20 +1314,34 @@ function tailTip(b, g) {
     const pw = panel.offsetWidth || 400, ph = panel.offsetHeight || 500;
     return [g.cx + (m[1] - parseFloat(item.style.left)) / 100 * pw, g.cy + (m[2] - parseFloat(item.style.top)) / 100 * ph];
   }
-  const deg = ARROWS[tail] ?? 90, a = deg * Math.PI / 180, [ex, ey] = at(g, a);
-  return [ex + Math.cos(a) * 26 * g.k, ey + Math.sin(a) * 26 * g.k];
+  // 방향 꼬리: 뿌리를 옮기면 꼬리째 그 자리에서 바깥으로 (방향 단추를 다시 누르면 뿌리는 자동)
+  const deg = b.dataset.root ? +b.dataset.root : ARROWS[tail] ?? 90, a = deg * Math.PI / 180, L = 26 * g.k * (b.dataset.len ? Math.min(300, Math.max(20, +b.dataset.len)) / 100 : 1);
+  const [ex, ey] = at(g, a);
+  return [ex + Math.cos(a) * L, ey + Math.sin(a) * L];
 }
-function tailPath(kind, g, T, hw = 13) {
-  const dx = (T[0] - g.cx) / g.rx, dy = (T[1] - g.cy) / g.ry, th = Math.atan2(dy, dx);
-  if (Math.hypot(dx, dy) < 1.05) return '';   // 꼬리 끝이 말풍선 안이면 꼬리 없음
+// 꼬리의 뼈대: 뿌리 E(말풍선 둘레), 끝 T, 길이·옆 방향, 휨(px). sh = { root: 각도, bend: % } (없으면 자동)
+function tailGeom(g, T, sh = {}) {
+  const dx = (T[0] - g.cx) / g.rx, dy = (T[1] - g.cy) / g.ry;
+  if (Math.hypot(dx, dy) < 1.05) return null;   // 꼬리 끝이 말풍선 안이면 꼬리 없음
+  const th = sh.root != null && sh.root !== '' ? +sh.root * Math.PI / 180 : Math.atan2(dy, dx);
   const E = at(g, th), ux = T[0] - E[0], uy = T[1] - E[1], len = Math.hypot(ux, uy) || 1, px = -uy / len, py = ux / len;
-  if (kind === 'dots') return [[.3, 6], [.62, 4], [.92, 2.6]].map(([k, r]) => circ(E[0] + ux * k, E[1] + uy * k, r * g.k)).join('');
+  const bend = sh.bend != null && sh.bend !== '' ? +sh.bend / 100 * len : Math.min(16 * g.k, len * .28);
+  return { th, E, ux, uy, len, px, py, bend, M: [E[0] + ux / 2 + px * bend * .4, E[1] + uy / 2 + py * bend * .4] };   // M: 꼬리 가운데(휨 손잡이)
+}
+function tailPath(kind, g, T, hw = 13, sh = {}) {
+  const G = tailGeom(g, T, sh);
+  if (!G) return '';
+  const { th, E, ux, uy, len, px, py, bend } = G;
+  if (kind === 'dots') {   // 동그라미 꼬리도 휨을 따라
+    const C = [E[0] + ux / 2 + px * bend, E[1] + uy / 2 + py * bend], q = k => [(1 - k) ** 2 * E[0] + 2 * k * (1 - k) * C[0] + k * k * T[0], (1 - k) ** 2 * E[1] + 2 * k * (1 - k) * C[1] + k * k * T[1]];
+    return [[.3, 6], [.62, 4], [.92, 2.6]].map(([k, r]) => circ(...q(k), r * g.k)).join('');
+  }
   const dl = Math.min(.55, hw * g.k / Math.min(g.rx * 1.6, g.ry * 2.2)), B1 = at(g, th - dl, .9), B2 = at(g, th + dl, .9);
   if (kind === 'zap') {
     const Q = (k, o) => [E[0] + ux * k + px * o * g.k, E[1] + uy * k + py * o * g.k];
     return poly([B1, Q(.38, 7), Q(.45, -1), Q(.72, 6), T, Q(.6, -5), Q(.52, 2), Q(.3, -6), B2]);
   }
-  const bend = Math.min(16 * g.k, len * .28), C1 = [(B1[0] + T[0]) / 2 + px * bend, (B1[1] + T[1]) / 2 + py * bend], C2 = [(B2[0] + T[0]) / 2 + px * bend * .55, (B2[1] + T[1]) / 2 + py * bend * .55];
+  const C1 = [(B1[0] + T[0]) / 2 + px * bend, (B1[1] + T[1]) / 2 + py * bend], C2 = [(B2[0] + T[0]) / 2 + px * bend * .55, (B2[1] + T[1]) / 2 + py * bend * .55];
   return `M${P(...B1)}Q${P(...C1)} ${P(...T)}Q${P(...C2)} ${P(...B2)}Z`;
 }
 /* ================= 말풍선 붓: 작품설정.md의 ## 말풍선 (편집기 balloon.html로 손으로 그린 0~100 SVG, NDC-SPEC '말풍선 붓') =================
@@ -1301,7 +1420,8 @@ function layoutBubble(b) {
   const g = { W: rx * 2, H: ry * 2, cx: rx, cy: ry, rx, ry, k, rnd: rng(hashStr(tx.textContent + b.dataset.st)) };
   b.querySelector('.bsvg')?.remove();
   if (S.kind === 'none') return;
-  const T = S.tail === 'none' ? null : tailTip(b, g), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw) : '';
+  const sh = { root: b.dataset.root, bend: b.dataset.bend };
+  const T = S.tail === 'none' ? null : tailTip(b, g), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw, sh) : '', G = T ? tailGeom(g, T, sh) : null;
   let svg;
   if (S.brush) svg = brushSvg(S, g, tail);
   else if (S.kind === 'flash') svg = `<path class="ln" d="${S.lines(g)}"/><path class="fl" d="${ellD(g)}"/>`;
@@ -1312,6 +1432,7 @@ function layoutBubble(b) {
   }
   b.insertAdjacentHTML('afterbegin', `<svg class="bsvg" width="${g.W.toFixed(0)}" height="${g.H.toFixed(0)}" viewBox="0 0 ${g.W.toFixed(1)} ${g.H.toFixed(1)}" aria-hidden="true">${svg}</svg>`);
   b.dataset.tailx = T ? T[0].toFixed(1) : ''; b.dataset.taily = T ? T[1].toFixed(1) : '';
+  b.dataset.geo = G ? [g.cx, g.cy, g.rx, g.ry, ...G.E, ...G.M].map(v => v.toFixed(1)).join(',') : '';   // 손잡이 자리(뿌리·휨)
 }
 // 화면에 붙은 말풍선을 모두 다시 그린다 (글꼴·그림 크기가 바뀌었을 때도)
 function layoutAll(root = document) {
@@ -1331,6 +1452,12 @@ function placeTailHandles(ov) {
     const h = el('div', { class: 'th', 'data-n': item.dataset.n, 'data-tip': t('tip.tailHandle') });
     h.style.left = x + '%'; h.style.top = y + '%';
     ov.append(h);
+    const geo = (b.dataset.geo || '').split(',').map(Number);
+    if (geo.length === 8) [['th-root', 4, 'tip.tailRoot'], ['th-bend', 6, 'tip.tailBend']].forEach(([cls, i, tip]) => {
+      const k = el('div', { class: 'th ' + cls, 'data-n': item.dataset.n, 'data-tip': t(tip) });
+      k.style.left = parseFloat(item.style.left) + (geo[i] - bw / 2) / pw * 100 + '%'; k.style.top = parseFloat(item.style.top) + (geo[i + 1] - bh / 2) / ph * 100 + '%';
+      ov.append(k);
+    });
   }
 }
 let relayoutT = 0;
@@ -1343,10 +1470,11 @@ function styleId(tok) { const k = String(tok).toLowerCase(); return STYLE_IDS.fi
 const styleOrBrush = tok => styleId(tok) || 'b:' + brushKey(tok);
 const styleName = (st, en) => st.startsWith('b:') ? st.slice(2) : en ? st : I18N.ko['st.' + st];
 function defaultStyle(p) { return p.type === 'sfx' ? 'sfx' : p.type === 'narr' ? 'narr' : ({ thought: 'cloud', shout: 'burst', whisper: 'dashed', phone: 'zap', off: 'double' })[p.kind] || 'round'; }
-function bubbleBox(text, st, tail) {
+function bubbleBox(text, st, tail, shape) {
   const S = getStyle(st);
   const b = el('div', { class: `bub st-${st}${S.cls ? ' ' + S.cls : ''}` });
   b.dataset.st = st; b.dataset.tail = tail || '';
+  for (const k of ['root', 'bend', 'len']) if (shape?.[k] != null) b.dataset[k] = shape[k];
   b.append(el('span', { class: 'tx' }, text));
   layoutBubble(b);
   return b;
@@ -1356,6 +1484,10 @@ function bubbleBox(text, st, tail) {
    - 크기: 폭% [높이(폭 대비 %)]   - 여백: 다음 컷까지 px   - 말풍선 N: 가로% 세로% [모양] [꼬리]  (N = 대사 N번째 줄) */
 const NUM = /^-?\d+(\.\d+)?$/;
 const TAIL_TOKENS = [...Object.keys(TAILS), '·'];
+// 꼬리 모양: 뿌리=각도(말풍선 둘레, 0 오른쪽·90 아래) 휨=-150~150(꼬리 길이의 %, 없으면 조금 휜 자동) 길이=20~300(방향 꼬리의 %, 기본 100)
+const TAIL_SHAPE = /^(뿌리|root|휨|bend|길이|len)=(-?\d+(?:\.\d+)?)$/i;
+const TAIL_KEY = { '뿌리': 'root', root: 'root', '휨': 'bend', bend: 'bend', '길이': 'len', len: 'len' };
+const TAIL_SHAPE_W = [['root', '뿌리', 'root'], ['bend', '휨', 'bend'], ['len', '길이', 'len']];
 function parsePanel(text) {
   const lay = { w: null, h: null, gap: null, b: {} };
   for (const l of String(text || '').split('\n')) {
@@ -1365,7 +1497,11 @@ function parsePanel(text) {
     else if ((m = /^\s*[-*]\s*(?:말풍선|bubble)\s*(\d+)\s*[:：]\s*(.*)$/i.exec(l))) {
       const b = { x: null, y: null, st: null, tail: null }, tk = m[2].trim().split(/\s+/).filter(Boolean);
       if (tk.length >= 2 && NUM.test(tk[0]) && NUM.test(tk[1])) { b.x = +tk.shift(); b.y = +tk.shift(); }
-      for (const k of tk) { if (TAIL_TOKENS.includes(k) || TAIL_FREE.test(k)) b.tail = k; else b.st = styleOrBrush(k); }
+      for (const k of tk) {
+        const kv = TAIL_SHAPE.exec(k);
+        if (kv) b[TAIL_KEY[kv[1].toLowerCase()]] = +kv[2];
+        else if (TAIL_TOKENS.includes(k) || TAIL_FREE.test(k)) b.tail = k; else b.st = styleOrBrush(k);
+      }
       lay.b[+m[1]] = b;
     }
   }
@@ -1381,6 +1517,7 @@ function serializePanel(lay, en) {
     if (b.x != null) tk.push(Math.round(b.x), Math.round(b.y));
     if (b.st) tk.push(styleName(b.st, en));
     if (b.tail) tk.push(b.tail);
+    for (const [k, ko, enW] of TAIL_SHAPE_W) if (b[k] != null) tk.push(`${en ? enW : ko}=${Math.round(b[k])}`);
     if (tk.length) out.push(`- ${W[2]} ${n}: ${tk.join(' ')}`);
   }
   return out.join('\n');
@@ -1398,6 +1535,8 @@ function placeBubble(ep, si, ci, n, x, y) {
 function styleBubble(ep, si, ci, n, st, tail) {
   updatePanel(ep, si, ci, lay => { const b = lay.b[n] ||= {}; if (st !== undefined) b.st = st; if (tail !== undefined) b.tail = tail; });
 }
+// 꼬리 모양(뿌리 각도·휨·길이)을 바꾼다. null은 자동으로
+function tailShape(ep, si, ci, n, v) { updatePanel(ep, si, ci, lay => Object.assign(lay.b[n] ||= {}, v)); }
 function setSize(ep, si, ci, v) { updatePanel(ep, si, ci, lay => Object.assign(lay, v)); }
 
 /* ================= 그리기 ================= */
@@ -1405,7 +1544,7 @@ function lineItems(text) { return text.split('\n').filter(l => l.trim()).map(par
 function itemEl(p, n, b, onPanel) {
   const st = b?.st || defaultStyle(p);
   const tail = b?.tail || (onPanel && p.type === 'say' ? '↓' : null);
-  const box = bubbleBox(p.text, st, tail);
+  const box = bubbleBox(p.text, st, tail, b);
   let node;
   if (p.type === 'say') { box.classList.add('bubble'); node = el('div', { class: `say${p.kind ? ' ' + p.kind : ''}` }, el('div', { class: 'who' }, p.who), box); }
   else { box.classList.add(p.type); node = box; }
@@ -1457,18 +1596,31 @@ function renderCut(c, si, ci) {
   if (lay.gap != null) sec.style.marginBottom = lay.gap + 'px';
   return sec;
 }
+// 편집 모드: 씬 제목 옆의 전환 효과 고르기 (자동·없음·효과 다섯 가지)
+function fbSelect(ep, s, si) {
+  const sel = el('select', { class: 'head-edit fb-sel', 'data-tip': t('tip.fbSel'), 'aria-label': t('tip.fbSel').split('\n')[0] });
+  const autoKey = prefs.fbAuto && fbDetect(s) ? 'fb.autoOn' : 'fb.auto';
+  sel.append(el('option', { value: 'auto' }, t(autoKey)), el('option', { value: 'none' }, t('fb.none')), ...TRANS_IDS.map(id => el('option', { value: id }, t('fb.' + id))));
+  sel.value = s.trans || 'auto';
+  sel.onchange = () => setSceneTrans(ep, si, sel.value);
+  return sel;
+}
 function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: 'button', class: cls, 'data-tip': t(tip) }, t(key, vars)); b.onclick = on; return b; }
 function renderEp() {
   const e = work.eps[cur], d = e.doc, strip = $('#strip');
   const n = e.doc.episode || cur + 1;
   strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title),
     work.rating === '19' ? el('div', { class: 'ep-19', 'data-tip': t('ep.notice19Preview'), tabIndex: 0 }, el('b', {}, '19'), t('ep.notice19')) : ''));
+  const fx = d.scenes.map(sceneFx);
   d.scenes.forEach((s, si) => {
     const label = el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : ''));
-    if (s.h >= 0) label.append(navBtn('btn.editHeading', 'tip.editHeading', () => editHeading(si), 'small head-edit'));
-    const sec = el('div', { class: 'scene' }, label);
+    if (s.h >= 0) label.append(navBtn('btn.editHeading', 'tip.editHeading', () => editHeading(si), 'small head-edit'), fbSelect(e, s, si));
+    const sec = el('div', { class: 'scene' + (fx[si] ? ' fb' : '') }, label);
     s.cuts.forEach((c, ci) => sec.append(renderCut(c, si, ci)));
+    const seed = hashStr((s.heading || '') + si);
+    if (fx[si] && !fx[si - 1]) strip.append(transBand(fx[si], 'in', seed));   // 앞 씬도 회상이면 띠 없이 이어서
     strip.append(sec);
+    if (fx[si] && !fx[si + 1]) strip.append(transBand(fx[si], 'out', seed + 1));
   });
   const nav = el('div', { class: 'nav' });
   if (cur > 0) nav.append(navBtn('btn.prev', 'tip.prev', () => showEp(cur - 1)));
@@ -1517,9 +1669,11 @@ function fillBubbleDlg() {
   const cur_ = b.tail || 'auto';
   $('#bub-tails').replaceChildren(...tails.map(([v, label, tip]) => {
     const btn = el('button', { type: 'button', class: v === cur_ ? 'on' : '', 'data-tip': tip }, label);
-    btn.onclick = () => { styleBubble(ep, si, ci, n, undefined, v === 'auto' ? null : v); fillBubbleDlg(); };
+    btn.onclick = () => { updatePanel(ep, si, ci, lay => { const q = lay.b[n] ||= {}; q.tail = v === 'auto' ? null : v; q.root = null; }); fillBubbleDlg(); };
     return btn;
   }));
+  $('#tl-len').value = b.len ?? 100; $('#tl-bend').value = b.bend ?? 0;
+  $('#tl-lenv').textContent = (b.len ?? 100) + '%'; $('#tl-bendv').textContent = b.bend == null ? t('size.auto') : String(b.bend);
   const pl = $('#bub-place');
   pl.textContent = t(placed ? 'btn.unplace' : 'btn.place'); pl.dataset.tip = t(placed ? 'tip.unplace' : 'tip.place');
   pl.onclick = () => { placed ? placeBubble(ep, si, ci, n, null) : placeBubble(ep, si, ci, n, 25 + ((n - 1) % 3) * 25, 14 + ((n - 1) % 4) * 22); fillBubbleDlg(); };
@@ -1559,7 +1713,7 @@ $('#strip').addEventListener('pointerdown', e => {
   const th = e.target.closest('.th'), rs = e.target.closest('.rs'), it = th ? th.parentNode.querySelector(`.item[data-n="${th.dataset.n}"]`) : e.target.closest('.ov > .item');
   if (!rs && !it) return;
   const panel = e.target.closest('.panel');
-  drag = { kind: th ? 't' : rs ? (rs.classList.contains('rs-h') ? 'h' : 'w') : 'b', el: it, th, panel, cutEl: panel.closest('.cut'), x0: e.clientX, y0: e.clientY, r: panel.getBoundingClientRect(), sw: $('#strip').getBoundingClientRect().width || 1 };
+  drag = { kind: th ? (th.classList.contains('th-root') ? 'r' : th.classList.contains('th-bend') ? 'k' : 't') : rs ? (rs.classList.contains('rs-h') ? 'h' : 'w') : 'b', el: it, th, panel, cutEl: panel.closest('.cut'), x0: e.clientX, y0: e.clientY, r: panel.getBoundingClientRect(), sw: $('#strip').getBoundingClientRect().width || 1 };
   dragMoved = false;
   e.preventDefault();   // 브라우저 기본 끌기(글자 고르기·그림 끌기)를 막는다
 });
@@ -1572,6 +1726,19 @@ addEventListener('pointermove', e => {
   const bubOf = it => it.classList.contains('bub') ? it : it.querySelector('.bub');
   if (drag.kind === 'b') { drag.x = clamp((e.clientX - r.left) / r.width * 100, 0, 100); drag.y = clamp((e.clientY - r.top) / r.height * 100, 0, 100); drag.el.style.left = drag.x + '%'; drag.el.style.top = drag.y + '%'; layoutBubble(bubOf(drag.el)); placeTailHandles(drag.el.parentNode); }
   else if (drag.kind === 't') { drag.x = clamp((e.clientX - r.left) / r.width * 100, -20, 120); drag.y = clamp((e.clientY - r.top) / r.height * 100, -20, 120); drag.th.style.left = drag.x + '%'; drag.th.style.top = drag.y + '%'; const b = bubOf(drag.el); b.dataset.tail = `@${Math.round(drag.x)},${Math.round(drag.y)}`; layoutBubble(b); }
+  else if (drag.kind === 'r' || drag.kind === 'k') {   // 꼬리 뿌리 옮기기 · 꼬리 휘기 (말풍선 안 좌표로 바꿔 계산)
+    const b = bubOf(drag.el), g = (b.dataset.geo || '').split(',').map(Number); if (g.length !== 8) return;
+    const [cx, cy, rx, ry, ex, ey] = g;
+    const bx = ((e.clientX - r.left) / r.width * 100 - parseFloat(drag.el.style.left)) / 100 * r.width + cx;
+    const by = ((e.clientY - r.top) / r.height * 100 - parseFloat(drag.el.style.top)) / 100 * r.height + cy;
+    if (drag.kind === 'r') { drag.v = (Math.round(Math.atan2((by - cy) / ry, (bx - cx) / rx) * 180 / Math.PI) + 360) % 360; b.dataset.root = drag.v; }
+    else {
+      const tx = +b.dataset.tailx, ty = +b.dataset.taily, ux = tx - ex, uy = ty - ey, len = Math.hypot(ux, uy) || 1;
+      const d = (bx - ex - ux / 2) * -uy / len + (by - ey - uy / 2) * ux / len;
+      drag.v = clamp(Math.round(d / .4 / len * 100), -150, 150); b.dataset.bend = drag.v;
+    }
+    layoutBubble(b); placeTailHandles(drag.el.parentNode);
+  }
   else if (drag.kind === 'h') { drag.v = clamp(Math.round((r.height + dy) / r.width * 100), 20, 400); drag.panel.classList.add('fixed-h'); drag.panel.style.aspectRatio = `100 / ${drag.v}`; }
   else { drag.v = clamp(Math.round((r.width + dx * 2) / drag.sw * 100), 30, 100); drag.panel.classList.add('sized'); drag.panel.style.width = drag.v + '%'; }
 }, { passive: false });
@@ -1581,6 +1748,8 @@ addEventListener('pointerup', () => {
   if (!dragMoved || d.x == null && d.v == null) return;
   const [si, ci] = cutIdx(d.cutEl), ep = work.eps[cur];
   if (d.kind === 'b') placeBubble(ep, si, ci, +d.el.dataset.n, d.x, d.y);
+  else if (d.kind === 'r') tailShape(ep, si, ci, +d.el.dataset.n, { root: d.v });
+  else if (d.kind === 'k') tailShape(ep, si, ci, +d.el.dataset.n, { bend: d.v });
   else if (d.kind === 't') styleBubble(ep, si, ci, +d.el.dataset.n, undefined, `@${Math.round(d.x)},${Math.round(d.y)}`);
   else setSize(ep, si, ci, d.kind === 'h' ? { h: d.v } : { w: d.v >= 100 ? null : d.v });
   setTimeout(() => { dragMoved = false; }, 0);
@@ -1653,6 +1822,12 @@ $('#strip').addEventListener('click', e => {
   autoToggle();
 });
 $('#size-close').onclick = () => $('#size-dlg').close();
+// 꼬리 길이·휨: 미는 동안 숫자만, 손을 떼면 파일에
+$('#tl-len').oninput = () => { $('#tl-lenv').textContent = $('#tl-len').value + '%'; };
+$('#tl-bend').oninput = () => { $('#tl-bendv').textContent = $('#tl-bend').value; };
+$('#tl-len').onchange = () => { const [si, ci, n] = bubAt, v = +$('#tl-len').value; tailShape(work.eps[cur], si, ci, n, { len: v === 100 ? null : v }); fillBubbleDlg(); };
+$('#tl-bend').onchange = () => { const [si, ci, n] = bubAt; tailShape(work.eps[cur], si, ci, n, { bend: +$('#tl-bend').value }); fillBubbleDlg(); };
+$('#tl-reset').onclick = () => { const [si, ci, n] = bubAt; tailShape(work.eps[cur], si, ci, n, { root: null, bend: null, len: null }); fillBubbleDlg(); };
 for (const id of ['#sz-w', '#sz-h', '#sz-gap']) { $(id).oninput = previewSize; $(id).onchange = commitSize; }
 $('#sz-reset').onclick = () => { setSize(work.eps[cur], sizeAt[0], sizeAt[1], { w: null, h: null, gap: null }); sizeDialog(...sizeAt); };
 /* ================= 게시용 그림 굽기 (나도컷 게시, 대표님 결정 2026-12-02) =================
@@ -1698,6 +1873,15 @@ async function bubbleImage(svg) {
   await img.decode();
   return { img, dx: x0, dy: y0, w: x1 - x0, h: y1 - y0, left: r.left, top: r.top };
 }
+// 전환 띠(svg, 색이 속성에 박혀 있음)를 그림으로
+async function svgImage(svg, w, h) {
+  const c = svg.cloneNode(true);
+  c.setAttribute('width', w.toFixed(1)); c.setAttribute('height', h.toFixed(1));
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  await img.decode();
+  return img;
+}
 // 글자: 브라우저가 줄바꿈한 그대로, 글자 하나씩 그 자리에
 function textOps(root, ox, oy) {
   const ops = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -1731,6 +1915,18 @@ async function bakeOps(strip) {
   const ops = [], gaps = [], warn = { empty: 0, video: 0 };
   const cuts = [...strip.querySelectorAll('.cut')];
   cuts.forEach((c, i) => { if (i) { const a = cuts[i - 1].getBoundingClientRect().bottom, b = c.getBoundingClientRect().top; gaps.push((a + b) / 2 - oy); } });
+  // 회상 씬: 검은 바탕을 먼저, 전환 띠를 그 위에. 띠 가운데는 자르지 않고 띠 위·아래 끝에서 자른다
+  for (const sc of strip.querySelectorAll('.scene.fb')) { const r = sc.getBoundingClientRect(); ops.push({ kind: 'fill', x: r.left - ox, y: r.top - oy, w: r.width, h: r.height, bg: getComputedStyle(sc).backgroundColor }); }
+  const bands = [];
+  for (const b of strip.querySelectorAll('.trans')) {
+    const r = b.getBoundingClientRect(), svg = b.querySelector('svg'); if (!r.height || !svg) continue;
+    bands.push([r.top - oy, r.bottom - oy]);
+    ops.push({ kind: 'svg', img: await svgImage(svg, r.width, r.height), x: r.left - ox, y: r.top - oy, w: r.width, h: r.height });
+  }
+  if (bands.length) {
+    const keep = gaps.filter(v => !bands.some(([a, b]) => v > a - 2 && v < b + 2));
+    gaps.length = 0; gaps.push(...keep, ...bands.flat()); gaps.sort((a, b) => a - b);
+  }
   for (const p of strip.querySelectorAll('.panel')) {
     const r = p.getBoundingClientRect();
     if (p.classList.contains('empty')) {
@@ -1760,7 +1956,7 @@ async function bakeOps(strip) {
     ops.push(op);
   }
   const last = cuts[cuts.length - 1];
-  const H = last ? last.getBoundingClientRect().bottom - oy : strip.scrollHeight;
+  const H = Math.max(last ? last.getBoundingClientRect().bottom - oy : strip.scrollHeight, ...bands.map(b => b[1]));
   return { ops, gaps, H, warn };
 }
 function drawCh(ctx, c) {
@@ -1771,7 +1967,9 @@ function drawCh(ctx, c) {
   ctx.fillStyle = c.color; ctx.fillText(c.ch, c.x, y);
 }
 function drawOp(ctx, op) {
-  if (op.kind === 'box') {
+  if (op.kind === 'fill') { ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h); }
+  else if (op.kind === 'svg') ctx.drawImage(op.img, op.x, op.y, op.w, op.h);
+  else if (op.kind === 'box') {
     ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h);
     ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = op.line; ctx.strokeRect(op.x + .5, op.y + .5, op.w - 1, op.h - 1); ctx.restore();
   } else if (op.kind === 'img') {
@@ -1897,9 +2095,10 @@ $('#pick-cancel').onclick = () => $('#pick-dlg').close();
 $('#folder-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(stripTop(fs.map(f => [f.webkitRelativePath || f.name, f]))); };
 $('#zip-in').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPicked(f); };
 $('#ep-sel').onchange = e => showEp(+e.target.value);
-$('#b-prefs').onclick = () => { $('#p-paper').checked = prefs.paper; $('#p-autonext').checked = prefs.autoNext; $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-lang').value = prefs.lang; $('#prefs-dlg').showModal(); };
+$('#b-prefs').onclick = () => { $('#p-paper').checked = prefs.paper; $('#p-autonext').checked = prefs.autoNext; $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-fbauto').checked = prefs.fbAuto; $('#p-lang').value = prefs.lang; $('#prefs-dlg').showModal(); };
 $('#prefs-close').onclick = () => $('#prefs-dlg').close();
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
+$('#p-fbauto').onchange = e => { prefs.fbAuto = e.target.checked; savePrefs(); if (work) { const y = scrollY; renderEp(); scrollTo(0, y); } };
 $('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); document.body.classList.toggle('show-ids', prefs.ids); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
 document.addEventListener('keydown', e => {

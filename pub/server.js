@@ -34,9 +34,10 @@ const MSG = {
   bad_time: '예약 시각은 지금부터 1년 안이어야 해요.',
   too_many: '올릴 수 있는 개수를 넘었어요.',
   paid: '유료 회차예요.',
+  not_author: '작가만 볼 수 있는 페이지예요. 나도보드에서 작품을 나도컷에 올리면 볼 수 있어요.',
   empty: '독자에게 보일 컷이 없어요.',
 };
-const STATUS = { not_found: 404, forbidden: 403, missing_images: 409, policy: 422, rating_low: 422, paid: 402, too_many: 429 };
+const STATUS = { not_found: 404, forbidden: 403, not_author: 403, missing_images: 409, policy: 422, rating_low: 422, paid: 402, too_many: 429 };
 class PubError extends Error { constructor(code, extra) { super(MSG[code] || code); this.code = code; this.extra = extra; } }
 const no = (code, extra) => { throw new PubError(code, extra); };
 
@@ -152,6 +153,50 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
     for (const b of store.allBlobs()) if (!used.has(b.h) && t - b.at > DAY) store.delBlob(b.h);
   }
 
+  // ── 조회수 (작가 페이지, 대표님 지시 2026-12-02) ──
+  // 한 사람이 같은 화를 같은 날 여러 번 열어도 1회. 사람 구분은 그날만 쓰는 해시(이메일·IP 원문은 남기지 않음), 다음 날 버린다.
+  // 작가 자신이 연 것은 세지 않는다. 유료 조회 = 유료 회차를 포인트로 열어 읽은 횟수(같은 규칙).
+  const KST = 9 * 3600000;
+  const dayOf = t => new Date(t + KST).toISOString().slice(0, 10);
+  const daySalt = new Map();
+  function countView(w, n, ctx, paid) {
+    const v = ctx.viewer ? ctx.viewer() : '';
+    if (v && v === 'u:' + w.email) return;   // 작가 본인
+    const d = dayOf(now());
+    if (v) {
+      if (!daySalt.has(d)) { daySalt.clear(); daySalt.set(d, crypto.randomBytes(16).toString('hex')); store.clearSeen && store.clearSeen(d); }
+      const k = sha(daySalt.get(d) + '|' + v + '|' + w.id + '/' + n);
+      if (store.seen(d, k)) return;
+    }
+    store.addView(w.id, n, d, paid);
+  }
+  // 작가 = 게시한 작품이 하나라도 있는 계정 (내린 작품은 휴지통 동안도 작가로 본다)
+  const worksOfUser = u => store.allWorks().filter(w => w.email === u.email);
+  function authorOf(u) {
+    const ws = worksOfUser(u).filter(w => !w.deleted);
+    return { author: worksOfUser(u).length > 0, works: ws.length };
+  }
+  // 작가 본인 작품만: 기간(날짜, 한국 시간) 안의 작품별·화별·날짜별 조회수·유료 조회수. 독자(작품 없음)는 403
+  function stats(u, q) {
+    const ws = worksOfUser(u);
+    if (!ws.length) no('not_author');
+    const D = /^\d{4}-\d{2}-\d{2}$/;
+    const to = D.test(q.get('to') || '') ? q.get('to') : dayOf(now());
+    let from = D.test(q.get('from') || '') ? q.get('from') : dayOf(Date.parse(to) - 29 * DAY);
+    if (from > to) no('bad_request', { field: 'from' });
+    if (Date.parse(to) - Date.parse(from) > 365 * DAY) from = dayOf(Date.parse(to) - 365 * DAY);
+    const days = []; for (let t = Date.parse(from); t <= Date.parse(to); t += DAY) days.push(new Date(t).toISOString().slice(0, 10));
+    const sum = a => a.reduce((s, x) => ({ views: s.views + x.views, paidViews: s.paidViews + x.paidViews }), { views: 0, paidViews: 0 });
+    const works = ws.map(w => {
+      const rows = store.viewsOf(w.id).filter(r => r.d >= from && r.d <= to);
+      const eps = store.epsOf(w.id).map(e => ({ n: e.n, title: e.title, status: epState(w, e), ...sum(rows.filter(r => r.n === e.n)) }));
+      // 지운 화에 남은 기록도 합계에는 넣는다
+      const daily = days.map(d => ({ d, ...sum(rows.filter(r => r.d === d)) }));
+      return { id: w.id, title: w.title, cover: w.cover, status: w.deleted ? 'hidden' : w.status, rating: w.rating, ...sum(rows), episodes: eps, daily };
+    });
+    return { from, to, ...sum(works), works, settle: null };   // 정산 예상: 결제 연결 뒤 (points.js 정산과 맞춤)
+  }
+
   async function route(req, url, ctx) {
     const { json } = ctx, M = req.method, p = url.pathname;
     let m;
@@ -172,12 +217,19 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
     if (M === 'GET' && (m = /^\/v1\/pub\/works\/([a-z0-9-]+)\/(\d+)$/.exec(p))) {
       const w = store.getWork(m[1]), e = w && store.getEp(w.id, +m[2]);
       if (!workLive(w, ctx) || !epVisible(e)) no('not_found');
-      if (isPaid(e) && !(ctx.unlocked && await ctx.unlocked(w.id, e.n))) no('paid', { price: e.price, freeAt: e.freeAt || null });
-      return new Response(e.ndc, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': isPaid(e) ? 'private, no-store' : 'public, max-age=300' } });
+      const paid = isPaid(e);
+      if (paid && !(ctx.unlocked && await ctx.unlocked(w.id, e.n))) no('paid', { price: e.price, freeAt: e.freeAt || null });
+      countView(w, e.n, ctx, paid);
+      // 조회수를 세려고 캐시는 매번 서버에 묻게 (화 글은 작고, 그림은 따로 오래 캐시)
+      return new Response(e.ndc, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': paid ? 'private, no-store' : 'no-cache' } });
     }
 
-    // ── 작가 (로그인 + 'pub' 권한) ──
+    // ── 로그인한 사람 (독자도) : 내가 작가인지, 작가 통계 ──
     const u = ctx.auth();
+    if (M === 'GET' && p === '/v1/pub/me') return json(authorOf(u));
+    if (M === 'GET' && p === '/v1/pub/stats') return json(stats(u, url.searchParams));
+
+    // ── 작가 (로그인 + 'pub' 권한) ──
     if (ctx.can && !ctx.can('pub')) no('forbidden');
     if (M === 'GET' && p === '/v1/pub/mine') return json(mine(u));
     const b = M === 'PUT' && /^\/v1\/pub\/blobs\//.test(p) ? null : await req.json().catch(() => ({}));

@@ -58,7 +58,7 @@ const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pay']; // points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pub', 'pay']; // pub: 나도보드 → 나도컷 게시, points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
 const scopeFor = p => /^\/v1\/pay\b/.test(p) ? 'pay' : /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
 // ai 권한(나도보드)은 결제 창도 쓴다 (앱 안 [요금제·결제]의 확인·해지·환불)
@@ -646,6 +646,13 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         store.delSession(hit[0]);
         audit(u.email, { kind: 'device_revoke', device: hit[1].device });
         res = json({ ok: true });
+      } else if (pub && /^\/v1\/pub\//.test(url.pathname)) {
+        // 나도컷 게시 (pub/server.js): 공개 목록·화는 로그인 없이, 게시·작가 통계는 로그인. 조회수의 사람 구분은 pub 안에서 그날만 쓰는 해시로
+        let ses; const tryS = () => { if (ses === undefined) { try { ses = session(req); } catch { ses = null; } } return ses; };
+        res = await pub.handle(req, url, { json,
+          auth: () => { const x = tryS(); if (!x) fail('no_auth'); return x.u; },
+          can: need => { const x = tryS(); return !!x && (!x.s.scopes || x.s.scopes.includes(need)); },
+          viewer: () => { const x = req.headers.get('authorization') ? tryS() : null; return x ? 'u:' + x.u.email : 'ip:' + (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || ''); } });
       } else if (cloud && /^\/v1\/cloud(\/|$)/.test(url.pathname)) {
         const { u, s } = session(req);
         res = await cloud.handle(req, url, { user: u, device: { id: s.deviceId || '', name: s.device || '이름 없는 기기' },

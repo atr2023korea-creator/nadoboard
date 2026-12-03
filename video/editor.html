@@ -45,6 +45,7 @@ input[type=number]{width:72px}
 #start{max-width:560px;margin:12vh auto 0;padding:0 16px;text-align:center}
 #start h1{font-size:22px;margin:0 0 6px}
 #start p{color:var(--muted);margin:0 0 22px}
+body.drop-on::after{content:"";position:fixed;inset:6px;border:3px dashed var(--accent);border-radius:12px;pointer-events:none;z-index:50}
 /* 세 칸: 왼쪽 목록 | 가운데 작업 | 오른쪽 미리보기 */
 #app{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr) minmax(300px,36%);min-height:0}
 #tree{border-right:1px solid var(--line);overflow:auto;padding:6px 4px}
@@ -251,7 +252,8 @@ const I18N = {
   ko: {
     'app.name': '나도 영상편집기',
     'start.h': '컷 영상을 이어 붙여 한 화의 영상으로',
-    'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요.',
+    'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
+    'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더나 콘티 파일(.ndc)이 아니에요. 소리 파일은 작품을 연 뒤에 끌어 놓을 수 있어요.', 'fail.drop.fix': '작품설정.md와 .ndc 파일이 있는 작품 폴더를 통째로 끌어 놓거나, [작품 폴더 열기]로 골라 주세요.',
     'menu.home': '홈', 'menu.file': '파일', 'menu.edit': '편집', 'menu.view': '보기', 'act.play': '재생 / 멈춤',
     'act.open': '작품 폴더 열기', 'act.save': '편집 저장', 'act.addMusic': '음악 넣기…', 'act.addVoice': '음성·효과음 넣기…', 'act.prefs': '설정',
     'act.undo': '되돌리기', 'act.redo': '다시 하기', 'act.moveL': '컷 앞으로', 'act.moveR': '컷 뒤로', 'act.skip': '컷 빼기 / 살리기', 'act.resetCut': '이 컷 원래대로',
@@ -436,7 +438,8 @@ const I18N = {
   en: {
     'app.name': 'Nado Video Editor',
     'start.h': 'Join cut videos into one episode video',
-    'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4.',
+    'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
+    'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder or a conti file (.ndc). Sound files can be dropped after a work is open.', 'fail.drop.fix': 'Drag the whole work folder (with setting.md and .ndc files), or choose it with Open work folder.',
     'menu.home': 'Home', 'menu.file': 'File', 'menu.edit': 'Edit', 'menu.view': 'View', 'act.play': 'Play / Pause',
     'act.open': 'Open work folder', 'act.save': 'Save edit', 'act.addMusic': 'Add music…', 'act.addVoice': 'Add voice / SFX…', 'act.prefs': 'Settings',
     'act.undo': 'Undo', 'act.redo': 'Redo', 'act.moveL': 'Move cut earlier', 'act.moveR': 'Move cut later', 'act.skip': 'Leave out / bring back cut', 'act.resetCut': 'Reset this cut',
@@ -730,13 +733,67 @@ async function readDir(handle, pre, map) { // 쓸 수 있는 폴더(크롬): 하
   }
   return map;
 }
+// 폴더 고르기: 데스크톱판에서는 영상편집기가 나도보드 안(iframe)에 있고, 폴더 읽기·쓰기는 나도보드의 연결 코드
+// (desktop/shim.js의 showDirectoryPicker)만 된다. 이 창의 기본 고르기는 데스크톱판이 권한을 막아 실패한다 → 나도보드 것을 빌려 쓴다.
+function dirPicker() {
+  try { const P = window.parent; if (P && P !== window && P.nadoDesktop && typeof P.showDirectoryPicker === 'function') return o => P.showDirectoryPicker(o); } catch (e) { }
+  return window.showDirectoryPicker ? o => window.showDirectoryPicker(o) : null;
+}
 async function pickFolder() {
-  if (window.showDirectoryPicker) {
-    try { const dir = await showDirectoryPicker({ id: 'nado-work', mode: 'readwrite' }); return openFiles(await readDir(dir, '', new Map()), dir); }
-    catch (e) { if (e && e.name === 'AbortError') return false; failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
+  const pick = dirPicker();
+  if (pick) {
+    try { const dir = await pick({ id: 'nado-work', mode: 'readwrite' }); return openFiles(await readDir(dir, '', new Map()), dir); }
+    catch (e) {
+      if (e && e.name === 'AbortError') return false;
+      if (e && /NotAllowed|Security/.test(e.name)) { $('#folder-in').click(); return false; } // 폴더 직접 고르기가 막힌 곳: 읽기만 하는 고르기로
+      failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false;
+    }
   }
   $('#folder-in').click();
 }
+/* 윈도우 탐색기에서 끌어 놓기: 폴더 → 작품 열기, .ndc 파일 → 그 파일들로 열기, 소리 파일 → 지금 재생 위치에 넣기 */
+const hasFiles = e => !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
+async function readEntry(dirEn, pre, map) { // 끌어 놓은 폴더(읽기만): 하위 폴더까지
+  const r = dirEn.createReader(); let batch;
+  do {
+    batch = await new Promise((ok, no) => r.readEntries(ok, no));
+    for (const en of batch) {
+      if (en.name.startsWith('.') || en.name === 'node_modules') continue;
+      if (en.isDirectory) await readEntry(en, pre + en.name + '/', map);
+      else map.set(pre + en.name, await new Promise((ok, no) => en.file(ok, no)));
+    }
+  } while (batch.length);
+  return map;
+}
+async function dropFiles(hs, ents, files) {
+  try {
+    for (let k = 0; k < ents.length; k++) {
+      const h = hs[k] ? await hs[k] : null, en = ents[k];
+      if (!((h && h.kind === 'directory') || (en && en.isDirectory))) continue;
+      let map = null, dir = null;
+      if (h && h.kind === 'directory') try { map = await readDir(h, '', new Map()); dir = h; } catch (e) { map = null; }
+      if (!map && en && en.isDirectory) map = await readEntry(en, '', new Map());
+      if (map) return openFiles(map, dir);
+    }
+    if (files.some(f => /\.ndc$/i.test(f.name))) return openFiles(new Map(files.map(f => [f.name, f])));
+    const aud = files.filter(f => E.AUDIO_RE.test(f.name));
+    if (aud.length && ep) { audioKind = 'voice'; for (const f of aud) await addAudioFile(f); return true; }
+    failBox('fail.drop', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder });
+  } catch (e) { failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); }
+  return false;
+}
+addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drop-on'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop-on'); });
+addEventListener('drop', e => {
+  document.body.classList.remove('drop-on');
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  // 끌어 놓은 항목은 이 순간에만 읽을 수 있어서 핸들·항목을 먼저 모두 받아 둔다
+  const items = [...(e.dataTransfer.items || [])].filter(i => i.kind === 'file');
+  const hs = items.map(i => { try { return i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null; } catch (x) { return null; } });
+  const ents = items.map(i => { try { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; } catch (x) { return null; } });
+  dropFiles(hs, ents, [...e.dataTransfer.files]);
+});
 function folderPick(files) {
   const map = new Map();
   for (const f of files) {
@@ -946,7 +1003,7 @@ function renderTimeline() {
     b.ondragstart = e => { if (e.target.classList.contains('grip')) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; };
     b.ondragover = e => { e.preventDefault(); const after = e.offsetX > b.offsetWidth / 2; b.classList.toggle('drop-after', after); b.classList.toggle('drop-before', !after); };
     b.ondragleave = () => b.classList.remove('drop-after', 'drop-before');
-    b.ondrop = e => { e.preventDefault(); const after = b.classList.contains('drop-after'); b.classList.remove('drop-after', 'drop-before'); dropCut(e.dataTransfer.getData('text/plain'), c.id, after); };
+    b.ondrop = e => { if (hasFiles(e)) return; e.preventDefault(); const after = b.classList.contains('drop-after'); b.classList.remove('drop-after', 'drop-before'); dropCut(e.dataTransfer.getData('text/plain'), c.id, after); };
     g.onpointerdown = e => gripDrag(e, c, b);
     tv.append(b);
     for (const s of c.subs) {
@@ -1127,6 +1184,7 @@ function openPrefs() { $('#p-tips').checked = prefs.tips; $('#p-lang').value = p
 /* ================= 저장 ================= */
 async function writeFile(rel, blob) { // 쓸 수 있는 폴더에 파일 쓰기 (하위 폴더 만들기)
   const parts = rel.split('/'); let d = work.dir;
+  if (d.queryPermission && (await d.queryPermission({ mode: 'readwrite' })) !== 'granted' && d.requestPermission) await d.requestPermission({ mode: 'readwrite' });
   for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
   const fh = await d.getFileHandle(parts[parts.length - 1], { create: true }), w = await fh.createWritable();
   await w.write(blob); await w.close();

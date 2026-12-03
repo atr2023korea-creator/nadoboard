@@ -31,7 +31,7 @@ input[type=number]{width:72px}
 .transport button[data-ic]::before{content:'';display:inline-block;width:14px;height:14px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;vertical-align:-2px}
 .transport button[data-ic]:not(:empty)::before{margin-right:6px}
 .menu button[data-kbd]::after{content:attr(data-kbd);margin-left:auto;padding-left:18px;font-size:12px;color:var(--muted)}
-.menu button[aria-checked=true]::after{content:"✓";margin-left:auto;padding-left:18px;color:var(--accent);font-weight:700}
+.menu button[aria-checked=true]::after{content:"";flex:none;width:5px;height:10px;margin-left:auto;margin-right:4px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)} /* 체크 표시: 글자·이모지 대신 선 */
 .logo{font-weight:700;margin-right:10px;white-space:nowrap}
 .top-btn{background:none;border:0;display:inline-flex;align-items:center;gap:6px;margin-left:6px}
 .top-btn::before{content:'';width:16px;height:16px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
@@ -342,7 +342,7 @@ const I18N = {
     'tip.zoomOut': '타임라인 작게 (-)\n한 화 전체를 한눈에 봐요.',
     'tip.expSrt': '자막 파일 (.srt)\n편집한 순서·길이에 맞춘 자막 파일이에요. 유튜브·다른 편집 프로그램에서 읽혀요.',
     'tip.help': '사용법 (F1)\n영상편집기 쓰는 법을 짧게 보여 줘요.',
-    'tip.ep': '화 고르기\n편집할 화를 골라요. 같은 화의 영상 판(1화_영상.ndc)은 "1화 영상"으로 바로 뒤에 있어요.',
+    'tip.ep': '화 고르기\n편집할 화를 골라요. 영상 판(1화_영상.ndc)이 있는 화는 그 판을 편집해요("1화 영상"). 소설 판은 나오지 않아요.',
     'tip.ruler': '시간 자\n누르면 그 때로 옮겨요.',
     'tip.play': '재생 / 멈춤 (스페이스)\n편집한 영상을 미리 봐요.',
     'tip.home': '처음으로 (Home)\n맨 앞으로 돌아가요.',
@@ -521,7 +521,7 @@ const I18N = {
     'tip.zoomOut': 'Zoom timeline out (-)\nSee the whole episode at once.',
     'tip.expSrt': 'Subtitle file (.srt)\nSubtitles timed to the edited order and lengths. YouTube and other editors read it.',
     'tip.help': 'How to use (F1)\nA short guide to the video editor.',
-    'tip.ep': 'Choose episode\nPick the episode to edit. The video version of an episode (ep1_video.ndc) is listed right after it as "Ep. 1 video".',
+    'tip.ep': 'Choose episode\nPick the episode to edit. If an episode has a video version (ep1_video.ndc), that version is edited ("Ep. 1 video"). Novel versions are not listed.',
     'tip.ruler': 'Time ruler\nClick to move to that time.',
     'tip.play': 'Play / Pause (Space)\nPreview the edited video.',
     'tip.home': 'To start (Home)\nGo back to the start.',
@@ -693,7 +693,7 @@ async function openFiles(map, dir) {
   if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
   if (dirty && ep && !(await askDiscard())) return false; // 다른 작품을 열기 전에 지금 편집을 물어봄
   dirty = false;
-  epNos = new Map(list.map(e => [e.path, e.no])); epEds = new Map(list.map(e => [e.path, e.edition || null]));
+  epNos = new Map(list.map(e => [e.path, e.no])); epEds = new Map(list.map(e => [e.path, e.edition || null])); epList = list;
   let title = '', medium = 'webtoon';
   const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
   if (sp) { const m = A.frontMatter(await readText(map.get(sp))).meta; title = m.title || ''; medium = m.medium || medium; }
@@ -735,7 +735,7 @@ function folderPick(files) {
   return openFiles(map);
 }
 let epNos = new Map(); // 화 파일 → 보이는 화 번호 (마스터 차례)
-let epEds = new Map(); // 화 파일 → 판 ('video' = 같은 화의 영상 판 작품_1화_영상.ndc)
+let epEds = new Map(), epList = []; // 화 파일 → 판 ('video' = 같은 화의 영상 판 작품_1화_영상.ndc), 화 목록
 const epLabel = (p, n) => t(epEds.get(p) === 'video' ? 'ep.labelVideo' : 'ep.label', { n });
 function epNum(p) { return epNos.get(p) || (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1]; }
 function epNo() { return (work.master && epNos.get(ep.path)) || ep.ndc.meta.episode || epNum(ep.path); }
@@ -1465,7 +1465,8 @@ async function openFromHost(d) {
   try {
     if (d.dir && d.dir.entries) ok = await openFiles(await readDir(d.dir, '', new Map()), d.dir);
     else if (d.files) ok = await openFiles(new Map(d.files), null);
-    if (ok && d.episode && work.eps.includes(d.episode) && ep.path !== d.episode) await loadEp(d.episode);
+    const want = ok && d.episode ? E.episodeFor(epList, d.episode) : null; // 웹툰 화 이름을 받아도 영상 판이 있으면 그 판
+    if (want && ep.path !== want) await loadEp(want);
   } catch (e) { failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); ok = false; }
   tellHost({ type: 'nado-video-opened', ok: !!ok, episode: ok && ep ? ep.path : null });
 }

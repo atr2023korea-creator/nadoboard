@@ -167,8 +167,9 @@
   // 차례에 없는 화 파일은 뒤에 번호 순. 돌려주는 것: [{ path, no }]
   const MASTER_RE = /(^|\/)_(마스터|master)\.ndc$/i;
   // 같은 화의 판 파일 (나도보드 [다른 매체로 다시 만들기]): 작품_1화_소설.ndc(_novel)·작품_1화_영상.ndc(_video).
-  // 소설 판은 컷이 없어 영상편집기 화 목록에서 빼고, 영상 판은 웹툰 화 바로 뒤에 같은 번호로 (edition: 'video').
-  const NOVEL_ED_RE = /_(소설|novel)\.ndc$/i, VIDEO_ED_RE = /_(영상|video)\.ndc$/i;
+  // 판 파일은 따로 된 화로 띄우지 않는다: 소설 판은 빼고, 영상 판이 있는 화는 그 영상 판을 편집한다
+  // ({ path: 영상 판, base: 웹툰 화 파일, edition: 'video' }). 웹툰 화 없이 영상 판만 있으면 그 판을 화로.
+  const EDITION_RE = /_(소설|novel|영상|video)\.ndc$/i, NOVEL_ED_RE = /_(소설|novel)\.ndc$/i, VIDEO_ED_RE = /_(영상|video)\.ndc$/i;
   function editionOf(path, meta) { return (meta && meta.medium === 'video') || VIDEO_ED_RE.test(path || '') ? 'video' : null; }
   function episodeList(paths, masterEps) {
     const all = A.listEpisodes(paths).filter(p => !MASTER_RE.test(p) && !NOVEL_ED_RE.test(p));
@@ -177,15 +178,16 @@
     const out = [], used = new Set();
     for (const e of masterEps || []) if (e.file && eps.includes(e.file) && !used.has(e.file)) { out.push({ path: e.file, no: String(e.no || numOf(e.file)) }); used.add(e.file); }
     for (const p of eps) if (!used.has(p)) out.push({ path: p, no: numOf(p) });
-    const res = [];
-    for (const e of out) {
-      res.push(e);
-      const base = e.path.replace(/\.ndc$/i, '');
-      for (const v of eds) if (v.replace(VIDEO_ED_RE, '') === base && !used.has(v)) { res.push({ path: v, no: e.no, edition: 'video' }); used.add(v); }
-    }
-    for (const v of eds) if (!used.has(v)) res.push({ path: v, no: numOf(v.replace(VIDEO_ED_RE, '.ndc')), edition: 'video' });
+    const res = out.map(e => {
+      const v = eds.find(x => x.replace(VIDEO_ED_RE, '.ndc') === e.path);
+      if (!v) return e;
+      used.add(v); return { path: v, no: e.no, base: e.path, edition: 'video' };
+    });
+    for (const v of eds) if (!used.has(v)) res.push({ path: v, no: numOf(v.replace(VIDEO_ED_RE, '.ndc')), base: v.replace(VIDEO_ED_RE, '.ndc'), edition: 'video' });
     return res;
   }
+  // 나도보드가 웹툰 화 파일(작품_1화.ndc)이나 판 파일 이름으로 열라고 할 때 목록에서 그 화 찾기
+  function episodeFor(list, file) { const e = list.find(x => x.path === file) || list.find(x => x.base === file) || list.find(x => x.base && x.base === String(file || '').replace(EDITION_RE, '.ndc')); return e ? e.path : null; }
   function findMaster(paths) { return paths.find(p => MASTER_RE.test(p) && !p.includes('/')) || null; }
 
   function findEditFile(epPath, paths) { return [editFileName(epPath, 'ko'), editFileName(epPath, 'en')].find(p => paths.includes(p)) || null; }
@@ -384,7 +386,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, episodeFor, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

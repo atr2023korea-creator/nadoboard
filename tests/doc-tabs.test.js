@@ -39,7 +39,7 @@ const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now(
   ok(await until(() => frame.contentWindow.__dtOk), '새 탭에 편집기가 따로 뜸');
   const fw = frame.contentWindow, f$ = s => fw.document.querySelector(s);
   patch(fw);
-  ok(!f$('#home').hidden && f$('#doc-tabs').querySelectorAll('.doc-tab').length === 2 && f$('#doc-tabs .doc-tab.on .dt-go').dataset.dtId === '1', '새 탭은 홈 화면, 탭 줄에 두 탭 (새 탭이 켜짐)');
+  ok(!f$('#home').hidden && f$('#home-tabs').querySelectorAll('.doc-tab').length === 2 && !f$('#home-tabs').hidden && f$('#doc-tabs').querySelectorAll('.doc-tab').length === 2 && f$('#doc-tabs .doc-tab.on .dt-go').dataset.dtId === '1', '새 탭은 홈 화면, 홈 화면 맨 위에도 탭 줄 (두 탭, 새 탭이 켜짐)');
   ok($('header').inert && $('.layout').inert && w.document.body.classList.contains('doc-away'), '첫 탭 화면은 뒤로 (누르거나 Tab으로 갈 수 없음)');
   // 탭마다 작품이 따로
   fw.eval(`closeHome(); doc.title = '두 번째 작품'; render(); touch();`); await wait(100);

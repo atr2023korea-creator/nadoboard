@@ -73,7 +73,7 @@
       if ((m = /^canvas\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/.exec(l))) { doc.w = +m[1]; doc.h = +m[2]; continue; }
       if ((m = /^s\s+(.*?)\s*:\s*(.*)$/.exec(l))) {
         const head = m[1].split(/\s+/), st = { brush: head[0], color: '', opacity: 1, size: 1, pts: [] };
-        for (const h of head.slice(1)) { if (/^#[0-9a-f]{3,8}$/i.test(h)) st.color = h; else if (/^\*\d/.test(h)) st.size = +h.slice(1) || 1; else if (!isNaN(+h)) st.opacity = +h; }
+        for (const h of head.slice(1)) { if (/^#[0-9a-f]{3,8}$/i.test(h)) st.color = h; else if (/^\*\d/.test(h)) st.size = +h.slice(1) || 1; else if (h === 'atop') st.atop = true; else if (!isNaN(+h)) st.opacity = +h; }
         for (const tok of m[2].split(/\s+/)) {
           if (!tok) continue;
           const [xy, t] = tok.split('@'), n = xy.split(',').map(Number);
@@ -95,6 +95,7 @@
     if (st.color) head.push(st.color);
     if (st.opacity !== undefined && st.opacity !== 1) head.push(num(st.opacity, 2));
     if (st.size !== undefined && st.size !== 1) head.push('*' + num(st.size, 2));
+    if (st.atop) head.push('atop'); // 투명 잠금: 이 레이어에 먼저 그린 곳 위에만
     const pts = st.pts.map(pt => {
       let s = `${num(pt.x, 1)},${num(pt.y, 1)},${num(pt.p ?? 1, 2)}`;
       if (pt.tx !== undefined && pt.ty !== undefined) s += `,${Math.round(pt.tx)},${Math.round(pt.ty)}`;
@@ -208,7 +209,7 @@
     if (!list.length) return;
     const draw = (c, ox, oy, alphaMul) => drawStamps(c, list, color, alphaMul, ox, oy);
     ctx.save();
-    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+    ctx.globalCompositeOperation = erase ? 'destination-out' : st.atop ? 'source-atop' : 'source-over';
     if (op >= 1 || !makeCanvas) draw(ctx, 0, 0, op >= 1 ? 1 : op);
     else {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -474,7 +475,7 @@
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
   // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
   function stackXml(w, h, layers) {
-    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}/>`);
+    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}${l.lock ? ' nado:lock="1"' : ''}${l.alphaLock ? ' nado:alpha-lock="1"' : ''}/>`);
     return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
   }
   function parseStackXml(xml) {
@@ -483,7 +484,7 @@
     const layers = [];
     xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1' });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1' });
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -520,7 +521,7 @@
     for (const l of stack.layers) {
       known.add(l.src); if (l.strokesPath) known.add(l.strokesPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
-      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, png: f ? await f.async(type) : null };
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, png: f ? await f.async(type) : null };
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);
     }

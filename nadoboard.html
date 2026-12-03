@@ -877,6 +877,7 @@ button.ai-job{cursor:pointer;border-radius:6px}
 button.ai-job:hover{background:var(--soft)}
 .ai-job-t{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-job-t small{color:var(--muted);margin-right:6px}
+.ai-job-stop{align-self:flex-start;font-size:12px;padding:2px 10px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 .ai-job-bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
 .ai-job-bar>i{display:block;height:100%;width:var(--p,0%);background:var(--c-ai,var(--accent));transition:width .25s}
 .ai-job.fail .ai-job-bar>i{background:var(--danger,#c0392b)}
@@ -9160,9 +9161,9 @@ function aiLabelOf(node, kind) {
   const s = (node?.dataset?.aiLabel || node?.textContent || '').replace(/\s+/g, ' ').trim();
   return s && s.length <= 40 ? s : t('ai.job.' + (kind.split(':')[0] in AI_EST ? kind.split(':')[0] : 'claude'));
 }
-function aiProgress(target, { kind = 'claude', key = '', tab, est, label } = {}) {
+function aiProgress(target, { kind = 'claude', key = '', tab, est, label, stop = null } = {}) {
   const node = target instanceof Element ? target : null;
-  const r = { node, label: label || aiLabelOf(node, kind), key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false };
+  const r = { node, label: label || aiLabelOf(node, kind), key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false, stop };
   aiRuns.add(r); aiTick();
   if (!aiTimer) aiTimer = setInterval(aiTick, 250);
   const end = st => { if (r.state !== 'run') return; r.state = st; r.p = 1; aiTick(); if (st !== 'cancel' && r.tab && r.tab !== curTab) aiTabMark[r.tab] = st === 'fail' || aiTabMark[r.tab] === 'fail' ? 'fail' : 'done'; setTimeout(() => { aiRuns.delete(r); aiTick(); }, st === 'fail' ? 1500 : st === 'cancel' ? 0 : 700); };
@@ -11667,6 +11668,30 @@ async function scriptWriteAll(b) {
   scriptWriteAll.on = true;
   try { await scriptWriteAll1(b); } finally { scriptWriteAll.on = false; }
 }
+/* [AI 작품 전체] (2026-12-03 대표님 "응, 그림까지 넣어"): 웹툰은 대본 → 컷 그림(프롬프트 → AI 그림), 영상은 샷 표 → 컷 그림 → 컷 영상까지 끝까지.
+  - 나도 AI에 로그인했을 때만 그림·영상까지 (아니면 대본·샷 표만, 예전처럼)
+  - 시작 전에 예상 크레딧(그림 수 × 단가 + 영상 수 × 단가)과 남은 크레딧을 가운데 창으로 보여 주고 항상 한 번 묻는다 ([다음부터 묻지 않기]와 별개). 모자라면 시작하지 않고 알림
+  - 미리보기 'AI 작업' 줄에 지금 하는 일·%·남은 시간과 [멈춤]. 멈추면 만든 것까지 저장, 다시 누르면 이어서 (이미 그린 컷·만든 영상은 건너뜀)
+  - 컷마다 그림이 나오면 바로 채택해 저장(화 단위). 실패한 컷은 건너뛰고 끝에 목록 */
+const ALL_HARD = ['no_auth', 'session_expired', 'no_credits', 'no_plan', 'suspended', 'network', 'timeout', 'maintenance', ...AI_OFF];
+const allDrawCuts = skip => { const l = []; eachCut(doc, (c, si, ci) => { if (c.scene.trim() && !c.results.some(r => !isVideo(r.img)) && !skip.has(c)) l.push([c, si, ci]); }); return l; };
+const allVideoCuts = skip => { const l = []; eachCut(doc, (c, si, ci) => { if (c.results.some(r => !isVideo(r.img)) && !c.results.some(r => isVideo(r.img)) && !skip.has(c)) l.push([c, si, ci]); }); return l; };
+// 화 하나에 남은 일: 콘티가 있나, 그림이 없는 컷 수, 영상이 없는 컷 수 (디스크에서 읽어 셈, 토큰 0)
+async function allEpWork(e) {
+  if (!e.file) return { cuts: 0, img: 0, vid: 0 };
+  let text = null; try { text = medView === 'webtoon' ? await readDisk(e.file) : await readViewText(e.file, medView); } catch { }
+  let cuts = 0, img = 0, vid = 0;
+  try {
+    for (const sc of (text ? parseNdc(text).scenes : [])) for (const c of sc.cuts) {
+      if (!cutHasContent(c)) continue;
+      cuts++;
+      const pic = c.results.some(r => r.img && !isVideo(r.img)), mov = c.results.some(r => r.img && isVideo(r.img));
+      if (c.scene.trim() && !pic) img++;
+      if (!mov && (pic || c.scene.trim())) vid++;
+    }
+  } catch { }
+  return { cuts, img, vid };
+}
 async function scriptWriteAll1(b) {
   const P = t('all.prob'), v = medView === 'video' ? 'video' : 'webtoon';
   if (!dir) { showProblem(P, { why: t('nv.all.noDir') }); return; }
@@ -11674,45 +11699,112 @@ async function scriptWriteAll1(b) {
   let { eps } = novelEps();
   if (!eps.length) { showProblem(P, { why: t('nv.all.noEps') }); return; }
   if (dirty) await save(false, { quiet: true });
-  const todo = [];
-  for (const e of eps) if (!(await epHasCuts(e))) todo.push(e.order);
-  if (!todo.length) { toast(t('all.none.' + v)); return; }
+  const art = nadoReady(), plan = [], known = [];
+  for (const e of eps) {
+    const wk = await allEpWork(e);
+    if (wk.cuts) known.push(wk.cuts);
+    if (!wk.cuts) plan.push({ order: e.order, script: true });
+    else if (art && (wk.img || (v === 'video' && wk.vid))) plan.push({ order: e.order, script: false, img: wk.img, vid: v === 'video' ? wk.vid : 0 });
+  }
+  if (!plan.length) { toast(t('all.none.' + v)); return; }
+  const todo = plan.filter(x => x.script).map(x => x.order);
   const noPlot = todo.filter(o => !(rawEp(o)?.plot || '').trim());
-  const list = todo.map(o => W().ep(o)).slice(0, 12).join(', ');
-  if (!(await ask(t('all.ask.' + v, { n: todo.length, list }) + (noPlot.length ? ' ' + t('all.askPlots', { n: noPlot.length }) : '') + ' ' + t('all.askCost')))) return;
-  const total = todo.length + (noPlot.length ? 1 : 0);
-  const pr = aiProgress(b || null, { kind: 'chain:script', label: t('all.label'), est: aiEst('claude:scriptEp') });
-  let done = 0, step = 0;
-  const stop = why => { pr.fail(); showProblem(t('nv.all.stopH'), { why: why || t('all.stop', { done, n: todo.length }) }); };
+  const list = plan.map(x => W().ep(x.order)).slice(0, 12).join(', ');
+  // 예상 크레딧: 콘티가 아직 없는 화는 목차의 컷 수(없으면 다른 화 평균, 그것도 없으면 웹툰 30·영상 12컷)로 셈
+  const avg = known.length ? Math.round(known.reduce((a, n) => a + n, 0) / known.length) : v === 'video' ? 12 : 30;
+  const estCuts = o => { const n = parseInt(rawEp(o)?.cuts, 10) || 0; return n > 0 ? n : avg; };
+  const nImg = plan.reduce((n, x) => n + (x.script ? estCuts(x.order) : x.img), 0);
+  const nVid = v === 'video' ? plan.reduce((n, x) => n + (x.script ? estCuts(x.order) : x.vid), 0) : 0;
+  const perVid = (nado.pricing?.videoTiers?.fast || 12) * VIDEO_SEC.def, cost = art ? nImg * imgCost() + nVid * perVid : 0;
+  const left = nado.credits;
+  if (art && left != null && cost > +left) { showProblem(t('all.lowH'), { why: t('all.low', { c: cost, left }) }); return; }
+  const head = todo.length ? t('all.ask.' + v, { n: todo.length, list: todo.map(o => W().ep(o)).slice(0, 12).join(', ') }) + (noPlot.length ? ' ' + t('all.askPlots', { n: noPlot.length }) : '') : t('all.askArtOnly', { list });
+  const tail = art ? t(v === 'video' ? 'all.askArt.video' : 'all.askArt.webtoon', { img: nImg, vid: nVid, c: cost, left: left ?? '-' }) + ' ' + t('all.askArtEnd') : t('all.askCost');
+  if (!(await ask(head + ' ' + tail))) return; // 큰 일이라 [다음부터 묻지 않기]와 상관없이 항상 묻는다
+  const total = plan.length + (noPlot.length ? 1 : 0);
+  let halt = false;
+  const pr = aiProgress(b || null, { kind: 'chain:script', label: t('all.label'), est: aiEst('claude:scriptEp'), stop: () => { halt = true; } });
+  let done = 0, step = 0, fail = null;
+  const failed = [], pics = { n: 0 }, movs = { n: 0 }, skip = new WeakSet(); // 실패한 컷은 이번 차례에만 건너뜀 (다시 누르면 다시 해 봄)
+  const stop = why => { pr.fail(); showProblem(t('nv.all.stopH'), { why: why || t(art ? 'all.stopArt' : 'all.stop', { done, n: plan.length }), note: failed.length ? t('all.failCuts', { list: failed.slice(0, 30).join(', ') }) : '' }); };
   if (noPlot.length) {
     pr.step(0, total, t('all.stepPlots', { n: noPlot.length }));
     if (!(await allFillPlots(noPlot))) { stop(t('all.stopPlots')); return; }
     step = 1;
   }
-  for (const order of todo) {
-    pr.step(step + done, total, t('all.step', { ep: W().ep(order) }));
+  for (const x of plan) {
+    if (halt) break;
+    const order = x.order;
+    pr.step(step + done, total, t(x.script ? 'all.step' : 'all.stepArt', { ep: W().ep(order) }));
     const t0 = Date.now();
-    const e = novelEps().eps.find(x => x.order === order);
+    const e = novelEps().eps.find(y => y.order === order);
     if (!e) break;
     if (e.file && e.file !== fileName) await openEp(e);
     else if (!e.file) { if (dirty && !(await ask(t('confirm.unsavedOpen')))) break; doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(order) }; fileName = ''; dirty = false; render(); }
     if (dirty) break; // 화를 못 옮겼으면 멈춤
-    runClaude.truncated = false;
-    const text = await runClaude(episodePrompt(String(order)), { prog: false, tab: 'conti', task: 'outline', quiet: true });
-    if (text == null) break;
-    const scenes = scriptScenes(text, runClaude.truncated);
-    if (!scenes.length) break;
-    doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(order), scenes };
-    render(); touch();
-    await scriptFill(String(order), {});
-    if (!fileName) fileName = e.file || suggestName();
-    await save(false, { quiet: true });
-    if (dirty) break;
-    aiRecord('claude:scriptEp', Date.now() - t0);
+    if (x.script) {
+      runClaude.truncated = false;
+      const text = await runClaude(episodePrompt(String(order)), { prog: false, tab: 'conti', task: 'outline', quiet: true });
+      if (text == null) break;
+      const scenes = scriptScenes(text, runClaude.truncated);
+      if (!scenes.length) break;
+      doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(order), scenes };
+      render(); touch();
+      await scriptFill(String(order), {});
+      if (!fileName) fileName = e.file || suggestName();
+      await save(false, { quiet: true });
+      if (dirty) break;
+      aiRecord('claude:scriptEp', Date.now() - t0);
+    }
+    if (art && !halt) {
+      fail = await allArtEp(order, pr, () => halt, failed, pics, movs, v, skip);
+      if (fail) break;
+    }
     done++;
   }
-  if (done < todo.length) { stop(); return; }
-  pr.done(); toast(t('all.done.' + v, { n: done }));
+  if (fail) { stop(t('all.stopErr', { msg: aiErrMsg(fail), done, n: plan.length })); if (fail === 'no_auth') nadoLogout(true); return; }
+  if (halt) { pr.cancel(); showProblem(t('all.haltH'), { why: t('all.halt', { done, n: plan.length }), note: failed.length ? t('all.failCuts', { list: failed.slice(0, 30).join(', ') }) : '' }); return; }
+  if (done < plan.length) { stop(); return; }
+  pr.done();
+  if (failed.length) showProblem(t('all.failCutsH', { n: failed.length }), { why: t('all.failCuts', { list: failed.slice(0, 30).join(', ') }), note: t('all.failCutsNote') });
+  else toast(art ? t('all.done.art', { n: done, img: pics.n, vid: movs.n }) : t('all.done.' + v, { n: done }));
+}
+// 연 화(order)의 컷 그림(영상 판이면 그다음 컷 영상)을 끝까지. 그림은 바로 채택해 화 파일에 저장. 멈춰야 할 오류면 그 코드를 돌려준다
+async function allArtEp(order, pr, halted, failed, pics, movs, v, skip) {
+  const ep = W().ep(order), list = allDrawCuts(skip);
+  for (let i = 0; i < list.length; i++) {
+    if (halted()) return null;
+    const [c, si, ci] = list[i];
+    pr.label(t('all.stepImg', { ep, i: i + 1, n: list.length }));
+    pr.restart((c.prompt.trim() || !sampleFn ? 0 : aiEst('claude:cut-prompt')) + aiEst('image'));
+    try {
+      const gp = await ensureCutPrompt(c, null, { renew: true });
+      c.results.push({ img: await drawCut(gp, c), role: t('use.role'), note: t('charImg.note'), gen: { prompt: gp } });
+      pics.n++; c.open = true; render(); touch();
+      await keepNewImgs();
+    } catch (e) {
+      const code = e?.code || 'other';
+      if (ALL_HARD.includes(code)) return code;
+      failed.push(`${ep} #${cutId(si, ci)}`); skip.add(c);
+    }
+  }
+  if (v !== 'video') return null;
+  const vl = allVideoCuts(skip), status = { set textContent(m) { } };
+  for (let i = 0; i < vl.length; i++) {
+    if (halted()) return null;
+    const [c, si, ci] = vl[i];
+    pr.label(t('all.stepVid', { ep, i: i + 1, n: vl.length }));
+    pr.restart(aiEst('video'));
+    try {
+      if (await makeVideo(c, si, ci, status, { disabled: false }, true)) { movs.n++; await keepNewImgs(); }
+      else { failed.push(`${ep} #${cutId(si, ci)}`); skip.add(c); }
+    } catch (e) {
+      const code = e?.code || 'other';
+      if (ALL_HARD.includes(code)) return code;
+      failed.push(`${ep} #${cutId(si, ci)}`); skip.add(c);
+    }
+  }
+  return null;
 }
 async function novelWriteAll(b) {
   closeMenus?.();
@@ -12043,9 +12135,21 @@ function novelI18n() {
       'nv.all.ask': '글이 없는 {n}개 화({list})를 AI가 차례로 써서 화마다 저장해요. 화마다 크레딧이 들어요. 시작할까요?',
       'nv.all.doing': '{i}/{n} · {ep} 쓰는 중…', 'nv.all.done': '{n}개 화를 AI가 써서 저장했어요',
       'all.prob': 'AI 작품 전체 만들기를 할 수 없어요', 'all.label': 'AI 작품 전체', 'all.stepNv': 'AI 작품 전체 · {ep} 쓰는 중', 'all.step': 'AI 작품 전체 · {ep} 만드는 중', 'all.stepPlots': 'AI 작품 전체 · 빈 줄거리 {n}개 채우는 중',
-      'tip.all.webtoon': 'AI로 작품 전체 자동 만들기\n목차의 줄거리대로, 아직 콘티가 없는 화를 AI가 1화부터 차례로 대본(씬·컷)으로 만들고 화마다 저장해요. 줄거리가 빈 화는 먼저 AI가 줄거리를 채워요. 시작하기 전에 몇 화를 만들지 물어봐요. 화마다 크레딧이 들어요. 진행은 미리보기 칸 맨 위 AI 작업에서 볼 수 있어요.',
-      'tip.all.video': 'AI로 작품 전체 자동 만들기\n목차의 줄거리대로, 아직 샷 표가 없는 화를 AI가 1화부터 차례로 영상 샷 표로 만들고 화마다 저장해요. 줄거리가 빈 화는 먼저 AI가 줄거리를 채워요. 시작하기 전에 몇 화를 만들지 물어봐요. 화마다 크레딧이 들어요. 진행은 미리보기 칸 맨 위 AI 작업에서 볼 수 있어요.',
+      'tip.all.webtoon': 'AI로 작품 전체 자동 만들기\n목차의 줄거리대로, 아직 콘티가 없는 화를 AI가 1화부터 차례로 대본(씬·컷)으로 만들고 화마다 저장해요. 줄거리가 빈 화는 먼저 AI가 줄거리를 채워요. 나도 AI에 로그인했으면 컷 그림까지 만들어 컷마다 채택·저장해요. 시작하기 전에 예상 크레딧을 보여 주고 물어봐요. 진행과 [멈춤]은 미리보기 칸 맨 위 AI 작업에 있어요.',
+      'tip.all.video': 'AI로 작품 전체 자동 만들기\n목차의 줄거리대로, 아직 샷 표가 없는 화를 AI가 1화부터 차례로 영상 샷 표로 만들고 화마다 저장해요. 줄거리가 빈 화는 먼저 AI가 줄거리를 채워요. 나도 AI에 로그인했으면 컷 그림과 컷 영상까지 만들어 컷마다 저장해요. 시작하기 전에 예상 크레딧을 보여 주고 물어봐요. 진행과 [멈춤]은 미리보기 칸 맨 위 AI 작업에 있어요.',
       'all.none.webtoon': '목차의 모든 화에 이미 콘티가 있어요', 'all.none.video': '목차의 모든 화에 이미 샷 표가 있어요',
+      'all.askArtOnly': '{list}의 그림이 없는 컷을 이어서 만들어요.',
+      'all.askArt.webtoon': '나도 AI로 컷 그림까지 만들어 컷마다 바로 채택·저장해요. 컷 그림 약 {img}장, 예상 약 {c}크레딧이 들어요 (남은 크레딧 {left}).',
+      'all.askArt.video': '나도 AI로 컷 그림과 컷 영상까지 만들어 컷마다 바로 저장해요. 컷 그림 약 {img}장 + 컷 영상 약 {vid}개, 예상 약 {c}크레딧이 들어요 (남은 크레딧 {left}).',
+      'all.askArtEnd': '대본 글값은 따로예요. 미리보기 칸 AI 작업의 [멈춤]으로 언제든 멈추고, 다시 누르면 이어서 해요. 시작할까요?',
+      'all.lowH': '크레딧이 모자라요', 'all.low': '작품 전체를 그림까지 만들려면 약 {c}크레딧이 드는데, 남은 크레딧은 {left}예요. 크레딧을 채우거나 목차에서 화를 줄인 뒤 다시 눌러 주세요.',
+      'all.stepArt': 'AI 작품 전체 · {ep} 그림 이어서', 'all.stepImg': 'AI 작품 전체 · {ep} 컷 그림 {i}/{n}', 'all.stepVid': 'AI 작품 전체 · {ep} 컷 영상 {i}/{n}',
+      'all.done.art': '{n}개 화를 끝까지 만들었어요 (컷 그림 {img}장, 컷 영상 {vid}개, 모두 저장)',
+      'all.stopArt': '{n}개 화 가운데 {done}개 화를 끝까지 만들고 멈췄어요. 만든 대본·그림은 저장돼 있어요. 다시 누르면 이미 그린 컷은 건너뛰고 이어서 만들어요.',
+      'all.stopErr': '{msg} {n}개 화 가운데 {done}개 화를 끝까지 만들었어요. 만든 것은 저장돼 있어요. 다시 누르면 이어서 만들어요.',
+      'all.haltH': 'AI 작품 전체 만들기를 멈췄어요', 'all.halt': '{n}개 화 가운데 {done}개 화를 끝까지 만들었어요. 만든 것은 모두 저장돼 있어요. 다시 누르면 이미 그린 컷은 건너뛰고 이어서 만들어요.',
+      'all.failCutsH': '{n}개 컷은 그림을 만들지 못해 건너뛰었어요', 'all.failCuts': '건너뛴 컷: {list}', 'all.failCutsNote': '나머지는 모두 만들어 저장했어요. 건너뛴 컷은 그 컷의 [AI 그림 만들기]로 따로 만들어 보세요.',
+      'ai.stop': '멈춤', 'tip.ai.stop': '멈춤\n이 AI 일을 지금 하는 컷까지만 하고 멈춰요. 만든 것은 저장돼 있어요. 다시 누르면 이어서 해요.', 'ai.stopping': '멈추는 중… (지금 하는 컷까지)',
       'all.ask.webtoon': '콘티가 없는 {n}개 화({list})를 AI가 차례로 대본으로 만들어 화마다 저장해요.', 'all.ask.video': '샷 표가 없는 {n}개 화({list})를 AI가 차례로 샷 표로 만들어 화마다 저장해요.',
       'all.askPlots': '줄거리가 빈 {n}개 화는 먼저 AI가 줄거리를 채워 목차에 넣어요.', 'all.askCost': '화마다 크레딧이 들어요. 다른 탭에서 일하면서 기다려도 돼요. 시작할까요?',
       'all.done.webtoon': '{n}개 화의 콘티를 AI가 만들어 저장했어요', 'all.done.video': '{n}개 화의 샷 표를 AI가 만들어 저장했어요',
@@ -12109,9 +12213,21 @@ function novelI18n() {
       'nv.all.ask': 'The AI will write the {n} episode(s) without text ({list}) in order and save each one. Each episode uses credits. Start?',
       'nv.all.doing': '{i}/{n} · writing {ep}…', 'nv.all.done': 'The AI wrote and saved {n} episode(s)',
       'all.prob': 'Cannot make the whole work with AI', 'all.label': 'AI whole work', 'all.stepNv': 'AI whole work · writing {ep}', 'all.step': 'AI whole work · making {ep}', 'all.stepPlots': 'AI whole work · filling {n} empty plot(s)',
-      'tip.all.webtoon': 'AI make the whole work automatically\nFollowing the outline plots, the AI turns every episode that has no storyboard yet into a script (scenes and cuts), in order from episode 1, and saves each one. Episodes with an empty plot get a plot from the AI first. Before starting it asks how many episodes it will make. Each episode uses credits. You can follow the progress in AI tasks at the top of the preview pane.',
-      'tip.all.video': 'AI make the whole work automatically\nFollowing the outline plots, the AI turns every episode that has no shot list yet into a video shot list, in order from episode 1, and saves each one. Episodes with an empty plot get a plot from the AI first. Before starting it asks how many episodes it will make. Each episode uses credits. You can follow the progress in AI tasks at the top of the preview pane.',
+      'tip.all.webtoon': 'AI make the whole work automatically\nFollowing the outline plots, the AI turns every episode that has no storyboard yet into a script (scenes and cuts), in order from episode 1, and saves each one. Episodes with an empty plot get a plot from the AI first. If you are signed in to Nado AI, it also draws the cut images and picks and saves each one. Before starting it shows the estimated credits and asks. Progress and [Stop] are in AI tasks at the top of the preview pane.',
+      'tip.all.video': 'AI make the whole work automatically\nFollowing the outline plots, the AI turns every episode that has no shot list yet into a video shot list, in order from episode 1, and saves each one. Episodes with an empty plot get a plot from the AI first. If you are signed in to Nado AI, it also makes the cut images and cut videos and saves each cut. Before starting it shows the estimated credits and asks. Progress and [Stop] are in AI tasks at the top of the preview pane.',
       'all.none.webtoon': 'Every episode in the outline already has a storyboard', 'all.none.video': 'Every episode in the outline already has a shot list',
+      'all.askArtOnly': 'Continue making the cuts without pictures in {list}.',
+      'all.askArt.webtoon': 'Nado AI also draws the cut images and picks and saves each one right away. About {img} cut images, an estimated {c} credits ({left} left).',
+      'all.askArt.video': 'Nado AI also makes the cut images and cut videos and saves each one right away. About {img} cut images + {vid} cut videos, an estimated {c} credits ({left} left).',
+      'all.askArtEnd': 'Script writing is charged separately. Stop any time with [Stop] in AI tasks in the preview panel, and press it again to continue. Start?',
+      'all.lowH': 'Not enough credits', 'all.low': 'Making the whole work with images takes about {c} credits, but you have {left} left. Add credits or remove episodes from the outline, then try again.',
+      'all.stepArt': 'AI whole work · continuing images for {ep}', 'all.stepImg': 'AI whole work · {ep} cut image {i}/{n}', 'all.stepVid': 'AI whole work · {ep} cut video {i}/{n}',
+      'all.done.art': 'Made {n} episode(s) to the end ({img} cut images, {vid} cut videos, all saved)',
+      'all.stopArt': 'Stopped after finishing {done} of {n} episode(s). The scripts and images made are saved. Press it again to skip the cuts already drawn and continue.',
+      'all.stopErr': '{msg} Finished {done} of {n} episode(s). What was made is saved. Press it again to continue.',
+      'all.haltH': 'Stopped making the whole work', 'all.halt': 'Finished {done} of {n} episode(s). Everything made is saved. Press it again to skip the cuts already drawn and continue.',
+      'all.failCutsH': 'Skipped {n} cut(s) whose image could not be made', 'all.failCuts': 'Skipped cuts: {list}', 'all.failCutsNote': 'Everything else was made and saved. Try the skipped cuts one by one with [AI make image].',
+      'ai.stop': 'Stop', 'tip.ai.stop': 'Stop\nStop this AI task after the current cut. What was made is saved. Press it again to continue.', 'ai.stopping': 'Stopping… (after the current cut)',
       'all.ask.webtoon': 'The AI will turn the {n} episode(s) without a storyboard ({list}) into scripts in order and save each one.', 'all.ask.video': 'The AI will turn the {n} episode(s) without a shot list ({list}) into shot lists in order and save each one.',
       'all.askPlots': 'For the {n} episode(s) with an empty plot, the AI first fills in the plot and adds it to the outline.', 'all.askCost': 'Each episode uses credits. You can keep working in another tab while you wait. Start?',
       'all.done.webtoon': 'The AI made and saved storyboards for {n} episode(s)', 'all.done.video': 'The AI made and saved shot lists for {n} episode(s)',
@@ -12478,12 +12594,12 @@ function dtRenderBar(bar, hub) {
 // 미리보기 칸 맨 위 'AI 작업': 이 탭과 다른 탭의 AI 일을 한 줄씩 (무엇 · 막대 · % · 남은 시간)
 function renderAiJobs() {
   const box = $('#ai-jobs'); if (!box) return;
-  const now = Date.now(), rows = [...aiRuns].map(r => ({ label: r.label, p: r.p, line: aiLine(r, now), state: r.state, tab: null }));
+  const now = Date.now(), rows = [...aiRuns].map(r => ({ label: r.label, p: r.p, line: aiLine(r, now), state: r.state, tab: null, run: r }));
   const hub = dtHub();
   if (hub) for (const s of hub.slots) if (s.id !== dtMine && !s.free) for (const j of s.jobs || []) rows.push({ ...j, tab: s });
   box.hidden = !rows.length;
   if (!rows.length) { box.__key = ''; box.innerHTML = ''; return; }
-  const key = rows.map(r => `${r.tab ? r.tab.id : ''}:${r.label}:${r.state}`).join('|') + prefs.lang;
+  const key = rows.map(r => `${r.tab ? r.tab.id : ''}:${r.label}:${r.state}:${r.run?.stop && !r.run.halted ? 's' : ''}`).join('|') + prefs.lang;
   if (box.__key !== key) {
     box.__key = key; box.innerHTML = '';
     box.append(el('div', { class: 'ai-jobs-h' }));
@@ -12491,6 +12607,8 @@ function renderAiJobs() {
       const kids = [el('div', { class: 'ai-job-t' }, ...(r.tab ? [el('small', {}, r.tab.name || t('ai.jobs.other'))] : []), r.label), el('div', { class: 'ai-job-bar' }, el('i')), el('div', { class: 'ai-job-s' })];
       const row = r.tab ? el('button', { type: 'button', class: 'ai-job' }, ...kids) : el('div', { class: 'ai-job' }, ...kids);
       if (r.tab) { const id = r.tab.id; row.onclick = () => dtTop.dtShow(id); }
+      const rr = r.run;
+      if (rr?.stop && rr.state === 'run' && !rr.halted) { const sb = el('button', { type: 'button', class: 'ai-job-stop', 'data-tip-key': 'tip.ai.stop' }, t('ai.stop')); sb.onclick = () => { rr.halted = true; rr.label = t('ai.stopping'); rr.stop(); aiTick(); }; row.append(sb); }
       box.append(row);
     }
   }

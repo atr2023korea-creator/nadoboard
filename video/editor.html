@@ -639,7 +639,7 @@ const I18N = {
     'fail.open.fix': 'Check that you may open the folder, then choose it again.',
     'ep.label': 'Ep. {n}', 'ep.labelVideo': 'Ep. {n} video', 'sec': '{s}s',
     'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
-    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
+    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/ep1_1-1_line1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
   },
 };
 
@@ -916,6 +916,7 @@ async function loadEp(path) {
   rebuild();
   await Promise.all(ep.tl.clips.map(c => loadClip(c.clip)).concat(ep.tl.audio.map(a => loadAudio(a.path))));
   rebuild(); setAspect(); render(); draw();
+  titleUi(); // 화를 바꾸면 제목의 화 번호·저장 표시(•)도 새로 (크롬 실제 시험 12-03: 2화로 넘어가도 "1화 •"로 남던 것, 나도보드에도 dirty가 남음)
   if (showBadFiles()) return;
   const miss = (ep.ed.adds || []).map(a => a.path).filter(x => !work.files.has(x)); // 편집 파일에 적혔는데 없는 넣은 파일 (크롬 실제 시험 12-03)
   if (miss.length) { failBox('fail.missing', { n: miss.length, list: miss.slice(0, 6).join('\n') + (miss.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); return; }

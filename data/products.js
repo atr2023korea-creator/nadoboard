@@ -2,7 +2,7 @@
    이름·한 줄 소개는 shell.js의 prod.* 문구. 상태: live(지금 쓸 수 있음) · beta(시험 중) · soon(만드는 중) */
 window.NADO_PRODUCTS = {
   board: {
-    state: 'live', img: 'assets/haru/alley.jpg',
+    state: 'live', img: 'assets/nadori/dream.jpg',
     links: [['download.html', 'pd.btn.download', 'tip.pd.download'], ['guide.html', 'pd.btn.guide', 'tip.pd.guide']],
     ko: {
       lead: '나도보드는 시놉시스 한 줄에서 출발해 목차·씬·컷을 나누고, 컷마다 그림 AI에 넣을 프롬프트까지 만드는 작업 도구입니다. 작가가 운전대를 잡고, AI는 옆자리에서 돕습니다.',

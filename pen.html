@@ -935,6 +935,7 @@ function setTool(t) { commitSel(); if (t !== 'picker' && !isSelTool(t)) lastPen 
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#under').onclick = () => { underVisible = !underVisible; $('#under').classList.toggle('on', underVisible); compose(); };
 let spaceDown = false;
+const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName); // 글 칸·목록 상자에 쓰는 글자는 단축키로 쓰지 않음
 function setSize(v) {
   size.value = Math.min(+size.max, Math.max(+size.min, Math.round(v * 10) / 10));
   say(T('sizeNow').replace('{n}', size.value));
@@ -944,14 +945,14 @@ addEventListener('keydown', e => {
   if (rulerSet === 'persp' && perspPts.length && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); finishPersp(); return; } // 소실점 하나 = 1점 투시
   if (rulerSet === 'sym' && e.key === 'Enter') { e.preventDefault(); setSym(W / 2); return; } // 한가운데를 축으로
   if (rulerSet && e.key === 'Escape') { e.preventDefault(); rulerSet = null; rulerDrag = null; perspPts = []; updRuler(); return; }
-  if (sel && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') { // 고른 것: Enter 확정, Esc 취소, Delete 지우기
+  if (sel && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e)) { // 고른 것: Enter 확정, Esc 취소, Delete 지우기
     if (e.key === 'Enter') { e.preventDefault(); commitSel(); return; }
     if (e.key === 'Escape') { e.preventDefault(); cancelSel(); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
   if (e.key === ' ') { e.preventDefault(); spaceDown = true; stage.classList.add('pan'); return; }
   if (e.key === '+' || e.key === '=') return zoomCenter(1.25);
   if (e.key === '-') return zoomCenter(0.8);
@@ -962,7 +963,9 @@ addEventListener('keydown', e => {
   const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill', 8: 'select', 9: 'lasso', t: 'tone', T: 'tone', g: 'grad', G: 'grad' }[e.key];
   if (t) setTool(t);
 });
-addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceDown = false; stage.classList.remove('pan'); } });
+const spaceUp = () => { spaceDown = false; stage.classList.remove('pan'); };
+addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceUp(); } });
+addEventListener('blur', spaceUp); // 스페이스를 누른 채 다른 창으로 가면 떼는 것을 못 받으므로
 
 /* ---------- 그리기: 펜 필압, 손바닥 무시, 두 손가락 확대·이동, 두·세 손가락 톡 ---------- */
 let cur = null, penSeen = false, raf = 0, pan = null, gradDrag = null; // gradDrag: 그라데이션 방향을 끄는 중 { id, a, b }
@@ -1058,6 +1061,7 @@ function pickColor(e) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   let d;
   try { d = vctx.getImageData(x, y, 1, 1)?.data; } catch { d = null; }
+  if (d) { const a = d[3] / 255, w = v => Math.round(v * a + 255 * (1 - a)); d = [w(d[0]), w(d[1]), w(d[2]), 255]; } // 화면에 보이는 색: 흰 종이 위에 얹은 색 (빈 곳 = 종이 흰색)
   takeColor(d);
 }
 function takeColor(d) { // 집은 픽셀 [r, g, b, a]를 펜 색으로 (참고 그림에서 집을 때도)
@@ -1787,6 +1791,7 @@ async function open(msg) {
   undoStack.length = redoStack.length = 0;
   fit(); compose(); updUndo(); renderLayers(); setTool('gpen'); $('#under').classList.add('on');
 }
+let openErr = ''; // 열기에 실패한 이유 (있으면 저장하지 않음)
 const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
 $('#done').onclick = async () => {
   commitSel();
@@ -1809,11 +1814,12 @@ $('#done').onclick = async () => {
 };
 addEventListener('message', e => {
   if (e.source !== parent || !e.data) return;
-  if (e.data.type === 'nado-draw-submit') { if (!$('#done').disabled) $('#done').onclick(); return; }
+  if (e.data.type === 'nado-draw-submit') { if (openErr) alertBox(T('openFailedH'), T('openFailedP').replace('{e}', openErr)); else if (!$('#done').disabled) $('#done').onclick(); return; } // 열지 못한 그림은 저장하지 않고 다시 알림
   if (e.data.type !== 'nado-draw-open') return;
   $('#done').hidden = !!e.data.board; // 가운데 그림판: 저장 버튼은 나도보드 쪽
   // 열지 못하면 [완료]는 계속 꺼 둠: 빈 그림으로 원래 파일을 덮어쓰지 않게
-  open(e.data).then(() => { $('#done').disabled = false; }).catch(err => alertBox(T('openFailedH'), T('openFailedP').replace('{e}', err.message || err)));
+  openErr = '';
+  open(e.data).then(() => { $('#done').disabled = false; }).catch(err => { openErr = String(err.message || err); alertBox(T('openFailedH'), T('openFailedP').replace('{e}', openErr)); });
 });
 if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
 else open({}).then(() => { $('#done').disabled = false; }); // 혼자 열었을 때는 빈 캔버스로 (시험용)

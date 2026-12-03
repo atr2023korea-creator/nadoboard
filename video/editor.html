@@ -26,12 +26,15 @@ input[type=number]{width:72px}
 .menu{position:absolute;left:0;top:100%;min-width:230px;background:var(--sub);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px;display:none}
 .m.open>.menu{display:block}
 .menu button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;border-radius:6px;text-align:left;padding:4px 10px 4px 6px;min-height:32px;white-space:nowrap}
-.menu button::before{content:attr(data-ic);width:22px;flex:none;text-align:center;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.menu button::before{content:'';width:16px;height:16px;margin:0 3px;flex:none;background:currentColor;opacity:.85;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.ico{display:inline-block;flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;vertical-align:-2px;margin-right:5px}
+.transport button[data-ic]::before{content:'';display:inline-block;width:14px;height:14px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;vertical-align:-2px}
+.transport button[data-ic]:not(:empty)::before{margin-right:6px}
 .menu button[data-kbd]::after{content:attr(data-kbd);margin-left:auto;padding-left:18px;font-size:12px;color:var(--muted)}
 .menu button[aria-checked=true]::after{content:"✓";margin-left:auto;padding-left:18px;color:var(--accent);font-weight:700}
 .logo{font-weight:700;margin-right:10px;white-space:nowrap}
 .top-btn{background:none;border:0;display:inline-flex;align-items:center;gap:6px;margin-left:6px}
-.top-btn::before{content:attr(data-ic);font-family:"Segoe UI Emoji","Apple Color Emoji",sans-serif}
+.top-btn::before{content:'';width:16px;height:16px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .top-btn:hover{background:var(--soft)}
 .menu button:hover,.menu button:focus{background:var(--soft)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
@@ -86,7 +89,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #help-body{white-space:pre-line;font-size:13.5px}
 #fail{width:min(540px,92vw);max-width:none;padding:26px 28px 22px;text-align:center;font-size:16px;line-height:1.6;border:2px solid var(--fail,#e5484d)}
-#fail .fail-ic{font-size:46px;line-height:1}
+#fail .fail-ic{display:block;margin:0 auto;width:46px;height:46px;background:var(--fail,#e5484d);-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 #fail h2{font-size:22px;margin:8px 0 10px}
 #fail-why{margin:0 0 12px;white-space:pre-line;word-break:break-all}
 #fail-fix{margin:0;text-align:left;background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-line}
@@ -109,61 +112,61 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <span class="logo" data-i18n="app.name"></span>
   <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="h" data-i18n="menu.home" data-tip-key="tip.menu.home"></button>
     <div class="menu" role="menu">
-      <button role="menuitem" data-act="play" data-ic="▶️" data-kbd="Space" data-i18n="act.play" data-tip-key="tip.play"></button>
-      <button role="menuitem" data-act="save" data-ic="💾" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
-      <button role="menuitem" data-act="expMp4" data-ic="🎬" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
+      <button role="menuitem" data-act="play" data-ic="play" data-kbd="Space" data-i18n="act.play" data-tip-key="tip.play"></button>
+      <button role="menuitem" data-act="save" data-ic="save" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
+      <button role="menuitem" data-act="expMp4" data-ic="film" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
       <hr>
-      <button role="menuitem" data-act="addMusic" data-ic="🎵" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
-      <button role="menuitem" data-act="allDissolve" data-ic="🎞️" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
+      <button role="menuitem" data-act="addMusic" data-ic="music" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
+      <button role="menuitem" data-act="allDissolve" data-ic="dissolve" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
     </div></div>
   <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="f" data-i18n="menu.file" data-tip-key="tip.menu.file"></button>
     <div class="menu" role="menu">
-      <button role="menuitem" data-act="open" data-ic="📂" data-kbd="Ctrl+O" data-i18n="act.open" data-tip-key="tip.open"></button>
-      <button role="menuitem" data-act="save" data-ic="💾" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
+      <button role="menuitem" data-act="open" data-ic="folder" data-kbd="Ctrl+O" data-i18n="act.open" data-tip-key="tip.open"></button>
+      <button role="menuitem" data-act="save" data-ic="save" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
       <hr>
-      <button role="menuitem" data-act="addMusic" data-ic="🎵" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
-      <button role="menuitem" data-act="addVoice" data-ic="🔈" data-i18n="act.addVoice" data-tip-key="tip.addVoice"></button>
+      <button role="menuitem" data-act="addMusic" data-ic="music" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
+      <button role="menuitem" data-act="addVoice" data-ic="speaker" data-i18n="act.addVoice" data-tip-key="tip.addVoice"></button>
       <hr>
-      <button role="menuitem" data-act="expMp4" data-ic="🎬" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
-      <button role="menuitem" data-act="expWebm" data-ic="🌐" data-i18n="act.expWebm" data-tip-key="tip.expWebm"></button>
-      <button role="menuitem" data-act="expSrt" data-ic="💬" data-i18n="act.expSrt" data-tip-key="tip.expSrt"></button>
-      <button role="menuitemradio" data-act="quality" data-v="1280" aria-checked="true" data-ic="📺" data-i18n="act.q720" data-tip-key="tip.q720"></button>
-      <button role="menuitemradio" data-act="quality" data-v="1920" aria-checked="false" data-ic="🖥️" data-i18n="act.q1080" data-tip-key="tip.q1080"></button>
+      <button role="menuitem" data-act="expMp4" data-ic="film" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
+      <button role="menuitem" data-act="expWebm" data-ic="globe" data-i18n="act.expWebm" data-tip-key="tip.expWebm"></button>
+      <button role="menuitem" data-act="expSrt" data-ic="chat" data-i18n="act.expSrt" data-tip-key="tip.expSrt"></button>
+      <button role="menuitemradio" data-act="quality" data-v="1280" aria-checked="true" data-ic="frame" data-i18n="act.q720" data-tip-key="tip.q720"></button>
+      <button role="menuitemradio" data-act="quality" data-v="1920" aria-checked="false" data-ic="frame" data-i18n="act.q1080" data-tip-key="tip.q1080"></button>
     </div></div>
   <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="e" data-i18n="menu.edit" data-tip-key="tip.menu.edit"></button>
     <div class="menu" role="menu">
-      <button role="menuitem" data-act="undo" data-ic="↩️" data-kbd="Ctrl+Z" data-i18n="act.undo" data-tip-key="tip.undo"></button>
-      <button role="menuitem" data-act="redo" data-ic="↪️" data-kbd="Ctrl+Y" data-i18n="act.redo" data-tip-key="tip.redo"></button>
+      <button role="menuitem" data-act="undo" data-ic="undo" data-kbd="Ctrl+Z" data-i18n="act.undo" data-tip-key="tip.undo"></button>
+      <button role="menuitem" data-act="redo" data-ic="redo" data-kbd="Ctrl+Y" data-i18n="act.redo" data-tip-key="tip.redo"></button>
       <hr>
-      <button role="menuitem" data-act="moveL" data-ic="⬅️" data-kbd="Alt+←" data-i18n="act.moveL" data-tip-key="tip.moveL"></button>
-      <button role="menuitem" data-act="moveR" data-ic="➡️" data-kbd="Alt+→" data-i18n="act.moveR" data-tip-key="tip.moveR"></button>
-      <button role="menuitem" data-act="skip" data-ic="🚫" data-kbd="Delete" data-i18n="act.skip" data-tip-key="tip.skip"></button>
-      <button role="menuitem" data-act="resetCut" data-ic="🔄" data-i18n="act.resetCut" data-tip-key="tip.resetCut"></button>
+      <button role="menuitem" data-act="moveL" data-ic="left" data-kbd="Alt+←" data-i18n="act.moveL" data-tip-key="tip.moveL"></button>
+      <button role="menuitem" data-act="moveR" data-ic="right" data-kbd="Alt+→" data-i18n="act.moveR" data-tip-key="tip.moveR"></button>
+      <button role="menuitem" data-act="skip" data-ic="ban" data-kbd="Delete" data-i18n="act.skip" data-tip-key="tip.skip"></button>
+      <button role="menuitem" data-act="resetCut" data-ic="repeat" data-i18n="act.resetCut" data-tip-key="tip.resetCut"></button>
       <hr>
-      <button role="menuitem" data-act="allCut" data-ic="✂️" data-i18n="act.allCut" data-tip-key="tip.allCut"></button>
-      <button role="menuitem" data-act="allDissolve" data-ic="🎞️" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
-      <button role="menuitem" data-act="allFade" data-ic="🌑" data-i18n="act.allFade" data-tip-key="tip.allFade"></button>
+      <button role="menuitem" data-act="allCut" data-ic="scissors" data-i18n="act.allCut" data-tip-key="tip.allCut"></button>
+      <button role="menuitem" data-act="allDissolve" data-ic="dissolve" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
+      <button role="menuitem" data-act="allFade" data-ic="fade" data-i18n="act.allFade" data-tip-key="tip.allFade"></button>
       <hr>
-      <button role="menuitem" data-act="resetAll" data-ic="🧹" data-i18n="act.resetAll" data-tip-key="tip.resetAll"></button>
+      <button role="menuitem" data-act="resetAll" data-ic="clear" data-i18n="act.resetAll" data-tip-key="tip.resetAll"></button>
     </div></div>
   <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="v" data-i18n="menu.view" data-tip-key="tip.menu.view"></button>
     <div class="menu" role="menu">
-      <button role="menuitemradio" data-act="aspect" data-v="16:9" aria-checked="false" data-ic="🖥️" data-i18n="act.a169" data-tip-key="tip.a169"></button>
-      <button role="menuitemradio" data-act="aspect" data-v="9:16" aria-checked="false" data-ic="📱" data-i18n="act.a916" data-tip-key="tip.a916"></button>
-      <button role="menuitemradio" data-act="aspect" data-v="1:1" aria-checked="false" data-ic="⬜" data-i18n="act.a11" data-tip-key="tip.a11"></button>
+      <button role="menuitemradio" data-act="aspect" data-v="16:9" aria-checked="false" data-ic="wide" data-i18n="act.a169" data-tip-key="tip.a169"></button>
+      <button role="menuitemradio" data-act="aspect" data-v="9:16" aria-checked="false" data-ic="phone" data-i18n="act.a916" data-tip-key="tip.a916"></button>
+      <button role="menuitemradio" data-act="aspect" data-v="1:1" aria-checked="false" data-ic="square" data-i18n="act.a11" data-tip-key="tip.a11"></button>
       <hr>
-      <button role="menuitemcheckbox" data-act="subs" aria-checked="true" data-ic="💬" data-i18n="act.subs" data-tip-key="tip.subs"></button>
-      <button role="menuitemcheckbox" data-act="fit" aria-checked="false" data-ic="🔲" data-i18n="act.fit" data-tip-key="tip.fit"></button>
-      <button role="menuitemcheckbox" data-act="ids" aria-checked="false" data-ic="#️⃣" data-i18n="act.ids" data-tip-key="tip.ids"></button>
+      <button role="menuitemcheckbox" data-act="subs" aria-checked="true" data-ic="chat" data-i18n="act.subs" data-tip-key="tip.subs"></button>
+      <button role="menuitemcheckbox" data-act="fit" aria-checked="false" data-ic="expand" data-i18n="act.fit" data-tip-key="tip.fit"></button>
+      <button role="menuitemcheckbox" data-act="ids" aria-checked="false" data-ic="hash" data-i18n="act.ids" data-tip-key="tip.ids"></button>
       <hr>
-      <button role="menuitem" data-act="zoomIn" data-ic="🔍" data-kbd="+" data-i18n="act.zoomIn" data-tip-key="tip.zoomIn"></button>
-      <button role="menuitem" data-act="zoomOut" data-ic="🔎" data-kbd="-" data-i18n="act.zoomOut" data-tip-key="tip.zoomOut"></button>
+      <button role="menuitem" data-act="zoomIn" data-ic="zoomin" data-kbd="+" data-i18n="act.zoomIn" data-tip-key="tip.zoomIn"></button>
+      <button role="menuitem" data-act="zoomOut" data-ic="zoomout" data-kbd="-" data-i18n="act.zoomOut" data-tip-key="tip.zoomOut"></button>
       <hr>
-      <button role="menuitem" data-act="help" data-ic="❓" data-kbd="F1" data-i18n="act.help" data-tip-key="tip.help"></button>
+      <button role="menuitem" data-act="help" data-ic="info" data-kbd="F1" data-i18n="act.help" data-tip-key="tip.help"></button>
     </div></div>
   <span class="title" id="w-title"></span>
   <select id="ep-sel" hidden data-tip-key="tip.ep"></select>
-  <button id="b-prefs" class="top-btn" data-act="prefs" data-ic="⚙️" data-i18n="act.prefs" data-tip-key="tip.prefs"></button>
+  <button id="b-prefs" class="top-btn" data-act="prefs" data-ic="gear" data-i18n="act.prefs" data-tip-key="tip.prefs"></button>
 </nav>
 
 <section id="start">
@@ -190,9 +193,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <div id="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
     <div class="transport">
       <button id="b-play" class="primary" data-tip-key="tip.play"></button>
-      <button id="b-home" data-i18n="btn.home" data-tip-key="tip.home"></button>
-      <button id="b-prev" data-i18n="btn.prev" data-tip-key="tip.prev"></button>
-      <button id="b-next" data-i18n="btn.next" data-tip-key="tip.next"></button>
+      <button id="b-home" data-ic="start" data-tip-key="tip.home"></button>
+      <button id="b-prev" data-ic="prev" data-i18n="btn.prev" data-tip-key="tip.prev"></button>
+      <button id="b-next" data-ic="next" data-i18n="btn.next" data-tip-key="tip.next"></button>
       <span id="clock">0:00.0 / 0:00.0</span>
     </div>
     <p class="note" data-i18n="note.auto"></p>
@@ -211,10 +214,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 <dialog id="help"><div id="help-body" data-i18n="help.body"></div>
   <div class="dlg-actions"><button id="help-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
+<dialog id="ask"><p id="ask-msg"></p>
+  <div class="dlg-actions"><button id="ask-save" class="primary" data-i18n="btn.saveGo" data-tip-key="tip.saveGo"></button><button id="ask-discard" data-i18n="btn.discardGo" data-tip-key="tip.discardGo"></button><button id="ask-keep" data-i18n="btn.keep" data-tip-key="tip.keep"></button></div></dialog>
 <div id="busy" hidden><div><p id="busy-msg"></p><progress id="busy-bar" max="1" value="0"></progress>
   <p class="note" data-i18n="busy.note"></p><button id="busy-stop" data-i18n="btn.stopExport" data-tip-key="tip.stopExport"></button></div></div>
 <dialog id="fail" role="alertdialog" aria-labelledby="fail-title" aria-describedby="fail-why">
-  <div class="fail-ic" aria-hidden="true">⚠️</div>
+  <div class="fail-ic" data-ic="warn" aria-hidden="true"></div>
   <h2 id="fail-title"></h2>
   <p id="fail-why"></p>
   <p id="fail-fix"></p>
@@ -243,11 +248,11 @@ const I18N = {
     'act.expMp4': '영상 내보내기 (mp4)', 'act.expWebm': '영상 내보내기 (webm)', 'act.expSrt': '자막 파일 (.srt)', 'act.q720': '화질 720p', 'act.q1080': '화질 1080p',
     'act.help': '사용법',
     'lane.v': '영상', 'lane.s': '자막', 'lane.a': '소리',
-    'btn.play': '▶ 재생', 'btn.pause': '❚❚ 멈춤', 'btn.home': '⏮', 'btn.prev': '◀ 컷', 'btn.next': '컷 ▶', 'btn.close': '닫기', 'btn.stopExport': '그만 내보내기',
+    'btn.play': '재생', 'btn.pause': '멈춤', 'btn.prev': '앞 컷', 'btn.next': '다음 컷', 'btn.close': '닫기', 'btn.stopExport': '그만 내보내기',
     'btn.resetLen': '원래 길이', 'btn.delAudio': '이 소리 빼기',
     'note.auto': '* 표시 컷은 길이를 대사로 어림했어요. 블록 오른쪽 끝을 끌면 길이가 바뀌고, 블록을 끌어 놓으면 순서가 바뀌어요.',
     'prefs.tips': '말풍선 도움말', 'prefs.tipsDesc': '버튼·메뉴에 마우스를 올리면 사용법을 보여 줘요.', 'prefs.lang': '언어',
-    'p.cut': '컷 #{id}', 'p.from.video': '🎬 영상: {path}', 'p.from.image': '🖼 그림: {path}', 'p.from.none': '📝 그림 없음 — 장면 글을 카드로 보여 줘요',
+    'p.cut': '컷 #{id}', 'p.from.video': '영상: {path}', 'p.from.image': '그림: {path}', 'p.from.none': '그림 없음 — 장면 글을 카드로 보여 줘요',
     'p.len': '길이 (초)', 'p.in': '앞 자르기 (초)', 'p.tr': '들어오는 전환', 'p.trDur': '전환 길이 (초)', 'p.mute': '영상 소리 끄기', 'p.skip': '이 컷 빼기',
     'p.natural': '원래 {sec}초', 'p.voices': '자동 음성: {list}',
     'p.audio': '{kind}: {path}', 'p.vol': '볼륨 (%)', 'p.at': '시작 (초)', 'p.autoVoice': '컷 이름으로 자동으로 붙은 음성이에요. 빼려면 파일 이름을 바꿔 주세요.',
@@ -322,7 +327,10 @@ const I18N = {
     'msg.noImg': '그림 없음',
     'msg.audioCopied': '{name}을(를) 작품 폴더 assets에 넣었어요.',
     'msg.audioMem': '{name}을(를) 넣었어요. 다음에도 쓰려면 이 파일을 작품 폴더 assets에 넣어 주세요.',
-    'msg.unsaved': '저장하지 않은 편집이 있어요.',
+    'msg.unsaved': '저장하지 않은 편집이 있어요. 저장하지 않고 넘어가면 지금 편집은 사라져요.',
+    'btn.saveGo': '저장하고 넘어가기', 'tip.saveGo': '저장하고 넘어가기\n지금 편집을 작품 폴더에 저장한 뒤 넘어가요.',
+    'btn.discardGo': '저장 안 하고 넘어가기', 'tip.discardGo': '저장 안 하고 넘어가기\n지금 편집을 버리고 넘어가요. 대본(.ndc)은 그대로예요.',
+    'btn.keep': '그대로 있기', 'tip.keep': '그대로 있기\n넘어가지 않고 지금 화를 계속 편집해요.',
     'fail.fixHead': '이렇게 해 보세요',
     'msg.reopened': '파일을 다시 읽었어요. 이제 모두 열려요.',
     'btn.retry': '다시 하기', 'tip.retry': '다시 하기\n방금 안 된 일을 한 번 더 해요.',
@@ -367,11 +375,11 @@ const I18N = {
     'act.expMp4': 'Export video (mp4)', 'act.expWebm': 'Export video (webm)', 'act.expSrt': 'Subtitle file (.srt)', 'act.q720': 'Quality 720p', 'act.q1080': 'Quality 1080p',
     'act.help': 'How to use',
     'lane.v': 'Video', 'lane.s': 'Subtitles', 'lane.a': 'Sound',
-    'btn.play': '▶ Play', 'btn.pause': '❚❚ Pause', 'btn.home': '⏮', 'btn.prev': '◀ Cut', 'btn.next': 'Cut ▶', 'btn.close': 'Close', 'btn.stopExport': 'Stop exporting',
+    'btn.play': 'Play', 'btn.pause': 'Pause', 'btn.prev': 'Prev cut', 'btn.next': 'Next cut', 'btn.close': 'Close', 'btn.stopExport': 'Stop exporting',
     'btn.resetLen': 'Original length', 'btn.delAudio': 'Remove this sound',
     'note.auto': '* Cuts marked * have a length estimated from the dialogue. Drag the right end of a block to change its length; drag a block to change the order.',
     'prefs.tips': 'Help bubbles', 'prefs.tipsDesc': 'Show how to use a button or menu when you hover over it.', 'prefs.lang': 'Language',
-    'p.cut': 'Cut #{id}', 'p.from.video': '🎬 Video: {path}', 'p.from.image': '🖼 Picture: {path}', 'p.from.none': '📝 No picture: the scene text is shown as a card',
+    'p.cut': 'Cut #{id}', 'p.from.video': 'Video: {path}', 'p.from.image': 'Picture: {path}', 'p.from.none': 'No picture: the scene text is shown as a card',
     'p.len': 'Length (s)', 'p.in': 'Trim start (s)', 'p.tr': 'Transition in', 'p.trDur': 'Transition length (s)', 'p.mute': 'Mute video sound', 'p.skip': 'Leave out this cut',
     'p.natural': 'Originally {sec}s', 'p.voices': 'Auto voice: {list}',
     'p.audio': '{kind}: {path}', 'p.vol': 'Volume (%)', 'p.at': 'Start (s)', 'p.autoVoice': 'This voice was attached automatically by its file name. Rename the file to remove it.',
@@ -446,7 +454,10 @@ const I18N = {
     'msg.noImg': 'No picture',
     'msg.audioCopied': 'Put {name} into the work folder\'s assets.',
     'msg.audioMem': 'Added {name}. To use it next time, put the file into the work folder\'s assets.',
-    'msg.unsaved': 'There are unsaved edits.',
+    'msg.unsaved': 'There are unsaved edits. If you move on without saving, this edit is lost.',
+    'btn.saveGo': 'Save and move on', 'tip.saveGo': 'Save and move on\nSaves this edit to the work folder, then moves on.',
+    'btn.discardGo': 'Move on without saving', 'tip.discardGo': 'Move on without saving\nDrops this edit and moves on. The script (.ndc) stays as it is.',
+    'btn.keep': 'Stay here', 'tip.keep': 'Stay here\nDo not move on; keep editing this episode.',
     'fail.fixHead': 'Try this',
     'msg.reopened': 'Read the files again. All of them open now.',
     'btn.retry': 'Try again', 'tip.retry': 'Try again\nDo what just failed once more.',
@@ -486,6 +497,26 @@ let prefs = { tips: true, lang: 'ko', zoom: 40, quality: 1280, ids: false };
 try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch (e) { }
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadovideo-prefs') || '{}') }; } catch (e) { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
+/* 선 아이콘: 단색 SVG를 mask로 그려 글자색을 따른다 (이모지 금지, 나도보드와 같은 방식) */
+const ICON_PATHS = {
+  play: 'M7 5l12 7-12 7z', pause: 'M8 5v14M16 5v14', start: 'M6 5v14M18 5L8 12l10 7z', prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6',
+  save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  film: 'M4 6h16v13H4zM4 10h16M8 6l2 4M13 6l2 4', image: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5h.01', note: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  music: 'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0', speaker: 'M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11',
+  dissolve: 'M4 8h11v11H4zM9 4h11v11', fade: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18', scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.5 15.5M14.5 14.5L20 20M8.5 8.5L12 12',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', chat: 'M4 5h16v11H9l-5 4z',
+  frame: 'M4 4h16v16H4z', wide: 'M3 7h18v10H3z', phone: 'M7 3h10v18H7zM11 18h2', square: 'M5 5h14v14H5z', expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+  left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
+  repeat: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', clear: 'M4 20l8-8M14 4l6 6-6 6-6-6z',
+  zoomin: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6M11 8v6', zoomout: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01', rec: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.3 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z',
+};
+const icoCache = {};
+const icoUrl = k => icoCache[k] || (icoCache[k] = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='${ICON_PATHS[k]}'/></svg>`)}")`);
+function applyIcons(root) { for (const x of root.matches && root.matches('[data-ic]') ? [root] : root.querySelectorAll('[data-ic]')) if (ICON_PATHS[x.dataset.ic]) x.style.setProperty('--ico', icoUrl(x.dataset.ic)); }
+function icon(name) { const sp = document.createElement('span'); sp.className = 'ico'; sp.setAttribute('aria-hidden', 'true'); if (ICON_PATHS[name]) sp.style.setProperty('--ico', icoUrl(name)); return sp; }
 function savePrefs() { try { localStorage.setItem('nadovideo-prefs', JSON.stringify(prefs)); } catch (e) { } }
 function t(key, vars) {
   let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
@@ -521,7 +552,7 @@ function applyI18n() {
 function titleUi() {
   const tt = $('#w-title'); tt.replaceChildren();
   if (work) tt.append(el('b', null, work.title || ''), ' · ', t('ep.label', { n: ep ? epNo() : '' }), dirty ? ' •' : '');
-  document.title = (work ? `${dirty ? '• ' : ''}${work.title} · ` : '') + t('app.name');
+  document.title = (work ? `${dirty ? '• ' : ''}${work.title} · ` : '') + t('app.name'); dirtyToHost();
 }
 
 /* ================= 작품 열기 ================= */
@@ -544,6 +575,8 @@ async function openFiles(map, dir) {
   if (mp && M) try { const m = M.parse(await readText(map.get(mp))); M.resolveFiles(m, [...map.keys()].filter(p => !p.includes('/'))); masterEps = M.episodes(m); } catch (e) { }
   const list = E.episodeList([...map.keys()], masterEps), eps = list.map(e => e.path);
   if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
+  if (dirty && ep && !(await askDiscard())) return false; // 다른 작품을 열기 전에 지금 편집을 물어봄
+  dirty = false;
   epNos = new Map(list.map(e => [e.path, e.no]));
   let title = '', medium = 'webtoon';
   const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
@@ -609,7 +642,19 @@ async function loadEp(path) {
   if (showBadFiles()) return;
   toast(t('msg.loaded', { n: epNo(), c: ep.tl.shown.length, sec: ep.tl.total.toFixed(1), edit: ef ? t('msg.loadedEdit') : '' }));
 }
-function askDiscard() { return Promise.resolve(window.confirm ? confirm(t('msg.unsaved')) : true); }
+// 저장 안 한 편집이 있을 때: 화면 안 창으로 묻는다 (confirm은 아티팩트·iframe에서 막힐 수 있음). true = 넘어가도 됨
+function askDiscard() {
+  if (window.__autoAsk !== undefined) return Promise.resolve(window.__autoAsk); // 자동 시험용
+  return new Promise(res => {
+    const d = $('#ask'); $('#ask-msg').textContent = t('msg.unsaved');
+    const done = v => { d.onclose = null; d.close(); res(v); };
+    $('#ask-save').onclick = async () => { d.onclose = null; d.close(); await saveEdit(); res(!dirty); };
+    $('#ask-discard').onclick = () => done(true);
+    $('#ask-keep').onclick = () => done(false);
+    d.onclose = () => res(false);
+    hideTip(); d.showModal(); $('#ask-save').focus();
+  });
+}
 const badFiles = new Set(); // 불러오다 실패한 파일 (한 번에 모아 큰 창으로)
 function showBadFiles() {
   if (!badFiles.size) return false;
@@ -710,8 +755,7 @@ function renderTree() {
     box.append(el('h3', null, sc.title));
     for (const cut of sc.cuts) {
       const c = byId.get(cut.id); if (!c) continue;
-      const icon = c.clip.kind === 'video' ? '🎬' : c.clip.kind === 'image' ? '🖼' : '📝';
-      const b = el('button', { className: (c.skip ? 'skip ' : '') + (sel && sel.type === 'clip' && sel.id === c.id ? 'on' : ''), dataset: { id: c.id } }, `${icon} #${c.id} ${(c.text.split('\n')[0] || '').slice(0, 30)}`);
+      const b = el('button', { className: (c.skip ? 'skip ' : '') + (sel && sel.type === 'clip' && sel.id === c.id ? 'on' : ''), dataset: { id: c.id } }, icon(c.clip.kind === 'video' ? 'film' : c.clip.kind === 'image' ? 'image' : 'note'), `#${c.id} ${(c.text.split('\n')[0] || '').slice(0, 30)}`);
       b.dataset.tip = t('tip.tree', { id: c.id, kind: cutKind(c), text: c.text.split('\n')[0] || '' });
       b.onclick = () => { selectClip(c.id, true); };
       box.append(b);
@@ -751,7 +795,7 @@ function renderTimeline() {
   ep.tl.audio.forEach((a, i) => {
     const buf = buffers.get(a.path), d = buf ? buf.duration : 3, name = a.path.split('/').pop();
     const on = sel && sel.type === 'audio' && sel.path === a.path && sel.start === a.start;
-    const b = el('div', { className: 'blk aud' + (on ? ' on' : ''), tabIndex: 0, role: 'button', style: `left:${a.start * pps}px;width:${Math.max(20, Math.min(d, Math.max(0, ep.tl.total - a.start) || d) * pps)}px;opacity:${a.auto ? .75 : 1}` }, (a.kind === 'music' ? '♪ ' : '🔈 ') + name);
+    const b = el('div', { className: 'blk aud' + (on ? ' on' : ''), tabIndex: 0, role: 'button', style: `left:${a.start * pps}px;width:${Math.max(20, Math.min(d, Math.max(0, ep.tl.total - a.start) || d) * pps)}px;opacity:${a.auto ? .75 : 1}` }, icon(a.kind === 'music' ? 'music' : 'speaker'), name);
     b.dataset.tip = t('tip.aud', { kind: t('kind.' + a.kind), name });
     b.onclick = () => { sel = { type: 'audio', path: a.path, start: a.start, auto: !!a.auto, i: a.auto ? -1 : i }; render(); };
     ta.append(b);
@@ -970,7 +1014,7 @@ function hookVideoAudio(v) { // 영상 속 소리도 녹화에 섞이게
 }
 function fmt(x, short) { const m = Math.floor(x / 60), s = x % 60; return short ? m + ':' + String(Math.floor(s)).padStart(2, '0') : m + ':' + s.toFixed(1).padStart(4, '0'); }
 function playUi() {
-  $('#b-play').textContent = t(playing ? 'btn.pause' : 'btn.play');
+  const pb = $('#b-play'); pb.textContent = t(playing ? 'btn.pause' : 'btn.play'); pb.dataset.ic = playing ? 'pause' : 'play'; applyIcons(pb);
   if (ep) $('#clock').textContent = fmt(now) + ' / ' + fmt(ep.tl.total);
   headUi();
 }
@@ -1107,8 +1151,27 @@ document.addEventListener('keydown', e => {
   else if (e.key === '+' || e.key === '=') zoom(1.4);
   else if (e.key === '-') zoom(1 / 1.4);
 });
+applyIcons(document);
+/* 나도보드 가운데 탭 [영상 편집](iframe)과 주고받는 메시지 — 약속은 video/PLAN.md "나도보드 탭 연결"
+   받기 { type:'nado-video-open', dir?: 폴더 핸들, files?: [[경로, Blob]…] 또는 Map, episode?: '작품_1화.ndc' }
+   보내기 { type:'nado-video-ready' } (열릴 준비), { type:'nado-video-opened', ok, episode }, { type:'nado-video-dirty', dirty } */
+const host = window.parent !== window ? window.parent : null;
+function tellHost(msg) { if (host) try { host.postMessage(msg, '*'); } catch (e) { } }
+let lastDirty = false;
+function dirtyToHost() { if (dirty !== lastDirty) { lastDirty = dirty; tellHost({ type: 'nado-video-dirty', dirty }); } }
+async function openFromHost(d) {
+  let ok = false;
+  try {
+    if (d.dir && d.dir.entries) ok = await openFiles(await readDir(d.dir, '', new Map()), d.dir);
+    else if (d.files) ok = await openFiles(new Map(d.files), null);
+    if (ok && d.episode && work.eps.includes(d.episode) && ep.path !== d.episode) await loadEp(d.episode);
+  } catch (e) { failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); ok = false; }
+  tellHost({ type: 'nado-video-opened', ok: !!ok, episode: ok && ep ? ep.path : null });
+}
+addEventListener('message', e => { const d = e.data; if (!d || d.type !== 'nado-video-open' || (host && e.source !== host)) return; openFromHost(d); });
+tellHost({ type: 'nado-video-ready' });
 // 데스크톱판·시험에서 작품을 바로 여는 창구
-window.nadoVideo = { openFiles, loadEp, get state() { return { work, ep, now, playing, sel, dirty }; }, seek, play, stop, ACT };
+window.nadoVideo = { openFiles, openFromHost, loadEp, get state() { return { work, ep, now, playing, sel, dirty }; }, seek, play, stop, ACT };
 applyI18n();
 </script>
 </body>

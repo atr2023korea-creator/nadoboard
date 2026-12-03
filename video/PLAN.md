@@ -88,6 +88,11 @@
   - 음악: assets/bgm.mp3, 볼륨 40%
   ```
 - 크롬(쓰기 가능 폴더)에서는 기록·음악 파일을 작품 폴더에 바로 쓰고, 안 되면 내려받는다.
+- **나도보드 탭 연결** (가운데 탭 [영상 편집] = iframe으로 `video/editor.html`):
+  - 나도보드 → 영상편집기: `{ type: 'nado-video-open', dir: 작품 폴더 핸들 | files: [[경로, Blob]…], episode: '작품_1화.ndc' }`
+  - 영상편집기 → 나도보드: `{ type: 'nado-video-ready' }`(받을 준비 됨), `{ type: 'nado-video-opened', ok, episode }`, `{ type: 'nado-video-dirty', dirty }`
+  - 저장 안 한 편집이 있으면 다른 작품·화를 열기 전에 화면 안 창으로 묻는다.
+- 점검·도구 후보: 공유 노트 `영상편집기-점검-도구후보.md` (2026-12-03)
 - 다음: 데스크톱판에서 ffmpeg로 빠른 내보내기(실시간 녹화 대신), 나도보드에서 영상편집기 여는 메뉴.
 - 블렌더(무료): VSE로 컷 잇기·자막·소리, 그리스 펜슬(나도그림 .ndx)과 같은 프로그램이라 콘티 → 애니까지 한곳에서.
 - DaVinci Resolve, Premiere, CapCut: `.srt` + 컷 영상 파일 묶음으로 넘김. 나중에 EDL/FCPXML 내보내기 검토.

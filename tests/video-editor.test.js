@@ -122,7 +122,8 @@ const S = () => w.eval('nadoVideo.state');
   ok(used.every(k => k in I18N.ko), '화면에서 쓰는 문구가 사전에 모두 있음 ' + used.filter(k => !(k in I18N.ko)).join(','));
   const mbs = $$('#menubar>.m>button');
   ok(mbs.length === 4 && ['홈', '파일', '편집', '보기'].every((n, i) => mbs[i].textContent === n), '나도보드와 같은 글자 메뉴: 홈·파일·편집·보기');
-  ok($$('.menu button').every(b => b.dataset.ic) && $('#b-prefs').dataset.ic === '⚙️' && !$('#b-prefs').closest('.menu'), '메뉴 항목마다 아이콘, 설정은 오른쪽 위 ⚙️');
+  ok($$('.menu button').every(b => b.dataset.ic) && $('#b-prefs').dataset.ic === 'gear' && !$('#b-prefs').closest('.menu'), '메뉴 항목마다 아이콘, 설정은 오른쪽 위 톱니');
+  ok(!/\p{Extended_Pictographic}|️|[▶⏮❚◀]/u.test(html) && $$('[data-ic]').every(b => w.eval('ICON_PATHS')[b.dataset.ic] && /url\(/.test(b.style.getPropertyValue('--ico'))), '이모지 없음: 모든 아이콘은 단색 선 아이콘(SVG)');
   ok(!/\stitle="/.test(html) && !/setAttribute\('title'/.test(html), '브라우저 기본 title 툴팁 안 씀');
 
   // 오류·안 됨 알림은 가운데 큰 창 (무엇이·왜·어떻게 + 버튼)
@@ -244,6 +245,26 @@ const S = () => w.eval('nadoVideo.state');
   $('#ep-sel').value = $('#ep-sel').options[0].value; $('#ep-sel').dispatchEvent(new w.Event('change'));
   await wait(60);
   ok(S().ep.tl.order[0] === '2-2' && S().ep.ed.meta.aspect === '1:1' && /저장한 편집/.test($('#toast').textContent), '저장한 편집을 다시 불러옴');
+
+  // 저장 안 한 편집이 있을 때 화 바꾸기: confirm 대신 화면 안 창
+  const ep1Path = $('#ep-sel').options[0].value, ep2Path = $('#ep-sel').options[1].value;
+  $('[data-act=allCut]').click();
+  ok(S().dirty, '편집하면 저장 안 함 상태');
+  $('#ep-sel').value = ep2Path; $('#ep-sel').dispatchEvent(new w.Event('change'));
+  await wait(20);
+  ok($('#ask').open && /저장하지 않은 편집/.test($('#ask-msg').textContent) && ['#ask-save', '#ask-discard', '#ask-keep'].every(s => $(s).textContent && $(s).dataset.tip.split('\n').length > 1), '저장 안 한 편집: 화면 안 창 (저장하고·저장 안 하고·그대로), 말풍선');
+  $('#ask-keep').click(); await wait(20);
+  ok(!$('#ask').open && S().ep.path === ep1Path && $('#ep-sel').value === ep1Path && S().dirty, '그대로 있기: 화도 편집도 그대로');
+
+  // 나도보드 가운데 탭 [영상 편집](iframe)에서 작품을 넘겨받기
+  const hostFiles = files.map(f => [f.webkitRelativePath.split('/').slice(1).join('/'), f]);
+  w.__autoAsk = true;
+  await w.eval('nadoVideo').openFromHost({ type: 'nado-video-open', files: hostFiles, episode: ep2Path });
+  ok(S().ep.path === ep2Path && !S().dirty && !$('#app').hidden, '탭에서 넘겨받은 작품의 고른 화를 열기 (저장 안 한 편집은 먼저 물어봄)');
+  w.dispatchEvent(new w.MessageEvent('message', { data: { type: 'nado-video-open', files: hostFiles, episode: ep1Path } }));
+  await wait(80);
+  ok(S().ep.path === ep1Path, "postMessage {type:'nado-video-open'} 로도 열기");
+  delete w.__autoAsk;
 
   // 설정: 영어, 말풍선 끄기
   $('#b-prefs').click();

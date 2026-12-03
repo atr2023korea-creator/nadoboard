@@ -481,16 +481,27 @@
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
   // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
   function stackXml(w, h, layers) {
-    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}${l.lock ? ' nado:lock="1"' : ''}${l.alphaLock ? ' nado:alpha-lock="1"' : ''}${l.maskPath ? ` nado:mask="${esc(l.maskPath)}"` : ''}/>`);
+    const one = l => `<layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}${l.lock ? ' nado:lock="1"' : ''}${l.alphaLock ? ' nado:alpha-lock="1"' : ''}${l.maskPath ? ` nado:mask="${esc(l.maskPath)}"` : ''}/>`;
+    const ls = []; // 폴더(l.folder가 같은 객체로 이어진 레이어들)는 안쪽 <stack>으로 묶는다 (한 단계)
+    for (let i = 0; i < layers.length;) {
+      const f = layers[i].folder;
+      if (!f) { ls.push('    ' + one(layers[i++])); continue; }
+      ls.push(`    <stack name="${esc(f.name || '')}" x="0" y="0" opacity="${num(f.opacity ?? 1, 3)}" visibility="${f.visible === false ? 'hidden' : 'visible'}"${f.collapsed ? ' nado:collapsed="1"' : ''}>`);
+      while (i < layers.length && layers[i].folder === f) ls.push('      ' + one(layers[i++]));
+      ls.push('    </stack>');
+    }
     return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
   }
   function parseStackXml(xml) {
     const attrs = tag => { const o = {}; tag.replace(/([\w:-]+)="([^"]*)"/g, (_, k, v) => { o[k] = unesc(v); }); return o; };
     const img = /<image\b([^>]*)>/.exec(xml), ia = img ? attrs(img[1]) : {};
     const layers = [];
-    xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
+    let depth = 0, folder = null; // 안쪽 <stack> = 폴더 (더 깊은 폴더는 바깥 폴더에 함께 넣음)
+    xml.replace(/<stack\b([^>]*)>|<\/stack>|<layer\b([^>]*?)\/?>/g, (m, sa, a) => {
+      if (m.startsWith('</')) { depth--; if (depth <= 1) folder = null; return ''; }
+      if (m.startsWith('<stack')) { depth++; if (depth === 2) { const o = attrs(sa); folder = { name: o.name || '', visible: o.visibility !== 'hidden', opacity: o.opacity !== undefined ? +o.opacity : 1, collapsed: o['nado:collapsed'] === '1' }; } return ''; }
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1', maskPath: o['nado:mask'] || '' });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1', maskPath: o['nado:mask'] || '', folder });
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -528,7 +539,7 @@
     for (const l of stack.layers) {
       known.add(l.src); if (l.strokesPath) known.add(l.strokesPath); if (l.maskPath) known.add(l.maskPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
-      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, png: f ? await f.async(type) : null };
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, folder: l.folder || null, png: f ? await f.async(type) : null };
       const mf = l.maskPath && zip.file(l.maskPath); if (mf) layer.maskPng = await mf.async(type);
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);

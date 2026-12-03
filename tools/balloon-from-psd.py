@@ -93,18 +93,43 @@ def convert(lay):
     mb = m.tobytes()
     area = sum(1 for v in mb if v)
     mask = bytearray(1 if v else 0 for v in mb)
-    def opened_diff(src, size):
+    # 옆 말풍선이 상자에 조금 걸쳐 들어온 조각은 먼저 지운다 (가장 큰 덩어리만)
+    big = max(components(mask, W, H), key=len)
+    mask = bytearray(W * H)
+    for p in big: mask[p] = 1
+    area = len(big)
+    def opened(src, size):
         img = Image.frombytes('L', (W, H), bytes(255 if v else 0 for v in src))
-        ob = img.filter(ImageFilter.MinFilter(size)).filter(ImageFilter.MaxFilter(size)).tobytes()
+        return img.filter(ImageFilter.MinFilter(size)).filter(ImageFilter.MaxFilter(size))
+    def opened_diff(src, size):
+        ob = opened(src, size).tobytes()
         return bytearray(1 if src[i] and not ob[i] else 0 for i in range(W * H))
+    def depths(ob, comps, most):
+        # 돌기마다 몸통(열린 모양)에서 가장 멀리 나간 거리 (한 칸씩 불려 가며 잼)
+        dist = bytearray(W * H); cur = ob; obb = ob.tobytes()
+        for i in range(W * H): dist[i] = 0 if obb[i] else 255
+        for step in range(1, most + 1):
+            cur = cur.filter(ImageFilter.MaxFilter(3)); cb = cur.tobytes()
+            for c in comps:
+                for p in c:
+                    if dist[p] == 255 and cb[p]: dist[p] = step
+        return [max(dist[p] for p in c) for c in comps]
     # 가는 돌기 찾기: 네모 열기(깎았다가 다시 불림)로 사라지는 부분. 가는 꼬리부터, 없으면 더 굵은 꼬리(손그림)까지
-    # 가장 큰 돌기가 충분히 크고 둘째보다 확실히 크면 꼬리로 보고 뗀다 (가시 많은 말풍선의 가시는 남김)
+    # 손그림 다각형은 모서리도 조금씩 깎이므로 크기 대신 "몸통에서 얼마나 멀리 나갔나"(깊이)로 꼬리를 고른다:
+    # 가장 깊은 돌기가 충분히 깊고 둘째보다 확실히 깊으면 꼬리 (가시 많은 말풍선은 가시 깊이가 비슷해서 남김)
     tail, size = None, 7
-    for frac in (.085, .13, .18):
+    for frac in (.085, .13, .18, .24):
         size = max(7, int(min(w, h) * frac) | 1)
-        comps = sorted(components(opened_diff(mask, size), W, H), key=len, reverse=True)
-        if comps and len(comps[0]) > area * .004 and (len(comps) < 2 or len(comps[0]) > len(comps[1]) * 2.5):
-            tail = comps[0]; break
+        comps = [c for c in components(opened_diff(mask, size), W, H) if len(c) > area * .002]
+        if not comps: continue
+        dp = depths(opened(mask, size), comps, max(w, h) // 2)
+        order = sorted(range(len(comps)), key=lambda i: dp[i], reverse=True)
+        d1 = dp[order[0]]; d2 = dp[order[1]] if len(order) > 1 else 0
+        by_size = sorted(comps, key=len, reverse=True)
+        if d1 >= max(6, min(w, h) * .06) and d1 >= d2 * 1.5:
+            tail = comps[order[0]]; break
+        if len(by_size[0]) > area * .004 and (len(by_size) < 2 or len(by_size[0]) > len(by_size[1]) * 2.5):
+            tail = by_size[0]; break
     if tail:
         for p in tail: mask[p] = 0
         # 꼬리 뿌리에 남은 혹: 꼬리 둘레에서만 한 번 더 크게 깎는다

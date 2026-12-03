@@ -269,6 +269,57 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   $$('#works .card button')[0].click();
   ok(await until(() => $$('#assets .cell').length === 1 && $('#assets-sum').textContent.includes('그림 1개')), '그림 폴더: assets 그림 목록');
   ok(allBtnTip(), '그림 폴더 버튼 말풍선');
+  // 영상: 창 안에서 바로 재생 (2026-12-03 대표님 "응, 만들어")
+  { const mf0 = await pc.c.manifest(id); await putAll(pc.c, id, mf0.rev, { 'assets/영상1.mp4': new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]) }); }
+  $('#b-back').click(); await until(() => $$('#works .card').length === 1);
+  $$('#works .card button')[0].click();
+  ok(await until(() => $$('#assets .cell').length === 2), '그림 폴더에 영상도 보임');
+  $$('#assets .cell').find(c => c.textContent.includes('영상1.mp4')).click();
+  ok(await until(() => { const v = $('#dlg video.big'); return v && v.hasAttribute('controls') && v.hasAttribute('playsinline') && /^blob:/.test(v.getAttribute('src')); }), '영상을 누르면 창 안에서 바로 재생 (재생 단추·화면 안 재생)');
+  $$('#dlg button').find(b => b.dataset.tipKey === 'tip.close').click(); await wait();
+  // 소설 이어 읽기 (2026-12-03 대표님: 동기화한 소설만, 모든 화를 한 번에 이어 보기)
+  let scrolled = null; w.Element.prototype.scrollIntoView = function () { scrolled = this; };
+  const rev0 = (await ph.c.manifest(id)).rev, q0 = w.eval('S.queue.length');
+  $('#b-back').click(); await until(() => $$('#works .card').length === 1);
+  const readBtn = () => $$('#works .card button').find(b => b.dataset.tipKey === 'tip.read');
+  ok(await until(() => readBtn() && !readBtn().hidden), '소설 판이 클라우드에 있는 작품에 [이어 읽기] 버튼');
+  readBtn().click();
+  ok(await until(() => $$('#read p[data-k]').length === 2), '이어 읽기: 화 순서대로 소설 판 글을 문단으로');
+  const eps0 = NM.episodes(NM.resolveFiles(NM.parse(MASTER), ['나도웹툰_1화.ndc', '나도웹툰_2화.ndc']));
+  ok($$('#read section.ep').length === eps0.length && $$('#read section.ep h2')[0].textContent.startsWith(`${eps0[0].order}화`), '마스터의 모든 화가 차례대로 (화 제목)');
+  ok($('#read').textContent.includes('불 꺼진 방에 모니터 불빛만 남아 있었다.') && $$('#read .scene hr').length === 1 && $$('#read .scene .muted').map(x => x.textContent).join() === '원룸,회사', '장면 이름은 작게, 둘째 장면부터 구분선');
+  ok($('#read').textContent.includes(`${eps0[1].order}화 소설은 아직 클라우드에 없어요`), '소설 판이 아직 없는 화는 [동기화] 안내만');
+  ok(!$('#v-read').hidden && allBtnTip(), '읽기 화면 버튼마다 말풍선');
+  const fs0 = $('#read').style.fontSize; $('#b-rbig').click(); $('#b-rgap').click();
+  ok($('#read').style.fontSize !== fs0 && w.eval('prefs.readSize') === 3 && w.eval('prefs.readGap') === 2, '글자 크게·줄 간격 (이 폰에 기억)');
+  $('#b-rsmall').click(); $('#b-rgap').click(); $('#b-rgap').click();
+  ok((await ph.c.manifest(id)).rev === rev0 && w.eval('S.queue.length') === q0 && $('#b-sync').dataset.state === 'ok', '읽기만 함 — 아무것도 올리지 않음 (자동 동기화 없음)');
+  // 예전 소설 작품(작품설정 medium: novel) — 나도리: 24살 신입 드라마 작가
+  const nid = (await pc.c.createWork('나도리의 첫 대본')).id;
+  const NMASTER = '---\nformat: ndc-master\nversion: 0.3\ntitle: 나도리의 첫 대본\nlang: ko\n---\n\n## 1부 · 신입\n\n### 1화 · 첫 출근\n- 요약: 24살 신입 드라마 작가 나도리가 첫 회의에 들어간다\n\n### 2화 · 코스프레\n- 요약: 세일러복은 코스프레였다\n\n### 3화 · 첫 방송\n- 요약: 첫 방송 날\n';
+  const NEP = n => `---\nformat: ndc\nepisode: ${n}\nlang: ko\n---\n\n<!-- 나도콘티 소설: 한 줄 = 한 문단. 구조는 _마스터.ndc -->\n\n`;
+  await putAll(pc.c, nid, 0, { '_마스터.ndc': NMASTER, '작품설정.md': '---\nformat: ndc-setting\nmedium: novel\nlang: ko\n---\n',
+    '나도리의첫대본_1화.ndc': NEP(1) + '나도리는 스물네 살, 오늘이 첫 출근이다.\n"나도… 할 수 있을까?"\n\\# 이건 샵으로 시작하는 문단\n![](assets/a.png)\n### 메모\n작가만 보는 메모\n\n## 장면 2 · 회의실 · 오전\n선배 작가가 대본을 넘겼다.\n',
+    '나도리의첫대본_2화.ndc': NEP(2) + '세일러복은 코스프레였다.\n' });
+  $('#b-back').click();
+  ok(await until(() => $$('#works .card').length === 2 && $$('#works .card').filter(c => [...c.querySelectorAll('button')].some(b => b.dataset.tipKey === 'tip.read' && !b.hidden)).length === 2), '예전 소설 작품(작품설정 medium: novel)도 [이어 읽기]');
+  w.eval(`prefs.readPos = { [${JSON.stringify(nid)}]: '1:0' }`);
+  $$('#works .card').find(c => c.textContent.includes('나도리의 첫 대본')).querySelector('[data-tip-key="tip.read"]').click();
+  ok(await until(() => $$('#read p[data-k]').length === 5), '소설 작품: 화 파일 글을 차례로');
+  const ntext = $('#read').textContent;
+  ok(ntext.includes('# 이건 샵으로 시작하는 문단') && !ntext.includes('\\#') && !ntext.includes('작가만 보는 메모') && !ntext.includes('나도콘티 소설') && !ntext.includes('assets/a.png') && !ntext.includes('format:'), '머리말·주석·### 메모·그림 줄은 빼고, \\ 붙은 문단은 \\ 떼고');
+  ok(ntext.includes('3화 소설은 아직 클라우드에 없어요') && $$('#read section.ep').length === 3, '클라우드에 없는 화는 안내');
+  ok(scrolled && scrolled.dataset.k === '1:0' && $('#toast').textContent === '지난번에 읽던 곳이에요', '지난번에 읽던 곳(2화 첫 문단)으로');
+  $('#b-rtop').click();
+  ok(w.eval(`prefs.readPos[${JSON.stringify(nid)}]`) === '', '[처음부터]는 읽던 곳을 지움');
+  // 덩어리 나누기·화 고르기 (순수 함수)
+  ok(JSON.stringify(w.eval(`novelParas('---\\nmedium: novel\\n---\\n## 장면 1\\n가\\n### 메모\\n나\\n## 장면 2 · 밤\\n다')`)) === '[{"scene":"","first":true},{"p":"가"},{"scene":"밤","first":false},{"p":"다"}]', 'novelParas: 장면·문단·메모 나누기');
+  ok(JSON.stringify(w.eval(`novelPlan([{ file: 'a_1화.ndc' }, { file: 'a_2화.ndc' }, {}], { 'a_1화.ndc': {}, 'a_1화_소설.ndc': {}, 'a_2화.ndc': {} }, false).map(x => x.file)`)) === '["a_1화_소설.ndc","",""]', 'novelPlan: 웹툰 작품은 소설 판만');
+  // 19세 작품은 먼저 묻기
+  $('#b-back').click(); await until(() => $$('#works .card').length === 2);
+  w.eval(`openRead({ id: ${JSON.stringify(nid)}, name: 'x', rating: '19' })`); await wait();
+  ok(!$('#dlg-back').hidden && $('#dlg').textContent.includes('19세 작품이에요') && w.eval('S.view') === 'works', '19세 작품은 읽기 전에 묻기 (성인 설정이 꺼져 있을 때)');
+  $$('#dlg button').find(b => b.dataset.tipKey === 'tip.cancel').click(); await wait();
   // 로그인 만료 → 가운데 창
   w.eval("prefs.token = 'bad'; makeClient()");
   $('#b-reload') && w.eval('showWorks()'); await wait(150);

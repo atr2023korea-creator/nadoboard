@@ -28,7 +28,7 @@ function createPortOne({ apiSecret, storeId, channelKey, billingChannelKey = '',
       : { provider: 'portone', storeId, channelKey, paymentId: order.id, totalAmount: order.amount, currency: 'CURRENCY_KRW', payMethod: 'CARD', customerId },
     async getPayment(id) {
       const p = await call('GET', '/payments/' + enc(id) + (storeId ? '?storeId=' + enc(storeId) : ''));
-      return { id: p.id, status: STATUS[p.status] || 'ready', amount: p.amount?.total ?? 0, currency: p.currency === 'KRW' ? 'KRW' : String(p.currency || ''), method: p.method?.type || '', receiptUrl: p.receiptUrl || '' };
+      return { id: p.id, status: STATUS[p.status] || 'ready', amount: p.amount?.total ?? 0, currency: p.currency === 'KRW' ? 'KRW' : String(p.currency || ''), method: p.method?.type || '', receiptUrl: p.receiptUrl || '', channelType: p.channel?.type || '' }; // channelType: LIVE | TEST (실결제 서버가 시험 채널 결제를 받지 않게)
     },
     async chargeBilling({ paymentId, billingKey, amount, orderName, customerId }) {
       await call('POST', '/payments/' + enc(paymentId) + '/billing-key', { storeId, billingKey, orderName, customer: { id: customerId }, amount: { total: amount }, currency: 'KRW' });

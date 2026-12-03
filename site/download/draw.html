@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>나도보드 그리기</title>
+<!--
+  나도보드 그리기 화면. 나도보드(nadoboard.html)가 틀(iframe) 안에 연다.
+  그림판은 Klecks (https://github.com/bitbof/klecks, MIT) 끼워 넣기판: vendor/klecks/
+  주고받는 말 (postMessage):
+    그리기 → 나도보드: { type: 'nado-draw-ready' }            준비됨
+    나도보드 → 그리기: { type: 'nado-draw-open', image: Blob|null, width, height, layer }
+    그리기 → 나도보드: { type: 'nado-draw-done', png: Blob }   Klecks의 [제출]을 누름
+-->
+<script>
+  // Klecks 화면 언어를 나도보드 설정에 맞춘다 (?lang=ko|en)
+  try { localStorage.setItem('klecks-language', new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko'); } catch (e) { }
+</script>
+<script src="vendor/klecks/embed.js"></script>
+</head>
+<body>
+<script>
+'use strict';
+(function () {
+  const parentWin = window.parent;
+  if (!parentWin || parentWin === window || typeof Klecks === 'undefined') return;
+  let klecks = null;
+  function blankCanvas(w, h, fill) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    if (fill) { const x = c.getContext('2d'); x.fillStyle = fill; x.fillRect(0, 0, w, h); }
+    return c;
+  }
+  async function open(msg) {
+    klecks = new Klecks({
+      disableAutoFit: false,
+      onSubmit: async (onSuccess, onError) => {
+        try { parentWin.postMessage({ type: 'nado-draw-done', png: await klecks.getPNG() }, '*'); onSuccess(); }
+        catch (e) { onError(); }
+      },
+    });
+    let w = msg.width || 800, h = msg.height || 1000, layers;
+    if (msg.image) {
+      // 이미 있는 콘티 위에 이어 그린다: 아래는 원래 그림, 위는 새 레이어
+      const bmp = await createImageBitmap(msg.image);
+      w = bmp.width; h = bmp.height;
+      const c = blankCanvas(w, h, '#fff'); c.getContext('2d').drawImage(bmp, 0, 0);
+      layers = [{ name: msg.layer || 'Conti', image: c }, { name: '+', image: blankCanvas(w, h) }];
+    } else {
+      layers = [{ name: 'Background', image: { fill: '#fff' } }, { name: msg.layer || 'Conti', image: blankCanvas(w, h) }];
+    }
+    klecks.openProject({ width: w, height: h, layers: layers.map(l => ({ isVisible: true, opacity: 1, mixModeStr: 'source-over', ...l })) });
+  }
+  window.addEventListener('message', e => {
+    if (e.source !== parentWin || !e.data || e.data.type !== 'nado-draw-open' || klecks) return;
+    open(e.data).catch(err => klecks ? klecks.initError(String(err)) : null);
+  });
+  parentWin.postMessage({ type: 'nado-draw-ready' }, '*');
+})();
+</script>
+</body>
+</html>

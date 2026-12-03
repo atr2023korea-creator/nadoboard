@@ -7,7 +7,7 @@
 | 항목 | 값 |
 |---|---|
 | 서버 | Cloudflare Workers `nado-api` → https://nado-api.atr2023korea.workers.dev |
-| 데이터 | Durable Object `NadoServer` 하나(`idFromName('main')`, 내장 SQLite: 계정·장부·작품 목록·세션) + R2 `nado-cloud`(암호화 작품 덩어리·AI 결과물) |
+| 데이터 | Durable Object `NadoServer` 하나(`idFromName('main')`, 내장 SQLite: 계정·장부·작품 목록·세션·나도컷 게시 작품·화·조회수(`pub:` 앞머리)) + R2 `nado-cloud`(암호화 작품 덩어리·AI 결과물·나도컷 게시 그림 `pub/<해시>`) |
 | 비밀값 이름 | `NADO_CLOUD_KEY`(필수), `NADO_ADMIN_KEY`, `NADO_GOOGLE_DESKTOP_SECRET`, `ANTHROPIC_API_KEY`, `FAL_KEY`, `WAVESPEED_API_KEY` (2026-12-03 기준 들어가 있음). 없음: `NADO_ADMINS`(관리자 화면 명단), `FAL_BILLING_KEY`, 결제(`PORTONE_*`, `NADO_PAY_KEY`) |
 | 예약 실행 | DO 알람 1시간마다 공급사 잔액 확인(`funds.js`). 정기결제 cron은 꺼짐(결제 열 때) |
 | 상태 확인 | `GET /v1/health` → `{ ok, version, at }` (로그인 없음, 2026-12-03 11:57 배포부터) |
@@ -18,6 +18,10 @@
 
 | 날짜(KST) | 버전 ID | 코드(커밋) | 무엇 | 누가 허락 |
 |---|---|---|---|---|
+| 2026-12-03 20:15 | `494ca68b-c704-4417-83b3-7ba09e51ef0e` | main `81c4d2c` | 나도컷 게시 `/v1/pub/*` 실서버 연결(DO SQLite + R2 `pub/`, 웹툰·소설·영상, mine의 medium). 확인: health version 494ca68b, `/v1/pub/catalog` 200 `{v:1,works:[]}`. **빠진 것: `697e677`(머리말에 medium 없는 소설 화 본문이 잘리는 버그 고침) — 다음 배포에 넣어야 함.** 되돌리면 `67eec7da` | 대표님(총괄4) |
+| 2026-12-03 18:13 | `67eec7da-5989-438e-849f-0f2b9d8408c4` | (기록 없음) | — | — |
+| 2026-12-03 15:13 | `46b5a044-c8b5-4ef7-9386-76d4e2297c5e` | (기록 없음) | — | — |
+| 2026-12-03 14:42 | `8a41e82d-2a22-4f27-83e3-ef29d70c9464` | (기록 없음) | — | — |
 | 2026-12-03 12:27 | `90db2d24-6e21-430e-a686-9c689c94d344` | main `389bec0` | 관리자 계정 멈추기·풀기, 포트원 정기결제 채널 키 따로(`PORTONE_BILLING_CHANNEL_KEY`). 확인: `/v1/health` version 90db2d24. 되돌리면 `90c13561` | 대표님(총괄4) |
 | 2026-12-03 11:57 | `90c13561-2604-41f6-87cc-fa6173b09e17` | main `f7ac594` | 컷 그림 크기(size)·`/v1/me` sessionEnds·같은 requestId 재시도 안전·`/v1/health`·`/v1/convert`·.ndx·영상 동기화. 확인: health·pricing 200, convert 로그인 없이 no_auth, CORS 204, `/v1/dl/*` 302. 되돌리면 `ce2bf96b` | 대표님(총괄4) |
 | 2026-12-03 09:54 | `ce2bf96b-5e25-4514-9ee5-e5e5bb94448a` | (기록 없음) | — | — |
@@ -46,11 +50,12 @@ npx wrangler deploy --message "main <커밋 7자리>: <한 줄 설명>"
 ```
 
 ### 배포 뒤 확인 (5분)
-> 실제로 그림·영상·글을 만들어 보는 시험은 돈이 들어 **대표님 허락 뒤에만** 한다. 시험으로 만드는 그림·영상·소설은 모두 대표 캐릭터 **나도리**(고교생, 반팔 세일러복, 밝은 갈색 단발, 초록 눈, 오른쪽 귀에 잉크펜, 희망찬 표정)를 중심으로 만든다 (2026-12-03 대표님 지시).
+> 실제로 그림·영상·글을 만들어 보는 시험은 돈이 들어 **대표님 허락 뒤에만** 한다. 시험으로 만드는 그림·영상·소설은 모두 대표 캐릭터 **나도리**(24살 신입 드라마 작가, 반팔 세일러복 코스프레, 밝은 갈색 단발, 초록 눈, 오른쪽 귀에 잉크펜, 희망찬 표정)를 중심으로 만든다 (2026-12-03 대표님 지시).
 1. `curl https://nado-api.atr2023korea.workers.dev/v1/health` → `version`이 새 버전 ID인지.
 2. `curl .../v1/pricing` → 200. `curl .../v1/me` → 401 `no_auth` (로그인 확인이 살아 있음).
 3. `npx wrangler tail nado-api --format pretty`를 5분 켜 두고 `outcome`이 `exception`이거나 상태 5xx가 없는지.
 4. 나도보드 PC판에서 로그인 상태 보기(설정 → 나도 AI)와 클라우드 맞추기 한 번.
+   - 나도컷 게시(`/v1/pub/*`, 2026-12-04 연결): `curl .../v1/pub/catalog` → 200 `{ v:1, works }`. 새로 만들 D1·버킷은 없다(DO SQLite + 같은 R2 버킷). 끝까지 올리기 시험은 게시 세션이 한다.
 5. 1절 표에 한 줄 더한다.
 
 ## 3. 되돌리기

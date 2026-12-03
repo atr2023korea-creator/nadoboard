@@ -8,7 +8,7 @@ const { createPasses } = require('./passes');
 const { createPayments } = require('./payment');
 const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
-const { createAdmin } = require('./admin');
+const { createAdmin, parseAdmins } = require('./admin');
 const { createPriceBook } = require('./price-book');
 
 const DAY = 86400000;
@@ -42,17 +42,17 @@ const SHEET_VIEWS = [
 
 const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
-  no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
+  pay_closed: '결제를 준비하고 있어요. 곧 열립니다.', no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
   rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', daily_limit: '오늘 쓸 수 있는 영상 형식 바꾸기 횟수나 용량을 다 썼습니다. 내일 다시 해 주세요.', convert_failed: '영상 형식을 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
   bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.', maintenance: '나도 AI 서버를 점검하고 있습니다. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았습니다.', held: '나도 운영팀이 이 계정의 그림·영상 기능을 잠시 멈췄습니다. 고객센터로 문의해 주세요. 크레딧은 빠지지 않았습니다.',
   pay_failed: '결제가 되지 않았습니다. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았습니다.', pay_pending: '결제가 아직 끝나지 않았습니다. 결제창을 마친 뒤 다시 확인해 주세요.',
-  pay_mismatch: '결제 금액이 맞지 않아 반영하지 않았습니다. 고객센터가 확인한 뒤 돌려드립니다.', refund_late: '결제하고 7일이 지나 환불 대신 해지만 할 수 있습니다. 이번 기간은 끝까지 쓸 수 있습니다.',
+  pay_mismatch: '결제 금액이 맞지 않아 반영하지 않았습니다. 고객센터가 확인한 뒤 돌려드립니다.', refund_late: '결제하고 7일이 지나 환불 대신 해지만 할 수 있습니다. 이번 기간은 끝까지 쓸 수 있습니다.', refund_order: '요금제를 바꾼 뒤에는 마지막 요금제 결제부터 환불할 수 있습니다.',
   same_plan: '이미 쓰고 있는 요금제입니다.', bad_sig: '서명이 맞지 않습니다.',
   points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_mismatch: 409, refund_late: 410, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
@@ -82,8 +82,9 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
 function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
-  admins = '', pub = null, downloads = null, version = '', resizeImage = null, // resizeImage: 컷 그림 크기로 줄이기·자르기 async ({type,data}, {width,height}) → {type,data} (worker.mjs: Cloudflare Images). 없으면 받은 그대로
+  admins = '', payGate = null, pub = null, downloads = null, version = '', resizeImage = null, // resizeImage: 컷 그림 크기로 줄이기·자르기 async ({type,data}, {width,height}) → {type,data} (worker.mjs: Cloudflare Images). 없으면 받은 그대로
   // version: 배포 버전 ID (worker.mjs가 CF_VERSION에서 넘김)
+  // payGate: 시험에서만 true/false로 덮어씀 (기본: 시험 채널 + 실제 서버면 관리자 말고는 결제 닫음)
   // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
@@ -122,7 +123,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 실제 대행사는 빌링키를 잠글 키(paySealer, payments/seal.js)가 있어야 결제를 켠다. 시험(모의) 대행사는 없어도 됨
   if (payProvider && payProvider.name !== 'mock' && !paySealer) { console.warn('[나도 결제] NADO_PAY_KEY/NADO_CLOUD_KEY가 없어 결제를 끕니다 (빌링키를 잠글 수 없음)'); payProvider = null; }
-  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, prices, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
+  // 실결제 심사 전(시험 채널)의 실제 서버: 관리자 명단(NADO_ADMINS)만 결제해 볼 수 있다. dev(시험·내 PC)에서는 열어 둔다
+  const payTesters = payProvider && (payGate ?? (payProvider.test && !dev)) ? new Set(parseAdmins(admins).map(a => String(a.email || '').toLowerCase()).filter(Boolean)) : null;
+  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, prices, testers: payTesters, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
   const funds = store.getMeta ? createFunds({ store, now, alert, balances }) : null;
   // 작업 → 공급사 (원가 기록·잔액 알림용)
   const providerOf = task => /^(image|ikhim-sheet|ikhim-cut|ikhim-train)$/.test(task) ? 'fal' : task === 'video' ? 'wavespeed' : 'anthropic';
@@ -366,7 +369,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const list = store.assetsOf(u.email).filter(a => a.at >= since).sort((a, b) => b.at - a.at).slice(0, limit);
       return json({ items: list.map(a => { const m = (store.assetMeta && store.assetMeta(a.id)) || {}; return m.email && m.email !== u.email ? null : { id: a.id, at: a.at, type: m.type || '', size: m.size ?? null, model: (m.meta || {}).model || '', url: '/v1/assets/' + a.id }; }).filter(Boolean), keepDays: LIMITS.assetDays });
     },
-    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageSized: pricing.IMAGE_SIZED, imageSize: pricing.IMAGE_SIZE, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
+    'GET /v1/pricing': async () => { const P = prices(); return json({ payClosed: !!payTesters, plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageSized: pricing.IMAGE_SIZED, imageSize: pricing.IMAGE_SIZE, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });

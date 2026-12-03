@@ -464,6 +464,12 @@
   const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
   const blendOp = b => BLENDS[b] || 'source-over';
   /* 필압 곡선: 펜이 준 필압 p(0~1)를 손힘에 맞게 바꾼다. k는 -5~5. + 쪽은 살짝 눌러도 세게, - 쪽은 세게 눌러야 세게. 0은 그대로 */
+  /* 그라데이션: 점 (x, y)가 시작(a) → 끝(b) 사이 어디쯤인지 0~1. linear는 a→b 방향으로, radial은 a에서의 거리 ÷ |ab| */
+  function gradT(kind, a, b, x, y) {
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+    const t = kind === 'radial' ? Math.hypot(x - a.x, y - a.y) / Math.sqrt(L2) : ((x - a.x) * dx + (y - a.y) * dy) / L2;
+    return Math.max(0, Math.min(1, t));
+  }
   function pressCurve(p, k) {
     p = Math.max(0, Math.min(1, +p || 0));
     return k ? Math.pow(p, Math.pow(2, -k / 3)) : p;
@@ -536,5 +542,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, gradT, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

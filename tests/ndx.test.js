@@ -139,6 +139,9 @@ patchZip();
   const bxml = await (await JSZip.loadAsync(bz)).file('stack.xml').async('string'), br2 = await NDX.readNdx(JSZip, bz, 'uint8array');
   ok(/name="그림자"[^>]*composite-op="svg:multiply" nado:clip="1"/.test(bxml) && br2.layers[0].blend === 'multiply' && br2.layers[0].clip === true && br2.layers[2].clip === false, '곱하기·클리핑을 저장하고 다시 읽음 (composite-op, nado:clip)');
   ok(br2.layers[1].blend === 'krita-weird' && NDX.blendOp('krita-weird') === 'source-over' && NDX.blendOp('plus') === 'lighter' && NDX.blendOp('multiply') === 'multiply', '모르는 혼합 모드는 보통으로 그리되 값은 그대로 남김');
+  // 그라데이션 위치: 직선은 시작→끝 방향으로, 원형은 시작에서의 거리로 0~1
+  { const a = { x: 0, y: 0 }, b = { x: 100, y: 0 };
+    ok(NDX.gradT('linear', a, b, 50, 70) === 0.5 && NDX.gradT('linear', a, b, -20, 0) === 0 && NDX.gradT('linear', a, b, 300, 5) === 1 && NDX.gradT('radial', a, b, 0, 50) === 0.5 && NDX.gradT('radial', a, b, 0, 0) === 0 && NDX.gradT('radial', a, b, 0, -200) === 1, '그라데이션 위치 (직선·원형, 0~1로 자름)'); }
   // 레이어 잠금·투명 잠금: stack.xml의 nado:lock·nado:alpha-lock, 획의 atop
   const lz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [{ brush: 'gpen', color: '#ff0000', size: 1, opacity: 1, atop: true, pts: [{ x: 1, y: 1, p: 1 }, { x: 2, y: 2, p: 1 }] }], lock: true, alphaLock: true }, { name: '밑색', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
   const lzip = await JSZip.loadAsync(lz), lxml = await lzip.file('stack.xml').async('string'), lr = await NDX.readNdx(JSZip, lz, 'uint8array'), lnd = await lzip.file(lr.layers[0].strokesPath || 'data/1_선화.ndxs').async('string');
@@ -362,6 +365,22 @@ patchZip();
   ok(pe('active.alphaLock') === true && pe(`active.strokes[${nS}].atop`) === true && $p('.lrow.on svg.lk') && $p('#lalock').classList.contains('on'), '투명 잠금: 새 획에 atop (점선 자물쇠)');
   $p('#undo').click(); $p('#lalock').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   ok(!pe('active.alphaLock') && pe('active.strokes.length') === nS && !$p('.lrow.on svg.lk'), '투명 잠금 끔·시험 획 되돌림');
+  // 그라데이션: 끌어서 방향을 정하고 손을 떼면 밑색 레이어에 칠함 (짧으면 안내만)
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'g' }));
+  ok(pe('tool') === 'grad' && $p('[data-tool="grad"]').dataset.tip.startsWith('그라데이션 (G)') && !$p('#opt-gkind').hidden && !$p('#opt-gend').hidden && !$p('#opt-gfade').hidden && !$p('#opt-gap').hidden && !$p('#opt-color').hidden && $p('#gkind').options[1].textContent === '원형' && $p('[data-k="gfade"]').dataset.tip.startsWith('끝은 투명'), '그라데이션 도구 (G): 모양·끝 색·끝은 투명·틈 막기 (말풍선)');
+  { const nl = pe('layers.length'), u = pe('undoStack.length');
+    ptr('pointerdown', 100, 100); ptr('pointermove', 101, 100);
+    ok(pe('gradDrag') && $p('#selui .rulec'), '끄는 동안 방향 선 표시');
+    ptr('pointerup', 101, 100);
+    ok(!pe('gradDrag') && pe('layers.length') === nl && pe('undoStack.length') === u && $p('#msg').textContent.startsWith('조금 더 길게'), '너무 짧게 끌면 칠하지 않고 안내');
+    $p('#gfade').click();
+    ok($p('#gend').disabled && pe('penPrefs.gfade') === true, '끝은 투명: 끝 색 칸이 꺼지고 설정에 기억');
+    $p('#gfade').click();
+    ptr('pointerdown', 20, 20); ptr('pointermove', 200, 20); ptr('pointerup', 200, 20);
+    ok(pe('undoStack.length') === u + 1 && pe('layers.some(l => l.kind === "raster" && l.name === "밑색" && l.img)'), '끌고 떼면 밑색 레이어에 그라데이션');
+    $p('#undo').click();
+    ok(pe('layers.length') === nl && pe('undoStack.length') === u, '그라데이션도 되돌리기 한 번에'); }
+  pe("setTool('gpen')"); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));
@@ -399,7 +418,7 @@ patchZip();
   gapEl.value = '2'; gapEl.dispatchEvent(new pw.Event('input'));
 
   // 도구 배치: 왼쪽 세로 막대(선 아이콘 + 이름), 위 막대에는 고른 도구의 설정만
-  ok($p('#tools').querySelectorAll('[data-tool]').length === 10 && $p('#tools #rfocus') && !$p('#bar [data-tool]') && [...$p('#tools').querySelectorAll('button')].every(b => b.querySelector('svg.ic') && b.querySelector('span').textContent), '도구는 왼쪽 세로 막대에 (선 아이콘 + 이름)');
+  ok($p('#tools').querySelectorAll('[data-tool]').length === 11 && $p('#tools #rfocus') && !$p('#bar [data-tool]') && [...$p('#tools').querySelectorAll('button')].every(b => b.querySelector('svg.ic') && b.querySelector('span').textContent), '도구는 왼쪽 세로 막대에 (선 아이콘 + 이름)');
   const keyP = k => pw.dispatchEvent(new pw.KeyboardEvent("keydown", { key: k }));
   const shown = () => ['color', 'size', 'stab', 'gap'].filter(k => !$p('#opt-' + k).hidden).join();
   keyP('1'); const o1 = shown(); keyP('4'); const o4 = shown(); keyP('7'); const o7 = shown(); keyP('8'); const o8 = shown(); keyP('1');

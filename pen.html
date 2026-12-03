@@ -128,6 +128,9 @@ input[type=range]{width:110px}
     <label class="ctl" id="opt-toneKind" data-k="toneKind"><span></span><select id="toneKind"><option value="dot"></option><option value="line"></option></select></label>
     <label class="ctl" id="opt-toneStep" data-k="toneStep"><span></span><input id="toneStep" type="range" min="4" max="16" step="1" value="8" style="width:80px"><b id="toneStepv" style="min-width:1.2em;font-weight:600;color:var(--ink)">8</b></label>
     <label class="ctl" id="opt-toneDen" data-k="toneDen"><span></span><input id="toneDen" type="range" min="5" max="80" step="5" value="30" style="width:80px"><b id="toneDenv" style="min-width:2.2em;font-weight:600;color:var(--ink)">30%</b></label>
+    <label class="ctl" id="opt-gkind" data-k="gkind"><span></span><select id="gkind"><option value="linear"></option><option value="radial"></option></select></label>
+    <label class="ctl" id="opt-gend" data-k="gend"><span></span><input id="gend" type="color" value="#ffffff"></label>
+    <label class="ctl" id="opt-gfade" data-k="gfade"><span></span><input id="gfade" type="checkbox"></label>
     <label class="ctl" id="opt-gap" data-k="gap"><span></span><input id="gap" type="range" min="0" max="10" step="1" value="2" style="width:80px"><b id="gapv" style="min-width:1.2em;font-weight:600;color:var(--ink)">2</b></label>
   </span>
   <span id="selbar" hidden>
@@ -162,6 +165,7 @@ input[type=range]{width:110px}
     <button data-tool="picker" data-k="picker"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.6a2.1 2.1 0 0 1 3 3L17 9.1l-3-3z"/><path d="M14.8 7.3l-9 9-1 3.4 3.4-1 9-9"/></svg><span></span></button>
     <button data-tool="fill" data-k="fill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5L11.5 4.5l7 7-7 7z"/><path d="M4.5 11.5h14"/><path d="M20.5 15s1.5 2 1.5 3.1a1.5 1.5 0 0 1-3 0c0-1.1 1.5-3.1 1.5-3.1z"/></svg><span></span></button>
     <button data-tool="tone" data-k="tone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="8" cy="8" r=".9"/><circle cx="12" cy="8" r=".9"/><circle cx="16" cy="8" r=".9"/><circle cx="10" cy="12" r="1.3"/><circle cx="14" cy="12" r="1.3"/><circle cx="8" cy="16" r="1.7"/><circle cx="12" cy="16" r="1.7"/><circle cx="16" cy="16" r="1.7"/></svg><span></span></button>
+    <button data-tool="grad" data-k="grad"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M8 3.5v17"/><path d="M12 3.5v17" stroke-dasharray="2.4 1.6"/><path d="M16 3.5v17" stroke-dasharray="1 3"/></svg><span></span></button>
     <span class="tsep"></span>
     <button data-tool="select" data-k="select"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2.6"/></svg><span></span></button>
     <button data-tool="lasso" data-k="lasso"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5c4.7 0 8 2 8 4.6s-3.6 4.6-8 4.6-8-2-8-4.6 3.3-4.6 8-4.6z" stroke-dasharray="3 2.6"/><path d="M7.5 12.8c-1.3 2 0 4 2 3.9 1.7 0 2 1.7.8 3.3"/></svg><span></span></button>
@@ -238,6 +242,11 @@ const I18N = {
     toneStep: ['간격', '톤 간격 (4~16)\n점이나 줄 사이의 거리(픽셀)예요. 작을수록 곱고, 클수록 굵직해요. 다음에 열어도 기억해요.'],
     toneDen: ['진하기', '톤 진하기 (5~80%)\n얼마나 진하게 덮을지예요. 그림자는 20~40%가 흔해요. 다음에 열어도 기억해요.'],
     toneDot: '점', toneLine: '줄', toneLayer: '톤',
+    grad: ['그라데이션', '그라데이션 (G)\n선으로 둘러싼 곳 안에서 끌면, 누른 곳의 색(지금 색)에서 손을 뗀 곳의 색(끝 색)으로 부드럽게 이어 칠해요. 하늘·배경·조명·머리카락 빛에 써요.\n끈 길이가 색이 바뀌는 거리예요. 칠은 그림 레이어 「밑색」에 들어가고, 있던 칠 위에 겹쳐요. 선으로 둘러싼 곳이 없으면 그림 전체에 칠해요.\n밑색 레이어에 [투명 잠금]을 켜면 이미 칠한 곳 안에만 그라데이션이 들어가요. 선이 조금 끊겨도 [틈 막기]가 막아 줘요.'],
+    gkind: ['모양', '그라데이션 모양\n직선: 끈 방향을 따라 색이 바뀌어요. 하늘·바닥에 써요.\n원형: 누른 곳을 가운데로 둥글게 바뀌어요. 불빛·볼터치·반짝임에 써요.'],
+    gend: ['끝 색', '끝 색\n그라데이션이 끝나는 곳(손을 뗀 곳)의 색이에요. 시작 색은 왼쪽의 지금 색이에요. 다음에 열어도 기억해요.'],
+    gfade: ['끝은 투명', '끝은 투명\n켜면 끝 색 대신 지금 색이 점점 투명해져요. 아래 칠이 비쳐 보여서 그림자·빛을 자연스럽게 얹을 때 써요. 다음에 열어도 기억해요.'],
+    gradLinear: '직선', gradRadial: '원형', gradShort: '조금 더 길게 끌어 주세요. 끈 길이만큼 색이 바뀌어요',
     ref: ['참고 그림', '참고 그림 (R)\n보면서 그릴 그림을 작은 창으로 띄워요. 인물 시트·배경 사진·자료 그림에 써요.\n창은 위쪽 막대를 끌어 옮기고, 오른쪽 아래 귀퉁이를 끌어 크기를 바꿔요. 다시 누르면 닫혀요.\n참고 그림은 나도그림 파일에 들어가지 않아요. 다음에 펜을 열어도 그대로 떠 있어요.'],
     refMove: ['참고 그림', '참고 그림 창\n이 막대를 끌면 창이 옮겨져요.'],
     refOpen: ['', '그림 열기\n컴퓨터의 그림 파일을 참고 그림으로 열어요. 그림 파일을 창에 끌어 놓거나 Ctrl+V로 붙여 넣어도 돼요.'],
@@ -321,6 +330,11 @@ const I18N = {
     toneStep: ['Spacing', 'Tone spacing (4-16)\nThe distance between dots or lines in pixels. Smaller is finer, larger is bolder. Remembered next time.'],
     toneDen: ['Density', 'Tone density (5-80%)\nHow much of the area is covered. Shadows are usually 20-40%. Remembered next time.'],
     toneDot: 'Dots', toneLine: 'Lines', toneLayer: 'Tone',
+    grad: ['Gradient', 'Gradient (G)\nDrag inside an area enclosed by lines. It paints a smooth blend from the color where you pressed (the current color) to the color where you let go (the end color). Use it for skies, backgrounds, lighting and hair shine.\nThe drag length is how far the color changes. The paint goes into the image layer "Flats" over the paint already there. If no lines enclose the spot, the whole drawing is painted.\nTurn on [Lock alpha] for the flats layer to keep the gradient inside what is already painted. Small gaps in a line are closed by [Gap close].'],
+    gkind: ['Shape', 'Gradient shape\nLinear: the color changes along the drag direction. Use it for skies and floors.\nRadial: the color changes in circles around where you pressed. Use it for lamps, blush and sparkles.'],
+    gend: ['End color', 'End color\nThe color where the gradient ends (where you let go). The start color is the current color on the left. Remembered next time.'],
+    gfade: ['Fade out', 'Fade out\nWhen on, the current color fades to transparent instead of changing to the end color. The paint below shows through, so shadows and light sit naturally. Remembered next time.'],
+    gradLinear: 'Linear', gradRadial: 'Radial', gradShort: 'Drag a little longer. The color changes over the drag length',
     ref: ['Reference', 'Reference picture (R)\nShows a picture to look at while drawing in a small window. Use it for character sheets, background photos and reference images.\nDrag the top bar to move the window, and the bottom-right corner to resize it. Press again to close it.\nThe reference picture is not put into the NadoDraw file. It stays open the next time you open the pen.'],
     refMove: ['Reference', 'Reference window\nDrag this bar to move the window.'],
     refOpen: ['', 'Open picture\nOpens a picture file from your computer as the reference. You can also drop a picture file on the window or paste it with Ctrl+V.'],
@@ -467,6 +481,16 @@ function updTone() {
 }
 $('#toneStepv').textContent = toneStep.value; $('#toneDenv').textContent = toneDen.value + '%';
 for (const el of [toneKind, toneStep, toneDen]) el.addEventListener(el === toneKind ? 'change' : 'input', updTone);
+// 그라데이션 설정: 모양·끝 색·끝은 투명 (펜 화면 설정에 기억)
+const gkind = $('#gkind'), gend = $('#gend'), gfade = $('#gfade');
+gkind.options[0].textContent = T('gradLinear'); gkind.options[1].textContent = T('gradRadial');
+gkind.value = penPrefs.gkind === 'radial' ? 'radial' : 'linear';
+if (/^#[0-9a-f]{6}$/i.test(penPrefs.gend || '')) gend.value = penPrefs.gend;
+gfade.checked = !!penPrefs.gfade; gend.disabled = gfade.checked;
+for (const el of [gkind, gend, gfade]) el.addEventListener(el === gend ? 'input' : 'change', () => {
+  gend.disabled = gfade.checked; Object.assign(penPrefs, { gkind: gkind.value, gend: gend.value, gfade: gfade.checked });
+  try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
+});
 gap.addEventListener('input', () => {
   $('#gapv').textContent = gap.value; penPrefs.gap = +gap.value;
   try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
@@ -744,8 +768,8 @@ $('#ltoggle').classList.toggle('on', !lpanel.hidden);
 /* ---------- 도구·단축키 ---------- */
 let lastPen = 'gpen';
 const OPTS = { // 도구마다 위 막대에 보일 설정
-  color: ['gpen', 'pencil', 'marker', 'picker', 'fill', 'tone'], size: ['gpen', 'pencil', 'marker', 'eraser', 'strokeEraser'],
-  stab: ['gpen', 'pencil', 'marker'], press: ['gpen', 'pencil', 'marker', 'eraser'], toneKind: ['tone'], toneStep: ['tone'], toneDen: ['tone'], gap: ['fill', 'tone'],
+  color: ['gpen', 'pencil', 'marker', 'picker', 'fill', 'tone', 'grad'], size: ['gpen', 'pencil', 'marker', 'eraser', 'strokeEraser'],
+  stab: ['gpen', 'pencil', 'marker'], press: ['gpen', 'pencil', 'marker', 'eraser'], toneKind: ['tone'], toneStep: ['tone'], toneDen: ['tone'], gap: ['fill', 'tone', 'grad'], gkind: ['grad'], gend: ['grad'], gfade: ['grad'],
 };
 function updOpts() {
   for (const k in OPTS) $('#opt-' + k).hidden = !OPTS[k].includes(tool);
@@ -780,13 +804,13 @@ addEventListener('keydown', e => {
   if (e.key === 'r' || e.key === 'R') return showRef($('#ref').hidden);
   if (e.key === '[') return setSize(+size.value * 0.8);
   if (e.key === ']') return setSize(Math.max(+size.value + 0.1, +size.value * 1.25));
-  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill', 8: 'select', 9: 'lasso', t: 'tone', T: 'tone' }[e.key];
+  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill', 8: 'select', 9: 'lasso', t: 'tone', T: 'tone', g: 'grad', G: 'grad' }[e.key];
   if (t) setTool(t);
 });
 addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceDown = false; stage.classList.remove('pan'); } });
 
 /* ---------- 그리기: 펜 필압, 손바닥 무시, 두 손가락 확대·이동, 두·세 손가락 톡 ---------- */
-let cur = null, penSeen = false, raf = 0, pan = null;
+let cur = null, penSeen = false, raf = 0, pan = null, gradDrag = null; // gradDrag: 그라데이션 방향을 끄는 중 { id, a, b }
 const touches = new Map(); // id → { x0, y0, x, y } (무대 좌표)
 let gesture = null; // { n, start, moved, z0, px0, py0, m0, d0 }
 function twoFingers() {
@@ -904,8 +928,8 @@ function rasterBelow(name) {
 }
 const flatsLayer = () => rasterBelow(T('flats'));
 /* 스크린톤: 채우기와 같은 곳을 골라, 단색 대신 망점 무늬로 그림 레이어 「톤」에 칠한다 (톤이 있던 곳은 새 톤으로 바뀜) */
-function fillAt(e, tone = false) {
-  const p = pos(e), x = Math.floor(p.x), y = Math.floor(p.y);
+function fillAt(e, tone = false, grad = null) { // grad: { kind, a, b, r1, g1, b1, a1 } 이면 그라데이션 (a = 누른 곳)
+  const p = grad ? grad.a : pos(e), x = Math.floor(p.x), y = Math.floor(p.y);
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   if (active.visible === false) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
   if (lockedNo(active) || lockedNo(active.kind === 'raster' ? active : rasterFind(tone ? T('toneLayer') : T('flats')))) return; // 칠할 레이어가 잠겼으면
@@ -944,6 +968,13 @@ function fillAt(e, tone = false) {
       if (!res.mask[(y0 + yy) * W + x0 + xx]) continue;
       const k = (yy * bw + xx) * 4;
       if (al && !d[k + 3]) continue; // 투명 잠금: 비어 있던 곳은 칠하지 않음
+      if (grad) { // 시작 색(지금 색) → 끝 색을 섞어 있던 칠 위에 얹는다 (투명 잠금이면 있던 칠의 투명도 그대로)
+        const t = NDX.gradT(grad.kind, grad.a, grad.b, x0 + xx + 0.5, y0 + yy + 0.5), sa = 1 + (grad.a1 - 1) * t, sr = r + (grad.r1 - r) * t, sg = g + (grad.g1 - g) * t, sb = b + (grad.b1 - b) * t, da = d[k + 3] / 255;
+        if (al) { d[k] = d[k] * (1 - sa) + sr * sa; d[k + 1] = d[k + 1] * (1 - sa) + sg * sa; d[k + 2] = d[k + 2] * (1 - sa) + sb * sa; continue; }
+        const oa = sa + da * (1 - sa); if (!oa) continue;
+        d[k] = (sr * sa + d[k] * da * (1 - sa)) / oa; d[k + 1] = (sg * sa + d[k + 1] * da * (1 - sa)) / oa; d[k + 2] = (sb * sa + d[k + 2] * da * (1 - sa)) / oa; d[k + 3] = oa * 255;
+        continue;
+      }
       const a = tone ? Math.round(255 * NDX.toneAlpha(tk, ts, td, x0 + xx, y0 + yy)) : 255; // 톤은 그림 전체에 같은 격자 (이어 칠해도 무늬가 맞음)
       d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = al ? Math.min(a, d[k + 3]) : a;
     }
@@ -951,6 +982,14 @@ function fillAt(e, tone = false) {
   }
   target.img = c; target.png = null;
   compose(vctx, res.box); renderLayers(); addRecent(color.value);
+}
+
+// 그라데이션: 손을 떼면 누른 곳을 둘러싼 곳에 칠한다 (너무 짧게 끌면 안내만)
+function gradUp() {
+  const d = gradDrag; gradDrag = null; drawSelUI();
+  if (Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) * scrK() < 4) { say(T('gradShort')); return; }
+  const v = gfade.checked ? color.value : gend.value;
+  fillAt(null, false, { kind: gkind.value, a: d.a, b: d.b, r1: parseInt(v.slice(1, 3), 16), g1: parseInt(v.slice(3, 5), 16), b1: parseInt(v.slice(5, 7), 16), a1: gfade.checked ? 0 : 1 });
 }
 
 /* ---------- 최근 색 팔레트 (8개, 펜 화면 설정에 기억) ---------- */
@@ -999,6 +1038,7 @@ stage.addEventListener('pointerdown', e => {
   if (isSelTool(tool)) { selDown(e); return; }
   if (tool === 'picker' || e.altKey) { pickColor(e); return; }
   if (tool === 'fill' || tool === 'tone') { fillAt(e, tool === 'tone'); return; }
+  if (tool === 'grad') { const p = pos(e); if (p.x < 0 || p.y < 0 || p.x >= W || p.y >= H) return; view.setPointerCapture(e.pointerId); gradDrag = { id: e.pointerId, a: p, b: p }; drawSelUI(); return; }
   if (active.kind !== 'strokes' || active.visible === false) { const k = active.kind !== 'strokes' ? 'rasterNo' : 'hiddenNo'; alertBox(T(k + 'H'), T(k + 'P')); return; }
   if (lockedNo(active)) return;
   view.setPointerCapture(e.pointerId);
@@ -1037,6 +1077,7 @@ stage.addEventListener('pointermove', e => {
     return;
   }
   if (rulerDrag && e.pointerId === rulerDrag.id) { rulerDrag.b = pos(e); drawSelUI(); return; }
+  if (gradDrag && e.pointerId === gradDrag.id) { gradDrag.b = pos(e); drawSelUI(); return; }
   if (selDrag && e.pointerId === selDrag.id) { selMove(e); return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool === 'strokeEraser') { eraseAt(e); return; }
@@ -1056,6 +1097,7 @@ function endPointer(e) {
   }
   if (pan && e.pointerId === pan.id) { pan = null; return; }
   if (rulerDrag && e.pointerId === rulerDrag.id) { rulerUp(); return; }
+  if (gradDrag && e.pointerId === gradDrag.id) { gradUp(); return; }
   if (selDrag && e.pointerId === selDrag.id) { selUp(); return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool !== 'strokeEraser' && cur.st.pts.length) {
@@ -1081,6 +1123,7 @@ stage.addEventListener('pointercancel', e => {
   if (pan && e.pointerId === pan.id) pan = null;
   if (cur && e.pointerId === cur.id) cancelStroke();
   if (rulerDrag && e.pointerId === rulerDrag.id) { rulerDrag = null; drawSelUI(); }
+  if (gradDrag && e.pointerId === gradDrag.id) { gradDrag = null; drawSelUI(); }
   if (selDrag && e.pointerId === selDrag.id) { if (selDrag.mode === 'make') { selDrag = null; drawSelUI(); } else selUp(); }
 });
 
@@ -1121,6 +1164,12 @@ function drawSelUI() {
     out.push('<circle class="rulec" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="7"/>');
   }
   if (symX !== null) { const R = Math.hypot(W, H) * 3; out.push(ln(toScr({ x: symX, y: -R }), toScr({ x: symX, y: H + R }), 'sym')); } // 대칭 축
+  if (gradDrag) { // 그라데이션 방향: 시작 점·끝까지의 선 (원형이면 끝이 닿는 원)
+    const a = toScr(gradDrag.a), L = Math.hypot(gradDrag.b.x - gradDrag.a.x, gradDrag.b.y - gradDrag.a.y) * scrK();
+    if (gkind.value === 'radial' && L > 1) out.push('<circle class="rule" cx="' + a.x.toFixed(1) + '" cy="' + a.y.toFixed(1) + '" r="' + L.toFixed(1) + '"/>');
+    out.push(ln(a, toScr(gradDrag.b), 'rulec'));
+    out.push('<circle class="rulec" cx="' + a.x.toFixed(1) + '" cy="' + a.y.toFixed(1) + '" r="5"/>');
+  }
   const vps = ruler && ruler.kind === 'persp' ? ruler.vps : rulerSet === 'persp' && perspPts.length ? perspPts : null;
   if (vps) { // 원근 자: 지평선, 소실점마다 모이는 안내선, 소실점 표시
     const R = Math.hypot(W, H) * 3, v0 = vps[0];

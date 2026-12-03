@@ -118,6 +118,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
   const book = createPriceBook({ store, fail }), prices = book.get; // 관리자가 고친 요금표 (없으면 pricing.js 기본값)
+  if (cloud && cloud.usePlans) cloud.usePlans(() => prices().PLANS); // 클라우드 용량도 고친 요금표로
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 실제 대행사는 빌링키를 잠글 키(paySealer, payments/seal.js)가 있어야 결제를 켠다. 시험(모의) 대행사는 없어도 됨
   if (payProvider && payProvider.name !== 'mock' && !paySealer) { console.warn('[나도 결제] NADO_PAY_KEY/NADO_CLOUD_KEY가 없어 결제를 끕니다 (빌링키를 잠글 수 없음)'); payProvider = null; }

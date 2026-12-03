@@ -46,7 +46,7 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     cloud = key ? createCloud({ store: createCloudStore(), vault: createVault(key) }) : null;
   }
   // 결제: 포트원 비밀값이 있으면 포트원(시험 채널), 없으면 시험판은 모의 결제 (돈이 오가지 않음)
-  const payProvider = process.env.PORTONE_API_SECRET ? require('./payments/portone').createPortOne({ apiSecret: process.env.PORTONE_API_SECRET, webhookSecret: process.env.PORTONE_WEBHOOK_SECRET || '', storeId: process.env.PORTONE_STORE_ID || '', channelKey: process.env.PORTONE_CHANNEL_KEY || '', billingChannelKey: process.env.PORTONE_BILLING_CHANNEL_KEY || '' })
+  const payProvider = process.env.PORTONE_API_SECRET ? require('./payments/portone').createPortOne({ apiSecret: process.env.PORTONE_API_SECRET, webhookSecret: process.env.PORTONE_WEBHOOK_SECRET || '', storeId: process.env.PORTONE_STORE_ID || '', channelKey: process.env.PORTONE_CHANNEL_KEY || '', billingChannelKey: process.env.PORTONE_BILLING_CHANNEL_KEY || '', test: process.env.PORTONE_LIVE !== '1' })
     : dev ? require('./payments/mock').createMockPay() : null;
   // 빌링키 잠금 키: NADO_PAY_KEY → 없으면 NADO_CLOUD_KEY에서 뽑음 → 둘 다 없으면 시험판만 잠그지 않음 (실제 대행사는 core가 결제를 끔)
   const seal = require('./payments/seal'), payKey = seal.keyFrom({ payKey: process.env.NADO_PAY_KEY || '', cloudKey: process.env.NADO_CLOUD_KEY || '' });

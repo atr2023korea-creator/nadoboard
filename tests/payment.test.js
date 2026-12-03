@@ -144,6 +144,19 @@ async function setup(store = createStore()) {
     ok((await (await open(new Request('http://x/v1/pricing'))).json()).payClosed === false, '실결제(또는 내 PC 시험)에서는 열림');
   }
 
+  /* 3-4. 실결제 서버(PORTONE_LIVE=1)에 시험 채널 결제가 오면 반영하지 않음 (채널 키를 덜 바꾼 경우의 공짜 크레딧 막기) */
+  {
+    const base = createMockPay(), alerts = [];
+    const live = { ...base, test: false, getPayment: async id => ({ ...(await base.getPayment(id)), channelType: 'TEST' }) };
+    const h = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: live, alert: e => alerts.push(e) });
+    const call = async (method, p, { body, token } = {}) => { const r = await h(new Request('http://x' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })); return { status: r.status, j: await r.json() }; };
+    const s = await call('POST', '/v1/auth/start', { body: { email: 'live@example.com' } });
+    const tok = (await call('POST', '/v1/auth/verify', { body: { email: 'live@example.com', code: s.j.devCode } })).j.token;
+    const r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    const c = await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: r.j.orderId, billingKey: base.issueBillingKey() } });
+    ok(c.status === 409 && c.j.error === 'pay_mismatch' && alerts.some(a => a.reason === 'test_channel_on_live') && (await call('GET', '/v1/me', { token: tok })).j.plan === 'free', '실결제 서버에 시험 채널 결제 → 요금제·크레딧 안 줌, 운영자 알림');
+  }
+
   /* 4. 정기결제 갱신·실패·유예·해지 */
   {
     const { call, login, pg, store, tick, h } = await setup();

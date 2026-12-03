@@ -29,13 +29,14 @@ setTimeout(async () => {
   // 3. 모르는 오류 코드는 서버의 한국어 설명 그대로
   w.fetch = async () => ({ ok: false, status: 507, json: async () => ({ error: 'no_space', message: '클라우드 공간이 모자라요' }) });
   let e3 = null; try { await run(`nadoFetch('/v1/cloud/x', { method: 'POST', body: {} })`); } catch (e) { e3 = e; }
-  ok(e3?.code === 'no_space' && run(`aiErrMsg('no_space')`) === '클라우드 공간이 모자라요', '모르는 오류 코드 → 서버가 준 설명을 그대로 ("기타 오류" 대신)');
-  ok(run(`aiErrMsg('timeout')`).startsWith('서버가 오래 답하지 않아'), 'timeout 안내 문구');
+  ok(e3?.code === 'no_space' && run(`aiErrMsg('no_space')`).startsWith('클라우드 공간이 모자라요') && run(`aiErrMsg('no_space')`).includes('no_space'), '모르는 오류 코드 → 서버가 준 설명 그대로 + 코드 ("기타 오류" 대신)');
+  ok(run(`aiErrMsg('timeout')`).includes('너무 오래 답하지 않아요'), 'timeout 안내 문구');
   w.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
   let e4 = null; try { await run(`nadoFetch('/v1/me')`); } catch (e) { e4 = e; }
   ok(e4?.code === 'maintenance', '503 은 maintenance 로');
   // 4. 로그인 기한이 끝나 조용히 풀리던 것 → 가운데 창
-  run(`nado.token = 'tk'; nadoLogout(true)`);
+  w.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: 'no_auth' }) });
+  run(`nado.token = 'tk'`); await run('nadoRefresh()'); await new Promise(r => setTimeout(r, 30));
   ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('나도 AI 로그인이 끝났어요') && !run('nado.token'), '로그인 기한이 끝나면 가운데 창으로 다시 로그인 안내');
   w.close();
 }, 400);

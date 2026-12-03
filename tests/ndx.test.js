@@ -146,6 +146,9 @@ patchZip();
     ok(/<stack name="인물"[^>]*opacity="0.5" visibility="hidden" nado:collapsed="1">\s*<layer name="선화"[^>]*\/>\s*<layer name="밑색"[^>]*\/>\s*<\/stack>\s*<layer name="배경"/.test(fxml) && fr.layers[0].folder && fr.layers[0].folder === fr.layers[1].folder && fr.layers[0].folder.name === '인물' && fr.layers[0].folder.visible === false && fr.layers[0].folder.opacity === 0.5 && fr.layers[0].folder.collapsed === true && !fr.layers[2].folder, '레이어 폴더: 안쪽 stack으로 저장하고 다시 읽음 (이름·숨김·투명도·접힘)');
     const deep = NDX.parseStackXml('<image w="1" h="1"><stack><stack name="A"><layer name="a" src="a.png"/><stack name="B"><layer name="b" src="b.png"/></stack><layer name="c" src="c.png"/></stack><layer name="d" src="d.png"/></stack></image>');
     ok(deep.layers.map(l => l.folder ? l.folder.name : '-').join() === 'A,A,A,-', '더 깊은 폴더는 바깥 폴더에 함께 넣어 읽음'); }
+  // 다른 프로그램(MyPaint 등)이 잘라 저장한 레이어: x·y 자리를 읽음 (그림판은 늘리지 않고 그 자리에 놓음)
+  { const xy = NDX.parseStackXml('<image w="400" h="300"><stack><layer name="a" src="a.png" x="200" y="100"/><layer name="b" src="b.png"/></stack></image>');
+    ok(xy.layers[0].x === 200 && xy.layers[0].y === 100 && xy.layers[1].x === 0 && xy.layers[1].y === 0, '레이어 자리 x·y를 읽음 (없으면 0)'); }
   // 레이어 마스크: data/…mask.png + stack.xml의 nado:mask (모르는 파일로 따로 남지 않음)
   { const mz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [], maskPng: new Uint8Array([7, 7]) }, { name: '배경', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
     const mzip = await JSZip.loadAsync(mz), mxml = await mzip.file('stack.xml').async('string'), mr = await NDX.readNdx(JSZip, mz, 'uint8array');
@@ -222,6 +225,15 @@ patchZip();
   pe("vctx.getImageData = () => ({ data: [0, 0, 255, 255] })");
   { const e = new pw.MouseEvent('pointerdown', { clientX: 50, clientY: 50, bubbles: true, button: 0, altKey: true }); Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'pen' }, pressure: { value: 0.7 } }); $p('#view').dispatchEvent(e); ptr('pointerup', 50, 50); }
   ok(pe('color.value') === '#0000ff' && pe('active.strokes.length') === nStrokes, 'Alt 누른 채 누르기 = 스포이트');
+  pe("vctx.getImageData = () => ({ data: [0, 0, 0, 0] })"); pe("setTool('picker')"); ptr('pointerdown', 100, 100); ptr('pointerup', 100, 100);
+  ok(pe('color.value') === '#ffffff' && pe('tool') === 'gpen', '스포이트: 빈 곳은 종이 흰색을 집음');
+  pe("vctx.getImageData = () => ({ data: [255, 0, 0, 128] })"); pe("setTool('picker')"); ptr('pointerdown', 100, 100); ptr('pointerup', 100, 100);
+  ok(pe('color.value') === '#ff7f7f', '스포이트: 반투명은 화면에 보이는 색 (흰 종이 위)');
+  // 목록 상자(톤 종류)에 쓴 글자는 단축키가 아님, 스페이스를 누른 채 창을 떠나면 손 도구 풀림
+  $p('#toneKind').dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'g', bubbles: true }));
+  ok(pe('tool') === 'gpen', '목록 상자에서 누른 글자는 도구를 바꾸지 않음');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: ' ' })); pw.dispatchEvent(new pw.Event('blur'));
+  ok(!pe('spaceDown') && !$p('#stage').classList.contains('pan'), '스페이스를 누른 채 다른 창으로 가도 손 도구가 풀림');
   pe("color.value = '#1a1a1a'");
   // [ ] = 굵기
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: ']' }));
@@ -465,6 +477,13 @@ patchZip();
     ok(!pe('active.folder') && pe('layers.indexOf(active)') === f0, '폴더 끝에서 [위로] = 폴더 밖으로 (자리는 그대로)');
     $p('#ldown').click();
     ok(pe('active.folder === window.__f'), '폴더 옆에서 [아래로] = 다시 폴더 안으로');
+    $p('.lrow.fold .fb').click();
+    ok($p('.lrow.fold').classList.contains('on') && !$p('.lrow.on:not(.fold)'), '접힌 폴더 안의 레이어를 고르고 있으면 폴더 줄을 강조');
+    $p('#lup').click(); ok(!pe('active.folder') && $p('.lrow.on:not(.fold)'), '접힌 폴더에서 나오면 그 레이어 줄이 보임');
+    $p('#ldown').click();
+    ok(pe('active.folder === window.__f') && !pe('window.__f.collapsed') && $p('.lrow.on:not(.fold)'), '접힌 폴더로 옮기면 폴더를 펼쳐 고른 레이어가 보임');
+    $p('.lrow.fold .fb').click(); $p('#ladd').click();
+    ok(!pe('window.__f.collapsed') && $p('.lrow.on:not(.fold)'), '접힌 폴더 안에 새 레이어를 만들면 펼쳐서 보임'); $p('#undo').click();
     $p('#lunfold').click();
     ok(!pe('layers.some(l => l.folder)') && !$p('.lrow.fold'), '폴더 풀기');
     while (pe('undoStack.length') > u) $p('#undo').click();
@@ -472,6 +491,15 @@ patchZip();
   // 두 손가락이 닿으면 끌던 것(그라데이션·자·고른 것 옮기기)을 처음대로
   ok(pe("(() => { gradDrag = { id: 1, a: { x: 0, y: 0 }, b: { x: 9, y: 9 } }; rulerDrag = { id: 1, a: { x: 0, y: 0 }, b: { x: 1, y: 1 } }; dropDrags(); return !gradDrag && !rulerDrag; })()"), '두 손가락: 그라데이션·자 놓기 취소');
   ok(pe("(() => { const t = { tx: 30, ty: 40, sx: 1, sy: 1, rot: 0 }, keep = sel; sel = { t, box: { x0: 0, y0: 0, x1: 10, y1: 10 }, float: makeCanvas(10, 10), kind: 'raster' }; selDrag = { id: 1, mode: 'move', p0: { x: 0, y: 0 }, t0: { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 } }; dropDrags(); const r = !selDrag && sel.t.tx === 0 && sel.t.ty === 0; sel = keep; drawSelUI(); return r; })()"), '두 손가락: 고른 것을 옮기던 중이면 옮기기 전 자리로');
+  // 폴더 맨 아래 레이어의 클리핑은 바탕이 없어 그림에 효과가 없음: 레이어 창·버튼·합치기도 같은 규칙
+  { const u = pe('undoStack.length');
+    $p('#ladd').click(); $p('#lclip').click();
+    ok(pe('clipOn(active)') && $p('.lrow.on.clip'), '클리핑 켬: 아래에 바탕이 있으면 클리핑 표시');
+    $p('#lfold').click();
+    ok(!pe('clipOn(active)') && !$p('.lrow.on.clip') && $p('#lclip').classList.contains('on') && !$p('#lclip').disabled, '폴더 맨 아래가 되면 클리핑 표시 없음 (켜진 것은 끌 수 있음)');
+    $p('#lclip').click();
+    ok(!pe('active.clip') && $p('#lclip').disabled, '폴더 맨 아래에서는 클리핑을 켤 수 없음');
+    while (pe('undoStack.length') > u) $p('#undo').click(); }
   { const u = pe('undoStack.length'); $p('#ladd').click(); $p('#lmask').click(); $p('#ldel').click();
     ok(!pe('maskEdit'), '마스크를 고치다 레이어를 지우면 마스크 고치기를 끔');
     $p('#undo').click(); pe('maskEdit = true'); $p('#undo').click();
@@ -687,8 +715,14 @@ patchZip();
     fromParent({ type: 'nado-draw-submit' }); await wait(300);
     const sub = posted.filter(m => m && m.type === 'nado-draw-done');
     ok(sub.length === n0 + 1 && sub[sub.length - 1].ndx && sub[sub.length - 1].png, "'nado-draw-submit'을 받으면 [완료]처럼 저장해 'nado-draw-done' {ndx, png}");
+    fromParent({ type: 'nado-draw-open', ndx: new pw.Blob(['x']), board: true }); await wait(300);
+    ok(!$p('#alert').hidden && $p('#alert-h').textContent === '그림을 열지 못했어요', '가운데 그림판: 깨진 파일은 가운데 창으로 안내');
+    $p('#alert-ok').click(); const n1 = posted.filter(m => m && m.type === 'nado-draw-done').length;
+    fromParent({ type: 'nado-draw-submit' }); await wait(300);
+    ok(!$p('#alert').hidden && posted.filter(m => m && m.type === 'nado-draw-done').length === n1, '열지 못한 그림에 저장을 눌러도 저장하지 않고 다시 안내 (원래 파일 그대로)');
+    $p('#alert-ok').click();
     fromParent({ type: 'nado-draw-open', ndx: null, image: null, width: 800, height: 1000 }); await wait(50);
-    ok(!$p('#done').hidden && !$p('#done').disabled, 'board 없이 열면 [완료]가 다시 보이고 누를 수 있음');
+    ok(!$p('#done').hidden && !$p('#done').disabled && !pe('openErr'), 'board 없이 열면 [완료]가 다시 보이고 누를 수 있음');
   }
 
   /* ===== 4-1. 큰 캔버스 (800×3400, 휴대폰 2배): 메모리·속도 ===== */

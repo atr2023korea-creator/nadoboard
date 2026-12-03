@@ -295,7 +295,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
      - 편집기에는 데스크톱판과 같은 창구 이름(sample·claudeStatus·connectClaude·cancelSample)으로 붙인다 → 편집기 수정 없음. */
   const KEY = 'nadoboard-tablet-claude';
   const API = 'https://api.anthropic.com/v1';
-  const MODEL = 'claude-sonnet-5-5', MAX_TOKENS = 4000;
+  const MODEL = 'claude-sonnet-5-5', MAX_TOKENS = 4000, MAX_MAX_TOKENS = 16000; // 서버 pricing.js TEXT(defaultMaxTokens·maxMaxTokens)와 같게
   const SYSTEM = {
     outline: '너는 웹툰 구성 작가다. 나도콘티(.ndc) 형식으로 목차·씬·컷 얼개를 쓴다. 빈 칸은 생략한다.',
     'cut-prompt': '너는 웹툰 컷을 그림 AI 프롬프트로 바꾸는 전문가다. 주어진 컷과 인물 정보만으로 한 문단 프롬프트를 쓴다.',
@@ -354,7 +354,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       let r;
       try {
         r = await fetch(API + '/messages', { method: 'POST', signal: busy.signal, headers: headers(key), body: JSON.stringify({
-          model: MODEL, max_tokens: MAX_TOKENS,
+          model: MODEL, max_tokens: Math.min(MAX_MAX_TOKENS, Math.max(1, Math.floor(+req.maxTokens) || MAX_TOKENS)), // 편집기가 긴 글(소설 한 화)에 더 큰 한도를 보낸다
           system: [{ type: 'text', text: SYSTEM[task], cache_control: { type: 'ephemeral' } }],
           messages: [{ role: 'user', content }],
         }) });

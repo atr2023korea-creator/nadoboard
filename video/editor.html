@@ -216,7 +216,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <div id="vids"></div>
 <input id="folder-in" type="file" webkitdirectory multiple hidden>
 <input id="audio-in" type="file" accept="audio/*" hidden>
-<input id="media-in" type="file" accept="video/*,image/*,audio/*,.mkv,.avi,.wmv,.flv,.mts,.m2ts" multiple hidden>
+<input id="media-in" type="file" accept="video/*,image/*,audio/*,.md,.mkv,.avi,.wmv,.flv,.mts,.m2ts" multiple hidden>
 
 <dialog id="prefs">
   <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
@@ -259,8 +259,10 @@ const I18N = {
     'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
     'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더·콘티 파일(.ndc)·영상·그림·소리 파일이 아니에요.', 'fail.drop.fix': '영상(mp4·webm·mov 등)·그림(png·jpg 등)·소리(mp3·wav 등) 파일이나 작품 폴더를 끌어 놓아 주세요.',
     'fail.add.title': '파일 {n}개는 넣지 못했어요', 'fail.add.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.add.fix': '나머지 파일은 넣었어요. 못 넣은 파일은 다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
+    'fail.missing.title': '넣은 파일 {n}개를 찾지 못했어요', 'fail.missing.why': '편집 파일에 적힌 영상·그림이 함께 고른 파일(폴더) 안에 없어요.\n{list}', 'fail.missing.fix': '편집 파일(…_영상편집.md)과 그 영상·그림을 함께 고르거나, 모두 들어 있는 폴더를 열어 주세요. 빠진 것은 빈 화면으로 보여요.',
+    'fail.addNone.title': '파일을 넣지 못했어요', 'fail.addNone.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.addNone.fix': '다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
     'act.addMedia': '영상·그림 넣기…', 'tip.addMedia': '영상·그림 넣기\n영상·그림·소리 파일을 골라(여러 개 한꺼번에) 타임라인 끝에 이어 붙여요. 윈도우 탐색기에서 이 창에 끌어 놓아도 돼요. 작품을 안 열었으면 새 영상으로 시작해요.',
-    'act.media2': '영상·그림 파일로 시작', 'tip.media2': '영상·그림 파일로 시작\n작품 폴더 없이 영상·그림·소리 파일만 골라 새 영상을 만들어요. 고른 순서대로 이어 붙이고, 편집 저장은 내려받기로 돼요.',
+    'act.media2': '영상·그림 파일로 시작', 'tip.media2': '영상·그림 파일로 시작\n작품 폴더 없이 영상·그림·소리 파일만 골라 새 영상을 만들어요. 고른 순서대로 이어 붙이고, 편집 저장은 내려받기로 돼요. 이어서 고칠 때는 저장한 「…_영상편집.md」와 영상·그림을 함께 고르거나 그 폴더를 열어요.',
     'btn.addMedia': '파일 다시 고르기', 'btn.removeAdd': '편집에서 지우기', 'tip.removeAdd': '편집에서 지우기\n넣은 영상·그림을 타임라인에서 지워요. 파일은 지우지 않아요. 되돌리기로 취소할 수 있어요.',
     'tree.added': '넣은 파일', 'blank.title': '새 영상', 'blank.file': '새 영상.ndc',
     'msg.added': '{n}개를 타임라인 끝에 붙였어요.', 'msg.addedCopied': '{n}개를 타임라인 끝에 붙이고 작품 폴더 assets에 복사했어요.',
@@ -335,7 +337,7 @@ const I18N = {
     'tip.menu.file': '파일 (Alt+F)\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 영상(mp4·webm·mov·gif 등)·자막 내보내기',
     'tip.menu.edit': '편집 (Alt+E)\n되돌리기, 컷 나누기, 컷 순서 바꾸기, 컷 빼기, 전환 한꺼번에 바꾸기',
     'tip.menu.view': '보기 (Alt+V)\n화면 비율, 자막, 화면 채우기, 타임라인 크기, 사용법',
-    'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
+    'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요. 새 영상의 「…_영상편집.md」가 든 폴더도 열려요.',
     'tip.save': '편집 저장 (Ctrl+S)\n이 화의 편집(순서·길이·전환·소리)을 작품 폴더의 "…_영상편집.md"에 저장해요. 대본(.ndc)은 건드리지 않아요.',
     'tip.addMusic': '음악 넣기\n배경 음악 파일을 골라 처음부터 깔아요. 볼륨과 시작은 소리 트랙에서 고쳐요.',
     'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요. 영상 판(1화_영상.ndc)은 1화영상_1-1_대사1.mp3로 지어요.',
@@ -429,6 +431,7 @@ const I18N = {
     'fail.noMp4.title': 'mp4로 만들 수 없어요',
     'fail.noMp4.why': '이 브라우저는 mp4 녹화를 지원하지 않아요.',
     'fail.noMp4.fix': 'webm으로 만들 수 있어요. 유튜브 등 대부분의 곳에 그대로 올릴 수 있어요.\nmp4가 꼭 필요하면 크롬 최신판에서 열거나, 나도 AI에 로그인하면 서버에서 mp4로 바꿔 드려요.',
+    'fail.empty.title': '내보낼 컷이 없어요', 'fail.empty.why': '모든 컷을 [이 컷 빼기]로 뺐거나, 영상·그림이 하나도 없어요.', 'fail.empty.fix': '왼쪽 목록에서 뺀 컷(줄 그어진 것)을 골라 [이 컷 빼기]를 끄거나, 영상·그림을 넣어 주세요.',
     'fail.noCut.title': '컷을 고르지 않았어요',
     'fail.noCut.why': '이 기능은 고른 컷 하나에만 적용돼요.',
     'fail.noCut.fix': '가운데 타임라인이나 왼쪽 목차에서 컷을 한 번 누른 뒤 다시 해 주세요.',
@@ -451,8 +454,10 @@ const I18N = {
     'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
     'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder, a conti file (.ndc), or a video, picture or sound file.', 'fail.drop.fix': 'Drop video (mp4, webm, mov…), picture (png, jpg…) or sound (mp3, wav…) files, or a work folder.',
     'fail.add.title': 'Could not add {n} file(s)', 'fail.add.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.add.fix': 'The other files were added. Convert these to mp4, png or mp3 in another program and add them again.',
+    'fail.missing.title': 'Could not find {n} added file(s)', 'fail.missing.why': 'Videos or pictures listed in the edit file are not among the chosen files (folder).\n{list}', 'fail.missing.fix': 'Choose the edit file (…_video-edit.md) together with its videos and pictures, or open the folder that holds them all. Missing ones show as a blank screen.',
+    'fail.addNone.title': 'Could not add the files', 'fail.addNone.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.addNone.fix': 'Convert them to mp4, png or mp3 in another program and add them again.',
     'act.addMedia': 'Add video / picture…', 'tip.addMedia': 'Add video / picture\nChoose video, picture or sound files (several at once) to join at the end of the timeline. You can also drag them from File Explorer onto this window. With no work open, a new video starts.',
-    'act.media2': 'Start from video / picture files', 'tip.media2': 'Start from video / picture files\nMake a new video from just video, picture and sound files, without a work folder. They are joined in the chosen order, and Save edit downloads the file.',
+    'act.media2': 'Start from video / picture files', 'tip.media2': 'Start from video / picture files\nMake a new video from just video, picture and sound files, without a work folder. They are joined in the chosen order, and Save edit downloads the file. To keep editing later, choose the saved “…_video-edit.md” together with the videos and pictures, or open their folder.',
     'btn.addMedia': 'Choose files again', 'btn.removeAdd': 'Remove from edit', 'tip.removeAdd': 'Remove from edit\nRemoves the added video or picture from the timeline. The file itself is not deleted. You can undo it.',
     'tree.added': 'Added files', 'blank.title': 'New video', 'blank.file': 'new video.ndc',
     'msg.added': 'Joined {n} at the end of the timeline.', 'msg.addedCopied': 'Joined {n} at the end of the timeline and copied them to the work assets folder.',
@@ -527,7 +532,7 @@ const I18N = {
     'tip.menu.file': 'File (Alt+F)\nOpen work folder, save edit, add music and voice, export video (mp4, webm, mov, gif and more) and subtitles',
     'tip.menu.edit': 'Edit (Alt+E)\nUndo, split cuts, reorder cuts, leave out cuts, change all transitions',
     'tip.menu.view': 'View (Alt+V)\nAspect ratio, subtitles, fill the frame, timeline size, how to use',
-    'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
+    'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder. A folder with a new video’s “…_video-edit.md” also opens.',
     'tip.save': 'Save edit (Ctrl+S)\nSaves this episode\'s edit (order, length, transitions, sound) to "…_video-edit.md" in the work folder. The script (.ndc) is not touched.',
     'tip.addMusic': 'Add music\nChoose a background music file to lay under the whole video. Change volume and start on the sound track.',
     'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/ep1_1-1_line1.mp3 attach to that cut automatically. For the video version (ep1_video.ndc) use ep1video_1-1_line1.mp3.',
@@ -621,6 +626,7 @@ const I18N = {
     'fail.noMp4.title': 'Cannot make mp4',
     'fail.noMp4.why': 'This browser does not support recording mp4.',
     'fail.noMp4.fix': 'You can make webm instead. Most places such as YouTube accept it as is.\nIf you really need mp4, open it in the latest Chrome, or log in to Nado AI and the server converts it to mp4.',
+    'fail.empty.title': 'There are no cuts to export', 'fail.empty.why': 'Every cut was left out with [Leave out this cut], or there is no video or picture.', 'fail.empty.fix': 'Choose a left-out cut (struck through) in the list on the left and turn off [Leave out this cut], or add a video or picture.',
     'fail.noCut.title': 'No cut is chosen',
     'fail.noCut.why': 'This works only on one chosen cut.',
     'fail.noCut.fix': 'Click a cut once on the timeline in the middle or the tree on the left, then try again.',
@@ -635,7 +641,7 @@ const I18N = {
     'fail.open.fix': 'Check that you may open the folder, then choose it again.',
     'ep.label': 'Ep. {n}', 'ep.labelVideo': 'Ep. {n} video', 'sec': '{s}s',
     'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
-    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
+    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/ep1_1-1_line1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
   },
 };
 
@@ -723,7 +729,11 @@ async function openFiles(map, dir) {
   const mp = E.findMaster([...map.keys()]), M = window.NadoMaster;
   if (mp && M) try { const m = M.parse(await readText(map.get(mp))); M.resolveFiles(m, [...map.keys()].filter(p => !p.includes('/'))); masterEps = M.episodes(m); } catch (e) { }
   const list = E.episodeList([...map.keys()], masterEps), eps = list.map(e => e.path);
-  if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
+  if (!eps.length) {
+    const ef = [...map.keys()].find(p => EDIT_MD_RE.test(p)); // 새 영상으로 만들어 저장한 편집 파일 + 그 영상·그림 → 이어서 편집
+    if (ef) return openBlankEdit(map, ef, dir);
+    failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false;
+  }
   if (dirty && ep && !(await askDiscard())) return false; // 다른 작품을 열기 전에 지금 편집을 물어봄
   dirty = false;
   epNos = new Map(list.map(e => [e.path, e.no])); epEds = new Map(list.map(e => [e.path, e.edition || null])); epList = list;
@@ -811,13 +821,26 @@ addEventListener('drop', e => {
 });
 /* 영상·그림·소리 파일 받기 (끌어 놓기·[영상·그림 넣기]): 영상·그림은 타임라인 끝에 이어 붙이고(## 추가 파일), 소리는 소리 트랙에.
    작품을 안 열었으면 빈 편집(새 영상)으로 시작한다: 저장은 내려받기, 내보내기는 그대로. 작품 폴더에 쓸 수 있으면 assets/로 복사해 둔다. */
-function startBlank() {
-  const path = t('blank.file'), title = t('blank.title');
+function startBlank(title, files, dir) {
+  title = title || t('blank.title');
+  const path = title + '.ndc'; // 가상의 콘티: 편집 파일 이름이 '제목_영상편집.md'가 되게
   stop(); clearMedia(); dirty = false;
   epNos = new Map([[path, '1']]); epEds = new Map([[path, null]]); epList = [{ path, no: '1' }];
-  work = { title, medium: 'video', files: new Map([[path, new Blob(['---\ntitle: ' + title + '\nmedium: video\n---\n'], { type: 'text/markdown' })]]), eps: [path], dir: null, blank: true };
+  files = files || new Map(); files.set(path, new Blob(['---\ntitle: ' + title + '\nmedium: video\n---\n'], { type: 'text/markdown' }));
+  work = { title, medium: 'video', files, eps: [path], dir: dir || null, blank: true };
   $('#start').hidden = true; $('#app').hidden = false; $('#ep-sel').hidden = true;
   return loadEp(path);
+}
+// 새 영상의 편집 파일(제목_영상편집.md, 영어 _video-edit.md)을 영상·그림과 함께 고르거나 그 폴더를 열면 이어서 편집 (크롬 실제 시험 12-03: 다시 열 길이 없던 것)
+const EDIT_MD_RE = /^[^/]+_(영상편집|video-edit)\.md$/i;
+async function openBlankEdit(map, ef, dir) {
+  if (dirty && ep && !(await askDiscard())) return false;
+  const title = ef.replace(/_(영상편집|video-edit)\.md$/i, '') || t('blank.title');
+  const files = new Map(map), want = E.editFileName(title + '.ndc', /_video-edit\.md$/i.test(ef) ? 'en' : 'ko');
+  if (want !== ef) { files.set(want, map.get(ef)); files.delete(ef); }
+  await startBlank(title, files, dir);
+  applyI18n();
+  return true;
 }
 async function putFile(f) { // 작품 안 경로를 정하고(같은 이름이 다르면 (2)…), 쓸 수 있으면 복사. 돌려주는 것: [경로, 복사함]
   const pre = work.blank ? '' : 'assets/', dot = f.name.lastIndexOf('.'), stem = dot > 0 ? f.name.slice(0, dot) : f.name, ext = dot > 0 ? f.name.slice(dot) : '';
@@ -828,6 +851,7 @@ async function putFile(f) { // 작품 안 경로를 정하고(같은 이름이 �
   return [path, false];
 }
 async function addMediaFiles(files) {
+  if (files.some(f => EDIT_MD_RE.test(f.name))) return openFiles(new Map(files.map(f => [f.name, f]))); // 새 영상 편집 파일 + 영상·그림 → 이어서 편집
   const kinds = files.map(f => E.mediaKind(f.name, f.type)), vis = files.filter((f, i) => kinds[i] === 'video' || kinds[i] === 'image');
   const aud = files.filter((f, i) => kinds[i] === 'audio'), skipped = files.filter((f, i) => !kinds[i]).map(f => f.name);
   if (!vis.length && !aud.length) { failBox('fail.drop', null, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); return false; }
@@ -849,7 +873,7 @@ async function addMediaFiles(files) {
     setAspect(); const last = ep.tl.shown[ep.tl.shown.length - 1]; if (last) selectClip(last.id, true);
   }
   for (const f of aud) { audioKind = wasEmpty ? 'music' : 'voice'; await addAudioFile(f); }
-  if (bad.length || skipped.length) { const list = bad.concat(skipped); failBox('fail.add', { n: list.length, list: list.slice(0, 6).join('\n') + (list.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); }
+  if (bad.length || skipped.length) { const list = bad.concat(skipped); failBox(added.length || aud.length ? 'fail.add' : 'fail.addNone', { n: list.length, list: list.slice(0, 6).join('\n') + (list.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); }
   else if (added.length) toast(t(copied ? 'msg.addedCopied' : 'msg.added', { n: added.length }));
   return added.length > 0 || aud.length > 0;
 }
@@ -894,7 +918,10 @@ async function loadEp(path) {
   rebuild();
   await Promise.all(ep.tl.clips.map(c => loadClip(c.clip)).concat(ep.tl.audio.map(a => loadAudio(a.path))));
   rebuild(); setAspect(); render(); draw();
+  titleUi(); // 화를 바꾸면 제목의 화 번호·저장 표시(•)도 새로 (크롬 실제 시험 12-03: 2화로 넘어가도 "1화 •"로 남던 것, 나도보드에도 dirty가 남음)
   if (showBadFiles()) return;
+  const miss = (ep.ed.adds || []).map(a => a.path).filter(x => !work.files.has(x)); // 편집 파일에 적혔는데 없는 넣은 파일 (크롬 실제 시험 12-03)
+  if (miss.length) { failBox('fail.missing', { n: miss.length, list: miss.slice(0, 6).join('\n') + (miss.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); return; }
   toast(t('msg.loaded', { n: epNo(), c: ep.tl.shown.length, sec: ep.tl.total.toFixed(1), edit: ef ? t('msg.loadedEdit') : '' }));
 }
 // 저장 안 한 편집이 있을 때: 화면 안 창으로 묻는다 (confirm은 아티팩트·iframe에서 막힐 수 있음). true = 넘어가도 됨
@@ -934,17 +961,21 @@ function loadClip(clip) {
     if (videos.has(p)) return Promise.resolve();
     return new Promise(res => {
       const v = document.createElement('video');
+      // 4초 안에 길이를 못 알면 먼저 넘어가고(기본 길이로 그림), 늦게라도 알면 타임라인을 다시 만든다
+      // (크롬 무작위 시험 12-03: 큰 파일·느린 PC에서 2.5초로 남아, 고친 길이가 저장에서 빠지던 것)
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      const known = () => { if (!done) return fin(); if (ep && videos.get(p) === v) { rebuild(); render(); draw(); } };
       v.preload = 'metadata'; v.playsInline = true; v.src = URL.createObjectURL(blobOf(p));
       v.onloadedmetadata = () => {
-        if (isFinite(v.duration)) return res();
+        if (isFinite(v.duration)) return known();
         // 브라우저가 녹화한 webm은 길이가 비어 있을 때가 많음: 끝으로 넘겨 길이를 알아낸 뒤 처음으로
-        v.ondurationchange = () => { if (!isFinite(v.duration)) return; v.ondurationchange = null; v.currentTime = 0; res(); };
+        v.ondurationchange = () => { if (!isFinite(v.duration)) return; v.ondurationchange = null; v.currentTime = 0; known(); };
         v.currentTime = 1e101;
       };
-      v.onerror = () => { videos.delete(p); v.remove(); badFiles.add(p); res(); };
+      v.onerror = () => { videos.delete(p); v.remove(); badFiles.add(p); if (done && ep) { rebuild(); render(); draw(); showBadFiles(); } fin(); };
       v.addEventListener('seeked', () => { if (!playing) draw(); });
       videos.set(p, v); $('#vids').append(v); hookVideoAudio(v);
-      setTimeout(res, 4000);
+      setTimeout(fin, 4000);
     });
   }
   if (images.has(p)) return Promise.resolve();
@@ -1135,7 +1166,7 @@ function field(labelKey, tipKey, input, ...extra) {
   input.dataset.tipKey = tipKey; input.dataset.tip = t(tipKey); input.setAttribute('aria-label', t(labelKey));
   return el('div', { className: 'prow' }, el('label', null, t(labelKey)), input, ...extra);
 }
-function numIn(v, step, min, on) { const i = el('input', { type: 'number', step: String(step), min: String(min), value: String(Math.round(v * 100) / 100) }); i.onchange = () => { const x = parseFloat(i.value); if (isFinite(x)) on(x); }; return i; }
+function numIn(v, step, min, on) { const i = el('input', { type: 'number', step: String(step), min: String(min), value: String(Math.round(v * 100) / 100) }); i.onchange = () => { const x = Math.round(parseFloat(i.value) * 100) / 100; if (isFinite(x)) { i.value = String(x); on(x); } }; return i; } // 기록과 같은 소수 둘째 자리로 (0.123 → 0.12, 다시 열어도 같게)
 function renderProps() {
   const box = $('#props'); box.replaceChildren();
   if (sel && sel.type === 'audio') return renderAudioProps(box);
@@ -1159,7 +1190,8 @@ function renderProps() {
   }
   if (c.clip.kind === 'image') { // 켄번스: 그림 확대·이동
     const cs = (list, pre, cur) => { const se = el('select', null, ...list.map(k => el('option', { value: k, textContent: t(pre + k) }))); se.value = cur; return se; };
-    const mv = cs(E.CAM_MOVES, 'cam.', c.move); mv.onchange = () => cutEdit(c.id, { cam: mv.value === c.moveNdc ? null : mv.value });
+    // 카메라가 안 정해진 그림(콘티에 없음·넣은 그림)은 [고정]으로 보여 줌 (빈칸이던 것, 크롬 실제 시험 12-03)
+    const mv = cs(E.CAM_MOVES, 'cam.', c.move || 'still'); mv.onchange = () => cutEdit(c.id, { cam: mv.value === (c.moveNdc || 'still') ? null : mv.value });
     const pw = cs(E.CAM_POWER, 'camp.', c.power); pw.onchange = () => cutEdit(c.id, { power: pw.value === 'normal' ? null : pw.value });
     const fc = cs(E.CAM_FOCUS, 'camf.', c.focus); fc.onchange = () => cutEdit(c.id, { focus: fc.value === 'center' ? null : fc.value });
     box.append(field('p.cam', 'tip.p.cam', mv), field('p.camPower', 'tip.p.camPower', pw), field('p.camFocus', 'tip.p.camFocus', fc));
@@ -1209,7 +1241,7 @@ function renderAudioProps(box) {
   box.append(el('h4', null, t('p.audio', { kind: t('kind.' + a.kind), path: a.path })));
   if (sel.auto) { box.append(el('p', { className: 'note' }, t('p.autoVoice'))); return; }
   const i = sel.i;
-  box.append(field('p.vol', 'tip.p.vol', numIn(a.vol * 100, 5, 0, v => change(ed => { ed.audio[i].vol = Math.max(0, v) / 100; }))));
+  box.append(field('p.vol', 'tip.p.vol', numIn(a.vol * 100, 5, 0, v => change(ed => { ed.audio[i].vol = Math.round(Math.max(0, v)) / 100; }) /* 기록은 정수 %: 2.5 → 3 (다시 열어도 같게) */)));
   box.append(field('p.at', 'tip.p.at', numIn(a.at || 0, 0.1, 0, v => { change(ed => { ed.audio[i].at = Math.max(0, v); }); sel.start = Math.max(0, v); render(); })));
   const setA = (k, v) => change(ed => { if (v) ed.audio[i][k] = v; else delete ed.audio[i][k]; });
   box.append(field('p.fin', 'tip.p.fin', numIn(a.fin || 0, 0.5, 0, v => setA('fin', Math.max(0, v)))), field('p.fout', 'tip.p.fout', numIn(a.fout || 0, 0.5, 0, v => setA('fout', Math.max(0, v)))));
@@ -1235,6 +1267,23 @@ for (const m of document.querySelectorAll('#menubar>.m')) {
   top.onmouseenter = () => { if (document.querySelector('#menubar>.m.open') && !m.classList.contains('open')) top.click(); };
 }
 document.addEventListener('click', e => { if (!e.target.closest('#menubar')) closeMenus(); });
+// 메뉴 키보드: 위·아래로 항목, Home·End, 왼쪽·오른쪽으로 옆 메뉴, Esc로 닫고 메뉴 이름으로 (크롬 실제 시험 12-03: 화살표가 안 먹던 것)
+$('#menubar').addEventListener('keydown', e => {
+  const m = e.target.closest('#menubar>.m'); if (!m || !m.querySelector('.menu')) return;
+  const top = m.firstElementChild, onTop = e.target === top, open = m.classList.contains('open');
+  const items = [...m.querySelectorAll('.menu button')].filter(b => !b.disabled && b.offsetParent), i = items.indexOf(e.target), n = items.length;
+  const go = k => { e.preventDefault(); e.stopPropagation(); if (n) items[(k + n) % n].focus(); };
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!open) { top.click(); const its = [...m.querySelectorAll('.menu button')].filter(b => !b.disabled && b.offsetParent); e.preventDefault(); e.stopPropagation(); if (its.length) its[e.key === 'ArrowDown' ? 0 : its.length - 1].focus(); return; }
+    go(i < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : i + (e.key === 'ArrowDown' ? 1 : -1));
+  } else if (open && (e.key === 'Home' || e.key === 'End')) go(e.key === 'Home' ? 0 : -1);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (!open && onTop) return;
+    e.preventDefault(); e.stopPropagation();
+    const tops = [...document.querySelectorAll('#menubar>.m')].filter(x => x.querySelector('.menu')), j = (tops.indexOf(m) + (e.key === 'ArrowRight' ? 1 : -1) + tops.length) % tops.length;
+    tops[j].firstElementChild.click(); const f = [...tops[j].querySelectorAll('.menu button')].find(b => !b.disabled && b.offsetParent); (f || tops[j].firstElementChild).focus();
+  } else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); closeMenus(); top.focus(); }
+});
 const ACT = {
   play: () => playing ? stop() : play(),
   open: () => pickFolder(), save: () => saveEdit(), addMusic: () => addAudio('music'), addVoice: () => addAudio('voice'), addMedia: () => $('#media-in').click(), prefs: () => openPrefs(),
@@ -1456,7 +1505,7 @@ function step(d) { if (!ep || !ep.tl.shown.length) return; const c = E.clipAt(ep
 
 /* ================= 내보내기 ================= */
 function baseName() { return `${work.title || 'nado'}_${epLabel(ep.path, epNo()).replace(/[\s.]/g, '')}`; }
-function exportSrt() { download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
+function exportSrt() { if (!ep.tl.shown.length) { failBox('fail.empty'); return; } download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
 /* [내보내기 형식] 창: 형식·화질·용량 */
 function canRec(m) { return !!(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)); }
 function openExport() {
@@ -1474,8 +1523,10 @@ function expNote() {
 // 나도 AI 로그인 정보는 나도보드와 같은 곳(같은 출처의 localStorage)에서 읽는다
 const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev';
 function nadoAi() { try { const v = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); return { api: (v.api || NADO_API_DEFAULT).replace(/\/$/, ''), token: v.token || '' }; } catch (e) { return { api: NADO_API_DEFAULT, token: '' }; } }
-function exportVideo(want) {
-  if (rec || conv) return;
+let expStarting = false;
+async function exportVideo(want) {
+  if (rec || conv || expStarting) return;
+  if (!ep.tl.shown.length || ep.tl.total < 0.05) { failBox('fail.empty'); return; } // 다 뺀 편집은 녹화가 끝나지 않음 (크롬 무작위 시험 12-03)
   if (!cv.captureStream || !window.MediaRecorder) { failBox('fail.noRec'); return; }
   const fmtPick = E.exportPlan(want, m => MediaRecorder.isTypeSupported(m));
   if (fmtPick.none) { failBox('fail.noRec'); return; }
@@ -1484,10 +1535,15 @@ function exportVideo(want) {
     else failBox('fail.needLogin', { fmt: want }, { label: 'btn.asWebm', tip: 'tip.asWebm', run: () => exportVideo('webm') });
     return;
   }
-  stop(); setAspect(prefs.quality);
-  const a = audioCtx(); if (a && a.state === 'suspended') a.resume(); // 꺼진 소리 장치로 녹화하면 영상이 비어 나옴
+  stop();
+  // 꺼진 소리 장치로 녹화하면 영상이 비거나 짧게 나옴(크롬 실제 시험 12-03: webm 0바이트, mp4 7.5초 → 0.8초).
+  // 켜질 때까지 잠깐 기다리고, 그래도 안 켜지면 소리 없이 녹화한다.
+  const a = audioCtx();
+  if (a && a.state !== 'running') { expStarting = true; try { await Promise.race([a.resume(), sleep(800)]); } catch (e) { /* 그대로 */ } expStarting = false; }
+  if (rec || conv) return;
+  setAspect(prefs.quality);
   const stream = cv.captureStream(30);
-  if (recDest) for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
+  if (recDest && a && a.state === 'running') for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
   const chunks = [], name = baseName() + '.' + fmtPick.ext;
   rec = new MediaRecorder(stream, fmtPick.mime ? { mimeType: fmtPick.mime, videoBitsPerSecond: E.bitrate(prefs.quality, prefs.size) } : {});
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };

@@ -10,10 +10,11 @@ const path = require('path');
 const M = (() => { try { return require('../../ndc-master.js'); } catch { return require('../editor/ndc-master.js'); } })();
 
 const BACKUP = '.nado-backup';
-const WRITE_EXT = /\.(ndc|md|png|jpe?g|webp|gif|mp4|webm)$/i;
-const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ndc': 'text/markdown', '.md': 'text/markdown', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+// 편집기가 assets/ 에 쓰는 것과 같게 (nadoboard.html extOf): 그림판 나도그림(.ndx), 말풍선(.svg), 가져온 그림·영상(.avif .mov .m4v)
+const WRITE_EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|avif|ndx|mp4|webm|mov|m4v)$/i;
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.avif': 'image/avif', '.ndx': 'application/x-ndx', '.ndc': 'text/markdown', '.md': 'text/markdown', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.m4v': 'video/x-m4v' };
 const MAX_FILE = 64 * 1024 * 1024, MAX_VIDEO = 512 * 1024 * 1024;
-const maxFor = f => (/\.(mp4|webm)$/i.test(f) ? MAX_VIDEO : MAX_FILE);
+const maxFor = f => (/\.(mp4|webm|mov|m4v)$/i.test(f) ? MAX_VIDEO : MAX_FILE);
 
 class GuardError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 

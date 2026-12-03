@@ -160,7 +160,7 @@ input[type=range]{width:110px}
   <button id="zin" data-k="zoomIn"></button>
   <button id="ltoggle" data-k="layers"></button>
   <span class="sep"></span>
-  <button id="done" class="primary" data-k="done"></button>
+  <button id="done" class="primary" data-k="done" disabled></button>
 </div>
 <nav id="tools">
     <button data-tool="gpen" data-k="gpen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l5 7.5L12 21l-5-10.5z"/><circle cx="12" cy="11" r="1.4"/><path d="M12 12.4V21"/></svg><span></span></button>
@@ -291,6 +291,7 @@ const I18N = {
     maskToolH: '마스크에는 쓸 수 없는 도구예요', maskToolP: '마스크를 고치는 동안에는 펜·연필·마커(가리기), 지우개(다시 보이기), 채우기, 그라데이션, 스포이트만 쓸 수 있어요.\n다른 도구를 쓰려면 레이어 창 아래 [마스크]를 눌러 레이어 그림 고치기로 돌아가세요.',
     lockedH: '잠긴 레이어예요', lockedP: '「{n}」 레이어가 잠겨 있어서 고칠 수 없어요.\n레이어 창에서 그 레이어를 누른 뒤 아래 [잠금]을 눌러 풀고 다시 하세요.', lockOn: '레이어를 잠갔어요', lockOff: '레이어 잠금을 풀었어요', alockOn: '투명 잠금을 켰어요. 칠한 곳 위에만 칠해져요', alockOff: '투명 잠금을 껐어요',
     rasterNoH: '그림 레이어에는 그릴 수 없어요', hiddenNoH: '숨긴 레이어에는 그릴 수 없어요', failedH: '나도그림을 만들지 못했어요', openFailedH: '그림을 열지 못했어요',
+    openFailedP: '나도그림(.ndx) 파일이 아니거나 파일이 깨져서 열 수 없어요. 원래 파일은 그대로 두었어요.\n이 창을 닫고 다른 그림으로 다시 해 보세요.\n(자세한 이유: {e})',
     rasterNoP: '밑그림·배경 같은 그림 레이어는 펜으로 그릴 수 없어요.\n오른쪽 레이어 창에서 획 레이어(선화 등)를 누르거나 [＋]로 새 레이어를 만든 뒤 그리세요.',
     hiddenNoP: '지금 고른 레이어가 숨겨져 있어요.\n레이어 창에서 그 레이어의 눈 버튼을 눌러 보이게 한 뒤 그리세요.',
     failedP: '이유: {e}\n그린 획은 그대로 있어요. 잠시 뒤 [완료]를 다시 눌러 보세요.',
@@ -391,6 +392,7 @@ const I18N = {
     maskToolH: 'This tool does not work on a mask', maskToolP: 'While editing a mask you can use only the pen, pencil and marker (hide), the eraser (show again), fill, gradient and the color picker.\nTo use other tools, press [Mask] below the layer panel to go back to editing the layer itself.',
     lockedH: 'This layer is locked', lockedP: 'The layer "{n}" is locked, so it cannot be changed.\nPress that layer in the layer panel, press [Lock] below to unlock it, and try again.', lockOn: 'Layer locked', lockOff: 'Layer unlocked', alockOn: 'Alpha lock on. You only paint over painted parts', alockOff: 'Alpha lock off',
     rasterNoH: 'You cannot draw on an image layer', hiddenNoH: 'You cannot draw on a hidden layer', failedH: 'Could not make the NadoDraw file', openFailedH: 'Could not open the drawing',
+    openFailedP: 'This is not a NadoDraw (.ndx) file, or the file is damaged, so it cannot be opened. The original file is left as it is.\nClose this window and try again with another picture.\n(Details: {e})',
     rasterNoP: 'Image layers such as underlays and backgrounds cannot be drawn on with the pen.\nPress a stroke layer (such as Line art) in the layer panel on the right, or make a new one with [＋], then draw.',
     hiddenNoP: 'The picked layer is hidden.\nPress that layer\'s eye button in the layer panel to show it, then draw.',
     failedP: 'Reason: {e}\nYour strokes are still here. Press [Done] again in a moment.',
@@ -1761,7 +1763,13 @@ async function open(msg) {
     for (const l of d.layers) {
       const mask = l.maskPng ? await maskFrom(l.maskPng) : null; // 레이어 마스크는 고칠 수 있게 캔버스로
       if (l.kind === 'strokes') layers.push({ ...l, canvas: null, mask });
-      else layers.push({ ...l, img: l.png ? await toImg(l.png) : null, mask });
+      else {
+        let img = l.png ? await toImg(l.png) : null, png = l.png;
+        if (img && (l.x || l.y || img.width !== W || img.height !== H)) { // 다른 프로그램(MyPaint 등)이 잘라 저장한 그림: 늘리지 않고 제자리에 놓고, 저장할 때 새로 만듦
+          const c = makeCanvas(W, H); c.getContext('2d').drawImage(img, l.x || 0, l.y || 0); img = c; png = null;
+        }
+        layers.push({ ...l, img, png, mask });
+      }
     }
   } else if (msg.image) {
     const img = await toImg(msg.image);
@@ -1804,10 +1812,11 @@ addEventListener('message', e => {
   if (e.data.type === 'nado-draw-submit') { if (!$('#done').disabled) $('#done').onclick(); return; }
   if (e.data.type !== 'nado-draw-open') return;
   $('#done').hidden = !!e.data.board; // 가운데 그림판: 저장 버튼은 나도보드 쪽
-  open(e.data).then(() => { $('#done').disabled = false; }).catch(err => alertBox(T('openFailedH'), T('failed').replace('{e}', err.message || err)));
+  // 열지 못하면 [완료]는 계속 꺼 둠: 빈 그림으로 원래 파일을 덮어쓰지 않게
+  open(e.data).then(() => { $('#done').disabled = false; }).catch(err => alertBox(T('openFailedH'), T('openFailedP').replace('{e}', err.message || err)));
 });
 if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
-else open({}); // 혼자 열었을 때는 빈 캔버스로 (시험용)
+else open({}).then(() => { $('#done').disabled = false; }); // 혼자 열었을 때는 빈 캔버스로 (시험용)
 </script>
 </body>
 </html>

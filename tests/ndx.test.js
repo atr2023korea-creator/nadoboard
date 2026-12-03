@@ -146,6 +146,9 @@ patchZip();
     ok(/<stack name="인물"[^>]*opacity="0.5" visibility="hidden" nado:collapsed="1">\s*<layer name="선화"[^>]*\/>\s*<layer name="밑색"[^>]*\/>\s*<\/stack>\s*<layer name="배경"/.test(fxml) && fr.layers[0].folder && fr.layers[0].folder === fr.layers[1].folder && fr.layers[0].folder.name === '인물' && fr.layers[0].folder.visible === false && fr.layers[0].folder.opacity === 0.5 && fr.layers[0].folder.collapsed === true && !fr.layers[2].folder, '레이어 폴더: 안쪽 stack으로 저장하고 다시 읽음 (이름·숨김·투명도·접힘)');
     const deep = NDX.parseStackXml('<image w="1" h="1"><stack><stack name="A"><layer name="a" src="a.png"/><stack name="B"><layer name="b" src="b.png"/></stack><layer name="c" src="c.png"/></stack><layer name="d" src="d.png"/></stack></image>');
     ok(deep.layers.map(l => l.folder ? l.folder.name : '-').join() === 'A,A,A,-', '더 깊은 폴더는 바깥 폴더에 함께 넣어 읽음'); }
+  // 다른 프로그램(MyPaint 등)이 잘라 저장한 레이어: x·y 자리를 읽음 (그림판은 늘리지 않고 그 자리에 놓음)
+  { const xy = NDX.parseStackXml('<image w="400" h="300"><stack><layer name="a" src="a.png" x="200" y="100"/><layer name="b" src="b.png"/></stack></image>');
+    ok(xy.layers[0].x === 200 && xy.layers[0].y === 100 && xy.layers[1].x === 0 && xy.layers[1].y === 0, '레이어 자리 x·y를 읽음 (없으면 0)'); }
   // 레이어 마스크: data/…mask.png + stack.xml의 nado:mask (모르는 파일로 따로 남지 않음)
   { const mz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [], maskPng: new Uint8Array([7, 7]) }, { name: '배경', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
     const mzip = await JSZip.loadAsync(mz), mxml = await mzip.file('stack.xml').async('string'), mr = await NDX.readNdx(JSZip, mz, 'uint8array');

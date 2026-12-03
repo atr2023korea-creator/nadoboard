@@ -501,7 +501,7 @@
       if (m.startsWith('</')) { depth--; if (depth <= 1) folder = null; return ''; }
       if (m.startsWith('<stack')) { depth++; if (depth === 2) { const o = attrs(sa); folder = { name: o.name || '', visible: o.visibility !== 'hidden', opacity: o.opacity !== undefined ? +o.opacity : 1, collapsed: o['nado:collapsed'] === '1' }; } return ''; }
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1', maskPath: o['nado:mask'] || '', folder });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1', maskPath: o['nado:mask'] || '', folder, x: +o.x || 0, y: +o.y || 0 }); // x·y: 다른 프로그램이 잘라 저장한 레이어 그림의 자리
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -539,7 +539,7 @@
     for (const l of stack.layers) {
       known.add(l.src); if (l.strokesPath) known.add(l.strokesPath); if (l.maskPath) known.add(l.maskPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
-      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, folder: l.folder || null, png: f ? await f.async(type) : null };
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, folder: l.folder || null, ...(l.x || l.y ? { x: l.x, y: l.y } : {}), png: f ? await f.async(type) : null };
       const mf = l.maskPath && zip.file(l.maskPath); if (mf) layer.maskPng = await mf.async(type);
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);

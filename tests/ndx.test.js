@@ -90,6 +90,19 @@ patchZip();
     ok(near && near.mask[150 * fw + 50] === 0 && near.mask[200 * fw + 200] === 1, '틈 막기: 선 바로 옆을 눌러도 안쪽을 칠함');
     ok(ms2 < 2500, `800×3400 틈 막기 채우기가 빠름 (${ms2}ms)`);
   }
+  {
+    // 선택·변형 계산
+    const tri = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
+    ok(NDX.inPoly(tri, 2, 2) && !NDX.inPoly(tri, 8, 8), '다각형 안·밖 가리기');
+    const s1 = { pts: [{ x: 1, y: 1 }, { x: 2, y: 2 }, { x: 50, y: 50 }] }, s2 = { pts: [{ x: 1, y: 1 }, { x: 50, y: 50 }, { x: 60, y: 60 }] };
+    ok(JSON.stringify(NDX.strokesIn([s1, s2], tri)) === '[0]', '점의 절반 이상이 안에 든 획만 고름');
+    const M = NDX.transformMatrix({ x0: 0, y0: 0, x1: 100, y1: 100 }, { tx: 10, ty: 0, sx: 2, sy: 2, rot: Math.PI / 2 }), q = NDX.applyM(M, 100, 50);
+    ok(Math.abs(q.x - 60) < 1e-9 && Math.abs(q.y - 150) < 1e-9, '변형 행렬: 가운데 기준 크기 2배 → 90도 돌리기 → 옮기기');
+    const st0 = { brush: 'gpen', size: 1, pts: [{ x: 100, y: 50, p: 0.5, t: 0 }] }, ts = NDX.transformStroke(st0, M);
+    ok(ts.size === 2 && ts.pts[0].x === 60 && ts.pts[0].y === 150 && ts.pts[0].p === 0.5 && st0.pts[0].x === 100, '획 변형: 좌표·굵기 바꾼 새 획 (필압 그대로, 원래 획은 그대로)');
+    const fl = NDX.transformStroke(st0, NDX.transformMatrix({ x0: 0, y0: 0, x1: 100, y1: 100 }, { sx: -1, sy: 1 }));
+    ok(fl.pts[0].x === 0 && fl.size === 1, '좌우 뒤집기는 굵기 그대로');
+  }
 
   /* ===== 3. 엔진: .ndx 파일 ===== */
   const layers = [
@@ -237,6 +250,56 @@ patchZip();
   gapEl.value = '4'; gapEl.dispatchEvent(new pw.Event('input'));
   ok($p('#gapv').textContent === '4' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).gap === 4, '틈 막기 단계를 바꾸면 숫자가 보이고 기억됨');
   gapEl.value = '2'; gapEl.dispatchEvent(new pw.Event('input'));
+
+  // 선택·변형 (8 사각 선택, 9 올가미) — 화면 1px = 그림 2px
+  const keyP = k => pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: k }));
+  const dragP = list => { ptr('pointerdown', ...list[0]); for (const p of list.slice(1)) ptr('pointermove', ...p); ptr('pointerup', ...list[list.length - 1]); };
+  const pickRect = () => dragP([[40, 40], [60, 55], [90, 70]]);
+  pe(`active.strokes = [{ brush: 'gpen', color: '#111111', opacity: 1, size: 1, pts: [{ x: 100, y: 100, p: 0.5, t: 0 }, { x: 140, y: 100, p: 0.5, t: 10 }] }, { brush: 'gpen', color: '#111111', opacity: 1, size: 1, pts: [{ x: 600, y: 800, p: 0.5, t: 0 }, { x: 640, y: 800, p: 0.5, t: 10 }] }]; renderLayer(active)`);
+  const u0 = pe('undoStack.length');
+  keyP('8');
+  ok(pe('tool') === 'select' && $p('[data-tool="select"]').dataset.tip.startsWith('사각 선택 (8)') && $p('[data-tool="lasso"]').dataset.tip.startsWith('올가미 (9)'), '숫자 8 = 사각 선택, 9 = 올가미 (말풍선)');
+  ok($p('#selbar').hidden && ['#sflipH', '#sflipV', '#sdel', '#scancel', '#sok'].every(s => $p(s).dataset.tip), '고른 것 버튼은 고르기 전엔 숨김, 모두 말풍선');
+  pickRect();
+  ok(pe('JSON.stringify(sel && sel.idx)') === '[0]' && !$p('#selbar').hidden && $p('#selui').innerHTML.includes('circle'), '네모로 둘러싼 획만 고름, 고른 것 버튼·손잡이가 보임');
+  dragP([[60, 50], [85, 50], [110, 50]]);
+  ok(pe('sel.t.tx') === 100 && pe('active.strokes[0].pts[0].x') === 100, '틀 안을 끌면 옮김 (확정 전에는 획 그대로)');
+  keyP('Enter');
+  ok(!pe('sel') && pe('active.strokes[0].pts[0].x') === 200 && pe('active.strokes[0].pts[1].x') === 240 && pe('active.strokes[1].pts[0].x') === 600 && pe('undoStack.length') === u0 + 1 && $p('#selbar').hidden, 'Enter = 확정: 고른 획만 옮겨지고 되돌리기 한 번');
+  $p('#undo').click();
+  ok(pe('active.strokes[0].pts[0].x') === 100 && pe('undoStack.length') === u0, '되돌리면 처음 자리');
+  pickRect(); dragP([[60, 50], [110, 50]]); keyP('Escape');
+  ok(!pe('sel') && pe('active.strokes[0].pts[0].x') === 100 && pe('undoStack.length') === u0, 'Esc = 취소: 옮긴 것을 처음대로, 기록 없음');
+  pickRect(); $p('#sflipH').click(); $p('#sok').click();
+  const fx = pe('active.strokes[0].pts.map(p => p.x)');
+  ok(fx[0] > fx[1] && Math.abs(fx[0] + fx[1] - 240) < 3, `좌우 뒤집기: 가운데를 기준으로 거울처럼 (${fx})`);
+  $p('#undo').click();
+  pickRect(); keyP('Delete');
+  ok(pe('active.strokes.length') === 1 && pe('active.strokes[0].pts[0].x') === 600, 'Delete = 고른 획 지우기');
+  $p('#undo').click();
+  ok(pe('active.strokes.length') === 2, '되돌리면 지운 획이 돌아옴');
+  pickRect(); dragP([[60, 50], [70, 60]]); keyP('1');
+  ok(!pe('sel') && pe('tool') === 'gpen' && pe('active.strokes[0].pts[0].x') === 120, '다른 도구를 고르면 확정');
+  $p('#undo').click();
+  keyP('9');
+  dragP([[280, 390], [330, 390], [330, 410], [280, 410], [280, 392]]);
+  ok(pe('tool') === 'lasso' && pe('JSON.stringify(sel && sel.idx)') === '[1]', '올가미: 손으로 그린 둘레 안의 획을 고름');
+  keyP('Escape');
+  dragP([[150, 150], [170, 170], [190, 190]]);
+  ok(!$p('#alert').hidden && $p('#alert-h').textContent === '고른 것이 없어요' && !pe('sel'), '빈 곳을 두르면 가운데 창으로 알림');
+  $p('#alert-ok').click();
+  // 그림 레이어: 둘러싼 픽셀을 옮기면 새 그림, 되돌리면 옛 그림
+  pe('window.__ra = layers.find(l => l.kind === "raster"); window.__img0 = __ra.img; active = __ra; renderLayers()');
+  keyP('8'); pickRect();
+  ok(pe('sel && sel.kind') === 'raster' && pe('__ra.img !== __img0'), '그림 레이어도 고름 (구멍 낸 바탕을 잠시 끼움)');
+  dragP([[60, 50], [80, 60]]); keyP('Enter');
+  ok(pe('__ra.img !== __img0 && __ra.png === null') && pe('undoStack.length') === u0 + 1, '그림 레이어 확정: 새 그림, 되돌리기 한 번');
+  $p('#undo').click();
+  ok(pe('__ra.img === __img0'), '되돌리면 옛 그림');
+  pickRect(); keyP('Escape');
+  ok(pe('__ra.img === __img0') && pe('undoStack.length') === u0, '그림 레이어 취소: 옛 그림 그대로');
+  pe('active = layers.find(l => l.kind === "strokes"); renderLayers()');
+  keyP('1');
 
   // 확대·이동
   ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');

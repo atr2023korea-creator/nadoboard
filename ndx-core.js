@@ -366,6 +366,41 @@
     return { mask, box: { x0, y0, x1, y1 }, count };
   }
 
+  /* ---------- 선택·변형 ----------
+    poly: [{x,y}...] 다각형(사각 선택은 네 점). 획은 점의 절반 이상이 안에 들면 고른다.
+    변형 t = { tx, ty, sx, sy, rot }: 고른 네모(box)의 가운데를 기준으로 크기(sx,sy, 음수면 뒤집기)·돌리기(rot, 라디안) 뒤 옮기기(tx,ty).
+    행렬 [a,b,c,d,e,f]: x' = a x + c y + e, y' = b x + d y + f (canvas setTransform과 같은 순서) */
+  function inPoly(poly, x, y) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c;
+    }
+    return c;
+  }
+  function strokesIn(strokes, poly) {
+    const out = [];
+    strokes.forEach((st, i) => {
+      const p = st.pts || [];
+      if (!p.length) return;
+      let n = 0;
+      for (const q of p) if (inPoly(poly, q.x, q.y)) n++;
+      if (n * 2 >= p.length) out.push(i);
+    });
+    return out;
+  }
+  function transformMatrix(box, t) {
+    const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2, co = Math.cos(t.rot || 0), si = Math.sin(t.rot || 0);
+    const sx = t.sx ?? 1, sy = t.sy ?? 1, a = co * sx, b = si * sx, c = -si * sy, d = co * sy;
+    return [a, b, c, d, cx + (t.tx || 0) - (a * cx + c * cy), cy + (t.ty || 0) - (b * cx + d * cy)];
+  }
+  const applyM = (m, x, y) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] });
+  // 획 하나를 행렬로 옮긴 새 획 (원래 획은 고치지 않음). 굵기는 넓이 배율의 제곱근만큼
+  function transformStroke(st, m) {
+    const k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1, r = v => Math.round(v * 10) / 10;
+    return { ...st, size: Math.round((st.size ?? 1) * k * 100) / 100, pts: st.pts.map(p => { const q = applyM(m, p.x, p.y); return { ...p, x: r(q.x), y: r(q.y) }; }) };
+  }
+
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -433,5 +468,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

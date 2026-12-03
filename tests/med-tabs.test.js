@@ -71,6 +71,9 @@ setTimeout(async () => {
   // 다시 열 때 보던 판으로
   await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'video' && /길이/.test(run('doc.scenes[0].cuts[0].intent')), '다시 열면 보던 판 (영상)');
+  run(`doc.scenes[0].cuts[0].results.push({ img: imgFromBlob(new Blob(['x'], { type: 'video/mp4' })), prompt: '' })`); run('planPaths()');
+  ok(run('doc.scenes[0].cuts[0].results.at(-1).img.path') === 'assets/1화영상_1-1_결과.mp4', '영상 판 그림·영상 이름: 1화영상_1-1_결과 (웹툰 1화_와 겹치지 않게)');
+  run(`doc.scenes[0].cuts[0].results.pop()`);
   // 클라우드 맞추기 목록
   const list = await run(`folderAdapter(__dir, 'w').list()`);
   ok(list.includes('나도_1화_소설.ndc') && list.includes('나도_1화_영상.ndc'), '클라우드 맞추기 목록에 판 파일(같은 폴더)');
@@ -95,7 +98,7 @@ setTimeout(async () => {
   run(`window.__asked = []; ask = async m => { window.__asked.push(m); return true; }`);
   await run(`remakeWork('novel', false, '')`); await wait(120);
   ok(RM['나도_1화_소설.ndc'].includes('medium: novel') && RM['나도_1화_소설.ndc'].includes('하루가 골목을 뛴다.') && !RM['나도_1화_소설.ndc'].includes('옛 소설 글') && RM['나도_1화.ndc'] === EP, '같은 폴더의 판 파일로 다시 만듦 (웹툰 파일은 그대로)');
-  ok(w.__asked.some(m => m.includes('나도_1화_소설.ndc')) && Object.keys(RM).some(k => k.startsWith('.nado-backup/') && k.includes('나도_1화_소설')), '이미 있으면 묻고, 덮기 전에 .nado-backup 에 남김');
+  ok(w.__asked.some(m => m.includes('소설 판')) && Object.keys(RM).some(k => k.startsWith('.nado-backup/') && k.includes('나도_1화_소설')), '이미 있으면 묻고, 덮기 전에 .nado-backup 에 남김');
   ok(run('medView') === 'novel' && run('novelMode()') && !Object.keys(RM).some(k => k.includes('(소설)')), '만든 판으로 바로 (새 폴더를 만들지 않음)');
   // 영상 판 그림 이름: 1화영상_
   run(`medView = 'video'; doc.episode = '1'`);

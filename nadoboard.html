@@ -2651,10 +2651,9 @@ const I18N = {
     'btn.board.load': '이 컷 그림 불러오기', 'tip.board.load': '이 컷 그림 불러오기\n고른 컷의 장면 그림(나도그림)을 그림판으로 불러와 이어 그려요.', 'board.loadAsk': '지금 그림 대신 이 컷의 장면 그림을 불러올까요?',
     'tip.board.size': '컷 그림 크기\n새 그림의 크기(폭 800 기준 세로 길이)예요. 바꾸면 새 캔버스를 열지 물어요.', 'board.sizeAsk': '이 크기로 새 캔버스를 열까요? (넣지 않은 그림은 사라져요)',
     'board.refRole': '그림판', 'board.sketchDone': '#{id}의 장면 그림으로 넣었어요', 'board.refDone': '#{id}의 레퍼런스로 넣었어요',
-    'rm.hereDesc': '같은 작품 폴더에 그 매체 판 파일(예: 작품_1화_소설.ndc)로 만들어요. 원래 판은 그대로고, 가운데 [웹툰][소설][영상] 탭으로 오가요.',
     'rm.goHere': '같은 작품의 판으로 만들기', 'tip.rm.goHere': '같은 작품의 판으로 만들기\n이 작품 폴더에 고른 매체의 판 파일을 만들어요(이미 있으면 묻고, 덮기 전에 .nado-backup 에 남겨요). 크레딧이 들지 않아요.',
     'rm.split': '다른 작품으로 떼어 내기 (새 폴더)', 'tip.rm.split': '다른 작품으로 떼어 내기\n같은 작품이 아니라 새 작품 폴더로 따로 만들 때만 써요.',
-    'rm.existsAsk': '이미 있는 판 파일이 있어요: {list}\n덮어쓸까요? (덮기 전 글은 .nado-backup 에 남겨요)', 'rm.madeHere': '{m} 판 {n}화를 같은 작품 폴더에 만들었어요',
+    'rm.madeHere': '{m} 판 {n}화를 같은 작품 폴더에 만들었어요',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -2960,7 +2959,15 @@ const I18N = {
     'ai.cancelled': '멈췄어요', 'ai.err.notGranted': 'Claude 사용을 허락하지 않아서 쓸 수 없어요. 복사 버튼을 써 주세요',
     'ai.err.rate': 'Claude를 너무 자주 불렀거나 사용 한도에 닿았어요. 잠시 뒤에 다시 해 주세요',
     'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'AI가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
-    'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요', 'ai.err.timeout': '서버가 오래 답하지 않아 멈췄어요. 인터넷 연결을 확인하고 다시 해 주세요', 'nado.expiredH': '나도 AI 로그인이 끝났어요', 'nado.expired': '로그인한 지 오래되어(최대 90일) 나도 AI 로그인이 풀렸어요. 다시 로그인하면 이어서 쓸 수 있어요. 작품과 남은 크레딧은 그대로예요.',
+    'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요',
+    'ai.err.code': '(오류 코드: {code}. 같은 일이 또 생기면 이 코드를 알려 주세요)',
+    'ai.err.timeout': '나도 AI 서버가 너무 오래 답하지 않아요. 잠시 뒤 다시 해 주세요. 그 사이 만들어졌다면 AI 결과물 목록에 있어요',
+    'ai.err.forbidden': '이 기기에는 이 일을 할 권한이 없어요. 설정 → 클라우드의 기기 목록에서 확인하거나 다시 로그인해 주세요',
+    'ai.err.server': '나도 AI 서버에 문제가 생겼어요. 크레딧은 빠지지 않았어요. 잠시 뒤 다시 해 주세요',
+    'nado.sessionSoon.h': '곧 나도 AI 로그인이 끝나요', 'nado.expiredH': '나도 AI 로그인이 끝났어요',
+    'nado.sessionSoon': '안전을 위해 로그인은 90일까지만 이어져요. 이 기기의 로그인은 {days}일 뒤({date})에 끝나요.',
+    'nado.sessionSoon.do': '설정 → 나도 AI에서 [로그아웃]한 뒤 다시 로그인하면 90일이 새로 시작돼요.',
+    'nado.sessionEnded': '로그인한 지 90일이 지나({date}) 안전을 위해 로그아웃됐어요. 다시 로그인해 주세요.',
     'btn.gaps': 'AI 빈 칸 채우기',
     'tip.gaps': 'AI 빈 칸 채우기\n비어 있는 칸(장면, 연출 의도, 캐릭터 외모·말투, 그림체)을 하나씩 물어봐요. 답하면 그 칸에 바로 들어가요. Claude 안에서는 Claude가 앞뒤 내용에 맞춘 질문과 예시 답을 만들어 줘요.',
     'btn.check': 'AI 일관성 검사',
@@ -3323,10 +3330,9 @@ const I18N = {
     'btn.board.load': 'Load this cut\'s image', 'tip.board.load': 'Load this cut\'s image\nLoads the chosen cut\'s scene image (NadoDraw) into the board to keep drawing.', 'board.loadAsk': 'Load this cut\'s scene image instead of the current drawing?',
     'tip.board.size': 'Cut image size\nSize of new drawings (height for a width of 800). Changing it asks whether to open a new canvas.', 'board.sizeAsk': 'Open a new canvas at this size? (Drawings not put in are lost)',
     'board.refRole': 'Drawing board', 'board.sketchDone': 'Put in as the scene image of #{id}', 'board.refDone': 'Added as a reference of #{id}',
-    'rm.hereDesc': 'Makes a version file for that medium in the same work folder (e.g. work_ep1_novel.ndc). The original stays, and you switch with the middle [Webtoon][Novel][Video] tabs.',
     'rm.goHere': 'Make a version in this work', 'tip.rm.goHere': 'Make a version in this work\nMakes the version file of the chosen medium in this work folder (asks if it exists and keeps the old text in .nado-backup). Uses no credits.',
     'rm.split': 'Split off as another work (new folder)', 'tip.rm.split': 'Split off as another work\nUse only to make it as a separate new work folder instead of the same work.',
-    'rm.existsAsk': 'Version files already exist: {list}\nOverwrite them? (The old text is kept in .nado-backup)', 'rm.madeHere': 'Made {n} episodes of the {m} version in this work folder',
+    'rm.madeHere': 'Made {n} episodes of the {m} version in this work folder',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -3632,7 +3638,15 @@ const I18N = {
     'ai.cancelled': 'Stopped', 'ai.err.notGranted': 'Claude was not allowed, so this cannot be used. Please use the copy button',
     'ai.err.rate': 'Claude was called too often or a usage limit was reached. Please try again later',
     'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'The AI declined this request. Change the content and try again',
-    'ai.err.other': 'Could not reach Claude. Please try again later', 'ai.err.timeout': 'The server took too long to answer, so it stopped. Check the internet connection and try again', 'nado.expiredH': 'Your Nado AI sign-in ended', 'nado.expired': 'It has been a long time since you signed in (up to 90 days), so the Nado AI sign-in ended. Sign in again to keep going. Your works and remaining credits are unchanged.',
+    'ai.err.other': 'Could not reach Claude. Please try again later',
+    'ai.err.code': '(Error code: {code}. If this happens again, please tell us this code)',
+    'ai.err.timeout': 'The Nado AI server is taking too long to answer. Please try again shortly. If it was made in the meantime, it is in your AI results list',
+    'ai.err.forbidden': 'This device is not allowed to do this. Check the device list in Settings → Cloud, or log in again',
+    'ai.err.server': 'Something went wrong on the Nado AI server. No credits were used. Please try again shortly',
+    'nado.sessionSoon.h': 'Your Nado AI login ends soon', 'nado.expiredH': 'Your Nado AI sign-in ended',
+    'nado.sessionSoon': 'For safety, a login lasts up to 90 days. This device\'s login ends in {days} days ({date}).',
+    'nado.sessionSoon.do': 'Log out in Settings → Nado AI and log in again to start a new 90 days.',
+    'nado.sessionEnded': 'It has been 90 days since you logged in ({date}), so you were logged out for safety. Please log in again.',
     'btn.gaps': 'AI fill empty fields',
     'tip.gaps': 'AI fill empty fields\nAsks about empty fields (scene, intent, character looks and voice, art style) one by one. Your answer goes straight into that field. Inside Claude, Claude writes questions and example answers that fit the surrounding content.',
     'btn.check': 'AI consistency check',
@@ -3695,14 +3709,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -3836,7 +3850,7 @@ function ask(message, { input = null, copy = false } = {}) {
 }
 /* 안 되는 일(오류·실패·준비 안 됨·크레딧 부족·로그인 필요)은 화면 가운데 큰 창으로: 무엇이 · 왜 · 어떻게 + [다시 하기]/[설정 열기]/[닫기].
   성공·진행 알림은 지금처럼 작게(토스트·상태 글자). 돌려주는 값: 'retry' | 'set' | 'close' */
-const PROB_SET = ['no_auth', 'login', 'noclaude', 'no_plan', 'no_credits', 'no_model', 'not_ready', 'bad_google', 'not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+const PROB_SET = ['no_auth', 'session_soon', 'login', 'noclaude', 'no_plan', 'no_credits', 'no_model', 'not_ready', 'bad_google', 'not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
 const PROB_RETRY = ['network', 'rate_limited', 'ai_failed', 'busy', 'session_expired', 'timeout', 'other', 'maintenance'];
 // 거절(refused)·나도 정책(rejected_policy)·멈춤(suspended): 서버 why = { by: provider|nado|claude, provider, reason, refund, until }
 const REFUSE_CODES = ['refused', 'rejected_policy', 'suspended'];
@@ -3911,7 +3925,8 @@ function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true
 const cutId = (si, ci) => `${si + 1}-${ci + 1}`;
 function eachCut(d, fn) { d.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => fn(c, si, ci, s))); }
 function allImgs() {
-  const out = [], w = W(), ep = w.epFile(doc.episode || 1) + (medView === 'video' ? (prefs.lang === 'en' ? 'video' : '영상') : ''); // 영상 판: 1화영상_1-1_결과
+  // 영상 판은 컷 번호가 웹툰과 달라질 수 있어 그림·영상 이름이 겹치지 않게 '1화영상_1-1_결과' (영어 ep1video_)
+  const out = [], w = W(), ep = (medView === 'video' ? w.epVideo : w.epFile)(doc.episode || 1);
   eachCut(doc, (c, si, ci) => {
     const id = cutId(si, ci);
     if (c.sketch) out.push([c.sketch, `${ep}_${id}_${w.sketch}`]);
@@ -3937,7 +3952,7 @@ const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
 function safeFile(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, ''); }
-function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'application/x-ndx': 'ndx', 'video/mp4': 'mp4', 'video/webm': 'webm' })[blob.type] || 'png'; }
+function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'application/x-ndx': 'ndx', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v' })[blob.type] || (/\.(png|jpe?g|gif|webp|svg|avif|ndx|mp4|webm|mov|m4v)$/i.exec(blob.name || '')?.[1].toLowerCase().replace('jpeg', 'jpg')) || 'png'; }
 function planPaths() {
   const imgs = allImgs();
   const used = new Set([...imgs.filter(([i]) => i.saved).map(([i]) => i.path), ...otherFiles.keys()]);
@@ -7709,36 +7724,51 @@ let sampleFn = null, sampleImgMax = 0;
 const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 AI 서버. 도메인(api.nadotool.com)이 붙으면 바꾼다
 let nado = { api: NADO_API_DEFAULT, token: '', email: '', plan: '', credits: null, pricing: null, msg: '' };
 // 서버 주소는 기본값과 다를 때만 저장한다(기본 주소가 바뀌면 따라가게). 예전 시험판 기본값(localhost:8787)이 저장돼 있으면 무시
-try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); if (sv.api === 'http://localhost:8787' && !sv.token) delete sv.api; for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
-function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api === NADO_API_DEFAULT ? '' : nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '' })); } catch { } }
+try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); if (sv.api === 'http://localhost:8787' && !sv.token) delete sv.api; for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; if (sv.token && +sv.loginAt > 0) nado.loginAt = +sv.loginAt; } catch { }
+function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api === NADO_API_DEFAULT ? '' : nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '', ...(nado.token && nado.loginAt ? { loginAt: nado.loginAt } : {}) })); } catch { } }
+/* 로그인 기한: 서버는 처음 로그인부터 90일이 지나면 기기 토큰을 끊는다 (server/core.js sessionMax).
+  서버가 끝나는 때(sessionEnds)를 주면 그것을, 아니면 이 기기에서 로그인한 때 + 90일을 쓴다. 7일 전부터 하루 한 번 가운데 창으로 알린다 */
+const NADO_SESSION_MAX = 90 * 86400000, NADO_SESSION_WARN = 7 * 86400000;
+const nadoSessionEnds = () => +nado.sessionEnds > 0 ? +nado.sessionEnds : nado.loginAt ? nado.loginAt + NADO_SESSION_MAX : 0;
+function nadoSessionDate(ms) { try { return new Date(ms).toLocaleDateString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric' }); } catch { return '-'; } }
+function nadoSessionCheck() {
+  const end = nadoSessionEnds(), left = end - Date.now();
+  if (!nado.token || !end || left > NADO_SESSION_WARN || left <= 0) return;
+  const days = Math.max(1, Math.ceil(left / 86400000)), today = new Date().toDateString();
+  try { if (localStorage.getItem('nadoboard-session-warn') === today) return; localStorage.setItem('nadoboard-session-warn', today); } catch { }
+  showProblem(t('nado.sessionSoon.h'), { code: 'session_soon', why: t('nado.sessionSoon', { days, date: nadoSessionDate(end) }), note: t('nado.sessionSoon.do') });
+}
 const canNado = () => !window.claude;
-// 나도 서버 요청 (서버 점검 2026-12-03 nado-pc 몫): 시간 제한(멈춘 네트워크에서 진행 표시가 끝없이 도는 것 막기) + 한 번 다시 하기
-// 다시 하기는 network·timeout·maintenance(503)·rate_limited(429)만, 그리고 GET 이거나 requestId 가 있는 요청만(서버가 같은 requestId 는 두 번 빼지 않음)
-const NADO_TIMEOUT = p => /^\/v1\/ai\/(text|image)/.test(p) ? 180000 : /^\/v1\/(ai\/video|assets\/|convert)/.test(p) ? 120000 : 20000;
-const NADO_RETRY = ['network', 'timeout', 'maintenance', 'rate_limited'];
-async function nadoFetch(path, { method = 'GET', body, signal, retry = true } = {}) {
-  const once = async () => {
-    const ctl = new AbortController(), ms = NADO_TIMEOUT(path); let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms);
-    const onAbort = () => ctl.abort(); signal?.addEventListener?.('abort', onAbort);
-    let r;
-    try {
-      r = await fetch(nado.api.replace(/\/+$/, '') + path, { method, signal: ctl.signal, headers: { 'content-type': 'application/json', ...(nado.token ? { authorization: 'Bearer ' + nado.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
-    } catch (e) { if (timedOut) throw { code: 'timeout' }; if (e?.name === 'AbortError' || signal?.aborted) throw { code: 'cancelled' }; throw { code: 'network' }; }
-    finally { clearTimeout(timer); signal?.removeEventListener?.('abort', onAbort); }
-    let j = {}; try { j = await r.json(); } catch { }
-    if (!r.ok) { const e = { code: j.error || (r.status === 503 ? 'maintenance' : r.status === 429 ? 'rate_limited' : 'ai_failed'), message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) }; nadoLastErr = { code: e.code, message: j.message || '' }; throw e; }
-    return j;
-  };
-  try { return await once(); }
-  catch (e) {
-    const safe = method === 'GET' || !!body?.requestId;
-    if (!retry || !safe || !NADO_RETRY.includes(e?.code) || signal?.aborted) throw e;
-    await new Promise(r => setTimeout(r, e.code === 'rate_limited' ? 3000 : 1500));
-    return once();
+// 요청 시간 제한(ms): AI 만들기는 길게, 나머지는 30초. 영상은 일(job)만 받고 따로 기다린다
+const NADO_TIMEOUT = p => /^\/v1\/ai\/(text|image)/.test(p) ? 180000 : /^\/v1\/(ai\/video|assets\/|convert|jobs\/)/.test(p) ? 120000 : 20000;
+let nadoLastErr = { code: '', message: '' }; // 서버가 준 한국어 설명 (모르는 오류 코드일 때 그대로 보여 줌)
+async function nadoFetchOnce(path, { method, body, signal, timeout }) {
+  const ctl = new AbortController(); let late = false;
+  const tm = setTimeout(() => { late = true; ctl.abort(); }, timeout);
+  const stop = () => ctl.abort(); signal?.addEventListener?.('abort', stop);
+  let r;
+  try {
+    r = await fetch(nado.api.replace(/\/+$/, '') + path, { method, signal: ctl.signal, headers: { 'content-type': 'application/json', ...(nado.token ? { authorization: 'Bearer ' + nado.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { if (late) throw { code: 'timeout' }; if (e?.name === 'AbortError' || signal?.aborted) throw { code: 'cancelled' }; throw { code: 'network' }; }
+  finally { clearTimeout(tm); signal?.removeEventListener?.('abort', stop); }
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) { const e = { code: j.error || (r.status === 503 ? 'maintenance' : r.status === 429 ? 'rate_limited' : r.status >= 500 ? 'server' : 'ai_failed'), status: r.status, message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) }; nadoLastErr = { code: e.code, message: j.message || '' }; throw e; }
+  return j;
+}
+// 끊김·시간 초과·'앞 요청 처리 중(wait)'이면 잠깐 쉬고 다시 보낸다. 다시 보내도 안전한 것만: 읽기(GET)와 requestId 가 있는 요청
+// (서버가 같은 requestId 는 한 번만 처리하고 결과를 그대로 돌려준다 → 크레딧이 두 번 빠지지 않음)
+const NADO_RETRY = ['network', 'timeout', 'wait', 'maintenance', 'rate_limited'];
+async function nadoFetch(path, { method = 'GET', body, signal, timeout, tries } = {}) {
+  const safe = method === 'GET' || !!body?.requestId;
+  const max = tries ?? (safe ? 4 : 1), ms = timeout || NADO_TIMEOUT(path);
+  for (let i = 1; ; i++) {
+    try { return await nadoFetchOnce(path, { method, body, signal, timeout: ms }); }
+    catch (e) {
+      if (i >= max || !NADO_RETRY.includes(e?.code) || signal?.aborted) throw e;
+      await new Promise(r => setTimeout(r, (window.__nadoRetryMs ?? (e.code === 'rate_limited' ? 3000 : 1500)) * i));
+    }
   }
 }
-let nadoLastErr = { code: '', message: '' }; // 서버가 준 한국어 설명 (모르는 오류 코드일 때 그대로 보여 줌)
 async function blobB64(blob) { const u = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(x); }
 async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
   const imgs = [];
@@ -7780,23 +7810,27 @@ async function nadoRefresh() {
   if (!canNado() || !nado.token) { useNado(false); renderNado(); return; }
   try {
     const me = await nadoFetch('/v1/me');
-    Object.assign(nado, { email: me.email || nado.email, plan: me.plan || '', credits: me.credits ?? null, pass: me.pass || null, limit: me.limit || null, msg: '' });
+    Object.assign(nado, { email: me.email || nado.email, plan: me.plan || '', credits: me.credits ?? null, pass: me.pass || null, limit: me.limit || null, sessionEnds: +me.sessionEnds || 0, msg: '' });
     if (!nado.pricing) { try { nado.pricing = await nadoFetch('/v1/pricing'); } catch { } }
     useNado(true);
+    setTimeout(nadoSessionCheck, 0);
   } catch (e) {
-    if (e?.code === 'no_auth') return nadoLogout(true);
+    if (e?.code === 'no_auth') {
+      // 서버가 토큰을 거절하면 조용히 풀리던 것 → 가운데 창으로 다시 로그인 안내 (90일 기한이면 그 날짜와 함께)
+      const end = nadoSessionEnds(), ended = end && end <= Date.now() + 3600000;
+      nadoLogout(true);
+      showProblem(t('nado.expiredH'), { why: ended ? t('nado.sessionEnded', { date: nadoSessionDate(end) }) : t('ai.err.noAuth'), act: { label: t('btn.nadoGoogle'), tip: t('tip.nadoGoogle') } }).then(v => { if (v === 'retry') nadoGoogle?.(); });
+      return;
+    }
     nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code);
     useNado(false);
   }
   saveNado(); renderNado();
 }
 function nadoLogout(quiet) {
-  const had = !!nado.token;
   if (nado.token && !quiet) nadoFetch('/v1/auth/logout', { method: 'POST' }).catch(() => { });
-  Object.assign(nado, { token: '', plan: '', credits: null, pass: null, limit: null, msg: quiet ? t('ai.err.noAuth') : t('nado.bye') });
+  Object.assign(nado, { token: '', plan: '', credits: null, pass: null, limit: null, loginAt: 0, sessionEnds: 0, msg: quiet ? t('ai.err.noAuth') : t('nado.bye') });
   saveNado(); useNado(false); renderNado();
-  // 로그인 기한(처음부터 90일)이 끝나 서버가 거절하면 조용히 풀리던 것 → 가운데 창으로 다시 로그인 안내 (서버 점검 2026-12-03)
-  if (quiet && had) showProblem(t('nado.expiredH'), { why: t('nado.expired'), act: { label: t('btn.nadoGoogle'), tip: t('tip.nadoGoogle') } }).then(v => { if (v === 'retry') nadoGoogle?.(); });
 }
 async function nadoSend() {
   const email = $('#nado-email').value.trim();
@@ -7851,13 +7885,15 @@ function payProblem(e) {
   return showProblem(t('prob.pay'), { code: e?.code || 'other', why: e?.why || payErr(e) });
 }
 // 결제는 크롬으로 (2026-12-02 대표님): 데스크톱판·태블릿판은 앱 안 결제창 대신 크롬으로 결제 페이지를 연다. 브라우저판(이미 브라우저)·시험은 예전처럼 창
-const PAY_PAGE = 'https://nadocut.com/pay';
+const PAY_PAGE = 'https://nadotool.com/pay.html'; // 웹 결제 페이지(site/pay.html). 나도컷에 결제 페이지가 생기면 홈페이지 세션과 맞춰 바꾼다
+// 앱에서 연 표시(from=app)와 고를 요금제(지금 요금제, 없으면 basic)만 붙인다. 금액·토큰은 주소에 넣지 않는다 (나도툴 결제 페이지 약속)
+function payPageUrl() { const plan = /^[a-z0-9_]{1,24}$/.test(nado.plan || '') && !['free', 'pass'].includes(nado.plan) ? nado.plan : 'basic'; /* 결제 페이지 검사와 같은 꼴. 무료·이용권(pass, 정기결제 아님)이면 basic */ return `${PAY_PAGE}?from=app&product=${encodeURIComponent('plan:' + plan)}${prefs.lang === 'en' ? '&lang=en' : ''}`; }
 async function payOpen() {
   if (!nado.token) return showProblem(t('prob.login'), { code: 'no_auth', why: t('ai.err.noAuth') });
   const viaChrome = window.nadoTablet?.openChrome || window.nadoDesktop?.openChrome;
   if (viaChrome) {
     try {
-      const r = await viaChrome(PAY_PAGE);
+      const r = await viaChrome(payPageUrl());
       if (r?.chrome === false) showProblem(t('pay.noChromeH'), { why: t('pay.noChrome') }); else toast(t('pay.inChrome'));
     } catch (e) { showProblem(t('pay.noChromeH'), { why: t('pay.chromeFail', { msg: e?.message || String(e || '') }) }); }
     return;
@@ -8049,7 +8085,7 @@ async function nadoGoogle() {
       if (window.nadoTablet?.googleReady && !(await window.nadoTablet?.googleReady())) throw { code: 'not_ready' };
       nado.msg = t('nado.g.wait'); renderNado();
       const r = await window.nadoTablet?.googleLogin({ scopes: ['ai', 'cloud'] });
-      Object.assign(nado, { token: String(r?.token || ''), email: r?.user?.email || '', deviceId: String(r?.deviceId || ''), msg: t('nado.welcome') });
+      Object.assign(nado, { token: String(r?.token || ''), email: r?.user?.email || '', deviceId: String(r?.deviceId || ''), loginAt: Date.now(), msg: t('nado.welcome') });
       if (!nado.token) throw { code: 'bad_google' };
       await nadoRefresh(); return;
     }
@@ -8060,7 +8096,7 @@ async function nadoGoogle() {
       body = { code: r.code, verifier: r.verifier, redirectUri: r.redirectUri };
     } else body = { idToken: await gsiCredential() };
     const r = await nadoFetch('/v1/auth/google', { method: 'POST', body: { ...body, device: deviceName(), scopes: ['ai', 'cloud'] } });
-    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || '', deviceId: String(r.deviceId || ''), msg: t('nado.welcome') });
+    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || '', deviceId: String(r.deviceId || ''), loginAt: Date.now(), msg: t('nado.welcome') });
     await nadoRefresh();
   } catch (e) {
     const k = { cancelled: 'nado.g.cancel', timeout: 'nado.g.timeout', not_ready: 'nado.g.notReady', bad_google: 'nado.g.bad' }[e?.code];
@@ -8074,7 +8110,7 @@ async function nadoVerify() {
   if (!/^\d{6}$/.test(code)) { nado.msg = t('nado.needCode'); renderNado(); return; }
   try {
     const r = await nadoFetch('/v1/auth/verify', { method: 'POST', body: { email, code, device: deviceName(), scopes: ['ai', 'cloud'] } }); // 기기 이름: 설정 > 클라우드에서 바꿈
-    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || email, deviceId: String(r.deviceId || ''), msg: t('nado.welcome') });
+    Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || email, deviceId: String(r.deviceId || ''), loginAt: Date.now(), msg: t('nado.welcome') });
     $('#nado-code').value = '';
     await nadoRefresh();
   } catch (e) { nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code); renderNado(); showProblem(t('prob.login'), { code: e?.code || 'other', why: nado.msg }); }
@@ -8745,9 +8781,12 @@ const AI_OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_
 function aiErrMsg(code) {
   if (code === 'no_credits' && nado.limit) return nado.limit.period === 'week' ? t('ai.err.noCreditsWeek', { date: nado.limit.next ? passDate(nado.limit.next) : '-' }) : t('ai.err.noCreditsDay');
   if (AI_OFF.includes(code)) return t('ai.err.notGranted');
-  const k = { timeout: 'ai.err.timeout', rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended', maintenance: 'ai.err.maintenance' }[code];
-  if (!k && nadoLastErr.code === code && nadoLastErr.message) return nadoLastErr.message; // 모르는 코드: 서버가 준 한국어 설명 그대로
-  return t(k || 'ai.err.other');
+  if (code === 'network') return t('nado.netFail', { api: nado.api });
+  const k = { rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', wait: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended', maintenance: 'ai.err.maintenance', timeout: 'ai.err.timeout', forbidden: 'ai.err.forbidden', server: 'ai.err.server' }[code];
+  if (k) return t(k);
+  if (nadoLastErr.code === code && nadoLastErr.message) return nadoLastErr.message + ' ' + t('ai.err.code', { code: String(code).slice(0, 40) }); // 서버가 준 한국어 설명 + 코드
+  // 모르는 오류 코드: 뜻은 몰라도 코드를 보여 준다 (알려 주면 바로 찾을 수 있게)
+  return t('ai.err.other') + (code && !['other', 'ai_failed'].includes(code) ? ' ' + t('ai.err.code', { code: String(code).slice(0, 40) }) : '');
 }
 /* ================= AI 진행 표시 (웹·데스크톱·태블릿 같은 코드) =================
   aiProgress(버튼, {kind, key, tab, est}) → {step(끝난 수, 전체), set(0~1), queue(기다림?), restart(예상 ms), done(), fail(), cancel()}
@@ -10239,7 +10278,7 @@ $('.prev-tabs').addEventListener('keydown', e => {
   const tabs = [...$('.prev-tabs').querySelectorAll('[role=tab]:not([hidden])')], i = tabs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (i < 0 || !d) return; e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); n.click();
 });
-function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? (isTouch() ? 260 : 140) : (isTouch() ? 300 : 220), px))); document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
+function setW(k, px) { const max = Math.max(320, innerWidth - (k === 'l' ? 520 : 360)); const v = Math.round(Math.min(max, Math.max(k === 'l' ? (isTouch() ? 260 : 140) : (isTouch() ? 300 : 220), px))); /* 터치: 오른쪽 창은 아이콘 탭 4개(44px)+버튼이 다 들어가게 300px */ document.documentElement.style.setProperty(k === 'l' ? '--w-rail' : '--w-prev', v + 'px'); return v; }
 if (prefs.wRail) setW('l', prefs.wRail); if (prefs.wPrev) setW('r', prefs.wPrev);
 for (const [k, id] of [['l', '#split-l'], ['r', '#split-r']]) {
   const sp = $(id), pane = $(k === 'l' ? '#rail' : '#preview');
@@ -10731,9 +10770,16 @@ function shotSeconds(c) {
 const VIDEO_MEDIA = ['anime', 'live', 'short'];
 const REMAKE_TO = ['novel', 'webtoon', 'comic', 'anime', 'live', 'short'];
 let remakeTo = '', remakeAll = false;
+/* 같은 폴더의 판 파일로 만들 수 있는가 (2026-12-03, 매체 판 = 가운데 [웹툰][소설][영상]):
+  컷 작품(웹툰·출판 만화)을 소설 또는 영상(애니메이션·실사·숏폼)으로 → 작품_1화_소설.ndc · 작품_1화_영상.ndc.
+  목차(마스터)·작품설정·캐릭터는 한 벌 그대로 쓴다. 그 밖(소설 작품 → 컷, 웹툰 ↔ 출판 만화)은 예전처럼 새 작품 폴더 */
+const workMedium = () => MEDIA[setting.medium] ? setting.medium : 'webtoon';
+const remakeView = to => to === 'novel' ? 'novel' : VIDEO_MEDIA.includes(to) ? 'video' : '';
+const remakeInFolder = to => canFolder() && !!dir && !!remakeView(to) && ['webtoon', 'comic'].includes(workMedium()) && !(medView === 'webtoon' && novelMode());
 function openRemake(pre) {
   closeMenus?.();
-  const curM = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
+  // 판을 보고 있으면 원본은 웹툰(작품 매체) 화 파일이다
+  const curM = medView !== 'webtoon' ? workMedium() : novelMode() ? 'novel' : workMedium();
   remakeTo = pre && pre !== curM ? pre : (curM === 'novel' ? 'webtoon' : 'novel');
   const multi = canFolder() && !!dir && folderFiles.length > 1;
   remakeAll = remakeAll && multi;
@@ -10748,12 +10794,14 @@ function openRemake(pre) {
       el('div', { class: 'chips' }, btn(t('rm.ep'), t('tip.rm.ep'), () => { remakeAll = false; draw(); }, 'chip' + (remakeAll ? '' : ' on')),
         (() => { const b = btn(t('rm.all', { n: folderFiles.length }), t(multi ? 'tip.rm.all' : 'tip.rm.allOff'), () => { remakeAll = true; draw(); }, 'chip' + (remakeAll ? ' on' : '')); b.disabled = !multi; return b; })()),
       el('p', { class: 'rm-how' }, t('rm.how.' + (remakeTo === 'novel' ? 'novel' : curM === 'novel' ? 'fromNovel' : VIDEO_MEDIA.includes(remakeTo) ? 'video' : 'same'))),
-      el('p', { class: 'syn-sub' }, t('rm.hereDesc')),
-      el('div', { class: 'syn-actions' }, btn(t('rm.goHere'), t('tip.rm.goHere'), () => { try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, '', { split: !dir }); }, 'primary')),
-      el('details', { class: 'rm-split' }, el('summary', { 'data-tip': t('tip.rm.split') }, t('rm.split')), el('label', { class: 'syn-label' }, t('rm.name'), name),
-        el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n, { split: true }); }, ''))),
-      el('div', { class: 'syn-actions' },
-        btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
+      ...(remakeInFolder(remakeTo)
+        ? [el('p', { class: 'rm-how', id: 'remake-where' }, t('rm.where.view', { file: viewPath(fileName || suggestName(), remakeView(remakeTo)), m: t('med.' + remakeView(remakeTo)) })),
+          el('div', { class: 'syn-actions' }, btn(t('rm.goHere'), t('tip.rm.goHere'), () => { try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, ''); }, 'primary')),
+          el('details', { class: 'rm-split' }, el('summary', { 'data-tip': t('tip.rm.split') }, t('rm.split')), el('label', { class: 'syn-label' }, t('rm.name'), name),
+            el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n, { split: true }); }, '')))]
+        : [el('label', { class: 'syn-label' }, t('rm.name'), name),
+          el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n, { split: true }); }, 'primary'))]),
+      el('div', { class: 'syn-actions' }, btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
   };
   draw(); hideTip?.();
   if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
@@ -10786,6 +10834,7 @@ async function remakeEp(d, to, from) {
   return out;
 }
 async function remakeWork(to, all, folderName, { split = false } = {}) {
+  if (!split && remakeInFolder(to)) return remakeToView(to, all);
   const from = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
   if (to === from) return;
   if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
@@ -10797,23 +10846,6 @@ async function remakeWork(to, all, folderName, { split = false } = {}) {
     const conv = [];
     const epFrom = d => d === doc ? from : d.scenes.some(s => s.cuts.some(cutHasContent)) ? 'cut' : d.scenes.some(s => (s.prose || '').trim()) ? 'novel' : from;
     for (const e of eps) { const f = epFrom(e.d); conv.push({ name: e.name, d: f === 'novel' && to === 'novel' ? e.d : await remakeEp(e.d, to, f) }); }
-    // 1-2. 같은 작품 폴더의 판 파일로 (기본). 있으면 묻고, 쓰기 전 .nado-backup 에 남김. 작품설정·마스터는 그대로(한 작품)
-    if (!split && canFolder() && srcDir) {
-      const toView = to === 'novel' ? 'novel' : VIDEO_MEDIA.includes(to) ? 'video' : 'webtoon', keepView = medView;
-      const targets = conv.map(c => ({ ...c, path: viewPath(c.name, toView) }));
-      const there = []; for (const x of targets) if ((await readDisk(x.path)) != null) there.push(x.path);
-      if (there.length && !(await ask(t('rm.existsAsk', { list: there.slice(0, 5).join(', ') + (there.length > 5 ? ' …' : '') })))) return;
-      const title = doc.title, author = doc.author, keepDoc = doc, keepName = fileName;
-      try {
-        medView = toView; // 판 머리말(medium:)·그림 이름(1화영상_)을 그 판으로
-        for (const x of targets) { doc = { ...x.d, title, author }; fileName = x.name; await writePendingImgs(); const text = serialize(); await backupBeforeWrite(x.path, text); await writeText(x.path, text); }
-      } finally { doc = keepDoc; fileName = keepName; medView = keepView; }
-      dirty = false; novelProp = null; prefs.medView = toView; savePrefs(); medView = toView;
-      await openDirHandle(srcDir, curName);
-      showTab('conti'); renderMed();
-      toast(t('rm.madeHere', { n: targets.length, m: t('med.' + toView) }));
-      return;
-    }
     // 2. 작품설정: 시놉시스·세계관·캐릭터·장르는 이어받고, 매체·원작(source)만 바꿈
     const ns = { ...setting, medium: to, source: doc.title || curName.replace(FILE_RE, ''), styleRefs: [], characters: [], balloons: [] };
     for (const r of setting.styleRefs) ns.styleRefs.push({ ...r, img: await remakeImg(r.img) });
@@ -10849,6 +10881,43 @@ async function remakeWork(to, all, folderName, { split = false } = {}) {
     await openDirHandle(nd, curName);
     toast(t('rm.made', { n: conv.length, name: nd.name }));
   } catch (e) {
+    if (e?.name === 'AbortError') return;
+    console.error(e); showProblem(t('rm.fail'), { why: String(e?.message || e) });
+  }
+}
+// 같은 폴더의 판 파일로 다시 만들기: 웹툰 화 파일(디스크)에서 뼈대를 옮겨 작품_N화_소설.ndc / _영상.ndc 에 쓴다.
+// 이미 글이 있는 판은 묻고(아니요 = 빈 판만 만듦), 다 쓰면 그 판을 연다. 그림 이름은 그 판 규칙대로 (영상: 1화영상_)
+async function remakeToView(to, all) {
+  const v = remakeView(to);
+  if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
+  const curName = fileName || suggestName(), back = { v: medView, doc, fileName };
+  try {
+    const names = [curName, ...(all ? folderFiles.filter(n => n !== curName) : [])];
+    const src = [], have = [];
+    for (const n of names) {
+      const text = await readViewText(n, 'webtoon'); if (text == null) continue;
+      let d; try { d = parseNdc(text); } catch { continue; }
+      src.push({ name: n, d });
+      const old = await readViewText(n, v);
+      if (old != null) { try { if (!docEmpty(parseNdc(old))) have.push(n); } catch { have.push(n); } }
+    }
+    if (!src.length) { showProblem(t('rm.fail'), { why: t('med.seedNone') }); return; }
+    const over = have.length ? await ask(t('rm.viewExists', { n: have.length, m: t('med.' + v) })) : true;
+    const todo = src.filter(x => over || !have.includes(x.name));
+    medView = v; // 그림 이름·머리말(medium)이 이 판 규칙을 따르게
+    for (const x of todo) {
+      const out = await remakeEp(x.d, to, 'webtoon');
+      doc = { ...emptyViewDoc(v, x.d), ...out, title: x.d.title, author: x.d.author, episode: x.d.episode };
+      fileName = x.name;
+      await writePendingImgs();
+      const text = serialize(); await backupBeforeWrite(viewPath(x.name, v), text); await writeText(viewPath(x.name, v), text); // 덮기 전 글은 .nado-backup 에
+    }
+    prefs.medView = v; savePrefs();
+    dirty = false; novelProp = null;
+    await openDirHandle(dir, curName);
+    toast(t('rm.madeHere', { n: todo.length, m: t('med.' + v) }));
+  } catch (e) {
+    medView = back.v; doc = back.doc; fileName = back.fileName;
     if (e?.name === 'AbortError') return;
     console.error(e); showProblem(t('rm.fail'), { why: String(e?.message || e) });
   }
@@ -10900,8 +10969,10 @@ function novelI18n() {
       'nv.m.rewrite': 'AI 소설로 풀어 쓰기', 'tip.nv.rewrite': 'AI 소설로 풀어 쓰기\n고른 글(안 골랐으면 이 화 전체)을 문체에 맞는 소설 글로 풀어 써요. 웹툰에서 옮긴 뼈대를 살릴 때 좋아요. 메모(연출 의도)는 묘사로 녹여요. 크레딧이 들어요.',
       'nv.m.add': '장면 나누기', 'tip.nv.m.add': '장면 나누기\n커서 자리에 "## 장면" 줄을 넣어 장면을 나눠요.',
       'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 다시 만들까요?',
-      'btn.remake': '다른 매체로 다시 만들기…', 'tip.remake': '다른 매체로 다시 만들기\n이 작품을 소설·웹툰·출판 만화·애니메이션·실사·숏폼의 뼈대로 옮겨 새 작품 폴더에 만들어요. 원작은 그대로 두고 원작 이름으로 이어 둬요. AI를 쓰지 않아 크레딧이 들지 않아요.',
-      'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고, 고른 매체의 새 작품 폴더에 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
+      'rm.where.view': '같은 작품 폴더에 {m} 판 파일({file})로 만들어요. 웹툰 화 파일·목차·작품설정·캐릭터는 그대로 함께 써요. 가운데 [{m}] 탭에서 봐요.',
+      'rm.viewExists': '{n}개 화에 이미 {m} 판 글이 있어요. 새 뼈대로 바꿀까요? (덮기 전 글은 .nado-backup 에 남겨요) [취소]를 누르면 비어 있는 화만 만들어요.',
+      'btn.remake': '다른 매체로 다시 만들기…', 'tip.remake': '다른 매체로 다시 만들기\n이 작품을 소설·웹툰·출판 만화·애니메이션·실사·숏폼의 뼈대로 옮겨요. 웹툰을 소설·영상으로 만들면 같은 폴더의 판 파일(작품_1화_소설.ndc)로, 그 밖에는 새 작품 폴더로 만들어요. 원작은 그대로예요. AI를 쓰지 않아 크레딧이 들지 않아요.',
+      'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고 고른 매체로 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
       'rm.to': '무엇으로', 'rm.scope': '어디까지', 'rm.ep': '이 화만', 'tip.rm.ep': '이 화만\n지금 연 화 하나만 다시 만들어요.',
       'rm.all': '모든 화 ({n}개)', 'tip.rm.all': '모든 화\n작품 폴더의 화를 모두 한 번에 다시 만들어요.', 'tip.rm.allOff': '모든 화\n작품 폴더로 연 작품에서만 돼요 (zip·한 파일로 열었으면 이 화만).',
       'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 풀어 쓰기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
@@ -10944,8 +11015,8 @@ function novelI18n() {
       'nv.m.rewrite': 'AI rewrite as novel', 'tip.nv.rewrite': 'AI rewrite as novel\nRewrites the selected text (or the whole episode) as novel prose in your style. Good for skeletons moved from a webtoon. Memos (directing notes) become description. Uses credits.',
       'nv.m.add': 'Split scene', 'tip.nv.m.add': 'Split scene\nInserts a "## Scene" line at the cursor to split scenes.',
       'nv.confirm.save': 'There are unsaved changes. Save first and then remake?',
-      'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form in a new work folder. The original stays as it is and is linked by name. No AI, so no credits.',
-      'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made in a new work folder for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
+      'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form. A webtoon made into a novel or video becomes edition files in the same folder (work_ep1_novel.ndc); anything else goes to a new work folder. The original stays as it is. No AI, so no credits.',
+      'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
       'rm.to': 'Into', 'rm.scope': 'How much', 'rm.ep': 'This episode', 'tip.rm.ep': 'This episode\nRemakes only the episode that is open.',
       'rm.all': 'All episodes ({n})', 'tip.rm.all': 'All episodes\nRemakes every episode in the work folder at once.', 'tip.rm.allOff': 'All episodes\nOnly for works opened as a folder (zip or single file: this episode only).',
       'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI rewrite as novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
@@ -10956,6 +11027,8 @@ function novelI18n() {
       'rm.go': 'Make skeleton', 'tip.rm.go': 'Make skeleton\nMakes the skeleton in a new work folder and opens it. No AI, so no credits.',
       'rm.pick': 'Pick where to make the new work folder (the parent folder)', 'rm.notEmpty': "The folder '{name}' is not empty. Files with the same name will be overwritten. Continue?",
       'rm.made': "Made skeletons for {n} episode(s) in '{name}'", 'rm.fail': 'Could not remake',
+      'rm.where.view': 'Made as a {m} edition file ({file}) in the same work folder. The webtoon episode files, outline, settings and characters stay shared. View it with the [{m}] tab in the middle.',
+      'rm.viewExists': '{n} episode(s) already have {m} edition text. Replace with the new skeleton? (The old text is kept in .nado-backup) Press [Cancel] to make only the empty ones.',
       'rm.block.h': 'The medium cannot be changed directly', 'rm.block.toNovel': 'This work already has webtoon conti cuts. Changing only the medium to Novel would mix novel episodes into it.\nKeep the original and make a novel edition in a new work folder.',
       'rm.block.fromNovel': 'This work has novel text. Changing only the medium to {m} would mix novel and cut episodes.\nKeep the original and make a {m} edition in a new work folder.',
     },

@@ -98,6 +98,7 @@ function memDir(name, files) {
   ok(!/font:\d+px\/[\d.]+ inherit/.test(css), "잘못된 'font:14px/1.6 inherit' 꼴이 없음 (줄거리 안내 글 글자 사이가 벌어지던 것)");
   run('window.__nd = window.nadoDesktop; window.nadoDesktop = { ...(window.nadoDesktop || {}), tablet: true }'); run("setW('l', 100)");
   ok(w.document.documentElement.style.getPropertyValue('--w-rail') === '260px', '터치 화면: 목차 폭을 끌어도 260px 아래로 안 줄어듦');
+  run("setW('r', 100)"); ok(w.document.documentElement.style.getPropertyValue('--w-prev') === '300px', '터치 화면: 오른쪽 창도 300px 아래로 안 줄어듦 (아이콘 탭 4개가 잘리지 않게)');
   run('window.nadoDesktop = window.__nd');
   // 6. 영어
   run(`prefs.lang = 'en'; applyStatic(); renderDir(); editMasterEp(2, x => { x.devices = deviceNames(['curiosity']); })`);

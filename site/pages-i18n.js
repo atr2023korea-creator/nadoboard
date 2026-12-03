@@ -27,7 +27,7 @@ Object.assign(window.NADO_MORE_I18N.ko, {
   'g.s7.h': '웹툰뷰어로 마무리', 'g.s7.p': '웹툰뷰어에서 독자처럼 읽으며 말풍선과 컷 간격을 다듬고, [게시용 그림 굽기]로 세로 그림을 만듭니다.',
   'g.s8.h': '나도컷에 올리기', 'g.s8.p': '구운 화를 나도컷 웹툰관에 올립니다. 자동 검사를 지나면 독자에게 보입니다.',
   'g.novel.h': '소설로 쓰기', 'g.novel.p': '매체를 소설로 고르면 화 파일에는 그 화의 글만 씁니다. 작품 설정의 문체 탭에서 시점·시제·말투를 고르고, [AI 이 화 전체 쓰기]로 줄거리대로 씁니다. 같은 화의 웹툰·영상 판과 오갈 수 있어요.',
-  'g.cloud.h': '여러 기기에서 이어 쓰기', 'g.cloud.p': '로그인하고 나도 클라우드를 켜면 PC·태블릿·핸드폰의 작품 폴더가 같은 상태로 맞춰집니다. 핸드폰에서는 나도메모로 메모를 남깁니다.',
+  'g.cloud.h': '여러 기기에서 이어 쓰기', 'g.cloud.p': '로그인하고 나도 클라우드를 켠 뒤 [동기화]를 누르면 PC·태블릿·핸드폰의 작품 폴더가 같은 상태로 맞춰집니다. 저절로 맞추지 않고, 누를 때만 한 번 맞춥니다. 핸드폰에서는 나도메모로 메모를 남깁니다.',
   'g.more': '더 궁금한 것은 자주 묻는 질문에서 찾아보세요.',
   // 한눈에 보는 작업 순서 (워크플로우)
   'g.wf.h': '한눈에 보는 작업 순서', 'g.wf.lead': '이야기 몇 줄에서 독자가 읽는 웹툰까지 여섯 걸음이에요. 칸을 누르면 그 단계의 자세한 설명으로 가요.',
@@ -94,7 +94,7 @@ Object.assign(window.NADO_MORE_I18N.en, {
   'g.s7.h': 'Finish in Webtoon Viewer', 'g.s7.p': 'Read like a reader in Webtoon Viewer, polish balloons and spacing, and use [Bake for posting] to make tall images.',
   'g.s8.h': 'Post to NadoCut', 'g.s8.p': 'Post the baked episode to the NadoCut webtoon hall. Once it passes the automatic check, readers can see it.',
   'g.novel.h': 'Write it as a novel', 'g.novel.p': 'Choose the Novel medium and each episode file holds only its prose. Pick point of view, tense and voice in the Style tab, and use [AI: write this episode] to follow the plot. Switch to the webtoon and video editions of the same episode anytime.',
-  'g.cloud.h': 'Keep going on any device', 'g.cloud.p': 'Sign in and turn on Nado Cloud to keep work folders the same on PC, tablet and phone. On your phone, leave notes with NadoMemo.',
+  'g.cloud.h': 'Keep going on any device', 'g.cloud.p': 'Sign in, turn on Nado Cloud and press [Sync] to make work folders the same on PC, tablet and phone. It never syncs by itself, only once each time you press it. On your phone, leave notes with NadoMemo.',
   'g.more': 'More questions? Look in the FAQ.',
   'g.wf.h': 'The whole workflow at a glance', 'g.wf.lead': 'Six steps from a few lines of story to a webtoon people read. Click a box to jump to that step’s details.',
   'g.wf.board': 'NadoBoard', 'g.wf.imgai': 'Image AI · Nado AI', 'g.wf.viewer': 'Webtoon Viewer', 'g.wf.cut': 'NadoCut',

@@ -37,9 +37,11 @@ function safePath(p) {
   return EXT.test(p);
 }
 
-function createCloud({ store, vault, now = () => Date.now() }) {
-  // 요금제 → 용량 등급 (헤비 업로더·이용권은 server/pricing.js의 cloud 칸)
-  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? ((PRICING_PLANS[u.plan] || {}).cloud || u.plan) : 'free'] || CLOUD_PLANS.free;
+function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
+  // 요금제 → 용량 등급 (헤비 업로더·이용권은 요금표의 cloud 칸). plans(): 관리자가 고친 요금표(server/price-book.js)의 PLANS, 없으면 pricing.js 기본값
+  let plansOf = typeof plans === 'function' ? plans : () => PRICING_PLANS;
+  const tierOf = plan => { let P; try { P = plansOf() || PRICING_PLANS; } catch { P = PRICING_PLANS; } return (P[plan] || PRICING_PLANS[plan] || {}).cloud || plan; };
+  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? tierOf(u.plan) : 'free'] || CLOUD_PLANS.free;
   const used = email => store.blobsOf(email).reduce((s, b) => s + b.size, 0);
   function dataKey(email) {
     let w = store.getKey(email);
@@ -274,7 +276,8 @@ function createCloud({ store, vault, now = () => Date.now() }) {
     fail('not_found');
   }
 
-  return { handle, purgeUser: email => store.purgeUser(email), used };
+  // usePlans(fn): core.js가 요금표 저장소를 만든 뒤 넘긴다 (어드민 [요금제]에서 바꾼 용량이 바로 한도에 들어가게)
+  return { handle, purgeUser: email => store.purgeUser(email), used, usePlans(fn) { if (typeof fn === 'function') plansOf = fn; }, tierOf };
 }
 
 module.exports = { createCloud, CLOUD_PLANS, safePath, TRASH_DAYS, MAX, PUT_MAX, PART };

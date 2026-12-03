@@ -240,4 +240,27 @@ const DAY = 86400000;
   // 명단이 없으면 관리자 로그인 주소가 없다
   const h3 = createApp({ store: createStore(), providers: { text: mock }, dev: true });
   ok((await h3(new Request('http://x/v1/admin/me'))).status === 404, '명단·키가 없는 서버는 관리자 주소가 없는 것처럼');
+
+  /* 3. 클라우드 용량 (cloud가 붙은 서버): 쓴 양 = cloud.used(), 용량 = 요금제 등급 */
+  const GB = 1024 ** 3, st4 = createStore();
+  const fakeCloud = { handle: async () => new Response('{}'), used: e => e.startsWith('nadori') ? Math.round(0.95 * GB) : 5000 };
+  const h4 = createApp({ store: st4, providers: { text: mock }, dev: true, cloud: fakeCloud, adminKey: 'k4' });
+  const c4 = async (p, auth = 'Admin k4') => { const x = await h4(new Request('http://x' + p, { headers: { authorization: auth } })); return { status: x.status, j: await x.json() }; };
+  for (const em of ['nadori@example.com', 'reader@example.com']) { const s = await h4(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em }) })).then(x => x.json()); await h4(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em, code: s.devCode }) })); }
+  r = await c4('/v1/admin/me');
+  ok(r.j.features.cloud === true, '클라우드가 붙으면 클라우드 기능 켜짐');
+  r = await c4('/v1/admin/users');
+  const nd = r.j.items.find(x => x.email.startsWith('na')), rdr = r.j.items.find(x => x.email.startsWith('re'));
+  ok(nd.storage.used === Math.round(0.95 * GB) && nd.storage.quota === GB && nd.storage.tier === 'free' && rdr.storage.used === 5000, '회원 목록에 클라우드 쓴 양 / 용량 (무료 1GB)');
+  r = await c4('/v1/admin/dashboard');
+  ok(r.j.storage.used === Math.round(0.95 * GB) + 5000 && r.j.storage.nearFull === 1, '대시보드: 전체 쓴 양·90% 넘은 계정 수');
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.storage && r.j.storage.quota === GB, '회원 자세히에도 클라우드 용량');
+  st4.upsertUser('nadori@example.com', { plan: 'webtoon_w1', periodEnd: Date.now() + 30 * DAY });
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.storage.tier === 'creator' && r.j.storage.quota === 100 * GB, '헤비 요금제는 그 요금제의 클라우드 등급 (webtoon_w1 → 크리에이터 100GB)');
+  await h4(new Request('http://x/v1/admin/pricing', { method: 'POST', headers: { authorization: 'Admin k4', 'content-type': 'application/json' }, body: JSON.stringify({ patch: { plans: { webtoon_w1: { cloud: 'studio' } } }, reason: '시험' }) }));
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.storage.tier === 'studio' && r.j.storage.quota === 500 * GB, '어드민 [요금제]에서 고친 클라우드 등급을 먼저 (스튜디오 500GB)');
+  ok(!('storage' in (await call('GET', '/v1/admin/users', { auth: 'Admin admin-test-key' })).j.items[0]), '클라우드가 없는 서버는 용량 칸 없음');
 })();

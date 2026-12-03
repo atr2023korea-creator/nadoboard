@@ -811,7 +811,7 @@ $('#lmaskdel').onclick = () => { if (!active.mask) return; commitSel(); snapshot
 function lockedNo(l) { if (!l || !l.lock) return false; alertBox(T('lockedH'), T('lockedP').replace('{n}', l.name)); return true; } // 잠긴 레이어면 가운데 창으로 알리고 true
 $('#lclip').onclick = () => { if ($('#lclip').disabled) return; commitSel(); snapshot(); active.clip = !active.clip; compose(); renderLayers(); };
 function folderRow(f) {
-  const li = document.createElement('li'); li.className = 'lrow fold';
+  const li = document.createElement('li'); li.className = 'lrow fold' + (f.collapsed && active?.folder === f ? ' on' : ''); // 접힌 폴더 안을 고르고 있으면 폴더 줄을 강조
   const eye = document.createElement('button');
   eye.className = 'eye'; eye.innerHTML = icon(f.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('folderEye');
   eye.setAttribute('aria-label', T('folderEye').split('\n')[0]); eye.setAttribute('aria-pressed', String(f.visible !== false));
@@ -847,6 +847,7 @@ $('#ladd').onclick = () => {
   while (layers.some(l => l.name === (name = T('layerN').replace('{n}', n)))) n++;
   const l = { name, kind: 'strokes', strokes: [], folder: active.folder || null }; // 고른 레이어와 같은 폴더에
   layers.splice(Math.max(0, layers.indexOf(active)), 0, l);
+  if (l.folder) l.folder.collapsed = false; // 접힌 폴더 안에 만들면 펼쳐서 보이게
   active = l; renderLayer(l); compose(); renderLayers();
 };
 function moveLayer(d) { // 폴더 끝에서 옮기면 폴더 밖으로, 폴더 옆에서 옮기면 폴더 안으로 (자리는 그대로)
@@ -854,7 +855,7 @@ function moveLayer(d) { // 폴더 끝에서 옮기면 폴더 밖으로, 폴더 �
   if (!nb && !f) return;
   commitSel(); snapshot();
   if (f && (!nb || nb.folder !== f)) active.folder = null;
-  else if (!f && nb.folder) active.folder = nb.folder;
+  else if (!f && nb.folder) { active.folder = nb.folder; nb.folder.collapsed = false; } // 접힌 폴더에 들어가면 펼쳐서 고른 레이어가 보이게
   else [layers[i], layers[j]] = [layers[j], layers[i]];
   compose(); renderLayers();
 }
@@ -873,7 +874,7 @@ $('#ldel').onclick = () => {
 $('#ldup').onclick = () => {
   commitSel(); snapshot();
   const c = { ...active, name: T('copyName').replace('{n}', active.name), canvas: null }; // 획 배열·그림·마스크는 함께 써도 됨 (고칠 때 새로 만듦)
-  layers.splice(layers.indexOf(active), 0, c); active = c; maskEdit = false; compose(); renderLayers(); say(T('dupDone'));
+  layers.splice(layers.indexOf(active), 0, c); active = c; maskEdit = false; if (c.folder) c.folder.collapsed = false; compose(); renderLayers(); say(T('dupDone'));
 };
 $('#lmerge').onclick = () => {
   const i = layers.indexOf(active), top = active, below = layers[i + 1];

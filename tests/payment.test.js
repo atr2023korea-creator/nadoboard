@@ -115,6 +115,18 @@ async function setup(store = createStore()) {
     ok(a.status === 200 && b.status === 200 && lots.length === 1 && (await call('GET', '/v1/me', { token: tok })).j.credits === 50 + 250 + 100, '화면 확인·웹훅이 동시에 와도 추가 크레딧은 한 번만');
   }
 
+  /* 3-2. 환불을 두 번 눌러도 한 번만 (돈이 두 번 나가지 않게) */
+  {
+    const { call, login, pg } = await setup();
+    const tok = await login('twice@example.com');
+    let r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: r.j.orderId, billingKey: pg.issueBillingKey() } });
+    r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'pack:pack100' } });
+    const id = r.j.orderId; pg.pay(id, 3900); await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: id } });
+    const [a, b] = await Promise.all([call('POST', '/v1/pay/refund', { token: tok, body: { orderId: id } }), call('POST', '/v1/pay/refund', { token: tok, body: { orderId: id } })]);
+    ok(a.status === 200 && b.status === 409 && b.j.error === 'pay_pending' && (pg.payment(id).cancelled || 0) === 3900, '환불을 동시에 두 번 눌러도 대행사에는 한 번만 (부분 환불이 두 번 나가지 않게)');
+  }
+
   /* 4. 정기결제 갱신·실패·유예·해지 */
   {
     const { call, login, pg, store, tick, h } = await setup();

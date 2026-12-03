@@ -116,6 +116,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   ok(w.localStorage.getItem('nado.tips') === '0', '말풍선 끄기 (홈페이지와 같은 설정 nado.tips)');
   $('#s-lang').value = 'en'; $('#s-lang').dispatchEvent(new w.Event('change'));
   ok($('h1').textContent === 'Pay for a plan' && rowOf('plan:basic').textContent.includes('₩9,900 a month') && w.localStorage.getItem('nado.lang') === 'en', '영어판 (홈페이지와 같은 언어 설정)');
+  ok(rowOf('plan:webtoon_w1').textContent.includes('(1 webtoon episode)') && rowOf('plan:webtoon_d5').textContent.includes('(5 webtoon episodes)'), '영어판: 1편은 episode, 여러 편은 episodes');
   // 로그아웃
   $('#b-logout').click(); await wait(150);
   ok($('#now-box').hidden && !JSON.parse(w.localStorage.getItem('nadotool-pay')).token && stepOn() === '1', '로그아웃: 토큰 지움, 1단계로');

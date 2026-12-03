@@ -137,10 +137,13 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   const missing = used.filter(k => !(k in I.ko) && !(/\.$/.test(k) && ko.some(x => x.startsWith(k))));
   ok(!missing.length, '쓰는 문구 키가 모두 사전에 있음' + (missing.length ? ': ' + missing.join(', ') : ''));
   ok(await until(() => $$('#works .card').length === 1), '첫 화면: 클라우드 작품 목록');
+  const cnt = b => Number(b.querySelector('.ct').textContent || 0);
+  const PICTO = /[\p{Extended_Pictographic}\u2190-\u21FF\u2500-\u27BF\u2B00-\u2BFF]/u;
+  ok(!PICTO.test(Object.values(I.ko).join('') + Object.values(I.en).join('')) && !PICTO.test(src.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), '이모지·그림 기호 없음 (대표님 규칙: 이모지 아이콘 금지, 선 아이콘만)');
   const allBtnTip = () => $$('button').every(b => b.dataset.tipKey && I.ko[b.dataset.tipKey] && I.en[b.dataset.tipKey]);
   ok(allBtnTip(), '모든 버튼에 말풍선(한/영)');
-  ok(await until(() => /📝 1/.test($('#works').textContent)), '작품 카드에 적용 안 된 메모 수 📝');
-  ok(!/■/.test($('#b-sync').textContent) && $('#b-sync').textContent === '☁✓', '상태 ☁✓');
+  ok(await until(() => /메모 1/.test($('#works').textContent)), '작품 카드에 적용 안 된 메모 수');
+  ok($('#b-sync').dataset.state === 'ok' && $('#b-sync svg.ic') && $('#b-sync').getAttribute('aria-label') === '모두 올림', '상태: 구름+체크 선 아이콘 (모두 올림)');
   // 말풍선: 길게 누르기
   const pev = type => Object.assign(new w.Event(type, { bubbles: true }), { pointerType: 'touch' });
   w.document.querySelector('#b-reload').dispatchEvent(pev('pointerdown'));
@@ -152,7 +155,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(await until(() => $$('#tree .node').length >= 2), '작품 화면: 마스터 차례대로 화 목록');
   const epBtn = $$('#tree .node').find(b => b.textContent.includes('들킨') || b.textContent.startsWith(e1.order + '화'));
   const epNode = $$('#tree .node').find(b => b._node && b._node.file === '나도웹툰_1화.ndc');
-  ok(epNode && /📝1/.test(epNode.textContent), '목차의 화에 📝 메모 수');
+  ok(epNode && cnt(epNode) === 1, '목차의 화에 메모 수');
   epNode.click();
   ok(await until(() => $$('#tree .node').some(b => b._node && b._node.kind === 'scene')), '화를 누르면 그 화 파일만 받아 씬을 펼침');
   ok($('#memo-title').textContent === `${e1.order}화` && !$('#editor').hidden, '화를 고르면 메모장, 제목 자동');
@@ -174,7 +177,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   const nm = M.parse(new TextDecoder().decode(await ph.c.file(id, mf.files[np].h)));
   ok(/^메모\/나도웹툰_1화_2-1_\d{4}-\d{4}\.md$/.test(np) && nm.to.n === 2 && nm.to.m === 1 && nm.hint.startsWith('창밖이 밝다') && nm.body === '여기서 컷을 하나 더 넣자', '올라간 메모: 이름·to·hint·본문');
   ok(mf.files['나도웹툰_1화.ndc'].h === r2.files['나도웹툰_1화.ndc'].h, '폰은 화 파일을 고치지 않음');
-  ok(await until(() => $$('#memo-list .mc').length === 3 && /📝2/.test(cut.textContent)), '저장 뒤 메모 목록·📝 갱신');
+  ok(await until(() => $$('#memo-list .mc').length === 3 && cnt(cut) === 2), '저장 뒤 메모 목록·메모 수 갱신');
   // 음성: 브라우저가 지원하지 않으면 가운데 창
   $('#b-mic').click(); await wait();
   ok(!$('#dlg-back').hidden && $('#dlg').classList.contains('bad') && $('#dlg').textContent.includes('키보드'), '말로 쓰기를 못 쓰면 가운데 창으로 키보드 마이크 안내');
@@ -193,16 +196,16 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   Object.defineProperty(w.navigator, 'onLine', { value: false, configurable: true });
   $('#memo-text').value = '지하철에서 쓴 메모';
   $('#b-save').click(); await wait(100);
-  ok(/☁✕1/.test($('#b-sync').textContent), '인터넷이 없으면 ☁✕ + 올릴 메모 수');
+  ok($('#b-sync').dataset.state === 'off' && $('#b-sync').textContent === '1', '인터넷이 없으면 구름+빗금 + 올릴 메모 수');
   Object.defineProperty(w.navigator, 'onLine', { value: true, configurable: true });
   w.dispatchEvent(new w.Event('online'));
   ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).filter(p => M.isMemoPath(p)).length === 4), '연결되면 저절로 올림');
-  ok(await until(() => $('#b-sync').textContent === '☁✓'), '올린 뒤 ☁✓');
+  ok(await until(() => $('#b-sync').dataset.state === 'ok'), '올린 뒤 구름+체크');
   // 부·작품 전체도 고를 수 있음
   const workNode = $$('#tree .node').find(b => b._node && b._node.kind === 'work');
   const partNode = $$('#tree .node').find(b => b._node && b._node.kind === 'part' && b._node.n === 1);
-  ok(workNode && partNode && $$('#tree .node')[0] === workNode && /📝/.test(workNode.textContent), '목차 맨 위에 작품 전체, 부도 목차 줄 (작품 전체 📝 = 모든 메모)');
-  ok(/📝/.test(partNode.textContent) === mst.parts[0].eps.some(e => e.file === '나도웹툰_1화.ndc'), '부의 📝는 그 부의 화 메모까지 셈');
+  ok(workNode && partNode && $$('#tree .node')[0] === workNode && cnt(workNode) > 0, '목차 맨 위에 작품 전체, 부도 목차 줄 (작품 전체 📝 = 모든 메모)');
+  ok((cnt(partNode) > 0) === mst.parts[0].eps.some(e => e.file === '나도웹툰_1화.ndc'), '부의 메모 수는 그 부의 화 메모까지 셈');
   partNode.click(); await wait();
   ok($('#memo-title').textContent === mst.parts[0].title && $('#memo-hint').textContent === '이 부 전체에 남기는 메모' && !$('#editor').hidden, '부를 고르면 메모장, 제목은 부 제목');
   $('#memo-text').value = '1부는 더 밝게';
@@ -217,10 +220,10 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   $('#b-save').click();
   ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).some(p => /^메모\/_마스터_\d{4}-\d{4}\.md$/.test(p))), '작품 전체 메모가 클라우드에 올라감');
   ok(allBtnTip(), '부·작품 목차 줄에도 말풍선');
-  // 매체 판: 화 아래 [📖 소설 판] 줄 → 펼치면 장면, 메모 제목 "1화 소설 판 · 장면 2"
+  // 매체 판: 화 아래 [소설 판] 줄 → 펼치면 장면, 메모 제목 "1화 소설 판 · 장면 2"
   ok(!$$('#tree .node').some(b => b._node && b._node.kind === 'ep' && b._node.file === '나도웹툰_1화_소설.ndc' && b.parentElement === $('#tree')), '소설 판 파일은 따로 된 화로 나오지 않음');
   const vNode = $$('#tree .node').find(b => b._node && b._node.file === '나도웹툰_1화_소설.ndc' && b._node.kind === 'ep');
-  ok(vNode && vNode.textContent.includes('📖 소설 판'), '화를 펼치면 그 아래 [📖 소설 판] 줄');
+  ok(vNode && vNode.textContent.includes('소설 판'), '화를 펼치면 그 아래 [소설 판] 줄');
   vNode.querySelector('.tw').click();
   ok(await until(() => $$('#tree .node').some(b => b._node && b._node.file === '나도웹툰_1화_소설.ndc' && b._node.kind === 'scene' && b._node.n === 2)), '소설 판을 펼치면 장면');
   const vs = $$('#tree .node').find(b => b._node && b._node.file === '나도웹툰_1화_소설.ndc' && b._node.kind === 'scene' && b._node.n === 2);
@@ -233,7 +236,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(await until(async () => { const f = (await ph.c.manifest(id)).files; vp = Object.keys(f).find(p => /^메모\/나도웹툰_1화_소설_장면2_/.test(p)); return !!vp; }), '소설 판 메모가 클라우드에 올라감 (메모/나도웹툰_1화_소설_장면2_…)');
   const vmm = M.parse(new TextDecoder().decode(await ph.c.file(id, (await ph.c.manifest(id)).files[vp].h)));
   ok(vmm.to.file === '나도웹툰_1화_소설.ndc' && vmm.to.kind === 'scene' && vmm.to.novel && vmm.hint === '팀장이 원고를 넘겼다.', '판 메모: to 나도웹툰_1화_소설.ndc 장면2, hint = 장면 첫 문단');
-  ok(await until(() => /📝/.test(epNode.textContent) && Number((epNode.textContent.match(/📝(\d+)/) || [])[1]) >= 3), '판 메모도 원래 화의 📝 수에 셈');
+  ok(await until(() => cnt(epNode) >= 3), '판 메모도 원래 화의 메모 수에 셈');
   // 그림 폴더
   $('#b-back').click(); await until(() => $$('#works .card').length === 1);
   $$('#works .card button')[0].click();

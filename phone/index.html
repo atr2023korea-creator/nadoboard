@@ -77,6 +77,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .dlg .why{white-space:pre-wrap}
 .dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .dlg.bad h2{color:var(--bad)}
+.dlg video.big{width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
 .dlg img.big{max-width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px}
 .pref{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .pref input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:2px}
@@ -198,7 +199,7 @@ const I18N = {
     'tip.photo': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 그림은 구름 버튼을 누를 때 작품의 assets 폴더에 올라가요.',
     'tip.new': '새 메모\n같은 곳에 메모를 하나 더 써요.', 'tip.save': '저장\n메모를 이 휴대폰에 저장해요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.',
     'tip.edit': '고치기\n이 메모를 메모장에 불러와 고쳐요.', 'tip.del': '지우기\n아직 적용하지 않은 이 메모를 지워요.',
-    'tip.upload': '사진 고르기\n사진을 골라 이 작품의 assets 폴더에 올릴 차례에 넣어요. 위의 구름 버튼을 누르면 올라가요.', 'tip.cell': '그림\n누르면 크게 보고 내려받을 수 있어요.',
+    'tip.upload': '사진 고르기\n사진을 골라 이 작품의 assets 폴더에 올릴 차례에 넣어요. 위의 구름 버튼을 누르면 올라가요.', 'tip.cell': '그림·영상\n누르면 그림은 크게 보고, 영상은 바로 재생해요. 내려받을 수도 있어요.',
     'tip.down': '내려받기\n이 그림을 휴대폰에 저장해요.', 'tip.close': '닫기\n이 창을 닫아요.', 'tip.ok': '확인\n이 창을 닫아요.', 'tip.cancel': '취소\n아무것도 바꾸지 않고 닫아요.',
     'tip.retry': '다시 하기\n방금 한 일을 다시 해요.', 'tip.relogin': '다시 로그인\n로그인 화면으로 가요.', 'tip.logout': '로그아웃\n이 휴대폰에서 로그아웃해요. 올리지 못한 메모는 남아 있어요.',
     'tip.delYes': '지우기\n이 메모를 지워요.',
@@ -245,7 +246,7 @@ const I18N = {
     'tip.photo': 'Attach photo\nTake or pick a photo for this memo. It is uploaded to the work’s assets folder when you tap the cloud button.',
     'tip.new': 'New memo\nWrite another memo for the same place.', 'tip.save': 'Save\nSave the memo on this phone. It goes to Nado Cloud when you tap the cloud button at the top.',
     'tip.edit': 'Edit\nLoad this memo into the editor.', 'tip.del': 'Delete\nDelete this memo that has not been applied yet.',
-    'tip.upload': 'Pick photos\nPick photos to queue for this work’s assets folder. They upload when you tap the cloud button at the top.', 'tip.cell': 'Image\nTap to view it large and download.',
+    'tip.upload': 'Pick photos\nPick photos to queue for this work’s assets folder. They upload when you tap the cloud button at the top.', 'tip.cell': 'Image or video\nTap to view an image large or play a video. You can also download it.',
     'tip.down': 'Download\nSave this image to your phone.', 'tip.close': 'Close\nClose this window.', 'tip.ok': 'OK\nClose this window.', 'tip.cancel': 'Cancel\nClose without changing anything.',
     'tip.retry': 'Try again\nDo it again.', 'tip.relogin': 'Sign in again\nGo to the sign-in screen.', 'tip.logout': 'Sign out\nSign out on this phone. Memos not uploaded yet stay here.',
     'tip.delYes': 'Delete\nDelete this memo.',
@@ -801,7 +802,11 @@ function renderAssets() {
       try {
         const b = await fileBytes(w.id, p), url = URL.createObjectURL(new Blob([b], { type: mime(p) }));
         if (IMG.test(p)) im.replaceChildren(el('img', { src: url, alt: '' }));
-        const r = await dialog({ title: p.slice(7), extra: IMG.test(p) ? el('img', { class: 'big', src: url, alt: '' }) : el('p', { class: 'muted', text: t('assets.video') + ' · ' + fmtSize(b.length) }), buttons: [{ key: 'assets.close', tip: 'tip.close' }, { key: 'assets.down', tip: 'tip.down', value: 'down' }] });
+        // 영상은 창 안에서 바로 재생 (playsinline: 아이폰도 전체 화면으로 튀지 않게), 창을 닫으면 멈춤
+        const vid = IMG.test(p) ? null : el('video', { class: 'big', src: url, controls: '', playsinline: '', preload: 'metadata' });
+        const extra = vid ? el('div', {}, vid, el('p', { class: 'muted', text: t('assets.video') + ' · ' + fmtSize(b.length) })) : el('img', { class: 'big', src: url, alt: '' });
+        const r = await dialog({ title: p.slice(7), extra, buttons: [{ key: 'assets.close', tip: 'tip.close' }, { key: 'assets.down', tip: 'tip.down', value: 'down' }] });
+        if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
         if (r === 'down') { const a = el('a', { href: url, download: p.slice(7) }); document.body.append(a); a.click(); a.remove(); }
       } catch (e) { problem(e); }
     };

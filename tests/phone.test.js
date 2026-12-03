@@ -269,6 +269,14 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   $$('#works .card button')[0].click();
   ok(await until(() => $$('#assets .cell').length === 1 && $('#assets-sum').textContent.includes('그림 1개')), '그림 폴더: assets 그림 목록');
   ok(allBtnTip(), '그림 폴더 버튼 말풍선');
+  // 영상: 창 안에서 바로 재생 (2026-12-03 대표님 "응, 만들어")
+  { const mf0 = await pc.c.manifest(id); await putAll(pc.c, id, mf0.rev, { 'assets/영상1.mp4': new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]) }); }
+  $('#b-back').click(); await until(() => $$('#works .card').length === 1);
+  $$('#works .card button')[0].click();
+  ok(await until(() => $$('#assets .cell').length === 2), '그림 폴더에 영상도 보임');
+  $$('#assets .cell').find(c => c.textContent.includes('영상1.mp4')).click();
+  ok(await until(() => { const v = $('#dlg video.big'); return v && v.hasAttribute('controls') && v.hasAttribute('playsinline') && /^blob:/.test(v.getAttribute('src')); }), '영상을 누르면 창 안에서 바로 재생 (재생 단추·화면 안 재생)');
+  $$('#dlg button').find(b => b.dataset.tipKey === 'tip.close').click(); await wait();
   // 로그인 만료 → 가운데 창
   w.eval("prefs.token = 'bad'; makeClient()");
   $('#b-reload') && w.eval('showWorks()'); await wait(150);

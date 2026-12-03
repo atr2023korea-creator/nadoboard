@@ -163,6 +163,25 @@ patchZip();
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' })); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' }));
   ok(+pe('size.value') === 0.8, '[ = 가늘게');
   pe("size.value = '1'");
+  // 손떨림 보정 (0~10): 떨리는 선을 매끈하게, 끝은 펜을 뗀 자리까지, 단계는 기억
+  const stabEl = $p('#stab');
+  ok($p('[data-k="stab"]').dataset.tip.startsWith('손떨림 보정 (0~10)') && $p('[data-k="stab"] span').textContent === '손떨림 보정' && stabEl.value === '0', '손떨림 보정 조절기 (말풍선, 처음엔 0)');
+  const zig = (o) => { ptr('pointerdown', 20, 200, o); for (let k = 1; k <= 40; k++) ptr('pointermove', 20 + k * 8, 200 + (k % 2 ? 6 : -6), o); ptr('pointerup', 340, 200, o); };
+  const wob = st => { const ys = st.pts.slice(5, 35).map(p => p.y); return Math.max(...ys) - Math.min(...ys); };
+  zig();
+  const raw0 = pe('active.strokes[active.strokes.length - 1]');
+  ok(raw0.pts.length === 41 && wob(raw0) === 24, '보정 0: 펜 끝 그대로 (떨림 폭 24px)');
+  stabEl.value = '8'; stabEl.dispatchEvent(new pw.Event('input'));
+  ok($p('#stabv').textContent === '8' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).stab === 8, '단계를 바꾸면 숫자가 보이고 기억됨');
+  zig();
+  const sm8 = pe('active.strokes[active.strokes.length - 1]'), lastPt = sm8.pts[sm8.pts.length - 1];
+  ok(wob(sm8) < 24 / 3, `보정 8: 떨림이 크게 줄어듦 (${wob(sm8).toFixed(1)}px)`);
+  ok(Math.abs(lastPt.x - 680) < 0.6 && Math.abs(lastPt.y - 388) < 0.6 && sm8.pts[0].x === 40, '보정해도 선은 펜을 댄 자리에서 시작해 뗀 자리까지 이어짐');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' })); zig();
+  ok(pe('active.strokes[active.strokes.length - 1].pts.length') === 41, '지우개는 보정 없이 바로');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  for (let k = 0; k < 3; k++) $p('#undo').click();
+  stabEl.value = '0'; stabEl.dispatchEvent(new pw.Event('input'));
 
   // 확대·이동
   ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');

@@ -241,6 +241,26 @@ patchZip();
   $p('#toneKind').value = 'dot'; $p('#toneKind').dispatchEvent(new pw.Event('change'));
   for (let k = 0; k < 3; k++) $p('#undo').click();
   ok(pe('layers.length') === nl, '되돌리면 톤·밑색 레이어가 사라짐');
+  // 참고 그림 (R): 떠 있는 작은 창. 나도그림 파일에는 안 들어감
+  ok($p('#ref').hidden && $p('#rref').dataset.tip.startsWith('참고 그림 (R)') && $p('#rref svg') && $p('#rbody').dataset.tip && $p('#rsize').dataset.tip && $p('#rflip svg'), '참고 그림 버튼(말풍선·선 아이콘), 창은 처음엔 닫힘');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'r' }));
+  ok(!$p('#ref').hidden && $p('#rref').classList.contains('on') && !$p('#rempty').hidden && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).ref.on === true, 'R = 참고 그림 창 열기 (빈 창 안내, 기억)');
+  pw.createImageBitmap = async () => ({ width: 300, height: 600 });
+  pe('setRef(new Blob(["x"], { type: "image/png" }))'); await wait(20);
+  ok(pe('refHas') && $p('#rempty').hidden && !$p('#rimg').hidden && $p('#rimg').width === 300 && /scale/.test($p('#rimg').style.transform), '그림을 열면 창에 맞춰 보임');
+  pe('setRef(new Blob(["x"], { type: "text/plain" }))'); await wait(20);
+  ok(!$p('#alert').hidden && $p('#alert-h').textContent === '참고 그림을 열지 못했어요' && pe('refHas'), '그림이 아닌 파일은 가운데 창으로 안내 (전 그림은 그대로)');
+  $p('#alert-ok').click();
+  $p('#rflip').click();
+  ok($p('#rflip').classList.contains('on') && /scaleX\(-1\)/.test($p('#rimg').style.transform), '좌우 뒤집어 보기');
+  pe('refC.getContext = () => ({ getImageData: () => ({ data: [10, 200, 30, 255] }), drawImage() { } })');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '6' }));
+  { const e = new pw.MouseEvent('pointerdown', { clientX: 130, clientY: 100, bubbles: true, button: 0 }); Object.defineProperties(e, { pointerId: { value: 3 }, pointerType: { value: 'mouse' } }); $p('#rbody').dispatchEvent(e); }
+  ok(pe('color.value') === '#0ac81e' && pe('tool') === 'tone' && $p('#swatches button').dataset.tip.startsWith('최근 색 #0ac81e'), '스포이트로 참고 그림의 색을 집고 쓰던 도구로 돌아감 (최근 색에도)');
+  pe('penPrefs.recent.shift(); renderSwatches()');
+  pe("color.value = '#1a1a1a'");
+  $p('#rclose').click();
+  ok($p('#ref').hidden && !$p('#rref').classList.contains('on') && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).ref.on === false && pe('layers.length') === nl, '닫기 (그림 레이어는 그대로, 기억)');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));

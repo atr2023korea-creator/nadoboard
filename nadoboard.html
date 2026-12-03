@@ -3621,14 +3621,14 @@ const FILE_WORDS = {
   ko: {
     scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -3837,7 +3837,8 @@ function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true
 const cutId = (si, ci) => `${si + 1}-${ci + 1}`;
 function eachCut(d, fn) { d.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => fn(c, si, ci, s))); }
 function allImgs() {
-  const out = [], w = W(), ep = w.epFile(doc.episode || 1);
+  // 영상 판은 컷 번호가 웹툰과 달라질 수 있어 그림·영상 이름이 겹치지 않게 '1화영상_1-1_결과' (영어 ep1video_)
+  const out = [], w = W(), ep = (medView === 'video' ? w.epVideo : w.epFile)(doc.episode || 1);
   eachCut(doc, (c, si, ci) => {
     const id = cutId(si, ci);
     if (c.sketch) out.push([c.sketch, `${ep}_${id}_${w.sketch}`]);

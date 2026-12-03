@@ -71,6 +71,9 @@ setTimeout(async () => {
   // 다시 열 때 보던 판으로
   await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'video' && /길이/.test(run('doc.scenes[0].cuts[0].intent')), '다시 열면 보던 판 (영상)');
+  run(`doc.scenes[0].cuts[0].results.push({ img: imgFromBlob(new Blob(['x'], { type: 'video/mp4' })), prompt: '' })`); run('planPaths()');
+  ok(run('doc.scenes[0].cuts[0].results.at(-1).img.path') === 'assets/1화영상_1-1_결과.mp4', '영상 판 그림·영상 이름: 1화영상_1-1_결과 (웹툰 1화_와 겹치지 않게)');
+  run(`doc.scenes[0].cuts[0].results.pop()`);
   // 클라우드 맞추기 목록
   const list = await run(`folderAdapter(__dir, 'w').list()`);
   ok(list.includes('나도_1화_소설.ndc') && list.includes('나도_1화_영상.ndc'), '클라우드 맞추기 목록에 판 파일(같은 폴더)');

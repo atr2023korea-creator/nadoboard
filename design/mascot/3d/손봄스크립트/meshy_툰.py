@@ -61,6 +61,21 @@ greyh = head & ~onface & (sat < 0.30) & (lum < 0.62) & (lum > 0.08)
 gl = np.clip(lum[greyh] / max(float(hairc.mean()), 1e-3), 0.55, 1.0)[:, None]
 rgb[greyh] = hairc[None, :] * gl
 print("회색 머리 줄 칸", int(greyh.sum()))
+# 피부 얼룩 조각 고르게(볼 홍조는 살림)
+skin = fin & (S[..., 0] > 0.80) & (S[..., 1] > 0.58) & (S[..., 1] < 0.92) & (S[..., 2] > 0.48) & (S[..., 2] < 0.88) & (S[..., 0] - S[..., 1] < 0.30) & (S[..., 0] > S[..., 2] + 0.06)
+blush = skin & head & (S[..., 0] - S[..., 1] > 0.20) & (S[..., 1] - S[..., 2] < 0.045)
+body_red = fin & ~head & (S[..., 0] > 0.75) & (S[..., 0] - S[..., 1] > 0.18) & (S[..., 0] - S[..., 1] < 0.45) & (S[..., 1] > 0.45) & (S[..., 2] > 0.40) & (np.abs(S[..., 1] - S[..., 2]) < 0.12)
+sk = skin & ~blush
+skc = np.median(rgb[sk], axis=0)
+rgb[sk] = 0.12 * rgb[sk] + 0.88 * skc
+rgb[body_red] = 0.15 * rgb[body_red] + 0.85 * skc
+sock = fin & (pz_ < 0.30 * Ht) & (pz_ > 0.06 * Ht) & (lum > 0.45) & (sat < 0.18)
+rgb[sock] = np.array([0.96, 0.96, 0.99])
+print('몸 붉은 칸', int(body_red.sum()), '양말 칸', int(sock.sum()))
+# 셔츠·양말 흰색 얼룩 고르게
+wh = fin & (lum > 0.78) & (sat < 0.12) & ~head
+rgb[wh] = 0.3 * rgb[wh] + 0.7 * np.array([0.96, 0.96, 0.99])[:rgb.shape[2]]
+print("피부 칸", int(sk.sum()), "피부색", skc.round(3), "흰 칸", int(wh.sum()))
 # 2) 입: 입술 칸 찾기
 eye = fin & (np.abs(px_) < 0.07) & (py_ < yface + 0.05) & (pz_ > 0.84 * Ht) & (S[..., 1] > S[..., 0] + 0.02) & (S[..., 1] > S[..., 2] + 0.02)
 eye_z = float(np.median(pz_[eye])); print("눈 z", round(eye_z, 4), "눈 칸", int(eye.sum()))
@@ -122,6 +137,10 @@ if hb:
     print("펜 부모 후 위치", tuple(round(v, 3) for v in pen_o.matrix_world.translation))
 # 4) 툰 재질 + 외곽선
 import bmesh
+print("사용자 노멀", me.has_custom_normals)
+bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+if me.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+for p_ in me.polygons: p_.use_smooth = True
 bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free(); me.update()
 def toon(src_img, name):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
@@ -129,7 +148,7 @@ def toon(src_img, name):
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = src_img
     dif = nt.nodes.new("ShaderNodeBsdfDiffuse"); s2r = nt.nodes.new("ShaderNodeShaderToRGB"); L(dif.outputs[0], s2r.inputs[0])
     rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.interpolation = 'CONSTANT'
-    rp.color_ramp.elements[0].color = (0.82, 0.80, 0.88, 1); rp.color_ramp.elements[1].position = 0.22; rp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    rp.color_ramp.elements[0].color = (0.86, 0.83, 0.90, 1); rp.color_ramp.elements[1].position = 0.07; rp.color_ramp.elements[1].color = (1, 1, 1, 1)
     L(s2r.outputs["Color"], rp.inputs["Fac"])
     mx_ = nt.nodes.new("ShaderNodeMix"); mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs[0].default_value = 1
     L(t.outputs["Color"], mx_.inputs[6]); L(rp.outputs["Color"], mx_.inputs[7])
@@ -175,7 +194,7 @@ def aim(bn, tw, child):
     pb.matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ pb.matrix
     bpy.context.view_layer.update()
 for sd, sx in (("Left", 1), ("Right", -1)):
-    aim(sd + "Arm", (0.20 * sx, 0.03, -1), sd + "ForeArm"); aim(sd + "ForeArm", (0.12 * sx, -0.25, -1), sd + "Hand")
+    aim(sd + "Arm", (0.17 * sx, 0.06, -1), sd + "ForeArm"); aim(sd + "ForeArm", (0.10 * sx, -0.45, -1), sd + "Hand")
 bpy.ops.object.mode_set(mode='OBJECT'); bpy.context.view_layer.update()
 print("자세 완료", [tuple(round(v,2) for v in (arm.matrix_world @ arm.pose.bones[b].head)) for b in ("LeftHand","RightHand")])
 img.pack() if not img.packed_file else None
@@ -186,9 +205,9 @@ def shot(yaw, name, tz, scale, rx, ry):
     t = Vector((0, 0, tz)); a_ = math.radians(yaw)
     co.location = t + Vector((math.sin(a_) * 5, -math.cos(a_) * 5, 0)); co.rotation_euler = (t - co.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = D + "\\" + name; bpy.ops.render.render(write_still=True)
-for yaw in (0, 45, 90, 180, 270): shot(yaw, "mt9_%03d.png" % yaw, Ht / 2, Ht * 1.08, 500, 900)
+for yaw in (0, 45, 90, 180, 270): shot(yaw, "mt14_%03d.png" % yaw, Ht / 2, Ht * 1.08, 500, 900)
 sc.render.film_transparent = False
-shot(25, "mt9_hero_full.png", Ht / 2, Ht * 1.06, 1000, 1800)
-shot(25, "mt9_hero_bust.png", 0.86 * Ht, Ht * 0.34, 1200, 1200)
-for yaw in (0, 30, 90, 270): shot(yaw, "mt9_face_%03d.png" % yaw, 0.90 * Ht, Ht * 0.22, 500, 500)
+shot(25, "mt14_hero_full.png", Ht / 2, Ht * 1.06, 1000, 1800)
+shot(25, "mt14_hero_bust.png", 0.86 * Ht, Ht * 0.34, 1200, 1200)
+for yaw in (0, 30, 90, 270): shot(yaw, "mt14_face_%03d.png" % yaw, 0.90 * Ht, Ht * 0.22, 500, 500)
 print("DONE")

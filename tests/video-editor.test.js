@@ -52,6 +52,24 @@ ok(E.writeEdit({ meta: {}, order: base.ndcIds.slice(), cuts: {}, audio: [] }, 'k
 ok(E.editFileName('나도웹툰_1화.ndc', 'ko') === '나도웹툰_1화_영상편집.md' && E.editFileName('x_1화.ndc', 'en') === 'x_1화_video-edit.md', '기록 파일 이름');
 ok(E.findEditFile('x_1화.ndc', ['x_1화.ndc', 'x_1화_video-edit.md']) === 'x_1화_video-edit.md' && E.findEditFile('x_1화.ndc', []) === null, '기록 파일 찾기 (두 언어)');
 
+/* ---------- 컷 나누기 · 속도 ---------- */
+const splitText = '---\nformat: nado-video\nversion: 0.1\n---\n\n## 컷\n- 1-2: 나눔 1초, 속도 2배\n- 1-2.2: 길이 3초\n';
+const edS = E.parseEdit(splitText);
+ok(edS.cuts['1-2'].split.join() === '1' && edS.cuts['1-2'].speed === 2 && edS.cuts['1-2.2'].len === 3, '기록 읽기: 나눔 지점·속도·조각 길이');
+const tlS = E.buildEdit(ep1, edS, {});
+const b12 = base.clips.find(c => c.id === '1-2');
+ok(tlS.shown.map(c => c.id).join() === '1-1,1-2,1-2.2,1-3,2-1,2-2' && tlS.defIds.join() === '1-1,1-2,1-2.2,1-3,2-1,2-2', '나눈 컷은 조각 1-2, 1-2.2로 이어짐');
+const p1 = tlS.shown.find(c => c.id === '1-2'), p2 = tlS.shown.find(c => c.id === '1-2.2');
+ok(near(p1.dur, 1) && near(p2.dur, 3) && p1.speed === 1 && p2.base === '1-2' && p2.piece === 2 && p2.pieces === 2 && near(tlS.total, base.total - b12.dur + 4), '조각 길이 (그림 컷은 속도 무시), 전체 길이');
+ok(p1.subs.length + p2.subs.length === b12.subs.length, '나눈 조각에 자막이 빠짐없이 나뉨');
+ok(E.writeEdit(edS, 'ko', tlS.defIds) === splitText && /- 1-2: split 1s, speed 2x/.test(E.writeEdit(edS, 'en', tlS.defIds)), '기록 쓰기: 나눔·속도 (한국어·영어)');
+const epV = JSON.parse(JSON.stringify(ep1)); epV.scenes[0].cuts[0].f.results = '- 채택: ![](assets/v.mp4)';
+const tlV = E.buildEdit(epV, { meta: {}, order: null, cuts: { '1-1': { speed: 2 } }, audio: [] }, { media: { 'assets/v.mp4': 8 } });
+const tlV2 = E.buildEdit(epV, { meta: {}, order: null, cuts: { '1-1': { speed: 2, split: [4] } }, audio: [] }, { media: { 'assets/v.mp4': 8 } });
+ok(tlV.shown[0].dur === 4 && tlV2.shown[0].dur === 2 && tlV2.shown[1].id === '1-1.2' && tlV2.shown[1].dur === 4 && tlV2.shown[1].src === 4, '영상 컷 속도 2배: 8초 영상이 4초, 4초에서 나누면 앞 조각 2초(2배)·뒤 조각은 원본 4초부터');
+const vItem = { start: 10, dur: 4, skip: false, clip: { kind: 'video' }, src: 1, speed: 2, from: 0, to: 9 };
+ok(E.splitPoint(vItem, 11) === 3 && E.splitPoint(vItem, 10.1) === null && E.splitPoint(vItem, 13.9) === null && E.sourceTime(vItem, 11.5) === 4, '나눌 지점·원본 위치: 영상 속도 2배면 원본은 2배로 흐름');
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
@@ -288,6 +306,24 @@ const S = () => w.eval('nadoVideo.state');
   $('#ep-sel').value = $('#ep-sel').options[0].value; $('#ep-sel').dispatchEvent(new w.Event('change'));
   await wait(60);
   ok(S().ep.tl.order[0] === '2-2' && S().ep.ed.meta.aspect === '1:1' && /저장한 편집/.test($('#toast').textContent), '저장한 편집을 다시 불러옴');
+
+  // 컷 나누기 (S) · 나누기 없애기
+  const c12 = S().ep.tl.shown.find(c => c.id === '1-2');
+  w.eval('seek')(c12.start + 1); w.eval("sel = { type: 'clip', id: '1-2' }");
+  key('s');
+  ok(S().ep.ed.cuts['1-2'] && S().ep.ed.cuts['1-2'].split.length === 1 && S().ep.tl.shown.some(c => c.id === '1-2.2') && $$('#tr-v .blk').length === S().ep.tl.shown.length && $$('#tree button').some(b => b.textContent.includes('#1-2.2')), 'S 키로 재생 위치에서 컷 나누기: 타임라인·목록에 조각');
+  w.eval("sel = { type: 'clip', id: '1-2.2' }; render()");
+  ok(/조각 2\/2/.test($('#props').textContent) && tipless().length === 0, '조각 속성: 조각 2/2, 나누기 없애기 버튼(말풍선)');
+  w.eval('seek')(S().ep.tl.shown.find(c => c.id === '1-2').start + 0.05); key('s');
+  ok(failOpen() && /나눌 수 없어요/.test($('#fail-title').textContent), '컷 맨 앞에서 나누기: 큰 창');
+  closeFail();
+  $('[data-act=unsplit]').click();
+  ok(!S().ep.tl.shown.some(c => c.id === '1-2.2') && !(S().ep.ed.cuts['1-2'] || {}).split, '나누기 없애기: 하나로');
+  // 숏폼 30초 선 (9:16)
+  $('[data-act=aspect][data-v="9:16"]').click();
+  ok($('.mark30') && $('.mark30').dataset.tip.startsWith('숏폼 30초') && $('#stage').style.aspectRatio.replace(/\s/g, '') === '720/1280', '세로 9:16: 타임라인에 숏폼 30초 선, 미리보기 칸이 9:16');
+  $('[data-act=aspect][data-v="16:9"]').click();
+  ok(!$('.mark30'), '가로 16:9에서는 30초 선 없음');
 
   // 저장 안 한 편집이 있을 때 화 바꾸기: confirm 대신 화면 안 창
   const ep1Path = $('#ep-sel').options[0].value, ep2Path = $('#ep-sel').options[1].value;

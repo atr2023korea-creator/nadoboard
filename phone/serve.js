@@ -10,14 +10,15 @@ const fs = require('fs'), path = require('path'), http = require('http'), https 
 const ROOT = path.join(__dirname, '..');
 const REAL = 'https://nado-api.atr2023korea.workers.dev';
 const PORT = +(process.env.PORT || 8080);
+const CLOUD_PORT = +(process.env.CLOUD_PORT || 8787); // 8787을 다른 프로그램이 쓰면 CLOUD_PORT=8788 처럼
 const args = process.argv.slice(2);
 const local = args.includes('--local');
 
 async function seedLocal() {
   const { start } = require(path.join(ROOT, 'server/index.js'));
   const C = require(path.join(ROOT, 'cloud/client.js'));
-  await start({ port: 8787, dev: true });
-  const c = C.createClient({ api: 'http://localhost:8787' });
+  await start({ port: CLOUD_PORT, dev: true });
+  const c = C.createClient({ api: 'http://localhost:' + CLOUD_PORT });
   const { devCode } = await c.start('dev@example.com');
   await c.verify('dev@example.com', devCode, '작업실 PC');
   const W = path.join(ROOT, 'samples/나도웹툰');
@@ -40,8 +41,8 @@ async function seedLocal() {
   const ch2 = [];
   for (const [p, s] of Object.entries(novel)) { const b = new TextEncoder().encode(s), h = await C.sha256(b); if ((await c.missing([h])).missing.length) await c.put(h, b); ch2.push({ path: p, h }); }
   await c.commit(nv.id, 0, ch2);
-  console.log(`시험 서버 http://localhost:8787 · 예시 작품 '나도웹툰' 파일 ${changes.length}개 + 소설 '나도리의 첫 대본' · 로그인: 개발자용 이메일 dev@example.com (코드는 저절로 채워짐)`);
-  return 'http://localhost:8787';
+  console.log(`시험 서버 http://localhost:${CLOUD_PORT} · 예시 작품 '나도웹툰' 파일 ${changes.length}개 + 소설 '나도리의 첫 대본' · 로그인: 개발자용 이메일 dev@example.com (코드는 저절로 채워짐)`);
+  return 'http://localhost:' + CLOUD_PORT;
 }
 
 // 구글 로그인 (시험용): 웹용 구글 키는 localhost 주소를 허락하지 않아(2026-12-02 확인: 버튼 403) 폰의 설치형 앱에서 로그인 창이 about:blank 로 멈춘다.

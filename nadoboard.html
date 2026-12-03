@@ -2547,6 +2547,8 @@ const I18N = {
     'tip.home.me': '내 정보\n누르면 내 정보·로그아웃이 나와요.', 'tip.home.meLogin': '로그인\n구글 계정으로 나도 AI에 로그인해요.', 'home.me.login': '로그인', 'home.me.on': '로그인됨',
     'home.me.acct': '내 정보·요금제', 'tip.home.me.acct': '내 정보·요금제\n설정의 나도 AI 탭을 열어요(요금제·결제·이용권).', 'home.me.plan': '요금제: {plan}', 'home.me.credits': '남은 크레딧: {n}',
     'meta.cutSize': '컷 그림 크기', 'tip.cutSize': '컷 그림 크기\n폭 800 기준으로 컷 그림의 세로 길이를 골라요. 휴대폰 1화면, 1.5배, 2배(긴 세로 컷), 정사각. 그리기 화면의 새 그림이 이 크기로 열려요.',
+    'cut.size.custom': '직접', 'cut.size.customPick': '직접 정하기… (세로 최대 {max})', 'cut.size.ask': '컷 그림의 세로 길이(px)를 적어 주세요. 폭은 800이에요. AI 그림 한 장은 세로 {max}까지(휴대폰 약 2.4배) 만들 수 있어요.',
+    'cut.size.badH': '이 길이는 쓸 수 없어요', 'cut.size.bad': '세로 길이는 {min}~{max} 사이로 적어 주세요(폭 800 기준). AI 그림 한 장이 만들 수 있는 길이가 그만큼이에요.',
     'cut.size.p1': '휴대폰 1화면', 'cut.size.p15': '휴대폰 1.5배', 'cut.size.p2': '휴대폰 2배', 'cut.size.sq': '정사각', 'cut.size.set': '컷 그림 크기: {s}',
     'pay.inChrome': '크롬에서 결제 페이지를 열었어요', 'pay.noChromeH': '크롬으로 열지 못했어요', 'pay.noChrome': '이 컴퓨터에서 크롬을 찾지 못해 기본 브라우저로 결제 페이지를 열었어요. 결제는 크롬에서 하는 것을 권해요(크롬을 깔면 다음부터 크롬으로 열려요).', 'pay.chromeFail': '결제 페이지를 열지 못했어요: {msg}',
     'tip.home.board': '그림판 바로 열기\n가운데 창에 그림판을 열어요. 목차에서 씬이나 컷을 고르고 그린 뒤 장면 그림이나 레퍼런스로 넣어요.',
@@ -3208,6 +3210,8 @@ const I18N = {
     'tip.home.me': 'My account\nClick for my account and sign out.', 'tip.home.meLogin': 'Sign in\nSign in to Nado AI with your Google account.', 'home.me.login': 'Sign in', 'home.me.on': 'Signed in',
     'home.me.acct': 'My account and plan', 'tip.home.me.acct': 'My account and plan\nOpens the Nado AI tab in settings (plans, payment, pass codes).', 'home.me.plan': 'Plan: {plan}', 'home.me.credits': 'Credits left: {n}',
     'meta.cutSize': 'Cut image size', 'tip.cutSize': 'Cut image size\nChoose the height of cut images for a width of 800: one phone screen, 1.5x, 2x (tall cut) or square. New drawings open at this size.',
+    'cut.size.custom': 'Custom', 'cut.size.customPick': 'Custom… (height up to {max})', 'cut.size.ask': 'Enter the cut image height (px). The width is 800. One AI image can be up to {max} tall (about 2.4 phone screens).',
+    'cut.size.badH': 'This length cannot be used', 'cut.size.bad': 'Enter a height between {min} and {max} (for a width of 800). That is as long as one AI image can be.',
     'cut.size.p1': 'One phone screen', 'cut.size.p15': 'Phone 1.5x', 'cut.size.p2': 'Phone 2x', 'cut.size.sq': 'Square', 'cut.size.set': 'Cut image size: {s}',
     'pay.inChrome': 'Opened the payment page in Chrome', 'pay.noChromeH': 'Could not open Chrome', 'pay.noChrome': 'Chrome was not found on this computer, so the payment page opened in the default browser. Paying in Chrome is recommended (once Chrome is installed it opens there).', 'pay.chromeFail': 'Could not open the payment page: {msg}',
     'tip.home.board': 'Open the drawing board\nOpens the drawing board in the middle pane. Choose a scene or cut in the outline, draw, then put it in as the scene image or a reference.',
@@ -3971,6 +3975,7 @@ function serializeSetting() {
   if (ts.audience) tl.push(`- ${w.audience}: ${L(AUDIENCES[ts.audience]?.name) || ts.audience}`);
   if (ts.mood.trim()) tl.push(`- ${w.mood}: ${oneLine(ts.mood)}`);
   if (ts.direction.trim()) tl.push(`- ${w.direction}: ${oneLine(ts.direction)}`);
+  if (/^\d+x\d+$/.test(s.cutSize || '')) tl.push(`- ${prefs.lang === 'en' ? 'Cut image size' : '컷 그림 크기'}: ${s.cutSize}`);
   if (tl.length) out.push('', `## ${w.taste}`, ...tl);
   if (s.characters.length) {
     out.push('', `## ${w.chars}`);
@@ -4016,6 +4021,7 @@ function parseSetting(text) {
       if (/장르|genre/.test(k)) s.taste.genres = v.split(/\s*[,，、]\s*/).map(nameToKey(GENRES)).filter(Boolean).slice(0, 3);
       else if (/독자층|audience/.test(k)) s.taste.audience = nameToKey(AUDIENCES)(v) || '';
       else if (/분위기|mood/.test(k)) s.taste.mood = v;
+      else if (/컷 그림 크기|cut image size/.test(k)) { const z = /(\d+)\s*[x×*]\s*(\d+)/i.exec(v); if (z) s.cutSize = `${z[1]}x${z[2]}`; }
       else if (/연출|direction/.test(k)) s.taste.direction = v;
     }
     else if (sec === 'chars' && ch) {
@@ -5203,7 +5209,7 @@ function boardCut() { const tg = boardTarget || { si: selCut[0], ci: selCut[1], 
 function renderBoardHead() {
   const [c, si, ci, tg] = boardCut();
   $('#board-title').textContent = !c ? t('board.noCut') : tg.kind === 'scene' ? t('board.scene', { n: si + 1 }) : '#' + cutId(si, ci);
-  const sel = $('#board-size'); sel.replaceChildren(...CUT_SIZES.map(x => el('option', { value: x.k }, `${t('cut.size.' + x.k)} (${x.w}×${x.h})`))); sel.value = cutSize().k;
+  const sel = $('#board-size'), cur = cutSize(); sel.replaceChildren(...CUT_SIZES.map(x => el('option', { value: x.k }, `${t('cut.size.' + x.k)} (${x.w}×${x.h})`)), el('option', { value: 'custom' }, cur.k === 'custom' ? `${t('cut.size.custom')} (${cur.w}×${cur.h})` : t('cut.size.customPick', { max: CUT_MAX_H }))); sel.value = cur.k;
   for (const id of ['#board-sketch', '#board-ref', '#board-load']) $(id).disabled = !c || novelMode();
   $('#board-load').disabled = !c?.sketch || !isNdx(c.sketch);
 }
@@ -5338,11 +5344,31 @@ function renderEpNav() {
 }
 // 컷 그림 크기 (폭 800 기준 세로 길이). AI 그림이 만들 수 있는 비율 한계는 클라우드 세션 조사 결과로 채울 자리
 const CUT_SIZES = [{ k: 'p1', w: 800, h: 1422 }, { k: 'p15', w: 800, h: 2133 }, { k: 'p2', w: 800, h: 2844 }, { k: 'sq', w: 800, h: 800 }];
-const cutSize = () => CUT_SIZES.find(x => x.k === prefs.cutSize) || CUT_SIZES[0];
+const CUT_MAX_H = 3400, CUT_MIN_H = 400; // AI 그림 한 장 한계 1:4.25 (클라우드 세션 실측 2026-12-03: 960×4080 → 800×3400)
+function cutSize() {
+  const z = /^(\d+)x(\d+)$/.exec(setting?.cutSize || '');
+  if (z) { const h = +z[2], w = +z[1]; return CUT_SIZES.find(x => x.w === w && x.h === h) || { k: 'custom', w, h }; }
+  return CUT_SIZES.find(x => x.k === prefs.cutSize) || CUT_SIZES[0];
+}
+async function setCutSize(k) {
+  let sz = CUT_SIZES.find(x => x.k === k);
+  if (k === 'custom') {
+    const v = await ask(t('cut.size.ask', { max: CUT_MAX_H }), { input: String(cutSize().h) }); if (v == null) { renderCutSize(); return false; }
+    const h = Math.round(+String(v).replace(/[^\d]/g, ''));
+    if (!(h >= CUT_MIN_H && h <= CUT_MAX_H)) { showProblem(t('cut.size.badH'), { why: t('cut.size.bad', { min: CUT_MIN_H, max: CUT_MAX_H }) }); renderCutSize(); return false; }
+    sz = { k: 'custom', w: 800, h };
+  }
+  if (!sz) return false;
+  prefs.cutSize = sz.k === 'custom' ? prefs.cutSize : sz.k; savePrefs();
+  setting.cutSize = `${sz.w}x${sz.h}`; touch(); renderCutSize();
+  toast(t('cut.size.set', { s: `${sz.k === 'custom' ? t('cut.size.custom') : t('cut.size.' + sz.k)} (${sz.w}×${sz.h})` }));
+  return true;
+}
 function renderCutSize() {
   const sel = $('#m-cutsize'); if (!sel) return;
-  sel.replaceChildren(...CUT_SIZES.map(x => el('option', { value: x.k }, `${t('cut.size.' + x.k)} (${x.w}×${x.h})`)));
-  sel.value = cutSize().k;
+  const cur = cutSize();
+  sel.replaceChildren(...CUT_SIZES.map(x => el('option', { value: x.k }, `${t('cut.size.' + x.k)} (${x.w}×${x.h})`)), el('option', { value: 'custom' }, cur.k === 'custom' ? `${t('cut.size.custom')} (${cur.w}×${cur.h})` : t('cut.size.customPick', { max: CUT_MAX_H })));
+  sel.value = cur.k;
 }
 const HOME_PRESETS = [
   { med: 'webtoon', size: 'p1', w: 800, h: 1422 }, { med: 'webtoon', size: 'p15', w: 800, h: 2133 }, { med: 'webtoon', size: 'p2', w: 800, h: 2844 },
@@ -5376,7 +5402,7 @@ async function renderHomeRecent() {
 // 새 작품 빠르게 시작: 판·컷 길이를 정하고 그 시놉시스 창으로
 async function homeStart(pr) {
   closeHome();
-  if (pr.size) { prefs.cutSize = pr.size; savePrefs(); renderCutSize(); }
+  if (pr.size) { prefs.cutSize = pr.size; savePrefs(); const z = CUT_SIZES.find(x => x.k === pr.size); if (z) setting.cutSize = `${z.w}x${z.h}`; renderCutSize(); }
   showTab('conti'); await switchMed(pr.med);
   if (pr.med === 'video' && !['anime', 'live', 'short'].includes(setting.medium)) { setting.medium = pr.k === 'short' ? 'short' : 'anime'; }
   openSyn(false);
@@ -10011,7 +10037,7 @@ $('#board-sketch').onclick = () => boardSubmit('sketch');
 $('#board-ref').onclick = () => boardSubmit('ref');
 $('#board-new').onclick = async () => { if (await ask(t('board.newAsk'))) boardOpenCanvas(false); };
 $('#board-load').onclick = async () => { if (await ask(t('board.loadAsk'))) boardOpenCanvas(true); };
-$('#board-size').addEventListener('change', async e => { prefs.cutSize = e.target.value; savePrefs(); renderCutSize(); if (await ask(t('board.sizeAsk'))) boardOpenCanvas(false); });
+$('#board-size').addEventListener('change', async e => { if (await setCutSize(e.target.value)) { renderBoardHead(); if (await ask(t('board.sizeAsk'))) boardOpenCanvas(false); } else renderBoardHead(); });
 initColResize();
 // 선 아이콘: 지금 있는 것과 새로 생기는 data-ic 모두 (메뉴·탭·오른쪽 클릭 메뉴)
 applyIcons(document);
@@ -10023,7 +10049,7 @@ $('#home-me').onclick = e => { e.stopPropagation(); if (!nado.token) { nadoGoogl
 $('#home-me-acct').onclick = () => { $('#home-me-dd').hidden = true; openPrefsAt('#nado-box'); };
 $('#home-me-out').onclick = () => { $('#home-me-dd').hidden = true; nadoLogout(false); renderHome(); };
 document.addEventListener('click', e => { if (!e.target.closest?.('.home-me-box')) { const d = $('#home-me-dd'); if (d && !d.hidden) { d.hidden = true; $('#home-me').setAttribute('aria-expanded', 'false'); } } });
-$('#m-cutsize').addEventListener('change', e => { prefs.cutSize = e.target.value; savePrefs(); toast(t('cut.size.set', { s: e.target.selectedOptions[0]?.textContent || '' })); });
+$('#m-cutsize').addEventListener('change', e => setCutSize(e.target.value));
 renderCutSize();
 $('#home-open').onclick = () => { closeHome(); $('#b-open').click(); };
 $('#home-cloud').onclick = () => { closeHome(); $('#b-cloudw').click(); };

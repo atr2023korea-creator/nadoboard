@@ -156,7 +156,18 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
       const hit = byId.get(id);
       if (!hit) { out.notFound.push(id); continue; }
       const [h, p] = hit;
-      if (p.revokedAt || p.usedBy) { out.skipped.push({ id, why: p.revokedAt ? 'revoked' : 'used' }); continue; }
+      if (p.revokedAt) { out.skipped.push({ id, why: 'revoked' }); continue; }
+      if (p.usedBy) {
+        // 이미 넣어 쓰는 기간권: days를 주면 받은 날부터 다시 계산 (2026-12-03 대표님 "응, 늘려"). 넣는 기한은 의미 없으니 그대로
+        const u = store.getUser(p.usedBy);
+        if (days === null || p.type !== 'days' || !u || !u.pass || u.pass.hash !== h) { out.skipped.push({ id, why: 'used' }); continue; }
+        const until = u.pass.since + days * DAY;
+        store.putPass(h, { ...p, days });
+        store.upsertUser(u.email, { pass: { ...u.pass, until }, periodEnd: until });
+        audit(u.email, { kind: 'pass_extend', pass: p.id, days });
+        out.updated.push({ ...view(h, store.getPass(h)), until });
+        continue;
+      }
       store.putPass(h, { ...p, redeemBy: p.createdAt + redeemDays * DAY, ...(days !== null && p.type === 'days' ? { days } : {}) });
       out.updated.push(view(h, store.getPass(h)));
     }

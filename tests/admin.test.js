@@ -122,8 +122,13 @@ const DAY = 86400000;
   ok((await call('POST', '/v1/admin/passes/extend', { auth: S, body: ext })).status === 403, '직원은 기한 못 늘림');
   ok((await call('POST', '/v1/admin/passes/extend', { auth: A, body: { ...ext, redeemDays: 1828 } })).status === 400, '늘리기도 5년까지');
   r = await call('POST', '/v1/admin/passes/extend', { auth: A, body: ext });
-  ok(r.status === 200 && r.j.updated.length === 2 && r.j.updated.every(p => p.redeemBy === p.createdAt + 1827 * DAY && p.days === 365), '안 쓴 것만 발행일부터 5년으로, 기간권 일수도 바꿈');
-  ok(r.j.skipped.some(s => s.id === p3.id && s.why === 'revoked') && r.j.notFound.includes('nope') && r.j.skipped.some(s => s.id === usedP.id && s.why === 'used'), '쓴·취소된 것은 그대로, 없는 번호는 알려 줌');
+  const fresh = r.j.updated.filter(p => p.status === 'ready'), inUse = r.j.updated.find(p => p.id === usedP.id);
+  ok(r.status === 200 && fresh.length === 2 && fresh.every(p => p.redeemBy === p.createdAt + 1827 * DAY && p.days === 365), '안 쓴 것은 발행일부터 5년으로, 기간권 일수도 바꿈');
+  const ou = store.getUser('nobody@example.com');
+  ok(inUse && inUse.days === 365 && inUse.redeemBy === usedP.redeemBy && ou.pass.until === ou.pass.since + 365 * DAY && ou.periodEnd === ou.pass.until && inUse.until === ou.pass.until, '이미 쓰는 기간권은 받은 날부터 days로 다시 계산 (넣는 기한은 그대로)');
+  ok(r.j.skipped.some(s => s.id === p3.id && s.why === 'revoked') && r.j.notFound.includes('nope'), '취소된 것은 그대로, 없는 번호는 알려 줌');
+  r = await call('POST', '/v1/admin/passes/extend', { auth: A, body: { ids: [usedP.id], redeemDays: 1827 } });
+  ok(r.j.updated.length === 0 && r.j.skipped[0].why === 'used' && store.getUser('nobody@example.com').pass.until === ou.pass.until, '쓰는 것은 days 없이는 그대로');
   r = await call('POST', '/v1/admin/passes/extend', { auth: 'Admin admin-test-key', body: { ids: [p1.id], redeemDays: 60 } });
   ok(r.status === 200 && r.j.updated[0].redeemBy === r.j.updated[0].createdAt + 60 * DAY && r.j.updated[0].days === 365, '명령줄 관리자 키로도, days 없으면 일수 그대로');
 

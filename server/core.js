@@ -107,7 +107,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 실제 대행사는 빌링키를 잠글 키(paySealer, payments/seal.js)가 있어야 결제를 켠다. 시험(모의) 대행사는 없어도 됨
   if (payProvider && payProvider.name !== 'mock' && !paySealer) { console.warn('[나도 결제] NADO_PAY_KEY/NADO_CLOUD_KEY가 없어 결제를 끕니다 (빌링키를 잠글 수 없음)'); payProvider = null; }
-  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
+  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, prices, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
   const funds = store.getMeta ? createFunds({ store, now, alert, balances }) : null;
   // 작업 → 공급사 (원가 기록·잔액 알림용)
   const providerOf = task => /^(image|ikhim-sheet|ikhim-cut|ikhim-train)$/.test(task) ? 'fal' : task === 'video' ? 'wavespeed' : 'anthropic';

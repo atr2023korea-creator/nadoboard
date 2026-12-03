@@ -101,11 +101,11 @@ function memDir(name, files) {
   await run('keepNewImgs()');
   ok(Object.keys(a.files).some(n => /강하루.*\.png$/.test(n)) && run('setting.characters[0].sheets.at(-1).img.saved'), 'AI가 만든 그림은 저장을 누르지 않아도 바로 assets/에 (크레딧을 쓴 결과물을 잃지 않게)');
 
-  /* ⑤ 자동 저장 (클라우드가 켜져 있을 때) */
+  /* ⑤ 클라우드가 켜져 있어도 저절로 저장하지 않음 (2026-12-03 대표님 결정: 동기화는 작가가 눌러서 한 번만) */
   run(`setting.characters[0].voice = '반말'; touch(); scheduleAutoSave(50)`); await wait(250);
-  ok(!run('dirty') && d.files['작품설정.md'].includes('반말'), '클라우드가 켜져 있으면 고친 뒤 잠시 멈추면 저절로 저장');
+  ok(run('dirty') && !d.files['작품설정.md'].includes('반말'), '클라우드가 켜져 있어도 고친 뒤 저절로 저장하지 않음 (저장 버튼·[지금 동기화])');
   run(`{ const o = cloudStore(); o.on = false; cloudKeep(o); } setting.characters[0].voice = '존댓말'; touch(); scheduleAutoSave(50)`); await wait(200);
-  ok(run('dirty') && !d.files['작품설정.md'].includes('존댓말'), '클라우드를 끄면 자동 저장 안 함 (지금처럼 저장 버튼)');
+  ok(run('dirty') && !d.files['작품설정.md'].includes('존댓말'), '클라우드를 꺼도 자동 저장 안 함 (지금처럼 저장 버튼)');
   run(`{ const o = cloudStore(); o.on = true; cloudKeep(o); }`); await run('save(false, { quiet: true })');
 
   /* ⑥ 다른 기기에서 바뀐 파일을 옛 화면 내용으로 덮지 않음 */

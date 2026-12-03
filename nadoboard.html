@@ -4370,6 +4370,7 @@ async function save(as, { quiet = false } = {}) {
     await backupBeforeWrite(vp, text);
     await writeText(vp, text);
     if (medView === 'webtoon' && !folderFiles.includes(name)) folderFiles.push(name);
+    if (medView !== 'webtoon' && !viewFiles.includes(vp)) viewFiles.push(vp); // 이 판에만 있는 화도 목차에서 파일로 잡히게
     fileName = name; dirty = false; updateTitle(); refreshText();
     await markBase();
     if (!quiet) toast(t('toast.saved', { path: `${dir.name}/${viewPath(name)}` }));
@@ -4449,7 +4450,7 @@ async function openFiles(map) {
     const nd = name ? parseNdc(await map.get(name).text()) : null;
     const ps = sf ? parseSetting(await map.get(sf).text()) : { setting: newSetting(), title: '' };
     dir = null; otherFiles = map; setting = ps.setting; settingFile = sf;
-    outlineText = of ? stripFrontMatter(ofText) : ''; outlineFile = of; folderFiles = names;
+    outlineText = of ? stripFrontMatter(ofText) : ''; outlineFile = of; folderFiles = names; viewFiles = top.filter(n => MED_TAIL_RE.test(n));
     doc = nd || { ...newDoc(), title: ps.title };
     fileName = name; dirty = false;
     for (const [img] of allImgs()) {
@@ -4510,30 +4511,33 @@ async function openFolder() {
 // 고른 폴더를 연다. want 가 있으면 그 화를 바로 (데스크톱판 window.nadoOpenDir, 바깥 변경 다시 읽기)
 async function openDirHandle(d, want, { first = false } = {}) {
   try {
-    const names = [];
-    for await (const [n, h] of d.entries()) if (h.kind === 'file' && isEpFile(n)) names.push(n);
+    const names = [], tails = [];
+    for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n)) tails.push(n); }
     let newSet = newSetting(), setTitle = '', sf = '';
     for (const f of SETTING_FILES) if (await exists(d, f)) { sf = f; ({ setting: newSet, title: setTitle } = parseSetting(await (await getFile(d, f)).text())); break; }
     let ot = '', of = '';
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
-    if (names.length) {
+    // 지금 보는 판에만 있는 화(웹툰 화 파일 없이 작품_3화_소설.ndc 만)를 다시 열 때: 그 화를 그대로 연다 (예전엔 다른 화를 고르게 하거나 첫 화를 열었다)
+    const viewOnly = !!want && !names.includes(want) && medView !== 'webtoon' && ['ko', 'en'].some(l => tails.includes(viewPath(want, medView, l)));
+    if (viewOnly) name = want;
+    else if (names.length) {
       name = want && names.includes(want) ? want : names.length === 1 || first ? names[0] : await choose(names);
       if (!name) return;
       nd = parseNdc(await (await getFile(d, name)).text());
     }
-    dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; clearTimeout(autoSaveT);
+    dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; viewFiles = tails; clearTimeout(autoSaveT);
     doc = nd || { ...newDoc(), title: setTitle };
     fileName = name; dirty = false;
     if (medView !== 'webtoon' && name) doc = await readViewDoc(name, medView, doc); // 가운데 [소설]·[영상] 판을 보고 있었으면 그 판
     renderMed();
     await loadImages(); await fixNdxViews(); render();
     dirty = false; await markBase(); updateTitle();
-    if (!nd && settingHasContent()) showTab('setting');
+    if (!nd && !viewOnly && settingHasContent()) showTab('setting');
     if (!cloud.busy) scheduleCloud(800); // 클라우드: 작품을 열면 맞춘다
     const n = allImgs().filter(([i]) => !i.src).length;
-    toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
+    toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
     closeHome(); // 작품을 열면 홈 화면을 닫는다
   } catch (e) { toast(e.message); }
@@ -5159,7 +5163,16 @@ const isMasterFile = n => NadoMaster.isMasterName(n);
 const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n) && !/_(소설|novel|영상|video)\.ndc$/i.test(n); // 소설·영상 판 꼬리 파일은 화가 아님
 const masterName = () => (prefs.lang === 'en' ? '_master.ndc' : '_마스터.ndc');
 let folderFiles = []; // 작품 폴더의 화 파일 이름들 (마스터 제외)
-function masterModel() { return NadoMaster.resolveFiles(NadoMaster.parse(outlineText), folderFiles.length ? folderFiles : fileName ? [fileName] : []); }
+let viewFiles = [];   // 작품 폴더의 소설·영상 판 꼬리 파일 이름들 (작품_3화_소설.ndc)
+/* 지금 보는 판(소설·영상)에만 있는 화: 웹툰 화 파일 없이 꼬리 파일만 있으면 그 화의 이름(작품_3화.ndc)을 돌려준다.
+   예전엔 이런 화가 목차에서 '파일 없음'으로 잡혀 누를 때마다 빈 글로 열려, 저장한 소설이 사라진 것처럼 보였다 (2026-12-03 거북이날다 3~9화) */
+function viewOnlyBases(v = medView) {
+  if (v === 'webtoon') return [];
+  const tails = ['ko', 'en'].map(l => medDirName(v, l));
+  return viewFiles.map(n => { const tl = tails.find(x => n.toLowerCase().endsWith((x + '.ndc').toLowerCase())); return tl ? n.slice(0, -(tl.length + 4)) + '.ndc' : ''; })
+    .filter(b => b && !folderFiles.includes(b));
+}
+function masterModel() { const fs = [...folderFiles, ...viewOnlyBases()]; return NadoMaster.resolveFiles(NadoMaster.parse(outlineText), fs.length ? fs : fileName ? [fileName] : []); }
 // 화 파일 이름 → 마스터 차례 (목록 정렬·목차 나무)
 function epOrderOf(text, files) {
   const map = new Map();
@@ -5573,7 +5586,7 @@ async function homeStart(pr) {
 // [새 작품]: 묻지 않고 바로 빈 작업 화면 (저장 안 한 고침이 있으면 그것만 확인)
 async function homeNew() {
   if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
-  dir = null; fileName = ''; folderFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting(); doc = newDoc(); dirty = false;
+  dir = null; fileName = ''; folderFiles = []; viewFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting(); doc = newDoc(); dirty = false;
   closeHome(); await switchMed('webtoon'); showTab('conti'); render(); updateTitle(); renderRail();
   toast(t('home.newMade'));
 }
@@ -10904,7 +10917,7 @@ async function remakeWork(to, all, folderName, { split = false } = {}) {
     const title = doc.title, author = doc.author;
     // 4. 새 폴더에 쓰기 (폴더를 못 쓰는 곳은 지금 화만 새 작품으로 열고 저장 창)
     if (!canFolder()) {
-      setting = ns; outlineText = master; doc = conv[0].d; dir = null; fileName = ''; settingFile = ''; outlineFile = ''; otherFiles = new Map(); folderFiles = []; base = { disk: {}, mem: {}, files: {} };
+      setting = ns; outlineText = master; doc = conv[0].d; dir = null; fileName = ''; settingFile = ''; outlineFile = ''; otherFiles = new Map(); folderFiles = []; viewFiles = []; base = { disk: {}, mem: {}, files: {} };
       novelProp = null; dirty = true; render(); showTab('conti');
       toast(t('rm.made', { n: 1, name: folderName })); await save(true); return;
     }
@@ -10913,7 +10926,7 @@ async function remakeWork(to, all, folderName, { split = false } = {}) {
     const nd = await parent.getDirectoryHandle(String(folderName || `${title} (${L(MEDIA[to].name)})`).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'nado', { create: true });
     let used = false; for await (const _ of nd.entries()) { used = true; break; }
     if (used && !(await ask(t('rm.notEmpty', { name: nd.name })))) return;
-    dir = nd; setting = ns; settingFile = ''; outlineText = master; outlineFile = ''; otherFiles = new Map(); folderFiles = conv.map(c => c.name); base = { disk: {}, mem: {}, files: {} };
+    dir = nd; setting = ns; settingFile = ''; outlineText = master; outlineFile = ''; otherFiles = new Map(); folderFiles = conv.map(c => c.name); viewFiles = []; base = { disk: {}, mem: {}, files: {} };
     for (const c of conv) { doc = { ...c.d, title, author }; fileName = c.name; await writePendingImgs(); await writeText(c.name, serialize()); }
     await writeText(settingName(), serializeSetting()); settingFile = settingName();
     if (outlineText.trim()) await saveMaster();

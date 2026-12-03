@@ -70,7 +70,8 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
 function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
-  admins = '', pub = null, downloads = null, // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
+  admins = '', pub = null, downloads = null, version = '', // version: 배포 버전 ID (worker.mjs가 CF_VERSION에서 넘김)
+  // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -80,7 +81,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
     // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
     const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
-    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', vary: 'origin' } : {};
+    // max-age: 미리 묻기(OPTIONS) 답을 2시간 기억 → 요청마다 왕복 한 번 줄어듦 (한국에서 약 0.5초). expose: 결과물의 x-nado-* 머리를 화면이 읽게
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '7200', 'access-control-expose-headers': 'x-nado-model, x-nado-request, x-nado-rating, x-nado-created, x-nado-version', vary: 'origin' } : {};
   };
   const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
 
@@ -333,6 +335,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       return json({ items: store.auditOf(u.email, 100).map(({ email, ...r }) => r) });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
+    // 상태 확인 (로그인 없이, 돈·개인정보 없음): 감시·배포 확인용. version = Cloudflare 배포 버전 ID(server/OPS.md)
+    'GET /v1/health': async () => json({ ok: true, version: version || 'local', at: now() }, 200, { 'cache-control': 'no-store', 'x-nado-version': version || 'local' }),
     // 내 AI 결과물 목록 (최신순, 보관 180일). 앱이 꺼지거나 다시 깔려 저장 전 그림을 잃었을 때 다시 받기. 내 계정 것만
     'GET /v1/assets': async (req, url) => {
       const u = auth(req), since = +url.searchParams.get('since') || 0, limit = Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200));

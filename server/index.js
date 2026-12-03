@@ -52,7 +52,7 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
   const seal = require('./payments/seal'), payKey = seal.keyFrom({ payKey: process.env.NADO_PAY_KEY || '', cloudKey: process.env.NADO_CLOUD_KEY || '' });
   // 나도컷 게시 (pub/): 시험판은 메모리 저장소. 실제는 D1·R2 (worker.mjs, 배포 때)
   const pub = require('../pub/server').createPub({ store: require('../pub/store').createPubStore() });
-  const handle = createApp({ store, providers, dev, origins, cloud, pub, payProvider, paySealer: payKey ? seal.createSealer(payKey) : null, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '', admins: process.env.NADO_ADMINS || '',
+  const handle = createApp({ store, providers, dev, origins, cloud, pub, payProvider, paySealer: payKey ? seal.createSealer(payKey) : null, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '', admins: process.env.NADO_ADMINS || '', downloads: process.env.NADO_DOWNLOADS || '',
     google: require('./google').createGoogle({ clientIds: { web: process.env.NADO_GOOGLE_WEB_ID, desktop: process.env.NADO_GOOGLE_DESKTOP_ID, android: process.env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: process.env.NADO_GOOGLE_DESKTOP_SECRET || '' }) });
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));

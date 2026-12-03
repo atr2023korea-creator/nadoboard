@@ -21,6 +21,7 @@ function createPoints({ store, now = () => Date.now() }) {
     const m = new Map();
     for (const r of rows(email)) {
       if (r.kind === 'charge') m.set(r.lot, { ...r, left: r.points });
+      else if (r.kind === 'fee_fix' && m.has(r.lot)) m.get(r.lot).fee = r.fee; // 결제사 정산 자료로 맞춘 실제 수수료
       else if (r.lot && m.has(r.lot) && r.points) m.get(r.lot).left += r.points; // 차감·환불은 음수
       if (r.kind === 'spend') for (const u of r.uses) m.get(u.lot).left -= u.points;
     }
@@ -94,18 +95,54 @@ function createPoints({ store, now = () => Date.now() }) {
     return { back };
   }
 
-  // 작가 정산: 기간 안의 차감·차지백을 모아 작가별 금액
+  // 결제 수수료 맞추기 (PAYMENT.md 7장 6번): 충전 때는 어림값(카드 3.4%)을 적고, 결제사 정산 자료가 오면 실제 수수료로 고친다.
+  // 장부는 더하기만이라 fee_fix 줄을 더하고, 그 묶음으로 이미 낸 작가 몫의 차이(adj)를 적어 다음 정산에서 더하거나 뺀다(차지백과 같은 방식).
+  // 앞으로 이 묶음을 쓰는 회차는 고친 수수료로 순매출을 셈한다. 같은 값이면 아무것도 하지 않음
+  function fixFee(email, lot, fee) {
+    const c = rows(email).find(r => r.kind === 'charge' && r.lot === lot);
+    if (!c) throw Object.assign(new Error('not_found'), { code: 'not_found' });
+    fee = Math.round(+fee);
+    if (!(fee >= 0) || fee > c.krw) throw Object.assign(new Error('bad_request'), { code: 'bad_request' });
+    let old = c.fee || 0;
+    for (const r of rows(email)) if (r.kind === 'fee_fix' && r.lot === lot) old = r.fee;
+    if (old === fee) return { changed: false, adj: [] };
+    const per = netPerPoint({ ...c, fee }), adj = [], before = new Map(); // 앞서 고친 차이 (회차별)
+    for (const r of rows(email)) if (r.kind === 'fee_fix' && r.lot === lot) for (const b of r.adj || []) before.set(b.key, (before.get(b.key) || 0) + b.krw);
+    for (const r of rows(email)) if (r.kind === 'spend' && r.author) r.uses.forEach((u, i) => {
+      if (u.lot !== lot) return;
+      const key = `${r.at}:${r.work}:${r.episode}:${i}`;
+      const d = Math.floor(per * u.points * r.share) - Math.floor(u.net * r.share) - (before.get(key) || 0); // 고친 몫 − 이미 셈한 몫
+      if (d) adj.push({ key, author: r.author, work: r.work, rating: r.rating, krw: d });
+    });
+    add({ email, kind: 'fee_fix', lot, fee, was: old, adj });
+    return { changed: true, adj };
+  }
+  // 결제사 정산 자료 한 묶음 맞추기: [{ ref(주문 번호), fee(원) }] → 고친 것·못 찾은 것
+  function reconcile(items) {
+    const byRef = new Map();
+    for (const r of store.allPointRows()) if (r.kind === 'charge' && r.ref) byRef.set(r.ref, r);
+    const out = { fixed: 0, same: 0, missing: [] };
+    for (const it of items || []) {
+      const c = byRef.get(String(it.ref || ''));
+      if (!c) { out.missing.push(String(it.ref || '')); continue; }
+      fixFee(c.email, c.lot, it.fee).changed ? out.fixed++ : out.same++;
+    }
+    return out;
+  }
+
+  // 작가 정산: 기간 안의 차감·차지백·수수료 맞추기를 모아 작가별 금액
   function settle({ from, to }) {
     const out = {};
     for (const r of store.allPointRows()) {
       if (r.at < from || r.at >= to) continue;
       if (r.kind === 'spend' && r.author) { const a = out[r.author] ||= { net: 0, krw: 0, adultKrw: 0 }; a.net += r.net; a.krw += r.authorKrw; if (r.rating === '19') a.adultKrw += r.authorKrw; }
       if (r.kind === 'chargeback') for (const b of r.back || []) { const a = out[b.author] ||= { net: 0, krw: 0, adultKrw: 0 }; a.krw += b.krw; }
+      if (r.kind === 'fee_fix') for (const b of r.adj || []) { const a = out[b.author] ||= { net: 0, krw: 0, adultKrw: 0 }; a.krw += b.krw; if (b.rating === '19') a.adultKrw += b.krw; }
     }
     return out;
   }
 
-  return { charge, spend, balance, lots, refundLot, chargeback, settle, shareOf, netPerPoint, canUse };
+  return { charge, spend, balance, lots, refundLot, chargeback, fixFee, reconcile, settle, shareOf, netPerPoint, canUse };
 }
 
 module.exports = { createPoints };

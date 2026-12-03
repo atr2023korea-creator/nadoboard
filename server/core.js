@@ -9,6 +9,7 @@ const { createPayments } = require('./payment');
 const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
 const { createAdmin } = require('./admin');
+const { createPriceBook } = require('./price-book');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY, assetDays: 180 };
@@ -55,9 +56,11 @@ const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pub']; // pub: 나도보드 → 나도컷 게시 // points: 나도컷 독자(포인트 충전·환불만)
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pub', 'pay']; // pub: 나도보드 → 나도컷 게시, points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
-const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets|pay)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
+const scopeFor = p => /^\/v1\/pay\b/.test(p) ? 'pay' : /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
+// ai 권한(나도보드)은 결제 창도 쓴다 (앱 안 [요금제·결제]의 확인·해지·환불)
+const hasScope = (scopes, need) => scopes.includes(need) || (need === 'pay' && scopes.includes('ai'));
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
@@ -68,7 +71,7 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
 function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
-  admins = '', pub = null, // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
+  admins = '', pub = null, downloads = null, // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -87,8 +90,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     const m = /^Bearer (\S+)$/.exec(req.headers.get('authorization') || '');
     const hash = m && sha(m[1]), s = hash && store.getSession(hash);
     if (!s || s.expires < now()) fail('no_auth');
+    adm.seen(s.email); // 지금 접속자 수 (관리자 화면, 메모리에만)
     const need = scopeFor(new URL(req.url).pathname);
-    if (need && s.scopes && !s.scopes.includes(need)) fail('forbidden');
+    if (need && s.scopes && !hasScope(s.scopes, need)) fail('forbidden');
     const t = now();
     if (t - (s.lastUsed || 0) > 3600000) { // 한 시간에 한 번만 기록 (날짜만 보여 준다)
       const cap = (s.created || t) + LIMITS.sessionMax;
@@ -99,10 +103,11 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const auth = req => session(req).u;
   const audit = (email, ev) => store.addAudit && store.addAudit({ at: now(), email, ...ev });
   const credits = email => store.balance(email);
+  const book = createPriceBook({ store, fail }), prices = book.get; // 관리자가 고친 요금표 (없으면 pricing.js 기본값)
   const passes = createPasses({ store, now, fail, audit, adminKey, alert });
   // 실제 대행사는 빌링키를 잠글 키(paySealer, payments/seal.js)가 있어야 결제를 켠다. 시험(모의) 대행사는 없어도 됨
   if (payProvider && payProvider.name !== 'mock' && !paySealer) { console.warn('[나도 결제] NADO_PAY_KEY/NADO_CLOUD_KEY가 없어 결제를 끕니다 (빌링키를 잠글 수 없음)'); payProvider = null; }
-  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
+  const pay = payProvider ? createPayments({ store, now, fail, audit, alert, prices, provider: payProvider, ...(paySealer ? { sealer: paySealer } : {}), ...(payNotify ? { notify: payNotify } : {}) }) : null;
   const funds = store.getMeta ? createFunds({ store, now, alert, balances }) : null;
   // 작업 → 공급사 (원가 기록·잔액 알림용)
   const providerOf = task => /^(image|ikhim-sheet|ikhim-cut|ikhim-train)$/.test(task) ? 'fal' : task === 'video' ? 'wavespeed' : 'anthropic';
@@ -110,7 +115,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   // 남은 몫은 넘기지 않는다: 기간이 바뀌면 지난 기간 한도에서 남은 것을 거두고 새로 준다.
   // 한도를 먼저 쓴 것으로 셈한다 (기간 중에 산 추가 크레딧은 거두지 않음). 이용권을 쓰는 동안은 이용권이 크레딧을 준다
   function allowance(u) {
-    const p = u && pricing.PLANS[u.plan];
+    const p = u && prices().PLANS[u.plan];
     if (!p || !p.allowance || u.pass || !(u.periodEnd > now())) return u;
     const len = p.period === 'week' ? 7 * DAY : DAY, origin = p.period === 'week' ? (u.subStart || 0) : -9 * 3600000;
     const key = Math.floor((now() - origin) / len);
@@ -128,7 +133,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const meOf = u => ({ email: u.shownEmail || u.email, plan: u.plan, periodEnd: u.periodEnd, credits: credits(u.email), pass: passes.status(u), limit: limitOf(u) });
   // 헤비 업로더: 이번 기간 한도와 다음에 채워지는 때
   function limitOf(u) {
-    const p = pricing.PLANS[u.plan];
+    const p = prices().PLANS[u.plan];
     if (!p || !p.allowance || u.pass || !u.allow) return null;
     const len = p.period === 'week' ? 7 * DAY : DAY, origin = p.period === 'week' ? (u.subStart || 0) : -9 * 3600000;
     return { period: p.period, cap: p.allowance, episodes: p.episodes, kind: p.kind, next: (u.allow.key + 1) * len + origin };
@@ -265,7 +270,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     let u = fresh(store.getUser(key));
     if (!u) { // 처음 가입: 체험 크레딧 한 번
       u = store.upsertUser(key, shownEmail ? { shownEmail } : {});
-      const trial = pricing.PLANS.free.trialCredits;
+      const trial = prices().PLANS.free.trialCredits;
       if (trial) store.addLedger({ at: now(), email: key, kind: 'trial', amount: trial, task: 'free' });
     } else if (shownEmail && u.shownEmail !== shownEmail) u = store.upsertUser(key, { shownEmail }); // 구글 이메일이 바뀌면 보여 주는 이메일만 바꾼다
     const token = crypto.randomBytes(32).toString('base64url'), deviceId = crypto.randomUUID();
@@ -336,7 +341,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const list = store.assetsOf(u.email).filter(a => a.at >= since).sort((a, b) => b.at - a.at).slice(0, limit);
       return json({ items: list.map(a => { const m = (store.assetMeta && store.assetMeta(a.id)) || {}; return m.email && m.email !== u.email ? null : { id: a.id, at: a.at, type: m.type || '', size: m.size ?? null, model: (m.meta || {}).model || '', url: '/v1/assets/' + a.id }; }).filter(Boolean), keepDays: LIMITS.assetDays });
     },
-    'GET /v1/pricing': async () => json({ plans: pricing.PLANS, episode: pricing.EPISODE, packs: pricing.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }),
+    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -499,7 +504,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   };
 
   // 관리자 화면 (server/admin.js): 관리자 명단 + OTP 세션·역할·감사 기록. 예전 관리자 주소도 관리자 세션을 받는다
-  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, pub });
+  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, passes, book, pub, downloads });
   passes.admin = adm.check; Object.assign(routes, adm.routes);
 
   // 결제 (server/PAYMENT.md). 금액은 서버 값만, 결제 확인은 대행사에 다시 물어서, 같은 결제는 한 번만

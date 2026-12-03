@@ -23,7 +23,7 @@ async function open(file, query = '', lang = 'ko') {
       w.IntersectionObserver = class { observe() {} };
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
       w.HTMLDialogElement.prototype.close = function () { this.open = false; };
-      w.fetch = async u => { const f = path.join(SITE, String(u).split('?')[0]); if (!fs.existsSync(f)) return { ok: false, json: async () => ({}) }; const txt = fs.readFileSync(f, 'utf8'); return { ok: true, json: async () => JSON.parse(txt) }; };
+      w.fetch = async u => { if (String(u).endsWith('/v1/pricing') && global.MOCK_PRICING) return { ok: true, json: async () => global.MOCK_PRICING }; const f = path.join(SITE, String(u).split('?')[0]); if (!fs.existsSync(f)) return { ok: false, json: async () => ({}) }; const txt = fs.readFileSync(f, 'utf8'); return { ok: true, json: async () => JSON.parse(txt) }; };
       w.addEventListener('error', e => errors.push(e.message));
     },
   });
@@ -132,6 +132,14 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
     ok(pr.$$('.price-tbl th[tabindex]').every(th => th.dataset.tip), `요금(${lang}): 크레딧 머리 칸 말풍선`);
     pr.w.close();
   }
+
+  // 서버 값(관리자가 바꾼 요금)이 오면 그걸로 다시 그림
+  const PRS = JSON.parse(JSON.stringify({ plans: PR.PLANS, episode: PR.EPISODE, packs: PR.PACKS, imageTiers: PR.IMAGE_TIERS }));
+  PRS.plans.basic.monthlyCredits = 333; PRS.plans.webtoon_d1.allowance = 1000;
+  global.MOCK_PRICING = PRS;
+  const prs = await open('pricing.html'); await wait(150);
+  ok(prs.$('main').textContent.includes('매달 333크레딧') && prs.$$('tbody[data-heavy="webtoon"] tr').some(tr => tr.children[3].textContent === '30,000'), '요금: 서버(/v1/pricing) 값이 바뀌면 홈페이지에 바로 반영');
+  prs.w.close(); global.MOCK_PRICING = null;
 
   // 나도리
   const nr = await open('nadori.html');

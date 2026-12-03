@@ -576,6 +576,7 @@ dialog.in-tab .dlg-x{display:none}
 @media (pointer:coarse){.dir-work-tbl td{padding:12px 8px}}
 .med-seed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px;font-size:13px}
 .med-seed[hidden]{display:none}
+.nv-wt-plot{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px;font-size:13px}.nv-wt-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.nv-wt-plot h5{margin:8px 0 2px}.nv-wt-plot p{margin:2px 0}.nv-wt-say{color:var(--muted)}
 @media (pointer:coarse){.med-tabs button,.med-seed button{min-height:44px}}
 @media (max-width:900px){.med-tabs button{font-size:0;padding:4px 9px}.med-tabs button::before{width:17px;height:17px}}
 /* 핸드폰 메모 (나도메모) */
@@ -1961,7 +1962,7 @@ body.narrow header.bar .dd hr{display:none}
 <div id="split-l" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
 <main>
 <section id="pane-conti" class="pane">
-  <div id="med-seed" class="med-seed" hidden><span id="med-seed-t"></span><button id="b-med-seed" type="button" class="small" data-tip-key="tip.med.seed" data-i18n="btn.med.seed"></button></div>
+  <div id="med-seed" class="med-seed" hidden><span id="med-seed-t"></span><button id="b-med-seed" type="button" class="small" data-tip-key="tip.med.seed.webtoon" data-i18n="btn.med.seed.webtoon"></button><button id="b-med-seed2" type="button" class="small" data-tip-key="tip.med.seed.novel" data-i18n="btn.med.seed.novel"></button></div>
   <div class="meta">
     <label><span data-i18n="meta.title"></span><input id="m-title" data-i18n-ph="meta.title.ph"></label>
     <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
@@ -2145,6 +2146,7 @@ body.narrow header.bar .dd hr{display:none}
   <div id="syn-media" class="chips"></div>
   <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
+  <div class="syn-actions nv-only"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
   <div id="syn-genres" class="chips"></div>
   <p id="syn-adult-note" class="syn-sub adult-note"></p>
@@ -2604,8 +2606,14 @@ const I18N = {
     'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 같은 폴더에 "화 이름_영상.ndc"로 따로 저장돼요.',
     'med.unsaved': '저장하지 못한 고침이 있어요. 저장하지 않고 다른 판으로 갈까요?', 'med.switched': '{m} 판으로 바꿨어요',
     'med.seed.novel': '이 화의 소설 판이 아직 비어 있어요.', 'med.seed.video': '이 화의 영상 판이 아직 비어 있어요.',
-    'btn.med.seed': '웹툰 콘티를 뼈대로 가져오기', 'tip.med.seed': '웹툰 콘티를 뼈대로 가져오기\n이 화의 웹툰 콘티를 이 판의 뼈대로 옮겨 와요(소설이면 장면 글, 영상이면 샷 표). 웹툰 판은 그대로예요. 크레딧이 들지 않아요.',
-    'med.seedH': '뼈대를 가져오지 못했어요', 'med.seedNone': '이 화의 웹툰 콘티 파일이 없어요. 웹툰 판에서 먼저 쓰거나 저장해 주세요.', 'med.seeded': '웹툰 콘티를 뼈대로 가져왔어요',
+    'med.seed.webtoon': '이 화의 웹툰 판이 아직 비어 있어요.',
+    'btn.med.seed.webtoon': '웹툰 콘티를 뼈대로 가져오기', 'tip.med.seed.webtoon': '웹툰 콘티를 뼈대로 가져오기\n이 화의 웹툰 콘티를 이 판의 뼈대로 옮겨 와요(영상이면 컷이 샷이 돼요). 웹툰 판은 그대로예요. 크레딧이 들지 않아요.',
+    'btn.med.seed.novel': '소설 글을 뼈대로 가져오기', 'tip.med.seed.novel': '소설 글을 뼈대로 가져오기\n이 화의 소설 글을 이 판의 뼈대로 옮겨 와요. 문단은 컷(샷)의 장면 글, 따옴표 대사는 대사 칸이 돼요. 소설 판은 그대로예요. 크레딧이 들지 않아요.',
+    'btn.med.seed.video': '영상 샷 표를 뼈대로 가져오기', 'tip.med.seed.video': '영상 샷 표를 뼈대로 가져오기\n이 화의 영상(애니메이션·실사·숏폼) 샷 표를 이 판의 컷 뼈대로 옮겨 와요. 영상 판은 그대로예요. 크레딧이 들지 않아요.',
+    'med.seedH': '뼈대를 가져오지 못했어요', 'med.seedNone.webtoon': '이 화의 웹툰 콘티가 없어요. 웹툰 판에서 먼저 쓰거나 저장해 주세요.', 'med.seedNone.novel': '이 화의 소설 글이 없어요. 소설 판에서 먼저 쓰거나 저장해 주세요.', 'med.seedNone.video': '이 화의 영상 샷 표가 없어요. 영상 판에서 먼저 쓰거나 저장해 주세요.',
+    'med.seeded.webtoon': '웹툰 콘티를 뼈대로 가져왔어요', 'med.seeded.novel': '소설 글을 뼈대로 가져왔어요', 'med.seeded.video': '영상 샷 표를 뼈대로 가져왔어요',
+    'btn.synWt': '웹툰 줄거리 가져오기', 'tip.synWt': '웹툰 줄거리 가져오기\n같은 화의 웹툰 콘티에서 줄거리와 핵심 대사만 뽑아 오른쪽 미리보기 위에 참고로 띄워요. 소설 글칸에는 넣지 않아요. 크레딧이 들지 않아요.',
+    'syn.wt.h': '웹툰 줄거리 (참고)', 'syn.wt.done': '웹툰 줄거리를 미리보기에 띄웠어요', 'tip.syn.wtClose': '닫기\n웹툰 줄거리 참고를 미리보기에서 닫아요.',
     'ai.a.cutImg': 'AI 이 컷 그림', 'ai.a.cutVideo': 'AI 이 컷 영상', 'ai.a.genAll': 'AI 이 화 그림 모두 (대본대로)', 'ai.a.videoAll': 'AI 이 화 영상 모두',
     'ai.g.conti': '콘티 표', 'ai.g.novel': '소설', 'ai.g.dir': '연출 설정', 'ai.g.syn': '시놉시스', 'ai.g.chars': '캐릭터 시트', 'ai.g.text': '파일 내용 보기',
     'ai.g.off': '가운데 [{tab}] 탭을 열면 쓸 수 있어요.', 'ai.g.na': '지금은 쓸 수 없어요(고른 것이 없거나 이미 했거나 다른 일이 도는 중).',
@@ -3283,8 +3291,14 @@ const I18N = {
     'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the same folder as "episode name_video.ndc".',
     'med.unsaved': 'There are changes that could not be saved. Switch to the other version without saving?', 'med.switched': 'Switched to the {m} version',
     'med.seed.novel': 'The novel version of this episode is still empty.', 'med.seed.video': 'The video version of this episode is still empty.',
-    'btn.med.seed': 'Use the webtoon conti as a base', 'tip.med.seed': 'Use the webtoon conti as a base\nBrings this episode\'s webtoon conti in as the base of this version (scene text for a novel, a shot table for video). The webtoon version stays. Uses no credits.',
-    'med.seedH': 'Could not bring in the base', 'med.seedNone': 'There is no webtoon conti file for this episode. Write or save it in the webtoon version first.', 'med.seeded': 'Brought in the webtoon conti as a base',
+    'med.seed.webtoon': 'The webtoon version of this episode is still empty.',
+    'btn.med.seed.webtoon': 'Use the webtoon conti as a base', 'tip.med.seed.webtoon': 'Use the webtoon conti as a base\nBrings this episode\'s webtoon conti in as the base of this version (for video, cuts become shots). The webtoon version stays. Uses no credits.',
+    'btn.med.seed.novel': 'Use the novel text as a base', 'tip.med.seed.novel': 'Use the novel text as a base\nBrings this episode\'s novel text in as the base of this version. Paragraphs become the scene text of cuts (shots) and quoted lines become dialogue. The novel version stays. Uses no credits.',
+    'btn.med.seed.video': 'Use the video shot table as a base', 'tip.med.seed.video': 'Use the video shot table as a base\nBrings this episode\'s video (animation, live action, short) shot table in as the cut base of this version. The video version stays. Uses no credits.',
+    'med.seedH': 'Could not bring in the base', 'med.seedNone.webtoon': 'This episode has no webtoon conti. Write or save it in the webtoon version first.', 'med.seedNone.novel': 'This episode has no novel text. Write or save it in the novel version first.', 'med.seedNone.video': 'This episode has no video shot table. Write or save it in the video version first.',
+    'med.seeded.webtoon': 'Brought in the webtoon conti as a base', 'med.seeded.novel': 'Brought in the novel text as a base', 'med.seeded.video': 'Brought in the video shot table as a base',
+    'btn.synWt': 'Bring in the webtoon plot', 'tip.synWt': 'Bring in the webtoon plot\nTakes only the plot and key lines from this episode\'s webtoon conti and shows them above the preview on the right for reference. Nothing goes into the novel text box. Uses no credits.',
+    'syn.wt.h': 'Webtoon plot (reference)', 'syn.wt.done': 'Showing the webtoon plot in the preview', 'tip.syn.wtClose': 'Close\nCloses the webtoon plot reference in the preview.',
     'ai.a.cutImg': 'AI image for this cut', 'ai.a.cutVideo': 'AI video for this cut', 'ai.a.genAll': 'AI all images of this episode (from script)', 'ai.a.videoAll': 'AI all videos of this episode',
     'ai.g.conti': 'Conti table', 'ai.g.novel': 'Novel', 'ai.g.dir': 'Directing', 'ai.g.syn': 'Synopsis', 'ai.g.chars': 'Character sheets', 'ai.g.text': 'File text',
     'ai.g.off': 'Open the middle [{tab}] tab to use this.', 'ai.g.na': 'Not available now (nothing chosen, already done, or other work is running).',
@@ -4282,22 +4296,53 @@ async function switchMed(v) {
 function renderMed() {
   for (const b of document.querySelectorAll('#med-tabs [data-med]')) { const on = b.dataset.med === medView; b.classList.toggle('on', on && curTab === 'conti'); b.classList.toggle('cur', on); b.setAttribute('aria-selected', String(on && curTab === 'conti')); }
   document.body.dataset.med = medView; $('#med-tabs')?.setAttribute('aria-label', t('med.label'));
-  // 빈 소설·영상 판: 웹툰 콘티를 뼈대로 가져오기
+  // 빈 웹툰·영상 판: 다른 두 판(웹툰·소설·영상)에서 뼈대 가져오기. 소설 판은 웹툰 글이 통째로 들어오지 않게 시놉시스 창의 [웹툰 줄거리 가져오기]로만
   const seed = $('#med-seed'); if (!seed) return;
-  seed.hidden = medView === 'webtoon' || !docEmpty(doc) || !dir;
-  if (!seed.hidden) $('#med-seed-t').textContent = t('med.seed.' + medView);
+  seed.hidden = medView === 'novel' || !docEmpty(doc) || !dir;
+  if (seed.hidden) return;
+  $('#med-seed-t').textContent = t('med.seed.' + medView);
+  const from = MED_SEED_FROM[medView] || [];
+  [$('#b-med-seed'), $('#b-med-seed2')].forEach((b, i) => {
+    const v = from[i]; b.hidden = !v; if (!v) return;
+    b.dataset.from = v; b.dataset.i18n = 'btn.med.seed.' + v; b.dataset.tipKey = 'tip.med.seed.' + v;
+    b.textContent = t('btn.med.seed.' + v); b.dataset.tip = t('tip.med.seed.' + v);
+  });
 }
-async function medSeed() {
+const MED_SEED_FROM = { webtoon: ['novel', 'video'], video: ['webtoon', 'novel'] };
+async function medSeed(from = 'webtoon') {
   const name = fileName || (dir ? suggestName() : '');
-  const text = await readViewText(name, 'webtoon');
-  if (text == null) { showProblem(t('med.seedH'), { why: t('med.seedNone') }); return; }
-  let src; try { src = parseNdc(text); } catch { showProblem(t('med.seedH'), { why: t('med.seedNone') }); return; }
-  const to = medView === 'novel' ? 'novel' : (VIDEO_MEDIA.includes(setting.medium) ? setting.medium : 'anime');
-  const out = await remakeEp(src, to, 'webtoon');
+  const text = await readViewText(name, from);
+  if (text == null) { showProblem(t('med.seedH'), { why: t('med.seedNone.' + from) }); return; }
+  let src; try { src = parseNdc(text); } catch { showProblem(t('med.seedH'), { why: t('med.seedNone.' + from) }); return; }
+  if (docEmpty(src)) { showProblem(t('med.seedH'), { why: t('med.seedNone.' + from) }); return; }
+  const to = medView === 'novel' ? 'novel' : medView === 'webtoon' ? workMedium() : (VIDEO_MEDIA.includes(setting.medium) ? setting.medium : 'anime');
+  const out = await remakeEp(src, to, from === 'novel' ? 'novel' : 'webtoon');
   doc.scenes = out.scenes; if (!doc.title) doc.title = src.title;
   if (!fileName) fileName = name;
   await loadImages(); render(); renderMed(); touch();
-  toast(t('med.seeded'));
+  toast(t('med.seeded.' + from));
+}
+// 소설: 같은 화 웹툰 콘티에서 줄거리(컷의 장면 글 첫 문장)와 핵심 대사(장면마다 긴 대사 2줄)만 뽑아 미리보기에 참고로 (글칸에는 넣지 않음)
+let novelRef = null; // { file, lines: [{ h, plot, says }] }
+function wtPlot(d) {
+  const says = /^([^:：]{1,30}?)(?:\([^)]*\))?\s*[:：]\s*(.+)$/;
+  return d.scenes.map((s, i) => {
+    const plot = s.cuts.map(c => String(c.scene || '').split('\n')[0].trim().replace(/^(.{0,80}?[.!?。])\s.*$/, '$1')).filter(Boolean);
+    const lines = s.cuts.flatMap(c => String(c.dialogue || '').split('\n').map(l => says.exec(l.trim())).filter(m => m && !/^(나레이션|내레이션|narration|효과음|sfx|sound)$/i.test(m[1].trim())).map(m => `${m[1].trim()}: ${m[2].trim()}`));
+    const key = [...lines].sort((a, b) => b.length - a.length).slice(0, 2).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
+    return { h: `${NW().scene} ${i + 1}${s.heading ? ' · ' + s.heading : ''}`, plot: plot.join(' '), says: key };
+  }).filter(x => x.plot || x.says.length);
+}
+async function novelWtPlot() {
+  const name = fileName || (dir ? suggestName() : '');
+  const text = dir && name ? await readViewText(name, 'webtoon') : null;
+  let src = null; try { src = text != null ? parseNdc(text) : null; } catch { }
+  const lines = src ? wtPlot(src) : [];
+  if (!lines.length) { showProblem(t('med.seedH'), { why: t('med.seedNone.webtoon') }); return; }
+  novelRef = { file: name, lines };
+  try { $('#syn-dlg').close(); } catch { } showTab('conti');
+  setPrevTab('prev'); renderPreview();
+  toast(t('syn.wt.done'));
 }
 async function readDisk(name) { if (!dir || !name) return null; try { return await (await getFile(dir, name)).text(); } catch { return null; } }
 function memNow() { return { ep: serialize(), set: serializeSetting(), out: outlineText }; }
@@ -9728,7 +9773,7 @@ function fullText() {
   return parts.join('\n');
 }
 function refreshText() { if (!$('#textview').hidden) $('#tv').textContent = fullText(); }
-function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); if (medView !== 'webtoon' && !$('#med-seed').hidden) renderMed(); }
+function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); if (!$('#med-seed').hidden) renderMed(); }
 
 /* ================= 연결 ================= */
 $('#b-new').onclick = newEpisode;
@@ -10250,7 +10295,8 @@ $('#cloudp-h').onclick = () => setPrevTab('cloud');
 $('#memo-h').onclick = () => { memoFocus = null; setPrevTab('memo'); };
 document.querySelectorAll('#med-tabs [data-med]').forEach(b => { b.onclick = async () => { closeHome(); if (curTab !== 'conti') showTab('conti'); await switchMed(b.dataset.med); renderMed(); }; });
 $('#med-tabs').addEventListener('keydown', e => { const bs = [...document.querySelectorAll('#med-tabs [data-med]')], i = bs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i < 0 || !d) return; e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); });
-$('#b-med-seed').onclick = () => medSeed();
+$('#b-med-seed').onclick = $('#b-med-seed2').onclick = e => medSeed(e.currentTarget.dataset.from || 'webtoon');
+$('#b-syn-wt').onclick = () => novelWtPlot();
 $('#board-sketch').onclick = () => boardSubmit('sketch');
 $('#board-ref').onclick = () => boardSubmit('ref');
 $('#board-new').onclick = async () => { if (await ask(t('board.newAsk'))) boardOpenCanvas(false); };
@@ -10660,7 +10706,10 @@ function novelPreview() {
     sec.addEventListener('click', () => novelGoScene(si));
     out.push(sec);
   }
-  return el('div', { class: 'nv-read' }, ...out);
+  const ref = novelRef && novelRef.file === (fileName || (dir ? suggestName() : '')) ? el('section', { class: 'nv-wt-plot' },
+    el('div', { class: 'nv-wt-h' }, el('b', {}, t('syn.wt.h')), btn(t('btn.close'), t('tip.syn.wtClose'), () => { novelRef = null; renderPreview(); }, 'small')),
+    ...novelRef.lines.map(x => el('div', {}, el('h5', {}, x.h), x.plot ? el('p', {}, x.plot) : '', ...x.says.map(l => el('p', { class: 'nv-wt-say' }, l))))) : null;
+  return el('div', { class: 'nv-read' }, ...(ref ? [ref] : []), ...out);
 }
 // 작품설정 '문체' 세로 탭: 축마다 고르기 칩 (다시 누르면 풀림, 느낌은 2개까지) + 말투 메모·한 회 분량 + 맞지 않는 조합 알림
 function renderNovelSetting() {
@@ -11019,7 +11068,7 @@ async function remakeToView(to, all) {
       const old = await readViewText(n, v);
       if (old != null) { try { if (!docEmpty(parseNdc(old))) have.push(n); } catch { have.push(n); } }
     }
-    if (!src.length) { showProblem(t('rm.fail'), { why: t('med.seedNone') }); return; }
+    if (!src.length) { showProblem(t('rm.fail'), { why: t('med.seedNone.webtoon') }); return; }
     const over = have.length ? await ask(t('rm.viewExists', { n: have.length, m: t('med.' + v) })) : true;
     const todo = src.filter(x => over || !have.includes(x.name));
     medView = v; // 그림 이름·머리말(medium)이 이 판 규칙을 따르게

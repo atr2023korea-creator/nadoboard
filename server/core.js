@@ -8,6 +8,7 @@ const { createPasses } = require('./passes');
 const { createPayments } = require('./payment');
 const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
+const { createAdmin } = require('./admin');
 
 const DAY = 86400000;
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY, assetDays: 180 };
@@ -54,9 +55,11 @@ const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read', 'points']; // points: 나도컷 독자(포인트 충전·환불만)
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pay']; // points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
-const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets|pay)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
+const scopeFor = p => /^\/v1\/pay\b/.test(p) ? 'pay' : /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
+// ai 권한(나도보드)은 결제 창도 쓴다 (앱 안 [요금제·결제]의 확인·해지·환불)
+const hasScope = (scopes, need) => scopes.includes(need) || (need === 'pay' && scopes.includes('ai'));
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
@@ -67,6 +70,7 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
 function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
+  admins = '', pub = null, downloads = null, // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -85,8 +89,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     const m = /^Bearer (\S+)$/.exec(req.headers.get('authorization') || '');
     const hash = m && sha(m[1]), s = hash && store.getSession(hash);
     if (!s || s.expires < now()) fail('no_auth');
+    adm.seen(s.email); // 지금 접속자 수 (관리자 화면, 메모리에만)
     const need = scopeFor(new URL(req.url).pathname);
-    if (need && s.scopes && !s.scopes.includes(need)) fail('forbidden');
+    if (need && s.scopes && !hasScope(s.scopes, need)) fail('forbidden');
     const t = now();
     if (t - (s.lastUsed || 0) > 3600000) { // 한 시간에 한 번만 기록 (날짜만 보여 준다)
       const cap = (s.created || t) + LIMITS.sessionMax;
@@ -496,6 +501,10 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     },
   };
 
+  // 관리자 화면 (server/admin.js): 관리자 명단 + OTP 세션·역할·감사 기록. 예전 관리자 주소도 관리자 세션을 받는다
+  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, pub, downloads });
+  passes.admin = adm.check; Object.assign(routes, adm.routes);
+
   // 결제 (server/PAYMENT.md). 금액은 서버 값만, 결제 확인은 대행사에 다시 물어서, 같은 결제는 한 번만
   if (pay) Object.assign(routes, {
     'GET /v1/pay/status': async req => { const u = auth(req); return json({ ...pay.status(u), me: meOf(u) }); },
@@ -588,7 +597,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       for (const [k, v] of Object.entries(extra)) res.headers.set(k, v);
       return res;
     } catch (e) {
-      if (!(e instanceof ApiError)) { console.error(e); return json({ error: 'server', message: '서버 오류' }, 500, extra); }
+      if (!(e instanceof ApiError)) { console.error(e); adm.error(req, e); return json({ error: 'server', message: '서버 오류' }, 500, extra); }
       return json({ error: e.code, message: e.message, ...(e.why ? { why: e.why } : {}) }, STATUS[e.code] || 400, extra);
     }
   }

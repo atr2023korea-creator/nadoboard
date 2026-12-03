@@ -50,7 +50,7 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
     : dev ? require('./payments/mock').createMockPay() : null;
   // 빌링키 잠금 키: NADO_PAY_KEY → 없으면 NADO_CLOUD_KEY에서 뽑음 → 둘 다 없으면 시험판만 잠그지 않음 (실제 대행사는 core가 결제를 끔)
   const seal = require('./payments/seal'), payKey = seal.keyFrom({ payKey: process.env.NADO_PAY_KEY || '', cloudKey: process.env.NADO_CLOUD_KEY || '' });
-  const handle = createApp({ store, providers, dev, origins, cloud, payProvider, paySealer: payKey ? seal.createSealer(payKey) : null, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '',
+  const handle = createApp({ store, providers, dev, origins, cloud, payProvider, paySealer: payKey ? seal.createSealer(payKey) : null, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '', admins: process.env.NADO_ADMINS || '', downloads: process.env.NADO_DOWNLOADS || '',
     google: require('./google').createGoogle({ clientIds: { web: process.env.NADO_GOOGLE_WEB_ID, desktop: process.env.NADO_GOOGLE_DESKTOP_ID, android: process.env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: process.env.NADO_GOOGLE_DESKTOP_SECRET || '' }) });
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));

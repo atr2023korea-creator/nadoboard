@@ -70,4 +70,23 @@ for (const [name, mk] of [['메모리 저장소', () => createStore()], ['kv 저
   // 정산
   const st = P.settle({ from: 0, to: clock + 1 });
   ok(st.a2.adultKrw > 0 && st.a1.adultKrw === 0 && st.a1.krw > 0, `[${name}] 정산: 작가별 금액, 19세 몫 따로 표시`);
+
+  // 결제 수수료 맞추기 (PAYMENT.md 7장 6번): 어림값 → 결제사 정산 자료의 실제 값
+  clock += DAY;
+  const fl = P.charge('fee@example.com', { source: 'kr_pg', points: 100, krw: 10000, fee: 340, ref: 'ord_fee1' });
+  const sp = P.spend({ email: 'fee@example.com' }, { work: 'w1', episode: 9, rating: '15', points: 100, author: 'a3' });
+  ok(sp.uses.some(u => u.lot === fl), `[${name}] 수수료 맞추기 준비: 새 묶음으로 회차 열기`);
+  const t0 = clock + 1; clock += DAY; // 회차를 연 때 다음부터 = 다음 정산 기간
+  const fx1 = P.fixFee('fee@example.com', fl, 250); // 실제 수수료가 어림값보다 90원 적음 → 작가 몫이 늘어남
+  const want = Math.floor((10000 - 10000 / 11 - 250) / 100 * 100 * 0.7) - Math.floor(sp.uses.find(u => u.lot === fl).net * 0.7);
+  ok(fx1.changed && fx1.adj.length === 1 && fx1.adj[0].author === 'a3' && fx1.adj[0].krw === want && want > 0, `[${name}] 수수료를 실제 값(250원)으로 → 작가 몫 차이 ${want}원`);
+  const st2 = P.settle({ from: t0, to: clock + 1 });
+  ok(st2.a3 && st2.a3.krw === want, `[${name}] 차이는 고친 날이 든 정산에 더함 (지난 정산은 그대로)`);
+  ok(P.lots('fee@example.com').every(l => l.lot !== fl) || P.lots('fee@example.com').find(l => l.lot === fl).fee === 250, `[${name}] 묶음의 수수료가 실제 값으로 바뀜`);
+  ok(!P.fixFee('fee@example.com', fl, 250).changed, `[${name}] 같은 값으로 다시 맞추면 아무것도 안 함`);
+  ok(err(() => P.fixFee('fee@example.com', fl, 20000))?.code === 'bad_request' && err(() => P.fixFee('fee@example.com', 'lot_none', 10))?.code === 'not_found', `[${name}] 낸 돈보다 큰 수수료·없는 묶음은 거절`);
+  const rc = P.reconcile([{ ref: 'ord_fee1', fee: 300 }, { ref: 'ord_none', fee: 10 }]);
+  ok(rc.fixed === 1 && rc.same === 0 && rc.missing.join() === 'ord_none', `[${name}] 정산 자료 한 묶음 맞추기: 주문 번호로 찾음, 못 찾은 것 알려 줌`);
+  const after3 = P.settle({ from: t0, to: clock + 1 }).a3.krw;
+  ok(after3 === Math.floor((10000 - 10000 / 11 - 300) / 100 * 100 * 0.7) - Math.floor(sp.uses.find(u => u.lot === fl).net * 0.7), `[${name}] 두 번 고쳐도 합은 '마지막 실제 값 − 처음 어림값' 그대로`);
 }

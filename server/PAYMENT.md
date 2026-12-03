@@ -83,7 +83,7 @@
 - **웹훅 서명**: Standard Webhooks(HMAC-SHA256, `webhook-id.timestamp.본문`), 5분 넘은 것 거절, 서명 여러 개(키 교체 중) 허용, 일정 시간 비교.
 - **두 번 반영 막기**: 주문 상태(`ready → paid`)와 웹훅 ID 기록. 확인을 여러 번 눌러도, 웹훅이 여러 번 와도 크레딧은 한 번.
 - **기록**: 돈 기록(`payLog`: order·paid·fail·mismatch·refund·cancel)은 더하기만. 크레딧은 기존 장부에 `grant`·`pack`·`pay_refund`.
-- **비밀값**: `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET`은 Workers 비밀값(`wrangler secret put`). 공개 값 `PORTONE_STORE_ID`·`PORTONE_CHANNEL_KEY`. `PORTONE_LIVE=1`이 아니면 시험 채널로 본다. 저장소에는 이름표(`.env.example`)만.
+- **비밀값**: `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET`은 Workers 비밀값(`wrangler secret put`). 공개 값 `PORTONE_STORE_ID`·`PORTONE_CHANNEL_KEY`(일반결제 채널)·`PORTONE_BILLING_CHANNEL_KEY`(정기결제 채널, 비우면 일반결제 키). 2026-12-03 포트원 가입 뒤 테스트 채널 2개를 만듦: 토스페이먼츠 V2, 공용 시험 상점 일반결제 iamporttest_3·정기결제 iamporttest_4 (채널 키는 콘솔 '채널 관리'에 있음, 공개 값). `PORTONE_LIVE=1`이 아니면 시험 채널로 본다. 저장소에는 이름표(`.env.example`)만.
 - 갱신 주소 `POST /v1/admin/pay/renew`는 관리자 키로만. 결제 주소는 `ai` 권한이 있는 기기만(읽기 전용 기기 X). 독자 포인트 주소(`/v1/points/*`)는 `points` 권한 기기만 — 독자 기기는 나도 AI·클라우드를 못 쓴다.
 - **화면 SDK 버전 고정**: `@portone/browser-sdk`를 정확한 번호로(`pricing.js` `PAY.sdk`, 지금 0.2.1). 나도보드 결제 창과 나도컷 충전 창(`nadocut/points.html`)이 같은 주소를 쓰고 시험이 둘이 같은지 본다. (이 패키지는 포트원의 결제창 본체를 포트원 서버에서 불러온다 — 결제창 자체는 포트원이 관리)
 

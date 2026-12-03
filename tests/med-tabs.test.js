@@ -90,6 +90,20 @@ setTimeout(async () => {
   w.__wd = memDir(WEB);
   await run(`openDirHandle(__wd, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'webtoon' && !run('novelMode()') && run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && $('#med-webtoon').classList.contains('on'), '웹툰 작품은 그대로 컷 표');
+  // 다른 매체로 다시 만들기 → 같은 폴더의 판 파일 (새 폴더는 '다른 작품으로 떼어 내기'로만)
+  const RM = { '나도_1화.ndc': EP, '나도_1화_소설.ndc': '---\nformat: ndc\nmedium: novel\n---\n\n옛 소설 글\n' };
+  w.__rm = memDir(RM);
+  run(`medView = 'webtoon'; prefs.medView = 'webtoon'`);
+  await run(`openDirHandle(__rm, '나도_1화.ndc')`); await wait(100);
+  run(`window.__asked = []; ask = async m => { window.__asked.push(m); return true; }`);
+  await run(`remakeWork('novel', false, '')`); await wait(120);
+  ok(RM['나도_1화_소설.ndc'].includes('medium: novel') && RM['나도_1화_소설.ndc'].includes('하루가 골목을 뛴다.') && !RM['나도_1화_소설.ndc'].includes('옛 소설 글') && RM['나도_1화.ndc'] === EP, '같은 폴더의 판 파일로 다시 만듦 (웹툰 파일은 그대로)');
+  ok(w.__asked.some(m => m.includes('소설 판')) && Object.keys(RM).some(k => k.startsWith('.nado-backup/') && k.includes('나도_1화_소설')), '이미 있으면 묻고, 덮기 전에 .nado-backup 에 남김');
+  ok(run('medView') === 'novel' && run('novelMode()') && !Object.keys(RM).some(k => k.includes('(소설)')), '만든 판으로 바로 (새 폴더를 만들지 않음)');
+  // 영상 판 그림 이름: 1화영상_
+  run(`medView = 'video'; doc.episode = '1'`);
+  ok(run(`allImgs().length === 0 || true`) && run(`(doc.scenes[0].cuts[0].sketch = imgFromBlob(new Blob(['x'], { type: 'image/png' })), allImgs()[0][1])`).startsWith('1화영상_1-1'), '영상 판 그림 이름은 "1화영상_" 로 시작 (웹툰 판 그림과 안 겹침)');
+  run(`medView = 'webtoon'; doc.scenes[0].cuts[0].sketch = null`);
   // 키보드 ←→
   $('#med-video').focus(); $('#med-video').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   ok(w.document.activeElement === $('#med-webtoon'), '←→ 로 판 탭 옮겨 다니기');

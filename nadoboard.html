@@ -597,6 +597,7 @@ dialog.in-tab .dlg-x{display:none}
 @media (pointer:coarse){.memo-card button,.memo-note button,.memo-head button{min-height:44px;min-width:44px}.memo-badge{padding:6px 10px;font-size:13px}}
 .prev-tabs.compact button::before{content:'';display:inline-block;width:17px;height:17px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 @media (pointer:coarse){.vtabs button,.prev-tabs button{min-height:44px;min-width:44px}}
+@media (pointer:coarse){#preview{min-width:300px}} /* 태블릿: 아이콘 탭 4~5개(44px)와 [최대화][닫기]가 잘리지 않게 */
 body.prev-max main,body.prev-max #split-r{display:none!important}
 body.prev-max #preview{flex:1;width:auto}
 body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
@@ -2609,6 +2610,7 @@ const I18N = {
     'pay.inChrome': '크롬에서 결제 페이지를 열었어요', 'pay.noChromeH': '크롬으로 열지 못했어요', 'pay.noChrome': '이 컴퓨터에서 크롬을 찾지 못해 기본 브라우저로 결제 페이지를 열었어요. 결제는 크롬에서 하는 것을 권해요(크롬을 깔면 다음부터 크롬으로 열려요).', 'pay.chromeFail': '결제 페이지를 열지 못했어요: {msg}',
     'tab.veditor': '영상 편집', 'tip.tab.veditor': '영상 편집\n가운데 창에서 나도 영상편집기를 써요. 지금 작품의 화를 씬·컷 순서로 이어 붙여 영상(mp4·webm)·자막으로 내보내요. AI 영상은 MP4로 받아요.',
     'ved.hint': '지금 작품 폴더를 영상편집기로 열었어요. 화를 바꾸면 영상편집기 위쪽에서 골라요.', 'ved.noDir': '작품 폴더를 열면 그 작품의 화를 영상편집기에서 이어 붙일 수 있어요. 홈의 [열기]나 파일 > 열기로 작품을 여세요.',
+    'ved.noEp': '이 작품 폴더에 화 파일(.ndc)이 없어요.', 'ved.dirtyAsk': '영상 편집에 저장하지 않은 편집이 있어요. 다른 탭으로 갈까요? (영상편집기로 돌아오면 그대로 있어요)',
     'ved.failH': '영상편집기에 작품을 열지 못했어요', 'ved.fail': '작품 폴더를 영상편집기로 넘기는 중에 문제가 생겼어요: {msg}',
     'tip.home.ved': '영상 편집기 바로 열기\n가운데 창에 영상 편집기를 열어요. 지금 작품의 화를 이어 붙여 영상으로 내보내요.',
     'tip.home.board': '그림판 바로 열기\n가운데 창에 그림판을 열어요. 목차에서 씬이나 컷을 고르고 그린 뒤 장면 그림이나 레퍼런스로 넣어요.',
@@ -2620,6 +2622,9 @@ const I18N = {
     'btn.board.load': '이 컷 그림 불러오기', 'tip.board.load': '이 컷 그림 불러오기\n고른 컷의 장면 그림(나도그림)을 그림판으로 불러와 이어 그려요.', 'board.loadAsk': '지금 그림 대신 이 컷의 장면 그림을 불러올까요?',
     'tip.board.size': '컷 그림 크기\n새 그림의 크기(폭 800 기준 세로 길이)예요. 바꾸면 새 캔버스를 열지 물어요.', 'board.sizeAsk': '이 크기로 새 캔버스를 열까요? (넣지 않은 그림은 사라져요)',
     'board.refRole': '그림판', 'board.sketchDone': '#{id}의 장면 그림으로 넣었어요', 'board.refDone': '#{id}의 레퍼런스로 넣었어요',
+    'rm.goHere': '같은 작품의 판으로 만들기', 'tip.rm.goHere': '같은 작품의 판으로 만들기\n이 작품 폴더에 고른 매체의 판 파일을 만들어요(이미 있으면 묻고, 덮기 전에 .nado-backup 에 남겨요). 크레딧이 들지 않아요.',
+    'rm.split': '다른 작품으로 떼어 내기 (새 폴더)', 'tip.rm.split': '다른 작품으로 떼어 내기\n같은 작품이 아니라 새 작품 폴더로 따로 만들 때만 써요.',
+    'rm.madeHere': '{m} 판 {n}화를 같은 작품 폴더에 만들었어요',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -2930,7 +2935,7 @@ const I18N = {
     'ai.err.timeout': '나도 AI 서버가 너무 오래 답하지 않아요. 잠시 뒤 다시 해 주세요. 그 사이 만들어졌다면 AI 결과물 목록에 있어요',
     'ai.err.forbidden': '이 기기에는 이 일을 할 권한이 없어요. 설정 → 클라우드의 기기 목록에서 확인하거나 다시 로그인해 주세요',
     'ai.err.server': '나도 AI 서버에 문제가 생겼어요. 크레딧은 빠지지 않았어요. 잠시 뒤 다시 해 주세요',
-    'nado.sessionSoon.h': '곧 나도 AI 로그인이 끝나요',
+    'nado.sessionSoon.h': '곧 나도 AI 로그인이 끝나요', 'nado.expiredH': '나도 AI 로그인이 끝났어요',
     'nado.sessionSoon': '안전을 위해 로그인은 90일까지만 이어져요. 이 기기의 로그인은 {days}일 뒤({date})에 끝나요.',
     'nado.sessionSoon.do': '설정 → 나도 AI에서 [로그아웃]한 뒤 다시 로그인하면 90일이 새로 시작돼요.',
     'nado.sessionEnded': '로그인한 지 90일이 지나({date}) 안전을 위해 로그아웃됐어요. 다시 로그인해 주세요.',
@@ -3284,6 +3289,7 @@ const I18N = {
     'pay.inChrome': 'Opened the payment page in Chrome', 'pay.noChromeH': 'Could not open Chrome', 'pay.noChrome': 'Chrome was not found on this computer, so the payment page opened in the default browser. Paying in Chrome is recommended (once Chrome is installed it opens there).', 'pay.chromeFail': 'Could not open the payment page: {msg}',
     'tab.veditor': 'Video edit', 'tip.tab.veditor': 'Video edit\nUse the Nado video editor in the middle pane. Joins this work\'s episode in scene and cut order and exports video (mp4, webm) and subtitles. AI videos come as MP4.',
     'ved.hint': 'Opened the current work folder in the video editor. Choose another episode at the top of the video editor.', 'ved.noDir': 'Open a work folder to join its episodes in the video editor. Use [Open] on the home screen or File > Open.',
+    'ved.noEp': 'This work folder has no episode files (.ndc).', 'ved.dirtyAsk': 'Video edit has unsaved edits. Go to another tab? (They stay when you come back to the video editor)',
     'ved.failH': 'Could not open the work in the video editor', 'ved.fail': 'Something went wrong while handing the work folder to the video editor: {msg}',
     'tip.home.ved': 'Open the video editor\nOpens the video editor in the middle pane. Joins this work\'s episodes and exports them as video.',
     'tip.home.board': 'Open the drawing board\nOpens the drawing board in the middle pane. Choose a scene or cut in the outline, draw, then put it in as the scene image or a reference.',
@@ -3295,6 +3301,9 @@ const I18N = {
     'btn.board.load': 'Load this cut\'s image', 'tip.board.load': 'Load this cut\'s image\nLoads the chosen cut\'s scene image (NadoDraw) into the board to keep drawing.', 'board.loadAsk': 'Load this cut\'s scene image instead of the current drawing?',
     'tip.board.size': 'Cut image size\nSize of new drawings (height for a width of 800). Changing it asks whether to open a new canvas.', 'board.sizeAsk': 'Open a new canvas at this size? (Drawings not put in are lost)',
     'board.refRole': 'Drawing board', 'board.sketchDone': 'Put in as the scene image of #{id}', 'board.refDone': 'Added as a reference of #{id}',
+    'rm.goHere': 'Make a version in this work', 'tip.rm.goHere': 'Make a version in this work\nMakes the version file of the chosen medium in this work folder (asks if it exists and keeps the old text in .nado-backup). Uses no credits.',
+    'rm.split': 'Split off as another work (new folder)', 'tip.rm.split': 'Split off as another work\nUse only to make it as a separate new work folder instead of the same work.',
+    'rm.madeHere': 'Made {n} episodes of the {m} version in this work folder',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -3605,7 +3614,7 @@ const I18N = {
     'ai.err.timeout': 'The Nado AI server is taking too long to answer. Please try again shortly. If it was made in the meantime, it is in your AI results list',
     'ai.err.forbidden': 'This device is not allowed to do this. Check the device list in Settings → Cloud, or log in again',
     'ai.err.server': 'Something went wrong on the Nado AI server. No credits were used. Please try again shortly',
-    'nado.sessionSoon.h': 'Your Nado AI login ends soon',
+    'nado.sessionSoon.h': 'Your Nado AI login ends soon', 'nado.expiredH': 'Your Nado AI sign-in ended',
     'nado.sessionSoon': 'For safety, a login lasts up to 90 days. This device\'s login ends in {days} days ({date}).',
     'nado.sessionSoon.do': 'Log out in Settings → Nado AI and log in again to start a new 90 days.',
     'nado.sessionEnded': 'It has been 90 days since you logged in ({date}), so you were logged out for safety. Please log in again.',
@@ -5286,26 +5295,37 @@ let dragEp = 0;
   그림 도구는 펜(pen.html, 나도그림 .ndx = 레이어·획 기록, NDX-SPEC)을 가운데 창 안에 연다. 넣을 곳: 장면 그림 = 그 컷의 콘티 그림(씬이면 첫 컷), 레퍼런스 = 그 컷 레퍼런스.
   새 그림 크기 = 컷 그림 크기(폭 800 기준 세로). 저장은 지금 펜과 같은 길(assets/ 에 .ndx + 미리보기) */
 let boardFrame = null, boardTarget = null, boardMode = '';
-/* ---- 가운데 [영상 편집] (대표님 새 지시 5): 나도 영상편집기(video/editor.html)를 가운데 창 안에. 같은 주소(origin)라 지금 작품 폴더를 그대로 넘긴다(openFiles) ---- */
-let vedFrame = null, vedDir = null;
+/* ---- 가운데 [영상 편집] (대표님 새 지시 5): 나도 영상편집기(video/editor.html)를 가운데 창에. 약속(영상편집기 세션 nado-video, video/PLAN.md '나도보드 탭 연결'):
+  영상편집기 → 나도보드: { type:'nado-video-ready' } · { type:'nado-video-opened', ok, episode } · { type:'nado-video-dirty', dirty }
+  나도보드 → 영상편집기: { type:'nado-video-open', dir: 작품 폴더 핸들, episode: '작품_1화.ndc' }
+  같은 주소(origin)라 폴더 핸들을 복제하지 않고 그대로 건넨다(데스크톱판 폴더 핸들은 복제할 수 없어서 MessageEvent 를 직접 보냄) ---- */
+let vedFrame = null, vedDir = null, vedReady = false, vedDirty = false;
 function renderVeditor() {
   if (!vedFrame || !vedFrame.isConnected) {
+    vedReady = false; vedDir = null;
     vedFrame = el('iframe', { src: `video/editor.html?embed=1&lang=${prefs.lang}`, title: t('tab.veditor') });
-    vedFrame.addEventListener('load', () => vedLoad());
     $('#ved-box').replaceChildren(vedFrame);
   } else vedLoad();
+  $('#ved-hint').textContent = dir ? t('ved.hint') : t('ved.noDir');
+}
+function vedSend(data) {
+  const wv = vedFrame?.contentWindow; if (!wv) return;
+  try { wv.dispatchEvent(new wv.MessageEvent('message', { data, source: window, origin: location.origin })); } catch { try { wv.postMessage(data, '*'); } catch { } }
 }
 async function vedLoad() {
-  const wv = vedFrame?.contentWindow; if (!wv || typeof wv.openFiles !== 'function') return;
-  try { if (wv.prefs && wv.prefs.lang !== prefs.lang) { wv.prefs.lang = prefs.lang; wv.applyI18n?.(); } } catch { }
-  $('#ved-hint').textContent = dir ? t('ved.hint') : t('ved.noDir');
-  if (!dir || vedDir === dir) return;
-  try {
-    if (dirty) await save(false, { quiet: true }); // 영상편집기는 폴더의 파일을 읽으므로 고친 것은 먼저 저장
-    const ok = await wv.openFiles(await wv.readDir(dir, '', new Map()), dir);
-    if (ok) { vedDir = dir; let eps = []; try { eps = wv.eval('work && work.eps') || []; } catch { } if (fileName && eps.includes(fileName)) await wv.loadEp(fileName); } // 지금 연 화부터
-  } catch (e) { showProblem(t('ved.failH'), { why: t('ved.fail', { msg: e?.message || String(e || '') }) }); }
+  if (!vedReady || !dir || vedDir === dir) return;
+  if (dirty) await save(false, { quiet: true }); // 영상편집기는 폴더의 파일을 읽으므로 고친 것은 먼저 저장
+  vedDir = dir;
+  vedSend({ type: 'nado-video-open', dir, episode: fileName || undefined });
 }
+window.addEventListener('message', e => {
+  if (!vedFrame || e.source !== vedFrame.contentWindow || !e.data) return;
+  const d = e.data;
+  if (d.type === 'nado-video-ready') { vedReady = true; vedLoad(); }
+  else if (d.type === 'nado-video-opened' && !d.ok) { vedDir = null; showProblem(t('ved.failH'), { why: t('ved.fail', { msg: t('ved.noEp') }) }); }
+  else if (d.type === 'nado-video-dirty') vedDirty = !!d.dirty;
+});
+
 function boardCut() { const tg = boardTarget || { si: selCut[0], ci: selCut[1], kind: 'cut' }; const c = doc.scenes[tg.si]?.cuts[tg.kind === 'scene' ? 0 : tg.ci]; return [c, tg.si, tg.kind === 'scene' ? 0 : tg.ci, tg]; }
 function renderBoardHead() {
   const [c, si, ci, tg] = boardCut();
@@ -7691,7 +7711,8 @@ function nadoSessionCheck() {
 }
 const canNado = () => !window.claude;
 // 요청 시간 제한(ms): AI 만들기는 길게, 나머지는 30초. 영상은 일(job)만 받고 따로 기다린다
-const NADO_TIMEOUT = { '/v1/ai/text': 180000, '/v1/ai/image': 180000, '/v1/ai/video': 60000 };
+const NADO_TIMEOUT = p => /^\/v1\/ai\/(text|image)/.test(p) ? 180000 : /^\/v1\/(ai\/video|assets\/|convert|jobs\/)/.test(p) ? 120000 : 20000;
+let nadoLastErr = { code: '', message: '' }; // 서버가 준 한국어 설명 (모르는 오류 코드일 때 그대로 보여 줌)
 async function nadoFetchOnce(path, { method, body, signal, timeout }) {
   const ctl = new AbortController(); let late = false;
   const tm = setTimeout(() => { late = true; ctl.abort(); }, timeout);
@@ -7702,20 +7723,20 @@ async function nadoFetchOnce(path, { method, body, signal, timeout }) {
   } catch (e) { if (late) throw { code: 'timeout' }; if (e?.name === 'AbortError' || signal?.aborted) throw { code: 'cancelled' }; throw { code: 'network' }; }
   finally { clearTimeout(tm); signal?.removeEventListener?.('abort', stop); }
   let j = {}; try { j = await r.json(); } catch { }
-  if (!r.ok) throw { code: j.error || (r.status >= 500 ? 'server' : 'ai_failed'), status: r.status, message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) };
+  if (!r.ok) { const e = { code: j.error || (r.status === 503 ? 'maintenance' : r.status === 429 ? 'rate_limited' : r.status >= 500 ? 'server' : 'ai_failed'), status: r.status, message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) }; nadoLastErr = { code: e.code, message: j.message || '' }; throw e; }
   return j;
 }
 // 끊김·시간 초과·'앞 요청 처리 중(wait)'이면 잠깐 쉬고 다시 보낸다. 다시 보내도 안전한 것만: 읽기(GET)와 requestId 가 있는 요청
 // (서버가 같은 requestId 는 한 번만 처리하고 결과를 그대로 돌려준다 → 크레딧이 두 번 빠지지 않음)
-const NADO_RETRY = ['network', 'timeout', 'wait'];
+const NADO_RETRY = ['network', 'timeout', 'wait', 'maintenance', 'rate_limited'];
 async function nadoFetch(path, { method = 'GET', body, signal, timeout, tries } = {}) {
   const safe = method === 'GET' || !!body?.requestId;
-  const max = tries ?? (safe ? 4 : 1), ms = timeout || NADO_TIMEOUT[path.split('?')[0]] || 30000;
+  const max = tries ?? (safe ? 4 : 1), ms = timeout || NADO_TIMEOUT(path);
   for (let i = 1; ; i++) {
     try { return await nadoFetchOnce(path, { method, body, signal, timeout: ms }); }
     catch (e) {
       if (i >= max || !NADO_RETRY.includes(e?.code) || signal?.aborted) throw e;
-      await new Promise(r => setTimeout(r, (window.__nadoRetryMs ?? 1500) * i));
+      await new Promise(r => setTimeout(r, (window.__nadoRetryMs ?? (e.code === 'rate_limited' ? 3000 : 1500)) * i));
     }
   }
 }
@@ -7766,9 +7787,10 @@ async function nadoRefresh() {
     setTimeout(nadoSessionCheck, 0);
   } catch (e) {
     if (e?.code === 'no_auth') {
+      // 서버가 토큰을 거절하면 조용히 풀리던 것 → 가운데 창으로 다시 로그인 안내 (90일 기한이면 그 날짜와 함께)
       const end = nadoSessionEnds(), ended = end && end <= Date.now() + 3600000;
       nadoLogout(true);
-      if (ended) showProblem(t('prob.login'), { code: 'no_auth', why: t('nado.sessionEnded', { date: nadoSessionDate(end) }) });
+      showProblem(t('nado.expiredH'), { why: ended ? t('nado.sessionEnded', { date: nadoSessionDate(end) }) : t('ai.err.noAuth'), act: { label: t('btn.nadoGoogle'), tip: t('tip.nadoGoogle') } }).then(v => { if (v === 'retry') nadoGoogle?.(); });
       return;
     }
     nado.msg = e?.code === 'network' ? t('nado.netFail', { api: nado.api }) : aiErrMsg(e?.code);
@@ -8731,6 +8753,7 @@ function aiErrMsg(code) {
   if (code === 'network') return t('nado.netFail', { api: nado.api });
   const k = { rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', wait: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended', maintenance: 'ai.err.maintenance', timeout: 'ai.err.timeout', forbidden: 'ai.err.forbidden', server: 'ai.err.server' }[code];
   if (k) return t(k);
+  if (nadoLastErr.code === code && nadoLastErr.message) return nadoLastErr.message + ' ' + t('ai.err.code', { code: String(code).slice(0, 40) }); // 서버가 준 한국어 설명 + 코드
   // 모르는 오류 코드: 뜻은 몰라도 코드를 보여 준다 (알려 주면 바로 찾을 수 있게)
   return t('ai.err.other') + (code && !['other', 'ai_failed'].includes(code) ? ' ' + t('ai.err.code', { code: String(code).slice(0, 40) }) : '');
 }
@@ -10741,10 +10764,13 @@ function openRemake(pre) {
         (() => { const b = btn(t('rm.all', { n: folderFiles.length }), t(multi ? 'tip.rm.all' : 'tip.rm.allOff'), () => { remakeAll = true; draw(); }, 'chip' + (remakeAll ? ' on' : '')); b.disabled = !multi; return b; })()),
       el('p', { class: 'rm-how' }, t('rm.how.' + (remakeTo === 'novel' ? 'novel' : curM === 'novel' ? 'fromNovel' : VIDEO_MEDIA.includes(remakeTo) ? 'video' : 'same'))),
       ...(remakeInFolder(remakeTo)
-        ? [el('p', { class: 'rm-how', id: 'remake-where' }, t('rm.where.view', { file: viewPath(fileName || suggestName(), remakeView(remakeTo)), m: t('med.' + remakeView(remakeTo)) }))]
-        : [el('label', { class: 'syn-label' }, t('rm.name'), name)]),
-      el('div', { class: 'syn-actions' }, btn(t('rm.go'), t(remakeInFolder(remakeTo) ? 'tip.rm.goView' : 'tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n); }, 'primary'),
-        btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
+        ? [el('p', { class: 'rm-how', id: 'remake-where' }, t('rm.where.view', { file: viewPath(fileName || suggestName(), remakeView(remakeTo)), m: t('med.' + remakeView(remakeTo)) })),
+          el('div', { class: 'syn-actions' }, btn(t('rm.goHere'), t('tip.rm.goHere'), () => { try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, ''); }, 'primary')),
+          el('details', { class: 'rm-split' }, el('summary', { 'data-tip': t('tip.rm.split') }, t('rm.split')), el('label', { class: 'syn-label' }, t('rm.name'), name),
+            el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n, { split: true }); }, '')))]
+        : [el('label', { class: 'syn-label' }, t('rm.name'), name),
+          el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n, { split: true }); }, 'primary'))]),
+      el('div', { class: 'syn-actions' }, btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
   };
   draw(); hideTip?.();
   if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
@@ -10776,8 +10802,8 @@ async function remakeEp(d, to, from) {
   if (VIDEO_MEDIA.includes(to)) { const w = NW(); for (const s of out.scenes) for (const n of s.cuts) if (cutHasContent(n) && !/(길이|length)\s*[:：]/i.test(n.intent || '')) n.intent = [n.intent, `${w.len}: ${shotSeconds(n)}${w.sec}`].filter(x => String(x || '').trim()).join('\n'); }
   return out;
 }
-async function remakeWork(to, all, folderName) {
-  if (remakeInFolder(to)) return remakeToView(to, all);
+async function remakeWork(to, all, folderName, { split = false } = {}) {
+  if (!split && remakeInFolder(to)) return remakeToView(to, all);
   const from = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
   if (to === from) return;
   if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
@@ -10853,12 +10879,12 @@ async function remakeToView(to, all) {
       doc = { ...emptyViewDoc(v, x.d), ...out, title: x.d.title, author: x.d.author, episode: x.d.episode };
       fileName = x.name;
       await writePendingImgs();
-      await writeText(viewPath(x.name, v), serialize());
+      const text = serialize(); await backupBeforeWrite(viewPath(x.name, v), text); await writeText(viewPath(x.name, v), text); // 덮기 전 글은 .nado-backup 에
     }
     prefs.medView = v; savePrefs();
     dirty = false; novelProp = null;
     await openDirHandle(dir, curName);
-    toast(t('rm.madeView', { n: todo.length, m: t('med.' + v) }));
+    toast(t('rm.madeHere', { n: todo.length, m: t('med.' + v) }));
   } catch (e) {
     medView = back.v; doc = back.doc; fileName = back.fileName;
     if (e?.name === 'AbortError') return;
@@ -10913,9 +10939,7 @@ function novelI18n() {
       'nv.m.add': '장면 나누기', 'tip.nv.m.add': '장면 나누기\n커서 자리에 "## 장면" 줄을 넣어 장면을 나눠요.',
       'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 다시 만들까요?',
       'rm.where.view': '같은 작품 폴더에 {m} 판 파일({file})로 만들어요. 웹툰 화 파일·목차·작품설정·캐릭터는 그대로 함께 써요. 가운데 [{m}] 탭에서 봐요.',
-      'tip.rm.goView': '뼈대 만들기\n같은 작품 폴더에 판 파일로 뼈대를 만들고 그 판을 열어요. AI를 쓰지 않아 크레딧이 들지 않아요.',
-      'rm.viewExists': '{n}개 화에 이미 {m} 판 글이 있어요. 새 뼈대로 바꿀까요? [취소]를 누르면 비어 있는 화만 만들어요.',
-      'rm.madeView': '{m} 판 {n}개 화의 뼈대를 같은 폴더에 만들었어요',
+      'rm.viewExists': '{n}개 화에 이미 {m} 판 글이 있어요. 새 뼈대로 바꿀까요? (덮기 전 글은 .nado-backup 에 남겨요) [취소]를 누르면 비어 있는 화만 만들어요.',
       'btn.remake': '다른 매체로 다시 만들기…', 'tip.remake': '다른 매체로 다시 만들기\n이 작품을 소설·웹툰·출판 만화·애니메이션·실사·숏폼의 뼈대로 옮겨요. 웹툰을 소설·영상으로 만들면 같은 폴더의 판 파일(작품_1화_소설.ndc)로, 그 밖에는 새 작품 폴더로 만들어요. 원작은 그대로예요. AI를 쓰지 않아 크레딧이 들지 않아요.',
       'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고 고른 매체로 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
       'rm.to': '무엇으로', 'rm.scope': '어디까지', 'rm.ep': '이 화만', 'tip.rm.ep': '이 화만\n지금 연 화 하나만 다시 만들어요.',
@@ -10973,9 +10997,7 @@ function novelI18n() {
       'rm.pick': 'Pick where to make the new work folder (the parent folder)', 'rm.notEmpty': "The folder '{name}' is not empty. Files with the same name will be overwritten. Continue?",
       'rm.made': "Made skeletons for {n} episode(s) in '{name}'", 'rm.fail': 'Could not remake',
       'rm.where.view': 'Made as a {m} edition file ({file}) in the same work folder. The webtoon episode files, outline, settings and characters stay shared. View it with the [{m}] tab in the middle.',
-      'tip.rm.goView': 'Make skeleton\nMakes the skeleton as edition files in the same work folder and opens that edition. No AI, so no credits.',
-      'rm.viewExists': '{n} episode(s) already have {m} edition text. Replace with the new skeleton? Press [Cancel] to make only the empty ones.',
-      'rm.madeView': 'Made {m} edition skeletons for {n} episode(s) in the same folder',
+      'rm.viewExists': '{n} episode(s) already have {m} edition text. Replace with the new skeleton? (The old text is kept in .nado-backup) Press [Cancel] to make only the empty ones.',
       'rm.block.h': 'The medium cannot be changed directly', 'rm.block.toNovel': 'This work already has webtoon conti cuts. Changing only the medium to Novel would mix novel episodes into it.\nKeep the original and make a novel edition in a new work folder.',
       'rm.block.fromNovel': 'This work has novel text. Changing only the medium to {m} would mix novel and cut episodes.\nKeep the original and make a {m} edition in a new work folder.',
     },

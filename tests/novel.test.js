@@ -167,7 +167,7 @@ setTimeout(async () => {
   await run(`openDirHandle(window.__src, '거북이날다_1화.ndc')`);
   ok(run('fileName') === '거북이날다_1화.ndc' && run('folderFiles.length') === 2, '원작 폴더 열기');
   run(`openRemake('novel')`);
-  ok($('#remake-where')?.textContent.includes('거북이날다_1화_소설.ndc') && !$('#remake-name'), '다시 만들기 창: 같은 폴더 판 파일로 만든다고 알림 (폴더 이름 칸 없음)');
+  ok($('#remake-where')?.textContent.includes('거북이날다_1화_소설.ndc') && !!$('#remake-dlg details.rm-split #remake-name'), '다시 만들기 창: 같은 폴더 판 파일로 만든다고 알림 (새 폴더 이름은 접힌 [다른 작품으로 떼어 내기] 안에만)');
   try { $('#remake-dlg').close(); } catch { }
   const set0 = src._kids.get('작품설정.md').data;
   await run(`remakeWork('novel', true, '')`);

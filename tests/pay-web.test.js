@@ -84,6 +84,14 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   $('#b-resume').click(); await wait(200);
   ok($('#done-p').textContent.startsWith('해지를 취소') && $('#now').textContent.includes('다음 결제일'), '해지 취소 → 다음 결제일');
   $('#done-stay').click();
+  // 올린 요금 안내와 동의 (관리자가 값을 올림 → 예약 실행이 안내)
+  store.setMeta('pr', { plans: { webtoon_w1: { krw: 79000 } }, packs: {} });
+  await h.renew(); run('load()'); await wait(200);
+  ok($('#now').textContent.includes('79,000원(으)로 바뀌어요') && !$('#b-price-ok').hidden && $('#now').textContent.includes('69,000원'), '올린 요금: 안내 줄 + [새 요금에 동의], 다음 결제는 아직 예전 값');
+  $('#b-price-ok').click(); await wait(200);
+  ok($('#done-p').textContent.startsWith('새 요금에 동의') && $('#b-price-ok').hidden && $('#now').textContent.includes('동의했어요'), '동의 → 완료 창, 버튼 사라짐');
+  $('#done-stay').click();
+  store.setMeta('pr', { plans: {}, packs: {} }); await h.renew(); run('load()'); await wait(150);
   // 결제 기록·환불
   const hist = () => [...w.document.querySelectorAll('#hist .row')];
   ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');

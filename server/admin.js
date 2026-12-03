@@ -74,7 +74,7 @@ const countryOf = req => { const c = String(req.headers.get('x-nado-country') ||
 const OWNER_ONLY = [/^POST \/v1\/admin\/passes/, /^POST \/v1\/admin\/funds$/, /^POST \/v1\/admin\/pay\//, /^POST \/v1\/admin\/(credits|refund|points\/chargeback)$/];
 
 // deps: core.js가 넘겨주는 것 (store·now·fail·json·body·audit·session·fresh·meOf·credits·recentRejects·suspendedUntil·pay·funds·keyAdmin·pub)
-function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, pub = null, downloads = null }) {
+function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, passes = null, book = null, pub = null, downloads = null }) {
   const list = parseAdmins(admins);
   let dlMap = { ...DOWNLOADS };
   try { Object.assign(dlMap, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { console.warn('[나도 관리자] NADO_DOWNLOADS 형식이 틀려 기본 내려받기 목록을 씁니다'); }
@@ -311,6 +311,26 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     },
   };
 
+  // 요금제 고치기: 보기는 직원도, 바꾸기는 대표만(사유 필수, 바뀌는 것을 감사 기록에). /v1/pricing(홈페이지)에 바로 반영
+  if (book) {
+    routes['GET /v1/admin/pricing'] = async req => { need(req, 'staff'); return json({ ...book.admin(), payLinked: !!(pay && pay.priceBook) }); };
+    routes['POST /v1/admin/pricing/preview'] = async req => { need(req, 'owner'); const b = await body(req); return json({ changes: book.preview(b.patch) }); };
+    routes['POST /v1/admin/pricing'] = async req => {
+      const w = need(req, 'owner'), b = await body(req), reason = String(b.reason || '').trim().slice(0, 200);
+      if (!reason) fail('bad_request');
+      const changes = book.save(b.patch, w.actor, now());
+      if (changes.length) log(w.actor, 'pricing', { target: changes.map(c => `${c.key}.${c.field} ${c.from}→${c.to}`).join(', ').slice(0, 1000), reason });
+      return json({ changes });
+    };
+  }
+
+  // 이용권 넣는 기한 늘리기 (대표만, 발행일 기준, 쓴·취소된 것은 그대로)
+  if (passes && passes.extend) routes['POST /v1/admin/passes/extend'] = async req => {
+    const w = need(req, 'owner'), b = await body(req), r = passes.extend(b);
+    log(w.actor, 'pass_extend', { target: r.updated.map(p => p.id).join(' '), redeemDays: +b.redeemDays, ...(b.days ? { days: +b.days } : {}), skipped: r.skipped.length + r.notFound.length });
+    return json(r);
+  };
+
   // 내려받기: 나라만 세고 실제 파일로 넘김 (로그인 없음)
   for (const [k, target] of Object.entries(dlMap)) if (target) routes['GET /v1/dl/' + k] = async req => {
     countDownload(k, countryOf(req));
@@ -343,6 +363,22 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       const from = +url.searchParams.get('from') || Date.parse(monthOf(now()) + '-01T00:00:00+09:00'), to = +url.searchParams.get('to') || now();
       const s = pay.points.settle({ from, to });
       return json({ from, to, items: Object.entries(s).map(([author, v]) => ({ author, net: Math.round(v.net), krw: v.krw, adultKrw: v.adultKrw })).sort((a, b) => b.krw - a.krw) });
+    },
+    // 독자 포인트 결제 수수료 맞추기 (대표만): 결제사 정산 자료 [{ ref: 주문 번호, fee: 실제 수수료(원) }] → points.reconcile.
+    // 한 줄이라도 틀리면(낸 돈보다 큰 수수료 등) 하나도 고치지 않는다. 작가 몫 차이는 고친 날이 든 정산에 더해진다
+    'POST /v1/admin/points/fees': async req => {
+      const w = need(req, 'owner'), b = await body(req), items = b.items, reason = String(b.reason || '').trim().slice(0, 200);
+      if (!reason || !Array.isArray(items) || !items.length || items.length > 5000) fail('bad_request');
+      const charges = new Map();
+      for (const r of store.allPointRows()) if (r.kind === 'charge' && r.ref) charges.set(r.ref, r);
+      const list = items.map(it => ({ ref: String((it && it.ref) || '').trim(), fee: Number(it && it.fee) }));
+      for (const it of list) {
+        const c = charges.get(it.ref);
+        if (!it.ref || !Number.isInteger(it.fee) || it.fee < 0 || (c && it.fee > c.krw)) fail('bad_request');
+      }
+      const r = pay.points.reconcile(list);
+      log(w.actor, 'point_fees', { target: `고침 ${r.fixed} · 같음 ${r.same} · 못 찾음 ${r.missing.length}`, reason });
+      return json(r);
     },
     // 포인트 차지백 (카드사 강제 취소): 그 묶음의 남은 포인트를 거두고 작가 몫을 되돌린다
     'POST /v1/admin/points/chargeback': async req => {

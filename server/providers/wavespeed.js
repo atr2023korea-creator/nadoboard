@@ -65,9 +65,40 @@ function createWaveSpeed({ apiKey, fetch = globalThis.fetch, sleep = ms => new P
     }
   }
 
+  // 영상 형식 바꾸기 (wavespeed-ai/video-converter, 영상 1초에 $0.0002, 실측 2026-12-03: mp4 4초 → webm VP9 26초)
+  // bytes: 영상 원본(Uint8Array·Buffer), format: mp4|webm|mov|mkv|avi|gif → { type, data(base64), bytes }
+  const CONV_TYPE = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', avi: 'video/x-msvideo', gif: 'image/gif' };
+  async function convert({ bytes, type = 'video/mp4', format }) {
+    if (!CONV_TYPE[format]) throw err('bad_request', '바꿀 수 없는 형식: ' + format);
+    const fd = new FormData();
+    fd.append('file', new Blob([bytes], { type }), 'in.' + (Object.keys(CONV_TYPE).find(k => CONV_TYPE[k] === type) || 'mp4'));
+    const up = await call('/api/v3/media/upload/binary', { method: 'POST', body: fd });
+    if (!up.download_url) throw err('ai_failed', '올리기 응답에 주소 없음');
+    const job = await call('/api/v3/wavespeed-ai/video-converter', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ video: up.download_url, output_format: format }),
+    });
+    if (!job.id) throw err('ai_failed', '변환 응답에 작업 ID 없음');
+    const until = Date.now() + timeoutMs;
+    for (;;) {
+      const r = await call('/api/v3/predictions/' + encodeURIComponent(job.id) + '/result');
+      if (r.status === DONE) {
+        const out = r.outputs?.[0], url = typeof out === 'string' ? out : out?.url;
+        if (!url) throw err('ai_failed', '변환 결과 주소 없음');
+        let res;
+        try { res = await fetch(url); } catch (e) { throw err('ai_failed', '변환 결과 내려받기 실패: ' + e.message); }
+        if (!res.ok) throw err('ai_failed', '변환 결과 내려받기 ' + res.status);
+        const buf = Buffer.from(await res.arrayBuffer());
+        return { type: CONV_TYPE[format], data: buf.toString('base64'), bytes: buf.length, providerId: job.id };
+      }
+      if (FAILED.includes(r.status)) throw err('ai_failed', `변환 ${r.status} ${r.error || ''}`.trim());
+      if (Date.now() > until) throw err('ai_failed', '변환 시간 초과');
+      await sleep(pollMs);
+    }
+  }
+
   // 계정 잔액(달러). 잔액 감시(funds.js)가 1시간마다 부른다
   async function balance() { const d = await call('/api/v3/balance'); const v = +(d.balance ?? d.amount ?? NaN); return Number.isFinite(v) ? v : null; }
-  return { name: 'wavespeed', video, balance };
+  return { name: 'wavespeed', video, convert, balance };
 }
 
 module.exports = { createWaveSpeed };

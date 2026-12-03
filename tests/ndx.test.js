@@ -57,6 +57,29 @@ patchZip();
   const tmp = fakeCtx(), c3 = fakeCtx(); NDX.renderStroke(c3, { ...line, brush: 'marker' }, br, () => ({ getContext: () => tmp }));
   ok(c3.calls.join() === 'drawImage' && tmp.calls.length > 5, '반투명 붓은 따로 그린 뒤 한 번에 얹음 (겹침 얼룩 없음)');
 
+  // 큰 캔버스용: 그리는 중 이어 찍기는 다 그린 뒤 찍기와 같은 자리 (가늘어짐 없는 붓), 획 네모는 모든 자국을 담음
+  {
+    const wav = []; for (let i = 0; i < 60; i++) wav.push({ x: 10 + i * 6.7, y: 300 + Math.sin(i / 3) * 50, p: 0.2 + 0.7 * Math.abs(Math.cos(i / 4)) });
+    const same = ['pencil', 'marker', 'eraser'].every(k => {
+      const full = NDX.stamps({ brush: k, pts: wav }, br[k]), add = NDX.stamper(br[k]), inc = [];
+      for (const p of wav) inc.push(...add(p));
+      return full.length === inc.length && full.every((s, i) => Math.abs(s.r - inc[i].r) < 1e-6 && (br[k].jitter || (Math.abs(s.x - inc[i].x) < 1e-6 && Math.abs(s.y - inc[i].y) < 1e-6)));
+    });
+    ok(same, '이어 찍기(그리는 중 새 점만) = 다 그린 뒤 찍기와 같은 자리·크기');
+    const gst = { brush: 'gpen', size: 2, pts: wav }, bx = NDX.strokeBox(gst, br);
+    ok(NDX.stamps(gst, { ...br.gpen, size: br.gpen.size * 2 }).every(s => s.x - s.r >= bx.x0 && s.x + s.r <= bx.x1 && s.y - s.r >= bx.y0 && s.y + s.r <= bx.y1) && NDX.strokeBox(gst, br) === bx, '획 네모: 모든 자국을 담고, 한 번 계산하면 기억');
+    const far = { brush: 'gpen', pts: [{ x: 700, y: 3000, p: 1 }, { x: 750, y: 3100, p: 1 }] }, cc = fakeCtx();
+    NDX.renderStrokes(cc, [line, far], br, null, { x0: 600, y0: 2900, x1: 800, y1: 3200 });
+    ok(cc.calls.length === NDX.stamps(far, br.gpen).length, '네모를 주면 그 네모에 닿는 획만 다시 그림');
+    // 채우기 영역: 800×3400에 네모 테두리(두께 2) → 안쪽만, 선 밑 2px까지
+    const fw = 800, fh = 3400, px = new Uint8ClampedArray(fw * fh * 4);
+    for (let y = 100; y <= 300; y++) for (let x = 100; x <= 300; x++) if (x < 102 || x > 298 || y < 102 || y > 298) px[(y * fw + x) * 4 + 3] = 255;
+    const t0 = Date.now(), inside = NDX.floodMask(px, fw, fh, 200, 200), outside = NDX.floodMask(px, fw, fh, 10, 3000), ms = Date.now() - t0;
+    ok(inside.count === 201 * 201 && inside.box.x0 === 100 && inside.box.x1 === 300 && inside.mask[150 * fw + 50] === 0, '채우기 영역: 둘러싼 안쪽만, 선 밑 2px까지 넓힘');
+    ok(outside.count > fw * fh - 210 * 210 && outside.mask[200 * fw + 200] === 0 && NDX.floodMask(px, fw, fh, 100, 150) === null, '바깥은 바깥만, 선 위를 누르면 칠하지 않음');
+    ok(ms < 1500, `800×3400 채우기 영역 찾기가 빠름 (${ms}ms)`);
+  }
+
   /* ===== 3. 엔진: .ndx 파일 ===== */
   const layers = [
     { name: '선화', kind: 'strokes', png: new Uint8Array([1, 2]), strokes: d.strokes, extra: d.extra },
@@ -128,6 +151,76 @@ patchZip();
   const back = await NDX.readNdx(JSZip, await doneMsg.ndx.arrayBuffer(), 'uint8array');
   ok(back.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,배경:raster' && back.layers[0].strokes.length === 2 && back.layers[0].strokes[0].pts[0].t === 0, '완료한 파일: 선화(획 2개, 시간 포함) + 배경');
 
+  // 이모지 아이콘 금지: 단색 선 그림(SVG)
+  ok(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(penHtml) && $p('#ldel svg') && $p('#llist .eye svg') && $p('#llist .raster .lname svg'), '펜 화면: 이모지 없이 선 아이콘 (눈·그림 레이어·지우기)');
+  // 스포이트: 6 또는 Alt 누른 채 누르기 → 색을 집고, 쓰던 펜으로 돌아감
+  pe("vctx.getImageData = () => ({ data: [200, 16, 32, 255] })");
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '6' }));
+  ok(pe('tool') === 'picker' && $p('[data-tool="picker"]').dataset.tip.startsWith('스포이트'), '숫자 6 = 스포이트 (말풍선)');
+  const nStrokes = pe('active.strokes.length');
+  ptr('pointerdown', 100, 100); ptr('pointerup', 100, 100);
+  ok(pe('color.value') === '#c81020' && pe('tool') === 'gpen' && pe('active.strokes.length') === nStrokes, '스포이트로 색을 집고 G펜으로 돌아감 (획은 안 생김)');
+  pe("vctx.getImageData = () => ({ data: [0, 0, 255, 255] })");
+  { const e = new pw.MouseEvent('pointerdown', { clientX: 50, clientY: 50, bubbles: true, button: 0, altKey: true }); Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'pen' }, pressure: { value: 0.7 } }); $p('#view').dispatchEvent(e); ptr('pointerup', 50, 50); }
+  ok(pe('color.value') === '#0000ff' && pe('active.strokes.length') === nStrokes, 'Alt 누른 채 누르기 = 스포이트');
+  pe("color.value = '#1a1a1a'");
+  // [ ] = 굵기
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: ']' }));
+  ok(+pe('size.value') === 1.3 && $p('#msg').textContent === '굵기 1.3배', '] = 굵게 (알림)');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' })); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' }));
+  ok(+pe('size.value') === 0.8, '[ = 가늘게');
+  pe("size.value = '1'");
+  // 채우기 (7): 선으로 둘러싼 곳을 밑색 레이어에 칠함 — 가짜 캔버스 픽셀: 가로 120~180에 세로 선 두 줄
+  pe(`window.__px = (x, y, w, h) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = x + i; if (X === 120 || X === 121 || X === 180 || X === 181) d[(j * w + i) * 4 + 3] = 255; } return { data: d, width: w, height: h }; };
+    vctx.getImageData = window.__px; vctx.putImageData = (id, x, y) => { window.__put = { id, x, y }; };`);
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
+  ok(pe('tool') === 'fill' && $p('[data-tool="fill"]').dataset.tip.startsWith('채우기 (7)'), '숫자 7 = 채우기 (말풍선)');
+  const nl = pe('layers.length'), act = pe('active.name');
+  pe("color.value = '#336699'");
+  ptr('pointerdown', 75, 100); ptr('pointerup', 75, 100); // 캔버스 x 150 = 두 선 사이
+  ok(pe('layers.length') === nl + 1 && pe('layers[layers.indexOf(active) + 1].name') === '밑색' && pe('layers[layers.indexOf(active) + 1].kind') === 'raster' && pe('active.name') === act, '획 레이어를 고른 채 채우면 바로 아래에 밑색 레이어 (선화는 계속 고른 채)');
+  const put = pe('window.__put');
+  ok(put && put.x === 120 && put.id.width === 62 && put.id.data[(0 * 62 + 30) * 4] === 0x33 && put.id.data[(0 * 62 + 30) * 4 + 2] === 0x99 && put.id.data[(0 * 62 + 30) * 4 + 3] === 255 && put.id.data[3] === 255 && put.id.data[(0 * 62 + 61) * 4 + 3] === 255, '두 선 사이를 지금 색으로 칠하고, 선 밑까지 2px 넓혀 흰 틈이 없음');
+  ok(pe('penPrefs.recent[0]') === '#336699' && $p('#swatches button').dataset.tip.startsWith('최근 색 #336699'), '칠한 색이 최근 색 팔레트에 (말풍선)');
+  ptr('pointerdown', 75, 150); ptr('pointerup', 75, 150);
+  ok(pe('layers.length') === nl + 1, '한 번 더 칠하면 같은 밑색 레이어에');
+  const flatsImg = pe('layers[layers.indexOf(active) + 1].img');
+  $p('#undo').click();
+  ok(pe('layers.length') === nl + 1 && pe('layers[layers.indexOf(active) + 1].img') !== flatsImg, '되돌리기: 칠하기 전 그림으로');
+  $p('#undo').click();
+  ok(pe('layers.length') === nl, '되돌리기: 밑색 레이어도 사라짐');
+  ptr('pointerdown', 60, 100); ptr('pointerup', 60, 100); // 캔버스 x 120 = 선 위
+  ok(!$p('#alert').hidden && $p('#alert-h').textContent === '선 위를 눌렀어요' && pe('layers.length') === nl, '선 위를 누르면 가운데 창으로 안내, 칠하지 않음');
+  $p('#alert-ok').click();
+  // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
+  pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));
+  $p('#swatches button').click();
+  ok(pe('color.value') === '#336699' && pe('tool') === 'gpen' && $p('#swatches button').classList.contains('on'), '최근 색을 누르면 그 색으로 (지우개였으면 G펜으로)');
+  draw(10, 470, 60, 470);
+  ok(pe('penPrefs.recent[0]') === '#336699' && pe('penPrefs.recent.filter(c => c === "#336699").length') === 1, '그린 색도 팔레트에, 같은 색은 한 번만');
+  $p('#undo').click();
+  pe("color.value = '#1a1a1a'; vctx.getImageData = () => ({ data: [200, 16, 32, 255] }); delete vctx.putImageData");
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  // 손떨림 보정 (0~10): 떨리는 선을 매끈하게, 끝은 펜을 뗀 자리까지, 단계는 기억
+  const stabEl = $p('#stab');
+  ok($p('[data-k="stab"]').dataset.tip.startsWith('손떨림 보정 (0~10)') && $p('[data-k="stab"] span').textContent === '손떨림 보정' && stabEl.value === '0', '손떨림 보정 조절기 (말풍선, 처음엔 0)');
+  const zig = (o) => { ptr('pointerdown', 20, 200, o); for (let k = 1; k <= 40; k++) ptr('pointermove', 20 + k * 8, 200 + (k % 2 ? 6 : -6), o); ptr('pointerup', 340, 200, o); };
+  const wob = st => { const ys = st.pts.slice(5, 35).map(p => p.y); return Math.max(...ys) - Math.min(...ys); };
+  zig();
+  const raw0 = pe('active.strokes[active.strokes.length - 1]');
+  ok(raw0.pts.length === 41 && wob(raw0) === 24, '보정 0: 펜 끝 그대로 (떨림 폭 24px)');
+  stabEl.value = '8'; stabEl.dispatchEvent(new pw.Event('input'));
+  ok($p('#stabv').textContent === '8' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).stab === 8, '단계를 바꾸면 숫자가 보이고 기억됨');
+  zig();
+  const sm8 = pe('active.strokes[active.strokes.length - 1]'), lastPt = sm8.pts[sm8.pts.length - 1];
+  ok(wob(sm8) < 24 / 3, `보정 8: 떨림이 크게 줄어듦 (${wob(sm8).toFixed(1)}px)`);
+  ok(Math.abs(lastPt.x - 680) < 0.6 && Math.abs(lastPt.y - 388) < 0.6 && sm8.pts[0].x === 40, '보정해도 선은 펜을 댄 자리에서 시작해 뗀 자리까지 이어짐');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' })); zig();
+  ok(pe('active.strokes[active.strokes.length - 1].pts.length') === 41, '지우개는 보정 없이 바로');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  for (let k = 0; k < 3; k++) $p('#undo').click();
+  stabEl.value = '0'; stabEl.dispatchEvent(new pw.Event('input'));
+
   // 확대·이동
   ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');
   const z0 = pe('zoom');
@@ -159,12 +252,18 @@ patchZip();
   $p('#llist .lrow:nth-child(1) .eye').click();
   ok(pe('layers[0].visible') === false, '눈 버튼으로 숨기기');
   draw(20, 20, 60, 60);
-  ok(pe('layers[0].strokes.length') === 1 && $p('#msg').textContent === '숨긴 레이어에는 그릴 수 없어요', '숨긴 레이어에는 안 그려지고 안내');
+  ok(pe('layers[0].strokes.length') === 1 && !$p('#alert').hidden && $p('#alert-h').textContent === '숨긴 레이어에는 그릴 수 없어요' && $p('#alert-p').textContent.includes('눈 버튼'), '숨긴 레이어에는 안 그려지고 가운데 창으로 안내 (무엇·어떻게)');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '3' }));
+  ok(pe('tool') === 'gpen', '안내 창이 떠 있는 동안에는 단축키가 먹지 않음');
+  $p('#alert-ok').click();
+  ok($p('#alert').hidden && $p('#alert-ok').dataset.tip, '[확인]으로 안내 창 닫기 (말풍선 있음)');
   $p('#undo').click();
   ok(pe('layers[0].visible') !== false, '숨기기도 되돌리기');
   $p('#llist .lrow:nth-child(3) .lname').click();
   draw(20, 20, 60, 60);
-  ok(pe('active.kind') === 'raster' && $p('#msg').textContent.startsWith('그림 레이어에는'), '그림 레이어에는 안 그려지고 안내');
+  ok(pe('active.kind') === 'raster' && !$p('#alert').hidden && $p('#alert-h').textContent.startsWith('그림 레이어에는'), '그림 레이어에는 안 그려지고 가운데 창으로 안내');
+  $p('#alert').dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok($p('#alert').hidden, 'Esc로 안내 창 닫기');
   $p('#llist .lrow:nth-child(1) .lname').click();
   $p('#ldown').click();
   ok(pe('layers.map(l => l.name).join()') === '선화,레이어 2,배경', '아래로');
@@ -182,6 +281,70 @@ patchZip();
   const done2 = posted.filter(m => m && m.type === 'nado-draw-done').pop();
   const back2 = await NDX.readNdx(JSZip, await done2.ndx.arrayBuffer(), 'uint8array');
   ok(back2.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,색칠:strokes,배경:raster' && back2.layers[1].opacity === 0.4 && back2.layers[1].strokes.length === 1, '저장: 획 레이어 여러 개, 이름·투명도 그대로');
+
+  /* ===== 4-0. 가운데 [그림판] 약속 (nado-pc 998df6e와 같음): open에 board:true면 [완료] 숨김, nado-draw-submit = [완료]와 같은 저장 ===== */
+  {
+    const fromParent = data => pw.dispatchEvent(new pw.MessageEvent('message', { data, source: pw.parent }));
+    fromParent({ type: 'nado-draw-open', ndx: null, image: null, width: 800, height: 1422, board: true }); await wait(50);
+    ok($p('#done').hidden && pe('H') === 1422, 'board:true로 열면 펜의 [완료]를 숨김 (저장 버튼은 나도보드 쪽)');
+    draw(20, 20, 120, 120);
+    const n0 = posted.filter(m => m && m.type === 'nado-draw-done').length;
+    fromParent({ type: 'nado-draw-submit' }); await wait(300);
+    const sub = posted.filter(m => m && m.type === 'nado-draw-done');
+    ok(sub.length === n0 + 1 && sub[sub.length - 1].ndx && sub[sub.length - 1].png, "'nado-draw-submit'을 받으면 [완료]처럼 저장해 'nado-draw-done' {ndx, png}");
+    fromParent({ type: 'nado-draw-open', ndx: null, image: null, width: 800, height: 1000 }); await wait(50);
+    ok(!$p('#done').hidden && !$p('#done').disabled, 'board 없이 열면 [완료]가 다시 보이고 누를 수 있음');
+  }
+
+  /* ===== 4-1. 큰 캔버스 (800×3400, 휴대폰 2배): 메모리·속도 ===== */
+  pe('open({ width: 800, height: 3400 })'); await wait(50);
+  ok(pe('W') === 800 && pe('H') === 3400 && $p('#view').height === 3400 && pe('layers.length') === 2, '800×3400 빈 캔버스로 열림');
+  // 캔버스를 얼마나 새로 만드는지 센다 (800×3400 한 장 = 약 11MB)
+  let made = 0;
+  const ce = pw.document.createElement.bind(pw.document);
+  pw.document.createElement = (t, ...a) => { if (String(t).toLowerCase() === 'canvas') made++; return ce(t, ...a); };
+  // 그리기 명령(둥근 붓 자국)을 센다: 시험의 가짜 캔버스는 모두 같은 그리기 도구를 쓴다
+  pe('window.__arcs = 0; vctx.arc = () => { window.__arcs++; }');
+  const arcs = () => pe('window.__arcs');
+  // 세로로 30줄, 서로 떨어진 획 (화면 좌표 400×500 → 캔버스 800×3400)
+  for (let i = 0; i < 30; i++) draw(20, 10 + i * 16, 380, 12 + i * 16);
+  ok(pe('active.strokes.length') === 30 && made <= 1, `획 30개를 그어도 큰 캔버스를 새로 만들지 않음 (그리는 중 임시 캔버스 하나만: ${made}장)`);
+  pe('window.__arcs = 0'); pe('renderLayer(active)');
+  const fullArcs = arcs();
+  pe('window.__arcs = 0'); $p('#undo').click();
+  const undoArcs = arcs();
+  ok(pe('active.strokes.length') === 29 && undoArcs * 10 < fullArcs, `되돌리기는 지운 획 자리만 다시 그림 (${undoArcs} / 통째로 ${fullArcs})`);
+  pe('window.__arcs = 0'); $p('#redo').click();
+  ok(pe('active.strokes.length') === 30 && arcs() * 10 < fullArcs, '다시 하기도 그 자리만');
+  $p('[data-tool="strokeEraser"]').click();
+  pe('window.__arcs = 0'); ptr('pointerdown', 200, 10 + 5 * 16); ptr('pointerup', 200, 10 + 5 * 16);
+  ok(pe('active.strokes.length') === 29 && arcs() * 10 < fullArcs, '획 지우개도 지운 획 자리만 다시 그림');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  // 그리는 중에는 새 점만 찍음: 점을 하나씩 더해도 찍는 양이 늘지 않음 (예전: 매번 획 전체를 다시)
+  const per = [];
+  ptr('pointerdown', 20, 495);
+  for (let k = 1; k <= 12; k++) { pe('window.__arcs = 0'); ptr('pointermove', 20 + k * 30, 495); pe('drawLive()'); per.push(arcs()); }
+  ptr('pointerup', 380, 495);
+  ok(Math.max(...per.slice(6)) <= Math.max(...per.slice(0, 6)) * 1.5 + 2, `그리는 중: 점마다 찍는 양이 일정 (${per.join(',')})`);
+  ok(pe('active.strokes.length') === 30 && !pe('live.on'), '손을 떼면 획이 레이어에 들어가고 임시 캔버스는 꺼짐');
+  // 되돌리기 기록은 획 배열을 복사하지 않음 (200번 × 획 수천 개도 가벼움)
+  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,img,png','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
+  ok(pe('(() => { const s = state(); return s.list.find(e => e.l === active).strokes === active.strokes; })()'), '되돌리기 기록은 획 배열을 복사하지 않고 함께 씀');
+  // 숨긴 레이어·지운 레이어는 그림을 놓아줌, 다시 보이면 그림
+  $p('#ladd').click(); draw(30, 30, 90, 90);
+  $p('#llist .lrow:nth-child(1) .eye').click();
+  ok(pe('layers[0].visible') === false && pe('layers[0].canvas') === null, '숨긴 획 레이어는 그림(약 11MB)을 놓아줌');
+  $p('#undo').click();
+  ok(pe('layers[0].visible') !== false && !!pe('layers[0].canvas') && pe('layers[0].strokes.length') === 1, '다시 보이면 획에서 다시 그림');
+  $p('#ldel').click();
+  ok(pe('layers.length') === 2 && pe('undoStack[undoStack.length - 1].list[0].l.canvas') === null, '지운 레이어 그림도 놓아줌 (되돌리기 기록엔 획만)');
+  $p('#undo').click();
+  ok(pe('layers.length') === 3 && !!pe('layers[0].canvas'), '지운 레이어를 되돌리면 다시 그림');
+  pw.document.createElement = ce;
+  $p('#done').disabled = false; $p('#done').click(); await wait(300);
+  const big = posted.filter(m => m && m.type === 'nado-draw-done').pop();
+  const backBig = await NDX.readNdx(JSZip, await big.ndx.arrayBuffer(), 'uint8array');
+  ok(backBig.w === 800 && backBig.h === 3400 && backBig.layers[1].strokes.length === 30 && backBig.layers[0].strokes.length === 1, '800×3400 저장: 크기·레이어·획 그대로');
 
   /* ===== 5. 편집기 연결 ===== */
   const html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8');

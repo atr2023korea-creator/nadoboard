@@ -24,6 +24,9 @@ ok(EXTRA.every(f => fs.existsSync(path.join(ROOT, f))) && /DRAW_URL = \{ draw: '
 // 2. 설정 파일: 앱 이름 나도보드, 회사 Atrnova, 데스크톱판과 같은 앱 id (철칙 5: 개인 이름 없음)
 const cap = JSON.parse(read('capacitor.config.json')), pkg = JSON.parse(read('package.json')), man = JSON.parse(read('web/manifest.webmanifest'));
 ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && cap.webDir === 'www', 'Capacitor: com.atrnova.nadoboard · 나도보드 · www');
+// android.captureInput 은 켜지 않는다: 켜면 웹뷰의 진짜 키보드 연결 대신 빈 BaseInputConnection 을 써서 삼성 키보드 한글 조합이 깨지고('놓ㄱ 는ㄱ')
+// 느려지고 지우기를 누르고 있으면 커서가 사라졌다 (2026-12-03 소설 화면)
+ok(!(cap.android && cap.android.captureInput), 'Capacitor android.captureInput 꺼짐 (한글 조합·커서는 웹뷰 기본 키보드 연결로)');
 ok(man.name === '나도보드' && man.lang === 'ko' && man.display === 'standalone' && man.orientation === 'any' && man.icons.some(i => i.purpose === 'maskable'), '설치형 웹앱 정보: 한국어 이름, 가로·세로 모두, 아이콘');
 ok(['icon-192.png', 'icon-512.png', 'icon-maskable.png'].every(f => fs.existsSync(path.join(T, 'web/icons', f))), '아이콘 파일 있음');
 const holder = (/Copyright \(c\) \d{4} (.+)/.exec(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8')) || [])[1] || '';

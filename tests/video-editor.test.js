@@ -88,6 +88,16 @@ ok(E.writeEdit(edT, 'ko', tlT.defIds) === subText && E.writeEdit(E.parseEdit(E.w
   ok(/- 1-1#1: 모양 말풍선, 색 흰색/.test(wC) && /- 1-1#2: 색 빨강, 글 앗, 빨강/.test(wC) && /color red/.test(E.writeEdit(edC, 'en', tlC.defIds)), '자막 색 쓰기 (한국어·영어)');
 }
 
+{ // 켄번스: 카메라 움직임·세기·초점
+  const edK = E.parseEdit('---\nformat: nado-video\n---\n\n## 컷\n- 1-1: 카메라 줌인, 세기 세게, 초점 위\n- 1-2: camera pan-left, strength gentle\n');
+  ok(JSON.stringify(edK.cuts) === '{"1-1":{"cam":"in","power":"strong","focus":"top"},"1-2":{"cam":"left","power":"gentle"}}', '켄번스 기록 읽기 (한국어·영어)');
+  ok(/- 1-1: 카메라 줌인, 세기 세게, 초점 위/.test(E.writeEdit(edK, 'ko', [])) && /- 1-2: camera pan-left, strength gentle/.test(E.writeEdit(edK, 'en', [])), '켄번스 기록 쓰기 (보통·가운데는 안 씀)');
+  const tlK = E.buildEdit(ep1, edK, {}), k1 = tlK.clips.find(c => c.id === '1-1'), k3 = tlK.clips.find(c => c.id === '1-3');
+  ok(k1.move === 'in' && k1.power === 'strong' && k1.focus === 'top' && k3.move === k3.moveNdc && k3.power === 'normal', '타임라인: 고른 움직임, 안 고른 컷은 대본 카메라 칸 그대로');
+  const z = E.camAt({ move: 'in', power: 'strong', focus: 'top' }, 1), zo = E.camAt({ move: 'out' }, 0), pr = E.camAt({ move: 'right' }, 1), pu = E.camAt({ move: 'up', power: 'strong' }, 0);
+  ok(near(z.s, 1.24) && z.fy === -1 && near(zo.s, 1.12) && near(E.camAt({ move: 'out' }, 1).s, 1) && pr.px > 0 && pr.s > 1 + 2 * Math.abs(pr.px) - 1e-9 && pu.py > 0 && pu.s >= 1 + 2 * Math.abs(pu.py) - 1e-9 && E.camAt({ move: 'still' }, 0.5).s === 1, '확대·이동 계산 (이동해도 그림 가장자리가 안 보이게 확대)');
+}
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
@@ -398,6 +408,18 @@ const S = () => w.eval('nadoVideo.state');
   w.dispatchEvent(new w.MouseEvent('pointermove', { clientX: 100 + pps0 * 2 }));
   w.dispatchEvent(new w.MouseEvent('pointerup', {}));
   ok(near(S().ep.ed.audio.find(a => a.path === 'assets/bgm.mp3').at, 2) && S().sel.type === 'audio', '음악 블록을 끌어 시작 2초로');
+  { // 그림 컷을 누르면 켄번스(카메라·세기·초점) 고르기
+    const ic = S().ep.tl.shown.find(c => c.clip.kind === 'image');
+    if (ic) {
+      $$('#tr-v .blk').find(b => b.dataset.id === ic.id).click();
+      const camSel = $$('#props select').find(s => [...s.options].some(o => o.value === 'zoom-in' || o.value === 'in') && [...s.options].some(o => o.value === 'still'));
+      ok(camSel && tipless().length === 0, '그림 컷 속성에 카메라(켄번스)·세기·초점 (말풍선 있음)');
+      camSel.value = ic.move === 'out' ? 'in' : 'out'; camSel.dispatchEvent(new w.Event('change'));
+      ok(S().ep.ed.cuts[ic.id].cam === camSel.value && S().ep.tl.clips.find(c => c.id === ic.id).move === camSel.value, '카메라 바꾸기가 기록·타임라인에');
+      camSel.value = ic.moveNdc; camSel.dispatchEvent(new w.Event('change'));
+      ok(!(S().ep.ed.cuts[ic.id] || {}).cam, '대본과 같은 움직임으로 돌리면 기록에서 빠짐');
+    } else ok(false, '견본에 그림 컷이 있어야 함');
+  }
   S().ep.ed.audio.splice(S().ep.ed.audio.indexOf(S().ep.ed.audio.find(a => a.path === 'assets/bgm.mp3')), 1);
   $('[data-act=subStyle][data-v=balloon]').click();
   ok(S().ep.ed.meta.subtitle_style === 'balloon' && $('[data-act=subStyle][data-v=balloon]').getAttribute('aria-checked') === 'true' && S().ep.tl.shown.flatMap(c => c.subs).filter(x => x.kind !== 'sfx').every(x => x.style === 'balloon'), '보기 → 자막 모양: 말풍선 (모든 대사)');

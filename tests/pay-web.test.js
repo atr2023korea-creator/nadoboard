@@ -17,7 +17,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false;
+  let breakConfirm = false, payClosed = false;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
@@ -27,6 +27,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
+        if (payClosed && p === '/v1/pricing') j.payClosed = true;
         return { ok: r.ok, status: r.status, json: async () => j };
       };
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -131,4 +132,10 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const d2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://nadotool.com/pay.html?api=https://evil.example&product=<x>', beforeParse(w2) { w2.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
   await wait(50);
   ok(d2.window.eval('api()') === 'https://nado-api.atr2023korea.workers.dev' && d2.window.eval('PICK') === '', '?api= 로 다른 서버를 가리켜도 무시 (토큰 보호), 이상한 ?product= 무시');
+  // 실결제 심사 전(관리자가 아님): 결제 준비 중 — 둘러보기만, 버튼은 모두 꺼짐
+  payClosed = true;
+  const d3 = open(); await wait(150);
+  const b3 = [...d3.window.document.querySelectorAll('#list button')];
+  ok(!d3.window.document.querySelector('#closed-note').hidden && d3.window.document.querySelector('#closed-note').textContent.includes('결제를 준비하고') && b3.length >= 11 && b3.every(b => b.disabled && b.dataset.tip.startsWith('결제 준비 중')), '실결제 심사 전: 결제 준비 중 안내, 모든 결제 버튼 꺼짐(말풍선 있음)');
+  payClosed = false;
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

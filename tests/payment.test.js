@@ -127,6 +127,23 @@ async function setup(store = createStore()) {
     ok(a.status === 200 && b.status === 409 && b.j.error === 'pay_pending' && (pg.payment(id).cancelled || 0) === 3900, '환불을 동시에 두 번 눌러도 대행사에는 한 번만 (부분 환불이 두 번 나가지 않게)');
   }
 
+  /* 3-3. 실결제 심사 전(시험 채널 + 실제 서버): 관리자만 결제, 다른 사람에게는 '결제 준비 중' (공짜 크레딧 막기) */
+  {
+    const pg = createMockPay();
+    const h = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, payGate: true, admins: 'Boss@Example.com|owner|JBSWY3DPEHPK3PXPJBSWY3DP' });
+    const call = async (method, p, { body, token } = {}) => { const r = await h(new Request('http://x' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })); return { status: r.status, j: await r.json() }; };
+    const login = async (email, scopes) => { const s = await call('POST', '/v1/auth/start', { body: { email } }); return (await call('POST', '/v1/auth/verify', { body: { email, code: s.j.devCode, ...(scopes ? { scopes } : {}) } })).j.token; };
+    const guest = await login('maker@example.com'), reader = await login('reader@example.com', ['points']), boss = await login('boss@example.com');
+    ok((await call('GET', '/v1/pricing')).j.payClosed === true, '요금표에 결제 닫힘 표시 (로그인 전 화면용)');
+    let r = await call('POST', '/v1/pay/checkout', { token: guest, body: { product: 'plan:basic' } });
+    const r2 = await call('POST', '/v1/points/checkout', { token: reader, body: { product: 'points:p10' } });
+    ok(r.status === 503 && r.j.error === 'pay_closed' && r2.j.error === 'pay_closed' && (await call('GET', '/v1/pay/status', { token: guest })).j.closed === true, '관리자가 아니면 요금제·포인트 결제 모두 막힘');
+    r = await call('POST', '/v1/pay/checkout', { token: boss, body: { product: 'plan:basic' } });
+    ok(r.status === 200 && r.j.amount === 9900 && (await call('GET', '/v1/pay/status', { token: boss })).j.closed === false, '관리자(NADO_ADMINS, 대소문자 무시)는 시험 결제 가능');
+    const open = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay() });
+    ok((await (await open(new Request('http://x/v1/pricing'))).json()).payClosed === false, '실결제(또는 내 PC 시험)에서는 열림');
+  }
+
   /* 4. 정기결제 갱신·실패·유예·해지 */
   {
     const { call, login, pg, store, tick, h } = await setup();

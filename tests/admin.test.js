@@ -109,6 +109,59 @@ const DAY = 86400000;
   r = await call('POST', '/v1/admin/refund', { auth: A, body: { orderId: oid, reason: '고객 요청' } });
   ok(r.status === 200 && r.j.ok && store.getOrder(oid).status === 'refunded', '대표가 환불 (사용자 환불과 같은 규칙)');
 
+  // 이용권 넣는 기한 늘리기 (5년, 발행일 기준, 쓴·취소된 것은 그대로)
+  ok((await call('POST', '/v1/admin/passes', { auth: A, body: { type: 'lifetime', count: 1, redeemDays: 1828 } })).status === 400, '넣는 기한은 5년(1827일)까지');
+  r = await call('POST', '/v1/admin/passes', { auth: A, body: { type: 'days', count: 4, days: 1827, redeemDays: 30, note: '늘리기' } });
+  ok(r.status === 200 && r.j.codes.length === 4 && r.j.days === 1827, '기간권 일수도 5년까지 발행');
+  let px = (await call('GET', '/v1/admin/passes', { auth: A })).j.items.filter(p => p.note === '늘리기');
+  const rd = await call('POST', '/v1/pass/redeem', { token: other, body: { code: r.j.codes[0].code } }); ok(rd.status === 200, '시험용으로 하나 쓰기');
+  px = (await call('GET', '/v1/admin/passes', { auth: A })).j.items.filter(p => p.note === '늘리기');
+  const usedP = px.find(p => p.status === 'used'), [p1, p2, p3] = px.filter(p => p.status === 'ready');
+  await call('POST', '/v1/admin/passes/revoke', { auth: A, body: { id: p3.id } });
+  const ext = { ids: [usedP.id, p1.id, p2.id, p3.id, 'nope'], redeemDays: 1827, days: 365 };
+  ok((await call('POST', '/v1/admin/passes/extend', { auth: S, body: ext })).status === 403, '직원은 기한 못 늘림');
+  ok((await call('POST', '/v1/admin/passes/extend', { auth: A, body: { ...ext, redeemDays: 1828 } })).status === 400, '늘리기도 5년까지');
+  r = await call('POST', '/v1/admin/passes/extend', { auth: A, body: ext });
+  const fresh = r.j.updated.filter(p => p.status === 'ready'), inUse = r.j.updated.find(p => p.id === usedP.id);
+  ok(r.status === 200 && fresh.length === 2 && fresh.every(p => p.redeemBy === p.createdAt + 1827 * DAY && p.days === 365), '안 쓴 것은 발행일부터 5년으로, 기간권 일수도 바꿈');
+  const ou = store.getUser('nobody@example.com');
+  ok(inUse && inUse.days === 365 && inUse.redeemBy === usedP.redeemBy && ou.pass.until === ou.pass.since + 365 * DAY && ou.periodEnd === ou.pass.until && inUse.until === ou.pass.until, '이미 쓰는 기간권은 받은 날부터 days로 다시 계산 (넣는 기한은 그대로)');
+  ok(r.j.skipped.some(s => s.id === p3.id && s.why === 'revoked') && r.j.notFound.includes('nope'), '취소된 것은 그대로, 없는 번호는 알려 줌');
+  r = await call('POST', '/v1/admin/passes/extend', { auth: A, body: { ids: [usedP.id], redeemDays: 1827 } });
+  ok(r.j.updated.length === 0 && r.j.skipped[0].why === 'used' && store.getUser('nobody@example.com').pass.until === ou.pass.until, '쓰는 것은 days 없이는 그대로');
+  r = await call('POST', '/v1/admin/passes/extend', { auth: 'Admin admin-test-key', body: { ids: [p1.id], redeemDays: 60 } });
+  ok(r.status === 200 && r.j.updated[0].redeemBy === r.j.updated[0].createdAt + 60 * DAY && r.j.updated[0].days === 365, '명령줄 관리자 키로도, days 없으면 일수 그대로');
+
+  // 요금제 고치기 → /v1/pricing(홈페이지)에 바로 반영
+  ok((await call('GET', '/v1/pricing')).j.plans.basic.krw === 9900, '처음에는 pricing.js 기본값');
+  r = await call('GET', '/v1/admin/pricing', { auth: S });
+  ok(r.status === 200 && r.j.plans.basic.now.krw === 9900 && r.j.plans.basic.base.krw === 9900 && r.j.plans.webtoon_w1.now.allowance === 780 && r.j.packs.pack100.now.credits === 100 && r.j.payLinked === true && !('models' in r.j.plans.basic.now), '직원도 요금표를 봄 (고칠 수 있는 칸만, 결제 연결됨 — payment.js priceBook)');
+  const patch = { plans: { basic: { krw: 12000 }, creator: { sale: true }, webtoon_w1: { cloud: 'studio' } }, packs: { pack100: { credits: 120 } } };
+  ok((await call('POST', '/v1/admin/pricing/preview', { auth: S, body: { patch } })).status === 403 && (await call('POST', '/v1/admin/pricing', { auth: S, body: { patch, reason: 'x' } })).status === 403, '직원은 요금제를 못 바꿈');
+  r = await call('POST', '/v1/admin/pricing/preview', { auth: A, body: { patch } });
+  ok(r.status === 200 && r.j.changes.length === 4 && r.j.changes.some(c => c.key === 'basic' && c.field === 'krw' && c.from === 9900 && c.to === 12000) && r.j.changes.some(c => c.key === 'creator' && c.from === false && c.to === true), '바뀌는 것 비교 (지금 → 바뀐 뒤)');
+  ok((await call('GET', '/v1/pricing')).j.plans.basic.krw === 9900, '미리 보기는 저장하지 않음');
+  ok((await call('POST', '/v1/admin/pricing', { auth: A, body: { patch } })).status === 400, '사유 필수');
+  for (const bad of [{ plans: { basic: { models: ['opus'] } } }, { plans: { basic: { krw: -1 } } }, { plans: { basic: { krw: 1.5 } } }, { plans: { nope: { krw: 1 } } }, { plans: { free: { krw: 1000 } } }, { plans: { webtoon_w1: { cloud: 'huge' } } }, { plans: { webtoon_w1: { allowance: 0 } } }, { packs: { pack100: { credits: 0 } } }])
+    ok((await call('POST', '/v1/admin/pricing', { auth: A, body: { patch: bad, reason: 'x' } })).status === 400, '틀린 값·칸은 거절 ' + JSON.stringify(bad));
+  r = await call('POST', '/v1/admin/pricing', { auth: A, body: { patch, reason: '요금 조정' } });
+  ok(r.status === 200 && r.j.changes.length === 4, '대표가 저장');
+  let pj = (await call('GET', '/v1/pricing')).j;
+  ok(pj.plans.basic.krw === 12000 && pj.plans.creator.sale === true && pj.plans.webtoon_w1.cloud === 'studio' && pj.packs.pack100.credits === 120 && pj.plans.basic.monthlyCredits === 250 && pj.plans.basic.models.length === 2 && pj.episode.webtoon === 780, '/v1/pricing가 저장 값을 먼저 (나머지는 기본값, 응답 모양 그대로)');
+  ok((await call('POST', '/v1/admin/pricing', { auth: A, body: { patch, reason: '같은 값' } })).j.changes.length === 0, '같은 값이면 바뀌는 것 없음');
+  await call('POST', '/v1/admin/pricing', { auth: A, body: { patch: { plans: { free: { trialCredits: 80 } } }, reason: '체험 늘림' } });
+  {
+    const st = createStore(); st.setMeta('pr', store.getMeta('pr'));
+    const h3 = createApp({ store: st, providers: { text: mock }, dev: true });
+    const c3 = async (m, p, body, tok) => (await h3(new Request('http://x' + p, { method: m, headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }))).json();
+    const s3 = await c3('POST', '/v1/auth/start', { email: 'trial.new@example.com' }), t3 = (await c3('POST', '/v1/auth/verify', { email: 'trial.new@example.com', code: s3.devCode })).token;
+    ok((await c3('GET', '/v1/me', null, t3)).credits === 80, '서버도 저장 값을 씀 (새 가입 체험 크레딧 50 → 80)');
+  }
+  r = await call('POST', '/v1/admin/pricing', { auth: A, body: { patch: { plans: { basic: { krw: null }, creator: { sale: null }, webtoon_w1: { cloud: null }, free: { trialCredits: null } }, packs: { pack100: { credits: null } } }, reason: '되돌림' } });
+  pj = (await call('GET', '/v1/pricing')).j;
+  ok(r.j.changes.some(c => c.key === 'basic' && c.from === 12000 && c.to === 9900) && pj.plans.basic.krw === 9900 && pj.plans.creator.sale === false && pj.packs.pack100.credits === 100 && !store.getMeta('pr').plans.basic, '빈 값(null)은 기본값으로 되돌림');
+  ok((await call('GET', '/v1/admin/log', { auth: S })).j.items.some(x => x.action === 'pricing' && x.reason === '요금 조정' && /basic\.krw 9900→12000/.test(x.target)), '감사 기록에 바뀐 값·사유');
+
   // 공지
   r = await call('POST', '/v1/admin/notices', { auth: S, body: { title: '점검 안내', body: '12월 3일 새벽 점검', site: 'nadocut' } });
   ok(r.status === 200 && r.j.id, '공지 쓰기');
@@ -124,7 +177,7 @@ const DAY = 86400000;
   // 감사 기록 (더하기만, 지우는 주소 없음)
   r = await call('GET', '/v1/admin/log', { auth: S });
   const acts = r.j.items.map(x => x.action);
-  ok(['login', 'login_bad_otp', 'reveal_email', 'credits', 'unsuspend', 'POST /v1/admin/passes', 'refund', 'notice_new'].every(a => acts.includes(a)), '감사 기록: 로그인·열람·조정·멈춤 풀기·이용권·환불·공지');
+  ok(['login', 'login_bad_otp', 'reveal_email', 'credits', 'unsuspend', 'POST /v1/admin/passes', 'refund', 'notice_new', 'pass_extend'].every(a => acts.includes(a)), '감사 기록: 로그인·열람·조정·멈춤 풀기·이용권·환불·공지');
   ok(r.j.items.find(x => x.action === 'credits').actor === 'boss@example.com' && r.j.items.find(x => x.action === 'credits').reason === '오류 보상', '누가·사유가 남음');
   ok((await call('DELETE', '/v1/admin/log', { auth: A })).status === 404 && (await call('POST', '/v1/admin/log', { auth: A, body: {} })).status === 404, '감사 기록을 지우거나 고치는 주소는 없음');
 
@@ -163,6 +216,15 @@ const DAY = 86400000;
   // 작가 수익 (나도컷 포인트 차감 기록)
   store.addPointRow({ at: clock, email: 'reader@x', kind: 'spend', author: 'pen-a', rating: 'all', points: 10, uses: [], net: 1000, share: 0.7, authorKrw: 700 });
   store.addPointRow({ at: clock - 40 * DAY, email: 'reader@x', kind: 'spend', author: 'pen-b', rating: '19', points: 10, uses: [], net: 1000, share: 0.5, authorKrw: 500 });
+  // 포인트 수수료 맞추기 (결제사 정산 자료)
+  store.addPointRow({ at: clock, email: 'reader@x', kind: 'charge', lot: 'lot_f1', source: 'kr_pg', points: 100, krw: 10000, fee: 340, fx: 0, ref: 'ord_f1', until: clock + 365 * DAY });
+  const fees = { items: [{ ref: 'ord_f1', fee: 250 }, { ref: 'ord_none', fee: 10 }], reason: '12월 정산서' };
+  ok((await call('POST', '/v1/admin/points/fees', { auth: S, body: fees })).status === 403, '직원은 수수료 못 맞춤');
+  ok((await call('POST', '/v1/admin/points/fees', { auth: A, body: { items: fees.items } })).status === 400, '수수료 맞추기: 사유 필수');
+  ok((await call('POST', '/v1/admin/points/fees', { auth: A, body: { items: [{ ref: 'ord_f1', fee: 250 }, { ref: 'ord_f1', fee: 20000 }], reason: 'x' } })).status === 400 && !store.allPointRows().some(r => r.kind === 'fee_fix'), '한 줄이라도 틀리면 하나도 안 고침');
+  r = await call('POST', '/v1/admin/points/fees', { auth: A, body: fees });
+  ok(r.status === 200 && r.j.fixed === 1 && r.j.same === 0 && r.j.missing.join() === 'ord_none' && store.allPointRows().some(x => x.kind === 'fee_fix' && x.lot === 'lot_f1' && x.fee === 250), '대표가 정산 자료로 수수료 맞추기 (못 찾은 주문 번호 알려 줌)');
+  ok((await call('GET', '/v1/admin/log', { auth: S })).j.items.some(x => x.action === 'point_fees' && x.reason === '12월 정산서'), '수수료 맞추기도 감사 기록');
   await call('GET', '/v1/me', { token: user }); await call('GET', '/v1/me', { token: other });
   r = await call('GET', '/v1/admin/stats', { auth: S });
   ok(r.status === 200 && r.j.downloads.total === 4 && r.j.downloads.top.country === 'KR' && r.j.downloads.top.n === 2 && r.j.downloads.countries.some(([c, n]) => c === 'ZZ' && n === 1) && r.j.downloads.products.skill === 2, '내려받기 나라별·1위 나라·제품별 (모르는 나라는 ZZ)');

@@ -43,7 +43,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
 #fail{width:min(540px,92vw);max-width:none;padding:26px 28px 22px;text-align:center;font-size:16px;line-height:1.6;border:2px solid #e5484d}
-#fail .fail-ic{font-size:46px;line-height:1}
+#fail .fail-ic{margin:0 auto;width:46px;height:46px;background:var(--fail,#e5484d);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat}
 #fail h2{font-size:22px;margin:8px 0 10px}
 #fail-why{margin:0 0 12px;white-space:pre-line;word-break:break-all}
 #fail-fix{margin:0;text-align:left;background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-line}
@@ -97,7 +97,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 
 <dialog id="fail" role="alertdialog" aria-labelledby="fail-title" aria-describedby="fail-why">
-  <div class="fail-ic" aria-hidden="true">⚠️</div>
+  <div class="fail-ic" aria-hidden="true"></div>
   <h2 id="fail-title"></h2>
   <p id="fail-why"></p>
   <p id="fail-fix"></p>
@@ -116,9 +116,9 @@ const I18N = {
     'start.h': '대본을 영상으로 미리 보기',
     'start.p': '작품 폴더를 열면 컷 그림을 길이만큼 보여 주고 대사는 자막으로 나와요. 영상 파일로 내보낼 수도 있어요.',
     'btn.open': '열기', 'btn.openFolder': '작품 폴더 열기', 'btn.prefs': '설정', 'btn.close': '닫기',
-    'btn.play': '▶ 재생', 'btn.pause': '❚❚ 멈춤', 'btn.restart': '⏮ 처음으로',
-    'btn.voice': '🔈 목소리', 'btn.export': '🎬 영상 내보내기', 'btn.srt': '자막 파일',
-    'btn.exporting': '⏺ 녹화 중… (누르면 멈춤)',
+    'btn.play': '재생', 'btn.pause': '멈춤', 'btn.restart': '처음으로',
+    'btn.voice': '목소리', 'btn.export': '영상 내보내기', 'btn.srt': '자막 파일',
+    'btn.exporting': '녹화 중… (누르면 멈춤)',
     'note.auto': '* 표시 컷은 길이를 대사 길이로 어림했어요. 연출 의도 칸에 "길이: 3초"라고 쓰면 그 길이가 돼요.',
     'prefs.tips': '말풍선 도움말', 'prefs.tipsDesc': '버튼에 마우스를 올리면 사용법을 보여 줘요.',
     'prefs.ids': '컷 번호 보이기', 'prefs.idsDesc': '화면 왼쪽 위에 #1-1 같은 컷 번호를 보여 줘요. 내보낸 영상에도 들어가요.',
@@ -165,9 +165,9 @@ const I18N = {
     'start.h': 'Preview your script as video',
     'start.p': 'Open a work folder: each cut picture is shown for its length and dialogue appears as subtitles. You can export a video file too.',
     'btn.open': 'Open', 'btn.openFolder': 'Open work folder', 'btn.prefs': 'Settings', 'btn.close': 'Close',
-    'btn.play': '▶ Play', 'btn.pause': '❚❚ Pause', 'btn.restart': '⏮ To start',
-    'btn.voice': '🔈 Voice', 'btn.export': '🎬 Export video', 'btn.srt': 'Subtitle file',
-    'btn.exporting': '⏺ Recording… (click to stop)',
+    'btn.play': 'Play', 'btn.pause': 'Pause', 'btn.restart': 'To start',
+    'btn.voice': 'Voice', 'btn.export': 'Export video', 'btn.srt': 'Subtitle file',
+    'btn.exporting': 'Recording… (click to stop)',
     'note.auto': '* Cuts marked * have a length estimated from the dialogue. Write "Length: 3s" in the Intent field to set it.',
     'prefs.tips': 'Help bubbles', 'prefs.tipsDesc': 'Show how to use a button when you hover over it.',
     'prefs.ids': 'Show cut numbers', 'prefs.idsDesc': 'Show the cut number like #1-1 at the top left. It is also in the exported video.',

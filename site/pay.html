@@ -13,7 +13,8 @@
 :root{color-scheme:dark;--bg:#2b312f;--card:#3a423f;--panel:#323936;--fg:#eef1ef;--sub:#b3bcb7;--line:#4b5450;--accent:#86cdb3;--accent-fg:#17241f;--warn:#e3cf9f;--tip-bg:#eef1ef;--tip-fg:#1d2321;--tip-head:#2f7a62}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 "Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:break-word}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 8%,rgba(238,241,239,.5) 50%,transparent 51%),radial-gradient(1px 1px at 78% 5%,rgba(238,241,239,.5) 50%,transparent 51%),radial-gradient(1.2px 1.2px at 92% 22%,rgba(238,241,239,.5) 50%,transparent 51%),radial-gradient(1.4px 1.4px at 6% 44%,rgba(238,241,239,.5) 50%,transparent 51%),linear-gradient(#353c39,var(--bg) 40%)}
+body{margin:0;background:transparent;color:var(--fg);font:15px/1.65 "Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:break-word}
 h1,h2,h3,p{margin:0}
 a{color:var(--accent)}
 button,select,input{font:inherit;color:inherit}
@@ -22,15 +23,15 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 [hidden]{display:none!important}
 main{max-width:760px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 48px max(16px,env(safe-area-inset-right))}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;text-decoration:none;color:var(--fg);letter-spacing:-.03em}
-.brand i{width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-style:normal;font-size:15px}
-h1{font-size:26px;letter-spacing:-.035em;margin:4px 0}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:22px;text-decoration:none;color:var(--fg);letter-spacing:-.045em}
+.brand i{width:12px;height:12px;border-radius:50%;background:#e3cf9f;box-shadow:0 0 0 5px color-mix(in srgb,#e3cf9f 18%,transparent)}
+h1{font-size:clamp(26px,4vw,34px);font-weight:900;letter-spacing:-.035em;margin:10px 0 6px}
 h2{font-size:16px;margin:24px 0 8px}
 .sub{color:var(--sub);font-size:13.5px}
 .note{color:var(--warn);font-size:13.5px;margin-top:8px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.box{background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .steps{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0 4px;flex-wrap:wrap}
-.steps li{flex:1;min-width:120px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--sub);background:var(--panel)}
+.steps li{flex:1;min-width:120px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;color:var(--sub);background:var(--panel)}
 .steps li b{display:block;font-size:12px;font-weight:600}
 .steps li.on{border-color:var(--accent);color:var(--fg)}
 .steps li.done{color:var(--accent)}
@@ -41,15 +42,16 @@ h2{font-size:16px;margin:24px 0 8px}
 .row.cur>span{color:var(--accent)}
 .grp{font-size:12.5px;color:var(--sub);padding:12px 0 2px;border-top:1px solid var(--line)}
 .grp:first-child{padding-top:0;border-top:0}
-.btn{background:#465049;color:var(--fg);border:1px solid #5c6863;border-radius:6px;padding:6px 12px;white-space:nowrap}
-.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.btn{background:transparent;color:var(--fg);border:1px solid color-mix(in srgb,var(--fg) 32%,transparent);border-radius:999px;padding:7px 16px;font-weight:700;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:800}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 input[type=email],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-width:0;flex:1}
 select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
 footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--sub)}
 .set{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .links{display:flex;gap:14px;flex-wrap:wrap}
-dialog{background:var(--card);color:var(--fg);border:1px solid #5c6863;border-radius:10px;padding:20px;width:min(460px,calc(100% - 32px))}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(460px,calc(100% - 32px))}
 dialog::backdrop{background:#0d1110d9}
 dialog h2{margin:0 0 8px}
 dialog p{white-space:pre-line;color:var(--sub)}
@@ -62,7 +64,7 @@ dialog p{white-space:pre-line;color:var(--sub)}
 <body>
 <main>
   <header>
-    <a class="brand" href="./" data-tip-key="tip.home"><i aria-hidden="true">나</i><span data-i18n="brand"></span></a>
+    <a class="brand" href="./" data-tip-key="tip.home"><i aria-hidden="true"></i><span data-i18n="brand"></span></a>
   </header>
   <h1 data-i18n="h"></h1>
   <p class="sub" data-i18n="lead"></p>
@@ -97,6 +99,7 @@ dialog p{white-space:pre-line;color:var(--sub)}
       <div class="acts" style="justify-content:flex-start;margin-top:10px">
         <button class="btn" id="b-cancel" type="button" data-i18n="btn.cancel" data-tip-key="tip.cancel" hidden></button>
         <button class="btn" id="b-resume" type="button" data-i18n="btn.resume" data-tip-key="tip.resume" hidden></button>
+        <button class="btn primary" id="b-price-ok" type="button" data-i18n="btn.priceOk" data-tip-key="tip.priceOk" hidden></button>
       </div>
     </div>
   </div>
@@ -166,6 +169,9 @@ const I18N = {
     rules: '요금제는 매달 같은 날 자동 결제(부가세 포함)돼요. 해지하면 이번 기간 끝까지 쓰고 더 결제되지 않아요. 결제하고 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값만큼 빼고 돌려드려요.',
     'btn.cancel': '해지하기', 'tip.cancel': '해지하기\n다음 결제를 멈춰요. 이번 기간이 끝날 때까지는 그대로 쓸 수 있고, 끝나기 전에는 [해지 취소]로 되돌릴 수 있어요.',
     'btn.resume': '해지 취소', 'tip.resume': '해지 취소\n해지를 되돌려 다음 결제일에 다시 자동 결제해요.',
+    priceUp: '요금이 {from}에서 {to}(으)로 바뀌어요. 동의하시면 빨라도 {date} 결제부터 새 값이고, 동의하지 않으면 지금처럼 {from}으로 이어져요.', priceUpOk: '새 요금 {to}에 동의했어요. {date} 결제부터 적용돼요.',
+    'btn.priceOk': '새 요금에 동의', 'tip.priceOk': '새 요금에 동의\n바뀐 월 요금으로 계속 쓰기로 해요. 안내하고 30일이 지난 뒤 결제일부터 새 값이에요. 동의하지 않아도 예전 값으로 계속 쓸 수 있고, 해지는 언제든 돼요.',
+    'done.priceOk': '새 요금에 동의했어요. {date} 결제부터 {to}이에요.',
     'hist.h': '결제 기록', histNone: '아직 결제 기록이 없어요.', histRow: '{date} · {name} · {won} · {st}', 'st.paid': '결제', 'st.refunded': '환불 {won}', 'st.failed': '안 됨', 'st.review': '확인 중',
     'btn.receipt': '영수증', 'tip.receipt': '영수증\n결제 대행사의 영수증을 새 창으로 열어요.',
     'btn.refund': '환불 요청', 'tip.refund': '환불 요청\n결제하고 7일 안에만 돼요. 그동안 쓴 크레딧 값을 빼고 돌려드려요. 요금제는 무료로 돌아가요.',
@@ -216,6 +222,9 @@ const I18N = {
     rules: 'Plans are charged automatically on the same day every month (VAT included). If you cancel, you keep using it until the end of this period and are not charged again. Within 7 days of paying you can get a refund, minus the value of the credits you used.',
     'btn.cancel': 'Cancel plan', 'tip.cancel': 'Cancel plan\nStops the next payment. You can keep using it until this period ends, and undo it with [Undo cancel] before then.',
     'btn.resume': 'Undo cancel', 'tip.resume': 'Undo cancel\nUndoes the cancellation so you are charged again on the next payment date.',
+    priceUp: 'The price changes from {from} to {to}. If you agree, the new price applies from the {date} payment at the earliest. If you do not, you keep paying {from}.', priceUpOk: 'You agreed to the new price {to}. It applies from the {date} payment.',
+    'btn.priceOk': 'Agree to new price', 'tip.priceOk': 'Agree to the new price\nKeep using the plan at the new monthly price. It applies from the first payment date at least 30 days after the notice. If you do not agree you keep the old price, and you can cancel any time.',
+    'done.priceOk': 'You agreed to the new price. From the {date} payment it is {to}.',
     'hist.h': 'Payment history', histNone: 'No payments yet.', histRow: '{date} · {name} · {won} · {st}', 'st.paid': 'Paid', 'st.refunded': 'Refunded {won}', 'st.failed': 'Failed', 'st.review': 'Under review',
     'btn.receipt': 'Receipt', 'tip.receipt': 'Receipt\nOpens the payment provider receipt in a new window.',
     'btn.refund': 'Request refund', 'tip.refund': 'Request refund\nOnly within 7 days of paying. We return it minus the value of the credits you used, and your plan goes back to Free.',
@@ -369,6 +378,10 @@ async function cancelSub() {
 async function resumeSub() {
   try { await call('/v1/pay/resume', { method: 'POST', body: {} }); await load(); done(t('done.resume')); } catch (e) { problem(t('prob.pay'), e); }
 }
+async function priceOk() {
+  const up = st?.sub?.priceUp; if (!up) return;
+  try { await call('/v1/pay/price-ok', { method: 'POST', body: {} }); await load(); done(t('done.priceOk', { date: day(up.at), to: won(up.krw) })); } catch (e) { problem(t('prob.pay'), e); }
+}
 async function refund(o) {
   if (!(await ask(t('askRefund')))) return;
   try { const r = await call('/v1/pay/refund', { method: 'POST', body: { orderId: o.id } }); await load(); done(t('done.refund', { won: won(r.refund || 0) })); } catch (e) { problem(t('prob.pay'), e); }
@@ -419,7 +432,10 @@ function render() {
     else if (s.cancelAt) lines.push(t('cancelAt', { date: day(s.cancelAt) }));
     else lines.push(t('next', { date: day(s.nextAt), won: won(s.amount) }));
     if (s?.nextProduct && !s.cancelAt) lines.push(t('nextProduct', { name: payName(s.nextProduct) }));
+    const up = s?.priceUp; // 올린 요금 안내 (30일 전 + 동의, PAYMENT.md 12장)
+    if (up) lines.push(t(up.ok ? 'priceUpOk' : 'priceUp', { from: won(up.from), to: won(up.krw), date: day(up.at) }));
     for (const k of st.packs || []) lines.push(t('packLeft', { n: k.left, date: day(k.until) }));
+    $('#b-price-ok').hidden = !up || up.ok || inApp();
     $('#now').textContent = lines.join('\n');
     $('#b-cancel').hidden = !s || !!s.cancelAt || inApp(); $('#b-resume').hidden = !s?.cancelAt || inApp();
   }
@@ -473,7 +489,7 @@ async function load() {
   if (PICK && !scrolled) { const r = document.querySelector(`#list .row[data-id="${PICK}"]`); if (r) { scrolled = true; r.scrollIntoView?.({ block: 'center' }); } }
 }
 $('#b-google').onclick = google; $('#b-code').onclick = devCode; $('#b-verify').onclick = devVerify; $('#b-logout').onclick = logout;
-$('#b-cancel').onclick = cancelSub; $('#b-resume').onclick = resumeSub;
+$('#b-cancel').onclick = cancelSub; $('#b-resume').onclick = resumeSub; $('#b-price-ok').onclick = priceOk;
 $('#s-lang').onchange = e => { S.lang = e.target.value; ls.set('nado.lang', S.lang); render(); };
 $('#s-tips').onchange = e => { S.tips = e.target.checked; ls.set('nado.tips', S.tips ? '1' : '0'); hideTip(); };
 

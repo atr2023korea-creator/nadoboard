@@ -78,6 +78,11 @@ const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 160
 // preview·standard = ByteDance Seedream 5 Lite (웹툰 느낌·지시 따르기, fal 장당 $0.035)
 // high = Google Nano Banana 2 (인물 일관성·속도, fal 장당 $0.08)
 const IMAGE_TIERS = { preview: 5, standard: 7, high: 14 };
+// 컷 그림 크기(size)를 고르면: Seedream은 크기와 상관없이 $0.035라 같음. Nano Banana 2(high)는 2K로 만들어야 해서 $0.08 → $0.12 → 14 × 1.5 = 21
+// (2026-12-03 서버 관리 세션 제안, biz/크레딧-표.md 확정 전 — 바뀌면 이 숫자만)
+const IMAGE_SIZED = { preview: 5, standard: 7, high: 21 };
+// 컷 그림 크기 허용 범위: 폭 256~2048, 세로/가로 비율 1/4.25 ~ 4.25 (휴대폰 화면 2배 800x3400까지)
+const IMAGE_SIZE = { minSide: 256, maxSide: 4096, maxWidth: 2048, maxRatio: 4.25 };
 const IMAGE_PROVIDERS = { preview: 'seedream-5-lite', standard: 'seedream-5-lite', high: 'nano-banana-2' };
 // 영상: 초당 (creator 이상). fast = MAGI-2 (Sand AI, 공급사 WaveSpeedAI, 1080p 소리 포함 초당 $0.08 실측 — biz 656a62c)
 const VIDEO_TIERS = { fast: 12 };
@@ -109,12 +114,12 @@ function textHold(model, inputChars, maxTokens) {
   return up((inputTokens * r.in + maxTokens * r.out) / 1000);
 }
 // 공급사 원가(달러, 잔액 감시용 추정). 그림 장당, 영상 초당, 글 100만 토큰당 (입력/캐시 읽기/출력)
-const PROVIDER_USD = { 'seedream-5-lite': 0.035, 'nano-banana-2': 0.08, 'magi-2': 0.08, text: { sonnet: [3, 0.3, 15], haiku: [1, 0.1, 5], opus: [5, 0.5, 25] } };
+const PROVIDER_USD = { 'seedream-5-lite': 0.035, 'nano-banana-2': 0.08, 'nano-banana-2@2K': 0.12, 'magi-2': 0.08, text: { sonnet: [3, 0.3, 15], haiku: [1, 0.1, 5], opus: [5, 0.5, 25] } };
 function textUsd(model, { inputTokens = 0, cacheReadTokens = 0, outputTokens = 0 } = {}) {
   const p = PROVIDER_USD.text[model] || PROVIDER_USD.text.sonnet;
   return (inputTokens * p[0] + cacheReadTokens * p[1] + outputTokens * p[2]) / 1e6;
 }
-const imageCost = tier => IMAGE_TIERS[tier];
+const imageCost = (tier, sized = false) => (sized ? IMAGE_SIZED : IMAGE_TIERS)[tier];
 const videoCost = (tier, seconds) => VIDEO_TIERS[tier] * seconds;
 
-module.exports = { PLANS, EPISODE, PASSES, PACKS, PAY, POINTS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost, PROVIDER_USD, textUsd };
+module.exports = { PLANS, EPISODE, PASSES, PACKS, PAY, POINTS, TEXT, TEXT_MODELS, IMAGE_TIERS, IMAGE_SIZED, IMAGE_SIZE, IMAGE_PROVIDERS, VIDEO_TIERS, VIDEO, VIDEO_ON_HOLD, IKHIM, textCost, textHold, imageCost, videoCost, PROVIDER_USD, textUsd };

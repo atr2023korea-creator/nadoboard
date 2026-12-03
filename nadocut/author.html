@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나도컷 — 작가 페이지</title>
+<meta name="theme-color" content="#0a1110">
+<meta name="robots" content="noindex">
+<link rel="icon" href="webtoon/icon.svg" type="image/svg+xml">
+<style>
+/* 나도컷 작가 페이지: 내 작품의 조회수·유료 조회수 (작가만, 서버 /v1/pub/stats 가 독자에게는 403). 이모지 아이콘 쓰지 않음 */
+:root{color-scheme:dark;--bg:#0a1110;--ink:#f4f8ef;--muted:#b9c9c0;--mint:#c6f490;--mint-ink:#0f2113;--line:#36463d;--card:#101c17;--warn:#ffcf8a;--paid:#8fd0ff;--tip-bg:#f4f8ef;--tip-fg:#0f2113;--tip-head:#2f7a3c}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0}
+p{line-height:1.65;word-break:keep-all}
+a{color:inherit}
+button,select,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,th:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+[hidden]{display:none!important}
+main{max-width:860px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:21px;text-decoration:none;letter-spacing:-.04em}
+.brand img{width:32px;height:32px;border-radius:8px}
+h1{font-size:26px;letter-spacing:-.04em;margin:6px 0 4px}
+h2{font-size:17px;margin:24px 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.muted{color:var(--muted);font-size:13px}
+.btn{background:#22362c;color:var(--ink);border:1px solid #496353;border-radius:6px;padding:7px 12px;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--mint);color:var(--mint-ink);border-color:var(--mint);font-weight:800}
+.btn[aria-pressed=true]{background:var(--mint);color:var(--mint-ink);border-color:var(--mint);font-weight:700}
+.period{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.period input{background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .k{font-size:12.5px;color:var(--muted)}
+.card .v{font-size:26px;font-weight:900;letter-spacing:-.03em;margin-top:2px}
+.card .v.paid{color:var(--paid)}
+.card .v.soon{font-size:15px;font-weight:600;color:var(--muted);margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12.5px;color:var(--muted);font-weight:600;border-top:0}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td.num{font-variant-numeric:tabular-nums}
+td.paid{color:var(--paid)}
+tr.pick{cursor:pointer}
+tr.pick:hover td{background:#16251e}
+tr.pick[aria-selected=true] td{background:#1b2e24}
+tr.pick button{all:unset;cursor:pointer;font-weight:700}
+.st{font-size:12px;color:var(--muted)}
+/* 날짜별 막대: 조회수(연두)와 그중 유료(파랑) */
+.chart{display:flex;align-items:flex-end;gap:2px;height:140px;padding-top:6px}
+.chart .d{flex:1;min-width:2px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.chart .d i{display:block;background:var(--mint);border-radius:2px 2px 0 0;min-height:1px}
+.chart .d i.p{background:var(--paid);border-radius:0;position:absolute;bottom:0;left:0;right:0}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--mint)}
+.legend span.p::before{background:var(--paid)}
+.axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px}
+.scroll{overflow-x:auto}
+footer{margin-top:28px;border-top:1px solid var(--line);padding-top:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+select{color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+dialog{background:var(--card);color:var(--ink);border:1px solid #496353;border-radius:10px;padding:20px;width:min(440px,calc(100% - 32px))}
+dialog::backdrop{background:#020704d9}
+dialog h2{margin:0 0 8px}
+dialog p{white-space:pre-line;color:var(--muted)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#tip{position:fixed;z-index:100;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:8px;box-shadow:0 6px 20px #0008;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+@media (max-width:560px){.cards{grid-template-columns:1fr 1fr}.cards .card:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+  <header><a class="brand" href="./" data-tip-key="tip.home"><img src="webtoon/icon.svg" alt=""><span data-i18n="brand"></span></a></header>
+  <h1 data-i18n="h"></h1>
+  <p class="muted" data-i18n="lead"></p>
+
+  <!-- 로그인 안 함 / 작가 아님: 숫자는 하나도 보여 주지 않는다 -->
+  <div id="gate" class="box" hidden style="margin-top:18px">
+    <p id="gate-p"></p>
+    <p style="margin-top:12px"><a class="btn primary" href="./" data-i18n="btn.home" data-tip-key="tip.home"></a></p>
+  </div>
+
+  <div id="stats" hidden>
+    <h2 data-i18n="period.h"></h2>
+    <div class="period">
+      <button class="btn" type="button" data-days="7" data-i18n="p.7" data-tip-key="tip.p7"></button>
+      <button class="btn" type="button" data-days="30" data-i18n="p.30" data-tip-key="tip.p30"></button>
+      <button class="btn" type="button" data-days="90" data-i18n="p.90" data-tip-key="tip.p90"></button>
+      <input type="date" id="from" data-tip-key="tip.from" aria-label="">
+      <span class="muted">~</span>
+      <input type="date" id="to" data-tip-key="tip.to" aria-label="">
+      <button class="btn" type="button" id="b-show" data-i18n="btn.show" data-tip-key="tip.show"></button>
+    </div>
+
+    <h2 data-i18n="sum.h"></h2>
+    <div class="cards">
+      <div class="card"><div class="k" data-i18n="c.views"></div><div class="v" id="t-views">-</div></div>
+      <div class="card"><div class="k" data-i18n="c.paid"></div><div class="v paid" id="t-paid">-</div></div>
+      <div class="card"><div class="k" data-i18n="c.settle"></div><div class="v soon" id="t-settle" data-i18n="settle.soon"></div></div>
+    </div>
+
+    <h2 data-i18n="works.h"></h2>
+    <div class="box scroll"><table id="works"><thead><tr>
+      <th tabindex="0" data-i18n="th.work" data-tip-key="tip.th.work"></th>
+      <th tabindex="0" data-i18n="th.views" data-tip-key="tip.th.views"></th>
+      <th tabindex="0" data-i18n="th.paid" data-tip-key="tip.th.paid"></th>
+      <th tabindex="0" data-i18n="th.eps" data-tip-key="tip.th.eps"></th>
+    </tr></thead><tbody></tbody></table></div>
+
+    <div id="detail" hidden>
+      <h2 id="detail-h"></h2>
+      <div class="box">
+        <div class="chart" id="chart" role="img"></div>
+        <div class="axis"><span id="ax-from"></span><span id="ax-to"></span></div>
+        <div class="legend"><span data-i18n="lg.views"></span><span class="p" data-i18n="lg.paid"></span></div>
+      </div>
+      <h2 data-i18n="eps.h"></h2>
+      <div class="box scroll"><table id="eps"><thead><tr>
+        <th tabindex="0" data-i18n="th.ep" data-tip-key="tip.th.ep"></th>
+        <th tabindex="0" data-i18n="th.status" data-tip-key="tip.th.status"></th>
+        <th tabindex="0" data-i18n="th.views" data-tip-key="tip.th.views"></th>
+        <th tabindex="0" data-i18n="th.paid" data-tip-key="tip.th.paid"></th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+    <p class="muted" style="margin-top:14px" data-i18n="howCount"></p>
+  </div>
+
+  <footer>
+    <label><span data-i18n="set.lang"></span> <select id="s-lang" data-tip-key="tip.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
+    <label><input type="checkbox" id="s-tips" data-tip-key="tip.tipsToggle"> <span data-i18n="set.tips"></span></label>
+  </footer>
+</main>
+
+<!-- 오류는 가운데 창 (모든 나도 프로그램 규칙) -->
+<dialog id="prob-dlg" aria-labelledby="prob-h"><h2 id="prob-h"></h2><p id="prob-why"></p>
+  <div class="acts"><button class="btn primary" id="prob-close" type="button" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+// 한국어가 원본, 영어는 번역 (철칙 2)
+const I18N = {
+  ko: {
+    brand: '나도컷', h: '작가 페이지', lead: '내 작품을 독자가 얼마나 읽었는지 봐요. 작가에게만 보이는 페이지예요.',
+    'btn.home': '나도컷 홈으로', 'tip.home': '나도컷 홈\n나도컷 첫 화면으로 가요. 로그인은 내 정보에서 해요.',
+    'gate.login': '로그인이 필요해요. 나도컷 홈의 내 정보에서 구글 계정으로 로그인한 뒤 다시 와 주세요.',
+    'gate.notAuthor': '작가만 볼 수 있는 페이지예요. 나도보드에서 작품을 나도컷에 올리면 이 페이지가 열려요.',
+    'period.h': '기간', 'p.7': '7일', 'p.30': '30일', 'p.90': '90일',
+    'tip.p7': '최근 7일\n오늘까지 7일 동안의 숫자를 봐요.', 'tip.p30': '최근 30일\n오늘까지 30일 동안의 숫자를 봐요. 처음에는 이 기간이에요.', 'tip.p90': '최근 90일\n오늘까지 90일 동안의 숫자를 봐요.',
+    'tip.from': '시작 날짜\n보고 싶은 기간의 첫날을 골라요. 기간은 최대 1년이에요.', 'tip.to': '끝 날짜\n보고 싶은 기간의 마지막 날을 골라요.',
+    'btn.show': '보기', 'tip.show': '보기\n고른 시작·끝 날짜로 숫자를 다시 불러와요.',
+    'sum.h': '모든 작품 합계', 'c.views': '조회수', 'c.paid': '유료 조회수', 'c.settle': '정산 예상', 'settle.soon': '결제가 열리면 보여 드려요',
+    'works.h': '작품별', 'eps.h': '화별', 'detail.h': '{title} · 날짜별',
+    'th.work': '작품', 'th.views': '조회수', 'th.paid': '유료 조회수', 'th.eps': '화', 'th.ep': '화', 'th.status': '상태',
+    'tip.th.work': '작품\n작품 이름을 누르면 아래에 날짜별 막대와 화별 숫자가 나와요.',
+    'tip.th.views': '조회수\n독자가 화를 연 횟수예요. 한 사람이 같은 날 같은 화를 여러 번 열어도 1회로 세고, 작가 본인이 연 것은 세지 않아요.',
+    'tip.th.paid': '유료 조회수\n유료 회차를 포인트로 열어 읽은 횟수예요. 조회수 안에 들어 있어요.',
+    'tip.th.eps': '화\n공개한 화 수예요.', 'tip.th.ep': '화\n화 번호와 제목이에요.', 'tip.th.status': '상태\n공개·예약·내림·막힘 중 지금 상태예요.',
+    'tip.work': '{title}\n누르면 이 작품의 날짜별 막대와 화별 숫자를 봐요.',
+    'lg.views': '조회수', 'lg.paid': '그중 유료', 'ep': '{n}화',
+    's.live': '공개', 's.scheduled': '예약', 's.review': '확인 중', 's.hidden': '내림', 's.blocked': '막힘',
+    'chart.alt': '{from}부터 {to}까지 날짜별 조회수 막대',
+    howCount: '조회수는 한국 시간 날짜로 모아요. 독자의 이메일·접속 주소 같은 개인 정보는 남기지 않고, 같은 날 같은 사람인지만 그날 하루 구분해요.',
+    'set.lang': '언어', 'tip.lang': '언어\n화면 글자를 한국어나 영어로 바꿔요.', 'set.tips': '사용법 말풍선', 'tip.tipsToggle': '사용법 말풍선 켜기·끄기\n익숙해졌으면 꺼도 돼요. 웹툰관과 같은 설정이에요.',
+    'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
+    'prob.load': '숫자를 불러오지 못했어요',
+    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 나도컷 홈의 내 정보에서 다시 로그인해 주세요.',
+    'err.not_author': '작가만 볼 수 있는 페이지예요.', 'err.bad_request': '시작 날짜가 끝 날짜보다 늦어요. 날짜를 다시 골라 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
+  },
+  en: {
+    brand: 'NadoCut', h: 'Creator page', lead: 'See how much readers read your works. Only creators can see this page.',
+    'btn.home': 'NadoCut home', 'tip.home': 'NadoCut home\nGo to the NadoCut front page. Sign in from My info.',
+    'gate.login': 'Please sign in. Sign in with Google from My info on the NadoCut home, then come back.',
+    'gate.notAuthor': 'Only creators can see this page. It opens once you post a work to NadoCut from NadoBoard.',
+    'period.h': 'Period', 'p.7': '7 days', 'p.30': '30 days', 'p.90': '90 days',
+    'tip.p7': 'Last 7 days\nSee the numbers for the 7 days up to today.', 'tip.p30': 'Last 30 days\nSee the numbers for the 30 days up to today. This is the default.', 'tip.p90': 'Last 90 days\nSee the numbers for the 90 days up to today.',
+    'tip.from': 'Start date\nPick the first day of the period. Up to one year.', 'tip.to': 'End date\nPick the last day of the period.',
+    'btn.show': 'Show', 'tip.show': 'Show\nLoad the numbers again for the chosen start and end dates.',
+    'sum.h': 'All works', 'c.views': 'Views', 'c.paid': 'Paid views', 'c.settle': 'Expected payout', 'settle.soon': 'Shown once payments open',
+    'works.h': 'By work', 'eps.h': 'By episode', 'detail.h': '{title} · by day',
+    'th.work': 'Work', 'th.views': 'Views', 'th.paid': 'Paid views', 'th.eps': 'Episodes', 'th.ep': 'Episode', 'th.status': 'Status',
+    'tip.th.work': 'Work\nPress a work name to see daily bars and per-episode numbers below.',
+    'tip.th.views': 'Views\nHow many times readers opened an episode. One person opening the same episode many times in a day counts once, and your own views do not count.',
+    'tip.th.paid': 'Paid views\nHow many times a paid episode was opened with points and read. Included in views.',
+    'tip.th.eps': 'Episodes\nNumber of published episodes.', 'tip.th.ep': 'Episode\nEpisode number and title.', 'tip.th.status': 'Status\nPublished, scheduled, taken down or blocked.',
+    'tip.work': '{title}\nPress to see daily bars and per-episode numbers for this work.',
+    'lg.views': 'Views', 'lg.paid': 'of which paid', 'ep': 'Ep. {n}',
+    's.live': 'Published', 's.scheduled': 'Scheduled', 's.review': 'Checking', 's.hidden': 'Taken down', 's.blocked': 'Blocked',
+    'chart.alt': 'Daily views from {from} to {to}',
+    howCount: 'Views are grouped by Korean date. No reader email or address is kept; readers are told apart only within the same day.',
+    'set.lang': 'Language', 'tip.lang': 'Language\nSwitch the screen between Korean and English.', 'set.tips': 'Tooltips', 'tip.tipsToggle': 'Tooltips on/off\nTurn off once you know your way around. Same setting as the webtoon hall.',
+    'btn.close': 'Close', 'tip.close': 'Close\nClose this window.',
+    'prob.load': 'Could not load the numbers',
+    'err.network': 'Could not reach the Nado server. Check your connection and try again shortly.', 'err.no_auth': 'Your sign-in expired. Sign in again from My info on the NadoCut home.',
+    'err.not_author': 'Only creators can see this page.', 'err.bad_request': 'The start date is after the end date. Please pick again.', 'err.other': 'Something went wrong. Please try again shortly.',
+  },
+};
+
+const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 서버 (포인트 충전과 같은 곳)
+// 설정: 웹툰관·첫 화면과 같은 저장 (언어·말풍선)
+const store = (() => { try { return JSON.parse(localStorage.getItem('nadowebtoon')) || {}; } catch { return {}; } })();
+const S = store.set = store.set || { lang: 'ko', theme: 'dusk', tips: true, speed: 3 };
+function saveSet() { try { const o = JSON.parse(localStorage.getItem('nadowebtoon')) || {}; o.set = S; localStorage.setItem('nadowebtoon', JSON.stringify(o)); } catch { } }
+const t = (k, v = {}) => (I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const $ = q => document.querySelector(q);
+const num = n => Number(n || 0).toLocaleString(S.lang === 'en' ? 'en-US' : 'ko-KR');
+// 나도컷 독자 로그인과 같은 계정 (points.html·내 정보가 저장한 것)
+const me = (() => { try { return JSON.parse(localStorage.getItem('nadocut-reader')) || {}; } catch { return {}; } })();
+{ const q = new URLSearchParams(location.search).get('api'); if (q && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) me.api = q; }   // 내 컴퓨터 개발 서버만
+const api = () => me.api || NADO_API_DEFAULT;
+async function call(p) {
+  let r;
+  try { r = await fetch(api() + p, { headers: me.token ? { authorization: 'Bearer ' + me.token } : {} }); } catch { throw { code: 'network' }; }
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) throw { code: j.error || 'other' };
+  return j;
+}
+function problem(what, e) {
+  $('#prob-h').textContent = what;
+  $('#prob-why').textContent = I18N.ko['err.' + e?.code] ? t('err.' + e.code) : t('err.other');
+  try { $('#prob-dlg').showModal(); } catch { $('#prob-dlg').open = true; }
+}
+$('#prob-close').onclick = () => $('#prob-dlg').close();
+
+// 숫자를 보여 주기 전에 문을 닫아 둔다: 로그인 안 함·작가 아님이면 안내만
+function gate(key) { $('#stats').hidden = true; $('#gate').hidden = false; $('#gate-p').textContent = t(key); }
+
+const KST = 9 * 3600000;
+const today = () => new Date(Date.now() + KST).toISOString().slice(0, 10);
+const back = (d, n) => new Date(Date.parse(d) - n * 86400000).toISOString().slice(0, 10);
+let data = null, pick = null, range = { days: 30 };
+
+async function load() {
+  if (!me.token) return gate('gate.login');
+  const to = range.days ? today() : $('#to').value, from = range.days ? back(to, range.days - 1) : $('#from').value;
+  try {
+    data = await call(`/v1/pub/stats?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  } catch (e) {
+    if (e.code === 'not_author') return gate('gate.notAuthor');
+    if (e.code === 'no_auth') return gate('gate.login');
+    return problem(t('prob.load'), e);
+  }
+  $('#gate').hidden = true; $('#stats').hidden = false;
+  if (!data.works.some(w => w.id === pick)) pick = data.works[0]?.id || null;
+  render();
+}
+
+function cell(text, cls) { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; }
+function render() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
+  $('#from').setAttribute('aria-label', t('tip.from').split('\n')[0]); $('#to').setAttribute('aria-label', t('tip.to').split('\n')[0]);
+  $('#s-lang').value = S.lang; $('#s-tips').checked = S.tips;
+  if (!data) return;
+  $('#from').value = data.from; $('#to').value = data.to;
+  document.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.days === range.days)));
+  $('#t-views').textContent = num(data.views); $('#t-paid').textContent = num(data.paidViews);
+  $('#works tbody').replaceChildren(...data.works.map(w => {
+    const tr = document.createElement('tr'), b = document.createElement('button'), td = document.createElement('td');
+    tr.className = 'pick'; tr.setAttribute('aria-selected', String(w.id === pick));
+    b.type = 'button'; b.textContent = w.title; b.dataset.tip = t('tip.work', { title: w.title });
+    b.onclick = () => { pick = w.id; render(); };
+    tr.onclick = e => { if (e.target !== b) b.click(); };
+    td.append(b);
+    tr.append(td, cell(num(w.views), 'num'), cell(num(w.paidViews), 'num paid'), cell(num(w.episodes.length), 'num'));
+    return tr;
+  }));
+  const w = data.works.find(x => x.id === pick);
+  $('#detail').hidden = !w;
+  if (!w) return;
+  $('#detail-h').textContent = t('detail.h', { title: w.title });
+  const max = Math.max(1, ...w.daily.map(d => d.views));
+  $('#chart').setAttribute('aria-label', t('chart.alt', { from: data.from, to: data.to }));
+  $('#chart').replaceChildren(...w.daily.map(d => {
+    const c = document.createElement('div'), v = document.createElement('i'), p = document.createElement('i');
+    c.className = 'd'; c.dataset.tip = `${d.d}\n${t('c.views')} ${num(d.views)} · ${t('c.paid')} ${num(d.paidViews)}`;
+    v.style.height = (d.views / max * 100) + '%'; p.className = 'p'; p.style.height = (d.paidViews / max * 100) + '%';
+    c.append(v, p); return c;
+  }));
+  $('#ax-from').textContent = data.from; $('#ax-to').textContent = data.to;
+  $('#eps tbody').replaceChildren(...w.episodes.map(e => {
+    const tr = document.createElement('tr');
+    tr.append(cell(t('ep', { n: e.n }) + (e.title ? ' · ' + e.title : '')), cell(t('s.' + e.status), 'st'), cell(num(e.views), 'num'), cell(num(e.paidViews), 'num paid'));
+    return tr;
+  }));
+}
+
+document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { range = { days: +b.dataset.days }; load(); });
+$('#b-show').onclick = () => { range = { days: 0 }; load(); };
+$('#s-lang').onchange = e => { S.lang = e.target.value; saveSet(); render(); };
+$('#s-tips').onchange = e => { S.tips = e.target.checked; saveSet(); hideTip(); };
+
+// 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기
+const tipEl = $('#tip'); let tipTarget = null, pressTimer = null;
+function showTip(target) {
+  if (!S.tips || !target?.dataset.tip) return hideTip();
+  const [head, ...rest] = target.dataset.tip.split('\n'), b = document.createElement('b'); b.textContent = head;
+  tipEl.replaceChildren(b, rest.join('\n')); tipTarget = target; tipEl.classList.add('show');
+  const r = target.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  const y = r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8;
+  tipEl.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.classList.remove('show'); tipTarget = null; }
+document.addEventListener('mouseover', e => { const tg = e.target.closest?.('[data-tip]'); if (tg !== tipTarget) tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { const tg = e.target.closest?.('[data-tip]'); tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[data-tip]'); clearTimeout(pressTimer); if (tg) pressTimer = setTimeout(() => showTip(tg), 500); }, { passive: true });
+['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));
+
+render();
+load();
+</script>
+</body>
+</html>

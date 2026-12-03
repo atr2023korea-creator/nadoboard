@@ -55,9 +55,11 @@ const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read', 'points']; // points: 나도컷 독자(포인트 충전·환불만)
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pay']; // points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
-const scopeFor = p => /^\/v1\/(ai|ikhim|jobs|loras|assets|pay)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
+const scopeFor = p => /^\/v1\/pay\b/.test(p) ? 'pay' : /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
+// ai 권한(나도보드)은 결제 창도 쓴다 (앱 안 [요금제·결제]의 확인·해지·환불)
+const hasScope = (scopes, need) => scopes.includes(need) || (need === 'pay' && scopes.includes('ai'));
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
@@ -89,7 +91,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     if (!s || s.expires < now()) fail('no_auth');
     adm.seen(s.email); // 지금 접속자 수 (관리자 화면, 메모리에만)
     const need = scopeFor(new URL(req.url).pathname);
-    if (need && s.scopes && !s.scopes.includes(need)) fail('forbidden');
+    if (need && s.scopes && !hasScope(s.scopes, need)) fail('forbidden');
     const t = now();
     if (t - (s.lastUsed || 0) > 3600000) { // 한 시간에 한 번만 기록 (날짜만 보여 준다)
       const cap = (s.created || t) + LIMITS.sessionMax;

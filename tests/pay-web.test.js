@@ -1,0 +1,124 @@
+// 나도보드 요금제 웹 결제 쪽(site/pay.html): 실제 서버 코드(core.js) + 시험 모드 결제 대행사로 끝까지 —
+// 로그인 전 요금표 → 로그인(권한 pay만) → 고른 요금제(?product=) → 결제창(모의) → 완료 창(나도보드로 돌아가기 안내),
+// 바꾸기·추가 크레딧·해지·해지 취소·환불, 실패는 가운데 창, 앱 안에서는 안 팖, pay 권한으로 AI는 못 씀, 말풍선, 영어판
+'use strict';
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const { createApp } = require('../server/core');
+const { createStore } = require('../server/store');
+const { createMockPay } = require('../server/payments/mock');
+const mock = require('../server/providers/mock');
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(ROOT, 'site', 'pay.html'), 'utf8');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const store = createStore(), pg = createMockPay();
+  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
+  const sent = [];
+  let breakConfirm = false;
+  const open = (q = '') => new JSDOM(html, {
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
+    beforeParse(w) {
+      w.fetch = async (url, o = {}) => {
+        const p = url.replace(/^https?:\/\/[^/]+/, '');
+        sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null, auth: (o.headers || {}).authorization });
+        if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
+        const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
+        const j = await r.json();
+        return { ok: r.ok, status: r.status, json: async () => j };
+      };
+      w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+      w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+      w.__autoAsk = true;
+    },
+  });
+  const dom = open('&from=app&product=plan:webtoon_w1');
+  const w = dom.window, $ = q => w.document.querySelector(q), run = x => w.eval(x);
+  await wait(150);
+  const rows = () => [...w.document.querySelectorAll('#list .row')];
+  const rowOf = id => rows().find(r => r.dataset.id === id);
+  const stepOn = () => $('#steps li.on')?.dataset.step;
+  ok(!$('#from-app').hidden && $('#from-app').textContent.includes('나도보드로 돌아가'), '나도보드에서 열면(?from=app) 돌아가기 안내');
+  ok(stepOn() === '1' && !$('#login-btns').hidden && !$('#dev-login').hidden, '로그인 전: 1단계(로그인), 구글 + (개발 서버라서) 이메일 코드 로그인');
+  ok(rows().length >= 11 && rowOf('plan:basic') && rowOf('pack:pack100') && !rowOf('plan:creator') && !rowOf('plan:pass'), '로그인 전에도 요금표: 파는 요금제·추가 크레딧만 (판매 중지·이용권 없음)');
+  ok([...w.document.querySelectorAll('#list .grp')].map(g => g.textContent).join('|').startsWith('기본|웹툰 헤비 업로더|영상 헤비 업로더|추가 크레딧'), '묶음: 기본 → 웹툰 → 영상 → 추가 크레딧');
+  ok(rowOf('plan:webtoon_w1').classList.contains('pick') && rowOf('plan:webtoon_w1').textContent.startsWith('나도보드에서 고른 것') && rowOf('plan:webtoon_w1').querySelector('button').classList.contains('primary'), '?product= 로 고른 요금제를 표시하고 그 버튼을 강조');
+  ok(rowOf('plan:basic').querySelector('button').textContent === '로그인하고 결제', '로그인 전 버튼: 로그인하고 결제');
+  ok(!sent.some(x => x.p === '/v1/pay/status'), '로그인 전에는 결제 정보를 묻지 않음 (요금표만)');
+  // 개발 서버 이메일 로그인 (실제 서버는 구글만)
+  $('#dev-email').value = 'writer@example.com'; $('#b-code').click(); await wait();
+  $('#b-verify').click(); await wait(200);
+  const v = sent.find(x => x.p === '/v1/auth/verify');
+  ok(v && v.body.scopes.join() === 'pay' && v.url.startsWith('http://localhost:8787'), '웹 결제 기기는 pay 권한만 받음 (?api= 는 localhost만)');
+  ok(stepOn() === '2' && !$('#now-box').hidden && $('#now').textContent.includes('지금 요금제: 무료') && !$('#test-note').hidden, '로그인 뒤: 2단계(고르기), 지금 요금제 무료, 시험 모드 알림');
+  ok(rowOf('pack:pack100').querySelector('button').disabled && rowOf('pack:pack100').querySelector('button').dataset.tip.startsWith('추가 크레딧 사기\n유료 요금제'), '무료일 때 추가 크레딧은 잠김 (이유는 말풍선)');
+  // pay 권한으로는 AI·클라우드를 못 씀
+  const tok = JSON.parse(w.localStorage.getItem('nadotool-pay')).token;
+  const ai = await h(new Request('http://x/v1/ai/text', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: '{}' }));
+  ok(ai.status === 403, 'pay 권한 토큰으로 나도 AI 요청 → 거절(403)');
+  const ps = await h(new Request('http://x/v1/points/status', { headers: { authorization: 'Bearer ' + tok } }));
+  ok(ps.status === 403, 'pay 권한 토큰으로 독자 포인트 → 거절(403)');
+  // 결제: 고른 요금제
+  rowOf('plan:webtoon_w1').querySelector('button').click(); await wait(300);
+  const co = sent.find(x => x.p === '/v1/pay/checkout');
+  ok(co && co.body.product === 'plan:webtoon_w1' && !('amount' in co.body), '주문에 금액을 보내지 않음 (서버 값만)');
+  ok(sent.some(x => x.p === '/v1/dev/pay-test') && sent.some(x => x.p === '/v1/pay/confirm'), '결제창(시험 흉내) → 확인');
+  ok($('#done-dlg').open && $('#done-p').textContent.includes('웹툰 주 1편') && $('#done-p').textContent.includes('69,000원') && $('#done-back').textContent.includes('나도보드로 돌아가'), '완료 창: 무엇을 얼마에 + 나도보드로 돌아가기 안내');
+  ok(stepOn() === '4' && w.document.querySelector('#steps li[data-step="3"]').classList.contains('done'), '4단계(돌아가기)로');
+  ok(store.getUser('writer@example.com').plan === 'webtoon_w1', '같은 계정(나도 AI)에 요금제 반영');
+  w.close = () => { }; // 브라우저가 닫기를 막은 경우 흉내
+  $('#done-close').click(); await wait(400);
+  ok(!$('#done-closeHint').hidden, '창을 닫을 수 없으면(스크립트가 연 창 아님) 직접 닫기 안내');
+  $('#done-stay').click();
+  ok(!$('#done-dlg').open && rowOf('plan:webtoon_w1').querySelector('button').textContent === '지금 요금제' && rowOf('plan:basic').querySelector('button').textContent === '다음 결제일부터', '지금 요금제 표시, 더 싼 요금제는 다음 결제일부터');
+  // 추가 크레딧
+  rowOf('pack:pack100').querySelector('button').click(); await wait(300);
+  ok($('#done-p').textContent.includes('추가 크레딧 100개') && $('#now').textContent.includes('추가 크레딧 100개 ·'), '추가 크레딧 결제 → 묶음과 기한 표시');
+  $('#done-stay').click();
+  // 해지 → 해지 취소
+  $('#b-cancel').click(); await wait(200);
+  ok($('#done-p').textContent.startsWith('해지했어요') && $('#now').textContent.includes('해지 예정') && !$('#b-resume').hidden && $('#b-cancel').hidden, '해지 → 해지 예정, [해지 취소] 보임');
+  $('#done-stay').click();
+  $('#b-resume').click(); await wait(200);
+  ok($('#done-p').textContent.startsWith('해지를 취소') && $('#now').textContent.includes('다음 결제일'), '해지 취소 → 다음 결제일');
+  $('#done-stay').click();
+  // 결제 기록·환불
+  const hist = () => [...w.document.querySelectorAll('#hist .row')];
+  ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');
+  [...hist().find(r => r.textContent.includes('웹툰 주 1편')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
+  ok($('#done-p').textContent.includes('돌려드렸어요') && $('#hist').textContent.includes('환불'), '환불 → 완료 창, 기록에 환불');
+  $('#done-stay').click();
+  // 실패는 가운데 창
+  breakConfirm = true;
+  rowOf('plan:basic').querySelector('button').click(); await wait(300);
+  ok($('#prob-dlg').open && $('#prob-h').textContent === '결제가 되지 않았어요' && $('#prob-why').textContent.includes('돈은 빠지지 않았어요') && stepOn() === '2', '결제 실패 → 가운데 창 (무엇이·왜), 2단계로 돌아감');
+  $('#prob-close').click(); breakConfirm = false;
+  ok([...w.document.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')) && [...w.document.querySelectorAll('footer a, header a')].every(a => (a.dataset.tip || '').includes('\n')), '모든 버튼·링크에 말풍선 (이름 + 사용법)');
+  // 앱 안에서는 팔지 않음
+  w.nadoTablet = {}; run('render()');
+  ok(!$('#app-note').hidden && rows().every(r => r.querySelector('button').disabled) && $('#b-cancel').hidden, '앱 안: 결제·해지 버튼 잠김 + 웹 결제 안내');
+  delete w.nadoTablet; run('render()');
+  // 사업자 정보: 자리표시만 있으면 숨김
+  ok($('#biz').hidden && /ceo: '\{대표자\}'/.test(html), '사업자 정보: 자리표시만 있으면 숨김 (실제 이름은 코드에 없음)');
+  // 말풍선 끄기·영어판 (홈페이지와 같은 설정)
+  $('#s-tips').checked = false; $('#s-tips').dispatchEvent(new w.Event('change'));
+  ok(w.localStorage.getItem('nado.tips') === '0', '말풍선 끄기 (홈페이지와 같은 설정 nado.tips)');
+  $('#s-lang').value = 'en'; $('#s-lang').dispatchEvent(new w.Event('change'));
+  ok($('h1').textContent === 'Pay for a plan' && rowOf('plan:basic').textContent.includes('₩9,900 a month') && w.localStorage.getItem('nado.lang') === 'en', '영어판 (홈페이지와 같은 언어 설정)');
+  // 로그아웃
+  $('#b-logout').click(); await wait(150);
+  ok($('#now-box').hidden && !JSON.parse(w.localStorage.getItem('nadotool-pay')).token && stepOn() === '1', '로그아웃: 토큰 지움, 1단계로');
+  // 번역 짝
+  const ko = Object.keys(run('I18N.ko')).sort().join(), en = Object.keys(run('I18N.en')).sort().join();
+  ok(ko === en, '번역 짝 (ko/en 같은 칸)');
+  // 나도보드(ai 권한)는 그대로 결제 창을 씀
+  const s2 = await h(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'board@example.com' }) })).then(r => r.json());
+  const v2 = await h(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'board@example.com', code: s2.devCode, scopes: ['ai', 'cloud'] }) })).then(r => r.json());
+  ok((await h(new Request('http://x/v1/pay/status', { headers: { authorization: 'Bearer ' + v2.token } }))).status === 200, '나도보드 토큰(ai 권한)은 결제 상태도 볼 수 있음');
+  // 다른 주소의 ?api= 는 무시, 이상한 ?product= 도 무시
+  const d2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://nadotool.com/pay.html?api=https://evil.example&product=<x>', beforeParse(w2) { w2.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
+  await wait(50);
+  ok(d2.window.eval('api()') === 'https://nado-api.atr2023korea.workers.dev' && d2.window.eval('PICK') === '', '?api= 로 다른 서버를 가리켜도 무시 (토큰 보호), 이상한 ?product= 무시');
+})().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

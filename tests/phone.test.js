@@ -170,8 +170,10 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(allBtnTip(), '작품 화면의 모든 버튼(목차·메모 카드)에도 말풍선');
   // 새 메모 저장 → 올리기
   $('#memo-text').value = '여기서 컷을 하나 더 넣자';
-  $('#b-save').click();
-  ok(await until(async () => { const mf = await ph.c.manifest(id); return Object.keys(mf.files).filter(p => M.isMemoPath(p) && !M.isMemoPath(p).applied).length === 2; }), '저장하면 메모 파일이 클라우드에 올라감');
+  $('#b-save').click(); await wait(150);
+  ok($('#b-sync').dataset.state === 'up' && $('#b-sync').textContent === '1' && Object.keys((await ph.c.manifest(id)).files).filter(p => M.isMemoPath(p) && !M.isMemoPath(p).applied).length === 1, '저장만 하면 폰에만 두고 저절로 올리지 않음 (구름에 숫자 1)');
+  $('#b-sync').click();
+  ok(await until(async () => { const mf = await ph.c.manifest(id); return Object.keys(mf.files).filter(p => M.isMemoPath(p) && !M.isMemoPath(p).applied).length === 2; }), '구름 버튼을 누르면 메모 파일이 클라우드에 올라감');
   const mf = await ph.c.manifest(id);
   const np = Object.keys(mf.files).find(p => M.isMemoPath(p) && !M.isMemoPath(p).applied && p !== p1);
   const nm = M.parse(new TextDecoder().decode(await ph.c.file(id, mf.files[np].h)));
@@ -219,8 +221,10 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok($('#b-sync').dataset.state === 'off' && $('#b-sync').textContent === '1', '인터넷이 없으면 구름+빗금 + 올릴 메모 수');
   Object.defineProperty(w.navigator, 'onLine', { value: true, configurable: true });
   w.dispatchEvent(new w.Event('online'));
-  ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).filter(p => M.isMemoPath(p)).length === 4), '연결되면 저절로 올림');
-  ok(await until(() => $('#b-sync').dataset.state === 'ok'), '올린 뒤 구름+체크');
+  w.dispatchEvent(new w.Event('online')); await wait(150);
+  ok($('#b-sync').dataset.state === 'up' && $('#b-sync').textContent === '1', '인터넷이 다시 돼도 저절로 올리지 않음 (자동 동기화 없음)');
+  $('#b-sync').click();
+  ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).filter(p => M.isMemoPath(p)).length === 4), '구름 버튼을 누르면 한 번 올림');
   // 부·작품 전체도 고를 수 있음
   const workNode = $$('#tree .node').find(b => b._node && b._node.kind === 'work');
   const partNode = $$('#tree .node').find(b => b._node && b._node.kind === 'part' && b._node.n === 1);
@@ -230,6 +234,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok($('#memo-title').textContent === mst.parts[0].title && $('#memo-hint').textContent === '이 부 전체에 남기는 메모' && !$('#editor').hidden, '부를 고르면 메모장, 제목은 부 제목');
   $('#memo-text').value = '1부는 더 밝게';
   $('#b-save').click();
+  await wait(100); $('#b-sync').click(); // 올리기는 구름 버튼을 누를 때만
   let pp = null;
   ok(await until(async () => { const f = (await ph.c.manifest(id)).files; pp = Object.keys(f).find(p => /^메모\/_마스터_부1_/.test(p)); return !!pp; }), '부 메모가 클라우드에 올라감');
   const pmm = M.parse(new TextDecoder().decode(await ph.c.file(id, (await ph.c.manifest(id)).files[pp].h)));
@@ -238,6 +243,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok($('#memo-title').textContent === '작품 전체', '작품 전체를 고르면 "작품 전체" 메모장');
   $('#memo-text').value = '전체적으로 대사를 줄이자';
   $('#b-save').click();
+  await wait(100); $('#b-sync').click(); // 올리기는 구름 버튼을 누를 때만
   ok(await until(async () => Object.keys((await ph.c.manifest(id)).files).some(p => /^메모\/_마스터_\d{4}-\d{4}\.md$/.test(p))), '작품 전체 메모가 클라우드에 올라감');
   ok(allBtnTip(), '부·작품 목차 줄에도 말풍선');
   // 매체 판: 화 아래 [소설 판] 줄 → 펼치면 장면, 메모 제목 "1화 소설 판 · 장면 2"
@@ -252,6 +258,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok($('#memo-title').textContent === `${e1.order}화 소설 판 · 장면 2`, '소설 판 장면 메모 제목 자동');
   $('#memo-text').value = '팀장 장면을 더 길게';
   $('#b-save').click();
+  await wait(100); $('#b-sync').click(); // 올리기는 구름 버튼을 누를 때만
   let vp = null;
   ok(await until(async () => { const f = (await ph.c.manifest(id)).files; vp = Object.keys(f).find(p => /^메모\/나도웹툰_1화_소설_장면2_/.test(p)); return !!vp; }), '소설 판 메모가 클라우드에 올라감 (메모/나도웹툰_1화_소설_장면2_…)');
   const vmm = M.parse(new TextDecoder().decode(await ph.c.file(id, (await ph.c.manifest(id)).files[vp].h)));
@@ -290,6 +297,7 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   const devBoxAt = async url => { const d5 = new JSDOM(html, { runScripts: 'dangerously', url, beforeParse(x) { x.fetch = async () => ({ ok: false, status: 401, headers: { get: () => 'application/json' }, json: async () => ({}) }); } }); await wait(80); const h = d5.window.document.querySelector('#dev-box').hidden, pc = d5.window.document.querySelector('#b-pclogin').hidden; d5.window.close(); return { h, pc }; };
   const prod = await devBoxAt('https://nadotool.com/memo/'), loc = await devBoxAt('http://localhost:8080/?api=same');
   ok(prod.h && prod.pc && !loc.h && !loc.pc, '배포판에는 개발자용 이메일 코드·PC에서 로그인이 안 보임 (실제 서버는 구글 로그인만), 시험 서버에서는 보임');
+  ok((html.match(/\bflush\(/g) || []).length === 3 && /\$\('#b-sync'\)\.onclick = \(\) => flush\(true\)/.test(html) && !/setInterval/.test(html), '자동 동기화 없음: 올리기는 구름 버튼(과 실패 때 다시 하기)에서만 (대표님 결정 12-03)');
   ok(/use_fedcm_for_prompt: true/.test(html) && /use_fedcm_for_button: true/.test(html), '구글 로그인 FedCM 켬 (설치형 앱 안에서 팝업 없이)');
   ok(!/(src|href)="\//.test(fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')) && man.start_url === './' && man.scope === './', '배포판은 상대 주소만 → nadotool.com/memo/ 같은 하위 폴더에서도 그대로');
   const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nadomemo-'));

@@ -163,13 +163,14 @@ PC와 태블릿이 오프라인에서 같은 작품을 고친 뒤 올리면:
 | `POST /v1/cloud/blobs/missing` | `{ hashes:[…] }` | `{ missing:[…] }` |
 | `PUT /v1/cloud/blobs/<해시>` | 파일 내용(원본 바이트) | `{ ok }` (해시가 안 맞으면 400) |
 | `GET /v1/cloud/works/<id>/files/<해시>` | — | 파일 내용 (내 작품에 있는 것만) |
-| `POST /v1/cloud/works/<id>/commit` | `{ base, changes:[{ path, h? (없으면 지움) }] }` | `{ rev, conflicts:[{ path, savedAs }] }` |
+| `POST /v1/cloud/works/<id>/commit` | `{ base, changes:[{ path, h? (없으면 지움), b? (지난번에 맞춘 해시, '' = 없던 파일) }] }` | `{ rev, conflicts:[{ path, savedAs }] }` |
 | `GET /v1/cloud/works/<id>/history` | — | `{ items:[{ rev, at, device, changed }] }` |
 | `POST /v1/cloud/works/<id>/restore` | `{ rev }` | `{ rev }` (되살리기도 새 판으로) |
 | `DELETE /v1/cloud/works/<id>` | — | `{ ok }` (휴지통 30일) |
 
 - 매니페스트 칸 이름은 짧게(`h` 해시, `n` 크기, `d` 기기, `t` 때) — 토큰·전송량 최소(철칙 3).
 - `commit`은 `base`가 서버 판과 같으면 그대로 반영, 다르면 4장 규칙으로 합치고 `conflicts`를 돌려준다.
+- "다른 기기가 바꿨나"는 파일마다 `b`(그 기기가 지난번에 맞춘 해시)와 지금 서버 해시를 비교한다. 지난 판이 솎여 `base` 판이 없어도 가짜 충돌이 나지 않게(자동 저장이 판을 빨리 만듦, 2026-12-03). `b`가 없는 예전 기기는 `base` 판으로 본다.
 
 ## 11. 클라이언트 모듈 (`cloud/client.js`)
 

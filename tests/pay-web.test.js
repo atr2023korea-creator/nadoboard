@@ -93,6 +93,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   $('#done-stay').click();
   store.setMeta('pr', { plans: {}, packs: {} }); await h.renew(); run('load()'); await wait(150);
   // 결제 기록·환불
+  ok(!$('#note-box').hidden && $('#notes').textContent.includes('결제 완료: 추가 크레딧 100개') && $('#notes .row').textContent.includes('요금이 바뀌어요'), '최근 알림: 결제 완료·요금 변경 등이 새것부터 결제 페이지에 보임 (메일 대신 앱 알림)');
   const hist = () => [...w.document.querySelectorAll('#hist .row')];
   ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');
   [...hist().find(r => r.textContent.includes('웹툰 주 1편')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
@@ -115,6 +116,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   ok(w.localStorage.getItem('nado.tips') === '0', '말풍선 끄기 (홈페이지와 같은 설정 nado.tips)');
   $('#s-lang').value = 'en'; $('#s-lang').dispatchEvent(new w.Event('change'));
   ok($('h1').textContent === 'Pay for a plan' && rowOf('plan:basic').textContent.includes('₩9,900 a month') && w.localStorage.getItem('nado.lang') === 'en', '영어판 (홈페이지와 같은 언어 설정)');
+  ok(rowOf('plan:webtoon_w1').textContent.includes('(1 webtoon episode)') && rowOf('plan:webtoon_d5').textContent.includes('(5 webtoon episodes)'), '영어판: 1편은 episode, 여러 편은 episodes');
   // 로그아웃
   $('#b-logout').click(); await wait(150);
   ok($('#now-box').hidden && !JSON.parse(w.localStorage.getItem('nadotool-pay')).token && stepOn() === '1', '로그아웃: 토큰 지움, 1단계로');

@@ -6,7 +6,7 @@
 'use strict';
 const T = require('./taxonomy');
 
-const SCENE = 'Bust-shot portrait of the girl from the reference image, keeping her design exactly (short bob with loose strands, black ink dip pen behind her right ear, sailor uniform collar and scarf): face in three-quarter view, one hand raised near her chin. Drawn on plain white paper, the linework fills the frame and is clearly visible. Calm everyday illustration, all-ages content, no text, no watermark, no signature.';
+const SCENE = 'Bust-shot portrait of the young woman from the reference image (an adult woman in her mid-twenties (a rookie drama writer just out of college)), keeping her design exactly (short bob with loose strands, black ink dip pen behind her right ear, sailor-style cosplay collar and scarf): face in three-quarter view, one hand raised near her chin. Drawn on plain white paper, the linework fills the frame and is clearly visible. Calm everyday illustration, all-ages content, no text, no watermark, no signature.';
 const REDRAW = 'Redraw this character with exactly this kind of linework, replacing the drawing style of the reference image:';
 const PLAIN = 'Black-and-white line drawing, no color, no shading.';
 

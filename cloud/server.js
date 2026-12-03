@@ -95,13 +95,15 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
 
   // 충돌 때 원래 이름을 누가 가질까: 내(올리는 기기) 판이 이기면 true
   // ① 글 파일에서 한쪽만 그림 연결(assets/…)을 잃게 되면 잃지 않는 쪽 (크레딧을 써서 만든 시트·컷 그림 연결이 사라지지 않게)
-  // ② 기기가 알려 준 고친 때(m)가 서버 판의 고친 때(m, 없으면 올린 때 t)보다 나중이면 내 판
+  // ② 글 파일이고 내가 이 파일의 지난 판을 알고 고쳤으면(known: 보낸 b가 빈칸 아님) 방금 저장한 내 판 — 서버의 옛 판은 충돌 사본으로
+  //    (2026-12-03 태블릿 소설이 저장 뒤 동기화에서 서버 옛 판으로 덮여 사라짐: 고친 때 비교로 옛 판이 원래 이름을 가져갈 수 있었다)
+  // ③ 그 밖(그림, 처음 잇는 폴더처럼 지난 판을 모름): 기기가 알려 준 고친 때(m)가 서버 판의 고친 때(m, 없으면 올린 때 t)보다 나중이면 내 판
   const LINK = /assets\/[^\s)"'\]>]+/g;
   async function textOf(email, h) {
     const b = await store.getBlob(email, h);
     return b ? Buffer.from(vault.decrypt(dataKey(email), email, h, b.box)).toString('utf8') : null;
   }
-  async function mineWins(email, path, cur, mine, m) {
+  async function mineWins(email, path, cur, mine, m, known = false) {
     if (kindOf(path) === 'text') {
       const [a, b] = await Promise.all([textOf(email, mine), textOf(email, cur.h)]);
       if (a !== null && b !== null) {
@@ -109,6 +111,7 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
         const loseIfServer = [...la].some(x => !lb.has(x)), loseIfMine = [...lb].some(x => !la.has(x));
         if (loseIfServer !== loseIfMine) return loseIfServer;
       }
+      if (known) return true;
     }
     return m > 0 && m > (cur.m || cur.t || 0);
   }
@@ -225,6 +228,7 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
         if (!c || !safePath(c.path) || seen.has(c.path) || (c.h !== null && c.h !== undefined && !HASH.test(c.h))) fail('bad_path');
         seen.add(c.path);
         if (c.m !== undefined && !(Number.isFinite(c.m) && c.m >= 0)) fail('bad_request');
+        if (c.b !== undefined && c.b !== '' && !HASH.test(c.b)) fail('bad_request'); // b: 이 기기가 지난번에 맞춘 그 파일의 해시 ('' = 없던 파일)
         if (c.p !== undefined) { // 조각으로 나뉜 큰 파일: 조각이 모두 있어야 하고, 마지막 조각 말고는 PART 크기
           if (!c.h || !Array.isArray(c.p) || c.p.length < 2 || c.p.length > MAX_PARTS || !c.p.every(x => HASH.test(x))) fail('bad_request');
           if (!c.p.every(x => store.hasBlob(u.email, x))) fail('missing_blob');
@@ -244,7 +248,9 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
         const cur = w.files[c.path], mine = c.h || null;
         const m = c.m > 0 ? Math.min(c.m, t + 5 * 60000) : 0; // 기기 시계가 앞서 있어도 서버 시각 + 5분까지만 믿는다
         const entry = () => ({ h: mine, n: c.n, d: dev, t, ...(m ? { m } : {}), ...(c.p ? { p: c.p.slice() } : {}) });
-        const serverChanged = !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
+        // 서버가 바꿨나: 기기가 보낸 지난 해시(b)로 본다. b가 없으면(예전 기기) 기준 판으로 보는데, 지난 판이 솎여 기준 판이 없으면 모두 충돌이 된다
+        // (태블릿 자동 저장이 3초마다 판을 만들어 무료 10판이 금방 차서, 다른 기기가 올리면 안 바뀐 파일까지 가짜 충돌이 났다, 2026-12-03)
+        const serverChanged = typeof c.b === 'string' ? (cur || {}).h !== (c.b || undefined) : !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
         if ((cur || {}).h === (mine || undefined)) continue; // 이미 같다
         if (!serverChanged || !cur) { // 서버는 안 바꿈, 또는 서버가 지웠는데 나는 고침(고침이 이긴다)
           if (mine) next[c.path] = entry();
@@ -253,7 +259,7 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
           changed.push(c.path);
         } else if (!mine) { // 나는 지웠는데 서버는 고침 → 서버 것을 살린다
           conflicts.push({ path: c.path, kept: 'server' });
-        } else if (await mineWins(u.email, c.path, cur, mine, m)) { // 둘 다 고침, 내 판이 원래 이름 → 서버 판을 그 기기 이름으로 옆에
+        } else if (await mineWins(u.email, c.path, cur, mine, m, typeof c.b === 'string' && c.b !== '')) { // 둘 다 고침, 내 판이 원래 이름 → 서버 판을 그 기기 이름으로 옆에
           const savedAs = conflictName(c.path, cur.d, cur.t || t, next);
           next[savedAs] = cur; next[c.path] = entry();
           conflicts.push({ path: c.path, savedAs, kept: 'mine' });

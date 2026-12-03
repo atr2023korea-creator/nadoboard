@@ -109,14 +109,14 @@ setTimeout(async () => {
   ok(items.some(x => x.startsWith('#1-2  수아가 반말')) && items.some(x => x.startsWith('2화 요약과')) && items.some(x => x.startsWith('없는 컷')), 'Claude가 찾은 것 표시 (없는 컷 번호는 이동 없이)');
   ok([...$('#check-list').querySelectorAll('button')].every(b => b.dataset.tip), '찾은 곳 버튼마다 말풍선');
   [...$('#check-list').querySelectorAll('button.issue')].find(b => b.textContent.startsWith('#1-2')).click();
-  ok(!$('#check-dlg').open && w.document.activeElement === w.document.querySelectorAll('#rows tr:not(.scene-row):not(.gen-row)')[1].querySelector('textarea'), '누르면 창이 닫히고 그 컷으로 감');
+  ok(!$('#check-body').hidden && w.document.activeElement === w.document.querySelectorAll('#rows tr:not(.scene-row):not(.gen-row)')[1].querySelector('textarea'), '누르면 그 컷으로 감 (검사 결과는 미리보기 칸에 남음)');
   ok(run(`parseCheck('없음').length`) === 0, '"없음"이면 찾은 것 없음');
 
   // 7. Claude 없이 검사: 편집기가 찾은 것 + 안내, 요청 복사
   run('sampleFn = null;');
   const n0 = calls.length;
   $('#b-check').click(); await wait();
-  ok($('#check-dlg').open && calls.length === n0 && $('#check-ai').textContent.includes('검사 요청 복사') && $('#check-list').textContent.includes('팀장'), 'Claude 없이: 편집기가 찾은 것과 복사 안내');
+  ok(!$('#check-body').hidden && calls.length === n0 && $('#check-ai').textContent.includes('검사 요청 복사') && $('#check-list').textContent.includes('팀장'), 'Claude 없이: 편집기가 찾은 것과 복사 안내');
   $('#check-close').click();
 
   // 8. 빈 칸이 없을 때, 영어판

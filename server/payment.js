@@ -84,7 +84,11 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 화면이 결제창을 마치고 부른다. 자동결제는 받은 빌링키(또는 저장된 것)로 서버가 직접 결제한다.
   // 일회 결제는 대행사에 다시 물어 확인만 한다 (화면이 '결제됨'이라고 해도 믿지 않는다)
-  async function confirm(u, { orderId, billingKey }) {
+  // 같은 주문을 동시에 두 번 처리하지 않는다 (두 번 누름·여러 탭). 한 서버(Durable Object) 안에서만 의미가 있다
+  const busy = new Set();
+  const once = async (id, fn) => { if (busy.has(id)) fail('pay_pending'); busy.add(id); try { return await fn(); } finally { busy.delete(id); } };
+  const confirm = (u, b = {}) => once('c:' + String(b.orderId || ''), () => confirmNow(u, b));
+  async function confirmNow(u, { orderId, billingKey }) {
     const order = store.getOrder(String(orderId || ''));
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status === 'paid') return done(order);
@@ -109,6 +113,8 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (order.status === 'paid') return done(order); // 같은 결제는 한 번만
     let pay = { id: order.id, status: 'paid', amount: 0, currency: 'KRW' }; // 0원(남은 값으로 다 덮은 업그레이드)은 대행사를 거치지 않는다
     if (order.amount > 0) pay = await provider.getPayment(order.id);
+    // 기다리는 사이 다른 요청(화면 확인·웹훅)이 먼저 반영했을 수 있다 → 다시 읽어 한 번만 지급 (2026-12-03 시험 결제에서 추가 크레딧 이중 지급)
+    { const cur = store.getOrder(orderId); if (cur && cur.status === 'paid') return done(cur); if (cur && cur.status !== order.status) fail(cur.status === 'review' ? 'pay_mismatch' : 'pay_failed'); }
     if (pay.status !== 'paid') { if (pay.status === 'failed') store.putOrder(order.id, { ...order, status: 'failed' }); fail('pay_pending'); }
     if (pay.amount !== order.amount || pay.currency !== 'KRW') {
       store.putOrder(order.id, { ...order, status: 'review' });
@@ -256,7 +262,8 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
   }
 
   // 환불 (청약철회): 결제하고 7일 안. 쓴 크레딧 값만큼 빼고 돌려준다. 7일이 지나면 해지만(이번 기간은 끝까지 씀)
-  async function refund(u, orderId) {
+  const refund = (u, orderId) => once('r:' + String(orderId || ''), () => refundNow(u, orderId));
+  async function refundNow(u, orderId) {
     const order = store.getOrder(String(orderId || ''));
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status !== 'paid') fail('pay_failed');

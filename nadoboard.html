@@ -56,6 +56,7 @@ header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 #rail{position:sticky;top:var(--top-h,112px);align-self:flex-start;flex:none;width:178px;height:calc(100vh - var(--top-h,112px));overflow:auto;padding:14px 10px;background:var(--rail);border-right:1px solid var(--soft)}
 body.no-rail #rail,body.narrow #rail{display:none}
 .rail-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;margin-bottom:8px}
+.rail-acts{display:flex;gap:4px;align-items:center}#rail-ai-all{color:var(--c-ai,inherit);font-weight:700}
 .rail-list{display:flex;flex-direction:column;gap:4px}
 .rail-list button{display:block;width:100%;text-align:left;padding:7px 9px;font-size:13px;background:var(--paper)}
 .rail-list button b{display:block;font-size:12px;color:var(--accent)}
@@ -575,6 +576,13 @@ dialog.in-tab .dlg-x{display:none}
 @media (pointer:coarse){.dir-work-tbl td{padding:12px 8px}}
 .med-seed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px;font-size:13px}
 .med-seed[hidden]{display:none}
+@keyframes nado-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shake{animation:nado-shake .55s ease;outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+.issue-head.lost{opacity:.6}
+#b-check-fixall{background-image:linear-gradient(90deg,var(--c-ai,var(--accent)) var(--fill,0%),transparent var(--fill,0%));background-repeat:no-repeat;background-size:100% 4px;background-position:bottom}
+#check-body{padding:4px 2px;overflow:auto}#check-body h3{margin-top:0}
+.nv-wt-plot{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px;font-size:13px}.nv-wt-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.nv-wt-plot h5{margin:8px 0 2px}.nv-wt-plot p{margin:2px 0}.nv-wt-say{color:var(--muted)}
 @media (pointer:coarse){.med-tabs button,.med-seed button{min-height:44px}}
 @media (max-width:900px){.med-tabs button{font-size:0;padding:4px 9px}.med-tabs button::before{width:17px;height:17px}}
 /* 핸드폰 메모 (나도메모) */
@@ -716,6 +724,7 @@ button.danger:disabled{opacity:.45}
 body:not(.novel) .nv-only,body.novel .wt-only{display:none!important}
 body.novel #m-edit .dd>:is(button,hr):not(.nv-only):not(.both){display:none}
 body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
+body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-wrap.one{display:block}
 .nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
 .nv-tools .nv-ai{border-color:var(--c-ai,#7b5cff);color:var(--c-ai,#7b5cff);font-weight:700}
@@ -734,6 +743,7 @@ body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
 .nv-prop{margin-top:10px;padding:10px 12px;border:1px dashed var(--c-ai,#8a5cf6);border-radius:8px}
 .nv-prop-h{font-weight:600;font-size:13px;margin-bottom:6px;color:var(--c-ai,#8a5cf6)}.nv-prop p{margin:0 0 6px;line-height:1.8}
 .nv-bottom{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.nv-fix{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.nv-dup{font-size:13px;color:var(--warn,var(--muted))}
 .nv-prose{display:flex;flex-direction:column;gap:10px}.nv-prose-row{display:flex;flex-direction:column;gap:4px;font-size:13px}.nv-prose-h{font-weight:600}
 .nv-prose .chips{display:flex;flex-wrap:wrap;gap:4px}.nv-custom{font-size:12px;padding:2px 8px;border:1px dashed var(--soft);border-radius:10px}
 .nv-warn{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#b26a00;margin:4px 0 0}
@@ -1702,10 +1712,11 @@ body.narrow header.bar .dd hr{display:none}
     if (mode !== 'down') for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
       let m = 0; if (folder.mtime) { try { m = Math.floor(+(await folder.mtime(R(p))) || 0); } catch { } }
       const c = m > 0 ? { path: p, h, m } : { path: p, h };
+      c.b = st.files[p] || ''; // 지난번에 맞춘 해시 ('' = 없던 파일): 서버가 지난 판 없이도 다른 기기가 바꿨는지 가린다
       if (partsOf[p]) c.p = partsOf[p].slice();
       changes.push(c);
     }
-    if (mode !== 'down') for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p] && !(mode === 'up' && MASTER_BACKUP.test(p))) changes.push({ path: p, h: null });
+    if (mode !== 'down') for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p] && !(mode === 'up' && MASTER_BACKUP.test(p))) changes.push({ path: p, h: null, b: st.files[p] });
     // 안전장치 2: 한 번에 많이(5개 이상, 맞춘 파일의 절반 넘게) 지우려 하면 멈추고 묻게 (allowMassDelete: 사용자가 확인했을 때만)
     // 옮기기(같은 파일이 다른 폴더에 새로 생김: 메모/x.md → 메모/적용함/x.md)는 지움으로 세지 않는다 (메모 여러 개를 한 번에 [✓ 다 씀])
     const base = p => p.slice(p.lastIndexOf('/') + 1);
@@ -1953,13 +1964,13 @@ body.narrow header.bar .dd hr{display:none}
 </section>
 <div class="layout">
 <nav id="rail" aria-labelledby="rail-h">
-  <div class="rail-head"><span id="rail-h" data-i18n="rail.h"></span><button id="rail-add" class="small" data-tip-key="tip.tb.addscene" aria-label="+">＋</button></div>
+  <div class="rail-head"><span id="rail-h" data-i18n="rail.h"></span><span class="rail-acts"><button id="rail-ai-all" class="small nv-only" type="button" data-i18n="nv.all" data-tip-key="tip.nv.all"></button><button id="rail-add" class="small" data-tip-key="tip.tb.addscene" aria-label="+">＋</button></span></div>
   <div id="rail-list" class="tree" role="tree" aria-labelledby="rail-h"></div>
 </nav>
 <div id="split-l" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
 <main>
 <section id="pane-conti" class="pane">
-  <div id="med-seed" class="med-seed" hidden><span id="med-seed-t"></span><button id="b-med-seed" type="button" class="small" data-tip-key="tip.med.seed" data-i18n="btn.med.seed"></button></div>
+  <div id="med-seed" class="med-seed" hidden><span id="med-seed-t"></span><button id="b-med-seed" type="button" class="small" data-tip-key="tip.med.seed.webtoon" data-i18n="btn.med.seed.webtoon"></button><button id="b-med-seed2" type="button" class="small" data-tip-key="tip.med.seed.novel" data-i18n="btn.med.seed.novel"></button></div>
   <div class="meta">
     <label><span data-i18n="meta.title"></span><input id="m-title" data-i18n-ph="meta.title.ph"></label>
     <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
@@ -2017,7 +2028,7 @@ body.narrow header.bar .dd hr{display:none}
 </main>
 <div id="split-r" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
 <aside id="preview" aria-labelledby="prev-h">
-  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🤖" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button></div>
+  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🤖" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button><button id="check-h" role="tab" type="button" data-ic="check" aria-controls="check-body" data-i18n="chk.tab" data-tip-key="tip.prevT.check" hidden></button></div>
     <span style="flex:1"></span>
     <button id="prev-max" class="small" type="button" aria-label="⤢" data-tip-key="tip.prev.max">⤢</button>
     <button id="prev-close" class="small" type="button" aria-label="✕" data-tip-key="tip.prev.close">✕</button></div>
@@ -2026,6 +2037,7 @@ body.narrow header.bar .dd hr{display:none}
   <div id="prop-body" hidden></div>
   <div id="memo-body" hidden></div>
   <div id="cloudp-body" hidden></div>
+  <div id="check-body" hidden></div>
   <!-- 작품 설정: 왼쪽 세로 탭(블록마다 하나, renderSetVtabs 가 .set-block[data-sec] 에서 만든다) → 오른쪽에 그 내용 -->
   <div id="set-body" hidden>
     <div id="set-vtabs" class="vtabs" role="tablist" aria-orientation="vertical"></div>
@@ -2143,6 +2155,7 @@ body.narrow header.bar .dd hr{display:none}
   <div id="syn-media" class="chips"></div>
   <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
+  <div class="syn-actions nv-only"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
   <div id="syn-genres" class="chips"></div>
   <p id="syn-adult-note" class="syn-sub adult-note"></p>
@@ -2226,6 +2239,7 @@ body.narrow header.bar .dd hr{display:none}
   <div class="syn-actions"><div id="check-ai" class="ai-status" aria-live="polite"></div><button id="b-check-stop" hidden data-i18n="btn.aiStop" data-tip-key="tip.aiStop"></button></div>
   <div class="syn-actions">
     <button id="b-check-copy" data-i18n="btn.checkCopy" data-tip-key="tip.checkCopy"></button>
+    <button id="b-check-fixall" type="button" class="need-claude" data-i18n="btn.checkFixAll" data-tip-key="tip.checkFixAll" disabled></button>
     <span style="flex:1"></span>
     <button id="check-close" data-i18n="btn.close" data-tip-key="tip.dlgClose"></button>
   </div>
@@ -2456,15 +2470,15 @@ const I18N = {
     'ep.open': '이 화 열기', 'tip.ep.open': '이 화 열기\n이 화 파일을 열어요. 저장하지 않은 내용이 있으면 먼저 물어봐요.',
     'ep.up': '앞으로 옮기기', 'tip.ep.up': '앞으로 옮기기 (Alt+↑)\n이 화를 한 칸 앞으로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
     'ep.down': '뒤로 옮기기', 'tip.ep.down': '뒤로 옮기기 (Alt+↓)\n이 화를 한 칸 뒤로 옮기고 목차를 저장해요. 예전 목차는 백업돼요.',
-    'cloud.h': '나도 클라우드', 'cloud.desc': '작품 폴더를 클라우드에 올려 다른 기기(PC·태블릿)에서 이어 써요. 나도 AI 로그인을 같이 써요. 저장하면 몇 초 뒤 저절로 동기화해요.',
-    'cloud.on': '이 기기에서 클라우드 쓰기', 'tip.cloudOn': '클라우드 쓰기\n켜면 작품 폴더를 열 때와 저장할 때 클라우드와 동기화해요. 끄면 이 기기에서는 동기화하지 않아요(올린 것은 그대로).',
+    'cloud.h': '나도 클라우드', 'cloud.desc': '작품 폴더를 클라우드에 올려 다른 기기(PC·태블릿)에서 이어 써요. 나도 AI 로그인을 같이 써요. [지금 동기화]를 누를 때만 동기화해요.',
+    'cloud.on': '이 기기에서 클라우드 쓰기', 'tip.cloudOn': '클라우드 쓰기\n켜면 [지금 동기화]를 누를 때 클라우드와 동기화해요(저절로 하지는 않아요). 끄면 이 기기에서는 동기화하지 않아요(올린 것은 그대로).',
     'cloud.device.ph': '이 기기 이름 (예: 작업실 PC)', 'tip.cloudDevice': '이 기기 이름\n내 기기 목록과 보안 기록에 보이는 이름이에요. 다음에 나도 AI에 로그인할 때 이 이름으로 알려요.',
     'btn.cloudSync': '☁ 지금 동기화', 'tip.cloudSync': '지금 동기화\n지금 연 작품 폴더를 클라우드와 바로 동기화해요. 처음이면 클라우드에 새 작품으로 올려요.',
     'btn.cloudDevs': '내 기기', 'tip.cloudDevs': '내 기기\n이 계정으로 로그인한 기기 목록을 보여 줘요. 잃어버린 기기는 [기기 해제]로 끊어요.',
     'btn.cloudAudit': '보안 기록', 'tip.cloudAudit': '보안 기록\n로그인, 기기 해제, 작품 지우기·되살리기 기록을 보여 줘요.',
     'btn.cloudLogoutAll': '모든 기기에서 로그아웃', 'tip.cloudLogoutAll': '모든 기기에서 로그아웃\n이 계정의 모든 기기(이 기기 포함)를 로그아웃해요. 다시 쓰려면 이메일 코드로 로그인해요.',
     'btn.cloudRevoke': '기기 해제', 'tip.cloudRevoke': '기기 해제\n이 기기의 로그인을 끊어요. 그 기기는 클라우드와 나도 AI를 더 쓸 수 없어요.',
-    'btn.cloudCmp': '두 판 비교', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
+    'btn.cloudCmp': '두 판 비교', 'btn.cloudUse': '따로 남긴 판 쓰기', 'tip.cloudUse': '따로 남긴 판 쓰기\n이름이 바뀐 충돌 파일(따로 남긴 판)의 내용으로 원래 파일을 바꾸고, 충돌 파일은 지워요. 방금 쓴 글이 사라졌으면 이것을 누르세요. 바뀌기 전 내용은 이 기기의 백업에 남아요.', 'btn.cloudKeep': '지금 판 쓰기', 'tip.cloudKeep': '지금 판 쓰기\n원래 이름 파일을 그대로 두고, 따로 남긴 충돌 파일만 지워요.', 'cloud.usedSaved': '"{path}"을(를) 따로 남긴 판으로 바꿨어요', 'cloud.usedKept': '"{path}"은(는) 지금 판으로 두고 충돌 파일을 지웠어요', 'cloud.useFailH': '충돌 파일을 정리하지 못했어요', 'cloud.useFail': '파일을 읽거나 쓰지 못했어요: {msg}', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
     'tip.cloudSt': '누르면 클라우드 창을 열어요. 내 클라우드 작품 목록·받기·지금 동기화·지난 판·휴지통·내 기기가 있어요.',
     'cloud.st.ok': '☁✓ 동기화됨', 'cloud.st.up': '☁↑ 올리는 중', 'cloud.st.conflict': '☁⚠ 충돌이 있어요', 'cloud.st.offline': '☁✕ 오프라인 (연결되면 다시 동기화해요)', 'cloud.st.error': '☁✕ 동기화하지 못했어요', 'cloud.st.idle': '☁ 아직 동기화하지 않음',
     'cloud.dev.desktop': '나도보드 데스크톱', 'cloud.dev.tablet': '나도보드 태블릿', 'cloud.dev.web': '나도보드 웹',
@@ -2592,7 +2606,7 @@ const I18N = {
     'memo.put': '#{id}의 {field} 칸에 메모를 넣었어요', 'memo.failH': '메모를 옮기지 못했어요', 'memo.failWhy': '메모 파일을 메모/적용함 폴더로 옮기는 중에 문제가 생겼어요: {msg}\n작품 폴더에 쓸 수 있는지 보고 다시 해 주세요.',
     'memo.newToast': '핸드폰에서 온 메모 {n}개', 'btn.memoSee': '보기', 'tip.memoSee': '보기\n오른쪽 창의 [📝 메모] 탭을 열어요.', 'tip.memoNoteX': '닫기\n이 알림을 닫아요. 메모는 [📝 메모] 탭에 그대로 있어요.',
     'nv.b.write': 'AI 이 화 전체 쓰기', 'tip.tree.nvNew': '눌러서 이 화 글을 쓰기 시작해요. 연출 설정은 오른쪽 클릭 메뉴에서 열어요.',
-    'tip.issueNovel': 'Claude가 찾은 곳\n누르면 창을 닫고 그 장면으로 가요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 그 장면 글을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issueNovel': 'Claude가 찾은 곳\n누르면 글칸에서 짚은 문장을 찾아 골라 주고 흔들어 보여 줘요. 검사 결과는 오른쪽에 그대로 남아요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 그 장면 글을 고쳐요 (되돌릴 수 있어요).',
     'tip.issueFixNv': 'AI 의견대로 고치기\n그 장면 글만 Claude에게 보내 의견대로 고친 글로 바꿔요. 마음에 안 들면 [되돌리기]. 크레딧이 들어요.',
     'chk.fixLabelNv': '장면 {n} 고칠 의견', 'chk.fixedNv': '장면 {n}의 글을 고쳤어요', 'chk.undoneNv': '장면 {n}의 글을 되돌렸어요',
     'btn.med.go': '같은 작품의 {m} 판으로', 'tip.med.go': '같은 작품의 다른 판으로\n이 작품 안에서 가운데 [웹툰][소설][영상] 판을 바꿔요. 지금 판은 그대로 두고 그 판은 따로 저장돼요.',
@@ -2602,8 +2616,14 @@ const I18N = {
     'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 같은 폴더에 "화 이름_영상.ndc"로 따로 저장돼요.',
     'med.unsaved': '저장하지 못한 고침이 있어요. 저장하지 않고 다른 판으로 갈까요?', 'med.switched': '{m} 판으로 바꿨어요',
     'med.seed.novel': '이 화의 소설 판이 아직 비어 있어요.', 'med.seed.video': '이 화의 영상 판이 아직 비어 있어요.',
-    'btn.med.seed': '웹툰 콘티를 뼈대로 가져오기', 'tip.med.seed': '웹툰 콘티를 뼈대로 가져오기\n이 화의 웹툰 콘티를 이 판의 뼈대로 옮겨 와요(소설이면 장면 글, 영상이면 샷 표). 웹툰 판은 그대로예요. 크레딧이 들지 않아요.',
-    'med.seedH': '뼈대를 가져오지 못했어요', 'med.seedNone': '이 화의 웹툰 콘티 파일이 없어요. 웹툰 판에서 먼저 쓰거나 저장해 주세요.', 'med.seeded': '웹툰 콘티를 뼈대로 가져왔어요',
+    'med.seed.webtoon': '이 화의 웹툰 판이 아직 비어 있어요.',
+    'btn.med.seed.webtoon': '웹툰 콘티를 뼈대로 가져오기', 'tip.med.seed.webtoon': '웹툰 콘티를 뼈대로 가져오기\n이 화의 웹툰 콘티를 이 판의 뼈대로 옮겨 와요(영상이면 컷이 샷이 돼요). 웹툰 판은 그대로예요. 크레딧이 들지 않아요.',
+    'btn.med.seed.novel': '소설 글을 뼈대로 가져오기', 'tip.med.seed.novel': '소설 글을 뼈대로 가져오기\n이 화의 소설 글을 이 판의 뼈대로 옮겨 와요. 문단은 컷(샷)의 장면 글, 따옴표 대사는 대사 칸이 돼요. 소설 판은 그대로예요. 크레딧이 들지 않아요.',
+    'btn.med.seed.video': '영상 샷 표를 뼈대로 가져오기', 'tip.med.seed.video': '영상 샷 표를 뼈대로 가져오기\n이 화의 영상(애니메이션·실사·숏폼) 샷 표를 이 판의 컷 뼈대로 옮겨 와요. 영상 판은 그대로예요. 크레딧이 들지 않아요.',
+    'med.seedH': '뼈대를 가져오지 못했어요', 'med.seedNone.webtoon': '이 화의 웹툰 콘티가 없어요. 웹툰 판에서 먼저 쓰거나 저장해 주세요.', 'med.seedNone.novel': '이 화의 소설 글이 없어요. 소설 판에서 먼저 쓰거나 저장해 주세요.', 'med.seedNone.video': '이 화의 영상 샷 표가 없어요. 영상 판에서 먼저 쓰거나 저장해 주세요.',
+    'med.seeded.webtoon': '웹툰 콘티를 뼈대로 가져왔어요', 'med.seeded.novel': '소설 글을 뼈대로 가져왔어요', 'med.seeded.video': '영상 샷 표를 뼈대로 가져왔어요',
+    'btn.synWt': '웹툰 줄거리 가져오기', 'tip.synWt': '웹툰 줄거리 가져오기\n같은 화의 웹툰 콘티에서 줄거리와 핵심 대사만 뽑아 오른쪽 미리보기 위에 참고로 띄워요. 소설 글칸에는 넣지 않아요. 크레딧이 들지 않아요.',
+    'syn.wt.h': '웹툰 줄거리 (참고)', 'syn.wt.done': '웹툰 줄거리를 미리보기에 띄웠어요', 'tip.syn.wtClose': '닫기\n웹툰 줄거리 참고를 미리보기에서 닫아요.',
     'ai.a.cutImg': 'AI 이 컷 그림', 'ai.a.cutVideo': 'AI 이 컷 영상', 'ai.a.genAll': 'AI 이 화 그림 모두 (대본대로)', 'ai.a.videoAll': 'AI 이 화 영상 모두',
     'ai.g.conti': '콘티 표', 'ai.g.novel': '소설', 'ai.g.dir': '연출 설정', 'ai.g.syn': '시놉시스', 'ai.g.chars': '캐릭터 시트', 'ai.g.text': '파일 내용 보기',
     'ai.g.off': '가운데 [{tab}] 탭을 열면 쓸 수 있어요.', 'ai.g.na': '지금은 쓸 수 없어요(고른 것이 없거나 이미 했거나 다른 일이 도는 중).',
@@ -2859,7 +2879,7 @@ const I18N = {
     'cloudw.cant': '이 판에서는 클라우드를 쓸 수 없어요. 데스크톱판·태블릿판이나 크롬·엣지에서 작품 폴더를 열어 주세요.', 'cloudw.needLogin': '클라우드는 나도 AI 계정으로 써요. 먼저 Google로 로그인해 주세요.', 'cloudw.noLogin': '로그인 전',
     'cloudw.curH': '지금 연 작품', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': '아직 클라우드에 없어요. [지금 동기화]를 누르면 올려요', 'cloudw.noCur': '열린 작품 폴더가 없어요. 아래 목록에서 [이 컴퓨터로 받기]를 누르거나 파일 > 작품 폴더 열기를 하세요.',
     'cloudw.worksH': '내 클라우드 작품', 'cloudw.none': '클라우드에 올린 작품이 아직 없어요.', 'cloudw.here': '지금 연 작품', 'cloudw.meta': '{size} · 마지막으로 바꾼 때 {when}',
-    'btn.cloudGet': '이 컴퓨터로 받기', 'tip.cloudGet': '이 컴퓨터로 받기\n받을 폴더를 고르면 이 작품을 그 폴더에 받고 바로 열어요. 새 빈 폴더를 만들어 고르면 좋아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.',
+    'btn.cloudGet': '이 컴퓨터로 받기', 'tip.cloudGet': '이 컴퓨터로 받기\n받을 폴더를 고르면 이 작품을 그 폴더에 받고 바로 열어요. 새 빈 폴더를 만들어 고르면 좋아요. 그 뒤로는 [지금 동기화]를 누를 때 동기화해요.',
     'btn.cloudHist': '지난 판', 'tip.cloudHist': '지난 판\n이 작품이 언제 어느 기기에서 바뀌었는지 보고, 원하는 판으로 되돌려요.', 'btn.cloudDel': '휴지통으로', 'tip.cloudDel': '휴지통으로\n이 작품을 클라우드 휴지통으로 옮겨요. 내 컴퓨터의 파일은 그대로이고, 휴지통에서 되살릴 수 있어요.',
     'btn.cloudConf': '충돌 파일 보기', 'tip.cloudConf': '충돌 파일 보기\n두 기기에서 같은 파일을 고쳐 둘 다 남긴 파일을 보고 비교해요.',
     'cloudw.histH': '지난 판 · {name}', 'cloudw.rev': '{rev}판', 'cloudw.latest': '지금 판', 'cloudw.changed': '바뀐 파일 {n}개 {list}', 'cloudw.histNone': '기록이 없어요.',
@@ -2868,7 +2888,7 @@ const I18N = {
     'cloudw.trashH': '휴지통', 'cloudw.trashed': '휴지통에 넣은 때 {when} (30일 뒤 지워져요)', 'btn.cloudUndel': '되살리기', 'tip.cloudUndel': '되살리기\n휴지통의 이 작품을 클라우드 작품 목록으로 되돌려요.', 'cloudw.undeleted': '「{name}」을 되살렸어요',
     'cloudw.delAsk': '「{name}」을 클라우드 휴지통으로 옮길까요? 내 컴퓨터의 파일은 그대로예요.', 'cloudw.deleted': '「{name}」을 휴지통으로 옮겼어요', 'cloudw.devH': '내 기기',
     'cloudw.pickAsk': '「{name}」을 받을 폴더를 골라 주세요. 새 빈 폴더를 만들어 고르면 좋아요.', 'cloudw.relinkAsk': '「{folder}」 폴더는 다른 클라우드 작품과 이어져 있어요. 「{name}」으로 바꿔 이을까요?',
-    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 저장할 때마다 저절로 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'btn.aiget': '내 AI 그림 다시 받기…', 'tip.aiget': '내 AI 그림 다시 받기\n나도 AI로 만든 그림·영상을 서버(만든 뒤 180일 보관)에서 다시 받아요. 저장하기 전에 앱이 꺼졌거나 다시 깔려 그림을 잃었을 때 써요. 크레딧은 들지 않아요.', 'aiget.h': '내 AI 그림 다시 받기', 'aiget.desc': '나도 AI로 만든 그림·영상이에요 (만든 뒤 180일 보관). 고른 것을 작품 폴더에 받거나, 그림이 없는 컷에 만든 순서대로 붙여요. 크레딧은 들지 않아요.', 'aiget.needLogin': '나도 AI에 로그인하면 내가 만든 그림 목록이 보여요. 설정 > 나도 AI에서 로그인해 주세요.', 'aiget.loading': '목록을 불러오는 중…', 'aiget.none': '서버에 남아 있는 내 AI 그림이 없어요.', 'aiget.day': '{date} · {n}개', 'aiget.picked': '{n}개 골랐어요', 'btn.aigetAll': '모두 고르기', 'btn.aigetNone': '모두 풀기', 'tip.aigetAll': '모두 고르기\n목록의 그림을 모두 골라요. 이미 다 골랐으면 모두 풀어요.', 'btn.aigetDay': '이 날 모두', 'tip.aigetDay': '이 날 모두 고르기\n이 날짜에 만든 그림을 모두 골라요. 다시 누르면 풀어요.', 'btn.aigetSave': '작품 폴더에 받기', 'tip.aigetSave': '작품 폴더에 받기\n고른 그림을 지금 연 작품의 assets 폴더에 파일로 받아요(이름: AI_날짜_시각). 같은 그림이 이미 있으면 건너뛰고 덮어쓰지 않아요.', 'btn.aigetCuts': '컷에 붙이기', 'tip.aigetCuts': '컷에 붙이기\n고른 그림을 만든 순서대로, 아직 그림이 없는 컷에 앞에서부터 하나씩 붙여요. [전체 만들기]는 컷 순서대로 그리므로 순서가 맞아요. 붙이기 전에 어느 컷에 붙일지 보여 주고 물어요.', 'tip.aigetIt': '그림 고르기\n누르면 고르거나 풀어요. 만든 시각이 아래에 있어요.', 'aiget.needPick': '먼저 그림을 골라 주세요', 'aiget.needFolder': '먼저 작품 폴더를 열어 주세요 (파일 > 작품 폴더 열기)', 'aiget.getting': '받는 중… ({i}/{n})', 'aiget.saved': '{n}개를 assets 폴더에 받았어요{skip}', 'aiget.skip': ' (이미 있던 {n}개는 건너뜀)', 'aiget.cutsAsk': '고른 그림 {n}개를 그림 없는 컷에 만든 순서대로 붙일까요?\n{list}', 'aiget.noCuts': '그림이 없는 컷이 없어요', 'aiget.cutsDone': '컷 {n}개에 그림을 붙였어요', 'aiget.note': '다시 받은 AI 그림', 'aiget.failH': '내 AI 그림을 받지 못했어요', 'cloud.err.mass_delete': '이 폴더에서 파일이 한꺼번에 많이 사라져서, 클라우드에서도 지우기 전에 멈췄어요. 클라우드의 파일은 그대로예요. 폴더를 옮겼거나 실수로 지운 것이면 [지난 판]·[이 컴퓨터로 받기]로 되찾을 수 있어요.', 'btn.cloudOpenHere': '열기', 'tip.cloudOpenHere': '이 기기에서 열기\n이 작품은 이미 이 기기의 폴더에 받아 두었어요. 그 폴더를 열어요. 같은 작품을 한 번 더 받지 않아요.', 'cloudw.onDevice': '📂 이 기기의 「{folder}」 폴더에 있어요', 'cloudw.hereGone': '이 기기의 「{folder}」 폴더를 찾지 못했어요. 지워졌거나 옮겨졌을 수 있어요. 다시 받을 수 있어요.', 'cloudw.pickHere': '「{folder}」 폴더를 골라 주세요', 'cloud.staleAuto': '「{names}」이(가) 다른 기기에서 바뀌어서 자동 저장을 멈췄어요. 저장(Ctrl+S)을 누르면 어느 쪽을 남길지 골라요', 'cloud.upToDate': '이미 클라우드와 동기화되어 있어요', 'cloud.upToDateAt': '이미 클라우드와 동기화되어 있어요 · 마지막으로 올린 때 {when}', 'cloudw.step.save': '저장하는 중…', 'cloudw.step.up': '올리는 중… {path}', 'cloudw.step.down': '받는 중… {path}', 'cloudw.fst.up': '↑ 올리는 중', 'cloudw.fst.down': '↓ 받는 중', 'cloudw.fst.save': '저장하는 중', 'cloudw.fst.ok': '✓ 동기화됨', 'cloudw.fst.cloud': '☁ 클라우드', 'cloudw.fst.local': '● 아직 안 올라감', 'cloudw.fst.lazy': '☁ 열 때 받기', 'cloudw.fst.pending': '↓ 받을 차례', 'cloudw.fst.conflict': '⚠ 충돌', 'cloudw.dirty': '● 저장 안 한 고침이 있어요. 몇 초 뒤 저절로 저장하고 올려요', 'cloudw.assets': '📁 assets (그림·영상 {n}개)', 'cloudw.legend': '✓ 동기화됨 · ↑ 올리는 중 · ↓ 받을 차례 · ● 아직 안 올라감 · ☁ 클라우드에만 · ⚠ 충돌', 'cloudw.filesFail': '파일 목록을 불러오지 못했어요', 'cloudw.loading': '파일 목록을 불러오는 중…', 'cloudw.filesNone': '아직 파일이 없어요', 'tip.cloudFolder': '작품 폴더 펼치기·접기\n누르면 이 작품의 클라우드 파일 목록을 펼치거나 접어요. 파일마다 동기화됐는지, 언제 어느 기기에서 바뀌었는지 보여요.', 'tip.cloudAssets': '그림 폴더 펼치기·접기\n이 작품의 그림·영상 파일을 펼치거나 접어요. 이 기기에 있는 그림은 작은 미리보기로 보여요.', 'btn.cloudUp': '↑ 올리기', 'tip.cloudUp': '올리기 (이 폴더 → 클라우드)\n이 폴더의 모습 그대로 클라우드에 올려요. 클라우드에만 있던 파일은 클라우드에서 빠져요. 바뀌기 전 판은 [지난 판]에 남아서 되돌릴 수 있어요. 받기는 하지 않아요.',
+    'cloudw.getting': '「{name}」을 받는 중…', 'cloudw.got': '「{name}」을 받았어요 (파일 {n}개)', 'btn.cloudGetDev': '이 기기로 받기', 'tip.cloudGetDev': '이 기기로 받기\n이 작품을 이 기기(문서/NadoBoard)에 받고 바로 열어요. 글을 먼저 받고 그림은 컷을 열 때 받아요. 그 뒤로는 [지금 동기화]를 누를 때 동기화해요.', 'cloudw.noCurDev': '열린 작품이 없어요. 아래 목록에서 [이 기기로 받기]를 누르거나 작품을 골라 여세요.', 'cloudw.devShow': '기기 목록 보기', 'cloudw.existsAsk': '「{name}」 폴더가 이미 있어요. 다른 작품일 수 있어요. 이 폴더에 받을까요? (같은 파일은 둘 다 남겨요)', 'cloudw.busy': '지금 동기화 중이에요. 끝난 뒤 다시 해 주세요', 'btn.aiget': '내 AI 그림 다시 받기…', 'tip.aiget': '내 AI 그림 다시 받기\n나도 AI로 만든 그림·영상을 서버(만든 뒤 180일 보관)에서 다시 받아요. 저장하기 전에 앱이 꺼졌거나 다시 깔려 그림을 잃었을 때 써요. 크레딧은 들지 않아요.', 'aiget.h': '내 AI 그림 다시 받기', 'aiget.desc': '나도 AI로 만든 그림·영상이에요 (만든 뒤 180일 보관). 고른 것을 작품 폴더에 받거나, 그림이 없는 컷에 만든 순서대로 붙여요. 크레딧은 들지 않아요.', 'aiget.needLogin': '나도 AI에 로그인하면 내가 만든 그림 목록이 보여요. 설정 > 나도 AI에서 로그인해 주세요.', 'aiget.loading': '목록을 불러오는 중…', 'aiget.none': '서버에 남아 있는 내 AI 그림이 없어요.', 'aiget.day': '{date} · {n}개', 'aiget.picked': '{n}개 골랐어요', 'btn.aigetAll': '모두 고르기', 'btn.aigetNone': '모두 풀기', 'tip.aigetAll': '모두 고르기\n목록의 그림을 모두 골라요. 이미 다 골랐으면 모두 풀어요.', 'btn.aigetDay': '이 날 모두', 'tip.aigetDay': '이 날 모두 고르기\n이 날짜에 만든 그림을 모두 골라요. 다시 누르면 풀어요.', 'btn.aigetSave': '작품 폴더에 받기', 'tip.aigetSave': '작품 폴더에 받기\n고른 그림을 지금 연 작품의 assets 폴더에 파일로 받아요(이름: AI_날짜_시각). 같은 그림이 이미 있으면 건너뛰고 덮어쓰지 않아요.', 'btn.aigetCuts': '컷에 붙이기', 'tip.aigetCuts': '컷에 붙이기\n고른 그림을 만든 순서대로, 아직 그림이 없는 컷에 앞에서부터 하나씩 붙여요. [전체 만들기]는 컷 순서대로 그리므로 순서가 맞아요. 붙이기 전에 어느 컷에 붙일지 보여 주고 물어요.', 'tip.aigetIt': '그림 고르기\n누르면 고르거나 풀어요. 만든 시각이 아래에 있어요.', 'aiget.needPick': '먼저 그림을 골라 주세요', 'aiget.needFolder': '먼저 작품 폴더를 열어 주세요 (파일 > 작품 폴더 열기)', 'aiget.getting': '받는 중… ({i}/{n})', 'aiget.saved': '{n}개를 assets 폴더에 받았어요{skip}', 'aiget.skip': ' (이미 있던 {n}개는 건너뜀)', 'aiget.cutsAsk': '고른 그림 {n}개를 그림 없는 컷에 만든 순서대로 붙일까요?\n{list}', 'aiget.noCuts': '그림이 없는 컷이 없어요', 'aiget.cutsDone': '컷 {n}개에 그림을 붙였어요', 'aiget.note': '다시 받은 AI 그림', 'aiget.failH': '내 AI 그림을 받지 못했어요', 'cloud.err.mass_delete': '이 폴더에서 파일이 한꺼번에 많이 사라져서, 클라우드에서도 지우기 전에 멈췄어요. 클라우드의 파일은 그대로예요. 폴더를 옮겼거나 실수로 지운 것이면 [지난 판]·[이 컴퓨터로 받기]로 되찾을 수 있어요.', 'btn.cloudOpenHere': '열기', 'tip.cloudOpenHere': '이 기기에서 열기\n이 작품은 이미 이 기기의 폴더에 받아 두었어요. 그 폴더를 열어요. 같은 작품을 한 번 더 받지 않아요.', 'cloudw.onDevice': '📂 이 기기의 「{folder}」 폴더에 있어요', 'cloudw.hereGone': '이 기기의 「{folder}」 폴더를 찾지 못했어요. 지워졌거나 옮겨졌을 수 있어요. 다시 받을 수 있어요.', 'cloudw.pickHere': '「{folder}」 폴더를 골라 주세요', 'cloud.staleAuto': '「{names}」이(가) 다른 기기에서 바뀌어서 자동 저장을 멈췄어요. 저장(Ctrl+S)을 누르면 어느 쪽을 남길지 골라요', 'cloud.upToDate': '이미 클라우드와 동기화되어 있어요', 'cloud.upToDateAt': '이미 클라우드와 동기화되어 있어요 · 마지막으로 올린 때 {when}', 'cloudw.step.save': '저장하는 중…', 'cloudw.step.up': '올리는 중… {path}', 'cloudw.step.down': '받는 중… {path}', 'cloudw.fst.up': '↑ 올리는 중', 'cloudw.fst.down': '↓ 받는 중', 'cloudw.fst.save': '저장하는 중', 'cloudw.fst.ok': '✓ 동기화됨', 'cloudw.fst.cloud': '☁ 클라우드', 'cloudw.fst.local': '● 아직 안 올라감', 'cloudw.fst.lazy': '☁ 열 때 받기', 'cloudw.fst.pending': '↓ 받을 차례', 'cloudw.fst.conflict': '⚠ 충돌', 'cloudw.dirty': '● 저장 안 한 고침이 있어요. [지금 동기화]를 누르면 저장하고 올려요', 'cloudw.assets': '📁 assets (그림·영상 {n}개)', 'cloudw.legend': '✓ 동기화됨 · ↑ 올리는 중 · ↓ 받을 차례 · ● 아직 안 올라감 · ☁ 클라우드에만 · ⚠ 충돌', 'cloudw.filesFail': '파일 목록을 불러오지 못했어요', 'cloudw.loading': '파일 목록을 불러오는 중…', 'cloudw.filesNone': '아직 파일이 없어요', 'tip.cloudFolder': '작품 폴더 펼치기·접기\n누르면 이 작품의 클라우드 파일 목록을 펼치거나 접어요. 파일마다 동기화됐는지, 언제 어느 기기에서 바뀌었는지 보여요.', 'tip.cloudAssets': '그림 폴더 펼치기·접기\n이 작품의 그림·영상 파일을 펼치거나 접어요. 이 기기에 있는 그림은 작은 미리보기로 보여요.', 'btn.cloudUp': '↑ 올리기', 'tip.cloudUp': '올리기 (이 폴더 → 클라우드)\n이 폴더의 모습 그대로 클라우드에 올려요. 클라우드에만 있던 파일은 클라우드에서 빠져요. 바뀌기 전 판은 [지난 판]에 남아서 되돌릴 수 있어요. 받기는 하지 않아요.',
     'btn.cloudDown': '↓ 내려받기', 'tip.cloudDown': '내려받기 (클라우드 → 이 폴더)\n클라우드의 모습 그대로 이 폴더에 받아요. 다른 파일은 클라우드 것으로 바뀌고, 바뀌기 전 파일은 .nado-backup 폴더에 남아요. 이 폴더에만 있는 파일은 그대로 둬요. 올리기는 하지 않아요.',
     'cloudw.upAsk': '「{name}」을 이 폴더 모습 그대로 클라우드에 올릴까요?\n클라우드에만 있던 파일은 클라우드에서 빠져요. 바뀌기 전 판은 [지난 판]에서 되돌릴 수 있어요.',
     'cloudw.downAsk': '클라우드의 「{name}」을 이 폴더에 내려받을까요?\n이 폴더의 다른 파일은 클라우드 것으로 바뀌어요. 바뀌기 전 파일은 .nado-backup 폴더에 남아요.',
@@ -2996,11 +3016,11 @@ const I18N = {
     'chk.noClaude': 'Claude 안에서 열면 외모·말투·줄거리까지 Claude가 검사해요. 아니면 "검사 요청 복사"로 Claude 채팅에 붙여넣으세요.',
     'chk.unknown': '"{name}"이(가) 작품 설정의 등장인물에 없어요. 외모를 적어 두면 그림이 컷마다 같아져요.',
     'chk.noLook': '{name}의 외모가 비어 있어요. 그림 AI가 컷마다 다르게 그릴 수 있어요.',
-    'btn.checkCopy': '검사 요청 복사',
+    'btn.checkCopy': '검사 요청 복사', 'btn.checkFixAll': 'AI 의견대로 모두 고치기', 'tip.checkFixAll': 'AI 의견대로 모두 고치기\n아래 지적 가운데 고칠 제안이 있고 아직 안 고친 것을 AI가 차례로 모두 고쳐요. 버튼에 몇 번째인지와 진행 막대가 보여요. 하나씩 되돌릴 수 있어요. 지적마다 크레딧이 들어요.', 'chk.tab': '검사', 'tip.prevT.check': '일관성 검사\n마지막 검사 결과예요. 지적을 누르면 글에서 그곳을 찾아 보여 주고, 이 탭을 누르면 언제든 결과로 돌아와요.', 'chk.lost': '(글에서 이 문장을 찾지 못했어요. AI가 잘못 짚었을 수 있어요)', 'chk.fixAllDone': '{all}개 가운데 {n}개를 AI 의견대로 고쳤어요',
     'tip.checkCopy': '검사 요청 복사\n등장인물 설정, 앞 화 대사, 이 화에서 인물이 나오는 컷만 담은 검사 요청을 복사해요. Claude 채팅에 붙여넣으세요.',
     'toast.checkCopied': '검사 요청을 복사했어요. Claude 채팅에 붙여넣으세요',
-    'tip.issue': '이 컷으로 가기\n누르면 창이 닫히고 표의 이 컷으로 가요.',
-    'tip.issueClaude': 'Claude가 찾은 곳\n누르면 창을 닫고 그 컷으로 가요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
+    'tip.issue': '이 컷으로 가기\n누르면 표의 이 컷으로 가서 흔들어 보여 줘요. 검사 결과는 오른쪽에 그대로 남아요.',
+    'tip.issueClaude': 'Claude가 찾은 곳\n누르면 표의 그 컷으로 가서 흔들어 보여 줘요. 검사 결과는 오른쪽에 그대로 남아요. 고칠 의견은 바로 아래 칸에서 고쳐 써요.\n오른쪽 [AI 의견대로 고치기]: Claude가 이 의견대로 컷을 고쳐요 (되돌릴 수 있어요).',
     'tip.issueFixTa': '고칠 의견\n여기서 바로 고쳐 써요. 줄을 바꾸거나 Tab으로 들여쓸 수 있어요(다음 칸으로는 Esc 다음 Tab). [AI 의견대로 고치기]가 이 글대로 고쳐요.', 'chk.fixLabel': '#{id} 고칠 의견', 'chk.fixPh': '어떻게 고칠지 써요',
     'btn.issueFix': 'AI 의견대로 고치기', 'tip.issueFix': 'AI 의견대로 고치기\nClaude가 이 의견대로 그 컷의 장면·연출·대사·프롬프트 중 필요한 칸만 고쳐요. 고친 뒤 [되돌리기]로 원래대로 돌릴 수 있어요.',
     'btn.issueUndo': '되돌리기', 'tip.issueUndo': '되돌리기\n의견대로 고치기 전의 글로 돌려요.',
@@ -3135,15 +3155,15 @@ const I18N = {
     'ep.open': 'Open this episode', 'tip.ep.open': 'Open this episode\nOpens this episode file. Asks first if there are unsaved changes.',
     'ep.up': 'Move earlier', 'tip.ep.up': 'Move earlier (Alt+↑)\nMoves this episode one place earlier and saves the outline. The old outline is backed up.',
     'ep.down': 'Move later', 'tip.ep.down': 'Move later (Alt+↓)\nMoves this episode one place later and saves the outline. The old outline is backed up.',
-    'cloud.h': 'Nado Cloud', 'cloud.desc': 'Upload the work folder to the cloud and continue on other devices (PC, tablet). Uses your Nado AI login. Syncs a few seconds after you save.',
-    'cloud.on': 'Use the cloud on this device', 'tip.cloudOn': 'Use the cloud\nWhen on, the work folder is synced when you open and save it. When off, this device does not sync (uploaded files stay).',
+    'cloud.h': 'Nado Cloud', 'cloud.desc': 'Upload the work folder to the cloud and continue on other devices (PC, tablet). Uses your Nado AI login. Syncs only when you press [Sync now].',
+    'cloud.on': 'Use the cloud on this device', 'tip.cloudOn': 'Use the cloud\nWhen on, the work folder syncs when you press [Sync now] (never by itself). When off, this device does not sync (uploaded files stay).',
     'cloud.device.ph': 'This device name (e.g. Studio PC)', 'tip.cloudDevice': 'Device name\nThe name shown in your device list and security log. Sent the next time you sign in to Nado AI.',
     'btn.cloudSync': '☁ Sync now', 'tip.cloudSync': 'Sync now\nSyncs the open work folder with the cloud right away. The first time, it uploads it as a new cloud work.',
     'btn.cloudDevs': 'My devices', 'tip.cloudDevs': 'My devices\nShows the devices signed in with this account. Disconnect a lost device with [Disconnect device].',
     'btn.cloudAudit': 'Security log', 'tip.cloudAudit': 'Security log\nShows sign-ins, device disconnects, and work deletes and restores.',
     'btn.cloudLogoutAll': 'Sign out everywhere', 'tip.cloudLogoutAll': 'Sign out everywhere\nSigns out every device on this account (including this one). Sign in again with an email code to continue.',
     'btn.cloudRevoke': 'Disconnect device', 'tip.cloudRevoke': 'Disconnect device\nEnds this device\'s sign-in. That device can no longer use the cloud or Nado AI.',
-    'btn.cloudCmp': 'Compare both', 'tip.cloudCmp': 'Compare both\nShows this device\'s file and the conflicting file edited on another device side by side. Keep the right content and delete the other.',
+    'btn.cloudCmp': 'Compare both', 'btn.cloudUse': 'Use the kept copy', 'tip.cloudUse': 'Use the kept copy\nReplace the original file with the renamed conflict file (the kept copy) and delete the conflict file. Press this if what you just wrote disappeared. The previous content stays in this device\'s backup.', 'btn.cloudKeep': 'Use the current file', 'tip.cloudKeep': 'Use the current file\nKeep the original file as it is and delete only the conflict file.', 'cloud.usedSaved': 'Replaced "{path}" with the kept copy', 'cloud.usedKept': 'Kept "{path}" as it is and deleted the conflict file', 'cloud.useFailH': 'Could not resolve the conflict file', 'cloud.useFail': 'Could not read or write the file: {msg}', 'tip.cloudCmp': 'Compare both\nShows this device\'s file and the conflicting file edited on another device side by side. Keep the right content and delete the other.',
     'tip.cloudSt': 'Opens the cloud window: your cloud works, get on this computer, sync now, past versions, trash and devices.',
     'cloud.st.ok': '☁✓ Synced', 'cloud.st.up': '☁↑ Uploading', 'cloud.st.conflict': '☁⚠ There are conflicts', 'cloud.st.offline': '☁✕ Offline (syncs again when connected)', 'cloud.st.error': '☁✕ Could not sync', 'cloud.st.idle': '☁ Not synced yet',
     'cloud.dev.desktop': 'NadoBoard desktop', 'cloud.dev.tablet': 'NadoBoard tablet', 'cloud.dev.web': 'NadoBoard web',
@@ -3271,7 +3291,7 @@ const I18N = {
     'memo.put': 'Put the memo into the {field} cell of #{id}', 'memo.failH': 'Could not move the memo', 'memo.failWhy': 'Something went wrong while moving the memo file to the memo/applied folder: {msg}\nCheck that the work folder can be written to and try again.',
     'memo.newToast': '{n} memos from your phone', 'btn.memoSee': 'See', 'tip.memoSee': 'See\nOpens the [📝 Memos] tab in the right pane.', 'tip.memoNoteX': 'Close\nCloses this notice. The memos stay in the [📝 Memos] tab.',
     'nv.b.write': 'AI write whole episode', 'tip.tree.nvNew': 'Click to start writing this episode. Open directing settings from the right-click menu.',
-    'tip.issueNovel': 'Found by Claude\nClick to close the window and go to that scene. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude rewrites that scene as suggested (can be undone).',
+    'tip.issueNovel': 'Found by Claude\nClick to find and select the quoted sentence in the text box and shake it. The check results stay on the right. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude rewrites that scene as suggested (can be undone).',
     'tip.issueFixNv': 'AI apply fix\nSends only that scene to Claude and replaces it with the fixed text. Use [Undo] if you do not like it. Uses credits.',
     'chk.fixLabelNv': 'Suggested fix for scene {n}', 'chk.fixedNv': 'Fixed the text of scene {n}', 'chk.undoneNv': 'Undid the change to scene {n}',
     'btn.med.go': 'Go to the {m} version of this work', 'tip.med.go': 'Go to another version of this work\nSwitches the middle [Webtoon][Novel][Video] version inside this work. The current version stays, and that version is saved separately.',
@@ -3281,8 +3301,14 @@ const I18N = {
     'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the same folder as "episode name_video.ndc".',
     'med.unsaved': 'There are changes that could not be saved. Switch to the other version without saving?', 'med.switched': 'Switched to the {m} version',
     'med.seed.novel': 'The novel version of this episode is still empty.', 'med.seed.video': 'The video version of this episode is still empty.',
-    'btn.med.seed': 'Use the webtoon conti as a base', 'tip.med.seed': 'Use the webtoon conti as a base\nBrings this episode\'s webtoon conti in as the base of this version (scene text for a novel, a shot table for video). The webtoon version stays. Uses no credits.',
-    'med.seedH': 'Could not bring in the base', 'med.seedNone': 'There is no webtoon conti file for this episode. Write or save it in the webtoon version first.', 'med.seeded': 'Brought in the webtoon conti as a base',
+    'med.seed.webtoon': 'The webtoon version of this episode is still empty.',
+    'btn.med.seed.webtoon': 'Use the webtoon conti as a base', 'tip.med.seed.webtoon': 'Use the webtoon conti as a base\nBrings this episode\'s webtoon conti in as the base of this version (for video, cuts become shots). The webtoon version stays. Uses no credits.',
+    'btn.med.seed.novel': 'Use the novel text as a base', 'tip.med.seed.novel': 'Use the novel text as a base\nBrings this episode\'s novel text in as the base of this version. Paragraphs become the scene text of cuts (shots) and quoted lines become dialogue. The novel version stays. Uses no credits.',
+    'btn.med.seed.video': 'Use the video shot table as a base', 'tip.med.seed.video': 'Use the video shot table as a base\nBrings this episode\'s video (animation, live action, short) shot table in as the cut base of this version. The video version stays. Uses no credits.',
+    'med.seedH': 'Could not bring in the base', 'med.seedNone.webtoon': 'This episode has no webtoon conti. Write or save it in the webtoon version first.', 'med.seedNone.novel': 'This episode has no novel text. Write or save it in the novel version first.', 'med.seedNone.video': 'This episode has no video shot table. Write or save it in the video version first.',
+    'med.seeded.webtoon': 'Brought in the webtoon conti as a base', 'med.seeded.novel': 'Brought in the novel text as a base', 'med.seeded.video': 'Brought in the video shot table as a base',
+    'btn.synWt': 'Bring in the webtoon plot', 'tip.synWt': 'Bring in the webtoon plot\nTakes only the plot and key lines from this episode\'s webtoon conti and shows them above the preview on the right for reference. Nothing goes into the novel text box. Uses no credits.',
+    'syn.wt.h': 'Webtoon plot (reference)', 'syn.wt.done': 'Showing the webtoon plot in the preview', 'tip.syn.wtClose': 'Close\nCloses the webtoon plot reference in the preview.',
     'ai.a.cutImg': 'AI image for this cut', 'ai.a.cutVideo': 'AI video for this cut', 'ai.a.genAll': 'AI all images of this episode (from script)', 'ai.a.videoAll': 'AI all videos of this episode',
     'ai.g.conti': 'Conti table', 'ai.g.novel': 'Novel', 'ai.g.dir': 'Directing', 'ai.g.syn': 'Synopsis', 'ai.g.chars': 'Character sheets', 'ai.g.text': 'File text',
     'ai.g.off': 'Open the middle [{tab}] tab to use this.', 'ai.g.na': 'Not available now (nothing chosen, already done, or other work is running).',
@@ -3538,7 +3564,7 @@ const I18N = {
     'cloudw.cant': 'The cloud is not available in this version. Open a work folder in the desktop or tablet app, or in Chrome or Edge.', 'cloudw.needLogin': 'The cloud uses your Nado AI account. Log in with Google first.', 'cloudw.noLogin': 'not logged in',
     'cloudw.curH': 'Open work', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': 'Not in the cloud yet. Press [Sync now] to upload it', 'cloudw.noCur': 'No work folder is open. Press [Get on this computer] below, or use File > Open work folder.',
     'cloudw.worksH': 'My cloud works', 'cloudw.none': 'No works in the cloud yet.', 'cloudw.here': 'open now', 'cloudw.meta': '{size} · last changed {when}',
-    'btn.cloudGet': 'Get on this computer', 'tip.cloudGet': 'Get on this computer\nPick a folder and this work is downloaded into it and opened. A new empty folder works best. After that it syncs whenever you save.',
+    'btn.cloudGet': 'Get on this computer', 'tip.cloudGet': 'Get on this computer\nPick a folder and this work is downloaded into it and opened. A new empty folder works best. After that it syncs when you press [Sync now].',
     'btn.cloudHist': 'Past versions', 'tip.cloudHist': 'Past versions\nSee when and on which device this work changed, and go back to a version.', 'btn.cloudDel': 'Move to trash', 'tip.cloudDel': 'Move to trash\nMoves this work to the cloud trash. Files on your computer stay, and you can restore it from the trash.',
     'btn.cloudConf': 'See conflicts', 'tip.cloudConf': 'See conflicts\nSee and compare files that were changed on two devices, where both versions were kept.',
     'cloudw.histH': 'Past versions · {name}', 'cloudw.rev': 'version {rev}', 'cloudw.latest': 'current', 'cloudw.changed': '{n} file(s) changed {list}', 'cloudw.histNone': 'No history.',
@@ -3547,7 +3573,7 @@ const I18N = {
     'cloudw.trashH': 'Trash', 'cloudw.trashed': 'Moved to trash {when} (deleted after 30 days)', 'btn.cloudUndel': 'Restore', 'tip.cloudUndel': 'Restore\nBrings this work back from the trash to your cloud works.', 'cloudw.undeleted': 'Restored "{name}"',
     'cloudw.delAsk': 'Move "{name}" to the cloud trash? Files on your computer stay as they are.', 'cloudw.deleted': 'Moved "{name}" to the trash', 'cloudw.devH': 'My devices',
     'cloudw.pickAsk': 'Pick the folder to get "{name}" into. A new empty folder works best.', 'cloudw.relinkAsk': 'The folder "{folder}" is linked to another cloud work. Link it to "{name}" instead?',
-    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'btn.cloudGetDev': 'Get on this device', 'tip.cloudGetDev': 'Get on this device\nDownloads this work to this device (Documents/NadoBoard) and opens it. Text first; images are fetched when you open a cut. After that it syncs whenever you save.', 'cloudw.noCurDev': 'No work is open. Press [Get on this device] below, or pick a work to open.', 'cloudw.devShow': 'Show devices', 'cloudw.existsAsk': 'A folder named "{name}" already exists and may be a different work. Get it into this folder? (Files with the same name are both kept)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'btn.aiget': 'Get my AI images again…', 'tip.aiget': 'Get my AI images again\nDownloads images and videos you made with Nado AI again from the server (kept 180 days after making). Use it when the app closed or was reinstalled before you saved. No credits are used.', 'aiget.h': 'Get my AI images again', 'aiget.desc': 'Images and videos you made with Nado AI (kept 180 days). Save the ones you pick to the work folder, or attach them to cuts without images in the order they were made. No credits are used.', 'aiget.needLogin': 'Sign in to Nado AI to see the images you made. Sign in at Settings > Nado AI.', 'aiget.loading': 'Loading the list…', 'aiget.none': 'No AI images of yours are left on the server.', 'aiget.day': '{date} · {n}', 'aiget.picked': '{n} picked', 'btn.aigetAll': 'Pick all', 'btn.aigetNone': 'Unpick all', 'tip.aigetAll': 'Pick all\nPicks every image in the list. If all are picked, unpicks them.', 'btn.aigetDay': 'Whole day', 'tip.aigetDay': 'Pick the whole day\nPicks every image made on this date. Press again to unpick.', 'btn.aigetSave': 'Save to work folder', 'tip.aigetSave': 'Save to work folder\nSaves the picked images as files in the open work\'s assets folder (named AI_date_time). Images already there are skipped, never overwritten.', 'btn.aigetCuts': 'Attach to cuts', 'tip.aigetCuts': 'Attach to cuts\nAttaches the picked images, in the order they were made, one by one to cuts that have no image yet, from the first. [Make all] draws cuts in order, so the order matches. Shows which cut gets which image and asks first.', 'tip.aigetIt': 'Pick an image\nPress to pick or unpick. The time it was made is below.', 'aiget.needPick': 'Pick images first', 'aiget.needFolder': 'Open a work folder first (File > Open work folder)', 'aiget.getting': 'Downloading… ({i}/{n})', 'aiget.saved': 'Saved {n} to the assets folder{skip}', 'aiget.skip': ' ({n} already there were skipped)', 'aiget.cutsAsk': 'Attach the {n} picked images to cuts without images, in the order they were made?\n{list}', 'aiget.noCuts': 'There are no cuts without images', 'aiget.cutsDone': 'Attached images to {n} cuts', 'aiget.note': 'AI image got again', 'aiget.failH': 'Could not get your AI images', 'cloud.err.mass_delete': 'Many files disappeared from this folder at once, so syncing stopped before deleting them from the cloud. The cloud files are unchanged. If you moved the folder or deleted them by mistake, get them back with [Past versions] or [Get on this computer].', 'btn.cloudOpenHere': 'Open', 'tip.cloudOpenHere': 'Open on this device\nThis work is already in a folder on this device. Opens that folder. It is not downloaded again.', 'cloudw.onDevice': '📂 In the "{folder}" folder on this device', 'cloudw.hereGone': 'Could not find the "{folder}" folder on this device. It may have been deleted or moved. You can get it again.', 'cloudw.pickHere': 'Please choose the "{folder}" folder', 'cloud.staleAuto': '"{names}" changed on another device, so auto-save stopped. Press Save (Ctrl+S) to choose which to keep', 'cloud.upToDate': 'Already in sync with the cloud', 'cloud.upToDateAt': 'Already in sync with the cloud · last uploaded {when}', 'cloudw.step.save': 'Saving…', 'cloudw.step.up': 'Uploading… {path}', 'cloudw.step.down': 'Downloading… {path}', 'cloudw.fst.up': '↑ Uploading', 'cloudw.fst.down': '↓ Downloading', 'cloudw.fst.save': 'Saving', 'cloudw.fst.ok': '✓ In sync', 'cloudw.fst.cloud': '☁ Cloud', 'cloudw.fst.local': '● Not uploaded yet', 'cloudw.fst.lazy': '☁ Gets when opened', 'cloudw.fst.pending': '↓ To download', 'cloudw.fst.conflict': '⚠ Conflict', 'cloudw.dirty': '● You have unsaved edits. They are saved and uploaded automatically in a few seconds', 'cloudw.assets': '📁 assets (images and videos {n})', 'cloudw.legend': '✓ In sync · ↑ Uploading · ↓ To download · ● Not uploaded yet · ☁ Cloud only · ⚠ Conflict', 'cloudw.filesFail': 'Could not load the file list', 'cloudw.loading': 'Loading the file list…', 'cloudw.filesNone': 'No files yet', 'tip.cloudFolder': 'Expand or collapse the work folder\nShows or hides this work\'s cloud files. Each file shows whether it is in sync, and when and on which device it changed.', 'tip.cloudAssets': 'Expand or collapse the image folder\nShows or hides this work\'s image and video files. Images on this device appear as small previews.', 'btn.cloudUp': '↑ Upload', 'tip.cloudUp': 'Upload (this folder → cloud)\nUploads this folder exactly as it is. Files only in the cloud are removed from the cloud. The previous version stays in [Past versions] so you can go back. Nothing is downloaded.',
+    'cloudw.getting': 'Getting "{name}"…', 'cloudw.got': 'Got "{name}" ({n} files)', 'btn.cloudGetDev': 'Get on this device', 'tip.cloudGetDev': 'Get on this device\nDownloads this work to this device (Documents/NadoBoard) and opens it. Text first; images are fetched when you open a cut. After that it syncs when you press [Sync now].', 'cloudw.noCurDev': 'No work is open. Press [Get on this device] below, or pick a work to open.', 'cloudw.devShow': 'Show devices', 'cloudw.existsAsk': 'A folder named "{name}" already exists and may be a different work. Get it into this folder? (Files with the same name are both kept)', 'cloudw.busy': 'Syncing right now. Please try again when it finishes', 'btn.aiget': 'Get my AI images again…', 'tip.aiget': 'Get my AI images again\nDownloads images and videos you made with Nado AI again from the server (kept 180 days after making). Use it when the app closed or was reinstalled before you saved. No credits are used.', 'aiget.h': 'Get my AI images again', 'aiget.desc': 'Images and videos you made with Nado AI (kept 180 days). Save the ones you pick to the work folder, or attach them to cuts without images in the order they were made. No credits are used.', 'aiget.needLogin': 'Sign in to Nado AI to see the images you made. Sign in at Settings > Nado AI.', 'aiget.loading': 'Loading the list…', 'aiget.none': 'No AI images of yours are left on the server.', 'aiget.day': '{date} · {n}', 'aiget.picked': '{n} picked', 'btn.aigetAll': 'Pick all', 'btn.aigetNone': 'Unpick all', 'tip.aigetAll': 'Pick all\nPicks every image in the list. If all are picked, unpicks them.', 'btn.aigetDay': 'Whole day', 'tip.aigetDay': 'Pick the whole day\nPicks every image made on this date. Press again to unpick.', 'btn.aigetSave': 'Save to work folder', 'tip.aigetSave': 'Save to work folder\nSaves the picked images as files in the open work\'s assets folder (named AI_date_time). Images already there are skipped, never overwritten.', 'btn.aigetCuts': 'Attach to cuts', 'tip.aigetCuts': 'Attach to cuts\nAttaches the picked images, in the order they were made, one by one to cuts that have no image yet, from the first. [Make all] draws cuts in order, so the order matches. Shows which cut gets which image and asks first.', 'tip.aigetIt': 'Pick an image\nPress to pick or unpick. The time it was made is below.', 'aiget.needPick': 'Pick images first', 'aiget.needFolder': 'Open a work folder first (File > Open work folder)', 'aiget.getting': 'Downloading… ({i}/{n})', 'aiget.saved': 'Saved {n} to the assets folder{skip}', 'aiget.skip': ' ({n} already there were skipped)', 'aiget.cutsAsk': 'Attach the {n} picked images to cuts without images, in the order they were made?\n{list}', 'aiget.noCuts': 'There are no cuts without images', 'aiget.cutsDone': 'Attached images to {n} cuts', 'aiget.note': 'AI image got again', 'aiget.failH': 'Could not get your AI images', 'cloud.err.mass_delete': 'Many files disappeared from this folder at once, so syncing stopped before deleting them from the cloud. The cloud files are unchanged. If you moved the folder or deleted them by mistake, get them back with [Past versions] or [Get on this computer].', 'btn.cloudOpenHere': 'Open', 'tip.cloudOpenHere': 'Open on this device\nThis work is already in a folder on this device. Opens that folder. It is not downloaded again.', 'cloudw.onDevice': '📂 In the "{folder}" folder on this device', 'cloudw.hereGone': 'Could not find the "{folder}" folder on this device. It may have been deleted or moved. You can get it again.', 'cloudw.pickHere': 'Please choose the "{folder}" folder', 'cloud.staleAuto': '"{names}" changed on another device, so auto-save stopped. Press Save (Ctrl+S) to choose which to keep', 'cloud.upToDate': 'Already in sync with the cloud', 'cloud.upToDateAt': 'Already in sync with the cloud · last uploaded {when}', 'cloudw.step.save': 'Saving…', 'cloudw.step.up': 'Uploading… {path}', 'cloudw.step.down': 'Downloading… {path}', 'cloudw.fst.up': '↑ Uploading', 'cloudw.fst.down': '↓ Downloading', 'cloudw.fst.save': 'Saving', 'cloudw.fst.ok': '✓ In sync', 'cloudw.fst.cloud': '☁ Cloud', 'cloudw.fst.local': '● Not uploaded yet', 'cloudw.fst.lazy': '☁ Gets when opened', 'cloudw.fst.pending': '↓ To download', 'cloudw.fst.conflict': '⚠ Conflict', 'cloudw.dirty': '● You have unsaved edits. Press [Sync now] to save and upload them', 'cloudw.assets': '📁 assets (images and videos {n})', 'cloudw.legend': '✓ In sync · ↑ Uploading · ↓ To download · ● Not uploaded yet · ☁ Cloud only · ⚠ Conflict', 'cloudw.filesFail': 'Could not load the file list', 'cloudw.loading': 'Loading the file list…', 'cloudw.filesNone': 'No files yet', 'tip.cloudFolder': 'Expand or collapse the work folder\nShows or hides this work\'s cloud files. Each file shows whether it is in sync, and when and on which device it changed.', 'tip.cloudAssets': 'Expand or collapse the image folder\nShows or hides this work\'s image and video files. Images on this device appear as small previews.', 'btn.cloudUp': '↑ Upload', 'tip.cloudUp': 'Upload (this folder → cloud)\nUploads this folder exactly as it is. Files only in the cloud are removed from the cloud. The previous version stays in [Past versions] so you can go back. Nothing is downloaded.',
     'btn.cloudDown': '↓ Download', 'tip.cloudDown': 'Download (cloud → this folder)\nDownloads the cloud version exactly into this folder. Different files are replaced by the cloud ones, and the old files stay in the .nado-backup folder. Files only in this folder are kept. Nothing is uploaded.',
     'cloudw.upAsk': 'Upload "{name}" to the cloud exactly as this folder is?\nFiles only in the cloud are removed from the cloud. You can go back in [Past versions].',
     'cloudw.downAsk': 'Download the cloud "{name}" into this folder?\nDifferent files in this folder are replaced by the cloud ones. The old files stay in the .nado-backup folder.',
@@ -3675,11 +3701,11 @@ const I18N = {
     'chk.noClaude': 'Open it inside Claude and Claude also checks looks, voice and story. Otherwise, paste "Copy check request" into a Claude chat.',
     'chk.unknown': '"{name}" is not in the work settings\' characters. Writing down their look keeps them the same in every cut.',
     'chk.noLook': '{name}\'s look is empty. The image AI may draw them differently in each cut.',
-    'btn.checkCopy': 'Copy check request',
+    'btn.checkCopy': 'Copy check request', 'btn.checkFixAll': 'AI apply all fixes', 'tip.checkFixAll': 'AI apply all fixes\nThe AI applies, one after another, every issue below that has a suggested fix and is not fixed yet. The button shows which one it is on and a progress bar. Each can be undone. Each issue uses credits.', 'chk.tab': 'Check', 'tip.prevT.check': 'Consistency check\nThe latest check results. Click an issue to find that spot in the text; click this tab to come back to the results any time.', 'chk.lost': '(This sentence was not found in the text. The AI may have pointed at the wrong place)', 'chk.fixAllDone': 'Applied {n} of {all} fixes as the AI suggested',
     'tip.checkCopy': 'Copy check request\nCopies a check request with only the character settings, earlier episode dialogue and the cuts in this episode where characters appear. Paste it into a Claude chat.',
     'toast.checkCopied': 'Copied the check request. Paste it into a Claude chat',
-    'tip.issue': 'Go to this cut\nCloses the window and moves to this cut in the table.',
-    'tip.issueClaude': 'Found by Claude\nClick to close the window and go to that cut. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
+    'tip.issue': 'Go to this cut\nMoves to this cut in the table and shakes it. The check results stay on the right.',
+    'tip.issueClaude': 'Found by Claude\nClick to go to that cut in the table and shake it. The check results stay on the right. Edit the suggested fix right in the box below.\n[AI apply fix] on the right: Claude fixes the cut as suggested (can be undone).',
     'tip.issueFixTa': 'Suggested fix\nEdit it right here. You can add lines or indent with Tab (Esc then Tab moves on). [AI apply fix] follows this text.', 'chk.fixLabel': 'Suggested fix for #{id}', 'chk.fixPh': 'Write how to fix it',
     'btn.issueFix': 'AI apply fix', 'tip.issueFix': 'AI apply fix\nClaude fixes only the needed sections of that cut (scene, intent, dialogue, prompt) as suggested. Use [Undo] afterwards to restore it.',
     'btn.issueUndo': 'Undo', 'tip.issueUndo': 'Undo\nRestores the text from before the fix.',
@@ -4280,22 +4306,53 @@ async function switchMed(v) {
 function renderMed() {
   for (const b of document.querySelectorAll('#med-tabs [data-med]')) { const on = b.dataset.med === medView; b.classList.toggle('on', on && curTab === 'conti'); b.classList.toggle('cur', on); b.setAttribute('aria-selected', String(on && curTab === 'conti')); }
   document.body.dataset.med = medView; $('#med-tabs')?.setAttribute('aria-label', t('med.label'));
-  // 빈 소설·영상 판: 웹툰 콘티를 뼈대로 가져오기
+  // 빈 웹툰·영상 판: 다른 두 판(웹툰·소설·영상)에서 뼈대 가져오기. 소설 판은 웹툰 글이 통째로 들어오지 않게 시놉시스 창의 [웹툰 줄거리 가져오기]로만
   const seed = $('#med-seed'); if (!seed) return;
-  seed.hidden = medView === 'webtoon' || !docEmpty(doc) || !dir;
-  if (!seed.hidden) $('#med-seed-t').textContent = t('med.seed.' + medView);
+  seed.hidden = medView === 'novel' || !docEmpty(doc) || !dir;
+  if (seed.hidden) return;
+  $('#med-seed-t').textContent = t('med.seed.' + medView);
+  const from = MED_SEED_FROM[medView] || [];
+  [$('#b-med-seed'), $('#b-med-seed2')].forEach((b, i) => {
+    const v = from[i]; b.hidden = !v; if (!v) return;
+    b.dataset.from = v; b.dataset.i18n = 'btn.med.seed.' + v; b.dataset.tipKey = 'tip.med.seed.' + v;
+    b.textContent = t('btn.med.seed.' + v); b.dataset.tip = t('tip.med.seed.' + v);
+  });
 }
-async function medSeed() {
+const MED_SEED_FROM = { webtoon: ['novel', 'video'], video: ['webtoon', 'novel'] };
+async function medSeed(from = 'webtoon') {
   const name = fileName || (dir ? suggestName() : '');
-  const text = await readViewText(name, 'webtoon');
-  if (text == null) { showProblem(t('med.seedH'), { why: t('med.seedNone') }); return; }
-  let src; try { src = parseNdc(text); } catch { showProblem(t('med.seedH'), { why: t('med.seedNone') }); return; }
-  const to = medView === 'novel' ? 'novel' : (VIDEO_MEDIA.includes(setting.medium) ? setting.medium : 'anime');
-  const out = await remakeEp(src, to, 'webtoon');
+  const text = await readViewText(name, from);
+  if (text == null) { showProblem(t('med.seedH'), { why: t('med.seedNone.' + from) }); return; }
+  let src; try { src = parseNdc(text); } catch { showProblem(t('med.seedH'), { why: t('med.seedNone.' + from) }); return; }
+  if (docEmpty(src)) { showProblem(t('med.seedH'), { why: t('med.seedNone.' + from) }); return; }
+  const to = medView === 'novel' ? 'novel' : medView === 'webtoon' ? workMedium() : (VIDEO_MEDIA.includes(setting.medium) ? setting.medium : 'anime');
+  const out = await remakeEp(src, to, from === 'novel' ? 'novel' : 'webtoon');
   doc.scenes = out.scenes; if (!doc.title) doc.title = src.title;
   if (!fileName) fileName = name;
   await loadImages(); render(); renderMed(); touch();
-  toast(t('med.seeded'));
+  toast(t('med.seeded.' + from));
+}
+// 소설: 같은 화 웹툰 콘티에서 줄거리(컷의 장면 글 첫 문장)와 핵심 대사(장면마다 긴 대사 2줄)만 뽑아 미리보기에 참고로 (글칸에는 넣지 않음)
+let novelRef = null; // { file, lines: [{ h, plot, says }] }
+function wtPlot(d) {
+  const says = /^([^:：]{1,30}?)(?:\([^)]*\))?\s*[:：]\s*(.+)$/;
+  return d.scenes.map((s, i) => {
+    const plot = s.cuts.map(c => String(c.scene || '').split('\n')[0].trim().replace(/^(.{0,80}?[.!?。])\s.*$/, '$1')).filter(Boolean);
+    const lines = s.cuts.flatMap(c => String(c.dialogue || '').split('\n').map(l => says.exec(l.trim())).filter(m => m && !/^(나레이션|내레이션|narration|효과음|sfx|sound)$/i.test(m[1].trim())).map(m => `${m[1].trim()}: ${m[2].trim()}`));
+    const key = [...lines].sort((a, b) => b.length - a.length).slice(0, 2).sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
+    return { h: `${NW().scene} ${i + 1}${s.heading ? ' · ' + s.heading : ''}`, plot: plot.join(' '), says: key };
+  }).filter(x => x.plot || x.says.length);
+}
+async function novelWtPlot() {
+  const name = fileName || (dir ? suggestName() : '');
+  const text = dir && name ? await readViewText(name, 'webtoon') : null;
+  let src = null; try { src = text != null ? parseNdc(text) : null; } catch { }
+  const lines = src ? wtPlot(src) : [];
+  if (!lines.length) { showProblem(t('med.seedH'), { why: t('med.seedNone.webtoon') }); return; }
+  novelRef = { file: name, lines };
+  try { $('#syn-dlg').close(); } catch { } showTab('conti');
+  setPrevTab('prev'); renderPreview();
+  toast(t('syn.wt.done'));
 }
 async function readDisk(name) { if (!dir || !name) return null; try { return await (await getFile(dir, name)).text(); } catch { return null; } }
 function memNow() { return { ep: serialize(), set: serializeSetting(), out: outlineText }; }
@@ -4512,7 +4569,7 @@ async function openFolder() {
 async function openDirHandle(d, want, { first = false } = {}) {
   try {
     const names = [], tails = [];
-    for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n)) tails.push(n); }
+    for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n) && !isConflictCopy(n)) tails.push(n); }
     let newSet = newSetting(), setTitle = '', sf = '';
     for (const f of SETTING_FILES) if (await exists(d, f)) { sf = f; ({ setting: newSet, title: setTitle } = parseSetting(await (await getFile(d, f)).text())); break; }
     let ot = '', of = '';
@@ -4535,7 +4592,8 @@ async function openDirHandle(d, want, { first = false } = {}) {
     await loadImages(); await fixNdxViews(); render();
     dirty = false; await markBase(); updateTitle();
     if (!nd && !viewOnly && settingHasContent()) showTab('setting');
-    if (!cloud.busy) scheduleCloud(800); // 클라우드: 작품을 열면 맞춘다
+    // 작품·화를 열 때는 동기화하지 않는다 (2026-12-03: 화를 옮길 때마다 동기화가 돌아 가짜 충돌 판정으로 서버 옛 판이 받아져 쓴 글을 덮음). 맞추기는 저장한 뒤·[지금 맞추기]
+    clearTimeout(cloud.timer);
     const n = allImgs().filter(([i]) => !i.src).length;
     toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
@@ -4631,7 +4689,7 @@ function applyStatic() {
 const balloonName = n => String(n || '').replace(/[:：\n]/g, ' ').trim().slice(0, 20);
 function renderBalloons() {
   const box = $('#s-balloons'); if (!box) return;
-  $('#s-balloon-block').hidden = !canDraw() && !(setting.balloons || []).length; renderSetVtabs();
+  $('#s-balloon-block').hidden = novelMode() || (!canDraw() && !(setting.balloons || []).length); renderSetVtabs();
   $('#b-addballoon').hidden = !canDraw();
   box.replaceChildren(...(setting.balloons || []).map((b, i) => el('div', { class: 'balloon' },
     imgView(b.img, b.name), el('div', { class: 'bname' }, b.name || t('noname')),
@@ -5160,7 +5218,9 @@ function castFor(cut) {
   작품의 목차·화 순서. 먼저 읽고, 없으면 예전 구성.md. 보이는 화 번호 = 마스터 차례 (화 파일의 episode: 는 이름표).
   화 순서를 바꾸면 저장 전에 지금 마스터를 .nado-backup/시각_바꾼내용_마스터.ndc 로 남긴다 (데스크톱판은 fsguard 가 대신) */
 const isMasterFile = n => NadoMaster.isMasterName(n);
-const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n) && !/_(소설|novel|영상|video)\.ndc$/i.test(n); // 소설·영상 판 꼬리 파일은 화가 아님
+// 클라우드 충돌 사본('거북이날다_3화_소설 (충돌 태블릿 12-03 15:42).ndc', cloud/server.js)은 화도 판도 아님. 예전엔 화로 세어 목록에 섞이고 첫 화로 열리기도 했다
+const isConflictCopy = n => / \(충돌 /.test(n);
+const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n) && !isConflictCopy(n) && !/_(소설|novel|영상|video)\.ndc$/i.test(n); // 소설·영상 판 꼬리 파일은 화가 아님
 const masterName = () => (prefs.lang === 'en' ? '_master.ndc' : '_마스터.ndc');
 let folderFiles = []; // 작품 폴더의 화 파일 이름들 (마스터 제외)
 let viewFiles = [];   // 작품 폴더의 소설·영상 판 꼬리 파일 이름들 (작품_3화_소설.ndc)
@@ -5465,6 +5525,7 @@ const AI_GROUPS = () => {
       { k: 'check', label: t('btn.check'), tip: t('tip.check'), el: q('#b-check') }] },
     { tab: 'novel', items: [
       { k: 'nvWrite', label: t('nv.b.write'), tip: t('tip.nv.write'), el: q('#nv-write') },
+      { k: 'nvPrev', label: t('nv.m.prev'), tip: t('tip.nv.prev'), el: q('#nv-prev') },
       { k: 'nvCont', label: t('nv.m.cont'), tip: t('tip.nv.cont'), el: q('#nv-cont') },
       { k: 'nvRewrite', label: t('nv.m.rewrite'), tip: t('tip.nv.rewrite'), el: q('#nv-rewrite') },
       { k: 'nvCheck', label: t('btn.check'), tip: t('tip.check'), el: q('#b-check') }] },
@@ -5486,7 +5547,7 @@ const AI_GROUPS = () => {
 };
 function aiActsBox() {
   const ctx = aiCtx();
-  const groups = AI_GROUPS().map(g => {
+  const groups = AI_GROUPS().filter(g => !novelMode() || g.tab === 'novel').map(g => {
     const on = g.tab === ctx, where = t('ai.g.' + g.tab);
     const btns = g.items.map(it => {
       const target = on ? it.el() : null, live = !!target && !target.disabled && !target.hidden;
@@ -6132,15 +6193,15 @@ let prevMode = prefs.prevMode === 'ep' ? 'ep' : 'cut', prevTimer = 0;
 let prevFocus = null, prevTab = 'view', propChar = null; // prevFocus: { items:[{ img, cap, ref? }], i }
 const fbText = new WeakMap(); // 피드백 칸 (컷·캐릭터마다, 파일에는 저장하지 않음 — 토큰 최소)
 function setPrevTab(tab) {
-  prevTab = tab === 'prop' || tab === 'set' || tab === 'cloud' || tab === 'memo' ? tab : 'view';
+  prevTab = tab === 'prop' || tab === 'set' || tab === 'cloud' || tab === 'memo' || tab === 'check' ? tab : 'view';
   if (prevTab === 'set' && curTab === 'chars') showTab('conti'); // 캐릭터 시트 탭이 #setting 을 빌려 쓰는 중이면 돌려받음
-  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#set-h', 'set'], ['#memo-h', 'memo'], ['#cloudp-h', 'cloud']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
-  $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#cloudp-body').hidden = prevTab !== 'cloud'; $('#memo-body').hidden = prevTab !== 'memo'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
+  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#set-h', 'set'], ['#memo-h', 'memo'], ['#cloudp-h', 'cloud'], ['#check-h', 'check']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
+  $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#cloudp-body').hidden = prevTab !== 'cloud'; $('#memo-body').hidden = prevTab !== 'memo'; $('#check-body').hidden = prevTab !== 'check'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
   $('#set-body').hidden = prevTab !== 'set'; if (curTab !== 'chars') $('#setting').hidden = prevTab !== 'set';
   $('#b-setting').classList.toggle('on', prevTab === 'set'); $('#b-setting').setAttribute('aria-expanded', String(prevTab === 'set'));
   if (!paneOn('prev')) setPane('prev', true, false);
   if (prevTab === 'set') { if (aiTabMark.setting) { delete aiTabMark.setting; aiTick(); } renderSetting(); }
-  else if (prevTab === 'prop') renderProp(); else if (prevTab === 'cloud') renderCloudPane(true); else if (prevTab === 'memo') renderMemos(); else renderPreview();
+  else if (prevTab === 'prop') renderProp(); else if (prevTab === 'cloud') renderCloudPane(true); else if (prevTab === 'memo') renderMemos(); else if (prevTab !== 'check') renderPreview();
 }
 // 오른쪽 창의 '작품 설정'이 보이는가 (AI 진행 표시·알림이 쓴다)
 const setOpen = () => prevTab === 'set' && paneOn('prev') && curTab !== 'chars';
@@ -6311,6 +6372,7 @@ function useImage(ref) {
 const POSES = ['full', 'side', 'back', 'faces', 'smile'];
 // AI 탭 = 모든 AI 기능 버튼 (지금 연 가운데 탭의 것만 켜짐) + 고른 것의 빠른 설정·피드백
 function renderProp() {
+  if (novelMode()) { $('#prop-body')?.replaceChildren(aiActsBox()); return; }
   renderPropBody();
   const box = $('#prop-body'); if (box) box.prepend(aiActsBox());
 }
@@ -6355,9 +6417,10 @@ function renderPropBody() {
 function renderPreview() {
   if (prevTab === 'prop') { renderProp(); return; }
   if (prevTab === 'set' || prevTab === 'memo') return; // 작품 설정·메모 탭이면 미리보기를 그리지 않는다 ([이 컷][이 화 전체]가 드러나지 않게)
+  if (prevTab === 'check') return; // 검사 결과는 그대로 둔다 (글로 갔다가 돌아와 볼 수 있게)
   if (prevTab === 'cloud') return; // [☁ 클라우드] 보기는 컷을 고를 때마다 다시 그리지 않는다 (서버에 자꾸 묻지 않게)
   const box = $('#prev-body'); if (!box || !paneOn('prev')) return;
-  if (novelMode()) { $('#prev-seg').hidden = false; $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep'); box.replaceChildren(novelPreview()); return; } // 소설: 읽기 화면
+  if (novelMode()) { $('#prev-seg').hidden = true; $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep'); box.replaceChildren(novelPreview()); return; } // 소설: 읽기 화면
   $('#prev-seg').hidden = !!prevFocus;
   if (prevFocus) { if (!prevFocus.items[prevFocus.i]) prevFocus = null; else { box.replaceChildren(bigView()); return; } }
   $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep');
@@ -7796,20 +7859,20 @@ async function nadoFetch(path, { method = 'GET', body, signal, timeout, tries } 
   }
 }
 async function blobB64(blob) { const u = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(x); }
-async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
+async function nadoServerSample(input, { images, signal, task = 'free', maxTokens } = {}) {
   const imgs = [];
   for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b), what: '' });
   const id = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
-  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, body: { requestId: id, task, input, ...(imgs.length ? { images: imgs } : {}) } });
+  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, body: { requestId: id, task, input, ...(maxTokens ? { maxTokens } : {}), ...(imgs.length ? { images: imgs } : {}) } });
   if (typeof j.credits === 'number') { nado.credits = j.credits; renderNado(); }
   return { text: String(j.text || ''), truncated: !!j.truncated };
 }
 // 요청 전 예상: 서버가 잡아 두는 최대 크레딧 (입력 글자/2 토큰 + 최대 출력, 비싼 구간 단가)
-function nadoEstimate(input) {
+function nadoEstimate(input, maxTokens) {
   const tx = nado.pricing?.text, m = nado.pricing?.textModels?.[tx?.defaultModel];
   if (!m || !tx?.defaultMaxTokens) return null;
   const r = m.long || m;
-  return Math.max(1, Math.ceil((Math.ceil(String(input).length / 2) * r.in + tx.defaultMaxTokens * r.out) / 1000));
+  return Math.max(1, Math.ceil((Math.ceil(String(input).length / 2) * r.in + (maxTokens || tx.defaultMaxTokens) * r.out) / 1000));
 }
 function useNado(on) {
   if (on && !window.claude && sampleFn !== deskSample) { sampleFn = nadoServerSample; sampleImgMax = 4; document.body.classList.add('has-claude'); }
@@ -8232,7 +8295,9 @@ function cloudErr(e) {
   if (c === 'network' || e instanceof TypeError) return t('cloud.err.offline');
   return t('cloud.err.other', { msg: e?.message || c || '' });
 }
-function scheduleCloud(ms = 3000) { clearTimeout(cloud.timer); if (canCloud() && cloudOn() && nado.token && dir) cloud.timer = setTimeout(() => cloudSync(false), ms); }
+// 자동 동기화는 하지 않는다 (2026-12-03 대표님 결정: 동기화 뒤 태블릿 소설이 사라진 사고. 작가가 [지금 동기화]를 누를 때 한 번만, 모든 프로그램).
+// 저장·열기·클라우드 켜기에서 부르던 곳은 그대로 두고 여기서 아무것도 하지 않는다
+function scheduleCloud() { clearTimeout(cloud.timer); }
 // mode: 'sync'(동기화) · 'up'(올리기: 클라우드를 이 폴더 모습으로) · 'down'(내려받기: 이 폴더를 클라우드 모습으로). 올리기·내려받기는 누를 때만
 async function cloudSync(manual, mode = 'sync') {
   if (!canCloud() || !cloudOn() || !nado.token || !dir) { if (manual) toast(t(!nado.token ? 'cloud.needLogin' : !dir ? 'restore.needFolder' : 'cloud.off')); return null; }
@@ -8289,7 +8354,7 @@ async function cloudSync(manual, mode = 'sync') {
   } finally {
     cloud.busy = false; cloudProgress('');
     if (cloud.downNext) { cloud.downNext = false; setTimeout(() => cloudSync(true, 'down'), 0); } // 빈 콘티 경고에서 [클라우드 것 내려받기]
-    else if (cloud.again) { cloud.again = false; scheduleCloud(300); }
+    else if (cloud.again) { cloud.again = false; setTimeout(() => cloudSync(true), 300); } // 누른 동기화를 도는 중에 또 눌렀거나 [다시 올리기]를 골랐을 때만
   }
 }
 // 빈 콘티 경고 (안전장치 3): 이 폴더의 글이 클라우드보다 훨씬 적은데 올리려 할 때 — 빨간 큰 창, [클라우드 것 내려받기]가 추천,
@@ -8356,9 +8421,31 @@ function showConflicts() {
   const box = $('#cloud-conf');
   box.replaceChildren(...cloud.conflicts.map(c => el('div', { class: 'issue-row' },
     el('div', { class: 'issue' }, t('cloud.conflictItem', { path: c.path, saved: c.savedAs })),
-    btn(t('btn.cloudCmp'), t('tip.cloudCmp'), () => compareConflict(c), 'small issue-fix'))));
+    el('div', { class: 'cloudw-acts' }, btn(t('btn.cloudCmp'), t('tip.cloudCmp'), () => compareConflict(c), 'small issue-fix'),
+      btn(t('btn.cloudUse'), t('tip.cloudUse'), () => useConflict(c, 'saved'), 'small primary issue-fix'),
+      btn(t('btn.cloudKeep'), t('tip.cloudKeep'), () => useConflict(c, 'path'), 'small issue-fix')))));
   $('#cloud-cmp').hidden = true;
   $('#cloud-dlg').showModal();
+}
+/* 충돌 하나 끝내기: 'saved' = 따로 남긴 판(사본)의 내용을 원래 이름 파일에 넣고 사본을 지움, 'path' = 지금 판을 두고 사본만 지움.
+   지금 연 화·작품설정·마스터면 다시 연다. 원래 파일을 덮기 전 내용은 기기의 .nado-backup 에 남는다(태블릿·데스크톱 쓰기) */
+async function useConflict(c, which) {
+  if (!dir) return;
+  try {
+    if (which === 'saved') {
+      const src = await handleAt(dir, c.savedAs), blob = await (await src.h.getFileHandle(src.name)).getFile();
+      const dst = await handleAt(dir, c.path, true), wr = await (await dst.h.getFileHandle(dst.name, { create: true })).createWritable();
+      await wr.write(blob); await wr.close();
+    }
+    { const cp = await handleAt(dir, c.savedAs); await cp.h.removeEntry(cp.name); }
+  } catch (e) { showProblem(t('cloud.useFailH'), { why: t('cloud.useFail', { msg: e?.message || String(e || '') }) }); return; }
+  cloud.conflicts = cloud.conflicts.filter(x => x !== c);
+  toast(t(which === 'saved' ? 'cloud.usedSaved' : 'cloud.usedKept', { path: c.path }));
+  const mine = [viewPath(fileName), settingFile, outlineFile].filter(Boolean);
+  if (which === 'saved' && mine.includes(c.path)) { dirty = false; await openDirHandle(dir, fileName); }
+  setCloud(cloud.conflicts.length ? 'conflict' : 'ok');
+  if (cloud.conflicts.length) showConflicts(); else { $('#cloud-cmp').hidden = true; try { $('#cloud-dlg').close(); } catch { } }
+  scheduleCloud(800); // 고른 판을 올린다
 }
 async function compareConflict(c) {
   const read = async p => { try { const { h, name } = await handleAt(dir, p); return await (await (await h.getFileHandle(name)).getFile()).text(); } catch { return t('cloud.cmpNone'); } };
@@ -8776,14 +8863,14 @@ $('#cloud-logout-all').onclick = async () => {
 $('#cloud-close').onclick = () => $('#cloud-dlg').close();
 // 데스크톱판: 프로그램이 내 컴퓨터의 Claude(내 구독 로그인)를 이어 준다 — 연결은 데스크톱판 몫, 편집기는 받아 쓰기만
 // nadoDesktop.sample({ input, images:[{type,data}], task }) → { text, truncated } (실패는 { code })
-async function deskSample(input, { images, signal, task = 'free' } = {}) {
+async function deskSample(input, { images, signal, task = 'free', maxTokens } = {}) {
   const imgs = [];
   for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b) });
   if (signal?.aborted) throw { code: 'cancelled' };
   const onAbort = () => { try { window.nadoDesktop?.cancelSample?.(); } catch { } };
   signal?.addEventListener('abort', onAbort);
   try {
-    const r = await window.nadoDesktop.sample({ input, images: imgs, task });
+    const r = await window.nadoDesktop.sample({ input, images: imgs, task, ...(maxTokens ? { maxTokens } : {}) });
     if (signal?.aborted) throw { code: 'cancelled' };
     return { text: String(r?.text || ''), truncated: !!r?.truncated };
   } finally { signal?.removeEventListener('abort', onAbort); }
@@ -8908,14 +8995,14 @@ function aiTick() {
 const aiCtls = new Set();
 let aiQueue = Promise.resolve(), aiActive = 0;
 function aiAbort(stopBtn) { for (const c of aiCtls) if (!stopBtn || c.stopBtn === stopBtn) c.ctl.abort(); }
-async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab, quiet } = {}) {
+async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab, quiet, maxTokens } = {}) {
   if (!sampleFn) return null;
   const ctl = new AbortController(), me = { ctl, stopBtn }; aiCtls.add(me);
   const kind = 'claude:' + task, pr = prog === false ? null : aiProgress(prog || busy[0] || null, { kind, tab });
   const prev = aiQueue; let release; aiQueue = new Promise(r => { release = r; });
   const queued = aiActive++ > 0;
   const show = (msg, on) => { if (status) { status.textContent = msg; status.classList.toggle('busy', !!on); } };
-  const viaNado = sampleFn === nadoServerSample, est = viaNado ? nadoEstimate(input) : null;
+  const viaNado = sampleFn === nadoServerSample, est = viaNado ? nadoEstimate(input, maxTokens) : null;
   if (stopBtn) { stopBtn.hidden = false; stopBtn.onclick = () => ctl.abort(); }
   busy.forEach(b => { b.disabled = true; });
   let t0 = 0;
@@ -8928,6 +9015,7 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
     t0 = Date.now();
     const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); onText?.(text); } };
     if (viaNado || sampleFn === deskSample) opts.task = task;
+    if (maxTokens) opts.maxTokens = maxTokens; // 긴 글(소설 한 화)은 기본 출력 한도(4000토큰)로는 끝이 잘린다
     if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
     const r = await sampleFn(input, opts);
     runClaude.truncated = !!r.truncated; // 대본처럼 긴 답은 이어서 받을 수 있게 (dirMakeScript)
@@ -9442,7 +9530,7 @@ function claudeIssueRow(it) {
     ta.addEventListener('keydown', e => indentKey(e, ta));
     const act = it.undo
       ? btn(t('btn.issueUndo'), t('tip.issueUndo'), () => { undoIssue(it); draw(); }, 'small issue-fix')
-      : btn(t('btn.issueFix'), t('tip.issueFix'), () => { it.fix = ta.value.trim(); applyIssue(it, row, draw); }, 'small issue-fix need-claude');
+      : btn(t('btn.issueFix'), t('tip.issueFix'), () => { it.fix = ta.value.trim(); applyIssue(it, row, draw, act); }, 'small issue-fix need-claude');
     if (!it.fix?.trim()) act.disabled = !it.undo;
     row.classList.toggle('applied', !!it.undo);
     row.replaceChildren(el('div', { class: 'issue-body' }, head, el('div', { class: 'issue-fix-line' }, el('span', { 'aria-hidden': 'true' }, '→'), ta)), act);
@@ -9470,18 +9558,40 @@ function parseFix(text) {
   const out = {}; for (const k of ISSUE_FIELDS) if (c[k].trim()) out[k] = c[k];
   return Object.keys(out).length ? out : null;
 }
-async function applyIssue(it, row, draw) {
-  const cut = doc.scenes[it.si]?.cuts[it.ci]; if (!cut || !it.fix) return;
+async function applyIssue(it, row, draw, b) {
+  const cut = doc.scenes[it.si]?.cuts[it.ci]; if (!cut || !it.fix) return false;
   const status = $('#check-ai');
-  const text = await runClaude(buildFixPrompt(it, cut), { status, stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
-  if (text == null) return;
+  const text = await runClaude(buildFixPrompt(it, cut), { status, stopBtn: $('#b-check-stop'), task: 'review', prog: b || $('#b-check-fixall'), busy: [b].filter(Boolean) });
+  if (text == null) return false;
   const ch = parseFix(text);
-  if (!ch) { status.textContent = t('chk.fixNone'); return; }
+  if (!ch) { status.textContent = t('chk.fixNone'); return false; }
   it.undo = { cut, before: Object.fromEntries(Object.keys(ch).map(k => [k, cut[k]])) };
   Object.assign(cut, ch);
   render(); touch();
   status.textContent = t('chk.fixed', { id: cutId(it.si, it.ci), fields: Object.keys(ch).map(k => (k === 'prompt' ? t('gen.prompt') : t('th.' + k))).join(', ') });
-  draw();
+  draw?.(); return true;
+}
+// [AI 의견대로 모두 고치기]: 제안이 있고 아직 안 고친 지적을 차례로 (게이지: 버튼 글자에 n/전체 + 진행 막대)
+const fixable = it => it.claude && !it.undo && !it.lost && it.fix?.trim() && (it.novel ? it.scene != null : it.si != null);
+function renderFixAll() { const b = $('#b-check-fixall'); if (!b || b.dataset.busy) return; const n = checkIssues.filter(fixable).length; b.disabled = !n; b.textContent = t('btn.checkFixAll') + (n ? ` (${n})` : ''); }
+async function checkFixAll() {
+  const b = $('#b-check-fixall'), todo = checkIssues.filter(fixable); if (!todo.length) return;
+  b.dataset.busy = '1'; let done = 0;
+  try {
+    for (const [i, it] of todo.entries()) {
+      b.textContent = `${t('btn.checkFixAll')} (${i + 1}/${todo.length})`; b.style.setProperty('--fill', Math.round(i / todo.length * 100) + '%');
+      const ok = it.novel ? await applyNovelIssue(it, null, b) : await applyIssue(it, null, null, b);
+      if (!ok) break; done++;
+    }
+  } finally { delete b.dataset.busy; b.style.removeProperty('--fill'); }
+  $('#check-ai').textContent = t('chk.fixAllDone', { n: done, all: todo.length });
+  redrawCheck();
+}
+function redrawCheck() {
+  const list = $('#check-list'); if (!list) return;
+  const local = list.__local || [];
+  list.replaceChildren(...issueSection('chk.local', local, 'chk.localNone'), ...(list.__ai ? issueSection('chk.claude', checkIssues, 'chk.none') : []));
+  renderFixAll();
 }
 function undoIssue(it) {
   if (!it.undo) return;
@@ -9493,10 +9603,46 @@ function issueSection(head, items, none) {
   return [el('div', { class: 'syn-label' }, t(head)), ...(items.length ? items.map(issueItem) : [el('div', { class: 'issue-note' }, t(none))])];
 }
 function goIssue(it) {
-  $('#check-dlg').close();
   if (it.setting) { showTab('setting'); return; }
   focusCut(it.si, it.ci);
-  document.activeElement?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  const a = document.activeElement; a?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); shakeEl(a?.closest?.('tr') || a);
+}
+// 검사 결과는 오른쪽 미리보기 칸의 [검사] 탭에 (닫기 전까지 남음)
+const checkOn = () => prevTab === 'check' && !$('#check-body').hidden;
+function checkShow() { $('#check-h').hidden = false; setPrevTab('check'); }
+function checkHide() { aiAbort($('#b-check-stop')); $('#check-h').hidden = true; checkIssues = []; if (prevTab === 'check') setPrevTab('view'); }
+let checkIssues = [];
+// 찾은 글을 잡고 좌우로 흔든다 (워드에서 찾기처럼)
+function shakeEl(x) { if (!x?.classList) return; x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); setTimeout(() => x.classList.remove('shake'), 700); }
+// 글칸 안 글자 자리의 세로 위치 (같은 꼴의 보이지 않는 거울 칸으로 잼)
+function taCaretY(ta, pos) {
+  const cs = getComputedStyle(ta), m = el('div', {});
+  for (const k of ['font', 'fontSize', 'fontFamily', 'lineHeight', 'letterSpacing', 'padding', 'border', 'boxSizing', 'whiteSpace', 'wordBreak', 'overflowWrap']) m.style[k] = cs[k];
+  Object.assign(m.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', width: ta.clientWidth + 'px', left: '-9999px', top: '0' });
+  m.textContent = ta.value.slice(0, pos); const mark = el('span', {}, '|'); m.append(mark);
+  document.body.append(m); const y = mark.offsetTop; m.remove(); return y;
+}
+// 소설 지적 → 글칸에서 그 글을 찾아 고르고 흔들기. 못 찾으면 장면 처음으로
+function novelFindIssue(it) {
+  const ta = $('#nv-text'); if (!ta) return;
+  const at = it.quote ? novelQuoteAt(ta.value, it.quote) : -1;
+  if (at < 0) { if (it.scene != null) novelGoScene(it.scene); shakeEl(ta); return; }
+  ta.focus(); try { ta.setSelectionRange(at, at + it.quote.length); } catch { }
+  // 글칸은 내용만큼 길어서 안에서 넘기지 않는다: 그 줄 높이에 보이지 않는 표시를 잠깐 두고 화면 가운데로 넘긴다 (어느 칸이 넘기든)
+  const host = ta.parentNode, mark = el('span', { 'aria-hidden': 'true', style: `position:absolute;left:0;width:1px;height:1px;top:${ta.offsetTop + taCaretY(ta, at)}px` });
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  host.append(mark); mark.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); setTimeout(() => mark.remove(), 50);
+  novelSel = novelSceneAt(ta.value, at); shakeEl(ta);
+}
+// 인용이 글 어디에 있나 (빈칸·따옴표 차이는 봐줌) → 글자 자리 | -1
+function novelQuoteAt(text, q) {
+  q = String(q || '').trim(); if (q.length < 2) return -1;
+  let i = text.indexOf(q); if (i >= 0) return i;
+  const norm = x => x.replace(/[\s"“”'‘’「」『』…]+/g, '');
+  const nq = norm(q); if (nq.length < 2) return -1;
+  const map = []; let flat = '';
+  for (let k = 0; k < text.length; k++) { const c = text[k]; if (!/[\s"“”'‘’「」『』…]/.test(c)) { map.push(k); flat += c; } }
+  i = flat.indexOf(nq); return i >= 0 ? map[i] : -1;
 }
 async function checkPrompt() {
   const names = setting.characters.map(c => c.name.trim()).filter(Boolean);
@@ -9510,7 +9656,8 @@ function buildNovelCheckPrompt() {
   return [
     '소설 한 화의 일관성을 검사한다.',
     '- 등장인물의 외모·말투, 세계관, 이 화 요약과 어긋나는 곳만 찾는다. 취향이나 문장 다듬기는 말하지 않는다.',
-    `- 한 줄에 하나: ${w.scene}N | 문제 | 고칠 제안 (장면과 상관없으면 장면 자리에 -). 없으면 "없음" 한 줄.`,
+    `- 한 줄에 하나: ${w.scene}N | 문제가 있는 본문 문장을 고치지 말고 그대로 옮긴 10~30자 | 문제 | 고칠 제안 (장면과 상관없으면 장면 자리에 -, 인용 자리에 -). 없으면 "없음" 한 줄.`,
+    '- 본문에 실제로 있는 문장만 짚는다. 인용이 본문과 다르면 그 지적은 버려진다.',
     '- 다른 말은 쓰지 않는다.' + (prefs.lang === 'en' ? ' Write in English.' : ''),
     chars.length ? `\n등장인물 (작품 설정의 지금 글이 기준):\n${chars.map(c => { const aka = NadoMaster.callNames(c).filter(n => n !== c.name.trim()); return `- ${c.name.trim()}${aka.length ? ` (=${aka.join(', ')})` : ''}: ${[c.look.trim() && '외모 ' + oneLine(c.look), c.voice.trim() && '말투 ' + oneLine(c.voice)].filter(Boolean).join(' / ') || '(설정 없음)'}`; }).join('\n')}` : '',
     s.world.trim() ? `세계관: ${clip(oneLine(s.world), 300)}` : '',
@@ -9518,22 +9665,27 @@ function buildNovelCheckPrompt() {
     `\n이 화:\n${doc.scenes.map((sc, i) => `## ${w.scene} ${i + 1}${sc.heading ? ' · ' + oneLine(sc.heading) : ''}\n${novelLines(sc.prose) || '(빈 장면)'}`).join('\n')}`,
   ].filter(Boolean).join('\n');
 }
-// "장면2 | 문제 | 제안" → [{ scene: 1, msg, fix }]
+// "장면2 | 인용 | 문제 | 제안" (예전: "장면2 | 문제 | 제안") → [{ scene, quote, msg, fix, lost }]
+// 인용을 글에서 찾아 장면을 정한다(AI가 센 장면 번호보다 정확). 인용이 글에 없으면 lost: 믿기 어려운 지적으로 맨 아래에 표시
 function parseNovelCheck(text) {
-  const out = [];
+  const out = [], body = novelBody();
   for (const l of String(text || '').split('\n')) {
     const p = l.replace(/^\s*[-*]\s*/, '').split(/\s*\|\s*/);
     if (p.length < 2 || !p[1].trim()) continue;
-    const m = /(\d+)/.exec(p[0]), si = m ? +m[1] - 1 : null, ok = si != null && !!doc.scenes[si];
-    out.push({ scene: ok ? si : null, msg: p[1].trim(), fix: (p[2] || '').trim(), claude: true, novel: true });
+    const four = p.length >= 4, quote = four ? p[1].trim().replace(/^["“'‘「『]+|["”'’」』]+$/g, '') : '', msg = (four ? p[2] : p[1]).trim(), fix = ((four ? p[3] : p[2]) || '').trim();
+    if (!msg) continue;
+    const m = /(\d+)/.exec(p[0]); let si = m ? +m[1] - 1 : null; if (si != null && !doc.scenes[si]) si = null;
+    const q = quote && quote !== '-' ? quote : '', at = q ? novelQuoteAt(body, q) : -1;
+    if (at >= 0) si = novelSceneAt(body, at);
+    out.push({ scene: si, quote: q, msg, fix, lost: !!q && at < 0, claude: true, novel: true });
   }
-  return out;
+  return out.sort((a, b) => a.lost - b.lost);
 }
 function novelIssueRow(it) {
   const row = el('div', { class: 'issue-row' });
   const where = it.scene != null ? `${NW().scene} ${it.scene + 1}  ` : '';
   const draw = () => {
-    const head = btn(`${where}${it.msg}`, t('tip.issueNovel'), () => { $('#check-dlg').close(); if (it.scene != null) novelGoScene(it.scene); }, 'issue-head');
+    const head = btn(`${where}${it.msg}${it.quote ? `\n“${it.quote}”` : ''}${it.lost ? '\n' + t('chk.lost') : ''}`, t('tip.issueNovel'), () => novelFindIssue(it), 'issue-head' + (it.lost ? ' lost' : ''));
     const ta = el('textarea', { class: 'issue-fix-ta', rows: '1', 'aria-label': t('chk.fixLabelNv', { n: it.scene != null ? it.scene + 1 : '-' }), placeholder: t('chk.fixPh'), 'data-tip': t('tip.issueFixTa') });
     ta.value = it.fix || '';
     const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; };
@@ -9541,7 +9693,7 @@ function novelIssueRow(it) {
     ta.addEventListener('keydown', e => indentKey(e, ta));
     const act = it.undo
       ? btn(t('btn.issueUndo'), t('tip.issueUndo'), () => { const sc = doc.scenes[it.undo.si]; if (sc) sc.prose = it.undo.before; it.undo = null; render(); touch(); $('#check-ai').textContent = t('chk.undoneNv', { n: it.scene + 1 }); draw(); }, 'small issue-fix')
-      : btn(t('btn.issueFix'), t('tip.issueFixNv'), () => { it.fix = ta.value.trim(); applyNovelIssue(it, draw); }, 'small issue-fix need-claude');
+      : btn(t('btn.issueFix'), t('tip.issueFixNv'), () => { it.fix = ta.value.trim(); applyNovelIssue(it, draw, act); }, 'small issue-fix need-claude');
     if (!it.undo) act.disabled = !it.fix?.trim() || it.scene == null;
     row.classList.toggle('applied', !!it.undo);
     row.replaceChildren(el('div', { class: 'issue-body' }, head, el('div', { class: 'issue-fix-line' }, el('span', { 'aria-hidden': 'true' }, '→'), ta)), act);
@@ -9551,30 +9703,31 @@ function novelIssueRow(it) {
   return row;
 }
 // 의견대로 고치기: 그 장면 글만 보내고 고친 장면 글을 받는다 (토큰 최소). 되돌리기용으로 앞 글을 남김
-async function applyNovelIssue(it, draw) {
+async function applyNovelIssue(it, draw, b) {
   const sc = doc.scenes[it.scene]; if (!sc || !it.fix) return;
   const status = $('#check-ai');
   const prompt = [novelPromptHead(), `## 고칠 장면 (${NW().scene} ${it.scene + 1})\n${novelLines(sc.prose) || '(빈 장면)'}`,
     `## 할 일\n아래 의견대로 이 장면 글만 고쳐 다시 쓴다. 의견과 상관없는 문장은 그대로 둔다. 장면 머리 줄 없이 본문만.\n- 의견: ${oneLine(it.fix)}${it.msg ? ` (문제: ${oneLine(it.msg)})` : ''}`].join('\n\n');
-  const text = await runClaude(prompt, { status, stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
-  if (text == null) return;
+  const text = await runClaude(prompt, { status, stopBtn: $('#b-check-stop'), task: 'review', prog: b || $('#b-check-fixall'), busy: [b].filter(Boolean) });
+  if (text == null) return false;
   const clean = novelClean(text, false);
-  if (!clean) { status.textContent = t('chk.fixNone'); return; }
+  if (!clean) { status.textContent = t('chk.fixNone'); return false; }
   it.undo = { si: it.scene, before: sc.prose };
   sc.prose = clean; novelProp = null; render(); touch();
   status.textContent = t('chk.fixedNv', { n: it.scene + 1 });
-  draw();
+  draw?.(); return true;
 }
 async function openCheck() {
   hideTip();
   const list = $('#check-list');
-  list.replaceChildren(...issueSection('chk.local', localIssues(), 'chk.localNone'));
+  checkIssues = []; list.__local = localIssues(); list.__ai = false; redrawCheck();
   $('#check-ai').textContent = sampleFn ? '' : t('chk.noClaude');
-  $('#check-dlg').showModal();
+  checkShow();
   if (!sampleFn) return;
   const text = await runClaude(await checkPrompt(), { status: $('#check-ai'), stopBtn: $('#b-check-stop'), task: 'review', prog: $('#b-check') });
-  if (text == null || !$('#check-dlg').open) return;
-  list.append(...issueSection('chk.claude', novelMode() ? parseNovelCheck(text) : parseCheck(text).map(x => ({ ...x, claude: true })), 'chk.none'));
+  if (text == null || $('#check-h').hidden) return;
+  checkIssues = novelMode() ? parseNovelCheck(text) : parseCheck(text).map(x => ({ ...x, claude: true }));
+  list.__ai = true; redrawCheck();
 }
 
 /* ================= 그리기 화면 (Klecks 그림판, draw.html) =================
@@ -9736,7 +9889,7 @@ function fullText() {
   return parts.join('\n');
 }
 function refreshText() { if (!$('#textview').hidden) $('#tv').textContent = fullText(); }
-function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); if (medView !== 'webtoon' && !$('#med-seed').hidden) renderMed(); }
+function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); if (!$('#med-seed').hidden) renderMed(); }
 
 /* ================= 연결 ================= */
 $('#b-new').onclick = newEpisode;
@@ -10258,7 +10411,8 @@ $('#cloudp-h').onclick = () => setPrevTab('cloud');
 $('#memo-h').onclick = () => { memoFocus = null; setPrevTab('memo'); };
 document.querySelectorAll('#med-tabs [data-med]').forEach(b => { b.onclick = async () => { closeHome(); if (curTab !== 'conti') showTab('conti'); await switchMed(b.dataset.med); renderMed(); }; });
 $('#med-tabs').addEventListener('keydown', e => { const bs = [...document.querySelectorAll('#med-tabs [data-med]')], i = bs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i < 0 || !d) return; e.preventDefault(); bs[(i + d + bs.length) % bs.length].focus(); });
-$('#b-med-seed').onclick = () => medSeed();
+$('#b-med-seed').onclick = $('#b-med-seed2').onclick = e => medSeed(e.currentTarget.dataset.from || 'webtoon');
+$('#b-syn-wt').onclick = () => novelWtPlot();
 $('#board-sketch').onclick = () => boardSubmit('sketch');
 $('#board-ref').onclick = () => boardSubmit('ref');
 $('#board-new').onclick = async () => { if (await ask(t('board.newAsk'))) boardOpenCanvas(false); };
@@ -10367,6 +10521,7 @@ $('#cam-close').onclick = () => $('#cam-dlg').close();
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); openCamera(); } });
 $('#e-menu').onclick = () => { const b = $(`#rows tr[data-cut="${selCut.join(',')}"] .cut-more`); if (b) { const r = b.getBoundingClientRect(); openCutMenu(...selCut, r.left, r.bottom + 4, b); } };
 $('#t-addscene').onclick = $('#rail-add').onclick = () => { showTab('conti'); addScene(); };
+$('#rail-ai-all').onclick = () => novelWriteAll($('#rail-ai-all'));
 $('#t-addcut').onclick = () => { showTab('conti'); $('#b-addcut').click(); };
 $('#b-restore').onclick = () => restoreMaster();
 $('#syn-ep-when').addEventListener('change', e => setEpWhen(e.target.value));
@@ -10570,9 +10725,9 @@ function renderNovelPane() {
     return b;
   };
   void epBtn; // 화 목록은 왼쪽 목차 나무 하나로 (소설 탭 안에 또 두지 않음, 2026-12-02 대표님)
-  const aiBtn = (kind, ic, label, tip) => { const b = btn(t(label), t(tip), () => novelAi(kind, b), 'small nv-ai'); b.prepend(icon(ic)); b.style.setProperty('--c', 'var(--c-ai)'); return b; };
+  const aiBtn = (kind, ic, label, tip) => { const b = btn(t(label), t(tip), () => novelAi(kind, b), 'small nv-ai'); b.id = 'nv-' + kind; b.prepend(icon(ic)); b.style.setProperty('--c', 'var(--c-ai)'); return b; };
   const tools = el('div', { class: 'nv-tools' },
-    aiBtn('write', 'pen', 'nv.b.write', 'tip.nv.write'), aiBtn('cont', 'right', 'nv.m.cont', 'tip.nv.cont'), aiBtn('rewrite', 'note', 'nv.m.rewrite', 'tip.nv.rewrite'),
+    aiBtn('write', 'pen', 'nv.b.write', 'tip.nv.write'), ...(novelPrevEp()?.file ? [aiBtn('prev', 'link', 'nv.m.prev', 'tip.nv.prev')] : []), aiBtn('cont', 'right', 'nv.m.cont', 'tip.nv.cont'), aiBtn('rewrite', 'note', 'nv.m.rewrite', 'tip.nv.rewrite'),
     btn(t('nv.m.add'), t('tip.nv.m.add'), () => novelAddScene(), 'small'),
     el('span', { style: 'flex:1' }), btn(t('nv.epPlan'), t('tip.nv.epPlan'), () => openDirTab(cur?.order || 1), 'small nv-plan-btn'));
   // 이 화의 계획 (마스터: 요약·끝 훅·줄거리) — 읽기만, 고치기는 연출 설정 탭
@@ -10597,8 +10752,8 @@ function renderNovelPane() {
     const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
     ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
   }
-  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...(novelProp ? [novelPropBox()] : []),
-    el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' }), epNavBtns())];
+  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...novelFixRow(), ...(novelProp ? [novelPropBox()] : []),
+    el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' }), epNavBtns(), el('span', { style: 'flex:1' }), btn(t('btn.save'), t('tip.save'), () => save(), 'small primary nv-save'))];
   if (keep) { // 글칸은 옮기지 않는다(옮기면 키보드 포커스가 풀림): 둘레만 갈아 끼움
     for (const n of [...ta.parentNode.children]) if (n !== ta) n.remove();
     ta.before(...before); ta.after(...after); novelCountShow();
@@ -10657,7 +10812,7 @@ async function novelOpenEp(e) {
 }
 // 오른쪽: 웹소설 읽기 화면 (커서가 있는 장면 / 이 화 전체)
 function novelPreview() {
-  const list = prevMode === 'cut' ? [[doc.scenes[novelSel], novelSel]] : doc.scenes.map((s, i) => [s, i]);
+  const list = doc.scenes.map((s, i) => [s, i]); // 소설엔 컷이 없으니 늘 이 화 전체 (지금 장면은 .on 으로 강조)
   const out = [];
   for (const [s, si] of list) {
     if (!s) continue;
@@ -10667,13 +10822,21 @@ function novelPreview() {
     sec.addEventListener('click', () => novelGoScene(si));
     out.push(sec);
   }
-  return el('div', { class: 'nv-read' }, ...out);
+  const ref = novelRef && novelRef.file === (fileName || (dir ? suggestName() : '')) ? el('section', { class: 'nv-wt-plot' },
+    el('div', { class: 'nv-wt-h' }, el('b', {}, t('syn.wt.h')), btn(t('btn.close'), t('tip.syn.wtClose'), () => { novelRef = null; renderPreview(); }, 'small')),
+    ...novelRef.lines.map(x => el('div', {}, el('h5', {}, x.h), x.plot ? el('p', {}, x.plot) : '', ...x.says.map(l => el('p', { class: 'nv-wt-say' }, l))))) : null;
+  return el('div', { class: 'nv-read' }, ...(ref ? [ref] : []), ...out);
 }
 // 작품설정 '문체' 세로 탭: 축마다 고르기 칩 (다시 누르면 풀림, 느낌은 2개까지) + 말투 메모·한 회 분량 + 맞지 않는 조합 알림
 function renderNovelSetting() {
   const box = $('#s-prose'); if (!box) return;
   const blk = $('#s-prose-block'), hide = !(isNovel() || novelMode());
-  if (blk && blk.hidden !== hide) { blk.hidden = hide; renderSetVtabs?.(); }
+  const nv = novelMode(), sty = $('#setting [data-sec="style"]'), bal = $('#s-balloon-block');
+  let re = false;
+  if (blk && blk.hidden !== hide) { blk.hidden = hide; re = true; }
+  if (sty && sty.hidden !== nv) { sty.hidden = nv; re = true; } // 그림 스타일: 소설엔 그림이 없음
+  if (bal && nv && !bal.hidden) { bal.hidden = true; re = true; }
+  if (re) renderSetVtabs?.();
   const p = setting.prose || {}, w = NW();
   const set = (k, v) => { const np = { ...(setting.prose || {}) }; if (String(v || '').trim()) np[k] = v; else delete np[k]; if (Object.keys(np).length) setting.prose = np; else delete setting.prose; touch(); renderNovelSetting(); if (k === 'length') novelCountShow(); };
   const rows = Object.entries(PROSE_STYLE).map(([axis, ax]) => {
@@ -10717,15 +10880,40 @@ function novelPromptHead() {
   ].filter(Boolean).join('\n\n');
 }
 const novelTail = (text, n = 1200) => { const s = novelLines(text); return s.length > n ? '…' + s.slice(-n) : s; };
-function novelWritePrompt() {
-  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep), cur = novelAllText(), goal = novelTarget() || 5000;
-  const left = Math.max(1000, goal - novelCount(cur).all);
+const novelLeft = () => Math.max(1000, (novelTarget() || 5000) - novelCount(novelAllText()).all);
+// AI 출력 한도(토큰): 한국어 소설은 글자당 1.5토큰 남짓. 기본 4000토큰이면 5000자 화가 끝에서 잘렸다 (2026-12-03 대표님 '결론이 안 나고 잘림')
+const novelTokens = chars => Math.min(16000, Math.max(2000, Math.ceil(chars * 1.8) + 800));
+function novelWritePrompt(prevTail = '') {
+  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep), cur = novelAllText(), left = novelLeft();
   return [novelPromptHead(),
     brief && `## 이 화 (마스터)\n${brief}`,
+    !cur.trim() && prevTail && `## 앞 화의 끝부분 (이어지게)\n${novelTail(prevTail)}`,
     cur.trim() && `## 이 화에 이미 쓴 글 (끝부분, 이어서)\n${novelTail(cur)}`,
-    `## 할 일\n${ep}화를 ${cur.trim() ? '이어서 ' : ''}쓴다. 약 ${fmtN(left)}자. 마스터의 줄거리 순서를 따르고 끝 훅으로 끊는다.`,
+    `## 할 일\n${ep}화를 ${cur.trim() ? '이어서 ' : ''}쓴다. 약 ${fmtN(left)}자. 마스터의 줄거리 순서를 따르고 끝 훅으로 끊는다. 분량 안에서 반드시 이 화의 끝(끝 훅)까지 마무리한다. 모자라면 앞부분을 줄인다.`,
   ].filter(Boolean).join('\n\n');
 }
+// 앞 화가 끝을 못 맺고 끊겼을 때: 앞 화 마지막에서 이어지는 이 화 첫머리
+function novelPrevPrompt(prevTail) {
+  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep);
+  return [novelPromptHead(),
+    `## 앞 화의 끝부분\n${novelTail(prevTail, 1500)}`,
+    brief && `## 이 화 (마스터)\n${brief}`,
+    `## 할 일\n앞 화는 끝을 다 맺지 못하고 끊겼을 수 있다. 앞 화 마지막 장면에서 자연스럽게 이어지는 ${ep}화 첫머리 문단을 4~8개 쓴다. 앞 화 글을 되풀이하지 않는다.`,
+  ].filter(Boolean).join('\n\n');
+}
+// 앞 화(목차 순서) 소설 글: 판 파일이면 _소설.ndc, 소설 작품이면 화 파일 → 글 | ''
+function novelPrevEp() {
+  const { eps, cur } = novelEps(), at = cur ? eps.indexOf(cur) : eps.findIndex(e => String(e.order) === String(doc.episode || ''));
+  return at > 0 ? eps[at - 1] : null;
+}
+async function novelPrevText() {
+  const e = novelPrevEp(); if (!e?.file || !dir) return '';
+  const text = medView === 'novel' ? await readViewText(e.file, 'novel') : await readDisk(e.file);
+  if (!text) return '';
+  try { return parseNdc(text).scenes.map(x => x.prose || '').join('\n'); } catch { return ''; }
+}
+// 길이 한도로 끊긴 답: 마치지 못한 마지막 문단은 버린다
+const novelDropCut = text => { const ls = String(text).split('\n'); while (ls.length > 1 && !/[.!?…。"”'’」』)~\]]\s*$/.test(ls[ls.length - 1])) ls.pop(); return ls.join('\n'); };
 function novelContPrompt(at, text) {
   const before = text.slice(0, at), after = text.slice(at);
   return [novelPromptHead(),
@@ -10755,14 +10943,58 @@ async function novelAi(kind, b) {
     const part = text.slice(at, end);
     if (!part.trim()) { showProblem(t('nv.prob'), { why: t('nv.rewrite.empty') }); return; }
     prompt = novelRewritePrompt(part);
-  } else prompt = novelWritePrompt();
-  const answer = await claudeOrPaste(prompt, { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' });
+  } else if (kind === 'prev') {
+    const prev = await novelPrevText();
+    if (!prev.trim()) { showProblem(t('nv.prob'), { why: t('nv.prev.none') }); return; }
+    at = end = 0; prompt = novelPrevPrompt(prev);
+  } else prompt = novelWritePrompt(text.trim() ? '' : await novelPrevText());
+  const maxTokens = novelTokens(kind === 'write' ? novelLeft() : kind === 'rewrite' ? (end - at) * 1.5 : 2000);
+  runClaude.truncated = false;
+  const answer = await claudeOrPaste(prompt, { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free', maxTokens });
   if (answer == null) return;
-  const clean = novelClean(answer, kind === 'rewrite');
+  const cut = runClaude.truncated;
+  const clean = novelClean(cut ? novelDropCut(answer) : answer, kind === 'rewrite');
   if (!clean) { showProblem(t('nv.prob'), { why: t('nv.empty') }); return; }
+  if (cut) showProblem(t('nv.cut.h'), { why: t('nv.cut') });
   novelProp = { kind, text: clean, at, end };
   render();
   $('#novel-body .nv-prop')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function novelWriteAll(b) {
+  closeMenus?.();
+  if (!novelMode()) { showProblem(t('nv.prob'), { why: t('nv.notNovel') }); return; }
+  if (!dir) { showProblem(t('nv.prob'), { why: t('nv.all.noDir') }); return; }
+  if (!sampleFn) { showProblem(t('nv.prob'), { why: t('nv.all.noAi') }); return; }
+  const { eps } = novelEps();
+  if (!eps.length) { showProblem(t('nv.prob'), { why: t('nv.all.noEps') }); return; }
+  if (dirty) await save(false, { quiet: true });
+  const todo = [];
+  for (const e of eps) {
+    const text = !e.file ? null : medView === 'novel' ? await readViewText(e.file, 'novel') : await readDisk(e.file);
+    let body = ''; try { body = text ? parseNdc(text).scenes.map(x => x.prose || '').join('').trim() : ''; } catch { }
+    if (!body) todo.push(e);
+  }
+  if (!todo.length) { toast(t('nv.all.none')); return; }
+  if (!(await ask(t('nv.all.ask', { n: todo.length, list: todo.map(e => W().ep(e.order)).slice(0, 12).join(', ') })))) return;
+  let done = 0;
+  for (const e of todo) {
+    const st = $('#novel-body .nv-status'); if (st) st.textContent = t('nv.all.doing', { i: done + 1, n: todo.length, ep: W().ep(e.order) });
+    const cur = novelEps().cur;
+    if (cur !== e) { if (e.file) await openEp(e); else await novelOpenEp(e); }
+    if (dirty) break; // 화를 못 옮겼으면 멈춤
+    const prev = await novelPrevText();
+    runClaude.truncated = false;
+    const answer = await runClaude(novelWritePrompt(prev), { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free', maxTokens: novelTokens(novelLeft()) });
+    if (answer == null) break;
+    const clean = novelClean(runClaude.truncated ? novelDropCut(answer) : answer, false);
+    if (!clean) break;
+    doc.scenes = parseNovelBody(clean); render(); touch();
+    await save(false, { quiet: true });
+    if (dirty) break;
+    done++;
+  }
+  if (done < todo.length) showProblem(t('nv.all.stopH'), { why: t('nv.all.stop', { done, n: todo.length }) });
+  else toast(t('nv.all.done', { n: done }));
 }
 function novelPropBox() {
   const p = novelProp;
@@ -10770,10 +11002,36 @@ function novelPropBox() {
     ...p.text.split('\n').map(x => el('p', {}, x)),
     el('div', { class: 'syn-actions' }, btn(t(p.kind === 'rewrite' ? 'nv.prop.swap' : 'nv.prop.put'), t(p.kind === 'rewrite' ? 'tip.nv.prop.swap' : 'tip.nv.prop.put'), () => novelPut(), 'primary'), btn(t('nv.prop.drop'), t('tip.nv.prop.drop'), () => { novelProp = null; render(); }, '')));
 }
-// 제안 넣기: 이어 쓰기는 커서 자리에, 이 화 쓰기는 끝에, 풀어 쓰기는 고른 글 자리를 바꿈
+// 같은 문단이 두 번 이상 (AI 글을 여러 번 넣어 쌓인 것): 장면 머리 줄·짧은 줄(8자 미만)은 빼고 셈
+function novelDups(text = novelBody()) {
+  const seen = new Set(); let n = 0;
+  for (const l of String(text).split('\n')) { const k = l.trim(); if (k.length < 8 || /^#{2,}/.test(k)) continue; if (seen.has(k)) n++; else seen.add(k); }
+  return n;
+}
+function novelDedup() {
+  const seen = new Set(), out = [], before = novelDups();
+  for (const l of novelBody().split('\n')) { const k = l.trim(); if (k.length >= 8 && !/^#{2,}/.test(k)) { if (seen.has(k)) continue; seen.add(k); } out.push(l); }
+  doc.scenes = parseNovelBody(out.join('\n')); render(); touch(); toast(t('nv.dedup.done', { n: before }));
+}
+async function novelClearAll() {
+  if (!novelBody().trim()) return;
+  if (!(await ask(t('nv.clear.ask')))) return;
+  doc.scenes = [newNovelScene()]; render(); touch(); toast(t('nv.clear.done'));
+}
+// 글칸 아래, AI 제안 창 위: 같은 문단이 있으면 [같은 문단 한 번에 지우기], 제안이 떠 있으면 오른쪽 끝 [원래 글 모두 지우기]
+function novelFixRow() {
+  const n = novelDups(), clr = novelProp && novelBody().trim();
+  if (!n && !clr) return [];
+  return [el('div', { class: 'nv-fix' },
+    ...(n ? [el('span', { class: 'nv-dup' }, t('nv.dup', { n })), btn(t('nv.dedup'), t('tip.nv.dedup'), () => novelDedup(), 'small')] : []),
+    el('span', { style: 'flex:1' }),
+    ...(clr ? [btn(t('nv.clear'), t('tip.nv.clear'), () => novelClearAll(), 'small danger')] : []))];
+}
+// 제안 넣기: 이어 쓰기는 커서 자리에, 이 화 쓰기는 끝에, 풀어 쓰기는 고른 글 자리를 바꿈. 같은 제안을 두 번 넣지 않는다
 function novelPut() {
   const p = novelProp; if (!p) return;
   const cur = novelBody(), at = Math.min(p.at, cur.length), end = Math.min(Math.max(p.end, at), cur.length);
+  if (p.kind !== 'rewrite' && p.text.trim() && cur.includes(p.text.trim())) { novelProp = null; render(); toast(t('nv.put.dup')); return; }
   doc.scenes = parseNovelBody([cur.slice(0, at).replace(/\s+$/, ''), p.text, cur.slice(end).replace(/^\s+/, '')].filter(Boolean).join('\n'));
   novelProp = null; render(); touch(); toast(t('nv.put'));
 }
@@ -10952,7 +11210,7 @@ async function remakeToView(to, all) {
       const old = await readViewText(n, v);
       if (old != null) { try { if (!docEmpty(parseNdc(old))) have.push(n); } catch { have.push(n); } }
     }
-    if (!src.length) { showProblem(t('rm.fail'), { why: t('med.seedNone') }); return; }
+    if (!src.length) { showProblem(t('rm.fail'), { why: t('med.seedNone.webtoon') }); return; }
     const over = have.length ? await ask(t('rm.viewExists', { n: have.length, m: t('med.' + v) })) : true;
     const todo = src.filter(x => over || !have.includes(x.name));
     medView = v; // 그림 이름·머리말(medium)이 이 판 규칙을 따르게
@@ -11011,13 +11269,25 @@ function novelI18n() {
       'prose.bad.objThought': '3인칭 관찰자는 속마음을 쓰지 않아요. 속마음은 "서술로 전함"도 피하는 게 맞아요.', 'prose.bad.obsFree': '1인칭 관찰자는 남의 속마음을 서술에 녹일 수 없어요 (짐작만).',
       'prose.bad.shortLong': '짧은 문단과 만연체는 호흡이 어긋나요.', 'prose.bad.politeStrong': '-했습니다·-했어요 어미는 부드러워서 강건체와 부딪혀요.', 'prose.bad.feel': '고른 느낌 둘이 서로 반대예요.',
       'nv.prob': '소설 AI', 'nv.notNovel': '소설 화면에서만 쓸 수 있어요. 시놉시스 창에서 매체를 "소설"로 고르세요.', 'nv.empty': 'AI가 글을 돌려주지 않았어요. 다시 해 보세요.', 'nv.rewrite.empty': '풀어 쓸 글이 없어요. 글을 쓰거나 고른 뒤 다시 해 보세요.',
-      'nv.prop.write': 'AI가 쓴 이 화 (제안)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)', 'nv.prop.rewrite': 'AI가 풀어 쓴 글 (제안, 고른 글을 바꿈)',
+      'nv.prop.write': 'AI가 쓴 이 화 (제안)', 'nv.prop.prev': 'AI가 앞 화에 이어 쓴 첫머리 (제안, 맨 앞에 들어감)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)',
+      'nv.m.prev': 'AI 앞 화에 이어 쓰기', 'tip.nv.prev': 'AI 앞 화에 이어 쓰기\n앞 화의 마지막 부분을 읽고, 거기서 자연스럽게 이어지는 이 화의 첫 문단 4~8개를 AI가 써요. 앞 화가 끝을 다 못 맺고 끊겼을 때 쓰세요. 결과는 제안으로 보여 주고 [넣기]를 누르면 이 화 맨 앞에 들어가요. 크레딧이 들어요.',
+      'nv.prev.none': '앞 화에 쓴 소설 글이 없어요. 앞 화를 먼저 쓰거나 저장한 뒤 다시 해 보세요.',
+      'nv.dup': '같은 문단이 {n}개 더 있어요', 'nv.dedup': '같은 문단 한 번에 지우기', 'tip.nv.dedup': '같은 문단 한 번에 지우기\nAI 글을 여러 번 넣어서 똑같이 겹친 문단을 지워요. 처음 나온 것 하나만 남겨요. 장면 머리 줄과 아주 짧은 줄(8자 미만)은 그대로 둬요.', 'nv.dedup.done': '같은 문단 {n}개를 지웠어요',
+      'nv.clear': '원래 글 모두 지우기', 'tip.nv.clear': '원래 글 모두 지우기\n이 화에 써 둔 글을 모두 지워요. 아래 AI 제안으로 새로 시작할 때 써요. 지우기 전에 한 번 더 물어봐요. 저장하기 전이면 파일은 그대로예요.', 'nv.clear.ask': '이 화에 써 둔 글을 모두 지울까요? 아래 AI 제안은 그대로 남아요.', 'nv.clear.done': '이 화의 글을 모두 지웠어요',
+      'nv.put.dup': '이미 글에 들어 있는 제안이라 다시 넣지 않았어요',
+      'nv.all': 'AI 작품 전체', 'tip.nv.all': 'AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는 화를 AI가 1화부터 차례로 쓰고 화마다 저장해요. 앞 화의 끝을 읽고 이어지게 써요. 시작하기 전에 몇 화를 쓸지 물어봐요. 화마다 크레딧이 들어요.',
+      'nv.all.noDir': '작품 폴더를 먼저 열거나 저장해 주세요. 화마다 파일로 저장해야 해요.', 'nv.all.noAi': 'AI가 연결되어 있지 않아요. 설정에서 나도 AI에 로그인하거나 Claude를 연결해 주세요.',
+      'nv.all.noEps': '목차에 화가 없어요. 시놉시스 창에서 [AI(Claude)로 목차 만들기]로 화 목록을 먼저 만들어 주세요.', 'nv.all.none': '목차의 모든 화에 이미 글이 있어요',
+      'nv.all.ask': '글이 없는 {n}개 화({list})를 AI가 차례로 써서 화마다 저장해요. 화마다 크레딧이 들어요. 시작할까요?',
+      'nv.all.doing': '{i}/{n} · {ep} 쓰는 중…', 'nv.all.done': '{n}개 화를 AI가 써서 저장했어요',
+      'nv.all.stopH': 'AI 작품 전체 만들기를 멈췄어요', 'nv.all.stop': '{n}개 화 가운데 {done}개 화를 쓰고 멈췄어요. 쓴 화는 저장돼 있어요. 다시 누르면 남은 화부터 이어서 써요.',
+      'nv.cut.h': 'AI 글이 끝에서 잘렸어요', 'nv.cut': 'AI가 한 번에 쓸 수 있는 길이를 넘어서 끝부분이 잘렸어요. 마치지 못한 마지막 문단은 뺐어요. [넣기]를 누른 뒤 글 끝에 커서를 두고 [AI 이어 쓰기]로 이어 쓰거나, 다음 화에서 [AI 앞 화에 이어 쓰기]를 쓰세요.', 'nv.prop.rewrite': 'AI가 풀어 쓴 글 (제안, 고른 글을 바꿈)',
       'nv.prop.put': '넣기', 'nv.prop.swap': '바꾸기', 'nv.prop.drop': '버리기',
       'tip.nv.prop.put': '넣기\n이 제안을 글에 넣어요. 이 화 쓰기는 끝에, 이어 쓰기는 커서가 있던 자리에 들어가요.', 'tip.nv.prop.swap': '바꾸기\n고른 글(안 골랐으면 이 화 전체)을 이 제안으로 바꿔요.', 'tip.nv.prop.drop': '버리기\n이 제안을 쓰지 않고 닫아요.', 'nv.put': 'AI 제안을 글에 넣었어요',
       'nv.someone': '누군가',
       'nv.m.write': 'AI 이 화 쓰기', 'tip.nv.write': 'AI 이 화 쓰기\n마스터의 이 화 줄거리·끝 훅과 문체·인물·장르로 AI가 이 화를 써요(이미 쓴 글이 있으면 이어서). 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
-      'nv.m.cont': 'AI 이어 쓰기', 'tip.nv.cont': 'AI 이어 쓰기\n커서 자리(없으면 끝)부터 이어지는 문단 3~6개를 AI가 써요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
-      'nv.m.rewrite': 'AI 소설로 풀어 쓰기', 'tip.nv.rewrite': 'AI 소설로 풀어 쓰기\n고른 글(안 골랐으면 이 화 전체)을 문체에 맞는 소설 글로 풀어 써요. 웹툰에서 옮긴 뼈대를 살릴 때 좋아요. 메모(연출 의도)는 묘사로 녹여요. 크레딧이 들어요.',
+      'nv.m.cont': 'AI 이어 쓰기', 'tip.nv.cont': 'AI 이어 쓰기 (조금 더 쓰기)\n글을 쓰다 막혔을 때 써요. 글칸에서 커서를 둔 자리(안 눌렀으면 글 끝) 바로 뒤에 올 문단 3~6개를 AI가 써 줘요. 이 화 전체가 아니라 그 자리만 조금 이어 줘요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
+      'nv.m.rewrite': 'AI 소설로 다듬기', 'tip.nv.rewrite': 'AI 소설로 다듬기 (짧은 글 → 소설 문장)\n줄거리·메모처럼 짧게 적어 둔 글을 묘사와 속마음이 있는 소설 문장으로 바꿔 줘요. 글칸에서 바꿀 부분을 끌어서 고르고 누르세요(안 고르면 이 화 전체). 웹툰에서 가져온 뼈대를 소설로 살릴 때 좋아요. 사건·대사·순서는 그대로 둬요. 크레딧이 들어요.',
       'nv.m.add': '장면 나누기', 'tip.nv.m.add': '장면 나누기\n커서 자리에 "## 장면" 줄을 넣어 장면을 나눠요.',
       'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 다시 만들까요?',
       'rm.where.view': '같은 작품 폴더에 {m} 판 파일({file})로 만들어요. 웹툰 화 파일·목차·작품설정·캐릭터는 그대로 함께 써요. 가운데 [{m}] 탭에서 봐요.',
@@ -11026,7 +11296,7 @@ function novelI18n() {
       'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고 고른 매체로 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
       'rm.to': '무엇으로', 'rm.scope': '어디까지', 'rm.ep': '이 화만', 'tip.rm.ep': '이 화만\n지금 연 화 하나만 다시 만들어요.',
       'rm.all': '모든 화 ({n}개)', 'tip.rm.all': '모든 화\n작품 폴더의 화를 모두 한 번에 다시 만들어요.', 'tip.rm.allOff': '모든 화\n작품 폴더로 연 작품에서만 돼요 (zip·한 파일로 열었으면 이 화만).',
-      'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 풀어 쓰기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
+      'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 다듬기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
       'rm.how.fromNovel': '문단은 컷의 장면 칸, 문단 전체가 따옴표인 대사는 대사 칸(말한 사람은 앞 문단의 인물)이 돼요.',
       'rm.how.video': '컷이 그대로 샷이 되고, 채택한 그림은 첫 장면으로 함께 옮겨요. 연출 의도에 "길이: N초"(대사 읽는 시간으로 어림)를 붙여요. 그다음 [AI 모든 컷 영상]과 영상편집기로 이어 가요.',
       'rm.how.same': '컷과 그림을 그대로 옮기고 매체만 바꿔요. 칸 이름과 AI 요청이 그 매체에 맞게 바뀌어요.',
@@ -11057,20 +11327,32 @@ function novelI18n() {
       'prose.bad.objThought': 'Third person objective does not show thoughts. Avoid "Narrated" thoughts too.', 'prose.bad.obsFree': 'A first-person observer cannot blend others’ thoughts into the narration (only guess).',
       'prose.bad.shortLong': 'Short paragraphs and elaborate sentences pull against each other.', 'prose.bad.politeStrong': 'Polite registers are soft and clash with a vigorous force.', 'prose.bad.feel': 'Two of the chosen feels are opposites.',
       'nv.prob': 'Novel AI', 'nv.notNovel': 'Only works on the novel screen. Choose "Novel" as the medium in the synopsis window.', 'nv.empty': 'The AI returned no text. Try again.', 'nv.rewrite.empty': 'There is no text to rewrite. Write or select some text, then try again.',
-      'nv.prop.write': 'This episode written by AI (suggestion)', 'nv.prop.cont': 'Text continued by AI (suggestion)', 'nv.prop.rewrite': 'Text rewritten by AI (suggestion, replaces the selection)',
+      'nv.prop.write': 'This episode written by AI (suggestion)', 'nv.prop.prev': 'Opening continued from the previous episode by AI (suggestion, goes at the start)', 'nv.prop.cont': 'Text continued by AI (suggestion)',
+      'nv.m.prev': 'AI continue from previous episode', 'tip.nv.prev': 'AI continue from previous episode\nThe AI reads the end of the previous episode and writes the first 4-8 paragraphs of this episode that follow on naturally. Use it when the previous episode was cut off before it ended. Shown as a suggestion; press [Insert] to put it at the start of this episode. Uses credits.',
+      'nv.prev.none': 'The previous episode has no novel text. Write or save the previous episode first, then try again.',
+      'nv.dup': '{n} more identical paragraph(s)', 'nv.dedup': 'Delete repeated paragraphs at once', 'tip.nv.dedup': 'Delete repeated paragraphs at once\nDeletes paragraphs that are exactly the same because AI text was inserted more than once. Only the first one is kept. Scene heading lines and very short lines (under 8 characters) stay.', 'nv.dedup.done': 'Deleted {n} repeated paragraph(s)',
+      'nv.clear': 'Delete all original text', 'tip.nv.clear': 'Delete all original text\nDeletes all the text written in this episode. Use it to start over with the AI suggestion below. It asks once more before deleting. Until you save, the file stays as it is.', 'nv.clear.ask': 'Delete all the text written in this episode? The AI suggestion below stays.', 'nv.clear.done': 'Deleted all the text in this episode',
+      'nv.put.dup': 'This suggestion is already in the text, so it was not inserted again',
+      'nv.all': 'AI whole work', 'tip.nv.all': 'AI make the whole work automatically\nThe AI writes, in order from episode 1, every episode in the outline that has no text yet, and saves each one. It reads the end of the previous episode so they connect. Before starting it asks how many episodes it will write. Each episode uses credits.',
+      'nv.all.noDir': 'Open or save the work folder first. Each episode has to be saved as a file.', 'nv.all.noAi': 'AI is not connected. Sign in to Nado AI or connect Claude in Settings.',
+      'nv.all.noEps': 'The outline has no episodes. Make the episode list first with [AI outline (Claude)] in the synopsis window.', 'nv.all.none': 'Every episode in the outline already has text',
+      'nv.all.ask': 'The AI will write the {n} episode(s) without text ({list}) in order and save each one. Each episode uses credits. Start?',
+      'nv.all.doing': '{i}/{n} · writing {ep}…', 'nv.all.done': 'The AI wrote and saved {n} episode(s)',
+      'nv.all.stopH': 'Stopped making the whole work with AI', 'nv.all.stop': 'Stopped after writing {done} of {n} episode(s). The written episodes are saved. Press it again to continue from the remaining ones.',
+      'nv.cut.h': 'The AI text was cut off at the end', 'nv.cut': 'The text went past what the AI can write at once, so the end was cut off. The unfinished last paragraph was removed. Press [Insert], put the cursor at the end and use [AI continue], or use [AI continue from previous episode] in the next episode.', 'nv.prop.rewrite': 'Text rewritten by AI (suggestion, replaces the selection)',
       'nv.prop.put': 'Insert', 'nv.prop.swap': 'Replace', 'nv.prop.drop': 'Discard',
       'tip.nv.prop.put': 'Insert\nPuts this suggestion into the text: an episode draft goes at the end, a continuation where the cursor was.', 'tip.nv.prop.swap': 'Replace\nReplaces the selected text (or the whole episode) with this suggestion.', 'tip.nv.prop.drop': 'Discard\nCloses this suggestion without using it.', 'nv.put': 'Inserted the AI suggestion',
       'nv.someone': 'Someone',
       'nv.m.write': 'AI write episode', 'tip.nv.write': "AI write episode\nThe AI writes this episode from the master's plot and hook, with the prose style, characters and genres (continuing if text exists). Shown as a suggestion; press [Insert] to use it. Uses credits.",
-      'nv.m.cont': 'AI continue', 'tip.nv.cont': 'AI continue\nThe AI writes 3–6 paragraphs that follow from the cursor (or the end). Shown as a suggestion; press [Insert] to use it. Uses credits.',
-      'nv.m.rewrite': 'AI rewrite as novel', 'tip.nv.rewrite': 'AI rewrite as novel\nRewrites the selected text (or the whole episode) as novel prose in your style. Good for skeletons moved from a webtoon. Memos (directing notes) become description. Uses credits.',
+      'nv.m.cont': 'AI continue', 'tip.nv.cont': 'AI continue (write a little more)\nUse it when you get stuck. The AI writes 3-6 paragraphs that come right after where you put the cursor in the text box (or the end if you did not click). It does not write the whole episode, only a little more at that spot. Shown as a suggestion; press [Insert] to use it. Uses credits.',
+      'nv.m.rewrite': 'AI polish into novel', 'tip.nv.rewrite': 'AI polish into novel (short notes to novel prose)\nTurns short text such as plot notes and memos into novel prose with description and inner thoughts. Drag to select the part to change in the text box, then press it (no selection = the whole episode). Good for bringing a skeleton from the webtoon to life as a novel. Events, dialogue and order stay the same. Uses credits.',
       'nv.m.add': 'Split scene', 'tip.nv.m.add': 'Split scene\nInserts a "## Scene" line at the cursor to split scenes.',
       'nv.confirm.save': 'There are unsaved changes. Save first and then remake?',
       'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form. A webtoon made into a novel or video becomes edition files in the same folder (work_ep1_novel.ndc); anything else goes to a new work folder. The original stays as it is. No AI, so no credits.',
       'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
       'rm.to': 'Into', 'rm.scope': 'How much', 'rm.ep': 'This episode', 'tip.rm.ep': 'This episode\nRemakes only the episode that is open.',
       'rm.all': 'All episodes ({n})', 'tip.rm.all': 'All episodes\nRemakes every episode in the work folder at once.', 'tip.rm.allOff': 'All episodes\nOnly for works opened as a folder (zip or single file: this episode only).',
-      'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI rewrite as novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
+      'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI polish into novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
       'rm.how.fromNovel': 'Paragraphs become scene cells; paragraphs that are only a quote become dialogue (spoken by the character in the paragraph before).',
       'rm.how.video': 'Cuts become shots, and chosen pictures come along as first frames. "Length: Ns" (estimated from dialogue) is added to the intent. Then continue with [AI video for all cuts] and the video editor.',
       'rm.how.same': 'Cuts and pictures are copied as they are; only the medium changes, so cell names and AI requests fit it.',
@@ -11300,8 +11582,10 @@ $('#gap-dlg').addEventListener('close', closeGaps);
 $('#gap-ans').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); gapStep(1, true); } });
 $('#b-check').onclick = openCheck;
 $('#b-check2').onclick = openCheck; // 콘티 표 고정 줄 오른쪽 끝 (홈 메뉴의 [AI 일관성 검사]와 같음)
-$('#check-close').onclick = () => $('#check-dlg').close();
-$('#check-dlg').addEventListener('close', () => aiAbort($('#b-check-stop')));
+$('#check-body').append(...[...$('#check-dlg').childNodes]); $('#check-dlg').remove(); // 검사 창 → 미리보기 칸
+$('#check-close').onclick = () => checkHide();
+$('#check-h').onclick = () => setPrevTab('check');
+$('#b-check-fixall').onclick = () => checkFixAll();
 $('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { toast(t('toast.copyFail')); } };
 // 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
 async function importPasted() {

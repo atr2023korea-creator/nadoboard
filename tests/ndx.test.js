@@ -139,6 +139,10 @@ patchZip();
   const bxml = await (await JSZip.loadAsync(bz)).file('stack.xml').async('string'), br2 = await NDX.readNdx(JSZip, bz, 'uint8array');
   ok(/name="그림자"[^>]*composite-op="svg:multiply" nado:clip="1"/.test(bxml) && br2.layers[0].blend === 'multiply' && br2.layers[0].clip === true && br2.layers[2].clip === false, '곱하기·클리핑을 저장하고 다시 읽음 (composite-op, nado:clip)');
   ok(br2.layers[1].blend === 'krita-weird' && NDX.blendOp('krita-weird') === 'source-over' && NDX.blendOp('plus') === 'lighter' && NDX.blendOp('multiply') === 'multiply', '모르는 혼합 모드는 보통으로 그리되 값은 그대로 남김');
+  // 레이어 마스크: data/…mask.png + stack.xml의 nado:mask (모르는 파일로 따로 남지 않음)
+  { const mz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [], maskPng: new Uint8Array([7, 7]) }, { name: '배경', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
+    const mzip = await JSZip.loadAsync(mz), mxml = await mzip.file('stack.xml').async('string'), mr = await NDX.readNdx(JSZip, mz, 'uint8array');
+    ok(/name="선화"[^>]*nado:mask="data\/1_[^"]*\.mask\.png"/.test(mxml) && !/name="배경"[^>]*nado:mask/.test(mxml) && mr.layers[0].maskPng && mr.layers[0].maskPng.length === 2 && !mr.layers[1].maskPng && !Object.keys(mr.extraFiles).length, '레이어 마스크를 저장하고 다시 읽음 (nado:mask, 없으면 적지 않음)'); }
   // 그라데이션 위치: 직선은 시작→끝 방향으로, 원형은 시작에서의 거리로 0~1
   { const a = { x: 0, y: 0 }, b = { x: 100, y: 0 };
     ok(NDX.gradT('linear', a, b, 50, 70) === 0.5 && NDX.gradT('linear', a, b, -20, 0) === 0 && NDX.gradT('linear', a, b, 300, 5) === 1 && NDX.gradT('radial', a, b, 0, 50) === 0.5 && NDX.gradT('radial', a, b, 0, 0) === 0 && NDX.gradT('radial', a, b, 0, -200) === 1, '그라데이션 위치 (직선·원형, 0~1로 자름)'); }
@@ -381,6 +385,37 @@ patchZip();
     $p('#undo').click();
     ok(pe('layers.length') === nl && pe('undoStack.length') === u, '그라데이션도 되돌리기 한 번에'); }
   pe("setTool('gpen')"); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
+  // 레이어 마스크: 펜 = 가리기, 지우개 = 다시 보이기, 획은 남지 않고 마스크만 바뀜, 되돌리기
+  { const u = pe('undoStack.length');
+    ok($p('#lmask').dataset.tip.startsWith('레이어 마스크') && $p('#lmaskdel').dataset.tip.startsWith('마스크 빼기') && $p('#lmaskdel').disabled && !pe('active.mask'), '마스크 버튼 (말풍선), 처음엔 마스크 없음');
+    $p('#lmask').click();
+    ok(pe('!!active.mask') && pe('maskOn()') && $p('#lmask').classList.contains('on') && $p('.lrow.on svg.mk.on') && !$p('#lmaskdel').disabled && $p('#msg').textContent.startsWith('마스크를 고치는 중') && pe('undoStack.length') === u + 1, '마스크를 붙이고 고치기 켬 (레이어 줄에 표시)');
+    pe('window.__m0 = active.mask');
+    draw(50, 250, 150, 200);
+    ok(pe('active.strokes.length') === nS && pe('active.mask !== window.__m0') && pe('undoStack.length') === u + 2 && !pe('live.mask'), '마스크에 칠하면 획은 남지 않고 마스크만 바뀜');
+    pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' })); draw(50, 250, 150, 200);
+    ok(pe('active.strokes.length') === nS && pe('undoStack.length') === u + 3, '지우개로 마스크를 지우면 다시 보이기 (획 안 남음)');
+    pe("setTool('select')"); ptr('pointerdown', 20, 20); ptr('pointerup', 20, 20);
+    ok(!$p('#alert').hidden && $p('#alert-h').textContent === '마스크에는 쓸 수 없는 도구예요' && !pe('sel'), '마스크를 고치는 동안 고르기는 가운데 창으로 안내');
+    $p('#alert-ok').click(); pe("setTool('gpen')");
+    $p('#undo').click(); $p('#undo').click();
+    ok(pe('active.mask === window.__m0'), '마스크 칠하기도 되돌리기');
+    $p('#lmask').click();
+    ok(!pe('maskOn()') && pe('!!active.mask') && !$p('.lrow.on svg.mk.on') && $p('.lrow.on svg.mk') && $p('#msg').textContent.startsWith('레이어 그림을'), '다시 누르면 레이어 그림 고치기로 (마스크는 그대로)');
+    draw(50, 250, 150, 200);
+    ok(pe('active.strokes.length') === nS + 1, '레이어 그림 고치기: 보통 획'); $p('#undo').click();
+    $p('#lmaskdel').click();
+    ok(!pe('active.mask') && $p('#lmaskdel').disabled && !$p('.lrow.on svg.mk'), '마스크 빼기');
+    $p('#undo').click();
+    ok(pe('active.mask === window.__m0'), '마스크 빼기도 되돌리기');
+    $p('#undo').click();
+    ok(!pe('active.mask') && pe('undoStack.length') === u, '마스크 붙이기까지 되돌림');
+    const bg = pe('layers.findIndex(l => l.kind === "raster")'), keep = pe('layers.indexOf(active)');
+    pe(`active = layers[${bg}]; renderLayers()`); $p('#lmask').click(); draw(50, 250, 150, 200);
+    ok($p('#alert').hidden && pe('!!active.mask && active.mask !== window.__m0') && pe('undoStack.length') === u + 2, '그림 레이어(배경)에도 마스크로 가릴 수 있음');
+    $p('#undo').click(); $p('#undo').click(); pe(`maskEdit = false; active = layers[${keep}]; renderLayers()`);
+    ok(pe('undoStack.length') === u && !pe('layers.some(l => l.mask)'), '마스크 시험 되돌림'); }
+  pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));
@@ -626,7 +661,7 @@ patchZip();
   ok(Math.max(...per.slice(6)) <= Math.max(...per.slice(0, 6)) * 1.5 + 2, `그리는 중: 점마다 찍는 양이 일정 (${per.join(',')})`);
   ok(pe('active.strokes.length') === 30 && !pe('live.on'), '손을 떼면 획이 레이어에 들어가고 임시 캔버스는 꺼짐');
   // 되돌리기 기록은 획 배열을 복사하지 않음 (200번 × 획 수천 개도 가벼움)
-  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,blend,clip,img,png','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
+  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,blend,clip,img,png,mask','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
   ok(pe('(() => { const s = state(); return s.list.find(e => e.l === active).strokes === active.strokes; })()'), '되돌리기 기록은 획 배열을 복사하지 않고 함께 씀');
   // 숨긴 레이어·지운 레이어는 그림을 놓아줌, 다시 보이면 그림
   $p('#ladd').click(); draw(30, 30, 90, 90);

@@ -6133,7 +6133,7 @@ async function regenImage(ref, fix) {
   if (!(await ask([t(fix ? 'regen.confirmFix' : 'regen.confirm', { c: imgCost(), left: nado.credits ?? '-' }), risk].filter(Boolean).join('\n\n')))) return;
   const owner = fbOwner(ref), pr = aiProgress(null, { kind: 'image', key: aiKey(owner, 'img'), tab: ref.kind === 'char' ? 'chars' : 'conti' });
   try {
-    const img = await nadoImage(prompt, refs);
+    const img = await nadoImage(prompt, refs, ref.kind === 'cut' ? { size: cutImageSize() } : {});
     ref.arr.push({ img, role: '', note: t(fix ? 'regen.noteFix' : 'regen.note'), gen: { prompt: base } });
     await keepNewImgs(); // 크레딧을 쓴 그림은 바로 폴더에
     pr.done(); touch(); toast(t('regen.done'));
@@ -8936,14 +8936,16 @@ async function sheetRefs(cut) {
 const SHEET_NOTE = 'The attached image(s) are character sheets: use them only to keep each character\'s face, hair and outfit. Do not copy their layout, poses or background.';
 async function drawCut(prompt, cut) {
   const refs = await sheetRefs(cut);
-  return nadoImage(refs.length ? `${prompt}\n${SHEET_NOTE}` : prompt, refs);
+  return nadoImage(refs.length ? `${prompt}\n${SHEET_NOTE}` : prompt, refs, { size: cutImageSize() });
 }
 const nadoReady = () => canNado() && !!nado.token;
 const imgCost = () => nado.pricing?.imageTiers?.standard || 7;
-async function nadoImage(prompt, refs) {
+// 컷 그림 크기를 그림 AI 에 (서버 /v1/ai/image 의 size, 스킬 743ee99 규격). 작품설정 '- 컷 그림 크기:' 가 없으면 보내지 않음(서버 기본)
+const cutImageSize = () => /^\d+x\d+$/.test(setting?.cutSize || '') ? setting.cutSize : '';
+async function nadoImage(prompt, refs, { size = '' } = {}) {
   const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
   const t0 = Date.now();
-  const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt: prompt.slice(0, 3000), rating: workRating(), ...(refs?.length ? { refs: refs.slice(0, 4) } : {}) } });
+  const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt: prompt.slice(0, 3000), rating: workRating(), ...(size ? { size } : {}), ...(refs?.length ? { refs: refs.slice(0, 4) } : {}) } });
   if (typeof r.credits === 'number') { nado.credits = r.credits; renderNado(); }
   const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
   aiRecord('image', Date.now() - t0);

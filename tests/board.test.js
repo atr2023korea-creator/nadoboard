@@ -42,6 +42,11 @@ setTimeout(async () => {
   ok(prep.includes("'pen.html', 'draw.html', 'balloon.html', 'ndx-core.js'") && main.includes('(pen\\.html|draw\\.html') && pkg.build.files.includes('editor/vendor/**'), '데스크톱판: 그림 도구 파일을 복사·내보냄');
   const pen = fs.readFileSync(path.join(ROOT, 'pen.html'), 'utf8');
   ok(pen.includes("'nado-draw-submit'") && pen.includes('e.data.board') && !/\p{Extended_Pictographic}/u.test(pen), '펜: 그림판의 넣기 버튼으로 저장, 이모지 없음');
+  // 그림 AI 에 컷 그림 크기 (서버 size)
+  run(`window.__body = []; nadoFetch = async (u, o) => { window.__body.push(o.body); return { assetId: 'a1', credits: 9 }; }; nadoBlob = async () => new Blob(['i'], { type: 'image/png' });`);
+  await run(`nadoImage('p', [], { size: cutImageSize() })`);
+  run(`setting.cutSize = ''`); await run(`nadoImage('p', [], { size: cutImageSize() })`);
+  ok(w.__body[0].size === '800x3200' && !('size' in w.__body[1]), '그림 AI 요청에 size: 작품설정 컷 그림 크기 (없으면 보내지 않음)');
   // 가운데 [영상 편집] (새 지시 5)
   ok($('#tab-veditor')?.textContent === '영상 편집' && $('#tab-veditor').dataset.tip.startsWith('영상 편집\n') && $('#home-ved')?.dataset.tip, '가운데 탭 [영상 편집]·홈 바로 열기 (말풍선)');
   run(`showTab('veditor')`); await wait();

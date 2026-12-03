@@ -668,8 +668,9 @@ let zoom = 1, panX = 0, panY = 0, baseS = 1;
 const isNarrow = () => innerWidth < 700;
 const clampZ = z => Math.min(20, Math.max(0.2, z));
 function stageBox() {
-  const top = $('#bar').offsetHeight;
+  const top = $('#bar').offsetHeight, old = stage.style.top ? parseFloat(stage.style.top) : null;
   stage.style.top = top + 'px'; lpanel.style.top = top + 'px'; $('#tools').style.top = top + 'px';
+  if (old !== null && old !== top) { panY -= top - old; applyView(); } // 위 막대가 늘거나 줄어도(폰에서 고르기 버튼 줄 등) 그림은 화면 제자리에
   stage.style.left = $('#tools').offsetWidth + 'px';
   stage.style.right = lpanel.hidden || isNarrow() ? '0' : lpanel.offsetWidth + 'px';
   return { w: stage.clientWidth || innerWidth, h: stage.clientHeight || innerHeight - top };
@@ -1175,6 +1176,7 @@ function renderSwatches() {
     b.onclick = () => { if (['eraser', 'strokeEraser', 'picker'].includes(tool)) setTool('gpen'); color.value = c; renderSwatches(); };
     return b;
   }));
+  stageBox(); // 최근 색이 늘어 위 막대가 한 줄 늘 수 있음
 }
 color.addEventListener('input', () => renderSwatches());
 renderSwatches();
@@ -1184,8 +1186,8 @@ stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') {
     const p = stagePt(e);
     touches.set(e.pointerId, { x0: p.x, y0: p.y, x: p.x, y: p.y });
-    if (touches.size >= 2) { // 여러 손가락: 그리던 획은 취소하고 확대·이동으로
-      cancelStroke();
+    if (touches.size >= 2) { // 여러 손가락: 그리던 획·끌던 것(그라데이션·고르기·자)은 취소하고 확대·이동으로
+      cancelStroke(); dropDrags();
       pan = null;
       const g = twoFingers();
       gesture = { n: touches.size, start: gesture?.start || e.timeStamp, moved: gesture?.moved || false, z0: zoom, px0: panX, py0: panY, m0: g.m, d0: g.d };
@@ -1286,6 +1288,12 @@ function endPointer(e) {
     compose(vctx, box);
   }
   cur = null;
+}
+// 끌던 것을 처음대로: 그라데이션·자 놓기는 버리고, 고른 것을 옮기던 중이면 옮기기 전 자리로
+function dropDrags() {
+  if (!rulerDrag && !gradDrag && !selDrag) return;
+  if (selDrag && selDrag.mode !== 'make' && sel) { Object.assign(sel.t, selDrag.t0); drawFloat(); }
+  rulerDrag = gradDrag = selDrag = null; drawSelUI();
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', e => {

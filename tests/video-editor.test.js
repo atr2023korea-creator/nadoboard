@@ -213,19 +213,62 @@ const S = () => w.eval('nadoVideo.state');
   // 내보내기
   await w.eval('exportSrt()');
   ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.srt'), '내보내기 → 자막 파일');
-  $('[data-act=expMp4]').click();
+  // [내보내기 형식] 창: 형식·화질·용량
+  const expGo = (fmt, q, size) => { $('[data-act=exp]').click(); if (fmt) $('#exp-fmt').value = fmt; if (q) $('#exp-q').value = q; if (size) $('#exp-size').value = size; $('#exp-fmt').dispatchEvent(new w.Event('change')); $('#exp-go').click(); };
+  $('[data-act=exp]').click();
+  ok($('#exp').open && [...$('#exp-fmt').options].map(o => o.value).join() === 'mp4,webm,mov,gif,mkv,avi' && $('#exp-q').options.length === 2 && $('#exp-size').options.length === 3 && /예상 크기/.test($('#exp-note').textContent), '내보내기 창: 형식 6가지(mp4·webm·mov·gif·mkv·avi)·화질·용량, 예상 크기');
+  ok(['#exp-fmt', '#exp-q', '#exp-size', '#exp-go', '#exp-cancel'].every(s => $(s).dataset.tip && $(s).dataset.tip.split('\n').length > 1), '내보내기 창 모든 칸·버튼 말풍선');
+  $('#exp-fmt').value = 'gif'; $('#exp-fmt').dispatchEvent(new w.Event('change'));
+  ok(/나도 서버에서 바꿔요/.test($('#exp-note').textContent), 'gif 고르면 "서버에서 바꿔요" 안내');
+  $('#exp-cancel').click();
+  ok(!$('#exp').open, '취소로 닫기');
+  ok(!$$('.menu [data-act]').some(b => /^(expMp4|expWebm|quality)$/.test(b.dataset.act)), '메뉴의 형식·화질 항목은 창 하나로 합침 (중복 버튼 없음)');
+  expGo('mp4');
   ok(failOpen() && /영상을 내보낼 수 없어요/.test($('#fail-title').textContent) && /크롬|엣지/.test($('#fail-fix').textContent) && $('#fail-retry').hidden && $('#fail-close').classList.contains('primary'), '녹화를 못 하는 브라우저: 가운데 큰 창 (닫기만)');
   ok(closeFail(), '녹화 안 됨 창 닫기');
   // mp4를 못 만드는 브라우저 → [webm으로 만들기] → 비어 나온 영상은 실패 창 + [다시 하기]
   w.HTMLCanvasElement.prototype.captureStream = () => ({ addTrack() { }, getTracks: () => [] });
   w.MediaRecorder = class { static isTypeSupported(m) { return /webm/.test(m); } constructor() { this.state = 'inactive'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; this.onstop(); } };
-  $('[data-act=expMp4]').click();
+  expGo('mp4');
   ok(failOpen() && /mp4로 만들 수 없어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === 'webm으로 만들기', 'mp4 안 됨: 큰 창 + webm으로 만들기 버튼');
   $('#fail-retry').click();
   ok(!$('#fail').open && !$('#busy').hidden, 'webm으로 만들기 → 내보내기 시작');
   await wait(350); w.eval('finishRec(); stop()');
   ok(failOpen() && /영상을 만들지 못했어요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === '다시 하기' && $('#busy').hidden, '비어 나온 영상: 실패 큰 창 + 다시 하기');
   ok(closeFail(), '실패 창 닫기');
+  // 서버 변환: 로그인 안 했으면 큰 창, 로그인했으면 녹화(webm) → POST /v1/convert → 작업 → 결과 받기
+  expGo('mov');
+  ok(failOpen() && /로그인이 필요해요/.test($('#fail-title').textContent) && $('#fail-retry').textContent === 'webm으로 만들기', 'mov: 로그인 안 했으면 큰 창 + webm으로 만들기');
+  ok(closeFail(), '로그인 필요 창 닫기');
+  w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'https://api.test', token: 'tok' }));
+  const calls = [];
+  w.fetch = async (u, o) => {
+    calls.push([u, o && o.method || 'GET', o && o.body ? JSON.parse(o.body) : null, o && o.headers && o.headers.authorization]);
+    const js = x => ({ ok: true, status: 200, json: async () => x });
+    if (u.endsWith('/v1/convert')) return js({ jobId: 'j1', status: 'running', url: '/v1/jobs/j1' });
+    if (u.endsWith('/v1/jobs/j1')) return js({ jobId: 'j1', status: 'done', url: '/v1/assets/a1' });
+    if (u.endsWith('/v1/assets/a1')) return { ok: true, status: 200, blob: async () => new w.Blob(['MOV'], { type: 'video/quicktime' }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  w.eval('sleep = () => Promise.resolve()');
+  w.MediaRecorder = class { static isTypeSupported(m) { return /webm/.test(m); } constructor(s, o) { this.state = 'inactive'; this.o = o; w.__recOpt = o; } start() { this.state = 'recording'; this.ondataavailable({ data: new w.Blob([new Uint8Array(4096)]) }); } stop() { this.state = 'inactive'; this.onstop(); } };
+  blobs.length = 0;
+  expGo('mov', '1920', 'small');
+  await wait(350); w.eval('finishRec(); stop()'); await wait(80);
+  ok(w.__recOpt.videoBitsPerSecond === E.bitrate(1920, 'small') && /webm/.test(w.__recOpt.mimeType), '녹화는 브라우저가 되는 webm, 고른 화질·용량의 비트레이트');
+  ok(calls[0] && calls[0][0] === 'https://api.test/v1/convert' && calls[0][1] === 'POST' && calls[0][2].format === 'mov' && calls[0][2].video.type === 'video/webm' && calls[0][2].video.data && calls[0][3] === 'Bearer tok', 'POST /v1/convert { format: mov, video: {type, data} } + 로그인 토큰');
+  ok(calls.some(c => c[0].endsWith('/v1/jobs/j1')) && blobs.some(b => b[1] === '나도 웹툰 작가_1화.mov') && $('#busy').hidden, '작업이 끝나면 바꾼 파일(.mov)을 내려받음');
+  // 서버 실패 → 큰 창 + [바꾸지 않은 영상 받기]
+  w.fetch = async () => ({ ok: false, status: 502, json: async () => ({ error: 'ai_failed', message: '서버 오류' }) });
+  blobs.length = 0;
+  expGo('gif');
+  await wait(350); w.eval('finishRec(); stop()'); await wait(80);
+  ok(failOpen() && /gif\(으\)로 바꾸지 못했어요/.test($('#fail-title').textContent) && /서버 오류/.test($('#fail-why').textContent) && $('#fail-retry').textContent === '바꾸지 않은 영상 받기', '변환 실패: 큰 창 + 바꾸지 않은 영상 받기');
+  $('#fail-retry').click();
+  ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.webm'), '바꾸지 않은 영상(webm) 받기');
+  w.localStorage.removeItem('nadoboard-nado-ai'); delete w.fetch; delete w.__recOpt;
+  ok(E.exportPlan('mp4', m => /mp4/.test(m)).convert === null && E.exportPlan('gif', m => /mp4/.test(m)).convert === 'gif' && E.exportPlan('webm', m => /webm/.test(m)).ext === 'webm' && E.exportPlan('mp4', () => false).none, '형식 계획: 되는 녹화는 그대로, 나머지는 서버 변환');
+  ok(E.estimateMB(30, 1920, 'mid') === 30 && E.estimateMB(30, 1280, 'small') === 6, '예상 크기: 1080p 보통 30초 ≈ 30MB');
   delete w.MediaRecorder; delete w.HTMLCanvasElement.prototype.captureStream;
   // 컷을 안 고르고 컷 기능 → 큰 창
   w.eval('sel = null');

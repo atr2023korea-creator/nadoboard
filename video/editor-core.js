@@ -223,7 +223,23 @@
     return { mime: m, ext: /mp4/.test(m) ? 'mp4' : 'webm' };
   }
 
-  const api = { episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  // [내보내기 형식]: 브라우저가 직접 녹화할 수 있는 건 mp4·webm뿐. 나머지(또는 mp4를 못 만드는 브라우저의 mp4)는
+  // 녹화한 영상을 나도 서버(WaveSpeed video-converter)에서 바꾼다. 돌려주는 것: { mime, ext(녹화), convert: 바꿀 형식 | null }
+  const FORMATS = ['mp4', 'webm', 'mov', 'gif', 'mkv', 'avi'];
+  const LOCAL = ['mp4', 'webm'];
+  function exportPlan(target, supported) {
+    target = FORMATS.includes(target) ? target : 'mp4';
+    const rec = pickMime(target === 'webm' ? 'webm' : 'mp4', supported);
+    if (!rec.mime && !supported('video/webm')) return { mime: '', ext: '', convert: null, none: true };
+    return Object.assign(rec, { convert: rec.ext === target ? null : target });
+  }
+  // 용량: 작게·보통·크게 → 녹화 비트레이트 (긴 변 1280 = 720p 기준 4Mbps, 1080p 8Mbps)
+  const SIZE_K = { small: 0.4, mid: 1, large: 1.8 };
+  function bitrate(long, size) { return Math.round((long > 1280 ? 8e6 : 4e6) * (SIZE_K[size] || 1)); }
+  // 30초에 대략 몇 MB (보여 주기용)
+  function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
+
+  const api = { FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -92,6 +92,10 @@
   - 나도보드 → 영상편집기: `{ type: 'nado-video-open', dir: 작품 폴더 핸들 | files: [[경로, Blob]…], episode: '작품_1화.ndc' }`
   - 영상편집기 → 나도보드: `{ type: 'nado-video-ready' }`(받을 준비 됨), `{ type: 'nado-video-opened', ok, episode }`, `{ type: 'nado-video-dirty', dirty }`
   - 저장 안 한 편집이 있으면 다른 작품·화를 열기 전에 화면 안 창으로 묻는다.
+- **[내보내기 형식]** (2026-12-03 확정: AI 영상은 MP4로 받고, 다른 형식은 서버 video-converter로 바꾼다)
+  - 파일 → 영상 내보내기…(Ctrl+E) 창: 형식 mp4·webm·mov·gif·mkv·avi, 화질 720p·1080p, 용량 작게·보통·크게(녹화 비트레이트 720p 4Mbps·1080p 8Mbps × 0.4·1·1.8), 예상 크기.
+  - mp4·webm은 브라우저 녹화로 바로. 나머지(또는 mp4를 못 만드는 브라우저의 mp4)는 녹화(webm/mp4) 뒤 나도 서버에서 바꾼다. 나도 AI 로그인(나도보드와 같은 `nadoboard-nado-ai` 저장값) 필요.
+  - 서버 약속(nado-cloud2가 만들 것): `POST /v1/convert` `{ format: 'mov'|'gif'|'mkv'|'avi'|'webm'|'mp4', video: { type: 'video/webm'|'video/mp4', data: base64 }, requestId }` → 202 `{ jobId, status:'running', url:'/v1/jobs/<id>' }` → `GET /v1/jobs/<id>` 끝나면 `{ status:'done', url:'/v1/assets/<id>' }` → `GET /v1/assets/<id>`(Bearer). 실패는 `{ error, message }`. 영상편집기는 3초마다 10분까지 묻는다.
 - 점검·도구 후보: 공유 노트 `영상편집기-점검-도구후보.md` (2026-12-03)
 - 다음: 데스크톱판에서 ffmpeg로 빠른 내보내기(실시간 녹화 대신), 나도보드에서 영상편집기 여는 메뉴.
 - 블렌더(무료): VSE로 컷 잇기·자막·소리, 그리스 펜슬(나도그림 .ndx)과 같은 프로그램이라 콘티 → 애니까지 한곳에서.

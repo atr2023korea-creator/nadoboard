@@ -87,6 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .pref-row{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
 .pref-row .desc{color:var(--muted);font-size:13px}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#exp{min-width:min(420px,90vw)}#exp h3{margin:0 0 6px;font-size:16px}#exp .prow>label:first-child{min-width:70px}#exp select{flex:1;min-width:0}#exp-note{white-space:pre-line;min-height:2.6em}
 #help-body{white-space:pre-line;font-size:13.5px}
 #fail{width:min(540px,92vw);max-width:none;padding:26px 28px 22px;text-align:center;font-size:16px;line-height:1.6;border:2px solid var(--fail,#e5484d)}
 #fail .fail-ic{display:block;margin:0 auto;width:46px;height:46px;background:var(--fail,#e5484d);-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
@@ -114,7 +115,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <div class="menu" role="menu">
       <button role="menuitem" data-act="play" data-ic="play" data-kbd="Space" data-i18n="act.play" data-tip-key="tip.play"></button>
       <button role="menuitem" data-act="save" data-ic="save" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
-      <button role="menuitem" data-act="expMp4" data-ic="film" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
+      <button role="menuitem" data-act="exp" data-ic="film" data-kbd="Ctrl+E" data-i18n="act.exp" data-tip-key="tip.exp"></button>
       <hr>
       <button role="menuitem" data-act="addMusic" data-ic="music" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
       <button role="menuitem" data-act="allDissolve" data-ic="dissolve" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
@@ -127,11 +128,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button role="menuitem" data-act="addMusic" data-ic="music" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
       <button role="menuitem" data-act="addVoice" data-ic="speaker" data-i18n="act.addVoice" data-tip-key="tip.addVoice"></button>
       <hr>
-      <button role="menuitem" data-act="expMp4" data-ic="film" data-i18n="act.expMp4" data-tip-key="tip.expMp4"></button>
-      <button role="menuitem" data-act="expWebm" data-ic="globe" data-i18n="act.expWebm" data-tip-key="tip.expWebm"></button>
+      <button role="menuitem" data-act="exp" data-ic="film" data-kbd="Ctrl+E" data-i18n="act.exp" data-tip-key="tip.exp"></button>
       <button role="menuitem" data-act="expSrt" data-ic="chat" data-i18n="act.expSrt" data-tip-key="tip.expSrt"></button>
-      <button role="menuitemradio" data-act="quality" data-v="1280" aria-checked="true" data-ic="frame" data-i18n="act.q720" data-tip-key="tip.q720"></button>
-      <button role="menuitemradio" data-act="quality" data-v="1920" aria-checked="false" data-ic="frame" data-i18n="act.q1080" data-tip-key="tip.q1080"></button>
     </div></div>
   <div class="m"><button aria-haspopup="true" aria-expanded="false" data-key="e" data-i18n="menu.edit" data-tip-key="tip.menu.edit"></button>
     <div class="menu" role="menu">
@@ -214,10 +212,16 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 <dialog id="help"><div id="help-body" data-i18n="help.body"></div>
   <div class="dlg-actions"><button id="help-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
+<dialog id="exp" aria-labelledby="exp-h"><h3 id="exp-h" data-i18n="exp.h"></h3>
+  <div class="prow"><label for="exp-fmt" data-i18n="exp.fmt"></label><select id="exp-fmt" data-tip-key="tip.exp.fmt"></select></div>
+  <div class="prow"><label for="exp-q" data-i18n="exp.q"></label><select id="exp-q" data-tip-key="tip.exp.q"><option value="1280"></option><option value="1920"></option></select></div>
+  <div class="prow"><label for="exp-size" data-i18n="exp.size"></label><select id="exp-size" data-tip-key="tip.exp.size"><option value="small"></option><option value="mid"></option><option value="large"></option></select></div>
+  <p class="note" id="exp-note"></p>
+  <div class="dlg-actions"><button id="exp-go" class="primary" data-i18n="btn.exportGo" data-tip-key="tip.exportGo"></button><button id="exp-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div></dialog>
 <dialog id="ask"><p id="ask-msg"></p>
   <div class="dlg-actions"><button id="ask-save" class="primary" data-i18n="btn.saveGo" data-tip-key="tip.saveGo"></button><button id="ask-discard" data-i18n="btn.discardGo" data-tip-key="tip.discardGo"></button><button id="ask-keep" data-i18n="btn.keep" data-tip-key="tip.keep"></button></div></dialog>
 <div id="busy" hidden><div><p id="busy-msg"></p><progress id="busy-bar" max="1" value="0"></progress>
-  <p class="note" data-i18n="busy.note"></p><button id="busy-stop" data-i18n="btn.stopExport" data-tip-key="tip.stopExport"></button></div></div>
+  <p class="note" id="busy-note" data-i18n="busy.note"></p><button id="busy-stop" data-i18n="btn.stopExport" data-tip-key="tip.stopExport"></button></div></div>
 <dialog id="fail" role="alertdialog" aria-labelledby="fail-title" aria-describedby="fail-why">
   <div class="fail-ic" data-ic="warn" aria-hidden="true"></div>
   <h2 id="fail-title"></h2>
@@ -245,7 +249,27 @@ const I18N = {
     'act.allCut': '모든 컷 전환: 자르기', 'act.allDissolve': '모든 컷 전환: 디졸브', 'act.allFade': '모든 컷 전환: 페이드', 'act.resetAll': '편집 모두 원래대로',
     'act.a169': '가로 16:9', 'act.a916': '세로 9:16 (숏폼)', 'act.a11': '정사각 1:1', 'act.subs': '자막 넣기', 'act.fit': '화면 꽉 채우기', 'act.ids': '컷 번호 보이기',
     'act.zoomIn': '타임라인 크게', 'act.zoomOut': '타임라인 작게',
-    'act.expMp4': '영상 내보내기 (mp4)', 'act.expWebm': '영상 내보내기 (webm)', 'act.expSrt': '자막 파일 (.srt)', 'act.q720': '화질 720p', 'act.q1080': '화질 1080p',
+    'act.exp': '영상 내보내기…', 'act.expSrt': '자막 파일 (.srt)',
+    'exp.h': '영상 내보내기', 'exp.fmt': '형식', 'exp.q': '화질', 'exp.size': '용량',
+    'fmt.mp4': 'mp4 — 어디서나 열려요 (추천)', 'fmt.webm': 'webm — 웹용, 파일이 작아요', 'fmt.mov': 'mov — 애플 기기·편집 프로그램용', 'fmt.gif': 'gif — 움직이는 그림 (소리 없음)', 'fmt.mkv': 'mkv — 편집 프로그램용', 'fmt.avi': 'avi — 예전 프로그램용',
+    'q.1280': '720p — 빠르고 작아요', 'q.1920': '1080p — 선명해요 (AI 영상과 같은 크기)',
+    'size.small': '작게 — 올리기·보내기용', 'size.mid': '보통', 'size.large': '크게 — 다시 편집할 원본용',
+    'exp.est': '예상 크기: 약 {mb}MB ({sec}초)', 'exp.server': '이 형식은 녹화한 뒤 나도 서버에서 바꿔요. 나도 AI 로그인이 필요해요.',
+    'btn.exportGo': '내보내기', 'btn.cancel': '취소',
+    'tip.exp': '영상 내보내기 (Ctrl+E)\n형식(mp4·webm·mov·gif 등)·화질·용량을 골라 한 화의 영상을 만들어요. 처음부터 끝까지 한 번 재생하며 녹화해요.',
+    'tip.exp.fmt': '형식\nmp4·webm은 이 브라우저에서 바로 만들어요. mov·gif·mkv·avi는 녹화한 뒤 나도 서버에서 바꿔요.',
+    'tip.exp.q': '화질\n720p는 빠르고 파일이 작아요. 1080p는 더 선명해요.',
+    'tip.exp.size': '용량\n작게 하면 파일이 작지만 화질이 조금 떨어져요.',
+    'tip.exportGo': '내보내기\n고른 형식으로 영상을 만들어 내려받아요. 영상 길이만큼 걸려요.',
+    'tip.cancel': '취소\n아무것도 하지 않고 창을 닫아요.',
+    'busy.convert': '나도 서버에서 {fmt}(으)로 바꾸는 중…', 'busy.convertNote': '보통 30초쯤 걸려요. 이 탭을 닫지 마세요.',
+    'btn.saveRec': '바꾸지 않은 영상 받기', 'tip.saveRec': '바꾸지 않은 영상 받기\n서버에서 바꾸기 전, 녹화한 영상(mp4 또는 webm)을 그대로 내려받아요.',
+    'fail.needLogin.title': '{fmt}(으)로 바꾸려면 로그인이 필요해요',
+    'fail.needLogin.why': '{fmt} 형식은 녹화한 영상을 나도 서버에서 바꿔서 만들어요.',
+    'fail.needLogin.fix': '나도보드 설정 → 나도 AI에서 로그인한 뒤 다시 내보내 주세요.\n로그인 없이 만들려면 mp4나 webm을 골라 주세요.',
+    'fail.convert.title': '{fmt}(으)로 바꾸지 못했어요',
+    'fail.convert.why': '나도 서버에서 형식을 바꾸는 중에 문제가 생겼어요.{err}',
+    'fail.convert.fix': '잠시 뒤 다시 해 보세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
     'act.help': '사용법',
     'lane.v': '영상', 'lane.s': '자막', 'lane.a': '소리',
     'btn.play': '재생', 'btn.pause': '멈춤', 'btn.prev': '앞 컷', 'btn.next': '다음 컷', 'btn.close': '닫기', 'btn.stopExport': '그만 내보내기',
@@ -261,7 +285,7 @@ const I18N = {
     'kind.music': '음악', 'kind.voice': '음성', 'kind.sfx': '효과음',
     'busy.export': '내보내는 중… {p}%', 'busy.note': '영상 길이만큼 걸려요. 이 탭을 닫거나 숨기지 마세요.',
     'tip.menu.home': '홈 (Alt+H)\n자주 쓰는 것: 재생, 편집 저장, 영상 내보내기, 음악 넣기, 디졸브',
-    'tip.menu.file': '파일 (Alt+F)\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 영상·자막 내보내기, 화질',
+    'tip.menu.file': '파일 (Alt+F)\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 영상(mp4·webm·mov·gif 등)·자막 내보내기',
     'tip.menu.edit': '편집 (Alt+E)\n되돌리기, 컷 순서 바꾸기, 컷 빼기, 전환 한꺼번에 바꾸기',
     'tip.menu.view': '보기 (Alt+V)\n화면 비율, 자막, 화면 채우기, 타임라인 크기, 사용법',
     'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
@@ -287,11 +311,7 @@ const I18N = {
     'tip.ids': '컷 번호 보이기\n화면 왼쪽 위에 #1-1 같은 컷 번호를 써요. 검토용이라 내보낸 영상에도 들어가요.',
     'tip.zoomIn': '타임라인 크게 (+)\n1초를 더 넓게 보여 줘요.',
     'tip.zoomOut': '타임라인 작게 (-)\n한 화 전체를 한눈에 봐요.',
-    'tip.expMp4': '영상 내보내기 (mp4)\n처음부터 끝까지 한 번 재생하며 녹화해서 mp4로 저장해요. 브라우저가 mp4를 못 만들면 webm으로 저장해요.',
-    'tip.expWebm': '영상 내보내기 (webm)\n웹용 영상 형식이에요. 유튜브에 바로 올릴 수 있어요.',
     'tip.expSrt': '자막 파일 (.srt)\n편집한 순서·길이에 맞춘 자막 파일이에요. 유튜브·다른 편집 프로그램에서 읽혀요.',
-    'tip.q720': '화질 720p\n빠르고 파일이 작아요.',
-    'tip.q1080': '화질 1080p\n더 선명하지만 파일이 커요.',
     'tip.help': '사용법 (F1)\n영상편집기 쓰는 법을 짧게 보여 줘요.',
     'tip.ep': '화 고르기\n편집할 화를 골라요.',
     'tip.ruler': '시간 자\n누르면 그 때로 옮겨요.',
@@ -345,7 +365,7 @@ const I18N = {
     'fail.noRec.fix': '크롬이나 엣지 최신판에서 영상편집기를 열어 주세요.\n자막 파일(srt)은 지금도 내보낼 수 있어요.',
     'fail.noMp4.title': 'mp4로 만들 수 없어요',
     'fail.noMp4.why': '이 브라우저는 mp4 녹화를 지원하지 않아요.',
-    'fail.noMp4.fix': 'webm으로 만들 수 있어요. 유튜브 등 대부분의 곳에 그대로 올릴 수 있어요.\nmp4가 꼭 필요하면 크롬 최신판에서 열어 주세요.',
+    'fail.noMp4.fix': 'webm으로 만들 수 있어요. 유튜브 등 대부분의 곳에 그대로 올릴 수 있어요.\nmp4가 꼭 필요하면 크롬 최신판에서 열거나, 나도 AI에 로그인하면 서버에서 mp4로 바꿔 드려요.',
     'fail.noCut.title': '컷을 고르지 않았어요',
     'fail.noCut.why': '이 기능은 고른 컷 하나에만 적용돼요.',
     'fail.noCut.fix': '가운데 타임라인이나 왼쪽 목차에서 컷을 한 번 누른 뒤 다시 해 주세요.',
@@ -360,7 +380,7 @@ const I18N = {
     'fail.open.fix': '폴더에 들어갈 권한이 있는지 확인하고, 다시 골라 주세요.',
     'ep.label': '{n}화', 'sec': '{s}초',
     'kind.cut.video': '영상', 'kind.cut.image': '그림', 'kind.cut.none': '장면 글',
-    'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 홈(또는 파일) → 영상 내보내기(mp4)로 한 화의 영상을 만들어요.',
+    'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 홈(또는 파일) → 영상 내보내기(Ctrl+E)에서 형식(mp4·webm·mov·gif 등)·화질·용량을 골라 한 화의 영상을 만들어요. mov·gif 등은 나도 서버에서 바꿔요(나도 AI 로그인).',
   },
   en: {
     'app.name': 'Nado Video Editor',
@@ -372,7 +392,27 @@ const I18N = {
     'act.allCut': 'All transitions: cut', 'act.allDissolve': 'All transitions: dissolve', 'act.allFade': 'All transitions: fade', 'act.resetAll': 'Reset whole edit',
     'act.a169': 'Landscape 16:9', 'act.a916': 'Vertical 9:16 (short-form)', 'act.a11': 'Square 1:1', 'act.subs': 'Burn in subtitles', 'act.fit': 'Fill the frame', 'act.ids': 'Show cut numbers',
     'act.zoomIn': 'Zoom timeline in', 'act.zoomOut': 'Zoom timeline out',
-    'act.expMp4': 'Export video (mp4)', 'act.expWebm': 'Export video (webm)', 'act.expSrt': 'Subtitle file (.srt)', 'act.q720': 'Quality 720p', 'act.q1080': 'Quality 1080p',
+    'act.exp': 'Export video…', 'act.expSrt': 'Subtitle file (.srt)',
+    'exp.h': 'Export video', 'exp.fmt': 'Format', 'exp.q': 'Quality', 'exp.size': 'File size',
+    'fmt.mp4': 'mp4 — opens anywhere (recommended)', 'fmt.webm': 'webm — for the web, small files', 'fmt.mov': 'mov — for Apple devices and editing apps', 'fmt.gif': 'gif — moving picture (no sound)', 'fmt.mkv': 'mkv — for editing apps', 'fmt.avi': 'avi — for older apps',
+    'q.1280': '720p — fast and small', 'q.1920': '1080p — sharp (same size as AI videos)',
+    'size.small': 'Small — for uploading and sending', 'size.mid': 'Medium', 'size.large': 'Large — master for further editing',
+    'exp.est': 'Estimated size: about {mb}MB ({sec}s)', 'exp.server': 'This format is converted on the Nado server after recording. You need to log in to Nado AI.',
+    'btn.exportGo': 'Export', 'btn.cancel': 'Cancel',
+    'tip.exp': 'Export video (Ctrl+E)\nChoose format (mp4, webm, mov, gif and more), quality and size to make the episode video. It plays once from start to end while recording.',
+    'tip.exp.fmt': 'Format\nmp4 and webm are made right in this browser. mov, gif, mkv and avi are converted on the Nado server after recording.',
+    'tip.exp.q': 'Quality\n720p is faster with smaller files. 1080p is sharper.',
+    'tip.exp.size': 'File size\nSmaller files look a little less sharp.',
+    'tip.exportGo': 'Export\nMakes the video in the chosen format and downloads it. It takes as long as the video.',
+    'tip.cancel': 'Cancel\nClose this window without doing anything.',
+    'busy.convert': 'Converting to {fmt} on the Nado server…', 'busy.convertNote': 'It usually takes about 30 seconds. Do not close this tab.',
+    'btn.saveRec': 'Get the unconverted video', 'tip.saveRec': 'Get the unconverted video\nDownloads the recorded video (mp4 or webm) as it is, before conversion.',
+    'fail.needLogin.title': 'Log in to convert to {fmt}',
+    'fail.needLogin.why': 'The {fmt} format is made by converting the recorded video on the Nado server.',
+    'fail.needLogin.fix': 'Log in under NadoBoard Settings → Nado AI, then export again.\nTo export without logging in, choose mp4 or webm.',
+    'fail.convert.title': 'Could not convert to {fmt}',
+    'fail.convert.why': 'Something went wrong while the Nado server was converting the format.{err}',
+    'fail.convert.fix': 'Please try again in a moment.\nYou can get the recorded video as it is with [Get the unconverted video].',
     'act.help': 'How to use',
     'lane.v': 'Video', 'lane.s': 'Subtitles', 'lane.a': 'Sound',
     'btn.play': 'Play', 'btn.pause': 'Pause', 'btn.prev': 'Prev cut', 'btn.next': 'Next cut', 'btn.close': 'Close', 'btn.stopExport': 'Stop exporting',
@@ -388,7 +428,7 @@ const I18N = {
     'kind.music': 'Music', 'kind.voice': 'Voice', 'kind.sfx': 'SFX',
     'busy.export': 'Exporting… {p}%', 'busy.note': 'It takes as long as the video. Do not close or hide this tab.',
     'tip.menu.home': 'Home (Alt+H)\nThe most used: play, save edit, export video, add music, dissolve',
-    'tip.menu.file': 'File (Alt+F)\nOpen work folder, save edit, add music and voice, export video and subtitles, quality',
+    'tip.menu.file': 'File (Alt+F)\nOpen work folder, save edit, add music and voice, export video (mp4, webm, mov, gif and more) and subtitles',
     'tip.menu.edit': 'Edit (Alt+E)\nUndo, reorder cuts, leave out cuts, change all transitions',
     'tip.menu.view': 'View (Alt+V)\nAspect ratio, subtitles, fill the frame, timeline size, how to use',
     'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
@@ -414,11 +454,7 @@ const I18N = {
     'tip.ids': 'Show cut numbers\nWrites the cut number like #1-1 at the top left. For review: it is also in the exported video.',
     'tip.zoomIn': 'Zoom timeline in (+)\nShows each second wider.',
     'tip.zoomOut': 'Zoom timeline out (-)\nSee the whole episode at once.',
-    'tip.expMp4': 'Export video (mp4)\nPlays once from start to end while recording and saves an mp4. If the browser cannot make mp4, it saves webm.',
-    'tip.expWebm': 'Export video (webm)\nA web video format. You can upload it to YouTube directly.',
     'tip.expSrt': 'Subtitle file (.srt)\nSubtitles timed to the edited order and lengths. YouTube and other editors read it.',
-    'tip.q720': 'Quality 720p\nFaster, smaller file.',
-    'tip.q1080': 'Quality 1080p\nSharper, larger file.',
     'tip.help': 'How to use (F1)\nA short guide to the video editor.',
     'tip.ep': 'Choose episode\nPick the episode to edit.',
     'tip.ruler': 'Time ruler\nClick to move to that time.',
@@ -472,7 +508,7 @@ const I18N = {
     'fail.noRec.fix': 'Open the video editor in the latest Chrome or Edge.\nYou can still export the subtitle file (srt).',
     'fail.noMp4.title': 'Cannot make mp4',
     'fail.noMp4.why': 'This browser does not support recording mp4.',
-    'fail.noMp4.fix': 'You can make webm instead. Most places such as YouTube accept it as is.\nIf you really need mp4, open it in the latest Chrome.',
+    'fail.noMp4.fix': 'You can make webm instead. Most places such as YouTube accept it as is.\nIf you really need mp4, open it in the latest Chrome, or log in to Nado AI and the server converts it to mp4.',
     'fail.noCut.title': 'No cut is chosen',
     'fail.noCut.why': 'This works only on one chosen cut.',
     'fail.noCut.fix': 'Click a cut once on the timeline in the middle or the tree on the left, then try again.',
@@ -487,13 +523,13 @@ const I18N = {
     'fail.open.fix': 'Check that you may open the folder, then choose it again.',
     'ep.label': 'Ep. {n}', 'sec': '{s}s',
     'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
-    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (mp4) makes the episode video.',
+    'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
   },
 };
 
 /* ================= 설정 — 처음에는 나도보드 설정(말풍선·언어)을 따른다 ================= */
 const A = window.NadoAnimatic, E = window.NadoVideoEdit;
-let prefs = { tips: true, lang: 'ko', zoom: 40, quality: 1280, ids: false };
+let prefs = { tips: true, lang: 'ko', zoom: 40, quality: 1280, size: 'mid', format: 'mp4', ids: false };
 try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch (e) { }
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadovideo-prefs') || '{}') }; } catch (e) { }
 if (!I18N[prefs.lang]) prefs.lang = 'ko';
@@ -857,7 +893,6 @@ function renderAudioProps(box) {
 function menuUi() {
   const asp = ep ? ep.ed.meta.aspect : '16:9';
   for (const b of document.querySelectorAll('[data-act=aspect]')) b.setAttribute('aria-checked', String(b.dataset.v === asp));
-  for (const b of document.querySelectorAll('[data-act=quality]')) b.setAttribute('aria-checked', String(+b.dataset.v === +prefs.quality));
   $('[data-act=subs]').setAttribute('aria-checked', String(!ep || ep.ed.meta.subtitles !== 'off'));
   $('[data-act=fit]').setAttribute('aria-checked', String(!!ep && ep.ed.meta.fit === 'cover'));
   $('[data-act=ids]').setAttribute('aria-checked', String(!!prefs.ids));
@@ -881,11 +916,10 @@ const ACT = {
   fit: () => change(ed => { if (ed.meta.fit === 'cover') delete ed.meta.fit; else ed.meta.fit = 'cover'; }),
   ids: () => { prefs.ids = !prefs.ids; savePrefs(); menuUi(); draw(); },
   zoomIn: () => zoom(1.4), zoomOut: () => zoom(1 / 1.4),
-  expMp4: () => exportVideo('mp4'), expWebm: () => exportVideo('webm'), expSrt: () => exportSrt(),
-  quality: b => { prefs.quality = +b.dataset.v; savePrefs(); menuUi(); },
+  exp: () => openExport(), expSrt: () => exportSrt(),
   help: () => $('#help').showModal(),
 };
-const NEEDS_EP = new Set(['play', 'save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'fit', 'zoomIn', 'zoomOut', 'expMp4', 'expWebm', 'expSrt']);
+const NEEDS_EP = new Set(['play', 'save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'fit', 'zoomIn', 'zoomOut', 'exp', 'expSrt']);
 for (const b of document.querySelectorAll('.menu [data-act]')) b.onclick = () => { closeMenus(); const a = b.dataset.act; if (NEEDS_EP.has(a) && !ep) return; ACT[a](b); };
 function zoom(k) { prefs.zoom = Math.max(6, Math.min(240, prefs.zoom * k)); savePrefs(); renderTimeline(); }
 function openPrefs() { $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang; $('#prefs').showModal(); }
@@ -1060,17 +1094,39 @@ function step(d) { if (!ep || !ep.tl.shown.length) return; const c = E.clipAt(ep
 /* ================= 내보내기 ================= */
 function baseName() { return `${work.title || 'nado'}_${t('ep.label', { n: epNo() }).replace(/[\s.]/g, '')}`; }
 function exportSrt() { download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
+/* [내보내기 형식] 창: 형식·화질·용량 */
+function canRec(m) { return !!(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)); }
+function openExport() {
+  if (!ep || rec) return;
+  const fs = $('#exp-fmt'); fs.replaceChildren(...E.FORMATS.map(k => el('option', { value: k, textContent: t('fmt.' + k) })));
+  fs.value = prefs.format; $('#exp-q').value = String(prefs.quality); $('#exp-size').value = prefs.size;
+  for (const o of $('#exp-q').options) o.textContent = t('q.' + o.value);
+  for (const o of $('#exp-size').options) o.textContent = t('size.' + o.value);
+  expNote(); hideTip(); $('#exp').showModal(); fs.focus();
+}
+function expNote() {
+  const f = $('#exp-fmt').value, long = +$('#exp-q').value, size = $('#exp-size').value, plan = E.exportPlan(f, canRec);
+  $('#exp-note').textContent = t('exp.est', { mb: E.estimateMB(ep.tl.total, long, size), sec: Math.round(ep.tl.total) }) + (plan.convert || plan.none ? '\n' + t('exp.server') : '');
+}
+// 나도 AI 로그인 정보는 나도보드와 같은 곳(같은 출처의 localStorage)에서 읽는다
+const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev';
+function nadoAi() { try { const v = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); return { api: (v.api || NADO_API_DEFAULT).replace(/\/$/, ''), token: v.token || '' }; } catch (e) { return { api: NADO_API_DEFAULT, token: '' }; } }
 function exportVideo(want) {
-  if (rec) return;
+  if (rec || conv) return;
   if (!cv.captureStream || !window.MediaRecorder) { failBox('fail.noRec'); return; }
-  const fmtPick = E.pickMime(want, m => MediaRecorder.isTypeSupported(m));
-  if (want === 'mp4' && fmtPick.ext !== 'mp4') { failBox('fail.noMp4', null, { label: 'btn.asWebm', tip: 'tip.asWebm', run: () => exportVideo('webm') }); return; }
+  const fmtPick = E.exportPlan(want, m => MediaRecorder.isTypeSupported(m));
+  if (fmtPick.none) { failBox('fail.noRec'); return; }
+  if (fmtPick.convert && !nadoAi().token) {
+    if (want === 'mp4') failBox('fail.noMp4', null, { label: 'btn.asWebm', tip: 'tip.asWebm', run: () => exportVideo('webm') });
+    else failBox('fail.needLogin', { fmt: want }, { label: 'btn.asWebm', tip: 'tip.asWebm', run: () => exportVideo('webm') });
+    return;
+  }
   stop(); setAspect(prefs.quality);
   const a = audioCtx(); if (a && a.state === 'suspended') a.resume(); // 꺼진 소리 장치로 녹화하면 영상이 비어 나옴
   const stream = cv.captureStream(30);
   if (recDest) for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
   const chunks = [], name = baseName() + '.' + fmtPick.ext;
-  rec = new MediaRecorder(stream, fmtPick.mime ? { mimeType: fmtPick.mime, videoBitsPerSecond: prefs.quality > 1280 ? 12e6 : 6e6 } : {});
+  rec = new MediaRecorder(stream, fmtPick.mime ? { mimeType: fmtPick.mime, videoBitsPerSecond: E.bitrate(prefs.quality, prefs.size) } : {});
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   const again = { label: 'btn.retry', tip: 'tip.retry', run: () => exportVideo(want) };
   rec.onerror = e => { rec._err = errText(e) || ' '; stop(); finishRec(); };
@@ -1079,11 +1135,41 @@ function exportVideo(want) {
     if (r._cancel) return;
     const blob = new Blob(chunks, { type: fmtPick.mime.split(';')[0] || 'video/webm' });
     if (r._err || blob.size < 2048) { failBox('fail.rec', { err: (r._err || '').trim() ? r._err : '' }, again); return; } // 비어 나온 영상은 실패로
+    if (fmtPick.convert) { convertOnServer(blob, fmtPick.convert, name); return; }
     download(blob, name); toast(t('msg.exported', { name }));
   };
   $('#busy').hidden = false; busyUi();
   now = 0; syncVideos(); draw();
   setTimeout(() => { if (!rec) return; rec.start(250); play(); }, 300); // 첫 영상이 준비될 틈 (녹화는 재생과 함께 시작)
+}
+/* 나도 서버에서 형식 바꾸기: POST /v1/convert → 작업(GET /v1/jobs/<id>) → 결과 파일(GET /v1/assets/<id>) */
+let conv = null;
+let sleep = ms => new Promise(r => setTimeout(r, ms));
+function blobB64(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+async function convertOnServer(blob, fmt, recName) {
+  const ai = nadoAi(), name = baseName() + '.' + fmt, me = conv = { cancel: false };
+  const call = async (path, opt) => {
+    const r = await fetch(ai.api + path, Object.assign({}, opt, { headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ai.token } }));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || j.error || String(r.status));
+    return j;
+  };
+  $('#busy-msg').textContent = t('busy.convert', { fmt }); $('#busy-bar').removeAttribute('value'); $('#busy-note').textContent = t('busy.convertNote'); $('#busy').hidden = false;
+  try {
+    let j = await call('/v1/convert', { method: 'POST', body: JSON.stringify({ format: fmt, video: { type: (blob.type || 'video/webm').split(';')[0], data: await blobB64(blob) }, requestId: 'conv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }) });
+    for (let i = 0; j.status !== 'done' && i < 200; i++) { // 3초마다, 10분까지
+      if (j.status === 'failed') throw new Error(j.message || j.error || '');
+      await sleep(3000); if (me.cancel) return;
+      j = await call(j.url && /^\/v1\/jobs\//.test(j.url) ? j.url : '/v1/jobs/' + j.jobId);
+    }
+    if (j.status !== 'done' || !j.url) throw new Error('timeout');
+    const r = await fetch(ai.api + j.url, { headers: { authorization: 'Bearer ' + ai.token } });
+    if (!r.ok) throw new Error(String(r.status));
+    if (me.cancel) return;
+    download(await r.blob(), name); toast(t('msg.exported', { name }));
+  } catch (e) {
+    if (!me.cancel) failBox('fail.convert', { fmt, err: errText(e) }, { label: 'btn.saveRec', tip: 'tip.saveRec', run: () => { download(blob, recName); toast(t('msg.exported', { name: recName })); } });
+  } finally { if (conv === me) conv = null; $('#busy').hidden = true; $('#busy-bar').value = 0; $('#busy-note').textContent = t('busy.note'); }
 }
 function busyUi() { const p = ep.tl.total ? now / ep.tl.total : 0; $('#busy-msg').textContent = t('busy.export', { p: Math.round(p * 100) }); $('#busy-bar').value = p; }
 function finishRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
@@ -1119,6 +1205,7 @@ $('#b-prev').onclick = () => step(-1);
 $('#b-next').onclick = () => step(1);
 $('#ruler').onclick = e => { const r = $('#ruler').getBoundingClientRect(); seek((e.clientX - r.left) / pps); };
 $('#busy-stop').onclick = () => {
+  if (conv) { conv.cancel = true; conv = null; $('#busy').hidden = true; return; }
   if (!rec) return;
   rec._cancel = true; stop();
   if (rec.state === 'inactive') { rec = null; $('#busy').hidden = true; setAspect(); } else finishRec(); // 녹화 시작 전이면 바로 닫기
@@ -1128,6 +1215,9 @@ $('#prefs-close').onclick = () => $('#prefs').close();
 $('#fail-close').onclick = () => $('#fail').close();
 $('#fail-retry').onclick = () => { const f = failRetry; failRetry = null; $('#fail').close(); if (f) f(); };
 $('#help-close').onclick = () => $('#help').close();
+for (const id of ['#exp-fmt', '#exp-q', '#exp-size']) $(id).onchange = expNote;
+$('#exp-cancel').onclick = () => $('#exp').close();
+$('#exp-go').onclick = () => { prefs.format = $('#exp-fmt').value; prefs.quality = +$('#exp-q').value; prefs.size = $('#exp-size').value; savePrefs(); $('#exp').close(); exportVideo(prefs.format); };
 $('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); if (!prefs.tips) hideTip(); };
 $('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
@@ -1139,6 +1229,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'F1') { e.preventDefault(); $('#help').showModal(); return; }
   if (!ep || rec || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveEdit(); }
+  else if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); openExport(); }
   else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (e.key === ' ') { e.preventDefault(); playing ? stop() : play(); }

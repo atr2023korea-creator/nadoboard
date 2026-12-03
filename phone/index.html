@@ -693,19 +693,42 @@ function insertText(s) {
   ta.value = before + sep + s + ta.value.slice(b);
   const pos = (before + sep + s).length; ta.setSelectionRange(pos, pos);
 }
+// 한 번 듣는 동안의 확정 결과를 한 줄로: 앞 것을 품은 결과는 앞 것을 갈아 끼우고, 이미 품긴 짧은 결과는 버린다
+function micFinals(results) {
+  const out = [];
+  for (const r of results) {
+    if (!r.isFinal) continue;
+    const s = String(r[0]?.transcript || '').trim(), last = out[out.length - 1];
+    if (!s) continue;
+    if (last !== undefined && s.startsWith(last)) out[out.length - 1] = s;
+    else if (last !== undefined && last.startsWith(s)) continue;
+    else out.push(s);
+  }
+  return out.join(' ');
+}
 $('#b-mic').onclick = () => {
   if (rec) return stopMic();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return dialog({ title: t('err.mic.t'), why: t('err.mic.w'), bad: true });
   rec = new SR(); rec.lang = prefs.lang === 'en' ? 'en-US' : 'ko-KR'; rec.continuous = true; rec.interimResults = true;
   const st = $('#mic-state');
+  // 안드로이드(크롬·삼성 인터넷)는 말하는 동안 "내가" → "내가 보기에는"처럼 앞을 품은 확정본을 여러 번 보낸다.
+  // 그래서 한 번 듣는 동안(start~end)의 결과를 매번 처음부터 다시 맞춰, 듣기 시작한 자리에 통째로 바꿔 쓴다 (이어 붙이면 말이 되풀이됨)
+  let base = null;
   rec.onresult = ev => {
-    let interim = '';
-    for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) insertText(spoken(r[0].transcript.trim())); else interim += r[0].transcript; }
+    const ta = $('#memo-text');
+    if (!base) { const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a; base = { before: ta.value.slice(0, a), after: ta.value.slice(b) }; }
+    const said = spoken(micFinals(ev.results));
+    if (said) {
+      const sep = base.before && !/[\s\n]$/.test(base.before) && !/^[.,?!\n]/.test(said) ? ' ' : '';
+      ta.value = base.before + sep + said + base.after;
+      const pos = (base.before + sep + said).length; ta.setSelectionRange(pos, pos);
+    }
+    let interim = ''; for (const r of ev.results) if (!r.isFinal) interim = r[0].transcript; // 아직 확정 안 된 말은 맨 끝 것만 (안드로이드는 이것도 앞을 품음)
     st.textContent = interim ? '… ' + interim : t('memo.listening');
   };
   rec.onerror = ev => { const bad = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network' || ev.error === 'audio-capture'; stopMic(); if (bad) dialog({ title: t('err.mic.t'), why: t('err.mic.w'), bad: true }); };
-  rec.onend = () => { if (rec) { try { rec.start(); } catch { stopMic(); } } }; // 말을 쉬어도 계속 듣기 (그만 듣기를 누를 때까지)
+  rec.onend = () => { base = null; if (rec) { try { rec.start(); } catch { stopMic(); } } }; // 말을 쉬어도 계속 듣기 (그만 듣기를 누를 때까지), 다시 들을 때는 지금 글 끝에서
   try { rec.start(); } catch { stopMic(); return dialog({ title: t('err.mic.t'), why: t('err.mic.w'), bad: true }); }
   $('#b-mic').classList.add('listen'); label($('#b-mic'), 'memo.micStop'); st.hidden = false; st.textContent = t('memo.listening');
 };

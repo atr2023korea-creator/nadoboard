@@ -190,6 +190,16 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(recog && recog.lang === 'ko-KR' && $('#b-mic').textContent.includes('그만'), '말로 쓰기: 한국어로 듣기 시작');
   recog.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '팀장이 들어온다 마침표 줄 바꿈 민수 놀람' }], { isFinal: true })] });
   ok($('#memo-text').value === '팀장이 들어온다.\n민수 놀람', '말한 글이 메모에 적히고 "마침표"·"줄 바꿈"은 기호로');
+  // 안드로이드식: 앞을 품은 확정본이 여러 번 와도 되풀이되지 않음 (2026-12-03 대표님 폰에서 "내가 내가 보기에는 내가 보기에는…")
+  const fin = s => Object.assign([{ transcript: s }], { isFinal: true }), mid = s => Object.assign([{ transcript: s }], { isFinal: false });
+  recog.onend(); $('#memo-text').value = '앞 메모';
+  $('#memo-text').setSelectionRange(4, 4);
+  const said = [fin('내가'), fin('내가 보기에는'), fin('내가 보기에는 눈이')];
+  for (let i = 1; i <= said.length; i++) recog.onresult({ resultIndex: i - 1, results: said.slice(0, i) });
+  recog.onresult({ resultIndex: 0, results: [...said, fin('내가'), mid('없나')] });
+  ok($('#memo-text').value === '앞 메모 내가 보기에는 눈이', '안드로이드 음성: 앞을 품은 확정본은 갈아 끼워 한 번만 적힘');
+  recog.onend(); recog.onresult({ resultIndex: 0, results: [fin('다음 말')] });
+  ok($('#memo-text').value === '앞 메모 내가 보기에는 눈이 다음 말', '다시 듣기 시작하면 지금 글 끝에 이어 적음');
   $('#b-mic').click();
   ok($('#b-mic').textContent.includes('말로 쓰기'), '다시 누르면 그만 듣기');
   // 오프라인: 쌓아 두었다가 올리기

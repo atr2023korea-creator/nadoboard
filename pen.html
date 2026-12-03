@@ -36,6 +36,7 @@ button.on{background:var(--on-bg);border-color:var(--accent)}
 button.primary{background:var(--ink);color:var(--bar);border-color:var(--ink)}
 button:disabled{opacity:.4}
 label.ctl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+label.ctl select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--bar);color:var(--ink)}
 input[type=color]{width:38px;height:34px;border:1px solid var(--soft);border-radius:8px;padding:2px;background:var(--bar)}
 input[type=range]{width:110px}
 #stage{position:absolute;left:0;right:0;bottom:0;overflow:hidden;touch-action:none}
@@ -95,6 +96,9 @@ input[type=range]{width:110px}
     <span id="swatches" role="group"></span>
     <label class="ctl" id="opt-size" data-k="size"><span></span><input id="size" type="range" min="0.3" max="4" step="0.1" value="1"></label>
     <label class="ctl" id="opt-stab" data-k="stab"><span></span><input id="stab" type="range" min="0" max="10" step="1" value="0" style="width:80px"><b id="stabv" style="min-width:1.2em;font-weight:600;color:var(--ink)">0</b></label>
+    <label class="ctl" id="opt-toneKind" data-k="toneKind"><span></span><select id="toneKind"><option value="dot"></option><option value="line"></option></select></label>
+    <label class="ctl" id="opt-toneStep" data-k="toneStep"><span></span><input id="toneStep" type="range" min="4" max="16" step="1" value="8" style="width:80px"><b id="toneStepv" style="min-width:1.2em;font-weight:600;color:var(--ink)">8</b></label>
+    <label class="ctl" id="opt-toneDen" data-k="toneDen"><span></span><input id="toneDen" type="range" min="5" max="80" step="5" value="30" style="width:80px"><b id="toneDenv" style="min-width:2.2em;font-weight:600;color:var(--ink)">30%</b></label>
     <label class="ctl" id="opt-gap" data-k="gap"><span></span><input id="gap" type="range" min="0" max="10" step="1" value="2" style="width:80px"><b id="gapv" style="min-width:1.2em;font-weight:600;color:var(--ink)">2</b></label>
   </span>
   <span id="selbar" hidden>
@@ -126,6 +130,7 @@ input[type=range]{width:110px}
     <span class="tsep"></span>
     <button data-tool="picker" data-k="picker"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.6a2.1 2.1 0 0 1 3 3L17 9.1l-3-3z"/><path d="M14.8 7.3l-9 9-1 3.4 3.4-1 9-9"/></svg><span></span></button>
     <button data-tool="fill" data-k="fill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.5L11.5 4.5l7 7-7 7z"/><path d="M4.5 11.5h14"/><path d="M20.5 15s1.5 2 1.5 3.1a1.5 1.5 0 0 1-3 0c0-1.1 1.5-3.1 1.5-3.1z"/></svg><span></span></button>
+    <button data-tool="tone" data-k="tone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="8" cy="8" r=".9"/><circle cx="12" cy="8" r=".9"/><circle cx="16" cy="8" r=".9"/><circle cx="10" cy="12" r="1.3"/><circle cx="14" cy="12" r="1.3"/><circle cx="8" cy="16" r="1.7"/><circle cx="12" cy="16" r="1.7"/><circle cx="16" cy="16" r="1.7"/></svg><span></span></button>
     <span class="tsep"></span>
     <button data-tool="select" data-k="select"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2.6"/></svg><span></span></button>
     <button data-tool="lasso" data-k="lasso"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5c4.7 0 8 2 8 4.6s-3.6 4.6-8 4.6-8-2-8-4.6 3.3-4.6 8-4.6z" stroke-dasharray="3 2.6"/><path d="M7.5 12.8c-1.3 2 0 4 2 3.9 1.7 0 2 1.7.8 3.3"/></svg><span></span></button>
@@ -179,6 +184,11 @@ const I18N = {
     rulerFocusSet: '집중선이 모일 가운데를 그림에서 누르세요 (Esc: 그만두기)', rulerSpeedSet: '속도선 방향을 그림에서 끌어서 정하세요 (Esc: 그만두기)',
     rulerOn: '자를 켰어요. 이제 펜 획이 자를 따라요', rulerOff: '자를 껐어요',
     toolsBar: '도구',
+    tone: ['스크린톤', '스크린톤 (T)\n선으로 둘러싼 곳을 망점(점·줄 무늬)으로 칠해요. 그림자·옷 무늬·배경에 써요.\n칠은 그림 레이어 「톤」에 들어가서 선화는 그대로예요. 위 막대에서 무늬·간격·진하기를 골라요.\n톤이 있던 곳을 다시 누르면 새 톤으로 바뀌어요. 선이 조금 끊겨도 [틈 막기]가 막아 줘요.'],
+    toneKind: ['무늬', '톤 무늬\n점: 동글동글한 망점이에요. 그림자·피부에 써요.\n줄: 가로줄이에요. 배경·어두운 곳에 써요.'],
+    toneStep: ['간격', '톤 간격 (4~16)\n점이나 줄 사이의 거리(픽셀)예요. 작을수록 곱고, 클수록 굵직해요. 다음에 열어도 기억해요.'],
+    toneDen: ['진하기', '톤 진하기 (5~80%)\n얼마나 진하게 덮을지예요. 그림자는 20~40%가 흔해요. 다음에 열어도 기억해요.'],
+    toneDot: '점', toneLine: '줄', toneLayer: '톤',
     alertOk: ['확인', '확인 (Enter)\n이 창을 닫아요.'],
     sizeNow: '굵기 {n}배', picked: '색을 집었어요: {c}',
     rasterNoH: '그림 레이어에는 그릴 수 없어요', hiddenNoH: '숨긴 레이어에는 그릴 수 없어요', failedH: '나도그림을 만들지 못했어요', openFailedH: '그림을 열지 못했어요',
@@ -232,6 +242,11 @@ const I18N = {
     rulerFocusSet: 'Press the center for the focus lines on the drawing (Esc: stop)', rulerSpeedSet: 'Drag on the drawing to set the speed line direction (Esc: stop)',
     rulerOn: 'Ruler on. Pen strokes now follow it', rulerOff: 'Ruler off',
     toolsBar: 'Tools',
+    tone: ['Screentone', 'Screentone (T)\nFills the area enclosed by lines with a halftone pattern (dots or lines). Use it for shadows, cloth patterns and backgrounds.\nThe tone goes into the image layer "Tone", so the line art stays as it is. Pick the pattern, spacing and density on the top bar.\nPressing a toned area again replaces it with the new tone. Small gaps in a line are closed by [Gap close].'],
+    toneKind: ['Pattern', 'Tone pattern\nDots: round halftone dots, for shadows and skin.\nLines: horizontal lines, for backgrounds and dark areas.'],
+    toneStep: ['Spacing', 'Tone spacing (4-16)\nThe distance between dots or lines in pixels. Smaller is finer, larger is bolder. Remembered next time.'],
+    toneDen: ['Density', 'Tone density (5-80%)\nHow much of the area is covered. Shadows are usually 20-40%. Remembered next time.'],
+    toneDot: 'Dots', toneLine: 'Lines', toneLayer: 'Tone',
     alertOk: ['OK', 'OK (Enter)\nCloses this window.'],
     sizeNow: 'Width ×{n}', picked: 'Picked color: {c}',
     rasterNoH: 'You cannot draw on an image layer', hiddenNoH: 'You cannot draw on a hidden layer', failedH: 'Could not make the NadoDraw file', openFailedH: 'Could not open the drawing',
@@ -342,6 +357,19 @@ let penPrefs = {};
 try { penPrefs = JSON.parse(localStorage.getItem(PEN_KEY) || '{}') || {}; } catch { }
 stab.value = Math.min(10, Math.max(0, +penPrefs.stab || 0)); $('#stabv').textContent = stab.value;
 gap.value = Math.min(10, Math.max(0, penPrefs.gap == null ? 2 : +penPrefs.gap || 0)); $('#gapv').textContent = gap.value;
+// 스크린톤 설정: 무늬·간격·진하기 (펜 화면 설정에 기억)
+const toneKind = $('#toneKind'), toneStep = $('#toneStep'), toneDen = $('#toneDen');
+toneKind.options[0].textContent = T('toneDot'); toneKind.options[1].textContent = T('toneLine');
+toneKind.value = penPrefs.toneKind === 'line' ? 'line' : 'dot';
+toneStep.value = Math.min(16, Math.max(4, +penPrefs.toneStep || 8));
+toneDen.value = Math.min(80, Math.max(5, +penPrefs.toneDen || 30));
+function updTone() {
+  $('#toneStepv').textContent = toneStep.value; $('#toneDenv').textContent = toneDen.value + '%';
+  Object.assign(penPrefs, { toneKind: toneKind.value, toneStep: +toneStep.value, toneDen: +toneDen.value });
+  try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
+}
+$('#toneStepv').textContent = toneStep.value; $('#toneDenv').textContent = toneDen.value + '%';
+for (const el of [toneKind, toneStep, toneDen]) el.addEventListener(el === toneKind ? 'change' : 'input', updTone);
 gap.addEventListener('input', () => {
   $('#gapv').textContent = gap.value; penPrefs.gap = +gap.value;
   try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
@@ -559,8 +587,8 @@ $('#ltoggle').classList.toggle('on', !lpanel.hidden);
 /* ---------- 도구·단축키 ---------- */
 let lastPen = 'gpen';
 const OPTS = { // 도구마다 위 막대에 보일 설정
-  color: ['gpen', 'pencil', 'marker', 'picker', 'fill'], size: ['gpen', 'pencil', 'marker', 'eraser', 'strokeEraser'],
-  stab: ['gpen', 'pencil', 'marker'], gap: ['fill'],
+  color: ['gpen', 'pencil', 'marker', 'picker', 'fill', 'tone'], size: ['gpen', 'pencil', 'marker', 'eraser', 'strokeEraser'],
+  stab: ['gpen', 'pencil', 'marker'], toneKind: ['tone'], toneStep: ['tone'], toneDen: ['tone'], gap: ['fill', 'tone'],
 };
 function updOpts() {
   for (const k in OPTS) $('#opt-' + k).hidden = !OPTS[k].includes(tool);
@@ -592,7 +620,7 @@ addEventListener('keydown', e => {
   if (e.key === '0') return fit();
   if (e.key === '[') return setSize(+size.value * 0.8);
   if (e.key === ']') return setSize(Math.max(+size.value + 0.1, +size.value * 1.25));
-  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill', 8: 'select', 9: 'lasso' }[e.key];
+  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill', 8: 'select', 9: 'lasso', t: 'tone', T: 'tone' }[e.key];
   if (t) setTool(t);
 });
 addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceDown = false; stage.classList.remove('pan'); } });
@@ -687,14 +715,20 @@ function pickColor(e) {
   color.value = c; say(T('picked').replace('{c}', c)); addRecent(c);
 }
 /* ---------- 채우기: 보이는 획 레이어를 합친 선을 기준으로, 둘러싼 곳을 그림 레이어(밑색)에 칠한다 ---------- */
-function flatsLayer() { // 고른 획 레이어 바로 아래의 밑색 레이어 (없으면 만든다)
-  const i = layers.indexOf(active), below = layers[i + 1];
-  if (below && below.kind === 'raster' && below.name === T('flats') && below.visible !== false) return below;
-  const l = { name: T('flats'), kind: 'raster', img: null, png: null, opacity: 1 };
-  layers.splice(i + 1, 0, l);
+// 고른 획 레이어 바로 밑에 이어진 그림 레이어 중 그 이름의 것 (없으면 만든다). 순서: 선화 → 톤 → 밑색
+function rasterBelow(name) {
+  const i = layers.indexOf(active);
+  let j = i + 1;
+  for (; j < layers.length && layers[j].kind === 'raster'; j++) if (layers[j].name === name && layers[j].visible !== false) return layers[j];
+  let at = i + 1;
+  if (name === T('flats')) while (layers[at] && layers[at].kind === 'raster' && layers[at].name === T('toneLayer')) at++; // 밑색은 톤 아래에
+  const l = { name, kind: 'raster', img: null, png: null, opacity: 1 };
+  layers.splice(at, 0, l);
   return l;
 }
-function fillAt(e) {
+const flatsLayer = () => rasterBelow(T('flats'));
+/* 스크린톤: 채우기와 같은 곳을 골라, 단색 대신 망점 무늬로 그림 레이어 「톤」에 칠한다 (톤이 있던 곳은 새 톤으로 바뀜) */
+function fillAt(e, tone = false) {
   const p = pos(e), x = Math.floor(p.x), y = Math.floor(p.y);
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   if (active.visible === false) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
@@ -702,15 +736,26 @@ function fillAt(e) {
   if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H);
   const lc = live.canvas.getContext('2d');
   lc.clearRect(0, 0, W, H);
-  for (const l of [...layers].reverse()) if (l.kind === 'strokes' && l.visible !== false) { ensure(l); lc.globalAlpha = 1; lc.drawImage(l.canvas, 0, 0); }
+  // 반투명 붓(마커 등)은 선으로 보지 않는다: 그런 획이 있는 레이어는 그 획을 빼고 따로 그려서 합친다
+  const faint = st => (brushes[st.brush]?.opacity ?? 1) < 0.9 && brushes[st.brush]?.mode !== 'erase';
+  let tmp = null;
+  for (const l of [...layers].reverse()) if (l.kind === 'strokes' && l.visible !== false) {
+    lc.globalAlpha = 1;
+    if (!l.strokes.some(faint)) { ensure(l); lc.drawImage(l.canvas, 0, 0); continue; }
+    const tx = (tmp || (tmp = makeCanvas(W, H))).getContext('2d');
+    tx.clearRect(0, 0, W, H); NDX.renderStrokes(tx, l.strokes.filter(st => !faint(st)), brushes, makeCanvas);
+    lc.drawImage(tmp, 0, 0);
+  }
   let ref = null;
   try { ref = lc.getImageData(0, 0, W, H); } catch { ref = null; }
   lc.clearRect(0, 0, W, H);
   if (!ref || !ref.data) return;
-  const res = NDX.floodMask(ref.data, W, H, x, y, 128, 2, +gap.value);
+  // 선 기준 진하기 48: G펜 끝처럼 가늘어져 옅어진 곳도 선으로 본다 (128이면 획 끝이 만나는 곳으로 칠이 샌다)
+  const res = NDX.floodMask(ref.data, W, H, x, y, 48, 2, +gap.value);
   if (!res) { alertBox(T('fillLineH'), T('fillLineP')); return; }
   snapshot();
-  const target = active.kind === 'raster' ? active : flatsLayer();
+  const target = active.kind === 'raster' ? active : tone ? rasterBelow(T('toneLayer')) : flatsLayer();
+  const tk = toneKind.value, ts = +toneStep.value, td = +toneDen.value / 100;
   // 그림을 고치지 않고 새 캔버스를 만든다 (옛 그림은 되돌리기 기록에 남음)
   const c = makeCanvas(W, H), cx = c.getContext('2d');
   if (target.img) cx.drawImage(target.img, 0, 0, W, H);
@@ -720,7 +765,8 @@ function fillAt(e) {
     const v = color.value, r = parseInt(v.slice(1, 3), 16), g = parseInt(v.slice(3, 5), 16), b = parseInt(v.slice(5, 7), 16);
     for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) {
       if (!res.mask[(y0 + yy) * W + x0 + xx]) continue;
-      const k = (yy * bw + xx) * 4; d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+      const k = (yy * bw + xx) * 4; d[k] = r; d[k + 1] = g; d[k + 2] = b;
+      d[k + 3] = tone ? Math.round(255 * NDX.toneAlpha(tk, ts, td, x0 + xx, y0 + yy)) : 255; // 톤은 그림 전체에 같은 격자 (이어 칠해도 무늬가 맞음)
     }
     cx.putImageData(id, x0, y0);
   }
@@ -773,7 +819,7 @@ stage.addEventListener('pointerdown', e => {
   if (rulerSet) { rulerDown(e); return; }
   if (isSelTool(tool)) { selDown(e); return; }
   if (tool === 'picker' || e.altKey) { pickColor(e); return; }
-  if (tool === 'fill') { fillAt(e); return; }
+  if (tool === 'fill' || tool === 'tone') { fillAt(e, tool === 'tone'); return; }
   if (active.kind !== 'strokes' || active.visible === false) { const k = active.kind !== 'strokes' ? 'rasterNo' : 'hiddenNo'; alertBox(T(k + 'H'), T(k + 'P')); return; }
   view.setPointerCapture(e.pointerId);
   cur = { id: e.pointerId, t0: e.timeStamp, snap: false };
@@ -1048,7 +1094,7 @@ function rulerButton(kind) {
     rulerSet = null; rulerDrag = null; ruler = null; updRuler(); say(T('rulerOff')); return;
   }
   rulerSet = kind; updRuler(); say(T(kind === 'focus' ? 'rulerFocusSet' : 'rulerSpeedSet'));
-  if (isSelTool(tool) || tool === 'fill' || tool === 'picker') setTool(lastPen === 'eraser' || lastPen === 'strokeEraser' ? 'gpen' : lastPen); // 자는 펜과 함께 쓰므로 펜으로
+  if (isSelTool(tool) || tool === 'fill' || tool === 'tone' || tool === 'picker') setTool(lastPen === 'eraser' || lastPen === 'strokeEraser' ? 'gpen' : lastPen); // 자는 펜과 함께 쓰므로 펜으로
 }
 $('#rfocus').onclick = () => rulerButton('focus');
 $('#rspeed').onclick = () => rulerButton('speed');

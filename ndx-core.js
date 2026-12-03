@@ -401,6 +401,29 @@
     return { ...st, size: Math.round((st.size ?? 1) * k * 100) / 100, pts: st.pts.map(p => { const q = applyM(m, p.x, p.y); return { ...p, x: r(q.x), y: r(q.y) }; }) };
   }
 
+  /* ---------- 스크린톤 (망점) ----------
+    (x,y) 픽셀이 톤으로 얼마나 덮이는지 0~1. kind 'dot'은 45도로 기운 점 망점, 'line'은 가로줄.
+    step = 점·줄 사이 거리(px), den = 덮는 넓이 비율(0~1). 가장자리는 1px 부드럽게 (계단 없이) */
+  function toneAlpha(kind, step, den, x, y) {
+    den = Math.min(1, Math.max(0, den)); step = Math.max(2, step);
+    if (den <= 0) return 0;
+    if (den >= 1) return 1;
+    const cx = x + 0.5, cy = y + 0.5;
+    if (kind === 'line') { // 줄 두께 = den × step
+      const v = cy / step, d = Math.abs(v - Math.round(v)) * step, half = den * step / 2;
+      return Math.min(1, Math.max(0, half - d + 0.5));
+    }
+    const s2 = step / Math.SQRT2, u = (cx + cy) / s2, w = (cx - cy) / s2; // 45도 격자 (칸 넓이 = step²/2)
+    let du = (u - Math.round(u)) * s2, dw = (w - Math.round(w)) * s2;
+    if (den > 0.5) { // 진하면 점 대신 흰 구멍: 칸 가운데 사이(반 칸 어긋난 자리)를 비운다
+      du = (u - Math.floor(u) - 0.5) * s2; dw = (w - Math.floor(w) - 0.5) * s2;
+      const r = Math.sqrt((1 - den) * s2 * s2 / Math.PI);
+      return Math.min(1, Math.max(0, Math.hypot(du, dw) - r + 0.5));
+    }
+    const r = Math.sqrt(den * s2 * s2 / Math.PI);
+    return Math.min(1, Math.max(0, r - Math.hypot(du, dw) + 0.5));
+  }
+
   /* ---------- 집중선·속도선 자 ----------
     ruler: { kind: 'focus', c: {x,y} } 집중선(가운데 c를 향하는 곧은 선) 또는 { kind: 'speed', a, b } 속도선(a→b 방향과 나란한 곧은 선).
     anchor: 그 획의 첫 점. 점 p를 자의 곧은 선 위로 옮긴 점을 돌려준다 (필압·시간은 그대로) */
@@ -482,5 +505,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

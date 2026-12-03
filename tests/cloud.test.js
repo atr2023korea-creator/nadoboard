@@ -86,11 +86,12 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
   clock += 60000;
   r = await C.syncWork(tab.c, id, tabF);
   const cf = r.conflicts.find(x => x.path === '1화.ndc');
-  ok(cf && /^1화 \(충돌 갤럭시 탭 \d\d-\d\d \d\d시\d\d분\)\.ndc$/.test(cf.savedAs), '같은 파일을 다르게 고침 → 나중 쪽을 "1화 (충돌 갤럭시 탭 날짜).ndc"로');
-  ok(tabF.text('1화.ndc') === 'PC에서 고침' && tabF.text(cf.savedAs) === '태블릿에서 고침' && tabF.backups.some(b => new TextDecoder().decode(b.bytes) === '태블릿에서 고침'), '덮어쓰지 않음: 둘 다 남고, 기기에도 백업');
+  // 2026-12-03: 방금 저장해 올린 쪽이 원래 이름 (예전엔 나중에 올린 태블릿 글이 PC 판에 덮여 사라졌다)
+  ok(cf && cf.kept === 'mine' && /^1화 \(충돌 [^)]+ \d\d-\d\d \d\d시\d\d분\)\.ndc$/.test(cf.savedAs) && !cf.savedAs.includes('갤럭시 탭'), '같은 파일을 다르게 고침 → 방금 올린 태블릿 판이 원래 이름, 먼저 올린 PC 판을 "1화 (충돌 PC기기 날짜).ndc"로');
+  ok(tabF.text('1화.ndc') === '태블릿에서 고침' && tabF.text(cf.savedAs) === 'PC에서 고침', '덮어쓰지 않음: 태블릿 글은 그대로, PC 판은 사본으로 둘 다 남음');
   ok(tabF.text('2화.ndc') === 'PC 새 화' && tabF.text('작품설정.md') === '태블릿 설정', '서로 다른 파일은 자동으로 합침');
   r = await C.syncWork(pc.c, id, pcF);
-  ok(pcF.text(cf.savedAs) === '태블릿에서 고침' && pcF.text('작품설정.md') === '태블릿 설정', 'PC도 충돌 파일·합친 결과를 받음');
+  ok(pcF.text('1화.ndc') === '태블릿에서 고침' && pcF.text(cf.savedAs) === 'PC에서 고침' && pcF.backups.some(b => new TextDecoder().decode(b.bytes) === 'PC에서 고침') && pcF.text('작품설정.md') === '태블릿 설정', 'PC도 충돌 파일·합친 결과를 받음 (바뀌는 자기 판은 백업)');
 
   // 지움 vs 고침 → 고침이 이긴다
   await pcF.remove('2화.ndc');

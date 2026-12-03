@@ -58,6 +58,9 @@ const dom = new JSDOM(html, {
   beforeParse(w) {
     w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
     w.scrollTo = () => {}; w.scrollBy = () => {};
+    w.Element.prototype.scrollIntoView = function () {};
+    w.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+    w.HTMLMediaElement.prototype.pause = function () {};
     w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
     w.HTMLDialogElement.prototype.close = function () { this.open = false; };
     w.CSS = { escape: s => s.replace(/["\\]/g, '\\$&') };
@@ -200,7 +203,30 @@ setTimeout(async () => {
   ok(vc[0].video === 'assets/a.mp4' && vc[0].img === 'assets/a.png' && vc[1].img === '' && vc[1].video === 'assets/b.webm', '영상 결과: 그림과 나눠 읽음');
   const ro = w.eval("parseNdc(" + JSON.stringify("---\nformat: ndc\nversion: 0.2\ntitle: 거북이\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n골목\n#### 결과\n- ![만든 그림](assets/1화_1-1_결과_3.jpg)\n- ![만든 그림](assets/1화_1-1_결과_4.jpg)\n- 영상: ![](assets/1화_1-1_결과.mp4)\n") + ")");
   ok(ro[0].img === 'assets/1화_1-1_결과_4.jpg', '채택·콘티가 없으면 마지막 결과 그림 (거북이날다)');
+  // 나도보드에서 올린 작품(서버 /v1/pub): 그림 'assets/<해시>'는 서버 그림 주소로, 정적 작품은 그대로
+  const hh = 'a'.repeat(64);
+  w.eval("apiIds.add('srv-toon')");
+  ok(w.eval(`assetUrl('srv-toon', 'assets/${hh}.webp')`) === w.eval('API') + `/v1/pub/img/${hh}.webp` && w.eval(`assetUrl('nado-webtoon', 'assets/${hh}.webp')`).startsWith('works/nado-webtoon/'), '서버 작품 그림은 /v1/pub/img 에서, 정적 작품은 works/ 에서');
   ok(require(path.join(ROOT, 'webtoon', 'publish.js')).images('![](assets/a.mp4) ![](assets/b.png)').length === 2, '게시: 영상 파일도 복사 대상');
+
+  // 영상 작품(medium: video): 영상 탭에만 나오고, 컷 영상을 소리 켠 채(controls) 차례로, 끝나면 다음 컷 재생
+  const h2 = 'b'.repeat(64), h3 = 'c'.repeat(64);
+  w.eval(`apiIds.add('srv-vid'); catalog.works.push({ ...catalog.works.find(x => x.id === 'nado-webtoon'), id: 'srv-vid', title: '영상 시험', medium: 'video', cover: '' });
+    epCache['srv-vid/1'] = '### 1\\n#### 결과\\n- 영상: ![](assets/${hh}.mp4)\\n### 2\\n#### 결과\\n- 채택: ![](assets/${h2}.webp)\\n### 3\\n#### 결과\\n- 영상: ![](assets/${h3}.mp4)\\n';`);
+  ok(w.eval("kindOf({ medium: 'video' })") === 'video' && w.eval("kindOf({ medium: 'novel' })") === 'novel' && w.eval("kindOf({})") === 'webtoon', '종류: 웹툰·웹소설·영상');
+  await go('#video');
+  ok($$('.kinds button').length === 3 && $$('.kinds button')[2].getAttribute('aria-selected') === 'true' && $$('.kinds button')[2].dataset.tip, '홈: 영상 탭(말풍선 있음)');
+  ok($$('.wcard').some(c => c.textContent.includes('영상 시험')) && !$$('.wcard').some(c => c.textContent.includes('나도 웹툰 작가')), '영상 탭에는 영상 작품만');
+  $$('.tabs button').find(b => b.dataset.k === 'mon').click(); $$('.tabs button').find(b => b.dataset.k === 'all').click();
+  ok(!$$('.works .wcard').some(c => c.textContent.includes('나도 웹툰 작가')) && $$('.works .wcard').some(c => c.textContent.includes('영상 시험')), '요일 탭을 눌러도 고른 종류의 작품만 (다른 종류가 섞이지 않음)');
+  await go('#srv-vid--1');
+  const vs = $$('.vid-strip video');
+  ok(vs.length === 2 && vs.every(v => v.controls && !v.muted && !v.loop) && vs[0].getAttribute('src') === w.eval('API') + `/v1/pub/img/${hh}.mp4` && $$('.vid-strip .vcut img').length === 1, '영상 보기: 컷 영상 2개(소리·조작 단추)와 영상 없는 컷의 그림');
+  let played = 0; vs[1].play = () => { played++; return Promise.resolve(); };
+  vs[0].dispatchEvent(new w.Event('ended'));
+  ok(played === 1, '한 컷이 끝나면 다음 컷 영상을 재생');
+  await go('#webtoon');
+  w.eval("catalog.works = catalog.works.filter(x => x.id !== 'srv-vid')");
 
   ok(w.eval("forReaders({ works: [{ id: 'a', rating: '19' }, { id: 'b', rating: '15' }, { id: 'c' }] }).works.map(x => x.id).join()") === 'b,c', '웹툰관: 19세 작품은 목록에서 뺌(성인 인증 전)');
 

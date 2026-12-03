@@ -2,8 +2,8 @@
    사업자등록증 값(2026-12-02 대표님이 줌). 통신판매업 신고번호·고객센터는 아직 — 자리표시({…})가 하나라도 남아 있으면 칸을 보여 주지 않는다. 나도보드 NADO_BIZ·나도컷 points.html과 같은 값. */
 const NADO_BIZ = { name: '에이티알노바(ATR NOVA)', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{사업장주소}', cs: '{고객센터}', email: 'help@nadotool.com' };
 const NADO_BIZ_TEXT = {
-  ko: '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · 주소 {addr} · 고객센터 {cs} · {email}',
-  en: 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · Address {addr} · Support {cs} · {email}',
+  ko: '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · 주소 {addr} · 고객센터 {cs}',
+  en: 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · Address {addr} · Support {cs}',
 };
 function fillBiz(lang) {
   const ready = Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));

@@ -65,6 +65,33 @@ setTimeout(async () => {
   ta.value = ta.value + '\n민수는 고개를 숙였다.'; ta.dispatchEvent(new w.Event('input'));
   ok(run(`doc.scenes[1].prose`).endsWith('민수는 고개를 숙였다.') && run('dirty'), '편집기에 쓰면 바로 저장 글에');
   ok(/공백 포함 \d+자/.test($('#nv-count').textContent), '글자 수: ' + $('#nv-count').textContent);
+  const keepBody = run('novelBody()');
+  // 태블릿 한글 깨짐(2026-12-03 '놓ㄱ 는ㄱ'): 치는 중(조합 중)에 render()가 불려도 글칸을 새로 만들지 않고 값도 덮지 않는다
+  { ta.focus(); ta.dispatchEvent(new w.Event('compositionstart', { bubbles: true }));
+    ta.value += '놓ㄱ'; // 조합 중인 글자 (doc 에는 아직 없음)
+    run('render()');
+    const same = $('#nv-text') === ta && ta.value.endsWith('놓ㄱ');
+    ta.dispatchEvent(new w.Event('compositionend', { bubbles: true }));
+    ok(same && run('typingNow()'), '조합 중 render(): 같은 글칸·조합 중인 글자 그대로');
+    run('lastTyped = -1e9'); ta.blur(); run('render()');
+    ok($('#nv-text') !== ta && !run('typingNow()'), '치는 중이 아니면 render()가 글칸을 새로 그림');
+    // 쓰고 있는 글칸(포커스): 글이 그대로면 손을 멈춘 뒤 render()가 와도 같은 칸 → 줄 처음 공백만 친 줄(들여쓰기 시작)·빈 줄이 지워지지 않음
+    const t3 = $('#nv-text'); t3.focus(); t3.value += '\n\n  '; t3.dispatchEvent(new w.Event('input', { bubbles: true })); run('lastTyped = -1e9; render()');
+    const kept = $('#nv-text') === t3 && t3.value.endsWith('\n\n  ') && w.document.activeElement === t3 && w.document.querySelectorAll('#novel-body .nv-tools').length === 1 && !!$('#nv-count').textContent;
+    run(`doc.scenes = parseNovelBody(novelBody() + '\\n다른 기기에서 받은 글.'); render()`);
+    ok(kept && $('#nv-text') !== t3 && $('#nv-text').value.endsWith('다른 기기에서 받은 글.'), '포커스 글칸: 글이 그대로면 같은 칸(들여쓰기 공백·빈 줄 유지, 둘레만 새로), 글이 바뀌면 새 칸'); }
+  // 들여쓰기: 소설 글칸도 Tab = 들여쓰기, Shift+Tab = 내어쓰기
+  { const t2 = $('#nv-text'); t2.value = '첫 문단.\n둘째 문단.'; t2.setSelectionRange(0, 0);
+    t2.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    const inBody = run('novelBody()').startsWith('  첫 문단.');
+    t2.setSelectionRange(0, t2.value.length); t2.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    ok(inBody && t2.value === '첫 문단.\n둘째 문단.', '소설 글칸 Tab 들여쓰기·Shift+Tab 내어쓰기 — ' + JSON.stringify(t2.value)); }
+  // 미리보기·목차는 치는 중이면 미룬다 (예전 300·600ms는 다음 글자 조합 중에 돌았다)
+  { let n = 0; const orig = w.renderPreview; w.renderPreview = () => { n++; };
+    run('imeOn = true; novelPrevSoon()'); await new Promise(r => setTimeout(r, 900)); const during = n;
+    run('imeOn = false; lastTyped = -1e9'); await new Promise(r => setTimeout(r, 500));
+    w.renderPreview = orig; ok(during === 0 && n === 1, `미리보기: 조합 중엔 안 그리고 끝나면 한 번 (${during}, ${n})`); }
+  run(`doc.scenes = parseNovelBody(${JSON.stringify(keepBody)}); render();`);
   ok(w.document.querySelectorAll('#rail-list .tr-cut').length === 0 && w.document.querySelectorAll('#rail-list .tr-scene').length === 2, '목차 나무: 화 → 장면');
   run(`prevMode = 'ep'; renderPreview();`);
   ok(w.document.querySelectorAll('#prev-body .nv-read p').length === 6, '미리보기: 웹소설 읽기 (문단 6개)');
@@ -136,6 +163,52 @@ setTimeout(async () => {
   run(`novelPut()`);
   ok(run(`novelBody()`) === '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.', '고른 글이 없으면 이 화 전체를 바꿈');
   delete w.__pasteAnswer;
+  // 6-2. 이 화 쓰기가 끝에서 잘리던 것 (2026-12-03): 출력 한도를 분량에 맞게 넘기고, 잘리면 못 마친 문단을 빼고 가운데 창으로 안내
+  // 6-3. 잘리면 끊긴 문단을 버리고 그 뒤를 이어서 받아 붙임 (2026-12-03 태블릿: 소설 여러 화가 "사장이 힐"처럼 문장 중간에서 끝남)
+  run(`window.__nvIn = []; sampleFn = async (input, o) => { window.__nvIn.push(input); return window.__nvIn.length === 1 ? { text: '첫 문단이다.\\n감정 곡선의 상승 지점: 여기서 긴장.\\n사장이 힐', truncated: true } : { text: '사장이 힐끗 쳐다봤다.\\n끝 문단이다.', truncated: false }; }; doc.scenes = parseNovelBody(''); render();`);
+  await run(`novelAi('write', null)`);
+  ok(w.__nvIn.length === 2 && w.__nvIn[1].includes('길이 한도로 여기서 끊겼다') && w.__nvIn[1].includes('첫 문단이다.') && !w.__nvIn[1].includes('사장이 힐\n'), '잘리면 끊긴 문단을 뺀 끝부분을 주고 이어서 받음');
+  ok(run(`novelProp.text`) === '첫 문단이다.\n사장이 힐끗 쳐다봤다.\n끝 문단이다.' && !$('#prob-dlg').open, '이어 받은 글을 붙여 문장 중간에서 끝나지 않음, 작법 메모 줄("감정 곡선…")은 뺌');
+  ok(run('novelPromptHead()').includes('작법 설명 문단을 본문에 섞지 않는다'), '요청에도 "작법 메모를 본문에 섞지 않기"');
+  run(`novelProp = null; render();`);
+  // 계속 잘리면 3번까지 이어 받고, 그래도 잘리면 못 마친 문단을 빼고 가운데 창
+  run(`window.__nvOpts = null; window.__nvN = 0; sampleFn = async (input, o) => { window.__nvN++; window.__nvOpts = window.__nvOpts || o; return { text: '첫 문단이다.\\n둘째 문단이다.\\n마지막 문단은 쓰다가', truncated: true }; }; doc.scenes = parseNovelBody(''); render();`);
+  await run(`novelAi('write', null)`);
+  ok(w.__nvN === 4, '계속 잘리면 이어 받기는 3번까지 (모두 4번 요청)');
+  ok(run(`window.__nvOpts.maxTokens`) >= 9000 && run(`window.__nvOpts.maxTokens`) <= 16000, '이 화 쓰기는 기본 4000토큰이 아니라 분량(5000자)에 맞는 출력 한도');
+  ok(run(`novelProp.text`).endsWith('둘째 문단이다.') && !run(`novelProp.text`).includes('쓰다가') && $('#prob-dlg').open && $('#prob-dlg').textContent.includes('끝에서 잘렸어요'), '잘린 답은 못 마친 마지막 문단을 빼고 가운데 창으로 [AI 이어 쓰기]·[AI 앞 화에 이어 쓰기] 안내');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; }
+  run(`novelProp = null; sampleFn = null; render();`);
+  ok(run(`novelTokens(5000)`) === 9800 && run(`novelTokens(100)`) === 2000 && run(`novelTokens(20000)`) === 16000, '출력 한도: 글자×1.8+800, 2000~16000');
+  ok(!$('#novel-body [data-tip^="AI 앞 화에 이어 쓰기"]'), '앞 화가 없으면 [AI 앞 화에 이어 쓰기] 버튼 없음');
+  // 6-4. AI 글 넣기 중복 (2026-12-03 대표님 16번)
+  run(`doc.scenes = parseNovelBody('민수가 문을 열었다.'); novelProp = { kind: 'write', text: '팀장이 고개를 끄덕였다.', at: 9999, end: 9999 }; render();`);
+  run(`novelPut()`); run(`novelProp = { kind: 'write', text: '팀장이 고개를 끄덕였다.', at: 9999, end: 9999 }; novelPut()`);
+  ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.', '같은 제안을 두 번 넣지 않음');
+  run(`doc.scenes = parseNovelBody('민수가 문을 열었다.\\n팀장이 고개를 끄덕였다.\\n팀장이 고개를 끄덕였다.\\n## 둘\\n민수가 문을 열었다.\\n네.\\n네.'); render();`);
+  ok($('#novel-body .nv-fix .nv-dup')?.textContent === '같은 문단이 2개 더 있어요', '겹친 문단이 있으면 [같은 문단 한 번에 지우기] 줄');
+  [...w.document.querySelectorAll('#novel-body .nv-fix button')].find(b => b.textContent === '같은 문단 한 번에 지우기').click();
+  ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.\n\n## 장면 2 · 둘\n네.\n네.' &&!$('#novel-body .nv-fix'), '처음 것만 남기고 지움 (짧은 줄·장면 머리 줄은 그대로)');
+  run(`novelProp = { kind: 'write', text: '새 글이다.', at: 9999, end: 9999 }; render();`);
+  const fix = $('#novel-body .nv-fix'), clr = fix && fix.lastElementChild;
+  ok(clr?.textContent === '원래 글 모두 지우기' && fix.nextElementSibling.classList.contains('nv-prop') && fix.previousElementSibling.classList.contains('nv-status'), '제안이 뜨면 글칸과 제안 창 사이 오른쪽 끝 [원래 글 모두 지우기]');
+  w.__autoAsk = true; clr.click(); await new Promise(r => setTimeout(r, 30)); delete w.__autoAsk;
+  ok(run(`novelBody()`) === '' && run(`!!novelProp`), '확인 뒤 원래 글만 지우고 제안은 남음');
+  run(`novelProp = null; render();`);
+  // 6-3. 소설엔 필요 없는 칸 숨김 (2026-12-03 대표님 3·4·13번)
+  run(`prevTab = 'prop'; renderProp(); renderPreview()`);
+  ok([...$('#prop-body').querySelectorAll('.ai-grp')].map(g => g.dataset.tab).join() === 'novel' && !$('#prop-body').textContent.includes('컷 그림') && $('#prop-body [data-ai-act="nvWrite"]') && !$('#prop-body [data-ai-act="nvWrite"]').disabled, 'AI 탭: 소설 AI 버튼만 (콘티표·연출 설정·시놉시스·캐릭터 시트 없음), 버튼이 살아 있음');
+  run(`prevTab = 'prev'; renderPreview()`);
+  ok($('#prev-seg').hidden, '미리보기: 소설엔 [이 컷]/[이 화 전체] 줄 없음');
+  run(`renderSetting()`);
+  ok($('#setting [data-sec="style"]').hidden && $('#s-balloon-block').hidden && !$('#s-prose-block').hidden, '작품설정: 그림 스타일·말풍선 칸 숨김, 문체 칸은 보임');
+  ok($('#novel-body .nv-bottom .nv-save')?.textContent === '저장' && $('#novel-body .nv-bottom').lastElementChild.classList.contains('nv-save'), '소설 맨 아래 [이전 화][다음 화] 줄 오른쪽 끝에 [저장]');
+  ok(!$('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는'), '목차 칸 오른쪽 위 [AI 작품 전체] (모든 판, 소설에선 글 쓰기로, 크레딧이라 AI)');
+  run(`window.__dirSave = dir; dir = null;`); await run(`novelWriteAll(null)`);
+  ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('작품 폴더를 먼저'), '작품 폴더가 없으면 가운데 창 안내');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; } run(`dir = window.__dirSave;`);
+  { const css = [...w.document.querySelectorAll('style')].map(x => x.textContent).join(''); ok(css.includes('body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}'), '작품명·화·작가·컷 그림 크기 줄과 캐릭터 시트 그림 상자는 소설에서 숨김'); }
+  ok(run(`novelPrevPrompt('앞 화 마지막 문장.')`).includes('## 앞 화의 끝부분\n앞 화 마지막 문장.') && run(`novelWritePrompt('앞 화 끝.')`).includes('## 앞 화의 끝부분 (이어지게)'), '앞 화에 이어 쓰기·빈 화 쓰기는 앞 화 끝부분을 보냄');
 
   // 7. 뼈대 옮기기 규칙
   run(`setting.characters = [{ ...newChar('민수'), aka: '김민수' }, newChar('팀장')]`);
@@ -198,5 +271,44 @@ setTimeout(async () => {
   const sh = out?._kids.get('거북이날다_1화.ndc')?.data || '';
   ok(sh.includes('#### 장면\n거북이가 하늘을 난다.') && /#### 대사\n[^:\n]+: 날자!/.test(sh), '소설 → 숏폼: 새 작품 폴더, 문단 = 컷, 따옴표 = 대사');
   ok(/#### 연출 의도\n길이: \d+(\.\d)?초/.test(sh) && /^source: 거북이날다$/m.test(out?._kids.get('작품설정.md')?.data || ''), '영상 매체: 연출 의도에 길이 어림, 원작 이어 둠');
+
+  // 10. 소설 판에만 있는 화 (2026-12-03 거북이날다 3~9화 '날아감'): 웹툰 화 파일 없이 작품_3화_소설.ndc 만 있어도 그 화를 열면 저장한 글이 보인다
+  { const m3 = master + '\n### 3화 · 다시 바다\n- 요약: 돌아온다\n';
+    const f = memDir('나도리 소설', { '_마스터.ndc': m3, '거북이날다_1화.ndc': run(`(medView='webtoon', serialize())`), '거북이날다_2화.ndc': ep2 });
+    w.__f3 = f; w.__autoAsk = true;
+    await run(`openDirHandle(window.__f3, '거북이날다_1화.ndc')`);
+    await run(`switchMed('novel')`);
+    const ep3 = () => run(`novelEps().eps.find(e => e.order === 3)`);
+    ok(run('medView') === 'novel' && !ep3().file, '시작: 3화는 웹툰 파일이 없음');
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 3))`);
+    const ta3 = $('#nv-text'); ta3.value = '나도리는 3화에서 바다로 돌아왔다.'; ta3.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await run('save(false)');
+    const saved = f._kids.get('거북이날다_3화_소설.ndc')?.data || '';
+    ok(saved.includes('나도리는 3화에서 바다로 돌아왔다.') && run('fileName') === '거북이날다_3화.ndc' && ep3().file === '거북이날다_3화.ndc', '저장: 거북이날다_3화_소설.ndc 에 써지고, 목차의 3화가 그 파일을 가리킴');
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 1))`);
+    ok(run('fileName') === '거북이날다_1화.ndc', '다른 화(1화)로 감');
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 3))`);
+    ok(run('fileName') === '거북이날다_3화.ndc' && $('#nv-text').value.includes('나도리는 3화에서 바다로 돌아왔다.'), '3화로 돌아오면 저장한 글이 그대로 (예전엔 빈 글)');
+    // 작품을 다시 열어도(클라우드 받은 뒤 다시 열기와 같은 길) 3화 소설 그대로, 다른 화를 고르게 하지 않음
+    await run(`openDirHandle(window.__f3, '거북이날다_3화.ndc')`);
+    ok(run('fileName') === '거북이날다_3화.ndc' && $('#nv-text').value.includes('나도리는 3화에서 바다로 돌아왔다.') && !f._kids.has('거북이날다_3화.ndc'), '다시 열기: 3화 소설 그대로 (웹툰 화 파일은 만들지 않음)');
+    // 클라우드 충돌 사본은 화가 아님 + 작품·화를 열 때 동기화하지 않음 + [따로 남긴 판 쓰기]로 바로 되돌리기
+    const copy = '거북이날다_3화_소설 (충돌 태블릿 12-03 15-42).ndc', copyText = saved.replace('바다로 돌아왔다.', '바다로 돌아와 다시 날았다.');
+    f._kids.set(copy, { kind: 'file', name: copy, data: copyText });
+    f._kids.get('거북이날다_3화_소설.ndc').data = saved.replace('나도리는 3화에서 바다로 돌아왔다.', '(옛 판)');
+    let syncCalls = 0; const sc = w.scheduleCloud; w.scheduleCloud = () => { syncCalls++; };
+    await run(`openDirHandle(window.__f3, '거북이날다_3화.ndc')`);
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 1))`); await run(`novelOpenEp(novelEps().eps.find(e => e.order === 3))`);
+    ok(syncCalls === 0 && !run('folderFiles').includes(copy) && !run('viewFiles').includes(copy) && run('folderFiles').length === 2, '충돌 사본은 화 목록·판 목록에 없음, 작품·화를 열 때 동기화 안 함');
+    ok($('#nv-text').value.includes('(옛 판)'), '(시작) 원래 이름 파일은 옛 판');
+    { const D = w.HTMLDialogElement.prototype; if (!D.showModal) D.showModal = function () { this.open = true; }; if (!D.close) D.close = function () { this.open = false; }; }
+    run(`cloud.conflicts = [{ path: '거북이날다_3화_소설.ndc', savedAs: ${JSON.stringify(copy)} }]; showConflicts()`);
+    const useB = [...w.document.querySelectorAll('#cloud-conf button')].find(b => b.textContent === '따로 남긴 판 쓰기');
+    ok($('#cloud-dlg').open && !!useB && !!useB.dataset.tip && [...w.document.querySelectorAll('#cloud-conf button')].every(b => b.dataset.tip), '충돌 창(가운데)에 [따로 남긴 판 쓰기]·[지금 판 쓰기] (말풍선)');
+    useB.click(); await new Promise(r => setTimeout(r, 100));
+    ok(f._kids.get('거북이날다_3화_소설.ndc').data.includes('다시 날았다.') && !f._kids.has(copy) && $('#nv-text').value.includes('다시 날았다.') && !run('cloud.conflicts.length') && !$('#cloud-dlg').open,
+      '[따로 남긴 판 쓰기]: 사본 내용을 원래 파일로, 사본 지움, 열린 화를 다시 엶, 창 닫힘');
+    w.scheduleCloud = sc;
+    run(`medView = 'webtoon'; prefs.medView = 'webtoon'`); delete w.__autoAsk; }
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
 }, 300);

@@ -237,6 +237,20 @@ const DAY = 86400000;
   // 세션 끝
   clock += 8 * 3600000 + 1;
   ok((await call('GET', '/v1/admin/me', { auth: A })).status === 401, '8시간 지나면 다시 로그인');
+  // 출시 점검: 감사 기록이 한 칸(2MB 한도)에 끝없이 쌓이지 않게
+  const mon = () => new Date(clock + 9 * 3600000).toISOString().slice(0, 7), K = 'admin-test-key';
+  const denied = async () => { const tk = await login('nobody@example.com'); return call('POST', '/v1/admin/login', { token: tk, body: { otp: '123456' } }); };
+  const nDenied = async () => (await call('GET', '/v1/admin/log', { auth: 'Admin ' + K })).j.items.filter(x => x.action === 'login_denied').length;
+  const d0 = await nDenied();
+  for (let i = 0; i < 5; i++) r = await denied();
+  ok(r.status === 403 && await nDenied() === d0 + 1, '관리자가 아닌 계정이 로그인을 반복해도 거절 기록은 1시간에 1번');
+  clock += 3600000 + 1; r = await denied();
+  ok(await nDenied() === d0 + 2, '1시간 지나면 다시 1번 기록');
+  store.setMeta('al:' + mon(), Array.from({ length: 3000 }, (_, i) => ({ at: clock, actor: 'x', action: 'filler', i })));
+  clock += 3600000 + 1; await denied();
+  ok(store.getMeta('aln:' + mon()) === 2 && store.getMeta('al:' + mon()).length === 3000 && store.getMeta('al:' + mon() + ':2').length === 1, '3000줄이 차면 다음 칸(al:달:2)에 더함 (앞 칸은 그대로)');
+  r = await call('GET', '/v1/admin/log', { auth: 'Admin ' + K });
+  ok(r.j.items.length === 3001 && r.j.items[0].action === 'login_denied' && r.j.items[3000].i === 0, '감사 기록 보기는 모든 칸을 합쳐 최신 먼저');
   // 명단이 없으면 관리자 로그인 주소가 없다
   const h3 = createApp({ store: createStore(), providers: { text: mock }, dev: true });
   ok((await h3(new Request('http://x/v1/admin/me'))).status === 404, '명단·키가 없는 서버는 관리자 주소가 없는 것처럼');
@@ -267,7 +281,7 @@ const DAY = 86400000;
   /* 4. 관리자 계정 멈추기: 그림·영상·익힘만 막고(글·클라우드는 그대로), 사유 필수, 감사 기록, 0일은 풀 때까지 */
   const p4 = async (p, b, auth = 'Admin k4') => { const x = await h4(new Request('http://x' + p, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(b) })); return { status: x.status, j: await x.json() }; };
   const nTok = await (async () => { const s = await h4(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com' }) })).then(x => x.json()); return (await h4(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com', code: s.devCode }) })).then(x => x.json())).token; })();
-  const img = () => p4('/v1/ai/image', { prompt: '나도리, 세일러복 단발 소녀가 웃는다' }, 'Bearer ' + nTok);
+  const img = () => p4('/v1/ai/image', { prompt: '나도리, 세일러복 코스프레를 한 24살 단발 여성 작가가 웃는다' }, 'Bearer ' + nTok);
   ok((await img()).j.error !== 'held', '멈추기 전에는 그림 요청이 관리자 멈춤으로 막히지 않음');
   ok((await p4('/v1/admin/hold', { id: nd.id, days: 3 })).status === 400 && (await p4('/v1/admin/hold', { id: nd.id, days: 400, reason: 'x' })).status === 400, '멈추기: 사유 없거나 365일 넘으면 거절');
   r = await p4('/v1/admin/hold', { id: nd.id, days: 3, reason: '신고 확인 중' });

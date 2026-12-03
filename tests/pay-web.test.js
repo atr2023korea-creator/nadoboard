@@ -17,7 +17,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false;
+  let breakConfirm = false, payClosed = false;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
@@ -27,6 +27,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
+        if (payClosed && p === '/v1/pricing') j.payClosed = true;
         return { ok: r.ok, status: r.status, json: async () => j };
       };
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -79,7 +80,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   $('#done-stay').click();
   // 해지 → 해지 취소
   $('#b-cancel').click(); await wait(200);
-  ok($('#done-p').textContent.startsWith('해지했어요') && $('#now').textContent.includes('해지 예정') && !$('#b-resume').hidden && $('#b-cancel').hidden, '해지 → 해지 예정, [해지 취소] 보임');
+  ok($('#done-h').textContent === '바꿨어요' && $('#done-p').textContent.startsWith('해지했어요') && $('#now').textContent.includes('해지 예정') && !$('#b-resume').hidden && $('#b-cancel').hidden, '해지 → 해지 예정, [해지 취소] 보임');
   $('#done-stay').click();
   $('#b-resume').click(); await wait(200);
   ok($('#done-p').textContent.startsWith('해지를 취소') && $('#now').textContent.includes('다음 결제일'), '해지 취소 → 다음 결제일');
@@ -87,16 +88,21 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 올린 요금 안내와 동의 (관리자가 값을 올림 → 예약 실행이 안내)
   store.setMeta('pr', { plans: { webtoon_w1: { krw: 79000 } }, packs: {} });
   await h.renew(); run('load()'); await wait(200);
-  ok($('#now').textContent.includes('79,000원(으)로 바뀌어요') && !$('#b-price-ok').hidden && $('#now').textContent.includes('69,000원'), '올린 요금: 안내 줄 + [새 요금에 동의], 다음 결제는 아직 예전 값');
+  ok($('#now').textContent.includes('79,000원으로 바뀌어요') && !$('#b-price-ok').hidden && $('#now').textContent.includes('69,000원'), '올린 요금: 안내 줄 + [새 요금에 동의], 다음 결제는 아직 예전 값');
   $('#b-price-ok').click(); await wait(200);
   ok($('#done-p').textContent.startsWith('새 요금에 동의') && $('#b-price-ok').hidden && $('#now').textContent.includes('동의했어요'), '동의 → 완료 창, 버튼 사라짐');
   $('#done-stay').click();
   store.setMeta('pr', { plans: {}, packs: {} }); await h.renew(); run('load()'); await wait(150);
   // 결제 기록·환불
+  ok(!$('#note-box').hidden && $('#notes').textContent.includes('결제 완료: 추가 크레딧 100개') && $('#notes .row').textContent.includes('요금이 바뀌어요'), '최근 알림: 결제 완료·요금 변경 등이 새것부터 결제 페이지에 보임 (메일 대신 앱 알림)');
   const hist = () => [...w.document.querySelectorAll('#hist .row')];
   ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');
   [...hist().find(r => r.textContent.includes('웹툰 주 1편')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
+  ok($('#ask-p').textContent.includes('요금제는 무료로') && $('#done-h').textContent === '환불했어요', '요금제 환불 확인 문구: 무료로 돌아감, 완료 제목 "환불했어요"');
   ok($('#done-p').textContent.includes('돌려드렸어요') && $('#hist').textContent.includes('환불'), '환불 → 완료 창, 기록에 환불');
+  $('#done-stay').click();
+  [...hist().find(r => r.textContent.includes('추가 크레딧 100개')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
+  ok($('#ask-p').textContent.includes('남은 크레딧은 사라져요') && !$('#ask-p').textContent.includes('무료로') && $('#done-p').textContent.includes('돌려드렸어요'), '추가 크레딧 환불 확인 문구: 요금제는 그대로 (무료로 돌아간다고 하지 않음)');
   $('#done-stay').click();
   // 실패는 가운데 창
   breakConfirm = true;
@@ -115,9 +121,11 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   ok(w.localStorage.getItem('nado.tips') === '0', '말풍선 끄기 (홈페이지와 같은 설정 nado.tips)');
   $('#s-lang').value = 'en'; $('#s-lang').dispatchEvent(new w.Event('change'));
   ok($('h1').textContent === 'Pay for a plan' && rowOf('plan:basic').textContent.includes('₩9,900 a month') && w.localStorage.getItem('nado.lang') === 'en', '영어판 (홈페이지와 같은 언어 설정)');
+  ok(rowOf('plan:webtoon_w1').textContent.includes('(1 webtoon episode)') && rowOf('plan:webtoon_d5').textContent.includes('(5 webtoon episodes)'), '영어판: 1편은 episode, 여러 편은 episodes');
   // 로그아웃
   $('#b-logout').click(); await wait(150);
   ok($('#now-box').hidden && !JSON.parse(w.localStorage.getItem('nadotool-pay')).token && stepOn() === '1', '로그아웃: 토큰 지움, 1단계로');
+  ok(run("S.lang='ko'; t('askOnce', { name: '추가 크레딧 100개', won: '3,900원' })").startsWith('추가 크레딧 100개를 3,900원에') && run("t('askNext', { name: '기본', date: '1월 2일' })").includes('기본으로 바꿀까요'), '한국어 조사: 받침에 맞춰 을/를·으로/로');
   // 번역 짝
   const ko = Object.keys(run('I18N.ko')).sort().join(), en = Object.keys(run('I18N.en')).sort().join();
   ok(ko === en, '번역 짝 (ko/en 같은 칸)');
@@ -129,4 +137,10 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const d2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://nadotool.com/pay.html?api=https://evil.example&product=<x>', beforeParse(w2) { w2.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
   await wait(50);
   ok(d2.window.eval('api()') === 'https://nado-api.atr2023korea.workers.dev' && d2.window.eval('PICK') === '', '?api= 로 다른 서버를 가리켜도 무시 (토큰 보호), 이상한 ?product= 무시');
+  // 실결제 심사 전(관리자가 아님): 결제 준비 중 — 둘러보기만, 버튼은 모두 꺼짐
+  payClosed = true;
+  const d3 = open(); await wait(150);
+  const b3 = [...d3.window.document.querySelectorAll('#list button')];
+  ok(!d3.window.document.querySelector('#closed-note').hidden && d3.window.document.querySelector('#closed-note').textContent.includes('결제를 준비하고') && b3.length >= 11 && b3.every(b => b.disabled && b.dataset.tip.startsWith('결제 준비 중')), '실결제 심사 전: 결제 준비 중 안내, 모든 결제 버튼 꺼짐(말풍선 있음)');
+  payClosed = false;
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

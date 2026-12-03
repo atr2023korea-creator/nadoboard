@@ -48,9 +48,12 @@ setTimeout(async () => {
   // 소설 판
   $('#med-novel').click(); await wait(100);
   ok(run('medView') === 'novel' && run('novelMode()') && !$('#novel-body').hidden && run('novelBody()') === '' && run('fileName') === '나도_1화.ndc' && $('#med-novel').getAttribute('aria-selected') === 'true', '[소설] → 같은 화의 빈 소설 판 (웹툰 글은 그대로 둠)');
-  ok(!$('#med-seed').hidden && $('#med-seed').textContent.includes('소설 판이 아직 비어'), '빈 판: [웹툰 콘티를 뼈대로 가져오기]');
-  $('#b-med-seed').click(); await wait(100);
-  ok(run('novelBody()').includes('하루가 골목을 뛴다.') && $('#med-seed').hidden && run('dirty'), '뼈대 가져오기: 웹툰 컷 → 소설 장면 글');
+  // 소설 판엔 웹툰 글을 통째로 끌어오는 줄이 없음. 시놉시스 창의 [웹툰 줄거리 가져오기] → 줄거리·핵심 대사만 미리보기에 참고로 (2026-12-03 대표님 12번)
+  ok($('#med-seed').hidden && $('#b-syn-wt').closest('.nv-only'), '빈 소설 판: 뼈대 줄 없음, 시놉시스 창에 [웹툰 줄거리 가져오기] (소설에서만)');
+  $('#b-syn-wt').click(); await wait(100);
+  ok(run('novelBody()') === '' && $('#prev-body .nv-wt-plot')?.textContent.includes('하루가 골목을 뛴다.'), '웹툰 줄거리: 글칸엔 안 넣고 미리보기 위에 참고로');
+  run(`doc.scenes = parseNovelBody('하루가 골목을 뛴다.'); touch();`);
+  ok(run('novelBody()').includes('하루가 골목을 뛴다.') && run('dirty'), '소설 글 쓰기');
   await run('save(false)'); await wait(60);
   ok(files['나도_1화_소설.ndc']?.includes('하루가 골목을 뛴다.') && files['나도_1화.ndc'] === EP && run('fileName') === '나도_1화.ndc', '저장: 같은 폴더의 나도_1화_소설.ndc (웹툰 파일은 그대로), 머리말 medium: novel');
   ok($('#fname').textContent.endsWith('나도_1화_소설.ndc') && files['나도_1화_소설.ndc'].includes('medium: novel'), '위에 소설 판 파일 이름');
@@ -90,6 +93,19 @@ setTimeout(async () => {
   w.__wd = memDir(WEB);
   await run(`openDirHandle(__wd, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'webtoon' && !run('novelMode()') && run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && $('#med-webtoon').classList.contains('on'), '웹툰 작품은 그대로 컷 표');
+  // 빈 웹툰 판: 소설 글·영상 샷 표에서 뼈대 가져오기 (2026-12-03 대표님 7번)
+  const SD = { '나_1화.ndc': '---\nformat: ndc\ntitle: 나\nepisode: 1\n---\n', '나_1화_소설.ndc': '---\nformat: ndc\nmedium: novel\n---\n\n민수가 문을 열었다.\n"누구야?"\n' };
+  w.__sd = memDir(SD, '나');
+  run(`medView = 'webtoon'; prefs.medView = 'webtoon'`);
+  await run(`openDirHandle(__sd, '나_1화.ndc')`); await wait(100);
+  ok(!$('#med-seed').hidden && $('#b-med-seed').textContent === '소설 글을 뼈대로 가져오기' && $('#b-med-seed2').textContent === '영상 샷 표를 뼈대로 가져오기' && $('#b-med-seed').dataset.tip.startsWith('소설 글을 뼈대로'), '빈 웹툰 판: [소설 글을 뼈대로][영상 샷 표를 뼈대로]');
+  $('#b-med-seed').click(); await wait(100);
+  ok(run('doc.scenes[0].cuts[0].scene') === '민수가 문을 열었다.' && /누구야/.test(run('doc.scenes[0].cuts[0].dialogue')) && $('#med-seed').hidden, '소설 → 웹툰 뼈대: 문단 = 컷 장면 글, 따옴표 = 대사');
+  run(`doc.scenes = [{ heading: '', cuts: [newCut()] }]; render(); renderMed();`);
+  $('#b-med-seed2').click(); await wait(100);
+  ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('영상 샷 표가 없어요'), '영상 판이 없으면 가운데 창');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; }
+  run(`dirty = false`);
   // 다른 매체로 다시 만들기 → 같은 폴더의 판 파일 (새 폴더는 '다른 작품으로 떼어 내기'로만)
   const RM = { '나도_1화.ndc': EP, '나도_1화_소설.ndc': '---\nformat: ndc\nmedium: novel\n---\n\n옛 소설 글\n' };
   w.__rm = memDir(RM);

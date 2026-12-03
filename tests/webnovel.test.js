@@ -79,7 +79,7 @@ const go = async h => { w.location.hash = h; await wait(150); };
 setTimeout(async () => {
   await wait(200);
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
-  ok($$('.kinds button').map(b => b.textContent).join(',') === '웹툰,웹소설' && $$('.kinds button').every(b => b.dataset.tip), '홈에 [웹툰][웹소설] (말풍선)');
+  ok($$('.kinds button').map(b => b.textContent).join(',') === '웹툰,웹소설,영상' && $$('.kinds button').every(b => b.dataset.tip), '홈에 [웹툰][웹소설][영상] (말풍선)');
   ok($$('.works .wcard b').map(b => b.textContent).includes('거북이날다') && !$$('.wcard b').map(b => b.textContent).includes('나도 소설'), '웹툰 탭에는 웹툰만');
   $$('.kinds button')[1].click(); await wait(50);
   ok($$('.wcard b').map(b => b.textContent).join() === '나도 소설' && $('.kinds button[aria-selected=true]').textContent === '웹소설', '웹소설 탭에는 웹소설만');

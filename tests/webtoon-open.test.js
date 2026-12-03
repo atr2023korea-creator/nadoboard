@@ -44,12 +44,18 @@ function memDir(name, files) {
   w.__d = memDir('나도', files);
   await run(`openDirHandle(__d, '나도_2화.ndc')`); await wait();
   run(`doc.scenes[0].cuts[0].scene = '저장 안 한 2화'; dirty = true;`);
+  // 저장 안 한 고침이 있으면 먼저 저장할지 묻고, [취소]면 열지 않음 (뷰어가 디스크와 다른 글을 원본으로 알고 백업·덮어쓰기 하지 않게)
+  w.__autoAsk = false; run(`window.__ask0 = ask; ask = async () => false`);
   b.click(); await wait(150);
+  ok(!$('#wv-dlg').open && run('dirty') && files['나도_2화.ndc'].includes('디스크의 2화'), '저장 안 한 고침 → 먼저 저장할지 묻고, [취소]면 뷰어를 열지 않음');
+  run(`ask = window.__ask0`); w.__autoAsk = true;
+  w.showDirectoryPicker = async () => w.__d; // 폴더에 저장할 수 있는 브라우저
+  b.click(); await wait(150);
+  ok(!run('dirty') && files['나도_2화.ndc'].includes('저장 안 한 2화'), '[확인]이면 먼저 저장하고 연다');
   ok($('#wv-dlg').open && w.document.activeElement === $('#wv-h'), '웹툰뷰어 창이 열리고, 첫 포커스는 제목');
   ok(vw.eval('work') && vw.eval('work').eps.length === 2 && vw.eval('work').dir === w.__d, '작품 폴더째 넘김 (화 2개, 뷰어에서 저장할 폴더도)');
   ok(vw.eval('cur') === 1, '지금 편집 중인 2화부터 보여 줌');
   ok(vw.eval('work.eps[1].text').includes('저장 안 한 2화'), '저장 안 한 이 화는 편집기의 지금 글로');
-  ok(files['나도_2화.ndc'].includes('디스크의 2화'), '넘기기만 하고 파일은 건드리지 않음');
 
   // 3. 닫기: 뷰어에서 고친 게 남아 있으면 묻기 (Esc 도 같음)
   vw.eval(`work.eps[0].dirty = true`);
@@ -83,6 +89,6 @@ function memDir(name, files) {
   run(`prefs.lang = 'en'; applyStatic();`);
   ok(b.textContent.includes('View in webtoon viewer') && b.dataset.tip.startsWith('View in webtoon viewer\n') && $('#wv-h').textContent === 'Webtoon viewer', '영어판');
   const ko = Object.keys(run('I18N.ko')).filter(k => /^(view\.webtoon|tip\.view\.webtoon|wv\.)/.test(k)), en = Object.keys(run('I18N.en')).filter(k => /^(view\.webtoon|tip\.view\.webtoon|wv\.)/.test(k));
-  ok(ko.length === 7 && ko.join() === en.join(), '번역 짝 (ko/en 7개씩)');
+  ok(ko.length === 9 && ko.join() === en.join(), '번역 짝 (ko/en 9개씩)');
   setTimeout(() => process.exit(), 50);
 })().catch(e => { console.log('FAIL ' + e.stack); process.exit(1); });

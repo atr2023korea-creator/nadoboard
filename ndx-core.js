@@ -73,7 +73,7 @@
       if ((m = /^canvas\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/.exec(l))) { doc.w = +m[1]; doc.h = +m[2]; continue; }
       if ((m = /^s\s+(.*?)\s*:\s*(.*)$/.exec(l))) {
         const head = m[1].split(/\s+/), st = { brush: head[0], color: '', opacity: 1, size: 1, pts: [] };
-        for (const h of head.slice(1)) { if (/^#[0-9a-f]{3,8}$/i.test(h)) st.color = h; else if (/^\*\d/.test(h)) st.size = +h.slice(1) || 1; else if (!isNaN(+h)) st.opacity = +h; }
+        for (const h of head.slice(1)) { if (/^#[0-9a-f]{3,8}$/i.test(h)) st.color = h; else if (/^\*\d/.test(h)) st.size = +h.slice(1) || 1; else if (h === 'atop') st.atop = true; else if (!isNaN(+h)) st.opacity = +h; }
         for (const tok of m[2].split(/\s+/)) {
           if (!tok) continue;
           const [xy, t] = tok.split('@'), n = xy.split(',').map(Number);
@@ -95,6 +95,7 @@
     if (st.color) head.push(st.color);
     if (st.opacity !== undefined && st.opacity !== 1) head.push(num(st.opacity, 2));
     if (st.size !== undefined && st.size !== 1) head.push('*' + num(st.size, 2));
+    if (st.atop) head.push('atop'); // 투명 잠금: 이 레이어에 먼저 그린 곳 위에만
     const pts = st.pts.map(pt => {
       let s = `${num(pt.x, 1)},${num(pt.y, 1)},${num(pt.p ?? 1, 2)}`;
       if (pt.tx !== undefined && pt.ty !== undefined) s += `,${Math.round(pt.tx)},${Math.round(pt.ty)}`;
@@ -208,7 +209,7 @@
     if (!list.length) return;
     const draw = (c, ox, oy, alphaMul) => drawStamps(c, list, color, alphaMul, ox, oy);
     ctx.save();
-    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+    ctx.globalCompositeOperation = erase ? 'destination-out' : st.atop ? 'source-atop' : 'source-over';
     if (op >= 1 || !makeCanvas) draw(ctx, 0, 0, op >= 1 ? 1 : op);
     else {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -438,22 +439,69 @@
     return { ...p, x: r(bx + ux * d), y: r(by + uy * d) };
   }
 
+  /* 원근 자: { kind: 'persp', vps: [소실점 1~2개] }. 획을 긋기 시작한 방향 m(첫 점 → 지금 점)에 가장 가까운 곧은 선을 고른다.
+    후보: 소실점마다 그 점을 향하는 선, 지평선에 수직인 세로선, (1점 투시면) 지평선과 나란한 가로선. 돌려준 자는 rulerProject로 쓴다 */
+  function perspPick(ruler, anchor, p) {
+    const vps = ruler.vps || [], mx = p.x - anchor.x, my = p.y - anchor.y, ml = Math.hypot(mx, my);
+    let hx = 1, hy = 0;
+    if (vps.length > 1) { const l = Math.hypot(vps[1].x - vps[0].x, vps[1].y - vps[0].y); if (l > 1e-6) { hx = (vps[1].x - vps[0].x) / l; hy = (vps[1].y - vps[0].y) / l; } }
+    const cands = vps.map(c => ({ kind: 'focus', c, ux: anchor.x - c.x, uy: anchor.y - c.y }));
+    cands.push({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: -hy, y: hx }, ux: -hy, uy: hx });
+    if (vps.length < 2) cands.push({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: hx, y: hy }, ux: hx, uy: hy });
+    let best = null, bs = Infinity;
+    for (const c of cands) {
+      const l = Math.hypot(c.ux, c.uy);
+      if (l < 1e-6) continue; // 소실점 바로 위에서 시작
+      const s = ml < 1e-6 ? 0 : Math.abs(c.ux * my - c.uy * mx) / (l * ml); // 사잇각의 사인
+      if (s < bs) { bs = s; best = c; }
+    }
+    if (!best) return null;
+    const { ux, uy, ...r } = best;
+    return r;
+  }
+
+  /* ---------- 혼합 모드: OpenRaster composite-op(svg: 뺀 이름) → 캔버스 globalCompositeOperation. 모르는 값은 보통으로 그리고 저장할 때는 그대로 ---------- */
+  const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
+  const blendOp = b => BLENDS[b] || 'source-over';
+  /* 필압 곡선: 펜이 준 필압 p(0~1)를 손힘에 맞게 바꾼다. k는 -5~5. + 쪽은 살짝 눌러도 세게, - 쪽은 세게 눌러야 세게. 0은 그대로 */
+  /* 그라데이션: 점 (x, y)가 시작(a) → 끝(b) 사이 어디쯤인지 0~1. linear는 a→b 방향으로, radial은 a에서의 거리 ÷ |ab| */
+  function gradT(kind, a, b, x, y) {
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+    const t = kind === 'radial' ? Math.hypot(x - a.x, y - a.y) / Math.sqrt(L2) : ((x - a.x) * dx + (y - a.y) * dy) / L2;
+    return Math.max(0, Math.min(1, t));
+  }
+  function pressCurve(p, k) {
+    p = Math.max(0, Math.min(1, +p || 0));
+    return k ? Math.pow(p, Math.pow(2, -k / 3)) : p;
+  }
+
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
   // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
   function stackXml(w, h, layers) {
-    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:src-over"/>`);
+    const one = l => `<layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}${l.lock ? ' nado:lock="1"' : ''}${l.alphaLock ? ' nado:alpha-lock="1"' : ''}${l.maskPath ? ` nado:mask="${esc(l.maskPath)}"` : ''}/>`;
+    const ls = []; // 폴더(l.folder가 같은 객체로 이어진 레이어들)는 안쪽 <stack>으로 묶는다 (한 단계)
+    for (let i = 0; i < layers.length;) {
+      const f = layers[i].folder;
+      if (!f) { ls.push('    ' + one(layers[i++])); continue; }
+      ls.push(`    <stack name="${esc(f.name || '')}" x="0" y="0" opacity="${num(f.opacity ?? 1, 3)}" visibility="${f.visible === false ? 'hidden' : 'visible'}"${f.collapsed ? ' nado:collapsed="1"' : ''}>`);
+      while (i < layers.length && layers[i].folder === f) ls.push('      ' + one(layers[i++]));
+      ls.push('    </stack>');
+    }
     return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
   }
   function parseStackXml(xml) {
     const attrs = tag => { const o = {}; tag.replace(/([\w:-]+)="([^"]*)"/g, (_, k, v) => { o[k] = unesc(v); }); return o; };
     const img = /<image\b([^>]*)>/.exec(xml), ia = img ? attrs(img[1]) : {};
     const layers = [];
-    xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
+    let depth = 0, folder = null; // 안쪽 <stack> = 폴더 (더 깊은 폴더는 바깥 폴더에 함께 넣음)
+    xml.replace(/<stack\b([^>]*)>|<\/stack>|<layer\b([^>]*?)\/?>/g, (m, sa, a) => {
+      if (m.startsWith('</')) { depth--; if (depth <= 1) folder = null; return ''; }
+      if (m.startsWith('<stack')) { depth++; if (depth === 2) { const o = attrs(sa); folder = { name: o.name || '', visible: o.visibility !== 'hidden', opacity: o.opacity !== undefined ? +o.opacity : 1, collapsed: o['nado:collapsed'] === '1' }; } return ''; }
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden' });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1', maskPath: o['nado:mask'] || '', folder, x: +o.x || 0, y: +o.y || 0 }); // x·y: 다른 프로그램이 잘라 저장한 레이어 그림의 자리
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -464,11 +512,12 @@
     zip.file('mimetype', 'image/openraster', { compression: 'STORE' }); // OpenRaster: 맨 처음, 압축하지 않음
     const meta = doc.layers.map((l, i) => {
       const base = `data/${i + 1}_${safeName(l.name)}`;
-      return { ...l, src: base + '.png', strokesPath: l.kind === 'strokes' ? base + '.ndxs' : '' };
+      return { ...l, src: base + '.png', strokesPath: l.kind === 'strokes' ? base + '.ndxs' : '', maskPath: l.maskPng ? base + '.mask.png' : '' };
     });
     zip.file('stack.xml', stackXml(doc.w, doc.h, meta));
     meta.forEach((l, i) => {
       zip.file(l.src, doc.layers[i].png);
+      if (l.maskPath) zip.file(l.maskPath, doc.layers[i].maskPng); // 레이어 마스크: 불투명 = 보임, 투명 = 가림
       if (l.kind === 'strokes') zip.file(l.strokesPath, serializeNdxs({ w: doc.w, h: doc.h, strokes: doc.layers[i].strokes || [], extra: doc.layers[i].extra || [] }));
     });
     zip.file('mergedimage.png', doc.merged);
@@ -488,9 +537,10 @@
     const known = new Set(['mimetype', 'stack.xml', 'mergedimage.png', 'Thumbnails/thumbnail.png', 'brushes/brushes.txt']);
     const layers = [];
     for (const l of stack.layers) {
-      known.add(l.src); if (l.strokesPath) known.add(l.strokesPath);
+      known.add(l.src); if (l.strokesPath) known.add(l.strokesPath); if (l.maskPath) known.add(l.maskPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
-      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, png: f ? await f.async(type) : null };
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, folder: l.folder || null, ...(l.x || l.y ? { x: l.x, y: l.y } : {}), png: f ? await f.async(type) : null };
+      const mf = l.maskPath && zip.file(l.maskPath); if (mf) layer.maskPng = await mf.async(type);
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);
     }
@@ -505,5 +555,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, gradT, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

@@ -5,7 +5,7 @@
 'use strict';
 const T = require('./taxonomy');
 
-const SCENE = 'The girl from the reference image, keeping her design exactly (light-brown short bob, green eyes, black ink dip pen behind her right ear, white short-sleeved sailor uniform with navy collar and red scarf, navy pleated skirt, white knee socks), holding a sketchbook, on a school rooftop with a fence and a clear afternoon sky. Clean anime webtoon illustration like the reference, all-ages content, no text, no watermark, no signature.';
+const SCENE = 'The young woman from the reference image (an adult woman in her mid-twenties (a rookie drama writer just out of college)), keeping her design exactly (light-brown short bob, green eyes, black ink dip pen behind her right ear, white short-sleeved sailor-style cosplay top with navy collar and red scarf, navy pleated skirt, white knee socks), holding a sketchbook, on a building rooftop with a fence and a clear afternoon sky. Clean anime webtoon illustration like the reference, all-ages content, no text, no watermark, no signature.';
 const LEAD = 'Same character and outfit as the reference, but change the camera:';
 
 // 키 → [카메라 묘사(영어), 한국어 뜻, 영어 뜻]

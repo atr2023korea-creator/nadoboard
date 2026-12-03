@@ -33,6 +33,7 @@ header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--b
 header.top .wrap{display:flex;align-items:center;gap:8px;height:52px}
 .logo{font-weight:900;font-size:19px;letter-spacing:-.6px;flex:1;display:flex;align-items:center;gap:6px}
 .logo i{font-style:normal;color:var(--accent)}
+#b-play{font-variant-emoji:text}
 .ib{min-width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;padding:0 8px}
 .ib.up{font-size:13px;font-weight:800;color:var(--sub);border:1px solid var(--line);height:32px;border-radius:999px;padding:0 12px}
 .ib:hover{background:color-mix(in srgb,var(--fg) 10%,transparent)}
@@ -92,6 +93,7 @@ body.chrome-off .rbar.bot{transform:translateY(110%)}
 .strip{max-width:720px;margin:0 auto;padding:60px 0 0}
 .cut{position:relative}
 .cut img,.cut video{display:block;width:100%;height:auto;background:#fff}
+.vid-strip{background:#000}.vcut{margin-bottom:6px}.vcut video{background:#000;max-height:100vh;object-fit:contain}
 .panel{background:var(--panel);padding:26px 18px;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:12px;border-bottom:4px solid var(--bg)}
 .panel .scene{color:var(--sub);font-size:13.5px;font-style:italic;white-space:pre-line}
 .panel .scene::before{content:attr(data-label);display:block;font-style:normal;font-size:11px;letter-spacing:.5px;opacity:.75}
@@ -198,8 +200,8 @@ body.tts-on #b-tts{color:var(--accent);font-weight:800}
 <header class="top"><div class="wrap">
   <a class="logo" href="#" data-tip-key="tip.home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#16a37f"/><rect x="18" y="7" width="28" height="36" rx="4" fill="#fff"/><rect x="22" y="11" width="20" height="9" rx="2" fill="#16a37f" opacity=".45"/><rect x="22" y="23" width="20" height="16" rx="2" fill="#16a37f" opacity=".75"/><path fill="#fff" stroke="#fff" stroke-width=".55" stroke-linejoin="round" d="M22.36 49.17L22.36 56.89L19.62 56.89L16.80 51.45L16.75 51.45Q16.77 51.70 16.80 52.05Q16.82 52.40 16.83 52.76Q16.85 53.12 16.85 53.41L16.85 53.41L16.85 56.89L15.00 56.89L15.00 49.17L17.73 49.17L20.54 54.53L20.57 54.53Q20.56 54.28 20.54 53.95Q20.52 53.61 20.51 53.27Q20.50 52.92 20.50 52.66L20.50 52.66L20.50 49.17L22.36 49.17ZM31.70 56.89L29.41 56.89L29.04 55.44L26.52 55.44L26.13 56.89L23.84 56.89L26.36 49.13L29.14 49.13L31.70 56.89ZM28.60 53.73L28.27 52.47Q28.21 52.26 28.12 51.88Q28.02 51.49 27.92 51.08Q27.82 50.67 27.77 50.41L27.77 50.41Q27.73 50.67 27.63 51.06Q27.54 51.45 27.45 51.83Q27.36 52.21 27.29 52.47L27.29 52.47L26.96 53.73L28.60 53.73ZM39.74 52.87L39.74 52.87Q39.74 54.21 39.23 55.11Q38.73 56.00 37.82 56.45Q36.91 56.89 35.68 56.89L35.68 56.89L33.18 56.89L33.18 49.17L35.85 49.17Q37.10 49.17 37.96 49.59Q38.83 50.02 39.28 50.84Q39.74 51.67 39.74 52.87ZM37.57 52.94L37.57 52.94Q37.57 52.24 37.38 51.77Q37.19 51.31 36.82 51.08Q36.45 50.85 35.87 50.85L35.87 50.85L35.27 50.85L35.27 55.18L35.73 55.18Q36.69 55.18 37.13 54.63Q37.57 54.08 37.57 52.94ZM49 53.02L49 53.02Q49 53.92 48.78 54.65Q48.57 55.38 48.11 55.91Q47.66 56.44 46.95 56.72Q46.24 57 45.25 57L45.25 57Q44.27 57 43.56 56.72Q42.85 56.44 42.39 55.91Q41.93 55.38 41.71 54.65Q41.49 53.92 41.49 53.01L41.49 53.01Q41.49 51.81 41.89 50.91Q42.29 50.02 43.12 49.53Q43.96 49.05 45.26 49.05L45.26 49.05Q46.58 49.05 47.40 49.54Q48.23 50.03 48.62 50.92Q49 51.82 49 53.02ZM43.69 53.02L43.69 53.02Q43.69 53.71 43.84 54.21Q44.00 54.72 44.35 54.99Q44.69 55.26 45.25 55.26L45.25 55.26Q45.82 55.26 46.16 54.99Q46.50 54.72 46.65 54.21Q46.80 53.71 46.80 53.02L46.80 53.02Q46.80 51.97 46.46 51.36Q46.11 50.76 45.26 50.76L45.26 50.76Q44.69 50.76 44.35 51.03Q44.00 51.31 43.84 51.81Q43.69 52.31 43.69 53.02Z"/></svg><span data-i18n="app.name"></span></a>
   <a class="ib up" href="../" data-tip-key="tip.up" data-i18n="btn.up"></a>
-  <button class="ib" id="b-install" hidden data-tip-key="tip.install">📲</button>
-  <button class="ib" id="b-settings" data-tip-key="tip.settings">⚙</button>
+  <button class="ib" id="b-install" hidden data-tip-key="tip.install"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  <button class="ib" id="b-settings" data-tip-key="tip.settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 </div></header>
 <main id="app"></main>
 <div id="tip" role="tooltip"></div>
@@ -287,7 +289,7 @@ const I18N = {
     'tip.pause': '자동 스크롤 멈춤 (스페이스)\n잠깐 멈춰요. 화면을 눌러도 멈춰요.',
     'tip.autoClose': '자동 스크롤 끄기 (Esc)\n조절판을 닫고 손으로 내려 읽어요.',
     'kind.webtoon': '웹툰', 'kind.novel': '웹소설', 'tip.kind.webtoon': '웹툰\n그림으로 읽는 웹툰 목록이에요.', 'tip.kind.novel': '웹소설\n글로 읽는 웹소설 목록이에요. 글자 크기·배경·듣기를 바꿀 수 있어요.',
-    'home.novelEmpty': '아직 올라온 웹소설이 없어요.', 'ep.chars': '{n}자', 'novel.by': '글 {a}',
+    'home.novelEmpty': '아직 올라온 웹소설이 없어요.', 'kind.video': '영상', 'tip.kind.video': '영상\n컷 영상을 소리와 함께 이어서 보는 목록이에요. 한 컷이 끝나면 다음 컷이 저절로 나와요.', 'home.videoEmpty': '아직 올라온 영상이 없어요.', 'ep.chars': '{n}자', 'novel.by': '글 {a}',
     'btn.text': 'Aa', 'tip.text': '글 읽기 설정\n글자 크기·줄 간격·여백·배경 색·글꼴·읽어 주기 빠르기를 바꿔요. 이 기기에 기억해요.',
     'btn.tts': '듣기', 'tip.tts': '듣기 (L)\n기기 목소리로 지금 보이는 문단부터 읽어 줘요. 한 번 더 누르면 멈춰요. 읽는 문단은 밝게 표시돼요.',
     'tts.none': '이 기기에서는 읽어 주기를 쓸 수 없어요', 'tts.on': '읽어 주기를 시작했어요. 다시 누르면 멈춰요',
@@ -354,7 +356,7 @@ const I18N = {
     'tip.pause': 'Pause auto-scroll (Space)\nPause for a moment. Tapping the screen also pauses.',
     'tip.autoClose': 'Turn off auto-scroll (Esc)\nClose the controls and scroll by hand.',
     'kind.webtoon': 'Webtoon', 'kind.novel': 'Web novel', 'tip.kind.webtoon': 'Webtoon\nWebtoons you read in pictures.', 'tip.kind.novel': 'Web novel\nWeb novels you read as text. You can change text size, background and listen.',
-    'home.novelEmpty': 'No web novels yet.', 'ep.chars': '{n} chars', 'novel.by': 'By {a}',
+    'home.novelEmpty': 'No web novels yet.', 'kind.video': 'Video', 'tip.kind.video': 'Video\nVideos you watch cut by cut with sound. When a cut ends, the next one plays by itself.', 'home.videoEmpty': 'No videos yet.', 'ep.chars': '{n} chars', 'novel.by': 'By {a}',
     'btn.text': 'Aa', 'tip.text': 'Reading settings\nChange text size, line spacing, margins, background, font and read-aloud speed. Saved on this device.',
     'btn.tts': 'Listen', 'tip.tts': 'Listen (L)\nThe device voice reads from the paragraph on screen. Tap again to stop. The paragraph being read is highlighted.',
     'tts.none': 'Read-aloud is not available on this device', 'tts.on': 'Started reading aloud. Tap again to stop',
@@ -380,7 +382,8 @@ store.read = store.read || {};   // 작품 id → [읽은 화]
 store.fav = store.fav || [];     // 관심 웹툰 id
 store.npos = store.npos || {};   // 소설 '작품/화' → 마지막으로 보던 문단 번호 (글자 크기를 바꿔도 같은 곳)
 store.set.text = { size: 3, line: 2, pad: 2, paper: 'app', font: 'sans', rate: 1, ...(store.set.text || {}) };
-if (!['webtoon', 'novel'].includes(store.set.kind)) store.set.kind = 'webtoon';
+const KINDS = ['webtoon', 'novel', 'video'];   // 나도컷 종류: 웹툰·웹소설·영상
+if (!KINDS.includes(store.set.kind)) store.set.kind = 'webtoon';
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ set: store.set, last: store.last, read: store.read, fav: store.fav, npos: store.npos })); } catch {} }
 
 const S = store.set;
@@ -434,9 +437,34 @@ function loadScript(src, key, ready) {
     document.head.append(s);
   });
 }
-const getCatalog = () => loadScript(BASE + 'catalog.js', 'catalog', () => catalog);
-const getEp = (id, n) => loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
-const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/');
+// 나도보드에서 올린 작품(나도 서버 /v1/pub): 정적 목록 뒤에 붙인다. 서버가 안 되면 정적 목록만
+const NADO_API = 'https://nado-api.atr2023korea.workers.dev';   // 나도 서버 (nadocut/index.html과 같은 곳)
+const API = (() => { try { return localStorage.getItem('nado.pubApi') || NADO_API; } catch { return NADO_API; } })();   // 시험용으로 로컬 서버를 쓸 때만 바꿈
+const apiIds = new Set();
+let apiCatP = null, merged = false;
+const fetchApiCatalog = (fresh = false) => (PRE || typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) ? Promise.resolve(null)
+  : fetch(API + '/v1/pub/catalog', fresh ? { cache: 'no-cache' } : {}).then(r => r.ok ? r.json() : null).catch(() => null);
+async function getCatalog(fresh = false) {
+  if (catalog && merged) return;
+  const [st, sv] = await Promise.allSettled([loadScript(BASE + 'catalog.js', 'catalog', () => catalog), apiCatP ||= fetchApiCatalog(fresh)]);
+  const api = sv.status === 'fulfilled' && sv.value ? forReaders(sv.value).works || [] : [];
+  if (!catalog && !api.length) throw st.reason || new Error('catalog');
+  if (!catalog) catalog = { v: 1, works: [] };
+  if (merged) return;
+  merged = true;
+  catalog.works = catalog.works.filter(w => !apiIds.has(w.id));   // 다시 받을 때는 서버 작품을 새것으로 바꾼다 (새 화)
+  for (const w of api) if (!catalog.works.some(x => x.id === w.id)) { apiIds.add(w.id); catalog.works.push(w); }
+}
+async function getEp(id, n) {
+  if (apiIds.has(id)) {
+    const k = id + '/' + n;
+    if (epCache[k] == null) { const r = await fetch(`${API}/v1/pub/works/${encodeURIComponent(id)}/${n}`); if (!r.ok) throw new Error(String(r.status)); epCache[k] = await r.text(); }
+    return epCache[k];
+  }
+  return loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
+}
+// 서버 작품의 그림 'assets/<해시>.webp' → 서버 그림 주소
+const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || (apiIds.has(id) && /^assets\/[0-9a-f]{64}\.\w+$/.test(a) ? API + '/v1/pub/img/' + a.slice(7) : BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/'));
 
 // ── 나도콘티(.ndc) 읽기: 읽는 화면에 필요한 칸만 (콘티·장면·대사·결과), 모르는 칸은 무시 ──
 const FIELD = { '콘티': 'conti', 'conti': 'conti', 'storyboard': 'conti', '장면': 'scene', 'scene': 'scene', '대사': 'lines', 'dialogue': 'lines', '결과': 'result', 'results': 'result', 'result': 'result' };
@@ -518,11 +546,21 @@ async function route() {
   const [id, n] = decodeURIComponent(location.hash.slice(1)).split('--');
   try {
     await getCatalog();
+    // 앱을 켜 둔 사이 나도보드에서 새로 올린 작품: 목록에 없으면 서버 목록을 한 번 더 받는다
+    if (id && !KINDS.includes(id) && !findWork(id) && apiCatP) {
+      apiCatP = null; merged = false; await getCatalog(true);
+      // 방금 올린 작품은 목록(서버 캐시 60초)에 아직 없을 수 있다 → 작품 하나를 바로 물어 넣는다
+      if (!findWork(id) && /^[\w-]{1,64}$/.test(id) && !PRE && typeof fetch === 'function' && /^https?:$/.test(location.protocol)) {
+        const one = await fetch(`${API}/v1/pub/works/${encodeURIComponent(id)}`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const ok = one && one.id === id && forReaders({ works: [one] }).works[0];
+        if (ok) { apiIds.add(id); catalog.works.push(ok); }
+      }
+    }
   } catch {
     app.replaceChildren(el('div', { class: 'wrap empty' }, t('home.loadFail')));
     return;
   }
-  if (id === 'novel' || id === 'webtoon') { S.kind = id; save(); return renderHome(); }
+  if (KINDS.includes(id)) { S.kind = id; save(); return renderHome(); }
   if (id && n) return renderReader(id, +n);
   if (id) return renderWork(id);
   renderHome();
@@ -559,13 +597,13 @@ function workCard(w) {
     el('div', { class: 'meta' }, el('b', {}, w.title), el('small', {}, w.author || '')));
 }
 
-const kindOf = w => w.medium === 'novel' ? 'novel' : 'webtoon';
+const kindOf = w => w.medium === 'novel' || w.medium === 'video' ? w.medium : 'webtoon';
 function renderHome() {
   document.title = t('app.name');
   const wrap = el('div', { class: 'wrap' });
   // 웹툰 · 웹소설 (한 앱, 목록·유료·19세 규칙은 같다)
   const all = catalog.works, kindWorks = all.filter(w => kindOf(w) === S.kind);
-  const kinds = el('div', { class: 'kinds', role: 'tablist' }, ['webtoon', 'novel'].map(k => el('button', { role: 'tab', 'aria-selected': String(S.kind === k), 'data-tip-key': 'tip.kind.' + k, onclick() { if (S.kind === k) return; S.kind = k; save(); renderHome(); } }, t('kind.' + k))));
+  const kinds = el('div', { class: 'kinds', role: 'tablist' }, KINDS.map(k => el('button', { role: 'tab', 'aria-selected': String(S.kind === k), 'data-tip-key': 'tip.kind.' + k, onclick() { if (S.kind === k) return; S.kind = k; save(); renderHome(); } }, t('kind.' + k))));
   wrap.append(kinds);
   catalog = { ...catalog, works: kindWorks };
   // 가장 최근에 읽은 작품 (첫머리 배너에서 이어 보기)
@@ -591,8 +629,9 @@ function renderHome() {
   const bar = el('div', { class: 'tabs', role: 'tablist' });
   const fill = () => {
     bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === S.tab)));
-    const list = catalog.works.filter(w => inTab(w, S.tab));
-    grid.replaceChildren(...(list.length ? list.map(workCard) : [el('div', { class: 'empty' }, catalog.works.length ? t('home.tabEmpty') : t('home.empty'))]));
+    // 요일 탭을 눌렀을 때도 고른 종류(웹툰·웹소설·영상)의 작품만
+    const list = kindWorks.filter(w => inTab(w, S.tab));
+    grid.replaceChildren(...(list.length ? list.map(workCard) : [el('div', { class: 'empty' }, kindWorks.length ? t('home.tabEmpty') : t(S.kind === 'novel' ? 'home.novelEmpty' : S.kind === 'video' ? 'home.videoEmpty' : 'home.empty'))]));
   };
   for (const k of tabs) bar.append(el('button', {
     role: 'tab', 'data-k': k, class: k === todayKey() ? 'today' : null,
@@ -601,7 +640,6 @@ function renderHome() {
   }, k === 'all' ? t('tab.all') : k === 'done' ? t('tab.done') : t('day.' + k)));
   wrap.append(el('h2', { class: 'sec-t' }, t('home.works')), bar, grid);
   fill();
-  if (S.kind === 'novel' && !kindWorks.length) grid.replaceChildren(el('div', { class: 'empty' }, t('home.novelEmpty')));
   catalog = { ...catalog, works: all };
   applyI18n(wrap);
   app.replaceChildren(wrap);
@@ -661,8 +699,8 @@ async function renderReader(id, n) {
   const bot = el('div', { class: 'rbar bot' }, el('div', { class: 'wrap' },
     el('button', { class: 'ib', id: 'b-prev', disabled: !prev, 'data-tip-key': 'tip.prev', onclick: () => go(prev) }, '‹ ' + t('btn.prev')),
     el('a', { class: 'ib', href: H.work(id), 'data-tip-key': 'tip.list' }, '☰ ' + t('btn.list')),
-    el('button', { class: 'ib', id: 'b-auto', 'data-tip-key': 'tip.auto', onclick: e => { e.stopPropagation(); openAuto(); } }, '⏬ ' + t('btn.auto')),
-    kindOf(w) === 'novel' ? el('button', { class: 'ib', id: 'b-tts', 'data-tip-key': 'tip.tts', onclick: e => { e.stopPropagation(); tts.toggle(); } }, '🔊 ' + t('btn.tts')) : null,
+    el('button', { class: 'ib', id: 'b-auto', 'data-tip-key': 'tip.auto', onclick: e => { e.stopPropagation(); openAuto(); } }, t('btn.auto')),
+    kindOf(w) === 'novel' ? el('button', { class: 'ib', id: 'b-tts', 'data-tip-key': 'tip.tts', onclick: e => { e.stopPropagation(); tts.toggle(); } }, t('btn.tts')) : null,
     el('button', { class: 'ib', id: 'b-next', disabled: !next, 'data-tip-key': 'tip.next', onclick: () => go(next) }, t('btn.next') + ' ›')));
 
   // 자동 스크롤 조절판: 재생·멈춤, 느리게, 속도 막대(1~10), 빠르게, 닫기. 스크롤하는 동안에도 떠 있어 속도를 바로 바꾼다
@@ -698,8 +736,32 @@ async function renderReader(id, n) {
   catch { strip.append(el('div', { class: 'wrap empty' }, t('ep.loadFail'))); return; }
   if (location.hash !== H.ep(id, n)) return; // 그사이 다른 화로 갔으면 그만
 
-  const isNovel = kindOf(w) === 'novel';
-  if (isNovel) { strip.classList.add('ntext-strip'); strip.style.padding = '0'; strip.append(novelView(text)); document.body.classList.add('ntext-on'); applyText(); }
+  const isNovel = kindOf(w) === 'novel', isVideo = kindOf(w) === 'video';
+  if (isVideo) {
+    // 영상 작품: 컷 영상을 소리 켠 채 차례로. 한 컷이 끝나면 다음 컷으로 내려가 이어 재생
+    strip.classList.add('vid-strip');
+    for (const c of parseNdc(text)) {
+      if (!c.video && !c.img) continue;
+      const lines = c.lines.length ? el('div', { class: 'lines' }, c.lines.map(l => el('div', { class: l.kind === 'sfx' ? 'sfx' : l.kind === 'caption' ? 'caption' : 'bubble' }, l.who ? el('small', {}, l.who) : null, l.say))) : null;
+      const media = c.video
+        ? el('video', { src: assetUrl(id, c.video), poster: c.img ? assetUrl(id, c.img) : null, 'aria-label': c.scene || null, controls: true, playsinline: true, preload: 'auto' })
+        : el('img', { src: assetUrl(id, c.img), alt: c.scene, loading: 'lazy' });
+      strip.append(el('section', { class: 'cut vcut', 'data-cut': c.id }, media, lines));
+    }
+    const vids = [...strip.querySelectorAll('video')];
+    vids.forEach((v, i) => {
+      v.addEventListener('play', () => vids.forEach(o => { if (o !== v && !o.paused) o.pause(); }));
+      v.addEventListener('ended', () => {
+        const nx = vids[i + 1];
+        if (!nx) return strip.querySelector('.end')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        nx.closest('section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nx.play()?.catch(() => {});
+      });
+    });
+    // 첫 컷은 바로 재생해 본다 (브라우저가 소리 자동 재생을 막으면 재생 단추를 누르면 됨)
+    if (vids[0]) vids[0].play()?.catch(() => {});
+  }
+  else if (isNovel) { strip.classList.add('ntext-strip'); strip.style.padding = '0'; strip.append(novelView(text)); document.body.classList.add('ntext-on'); applyText(); }
   else for (const c of parseNdc(text)) {
     const lines = c.lines.length ? el('div', { class: 'lines' }, c.lines.map(l =>
       l.kind === 'sfx' ? el('div', { class: 'sfx' }, l.say)

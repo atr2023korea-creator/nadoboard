@@ -86,7 +86,7 @@ setTimeout(async () => {
   ok(sent && sent.refs.length === 1 && sent.refs[0].type === 'image/png' && sent.p.includes('character sheets'), '그림 AI에 캐릭터 시트 1장 + 안내 한 줄');
   run(`addScene(); doc.scenes[1].cuts[0].scene = '빈 길'`);
   await run(`drawCut('a road', doc.scenes[1].cuts[0])`);
-  ok(w.__sent.refs.length === 0 && w.__sent.p === 'a road', '인물 없는 컷은 시트 없이');
+  ok(w.__sent.refs.length === 0 && w.__sent.p.startsWith('a road, no blood, no injury. Hand-drawn illustration') && w.__sent.p.includes('not photorealistic'), '인물 없는 컷은 시트 없이 (그림체가 없으면 실사 막음말만)');
 
   // 3. 커넥터 nado_cast
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-callname-'));

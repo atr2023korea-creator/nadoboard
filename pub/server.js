@@ -59,7 +59,24 @@ function parseDays(v) {
 function rating(r) { r = String(r == null ? 'all' : r).trim().toLowerCase().replace(/^전체$/, 'all').replace(/(세|\+)$/, ''); if (!RATINGS.includes(r)) no('bad_request', { field: 'rating' }); return r; }
 const str = (v, max, field) => { const s = String(v == null ? '' : v).trim(); if (s.length > max) no('bad_request', { field }); return s; };
 
-function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
+function createPub({ store: base, policy = createPolicy(), now = () => Date.now() }) {
+  // 공개 목록·공개 그림 목록은 기억해 두고(memo), 작품·화가 바뀌면 지운다. 예약 공개·무료 전환 시각이 오면 다시 만든다.
+  // (실제 서버는 kv에서 모든 작품·화를 읽어야 해서, 그림 요청마다 훑으면 느리다)
+  let memo = {};
+  const bump = () => { memo = {}; };
+  const store = { ...base,
+    putWork: (id, w) => { bump(); return base.putWork(id, w); }, delWork: id => { bump(); return base.delWork(id); },
+    putEp: (id, n, e) => { bump(); return base.putEp(id, n, e); }, delEp: (id, n) => { bump(); return base.delEp(id, n); } };
+  // 다음에 공개 상태가 바뀌는 때(예약 공개·무료 전환) 또는 60초 뒤까지만 기억
+  function remember(key, make) {
+    const t = now(), m = memo[key];
+    if (m && t < m.until) return m.v;
+    let next = t + 60000;
+    for (const w of store.allWorks()) for (const e of store.epsOf(w.id)) for (const x of [e.publishAt, e.freeAt]) if (x > t && x < next) next = x;
+    const v = make();
+    memo[key] = { v, until: next };
+    return v;
+  }
   // 정책 검사: 미성년·실존 인물 성적 표현은 늘 거절, 노골적 표현은 19세 작품만 허용
   function check(text, r) {
     const hit = policy.check(text);
@@ -84,11 +101,13 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
       episodes: eps.map(e => ({ n: e.n, title: e.title, thumb: firstPic(e.ndc) || undefined, ...(isPaid(e) ? { paid: true, price: e.price } : {}) })),
     };
   }
-  function catalog(ctx) {
+  function catalog(ctx) { return remember('cat:' + !!(ctx && ctx.adult), () => catalogNow(ctx)); }
+  function catalogNow(ctx) {
     return { v: 1, works: store.allWorks().filter(w => workLive(w, ctx)).map(w => publicWork(w, ctx)).filter(w => w.episodes.length).sort((a, b) => a.title.localeCompare(b.title, 'ko')) };
   }
   // 공개 그림: 보이는 화나 표지가 쓰는 것만 내준다
-  function publicRefs(ctx) {
+  function publicRefs(ctx) { return remember('refs:' + !!(ctx && ctx.adult), () => publicRefsNow(ctx)); }
+  function publicRefsNow(ctx) {
     const s = new Set();
     for (const w of store.allWorks()) {
       if (!workLive(w, ctx)) continue;
@@ -113,7 +132,7 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
     if ('done' in b) out.done = !!b.done;
     if ('ai' in b) out.ai = !!b.ai;
     if ('lang' in b) out.lang = b.lang === 'en' ? 'en' : 'ko';
-    if ('medium' in b) out.medium = b.medium === 'novel' ? 'novel' : 'webtoon';
+    if ('medium' in b) out.medium = b.medium === 'novel' ? 'novel' : b.medium === 'video' ? 'video' : 'webtoon';   // 영상: 컷마다 영상 하나(- 영상: assets/<h>.mp4), 영상 없는 컷은 그림
     if ('cover' in b) {
       const c = String(b.cover || '');
       if (c) { const m = ASSET.exec(c); if (!m || /mp4|webm/.test(m[2])) no('bad_path'); if (!store.hasBlob(m[1])) no('missing_images', { missing: [m[1]] }); }
@@ -133,7 +152,7 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
   }
   function mine(u) {
     return { works: store.allWorks().filter(w => w.email === u.email && !w.deleted).map(w => ({
-      id: w.id, title: w.title, pen: w.pen, status: w.status, rating: w.rating, cover: w.cover,
+      id: w.id, title: w.title, pen: w.pen, medium: w.medium || 'webtoon', status: w.status, rating: w.rating, cover: w.cover,
       episodes: store.epsOf(w.id).map(e => ({ n: e.n, title: e.title, status: epState(w, e), publishAt: e.publishAt, rev: e.rev, updatedAt: e.updatedAt })),
     })) };
   }
@@ -203,8 +222,9 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
     // ── 누구나 ──
     if (M === 'GET' && p === '/v1/pub/catalog') return json(catalog(ctx), 200, { 'cache-control': 'public, max-age=60' });
     if (M === 'GET' && (m = /^\/v1\/pub\/img\/([0-9a-f]{64})\.(webp|jpg|png|mp4|webm)$/.exec(p))) {
-      const b = store.getBlob(m[1]);
-      if (!b || !publicRefs(ctx).has(m[1])) no('not_found');
+      if (!publicRefs(ctx).has(m[1])) no('not_found');
+      const b = await store.getBlob(m[1]);   // 실제 서버는 R2에서 (비동기)
+      if (!b) no('not_found');
       return new Response(b.data, { headers: { 'content-type': b.type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
     }
     if (M === 'GET' && (m = /^\/v1\/pub\/works\/([a-z0-9-]+)$/.exec(p))) {
@@ -243,7 +263,7 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
       const ext = sniff(buf);
       if (!ext || buf.length > (/mp4|webm/.test(ext) ? LIMITS.video : LIMITS.image)) no('bad_image');
       if (sha(buf) !== m[1]) no('hash_mismatch');
-      if (!store.hasBlob(m[1])) store.putBlob(m[1], { type: TYPES[ext], ext, size: buf.length, data: buf, email: u.email, at: now() });
+      if (!store.hasBlob(m[1])) await store.putBlob(m[1], { type: TYPES[ext], ext, size: buf.length, data: buf, email: u.email, at: now() });
       return json({ ok: true, path: `assets/${m[1]}.${ext}` });
     }
     if (M === 'POST' && p === '/v1/pub/works') {
@@ -277,7 +297,7 @@ function createPub({ store, policy = createPolicy(), now = () => Date.now() }) {
         raw = `---\ntitle: ${w.title}\nepisode: ${n}\n---\n` + b.images.map((a, i) => `### ${i + 1}\n#### 결과\n- 채택: ![](${String(a)})`).join('\n') + '\n';
       } else raw = String(b.ndc || '');
       if (!raw || Buffer.byteLength(raw) > LIMITS.ndc || String(b.text || '').length > LIMITS.ndc) no('bad_request', { field: 'ndc' });
-      const ndc = slimNdc(raw);
+      const ndc = slimNdc(raw, { medium: w.medium });   // 작품 매체 먼저 (화 머리말에 medium이 없는 예전 소설도 본문을 지킴)
       const refs = media(ndc);
       const bad = refs.filter(a => !ASSET.test(a));
       if (bad.length) no('bad_path', { paths: bad.slice(0, 10) });

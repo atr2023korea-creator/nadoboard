@@ -5,8 +5,17 @@
 (function (root) {
   const A = (typeof module === 'object' && module.exports) ? require('./animatic-core.js') : root.NadoAnimatic;
 
-  const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/i;
-  const AUDIO_RE = /\.(mp3|wav|m4a|ogg|oga|aac|flac)$/i;
+  // 영상: 브라우저가 못 읽는 형식(avi·wmv 등)도 받아 두고, 열다 실패하면 가운데 창으로 이유를 알린다
+  const VIDEO_RE = /\.(mp4|webm|mov|m4v|mkv|ogv|avi|wmv|3gp|3g2|mpe?g|mts|m2ts|flv)$/i;
+  const AUDIO_RE = /\.(mp3|wav|m4a|ogg|oga|opus|aac|flac|weba)$/i;
+  const IMAGE_RE = /\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i;
+  // 끌어 놓거나 고른 파일의 종류 (이름 끝, 없으면 파일 형식 type)
+  function mediaKind(name, type) {
+    if (VIDEO_RE.test(name)) return 'video'; if (IMAGE_RE.test(name)) return 'image'; if (AUDIO_RE.test(name)) return 'audio';
+    const m = /^(video|image|audio)\//.exec(type || ''); return m ? m[1] : null;
+  }
+  // 대본에 없이 넣은 영상·그림(## 추가 파일): 이름 +1, +2 … 타임라인 끝에 이어 붙는다
+  function nextAddId(ed) { let n = 0; for (const a of (ed && ed.adds) || []) n = Math.max(n, +String(a.id).replace(/^\+/, '') || 0); return '+' + (n + 1); }
   const TRANS = ['cut', 'dissolve', 'fade'];
   // 자막 모양: 위치·모양·크기 (값 이름은 두 언어)
   const SUB_POS = ['bottom', 'middle', 'top'], SUB_STYLE = ['caption', 'balloon', 'emphasis'], SUB_SIZE = ['small', 'medium', 'large'];
@@ -41,8 +50,8 @@
   }
   const TR_WORD = { ko: { cut: '자르기', dissolve: '디졸브', fade: '페이드' }, en: { cut: 'cut', dissolve: 'dissolve', fade: 'fade' } };
   const KEY_WORD = {
-    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', cam: '카메라', power: '세기', focus: '초점', pos: '위치', style: '모양', size: '크기', color: '색', hide: '숨김', text: '글', fin: '페이드인', fout: '페이드아웃', noduck: '대사 때 그대로' },
-    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', cam: 'camera', power: 'strength', focus: 'focus', pos: 'position', style: 'style', size: 'size', color: 'color', hide: 'hide', text: 'text', fin: 'fadein', fout: 'fadeout', noduck: 'no duck' },
+    ko: { cuts: '컷', adds: '추가 파일', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', cam: '카메라', power: '세기', focus: '초점', pos: '위치', style: '모양', size: '크기', color: '색', hide: '숨김', text: '글', fin: '페이드인', fout: '페이드아웃', noduck: '대사 때 그대로' },
+    en: { cuts: 'Cuts', adds: 'Added files', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', cam: 'camera', power: 'strength', focus: 'focus', pos: 'position', style: 'style', size: 'size', color: 'color', hide: 'hide', text: 'text', fin: 'fadein', fout: 'fadeout', noduck: 'no duck' },
   };
 
   // 컷의 영상·그림: 채택 영상 → 영상 결과 → 채택 그림 → 첫 그림 → 콘티 → 없음(장면 글 카드)
@@ -64,7 +73,7 @@
   // 모든 컷의 기본 전환: 머리말 'transition: dissolve 0.5' (컷마다 같은 줄을 되풀이하지 않게)
   function defaultTr(ed) { const m = /^(\w+)\s*([\d.]+)?/.exec((ed && ed.meta && ed.meta.transition) || ''); const ty = m && trOf(m[1]); return ty && ty !== 'cut' ? { type: ty, dur: m[2] ? +m[2] : 0.5 } : { type: 'cut', dur: 0 }; }
   function sameTr(a, b) { return a.type === b.type && (a.type === 'cut' || Math.abs(a.dur - b.dur) < 1e-6); }
-  function blankEdit() { return { meta: {}, order: null, cuts: {}, subs: {}, audio: [] }; }
+  function blankEdit() { return { meta: {}, order: null, cuts: {}, subs: {}, audio: [], adds: [] }; }
   function wordIs(w, key) { w = w.trim().toLowerCase(); return w === KEY_WORD.ko[key].toLowerCase() || w === KEY_WORD.en[key].toLowerCase(); }
   function trOf(w) {
     w = w.trim().toLowerCase();
@@ -79,7 +88,7 @@
     for (const raw of body.split('\n')) {
       const line = raw.trim(); let m;
       if (!line) continue;
-      if ((m = /^##\s+(.+)$/.exec(line))) { sec = wordIs(m[1], 'cuts') ? 'cuts' : wordIs(m[1], 'sound') ? 'sound' : wordIs(m[1], 'subs') ? 'subs' : ''; continue; }
+      if ((m = /^##\s+(.+)$/.exec(line))) { sec = wordIs(m[1], 'cuts') ? 'cuts' : wordIs(m[1], 'adds') ? 'adds' : wordIs(m[1], 'sound') ? 'sound' : wordIs(m[1], 'subs') ? 'subs' : ''; continue; }
       // 자막: "- 1-1#2: 위치 위, 모양 말풍선, 크기 크게, 숨김, 글 바꾼 글" (글은 맨 뒤, 쉼표가 있어도 줄 끝까지)
       if (sec === 'subs' && (m = /^[-*]\s+#?([^:：\s]+#\d+)\s*[:：]\s*(.*)$/.exec(line))) {
         const o = {}; let rest = m[2];
@@ -97,6 +106,7 @@
         if (Object.keys(o).length) ed.subs[m[1]] = o;
         continue;
       }
+      if (sec === 'adds' && (m = /^[-*]\s+(\+\d+)\s*[:：]\s*(.+)$/.exec(line))) { ed.adds.push({ id: m[1], path: m[2].trim().replace(/^<|>$/g, '') }); continue; }
       if (sec === 'cuts' && (m = /^([^:：]+)[:：]\s*(.+)$/.exec(line)) && wordIs(m[1], 'order')) { ed.order = m[2].split(/[\s,]+/).filter(Boolean).map(s => s.replace(/^#/, '')); continue; }
       if (sec === 'cuts' && (m = /^[-*]\s+#?([^:：\s]+)\s*[:：]\s*(.*)$/.exec(line))) {
         const c = {};
@@ -140,6 +150,7 @@
     const out = ['---', 'format: nado-video', 'version: 0.1'];
     for (const k of ['episode', 'aspect', 'transition', 'fit', 'subtitles', 'subtitle_style']) if (ed.meta[k] != null && ed.meta[k] !== '') out.push(k + ': ' + ed.meta[k]);
     out.push('---');
+    if (ed.adds && ed.adds.length) out.push('', '## ' + K.adds, ...ed.adds.map(a => '- ' + a.id + ': ' + a.path));
     const lines = [];
     if (ed.order && !(ndcIds && ed.order.join(' ') === ndcIds.join(' '))) lines.push(K.order + ': ' + ed.order.join(' '));
     const dtr = defaultTr(ed);
@@ -250,6 +261,19 @@
         defIds.push(pid);
       }
     }
+    // 넣은 영상·그림: 대본 컷처럼 나누기·자르기·속도·전환을 쓰고, 순서를 정하지 않았으면 끝에 이어 붙임
+    for (const a of ed.adds || []) {
+      const kind = mediaKind(a.path); if (kind !== 'video' && kind !== 'image') continue;
+      const name = a.path.split('/').pop(), clip = { path: a.path, kind, from: 'added' }, mlen = kind === 'video' ? media[a.path] : null;
+      const b = { id: a.id, scene: -1, sceneTitle: name, start: 0, dur: kind === 'image' ? 3 : 2.5, auto: true, move: null, text: name, subs: [], added: true };
+      const content = kind === 'video' && mlen ? mlen : b.dur;
+      const cuts = ((ed.cuts[a.id] || {}).split || []).filter(x => x > 0.05 && x < content - 0.05), bounds = [0, ...cuts, content];
+      for (let k = 0; k < bounds.length - 1; k++) {
+        const pid = k ? a.id + '.' + (k + 1) : a.id;
+        pieces.set(pid, { pid, base: a.id, b, clip, k, n: bounds.length - 1, from: bounds[k], to: bounds[k + 1], content, mlen });
+        defIds.push(pid);
+      }
+    }
     // 순서: 기록에 있는 것 먼저, 기록에 없는(새로 생긴) 컷·조각은 대본 순서대로 앞 것 뒤에 끼워 넣음
     let order = defIds;
     if (ed.order) {
@@ -273,7 +297,7 @@
         natural, auto: !split && e.len == null && b.auto && !vlen, edited: e.len != null, in: cin, speed, src: P.from + (isVid ? cin : 0), from: P.from, to: P.to,
         mute: !!e.mute, skip: !!e.skip,
         tr: e.tr ? (e.tr.type === 'cut' ? { type: 'cut', dur: 0 } : { type: e.tr.type, dur: e.tr.dur }) : Object.assign({}, dtr),
-        start: t, dur, subs: [], voices: P.k ? [] : autoVoices(paths, epNo, P.base, edition),
+        start: t, dur, subs: [], voices: P.k || b.added ? [] : autoVoices(paths, epNo, P.base, edition), added: !!b.added,
       };
       if (!item.skip) {
         if (!split) {
@@ -425,7 +449,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { trimFront, CAM_MOVES, CAM_POWER, CAM_FOCUS, camAt, DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, episodeFor, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { mediaKind, nextAddId, IMAGE_RE, trimFront, CAM_MOVES, CAM_POWER, CAM_FOCUS, camAt, DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, episodeFor, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

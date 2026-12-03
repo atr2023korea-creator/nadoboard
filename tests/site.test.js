@@ -23,7 +23,7 @@ async function open(file, query = '', lang = 'ko') {
       w.IntersectionObserver = class { observe() {} };
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
       w.HTMLDialogElement.prototype.close = function () { this.open = false; };
-      w.fetch = async u => { const f = path.join(SITE, String(u).split('?')[0]); if (!fs.existsSync(f)) return { ok: false, json: async () => ({}) }; const txt = fs.readFileSync(f, 'utf8'); return { ok: true, json: async () => JSON.parse(txt) }; };
+      w.fetch = async u => { if (String(u).endsWith('/v1/pricing') && global.MOCK_PRICING) return { ok: true, json: async () => global.MOCK_PRICING }; const f = path.join(SITE, String(u).split('?')[0]); if (!fs.existsSync(f)) return { ok: false, json: async () => ({}) }; const txt = fs.readFileSync(f, 'utf8'); return { ok: true, json: async () => JSON.parse(txt) }; };
       w.addEventListener('error', e => errors.push(e.message));
     },
   });
@@ -111,9 +111,35 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   // 다운로드: 받을 수 있는 파일은 실제로 있고, 아직 없는 것은 버튼 대신 소식 링크
   const dl = await open('download.html');
   const files = dl.$$('a[download]').map(a => a.getAttribute('href'));
-  ok(files.length === 3 && files.every(h2 => fs.existsSync(path.join(SITE, h2))), '다운로드: 파일 3개가 실제로 있음');
+  ok(files.join(',') === ['board-html', 'board-zip', 'skill'].map(k => 'https://nado-api.atr2023korea.workers.dev/v1/dl/' + k).join(',') && ['nadoboard.html', 'nadoboard-0.2.0.zip', 'nadoconti-skill.zip'].every(x => fs.existsSync(path.join(SITE, 'download', x))), '다운로드: 나도 서버 주소(/v1/dl/*) → site/download/의 실제 파일');
+  const st = await open('start.html');
+  ok(st.$$('a[download]').length === 3 && st.$$('a[download]').every(a => a.getAttribute('href').startsWith('https://nado-api.atr2023korea.workers.dev/v1/dl/')), '설치 쪽 내려받기 3곳도 나도 서버 주소');
+  st.w.close();
   ok(['pc', 'tablet', 'memo'].every(id => dl.$('#' + id) && !dl.$('#' + id + ' a[download]')), 'PC·태블릿·나도메모: 준비 중 (눌러도 안 되는 받기 버튼 없음)');
   dl.w.close();
+
+  // 요금: 숫자는 server/pricing.js에서 만든 data/plans.js 그대로, 헤비 업로더 표에 크레딧(채워지는 양·30일 합계)
+  ok(fs.readFileSync(path.join(SITE, 'data', 'plans.js'), 'utf8').replace(/\r\n/g, '\n') === require('../tools/build-site-plans').text(), '요금 숫자(site/data/plans.js)가 server/pricing.js와 같음 (다르면 node tools/build-site-plans.js)');
+  const PR = require('../server/pricing');
+  for (const lang of ['ko', 'en']) {
+    const pr = await open('pricing.html', '', lang);
+    const rows = k => pr.$$(`tbody[data-heavy="${k}"] tr`).map(tr => [...tr.children].map(td => td.textContent));
+    const wt = rows('webtoon'), vd = rows('video');
+    const d1 = wt.find(r => r[2].includes('780') && !r[3].includes(lang === 'ko' ? '약' : 'about'));
+    ok(wt.length === 4 && vd.length === 4 && wt.every(r => r.length === 5) && pr.$$('.price-tbl thead th').length === 10, `요금(${lang}): 웹툰·영상 표 4줄씩, 칸 5개(크레딧·30일 합계 포함)`);
+    ok(d1 && d1[3] === (PR.EPISODE.webtoon * 30).toLocaleString('en') && wt[0][2].includes(String(PR.EPISODE.webtoon)) && vd[0][2].includes(String(PR.EPISODE.video)), `요금(${lang}): 웹툰 하루 1편 30일 ${(PR.EPISODE.webtoon * 30).toLocaleString('en')}, 주 1편 ${PR.EPISODE.webtoon}, 영상 주 1편 ${PR.EPISODE.video}`);
+    ok(!/\{\w+\}/.test(pr.$('main').textContent) && pr.$('main').textContent.includes(String(PR.PLANS.basic.monthlyCredits)), `요금(${lang}): 자리표시 {..} 남지 않고 기본 ${PR.PLANS.basic.monthlyCredits}크레딧`);
+    ok(pr.$$('.price-tbl th[tabindex]').every(th => th.dataset.tip), `요금(${lang}): 크레딧 머리 칸 말풍선`);
+    pr.w.close();
+  }
+
+  // 서버 값(관리자가 바꾼 요금)이 오면 그걸로 다시 그림
+  const PRS = JSON.parse(JSON.stringify({ plans: PR.PLANS, episode: PR.EPISODE, packs: PR.PACKS, imageTiers: PR.IMAGE_TIERS }));
+  PRS.plans.basic.monthlyCredits = 333; PRS.plans.webtoon_d1.allowance = 1000;
+  global.MOCK_PRICING = PRS;
+  const prs = await open('pricing.html'); await wait(150);
+  ok(prs.$('main').textContent.includes('매달 333크레딧') && prs.$$('tbody[data-heavy="webtoon"] tr').some(tr => tr.children[3].textContent === '30,000'), '요금: 서버(/v1/pricing) 값이 바뀌면 홈페이지에 바로 반영');
+  prs.w.close(); global.MOCK_PRICING = null;
 
   // 나도리
   const nr = await open('nadori.html');

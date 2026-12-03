@@ -16,14 +16,14 @@ const CLOUD_PLANS = {
 };
 const TRASH_DAYS = 30;
 const PRICING_PLANS = require('../server/pricing').PLANS;
-const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
+const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|avif|ndx|mp4|webm|mov|m4v|json)$/i; // ndx: 나도그림(레이어·획), mov·m4v: 폰·맥 영상
 // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
 const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
-const MAX = { text: 2 * MB, image: 30 * MB, video: 300 * MB };
+const MAX = { text: 2 * MB, image: 30 * MB, draw: 100 * MB, video: 300 * MB }; // draw: 나도그림 .ndx (레이어 그림이 든 zip)
 // 덩어리 하나(PUT 한 번)의 한도. Cloudflare 요청 한도 100MB·Durable Object 메모리 128MB 아래로 (DESIGN.md 3장)
 // 이보다 큰 파일(영상)은 기기가 조각(PART, 16MB)으로 나눠 조각마다 올리고, 매니페스트에 p:[조각 해시…]로 적는다
 const PUT_MAX = 30 * MB, PART = 16 * MB, MAX_PARTS = Math.ceil(MAX.video / PART);
-const kindOf = p => /\.(ndc|md|json|svg)$/i.test(p) ? 'text' : /\.(mp4|webm)$/i.test(p) ? 'video' : 'image';
+const kindOf = p => /\.(ndc|md|json|svg)$/i.test(p) ? 'text' : /\.(mp4|webm|mov|m4v)$/i.test(p) ? 'video' : /\.ndx$/i.test(p) ? 'draw' : 'image';
 const HASH = /^[0-9a-f]{64}$/;
 const RATINGS = ['all', '12', '15', '19'];
 
@@ -37,9 +37,11 @@ function safePath(p) {
   return EXT.test(p);
 }
 
-function createCloud({ store, vault, now = () => Date.now() }) {
-  // 요금제 → 용량 등급 (헤비 업로더·이용권은 server/pricing.js의 cloud 칸)
-  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? ((PRICING_PLANS[u.plan] || {}).cloud || u.plan) : 'free'] || CLOUD_PLANS.free;
+function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
+  // 요금제 → 용량 등급 (헤비 업로더·이용권은 요금표의 cloud 칸). plans(): 관리자가 고친 요금표(server/price-book.js)의 PLANS, 없으면 pricing.js 기본값
+  let plansOf = typeof plans === 'function' ? plans : () => PRICING_PLANS;
+  const tierOf = plan => { let P; try { P = plansOf() || PRICING_PLANS; } catch { P = PRICING_PLANS; } return (P[plan] || PRICING_PLANS[plan] || {}).cloud || plan; };
+  const planOf = u => CLOUD_PLANS[u.plan !== 'free' && u.periodEnd > now() ? tierOf(u.plan) : 'free'] || CLOUD_PLANS.free;
   const used = email => store.blobsOf(email).reduce((s, b) => s + b.size, 0);
   function dataKey(email) {
     let w = store.getKey(email);
@@ -274,7 +276,8 @@ function createCloud({ store, vault, now = () => Date.now() }) {
     fail('not_found');
   }
 
-  return { handle, purgeUser: email => store.purgeUser(email), used };
+  // usePlans(fn): core.js가 요금표 저장소를 만든 뒤 넘긴다 (어드민 [요금제]에서 바꾼 용량이 바로 한도에 들어가게)
+  return { handle, purgeUser: email => store.purgeUser(email), used, usePlans(fn) { if (typeof fn === 'function') plansOf = fn; }, tierOf };
 }
 
 module.exports = { createCloud, CLOUD_PLANS, safePath, TRASH_DAYS, MAX, PUT_MAX, PART };

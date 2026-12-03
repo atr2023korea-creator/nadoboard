@@ -60,8 +60,8 @@ function fakeCap(w) {
   // 가짜 구글 로그인 플러그인 (@capgo/capacitor-social-login 모양: result.idToken)
   const SocialLogin = { inits: [], logins: 0, outs: 0, async initialize(o) { this.inits.push(o); }, async login(o) { this.logins++; if (this.cancel) throw new Error('User cancelled'); return { provider: o.provider, result: { idToken: 'gid-' + this.logins } }; }, async logout() { this.outs++; } };
   w.__social = SocialLogin;
-  const printed = []; const NadoPrint = { print: async o => { printed.push(o); } }; w.__printed = printed;
-  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint })[n] };
+  const printed = []; const NadoPrint = { print: async o => { printed.push(o); } }; w.__printed = printed; const opened = []; const NadoBrowser = { openChrome: async o => { opened.push(o.url); return { app: 'chrome' }; } }; w.__opened = opened;
+  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser })[n] };
   w.__listeners = listeners; w.__shared = shared;
   w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
@@ -237,6 +237,10 @@ setTimeout(async () => {
   await w.nadoTablet.print('<p>대본</p>', 'a/b:c');
   ok(w.__printed.length === 2 && w.__printed[0].landscape === true && w.__printed[0].name === '하루의길_1화' && w.__printed[0].html.includes('콘티') && w.__printed[1].landscape === false && w.__printed[1].name === 'abc', '인쇄·PDF로 저장: 인쇄 창으로 (콘티 표는 가로, 이름에서 확장자·못 쓰는 글자 뺌)');
   // 나도보드 클라우드 창용 창구: 작품 목록·작품 폴더 핸들 (없으면 만들기, 이름 다듬기)
+  // 결제 등 바깥 주소: nadoTablet.openChrome(url) → 앱 안 플러그인 NadoBrowser (크롬, 없으면 기본 브라우저). http·https만
+  { const r = await w.nadoTablet.openChrome(' https://nadotool.com/pay.html ');
+    const bad = []; for (const u of ['javascript:alert(1)', 'file:///sdcard/a', '', 'nadotool.com/pay.html']) { try { await w.nadoTablet.openChrome(u); } catch (e) { bad.push(e.name); } }
+    ok(r.app === 'chrome' && w.__opened.length === 1 && w.__opened[0] === 'https://nadotool.com/pay.html' && bad.length === 4 && bad.every(n => n === 'TypeError'), '결제는 크롬으로: nadoTablet.openChrome (http·https 주소만, 다른 것은 막음)'); }
   { let miss = null; try { await w.nadoTablet.workDir('없는작품'); } catch (e) { miss = e; }
     const dh = await w.nadoTablet.workDir('구름/받기:', { create: true });
     ok(miss && miss.name === 'NotFoundError' && dh.kind === 'directory' && dh.name === '구름받기' && dh._root === '구름받기' && (await w.nadoTablet.works()).includes('구름받기'), 'nadoTablet.workDir: 없으면 NotFound, create면 문서/NadoBoard/에 만들고 핸들(폴더 키 d:이름)');

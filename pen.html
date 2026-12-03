@@ -32,6 +32,7 @@ input[type=range]{width:110px}
 #stage{position:absolute;left:0;right:0;bottom:0;overflow:hidden;touch-action:none}
 #view{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);touch-action:none;cursor:crosshair}
 #stage.pan,#stage.pan #view{cursor:grab}
+#stage.placing #view{cursor:cell}
 #zfit{min-width:62px}
 #layers{position:fixed;right:0;bottom:0;width:230px;background:var(--bar);border-left:1px solid var(--soft);display:flex;flex-direction:column;z-index:5}
 #layers[hidden]{display:none}
@@ -65,6 +66,15 @@ input[type=range]{width:110px}
 #alert h2{margin:0 0 8px;font-size:17px}
 #alert p{margin:0 0 18px;font-size:14px;line-height:1.6;color:var(--muted);white-space:pre-line}
 #alert .row{display:flex;justify-content:flex-end;gap:8px}
+/* 선택·변형: 틀과 손잡이는 화면 크기 그대로 (확대해도 같은 크기) */
+#selui{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#selui .ants{fill:rgba(184,105,76,.08);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4}
+#selui .frame{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4}
+#selui .hd{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+#selui .rule{fill:none;stroke:#3d8bd9;stroke-width:1.2;stroke-dasharray:3 5;opacity:.75}
+#selui .rulec{fill:none;stroke:#3d8bd9;stroke-width:2}
+#selbar{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+#selbar[hidden]{display:none}
 </style>
 <script src="vendor/jszip/jszip.min.js"></script>
 <script src="ndx-core.js"></script>
@@ -78,11 +88,25 @@ input[type=range]{width:110px}
   <button data-tool="strokeEraser" data-k="strokeEraser"></button>
   <button data-tool="picker" data-k="picker"></button>
   <button data-tool="fill" data-k="fill"></button>
+  <button data-tool="select" data-k="select"></button>
+  <button data-tool="lasso" data-k="lasso"></button>
+  <span class="sep"></span>
+  <button id="rfocus" data-k="rulerFocus"></button>
+  <button id="rspeed" data-k="rulerSpeed"></button>
+  <span id="selbar" hidden>
+    <span class="sep"></span>
+    <button id="sflipH" data-k="selFlipH"></button>
+    <button id="sflipV" data-k="selFlipV"></button>
+    <button id="sdel" data-k="selDel"></button>
+    <button id="scancel" data-k="selCancel"></button>
+    <button id="sok" class="primary" data-k="selOk"></button>
+  </span>
   <span class="sep"></span>
   <label class="ctl" data-k="color"><span></span><input id="color" type="color" value="#1a1a1a"></label>
   <span id="swatches" role="group"></span>
   <label class="ctl" data-k="size"><span></span><input id="size" type="range" min="0.3" max="4" step="0.1" value="1"></label>
   <label class="ctl" data-k="stab"><span></span><input id="stab" type="range" min="0" max="10" step="1" value="0" style="width:80px"><b id="stabv" style="min-width:1.2em;font-weight:600;color:var(--ink)">0</b></label>
+  <label class="ctl" data-k="gap"><span></span><input id="gap" type="range" min="0" max="10" step="1" value="2" style="width:80px"><b id="gapv" style="min-width:1.2em;font-weight:600;color:var(--ink)">2</b></label>
   <span class="sep"></span>
   <button id="undo" data-k="undo"></button>
   <button id="redo" data-k="redo"></button>
@@ -95,7 +119,7 @@ input[type=range]{width:110px}
   <span style="flex:1"></span>
   <button id="done" class="primary" data-k="done"></button>
 </div>
-<div id="stage"><canvas id="view" width="800" height="1000"></canvas></div>
+<div id="stage"><canvas id="view" width="800" height="1000"></canvas><svg id="selui" aria-hidden="true"></svg></div>
 <aside id="layers">
   <div class="lt"></div>
   <div class="lbar">
@@ -120,13 +144,26 @@ const I18N = {
     marker: ['마커', '마커 (3)\n반투명한 넓은 붓이에요. 명암이나 영역 표시에 써요.'],
     eraser: ['지우개', '지우개 (4)\n문지른 자리만 지워요. 지운 자국도 획으로 남아서 나중에 되살릴 수 있어요.'],
     strokeEraser: ['획 지우개', '획 지우개 (5)\n닿은 획을 통째로 지워요. 벡터라서 가능한 기능이에요.'],
-    fill: ['채우기', '채우기 (7)\n선으로 둘러싼 곳을 지금 색으로 칠해요. 밑색을 칠할 때 써요.\n칠은 그림 레이어 「밑색」에 들어가서 선화는 그대로예요. 획 레이어를 고른 채로 쓰면 그 바로 아래에 밑색 레이어를 만들어요. 그림 레이어를 고르면 그 레이어에 칠해요.\n선이 끊긴 곳이 있으면 바깥까지 칠해질 수 있어요. 그러면 되돌리기(Ctrl+Z)로 취소하고 틈을 막아 주세요.'],
+    fill: ['채우기', '채우기 (7)\n선으로 둘러싼 곳을 지금 색으로 칠해요. 밑색을 칠할 때 써요.\n칠은 그림 레이어 「밑색」에 들어가서 선화는 그대로예요. 획 레이어를 고른 채로 쓰면 그 바로 아래에 밑색 레이어를 만들어요. 그림 레이어를 고르면 그 레이어에 칠해요.\n선이 조금 끊긴 곳은 [틈 막기]가 막아 줘요. 그래도 바깥까지 칠해지면 되돌리기(Ctrl+Z)로 취소하고 [틈 막기] 숫자를 올리거나 선을 이어 주세요.'],
     recentTip: '최근 색 {c}\n누르면 이 색으로 그려요. 그리거나 칠하거나 집은 색이 여기 모여요(8개까지, 다음에 열어도 기억).',
     flats: '밑색', fillLineH: '선 위를 눌렀어요', fillLineP: '채우기는 선으로 둘러싼 빈 곳을 눌러야 해요.\n선 사이의 빈 곳을 다시 눌러 보세요.',
     picker: ['스포이트', '스포이트 (6, Alt 누른 채 누르기)\n그림에서 누른 곳의 색을 집어 펜 색으로 써요. 집은 뒤에는 쓰던 펜으로 돌아가요.'],
     color: ['색', '색\n다음에 그릴 획의 색을 골라요.'],
     size: ['굵기', '굵기 ([ 가늘게, ] 굵게)\n다음에 그릴 획의 굵기 배율이에요. 펜의 기본 굵기에 곱해져요.'],
     stab: ['손떨림 보정', '손떨림 보정 (0~10)\n선이 떨리지 않게 매끈하게 다듬어요. 숫자가 클수록 더 매끈하지만 선이 펜을 조금 늦게 따라와요.\n0은 보정 없음. 긴 선화는 4~6, 짧은 터치는 0~2를 권해요. 다음에 열어도 기억해요.'],
+    gap: ['틈 막기', '틈 막기 (0~10)\n채우기를 할 때 선이 조금 끊겨 있어도 칠이 바깥으로 새지 않게 막아요. 숫자만큼 선을 두껍게 보고 칠한 뒤, 선 가장자리까지 다시 메워요.\n숫자의 약 2배 픽셀까지 벌어진 틈을 막아요. 0은 막지 않음. 너무 크면 좁은 곳이 덜 칠해지니 2~4를 권해요. 다음에 열어도 기억해요.'],
+    select: ['사각 선택', '사각 선택 (8)\n끌어서 네모 안의 것을 골라요. 지금 고른 레이어에서만 골라요.\n획 레이어는 절반 이상 안에 든 획을, 그림 레이어는 네모 안의 그림을 골라요.\n고른 뒤: 틀 안을 끌면 옮기기, 네 귀퉁이는 크기(비율 그대로), 변 가운데는 가로나 세로만, 위의 동그라미는 돌리기(Shift를 누른 채면 15도씩). 다 되면 Enter, 그만두려면 Esc.'],
+    lasso: ['올가미', '올가미 (9)\n둘레를 손으로 그려서 그 안의 것을 골라요. 지금 고른 레이어에서만 골라요.\n고른 뒤 옮기기·크기·돌리기·뒤집기는 [사각 선택]과 같아요.'],
+    selFlipH: ['좌우 뒤집기', '좌우 뒤집기\n고른 것을 거울처럼 좌우로 뒤집어요.'],
+    selFlipV: ['상하 뒤집기', '상하 뒤집기\n고른 것을 위아래로 뒤집어요.'],
+    selDel: ['지우기', '고른 것 지우기 (Delete)\n고른 획이나 그림을 지워요. 되돌리기(Ctrl+Z)로 살릴 수 있어요.'],
+    selCancel: ['취소', '취소 (Esc)\n옮기고 바꾼 것을 그만두고 처음대로 돌려요.'],
+    selOk: ['확정', '확정 (Enter)\n옮기고 바꾼 대로 그림에 넣어요. 다른 도구나 레이어를 골라도 확정돼요. 되돌리기(Ctrl+Z) 한 번이면 전으로 돌아가요.'],
+    selNoneH: '고른 것이 없어요', selNoneP: '지금 고른 레이어에서 둘러싼 곳 안에 든 것이 없어요.\n레이어 창에서 그림이 있는 레이어를 고르고 다시 둘러 보세요.\n획은 절반 이상이 안에 들어야 골라져요.',
+    rulerFocus: ['집중선 자', '집중선 자\n누른 뒤 그림에서 가운데를 한 번 누르면, 그다음부터 펜 획이 모두 그 가운데를 향하는 곧은 선이 돼요. 놀람·긴장 장면의 집중선을 그릴 때 써요.\n바깥에서 가운데 쪽으로 빠르게 그으면 G펜 끝이 가늘어져 집중선다워요.\n켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
+    rulerSpeed: ['속도선 자', '속도선 자\n누른 뒤 그림에서 방향을 끌어서 정하면, 그다음부터 펜 획이 모두 그 방향과 나란한 곧은 선이 돼요. 빠르게 움직이는 장면의 속도선을 그릴 때 써요.\n켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
+    rulerFocusSet: '집중선이 모일 가운데를 그림에서 누르세요 (Esc: 그만두기)', rulerSpeedSet: '속도선 방향을 그림에서 끌어서 정하세요 (Esc: 그만두기)',
+    rulerOn: '자를 켰어요. 이제 펜 획이 자를 따라요', rulerOff: '자를 껐어요',
     alertOk: ['확인', '확인 (Enter)\n이 창을 닫아요.'],
     sizeNow: '굵기 {n}배', picked: '색을 집었어요: {c}',
     rasterNoH: '그림 레이어에는 그릴 수 없어요', hiddenNoH: '숨긴 레이어에는 그릴 수 없어요', failedH: '나도그림을 만들지 못했어요', openFailedH: '그림을 열지 못했어요',
@@ -159,13 +196,26 @@ const I18N = {
     marker: ['Marker', 'Marker (3)\nA wide translucent brush for shading or marking areas.'],
     eraser: ['Eraser', 'Eraser (4)\nErases only where you rub. The erasing is also kept as a stroke, so it can be undone later.'],
     strokeEraser: ['Stroke eraser', 'Stroke eraser (5)\nDeletes whole strokes it touches. Possible because strokes are vectors.'],
-    fill: ['Fill', 'Fill (7)\nPaints the area enclosed by lines with the current color. Use it for flat colors.\nThe paint goes into the image layer "Flats", so the line art stays as it is. If a stroke layer is picked, a Flats layer is made right below it. If an image layer is picked, that layer is painted.\nIf a line has a gap, the paint may leak outside. Then undo (Ctrl+Z) and close the gap.'],
+    fill: ['Fill', 'Fill (7)\nPaints the area enclosed by lines with the current color. Use it for flat colors.\nThe paint goes into the image layer "Flats", so the line art stays as it is. If a stroke layer is picked, a Flats layer is made right below it. If an image layer is picked, that layer is painted.\nSmall gaps in a line are closed by [Gap close]. If the paint still leaks outside, undo (Ctrl+Z) and raise the [Gap close] number or connect the line.'],
     recentTip: 'Recent color {c}\nPress to draw with this color. Colors you draw, fill, or pick gather here (up to 8, remembered next time).',
     flats: 'Flats', fillLineH: 'You pressed on a line', fillLineP: 'Fill needs a press on an empty area enclosed by lines.\nPress an empty spot between the lines again.',
     picker: ['Eyedropper', 'Eyedropper (6, or hold Alt and press)\nPicks the color where you press on the drawing and uses it as the pen color. After picking, you go back to the pen you were using.'],
     color: ['Color', 'Color\nPick the color of the next strokes.'],
     size: ['Width', 'Width ([ thinner, ] thicker)\nWidth multiplier for the next strokes, applied to the pen\'s base width.'],
     stab: ['Stabilizer', 'Stabilizer (0-10)\nSmooths your lines so they do not wobble. Higher numbers are smoother, but the line follows the pen a little later.\n0 means no smoothing. 4-6 is good for long line art, 0-2 for short touches. Remembered next time.'],
+    gap: ['Gap close', 'Gap close (0-10)\nWhen filling, keeps the paint from leaking out through small breaks in a line. Lines are treated as thicker by this number, then the paint is spread back to the line edges.\nCloses gaps up to about twice this many pixels. 0 means off. Too high leaves narrow spots less filled, so 2-4 is recommended. Remembered next time.'],
+    select: ['Rectangle select', 'Rectangle select (8)\nDrag to pick what is inside the rectangle. Picks only from the current layer.\nOn a stroke layer it picks strokes at least half inside; on an image layer it picks the image inside.\nAfter picking: drag inside the frame to move, the four corners to resize (keeps proportions), the side middles to resize width or height only, the circle on top to rotate (hold Shift for 15° steps). Enter when done, Esc to cancel.'],
+    lasso: ['Lasso', 'Lasso (9)\nDraw around by hand to pick what is inside. Picks only from the current layer.\nMoving, resizing, rotating and flipping work the same as [Rectangle select].'],
+    selFlipH: ['Flip horizontal', 'Flip horizontal\nMirrors the picked part left to right.'],
+    selFlipV: ['Flip vertical', 'Flip vertical\nFlips the picked part upside down.'],
+    selDel: ['Delete', 'Delete picked (Delete)\nDeletes the picked strokes or image. Undo (Ctrl+Z) brings them back.'],
+    selCancel: ['Cancel', 'Cancel (Esc)\nDrops the move and changes and puts things back as they were.'],
+    selOk: ['Apply', 'Apply (Enter)\nPuts the moved and changed part into the drawing. Picking another tool or layer also applies it. One undo (Ctrl+Z) goes back.'],
+    selNoneH: 'Nothing picked', selNoneP: 'Nothing on the current layer is inside the area.\nPick a layer that has a drawing in the layer panel and draw around again.\nA stroke is picked only when at least half of it is inside.',
+    rulerFocus: ['Focus line ruler', 'Focus line ruler\nPress it, then press a center point on the drawing. From then on every pen stroke becomes a straight line pointing at that center. Use it for focus lines in surprise or tense scenes.\nDrawing fast from the outside toward the center makes the G-pen end taper like real focus lines.\nPress again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
+    rulerSpeed: ['Speed line ruler', 'Speed line ruler\nPress it, then drag on the drawing to set a direction. From then on every pen stroke becomes a straight line parallel to that direction. Use it for speed lines in fast-moving scenes.\nPress again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
+    rulerFocusSet: 'Press the center for the focus lines on the drawing (Esc: stop)', rulerSpeedSet: 'Drag on the drawing to set the speed line direction (Esc: stop)',
+    rulerOn: 'Ruler on. Pen strokes now follow it', rulerOff: 'Ruler off',
     alertOk: ['OK', 'OK (Enter)\nCloses this window.'],
     sizeNow: 'Width ×{n}', picked: 'Picked color: {c}',
     rasterNoH: 'You cannot draw on an image layer', hiddenNoH: 'You cannot draw on a hidden layer', failedH: 'Could not make the NadoDraw file', openFailedH: 'Could not open the drawing',
@@ -264,13 +314,20 @@ let W = 800, H = 1000, brushes = NDX.parseBrushes(NDX.DEFAULT_BRUSHES_TXT), extr
 // 레이어: 위에서 아래 순서. 획 레이어 { kind:'strokes', strokes, canvas }, 그림 레이어 { kind:'raster', img, png }
 // active = 고른 레이어 (획 레이어일 때만 그릴 수 있다)
 let layers = [], active = null, tool = 'gpen', underVisible = true;
+let sel = null, selDrag = null; // 고른 것(선택·변형 중), 선택 틀을 끄는 중
+let ruler = null, rulerSet = null, rulerDrag = null; // 켜진 자 { kind:'focus', c } | { kind:'speed', a, b }, 놓는 중인 자 종류, 속도선 방향을 끄는 중
 const undoStack = [], redoStack = [];
-const color = $('#color'), size = $('#size'), stab = $('#stab');
+const color = $('#color'), size = $('#size'), stab = $('#stab'), gap = $('#gap');
 // 손떨림 보정 단계는 펜 화면만의 설정으로 기억 (편집기 설정과 섞지 않음)
 const PEN_KEY = 'nado-pen-prefs';
 let penPrefs = {};
 try { penPrefs = JSON.parse(localStorage.getItem(PEN_KEY) || '{}') || {}; } catch { }
 stab.value = Math.min(10, Math.max(0, +penPrefs.stab || 0)); $('#stabv').textContent = stab.value;
+gap.value = Math.min(10, Math.max(0, penPrefs.gap == null ? 2 : +penPrefs.gap || 0)); $('#gapv').textContent = gap.value;
+gap.addEventListener('input', () => {
+  $('#gapv').textContent = gap.value; penPrefs.gap = +gap.value;
+  try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
+});
 stab.addEventListener('input', () => {
   $('#stabv').textContent = stab.value; penPrefs.stab = +stab.value;
   try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
@@ -332,6 +389,7 @@ function stageBox() {
 function applyView() {
   view.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
   $('#zfit').textContent = Math.round(baseS * zoom * 100) + '%';
+  drawSelUI();
 }
 function fit() {
   const b = stageBox();
@@ -393,8 +451,8 @@ function snapshot() {
   while (undoStack.length > 1 && rasterCount() > 16) undoStack.shift();
   redoStack.length = 0; updUndo();
 }
-function undo() { if (!undoStack.length) return; redoStack.push(state()); restore(undoStack.pop()); }
-function redo() { if (!redoStack.length) return; undoStack.push(state()); restore(redoStack.pop()); }
+function undo() { if (sel) { cancelSel(); return; } if (!undoStack.length) return; redoStack.push(state()); restore(undoStack.pop()); } // 고르는 중이면 먼저 고른 것을 처음대로
+function redo() { if (sel) cancelSel(); if (!redoStack.length) return; undoStack.push(state()); restore(redoStack.pop()); }
 function updUndo() { $('#undo').disabled = !undoStack.length; $('#redo').disabled = !redoStack.length; }
 $('#undo').onclick = undo; $('#redo').onclick = redo;
 
@@ -408,12 +466,12 @@ function renderLayers() {
     const eye = document.createElement('button');
     eye.className = 'eye'; eye.innerHTML = icon(l.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('eyeTip');
     eye.setAttribute('aria-label', T('eyeTip').split('\n')[0]); eye.setAttribute('aria-pressed', String(l.visible !== false));
-    eye.onclick = () => { snapshot(); l.visible = l.visible === false; if (l.visible === false && l.kind === 'strokes') l.canvas = null; compose(); renderLayers(); };
+    eye.onclick = () => { commitSel(); snapshot(); l.visible = l.visible === false; if (l.visible === false && l.kind === 'strokes') l.canvas = null; compose(); renderLayers(); };
     const nm = document.createElement('button');
     nm.className = 'lname'; nm.textContent = l.name;
     if (l.kind === 'raster') nm.insertAdjacentHTML('afterbegin', icon('image'));
     nm.dataset.tip = T(l.kind === 'raster' ? 'rasterTip' : 'rowTip');
-    nm.onclick = () => { active = l; renderLayers(); };
+    nm.onclick = () => { commitSel(); active = l; renderLayers(); };
     nm.ondblclick = () => rename(l, nm);
     li.append(eye, nm); ol.append(li);
   }
@@ -439,7 +497,7 @@ function rename(l, nm) {
   nm.replaceWith(inp); inp.focus(); inp.select();
 }
 $('#ladd').onclick = () => {
-  snapshot();
+  commitSel(); snapshot();
   let n = strokeLayers().length + 1, name;
   while (layers.some(l => l.name === (name = T('layerN').replace('{n}', n)))) n++;
   const l = { name, kind: 'strokes', strokes: [] };
@@ -449,7 +507,7 @@ $('#ladd').onclick = () => {
 function moveLayer(d) {
   const i = layers.indexOf(active), j = i + d;
   if (j < 0 || j >= layers.length) return;
-  snapshot();
+  commitSel(); snapshot();
   [layers[i], layers[j]] = [layers[j], layers[i]];
   compose(); renderLayers();
 }
@@ -457,7 +515,7 @@ $('#lup').onclick = () => moveLayer(-1);
 $('#ldown').onclick = () => moveLayer(1);
 $('#ldel').onclick = () => {
   if ($('#ldel').disabled) return;
-  snapshot();
+  commitSel(); snapshot();
   const i = layers.indexOf(active);
   const [gone] = layers.splice(i, 1);
   if (gone.kind === 'strokes') gone.canvas = null; // 지운 레이어 그림은 놓아줌 (되돌리면 다시 그림)
@@ -467,7 +525,7 @@ $('#ldel').onclick = () => {
 };
 let opSnap = false;
 $('#lop').addEventListener('input', () => {
-  if (!opSnap) { snapshot(); opSnap = true; }
+  if (!opSnap) { commitSel(); snapshot(); opSnap = true; }
   active.opacity = +$('#lop').value / 100; compose();
 });
 $('#lop').addEventListener('change', () => { opSnap = false; });
@@ -481,7 +539,7 @@ $('#ltoggle').classList.toggle('on', !lpanel.hidden);
 
 /* ---------- 도구·단축키 ---------- */
 let lastPen = 'gpen';
-function setTool(t) { if (t !== 'picker') lastPen = t; tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (brushes[t]?.color && t !== 'eraser') color.value = brushes[t].color; renderSwatches(); }
+function setTool(t) { commitSel(); if (t !== 'picker' && !isSelTool(t)) lastPen = t; tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (brushes[t]?.color && t !== 'eraser') color.value = brushes[t].color; renderSwatches(); }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#under').onclick = () => { underVisible = !underVisible; $('#under').classList.toggle('on', underVisible); compose(); };
 let spaceDown = false;
@@ -491,6 +549,12 @@ function setSize(v) {
 }
 addEventListener('keydown', e => {
   if (!$('#alert').hidden) return;
+  if (rulerSet && e.key === 'Escape') { e.preventDefault(); rulerSet = null; rulerDrag = null; updRuler(); return; }
+  if (sel && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') { // 고른 것: Enter 확정, Esc 취소, Delete 지우기
+    if (e.key === 'Enter') { e.preventDefault(); commitSel(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); cancelSel(); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
@@ -500,7 +564,7 @@ addEventListener('keydown', e => {
   if (e.key === '0') return fit();
   if (e.key === '[') return setSize(+size.value * 0.8);
   if (e.key === ']') return setSize(Math.max(+size.value + 0.1, +size.value * 1.25));
-  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill' }[e.key];
+  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker', 7: 'fill', 8: 'select', 9: 'lasso' }[e.key];
   if (t) setTool(t);
 });
 addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceDown = false; stage.classList.remove('pan'); } });
@@ -519,6 +583,7 @@ function pressure(e) { return e.pointerType === 'pen' ? Math.max(0.02, e.pressur
    단계가 클수록 천천히 다가가 떨림이 걸러진다. 파일에는 다듬은 점이 저장된다 (다시 열어도 같은 선) */
 const followRate = lv => 1 / (1 + lv * 0.75); // 0 → 1(그대로), 10 → 약 0.12
 function pushPt(pt) {
+  if (cur.ruled) { if (!cur.anchor) cur.anchor = { x: pt.x, y: pt.y }; pt = NDX.rulerProject(cur.ruled, cur.anchor, pt); } // 자: 첫 점을 지나는 곧은 선 위로
   const pts = cur.st.pts, last = pts[pts.length - 1];
   if (!last || Math.hypot(last.x - pt.x, last.y - pt.y) >= 0.6 / zoom) pts.push(pt);
 }
@@ -614,7 +679,7 @@ function fillAt(e) {
   try { ref = lc.getImageData(0, 0, W, H); } catch { ref = null; }
   lc.clearRect(0, 0, W, H);
   if (!ref || !ref.data) return;
-  const res = NDX.floodMask(ref.data, W, H, x, y, 128, 2);
+  const res = NDX.floodMask(ref.data, W, H, x, y, 128, 2, +gap.value);
   if (!res) { alertBox(T('fillLineH'), T('fillLineP')); return; }
   snapshot();
   const target = active.kind === 'raster' ? active : flatsLayer();
@@ -677,6 +742,8 @@ stage.addEventListener('pointerdown', e => {
   }
   if (e.button === 1 || (e.button === 0 && spaceDown)) { e.preventDefault(); startPan(e); return; }
   if (e.button > 0) return;
+  if (rulerSet) { rulerDown(e); return; }
+  if (isSelTool(tool)) { selDown(e); return; }
   if (tool === 'picker' || e.altKey) { pickColor(e); return; }
   if (tool === 'fill') { fillAt(e); return; }
   if (active.kind !== 'strokes' || active.visible === false) { const k = active.kind !== 'strokes' ? 'rasterNo' : 'hiddenNo'; alertBox(T(k + 'H'), T(k + 'P')); return; }
@@ -685,6 +752,7 @@ stage.addEventListener('pointerdown', e => {
   if (tool === 'strokeEraser') { eraseAt(e); return; }
   cur.st = { brush: tool, color: tool === 'eraser' ? '' : color.value, opacity: 1, size: +size.value, pts: [] };
   cur.lv = tool === 'eraser' ? 0 : +stab.value; // 지우개는 보정 없이 바로
+  cur.ruled = tool === 'eraser' ? null : ruler; // 지우개는 자를 따르지 않음
   ensure(active);
   if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H); // 한 번만 만들어 계속 씀
   cur.sty = NDX.strokeStyle(cur.st, brushes); cur.add = NDX.stamper(cur.sty.b); cur.fed = 0; cur.box = null;
@@ -712,6 +780,8 @@ stage.addEventListener('pointermove', e => {
     panX = pan.px0 + p.x - pan.sx; panY = pan.py0 + p.y - pan.sy; applyView();
     return;
   }
+  if (rulerDrag && e.pointerId === rulerDrag.id) { rulerDrag.b = pos(e); drawSelUI(); return; }
+  if (selDrag && e.pointerId === selDrag.id) { selMove(e); return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool === 'strokeEraser') { eraseAt(e); return; }
   addPoints(e);
@@ -729,6 +799,8 @@ function endPointer(e) {
     }
   }
   if (pan && e.pointerId === pan.id) { pan = null; return; }
+  if (rulerDrag && e.pointerId === rulerDrag.id) { rulerUp(); return; }
+  if (selDrag && e.pointerId === selDrag.id) { selUp(); return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool !== 'strokeEraser' && cur.st.pts.length) {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -752,7 +824,224 @@ stage.addEventListener('pointercancel', e => {
   touches.delete(e.pointerId);
   if (pan && e.pointerId === pan.id) pan = null;
   if (cur && e.pointerId === cur.id) cancelStroke();
+  if (rulerDrag && e.pointerId === rulerDrag.id) { rulerDrag = null; drawSelUI(); }
+  if (selDrag && e.pointerId === selDrag.id) { if (selDrag.mode === 'make') { selDrag = null; drawSelUI(); } else selUp(); }
 });
+
+/* ---------- 선택·변형 (8 사각 선택, 9 올가미) ----------
+   지금 고른 레이어에서만 고른다. 획 레이어는 점의 절반 이상이 안에 든 획, 그림 레이어는 둘러싼 곳의 픽셀.
+   고른 것은 띄운 그림(float)으로 그려서 움직이고(빠름), [확정]할 때 획은 좌표를, 그림은 픽셀을 바꾼다 (되돌리기 한 번).
+   고르는 동안 획 배열·옛 그림은 고치지 않는다 (되돌리기 기록과 함께 쓰므로). 그림 레이어는 구멍 낸 새 캔버스를 잠시 끼운다 */
+const isSelTool = t => t === 'select' || t === 'lasso';
+const selUI = $('#selui');
+function scrK() { const r = view.getBoundingClientRect(); return (r.width || W) / W; } // 화면 px ÷ 그림 px
+function toScr(p) { const r = view.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left + p.x * (r.width || W) / W, y: r.top - s.top + p.y * (r.height || H) / H }; }
+const selM = () => NDX.transformMatrix(sel.box, sel.t);
+function selCorners() { const m = selM(), b = sel.box; return [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map(([x, y]) => NDX.applyM(m, x, y)); }
+const HANDLES = ['nw', 'ne', 'se', 'sw', 'n', 'e', 's', 'w'];
+function selHandles() { // 손잡이 이름 → 그림 좌표
+  const m = selM(), b = sel.box, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const at = { nw: [b.x0, b.y0], ne: [b.x1, b.y0], se: [b.x1, b.y1], sw: [b.x0, b.y1], n: [cx, b.y0], e: [b.x1, cy], s: [cx, b.y1], w: [b.x0, cy] }, out = {};
+  for (const k of HANDLES) out[k] = NDX.applyM(m, ...at[k]);
+  const c = NDX.applyM(m, cx, cy), up = out.n, d = Math.hypot(up.x - c.x, up.y - c.y) || 1, k = 28 / scrK(); // 돌리기: 위 가운데에서 화면 28px 바깥
+  out.rot = { x: up.x + (up.x - c.x) / d * k, y: up.y + (up.y - c.y) / d * k };
+  return out;
+}
+function drawSelUI() {
+  if (!selUI) return;
+  const pts = list => list.map(p => { const q = toScr(p); return q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' '), out = [];
+  if (selDrag && selDrag.mode === 'make' && selDrag.poly.length > 1) out.push('<polygon class="ants" points="' + pts(selDrag.poly) + '"/>');
+  if (sel) {
+    const h = selHandles(), n = toScr(h.n), r = toScr(h.rot);
+    out.push('<polygon class="frame" points="' + pts(selCorners()) + '"/>');
+    out.push('<line class="frame" x1="' + n.x.toFixed(1) + '" y1="' + n.y.toFixed(1) + '" x2="' + r.x.toFixed(1) + '" y2="' + r.y.toFixed(1) + '"/>');
+    for (const k of HANDLES) { const q = toScr(h[k]); out.push('<rect class="hd" x="' + (q.x - 5).toFixed(1) + '" y="' + (q.y - 5).toFixed(1) + '" width="10" height="10"/>'); }
+    out.push('<circle class="hd" cx="' + r.x.toFixed(1) + '" cy="' + r.y.toFixed(1) + '" r="6"/>');
+  }
+  const ln = (a, b, c) => '<line class="' + c + '" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"/>';
+  if (ruler && ruler.kind === 'focus') { // 가운데 표시와 가운데로 모이는 안내선 12개
+    const c = toScr(ruler.c), R = Math.hypot(W, H);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; out.push(ln(toScr({ x: ruler.c.x + Math.cos(a) * 14 / scrK(), y: ruler.c.y + Math.sin(a) * 14 / scrK() }), toScr({ x: ruler.c.x + Math.cos(a) * R, y: ruler.c.y + Math.sin(a) * R }), 'rule')); }
+    out.push('<circle class="rulec" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="7"/>');
+  }
+  const sp = rulerDrag ? { a: rulerDrag.a, b: rulerDrag.b } : ruler && ruler.kind === 'speed' ? ruler : null;
+  if (sp) { // 방향 표시: 정한 선, 그리고 그림을 가로지르는 나란한 안내선
+    const dx = sp.b.x - sp.a.x, dy = sp.b.y - sp.a.y, len = Math.hypot(dx, dy);
+    if (len > 0.5) {
+      const ux = dx / len, uy = dy / len, R = Math.hypot(W, H);
+      if (!rulerDrag) for (let k = -4; k <= 4; k++) { if (!k) continue; const o = { x: W / 2 - uy * k * H / 8, y: H / 2 + ux * k * H / 8 }; out.push(ln(toScr({ x: o.x - ux * R, y: o.y - uy * R }), toScr({ x: o.x + ux * R, y: o.y + uy * R }), 'rule')); }
+      out.push(ln(toScr(sp.a), toScr(sp.b), 'rulec'));
+    }
+  }
+  selUI.innerHTML = out.join('');
+}
+function updSelBar() { const b = $('#selbar'); if (b.hidden === !sel) return; b.hidden = !sel; stageBox(); }
+function liveCanvas() { if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H); return live.canvas; }
+function selDown(e) {
+  const p = pos(e);
+  if (sel) {
+    const h = selHandles(), tol = 14 / scrK();
+    // 틀 안에서는 귀퉁이 바로 위만 손잡이, 나머지는 옮기기 (가늘게 고른 것도 옮기기 쉽게). 틀 밖은 가까운 손잡이
+    const near = (k, d) => Math.hypot(p.x - h[k].x, p.y - h[k].y) <= d;
+    let hit = near('rot', tol) ? 'rot' : null;
+    if (!hit) hit = NDX.inPoly(selCorners(), p.x, p.y) ? (HANDLES.slice(0, 4).find(k => near(k, tol / 2)) || 'move') : HANDLES.find(k => near(k, tol));
+    if (hit) { view.setPointerCapture(e.pointerId); selDrag = { id: e.pointerId, mode: hit, p0: p, t0: { ...sel.t } }; return; }
+    commitSel(); // 틀 밖을 누르면 확정하고 새로 고르기
+  }
+  if (active.visible === false) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
+  view.setPointerCapture(e.pointerId);
+  selDrag = { id: e.pointerId, mode: 'make', p0: p, poly: [p] };
+}
+function selMove(e) {
+  const p = pos(e), d = selDrag;
+  if (d.mode === 'make') {
+    if (tool === 'select') d.poly = [d.p0, { x: p.x, y: d.p0.y }, p, { x: d.p0.x, y: p.y }];
+    else { const l = d.poly[d.poly.length - 1]; if (Math.hypot(l.x - p.x, l.y - p.y) * scrK() >= 3) d.poly.push(p); }
+    drawSelUI(); return;
+  }
+  const t = sel.t, t0 = d.t0, b = sel.box, cx = (b.x0 + b.x1) / 2 + t0.tx, cy = (b.y0 + b.y1) / 2 + t0.ty;
+  if (d.mode === 'move') { t.tx = t0.tx + p.x - d.p0.x; t.ty = t0.ty + p.y - d.p0.y; }
+  else if (d.mode === 'rot') {
+    let r = t0.rot + Math.atan2(p.y - cy, p.x - cx) - Math.atan2(d.p0.y - cy, d.p0.x - cx);
+    if (e.shiftKey) r = Math.round(r / (Math.PI / 12)) * (Math.PI / 12);
+    t.rot = r;
+  } else { // 크기: 돌린 틀 안의 좌표로 재서 가운데 기준으로
+    const co = Math.cos(t0.rot), si = Math.sin(t0.rot), loc = q => ({ x: co * (q.x - cx) + si * (q.y - cy), y: -si * (q.x - cx) + co * (q.y - cy) });
+    const a = loc(d.p0), c = loc(p), lim = v => Math.max(0.02, v);
+    if (d.mode.length === 2) { const k = lim(Math.hypot(c.x, c.y) / (Math.hypot(a.x, a.y) || 1)); t.sx = t0.sx * k; t.sy = t0.sy * k; }
+    else if (d.mode === 'e' || d.mode === 'w') t.sx = Math.sign(t0.sx) * lim(Math.abs(t0.sx) * Math.abs(c.x) / (Math.abs(a.x) || 1));
+    else t.sy = Math.sign(t0.sy) * lim(Math.abs(t0.sy) * Math.abs(c.y) / (Math.abs(a.y) || 1));
+  }
+  drawFloat();
+}
+function selUp() {
+  const d = selDrag; selDrag = null;
+  if (d.mode !== 'make') { drawSelUI(); return; }
+  let bb = null;
+  for (const q of d.poly) bb = unionBox(bb, { x0: q.x, y0: q.y, x1: q.x, y1: q.y });
+  if (d.poly.length < 3 || (bb.x1 - bb.x0) * scrK() < 4 || (bb.y1 - bb.y0) * scrK() < 4) { drawSelUI(); return; } // 톡 누르기는 고르지 않음
+  makeSel(d.poly, bb);
+  drawSelUI();
+}
+function makeSel(poly, bb) {
+  const l = active, t = { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 };
+  if (l.kind === 'strokes') {
+    const idx = NDX.strokesIn(l.strokes, poly);
+    if (!idx.length) { alertBox(T('selNoneH'), T('selNoneP')); return; }
+    const pick = new Set(idx);
+    let box = null;
+    for (const i of idx) box = unionBox(box, NDX.strokeBox(l.strokes[i], brushes));
+    const x0 = Math.floor(box.x0) - 1, y0 = Math.floor(box.y0) - 1, w = Math.ceil(box.x1) + 1 - x0, h = Math.ceil(box.y1) + 1 - y0;
+    const fc = makeCanvas(w, h), fx = fc.getContext('2d');
+    fx.translate(-x0, -y0); NDX.renderStrokes(fx, l.strokes.filter((_, i) => pick.has(i)), brushes, makeCanvas);
+    sel = { layer: l, kind: 'strokes', idx, float: fc, box: { x0, y0, x1: x0 + w, y1: y0 + h }, t, last: null };
+    // 바탕: 고른 획을 뺀 모습으로 그 네모만 다시 그림 (획 배열은 그대로)
+    ensure(l);
+    const r = clipBox(sel.box);
+    if (r) {
+      const x = l.canvas.getContext('2d');
+      x.save(); x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip(); x.clearRect(r.x, r.y, r.w, r.h);
+      NDX.renderStrokes(x, l.strokes.filter((_, i) => !pick.has(i)), brushes, makeCanvas, { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+      x.restore();
+    }
+  } else {
+    const r = clipBox(bb);
+    if (!r || !l.img) { alertBox(T('selNoneH'), T('selNoneP')); return; }
+    const path = c => { c.beginPath(); poly.forEach((q, i) => i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)); c.closePath(); };
+    const base = makeCanvas(W, H), bx = base.getContext('2d');
+    bx.drawImage(l.img, 0, 0, W, H);
+    const fc = makeCanvas(r.w, r.h), fx = fc.getContext('2d');
+    fx.translate(-r.x, -r.y); path(fx); fx.clip(); fx.drawImage(base, 0, 0);
+    bx.save(); bx.globalCompositeOperation = 'destination-out'; path(bx); bx.fill(); bx.restore();
+    sel = { layer: l, kind: 'raster', float: fc, box: { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h }, t, last: null, orig: l.img, origPng: l.png, base };
+    l.img = base; // 구멍 낸 바탕을 잠시 끼움 (옛 그림은 sel.orig에 그대로)
+  }
+  liveCanvas(); live.on = true; live.op = 1;
+  updSelBar(); drawFloat();
+}
+function drawFloat() {
+  const m = selM(), lc = liveCanvas().getContext('2d');
+  let nb = null;
+  for (const q of selCorners()) nb = unionBox(nb, { x0: q.x, y0: q.y, x1: q.x, y1: q.y });
+  const r = clipBox(sel.last), box = unionBox(sel.last || sel.box, nb);
+  if (r) lc.clearRect(r.x, r.y, r.w, r.h);
+  lc.save(); lc.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); lc.imageSmoothingQuality = 'high'; lc.drawImage(sel.float, sel.box.x0, sel.box.y0); lc.restore();
+  sel.last = nb;
+  compose(vctx, box); drawSelUI();
+}
+// 띄운 그림을 걷고 고르기를 끝냄 (돌려주는 것: 끝난 고르기, 다시 그려야 할 네모)
+function endFloat() {
+  const s = sel, r = clipBox(s.last);
+  if (r) live.canvas.getContext('2d').clearRect(r.x, r.y, r.w, r.h);
+  sel = null; selDrag = null; live.on = false;
+  updSelBar(); drawSelUI();
+  return { s, box: unionBox(s.box, s.last) };
+}
+function cancelSel() {
+  if (!sel) return;
+  const { s, box } = endFloat(), l = s.layer;
+  if (s.kind === 'strokes') renderRegion(l, s.box);
+  else { l.img = s.orig; l.png = s.origPng; }
+  compose(vctx, box);
+}
+function delSel() { if (!sel) return; sel.del = true; commitSel(); }
+function commitSel() {
+  if (!sel) return;
+  const t = sel.t, same = !sel.del && !t.tx && !t.ty && t.sx === 1 && t.sy === 1 && !t.rot;
+  if (same) { cancelSel(); return; } // 바뀐 것이 없으면 기록을 남기지 않음
+  const m = selM(), { s, box } = endFloat(), l = s.layer;
+  if (s.kind === 'strokes') {
+    const pick = new Set(s.idx);
+    snapshot();
+    // 획 배열은 고치지 않고 새로 (되돌리기 기록과 함께 쓰므로). 순서는 그대로 두어 위아래가 바뀌지 않게
+    const next = s.del ? l.strokes.filter((_, i) => !pick.has(i)) : l.strokes.map((st, i) => pick.has(i) ? NDX.transformStroke(st, m) : st);
+    let nb = box;
+    if (!s.del) for (const i of s.idx) nb = unionBox(nb, NDX.strokeBox(next[i], brushes));
+    l.strokes = next; renderRegion(l, nb); compose(vctx, nb);
+  } else {
+    l.img = s.orig; l.png = s.origPng; snapshot();
+    const bx = s.base.getContext('2d'); // 구멍 낸 바탕은 기록에 없으니 그대로 써서 큰 캔버스를 또 만들지 않음
+    if (!s.del) { bx.save(); bx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); bx.imageSmoothingQuality = 'high'; bx.drawImage(s.float, s.box.x0, s.box.y0); bx.restore(); }
+    l.img = s.base; l.png = null;
+    compose();
+  }
+  renderLayers();
+}
+/* ---------- 집중선·속도선 자: 켜 두면 펜 획이 곧은 선이 된다 (파일에는 저장하지 않음) ---------- */
+function updRuler() {
+  $('#rfocus').classList.toggle('on', rulerSet === 'focus' || (!rulerSet && ruler?.kind === 'focus'));
+  $('#rspeed').classList.toggle('on', rulerSet === 'speed' || (!rulerSet && ruler?.kind === 'speed'));
+  stage.classList.toggle('placing', !!rulerSet);
+  drawSelUI();
+}
+function rulerButton(kind) {
+  commitSel();
+  if (rulerSet === kind || (!rulerSet && ruler?.kind === kind)) { // 켜져 있거나 놓는 중이면 끔
+    rulerSet = null; rulerDrag = null; ruler = null; updRuler(); say(T('rulerOff')); return;
+  }
+  rulerSet = kind; updRuler(); say(T(kind === 'focus' ? 'rulerFocusSet' : 'rulerSpeedSet'));
+  if (isSelTool(tool) || tool === 'fill' || tool === 'picker') setTool(lastPen === 'eraser' || lastPen === 'strokeEraser' ? 'gpen' : lastPen); // 자는 펜과 함께 쓰므로 펜으로
+}
+$('#rfocus').onclick = () => rulerButton('focus');
+$('#rspeed').onclick = () => rulerButton('speed');
+function rulerDown(e) {
+  const p = pos(e);
+  if (rulerSet === 'focus') { ruler = { kind: 'focus', c: p }; rulerSet = null; updRuler(); say(T('rulerOn')); return; }
+  view.setPointerCapture(e.pointerId);
+  rulerDrag = { id: e.pointerId, a: p, b: p }; drawSelUI();
+}
+function rulerUp() {
+  const d = rulerDrag; rulerDrag = null;
+  const len = Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) * scrK();
+  ruler = { kind: 'speed', a: d.a, b: len < 8 ? { x: d.a.x + 1, y: d.a.y } : d.b }; // 톡 누르기만 하면 가로 방향
+  rulerSet = null; updRuler(); say(T('rulerOn'));
+}
+
+$('#sok').onclick = commitSel;
+$('#scancel').onclick = cancelSel;
+$('#sdel').onclick = delSel;
+$('#sflipH').onclick = () => { if (sel) { sel.t.sx *= -1; drawFloat(); } };
+$('#sflipV').onclick = () => { if (sel) { sel.t.sy *= -1; drawFloat(); } };
 
 /* ---------- 열기 · 완료 ---------- */
 async function toImg(blob) { return createImageBitmap(blob); }
@@ -774,6 +1063,7 @@ async function open(msg) {
     const bg = makeCanvas(W, H), x = bg.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     layers = [{ name: T('lineart'), kind: 'strokes', strokes: [] }, { name: T('background'), kind: 'raster', img: bg, png: null }];
   }
+  sel = selDrag = null; updSelBar(); live.on = false; ruler = rulerSet = rulerDrag = null; updRuler();
   active = layers.find(l => l.kind === 'strokes');
   if (!active) { active = { name: T('lineart'), kind: 'strokes', strokes: [] }; layers.unshift(active); }
   view.width = W; view.height = H;
@@ -782,6 +1072,7 @@ async function open(msg) {
 }
 const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
 $('#done').onclick = async () => {
+  commitSel();
   $('#done').disabled = true; say(T('saving'));
   try {
     const out = [];

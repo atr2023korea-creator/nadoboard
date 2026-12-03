@@ -1261,6 +1261,23 @@ for (const m of document.querySelectorAll('#menubar>.m')) {
   top.onmouseenter = () => { if (document.querySelector('#menubar>.m.open') && !m.classList.contains('open')) top.click(); };
 }
 document.addEventListener('click', e => { if (!e.target.closest('#menubar')) closeMenus(); });
+// 메뉴 키보드: 위·아래로 항목, Home·End, 왼쪽·오른쪽으로 옆 메뉴, Esc로 닫고 메뉴 이름으로 (크롬 실제 시험 12-03: 화살표가 안 먹던 것)
+$('#menubar').addEventListener('keydown', e => {
+  const m = e.target.closest('#menubar>.m'); if (!m || !m.querySelector('.menu')) return;
+  const top = m.firstElementChild, onTop = e.target === top, open = m.classList.contains('open');
+  const items = [...m.querySelectorAll('.menu button')].filter(b => !b.disabled && b.offsetParent), i = items.indexOf(e.target), n = items.length;
+  const go = k => { e.preventDefault(); e.stopPropagation(); if (n) items[(k + n) % n].focus(); };
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!open) { top.click(); const its = [...m.querySelectorAll('.menu button')].filter(b => !b.disabled && b.offsetParent); e.preventDefault(); e.stopPropagation(); if (its.length) its[e.key === 'ArrowDown' ? 0 : its.length - 1].focus(); return; }
+    go(i < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : i + (e.key === 'ArrowDown' ? 1 : -1));
+  } else if (open && (e.key === 'Home' || e.key === 'End')) go(e.key === 'Home' ? 0 : -1);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (!open && onTop) return;
+    e.preventDefault(); e.stopPropagation();
+    const tops = [...document.querySelectorAll('#menubar>.m')].filter(x => x.querySelector('.menu')), j = (tops.indexOf(m) + (e.key === 'ArrowRight' ? 1 : -1) + tops.length) % tops.length;
+    tops[j].firstElementChild.click(); const f = [...tops[j].querySelectorAll('.menu button')].find(b => !b.disabled && b.offsetParent); (f || tops[j].firstElementChild).focus();
+  } else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); closeMenus(); top.focus(); }
+});
 const ACT = {
   play: () => playing ? stop() : play(),
   open: () => pickFolder(), save: () => saveEdit(), addMusic: () => addAudio('music'), addVoice: () => addAudio('voice'), addMedia: () => $('#media-in').click(), prefs: () => openPrefs(),

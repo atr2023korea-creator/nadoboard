@@ -200,6 +200,16 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok($('#memo-text').value === '앞 메모 내가 보기에는 눈이', '안드로이드 음성: 앞을 품은 확정본은 갈아 끼워 한 번만 적힘');
   recog.onend(); recog.onresult({ resultIndex: 0, results: [fin('다음 말')] });
   ok($('#memo-text').value === '앞 메모 내가 보기에는 눈이 다음 말', '다시 듣기 시작하면 지금 글 끝에 이어 적음');
+  // 설정 "말로 쓰기 고쳐 적기" (2026-12-03 대표님: "눈까리"가 "눈깔이"로 적힘)
+  $('#b-set').click(); await wait();
+  $$('#dlg button').find(b => b.dataset.tipKey === 'tip.fixAdd').click();
+  const fx = $('#p-fixes .fix'); fx.children[0].value = '눈깔이'; fx.children[1].value = '눈까리'; fx.children[1].dispatchEvent(new w.Event('change'));
+  ok(JSON.stringify(w.eval('prefs.fixes')) === '[{"from":"눈깔이","to":"눈까리"}]' && allBtnTip(), '설정: 바꿀 말 한 줄 더해 저장 (버튼마다 말풍선)');
+  recog.onend(); $('#memo-text').value = ''; recog.onresult({ resultIndex: 0, results: [fin('너 눈깔이 삐었지')] });
+  ok($('#memo-text').value === '너 눈까리 삐었지', '말로 쓸 때 고쳐 적기 목록대로 바꿔 적음');
+  $$('#dlg button').find(b => b.dataset.tipKey === 'tip.fixDel').click();
+  ok(JSON.stringify(w.eval('prefs.fixes')) === '[]', '지우기로 그 줄을 목록에서 뺌');
+  $$('#dlg button').find(b => b.dataset.tipKey === 'tip.close').click(); await wait();
   $('#b-mic').click();
   ok($('#b-mic').textContent.includes('말로 쓰기'), '다시 누르면 그만 듣기');
   // 오프라인: 쌓아 두었다가 올리기

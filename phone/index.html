@@ -40,6 +40,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .muted{color:var(--sub);font-size:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.fix{flex-wrap:nowrap}.row.fix input{flex:1;min-width:0;width:auto}
 .grow{flex:1;min-width:0}
 .work-name{font-weight:700;font-size:17px}
 .badge{display:inline-block;background:var(--chip);border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px}
@@ -177,6 +178,8 @@ const I18N = {
     'set.shrink': '줄여서 올리기', 'set.shrink.d': '사진의 긴 변을 2048px로 줄여 클라우드 용량을 아껴요.',
     'set.adult': '19세 작품 그림 보이기', 'set.adult.d': '꺼 두면 19세 작품의 그림을 흐리게 보여요.',
     'set.device': '이 기기 이름', 'set.api': '서버 주소', 'set.account': '로그인: {email}', 'set.logout': '로그아웃', 'set.close': '닫기',
+    'set.fix': '말로 쓰기 고쳐 적기', 'set.fix.d': '말로 쓸 때 늘 다르게 적히는 말을 적어 두면 저절로 바꿔 적어요. (예: 눈깔이를 눈까리로)', 'set.fix.from': '이렇게 적히면', 'set.fix.to': '이렇게 바꿔요', 'set.fix.add': '바꿀 말 더하기', 'set.fix.del': '지우기',
+    'tip.fixAdd': '바꿀 말 더하기\n말로 쓸 때 늘 다르게 적히는 말과 바꿀 말을 한 줄 더 적어요.', 'tip.fixDel': '지우기\n이 줄을 목록에서 지워요.',
     'dlg.ok': '확인', 'dlg.cancel': '취소', 'dlg.retry': '다시 하기', 'dlg.login': '다시 로그인',
     'err.net.t': '인터넷에 연결되지 않아요', 'err.net.w': '나도 클라우드 서버에 닿지 않아요.\n메모는 이 휴대폰에 저장돼 있고, 인터넷이 되면 저절로 올라가요.',
     'err.auth.t': '다시 로그인해 주세요', 'err.auth.w': '로그인이 끝났거나 다른 기기에서 이 기기를 해제했어요.',
@@ -222,6 +225,8 @@ const I18N = {
     'set.shrink': 'Shrink before upload', 'set.shrink.d': 'Shrinks photos to 2048px on the long side to save cloud space.',
     'set.adult': 'Show images of 19+ works', 'set.adult.d': 'When off, images of 19+ works are blurred.',
     'set.device': 'Device name', 'set.api': 'Server address', 'set.account': 'Signed in: {email}', 'set.logout': 'Sign out', 'set.close': 'Close',
+    'set.fix': 'Fix speech typing', 'set.fix.d': 'If speech typing always writes a word differently, add it here and it is replaced automatically. (e.g. colour to color)', 'set.fix.from': 'When written as', 'set.fix.to': 'Replace with', 'set.fix.add': 'Add a word', 'set.fix.del': 'Delete',
+    'tip.fixAdd': 'Add a word\nAdd one more line: the word speech typing writes, and the word to use instead.', 'tip.fixDel': 'Delete\nRemove this line from the list.',
     'dlg.ok': 'OK', 'dlg.cancel': 'Cancel', 'dlg.retry': 'Try again', 'dlg.login': 'Sign in again',
     'err.net.t': 'No internet connection', 'err.net.w': 'Cannot reach the Nado Cloud server.\nYour memos are saved on this phone and will upload when you are online.',
     'err.auth.t': 'Please sign in again', 'err.auth.w': 'Your sign-in expired, or this device was removed from another device.',
@@ -686,7 +691,12 @@ const allPaths = id => [...Object.keys(S.mf[id]?.files || {}), ...S.queue.filter
 /* ================= 말로 쓰기 (Web Speech API, 녹음 파일은 만들지 않음) ================= */
 let rec = null;
 function stopMic() { if (rec) { try { rec.stop(); } catch { } rec = null; } $('#b-mic').classList.remove('listen'); label($('#b-mic'), 'memo.mic'); $('#mic-state').hidden = true; }
-function spoken(s) { for (const [re, to] of SPOKEN[prefs.lang] || SPOKEN.ko) s = s.replace(re, to); return s; }
+function spoken(s) {
+  for (const [re, to] of SPOKEN[prefs.lang] || SPOKEN.ko) s = s.replace(re, to);
+  // 설정의 "말로 쓰기 고쳐 적기": 음성 인식이 늘 다르게 적는 말을 바꿈 (예: 눈깔이를 눈까리로)
+  for (const f of prefs.fixes || []) if (f && f.from) s = s.split(f.from).join(f.to || '');
+  return s;
+}
 function insertText(s) {
   const ta = $('#memo-text'), a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
   const before = ta.value.slice(0, a), sep = before && !/[\s\n]$/.test(before) && !/^[.,?!\n]/.test(s) ? ' ' : '';
@@ -870,9 +880,22 @@ $('#b-set').onclick = async () => {
   lang.value = prefs.lang; lang.onchange = () => { prefs.lang = lang.value; savePrefs(); applyI18n(); renderSync(); $('#b-set').click(); };
   const dev = el('input', { id: 'p-device', value: prefs.device || await deviceName() }); dev.onchange = () => { prefs.device = dev.value.trim(); savePrefs(); };
   const api = el('input', { id: 'p-api', value: prefs.api, placeholder: NADO_API_DEFAULT, inputmode: 'url' }); api.onchange = () => { prefs.api = api.value.trim(); savePrefs(); makeClient(); };
+  // 말로 쓰기 고쳐 적기: 한 줄 = [이렇게 적히면] [이렇게 바꿔요] [지우기]
+  const fixRows = el('div', { id: 'p-fixes' });
+  const saveFixes = () => { prefs.fixes = [...fixRows.querySelectorAll('.fix')].map(r => ({ from: r.children[0].value.trim(), to: r.children[1].value.trim() })).filter(f => f.from); savePrefs(); };
+  const fixRow = (f = {}) => {
+    const a = el('input', { value: f.from || '', placeholder: t('set.fix.from'), on: { change: saveFixes } });
+    const b = el('input', { value: f.to || '', placeholder: t('set.fix.to'), on: { change: saveFixes } });
+    const row = el('div', { class: 'row fix', style: 'margin-top:6px' }, a, b,
+      el('button', { class: 'ghost', 'data-tip-key': 'tip.fixDel', text: t('set.fix.del'), on: { click: () => { row.remove(); saveFixes(); } } }));
+    return row;
+  };
+  for (const f of prefs.fixes || []) fixRows.append(fixRow(f));
+  const fixAdd = el('button', { 'data-tip-key': 'tip.fixAdd', text: t('set.fix.add'), style: 'margin-top:6px', on: { click: () => { const r = fixRow(); fixRows.append(r); r.children[0].focus(); } } });
   const extra = el('div', {},
     el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.lang') }), lang)),
     chk('tips', 'set.tips'), chk('wifiOnly', 'set.wifi'), chk('shrink', 'set.shrink'), chk('adult', 'set.adult'),
+    el('div', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.fix') }), el('div', { class: 'muted', text: t('set.fix.d') }), fixRows, fixAdd)),
     el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.device') }), dev)),
     el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.api') }), api)),
     prefs.token ? el('p', { class: 'muted', text: t('set.account', { email: prefs.email || '—' }) }) : null);

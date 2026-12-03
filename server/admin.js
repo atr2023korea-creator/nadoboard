@@ -364,6 +364,22 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       const s = pay.points.settle({ from, to });
       return json({ from, to, items: Object.entries(s).map(([author, v]) => ({ author, net: Math.round(v.net), krw: v.krw, adultKrw: v.adultKrw })).sort((a, b) => b.krw - a.krw) });
     },
+    // 독자 포인트 결제 수수료 맞추기 (대표만): 결제사 정산 자료 [{ ref: 주문 번호, fee: 실제 수수료(원) }] → points.reconcile.
+    // 한 줄이라도 틀리면(낸 돈보다 큰 수수료 등) 하나도 고치지 않는다. 작가 몫 차이는 고친 날이 든 정산에 더해진다
+    'POST /v1/admin/points/fees': async req => {
+      const w = need(req, 'owner'), b = await body(req), items = b.items, reason = String(b.reason || '').trim().slice(0, 200);
+      if (!reason || !Array.isArray(items) || !items.length || items.length > 5000) fail('bad_request');
+      const charges = new Map();
+      for (const r of store.allPointRows()) if (r.kind === 'charge' && r.ref) charges.set(r.ref, r);
+      const list = items.map(it => ({ ref: String((it && it.ref) || '').trim(), fee: Number(it && it.fee) }));
+      for (const it of list) {
+        const c = charges.get(it.ref);
+        if (!it.ref || !Number.isInteger(it.fee) || it.fee < 0 || (c && it.fee > c.krw)) fail('bad_request');
+      }
+      const r = pay.points.reconcile(list);
+      log(w.actor, 'point_fees', { target: `고침 ${r.fixed} · 같음 ${r.same} · 못 찾음 ${r.missing.length}`, reason });
+      return json(r);
+    },
     // 포인트 차지백 (카드사 강제 취소): 그 묶음의 남은 포인트를 거두고 작가 몫을 되돌린다
     'POST /v1/admin/points/chargeback': async req => {
       const w = need(req, 'owner'), b = await body(req), u = findUser(b.id), reason = String(b.reason || '').trim().slice(0, 200);

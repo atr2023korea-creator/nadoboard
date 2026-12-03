@@ -155,6 +155,19 @@ ok(dt.clips[0].tr.type === 'fade' && dt.clips[1].tr.type === 'cut' && dt.clips[2
 ok(E.clipAt(tl, 0).id === '1-2' && E.clipAt(tl, 9999).id === '2-2', '시간 → 컷 (편집한 순서)');
 ok(/^1\n00:00:00,\d{3} --> /.test(E.toSrt(tl)) && E.toSrt(tl).split(' --> ').length - 1 === tl.shown.reduce((s, c) => s + c.subs.length, 0), '자막 파일은 편집한 순서·빼기를 따름');
 ok(JSON.stringify(E.frameSize('9:16')) === '{"w":720,"h":1280}' && JSON.stringify(E.frameSize('16:9', 1920)) === '{"w":1920,"h":1080}' && E.frameSize('1:1').w === 1280, '화면 크기 720p·1080p');
+{ // 대본에 없이 넣은 영상·그림 (## 추가 파일): 타임라인 끝에 이어 붙음
+  ok(E.mediaKind('a.MP4') === 'video' && E.mediaKind('b.mkv') === 'video' && E.mediaKind('c.avi') === 'video' && E.mediaKind('d.jpeg') === 'image' && E.mediaKind('e.mp3') === 'audio' && E.mediaKind('f.txt') === null && E.mediaKind('g', 'video/x-foo') === 'video', '파일 종류: 영상(mp4·mkv·avi …)·그림·소리, 이름 끝이 없으면 파일 형식으로');
+  const ed = E.blankEdit(); ed.adds.push({ id: E.nextAddId(ed), path: 'assets/a.mp4' }); ed.adds.push({ id: E.nextAddId(ed), path: 'assets/b 1.png' });
+  ok(ed.adds.map(a => a.id).join(' ') === '+1 +2', '넣은 파일 이름 +1, +2');
+  const base = E.buildEdit(ep1, E.blankEdit(), {}).total, at = E.buildEdit(ep1, ed, { media: { 'assets/a.mp4': 4 } }), last = at.shown.slice(-2);
+  ok(last[0].id === '+1' && last[0].clip.kind === 'video' && near(last[0].dur, 4) && last[0].added && last[1].clip.kind === 'image' && near(last[1].dur, 3) && near(at.total, base + 7), '넣은 영상(제 길이)·그림(3초)이 대본 컷 뒤에 이어 붙음');
+  const tx = E.writeEdit(ed, 'ko', at.defIds);
+  ok(/## 추가 파일\n- \+1: assets\/a\.mp4\n- \+2: assets\/b 1\.png/.test(tx) && !/순서/.test(tx), '기록: ## 추가 파일 (순서를 안 바꾸면 순서 줄 없음)');
+  const back = E.parseEdit(tx.replace('## 추가 파일', '## Added files'));
+  ok(JSON.stringify(back.adds) === JSON.stringify(ed.adds), '추가 파일 기록 읽기 (영어 제목도)');
+  ed.cuts['+1'] = { split: [1.5] };
+  ok(E.buildEdit(ep1, ed, { media: { 'assets/a.mp4': 4 } }).shown.filter(c => c.base === '+1').length === 2, '넣은 영상도 나누기 됨');
+}
 ok(E.pickMime('mp4', m => /mp4/.test(m)).ext === 'mp4' && E.pickMime('mp4', m => /webm/.test(m)).ext === 'webm' && E.pickMime('webm', () => true).ext === 'webm', '녹화 형식: mp4 안 되면 webm');
 
 /* ---------- 화면 ---------- */
@@ -217,6 +230,21 @@ const S = () => w.eval('nadoVideo.state');
   // 끌어 놓기: 작품 폴더·.ndc가 아니면 가운데 큰 창
   ok(await w.eval('dropFiles')([], [null], [new w.File(['x'], 'memo.txt')]) === false && failOpen() && /끌어 놓은 것을 열 수 없어요/.test($('#fail-title').textContent), '작품이 아닌 파일을 끌어 놓으면 가운데 큰 창');
   ok(closeFail(), '끌어 놓기 실패 창 닫기');
+  { // 작품 없이 영상·그림 끌어 놓기 → 새 영상으로 시작 (대표님 신고 12-03: "모든 영상파일을 받아야")
+    const r = await w.eval('dropFiles')([], [null, null], [new w.File(['p'], '첫장면.png', { type: 'image/png' }), new w.File(['q'], '둘째.jpg', { type: 'image/jpeg' })]);
+    ok(r === true && !$('#app').hidden && S().work.blank && $$('#tr-v .blk').length === 2 && !$('#fail').open, '작품 없이 그림 2개를 끌어 놓으면 새 영상으로 이어 붙음');
+    ok(/새 영상/.test($('#w-title').textContent) && $('#ep-sel').hidden && [...$$('#tree h3')].some(h => h.textContent === '넣은 파일'), '새 영상: 제목·왼쪽 목록에 넣은 파일');
+    ok(S().ep.ed.adds.length === 2 && S().sel && S().sel.id === '+2', '넣은 파일 기록, 마지막 것을 고름');
+    const rm = [...$$('#props button')].find(b => b.textContent === '편집에서 지우기');
+    ok(rm && /^편집에서 지우기\n/.test(rm.dataset.tip), '넣은 파일 속성에 [편집에서 지우기] (말풍선 있음)');
+    rm.click();
+    ok(S().ep.ed.adds.length === 1 && $$('#tr-v .blk').length === 1, '편집에서 지우기');
+    const r2 = await w.eval('addMediaFiles')([new w.File(['z'], '셋째.webp', { type: 'image/webp' }), new w.File(['m'], '메모.txt')]);
+    ok(r2 === true && $$('#tr-v .blk').length === 2 && failOpen() && /1개는 넣지 못했어요/.test($('#fail-title').textContent) && /메모\.txt/.test($('#fail-why').textContent), '넣을 수 없는 파일만 가운데 창으로 (나머지는 넣음)');
+    ok(closeFail(), '넣기 실패 창 닫기');
+    ok($('#b-media2').dataset.tip && $('[data-act=addMedia]').dataset.tip.split('\n').length >= 2 && $('#media-in').multiple && /video\/\*/.test($('#media-in').accept), '[영상·그림 넣기]·[영상·그림 파일로 시작]: 여러 개 고르기, 말풍선');
+    w.__autoAsk = true;
+  }
   { // 데스크톱판: 나도보드 안(iframe)에서는 나도보드 연결 코드의 폴더 고르기를 빌려 씀
     let borrowed = false;
     try { Object.defineProperty(w, 'parent', { configurable: true, get: () => ({ nadoDesktop: {}, showDirectoryPicker: () => 'shim' }) }); borrowed = w.eval('dirPicker')()({}) === 'shim'; } catch (e) { borrowed = 'skip'; }
@@ -241,6 +269,11 @@ const S = () => w.eval('nadoVideo.state');
     const toEn = (name, o) => fakeDir(name, Object.entries(o).map(([n, v]) => v instanceof w.File ? fakeFile(v) : toEn(n, v)));
     const ok2 = await w.eval('dropFiles')([null], [toEn('나도웹툰', tree)], []);
     ok(ok2 === true && $('#ep-sel').options.length === 2 && $$('#tr-v .blk').length === 5 && !$('#fail').open, '작품 폴더를 끌어 놓으면 열림 (하위 assets 폴더까지)');
+    // 작품을 연 뒤에 그림을 끌어 놓으면 그 화 끝에 붙음 (assets/에)
+    const r3 = await w.eval('dropFiles')([], [null], [new w.File(['k'], '덧붙임.png', { type: 'image/png' })]);
+    ok(r3 === true && $$('#tr-v .blk').length === 6 && S().ep.ed.adds[0].path === 'assets/덧붙임.png' && S().ep.tl.shown[5].id === '+1', '작품을 연 뒤 끌어 놓은 그림은 그 화 끝에 (assets/)');
+    ok(await w.eval('folderPick')(files) === true && $$('#tr-v .blk').length === 5, '다시 열면 원래대로');
+    delete w.__autoAsk;
   }
 
   const tipless = () => $$('button, select, input:not([type=file]), [role=button], .grip, [role^=menuitem]').filter(e => !e.dataset.tip || e.dataset.tip.split('\n').length < 2);

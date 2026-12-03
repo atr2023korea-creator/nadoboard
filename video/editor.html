@@ -123,6 +123,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button role="menuitem" data-act="save" data-ic="save" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
       <button role="menuitem" data-act="exp" data-ic="film" data-kbd="Ctrl+E" data-i18n="act.exp" data-tip-key="tip.exp"></button>
       <hr>
+      <button role="menuitem" data-act="addMedia" data-ic="film" data-i18n="act.addMedia" data-tip-key="tip.addMedia"></button>
       <button role="menuitem" data-act="addMusic" data-ic="music" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
       <button role="menuitem" data-act="allDissolve" data-ic="dissolve" data-i18n="act.allDissolve" data-tip-key="tip.allDissolve"></button>
     </div></div>
@@ -131,6 +132,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button role="menuitem" data-act="open" data-ic="folder" data-kbd="Ctrl+O" data-i18n="act.open" data-tip-key="tip.open"></button>
       <button role="menuitem" data-act="save" data-ic="save" data-kbd="Ctrl+S" data-i18n="act.save" data-tip-key="tip.save"></button>
       <hr>
+      <button role="menuitem" data-act="addMedia" data-ic="film" data-i18n="act.addMedia" data-tip-key="tip.addMedia"></button>
       <button role="menuitem" data-act="addMusic" data-ic="music" data-i18n="act.addMusic" data-tip-key="tip.addMusic"></button>
       <button role="menuitem" data-act="addVoice" data-ic="speaker" data-i18n="act.addVoice" data-tip-key="tip.addVoice"></button>
       <hr>
@@ -181,6 +183,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <h1 data-i18n="start.h"></h1>
   <p data-i18n="start.p"></p>
   <button id="b-open2" class="primary" data-i18n="act.open" data-tip-key="tip.open"></button>
+  <button id="b-media2" data-i18n="act.media2" data-tip-key="tip.media2"></button>
 </section>
 
 <div id="app" hidden>
@@ -213,6 +216,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <div id="vids"></div>
 <input id="folder-in" type="file" webkitdirectory multiple hidden>
 <input id="audio-in" type="file" accept="audio/*" hidden>
+<input id="media-in" type="file" accept="video/*,image/*,audio/*,.mkv,.avi,.wmv,.flv,.mts,.m2ts" multiple hidden>
 
 <dialog id="prefs">
   <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
@@ -253,7 +257,13 @@ const I18N = {
     'app.name': '나도 영상편집기',
     'start.h': '컷 영상을 이어 붙여 한 화의 영상으로',
     'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
-    'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더나 콘티 파일(.ndc)이 아니에요. 소리 파일은 작품을 연 뒤에 끌어 놓을 수 있어요.', 'fail.drop.fix': '작품설정.md와 .ndc 파일이 있는 작품 폴더를 통째로 끌어 놓거나, [작품 폴더 열기]로 골라 주세요.',
+    'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더·콘티 파일(.ndc)·영상·그림·소리 파일이 아니에요.', 'fail.drop.fix': '영상(mp4·webm·mov 등)·그림(png·jpg 등)·소리(mp3·wav 등) 파일이나 작품 폴더를 끌어 놓아 주세요.',
+    'fail.add.title': '파일 {n}개는 넣지 못했어요', 'fail.add.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.add.fix': '나머지 파일은 넣었어요. 못 넣은 파일은 다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
+    'act.addMedia': '영상·그림 넣기…', 'tip.addMedia': '영상·그림 넣기\n영상·그림·소리 파일을 골라(여러 개 한꺼번에) 타임라인 끝에 이어 붙여요. 윈도우 탐색기에서 이 창에 끌어 놓아도 돼요. 작품을 안 열었으면 새 영상으로 시작해요.',
+    'act.media2': '영상·그림 파일로 시작', 'tip.media2': '영상·그림 파일로 시작\n작품 폴더 없이 영상·그림·소리 파일만 골라 새 영상을 만들어요. 고른 순서대로 이어 붙이고, 편집 저장은 내려받기로 돼요.',
+    'btn.addMedia': '파일 다시 고르기', 'btn.removeAdd': '편집에서 지우기', 'tip.removeAdd': '편집에서 지우기\n넣은 영상·그림을 타임라인에서 지워요. 파일은 지우지 않아요. 되돌리기로 취소할 수 있어요.',
+    'tree.added': '넣은 파일', 'blank.title': '새 영상', 'blank.file': '새 영상.ndc',
+    'msg.added': '{n}개를 타임라인 끝에 붙였어요.', 'msg.addedCopied': '{n}개를 타임라인 끝에 붙이고 작품 폴더 assets에 복사했어요.',
     'menu.home': '홈', 'menu.file': '파일', 'menu.edit': '편집', 'menu.view': '보기', 'act.play': '재생 / 멈춤',
     'act.open': '작품 폴더 열기', 'act.save': '편집 저장', 'act.addMusic': '음악 넣기…', 'act.addVoice': '음성·효과음 넣기…', 'act.prefs': '설정',
     'act.undo': '되돌리기', 'act.redo': '다시 하기', 'act.moveL': '컷 앞으로', 'act.moveR': '컷 뒤로', 'act.skip': '컷 빼기 / 살리기', 'act.resetCut': '이 컷 원래대로',
@@ -439,7 +449,13 @@ const I18N = {
     'app.name': 'Nado Video Editor',
     'start.h': 'Join cut videos into one episode video',
     'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
-    'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder or a conti file (.ndc). Sound files can be dropped after a work is open.', 'fail.drop.fix': 'Drag the whole work folder (with setting.md and .ndc files), or choose it with Open work folder.',
+    'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder, a conti file (.ndc), or a video, picture or sound file.', 'fail.drop.fix': 'Drop video (mp4, webm, mov…), picture (png, jpg…) or sound (mp3, wav…) files, or a work folder.',
+    'fail.add.title': 'Could not add {n} file(s)', 'fail.add.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.add.fix': 'The other files were added. Convert these to mp4, png or mp3 in another program and add them again.',
+    'act.addMedia': 'Add video / picture…', 'tip.addMedia': 'Add video / picture\nChoose video, picture or sound files (several at once) to join at the end of the timeline. You can also drag them from File Explorer onto this window. With no work open, a new video starts.',
+    'act.media2': 'Start from video / picture files', 'tip.media2': 'Start from video / picture files\nMake a new video from just video, picture and sound files, without a work folder. They are joined in the chosen order, and Save edit downloads the file.',
+    'btn.addMedia': 'Choose files again', 'btn.removeAdd': 'Remove from edit', 'tip.removeAdd': 'Remove from edit\nRemoves the added video or picture from the timeline. The file itself is not deleted. You can undo it.',
+    'tree.added': 'Added files', 'blank.title': 'New video', 'blank.file': 'new video.ndc',
+    'msg.added': 'Joined {n} at the end of the timeline.', 'msg.addedCopied': 'Joined {n} at the end of the timeline and copied them to the work assets folder.',
     'menu.home': 'Home', 'menu.file': 'File', 'menu.edit': 'Edit', 'menu.view': 'View', 'act.play': 'Play / Pause',
     'act.open': 'Open work folder', 'act.save': 'Save edit', 'act.addMusic': 'Add music…', 'act.addVoice': 'Add voice / SFX…', 'act.prefs': 'Settings',
     'act.undo': 'Undo', 'act.redo': 'Redo', 'act.moveL': 'Move cut earlier', 'act.moveR': 'Move cut later', 'act.skip': 'Leave out / bring back cut', 'act.resetCut': 'Reset this cut',
@@ -683,7 +699,8 @@ function applyI18n() {
 }
 function titleUi() {
   const tt = $('#w-title'); tt.replaceChildren();
-  if (work) tt.append(el('b', null, work.title || ''), ' · ', epLabel(ep && ep.path, ep ? epNo() : ''), dirty ? ' •' : '');
+  if (work && work.blank) tt.append(el('b', null, work.title || ''), dirty ? ' •' : '');
+  else if (work) tt.append(el('b', null, work.title || ''), ' · ', epLabel(ep && ep.path, ep ? epNo() : ''), dirty ? ' •' : '');
   document.title = (work ? `${dirty ? '• ' : ''}${work.title} · ` : '') + t('app.name'); dirtyToHost();
 }
 
@@ -696,7 +713,7 @@ function readText(b) {
   if (b.text) return b.text();
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(b); });
 }
-const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac' };
+const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', bmp: 'image/bmp', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', ogv: 'video/ogg', avi: 'video/x-msvideo', wmv: 'video/x-ms-wmv', '3gp': 'video/3gpp', '3g2': 'video/3gpp2', mpg: 'video/mpeg', mpeg: 'video/mpeg', mts: 'video/mp2t', m2ts: 'video/mp2t', flv: 'video/x-flv', opus: 'audio/ogg', weba: 'audio/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac' };
 const extOf = p => (p.split('.').pop() || '').toLowerCase();
 const blobOf = p => { const f = work.files.get(p); return f && new Blob([f], { type: MIME[extOf(p)] || f.type || '' }); };
 
@@ -776,9 +793,7 @@ async function dropFiles(hs, ents, files) {
       if (map) return openFiles(map, dir);
     }
     if (files.some(f => /\.ndc$/i.test(f.name))) return openFiles(new Map(files.map(f => [f.name, f])));
-    const aud = files.filter(f => E.AUDIO_RE.test(f.name));
-    if (aud.length && ep) { audioKind = 'voice'; for (const f of aud) await addAudioFile(f); return true; }
-    failBox('fail.drop', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder });
+    return addMediaFiles(files);
   } catch (e) { failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); }
   return false;
 }
@@ -794,6 +809,58 @@ addEventListener('drop', e => {
   const ents = items.map(i => { try { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; } catch (x) { return null; } });
   dropFiles(hs, ents, [...e.dataTransfer.files]);
 });
+/* 영상·그림·소리 파일 받기 (끌어 놓기·[영상·그림 넣기]): 영상·그림은 타임라인 끝에 이어 붙이고(## 추가 파일), 소리는 소리 트랙에.
+   작품을 안 열었으면 빈 편집(새 영상)으로 시작한다: 저장은 내려받기, 내보내기는 그대로. 작품 폴더에 쓸 수 있으면 assets/로 복사해 둔다. */
+function startBlank() {
+  const path = t('blank.file'), title = t('blank.title');
+  stop(); clearMedia(); dirty = false;
+  epNos = new Map([[path, '1']]); epEds = new Map([[path, null]]); epList = [{ path, no: '1' }];
+  work = { title, medium: 'video', files: new Map([[path, new Blob(['---\ntitle: ' + title + '\nmedium: video\n---\n'], { type: 'text/markdown' })]]), eps: [path], dir: null, blank: true };
+  $('#start').hidden = true; $('#app').hidden = false; $('#ep-sel').hidden = true;
+  return loadEp(path);
+}
+async function putFile(f) { // 작품 안 경로를 정하고(같은 이름이 다르면 (2)…), 쓸 수 있으면 복사. 돌려주는 것: [경로, 복사함]
+  const pre = work.blank ? '' : 'assets/', dot = f.name.lastIndexOf('.'), stem = dot > 0 ? f.name.slice(0, dot) : f.name, ext = dot > 0 ? f.name.slice(dot) : '';
+  let path = pre + f.name;
+  for (let k = 2; work.files.has(path) && work.files.get(path).size !== f.size; k++) path = `${pre}${stem} (${k})${ext}`;
+  work.files.set(path, f);
+  if (work.dir) try { await writeFile(path, f); return [path, true]; } catch (e) { }
+  return [path, false];
+}
+async function addMediaFiles(files) {
+  const kinds = files.map(f => E.mediaKind(f.name, f.type)), vis = files.filter((f, i) => kinds[i] === 'video' || kinds[i] === 'image');
+  const aud = files.filter((f, i) => kinds[i] === 'audio'), skipped = files.filter((f, i) => !kinds[i]).map(f => f.name);
+  if (!vis.length && !aud.length) { failBox('fail.drop', null, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); return false; }
+  if (!ep) { if (dirty && !(await askDiscard())) return false; await startBlank(); }
+  const wasEmpty = work.blank && !ep.tl.clips.length;
+  const bad = [], added = []; let copied = 0;
+  for (const f of vis) {
+    const [path, c] = await putFile(f); copied += c ? 1 : 0;
+    const kind = E.mediaKind(path, f.type) || 'video';
+    await loadClip({ path, kind });
+    if (badFiles.has(path)) { badFiles.delete(path); work.files.delete(path); bad.push(f.name); } else added.push(path);
+  }
+  if (added.length) {
+    if (wasEmpty) { // 새 영상은 첫 영상·그림 모양대로 가로(16:9)·세로(9:16)
+      const m = videos.get(added[0]) || images.get(added[0]), w = m && (m.videoWidth || m.naturalWidth), h = m && (m.videoHeight || m.naturalHeight);
+      if (w && h) ep.ed.meta.aspect = h > w ? '9:16' : '16:9';
+    }
+    change(ed => { ed.adds = ed.adds || []; for (const p of added) ed.adds.push({ id: E.nextAddId(ed), path: p }); });
+    setAspect(); const last = ep.tl.shown[ep.tl.shown.length - 1]; if (last) selectClip(last.id, true);
+  }
+  for (const f of aud) { audioKind = wasEmpty ? 'music' : 'voice'; await addAudioFile(f); }
+  if (bad.length || skipped.length) { const list = bad.concat(skipped); failBox('fail.add', { n: list.length, list: list.slice(0, 6).join('\n') + (list.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); }
+  else if (added.length) toast(t(copied ? 'msg.addedCopied' : 'msg.added', { n: added.length }));
+  return added.length > 0 || aud.length > 0;
+}
+function removeAdded(c) { // 넣은 영상·그림을 편집에서 지움 (파일은 그대로)
+  sel = null;
+  change(ed => {
+    ed.adds = (ed.adds || []).filter(a => a.id !== c.base);
+    for (const id of Object.keys(ed.cuts)) if (id === c.base || id.startsWith(c.base + '.')) delete ed.cuts[id];
+    if (ed.order) ed.order = ed.order.filter(id => id !== c.base && !id.startsWith(c.base + '.'));
+  });
+}
 function folderPick(files) {
   const map = new Map();
   for (const f of files) {
@@ -976,6 +1043,14 @@ function renderTree() {
       box.append(b);
     }
   });
+  const adds = ep.tl.clips.filter(c => c.added);
+  if (adds.length) box.append(el('h3', null, t('tree.added')));
+  for (const c of adds) {
+    const b = el('button', { className: (c.skip ? 'skip ' : '') + (sel && sel.type === 'clip' && sel.id === c.id ? 'on' : ''), dataset: { id: c.id } }, icon(c.clip.kind === 'video' ? 'film' : 'image'), `#${c.id} ${c.text.slice(0, 30)}`);
+    b.dataset.tip = t('tip.tree', { id: c.id, kind: cutKind(c), text: c.clip.path });
+    b.onclick = () => { selectClip(c.id, true); };
+    box.append(b);
+  }
 }
 let pps = 40;
 function renderTimeline() {
@@ -1069,6 +1144,7 @@ function renderProps() {
   if (!c) { box.append(el('p', { className: 'note' }, t('p.empty'))); return; }
   box.append(el('h4', null, t('p.cut', { id: c.id }) + ' · ' + (c.sceneTitle || '')));
   box.append(el('p', { className: 'note' }, t('p.from.' + c.clip.kind, { path: c.clip.path })));
+  if (c.added) { const rm = el('button', { textContent: t('btn.removeAdd') }); rm.dataset.tipKey = 'tip.removeAdd'; rm.dataset.tip = t('tip.removeAdd'); rm.onclick = () => removeAdded(c); box.append(el('div', { className: 'prow' }, rm)); }
   const rl = el('button', { textContent: t('btn.resetLen'), dataset: { tipKey: 'tip.p.resetLen' } }); rl.dataset.tip = t('tip.p.resetLen');
   rl.onclick = () => cutEdit(c.id, { len: null });
   box.append(field('p.len', 'tip.p.len', numIn(c.skip ? c.skipDur : c.dur, 0.1, 0.2, v => setLen(c, v)), el('span', { className: 'note' }, t('p.natural', { sec: c.natural.toFixed(1) })), rl));
@@ -1161,7 +1237,7 @@ for (const m of document.querySelectorAll('#menubar>.m')) {
 document.addEventListener('click', e => { if (!e.target.closest('#menubar')) closeMenus(); });
 const ACT = {
   play: () => playing ? stop() : play(),
-  open: () => pickFolder(), save: () => saveEdit(), addMusic: () => addAudio('music'), addVoice: () => addAudio('voice'), prefs: () => openPrefs(),
+  open: () => pickFolder(), save: () => saveEdit(), addMusic: () => addAudio('music'), addVoice: () => addAudio('voice'), addMedia: () => $('#media-in').click(), prefs: () => openPrefs(),
   undo, redo, moveL: () => moveCut(-1), moveR: () => moveCut(1), skip: toggleSkip,
   resetCut: () => { const c = selClip(); if (!c) return failBox('fail.noCut'); change(ed => { const sp = ed.cuts[c.id] && ed.cuts[c.id].split; delete ed.cuts[c.id]; if (sp) ed.cuts[c.id] = { split: sp }; }); },
   split: () => splitCut(), unsplit: () => unsplitCut(),
@@ -1489,8 +1565,10 @@ document.addEventListener('mousedown', hideTip);
 
 /* ================= 연결 ================= */
 $('#b-open2').onclick = () => pickFolder();
+$('#b-media2').onclick = () => $('#media-in').click();
+$('#media-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addMediaFiles(fs); };
 $('#folder-in').onchange = e => { if (e.target.files.length) folderPick([...e.target.files]); e.target.value = ''; };
-$('#audio-in').onchange = e => { const f = e.target.files[0]; if (f && ep) addAudioFile(f); e.target.value = ''; };
+$('#audio-in').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ep ? addAudioFile(f) : addMediaFiles([f]); };
 $('#ep-sel').onchange = e => loadEp(e.target.value);
 $('#b-play').onclick = () => playing ? stop() : play();
 $('#b-home').onclick = () => seek(0);

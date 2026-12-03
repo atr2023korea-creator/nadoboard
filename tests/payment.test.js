@@ -140,6 +140,12 @@ async function setup(store = createStore()) {
     ok(r.status === 503 && r.j.error === 'pay_closed' && r2.j.error === 'pay_closed' && (await call('GET', '/v1/pay/status', { token: guest })).j.closed === true, '관리자가 아니면 요금제·포인트 결제 모두 막힘');
     r = await call('POST', '/v1/pay/checkout', { token: boss, body: { product: 'plan:basic' } });
     ok(r.status === 200 && r.j.amount === 9900 && (await call('GET', '/v1/pay/status', { token: boss })).j.closed === false, '관리자(NADO_ADMINS, 대소문자 무시)는 시험 결제 가능');
+    // 실제 서버의 구글 로그인: 계정 키는 'g:<sub>', 관리자 명단은 구글 이메일 → shownEmail로 알아봄 (2026-12-03 실서버에서 관리자가 막혔던 버그)
+    const google = { verifyIdToken: async t => ({ sub: t === 'gid-boss' ? '111' : '222', email: t === 'gid-boss' ? 'boss@example.com' : 'other@example.com' }) };
+    const hg = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay(), payGate: true, google, admins: 'Boss@Example.com|owner|JBSWY3DPEHPK3PXPJBSWY3DP' });
+    const gcall = async (method, p, { body, token } = {}) => { const x = await hg(new Request('http://x' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })); return { status: x.status, j: await x.json() }; };
+    const gBoss = (await gcall('POST', '/v1/auth/google', { body: { idToken: 'gid-boss' } })).j.token, gOther = (await gcall('POST', '/v1/auth/google', { body: { idToken: 'gid-other' } })).j.token;
+    ok(gBoss && (await gcall('GET', '/v1/pay/status', { token: gBoss })).j.closed === false && (await gcall('POST', '/v1/pay/checkout', { token: gBoss, body: { product: 'plan:basic' } })).status === 200 && (await gcall('GET', '/v1/pay/status', { token: gOther })).j.closed === true, '구글 로그인 관리자(계정 키 g:sub)도 결제 가능, 다른 구글 계정은 닫힘');
     const open = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay() });
     ok((await (await open(new Request('http://x/v1/pricing'))).json()).payClosed === false, '실결제(또는 내 PC 시험)에서는 열림');
   }

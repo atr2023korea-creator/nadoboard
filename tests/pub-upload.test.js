@@ -194,6 +194,32 @@ const probClose = () => { $('#prob-close').click(); };
   await run('pubOpen()');
   ok(calls.length === 0 && !$('#pub-dlg').open, '저장 안 한 고침 → 먼저 저장할지 묻고, [취소]면 멈춤');
   run('dir = null; dirty = false;'); delete w.__autoAsk;
+  // 올리기 중 저장: 철칙 4 스타일 창은 올리기 창 위에 겹치지 않고, 결과 창을 닫은 뒤에 뜬다 (2026-12-03 게시 세션)
+  {
+    run(`window.__ord = []; window.__keep = { save, askStyle, pubForm, pubRun, nadoFetch };
+      save = async (as, o) => { __ord.push('save:' + !!o?.noStyle); dirty = false; };
+      askStyle = async () => { __ord.push('style'); };
+      nadoFetch = async () => ({ works: [] });
+      pubForm = async () => { __ord.push('form'); return { med: 'webtoon' }; };
+      pubRun = () => { __ord.push('run'); return new Promise(r => { window.__closeResult = () => { __ord.push('result-closed'); r(); }; }); };
+      dir = {}; dirty = true;`);
+    w.__autoAsk = true;
+    w.__p2 = run('pubOpen()'); await wait(80);
+    const before = run('__ord.join()');
+    run('__closeResult()'); await w.__p2;
+    ok(before === 'save:true,form,run' && run('__ord.join()') === 'save:true,form,run,result-closed,style', '올리기 중 저장은 스타일 창 없이 저장 → 올리기 → 결과 창을 닫은 뒤 스타일 창 (' + run('__ord.join()') + ')');
+    run(`({ save, askStyle, pubForm, pubRun, nadoFetch } = __keep); dir = null; dirty = false;`); delete w.__autoAsk;
+  }
+  // 장르: 스타일 칸(taste)이 비어 있으면 작품설정 화면에서 고른 장르 칩을 쓴다 (성인 라벨은 장르가 아님)
+  {
+    run(`window.__keepT = setting.taste; setting.taste = { genres: [], audience: '' }; synGenres = ['modfan', 'adult', 'drama'];`);
+    calls = []; plan = { 'GET /v1/pub/mine': [[200, { works: [] }]] };
+    w.__p3 = run('pubOpen()'); await until(() => $('#pub-dlg').open);
+    const gv = [...$('#pub-genres').querySelectorAll('input')].map(x => x.value + (x.checked ? '+' : ''));
+    ok(gv.join() === '현대 판타지+,드라마·감성+', '장르: 작품설정에서 고른 칩(현대 판타지·드라마)이 올리기 창에 체크되어 나옴, 성인 라벨 제외 (' + gv.join() + ')');
+    $('#pub-dlg').close(); $('#pub-dlg').dispatchEvent(new w.Event('close')); await wait(80);
+    run(`setting.taste = __keepT; synGenres = [];`);
+  }
 
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);

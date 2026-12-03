@@ -86,6 +86,8 @@
       'tipth.email': '이메일\n개인 정보 보호를 위해 가려서 보여 줍니다.',
       'tipth.credits': '크레딧\n지금 남은 크레딧입니다.',
       'tipth.suspended': '멈춤\n정책 거절이 하루 3번 쌓이면 그림·영상이 멈춥니다. 풀리는 때를 보여 줍니다.',
+      'th.storage': '클라우드', 'tipth.storage': '클라우드\n나도 클라우드에 쓴 양 / 요금제 용량입니다. 90%를 넘으면 빨갛게 보입니다.',
+      'dash.storage': '클라우드 쓴 양', 'dash.storageSub': '90% 넘은 계정 {a}',
       'tipth.status': '상태\n결제됨·환불됨·실패 등.',
       'tipth.share': '작가 몫\n순매출 × 비율(19세 5:5, 일반 70%, 신규 1년 80%). 차지백은 뺍니다.',
       'tipth.source': '잔액 출처\nAPI = 업체가 알려 준 실제 잔액, 추정 = 적어 둔 충전액 − 그 뒤 쓴 원가.',
@@ -206,6 +208,8 @@
       'tipth.email': 'Email\nMasked to protect personal data.',
       'tipth.credits': 'Credits\nCredits left now.',
       'tipth.suspended': 'Suspended\nThree policy rejections in a day stop images and videos. Shows when it lifts.',
+      'th.storage': 'Cloud', 'tipth.storage': 'Cloud\nNado Cloud space used / the plan\'s storage. Turns red above 90%.',
+      'dash.storage': 'Cloud space used', 'dash.storageSub': '{a} accounts above 90%',
       'tipth.status': 'Status\nPaid, refunded, failed and so on.',
       'tipth.share': 'Author share\nNet sales × rate (adult 50:50, general 70%, 80% in the first year). Chargebacks are subtracted.',
       'tipth.source': 'Balance source\nAPI = actual balance from the provider; estimate = recorded top-up minus cost since.',
@@ -482,6 +486,8 @@
       h('tbody', {}, rows.map(r => h('tr', { class: onRow ? 'click' : null, onclick: onRow ? () => onRow(r) : null }, cols.map(([, f, cls]) => { const v = f(r); return h('td', { class: cls }, v instanceof Node ? v : v ?? ''); }))))));
   }
   const tag = (text, kind) => h('span', { class: 'tag' + (kind ? ' ' + kind : ''), text });
+  const bytes = n => { n = +n || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return (i && n < 10 ? n.toFixed(1) : Math.round(n)) + u[i]; };
+  const storageCell = s => s ? (s.used >= s.quota * 0.9 ? tag(bytes(s.used) + ' / ' + bytes(s.quota), 'bad') : bytes(s.used) + ' / ' + bytes(s.quota)) : '';
   // 모든 화면 윗줄: 접속자·작가 수익·내려받기·1위 나라
   const region = c => { if (c === 'ZZ') return t('dl.zz'); try { return new Intl.DisplayNames([S.lang], { type: 'region' }).of(c) || c; } catch { return c; } };
   async function statbar() {
@@ -532,7 +538,8 @@
         tile(t('dash.ai'), '$' + num(Object.values(d.aiUsd30).reduce((s, x) => s + x, 0).toFixed(2)), t('dash.aiSub', { a: '$' + d.aiUsd30.anthropic, b: '$' + d.aiUsd30.fal, c: '$' + d.aiUsd30.wavespeed })),
         tile(t('dash.rejects'), num(d.policy.rejects24h), t('dash.rejectsSub', { a: num(d.policy.suspended) }), d.policy.suspended > 0),
         tile(t('dash.funds'), num(d.funds), '', d.funds > 0),
-        tile(t('dash.errors'), num(d.errors24h), '', d.errors24h > 0)));
+        tile(t('dash.errors'), num(d.errors24h), '', d.errors24h > 0),
+        d.storage ? tile(t('dash.storage'), bytes(d.storage.used), t('dash.storageSub', { a: num(d.storage.nearFull) }), d.storage.nearFull > 0) : null));
       if (S.stats) {
         const dl = S.stats.downloads, pname = k => I18N[S.lang]['dl.p.' + k] ? t('dl.p.' + k) : k;
         m.append(h('div', { class: 'cols' },
@@ -553,7 +560,8 @@
       m.append(table([
         ['th.id', r => r.id, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.plan', r => r.plan], ['th.periodEnd', r => r.periodEnd > 8e15 ? '-' : day(r.periodEnd)],
         ['th.credits', r => num(r.credits), 'num', 'tipth.credits'], ['th.pass', r => r.pass ? t('p.type.' + r.pass) : ''], ['th.sub', r => r.sub],
-        ['th.suspended', r => r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'], ['th.created', r => day(r.createdAt)],
+        ['th.suspended', r => r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'],
+        ...(S.features.cloud ? [['th.storage', r => storageCell(r.storage), 'num', 'tipth.storage']] : []), ['th.created', r => day(r.createdAt)],
       ], j.items, { empty: 'u.none', onRow: r => userDetail(r.id, detail) }), detail);
       box.focus();
     },
@@ -733,7 +741,7 @@
         })) : null);
       box.replaceChildren(h('div', { class: 'detail' },
         h('h3', { text: t('u.detail') }),
-        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects))),
+        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects)), u.storage ? kv(t('th.storage'), storageCell(u.storage)) : null),
         tools,
         h('h3', { text: t('u.ledger') }), table([['th.at', r => when(r.at)], ['th.kind', r => r.kind], ['th.amount', r => num(r.amount), 'num'], ['th.task', r => r.task || ''], ['th.note', r => r.note || '']], u.ledger),
         h('h3', { text: t('u.orders') }), table([['th.at', r => when(r.at)], ['th.product', r => r.product], ['th.krw', r => num(r.amount), 'num'], ['th.status', r => t('st.' + r.status), null, 'tipth.status'], ['th.refund', r => r.refund ? num(r.refund) : '', 'num']], u.orders),

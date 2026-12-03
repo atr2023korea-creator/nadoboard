@@ -55,6 +55,20 @@ const enc = s => new TextEncoder().encode(s);
   P.files.set('나도리_1화_소설.ndc', enc('PC 소설'));
   r = await C.syncWork(pc, id, P);
   ok(r.conflicts.length === 1 && r.conflicts[0].path === '나도리_1화_소설.ndc' && r.conflicts[0].savedAs, '둘 다 같은 파일을 고치면 여전히 충돌로 둘 다 남김');
+  ok(new TextDecoder().decode(P.files.get('나도리_1화_소설.ndc')) === 'PC 소설' && new TextDecoder().decode(P.files.get(r.conflicts[0].savedAs)) === '태블릿 소설 ' + keep,
+    '방금 저장해 올린 판이 원래 이름에 남고(받기가 옛 판으로 덮지 않음), 서버 판은 충돌 사본');
+
+  // 2026-12-03 사고: 태블릿이 소설을 저장한 뒤 동기화하면 서버의 옛 판이 원래 이름을 가져가 저장한 글이 사라짐
+  // 고친 때(m)가 서버 판보다 앞서 보여도(기기 시계 차이 등), 지난 판을 알고 고친 글 파일은 방금 올린 판이 이긴다
+  await C.syncWork(tab, id, T);
+  clock += 3000;
+  P.files.set('나도리_1화_소설.ndc', enc('PC가 다시 고침')); await C.syncWork(pc, id, P);
+  const AI = '거북이가 날았다. AI가 쓴 3화 소설 전체.';
+  T.files.set('나도리_1화_소설.ndc', enc(AI));
+  T.mtime = async () => 1; // 아주 옛날로 보이는 고친 때
+  r = await C.syncWork(tab, id, T);
+  ok(new TextDecoder().decode(T.files.get('나도리_1화_소설.ndc')) === AI && r.conflicts[0]?.kept === 'mine', '태블릿에서 저장한 소설이 동기화 뒤에도 그대로 (서버 판은 사본으로)');
+  delete T.mtime;
 
   // 지우기: 상대가 안 바꾼 파일은 그냥 지워짐, 상대가 고친 파일은 살림
   await C.syncWork(tab, id, T);

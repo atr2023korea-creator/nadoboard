@@ -95,13 +95,15 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
 
   // 충돌 때 원래 이름을 누가 가질까: 내(올리는 기기) 판이 이기면 true
   // ① 글 파일에서 한쪽만 그림 연결(assets/…)을 잃게 되면 잃지 않는 쪽 (크레딧을 써서 만든 시트·컷 그림 연결이 사라지지 않게)
-  // ② 기기가 알려 준 고친 때(m)가 서버 판의 고친 때(m, 없으면 올린 때 t)보다 나중이면 내 판
+  // ② 글 파일이고 내가 이 파일의 지난 판을 알고 고쳤으면(known: 보낸 b가 빈칸 아님) 방금 저장한 내 판 — 서버의 옛 판은 충돌 사본으로
+  //    (2026-12-03 태블릿 소설이 저장 뒤 동기화에서 서버 옛 판으로 덮여 사라짐: 고친 때 비교로 옛 판이 원래 이름을 가져갈 수 있었다)
+  // ③ 그 밖(그림, 처음 잇는 폴더처럼 지난 판을 모름): 기기가 알려 준 고친 때(m)가 서버 판의 고친 때(m, 없으면 올린 때 t)보다 나중이면 내 판
   const LINK = /assets\/[^\s)"'\]>]+/g;
   async function textOf(email, h) {
     const b = await store.getBlob(email, h);
     return b ? Buffer.from(vault.decrypt(dataKey(email), email, h, b.box)).toString('utf8') : null;
   }
-  async function mineWins(email, path, cur, mine, m) {
+  async function mineWins(email, path, cur, mine, m, known = false) {
     if (kindOf(path) === 'text') {
       const [a, b] = await Promise.all([textOf(email, mine), textOf(email, cur.h)]);
       if (a !== null && b !== null) {
@@ -109,6 +111,7 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
         const loseIfServer = [...la].some(x => !lb.has(x)), loseIfMine = [...lb].some(x => !la.has(x));
         if (loseIfServer !== loseIfMine) return loseIfServer;
       }
+      if (known) return true;
     }
     return m > 0 && m > (cur.m || cur.t || 0);
   }
@@ -256,7 +259,7 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
           changed.push(c.path);
         } else if (!mine) { // 나는 지웠는데 서버는 고침 → 서버 것을 살린다
           conflicts.push({ path: c.path, kept: 'server' });
-        } else if (await mineWins(u.email, c.path, cur, mine, m)) { // 둘 다 고침, 내 판이 원래 이름 → 서버 판을 그 기기 이름으로 옆에
+        } else if (await mineWins(u.email, c.path, cur, mine, m, typeof c.b === 'string' && c.b !== '')) { // 둘 다 고침, 내 판이 원래 이름 → 서버 판을 그 기기 이름으로 옆에
           const savedAs = conflictName(c.path, cur.d, cur.t || t, next);
           next[savedAs] = cur; next[c.path] = entry();
           conflicts.push({ path: c.path, savedAs, kept: 'mine' });

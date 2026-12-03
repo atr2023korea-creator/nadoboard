@@ -474,11 +474,12 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       await P.print({ html: String(html || ''), name: title, landscape: /@page[^{]*\{[^}]*landscape/i.test(String(html || '')) });
     },
     // 결제(https://nadotool.com/pay.html) 등 바깥 주소를 크롬 앱으로 연다. 크롬이 없으면 기본 브라우저. 데스크톱의 nadoDesktop.openChrome 과 같은 쓰임
-    // http·https 주소만. 돌려주는 값: { app: 'chrome' | 'browser' }
+    // http·https 주소만. 돌려주는 값: { app: 'chrome' | 'browser', chrome: true | false } (나도보드 payOpen 은 chrome === false 면 '크롬 없음' 안내)
     async openChrome(url) {
       const u = String(url || '').trim();
       if (!/^https?:\/\/\S+$/i.test(u)) throw new DOMException(t('badUrl'), 'TypeError');
-      return plugin('NadoBrowser').openChrome({ url: u });
+      const r = (await plugin('NadoBrowser').openChrome({ url: u })) || {};
+      return { ...r, chrome: r.app === 'chrome' };
     },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {

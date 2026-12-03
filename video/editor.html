@@ -366,9 +366,10 @@ const I18N = {
     'p.subPos': '위치', 'tip.p.subPos': '위치\n자막을 화면 아래·가운데·위 중 어디에 쓸지 골라요.',
     'p.subStyle': '모양', 'tip.p.subStyle': '모양\n띠 자막(흰 글자), 말풍선(웹툰처럼), 강조(크고 노란 글자) 중에서 골라요.',
     'p.subSize': '크기', 'tip.p.subSize': '크기\n글자 크기를 작게·보통·크게 중에서 골라요.',
+    'p.subColor': '색', 'tip.p.subColor': '색\n글자 색을 골라요. "기본"이면 띠 자막은 흰색, 강조는 노랑, 말풍선은 검은 글이에요. 말풍선에서 흰색을 고르면 검은 말풍선에 흰 글이 돼요.',
     'p.subHide': '이 자막 숨기기', 'tip.p.subHide': '이 자막 숨기기\n영상과 자막 파일(.srt)에서 이 자막을 빼요. 다시 끄면 살아나요.',
     'btn.subReset': '자막 원래대로', 'tip.subReset': '자막 원래대로\n이 자막의 글·위치·모양·크기를 대본과 기본값으로 돌려요.',
-    'sub.bottom': '아래', 'sub.middle': '가운데', 'sub.top': '위', 'sub.caption': '띠 자막', 'sub.balloon': '말풍선', 'sub.emphasis': '강조', 'sub.small': '작게', 'sub.medium': '보통', 'sub.large': '크게',
+    'sub.bottom': '아래', 'sub.middle': '가운데', 'sub.top': '위', 'sub.caption': '띠 자막', 'sub.balloon': '말풍선', 'sub.emphasis': '강조', 'sub.small': '작게', 'sub.medium': '보통', 'sub.large': '크게', 'sub.auto': '기본', 'sub.white': '흰색', 'sub.yellow': '노랑', 'sub.red': '빨강', 'sub.blue': '파랑', 'sub.green': '초록', 'sub.pink': '분홍', 'sub.black': '검정',
     'tip.p.len': '길이 (초)\n이 컷이 화면에 나오는 시간이에요. 영상보다 짧으면 뒤를 잘라요.',
     'tip.p.resetLen': '원래 길이\n대본의 길이(또는 영상 길이)로 돌려요.',
     'tip.p.in': '앞 자르기 (초)\n영상 앞부분을 이만큼 건너뛰고 시작해요.',
@@ -541,9 +542,10 @@ const I18N = {
     'p.subPos': 'Position', 'tip.p.subPos': 'Position\nChoose where the subtitle goes: bottom, middle or top.',
     'p.subStyle': 'Style', 'tip.p.subStyle': 'Style\nChoose caption (white text), balloon (like a webtoon) or emphasis (big yellow text).',
     'p.subSize': 'Size', 'tip.p.subSize': 'Size\nChoose small, medium or large text.',
+    'p.subColor': 'Color', 'tip.p.subColor': 'Color\nChoose the text color. "Default" means white for captions, yellow for emphasis and black text in balloons. White in a balloon gives a black balloon with white text.',
     'p.subHide': 'Hide this subtitle', 'tip.p.subHide': 'Hide this subtitle\nLeaves it out of the video and the subtitle file (.srt). Turn off to bring it back.',
     'btn.subReset': 'Reset subtitle', 'tip.subReset': 'Reset subtitle\nReturns this subtitle\'s text, position, style and size to the script and defaults.',
-    'sub.bottom': 'Bottom', 'sub.middle': 'Middle', 'sub.top': 'Top', 'sub.caption': 'Caption', 'sub.balloon': 'Balloon', 'sub.emphasis': 'Emphasis', 'sub.small': 'Small', 'sub.medium': 'Medium', 'sub.large': 'Large',
+    'sub.bottom': 'Bottom', 'sub.middle': 'Middle', 'sub.top': 'Top', 'sub.caption': 'Caption', 'sub.balloon': 'Balloon', 'sub.emphasis': 'Emphasis', 'sub.small': 'Small', 'sub.medium': 'Medium', 'sub.large': 'Large', 'sub.auto': 'Default', 'sub.white': 'White', 'sub.yellow': 'Yellow', 'sub.red': 'Red', 'sub.blue': 'Blue', 'sub.green': 'Green', 'sub.pink': 'Pink', 'sub.black': 'Black',
     'tip.p.len': 'Length (s)\nHow long this cut is on screen. Shorter than the video trims its end.',
     'tip.p.resetLen': 'Original length\nBack to the script length (or the video length).',
     'tip.p.in': 'Trim start (s)\nSkips this much of the start of the video.',
@@ -1015,7 +1017,7 @@ function renderSubProps(box) {
     return field(labelKey, tipKey, se);
   };
   const dPos = s.kind === 'narr' ? 'top' : s.kind === 'sfx' ? 'middle' : 'bottom', dStyle = s.kind === 'sfx' ? 'emphasis' : (ep.ed.meta.subtitle_style === 'balloon' ? 'balloon' : 'caption');
-  box.append(pick('p.subPos', 'tip.p.subPos', E.SUB_POS, s.pos, 'pos', dPos), pick('p.subStyle', 'tip.p.subStyle', E.SUB_STYLE, s.style, 'style', dStyle), pick('p.subSize', 'tip.p.subSize', E.SUB_SIZE, s.size, 'size', 'medium'));
+  box.append(pick('p.subPos', 'tip.p.subPos', E.SUB_POS, s.pos, 'pos', dPos), pick('p.subStyle', 'tip.p.subStyle', E.SUB_STYLE, s.style, 'style', dStyle), pick('p.subSize', 'tip.p.subSize', E.SUB_SIZE, s.size, 'size', 'medium'), pick('p.subColor', 'tip.p.subColor', ['auto', ...E.SUB_COLOR], s.color || 'auto', 'color', 'auto'));
   const hd = el('input', { type: 'checkbox', checked: s.hide }); hd.onchange = () => subEdit(s.key, { hide: hd.checked });
   box.append(field('p.subHide', 'tip.p.subHide', hd));
   const rs = el('button', { textContent: t('btn.subReset') }); rs.dataset.tipKey = 'tip.subReset'; rs.dataset.tip = t('tip.subReset');
@@ -1166,13 +1168,13 @@ function drawSubs(c, time) {
   const W = cv.width, H = cv.height, U = Math.min(W, H) / 720;
   for (const s of c.subs) {
     if (s.hide || time < s.start || time >= s.end) continue;
-    const k = SUB_K[s.size] || 1, text = E.subLine(s);
+    const k = SUB_K[s.size] || 1, text = E.subLine(s), col = E.SUB_HEX[s.color] || null, edge = s.color === 'black' ? '#fff' : '#000';
     const topOf = h => s.pos === 'top' ? H * 0.07 : s.pos === 'middle' ? H * 0.32 - h / 2 : H - 44 * U - h; // 블록의 위쪽
     ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.textBaseline = 'top'; ctx.setLineDash && ctx.setLineDash([]);
     if (s.style === 'emphasis') {
       const fs = 64 * U * k; ctx.font = `900 ${fs}px sans-serif`;
       const lines = wrapText(text, W * 0.86), lh = fs * 1.15; let y = topOf(lines.length * lh);
-      for (const l of lines) { ctx.lineWidth = 10 * U * k; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#ffd34d'; ctx.fillText(l, W / 2, y); y += lh; }
+      for (const l of lines) { ctx.lineWidth = 10 * U * k; ctx.strokeStyle = edge; ctx.strokeText(l, W / 2, y); ctx.fillStyle = col || '#ffd34d'; ctx.fillText(l, W / 2, y); y += lh; }
       continue;
     }
     const fs = (s.kind === 'shout' ? 44 : 36) * U * k;
@@ -1182,15 +1184,16 @@ function drawSubs(c, time) {
       const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, bh = lines.length * lh - (lh - fs) + pad * 2, tail = 22 * U * k;
       const y = s.pos === 'bottom' ? topOf(bh) : topOf(bh + tail), x = (W - bw) / 2;
       balloonPath(x, y, bw, bh, Math.min(bh / 2, 26 * U * k), s.kind === 'narr' ? '' : s.pos === 'bottom' ? 'up' : 'down');
-      ctx.fillStyle = '#fff'; ctx.fill();
+      const dark = s.color === 'white'; // 흰 글을 고르면 검은 말풍선
+      ctx.fillStyle = dark ? '#111' : '#fff'; ctx.fill();
       if (s.kind === 'think' && ctx.setLineDash) ctx.setLineDash([9 * U, 7 * U]);
-      ctx.lineWidth = 3.5 * U * k; ctx.strokeStyle = '#111'; ctx.stroke(); ctx.setLineDash && ctx.setLineDash([]);
-      ctx.fillStyle = '#111'; lines.forEach((l, i) => ctx.fillText(l, W / 2, y + pad + i * lh));
+      ctx.lineWidth = 3.5 * U * k; ctx.strokeStyle = dark ? '#fff' : '#111'; ctx.stroke(); ctx.setLineDash && ctx.setLineDash([]);
+      ctx.fillStyle = col || '#111'; lines.forEach((l, i) => ctx.fillText(l, W / 2, y + pad + i * lh));
       continue;
     }
     const lines = wrapText(text, W * 0.86), lh = 46 * U * k; let y = topOf(lines.length * lh);
     if (s.kind === 'narr') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W * 0.05, y - 10 * U, W * 0.9, lines.length * lh + 20 * U); }
-    for (const l of lines) { ctx.lineWidth = 7 * U * k; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
+    for (const l of lines) { ctx.lineWidth = 7 * U * k; ctx.strokeStyle = edge; ctx.strokeText(l, W / 2, y); ctx.fillStyle = col || '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
   }
 }
 function draw() {

@@ -79,6 +79,15 @@ ok(E.subLine(sub('1-1#1')) === '안녕, 반가워' && sub('1-1#1').style === 'ba
 ok(sub('1-3#1').hide && !/일단 해 보자/.test(E.toSrt(tlT)) && /안녕, 반가워/.test(E.toSrt(tlT)), '숨긴 자막은 자막 파일에서 빠지고, 바꾼 글이 들어감');
 ok(E.writeEdit(edT, 'ko', tlT.defIds) === subText && E.writeEdit(E.parseEdit(E.writeEdit(edT, 'en', tlT.defIds)), 'ko', tlT.defIds) === subText && /## Subtitles\n- 1-1#1: position top, size large, text 안녕, 반가워/.test(E.writeEdit(edT, 'en', tlT.defIds)), '기록 쓰기: 자막 (한국어·영어 모두 읽고 쓰기)');
 
+{
+  const edC = E.parseEdit('---\nformat: nado-video\n---\n\n## 자막\n- 1-1#1: 모양 말풍선, 색 흰색\n- 1-1#2: color red, text 앗, 빨강\n');
+  ok(edC.subs['1-1#1'].color === 'white' && edC.subs['1-1#2'].color === 'red' && edC.subs['1-1#2'].text === '앗, 빨강', '자막 색 읽기 (한국어 "색 흰색"·영어 "color red", 글 속 쉼표·색 이름은 글로)');
+  const tlC = E.buildEdit(ep1, edC, {}), sc = k => tlC.shown.flatMap(c => c.subs).find(x => x.key === k);
+  ok(sc('1-1#1').color === 'white' && sc('1-1#2').color === 'red' && sc('1-2#1').color === null && E.SUB_HEX.red, '자막 색이 타임라인에, 고르지 않은 자막은 기본(null)');
+  const wC = E.writeEdit(edC, 'ko', tlC.defIds);
+  ok(/- 1-1#1: 모양 말풍선, 색 흰색/.test(wC) && /- 1-1#2: 색 빨강, 글 앗, 빨강/.test(wC) && /color red/.test(E.writeEdit(edC, 'en', tlC.defIds)), '자막 색 쓰기 (한국어·영어)');
+}
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
@@ -349,7 +358,7 @@ const S = () => w.eval('nadoVideo.state');
   // 자막 고치기: 자막 블록을 누르면 글·위치·모양·크기·숨기기
   const sb0 = $$('#tr-s .blk')[0], k0 = S().ep.tl.shown[0].subs[0].key;
   sb0.click();
-  ok(S().sel.type === 'sub' && S().sel.key === k0 && $('#props textarea') && $$('#props select').length === 3 && tipless().length === 0, '자막 블록 누르면 자막 속성(글·위치·모양·크기·숨기기), 모두 말풍선');
+  ok(S().sel.type === 'sub' && S().sel.key === k0 && $('#props textarea') && $$('#props select').length === 4 && tipless().length === 0, '자막 블록 누르면 자막 속성(글·위치·모양·크기·색·숨기기), 모두 말풍선');
   const posSel = $$('#props select')[0], newPos = posSel.value === 'top' ? 'bottom' : 'top';
   posSel.value = newPos; posSel.dispatchEvent(new w.Event('change'));
   ok(S().ep.ed.subs[k0].pos === newPos && S().ep.tl.shown[0].subs[0].pos === newPos, '위치 바꾸기');

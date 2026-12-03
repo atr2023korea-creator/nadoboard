@@ -10,15 +10,18 @@
   const TRANS = ['cut', 'dissolve', 'fade'];
   // 자막 모양: 위치·모양·크기 (값 이름은 두 언어)
   const SUB_POS = ['bottom', 'middle', 'top'], SUB_STYLE = ['caption', 'balloon', 'emphasis'], SUB_SIZE = ['small', 'medium', 'large'];
+  // 자막 색: 고르지 않으면 모양마다 기본색(띠 자막 흰색·강조 노랑·말풍선 검은 글)
+  const SUB_COLOR = ['white', 'yellow', 'red', 'blue', 'green', 'pink', 'black'];
+  const SUB_HEX = { white: '#ffffff', yellow: '#ffd34d', red: '#ff4d4d', blue: '#4da3ff', green: '#4dd47a', pink: '#ff8fc8', black: '#111111' };
   const SUB_WORD = {
-    ko: { bottom: '아래', middle: '가운데', top: '위', caption: '자막', balloon: '말풍선', emphasis: '강조', small: '작게', medium: '보통', large: '크게' },
-    en: { bottom: 'bottom', middle: 'middle', top: 'top', caption: 'caption', balloon: 'balloon', emphasis: 'emphasis', small: 'small', medium: 'medium', large: 'large' },
+    ko: { bottom: '아래', middle: '가운데', top: '위', caption: '자막', balloon: '말풍선', emphasis: '강조', small: '작게', medium: '보통', large: '크게', white: '흰색', yellow: '노랑', red: '빨강', blue: '파랑', green: '초록', pink: '분홍', black: '검정' },
+    en: { bottom: 'bottom', middle: 'middle', top: 'top', caption: 'caption', balloon: 'balloon', emphasis: 'emphasis', small: 'small', medium: 'medium', large: 'large', white: 'white', yellow: 'yellow', red: 'red', blue: 'blue', green: 'green', pink: 'pink', black: 'black' },
   };
   function subWordOf(w, list) { w = String(w || '').trim().toLowerCase(); return list.find(k => w === SUB_WORD.ko[k] || w === SUB_WORD.en[k]) || null; }
   const TR_WORD = { ko: { cut: '자르기', dissolve: '디졸브', fade: '페이드' }, en: { cut: 'cut', dissolve: 'dissolve', fade: 'fade' } };
   const KEY_WORD = {
-    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', pos: '위치', style: '모양', size: '크기', hide: '숨김', text: '글' },
-    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', pos: 'position', style: 'style', size: 'size', hide: 'hide', text: 'text' },
+    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', pos: '위치', style: '모양', size: '크기', color: '색', hide: '숨김', text: '글' },
+    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', pos: 'position', style: 'style', size: 'size', color: 'color', hide: 'hide', text: 'text' },
   };
 
   // 컷의 영상·그림: 채택 영상 → 영상 결과 → 채택 그림 → 첫 그림 → 콘티 → 없음(장면 글 카드)
@@ -68,6 +71,7 @@
           else if (wordIs(head, 'pos') && subWordOf(val, SUB_POS)) o.pos = subWordOf(val, SUB_POS);
           else if (wordIs(head, 'style') && subWordOf(val, SUB_STYLE)) o.style = subWordOf(val, SUB_STYLE);
           else if (wordIs(head, 'size') && subWordOf(val, SUB_SIZE)) o.size = subWordOf(val, SUB_SIZE);
+          else if (wordIs(head, 'color') && subWordOf(val, SUB_COLOR)) o.color = subWordOf(val, SUB_COLOR);
         }
         if (Object.keys(o).length) ed.subs[m[1]] = o;
         continue;
@@ -133,6 +137,7 @@
       if (o.pos) p.push(K.pos + ' ' + W[o.pos]);
       if (o.style) p.push(K.style + ' ' + W[o.style]);
       if (o.size) p.push(K.size + ' ' + W[o.size]);
+      if (o.color) p.push(K.color + ' ' + W[o.color]);
       if (o.hide) p.push(K.hide);
       if (o.text != null && o.text !== '') p.push(K.text + ' ' + String(o.text).replace(/\n/g, ' '));
       if (p.length) subLines.push('- ' + k + ': ' + p.join(', '));
@@ -248,7 +253,7 @@
         item.subs.forEach(x => {
           const o = (ed.subs || {})[x.key] || {};
           x.pos = o.pos || (x.kind === 'narr' ? 'top' : x.kind === 'sfx' ? 'middle' : 'bottom');
-          x.style = o.style || (x.kind === 'sfx' ? 'emphasis' : dstyle); x.size = o.size || 'medium'; x.hide = !!o.hide;
+          x.style = o.style || (x.kind === 'sfx' ? 'emphasis' : dstyle); x.size = o.size || 'medium'; x.color = o.color || null; x.hide = !!o.hide;
           if (o.text != null && o.text !== '') x.custom = o.text;
           x.edited = Object.keys(o).length > 0;
         });
@@ -335,7 +340,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { SUB_POS, SUB_STYLE, SUB_SIZE, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

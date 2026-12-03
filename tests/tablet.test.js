@@ -220,6 +220,9 @@ setTimeout(async () => {
   ok(body.system[0].cache_control && srv.includes(body.system[0].text) && /그림 AI 프롬프트/.test(body.system[0].text), '작업별 고정 안내문은 서버와 같은 문장, 캐시 (철칙 3)');
   ok(body.messages[0].content.length === 2 && body.messages[0].content[0].type === 'image' && body.messages[0].content[1].text === '컷 1', '그림은 image 블록으로 (그림이 아닌 것은 뺌)');
   ok(r.text === '컷 프롬프트' && r.truncated === true, '답 글을 이어 붙이고, 길이 끊김 표시');
+  const maxOf = async m => { await w.nadoDesktop.sample({ input: '소설 한 화', task: 'free', maxTokens: m }); return JSON.parse(fetches.at(-1).opt.body).max_tokens; };
+  ok(await maxOf(9800) === 9800, '편집기가 보낸 길이 한도(소설 한 화 9800)를 그대로 씀 (4000에 묶이면 소설이 문장 중간에서 잘림)');
+  ok(await maxOf(99999) === 16000 && await maxOf('x') === 4000 && await maxOf(0) === 4000, '길이 한도는 서버와 같게 최대 16000, 이상한 값은 기본 4000');
   fetchReply = () => ({ status: 429, body: { error: { message: 'rate' } } });
   let c1 = null; try { await w.nadoDesktop.sample({ input: 'a' }); } catch (e) { c1 = e; }
   ok(c1 && c1.code === 'rate_limited', '사용량 한도는 rate_limited (편집기가 아는 오류 이름)');

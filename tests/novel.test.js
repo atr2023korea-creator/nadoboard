@@ -166,7 +166,7 @@ setTimeout(async () => {
   w.__src = src;
   await run(`openDirHandle(window.__src, '거북이날다_1화.ndc')`);
   ok(run('fileName') === '거북이날다_1화.ndc' && run('folderFiles.length') === 2, '원작 폴더 열기');
-  await run(`remakeWork('novel', true, '거북이날다 (소설)')`);
+  await run(`remakeWork('novel', true, '거북이날다 (소설)', { split: true })`);
   const out = parent._kids.get('거북이날다 (소설)');
   ok(!!out && out._kids.has('거북이날다_1화.ndc') && out._kids.has('거북이날다_2화.ndc') && out._kids.has('작품설정.md') && out._kids.has('_마스터.ndc'), '새 폴더에 모든 화·작품설정·마스터: ' + (out ? [...out._kids.keys()].join(',') : '없음'));
   const n1 = out._kids.get('거북이날다_1화.ndc').data, n2 = out._kids.get('거북이날다_2화.ndc').data;
@@ -177,7 +177,7 @@ setTimeout(async () => {
   ok(src._kids.get('거북이날다_1화.ndc').data.includes('### #1-1') && /medium: webtoon/.test(src._kids.get('작품설정.md').data), '원작 폴더는 그대로');
   ok(run('dir.name') === '거북이날다 (소설)' && run('novelMode()') && $('#nv-text').value.startsWith('## 장면 1 · 바다'), '새 작품이 소설 화면으로 열림');
   // 소설 → 숏폼: 컷 = 샷, 길이 어림
-  await run(`remakeWork('short', false, '거북이날다 (숏폼)')`);
+  await run(`remakeWork('short', false, '거북이날다 (숏폼)', { split: true })`);
   const sh = parent._kids.get('거북이날다 (숏폼)')?._kids.get('거북이날다_1화.ndc')?.data || '';
   ok(sh.includes('#### 장면\n거북이가 하늘을 난다.') && /#### 대사\n거북: 날자!/.test(sh), '소설 → 숏폼: 문단 = 컷, 따옴표 = 대사');
   ok(/#### 연출 의도\n길이: \d+(\.\d)?초/.test(sh), '영상 매체: 연출 의도에 길이 어림');

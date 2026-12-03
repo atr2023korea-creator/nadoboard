@@ -2572,6 +2572,10 @@ const I18N = {
     'btn.board.load': '이 컷 그림 불러오기', 'tip.board.load': '이 컷 그림 불러오기\n고른 컷의 장면 그림(나도그림)을 그림판으로 불러와 이어 그려요.', 'board.loadAsk': '지금 그림 대신 이 컷의 장면 그림을 불러올까요?',
     'tip.board.size': '컷 그림 크기\n새 그림의 크기(폭 800 기준 세로 길이)예요. 바꾸면 새 캔버스를 열지 물어요.', 'board.sizeAsk': '이 크기로 새 캔버스를 열까요? (넣지 않은 그림은 사라져요)',
     'board.refRole': '그림판', 'board.sketchDone': '#{id}의 장면 그림으로 넣었어요', 'board.refDone': '#{id}의 레퍼런스로 넣었어요',
+    'rm.hereDesc': '같은 작품 폴더에 그 매체 판 파일(예: 작품_1화_소설.ndc)로 만들어요. 원래 판은 그대로고, 가운데 [웹툰][소설][영상] 탭으로 오가요.',
+    'rm.goHere': '같은 작품의 판으로 만들기', 'tip.rm.goHere': '같은 작품의 판으로 만들기\n이 작품 폴더에 고른 매체의 판 파일을 만들어요(이미 있으면 묻고, 덮기 전에 .nado-backup 에 남겨요). 크레딧이 들지 않아요.',
+    'rm.split': '다른 작품으로 떼어 내기 (새 폴더)', 'tip.rm.split': '다른 작품으로 떼어 내기\n같은 작품이 아니라 새 작품 폴더로 따로 만들 때만 써요.',
+    'rm.existsAsk': '이미 있는 판 파일이 있어요: {list}\n덮어쓸까요? (덮기 전 글은 .nado-backup 에 남겨요)', 'rm.madeHere': '{m} 판 {n}화를 같은 작품 폴더에 만들었어요',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -3240,6 +3244,10 @@ const I18N = {
     'btn.board.load': 'Load this cut\'s image', 'tip.board.load': 'Load this cut\'s image\nLoads the chosen cut\'s scene image (NadoDraw) into the board to keep drawing.', 'board.loadAsk': 'Load this cut\'s scene image instead of the current drawing?',
     'tip.board.size': 'Cut image size\nSize of new drawings (height for a width of 800). Changing it asks whether to open a new canvas.', 'board.sizeAsk': 'Open a new canvas at this size? (Drawings not put in are lost)',
     'board.refRole': 'Drawing board', 'board.sketchDone': 'Put in as the scene image of #{id}', 'board.refDone': 'Added as a reference of #{id}',
+    'rm.hereDesc': 'Makes a version file for that medium in the same work folder (e.g. work_ep1_novel.ndc). The original stays, and you switch with the middle [Webtoon][Novel][Video] tabs.',
+    'rm.goHere': 'Make a version in this work', 'tip.rm.goHere': 'Make a version in this work\nMakes the version file of the chosen medium in this work folder (asks if it exists and keeps the old text in .nado-backup). Uses no credits.',
+    'rm.split': 'Split off as another work (new folder)', 'tip.rm.split': 'Split off as another work\nUse only to make it as a separate new work folder instead of the same work.',
+    'rm.existsAsk': 'Version files already exist: {list}\nOverwrite them? (The old text is kept in .nado-backup)', 'rm.madeHere': 'Made {n} episodes of the {m} version in this work folder',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -3824,7 +3832,7 @@ function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true
 const cutId = (si, ci) => `${si + 1}-${ci + 1}`;
 function eachCut(d, fn) { d.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => fn(c, si, ci, s))); }
 function allImgs() {
-  const out = [], w = W(), ep = w.epFile(doc.episode || 1);
+  const out = [], w = W(), ep = w.epFile(doc.episode || 1) + (medView === 'video' ? (prefs.lang === 'en' ? 'video' : '영상') : ''); // 영상 판: 1화영상_1-1_결과
   eachCut(doc, (c, si, ci) => {
     const id = cutId(si, ci);
     if (c.sketch) out.push([c.sketch, `${ep}_${id}_${w.sketch}`]);
@@ -10638,8 +10646,11 @@ function openRemake(pre) {
       el('div', { class: 'chips' }, btn(t('rm.ep'), t('tip.rm.ep'), () => { remakeAll = false; draw(); }, 'chip' + (remakeAll ? '' : ' on')),
         (() => { const b = btn(t('rm.all', { n: folderFiles.length }), t(multi ? 'tip.rm.all' : 'tip.rm.allOff'), () => { remakeAll = true; draw(); }, 'chip' + (remakeAll ? ' on' : '')); b.disabled = !multi; return b; })()),
       el('p', { class: 'rm-how' }, t('rm.how.' + (remakeTo === 'novel' ? 'novel' : curM === 'novel' ? 'fromNovel' : VIDEO_MEDIA.includes(remakeTo) ? 'video' : 'same'))),
-      el('label', { class: 'syn-label' }, t('rm.name'), name),
-      el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n); }, 'primary'),
+      el('p', { class: 'syn-sub' }, t('rm.hereDesc')),
+      el('div', { class: 'syn-actions' }, btn(t('rm.goHere'), t('tip.rm.goHere'), () => { try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, '', { split: !dir }); }, 'primary')),
+      el('details', { class: 'rm-split' }, el('summary', { 'data-tip': t('tip.rm.split') }, t('rm.split')), el('label', { class: 'syn-label' }, t('rm.name'), name),
+        el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n, { split: true }); }, ''))),
+      el('div', { class: 'syn-actions' },
         btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
   };
   draw(); hideTip?.();
@@ -10672,7 +10683,7 @@ async function remakeEp(d, to, from) {
   if (VIDEO_MEDIA.includes(to)) { const w = NW(); for (const s of out.scenes) for (const n of s.cuts) if (cutHasContent(n) && !/(길이|length)\s*[:：]/i.test(n.intent || '')) n.intent = [n.intent, `${w.len}: ${shotSeconds(n)}${w.sec}`].filter(x => String(x || '').trim()).join('\n'); }
   return out;
 }
-async function remakeWork(to, all, folderName) {
+async function remakeWork(to, all, folderName, { split = false } = {}) {
   const from = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
   if (to === from) return;
   if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
@@ -10684,6 +10695,23 @@ async function remakeWork(to, all, folderName) {
     const conv = [];
     const epFrom = d => d === doc ? from : d.scenes.some(s => s.cuts.some(cutHasContent)) ? 'cut' : d.scenes.some(s => (s.prose || '').trim()) ? 'novel' : from;
     for (const e of eps) { const f = epFrom(e.d); conv.push({ name: e.name, d: f === 'novel' && to === 'novel' ? e.d : await remakeEp(e.d, to, f) }); }
+    // 1-2. 같은 작품 폴더의 판 파일로 (기본). 있으면 묻고, 쓰기 전 .nado-backup 에 남김. 작품설정·마스터는 그대로(한 작품)
+    if (!split && canFolder() && srcDir) {
+      const toView = to === 'novel' ? 'novel' : VIDEO_MEDIA.includes(to) ? 'video' : 'webtoon', keepView = medView;
+      const targets = conv.map(c => ({ ...c, path: viewPath(c.name, toView) }));
+      const there = []; for (const x of targets) if ((await readDisk(x.path)) != null) there.push(x.path);
+      if (there.length && !(await ask(t('rm.existsAsk', { list: there.slice(0, 5).join(', ') + (there.length > 5 ? ' …' : '') })))) return;
+      const title = doc.title, author = doc.author, keepDoc = doc, keepName = fileName;
+      try {
+        medView = toView; // 판 머리말(medium:)·그림 이름(1화영상_)을 그 판으로
+        for (const x of targets) { doc = { ...x.d, title, author }; fileName = x.name; await writePendingImgs(); const text = serialize(); await backupBeforeWrite(x.path, text); await writeText(x.path, text); }
+      } finally { doc = keepDoc; fileName = keepName; medView = keepView; }
+      dirty = false; novelProp = null; prefs.medView = toView; savePrefs(); medView = toView;
+      await openDirHandle(srcDir, curName);
+      showTab('conti'); renderMed();
+      toast(t('rm.madeHere', { n: targets.length, m: t('med.' + toView) }));
+      return;
+    }
     // 2. 작품설정: 시놉시스·세계관·캐릭터·장르는 이어받고, 매체·원작(source)만 바꿈
     const ns = { ...setting, medium: to, source: doc.title || curName.replace(FILE_RE, ''), styleRefs: [], characters: [], balloons: [] };
     for (const r of setting.styleRefs) ns.styleRefs.push({ ...r, img: await remakeImg(r.img) });

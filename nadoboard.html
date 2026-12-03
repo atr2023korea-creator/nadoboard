@@ -3952,7 +3952,7 @@ const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
 function safeFile(s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, ''); }
-function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'application/x-ndx': 'ndx', 'video/mp4': 'mp4', 'video/webm': 'webm' })[blob.type] || 'png'; }
+function extOf(blob) { return ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'application/x-ndx': 'ndx', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v' })[blob.type] || (/\.(png|jpe?g|gif|webp|svg|avif|ndx|mp4|webm|mov|m4v)$/i.exec(blob.name || '')?.[1].toLowerCase().replace('jpeg', 'jpg')) || 'png'; }
 function planPaths() {
   const imgs = allImgs();
   const used = new Set([...imgs.filter(([i]) => i.saved).map(([i]) => i.path), ...otherFiles.keys()]);

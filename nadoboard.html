@@ -1828,6 +1828,7 @@ body.narrow header.bar .dd hr{display:none}
     </div>
     <div class="tabs" role="tablist">
       <button id="tab-board" role="tab" data-tab="board" data-i18n="tab.board" data-tip-key="tip.tab.board"></button>
+      <button id="tab-veditor" role="tab" data-tab="veditor" data-i18n="tab.veditor" data-tip-key="tip.tab.veditor"></button>
       <button id="tab-conti" role="tab" hidden data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
       <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-syn" role="tab" data-tab="syn" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
@@ -1855,6 +1856,7 @@ body.narrow header.bar .dd hr{display:none}
       <button id="home-open" type="button" data-tip-key="tip.open"><span data-i18n="btn.open"></span></button>
       <button id="home-cloud" type="button" data-tip-key="tip.cloudw" hidden><span data-i18n="btn.cloudw"></span></button>
       <button id="home-board" type="button" data-tip-key="tip.home.board"><span data-i18n="tab.board"></span></button>
+      <button id="home-ved" type="button" data-tip-key="tip.home.ved"><span data-i18n="tab.veditor"></span></button>
       <span style="flex:1"></span>
       <button id="home-close" type="button" data-tip-key="tip.home.close"><span data-i18n="home.close"></span></button>
     </div>
@@ -1913,6 +1915,10 @@ body.narrow header.bar .dd hr{display:none}
   </div>
   <p id="board-hint" class="syn-sub" data-i18n="board.hint"></p>
   <div id="board-box" class="board-box"></div>
+</section>
+<section id="pane-veditor" class="pane" hidden>
+  <p id="ved-hint" class="syn-sub" data-i18n="ved.hint"></p>
+  <div id="ved-box" class="board-box ved-box"></div>
 </section>
 <section id="pane-dir" class="pane" hidden><div id="dir-body"></div></section>
 <section id="pane-syn" class="pane" hidden></section>
@@ -2551,6 +2557,10 @@ const I18N = {
     'cut.size.badH': '이 길이는 쓸 수 없어요', 'cut.size.bad': '세로 길이는 {min}~{max} 사이로 적어 주세요(폭 800 기준). AI 그림 한 장이 만들 수 있는 길이가 그만큼이에요.',
     'cut.size.p1': '휴대폰 1화면', 'cut.size.p15': '휴대폰 1.5배', 'cut.size.p2': '휴대폰 2배', 'cut.size.sq': '정사각', 'cut.size.set': '컷 그림 크기: {s}',
     'pay.inChrome': '크롬에서 결제 페이지를 열었어요', 'pay.noChromeH': '크롬으로 열지 못했어요', 'pay.noChrome': '이 컴퓨터에서 크롬을 찾지 못해 기본 브라우저로 결제 페이지를 열었어요. 결제는 크롬에서 하는 것을 권해요(크롬을 깔면 다음부터 크롬으로 열려요).', 'pay.chromeFail': '결제 페이지를 열지 못했어요: {msg}',
+    'tab.veditor': '영상 편집', 'tip.tab.veditor': '영상 편집\n가운데 창에서 나도 영상편집기를 써요. 지금 작품의 화를 씬·컷 순서로 이어 붙여 영상(mp4·webm)·자막으로 내보내요. AI 영상은 MP4로 받아요.',
+    'ved.hint': '지금 작품 폴더를 영상편집기로 열었어요. 화를 바꾸면 영상편집기 위쪽에서 골라요.', 'ved.noDir': '작품 폴더를 열면 그 작품의 화를 영상편집기에서 이어 붙일 수 있어요. 홈의 [열기]나 파일 > 열기로 작품을 여세요.',
+    'ved.failH': '영상편집기에 작품을 열지 못했어요', 'ved.fail': '작품 폴더를 영상편집기로 넘기는 중에 문제가 생겼어요: {msg}',
+    'tip.home.ved': '영상 편집기 바로 열기\n가운데 창에 영상 편집기를 열어요. 지금 작품의 화를 이어 붙여 영상으로 내보내요.',
     'tip.home.board': '그림판 바로 열기\n가운데 창에 그림판을 열어요. 목차에서 씬이나 컷을 고르고 그린 뒤 장면 그림이나 레퍼런스로 넣어요.',
     'tab.board': '그림판', 'tip.tab.board': '그림판\n가운데 창에서 그림을 그려요(나도그림 .ndx: 레이어·획 기록). 왼쪽 목차에서 씬이나 컷을 고르면 제목이 그 번호가 되고, [장면 그림으로 넣기] 또는 [레퍼런스로 넣기]로 그 컷에 넣어요.',
     'board.hint': '왼쪽 목차에서 씬이나 컷을 고르면 위 제목이 그 번호로 바뀌어요. 다 그리면 넣을 곳을 고르세요.', 'board.scene': '씬 {n}', 'board.noCut': '컷을 고르세요', 'board.noCutH': '넣을 컷이 없어요',
@@ -3214,6 +3224,10 @@ const I18N = {
     'cut.size.badH': 'This length cannot be used', 'cut.size.bad': 'Enter a height between {min} and {max} (for a width of 800). That is as long as one AI image can be.',
     'cut.size.p1': 'One phone screen', 'cut.size.p15': 'Phone 1.5x', 'cut.size.p2': 'Phone 2x', 'cut.size.sq': 'Square', 'cut.size.set': 'Cut image size: {s}',
     'pay.inChrome': 'Opened the payment page in Chrome', 'pay.noChromeH': 'Could not open Chrome', 'pay.noChrome': 'Chrome was not found on this computer, so the payment page opened in the default browser. Paying in Chrome is recommended (once Chrome is installed it opens there).', 'pay.chromeFail': 'Could not open the payment page: {msg}',
+    'tab.veditor': 'Video edit', 'tip.tab.veditor': 'Video edit\nUse the Nado video editor in the middle pane. Joins this work\'s episode in scene and cut order and exports video (mp4, webm) and subtitles. AI videos come as MP4.',
+    'ved.hint': 'Opened the current work folder in the video editor. Choose another episode at the top of the video editor.', 'ved.noDir': 'Open a work folder to join its episodes in the video editor. Use [Open] on the home screen or File > Open.',
+    'ved.failH': 'Could not open the work in the video editor', 'ved.fail': 'Something went wrong while handing the work folder to the video editor: {msg}',
+    'tip.home.ved': 'Open the video editor\nOpens the video editor in the middle pane. Joins this work\'s episodes and exports them as video.',
     'tip.home.board': 'Open the drawing board\nOpens the drawing board in the middle pane. Choose a scene or cut in the outline, draw, then put it in as the scene image or a reference.',
     'tab.board': 'Drawing', 'tip.tab.board': 'Drawing board\nDraw in the middle pane (NadoDraw .ndx: layers and strokes). Choose a scene or cut in the outline on the left and the title becomes its number; then use [Use as scene image] or [Add as reference] to put it into that cut.',
     'board.hint': 'Choose a scene or cut in the outline on the left and the title above changes to its number. When done, choose where to put the drawing.', 'board.scene': 'Scene {n}', 'board.noCut': 'Choose a cut', 'board.noCutH': 'No cut to put it in',
@@ -5205,6 +5219,26 @@ let dragEp = 0;
   그림 도구는 펜(pen.html, 나도그림 .ndx = 레이어·획 기록, NDX-SPEC)을 가운데 창 안에 연다. 넣을 곳: 장면 그림 = 그 컷의 콘티 그림(씬이면 첫 컷), 레퍼런스 = 그 컷 레퍼런스.
   새 그림 크기 = 컷 그림 크기(폭 800 기준 세로). 저장은 지금 펜과 같은 길(assets/ 에 .ndx + 미리보기) */
 let boardFrame = null, boardTarget = null, boardMode = '';
+/* ---- 가운데 [영상 편집] (대표님 새 지시 5): 나도 영상편집기(video/editor.html)를 가운데 창 안에. 같은 주소(origin)라 지금 작품 폴더를 그대로 넘긴다(openFiles) ---- */
+let vedFrame = null, vedDir = null;
+function renderVeditor() {
+  if (!vedFrame || !vedFrame.isConnected) {
+    vedFrame = el('iframe', { src: `video/editor.html?embed=1&lang=${prefs.lang}`, title: t('tab.veditor') });
+    vedFrame.addEventListener('load', () => vedLoad());
+    $('#ved-box').replaceChildren(vedFrame);
+  } else vedLoad();
+}
+async function vedLoad() {
+  const wv = vedFrame?.contentWindow; if (!wv || typeof wv.openFiles !== 'function') return;
+  try { if (wv.prefs && wv.prefs.lang !== prefs.lang) { wv.prefs.lang = prefs.lang; wv.applyI18n?.(); } } catch { }
+  $('#ved-hint').textContent = dir ? t('ved.hint') : t('ved.noDir');
+  if (!dir || vedDir === dir) return;
+  try {
+    if (dirty) await save(false, { quiet: true }); // 영상편집기는 폴더의 파일을 읽으므로 고친 것은 먼저 저장
+    const ok = await wv.openFiles(await wv.readDir(dir, '', new Map()), dir);
+    if (ok) { vedDir = dir; let eps = []; try { eps = wv.eval('work && work.eps') || []; } catch { } if (fileName && eps.includes(fileName)) await wv.loadEp(fileName); } // 지금 연 화부터
+  } catch (e) { showProblem(t('ved.failH'), { why: t('ved.fail', { msg: e?.message || String(e || '') }) }); }
+}
 function boardCut() { const tg = boardTarget || { si: selCut[0], ci: selCut[1], kind: 'cut' }; const c = doc.scenes[tg.si]?.cuts[tg.kind === 'scene' ? 0 : tg.ci]; return [c, tg.si, tg.kind === 'scene' ? 0 : tg.ci, tg]; }
 function renderBoardHead() {
   const [c, si, ci, tg] = boardCut();
@@ -9762,7 +9796,7 @@ document.addEventListener('keyup', e => { if (e.key === 'Alt' && altAlone && !do
 document.addEventListener('mousedown', () => { altAlone = false; });
 
 // 탭: 콘티 표 · 시놉시스 · 작품 설정 · 캐릭터 시트 · 파일 내용 보기 (예전 대화상자·접힌 칸을 탭으로)
-const TABS = ['conti', 'dir', 'syn', 'setting', 'chars', 'text', 'board'];
+const TABS = ['conti', 'dir', 'syn', 'setting', 'chars', 'text', 'board', 'veditor'];
 // 작품 설정(캐릭터)을 보여 줄 때: 시놉시스 탭에서 일하는 중이면 탭은 그대로 두고 표시만
 function revealSetting(tab) { if (tab === 'setting' || curTab === 'syn') openSetting(); else showTab(tab); }
 let curTab = 'conti';
@@ -9780,6 +9814,7 @@ function showTab(name) {
   $('#pane-setting').hidden = name !== 'chars';
   $('#pane-text').hidden = name !== 'text';
   $('#pane-board').hidden = name !== 'board'; if (name === 'board') renderBoard();
+  $('#pane-veditor').hidden = name !== 'veditor'; if (name === 'veditor') renderVeditor();
   // 캐릭터 시트 탭이면 #setting 을 가운데로 빌려 오고(캐릭터 칸만), 아니면 오른쪽 창으로 돌려준다
   const st = $('#setting');
   if (name === 'chars') { $('#pane-setting').append(st); if (prevTab === 'set') setPrevTab('view'); } else if (st.parentElement !== $('#set-body')) $('#set-body').append(st);
@@ -10045,6 +10080,7 @@ document.querySelectorAll('[data-ico-name]').forEach(x => x.style.setProperty('-
 new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') applyIcons(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1) applyIcons(n); } }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-ic'] });
 $('#home-new').onclick = () => homeNew();
 $('#home-board').onclick = () => { closeHome(); showTab('board'); };
+$('#home-ved').onclick = () => { closeHome(); showTab('veditor'); };
 $('#home-me').onclick = e => { e.stopPropagation(); if (!nado.token) { nadoGoogle?.(); return; } const d = $('#home-me-dd'); d.hidden = !d.hidden; $('#home-me').setAttribute('aria-expanded', String(!d.hidden)); };
 $('#home-me-acct').onclick = () => { $('#home-me-dd').hidden = true; openPrefsAt('#nado-box'); };
 $('#home-me-out').onclick = () => { $('#home-me-dd').hidden = true; nadoLogout(false); renderHome(); };

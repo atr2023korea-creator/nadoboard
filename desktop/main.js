@@ -232,7 +232,7 @@ function registerProtocol() {
     if (u.pathname === '/viewer.html') return new Response(fs.readFileSync(path.join(path.dirname(EDITOR), 'viewer.html')), { headers: { 'content-type': 'text/html; charset=utf-8' } });
     if (u.pathname === '/desktop-shim.js') return new Response(fs.readFileSync(SHIM), { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
     // 그림 도구 (가운데 [그림판]·컷 [그리기]·[펜]·말풍선): 정해진 파일과 vendor/jszip·klecks 아래만 (.. 금지)
-    const TOOL = /^\/(pen\.html|draw\.html|balloon\.html|ndx-core\.js|vendor\/(?:jszip|klecks)\/[\w./-]+)$/;
+    const TOOL = /^\/(pen\.html|draw\.html|balloon\.html|ndx-core\.js|ndc-master\.js|video\/(?:editor\.html|editor-core\.js|animatic-core\.js)|vendor\/(?:jszip|klecks)\/[\w./-]+)$/;
     const m = TOOL.exec(decodeURIComponent(u.pathname));
     if (m && !m[1].includes('..')) {
       const f = path.join(path.dirname(EDITOR), ...m[1].split('/'));

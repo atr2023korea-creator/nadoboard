@@ -42,6 +42,11 @@ setTimeout(async () => {
   ok(prep.includes("'pen.html', 'draw.html', 'balloon.html', 'ndx-core.js'") && main.includes('(pen\\.html|draw\\.html') && pkg.build.files.includes('editor/vendor/**'), '데스크톱판: 그림 도구 파일을 복사·내보냄');
   const pen = fs.readFileSync(path.join(ROOT, 'pen.html'), 'utf8');
   ok(pen.includes("'nado-draw-submit'") && pen.includes('e.data.board') && !/\p{Extended_Pictographic}/u.test(pen), '펜: 그림판의 넣기 버튼으로 저장, 이모지 없음');
+  // 가운데 [영상 편집] (새 지시 5)
+  ok($('#tab-veditor')?.textContent === '영상 편집' && $('#tab-veditor').dataset.tip.startsWith('영상 편집\n') && $('#home-ved')?.dataset.tip, '가운데 탭 [영상 편집]·홈 바로 열기 (말풍선)');
+  run(`showTab('veditor')`); await wait();
+  ok(!$('#pane-veditor').hidden && $('#ved-box iframe')?.getAttribute('src').startsWith('video/editor.html') && $('#ved-hint').textContent.length > 0, '[영상 편집] → 가운데 창에 나도 영상편집기');
+  ok(prep.includes("'editor.html', 'editor-core.js', 'animatic-core.js'") && main.includes('video\\/(?:editor\\.html') && pkg.build.files.includes('editor/video/**'), '데스크톱판: 영상편집기 파일도 설치판에');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join(' | '));

@@ -20,3 +20,7 @@ for (const f of ['pen.html', 'draw.html', 'balloon.html', 'ndx-core.js']) if (fs
 const copyDir = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const e of fs.readdirSync(a, { withFileTypes: true })) { const x = path.join(a, e.name), y = path.join(b, e.name); if (e.isDirectory()) copyDir(x, y); else fs.copyFileSync(x, y); } };
 for (const d of ['jszip', 'klecks']) if (fs.existsSync(path.join(ROOT, 'vendor', d))) copyDir(path.join(ROOT, 'vendor', d), path.join(ED, 'vendor', d));
 console.log('그림 도구 복사: editor/pen.html·draw.html·balloon.html·ndx-core.js·vendor/');
+// 영상편집기(가운데 [영상 편집]): video/editor.html·editor-core.js·animatic-core.js (../ndc-master.js 는 위에서 복사)
+fs.mkdirSync(path.join(ED, 'video'), { recursive: true });
+for (const f of ['editor.html', 'editor-core.js', 'animatic-core.js']) if (fs.existsSync(path.join(ROOT, 'video', f))) fs.copyFileSync(path.join(ROOT, 'video', f), path.join(ED, 'video', f));
+console.log('영상편집기 복사: editor/video/');

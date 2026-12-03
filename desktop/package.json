@@ -38,6 +38,7 @@
       "editor/balloon.html",
       "editor/ndx-core.js",
       "editor/vendor/**",
+      "editor/video/**",
       "package.json"
     ],
     "fileAssociations": [

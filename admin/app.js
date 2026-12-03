@@ -75,7 +75,9 @@
       'nav.dash': '대시보드', 'nav.users': '회원', 'nav.passes': '이용권', 'nav.orders': '결제', 'nav.settle': '작가 정산', 'nav.pub': '나도컷 게시', 'nav.funds': '외부 AI 잔액', 'nav.notices': '공지', 'nav.log': '기록',
       'dash.users': '회원', 'dash.usersSub': '7일 {a} · 30일 {b} 가입', 'dash.paying': '유료 구독', 'dash.payingSub': '이용권 {a}명', 'dash.paid': '{m} 결제', 'dash.paidSub': '{n}건', 'dash.refund': '{m} 환불', 'dash.refundSub': '{n}건',
       'dash.credits': '크레딧 사용', 'dash.creditsSub': '오늘 {a}', 'dash.ai': 'AI 원가 30일', 'dash.aiSub': 'Anthropic {a} · fal {b} · WaveSpeed {c}', 'dash.rejects': '정책 거절 24시간', 'dash.rejectsSub': '멈춘 계정 {a}', 'dash.funds': '잔액 경고 3일', 'dash.errors': '서버 오류 24시간',
-      'th.id': '계정 번호', 'th.email': '이메일', 'th.plan': '요금제', 'th.periodEnd': '기간 끝', 'th.credits': '크레딧', 'th.pass': '이용권', 'th.sub': '구독', 'th.suspended': '멈춤', 'th.created': '가입일',
+      'th.id': '계정 번호', 'th.email': '이메일', 'th.plan': '요금제', 'th.periodEnd': '기간 끝', 'th.credits': '크레딧', 'th.pass': '이용권', 'th.sub': '구독', 'th.suspended': '멈춤', 'th.created': '가입일', 'th.issued': '발행일',
+      'lk.grant': '가입 선물', 'lk.trial': '체험 크레딧', 'lk.allowance': '요금제 크레딧', 'lk.allowance_end': '기간 끝 소멸', 'lk.hold': 'AI 사용 예약', 'lk.settle': 'AI 사용 확정', 'lk.refund': 'AI 실패 돌려줌', 'lk.admin_adjust': '관리자 조정', 'lk.pack': '추가 크레딧', 'lk.pass': '이용권 크레딧', 'lk.pass_refill': '이용권 채움', 'lk.pass_end': '이용권 끝', 'lk.pay_refund': '결제 환불',
+      'tk.text': '글 AI', 'tk.image': '그림 AI', 'tk.video': '영상 AI', 'tk.admin': '관리자', 'tk.signup': '가입', 'tk.free': '무료', 'tk.pass_days': '기간권', 'prod.points': '독자 포인트 {n}', 'prod.pass': '기간 이용권', 'sub.active': '구독 중', 'sub.past_due': '결제 밀림', 'sub.canceled': '해지됨', 'sub.cancel': '해지 예약', 'sub.ended': '끝남',
       'th.at': '때', 'th.kind': '종류', 'th.amount': '양', 'th.task': '작업', 'th.note': '메모', 'th.product': '상품', 'th.krw': '금액(원)', 'th.status': '상태', 'th.refund': '환불액', 'th.reason': '사유', 'th.by': '누가 막음',
       'th.passId': '번호', 'th.tail': '끝 4글자', 'th.days': '일수', 'th.redeemBy': '넣는 기한', 'th.usedBy': '쓴 계정', 'th.action': '할 일',
       'th.author': '작가', 'th.net': '순매출(원)', 'th.share': '작가 몫(원)', 'th.adult': '19세 몫(원)',
@@ -109,7 +111,7 @@
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
-      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.hold': '계정 멈추기', 'act.unhold': '계정 멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기', 'act.point_fees': '포인트 수수료 맞추기',
+      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.hold': '계정 멈추기', 'act.POST /v1/admin/funds': '충전액 적기', 'act.POST /v1/admin/passes': '이용권 발행', 'act.POST /v1/admin/passes/assign': '이용권 계정에 붙이기', 'act.POST /v1/admin/passes/revoke': '이용권 취소', 'act.POST /v1/admin/pay/renew': '정기 결제 돌리기', 'act.POST /v1/admin/rejects/clear': '멈춤 풀기 (예전 주소)', 'act.login_denied': '관리자 아님 (로그인 거절)', 'act.unhold': '계정 멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기', 'act.point_fees': '포인트 수수료 맞추기',
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
@@ -125,6 +127,7 @@
       'tip.gauge': '잔액 게이지\n원은 기준(마지막 충전 뒤 가장 많았던 잔액) 대비 남은 비율입니다. 빨간색이면 곧 바닥납니다.',
       'f.expUsd': '그중 기한 있는 몫 (달러, 없으면 비움)', 'f.expAt': '그 몫이 사라지는 날',
       'err.title': '되지 않았습니다', 'err.net': '서버에 연결하지 못했습니다. 인터넷과 서버 주소를 확인해 주세요.', 'err.session': '관리자 세션이 끝났습니다. 다시 로그인해 주세요.',
+      'err.pay_failed': '결제사에서 처리하지 못했습니다. 결제사(포트원) 관리 화면에서 이 결제의 상태를 확인해 주세요. 나도 쪽 기록은 바뀌지 않았습니다.', 'err.refund_late': '결제하고 7일이 지나 환불할 수 없습니다. 해지만 됩니다(이번 기간은 끝까지 씀).', 'err.not_ready': '이 서버에는 이 기능이 아직 연결되지 않았습니다.',
       'err.forbidden': '이 일을 할 권한이 없습니다. 대표(owner)만 할 수 있거나, 관리자 명단에 없는 계정입니다.', 'err.bad_code': 'OTP 6자리가 맞지 않습니다. 앱의 새 숫자로 다시 넣어 주세요.', 'err.wait': '너무 많이 틀렸습니다. 15분 뒤에 다시 해 주세요.',
       'err.bad_request': '넣은 값이 올바르지 않습니다. 빈 칸과 숫자 범위를 확인해 주세요.', 'err.not_found': '찾을 수 없습니다.', 'err.google': '구글 로그인을 불러오지 못했습니다. 이 주소가 구글 로그인에 등록되었는지 확인해 주세요.', 'err.required': '{f} 칸을 채워 주세요.',
     },
@@ -199,7 +202,9 @@
       'nav.dash': 'Dashboard', 'nav.users': 'Members', 'nav.passes': 'Passes', 'nav.orders': 'Payments', 'nav.settle': 'Author payouts', 'nav.pub': 'NadoCut posts', 'nav.funds': 'AI balances', 'nav.notices': 'Notices', 'nav.log': 'Logs',
       'dash.users': 'Members', 'dash.usersSub': '{a} in 7 days · {b} in 30 days', 'dash.paying': 'Paid subscribers', 'dash.payingSub': '{a} on passes', 'dash.paid': 'Paid in {m}', 'dash.paidSub': '{n} payments', 'dash.refund': 'Refunded in {m}', 'dash.refundSub': '{n} refunds',
       'dash.credits': 'Credits used', 'dash.creditsSub': 'Today {a}', 'dash.ai': 'AI cost, 30 days', 'dash.aiSub': 'Anthropic {a} · fal {b} · WaveSpeed {c}', 'dash.rejects': 'Policy rejections, 24 h', 'dash.rejectsSub': '{a} suspended', 'dash.funds': 'Balance warnings, 3 days', 'dash.errors': 'Server errors, 24 h',
-      'th.id': 'Account no.', 'th.email': 'Email', 'th.plan': 'Plan', 'th.periodEnd': 'Period ends', 'th.credits': 'Credits', 'th.pass': 'Pass', 'th.sub': 'Subscription', 'th.suspended': 'Suspended', 'th.created': 'Joined',
+      'th.id': 'Account no.', 'th.email': 'Email', 'th.plan': 'Plan', 'th.periodEnd': 'Period ends', 'th.credits': 'Credits', 'th.pass': 'Pass', 'th.sub': 'Subscription', 'th.suspended': 'Suspended', 'th.created': 'Joined', 'th.issued': 'Issued',
+      'lk.grant': 'Sign-up gift', 'lk.trial': 'Trial credits', 'lk.allowance': 'Plan credits', 'lk.allowance_end': 'Expired at period end', 'lk.hold': 'AI use reserved', 'lk.settle': 'AI use settled', 'lk.refund': 'Returned (AI failed)', 'lk.admin_adjust': 'Admin adjustment', 'lk.pack': 'Extra credits', 'lk.pass': 'Pass credits', 'lk.pass_refill': 'Pass refill', 'lk.pass_end': 'Pass ended', 'lk.pay_refund': 'Payment refund',
+      'tk.text': 'Text AI', 'tk.image': 'Image AI', 'tk.video': 'Video AI', 'tk.admin': 'Admin', 'tk.signup': 'Sign-up', 'tk.free': 'Free', 'tk.pass_days': 'Day pass', 'prod.points': 'Reader points {n}', 'prod.pass': 'Day pass', 'sub.active': 'Subscribed', 'sub.past_due': 'Payment overdue', 'sub.canceled': 'Canceled', 'sub.cancel': 'Cancel scheduled', 'sub.ended': 'Ended',
       'th.at': 'When', 'th.kind': 'Kind', 'th.amount': 'Amount', 'th.task': 'Task', 'th.note': 'Note', 'th.product': 'Product', 'th.krw': 'Amount (KRW)', 'th.status': 'Status', 'th.refund': 'Refunded', 'th.reason': 'Reason', 'th.by': 'Blocked by',
       'th.passId': 'No.', 'th.tail': 'Last 4', 'th.days': 'Days', 'th.redeemBy': 'Redeem by', 'th.usedBy': 'Used by', 'th.action': 'Action',
       'th.author': 'Author', 'th.net': 'Net sales (KRW)', 'th.share': 'Author share (KRW)', 'th.adult': 'Adult share (KRW)',
@@ -233,7 +238,7 @@
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
-      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.hold': 'Held account', 'act.unhold': 'Released account hold', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans', 'act.point_fees': 'Reconciled point fees',
+      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.hold': 'Held account', 'act.POST /v1/admin/funds': 'Recorded top-up', 'act.POST /v1/admin/passes': 'Issued passes', 'act.POST /v1/admin/passes/assign': 'Assigned pass to account', 'act.POST /v1/admin/passes/revoke': 'Revoked pass', 'act.POST /v1/admin/pay/renew': 'Ran renewals', 'act.POST /v1/admin/rejects/clear': 'Lifted suspension (old route)', 'act.login_denied': 'Not an admin (login refused)', 'act.unhold': 'Released account hold', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans', 'act.point_fees': 'Reconciled point fees',
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
@@ -249,6 +254,7 @@
       'tip.gauge': 'Balance gauge\nThe ring shows what is left against the base (highest balance since the last top-up). Red means it will run out soon.',
       'f.expUsd': 'Part with an expiry (USD, empty if none)', 'f.expAt': 'Date that part expires',
       'err.title': 'That did not work', 'err.net': 'Could not reach the server. Check the internet and the server address.', 'err.session': 'The admin session ended. Please sign in again.',
+      'err.pay_failed': 'The payment company could not process this. Check the payment status in the PortOne console. Nothing changed on the Nado side.', 'err.refund_late': 'More than 7 days since payment, so it cannot be refunded. Only cancellation is possible (the current period runs to the end).', 'err.not_ready': 'This feature is not connected on this server yet.',
       'err.forbidden': 'You are not allowed to do this. It is owner-only, or the account is not on the admin list.', 'err.bad_code': 'The 6 OTP digits are wrong. Enter the new number from the app.', 'err.wait': 'Too many wrong tries. Try again in 15 minutes.',
       'err.bad_request': 'Something entered is not valid. Check empty fields and number ranges.', 'err.not_found': 'Not found.', 'err.google': 'Could not load Google sign-in. Check this address is registered for Google sign-in.', 'err.required': 'Please fill in {f}.',
     },
@@ -261,6 +267,12 @@
   const S = { api: store.get('api', API_DEFAULT), lang: store.get('lang', 'ko'), tips: store.get('tips', true), admin: sess.get(), bearer: '', who: '', features: {}, page: 'dash' };
 
   const $ = id => document.getElementById(id);
+  const has = k => ((I18N[S.lang] || I18N.ko)[k] ?? I18N.ko[k]) !== undefined;
+  const plName = k => k && has('pl.' + k) ? t('pl.' + k) : k || '';
+  const prodName = k => { const [a, b] = String(k || '').split(':'); return a === 'plan' || a === 'pack' ? plName(b) : a === 'points' ? t('prod.points', { n: String(b || '').replace(/^p/, '') }) : a === 'pass' ? t('prod.pass') : k || ''; };
+  const kindName = k => k && has('lk.' + k) ? t('lk.' + k) : k || '';
+  const taskName = k => k && has('tk.' + k) ? t('tk.' + k) : String(k || '').includes(':') ? prodName(k) : plName(k);
+  const subName = v => { if (!v) return ''; const [st, c] = String(v).split(':'); return (has('sub.' + st) ? t('sub.' + st) : st) + (c ? ' · ' + t('sub.cancel') : ''); };
   const t = (k, v) => { let s = (I18N[S.lang] || I18N.ko)[k] ?? I18N.ko[k] ?? k; if (v) for (const [a, b] of Object.entries(v)) s = s.split('{' + a + '}').join(b); return s; };
   const isLocal = () => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(S.api);
   const num = n => (+n || 0).toLocaleString(S.lang === 'ko' ? 'ko-KR' : 'en-US');
@@ -561,12 +573,16 @@
       m.append(h('div', { class: 'tools' }, box, btn(t('btn.search'), 'tip.search', search, 'primary')));
       const j = await call('GET', '/v1/admin/users?q=' + encodeURIComponent(q));
       const detail = h('div', {});
-      m.append(table([
-        ['th.id', r => r.id, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.plan', r => r.plan], ['th.periodEnd', r => r.periodEnd > 8e15 ? '-' : day(r.periodEnd)],
-        ['th.credits', r => num(r.credits), 'num', 'tipth.credits'], ['th.pass', r => r.pass ? t('p.type.' + r.pass) : ''], ['th.sub', r => r.sub],
+      let list = null;
+      const reload = async () => { const n = draw((await call('GET', '/v1/admin/users?q=' + encodeURIComponent(q))).items); list.replaceWith(n); list = n; };
+      const draw = items => table([
+        ['th.id', r => r.id, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.plan', r => plName(r.plan)], ['th.periodEnd', r => r.periodEnd > 8e15 ? '-' : day(r.periodEnd)],
+        ['th.credits', r => num(r.credits), 'num', 'tipth.credits'], ['th.pass', r => r.pass ? t('p.type.' + r.pass) : ''], ['th.sub', r => subName(r.sub)],
         ['th.suspended', r => r.held ? tag(t('u.held') + ' ' + (r.held > 8e15 ? t('u.heldForever') : when(r.held)), 'bad') : r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'],
         ...(S.features.cloud ? [['th.storage', r => storageCell(r.storage), 'num', 'tipth.storage']] : []), ['th.created', r => day(r.createdAt)],
-      ], j.items, { empty: 'u.none', onRow: r => userDetail(r.id, detail) }), detail);
+      ], items, { empty: 'u.none', onRow: r => userDetail(r.id, detail, false, reload) });
+      list = draw(j.items);
+      m.append(list, detail);
       box.focus();
     },
 
@@ -576,9 +592,9 @@
       const j = await call('GET', '/v1/admin/passes');
       items = j.items;
       m.append(table([
-        ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => r.plan], ['th.credits', r => num(r.credits), 'num'], ['th.days', r => r.days || '', 'num'],
+        ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => plName(r.plan)], ['th.credits', r => num(r.credits), 'num'], ['th.days', r => r.days || '', 'num'],
         ['th.note', r => r.note], ['th.tail', r => '…' + r.tail], ['th.status', r => tag(t('st.' + r.status), r.status === 'used' ? 'good' : r.status === 'ready' ? '' : 'bad'), null, 'tipth.status'],
-        ['th.created', r => day(r.createdAt)], ['th.redeemBy', r => day(r.redeemBy)], ['th.usedBy', r => maskEmail(r.usedBy), null, 'tipth.email'],
+        ['th.issued', r => day(r.createdAt)], ['th.redeemBy', r => day(r.redeemBy)], ['th.usedBy', r => maskEmail(r.usedBy), null, 'tipth.email'],
         ['th.action', r => owner() && (r.status === 'ready' || r.status === 'used') ? btn(t('btn.revoke'), 'tip.revoke', safe(async () => {
           if (!await dialog({ title: t('btn.revoke'), msg: t('p.revokeMsg', { id: r.id }), ok: t('btn.revoke'), danger: true })) return;
           await call('POST', '/v1/admin/passes/revoke', { id: r.id }); toast(t('saved')); go('passes');
@@ -636,7 +652,7 @@
       m.append(h('div', { class: 'tools' }, sel));
       const j = await call('GET', '/v1/admin/orders' + (status ? '?status=' + status : ''));
       m.append(table([
-        ['th.at', r => when(r.at)], ['th.id', r => r.user, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.product', r => r.product], ['th.krw', r => num(r.amount), 'num'],
+        ['th.at', r => when(r.at)], ['th.id', r => r.user, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.product', r => prodName(r.product)], ['th.krw', r => num(r.amount), 'num'],
         ['th.status', r => tag(t('st.' + r.status) || r.status, r.status === 'paid' ? 'good' : 'bad'), null, 'tipth.status'], ['th.refund', r => r.refund ? num(r.refund) : '', 'num'],
         ['th.action', r => owner() && r.refundable ? btn(t('btn.refund'), 'tip.refund', safe(async () => {
           const v = await dialog({ title: t('btn.refund'), msg: t('o.refundMsg', { id: r.id, krw: num(r.amount) }), fields: [{ name: 'reason', label: t('o.reason'), required: true }], ok: t('btn.refund'), danger: true });
@@ -726,41 +742,41 @@
     },
   };
 
-  async function userDetail(id, box, reveal = false) {
+  async function userDetail(id, box, reveal = false, after = null) {
     try {
       const u = await call('GET', '/v1/admin/user?id=' + encodeURIComponent(id) + (reveal ? '&reveal=1' : ''));
       const kv = (k, v) => [h('div', { text: k }), h('div', {}, v)];
       const tools = h('div', { class: 'tools' },
-        reveal ? null : btn(t('btn.reveal'), 'tip.reveal', safe(async () => { if (await dialog({ title: t('reveal.title'), msg: t('reveal.msg') })) userDetail(id, box, true); })),
+        reveal ? null : btn(t('btn.reveal'), 'tip.reveal', safe(async () => { if (await dialog({ title: t('reveal.title'), msg: t('reveal.msg') })) userDetail(id, box, true, after); })),
         owner() ? btn(t('btn.adjust'), 'tip.adjust', safe(async () => {
           const v = await dialog({ title: t('adj.title'), fields: [{ name: 'amount', label: t('adj.amount'), type: 'number', required: true }, { name: 'reason', label: t('adj.reason'), required: true }] });
           if (!v) return;
           if (!await dialog({ title: t('adj.title'), msg: t('adj.confirm', { id: u.id, n: (+v.amount > 0 ? '+' : '') + num(v.amount) }), danger: true })) return;
-          await call('POST', '/v1/admin/credits', { id: u.id, amount: +v.amount, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+          await call('POST', '/v1/admin/credits', { id: u.id, amount: +v.amount, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal, after); if (after) after().catch(() => { });
         })) : null,
         u.rejects > 0 ? btn(t('btn.unsuspend'), 'tip.unsuspend', safe(async () => {
           const v = await dialog({ title: t('uns.title'), fields: [{ name: 'reason', label: t('uns.reason'), required: true }] });
           if (!v) return;
-          await call('POST', '/v1/admin/unsuspend', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+          await call('POST', '/v1/admin/unsuspend', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal, after); if (after) after().catch(() => { });
         })) : null,
         u.held ? btn(t('btn.unhold'), 'tip.unhold', safe(async () => {
           const v = await dialog({ title: t('btn.unhold'), fields: [{ name: 'reason', label: t('unhold.reason'), required: true }] });
           if (!v) return;
-          await call('POST', '/v1/admin/unhold', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+          await call('POST', '/v1/admin/unhold', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal, after); if (after) after().catch(() => { });
         })) : btn(t('btn.hold'), 'tip.hold', safe(async () => {
           const v = await dialog({ title: t('hold.title'), fields: [{ name: 'days', label: t('hold.days'), type: 'number', value: 7, required: true }, { name: 'reason', label: t('hold.reason'), required: true }] });
           if (!v) return;
           const d = Math.round(+v.days);
           if (!await dialog({ title: t('hold.title'), msg: t('hold.confirm', { id: u.id, d: d > 0 ? t('hold.days2', { n: num(d) }) : t('hold.forever') }), danger: true })) return;
-          await call('POST', '/v1/admin/hold', { id: u.id, days: d, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+          await call('POST', '/v1/admin/hold', { id: u.id, days: d, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal, after); if (after) after().catch(() => { });
         })));
       box.replaceChildren(h('div', { class: 'detail' },
         h('h3', { text: t('u.detail') }),
-        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects)), u.held ? kv(t('u.held'), tag(u.held > 8e15 ? t('u.heldForever') : when(u.held), 'bad')) : null, u.storage ? kv(t('th.storage'), storageCell(u.storage)) : null),
+        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), plName(u.plan)), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects)), u.held ? kv(t('u.held'), tag(u.held > 8e15 ? t('u.heldForever') : when(u.held), 'bad')) : null, u.storage ? kv(t('th.storage'), storageCell(u.storage)) : null),
         tools,
-        h('h3', { text: t('u.ledger') }), table([['th.at', r => when(r.at)], ['th.kind', r => r.kind], ['th.amount', r => num(r.amount), 'num'], ['th.task', r => r.task || ''], ['th.note', r => r.note || '']], u.ledger),
-        h('h3', { text: t('u.orders') }), table([['th.at', r => when(r.at)], ['th.product', r => r.product], ['th.krw', r => num(r.amount), 'num'], ['th.status', r => t('st.' + r.status), null, 'tipth.status'], ['th.refund', r => r.refund ? num(r.refund) : '', 'num']], u.orders),
-        h('h3', { text: t('u.policy') }), table([['th.at', r => when(r.at)], ['th.task', r => r.task || ''], ['th.reason', r => r.reason], ['th.by', r => r.by || ''], ['th.status', r => r.cleared ? t('btn.unsuspend') : '']], u.policy || [])));
+        h('h3', { text: t('u.ledger') }), table([['th.at', r => when(r.at)], ['th.kind', r => kindName(r.kind)], ['th.amount', r => num(r.amount), 'num'], ['th.task', r => taskName(r.task)], ['th.note', r => r.note || '']], u.ledger),
+        h('h3', { text: t('u.orders') }), table([['th.at', r => when(r.at)], ['th.product', r => prodName(r.product)], ['th.krw', r => num(r.amount), 'num'], ['th.status', r => t('st.' + r.status), null, 'tipth.status'], ['th.refund', r => r.refund ? num(r.refund) : '', 'num']], u.orders),
+        h('h3', { text: t('u.policy') }), table([['th.at', r => when(r.at)], ['th.task', r => taskName(r.task)], ['th.reason', r => r.reason], ['th.by', r => r.by || ''], ['th.status', r => r.cleared ? t('btn.unsuspend') : '']], u.policy || [])));
       box.scrollIntoView({ block: 'start', behavior: 'smooth' });
     } catch (e) { showError(e.message); }
   }

@@ -11,6 +11,7 @@
     펜 → 나도보드: { type: 'nado-draw-ready' }
     나도보드 → 펜: { type: 'nado-draw-open', ndx: Blob|null, image: Blob|null, width, height }
     펜 → 나도보드: { type: 'nado-draw-done', ndx: Blob, png: Blob }   [완료]를 누름
+    나도보드 → 펜: { type: 'nado-draw-submit' }   가운데 [그림판]의 [장면 그림으로 넣기]·[레퍼런스로 넣기] (open 에 board:true 면 [완료]는 숨김)
   만든 사람: 나도콘티 개발자 (Atrnova). MIT License
 -->
 <style>
@@ -799,8 +800,11 @@ $('#done').onclick = async () => {
   } catch (e) { alertBox(T('failedH'), T('failedP').replace('{e}', e.message || e)); $('#done').disabled = false; }
 };
 addEventListener('message', e => {
-  if (e.source !== parent || !e.data || e.data.type !== 'nado-draw-open') return;
-  open(e.data).catch(err => alertBox(T('openFailedH'), T('failed').replace('{e}', err.message || err)));
+  if (e.source !== parent || !e.data) return;
+  if (e.data.type === 'nado-draw-submit') { if (!$('#done').disabled) $('#done').onclick(); return; }
+  if (e.data.type !== 'nado-draw-open') return;
+  $('#done').hidden = !!e.data.board; // 가운데 그림판: 저장 버튼은 나도보드 쪽
+  open(e.data).then(() => { $('#done').disabled = false; }).catch(err => alertBox(T('openFailedH'), T('failed').replace('{e}', err.message || err)));
 });
 if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
 else open({}); // 혼자 열었을 때는 빈 캔버스로 (시험용)

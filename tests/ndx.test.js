@@ -282,6 +282,20 @@ patchZip();
   const back2 = await NDX.readNdx(JSZip, await done2.ndx.arrayBuffer(), 'uint8array');
   ok(back2.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,색칠:strokes,배경:raster' && back2.layers[1].opacity === 0.4 && back2.layers[1].strokes.length === 1, '저장: 획 레이어 여러 개, 이름·투명도 그대로');
 
+  /* ===== 4-0. 가운데 [그림판] 약속 (nado-pc 998df6e와 같음): open에 board:true면 [완료] 숨김, nado-draw-submit = [완료]와 같은 저장 ===== */
+  {
+    const fromParent = data => pw.dispatchEvent(new pw.MessageEvent('message', { data, source: pw.parent }));
+    fromParent({ type: 'nado-draw-open', ndx: null, image: null, width: 800, height: 1422, board: true }); await wait(50);
+    ok($p('#done').hidden && pe('H') === 1422, 'board:true로 열면 펜의 [완료]를 숨김 (저장 버튼은 나도보드 쪽)');
+    draw(20, 20, 120, 120);
+    const n0 = posted.filter(m => m && m.type === 'nado-draw-done').length;
+    fromParent({ type: 'nado-draw-submit' }); await wait(300);
+    const sub = posted.filter(m => m && m.type === 'nado-draw-done');
+    ok(sub.length === n0 + 1 && sub[sub.length - 1].ndx && sub[sub.length - 1].png, "'nado-draw-submit'을 받으면 [완료]처럼 저장해 'nado-draw-done' {ndx, png}");
+    fromParent({ type: 'nado-draw-open', ndx: null, image: null, width: 800, height: 1000 }); await wait(50);
+    ok(!$p('#done').hidden && !$p('#done').disabled, 'board 없이 열면 [완료]가 다시 보이고 누를 수 있음');
+  }
+
   /* ===== 4-1. 큰 캔버스 (800×3400, 휴대폰 2배): 메모리·속도 ===== */
   pe('open({ width: 800, height: 3400 })'); await wait(50);
   ok(pe('W') === 800 && pe('H') === 3400 && $p('#view').height === 3400 && pe('layers.length') === 2, '800×3400 빈 캔버스로 열림');

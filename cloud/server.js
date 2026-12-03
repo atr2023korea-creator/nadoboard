@@ -225,6 +225,7 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
         if (!c || !safePath(c.path) || seen.has(c.path) || (c.h !== null && c.h !== undefined && !HASH.test(c.h))) fail('bad_path');
         seen.add(c.path);
         if (c.m !== undefined && !(Number.isFinite(c.m) && c.m >= 0)) fail('bad_request');
+        if (c.b !== undefined && c.b !== '' && !HASH.test(c.b)) fail('bad_request'); // b: 이 기기가 지난번에 맞춘 그 파일의 해시 ('' = 없던 파일)
         if (c.p !== undefined) { // 조각으로 나뉜 큰 파일: 조각이 모두 있어야 하고, 마지막 조각 말고는 PART 크기
           if (!c.h || !Array.isArray(c.p) || c.p.length < 2 || c.p.length > MAX_PARTS || !c.p.every(x => HASH.test(x))) fail('bad_request');
           if (!c.p.every(x => store.hasBlob(u.email, x))) fail('missing_blob');
@@ -244,7 +245,9 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
         const cur = w.files[c.path], mine = c.h || null;
         const m = c.m > 0 ? Math.min(c.m, t + 5 * 60000) : 0; // 기기 시계가 앞서 있어도 서버 시각 + 5분까지만 믿는다
         const entry = () => ({ h: mine, n: c.n, d: dev, t, ...(m ? { m } : {}), ...(c.p ? { p: c.p.slice() } : {}) });
-        const serverChanged = !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
+        // 서버가 바꿨나: 기기가 보낸 지난 해시(b)로 본다. b가 없으면(예전 기기) 기준 판으로 보는데, 지난 판이 솎여 기준 판이 없으면 모두 충돌이 된다
+        // (태블릿 자동 저장이 3초마다 판을 만들어 무료 10판이 금방 차서, 다른 기기가 올리면 안 바뀐 파일까지 가짜 충돌이 났다, 2026-12-03)
+        const serverChanged = typeof c.b === 'string' ? (cur || {}).h !== (c.b || undefined) : !baseFiles || (baseFiles[c.path] || {}).h !== (cur || {}).h;
         if ((cur || {}).h === (mine || undefined)) continue; // 이미 같다
         if (!serverChanged || !cur) { // 서버는 안 바꿈, 또는 서버가 지웠는데 나는 고침(고침이 이긴다)
           if (mine) next[c.path] = entry();

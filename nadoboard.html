@@ -2559,6 +2559,7 @@ const I18N = {
     'pay.inChrome': '크롬에서 결제 페이지를 열었어요', 'pay.noChromeH': '크롬으로 열지 못했어요', 'pay.noChrome': '이 컴퓨터에서 크롬을 찾지 못해 기본 브라우저로 결제 페이지를 열었어요. 결제는 크롬에서 하는 것을 권해요(크롬을 깔면 다음부터 크롬으로 열려요).', 'pay.chromeFail': '결제 페이지를 열지 못했어요: {msg}',
     'tab.veditor': '영상 편집', 'tip.tab.veditor': '영상 편집\n가운데 창에서 나도 영상편집기를 써요. 지금 작품의 화를 씬·컷 순서로 이어 붙여 영상(mp4·webm)·자막으로 내보내요. AI 영상은 MP4로 받아요.',
     'ved.hint': '지금 작품 폴더를 영상편집기로 열었어요. 화를 바꾸면 영상편집기 위쪽에서 골라요.', 'ved.noDir': '작품 폴더를 열면 그 작품의 화를 영상편집기에서 이어 붙일 수 있어요. 홈의 [열기]나 파일 > 열기로 작품을 여세요.',
+    'ved.noEp': '이 작품 폴더에 화 파일(.ndc)이 없어요.', 'ved.dirtyAsk': '영상 편집에 저장하지 않은 편집이 있어요. 다른 탭으로 갈까요? (영상편집기로 돌아오면 그대로 있어요)',
     'ved.failH': '영상편집기에 작품을 열지 못했어요', 'ved.fail': '작품 폴더를 영상편집기로 넘기는 중에 문제가 생겼어요: {msg}',
     'tip.home.ved': '영상 편집기 바로 열기\n가운데 창에 영상 편집기를 열어요. 지금 작품의 화를 이어 붙여 영상으로 내보내요.',
     'tip.home.board': '그림판 바로 열기\n가운데 창에 그림판을 열어요. 목차에서 씬이나 컷을 고르고 그린 뒤 장면 그림이나 레퍼런스로 넣어요.',
@@ -3226,6 +3227,7 @@ const I18N = {
     'pay.inChrome': 'Opened the payment page in Chrome', 'pay.noChromeH': 'Could not open Chrome', 'pay.noChrome': 'Chrome was not found on this computer, so the payment page opened in the default browser. Paying in Chrome is recommended (once Chrome is installed it opens there).', 'pay.chromeFail': 'Could not open the payment page: {msg}',
     'tab.veditor': 'Video edit', 'tip.tab.veditor': 'Video edit\nUse the Nado video editor in the middle pane. Joins this work\'s episode in scene and cut order and exports video (mp4, webm) and subtitles. AI videos come as MP4.',
     'ved.hint': 'Opened the current work folder in the video editor. Choose another episode at the top of the video editor.', 'ved.noDir': 'Open a work folder to join its episodes in the video editor. Use [Open] on the home screen or File > Open.',
+    'ved.noEp': 'This work folder has no episode files (.ndc).', 'ved.dirtyAsk': 'Video edit has unsaved edits. Go to another tab? (They stay when you come back to the video editor)',
     'ved.failH': 'Could not open the work in the video editor', 'ved.fail': 'Something went wrong while handing the work folder to the video editor: {msg}',
     'tip.home.ved': 'Open the video editor\nOpens the video editor in the middle pane. Joins this work\'s episodes and exports them as video.',
     'tip.home.board': 'Open the drawing board\nOpens the drawing board in the middle pane. Choose a scene or cut in the outline, draw, then put it in as the scene image or a reference.',
@@ -5219,26 +5221,37 @@ let dragEp = 0;
   그림 도구는 펜(pen.html, 나도그림 .ndx = 레이어·획 기록, NDX-SPEC)을 가운데 창 안에 연다. 넣을 곳: 장면 그림 = 그 컷의 콘티 그림(씬이면 첫 컷), 레퍼런스 = 그 컷 레퍼런스.
   새 그림 크기 = 컷 그림 크기(폭 800 기준 세로). 저장은 지금 펜과 같은 길(assets/ 에 .ndx + 미리보기) */
 let boardFrame = null, boardTarget = null, boardMode = '';
-/* ---- 가운데 [영상 편집] (대표님 새 지시 5): 나도 영상편집기(video/editor.html)를 가운데 창 안에. 같은 주소(origin)라 지금 작품 폴더를 그대로 넘긴다(openFiles) ---- */
-let vedFrame = null, vedDir = null;
+/* ---- 가운데 [영상 편집] (대표님 새 지시 5): 나도 영상편집기(video/editor.html)를 가운데 창에. 약속(영상편집기 세션 nado-video, video/PLAN.md '나도보드 탭 연결'):
+  영상편집기 → 나도보드: { type:'nado-video-ready' } · { type:'nado-video-opened', ok, episode } · { type:'nado-video-dirty', dirty }
+  나도보드 → 영상편집기: { type:'nado-video-open', dir: 작품 폴더 핸들, episode: '작품_1화.ndc' }
+  같은 주소(origin)라 폴더 핸들을 복제하지 않고 그대로 건넨다(데스크톱판 폴더 핸들은 복제할 수 없어서 MessageEvent 를 직접 보냄) ---- */
+let vedFrame = null, vedDir = null, vedReady = false, vedDirty = false;
 function renderVeditor() {
   if (!vedFrame || !vedFrame.isConnected) {
+    vedReady = false; vedDir = null;
     vedFrame = el('iframe', { src: `video/editor.html?embed=1&lang=${prefs.lang}`, title: t('tab.veditor') });
-    vedFrame.addEventListener('load', () => vedLoad());
     $('#ved-box').replaceChildren(vedFrame);
   } else vedLoad();
+  $('#ved-hint').textContent = dir ? t('ved.hint') : t('ved.noDir');
+}
+function vedSend(data) {
+  const wv = vedFrame?.contentWindow; if (!wv) return;
+  try { wv.dispatchEvent(new wv.MessageEvent('message', { data, source: window, origin: location.origin })); } catch { try { wv.postMessage(data, '*'); } catch { } }
 }
 async function vedLoad() {
-  const wv = vedFrame?.contentWindow; if (!wv || typeof wv.openFiles !== 'function') return;
-  try { if (wv.prefs && wv.prefs.lang !== prefs.lang) { wv.prefs.lang = prefs.lang; wv.applyI18n?.(); } } catch { }
-  $('#ved-hint').textContent = dir ? t('ved.hint') : t('ved.noDir');
-  if (!dir || vedDir === dir) return;
-  try {
-    if (dirty) await save(false, { quiet: true }); // 영상편집기는 폴더의 파일을 읽으므로 고친 것은 먼저 저장
-    const ok = await wv.openFiles(await wv.readDir(dir, '', new Map()), dir);
-    if (ok) { vedDir = dir; let eps = []; try { eps = wv.eval('work && work.eps') || []; } catch { } if (fileName && eps.includes(fileName)) await wv.loadEp(fileName); } // 지금 연 화부터
-  } catch (e) { showProblem(t('ved.failH'), { why: t('ved.fail', { msg: e?.message || String(e || '') }) }); }
+  if (!vedReady || !dir || vedDir === dir) return;
+  if (dirty) await save(false, { quiet: true }); // 영상편집기는 폴더의 파일을 읽으므로 고친 것은 먼저 저장
+  vedDir = dir;
+  vedSend({ type: 'nado-video-open', dir, episode: fileName || undefined });
 }
+window.addEventListener('message', e => {
+  if (!vedFrame || e.source !== vedFrame.contentWindow || !e.data) return;
+  const d = e.data;
+  if (d.type === 'nado-video-ready') { vedReady = true; vedLoad(); }
+  else if (d.type === 'nado-video-opened' && !d.ok) { vedDir = null; showProblem(t('ved.failH'), { why: t('ved.fail', { msg: t('ved.noEp') }) }); }
+  else if (d.type === 'nado-video-dirty') vedDirty = !!d.dirty;
+});
+
 function boardCut() { const tg = boardTarget || { si: selCut[0], ci: selCut[1], kind: 'cut' }; const c = doc.scenes[tg.si]?.cuts[tg.kind === 'scene' ? 0 : tg.ci]; return [c, tg.si, tg.kind === 'scene' ? 0 : tg.ci, tg]; }
 function renderBoardHead() {
   const [c, si, ci, tg] = boardCut();

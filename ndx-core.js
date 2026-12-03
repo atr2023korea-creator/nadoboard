@@ -464,6 +464,12 @@
   const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
   const blendOp = b => BLENDS[b] || 'source-over';
   /* 필압 곡선: 펜이 준 필압 p(0~1)를 손힘에 맞게 바꾼다. k는 -5~5. + 쪽은 살짝 눌러도 세게, - 쪽은 세게 눌러야 세게. 0은 그대로 */
+  /* 그라데이션: 점 (x, y)가 시작(a) → 끝(b) 사이 어디쯤인지 0~1. linear는 a→b 방향으로, radial은 a에서의 거리 ÷ |ab| */
+  function gradT(kind, a, b, x, y) {
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+    const t = kind === 'radial' ? Math.hypot(x - a.x, y - a.y) / Math.sqrt(L2) : ((x - a.x) * dx + (y - a.y) * dy) / L2;
+    return Math.max(0, Math.min(1, t));
+  }
   function pressCurve(p, k) {
     p = Math.max(0, Math.min(1, +p || 0));
     return k ? Math.pow(p, Math.pow(2, -k / 3)) : p;
@@ -475,7 +481,7 @@
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
   // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
   function stackXml(w, h, layers) {
-    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}${l.lock ? ' nado:lock="1"' : ''}${l.alphaLock ? ' nado:alpha-lock="1"' : ''}/>`);
+    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}${l.lock ? ' nado:lock="1"' : ''}${l.alphaLock ? ' nado:alpha-lock="1"' : ''}${l.maskPath ? ` nado:mask="${esc(l.maskPath)}"` : ''}/>`);
     return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
   }
   function parseStackXml(xml) {
@@ -484,7 +490,7 @@
     const layers = [];
     xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1' });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1', lock: o['nado:lock'] === '1', alphaLock: o['nado:alpha-lock'] === '1', maskPath: o['nado:mask'] || '' });
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -495,11 +501,12 @@
     zip.file('mimetype', 'image/openraster', { compression: 'STORE' }); // OpenRaster: 맨 처음, 압축하지 않음
     const meta = doc.layers.map((l, i) => {
       const base = `data/${i + 1}_${safeName(l.name)}`;
-      return { ...l, src: base + '.png', strokesPath: l.kind === 'strokes' ? base + '.ndxs' : '' };
+      return { ...l, src: base + '.png', strokesPath: l.kind === 'strokes' ? base + '.ndxs' : '', maskPath: l.maskPng ? base + '.mask.png' : '' };
     });
     zip.file('stack.xml', stackXml(doc.w, doc.h, meta));
     meta.forEach((l, i) => {
       zip.file(l.src, doc.layers[i].png);
+      if (l.maskPath) zip.file(l.maskPath, doc.layers[i].maskPng); // 레이어 마스크: 불투명 = 보임, 투명 = 가림
       if (l.kind === 'strokes') zip.file(l.strokesPath, serializeNdxs({ w: doc.w, h: doc.h, strokes: doc.layers[i].strokes || [], extra: doc.layers[i].extra || [] }));
     });
     zip.file('mergedimage.png', doc.merged);
@@ -519,9 +526,10 @@
     const known = new Set(['mimetype', 'stack.xml', 'mergedimage.png', 'Thumbnails/thumbnail.png', 'brushes/brushes.txt']);
     const layers = [];
     for (const l of stack.layers) {
-      known.add(l.src); if (l.strokesPath) known.add(l.strokesPath);
+      known.add(l.src); if (l.strokesPath) known.add(l.strokesPath); if (l.maskPath) known.add(l.maskPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
       const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, png: f ? await f.async(type) : null };
+      const mf = l.maskPath && zip.file(l.maskPath); if (mf) layer.maskPng = await mf.async(type);
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);
     }
@@ -536,5 +544,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, gradT, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

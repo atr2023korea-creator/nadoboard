@@ -58,6 +58,13 @@ input[type=range]{width:110px}
 .lrow input{flex:1;min-width:0;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bar);color:var(--ink)}
 .lop{display:flex;padding:10px;border-top:1px solid var(--soft)}
 .lop input{flex:1}
+.lmode{display:flex;gap:6px;align-items:center;padding:0 10px 10px}
+.lmode label{flex:1;min-width:0}
+.lmode select{flex:1;min-width:0}
+.lmode button{padding:5px 9px;min-height:34px}
+.lrow.clip{padding-left:14px}
+.lrow .cl{width:14px;height:14px;margin-right:3px;vertical-align:-2px;color:var(--accent)}
+.lrow .bm{margin-left:5px;font-size:11px;color:var(--muted)}
 #tip{position:fixed;z-index:10;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:8px 11px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
 #tip.show{opacity:1}
 #tip b{display:block;color:var(--tip-head)}
@@ -164,6 +171,7 @@ input[type=range]{width:110px}
   </div>
   <ol id="llist"></ol>
   <label class="lop ctl" data-k="lop"><span></span><input id="lop" type="range" min="0" max="100" step="1" value="100"></label>
+  <div class="lmode"><label class="ctl" data-k="lblend"><span></span><select id="lblend"></select></label><button id="lclip" data-k="lclip"></button></div>
 </aside>
 <div id="ref" hidden>
   <div class="rhead"><span id="rtitle" data-k="refMove"></span><button id="ropen" data-k="refOpen"></button><button id="rflip" data-k="refFlip"></button><button id="rfit" data-k="refFit"></button><button id="rclose" data-k="refClose"></button></div>
@@ -220,6 +228,10 @@ const I18N = {
     refSize: '크기 바꾸기\n끌어서 참고 그림 창의 크기를 바꿔요.',
     refEmpty: '그림 파일을 여기에 끌어 놓거나,\n눌러서 고르거나, Ctrl+V로 붙여 넣으세요.',
     refBadH: '참고 그림을 열지 못했어요', refBadP: 'PNG·JPG·WEBP 같은 그림 파일만 참고 그림으로 열 수 있어요.\n다른 그림 파일로 다시 해 보세요.',
+    lblend: ['혼합', '혼합 모드\n고른 레이어를 아래 그림과 어떻게 섞을지 정해요. 저장할 때도 그대로예요.\n곱하기: 어둡게 겹쳐요. 그림자에 써요.\n스크린: 밝게 겹쳐요. 빛·안개에 써요.\n오버레이: 밝은 곳은 더 밝게, 어두운 곳은 더 어둡게. 분위기 색에 써요.\n닷지: 아주 환하게 빛나요. 반짝임·불빛에 써요.\n더하기: 색을 더해 빛나게 해요. 발광 효과에 써요.'],
+    lclip: ['클리핑', '클리핑 (아래 레이어에 맞춰 자르기)\n켜면 이 레이어가 바로 아래 레이어에 칠해진 곳에만 보여요. 밑색 위에 그림자·빛을 칠할 때 삐져나가지 않아요.\n여러 레이어를 차례로 켜면 모두 같은 아래 레이어에 맞춰져요. 다시 누르면 꺼요. 맨 아래 레이어는 켤 수 없어요.'],
+    blendNames: { 'src-over': '보통', multiply: '곱하기', screen: '스크린', overlay: '오버레이', 'color-dodge': '닷지', plus: '더하기(발광)', darken: '어둡게', lighten: '밝게' },
+    clipTip: '클리핑 레이어\n바로 아래 레이어에 칠해진 곳에만 보여요.',
     alertOk: ['확인', '확인 (Enter)\n이 창을 닫아요.'],
     sizeNow: '굵기 {n}배', picked: '색을 집었어요: {c}',
     rasterNoH: '그림 레이어에는 그릴 수 없어요', hiddenNoH: '숨긴 레이어에는 그릴 수 없어요', failedH: '나도그림을 만들지 못했어요', openFailedH: '그림을 열지 못했어요',
@@ -288,6 +300,10 @@ const I18N = {
     refSize: 'Resize\nDrag to change the size of the reference window.',
     refEmpty: 'Drop a picture file here,\npress to choose one, or paste with Ctrl+V.',
     refBadH: 'Could not open the reference picture', refBadP: 'Only picture files such as PNG, JPG or WEBP can be opened as a reference.\nTry again with another picture file.',
+    lblend: ['Blend', 'Blend mode\nSets how the picked layer mixes with the picture below. Saved as set.\nMultiply: overlaps darker. Use it for shadows.\nScreen: overlaps lighter. Use it for light and haze.\nOverlay: light parts get lighter, dark parts darker. Use it for mood colors.\nDodge: glows very brightly. Use it for sparkles and lamps.\nAdd: adds the colors to glow. Use it for glow effects.'],
+    lclip: ['Clipping', 'Clipping (cut to the layer below)\nWhen on, this layer shows only where the layer right below it is painted. Shadows and highlights painted over flats will not spill out.\nTurn it on for several layers in a row and they all follow the same layer below. Press again to turn it off. The bottom layer cannot use it.'],
+    blendNames: { 'src-over': 'Normal', multiply: 'Multiply', screen: 'Screen', overlay: 'Overlay', 'color-dodge': 'Dodge', plus: 'Add (glow)', darken: 'Darken', lighten: 'Lighten' },
+    clipTip: 'Clipping layer\nShows only where the layer right below is painted.',
     alertOk: ['OK', 'OK (Enter)\nCloses this window.'],
     sizeNow: 'Width ×{n}', picked: 'Picked color: {c}',
     rasterNoH: 'You cannot draw on an image layer', hiddenNoH: 'You cannot draw on a hidden layer', failedH: 'Could not make the NadoDraw file', openFailedH: 'Could not open the drawing',
@@ -453,15 +469,41 @@ function compose(target = vctx, box) {
   const r = box ? clipBox(box) : { x: 0, y: 0, w: W, h: H };
   if (!r) return;
   target.clearRect(r.x, r.y, r.w, r.h);
-  for (const l of [...layers].reverse()) {
-    if (l.visible === false || (l.kind === 'raster' && !underVisible)) continue;
-    target.globalAlpha = l.opacity ?? 1;
-    if (l.kind === 'raster' && l.img) { const sx = (l.img.width || W) / W, sy = (l.img.height || H) / H; target.drawImage(l.img, r.x * sx, r.y * sy, r.w * sx, r.h * sy, r.x, r.y, r.w, r.h); }
-    if (l.kind === 'strokes') { ensure(l); target.drawImage(l.canvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
-    if (l === active && live.on) { target.globalAlpha = (l.opacity ?? 1) * live.op; target.drawImage(live.canvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
-    target.globalAlpha = 1;
+  const shown = l => l.visible !== false && !(l.kind === 'raster' && !underVisible);
+  // 아래에서 위로. 클리핑 레이어는 바로 아래의 바탕(클리핑 아닌 레이어)과 함께 묶어서 그린다
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const l = layers[i];
+    if (l.clip && !layers.slice(i + 1).every(x => x.clip)) continue; // 바탕과 함께 이미 그림 (아래에 바탕이 없으면 보통 레이어로)
+    let j = i; if (!l.clip) while (j > 0 && layers[j - 1].clip) j--; // layers[j..i-1] = 이 레이어에 붙은 클리핑 레이어들
+    const clips = layers.slice(j, i).reverse().filter(shown);
+    if (!shown(l)) { i = j; continue; } // 바탕이 숨으면 붙은 클리핑 레이어도 숨김
+    if (!clips.length) { drawLayer(target, l, r, l.opacity ?? 1, NDX.blendOp(l.blend)); continue; }
+    const g = scratch(0).getContext('2d');
+    g.clearRect(r.x, r.y, r.w, r.h); drawLayer(g, l, r, 1, 'source-over');
+    for (const c of clips) {
+      const cx = scratch(1).getContext('2d');
+      cx.clearRect(r.x, r.y, r.w, r.h); drawLayer(cx, c, r, 1, 'source-over');
+      cx.globalCompositeOperation = 'destination-in'; cx.drawImage(scratch(0), r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); cx.globalCompositeOperation = 'source-over'; // 바탕이 칠해진 곳만
+      g.globalAlpha = c.opacity ?? 1; g.globalCompositeOperation = NDX.blendOp(c.blend);
+      g.drawImage(scratch(1), r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    target.globalAlpha = l.opacity ?? 1; target.globalCompositeOperation = NDX.blendOp(l.blend);
+    target.drawImage(scratch(0), r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    target.globalAlpha = 1; target.globalCompositeOperation = 'source-over';
   }
 }
+// 레이어 하나(그리는 중인 획 포함)를 투명도·혼합 모드로 얹는다
+function drawLayer(target, l, r, op, mode) {
+  target.globalAlpha = op; target.globalCompositeOperation = mode;
+  if (l.kind === 'raster' && l.img) { const sx = (l.img.width || W) / W, sy = (l.img.height || H) / H; target.drawImage(l.img, r.x * sx, r.y * sy, r.w * sx, r.h * sy, r.x, r.y, r.w, r.h); }
+  if (l.kind === 'strokes') { ensure(l); target.drawImage(l.canvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
+  if (l === active && live.on) { target.globalAlpha = op * live.op; target.drawImage(live.canvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
+  target.globalAlpha = 1; target.globalCompositeOperation = 'source-over';
+}
+// 클리핑 묶음용 임시 캔버스 두 장 (클리핑을 쓸 때만 만든다)
+const scratchC = [];
+function scratch(k) { const c = scratchC[k]; return c && c.width === W && c.height === H ? c : (scratchC[k] = makeCanvas(W, H)); }
 
 /* ---------- 확대·이동 ---------- */
 let zoom = 1, panX = 0, panY = 0, baseS = 1;
@@ -505,7 +547,7 @@ stage.addEventListener('wheel', e => {
 
 /* ---------- 되돌리기: 레이어 전체 상태를 기억 ---------- */
 function state() {
-  return { active, list: layers.map(l => ({ l, strokes: l.strokes, name: l.name, visible: l.visible, opacity: l.opacity, img: l.img, png: l.png })) };
+  return { active, list: layers.map(l => ({ l, strokes: l.strokes, name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, clip: l.clip, img: l.img, png: l.png })) };
 }
 // 획 배열을 바꾸고 그림은 바뀐 획이 닿은 곳만 다시 (많이 바뀌었으면 통째로)
 function syncStrokes(l, next) {
@@ -525,7 +567,7 @@ function restore(s) {
   layers = s.list.map(e => {
     const l = e.l;
     if (l.kind === 'strokes') syncStrokes(l, e.strokes);
-    Object.assign(l, { name: e.name, visible: e.visible, opacity: e.opacity });
+    Object.assign(l, { name: e.name, visible: e.visible, opacity: e.opacity, blend: e.blend, clip: e.clip });
     if (l.kind === 'raster') Object.assign(l, { img: e.img, png: e.png });
     if (l.kind === 'strokes' && l.visible === false) l.canvas = null;
     return l;
@@ -550,7 +592,8 @@ function renderLayers() {
   const ol = $('#llist'); ol.replaceChildren();
   for (const l of layers) {
     const li = document.createElement('li');
-    li.className = 'lrow' + (l === active ? ' on' : '') + (l.kind === 'raster' ? ' raster' : '');
+    const clipped = l.clip && !layers.slice(layers.indexOf(l) + 1).every(x => x.clip); // 아래에 바탕이 있는 클리핑
+    li.className = 'lrow' + (l === active ? ' on' : '') + (l.kind === 'raster' ? ' raster' : '') + (clipped ? ' clip' : '');
     const eye = document.createElement('button');
     eye.className = 'eye'; eye.innerHTML = icon(l.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('eyeTip');
     eye.setAttribute('aria-label', T('eyeTip').split('\n')[0]); eye.setAttribute('aria-pressed', String(l.visible !== false));
@@ -559,6 +602,8 @@ function renderLayers() {
     nm.className = 'lname'; nm.textContent = l.name;
     if (l.kind === 'raster') nm.insertAdjacentHTML('afterbegin', icon('image'));
     nm.dataset.tip = T(l.kind === 'raster' ? 'rasterTip' : 'rowTip');
+    if (l.blend && l.blend !== 'src-over') nm.append(Object.assign(document.createElement('span'), { className: 'bm', textContent: T('blendNames')[l.blend] || l.blend }));
+    if (clipped) { nm.insertAdjacentHTML('afterbegin', `<svg class="ic cl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v9a3 3 0 0 0 3 3h9"/><path d="M16 13l3 3-3 3"/></svg>`); nm.dataset.tip = T('clipTip') + '\n' + nm.dataset.tip.split('\n').slice(1).join('\n'); }
     nm.onclick = () => { commitSel(); active = l; renderLayers(); };
     nm.ondblclick = () => rename(l, nm);
     li.append(eye, nm); ol.append(li);
@@ -568,7 +613,15 @@ function renderLayers() {
   $('#ldown').disabled = i >= layers.length - 1;
   $('#ldel').disabled = layers.length < 2 || (active.kind === 'strokes' && strokeLayers().length < 2);
   $('#lop').value = Math.round((active.opacity ?? 1) * 100);
+  const bl = $('#lblend'), b = active.blend || 'src-over';
+  if (![...bl.options].some(o => o.value === b)) bl.append(new Option(b, b)); // 다른 프로그램의 모르는 혼합 모드도 그대로 보임
+  bl.value = b;
+  $('#lclip').classList.toggle('on', !!active.clip); $('#lclip').setAttribute('aria-pressed', String(!!active.clip));
+  $('#lclip').disabled = !active.clip && i >= layers.length - 1;
 }
+for (const [k, v] of Object.entries(T('blendNames'))) $('#lblend').append(new Option(v, k));
+$('#lblend').addEventListener('change', () => { commitSel(); snapshot(); active.blend = $('#lblend').value; compose(); renderLayers(); });
+$('#lclip').onclick = () => { if ($('#lclip').disabled) return; commitSel(); snapshot(); active.clip = !active.clip; compose(); renderLayers(); };
 function rename(l, nm) {
   hideTip();
   const inp = Object.assign(document.createElement('input'), { value: l.name });
@@ -1346,7 +1399,7 @@ $('#done').onclick = async () => {
       let png = l.png;
       if (l.kind === 'strokes') { const had = !!l.canvas; ensure(l); png = await toBlob(l.canvas); if (!had && l.visible === false) l.canvas = null; }
       else if (!png && l.img) { const c = makeCanvas(W, H); c.getContext('2d').drawImage(l.img, 0, 0, W, H); png = await toBlob(c); }
-      out.push({ name: l.name, kind: l.kind, opacity: l.opacity ?? 1, visible: l.kind === 'raster' ? underVisible && l.visible !== false : l.visible !== false, png, strokes: l.strokes, extra: l.extra });
+      out.push({ name: l.name, kind: l.kind, opacity: l.opacity ?? 1, visible: l.kind === 'raster' ? underVisible && l.visible !== false : l.visible !== false, png, strokes: l.strokes, extra: l.extra, blend: l.blend, clip: l.clip });
     }
     const mc = makeCanvas(W, H); compose(mc.getContext('2d'));
     const merged = await toBlob(mc);

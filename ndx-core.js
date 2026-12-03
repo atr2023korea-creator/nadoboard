@@ -438,13 +438,17 @@
     return { ...p, x: r(bx + ux * d), y: r(by + uy * d) };
   }
 
+  /* ---------- 혼합 모드: OpenRaster composite-op(svg: 뺀 이름) → 캔버스 globalCompositeOperation. 모르는 값은 보통으로 그리고 저장할 때는 그대로 ---------- */
+  const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
+  const blendOp = b => BLENDS[b] || 'source-over';
+
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
   // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
   function stackXml(w, h, layers) {
-    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:src-over"/>`);
+    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}/>`);
     return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
   }
   function parseStackXml(xml) {
@@ -453,7 +457,7 @@
     const layers = [];
     xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden' });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1' });
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -490,7 +494,7 @@
     for (const l of stack.layers) {
       known.add(l.src); if (l.strokesPath) known.add(l.strokesPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
-      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, png: f ? await f.async(type) : null };
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, png: f ? await f.async(type) : null };
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);
     }
@@ -505,5 +509,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

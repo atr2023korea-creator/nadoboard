@@ -32,7 +32,7 @@
 2. [ ] 올릴 코드가 main에 합쳐진 상태이고 `git status`가 깨끗하다. 커밋 해시를 적어 둔다.
 3. [ ] `npm test` 모두 통과.
 4. [ ] `wrangler.toml`의 `[[migrations]]` 태그(`v1`)를 바꾸거나 지우지 않았다 (데이터가 사라질 수 있음). 새 DO 클래스를 넣을 때만 새 태그를 **더한다**.
-5. [ ] 새 비밀값이 필요한 코드면 먼저 넣었다 (`npx wrangler secret list`로 이름만 확인).
+5. [ ] 새 바인딩(예: `[images]`)이 있으면 계정에서 켜져 있는지 확인 (dry-run: `npx wrangler deploy --dry-run`). 새 비밀값이 필요한 코드면 먼저 넣었다 (`npx wrangler secret list`로 이름만 확인).
 6. [ ] 지금 버전 ID를 적어 둔다 (되돌리기용): `npx wrangler deployments list` 맨 아래.
 7. [ ] 진행 중인 영상·익히기 작업이 있으면 끝난 뒤에 (배포하면 DO가 다시 시작해 기다리던 작업이 끊길 수 있음. 관리자 화면 또는 `wrangler tail`로 확인).
 
@@ -91,6 +91,7 @@ npx wrangler rollback <예전 버전 ID> --message "되돌림: <이유>"
 | Workers 요청·CPU | 아주 적음 | 무료: 하루 10만 요청 / 유료 $5/월에 1천만 요청 | DO가 모든 요청을 받으므로 DO 요청 수도 같다 |
 | Durable Object (SQLite) | 1개 | 유료 플랜: 월 100만 요청·저장 5GB 포함 | 장부·목록만, 파일은 R2 |
 | R2 `nado-cloud` | 69.7MB, 174개 | 저장 10GB/월 무료, 이후 $0.015/GB·월. 내려받기 전송료 없음 | 1만 명 × 평균 200MB ≈ 2TB ≈ $30/월 |
+| Cloudflare Images (컷 그림 크기 맞추기) | 아직 0 (다음 배포부터) | 달마다 고유 변환 5,000건 무료, 그 뒤 1,000건에 $0.50 | 크기를 고른 그림 1장 = 1건 |
 | 외부 AI (지난 30일) | fal 약 $2, Anthropic $0, WaveSpeed $0 | 크레딧 30일 사용 474 | 원가 ≈ 크레딧 × $0.01 (DESIGN 4절) |
 | 공급사 잔액 | Anthropic $134.82(그중 $119.82 12-22 소멸), fal $986.62(추정), WaveSpeed $2,010.56 | | 관리자 화면 게이지 |
 

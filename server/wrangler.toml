@@ -19,6 +19,10 @@ NADO_GOOGLE_ANDROID_ID = "1041882452629-rbjctmtavqdgtkvana3cu40kjuclg3d7.apps.go
 [version_metadata]
 binding = "CF_VERSION"
 
+# 컷 그림 크기 맞추기(줄이기·가운데 자르기): Cloudflare Images 바인딩. 달마다 고유 변환 5,000건 무료, 그 뒤 1,000건에 $0.50 (server/OPS.md 5절)
+[images]
+binding = "IMAGES"
+
 # 계정·장부·작품 목록: Durable Object 하나 + 내장 SQLite (요청을 한 줄로 처리 → 크레딧·판 번호가 꼬이지 않음)
 [[durable_objects.bindings]]
 name = "NADO_SERVER"

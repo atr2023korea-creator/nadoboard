@@ -22,6 +22,15 @@ const { createApp } = core, { createKvStore, sqlKv } = storeKv, { createCloud } 
 
 const DEFAULT_ORIGINS = 'https://nadotool.com,https://www.nadotool.com,https://nadocut.com,https://localhost,capacitor://localhost,nado://app';
 
+// 컷 그림 크기 맞추기: Cloudflare Images 바인딩(wrangler.toml [images])으로 비율이 다르면 가운데를 잘라(cover) 정확히 width×height로.
+// 결과는 JPEG(품질 90) — 실측 800x3400 약 600KB. 바인딩이 없으면 core가 받은 그대로 준다
+const imagesResize = images => async (img, { width, height }) => {
+  const bytes = Buffer.from(img.data, 'base64');
+  const out = await images.input(new Blob([bytes]).stream()).transform({ width, height, fit: 'cover' }).output({ format: 'image/jpeg', quality: 90 });
+  const res = out.response();
+  return { type: 'image/jpeg', data: Buffer.from(await res.arrayBuffer()).toString('base64') };
+};
+
 // AI 공급자가 연결되기 전에는 AI 요청을 "준비 중"으로 돌려준다 (예약한 크레딧은 core가 돌려줌)
 const notReady = { text: async () => { const e = new Error('not_ready'); e.code = 'ai_failed'; throw e; } };
 
@@ -39,7 +48,8 @@ export class NadoServer extends DurableObject {
     this.app = createApp({ balances,
       store: createKvStore(kv, r2Blobs(env.NADO_BLOBS)), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
       // 로그인은 구글로만. NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(이메일 확인 코드 로그인을 열고 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
-      version: (env.CF_VERSION && env.CF_VERSION.id) || '', // 배포 버전 ID → GET /v1/health
+      version: (env.CF_VERSION && env.CF_VERSION.id) || '',
+      resizeImage: env.IMAGES ? imagesResize(env.IMAGES) : null, // 컷 그림 크기로 줄이기·가운데 자르기 (Cloudflare Images 바인딩) // 배포 버전 ID → GET /v1/health
       dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, adminKey: env.NADO_ADMIN_KEY || '', admins: env.NADO_ADMINS || '', downloads: env.NADO_DOWNLOADS || '', // 관리자 화면 명단(이메일|역할|OTP비밀;…, server/tools/admin-otp.js)
       // 결제: 포트원 비밀값이 있을 때만. PORTONE_LIVE=1 이 아니면 시험 채널로 본다(대표님 허락 전에는 시험 채널만)
       payProvider: env.PORTONE_API_SECRET ? portoneMod.createPortOne({ apiSecret: env.PORTONE_API_SECRET, webhookSecret: env.PORTONE_WEBHOOK_SECRET || '', storeId: env.PORTONE_STORE_ID || '', channelKey: env.PORTONE_CHANNEL_KEY || '', test: env.PORTONE_LIVE !== '1' }) : null,

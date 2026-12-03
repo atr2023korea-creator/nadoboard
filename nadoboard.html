@@ -179,7 +179,13 @@ th,td{border:1px solid var(--soft);vertical-align:top;padding:0}
 thead th{position:sticky;top:0;z-index:3;border-top:0;box-shadow:inset 0 1px 0 var(--soft),inset 0 -1px 0 var(--soft);padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);background:var(--rail);cursor:help}
 col.c-cut{width:100px}col.c-ref{width:27%}
 /* 표 칸 너비: 머리 칸 오른쪽 끝을 끌어 조절 (기억, 두 번 누르면 처음대로) */
-.sheet thead th{position:relative}
+.sheet thead th{position:sticky;top:0;z-index:4}
+/* 겹친 테두리(collapse) 표에서는 크롬이 붙은 머리 줄 아래쪽에 칸 속 그림·글을 겹쳐 그린다 → 떨어진 테두리로, 선은 오른쪽·아래만 (두 겹 안 되게) */
+.sheet table{border-collapse:separate;border-spacing:0}.sheet th,.sheet td{border-width:0 1px 1px 0}.sheet tr>:first-child{border-left-width:1px}
+/* 지금 씬 줄: 표 머리 바로 밑에 붙는다. 다음 씬 줄이 올라오면 그 줄로 바뀐다 (2026-12-03 대표님) */
+.sheet tr.scene-row th{position:sticky;top:var(--thead-h,40px);z-index:3;box-shadow:0 1px 0 var(--soft)}
+.sheet tr{scroll-margin-top:var(--thead-h,40px)}
+body.narrow .sheet tr.scene-row th{position:static}
 .col-rs{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
 .col-rs::after{content:'';position:absolute;left:4px;top:20%;bottom:20%;width:1px;background:var(--soft)}
 .col-rs:hover::after,.col-rs:focus-visible::after,.col-rs.drag::after{width:3px;left:3px;background:var(--accent)}
@@ -187,6 +193,7 @@ body.col-drag{cursor:col-resize;user-select:none}
 @media (pointer:coarse){.col-rs{width:24px;right:-12px}.col-rs::after{left:11px}}
 tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
 .scene-bar{display:flex;align-items:center;gap:10px}
+.res-pick{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer;flex:1}
 .scene-no{font-size:16px;font-weight:800;white-space:nowrap}
 .scene-head{flex:1;min-width:0;border:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:6px 4px}
 .scene-head:focus{outline:none;background:var(--focus)}
@@ -2783,8 +2790,11 @@ const I18N = {
     'confirm.cut.del': '#{id} 컷을 지울까요?',
     'btn.gen': '프롬프트·결과',
     'tip.gen': '프롬프트·결과\n그림 AI에게 보낼 프롬프트와 뽑은 그림을 펼쳐 봐요. 평소에는 접혀 있어요. 괄호 안 숫자는 들어 있는 개수예요.',
-    'stale.note': '⚠ 대본을 고친 뒤라 이 프롬프트는 예전 거예요. [AI(Claude)로 프롬프트 쓰기]로 새로 만들 수 있어요',
-    'tip.stale': '예전 프롬프트\n이 프롬프트를 만든 뒤에 장면·연출 의도·대사를 고쳤어요.\n그대로 그림을 만들면 고치기 전 내용으로 그려져요.\n[AI 그림]을 누르면 새로 만들지 먼저 물어요.',
+    'stale.note': '대본을 고친 뒤라 이 프롬프트는 예전 거예요. 그림을 만들면 지금 대본으로 프롬프트를 새로 써서 그려요',
+    'stale.renewed': '#{id}: 대본이 바뀌어 프롬프트를 새로 썼어요', 'stale.askOld': '#{id}의 프롬프트가 지금 장면·연출 의도·대사로 만든 것인지 알 수 없어요 (예전에 저장한 파일).\n지금 대본으로 프롬프트를 새로 쓰고 그릴까요? (취소하면 지금 프롬프트 그대로 그려요)',
+    'res.pick': '이 그림 쓰기', 'tip.res.pick': '이 그림 쓰기\n이 컷에 쓸 그림으로 정해요. 하나만 고를 수 있고, 웹툰뷰어·나도컷에는 이 그림이 올라가요. 파일에는 "채택"으로 적혀요.',
+    'tip.img.role': '메모\n이 그림에 붙일 짧은 메모예요 (예: 표정 참고). 비워 둬도 돼요.',
+    'tip.stale': '예전 프롬프트\n이 프롬프트를 만든 뒤에 장면·연출 의도·대사·레퍼런스를 고쳤어요.\n[AI 그림 만들기]·[AI 다시 만들기]를 누르면 지금 대본으로 프롬프트를 새로 쓴 뒤 그려요.',
     'stale.ask': '#{id}의 대본을 프롬프트를 만든 뒤에 고쳤어요.\n프롬프트를 새 대본으로 다시 만들까요? (취소하면 예전 프롬프트로 그려요)',
     'gen.prompt': '프롬프트', 'gen.prompt.ph': '그림 AI에게 보낼 프롬프트\n(나중에 Claude가 이 컷을 보고 자동으로 만들어 줘요. 직접 고쳐도 돼요)',
     'gen.results': '결과 (뽑은 그림)', 'gen.results.ph': '쓰기로 했으면 "채택"', 'btn.addresult': '+ 결과 그림',
@@ -2990,7 +3000,7 @@ const I18N = {
     'tip.prev.max': '최대화\n오른쪽 창을 가운데까지 넓혀 전체로 봐요. 다시 누르거나 Esc로 돌아와요.', 'tip.imgZoom': '크게 보기\n누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요.',
     'btn.viewFull': '⛶ 전체 보기', 'tip.viewFull': '전체 보기\n화면 가득 봐요. 휠·＋－로 확대, 끌어서 이동, ←→로 넘기기, Esc로 닫기.', 'btn.prevBack': '↩ 미리보기로', 'tip.prevBack': '미리보기로\n크게 보기를 닫고 컷 미리보기로 돌아가요.',
     'view.fit': '맞춤', 'tip.view.fit': '맞춤\n그림을 화면에 맞춰요.', 'tip.view.in': '확대 (＋)\n그림을 크게 봐요. 마우스 휠로도 돼요.', 'tip.view.out': '축소 (－)\n그림을 작게 봐요.', 'tip.view.prev': '이전 그림 (←)\n같은 칸의 앞 그림을 봐요.', 'tip.view.next': '다음 그림 (→)\n같은 칸의 다음 그림을 봐요.', 'tip.view.close': '닫기 (Esc)\n전체 보기를 닫아요.',
-    'btn.regen': '🔄 AI 다시 만들기', 'tip.regen': 'AI 다시 만들기\n이 그림을 만든 프롬프트로 한 장 더 만들어요. 지난 그림은 그대로 두고 옆에 쌓아요. 크레딧이 들어요.',
+    'btn.regen': 'AI 다시 만들기', 'tip.regen': 'AI 다시 만들기\n지금 프롬프트로 한 장 더 만들어요. 장면·연출 의도·대사를 고쳤으면 프롬프트를 먼저 새로 써요. 지난 그림은 그대로 두고 옆에 쌓아요. 크레딧이 들어요.',
     'btn.regenFix': '✏️ AI로 고쳐서 다시', 'tip.regenFix': 'AI로 고쳐서 다시\n속성 탭의 피드백(예: 눈을 더 크게)을 더하고, 이 그림을 참고로 보내 고친 그림을 만들어요. 지난 그림은 그대로 둬요. 크레딧이 들어요.',
     'btn.useThis': '✓ 이걸로 쓰기', 'tip.useThis': '이걸로 쓰기\n컷은 이 그림을 채택(영상 첫 장면·미리보기에 씀), 캐릭터는 이 그림을 시트 맨 앞(그림 AI가 먼저 봄)으로 해요.',
     'prob.regen': '그림을 다시 만들지 못했어요', 'regen.needLogin': '다시 만들기는 나도 AI(유료)로 해요. 설정 → 나도 AI에서 로그인해 주세요.', 'regen.needFb': '무엇을 고칠지 속성 탭의 피드백 칸에 써 주세요',
@@ -3502,8 +3512,11 @@ const I18N = {
     'confirm.cut.del': 'Delete cut #{id}?',
     'btn.gen': 'Prompt · Results',
     'tip.gen': 'Prompt · Results\nShows the prompt for the image AI and the generated images. Folded by default. The number in brackets is how many there are.',
-    'stale.note': '⚠ The script changed after this prompt was made, so it is out of date. Use [AI prompt (Claude)] to make a new one',
-    'tip.stale': 'Out-of-date prompt\nThe scene, intent or dialogue was edited after this prompt was made.\nDrawing with it now follows the old script.\n[AI image] asks whether to remake it first.',
+    'stale.note': 'The script changed after this prompt was made, so it is out of date. Making a picture rewrites the prompt from the current script first',
+    'stale.renewed': '#{id}: the script changed, so the prompt was rewritten', 'stale.askOld': 'It is unknown whether the prompt of #{id} was made from the current scene, intent and dialogue (a file saved earlier).\nRewrite the prompt from the current script and draw? (Cancel draws with the current prompt)',
+    'res.pick': 'Use this picture', 'tip.res.pick': 'Use this picture\nMakes this the picture used for this cut. Only one can be chosen; the webtoon viewer and NadoCut use it. The file marks it "chosen".',
+    'tip.img.role': 'Note\nA short note for this picture (e.g. expression reference). Can be left empty.',
+    'tip.stale': 'Out-of-date prompt\nThe scene, intent, dialogue or references were edited after this prompt was made.\n[AI image] and [AI make again] rewrite the prompt from the current script before drawing.',
     'stale.ask': 'The script of #{id} changed after its prompt was made.\nRemake the prompt from the new script? (Cancel draws with the old prompt)',
     'gen.prompt': 'Prompt', 'gen.prompt.ph': 'Prompt for the image AI\n(Later, Claude will write it automatically from this cut. You can edit it too)',
     'gen.results': 'Results (generated images)', 'gen.results.ph': '"Selected" if you use it', 'btn.addresult': '+ Result image',
@@ -3709,7 +3722,7 @@ const I18N = {
     'tip.prev.max': 'Maximize\nWidens the right pane over the middle. Press again or Esc to go back.', 'tip.imgZoom': 'View large\nClick to see it large in the right pane; double-click for full screen.',
     'btn.viewFull': '⛶ Full screen', 'tip.viewFull': 'Full screen\nFills the screen. Wheel or +/- to zoom, drag to move, ←→ to flip, Esc to close.', 'btn.prevBack': '↩ Back to preview', 'tip.prevBack': 'Back to preview\nCloses the large view and returns to the cut preview.',
     'view.fit': 'Fit', 'tip.view.fit': 'Fit\nFits the picture to the screen.', 'tip.view.in': 'Zoom in (+)\nMakes the picture larger. The mouse wheel works too.', 'tip.view.out': 'Zoom out (-)\nMakes the picture smaller.', 'tip.view.prev': 'Previous picture (←)\nShows the previous picture in the same box.', 'tip.view.next': 'Next picture (→)\nShows the next picture in the same box.', 'tip.view.close': 'Close (Esc)\nCloses full screen.',
-    'btn.regen': '🔄 AI make again', 'tip.regen': 'AI make again\nMakes one more picture with the prompt that made this one. The old picture stays; the new one is added next to it. Uses credits.',
+    'btn.regen': 'AI make again', 'tip.regen': 'AI make again\nMakes one more picture with the current prompt. If the scene, intent or dialogue changed, the prompt is rewritten first. The old picture stays; the new one is added next to it. Uses credits.',
     'btn.regenFix': '✏️ AI fix and redo', 'tip.regenFix': 'AI fix and redo\nAdds the feedback from the Properties tab (e.g. bigger eyes) and sends this picture as a reference to make a fixed one. The old picture stays. Uses credits.',
     'btn.useThis': '✓ Use this', 'tip.useThis': 'Use this\nFor a cut, marks this picture as chosen (used for the video first frame and preview); for a character, puts it first in the sheets (the image AI looks at it first).',
     'prob.regen': 'Could not make the picture again', 'regen.needLogin': 'Making again uses Nado AI (paid). Log in under Settings → Nado AI.', 'regen.needFb': 'Write what to fix in the feedback box of the Properties tab',
@@ -4211,7 +4224,7 @@ function serialize() {
       for (const [key, word] of FIELDS) if (c[key].trim()) out.push(`#### ${w[word]}`, escBody(c[key]));
       for (const x of c.extra || []) out.push(`#### ${x.head}`, ...x.lines);
       if (c.refs.length) out.push(`#### ${w.refs}`, ...c.refs.map(itemLine));
-      if (c.prompt.trim()) out.push(`#### ${w.prompt}`, escBody(c.prompt));
+      if (c.prompt.trim()) out.push(`#### ${w.prompt}`, escBody(c.prompt), ...(c.promptSrcH && !promptUnknown(c) ? [`<!-- src:${c.promptSrcH} -->`] : []));
       if (c.results.length) out.push(`#### ${w.results}`, ...c.results.map(r => itemLine({ ...r, kind: 'image' })));
     });
   });
@@ -4252,13 +4265,14 @@ function parseNdc(text) {
       if (field === 'extra') cut.extra.push({ head: m[1], lines: [] });
       continue;
     }
-    if (/^\s*<!--.*-->\s*$/.test(line)) continue;
+    if (/^\s*<!--.*-->\s*$/.test(line)) { const h = cut && field === 'prompt' && /<!--\s*src:([0-9a-f]{8})\s*-->/.exec(line); if (h) cut.promptSrcH = h[1]; continue; }
     if (field) buf.push(line);
   }
   done();
   if (!d.scenes.length) d.scenes.push(newScene());
   for (const s of d.scenes) if (!s.cuts.length) s.cuts.push(newCut());
-  for (const s of d.scenes) for (const c of s.cuts) if (c.prompt.trim()) c.promptSrc = promptSrcOf(c); // 열 때의 대본 글이 프롬프트의 기준
+  // 해시가 없는 예전 파일: 열 때의 대본 글을 기준으로 두되 '알 수 없음'으로 표시 (그리기 전에 한 번 물음)
+  for (const s of d.scenes) for (const c of s.cuts) if (c.prompt.trim() && !c.promptSrcH) { c.promptSrcH = srcHash(promptSrcOf(c)); c.promptLegacy = true; }
   return d;
 }
 
@@ -4794,12 +4808,19 @@ async function newEpisode() {
 const isVideo = img => /^video\//.test((img.blob || img.file)?.type || '') || /\.(mp4|webm|mov|m4v)$/i.test(img.path || '');
 function imgView(img, alt) { return !img.src ? el('div', { class: 'missing' }, t('img.missing', { path: img.path })) : isVideo(img) ? el('video', { src: img.src, controls: '', muted: '', playsinline: '', preload: 'metadata', 'aria-label': alt || '' }) : el('img', { src: img.src, alt }); }
 function roleInput(r, placeholder, list) {
-  const inp = el('input', { class: 'ref-role', list, placeholder });
+  const inp = el('input', { class: 'ref-role', list, placeholder, 'data-tip': t('tip.img.role') });
   inp.value = r.role || '';
   inp.addEventListener('input', () => { r.role = inp.value.trim(); touch(); });
   return inp;
 }
-function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner } = {}) {
+// 결과 그림: 쓸 그림 하나를 고르는 체크 (파일에는 '- 채택:' 으로). 다른 그림의 채택은 풀린다
+const isChosen = r => /^(채택|chosen)$/i.test(r?.role || '');
+function pickBox(r, arr, redraw) {
+  const cb = el('input', { type: 'checkbox' }); cb.checked = isChosen(r);
+  cb.addEventListener('change', () => { for (const x of arr) if (isChosen(x)) x.role = ''; if (cb.checked) r.role = t('use.role'); redraw(); render?.(); touch(); });
+  return el('label', { class: 'res-pick', 'data-tip': t('tip.res.pick') }, cb, ' ', t('res.pick'));
+}
+function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner, pick = false } = {}) {
   const box = el('div', { class: 'imglist', tabindex: '0' });
   const push = async blob => { arr.push({ img: imgFromBlob(await shrink(blob)), role: '', note: '' }); draw(); touch(); };
   const draw = () => {
@@ -4807,7 +4828,7 @@ function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner } =
     const list = el('div', { class: 'ref-list' });
     const tag = (v, j) => { if (owner) v.__nado = { ...owner, arr, j }; return v; };
     arr.forEach((r, j) => list.append(el('div', { class: 'ref' }, tag(imgView(r.img, r.role || ''), j),
-      el('div', { class: 'ref-meta' }, roleInput(r, rolePh, roleList), btn('✕', t('tip.img.del'), () => { arr.splice(j, 1); draw(); touch(); })))));
+      el('div', { class: 'ref-meta' }, pick ? pickBox(r, arr, draw) : roleInput(r, rolePh, roleList), btn('✕', t('tip.img.del'), () => { arr.splice(j, 1); draw(); touch(); })))));
     box.append(list, el('div', { class: 'ref-add' }, btn(addLabel, t('tip.img.add', { label: addLabel }), () => pickImage(push))));
   };
   box.addEventListener('paste', async e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); await push(f); } });
@@ -6477,7 +6498,11 @@ async function regenImage(ref, fix) {
   if (!nadoReady()) { showProblem(what, { code: 'no_auth', why: t('regen.needLogin') }); return; }
   const fb = (fbText.get(fbOwner(ref)) || '').trim();
   if (fix && !fb) { if (ref.kind === 'char') propChar = ref.ch; setPrevTab('prop'); toast(t('regen.needFb')); setTimeout(() => $('#prop-fb')?.focus(), 30); return; }
-  const base = basePrompt(ref);
+  let base = basePrompt(ref);
+  if (!fix && ref.kind === 'cut' && ref.cut) { // 고쳐서 다시는 그 그림의 프롬프트에 피드백을 더한다
+    try { base = promptGuard(ref.cut, await freshCutPrompt(ref.cut, ref.si, ref.ci, null)); } catch (e) { showProblem(what, { code: e?.code || 'other', why: aiErrMsg(e?.code) }); return; }
+    render();
+  }
   const refs = [];
   if (fix) { const b = await imgBlob(r.img); if (b && /^image\/(png|jpeg|webp)$/.test(b.type)) refs.push({ type: b.type, data: await blobB64(b) }); }
   // 컷 그림을 다시 만들 때도 그 컷 인물의 캐릭터 시트를 함께 (고칠 그림이 첫 장, 모두 4장 안)
@@ -6745,7 +6770,7 @@ function renderCutRows(cut, si, ci) {
   pta.addEventListener('input', () => { setCutPrompt(cut, pta.value); upd(); touch(); });
   gen.append(el('td', { colspan: '5' }, el('div', { class: 'gen' },
     el('div', {}, el('h4', {}, t('gen.prompt')), stale, pta, cutAiRow(cut, si, ci, pta)),
-    el('div', {}, el('h4', {}, t('gen.results')), videoRow(cut, si, ci), imgList(cut.results, { rolePh: t('gen.results.ph'), addLabel: t('btn.addresult'), owner: { kind: 'cut', cut, si, ci } })))));
+    el('div', {}, el('h4', {}, t('gen.results')), videoRow(cut, si, ci), imgList(cut.results, { pick: true, addLabel: t('btn.addresult'), owner: { kind: 'cut', cut, si, ci } })))));
   return [tr, gen];
 }
 // 만든 그림(결과)을 장면 칸에 아주 작은 카드로: 채택한 것 먼저, 그다음 새것부터 4장, 더 있으면 [+N]. 누르면 오른쪽 창에 크게
@@ -9295,7 +9320,7 @@ function sceneAnchor(cut) {
 }
 function buildCutPrompt(cut, imgs) {
   const s = setting, all = [cut.scene, cut.intent, cut.dialogue].join('\n');
-  const chars = NadoMaster.castLines(castFor(cut), 'ko'); // 그 컷의 모습 하나만 (민수(각성 후): 외모 / 그림체)
+  const chars = NadoMaster.castLines(castFor(cut), 'ko').map(scarSafe); // 그 컷의 모습 하나만 (민수(각성 후): 외모 / 그림체). 흉터는 오래된 것으로
   const links = cut.refs.filter(r => r.kind === 'link').map(r => `- ${r.role || '참고'}: ${r.note || r.href}`);
   return [
     CUT_TASK[mediumKey()],
@@ -9305,6 +9330,10 @@ function buildCutPrompt(cut, imgs) {
     // 방향·손발 (스킬 image-prompt.md '방향 기준'·'몸의 방향 맞추기'). 고정 앞부분에 한 번만 (캐시, 컷마다 반복 안 함)
     '- 방향: 자리·이동·시선은 화면 기준(frame-left/right, foreground/background, facing the camera, facing frame-left). 몸의 한쪽은 인물 기준에 화면 쪽을 함께(her right hand (on frame-left)). 장면 칸의 왼쪽·오른쪽은 화면 기준, "하루의 왼손"처럼 사람이 붙으면 인물 기준. 같은 씬 앞 컷에서 정한 인물·문·창의 화면 쪽을 지키고 마주 보는 두 사람은 서로를 향한다(축 넘기기는 연출 의도에 있을 때만).',
     '- 몸: 몸통 방향을 먼저(body facing …), 발끝은 몸통과 같은 쪽(고개만 돌리면 head turned … 따로). 쉬는 팔의 엄지는 앞쪽, 손등이 보이면 엄지는 몸통 쪽, 손바닥이 보이면 바깥쪽. 손·발 클로즈업은 어느 손/발·발끝·엄지 쪽을 화면 기준으로.',
+    '- 장면 칸이 외모 낱말과 다른 옷·신발·소품을 말하면(예: 한쪽은 크록스) 이 컷은 장면 칸을 따른다. 신발은 종류를 영어 이름 그대로(Crocs clogs, sneakers).',
+    '- 발: 왼발·오른발이 뒤바뀌거나 뒤집히지 않게 "anatomically correct feet, toes pointing the same way as the body"를 넣고, 신발이 짝짝이면 어느 발(화면 쪽)에 무엇인지 쓴다.',
+    '- 흉터·점·문신은 오래된 고정 특징: "old healed scar, thin pale line, no blood, no fresh wound". 빛이 흉터를 비추는 식의 강조는 장면이 요구할 때만.',
+    '- 장면·대사에 피·상처가 없으면 끝에 "no blood, no injury". 대본에 없는 폭력·피·상처를 지어내지 않는다.',
     chars.some(l => l.includes('(보일 때만)')) ? '- (보일 때만) 인물은 이 컷에 그 사람이 보일 때만 넣고 그 외모를 따른다 (몸 일부만 보여도 옷·신발을 맞춘다).' : '',
     directingText('cut'),
     devicesText(synDevices, 'cut').trim(),
@@ -9327,7 +9356,7 @@ function cutAiRow(cut, si, ci, pta) {
       images: imgs.map(x => x.b), status, busy: [b], task: 'cut-prompt', tab: 'conti',
       onText: x => { pta.value = x; },
     });
-    if (text) { pta.value = text.trim(); pta.dispatchEvent(new Event('input')); } // 입력 이벤트가 칸·기준 글·예전 표시를 함께 맞춘다
+    if (text) { pta.value = promptGuard(cut, text.trim()); pta.dispatchEvent(new Event('input')); } // 입력 이벤트가 칸·기준 글·예전 표시를 함께 맞춘다
     else pta.value = cut.prompt;
   }, 'small need-claude');
   const g = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, status, g), 'small');
@@ -9338,22 +9367,46 @@ function cutAiRow(cut, si, ci, pta) {
   프롬프트: 컷의 프롬프트 칸 → Claude(있으면, 이 컷과 나오는 인물만) → 기본 틀. 그림은 나도 AI(유료). 없으면 프롬프트를 건넨다 */
 function cutPromptBase(cut) {
   // 인물 외모를 맨 앞에 (묻히지 않게), 그림체는 끝에 한 번
-  const chars = castFor(cut).filter(c => c.look).map(c => `${c.name}${c.near ? ' (if shown)' : ''}: ${c.look}`);
+  const chars = castFor(cut).filter(c => c.look).map(c => `${c.name}${c.near ? ' (if shown)' : ''}: ${scarSafe(c.look)}`);
   return [chars.length && 'characters: ' + chars.join('; '), oneLine(cut.scene), oneLine(cut.intent), setting.style.trim() && 'art style: ' + oneLine(setting.style), 'no text, no speech balloons, no watermark'].filter(Boolean).join('. ').slice(0, 2000);
 }
-// 프롬프트가 어느 대본 글(장면·연출 의도·대사)로 만들어졌나. 대본을 고치면 '예전 프롬프트'로 보고 알린다 (파일에는 쓰지 않음: 열 때의 글을 기준으로)
-function promptSrcOf(c) { return [c.scene, c.intent, c.dialogue].map(x => String(x || '').trim()).join('\n'); }
-function promptStale(c) { return !!c.prompt.trim() && c.promptSrc !== undefined && c.promptSrc !== promptSrcOf(c); }
-function setCutPrompt(c, p) { c.prompt = p; c.promptSrc = promptSrcOf(c); }
+// 프롬프트가 어느 대본 글(장면·연출 의도·대사·레퍼런스)로 만들어졌나 → 8자리 해시(promptSrcH). 파일의 프롬프트 칸 끝 '<!-- src:해시 -->' 한 줄로 남긴다
+// (예전엔 열 때의 글을 기준으로 삼아, 장면을 고쳐 저장하고 다시 열면 예전 프롬프트인 줄 몰랐다: 2026-12-03 거북이날다 #1-2 크록스)
+function promptSrcOf(c) { return [c.scene, c.intent, c.dialogue, ...(c.refs || []).map(r => [r.img?.path || r.href || '', r.role || '', r.note || ''].join(' '))].map(x => String(x || '').trim()).join('\n'); }
+function srcHash(x) { let h = 0x811c9dc5; for (const ch of String(x)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+function promptStale(c) { return !!c.prompt.trim() && !!c.promptSrcH && c.promptSrcH !== srcHash(promptSrcOf(c)); }
+// 해시가 없는 예전 파일의 프롬프트: 지금 대본으로 만든 것인지 알 수 없음 (이번에 고치기 전까지)
+const promptUnknown = c => !!c.prompt.trim() && !!c.promptLegacy && !promptStale(c);
+function setCutPrompt(c, p) { c.prompt = p; c.promptSrcH = srcHash(promptSrcOf(c)); c.promptLegacy = false; }
+// 그림 그리기 전 프롬프트: 대본이 바뀌었으면 묻지 않고 새로 쓰고, 예전 파일이라 모르면 한 번 묻는다 (2026-12-03 대표님 "실시간 반영 안돼??")
+async function freshCutPrompt(cut, si, ci, status) {
+  if (promptStale(cut)) { const p = await ensureCutPrompt(cut, status, { renew: true }); toast(t('stale.renewed', { id: cutId(si, ci) })); return p; }
+  if (promptUnknown(cut)) {
+    if (await ask(t('stale.askOld', { id: cutId(si, ci) }))) { cut.prompt = ''; return ensureCutPrompt(cut, status); }
+    cut.promptLegacy = false; touch(); // 이 프롬프트를 지금 대본의 것으로 받아들임 (다음부터 안 물음)
+  }
+  return ensureCutPrompt(cut, status);
+}
+// 흉터·점·문신 같은 고정 특징은 '오래된 것'으로 못 박는다 (막 생긴 상처·피로 그리지 않게, 2026-12-03 대표님)
+const SCAR_RE = /흉터|scar/i, OLD_SCAR_RE = /old healed|healed scar|오래된 흉터/i;
+const scarSafe = x => SCAR_RE.test(x || '') && !OLD_SCAR_RE.test(x) ? `${x} (old healed scar: thin pale line, no blood, no fresh wound)` : x;
+// 대본(장면·연출 의도·대사)에 피·상처가 없으면 그림에도 없게: 프롬프트 끝에 막음말
+const BLOOD_RE = /피가|피를|피투성|핏|피범벅|출혈|상처|부상|다쳐|다친|멍이|멍든|blood|bleed|wound|injur|bruis|gore/i;
+function promptGuard(cut, p) {
+  p = String(p || '').trim(); if (!p || !cut) return p;
+  const src = [cut.scene, cut.intent, cut.dialogue].join('\n');
+  if (!BLOOD_RE.test(src) && !/no blood, no injury/i.test(p)) p = p.replace(/[.\s]*$/, '') + ', no blood, no injury.';
+  return p;
+}
 // renew: 예전 프롬프트면 새로 만든다. 그림에 쓴 프롬프트는 늘 프롬프트 칸에 남긴다 (다시 만들 수 있게)
 async function ensureCutPrompt(cut, status, { renew = false } = {}) {
   if (cut.prompt.trim() && !(renew && promptStale(cut))) return cut.prompt.trim();
   if (sampleFn) {
     const imgs = cutImages(cut);
     const text = await runClaude(buildCutPrompt(cut, imgs), { images: imgs.map(x => x.b), status, task: 'cut-prompt', prog: false, quiet: true });
-    if (text?.trim()) { setCutPrompt(cut, text.trim()); touch(); return cut.prompt; }
+    if (text?.trim()) { setCutPrompt(cut, promptGuard(cut, text.trim())); touch(); return cut.prompt; }
   }
-  setCutPrompt(cut, cutPromptBase(cut)); touch();
+  setCutPrompt(cut, promptGuard(cut, cutPromptBase(cut))); touch();
   return cut.prompt;
 }
 // 그 컷 인물의 캐릭터 시트를 그림 AI 참고 그림으로 (최대 4장, 서버 규칙). 인물 일관성
@@ -9371,6 +9424,7 @@ async function sheetRefs(cut) {
 }
 const SHEET_NOTE = 'The attached image(s) are character sheets: use them only to keep each character\'s face, hair and outfit. Do not copy their layout, poses or background.';
 async function drawCut(prompt, cut) {
+  prompt = promptGuard(cut, prompt);
   const refs = await sheetRefs(cut);
   return nadoImage(refs.length ? `${prompt}\n${SHEET_NOTE}` : prompt, refs, { size: cutImageSize() });
 }
@@ -9392,9 +9446,8 @@ async function makeCutImage(cut, si, ci, status, b) {
   if (b) b.disabled = true;
   const pr = aiProgress(b, { kind: 'image', key: aiKey(cut, 'img'), tab: 'conti', est: (cut.prompt.trim() || !sampleFn ? 0 : aiEst('claude:cut-prompt')) + (nadoReady() ? aiEst('image') : 0) });
   try {
-    // 대본을 고친 뒤의 예전 프롬프트면 새로 만들지 묻는다
-    const renew = promptStale(cut) && await ask(t('stale.ask', { id: cutId(si, ci) }));
-    const prompt = await ensureCutPrompt(cut, status, { renew });
+    // 대본을 고친 뒤의 예전 프롬프트면 묻지 않고 새로 쓴다
+    const prompt = await freshCutPrompt(cut, si, ci, status);
     if (!nadoReady()) {
       pr.done();
       let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
@@ -11681,7 +11734,7 @@ async function remakeEp(d, to, from) {
         const n = { ...c, extra: [...(c.extra || [])], sketch: await remakeImg(c.sketch), refs: [], results: [] };
         for (const r of c.refs) n.refs.push(r.kind === 'image' ? { ...r, img: await remakeImg(r.img) } : { ...r });
         for (const r of c.results) n.results.push({ ...r, img: await remakeImg(r.img) });
-        delete n.promptSrc; cuts.push(n);
+        delete n.promptSrcH; delete n.promptLegacy; cuts.push(n);
       }
       out.scenes.push({ ...s, cuts });
     }
@@ -11945,8 +11998,10 @@ async function renderAppMenu() {
 }
 renderAppMenu();
 try { window.nadoDesktop?.onMenu?.(renderAppMenu); } catch { }
-function fitTop() { const r = document.documentElement.style; r.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); const m = $('#pane-conti .meta'); if (m?.offsetHeight) r.setProperty('--meta-h', m.offsetHeight + 'px'); }
+function fitTop() { const r = document.documentElement.style; r.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); const th = document.querySelector('.sheet thead'); if (th?.offsetHeight) r.setProperty('--thead-h', th.offsetHeight + 'px'); const m = $('#pane-conti .meta'); if (m?.offsetHeight) r.setProperty('--meta-h', m.offsetHeight + 'px'); }
 addEventListener('resize', fitTop); fitTop();
+// 표 머리 높이가 바뀌면(칸 너비·언어) 씬 줄이 붙는 자리도 다시 잰다
+if (window.ResizeObserver) { const th = document.querySelector('.sheet thead'); if (th) new ResizeObserver(() => fitTop()).observe(th); }
 showTab('conti');
 
 // Claude에게 묻기: 질문과 관련된 나도보드 기능 설명만 함께 보낸다 (철칙 3)

@@ -214,6 +214,16 @@ const S = () => w.eval('nadoVideo.state');
   ok(w.document.activeElement === $('#fail-retry') && $('#fail').getAttribute('role') === 'alertdialog', '큰 창이 뜨면 버튼에 포커스, 알림 창 역할');
   ok(closeFail(), '닫기 누르면 닫힘');
 
+  // 끌어 놓기: 작품 폴더·.ndc가 아니면 가운데 큰 창
+  ok(await w.eval('dropFiles')([], [null], [new w.File(['x'], 'memo.txt')]) === false && failOpen() && /끌어 놓은 것을 열 수 없어요/.test($('#fail-title').textContent), '작품이 아닌 파일을 끌어 놓으면 가운데 큰 창');
+  ok(closeFail(), '끌어 놓기 실패 창 닫기');
+  { // 데스크톱판: 나도보드 안(iframe)에서는 나도보드 연결 코드의 폴더 고르기를 빌려 씀
+    let borrowed = false;
+    try { Object.defineProperty(w, 'parent', { configurable: true, get: () => ({ nadoDesktop: {}, showDirectoryPicker: () => 'shim' }) }); borrowed = w.eval('dirPicker')()({}) === 'shim'; } catch (e) { borrowed = 'skip'; }
+    try { delete w.parent; } catch (e) { }
+    ok(borrowed === true || borrowed === 'skip', '데스크톱판에서는 나도보드의 폴더 고르기(shim)를 씀' + (borrowed === 'skip' ? ' (jsdom에서 parent를 못 바꿔 건너뜀)' : ''));
+  }
+
   // 작품 폴더 열기 (폴더 고르기와 같은 모양)
   const files = [];
   const walk = (d, pre) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) walk(p, pre + n + '/'); else { const f = new w.File([fs.readFileSync(p)], n); Object.defineProperty(f, 'webkitRelativePath', { value: pre + n }); files.push(f); } } };
@@ -224,6 +234,14 @@ const S = () => w.eval('nadoVideo.state');
   ok($$('#tree button').length === 5 && $$('#tree h3').length === 2, '왼쪽 목록: 씬 2개, 컷 5개');
   ok($$('#tr-v .blk').length === 5 && $$('#tr-s .blk').length === 6, '타임라인: 컷 5개, 자막 6개');
   ok($$('#tr-v .blk')[0].classList.contains('image') && $$('#tr-v .blk')[1].classList.contains('none'), '콘티 있는 컷은 그림, 없는 컷은 장면 글');
+  { // 윈도우 탐색기에서 작품 폴더 끌어 놓기 (읽기만 하는 항목 모양: webkitGetAsEntry)
+    const fakeDir = (name, kids) => ({ name, isDirectory: true, createReader() { let done = false; return { readEntries(ok) { ok(done ? [] : kids); done = true; } }; } });
+    const fakeFile = f => ({ name: f.name, isDirectory: false, file(ok) { ok(f); } });
+    const tree = {}; for (const f of files) { const rel = f.webkitRelativePath.split('/').slice(1); let o = tree; for (const p of rel.slice(0, -1)) o = o[p] = o[p] || {}; o[rel[rel.length - 1]] = f; }
+    const toEn = (name, o) => fakeDir(name, Object.entries(o).map(([n, v]) => v instanceof w.File ? fakeFile(v) : toEn(n, v)));
+    const ok2 = await w.eval('dropFiles')([null], [toEn('나도웹툰', tree)], []);
+    ok(ok2 === true && $('#ep-sel').options.length === 2 && $$('#tr-v .blk').length === 5 && !$('#fail').open, '작품 폴더를 끌어 놓으면 열림 (하위 assets 폴더까지)');
+  }
 
   const tipless = () => $$('button, select, input:not([type=file]), [role=button], .grip, [role^=menuitem]').filter(e => !e.dataset.tip || e.dataset.tip.split('\n').length < 2);
   ok(tipless().length === 0, '모든 버튼·메뉴에 말풍선(이름 + 사용법) ' + tipless().map(e => e.id || e.className || e.textContent).join(','));

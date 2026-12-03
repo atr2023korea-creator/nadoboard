@@ -200,6 +200,10 @@ setTimeout(async () => {
   ok(vc[0].video === 'assets/a.mp4' && vc[0].img === 'assets/a.png' && vc[1].img === '' && vc[1].video === 'assets/b.webm', '영상 결과: 그림과 나눠 읽음');
   const ro = w.eval("parseNdc(" + JSON.stringify("---\nformat: ndc\nversion: 0.2\ntitle: 거북이\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n골목\n#### 결과\n- ![만든 그림](assets/1화_1-1_결과_3.jpg)\n- ![만든 그림](assets/1화_1-1_결과_4.jpg)\n- 영상: ![](assets/1화_1-1_결과.mp4)\n") + ")");
   ok(ro[0].img === 'assets/1화_1-1_결과_4.jpg', '채택·콘티가 없으면 마지막 결과 그림 (거북이날다)');
+  // 나도보드에서 올린 작품(서버 /v1/pub): 그림 'assets/<해시>'는 서버 그림 주소로, 정적 작품은 그대로
+  const hh = 'a'.repeat(64);
+  w.eval("apiIds.add('srv-toon')");
+  ok(w.eval(`assetUrl('srv-toon', 'assets/${hh}.webp')`) === w.eval('API') + `/v1/pub/img/${hh}.webp` && w.eval(`assetUrl('nado-webtoon', 'assets/${hh}.webp')`).startsWith('works/nado-webtoon/'), '서버 작품 그림은 /v1/pub/img 에서, 정적 작품은 works/ 에서');
   ok(require(path.join(ROOT, 'webtoon', 'publish.js')).images('![](assets/a.mp4) ![](assets/b.png)').length === 2, '게시: 영상 파일도 복사 대상');
 
   ok(w.eval("forReaders({ works: [{ id: 'a', rating: '19' }, { id: 'b', rating: '15' }, { id: 'c' }] }).works.map(x => x.id).join()") === 'b,c', '웹툰관: 19세 작품은 목록에서 뺌(성인 인증 전)');

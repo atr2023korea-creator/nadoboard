@@ -160,8 +160,9 @@ setTimeout(async () => {
   // 10. 저장: 폴더 없이 열었으면 고친 .ndc 내려받기 (줄바꿈 방식 유지)
   const saved = [];
   run('downloadFile = (n, t) => window.__saved.push([n, t])'); w.__saved = saved;
+  run(`loadZipLib = async () => class { file(n, t) { window.__saved.push([n, t]); } async generateAsync() { return new Blob(['z']); } }`);
   await run('saveAll()');
-  ok(saved.map(s => s[0]).join(',') === '나도웹툰_1화.ndc,나도웹툰_3화.ndc' && saved[0][1] === ep1().text, '고친 화만 내려받기');
+  ok(saved.map(s => s[0]).join(',') === '나도웹툰_1화.ndc,나도웹툰_3화.ndc,나도 웹툰 작가.zip' && saved[0][1] === ep1().text, '고친 화만 내려받기 (여러 화는 zip 하나로 묶어서, 브라우저가 두 번째 내려받기를 막지 않게)');
   ok($('#b-save').hidden && !ep1().dirty && $('#toast').textContent.includes('내려받았어요'), '저장하면 [저장] 숨김, 안내');
   // 폴더로 열었을 때: 그 자리에 저장 + .nado-backup/에 이전 내용
   const disk = {};
@@ -508,6 +509,14 @@ setTimeout(async () => {
   // 11. .ndc 하나만 열기, 잘못된 파일
   ok(await run('openFiles')(new w.Map([['나도웹툰_2화.ndc', new w.Blob([fs.readFileSync(path.join(SAMPLE, '나도웹툰_2화.ndc'))])]])), '.ndc 하나만 열기');
   ok($('#ep-sel').hidden && $$('#strip .cut').length > 0, '화가 하나면 화 고르기를 숨김');
-  ok(!(await run('openFiles')(new w.Map([['x.ndc', new w.Blob(['그냥 글'])]]))) && $('#toast').textContent.includes('.ndc'), '머리말 없는 파일은 안내만 하고 열지 않음');
+  ok(!(await run('openFiles')(new w.Map([['x.ndc', new w.Blob(['그냥 글'])]]))) && $('#err-dlg').open && $('#err-msg').textContent.includes('.ndc'), '머리말 없는 파일은 가운데 창으로 안내만 하고 열지 않음');
+  $('#err-ok').click();
+  // 출시 점검(12-03): 소설·영상 판은 화로 섞지 않고, 못 연 화는 이름과 함께 알림
+  const okEp = '---\ntitle: 시험\nepisode: 1\n---\n\n## 씬 1 · 방\n\n### #1-1\n#### 장면\n방\n';
+  await run('openFiles')(new w.Map([['시험_1화.ndc', new w.Blob([okEp])], ['시험_1화_소설.ndc', new w.Blob([okEp])], ['시험_1화_영상.ndc', new w.Blob([okEp])], ['시험_2화.ndc', new w.Blob(['그냥 글'])]]));
+  ok(run('work.eps.length') === 1 && run('work.eps[0].name') === '시험_1화.ndc' && $('#err-dlg').open && $('#err-msg').textContent.includes('시험_2화.ndc'), '소설·영상 판은 화가 아님, 못 연 화는 가운데 창으로 알림');
+  $('#err-ok').click();
+  // 칸 다시 쓰기: 모르는 줄과 소수 그대로
+  ok(run(`serializePanel(parsePanel('- 크기: 80.5\\n- 말풍선 1: 33.4 20 휨=12.5\\n- 메모: 손대지 말 것'))`) === '- 크기: 80.5\n- 말풍선 1: 33.4 20 휨=12.5\n- 메모: 손대지 말 것', '칸 다시 쓰기: 모르는 줄(메모)과 소수를 지우지 않음');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join('|'));
 }, 50);

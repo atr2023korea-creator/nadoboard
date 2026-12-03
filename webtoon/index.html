@@ -33,6 +33,7 @@ header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--b
 header.top .wrap{display:flex;align-items:center;gap:8px;height:52px}
 .logo{font-weight:900;font-size:19px;letter-spacing:-.6px;flex:1;display:flex;align-items:center;gap:6px}
 .logo i{font-style:normal;color:var(--accent)}
+#b-play{font-variant-emoji:text}
 .ib{min-width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;padding:0 8px}
 .ib.up{font-size:13px;font-weight:800;color:var(--sub);border:1px solid var(--line);height:32px;border-radius:999px;padding:0 12px}
 .ib:hover{background:color-mix(in srgb,var(--fg) 10%,transparent)}
@@ -198,8 +199,8 @@ body.tts-on #b-tts{color:var(--accent);font-weight:800}
 <header class="top"><div class="wrap">
   <a class="logo" href="#" data-tip-key="tip.home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#16a37f"/><rect x="18" y="7" width="28" height="36" rx="4" fill="#fff"/><rect x="22" y="11" width="20" height="9" rx="2" fill="#16a37f" opacity=".45"/><rect x="22" y="23" width="20" height="16" rx="2" fill="#16a37f" opacity=".75"/><path fill="#fff" stroke="#fff" stroke-width=".55" stroke-linejoin="round" d="M22.36 49.17L22.36 56.89L19.62 56.89L16.80 51.45L16.75 51.45Q16.77 51.70 16.80 52.05Q16.82 52.40 16.83 52.76Q16.85 53.12 16.85 53.41L16.85 53.41L16.85 56.89L15.00 56.89L15.00 49.17L17.73 49.17L20.54 54.53L20.57 54.53Q20.56 54.28 20.54 53.95Q20.52 53.61 20.51 53.27Q20.50 52.92 20.50 52.66L20.50 52.66L20.50 49.17L22.36 49.17ZM31.70 56.89L29.41 56.89L29.04 55.44L26.52 55.44L26.13 56.89L23.84 56.89L26.36 49.13L29.14 49.13L31.70 56.89ZM28.60 53.73L28.27 52.47Q28.21 52.26 28.12 51.88Q28.02 51.49 27.92 51.08Q27.82 50.67 27.77 50.41L27.77 50.41Q27.73 50.67 27.63 51.06Q27.54 51.45 27.45 51.83Q27.36 52.21 27.29 52.47L27.29 52.47L26.96 53.73L28.60 53.73ZM39.74 52.87L39.74 52.87Q39.74 54.21 39.23 55.11Q38.73 56.00 37.82 56.45Q36.91 56.89 35.68 56.89L35.68 56.89L33.18 56.89L33.18 49.17L35.85 49.17Q37.10 49.17 37.96 49.59Q38.83 50.02 39.28 50.84Q39.74 51.67 39.74 52.87ZM37.57 52.94L37.57 52.94Q37.57 52.24 37.38 51.77Q37.19 51.31 36.82 51.08Q36.45 50.85 35.87 50.85L35.87 50.85L35.27 50.85L35.27 55.18L35.73 55.18Q36.69 55.18 37.13 54.63Q37.57 54.08 37.57 52.94ZM49 53.02L49 53.02Q49 53.92 48.78 54.65Q48.57 55.38 48.11 55.91Q47.66 56.44 46.95 56.72Q46.24 57 45.25 57L45.25 57Q44.27 57 43.56 56.72Q42.85 56.44 42.39 55.91Q41.93 55.38 41.71 54.65Q41.49 53.92 41.49 53.01L41.49 53.01Q41.49 51.81 41.89 50.91Q42.29 50.02 43.12 49.53Q43.96 49.05 45.26 49.05L45.26 49.05Q46.58 49.05 47.40 49.54Q48.23 50.03 48.62 50.92Q49 51.82 49 53.02ZM43.69 53.02L43.69 53.02Q43.69 53.71 43.84 54.21Q44.00 54.72 44.35 54.99Q44.69 55.26 45.25 55.26L45.25 55.26Q45.82 55.26 46.16 54.99Q46.50 54.72 46.65 54.21Q46.80 53.71 46.80 53.02L46.80 53.02Q46.80 51.97 46.46 51.36Q46.11 50.76 45.26 50.76L45.26 50.76Q44.69 50.76 44.35 51.03Q44.00 51.31 43.84 51.81Q43.69 52.31 43.69 53.02Z"/></svg><span data-i18n="app.name"></span></a>
   <a class="ib up" href="../" data-tip-key="tip.up" data-i18n="btn.up"></a>
-  <button class="ib" id="b-install" hidden data-tip-key="tip.install">📲</button>
-  <button class="ib" id="b-settings" data-tip-key="tip.settings">⚙</button>
+  <button class="ib" id="b-install" hidden data-tip-key="tip.install"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  <button class="ib" id="b-settings" data-tip-key="tip.settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 </div></header>
 <main id="app"></main>
 <div id="tip" role="tooltip"></div>
@@ -434,9 +435,34 @@ function loadScript(src, key, ready) {
     document.head.append(s);
   });
 }
-const getCatalog = () => loadScript(BASE + 'catalog.js', 'catalog', () => catalog);
-const getEp = (id, n) => loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
-const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/');
+// 나도보드에서 올린 작품(나도 서버 /v1/pub): 정적 목록 뒤에 붙인다. 서버가 안 되면 정적 목록만
+const NADO_API = 'https://nado-api.atr2023korea.workers.dev';   // 나도 서버 (nadocut/index.html과 같은 곳)
+const API = (() => { try { return localStorage.getItem('nado.pubApi') || NADO_API; } catch { return NADO_API; } })();   // 시험용으로 로컬 서버를 쓸 때만 바꿈
+const apiIds = new Set();
+let apiCatP = null, merged = false;
+const fetchApiCatalog = (fresh = false) => (PRE || typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) ? Promise.resolve(null)
+  : fetch(API + '/v1/pub/catalog', fresh ? { cache: 'no-cache' } : {}).then(r => r.ok ? r.json() : null).catch(() => null);
+async function getCatalog(fresh = false) {
+  if (catalog && merged) return;
+  const [st, sv] = await Promise.allSettled([loadScript(BASE + 'catalog.js', 'catalog', () => catalog), apiCatP ||= fetchApiCatalog(fresh)]);
+  const api = sv.status === 'fulfilled' && sv.value ? forReaders(sv.value).works || [] : [];
+  if (!catalog && !api.length) throw st.reason || new Error('catalog');
+  if (!catalog) catalog = { v: 1, works: [] };
+  if (merged) return;
+  merged = true;
+  catalog.works = catalog.works.filter(w => !apiIds.has(w.id));   // 다시 받을 때는 서버 작품을 새것으로 바꾼다 (새 화)
+  for (const w of api) if (!catalog.works.some(x => x.id === w.id)) { apiIds.add(w.id); catalog.works.push(w); }
+}
+async function getEp(id, n) {
+  if (apiIds.has(id)) {
+    const k = id + '/' + n;
+    if (epCache[k] == null) { const r = await fetch(`${API}/v1/pub/works/${encodeURIComponent(id)}/${n}`); if (!r.ok) throw new Error(String(r.status)); epCache[k] = await r.text(); }
+    return epCache[k];
+  }
+  return loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
+}
+// 서버 작품의 그림 'assets/<해시>.webp' → 서버 그림 주소
+const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || (apiIds.has(id) && /^assets\/[0-9a-f]{64}\.\w+$/.test(a) ? API + '/v1/pub/img/' + a.slice(7) : BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/'));
 
 // ── 나도콘티(.ndc) 읽기: 읽는 화면에 필요한 칸만 (콘티·장면·대사·결과), 모르는 칸은 무시 ──
 const FIELD = { '콘티': 'conti', 'conti': 'conti', 'storyboard': 'conti', '장면': 'scene', 'scene': 'scene', '대사': 'lines', 'dialogue': 'lines', '결과': 'result', 'results': 'result', 'result': 'result' };
@@ -518,6 +544,8 @@ async function route() {
   const [id, n] = decodeURIComponent(location.hash.slice(1)).split('--');
   try {
     await getCatalog();
+    // 앱을 켜 둔 사이 나도보드에서 새로 올린 작품: 목록에 없으면 서버 목록을 한 번 더 받는다
+    if (id && id !== 'novel' && id !== 'webtoon' && !findWork(id) && apiCatP) { apiCatP = null; merged = false; await getCatalog(true); }
   } catch {
     app.replaceChildren(el('div', { class: 'wrap empty' }, t('home.loadFail')));
     return;
@@ -661,8 +689,8 @@ async function renderReader(id, n) {
   const bot = el('div', { class: 'rbar bot' }, el('div', { class: 'wrap' },
     el('button', { class: 'ib', id: 'b-prev', disabled: !prev, 'data-tip-key': 'tip.prev', onclick: () => go(prev) }, '‹ ' + t('btn.prev')),
     el('a', { class: 'ib', href: H.work(id), 'data-tip-key': 'tip.list' }, '☰ ' + t('btn.list')),
-    el('button', { class: 'ib', id: 'b-auto', 'data-tip-key': 'tip.auto', onclick: e => { e.stopPropagation(); openAuto(); } }, '⏬ ' + t('btn.auto')),
-    kindOf(w) === 'novel' ? el('button', { class: 'ib', id: 'b-tts', 'data-tip-key': 'tip.tts', onclick: e => { e.stopPropagation(); tts.toggle(); } }, '🔊 ' + t('btn.tts')) : null,
+    el('button', { class: 'ib', id: 'b-auto', 'data-tip-key': 'tip.auto', onclick: e => { e.stopPropagation(); openAuto(); } }, t('btn.auto')),
+    kindOf(w) === 'novel' ? el('button', { class: 'ib', id: 'b-tts', 'data-tip-key': 'tip.tts', onclick: e => { e.stopPropagation(); tts.toggle(); } }, t('btn.tts')) : null,
     el('button', { class: 'ib', id: 'b-next', disabled: !next, 'data-tip-key': 'tip.next', onclick: () => go(next) }, t('btn.next') + ' ›')));
 
   // 자동 스크롤 조절판: 재생·멈춤, 느리게, 속도 막대(1~10), 빠르게, 닫기. 스크롤하는 동안에도 떠 있어 속도를 바로 바꾼다

@@ -446,13 +446,13 @@ body.drawing{overflow:hidden}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 /* ===== 탐색기식 화면 (2026-12-01): 글자 메뉴 · 탭 · 목차 | 컷 표 | 미리보기 ===== */
-header.bar .titlebar{grid-template-columns:minmax(0,1fr) minmax(240px,560px) minmax(0,1fr);padding-top:4px;padding-bottom:4px}
+header.bar .titlebar{grid-template-columns:minmax(max-content,1fr) minmax(200px,560px) minmax(max-content,1fr);padding-top:4px;padding-bottom:4px}
 .tb-left{align-items:center;gap:14px}
 .menubar{display:flex;gap:2px}
 .mb{border:0;background:transparent;padding:6px 10px;font-size:14px;border-radius:6px}
 .mb:hover,.tb-menu.open>.mb{background:var(--on-bg)}
 .tb-right{display:flex;justify-content:flex-end;gap:6px;align-items:center}
-.top-btn{border:0;background:transparent;display:inline-flex;align-items:center;gap:6px;padding:6px 10px}
+.top-btn{border:0;background:transparent;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;white-space:nowrap;flex-shrink:0}
 .top-btn::before{content:'';width:16px;height:16px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .top-btn:not([data-ico]):not([data-ic])::before,.top-btn[data-ico=""]::before{display:none}
 .top-btn:hover{background:var(--on-bg)}
@@ -871,6 +871,7 @@ body.narrow .print-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
 /* AI 작업 현황: 미리보기 칸 맨 위. 무엇을 하는지 · 몇 % · 남은 시간 (모든 탭) */
 .ai-jobs{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:8px 10px;border:1px solid var(--soft);border-radius:10px;background:var(--paper)}
 .ai-jobs[hidden]{display:none}
+.ai-jobs.float{position:fixed;right:16px;bottom:16px;z-index:40;width:min(340px,calc(100vw - 32px));margin:0;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .ai-jobs-h{font-size:12px;font-weight:700;color:var(--muted)}
 .ai-job{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:2px 0;font:inherit}
 button.ai-job{cursor:pointer;border-radius:6px}
@@ -12594,6 +12595,10 @@ function dtRenderBar(bar, hub) {
 // 미리보기 칸 맨 위 'AI 작업': 이 탭과 다른 탭의 AI 일을 한 줄씩 (무엇 · 막대 · % · 남은 시간)
 function renderAiJobs() {
   const box = $('#ai-jobs'); if (!box) return;
+  // 미리보기 칸을 닫았거나 좁은 화면이면 오른쪽 아래에 떠 있는 상자로 (2026-12-03 설치판: 미리보기를 닫으면 AI 진행·[멈춤]이 안 보였음)
+  const pv = $('#preview'), inPrev = document.body.classList.contains('prev-on') && pv && getComputedStyle(pv).display !== 'none';
+  if (!inPrev && box.parentElement !== document.body) { document.body.append(box); box.classList.add('float'); }
+  else if (inPrev && box.parentElement === document.body) { $('#prev-seg').before(box); box.classList.remove('float'); }
   const now = Date.now(), rows = [...aiRuns].map(r => ({ label: r.label, p: r.p, line: aiLine(r, now), state: r.state, tab: null, run: r }));
   const hub = dtHub();
   if (hub) for (const s of hub.slots) if (s.id !== dtMine && !s.free) for (const j of s.jobs || []) rows.push({ ...j, tab: s });

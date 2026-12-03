@@ -105,6 +105,13 @@ const until = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now()
   const nd = w.__drawn.length;
   const code = await run(`allArtEp(1, { label() { }, restart() { } }, () => false, __vf, __vp, __vm, 'video', new WeakSet())`);
   ok(code === null && w.__drawn.length === nd + 1 && w.__drawn[nd].includes('새벽') && w.__vids === 2 && w.__vm.n === 2, '영상 판: 그림 없는 컷(#1-2)만 그림을 그리고, 두 컷 모두 컷 영상까지');
+  // 8. 미리보기 칸을 닫아도 AI 작업 줄(진행·[멈춤])은 오른쪽 아래 떠 있는 상자로 보임 (2026-12-03 설치판에서 찾음)
+  run(`setPane('prev', false, false); window.__pr = aiProgress(null, { kind: 'image', label: '시험 일', stop: () => { } }); window.__pr.step(1, 3);`); await wait(400);
+  const fl = $('#ai-jobs');
+  ok(fl.parentElement === w.document.body && fl.classList.contains('float') && !fl.hidden && !!fl.querySelector('.ai-job-stop'), '미리보기를 닫으면 AI 작업 상자가 화면 오른쪽 아래에 떠서 보임 ([멈춤] 포함)');
+  run(`setPane('prev', true, false)`); await wait(400);
+  ok(fl.parentElement === $('#preview') && !fl.classList.contains('float'), '미리보기를 열면 다시 미리보기 칸 맨 위로');
+  run(`window.__pr.cancel()`);
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   w.close();

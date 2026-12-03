@@ -272,6 +272,18 @@ const I18N = {
     'fail.needLogin.title': '{fmt}(으)로 바꾸려면 로그인이 필요해요',
     'fail.needLogin.why': '{fmt} 형식은 녹화한 영상을 나도 서버에서 바꿔서 만들어요.',
     'fail.needLogin.fix': '나도보드 설정 → 나도 AI에서 로그인한 뒤 다시 내보내 주세요.\n로그인 없이 만들려면 mp4나 webm을 골라 주세요.',
+    'fail.convBig.title': '영상이 너무 커서 바꿀 수 없어요',
+    'fail.convBig.why': '녹화한 영상이 {mb}MB예요. 서버에서 바꿀 수 있는 크기는 40MB까지예요.',
+    'fail.convBig.fix': '영상 내보내기 창에서 용량을 "작게"로 하거나 화질을 720p로 낮춰 다시 내보내 주세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
+    'fail.convDaily.title': '오늘 바꾸기 횟수를 다 썼어요',
+    'fail.convDaily.why': '형식 바꾸기는 무료라서 계정마다 하루 20번, 500MB까지 쓸 수 있어요.',
+    'fail.convDaily.fix': '내일 다시 해 주세요. 지금은 mp4나 webm으로 내보내면 바로 만들 수 있어요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
+    'fail.convBusy.title': '잠시 뒤에 다시 해 주세요',
+    'fail.convBusy.why': '짧은 시간에 요청이 너무 많았어요.',
+    'fail.convBusy.fix': '1분쯤 뒤에 다시 내보내 주세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
+    'fail.convReady.title': '형식 바꾸기를 아직 쓸 수 없어요',
+    'fail.convReady.why': '나도 서버에서 이 기능을 준비하고 있어요.',
+    'fail.convReady.fix': '지금은 mp4나 webm으로 내보내 주세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
     'fail.convert.title': '{fmt}(으)로 바꾸지 못했어요',
     'fail.convert.why': '나도 서버에서 형식을 바꾸는 중에 문제가 생겼어요.{err}',
     'fail.convert.fix': '잠시 뒤 다시 해 보세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
@@ -424,6 +436,18 @@ const I18N = {
     'fail.needLogin.title': 'Log in to convert to {fmt}',
     'fail.needLogin.why': 'The {fmt} format is made by converting the recorded video on the Nado server.',
     'fail.needLogin.fix': 'Log in under NadoBoard Settings → Nado AI, then export again.\nTo export without logging in, choose mp4 or webm.',
+    'fail.convBig.title': 'The video is too big to convert',
+    'fail.convBig.why': 'The recorded video is {mb}MB. The server can convert up to 40MB.',
+    'fail.convBig.fix': 'In the export window, set the size to "Small" or lower the quality to 720p, then export again.\nYou can get the recorded video as it is with [Get the unconverted video].',
+    'fail.convDaily.title': 'Today\'s conversions are used up',
+    'fail.convDaily.why': 'Converting is free, so each account can use it 20 times or 500MB a day.',
+    'fail.convDaily.fix': 'Please try again tomorrow. Exporting as mp4 or webm works right now.\nYou can get the recorded video as it is with [Get the unconverted video].',
+    'fail.convBusy.title': 'Please try again in a moment',
+    'fail.convBusy.why': 'There were too many requests in a short time.',
+    'fail.convBusy.fix': 'Export again in about a minute.\nYou can get the recorded video as it is with [Get the unconverted video].',
+    'fail.convReady.title': 'Converting is not available yet',
+    'fail.convReady.why': 'The Nado server is still preparing this feature.',
+    'fail.convReady.fix': 'For now, please export as mp4 or webm.\nYou can get the recorded video as it is with [Get the unconverted video].',
     'fail.convert.title': 'Could not convert to {fmt}',
     'fail.convert.why': 'Something went wrong while the Nado server was converting the format.{err}',
     'fail.convert.fix': 'Please try again in a moment.\nYou can get the recorded video as it is with [Get the unconverted video].',
@@ -1207,23 +1231,29 @@ function exportVideo(want) {
   now = 0; syncVideos(); draw();
   setTimeout(() => { if (!rec) return; rec.start(250); play(); }, 300); // 첫 영상이 준비될 틈 (녹화는 재생과 함께 시작)
 }
-/* 나도 서버에서 형식 바꾸기: POST /v1/convert → 작업(GET /v1/jobs/<id>) → 결과 파일(GET /v1/assets/<id>) */
+/* 나도 서버에서 형식 바꾸기 (무료, 계정당 하루 20번·500MB): 녹화한 영상 바이트를 본문 그대로
+   POST /v1/convert?format=…&requestId=… (40MB까지) → 작업(GET /v1/jobs/<id>) → 결과 파일(GET /v1/assets/<id>) */
 let conv = null;
 let sleep = ms => new Promise(r => setTimeout(r, ms));
-function blobB64(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+const CONVERT_MAX = 40e6;
+// 서버 오류 코드 → 가운데 큰 창 (문구는 우리 번역 사전에서)
+const CONV_FAIL = { no_auth: 'fail.needLogin', bad_code: 'fail.needLogin', too_big: 'fail.convBig', daily_limit: 'fail.convDaily', rate_limited: 'fail.convBusy', not_ready: 'fail.convReady' };
+function convErr(code, status, msg) { const e = new Error(msg || code || String(status)); e.code = code || (status === 401 ? 'no_auth' : status === 413 ? 'too_big' : ''); return e; }
 async function convertOnServer(blob, fmt, recName) {
   const ai = nadoAi(), name = baseName() + '.' + fmt, me = conv = { cancel: false };
   const call = async (path, opt) => {
-    const r = await fetch(ai.api + path, Object.assign({}, opt, { headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ai.token } }));
+    const r = await fetch(ai.api + path, Object.assign({}, opt, { headers: Object.assign({ authorization: 'Bearer ' + ai.token }, opt && opt.headers) }));
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.message || j.error || String(r.status));
+    if (!r.ok) throw convErr(j.error, r.status, j.message);
     return j;
   };
   $('#busy-msg').textContent = t('busy.convert', { fmt }); $('#busy-bar').removeAttribute('value'); $('#busy-note').textContent = t('busy.convertNote'); $('#busy').hidden = false;
   try {
-    let j = await call('/v1/convert', { method: 'POST', body: JSON.stringify({ format: fmt, video: { type: (blob.type || 'video/webm').split(';')[0], data: await blobB64(blob) }, requestId: 'conv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }) });
+    if (blob.size > CONVERT_MAX) throw convErr('too_big');
+    const type = /mp4/.test(blob.type) ? 'video/mp4' : 'video/webm', rid = 'conv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    let j = await call('/v1/convert?format=' + encodeURIComponent(fmt) + '&requestId=' + rid, { method: 'POST', headers: { 'content-type': type }, body: blob });
     for (let i = 0; j.status !== 'done' && i < 200; i++) { // 3초마다, 10분까지
-      if (j.status === 'failed') throw new Error(j.message || j.error || '');
+      if (j.status === 'failed') throw convErr(j.error, 0, j.message);
       await sleep(3000); if (me.cancel) return;
       j = await call(j.url && /^\/v1\/jobs\//.test(j.url) ? j.url : '/v1/jobs/' + j.jobId);
     }
@@ -1233,7 +1263,7 @@ async function convertOnServer(blob, fmt, recName) {
     if (me.cancel) return;
     download(await r.blob(), name); toast(t('msg.exported', { name }));
   } catch (e) {
-    if (!me.cancel) failBox('fail.convert', { fmt, err: errText(e) }, { label: 'btn.saveRec', tip: 'tip.saveRec', run: () => { download(blob, recName); toast(t('msg.exported', { name: recName })); } });
+    if (!me.cancel) failBox(CONV_FAIL[e && e.code] || 'fail.convert', { fmt, err: CONV_FAIL[e && e.code] ? '' : errText(e), mb: Math.ceil(blob.size / 1e6) }, { label: 'btn.saveRec', tip: 'tip.saveRec', run: () => { download(blob, recName); toast(t('msg.exported', { name: recName })); } });
   } finally { if (conv === me) conv = null; $('#busy').hidden = true; $('#busy-bar').value = 0; $('#busy-note').textContent = t('busy.note'); }
 }
 function busyUi() { const p = ep.tl.total ? now / ep.tl.total : 0; $('#busy-msg').textContent = t('busy.export', { p: Math.round(p * 100) }); $('#busy-bar').value = p; }

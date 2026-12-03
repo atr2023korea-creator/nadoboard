@@ -261,9 +261,9 @@ const S = () => w.eval('nadoVideo.state');
   w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'https://api.test', token: 'tok' }));
   const calls = [];
   w.fetch = async (u, o) => {
-    calls.push([u, o && o.method || 'GET', o && o.body ? JSON.parse(o.body) : null, o && o.headers && o.headers.authorization]);
+    calls.push([u, o && o.method || 'GET', o && o.body, o && o.headers && o.headers.authorization, o && o.headers && o.headers['content-type']]);
     const js = x => ({ ok: true, status: 200, json: async () => x });
-    if (u.endsWith('/v1/convert')) return js({ jobId: 'j1', status: 'running', url: '/v1/jobs/j1' });
+    if (/\/v1\/convert\?/.test(u)) return js({ jobId: 'j1', status: 'running', url: '/v1/jobs/j1' });
     if (u.endsWith('/v1/jobs/j1')) return js({ jobId: 'j1', status: 'done', url: '/v1/assets/a1' });
     if (u.endsWith('/v1/assets/a1')) return { ok: true, status: 200, blob: async () => new w.Blob(['MOV'], { type: 'video/quicktime' }) };
     return { ok: false, status: 404, json: async () => ({}) };
@@ -274,7 +274,7 @@ const S = () => w.eval('nadoVideo.state');
   expGo('mov', '1920', 'small');
   await wait(350); w.eval('finishRec(); stop()'); await wait(80);
   ok(w.__recOpt.videoBitsPerSecond === E.bitrate(1920, 'small') && /webm/.test(w.__recOpt.mimeType), '녹화는 브라우저가 되는 webm, 고른 화질·용량의 비트레이트');
-  ok(calls[0] && calls[0][0] === 'https://api.test/v1/convert' && calls[0][1] === 'POST' && calls[0][2].format === 'mov' && calls[0][2].video.type === 'video/webm' && calls[0][2].video.data && calls[0][3] === 'Bearer tok', 'POST /v1/convert { format: mov, video: {type, data} } + 로그인 토큰');
+  ok(calls[0] && /^https:\/\/api\.test\/v1\/convert\?format=mov&requestId=conv-/.test(calls[0][0]) && calls[0][1] === 'POST' && calls[0][2] instanceof w.Blob && calls[0][2].size >= 4096 && calls[0][4] === 'video/webm' && calls[0][3] === 'Bearer tok', 'POST /v1/convert?format=mov&requestId=… 본문은 녹화 영상 그대로(video/webm) + 로그인 토큰');
   ok(calls.some(c => c[0].endsWith('/v1/jobs/j1')) && blobs.some(b => b[1] === '나도 웹툰 작가_1화.mov') && $('#busy').hidden, '작업이 끝나면 바꾼 파일(.mov)을 내려받음');
   // 서버 실패 → 큰 창 + [바꾸지 않은 영상 받기]
   w.fetch = async () => ({ ok: false, status: 502, json: async () => ({ error: 'ai_failed', message: '서버 오류' }) });
@@ -284,6 +284,15 @@ const S = () => w.eval('nadoVideo.state');
   ok(failOpen() && /gif\(으\)로 바꾸지 못했어요/.test($('#fail-title').textContent) && /서버 오류/.test($('#fail-why').textContent) && $('#fail-retry').textContent === '바꾸지 않은 영상 받기', '변환 실패: 큰 창 + 바꾸지 않은 영상 받기');
   $('#fail-retry').click();
   ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.webm'), '바꾸지 않은 영상(webm) 받기');
+  closeFail();
+  // 서버 오류 코드마다 알맞은 큰 창 (하루 한도)
+  w.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: 'daily_limit', message: 'x' }) });
+  expGo('avi');
+  await wait(350); w.eval('finishRec(); stop()'); await wait(80);
+  ok(failOpen() && /오늘 바꾸기 횟수를 다 썼어요/.test($('#fail-title').textContent) && /20번/.test($('#fail-why').textContent), '하루 한도(daily_limit): 큰 창에 우리 문구');
+  closeFail();
+  const CF = w.eval('CONV_FAIL');
+  ok(Object.values(CF).every(k => ['title', 'why', 'fix'].every(p => I18N.ko[k + '.' + p] && I18N.en[k + '.' + p])), '서버 오류 창 문구(로그인·너무 큼·하루 한도·잠시 뒤·준비 중) ko/en 모두');
   w.localStorage.removeItem('nadoboard-nado-ai'); delete w.fetch; delete w.__recOpt;
   ok(E.exportPlan('mp4', m => /mp4/.test(m)).convert === null && E.exportPlan('gif', m => /mp4/.test(m)).convert === 'gif' && E.exportPlan('webm', m => /webm/.test(m)).ext === 'webm' && E.exportPlan('mp4', () => false).none, '형식 계획: 되는 녹화는 그대로, 나머지는 서버 변환');
   ok(E.estimateMB(30, 1920, 'mid') === 30 && E.estimateMB(30, 1280, 'small') === 6, '예상 크기: 1080p 보통 30초 ≈ 30MB');

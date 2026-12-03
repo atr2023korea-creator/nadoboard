@@ -35,7 +35,8 @@ function periodCredits(plan, P = pricing) {
 // prices: 관리자가 고친 요금표(price-book.js get). 부를 때마다 저장소를 읽으므로 담아 두지 않고 그때그때 부른다
 // testers: 시험 채널(실결제 심사 전)인데 실제 서버일 때만 넘긴다 = 결제해 볼 수 있는 관리자 이메일 Set. 그 밖의 사람에게는 결제를 닫는다(공짜 크레딧 막기, 2026-12-03 대표님)
 function createPayments({ store, now, fail, audit, alert = () => { }, provider, sealer = plainSealer, notify = () => { }, prices = () => pricing, testers = null }) {
-  const closedFor = u => !!testers && !testers.has(String((u && u.email) || '').toLowerCase());
+  // 구글 계정은 u.email이 'g:<sub>'(계정 키)이고 실제 이메일은 u.shownEmail(구글이 확인한 이메일) → 둘 다 본다
+  const closedFor = u => !!testers && ![u && u.email, u && u.shownEmail].some(e => e && testers.has(String(e).toLowerCase()));
   const PAY = pricing.PAY, PERIOD = PAY.periodDays * DAY;
   const prods = () => products(prices()), PLANS = () => prices().PLANS;
   const log = row => store.addPayLog({ at: now(), ...row });

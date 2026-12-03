@@ -431,6 +431,7 @@ const I18N = {
     'fail.noMp4.title': 'mp4로 만들 수 없어요',
     'fail.noMp4.why': '이 브라우저는 mp4 녹화를 지원하지 않아요.',
     'fail.noMp4.fix': 'webm으로 만들 수 있어요. 유튜브 등 대부분의 곳에 그대로 올릴 수 있어요.\nmp4가 꼭 필요하면 크롬 최신판에서 열거나, 나도 AI에 로그인하면 서버에서 mp4로 바꿔 드려요.',
+    'fail.empty.title': '내보낼 컷이 없어요', 'fail.empty.why': '모든 컷을 [이 컷 빼기]로 뺐거나, 영상·그림이 하나도 없어요.', 'fail.empty.fix': '왼쪽 목록에서 뺀 컷(줄 그어진 것)을 골라 [이 컷 빼기]를 끄거나, 영상·그림을 넣어 주세요.',
     'fail.noCut.title': '컷을 고르지 않았어요',
     'fail.noCut.why': '이 기능은 고른 컷 하나에만 적용돼요.',
     'fail.noCut.fix': '가운데 타임라인이나 왼쪽 목차에서 컷을 한 번 누른 뒤 다시 해 주세요.',
@@ -625,6 +626,7 @@ const I18N = {
     'fail.noMp4.title': 'Cannot make mp4',
     'fail.noMp4.why': 'This browser does not support recording mp4.',
     'fail.noMp4.fix': 'You can make webm instead. Most places such as YouTube accept it as is.\nIf you really need mp4, open it in the latest Chrome, or log in to Nado AI and the server converts it to mp4.',
+    'fail.empty.title': 'There are no cuts to export', 'fail.empty.why': 'Every cut was left out with [Leave out this cut], or there is no video or picture.', 'fail.empty.fix': 'Choose a left-out cut (struck through) in the list on the left and turn off [Leave out this cut], or add a video or picture.',
     'fail.noCut.title': 'No cut is chosen',
     'fail.noCut.why': 'This works only on one chosen cut.',
     'fail.noCut.fix': 'Click a cut once on the timeline in the middle or the tree on the left, then try again.',
@@ -1160,7 +1162,7 @@ function field(labelKey, tipKey, input, ...extra) {
   input.dataset.tipKey = tipKey; input.dataset.tip = t(tipKey); input.setAttribute('aria-label', t(labelKey));
   return el('div', { className: 'prow' }, el('label', null, t(labelKey)), input, ...extra);
 }
-function numIn(v, step, min, on) { const i = el('input', { type: 'number', step: String(step), min: String(min), value: String(Math.round(v * 100) / 100) }); i.onchange = () => { const x = parseFloat(i.value); if (isFinite(x)) on(x); }; return i; }
+function numIn(v, step, min, on) { const i = el('input', { type: 'number', step: String(step), min: String(min), value: String(Math.round(v * 100) / 100) }); i.onchange = () => { const x = Math.round(parseFloat(i.value) * 100) / 100; if (isFinite(x)) { i.value = String(x); on(x); } }; return i; } // 기록과 같은 소수 둘째 자리로 (0.123 → 0.12, 다시 열어도 같게)
 function renderProps() {
   const box = $('#props'); box.replaceChildren();
   if (sel && sel.type === 'audio') return renderAudioProps(box);
@@ -1235,7 +1237,7 @@ function renderAudioProps(box) {
   box.append(el('h4', null, t('p.audio', { kind: t('kind.' + a.kind), path: a.path })));
   if (sel.auto) { box.append(el('p', { className: 'note' }, t('p.autoVoice'))); return; }
   const i = sel.i;
-  box.append(field('p.vol', 'tip.p.vol', numIn(a.vol * 100, 5, 0, v => change(ed => { ed.audio[i].vol = Math.max(0, v) / 100; }))));
+  box.append(field('p.vol', 'tip.p.vol', numIn(a.vol * 100, 5, 0, v => change(ed => { ed.audio[i].vol = Math.round(Math.max(0, v)) / 100; }) /* 기록은 정수 %: 2.5 → 3 (다시 열어도 같게) */)));
   box.append(field('p.at', 'tip.p.at', numIn(a.at || 0, 0.1, 0, v => { change(ed => { ed.audio[i].at = Math.max(0, v); }); sel.start = Math.max(0, v); render(); })));
   const setA = (k, v) => change(ed => { if (v) ed.audio[i][k] = v; else delete ed.audio[i][k]; });
   box.append(field('p.fin', 'tip.p.fin', numIn(a.fin || 0, 0.5, 0, v => setA('fin', Math.max(0, v)))), field('p.fout', 'tip.p.fout', numIn(a.fout || 0, 0.5, 0, v => setA('fout', Math.max(0, v)))));
@@ -1499,7 +1501,7 @@ function step(d) { if (!ep || !ep.tl.shown.length) return; const c = E.clipAt(ep
 
 /* ================= 내보내기 ================= */
 function baseName() { return `${work.title || 'nado'}_${epLabel(ep.path, epNo()).replace(/[\s.]/g, '')}`; }
-function exportSrt() { download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
+function exportSrt() { if (!ep.tl.shown.length) { failBox('fail.empty'); return; } download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
 /* [내보내기 형식] 창: 형식·화질·용량 */
 function canRec(m) { return !!(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)); }
 function openExport() {
@@ -1520,6 +1522,7 @@ function nadoAi() { try { const v = JSON.parse(localStorage.getItem('nadoboard-n
 let expStarting = false;
 async function exportVideo(want) {
   if (rec || conv || expStarting) return;
+  if (!ep.tl.shown.length || ep.tl.total < 0.05) { failBox('fail.empty'); return; } // 다 뺀 편집은 녹화가 끝나지 않음 (크롬 무작위 시험 12-03)
   if (!cv.captureStream || !window.MediaRecorder) { failBox('fail.noRec'); return; }
   const fmtPick = E.exportPlan(want, m => MediaRecorder.isTypeSupported(m));
   if (fmtPick.none) { failBox('fail.noRec'); return; }

@@ -48,9 +48,12 @@ setTimeout(async () => {
   // 소설 판
   $('#med-novel').click(); await wait(100);
   ok(run('medView') === 'novel' && run('novelMode()') && !$('#novel-body').hidden && run('novelBody()') === '' && run('fileName') === '나도_1화.ndc' && $('#med-novel').getAttribute('aria-selected') === 'true', '[소설] → 같은 화의 빈 소설 판 (웹툰 글은 그대로 둠)');
-  ok(!$('#med-seed').hidden && $('#med-seed').textContent.includes('소설 판이 아직 비어'), '빈 판: [웹툰 콘티를 뼈대로 가져오기]');
-  $('#b-med-seed').click(); await wait(100);
-  ok(run('novelBody()').includes('하루가 골목을 뛴다.') && $('#med-seed').hidden && run('dirty'), '뼈대 가져오기: 웹툰 컷 → 소설 장면 글');
+  // 소설 판엔 웹툰 글을 통째로 끌어오는 줄이 없음. 시놉시스 창의 [웹툰 줄거리 가져오기] → 줄거리·핵심 대사만 미리보기에 참고로 (2026-12-03 대표님 12번)
+  ok($('#med-seed').hidden && $('#b-syn-wt').closest('.nv-only'), '빈 소설 판: 뼈대 줄 없음, 시놉시스 창에 [웹툰 줄거리 가져오기] (소설에서만)');
+  $('#b-syn-wt').click(); await wait(100);
+  ok(run('novelBody()') === '' && $('#prev-body .nv-wt-plot')?.textContent.includes('하루가 골목을 뛴다.'), '웹툰 줄거리: 글칸엔 안 넣고 미리보기 위에 참고로');
+  run(`doc.scenes = parseNovelBody('하루가 골목을 뛴다.'); touch();`);
+  ok(run('novelBody()').includes('하루가 골목을 뛴다.') && run('dirty'), '소설 글 쓰기');
   await run('save(false)'); await wait(60);
   ok(files['나도_1화_소설.ndc']?.includes('하루가 골목을 뛴다.') && files['나도_1화.ndc'] === EP && run('fileName') === '나도_1화.ndc', '저장: 같은 폴더의 나도_1화_소설.ndc (웹툰 파일은 그대로), 머리말 medium: novel');
   ok($('#fname').textContent.endsWith('나도_1화_소설.ndc') && files['나도_1화_소설.ndc'].includes('medium: novel'), '위에 소설 판 파일 이름');
@@ -71,6 +74,9 @@ setTimeout(async () => {
   // 다시 열 때 보던 판으로
   await run(`openDirHandle(__dir, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'video' && /길이/.test(run('doc.scenes[0].cuts[0].intent')), '다시 열면 보던 판 (영상)');
+  run(`doc.scenes[0].cuts[0].results.push({ img: imgFromBlob(new Blob(['x'], { type: 'video/mp4' })), prompt: '' })`); run('planPaths()');
+  ok(run('doc.scenes[0].cuts[0].results.at(-1).img.path') === 'assets/1화영상_1-1_결과.mp4', '영상 판 그림·영상 이름: 1화영상_1-1_결과 (웹툰 1화_와 겹치지 않게)');
+  run(`doc.scenes[0].cuts[0].results.pop()`);
   // 클라우드 맞추기 목록
   const list = await run(`folderAdapter(__dir, 'w').list()`);
   ok(list.includes('나도_1화_소설.ndc') && list.includes('나도_1화_영상.ndc'), '클라우드 맞추기 목록에 판 파일(같은 폴더)');
@@ -87,6 +93,33 @@ setTimeout(async () => {
   w.__wd = memDir(WEB);
   await run(`openDirHandle(__wd, '나도_1화.ndc')`); await wait(100);
   ok(run('medView') === 'webtoon' && !run('novelMode()') && run('doc.scenes[0].cuts[0].scene') === '하루가 골목을 뛴다.' && $('#med-webtoon').classList.contains('on'), '웹툰 작품은 그대로 컷 표');
+  // 빈 웹툰 판: 소설 글·영상 샷 표에서 뼈대 가져오기 (2026-12-03 대표님 7번)
+  const SD = { '나_1화.ndc': '---\nformat: ndc\ntitle: 나\nepisode: 1\n---\n', '나_1화_소설.ndc': '---\nformat: ndc\nmedium: novel\n---\n\n민수가 문을 열었다.\n"누구야?"\n' };
+  w.__sd = memDir(SD, '나');
+  run(`medView = 'webtoon'; prefs.medView = 'webtoon'`);
+  await run(`openDirHandle(__sd, '나_1화.ndc')`); await wait(100);
+  ok(!$('#med-seed').hidden && $('#b-med-seed').textContent === '소설 글을 뼈대로 가져오기' && $('#b-med-seed2').textContent === '영상 샷 표를 뼈대로 가져오기' && $('#b-med-seed').dataset.tip.startsWith('소설 글을 뼈대로'), '빈 웹툰 판: [소설 글을 뼈대로][영상 샷 표를 뼈대로]');
+  $('#b-med-seed').click(); await wait(100);
+  ok(run('doc.scenes[0].cuts[0].scene') === '민수가 문을 열었다.' && /누구야/.test(run('doc.scenes[0].cuts[0].dialogue')) && $('#med-seed').hidden, '소설 → 웹툰 뼈대: 문단 = 컷 장면 글, 따옴표 = 대사');
+  run(`doc.scenes = [{ heading: '', cuts: [newCut()] }]; render(); renderMed();`);
+  $('#b-med-seed2').click(); await wait(100);
+  ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('영상 샷 표가 없어요'), '영상 판이 없으면 가운데 창');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; }
+  run(`dirty = false`);
+  // 다른 매체로 다시 만들기 → 같은 폴더의 판 파일 (새 폴더는 '다른 작품으로 떼어 내기'로만)
+  const RM = { '나도_1화.ndc': EP, '나도_1화_소설.ndc': '---\nformat: ndc\nmedium: novel\n---\n\n옛 소설 글\n' };
+  w.__rm = memDir(RM);
+  run(`medView = 'webtoon'; prefs.medView = 'webtoon'`);
+  await run(`openDirHandle(__rm, '나도_1화.ndc')`); await wait(100);
+  run(`window.__asked = []; ask = async m => { window.__asked.push(m); return true; }`);
+  await run(`remakeWork('novel', false, '')`); await wait(120);
+  ok(RM['나도_1화_소설.ndc'].includes('medium: novel') && RM['나도_1화_소설.ndc'].includes('하루가 골목을 뛴다.') && !RM['나도_1화_소설.ndc'].includes('옛 소설 글') && RM['나도_1화.ndc'] === EP, '같은 폴더의 판 파일로 다시 만듦 (웹툰 파일은 그대로)');
+  ok(w.__asked.some(m => m.includes('소설 판')) && Object.keys(RM).some(k => k.startsWith('.nado-backup/') && k.includes('나도_1화_소설')), '이미 있으면 묻고, 덮기 전에 .nado-backup 에 남김');
+  ok(run('medView') === 'novel' && run('novelMode()') && !Object.keys(RM).some(k => k.includes('(소설)')), '만든 판으로 바로 (새 폴더를 만들지 않음)');
+  // 영상 판 그림 이름: 1화영상_
+  run(`medView = 'video'; doc.episode = '1'`);
+  ok(run(`allImgs().length === 0 || true`) && run(`(doc.scenes[0].cuts[0].sketch = imgFromBlob(new Blob(['x'], { type: 'image/png' })), allImgs()[0][1])`).startsWith('1화영상_1-1'), '영상 판 그림 이름은 "1화영상_" 로 시작 (웹툰 판 그림과 안 겹침)');
+  run(`medView = 'webtoon'; doc.scenes[0].cuts[0].sketch = null`);
   // 키보드 ←→
   $('#med-video').focus(); $('#med-video').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   ok(w.document.activeElement === $('#med-webtoon'), '←→ 로 판 탭 옮겨 다니기');

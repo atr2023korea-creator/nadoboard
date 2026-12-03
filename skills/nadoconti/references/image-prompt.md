@@ -19,14 +19,26 @@
 ## 방향 기준 (정함)
 - 자리·이동·시선 = **화면 기준**: `frame-left/right`, `foreground/background`, `facing the camera`, `facing frame-left`, `back to the camera`. 그림 AI는 화면 기준을 가장 잘 따른다.
 - 몸의 한쪽(왼손·오른발) = 인물 기준이되, 반드시 화면 쪽을 함께: `her right hand (on frame-left)`. 인물 기준만 쓰면 AI가 좌우를 뒤집는다.
-- 대본 장면 칸의 `왼쪽·오른쪽`은 화면 기준으로 읽고, `하루의 왼손`처럼 사람이 붙으면 인물 기준으로 읽는다.
-- 한 씬 안에서는 인물의 화면 쪽을 지킨다(180도 규칙): 첫 넓은 컷에서 정한 자리(예: 하루 frame-left, 태구 frame-right)를 같은 씬의 다음 컷에도 쓴다. 마주 보는 두 사람은 서로를 향해(`facing frame-right` ↔ `facing frame-left`). 문·창 같은 고정물도 첫 컷의 화면 쪽을 이어 쓴다.
+- 대본 장면 칸의 `왼쪽·오른쪽`은 화면 기준으로 읽고, `나도리의 왼손`처럼 사람이 붙으면 인물 기준으로 읽는다.
+- 한 씬 안에서는 인물의 화면 쪽을 지킨다(180도 규칙): 첫 넓은 컷에서 정한 자리(예: 나도리 frame-left, 서진 frame-right)를 같은 씬의 다음 컷에도 쓴다. 마주 보는 두 사람은 서로를 향해(`facing frame-right` ↔ `facing frame-left`). 문·창 같은 고정물도 첫 컷의 화면 쪽을 이어 쓴다.
 - 일부러 축을 넘을 때(반전·혼란 연출)는 연출 의도에 적혀 있을 때만.
 
 ## 몸의 방향 맞추기
 - 몸통이 향하는 쪽을 한 번 정하고(`body facing …`), 얼굴·발끝을 그 기준으로 쓴다. 발끝은 몸통(골반)과 같은 쪽, 고개만 돌릴 때는 `head turned …, feet still pointing …`처럼 따로 쓴다.
 - 손: 팔을 내리고 쉴 때 엄지는 몸이 향하는 앞쪽을 가리킨다. 손등이 카메라를 보면 엄지는 몸통 쪽, 손바닥이 카메라를 보면 엄지는 몸 바깥쪽. 손이 크게 보이는 컷은 `palm (or back of hand) facing the camera, thumb on frame-left/right`를 함께 쓴다 (왼손·오른손과 엄지 쪽이 맞는지 한 번 따져 본다).
 - 발·손이 주인공인 컷(발 클로즈업 등)은 어느 발인지·발끝 방향·땅을 딛는 부분을 화면 기준으로 쓴다: `left foot (frame-right) in a white Croc, toes pointing toward the camera`.
+
+## 장면 칸이 외모와 다를 때
+- 장면 칸이 외모 낱말과 다른 옷·신발·소품을 말하면(예: 한쪽만 크록스) 그 컷은 장면 칸을 따른다. 신발은 영어 이름 그대로: `Crocs clogs`, `sneakers`.
+
+## 발
+- 발이 보이면 `anatomically correct feet, toes pointing the same way as the body`.
+- 신발이 짝짝이면 어느 발(화면 쪽)에 무엇인지 쓴다. 왼발·오른발이 뒤바뀌거나 뒤집히지 않게.
+
+## 흉터·피·상처 (그림 AI는 흉터를 새 상처로 그린다)
+- 흉터·점·문신은 오래된 고정 특징으로 못 박는다: `old healed scar, thin pale line, no blood, no fresh wound`.
+- 흉터를 빛으로 비추는 식의 강조는 장면·연출 의도가 요구할 때만.
+- 장면·연출 의도·대사에 피·상처가 없으면 프롬프트 끝(`no text, no watermark` 앞)에 `no blood, no injury`. 대본에 없는 폭력·피·상처를 지어내지 않는다.
 
 ## 반복을 줄인다
 - 그림체·분위기 설명은 한 구절만. 연출 의도는 감정 형용사를 늘어놓지 말고 구도·빛으로만 바꾼다.

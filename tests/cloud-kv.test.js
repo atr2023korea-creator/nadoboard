@@ -49,7 +49,7 @@ const enc = s => new TextEncoder().encode(s);
   await A.write('1화.ndc', enc('PC 판')); await B.write('1화.ndc', enc('태블릿 판'));
   await C.syncWork(pc.c, id, A);
   r = await C.syncWork(tab.c, id, B);
-  ok(r.conflicts[0] && r.conflicts[0].savedAs && B.text(r.conflicts[0].savedAs) === '태블릿 판', 'kv 저장소: 충돌 시 둘 다 남기기');
+  ok(r.conflicts[0] && r.conflicts[0].savedAs && B.text(r.conflicts[0].savedAs) === 'PC 판' && B.text('1화.ndc') === '태블릿 판', 'kv 저장소: 충돌 시 둘 다 남기기 (방금 올린 판이 원래 이름)');
   r = await pc.c.restore(id, 1);
   await C.syncWork(pc.c, id, A);
   ok(A.text('1화.ndc') === '첫 판', 'kv 저장소: 되살리기');

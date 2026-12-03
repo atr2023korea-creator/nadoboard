@@ -83,7 +83,7 @@
 - **웹훅 서명**: Standard Webhooks(HMAC-SHA256, `webhook-id.timestamp.본문`), 5분 넘은 것 거절, 서명 여러 개(키 교체 중) 허용, 일정 시간 비교.
 - **두 번 반영 막기**: 주문 상태(`ready → paid`)와 웹훅 ID 기록. 확인을 여러 번 눌러도, 웹훅이 여러 번 와도 크레딧은 한 번.
 - **기록**: 돈 기록(`payLog`: order·paid·fail·mismatch·refund·cancel)은 더하기만. 크레딧은 기존 장부에 `grant`·`pack`·`pay_refund`.
-- **비밀값**: `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET`은 Workers 비밀값(`wrangler secret put`). 공개 값 `PORTONE_STORE_ID`·`PORTONE_CHANNEL_KEY`. `PORTONE_LIVE=1`이 아니면 시험 채널로 본다. 저장소에는 이름표(`.env.example`)만.
+- **비밀값**: `PORTONE_API_SECRET`, `PORTONE_WEBHOOK_SECRET`은 Workers 비밀값(`wrangler secret put`). 공개 값 `PORTONE_STORE_ID`·`PORTONE_CHANNEL_KEY`(일반결제 채널)·`PORTONE_BILLING_CHANNEL_KEY`(정기결제 채널, 비우면 일반결제 키). 2026-12-03 포트원 가입 뒤 테스트 채널 2개를 만듦: 토스페이먼츠 V2, 공용 시험 상점 일반결제 iamporttest_3·정기결제 iamporttest_4 (채널 키는 콘솔 '채널 관리'에 있음, 공개 값). `PORTONE_LIVE=1`이 아니면 시험 채널로 본다. 저장소에는 이름표(`.env.example`)만.
 - 갱신 주소 `POST /v1/admin/pay/renew`는 관리자 키로만. 결제 주소는 `ai` 권한이 있는 기기만(읽기 전용 기기 X). 독자 포인트 주소(`/v1/points/*`)는 `points` 권한 기기만 — 독자 기기는 나도 AI·클라우드를 못 쓴다.
 - **화면 SDK 버전 고정**: `@portone/browser-sdk`를 정확한 번호로(`pricing.js` `PAY.sdk`, 지금 0.2.1). 나도보드 결제 창과 나도컷 충전 창(`nadocut/points.html`)이 같은 주소를 쓰고 시험이 둘이 같은지 본다. (이 패키지는 포트원의 결제창 본체를 포트원 서버에서 불러온다 — 결제창 자체는 포트원이 관리)
 
@@ -106,7 +106,7 @@
 1. 대표님 결정(0장) → 포트원 가입·토스페이먼츠 테스트 채널 → 시험 채널 키로 `wrangler dev` 끝까지 시험.
 2. ~~화면 결제창~~ ✔ 2026-12-02: 고정 버전 SDK를 나도보드 [요금제·결제] 창과 나도컷 충전 창(`nadocut/points.html`)에 붙임. 서버에 포트원 키가 없으면 지금처럼 모의, 시험 채널 키가 들어오면 포트원 시험 결제창. 태블릿 앱·Claude 아티팩트 안에서는 팔지 않고 웹 결제 안내.
 3. ~~빌링키 암호화·추가 크레딧 기한~~ ✔ 2026-12-02: 10장.
-4. 결제 알림: ✔ 틀(`payments/notice.js`, 한국어 원본 + 영어)·결제 창 '최근 알림'·영수증 링크. **남음: 메일 발송**(발신 "나도컷", 대표님 허락 뒤 메일 서비스를 고르고 `createApp({ payNotify })`에 연결).
+4. 결제 알림: ✔ 틀(`payments/notice.js`, 한국어 원본 + 영어)·결제 창 '최근 알림'·영수증 링크. **메일은 보내지 않음 — 앱 알림만**(2026-12-03 대표님 결정 "앱 알림만 해"): 나도보드·웹 결제 페이지(nadotool.com/pay.html)·나도컷 안의 알림으로만 보여 준다. 메일 보내기 연결(`payNotify` 메일)은 만들지 않는다.
 5. 실제 채널 전환·예약 실행(`wrangler.toml` `[triggers]`) 켜기 ← 대표님 허락.
 6. 독자 포인트 결제 수수료: ✔ 2026-12-03 맞추는 기능(`points.fixFee`·`points.reconcile`, 11장). 충전 때는 어림값(카드 3.4%), 포트원·토스 정산 자료가 오면 주문 번호별 실제 수수료로 고친다. **남음: 어드민 화면 연결**(어드민 세션, `POST /v1/admin/points/fees` 같은 주인 전용 주소에서 `pay.points.reconcile(items)` 부르기).
 7. 나도컷 웹툰관에서 충전 창(`points.html`)으로 가는 길(유료 회차 [열기]·설정) — 웹툰관을 맡은 세션이 링크를 붙인다. (나도컷 첫 화면 계정 메뉴에는 붙음)
@@ -265,7 +265,7 @@ Workers 연동은 셋 다 "호스팅 결제 페이지 → 결과를 우리 서�
 | 추가 크레딧 차감 순서 | 요금제·체험·이용권·한도 크레딧 **먼저** → 추가 크레딧 묶음(기한이 빠른 것부터). 예약을 돌려받으면 가져간 묶음으로 돌려줌. 이용권·헤비 한도가 끝날 때 거두는 몫에서 산 추가 크레딧은 빠짐 | `credit-lots.js`, `passes.js`·`core.js` allowance |
 | 추가 크레딧 기한 | 묶음마다 결제일 + 1년(`PAY.packDays`). 지나면 그 묶음에서 안 쓴 것만 `pack_expire` 줄로 거둠(장부는 더하기만). 계정 칸 `packUntil`(가장 빠른 기한)이 지났을 때만 정리 → 요청마다 장부를 다 읽지 않음. 갱신 예약 실행 때도 정리 | `payment.js` `sweep` |
 | 추가 크레딧 환불 | 그 묶음에서 안 쓴 만큼 비례(요금제 크레딧을 먼저 쓰므로 보통 전액) | `payment.js` refund |
-| 알림 | 결제 완료·충전 완료·자동결제 실패(몇 번째·다시 시도할 날·유예 끝)·해지·해지 취소·구독 끝(이유)·환불·추가 크레딧 기한 지남. 돈 기록에 `notice` 줄 + `payNotify`(메일 연결 자리, 지금 없음). 결제 창 '최근 알림'에 새것부터 10개, 영수증 버튼 | `payments/notice.js` |
+| 알림 | 결제 완료·충전 완료·자동결제 실패(몇 번째·다시 시도할 날·유예 끝)·해지·해지 취소·구독 끝(이유)·환불·추가 크레딧 기한 지남. 돈 기록에 `notice` 줄 + `payNotify`(메일 안 씀 — 2026-12-03 결정: 앱 알림만). 결제 창 '최근 알림'에 새것부터 10개, 영수증 버튼. 알림 끝 '관리:' 줄은 웹 결제 페이지 `https://nadotool.com/pay.html`(영어 `?lang=en`), 포인트 충전 알림만 `https://nadocut.com/points.html` | `payments/notice.js` |
 | 독자 포인트 충전 | 상품 `points:p10·p30·p50·p100`(1P=100원, 덤 없음 — **대표님 확정 전 값**, `pricing.js` `POINTS.packs`). 주소 `GET /v1/points/status`, `POST /v1/points/checkout·confirm·refund` (`points` 권한). 결제가 확인되면 `kr_pg` 묶음(낸 돈·수수료 어림값). 환불은 7일 안·하나도 안 썼을 때 전액 | `payment.js`, `core.js`, `nadocut/points.html`, `tests/points-ui.test.js` |
 
 ## 11. 웹 결제 페이지와 수수료 맞추기 (2026-12-03, '나도 결제' 세션)
@@ -282,3 +282,20 @@ Workers 연동은 셋 다 "호스팅 결제 페이지 → 결과를 우리 서�
 | 구글 로그인 출처 | 홈페이지 머리줄 로그인과 같은 구글 클라이언트를 씀. 승인 출처에 nadotool.com이 없으면 'origin' 오류를 가운데 창으로 알림 | |
 | 수수료 맞추기 | `points.fixFee(email, lot, fee)` = `fee_fix` 줄(장부는 더하기만) + 이미 셈한 작가 몫과의 차이(`adj`)를 적어 **고친 날이 든 정산에 더함**(차지백과 같은 방식, 지난 정산은 그대로). 여러 번 고쳐도 합은 '마지막 실제 값 − 처음 어림값'. `points.reconcile([{ ref: 주문 번호, fee }])` = 결제사 정산 자료 한 묶음, 못 찾은 주문 번호를 돌려줌 | `points.js`, `tests/points.test.js` |
 
+
+## 12. 관리자가 고친 요금표로 결제 (2026-12-03, 대표님 "어드민 페이지에서 요금제 바꾸면 홈페이지에서 바로 반영되도록")
+
+- `payment.js`는 `pricing.PLANS/PACKS` 대신 `createPayments({ prices })`의 `prices()`(= `server/price-book.js` get, 부를 때마다 저장소를 읽음)를 쓴다. 상품 목록·견적·결제·갱신·환불 모두. 돌려주는 객체의 `priceBook: true` → 어드민 '결제 미연결' 경고가 꺼짐. 포인트 묶음(`POINTS`)과 결제 규칙(`PAY`)은 그대로 pricing.js.
+- 새 가입·업그레이드·추가 크레딧: **바로 새 값**.
+- 이미 구독 중인 사람 (총괄3 제안, **대표님 확인 전 기본값**): 다음 결제일부터 새 값.
+  - **내린 값**: 그 결제부터 바로 내린 값.
+  - **올린 값**: 예약 실행(`renew`)이 처음 알게 된 날을 `sub.priceUp.at`에 적고 알림 `price_up`(예전 값·새 값·동의 안 하면 예전 값)을 남긴다. 구독자가 결제 화면에서 **[새 요금에 동의]**(`POST /v1/pay/price-ok`)를 누르고, 안내한 날부터 **30일이 지난 뒤** 결제일부터 새 값. 동의가 없으면 계속 예전 값(`sub.amount`). 해지는 언제든. 값을 되돌리면 안내를 지움.
+  - 다음 결제일에 다른 요금제로 바꾸기로 한 사람은 그 요금제의 지금 값(스스로 고른 것).
+  - 결제 상태의 `sub.amount`는 다음 결제일에 실제로 나갈 돈, `sub.priceUp`은 { krw, from, ok, at(새 값이 처음 적용될 수 있는 결제일) }.
+- 화면: 웹 결제 페이지(`site/pay.html`)에 안내 줄과 [새 요금에 동의]. 나도보드 앱 안 결제 창은 웹 결제 페이지로 옮겨 가는 중이라 넣지 않음.
+- 시험: `tests/pay-price.test.js`, `tests/pay-web.test.js`.
+
+## 13. 실결제 심사 전 닫기 (2026-12-03, 대표님 "실결제 심사 진행")
+- 시험 채널(PORTONE_LIVE 없음)인 실제 서버에서는 관리자 명단(NADO_ADMINS)만 결제(checkout)할 수 있다. 다른 사람은 `pay_closed`(503)로 막힌다(요금제·추가 크레딧·나도컷 포인트 모두).
+- `/v1/pricing`의 `payClosed`, `/v1/pay/status`·`/v1/points/status`의 `closed`를 화면이 읽는다. pay.html은 "결제 준비 중" 안내를 띄우고 결제 버튼을 모두 끈다.
+- 내 PC 시험(dev)에서는 열려 있다. 시험에서는 `createApp({ payGate })`로 덮어쓴다. 실결제로 바꾸면(PORTONE_LIVE=1) 저절로 열린다.

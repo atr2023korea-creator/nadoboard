@@ -61,6 +61,10 @@ setTimeout(async () => {
   ok(JSON.parse(pl('민수(외침): 야!')).kind === 'shout' && JSON.parse(pl('지은: 안녕')).kind === '', '외침, 보통 대사');
   ok(run(`cutImage({ sketch: 'a.svg', results: [{ role: '', path: 'r1.png' }, { role: '채택', path: 'r2.png' }] })`) === 'r2.png', '컷 그림: 채택한 결과가 먼저');
   ok(run(`cutImage({ sketch: 'a.svg', results: [{ role: '', path: 'r1.png' }] })`) === 'a.svg' && run(`cutImage({ sketch: '', results: [] })`) === '', '채택이 없으면 콘티, 둘 다 없으면 빈 칸');
+  // 3-1. 채택도 콘티도 없고 결과만 쌓인 컷 (작품 "거북이날다"): 마지막 결과 그림. 영상은 건너뜀
+  const rOnly = run(`parseNdc(${JSON.stringify("---\nformat: ndc\nversion: 0.2\ntitle: 거북이\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n골목\n#### 결과\n- ![만든 그림](assets/1화_1-1_결과_3.jpg)\n- ![만든 그림](assets/1화_1-1_결과_4.jpg)\n- 영상: ![](assets/1화_1-1_결과.mp4)\n")})`).scenes[0].cuts[0];
+  ok(run(`cutImage(${JSON.stringify(rOnly)})`) === 'assets/1화_1-1_결과_4.jpg', '채택·콘티가 없으면 마지막 결과 그림 (영상 말고)');
+  ok(run(`cutImage({ sketch: '', results: [{ role: '영상', path: 'v.mp4' }] })`) === 'v.mp4', '결과가 영상뿐이면 그 영상');
 
   // 4. 예시 작품 폴더 열기 (+ 채택 그림이 있는 3화를 시험용으로 덧붙임. samples는 바꾸지 않음)
   const ep3 = '---\nformat: ndc\nversion: 0.2\ntitle: 나도 웹툰 작가\nepisode: 3\n---\n\n## 씬 1\n\n### #1-1\n#### 콘티\n![](assets/1화_1-1_콘티.svg)\n#### 장면\n아침\n#### 결과\n- ![후보](assets/3화_후보.png)\n- 채택: ![](assets/3화_1-1_결과.png)\n';
@@ -156,8 +160,9 @@ setTimeout(async () => {
   // 10. 저장: 폴더 없이 열었으면 고친 .ndc 내려받기 (줄바꿈 방식 유지)
   const saved = [];
   run('downloadFile = (n, t) => window.__saved.push([n, t])'); w.__saved = saved;
+  run(`loadZipLib = async () => class { file(n, t) { window.__saved.push([n, t]); } async generateAsync() { return new Blob(['z']); } }`);
   await run('saveAll()');
-  ok(saved.map(s => s[0]).join(',') === '나도웹툰_1화.ndc,나도웹툰_3화.ndc' && saved[0][1] === ep1().text, '고친 화만 내려받기');
+  ok(saved.map(s => s[0]).join(',') === '나도웹툰_1화.ndc,나도웹툰_3화.ndc,나도 웹툰 작가.zip' && saved[0][1] === ep1().text, '고친 화만 내려받기 (여러 화는 zip 하나로 묶어서, 브라우저가 두 번째 내려받기를 막지 않게)');
   ok($('#b-save').hidden && !ep1().dirty && $('#toast').textContent.includes('내려받았어요'), '저장하면 [저장] 숨김, 안내');
   // 폴더로 열었을 때: 그 자리에 저장 + .nado-backup/에 이전 내용
   const disk = {};
@@ -233,7 +238,11 @@ setTimeout(async () => {
   // 10-3. 컷 크기·말풍선 자리·모양 (#### 칸)
   await run('openFiles')(folderMap(SAMPLE));
   const orig = e1().text;
-  ok(run('STYLE_IDS.length') === 26 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 26가지 (플래시 계열 5가지 포함), 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
+  ok(run('STYLE_IDS.length') === 30 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 30가지 (플래시 계열 5가지·기호 4가지 포함), 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
+  // 기호 말풍선 (나도에서 직접 그린 모양): 파일에는 한국어 이름, 읽을 때는 영어 이름도
+  ok(run(`parsePanel('- 말풍선 1: 50 20 빨간기호\\n- Bubble 2: 기호폭발')`).b[1].st === 'markred' && run(`serializePanel({ b: { 1: { x: 50, y: 20, st: 'markburst' } } })`) === '- 말풍선 1: 50 20 기호폭발', '기호 말풍선: 이름으로 읽고 쓰기');
+  const mk = run(`bubbleBox('?!', 'markred', null).className`), mb = run(`bubbleBox('?!', 'markburst', null).querySelector('.ol').getAttribute('d')`);
+  ok(/\bmark\b/.test(mk) && /\bmred\b/.test(mk) && mb.split('L').length > 12, '기호 말풍선: 큰 기호 글자, 빨간 테두리, 뾰족한 기호폭발 몸통');
   ok(run('STYLE_IDS.every(id => !!bubbleBox("가", id, "↓"))'), '모든 모양이 그려짐');
   const c0 = $$('#strip .cut')[0];
   ok(c0.querySelector('.say.thought .bubble').classList.contains('st-cloud') && c0.querySelector('.sfx').classList.contains('st-sfx'), '기본 모양: 속마음은 구름, 효과음은 효과음 글자');
@@ -244,7 +253,7 @@ setTimeout(async () => {
   ok(run(`serializePanel(parsePanel('${L}'), true)`).includes('- Bubble 1: 30 20 cloud ↙'), '#### 칸 쓰기 (영어)');
   c0.querySelector('.item').click();
   const stBtns = () => $$('#bub-styles .st-btn');
-  ok($('#bub-dlg').open && stBtns().length === 26 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 26가지(말풍선 있음), 지금 모양 표시');
+  ok($('#bub-dlg').open && stBtns().length === 30 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 30가지(말풍선 있음), 지금 모양 표시');
   ok($$('#bub-tails button').length === 10 && $$('#bub-tails button').every(b => b.dataset.tip) && !!$('#bub-place').dataset.tip, '꼬리 10가지 (자동·8방향·없음)');
   $('#bub-place').click();
   ok(e1().text.includes('#### 대사\n민수(속마음): 나도... 할 수 있을까?\n효과음: 딸깍\n#### 칸\n- 말풍선 1: 25 14\n#### 레퍼런스'), '그림 위에 놓기: 대사 다음, 레퍼런스 앞에 #### 칸');
@@ -440,9 +449,74 @@ setTimeout(async () => {
   ok(/굽지 못했어요/.test($('#bake-msg').textContent) && !w.document.body.classList.contains('baking') && !$('#bake-one').disabled, '굽기가 안 되는 브라우저: 가운데 창에 이유, 화면·버튼은 원래대로');
   $('#bake-close').click();
 
+  // 10-3. 회상·시공간 전환 씬: 검은 배경 + 전환 띠 ("- 전환: 회상(줄)", 자동 감지, 설정에서 끄기)
+  const pt = v => run(`parseTrans(${JSON.stringify(v)})`);
+  ok(pt('회상(줄)') === 'lines' && pt('회상') === 'lines' && pt('회상(집중선)') === 'rays' && pt('flashback(gradient)') === 'grad' && pt('꿈(번짐)') === 'blur' && pt('없음') === 'none' && pt('none') === 'none', '전환 줄 읽기 (효과 다섯 가지·괄호 없으면 줄·없음, 영어도)');
+  ok(run(`transText('rays', false)`) === '회상(집중선)' && run(`transText('line', true)`) === 'flashback(line)' && run(`transText('none', false)`) === '없음', '전환 줄 쓰기 (파일 언어대로)');
+  const t1 = fs.readFileSync(path.join(SAMPLE, '나도웹툰_1화.ndc'), 'utf8');
+  const fbDoc = run(`parseNdc(${JSON.stringify(t1.replace(/^## 씬 2.*$/m, m => m + '\n- 전환: 회상(번짐)'))})`);
+  ok(fbDoc.scenes[1].trans === 'blur' && fbDoc.scenes[1].cuts.length === run(`parseNdc(${JSON.stringify(t1)})`).scenes[1].cuts.length && !fbDoc.scenes[0].trans, '씬 제목 아래 "- 전환:" 줄은 그 씬의 전환 (컷 수는 그대로)');
+  const sfx = s => run(`sceneFx(${JSON.stringify(s)})`);
+  ok(sfx({ heading: '회상 · 10년 전', cuts: [] }) === 'lines' && sfx({ heading: '교실', cuts: [{ intent: '과거 회상 장면. 어린 민수.' }] }) === 'lines' && sfx({ heading: '원룸', cuts: [{ intent: '꿈속 장면' }] }) === 'lines', '자동: 씬 제목이나 연출 의도에 회상·과거·꿈이 있으면 줄 그라데이션');
+  ok(sfx({ heading: '원룸', cuts: [{ intent: '민수는 그 일을 회상하지 않았다.' }, { intent: '꿈을 꾼다' }] }) === null && sfx({ heading: '회상', trans: 'none', cuts: [] }) === null && sfx({ heading: '원룸', trans: 'rays', cuts: [] }) === 'rays', '회상하다·꿈을 꾸다는 자동으로 안 잡음, "없음"이면 끄고 적은 효과가 먼저');
+  run('prefs.fbAuto = false');
+  ok(sfx({ heading: '회상', cuts: [] }) === null && sfx({ heading: '원룸', trans: 'grad', cuts: [] }) === 'grad', '설정에서 자동을 끄면 "- 전환:" 줄을 적은 씬만');
+  run('prefs.fbAuto = true');
+  for (const fx of ['grad', 'lines', 'rays', 'line', 'blur']) {
+    const bi = run(`transBand('${fx}', 'in', 7)`), bo = run(`transBand('${fx}', 'out', 7)`);
+    ok(bi.querySelector('svg') && parseFloat(bi.style.height) > 0 && /scale\(1 -1\)/.test(bo.innerHTML) && !/scale\(1 -1\)/.test(bi.innerHTML) && bi.classList.contains('trans-in'), `전환 띠 ${fx}: 들어가기(위 → 검정)·나오기(뒤집음)`);
+  }
+  ok(run(`transBand('rays', 'in', 3)`).innerHTML === run(`transBand('rays', 'in', 3)`).innerHTML.replace(/tb\d+/g, m => m), '같은 씬이면 같은 모양(씨앗)');
+  await run('openFiles')(folderMap(SAMPLE, { '나도웹툰_1화.ndc': t1.replace(/^## 씬 2.*$/m, m => m + '\n- 전환: 회상(줄)') }));
+  run('showEp(0)');
+  ok($$('#strip .scene.fb').length === 1 && $$('#strip .trans-in').length === 1 && $$('#strip .trans-out').length === 1 && $('#strip .scene.fb').previousElementSibling.classList.contains('trans-in'), '회상 씬은 검은 배경, 앞에 들어가기 띠·뒤에 나오기 띠');
+  $('#b-edit').click();
+  const fsel = $$('#strip .fb-sel');
+  ok(fsel.length === 2 && fsel.every(s => s.dataset.tip) && fsel[1].value === 'lines' && fsel[0].value === 'auto', '편집 모드: 씬마다 전환 고르기 (말풍선 있음)');
+  fsel[0].value = 'grad'; fsel[0].dispatchEvent(new w.Event('change'));
+  ok(/^## 씬 1.*\n- 전환: 회상\(그라데이션\)$/m.test(run('work.eps[0].text')) && $$('#strip .scene.fb').length === 2 && $$('#strip .trans').length === 2, '고르면 씬 제목 아래 한 줄로 저장, 이어진 회상 씬 사이에는 띠 없음');
+  $$('#strip .fb-sel')[0].value = 'auto'; $$('#strip .fb-sel')[0].dispatchEvent(new w.Event('change'));
+  $$('#strip .fb-sel')[1].value = 'none'; $$('#strip .fb-sel')[1].dispatchEvent(new w.Event('change'));
+  ok(!/전환: 회상\(그라데이션\)/.test(run('work.eps[0].text')) && /- 전환: 없음/.test(run('work.eps[0].text')) && !$$('#strip .scene.fb').length, '자동으로 되돌리면 줄을 지우고, 없음은 "- 전환: 없음"');
+  $('#b-edit').click();
+
+  // 10-4. 말꼬리: 뿌리 자리·휨·길이 (#### 칸 "- 말풍선 1: 30 20 ↙ 뿌리=120 휨=-40 길이=150")
+  const pb = run(`parsePanel('- 말풍선 1: 30 20 ↙ 뿌리=120 휨=-40 길이=150').b[1]`);
+  ok(pb.root === 120 && pb.bend === -40 && pb.len === 150 && pb.tail === '↙' && pb.st === null, '꼬리 모양 읽기 (뿌리·휨·길이)');
+  ok(run(`serializePanel(parsePanel('- 말풍선 1: 30 20 ↙ 뿌리=120 휨=-40 길이=150'), false)`) === '- 말풍선 1: 30 20 ↙ 뿌리=120 휨=-40 길이=150' && run(`serializePanel(parsePanel('- Bubble 1: 30 20 ↙ root=120 bend=-40'), true)`) === '- Bubble 1: 30 20 ↙ root=120 bend=-40', '꼬리 모양 쓰기 (영어 root·bend·len)');
+  const G = { W: 100, H: 60, cx: 50, cy: 30, rx: 50, ry: 30, k: 1 };
+  const gm = run(`tailGeom(${JSON.stringify(G)}, [50, 90], { root: 0 })`);
+  ok(Math.abs(gm.E[0] - 100) < .01 && Math.abs(gm.E[1] - 30) < .01, '뿌리=0이면 꼬리가 말풍선 오른쪽 끝에서 나옴');
+  const p0 = run(`tailPath('curve', ${JSON.stringify(G)}, [50, 90])`), pB = run(`tailPath('curve', ${JSON.stringify(G)}, [50, 90], 13, { bend: 80 })`), pS = run(`tailPath('curve', ${JSON.stringify(G)}, [50, 90], 13, { bend: 0 })`);
+  ok(p0 && pB && pS && p0 !== pB && pB !== pS, '휨: 자동(조금)·곧게(0)·많이 휘기가 서로 다름');
+  ok(run(`tailPath('curve', ${JSON.stringify(G)}, [52, 32])`) === '' && run(`tailGeom(${JSON.stringify(G)}, [52, 32])`) === null, '꼬리 끝이 말풍선 안이면 꼬리 없음');
+  const yOf = len => +run(`bubbleBox('안녕하세요', 'round', '↓', ${len ? `{ len: ${len} }` : 'null'}).dataset.taily`);
+  ok(yOf(250) > yOf(0) && yOf(0) > yOf(40), `길이: 길게 빼기·기본·짧게 넣기 (${yOf(250).toFixed(0)} > ${yOf(0).toFixed(0)} > ${yOf(40).toFixed(0)})`);
+  ok(/^(\d+(\.\d+)?,){7}\d+(\.\d+)?$/.test(run(`bubbleBox('안녕', 'round', '↓').dataset.geo`)) && run(`bubbleBox('안녕', 'round', '·').dataset.geo`) === '', '그림 위 손잡이 자리(뿌리·휨)를 기억, 꼬리 없으면 없음');
+  run(`placeBubble(work.eps[0], 0, 0, 1, 40, 30)`);
+  run(`tailShape(work.eps[0], 0, 0, 1, { bend: 30, root: 200 })`);
+  ok(/- 말풍선 1: 40 30 뿌리=200 휨=30/.test(run('work.eps[0].text')), '꼬리 모양을 #### 칸에 저장');
+  $('#b-edit').click();
+  ok($$('#strip .ov .th-root').length >= 1 && $$('#strip .ov .th-bend').length >= 1 && $$('#strip .ov .th').every(h => h.dataset.tip), '편집 모드: 그림 위 꼬리에 끝·뿌리·휨 손잡이 (말풍선 있음)');
+  run('bubbleDialog(0, 0, 1)');
+  ok($('#tl-bend').value === '30' && $('#tl-len').value === '100' && $('#tl-bendv').textContent === '30' && $('#tl-len').dataset.tip && $('#tl-reset').dataset.tip, '말풍선 창: 꼬리 길이·휨 막대 (말풍선 있음)');
+  $('#tl-len').value = '200'; $('#tl-len').dispatchEvent(new w.Event('change'));
+  ok(/길이=200/.test(run('work.eps[0].text')), '길이 막대를 밀면 저장');
+  $('#tl-reset').click();
+  ok(!/뿌리=|휨=|길이=/.test(run('work.eps[0].text')) && $('#tl-bendv').textContent === run(`t('size.auto')`), '[꼬리 모양 처음대로]: 뿌리·휨·길이를 지움');
+  $('#bub-close').click(); $('#b-edit').click();
+
   // 11. .ndc 하나만 열기, 잘못된 파일
   ok(await run('openFiles')(new w.Map([['나도웹툰_2화.ndc', new w.Blob([fs.readFileSync(path.join(SAMPLE, '나도웹툰_2화.ndc'))])]])), '.ndc 하나만 열기');
   ok($('#ep-sel').hidden && $$('#strip .cut').length > 0, '화가 하나면 화 고르기를 숨김');
-  ok(!(await run('openFiles')(new w.Map([['x.ndc', new w.Blob(['그냥 글'])]]))) && $('#toast').textContent.includes('.ndc'), '머리말 없는 파일은 안내만 하고 열지 않음');
+  ok(!(await run('openFiles')(new w.Map([['x.ndc', new w.Blob(['그냥 글'])]]))) && $('#err-dlg').open && $('#err-msg').textContent.includes('.ndc'), '머리말 없는 파일은 가운데 창으로 안내만 하고 열지 않음');
+  $('#err-ok').click();
+  // 출시 점검(12-03): 소설·영상 판은 화로 섞지 않고, 못 연 화는 이름과 함께 알림
+  const okEp = '---\ntitle: 시험\nepisode: 1\n---\n\n## 씬 1 · 방\n\n### #1-1\n#### 장면\n방\n';
+  await run('openFiles')(new w.Map([['시험_1화.ndc', new w.Blob([okEp])], ['시험_1화_소설.ndc', new w.Blob([okEp])], ['시험_1화_영상.ndc', new w.Blob([okEp])], ['시험_2화.ndc', new w.Blob(['그냥 글'])]]));
+  ok(run('work.eps.length') === 1 && run('work.eps[0].name') === '시험_1화.ndc' && $('#err-dlg').open && $('#err-msg').textContent.includes('시험_2화.ndc'), '소설·영상 판은 화가 아님, 못 연 화는 가운데 창으로 알림');
+  $('#err-ok').click();
+  // 칸 다시 쓰기: 모르는 줄과 소수 그대로
+  ok(run(`serializePanel(parsePanel('- 크기: 80.5\\n- 말풍선 1: 33.4 20 휨=12.5\\n- 메모: 손대지 말 것'))`) === '- 크기: 80.5\n- 말풍선 1: 33.4 20 휨=12.5\n- 메모: 손대지 말 것', '칸 다시 쓰기: 모르는 줄(메모)과 소수를 지우지 않음');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join('|'));
 }, 50);

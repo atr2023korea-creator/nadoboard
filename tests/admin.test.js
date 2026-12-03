@@ -135,7 +135,7 @@ const DAY = 86400000;
   // 요금제 고치기 → /v1/pricing(홈페이지)에 바로 반영
   ok((await call('GET', '/v1/pricing')).j.plans.basic.krw === 9900, '처음에는 pricing.js 기본값');
   r = await call('GET', '/v1/admin/pricing', { auth: S });
-  ok(r.status === 200 && r.j.plans.basic.now.krw === 9900 && r.j.plans.basic.base.krw === 9900 && r.j.plans.webtoon_w1.now.allowance === 780 && r.j.packs.pack100.now.credits === 100 && r.j.payLinked === false && !('models' in r.j.plans.basic.now), '직원도 요금표를 봄 (고칠 수 있는 칸만, 결제 연결 여부)');
+  ok(r.status === 200 && r.j.plans.basic.now.krw === 9900 && r.j.plans.basic.base.krw === 9900 && r.j.plans.webtoon_w1.now.allowance === 780 && r.j.packs.pack100.now.credits === 100 && r.j.payLinked === true && !('models' in r.j.plans.basic.now), '직원도 요금표를 봄 (고칠 수 있는 칸만, 결제 연결됨 — payment.js priceBook)');
   const patch = { plans: { basic: { krw: 12000 }, creator: { sale: true }, webtoon_w1: { cloud: 'studio' } }, packs: { pack100: { credits: 120 } } };
   ok((await call('POST', '/v1/admin/pricing/preview', { auth: S, body: { patch } })).status === 403 && (await call('POST', '/v1/admin/pricing', { auth: S, body: { patch, reason: 'x' } })).status === 403, '직원은 요금제를 못 바꿈');
   r = await call('POST', '/v1/admin/pricing/preview', { auth: A, body: { patch } });
@@ -216,6 +216,15 @@ const DAY = 86400000;
   // 작가 수익 (나도컷 포인트 차감 기록)
   store.addPointRow({ at: clock, email: 'reader@x', kind: 'spend', author: 'pen-a', rating: 'all', points: 10, uses: [], net: 1000, share: 0.7, authorKrw: 700 });
   store.addPointRow({ at: clock - 40 * DAY, email: 'reader@x', kind: 'spend', author: 'pen-b', rating: '19', points: 10, uses: [], net: 1000, share: 0.5, authorKrw: 500 });
+  // 포인트 수수료 맞추기 (결제사 정산 자료)
+  store.addPointRow({ at: clock, email: 'reader@x', kind: 'charge', lot: 'lot_f1', source: 'kr_pg', points: 100, krw: 10000, fee: 340, fx: 0, ref: 'ord_f1', until: clock + 365 * DAY });
+  const fees = { items: [{ ref: 'ord_f1', fee: 250 }, { ref: 'ord_none', fee: 10 }], reason: '12월 정산서' };
+  ok((await call('POST', '/v1/admin/points/fees', { auth: S, body: fees })).status === 403, '직원은 수수료 못 맞춤');
+  ok((await call('POST', '/v1/admin/points/fees', { auth: A, body: { items: fees.items } })).status === 400, '수수료 맞추기: 사유 필수');
+  ok((await call('POST', '/v1/admin/points/fees', { auth: A, body: { items: [{ ref: 'ord_f1', fee: 250 }, { ref: 'ord_f1', fee: 20000 }], reason: 'x' } })).status === 400 && !store.allPointRows().some(r => r.kind === 'fee_fix'), '한 줄이라도 틀리면 하나도 안 고침');
+  r = await call('POST', '/v1/admin/points/fees', { auth: A, body: fees });
+  ok(r.status === 200 && r.j.fixed === 1 && r.j.same === 0 && r.j.missing.join() === 'ord_none' && store.allPointRows().some(x => x.kind === 'fee_fix' && x.lot === 'lot_f1' && x.fee === 250), '대표가 정산 자료로 수수료 맞추기 (못 찾은 주문 번호 알려 줌)');
+  ok((await call('GET', '/v1/admin/log', { auth: S })).j.items.some(x => x.action === 'point_fees' && x.reason === '12월 정산서'), '수수료 맞추기도 감사 기록');
   await call('GET', '/v1/me', { token: user }); await call('GET', '/v1/me', { token: other });
   r = await call('GET', '/v1/admin/stats', { auth: S });
   ok(r.status === 200 && r.j.downloads.total === 4 && r.j.downloads.top.country === 'KR' && r.j.downloads.top.n === 2 && r.j.downloads.countries.some(([c, n]) => c === 'ZZ' && n === 1) && r.j.downloads.products.skill === 2, '내려받기 나라별·1위 나라·제품별 (모르는 나라는 ZZ)');
@@ -228,7 +237,64 @@ const DAY = 86400000;
   // 세션 끝
   clock += 8 * 3600000 + 1;
   ok((await call('GET', '/v1/admin/me', { auth: A })).status === 401, '8시간 지나면 다시 로그인');
+  // 출시 점검: 감사 기록이 한 칸(2MB 한도)에 끝없이 쌓이지 않게
+  const mon = () => new Date(clock + 9 * 3600000).toISOString().slice(0, 7), K = 'admin-test-key';
+  const denied = async () => { const tk = await login('nobody@example.com'); return call('POST', '/v1/admin/login', { token: tk, body: { otp: '123456' } }); };
+  const nDenied = async () => (await call('GET', '/v1/admin/log', { auth: 'Admin ' + K })).j.items.filter(x => x.action === 'login_denied').length;
+  const d0 = await nDenied();
+  for (let i = 0; i < 5; i++) r = await denied();
+  ok(r.status === 403 && await nDenied() === d0 + 1, '관리자가 아닌 계정이 로그인을 반복해도 거절 기록은 1시간에 1번');
+  clock += 3600000 + 1; r = await denied();
+  ok(await nDenied() === d0 + 2, '1시간 지나면 다시 1번 기록');
+  store.setMeta('al:' + mon(), Array.from({ length: 3000 }, (_, i) => ({ at: clock, actor: 'x', action: 'filler', i })));
+  clock += 3600000 + 1; await denied();
+  ok(store.getMeta('aln:' + mon()) === 2 && store.getMeta('al:' + mon()).length === 3000 && store.getMeta('al:' + mon() + ':2').length === 1, '3000줄이 차면 다음 칸(al:달:2)에 더함 (앞 칸은 그대로)');
+  r = await call('GET', '/v1/admin/log', { auth: 'Admin ' + K });
+  ok(r.j.items.length === 3001 && r.j.items[0].action === 'login_denied' && r.j.items[3000].i === 0, '감사 기록 보기는 모든 칸을 합쳐 최신 먼저');
   // 명단이 없으면 관리자 로그인 주소가 없다
   const h3 = createApp({ store: createStore(), providers: { text: mock }, dev: true });
   ok((await h3(new Request('http://x/v1/admin/me'))).status === 404, '명단·키가 없는 서버는 관리자 주소가 없는 것처럼');
+
+  /* 3. 클라우드 용량 (cloud가 붙은 서버): 쓴 양 = cloud.used(), 용량 = 요금제 등급 */
+  const GB = 1024 ** 3, st4 = createStore();
+  const fakeCloud = { handle: async () => new Response('{}'), used: e => e.startsWith('nadori') ? Math.round(0.95 * GB) : 5000 };
+  const h4 = createApp({ store: st4, providers: { text: mock }, dev: true, cloud: fakeCloud, adminKey: 'k4' });
+  const c4 = async (p, auth = 'Admin k4') => { const x = await h4(new Request('http://x' + p, { headers: { authorization: auth } })); return { status: x.status, j: await x.json() }; };
+  for (const em of ['nadori@example.com', 'reader@example.com']) { const s = await h4(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em }) })).then(x => x.json()); await h4(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: em, code: s.devCode }) })); }
+  r = await c4('/v1/admin/me');
+  ok(r.j.features.cloud === true, '클라우드가 붙으면 클라우드 기능 켜짐');
+  r = await c4('/v1/admin/users');
+  const nd = r.j.items.find(x => x.email.startsWith('na')), rdr = r.j.items.find(x => x.email.startsWith('re'));
+  ok(nd.storage.used === Math.round(0.95 * GB) && nd.storage.quota === GB && nd.storage.tier === 'free' && rdr.storage.used === 5000, '회원 목록에 클라우드 쓴 양 / 용량 (무료 1GB)');
+  r = await c4('/v1/admin/dashboard');
+  ok(r.j.storage.used === Math.round(0.95 * GB) + 5000 && r.j.storage.nearFull === 1, '대시보드: 전체 쓴 양·90% 넘은 계정 수');
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.storage && r.j.storage.quota === GB, '회원 자세히에도 클라우드 용량');
+  st4.upsertUser('nadori@example.com', { plan: 'webtoon_w1', periodEnd: Date.now() + 30 * DAY });
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.storage.tier === 'creator' && r.j.storage.quota === 100 * GB, '헤비 요금제는 그 요금제의 클라우드 등급 (webtoon_w1 → 크리에이터 100GB)');
+  await h4(new Request('http://x/v1/admin/pricing', { method: 'POST', headers: { authorization: 'Admin k4', 'content-type': 'application/json' }, body: JSON.stringify({ patch: { plans: { webtoon_w1: { cloud: 'studio' } } }, reason: '시험' }) }));
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.storage.tier === 'studio' && r.j.storage.quota === 500 * GB, '어드민 [요금제]에서 고친 클라우드 등급을 먼저 (스튜디오 500GB)');
+  ok(!('storage' in (await call('GET', '/v1/admin/users', { auth: 'Admin admin-test-key' })).j.items[0]), '클라우드가 없는 서버는 용량 칸 없음');
+
+  /* 4. 관리자 계정 멈추기: 그림·영상·익힘만 막고(글·클라우드는 그대로), 사유 필수, 감사 기록, 0일은 풀 때까지 */
+  const p4 = async (p, b, auth = 'Admin k4') => { const x = await h4(new Request('http://x' + p, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(b) })); return { status: x.status, j: await x.json() }; };
+  const nTok = await (async () => { const s = await h4(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com' }) })).then(x => x.json()); return (await h4(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com', code: s.devCode }) })).then(x => x.json())).token; })();
+  const img = () => p4('/v1/ai/image', { prompt: '나도리, 세일러복 코스프레를 한 24살 단발 여성 작가가 웃는다' }, 'Bearer ' + nTok);
+  ok((await img()).j.error !== 'held', '멈추기 전에는 그림 요청이 관리자 멈춤으로 막히지 않음');
+  ok((await p4('/v1/admin/hold', { id: nd.id, days: 3 })).status === 400 && (await p4('/v1/admin/hold', { id: nd.id, days: 400, reason: 'x' })).status === 400, '멈추기: 사유 없거나 365일 넘으면 거절');
+  r = await p4('/v1/admin/hold', { id: nd.id, days: 3, reason: '신고 확인 중' });
+  ok(r.status === 200 && r.j.held > Date.now() + 2 * DAY, '멈추기 3일');
+  r = await img();
+  ok(r.status === 403 && r.j.error === 'held' && /운영팀/.test(r.j.message) && r.j.why && r.j.why.reason === 'admin_hold' && r.j.why.refund === 'not_charged', '멈춘 계정의 그림 요청은 held(운영팀 안내, 크레딧 안 빠짐)');
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.held > 0, '회원 자세히에 관리자 멈춤 때');
+  ok(st4.getMeta('al:' + new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 7)).some(a => a.action === 'hold' && a.reason === '신고 확인 중' && a.days === 3), '감사 기록에 멈추기·사유');
+  ok((await p4('/v1/admin/unhold', { id: nd.id })).status === 400, '풀기도 사유 필수');
+  r = await p4('/v1/admin/unhold', { id: nd.id, reason: '확인 끝' });
+  ok(r.status === 200 && (await img()).j.error !== 'held', '풀면 다시 씀');
+  ok((await p4('/v1/admin/unhold', { id: nd.id, reason: '또' })).status === 404, '멈추지 않은 계정은 풀기 없음');
+  r = await p4('/v1/admin/hold', { id: nd.id, days: 0, reason: '풀 때까지' });
+  ok(r.j.held > 8e15, '0일 = 풀 때까지');
 })();

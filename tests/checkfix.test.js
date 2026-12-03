@@ -26,12 +26,12 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   const row = $('#check-list .issue-row');
   const main = row && row.querySelector('.issue-head'), ta = row && row.querySelector('textarea.issue-fix-ta'), fix = row && row.querySelector('.issue-fix');
   ok(main && main.textContent === '#1-1  민수 말투가 반말이다' && ta.value === '민수는 존댓말을 쓴다', 'Claude가 찾은 항목: 문제 + 바로 고쳐 쓰는 의견 칸');
-  ok(main.dataset.tip.includes('누르면 창을 닫고 그 컷으로') && ta.dataset.tip.startsWith('고칠 의견\n') && ta.getAttribute('aria-label') === '#1-1 고칠 의견' && fix.textContent === 'AI 의견대로 고치기' && fix.dataset.tip.startsWith('AI 의견대로 고치기\n'), '말풍선: 머리(그 컷으로)·의견 칸·[AI 의견대로 고치기]');
+  ok(main.dataset.tip.includes('누르면 표의 그 컷으로') && ta.dataset.tip.startsWith('고칠 의견\n') && ta.getAttribute('aria-label') === '#1-1 고칠 의견' && fix.textContent === 'AI 의견대로 고치기' && fix.dataset.tip.startsWith('AI 의견대로 고치기\n'), '말풍선: 머리(그 컷으로)·의견 칸·[AI 의견대로 고치기]');
   // 의견 칸에서 바로 고쳐 쓰기 (새 창 없이), Tab 들여쓰기
   let asked = false; run(`ask = async () => { window.__asked = true; return null; }`);
   ta.value = '민수는 존댓말을 쓰고 끝을 "요"로'; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
   ta.selectionStart = ta.selectionEnd = 0; const tabE = new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }); ta.dispatchEvent(tabE);
-  ok(tabE.defaultPrevented && ta.value === '  민수는 존댓말을 쓰고 끝을 "요"로' && !w.__asked && $('#check-dlg').open, '의견 칸에서 바로 고쳐 씀 (Tab 들여쓰기, 새 창 없음)');
+  ok(tabE.defaultPrevented && ta.value === '  민수는 존댓말을 쓰고 끝을 "요"로' && !w.__asked && !$('#check-body').hidden, '의견 칸에서 바로 고쳐 씀 (Tab 들여쓰기, 새 창 없음)');
   ta.value = ''; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
   ok(fix.disabled, '의견이 비면 [AI 의견대로 고치기] 꺼짐');
   ta.value = '민수는 존댓말을 쓰고 끝을 "요"로'; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
@@ -46,7 +46,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   ok(run('doc.scenes[0].cuts[0].dialogue') === '민수: 안녕, 나도 할 수 있을까?' && $('#check-list .issue-fix').textContent === 'AI 의견대로 고치기', '[되돌리기]로 원래대로');
   // 머리 글 누르기 = 그 컷으로
   $('#check-list .issue-head').click();
-  ok(!$('#check-dlg').open, '머리 글을 누르면 창을 닫고 그 컷으로');
+  ok(!$('#check-body').hidden && !$('#check-h').hidden, '머리 글을 누르면 그 컷으로, 검사 결과는 미리보기 칸에 남음 (돌아올 수 있게)');
   // 검사 대상: 성 뺀 이름·부르는 이름만 쓴 컷도 (작품 설정의 지금 외모가 기준)
   run(`setting.characters = [Object.assign(newChar('강하루'), { look: '10대 후반 여자, 흰 크록스', aka: '꼬맹이' })]; doc = newDoc(); doc.scenes[0].cuts[0].scene = '하루가 뛴다. 운동화'; addCut(); doc.scenes[0].cuts[1].scene = '빈 골목'; addCut(); doc.scenes[0].cuts[2].dialogue = '태구: 꼬맹이 어디 갔어'; render();`);
   const cp = run('buildCheckPrompt()');

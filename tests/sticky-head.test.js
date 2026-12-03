@@ -13,9 +13,9 @@ ok(/thead th\{position:sticky;top:0;z-index:3;border-top:0;box-shadow:inset 0 1p
   const w = dom.window; w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   setTimeout(() => {
     const b = w.document.getElementById('b-check2');
-    ok(b && b.closest('#pane-conti .meta') && b === b.parentElement.lastElementChild && b.textContent === '🔍 AI 일관성 검사' && b.dataset.tip.startsWith('AI 일관성 검사\n') && /\.meta-check\{margin-left:auto/.test(html), '고정 줄(작품명·화·작가) 오른쪽 끝에 [🔍 AI 일관성 검사] (말풍선)');
+    ok(b && b.closest('#pane-conti .meta') && b === b.parentElement.lastElementChild && b.textContent === 'AI 일관성 검사' && b.dataset.tip.startsWith('AI 일관성 검사\n') && /\.meta-check\{margin-left:auto/.test(html), '고정 줄(작품명·화·작가) 오른쪽 끝에 [ AI 일관성 검사] (말풍선)');
     b.click();
-    ok(w.document.getElementById('check-dlg').open, '누르면 홈 메뉴의 [AI 일관성 검사]와 같은 창');
+    ok(!w.document.getElementById('check-body').hidden, '누르면 홈 메뉴의 [AI 일관성 검사]와 같은 검사 칸 (미리보기 칸)');
   }, 200);
 }
 ok(html.includes("r.setProperty('--meta-h', m.offsetHeight + 'px')"), '작품명 줄 높이를 재어 표 높이에 반영');

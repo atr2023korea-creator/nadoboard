@@ -285,13 +285,19 @@ const TOOLS = {
         return head.replace(/\s+$/, '\n') + (lines.length ? `\n## 장르별\n${lines.join('\n')}\n` : '');
       }
       if (topic !== 'genres') return text;
-      // 장르 문서는 고른 절만 (토큰 최소)
-      const parts = text.split(/^(?=### )/m);
-      const heads = parts.slice(1).map(p => p.split(/\r?\n/)[0].replace(/^### /, '')); // 윈도우 CRLF 줄바꿈도
+      // 장르 문서는 고른 절만 (토큰 최소). 구조·독자층은 genres.md 의 ### 절, 장르는 genres/열쇠.md 파일 하나씩
+      const parts = text.split(/^(?=### )/m).slice(1).map(p => p.replace(/\r?\n## [\s\S]*$/, '\n'));
+      const glist = (/^## 장르[^\n]*\r?\n(.+)$/m.exec(text) || [, ''])[1].split(', ').map(x => /^(.+)\(([\w-]+)\)$/.exec(x.trim())).filter(Boolean);
+      parts.push(...glist.map(([, name, key]) => `### ${name} (${key})\n`)); // 이름 맞추기용 (본문은 고른 것만 읽음)
+      const heads = parts.map(p => p.split(/\r?\n/)[0].replace(/^### /, '')); // 윈도우 CRLF 줄바꿈도
       const want = (names || []).map(n => String(n).trim()).filter(Boolean);
       // 목차는 이름만 한 줄로 (토큰 최소). 영어 키는 절 제목에 남아 있어 키로 불러도 찾는다
       if (!want.length) return `읽을 장르·구조·독자층을 names 에 넣어 다시 부르세요:\n${heads.map(h => h.replace(/\s*\([\w-]+\)$/, '')).join(', ')}`;
-      const picked = parts.slice(1).filter(p => want.some(w => p.split('\n')[0].includes(w)));
+      const picked = parts.filter(p => want.some(w => p.split('\n')[0].includes(w))).map(p => {
+        const key = (/^### .+ \(([\w-]+)\)/.exec(p) || [])[1];
+        const g = key && glist.some(x => x[2] === key) ? path.join(SKILL_DIR, 'references', 'genres', key + '.md') : '';
+        return g && fs.existsSync(g) ? readText(g).replace(/\s*$/, '\n') : p;
+      });
       const common = (/## 세로 스크롤 공통[\s\S]*$/m.exec(text) || [''])[0];
       return (picked.length ? picked.join('') : `맞는 이름이 없어요. 가능한 이름:\n${heads.join(', ')}\n`) + '\n' + common;
     },
@@ -306,7 +312,7 @@ const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 �
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 한 화의 소설·영상 판은 같은 폴더의 꼬리 파일(작품_1화_소설.ndc · _영상.ndc, 영어 _novel · _video, 머리말 medium: novel|video)이다. 화 순서는 웹툰 판 이름으로 마스터에서 찾는다. 새 판을 쓸 때도 이 이름을 지킨다.
 - 소설 판(또는 작품설정 머리말이 medium: novel인 예전 소설 작품)은 구조는 마스터에서 끝나고 화 파일은 그 화의 글 전체(한 줄 = 한 문단, 장면은 원할 때만): nado_guide(topic=novel). 작품설정 ## 문체의 고른 값대로 쓴다.
-- 그림 프롬프트를 쓸 때는 nado_guide(topic=prompt)를 따르고, 인물의 외모·시트와 컷 그림 크기는 nado_cast(그 컷)로 본다. 콘티가 .ndx(나도그림)여도 nado_view_image 가 미리보기를 보여 준다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다. 성 뺀 이름(강하루 → 하루)·부르는 이름도 같은 인물이고, 이름 없는 컷은 같은 씬 가까운 컷 인물을 (보일 때만) 따른다. 프롬프트에는 이름 대신 나이·성별·머리·옷을 앞쪽에 짧게.
+- 그림 프롬프트를 쓸 때는 nado_guide(topic=prompt)를 따르고, 인물의 외모·시트와 컷 그림 크기는 nado_cast(그 컷)로 본다. 콘티가 .ndx(나도그림)여도 nado_view_image 가 미리보기를 보여 준다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다. 성 뺀 이름(한서진 → 서진)·부르는 이름도 같은 인물이고, 이름 없는 컷은 같은 씬 가까운 컷 인물을 (보일 때만) 따른다. 프롬프트에는 이름 대신 나이·성별·머리·옷을 앞쪽에 짧게.
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
 - 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것(작품설정의 ## 스타일)만 읽는다.`;
 

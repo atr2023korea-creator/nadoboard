@@ -34,7 +34,7 @@
       newTip: '새 작품 만들기\n이름을 넣고 누르면 문서/NadoBoard 안에 새 작품 폴더를 만들고 골라요.',
       cancel: '취소',
       cancelTip: '취소\n작품 폴더를 고르지 않고 닫아요.',
-      badName: '작품 이름을 넣어 주세요.',
+      badName: '작품 이름을 넣어 주세요.', badUrl: '열 수 없는 주소예요.',
       exists: '같은 이름의 작품이 있어요. 목록에서 골라 주세요.',
       cancelled: '고르기를 취소했어요.',
       outside: '작품 폴더 밖은 쓸 수 없어요.',
@@ -51,7 +51,7 @@
       newTip: 'Create new work\nType a name and tap to create a new work folder in Documents/NadoBoard and choose it.',
       cancel: 'Cancel',
       cancelTip: 'Cancel\nClose without choosing a work folder.',
-      badName: 'Please type a work name.',
+      badName: 'Please type a work name.', badUrl: 'This address cannot be opened.',
       exists: 'A work with this name already exists. Choose it from the list.',
       cancelled: 'Choosing was cancelled.',
       outside: 'Cannot write outside the work folder.',
@@ -473,6 +473,14 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       const title = String(name || 'NadoBoard').replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '').trim() || 'NadoBoard';
       await P.print({ html: String(html || ''), name: title, landscape: /@page[^{]*\{[^}]*landscape/i.test(String(html || '')) });
     },
+    // 결제(https://nadotool.com/pay.html) 등 바깥 주소를 크롬 앱으로 연다. 크롬이 없으면 기본 브라우저. 데스크톱의 nadoDesktop.openChrome 과 같은 쓰임
+    // http·https 주소만. 돌려주는 값: { app: 'chrome' | 'browser', chrome: true | false } (나도보드 payOpen 은 chrome === false 면 '크롬 없음' 안내)
+    async openChrome(url) {
+      const u = String(url || '').trim();
+      if (!/^https?:\/\/\S+$/i.test(u)) throw new DOMException(t('badUrl'), 'TypeError');
+      const r = (await plugin('NadoBrowser').openChrome({ url: u })) || {};
+      return { ...r, chrome: r.app === 'chrome' };
+    },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {
       const u8 = typeof data === 'string' ? new TextEncoder().encode(data) : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : data;
@@ -641,11 +649,10 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     return cloud.busy;
   }
   if (CloudLib) {
-    hooks.opened = work => { cloud.current = work; if (editorCloud()) { apply19(); return; } linked(work).then(st => { if (st && st.work) { setStatus(navigator.onLine === false ? 'off' : 'ok'); syncNow(work).catch(() => {}); } else setStatus(''); apply19(); }); };
+    hooks.opened = work => { cloud.current = work; if (editorCloud()) { apply19(); return; } linked(work).then(st => { if (st && st.work) setStatus(navigator.onLine === false ? 'off' : 'ok'); else setStatus(''); apply19(); }); };
     hooks.wrote = (work, rel) => {
       if (editorCloud() || rel === STATE || rel.startsWith(BACKUP + '/')) return;
-      clearTimeout(cloud.timer);
-      cloud.timer = setTimeout(() => linked(work).then(st => { if (!st || !st.work) return; if (navigator.onLine === false) { setStatus('off'); return; } syncNow(work).catch(() => {}); }), 4000); // 몇 초 모아서
+      // 자동 동기화는 하지 않는다 (2026-12-03 대표님 결정: 작가가 [동기화]를 누를 때 한 번만, 모든 프로그램)
     };
     // 나중에 받기로 한 그림: 편집기가 열려고 할 때 받는다
     hooks.fetchLazy = async (work, rel) => {
@@ -664,7 +671,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     global.nadoCloudTarget = async (name, w) => { const d = await global.nadoTablet.workDir(name, { create: true }); if (w && w.rating) cloud.rating[d.name] = w.rating; return d; };
     // 나도보드가 syncWork 에 넘길 설정: 그림 원본은 컷을 열 때 받기(설정 '그림 모두 미리 받기'를 켜면 한 번에)
     global.nadoCloudSyncOpts = () => ({ lazy: !cPref().prefetch });
-    global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
+    global.addEventListener('online', () => { if (badge && !badge.hidden && badge.dataset.st === 'off') setStatus('ok'); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }
   function errText(e) { return e && (e.code === 'network' || /fetch|network/i.test(e.message || '')) ? t('cOffline') : t('cErr') + ((e && (e.message || e.code)) || e); }

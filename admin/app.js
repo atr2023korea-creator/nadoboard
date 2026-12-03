@@ -59,6 +59,8 @@
       'tip.lang': '언어\n화면 글자를 한국어·영어로 바꿉니다.',
       'tip.tips': '말풍선\n버튼에 마우스를 올리면 나오는 설명을 켜거나 끕니다.',
       'tip.apiBox': '서버 주소\n예: https://nado-api.atr2023korea.workers.dev',
+      'btn.fees': '수수료 맞추기', 'tip.fees': '수수료 맞추기\n결제사(포트원·토스) 정산 자료의 실제 수수료로 독자 포인트 충전 기록을 고칩니다. 작가 몫 차이는 고친 날이 든 정산에 더해집니다. 대표만 할 수 있습니다.',
+      'fe.items': '정산 자료 (한 줄에 주문 번호, 수수료(원). 엑셀에서 두 칸을 복사해 붙여도 됨)', 'fe.reason': '사유 (예: 12월 토스 정산서)', 'fe.confirm': '{n}건의 수수료를 정산 자료 값으로 고칩니다. 되돌리려면 다시 맞춰야 합니다.', 'fe.bad': '{line}번째 줄을 읽을 수 없습니다. "주문 번호, 수수료(원)" 모양으로 적어 주세요.', 'fe.done': '고침 {a}건, 같음 {b}건, 못 찾음 {c}건', 'fe.missing': '못 찾은 주문 번호: {list}',
       'nav.pricing': '요금제', 'tip.nav.pricing': '요금제\n요금제·추가 크레딧의 값과 판매 여부를 봅니다. 대표는 고칠 수 있고, 저장하면 홈페이지 요금 안내에 바로 나옵니다.',
       'btn.prSave': '바꾼 값 저장', 'tip.prSave': '바꾼 값 저장\n고친 칸만 모아 "바뀌는 것 비교" 창을 띄웁니다. 사유를 적고 확인하면 저장되고 홈페이지에 바로 반영됩니다. 대표만 할 수 있습니다.',
       'pr.plans': '요금제', 'pr.packs': '추가 크레딧 묶음', 'pr.none': '바뀐 칸이 없습니다.', 'pr.cmp': '바뀌는 것 비교', 'pr.cmpMsg': '아래 값으로 바꿉니다. 홈페이지 요금 안내에 바로 나옵니다.\n이미 구독 중인 사람은 다음 결제일부터 새 값이 적용됩니다(올린 요금은 30일 전 안내와 동의가 필요).', 'pr.reason': '바꾸는 사유', 'pr.done': '{n}칸을 바꿨습니다.',
@@ -84,6 +86,8 @@
       'tipth.email': '이메일\n개인 정보 보호를 위해 가려서 보여 줍니다.',
       'tipth.credits': '크레딧\n지금 남은 크레딧입니다.',
       'tipth.suspended': '멈춤\n정책 거절이 하루 3번 쌓이면 그림·영상이 멈춥니다. 풀리는 때를 보여 줍니다.',
+      'th.storage': '클라우드', 'tipth.storage': '클라우드\n나도 클라우드에 쓴 양 / 요금제 용량입니다. 90%를 넘으면 빨갛게 보입니다.',
+      'dash.storage': '클라우드 쓴 양', 'dash.storageSub': '90% 넘은 계정 {a}',
       'tipth.status': '상태\n결제됨·환불됨·실패 등.',
       'tipth.share': '작가 몫\n순매출 × 비율(19세 5:5, 일반 70%, 신규 1년 80%). 차지백은 뺍니다.',
       'tipth.source': '잔액 출처\nAPI = 업체가 알려 준 실제 잔액, 추정 = 적어 둔 충전액 − 그 뒤 쓴 원가.',
@@ -92,6 +96,8 @@
       'u.none': '찾은 회원이 없습니다.', 'u.searchPh': '이메일 일부 또는 계정 번호',
       'adj.title': '크레딧 조정', 'adj.amount': '더할 크레딧 (빼려면 -)', 'adj.reason': '사유 (회원에게는 보이지 않음)', 'adj.confirm': '{id} 계정의 크레딧을 {n} 조정합니다.',
       'uns.title': '멈춤 풀기', 'uns.reason': '사유 (예: 오탐)',
+      'btn.hold': '계정 멈추기', 'btn.unhold': '계정 멈춤 풀기', 'tip.hold': '계정 멈추기\n이 계정의 그림·영상·익힘 기능을 관리자가 직접 멈춥니다. 기간(일)과 사유를 적습니다. 0일이면 풀 때까지 멈춥니다. 글 AI·클라우드는 그대로 씁니다.', 'tip.unhold': '계정 멈춤 풀기\n관리자가 멈춘 그림·영상·익힘 기능을 바로 풉니다. 사유를 적습니다.',
+      'hold.title': '계정 멈추기', 'hold.days': '기간 (일, 0이면 풀 때까지)', 'hold.reason': '사유 (예: 신고 확인 중)', 'hold.confirm': '{id} 계정의 그림·영상·익힘을 {d} 멈춥니다. 회원에게는 운영팀이 잠시 멈췄다는 안내가 나갑니다.', 'hold.forever': '풀 때까지', 'hold.days2': '{n}일 동안', 'unhold.reason': '사유 (예: 확인 끝)', 'u.held': '관리자 멈춤', 'u.heldForever': '풀 때까지',
       'reveal.title': '전체 이메일 보기', 'reveal.msg': '가린 이메일을 모두 보여 줍니다. 이 열람은 관리자 기록에 남습니다.',
       'p.type': '종류', 'p.type.lifetime': '평생권', 'p.type.days': '기간권', 'p.type.owner': '대표 무제한권', 'p.count': '개수 (1~50)', 'p.days': '쓸 수 있는 날 (기간권)', 'p.credits': '크레딧 (비우면 기본값)', 'p.redeem': '코드를 넣어야 하는 기한(일)', 'p.note': '메모 (예: 회사 작가)',
       'p.result': '발행한 코드', 'p.resultMsg': '코드 원문은 지금 한 번만 보입니다. 복사해서 받을 사람에게 전하세요.', 'p.code': '이용권 코드', 'p.email': '받을 사람 구글 이메일',
@@ -103,7 +109,7 @@
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
-      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기',
+      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.hold': '계정 멈추기', 'act.unhold': '계정 멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기', 'act.point_fees': '포인트 수수료 맞추기',
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
@@ -177,6 +183,8 @@
       'tip.lang': 'Language\nSwitch the page between Korean and English.',
       'tip.tips': 'Tooltips\nTurn the hover explanations on or off.',
       'tip.apiBox': 'Server address\ne.g. https://nado-api.atr2023korea.workers.dev',
+      'btn.fees': 'Reconcile fees', 'tip.fees': 'Reconcile fees\nCorrect reader point top-ups with the actual fees from the payment provider (PortOne, Toss) settlement report. The author share difference is added to the payout period that contains the fix. Owner only.',
+      'fe.items': 'Settlement data (one per line: order number, fee in KRW. You can paste two columns from Excel)', 'fe.reason': 'Reason (e.g. December Toss report)', 'fe.confirm': 'Set the fee of {n} orders to the settlement values. To undo, reconcile again.', 'fe.bad': 'Cannot read line {line}. Write it as "order number, fee (KRW)".', 'fe.done': 'Fixed {a}, unchanged {b}, not found {c}', 'fe.missing': 'Order numbers not found: {list}',
       'nav.pricing': 'Plans', 'tip.nav.pricing': 'Plans\nSee prices and availability of plans and credit packs. The owner can edit them; saved values show on the homepage pricing right away.',
       'btn.prSave': 'Save changes', 'tip.prSave': 'Save changes\nCollects only the edited cells and opens a "compare changes" window. Enter a reason and confirm to save; the homepage updates right away. Owner only.',
       'pr.plans': 'Plans', 'pr.packs': 'Credit packs', 'pr.none': 'Nothing has changed.', 'pr.cmp': 'Compare changes', 'pr.cmpMsg': 'These values will change. The homepage pricing updates right away.\nExisting subscribers get the new values from their next billing date (a price increase needs 30 days notice and consent).', 'pr.reason': 'Reason for the change', 'pr.done': 'Changed {n} cells.',
@@ -202,6 +210,8 @@
       'tipth.email': 'Email\nMasked to protect personal data.',
       'tipth.credits': 'Credits\nCredits left now.',
       'tipth.suspended': 'Suspended\nThree policy rejections in a day stop images and videos. Shows when it lifts.',
+      'th.storage': 'Cloud', 'tipth.storage': 'Cloud\nNado Cloud space used / the plan\'s storage. Turns red above 90%.',
+      'dash.storage': 'Cloud space used', 'dash.storageSub': '{a} accounts above 90%',
       'tipth.status': 'Status\nPaid, refunded, failed and so on.',
       'tipth.share': 'Author share\nNet sales × rate (adult 50:50, general 70%, 80% in the first year). Chargebacks are subtracted.',
       'tipth.source': 'Balance source\nAPI = actual balance from the provider; estimate = recorded top-up minus cost since.',
@@ -210,6 +220,8 @@
       'u.none': 'No members found.', 'u.searchPh': 'Part of an email or account no.',
       'adj.title': 'Adjust credits', 'adj.amount': 'Credits to add (negative to remove)', 'adj.reason': 'Reason (not shown to the member)', 'adj.confirm': 'Adjust credits of {id} by {n}.',
       'uns.title': 'Lift suspension', 'uns.reason': 'Reason (e.g. false positive)',
+      'btn.hold': 'Hold account', 'btn.unhold': 'Release account hold', 'tip.hold': 'Hold account\nAn admin directly stops image, video and Ikhim features for this account. Enter days and a reason. 0 days holds until released. Text AI and cloud keep working.', 'tip.unhold': 'Release account hold\nImmediately releases the image/video/Ikhim hold set by an admin. Enter a reason.',
+      'hold.title': 'Hold account', 'hold.days': 'Days (0 = until released)', 'hold.reason': 'Reason (e.g. reviewing a report)', 'hold.confirm': 'Stop images, videos and Ikhim for {id} {d}. The member is told the operations team paused it.', 'hold.forever': 'until released', 'hold.days2': 'for {n} days', 'unhold.reason': 'Reason (e.g. review done)', 'u.held': 'Admin hold', 'u.heldForever': 'Until released',
       'reveal.title': 'Show full email', 'reveal.msg': 'Shows the masked email in full. This viewing is recorded in the admin log.',
       'p.type': 'Type', 'p.type.lifetime': 'Lifetime', 'p.type.days': 'Period', 'p.type.owner': 'Owner unlimited', 'p.count': 'Count (1-50)', 'p.days': 'Days usable (period pass)', 'p.credits': 'Credits (empty = default)', 'p.redeem': 'Days to redeem the code', 'p.note': 'Note (e.g. staff writer)',
       'p.result': 'Issued codes', 'p.resultMsg': 'The code text is shown only now. Copy it and give it to the recipient.', 'p.code': 'Pass code', 'p.email': 'Recipient Google email',
@@ -221,7 +233,7 @@
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
-      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans',
+      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.hold': 'Held account', 'act.unhold': 'Released account hold', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans', 'act.point_fees': 'Reconciled point fees',
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
@@ -478,6 +490,8 @@
       h('tbody', {}, rows.map(r => h('tr', { class: onRow ? 'click' : null, onclick: onRow ? () => onRow(r) : null }, cols.map(([, f, cls]) => { const v = f(r); return h('td', { class: cls }, v instanceof Node ? v : v ?? ''); }))))));
   }
   const tag = (text, kind) => h('span', { class: 'tag' + (kind ? ' ' + kind : ''), text });
+  const bytes = n => { n = +n || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return (i && n < 10 ? n.toFixed(1) : Math.round(n)) + u[i]; };
+  const storageCell = s => s ? (s.used >= s.quota * 0.9 ? tag(bytes(s.used) + ' / ' + bytes(s.quota), 'bad') : bytes(s.used) + ' / ' + bytes(s.quota)) : '';
   // 모든 화면 윗줄: 접속자·작가 수익·내려받기·1위 나라
   const region = c => { if (c === 'ZZ') return t('dl.zz'); try { return new Intl.DisplayNames([S.lang], { type: 'region' }).of(c) || c; } catch { return c; } };
   async function statbar() {
@@ -528,7 +542,8 @@
         tile(t('dash.ai'), '$' + num(Object.values(d.aiUsd30).reduce((s, x) => s + x, 0).toFixed(2)), t('dash.aiSub', { a: '$' + d.aiUsd30.anthropic, b: '$' + d.aiUsd30.fal, c: '$' + d.aiUsd30.wavespeed })),
         tile(t('dash.rejects'), num(d.policy.rejects24h), t('dash.rejectsSub', { a: num(d.policy.suspended) }), d.policy.suspended > 0),
         tile(t('dash.funds'), num(d.funds), '', d.funds > 0),
-        tile(t('dash.errors'), num(d.errors24h), '', d.errors24h > 0)));
+        tile(t('dash.errors'), num(d.errors24h), '', d.errors24h > 0),
+        d.storage ? tile(t('dash.storage'), bytes(d.storage.used), t('dash.storageSub', { a: num(d.storage.nearFull) }), d.storage.nearFull > 0) : null));
       if (S.stats) {
         const dl = S.stats.downloads, pname = k => I18N[S.lang]['dl.p.' + k] ? t('dl.p.' + k) : k;
         m.append(h('div', { class: 'cols' },
@@ -549,7 +564,8 @@
       m.append(table([
         ['th.id', r => r.id, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.plan', r => r.plan], ['th.periodEnd', r => r.periodEnd > 8e15 ? '-' : day(r.periodEnd)],
         ['th.credits', r => num(r.credits), 'num', 'tipth.credits'], ['th.pass', r => r.pass ? t('p.type.' + r.pass) : ''], ['th.sub', r => r.sub],
-        ['th.suspended', r => r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'], ['th.created', r => day(r.createdAt)],
+        ['th.suspended', r => r.held ? tag(t('u.held') + ' ' + (r.held > 8e15 ? t('u.heldForever') : when(r.held)), 'bad') : r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'],
+        ...(S.features.cloud ? [['th.storage', r => storageCell(r.storage), 'num', 'tipth.storage']] : []), ['th.created', r => day(r.createdAt)],
       ], j.items, { empty: 'u.none', onRow: r => userDetail(r.id, detail) }), detail);
       box.focus();
     },
@@ -634,7 +650,7 @@
     async settle(month = monthNow()) {
       const mon = h('input', { type: 'month', tip: t('tip.month'), 'aria-label': t('tip.month').split('\n')[0] }); mon.value = month;
       let rows = [];
-      const m = page('nav.settle');
+      const m = page('nav.settle', owner() ? btn(t('btn.fees'), 'tip.fees', safe(reconcileFees)) : null);
       const csv = btn(t('btn.csv'), 'tip.csv', () => {
         const lines = [[t('th.author'), t('th.net'), t('th.share'), t('th.adult')].join(','), ...rows.map(r => ['"' + String(r.author).replace(/"/g, '""') + '"', r.net, r.krw, r.adultKrw].join(','))];
         const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })), download: 'nado-settle-' + mon.value + '.csv' });
@@ -726,10 +742,21 @@
           const v = await dialog({ title: t('uns.title'), fields: [{ name: 'reason', label: t('uns.reason'), required: true }] });
           if (!v) return;
           await call('POST', '/v1/admin/unsuspend', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
-        })) : null);
+        })) : null,
+        u.held ? btn(t('btn.unhold'), 'tip.unhold', safe(async () => {
+          const v = await dialog({ title: t('btn.unhold'), fields: [{ name: 'reason', label: t('unhold.reason'), required: true }] });
+          if (!v) return;
+          await call('POST', '/v1/admin/unhold', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+        })) : btn(t('btn.hold'), 'tip.hold', safe(async () => {
+          const v = await dialog({ title: t('hold.title'), fields: [{ name: 'days', label: t('hold.days'), type: 'number', value: 7, required: true }, { name: 'reason', label: t('hold.reason'), required: true }] });
+          if (!v) return;
+          const d = Math.round(+v.days);
+          if (!await dialog({ title: t('hold.title'), msg: t('hold.confirm', { id: u.id, d: d > 0 ? t('hold.days2', { n: num(d) }) : t('hold.forever') }), danger: true })) return;
+          await call('POST', '/v1/admin/hold', { id: u.id, days: d, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+        })));
       box.replaceChildren(h('div', { class: 'detail' },
         h('h3', { text: t('u.detail') }),
-        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects))),
+        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects)), u.held ? kv(t('u.held'), tag(u.held > 8e15 ? t('u.heldForever') : when(u.held), 'bad')) : null, u.storage ? kv(t('th.storage'), storageCell(u.storage)) : null),
         tools,
         h('h3', { text: t('u.ledger') }), table([['th.at', r => when(r.at)], ['th.kind', r => r.kind], ['th.amount', r => num(r.amount), 'num'], ['th.task', r => r.task || ''], ['th.note', r => r.note || '']], u.ledger),
         h('h3', { text: t('u.orders') }), table([['th.at', r => when(r.at)], ['th.product', r => r.product], ['th.krw', r => num(r.amount), 'num'], ['th.status', r => t('st.' + r.status), null, 'tipth.status'], ['th.refund', r => r.refund ? num(r.refund) : '', 'num']], u.orders),
@@ -763,6 +790,23 @@
     const skipped = r.skipped.length + r.notFound.length;
     await dialog({ title: t('btn.extend'), msg: t('x.done', { n: num(r.updated.length) }) + (skipped ? '\n' + t('x.skip', { n: num(skipped) }) : ''), cancel: false });
     go('passes');
+  }
+  // 결제사 정산 자료(주문 번호, 수수료) 붙여 넣기 → 확인 → 맞추기
+  async function reconcileFees() {
+    const v = await dialog({ title: t('btn.fees'), fields: [{ name: 'items', label: t('fe.items'), type: 'textarea', required: true, max: 200000 }, { name: 'reason', label: t('fe.reason'), required: true, max: 200 }] });
+    if (!v) return;
+    const items = [];
+    for (const [i, line] of v.items.split(/\r?\n/).entries()) {
+      if (!line.trim()) continue;
+      const m = /^\s*"?([^",\t]+?)"?\s*[,\t]\s*"?([\d,]+)\s*원?"?\s*$/.exec(line);
+      if (!m) return showError(t('fe.bad', { line: i + 1 }));
+      items.push({ ref: m[1].trim(), fee: +m[2].replace(/,/g, '') });
+    }
+    if (!items.length) return;
+    if (!await dialog({ title: t('btn.fees'), msg: t('fe.confirm', { n: num(items.length) }), ok: t('btn.fees'), danger: true })) return;
+    const r = await call('POST', '/v1/admin/points/fees', { items, reason: v.reason });
+    await dialog({ title: t('btn.fees'), msg: t('fe.done', { a: num(r.fixed), b: num(r.same), c: num(r.missing.length) }) + (r.missing.length ? '\n' + t('fe.missing', { list: r.missing.slice(0, 20).join(', ') + (r.missing.length > 20 ? ' …' : '') }) : ''), cancel: false });
+    go('settle');
   }
   async function assignPass() {
     const v = await dialog({ title: t('btn.assign'), fields: [{ name: 'code', label: t('p.code'), required: true }, { name: 'email', label: t('p.email'), type: 'email', required: true }] });

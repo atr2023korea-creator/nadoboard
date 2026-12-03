@@ -197,6 +197,7 @@ input[type=checkbox]{accent-color:var(--mint);width:18px;height:18px}
   <nav>
     <a href="https://nadotool.com" data-i18n="foot.tool" data-tip-key="tip.foot.tool"></a>
     <a href="https://github.com/atr2023korea-creator/nadoboard" data-i18n="foot.code" data-tip-key="tip.foot.code"></a>
+    <a href="https://nadotool.com/faq.html#nadocut" data-i18n="foot.help" data-tip-key="tip.foot.help"></a>
     <a href="https://nadotool.com/terms.html" data-i18n="foot.terms" data-tip-key="tip.foot.terms"></a>
     <a href="https://nadotool.com/privacy.html" data-i18n="foot.privacy" data-tip-key="tip.foot.privacy"></a>
   </nav>
@@ -220,7 +221,7 @@ const I18N = {
   ko: {
     'brand': '나도컷', 'nav.aria': '주 메뉴', 'maker': '작가로 시작하기', 'hall.webtoon': '웹툰관', 'hall.novel': '소설관', 'hall.video': '영상관',
     'hall.webtoon.p': '세로로 내려 읽는 나도컷 웹툰이에요.', 'hall.novel.p': '글로 읽는 나도컷 웹소설이에요. 글자 크기·배경 색·읽어 주기를 바꿀 수 있어요.', 'hall.video.p': '웹툰과 소설이 영상이 되는 곳이에요.',
-    'hall.webtoon.open': '웹툰관 열기 ›', 'hall.novel.open': '소설관 열기 ›',
+    'hall.webtoon.open': '웹툰관 열기 ›', 'hall.novel.open': '소설관 열기 ›', 'hall.video.open': '영상관 열기 ›',
     'hall.empty': '이 관의 첫 작품을 기다리고 있어요.', 'hall.video.empty': '영상관은 첫 작품을 준비하고 있어요. 나도보드에서 만든 컷·씬 영상이 이곳에 올라와요.', 'hall.genreEmpty': '{g} 작품이 아직 없어요. 다른 장르를 골라 보세요.',
     'btn.login': '로그인', 'btn.logout': '로그아웃', 'acct.me': '내 정보 · 포인트', 'acct.author': '작가 페이지', 'acct.who': '{email} 계정으로 로그인했어요.',
     'prob.login': '로그인이 되지 않았어요', 'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.bad_google': '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
@@ -245,7 +246,7 @@ const I18N = {
     'vision.h': '웹툰에서 시작해, 이야기의 우주로.',
     'vision.p': '서로 다른 작가의 작품이 한곳에 모이고, 하나의 원고가 웹툰에서 애니메이션과 영상으로 이어지는 곳을 만들고 있습니다. 글과 그림을 함께 담는 나도보드의 프로젝트 형식 <code>.ndc</code>는 누구나 쓸 수 있게 공개되어 있습니다.',
     'foot.credit': '© 나도컷', 'foot.tool': '나도보드 (nadotool.com)', 'foot.code': '소스 코드 (GitHub)', 'foot.demo': '대표작과 일부 표지는 시연용', 'foot.terms': '이용약관', 'foot.privacy': '개인정보처리방침',
-    'biz': '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · 주소 {addr} · 고객센터 {cs} · {email}',
+    'biz': '상호 {name} · 대표자 {ceo} · 사업자등록번호 {reg} · 통신판매업 신고 {mail} · 주소 {addr} · 고객센터 {cs}',
     'dlg.firstcut': '“저 문 너머엔 뭐가 있을까?” · 1화 첫 컷 미리보기', 'dlg.demo': '가상 작품 소개 · 홈페이지 시연용',
     'dlg.rainAlt': '비 오는 골목 끝의 빛나는 문을 향해 걸어가는 노란 우산을 든 아이',
     'btn.close': '닫기', 'set.title': '설정', 'set.lang': '언어', 'set.tips': '사용법 말풍선', 'set.tips.sub': '버튼에 마우스를 올리거나 길게 누르면 설명을 보여 줘요',
@@ -269,6 +270,7 @@ const I18N = {
     'tip.studio.cta': '나도보드 시작하기\n나도보드 홈페이지(nadotool.com)의 시작 안내로 가요.',
     'tip.foot.tool': '나도보드\n웹툰 편집기 나도보드의 홈페이지로 가요.',
     'tip.foot.code': '소스 코드\nGitHub의 공개 저장소로 가요.',
+    'foot.help': '도움말', 'tip.foot.help': '도움말\n나도컷 읽기·포인트·작품 올리기 질문과 답을 나도툴에서 봐요.',
     'tip.foot.terms': '이용약관\n결제·해지·환불 규칙을 포함한 나도 서비스 약관을 봐요.',
     'tip.foot.privacy': '개인정보처리방침\n어떤 정보를 받고 어떻게 지키는지 봐요.',
     'tip.close.work': '닫기 (Esc)\n작품 창을 닫고 누른 버튼으로 돌아가요.',
@@ -280,7 +282,7 @@ const I18N = {
   en: {
     'brand': 'NadoCut', 'nav.aria': 'Main menu', 'maker': 'Start as a creator', 'hall.webtoon': 'Webtoons', 'hall.novel': 'Novels', 'hall.video': 'Videos',
     'hall.webtoon.p': 'NadoCut webtoons you read by scrolling down.', 'hall.novel.p': 'NadoCut web novels you read as text, with text size, background and read-aloud settings.', 'hall.video.p': 'Where webtoons and novels become video.',
-    'hall.webtoon.open': 'Open webtoons ›', 'hall.novel.open': 'Open novels ›',
+    'hall.webtoon.open': 'Open webtoons ›', 'hall.novel.open': 'Open novels ›', 'hall.video.open': 'Open videos ›',
     'hall.empty': 'Waiting for the first work in this hall.', 'hall.video.empty': 'The video hall is getting its first works ready. Cut and scene videos made in NadoBoard will appear here.', 'hall.genreEmpty': 'No {g} works yet. Try another genre.',
     'btn.login': 'Sign in', 'btn.logout': 'Sign out', 'acct.me': 'My account · points', 'acct.author': 'Creator page', 'acct.who': 'Signed in as {email}.',
     'prob.login': 'Sign-in failed', 'err.network': 'Could not reach the Nado server. Check your connection and try again shortly.', 'err.bad_google': 'Could not verify your Google sign-in. Please sign in again.', 'err.other': 'Something went wrong. Please try again shortly.',
@@ -305,7 +307,7 @@ const I18N = {
     'vision.h': 'Starting with webtoons, toward a universe of stories.',
     'vision.p': 'We are building a place where works by many creators gather, and one script flows from webtoon into animation and video. NadoBoard\'s project format, holding words and pictures together, <code>.ndc</code>, is open for anyone to use.',
     'foot.credit': '© NadoCut', 'foot.tool': 'NadoBoard (nadotool.com)', 'foot.code': 'Source code (GitHub)', 'foot.demo': 'The featured work and some covers are demos', 'foot.terms': 'Terms of Use', 'foot.privacy': 'Privacy Policy',
-    'biz': 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · Address {addr} · Support {cs} · {email}',
+    'biz': 'Company {name} · CEO {ceo} · Business reg. no. {reg} · Mail-order reg. {mail} · Address {addr} · Support {cs}',
     'dlg.firstcut': '"What could be beyond that door?" · Ep. 1 first-cut preview', 'dlg.demo': 'Fictional series · homepage demo',
     'dlg.rainAlt': 'A child with a yellow umbrella walking toward a glowing door at the end of a rainy alley',
     'btn.close': 'Close', 'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Help tooltips', 'set.tips.sub': 'Hover or long-press a button to see what it does',
@@ -329,6 +331,7 @@ const I18N = {
     'tip.studio.cta': 'Start NadoBoard\nGo to the getting-started page on nadotool.com.',
     'tip.foot.tool': 'NadoBoard\nGo to the home page of the NadoBoard editor.',
     'tip.foot.code': 'Source code\nGo to the public GitHub repository.',
+    'foot.help': 'Help', 'tip.foot.help': 'Help\nSee questions and answers about reading, points and posting on NadoTool.',
     'tip.foot.terms': 'Terms of Use\nRead the Nado terms, including payment, cancellation and refunds.',
     'tip.foot.privacy': 'Privacy Policy\nSee what information we collect and how we protect it.',
     'tip.close.work': 'Close (Esc)\nClose the series window and return to the button you pressed.',
@@ -358,7 +361,7 @@ const HALL_GENRES = [
   ['스릴러', 'Thriller'], ['공포', 'Horror'], ['미스터리·추리', 'Mystery'], ['SF', 'Sci-fi'], ['이세계', 'Isekai'], ['사극·시대극', 'Historical'],
   ['학원·청춘', 'School & youth'], ['일상·힐링', 'Slice of life'], ['드라마·감성', 'Drama'], ['개그', 'Comedy'], ['스포츠', 'Sports'], ['BL·GL', 'BL & GL'],
 ].map(([ko, en]) => ({ ko, en }));
-const HALLS = [{ id: 'webtoon', open: 'webtoon/#webtoon' }, { id: 'novel', open: 'webtoon/#novel' }, { id: 'video', open: null }];
+const HALLS = [{ id: 'webtoon', open: 'webtoon/#webtoon' }, { id: 'novel', open: 'webtoon/#novel' }, { id: 'video', open: 'webtoon/#video' }];
 const NADO_API = 'https://nado-api.atr2023korea.workers.dev'; // 나도 서버 (points.html과 같은 곳)
 const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 공개 값 (points.html과 같음)
 // 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 (points.html·nadotool biz.js와 같은 값)
@@ -399,9 +402,14 @@ let catalog = null;
 const forReaders = c => c && ({ ...c, works: (c.works || []).filter(w => String(w.rating || 'all') !== '19') });
 window.NADO_CATALOG = c => { catalog = forReaders(c); renderShelf(); };
 if (window.NADO_PRE?.catalog) catalog = forReaders(window.NADO_PRE.catalog);
-const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/');
+// 나도보드에서 올린 작품(나도 서버 /v1/pub/catalog): 정적 목록 뒤에 붙인다. 그림 'assets/<해시>' → 서버 그림 주소
+let apiWorks = [];
+const PUB_API = (() => { try { return localStorage.getItem('nado.pubApi') || NADO_API; } catch { return NADO_API; } })();   // 시험용으로 로컬 서버를 쓸 때만 바꿈 (webtoon/index.html과 같음)
+const apiIds = new Set();
+const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || (apiIds.has(id) && /^assets\/[0-9a-f]{64}\.\w+$/.test(a) ? PUB_API + '/v1/pub/img/' + a.slice(7) : 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/'));
 function works() {
-  const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, hall: w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 'video' : 'webtoon', title: w.title, gko: w.genre || '', genre: genreName(w.genre), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
+  const own = catalog?.works || [], all = [...own, ...apiWorks.filter(w => !own.some(x => x.id === w.id))];
+  const real = all.map(w => ({ id: w.id, real: true, hall: w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 'video' : 'webtoon', title: w.title, gko: w.genre || '', genre: genreName(w.genre), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
   // 대표작·시연용 표지가 먼저, 실제 웹툰관 작품은 뒤에 (실제 표지가 아직 콘티뿐이라)
   return [...DEMO.map(d => ({ ...d, hall: 'webtoon', gko: d.genre.ko, title: L(d.title), genre: L(d.genre), summary: L(d.summary) })), ...real];
 }
@@ -439,6 +447,8 @@ function card(w) {
     : el('button', { class: 'card', type: 'button', 'data-work': w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.demo', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub));
 }
 function loadCatalog() {
+  if (!window.NADO_PRE && typeof fetch === 'function' && /^https?:$/.test(location.protocol))
+    fetch(PUB_API + '/v1/pub/catalog').then(r => r.ok ? r.json() : null).then(c => { const ws = forReaders(c)?.works || []; if (!ws.length) return; ws.forEach(w => apiIds.add(w.id)); apiWorks = ws; renderShelf(); }).catch(() => {});
   if (catalog) return renderShelf();
   renderShelf();
   const s = el('script', { src: 'webtoon/works/catalog.js' });

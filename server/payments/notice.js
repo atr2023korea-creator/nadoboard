@@ -1,10 +1,11 @@
 // 결제 알림 (server/PAYMENT.md 7장 4번): 결제 완료·실패·해지·환불 등.
-// 지금은 메일을 보내지 않는다 — 보낼 내용(틀)만 만들고, 알림 줄은 돈 기록(payLog, kind 'notice')에 남겨 결제 창 '최근 알림'에 보인다.
-// 메일 발송을 켜면(대표님 허락 뒤) createPayments({ notify })에 보내는 함수를 넣고 render()의 제목·본문을 그대로 쓴다. 보내는 이름: 나도컷.
+// 메일은 보내지 않는다 — 앱 알림만 (2026-12-03 대표님 결정). 알림 줄은 돈 기록(payLog, kind 'notice')에 남겨
+// 나도보드·웹 결제 페이지·나도컷의 '최근 알림'에 보인다. render()는 그 알림의 제목·본문 틀이다. 보내는 이름: 나도컷.
 // 한국어가 원본, 영어는 번역 (철칙 2). 개인 이름·카드 번호는 넣지 않는다.
 'use strict';
 
 const FROM = { ko: '나도컷', en: 'NadoCut' };
+const PAY_URL = 'https://nadotool.com/pay.html', POINTS_URL = 'https://nadocut.com/points.html';
 const NAMES = {
   ko: { basic: '기본', webtoon_w1: '웹툰 헤비 업로더 · 주 1편', webtoon_d1: '웹툰 헤비 업로더 · 하루 1편', webtoon_d5: '웹툰 헤비 업로더 · 하루 5편', webtoon_d10: '웹툰 헤비 업로더 · 하루 10편',
     video_w1: '영상 헤비 업로더 · 주 1편', video_d1: '영상 헤비 업로더 · 하루 1편', video_d5: '영상 헤비 업로더 · 하루 5편', video_d10: '영상 헤비 업로더 · 하루 10편', creator: '작가', studio: '스튜디오',
@@ -33,7 +34,9 @@ const WHY = {
 function render(n, lang = 'ko') {
   const en = lang === 'en', name = productName(n.product, lang, n), L = [];
   const receipt = n.receiptUrl && /^https:\/\//.test(n.receiptUrl) ? (en ? `Receipt: ${n.receiptUrl}` : `영수증: ${n.receiptUrl}`) : '';
-  const manage = en ? 'Manage: NadoBoard > Settings > Nado AI > Plans & payment' : '관리: 나도보드 > 설정 > 나도 AI > 요금제·결제';
+  // 관리 주소: 요금제·크레딧은 웹 결제 페이지, 포인트는 나도컷 포인트 화면 (앱 안 결제 창 대신)
+  const url = n.type === 'points_paid' ? POINTS_URL : PAY_URL + (en ? '?lang=en' : '');
+  const manage = en ? `Manage: ${url}` : `관리: ${url}`;
   let subject;
   switch (n.type) {
     case 'paid':
@@ -48,6 +51,12 @@ function render(n, lang = 'ko') {
       subject = en ? `[NadoCut] Points charged: ${name}` : `[나도컷] 포인트 충전 완료: ${name}`;
       L.push(en ? `${name} were added for ${won(n.amount, lang)}.` : `${won(n.amount, lang)}으로 ${name}를 충전했어요.`);
       L.push(en ? 'Unused points can be refunded within 7 days.' : '쓰지 않은 포인트는 7일 안에 환불할 수 있어요.');
+      break;
+    case 'price_up':
+      subject = en ? `[NadoCut] Price change for ${name}` : `[나도컷] 요금이 바뀌어요: ${name}`;
+      L.push(en ? `The monthly price of ${name} changes from ${won(n.from, lang)} to ${won(n.amount, lang)}.` : `${name} 월 요금이 ${won(n.from, lang)}에서 ${won(n.amount, lang)}(으)로 바뀌어요.`);
+      L.push(en ? `If you agree, the new price applies from ${day(n.until, lang)} at the earliest. If you don't, you keep paying ${won(n.from, lang)}.` : `동의하시면 빨라도 ${day(n.until, lang)} 결제부터 새 값이에요. 동의하지 않으면 지금처럼 ${won(n.from, lang)}으로 이어져요.`);
+      L.push(en ? 'You can agree or cancel any time on the payment page.' : '결제 화면에서 언제든 동의하거나 해지할 수 있어요.');
       break;
     case 'pay_failed':
       subject = en ? `[NadoCut] Automatic payment failed: ${name}` : `[나도컷] 자동결제가 되지 않았어요: ${name}`;
@@ -87,5 +96,5 @@ function render(n, lang = 'ko') {
   return { from: FROM[lang] || FROM.ko, subject, text: L.join('\n') };
 }
 
-const TYPES = ['paid', 'points_paid', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+const TYPES = ['paid', 'points_paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
 module.exports = { render, productName, TYPES };

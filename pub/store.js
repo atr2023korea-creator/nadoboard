@@ -2,7 +2,7 @@
 'use strict';
 
 function createPubStore() {
-  const works = new Map(), eps = new Map(), blobs = new Map();
+  const works = new Map(), eps = new Map(), blobs = new Map(), views = new Map(), seenSet = new Set();
   const key = (id, n) => id + '/' + n;
   return {
     getWork: id => works.get(id) || null,
@@ -17,6 +17,12 @@ function createPubStore() {
     getBlob: h => blobs.get(h) || null,
     putBlob: (h, b) => { blobs.set(h, b); },
     delBlob: h => { blobs.delete(h); },
+    // 조회수: 작품/화/날짜 → { v, p } (실제는 D1 표 views(work, n, d, v, p))
+    addView: (id, n, d, paid) => { const k = id + '/' + n + '/' + d, r = views.get(k) || { v: 0, p: 0 }; r.v++; if (paid) r.p++; views.set(k, r); },
+    viewsOf: id => [...views.entries()].filter(([k]) => k.startsWith(id + '/')).map(([k, r]) => { const [, n, d] = k.split('/'); return { n: +n, d, views: r.v, paidViews: r.p }; }),
+    // 오늘 이미 센 사람 (해시만, 날이 바뀌면 비움)
+    seen: (d, k) => { const x = d + ':' + k; if (seenSet.has(x)) return true; seenSet.add(x); return false; },
+    clearSeen: () => seenSet.clear(),
     allBlobs: () => [...blobs.entries()].map(([h, b]) => ({ h, ...b })),
   };
 }

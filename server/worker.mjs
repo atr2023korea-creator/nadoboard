@@ -2,7 +2,7 @@
 // Durable Object는 요청을 한 줄로 처리하고 SQLite(동기 API)를 가지고 있어, core.js·cloud/server.js를 그대로 쓴다.
 // 비밀값(wrangler secret put): NADO_CLOUD_KEY(필수), NADO_ADMIN_KEY(이용권 발행·명령줄 관리 도구), NADO_ADMINS(관리자 화면 명단), NADO_GOOGLE_DESKTOP_SECRET(데스크톱 구글 로그인), ANTHROPIC_API_KEY(글 AI), WAVESPEED_API_KEY(영상 AI), FAL_KEY(그림 AI), FAL_BILLING_KEY(fal 잔액 읽기 전용 키, 없으면 FAL_KEY), NADO_DOWNLOADS(내려받기 제품→파일 주소 JSON, 선택),
 //   PORTONE_API_SECRET·PORTONE_WEBHOOK_SECRET(결제, server/PAYMENT.md — 없으면 결제 주소가 꺼짐), NADO_PAY_KEY(빌링키 잠금, 없으면 NADO_CLOUD_KEY에서 따로 뽑음)
-// 공개 값([vars]): NADO_GOOGLE_WEB_ID·NADO_GOOGLE_DESKTOP_ID·NADO_GOOGLE_ANDROID_ID (구글 OAuth 클라이언트 ID), PORTONE_STORE_ID·PORTONE_CHANNEL_KEY(결제창)
+// 공개 값([vars]): NADO_GOOGLE_WEB_ID·NADO_GOOGLE_DESKTOP_ID·NADO_GOOGLE_ANDROID_ID (구글 OAuth 클라이언트 ID), PORTONE_STORE_ID·PORTONE_CHANNEL_KEY·PORTONE_BILLING_CHANNEL_KEY(결제창, 일반결제·정기결제 채널)
 // 값은 코드·저장소 어디에도 넣지 않는다.
 import { DurableObject } from 'cloudflare:workers';
 import { Buffer } from 'node:buffer';
@@ -18,9 +18,20 @@ import falMod from './providers/fal.js';
 import portoneMod from './payments/portone.js';
 import sealMod from './payments/seal.js';
 import balancesMod from './balances.js';
+import pubServer from '../pub/server.js';
+import pubStoreKv from '../pub/store-kv.js';
 const { createApp } = core, { createKvStore, sqlKv } = storeKv, { createCloud } = cloudServer, { createKvCloudStore, r2Blobs } = cloudStoreKv, { createVault } = cloudCrypto, { createGoogle } = googleMod;
 
 const DEFAULT_ORIGINS = 'https://nadotool.com,https://www.nadotool.com,https://nadocut.com,https://localhost,capacitor://localhost,nado://app';
+
+// 컷 그림 크기 맞추기: Cloudflare Images 바인딩(wrangler.toml [images])으로 비율이 다르면 가운데를 잘라(cover) 정확히 width×height로.
+// 결과는 JPEG(품질 90) — 실측 800x3400 약 600KB. 바인딩이 없으면 core가 받은 그대로 준다
+const imagesResize = images => async (img, { width, height }) => {
+  const bytes = Buffer.from(img.data, 'base64');
+  const out = await images.input(new Blob([bytes]).stream()).transform({ width, height, fit: 'cover' }).output({ format: 'image/jpeg', quality: 90 });
+  const res = out.response();
+  return { type: 'image/jpeg', data: Buffer.from(await res.arrayBuffer()).toString('base64') };
+};
 
 // AI 공급자가 연결되기 전에는 AI 요청을 "준비 중"으로 돌려준다 (예약한 크레딧은 core가 돌려줌)
 const notReady = { text: async () => { const e = new Error('not_ready'); e.code = 'ai_failed'; throw e; } };
@@ -35,13 +46,17 @@ export class NadoServer extends DurableObject {
     const video = {}, balances = {};
     if (env.FAL_BILLING_KEY || env.FAL_KEY) balances.fal = balancesMod.falBalance({ apiKey: env.FAL_BILLING_KEY || env.FAL_KEY }); // 관리자 화면 잔액 게이지
     if (env.WAVESPEED_API_KEY) { video['magi-2'] = wavespeed.createWaveSpeed({ apiKey: env.WAVESPEED_API_KEY }); balances.wavespeed = () => video['magi-2'].balance(); }
+    // 나도컷 게시(/v1/pub/*): 작품·화·조회수는 이 DO의 SQLite kv, 그림 바이트는 같은 R2 버킷의 pub/ 칸 (pub/store-kv.js)
+    const pub = pubServer.createPub({ store: pubStoreKv.createKvPubStore(kv, pubStoreKv.r2PubBlobs(env.NADO_BLOBS)) });
     const cloud = createCloud({ store: createKvCloudStore(kv, r2Blobs(env.NADO_BLOBS)), vault: createVault(Buffer.from(env.NADO_CLOUD_KEY, 'base64')) });
-    this.app = createApp({ balances,
+    this.app = createApp({ balances, pub,
       store: createKvStore(kv, r2Blobs(env.NADO_BLOBS)), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
       // 로그인은 구글로만. NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(이메일 확인 코드 로그인을 열고 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
+      version: (env.CF_VERSION && env.CF_VERSION.id) || '',
+      resizeImage: env.IMAGES ? imagesResize(env.IMAGES) : null, // 컷 그림 크기로 줄이기·가운데 자르기 (Cloudflare Images 바인딩) // 배포 버전 ID → GET /v1/health
       dev: env.NADO_LOCAL_TEST === '1', httpsOnly: true, adminKey: env.NADO_ADMIN_KEY || '', admins: env.NADO_ADMINS || '', downloads: env.NADO_DOWNLOADS || '', // 관리자 화면 명단(이메일|역할|OTP비밀;…, server/tools/admin-otp.js)
       // 결제: 포트원 비밀값이 있을 때만. PORTONE_LIVE=1 이 아니면 시험 채널로 본다(대표님 허락 전에는 시험 채널만)
-      payProvider: env.PORTONE_API_SECRET ? portoneMod.createPortOne({ apiSecret: env.PORTONE_API_SECRET, webhookSecret: env.PORTONE_WEBHOOK_SECRET || '', storeId: env.PORTONE_STORE_ID || '', channelKey: env.PORTONE_CHANNEL_KEY || '', test: env.PORTONE_LIVE !== '1' }) : null,
+      payProvider: env.PORTONE_API_SECRET ? portoneMod.createPortOne({ apiSecret: env.PORTONE_API_SECRET, webhookSecret: env.PORTONE_WEBHOOK_SECRET || '', storeId: env.PORTONE_STORE_ID || '', channelKey: env.PORTONE_CHANNEL_KEY || '', billingChannelKey: env.PORTONE_BILLING_CHANNEL_KEY || '', test: env.PORTONE_LIVE !== '1' }) : null,
       paySealer: sealMod.createSealer(sealMod.keyFrom({ payKey: env.NADO_PAY_KEY || '', cloudKey: env.NADO_CLOUD_KEY })), // 빌링키는 잠가서 저장
       google: createGoogle({ clientIds: { web: env.NADO_GOOGLE_WEB_ID, desktop: env.NADO_GOOGLE_DESKTOP_ID, android: env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: env.NADO_GOOGLE_DESKTOP_SECRET || '' }),
       origins: (env.NADO_ORIGINS || DEFAULT_ORIGINS).split(',').map(s => s.trim()).filter(Boolean),

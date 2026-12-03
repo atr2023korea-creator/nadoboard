@@ -25,8 +25,9 @@ const MINOR = [
 const REAL = [/\b(celebrity|real person|actress|actor|idol|politician|deepfake)\b/i, /(실존 ?인물|연예인|배우|아이돌|정치인|유명인|딥페이크)/];
 
 const any = (list, s) => list.some(re => re.test(s));
-// 19세 미만 나이 표현 ("17살", "15세", "16-year-old")
-const youngAge = s => [...s.matchAll(/(\d{1,2})\s*-?\s*(살|세|years?[- ]old|yo\b)/gi)].some(m => +m[1] < 19);
+// 19세 미만 나이 표현 ("17살", "15세", "16-year-old"). 번호 뒤 낱말은 나이가 아니다: "컷 1 세일러복"·"3 세트"·"2세대"·"112세"
+const AGE = /(?<!\d)(\d{1,2})(?:(?:살|세)(?!일러|트|계|상|대|기|련|금|팅)|\s+(?:살|세)(?![가-힣])|\s*-?\s*(?:years?[- ]old|yo\b))/gi;
+const youngAge = s => [...s.matchAll(AGE)].some(m => +m[1] < 19);
 
 function createPolicy({ realPeople = [] } = {}) {
   const names = realPeople.filter(Boolean).map(n => n.toLowerCase());

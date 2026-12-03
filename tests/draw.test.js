@@ -22,7 +22,7 @@ setTimeout(async () => {
   run('shrink = async b => b'); // 시험 환경에는 그림을 줄이는 캔버스가 없다
 
   // 1. 컷마다 그리기 버튼
-  const drawBtn = [...w.document.querySelectorAll('#rows .sketch button')].find(b => b.textContent === '✏ 그리기');
+  const drawBtn = [...w.document.querySelectorAll('#rows .sketch button')].find(b => b.textContent === '그리기');
   ok(!!drawBtn && drawBtn.dataset.tip.startsWith('그리기\n'), '빈 콘티 칸에 [✏ 그리기] 버튼과 말풍선');
   drawBtn.click();
   const frame = $('#draw-box iframe');
@@ -90,7 +90,7 @@ setTimeout(async () => {
 
   // 철칙
   run(`prefs.lang = 'en'; addCut();`);
-  ok([...w.document.querySelectorAll('#rows .sketch button')].some(b => b.textContent === '✏ Draw'), '영어판 그리기 버튼');
+  ok([...w.document.querySelectorAll('#rows .sketch button')].some(b => b.textContent === 'Draw'), '영어판 그리기 버튼');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   const noTip = [...w.document.querySelectorAll('button')].filter(b => !b.dataset.tip && !b.closest('#picker-list') && !b.classList.contains('mb') && !['picker-cancel', 'prefs-close'].includes(b.id));

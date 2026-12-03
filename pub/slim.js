@@ -57,10 +57,11 @@
   }
   const trim = a => { const b = a.slice(); while (b.length && !b[0].trim()) b.shift(); while (b.length && !b[b.length - 1].trim()) b.pop(); return b; };
 
-  function slimNdc(text) {
+  // opt.medium: 작품의 매체(게시 서버가 넘김). 머리말보다 먼저 본다 — 예전 소설 작품은 medium: novel이 작품설정.md에만 있고 화 머리말에는 없다
+  function slimNdc(text, opt = {}) {
     const src = String(text || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->\n?/g, '');
     const { fm, body } = frontMatter(src);
-    if (String(fm.medium || '').toLowerCase() === 'novel') return head(fm) + slimNovel(body).replace(/\n{3,}/g, '\n\n').trim() + '\n';
+    if (String(opt.medium || fm.medium || '').toLowerCase() === 'novel') return head({ ...fm, medium: 'novel' }) + slimNovel(body).replace(/\n{3,}/g, '\n\n').trim() + '\n';
     const ko = (fm.lang || 'ko') !== 'en';
     const out = [];
     let cut = null, field = null;

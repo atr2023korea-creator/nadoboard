@@ -101,6 +101,62 @@ async function setup(store = createStore()) {
     ok(r.status === 409 && r.j.error === 'pay_mismatch' && alerts.some(a => a.reason === 'amount_mismatch') && (await call('GET', '/v1/me', { token: tok })).j.credits === 400, '금액이 다르면 반영하지 않고 운영자 알림');
   }
 
+  /* 3-1. 화면 확인과 웹훅이 동시에 와도 한 번만 지급 (2026-12-03 시험 결제에서 이중 지급) */
+  {
+    const { call, login, pg, store } = await setup();
+    const tok = await login('race@example.com');
+    let r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: r.j.orderId, billingKey: pg.issueBillingKey() } });
+    r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'pack:pack100' } });
+    const id = r.j.orderId; pg.pay(id, 3900);
+    const hk = pg.hook('Transaction.Paid', id);
+    const [a, b] = await Promise.all([call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: id } }), call('POST', '/v1/pay/webhook', { raw: hk.raw, headers: hk.headers })]);
+    const lots = store.ledgerOf('race@example.com', 1e9).filter(l => l.kind === 'pack' && l.ref === id);
+    ok(a.status === 200 && b.status === 200 && lots.length === 1 && (await call('GET', '/v1/me', { token: tok })).j.credits === 50 + 250 + 100, '화면 확인·웹훅이 동시에 와도 추가 크레딧은 한 번만');
+  }
+
+  /* 3-2. 환불을 두 번 눌러도 한 번만 (돈이 두 번 나가지 않게) */
+  {
+    const { call, login, pg } = await setup();
+    const tok = await login('twice@example.com');
+    let r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: r.j.orderId, billingKey: pg.issueBillingKey() } });
+    r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'pack:pack100' } });
+    const id = r.j.orderId; pg.pay(id, 3900); await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: id } });
+    const [a, b] = await Promise.all([call('POST', '/v1/pay/refund', { token: tok, body: { orderId: id } }), call('POST', '/v1/pay/refund', { token: tok, body: { orderId: id } })]);
+    ok(a.status === 200 && b.status === 409 && b.j.error === 'pay_pending' && (pg.payment(id).cancelled || 0) === 3900, '환불을 동시에 두 번 눌러도 대행사에는 한 번만 (부분 환불이 두 번 나가지 않게)');
+  }
+
+  /* 3-3. 실결제 심사 전(시험 채널 + 실제 서버): 관리자만 결제, 다른 사람에게는 '결제 준비 중' (공짜 크레딧 막기) */
+  {
+    const pg = createMockPay();
+    const h = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, payGate: true, admins: 'Boss@Example.com|owner|JBSWY3DPEHPK3PXPJBSWY3DP' });
+    const call = async (method, p, { body, token } = {}) => { const r = await h(new Request('http://x' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })); return { status: r.status, j: await r.json() }; };
+    const login = async (email, scopes) => { const s = await call('POST', '/v1/auth/start', { body: { email } }); return (await call('POST', '/v1/auth/verify', { body: { email, code: s.j.devCode, ...(scopes ? { scopes } : {}) } })).j.token; };
+    const guest = await login('maker@example.com'), reader = await login('reader@example.com', ['points']), boss = await login('boss@example.com');
+    ok((await call('GET', '/v1/pricing')).j.payClosed === true, '요금표에 결제 닫힘 표시 (로그인 전 화면용)');
+    let r = await call('POST', '/v1/pay/checkout', { token: guest, body: { product: 'plan:basic' } });
+    const r2 = await call('POST', '/v1/points/checkout', { token: reader, body: { product: 'points:p10' } });
+    ok(r.status === 503 && r.j.error === 'pay_closed' && r2.j.error === 'pay_closed' && (await call('GET', '/v1/pay/status', { token: guest })).j.closed === true, '관리자가 아니면 요금제·포인트 결제 모두 막힘');
+    r = await call('POST', '/v1/pay/checkout', { token: boss, body: { product: 'plan:basic' } });
+    ok(r.status === 200 && r.j.amount === 9900 && (await call('GET', '/v1/pay/status', { token: boss })).j.closed === false, '관리자(NADO_ADMINS, 대소문자 무시)는 시험 결제 가능');
+    const open = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay() });
+    ok((await (await open(new Request('http://x/v1/pricing'))).json()).payClosed === false, '실결제(또는 내 PC 시험)에서는 열림');
+  }
+
+  /* 3-4. 실결제 서버(PORTONE_LIVE=1)에 시험 채널 결제가 오면 반영하지 않음 (채널 키를 덜 바꾼 경우의 공짜 크레딧 막기) */
+  {
+    const base = createMockPay(), alerts = [];
+    const live = { ...base, test: false, getPayment: async id => ({ ...(await base.getPayment(id)), channelType: 'TEST' }) };
+    const h = createApp({ store: createStore(), providers: { text: mock, image: { mock } }, dev: true, payProvider: live, alert: e => alerts.push(e) });
+    const call = async (method, p, { body, token } = {}) => { const r = await h(new Request('http://x' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })); return { status: r.status, j: await r.json() }; };
+    const s = await call('POST', '/v1/auth/start', { body: { email: 'live@example.com' } });
+    const tok = (await call('POST', '/v1/auth/verify', { body: { email: 'live@example.com', code: s.j.devCode } })).j.token;
+    const r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    const c = await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: r.j.orderId, billingKey: base.issueBillingKey() } });
+    ok(c.status === 409 && c.j.error === 'pay_mismatch' && alerts.some(a => a.reason === 'test_channel_on_live') && (await call('GET', '/v1/me', { token: tok })).j.plan === 'free', '실결제 서버에 시험 채널 결제 → 요금제·크레딧 안 줌, 운영자 알림');
+  }
+
   /* 4. 정기결제 갱신·실패·유예·해지 */
   {
     const { call, login, pg, store, tick, h } = await setup();
@@ -204,6 +260,28 @@ async function setup(store = createStore()) {
     ok(u.plan === 'basic' && u.sub.amount === 9900 && u.sub.nextProduct === '', '다음 결제일에 기본 9,900원으로 갱신');
   }
 
+  /* 6-1. 요금제를 올린 뒤 환불: 마지막 요금제 결제부터 (예전 기본 결제만 환불해 지금 요금제가 끊기지 않게) */
+  {
+    const { call, login, pg, store, tick } = await setup();
+    const tok = await login('upref@example.com');
+    let r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    const basic = r.j.orderId;
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: basic, billingKey: pg.issueBillingKey() } });
+    tick(60 * 1000);
+    r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:webtoon_w1' } });
+    const up = r.j.orderId;
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: up } });
+    let st = (await call('GET', '/v1/pay/status', { token: tok })).j.history;
+    ok(st.find(o => o.id === basic).refundable === false && st.find(o => o.id === up).refundable === true, '올린 뒤: 예전 기본 결제는 환불 버튼 없음, 마지막 결제만 환불 가능');
+    r = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: basic } });
+    ok(r.status === 409 && r.j.error === 'refund_order' && store.getUser('upref@example.com').plan === 'webtoon_w1', '예전 기본 결제만 환불 → 거절, 지금 요금제 그대로');
+    r = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: up } });
+    st = (await call('GET', '/v1/pay/status', { token: tok })).j.history;
+    ok(r.status === 200 && store.getUser('upref@example.com').plan === 'free' && st.find(o => o.id === basic).refundable === true, '마지막 결제 환불 → 무료, 이제 기본 결제도 환불 가능');
+    r = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: basic } });
+    ok(r.status === 200 && pg.payment(basic).cancelled > 0, '기본 결제도 환불');
+  }
+
   /* 7. 실제 서버 저장소(kv)도 같은 모양 */
   {
     const { call, login, pg } = await setup(createKvStore(memKv()));
@@ -246,6 +324,8 @@ async function setup(store = createStore()) {
     await po.cancel({ paymentId: 'nado_2', amount: 5000, reason: '청약철회' });
     ok(calls[2].url.endsWith('/payments/nado_2/cancel') && calls[2].body.amount === 5000, '부분 취소: POST /payments/{id}/cancel');
     ok(po.clientConfig({ order: { id: 'nado_3', amount: 3900 }, recurring: false }).totalAmount === 3900 && po.clientConfig({ order: { id: 'nado_4' }, recurring: true }).billingKeyMethod === 'CARD', '결제창 값: 일회 결제·카드 등록');
+    const po2 = createPortOne({ apiSecret: 'x', storeId: 's', channelKey: 'ch-pay', billingChannelKey: 'ch-bill' });
+    ok(po2.clientConfig({ order: { id: 'a', amount: 1 }, recurring: true }).channelKey === 'ch-bill' && po2.clientConfig({ order: { id: 'b', amount: 1 }, recurring: false }).channelKey === 'ch-pay' && po.clientConfig({ order: { id: 'c' }, recurring: true }).channelKey === 'ch-x', '카드 등록은 정기결제 채널 키, 일회 결제는 일반결제 채널 키 (정기 키가 없으면 일반 키)');
     let threw = false; try { createPortOne({}); } catch { threw = true; }
     ok(threw, '비밀값이 없으면 포트원 어댑터를 만들지 않음');
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'payments', 'portone.js'), 'utf8');

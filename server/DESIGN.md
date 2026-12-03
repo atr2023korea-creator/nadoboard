@@ -49,7 +49,7 @@
 - 확인 코드: 6자리, 10분, 5번 틀리면 폐기. 같은 이메일에 1분에 1번만 보냄.
 - 요청 크기 제한(글 입력 200KB, 그림 참고 이미지 4장), 사용자별 동시 요청 2개, 분당 요청 한도.
 - CORS: 실제 서버는 `https://nadotool.com`(NADO_ORIGINS 목록)만 허용. 시험판(NADO_DEV=1)은 파일로 연 편집기(출처 `null`)와 아무 포트의 localhost도 허용. (Claude 아티팩트 안에서는 외부 요청이 막혀 있으므로 아티팩트판은 계속 사용자 자신의 Claude를 쓴다.)
-- 크레딧 차감은 **요청 ID로 한 번만**(같은 `requestId`를 다시 보내도 두 번 빠지지 않음).
+- 크레딧 차감은 **요청 ID로 한 번만**(같은 `requestId`를 다시 보내도 두 번 빠지지 않음). 처리 중에 다시 오면 `wait`(429) → 끝난 뒤 같은 ID면 처음 결과. 서버가 멈춰 15분 넘게 처리 중이면 `ai_failed`로 끝냄(시험 `tests/server-retry.test.js`).
 - 장부는 지우지 않고 더하기만 한다(되돌릴 때도 `refund` 줄을 추가).
 - 프롬프트·결과 글은 기본으로 저장하지 않는다(사용량 숫자만). 개인정보 처리방침에 적는다.
 
@@ -88,10 +88,10 @@
 | `POST /v1/auth/start` | `{ email }` | `{ ok }` (시험판은 `devCode`도) |
 | `POST /v1/auth/verify` | `{ email, code }` | `{ token, user }` |
 | `POST /v1/auth/logout` | — | `{ ok }` |
-| `GET /v1/me` | — | `{ email, plan, periodEnd, credits }` |
+| `GET /v1/me` | — | `{ email, plan, periodEnd, credits, sessionEnds }` — sessionEnds: 이 기기 로그인이 끝나는 때(ms, 쓰면 30일씩 늘고 처음 로그인부터 90일 상한) |
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
-| `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
+| `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4), size?('800x2844' 같은 컷 그림 크기, 비율 1:4.25까지) }` | `{ assetId, url, cost, credits, size?, resized? }` — size: Seedream은 같은 비율로 크게(960x4080 등), Nano Banana 2는 더 긴 정해진 비율+2K(21 크레딧) → Cloudflare Images로 줄이기·가운데 자르기 |
 | `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면) 또는 refs(인물 기준 그림 최대 10) — 각 그림은 내 assetId 또는 `{type, data(base64)}`, audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
 | `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, loraId?, cost?, error?, message? }` 내 작업만 |
 | `POST /v1/ikhim/sheet` | `{ requestId, ref(기준 그림), desc? }` | `{ images:[{assetId, url, caption}]×12, cost(60), credits }` 하나라도 실패하면 전액 환불 |

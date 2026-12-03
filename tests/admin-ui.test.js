@@ -27,7 +27,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   /* 2. 서버 + 화면 */
   const s1 = newOtpSecret(), s2 = newOtpSecret();
   const store = createStore(), pg = createMockPay();
-  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
+  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, cloud: { handle: async () => new Response('{}'), used: () => 1536 * 1024 ** 2 }, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
   // 회원 하나 (가리기 확인용)
   const st = await (await h(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com' }) }))).json();
   await h(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com', code: st.devCode }) }));
@@ -75,7 +75,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(!$('#app').hidden && $('#login').hidden && $('#meEmail').textContent === 'boss@example.com', 'OTP가 맞으면 관리자 화면');
   const navs = $$('#nav button').map(b => b.dataset.page);
   ok(navs.join() === 'dash,users,passes,pricing,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
-  ok($$('.tile').length === 9 && /회원/.test($('main').textContent), '대시보드 타일');
+  ok($$('.tile').length === 10 && /회원/.test($('main').textContent) && /클라우드 쓴 양/.test($('main').textContent), '대시보드 타일 (클라우드 쓴 양 포함)');
 
   // 윗줄: 접속자·작가 수익·내려받기·1위 나라 (모든 화면)
   const bar = $('#statbar');
@@ -112,6 +112,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   w.NadoAdmin.go('users'); await wait(80);
   const row = $$('main tbody tr').find(tr => tr.textContent.includes('wr****@example.com'));
   ok(row && !$('main').textContent.includes('writer.kim@'), '회원 목록: 이메일은 가려서');
+  ok($$('main th').some(th => th.textContent === '클라우드' && th.dataset.tip) && row.querySelector('.tag.bad') && row.textContent.includes('1.5GB / 1.0GB'), '회원 목록: 클라우드 쓴 양 / 용량 (90% 넘으면 빨강, 말풍선)');
   row.click(); await wait(80);
   ok(/회원 자세히/.test($('.detail').textContent) && !$('.detail').textContent.includes('writer.kim@'), '회원 자세히 (아직 가림)');
   $$('.detail button').find(b => b.textContent === '전체 이메일 보기').click(); await wait();
@@ -147,7 +148,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
 
   // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
   w.NadoAdmin.go('pricing'); await wait(80);
-  ok(/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 미연결 경고, 모든 칸 말풍선');
+  ok(!/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 연결됨(미연결 경고 없음), 모든 칸 말풍선');
   const krwIn = $$('main input[type=number]').find(el => el.getAttribute('aria-label') === '기본 · 요금');
   ok(krwIn && krwIn.value === '9900' && /기본값 9,900/.test(krwIn.dataset.tip), '기본 요금 칸 (말풍선에 기본값)');
   krwIn.value = '12000';
@@ -155,6 +156,22 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(dlg(w) && /바뀌는 것 비교/.test(dlg(w).textContent) && /9,900/.test(dlg(w).textContent) && /12,000/.test(dlg(w).textContent) && /다음 결제일부터/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger') && untipped(w).length === 0, '바뀌는 것 비교 창 (지금 → 바뀐 뒤, 구독자 규칙 안내)');
   dlg(w).querySelector('#f_reason').value = '시험'; await okDlg(w); await wait(100);
   ok(store.getMeta('pr').plans.basic.krw === 12000, '저장 → 서버 요금표에 반영');
+
+  // 작가 정산: [수수료 맞추기] → 정산 자료 붙여 넣기 → 가운데 확인 → 결과
+  store.addPointRow({ at: Date.now(), email: 'reader@x', kind: 'charge', lot: 'lot_u1', source: 'kr_pg', points: 100, krw: 10000, fee: 340, fx: 0, ref: 'ord_u1', until: Date.now() + 365 * 86400000 });
+  w.NadoAdmin.go('settle'); await wait(80);
+  const fb = $$('main h2 button').find(b => b.textContent === '수수료 맞추기');
+  ok(fb && /정산 자료/.test(fb.dataset.tip), '[수수료 맞추기] 버튼 (대표, 말풍선)');
+  fb.click(); await wait();
+  dlg(w).querySelector('#f_items').value = 'ord_u1\t250\n"ord_x", "1,200원"\n';
+  dlg(w).querySelector('#f_reason').value = '시험 정산서';
+  ok(untipped(w).length === 0, '수수료 맞추기 창 말풍선');
+  await okDlg(w); await wait(60);
+  ok(dlg(w) && /2건/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger'), '가운데 확인 창 (2건, 빨간 확인)');
+  await okDlg(w); await wait(100);
+  ok(dlg(w) && /고침 1건/.test(dlg(w).textContent) && /ord_x/.test(dlg(w).textContent), '결과 창: 고친 것·못 찾은 주문 번호');
+  await okDlg(w); await wait(80);
+  ok(store.allPointRows().some(r => r.kind === 'fee_fix' && r.lot === 'lot_u1' && r.fee === 250), '서버 장부에 수수료 맞춤 반영');
 
   // 기록
   w.NadoAdmin.go('log'); await wait(80);

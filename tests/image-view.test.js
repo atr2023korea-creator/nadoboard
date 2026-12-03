@@ -48,9 +48,9 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   click(pics[0]); await wait();
   ok($('#prev-body .prev-big img') && $('#prev-body .pb-cap').textContent.includes('1/2') && $('#prev-seg').hidden, '그림을 누르면 오른쪽 창에 크게 (1/2)');
   const acts = $$('#prev-body .prev-big .syn-actions button').map(b => b.textContent);
-  ok(['⛶ 전체 보기', '🔄 AI 다시 만들기', '✏️ AI로 고쳐서 다시', '✓ 이걸로 쓰기', '↩ 미리보기로'].every(x => acts.includes(x)) && $$('#prev-body .prev-big button').every(b => b.dataset.tip), '크게 보기 버튼: 전체 보기·다시 만들기·고쳐서 다시·이걸로 쓰기 (말풍선)');
+  ok(['⛶ 전체 보기', 'AI 다시 만들기', 'AI로 고쳐서 다시', '✓ 이걸로 쓰기', '미리보기로'].every(x => acts.includes(x)) && $$('#prev-body .prev-big button').every(b => b.dataset.tip), '크게 보기 버튼: 전체 보기·다시 만들기·고쳐서 다시·이걸로 쓰기 (말풍선)');
   click($('#prev-body .pb-nav.r')); await wait();
-  ok($('#prev-body .pb-cap').textContent.includes('2/2'), '◀▶ 로 넘기기');
+  ok($('#prev-body .pb-cap').textContent.includes('2/2'), '로 넘기기');
   dbl(pics[0]); await wait();
   ok($('#view-dlg').open && $('#view-cap').textContent.includes('1/2'), '두 번 누르면 화면 가득 (전체 보기)');
   $('#view-dlg').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -62,7 +62,7 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   // 3. 고쳐서 다시: 피드백이 없으면 속성 탭으로
   run(`nado.token = 'tok'; nado.credits = 100; nado.api = 'http://localhost:8787'`);
   click(pics[0]); await wait();
-  click($$('#prev-body .prev-big button').find(b => b.textContent === '✏️ AI로 고쳐서 다시')); await wait(80);
+  click($$('#prev-body .prev-big button').find(b => b.textContent === 'AI로 고쳐서 다시')); await wait(80);
   ok(!$('#prop-body').hidden && !posts.length && $('#toast').textContent.includes('피드백'), '피드백이 없으면 속성 탭의 피드백 칸으로');
   $('#prop-fb').value = '눈을 더 크게'; $('#prop-fb').dispatchEvent(new w.Event('input'));
   await run(`regenImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 0 }, true)`); await wait();
@@ -72,7 +72,7 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   ok(res.length === 3 && res[2].note === '고쳐서 다시 만듦' && res[2].gen.prompt === 'a rooftop, night' && $('#prev-body .pb-cap').textContent.includes('3/3'), '새 그림은 옆에 쌓고 (지난 그림 그대로), 크게 보기에 새 그림');
   // 다시 만들기
   await run(`regenImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 1 }, false)`); await wait();
-  ok(posts[1].prompt === 'a rooftop' && !posts[1].refs && run('doc.scenes[0].cuts[0].results.length') === 4, '다시 만들기: 같은 프롬프트(없으면 컷 프롬프트)로 한 장 더');
+  ok(posts[1].prompt === 'a rooftop, no blood, no injury.' && !posts[1].refs && run('doc.scenes[0].cuts[0].results.length') === 4, '다시 만들기: 같은 프롬프트(없으면 컷 프롬프트)로 한 장 더');
   // 이걸로 쓰기
   run(`useImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 2 })`);
   ok(run('doc.scenes[0].cuts[0].results[2].role') === '채택' && run('doc.scenes[0].cuts[0].results.filter(r => r.role === "채택").length') === 1 && run('cutPic(doc.scenes[0].cuts[0])') === run('doc.scenes[0].cuts[0].results[2].img'), '[이걸로 쓰기]: 채택 (하나만), 미리보기 그림');
@@ -89,7 +89,7 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   ok(run('setting.characters[0].sheets[0].img.blob.size') === 2 && run(`(async () => await setting.characters[0].sheets[0].img.blob.text())()`) !== undefined, '[이걸로 쓰기]: 캐릭터 시트 맨 앞으로');
   // 5. 영어
   run(`prefs.lang = 'en'; applyStatic()`);
-  ok($('#prop-h').textContent === 'AI' && run(`t('btn.regenFix')`) === '✏️ AI fix and redo', '영어판');
+  ok($('#prop-h').textContent === 'AI' && run(`t('btn.regenFix')`) === 'AI fix and redo', '영어판');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

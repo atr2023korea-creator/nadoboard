@@ -118,6 +118,21 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   ok(['pc', 'tablet', 'memo'].every(id => dl.$('#' + id) && !dl.$('#' + id + ' a[download]')), 'PC·태블릿·나도메모: 준비 중 (눌러도 안 되는 받기 버튼 없음)');
   dl.w.close();
 
+  // 요금: 숫자는 server/pricing.js에서 만든 data/plans.js 그대로, 헤비 업로더 표에 크레딧(채워지는 양·30일 합계)
+  ok(fs.readFileSync(path.join(SITE, 'data', 'plans.js'), 'utf8') === require('../tools/build-site-plans').text(), '요금 숫자(site/data/plans.js)가 server/pricing.js와 같음 (다르면 node tools/build-site-plans.js)');
+  const PR = require('../server/pricing');
+  for (const lang of ['ko', 'en']) {
+    const pr = await open('pricing.html', '', lang);
+    const rows = k => pr.$$(`tbody[data-heavy="${k}"] tr`).map(tr => [...tr.children].map(td => td.textContent));
+    const wt = rows('webtoon'), vd = rows('video');
+    const d1 = wt.find(r => r[2].includes('780') && !r[3].includes(lang === 'ko' ? '약' : 'about'));
+    ok(wt.length === 4 && vd.length === 4 && wt.every(r => r.length === 5) && pr.$$('.price-tbl thead th').length === 10, `요금(${lang}): 웹툰·영상 표 4줄씩, 칸 5개(크레딧·30일 합계 포함)`);
+    ok(d1 && d1[3] === (PR.EPISODE.webtoon * 30).toLocaleString('en') && wt[0][2].includes(String(PR.EPISODE.webtoon)) && vd[0][2].includes(String(PR.EPISODE.video)), `요금(${lang}): 웹툰 하루 1편 30일 ${(PR.EPISODE.webtoon * 30).toLocaleString('en')}, 주 1편 ${PR.EPISODE.webtoon}, 영상 주 1편 ${PR.EPISODE.video}`);
+    ok(!/\{\w+\}/.test(pr.$('main').textContent) && pr.$('main').textContent.includes(String(PR.PLANS.basic.monthlyCredits)), `요금(${lang}): 자리표시 {..} 남지 않고 기본 ${PR.PLANS.basic.monthlyCredits}크레딧`);
+    ok(pr.$$('.price-tbl th[tabindex]').every(th => th.dataset.tip), `요금(${lang}): 크레딧 머리 칸 말풍선`);
+    pr.w.close();
+  }
+
   // 나도리
   const nr = await open('nadori.html');
   ok(nr.$$('img').every(i => fs.existsSync(path.join(SITE, i.getAttribute('src'))) && i.alt) && nr.$$('.faces figure').length === 6, '나도리: 그림 파일·대체 글, 표정 6가지');

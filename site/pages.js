@@ -17,6 +17,23 @@
   const wait = $('[data-biz-wait]');
   if (wait) add(() => { wait.hidden = !!$('.biz-box') && !$('.biz-box').hidden; });
 
+  // 요금: 숫자는 data/plans.js (server/pricing.js에서 만든 것). 문구 속 {basicCr} 같은 자리를 채우고 헤비 업로더 표를 그린다
+  const PL = window.NADO_PLANS;
+  if (page === 'pricing' && PL) add(() => {
+    const num = n => Math.round(n).toLocaleString('en');
+    const v = { basicKrw: num(PL.basic.krw), basicCr: num(PL.basic.credits), basicImg: num(Math.floor(PL.basic.credits / PL.image)), basicGB: PL.basic.cloudGB,
+      p1Krw: num(PL.packs[0].krw), p1Cr: num(PL.packs[0].credits), p2Krw: num(PL.packs[1].krw), p2Cr: num(PL.packs[1].credits) };
+    $$('[data-i18n]').forEach(e => { if (/\{\w+\}/.test(e.textContent)) e.textContent = fill(e.textContent, v); });
+    const rowName = p => t('pr.p.' + (p.period === 'week' ? 'w' : 'd') + p.episodes);
+    $$('tbody[data-heavy]').forEach(tb => {
+      tb.innerHTML = PL.heavy.filter(p => p.kind === tb.dataset.heavy).map(p => {
+        const week = p.period === 'week', total = p.allowance * 30 / (week ? 7 : 1);
+        const tot = week ? fill(t('pr.approx'), { n: num(Math.round(total / 10) * 10) }) : num(total);
+        return `<tr><td>${esc(rowName(p))}</td><td>${esc(fill(t('pr.krw'), { n: num(p.krw) }))}</td><td>${esc(fill(t(week ? 'pr.per.week' : 'pr.per.day'), { n: num(p.allowance) }))}</td><td>${esc(tot)}</td><td>${p.cloudGB}GB</td></tr>`;
+      }).join('');
+    });
+  });
+
   // 첫 화면·전체 제품: 제품 카드
   const strip = $('#prod-strip');
   if (strip) add(() => { strip.innerHTML = NADO_PRODUCT_IDS.map(card).join(''); });

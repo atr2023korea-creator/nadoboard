@@ -2881,7 +2881,7 @@ const I18N = {
     'ai.cancelled': '멈췄어요', 'ai.err.notGranted': 'Claude 사용을 허락하지 않아서 쓸 수 없어요. 복사 버튼을 써 주세요',
     'ai.err.rate': 'Claude를 너무 자주 불렀거나 사용 한도에 닿았어요. 잠시 뒤에 다시 해 주세요',
     'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'AI가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
-    'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요',
+    'ai.err.other': 'Claude와 연결하지 못했어요. 잠시 뒤에 다시 해 주세요', 'ai.err.timeout': '서버가 오래 답하지 않아 멈췄어요. 인터넷 연결을 확인하고 다시 해 주세요', 'nado.expiredH': '나도 AI 로그인이 끝났어요', 'nado.expired': '로그인한 지 오래되어(최대 90일) 나도 AI 로그인이 풀렸어요. 다시 로그인하면 이어서 쓸 수 있어요. 작품과 남은 크레딧은 그대로예요.',
     'btn.gaps': 'AI 빈 칸 채우기',
     'tip.gaps': 'AI 빈 칸 채우기\n비어 있는 칸(장면, 연출 의도, 캐릭터 외모·말투, 그림체)을 하나씩 물어봐요. 답하면 그 칸에 바로 들어가요. Claude 안에서는 Claude가 앞뒤 내용에 맞춘 질문과 예시 답을 만들어 줘요.',
     'btn.check': 'AI 일관성 검사',
@@ -3553,7 +3553,7 @@ const I18N = {
     'ai.cancelled': 'Stopped', 'ai.err.notGranted': 'Claude was not allowed, so this cannot be used. Please use the copy button',
     'ai.err.rate': 'Claude was called too often or a usage limit was reached. Please try again later',
     'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'The AI declined this request. Change the content and try again',
-    'ai.err.other': 'Could not reach Claude. Please try again later',
+    'ai.err.other': 'Could not reach Claude. Please try again later', 'ai.err.timeout': 'The server took too long to answer, so it stopped. Check the internet connection and try again', 'nado.expiredH': 'Your Nado AI sign-in ended', 'nado.expired': 'It has been a long time since you signed in (up to 90 days), so the Nado AI sign-in ended. Sign in again to keep going. Your works and remaining credits are unchanged.',
     'btn.gaps': 'AI fill empty fields',
     'tip.gaps': 'AI fill empty fields\nAsks about empty fields (scene, intent, character looks and voice, art style) one by one. Your answer goes straight into that field. Inside Claude, Claude writes questions and example answers that fit the surrounding content.',
     'btn.check': 'AI consistency check',
@@ -7633,15 +7633,33 @@ let nado = { api: NADO_API_DEFAULT, token: '', email: '', plan: '', credits: nul
 try { const sv = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); if (sv.api === 'http://localhost:8787' && !sv.token) delete sv.api; for (const k of ['api', 'token', 'email', 'deviceId']) if (typeof sv[k] === 'string' && sv[k]) nado[k] = sv[k]; } catch { }
 function saveNado() { try { localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: nado.api === NADO_API_DEFAULT ? '' : nado.api, token: nado.token, email: nado.email, deviceId: nado.deviceId || '' })); } catch { } }
 const canNado = () => !window.claude;
-async function nadoFetch(path, { method = 'GET', body, signal } = {}) {
-  let r;
-  try {
-    r = await fetch(nado.api.replace(/\/+$/, '') + path, { method, signal, headers: { 'content-type': 'application/json', ...(nado.token ? { authorization: 'Bearer ' + nado.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  } catch (e) { if (e?.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'network' }; }
-  let j = {}; try { j = await r.json(); } catch { }
-  if (!r.ok) throw { code: j.error || 'ai_failed', message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) };
-  return j;
+// 나도 서버 요청 (서버 점검 2026-12-03 nado-pc 몫): 시간 제한(멈춘 네트워크에서 진행 표시가 끝없이 도는 것 막기) + 한 번 다시 하기
+// 다시 하기는 network·timeout·maintenance(503)·rate_limited(429)만, 그리고 GET 이거나 requestId 가 있는 요청만(서버가 같은 requestId 는 두 번 빼지 않음)
+const NADO_TIMEOUT = p => /^\/v1\/ai\/(text|image)/.test(p) ? 180000 : /^\/v1\/(ai\/video|assets\/|convert)/.test(p) ? 120000 : 20000;
+const NADO_RETRY = ['network', 'timeout', 'maintenance', 'rate_limited'];
+async function nadoFetch(path, { method = 'GET', body, signal, retry = true } = {}) {
+  const once = async () => {
+    const ctl = new AbortController(), ms = NADO_TIMEOUT(path); let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, ms);
+    const onAbort = () => ctl.abort(); signal?.addEventListener?.('abort', onAbort);
+    let r;
+    try {
+      r = await fetch(nado.api.replace(/\/+$/, '') + path, { method, signal: ctl.signal, headers: { 'content-type': 'application/json', ...(nado.token ? { authorization: 'Bearer ' + nado.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    } catch (e) { if (timedOut) throw { code: 'timeout' }; if (e?.name === 'AbortError' || signal?.aborted) throw { code: 'cancelled' }; throw { code: 'network' }; }
+    finally { clearTimeout(timer); signal?.removeEventListener?.('abort', onAbort); }
+    let j = {}; try { j = await r.json(); } catch { }
+    if (!r.ok) { const e = { code: j.error || (r.status === 503 ? 'maintenance' : r.status === 429 ? 'rate_limited' : 'ai_failed'), message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) }; nadoLastErr = { code: e.code, message: j.message || '' }; throw e; }
+    return j;
+  };
+  try { return await once(); }
+  catch (e) {
+    const safe = method === 'GET' || !!body?.requestId;
+    if (!retry || !safe || !NADO_RETRY.includes(e?.code) || signal?.aborted) throw e;
+    await new Promise(r => setTimeout(r, e.code === 'rate_limited' ? 3000 : 1500));
+    return once();
+  }
 }
+let nadoLastErr = { code: '', message: '' }; // 서버가 준 한국어 설명 (모르는 오류 코드일 때 그대로 보여 줌)
 async function blobB64(blob) { const u = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(x); }
 async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
   const imgs = [];
@@ -7694,9 +7712,12 @@ async function nadoRefresh() {
   saveNado(); renderNado();
 }
 function nadoLogout(quiet) {
+  const had = !!nado.token;
   if (nado.token && !quiet) nadoFetch('/v1/auth/logout', { method: 'POST' }).catch(() => { });
   Object.assign(nado, { token: '', plan: '', credits: null, pass: null, limit: null, msg: quiet ? t('ai.err.noAuth') : t('nado.bye') });
   saveNado(); useNado(false); renderNado();
+  // 로그인 기한(처음부터 90일)이 끝나 서버가 거절하면 조용히 풀리던 것 → 가운데 창으로 다시 로그인 안내 (서버 점검 2026-12-03)
+  if (quiet && had) showProblem(t('nado.expiredH'), { why: t('nado.expired'), act: { label: t('btn.nadoGoogle'), tip: t('tip.nadoGoogle') } }).then(v => { if (v === 'retry') nadoGoogle?.(); });
 }
 async function nadoSend() {
   const email = $('#nado-email').value.trim();
@@ -8645,7 +8666,9 @@ const AI_OFF = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_
 function aiErrMsg(code) {
   if (code === 'no_credits' && nado.limit) return nado.limit.period === 'week' ? t('ai.err.noCreditsWeek', { date: nado.limit.next ? passDate(nado.limit.next) : '-' }) : t('ai.err.noCreditsDay');
   if (AI_OFF.includes(code)) return t('ai.err.notGranted');
-  return t({ rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended', maintenance: 'ai.err.maintenance' }[code] || 'ai.err.other');
+  const k = { timeout: 'ai.err.timeout', rate_limited: 'ai.err.rate', session_expired: 'ai.err.session', refused: 'ai.err.refused', cancelled: 'ai.cancelled', no_auth: 'ai.err.noAuth', bad_code: 'ai.err.badCode', no_plan: 'ai.err.noPlan', no_credits: 'ai.err.noCredits', no_model: 'ai.err.noModel', too_big: 'ai.err.tooBig', login: 'ai.err.deskLogin', noclaude: 'ai.err.noClaude', busy: 'ai.err.busy', rejected_policy: 'ai.err.policy', suspended: 'ai.err.suspended', maintenance: 'ai.err.maintenance' }[code];
+  if (!k && nadoLastErr.code === code && nadoLastErr.message) return nadoLastErr.message; // 모르는 코드: 서버가 준 한국어 설명 그대로
+  return t(k || 'ai.err.other');
 }
 /* ================= AI 진행 표시 (웹·데스크톱·태블릿 같은 코드) =================
   aiProgress(버튼, {kind, key, tab, est}) → {step(끝난 수, 전체), set(0~1), queue(기다림?), restart(예상 ms), done(), fail(), cancel()}

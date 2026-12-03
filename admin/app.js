@@ -96,6 +96,8 @@
       'u.none': '찾은 회원이 없습니다.', 'u.searchPh': '이메일 일부 또는 계정 번호',
       'adj.title': '크레딧 조정', 'adj.amount': '더할 크레딧 (빼려면 -)', 'adj.reason': '사유 (회원에게는 보이지 않음)', 'adj.confirm': '{id} 계정의 크레딧을 {n} 조정합니다.',
       'uns.title': '멈춤 풀기', 'uns.reason': '사유 (예: 오탐)',
+      'btn.hold': '계정 멈추기', 'btn.unhold': '계정 멈춤 풀기', 'tip.hold': '계정 멈추기\n이 계정의 그림·영상·익힘 기능을 관리자가 직접 멈춥니다. 기간(일)과 사유를 적습니다. 0일이면 풀 때까지 멈춥니다. 글 AI·클라우드는 그대로 씁니다.', 'tip.unhold': '계정 멈춤 풀기\n관리자가 멈춘 그림·영상·익힘 기능을 바로 풉니다. 사유를 적습니다.',
+      'hold.title': '계정 멈추기', 'hold.days': '기간 (일, 0이면 풀 때까지)', 'hold.reason': '사유 (예: 신고 확인 중)', 'hold.confirm': '{id} 계정의 그림·영상·익힘을 {d} 멈춥니다. 회원에게는 운영팀이 잠시 멈췄다는 안내가 나갑니다.', 'hold.forever': '풀 때까지', 'hold.days2': '{n}일 동안', 'unhold.reason': '사유 (예: 확인 끝)', 'u.held': '관리자 멈춤', 'u.heldForever': '풀 때까지',
       'reveal.title': '전체 이메일 보기', 'reveal.msg': '가린 이메일을 모두 보여 줍니다. 이 열람은 관리자 기록에 남습니다.',
       'p.type': '종류', 'p.type.lifetime': '평생권', 'p.type.days': '기간권', 'p.type.owner': '대표 무제한권', 'p.count': '개수 (1~50)', 'p.days': '쓸 수 있는 날 (기간권)', 'p.credits': '크레딧 (비우면 기본값)', 'p.redeem': '코드를 넣어야 하는 기한(일)', 'p.note': '메모 (예: 회사 작가)',
       'p.result': '발행한 코드', 'p.resultMsg': '코드 원문은 지금 한 번만 보입니다. 복사해서 받을 사람에게 전하세요.', 'p.code': '이용권 코드', 'p.email': '받을 사람 구글 이메일',
@@ -107,7 +109,7 @@
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
-      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기', 'act.point_fees': '포인트 수수료 맞추기',
+      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.hold': '계정 멈추기', 'act.unhold': '계정 멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기', 'act.point_fees': '포인트 수수료 맞추기',
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
@@ -218,6 +220,8 @@
       'u.none': 'No members found.', 'u.searchPh': 'Part of an email or account no.',
       'adj.title': 'Adjust credits', 'adj.amount': 'Credits to add (negative to remove)', 'adj.reason': 'Reason (not shown to the member)', 'adj.confirm': 'Adjust credits of {id} by {n}.',
       'uns.title': 'Lift suspension', 'uns.reason': 'Reason (e.g. false positive)',
+      'btn.hold': 'Hold account', 'btn.unhold': 'Release account hold', 'tip.hold': 'Hold account\nAn admin directly stops image, video and Ikhim features for this account. Enter days and a reason. 0 days holds until released. Text AI and cloud keep working.', 'tip.unhold': 'Release account hold\nImmediately releases the image/video/Ikhim hold set by an admin. Enter a reason.',
+      'hold.title': 'Hold account', 'hold.days': 'Days (0 = until released)', 'hold.reason': 'Reason (e.g. reviewing a report)', 'hold.confirm': 'Stop images, videos and Ikhim for {id} {d}. The member is told the operations team paused it.', 'hold.forever': 'until released', 'hold.days2': 'for {n} days', 'unhold.reason': 'Reason (e.g. review done)', 'u.held': 'Admin hold', 'u.heldForever': 'Until released',
       'reveal.title': 'Show full email', 'reveal.msg': 'Shows the masked email in full. This viewing is recorded in the admin log.',
       'p.type': 'Type', 'p.type.lifetime': 'Lifetime', 'p.type.days': 'Period', 'p.type.owner': 'Owner unlimited', 'p.count': 'Count (1-50)', 'p.days': 'Days usable (period pass)', 'p.credits': 'Credits (empty = default)', 'p.redeem': 'Days to redeem the code', 'p.note': 'Note (e.g. staff writer)',
       'p.result': 'Issued codes', 'p.resultMsg': 'The code text is shown only now. Copy it and give it to the recipient.', 'p.code': 'Pass code', 'p.email': 'Recipient Google email',
@@ -229,7 +233,7 @@
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
-      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans', 'act.point_fees': 'Reconciled point fees',
+      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.hold': 'Held account', 'act.unhold': 'Released account hold', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans', 'act.point_fees': 'Reconciled point fees',
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
@@ -560,7 +564,7 @@
       m.append(table([
         ['th.id', r => r.id, null, 'tipth.id'], ['th.email', r => r.email, null, 'tipth.email'], ['th.plan', r => r.plan], ['th.periodEnd', r => r.periodEnd > 8e15 ? '-' : day(r.periodEnd)],
         ['th.credits', r => num(r.credits), 'num', 'tipth.credits'], ['th.pass', r => r.pass ? t('p.type.' + r.pass) : ''], ['th.sub', r => r.sub],
-        ['th.suspended', r => r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'],
+        ['th.suspended', r => r.held ? tag(t('u.held') + ' ' + (r.held > 8e15 ? t('u.heldForever') : when(r.held)), 'bad') : r.suspended ? tag(when(r.suspended), 'bad') : '', null, 'tipth.suspended'],
         ...(S.features.cloud ? [['th.storage', r => storageCell(r.storage), 'num', 'tipth.storage']] : []), ['th.created', r => day(r.createdAt)],
       ], j.items, { empty: 'u.none', onRow: r => userDetail(r.id, detail) }), detail);
       box.focus();
@@ -738,10 +742,21 @@
           const v = await dialog({ title: t('uns.title'), fields: [{ name: 'reason', label: t('uns.reason'), required: true }] });
           if (!v) return;
           await call('POST', '/v1/admin/unsuspend', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
-        })) : null);
+        })) : null,
+        u.held ? btn(t('btn.unhold'), 'tip.unhold', safe(async () => {
+          const v = await dialog({ title: t('btn.unhold'), fields: [{ name: 'reason', label: t('unhold.reason'), required: true }] });
+          if (!v) return;
+          await call('POST', '/v1/admin/unhold', { id: u.id, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+        })) : btn(t('btn.hold'), 'tip.hold', safe(async () => {
+          const v = await dialog({ title: t('hold.title'), fields: [{ name: 'days', label: t('hold.days'), type: 'number', value: 7, required: true }, { name: 'reason', label: t('hold.reason'), required: true }] });
+          if (!v) return;
+          const d = Math.round(+v.days);
+          if (!await dialog({ title: t('hold.title'), msg: t('hold.confirm', { id: u.id, d: d > 0 ? t('hold.days2', { n: num(d) }) : t('hold.forever') }), danger: true })) return;
+          await call('POST', '/v1/admin/hold', { id: u.id, days: d, reason: v.reason }); toast(t('saved')); userDetail(id, box, reveal);
+        })));
       box.replaceChildren(h('div', { class: 'detail' },
         h('h3', { text: t('u.detail') }),
-        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects)), u.storage ? kv(t('th.storage'), storageCell(u.storage)) : null),
+        h('div', { class: 'kv' }, kv(t('th.id'), u.id), kv(t('th.email'), u.email), u.fullEmail ? kv(t('u.full'), u.fullEmail) : null, kv(t('th.plan'), u.plan), kv(t('th.credits'), num(u.credits)), kv(t('u.devices'), num(u.devices)), kv(t('u.rejects'), num(u.rejects)), u.held ? kv(t('u.held'), tag(u.held > 8e15 ? t('u.heldForever') : when(u.held), 'bad')) : null, u.storage ? kv(t('th.storage'), storageCell(u.storage)) : null),
         tools,
         h('h3', { text: t('u.ledger') }), table([['th.at', r => when(r.at)], ['th.kind', r => r.kind], ['th.amount', r => num(r.amount), 'num'], ['th.task', r => r.task || ''], ['th.note', r => r.note || '']], u.ledger),
         h('h3', { text: t('u.orders') }), table([['th.at', r => when(r.at)], ['th.product', r => r.product], ['th.krw', r => num(r.amount), 'num'], ['th.status', r => t('st.' + r.status), null, 'tipth.status'], ['th.refund', r => r.refund ? num(r.refund) : '', 'num']], u.orders),

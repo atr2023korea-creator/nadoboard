@@ -375,6 +375,18 @@
     return [...new Set(ts.filter(x => x >= s && x <= e).map(x => Math.round(x * 1000) / 1000))].sort((x, y) => x - y).map(x => [x, Math.round(gainAt(tl, a, x, durs, spans) * 1000) / 1000]);
   }
 
+  // 블록 왼쪽 끝을 d초 끌기 = 앞 자르기. 컷의 끝은 그대로, 시작만 움직인다.
+  // 영상: 시작(in)이 d×속도만큼 (영상 처음보다 앞으로는 못 감), 길이를 적어 둔 컷은 길이도 d만큼 줄임.
+  // 그림·글: 길이만 d만큼 줄거나(오른쪽) 늘어남(왼쪽). 돌려주는 것: { d, in?, len? } (null = 기록에서 뺌)
+  function trimFront(c, d) {
+    const r1 = x => Math.round(x * 10) / 10, isVid = c.clip && c.clip.kind === 'video', sp = c.speed || 1;
+    d = Math.min(d, c.dur - 0.2);
+    if (!isVid) { d = r1(Math.max(d, c.dur - 60)); const len = r1(c.dur - d); return { d, len: Math.abs(len - c.natural) < 0.05 ? null : len }; }
+    const cin = r1(Math.max(0, (c.in || 0) + d * sp)); d = (cin - (c.in || 0)) / sp; // 시작은 0.1초 단위, 영상 처음(0)까지
+    const len = r1(c.dur - d);
+    return { d, in: cin > 0 ? cin : null, len: c.edited ? len : null };
+  }
+
   function subLine(s) { return s.custom != null ? s.custom : A.subText(s); }
   function toSrt(tl) { return A.toSrt({ cuts: tl.shown.map(c => ({ subs: c.subs.filter(s => !s.hide).map(s => s.custom != null ? Object.assign({}, s, { who: '', kind: 'narr', text: s.custom }) : s) })) }); }
 
@@ -413,7 +425,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { CAM_MOVES, CAM_POWER, CAM_FOCUS, camAt, DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, episodeFor, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { trimFront, CAM_MOVES, CAM_POWER, CAM_FOCUS, camAt, DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, episodeFor, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

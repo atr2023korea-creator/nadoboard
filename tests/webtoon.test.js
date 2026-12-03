@@ -198,6 +198,8 @@ setTimeout(async () => {
   // 결과 칸의 영상 줄(- 영상: .mp4)은 그림으로 쓰지 않고 영상으로
   const vc = w.eval("parseNdc('### 1-1\\n#### 결과\\n- 영상: ![](assets/a.mp4)\\n- 채택: ![](assets/a.png)\\n### 1-2\\n#### 콘티\\n![](assets/b.webm)\\n#### 결과\\n- 영상: ![](assets/b.webm)\\n')");
   ok(vc[0].video === 'assets/a.mp4' && vc[0].img === 'assets/a.png' && vc[1].img === '' && vc[1].video === 'assets/b.webm', '영상 결과: 그림과 나눠 읽음');
+  const ro = w.eval("parseNdc(" + JSON.stringify("---\nformat: ndc\nversion: 0.2\ntitle: 거북이\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n골목\n#### 결과\n- ![만든 그림](assets/1화_1-1_결과_3.jpg)\n- ![만든 그림](assets/1화_1-1_결과_4.jpg)\n- 영상: ![](assets/1화_1-1_결과.mp4)\n") + ")");
+  ok(ro[0].img === 'assets/1화_1-1_결과_4.jpg', '채택·콘티가 없으면 마지막 결과 그림 (거북이날다)');
   ok(require(path.join(ROOT, 'webtoon', 'publish.js')).images('![](assets/a.mp4) ![](assets/b.png)').length === 2, '게시: 영상 파일도 복사 대상');
 
   ok(w.eval("forReaders({ works: [{ id: 'a', rating: '19' }, { id: 'b', rating: '15' }, { id: 'c' }] }).works.map(x => x.id).join()") === 'b,c', '웹툰관: 19세 작품은 목록에서 뺌(성인 인증 전)');

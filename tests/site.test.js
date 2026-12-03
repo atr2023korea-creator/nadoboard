@@ -90,7 +90,7 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   // 자주 묻는 질문 (faq.json)
   const faqJson = JSON.parse(fs.readFileSync(path.join(SITE, 'faq.json'), 'utf8'));
   ok(faqJson.items.every(i => faqJson.cats.some(c => c.id === i.cat) && i.ko.q && i.ko.a && i.en.q && i.en.a), 'faq.json: 모든 질문에 갈래·한국어·영어');
-  ok(['install', 'account', 'cloud', 'credits', 'policy', 'format', 'myai'].every(c => faqJson.items.some(i => i.cat === c)), 'faq.json: 설치·로그인·클라우드·크레딧·정책·형식·내 AI 갈래');
+  ok(['install', 'account', 'cloud', 'credits', 'policy', 'format', 'myai', 'save', 'nadocut'].every(c => faqJson.items.some(i => i.cat === c)), 'faq.json: 설치·로그인·클라우드·크레딧·정책·형식·내 AI·저장·나도컷 갈래');
   const f = await open('faq.html');
   ok(f.$$('#list .qa').length === faqJson.items.length && f.$$('#faq-cats button').length === faqJson.cats.length + 1, `자주 묻는 질문: ${faqJson.items.length}개, 갈래 ${faqJson.cats.length} + 전체`);
   f.$$('#faq-cats button').find(b => b.dataset.cat === 'cloud').click();
@@ -101,6 +101,14 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   q.value = '없는낱말쿵'; q.dispatchEvent(new f.w.Event('input'));
   ok(f.$('#list .empty'), '찾는 것이 없으면 안내');
   f.w.close();
+  ok(['.nado-backup', 'assets', '_2', 'zip'].every(w => faqJson.items.some(i => i.cat === 'save' && i.ko.a.includes(w))), 'faq.json: 나도보드 저장 갈래(백업·assets·번호 붙이기·zip)');
+
+  // 사용법: 한눈에 보는 작업 순서 (시놉시스 → 목차·씬·컷 → 프롬프트 → 그림 → 웹툰뷰어 → 나도컷)
+  const gd = await open('guide.html');
+  const wf = gd.$$('#flow .wf-flow a');
+  ok(wf.length === 6 && wf.every(a => a.dataset.tip && gd.$(a.getAttribute('href')) && a.querySelector('img[src^="assets/nadori/"]')), '작업 순서 6칸: 말풍선·나도리 그림·자세한 단계로 가는 링크');
+  ok(gd.$('#save a[href="faq.html#save"]'), '가이드 저장 설명에서 자주 묻는 질문 저장 갈래로');
+  gd.w.close();
 
   // 업데이트 소식 (news.json)
   const newsJson = JSON.parse(fs.readFileSync(path.join(SITE, 'news.json'), 'utf8'));

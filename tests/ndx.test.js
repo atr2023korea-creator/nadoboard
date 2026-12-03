@@ -71,6 +71,13 @@ patchZip();
     const far = { brush: 'gpen', pts: [{ x: 700, y: 3000, p: 1 }, { x: 750, y: 3100, p: 1 }] }, cc = fakeCtx();
     NDX.renderStrokes(cc, [line, far], br, null, { x0: 600, y0: 2900, x1: 800, y1: 3200 });
     ok(cc.calls.length === NDX.stamps(far, br.gpen).length, '네모를 주면 그 네모에 닿는 획만 다시 그림');
+    // 채우기 영역: 800×3400에 네모 테두리(두께 2) → 안쪽만, 선 밑 2px까지
+    const fw = 800, fh = 3400, px = new Uint8ClampedArray(fw * fh * 4);
+    for (let y = 100; y <= 300; y++) for (let x = 100; x <= 300; x++) if (x < 102 || x > 298 || y < 102 || y > 298) px[(y * fw + x) * 4 + 3] = 255;
+    const t0 = Date.now(), inside = NDX.floodMask(px, fw, fh, 200, 200), outside = NDX.floodMask(px, fw, fh, 10, 3000), ms = Date.now() - t0;
+    ok(inside.count === 201 * 201 && inside.box.x0 === 100 && inside.box.x1 === 300 && inside.mask[150 * fw + 50] === 0, '채우기 영역: 둘러싼 안쪽만, 선 밑 2px까지 넓힘');
+    ok(outside.count > fw * fh - 210 * 210 && outside.mask[200 * fw + 200] === 0 && NDX.floodMask(px, fw, fh, 100, 150) === null, '바깥은 바깥만, 선 위를 누르면 칠하지 않음');
+    ok(ms < 1500, `800×3400 채우기 영역 찾기가 빠름 (${ms}ms)`);
   }
 
   /* ===== 3. 엔진: .ndx 파일 ===== */
@@ -163,6 +170,37 @@ patchZip();
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' })); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' }));
   ok(+pe('size.value') === 0.8, '[ = 가늘게');
   pe("size.value = '1'");
+  // 채우기 (7): 선으로 둘러싼 곳을 밑색 레이어에 칠함 — 가짜 캔버스 픽셀: 가로 120~180에 세로 선 두 줄
+  pe(`window.__px = (x, y, w, h) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = x + i; if (X === 120 || X === 121 || X === 180 || X === 181) d[(j * w + i) * 4 + 3] = 255; } return { data: d, width: w, height: h }; };
+    vctx.getImageData = window.__px; vctx.putImageData = (id, x, y) => { window.__put = { id, x, y }; };`);
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
+  ok(pe('tool') === 'fill' && $p('[data-tool="fill"]').dataset.tip.startsWith('채우기 (7)'), '숫자 7 = 채우기 (말풍선)');
+  const nl = pe('layers.length'), act = pe('active.name');
+  pe("color.value = '#336699'");
+  ptr('pointerdown', 75, 100); ptr('pointerup', 75, 100); // 캔버스 x 150 = 두 선 사이
+  ok(pe('layers.length') === nl + 1 && pe('layers[layers.indexOf(active) + 1].name') === '밑색' && pe('layers[layers.indexOf(active) + 1].kind') === 'raster' && pe('active.name') === act, '획 레이어를 고른 채 채우면 바로 아래에 밑색 레이어 (선화는 계속 고른 채)');
+  const put = pe('window.__put');
+  ok(put && put.x === 120 && put.id.width === 62 && put.id.data[(0 * 62 + 30) * 4] === 0x33 && put.id.data[(0 * 62 + 30) * 4 + 2] === 0x99 && put.id.data[(0 * 62 + 30) * 4 + 3] === 255 && put.id.data[3] === 255 && put.id.data[(0 * 62 + 61) * 4 + 3] === 255, '두 선 사이를 지금 색으로 칠하고, 선 밑까지 2px 넓혀 흰 틈이 없음');
+  ok(pe('penPrefs.recent[0]') === '#336699' && $p('#swatches button').dataset.tip.startsWith('최근 색 #336699'), '칠한 색이 최근 색 팔레트에 (말풍선)');
+  ptr('pointerdown', 75, 150); ptr('pointerup', 75, 150);
+  ok(pe('layers.length') === nl + 1, '한 번 더 칠하면 같은 밑색 레이어에');
+  const flatsImg = pe('layers[layers.indexOf(active) + 1].img');
+  $p('#undo').click();
+  ok(pe('layers.length') === nl + 1 && pe('layers[layers.indexOf(active) + 1].img') !== flatsImg, '되돌리기: 칠하기 전 그림으로');
+  $p('#undo').click();
+  ok(pe('layers.length') === nl, '되돌리기: 밑색 레이어도 사라짐');
+  ptr('pointerdown', 60, 100); ptr('pointerup', 60, 100); // 캔버스 x 120 = 선 위
+  ok(!$p('#alert').hidden && $p('#alert-h').textContent === '선 위를 눌렀어요' && pe('layers.length') === nl, '선 위를 누르면 가운데 창으로 안내, 칠하지 않음');
+  $p('#alert-ok').click();
+  // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
+  pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));
+  $p('#swatches button').click();
+  ok(pe('color.value') === '#336699' && pe('tool') === 'gpen' && $p('#swatches button').classList.contains('on'), '최근 색을 누르면 그 색으로 (지우개였으면 G펜으로)');
+  draw(10, 470, 60, 470);
+  ok(pe('penPrefs.recent[0]') === '#336699' && pe('penPrefs.recent.filter(c => c === "#336699").length') === 1, '그린 색도 팔레트에, 같은 색은 한 번만');
+  $p('#undo').click();
+  pe("color.value = '#1a1a1a'; vctx.getImageData = () => ({ data: [200, 16, 32, 255] }); delete vctx.putImageData");
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
   // 손떨림 보정 (0~10): 떨리는 선을 매끈하게, 끝은 펜을 뗀 자리까지, 단계는 기억
   const stabEl = $p('#stab');
   ok($p('[data-k="stab"]').dataset.tip.startsWith('손떨림 보정 (0~10)') && $p('[data-k="stab"] span').textContent === '손떨림 보정' && stabEl.value === '0', '손떨림 보정 조절기 (말풍선, 처음엔 0)');
@@ -276,7 +314,7 @@ patchZip();
   ok(Math.max(...per.slice(6)) <= Math.max(...per.slice(0, 6)) * 1.5 + 2, `그리는 중: 점마다 찍는 양이 일정 (${per.join(',')})`);
   ok(pe('active.strokes.length') === 30 && !pe('live.on'), '손을 떼면 획이 레이어에 들어가고 임시 캔버스는 꺼짐');
   // 되돌리기 기록은 획 배열을 복사하지 않음 (200번 × 획 수천 개도 가벼움)
-  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity','되돌리기 기록: 획 목록과 이름·보이기·투명도만 (그림 복사 없음)');
+  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,img,png','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
   ok(pe('(() => { const s = state(); return s.list.find(e => e.l === active).strokes === active.strokes; })()'), '되돌리기 기록은 획 배열을 복사하지 않고 함께 씀');
   // 숨긴 레이어·지운 레이어는 그림을 놓아줌, 다시 보이면 그림
   $p('#ladd').click(); draw(30, 30, 90, 90);

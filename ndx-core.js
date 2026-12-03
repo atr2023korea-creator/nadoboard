@@ -241,6 +241,55 @@
     return hit;
   }
 
+  /* ---------- 채우기: 선으로 둘러싼 곳 찾기 ----------
+    rgba: 선 그림(레이어를 합친 것)의 픽셀, 투명도(알파)가 thr보다 낮은 곳을 빈 곳으로 본다.
+    (x,y)에서 이어진 빈 곳을 찾고, 선 밑으로 grow 픽셀만큼 넓혀 칠과 선 사이에 흰 틈이 안 생기게 한다.
+    돌려주는 것: { mask: Uint8Array(w*h, 1=칠함), box: {x0,y0,x1,y1}, count } 또는 선 위를 눌렀으면 null */
+  function floodMask(rgba, w, h, x, y, thr = 128, grow = 2) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= w || y >= h) return null;
+    const mask = new Uint8Array(w * h), free = i => !mask[i] && rgba[i * 4 + 3] < thr;
+    if (!free(y * w + x)) return null;
+    let x0 = x, x1 = x, y0 = y, y1 = y, count = 0;
+    const stack = [x, y];
+    while (stack.length) {
+      const sy = stack.pop(), sx = stack.pop(), row = sy * w;
+      if (!free(row + sx)) continue;
+      let l = sx, r = sx;
+      while (l > 0 && free(row + l - 1)) l--;
+      while (r < w - 1 && free(row + r + 1)) r++;
+      for (let i = l; i <= r; i++) mask[row + i] = 1;
+      count += r - l + 1;
+      if (l < x0) x0 = l; if (r > x1) x1 = r; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+      for (const ny of [sy - 1, sy + 1]) {
+        if (ny < 0 || ny >= h) continue;
+        const nr = ny * w;
+        let i = l;
+        while (i <= r) {
+          if (free(nr + i)) { stack.push(i, ny); while (i <= r && free(nr + i)) i++; }
+          else i++;
+        }
+      }
+    }
+    if (grow > 0) { // 네모 안에서 가로·세로로 넓히기
+      const bx0 = Math.max(0, x0 - grow), bx1 = Math.min(w - 1, x1 + grow), by0 = Math.max(0, y0 - grow), by1 = Math.min(h - 1, y1 + grow);
+      const tmp = new Uint8Array(w * h);
+      for (let yy = by0; yy <= by1; yy++) for (let xx = bx0; xx <= bx1; xx++) {
+        const a = Math.max(bx0, xx - grow), b = Math.min(bx1, xx + grow);
+        for (let k = a; k <= b; k++) if (mask[yy * w + k]) { tmp[yy * w + xx] = 1; break; }
+      }
+      count = 0;
+      for (let yy = by0; yy <= by1; yy++) for (let xx = bx0; xx <= bx1; xx++) {
+        const a = Math.max(by0, yy - grow), b = Math.min(by1, yy + grow);
+        let on = 0;
+        for (let k = a; k <= b; k++) if (tmp[k * w + xx]) { on = 1; break; }
+        mask[yy * w + xx] = on; count += on;
+      }
+      x0 = bx0; x1 = bx1; y0 = by0; y1 = by1;
+    }
+    return { mask, box: { x0, y0, x1, y1 }, count };
+  }
+
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -308,5 +357,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

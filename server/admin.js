@@ -78,7 +78,13 @@ const OWNER_ONLY = [/^POST \/v1\/admin\/passes/, /^POST \/v1\/admin\/funds$/, /^
 function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, passes = null, book = null, pub = null, downloads = null, cloud = null }) {
   const list = parseAdmins(admins);
   // 클라우드 용량: 쓴 양은 cloud.used(), 등급은 cloud/server.js의 planOf와 같은 규칙 (요금제 기간 안이면 그 요금제의 cloud 칸, 아니면 무료)
-  const tierOf = u => { const k = u.plan !== 'free' && u.periodEnd > now() ? ((pricing.PLANS[u.plan] || {}).cloud || u.plan) : 'free'; return CLOUD_PLANS[k] ? k : 'free'; };
+  // 요금제의 cloud 칸은 어드민 [요금제]에서 고친 값 먼저 (cloud.tierOf가 있으면 그것, 없으면 요금표 저장소 → pricing.js 기본값)
+  const planTier = plan => {
+    if (cloud && typeof cloud.tierOf === 'function') return cloud.tierOf(plan);
+    let P = pricing.PLANS; try { P = (book && book.get().PLANS) || P; } catch { }
+    return (P[plan] || pricing.PLANS[plan] || {}).cloud || plan;
+  };
+  const tierOf = u => { const k = u.plan !== 'free' && u.periodEnd > now() ? planTier(u.plan) : 'free'; return CLOUD_PLANS[k] ? k : 'free'; };
   const storageOf = u => { if (!cloud) return null; const tier = tierOf(u); return { used: cloud.used(u.email), quota: CLOUD_PLANS[tier].quota, tier }; };
   let dlMap = { ...DOWNLOADS };
   try { Object.assign(dlMap, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { console.warn('[나도 관리자] NADO_DOWNLOADS 형식이 틀려 기본 내려받기 목록을 씁니다'); }

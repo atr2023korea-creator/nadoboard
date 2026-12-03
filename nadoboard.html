@@ -7856,7 +7856,7 @@ function payProblem(e) {
   return showProblem(t('prob.pay'), { code: e?.code || 'other', why: e?.why || payErr(e) });
 }
 // 결제는 크롬으로 (2026-12-02 대표님): 데스크톱판·태블릿판은 앱 안 결제창 대신 크롬으로 결제 페이지를 연다. 브라우저판(이미 브라우저)·시험은 예전처럼 창
-const PAY_PAGE = 'https://nadocut.com/pay';
+const PAY_PAGE = 'https://nadotool.com/pay.html'; // 웹 결제 페이지(site/pay.html). 나도컷에 결제 페이지가 생기면 홈페이지 세션과 맞춰 바꾼다
 async function payOpen() {
   if (!nado.token) return showProblem(t('prob.login'), { code: 'no_auth', why: t('ai.err.noAuth') });
   const viaChrome = window.nadoTablet?.openChrome || window.nadoDesktop?.openChrome;

@@ -649,11 +649,10 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     return cloud.busy;
   }
   if (CloudLib) {
-    hooks.opened = work => { cloud.current = work; if (editorCloud()) { apply19(); return; } linked(work).then(st => { if (st && st.work) { setStatus(navigator.onLine === false ? 'off' : 'ok'); syncNow(work).catch(() => {}); } else setStatus(''); apply19(); }); };
+    hooks.opened = work => { cloud.current = work; if (editorCloud()) { apply19(); return; } linked(work).then(st => { if (st && st.work) setStatus(navigator.onLine === false ? 'off' : 'ok'); else setStatus(''); apply19(); }); };
     hooks.wrote = (work, rel) => {
       if (editorCloud() || rel === STATE || rel.startsWith(BACKUP + '/')) return;
-      clearTimeout(cloud.timer);
-      cloud.timer = setTimeout(() => linked(work).then(st => { if (!st || !st.work) return; if (navigator.onLine === false) { setStatus('off'); return; } syncNow(work).catch(() => {}); }), 4000); // 몇 초 모아서
+      // 자동 동기화는 하지 않는다 (2026-12-03 대표님 결정: 작가가 [동기화]를 누를 때 한 번만, 모든 프로그램)
     };
     // 나중에 받기로 한 그림: 편집기가 열려고 할 때 받는다
     hooks.fetchLazy = async (work, rel) => {
@@ -672,7 +671,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     global.nadoCloudTarget = async (name, w) => { const d = await global.nadoTablet.workDir(name, { create: true }); if (w && w.rating) cloud.rating[d.name] = w.rating; return d; };
     // 나도보드가 syncWork 에 넘길 설정: 그림 원본은 컷을 열 때 받기(설정 '그림 모두 미리 받기'를 켜면 한 번에)
     global.nadoCloudSyncOpts = () => ({ lazy: !cPref().prefetch });
-    global.addEventListener('online', () => { if (cloud.current && !editorCloud()) syncNow(cloud.current).catch(() => {}); });
+    global.addEventListener('online', () => { if (badge && !badge.hidden && badge.dataset.st === 'off') setStatus('ok'); });
     global.addEventListener('offline', () => { if (badge && !badge.hidden) setStatus('off'); });
   }
   function errText(e) { return e && (e.code === 'network' || /fetch|network/i.test(e.message || '')) ? t('cOffline') : t('cErr') + ((e && (e.message || e.code)) || e); }

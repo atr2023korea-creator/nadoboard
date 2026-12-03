@@ -20,8 +20,8 @@
   function subWordOf(w, list) { w = String(w || '').trim().toLowerCase(); return list.find(k => w === SUB_WORD.ko[k] || w === SUB_WORD.en[k]) || null; }
   const TR_WORD = { ko: { cut: '자르기', dissolve: '디졸브', fade: '페이드' }, en: { cut: 'cut', dissolve: 'dissolve', fade: 'fade' } };
   const KEY_WORD = {
-    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', pos: '위치', style: '모양', size: '크기', color: '색', hide: '숨김', text: '글' },
-    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', pos: 'position', style: 'style', size: 'size', color: 'color', hide: 'hide', text: 'text' },
+    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', pos: '위치', style: '모양', size: '크기', color: '색', hide: '숨김', text: '글', fin: '페이드인', fout: '페이드아웃', noduck: '대사 때 그대로' },
+    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', pos: 'position', style: 'style', size: 'size', color: 'color', hide: 'hide', text: 'text', fin: 'fadein', fout: 'fadeout', noduck: 'no duck' },
   };
 
   // 컷의 영상·그림: 채택 영상 → 영상 결과 → 채택 그림 → 첫 그림 → 콘티 → 없음(장면 글 카드)
@@ -99,6 +99,9 @@
           const head = p.split(/\s+/)[0];
           if (wordIs(head, 'vol')) { const v = num(p); if (v != null) a.vol = /%/.test(p) || v > 1 ? v / 100 : v; }
           else if (wordIs(head, 'at')) a.at = num(p) ?? 0;
+          else if (wordIs(head, 'fin')) a.fin = Math.max(0, num(p) || 0);
+          else if (wordIs(head, 'fout')) a.fout = Math.max(0, num(p) || 0);
+          else if (wordIs(p, 'noduck')) a.noduck = true;
         }
         ed.audio.push(a);
       }
@@ -149,6 +152,9 @@
         const p = [a.path];
         if (a.vol !== 1) p.push(K.vol + ' ' + Math.round(a.vol * 100) + '%');
         if (a.at) p.push(K.at + ' ' + sec(a.at));
+        if (a.fin) p.push(K.fin + ' ' + sec(a.fin));
+        if (a.fout) p.push(K.fout + ' ' + sec(a.fout));
+        if (a.noduck && a.kind === 'music') p.push(K.noduck);
         out.push('- ' + K[a.kind] + ': ' + p.join(', '));
       }
     }
@@ -302,6 +308,44 @@
     return out;
   }
 
+  /* ---------- 소리 크기 흐름: 페이드인·페이드아웃·대사 때 음악 줄이기(더킹) ---------- */
+  // 음악은 기본으로 음성(대사)이 나오는 동안 DUCK 배로 줄었다가 돌아온다. '대사 때 그대로'면 안 줄인다.
+  const DUCK = 0.3, DUCK_IN = 0.25, DUCK_OUT = 0.4;
+  // 소리 하나의 끝 (소리 길이 durs[경로], 모르면 voice 2초·그 밖은 영상 끝까지), 영상 끝을 넘지 않음
+  function audioEnd(tl, a, durs) { const d = (durs || {})[a.path]; return Math.min(tl.total, a.start + (d != null ? d : a.kind === 'voice' ? 2 : tl.total)); }
+  function duckSpans(tl, durs) {
+    const sp = tl.audio.filter(a => a.kind === 'voice').map(a => [a.start, audioEnd(tl, a, durs)]).filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0]), out = [];
+    for (const s of sp) { const l = out[out.length - 1]; if (l && s[0] <= l[1] + DUCK_IN + DUCK_OUT) l[1] = Math.max(l[1], s[1]); else out.push(s.slice()); }
+    return out;
+  }
+  // 영상 시간 x에서 이 소리의 크기 (0~vol)
+  function gainAt(tl, a, x, durs, spans) {
+    const s = a.start, e = audioEnd(tl, a, durs);
+    if (x < s || x > e) return 0;
+    let g = a.vol == null ? 1 : a.vol;
+    if (a.fin > 0 && x < s + a.fin) g *= (x - s) / a.fin;
+    if (a.fout > 0 && x > e - a.fout) g *= Math.max(0, (e - x) / a.fout);
+    if (a.kind === 'music' && !a.noduck) {
+      let k = 1;
+      for (const [vs, ve] of spans || duckSpans(tl, durs)) {
+        if (x >= vs && x <= ve) k = Math.min(k, DUCK);
+        else if (x < vs && x > vs - DUCK_IN) k = Math.min(k, 1 - (1 - DUCK) * (x - (vs - DUCK_IN)) / DUCK_IN);
+        else if (x > ve && x < ve + DUCK_OUT) k = Math.min(k, DUCK + (1 - DUCK) * (x - ve) / DUCK_OUT);
+      }
+      g *= k;
+    }
+    return g;
+  }
+  // 소리 크기를 꺾이는 점들로: [[영상 초, 크기]…] (점 사이는 곧게 이어짐 → WebAudio linearRamp)
+  function gainPoints(tl, a, durs) {
+    const s = a.start, e = audioEnd(tl, a, durs), spans = a.kind === 'music' && !a.noduck ? duckSpans(tl, durs) : [];
+    const ts = [s, e];
+    if (a.fin > 0) ts.push(s + a.fin);
+    if (a.fout > 0) ts.push(e - a.fout);
+    for (const [vs, ve] of spans) ts.push(vs - DUCK_IN, vs, ve, ve + DUCK_OUT);
+    return [...new Set(ts.filter(x => x >= s && x <= e).map(x => Math.round(x * 1000) / 1000))].sort((x, y) => x - y).map(x => [x, Math.round(gainAt(tl, a, x, durs, spans) * 1000) / 1000]);
+  }
+
   function subLine(s) { return s.custom != null ? s.custom : A.subText(s); }
   function toSrt(tl) { return A.toSrt({ cuts: tl.shown.map(c => ({ subs: c.subs.filter(s => !s.hide).map(s => s.custom != null ? Object.assign({}, s, { who: '', kind: 'narr', text: s.custom }) : s) })) }); }
 
@@ -340,7 +384,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { DUCK, audioEnd, duckSpans, gainAt, gainPoints, SUB_POS, SUB_STYLE, SUB_SIZE, SUB_COLOR, SUB_HEX, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

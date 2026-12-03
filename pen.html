@@ -36,6 +36,10 @@ button.on{background:var(--on-bg);border-color:var(--accent)}
 button.primary{background:var(--ink);color:var(--bar);border-color:var(--ink)}
 button:disabled{opacity:.4}
 label.ctl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+#pressv{width:24px;height:24px;fill:none;stroke-linecap:round;flex:none}
+#pressv rect{stroke:var(--soft);stroke-width:1}
+#pressv .pd{stroke:var(--soft);stroke-width:1;stroke-dasharray:2 2}
+#pressv .pc{stroke:var(--accent);stroke-width:1.8}
 label.ctl select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--bar);color:var(--ink)}
 input[type=color]{width:38px;height:34px;border:1px solid var(--soft);border-radius:8px;padding:2px;background:var(--bar)}
 input[type=range]{width:110px}
@@ -116,6 +120,7 @@ input[type=range]{width:110px}
     <span id="swatches" role="group"></span>
     <label class="ctl" id="opt-size" data-k="size"><span></span><input id="size" type="range" min="0.3" max="4" step="0.1" value="1"></label>
     <label class="ctl" id="opt-stab" data-k="stab"><span></span><input id="stab" type="range" min="0" max="10" step="1" value="0" style="width:80px"><b id="stabv" style="min-width:1.2em;font-weight:600;color:var(--ink)">0</b></label>
+    <label class="ctl" id="opt-press" data-k="press"><span></span><input id="press" type="range" min="-5" max="5" step="1" value="0" style="width:80px"><svg id="pressv" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="3"/><path d="M3 21L21 3" class="pd"/><path d="" class="pc"/></svg><b id="presst" style="min-width:2.4em;font-weight:600;color:var(--ink)"></b></label>
     <label class="ctl" id="opt-toneKind" data-k="toneKind"><span></span><select id="toneKind"><option value="dot"></option><option value="line"></option></select></label>
     <label class="ctl" id="opt-toneStep" data-k="toneStep"><span></span><input id="toneStep" type="range" min="4" max="16" step="1" value="8" style="width:80px"><b id="toneStepv" style="min-width:1.2em;font-weight:600;color:var(--ink)">8</b></label>
     <label class="ctl" id="opt-toneDen" data-k="toneDen"><span></span><input id="toneDen" type="range" min="5" max="80" step="5" value="30" style="width:80px"><b id="toneDenv" style="min-width:2.2em;font-weight:600;color:var(--ink)">30%</b></label>
@@ -228,6 +233,8 @@ const I18N = {
     refSize: '크기 바꾸기\n끌어서 참고 그림 창의 크기를 바꿔요.',
     refEmpty: '그림 파일을 여기에 끌어 놓거나,\n눌러서 고르거나, Ctrl+V로 붙여 넣으세요.',
     refBadH: '참고 그림을 열지 못했어요', refBadP: 'PNG·JPG·WEBP 같은 그림 파일만 참고 그림으로 열 수 있어요.\n다른 그림 파일로 다시 해 보세요.',
+    press: ['필압', '필압 곡선 (-5~5)\n펜을 누르는 힘에 따라 선이 굵고 진해지는 정도를 손힘에 맞춰요. 옆의 작은 그림이 곡선이에요(가로: 누른 힘, 세로: 굵기).\n+ 쪽: 살짝 눌러도 굵고 진하게. 손힘이 약하거나 선이 너무 가늘게 나올 때.\n− 쪽: 세게 눌러야 굵게. 가는 선을 섬세하게 조절하고 싶을 때.\n0은 펜이 주는 그대로예요. 태블릿 펜에만 쓰여요(마우스는 상관없음). 다음에 열어도 기억해요.'],
+    pressNormal: '보통',
     lblend: ['혼합', '혼합 모드\n고른 레이어를 아래 그림과 어떻게 섞을지 정해요. 저장할 때도 그대로예요.\n곱하기: 어둡게 겹쳐요. 그림자에 써요.\n스크린: 밝게 겹쳐요. 빛·안개에 써요.\n오버레이: 밝은 곳은 더 밝게, 어두운 곳은 더 어둡게. 분위기 색에 써요.\n닷지: 아주 환하게 빛나요. 반짝임·불빛에 써요.\n더하기: 색을 더해 빛나게 해요. 발광 효과에 써요.'],
     lclip: ['클리핑', '클리핑 (아래 레이어에 맞춰 자르기)\n켜면 이 레이어가 바로 아래 레이어에 칠해진 곳에만 보여요. 밑색 위에 그림자·빛을 칠할 때 삐져나가지 않아요.\n여러 레이어를 차례로 켜면 모두 같은 아래 레이어에 맞춰져요. 다시 누르면 꺼요. 맨 아래 레이어는 켤 수 없어요.'],
     blendNames: { 'src-over': '보통', multiply: '곱하기', screen: '스크린', overlay: '오버레이', 'color-dodge': '닷지', plus: '더하기(발광)', darken: '어둡게', lighten: '밝게' },
@@ -300,6 +307,8 @@ const I18N = {
     refSize: 'Resize\nDrag to change the size of the reference window.',
     refEmpty: 'Drop a picture file here,\npress to choose one, or paste with Ctrl+V.',
     refBadH: 'Could not open the reference picture', refBadP: 'Only picture files such as PNG, JPG or WEBP can be opened as a reference.\nTry again with another picture file.',
+    press: ['Pressure', 'Pressure curve (-5 to 5)\nMatches how thick and dark the line gets with pen pressure to your hand. The small picture next to it is the curve (across: how hard you press, up: width).\n+ side: thick and dark even with a light press. For a light hand or lines coming out too thin.\n− side: you must press hard to get thick. For fine control of thin lines.\n0 uses the pen\'s pressure as it is. Only for tablet pens (a mouse is not affected). Remembered next time.'],
+    pressNormal: 'Normal',
     lblend: ['Blend', 'Blend mode\nSets how the picked layer mixes with the picture below. Saved as set.\nMultiply: overlaps darker. Use it for shadows.\nScreen: overlaps lighter. Use it for light and haze.\nOverlay: light parts get lighter, dark parts darker. Use it for mood colors.\nDodge: glows very brightly. Use it for sparkles and lamps.\nAdd: adds the colors to glow. Use it for glow effects.'],
     lclip: ['Clipping', 'Clipping (cut to the layer below)\nWhen on, this layer shows only where the layer right below it is painted. Shadows and highlights painted over flats will not spill out.\nTurn it on for several layers in a row and they all follow the same layer below. Press again to turn it off. The bottom layer cannot use it.'],
     blendNames: { 'src-over': 'Normal', multiply: 'Multiply', screen: 'Screen', overlay: 'Overlay', 'color-dodge': 'Dodge', plus: 'Add (glow)', darken: 'Darken', lighten: 'Lighten' },
@@ -431,6 +440,18 @@ gap.addEventListener('input', () => {
   $('#gapv').textContent = gap.value; penPrefs.gap = +gap.value;
   try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
 });
+// 필압 곡선 (-5~5): 손힘에 맞게. 옆의 작은 그림이 곡선 (가로 = 누른 힘, 세로 = 굵기·진하기)
+const press = $('#press');
+press.value = Math.min(5, Math.max(-5, Math.round(+penPrefs.press || 0)));
+function updPress(save) {
+  const k = +press.value, pts = [];
+  for (let i = 0; i <= 12; i++) { const p = i / 12; pts.push(`${(3 + p * 18).toFixed(1)},${(21 - NDX.pressCurve(p, k) * 18).toFixed(1)}`); }
+  $('#pressv .pc').setAttribute('d', 'M' + pts.join('L'));
+  $('#presst').textContent = k ? (k > 0 ? '+' : '−') + Math.abs(k) : T('pressNormal');
+  if (save) { penPrefs.press = k; try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { } }
+}
+updPress(false);
+press.addEventListener('input', () => updPress(true));
 stab.addEventListener('input', () => {
   $('#stabv').textContent = stab.value; penPrefs.stab = +stab.value;
   try { localStorage.setItem(PEN_KEY, JSON.stringify(penPrefs)); } catch { }
@@ -682,7 +703,7 @@ $('#ltoggle').classList.toggle('on', !lpanel.hidden);
 let lastPen = 'gpen';
 const OPTS = { // 도구마다 위 막대에 보일 설정
   color: ['gpen', 'pencil', 'marker', 'picker', 'fill', 'tone'], size: ['gpen', 'pencil', 'marker', 'eraser', 'strokeEraser'],
-  stab: ['gpen', 'pencil', 'marker'], toneKind: ['tone'], toneStep: ['tone'], toneDen: ['tone'], gap: ['fill', 'tone'],
+  stab: ['gpen', 'pencil', 'marker'], press: ['gpen', 'pencil', 'marker', 'eraser'], toneKind: ['tone'], toneStep: ['tone'], toneDen: ['tone'], gap: ['fill', 'tone'],
 };
 function updOpts() {
   for (const k in OPTS) $('#opt-' + k).hidden = !OPTS[k].includes(tool);
@@ -729,7 +750,7 @@ function twoFingers() {
   return { m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
 }
 function pos(e) { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
-function pressure(e) { return e.pointerType === 'pen' ? Math.max(0.02, e.pressure || 0) : 0.6; }
+function pressure(e) { return e.pointerType === 'pen' ? Math.max(0.02, NDX.pressCurve(e.pressure || 0, +press.value)) : 0.6; } // 필압 곡선을 거친 값을 저장 (다시 열어도 같은 선)
 /* 손떨림 보정: 펜 끝을 바로 쓰지 않고 따라가는 점(cur.sm)이 펜 쪽으로 조금씩 다가간다 (지수 평활).
    단계가 클수록 천천히 다가가 떨림이 걸러진다. 파일에는 다듬은 점이 저장된다 (다시 열어도 같은 선) */
 const followRate = lv => 1 / (1 + lv * 0.75); // 0 → 1(그대로), 10 → 약 0.12

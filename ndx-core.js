@@ -441,6 +441,11 @@
   /* ---------- 혼합 모드: OpenRaster composite-op(svg: 뺀 이름) → 캔버스 globalCompositeOperation. 모르는 값은 보통으로 그리고 저장할 때는 그대로 ---------- */
   const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
   const blendOp = b => BLENDS[b] || 'source-over';
+  /* 필압 곡선: 펜이 준 필압 p(0~1)를 손힘에 맞게 바꾼다. k는 -5~5. + 쪽은 살짝 눌러도 세게, - 쪽은 세게 눌러야 세게. 0은 그대로 */
+  function pressCurve(p, k) {
+    p = Math.max(0, Math.min(1, +p || 0));
+    return k ? Math.pow(p, Math.pow(2, -k / 3)) : p;
+  }
 
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -509,5 +514,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

@@ -285,6 +285,20 @@ patchZip();
   $p('#undo').click();
   ok(pe('layers.length') === nl && pe('active.name') === lname0, '되돌리기: 새 레이어도 사라짐');
   $p('#done').disabled = false;
+  // 필압 곡선: 펜 필압만 바꿔 저장, 마우스는 그대로
+  ok(NDX.pressCurve(0.7, 0) === 0.7 && NDX.pressCurve(0.5, 5) > 0.75 && NDX.pressCurve(0.5, -5) < 0.15 && NDX.pressCurve(1, 5) === 1 && NDX.pressCurve(0, -5) === 0 && NDX.pressCurve(2, 3) === 1, '필압 곡선: 0은 그대로, +는 살짝 눌러도 세게, −는 세게 눌러야, 끝(0·1)은 그대로');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  ok(!$p('#opt-press').hidden && $p('[data-k="press"]').dataset.tip.startsWith('필압 곡선') && $p('#presst').textContent === '보통' && /^M3\.0,21\.0L/.test($p('#pressv .pc').getAttribute('d')), '펜 도구엔 위 막대에 필압 (말풍선, 0은 보통, 곡선 그림)');
+  $p('#press').value = '5'; $p('#press').dispatchEvent(new pw.Event('input'));
+  const nP = pe('active.strokes.length'), rec0 = pe('JSON.stringify(penPrefs.recent)');
+  draw(10, 400, 100, 400);
+  ok(Math.abs(pe(`active.strokes[${nP}].pts[0].p`) - NDX.pressCurve(0.7, 5)) < 0.01 && $p('#presst').textContent === '+5' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).press === 5, '필압 +5: 저장되는 필압이 곡선을 거침 (기억)');
+  draw(10, 420, 100, 420, { type: 'mouse' });
+  ok(pe(`active.strokes[${nP + 1}].pts[0].p`) === 0.6, '마우스는 필압 곡선과 상관없음');
+  $p('#undo').click(); $p('#undo').click();
+  $p('#press').value = '0'; $p('#press').dispatchEvent(new pw.Event('input')); pe('penPrefs.recent = ' + rec0 + '; renderSwatches()');
+  pe('setTool("fill")');
+  ok($p('#opt-press').hidden, '채우기엔 필압 조절이 안 보임');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));

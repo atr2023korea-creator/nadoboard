@@ -28,6 +28,11 @@
 - 손: 팔을 내리고 쉴 때 엄지는 몸이 향하는 앞쪽을 가리킨다. 손등이 카메라를 보면 엄지는 몸통 쪽, 손바닥이 카메라를 보면 엄지는 몸 바깥쪽. 손이 크게 보이는 컷은 `palm (or back of hand) facing the camera, thumb on frame-left/right`를 함께 쓴다 (왼손·오른손과 엄지 쪽이 맞는지 한 번 따져 본다).
 - 발·손이 주인공인 컷(발 클로즈업 등)은 어느 발인지·발끝 방향·땅을 딛는 부분을 화면 기준으로 쓴다: `left foot (frame-right) in a white Croc, toes pointing toward the camera`.
 
+## 흉터·피·상처 (그림 AI는 흉터를 새 상처로 그린다)
+- 흉터·점·문신 같은 고정 특징은 오래된 것임을 못 박는다: `old healed scar, thin pale line, no blood`.
+- 대본에 없는 피·상처·폭력은 지어내지 않는다. 없으면 `no blood, no injury`를 함께 써서 막는다.
+- 흉터를 빛으로 강조하는 문구(`scar catching the light` 등)는 대본이 요구할 때만.
+
 ## 반복을 줄인다
 - 그림체·분위기 설명은 한 구절만. 연출 의도는 감정 형용사를 늘어놓지 말고 구도·빛으로만 바꾼다.
 - "앞 컷과 같은 인물"이라고 쓰지 않는다. 매번 외모를 쓰고 시트를 붙인다.

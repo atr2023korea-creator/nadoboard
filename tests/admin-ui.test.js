@@ -147,7 +147,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
 
   // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
   w.NadoAdmin.go('pricing'); await wait(80);
-  ok(/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 미연결 경고, 모든 칸 말풍선');
+  ok(!/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 연결됨(미연결 경고 없음), 모든 칸 말풍선');
   const krwIn = $$('main input[type=number]').find(el => el.getAttribute('aria-label') === '기본 · 요금');
   ok(krwIn && krwIn.value === '9900' && /기본값 9,900/.test(krwIn.dataset.tip), '기본 요금 칸 (말풍선에 기본값)');
   krwIn.value = '12000';

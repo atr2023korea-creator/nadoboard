@@ -135,7 +135,7 @@ const DAY = 86400000;
   // 요금제 고치기 → /v1/pricing(홈페이지)에 바로 반영
   ok((await call('GET', '/v1/pricing')).j.plans.basic.krw === 9900, '처음에는 pricing.js 기본값');
   r = await call('GET', '/v1/admin/pricing', { auth: S });
-  ok(r.status === 200 && r.j.plans.basic.now.krw === 9900 && r.j.plans.basic.base.krw === 9900 && r.j.plans.webtoon_w1.now.allowance === 780 && r.j.packs.pack100.now.credits === 100 && r.j.payLinked === false && !('models' in r.j.plans.basic.now), '직원도 요금표를 봄 (고칠 수 있는 칸만, 결제 연결 여부)');
+  ok(r.status === 200 && r.j.plans.basic.now.krw === 9900 && r.j.plans.basic.base.krw === 9900 && r.j.plans.webtoon_w1.now.allowance === 780 && r.j.packs.pack100.now.credits === 100 && r.j.payLinked === true && !('models' in r.j.plans.basic.now), '직원도 요금표를 봄 (고칠 수 있는 칸만, 결제 연결됨 — payment.js priceBook)');
   const patch = { plans: { basic: { krw: 12000 }, creator: { sale: true }, webtoon_w1: { cloud: 'studio' } }, packs: { pack100: { credits: 120 } } };
   ok((await call('POST', '/v1/admin/pricing/preview', { auth: S, body: { patch } })).status === 403 && (await call('POST', '/v1/admin/pricing', { auth: S, body: { patch, reason: 'x' } })).status === 403, '직원은 요금제를 못 바꿈');
   r = await call('POST', '/v1/admin/pricing/preview', { auth: A, body: { patch } });

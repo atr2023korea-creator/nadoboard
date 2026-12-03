@@ -515,6 +515,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     'POST /v1/pay/confirm': async req => { const u = auth(req), b = await body(req); const r = await pay.confirm(u, b); return json({ ...r, me: meOf(fresh(store.getUser(u.email))) }); },
     'POST /v1/pay/cancel': async req => { const u = auth(req); pay.cancel(u); return json(pay.status(store.getUser(u.email))); },
     'POST /v1/pay/resume': async req => { const u = auth(req); pay.resume(u); return json(pay.status(store.getUser(u.email))); },
+    'POST /v1/pay/price-ok': async req => { const u = auth(req); pay.priceOk(u); return json(pay.status(store.getUser(u.email))); }, // 올린 요금 동의 (30일 전 안내 뒤)
     'POST /v1/pay/refund': async req => { const u = auth(req), b = await body(req); const r = await pay.refund(u, b.orderId); return json({ ...r, me: meOf(fresh(store.getUser(u.email))) }); },
     // 대행사 → 서버. 로그인 없이 서명으로 확인 (본문은 서명 확인을 위해 글자 그대로 읽는다)
     'POST /v1/pay/webhook': async req => json(await pay.webhook(await req.text(), req.headers)),

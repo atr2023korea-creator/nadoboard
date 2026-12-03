@@ -1576,7 +1576,7 @@ body.narrow header.bar .dd hr{display:none}
   else root.NadoCloud = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|mp4|webm|json)$/i;
+  const EXT = /\.(ndc|md|png|jpe?g|webp|gif|svg|avif|ndx|mp4|webm|mov|m4v|json)$/i; // ndx: 나도그림(레이어·획), mov·m4v: 폰·맥 영상
   // 숨김 폴더 중 예외: 마스터 콘티 백업(.nado-backup/시각_바꾼내용_마스터.ndc, NDC-SPEC v0.3 4절)만. 화 파일 백업은 올리지 않는다
   const MASTER_BACKUP = /^\.nado-backup\/[^/.][^/]*_(마스터|master)\.ndc$/;
   const MASTER_BACKUPS_KEEP = 10; // 클라우드에 올릴 최근 마스터 백업 수
@@ -1673,7 +1673,8 @@ body.narrow header.bar .dd hr{display:none}
     if (st.work && st.work !== workId) throw new CloudError('other_work', '이 폴더는 다른 클라우드 작품과 이어져 있습니다.');
     st.remote = st.remote || {};
     // 내 기기의 지금 모습
-    const local = {}, bytesOf = {}, partsOf = {}; // partsOf[경로] = [[조각 해시, 바이트]…] (PART보다 큰 파일만)
+    // 내용은 붙잡아 두지 않는다 (영상·그림이 많은 작품도 메모리에 파일 하나씩만). 올릴 때 다시 읽고 해시를 확인한다
+    const local = {}, sizeOf = {}, partsOf = {}; // partsOf[경로] = [조각 해시…] (PART보다 큰 파일만)
     // 파일 이름은 NFC(한글이 합쳐진 꼴)로 맞춰 비교·올리기. 맥·아이폰은 NFD(자모가 나뉜 꼴)로 줄 수 있어, 실제 읽기·쓰기·지우기는 그 기기의 이름(raw)으로
     // 같은 이름이 두 꼴로 다 있으면 NFC 쪽만 쓴다 (클라우드에 같은 이름이 두 번 생기지 않게)
     const rawOf = {};
@@ -1681,8 +1682,8 @@ body.narrow header.bar .dd hr{display:none}
     const R = p => rawOf[p] || p;
     for (const p of pickPaths(Object.keys(rawOf), masterBackups)) {
       const b = await folder.read(R(p));
-      local[p] = await sha256(b); bytesOf[p] = b;
-      if (b.length > PART) { partsOf[p] = []; for (const x of splitParts(b)) partsOf[p].push([await sha256(x), x]); }
+      local[p] = await sha256(b); sizeOf[p] = b.length;
+      if (b.length > PART) { partsOf[p] = []; for (const x of splitParts(b)) partsOf[p].push(await sha256(x)); }
     }
     // 안전장치 1 (2026-12-01 사고: 같은 작품을 새 빈 폴더로 받을 때 다른 폴더의 맞춘 기록을 써서, 파일 17개를 모두 '내가 지움'으로 올림)
     // 맞춘 기록의 파일이 이 폴더에 하나도 없으면 이 폴더의 기록이 아니다 → 기록을 버리고 처음 받기로
@@ -1699,7 +1700,7 @@ body.narrow header.bar .dd hr{display:none}
     if (mode !== 'down') for (const [p, h] of Object.entries(local)) if (st.files[p] !== h) {
       let m = 0; if (folder.mtime) { try { m = Math.floor(+(await folder.mtime(R(p))) || 0); } catch { } }
       const c = m > 0 ? { path: p, h, m } : { path: p, h };
-      if (partsOf[p]) c.p = partsOf[p].map(x => x[0]);
+      if (partsOf[p]) c.p = partsOf[p].slice();
       changes.push(c);
     }
     if (mode !== 'down') for (const p of Object.keys(st.files)) if (!(p in local) && !st.remote[p] && !(mode === 'up' && MASTER_BACKUP.test(p))) changes.push({ path: p, h: null });
@@ -1714,25 +1715,26 @@ body.narrow header.bar .dd hr{display:none}
     // 안전장치 3: 빈 콘티로 내용 있는 클라우드를 덮으려 하면 묻기
     if (guard && changes.some(c => c.h)) {
       const cm = full || await client.manifest(workId);
-      const info = emptyRisk(Object.fromEntries(Object.entries(bytesOf).map(([p, b]) => [p, b.length])), Object.fromEntries(Object.entries(cm.files || {}).map(([p, f]) => [p, f.n || 0])));
+      const info = emptyRisk(sizeOf, Object.fromEntries(Object.entries(cm.files || {}).map(([p, f]) => [p, f.n || 0])));
       if (info.risky && !(await guard({ ...info, mode }))) throw new CloudError('cancelled', '사용자가 멈췄어요. 아무것도 바뀌지 않았어요.');
     }
     let files, rev, conflicts = [], pushed = 0;
     if (mode === 'down') ({ files, rev } = full);
     else if (changes.length) {
-      // 올릴 덩어리: 보통 파일은 파일 통째, 큰 파일은 조각마다
-      const blobOf = new Map();
-      for (const c of changes) if (c.h) {
-        if (partsOf[c.path]) partsOf[c.path].forEach(([h, b], i) => blobOf.set(h, { path: c.path, bytes: b, part: i + 1, parts: partsOf[c.path].length }));
-        else blobOf.set(c.h, { path: c.path, bytes: bytesOf[c.path] });
-      }
-      const want = [...blobOf.keys()];
-      const missing = [];
-      for (let i = 0; i < want.length; i += 5000) missing.push(...(await client.missing(want.slice(i, i + 5000))).missing);
-      for (const h of missing) {
-        const x = blobOf.get(h);
-        onProgress(x.parts ? { step: 'up', path: x.path, part: x.part, parts: x.parts } : { step: 'up', path: x.path });
-        await client.put(h, x.bytes);
+      // 올릴 덩어리: 보통 파일은 파일 통째, 큰 파일은 조각마다. 서버에 없는 것만, 파일마다 한 번 다시 읽어서
+      const want = [...new Set(changes.filter(c => c.h).flatMap(c => partsOf[c.path] || [c.h]))];
+      const miss = new Set();
+      for (let i = 0; i < want.length; i += 5000) for (const h of (await client.missing(want.slice(i, i + 5000))).missing) miss.add(h);
+      for (const c of changes) {
+        if (!c.h || !(partsOf[c.path] || [c.h]).some(h => miss.has(h))) continue;
+        const b = await folder.read(R(c.path));
+        if (await sha256(b) !== c.h) throw new CloudError('changed', '올리는 사이에 파일이 바뀌었어요. 다시 동기화해 주세요. 클라우드는 그대로예요.');
+        if (!partsOf[c.path]) { onProgress({ step: 'up', path: c.path }); await client.put(c.h, b); miss.delete(c.h); continue; }
+        const xs = splitParts(b), ps = partsOf[c.path];
+        for (let i = 0; i < ps.length; i++) if (miss.has(ps[i])) {
+          onProgress({ step: 'up', path: c.path, part: i + 1, parts: ps.length });
+          await client.put(ps[i], xs[i]); miss.delete(ps[i]);
+        }
       }
       const r = await client.commit(workId, st.rev, changes);
       ({ files, rev } = r); conflicts = r.conflicts || []; pushed = changes.length;

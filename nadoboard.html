@@ -237,6 +237,17 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h3{margin:0 0 12px;font-size:16px}
 #wv-dlg{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;display:none;flex-direction:column;overflow:hidden}
 #wv-dlg[open]{display:flex}
+#pub-dlg{width:min(560px,94vw)}
+.pub-form{display:flex;flex-direction:column;gap:10px;max-height:66vh;overflow:auto}
+.pub-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pub-row>span:first-child{min-width:88px;color:var(--muted)}
+.pub-row select,.pub-row input:not([type]){flex:1;min-width:0}
+.pub-col{flex-direction:column;align-items:stretch}.pub-col textarea{width:100%;box-sizing:border-box}
+#pub-new{display:flex;flex-direction:column;gap:10px;border:1px solid var(--soft);border-radius:8px;padding:10px 12px}
+.pub-chips{display:flex;flex-wrap:wrap;gap:6px 12px}
+.pub-must{font-weight:600}
+#pub-prog progress{width:100%}
+#pub-iframe{position:fixed;left:-10000px;top:0;width:820px;height:600px;border:0;visibility:hidden}
 #wv-h{margin:0;padding:12px 56px 10px 16px;font-size:15px;border-bottom:1px solid var(--soft)}
 #wv-frame{flex:1;width:100%;border:0;background:var(--bg)}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
@@ -1898,6 +1909,7 @@ body.narrow header.bar .dd hr{display:none}
             <hr>
             <button id="b-copy" class="hm" role="menuitem" data-ic="📋" data-kbd="Ctrl+Shift+C" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
             <button id="b-share" class="hm" role="menuitem" data-ic="📤" data-i18n="btn.share" data-tip-key="tip.share" hidden></button>
+            <button id="b-pub" role="menuitem" data-ic="📤" data-i18n="btn.pub" data-tip-key="tip.pub"></button>
             <hr>
             <button id="b-fb" class="hm" role="menuitem" data-ic="💬" data-i18n="btn.fb" data-tip-key="tip.fb"></button>
             <div class="dd-app" data-group="file"></div><div class="dd-app" data-group="help"></div>
@@ -2134,6 +2146,28 @@ body.narrow header.bar .dd hr{display:none}
     <div class="syn-actions"><button id="print-go" type="button" class="primary" data-i18n="btn.printGo" data-tip-key="tip.printGo"></button><button id="print-pdf" type="button" data-i18n="btn.printPdf" data-tip-key="tip.printPdf"></button><button id="print-close" type="button" data-i18n="btn.close" data-tip-key="tip.printClose"></button></div>
   </div><iframe id="print-frame"></iframe></div></dialog>
 <dialog id="paste-dlg" aria-labelledby="paste-h"><h3 id="paste-h" tabindex="-1" data-i18n="paste.h"></h3><p class="desc" data-i18n="paste.desc"></p><div class="syn-actions"><button id="paste-copy" type="button" data-i18n="btn.pasteCopy" data-tip-key="tip.pasteCopy"></button></div><textarea id="paste-ta" data-i18n-ph="paste.ph" data-tip-key="tip.pasteTa"></textarea><div class="syn-actions"><button id="paste-ok" type="button" class="primary" data-i18n="btn.pasteOk" data-tip-key="tip.pasteOk"></button><button id="paste-no" type="button" data-i18n="btn.cancel" data-tip-key="tip.pasteNo"></button></div></dialog>
+<dialog id="pub-dlg" aria-labelledby="pub-h"><h3 id="pub-h" tabindex="-1" data-i18n="pub.h"></h3>
+  <div class="pub-form">
+    <label class="pub-row" data-tip-key="tip.pub.ep"><span data-i18n="pub.ep"></span><select id="pub-ep" data-tip-key="tip.pub.ep"></select></label>
+    <label class="pub-row" id="pub-work-row" data-tip-key="tip.pub.work"><span data-i18n="pub.work"></span><select id="pub-work" data-tip-key="tip.pub.work"></select></label>
+    <fieldset id="pub-new"><legend data-i18n="pub.newH"></legend>
+      <label class="pub-row" data-tip-key="tip.pub.title"><span data-i18n="pub.title"></span><input id="pub-title" maxlength="60"></label>
+      <label class="pub-row" data-tip-key="tip.pub.pen"><span data-i18n="pub.pen"></span><input id="pub-pen" maxlength="20"></label>
+      <label class="pub-row pub-col" data-tip-key="tip.pub.syn"><span data-i18n="pub.syn"></span><textarea id="pub-syn" rows="3" maxlength="500"></textarea></label>
+      <div class="pub-row" data-tip-key="tip.pub.genres"><span data-i18n="pub.genres"></span><div id="pub-genres" class="pub-chips"></div></div>
+      <label class="pub-row" data-tip-key="tip.pub.rating"><span data-i18n="pub.rating"></span><select id="pub-rating" data-tip-key="tip.pub.rating"></select></label>
+      <div class="pub-row" data-tip-key="tip.pub.days"><span data-i18n="pub.days"></span><div id="pub-days" class="pub-chips"></div></div>
+      <label class="pub-check" data-tip-key="tip.pub.ai"><input type="checkbox" id="pub-ai" checked> <span data-i18n="pub.ai"></span></label>
+      <label class="pub-check pub-must" data-tip-key="tip.pub.rights"><input type="checkbox" id="pub-rights"> <span data-i18n="pub.rights"></span></label>
+    </fieldset>
+    <div class="pub-row" data-tip-key="tip.pub.when"><span data-i18n="pub.when"></span>
+      <label><input type="radio" name="pub-when" value="now" checked> <span data-i18n="pub.now"></span></label>
+      <label><input type="radio" name="pub-when" value="at"> <span data-i18n="pub.at"></span></label>
+      <input type="datetime-local" id="pub-at" hidden></div>
+    <div id="pub-prog" hidden><progress id="pub-bar" max="100" value="0"></progress><div id="pub-st" aria-live="polite"></div></div>
+  </div>
+  <div class="syn-actions"><button id="pub-go" type="button" class="primary" data-i18n="btn.pubGo" data-tip-key="tip.pubGo"></button><button id="pub-cancel" type="button" data-i18n="btn.cancel" data-tip-key="tip.pubCancel"></button></div>
+</dialog>
 <dialog id="wv-dlg" aria-labelledby="wv-h"><h3 id="wv-h" tabindex="-1" data-i18n="wv.h"></h3><iframe id="wv-frame"></iframe></dialog>
 <dialog id="picker"><h3 id="picker-h" tabindex="-1" data-i18n="picker.h"></h3><div id="picker-list"></div><button id="picker-cancel" data-i18n="btn.cancel"></button></dialog>
 <dialog id="prefs" data-ptab="general">
@@ -2979,6 +3013,27 @@ const I18N = {
     'dir.made': '{ep} 대본을 만들었어요 (씬 {s}개, 컷 {c}개). 저장하면 화 파일이 생겨요', 'dir.needClaude': '대본 만들기는 Claude 연결이 필요해요 (설정 → 나도 AI 또는 데스크톱판 내 Claude)',
     'dir.plot': '줄거리', 'dir.plot.ph': '이 화에서 일어나는 일을 3~6줄로 (줄마다 한 장면씩 써도 좋아요)', 'tip.dir.plot': '대충의 줄거리\n이 화에 들어갈 줄거리를 여러 줄로 써요. 마스터의 줄거리 칸에 저장되고, 대본을 만들 때 Claude가 이 흐름대로 씬·컷을 나눠요.', 'dir.sum.from': '(요약)', 'dir.hookStyle': '훅 방식', 'dir.hookStyle.ph': '예: 결정 직전에 끊기', 'tip.dir.hookStyle': '훅 방식\n화 끝을 어떻게 끊을지예요(끝 훅의 내용과 따로). 위 버튼으로 골라도 돼요.',
     'cloud.sameAsk': '클라우드에 「{name}」이라는 작품이 이미 있어요 (마지막으로 바꾼 때 {when}). 이 폴더를 그 작품에 이어서 동기화할까요? [취소]를 누르면 새 작품으로 올려요.',
+    'btn.pub': '나도컷에 올리기', 'tip.pub': '나도컷에 올리기\n이 화를 말풍선까지 그림으로 구워 나도컷 웹툰관에 올려요. 처음 올릴 때는 작품 정보(필명·등급)를 정해요. 크레딧은 들지 않아요.',
+    'pub.h': '나도컷에 올리기', 'pub.ep': '올릴 화', 'tip.pub.ep': '올릴 화\n나도컷에 올릴 화를 골라요. 화 번호는 마스터(목차)의 차례예요. 같은 화를 다시 올리면 새 판으로 바뀌어요.',
+    'pub.work': '나도컷 작품', 'tip.pub.work': '나도컷 작품\n이 화를 넣을 나도컷 작품이에요. 처음 올리는 작품이면 [새 작품으로 처음 올리기]를 골라요.', 'pub.workNew': '새 작품으로 처음 올리기',
+    'pub.newH': '처음 올리기: 작품 정보', 'pub.title': '제목', 'tip.pub.title': '제목\n나도컷에 보일 작품 제목이에요 (60자까지).', 'pub.pen': '필명', 'tip.pub.pen': '필명 (꼭 넣기)\n나도컷에 작가 이름으로 보여요. 1~20자, 이메일은 쓸 수 없어요.',
+    'pub.syn': '소개', 'tip.pub.syn': '소개\n작품설정의 시놉시스를 가져왔어요. 500자까지 올라가요.', 'pub.genres': '장르', 'tip.pub.genres': '장르\n작품설정에서 고른 장르예요. 2개까지 올라가요.', 'pub.noGenre': '작품설정에서 장르를 고르면 함께 올라가요',
+    'pub.rating': '연령 등급', 'tip.pub.rating': '연령 등급\n독자가 볼 수 있는 나이예요. 19세 내용이 있으면 19세로 해야 올라가요.', 'pub.days': '연재 요일', 'tip.pub.days': '연재 요일 (고르지 않아도 돼요)\n새 화가 올라오는 요일을 독자에게 알려 줘요.',
+    'pub.day0': '월', 'pub.day1': '화', 'pub.day2': '수', 'pub.day3': '목', 'pub.day4': '금', 'pub.day5': '토', 'pub.day6': '일',
+    'pub.ai': 'AI로 만든 그림이 들어 있어요', 'tip.pub.ai': 'AI 그림 표시\nAI로 만든 그림이 들어 있으면 켜 두세요. 나도컷에 표시돼요.',
+    'pub.rights': '내가 만들었거나 쓸 권리가 있는 작품이에요 (꼭 체크)', 'tip.pub.rights': '권리 확인 (꼭 체크)\n내가 만들었거나 올릴 권리가 있는 작품일 때만 올릴 수 있어요. 남의 작품을 올리면 내려가요.',
+    'pub.when': '공개 시각', 'tip.pub.when': '공개 시각\n지금 바로 공개하거나, 날짜와 시각을 정해 예약해요.', 'pub.now': '지금', 'pub.at': '예약',
+    'btn.pubGo': '올리기', 'tip.pubGo': '올리기\n이 화를 그림으로 구워 나도컷에 올려요. 그림이 많으면 몇 분 걸릴 수 있어요.', 'tip.pubCancel': '취소\n올리지 않고 닫아요. 올리는 중이면 멈춰요.', 'btn.pubStop': '멈추기',
+    'btn.pubView': '나도컷에서 보기', 'tip.pubView': '나도컷에서 보기\n올린 화를 나도컷 웹툰관에서 열어요.', 'btn.pubRelogin': '다시 로그인', 'tip.pubRelogin': '로그인\n나도 계정(구글)으로 로그인해요. 로그인한 뒤 [나도컷에 올리기]를 다시 눌러 주세요.',
+    'pub.loginH': '로그인이 필요해요', 'pub.login': '나도컷에 올리려면 나도 계정으로 로그인해 주세요.', 'pub.reloginH': '나도컷에 올리려면 다시 로그인해 주세요', 'pub.relogin': '이 기기는 나도컷 게시 기능이 생기기 전에 로그인해서 올리기 권한이 없어요. 다시 로그인하면 올릴 수 있어요.',
+    'pub.failH': '나도컷에 올리지 못했어요', 'pub.failWhy': '잠시 뒤에 다시 해 주세요.', 'pub.net': '인터넷 연결을 확인해 주세요.',
+    'pub.noWorkH': '올릴 내용이 없어요', 'pub.noWork': '컷을 쓰거나 작품을 연 뒤에 다시 눌러 주세요.', 'pub.saveFirst': '이 화에 저장하지 않은 고침이 있어요. 올리기 전에 먼저 저장할게요. 저장하고 계속할까요?',
+    'pub.rightsH': '권리 확인이 필요해요', 'pub.rightsWhy': '"내가 만들었거나 쓸 권리가 있는 작품이에요"에 체크해야 올릴 수 있어요.', 'pub.badPenH': '필명을 확인해 주세요', 'pub.badPen': '필명은 1~20자로 넣어 주세요. 이메일은 쓸 수 없어요.',
+    'pub.needTitleH': '제목을 넣어 주세요', 'pub.needTitle': '나도컷에 보일 작품 제목이 비어 있어요.', 'pub.badTimeH': '예약 시각을 확인해 주세요', 'pub.badTime': '예약은 지금보다 뒤의 날짜·시각으로 정해 주세요.',
+    'pub.oldViewer': '웹툰뷰어가 예전 판이라 그림으로 굽지 못했어요. 나도보드를 새 판으로 받아 주세요.', 'pub.bakeFail': '이 화를 웹툰뷰어로 열지 못했어요.', 'pub.empty': '이 화에 올릴 컷이 없어요.',
+    'pub.emptyAsk': '그림 없는 컷 {n}개는 글 상자로 올라가요. 계속할까요?',
+    'pub.st.bake': '말풍선까지 그림으로 굽는 중…', 'pub.st.hash': '그림 확인 중…', 'pub.st.up': '그림 올리는 중 {done}/{total}', 'pub.st.work': '작품 만드는 중…', 'pub.st.ep': '화 올리는 중…',
+    'pub.doneH': '올렸어요: {title} {n}화', 'pub.done.live': '지금 나도컷에 공개됐어요.', 'pub.done.scheduled': '{when}에 공개돼요.', 'pub.done.review': '운영자 확인 뒤에 공개돼요.',
     'view.webtoon': '웹툰뷰어로 보기', 'tip.view.webtoon': '웹툰뷰어로 보기\n지금 연 작품을 웹툰뷰어에서 독자처럼 위아래로 넘겨 봐요. 작품 폴더가 열려 있으면 다른 화와 그림도 함께 보여요. ✕나 Esc로 닫아요.', 'wv.h': '웹툰뷰어', 'wv.noWork': '웹툰뷰어로 볼 내용이 없어요. 컷을 쓰거나 작품을 연 뒤에 다시 눌러 주세요.', 'wv.fail': '웹툰뷰어를 열지 못했어요. viewer.html 이 나도보드와 같은 곳에 있는지 확인해 주세요.', 'wv.dirtyClose': '웹툰뷰어에서 고친 것을 아직 저장하지 않았어요. 저장하지 않고 닫을까요?', 'wv.saveFirst': '이 화에 저장하지 않은 고침이 있어요. 웹툰뷰어에서 고친 것과 서로 덮어쓰지 않게 먼저 저장하고 열게요. 저장하고 열까요?', 'wv.savedThereH': '웹툰뷰어 고침을 아직 편집기에 불러오지 않았어요', 'wv.savedThere': '웹툰뷰어에서 저장한 고침은 이 화를 다시 열면 보여요 (지금 편집기에 저장 안 한 고침이 있어서 그대로 뒀어요).',
     'btn.dirFillOne': '✨ AI 이 화 줄거리 채우기', 'tip.dirFillOne': 'AI 이 화 줄거리 채우기\n시놉시스·작품 설정·캐릭터와 앞뒤 화를 보고 Claude가 이 화의 대충의 줄거리를 써요. 제안을 보고 [고른 것 적용]을 눌러야 바뀌어요.',
     'btn.dirFillAll': '✨ AI 빈 화 줄거리 모두 채우기 ({n}화)', 'tip.dirFillAll': 'AI 빈 화 줄거리 모두 채우기\n줄거리가 빈 화를 한꺼번에 채워요. 예전에 만든 작품을 이어 쓸 때 좋아요. 10화씩 나눠 묻고, 제안을 보고 고른 화만 바꿔요.',
@@ -3672,6 +3727,27 @@ const I18N = {
     'dir.made': 'Made the script for {ep} ({s} scenes, {c} cuts). Saving creates the episode file', 'dir.needClaude': 'Making a script needs a Claude connection (Settings → Nado AI, or My Claude in the desktop app)',
     'dir.plot': 'Plot', 'dir.plot.ph': 'What happens in this episode, in 3-6 lines (one scene per line works too)', 'tip.dir.plot': 'Rough plot\nWrite this episode’s plot over several lines. It is saved in the master plot field, and Claude splits scenes and cuts along it when making the script.', 'dir.sum.from': '(summary)', 'dir.hookStyle': 'Hook style', 'dir.hookStyle.ph': 'e.g. cut right before the decision', 'tip.dir.hookStyle': 'Hook style\nHow to cut the end (separate from what the ending hook is). You can pick a button above.',
     'cloud.sameAsk': 'A cloud work named "{name}" already exists (last changed {when}). Sync this folder with that work? Press [Cancel] to upload it as a new work.',
+    'btn.pub': 'Publish to NadoCut', 'tip.pub': 'Publish to NadoCut\nBake this episode into pictures with speech balloons and publish it to the NadoCut webtoon hall. The first time, set the work info (pen name, rating). No credits are used.',
+    'pub.h': 'Publish to NadoCut', 'pub.ep': 'Episode', 'tip.pub.ep': 'Episode\nChoose the episode to publish. The episode number is its order in the master (outline). Publishing the same episode again replaces it.',
+    'pub.work': 'NadoCut work', 'tip.pub.work': 'NadoCut work\nThe NadoCut work this episode goes into. For a work you have never published, choose [Publish as a new work].', 'pub.workNew': 'Publish as a new work',
+    'pub.newH': 'First publish: work info', 'pub.title': 'Title', 'tip.pub.title': 'Title\nThe work title shown on NadoCut (up to 60 characters).', 'pub.pen': 'Pen name', 'tip.pub.pen': 'Pen name (required)\nShown as the author name on NadoCut. 1 to 20 characters, no email addresses.',
+    'pub.syn': 'About', 'tip.pub.syn': 'About\nTaken from the synopsis in the work settings. Up to 500 characters are published.', 'pub.genres': 'Genre', 'tip.pub.genres': 'Genre\nThe genres picked in the work settings. Up to 2 are published.', 'pub.noGenre': 'Pick genres in the work settings to publish them too',
+    'pub.rating': 'Age rating', 'tip.pub.rating': 'Age rating\nThe age readers must be. Works with 19+ content must be rated 19.', 'pub.days': 'Update days', 'tip.pub.days': 'Update days (optional)\nTells readers which days new episodes come out.',
+    'pub.day0': 'Mon', 'pub.day1': 'Tue', 'pub.day2': 'Wed', 'pub.day3': 'Thu', 'pub.day4': 'Fri', 'pub.day5': 'Sat', 'pub.day6': 'Sun',
+    'pub.ai': 'Contains AI-made pictures', 'tip.pub.ai': 'AI picture label\nKeep this on if the work has AI-made pictures. It is shown on NadoCut.',
+    'pub.rights': 'I made this work or have the right to use it (required)', 'tip.pub.rights': 'Rights check (required)\nYou can publish only works you made or have the right to publish. Works belonging to others are taken down.',
+    'pub.when': 'Goes public', 'tip.pub.when': 'Goes public\nPublish right now, or schedule a date and time.', 'pub.now': 'Now', 'pub.at': 'Schedule',
+    'btn.pubGo': 'Publish', 'tip.pubGo': 'Publish\nBake this episode into pictures and publish it to NadoCut. Many pictures can take a few minutes.', 'tip.pubCancel': 'Cancel\nClose without publishing. Stops publishing if it is in progress.', 'btn.pubStop': 'Stop',
+    'btn.pubView': 'View on NadoCut', 'tip.pubView': 'View on NadoCut\nOpen the published episode in the NadoCut webtoon hall.', 'btn.pubRelogin': 'Log in again', 'tip.pubRelogin': 'Log in\nLog in with your Nado account (Google). After logging in, press [Publish to NadoCut] again.',
+    'pub.loginH': 'You need to log in', 'pub.login': 'Log in with your Nado account to publish to NadoCut.', 'pub.reloginH': 'Please log in again to publish to NadoCut', 'pub.relogin': 'This device logged in before NadoCut publishing existed, so it is not allowed to publish. Log in again to publish.',
+    'pub.failH': 'Could not publish to NadoCut', 'pub.failWhy': 'Please try again in a moment.', 'pub.net': 'Please check your internet connection.',
+    'pub.noWorkH': 'Nothing to publish', 'pub.noWork': 'Write some cuts or open a work, then try again.', 'pub.saveFirst': 'This episode has unsaved changes. It will be saved before publishing. Save and continue?',
+    'pub.rightsH': 'Rights check needed', 'pub.rightsWhy': 'Check "I made this work or have the right to use it" to publish.', 'pub.badPenH': 'Check the pen name', 'pub.badPen': 'Use 1 to 20 characters for the pen name. Email addresses are not allowed.',
+    'pub.needTitleH': 'Enter a title', 'pub.needTitle': 'The work title shown on NadoCut is empty.', 'pub.badTimeH': 'Check the scheduled time', 'pub.badTime': 'Schedule a date and time later than now.',
+    'pub.oldViewer': 'The webtoon viewer is an old version and could not bake the pictures. Please get the new version of NadoBoard.', 'pub.bakeFail': 'Could not open this episode in the webtoon viewer.', 'pub.empty': 'This episode has no cuts to publish.',
+    'pub.emptyAsk': '{n} cuts without pictures will be published as text boxes. Continue?',
+    'pub.st.bake': 'Baking into pictures with balloons…', 'pub.st.hash': 'Checking pictures…', 'pub.st.up': 'Uploading pictures {done}/{total}', 'pub.st.work': 'Creating the work…', 'pub.st.ep': 'Publishing the episode…',
+    'pub.doneH': 'Published: {title} episode {n}', 'pub.done.live': 'It is now public on NadoCut.', 'pub.done.scheduled': 'It goes public on {when}.', 'pub.done.review': 'It goes public after an operator check.',
     'view.webtoon': 'View in webtoon viewer', 'tip.view.webtoon': 'View in webtoon viewer\nScroll through the open work like a reader in the webtoon viewer. If a work folder is open, other episodes and pictures show too. Close with ✕ or Esc.', 'wv.h': 'Webtoon viewer', 'wv.noWork': 'Nothing to show in the webtoon viewer. Write some cuts or open a work, then try again.', 'wv.fail': 'Could not open the webtoon viewer. Check that viewer.html is next to NadoBoard.', 'wv.dirtyClose': 'Changes made in the webtoon viewer are not saved. Close without saving?', 'wv.saveFirst': 'This episode has unsaved changes. To keep them and the webtoon viewer edits from overwriting each other, it will be saved first. Save and open?', 'wv.savedThereH': 'Webtoon viewer edits are not loaded in the editor yet', 'wv.savedThere': 'Changes saved in the webtoon viewer show when you reopen this episode (left as is because the editor has unsaved changes).',
     'btn.dirFillOne': '✨ AI fill this episode’s plot', 'tip.dirFillOne': 'AI fill this episode’s plot\nClaude writes this episode’s rough plot from the synopsis, work settings, characters and nearby episodes. Nothing changes until you press [Apply picked].',
     'btn.dirFillAll': '✨ AI fill all empty plots ({n})', 'tip.dirFillAll': 'AI fill all empty plots\nFills every episode without a plot at once. Handy when continuing an older work. Asks 10 episodes at a time; only the episodes you pick change.',
@@ -8238,7 +8314,7 @@ async function nadoGoogle() {
     if (window.nadoTablet?.googleLogin) {
       if (window.nadoTablet?.googleReady && !(await window.nadoTablet?.googleReady())) throw { code: 'not_ready' };
       nado.msg = t('nado.g.wait'); renderNado();
-      const r = await window.nadoTablet?.googleLogin({ scopes: ['ai', 'cloud'] });
+      const r = await window.nadoTablet?.googleLogin({ scopes: ['ai', 'cloud', 'pub'] });
       Object.assign(nado, { token: String(r?.token || ''), email: r?.user?.email || '', deviceId: String(r?.deviceId || ''), loginAt: Date.now(), msg: t('nado.welcome') });
       if (!nado.token) throw { code: 'bad_google' };
       await nadoRefresh(); return;
@@ -8249,7 +8325,7 @@ async function nadoGoogle() {
       const r = await window.nadoDesktop?.googleLogin();
       body = { code: r.code, verifier: r.verifier, redirectUri: r.redirectUri };
     } else body = { idToken: await gsiCredential() };
-    const r = await nadoFetch('/v1/auth/google', { method: 'POST', body: { ...body, device: deviceName(), scopes: ['ai', 'cloud'] } });
+    const r = await nadoFetch('/v1/auth/google', { method: 'POST', body: { ...body, device: deviceName(), scopes: ['ai', 'cloud', 'pub'] } });
     Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || '', deviceId: String(r.deviceId || ''), loginAt: Date.now(), msg: t('nado.welcome') });
     await nadoRefresh();
   } catch (e) {
@@ -8263,7 +8339,7 @@ async function nadoVerify() {
   const code = $('#nado-code').value.trim(), email = $('#nado-email').value.trim() || nado.email;
   if (!/^\d{6}$/.test(code)) { nado.msg = t('nado.needCode'); renderNado(); return; }
   try {
-    const r = await nadoFetch('/v1/auth/verify', { method: 'POST', body: { email, code, device: deviceName(), scopes: ['ai', 'cloud'] } }); // 기기 이름: 설정 > 클라우드에서 바꿈
+    const r = await nadoFetch('/v1/auth/verify', { method: 'POST', body: { email, code, device: deviceName(), scopes: ['ai', 'cloud', 'pub'] } }); // 기기 이름: 설정 > 클라우드에서 바꿈
     Object.assign(nado, { token: String(r.token || ''), email: r.user?.email || email, deviceId: String(r.deviceId || ''), loginAt: Date.now(), msg: t('nado.welcome') });
     $('#nado-code').value = '';
     await nadoRefresh();
@@ -10467,6 +10543,205 @@ async function openWebtoonViewer() {
   if (!(await vw.nadoViewerOpen(map, dir, name))) return;
   wvOrig = vw.nadoViewerWork().eps.map(e => e.orig);
 }
+/* ================= 나도컷에 올리기: 이 화를 말풍선까지 그림으로 구워 나도컷 웹툰관에 올린다 (요구서 1203, pub/server.js) =================
+  크레딧이 들지 않는다(AI 없음). 순서: 저장 → 화·작품 고르기(처음이면 작품 정보) → 웹툰뷰어로 굽기 → 해시 → 없는 그림만 올리기 → 작품 만들기 → 화 올리기 */
+const PUB_SITE = 'https://nadocut.com/webtoon/';
+const PUB_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+let pubBusy = false, pubStop = false;
+async function pubHex(blob) {
+  const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// 그림 바이트 올리기 (JSON 이 아니라 nadoFetch 대신). 같은 해시는 몇 번 보내도 같으니 끊기면 다시 보낸다
+async function pubPutBlob(h, blob) {
+  for (let i = 1; ; i++) {
+    try {
+      let r;
+      try { r = await fetch(nado.api.replace(/\/+$/, '') + '/v1/pub/blobs/' + h, { method: 'PUT', headers: { 'content-type': blob.type || 'application/octet-stream', authorization: 'Bearer ' + nado.token }, body: blob }); }
+      catch { throw { code: 'network' }; }
+      let j = {}; try { j = await r.json(); } catch { }
+      if (!r.ok) throw { code: j.error || (r.status >= 500 ? 'server' : 'other'), status: r.status, message: j.message };
+      return j;
+    } catch (e) {
+      if (i >= 3 || !['network', 'server', 'maintenance'].includes(e?.code) || pubStop) throw e;
+      await new Promise(r => setTimeout(r, (window.__nadoRetryMs ?? 1500) * i));
+    }
+  }
+}
+// 로그인이 없거나, 예전 로그인이라 토큰에 게시(pub) 권한이 없으면: 다시 로그인
+async function pubLoginAsk(again) {
+  const r = await showProblem(t(again ? 'pub.reloginH' : 'pub.loginH'), { why: t(again ? 'pub.relogin' : 'pub.login'), act: { label: t(again ? 'btn.pubRelogin' : 'btn.nadoGoogle'), tip: t('tip.pubRelogin') } });
+  if (r === 'retry') await nadoGoogle();
+}
+function pubFail(e) {
+  if (e?.code === 'cancelled') return;
+  if (['no_auth', 'session_expired'].includes(e?.code)) return pubLoginAsk(true);
+  if (['network', 'timeout'].includes(e?.code)) return showProblem(t('pub.failH'), { why: t('pub.net') });
+  return showProblem(t('pub.failH'), { why: e?.message || (e?.code && e.code !== 'other' ? aiErrMsg(e.code) : '') || t('pub.failWhy') });
+}
+// 올릴 화: 마스터 차례(화 번호 n = 마스터 차례 번호, 파일 머리말 episode 가 아님)
+function pubEps() {
+  const eps = dirEps().filter(e => e.file && (!dir || folderFiles.includes(e.file)));
+  if (fileName && !eps.some(e => e.file === fileName)) eps.unshift({ file: fileName, order: +doc.episode || 1, title: '' });
+  if (!eps.length) eps.push({ file: fileName || (safeFile(doc.title || W().untitled) + '.ndc'), order: +doc.episode || 1, title: '' });
+  return dir ? eps : eps.filter(e => e.file === (fileName || eps[0].file));
+}
+const pubGenreName = k => GENRES[k]?.name?.ko || k;
+function pubPen() { try { return localStorage.getItem('nadoboard-pub-pen') || ''; } catch { return ''; } }
+// 화·작품 고르기 + 처음 올리기 정보 → { ep, workId, work, fields, publishAt } (취소면 null)
+function pubForm(mine) {
+  const dlg = $('#pub-dlg'), eps = pubEps(), cur = fileName || eps[0].file;
+  const title = (doc.title || '').trim();
+  $('#pub-ep').replaceChildren(...eps.map(e => el('option', { value: e.file }, `${W().ep(e.order)}${e.title ? ' · ' + e.title : ''}${e.file === cur ? ' ' + t('print.cur') : ''}`)));
+  $('#pub-ep').value = cur;
+  const same = mine.filter(w => w.title === title), other = mine.filter(w => w.title !== title);
+  $('#pub-work').replaceChildren(...[...same, ...other].map(w => el('option', { value: w.id }, `${w.title} · ${w.pen}`)), el('option', { value: '' }, t('pub.workNew')));
+  $('#pub-work').value = same[0]?.id || '';
+  $('#pub-work-row').hidden = !mine.length;
+  $('#pub-title').value = title;
+  if (!$('#pub-pen').value) $('#pub-pen').value = pubPen();
+  $('#pub-syn').value = String(setting.synopsis || '').trim().slice(0, 500);
+  const gs = (setting.taste?.genres || []).filter(k => GENRES[k]);
+  $('#pub-genres').replaceChildren(...(gs.length ? gs.map((k, i) => el('label', {}, el('input', { type: 'checkbox', value: pubGenreName(k), ...(i < 2 ? { checked: '' } : {}) }), ' ' + L(GENRES[k].name))) : [el('span', { class: 'desc' }, t('pub.noGenre'))]));
+  $('#pub-genres').onchange = e => { const on = [...$('#pub-genres').querySelectorAll('input:checked')]; if (on.length > 2) e.target.checked = false; };
+  $('#pub-rating').replaceChildren(...RATINGS.map(r => el('option', { value: r }, t('rating.' + r))));
+  $('#pub-rating').value = workRating();
+  $('#pub-days').replaceChildren(...PUB_DAYS.map((d, i) => el('label', {}, el('input', { type: 'checkbox', value: d }), ' ' + t('pub.day' + i))));
+  $('#pub-ai').checked = true; $('#pub-rights').checked = false;
+  for (const r of document.querySelectorAll('input[name="pub-when"]')) r.checked = r.value === 'now';
+  $('#pub-at').hidden = true;
+  const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
+  $('#pub-at').value = new Date(soon - soon.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const showNew = () => { $('#pub-new').hidden = !!$('#pub-work').value; };
+  $('#pub-work').onchange = showNew; showNew();
+  for (const r of document.querySelectorAll('input[name="pub-when"]')) r.onchange = () => { $('#pub-at').hidden = r.value !== 'at' || !r.checked; };
+  $('#pub-prog').hidden = true; pubLock(false);
+  return new Promise(res => {
+    const done = v => { dlg.onclose = null; if (!v) { try { dlg.close(); } catch { dlg.open = false; } } res(v); };
+    $('#pub-cancel').onclick = () => done(null);
+    dlg.onclose = () => res(null);
+    $('#pub-go').onclick = async () => {
+      const ep = eps.find(e => e.file === $('#pub-ep').value) || eps[0], workId = $('#pub-work').value;
+      let publishAt;
+      if (document.querySelector('input[name="pub-when"]:checked')?.value === 'at') {
+        const at = new Date($('#pub-at').value);
+        if (!(at > Date.now())) return showProblem(t('pub.badTimeH'), { why: t('pub.badTime') });
+        publishAt = at.toISOString();
+      }
+      let fields = null;
+      if (!workId) {
+        const pen = $('#pub-pen').value.trim(), ttl = $('#pub-title').value.trim();
+        if (!$('#pub-rights').checked) return showProblem(t('pub.rightsH'), { why: t('pub.rightsWhy') });
+        if (!ttl) return showProblem(t('pub.needTitleH'), { why: t('pub.needTitle') });
+        if (!pen || pen.length > 20 || pen.includes('@')) return showProblem(t('pub.badPenH'), { why: t('pub.badPen') });
+        fields = { rights: true, title: ttl, pen, synopsis: $('#pub-syn').value.trim().slice(0, 500), genres: [...$('#pub-genres').querySelectorAll('input:checked')].map(x => x.value).slice(0, 2), rating: $('#pub-rating').value, days: [...$('#pub-days').querySelectorAll('input:checked')].map(x => x.value), ai: $('#pub-ai').checked, lang: prefs.lang === 'en' ? 'en' : 'ko', medium: 'webtoon' };
+      }
+      done({ ep, workId, work: mine.find(w => w.id === workId) || null, fields, publishAt });
+    };
+    if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+    try { $('#pub-h').focus(); } catch { } hideTip();
+  });
+}
+function pubLock(on) {
+  for (const x of $('#pub-dlg').querySelectorAll('.pub-form input,.pub-form select,.pub-form textarea')) x.disabled = on;
+  $('#pub-go').disabled = on;
+  $('#pub-cancel').textContent = t(on ? 'btn.pubStop' : 'btn.cancel');
+}
+function pubStep(msg, done, total) {
+  $('#pub-prog').hidden = false; $('#pub-st').textContent = msg;
+  const bar = $('#pub-bar'); if (total) { bar.max = total; bar.value = done; } else bar.removeAttribute('value');
+  if (pubStop) throw { code: 'cancelled' };
+}
+// 숨긴 웹툰뷰어에 작품을 넘겨 화 하나를 굽는다 → { slices:[{blob,ext,h}], warn:{empty,video}, label, text } (viewer.html nadoViewerBake)
+async function pubBake(name) {
+  const fr = el('iframe', { id: 'pub-iframe', 'aria-hidden': 'true', tabindex: '-1' });
+  try {
+    await new Promise(res => { fr.onload = res; fr.src = 'viewer.html?embed=1'; document.body.append(fr); });
+    const vw = fr.contentWindow;
+    if (!vw?.nadoViewerOpen) throw { code: 'other', message: t('wv.fail') };
+    if (!vw.nadoViewerBake) throw { code: 'other', message: t('pub.oldViewer') };
+    let map;
+    if (dir) map = await vw.readDir(dir); else { map = new Map(); for (const [img] of allImgs()) if (img.file && img.path && !/^https?:/i.test(img.path)) map.set(decodeURI(img.path), img.file); }
+    if (!dir || name === fileName) map.set(name, new Blob([serialize()], { type: 'text/plain' }));
+    if (!(await vw.nadoViewerOpen(map, dir, name))) throw { code: 'other', message: t('pub.bakeFail') };
+    return await vw.nadoViewerBake(name);
+  } finally { fr.remove(); }
+}
+async function pubOpen() {
+  if (pubBusy || !canNado()) return;
+  if (!nado.token) return pubLoginAsk(false);
+  if (!fileName && !doc.scenes.some(s => s.cuts.length)) return showProblem(t('pub.noWorkH'), { why: t('pub.noWork') });
+  if (dirty && dir) {
+    if (!(await ask(t('pub.saveFirst')))) return;
+    await save(false);
+    if (dirty) return;
+  }
+  pubBusy = true;
+  try {
+    let mine;
+    try { mine = (await nadoFetch('/v1/pub/mine')).works || []; }
+    catch (e) { if (e?.code === 'forbidden') return pubLoginAsk(true); return pubFail(e); }
+    const f = await pubForm(mine); if (!f) return;
+    await pubRun(f);
+  } finally { pubBusy = false; }
+}
+async function pubRun(f) {
+  const dlg = $('#pub-dlg');
+  pubStop = false; pubLock(true);
+  $('#pub-cancel').onclick = () => { pubStop = true; };
+  dlg.onclose = () => { pubStop = true; };
+  const close = () => { dlg.onclose = null; try { dlg.close(); } catch { dlg.open = false; } pubLock(false); };
+  try {
+    pubStep(t('pub.st.bake'));
+    const r = await pubBake(f.ep.file);
+    if (!r?.slices?.length) throw { code: 'other', message: t('pub.empty') };
+    if (r.warn?.empty > 0 && !(await ask(t('pub.emptyAsk', { n: r.warn.empty })))) throw { code: 'cancelled' };
+    pubStep(t('pub.st.hash'));
+    const hs = [];
+    for (const sl of r.slices) hs.push(await pubHex(sl.blob));
+    const pathOf = i => `assets/${hs[i]}.${r.slices[i].ext === 'jpeg' ? 'jpg' : r.slices[i].ext || 'webp'}`;
+    const putSome = async want => {
+      const todo = [...new Set(want)].map(h => hs.indexOf(h)).filter(i => i >= 0);
+      let k = 0, n = 0;
+      pubStep(t('pub.st.up', { done: 0, total: todo.length }), 0, todo.length || 1);
+      const worker = async () => { while (k < todo.length) { const i = todo[k++]; if (pubStop) throw { code: 'cancelled' }; await pubPutBlob(hs[i], r.slices[i].blob); n++; pubStep(t('pub.st.up', { done: n, total: todo.length }), n, todo.length); } };
+      await Promise.all([worker(), worker(), worker(), worker()]); // 한 번에 4개씩
+    };
+    const { missing = [] } = await nadoFetch('/v1/pub/blobs/missing', { method: 'POST', body: { hashes: [...new Set(hs)] } });
+    await putSome(missing);
+    const images = hs.map((h, i) => pathOf(i));
+    let id = f.workId, wtitle = f.work?.title || f.fields?.title || doc.title;
+    if (!id) {
+      pubStep(t('pub.st.work'));
+      const j = await nadoFetch('/v1/pub/works', { method: 'POST', body: { ...f.fields, cover: images[0] } });
+      id = j.id;
+      try { localStorage.setItem('nadoboard-pub-pen', f.fields.pen); } catch { }
+    }
+    pubStep(t('pub.st.ep'));
+    const body = { images, title: String(f.ep.title || r.label || W().ep(f.ep.order)).slice(0, 60), text: String(r.text || ''), ...(f.publishAt ? { publishAt: f.publishAt } : {}) };
+    let out;
+    try { out = await nadoFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, { method: 'PUT', body }); }
+    catch (e) {
+      if (e?.code !== 'missing_images') throw e;
+      // 서버에 빠진 그림만 다시 올리고 한 번 더 (그 사이 지워졌거나 올리다 끊긴 그림)
+      let miss = []; try { miss = (await nadoFetch('/v1/pub/blobs/missing', { method: 'POST', body: { hashes: [...new Set(hs)] } })).missing || []; } catch { miss = hs; }
+      await putSome(miss);
+      pubStep(t('pub.st.ep'));
+      out = await nadoFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, { method: 'PUT', body });
+    }
+    close();
+    const url = `${PUB_SITE}#${id}--${f.ep.order}`;
+    let when = ''; if (out?.status === 'scheduled' && out.publishAt) { try { when = new Date(+out.publishAt || out.publishAt).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
+    window.__pubLast = { id, n: f.ep.order, url, status: out?.status };
+    showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
+  } catch (e) {
+    close();
+    if (e?.code === 'forbidden' && !f.workId) return pubLoginAsk(true);
+    pubFail(e);
+  }
+}
+$('#b-pub').onclick = pubOpen;
+if (!canNado()) $('#b-pub').hidden = true;
 async function closeWebtoonViewer() {
   const dlg = $('#wv-dlg'), vw = $('#wv-frame').contentWindow;
   const w = vw?.nadoViewerWork?.();

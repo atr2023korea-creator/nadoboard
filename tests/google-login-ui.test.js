@@ -53,7 +53,7 @@ function page({ webId = 'web-id', desktop = null, tablet = null, google = 'ok', 
   // 2. 웹: GIS credential → 서버
   $('#nado-google').click(); await wait(80);
   const g = calls.find(c => c.p === '/v1/auth/google');
-  ok(w.__gsiInit.client_id === 'web-id' && g && g.body.idToken === 'idtok' && g.body.device && g.body.scopes.join() === 'ai,cloud' && !g.body.code, '웹: POST /v1/auth/google {idToken, device, scopes}');
+  ok(w.__gsiInit.client_id === 'web-id' && g && g.body.idToken === 'idtok' && g.body.device && g.body.scopes.join() === 'ai,cloud,pub' && !g.body.code, '웹: POST /v1/auth/google {idToken, device, scopes}');
   ok(run('nado.token') === 'gt1' && run('nado.deviceId') === 'd1' && $('#nado-status').textContent.startsWith('g@gmail.com · 기본 요금제') && $('#nado-out').hidden && $('#nado-dev').hidden, '로그인하면 구글 이메일·요금제 표시, 로그인 칸 숨김');
   // 3. 바로 안 뜨면 구글 버튼을 그려서
   P = page({ gsi: 'button' }); await wait(200); ({ $, run, w, calls } = P);
@@ -84,7 +84,7 @@ function page({ webId = 'web-id', desktop = null, tablet = null, google = 'ok', 
   let tabArgs = null;
   P = page({ tablet: { googleReady: async () => true, googleLogin: async a => { tabArgs = a; return { token: 'gt1', user: USER, deviceId: 'd9' }; } } }); await wait(200);
   P.$('#nado-google').click(); await wait(80);
-  ok(tabArgs && tabArgs.scopes.join() === 'ai,cloud' && !P.w.__gsiInit && !P.calls.some(c => c.p === '/v1/auth/google') && P.run('nado.token') === 'gt1' && P.run('nado.deviceId') === 'd9' && P.$('#nado-status').textContent.startsWith('g@gmail.com'), '태블릿: nadoTablet.googleLogin({scopes}) 결과로 로그인 (GIS 안 씀)');
+  ok(tabArgs && tabArgs.scopes.join() === 'ai,cloud,pub' && !P.w.__gsiInit && !P.calls.some(c => c.p === '/v1/auth/google') && P.run('nado.token') === 'gt1' && P.run('nado.deviceId') === 'd9' && P.$('#nado-status').textContent.startsWith('g@gmail.com'), '태블릿: nadoTablet.googleLogin({scopes}) 결과로 로그인 (GIS 안 씀)');
   P = page({ tablet: { googleReady: () => false, googleLogin: async () => { throw new Error('부르면 안 됨'); } } }); await wait(200);
   P.$('#nado-google').click(); await wait(80);
   ok(P.$('#nado-status').textContent.includes('아직 준비되지 않았어요') && !P.w.__gsiInit, '태블릿: googleReady() 가 false 면 준비 안 됨 안내');

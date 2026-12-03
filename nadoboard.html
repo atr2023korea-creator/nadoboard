@@ -10666,9 +10666,16 @@ function shotSeconds(c) {
 const VIDEO_MEDIA = ['anime', 'live', 'short'];
 const REMAKE_TO = ['novel', 'webtoon', 'comic', 'anime', 'live', 'short'];
 let remakeTo = '', remakeAll = false;
+/* 같은 폴더의 판 파일로 만들 수 있는가 (2026-12-03, 매체 판 = 가운데 [웹툰][소설][영상]):
+  컷 작품(웹툰·출판 만화)을 소설 또는 영상(애니메이션·실사·숏폼)으로 → 작품_1화_소설.ndc · 작품_1화_영상.ndc.
+  목차(마스터)·작품설정·캐릭터는 한 벌 그대로 쓴다. 그 밖(소설 작품 → 컷, 웹툰 ↔ 출판 만화)은 예전처럼 새 작품 폴더 */
+const workMedium = () => MEDIA[setting.medium] ? setting.medium : 'webtoon';
+const remakeView = to => to === 'novel' ? 'novel' : VIDEO_MEDIA.includes(to) ? 'video' : '';
+const remakeInFolder = to => canFolder() && !!dir && !!remakeView(to) && ['webtoon', 'comic'].includes(workMedium()) && !(medView === 'webtoon' && novelMode());
 function openRemake(pre) {
   closeMenus?.();
-  const curM = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
+  // 판을 보고 있으면 원본은 웹툰(작품 매체) 화 파일이다
+  const curM = medView !== 'webtoon' ? workMedium() : novelMode() ? 'novel' : workMedium();
   remakeTo = pre && pre !== curM ? pre : (curM === 'novel' ? 'webtoon' : 'novel');
   const multi = canFolder() && !!dir && folderFiles.length > 1;
   remakeAll = remakeAll && multi;
@@ -10683,8 +10690,10 @@ function openRemake(pre) {
       el('div', { class: 'chips' }, btn(t('rm.ep'), t('tip.rm.ep'), () => { remakeAll = false; draw(); }, 'chip' + (remakeAll ? '' : ' on')),
         (() => { const b = btn(t('rm.all', { n: folderFiles.length }), t(multi ? 'tip.rm.all' : 'tip.rm.allOff'), () => { remakeAll = true; draw(); }, 'chip' + (remakeAll ? ' on' : '')); b.disabled = !multi; return b; })()),
       el('p', { class: 'rm-how' }, t('rm.how.' + (remakeTo === 'novel' ? 'novel' : curM === 'novel' ? 'fromNovel' : VIDEO_MEDIA.includes(remakeTo) ? 'video' : 'same'))),
-      el('label', { class: 'syn-label' }, t('rm.name'), name),
-      el('div', { class: 'syn-actions' }, btn(t('rm.go'), t('tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n); }, 'primary'),
+      ...(remakeInFolder(remakeTo)
+        ? [el('p', { class: 'rm-how', id: 'remake-where' }, t('rm.where.view', { file: viewPath(fileName || suggestName(), remakeView(remakeTo)), m: t('med.' + remakeView(remakeTo)) }))]
+        : [el('label', { class: 'syn-label' }, t('rm.name'), name)]),
+      el('div', { class: 'syn-actions' }, btn(t('rm.go'), t(remakeInFolder(remakeTo) ? 'tip.rm.goView' : 'tip.rm.go'), () => { const n = name.value.trim(); try { dlg.close(); } catch { dlg.open = false; } remakeWork(remakeTo, remakeAll, n); }, 'primary'),
         btn(t('btn.close'), t('tip.dlgX'), () => { try { dlg.close(); } catch { dlg.open = false; } }, '')));
   };
   draw(); hideTip?.();
@@ -10718,6 +10727,7 @@ async function remakeEp(d, to, from) {
   return out;
 }
 async function remakeWork(to, all, folderName) {
+  if (remakeInFolder(to)) return remakeToView(to, all);
   const from = novelMode() ? 'novel' : (MEDIA[setting.medium] ? setting.medium : 'webtoon');
   if (to === from) return;
   if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
@@ -10764,6 +10774,43 @@ async function remakeWork(to, all, folderName) {
     await openDirHandle(nd, curName);
     toast(t('rm.made', { n: conv.length, name: nd.name }));
   } catch (e) {
+    if (e?.name === 'AbortError') return;
+    console.error(e); showProblem(t('rm.fail'), { why: String(e?.message || e) });
+  }
+}
+// 같은 폴더의 판 파일로 다시 만들기: 웹툰 화 파일(디스크)에서 뼈대를 옮겨 작품_N화_소설.ndc / _영상.ndc 에 쓴다.
+// 이미 글이 있는 판은 묻고(아니요 = 빈 판만 만듦), 다 쓰면 그 판을 연다. 그림 이름은 그 판 규칙대로 (영상: 1화영상_)
+async function remakeToView(to, all) {
+  const v = remakeView(to);
+  if (dirty) { if (!(await ask(t('nv.confirm.save')))) return; await save(false); if (dirty) return; }
+  const curName = fileName || suggestName(), back = { v: medView, doc, fileName };
+  try {
+    const names = [curName, ...(all ? folderFiles.filter(n => n !== curName) : [])];
+    const src = [], have = [];
+    for (const n of names) {
+      const text = await readViewText(n, 'webtoon'); if (text == null) continue;
+      let d; try { d = parseNdc(text); } catch { continue; }
+      src.push({ name: n, d });
+      const old = await readViewText(n, v);
+      if (old != null) { try { if (!docEmpty(parseNdc(old))) have.push(n); } catch { have.push(n); } }
+    }
+    if (!src.length) { showProblem(t('rm.fail'), { why: t('med.seedNone') }); return; }
+    const over = have.length ? await ask(t('rm.viewExists', { n: have.length, m: t('med.' + v) })) : true;
+    const todo = src.filter(x => over || !have.includes(x.name));
+    medView = v; // 그림 이름·머리말(medium)이 이 판 규칙을 따르게
+    for (const x of todo) {
+      const out = await remakeEp(x.d, to, 'webtoon');
+      doc = { ...emptyViewDoc(v, x.d), ...out, title: x.d.title, author: x.d.author, episode: x.d.episode };
+      fileName = x.name;
+      await writePendingImgs();
+      await writeText(viewPath(x.name, v), serialize());
+    }
+    prefs.medView = v; savePrefs();
+    dirty = false; novelProp = null;
+    await openDirHandle(dir, curName);
+    toast(t('rm.madeView', { n: todo.length, m: t('med.' + v) }));
+  } catch (e) {
+    medView = back.v; doc = back.doc; fileName = back.fileName;
     if (e?.name === 'AbortError') return;
     console.error(e); showProblem(t('rm.fail'), { why: String(e?.message || e) });
   }
@@ -10815,8 +10862,12 @@ function novelI18n() {
       'nv.m.rewrite': 'AI 소설로 풀어 쓰기', 'tip.nv.rewrite': 'AI 소설로 풀어 쓰기\n고른 글(안 골랐으면 이 화 전체)을 문체에 맞는 소설 글로 풀어 써요. 웹툰에서 옮긴 뼈대를 살릴 때 좋아요. 메모(연출 의도)는 묘사로 녹여요. 크레딧이 들어요.',
       'nv.m.add': '장면 나누기', 'tip.nv.m.add': '장면 나누기\n커서 자리에 "## 장면" 줄을 넣어 장면을 나눠요.',
       'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 다시 만들까요?',
-      'btn.remake': '다른 매체로 다시 만들기…', 'tip.remake': '다른 매체로 다시 만들기\n이 작품을 소설·웹툰·출판 만화·애니메이션·실사·숏폼의 뼈대로 옮겨 새 작품 폴더에 만들어요. 원작은 그대로 두고 원작 이름으로 이어 둬요. AI를 쓰지 않아 크레딧이 들지 않아요.',
-      'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고, 고른 매체의 새 작품 폴더에 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
+      'rm.where.view': '같은 작품 폴더에 {m} 판 파일({file})로 만들어요. 웹툰 화 파일·목차·작품설정·캐릭터는 그대로 함께 써요. 가운데 [{m}] 탭에서 봐요.',
+      'tip.rm.goView': '뼈대 만들기\n같은 작품 폴더에 판 파일로 뼈대를 만들고 그 판을 열어요. AI를 쓰지 않아 크레딧이 들지 않아요.',
+      'rm.viewExists': '{n}개 화에 이미 {m} 판 글이 있어요. 새 뼈대로 바꿀까요? [취소]를 누르면 비어 있는 화만 만들어요.',
+      'rm.madeView': '{m} 판 {n}개 화의 뼈대를 같은 폴더에 만들었어요',
+      'btn.remake': '다른 매체로 다시 만들기…', 'tip.remake': '다른 매체로 다시 만들기\n이 작품을 소설·웹툰·출판 만화·애니메이션·실사·숏폼의 뼈대로 옮겨요. 웹툰을 소설·영상으로 만들면 같은 폴더의 판 파일(작품_1화_소설.ndc)로, 그 밖에는 새 작품 폴더로 만들어요. 원작은 그대로예요. AI를 쓰지 않아 크레딧이 들지 않아요.',
+      'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고 고른 매체로 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
       'rm.to': '무엇으로', 'rm.scope': '어디까지', 'rm.ep': '이 화만', 'tip.rm.ep': '이 화만\n지금 연 화 하나만 다시 만들어요.',
       'rm.all': '모든 화 ({n}개)', 'tip.rm.all': '모든 화\n작품 폴더의 화를 모두 한 번에 다시 만들어요.', 'tip.rm.allOff': '모든 화\n작품 폴더로 연 작품에서만 돼요 (zip·한 파일로 열었으면 이 화만).',
       'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 풀어 쓰기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
@@ -10859,8 +10910,8 @@ function novelI18n() {
       'nv.m.rewrite': 'AI rewrite as novel', 'tip.nv.rewrite': 'AI rewrite as novel\nRewrites the selected text (or the whole episode) as novel prose in your style. Good for skeletons moved from a webtoon. Memos (directing notes) become description. Uses credits.',
       'nv.m.add': 'Split scene', 'tip.nv.m.add': 'Split scene\nInserts a "## Scene" line at the cursor to split scenes.',
       'nv.confirm.save': 'There are unsaved changes. Save first and then remake?',
-      'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form in a new work folder. The original stays as it is and is linked by name. No AI, so no credits.',
-      'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made in a new work folder for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
+      'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form. A webtoon made into a novel or video becomes edition files in the same folder (work_ep1_novel.ndc); anything else goes to a new work folder. The original stays as it is. No AI, so no credits.',
+      'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
       'rm.to': 'Into', 'rm.scope': 'How much', 'rm.ep': 'This episode', 'tip.rm.ep': 'This episode\nRemakes only the episode that is open.',
       'rm.all': 'All episodes ({n})', 'tip.rm.all': 'All episodes\nRemakes every episode in the work folder at once.', 'tip.rm.allOff': 'All episodes\nOnly for works opened as a folder (zip or single file: this episode only).',
       'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI rewrite as novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
@@ -10871,6 +10922,10 @@ function novelI18n() {
       'rm.go': 'Make skeleton', 'tip.rm.go': 'Make skeleton\nMakes the skeleton in a new work folder and opens it. No AI, so no credits.',
       'rm.pick': 'Pick where to make the new work folder (the parent folder)', 'rm.notEmpty': "The folder '{name}' is not empty. Files with the same name will be overwritten. Continue?",
       'rm.made': "Made skeletons for {n} episode(s) in '{name}'", 'rm.fail': 'Could not remake',
+      'rm.where.view': 'Made as a {m} edition file ({file}) in the same work folder. The webtoon episode files, outline, settings and characters stay shared. View it with the [{m}] tab in the middle.',
+      'tip.rm.goView': 'Make skeleton\nMakes the skeleton as edition files in the same work folder and opens that edition. No AI, so no credits.',
+      'rm.viewExists': '{n} episode(s) already have {m} edition text. Replace with the new skeleton? Press [Cancel] to make only the empty ones.',
+      'rm.madeView': 'Made {m} edition skeletons for {n} episode(s) in the same folder',
       'rm.block.h': 'The medium cannot be changed directly', 'rm.block.toNovel': 'This work already has webtoon conti cuts. Changing only the medium to Novel would mix novel episodes into it.\nKeep the original and make a novel edition in a new work folder.',
       'rm.block.fromNovel': 'This work has novel text. Changing only the medium to {m} would mix novel and cut episodes.\nKeep the original and make a {m} edition in a new work folder.',
     },

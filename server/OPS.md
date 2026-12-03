@@ -43,6 +43,7 @@ npx wrangler deploy --message "main <커밋 7자리>: <한 줄 설명>"
 ```
 
 ### 배포 뒤 확인 (5분)
+> 실제로 그림·영상·글을 만들어 보는 시험은 돈이 들어 **대표님 허락 뒤에만** 한다. 시험으로 만드는 그림·영상·소설은 모두 대표 캐릭터 **나도리**(고교생, 반팔 세일러복, 밝은 갈색 단발, 초록 눈, 오른쪽 귀에 잉크펜, 희망찬 표정)를 중심으로 만든다 (2026-12-03 대표님 지시).
 1. `curl https://nado-api.atr2023korea.workers.dev/v1/health` → `version`이 새 버전 ID인지.
 2. `curl .../v1/pricing` → 200. `curl .../v1/me` → 401 `no_auth` (로그인 확인이 살아 있음).
 3. `npx wrangler tail nado-api --format pretty`를 5분 켜 두고 `outcome`이 `exception`이거나 상태 5xx가 없는지.

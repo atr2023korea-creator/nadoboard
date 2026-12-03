@@ -246,8 +246,14 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   async function once(u, requestId, fn) {
     if (typeof requestId !== 'string' || !/^[\w-]{8,64}$/.test(requestId)) fail('bad_request');
     const key = u.email + ':' + requestId, prev = store.getRequest(key);
-    if (prev) { if (prev.pending) fail('wait'); return prev.result; }
-    store.setRequest(key, { pending: true });
+    if (prev) {
+      if (!prev.pending) return prev.result;
+      // 처리 중이면 '조금 뒤에'. 서버가 도중에 멈춰 15분 넘게 처리 중으로 남은 것은 실패로 끝내 준다
+      // (안 그러면 같은 ID 재시도가 끝없이 wait. 저절로 다시 돌리지는 않는다: 이미 빠졌을 수도 있으니 사용자가 새로 누르게)
+      if (now() - (prev.at || 0) < 15 * 60000) fail('wait');
+      store.setRequest(key, null); fail('ai_failed');
+    }
+    store.setRequest(key, { pending: true, at: now() });
     try { const result = await fn(); store.setRequest(key, { result }); return result; }
     catch (e) { store.setRequest(key, null); throw e; } // 실패는 크레딧을 돌려줬으므로 같은 ID로 다시 보낼 수 있다
   }
@@ -346,7 +352,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const { u } = session(req);
       return json({ items: store.auditOf(u.email, 100).map(({ email, ...r }) => r) });
     },
-    'GET /v1/me': async req => json(meOf(auth(req))),
+    // sessionEnds: 이 기기 로그인이 끝나는 때 (쓰면 30일씩 늘지만 처음 로그인부터 90일 상한). 편집기가 7일 전에 알림
+    'GET /v1/me': async req => { const { u, hash } = session(req), s = store.getSession(hash); return json({ ...meOf(u), sessionEnds: s.created ? Math.min(s.expires, s.created + LIMITS.sessionMax) : s.expires }); },
     // 상태 확인 (로그인 없이, 돈·개인정보 없음): 감시·배포 확인용. version = Cloudflare 배포 버전 ID(server/OPS.md)
     'GET /v1/health': async () => json({ ok: true, version: version || 'local', at: now() }, 200, { 'cache-control': 'no-store', 'x-nado-version': version || 'local' }),
     // 내 AI 결과물 목록 (최신순, 보관 180일). 앱이 꺼지거나 다시 깔려 저장 전 그림을 잃었을 때 다시 받기. 내 계정 것만

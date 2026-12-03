@@ -133,6 +133,12 @@ patchZip();
   ok((await NDX.ndxPreview(JSZip, zipData, 'uint8array'))[0] === 9, '미리보기(mergedimage.png)만 꺼내기');
   const ora = NDX.parseStackXml('<image w="10" h="20"><stack><layer name="a" src="data/a.png"/></stack></image>');
   ok(ora.w === 10 && ora.layers[0].kind === 'raster', '다른 프로그램의 OpenRaster도 픽셀 레이어로 읽음');
+  // 혼합 모드·클리핑
+  ok(ora.layers[0].blend === 'src-over' && ora.layers[0].clip === false && /composite-op="svg:src-over"/.test(xml) && !/nado:clip/.test(xml), '혼합 모드 없으면 보통, 클리핑 없음 (적지 않음)');
+  const bz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '그림자', kind: 'raster', png: new Uint8Array([1]), blend: 'multiply', clip: true }, { name: '빛', kind: 'raster', png: new Uint8Array([1]), blend: 'krita-weird' }, { name: '밑색', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
+  const bxml = await (await JSZip.loadAsync(bz)).file('stack.xml').async('string'), br2 = await NDX.readNdx(JSZip, bz, 'uint8array');
+  ok(/name="그림자"[^>]*composite-op="svg:multiply" nado:clip="1"/.test(bxml) && br2.layers[0].blend === 'multiply' && br2.layers[0].clip === true && br2.layers[2].clip === false, '곱하기·클리핑을 저장하고 다시 읽음 (composite-op, nado:clip)');
+  ok(br2.layers[1].blend === 'krita-weird' && NDX.blendOp('krita-weird') === 'source-over' && NDX.blendOp('plus') === 'lighter' && NDX.blendOp('multiply') === 'multiply', '모르는 혼합 모드는 보통으로 그리되 값은 그대로 남김');
 
   /* ===== 4. 벡터 펜 화면 (pen.html) ===== */
   const penHtml = fs.readFileSync(path.join(ROOT, 'pen.html'), 'utf8');
@@ -261,6 +267,64 @@ patchZip();
   pe("color.value = '#1a1a1a'");
   $p('#rclose').click();
   ok($p('#ref').hidden && !$p('#rref').classList.contains('on') && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).ref.on === false && pe('layers.length') === nl, '닫기 (그림 레이어는 그대로, 기억)');
+  // 혼합 모드·클리핑: 레이어 창 아래
+  ok($p('#lblend').options.length === 8 && $p('#lblend').options[1].textContent === '곱하기' && $p('[data-k="lblend"]').dataset.tip.startsWith('혼합 모드') && $p('#lclip').dataset.tip.startsWith('클리핑') && $p('#lblend').value === 'src-over', '혼합 모드 8가지(한국어)·클리핑 버튼 (말풍선)');
+  const lname0 = pe('active.name');
+  $p('#ladd').click();
+  $p('#lclip').click();
+  $p('#lblend').value = 'multiply'; $p('#lblend').dispatchEvent(new pw.Event('change'));
+  ok(pe('active.clip') === true && pe('active.blend') === 'multiply' && $p('.lrow.on').classList.contains('clip') && $p('.lrow.on svg.cl') && $p('.lrow.on .bm').textContent === '곱하기' && $p('#lclip').classList.contains('on'), '새 레이어에 클리핑·곱하기 (레이어 줄에 표시)');
+  ok(pe('scratchC.length') === 2 && pe('scratchC[0].width') === pe('W'), '클리핑 묶음은 임시 캔버스에 합쳐 그림');
+  $p('#done').disabled = false; posted.length = 0; $p('#done').click(); await wait(300);
+  { const m = posted.find(x => x && x.type === 'nado-draw-done'), d = m && await NDX.readNdx(JSZip, await m.ndx.arrayBuffer(), 'uint8array');
+    ok(d && d.layers[0].clip === true && d.layers[0].blend === 'multiply' && d.layers.slice(1).every(l => !l.clip && l.blend === 'src-over'), '[완료]한 파일에 클리핑·혼합 모드가 남음'); }
+  $p('#undo').click();
+  ok(pe('active.clip') === true && !pe('active.blend'), '되돌리기: 혼합 모드');
+  $p('#undo').click();
+  ok(!pe('active.clip'), '되돌리기: 클리핑');
+  $p('#undo').click();
+  ok(pe('layers.length') === nl && pe('active.name') === lname0, '되돌리기: 새 레이어도 사라짐');
+  $p('#done').disabled = false;
+  // 필압 곡선: 펜 필압만 바꿔 저장, 마우스는 그대로
+  ok(NDX.pressCurve(0.7, 0) === 0.7 && NDX.pressCurve(0.5, 5) > 0.75 && NDX.pressCurve(0.5, -5) < 0.15 && NDX.pressCurve(1, 5) === 1 && NDX.pressCurve(0, -5) === 0 && NDX.pressCurve(2, 3) === 1, '필압 곡선: 0은 그대로, +는 살짝 눌러도 세게, −는 세게 눌러야, 끝(0·1)은 그대로');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  ok(!$p('#opt-press').hidden && $p('[data-k="press"]').dataset.tip.startsWith('필압 곡선') && $p('#presst').textContent === '보통' && /^M3\.0,21\.0L/.test($p('#pressv .pc').getAttribute('d')), '펜 도구엔 위 막대에 필압 (말풍선, 0은 보통, 곡선 그림)');
+  $p('#press').value = '5'; $p('#press').dispatchEvent(new pw.Event('input'));
+  const nP = pe('active.strokes.length'), rec0 = pe('JSON.stringify(penPrefs.recent)');
+  draw(10, 400, 100, 400);
+  ok(Math.abs(pe(`active.strokes[${nP}].pts[0].p`) - NDX.pressCurve(0.7, 5)) < 0.01 && $p('#presst').textContent === '+5' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).press === 5, '필압 +5: 저장되는 필압이 곡선을 거침 (기억)');
+  draw(10, 420, 100, 420, { type: 'mouse' });
+  ok(pe(`active.strokes[${nP + 1}].pts[0].p`) === 0.6, '마우스는 필압 곡선과 상관없음');
+  $p('#undo').click(); $p('#undo').click();
+  $p('#press').value = '0'; $p('#press').dispatchEvent(new pw.Event('input')); pe('penPrefs.recent = ' + rec0 + '; renderSwatches()');
+  pe('setTool("fill")');
+  ok($p('#opt-press').hidden, '채우기엔 필압 조절이 안 보임');
+  // 원근 자: 소실점 1·2개, 긋기 시작한 방향에 가장 가까운 선
+  { const one = { kind: 'persp', vps: [{ x: 400, y: 300 }] }, a = { x: 100, y: 500 };
+    const f = NDX.perspPick(one, a, { x: 130, y: 480 }), v = NDX.perspPick(one, a, { x: 101, y: 600 }), h = NDX.perspPick(one, a, { x: 200, y: 503 });
+    ok(f.kind === 'focus' && f.c.x === 400 && v.kind === 'speed' && Math.abs(v.b.x) < 1e-9 && v.b.y === 1 && h.kind === 'speed' && h.b.x === 1 && h.b.y === 0 && f.ux === undefined, '원근 자 1점: 소실점 쪽·세로·가로 중 가까운 선');
+    const two = { kind: 'persp', vps: [{ x: -200, y: 300 }, { x: 1000, y: 300 }] }, b = { x: 400, y: 500 };
+    const r = NDX.perspPick(two, b, { x: 500, y: 490 }), l = NDX.perspPick(two, b, { x: 300, y: 490 }), up = NDX.perspPick(two, b, { x: 403, y: 380 }), hz = NDX.perspPick(two, b, { x: 500, y: 500 });
+    ok(r.c.x === 1000 && l.c.x === -200 && up.kind === 'speed' && hz.kind === 'focus' && NDX.perspPick(one, { x: 400, y: 300 }, { x: 500, y: 300 }).kind === 'speed', '원근 자 2점: 두 소실점·세로선 (가로선 없음), 소실점 위에서 시작하면 그 소실점은 빼고'); }
+  const recP = pe('JSON.stringify(penPrefs.recent)'), nS = pe('active.strokes.length');
+  $p('#rpersp').click();
+  ok(pe('rulerSet') === 'persp' && $p('#rpersp').dataset.tip.startsWith('원근 자') && $p('#rpersp svg') && $p('#msg').textContent.startsWith('첫 번째 소실점'), '원근 자 버튼: 소실점 놓기 (말풍선·선 아이콘·안내)');
+  ptr('pointerdown', 200, 150); ptr('pointerup', 200, 150);
+  ok(pe('perspPts.length') === 1 && $p('#msg').textContent.startsWith('두 번째 소실점') && $p('#selui .hz'), '소실점 하나: 지평선 보이고 두 번째를 기다림');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Enter' }));
+  ok(pe('ruler.kind') === 'persp' && pe('ruler.vps.length') === 1 && !pe('rulerSet') && $p('#rpersp').classList.contains('on'), 'Enter = 1점 투시로 켬');
+  draw(50, 250, 150, 200);
+  { const s = pe(`JSON.stringify(active.strokes[${nS}].pts)`), P = JSON.parse(s), e = P[P.length - 1];
+    ok(Math.abs((e.x - 400) * (500 - 300) - (e.y - 300) * (100 - 400)) < 300 && P[0].x === 100 && P[0].y === 500, '원근 자: 획이 소실점을 향하는 곧은 선'); }
+  draw(50, 250, 53, 350);
+  ok(pe(`active.strokes[${nS + 1}].pts.every(p => p.x === 100)`), '원근 자: 아래로 그으면 세로선');
+  $p('#rpersp').click();
+  ok(!pe('ruler') && !$p('#rpersp').classList.contains('on'), '다시 누르면 끔');
+  $p('#rpersp').click(); ptr('pointerdown', 0, 150); ptr('pointerup', 0, 150); ptr('pointerdown', 2, 150); ptr('pointerup', 2, 150); ptr('pointerdown', 400, 140); ptr('pointerup', 400, 140);
+  ok(pe('ruler.kind') === 'persp' && pe('ruler.vps.length') === 2 && pe('ruler.vps[1].x') === 800, '두 번째 소실점을 누르면 2점 투시 (첫 점에 너무 가까운 누름은 무시)');
+  $p('#rpersp').click();
+  $p('#undo').click(); $p('#undo').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
+  ok(pe('active.strokes.length') === nS, '원근 자 시험 획 되돌림');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));
@@ -488,7 +552,7 @@ patchZip();
   ok(Math.max(...per.slice(6)) <= Math.max(...per.slice(0, 6)) * 1.5 + 2, `그리는 중: 점마다 찍는 양이 일정 (${per.join(',')})`);
   ok(pe('active.strokes.length') === 30 && !pe('live.on'), '손을 떼면 획이 레이어에 들어가고 임시 캔버스는 꺼짐');
   // 되돌리기 기록은 획 배열을 복사하지 않음 (200번 × 획 수천 개도 가벼움)
-  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,img,png','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
+  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,blend,clip,img,png','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
   ok(pe('(() => { const s = state(); return s.list.find(e => e.l === active).strokes === active.strokes; })()'), '되돌리기 기록은 획 배열을 복사하지 않고 함께 씀');
   // 숨긴 레이어·지운 레이어는 그림을 놓아줌, 다시 보이면 그림
   $p('#ladd').click(); draw(30, 30, 90, 90);

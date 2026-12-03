@@ -438,13 +438,43 @@
     return { ...p, x: r(bx + ux * d), y: r(by + uy * d) };
   }
 
+  /* 원근 자: { kind: 'persp', vps: [소실점 1~2개] }. 획을 긋기 시작한 방향 m(첫 점 → 지금 점)에 가장 가까운 곧은 선을 고른다.
+    후보: 소실점마다 그 점을 향하는 선, 지평선에 수직인 세로선, (1점 투시면) 지평선과 나란한 가로선. 돌려준 자는 rulerProject로 쓴다 */
+  function perspPick(ruler, anchor, p) {
+    const vps = ruler.vps || [], mx = p.x - anchor.x, my = p.y - anchor.y, ml = Math.hypot(mx, my);
+    let hx = 1, hy = 0;
+    if (vps.length > 1) { const l = Math.hypot(vps[1].x - vps[0].x, vps[1].y - vps[0].y); if (l > 1e-6) { hx = (vps[1].x - vps[0].x) / l; hy = (vps[1].y - vps[0].y) / l; } }
+    const cands = vps.map(c => ({ kind: 'focus', c, ux: anchor.x - c.x, uy: anchor.y - c.y }));
+    cands.push({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: -hy, y: hx }, ux: -hy, uy: hx });
+    if (vps.length < 2) cands.push({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: hx, y: hy }, ux: hx, uy: hy });
+    let best = null, bs = Infinity;
+    for (const c of cands) {
+      const l = Math.hypot(c.ux, c.uy);
+      if (l < 1e-6) continue; // 소실점 바로 위에서 시작
+      const s = ml < 1e-6 ? 0 : Math.abs(c.ux * my - c.uy * mx) / (l * ml); // 사잇각의 사인
+      if (s < bs) { bs = s; best = c; }
+    }
+    if (!best) return null;
+    const { ux, uy, ...r } = best;
+    return r;
+  }
+
+  /* ---------- 혼합 모드: OpenRaster composite-op(svg: 뺀 이름) → 캔버스 globalCompositeOperation. 모르는 값은 보통으로 그리고 저장할 때는 그대로 ---------- */
+  const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
+  const blendOp = b => BLENDS[b] || 'source-over';
+  /* 필압 곡선: 펜이 준 필압 p(0~1)를 손힘에 맞게 바꾼다. k는 -5~5. + 쪽은 살짝 눌러도 세게, - 쪽은 세게 눌러야 세게. 0은 그대로 */
+  function pressCurve(p, k) {
+    p = Math.max(0, Math.min(1, +p || 0));
+    return k ? Math.pow(p, Math.pow(2, -k / 3)) : p;
+  }
+
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const safeName = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'layer';
   // layers: 위에서 아래 순서 [{ name, kind:'strokes'|'raster', opacity, visible, src, strokesPath }]
   function stackXml(w, h, layers) {
-    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:src-over"/>`);
+    const ls = layers.map(l => `    <layer name="${esc(l.name)}" src="${esc(l.src)}"${l.kind === 'strokes' ? ` nado:strokes="${esc(l.strokesPath)}"` : ''} x="0" y="0" opacity="${num(l.opacity ?? 1, 3)}" visibility="${l.visible === false ? 'hidden' : 'visible'}" composite-op="svg:${esc(l.blend || 'src-over')}"${l.clip ? ' nado:clip="1"' : ''}/>`);
     return `<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.6" w="${w}" h="${h}" xres="72" yres="72" xmlns:nado="https://nadotool.com/ndx" nado:version="${VERSION}">\n  <stack>\n${ls.join('\n')}\n  </stack>\n</image>\n`;
   }
   function parseStackXml(xml) {
@@ -453,7 +483,7 @@
     const layers = [];
     xml.replace(/<layer\b([^>]*?)\/?>/g, (_, a) => {
       const o = attrs(a);
-      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden' });
+      layers.push({ name: o.name || '', src: o.src || '', strokesPath: o['nado:strokes'] || '', kind: o['nado:strokes'] ? 'strokes' : 'raster', opacity: o.opacity !== undefined ? +o.opacity : 1, visible: o.visibility !== 'hidden', blend: (o['composite-op'] || 'svg:src-over').replace(/^svg:/, ''), clip: o['nado:clip'] === '1' });
       return '';
     });
     return { w: +ia.w || 0, h: +ia.h || 0, version: ia['nado:version'] || '', layers };
@@ -490,7 +520,7 @@
     for (const l of stack.layers) {
       known.add(l.src); if (l.strokesPath) known.add(l.strokesPath);
       const f = zip.file(l.src), sf = l.strokesPath && zip.file(l.strokesPath);
-      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, png: f ? await f.async(type) : null };
+      const layer = { name: l.name, kind: sf ? 'strokes' : 'raster', opacity: l.opacity, visible: l.visible, blend: l.blend, clip: l.clip, png: f ? await f.async(type) : null };
       if (sf) { const d = parseNdxs(await sf.async('string')); layer.strokes = d.strokes; layer.extra = d.extra; }
       layers.push(layer);
     }
@@ -505,5 +535,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

@@ -8,10 +8,17 @@
   const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/i;
   const AUDIO_RE = /\.(mp3|wav|m4a|ogg|oga|aac|flac)$/i;
   const TRANS = ['cut', 'dissolve', 'fade'];
+  // 자막 모양: 위치·모양·크기 (값 이름은 두 언어)
+  const SUB_POS = ['bottom', 'middle', 'top'], SUB_STYLE = ['caption', 'balloon', 'emphasis'], SUB_SIZE = ['small', 'medium', 'large'];
+  const SUB_WORD = {
+    ko: { bottom: '아래', middle: '가운데', top: '위', caption: '자막', balloon: '말풍선', emphasis: '강조', small: '작게', medium: '보통', large: '크게' },
+    en: { bottom: 'bottom', middle: 'middle', top: 'top', caption: 'caption', balloon: 'balloon', emphasis: 'emphasis', small: 'small', medium: 'medium', large: 'large' },
+  };
+  function subWordOf(w, list) { w = String(w || '').trim().toLowerCase(); return list.find(k => w === SUB_WORD.ko[k] || w === SUB_WORD.en[k]) || null; }
   const TR_WORD = { ko: { cut: '자르기', dissolve: '디졸브', fade: '페이드' }, en: { cut: 'cut', dissolve: 'dissolve', fade: 'fade' } };
   const KEY_WORD = {
-    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도' },
-    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed' },
+    ko: { cuts: '컷', sound: '소리', order: '순서', len: '길이', in: '시작', tr: '전환', mute: '소리 끔', skip: '빼기', music: '음악', voice: '음성', sfx: '효과음', vol: '볼륨', at: '시작', split: '나눔', speed: '속도', subs: '자막', pos: '위치', style: '모양', size: '크기', hide: '숨김', text: '글' },
+    en: { cuts: 'Cuts', sound: 'Sound', order: 'Order', len: 'length', in: 'in', tr: 'transition', mute: 'mute', skip: 'skip', music: 'Music', voice: 'Voice', sfx: 'SFX', vol: 'volume', at: 'at', split: 'split', speed: 'speed', subs: 'Subtitles', pos: 'position', style: 'style', size: 'size', hide: 'hide', text: 'text' },
   };
 
   // 컷의 영상·그림: 채택 영상 → 영상 결과 → 채택 그림 → 첫 그림 → 콘티 → 없음(장면 글 카드)
@@ -33,7 +40,7 @@
   // 모든 컷의 기본 전환: 머리말 'transition: dissolve 0.5' (컷마다 같은 줄을 되풀이하지 않게)
   function defaultTr(ed) { const m = /^(\w+)\s*([\d.]+)?/.exec((ed && ed.meta && ed.meta.transition) || ''); const ty = m && trOf(m[1]); return ty && ty !== 'cut' ? { type: ty, dur: m[2] ? +m[2] : 0.5 } : { type: 'cut', dur: 0 }; }
   function sameTr(a, b) { return a.type === b.type && (a.type === 'cut' || Math.abs(a.dur - b.dur) < 1e-6); }
-  function blankEdit() { return { meta: {}, order: null, cuts: {}, audio: [] }; }
+  function blankEdit() { return { meta: {}, order: null, cuts: {}, subs: {}, audio: [] }; }
   function wordIs(w, key) { w = w.trim().toLowerCase(); return w === KEY_WORD.ko[key].toLowerCase() || w === KEY_WORD.en[key].toLowerCase(); }
   function trOf(w) {
     w = w.trim().toLowerCase();
@@ -48,7 +55,23 @@
     for (const raw of body.split('\n')) {
       const line = raw.trim(); let m;
       if (!line) continue;
-      if ((m = /^##\s+(.+)$/.exec(line))) { sec = wordIs(m[1], 'cuts') ? 'cuts' : wordIs(m[1], 'sound') ? 'sound' : ''; continue; }
+      if ((m = /^##\s+(.+)$/.exec(line))) { sec = wordIs(m[1], 'cuts') ? 'cuts' : wordIs(m[1], 'sound') ? 'sound' : wordIs(m[1], 'subs') ? 'subs' : ''; continue; }
+      // 자막: "- 1-1#2: 위치 위, 모양 말풍선, 크기 크게, 숨김, 글 바꾼 글" (글은 맨 뒤, 쉼표가 있어도 줄 끝까지)
+      if (sec === 'subs' && (m = /^[-*]\s+#?([^:：\s]+#\d+)\s*[:：]\s*(.*)$/.exec(line))) {
+        const o = {}; let rest = m[2];
+        const tm = /(?:^|[,，]\s*)(글|text)\s+(.*)$/i.exec(rest);
+        if (tm) { o.text = tm[2]; rest = rest.slice(0, tm.index); }
+        for (const part of rest.split(/[,，]/)) {
+          const p = part.trim(); if (!p) continue;
+          const w = p.split(/\s+/), head = w[0], val = w.slice(1).join(' ');
+          if (wordIs(p, 'hide')) o.hide = true;
+          else if (wordIs(head, 'pos') && subWordOf(val, SUB_POS)) o.pos = subWordOf(val, SUB_POS);
+          else if (wordIs(head, 'style') && subWordOf(val, SUB_STYLE)) o.style = subWordOf(val, SUB_STYLE);
+          else if (wordIs(head, 'size') && subWordOf(val, SUB_SIZE)) o.size = subWordOf(val, SUB_SIZE);
+        }
+        if (Object.keys(o).length) ed.subs[m[1]] = o;
+        continue;
+      }
       if (sec === 'cuts' && (m = /^([^:：]+)[:：]\s*(.+)$/.exec(line)) && wordIs(m[1], 'order')) { ed.order = m[2].split(/[\s,]+/).filter(Boolean).map(s => s.replace(/^#/, '')); continue; }
       if (sec === 'cuts' && (m = /^[-*]\s+#?([^:：\s]+)\s*[:：]\s*(.*)$/.exec(line))) {
         const c = {};
@@ -84,7 +107,7 @@
     lang = lang === 'en' ? 'en' : 'ko';
     const K = KEY_WORD[lang], sec = s => lang === 'ko' ? r2(s) + '초' : r2(s) + 's';
     const out = ['---', 'format: nado-video', 'version: 0.1'];
-    for (const k of ['episode', 'aspect', 'transition', 'fit', 'subtitles']) if (ed.meta[k] != null && ed.meta[k] !== '') out.push(k + ': ' + ed.meta[k]);
+    for (const k of ['episode', 'aspect', 'transition', 'fit', 'subtitles', 'subtitle_style']) if (ed.meta[k] != null && ed.meta[k] !== '') out.push(k + ': ' + ed.meta[k]);
     out.push('---');
     const lines = [];
     if (ed.order && !(ndcIds && ed.order.join(' ') === ndcIds.join(' '))) lines.push(K.order + ': ' + ed.order.join(' '));
@@ -104,6 +127,17 @@
       if (p.length) lines.push('- ' + id + ': ' + p.join(', '));
     }
     if (lines.length) out.push('', '## ' + K.cuts, ...lines);
+    const sk = Object.keys(ed.subs || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), W = SUB_WORD[lang], subLines = [];
+    for (const k of sk) {
+      const o = ed.subs[k], p = [];
+      if (o.pos) p.push(K.pos + ' ' + W[o.pos]);
+      if (o.style) p.push(K.style + ' ' + W[o.style]);
+      if (o.size) p.push(K.size + ' ' + W[o.size]);
+      if (o.hide) p.push(K.hide);
+      if (o.text != null && o.text !== '') p.push(K.text + ' ' + String(o.text).replace(/\n/g, ' '));
+      if (p.length) subLines.push('- ' + k + ': ' + p.join(', '));
+    }
+    if (subLines.length) out.push('', '## ' + K.subs, ...subLines);
     if (ed.audio.length) {
       out.push('', '## ' + K.sound);
       for (const a of ed.audio) {
@@ -191,12 +225,20 @@
       if (!item.skip) {
         if (!split) {
           const k = dur / b.dur; // 자막은 바뀐 길이에 맞춰 늘이고 줄인다
-          item.subs = b.subs.map(s => Object.assign({}, s, { start: t + (s.start - b.start) * k, end: t + (s.end - b.start) * k }));
+          item.subs = b.subs.map((s, i) => Object.assign({}, s, { key: P.base + '#' + (i + 1), start: t + (s.start - b.start) * k, end: t + (s.end - b.start) * k }));
         } else { // 나눈 조각: 자막은 시작이 그 조각에 드는 것만, 조각 길이에 맞춰
           const toC = x => (x - b.start) / b.dur * P.content, k = dur / (P.to - P.from);
-          item.subs = b.subs.filter(s => { const c = toC(s.start); return c >= P.from && (c < P.to || P.k === P.n - 1); })
+          item.subs = b.subs.map((s, i) => Object.assign({}, s, { key: P.base + '#' + (i + 1) })).filter(s => { const c = toC(s.start); return c >= P.from && (c < P.to || P.k === P.n - 1); })
             .map(s => { const st = t + (toC(s.start) - P.from) * k; return Object.assign({}, s, { start: st, end: Math.min(t + dur, st + (s.end - s.start) * k) }); });
         }
+        const dstyle = SUB_STYLE.includes(ed.meta['subtitle_style']) ? ed.meta['subtitle_style'] : 'caption';
+        item.subs.forEach(x => {
+          const o = (ed.subs || {})[x.key] || {};
+          x.pos = o.pos || (x.kind === 'narr' ? 'top' : x.kind === 'sfx' ? 'middle' : 'bottom');
+          x.style = o.style || (x.kind === 'sfx' ? 'emphasis' : dstyle); x.size = o.size || 'medium'; x.hide = !!o.hide;
+          if (o.text != null && o.text !== '') x.custom = o.text;
+          x.edited = Object.keys(o).length > 0;
+        });
         t += dur;
       } else item.dur = 0, item.skipDur = dur;
       clips.push(item);
@@ -242,7 +284,8 @@
     return out;
   }
 
-  function toSrt(tl) { return A.toSrt({ cuts: tl.shown }); }
+  function subLine(s) { return s.custom != null ? s.custom : A.subText(s); }
+  function toSrt(tl) { return A.toSrt({ cuts: tl.shown.map(c => ({ subs: c.subs.filter(s => !s.hide).map(s => s.custom != null ? Object.assign({}, s, { who: '', kind: 'narr', text: s.custom }) : s) })) }); }
 
   // 화면 크기: 긴 변 1280 (720p) / 1920 (1080p)
   function frameSize(aspect, long) {
@@ -279,7 +322,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { SUB_POS, SUB_STYLE, SUB_SIZE, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

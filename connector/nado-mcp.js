@@ -10,6 +10,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const VERSION = '0.2.0';
 const ROOT = path.resolve(process.argv[2] || process.env.NADO_WORKS || process.cwd());
@@ -21,6 +22,24 @@ const MASTER_FILES = M.MASTER_FILES, OUTLINE_FILES = M.LEGACY_FILES;
 const TEXT_EXT = /\.(ndc|md)$/i;
 const IMG_EXT = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
 const MAX_IMG = 5 * 1024 * 1024;
+// 나도그림(.ndx, NDX-SPEC.md)은 zip. AI 에게는 그 안의 mergedimage.png(미리보기)만 보인다 (획 데이터는 보내지 않음, 철칙 3)
+function ndxPreview(buf) {
+  let e = buf.length - 22;
+  while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--; // 중앙 목록의 끝
+  if (e < 0) return null;
+  let p = buf.readUInt32LE(e + 16);
+  for (let n = buf.readUInt16LE(e + 10); n > 0 && buf.readUInt32LE(p) === 0x02014b50; n--) {
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
+    if (buf.toString('utf8', p + 46, p + 46 + nl) === 'mergedimage.png') {
+      const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28), data = buf.subarray(start, start + csize);
+      return method === 0 ? data : method === 8 ? zlib.inflateRawSync(data) : null;
+    }
+    p += 46 + nl + xl + cl;
+  }
+  return null;
+}
+// 작품설정의 '- 컷 그림 크기: 800x1422' (영어 Cut image size) → '800x1422' | ''
+const cutSize = text => ((/^\s*[-*]\s*(?:컷 그림 크기|cut image size)\s*[:：]\s*(\d+)\s*[x×*]\s*(\d+)/im.exec(text || '') || []).slice(1).join('x'));
 
 /* ---------- 경로 안전 ---------- */
 class UserError extends Error {}
@@ -206,7 +225,8 @@ const TOOLS = {
         const body = block.split(/^(?=####[ \t])/m).filter(p => /^####[ \t]+(장면|연출 의도|대사|scene|intent|dialogue)\s*$/im.test(p.split('\n')[0])).join('\n');
         cuts.push({ id: `${m[1]}-${m[2]}`, at: [+m[1], +m[2]], text: body });
       }
-      const head = `${path.basename(full)}: ${order ? `${order}화` : '차례 모름'}${when ? `, 때: ${when}` : ''}`;
+      const size = s ? cutSize(readText(path.join(dir, s))) : '';
+      const head = `${path.basename(full)}: ${order ? `${order}화` : '차례 모름'}${when ? `, 때: ${when}` : ''}${size ? `, 컷 그림 ${size}` : ''}`;
       const who = c => (c.form ? `${c.name}(${c.form})` : c.name) + (c.near ? '(보일 때만)' : '');
       // 이름이 없는 컷은 같은 씬의 가까운 컷(앞 컷부터) 인물을 '보일 때만'으로 이어받는다. 부르는 이름·성 뺀 이름도 같은 인물
       const castAt = c => {
@@ -236,16 +256,18 @@ const TOOLS = {
     },
   },
   nado_view_image: {
-    description: 'assets/ 의 그림 하나를 본다 (콘티·레퍼런스를 보고 그림 프롬프트를 쓸 때). png·jpg·webp·gif, 5MB 이하. / View one image from assets.',
+    description: 'assets/ 의 그림 하나를 본다 (콘티·레퍼런스를 보고 그림 프롬프트를 쓸 때). png·jpg·webp·gif, 나도그림 .ndx 는 미리보기, 5MB 이하. / View one image from assets.',
     inputSchema: { type: 'object', properties: { work: { type: 'string' }, path: { type: 'string', description: '예: assets/1화_1-1_콘티.webp' } }, required: ['work', 'path'] },
     run({ work, path: rel }) {
       const full = inWork(work, rel);
-      const mime = IMG_EXT[path.extname(full).toLowerCase()];
-      if (!mime) throw new UserError('png·jpg·webp·gif 그림만 볼 수 있어요.');
+      const ndx = /\.ndx$/i.test(full), mime = ndx ? 'image/png' : IMG_EXT[path.extname(full).toLowerCase()];
+      if (!mime) throw new UserError('png·jpg·webp·gif·ndx 그림만 볼 수 있어요.');
       if (!exists(full)) throw new UserError(`그림이 없어요: ${rel}`);
-      const size = fs.statSync(full).size;
-      if (size > MAX_IMG) throw new UserError('그림이 5MB보다 커요.');
-      return { content: [{ type: 'image', data: fs.readFileSync(full).toString('base64'), mimeType: mime }, { type: 'text', text: rel }] };
+      if (!ndx && fs.statSync(full).size > MAX_IMG) throw new UserError('그림이 5MB보다 커요.');
+      let data = fs.readFileSync(full);
+      if (ndx) { try { data = ndxPreview(data); } catch { data = null; } if (!data) throw new UserError(`나도그림 미리보기(mergedimage.png)를 찾지 못했어요: ${rel}`); }
+      if (data.length > MAX_IMG) throw new UserError('그림이 5MB보다 커요.');
+      return { content: [{ type: 'image', data: data.toString('base64'), mimeType: mime }, { type: 'text', text: ndx ? `${rel} (미리보기)` : rel }] };
     },
   },
   nado_guide: {
@@ -284,7 +306,7 @@ const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 �
 - 빈 칸을 물어 채우거나 외모·말투가 어긋나는지 볼 때는 nado_guide(topic=review).
 - 한 화의 소설·영상 판은 같은 폴더의 꼬리 파일(작품_1화_소설.ndc · _영상.ndc, 영어 _novel · _video, 머리말 medium: novel|video)이다. 화 순서는 웹툰 판 이름으로 마스터에서 찾는다. 새 판을 쓸 때도 이 이름을 지킨다.
 - 소설 판(또는 작품설정 머리말이 medium: novel인 예전 소설 작품)은 구조는 마스터에서 끝나고 화 파일은 그 화의 글 전체(한 줄 = 한 문단, 장면은 원할 때만): nado_guide(topic=novel). 작품설정 ## 문체의 고른 값대로 쓴다.
-- 그림 프롬프트를 쓸 때는 nado_guide(topic=prompt)를 따르고, 인물의 외모·시트는 nado_cast(그 컷)로 본다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다. 성 뺀 이름(강하루 → 하루)·부르는 이름도 같은 인물이고, 이름 없는 컷은 같은 씬 가까운 컷 인물을 (보일 때만) 따른다. 프롬프트에는 이름 대신 나이·성별·머리·옷을 앞쪽에 짧게.
+- 그림 프롬프트를 쓸 때는 nado_guide(topic=prompt)를 따르고, 인물의 외모·시트와 컷 그림 크기는 nado_cast(그 컷)로 본다. 콘티가 .ndx(나도그림)여도 nado_view_image 가 미리보기를 보여 준다. 변신(다른 모습)이 있으면 그 컷의 모습 하나만 따른다. 성 뺀 이름(강하루 → 하루)·부르는 이름도 같은 인물이고, 이름 없는 컷은 같은 씬 가까운 컷 인물을 (보일 때만) 따른다. 프롬프트에는 이름 대신 나이·성별·머리·옷을 앞쪽에 짧게.
 - 파일을 쓰기 전(nado_write_file)에는 무엇을 쓸지 사용자에게 보여 주고 확인받는다. 한 번에 한 화씩.
 - 토큰 최소: 필요한 파일만 읽고, 장르는 고른 것(작품설정의 ## 스타일)만 읽는다.`;
 

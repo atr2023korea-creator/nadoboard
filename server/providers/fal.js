@@ -11,6 +11,31 @@ const MODELS = {
 };
 // 웹툰 컷은 세로가 기본 (3:4). 미리보기는 작게 → 빠르고 가볍게
 const SIZES = { preview: { width: 768, height: 1024 }, standard: { width: 1152, height: 1536 }, high: { width: 1152, height: 1536 } };
+// 컷 그림 크기(size, 예: 800x2844)를 받았을 때 (2026-12-03, 실측: Seedream 960x4080 요청 → 960x4080 그대로, $0.035)
+// - Seedream: 같은 비율로 키워 총 픽셀 하한(2560x1440) 이상 → 받은 뒤 core가 요청 크기로 줄인다
+// - Nano Banana 2: 정해진 비율 중 가장 가까운 것 + 2K로 만들고 → core가 가운데를 잘라 맞춘다 (2K라 원가 $0.12)
+const SEEDREAM_PX = { min: 2560 * 1440, max: 4096 * 4096 };
+const NANO_RATIOS = ['21:9', '16:9', '3:2', '4:3', '5:4', '1:1', '4:5', '3:4', '2:3', '9:16', '1:4'];
+const up16 = x => Math.ceil(x / 16) * 16, r16 = x => Math.round(x / 16) * 16;
+// 폭(16의 배수)을 하한 근처에서 조금씩 늘려 보며 비율이 가장 맞는 크기를 고른다 (예: 800x3400 → 960x4080)
+function seedreamSize({ width, height }) {
+  const r = height / width, w0 = up16(Math.max(width, Math.sqrt(SEEDREAM_PX.min / r)));
+  let best = null;
+  for (let w = w0; w <= w0 * 1.2; w += 16) {
+    const h = r16(w * r);
+    if (w * h < SEEDREAM_PX.min || w * h > SEEDREAM_PX.max || h > 4096 * 4) continue;
+    const err = Math.abs(h / w - r);
+    if (!best || err < best.err - 1e-12) best = { width: w, height: h, err };
+  }
+  if (!best) { const k = Math.sqrt(SEEDREAM_PX.max / (width * height)); return { width: Math.floor(width * k / 16) * 16, height: Math.floor(height * k / 16) * 16 }; }
+  return { width: best.width, height: best.height };
+}
+// 요청 비율보다 같거나(1% 안) 더 긴 것 중 가장 덜 긴 비율 → 가운데를 잘라 맞출 때 세로(위아래)만 잘린다. 1:4보다 길면 1:4(좌우를 조금 자름)
+function nanoRatio({ width, height }) {
+  const want = height / width, list = NANO_RATIOS.map(x => { const [a, b] = x.split(':').map(Number); return [x, b / a]; }).sort((p, q) => p[1] - q[1]);
+  const hit = list.find(([, v]) => v >= want * 0.99);
+  return hit ? hit[0] : list[list.length - 1][0];
+}
 const FUNDS = /balance|insufficient|exhausted|credits? (are|is) (depleted|insufficient)|payment required|billing|top.?up/i;
 const SAFETY = /safety|nsfw|content.?polic|moderat|not allowed|prohibited|blocked/i;
 const err = (code, msg, reason) => Object.assign(new Error(msg), { code }, reason ? { reason } : {});
@@ -51,11 +76,12 @@ function createFal({ apiKey, fetch = globalThis.fetch, base = 'https://fal.run/'
   // 공급사 하나 = core가 부르는 { image({ prompt, tier, refs }) }
   const provider = name => ({
     name,
-    async image({ prompt, tier = 'standard', refs = [] }) {
-      const M = MODELS[name], size = SIZES[tier] || SIZES.standard;
+    // want: 컷 그림 크기 { width, height } (core가 검사함). 없으면 지금처럼 3:4
+    async image({ prompt, tier = 'standard', refs = [], want = null }) {
+      const M = MODELS[name], size = want ? seedreamSize(want) : SIZES[tier] || SIZES.standard;
       const input = { prompt, num_images: 1 };
       if (M.size === 'image_size') { input.image_size = size; input.enable_safety_checker = true; }
-      else { input.aspect_ratio = '3:4'; input.output_format = 'png'; }
+      else { input.aspect_ratio = want ? nanoRatio(want) : '3:4'; input.output_format = 'png'; if (want) input.resolution = '2K'; }
       if (refs.length) input.image_urls = refs.map(x => 'data:' + x.type + ';base64,' + x.data); // 인물 기준 그림 (최대 4장, core가 검사)
       return call(refs.length ? M.edit : M.t2i, input);
     },
@@ -63,4 +89,4 @@ function createFal({ apiKey, fetch = globalThis.fetch, base = 'https://fal.run/'
   return Object.fromEntries(Object.keys(MODELS).map(n => [n, provider(n)]));
 }
 
-module.exports = { createFal, MODELS, SIZES };
+module.exports = { createFal, MODELS, SIZES, seedreamSize, nanoRatio };

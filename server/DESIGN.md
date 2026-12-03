@@ -91,7 +91,7 @@
 | `GET /v1/me` | — | `{ email, plan, periodEnd, credits }` |
 | `GET /v1/usage?limit=50` | — | `{ items: [{ at, kind, amount, task }] }` |
 | `POST /v1/ai/text` | `{ requestId, task, input, model?(sonnet|haiku|opus), images?, maxTokens? }` | `{ text, truncated, model, cost, credits }` |
-| `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4) }` | `{ assetId, url, cost, credits }` |
+| `POST /v1/ai/image` | `{ requestId, provider?, tier?(preview|standard|high), prompt, refs?(내 결과물 assetId 최대 4), size?('800x2844' 같은 컷 그림 크기, 비율 1:4.25까지) }` | `{ assetId, url, cost, credits, size?, resized? }` — size: Seedream은 같은 비율로 크게(960x4080 등), Nano Banana 2는 더 긴 정해진 비율+2K(21 크레딧) → Cloudflare Images로 줄이기·가운데 자르기 |
 | `POST /v1/ai/video` | `{ requestId, provider?(magi-2), tier?(fast), prompt, seconds(4~10), image(첫 장면) 또는 refs(인물 기준 그림 최대 10) — 각 그림은 내 assetId 또는 `{type, data(base64)}`, audio?(기본 true) }` | **202** `{ jobId, status:'running', url:'/v1/jobs/<id>', hold }` (공급사 연결 전·보류 등급은 `not_ready`) |
 | `GET /v1/jobs/<id>` | — | `{ jobId, status(running|done|failed), credits, assetId?, url?, loraId?, cost?, error?, message? }` 내 작업만 |
 | `POST /v1/ikhim/sheet` | `{ requestId, ref(기준 그림), desc? }` | `{ images:[{assetId, url, caption}]×12, cost(60), credits }` 하나라도 실패하면 전액 환불 |

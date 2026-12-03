@@ -63,6 +63,15 @@ const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pay']; // points: 나도
 const scopeFor = p => /^\/v1\/pay\b/.test(p) ? 'pay' : /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
 // ai 권한(나도보드)은 결제 창도 쓴다 (앱 안 [요금제·결제]의 확인·해지·환불)
 const hasScope = (scopes, need) => scopes.includes(need) || (need === 'pay' && scopes.includes('ai'));
+// 컷 그림 크기: 'WxH' 문자열 또는 { width, height }. 범위 밖이면 bad_request (pricing.IMAGE_SIZE)
+function sizeOf(v) {
+  const m = typeof v === 'string' ? /^(\d{2,4})\s*[xX×]\s*(\d{2,4})$/.exec(v.trim()) : null;
+  const width = m ? +m[1] : v && typeof v === 'object' ? v.width : NaN, height = m ? +m[2] : v && typeof v === 'object' ? v.height : NaN;
+  const L = pricing.IMAGE_SIZE;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < L.minSide || height < L.minSide || width > L.maxWidth || height > L.maxSide) fail('bad_request');
+  if (Math.max(width / height, height / width) > L.maxRatio + 1e-9) fail('bad_request');
+  return { width, height };
+}
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
@@ -73,7 +82,9 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
 function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
-  admins = '', pub = null, downloads = null, // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
+  admins = '', pub = null, downloads = null, version = '', resizeImage = null, // resizeImage: 컷 그림 크기로 줄이기·자르기 async ({type,data}, {width,height}) → {type,data} (worker.mjs: Cloudflare Images). 없으면 받은 그대로
+  // version: 배포 버전 ID (worker.mjs가 CF_VERSION에서 넘김)
+  // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -83,7 +94,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
     // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
     const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
-    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', vary: 'origin' } : {};
+    // max-age: 미리 묻기(OPTIONS) 답을 2시간 기억 → 요청마다 왕복 한 번 줄어듦 (한국에서 약 0.5초). expose: 결과물의 x-nado-* 머리를 화면이 읽게
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '7200', 'access-control-expose-headers': 'x-nado-model, x-nado-request, x-nado-rating, x-nado-created, x-nado-version', vary: 'origin' } : {};
   };
   const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
 
@@ -337,13 +349,15 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       return json({ items: store.auditOf(u.email, 100).map(({ email, ...r }) => r) });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
+    // 상태 확인 (로그인 없이, 돈·개인정보 없음): 감시·배포 확인용. version = Cloudflare 배포 버전 ID(server/OPS.md)
+    'GET /v1/health': async () => json({ ok: true, version: version || 'local', at: now() }, 200, { 'cache-control': 'no-store', 'x-nado-version': version || 'local' }),
     // 내 AI 결과물 목록 (최신순, 보관 180일). 앱이 꺼지거나 다시 깔려 저장 전 그림을 잃었을 때 다시 받기. 내 계정 것만
     'GET /v1/assets': async (req, url) => {
       const u = auth(req), since = +url.searchParams.get('since') || 0, limit = Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200));
       const list = store.assetsOf(u.email).filter(a => a.at >= since).sort((a, b) => b.at - a.at).slice(0, limit);
       return json({ items: list.map(a => { const m = (store.assetMeta && store.assetMeta(a.id)) || {}; return m.email && m.email !== u.email ? null : { id: a.id, at: a.at, type: m.type || '', size: m.size ?? null, model: (m.meta || {}).model || '', url: '/v1/assets/' + a.id }; }).filter(Boolean), keepDays: LIMITS.assetDays });
     },
-    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
+    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageSized: pricing.IMAGE_SIZED, imageSize: pricing.IMAGE_SIZE, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -385,7 +399,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
           return { type: l.file.type, data: l.file.data, scale, trigger: l.trigger };
         });
       }
-      const price = loras ? pricing.IKHIM.cut : pricing.imageCost(tier);
+      // size: 컷 그림 크기 'WxH'(예 800x2844) → 공급사에 비율 맞춰 크게 요청하고 받은 뒤 그 크기로 줄이기·가운데 자르기
+      const want = b.size === undefined || b.size === null || b.size === '' ? null : sizeOf(b.size);
+      const price = loras ? pricing.IKHIM.cut : pricing.imageCost(tier, !!want);
       // 공급사를 안 고르면 등급의 기본 공급사. 기본 공급사가 아직 연결 안 됐으면 not_ready
       const prov = loras ? providers.image?.[pricing.IKHIM.cutProvider] : providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
       if (!prov) fail(b.provider && !loras ? 'bad_request' : 'not_ready');
@@ -396,9 +412,16 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const prompt = loras ? loras.map(l => l.trigger).join(', ') + ', ' + b.prompt : b.prompt;
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const mctx = { ...ctx, model: loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier] };
-        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => ({ ...(await prov.image({ prompt, tier, refs, ...(loras ? { loras } : {}) })), cost: price, usd: pricing.PROVIDER_USD[mctx.model] || 0 }), mctx);
+        const usdKey = want && mctx.model === 'nano-banana-2' ? 'nano-banana-2@2K' : mctx.model; // 크기를 고르면 Nano Banana 2는 2K
+        let resized = false;
+        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => {
+          let img = await prov.image({ prompt, tier, refs, ...(want ? { want } : {}), ...(loras ? { loras } : {}) });
+          // 줄이기가 실패해도 그림은 이미 만들어졌으므로 받은 그대로 준다 (크레딧은 정상 차감)
+          if (want && resizeImage) { try { const x = await resizeImage(img, want); if (x && x.data) { img = { ...img, type: x.type, data: x.data }; resized = true; } } catch (e) { console.warn('[그림 크기 맞추기 실패]', e && e.message); } }
+          return { ...img, cost: price, usd: pricing.PROVIDER_USD[usdKey] || 0 };
+        }, mctx);
         const id = await saveAsset(u, r, mctx);
-        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
+        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email), ...(want ? { size: want.width + 'x' + want.height, resized } : {}) };
       }));
       return json(result);
     },

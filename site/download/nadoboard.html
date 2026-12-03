@@ -4581,10 +4581,11 @@ async function saveClash(names) {
 }
 // quiet: 자동 저장(클라우드가 켜져 있을 때 고치고 몇 초 뒤) — 스타일 창·알림 없이, 다른 기기에서 바뀐 파일이 있으면 저장하지 않고 알린다
 let saving = false;
-async function save(as, { quiet = false } = {}) {
-  if (!canFolder()) return quiet ? undefined : saveZip(as);
+// noStyle: 나도컷 올리기 중 저장 — 철칙 4 스타일 창은 올리기가 끝난 뒤(결과 창을 닫은 뒤)로 미룬다 (2026-12-03 게시 세션: 올리기 창 위에 겹쳐 뜸)
+async function save(as, { quiet = false, noStyle = false } = {}) {
+  if (!canFolder()) return quiet ? undefined : saveZip(as, noStyle);
   if (quiet && (saving || !dir || !fileName)) return;
-  if (!quiet) await askStyle();
+  if (!quiet && !noStyle) await askStyle();
   saving = true;
   try {
     if (!dir) { toast(t('toast.pickFolder')); dir = await pickDir(); }
@@ -10801,7 +10802,7 @@ function pubForm(mine) {
   $('#pub-title').value = title;
   if (!$('#pub-pen').value) $('#pub-pen').value = pubPen();
   $('#pub-syn').value = pubSynopsis(setting.synopsis);
-  const gs = (setting.taste?.genres || []).filter(k => GENRES[k]);
+  const gs = (setting.taste?.genres?.length ? setting.taste.genres : synGenres).filter(k => GENRES[k] && !GENRES[k].label);
   $('#pub-genres').replaceChildren(...(gs.length ? gs.map((k, i) => el('label', {}, el('input', { type: 'checkbox', value: pubGenreName(k), ...(i < 2 ? { checked: '' } : {}) }), ' ' + L(GENRES[k].name))) : [el('span', { class: 'desc' }, t('pub.noGenre'))]));
   $('#pub-genres').onchange = e => { const on = [...$('#pub-genres').querySelectorAll('input:checked')]; if (on.length > 2) e.target.checked = false; };
   $('#pub-rating').replaceChildren(...RATINGS.map(r => el('option', { value: r }, t('rating.' + r))));
@@ -10937,19 +10938,25 @@ async function pubOpen() {
   if (pubBusy || !canNado()) return;
   if (!nado.token) return pubLoginAsk(false);
   if (!fileName && !doc.scenes.some(s => s.cuts.length)) return showProblem(t('pub.noWorkH'), { why: t('pub.noWork') });
+  let styleDue = false, shown = null;
   if (dirty && dir) {
     if (!(await ask(t('pub.saveFirst')))) return;
-    await save(false);
-    if (dirty) return;
+    await save(false, { noStyle: true });
+    styleDue = true;
+    if (dirty) return askStyle();
   }
   pubBusy = true;
   try {
     let mine;
     try { mine = (await nadoFetch('/v1/pub/mine')).works || []; }
-    catch (e) { if (e?.code === 'forbidden') return pubLoginAsk(true); return pubFail(e); }
+    catch (e) { shown = e?.code === 'forbidden' ? pubLoginAsk(true) : pubFail(e); return; }
     const f = await pubForm(mine); if (!f) return;
-    await pubRun(f);
-  } finally { pubBusy = false; }
+    shown = pubRun(f);
+    await shown;
+  } finally {
+    pubBusy = false;
+    if (styleDue) { try { await shown; } catch { } await askStyle(); }
+  }
 }
 async function pubRun(f) {
   const dlg = $('#pub-dlg');
@@ -11024,11 +11031,11 @@ async function pubRun(f) {
     const url = `${PUB_SITE}#${id}--${f.ep.order}`;
     let when = ''; if (out?.status === 'scheduled' && out.publishAt) { try { when = new Date(+out.publishAt || out.publishAt).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
     window.__pubLast = { id, n: f.ep.order, url, status: out?.status };
-    showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
+    return showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
   } catch (e) {
     close();
     if (e?.code === 'forbidden' && !f.workId) return pubLoginAsk(true);
-    pubFail(e);
+    return pubFail(e);
   }
 }
 $('#b-pub').onclick = pubOpen;

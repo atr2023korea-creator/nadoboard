@@ -1,6 +1,8 @@
 // 나도콘티 스킬 만들기
 // - 장르·구조 지식의 원본은 nadoboard.html 안의 STRUCTURES, GENRES, SCROLL_GUIDE 하나뿐이다.
-//   이 스크립트가 그것을 읽어 skills/nadoconti/references/genres.md 를 만든다 (지식이 두 군데서 어긋나지 않게).
+//   이 스크립트가 그것을 읽어 skills/nadoconti/references/genres.md(목차·구조·독자층)와
+//   references/genres/{장르 열쇠}.md(장르마다 하나)를 만든다 (지식이 두 군데서 어긋나지 않게).
+//   장르를 파일로 나눈 까닭: claude.ai 스킬은 파일을 통째로 읽으므로, 고른 장르 파일만 읽게 해 토큰을 줄인다 (철칙 3).
 // - 연출법(DIRECTING)도 같은 방법으로 references/directing.md 로 만든다.
 // - 그다음 claude.ai 에 올릴 수 있는 dist/nadoconti-skill.zip 을 만든다.
 // 실행: node tools/build-skill.js
@@ -27,7 +29,7 @@ const out = [
   '',
   '<!-- tools/build-skill.js 가 nadoboard.html 에서 자동으로 만든 파일. 직접 고치지 말 것 -->',
   '',
-  '고른 구조와 장르의 절만 읽는다. 위치(%)는 이야기 안의 비율. 출처는 나도보드 GENRE-GUIDE.md.',
+  '고른 구조의 절만 읽는다. 장르는 아래 목록에서 고른 것(1~3개)의 파일 `references/genres/열쇠.md`만 읽는다 (예: 공포 → `genres/horror.md`). 위치(%)는 이야기 안의 비율. 출처는 나도보드 GENRE-GUIDE.md.',
   '',
   '## 구조',
 ];
@@ -35,16 +37,23 @@ for (const [key, st] of Object.entries(S)) {
   out.push('', `### ${st.name.ko} (${key})`, st.guide);
   for (const b of st.beats) out.push(`- ${Math.round(b.at * 100)}% ${b.ko} [${PHASE[b.phase]}]: ${b.p.ko}`);
 }
-out.push('', '## 장르');
+// 장르는 파일 하나씩 (목차에는 이름과 열쇠만)
+const gdir = path.join(root, 'skills', 'nadoconti', 'references', 'genres');
+fs.rmSync(gdir, { recursive: true, force: true });
+fs.mkdirSync(gdir, { recursive: true });
+let gchars = 0;
+out.push('', '## 장르 (파일: genres/열쇠.md)', Object.entries(G).map(([key, g]) => `${g.name.ko}(${key})`).join(', '));
 for (const [key, g] of Object.entries(G)) {
-  out.push('', `### ${g.name.ko} (${key})`, g.guide, `단계별 요령: ${Object.entries(g.hints).map(([p, h]) => `${PHASE[p]} — ${h.ko}`).join(' / ')}`);
+  const gtext = [`### ${g.name.ko} (${key})`, g.guide, `단계별 요령: ${Object.entries(g.hints).map(([p, h]) => `${PHASE[p]} — ${h.ko}`).join(' / ')}`, ''].join('\n');
+  fs.writeFileSync(path.join(gdir, key + '.md'), gtext);
+  gchars += gtext.length;
 }
 out.push('', '## 독자층', '장르와 따로 하나를 고른다 (정하지 않아도 된다).');
 for (const [key, a] of Object.entries(A)) out.push('', `### ${a.name.ko} (${key})`, a.guide);
 out.push('', '## 세로 스크롤 공통', SG, '');
 const target = path.join(root, 'skills', 'nadoconti', 'references', 'genres.md');
 fs.writeFileSync(target, out.join('\n'));
-console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 장르 ${Object.keys(G).length}개, 독자층 ${Object.keys(A).length}개, ${out.join('\n').length}자)`);
+console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 독자층 ${Object.keys(A).length}개, ${out.join('\n').length}자) + references/genres/ 장르 ${Object.keys(G).length}개 (모두 ${gchars}자)`);
 
 // 연출법: 따로 시키지 않아도 얼개·컷을 만들 때 늘 따른다
 const byText = {};

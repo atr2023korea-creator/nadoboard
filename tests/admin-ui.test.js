@@ -27,7 +27,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   /* 2. 서버 + 화면 */
   const s1 = newOtpSecret(), s2 = newOtpSecret();
   const store = createStore(), pg = createMockPay();
-  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
+  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, cloud: { handle: async () => new Response('{}'), used: () => 1536 * 1024 ** 2 }, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
   // 회원 하나 (가리기 확인용)
   const st = await (await h(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com' }) }))).json();
   await h(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com', code: st.devCode }) }));
@@ -75,7 +75,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(!$('#app').hidden && $('#login').hidden && $('#meEmail').textContent === 'boss@example.com', 'OTP가 맞으면 관리자 화면');
   const navs = $$('#nav button').map(b => b.dataset.page);
   ok(navs.join() === 'dash,users,passes,pricing,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
-  ok($$('.tile').length === 9 && /회원/.test($('main').textContent), '대시보드 타일');
+  ok($$('.tile').length === 10 && /회원/.test($('main').textContent) && /클라우드 쓴 양/.test($('main').textContent), '대시보드 타일 (클라우드 쓴 양 포함)');
 
   // 윗줄: 접속자·작가 수익·내려받기·1위 나라 (모든 화면)
   const bar = $('#statbar');
@@ -112,6 +112,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   w.NadoAdmin.go('users'); await wait(80);
   const row = $$('main tbody tr').find(tr => tr.textContent.includes('wr****@example.com'));
   ok(row && !$('main').textContent.includes('writer.kim@'), '회원 목록: 이메일은 가려서');
+  ok($$('main th').some(th => th.textContent === '클라우드' && th.dataset.tip) && row.querySelector('.tag.bad') && row.textContent.includes('1.5GB / 1.0GB'), '회원 목록: 클라우드 쓴 양 / 용량 (90% 넘으면 빨강, 말풍선)');
   row.click(); await wait(80);
   ok(/회원 자세히/.test($('.detail').textContent) && !$('.detail').textContent.includes('writer.kim@'), '회원 자세히 (아직 가림)');
   $$('.detail button').find(b => b.textContent === '전체 이메일 보기').click(); await wait();

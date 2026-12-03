@@ -265,4 +265,18 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok(!d4.window.document.querySelector('#dlg-back').hidden && d4.window.document.querySelector('#dlg').textContent.includes('로그인하지 못했어요') && !d4.window.document.querySelector('#v-login').hidden, '시험 모드 로그인 실패는 가운데 창');
   d4.window.close();
   ok(await apiAt('http://localhost:8080/?api=same') === 'http://localhost:8080' && await apiAt('https://evil.example/?api=same') === 'https://nado-api.atr2023korea.workers.dev', '?api=same 은 localhost 에서만 (다른 주소는 기본 서버)');
+
+  /* ===== 4. 배포 준비 (nadotool.com/memo) ===== */
+  const devBoxAt = async url => { const d5 = new JSDOM(html, { runScripts: 'dangerously', url, beforeParse(x) { x.fetch = async () => ({ ok: false, status: 401, headers: { get: () => 'application/json' }, json: async () => ({}) }); } }); await wait(80); const h = d5.window.document.querySelector('#dev-box').hidden, pc = d5.window.document.querySelector('#b-pclogin').hidden; d5.window.close(); return { h, pc }; };
+  const prod = await devBoxAt('https://nadotool.com/memo/'), loc = await devBoxAt('http://localhost:8080/?api=same');
+  ok(prod.h && prod.pc && !loc.h && !loc.pc, '배포판에는 개발자용 이메일 코드·PC에서 로그인이 안 보임 (실제 서버는 구글 로그인만), 시험 서버에서는 보임');
+  ok(/use_fedcm_for_prompt: true/.test(html) && /use_fedcm_for_button: true/.test(html), '구글 로그인 FedCM 켬 (설치형 앱 안에서 팝업 없이)');
+  ok(!/(src|href)="\//.test(fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')) && man.start_url === './' && man.scope === './', '배포판은 상대 주소만 → nadotool.com/memo/ 같은 하위 폴더에서도 그대로');
+  const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nadomemo-'));
+  fs.writeFileSync(path.join(tmp, 'index.html'), '다른 것');
+  let refused = false; try { require('../phone/build').build(tmp); } catch { refused = true; }
+  const other = fs.existsSync(path.join(tmp, 'index.html'));
+  fs.rmSync(path.join(tmp, 'index.html')); require('../phone/build').build(tmp); require('../phone/build').build(tmp);
+  ok(refused && other && fs.existsSync(path.join(tmp, 'sw.js')), '묶기 폴더 안전장치: 나도메모 묶음이 아닌 폴더는 지우지 않고, 예전 묶음은 새로 만듦');
+  fs.rmSync(tmp, { recursive: true, force: true });
 })().catch(e => { console.log('FAIL 실행 오류: ' + (e && e.stack || e)); process.exitCode = 1; });

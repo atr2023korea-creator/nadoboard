@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const pricing = require('./pricing');
 const { PROVIDERS } = require('./funds');
+const { CLOUD_PLANS } = require('../cloud/server');
 
 const DAY = 86400000, KST = 9 * 3600000;
 const SESSION_MS = 8 * 3600000;
@@ -74,8 +75,17 @@ const countryOf = req => { const c = String(req.headers.get('x-nado-country') ||
 const OWNER_ONLY = [/^POST \/v1\/admin\/passes/, /^POST \/v1\/admin\/funds$/, /^POST \/v1\/admin\/pay\//, /^POST \/v1\/admin\/(credits|refund|points\/chargeback)$/];
 
 // deps: core.js가 넘겨주는 것 (store·now·fail·json·body·audit·session·fresh·meOf·credits·recentRejects·suspendedUntil·pay·funds·keyAdmin·pub)
-function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, passes = null, book = null, pub = null, downloads = null }) {
+function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, passes = null, book = null, pub = null, downloads = null, cloud = null }) {
   const list = parseAdmins(admins);
+  // 클라우드 용량: 쓴 양은 cloud.used(), 등급은 cloud/server.js의 planOf와 같은 규칙 (요금제 기간 안이면 그 요금제의 cloud 칸, 아니면 무료)
+  // 요금제의 cloud 칸은 어드민 [요금제]에서 고친 값 먼저 (cloud.tierOf가 있으면 그것, 없으면 요금표 저장소 → pricing.js 기본값)
+  const planTier = plan => {
+    if (cloud && typeof cloud.tierOf === 'function') return cloud.tierOf(plan);
+    let P = pricing.PLANS; try { P = (book && book.get().PLANS) || P; } catch { }
+    return (P[plan] || pricing.PLANS[plan] || {}).cloud || plan;
+  };
+  const tierOf = u => { const k = u.plan !== 'free' && u.periodEnd > now() ? planTier(u.plan) : 'free'; return CLOUD_PLANS[k] ? k : 'free'; };
+  const storageOf = u => { if (!cloud) return null; const tier = tierOf(u); return { used: cloud.used(u.email), quota: CLOUD_PLANS[tier].quota, tier }; };
   let dlMap = { ...DOWNLOADS };
   try { Object.assign(dlMap, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { console.warn('[나도 관리자] NADO_DOWNLOADS 형식이 틀려 기본 내려받기 목록을 씁니다'); }
   dlMap = Object.fromEntries(Object.entries(dlMap).filter(([k, v]) => /^[a-z0-9-]{1,20}$/.test(k) && (v === '' || /^https:\/\//.test(v))));
@@ -142,6 +152,7 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     id: idOf(u.email), email: maskEmail(u.shownEmail || u.email), plan: u.plan, periodEnd: u.periodEnd || 0, createdAt: u.createdAt || 0,
     credits: credits(u.email), pass: u.pass ? u.pass.type : '', sub: u.sub ? u.sub.status + (u.sub.cancelAt ? ':cancel' : '') : '',
     suspended: recentRejects(u.email) >= 3 ? suspendedUntil(u.email) : 0, rejects: recentRejects(u.email),
+    ...(cloud ? { storage: storageOf(u) } : {}),
   });
   const allOrders = () => store.users().flatMap(u => store.ordersOf(u.email)).filter(o => o.status !== 'ready');
 
@@ -201,6 +212,11 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     const cost = {};
     for (const p of PROVIDERS) { let s = 0; for (let i = 0; i < 30; i++) s += meta('fd:' + p + ':' + dayOf(t - i * DAY), 0); cost[p] = +s.toFixed(2); }
     const errs = meta('el', []);
+    let storage = null;
+    if (cloud) { // 전체 쓴 양 · 90% 넘은 계정 수
+      storage = { used: 0, nearFull: 0 };
+      for (const u of users) { const s = storageOf(fresh(u)); storage.used += s.used; if (s.used >= s.quota * 0.9) storage.nearFull++; }
+    }
     return {
       at: t,
       users: { total: users.length, new7: users.filter(u => (u.createdAt || 0) >= t - 7 * DAY).length, new30: users.filter(u => (u.createdAt || 0) >= t - 30 * DAY).length, paying: users.filter(isPaying).length, pass: users.filter(u => u.pass).length },
@@ -210,6 +226,7 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       policy: { rejects24h: rejects, suspended },
       funds: (meta('fl', []) || []).filter(a => a.at > t - 3 * DAY).length,
       errors24h: errs.filter(e => e.at > t - DAY).length,
+      ...(storage ? { storage } : {}),
     };
   }
 
@@ -239,7 +256,7 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     // 지금 관리자와 켜져 있는 기능 (화면은 켜진 메뉴만 보여 준다)
     'GET /v1/admin/me': async req => {
       const w = who(req);
-      return json({ email: w.actor, role: w.role, features: { stats: true, pay: !!pay, funds: !!funds, pub: !!pub, points: !!(pay && pay.points), cloud: false } });
+      return json({ email: w.actor, role: w.role, features: { stats: true, pay: !!pay, funds: !!funds, pub: !!pub, points: !!(pay && pay.points), cloud: !!cloud } });
     },
     'GET /v1/admin/dashboard': async req => { need(req, 'staff'); return json(dashboard()); },
     // 모든 관리자 화면 윗줄: 접속자·작가 수익·내려받기(나라별)

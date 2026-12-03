@@ -251,18 +251,45 @@ let layers = [], active = null, tool = 'gpen', underVisible = true;
 const undoStack = [], redoStack = [];
 const color = $('#color'), size = $('#size');
 
+/* 큰 캔버스(800×3400이면 한 장 약 11MB)를 위한 원칙
+   - 그리는 동안에는 새 점의 자국만 임시 캔버스(live)에 이어 찍고, 바뀐 네모만 화면에 다시 합친다
+   - 획 지우개·되돌리기는 바뀐 획이 닿은 네모만 다시 그린다
+   - 숨긴 획 레이어는 그림을 놓아주고, 다시 보일 때 그린다
+   - 되돌리기 기록은 획 배열을 복사하지 않고 함께 쓴다 (그래서 획 배열은 고치지 않고 늘 새로 만든다) */
+const live = { canvas: null, on: false, op: 1 };
 function renderLayer(l) {
   const c = l.canvas || (l.canvas = makeCanvas(W, H)), x = c.getContext('2d');
   x.clearRect(0, 0, W, H);
   NDX.renderStrokes(x, l.strokes, brushes, makeCanvas);
 }
-function compose(target = vctx) {
-  target.clearRect(0, 0, W, H);
+const ensure = l => { if (l.kind === 'strokes' && !l.canvas) renderLayer(l); };
+const unionBox = (a, b) => !a ? b : !b ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+function clipBox(b) { // 캔버스 안의 정수 픽셀 네모 (가장자리 1px 여유)
+  if (!b) return null;
+  const x = Math.max(0, Math.floor(b.x0) - 1), y = Math.max(0, Math.floor(b.y0) - 1), x1 = Math.min(W, Math.ceil(b.x1) + 1), y1 = Math.min(H, Math.ceil(b.y1) + 1);
+  return x1 > x && y1 > y ? { x, y, w: x1 - x, h: y1 - y } : null;
+}
+// 레이어에서 box에 닿는 부분만 지우고 다시 그림
+function renderRegion(l, box) {
+  if (!l.canvas) return; // 아직 안 그린(숨긴) 레이어는 보일 때 통째로 그린다
+  const r = clipBox(box);
+  if (!r) return;
+  const x = l.canvas.getContext('2d');
+  x.save(); x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip(); x.clearRect(r.x, r.y, r.w, r.h);
+  NDX.renderStrokes(x, l.strokes, brushes, makeCanvas, { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+  x.restore();
+}
+// 화면(또는 저장용 캔버스)에 레이어를 합친다. box가 있으면 그 네모만
+function compose(target = vctx, box) {
+  const r = box ? clipBox(box) : { x: 0, y: 0, w: W, h: H };
+  if (!r) return;
+  target.clearRect(r.x, r.y, r.w, r.h);
   for (const l of [...layers].reverse()) {
     if (l.visible === false || (l.kind === 'raster' && !underVisible)) continue;
     target.globalAlpha = l.opacity ?? 1;
-    if (l.kind === 'raster' && l.img) target.drawImage(l.img, 0, 0, W, H);
-    if (l.kind === 'strokes' && l.canvas) target.drawImage(l.canvas, 0, 0);
+    if (l.kind === 'raster' && l.img) { const sx = (l.img.width || W) / W, sy = (l.img.height || H) / H; target.drawImage(l.img, r.x * sx, r.y * sy, r.w * sx, r.h * sy, r.x, r.y, r.w, r.h); }
+    if (l.kind === 'strokes') { ensure(l); target.drawImage(l.canvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
+    if (l === active && live.on) { target.globalAlpha = (l.opacity ?? 1) * live.op; target.drawImage(live.canvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); }
     target.globalAlpha = 1;
   }
 }
@@ -307,13 +334,28 @@ stage.addEventListener('wheel', e => {
 
 /* ---------- 되돌리기: 레이어 전체 상태를 기억 ---------- */
 function state() {
-  return { active, list: layers.map(l => ({ l, strokes: l.strokes && l.strokes.slice(), name: l.name, visible: l.visible, opacity: l.opacity })) };
+  return { active, list: layers.map(l => ({ l, strokes: l.strokes, name: l.name, visible: l.visible, opacity: l.opacity })) };
+}
+// 획 배열을 바꾸고 그림은 바뀐 획이 닿은 곳만 다시 (많이 바뀌었으면 통째로)
+function syncStrokes(l, next) {
+  const prev = l.strokes;
+  l.strokes = next;
+  if (!l.canvas || prev === next) return;
+  if (prev.length === next.length && prev.every((x, i) => x === next[i])) return;
+  const a = new Set(prev), b = new Set(next), changed = [];
+  for (const st of prev) if (!b.has(st)) changed.push(st);
+  for (const st of next) if (!a.has(st)) changed.push(st);
+  if (!changed.length || changed.length > 64) { renderLayer(l); return; } // 순서만 바뀌었거나 아주 많이 바뀜
+  let box = null;
+  for (const st of changed) box = unionBox(box, NDX.strokeBox(st, brushes));
+  renderRegion(l, box);
 }
 function restore(s) {
   layers = s.list.map(e => {
-    const l = e.l, changed = l.kind === 'strokes' && (l.strokes.length !== e.strokes.length || l.strokes.some((x, i) => x !== e.strokes[i]));
-    Object.assign(l, { strokes: e.strokes, name: e.name, visible: e.visible, opacity: e.opacity });
-    if (changed || (l.kind === 'strokes' && !l.canvas)) renderLayer(l);
+    const l = e.l;
+    if (l.kind === 'strokes') syncStrokes(l, e.strokes);
+    Object.assign(l, { name: e.name, visible: e.visible, opacity: e.opacity });
+    if (l.kind === 'strokes' && l.visible === false) l.canvas = null;
     return l;
   });
   active = s.active; compose(); renderLayers(); updUndo();
@@ -334,7 +376,7 @@ function renderLayers() {
     const eye = document.createElement('button');
     eye.className = 'eye'; eye.innerHTML = icon(l.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('eyeTip');
     eye.setAttribute('aria-label', T('eyeTip').split('\n')[0]); eye.setAttribute('aria-pressed', String(l.visible !== false));
-    eye.onclick = () => { snapshot(); l.visible = l.visible === false; compose(); renderLayers(); };
+    eye.onclick = () => { snapshot(); l.visible = l.visible === false; if (l.visible === false && l.kind === 'strokes') l.canvas = null; compose(); renderLayers(); };
     const nm = document.createElement('button');
     nm.className = 'lname'; nm.textContent = l.name;
     if (l.kind === 'raster') nm.insertAdjacentHTML('afterbegin', icon('image'));
@@ -385,7 +427,8 @@ $('#ldel').onclick = () => {
   if ($('#ldel').disabled) return;
   snapshot();
   const i = layers.indexOf(active);
-  layers.splice(i, 1);
+  const [gone] = layers.splice(i, 1);
+  if (gone.kind === 'strokes') gone.canvas = null; // 지운 레이어 그림은 놓아줌 (되돌리면 다시 그림)
   active = layers[Math.min(i, layers.length - 1)];
   if (active.kind !== 'strokes') active = layers.slice(0, i).reverse().find(l => l.kind === 'strokes') || strokeLayers()[0]; // 지운 뒤에는 가까운 획 레이어를 고름
   compose(); renderLayers();
@@ -431,7 +474,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceDown = false; stage.classList.remove('pan'); } });
 
 /* ---------- 그리기: 펜 필압, 손바닥 무시, 두 손가락 확대·이동, 두·세 손가락 톡 ---------- */
-let cur = null, base = null, penSeen = false, raf = 0, pan = null;
+let cur = null, penSeen = false, raf = 0, pan = null;
 const touches = new Map(); // id → { x0, y0, x, y } (무대 좌표)
 let gesture = null; // { n, start, moved, z0, px0, py0, m0, d0 }
 function twoFingers() {
@@ -449,20 +492,41 @@ function addPoints(e) {
     if (!last || Math.hypot(last.x - pt.x, last.y - pt.y) >= 0.6 / zoom) cur.st.pts.push(pt);
   }
 }
+// 그리는 중: 아직 안 찍은 점의 자국만 찍고, 그 네모만 화면에 합친다
+// 그리기 붓은 임시 캔버스(live)에, 지우개는 레이어에 바로 (지우개는 가늘어짐·흔들림이 없어 다 그린 결과와 같다)
 function drawLive() {
   raf = 0;
+  if (!cur || !cur.add) return;
+  const pts = cur.st.pts, list = [];
+  while (cur.fed < pts.length) for (const s of cur.add(pts[cur.fed++])) list.push(s);
+  if (!list.length) return;
+  const box = NDX.stampsBox(list), c = (cur.sty.erase ? active.canvas : live.canvas).getContext('2d');
+  c.save();
+  c.globalCompositeOperation = cur.sty.erase ? 'destination-out' : 'source-over';
+  NDX.drawStamps(c, list, cur.sty.color, cur.sty.erase ? cur.sty.op : 1);
+  c.restore();
+  cur.box = unionBox(cur.box, box);
+  compose(vctx, box);
+}
+// 그리던 획 버리기 (두 손가락이 닿음, 펜이 끊김)
+function cancelStroke() {
   if (!cur) return;
-  const c = active.canvas.getContext('2d');
-  c.clearRect(0, 0, W, H); c.drawImage(base, 0, 0);
-  NDX.renderStroke(c, cur.st, brushes, makeCanvas);
-  compose();
+  const { box, sty } = cur;
+  cur = null; live.on = false;
+  if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  if (!box) return;
+  if (sty && sty.erase) renderRegion(active, box);
+  else { const r = clipBox(box); if (r) live.canvas.getContext('2d').clearRect(r.x, r.y, r.w, r.h); }
+  compose(vctx, box);
 }
 function eraseAt(e) {
   const p = pos(e), hit = NDX.hitStrokes(active.strokes, brushes, p.x, p.y, 8 * +size.value);
   if (!hit.length) return;
   if (!cur.snap) { snapshot(); cur.snap = true; }
+  let box = null;
+  for (const i of hit) box = unionBox(box, NDX.strokeBox(active.strokes[i], brushes));
   active.strokes = active.strokes.filter((_, i) => !hit.includes(i));
-  renderLayer(active); compose();
+  renderRegion(active, box); compose(vctx, box);
 }
 // 스포이트: 보이는 그림(모든 레이어를 합친 화면)에서 색을 집는다. 그림 밖이면 아무 일도 없다
 function pickColor(e) {
@@ -482,7 +546,7 @@ stage.addEventListener('pointerdown', e => {
     const p = stagePt(e);
     touches.set(e.pointerId, { x0: p.x, y0: p.y, x: p.x, y: p.y });
     if (touches.size >= 2) { // 여러 손가락: 그리던 획은 취소하고 확대·이동으로
-      if (cur) { cur = null; renderLayer(active); compose(); }
+      cancelStroke();
       pan = null;
       const g = twoFingers();
       gesture = { n: touches.size, start: gesture?.start || e.timeStamp, moved: gesture?.moved || false, z0: zoom, px0: panX, py0: panY, m0: g.m, d0: g.d };
@@ -499,7 +563,10 @@ stage.addEventListener('pointerdown', e => {
   cur = { id: e.pointerId, t0: e.timeStamp, snap: false };
   if (tool === 'strokeEraser') { eraseAt(e); return; }
   cur.st = { brush: tool, color: tool === 'eraser' ? '' : color.value, opacity: 1, size: +size.value, pts: [] };
-  base = makeCanvas(W, H); base.getContext('2d').drawImage(active.canvas, 0, 0);
+  ensure(active);
+  if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H); // 한 번만 만들어 계속 씀
+  cur.sty = NDX.strokeStyle(cur.st, brushes); cur.add = NDX.stamper(cur.sty.b); cur.fed = 0; cur.box = null;
+  live.on = !cur.sty.erase; live.op = cur.sty.op;
   addPoints(e);
   drawLive();
 });
@@ -542,9 +609,17 @@ function endPointer(e) {
   if (pan && e.pointerId === pan.id) { pan = null; return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool !== 'strokeEraser' && cur.st.pts.length) {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    drawLive(); // 남은 점까지 찍기
+    const { st, sty } = cur;
+    let box = cur.box;
+    cur = null; live.on = false;
+    const r = clipBox(box);
+    if (r && !sty.erase) live.canvas.getContext('2d').clearRect(r.x, r.y, r.w, r.h);
     snapshot();
-    active.strokes.push(cur.st);
-    renderLayer(active); compose();
+    active.strokes = active.strokes.concat([st]); // 되돌리기 기록과 배열을 함께 쓰니 고치지 않고 새로
+    if (!sty.erase) { NDX.renderStroke(active.canvas.getContext('2d'), st, brushes, makeCanvas); box = unionBox(box, NDX.strokeBox(st, brushes)); } // 맨 위에 하나만 정확히 (가늘어짐 포함)
+    compose(vctx, box);
   }
   cur = null;
 }
@@ -552,7 +627,7 @@ stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', e => {
   touches.delete(e.pointerId);
   if (pan && e.pointerId === pan.id) pan = null;
-  if (cur && e.pointerId === cur.id) { cur = null; renderLayer(active); compose(); }
+  if (cur && e.pointerId === cur.id) cancelStroke();
 });
 
 /* ---------- 열기 · 완료 ---------- */
@@ -578,7 +653,6 @@ async function open(msg) {
   active = layers.find(l => l.kind === 'strokes');
   if (!active) { active = { name: T('lineart'), kind: 'strokes', strokes: [] }; layers.unshift(active); }
   view.width = W; view.height = H;
-  layers.filter(l => l.kind === 'strokes').forEach(renderLayer);
   undoStack.length = redoStack.length = 0;
   fit(); compose(); updUndo(); renderLayers(); setTool('gpen'); $('#under').classList.add('on');
 }
@@ -589,11 +663,11 @@ $('#done').onclick = async () => {
     const out = [];
     for (const l of layers) {
       let png = l.png;
-      if (l.kind === 'strokes') { renderLayer(l); png = await toBlob(l.canvas); }
+      if (l.kind === 'strokes') { const had = !!l.canvas; ensure(l); png = await toBlob(l.canvas); if (!had && l.visible === false) l.canvas = null; }
       else if (!png && l.img) { const c = makeCanvas(W, H); c.getContext('2d').drawImage(l.img, 0, 0, W, H); png = await toBlob(c); }
       out.push({ name: l.name, kind: l.kind, opacity: l.opacity ?? 1, visible: l.kind === 'raster' ? underVisible && l.visible !== false : l.visible !== false, png, strokes: l.strokes, extra: l.extra });
     }
-    const mc = makeCanvas(W, H); compose(mc.getContext('2d'), true);
+    const mc = makeCanvas(W, H); compose(mc.getContext('2d'));
     const merged = await toBlob(mc);
     const s = Math.min(1, 256 / Math.max(W, H)), tc = makeCanvas(Math.max(1, Math.round(W * s)), Math.max(1, Math.round(H * s)));
     tc.getContext('2d').drawImage(mc, 0, 0, tc.width, tc.height);

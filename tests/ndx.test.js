@@ -57,6 +57,22 @@ patchZip();
   const tmp = fakeCtx(), c3 = fakeCtx(); NDX.renderStroke(c3, { ...line, brush: 'marker' }, br, () => ({ getContext: () => tmp }));
   ok(c3.calls.join() === 'drawImage' && tmp.calls.length > 5, '반투명 붓은 따로 그린 뒤 한 번에 얹음 (겹침 얼룩 없음)');
 
+  // 큰 캔버스용: 그리는 중 이어 찍기는 다 그린 뒤 찍기와 같은 자리 (가늘어짐 없는 붓), 획 네모는 모든 자국을 담음
+  {
+    const wav = []; for (let i = 0; i < 60; i++) wav.push({ x: 10 + i * 6.7, y: 300 + Math.sin(i / 3) * 50, p: 0.2 + 0.7 * Math.abs(Math.cos(i / 4)) });
+    const same = ['pencil', 'marker', 'eraser'].every(k => {
+      const full = NDX.stamps({ brush: k, pts: wav }, br[k]), add = NDX.stamper(br[k]), inc = [];
+      for (const p of wav) inc.push(...add(p));
+      return full.length === inc.length && full.every((s, i) => Math.abs(s.r - inc[i].r) < 1e-6 && (br[k].jitter || (Math.abs(s.x - inc[i].x) < 1e-6 && Math.abs(s.y - inc[i].y) < 1e-6)));
+    });
+    ok(same, '이어 찍기(그리는 중 새 점만) = 다 그린 뒤 찍기와 같은 자리·크기');
+    const gst = { brush: 'gpen', size: 2, pts: wav }, bx = NDX.strokeBox(gst, br);
+    ok(NDX.stamps(gst, { ...br.gpen, size: br.gpen.size * 2 }).every(s => s.x - s.r >= bx.x0 && s.x + s.r <= bx.x1 && s.y - s.r >= bx.y0 && s.y + s.r <= bx.y1) && NDX.strokeBox(gst, br) === bx, '획 네모: 모든 자국을 담고, 한 번 계산하면 기억');
+    const far = { brush: 'gpen', pts: [{ x: 700, y: 3000, p: 1 }, { x: 750, y: 3100, p: 1 }] }, cc = fakeCtx();
+    NDX.renderStrokes(cc, [line, far], br, null, { x0: 600, y0: 2900, x1: 800, y1: 3200 });
+    ok(cc.calls.length === NDX.stamps(far, br.gpen).length, '네모를 주면 그 네모에 닿는 획만 다시 그림');
+  }
+
   /* ===== 3. 엔진: .ndx 파일 ===== */
   const layers = [
     { name: '선화', kind: 'strokes', png: new Uint8Array([1, 2]), strokes: d.strokes, extra: d.extra },
@@ -208,6 +224,56 @@ patchZip();
   const done2 = posted.filter(m => m && m.type === 'nado-draw-done').pop();
   const back2 = await NDX.readNdx(JSZip, await done2.ndx.arrayBuffer(), 'uint8array');
   ok(back2.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,색칠:strokes,배경:raster' && back2.layers[1].opacity === 0.4 && back2.layers[1].strokes.length === 1, '저장: 획 레이어 여러 개, 이름·투명도 그대로');
+
+  /* ===== 4-1. 큰 캔버스 (800×3400, 휴대폰 2배): 메모리·속도 ===== */
+  pe('open({ width: 800, height: 3400 })'); await wait(50);
+  ok(pe('W') === 800 && pe('H') === 3400 && $p('#view').height === 3400 && pe('layers.length') === 2, '800×3400 빈 캔버스로 열림');
+  // 캔버스를 얼마나 새로 만드는지 센다 (800×3400 한 장 = 약 11MB)
+  let made = 0;
+  const ce = pw.document.createElement.bind(pw.document);
+  pw.document.createElement = (t, ...a) => { if (String(t).toLowerCase() === 'canvas') made++; return ce(t, ...a); };
+  // 그리기 명령(둥근 붓 자국)을 센다: 시험의 가짜 캔버스는 모두 같은 그리기 도구를 쓴다
+  pe('window.__arcs = 0; vctx.arc = () => { window.__arcs++; }');
+  const arcs = () => pe('window.__arcs');
+  // 세로로 30줄, 서로 떨어진 획 (화면 좌표 400×500 → 캔버스 800×3400)
+  for (let i = 0; i < 30; i++) draw(20, 10 + i * 16, 380, 12 + i * 16);
+  ok(pe('active.strokes.length') === 30 && made <= 1, `획 30개를 그어도 큰 캔버스를 새로 만들지 않음 (그리는 중 임시 캔버스 하나만: ${made}장)`);
+  pe('window.__arcs = 0'); pe('renderLayer(active)');
+  const fullArcs = arcs();
+  pe('window.__arcs = 0'); $p('#undo').click();
+  const undoArcs = arcs();
+  ok(pe('active.strokes.length') === 29 && undoArcs * 10 < fullArcs, `되돌리기는 지운 획 자리만 다시 그림 (${undoArcs} / 통째로 ${fullArcs})`);
+  pe('window.__arcs = 0'); $p('#redo').click();
+  ok(pe('active.strokes.length') === 30 && arcs() * 10 < fullArcs, '다시 하기도 그 자리만');
+  $p('[data-tool="strokeEraser"]').click();
+  pe('window.__arcs = 0'); ptr('pointerdown', 200, 10 + 5 * 16); ptr('pointerup', 200, 10 + 5 * 16);
+  ok(pe('active.strokes.length') === 29 && arcs() * 10 < fullArcs, '획 지우개도 지운 획 자리만 다시 그림');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
+  // 그리는 중에는 새 점만 찍음: 점을 하나씩 더해도 찍는 양이 늘지 않음 (예전: 매번 획 전체를 다시)
+  const per = [];
+  ptr('pointerdown', 20, 495);
+  for (let k = 1; k <= 12; k++) { pe('window.__arcs = 0'); ptr('pointermove', 20 + k * 30, 495); pe('drawLive()'); per.push(arcs()); }
+  ptr('pointerup', 380, 495);
+  ok(Math.max(...per.slice(6)) <= Math.max(...per.slice(0, 6)) * 1.5 + 2, `그리는 중: 점마다 찍는 양이 일정 (${per.join(',')})`);
+  ok(pe('active.strokes.length') === 30 && !pe('live.on'), '손을 떼면 획이 레이어에 들어가고 임시 캔버스는 꺼짐');
+  // 되돌리기 기록은 획 배열을 복사하지 않음 (200번 × 획 수천 개도 가벼움)
+  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity','되돌리기 기록: 획 목록과 이름·보이기·투명도만 (그림 복사 없음)');
+  ok(pe('(() => { const s = state(); return s.list.find(e => e.l === active).strokes === active.strokes; })()'), '되돌리기 기록은 획 배열을 복사하지 않고 함께 씀');
+  // 숨긴 레이어·지운 레이어는 그림을 놓아줌, 다시 보이면 그림
+  $p('#ladd').click(); draw(30, 30, 90, 90);
+  $p('#llist .lrow:nth-child(1) .eye').click();
+  ok(pe('layers[0].visible') === false && pe('layers[0].canvas') === null, '숨긴 획 레이어는 그림(약 11MB)을 놓아줌');
+  $p('#undo').click();
+  ok(pe('layers[0].visible') !== false && !!pe('layers[0].canvas') && pe('layers[0].strokes.length') === 1, '다시 보이면 획에서 다시 그림');
+  $p('#ldel').click();
+  ok(pe('layers.length') === 2 && pe('undoStack[undoStack.length - 1].list[0].l.canvas') === null, '지운 레이어 그림도 놓아줌 (되돌리기 기록엔 획만)');
+  $p('#undo').click();
+  ok(pe('layers.length') === 3 && !!pe('layers[0].canvas'), '지운 레이어를 되돌리면 다시 그림');
+  pw.document.createElement = ce;
+  $p('#done').disabled = false; $p('#done').click(); await wait(300);
+  const big = posted.filter(m => m && m.type === 'nado-draw-done').pop();
+  const backBig = await NDX.readNdx(JSZip, await big.ndx.arrayBuffer(), 'uint8array');
+  ok(backBig.w === 800 && backBig.h === 3400 && backBig.layers[1].strokes.length === 30 && backBig.layers[0].strokes.length === 1, '800×3400 저장: 크기·레이어·획 그대로');
 
   /* ===== 5. 편집기 연결 ===== */
   const html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8');

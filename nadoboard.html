@@ -7857,12 +7857,14 @@ function payProblem(e) {
 }
 // 결제는 크롬으로 (2026-12-02 대표님): 데스크톱판·태블릿판은 앱 안 결제창 대신 크롬으로 결제 페이지를 연다. 브라우저판(이미 브라우저)·시험은 예전처럼 창
 const PAY_PAGE = 'https://nadotool.com/pay.html'; // 웹 결제 페이지(site/pay.html). 나도컷에 결제 페이지가 생기면 홈페이지 세션과 맞춰 바꾼다
+// 앱에서 연 표시(from=app)와 고를 요금제(지금 요금제, 없으면 basic)만 붙인다. 금액·토큰은 주소에 넣지 않는다 (나도툴 결제 페이지 약속)
+function payPageUrl() { const plan = /^[a-z0-9_-]+$/i.test(nado.plan || '') && nado.plan !== 'free' ? nado.plan : 'basic'; return `${PAY_PAGE}?from=app&product=${encodeURIComponent('plan:' + plan)}${prefs.lang === 'en' ? '&lang=en' : ''}`; }
 async function payOpen() {
   if (!nado.token) return showProblem(t('prob.login'), { code: 'no_auth', why: t('ai.err.noAuth') });
   const viaChrome = window.nadoTablet?.openChrome || window.nadoDesktop?.openChrome;
   if (viaChrome) {
     try {
-      const r = await viaChrome(PAY_PAGE);
+      const r = await viaChrome(payPageUrl());
       if (r?.chrome === false) showProblem(t('pay.noChromeH'), { why: t('pay.noChrome') }); else toast(t('pay.inChrome'));
     } catch (e) { showProblem(t('pay.noChromeH'), { why: t('pay.chromeFail', { msg: e?.message || String(e || '') }) }); }
     return;

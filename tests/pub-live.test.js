@@ -126,6 +126,26 @@ async function flow(name, pstore, extra = () => {}) {
   ok(nw && nw.medium === 'novel' && nw.episodes.length === 1, T('목록에 소설 작품(medium novel)'));
   r = await call('GET', `/v1/pub/works/${nid}/1`);
   ok(r.status === 200 && /잉크펜을 빼 들었다/.test(r.buf.toString()) && /첫차가 지나갔다/.test(r.buf.toString()) && !/작가만 보는/.test(r.buf.toString()), T('소설 화 읽기: 본문 그대로, 메모는 빠짐'));
+  // 영상: medium video 작품 → mp4 blob → 화(ndc: 컷마다 - 영상:, 영상 없는 컷은 - 채택: 그림) → 목록 medium video → img 주소로 mp4
+  const mp4 = b => Buffer.concat([Buffer.alloc(4), Buffer.from('ftypisom'), Buffer.from(b)]);
+  const v1 = mp4('나도리 영상 컷 1'), vh = hash(v1);
+  r = await call('PUT', '/v1/pub/blobs/' + vh, { token, raw: v1 });
+  ok(r.status === 200 && r.j.path === `assets/${vh}.mp4`, T('영상 blob 올리기 → assets/<해시>.mp4'));
+  const big = mp4('x'.repeat(30 * MB));
+  ok((await call('PUT', '/v1/pub/blobs/' + hash(big), { token, raw: big })).j.error === 'bad_image', T('영상 30MB 넘으면 거절'));
+  r = await call('POST', '/v1/pub/works', { token, body: { rights: true, title: '나도리 출근 영상', pen: '잉크펜', medium: 'video', cover: `assets/${hs[0]}.webp` } });
+  ok(r.status === 201, T('영상 작품 만들기'));
+  const vid = r.j.id;
+  ok((await call('POST', '/v1/pub/works', { token, body: { rights: true, title: '영상 표지', pen: '잉크펜', medium: 'video', cover: `assets/${vh}.mp4` } })).j.error === 'bad_path', T('영상은 표지로 못 씀'));
+  r = await call('PUT', `/v1/pub/works/${vid}/episodes/1`, { token, body: { ndc: `---\ntitle: 나도리 출근 영상\n---\n### 1\n#### 결과\n- 영상: ![](assets/${vh}.mp4)\n### 2\n#### 결과\n- 채택: ![](assets/${hs[0]}.webp)\n`, title: '1화 첫 출근' } });
+  ok(r.status === 200 && r.j.status === 'live', T('영상 화 올리기 → live'));
+  r = await call('GET', '/v1/pub/catalog');
+  const vw = r.j.works.find(w => w.id === vid);
+  ok(vw && vw.medium === 'video' && vw.episodes.length === 1 && vw.episodes[0].thumb === `assets/${hs[0]}.webp`, T('목록에 medium video, 미리보기는 mp4 건너뛰고 그림'));
+  r = await call('GET', `/v1/pub/works/${vid}/1`);
+  ok(r.status === 200 && r.buf.toString().includes(`- 영상: ![](assets/${vh}.mp4)`) && r.buf.toString().includes(`assets/${hs[0]}.webp`), T('영상 화 글: 영상 줄·그림 줄 그대로'));
+  r = await call('GET', `/v1/pub/img/${vh}.mp4`);
+  ok(r.status === 200 && r.buf.equals(v1) && r.h.get('content-type') === 'video/mp4', T('img 주소로 mp4 받기'));
   // 조회수 (작가 아닌 독자 한 사람이 같은 날 두 번 → 1회)
   const reader = await login('reader@example.com', ['points']);
   await call('GET', `/v1/pub/works/${id}/1`, { token: reader }); await call('GET', `/v1/pub/works/${id}/1`, { token: reader });
@@ -143,7 +163,7 @@ async function flow(name, pstore, extra = () => {}) {
   await flow('DO kv + R2', createKvPubStore(kv, r2), async ({ h4, hs }) => {
     ok(r2.m.has('pub/' + hs[0]) && !r2.m.has('pub/' + h4), '[DO kv + R2] 그림 바이트는 R2 pub/<해시>, 지운 것은 R2에서도 지움');
     ok(kv.list('pub:').every(([, v]) => !/RIFF/.test(v)), '[DO kv + R2] kv에는 그림 바이트를 넣지 않음');
-    ok(kv.list('pub:w:').length === 2 && kv.list('ps:').length === 0, '[DO kv + R2] 게시 표는 pub: 앞머리 (이용권 ps: 등과 안 섞임)');
+    ok(kv.list('pub:w:').length === 3 && kv.list('ps:').length === 0, '[DO kv + R2] 게시 표는 pub: 앞머리 (이용권 ps: 등과 안 섞임)');
   });
 
   // 실제 HTTP: node server/index.js 와 같은 start()

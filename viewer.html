@@ -98,9 +98,12 @@ body.paper .ep-end{padding-bottom:40px}
 .bub.icy{--bs:#3f78b5;color:#1d3c5e}
 .bub.pink{--bf:#fff4f7;--bs:#c43d67}
 .bub.drip-c{--bf:#f6f4f1;--bs:#5a0f0f;color:#3a0b0b}
-.bub.mark>.tx{white-space:pre}
-.bub.mark{font-weight:900;font-size:28px;line-height:1.05;letter-spacing:-.04em;--bw:2.2px}
-.bub.mred{--bs:#d3242b;color:#d3242b}
+.bub.mark>.tx{white-space:pre-wrap;-webkit-text-stroke:.045em var(--mark-ink);paint-order:stroke fill}
+.bub.mark{font-weight:900;font-size:32px;line-height:1;letter-spacing:-.035em;--bw:.15em;--mark-ink:#191619}
+.bub.mark>.tx.mark-drawn{color:transparent;-webkit-text-stroke:0;max-width:none;white-space:nowrap}
+.bub.mark .mark-symbol{fill:currentColor;stroke:var(--mark-ink);stroke-width:2.8;stroke-linejoin:round;paint-order:stroke fill}
+.bub.mred{--bs:#bb1727;--bw:.18em;color:#f12d3d}
+.bub.mark.inv{--bf:#191719;--bs:#191719;--mark-ink:#fff9ed;color:#fff9ed}
 .th{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;pointer-events:auto;touch-action:none;z-index:4}
 .th.th-root{background:#ff9f1a;width:12px;height:12px;margin:-6px 0 0 -6px}
 .th.th-bend{background:#fff;border-color:var(--accent);width:12px;height:12px;margin:-6px 0 0 -6px}
@@ -121,7 +124,7 @@ body.paper .ep-end{padding-bottom:40px}
 .ov .bub.bold,.lines .bub.bold{font-size:clamp(14px,3.7cqw,27px)}
 .ov .bub.st-dashed,.ov .bub.st-dotted,.lines .bub.st-dashed,.lines .bub.st-dotted{font-size:clamp(11.5px,2.7cqw,19px)}
 .ov .bub.fx,.lines .bub.fx{font-size:clamp(20px,6cqw,46px)}
-.ov .bub.mark,.lines .bub.mark{font-size:clamp(20px,5.4cqw,40px)}
+.ov .bub.mark,.lines .bub.mark{font-size:clamp(23px,6.4cqw,44px)}
 .ov .bub.box-n,.ov .bub.cap,.lines .bub.box-n,.lines .bub.cap{font-size:clamp(12px,2.8cqw,20px)}
 .panel>.ov{position:absolute;inset:0;pointer-events:none}
 .ov>.item{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:none;pointer-events:auto}
@@ -144,7 +147,7 @@ body.editing .rs{display:block}
 .st-btn .bub{font-size:12px}
 .st-btn .bub.bold{font-size:13px}
 .st-btn .bub.fx{font-size:17px}
-.st-btn .bub.mark{font-size:15px}
+.st-btn .bub.mark{font-size:19px}
 .st-sec{grid-column:1/-1;font-size:13px;font-weight:700;margin:8px 0 0;color:var(--ink)}
 .st-btn.on{outline:2px solid var(--accent);outline-offset:1px}
 .tail-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
@@ -1257,6 +1260,58 @@ function rays(g, n, from, len, base, jit) {
   return d;
 }
 const circ = (x, y, r) => `M${P(x - r, y)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0Z`;
+const FIT_MARK = [1.1, 1.05, 5.4, 4.2];
+function markRound(g) {
+  return smooth(ring(g, 16, (_, a) => 1 + pxr(g,
+    .33 * Math.sin(3 * a + .7) + .24 * Math.cos(5 * a - .45))));
+}
+
+function markBurst(g) {
+  const tips = [6, 7.5, 5, 7, 4.5, 6, 7];
+  const step = Math.PI * 2 / tips.length;
+  const points = tips.map((tip, i) => at(g,
+    i * step - 1.42 + (g.rnd() - .5) * .18, 1 + pxr(g, tip)));
+  // 가시 끝만 짧은 직선으로 남기고, 가시 사이는 안쪽으로 휘게 그린다.
+  const shoulder = (tip, control) => tip.map((v, axis) => v + (control[axis] - v) * .12);
+  let d = 'M' + P(...points[0]);
+  for (let i = 0; i < points.length; i++) {
+    const a = (i + .5) * step - 1.42 + (g.rnd() - .5) * .15;
+    const control = at(g, a, .84 + g.rnd() * .065);
+    const next = points[(i + 1) % points.length];
+    d += 'L' + P(...shoulder(points[i], control)) +
+      'Q' + P(...control) + ' ' + P(...shoulder(next, control)) +
+      'L' + P(...next);
+  }
+  return d + 'Z';
+}
+
+// 기호의 원래 대사는 유지하고, 짧은 기호 조합만 직접 그린 글리프로 표시한다.
+const MARK_GLYPHS = {
+  '?': [
+    [34, 'M1 14C2 7 10 3 17 2C23 1 30 2 32 8C35 15 29 21 22 24C18 26 16 28 15 31C14 33 10 33 9 30C8 25 12 22 17 18C21 15 24 13 23 10C22 7 17 8 13 10C9 12 9 17 5 18C2 19 0 17 1 14ZM7 38C8 35 11 34 15 35C18 36 17 41 14 43C10 45 5 43 7 38Z'],
+    [31, 'M2 12C4 5 11 2 18 3C26 3 31 7 30 13C29 20 21 23 17 27C15 29 15 33 11 33C7 33 7 29 9 26C11 22 17 18 20 15C24 11 19 8 15 9C11 9 10 12 8 16C6 19 1 17 2 12ZM6 38C7 35 12 34 14 36C17 38 14 44 10 44C6 44 4 41 6 38Z'],
+    [31, 'M1 12C4 5 12 1 20 2C26 3 30 7 29 13C28 19 23 22 17 26C15 28 14 31 12 32C8 34 6 30 8 26C10 21 15 19 19 15C24 11 21 8 17 8C12 8 9 12 7 16C5 19 0 16 1 12ZM5 38C6 35 11 33 14 36C17 38 12 44 9 44C5 44 4 41 5 38Z'],
+  ],
+  '!': [
+    [22, 'M20 3C23 5 20 10 18 15L11 30C10 33 6 34 4 31C3 29 5 25 6 21L10 7C11 2 16 0 20 3ZM3 38C5 34 10 35 12 37C14 40 10 45 6 44C2 44 1 42 3 38Z'],
+    [21, 'M18 2C22 3 22 7 20 11C18 16 14 22 11 28C9 32 6 33 4 31C3 29 4 26 6 21L11 7C12 3 14 1 18 2ZM2 38C4 35 7 34 10 36C14 38 10 43 7 44C3 45 0 42 2 38Z'],
+    [22, 'M20 4C23 7 19 12 17 17L11 29C9 33 6 34 4 31C3 29 6 23 7 18L10 8C12 2 16 1 20 4ZM3 38C4 35 8 34 11 36C14 38 11 42 8 43C4 45 1 42 3 38Z'],
+  ],
+  '♥': [
+    [50, 'M22 42C17 42 10 35 6 28C1 21 0 14 2 9C4 4 9 5 13 9C17 13 18 18 20 20C23 15 27 5 33 5C38 6 39 11 38 17C37 25 31 37 25 41Q23 43 22 42ZM47 5Q48 8 50 9Q48 10 47 13Q46 10 44 9Q46 8 47 5Z'],
+  ],
+  '…': [
+    [37, 'M2 26Q2 22 6 22Q10 22 10 26Q10 30 5 30Q1 30 2 26ZM14 24Q14 20 19 20Q23 20 23 24Q22 28 18 28Q14 28 14 24ZM27 23Q27 19 32 19Q36 20 35 24Q34 28 30 27Q27 27 27 23Z'],
+  ],
+};
+function markSymbols(text) {
+  const symbols = text.trim().replace(/\uFE0[EF]/g, '').replace(/^\.\.\.$/, '…');
+  if (!/^[?!♥…]{1,3}$/.test(symbols)) return [];
+  return [...symbols].map((symbol, i) => {
+    const glyphs = MARK_GLYPHS[symbol];
+    return glyphs[i % glyphs.length];
+  });
+}
 const FIT_ELL = [1.3, 1.42, 14, 11], FIT_BOX = [1, 1, 14, 10];
 // id: fit(글자 → 반지름: [가로배, 세로배, 가로 여백, 세로 여백]), body(몸통), kind(line 외곽선 / flash 선 / fill 채우기만 / none), tail(꼬리 종류), cls(글자·색), dash, extra(덧선)
 const STYLES = {
@@ -1304,14 +1359,10 @@ const STYLES = {
     return `M${P(X(50), Y(97))}C${P(X(20), Y(75))} ${P(X(-2), Y(57))} ${P(X(-2), Y(31))}C${P(X(-2), Y(12))} ${P(X(14), Y(1))} ${P(X(29), Y(1))}C${P(X(40), Y(1))} ${P(X(47), Y(8))} ${P(X(50), Y(17))}C${P(X(53), Y(8))} ${P(X(60), Y(1))} ${P(X(71), Y(1))}C${P(X(86), Y(1))} ${P(X(102), Y(12))} ${P(X(102), Y(31))}C${P(X(102), Y(57))} ${P(X(80), Y(75))} ${P(X(50), Y(97))}Z`;
   } },
   // 기호 말풍선: 대사에 ? ! ?! ♥ 같은 기호 한두 글자를 쓰면 작은 말풍선에 크게 (나도에서 직접 그린 모양)
-  mark: { fit: [1.18, 1.18, 9, 7], cls: 'mark', tw: 15, body: g => ellD(g) },
-  markred: { fit: [1.18, 1.18, 9, 7], cls: 'mark mred', tw: 15, body: g => ellD(g) },
-  markburst: { fit: [1.3, 1.36, 13, 11], cls: 'mark', tw: 17, body: g => {
-    const n = Math.max(9, Math.round(perim(g) / 22)), pts = [];
-    for (let i = 0; i < n * 2; i++) pts.push(at(g, (i + (g.rnd() - .5) * .3) / (n * 2) * Math.PI * 2, i % 2 ? .9 : 1 + pxr(g, 7 + g.rnd() * 6)));
-    return poly(pts);
-  } },
-  markdark: { fit: [1.18, 1.18, 9, 7], cls: 'mark inv', tw: 15, body: g => ellD(g) },
+  mark: { fit: FIT_MARK, cls: 'mark', tw: 7.8, tail: 'mark', body: markRound },
+  markred: { fit: FIT_MARK, cls: 'mark mred', tw: 7.8, tail: 'mark', body: markRound },
+  markburst: { fit: [1.15, 1.06, 6.8, 5.6], cls: 'mark', tw: 19, tail: 'mark', body: markBurst },
+  markdark: { fit: FIT_MARK, cls: 'mark inv', tw: 7.8, tail: 'mark', body: markRound },
   drip: { fit: [1.3, 1.4, 16, 12], tail: 'none', cls: 'drip-c', body: g => {
     let d = smooth(ring(g, 24, (i, a) => 1 + pxr(g, 1.3 * Math.sin(5 * a + 1))));
     for (const u of [-.45, .05, .5]) {
@@ -1331,7 +1382,7 @@ const ARROWS = { '↙': 125, '↓': 90, '↘': 55, '←': 180, '→': 0, '↖': 
 const TAILS = ARROWS;
 const TAIL_FREE = /^@(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/;   // @가로%,세로% = 꼬리 끝이 가리키는 그림 위 자리
 // 꼬리 끝(말풍선 안 좌표). 없으면 null
-function tailTip(b, g) {
+function tailTip(b, g, scale = 1) {
   const tail = b.dataset.tail;
   if (!tail || tail === '·') return null;
   const m = TAIL_FREE.exec(tail), item = b.closest('.item'), panel = b.closest('.panel');
@@ -1340,7 +1391,7 @@ function tailTip(b, g) {
     return [g.cx + (m[1] - parseFloat(item.style.left)) / 100 * pw, g.cy + (m[2] - parseFloat(item.style.top)) / 100 * ph];
   }
   // 방향 꼬리: 뿌리를 옮기면 꼬리째 그 자리에서 바깥으로 (방향 단추를 다시 누르면 뿌리는 자동)
-  const deg = b.dataset.root ? +b.dataset.root : ARROWS[tail] ?? 90, a = deg * Math.PI / 180, L = 26 * g.k * (b.dataset.len ? Math.min(300, Math.max(20, +b.dataset.len)) / 100 : 1);
+  const deg = b.dataset.root ? +b.dataset.root : ARROWS[tail] ?? 90, a = deg * Math.PI / 180, L = 26 * g.k * scale * (b.dataset.len ? Math.min(300, Math.max(20, +b.dataset.len)) / 100 : 1);
   const [ex, ey] = at(g, a);
   return [ex + Math.cos(a) * L, ey + Math.sin(a) * L];
 }
@@ -1362,6 +1413,11 @@ function tailPath(kind, g, T, hw = 13, sh = {}) {
     return [[.3, 6], [.62, 4], [.92, 2.6]].map(([k, r]) => circ(...q(k), r * g.k)).join('');
   }
   const dl = Math.min(.55, hw * g.k / Math.min(g.rx * 1.6, g.ry * 2.2)), B1 = at(g, th - dl, .9), B2 = at(g, th + dl, .9);
+  if (kind === 'mark') {
+    const C1 = [B1[0] + ux * .6 + px * bend * .65, B1[1] + uy * .6 + py * bend * .65];
+    const C2 = [B2[0] + ux * .53 + px * bend * .55, B2[1] + uy * .53 + py * bend * .55];
+    return `M${P(...B1)}Q${P(...C1)} ${P(...T)}Q${P(...C2)} ${P(...B2)}Z`;
+  }
   if (kind === 'zap') {
     const Q = (k, o) => [E[0] + ux * k + px * o * g.k, E[1] + uy * k + py * o * g.k];
     return poly([B1, Q(.38, 7), Q(.45, -1), Q(.72, 6), T, Q(.6, -5), Q(.52, 2), Q(.3, -6), B2]);
@@ -1432,6 +1488,12 @@ function brushVars(b, S) {
 function layoutBubble(b) {
   const S = getStyle(b.dataset.st), tx = b.querySelector('.tx');
   brushVars(b, S);
+  const isMark = S.tail === 'mark', glyphs = isMark ? markSymbols(tx.textContent) : [];
+  const glyphWidth = glyphs.reduce((width, [w]) => width + w + 3, 0) - 3;
+  if (isMark) {
+    tx.classList.toggle('mark-drawn', glyphs.length > 0);
+    tx.style.width = glyphs.length ? (glyphWidth / 44).toFixed(3) + 'em' : '';
+  }
   let tw = tx.offsetWidth, th = tx.offsetHeight;
   if (!tw) {   // 아직 화면에 없을 때(시험 등): 글자 수로 어림
     const ls = tx.textContent.split('\n'), longest = Math.max(1, ...ls.map(l => [...l].length));
@@ -1440,13 +1502,14 @@ function layoutBubble(b) {
   const [kx, ky, mx, my] = S.fit || FIT_ELL;
   const k = (parseFloat(getComputedStyle(b).fontSize) || 15) / 15;
   let rx = tw / 2 * kx + mx * k, ry = th / 2 * ky + my * k;
+  if (isMark) rx = Math.max(rx, ry * 1.015);
   if (S.kind !== 'none' && !S.fit) rx = Math.max(rx, ry * 1.12);
   b.style.padding = `${(ry - th / 2).toFixed(1)}px ${(rx - tw / 2).toFixed(1)}px`;
   const g = { W: rx * 2, H: ry * 2, cx: rx, cy: ry, rx, ry, k, rnd: rng(hashStr(tx.textContent + b.dataset.st)) };
   b.querySelector('.bsvg')?.remove();
   if (S.kind === 'none') return;
   const sh = { root: b.dataset.root, bend: b.dataset.bend };
-  const T = S.tail === 'none' ? null : tailTip(b, g), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw, sh) : '', G = T ? tailGeom(g, T, sh) : null;
+  const T = S.tail === 'none' ? null : tailTip(b, g, isMark ? .30 : 1), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw, sh) : '', G = T ? tailGeom(g, T, sh) : null;
   let svg;
   if (S.brush) svg = brushSvg(S, g, tail);
   else if (S.kind === 'flash') svg = `<path class="ln" d="${S.lines(g)}"/><path class="fl" d="${ellD(g)}"/>`;
@@ -1454,6 +1517,16 @@ function layoutBubble(b) {
   else {
     const parts = (S.body(g) + tail).split(/(?=M)/).filter(Boolean), dash = S.dash ? ` stroke-dasharray="${S.dash}"` : '';
     svg = parts.map(d => `<path class="ol"${dash} d="${d}"/>`).join('') + parts.map(d => `<path class="fl" d="${d}"/>`).join('') + (S.extra ? `<path class="ex" d="${S.extra(g)}"/>` : '');
+  }
+  if (glyphs.length) {
+    const glyphScale = k * 15 / 44;
+    let x = 0;
+    const marks = glyphs.map(([width, d]) => {
+      const path = `<path transform="translate(${x} 0)" d="${d}"/>`;
+      x += width + 3;
+      return path;
+    }).join('');
+    svg += `<g class="mark-symbol" transform="translate(${P(g.cx - glyphWidth * glyphScale / 2, g.cy - 22 * glyphScale)}) scale(${glyphScale})">${marks}</g>`;
   }
   b.insertAdjacentHTML('afterbegin', `<svg class="bsvg" width="${g.W.toFixed(0)}" height="${g.H.toFixed(0)}" viewBox="0 0 ${g.W.toFixed(1)} ${g.H.toFixed(1)}" aria-hidden="true">${svg}</svg>`);
   b.dataset.tailx = T ? T[0].toFixed(1) : ''; b.dataset.taily = T ? T[1].toFixed(1) : '';
@@ -1882,7 +1955,7 @@ async function bubbleImage(svg) {
   src.forEach((p, i) => {
     const b = p.getBoundingClientRect(), cs = getComputedStyle(p), d = dst[i];
     x0 = Math.min(x0, b.left - r.left); y0 = Math.min(y0, b.top - r.top); x1 = Math.max(x1, b.right - r.left); y1 = Math.max(y1, b.bottom - r.top);
-    for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray', 'fill-opacity', 'stroke-opacity', 'opacity']) {
+    for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray', 'fill-opacity', 'stroke-opacity', 'opacity', 'paint-order']) {
       const v = cs.getPropertyValue(k); if (v && v !== 'none' || k === 'fill' || k === 'stroke') d.setAttribute(k, v || 'none');
     }
     d.removeAttribute('class');
@@ -1976,7 +2049,8 @@ async function bakeOps(strip) {
     const op = { kind: 'bub', y: r.top - oy - (turn ? r.height : 0), h: r.height * (turn ? 3 : 1), parts: [], m: turn ? m : null, cx: r.left - ox + r.width / 2, cy: r.top - oy + r.height / 2 };
     const svg = b.querySelector('.bsvg');
     if (svg) { const im = await bubbleImage(svg); op.parts.push({ kind: 'svg', img: im.img, x: im.left - ox + im.dx, y: im.top - oy + im.dy, w: im.w, h: im.h }); op.y = Math.min(op.y, im.top - oy + im.dy); op.h = Math.max(op.h, im.h * (turn ? 2 : 1)); }
-    op.parts.push(...textOps(b.querySelector('.tx') || b, ox, oy));
+    const tx = b.querySelector('.tx');
+    if (!tx?.classList.contains('mark-drawn')) op.parts.push(...textOps(tx || b, ox, oy));
     if (turn) b.style.transform = '';
     ops.push(op);
   }

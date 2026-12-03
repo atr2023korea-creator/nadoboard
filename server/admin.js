@@ -69,6 +69,7 @@ const DOWNLOADS = {
   pc: '', tablet: '', memo: '',
 };
 const ONLINE_MS = 5 * 60000;
+const FOREVER = 8.64e15; // 관리자 멈춤 '풀 때까지'
 const countryOf = req => { const c = String(req.headers.get('x-nado-country') || req.headers.get('cf-ipcountry') || '').toUpperCase(); return /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : 'ZZ'; }; // ZZ = 모름 (T1 = Tor)
 
 // 기존 관리자 주소(core.js) 중 owner만 쓸 수 있는 것
@@ -147,11 +148,14 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     if (!u) fail('not_found');
     return fresh(u);
   }
+  // 관리자 멈춤: meta 'hd:<계정 키>' = { until, reason, by, at }. until 이 FOREVER면 풀 때까지. core.js gate()가 그림·영상·익힘 앞에서 본다
+  const heldOf = email => meta('hd:' + idOf(email), null);
+  const heldUntil = email => { const x = heldOf(email); return x && x.until > now() ? x.until : 0; };
   const isPaying = u => u.plan !== 'free' && u.periodEnd > now() && !u.pass;
   const row = u => ({
     id: idOf(u.email), email: maskEmail(u.shownEmail || u.email), plan: u.plan, periodEnd: u.periodEnd || 0, createdAt: u.createdAt || 0,
     credits: credits(u.email), pass: u.pass ? u.pass.type : '', sub: u.sub ? u.sub.status + (u.sub.cancelAt ? ':cancel' : '') : '',
-    suspended: recentRejects(u.email) >= 3 ? suspendedUntil(u.email) : 0, rejects: recentRejects(u.email),
+    suspended: recentRejects(u.email) >= 3 ? suspendedUntil(u.email) : 0, rejects: recentRejects(u.email), held: heldUntil(u.email),
     ...(cloud ? { storage: storageOf(u) } : {}),
   });
   const allOrders = () => store.users().flatMap(u => store.ordersOf(u.email)).filter(o => o.status !== 'ready');
@@ -304,6 +308,25 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       log(w.actor, 'unsuspend', { target: shortId(u.email), reason });
       return json({ ok: true, rejects: recentRejects(u.email) });
     },
+    // 관리자 멈춤 (사유 필수). days: 1~365일, 0이면 풀 때까지. 회원 보안 기록·감사 기록에 남는다
+    'POST /v1/admin/hold': async req => {
+      const w = need(req, 'staff'), b = await body(req), u = findUser(b.id), reason = String(b.reason || '').trim().slice(0, 200), days = +b.days;
+      if (!reason || !Number.isInteger(days) || days < 0 || days > 365) fail('bad_request');
+      const until = days ? now() + days * DAY : FOREVER;
+      setMeta('hd:' + idOf(u.email), { until, reason, by: w.actor, at: now() });
+      audit(u.email, { kind: 'admin_hold', days });
+      log(w.actor, 'hold', { target: shortId(u.email), days, reason });
+      return json({ ok: true, held: until });
+    },
+    'POST /v1/admin/unhold': async req => {
+      const w = need(req, 'staff'), b = await body(req), u = findUser(b.id), reason = String(b.reason || '').trim().slice(0, 200);
+      if (!reason) fail('bad_request');
+      if (!heldUntil(u.email)) fail('not_found');
+      setMeta('hd:' + idOf(u.email), null);
+      audit(u.email, { kind: 'admin_unhold' });
+      log(w.actor, 'unhold', { target: shortId(u.email), reason });
+      return json({ ok: true, held: 0 });
+    },
     // 감사 기록 (달별) · 서버 오류
     'GET /v1/admin/log': async (req, url) => { need(req, 'staff'); const m = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : monthOf(now()); return json({ month: m, items: meta('al:' + m, []).slice().reverse() }); },
     'GET /v1/admin/errors': async req => { need(req, 'staff'); return json({ items: meta('el', []).slice().reverse() }); },
@@ -420,7 +443,7 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     },
   });
 
-  return { routes, check, error, log, seen, enabled: list.length > 0 };
+  return { routes, check, error, log, seen, heldUntil, enabled: list.length > 0 };
 }
 
 module.exports = { BILLING, DOWNLOADS, createAdmin, parseAdmins, maskEmail, totp, newOtpSecret, b32decode, b32encode, OWNER_ONLY };

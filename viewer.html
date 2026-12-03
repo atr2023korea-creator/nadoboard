@@ -767,10 +767,13 @@ function mediaEl(src, path, alt, onload) {
   if (onload) v.onloadedmetadata = onload;
   return v;
 }
-// 컷 그림: 결과에서 채택한 그림 → 콘티 그림 → 없음
+// 컷 그림: 결과에서 채택한 그림 → 콘티 그림 → 마지막 결과 그림(영상이 아닌 것, 없으면 마지막 결과) → 없음
+// (채택도 콘티도 없는 컷은 나도보드에서 마지막으로 만든 그림을 보여 준다: 작품 "거북이날다"처럼 결과만 쌓인 경우)
 function cutImage(c) {
   const pick = c.results.find(r => /^(채택|adopted|chosen|final)$/i.test(r.role));
-  return pick?.path || c.sketch || '';
+  if (pick?.path || c.sketch) return pick?.path || c.sketch;
+  const imgs = c.results.filter(r => !isVideo(r.path));
+  return (imgs.length ? imgs : c.results).at(-1)?.path || '';
 }
 // 대사 한 줄 → 말풍선 종류. "민수(속마음): …", "효과음: …", "나레이션: …"
 const KINDS = [['thought', /속마음|생각|독백|thought|inner/i], ['shout', /외침|고함|shout|yell/i], ['whisper', /속삭임|whisper/i], ['phone', /전화|phone/i], ['off', /화면\s*밖|off/i]];

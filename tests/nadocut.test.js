@@ -85,6 +85,7 @@ function open(src, resources) {
 
   ok(!$('#plans') && !$$('.plan').length && !/9,900|요금제/.test(d.body.textContent), '나도컷은 독자 공간: 요금 안내 없음');
   ok([...$$('footer a')].some(a => a.href.includes('terms.html')) && $('#biz').hidden, '꼬리말: 이용약관 링크, 사업자 정보 칸은 자리표시라 숨김');
+  ok([...$$('footer a')].some(a => a.href.endsWith('nadotool.com/faq.html#nadocut') && a.dataset.tip), '꼬리말: 도움말(나도툴 자주 묻는 질문의 나도컷 갈래) 링크와 말풍선');
   ok($('#app .howto').textContent.includes('홈 화면에 추가'), '앱 설치 안내');
   // 앱 설치: 첫 화면도 설치 정보(PNG 아이콘)와 설치 버튼을 가진다
   const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'nadocut', 'manifest.webmanifest'), 'utf8'));

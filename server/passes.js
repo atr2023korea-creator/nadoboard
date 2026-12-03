@@ -11,7 +11,8 @@ const { freeBalance } = require('./credit-lots');
 
 const DAY = 86400000, MONTH = 30 * DAY, FOREVER = 8.64e15;
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 없음 (32글자)
-const TRIES = { max: 5, window: 15 * 60000 }; // 15분에 5번 틀리면 15분 막음
+const TRIES = { max: 5, window: 15 * 60000 };
+const MAX_DAYS = 1827; // 넣는 기한·기간권 일수 상한 = 5년 (2026-12-03 대표님 "5년으로 바꿔") // 15분에 5번 틀리면 15분 막음
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 
 function newCode() {
@@ -120,8 +121,8 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
     const redeemDays = b.redeemDays === undefined ? P.redeemDays : +b.redeemDays;
     if (!Number.isInteger(count) || count < 1 || count > 50 || !pricing.PLANS[plan] || plan === 'free'
       || !Number.isInteger(credits) || credits < 0 || credits > 100000
-      || (type === 'days' && (!Number.isInteger(days) || days < 1 || days > 366))
-      || !Number.isInteger(redeemDays) || redeemDays < 1 || redeemDays > 366) fail('bad_request');
+      || (type === 'days' && (!Number.isInteger(days) || days < 1 || days > MAX_DAYS))
+      || !Number.isInteger(redeemDays) || redeemDays < 1 || redeemDays > MAX_DAYS) fail('bad_request');
     const note = typeof b.note === 'string' ? b.note.slice(0, 60) : '';
     const out = [];
     for (let i = 0; i < count; i++) {
@@ -143,10 +144,29 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
     return view(hit[0], store.getPass(hit[0]));
   }
 
+  // 안 쓴 이용권의 넣는 기한을 발행일부터 redeemDays일로 (기간권은 days도 바꿀 수 있음). 쓴 것·취소한 것은 그대로 두고 알려 준다
+  function extend(b) {
+    const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map(String))] : [];
+    const redeemDays = +b.redeemDays, days = b.days === undefined || b.days === null || b.days === '' ? null : +b.days;
+    if (!ids.length || ids.length > 200 || !Number.isInteger(redeemDays) || redeemDays < 1 || redeemDays > MAX_DAYS
+      || (days !== null && (!Number.isInteger(days) || days < 1 || days > MAX_DAYS))) fail('bad_request');
+    const byId = new Map(all().map(([h, p]) => [p.id, [h, p]]));
+    const out = { updated: [], skipped: [], notFound: [] };
+    for (const id of ids) {
+      const hit = byId.get(id);
+      if (!hit) { out.notFound.push(id); continue; }
+      const [h, p] = hit;
+      if (p.revokedAt || p.usedBy) { out.skipped.push({ id, why: p.revokedAt ? 'revoked' : 'used' }); continue; }
+      store.putPass(h, { ...p, redeemBy: p.createdAt + redeemDays * DAY, ...(days !== null && p.type === 'days' ? { days } : {}) });
+      out.updated.push(view(h, store.getPass(h)));
+    }
+    return out;
+  }
+
   return {
-    refresh, status, redeem, admin, issue, revoke,
+    refresh, status, redeem, admin, issue, revoke, extend,
     list: () => all().map(([h, p]) => view(h, p)).sort((a, b) => b.createdAt - a.createdAt),
   };
 }
 
-module.exports = { createPasses, newCode, normalize, ABC };
+module.exports = { createPasses, newCode, normalize, ABC, MAX_DAYS };

@@ -135,6 +135,16 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   await okDlg(w); await wait(80);
   ok($$('main tbody tr').length === 2, '이용권 목록');
 
+  // 기한 늘리기: 안 쓴 이용권 번호가 미리 채워지고, 기본 5년(1827일)
+  const xb = $$('main h2 button').find(b => b.textContent === '기한 늘리기');
+  ok(xb && /발행일부터/.test(xb.dataset.tip), '[기한 늘리기] 버튼 (대표, 말풍선)');
+  xb.click(); await wait();
+  ok(dlg(w).querySelector('#f_ids').value.split(' ').length === 2 && dlg(w).querySelector('#f_redeemDays').value === '1827' && untipped(w).length === 0, '기한 늘리기 창: 안 쓴 번호 2개, 기본 1827일');
+  await okDlg(w); await wait(80);
+  ok(dlg(w) && /2개의 기한을 늘렸습니다/.test(dlg(w).textContent), '기한 늘리기 결과 창');
+  await okDlg(w); await wait(80);
+  ok(store.passes().every(([, p]) => p.redeemBy === p.createdAt + 1827 * 86400000), '서버에 5년으로 반영');
+
   // 기록
   w.NadoAdmin.go('log'); await wait(80);
   ok(/크레딧 조정/.test($('main').textContent) && /이메일 열람/.test($('main').textContent) && /bo\*\*\*\*@example.com/.test($('main').textContent), '기록 화면: 관리자 행동 (누가는 가려서)');
@@ -152,7 +162,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   await signIn(w2, 'staff@example.com', s2);
   w2.NadoAdmin.go('passes'); await wait(80);
   const t2 = w2.document.querySelector('main').textContent;
-  ok(!/이용권 발행|계정에 붙이기|취소/.test(t2.replace(/취소됨/g, '')), '직원: 이용권 발행·붙이기·취소 버튼 없음');
+  ok(!/이용권 발행|계정에 붙이기|기한 늘리기|취소/.test(t2.replace(/취소됨/g, '')), '직원: 이용권 발행·붙이기·기한 늘리기·취소 버튼 없음');
   w2.NadoAdmin.go('users'); await wait(80);
   [...w2.document.querySelectorAll('main tbody tr')][0].click(); await wait(80);
   ok(![...w2.document.querySelectorAll('.detail button')].some(b => b.textContent === '크레딧 조정'), '직원: 크레딧 조정 버튼 없음');

@@ -5,6 +5,8 @@
 //   node server/tools/pass.js issue --type owner --note "대표"                        대표 무제한권 (하나만)
 //   node server/tools/pass.js assign --code NADO-… --email a@b.com   코드를 그 구글 계정에 바로 붙이기 (그 메일로 한 번 로그인한 뒤)
 //   node server/tools/pass.js list                 발행한 이용권 목록 (코드 원문은 없음, 끝 4글자만)
+//   node server/tools/pass.js extend <id> <id> … --redeem-days 1827 [--days 1827]   안 쓴 이용권의 넣는 기한을 발행일부터 N일로 (최대 1827일 = 5년). --days는 기간권의 쓸 수 있는 날
+//        번호가 많으면 --ids a,b,c 로도. 쓴·취소된 이용권은 그대로 두고 알려 준다
 //   node server/tools/pass.js revoke <id>          취소 (안 쓴 코드는 못 쓰게, 쓴 이용권은 바로 끝남)
 // 코드 원문은 발행할 때 이 화면에 한 번만 나온다. 서버에는 해시만 있어 다시 볼 수 없다.
 'use strict';
@@ -60,7 +62,17 @@ async function main(argv, { fetch = globalThis.fetch, log = console.log, key = n
     log(`${r.id} 취소했습니다.${r.usedBy ? ' (' + r.usedBy + ' 계정의 이용권이 끝났습니다)' : ''}`);
     return r;
   }
-  throw new Error('issue | assign | list | revoke 중 하나를 써 주세요.');
+  if (cmd === 'extend') {
+    const ids = [...o._.slice(1), ...String(o.ids || '').split(/[\s,]+/)].filter(Boolean);
+    if (!ids.length || !o.redeemDays) throw new Error('쓰는 법: pass.js extend <번호> <번호> … --redeem-days 1827 [--days 1827]');
+    const r = await call('POST', '/v1/admin/passes/extend', { ids, redeemDays: num(o.redeemDays), ...(o.days ? { days: num(o.days) } : {}) });
+    log(`${r.updated.length}개의 넣는 기한을 늘렸습니다.`);
+    for (const p of r.updated) log(`  ${p.id}  ${TYPE[p.type]}  ${day(p.redeemBy)}까지${p.type === 'days' ? '  (쓸 수 있는 날 ' + p.days + '일)' : ''}`);
+    for (const s of r.skipped) log(`  ${s.id}  그대로 (${s.why === 'used' ? '이미 씀' : '취소됨'})`);
+    for (const id of r.notFound) log(`  ${id}  없는 번호`);
+    return r;
+  }
+  throw new Error('issue | assign | list | extend | revoke 중 하나를 써 주세요.');
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });

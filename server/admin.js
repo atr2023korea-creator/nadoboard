@@ -74,7 +74,7 @@ const countryOf = req => { const c = String(req.headers.get('x-nado-country') ||
 const OWNER_ONLY = [/^POST \/v1\/admin\/passes/, /^POST \/v1\/admin\/funds$/, /^POST \/v1\/admin\/pay\//, /^POST \/v1\/admin\/(credits|refund|points\/chargeback)$/];
 
 // deps: core.js가 넘겨주는 것 (store·now·fail·json·body·audit·session·fresh·meOf·credits·recentRejects·suspendedUntil·pay·funds·keyAdmin·pub)
-function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, pub = null, downloads = null }) {
+function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, passes = null, pub = null, downloads = null }) {
   const list = parseAdmins(admins);
   let dlMap = { ...DOWNLOADS };
   try { Object.assign(dlMap, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { console.warn('[나도 관리자] NADO_DOWNLOADS 형식이 틀려 기본 내려받기 목록을 씁니다'); }
@@ -309,6 +309,13 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       return json({ items: meta('notices', []).filter(n => !n.hidden && (n.site === 'all' || site === 'all' || n.site === site))
         .sort((a, b) => (b.pinned - a.pinned) || b.at - a.at).slice(0, 20).map(({ id, title, body: text, site: s, pinned, at }) => ({ id, title, body: text, site: s, pinned, at })) });
     },
+  };
+
+  // 이용권 넣는 기한 늘리기 (대표만, 발행일 기준, 쓴·취소된 것은 그대로)
+  if (passes && passes.extend) routes['POST /v1/admin/passes/extend'] = async req => {
+    const w = need(req, 'owner'), b = await body(req), r = passes.extend(b);
+    log(w.actor, 'pass_extend', { target: r.updated.map(p => p.id).join(' '), redeemDays: +b.redeemDays, ...(b.days ? { days: +b.days } : {}), skipped: r.skipped.length + r.notFound.length });
+    return json(r);
   };
 
   // 내려받기: 나라만 세고 실제 파일로 넘김 (로그인 없음)

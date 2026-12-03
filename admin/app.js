@@ -10,7 +10,7 @@
       'login.devEmail': '시험 서버: 이메일', 'login.devCode': '받은 6자리 코드', 'login.otp': 'OTP 앱의 6자리', 'login.as': '{e} 계정으로 로그인했습니다.',
       'btn.devSend': '코드 받기', 'btn.devVerify': '이메일로 로그인', 'btn.back': '뒤로', 'btn.otp': '확인', 'btn.server': '서버 주소',
       'btn.settings': '설정', 'btn.search': '찾기', 'btn.reveal': '전체 이메일 보기', 'btn.adjust': '크레딧 조정', 'btn.unsuspend': '멈춤 풀기',
-      'btn.issue': '이용권 발행', 'btn.assign': '계정에 붙이기', 'btn.revoke': '취소', 'btn.refund': '환불', 'btn.view': '보기', 'btn.csv': 'CSV 내려받기',
+      'btn.extend': '기한 늘리기', 'btn.issue': '이용권 발행', 'btn.assign': '계정에 붙이기', 'btn.revoke': '취소', 'btn.refund': '환불', 'btn.view': '보기', 'btn.csv': 'CSV 내려받기',
       'btn.block': '막기', 'btn.unblock': '풀기', 'btn.setFunds': '충전액 적기', 'btn.newNotice': '새 공지', 'btn.edit': '고치기', 'btn.reload': '새로 고침',
       'btn.ok': '확인', 'btn.cancel': '닫기', 'btn.copy': '복사', 'btn.logout': '로그아웃', 'btn.close': '닫기', 'btn.more': '더 보기',
       'tip.devSend': '코드 받기\n시험 서버(내 컴퓨터)에서만 보입니다. 이메일로 6자리 코드를 받습니다.',
@@ -36,6 +36,8 @@
       'tip.adjust': '크레딧 조정\n크레딧을 더하거나(+) 뺍니다(-). 사유를 꼭 씁니다. 대표만 할 수 있습니다.',
       'tip.unsuspend': '멈춤 풀기\n정책 거절이 쌓여 멈춘 그림·영상 기능을 바로 풉니다. 거절 기록은 남습니다.',
       'tip.issue': '이용권 발행\n평생권·기간권·대표 무제한권 코드를 만듭니다. 코드 원문은 한 번만 보입니다.',
+      'tip.extend': '기한 늘리기\n안 쓴 이용권의 코드를 넣어야 하는 기한을 발행일부터 다시 정합니다(최대 5년). 기간권은 쓸 수 있는 날도 바꿀 수 있습니다. 대표만 할 수 있습니다.',
+      'x.ids': '이용권 번호 (띄어쓰기로 구분, 기본은 안 쓴 것 모두)', 'x.redeem': '코드를 넣어야 하는 기한 (발행일부터 며칠, 최대 1827 = 5년)', 'x.days': '기간권의 쓸 수 있는 날 (비우면 그대로, 최대 1827)', 'x.done': '{n}개의 기한을 늘렸습니다.', 'x.skip': '그대로 둔 것 {n}개 (이미 썼거나 취소됨·없는 번호)',
       'tip.assign': '계정에 붙이기\n발행한 코드를 그 구글 계정에 바로 넣어 줍니다. 그 계정이 한 번 로그인했어야 합니다.',
       'tip.revoke': '취소\n안 쓴 코드는 못 쓰게, 쓰는 중인 이용권은 바로 끝냅니다.',
       'tip.refund': '환불\n결제하고 7일 안이면 쓴 크레딧 값만 빼고 돌려줍니다. 사유를 꼭 씁니다.',
@@ -90,7 +92,7 @@
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
-      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기',
+      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기',
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
@@ -115,7 +117,7 @@
       'login.devEmail': 'Test server: email', 'login.devCode': 'The 6-digit code you got', 'login.otp': '6 digits from the OTP app', 'login.as': 'Signed in as {e}.',
       'btn.devSend': 'Get code', 'btn.devVerify': 'Sign in with email', 'btn.back': 'Back', 'btn.otp': 'Confirm', 'btn.server': 'Server address',
       'btn.settings': 'Settings', 'btn.search': 'Search', 'btn.reveal': 'Show full email', 'btn.adjust': 'Adjust credits', 'btn.unsuspend': 'Lift suspension',
-      'btn.issue': 'Issue passes', 'btn.assign': 'Attach to account', 'btn.revoke': 'Revoke', 'btn.refund': 'Refund', 'btn.view': 'View', 'btn.csv': 'Download CSV',
+      'btn.extend': 'Extend deadline', 'btn.issue': 'Issue passes', 'btn.assign': 'Attach to account', 'btn.revoke': 'Revoke', 'btn.refund': 'Refund', 'btn.view': 'View', 'btn.csv': 'Download CSV',
       'btn.block': 'Block', 'btn.unblock': 'Unblock', 'btn.setFunds': 'Record top-up', 'btn.newNotice': 'New notice', 'btn.edit': 'Edit', 'btn.reload': 'Reload',
       'btn.ok': 'OK', 'btn.cancel': 'Close', 'btn.copy': 'Copy', 'btn.logout': 'Sign out', 'btn.close': 'Close', 'btn.more': 'More',
       'tip.devSend': 'Get code\nOnly on a test server (your computer). Sends a 6-digit code to the email.',
@@ -141,6 +143,8 @@
       'tip.adjust': 'Adjust credits\nAdd (+) or remove (-) credits. A reason is required. Owner only.',
       'tip.unsuspend': 'Lift suspension\nImmediately lifts the image/video stop caused by repeated policy rejections. The records stay.',
       'tip.issue': 'Issue passes\nCreate lifetime, period or owner-unlimited codes. The code text is shown only once.',
+      'tip.extend': 'Extend deadline\nReset the redeem-by date of unused passes, counted from the issue date (up to 5 years). For period passes you can also change the usable days. Owner only.',
+      'x.ids': 'Pass numbers (space separated; default is all unused)', 'x.redeem': 'Days to redeem from the issue date (max 1827 = 5 years)', 'x.days': 'Usable days of period passes (empty = unchanged, max 1827)', 'x.done': 'Extended {n} passes.', 'x.skip': '{n} left unchanged (used, revoked or unknown)',
       'tip.assign': 'Attach to account\nPut an issued code straight onto that Google account. The account must have signed in once.',
       'tip.revoke': 'Revoke\nUnused codes become unusable; a pass in use ends at once.',
       'tip.refund': 'Refund\nWithin 7 days of payment, refunds minus the value of credits used. A reason is required.',
@@ -195,7 +199,7 @@
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
-      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post',
+      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline',
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
@@ -528,8 +532,10 @@
     },
 
     async passes() {
-      const m = page('nav.passes', owner() ? btn(t('btn.assign'), 'tip.assign', safe(assignPass)) : null, owner() ? btn(t('btn.issue'), 'tip.issue', safe(issuePass), 'primary') : null);
+      let items = [];
+      const m = page('nav.passes', owner() ? btn(t('btn.extend'), 'tip.extend', safe(() => extendPass(items))) : null, owner() ? btn(t('btn.assign'), 'tip.assign', safe(assignPass)) : null, owner() ? btn(t('btn.issue'), 'tip.issue', safe(issuePass), 'primary') : null);
       const j = await call('GET', '/v1/admin/passes');
+      items = j.items;
       m.append(table([
         ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => r.plan], ['th.credits', r => num(r.credits), 'num'], ['th.days', r => r.days || '', 'num'],
         ['th.note', r => r.note], ['th.tail', r => '…' + r.tail], ['th.status', r => tag(t('st.' + r.status), r.status === 'used' ? 'good' : r.status === 'ready' ? '' : 'bad'), null, 'tipth.status'],
@@ -679,6 +685,17 @@
     const j = await call('POST', '/v1/admin/passes', b);
     const text = j.codes.map(c => c.code).join('\n');
     await dialog({ title: t('p.result'), msg: t('p.resultMsg'), cancel: false, body: h('div', {}, h('div', { class: 'codes', text }), h('div', { class: 'tools' }, btn(t('btn.copy'), 'tip.copy', () => navigator.clipboard.writeText(text).then(() => toast(t('copied')), () => { })))) });
+    go('passes');
+  }
+  async function extendPass(items) {
+    const open = items.filter(p => p.status === 'ready' || p.status === 'expired').map(p => p.id).join(' ');
+    const v = await dialog({ title: t('btn.extend'), fields: [
+      { name: 'ids', label: t('x.ids'), type: 'textarea', value: open, required: true, max: 4000 },
+      { name: 'redeemDays', label: t('x.redeem'), type: 'number', value: '1827', required: true }, { name: 'days', label: t('x.days'), type: 'number' }] });
+    if (!v) return;
+    const r = await call('POST', '/v1/admin/passes/extend', { ids: v.ids.split(/[\s,]+/).filter(Boolean), redeemDays: +v.redeemDays, ...(v.days !== '' ? { days: +v.days } : {}) });
+    const skipped = r.skipped.length + r.notFound.length;
+    await dialog({ title: t('btn.extend'), msg: t('x.done', { n: num(r.updated.length) }) + (skipped ? '\n' + t('x.skip', { n: num(skipped) }) : ''), cancel: false });
     go('passes');
   }
   async function assignPass() {

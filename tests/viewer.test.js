@@ -61,6 +61,10 @@ setTimeout(async () => {
   ok(JSON.parse(pl('민수(외침): 야!')).kind === 'shout' && JSON.parse(pl('지은: 안녕')).kind === '', '외침, 보통 대사');
   ok(run(`cutImage({ sketch: 'a.svg', results: [{ role: '', path: 'r1.png' }, { role: '채택', path: 'r2.png' }] })`) === 'r2.png', '컷 그림: 채택한 결과가 먼저');
   ok(run(`cutImage({ sketch: 'a.svg', results: [{ role: '', path: 'r1.png' }] })`) === 'a.svg' && run(`cutImage({ sketch: '', results: [] })`) === '', '채택이 없으면 콘티, 둘 다 없으면 빈 칸');
+  // 3-1. 채택도 콘티도 없고 결과만 쌓인 컷 (작품 "거북이날다"): 마지막 결과 그림. 영상은 건너뜀
+  const rOnly = run(`parseNdc(${JSON.stringify("---\nformat: ndc\nversion: 0.2\ntitle: 거북이\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n골목\n#### 결과\n- ![만든 그림](assets/1화_1-1_결과_3.jpg)\n- ![만든 그림](assets/1화_1-1_결과_4.jpg)\n- 영상: ![](assets/1화_1-1_결과.mp4)\n")})`).scenes[0].cuts[0];
+  ok(run(`cutImage(${JSON.stringify(rOnly)})`) === 'assets/1화_1-1_결과_4.jpg', '채택·콘티가 없으면 마지막 결과 그림 (영상 말고)');
+  ok(run(`cutImage({ sketch: '', results: [{ role: '영상', path: 'v.mp4' }] })`) === 'v.mp4', '결과가 영상뿐이면 그 영상');
 
   // 4. 예시 작품 폴더 열기 (+ 채택 그림이 있는 3화를 시험용으로 덧붙임. samples는 바꾸지 않음)
   const ep3 = '---\nformat: ndc\nversion: 0.2\ntitle: 나도 웹툰 작가\nepisode: 3\n---\n\n## 씬 1\n\n### #1-1\n#### 콘티\n![](assets/1화_1-1_콘티.svg)\n#### 장면\n아침\n#### 결과\n- ![후보](assets/3화_후보.png)\n- 채택: ![](assets/3화_1-1_결과.png)\n';

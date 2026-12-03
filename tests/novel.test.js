@@ -172,6 +172,20 @@ setTimeout(async () => {
   run(`novelProp = null; sampleFn = null; render();`);
   ok(run(`novelTokens(5000)`) === 9800 && run(`novelTokens(100)`) === 2000 && run(`novelTokens(20000)`) === 16000, '출력 한도: 글자×1.8+800, 2000~16000');
   ok(!$('#novel-body [data-tip^="AI 앞 화에 이어 쓰기"]'), '앞 화가 없으면 [AI 앞 화에 이어 쓰기] 버튼 없음');
+  // 6-4. AI 글 넣기 중복 (2026-12-03 대표님 16번)
+  run(`doc.scenes = parseNovelBody('민수가 문을 열었다.'); novelProp = { kind: 'write', text: '팀장이 고개를 끄덕였다.', at: 9999, end: 9999 }; render();`);
+  run(`novelPut()`); run(`novelProp = { kind: 'write', text: '팀장이 고개를 끄덕였다.', at: 9999, end: 9999 }; novelPut()`);
+  ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.', '같은 제안을 두 번 넣지 않음');
+  run(`doc.scenes = parseNovelBody('민수가 문을 열었다.\\n팀장이 고개를 끄덕였다.\\n팀장이 고개를 끄덕였다.\\n## 둘\\n민수가 문을 열었다.\\n네.\\n네.'); render();`);
+  ok($('#novel-body .nv-fix .nv-dup')?.textContent === '같은 문단이 2개 더 있어요', '겹친 문단이 있으면 [같은 문단 한 번에 지우기] 줄');
+  [...w.document.querySelectorAll('#novel-body .nv-fix button')].find(b => b.textContent === '같은 문단 한 번에 지우기').click();
+  ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.\n\n## 장면 2 · 둘\n네.\n네.' &&!$('#novel-body .nv-fix'), '처음 것만 남기고 지움 (짧은 줄·장면 머리 줄은 그대로)');
+  run(`novelProp = { kind: 'write', text: '새 글이다.', at: 9999, end: 9999 }; render();`);
+  const fix = $('#novel-body .nv-fix'), clr = fix && fix.lastElementChild;
+  ok(clr?.textContent === '원래 글 모두 지우기' && fix.nextElementSibling.classList.contains('nv-prop') && fix.previousElementSibling.classList.contains('nv-status'), '제안이 뜨면 글칸과 제안 창 사이 오른쪽 끝 [원래 글 모두 지우기]');
+  w.__autoAsk = true; clr.click(); await new Promise(r => setTimeout(r, 30)); delete w.__autoAsk;
+  ok(run(`novelBody()`) === '' && run(`!!novelProp`), '확인 뒤 원래 글만 지우고 제안은 남음');
+  run(`novelProp = null; render();`);
   // 6-3. 소설엔 필요 없는 칸 숨김 (2026-12-03 대표님 3·4·13번)
   run(`prevTab = 'prop'; renderProp(); renderPreview()`);
   ok([...$('#prop-body').querySelectorAll('.ai-grp')].map(g => g.dataset.tab).join() === 'novel' && !$('#prop-body').textContent.includes('컷 그림') && $('#prop-body [data-ai-act="nvWrite"]') && !$('#prop-body [data-ai-act="nvWrite"]').disabled, 'AI 탭: 소설 AI 버튼만 (콘티표·연출 설정·시놉시스·캐릭터 시트 없음), 버튼이 살아 있음');

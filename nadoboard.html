@@ -737,6 +737,7 @@ body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-prop{margin-top:10px;padding:10px 12px;border:1px dashed var(--c-ai,#8a5cf6);border-radius:8px}
 .nv-prop-h{font-weight:600;font-size:13px;margin-bottom:6px;color:var(--c-ai,#8a5cf6)}.nv-prop p{margin:0 0 6px;line-height:1.8}
 .nv-bottom{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.nv-fix{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.nv-dup{font-size:13px;color:var(--warn,var(--muted))}
 .nv-prose{display:flex;flex-direction:column;gap:10px}.nv-prose-row{display:flex;flex-direction:column;gap:4px;font-size:13px}.nv-prose-h{font-weight:600}
 .nv-prose .chips{display:flex;flex-wrap:wrap;gap:4px}.nv-custom{font-size:12px;padding:2px 8px;border:1px dashed var(--soft);border-radius:10px}
 .nv-warn{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#b26a00;margin:4px 0 0}
@@ -10636,7 +10637,7 @@ function renderNovelPane() {
     const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
     ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
   }
-  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...(novelProp ? [novelPropBox()] : []),
+  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...novelFixRow(), ...(novelProp ? [novelPropBox()] : []),
     el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' }), epNavBtns(), el('span', { style: 'flex:1' }), btn(t('btn.save'), t('tip.save'), () => save(), 'small primary nv-save'))];
   if (keep) { // 글칸은 옮기지 않는다(옮기면 키보드 포커스가 풀림): 둘레만 갈아 끼움
     for (const n of [...ta.parentNode.children]) if (n !== ta) n.remove();
@@ -10886,10 +10887,36 @@ function novelPropBox() {
     ...p.text.split('\n').map(x => el('p', {}, x)),
     el('div', { class: 'syn-actions' }, btn(t(p.kind === 'rewrite' ? 'nv.prop.swap' : 'nv.prop.put'), t(p.kind === 'rewrite' ? 'tip.nv.prop.swap' : 'tip.nv.prop.put'), () => novelPut(), 'primary'), btn(t('nv.prop.drop'), t('tip.nv.prop.drop'), () => { novelProp = null; render(); }, '')));
 }
-// 제안 넣기: 이어 쓰기는 커서 자리에, 이 화 쓰기는 끝에, 풀어 쓰기는 고른 글 자리를 바꿈
+// 같은 문단이 두 번 이상 (AI 글을 여러 번 넣어 쌓인 것): 장면 머리 줄·짧은 줄(8자 미만)은 빼고 셈
+function novelDups(text = novelBody()) {
+  const seen = new Set(); let n = 0;
+  for (const l of String(text).split('\n')) { const k = l.trim(); if (k.length < 8 || /^#{2,}/.test(k)) continue; if (seen.has(k)) n++; else seen.add(k); }
+  return n;
+}
+function novelDedup() {
+  const seen = new Set(), out = [], before = novelDups();
+  for (const l of novelBody().split('\n')) { const k = l.trim(); if (k.length >= 8 && !/^#{2,}/.test(k)) { if (seen.has(k)) continue; seen.add(k); } out.push(l); }
+  doc.scenes = parseNovelBody(out.join('\n')); render(); touch(); toast(t('nv.dedup.done', { n: before }));
+}
+async function novelClearAll() {
+  if (!novelBody().trim()) return;
+  if (!(await ask(t('nv.clear.ask')))) return;
+  doc.scenes = [newNovelScene()]; render(); touch(); toast(t('nv.clear.done'));
+}
+// 글칸 아래, AI 제안 창 위: 같은 문단이 있으면 [같은 문단 한 번에 지우기], 제안이 떠 있으면 오른쪽 끝 [원래 글 모두 지우기]
+function novelFixRow() {
+  const n = novelDups(), clr = novelProp && novelBody().trim();
+  if (!n && !clr) return [];
+  return [el('div', { class: 'nv-fix' },
+    ...(n ? [el('span', { class: 'nv-dup' }, t('nv.dup', { n })), btn(t('nv.dedup'), t('tip.nv.dedup'), () => novelDedup(), 'small')] : []),
+    el('span', { style: 'flex:1' }),
+    ...(clr ? [btn(t('nv.clear'), t('tip.nv.clear'), () => novelClearAll(), 'small danger')] : []))];
+}
+// 제안 넣기: 이어 쓰기는 커서 자리에, 이 화 쓰기는 끝에, 풀어 쓰기는 고른 글 자리를 바꿈. 같은 제안을 두 번 넣지 않는다
 function novelPut() {
   const p = novelProp; if (!p) return;
   const cur = novelBody(), at = Math.min(p.at, cur.length), end = Math.min(Math.max(p.end, at), cur.length);
+  if (p.kind !== 'rewrite' && p.text.trim() && cur.includes(p.text.trim())) { novelProp = null; render(); toast(t('nv.put.dup')); return; }
   doc.scenes = parseNovelBody([cur.slice(0, at).replace(/\s+$/, ''), p.text, cur.slice(end).replace(/^\s+/, '')].filter(Boolean).join('\n'));
   novelProp = null; render(); touch(); toast(t('nv.put'));
 }
@@ -11130,6 +11157,9 @@ function novelI18n() {
       'nv.prop.write': 'AI가 쓴 이 화 (제안)', 'nv.prop.prev': 'AI가 앞 화에 이어 쓴 첫머리 (제안, 맨 앞에 들어감)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)',
       'nv.m.prev': 'AI 앞 화에 이어 쓰기', 'tip.nv.prev': 'AI 앞 화에 이어 쓰기\n앞 화의 마지막 부분을 읽고, 거기서 자연스럽게 이어지는 이 화의 첫 문단 4~8개를 AI가 써요. 앞 화가 끝을 다 못 맺고 끊겼을 때 쓰세요. 결과는 제안으로 보여 주고 [넣기]를 누르면 이 화 맨 앞에 들어가요. 크레딧이 들어요.',
       'nv.prev.none': '앞 화에 쓴 소설 글이 없어요. 앞 화를 먼저 쓰거나 저장한 뒤 다시 해 보세요.',
+      'nv.dup': '같은 문단이 {n}개 더 있어요', 'nv.dedup': '같은 문단 한 번에 지우기', 'tip.nv.dedup': '같은 문단 한 번에 지우기\nAI 글을 여러 번 넣어서 똑같이 겹친 문단을 지워요. 처음 나온 것 하나만 남겨요. 장면 머리 줄과 아주 짧은 줄(8자 미만)은 그대로 둬요.', 'nv.dedup.done': '같은 문단 {n}개를 지웠어요',
+      'nv.clear': '원래 글 모두 지우기', 'tip.nv.clear': '원래 글 모두 지우기\n이 화에 써 둔 글을 모두 지워요. 아래 AI 제안으로 새로 시작할 때 써요. 지우기 전에 한 번 더 물어봐요. 저장하기 전이면 파일은 그대로예요.', 'nv.clear.ask': '이 화에 써 둔 글을 모두 지울까요? 아래 AI 제안은 그대로 남아요.', 'nv.clear.done': '이 화의 글을 모두 지웠어요',
+      'nv.put.dup': '이미 글에 들어 있는 제안이라 다시 넣지 않았어요',
       'nv.all': 'AI 작품 전체', 'tip.nv.all': 'AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는 화를 AI가 1화부터 차례로 쓰고 화마다 저장해요. 앞 화의 끝을 읽고 이어지게 써요. 시작하기 전에 몇 화를 쓸지 물어봐요. 화마다 크레딧이 들어요.',
       'nv.all.noDir': '작품 폴더를 먼저 열거나 저장해 주세요. 화마다 파일로 저장해야 해요.', 'nv.all.noAi': 'AI가 연결되어 있지 않아요. 설정에서 나도 AI에 로그인하거나 Claude를 연결해 주세요.',
       'nv.all.noEps': '목차에 화가 없어요. 시놉시스 창에서 [AI(Claude)로 목차 만들기]로 화 목록을 먼저 만들어 주세요.', 'nv.all.none': '목차의 모든 화에 이미 글이 있어요',
@@ -11185,6 +11215,9 @@ function novelI18n() {
       'nv.prop.write': 'This episode written by AI (suggestion)', 'nv.prop.prev': 'Opening continued from the previous episode by AI (suggestion, goes at the start)', 'nv.prop.cont': 'Text continued by AI (suggestion)',
       'nv.m.prev': 'AI continue from previous episode', 'tip.nv.prev': 'AI continue from previous episode\nThe AI reads the end of the previous episode and writes the first 4-8 paragraphs of this episode that follow on naturally. Use it when the previous episode was cut off before it ended. Shown as a suggestion; press [Insert] to put it at the start of this episode. Uses credits.',
       'nv.prev.none': 'The previous episode has no novel text. Write or save the previous episode first, then try again.',
+      'nv.dup': '{n} more identical paragraph(s)', 'nv.dedup': 'Delete repeated paragraphs at once', 'tip.nv.dedup': 'Delete repeated paragraphs at once\nDeletes paragraphs that are exactly the same because AI text was inserted more than once. Only the first one is kept. Scene heading lines and very short lines (under 8 characters) stay.', 'nv.dedup.done': 'Deleted {n} repeated paragraph(s)',
+      'nv.clear': 'Delete all original text', 'tip.nv.clear': 'Delete all original text\nDeletes all the text written in this episode. Use it to start over with the AI suggestion below. It asks once more before deleting. Until you save, the file stays as it is.', 'nv.clear.ask': 'Delete all the text written in this episode? The AI suggestion below stays.', 'nv.clear.done': 'Deleted all the text in this episode',
+      'nv.put.dup': 'This suggestion is already in the text, so it was not inserted again',
       'nv.all': 'AI whole work', 'tip.nv.all': 'AI make the whole work automatically\nThe AI writes, in order from episode 1, every episode in the outline that has no text yet, and saves each one. It reads the end of the previous episode so they connect. Before starting it asks how many episodes it will write. Each episode uses credits.',
       'nv.all.noDir': 'Open or save the work folder first. Each episode has to be saved as a file.', 'nv.all.noAi': 'AI is not connected. Sign in to Nado AI or connect Claude in Settings.',
       'nv.all.noEps': 'The outline has no episodes. Make the episode list first with [AI outline (Claude)] in the synopsis window.', 'nv.all.none': 'Every episode in the outline already has text',

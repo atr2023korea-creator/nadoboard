@@ -11,7 +11,7 @@ w.URL.createObjectURL = () => 'blob:x';
 w.confirm = () => true; w.__autoAsk = true;
 w.addEventListener('error', e => errors.push(e.message));
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
-const strip = `(k,v)=> ['blob','src','saved','open','promptSrc'].includes(k) ? undefined : v`;
+const strip = `(k,v)=> ['blob','src','saved','open','promptSrcH','promptLegacy'].includes(k) ? undefined : v`;
 setTimeout(() => {
   const run = s => w.eval(s);
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join(' | '));

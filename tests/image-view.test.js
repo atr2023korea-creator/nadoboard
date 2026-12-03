@@ -72,7 +72,7 @@ const dbl = x => x.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true })
   ok(res.length === 3 && res[2].note === '고쳐서 다시 만듦' && res[2].gen.prompt === 'a rooftop, night' && $('#prev-body .pb-cap').textContent.includes('3/3'), '새 그림은 옆에 쌓고 (지난 그림 그대로), 크게 보기에 새 그림');
   // 다시 만들기
   await run(`regenImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 1 }, false)`); await wait();
-  ok(posts[1].prompt === 'a rooftop' && !posts[1].refs && run('doc.scenes[0].cuts[0].results.length') === 4, '다시 만들기: 같은 프롬프트(없으면 컷 프롬프트)로 한 장 더');
+  ok(posts[1].prompt === 'a rooftop, no blood, no injury.' && !posts[1].refs && run('doc.scenes[0].cuts[0].results.length') === 4, '다시 만들기: 같은 프롬프트(없으면 컷 프롬프트)로 한 장 더');
   // 이걸로 쓰기
   run(`useImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 2 })`);
   ok(run('doc.scenes[0].cuts[0].results[2].role') === '채택' && run('doc.scenes[0].cuts[0].results.filter(r => r.role === "채택").length') === 1 && run('cutPic(doc.scenes[0].cuts[0])') === run('doc.scenes[0].cuts[0].results[2].img'), '[이걸로 쓰기]: 채택 (하나만), 미리보기 그림');

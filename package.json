@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "test": "node tests/run-all.js",
-    "build": "node tools/build-aliases.js && node tools/build-style-samples.js && node tools/build-line-samples.js && node tools/build-camera-samples.js && node tools/build-master.js && node tools/build-cloud.js && node tools/build-skill.js && node tools/build-artifact.js",
+    "build": "node tools/build-site-plans.js && node tools/build-aliases.js && node tools/build-style-samples.js && node tools/build-line-samples.js && node tools/build-camera-samples.js && node tools/build-master.js && node tools/build-cloud.js && node tools/build-skill.js && node tools/build-artifact.js",
     "connector": "node connector/nado-mcp.js samples",
     "refs": "node tools/ref-collector/server.js",
     "refs-app": "electron tools/ref-collector/app.js",

@@ -70,6 +70,7 @@ const DOWNLOADS = {
 };
 const ONLINE_MS = 5 * 60000;
 const FOREVER = 8.64e15; // 관리자 멈춤 '풀 때까지'
+const AUDIT_PART = 3000; // 감사 기록 한 칸 줄 수 (한 줄 ~200바이트 → 한 칸 ~0.6MB, Durable Object 값 한도 2MB 아래)
 const countryOf = req => { const c = String(req.headers.get('x-nado-country') || req.headers.get('cf-ipcountry') || '').toUpperCase(); return /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : 'ZZ'; }; // ZZ = 모름 (T1 = Tor)
 
 // 기존 관리자 주소(core.js) 중 owner만 쓸 수 있는 것
@@ -100,12 +101,16 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
   const meta = (k, d) => { const v = store.getMeta(k); return v === null || v === undefined ? d : v; };
   const setMeta = (k, v) => store.setMeta(k, v);
 
-  // 감사 기록 (달별, 더하기만)
+  // 감사 기록 (달별, 더하기만). 한 칸 값이 너무 커지지 않게 AUDIT_PART줄마다 다음 칸(al:달:2, :3…)으로 넘긴다
+  const auditKey = (m, n) => 'al:' + m + (n > 1 ? ':' + n : '');
   function log(actor, action, detail = {}) {
-    const k = 'al:' + monthOf(now()), a = meta(k, []);
+    const m = monthOf(now());
+    let n = meta('aln:' + m, 1), a = meta(auditKey(m, n), []);
+    if (a.length >= AUDIT_PART) { n++; a = []; setMeta('aln:' + m, n); }
     a.push({ at: now(), actor, action, ...detail });
-    setMeta(k, a);
+    setMeta(auditKey(m, n), a);
   }
+  const auditOf = m => { const out = []; for (let i = 1, n = meta('aln:' + m, 1); i <= n; i++) out.push(...meta(auditKey(m, i), [])); return out; };
   // 서버 오류 기록 (최근 200개, 계정·본문 없이 주소와 짧은 이유만)
   function error(req, e) {
     try {
@@ -240,7 +245,11 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       if (!list.length) fail('not_found');
       const { u } = session(req), b = await body(req);
       const email = String(u.shownEmail || u.email).toLowerCase(), a = list.find(x => x.email === email);
-      if (!a) { log(maskEmail(email), 'login_denied'); fail('forbidden'); }
+      if (!a) { // 관리자가 아닌 계정: 감사 기록은 계정마다 1시간에 1번만 (아무 회원이나 반복해서 기록을 채우지 못하게)
+        const dk = 'ad:' + sha(email);
+        if (now() - meta(dk, 0) > 3600000) { setMeta(dk, now()); log(maskEmail(email), 'login_denied'); }
+        fail('forbidden');
+      }
       const t = now(), tr = meta('at:' + email, null), tries = tr && t - tr.first < OTP_TRIES.window ? tr : { n: 0, first: t };
       if (tries.n >= OTP_TRIES.max) fail('wait');
       const code = String(b.otp || '').replace(/\s/g, ''), step = Math.floor(t / 30000);
@@ -328,7 +337,7 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
       return json({ ok: true, held: 0 });
     },
     // 감사 기록 (달별) · 서버 오류
-    'GET /v1/admin/log': async (req, url) => { need(req, 'staff'); const m = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : monthOf(now()); return json({ month: m, items: meta('al:' + m, []).slice().reverse() }); },
+    'GET /v1/admin/log': async (req, url) => { need(req, 'staff'); const m = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : monthOf(now()); return json({ month: m, items: auditOf(m).reverse() }); },
     'GET /v1/admin/errors': async req => { need(req, 'staff'); return json({ items: meta('el', []).slice().reverse() }); },
     // 공지 (나도툴·나도컷). 사이트는 GET /v1/notices 로 읽는다
     'POST /v1/admin/notices': async req => {

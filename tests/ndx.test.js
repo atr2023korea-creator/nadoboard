@@ -225,6 +225,15 @@ patchZip();
   pe("vctx.getImageData = () => ({ data: [0, 0, 255, 255] })");
   { const e = new pw.MouseEvent('pointerdown', { clientX: 50, clientY: 50, bubbles: true, button: 0, altKey: true }); Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'pen' }, pressure: { value: 0.7 } }); $p('#view').dispatchEvent(e); ptr('pointerup', 50, 50); }
   ok(pe('color.value') === '#0000ff' && pe('active.strokes.length') === nStrokes, 'Alt 누른 채 누르기 = 스포이트');
+  pe("vctx.getImageData = () => ({ data: [0, 0, 0, 0] })"); pe("setTool('picker')"); ptr('pointerdown', 100, 100); ptr('pointerup', 100, 100);
+  ok(pe('color.value') === '#ffffff' && pe('tool') === 'gpen', '스포이트: 빈 곳은 종이 흰색을 집음');
+  pe("vctx.getImageData = () => ({ data: [255, 0, 0, 128] })"); pe("setTool('picker')"); ptr('pointerdown', 100, 100); ptr('pointerup', 100, 100);
+  ok(pe('color.value') === '#ff7f7f', '스포이트: 반투명은 화면에 보이는 색 (흰 종이 위)');
+  // 목록 상자(톤 종류)에 쓴 글자는 단축키가 아님, 스페이스를 누른 채 창을 떠나면 손 도구 풀림
+  $p('#toneKind').dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'g', bubbles: true }));
+  ok(pe('tool') === 'gpen', '목록 상자에서 누른 글자는 도구를 바꾸지 않음');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: ' ' })); pw.dispatchEvent(new pw.Event('blur'));
+  ok(!pe('spaceDown') && !$p('#stage').classList.contains('pan'), '스페이스를 누른 채 다른 창으로 가도 손 도구가 풀림');
   pe("color.value = '#1a1a1a'");
   // [ ] = 굵기
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: ']' }));
@@ -699,8 +708,14 @@ patchZip();
     fromParent({ type: 'nado-draw-submit' }); await wait(300);
     const sub = posted.filter(m => m && m.type === 'nado-draw-done');
     ok(sub.length === n0 + 1 && sub[sub.length - 1].ndx && sub[sub.length - 1].png, "'nado-draw-submit'을 받으면 [완료]처럼 저장해 'nado-draw-done' {ndx, png}");
+    fromParent({ type: 'nado-draw-open', ndx: new pw.Blob(['x']), board: true }); await wait(300);
+    ok(!$p('#alert').hidden && $p('#alert-h').textContent === '그림을 열지 못했어요', '가운데 그림판: 깨진 파일은 가운데 창으로 안내');
+    $p('#alert-ok').click(); const n1 = posted.filter(m => m && m.type === 'nado-draw-done').length;
+    fromParent({ type: 'nado-draw-submit' }); await wait(300);
+    ok(!$p('#alert').hidden && posted.filter(m => m && m.type === 'nado-draw-done').length === n1, '열지 못한 그림에 저장을 눌러도 저장하지 않고 다시 안내 (원래 파일 그대로)');
+    $p('#alert-ok').click();
     fromParent({ type: 'nado-draw-open', ndx: null, image: null, width: 800, height: 1000 }); await wait(50);
-    ok(!$p('#done').hidden && !$p('#done').disabled, 'board 없이 열면 [완료]가 다시 보이고 누를 수 있음');
+    ok(!$p('#done').hidden && !$p('#done').disabled && !pe('openErr'), 'board 없이 열면 [완료]가 다시 보이고 누를 수 있음');
   }
 
   /* ===== 4-1. 큰 캔버스 (800×3400, 휴대폰 2배): 메모리·속도 ===== */

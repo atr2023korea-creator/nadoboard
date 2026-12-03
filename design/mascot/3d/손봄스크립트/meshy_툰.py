@@ -20,7 +20,7 @@ mw = np.array(ob.matrix_world)
 V = np.array([v.co[:] for v in me.vertices]); V = V @ mw[:3, :3].T + mw[:3, 3]
 uv = np.zeros(len(me.loops) * 2); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
 T = np.array([lt.vertices[:] for lt in me.loop_triangles]); TL = np.array([lt.loops[:] for lt in me.loop_triangles])
-pos = np.full((H, W, 3), np.nan, np.float32)
+pos = np.full((H, W, 3), np.nan, np.float32); nrm = np.zeros((H, W, 3), np.float32)
 for t, l in zip(T, TL):
     P = V[t]; pts = uv[l] * [W, H]
     x0 = max(int(pts[:, 0].min()) - 1, 0); x1 = min(int(pts[:, 0].max()) + 2, W)
@@ -34,6 +34,7 @@ for t, l in zip(T, TL):
     if not ok.any(): continue
     p = l1[..., None] * P[0] + l2[..., None] * P[1] + l3[..., None] * P[2]
     sub = pos[y0:y1, x0:x1]; sub[ok] = p[ok]
+    nn = np.cross(P[1] - P[0], P[2] - P[0]); nn = nn / (np.linalg.norm(nn) + 1e-12); nrm[y0:y1, x0:x1][ok] = nn
 fin = np.isfinite(pos[..., 0])
 px_, py_, pz_ = pos[..., 0], pos[..., 1], pos[..., 2]
 Ht = V[:, 2].max()
@@ -104,6 +105,124 @@ rgb[teeth] = C((0.99, 0.98, 0.97))
 tongue = inside & (pz_ < bot + 0.42 * depth * np.clip(1 - u ** 2, 0, 1)) & (np.abs(u) < 0.62)
 rgb[tongue] = C((0.95, 0.50, 0.52))
 print("입 칸", int(inside.sum()), "이", int(teeth.sum()), "혀", int(tongue.sum()))
+# 5) 레퍼런스 정면 그림을 얼굴·앞머리에 입히기
+R_ = np.load(D + r"\ref_front2.npz"); RR = R_['rgb']; RC = R_['cls']; RH, RW = RC.shape
+eyeL = eye & (px_ > 0); eyeR = eye & (px_ < 0)
+exL = float(np.median(px_[eyeL])); exR = float(np.median(px_[eyeR]))
+chinm = fin & (np.abs(px_) < 0.012) & (py_ < yface + 0.04) & (pz_ < eye_z - 0.03) & (pz_ > eye_z - 0.16) & (S[..., 0] > 0.75) & (S[..., 1] > 0.5)
+chin_z = float(np.percentile(pz_[chinm], 1))
+REX, REY, RMY, RCY = 958.0, 389.0, 512.0, 595.0
+fw = fin & (np.abs(pz_ - eye_z) < 0.006) & (py_ < yface + 0.05) & (S[..., 0] > 0.75) & (S[..., 1] > 0.5) & (S[..., 0] > S[..., 2] + 0.06)
+halfw = float(np.percentile(np.abs(px_[fw]), 97)); print('얼굴 반폭', round(halfw, 4))
+sxp = 147.0 / halfw; syp = (RCY - REY) / (eye_z - chin_z)
+print("눈 x", round(exR, 4), round(exL, 4), "턱 z", round(chin_z, 4), "배율 x", round(sxp), "y", round(syp))
+ok = fin & (pz_ > chin_z - 0.004)
+rx = np.where(ok, REX + px_ * sxp, -1); ry = np.where(ok, REY + (eye_z - pz_) * syp, -1)
+ok &= (rx >= 0) & (rx < RW - 1) & (ry >= 0) & (ry < RH - 1)
+# 앞에서 보이는 칸만(깊이 격자)
+gx = (rx / 3).astype(np.int32); gy = (ry / 3).astype(np.int32)
+G = np.full((RH // 3 + 2, RW // 3 + 2), np.inf, np.float32)
+ii = np.where(ok)
+np.minimum.at(G, (gy[ii], gx[ii]), py_[ii])
+vis = ok & (py_ <= G[gy, gx] + 0.004) & (py_ < 0.02)
+ix = np.clip(rx.round().astype(np.int32), 0, RW - 1); iy = np.clip(ry.round().astype(np.int32), 0, RH - 1)
+rc = RC[iy, ix]; rcol = RR[iy, ix]
+hwid = np.where(ry < 470, 143.0, 143.0 * np.sqrt(np.clip(1 - ((ry - 470) / 128.0) ** 2, 0, 1)))
+ell = (np.abs(rx - 958) < hwid) & (ry > 300) & (ry < 598)
+mhair = (S[..., 0] - S[..., 2] > 0.15) & (lum < 0.62) & ~ell
+refskin = np.median(RR[(RC == 2) & (np.abs(np.arange(RW)[None, :] - 958) < 60) & (np.abs(np.arange(RH)[:, None] - 450) < 20)], axis=0)
+refhair = np.array([0.74, 0.40, 0.29])
+print("레퍼런스 피부", refskin.round(3), "머리", refhair.round(3))
+ghair = fin & (pz_ > chin_z) & (pz_ > 0.78 * Ht) & (np.abs(px_) > halfw * 1.03) & (pz_ < eye_z + 0.06)
+facefront = ok & ell & (np.abs(nrm[..., 1]) > 0.35) & (py_ < -0.03) & ~ghair
+mhair0 = (S[..., 0] - S[..., 2] > 0.15) & (lum < 0.62)
+fa = (vis | facefront) & (np.abs(nrm[..., 1]) > 0.3) & ell & (rc != 0) & ~ghair & ~((ry < 352) & mhair0)
+allhair = (((pz_ > 0.78 * Ht) & fin & (S[..., 0] - S[..., 2] > 0.15) & (lum < 0.62)) | ghair) & ~fa
+hz = np.clip((pz_ - (chin_z - 0.03)) / (Ht - chin_z + 0.03), 0, 1)
+rgb[allhair] = refhair[None, :] * (0.84 + 0.22 * hz[allhair])[:, None]
+skinall = fin & (sk | (head & ~allhair & (S[..., 0] > 0.75) & (S[..., 1] > 0.5) & (S[..., 0] > S[..., 2] + 0.06))) & ~fa & ~allhair
+rgb[skinall] = refskin
+rgb[vis & ell & (rc == 0)] = refskin
+rgb[fa] = rcol[fa]
+upper_hair = fa & (ry < 352) & (rc == 1)
+rgb[upper_hair] = refskin
+hl = fin & (pz_ > eye_z + 0.085) & (S[..., 0] > 0.75) & (lum > 0.62) & (S[..., 0] - S[..., 2] > 0.08)
+rgb[hl] = np.array([0.90, 0.58, 0.47])
+rest = fin & (pz_ > chin_z - 0.01) & ~fa & ~allhair & ~skinall & ~hl & (lum > 0.55)
+rgb[rest] = refskin
+rest2 = fin & (pz_ > chin_z - 0.01) & ~fa & ~allhair & ~skinall & ~hl & (lum <= 0.55) & (np.abs(px_) > halfw * 0.9)
+rgb[rest2] = refhair
+hlref = vis & allhair & (ry < 268) & (ry > 160) & (rc == 2) & (rcol.mean(-1) > 0.72) & ~ell
+pass
+print("레퍼런스 윤기", int(hlref.sum()))
+print("남은 칸 피부", int(rest.sum()), "머리", int(rest2.sum()))
+print("윗머리 피부로", int(upper_hair.sum()), "윤기", int(hl.sum()))
+eyebox = ((np.abs(rx - 878) < 50) | (np.abs(rx - 1040) < 50)) & (ry > 352) & (ry < 424)
+mouthbox = (np.abs(rx - 958) < 62) & (np.abs(ry - 512) < 42)
+rl = rcol.mean(-1)
+sideflat = fa & (np.abs(rx - 958) > 112) & ~eyebox
+lightjunk = fa & (rl > 0.9) & ~eyebox & ~mouthbox
+rgb[sideflat | lightjunk] = refskin
+nosebox = (np.abs(rx - 958) < 10) & (np.abs(ry - 455) < 10)
+keep = eyebox | mouthbox | nosebox
+far = np.linalg.norm(rcol - refskin, axis=-1) > 0.22
+junk = fa & ~keep & (far | (rc == 3))
+rgb[junk] = refskin
+neck_sh = fin & (pz_ < chin_z + 0.006) & (pz_ > chin_z - 0.006 - 0.034 * np.sqrt(np.clip(1 - (px_ / 0.058) ** 2, 0, 1))) & (np.abs(px_) < 0.058) & ~allhair & ~fa & (py_ < yface + 0.12) & (py_ > yface + 0.004)
+rgb[neck_sh] = np.array([0.90, 0.62, 0.55])
+rgb[body_red & ~fa] = refskin
+print("목 그늘", int(neck_sh.sum()))
+print("점 찌꺼기", int(junk.sum()))
+print("옆 피부 고르게", int(sideflat.sum()), "밝은 찌꺼기", int(lightjunk.sum()))
+edge_line = fa & (((np.abs(rx - 958) > 112) & (ry > 340)) | (ry < 352)) & (rc == 3)
+rgb[edge_line] = refskin
+fore = vis & ~ell & ~allhair & (pz_ > eye_z - 0.02) & (pz_ < eye_z + 0.07) & (np.abs(px_) < halfw)
+fore &= ~allhair
+rgb[fore] = refskin
+print("이마 칸", int(fore.sum()), "가장자리 선", int(edge_line.sum()))
+hh = allhair; ss = skinall
+print("입힌 칸: 얼굴", int(fa.sum()), "머리", int(hh.sum()), "피부", int(ss.sum()))
+# 6) 옆 레퍼런스(얼굴 왼쪽을 향함)를 옆얼굴에 입히기 (양쪽 같은 그림)
+RS = np.load(D + r"\ref_left2.npz"); SR = RS['rgb']; SC = RS['cls']; SH, SW = SC.shape
+ks = 195.0 / (eye_z - chin_z)
+sxr = np.where(fin, 757.0 + (py_ - yface) * ks, -1.0); syr = np.where(fin, 425.0 + (eye_z - pz_) * ks, -1.0)
+sreg = fin & (sxr > 745) & (sxr < 1000) & (syr > 360) & (syr < 625) & ~allhair & ~fa & (np.abs(nrm[..., 0]) > 0.45) & (py_ < yface + 0.11)
+sdone = np.zeros_like(sreg)
+for sgn in (1, -1):
+    m = sreg & (sgn * px_ > 0.02)
+    gx2 = (np.clip(sxr, 0, SW - 1) / 3).astype(np.int32); gy2 = (np.clip(syr, 0, SH - 1) / 3).astype(np.int32)
+    G2 = np.full((SH // 3 + 2, SW // 3 + 2), -np.inf, np.float32)
+    jj = np.where(fin & (sgn * px_ > 0) & (sxr > 0) & (sxr < SW - 1) & (syr > 0) & (syr < SH - 1))
+    np.maximum.at(G2, (gy2[jj], gx2[jj]), (sgn * px_)[jj])
+    m &= (sgn * px_ >= G2[gy2, gx2] - 0.004)
+    sdone |= m
+ix2 = np.clip(sxr.round().astype(np.int32), 0, SW - 1); iy2 = np.clip(syr.round().astype(np.int32), 0, SH - 1)
+sc2 = SC[iy2, ix2]; scol = SR[iy2, ix2]
+seye = (np.abs(sxr - 843) < 48) & (np.abs(syr - 425) < 42)
+smouth = (np.abs(sxr - 800) < 42) & (np.abs(syr - 540) < 30)
+take = sdone & (seye & ((sc2 == 2) | (sc2 == 3)) | (smouth & (sc2 == 2) & (scol.mean(-1) < 0.88)) | ((sc2 == 2) & (np.linalg.norm(scol - refskin, axis=-1) < 0.12) & (scol.mean(-1) < 0.9)))
+rgb[take] = scol[take]
+rgb[sdone & ~take] = refskin
+print("옆얼굴 입힌 칸", int(take.sum()), "피부로", int((sdone & ~take).sum()))
+C3 = rgb[..., :3]; L3 = C3.mean(-1); S3 = (C3.max(-1) - C3.min(-1)) / np.maximum(C3.max(-1), 1e-4)
+whiteface = fin & (pz_ > chin_z - 0.05) & (((L3 > 0.86) & (S3 < 0.17)) | (L3 > 0.9)) & ~(fa & (eyebox | mouthbox)) & ~(take & seye) & (np.abs(px_) < 0.11) & (py_ < 0.07)
+rgb[whiteface] = refskin
+greyface = fin & (pz_ > chin_z - 0.05) & (pz_ < eye_z + 0.08) & (S3 < 0.2) & (L3 > 0.3) & (L3 <= 0.86) & ~fa & ~take & ~allhair & (np.abs(px_) < 0.11) & (py_ < 0.07)
+rgb[greyface] = refskin
+print("얼굴 흰 점", int(whiteface.sum()), "회색 점", int(greyface.sum()))
+# 질감 조각 경계 밖으로 고친 색 번지기(이음매 점 없애기)
+filled = fin.copy(); acc = rgb.copy()
+for _it in range(8):
+    sm = np.zeros_like(acc); cn = np.zeros(filled.shape, np.float32)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dy == 0 and dx == 0: continue
+            f2 = np.roll(np.roll(filled, dy, 0), dx, 1); c2 = np.roll(np.roll(acc, dy, 0), dx, 1)
+            sm += c2 * f2[..., None]; cn += f2
+    grow = ~filled & (cn > 0)
+    acc[grow] = sm[grow] / cn[grow][:, None]; filled |= grow
+rgb = acc
+print("번진 칸", int((filled & ~fin).sum()))
 tex[..., :3] = rgb
 nimg = bpy.data.images.new("나도리웃음_고친질감", W, H, alpha=True, float_buffer=img.is_float)
 nimg.pixels[:] = tex.ravel()
@@ -137,6 +256,15 @@ if hb:
     print("펜 부모 후 위치", tuple(round(v, 3) for v in pen_o.matrix_world.translation))
 # 4) 툰 재질 + 외곽선
 import bmesh
+import bmesh as _bm
+_b = _bm.new(); _b.from_mesh(me); _b.verts.ensure_lookup_table()
+_mwm = ob.matrix_world
+_W = [(_mwm @ v.co) for v in _b.verts]
+_band = [w.y for w in _W if eye_z - 0.04 < w.z < eye_z + 0.03 and abs(w.x) < 0.05]
+_yb = float(np.percentile(_band, 97)) if _band else 9
+_kill = [v for v, w in zip(_b.verts, _W) if eye_z - 0.04 < w.z < eye_z + 0.03 and abs(w.x) < 0.05 and w.y > _yb + 0.006]
+print("뒷머리 막대 기준 y", round(_yb, 4), "지울 점", len(_kill))
+_bm.ops.delete(_b, geom=_kill, context='VERTS'); _b.to_mesh(me); _b.free(); me.update()
 print("사용자 노멀", me.has_custom_normals)
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
 if me.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
@@ -148,7 +276,7 @@ def toon(src_img, name):
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = src_img
     dif = nt.nodes.new("ShaderNodeBsdfDiffuse"); s2r = nt.nodes.new("ShaderNodeShaderToRGB"); L(dif.outputs[0], s2r.inputs[0])
     rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.interpolation = 'CONSTANT'
-    rp.color_ramp.elements[0].color = (0.86, 0.83, 0.90, 1); rp.color_ramp.elements[1].position = 0.07; rp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    rp.color_ramp.elements[0].color = (0.86, 0.83, 0.90, 1); rp.color_ramp.elements[1].position = 0.005; rp.color_ramp.elements[1].color = (1, 1, 1, 1)
     L(s2r.outputs["Color"], rp.inputs["Fac"])
     mx_ = nt.nodes.new("ShaderNodeMix"); mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs[0].default_value = 1
     L(t.outputs["Color"], mx_.inputs[6]); L(rp.outputs["Color"], mx_.inputs[7])
@@ -159,7 +287,7 @@ ol = bpy.data.materials.new("나도리 외곽선"); ol.use_nodes = True; ol.use_
 on = ol.node_tree; on.nodes.clear(); oo = on.nodes.new("ShaderNodeOutputMaterial"); oe = on.nodes.new("ShaderNodeEmission")
 ot = on.nodes.new("ShaderNodeTexImage"); ot.image = nimg
 om = on.nodes.new("ShaderNodeMix"); om.data_type = 'RGBA'; om.blend_type = 'MULTIPLY'; om.inputs[0].default_value = 1
-om.inputs[7].default_value = (0.38, 0.30, 0.30, 1); on.links.new(ot.outputs["Color"], om.inputs[6]); on.links.new(om.outputs[2], oe.inputs["Color"])
+om.inputs[7].default_value = (0.22, 0.17, 0.17, 1); on.links.new(ot.outputs["Color"], om.inputs[6]); on.links.new(om.outputs[2], oe.inputs["Color"])
 on.links.new(oe.outputs[0], oo.inputs["Surface"])
 olp = bpy.data.materials.new("펜 외곽선"); olp.use_nodes = True; olp.use_backface_culling = True
 pe_ = olp.node_tree.nodes.get("Principled BSDF"); olp.node_tree.nodes.remove(pe_); pem = olp.node_tree.nodes.new("ShaderNodeEmission"); pem.inputs["Color"].default_value = (0.02, 0.02, 0.03, 1)
@@ -170,7 +298,7 @@ mod = ob.modifiers.new("외곽선", 'SOLIDIFY'); mod.thickness = 0.0028 / abs(sc
 pen_o.data.materials.append(olp)
 pmod = pen_o.modifiers.new("외곽선", 'SOLIDIFY'); pmod.thickness = 0.0015; pmod.offset = 1; pmod.use_flip_normals = True; pmod.material_offset = 1; pmod.use_rim = False
 sc = bpy.context.scene
-sun = bpy.data.lights.new("해", 'SUN'); sun.energy = 3; so = bpy.data.objects.new("해", sun); sc.collection.objects.link(so); so.rotation_euler = (math.radians(50), 0, math.radians(-35))
+sun = bpy.data.lights.new("해", 'SUN'); sun.energy = 3; so = bpy.data.objects.new("해", sun); sc.collection.objects.link(so); so.rotation_euler = (math.radians(40), 0, math.radians(15))
 w_ = bpy.data.worlds.new('w'); sc.world = w_; w_.color = (1, 1, 1)
 for eng in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
     try: sc.render.engine = eng; break
@@ -205,9 +333,9 @@ def shot(yaw, name, tz, scale, rx, ry):
     t = Vector((0, 0, tz)); a_ = math.radians(yaw)
     co.location = t + Vector((math.sin(a_) * 5, -math.cos(a_) * 5, 0)); co.rotation_euler = (t - co.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = D + "\\" + name; bpy.ops.render.render(write_still=True)
-for yaw in (0, 45, 90, 180, 270): shot(yaw, "mt14_%03d.png" % yaw, Ht / 2, Ht * 1.08, 500, 900)
+for yaw in (0, 45, 90, 180, 270): shot(yaw, "mt40_%03d.png" % yaw, Ht / 2, Ht * 1.08, 500, 900)
 sc.render.film_transparent = False
-shot(25, "mt14_hero_full.png", Ht / 2, Ht * 1.06, 1000, 1800)
-shot(25, "mt14_hero_bust.png", 0.86 * Ht, Ht * 0.34, 1200, 1200)
-for yaw in (0, 30, 90, 270): shot(yaw, "mt14_face_%03d.png" % yaw, 0.90 * Ht, Ht * 0.22, 500, 500)
+shot(25, "mt40_hero_full.png", Ht / 2, Ht * 1.06, 1000, 1800)
+shot(25, "mt40_hero_bust.png", 0.86 * Ht, Ht * 0.34, 1200, 1200)
+for yaw in (0, 30, 90, 270): shot(yaw, "mt40_face_%03d.png" % yaw, 0.90 * Ht, Ht * 0.22, 500, 500)
 print("DONE")

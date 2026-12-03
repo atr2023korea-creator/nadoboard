@@ -263,4 +263,24 @@ const DAY = 86400000;
   r = await c4('/v1/admin/user?id=' + nd.id);
   ok(r.j.storage.tier === 'studio' && r.j.storage.quota === 500 * GB, '어드민 [요금제]에서 고친 클라우드 등급을 먼저 (스튜디오 500GB)');
   ok(!('storage' in (await call('GET', '/v1/admin/users', { auth: 'Admin admin-test-key' })).j.items[0]), '클라우드가 없는 서버는 용량 칸 없음');
+
+  /* 4. 관리자 계정 멈추기: 그림·영상·익힘만 막고(글·클라우드는 그대로), 사유 필수, 감사 기록, 0일은 풀 때까지 */
+  const p4 = async (p, b, auth = 'Admin k4') => { const x = await h4(new Request('http://x' + p, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(b) })); return { status: x.status, j: await x.json() }; };
+  const nTok = await (async () => { const s = await h4(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com' }) })).then(x => x.json()); return (await h4(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com', code: s.devCode }) })).then(x => x.json())).token; })();
+  const img = () => p4('/v1/ai/image', { prompt: '나도리, 세일러복 단발 소녀가 웃는다' }, 'Bearer ' + nTok);
+  ok((await img()).j.error !== 'held', '멈추기 전에는 그림 요청이 관리자 멈춤으로 막히지 않음');
+  ok((await p4('/v1/admin/hold', { id: nd.id, days: 3 })).status === 400 && (await p4('/v1/admin/hold', { id: nd.id, days: 400, reason: 'x' })).status === 400, '멈추기: 사유 없거나 365일 넘으면 거절');
+  r = await p4('/v1/admin/hold', { id: nd.id, days: 3, reason: '신고 확인 중' });
+  ok(r.status === 200 && r.j.held > Date.now() + 2 * DAY, '멈추기 3일');
+  r = await img();
+  ok(r.status === 403 && r.j.error === 'held' && /운영팀/.test(r.j.message) && r.j.why && r.j.why.reason === 'admin_hold' && r.j.why.refund === 'not_charged', '멈춘 계정의 그림 요청은 held(운영팀 안내, 크레딧 안 빠짐)');
+  r = await c4('/v1/admin/user?id=' + nd.id);
+  ok(r.j.held > 0, '회원 자세히에 관리자 멈춤 때');
+  ok(st4.getMeta('al:' + new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 7)).some(a => a.action === 'hold' && a.reason === '신고 확인 중' && a.days === 3), '감사 기록에 멈추기·사유');
+  ok((await p4('/v1/admin/unhold', { id: nd.id })).status === 400, '풀기도 사유 필수');
+  r = await p4('/v1/admin/unhold', { id: nd.id, reason: '확인 끝' });
+  ok(r.status === 200 && (await img()).j.error !== 'held', '풀면 다시 씀');
+  ok((await p4('/v1/admin/unhold', { id: nd.id, reason: '또' })).status === 404, '멈추지 않은 계정은 풀기 없음');
+  r = await p4('/v1/admin/hold', { id: nd.id, days: 0, reason: '풀 때까지' });
+  ok(r.j.held > 8e15, '0일 = 풀 때까지');
 })();

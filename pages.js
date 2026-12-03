@@ -18,7 +18,23 @@
   if (wait) add(() => { wait.hidden = !!$('.biz-box') && !$('.biz-box').hidden; });
 
   // 요금: 숫자는 data/plans.js (server/pricing.js에서 만든 것). 문구 속 {basicCr} 같은 자리를 채우고 헤비 업로더 표를 그린다
-  const PL = window.NADO_PLANS;
+  // 서버(GET /v1/pricing, 관리자가 바꾼 값)를 먼저 읽고, 못 읽으면 data/plans.js(마지막으로 만든 값) 그대로
+  let PL = window.NADO_PLANS;
+  if (page === 'pricing' && PL && typeof NADO_API === 'string') {
+    const GB = { free: 1, basic: 20, creator: 100, studio: 500 };
+    fetch(NADO_API + '/v1/pricing', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+      const P = j.plans || {};
+      if (!P.basic || !j.packs || !j.episode) return;
+      PL = window.NADO_PLANS = {
+        episode: j.episode, image: (j.imageTiers || {}).standard || PL.image,
+        basic: { credits: P.basic.monthlyCredits, krw: P.basic.krw, cloudGB: GB[P.basic.cloud] || GB.basic },
+        packs: Object.values(j.packs).map(p => ({ credits: p.credits, krw: p.krw })),
+        heavy: Object.entries(P).filter(([, p]) => p.period && p.sale !== false)
+          .map(([id, p]) => ({ id, kind: p.kind, period: p.period, episodes: p.episodes, allowance: p.allowance, krw: p.krw, cloudGB: GB[p.cloud] })),
+      };
+      applyLang(); // 문구를 다시 쓰고 새 숫자로 다시 그림
+    }).catch(() => {});
+  }
   if (page === 'pricing' && PL) add(() => {
     const num = n => Math.round(n).toLocaleString('en');
     const v = { basicKrw: num(PL.basic.krw), basicCr: num(PL.basic.credits), basicImg: num(Math.floor(PL.basic.credits / PL.image)), basicGB: PL.basic.cloudGB,

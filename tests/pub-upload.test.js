@@ -137,7 +137,7 @@ const probClose = () => { $('#prob-close').click(); };
   const FILES = {
     '거북이날다_1화.ndc': '---\ntitle: 거북이날다\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n바닷가\n',
     '거북이날다_1화_소설.ndc': '---\ntitle: 거북이날다\nepisode: 1\nmedium: novel\n---\n\n바다가 보였다.\n![](assets/x.webp)\n그는 걸었다.\n',
-    '거북이날다_1화_영상.ndc': '---\ntitle: 거북이날다\nepisode: 1\nmedium: video\n---\n\n## 씬 1\n\n### #1-1\n#### 결과\n- 영상: ![](assets/v1.mp4)\n\n### #1-2\n#### 결과\n- 후보: ![](assets/p9.webp)\n- 채택: ![](assets/p2.webp)\n\n### #1-3\n#### 장면\n아무것도 없음\n',
+    '거북이날다_1화_영상.ndc': '---\ntitle: 거북이날다\nepisode: 1\nmedium: video\n---\n\n## 씬 1\n\n### #1-1\n#### 대사\n하루: 따라오지 마!\n효과음: 찰박\n#### 결과\n- 영상: ![](assets/v1.mp4)\n\n### #1-2\n#### 결과\n- 후보: ![](assets/p9.webp)\n- 채택: ![](assets/p2.webp)\n\n### #1-3\n#### 장면\n아무것도 없음\n',
     'assets/v1.mp4': ['VIDEO-BYTES', 'video/mp4'], 'assets/p2.webp': ['RIFFxxxxWEBPpic', 'image/webp'],
   };
   const fdir = pre => ({
@@ -170,7 +170,13 @@ const probClose = () => { $('#prob-close').click(); };
   ok(seq().join(' | ') === 'GET /v1/pub/mine | POST /v1/pub/blobs/missing | PUT /v1/pub/blobs/<h> | PUT /v1/pub/blobs/<h> | POST /v1/pub/works | PUT /v1/pub/works/w1-video/episodes/1', '영상 순서: mine → missing → 영상·그림 PUT → works → episodes');
   const vEp = calls[5].body, vH = sha('VIDEO-BYTES'), pH = sha('RIFFxxxxWEBPpic');
   ok(calls[4].body.medium === 'video' && calls[4].body.cover === `assets/${pH}.webp`, '영상: medium video, 표지는 첫 그림');
-  ok(vEp.ndc === `---\ntitle: 거북이날다\nepisode: 1\nmedium: video\n---\n### 1\n#### 결과\n- 영상: ![](assets/${vH}.mp4)\n### 2\n#### 결과\n- 채택: ![](assets/${pH}.webp)\n` && vEp.title === '', '영상 ndc: 컷 순서대로 영상(없으면 채택 그림), 경로는 assets/<sha256>.<확장자>, 빈 컷은 뺌');
+  ok(vEp.ndc === `---\ntitle: 거북이날다\nepisode: 1\nmedium: video\n---\n### 1\n#### 대사\n하루: 따라오지 마!\n효과음: 찰박\n#### 결과\n- 영상: ![](assets/${vH}.mp4)\n### 2\n#### 결과\n- 채택: ![](assets/${pH}.webp)\n` && vEp.title === '', '영상 ndc: 컷 순서대로 영상(없으면 채택 그림), 경로는 assets/<sha256>.<확장자>, 빈 컷은 뺌, 대사 칸도 같이 (나도컷 영상 아래 글)');
+  ok(calls[2].p.includes(pH) && calls[3].p.includes(vH), '그림을 먼저(4개씩), 영상은 그 뒤 1개씩 (서버 메모리)');
+  {
+    const syn = run(`pubSynopsis(${JSON.stringify('\\# 기획서\n\n\\## 1. 기본 정보\n- 장르: 드라마\n\n\\## 5. 전체 시놉시스\n\n17세 **강하루**는 집을 떠난다.\n\n- 거리에서 산다.\n\n\\## 6. 인물\n- 하루')})`);
+    ok(syn === '17세 강하루는 집을 떠난다.\n\n거리에서 산다.', '소개: 기획서 통째가 아니라 시놉시스 제목 아래 글만, 마크다운 기호 뺌 (' + JSON.stringify(syn) + ')');
+    ok(run(`pubSynopsis('가.'.repeat(400))`).length <= 500 && run(`pubSynopsis('')`) === '', '소개: 500자 안에서 문장 끝으로 자름, 없으면 빈 칸');
+  }
   probClose(); await wait();
   // 30MB 넘는 영상
   FILES['assets/v1.mp4'] = [new Uint8Array(31 * 1048576), 'video/mp4'];

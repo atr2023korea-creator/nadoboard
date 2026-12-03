@@ -5,7 +5,8 @@ const fs = require('fs'), path = require('path'), nodeCrypto = require('crypto')
 const html = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8');
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
 const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
-const POLY = 'if (!Blob.prototype.arrayBuffer) Blob.prototype.arrayBuffer = function () { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsArrayBuffer(this); }); };';
+const POLY = 'if (!Blob.prototype.text) Blob.prototype.text = function () { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsText(this); }); };' +
+  'if (!Blob.prototype.arrayBuffer) Blob.prototype.arrayBuffer = function () { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsArrayBuffer(this); }); };';
 // 가짜 웹툰뷰어: 조각 3개(첫째와 셋째는 같은 그림 → 해시 같음)
 const VIEWER = `<!doctype html><html><head><script>${POLY}
 window.readDir = async () => new Map();
@@ -94,7 +95,7 @@ const probClose = () => { $('#prob-close').click(); };
   ok(miss.body.hashes.length === 2 && miss.body.hashes.includes(HA) && miss.body.hashes.includes(HB), '해시: 조각마다 SHA-256 hex (같은 그림은 한 번만 물음)');
   ok(put.p === '/v1/pub/blobs/' + HA && put.auth === 'Bearer tk1', '서버에 없는 그림만 올림 (로그인 토큰과 함께)');
   ok(work.body.rights === true && work.body.title === '거북이날다' && work.body.pen === '바다작가' && work.body.medium === 'webtoon' && work.body.ai === true && work.body.days.join() === '목' && work.body.cover === `assets/${HA}.webp` && work.body.genres.length <= 2, '작품 만들기: rights·필명·요일·AI·표지(첫 조각)');
-  ok(ep.body.images.join() === [HA, HB, HA].map(h => `assets/${h}.webp`).join() && ep.body.text === '안녕하세요' && ep.body.title === '1화' && !('publishAt' in ep.body), '화 올리기: 구운 조각 순서대로 그림 경로 + 대사 글');
+  ok(ep.body.images.join() === [HA, HB, HA].map(h => `assets/${h}.webp`).join() && ep.body.text === '안녕하세요' && ep.body.title === '' && !('publishAt' in ep.body), '화 올리기: 구운 조각 순서대로 그림 경로 + 대사 글, 화 제목은 마스터 제목만(없으면 빈 글 — "1화 · 1화" 겹침 없음)');
   ok($('#prob-dlg').open && $('#prob-h').textContent === '올렸어요: 거북이날다 1화' && $('#prob-acts button')?.textContent === '나도컷에서 보기' && run('__pubLast.url') === 'https://nadocut.com/webtoon/#w1--1' && !$('#pub-dlg').open, '끝: "올렸어요: 거북이날다 1화" + [나도컷에서 보기] (nadocut.com/webtoon/#w1--1)');
   ok(w.localStorage.getItem('nadoboard-pub-pen') === '바다작가', '필명은 다음에 쓰게 이 기기에 기억');
   probClose(); await wait();
@@ -132,6 +133,56 @@ const probClose = () => { $('#prob-close').click(); };
   ok(run(`t('pub.emptyAsk', { n: 2 })`) === '그림 없는 컷 2개는 글 상자로 올라가요. 계속할까요?', '묻는 글');
   delete w.__empty; delete w.__autoAsk;
 
+  // 소설 판·영상 판: 같은 폴더의 꼬리 파일 (작품_1화_소설.ndc · _영상.ndc)
+  const FILES = {
+    '거북이날다_1화.ndc': '---\ntitle: 거북이날다\nepisode: 1\n---\n\n## 씬 1\n\n### #1-1\n#### 장면\n바닷가\n',
+    '거북이날다_1화_소설.ndc': '---\ntitle: 거북이날다\nepisode: 1\nmedium: novel\n---\n\n바다가 보였다.\n![](assets/x.webp)\n그는 걸었다.\n',
+    '거북이날다_1화_영상.ndc': '---\ntitle: 거북이날다\nepisode: 1\nmedium: video\n---\n\n## 씬 1\n\n### #1-1\n#### 결과\n- 영상: ![](assets/v1.mp4)\n\n### #1-2\n#### 결과\n- 후보: ![](assets/p9.webp)\n- 채택: ![](assets/p2.webp)\n\n### #1-3\n#### 장면\n아무것도 없음\n',
+    'assets/v1.mp4': ['VIDEO-BYTES', 'video/mp4'], 'assets/p2.webp': ['RIFFxxxxWEBPpic', 'image/webp'],
+  };
+  const fdir = pre => ({
+    kind: 'directory', name: '거북이날다',
+    getDirectoryHandle: async n => fdir(pre + n + '/'),
+    getFileHandle: async n => { const v = FILES[pre + n]; if (v == null) throw new w.DOMException('x', 'NotFoundError'); return { kind: 'file', name: n, getFile: async () => Array.isArray(v) ? new w.File([v[0]], n, { type: v[1] }) : new w.File([v], n, { type: 'text/plain' }) }; },
+  });
+  w.__fdir = fdir('');
+  run(`dir = __fdir; fileName = '거북이날다_1화.ndc'; folderFiles = ['거북이날다_1화.ndc']; viewFiles = ['거북이날다_1화_소설.ndc', '거북이날다_1화_영상.ndc']; dirty = false;`);
+  const mineW = [[200, { works: [{ id: 'w1', title: '거북이날다', pen: '바다작가', status: 'live', medium: 'webtoon', episodes: [] }] }]];
+  // 소설
+  calls = []; plan = { 'GET /v1/pub/mine': mineW.slice(), 'POST /v1/pub/works': [[201, { id: 'w1-novel' }]], 'PUT /v1/pub/works/w1-novel/episodes/1': [[200, { n: 1, status: 'live', rev: 1 }]] };
+  w.__p = run('pubOpen()'); ok(await until(() => $('#pub-dlg').open), '소설 올리기 창');
+  ok([...$('#pub-med').options].map(o => o.value).join() === 'webtoon,novel,video' && $('#pub-med').value === 'webtoon', '판 고르기: 이 화에 있는 판만 (웹툰·소설·영상)');
+  $('#pub-med').value = 'novel'; $('#pub-med').dispatchEvent(new w.Event('change'));
+  ok($('#pub-work-row').hidden && !$('#pub-new').hidden && $('#pub-ai').closest('label').hidden, '소설: 웹툰 작품은 고르지 않음(판이 다르면 다른 작품) → 처음 올리기, AI 그림 표시는 숨김');
+  $('#pub-pen').value = '바다작가'; $('#pub-rights').checked = true; $('#pub-go').click();
+  await until(() => $('#prob-dlg').open);
+  ok(seq().join(' | ') === 'GET /v1/pub/mine | POST /v1/pub/works | PUT /v1/pub/works/w1-novel/episodes/1', '소설 순서: mine → works → episodes (굽기·그림 없음)');
+  ok(calls[1].body.medium === 'novel' && calls[1].body.ai === false && !('cover' in calls[1].body) && calls[2].body.ndc.includes('바다가 보였다.\n그는 걸었다.') && !calls[2].body.ndc.includes('assets/') && calls[2].body.title === '' && !('images' in calls[2].body), '소설: medium novel, 화 글 전체(ndc)에서 그림 줄은 뺌');
+  ok($('#prob-h').textContent === '올렸어요: 거북이날다 1화', '소설 올리기 끝');
+  probClose(); await wait();
+  // 영상
+  w.__autoAsk = true;
+  calls = []; plan = { 'GET /v1/pub/mine': mineW.slice(), 'POST /v1/pub/blobs/missing': [[200, { missing: [sha('VIDEO-BYTES'), sha('RIFFxxxxWEBPpic')] }]], 'POST /v1/pub/works': [[201, { id: 'w1-video' }]], 'PUT /v1/pub/works/w1-video/episodes/1': [[200, { n: 1, status: 'live', rev: 1 }]] };
+  w.__p = run('pubOpen()'); await until(() => $('#pub-dlg').open);
+  $('#pub-med').value = 'video'; $('#pub-med').dispatchEvent(new w.Event('change'));
+  $('#pub-pen').value = '바다작가'; $('#pub-rights').checked = true; $('#pub-go').click();
+  await until(() => $('#prob-dlg').open);
+  ok(seq().join(' | ') === 'GET /v1/pub/mine | POST /v1/pub/blobs/missing | PUT /v1/pub/blobs/<h> | PUT /v1/pub/blobs/<h> | POST /v1/pub/works | PUT /v1/pub/works/w1-video/episodes/1', '영상 순서: mine → missing → 영상·그림 PUT → works → episodes');
+  const vEp = calls[5].body, vH = sha('VIDEO-BYTES'), pH = sha('RIFFxxxxWEBPpic');
+  ok(calls[4].body.medium === 'video' && calls[4].body.cover === `assets/${pH}.webp`, '영상: medium video, 표지는 첫 그림');
+  ok(vEp.ndc === `---\ntitle: 거북이날다\nepisode: 1\nmedium: video\n---\n### 1\n#### 결과\n- 영상: ![](assets/${vH}.mp4)\n### 2\n#### 결과\n- 채택: ![](assets/${pH}.webp)\n` && vEp.title === '', '영상 ndc: 컷 순서대로 영상(없으면 채택 그림), 경로는 assets/<sha256>.<확장자>, 빈 컷은 뺌');
+  probClose(); await wait();
+  // 30MB 넘는 영상
+  FILES['assets/v1.mp4'] = [new Uint8Array(31 * 1048576), 'video/mp4'];
+  calls = []; plan = { 'GET /v1/pub/mine': mineW.slice() };
+  w.__p = run('pubOpen()'); await until(() => $('#pub-dlg').open);
+  $('#pub-med').value = 'video'; $('#pub-med').dispatchEvent(new w.Event('change'));
+  $('#pub-pen').value = '바다작가'; $('#pub-rights').checked = true; $('#pub-go').click();
+  await until(() => $('#prob-dlg').open);
+  ok($('#prob-why').textContent === '1번 컷 영상이 30MB를 넘어요. 영상을 줄인 뒤 다시 올려 주세요.' && seq().join() === 'GET /v1/pub/mine', '30MB 넘는 영상 → 가운데 창 "1번 컷 영상이 30MB를 넘어요", 아무것도 안 올림');
+  probClose(); await wait();
+  delete w.__autoAsk;
+  run('dir = null; folderFiles = []; viewFiles = []; fileName = "";');
   // 저장 안 한 고침이 있으면 먼저 저장하라고 묻는다 (취소면 안 올림)
   run('dir = {}; dirty = true;'); w.__autoAsk = false; calls = [];
   await run('pubOpen()');

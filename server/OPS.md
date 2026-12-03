@@ -10,7 +10,7 @@
 | 데이터 | Durable Object `NadoServer` 하나(`idFromName('main')`, 내장 SQLite: 계정·장부·작품 목록·세션) + R2 `nado-cloud`(암호화 작품 덩어리·AI 결과물) |
 | 비밀값 이름 | `NADO_CLOUD_KEY`(필수), `NADO_ADMIN_KEY`, `NADO_GOOGLE_DESKTOP_SECRET`, `ANTHROPIC_API_KEY`, `FAL_KEY`, `WAVESPEED_API_KEY` (2026-12-03 기준 들어가 있음). 없음: `NADO_ADMINS`(관리자 화면 명단), `FAL_BILLING_KEY`, 결제(`PORTONE_*`, `NADO_PAY_KEY`) |
 | 예약 실행 | DO 알람 1시간마다 공급사 잔액 확인(`funds.js`). 정기결제 cron은 꺼짐(결제 열 때) |
-| 상태 확인 | `GET /v1/health` → `{ ok, version, at }` (로그인 없음, 2026-12-03 추가 — 다음 배포부터) |
+| 상태 확인 | `GET /v1/health` → `{ ok, version, at }` (로그인 없음, 2026-12-03 11:57 배포부터) |
 
 ## 1. 배포 기록표
 
@@ -18,6 +18,8 @@
 
 | 날짜(KST) | 버전 ID | 코드(커밋) | 무엇 | 누가 허락 |
 |---|---|---|---|---|
+| 2026-12-03 11:57 | `90c13561-2604-41f6-87cc-fa6173b09e17` | main `f7ac594` | 컷 그림 크기(size)·`/v1/me` sessionEnds·같은 requestId 재시도 안전·`/v1/health`·`/v1/convert`·.ndx·영상 동기화. 확인: health·pricing 200, convert 로그인 없이 no_auth, CORS 204, `/v1/dl/*` 302. 되돌리면 `ce2bf96b` | 대표님(총괄4) |
+| 2026-12-03 09:54 | `ce2bf96b-5e25-4514-9ee5-e5e5bb94448a` | (기록 없음) | — | — |
 | 2026-12-03 09:17 | `c9a47439-0d09-44ee-9321-db05c2aae5e5` | main `164eddc` | 결제 페이지·관리자 화면·나라별 내려받기 (결제는 키가 없어 꺼짐) | 대표님 |
 | 2026-12-01 22:30 | `d06e1ce5-0ad7-4a78-b824-1362fbcf41ae` | (기록 없음) | — | — |
 | 2026-12-01 20:53 | `69d80e9c-ec46-48a2-acf2-c395c4ea94ba` | (기록 없음) | — | — |

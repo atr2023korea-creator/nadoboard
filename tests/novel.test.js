@@ -246,6 +246,23 @@ setTimeout(async () => {
     // 작품을 다시 열어도(클라우드 받은 뒤 다시 열기와 같은 길) 3화 소설 그대로, 다른 화를 고르게 하지 않음
     await run(`openDirHandle(window.__f3, '거북이날다_3화.ndc')`);
     ok(run('fileName') === '거북이날다_3화.ndc' && $('#nv-text').value.includes('나도리는 3화에서 바다로 돌아왔다.') && !f._kids.has('거북이날다_3화.ndc'), '다시 열기: 3화 소설 그대로 (웹툰 화 파일은 만들지 않음)');
+    // 클라우드 충돌 사본은 화가 아님 + 작품·화를 열 때 동기화하지 않음 + [따로 남긴 판 쓰기]로 바로 되돌리기
+    const copy = '거북이날다_3화_소설 (충돌 태블릿 12-03 15-42).ndc', copyText = saved.replace('바다로 돌아왔다.', '바다로 돌아와 다시 날았다.');
+    f._kids.set(copy, { kind: 'file', name: copy, data: copyText });
+    f._kids.get('거북이날다_3화_소설.ndc').data = saved.replace('나도리는 3화에서 바다로 돌아왔다.', '(옛 판)');
+    let syncCalls = 0; const sc = w.scheduleCloud; w.scheduleCloud = () => { syncCalls++; };
+    await run(`openDirHandle(window.__f3, '거북이날다_3화.ndc')`);
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 1))`); await run(`novelOpenEp(novelEps().eps.find(e => e.order === 3))`);
+    ok(syncCalls === 0 && !run('folderFiles').includes(copy) && !run('viewFiles').includes(copy) && run('folderFiles').length === 2, '충돌 사본은 화 목록·판 목록에 없음, 작품·화를 열 때 동기화 안 함');
+    ok($('#nv-text').value.includes('(옛 판)'), '(시작) 원래 이름 파일은 옛 판');
+    { const D = w.HTMLDialogElement.prototype; if (!D.showModal) D.showModal = function () { this.open = true; }; if (!D.close) D.close = function () { this.open = false; }; }
+    run(`cloud.conflicts = [{ path: '거북이날다_3화_소설.ndc', savedAs: ${JSON.stringify(copy)} }]; showConflicts()`);
+    const useB = [...w.document.querySelectorAll('#cloud-conf button')].find(b => b.textContent === '따로 남긴 판 쓰기');
+    ok($('#cloud-dlg').open && !!useB && !!useB.dataset.tip && [...w.document.querySelectorAll('#cloud-conf button')].every(b => b.dataset.tip), '충돌 창(가운데)에 [따로 남긴 판 쓰기]·[지금 판 쓰기] (말풍선)');
+    useB.click(); await new Promise(r => setTimeout(r, 100));
+    ok(f._kids.get('거북이날다_3화_소설.ndc').data.includes('다시 날았다.') && !f._kids.has(copy) && $('#nv-text').value.includes('다시 날았다.') && !run('cloud.conflicts.length') && !$('#cloud-dlg').open,
+      '[따로 남긴 판 쓰기]: 사본 내용을 원래 파일로, 사본 지움, 열린 화를 다시 엶, 창 닫힘');
+    w.scheduleCloud = sc;
     run(`medView = 'webtoon'; prefs.medView = 'webtoon'`); delete w.__autoAsk; }
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
 }, 300);

@@ -2464,7 +2464,7 @@ const I18N = {
     'btn.cloudAudit': '보안 기록', 'tip.cloudAudit': '보안 기록\n로그인, 기기 해제, 작품 지우기·되살리기 기록을 보여 줘요.',
     'btn.cloudLogoutAll': '모든 기기에서 로그아웃', 'tip.cloudLogoutAll': '모든 기기에서 로그아웃\n이 계정의 모든 기기(이 기기 포함)를 로그아웃해요. 다시 쓰려면 이메일 코드로 로그인해요.',
     'btn.cloudRevoke': '기기 해제', 'tip.cloudRevoke': '기기 해제\n이 기기의 로그인을 끊어요. 그 기기는 클라우드와 나도 AI를 더 쓸 수 없어요.',
-    'btn.cloudCmp': '두 판 비교', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
+    'btn.cloudCmp': '두 판 비교', 'btn.cloudUse': '따로 남긴 판 쓰기', 'tip.cloudUse': '따로 남긴 판 쓰기\n이름이 바뀐 충돌 파일(따로 남긴 판)의 내용으로 원래 파일을 바꾸고, 충돌 파일은 지워요. 방금 쓴 글이 사라졌으면 이것을 누르세요. 바뀌기 전 내용은 이 기기의 백업에 남아요.', 'btn.cloudKeep': '지금 판 쓰기', 'tip.cloudKeep': '지금 판 쓰기\n원래 이름 파일을 그대로 두고, 따로 남긴 충돌 파일만 지워요.', 'cloud.usedSaved': '"{path}"을(를) 따로 남긴 판으로 바꿨어요', 'cloud.usedKept': '"{path}"은(는) 지금 판으로 두고 충돌 파일을 지웠어요', 'cloud.useFailH': '충돌 파일을 정리하지 못했어요', 'cloud.useFail': '파일을 읽거나 쓰지 못했어요: {msg}', 'tip.cloudCmp': '두 판 비교\n이 기기의 파일과 다른 기기에서 고친 충돌 파일을 나란히 보여 줘요. 맞는 쪽 내용을 남기고 다른 하나는 지우면 돼요.',
     'tip.cloudSt': '누르면 클라우드 창을 열어요. 내 클라우드 작품 목록·받기·지금 동기화·지난 판·휴지통·내 기기가 있어요.',
     'cloud.st.ok': '☁✓ 동기화됨', 'cloud.st.up': '☁↑ 올리는 중', 'cloud.st.conflict': '☁⚠ 충돌이 있어요', 'cloud.st.offline': '☁✕ 오프라인 (연결되면 다시 동기화해요)', 'cloud.st.error': '☁✕ 동기화하지 못했어요', 'cloud.st.idle': '☁ 아직 동기화하지 않음',
     'cloud.dev.desktop': '나도보드 데스크톱', 'cloud.dev.tablet': '나도보드 태블릿', 'cloud.dev.web': '나도보드 웹',
@@ -3143,7 +3143,7 @@ const I18N = {
     'btn.cloudAudit': 'Security log', 'tip.cloudAudit': 'Security log\nShows sign-ins, device disconnects, and work deletes and restores.',
     'btn.cloudLogoutAll': 'Sign out everywhere', 'tip.cloudLogoutAll': 'Sign out everywhere\nSigns out every device on this account (including this one). Sign in again with an email code to continue.',
     'btn.cloudRevoke': 'Disconnect device', 'tip.cloudRevoke': 'Disconnect device\nEnds this device\'s sign-in. That device can no longer use the cloud or Nado AI.',
-    'btn.cloudCmp': 'Compare both', 'tip.cloudCmp': 'Compare both\nShows this device\'s file and the conflicting file edited on another device side by side. Keep the right content and delete the other.',
+    'btn.cloudCmp': 'Compare both', 'btn.cloudUse': 'Use the kept copy', 'tip.cloudUse': 'Use the kept copy\nReplace the original file with the renamed conflict file (the kept copy) and delete the conflict file. Press this if what you just wrote disappeared. The previous content stays in this device\'s backup.', 'btn.cloudKeep': 'Use the current file', 'tip.cloudKeep': 'Use the current file\nKeep the original file as it is and delete only the conflict file.', 'cloud.usedSaved': 'Replaced "{path}" with the kept copy', 'cloud.usedKept': 'Kept "{path}" as it is and deleted the conflict file', 'cloud.useFailH': 'Could not resolve the conflict file', 'cloud.useFail': 'Could not read or write the file: {msg}', 'tip.cloudCmp': 'Compare both\nShows this device\'s file and the conflicting file edited on another device side by side. Keep the right content and delete the other.',
     'tip.cloudSt': 'Opens the cloud window: your cloud works, get on this computer, sync now, past versions, trash and devices.',
     'cloud.st.ok': '☁✓ Synced', 'cloud.st.up': '☁↑ Uploading', 'cloud.st.conflict': '☁⚠ There are conflicts', 'cloud.st.offline': '☁✕ Offline (syncs again when connected)', 'cloud.st.error': '☁✕ Could not sync', 'cloud.st.idle': '☁ Not synced yet',
     'cloud.dev.desktop': 'NadoBoard desktop', 'cloud.dev.tablet': 'NadoBoard tablet', 'cloud.dev.web': 'NadoBoard web',
@@ -4512,7 +4512,7 @@ async function openFolder() {
 async function openDirHandle(d, want, { first = false } = {}) {
   try {
     const names = [], tails = [];
-    for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n)) tails.push(n); }
+    for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n) && !isConflictCopy(n)) tails.push(n); }
     let newSet = newSetting(), setTitle = '', sf = '';
     for (const f of SETTING_FILES) if (await exists(d, f)) { sf = f; ({ setting: newSet, title: setTitle } = parseSetting(await (await getFile(d, f)).text())); break; }
     let ot = '', of = '';
@@ -4535,7 +4535,8 @@ async function openDirHandle(d, want, { first = false } = {}) {
     await loadImages(); await fixNdxViews(); render();
     dirty = false; await markBase(); updateTitle();
     if (!nd && !viewOnly && settingHasContent()) showTab('setting');
-    if (!cloud.busy) scheduleCloud(800); // 클라우드: 작품을 열면 맞춘다
+    // 작품·화를 열 때는 동기화하지 않는다 (2026-12-03: 화를 옮길 때마다 동기화가 돌아 가짜 충돌 판정으로 서버 옛 판이 받아져 쓴 글을 덮음). 맞추기는 저장한 뒤·[지금 맞추기]
+    clearTimeout(cloud.timer);
     const n = allImgs().filter(([i]) => !i.src).length;
     toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
@@ -5160,7 +5161,9 @@ function castFor(cut) {
   작품의 목차·화 순서. 먼저 읽고, 없으면 예전 구성.md. 보이는 화 번호 = 마스터 차례 (화 파일의 episode: 는 이름표).
   화 순서를 바꾸면 저장 전에 지금 마스터를 .nado-backup/시각_바꾼내용_마스터.ndc 로 남긴다 (데스크톱판은 fsguard 가 대신) */
 const isMasterFile = n => NadoMaster.isMasterName(n);
-const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n) && !/_(소설|novel|영상|video)\.ndc$/i.test(n); // 소설·영상 판 꼬리 파일은 화가 아님
+// 클라우드 충돌 사본('거북이날다_3화_소설 (충돌 태블릿 12-03 15:42).ndc', cloud/server.js)은 화도 판도 아님. 예전엔 화로 세어 목록에 섞이고 첫 화로 열리기도 했다
+const isConflictCopy = n => / \(충돌 /.test(n);
+const isEpFile = n => FILE_RE.test(n) && !isMasterFile(n) && !isConflictCopy(n) && !/_(소설|novel|영상|video)\.ndc$/i.test(n); // 소설·영상 판 꼬리 파일은 화가 아님
 const masterName = () => (prefs.lang === 'en' ? '_master.ndc' : '_마스터.ndc');
 let folderFiles = []; // 작품 폴더의 화 파일 이름들 (마스터 제외)
 let viewFiles = [];   // 작품 폴더의 소설·영상 판 꼬리 파일 이름들 (작품_3화_소설.ndc)
@@ -8356,9 +8359,31 @@ function showConflicts() {
   const box = $('#cloud-conf');
   box.replaceChildren(...cloud.conflicts.map(c => el('div', { class: 'issue-row' },
     el('div', { class: 'issue' }, t('cloud.conflictItem', { path: c.path, saved: c.savedAs })),
-    btn(t('btn.cloudCmp'), t('tip.cloudCmp'), () => compareConflict(c), 'small issue-fix'))));
+    el('div', { class: 'cloudw-acts' }, btn(t('btn.cloudCmp'), t('tip.cloudCmp'), () => compareConflict(c), 'small issue-fix'),
+      btn(t('btn.cloudUse'), t('tip.cloudUse'), () => useConflict(c, 'saved'), 'small primary issue-fix'),
+      btn(t('btn.cloudKeep'), t('tip.cloudKeep'), () => useConflict(c, 'path'), 'small issue-fix')))));
   $('#cloud-cmp').hidden = true;
   $('#cloud-dlg').showModal();
+}
+/* 충돌 하나 끝내기: 'saved' = 따로 남긴 판(사본)의 내용을 원래 이름 파일에 넣고 사본을 지움, 'path' = 지금 판을 두고 사본만 지움.
+   지금 연 화·작품설정·마스터면 다시 연다. 원래 파일을 덮기 전 내용은 기기의 .nado-backup 에 남는다(태블릿·데스크톱 쓰기) */
+async function useConflict(c, which) {
+  if (!dir) return;
+  try {
+    if (which === 'saved') {
+      const src = await handleAt(dir, c.savedAs), blob = await (await src.h.getFileHandle(src.name)).getFile();
+      const dst = await handleAt(dir, c.path, true), wr = await (await dst.h.getFileHandle(dst.name, { create: true })).createWritable();
+      await wr.write(blob); await wr.close();
+    }
+    { const cp = await handleAt(dir, c.savedAs); await cp.h.removeEntry(cp.name); }
+  } catch (e) { showProblem(t('cloud.useFailH'), { why: t('cloud.useFail', { msg: e?.message || String(e || '') }) }); return; }
+  cloud.conflicts = cloud.conflicts.filter(x => x !== c);
+  toast(t(which === 'saved' ? 'cloud.usedSaved' : 'cloud.usedKept', { path: c.path }));
+  const mine = [viewPath(fileName), settingFile, outlineFile].filter(Boolean);
+  if (which === 'saved' && mine.includes(c.path)) { dirty = false; await openDirHandle(dir, fileName); }
+  setCloud(cloud.conflicts.length ? 'conflict' : 'ok');
+  if (cloud.conflicts.length) showConflicts(); else { $('#cloud-cmp').hidden = true; try { $('#cloud-dlg').close(); } catch { } }
+  scheduleCloud(800); // 고른 판을 올린다
 }
 async function compareConflict(c) {
   const read = async p => { try { const { h, name } = await handleAt(dir, p); return await (await (await h.getFileHandle(name)).getFile()).text(); } catch { return t('cloud.cmpNone'); } };

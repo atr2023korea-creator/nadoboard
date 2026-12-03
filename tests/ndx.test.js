@@ -463,6 +463,11 @@ patchZip();
     ok(!pe('layers.some(l => l.folder)') && !$p('.lrow.fold'), '폴더 풀기');
     while (pe('undoStack.length') > u) $p('#undo').click();
     ok(!pe('layers.some(l => l.folder)') && pe('layers.length') === nl, '폴더 시험 되돌림'); }
+  { const u = pe('undoStack.length'); $p('#ladd').click(); $p('#lmask').click(); $p('#ldel').click();
+    ok(!pe('maskEdit'), '마스크를 고치다 레이어를 지우면 마스크 고치기를 끔');
+    $p('#undo').click(); pe('maskEdit = true'); $p('#undo').click();
+    ok(!pe('maskEdit') || pe('!!active.mask'), '되돌리기로 다른 레이어가 골라지면 마스크 고치기를 끔');
+    while (pe('undoStack.length') > u) $p('#undo').click(); pe('maskEdit = false; renderLayers()'); }
   pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로

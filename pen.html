@@ -731,7 +731,8 @@ function restore(s) {
     return l;
   });
   for (const e of s.folders || []) Object.assign(e.f, { name: e.name, visible: e.visible, opacity: e.opacity });
-  active = s.active; compose(); renderLayers(); updUndo();
+  if (active !== s.active) maskEdit = false; // 다른 레이어로 돌아가면 그 레이어의 마스크를 모르고 고치지 않게
+  active = s.active; if (!active.mask) maskEdit = false; compose(); renderLayers(); updUndo();
 }
 // 채우기마다 그림 레이어 한 장(800×3400이면 약 11MB)이 기록에 남으니, 옛 그림이 16장을 넘으면 오래된 기록부터 버린다
 function rasterCount() { const set = new Set(); for (const st of undoStack) for (const e of st.list) { if (e.img) set.add(e.img); if (e.mask) set.add(e.mask); } for (const l of layers) { set.delete(l.img); set.delete(l.mask); } return set.size; }
@@ -858,7 +859,7 @@ $('#ldel').onclick = () => {
   const i = layers.indexOf(active);
   const [gone] = layers.splice(i, 1);
   if (gone.kind === 'strokes') gone.canvas = null; // 지운 레이어 그림은 놓아줌 (되돌리면 다시 그림)
-  active = layers[Math.min(i, layers.length - 1)];
+  active = layers[Math.min(i, layers.length - 1)]; maskEdit = false;
   if (active.kind !== 'strokes') active = layers.slice(0, i).reverse().find(l => l.kind === 'strokes') || strokeLayers()[0]; // 지운 뒤에는 가까운 획 레이어를 고름
   compose(); renderLayers();
 };
@@ -1086,7 +1087,7 @@ function fillAt(e, tone = false, grad = null) { // grad: { kind, a, b, r1, g1, b
   // 반투명 붓(마커 등)은 선으로 보지 않는다: 그런 획이 있는 레이어는 그 획을 빼고 따로 그려서 합친다
   const faint = st => (brushes[st.brush]?.opacity ?? 1) < 0.9 && brushes[st.brush]?.mode !== 'erase';
   let tmp = null;
-  for (const l of [...layers].reverse()) if (l.kind === 'strokes' && l.visible !== false) {
+  for (const l of [...layers].reverse()) if (l.kind === 'strokes' && !hiddenL(l)) { // 숨긴 레이어·폴더의 선은 기준에서 뺌
     lc.globalAlpha = 1;
     if (!l.strokes.some(faint)) { ensure(l); lc.drawImage(l.canvas, 0, 0); continue; }
     const tx = (tmp || (tmp = makeCanvas(W, H))).getContext('2d');

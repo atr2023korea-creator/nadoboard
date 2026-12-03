@@ -1,0 +1,2303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>나도 웹툰 뷰어</title>
+<!--
+  나도 웹툰 뷰어 — 나도콘티(.ndc) 작품을 웹툰처럼 세로로 읽는 화면 (읽기 전용)
+  만든 곳: Atrnova · MIT
+  작품 폴더, 작품 zip, .ndc 파일 하나를 연다. 의존성 없음 (zip을 열 때만 JSZip을 cdnjs에서 불러온다)
+-->
+<style>
+:root{
+  --bg:#0f1012;--surface:#1a1c20;--sub:#24272c;--ink:#ecedef;--muted:#9a9ea6;--soft:#3a3e45;--accent:#7cc4ff;--on-accent:#0b1620;
+  --bubble:#fbfbfa;--bubble-ink:#16181b;--narr:#2b2f36;--narr-ink:#e6e7ea;--sfx:#ffd25e;--thought:#e9edf3;
+  --tip-bg:#f3f4f6;--tip-fg:#1b1d21;--tip-head:#0b5fa8;--shadow:rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,select{font:inherit;color:var(--ink);background:var(--sub);border:1px solid var(--soft);border-radius:10px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover,select:hover{border-color:var(--muted)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+[data-tip]{-webkit-touch-callout:none}
+
+/* 위 막대 */
+header.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-left));background:rgba(15,16,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--soft)}
+header.bar .title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.bar select{max-width:42vw}
+.rating{flex:none;min-width:26px;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:700;text-align:center;color:#fff;background:#2e9e5b}
+.rating.r12{background:#2f7fd8}.rating.r15{background:#e0a100;color:#111}.rating.r19{background:#d9363e}
+.ep-head .ep-19{margin:10px auto 0;max-width:520px;padding:8px 12px;border:2px solid #d9363e;border-radius:8px;font-size:12px;line-height:1.5;text-align:left}
+.ep-head .ep-19 b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;background:#d9363e;color:#fff}
+@media (max-width:560px){header.bar{flex-wrap:wrap;gap:6px}header.bar .title{flex-basis:100%}header.bar button,header.bar select{padding:5px 9px;font-size:13px;min-height:34px}}
+
+/* 처음 화면 (열기) */
+#start{max-width:520px;margin:12vh auto 0;padding:0 16px;text-align:center}
+#start h1{font-size:22px;margin:0 0 6px}
+#start p{color:var(--muted);margin:0 0 22px}
+#start .choices{display:flex;flex-direction:column;gap:10px}
+#start .drop{margin-top:18px;border:2px dashed var(--soft);border-radius:14px;padding:18px;color:var(--muted);font-size:13px}
+#start .credit{margin-top:28px;font-size:12px;color:var(--muted)}
+body.dragging #start .drop{border-color:var(--accent);color:var(--ink)}
+
+/* 웹툰 */
+main#strip{max-width:720px;margin:0 auto;padding-bottom:40px;overflow-x:clip}  /* 오른쪽 끝 말풍선이 휴대폰 화면을 옆으로 밀지 않게 */
+.ep-head{text-align:center;padding:36px 16px 28px}
+.ep-head .ep-no{font-size:13px;color:var(--muted)}
+.ep-head h2{margin:2px 0 0;font-size:22px}
+.scene{margin-bottom:96px}
+.scene-label{font-size:12px;color:var(--muted);padding:0 16px 10px;letter-spacing:.02em}
+body:not(.show-ids) .scene-label,body:not(.show-ids) .cut-id{display:none}
+body.editing .scene-label,body.editing .cut-id{display:block}
+.head-edit{display:none;margin-left:8px;min-height:28px;padding:2px 10px;font-size:12px}
+body.editing .head-edit{display:inline-block}
+.edit-only{display:none}
+body.editing .edit-only{display:inline-block}
+.cut-tools .del{color:#ff9b9b}
+.cut{margin-bottom:28px}
+.cut-id{font-size:11px;color:var(--muted);padding:0 16px 4px}
+.panel img,.panel video{display:block;width:100%;height:auto;background:#fff;-webkit-user-drag:none;user-select:none}
+.panel.empty{margin:0 12px;min-height:min(70vw,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--soft);border-radius:6px;background:var(--surface);padding:24px 20px;text-align:center}
+.panel.empty .note{font-size:11px;color:var(--muted);border:1px solid var(--soft);border-radius:999px;padding:1px 9px}
+.panel.empty .desc{white-space:pre-line;color:var(--ink);opacity:.85}
+.lines{display:flex;flex-direction:column;gap:16px;padding:16px 16px 0}
+/* 흰 종이 배경: 실제 웹툰처럼 컷 사이가 흰색 */
+body.paper main#strip{background:#fff;color:#151515}
+body.paper .ep-head .ep-no,body.paper .scene-label,body.paper .cut-id,body.paper .say .who,body.paper .ep-end{color:#777}
+body.paper .panel.empty{background:#f2f2f0;border-color:#d6d6d2}
+body.paper .panel.empty .desc{color:#333}
+body.paper .ep-end{padding-bottom:40px}
+.say{max-width:100%;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start}
+.say.right{align-self:flex-end;align-items:flex-end}
+.say .who{font-size:11px;color:var(--muted);margin:0 10px 2px}
+.lines>.narr{align-self:stretch;display:block}
+.lines>.sfx{align-self:center}
+/* 말풍선: 클립 스튜디오 말풍선·플래시 도구의 원리를 참고해 새로 그림 (글자 크기에 맞춘 실제 픽셀 SVG) */
+.bub{position:relative;display:inline-block;color:#151515;text-align:center;--bf:#fff;--bs:#151515;--bw:1.7px;font-family:"Pretendard","Nanum Gothic","NanumGothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:600;font-size:15px;line-height:1.45;letter-spacing:-.01em;vertical-align:top}
+.bub>.tx{position:relative;z-index:1;display:block;max-width:11.5em;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.bub>.bsvg{position:absolute;left:0;top:0;overflow:visible;z-index:0;pointer-events:none}
+.bsvg .ol{fill:var(--bs);stroke:var(--bs);stroke-width:calc(var(--bw) * 2);stroke-linejoin:round;stroke-linecap:round}
+.bsvg .fl{fill:var(--bf)}
+.bsvg .ln{fill:var(--bs)}
+.bsvg .ex{fill:none;stroke:var(--bs);stroke-width:var(--bw)}
+.bub.st-dotted .bsvg .ol{stroke-width:calc(var(--bw) * 3)}
+.bub.bold{font-weight:800;font-size:17px;letter-spacing:-.02em}
+.bub.st-dashed,.bub.st-dotted{font-size:13.5px;font-weight:500}
+.bub.inv{--bf:#141414;--bs:#141414;color:#fff}
+.bub.box-n{--bf:#fbfaf7;--bs:#2a2a2a;--bw:1.2px;text-align:left;font-weight:500;font-size:14px}
+.bub.box-n>.tx,.bub.cap>.tx{max-width:20em}
+.bub.cap{--bf:rgba(0,0,0,.7);color:#fff;font-weight:500;font-size:14px}
+.bub.txt{color:#111;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.bub.fx{color:#111;font-weight:900;font-size:28px;letter-spacing:.02em;line-height:1.1;transform:rotate(-7deg) skewX(-8deg);-webkit-text-stroke:.24em #fff;paint-order:stroke fill;text-shadow:0 .06em 0 rgba(0,0,0,.25)}
+.bub.icy{--bs:#3f78b5;color:#1d3c5e}
+.bub.pink{--bf:#fff4f7;--bs:#c43d67}
+.bub.drip-c{--bf:#f6f4f1;--bs:#5a0f0f;color:#3a0b0b}
+.bub.mark>.tx{white-space:pre-wrap;-webkit-text-stroke:.045em var(--mark-ink);paint-order:stroke fill}
+.bub.mark{font-weight:900;font-size:32px;line-height:1;letter-spacing:-.035em;--bw:.15em;--mark-ink:#191619}
+.bub.mark>.tx.mark-drawn{color:transparent;-webkit-text-stroke:0;max-width:none;white-space:nowrap}
+.bub.mark .mark-symbol{fill:currentColor;stroke:var(--mark-ink);stroke-width:2.8;stroke-linejoin:round;paint-order:stroke fill}
+.bub.mred{--bs:#bb1727;--bw:.18em;color:#f12d3d}
+.bub.mark.inv{--bf:#191719;--bs:#191719;--mark-ink:#fff9ed;color:#fff9ed}
+.th{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;pointer-events:auto;touch-action:none;z-index:4}
+.th.th-root{background:#ff9f1a;width:12px;height:12px;margin:-6px 0 0 -6px}
+.th.th-bend{background:#fff;border-color:var(--accent);width:12px;height:12px;margin:-6px 0 0 -6px}
+/* 회상·꿈·과거처럼 시공간이 바뀌는 씬: 검은 배경 + 들어가고 나오는 전환 띠 (- 전환: 회상(줄)) */
+.scene.fb{background:#000;color:#eee;margin-bottom:0;padding-top:28px;padding-bottom:1px}
+.scene.fb .say .who,.scene.fb .scene-label,.scene.fb .cut-id{color:#9a9a9a}
+.scene.fb .bub.txt{color:#f4f4f4;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.scene.fb .panel.empty{background:#161616;border-color:#3a3a3a}
+.scene.fb .panel.empty .desc{color:#ddd}
+.trans{display:block;width:100%;pointer-events:none}
+.trans-out{margin-bottom:96px}
+.trans>svg{display:block;width:100%;height:100%}
+.fb-sel{min-height:28px;font-size:12px}
+/* 그림 위 말풍선 */
+.panel{position:relative;container-type:inline-size}
+.lines{container-type:inline-size}
+.ov .bub,.lines .bub{font-size:clamp(12.5px,3.1cqw,22px)}
+.ov .bub.bold,.lines .bub.bold{font-size:clamp(14px,3.7cqw,27px)}
+.ov .bub.st-dashed,.ov .bub.st-dotted,.lines .bub.st-dashed,.lines .bub.st-dotted{font-size:clamp(11.5px,2.7cqw,19px)}
+.ov .bub.fx,.lines .bub.fx{font-size:clamp(20px,6cqw,46px)}
+.ov .bub.mark,.lines .bub.mark{font-size:clamp(23px,6.4cqw,44px)}
+.ov .bub.box-n,.ov .bub.cap,.lines .bub.box-n,.lines .bub.cap{font-size:clamp(12px,2.8cqw,20px)}
+.panel>.ov{position:absolute;inset:0;pointer-events:none}
+.ov>.item{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:none;pointer-events:auto}
+.ov>.item .who{display:none}
+.panel.fixed-h img,.panel.fixed-h video{height:100%;object-fit:cover}
+.panel.empty.fixed-h{min-height:0}
+.panel.sized{margin-left:auto;margin-right:auto}
+body.editing .item{cursor:pointer}
+body.editing .item,body.editing .rs{user-select:none;-webkit-user-select:none}
+body.editing .ov>.item{cursor:grab;outline:1px dashed var(--accent);outline-offset:3px;touch-action:none}
+.rs{display:none;position:absolute;z-index:3;background:var(--accent);opacity:.7;border-radius:4px;touch-action:none}
+body.editing .rs{display:block}
+.rs-h{left:calc(50% - 28px);bottom:-6px;width:56px;height:10px;cursor:ns-resize}
+.rs-w{right:-6px;top:calc(50% - 28px);width:10px;height:56px;cursor:ew-resize}
+#bub-dlg,#size-dlg{width:min(560px,94vw)}
+.bub-sec{font-size:13px;font-weight:700;margin:4px 0 8px}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:14px;max-height:46vh;overflow:auto;padding:4px}
+.st-btn{display:flex;align-items:center;justify-content:center;min-height:96px;padding:8px 4px;background:#f3f2ee;overflow:hidden}
+.st-btn:hover{background:#fff}
+.st-btn .bub{font-size:12px}
+.st-btn .bub.bold{font-size:13px}
+.st-btn .bub.fx{font-size:17px}
+.st-btn .bub.mark{font-size:19px}
+.st-sec{grid-column:1/-1;font-size:13px;font-weight:700;margin:8px 0 0;color:var(--ink)}
+.st-btn.on{outline:2px solid var(--accent);outline-offset:1px}
+.tail-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tail-row button{min-width:42px}
+.tail-row button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.rng{display:grid;grid-template-columns:5.5em 1fr 4.5em;align-items:center;gap:10px;margin-bottom:12px;font-size:14px}
+.rng output{color:var(--muted);text-align:right;font-size:13px}
+.ep-end{text-align:center;padding:40px 16px 20px;color:var(--muted)}
+.ep-end .nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+
+/* 설정 창 */
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--soft);border-radius:14px;padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 14px;font-size:16px}
+.pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
+.pref-row input[type=checkbox]{width:20px;height:20px;margin-top:2px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px}
+/* 게시용 그림 굽기: 굽는 동안 독자에게 안 보일 것은 숨기고 가로 800px 흰 바탕으로 */
+.bake-msg{white-space:pre-line;font-size:13px;line-height:1.55;margin:0 0 12px}
+#bake-prog{width:100%;margin-bottom:12px}
+#bake-out{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px}
+#bake-out img{height:120px;width:auto;border:1px solid var(--soft);background:#fff}
+body.baking main#strip{width:800px;max-width:none;margin:0;background:#fff;color:#151515}
+body.baking .ep-head,body.baking .ep-end,body.baking .scene-label,body.baking .cut-id,body.baking .cut-tools,body.baking .rs,body.baking .panel.empty .note{display:none!important}
+body.baking .say .who{color:#777}
+body.baking .panel.empty{background:#f2f2f0;border-color:#d6d6d2}
+body.baking .panel.empty .desc{color:#333}
+dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.dlg-desc{font-size:13px;color:var(--muted);margin:-6px 0 10px}
+#edit-ta{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:10px;margin-bottom:12px;resize:vertical}
+#pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px;max-height:60vh;overflow:auto}
+.cand{display:flex;flex-direction:column;gap:6px;padding:6px;font-size:12px;text-align:center}
+.cand img,.cand video{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:6px}
+.cand-miss{height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.cand.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cut-tools .bub-open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+#bub-lines button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.cut-tools .mv{min-width:42px;padding:7px 10px}
+.cut-tools{display:none;gap:8px;flex-wrap:wrap;padding:10px 16px 0}
+body.editing .cut-tools{display:flex}
+body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
+#b-edit[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.err-msg{white-space:pre-line;max-height:50vh;overflow:auto}
+#auto-play{font-variant-emoji:text}
+
+/* 말풍선 (철칙 1) */
+#tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line;left:0;top:0}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tip-bg);color:var(--tip-fg);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:90}
+#toast.show{opacity:1}
+#auto-bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(26,28,32,.94);border:1px solid var(--soft);border-radius:999px;padding:6px 8px;z-index:20;box-shadow:0 6px 20px var(--shadow);transition:opacity .25s}
+#auto-bar button{min-width:42px;border-radius:999px}
+#auto-speed{min-width:4.6em;text-align:center;font-size:13px;color:var(--muted)}
+body.auto-run #auto-bar{opacity:.35}
+body.auto-run #auto-bar:hover,body.auto-run #auto-bar:focus-within{opacity:1}
+body.autoing #toast{bottom:84px}
+header.bar{transition:transform .25s}
+body.auto-run header.bar{transform:translateY(-100%)}
+#b-auto[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+html.embed #b-open{display:none}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="title" id="w-title" data-i18n="app.name"></span>
+  <span id="w-rating" class="rating" hidden tabindex="0"></span>
+  <select id="ep-sel" hidden data-tip-key="tip.ep" aria-label=""></select>
+  <button id="b-save" class="primary" hidden data-i18n="btn.save" data-tip-key="tip.save"></button>
+  <button id="b-undo" class="edit-only" disabled data-i18n="btn.undo" data-tip-key="tip.undo"></button>
+  <button id="b-redo" class="edit-only" disabled data-i18n="btn.redo" data-tip-key="tip.redo"></button>
+  <button id="b-auto" hidden aria-pressed="false" data-i18n="btn.auto" data-tip-key="tip.auto"></button>
+  <button id="b-edit" hidden aria-pressed="false" data-i18n="btn.edit" data-tip-key="tip.edit"></button>
+  <button id="b-bake" hidden data-i18n="btn.bake" data-tip-key="tip.bake"></button>
+  <button id="b-open" data-i18n="btn.open" data-tip-key="tip.open"></button>
+  <button id="b-prefs" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
+</header>
+
+<section id="start">
+  <h1 data-i18n="start.h"></h1>
+  <p data-i18n="start.p"></p>
+  <div class="choices">
+    <button id="b-open-folder" class="primary" data-i18n="btn.openFolder" data-tip-key="tip.openFolder"></button>
+    <button id="b-open-zip" data-i18n="btn.openZip" data-tip-key="tip.openZip"></button>
+  </div>
+  <div class="drop" data-i18n="start.drop"></div>
+  <div class="credit" data-i18n="start.credit"></div>
+</section>
+
+<main id="strip" hidden></main>
+
+<input id="folder-in" type="file" webkitdirectory multiple hidden>
+<input id="zip-in" type="file" accept=".zip,.ndc" hidden>
+
+<dialog id="prefs-dlg">
+  <h3 data-i18n="prefs.h"></h3>
+  <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
+  <label class="pref-row"><input id="p-paper" type="checkbox" data-tip-key="tip.p.paper"><span><span data-i18n="prefs.paper"></span><div class="desc" data-i18n="prefs.paperDesc"></div></span></label>
+  <label class="pref-row"><input id="p-autonext" type="checkbox" data-tip-key="tip.p.autoNext"><span><span data-i18n="prefs.autoNext"></span><div class="desc" data-i18n="prefs.autoNextDesc"></div></span></label>
+  <label class="pref-row"><input id="p-fbauto" type="checkbox" data-tip-key="tip.p.fbAuto"><span><span data-i18n="prefs.fbAuto"></span><div class="desc" data-i18n="prefs.fbAutoDesc"></div></span></label>
+  <label class="pref-row"><input id="p-ids" type="checkbox" data-tip-key="tip.p.ids"><span><span data-i18n="prefs.ids"></span><div class="desc" data-i18n="prefs.idsDesc"></div></span></label>
+  <label class="pref-row"><span style="flex:1"><span data-i18n="prefs.lang"></span><div class="desc" data-i18n="prefs.langDesc"></div></span>
+    <select id="p-lang" data-tip-key="tip.p.lang"><option value="ko">한국어</option><option value="en">English</option></select></label>
+  <div class="dlg-actions"><button id="prefs-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="open-dlg">
+  <h3 data-i18n="btn.open"></h3>
+  <div class="choices">
+    <button id="b-open-folder2" class="primary" data-i18n="btn.openFolder" data-tip-key="tip.openFolder"></button>
+    <button id="b-open-zip2" data-i18n="btn.openZip" data-tip-key="tip.openZip"></button>
+  </div>
+  <div class="dlg-actions"><button id="open-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
+</dialog>
+
+<dialog id="edit-dlg">
+  <h3 id="edit-h"></h3>
+  <p class="dlg-desc" id="edit-desc"></p>
+  <textarea id="edit-ta" rows="7" spellcheck="false" data-tip-key="tip.editTa.dialogue"></textarea>
+  <div class="dlg-actions"><button id="edit-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button><button id="edit-ok" class="primary" data-i18n="btn.apply" data-tip-key="tip.apply"></button></div>
+</dialog>
+
+<dialog id="pick-dlg">
+  <h3 id="pick-h"></h3>
+  <p class="dlg-desc" data-i18n="pick.desc"></p>
+  <div id="pick-list"></div>
+  <div class="dlg-actions"><button id="pick-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
+</dialog>
+
+<dialog id="bub-dlg">
+  <h3 id="bub-h"></h3>
+  <div class="bub-sec" data-i18n="bub.lines"></div>
+  <div id="bub-lines" class="tail-row"></div>
+  <div class="bub-sec" data-i18n="bub.shape"></div>
+  <div id="bub-styles" class="st-grid"></div>
+  <div class="bub-sec" data-i18n="bub.tail"></div>
+  <div id="bub-tails" class="tail-row"></div>
+  <div class="bub-sec" data-i18n="bub.tailShape"></div>
+  <label class="rng"><span data-i18n="tl.len"></span><input id="tl-len" type="range" min="20" max="300" step="10" data-tip-key="tip.tl.len"><output id="tl-lenv"></output></label>
+  <label class="rng"><span data-i18n="tl.bend"></span><input id="tl-bend" type="range" min="-150" max="150" step="10" data-tip-key="tip.tl.bend"><output id="tl-bendv"></output></label>
+  <div class="tail-row"><button id="tl-reset" type="button" data-i18n="btn.tlReset" data-tip-key="tip.tlReset"></button></div>
+  <p class="dlg-desc" data-i18n="bub.tailHint"></p>
+  <div class="dlg-actions"><button id="bub-place" data-tip-key="tip.place"></button><button id="bub-reset" data-i18n="btn.reset" data-tip-key="tip.bubReset"></button><button id="bub-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="size-dlg">
+  <h3 id="size-h"></h3>
+  <label class="rng"><span data-i18n="size.w"></span><input id="sz-w" type="range" min="30" max="100" step="1" data-tip-key="tip.sz.w"><output id="sz-wv"></output></label>
+  <label class="rng"><span data-i18n="size.hh"></span><input id="sz-h" type="range" min="0" max="300" step="5" data-tip-key="tip.sz.h"><output id="sz-hv"></output></label>
+  <label class="rng"><span data-i18n="size.gap"></span><input id="sz-gap" type="range" min="0" max="400" step="4" data-tip-key="tip.sz.gap"><output id="sz-gapv"></output></label>
+  <div class="dlg-actions"><button id="sz-reset" data-i18n="btn.reset" data-tip-key="tip.sz.reset"></button><button id="size-close" class="primary" data-i18n="btn.close" data-tip-key="tip.close"></button></div>
+</dialog>
+
+<dialog id="bake-dlg">
+  <h3 data-i18n="bake.h"></h3>
+  <p id="bake-msg" class="bake-msg"></p>
+  <progress id="bake-prog" max="1" value="0" hidden></progress>
+  <div id="bake-out"></div>
+  <div class="dlg-actions"><button id="bake-all" data-i18n="btn.bakeAll" data-tip-key="tip.bakeAll"></button><button id="bake-one" class="primary" data-i18n="btn.bakeOne" data-tip-key="tip.bakeOne"></button><button id="bake-close" data-i18n="btn.close" data-tip-key="tip.bakeClose"></button></div>
+</dialog>
+
+<dialog id="err-dlg" role="alertdialog">
+  <h3 data-i18n="err.h"></h3>
+  <p id="err-msg" class="dlg-desc err-msg"></p>
+  <div class="dlg-actions"><button id="err-ok" class="primary" data-i18n="btn.ok" data-tip-key="tip.errOk"></button></div>
+</dialog>
+
+<div id="auto-bar" hidden role="toolbar">
+  <button id="auto-slower" data-i18n="btn.slower" data-tip-key="tip.slower"></button>
+  <span id="auto-speed"></span>
+  <button id="auto-faster" data-i18n="btn.faster" data-tip-key="tip.faster"></button>
+  <button id="auto-play" class="primary" data-tip-key="tip.autoPause"></button>
+  <button id="auto-close" data-i18n="btn.autoClose" data-tip-key="tip.autoClose"></button>
+</div>
+
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ================= 화면 문구 (철칙 2: 한국어가 원본, 영어는 번역) ================= */
+const I18N = {
+  ko: {
+    'app.name': '나도 웹툰 뷰어',
+    'rating.all': '전체', 'rating.12': '12', 'rating.15': '15', 'rating.19': '19',
+    'tip.rating': '작품 등급: {r}\n작품설정.md 머리말의 rating 값이에요(작품에 하나, 없으면 전체). 바꾸려면 편집기에서 고치세요.',
+    'ep.notice19': '이 정보내용은 청소년유해매체물로서 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 및 「청소년 보호법」에 따라 19세 미만의 청소년이 이용할 수 없습니다.',
+    'ep.notice19Preview': '독자 화면의 19세 표시 미리보기',
+    'btn.open': '열기', 'btn.prefs': '설정', 'btn.close': '닫기', 'btn.cancel': '취소',
+    'btn.openFolder': '작품 폴더 고르기', 'btn.openZip': '작품 zip 또는 .ndc 파일 고르기',
+    'btn.prev': '← 이전 화', 'btn.next': '다음 화 →', 'btn.top': '맨 위로',
+    'tip.open': '열기\n다른 작품을 열어요. 작품 폴더, 작품 zip, .ndc 파일 하나 중에서 골라요.',
+    'tip.prefs': '설정\n말풍선, 컷 번호, 화면 언어를 바꿔요. 이 브라우저에만 저장돼요.',
+    'tip.ep': '화 고르기 (← →)\n볼 화를 골라요. 키보드 왼쪽·오른쪽 화살표로 앞뒤 화로 넘어가요.',
+    'tip.openFolder': '작품 폴더 고르기\n작품 폴더(대본 .ndc, 작품설정, assets 그림)를 통째로 불러와 모든 화를 볼 수 있어요.',
+    'tip.openZip': '작품 zip 또는 .ndc 파일 고르기\n나도보드에서 저장한 작품 zip이나 대본 파일 하나를 열어요. .ndc 하나만 열면 그림은 빈 칸으로 보여요.',
+    'tip.prev': '이전 화 (←)\n앞 화를 처음부터 봐요.', 'tip.next': '다음 화 (→)\n다음 화를 처음부터 봐요.',
+    'tip.top': '맨 위로\n이 화의 처음으로 올라가요.',
+    'tip.close': '닫기\n설정 창을 닫아요. 바꾼 설정은 바로 저장돼요.', 'tip.cancel': '취소\n고르지 않고 창을 닫아요.',
+    'tip.p.tips': '말풍선 보이기\n버튼에 마우스를 올리거나 길게 누르면 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.',
+    'tip.p.ids': '씬·컷 번호 보이기\n작가가 확인할 때 켜요. 독자처럼 볼 때는 꺼 두세요.',
+    'tip.p.lang': '화면 언어\n뷰어의 버튼과 안내 문구 언어를 바꿔요. 작품 내용은 바뀌지 않아요.',
+    'start.h': '나도 웹툰 뷰어',
+    'start.p': '나도콘티(.ndc) 작품을 웹툰처럼 세로로 읽어요.',
+    'start.drop': '작품 zip이나 .ndc 파일을 여기로 끌어다 놓아도 돼요.',
+    'start.credit': '만든 곳: Atrnova',
+    'prefs.h': '설정', 'prefs.tips': '말풍선 보이기', 'prefs.tipsDesc': '버튼의 사용법 안내',
+    'prefs.ids': '씬·컷 번호 보이기', 'prefs.idsDesc': '작가 확인용',
+    'prefs.lang': '화면 언어', 'prefs.langDesc': '작품 내용은 그대로',
+    'err.h': '잠깐, 안 된 일이 있어요', 'btn.ok': '확인', 'tip.errOk': '확인\n알림 창을 닫아요.',
+    'err.skipped': '열지 못한 파일이 있어요. 나머지 화만 열었어요.\n{list}',
+    'ep.label': '{n}화', 'ep.end': '{n}화 끝', 'ep.last': '마지막 화예요',
+    'scene.label': '씬 {n}', 'cut.noImg': '그림 없음',
+    'toast.noFiles': '나도콘티 파일(.ndc)을 찾지 못했어요',
+    'toast.notNdc': '나도콘티(.ndc) 파일이 아니에요 (맨 위 --- 머리말이 없어요)',
+    'toast.zipFail': 'zip을 열지 못했어요 {msg}', 'err.zipLib': '(zip 도구를 불러오지 못했어요. 인터넷 연결을 확인하거나 폴더로 열어 주세요.)',
+    'toast.opened': '{title} · {n}개 화를 열었어요',
+    'toast.missing': '그림 {n}개를 찾지 못해 빈 칸으로 보여요',
+    'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
+    'btn.edit': '편집', 'btn.save': '저장', 'btn.apply': '고치기', 'btn.editDlg': '대사 고치기', 'btn.pickImg': '그림 고르기 ({n})',
+    'tip.edit': '편집\n켜면 컷마다 [대사 고치기]·[그림 고르기]가 나와요. 다시 누르면 독자 화면으로 돌아가요.',
+    'tip.save': '저장 (Ctrl+S)\n고친 화를 저장해요. 크롬·엣지에서 폴더로 열었으면 그 자리에 저장하고 이전 내용은 .nado-backup 폴더에 남겨요. 그 밖에는 고친 .ndc 파일을 내려받아요.',
+    'tip.editDlg': '대사 고치기\n이 컷의 대사를 고쳐요. 한 줄에 하나, "이름: 대사". 다른 칸은 그대로예요.',
+    'tip.pickImg': '그림 고르기\n콘티와 결과 그림 중에서 이 컷에 쓸 그림을 골라요. 고른 결과 그림에 "채택"이 붙어요.',
+    'tip.editTa.dialogue': '대사\n한 줄에 하나. "민수: 대사", "민수(속마음): …", "효과음: 쾅", "나레이션: …". 다 지우면 대사 칸이 없어져요.',
+    'tip.editTa.scene': '장면\n무엇이 보이는지 적어요. 그림이 없는 컷은 이 글이 빈 칸에 보이고, 그림 AI 프롬프트의 본체가 돼요. 다 지우면 장면 칸이 없어져요.',
+    'btn.editScene': '장면 글 고치기', 'btn.up': '↑', 'btn.down': '↓',
+    'btn.editIntent': '연출 의도 고치기', 'btn.delCut': '컷 지우기', 'btn.editHeading': '씬 제목 고치기', 'btn.undo': '되돌리기', 'btn.redo': '다시 하기',
+    'tip.editIntent': '연출 의도 고치기\n독자가 무엇을 느껴야 하는지 고쳐요. 독자 화면에는 안 보이지만 그림 AI가 조명·색감·구도로 해석해요.',
+    'tip.delCut': '컷 지우기\n이 컷을 지워요. 씬의 마지막 컷이면 씬째 지워요. 잘못 지웠으면 [되돌리기](Ctrl+Z)로 살려요.',
+    'tip.editHeading': '씬 제목 고치기\n이 씬의 장소·시간을 고쳐요. 같은 씬의 컷들은 같은 장소·시간·조명을 써요.',
+    'tip.undo': '되돌리기 (Ctrl+Z)\n이 화에서 방금 고친 것을 하나씩 되돌려요.',
+    'tip.redo': '다시 하기 (Ctrl+Y)\n되돌린 것을 다시 해요.',
+    'tip.editTa.intent': '연출 의도\n독자가 무엇을 느껴야 하나. 예: 외롭지만 포기하지 않는 느낌. 다 지우면 연출 의도 칸이 없어져요.',
+    'tip.editTa.heading': '씬 제목\n장소 · 시간. 예: 원룸 · 새벽 2시. 비우면 "씬 N"만 남아요.',
+    'edit.h.intent': '#{id} 연출 의도 고치기', 'edit.desc.intent': '독자가 무엇을 느껴야 하나', 'edit.ph.intent': '외롭지만 포기하지 않는 느낌',
+    'edit.h.heading': '씬 {n} 제목 고치기', 'edit.desc.heading': '장소 · 시간', 'edit.ph.heading': '원룸 · 새벽 2시',
+    'toast.deleted': '#{id} 컷을 지웠어요. 되돌리기(Ctrl+Z)로 살릴 수 있어요', 'toast.undo': '되돌렸어요', 'toast.redo': '다시 했어요',
+    'btn.auto': '자동 스크롤', 'btn.autoPlay': '▶', 'btn.autoPause': '❚❚', 'btn.slower': '−', 'btn.faster': '+', 'btn.autoClose': '✕',
+    'tip.auto': '자동 스크롤\n웹툰이 저절로 천천히 내려가요. 화면을 누르면 멈추고, 다시 누르면 이어서 내려가요. 화 끝에서는 다음 화로 이어져요.',
+    'tip.autoPlay': '재생 (스페이스)\n자동 스크롤을 다시 시작해요. 화면을 눌러도 돼요.',
+    'tip.autoPause': '멈춤 (스페이스)\n자동 스크롤을 잠시 멈춰요. 화면을 눌러도 돼요.',
+    'tip.slower': '느리게 (−)\n자동 스크롤 속도를 한 단계 낮춰요. 고른 속도는 기억해요.',
+    'tip.faster': '빠르게 (+)\n자동 스크롤 속도를 한 단계 높여요. 고른 속도는 기억해요.',
+    'tip.autoClose': '자동 스크롤 끄기 (Esc)\n자동 스크롤을 끄고 조작 막대를 닫아요.',
+    'tip.p.autoNext': '다음 화로 이어서\n자동 스크롤이 화 끝에 닿으면 다음 화를 처음부터 이어서 보여 줘요.',
+    'prefs.paper': '흰 종이 배경', 'prefs.paperDesc': '실제 웹툰처럼 컷 사이를 흰색으로',
+    'tip.p.paper': '흰 종이 배경\n웹툰을 흰 바탕 위에 보여 줘요. 실제 웹툰 사이트처럼 컷 사이와 그림 아래 대사가 흰색 위에 놓여요. 끄면 어두운 화면이에요.',
+    'prefs.autoNext': '자동 스크롤로 다음 화까지', 'prefs.autoNextDesc': '화 끝에서 다음 화로 이어서',
+    'toast.bubLost': '대사가 없어진 말풍선 자리 {n}개를 지웠어요. 되돌리기(Ctrl+Z)로 살릴 수 있어요',
+    'auto.speed': '속도 {n}', 'toast.autoEnd': '마지막까지 봤어요', 'toast.autoNext': '{n}로 이어서 볼게요',
+    'btn.size': '컷 크기', 'btn.place': '그림 위에 놓기', 'btn.unplace': '그림 아래로 내리기', 'btn.reset': '기본값',
+    'tip.size': '컷 크기\n컷의 폭·높이와 다음 컷까지 여백을 바꿔요. 편집 모드에서 컷 아래·오른쪽 가장자리의 손잡이를 끌어도 돼요.',
+    'tip.rsH': '높이 조절\n끌어서 컷 높이를 바꿔요. 그림은 가운데를 기준으로 잘려요.',
+    'tip.rsW': '폭 조절\n끌어서 컷 폭을 바꿔요. 컷은 가운데에 놓여요.',
+    'tip.item': '말풍선 꾸미기\n누르면 모양·꼬리를 골라요. 그림 위에 놓은 말풍선은 끌어서 옮겨요.',
+    'tip.place': '그림 위에 놓기\n이 말풍선을 그림 위에 올려요. 그다음 끌어서 원하는 자리로 옮겨요.',
+    'tip.unplace': '그림 아래로 내리기\n이 말풍선을 그림 아래 기본 자리로 돌려놓아요.',
+    'tip.bubReset': '기본값\n모양과 꼬리를 대사 종류(보통·속마음·외침…)에 맞는 기본으로 되돌려요.',
+    'tip.tailDir': '꼬리 {d}\n꼬리가 이 방향을 가리켜요. 말하는 사람 쪽으로 두세요.',
+    'tip.tailAuto': '꼬리 자동\n그림 위에서는 아래(↓), 그림 아래에서는 꼬리 없이 보여요.',
+    'tip.tailNone': '꼬리 없음\n꼬리를 숨겨요. 나레이션이나 화면 밖 목소리에 좋아요.',
+    'tail.auto': '자동', 'tail.none': '없음',
+    'bub.h': '#{id} 말풍선 {n} 꾸미기 · {text}', 'bub.shape': '모양 (클립 스튜디오의 말풍선·플래시 도구 원리를 참고)', 'bub.tail': '꼬리',
+    'size.h': '#{id} 컷 크기', 'size.w': '폭', 'size.hh': '높이', 'size.gap': '아래 여백', 'size.auto': '자동',
+    'tip.sz.w': '폭\n컷의 폭을 바꿔요 (30~100%). 100%면 화면 폭을 꽉 채워요.',
+    'tip.sz.h': '높이\n폭 대비 높이를 바꿔요. 맨 왼쪽(자동)이면 그림 원래 비율이에요. 그림은 가운데를 기준으로 잘려요.',
+    'tip.sz.gap': '아래 여백\n다음 컷까지의 빈 공간이에요. 넓히면 시간이 흐른 느낌, 좁히면 빠른 전개가 돼요.',
+    'tip.sz.reset': '기본값\n폭 100%, 높이 자동, 여백 기본으로 되돌려요.',
+    'st.round': '둥근', 'tip.st.round': '둥근\n보통 대사. 가장 많이 쓰는 기본 말풍선이에요.',
+    'st.oval': '타원', 'tip.st.oval': '타원\n차분한 대사. 여백이 넉넉한 타원이에요.',
+    'st.box': '네모', 'tip.st.box': '네모\n딱딱한 말투, 기계·시스템 음성, 정보 전달.',
+    'st.soft': '둥근네모', 'tip.st.soft': '둥근네모\n부드러운 설명, 문자 메시지·대화창 느낌.',
+    'st.cloud': '구름', 'tip.st.cloud': '구름\n속마음·생각·상상. 꼬리는 작은 동그라미예요. (속마음 대사의 기본)',
+    'st.burst': '폭발', 'tip.st.burst': '폭발\n외침·고함·놀람. 굵은 글씨. (외침 대사의 기본)',
+    'st.flash': '플래시', 'tip.st.flash': '플래시\n가는 선이 바깥으로 뻗는 집중선. 충격·깨달음·강조.',
+    'st.dense': '빽빽플래시', 'tip.st.dense': '빽빽플래시\n아주 가는 선이 빽빽하게 뻗어요. 큰 충격, 비명, 결정적인 순간.',
+    'st.urchin': '성게플래시', 'tip.st.urchin': '성게플래시\n짧고 굵은 가시가 둘러싸요. 놀람, 긴장, 날카로운 외침.',
+    'st.bflash': '검은플래시', 'tip.st.bflash': '검은플래시\n검은 바탕에 흰 글씨. 분노, 공포, 강한 충격.',
+    'st.firework': '폭죽', 'tip.st.firework': '폭죽\n점이 터지듯 퍼져요. 반짝 떠오른 생각, 기쁨, 깜짝 등장.',
+    'btn.bubbles': '말풍선 모음', 'tip.bubbles': '말풍선 모음\n이 컷 대사의 말풍선 모양(26가지)·꼬리·자리를 골라요. 그림 위 말풍선을 직접 눌러도 열려요.',
+    'bub.lines': '대사 줄 (꾸밀 말풍선 고르기)', 'tip.bubLine': '대사 {n}번째 줄\n이 줄의 말풍선을 꾸며요.', 'toast.noLines': '이 컷에는 대사가 없어요. 먼저 대사를 넣어 주세요',
+    'bub.brushes': '내 말풍선 붓 (작품 설정에서 손으로 그린 모양)', 'tip.brush': '{name}\n작품 설정의 말풍선 붓이에요. 편집기의 [+ 말풍선 만들기]로 손으로 그린 모양이에요.',
+    'tip.tailHandle': '꼬리 끝\n끌어서 말하는 사람(입)을 가리키게 해요. 멀리 끌면 꼬리가 바깥으로 길어지고, 말풍선 가까이 끌면 짧아져요.', 'bub.tailHint': '그림 위 말풍선: 파란 점(꼬리 끝)으로 말하는 사람을 가리키고, 주황 점(뿌리)으로 꼬리가 나오는 자리를 옮기고, 흰 점으로 꼬리를 휘어요.',
+    'tip.tailRoot': '꼬리 뿌리\n끌어서 말풍선 둘레의 어디에서 꼬리가 나올지 옮겨요.', 'tip.tailBend': '꼬리 휨\n옆으로 끌어서 꼬리를 그쪽으로 휘게 해요.',
+    'bub.tailShape': '꼬리 모양', 'tl.len': '길이', 'tl.bend': '휨',
+    'tip.tl.len': '꼬리 길이\n왼쪽으로 밀면 짧게(말풍선 쪽으로 넣기), 오른쪽으로 밀면 바깥으로 길게 빼요. 방향 꼬리(↓ 등)에 써요. 그림 위에서 끝을 끌어 놓은 꼬리는 끝 자리가 길이예요.',
+    'tip.tl.bend': '꼬리 휨\n가운데는 곧게, 왼쪽·오른쪽으로 밀면 그쪽으로 휘어요. 처음에는 조금 휜 자동이에요.',
+    'btn.tlReset': '꼬리 모양 처음대로', 'tip.tlReset': '꼬리 모양 처음대로\n꼬리 뿌리 자리·길이·휨을 처음(자동)으로 되돌려요. 꼬리 방향은 그대로예요.',
+    'prefs.fbAuto': '회상 씬 자동 검은 배경', 'prefs.fbAutoDesc': '씬 제목·연출 의도에 회상·과거·꿈·기억이 있으면',
+    'tip.p.fbAuto': '회상 씬 자동 검은 배경\n씬 제목이나 연출 의도에 회상·과거·꿈·기억이 있으면 그 씬을 검은 배경으로 보여 주고, 들어가고 나올 때 줄 그라데이션을 넣어요. 끄면 "- 전환:" 줄을 적은 씬만 바뀌어요.',
+    'fb.auto': '전환: 자동', 'fb.autoOn': '전환: 자동 (회상 감지)', 'fb.none': '전환: 없음',
+    'fb.grad': '회상: 그라데이션', 'fb.lines': '회상: 줄 그라데이션', 'fb.rays': '회상: 집중선', 'fb.line': '회상: 선 하나', 'fb.blur': '회상: 번짐',
+    'tip.fbSel': '전환 효과\n회상·꿈·과거처럼 시공간이 바뀌는 씬을 검은 배경으로 보여 주고, 들어가고 나올 때 효과를 넣어요.\n자동: 씬 제목이나 연출 의도에 회상·과거·꿈·기억이 있으면 줄 그라데이션.\n고르면 씬 제목 아래에 "- 전환:" 한 줄로 저장돼요.',
+    'st.spike': '가시', 'tip.st.spike': '가시\n날카로운 말, 짜증, 긴장된 대사.',
+    'st.wave': '물결', 'tip.st.wave': '물결\n떨리는 목소리, 겁먹음, 몽롱함.',
+    'st.shaky': '떨림', 'tip.st.shaky': '떨림\n손떨림 선. 불안, 추위, 울먹임.',
+    'st.dashed': '점선', 'tip.st.dashed': '점선\n속삭임, 작은 목소리. (속삭임 대사의 기본)',
+    'st.dotted': '작은점', 'tip.st.dotted': '작은점\n아주 작은 소리, 혼잣말, 희미한 목소리.',
+    'st.double': '이중선', 'tip.st.double': '이중선\n화면 밖 목소리, 방송, 확성기. (화면 밖 대사의 기본)',
+    'st.zap': '번개', 'tip.st.zap': '번개\n전화·무전·라디오 너머 목소리. 꼬리도 번개예요. (전화 대사의 기본)',
+    'st.ice': '얼음', 'tip.st.ice': '얼음\n차가운 말투, 냉정한 대사.',
+    'st.heart': '하트', 'tip.st.heart': '하트\n설렘, 애교, 고백.',
+    'st.mark': '기호', 'tip.st.mark': '기호\n작고 둥근 말풍선에 기호를 크게. 대사에 ? ! ?! … 같은 기호 한두 글자를 쓰세요. 당황, 의문, 깨달음.',
+    'st.markred': '빨간기호', 'tip.st.markred': '빨간기호\n빨간 테두리와 빨간 기호. 깜짝 놀람, 경고, 강한 의문.',
+    'st.markburst': '기호폭발', 'tip.st.markburst': '기호폭발\n뾰족하게 터지는 모양에 기호를 크게. 큰 놀람, 충격, 버럭.',
+    'st.markdark': '검은기호', 'tip.st.markdark': '검은기호\n검은 바탕에 흰 기호. 불길한 예감, 어두운 놀람.',
+    'st.drip': '흘러내림', 'tip.st.drip': '흘러내림\n공포, 섬뜩함, 귀신.',
+    'st.dark': '검정', 'tip.st.dark': '검정\n악역, 어두운 속마음, 괴물 목소리. 흰 글씨예요.',
+    'st.narr': '나레이션', 'tip.st.narr': '나레이션\n나레이션 상자. 꼬리가 없어요. (나레이션의 기본)',
+    'st.caption': '자막', 'tip.st.caption': '자막\n반투명 띠. 시간·장소 안내, 회상.',
+    'st.plain': '글자만', 'tip.st.plain': '글자만\n테두리 없이 글자만. 작은 혼잣말, 배경 소리.',
+    'st.sfx': '효과음', 'tip.st.sfx': '효과음\n그림 위에 크게 쓰는 효과음 글자. (효과음의 기본)',
+    'tip.editScene': '장면 글 고치기\n이 컷에 무엇이 보이는지(장면 칸)를 고쳐요. 그림이 없는 컷의 빈 칸에 보이는 글이에요.',
+    'tip.up': '위로 옮기기\n이 컷을 한 칸 위로 옮겨요. 씬의 첫 컷이면 앞 씬의 끝으로 가요. 컷 번호는 자동으로 다시 매겨요.',
+    'tip.down': '아래로 옮기기\n이 컷을 한 칸 아래로 옮겨요. 씬의 마지막 컷이면 다음 씬의 처음으로 가요. 컷 번호는 자동으로 다시 매겨요.',
+    'edit.h.scene': '#{id} 장면 글 고치기', 'edit.desc.scene': '무엇이 보이나: 인물, 동작, 배경, 카메라', 'edit.ph.scene': '민수가 펜 태블릿을 잡는다. 손 클로즈업.',
+    'tip.apply': '고치기\n고친 대사를 화면에 바로 보여 줘요. 파일에는 [저장]을 눌러야 들어가요.',
+    'tip.cand': '{label}\n누르면 이 그림을 이 컷에 써요.',
+    'edit.h.dialogue': '#{id} 대사 고치기', 'edit.desc.dialogue': '한 줄에 하나: 이름: 대사 · 효과음: … · 나레이션: …', 'edit.ph.dialogue': '민수: 그래, 일단 해 보자.',
+    'pick.h': '#{id} 그림 고르기', 'pick.desc': '이 컷에 쓸 그림을 누르세요.', 'pick.sketch': '콘티', 'pick.result': '결과 {n}', 'pick.now': '지금 그림',
+    'toast.saved': '저장했어요: {names}', 'toast.downloaded': '고친 파일을 내려받았어요: {names} — 작품 폴더의 같은 파일과 바꾸세요',
+    'toast.saveFail': '저장하지 못했어요 {msg}', 'confirm.unsaved': '저장하지 않은 고친 내용이 있어요. 버리고 계속할까요?',
+    'btn.bake': '게시용 그림 굽기', 'tip.bake': '게시용 그림 굽기\n지금 보이는 웹툰(그림·말풍선·대사)을 나도컷에 올릴 세로 그림으로 구워요. 가로 800px, 1280px 높이 조각으로 나눠요. 크레딧은 들지 않아요.',
+    'bake.h': '게시용 그림 굽기', 'bake.intro': '{ep}을(를) 말풍선까지 그대로 세로 그림으로 구워요.\n가로 800px · 높이 1280px 조각(WebP) · 저장하지 않은 고침도 그대로 구워요.\n{where}',
+    'bake.whereDir': '작품 폴더의 {dir} 폴더에 저장해요 (전에 구운 것은 바꿔요).', 'bake.whereZip': 'zip 파일로 내려받아요. 압축을 풀어 작품 폴더에 넣으세요.',
+    'btn.bakeOne': '이 화 굽기', 'tip.bakeOne': '이 화 굽기\n지금 보고 있는 화만 구워요.',
+    'btn.bakeAll': '모든 화 굽기', 'tip.bakeAll': '모든 화 굽기\n이 작품의 모든 화를 차례로 구워요. 화가 많으면 시간이 걸려요.',
+    'tip.bakeClose': '닫기\n굽기 창을 닫아요. 이미 구운 그림은 그대로 남아요.',
+    'bake.working': '{ep} 굽는 중… ({i}/{n})', 'bake.done': '다 구웠어요: {list}\n모두 {count}장 · {mb}MB · {where}',
+    'bake.doneEp': '{ep} {k}장', 'bake.savedDir': '{dir} 폴더에 저장', 'bake.savedZip': '{name} 내려받음',
+    'bake.warnEmpty': '주의: 그림 없는 컷 {n}개는 장면 글 상자로 구워졌어요. 결과 그림을 채택한 뒤 다시 구우면 좋아요.',
+    'bake.warnVideo': '주의: 영상 컷 {n}개는 첫 장면 한 장만 그림으로 들어갔어요. 불러오지 못한 영상은 빈 칸이에요.',
+    'bake.fail': '굽지 못했어요.\n{msg}', 'bake.noCanvas': '이 브라우저는 그림 굽기를 할 수 없어요. 크롬이나 엣지에서 열어 주세요.',
+    'bake.taint': '다른 사이트의 그림이 섞여 있어 구울 수 없어요. 작품 폴더나 zip으로 열어 주세요.',
+    'bake.dir': '게시', 'bake.epDir': '{n}화',
+  },
+  en: {
+    'app.name': 'Nado Webtoon Viewer',
+    'rating.all': 'All', 'rating.12': '12', 'rating.15': '15', 'rating.19': '19',
+    'tip.rating': 'Work rating: {r}\nThe rating value in the front matter of 작품설정.md (one per work; All if missing). Change it in the editor.',
+    'ep.notice19': 'This content is harmful to minors and, under Korean law (the Information and Communications Network Act and the Youth Protection Act), may not be viewed by anyone under 19.',
+    'ep.notice19Preview': 'Preview of the 19+ notice readers will see',
+    'btn.open': 'Open', 'btn.prefs': 'Settings', 'btn.close': 'Close', 'btn.cancel': 'Cancel',
+    'btn.openFolder': 'Choose a work folder', 'btn.openZip': 'Choose a work zip or .ndc file',
+    'btn.prev': '← Previous', 'btn.next': 'Next →', 'btn.top': 'Back to top',
+    'tip.open': 'Open\nOpen another work: a work folder, a work zip, or a single .ndc file.',
+    'tip.prefs': 'Settings\nTooltips, cut numbers and display language. Saved in this browser only.',
+    'tip.ep': 'Choose episode (← →)\nPick the episode to read. The left and right arrow keys move to the previous or next episode.',
+    'tip.openFolder': 'Choose a work folder\nLoads the whole work folder (.ndc scripts, work settings, assets) so you can read every episode.',
+    'tip.openZip': 'Choose a work zip or .ndc file\nOpens a work zip saved from NadoBoard or a single script file. A single .ndc shows pictures as empty panels.',
+    'tip.prev': 'Previous episode (←)\nRead the previous episode from the start.', 'tip.next': 'Next episode (→)\nRead the next episode from the start.',
+    'tip.top': 'Back to top\nGo back to the start of this episode.',
+    'tip.close': 'Close\nCloses settings. Changes are saved right away.', 'tip.cancel': 'Cancel\nCloses without choosing.',
+    'tip.p.tips': 'Show tooltips\nShows how to use a button when you hover or long-press it. Turn off once you know your way around.',
+    'tip.p.ids': 'Show scene and cut numbers\nTurn on when checking your work. Turn off to read like a reader.',
+    'tip.p.lang': 'Display language\nChanges the viewer\'s buttons and messages. The work itself does not change.',
+    'start.h': 'Nado Webtoon Viewer',
+    'start.p': 'Read a NadoConti (.ndc) work as a vertical-scroll webtoon.',
+    'start.drop': 'You can also drag a work zip or .ndc file here.',
+    'start.credit': 'Made by Atrnova',
+    'prefs.h': 'Settings', 'prefs.tips': 'Show tooltips', 'prefs.tipsDesc': 'How-to hints on buttons',
+    'prefs.ids': 'Show scene and cut numbers', 'prefs.idsDesc': 'For checking your work',
+    'prefs.lang': 'Display language', 'prefs.langDesc': 'The work itself stays the same',
+    'err.h': 'Something did not work', 'btn.ok': 'OK', 'tip.errOk': 'OK\nCloses this notice.',
+    'err.skipped': 'Some files could not be opened. Only the other episodes were opened.\n{list}',
+    'ep.label': 'Ep. {n}', 'ep.end': 'End of Ep. {n}', 'ep.last': 'This is the last episode',
+    'scene.label': 'Scene {n}', 'cut.noImg': 'No picture',
+    'toast.noFiles': 'No NadoConti (.ndc) files found',
+    'toast.notNdc': 'Not a NadoConti (.ndc) file (no --- front matter at the top)',
+    'toast.zipFail': 'Could not open the zip {msg}', 'err.zipLib': '(Could not load the zip tool. Check your internet connection or open a folder instead.)',
+    'toast.opened': '{title} · opened {n} episodes',
+    'toast.missing': '{n} pictures were not found and are shown as empty panels',
+    'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
+    'btn.edit': 'Edit', 'btn.save': 'Save', 'btn.apply': 'Apply', 'btn.editDlg': 'Edit dialogue', 'btn.pickImg': 'Choose picture ({n})',
+    'tip.edit': 'Edit\nWhen on, each cut shows [Edit dialogue] and [Choose picture]. Press again to go back to the reader view.',
+    'tip.save': 'Save (Ctrl+S)\nSaves the edited episodes. If you opened a folder in Chrome or Edge, saves in place and keeps the previous version in .nado-backup. Otherwise downloads the edited .ndc files.',
+    'tip.editDlg': 'Edit dialogue\nEdit this cut’s dialogue. One per line, "Name: line". Other fields stay the same.',
+    'tip.pickImg': 'Choose picture\nPick the picture for this cut from the storyboard and result pictures. The chosen result gets "Adopted".',
+    'tip.editTa.dialogue': 'Dialogue\nOne per line: "Minsu: line", "Minsu (thought): …", "SFX: bang", "Narration: …". Clear it all to remove the dialogue field.',
+    'tip.editTa.scene': 'Scene\nWhat we see. For cuts without a picture this text shows in the empty panel, and it is the core of the image AI prompt. Clear it all to remove the scene field.',
+    'btn.editScene': 'Edit scene text', 'btn.up': '↑', 'btn.down': '↓',
+    'btn.editIntent': 'Edit intent', 'btn.delCut': 'Delete cut', 'btn.editHeading': 'Edit scene title', 'btn.undo': 'Undo', 'btn.redo': 'Redo',
+    'tip.editIntent': 'Edit intent\nEdit what the reader should feel. Not shown to readers, but the image AI reads it as lighting, color and composition.',
+    'tip.delCut': 'Delete cut\nDeletes this cut. If it is the last cut of its scene, the scene goes too. Deleted by mistake? Bring it back with [Undo] (Ctrl+Z).',
+    'tip.editHeading': 'Edit scene title\nEdit the place and time of this scene. Cuts in the same scene share place, time and lighting.',
+    'tip.undo': 'Undo (Ctrl+Z)\nUndoes your latest edits in this episode, one at a time.',
+    'tip.redo': 'Redo (Ctrl+Y)\nRedoes what you undid.',
+    'tip.editTa.intent': 'Intent\nWhat should the reader feel? e.g. lonely but not giving up. Clear it all to remove the intent field.',
+    'tip.editTa.heading': 'Scene title\nPlace · time, e.g. studio apartment · 2 a.m. Leave empty to keep just "Scene N".',
+    'edit.h.intent': 'Edit intent #{id}', 'edit.desc.intent': 'What should the reader feel?', 'edit.ph.intent': 'Lonely but not giving up',
+    'edit.h.heading': 'Edit title of scene {n}', 'edit.desc.heading': 'Place · time', 'edit.ph.heading': 'Studio apartment · 2 a.m.',
+    'toast.deleted': 'Deleted cut #{id}. Bring it back with Undo (Ctrl+Z)', 'toast.undo': 'Undone', 'toast.redo': 'Redone',
+    'btn.auto': 'Auto scroll', 'btn.autoPlay': '▶', 'btn.autoPause': '❚❚', 'btn.slower': '−', 'btn.faster': '+', 'btn.autoClose': '✕',
+    'tip.auto': 'Auto scroll\nThe webtoon scrolls down slowly by itself. Tap the screen to pause, tap again to continue. At the end of an episode it moves on to the next.',
+    'tip.autoPlay': 'Play (Space)\nResume auto scroll. You can also tap the screen.',
+    'tip.autoPause': 'Pause (Space)\nPause auto scroll. You can also tap the screen.',
+    'tip.slower': 'Slower (−)\nLower the auto scroll speed by one step. Your speed is remembered.',
+    'tip.faster': 'Faster (+)\nRaise the auto scroll speed by one step. Your speed is remembered.',
+    'tip.autoClose': 'Turn off auto scroll (Esc)\nStops auto scroll and closes the control bar.',
+    'tip.p.autoNext': 'Continue to next episode\nWhen auto scroll reaches the end of an episode, the next episode starts from the top.',
+    'prefs.paper': 'White paper background', 'prefs.paperDesc': 'White between cuts, like real webtoons',
+    'tip.p.paper': 'White paper background\nShows the webtoon on white, like webtoon sites: the space between cuts and the lines below pictures sit on white. Turn off for the dark screen.',
+    'prefs.autoNext': 'Auto scroll into the next episode', 'prefs.autoNextDesc': 'Continue at the end of an episode',
+    'toast.bubLost': 'Removed {n} balloon positions whose lines are gone. Undo (Ctrl+Z) brings them back',
+    'auto.speed': 'Speed {n}', 'toast.autoEnd': 'You reached the end', 'toast.autoNext': 'Continuing with {n}',
+    'btn.size': 'Cut size', 'btn.place': 'Place on picture', 'btn.unplace': 'Move below picture', 'btn.reset': 'Default',
+    'tip.size': 'Cut size\nChange the cut width, height and the space before the next cut. In edit mode you can also drag the handles on the bottom and right edges.',
+    'tip.rsH': 'Height\nDrag to change the cut height. The picture is cropped around its center.',
+    'tip.rsW': 'Width\nDrag to change the cut width. The cut stays centered.',
+    'tip.item': 'Style balloon\nPress to choose a shape and tail. Drag balloons placed on the picture to move them.',
+    'tip.place': 'Place on picture\nPuts this balloon on top of the picture. Then drag it where you want.',
+    'tip.unplace': 'Move below picture\nPuts this balloon back in its default place below the picture.',
+    'tip.bubReset': 'Default\nResets the shape and tail to the default for this kind of line (normal, thought, shout…).',
+    'tip.tailDir': 'Tail {d}\nThe tail points this way. Point it at the speaker.',
+    'tip.tailAuto': 'Auto tail\nPoints down (↓) on the picture; no tail below the picture.',
+    'tip.tailNone': 'No tail\nHides the tail. Good for narration or off-screen voices.',
+    'tail.auto': 'Auto', 'tail.none': 'None',
+    'bub.h': 'Style balloon {n} #{id} · {text}', 'bub.shape': 'Shape (based on how Clip Studio balloon and flash tools work)', 'bub.tail': 'Tail',
+    'size.h': 'Cut size #{id}', 'size.w': 'Width', 'size.hh': 'Height', 'size.gap': 'Space below', 'size.auto': 'Auto',
+    'tip.sz.w': 'Width\nCut width (30–100%). 100% fills the screen width.',
+    'tip.sz.h': 'Height\nHeight relative to width. Far left (auto) keeps the picture\'s own ratio. The picture is cropped around its center.',
+    'tip.sz.gap': 'Space below\nEmpty space before the next cut. More space feels like time passing; less feels fast.',
+    'tip.sz.reset': 'Default\nBack to 100% width, auto height and the default space.',
+    'st.round': 'Round', 'tip.st.round': 'Round\nOrdinary dialogue. The most common default balloon.',
+    'st.oval': 'Oval', 'tip.st.oval': 'Oval\nCalm dialogue. A roomy ellipse.',
+    'st.box': 'Box', 'tip.st.box': 'Box\nStiff speech, machine or system voices, information.',
+    'st.soft': 'Soft box', 'tip.st.soft': 'Soft box\nGentle explanations, a text-message feel.',
+    'st.cloud': 'Cloud', 'tip.st.cloud': 'Cloud\nInner thoughts, imagination. The tail is little circles. (Default for thoughts)',
+    'st.burst': 'Burst', 'tip.st.burst': 'Burst\nShouting, yelling, surprise. Bold text. (Default for shouts)',
+    'st.flash': 'Flash', 'tip.st.flash': 'Flash\nThin speed lines bursting outward. Shock, realization, emphasis.',
+    'st.dense': 'Dense flash', 'tip.st.dense': 'Dense flash\nVery thin lines packed tightly. Big shocks, screams, decisive moments.',
+    'st.urchin': 'Urchin flash', 'tip.st.urchin': 'Urchin flash\nShort thick spikes all around. Surprise, tension, sharp cries.',
+    'st.bflash': 'Black flash', 'tip.st.bflash': 'Black flash\nWhite text on a black burst. Rage, fear, a heavy blow.',
+    'st.firework': 'Firework', 'tip.st.firework': 'Firework\nDots bursting outward. A sudden idea, joy, a surprise entrance.',
+    'btn.bubbles': 'Balloons', 'tip.bubbles': 'Balloons\nChoose the shape (26 kinds), tail and place of this cut\'s balloons. You can also press a balloon on the picture.',
+    'bub.lines': 'Lines (pick a balloon to style)', 'tip.bubLine': 'Line {n}\nStyle this line\'s balloon.', 'toast.noLines': 'This cut has no lines yet. Add some dialogue first',
+    'bub.brushes': 'My balloon brushes (shapes drawn by hand in work settings)', 'tip.brush': '{name}\nA balloon brush from your work settings, drawn by hand with [+ New balloon] in the editor.',
+    'tip.tailHandle': 'Tail tip\nDrag it to point at the speaker (their mouth). Drag far to make the tail longer, close to the balloon to make it shorter.', 'bub.tailHint': 'On the picture: the blue dot (tail tip) points at the speaker, the orange dot (root) moves where the tail starts, and the white dot bends the tail.',
+    'tip.tailRoot': 'Tail root\nDrag it to move where on the balloon edge the tail starts.', 'tip.tailBend': 'Tail bend\nDrag it sideways to bend the tail that way.',
+    'bub.tailShape': 'Tail shape', 'tl.len': 'Length', 'tl.bend': 'Bend',
+    'tip.tl.len': 'Tail length\nSlide left for a short tail (tucked toward the balloon), right to pull it out long. For direction tails (↓ etc.). For tails dragged on the picture, the tip position sets the length.',
+    'tip.tl.bend': 'Tail bend\nCenter is straight; slide left or right to bend it that way. By default it bends a little (auto).',
+    'btn.tlReset': 'Reset tail shape', 'tip.tlReset': 'Reset tail shape\nResets the tail root, length and bend to auto. The tail direction stays.',
+    'prefs.fbAuto': 'Black background for flashbacks', 'prefs.fbAutoDesc': 'When the scene title or intent says flashback, past, dream or memory',
+    'tip.p.fbAuto': 'Black background for flashbacks\nIf a scene title or intent mentions a flashback, the past, a dream or a memory, the scene gets a black background with line gradients going in and out. Turn off to change only scenes with a "- Transition:" line.',
+    'fb.auto': 'Transition: auto', 'fb.autoOn': 'Transition: auto (flashback found)', 'fb.none': 'Transition: none',
+    'fb.grad': 'Flashback: gradient', 'fb.lines': 'Flashback: line gradient', 'fb.rays': 'Flashback: speed lines', 'fb.line': 'Flashback: single line', 'fb.blur': 'Flashback: blur',
+    'tip.fbSel': 'Transition\nShows a scene that jumps in time or space (flashback, dream, the past) on a black background, with an effect going in and out.\nAuto: a line gradient if the scene title or intent mentions a flashback, the past, a dream or a memory.\nYour choice is saved as one "- Transition:" line under the scene title.',
+    'st.spike': 'Spiky', 'tip.st.spike': 'Spiky\nSharp words, irritation, tense lines.',
+    'st.wave': 'Wavy', 'tip.st.wave': 'Wavy\nTrembling voice, fear, dreaminess.',
+    'st.shaky': 'Shaky', 'tip.st.shaky': 'Shaky\nA hand-drawn wobbly line. Anxiety, cold, tearful.',
+    'st.dashed': 'Dashed', 'tip.st.dashed': 'Dashed\nWhispers, a small voice. (Default for whispers)',
+    'st.dotted': 'Dotted', 'tip.st.dotted': 'Dotted\nVery quiet sounds, mumbling, a faint voice.',
+    'st.double': 'Double', 'tip.st.double': 'Double\nOff-screen voices, broadcasts, loudspeakers. (Default for off-screen)',
+    'st.zap': 'Zap', 'tip.st.zap': 'Zap\nVoices over phone, radio or walkie-talkie. The tail is a bolt. (Default for phone)',
+    'st.ice': 'Ice', 'tip.st.ice': 'Ice\nCold, icy remarks.',
+    'st.heart': 'Heart', 'tip.st.heart': 'Heart\nFlutters, cuteness, confessions.',
+    'st.mark': 'Mark', 'tip.st.mark': 'Mark\nA small round balloon with a big symbol. Type one or two symbols like ? ! ?! … as the line. Embarrassment, doubt, realization.',
+    'st.markred': 'Red mark', 'tip.st.markred': 'Red mark\nRed outline and a red symbol. A jolt of surprise, a warning, strong doubt.',
+    'st.markburst': 'Mark burst', 'tip.st.markburst': 'Mark burst\nA spiky burst with a big symbol. Big surprise, shock, an outburst.',
+    'st.markdark': 'Black mark', 'tip.st.markdark': 'Black mark\nA white symbol on black. A bad feeling, a dark surprise.',
+    'st.drip': 'Drip', 'tip.st.drip': 'Drip\nHorror, creepiness, ghosts.',
+    'st.dark': 'Dark', 'tip.st.dark': 'Dark\nVillains, dark thoughts, monster voices. White text.',
+    'st.narr': 'Narration', 'tip.st.narr': 'Narration\nA narration box without a tail. (Default for narration)',
+    'st.caption': 'Caption', 'tip.st.caption': 'Caption\nA translucent strip. Time and place, flashbacks.',
+    'st.plain': 'Text only', 'tip.st.plain': 'Text only\nJust text, no border. Small mutters, background chatter.',
+    'st.sfx': 'SFX', 'tip.st.sfx': 'SFX\nBig sound-effect lettering over the art. (Default for SFX)',
+    'tip.editScene': 'Edit scene text\nEdit what we see in this cut (the Scene field). This is the text shown in empty panels.',
+    'tip.up': 'Move up\nMoves this cut up one place. The first cut of a scene goes to the end of the previous scene. Cut numbers are renumbered automatically.',
+    'tip.down': 'Move down\nMoves this cut down one place. The last cut of a scene goes to the start of the next scene. Cut numbers are renumbered automatically.',
+    'edit.h.scene': 'Edit scene text #{id}', 'edit.desc.scene': 'What we see: characters, action, background, camera', 'edit.ph.scene': 'Minsu grabs the pen tablet. Close-up on the hand.',
+    'tip.apply': 'Apply\nShows the edited dialogue right away. Press [Save] to write it to the file.',
+    'tip.cand': '{label}\nPress to use this picture for this cut.',
+    'edit.h.dialogue': 'Edit dialogue #{id}', 'edit.desc.dialogue': 'One per line: Name: line · SFX: … · Narration: …', 'edit.ph.dialogue': 'Minsu: Okay, let’s just try.',
+    'pick.h': 'Choose picture #{id}', 'pick.desc': 'Press the picture to use for this cut.', 'pick.sketch': 'Storyboard', 'pick.result': 'Result {n}', 'pick.now': 'current',
+    'toast.saved': 'Saved: {names}', 'toast.downloaded': 'Downloaded the edited files: {names} — replace the same files in your work folder',
+    'toast.saveFail': 'Could not save {msg}', 'confirm.unsaved': 'You have unsaved edits. Discard them and continue?',
+    'btn.bake': 'Bake pictures for publishing', 'tip.bake': 'Bake pictures for publishing\nBakes the webtoon as you see it (pictures, balloons, lines) into tall pictures to post on NadoCut. 800px wide, split into 1280px-high pieces. Uses no credits.',
+    'bake.h': 'Bake pictures for publishing', 'bake.intro': 'Bakes {ep} into tall pictures, balloons and all.\n800px wide · 1280px-high pieces (WebP) · unsaved edits are baked as they are.\n{where}',
+    'bake.whereDir': 'Saves to the {dir} folder in your work folder (replaces earlier bakes).', 'bake.whereZip': 'Downloads a zip file. Unzip it into your work folder.',
+    'btn.bakeOne': 'Bake this episode', 'tip.bakeOne': 'Bake this episode\nBakes only the episode you are viewing.',
+    'btn.bakeAll': 'Bake all episodes', 'tip.bakeAll': 'Bake all episodes\nBakes every episode of this work in turn. Takes a while if there are many.',
+    'tip.bakeClose': 'Close\nCloses the bake window. Pictures already baked stay.',
+    'bake.working': 'Baking {ep}… ({i}/{n})', 'bake.done': 'Done: {list}\n{count} pictures in all · {mb}MB · {where}',
+    'bake.doneEp': '{ep}: {k}', 'bake.savedDir': 'saved in the {dir} folder', 'bake.savedZip': 'downloaded {name}',
+    'bake.warnEmpty': 'Note: {n} cuts without a picture were baked as scene-text boxes. Adopt result pictures and bake again.',
+    'bake.warnVideo': 'Note: {n} video cuts went in as a single first frame. Videos that could not load are left blank.',
+    'bake.fail': 'Could not bake.\n{msg}', 'bake.noCanvas': 'This browser cannot bake pictures. Please open it in Chrome or Edge.',
+    'bake.taint': 'Pictures from another site are mixed in, so it cannot bake. Please open the work folder or zip.',
+    'bake.dir': 'publish', 'bake.epDir': 'ep{n}',
+  },
+};
+
+/* ================= 설정 — 이 브라우저에만 저장. 처음에는 편집기 설정(말풍선·언어)을 따른다 ================= */
+let prefs = { tips: true, lang: 'ko', ids: false, speed: 4, autoNext: true, paper: false, fbAuto: true };
+try { const b = JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}'); prefs = { ...prefs, tips: b.tips ?? prefs.tips, lang: b.lang || prefs.lang }; } catch { }
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoviewer-prefs') || '{}') }; } catch { }
+if (!I18N[prefs.lang]) prefs.lang = 'ko';
+function savePrefs() { try { localStorage.setItem('nadoviewer-prefs', JSON.stringify(prefs)); } catch { } }
+function t(key, vars) {
+  let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  return s;
+}
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (k === 'class') e.className = v; else if (k.startsWith('data-')) e.setAttribute(k, v); else e[k] = v;
+  for (const k of kids) if (k != null && k !== '') e.append(k);
+  return e;
+}
+function applyI18n() {
+  document.documentElement.lang = prefs.lang;
+  for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll('[data-i18n-ph]')) e.placeholder = t(e.dataset.i18nPh);
+  for (const e of document.querySelectorAll('[data-tip-key]')) { e.dataset.tip = t(e.dataset.tipKey); if (!e.textContent.trim() || e.tagName === 'SELECT') e.setAttribute('aria-label', e.dataset.tip.split('\n')[0]); }
+  document.title = work ? `${work.title} · ${t('app.name')}` : t('app.name');
+  if (work) { $('#w-title').textContent = work.title || t('app.name'); showRating(); fillEpSel(); renderEp(); }
+  autoUi();
+}
+let toastTimer = 0;
+// 안 된 일(오류)은 작은 알림이 아니라 화면 가운데 창으로
+function errBox(msg) { const d = $('#err-dlg'); $('#err-msg').textContent = msg; if (!d.open) d.showModal(); $('#err-ok').focus(); }
+function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2600); }
+
+/* ================= .ndc 읽기 =================
+   출처: nadoboard.html의 frontMatter·unescBody·parseItem·parseNdc (2026-11-29, 커밋 b177fb8)를 뷰어에 필요한 만큼 줄여서 복사.
+   레퍼런스·프롬프트는 보이지 않으므로 읽지 않는다. 형식이 바뀌면 함께 고친다 (공용 파일로 빼기: ROADMAP) */
+const HEAD_KEY = {
+  '콘티': 'sketch', 'conti': 'sketch', 'storyboard': 'sketch',
+  '장면': 'scene', 'scene': 'scene',
+  '연출 의도': 'intent', '연출': 'intent', 'intent': 'intent',
+  '대사': 'dialogue', '대사(효과음)': 'dialogue', 'dialogue': 'dialogue',
+  '결과': 'results', 'result': 'results', 'results': 'results',
+  '칸': 'panel', 'panel': 'panel',
+};
+const FILE_RE = /\.ndc$/i;
+const TAIL_RE = /_(소설|novel|영상|video)\.ndc$/i;   // 같은 화의 소설·영상 판 (webtoon/publish.js 와 같은 규칙)
+const IMG_MD_RE = /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))\)/;
+const SETTING_FILES = ['작품설정.md', 'setting.md'];
+function frontMatter(text) {
+  const fm = /^---\n([\s\S]*?)\n---[ \t]*(\n|$)/.exec(text);
+  if (!fm) return null;
+  const meta = {};
+  for (const l of fm[1].split('\n')) {
+    const m = /^(\w+):\s*(.*)$/.exec(l); if (!m) continue;
+    let v = m[2].trim();
+    if (v.startsWith('"')) try { v = JSON.parse(v); } catch { }
+    meta[m[1]] = String(v);
+  }
+  return { meta, body: text.slice(fm[0].length) };
+}
+// 작품 연령 등급: 작품설정.md 머리말 rating: all|12|15|19 (작품에 하나, 없으면 all, 등급:도 읽음. NDC-SPEC)
+function ratingOf(settingText) {
+  const fm = /^---\n([\s\S]*?)\n---/.exec(settingText || '');
+  const m = fm && /^(?:rating|등급)\s*:\s*"?([^"\s]+)/m.exec(fm[1]);
+  const v = m ? m[1].toLowerCase() : '';
+  return ['12', '15', '19'].includes(v) ? v : 'all';
+}
+function showRating() {
+  const b = $('#w-rating'); b.hidden = !work; if (!work) return;
+  const r = work.rating || 'all';
+  b.className = 'rating r' + r; b.textContent = t('rating.' + r);
+  b.dataset.tip = t('tip.rating', { r: t('rating.' + r) }); b.setAttribute('aria-label', b.dataset.tip.split('\n')[0]);
+}
+function unescBody(lines) {
+  lines = [...lines];
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines.map(l => l.startsWith('\\') ? l.slice(1) : l).join('\n');
+}
+// 목록 한 줄의 그림: "- 채택: ![메모](경로)" → { role, path }
+function parseImgItem(l) {
+  const m = /^\s*[-*]\s+(?:([^:：\n]{1,20}?)\s*[:：]\s+)?(.+)$/.exec(l); if (!m) return null;
+  const im = IMG_MD_RE.exec(m[2].trim());
+  return im && im.index === 0 ? { role: (m[1] || '').trim(), path: im[2] || im[3] } : null;
+}
+// 뷰어에서 고칠 때를 위해 컷과 칸의 줄 위치(전체 글 기준)도 적어 둔다: cut.at = [시작, 끝), cut.f[칸] = { h: 칸 제목 줄, e: 칸 끝 }
+function parseNdc(text) {
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const fm = frontMatter(text);
+  if (!fm) throw new Error(t('toast.notNdc'));
+  const d = { title: fm.meta.title || '', episode: fm.meta.episode || '', lang: fm.meta.lang || '', scenes: [] };
+  const off = text.slice(0, text.length - fm.body.length).split('\n').length - 1;
+  let scene = null, cut = null, field = null, fh = 0, buf = [];
+  const done = i => {
+    if (cut) cut.at[1] = i;
+    if (!cut || !field) return;
+    cut.f[field] = { h: fh, e: i };
+    if (field === 'results') cut.results = buf.map(parseImgItem).filter(Boolean);
+    else if (field === 'sketch') { const im = IMG_MD_RE.exec(buf.join('\n')); if (im) cut.sketch = im[2] || im[3]; }
+    else cut[field] = unescBody(buf);
+    field = null;
+  };
+  fm.body.split('\n').forEach((line, bi) => {
+    const i = bi + off;
+    let m;
+    if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
+      done(i); cut = null;
+      scene = { heading: m[1].replace(/^(씬|scene)\s*\d*\s*[·:\-–]?\s*/i, ''), cuts: [], h: i };
+      d.scenes.push(scene); return;
+    }
+    if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) {
+      done(i);
+      if (!scene) { scene = { heading: '', cuts: [], h: -1 }; d.scenes.push(scene); }
+      cut = { sketch: '', scene: '', intent: '', dialogue: '', panel: '', results: [], at: [i, i + 1], f: {}, order: [] }; scene.cuts.push(cut); return;
+    }
+    // 씬 제목 아래(첫 컷 전)의 "- 전환: 회상(줄)" 한 줄 (영어 "- Transition: flashback(lines)")
+    if (scene && !cut && (m = TRANS_LINE.exec(line))) { scene.trans = parseTrans(m[1]); scene.tl = i; return; }
+    if (cut && (m = /^####[ \t]+(.+?)\s*$/.exec(line))) { done(i); field = HEAD_KEY[m[1].toLowerCase()] || null; fh = i; buf = []; cut.order.push([FIELD_ORDER(m[1]), i]); return; }
+    if (/^\s*<!--.*-->\s*$/.test(line)) return;
+    if (field) buf.push(line);
+  });
+  done(off + fm.body.split('\n').length);
+  d.scenes = d.scenes.filter(s => s.cuts.length);
+  return d;
+}
+// 칸 순서 (NDC-SPEC): 콘티 → 장면 → 연출 의도 → 대사 → 레퍼런스 → 프롬프트 → 결과. 모르는 칸은 맨 뒤
+const ORDER_KEYS = ['sketch', 'scene', 'intent', 'dialogue', 'panel', 'refs', 'prompt', 'results'];
+function FIELD_ORDER(head) {
+  const h = head.toLowerCase();
+  const k = HEAD_KEY[h] || ({ '레퍼런스': 'refs', 'references': 'refs', 'reference': 'refs', '프롬프트': 'prompt', 'prompt': 'prompt' })[h];
+  const i = ORDER_KEYS.indexOf(k);
+  return i < 0 ? 99 : i;
+}
+
+/* ================= 보여 줄 것 고르기 ================= */
+// 결과 줄의 영상(.mp4·.webm, 편집기의 "컷에서 영상 만들기")은 <img>가 아니라 <video>로 보여 준다
+const VIDEO_RE = /\.(mp4|webm|mov|m4v)(\?|#|$)/i;
+const isVideo = p => VIDEO_RE.test(p || '');
+function mediaEl(src, path, alt, onload) {
+  if (!isVideo(path)) { const im = el('img', { src, alt, loading: 'lazy', decoding: 'async', draggable: false }); if (onload) im.onload = onload; return im; }
+  const v = el('video', { src, muted: true, loop: true, autoplay: true, playsInline: true, preload: 'metadata', draggable: false });
+  for (const a of ['muted', 'loop', 'autoplay', 'playsinline']) v.setAttribute(a, '');
+  v.setAttribute('aria-label', alt);
+  if (onload) v.onloadedmetadata = onload;
+  return v;
+}
+// 컷 그림: 결과에서 채택한 그림 → 콘티 그림 → 마지막 결과 그림(영상이 아닌 것, 없으면 마지막 결과) → 없음
+// (채택도 콘티도 없는 컷은 나도보드에서 마지막으로 만든 그림을 보여 준다: 작품 "거북이날다"처럼 결과만 쌓인 경우)
+function cutImage(c) {
+  const pick = c.results.find(r => /^(채택|adopted|chosen|final)$/i.test(r.role));
+  if (pick?.path || c.sketch) return pick?.path || c.sketch;
+  const imgs = c.results.filter(r => !isVideo(r.path));
+  return (imgs.length ? imgs : c.results).at(-1)?.path || '';
+}
+// 대사 한 줄 → 말풍선 종류. "민수(속마음): …", "효과음: …", "나레이션: …"
+const KINDS = [['thought', /속마음|생각|독백|thought|inner/i], ['shout', /외침|고함|shout|yell/i], ['whisper', /속삭임|whisper/i], ['phone', /전화|phone/i], ['off', /화면\s*밖|off/i]];
+function parseLine(line) {
+  const m = /^\s*([^:：]{1,30}?)\s*[:：]\s*(.*)$/.exec(line);
+  if (!m) return { type: 'narr', text: line.trim() };
+  const [, head, text] = m;
+  if (/^(효과음|sfx|sound)$/i.test(head)) return { type: 'sfx', text };
+  if (/^(나레이션|내레이션|narration|narrator)$/i.test(head)) return { type: 'narr', text };
+  const k = /^(.*?)\s*[(（]\s*([^)）]*)\s*[)）]$/.exec(head);
+  const who = k ? k[1] : head, kind = k ? (KINDS.find(([, re]) => re.test(k[2]))?.[0] || '') : '';
+  return { type: 'say', who, kind, text };
+}
+
+/* ================= 작품 열기 (폴더, zip, .ndc 하나 공통: 경로 → 파일) ================= */
+let work = null;   // { title, eps: [{ name, doc }], files: Map }
+let cur = 0;
+const urls = new Map();
+function readText(b) {
+  if (typeof b === 'string') return Promise.resolve(b);
+  if (b.text) return b.text();
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(b); });
+}
+function srcOf(path) {
+  if (!path) return '';
+  if (/^https?:/i.test(path)) return path;
+  let p = path; try { p = decodeURI(path); } catch { }
+  p = p.replace(/^\.\//, '');
+  if (urls.has(p)) return urls.get(p);
+  const b = work.files.get(p);
+  const u = b ? URL.createObjectURL(b) : '';
+  urls.set(p, u); return u;
+}
+const epNum = d => parseFloat(d.episode);
+async function openFiles(map) {
+  // 마스터(목차)와 같은 화의 소설·영상 판(꼬리 파일 _소설·_영상)은 화가 아님
+  const names = [...map.keys()].filter(k => !k.includes('/') && FILE_RE.test(k) && !/^_(마스터|master)\.ndc$/i.test(k) && !TAIL_RE.test(k));
+  if (!names.length) { errBox(t('toast.noFiles')); return false; }
+  const eps = [], bad = [];
+  for (const name of names) {
+    try {
+      const raw = (await readText(map.get(name))).replace(/^﻿/, ''), text = raw.replace(/\r\n?/g, '\n');
+      eps.push({ name, text, orig: text, crlf: raw.includes('\r\n'), doc: parseNdc(text) });
+    } catch (e) { bad.push(name + ': ' + e.message); }
+  }
+  if (!eps.length) { errBox(bad.join('\n') || t('toast.noFiles')); return false; }
+  eps.sort((a, b) => (epNum(a.doc) - epNum(b.doc)) || a.name.localeCompare(b.name, 'ko', { numeric: true }));
+  const sf = SETTING_FILES.find(f => map.has(f));
+  let title = eps[0].doc.title;
+  const settingText = sf ? (await readText(map.get(sf))).replace(/\r\n?/g, '\n') : '';
+  await loadBrushes(map, settingText);
+  if (!title && settingText) title = frontMatter(settingText)?.meta.title || '';
+  for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+  urls.clear();
+  work = { title: title || eps[0].name.replace(FILE_RE, ''), eps, files: map, dir: null, rating: ratingOf(settingText) };
+  showRating();
+  updateSaveBtn();
+  $('#start').hidden = true; $('#strip').hidden = false; $('#b-edit').hidden = false; $('#b-auto').hidden = false; $('#b-bake').hidden = false; $('#ep-sel').hidden = eps.length < 2;
+  $('#w-title').textContent = work.title;
+  document.title = `${work.title} · ${t('app.name')}`;
+  fillEpSel();
+  showEp(0);
+  const missing = eps.reduce((n, e) => n + e.doc.scenes.reduce((m, s) => m + s.cuts.filter(c => cutImage(c) && !srcOf(cutImage(c))).length, 0), 0);
+  toast(t('toast.opened', { title: work.title, n: eps.length }) + (missing ? ' · ' + t('toast.missing', { n: missing }) : ''));
+  if (bad.length) errBox(t('err.skipped', { list: bad.join('\n') }));
+  return true;
+}
+// 나도보드의 [웹툰뷰어로 보기]: 편집기가 작품(파일 지도·폴더)을 넘겨 연다. want 화를 먼저 보여 준다
+if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed"); // 나도보드 창 안: 열기 단추는 숨김 (작품은 편집기가 넘겨줌)
+window.nadoViewerOpen = async (map, dir, want) => {
+  if (!(await openFiles(map))) return false;
+  work.dir = dir || null;
+  const i = work.eps.findIndex(e => e.name === want);
+  if (i > 0) showEp(i);
+  return true;
+};
+window.nadoViewerWork = () => work;          // 편집기가 닫을 때 저장 여부를 본다
+window.nadoViewerDirty = () => dirtyEps().length > 0;
+// 나도보드 [나도컷에 올리기]: 화 하나(파일 이름)를 말풍선까지 구워 돌려준다. 굽기 창은 띄우지 않는다
+// → { slices: [{ blob, ext: 'webp'|'jpg', h }], warn: { empty, video }, label: '1화', text: 대사 글(서버 정책 검사용) }
+window.nadoViewerBake = async name => {
+  const i = work ? work.eps.findIndex(e => e.name === name) : -1;
+  if (i < 0) throw new Error(t('toast.noFiles'));
+  const r = await bakeEp(i), ep = work.eps[i];
+  return { slices: r.slices, warn: r.warn, label: epLabel(ep), text: ep.doc.scenes.flatMap(s => s.cuts.map(c => c.dialogue || '')).join('\n') };
+};
+// 모든 경로가 같은 맨 위 폴더 안에 있으면 그 폴더 이름을 떼어 낸다 (nadoboard.html의 stripTop과 같음)
+function stripTop(entries) {
+  const firsts = new Set(entries.map(([p]) => p.split('/')[0]));
+  const strip = firsts.size === 1 && entries.every(([p]) => p.includes('/'));
+  return new Map(entries.map(([p, b]) => [strip ? p.slice(p.indexOf('/') + 1) : p, b]));
+}
+let zipLibP = null;
+function loadZipLib() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  return zipLibP || (zipLibP = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    sc.onload = () => res(window.JSZip);
+    sc.onerror = () => { zipLibP = null; rej(new Error('JSZip')); };
+    document.head.append(sc);
+  }));
+}
+// 크롬·엣지: 폴더를 직접 열어 고친 화를 그 자리에 저장. 다른 브라우저는 폴더 고르기 입력으로 읽기만
+function canFolder() { return !!window.showDirectoryPicker && !window.claude; }
+async function readDir(h, pre = '', map = new Map()) {
+  for await (const [n, c] of h.entries()) {
+    if (n.startsWith('.')) continue;   // .nado-backup 등은 읽지 않는다
+    if (c.kind === 'file') map.set(pre + n, await c.getFile());
+    else await readDir(c, pre + n + '/', map);
+  }
+  return map;
+}
+async function openFolder() {
+  if (!(await leaveOk())) return;
+  if (!canFolder()) return $('#folder-in').click();
+  let d;
+  try { d = await showDirectoryPicker({ id: 'nadoviewer', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') errBox(e.message); return; }
+  if (await openFiles(await readDir(d))) work.dir = d;
+}
+async function openPicked(file) {
+  if (!(await leaveOk())) return false;
+  if (FILE_RE.test(file.name)) return openFiles(new Map([[file.name, file]]));
+  try {
+    const z = await (await loadZipLib()).loadAsync(file);
+    const entries = [];
+    for (const e of Object.values(z.files)) if (!e.dir && !e.name.startsWith('__MACOSX/')) entries.push([e.name, await e.async('blob')]);
+    return openFiles(stripTop(entries));
+  } catch (e) { errBox(t('toast.zipFail', { msg: e.message === 'JSZip' ? t('err.zipLib') : e.message })); return false; }
+}
+
+/* ================= 간단 편집: 고친 칸의 줄만 바꾸고 나머지 글은 그대로 둔다 ================= */
+function escBody(s) { return s.split('\n').map(l => /^\s*(#|<!--|---|\\)/.test(l) ? '\\' + l : l).join('\n').replace(/\s+$/, ''); }
+const ADOPT_RE = /^(채택|adopted|chosen|final)$/i;
+const isEn = ep => ep.doc.lang === 'en';
+const dirtyEps = () => work ? work.eps.filter(e => e.dirty) : [];
+function lastFilled(lines, from, to) { while (to > from && !lines[to - 1].trim()) to--; return to; }
+function commitEdit(ep, lines) {
+  const text = lines.join('\n');
+  if (text === ep.text) return;
+  (ep.hist ||= []).push(ep.text); ep.fut = [];
+  if (ep.hist.length > 200) ep.hist.shift();
+  applyText(ep, text);
+}
+function applyText(ep, text) {
+  ep.text = text;
+  ep.doc = parseNdc(ep.text);
+  ep.dirty = ep.text !== ep.orig;
+  updateSaveBtn();
+  const y = scrollY; renderEp(); scrollTo(0, y);
+}
+// 고칠 수 있는 글 칸과 새로 만들 때 쓰는 칸 이름 (파일 언어대로)
+const EDIT_HEADS = { scene: ['장면', 'Scene'], intent: ['연출 의도', 'Intent'], dialogue: ['대사', 'Dialogue'], panel: ['칸', 'Panel'] };
+// 줄 목록(lines)에서 한 칸의 내용을 바꾼다. 바뀐 게 없으면 false
+function spliceField(lines, cut, key, value, en) {
+  const body = value.trim() ? escBody(value.replace(/\r\n?/g, '\n')).split('\n') : [];
+  const f = cut.f[key];
+  if (f) {
+    const end = lastFilled(lines, f.h + 1, f.e);
+    if (body.length) lines.splice(f.h + 1, end - f.h - 1, ...body);
+    else lines.splice(f.h, end - f.h);
+  } else if (body.length) {
+    const next = cut.order.find(([o]) => o > ORDER_KEYS.indexOf(key));
+    const at = next ? next[1] : lastFilled(lines, cut.at[0] + 1, cut.at[1]);
+    lines.splice(at, 0, `#### ${EDIT_HEADS[key][en ? 1 : 0]}`, ...body);
+  } else return false;
+  return true;
+}
+// 대사를 고친 뒤 말풍선 번호(대사 N번째 줄)를 새 대사에 맞춘다
+//  1) 글이 똑같은 줄을 찾아 따라간다 (가까운 것부터)  2) 같은 자리 줄이 고쳐졌으면 그 자리를 이어받는다  3) 대사가 없어지면 지운다
+function remapBubbles(b, oldL, newL) {
+  const out = {}, used = new Set(), pend = [];
+  let lost = 0;
+  for (const k of Object.keys(b).map(Number).sort((x, y) => x - y)) {
+    const txt = oldL[k - 1]; if (txt == null) { lost++; continue; }
+    let best = -1;
+    newL.forEach((l, j) => { if (!used.has(j) && l === txt && (best < 0 || Math.abs(j - k + 1) < Math.abs(best - k + 1))) best = j; });
+    if (best >= 0) { used.add(best); out[best + 1] = b[k]; } else pend.push(k);
+  }
+  for (const k of pend) {
+    const j = k - 1;
+    if (j < newL.length && !used.has(j) && !oldL.includes(newL[j])) { used.add(j); out[j + 1] = b[k]; } else lost++;
+  }
+  return { b: out, lost };
+}
+const dlgLines = text => String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+// 글 칸(장면·연출 의도·대사·칸)을 바꾼다. 비우면 칸을 제목째 지우고, 없던 칸은 칸 순서에 맞는 자리에 넣는다.
+// 대사를 바꾸면 말풍선 자리(#### 칸)도 함께 맞춘다 (되돌리기 한 번에 둘 다)
+function setField(ep, si, ci, key, value) {
+  const cut = ep.doc.scenes[si].cuts[ci], lines = ep.text.split('\n'), en = isEn(ep);
+  if (!spliceField(lines, cut, key, value, en)) return;
+  let lost = 0;
+  if (key === 'dialogue' && cut.panel) {
+    const lay = parsePanel(cut.panel);
+    if (Object.keys(lay.b).length) {
+      const r = remapBubbles(lay.b, dlgLines(cut.dialogue), dlgLines(value));
+      const before = serializePanel(lay, en);
+      lay.b = r.b; lost = r.lost;
+      const after = serializePanel(lay, en);
+      if (after !== before) spliceField(lines, parseNdc(lines.join('\n')).scenes[si].cuts[ci], 'panel', after, en);
+    }
+  }
+  commitEdit(ep, lines);
+  if (lost) toast(t('toast.bubLost', { n: lost }));
+}
+const setDialogue = (ep, si, ci, value) => setField(ep, si, ci, 'dialogue', value);
+// 컷 번호(### #씬-컷)를 파일 순서대로 다시 매긴다. 번호 꼴이 아닌 컷 제목은 그대로 둔다
+function renumber(lines) {
+  let sc = 0, cn = 0, inFm = lines[0] === '---';
+  lines.forEach((l, i) => {
+    if (inFm) { if (i > 0 && /^---\s*$/.test(l)) inFm = false; return; }
+    if (/^##[ \t]/.test(l)) { sc++; cn = 0; }
+    else if (/^###[ \t]/.test(l)) { cn++; if (/^###[ \t]+#?\d+-\d+\s*$/.test(l)) lines[i] = `### #${Math.max(sc, 1)}-${cn}`; }
+  });
+}
+// 컷 덩어리: [내용 줄들, 뒤 빈 줄들]
+function cutBlock(lines, cut) { const e = lastFilled(lines, cut.at[0] + 1, cut.at[1]); return [lines.slice(cut.at[0], e), lines.slice(e, cut.at[1])]; }
+// 이 컷을 위(-1)·아래(+1)로 옮길 수 있나: 씬 안에서, 또는 씬 경계를 넘어 옆 씬으로 (씬의 마지막 남은 컷은 못 넘김)
+function canMove(ep, si, ci, dir) {
+  const sc = ep.doc.scenes, cuts = sc[si].cuts, j = ci + dir;
+  if (j >= 0 && j < cuts.length) return true;
+  const ns = sc[si + dir];
+  return !!ns && cuts.length > 1 && ns.h >= 0 && sc[si].h >= 0;
+}
+function moveCut(ep, si, ci, dir) {
+  if (!canMove(ep, si, ci, dir)) return;
+  const sc = ep.doc.scenes, cuts = sc[si].cuts, cut = cuts[ci], lines = ep.text.split('\n');
+  const j = ci + dir;
+  let to;
+  if (j >= 0 && j < cuts.length) {
+    // 같은 씬 안: 옆 컷과 내용만 맞바꾸고 빈 줄 자리는 그대로
+    const [a, b] = dir < 0 ? [cuts[j], cut] : [cut, cuts[j]];
+    const [ac, at] = cutBlock(lines, a), [bc, bt] = cutBlock(lines, b);
+    lines.splice(a.at[0], b.at[1] - a.at[0], ...bc, ...at, ...ac, ...bt);
+    to = [si, j];
+  } else if (dir < 0) {
+    // 앞 씬의 맨 끝으로: 지우고(아래) 넣는다(위)
+    const [c] = cutBlock(lines, cut);
+    lines.splice(cut.at[0], cut.at[1] - cut.at[0]);
+    lines.splice(sc[si].h, 0, ...c, '');
+    to = [si - 1, sc[si - 1].cuts.length];
+  } else {
+    // 다음 씬의 맨 앞으로: 넣고(아래) 지운다(위)
+    const [c] = cutBlock(lines, cut);
+    lines.splice(sc[si + 1].cuts[0].at[0], 0, ...c, '');
+    lines.splice(cut.at[0], cut.at[1] - cut.at[0]);
+    to = [si + 1, 0];
+  }
+  renumber(lines);
+  commitEdit(ep, lines);
+  document.querySelector(`[data-cut="${to[0] + 1}-${to[1] + 1}"]`)?.scrollIntoView?.({ block: 'center' });
+}
+// 컷에 쓸 그림을 고른다: 결과 그림이면 그 줄에 "채택:"을 붙이고 다른 채택은 뗀다. 콘티를 고르면 채택을 모두 뗀다
+function adoptImage(ep, si, ci, path) {
+  const cut = ep.doc.scenes[si].cuts[ci], f = cut.f.results;
+  if (!f) return;
+  const lines = ep.text.split('\n'), word = isEn(ep) ? 'Adopted' : '채택';
+  for (let i = f.h + 1; i < f.e; i++) {
+    const m = /^(\s*[-*]\s+)(?:([^:：\n]{1,20}?)\s*[:：]\s+)?(.+)$/.exec(lines[i]); if (!m) continue;
+    const im = IMG_MD_RE.exec(m[3]); if (!im || im.index !== 0) continue;
+    const role = (m[2] || '').trim(), mine = (im[2] || im[3]) === path;
+    if (mine) lines[i] = `${m[1]}${word}: ${m[3]}`;
+    else if (ADOPT_RE.test(role)) lines[i] = m[1] + m[3];
+  }
+  commitEdit(ep, lines);
+}
+// 고를 수 있는 그림: 콘티 + 결과 그림들
+function candidates(cut) {
+  const list = [];
+  if (cut.sketch) list.push({ path: cut.sketch, label: t('pick.sketch') });
+  cut.results.forEach((r, i) => { if (r.path !== cut.sketch) list.push({ path: r.path, label: t('pick.result', { n: i + 1 }) + (r.role && !ADOPT_RE.test(r.role) ? ` (${r.role})` : '') }); });
+  return list;
+}
+function updateSaveBtn() {
+  const n = dirtyEps().length, ep = work?.eps[cur];
+  $('#b-save').hidden = !n; document.body.classList.toggle('dirty', !!n);
+  $('#b-undo').disabled = !ep?.hist?.length; $('#b-redo').disabled = !ep?.fut?.length;
+}
+function undo() { const ep = work?.eps[cur]; if (!ep?.hist?.length) return; ep.fut.push(ep.text); applyText(ep, ep.hist.pop()); toast(t('toast.undo')); }
+function redo() { const ep = work?.eps[cur]; if (!ep?.fut?.length) return; ep.hist.push(ep.text); applyText(ep, ep.fut.pop()); toast(t('toast.redo')); }
+// 컷 지우기: 씬의 마지막 남은 컷이면 씬째 지운다. 화에 컷이 하나뿐이면 못 지운다. 되돌리기로 살릴 수 있다
+function canDelete(ep) { return ep.doc.scenes.reduce((n, sc) => n + sc.cuts.length, 0) > 1; }
+function deleteCut(ep, si, ci) {
+  if (!canDelete(ep)) return;
+  const sc = ep.doc.scenes[si], cut = sc.cuts[ci], lines = ep.text.split('\n');
+  if (sc.cuts.length === 1 && sc.h >= 0) lines.splice(sc.h, cut.at[1] - sc.h);
+  else lines.splice(cut.at[0], cut.at[1] - cut.at[0]);
+  renumber(lines);
+  commitEdit(ep, lines);
+  toast(t('toast.deleted', { id: `${si + 1}-${ci + 1}` }));
+}
+// 씬 제목(장소·시간) 고치기: "## 씬 N" 앞부분은 그대로 두고 " · …"만 바꾼다
+function setSceneHeading(ep, si, value) {
+  const sc = ep.doc.scenes[si]; if (sc.h < 0) return;
+  const lines = ep.text.split('\n');
+  const m = /^(##[ \t]+(?:씬|scene)[ \t]*\d*)/i.exec(lines[sc.h]);
+  const head = m ? m[1] : `## ${isEn(ep) ? 'Scene' : '씬'} ${si + 1}`;
+  const v = value.replace(/\s*\n\s*/g, ' ').trim();
+  lines[sc.h] = head + (v ? ' · ' + v : '');
+  commitEdit(ep, lines);
+}
+
+/* ================= 회상·시공간 전환 씬: 검은 배경 + 들어가고 나오는 전환 띠 =================
+   파일: 씬 제목 바로 아래 "- 전환: 회상(줄)" (영어 "- Transition: flashback(lines)"), 끄기는 "- 전환: 없음".
+   괄호 안 효과: 그라데이션·줄·집중선·선·번짐 (영어 gradient·lines·rays·line·blur). 괄호가 없으면 줄.
+   줄이 없어도 씬 제목·연출 의도에 회상·과거·꿈·기억이 있으면 자동(설정에서 끔). 띠는 SVG라 굽기에도 그대로 들어간다 */
+const TRANS = { grad: ['그라데이션', 'gradient'], lines: ['줄', 'lines'], rays: ['집중선', 'rays'], line: ['선', 'line'], blur: ['번짐', 'blur'] };
+const TRANS_IDS = Object.keys(TRANS);
+const TRANS_LINE = /^\s*[-*]\s*(?:전환|transition)\s*[:：]\s*(.+?)\s*$/i;
+function parseTrans(v) {
+  v = String(v).trim();
+  if (/^(없음|none|off|끔)$/i.test(v)) return 'none';
+  const inner = (/[(（]([^)）]*)[)）]/.exec(v) || [, v])[1].trim().toLowerCase();
+  return TRANS_IDS.find(id => TRANS[id][0] === inner || TRANS[id][1] === inner) || 'lines';
+}
+const transText = (fx, en) => fx === 'none' ? (en ? 'none' : '없음') : en ? `flashback(${TRANS[fx][1]})` : `회상(${TRANS[fx][0]})`;
+// 자동: 씬 제목은 낱말만 있어도, 연출 의도는 "회상"·"과거"(하다·했다 꼴 빼고)·"꿈 속"·"기억 속"처럼 장면을 말할 때만
+const FB_HEAD = /회상|과거|꿈|기억|flashback|dream|memory|the past/i;
+const FB_INTENT = /회상(?!하|해|했|한|할)|과거(?!형|에도|와 달리)|꿈\s*(속|장면|씬)|기억\s*(속|장면|씬)|flashback|dream (sequence|scene)|memory scene/i;
+const fbDetect = s => FB_HEAD.test(s.heading || '') || s.cuts.some(c => FB_INTENT.test(c.intent || ''));
+// 씬의 전환 효과 id (없으면 null)
+function sceneFx(s) {
+  if (s.trans) return s.trans === 'none' ? null : s.trans;
+  return prefs.fbAuto && fbDetect(s) ? 'lines' : null;
+}
+// 씬의 "- 전환:" 줄을 쓰거나(fx) 지운다('auto')
+function setSceneTrans(ep, si, fx) {
+  const sc = ep.doc.scenes[si]; if (sc.h < 0) return;
+  const lines = ep.text.split('\n');
+  if (sc.tl != null) lines.splice(sc.tl, 1);
+  if (fx !== 'auto') lines.splice(sc.h + 1, 0, `- ${isEn(ep) ? 'Transition' : '전환'}: ${transText(fx, isEn(ep))}`);
+  commitEdit(ep, lines);
+}
+// 전환 띠 SVG: in = 위(바탕)에서 아래(검정)로, out = 거꾸로. 같은 씬이면 같은 모양(씨앗)
+const BAND_H = { grad: 240, lines: 240, rays: 260, line: 72, blur: 220 };
+let bandSeq = 0;
+function transBand(fx, dir, seed) {
+  const W = 720, H = BAND_H[fx] || 240, r = rng(seed), id = 'tb' + (++bandSeq);
+  let g = '', defs = '';
+  if (fx === 'grad') {
+    defs = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000"/></linearGradient>`;
+    g = `<rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+  } else if (fx === 'lines') {
+    const n = 26, s = H / n;
+    for (let i = 0; i < n; i++) { const th = Math.max(.6, s * Math.pow((i + 1) / n, 1.7)); g += `<rect x="0" y="${(i * s + s - th).toFixed(1)}" width="${W}" height="${(th + .4).toFixed(1)}"/>`; }
+  } else if (fx === 'rays') {
+    const top = H * .72;
+    g = `<rect x="0" y="${top.toFixed(1)}" width="${W}" height="${(H - top + .5).toFixed(1)}"/>`;
+    for (let i = 0; i < 130; i++) {
+      const x = r() * W, w = 1.5 + r() * 5, L = H * (.12 + r() * .6);
+      g += `<path d="M${(x - w / 2).toFixed(1)} ${(top + 1).toFixed(1)}L${x.toFixed(1)} ${(top - L).toFixed(1)}L${(x + w / 2).toFixed(1)} ${(top + 1).toFixed(1)}Z"/>`;
+    }
+  } else if (fx === 'line') {
+    g = `<rect x="0" y="${H * .2}" width="${W}" height="3"/><rect x="0" y="${H * .42}" width="${W}" height="${H * .58 + .5}"/>`;
+  } else {   // blur: 번진 구름 가장자리
+    defs = `<filter id="${id}" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>`;
+    let d = `M-40 ${H + 20}L-40 ${H * .5}`;
+    for (let x = -40; x <= W + 40; x += 40) d += `Q${x + 20} ${(H * (.3 + r() * .25)).toFixed(1)} ${x + 40} ${(H * (.45 + r() * .15)).toFixed(1)}`;
+    g = `<path d="${d}L${W + 40} ${H + 20}Z" filter="url(#${id})"/><rect x="0" y="${H * .8}" width="${W}" height="${H * .2 + .5}"/>`;
+  }
+  if (dir === 'out') g = `<g transform="translate(0 ${H}) scale(1 -1)">${g}</g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="#000">${defs ? '<defs>' + defs + '</defs>' : ''}${g}</svg>`;
+  const box = el('div', { class: `trans trans-${dir} fx-${fx}`, 'aria-hidden': 'true' });
+  box.style.height = H + 'px';
+  box.innerHTML = svg;
+  return box;
+}
+
+/* ================= 저장 ================= */
+function downloadFile(name, text) {   // text: 글 또는 Blob(zip 등)
+  const a = el('a', { href: URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type: 'text/markdown' })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function writeDir(dir, name, text) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
+// 폴더로 열었으면 그 자리에 저장 (덮어쓰기 전 .nado-backup/에 이전 내용, 커넥터와 같은 규칙). 아니면 고친 .ndc를 내려받기
+async function saveAll() {
+  const eps = dirtyEps();
+  if (!eps.length) return;
+  try {
+    if (!work.dir && eps.length > 1) {
+      const z = new (await loadZipLib())();
+      for (const ep of eps) z.file(ep.name, ep.crlf ? ep.text.replace(/\n/g, '\r\n') : ep.text);
+      const name = `${work.title}.zip`.replace(/[\\/:*?"<>|]/g, '');
+      downloadFile(name, await z.generateAsync({ type: 'blob' }));
+      for (const ep of eps) { ep.orig = ep.text; ep.dirty = false; }
+      updateSaveBtn();
+      toast(t('toast.downloaded', { names: name }));
+      return;
+    }
+    for (const ep of eps) {
+      const out = ep.crlf ? ep.text.replace(/\n/g, '\r\n') : ep.text;
+      if (work.dir) {
+        const bdir = await work.dir.getDirectoryHandle('.nado-backup', { create: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        await writeDir(bdir, `${stamp}_${ep.name}`, ep.crlf ? ep.orig.replace(/\n/g, '\r\n') : ep.orig);
+        await writeDir(work.dir, ep.name, out);
+      } else downloadFile(ep.name, out);
+      ep.orig = ep.text; ep.dirty = false;
+    }
+    updateSaveBtn();
+    toast(t(work.dir ? 'toast.saved' : 'toast.downloaded', { names: eps.map(e => e.name).join(', ') }));
+  } catch (e) { errBox(t('toast.saveFail', { msg: e.message === 'JSZip' ? t('err.zipLib') : e.message })); }
+}
+async function leaveOk() { return !dirtyEps().length || window.confirm(t('confirm.unsaved')); }
+addEventListener('beforeunload', e => { if (dirtyEps().length) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ================= 편집 창 ================= */
+function editField(si, ci, key) {
+  const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci];
+  $('#edit-h').textContent = t(`edit.h.${key}`, { id: `${si + 1}-${ci + 1}` });
+  $('#edit-desc').textContent = t(`edit.desc.${key}`);
+  $('#edit-ta').placeholder = t(`edit.ph.${key}`);
+  $('#edit-ta').dataset.tip = t(`tip.editTa.${key}`);
+  $('#edit-ta').value = cut[key];
+  $('#edit-ok').onclick = () => { $('#edit-dlg').close(); if ($('#edit-ta').value !== cut[key]) setField(ep, si, ci, key, $('#edit-ta').value); };
+  $('#edit-dlg').showModal(); $('#edit-ta').focus();
+}
+const editDialogue = (si, ci) => editField(si, ci, 'dialogue');
+function editHeading(si) {
+  const ep = work.eps[cur], sc = ep.doc.scenes[si];
+  $('#edit-h').textContent = t('edit.h.heading', { n: si + 1 });
+  $('#edit-desc').textContent = t('edit.desc.heading');
+  $('#edit-ta').placeholder = t('edit.ph.heading');
+  $('#edit-ta').dataset.tip = t('tip.editTa.heading');
+  $('#edit-ta').value = sc.heading;
+  $('#edit-ok').onclick = () => { $('#edit-dlg').close(); if ($('#edit-ta').value.trim() !== sc.heading) setSceneHeading(ep, si, $('#edit-ta').value); };
+  $('#edit-dlg').showModal(); $('#edit-ta').focus();
+}
+function pickImage(si, ci) {
+  const ep = work.eps[cur], cut = ep.doc.scenes[si].cuts[ci], now = cutImage(cut);
+  $('#pick-h').textContent = t('pick.h', { id: `${si + 1}-${ci + 1}` });
+  $('#pick-list').replaceChildren(...candidates(cut).map(c => {
+    const src = srcOf(c.path);
+    const b = el('button', { type: 'button', class: 'cand' + (c.path === now ? ' on' : ''), 'data-tip': t('tip.cand', { label: c.label }) },
+      src ? mediaEl(src, c.path, c.label) : el('span', { class: 'cand-miss' }, t('cut.noImg')),
+      el('span', {}, c.label + (c.path === now ? ' · ' + t('pick.now') : '')));
+    b.onclick = () => {
+      $('#pick-dlg').close();
+      if (c.path === now) return;
+      if (c.path === cut.sketch && !cut.results.some(r => r.path === c.path)) adoptImage(ep, si, ci, null); else adoptImage(ep, si, ci, c.path);
+    };
+    return b;
+  }));
+  $('#pick-dlg').showModal();
+}
+
+/* ================= 그리기 ================= */
+function epLabel(e) { return t('ep.label', { n: e.doc.episode || work.eps.indexOf(e) + 1 }); }
+function fillEpSel() {
+  const s = $('#ep-sel');
+  s.replaceChildren(...work.eps.map((e, i) => el('option', { value: String(i) }, epLabel(e))));
+  s.value = String(cur);
+}
+/* ================= 말풍선 그리기 (클립 스튜디오 말풍선·플래시 도구의 원리를 참고해 새로 그림) =================
+   1) 글자 크기를 잰 뒤 그 둘레에 넉넉한 모양을 실제 픽셀 크기로 그린다 (늘이지 않음)
+   2) 꼬리는 몸통과 한 선: 외곽선을 두껍게 한 번, 그 위에 채우기를 한 번 그려 겹친 안쪽 선을 지운다
+   3) 플래시는 가는 선 수백 개(집중선), 구름·물결·손그림은 같은 글이면 같은 모양으로 조금씩 들쭉날쭉 */
+function rng(seed) { let v = seed % 2147483646 + 1; return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646; }
+function hashStr(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 2147483646; return h; }
+const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+const at = (g, a, r = 1) => [g.cx + g.rx * r * Math.cos(a), g.cy + g.ry * r * Math.sin(a)];
+const perim = g => Math.PI * (3 * (g.rx + g.ry) - Math.sqrt((3 * g.rx + g.ry) * (g.rx + 3 * g.ry)));
+const poly = pts => 'M' + pts.map(p => P(p[0], p[1])).join('L') + 'Z';
+// 점들을 지나는 부드러운 닫힌 곡선
+function smooth(pts) {
+  const n = pts.length; let d = 'M' + P(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    d += 'C' + P(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6) + ' ' + P(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6) + ' ' + P(p2[0], p2[1]);
+  }
+  return d + 'Z';
+}
+const ellD = (g, k = 0) => { const rx = g.rx - k, ry = g.ry - k; return `M${P(g.cx - rx, g.cy)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${P(g.cx + rx, g.cy)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${P(g.cx - rx, g.cy)}Z`; };
+const rectD = (g, r = 0) => { const x0 = g.cx - g.rx, y0 = g.cy - g.ry, x1 = g.cx + g.rx, y1 = g.cy + g.ry; r = Math.min(r, g.ry); return r ? `M${P(x0 + r, y0)}H${(x1 - r).toFixed(1)}Q${P(x1, y0)} ${P(x1, y0 + r)}V${(y1 - r).toFixed(1)}Q${P(x1, y1)} ${P(x1 - r, y1)}H${(x0 + r).toFixed(1)}Q${P(x0, y1)} ${P(x0, y1 - r)}V${(y0 + r).toFixed(1)}Q${P(x0, y0)} ${P(x0 + r, y0)}Z` : `M${P(x0, y0)}H${x1.toFixed(1)}V${y1.toFixed(1)}H${x0.toFixed(1)}Z`; };
+// 둘레를 따라 n개 점, 반지름 배율 rf(i, 각도)
+function ring(g, n, rf, a0 = -Math.PI / 2) { const pts = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; pts.push(at(g, a, rf(i, a))); } return pts; }
+const pxr = (g, px) => px * (g.k || 1) / Math.min(g.rx, g.ry);   // px(15px 글자 기준)를 반지름 배율로
+// 바깥으로 뻗는 가는 선(끝이 뾰족한 쐐기) 묶음
+function rays(g, n, from, len, base, jit) {
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + (g.rnd() - .5) * jit * 2 * Math.PI / n;
+    const L = len[0] + g.rnd() * (len[1] - len[0]), r0 = 1 + pxr(g, from), r1 = r0 + pxr(g, L);
+    const [x0, y0] = at(g, a, r0), [x1, y1] = at(g, a, r1), nx = -Math.sin(a) * base / 2, ny = Math.cos(a) * base / 2;
+    d += `M${P(x0 + nx, y0 + ny)}L${P(x1, y1)}L${P(x0 - nx, y0 - ny)}Z`;
+  }
+  return d;
+}
+const circ = (x, y, r) => `M${P(x - r, y)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0Z`;
+const FIT_MARK = [1.1, 1.05, 5.4, 4.2];
+function markRound(g) {
+  return smooth(ring(g, 16, (_, a) => 1 + pxr(g,
+    .33 * Math.sin(3 * a + .7) + .24 * Math.cos(5 * a - .45))));
+}
+
+function markBurst(g) {
+  const tips = [6, 7.5, 5, 7, 4.5, 6, 7];
+  const step = Math.PI * 2 / tips.length;
+  const points = tips.map((tip, i) => at(g,
+    i * step - 1.42 + (g.rnd() - .5) * .18, 1 + pxr(g, tip)));
+  // 가시 끝만 짧은 직선으로 남기고, 가시 사이는 안쪽으로 휘게 그린다.
+  const shoulder = (tip, control) => tip.map((v, axis) => v + (control[axis] - v) * .12);
+  let d = 'M' + P(...points[0]);
+  for (let i = 0; i < points.length; i++) {
+    const a = (i + .5) * step - 1.42 + (g.rnd() - .5) * .15;
+    const control = at(g, a, .84 + g.rnd() * .065);
+    const next = points[(i + 1) % points.length];
+    d += 'L' + P(...shoulder(points[i], control)) +
+      'Q' + P(...control) + ' ' + P(...shoulder(next, control)) +
+      'L' + P(...next);
+  }
+  return d + 'Z';
+}
+
+// 기호의 원래 대사는 유지하고, 짧은 기호 조합만 직접 그린 글리프로 표시한다.
+const MARK_GLYPHS = {
+  '?': [
+    [34, 'M1 14C2 7 10 3 17 2C23 1 30 2 32 8C35 15 29 21 22 24C18 26 16 28 15 31C14 33 10 33 9 30C8 25 12 22 17 18C21 15 24 13 23 10C22 7 17 8 13 10C9 12 9 17 5 18C2 19 0 17 1 14ZM7 38C8 35 11 34 15 35C18 36 17 41 14 43C10 45 5 43 7 38Z'],
+    [31, 'M2 12C4 5 11 2 18 3C26 3 31 7 30 13C29 20 21 23 17 27C15 29 15 33 11 33C7 33 7 29 9 26C11 22 17 18 20 15C24 11 19 8 15 9C11 9 10 12 8 16C6 19 1 17 2 12ZM6 38C7 35 12 34 14 36C17 38 14 44 10 44C6 44 4 41 6 38Z'],
+    [31, 'M1 12C4 5 12 1 20 2C26 3 30 7 29 13C28 19 23 22 17 26C15 28 14 31 12 32C8 34 6 30 8 26C10 21 15 19 19 15C24 11 21 8 17 8C12 8 9 12 7 16C5 19 0 16 1 12ZM5 38C6 35 11 33 14 36C17 38 12 44 9 44C5 44 4 41 5 38Z'],
+  ],
+  '!': [
+    [22, 'M20 3C23 5 20 10 18 15L11 30C10 33 6 34 4 31C3 29 5 25 6 21L10 7C11 2 16 0 20 3ZM3 38C5 34 10 35 12 37C14 40 10 45 6 44C2 44 1 42 3 38Z'],
+    [21, 'M18 2C22 3 22 7 20 11C18 16 14 22 11 28C9 32 6 33 4 31C3 29 4 26 6 21L11 7C12 3 14 1 18 2ZM2 38C4 35 7 34 10 36C14 38 10 43 7 44C3 45 0 42 2 38Z'],
+    [22, 'M20 4C23 7 19 12 17 17L11 29C9 33 6 34 4 31C3 29 6 23 7 18L10 8C12 2 16 1 20 4ZM3 38C4 35 8 34 11 36C14 38 11 42 8 43C4 45 1 42 3 38Z'],
+  ],
+  '♥': [
+    [50, 'M22 42C17 42 10 35 6 28C1 21 0 14 2 9C4 4 9 5 13 9C17 13 18 18 20 20C23 15 27 5 33 5C38 6 39 11 38 17C37 25 31 37 25 41Q23 43 22 42ZM47 5Q48 8 50 9Q48 10 47 13Q46 10 44 9Q46 8 47 5Z'],
+  ],
+  '…': [
+    [37, 'M2 26Q2 22 6 22Q10 22 10 26Q10 30 5 30Q1 30 2 26ZM14 24Q14 20 19 20Q23 20 23 24Q22 28 18 28Q14 28 14 24ZM27 23Q27 19 32 19Q36 20 35 24Q34 28 30 27Q27 27 27 23Z'],
+  ],
+};
+function markSymbols(text) {
+  const symbols = text.trim().replace(/\uFE0[EF]/g, '').replace(/^\.\.\.$/, '…');
+  if (!/^[?!♥…]{1,3}$/.test(symbols)) return [];
+  return [...symbols].map((symbol, i) => {
+    const glyphs = MARK_GLYPHS[symbol];
+    return glyphs[i % glyphs.length];
+  });
+}
+const FIT_ELL = [1.3, 1.42, 14, 11], FIT_BOX = [1, 1, 14, 10];
+// id: fit(글자 → 반지름: [가로배, 세로배, 가로 여백, 세로 여백]), body(몸통), kind(line 외곽선 / flash 선 / fill 채우기만 / none), tail(꼬리 종류), cls(글자·색), dash, extra(덧선)
+const STYLES = {
+  round: { body: g => ellD(g) },
+  oval: { fit: [1.5, 1.25, 18, 7], body: g => ellD(g) },
+  box: { fit: FIT_BOX, body: g => rectD(g) },
+  soft: { fit: FIT_BOX, body: g => rectD(g, 14) },
+  cloud: { fit: [1.36, 1.5, 20, 16], tail: 'dots', body: g => {
+    const n = Math.max(8, Math.round(perim(g) / 34)), pts = [];
+    for (let i = 0; i < n; i++) pts.push(at(g, (i + (g.rnd() - .5) * .35) / n * Math.PI * 2, .9));
+    let d = 'M' + P(...pts[0]);
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], r = Math.hypot(b[0] - a[0], b[1] - a[1]) * (.55 + g.rnd() * .12); d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${P(...b)}`; }
+    return d + 'Z';
+  } },
+  burst: { fit: [1.3, 1.45, 20, 17], cls: 'bold', tw: 20, body: g => {
+    const n = Math.max(20, Math.round(perim(g) / 15)), pts = [];
+    for (let i = 0; i < n * 2; i++) pts.push(at(g, (i + (g.rnd() - .5) * .35) / (n * 2) * Math.PI * 2, i % 2 ? .92 : 1 + pxr(g, 5 + g.rnd() * 9 + (g.rnd() < .18 ? 8 : 0))));
+    return poly(pts);
+  } },
+  flash: { kind: 'flash', fit: [1.3, 1.45, 18, 14], tail: 'none', lines: g => rays(g, Math.round(perim(g) / 3.2), 3, [14, 34], 1.7, .5) },
+  dense: { kind: 'flash', fit: [1.3, 1.45, 18, 14], tail: 'none', lines: g => rays(g, Math.round(perim(g) / 1.3), 2, [18, 42], .9, 1) },
+  urchin: { kind: 'flash', fit: [1.3, 1.45, 18, 14], tail: 'none', lines: g => rays(g, Math.round(perim(g) / 2.2), -1, [8, 20], 3, 1) },
+  bflash: { kind: 'fill', fit: [1.3, 1.45, 22, 18], tail: 'none', cls: 'inv bold', body: g => {
+    const n = Math.round(perim(g) / 9), pts = [];
+    for (let i = 0; i < n * 2; i++) pts.push(at(g, (i + (g.rnd() - .5) * .6) / (n * 2) * Math.PI * 2, i % 2 ? 1 : 1 + pxr(g, 8 + g.rnd() * 14)));
+    return poly(pts);
+  } },
+  firework: { kind: 'flash', fit: [1.3, 1.45, 18, 14], tail: 'none', lines: g => {
+    let d = '';
+    const n = Math.round(perim(g) / 13);
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (g.rnd() - .5) * .2; [[7, 2], [14, 1.6], [21, 1.1]].forEach(([o, r]) => { const [x, y] = at(g, a, 1 + pxr(g, o + g.rnd() * 3)); d += circ(x, y, r * g.k); }); }
+    return d;
+  } },
+  spike: { fit: [1.3, 1.45, 18, 15], tw: 16, body: g => poly(ring(g, Math.round(perim(g) / 8) * 2, i => i % 2 ? 1 : 1 + pxr(g, 6))) },
+  wave: { fit: [1.32, 1.46, 16, 13], body: g => { const n = Math.round(perim(g) / 15) * 2; return smooth(ring(g, n, i => 1 + (i % 2 ? 1 : -1) * pxr(g, 1.7))); } },
+  shaky: { body: g => { const ph = [g.rnd() * 6, g.rnd() * 6]; return smooth(ring(g, 28, (i, a) => 1 + pxr(g, 1.6 * Math.sin(3 * a + ph[0]) + 1.1 * Math.sin(5 * a + ph[1]) + (g.rnd() - .5) * 1.2))); },
+    extra: g => { const ph = g.rnd() * 6; return smooth(ring(g, 22, (i, a) => 1 + pxr(g, -1.4 + 1.3 * Math.sin(4 * a + ph))), 0); } },
+  dashed: { dash: '8 5', body: g => ellD(g) },
+  dotted: { dash: '0.1 5.5', body: g => ellD(g) },
+  double: { body: g => ellD(g), extra: g => ellD(g, 5) },
+  zap: { fit: [1.3, 1.45, 17, 14], tail: 'zap', body: g => poly(ring(g, Math.round(perim(g) / 11) * 2, i => 1 + (i % 2 ? 1 : -1) * pxr(g, 3.4))) },
+  ice: { fit: [1.32, 1.5, 18, 15], cls: 'icy', body: g => { const n = 9 + Math.floor(g.rnd() * 3); return poly(ring(g, n, () => .98 + g.rnd() * .12, -Math.PI / 2 + g.rnd())); } },
+  heart: { fit: [1.45, 1.75, 16, 18], tail: 'none', cls: 'pink', body: g => {
+    const X = u => g.cx - g.rx * 1.08 + u / 100 * g.rx * 2.16, Y = v => g.cy - g.ry * 1.02 + v / 100 * g.ry * 2.16;
+    return `M${P(X(50), Y(97))}C${P(X(20), Y(75))} ${P(X(-2), Y(57))} ${P(X(-2), Y(31))}C${P(X(-2), Y(12))} ${P(X(14), Y(1))} ${P(X(29), Y(1))}C${P(X(40), Y(1))} ${P(X(47), Y(8))} ${P(X(50), Y(17))}C${P(X(53), Y(8))} ${P(X(60), Y(1))} ${P(X(71), Y(1))}C${P(X(86), Y(1))} ${P(X(102), Y(12))} ${P(X(102), Y(31))}C${P(X(102), Y(57))} ${P(X(80), Y(75))} ${P(X(50), Y(97))}Z`;
+  } },
+  // 기호 말풍선: 대사에 ? ! ?! ♥ 같은 기호 한두 글자를 쓰면 작은 말풍선에 크게 (나도에서 직접 그린 모양)
+  mark: { fit: FIT_MARK, cls: 'mark', tw: 7.8, tail: 'mark', body: markRound },
+  markred: { fit: FIT_MARK, cls: 'mark mred', tw: 7.8, tail: 'mark', body: markRound },
+  markburst: { fit: [1.15, 1.06, 6.8, 5.6], cls: 'mark', tw: 19, tail: 'mark', body: markBurst },
+  markdark: { fit: FIT_MARK, cls: 'mark inv', tw: 7.8, tail: 'mark', body: markRound },
+  drip: { fit: [1.3, 1.4, 16, 12], tail: 'none', cls: 'drip-c', body: g => {
+    let d = smooth(ring(g, 24, (i, a) => 1 + pxr(g, 1.3 * Math.sin(5 * a + 1))));
+    for (const u of [-.45, .05, .5]) {
+      const a = Math.PI / 2 + u * (.8 + g.rnd() * .2), [x, y] = at(g, a, .97), L = (10 + g.rnd() * 16) * g.k, w = (3 + g.rnd() * 2.5) * g.k;
+      d += `M${P(x - w, y - 4 * g.k)}C${P(x - w, y + L * .6)} ${P(x - w * .9, y + L)} ${P(x, y + L)}C${P(x + w * .9, y + L)} ${P(x + w, y + L * .6)} ${P(x + w, y - 4 * g.k)}Z`;
+    }
+    return d;
+  } },
+  dark: { cls: 'inv', body: g => ellD(g) },
+  narr: { fit: [1, 1, 14, 9], tail: 'none', cls: 'box-n', body: g => rectD(g) },
+  caption: { fit: [1, 1, 14, 8], kind: 'fill', tail: 'none', cls: 'cap', body: g => rectD(g, 3) },
+  plain: { fit: [1, 1, 4, 2], kind: 'none', tail: 'none', cls: 'txt' },
+  sfx: { fit: [1, 1, 4, 2], kind: 'none', tail: 'none', cls: 'fx' },
+};
+const STYLE_IDS = Object.keys(STYLES);
+const ARROWS = { '↙': 125, '↓': 90, '↘': 55, '←': 180, '→': 0, '↖': 235, '↑': 270, '↗': 305 };   // 화면 각도(도)
+const TAILS = ARROWS;
+const TAIL_FREE = /^@(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/;   // @가로%,세로% = 꼬리 끝이 가리키는 그림 위 자리
+// 꼬리 끝(말풍선 안 좌표). 없으면 null
+function tailTip(b, g, scale = 1) {
+  const tail = b.dataset.tail;
+  if (!tail || tail === '·') return null;
+  const m = TAIL_FREE.exec(tail), item = b.closest('.item'), panel = b.closest('.panel');
+  if (m && item && panel && item.style.left) {
+    const pw = panel.offsetWidth || 400, ph = panel.offsetHeight || 500;
+    return [g.cx + (m[1] - parseFloat(item.style.left)) / 100 * pw, g.cy + (m[2] - parseFloat(item.style.top)) / 100 * ph];
+  }
+  // 방향 꼬리: 뿌리를 옮기면 꼬리째 그 자리에서 바깥으로 (방향 단추를 다시 누르면 뿌리는 자동)
+  const deg = b.dataset.root ? +b.dataset.root : ARROWS[tail] ?? 90, a = deg * Math.PI / 180, L = 26 * g.k * scale * (b.dataset.len ? Math.min(300, Math.max(20, +b.dataset.len)) / 100 : 1);
+  const [ex, ey] = at(g, a);
+  return [ex + Math.cos(a) * L, ey + Math.sin(a) * L];
+}
+// 꼬리의 뼈대: 뿌리 E(말풍선 둘레), 끝 T, 길이·옆 방향, 휨(px). sh = { root: 각도, bend: % } (없으면 자동)
+function tailGeom(g, T, sh = {}) {
+  const dx = (T[0] - g.cx) / g.rx, dy = (T[1] - g.cy) / g.ry;
+  if (Math.hypot(dx, dy) < 1.05) return null;   // 꼬리 끝이 말풍선 안이면 꼬리 없음
+  const th = sh.root != null && sh.root !== '' ? +sh.root * Math.PI / 180 : Math.atan2(dy, dx);
+  const E = at(g, th), ux = T[0] - E[0], uy = T[1] - E[1], len = Math.hypot(ux, uy) || 1, px = -uy / len, py = ux / len;
+  const bend = sh.bend != null && sh.bend !== '' ? +sh.bend / 100 * len : Math.min(16 * g.k, len * .28);
+  return { th, E, ux, uy, len, px, py, bend, M: [E[0] + ux / 2 + px * bend * .4, E[1] + uy / 2 + py * bend * .4] };   // M: 꼬리 가운데(휨 손잡이)
+}
+function tailPath(kind, g, T, hw = 13, sh = {}) {
+  const G = tailGeom(g, T, sh);
+  if (!G) return '';
+  const { th, E, ux, uy, len, px, py, bend } = G;
+  if (kind === 'dots') {   // 동그라미 꼬리도 휨을 따라
+    const C = [E[0] + ux / 2 + px * bend, E[1] + uy / 2 + py * bend], q = k => [(1 - k) ** 2 * E[0] + 2 * k * (1 - k) * C[0] + k * k * T[0], (1 - k) ** 2 * E[1] + 2 * k * (1 - k) * C[1] + k * k * T[1]];
+    return [[.3, 6], [.62, 4], [.92, 2.6]].map(([k, r]) => circ(...q(k), r * g.k)).join('');
+  }
+  const dl = Math.min(.55, hw * g.k / Math.min(g.rx * 1.6, g.ry * 2.2)), B1 = at(g, th - dl, .9), B2 = at(g, th + dl, .9);
+  if (kind === 'mark') {
+    const C1 = [B1[0] + ux * .6 + px * bend * .65, B1[1] + uy * .6 + py * bend * .65];
+    const C2 = [B2[0] + ux * .53 + px * bend * .55, B2[1] + uy * .53 + py * bend * .55];
+    return `M${P(...B1)}Q${P(...C1)} ${P(...T)}Q${P(...C2)} ${P(...B2)}Z`;
+  }
+  if (kind === 'zap') {
+    const Q = (k, o) => [E[0] + ux * k + px * o * g.k, E[1] + uy * k + py * o * g.k];
+    return poly([B1, Q(.38, 7), Q(.45, -1), Q(.72, 6), T, Q(.6, -5), Q(.52, 2), Q(.3, -6), B2]);
+  }
+  const C1 = [(B1[0] + T[0]) / 2 + px * bend, (B1[1] + T[1]) / 2 + py * bend], C2 = [(B2[0] + T[0]) / 2 + px * bend * .55, (B2[1] + T[1]) / 2 + py * bend * .55];
+  return `M${P(...B1)}Q${P(...C1)} ${P(...T)}Q${P(...C2)} ${P(...B2)}Z`;
+}
+/* ================= 말풍선 붓: 작품설정.md의 ## 말풍선 (편집기 balloon.html로 손으로 그린 0~100 SVG, NDC-SPEC '말풍선 붓') =================
+   사용자가 그린 SVG라 그대로 넣지 않는다. <path>의 d·fill·stroke·stroke-width·stroke-dasharray만 검사해서 꺼내 새로 그린다 */
+let brushes = new Map();   // 이름(띄어쓰기는 _) → { name, paths, pad:[위, 옆], tail, dark }
+const SAFE_D = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/, SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d.,\s%]+\))$/i, SAFE_NUMS = /^[\d.,\s]+$/;
+const brushKey = name => String(name).trim().replace(/\s+/g, '_');
+function parseBrushSvg(text) {
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+  if (!svg || svg.nodeName.toLowerCase() !== 'svg') return null;
+  const paths = [];
+  for (const p of svg.querySelectorAll('path')) {
+    const d = (p.getAttribute('d') || '').trim();
+    if (!d || d.length > 30000 || !SAFE_D.test(d)) continue;
+    const pick = (a, re) => { const v = (p.getAttribute(a) || '').trim(); return re.test(v) ? v : ''; };
+    paths.push({ d, fill: pick('fill', SAFE_COLOR), stroke: pick('stroke', SAFE_COLOR), sw: pick('stroke-width', /^\d{1,2}(\.\d+)?$/), dash: pick('stroke-dasharray', SAFE_NUMS) });
+  }
+  if (!paths.length) return null;
+  const pad = (svg.getAttribute('data-pad') || '').trim().split(/\s+/).map(Number);
+  return {
+    paths, pad: pad.length >= 2 && pad.slice(0, 2).every(n => n >= 0 && n < 200) ? pad.slice(0, 2) : [16, 24],
+    tail: ({ tri: 'curve', dots: 'dots', zap: 'zap', none: 'none' })[svg.getAttribute('data-tail')] || 'curve',
+    dark: svg.getAttribute('data-dark') === '1',
+  };
+}
+async function loadBrushes(map, settingText) {
+  brushes = new Map();
+  let sec = false;
+  for (const line of String(settingText || '').split('\n')) {
+    const h = /^##[ \t]+(.*?)\s*$/.exec(line);
+    if (h) { sec = /^(말풍선|balloons?)$/i.test(h[1]); continue; }
+    if (!sec) continue;
+    const m = /^\s*[-*]\s+([^:：]{1,40}?)\s*[:：]\s*!\[[^\]]*\]\((?:<([^>]+)>|([^)\s]+))\)/.exec(line); if (!m) continue;
+    let path = m[2] || m[3]; try { path = decodeURI(path); } catch { }
+    const f = map.get(path.replace(/^\.\//, '')); if (!f) continue;
+    try { const b = parseBrushSvg(await readText(f)); if (b) brushes.set(brushKey(m[1]), { ...b, name: m[1].trim() }); } catch { }
+  }
+}
+// 모양 id → 그리기 정보. 붓은 'b:이름'. 없는 붓은 기본 말풍선으로 그리되 파일의 이름은 지킨다
+function getStyle(st) {
+  if (!String(st).startsWith('b:')) return STYLES[st] || STYLES.round;
+  const b = brushes.get(st.slice(2)); if (!b) return STYLES.round;
+  return { brush: b, fit: [1.12, 1.22, b.pad[1], b.pad[0]], tail: b.tail, cls: b.dark ? 'inv' : '' };
+}
+function brushSvg(S, g, tail) {
+  const tr = ` vector-effect="non-scaling-stroke" transform="scale(${(g.W / 100).toFixed(4)} ${(g.H / 100).toFixed(4)})"`;
+  const body = S.brush.paths, tails = tail.split(/(?=M)/).filter(Boolean);
+  const ol = body.map(p => `<path class="ol"${tr}${p.dash ? ` stroke-dasharray="${p.dash}"` : ''} d="${p.d}"/>`).join('') + tails.map(d => `<path class="ol" d="${d}"/>`).join('');
+  const fl = body.map(p => `<path class="fl"${tr} d="${p.d}"/>`).join('') + tails.map(d => `<path class="fl" d="${d}"/>`).join('');
+  return ol + fl;
+}
+// 붓의 색·굵기를 말풍선에 (검은 바탕 붓은 class inv가 맡음)
+function brushVars(b, S) {
+  for (const v of ['--bf', '--bs', '--bw']) b.style.removeProperty(v);
+  if (!S.brush || S.brush.dark) return;
+  const p = S.brush.paths[0];
+  if (p.fill) b.style.setProperty('--bf', p.fill);
+  if (p.stroke) b.style.setProperty('--bs', p.stroke);
+  if (p.sw) b.style.setProperty('--bw', (p.sw * .85).toFixed(2) + 'px');
+}
+
+// 말풍선 하나를 지금 글자 크기에 맞춰 다시 그린다
+function layoutBubble(b) {
+  const S = getStyle(b.dataset.st), tx = b.querySelector('.tx');
+  brushVars(b, S);
+  const isMark = S.tail === 'mark', glyphs = isMark ? markSymbols(tx.textContent) : [];
+  const glyphWidth = glyphs.reduce((width, [w]) => width + w + 3, 0) - 3;
+  if (isMark) {
+    tx.classList.toggle('mark-drawn', glyphs.length > 0);
+    tx.style.width = glyphs.length ? (glyphWidth / 44).toFixed(3) + 'em' : '';
+  }
+  let tw = tx.offsetWidth, th = tx.offsetHeight;
+  if (!tw) {   // 아직 화면에 없을 때(시험 등): 글자 수로 어림
+    const ls = tx.textContent.split('\n'), longest = Math.max(1, ...ls.map(l => [...l].length));
+    tw = Math.min(170, longest * 14 + 4); th = 22 * Math.max(ls.length, Math.ceil(longest * 14 / 170));
+  }
+  const [kx, ky, mx, my] = S.fit || FIT_ELL;
+  const k = (parseFloat(getComputedStyle(b).fontSize) || 15) / 15;
+  let rx = tw / 2 * kx + mx * k, ry = th / 2 * ky + my * k;
+  if (isMark) rx = Math.max(rx, ry * 1.015);
+  if (S.kind !== 'none' && !S.fit) rx = Math.max(rx, ry * 1.12);
+  b.style.padding = `${(ry - th / 2).toFixed(1)}px ${(rx - tw / 2).toFixed(1)}px`;
+  const g = { W: rx * 2, H: ry * 2, cx: rx, cy: ry, rx, ry, k, rnd: rng(hashStr(tx.textContent + b.dataset.st)) };
+  b.querySelector('.bsvg')?.remove();
+  if (S.kind === 'none') return;
+  const sh = { root: b.dataset.root, bend: b.dataset.bend };
+  const T = S.tail === 'none' ? null : tailTip(b, g, isMark ? .30 : 1), tail = T ? tailPath(S.tail || 'curve', g, T, S.tw, sh) : '', G = T ? tailGeom(g, T, sh) : null;
+  let svg;
+  if (S.brush) svg = brushSvg(S, g, tail);
+  else if (S.kind === 'flash') svg = `<path class="ln" d="${S.lines(g)}"/><path class="fl" d="${ellD(g)}"/>`;
+  else if (S.kind === 'fill') svg = (S.body(g) + tail).split(/(?=M)/).filter(Boolean).map(d => `<path class="fl" d="${d}"/>`).join('');
+  else {
+    const parts = (S.body(g) + tail).split(/(?=M)/).filter(Boolean), dash = S.dash ? ` stroke-dasharray="${S.dash}"` : '';
+    svg = parts.map(d => `<path class="ol"${dash} d="${d}"/>`).join('') + parts.map(d => `<path class="fl" d="${d}"/>`).join('') + (S.extra ? `<path class="ex" d="${S.extra(g)}"/>` : '');
+  }
+  if (glyphs.length) {
+    const glyphScale = k * 15 / 44;
+    let x = 0;
+    const marks = glyphs.map(([width, d]) => {
+      const path = `<path transform="translate(${x} 0)" d="${d}"/>`;
+      x += width + 3;
+      return path;
+    }).join('');
+    svg += `<g class="mark-symbol" transform="translate(${P(g.cx - glyphWidth * glyphScale / 2, g.cy - 22 * glyphScale)}) scale(${glyphScale})">${marks}</g>`;
+  }
+  b.insertAdjacentHTML('afterbegin', `<svg class="bsvg" width="${g.W.toFixed(0)}" height="${g.H.toFixed(0)}" viewBox="0 0 ${g.W.toFixed(1)} ${g.H.toFixed(1)}" aria-hidden="true">${svg}</svg>`);
+  b.dataset.tailx = T ? T[0].toFixed(1) : ''; b.dataset.taily = T ? T[1].toFixed(1) : '';
+  b.dataset.geo = G ? [g.cx, g.cy, g.rx, g.ry, ...G.E, ...G.M].map(v => v.toFixed(1)).join(',') : '';   // 손잡이 자리(뿌리·휨)
+}
+// 화면에 붙은 말풍선을 모두 다시 그린다 (글꼴·그림 크기가 바뀌었을 때도)
+function layoutAll(root = document) {
+  root.querySelectorAll('.bub').forEach(layoutBubble);
+  root.querySelectorAll?.('.ov').forEach(placeTailHandles);
+}
+// 편집 모드: 그림 위 말풍선의 꼬리 끝에 파란 점 (끌어서 말하는 사람을 가리키게)
+function placeTailHandles(ov) {
+  ov.querySelectorAll('.th').forEach(h => h.remove());
+  if (!document.body.classList.contains('editing')) return;
+  const panel = ov.closest('.panel'), pw = panel.offsetWidth || 400, ph = panel.offsetHeight || 500;
+  for (const item of ov.querySelectorAll('.item')) {
+    const b = item.classList.contains('bub') ? item : item.querySelector('.bub');
+    if (!b || b.dataset.tailx === '' || b.dataset.tailx == null) continue;
+    const bw = b.offsetWidth || parseFloat(b.querySelector('.bsvg')?.getAttribute('width')) || 0, bh = b.offsetHeight || parseFloat(b.querySelector('.bsvg')?.getAttribute('height')) || 0;
+    const x = parseFloat(item.style.left) + (b.dataset.tailx - bw / 2) / pw * 100, y = parseFloat(item.style.top) + (b.dataset.taily - bh / 2) / ph * 100;
+    const h = el('div', { class: 'th', 'data-n': item.dataset.n, 'data-tip': t('tip.tailHandle') });
+    h.style.left = x + '%'; h.style.top = y + '%';
+    ov.append(h);
+    const geo = (b.dataset.geo || '').split(',').map(Number);
+    if (geo.length === 8) [['th-root', 4, 'tip.tailRoot'], ['th-bend', 6, 'tip.tailBend']].forEach(([cls, i, tip]) => {
+      const k = el('div', { class: 'th ' + cls, 'data-n': item.dataset.n, 'data-tip': t(tip) });
+      k.style.left = parseFloat(item.style.left) + (geo[i] - bw / 2) / pw * 100 + '%'; k.style.top = parseFloat(item.style.top) + (geo[i + 1] - bh / 2) / ph * 100 + '%';
+      ov.append(k);
+    });
+  }
+}
+let relayoutT = 0;
+const relayoutSoon = () => { clearTimeout(relayoutT); relayoutT = setTimeout(() => layoutAll($('#strip')), 120); };
+addEventListener('resize', relayoutSoon);
+document.fonts?.ready?.then(relayoutSoon);
+// 파일의 모양 이름: 한국어(원본) 또는 영어 id 둘 다 읽는다
+function styleId(tok) { const k = String(tok).toLowerCase(); return STYLE_IDS.find(id => id === k || I18N.ko['st.' + id] === tok || I18N.en['st.' + id].toLowerCase() === k) || null; }
+// 기본 모양이 아니면 말풍선 붓 이름으로 본다 (기본 모양과 이름이 겹치면 기본이 먼저)
+const styleOrBrush = tok => styleId(tok) || 'b:' + brushKey(tok);
+const styleName = (st, en) => st.startsWith('b:') ? st.slice(2) : en ? st : I18N.ko['st.' + st];
+function defaultStyle(p) { return p.type === 'sfx' ? 'sfx' : p.type === 'narr' ? 'narr' : ({ thought: 'cloud', shout: 'burst', whisper: 'dashed', phone: 'zap', off: 'double' })[p.kind] || 'round'; }
+function bubbleBox(text, st, tail, shape) {
+  const S = getStyle(st);
+  const b = el('div', { class: `bub st-${st}${S.cls ? ' ' + S.cls : ''}` });
+  b.dataset.st = st; b.dataset.tail = tail || '';
+  for (const k of ['root', 'bend', 'len']) if (shape?.[k] != null) b.dataset[k] = shape[k];
+  b.append(el('span', { class: 'tx' }, text));
+  layoutBubble(b);
+  return b;
+}
+
+/* ================= #### 칸: 컷 크기·여백·말풍선 자리 (NDC v0.3 제안, 모르는 칸이라 옛 프로그램은 무시) =================
+   - 크기: 폭% [높이(폭 대비 %)]   - 여백: 다음 컷까지 px   - 말풍선 N: 가로% 세로% [모양] [꼬리]  (N = 대사 N번째 줄) */
+const NUM = /^-?\d+(\.\d+)?$/;
+const TAIL_TOKENS = [...Object.keys(TAILS), '·'];
+// 꼬리 모양: 뿌리=각도(말풍선 둘레, 0 오른쪽·90 아래) 휨=-150~150(꼬리 길이의 %, 없으면 조금 휜 자동) 길이=20~300(방향 꼬리의 %, 기본 100)
+const TAIL_SHAPE = /^(뿌리|root|휨|bend|길이|len)=(-?\d+(?:\.\d+)?)$/i;
+const TAIL_KEY = { '뿌리': 'root', root: 'root', '휨': 'bend', bend: 'bend', '길이': 'len', len: 'len' };
+const TAIL_SHAPE_W = [['root', '뿌리', 'root'], ['bend', '휨', 'bend'], ['len', '길이', 'len']];
+function parsePanel(text) {
+  const lay = { w: null, h: null, gap: null, b: {}, extra: [] };
+  for (const l of String(text || '').split('\n')) {
+    let m;
+    if ((m = /^\s*[-*]\s*(?:크기|size)\s*[:：]\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?/i.exec(l))) { lay.w = +m[1]; lay.h = m[2] ? +m[2] : null; }
+    else if ((m = /^\s*[-*]\s*(?:여백|gap)\s*[:：]\s*(\d+)/i.exec(l))) lay.gap = +m[1];
+    else if ((m = /^\s*[-*]\s*(?:말풍선|bubble)\s*(\d+)\s*[:：]\s*(.*)$/i.exec(l))) {
+      const b = { x: null, y: null, st: null, tail: null }, tk = m[2].trim().split(/\s+/).filter(Boolean);
+      if (tk.length >= 2 && NUM.test(tk[0]) && NUM.test(tk[1])) { b.x = +tk.shift(); b.y = +tk.shift(); }
+      for (const k of tk) {
+        const kv = TAIL_SHAPE.exec(k);
+        if (kv) b[TAIL_KEY[kv[1].toLowerCase()]] = +kv[2];
+        else if (TAIL_TOKENS.includes(k) || TAIL_FREE.test(k)) b.tail = k; else b.st = styleOrBrush(k);
+      }
+      lay.b[+m[1]] = b;
+    }
+    else if (l.trim()) lay.extra.push(l);   // 모르는 줄(메모 등)은 다시 쓸 때 그대로 둔다
+  }
+  return lay;
+}
+function serializePanel(lay, en) {
+  const out = [], W = en ? ['Size', 'Gap', 'Bubble'] : ['크기', '여백', '말풍선'], r1 = x => Math.round(x * 10) / 10;
+  const w = lay.w && lay.w < 100 ? r1(lay.w) : null, h = lay.h ? r1(lay.h) : null;
+  if (w || h) out.push(`- ${W[0]}: ${w || 100}${h ? ' ' + h : ''}`);
+  if (lay.gap != null) out.push(`- ${W[1]}: ${Math.round(lay.gap)}`);
+  for (const n of Object.keys(lay.b).map(Number).sort((a, b) => a - b)) {
+    const b = lay.b[n], tk = [];
+    if (b.x != null) tk.push(r1(b.x), r1(b.y));
+    if (b.st) tk.push(styleName(b.st, en));
+    if (b.tail) tk.push(b.tail);
+    for (const [k, ko, enW] of TAIL_SHAPE_W) if (b[k] != null) tk.push(`${en ? enW : ko}=${r1(b[k])}`);
+    if (tk.length) out.push(`- ${W[2]} ${n}: ${tk.join(' ')}`);
+  }
+  out.push(...(lay.extra || []));
+  return out.join('\n');
+}
+function updatePanel(ep, si, ci, fn) {
+  const lay = parsePanel(ep.doc.scenes[si].cuts[ci].panel);
+  fn(lay);
+  setField(ep, si, ci, 'panel', serializePanel(lay, isEn(ep)));
+}
+// 말풍선을 그림 위 (x, y)%에 놓는다. x가 null이면 그림 아래(기본 자리)로 내린다
+function placeBubble(ep, si, ci, n, x, y) {
+  updatePanel(ep, si, ci, lay => { const b = lay.b[n] ||= {}; if (x == null) b.x = b.y = null; else { b.x = Math.round(Math.min(100, Math.max(0, x))); b.y = Math.round(Math.min(100, Math.max(0, y))); } });
+}
+// 모양·꼬리를 바꾼다. undefined는 그대로, null은 기본으로
+function styleBubble(ep, si, ci, n, st, tail) {
+  updatePanel(ep, si, ci, lay => { const b = lay.b[n] ||= {}; if (st !== undefined) b.st = st; if (tail !== undefined) b.tail = tail; });
+}
+// 꼬리 모양(뿌리 각도·휨·길이)을 바꾼다. null은 자동으로
+function tailShape(ep, si, ci, n, v) { updatePanel(ep, si, ci, lay => Object.assign(lay.b[n] ||= {}, v)); }
+function setSize(ep, si, ci, v) { updatePanel(ep, si, ci, lay => Object.assign(lay, v)); }
+
+/* ================= 그리기 ================= */
+function lineItems(text) { return text.split('\n').filter(l => l.trim()).map(parseLine); }
+function itemEl(p, n, b, onPanel) {
+  const st = b?.st || defaultStyle(p);
+  const tail = b?.tail || (onPanel && p.type === 'say' ? '↓' : null);
+  const box = bubbleBox(p.text, st, tail, b);
+  let node;
+  if (p.type === 'say') { box.classList.add('bubble'); node = el('div', { class: `say${p.kind ? ' ' + p.kind : ''}` }, el('div', { class: 'who' }, p.who), box); }
+  else { box.classList.add(p.type); node = box; }
+  node.classList.add('item'); node.dataset.n = String(n);
+  if (document.body.classList.contains('editing')) node.dataset.tip = t('tip.item');
+  return node;
+}
+// 그림 아래 대사들: 처음 나온 사람은 왼쪽, 두 번째 사람은 오른쪽 … 번갈아
+function renderLines(list) {
+  const box = el('div', { class: 'lines' }), speakers = [];
+  for (const [p, n, b] of list) {
+    const node = itemEl(p, n, b, false);
+    if (p.type === 'say') { if (!speakers.includes(p.who)) speakers.push(p.who); if (speakers.indexOf(p.who) % 2) node.classList.add('right'); }
+    box.append(node);
+  }
+  return box.children.length ? box : null;
+}
+function renderCut(c, si, ci) {
+  const id = `${si + 1}-${ci + 1}`;
+  const path = cutImage(c), src = srcOf(path), lay = parsePanel(c.panel);
+  const panel = el('div', { class: 'panel' + (src ? '' : ' empty') });
+  if (src) { const m = mediaEl(src, path, c.scene || id, () => layoutAll(m.closest('.cut') || document)); panel.append(m); }
+  else panel.append(el('span', { class: 'note' }, t('cut.noImg')), c.scene ? el('div', { class: 'desc' }, c.scene) : null);
+  if (lay.w && lay.w < 100) { panel.classList.add('sized'); panel.style.width = `calc(${lay.w}% - ${src ? 0 : 24}px)`; }
+  if (lay.h) { panel.classList.add('fixed-h'); panel.style.aspectRatio = `100 / ${lay.h}`; }
+  const ov = el('div', { class: 'ov' }), below = [];
+  lineItems(c.dialogue).forEach((p, i) => {
+    const n = i + 1, b = lay.b[n];
+    if (b && b.x != null) { const node = itemEl(p, n, b, true); node.style.left = b.x + '%'; node.style.top = b.y + '%'; ov.append(node); }
+    else below.push([p, n, b]);
+  });
+  if (ov.children.length) panel.append(ov);
+  panel.append(el('div', { class: 'rs rs-h', 'data-tip': t('tip.rsH') }), el('div', { class: 'rs rs-w', 'data-tip': t('tip.rsW') }));
+  const ep = work.eps[cur];
+  const tools = el('div', { class: 'cut-tools' },
+    navBtn('btn.editDlg', 'tip.editDlg', () => editField(si, ci, 'dialogue')),
+    navBtn('btn.editScene', 'tip.editScene', () => editField(si, ci, 'scene')),
+    navBtn('btn.editIntent', 'tip.editIntent', () => editField(si, ci, 'intent')));
+  tools.prepend(navBtn('btn.bubbles', 'tip.bubbles', () => openBubbles(si, ci), 'bub-open'));
+  const n = candidates(c).length;
+  if (n > 1) tools.append(navBtn('btn.pickImg', 'tip.pickImg', () => pickImage(si, ci), '', { n }));
+  tools.append(navBtn('btn.size', 'tip.size', () => sizeDialog(si, ci)));
+  const up = navBtn('btn.up', 'tip.up', () => moveCut(ep, si, ci, -1), 'mv'), down = navBtn('btn.down', 'tip.down', () => moveCut(ep, si, ci, 1), 'mv');
+  up.disabled = !canMove(ep, si, ci, -1); down.disabled = !canMove(ep, si, ci, 1);
+  const del = navBtn('btn.delCut', 'tip.delCut', () => deleteCut(ep, si, ci), 'del');
+  del.disabled = !canDelete(ep);
+  tools.append(up, down, del);
+  const sec = el('section', { class: 'cut', 'data-cut': id }, el('div', { class: 'cut-id' }, '#' + id), panel, renderLines(below), tools);
+  if (lay.gap != null) sec.style.marginBottom = lay.gap + 'px';
+  return sec;
+}
+// 편집 모드: 씬 제목 옆의 전환 효과 고르기 (자동·없음·효과 다섯 가지)
+function fbSelect(ep, s, si) {
+  const sel = el('select', { class: 'head-edit fb-sel', 'data-tip': t('tip.fbSel'), 'aria-label': t('tip.fbSel').split('\n')[0] });
+  const autoKey = prefs.fbAuto && fbDetect(s) ? 'fb.autoOn' : 'fb.auto';
+  sel.append(el('option', { value: 'auto' }, t(autoKey)), el('option', { value: 'none' }, t('fb.none')), ...TRANS_IDS.map(id => el('option', { value: id }, t('fb.' + id))));
+  sel.value = s.trans || 'auto';
+  sel.onchange = () => setSceneTrans(ep, si, sel.value);
+  return sel;
+}
+function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: 'button', class: cls, 'data-tip': t(tip) }, t(key, vars)); b.onclick = on; return b; }
+function renderEp() {
+  const e = work.eps[cur], d = e.doc, strip = $('#strip');
+  const n = e.doc.episode || cur + 1;
+  strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title),
+    work.rating === '19' ? el('div', { class: 'ep-19', 'data-tip': t('ep.notice19Preview'), tabIndex: 0 }, el('b', {}, '19'), t('ep.notice19')) : ''));
+  const fx = d.scenes.map(sceneFx);
+  d.scenes.forEach((s, si) => {
+    const label = el('div', { class: 'scene-label' }, t('scene.label', { n: si + 1 }) + (s.heading ? ' · ' + s.heading : ''));
+    if (s.h >= 0) label.append(navBtn('btn.editHeading', 'tip.editHeading', () => editHeading(si), 'small head-edit'), fbSelect(e, s, si));
+    const sec = el('div', { class: 'scene' + (fx[si] ? ' fb' : '') }, label);
+    s.cuts.forEach((c, ci) => sec.append(renderCut(c, si, ci)));
+    const seed = hashStr((s.heading || '') + si);
+    if (fx[si] && !fx[si - 1]) strip.append(transBand(fx[si], 'in', seed));   // 앞 씬도 회상이면 띠 없이 이어서
+    strip.append(sec);
+    if (fx[si] && !fx[si + 1]) strip.append(transBand(fx[si], 'out', seed + 1));
+  });
+  const nav = el('div', { class: 'nav' });
+  if (cur > 0) nav.append(navBtn('btn.prev', 'tip.prev', () => showEp(cur - 1)));
+  nav.append(navBtn('btn.top', 'tip.top', () => scrollTo(0, 0)));
+  if (cur < work.eps.length - 1) nav.append(navBtn('btn.next', 'tip.next', () => showEp(cur + 1), 'primary'));
+  strip.append(el('div', { class: 'ep-end' }, el('div', {}, t('ep.end', { n })), cur === work.eps.length - 1 && work.eps.length > 1 ? el('div', {}, t('ep.last')) : null, nav));
+  afterRender();
+}
+function afterRender() { layoutAll($('#strip')); }
+function showEp(i) {
+  if (!work || i < 0 || i >= work.eps.length) return;
+  cur = i; $('#ep-sel').value = String(i); updateSaveBtn();
+  renderEp(); scrollTo(0, 0);
+}
+
+/* ================= 말풍선 꾸미기 창 ================= */
+let bubAt = null;   // [si, ci, n]
+function cutIdx(cutEl) { return cutEl.dataset.cut.split('-').map(v => v - 1); }
+// [말풍선 모음]: 이 컷 대사의 첫 줄부터 꾸미기 창을 연다. 대사가 없으면 대사부터 넣게
+function openBubbles(si, ci) {
+  if (!lineItems(work.eps[cur].doc.scenes[si].cuts[ci].dialogue).length) { toast(t('toast.noLines')); editField(si, ci, 'dialogue'); return; }
+  bubbleDialog(si, ci, 1);
+}
+function bubbleDialog(si, ci, n) { bubAt = [si, ci, n]; fillBubbleDlg(); if (!$('#bub-dlg').open) $('#bub-dlg').showModal(); layoutAll($('#bub-dlg')); }
+function fillBubbleDlg() {
+  const [si, ci, n] = bubAt, ep = work.eps[cur], cut = ep.doc.scenes[si]?.cuts[ci];
+  if (!cut) return $('#bub-dlg').close();
+  const p = lineItems(cut.dialogue)[n - 1]; if (!p) return $('#bub-dlg').close();
+  const b = parsePanel(cut.panel).b[n] || {}, st = b.st || defaultStyle(p), placed = b.x != null;
+  const lines = lineItems(cut.dialogue);
+  $('#bub-lines').replaceChildren(...lines.map((q, i) => {
+    const txt = q.type === 'say' ? q.who + ': ' + q.text : q.text, btn = el('button', { type: 'button', class: i + 1 === n ? 'on' : '', 'data-tip': t('tip.bubLine', { n: i + 1 }) }, `${i + 1}. ${txt.length > 12 ? txt.slice(0, 12) + '…' : txt}`);
+    btn.onclick = () => { bubAt = [si, ci, i + 1]; fillBubbleDlg(); };
+    return btn;
+  }));
+  $('#bub-h').textContent = t('bub.h', { id: `${si + 1}-${ci + 1}`, n, text: p.text.length > 14 ? p.text.slice(0, 14) + '…' : p.text });
+  const stBtn = (id, label, tip) => {
+    const btn = el('button', { type: 'button', class: 'st-btn' + (id === st ? ' on' : ''), 'data-tip': tip, 'data-st': id }, bubbleBox(label, id, null));
+    btn.onclick = () => { styleBubble(ep, si, ci, n, id === defaultStyle(p) ? null : id); fillBubbleDlg(); };
+    return btn;
+  };
+  const mine = [...brushes.entries()].map(([k, b]) => stBtn('b:' + k, b.name, t('tip.brush', { name: b.name })));
+  $('#bub-styles').replaceChildren(...STYLE_IDS.map(id => stBtn(id, t('st.' + id), t('tip.st.' + id))),
+    ...(mine.length ? [el('div', { class: 'st-sec' }, t('bub.brushes')), ...mine] : []));
+  const tails = [['auto', t('tail.auto'), t('tip.tailAuto')], ...Object.keys(TAILS).map(d => [d, d, t('tip.tailDir', { d })]), ['·', t('tail.none'), t('tip.tailNone')]];
+  const cur_ = b.tail || 'auto';
+  $('#bub-tails').replaceChildren(...tails.map(([v, label, tip]) => {
+    const btn = el('button', { type: 'button', class: v === cur_ ? 'on' : '', 'data-tip': tip }, label);
+    btn.onclick = () => { updatePanel(ep, si, ci, lay => { const q = lay.b[n] ||= {}; q.tail = v === 'auto' ? null : v; q.root = null; }); fillBubbleDlg(); };
+    return btn;
+  }));
+  $('#tl-len').value = b.len ?? 100; $('#tl-bend').value = b.bend ?? 0;
+  $('#tl-lenv').textContent = (b.len ?? 100) + '%'; $('#tl-bendv').textContent = b.bend == null ? t('size.auto') : String(b.bend);
+  const pl = $('#bub-place');
+  pl.textContent = t(placed ? 'btn.unplace' : 'btn.place'); pl.dataset.tip = t(placed ? 'tip.unplace' : 'tip.place');
+  pl.onclick = () => { placed ? placeBubble(ep, si, ci, n, null) : placeBubble(ep, si, ci, n, 25 + ((n - 1) % 3) * 25, 14 + ((n - 1) % 4) * 22); fillBubbleDlg(); };
+  $('#bub-reset').onclick = () => { styleBubble(ep, si, ci, n, null, null); fillBubbleDlg(); };
+  if ($('#bub-dlg').open) layoutAll($('#bub-dlg'));
+}
+/* ================= 컷 크기 창 ================= */
+let sizeAt = null;
+function sizeDialog(si, ci) {
+  sizeAt = [si, ci];
+  const lay = parsePanel(work.eps[cur].doc.scenes[si].cuts[ci].panel);
+  $('#size-h').textContent = t('size.h', { id: `${si + 1}-${ci + 1}` });
+  $('#sz-w').value = lay.w || 100; $('#sz-h').value = lay.h || 0; $('#sz-gap').value = lay.gap ?? 28;
+  showSizeVals();
+  if (!$('#size-dlg').open) $('#size-dlg').showModal();
+}
+function sizeVals() { const w = +$('#sz-w').value, h = +$('#sz-h').value, g = +$('#sz-gap').value; return { w: w >= 100 ? null : w, h: h || null, gap: g }; }
+function showSizeVals() {
+  const v = sizeVals();
+  $('#sz-wv').textContent = (v.w || 100) + '%'; $('#sz-hv').textContent = v.h ? v.h + '%' : t('size.auto'); $('#sz-gapv').textContent = v.gap + 'px';
+}
+// 끌거나 밀 때는 화면만 바로 바꾸고(미리 보기), 손을 떼면 파일에 넣는다
+function previewSize() {
+  showSizeVals();
+  const v = sizeVals(), sec = document.querySelector(`[data-cut="${sizeAt[0] + 1}-${sizeAt[1] + 1}"]`); if (!sec) return;
+  const pn = sec.querySelector('.panel'), img = !pn.classList.contains('empty');
+  pn.classList.toggle('sized', !!v.w); pn.style.width = v.w ? `calc(${v.w}% - ${img ? 0 : 24}px)` : '';
+  pn.classList.toggle('fixed-h', !!v.h); pn.style.aspectRatio = v.h ? `100 / ${v.h}` : '';
+  sec.style.marginBottom = v.gap + 'px';
+}
+function commitSize() { const v = sizeVals(); setSize(work.eps[cur], sizeAt[0], sizeAt[1], { ...v, gap: v.gap === 28 ? null : v.gap }); }
+/* ================= 끌기: 그림 위 말풍선 옮기기, 컷 높이·폭 ================= */
+let drag = null, dragMoved = false;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+$('#strip').addEventListener('pointerdown', e => {
+  if (!document.body.classList.contains('editing')) return;
+  const th = e.target.closest('.th'), rs = e.target.closest('.rs'), it = th ? th.parentNode.querySelector(`.item[data-n="${th.dataset.n}"]`) : e.target.closest('.ov > .item');
+  if (!rs && !it) return;
+  const panel = e.target.closest('.panel');
+  drag = { kind: th ? (th.classList.contains('th-root') ? 'r' : th.classList.contains('th-bend') ? 'k' : 't') : rs ? (rs.classList.contains('rs-h') ? 'h' : 'w') : 'b', el: it, th, panel, cutEl: panel.closest('.cut'), x0: e.clientX, y0: e.clientY, r: panel.getBoundingClientRect(), sw: $('#strip').getBoundingClientRect().width || 1 };
+  dragMoved = false;
+  e.preventDefault();   // 브라우저 기본 끌기(글자 고르기·그림 끌기)를 막는다
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0, r = drag.r;
+  if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+  if (!dragMoved || !r.width) return;
+  e.preventDefault();
+  const bubOf = it => it.classList.contains('bub') ? it : it.querySelector('.bub');
+  if (drag.kind === 'b') { drag.x = clamp((e.clientX - r.left) / r.width * 100, 0, 100); drag.y = clamp((e.clientY - r.top) / r.height * 100, 0, 100); drag.el.style.left = drag.x + '%'; drag.el.style.top = drag.y + '%'; layoutBubble(bubOf(drag.el)); placeTailHandles(drag.el.parentNode); }
+  else if (drag.kind === 't') { drag.x = clamp((e.clientX - r.left) / r.width * 100, -20, 120); drag.y = clamp((e.clientY - r.top) / r.height * 100, -20, 120); drag.th.style.left = drag.x + '%'; drag.th.style.top = drag.y + '%'; const b = bubOf(drag.el); b.dataset.tail = `@${Math.round(drag.x)},${Math.round(drag.y)}`; layoutBubble(b); }
+  else if (drag.kind === 'r' || drag.kind === 'k') {   // 꼬리 뿌리 옮기기 · 꼬리 휘기 (말풍선 안 좌표로 바꿔 계산)
+    const b = bubOf(drag.el), g = (b.dataset.geo || '').split(',').map(Number); if (g.length !== 8) return;
+    const [cx, cy, rx, ry, ex, ey] = g;
+    const bx = ((e.clientX - r.left) / r.width * 100 - parseFloat(drag.el.style.left)) / 100 * r.width + cx;
+    const by = ((e.clientY - r.top) / r.height * 100 - parseFloat(drag.el.style.top)) / 100 * r.height + cy;
+    if (drag.kind === 'r') { drag.v = (Math.round(Math.atan2((by - cy) / ry, (bx - cx) / rx) * 180 / Math.PI) + 360) % 360; b.dataset.root = drag.v; }
+    else {
+      const tx = +b.dataset.tailx, ty = +b.dataset.taily, ux = tx - ex, uy = ty - ey, len = Math.hypot(ux, uy) || 1;
+      const d = (bx - ex - ux / 2) * -uy / len + (by - ey - uy / 2) * ux / len;
+      drag.v = clamp(Math.round(d / .4 / len * 100), -150, 150); b.dataset.bend = drag.v;
+    }
+    layoutBubble(b); placeTailHandles(drag.el.parentNode);
+  }
+  else if (drag.kind === 'h') { drag.v = clamp(Math.round((r.height + dy) / r.width * 100), 20, 400); drag.panel.classList.add('fixed-h'); drag.panel.style.aspectRatio = `100 / ${drag.v}`; }
+  else { drag.v = clamp(Math.round((r.width + dx * 2) / drag.sw * 100), 30, 100); drag.panel.classList.add('sized'); drag.panel.style.width = drag.v + '%'; }
+}, { passive: false });
+addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!dragMoved || d.x == null && d.v == null) return;
+  const [si, ci] = cutIdx(d.cutEl), ep = work.eps[cur];
+  if (d.kind === 'b') placeBubble(ep, si, ci, +d.el.dataset.n, d.x, d.y);
+  else if (d.kind === 'r') tailShape(ep, si, ci, +d.el.dataset.n, { root: d.v });
+  else if (d.kind === 'k') tailShape(ep, si, ci, +d.el.dataset.n, { bend: d.v });
+  else if (d.kind === 't') styleBubble(ep, si, ci, +d.el.dataset.n, undefined, `@${Math.round(d.x)},${Math.round(d.y)}`);
+  else setSize(ep, si, ci, d.kind === 'h' ? { h: d.v } : { w: d.v >= 100 ? null : d.v });
+  setTimeout(() => { dragMoved = false; }, 0);
+});
+// 편집 모드에서 말풍선을 누르면 꾸미기 창 (끌었을 때는 열지 않음)
+$('#strip').addEventListener('click', e => {
+  if (!document.body.classList.contains('editing') || dragMoved) return;
+  const it = e.target.closest('.item'); if (!it) return;
+  const [si, ci] = cutIdx(it.closest('.cut'));
+  bubbleDialog(si, ci, +it.dataset.n);
+});
+
+/* ================= 자동 스크롤: 속도 10단계, 화면을 누르면 멈춤·재생, 화 끝에서 다음 화로 ================= */
+const SPEEDS = [15, 25, 40, 60, 80, 105, 135, 170, 210, 260];   // 1초에 내려가는 px
+const auto = { on: false, run: false, raf: 0, last: 0, acc: 0 };
+const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+function autoUi() {
+  const b = $('#auto-play');
+  b.textContent = t(auto.run ? 'btn.autoPause' : 'btn.autoPlay'); b.dataset.tip = t(auto.run ? 'tip.autoPause' : 'tip.autoPlay');
+  b.setAttribute('aria-label', b.dataset.tip.split('\n')[0]);
+  $('#auto-speed').textContent = t('auto.speed', { n: prefs.speed });
+  $('#auto-slower').disabled = prefs.speed <= 1; $('#auto-faster').disabled = prefs.speed >= SPEEDS.length;
+  $('#auto-bar').hidden = !auto.on;
+  document.body.classList.toggle('autoing', auto.on);
+  document.body.classList.toggle('auto-run', auto.run);
+  $('#b-auto').setAttribute('aria-pressed', String(auto.on));
+}
+function autoTick(ts) {
+  if (!auto.run) return;
+  const dt = auto.last ? Math.min(100, ts - auto.last) : 16;
+  auto.last = ts;
+  auto.acc += SPEEDS[prefs.speed - 1] * dt / 1000;
+  const step = Math.floor(auto.acc);
+  if (step) { auto.acc -= step; scrollBy(0, step); }
+  if (atEnd()) {
+    if (prefs.autoNext && cur < work.eps.length - 1) { showEp(cur + 1); toast(t('toast.autoNext', { n: epLabel(work.eps[cur]) })); auto.last = 0; }
+    else { autoPause(); toast(t('toast.autoEnd')); return; }
+  }
+  auto.raf = requestAnimationFrame(autoTick);
+}
+function autoPlay() {
+  if (!work) return;
+  if (document.body.classList.contains('editing')) $('#b-edit').click();   // 편집 중에는 자동 스크롤을 하지 않는다
+  auto.on = true;
+  if (!auto.run) { auto.run = true; auto.last = 0; auto.acc = 0; auto.raf = requestAnimationFrame(autoTick); }
+  autoUi();
+}
+function autoPause() { auto.run = false; cancelAnimationFrame(auto.raf); autoUi(); }
+function autoToggle() { auto.run ? autoPause() : autoPlay(); }
+function autoStop() { autoPause(); auto.on = false; autoUi(); }
+function autoSpeed(d) { prefs.speed = clamp(prefs.speed + d, 1, SPEEDS.length); savePrefs(); autoUi(); }
+
+/* ================= 버튼 ================= */
+$('#b-open').onclick = () => { if ($('#start').hidden) $('#open-dlg').showModal(); else $('#b-open-folder').focus(); };
+$('#b-open-folder').onclick = $('#b-open-folder2').onclick = () => { $('#open-dlg').close(); openFolder(); };
+$('#b-open-zip').onclick = $('#b-open-zip2').onclick = () => { $('#open-dlg').close(); $('#zip-in').click(); };
+$('#open-cancel').onclick = () => $('#open-dlg').close();
+$('#b-edit').onclick = () => { const on = !document.body.classList.contains('editing'); if (on) autoStop(); document.body.classList.toggle('editing', on); $('#b-edit').setAttribute('aria-pressed', String(on)); const y = scrollY; renderEp(); scrollTo(0, y); };
+$('#bub-close').onclick = () => $('#bub-dlg').close();
+$('#b-auto').onclick = () => auto.on ? autoStop() : autoPlay();
+$('#auto-play').onclick = autoToggle;
+$('#auto-slower').onclick = () => autoSpeed(-1);
+$('#auto-faster').onclick = () => autoSpeed(1);
+$('#auto-close').onclick = autoStop;
+$('#p-autonext').onchange = e => { prefs.autoNext = e.target.checked; savePrefs(); };
+$('#p-paper').onchange = e => { prefs.paper = e.target.checked; savePrefs(); document.body.classList.toggle('paper', prefs.paper); };
+// 자동 스크롤 중에 웹툰을 누르면 멈춤·재생 (버튼·말풍선 꾸미기는 빼고)
+$('#strip').addEventListener('click', e => {
+  if (!auto.on || document.body.classList.contains('editing') || e.target.closest('button,select,input,a')) return;
+  autoToggle();
+});
+$('#size-close').onclick = () => $('#size-dlg').close();
+// 꼬리 길이·휨: 미는 동안 숫자만, 손을 떼면 파일에
+$('#tl-len').oninput = () => { $('#tl-lenv').textContent = $('#tl-len').value + '%'; };
+$('#tl-bend').oninput = () => { $('#tl-bendv').textContent = $('#tl-bend').value; };
+$('#tl-len').onchange = () => { const [si, ci, n] = bubAt, v = +$('#tl-len').value; tailShape(work.eps[cur], si, ci, n, { len: v === 100 ? null : v }); fillBubbleDlg(); };
+$('#tl-bend').onchange = () => { const [si, ci, n] = bubAt; tailShape(work.eps[cur], si, ci, n, { bend: +$('#tl-bend').value }); fillBubbleDlg(); };
+$('#tl-reset').onclick = () => { const [si, ci, n] = bubAt; tailShape(work.eps[cur], si, ci, n, { root: null, bend: null, len: null }); fillBubbleDlg(); };
+for (const id of ['#sz-w', '#sz-h', '#sz-gap']) { $(id).oninput = previewSize; $(id).onchange = commitSize; }
+$('#sz-reset').onclick = () => { setSize(work.eps[cur], sizeAt[0], sizeAt[1], { w: null, h: null, gap: null }); sizeDialog(...sizeAt); };
+/* ================= 게시용 그림 굽기 (나도컷 게시, 대표님 결정 2026-12-02) =================
+   다듬은 화면(그림·말풍선·대사)을 가로 800px 세로 그림으로 굽고, 1280px 높이 조각(WebP)으로 나눈다. 조각은 되도록 컷 사이 틈에서 자른다.
+   저장: 폴더로 열었으면 작품 폴더의 게시/<n>화/01.webp… + 정보.json(어느 글로 구웠는지), 아니면 zip 내려받기.
+   나도보드 [나도컷에 올리기]가 이 조각을 올린다 (서버 pub/: 조각마다 컷 하나인 화). 크레딧 0 */
+const BAKE = { w: 800, slice: 1280, q: 0.82, bg: '#ffffff' };
+// 자를 자리: 남은 높이가 한 조각보다 크면, 조각 높이의 절반~전부 사이에서 가장 아래쪽 컷 틈, 없으면 딱 그 높이
+function sliceAt(H, gaps, max = BAKE.slice) {
+  const out = [];
+  let y = 0;
+  while (H - y > max) {
+    const g = gaps.filter(v => v > y + max / 2 && v <= y + max).pop();
+    y = Math.round(g ?? y + max);
+    out.push(y);
+  }
+  return [0, ...out, Math.ceil(H)].reduce((a, v, i, all) => (i ? a.concat([[all[i - 1], v]]) : a), []).filter(([a, b]) => b > a);
+}
+const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+const pureMove = m => m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1;
+
+// 말풍선 몸통(svg)을 그림으로: 계산된 색·선을 속성으로 박고, 밖으로 나간 꼬리까지 보이게 상자를 넓힌다
+async function bubbleImage(svg) {
+  const r = svg.getBoundingClientRect();
+  let x0 = 0, y0 = 0, x1 = r.width, y1 = r.height;
+  const clone = svg.cloneNode(true), src = svg.querySelectorAll('path'), dst = clone.querySelectorAll('path');
+  src.forEach((p, i) => {
+    const b = p.getBoundingClientRect(), cs = getComputedStyle(p), d = dst[i];
+    x0 = Math.min(x0, b.left - r.left); y0 = Math.min(y0, b.top - r.top); x1 = Math.max(x1, b.right - r.left); y1 = Math.max(y1, b.bottom - r.top);
+    for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray', 'fill-opacity', 'stroke-opacity', 'opacity', 'paint-order']) {
+      const v = cs.getPropertyValue(k); if (v && v !== 'none' || k === 'fill' || k === 'stroke') d.setAttribute(k, v || 'none');
+    }
+    d.removeAttribute('class');
+  });
+  const pad = 8; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  // 원래 viewBox는 css px과 1:1 (layoutBubble) → 넓힌 상자도 같은 단위
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}`);
+  clone.setAttribute('width', (x1 - x0).toFixed(1)); clone.setAttribute('height', (y1 - y0).toFixed(1));
+  clone.removeAttribute('class'); clone.removeAttribute('style');
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  await img.decode();
+  return { img, dx: x0, dy: y0, w: x1 - x0, h: y1 - y0, left: r.left, top: r.top };
+}
+// 전환 띠(svg, 색이 속성에 박혀 있음)를 그림으로
+async function svgImage(svg, w, h) {
+  const c = svg.cloneNode(true);
+  c.setAttribute('width', w.toFixed(1)); c.setAttribute('height', h.toFixed(1));
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  await img.decode();
+  return img;
+}
+// 글자: 브라우저가 줄바꿈한 그대로, 글자 하나씩 그 자리에
+function textOps(root, ox, oy) {
+  const ops = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const host = n.parentElement;
+    if (!host || !n.textContent.trim()) continue;
+    const cs = getComputedStyle(host);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const sw = parseFloat(cs.getPropertyValue('-webkit-text-stroke-width')) || 0, sc = cs.getPropertyValue('-webkit-text-stroke-color');
+    const sh = /^(rgba?\([^)]*\)|#\w+)\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/.exec(cs.textShadow || '');
+    const rg = document.createRange(), str = n.textContent;
+    for (let i = 0; i < str.length;) {
+      const cp = str.codePointAt(i), len = cp > 0xffff ? 2 : 1, ch = str.slice(i, i + len);
+      if (ch.trim()) {
+        rg.setStart(n, i); rg.setEnd(n, i + len);
+        const b = rg.getBoundingClientRect();
+        if (b.width) ops.push({ kind: 'ch', ch, x: b.left - ox, y: b.top - oy, h: b.height, font, color: cs.color, sw, sc, sh: sh ? { c: sh[1], x: +sh[2], y: +sh[3], b: +sh[4] } : null });
+      }
+      i += len;
+    }
+  }
+  return ops;
+}
+// 화 하나를 화면에 펼쳐 놓고 그릴 것 목록을 만든다
+async function bakeOps(strip) {
+  const imgs = [...strip.querySelectorAll('.panel img')], vids = [...strip.querySelectorAll('.panel video')];
+  const until = (ps, ms) => Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, ms))]);
+  const ready = (m, ev) => new Promise(r => { m.addEventListener(ev, r, { once: true }); m.addEventListener('error', r, { once: true }); });
+  for (const m of imgs) m.loading = 'eager';   // 화면 밖 그림도 지금 불러오게 (늦게 불러오기면 영원히 안 올 수 있음)
+  for (const m of vids) m.preload = 'auto';
+  await until([...imgs.filter(m => !m.complete).map(m => ready(m, 'load')),
+    ...vids.filter(m => m.readyState < 2 && m.networkState !== 0 && m.networkState !== 3).map(m => ready(m, 'loadeddata'))], 20000);
+  layoutAll(strip); await frame();
+  const o = strip.getBoundingClientRect(), ox = o.left, oy = o.top;
+  const ops = [], gaps = [], warn = { empty: 0, video: 0 };
+  const cuts = [...strip.querySelectorAll('.cut')];
+  cuts.forEach((c, i) => { if (i) { const a = cuts[i - 1].getBoundingClientRect().bottom, b = c.getBoundingClientRect().top; gaps.push((a + b) / 2 - oy); } });
+  // 회상 씬: 검은 바탕을 먼저, 전환 띠를 그 위에. 띠 가운데는 자르지 않고 띠 위·아래 끝에서 자른다
+  for (const sc of strip.querySelectorAll('.scene.fb')) { const r = sc.getBoundingClientRect(); ops.push({ kind: 'fill', x: r.left - ox, y: r.top - oy, w: r.width, h: r.height, bg: getComputedStyle(sc).backgroundColor }); }
+  const bands = [];
+  for (const b of strip.querySelectorAll('.trans')) {
+    const r = b.getBoundingClientRect(), svg = b.querySelector('svg'); if (!r.height || !svg) continue;
+    bands.push([r.top - oy, r.bottom - oy]);
+    ops.push({ kind: 'svg', img: await svgImage(svg, r.width, r.height), x: r.left - ox, y: r.top - oy, w: r.width, h: r.height });
+  }
+  if (bands.length) {
+    const keep = gaps.filter(v => !bands.some(([a, b]) => v > a - 2 && v < b + 2));
+    gaps.length = 0; gaps.push(...keep, ...bands.flat()); gaps.sort((a, b) => a - b);
+  }
+  for (const p of strip.querySelectorAll('.panel')) {
+    const r = p.getBoundingClientRect();
+    if (p.classList.contains('empty')) {
+      const cs = getComputedStyle(p);
+      ops.push({ kind: 'box', x: r.left - ox, y: r.top - oy, w: r.width, h: r.height, bg: cs.backgroundColor, line: cs.borderTopColor });
+      warn.empty++;
+      const d = p.querySelector('.desc'); if (d) ops.push(...textOps(d, ox, oy));
+    }
+    for (const m of p.querySelectorAll('img,video')) {
+      const b = m.getBoundingClientRect(); if (!b.width) continue;
+      if (m.tagName === 'VIDEO') { warn.video++; if (m.readyState < 2) continue; }
+      ops.push({ kind: 'img', el: m, x: b.left - ox, y: b.top - oy, w: b.width, h: b.height, cover: getComputedStyle(m).objectFit === 'cover' });
+    }
+  }
+  for (const w of strip.querySelectorAll('.say .who')) ops.push(...textOps(w, ox, oy));
+  for (const b of strip.querySelectorAll('.bub')) {
+    if (!b.getClientRects().length) continue;
+    const t = getComputedStyle(b).transform;
+    const m = t && t !== 'none' ? new DOMMatrix(t) : null, turn = m && !pureMove(m);
+    if (turn) b.style.transform = 'none';   // 돌린 말풍선(효과 글자)은 바로 세워서 재고, 그릴 때 돌린다
+    const r = b.getBoundingClientRect();
+    const op = { kind: 'bub', y: r.top - oy - (turn ? r.height : 0), h: r.height * (turn ? 3 : 1), parts: [], m: turn ? m : null, cx: r.left - ox + r.width / 2, cy: r.top - oy + r.height / 2 };
+    const svg = b.querySelector('.bsvg');
+    if (svg) { const im = await bubbleImage(svg); op.parts.push({ kind: 'svg', img: im.img, x: im.left - ox + im.dx, y: im.top - oy + im.dy, w: im.w, h: im.h }); op.y = Math.min(op.y, im.top - oy + im.dy); op.h = Math.max(op.h, im.h * (turn ? 2 : 1)); }
+    const tx = b.querySelector('.tx');
+    if (!tx?.classList.contains('mark-drawn')) op.parts.push(...textOps(tx || b, ox, oy));
+    if (turn) b.style.transform = '';
+    ops.push(op);
+  }
+  const last = cuts[cuts.length - 1];
+  const H = Math.max(last ? last.getBoundingClientRect().bottom - oy : strip.scrollHeight, ...bands.map(b => b[1]));
+  return { ops, gaps, H, warn };
+}
+function drawCh(ctx, c) {
+  ctx.font = c.font; ctx.textBaseline = 'middle';
+  const y = c.y + c.h / 2;
+  if (c.sw) { ctx.lineWidth = c.sw; ctx.lineJoin = 'round'; ctx.strokeStyle = c.sc; ctx.strokeText(c.ch, c.x, y); }
+  if (c.sh) { ctx.save(); Object.assign(ctx, { shadowColor: c.sh.c, shadowOffsetX: c.sh.x, shadowOffsetY: c.sh.y, shadowBlur: c.sh.b, fillStyle: c.color }); ctx.fillText(c.ch, c.x, y); ctx.fillText(c.ch, c.x, y); ctx.restore(); }
+  ctx.fillStyle = c.color; ctx.fillText(c.ch, c.x, y);
+}
+function drawOp(ctx, op) {
+  if (op.kind === 'fill') { ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h); }
+  else if (op.kind === 'svg') ctx.drawImage(op.img, op.x, op.y, op.w, op.h);
+  else if (op.kind === 'box') {
+    ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h);
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = op.line; ctx.strokeRect(op.x + .5, op.y + .5, op.w - 1, op.h - 1); ctx.restore();
+  } else if (op.kind === 'img') {
+    const e = op.el, iw = e.naturalWidth || e.videoWidth, ih = e.naturalHeight || e.videoHeight;
+    ctx.fillStyle = '#fff'; ctx.fillRect(op.x, op.y, op.w, op.h);
+    if (!iw || !ih) return;
+    if (op.cover) {   // 높이를 정한 컷: 가운데를 잘라 채움 (object-fit: cover)
+      const k = Math.max(op.w / iw, op.h / ih), sw = op.w / k, sh = op.h / k;
+      ctx.drawImage(e, (iw - sw) / 2, (ih - sh) / 2, sw, sh, op.x, op.y, op.w, op.h);
+    } else ctx.drawImage(e, op.x, op.y, op.w, op.h);
+  } else if (op.kind === 'ch') drawCh(ctx, op);
+  else if (op.kind === 'bub') {
+    ctx.save();
+    if (op.m) { ctx.translate(op.cx, op.cy); ctx.transform(op.m.a, op.m.b, op.m.c, op.m.d, 0, 0); ctx.translate(-op.cx, -op.cy); }
+    for (const p of op.parts) p.kind === 'svg' ? ctx.drawImage(p.img, p.x, p.y, p.w, p.h) : drawCh(ctx, p);
+    ctx.restore();
+  }
+}
+const opTop = op => op.kind === 'ch' ? op.y : op.y, opBot = op => op.y + (op.h || 0);
+function toBlob(cv) {
+  return new Promise((res, rej) => {
+    try {
+      cv.toBlob(b => {
+        if (b && b.type === 'image/webp') return res({ blob: b, ext: 'webp' });
+        cv.toBlob(j => j ? res({ blob: j, ext: 'jpg' }) : rej(new Error('toBlob')), 'image/jpeg', .9);   // WebP를 못 만드는 브라우저(사파리)
+      }, 'image/webp', BAKE.q);
+    } catch (e) { rej(e); }
+  });
+}
+// 화 i 를 구워 조각 목록으로
+async function bakeEp(i) {
+  const keep = { cur, editing: document.body.classList.contains('editing'), y: scrollY };
+  const strip = $('#strip');
+  document.body.classList.remove('editing');
+  document.body.classList.add('baking');
+  try {
+    cur = i; renderEp(); await frame();
+    const { ops, gaps, H, warn } = await bakeOps(strip);
+    const out = [];
+    for (const [y0, y1] of sliceAt(H, gaps)) {
+      const cv = document.createElement('canvas');
+      cv.width = BAKE.w; cv.height = y1 - y0;
+      const ctx = cv.getContext('2d');
+      if (!ctx) throw new Error(t('bake.noCanvas'));
+      ctx.fillStyle = BAKE.bg; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.translate(0, -y0);
+      for (const op of ops) if (opBot(op) >= y0 && opTop(op) <= y1) drawOp(ctx, op);
+      try { out.push({ ...(await toBlob(cv)), h: cv.height }); }
+      catch (e) { throw new Error(e.name === 'SecurityError' ? t('bake.taint') : e.message); }
+    }
+    return { slices: out, warn };
+  } finally {
+    document.body.classList.remove('baking');
+    document.body.classList.toggle('editing', keep.editing);
+    cur = keep.cur; renderEp(); scrollTo(0, keep.y);
+  }
+}
+const bakeEpNo = e => e.doc.episode || work.eps.indexOf(e) + 1;
+const bakeDirOf = e => [t('bake.dir'), t('bake.epDir', { n: bakeEpNo(e) })];
+// 폴더면 게시/<n>화/ 에 (전에 구운 조각은 지우고), 아니면 zip 하나에 모아 내려받기
+async function bakeSave(results) {
+  if (work.dir && work.dir.getDirectoryHandle) {
+    for (const { ep, slices } of results) {
+      const [top, sub] = bakeDirOf(ep);
+      const d = await (await work.dir.getDirectoryHandle(top, { create: true })).getDirectoryHandle(sub, { create: true });
+      const names = [], old = [];
+      for (const [k, s] of slices.entries()) { const name = String(k + 1).padStart(2, '0') + '.' + s.ext; names.push(name); await writeDir(d, name, s.blob); }
+      // 새 조각을 다 쓴 뒤에 남은 예전 조각만 지운다 (중간에 실패해도 예전 것이 사라지지 않게)
+      for await (const [n] of d.entries()) if (/^\d+\.(webp|jpg)$/.test(n) && !names.includes(n)) old.push(n);
+      for (const n of old) await d.removeEntry(n);
+      await writeDir(d, '정보.json', JSON.stringify({ v: 1, file: ep.name, episode: bakeEpNo(ep), src: hashStr(ep.text), width: BAKE.w, pieces: names, at: new Date().toISOString() }, null, 1) + '\n');
+    }
+    return t('bake.savedDir', { dir: bakeDirOf(results[0].ep).join('/') + (results.length > 1 ? ' …' : '') });
+  }
+  const z = new (await loadZipLib())();
+  for (const { ep, slices } of results) slices.forEach((s, k) => z.file(bakeDirOf(ep).join('/') + '/' + String(k + 1).padStart(2, '0') + '.' + s.ext, s.blob));
+  const name = `${work.title}_${t('bake.dir')}.zip`.replace(/[\\/:*?"<>|]/g, '');
+  const a = el('a', { href: URL.createObjectURL(await z.generateAsync({ type: 'blob' })), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return t('bake.savedZip', { name });
+}
+function openBake() {
+  if (!work) return;
+  const where = work.dir && work.dir.getDirectoryHandle ? t('bake.whereDir', { dir: t('bake.dir') }) : t('bake.whereZip');
+  $('#bake-msg').textContent = t('bake.intro', { ep: epLabel(work.eps[cur]), where });
+  $('#bake-out').replaceChildren(); $('#bake-prog').hidden = true;
+  $('#bake-all').hidden = work.eps.length < 2;
+  for (const b of ['#bake-one', '#bake-all']) $(b).disabled = false;
+  $('#bake-dlg').showModal();
+}
+async function runBake(all) {
+  const list = all ? work.eps.map((e, i) => i) : [cur];
+  const btns = ['#bake-one', '#bake-all', '#bake-close'].map(s => $(s));
+  btns.forEach(b => b.disabled = true);
+  const prog = $('#bake-prog'); prog.hidden = false; prog.max = list.length; prog.value = 0;
+  const results = [], warn = { empty: 0, video: 0 };
+  try {
+    if (!document.createElement('canvas').getContext?.('2d')) throw new Error(t('bake.noCanvas'));
+    for (const [k, i] of list.entries()) {
+      $('#bake-msg').textContent = t('bake.working', { ep: epLabel(work.eps[i]), i: k + 1, n: list.length });
+      const r = await bakeEp(i);
+      results.push({ ep: work.eps[i], slices: r.slices }); warn.empty += r.warn.empty; warn.video += r.warn.video;
+      prog.value = k + 1;
+    }
+    const where = await bakeSave(results);
+    const count = results.reduce((s, r) => s + r.slices.length, 0), bytes = results.reduce((s, r) => s + r.slices.reduce((a, x) => a + x.blob.size, 0), 0);
+    $('#bake-msg').textContent = [t('bake.done', { list: results.map(r => t('bake.doneEp', { ep: epLabel(r.ep), k: r.slices.length })).join(', '), count, mb: (bytes / 1048576).toFixed(1), where }),
+      warn.empty ? t('bake.warnEmpty', { n: warn.empty }) : '', warn.video ? t('bake.warnVideo', { n: warn.video }) : ''].filter(Boolean).join('\n');
+    $('#bake-out').replaceChildren(...results[results.length - 1].slices.map(s => el('img', { src: URL.createObjectURL(s.blob), alt: '' })));
+  } catch (e) {
+    $('#bake-msg').textContent = t('bake.fail', { msg: e.message || String(e) });   // 오류는 가운데 창에 (작은 알림 말고)
+  } finally {
+    btns.forEach(b => b.disabled = false); prog.hidden = true;
+  }
+}
+$('#b-bake').onclick = openBake;
+$('#bake-one').onclick = () => runBake(false);
+$('#bake-all').onclick = () => runBake(true);
+$('#bake-close').onclick = () => $('#bake-dlg').close();
+$('#bake-dlg').addEventListener('cancel', e => { if ($('#bake-close').disabled) e.preventDefault(); });   // 굽는 동안 Esc로 닫지 않음
+$('#err-ok').onclick = () => $('#err-dlg').close();
+$('#b-save').onclick = saveAll;
+$('#b-undo').onclick = undo;
+$('#b-redo').onclick = redo;
+$('#edit-cancel').onclick = () => $('#edit-dlg').close();
+$('#pick-cancel').onclick = () => $('#pick-dlg').close();
+$('#folder-in').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) openFiles(stripTop(fs.map(f => [f.webkitRelativePath || f.name, f]))); };
+$('#zip-in').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPicked(f); };
+$('#ep-sel').onchange = e => showEp(+e.target.value);
+$('#b-prefs').onclick = () => { $('#p-paper').checked = prefs.paper; $('#p-autonext').checked = prefs.autoNext; $('#p-tips').checked = prefs.tips; $('#p-ids').checked = prefs.ids; $('#p-fbauto').checked = prefs.fbAuto; $('#p-lang').value = prefs.lang; $('#prefs-dlg').showModal(); };
+$('#prefs-close').onclick = () => $('#prefs-dlg').close();
+$('#p-tips').onchange = e => { prefs.tips = e.target.checked; savePrefs(); toast(t(prefs.tips ? 'toast.tipsOn' : 'toast.tipsOff')); };
+$('#p-fbauto').onchange = e => { prefs.fbAuto = e.target.checked; savePrefs(); if (work) { const y = scrollY; renderEp(); scrollTo(0, y); } };
+$('#p-ids').onchange = e => { prefs.ids = e.target.checked; savePrefs(); document.body.classList.toggle('show-ids', prefs.ids); };
+$('#p-lang').onchange = e => { prefs.lang = e.target.value; savePrefs(); applyI18n(); };
+document.addEventListener('keydown', e => {
+  if (work && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); return; }
+  if (auto.on && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input,textarea,select,dialog[open]')) {
+    if (e.key === ' ') { e.preventDefault(); autoToggle(); return; }
+    if (e.key === '+' || e.key === '=') { autoSpeed(1); return; }
+    if (e.key === '-' || e.key === '_') { autoSpeed(-1); return; }
+    if (e.key === 'Escape') { autoStop(); return; }
+  }
+  if (work && (e.ctrlKey || e.metaKey) && !e.target.closest?.('input,textarea,dialog[open]')) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
+  }
+  if (!work || e.target.closest?.('select,input,textarea,dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') showEp(cur - 1);
+  else if (e.key === 'ArrowRight') showEp(cur + 1);
+});
+// 끌어다 놓기: zip 또는 .ndc 파일
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dragging'); const f = e.dataTransfer?.files?.[0]; if (f) openPicked(f); });
+
+/* ================= 말풍선 (철칙 1, nadoboard.html과 같은 방식) ================= */
+const tipEl = $('#tip');
+let tipTarget = null, tipTimer = 0;
+function showTip(target) {
+  const text = target.dataset.tip;
+  if (!prefs.tips || !text) return;
+  const [head, ...rest] = text.split('\n');
+  tipEl.replaceChildren(el('b', {}, head), rest.join('\n'));
+  tipEl.classList.add('show');
+  const r = target.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  const x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8);
+  let y = r.bottom + 8;
+  if (y + th > innerHeight - 8) y = r.top - th - 8;
+  tipEl.style.left = x + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { clearTimeout(tipTimer); tipTarget = null; tipEl.classList.remove('show'); }
+function queueTip(target) { if (target === tipTarget) return; hideTip(); tipTarget = target; tipTimer = setTimeout(() => showTip(target), 350); }
+// 휴대폰: 길게 누르면(0.5초) 말풍선. 그때는 버튼이 눌리지 않는다
+let lastTouch = 0, pressTimer = 0, pressShown = false;
+const touchedRecently = () => Date.now() - lastTouch < 1000;
+document.addEventListener('touchstart', e => {
+  lastTouch = Date.now(); clearTimeout(pressTimer); pressShown = false; hideTip();
+  const tg = e.target.closest?.('[data-tip]');
+  if (tg && prefs.tips) pressTimer = setTimeout(() => { pressShown = true; tipTarget = tg; showTip(tg); }, 500);
+}, { passive: true });
+document.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
+document.addEventListener('touchcancel', () => clearTimeout(pressTimer));
+document.addEventListener('touchend', e => {
+  lastTouch = Date.now(); clearTimeout(pressTimer);
+  if (pressShown) { e.preventDefault(); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2500); }
+});
+document.addEventListener('click', e => { if (pressShown && Date.now() - lastTouch < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('contextmenu', e => { if (pressShown) e.preventDefault(); });
+document.addEventListener('mouseover', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('mousedown', () => { if (!touchedRecently()) hideTip(); });
+document.addEventListener('scroll', hideTip, true);
+
+document.body.classList.toggle('show-ids', prefs.ids);
+document.body.classList.toggle('paper', prefs.paper);
+applyI18n();
+</script>
+</body>
+</html>

@@ -49,6 +49,12 @@ function render(n, lang = 'ko') {
       L.push(en ? `${name} were added for ${won(n.amount, lang)}.` : `${won(n.amount, lang)}으로 ${name}를 충전했어요.`);
       L.push(en ? 'Unused points can be refunded within 7 days.' : '쓰지 않은 포인트는 7일 안에 환불할 수 있어요.');
       break;
+    case 'price_up':
+      subject = en ? `[NadoCut] Price change for ${name}` : `[나도컷] 요금이 바뀌어요: ${name}`;
+      L.push(en ? `The monthly price of ${name} changes from ${won(n.from, lang)} to ${won(n.amount, lang)}.` : `${name} 월 요금이 ${won(n.from, lang)}에서 ${won(n.amount, lang)}(으)로 바뀌어요.`);
+      L.push(en ? `If you agree, the new price applies from ${day(n.until, lang)} at the earliest. If you don't, you keep paying ${won(n.from, lang)}.` : `동의하시면 빨라도 ${day(n.until, lang)} 결제부터 새 값이에요. 동의하지 않으면 지금처럼 ${won(n.from, lang)}으로 이어져요.`);
+      L.push(en ? 'You can agree or cancel any time on the payment page.' : '결제 화면에서 언제든 동의하거나 해지할 수 있어요.');
+      break;
     case 'pay_failed':
       subject = en ? `[NadoCut] Automatic payment failed: ${name}` : `[나도컷] 자동결제가 되지 않았어요: ${name}`;
       L.push(en ? `We couldn't charge ${won(n.amount, lang)} for ${name} (attempt ${n.fails}).` : `${name} ${won(n.amount, lang)} 자동결제가 되지 않았어요(${n.fails}번째).`);
@@ -87,5 +93,5 @@ function render(n, lang = 'ko') {
   return { from: FROM[lang] || FROM.ko, subject, text: L.join('\n') };
 }
 
-const TYPES = ['paid', 'points_paid', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+const TYPES = ['paid', 'points_paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
 module.exports = { render, productName, TYPES };

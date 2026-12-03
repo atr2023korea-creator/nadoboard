@@ -147,7 +147,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
 
   // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
   w.NadoAdmin.go('pricing'); await wait(80);
-  ok(/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 미연결 경고, 모든 칸 말풍선');
+  ok(!/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 연결됨(미연결 경고 없음), 모든 칸 말풍선');
   const krwIn = $$('main input[type=number]').find(el => el.getAttribute('aria-label') === '기본 · 요금');
   ok(krwIn && krwIn.value === '9900' && /기본값 9,900/.test(krwIn.dataset.tip), '기본 요금 칸 (말풍선에 기본값)');
   krwIn.value = '12000';
@@ -155,6 +155,22 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(dlg(w) && /바뀌는 것 비교/.test(dlg(w).textContent) && /9,900/.test(dlg(w).textContent) && /12,000/.test(dlg(w).textContent) && /다음 결제일부터/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger') && untipped(w).length === 0, '바뀌는 것 비교 창 (지금 → 바뀐 뒤, 구독자 규칙 안내)');
   dlg(w).querySelector('#f_reason').value = '시험'; await okDlg(w); await wait(100);
   ok(store.getMeta('pr').plans.basic.krw === 12000, '저장 → 서버 요금표에 반영');
+
+  // 작가 정산: [수수료 맞추기] → 정산 자료 붙여 넣기 → 가운데 확인 → 결과
+  store.addPointRow({ at: Date.now(), email: 'reader@x', kind: 'charge', lot: 'lot_u1', source: 'kr_pg', points: 100, krw: 10000, fee: 340, fx: 0, ref: 'ord_u1', until: Date.now() + 365 * 86400000 });
+  w.NadoAdmin.go('settle'); await wait(80);
+  const fb = $$('main h2 button').find(b => b.textContent === '수수료 맞추기');
+  ok(fb && /정산 자료/.test(fb.dataset.tip), '[수수료 맞추기] 버튼 (대표, 말풍선)');
+  fb.click(); await wait();
+  dlg(w).querySelector('#f_items').value = 'ord_u1\t250\n"ord_x", "1,200원"\n';
+  dlg(w).querySelector('#f_reason').value = '시험 정산서';
+  ok(untipped(w).length === 0, '수수료 맞추기 창 말풍선');
+  await okDlg(w); await wait(60);
+  ok(dlg(w) && /2건/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger'), '가운데 확인 창 (2건, 빨간 확인)');
+  await okDlg(w); await wait(100);
+  ok(dlg(w) && /고침 1건/.test(dlg(w).textContent) && /ord_x/.test(dlg(w).textContent), '결과 창: 고친 것·못 찾은 주문 번호');
+  await okDlg(w); await wait(80);
+  ok(store.allPointRows().some(r => r.kind === 'fee_fix' && r.lot === 'lot_u1' && r.fee === 250), '서버 장부에 수수료 맞춤 반영');
 
   // 기록
   w.NadoAdmin.go('log'); await wait(80);

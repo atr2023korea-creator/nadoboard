@@ -12,6 +12,8 @@ const { createAdmin } = require('./admin');
 const { createPriceBook } = require('./price-book');
 
 const DAY = 86400000;
+// 영상 형식 바꾸기 (POST /v1/convert): 무료(원가 1센트 미만)라 계정당 하루 한도. 큰 영상은 본문에 그대로(base64 없이) 보내 서버 메모리를 아낀다
+const CONVERT = { formats: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'gif'], inputs: ['video/mp4', 'video/webm', 'video/quicktime'], maxBytes: 40 * 1048576, jsonMax: 28e6, perDay: 20, dayBytes: 500 * 1048576 };
 const LIMITS = { inputChars: 200000, images: 4, concurrent: 2, perMinute: 30, codeTries: 5, codeTtl: 10 * 60000, codeGap: 60000, sessionTtl: 30 * DAY, sessionMax: 90 * DAY, assetDays: 180 };
 
 // 작업별 고정 안내문: 요청 맨 앞에 같은 순서로 두어 프롬프트 캐시를 쓴다 (철칙 3)
@@ -41,7 +43,7 @@ const SHEET_VIEWS = [
 const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
   no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
-  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
+  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', daily_limit: '오늘 쓸 수 있는 영상 형식 바꾸기 횟수나 용량을 다 썼습니다. 내일 다시 해 주세요.', convert_failed: '영상 형식을 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
   bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.', maintenance: '나도 AI 서버를 점검하고 있습니다. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았습니다.',
@@ -50,17 +52,26 @@ const MSG = {
   same_plan: '이미 쓰고 있는 요금제입니다.', bad_sig: '서명이 맞지 않습니다.',
   points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_mismatch: 409, refund_late: 410, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_mismatch: 409, refund_late: 410, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
 const fail = (code, why) => { throw new ApiError(code, why); };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pay']; // points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
+const SCOPES = ['ai', 'cloud', 'cloud:read', 'points', 'pub', 'pay']; // pub: 나도보드 → 나도컷 게시, points: 나도컷 독자(포인트 충전·환불만), pay: 웹 결제 페이지(요금제 결제·해지·환불만, AI는 못 씀)
 // 주소마다 필요한 권한 (최소 권한: 읽기 전용 기기는 cloud:read만 받는다)
 const scopeFor = p => /^\/v1\/pay\b/.test(p) ? 'pay' : /^\/v1\/(ai|ikhim|jobs|loras|assets)\b/.test(p) ? 'ai' : /^\/v1\/points\b/.test(p) ? 'points' : null;
 // ai 권한(나도보드)은 결제 창도 쓴다 (앱 안 [요금제·결제]의 확인·해지·환불)
 const hasScope = (scopes, need) => scopes.includes(need) || (need === 'pay' && scopes.includes('ai'));
+// 컷 그림 크기: 'WxH' 문자열 또는 { width, height }. 범위 밖이면 bad_request (pricing.IMAGE_SIZE)
+function sizeOf(v) {
+  const m = typeof v === 'string' ? /^(\d{2,4})\s*[xX×]\s*(\d{2,4})$/.exec(v.trim()) : null;
+  const width = m ? +m[1] : v && typeof v === 'object' ? v.width : NaN, height = m ? +m[2] : v && typeof v === 'object' ? v.height : NaN;
+  const L = pricing.IMAGE_SIZE;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < L.minSide || height < L.minSide || width > L.maxWidth || height > L.maxSide) fail('bad_request');
+  if (Math.max(width / height, height / width) > L.maxRatio + 1e-9) fail('bad_request');
+  return { width, height };
+}
 const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 // policy: 그림·영상 사전 검사 (policy.js). alert: 운영자 알림 (미성년 관련은 1번에도, 일시 정지 때도). 실제는 메일·메신저
@@ -71,7 +82,9 @@ const isEmail = s => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@
 // 계정 키(u.email 칸)는 구글 계정이면 'g:<구글 sub>'. 화면에 보여 줄 이메일은 u.shownEmail
 // balances: 공급사 잔액 API { wavespeed: async () => 달러 } (funds.js)
 function createApp({ balances = {}, store, providers, now = () => Date.now(), dev = false, origins = [], sendCode = null, policy = createPolicy(), cloud = null, httpsOnly = false, adminKey = '', google = null, emailLogin = dev, payProvider = null, paySealer = null, payNotify = undefined,
-  admins = '', pub = null, downloads = null, // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
+  admins = '', pub = null, downloads = null, version = '', resizeImage = null, // resizeImage: 컷 그림 크기로 줄이기·자르기 async ({type,data}, {width,height}) → {type,data} (worker.mjs: Cloudflare Images). 없으면 받은 그대로
+  // version: 배포 버전 ID (worker.mjs가 CF_VERSION에서 넘김)
+  // admins: 관리자 명단(비밀값 NADO_ADMINS, server/admin.js). pub: 나도컷 게시(pub/server.js) — 관리자 화면의 게시 막기용
   alert = ev => console.warn('[나도 AI 정책 알림]', JSON.stringify(ev)) }) {
   const busy = new Map(), recent = new Map();
 
@@ -81,7 +94,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     // 시험판: 파일로 연 편집기(출처 null)와 아무 포트의 localhost도 허락. 실제 서버는 목록(nadotool.com)만.
     // 쿠키 없이 Bearer 토큰만 쓰므로 null 출처를 열어도 다른 페이지가 내 토큰을 얻지는 못한다.
     const devOk = dev && (o === 'null' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || ''));
-    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', vary: 'origin' } : {};
+    // max-age: 미리 묻기(OPTIONS) 답을 2시간 기억 → 요청마다 왕복 한 번 줄어듦 (한국에서 약 0.5초). expose: 결과물의 x-nado-* 머리를 화면이 읽게
+    return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '7200', 'access-control-expose-headers': 'x-nado-model, x-nado-request, x-nado-rating, x-nado-created, x-nado-version', vary: 'origin' } : {};
   };
   const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
 
@@ -335,13 +349,15 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       return json({ items: store.auditOf(u.email, 100).map(({ email, ...r }) => r) });
     },
     'GET /v1/me': async req => json(meOf(auth(req))),
+    // 상태 확인 (로그인 없이, 돈·개인정보 없음): 감시·배포 확인용. version = Cloudflare 배포 버전 ID(server/OPS.md)
+    'GET /v1/health': async () => json({ ok: true, version: version || 'local', at: now() }, 200, { 'cache-control': 'no-store', 'x-nado-version': version || 'local' }),
     // 내 AI 결과물 목록 (최신순, 보관 180일). 앱이 꺼지거나 다시 깔려 저장 전 그림을 잃었을 때 다시 받기. 내 계정 것만
     'GET /v1/assets': async (req, url) => {
       const u = auth(req), since = +url.searchParams.get('since') || 0, limit = Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200));
       const list = store.assetsOf(u.email).filter(a => a.at >= since).sort((a, b) => b.at - a.at).slice(0, limit);
       return json({ items: list.map(a => { const m = (store.assetMeta && store.assetMeta(a.id)) || {}; return m.email && m.email !== u.email ? null : { id: a.id, at: a.at, type: m.type || '', size: m.size ?? null, model: (m.meta || {}).model || '', url: '/v1/assets/' + a.id }; }).filter(Boolean), keepDays: LIMITS.assetDays });
     },
-    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
+    'GET /v1/pricing': async () => { const P = prices(); return json({ plans: P.PLANS, episode: P.EPISODE, packs: P.PACKS, text: pricing.TEXT, textModels: pricing.TEXT_MODELS, imageTiers: pricing.IMAGE_TIERS, imageSized: pricing.IMAGE_SIZED, imageSize: pricing.IMAGE_SIZE, imageProviders: pricing.IMAGE_PROVIDERS, videoTiers: pricing.VIDEO_TIERS, video: pricing.VIDEO, videoOnHold: pricing.VIDEO_ON_HOLD, ikhim: pricing.IKHIM, ratings: RATINGS }); },
     'GET /v1/usage': async (req, url) => {
       const u = auth(req), limit = Math.min(200, Math.max(1, +url.searchParams.get('limit') || 50));
       return json({ items: store.ledgerOf(u.email, limit).map(({ at, kind, amount, task, cost }) => ({ at, kind, amount, task, cost })) });
@@ -383,7 +399,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
           return { type: l.file.type, data: l.file.data, scale, trigger: l.trigger };
         });
       }
-      const price = loras ? pricing.IKHIM.cut : pricing.imageCost(tier);
+      // size: 컷 그림 크기 'WxH'(예 800x2844) → 공급사에 비율 맞춰 크게 요청하고 받은 뒤 그 크기로 줄이기·가운데 자르기
+      const want = b.size === undefined || b.size === null || b.size === '' ? null : sizeOf(b.size);
+      const price = loras ? pricing.IKHIM.cut : pricing.imageCost(tier, !!want);
       // 공급사를 안 고르면 등급의 기본 공급사. 기본 공급사가 아직 연결 안 됐으면 not_ready
       const prov = loras ? providers.image?.[pricing.IKHIM.cutProvider] : providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
       if (!prov) fail(b.provider && !loras ? 'bad_request' : 'not_ready');
@@ -394,9 +412,16 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const prompt = loras ? loras.map(l => l.trigger).join(', ') + ', ' + b.prompt : b.prompt;
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const mctx = { ...ctx, model: loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier] };
-        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => ({ ...(await prov.image({ prompt, tier, refs, ...(loras ? { loras } : {}) })), cost: price, usd: pricing.PROVIDER_USD[mctx.model] || 0 }), mctx);
+        const usdKey = want && mctx.model === 'nano-banana-2' ? 'nano-banana-2@2K' : mctx.model; // 크기를 고르면 Nano Banana 2는 2K
+        let resized = false;
+        const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => {
+          let img = await prov.image({ prompt, tier, refs, ...(want ? { want } : {}), ...(loras ? { loras } : {}) });
+          // 줄이기가 실패해도 그림은 이미 만들어졌으므로 받은 그대로 준다 (크레딧은 정상 차감)
+          if (want && resizeImage) { try { const x = await resizeImage(img, want); if (x && x.data) { img = { ...img, type: x.type, data: x.data }; resized = true; } } catch (e) { console.warn('[그림 크기 맞추기 실패]', e && e.message); } }
+          return { ...img, cost: price, usd: pricing.PROVIDER_USD[usdKey] || 0 };
+        }, mctx);
         const id = await saveAsset(u, r, mctx);
-        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email) };
+        return { assetId: id, url: '/v1/assets/' + id, cost: r.cost, credits: credits(u.email), ...(want ? { size: want.width + 'x' + want.height, resized } : {}) };
       }));
       return json(result);
     },
@@ -418,6 +443,52 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
       const mctx = { ...ctx, model: b.provider || 'magi-2' };
       const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input).then(r => ({ ...r, usd: seconds * pricing.PROVIDER_USD['magi-2'] })), async r => ({ assetId: await saveAsset(u, r, mctx), seconds }), mctx));
+      return json(result, 202);
+    },
+    // 영상 형식 바꾸기 (영상편집기 [영상 내보내기]). 무료(크레딧 안 받음) — 대신 계정당 하루 CONVERT.perDay번·dayBytes까지
+    // 보내는 법 ① JSON { format, video: { type, data(base64) }, requestId } — 작은 영상 (base64 28MB까지)
+    //         ② 큰 영상 — 본문에 영상 파일 그대로(content-type: video/mp4·video/webm·video/quicktime), 주소에 ?format=webm&requestId=… (40MB까지)
+    // → 202 { jobId, status: 'running', url: '/v1/jobs/<id>' } → 끝나면 GET /v1/jobs/<id> 가 { url: '/v1/assets/<id>' }. 결과는 결과물 보관 규칙(180일)
+    'POST /v1/convert': async (req, url) => {
+      const u = auth(req);
+      const conv = Object.values(providers.video || {}).find(p => p && typeof p.convert === 'function');
+      if (!conv) fail('not_ready');
+      const ct = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      let format, type, bytes, requestId;
+      if (ct === 'application/json') {
+        const b = await body(req), v = b.video;
+        format = b.format; requestId = b.requestId;
+        if (!v || typeof v !== 'object' || typeof v.data !== 'string' || !v.data) fail('bad_request');
+        if (v.data.length > CONVERT.jsonMax) fail('too_big');
+        type = v.type; bytes = Buffer.from(v.data, 'base64');
+      } else {
+        format = url.searchParams.get('format'); requestId = url.searchParams.get('requestId'); type = ct;
+        if ((+req.headers.get('content-length') || 0) > CONVERT.maxBytes) fail('too_big');
+        if (!CONVERT.inputs.includes(type)) fail('bad_request');
+        bytes = new Uint8Array(await req.arrayBuffer());
+      }
+      if (!CONVERT.formats.includes(format) || !CONVERT.inputs.includes(type) || !bytes.length) fail('bad_request');
+      if (bytes.length > CONVERT.maxBytes) fail('too_big');
+      const result = await once(u, requestId, async () => {
+        // 하루 한도 (한국 날짜 기준). 실패하면 센 것을 돌려놓는다
+        const key = 'conv:' + u.email + ':' + new Date(now() + 9 * 3600000).toISOString().slice(0, 10);
+        const day = store.getMeta(key) || { n: 0, bytes: 0 };
+        if (day.n + 1 > CONVERT.perDay || day.bytes + bytes.length > CONVERT.dayBytes) fail('daily_limit');
+        const release = takeSlot(u.email);
+        store.setMeta(key, { n: day.n + 1, bytes: day.bytes + bytes.length });
+        const undo = () => { const d = store.getMeta(key) || { n: 1, bytes: bytes.length }; store.setMeta(key, { n: Math.max(0, d.n - 1), bytes: Math.max(0, d.bytes - bytes.length) }); };
+        const id = crypto.randomUUID(), job = { email: u.email, task: 'convert', status: 'running', at: now(), hold: 0, format };
+        store.putJob(id, job);
+        const work = conv.convert({ bytes, type, format })
+          .then(async r => {
+            const assetId = await saveAsset(u, r, { model: 'video-converter', requestId });
+            store.putJob(id, { ...job, status: 'done', cost: 0, doneAt: now(), assetId });
+          })
+          .catch(e => { console.error('[형식 바꾸기 실패]', e && e.message); undo(); store.putJob(id, { ...job, status: 'failed', error: 'convert_failed', doneAt: now() }); })
+          .finally(() => { release(); running.delete(work); });
+        running.add(work);
+        return { jobId: id, status: 'running', url: '/v1/jobs/' + id };
+      });
       return json(result, 202);
     },
     // 나도 익힘 1: 기준 그림 1장 → 같은 인물 시트 12장 (학습 재료). 동시에 그리고, 한 장이라도 실패하면 전액 돌려줌
@@ -515,6 +586,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     'POST /v1/pay/confirm': async req => { const u = auth(req), b = await body(req); const r = await pay.confirm(u, b); return json({ ...r, me: meOf(fresh(store.getUser(u.email))) }); },
     'POST /v1/pay/cancel': async req => { const u = auth(req); pay.cancel(u); return json(pay.status(store.getUser(u.email))); },
     'POST /v1/pay/resume': async req => { const u = auth(req); pay.resume(u); return json(pay.status(store.getUser(u.email))); },
+    'POST /v1/pay/price-ok': async req => { const u = auth(req); pay.priceOk(u); return json(pay.status(store.getUser(u.email))); }, // 올린 요금 동의 (30일 전 안내 뒤)
     'POST /v1/pay/refund': async req => { const u = auth(req), b = await body(req); const r = await pay.refund(u, b.orderId); return json({ ...r, me: meOf(fresh(store.getUser(u.email))) }); },
     // 대행사 → 서버. 로그인 없이 서명으로 확인 (본문은 서명 확인을 위해 글자 그대로 읽는다)
     'POST /v1/pay/webhook': async req => json(await pay.webhook(await req.text(), req.headers)),
@@ -574,6 +646,13 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         store.delSession(hit[0]);
         audit(u.email, { kind: 'device_revoke', device: hit[1].device });
         res = json({ ok: true });
+      } else if (pub && /^\/v1\/pub\//.test(url.pathname)) {
+        // 나도컷 게시 (pub/server.js): 공개 목록·화는 로그인 없이, 게시·작가 통계는 로그인. 조회수의 사람 구분은 pub 안에서 그날만 쓰는 해시로
+        let ses; const tryS = () => { if (ses === undefined) { try { ses = session(req); } catch { ses = null; } } return ses; };
+        res = await pub.handle(req, url, { json,
+          auth: () => { const x = tryS(); if (!x) fail('no_auth'); return x.u; },
+          can: need => { const x = tryS(); return !!x && (!x.s.scopes || x.s.scopes.includes(need)); },
+          viewer: () => { const x = req.headers.get('authorization') ? tryS() : null; return x ? 'u:' + x.u.email : 'ip:' + (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || ''); } });
       } else if (cloud && /^\/v1\/cloud(\/|$)/.test(url.pathname)) {
         const { u, s } = session(req);
         res = await cloud.handle(req, url, { user: u, device: { id: s.deviceId || '', name: s.device || '이름 없는 기기' },
@@ -605,4 +684,4 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   }
 }
 
-module.exports = { createApp, LIMITS, SYSTEM };
+module.exports = { createApp, LIMITS, SYSTEM, CONVERT };

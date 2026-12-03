@@ -29,7 +29,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
 (async () => {
   await wait(250);
   run(`setting.taste.genres = ['thriller']; doc.scenes[0].cuts[0].scene = '민수가 비 오는 골목에서 뒤돌아봄. 로우 앵글'; render();`);
-  const b = [...w.document.querySelectorAll('#rows td.refs button')].find(x => x.textContent === '🔎 추천');
+  const b = [...w.document.querySelectorAll('#rows td.refs button')].find(x => x.textContent === '추천');
   ok(b && b.classList.contains('need-refs') && b.dataset.tip.startsWith('분야별 레퍼런스 추천\n'), '레퍼런스 칸에 [🔎 추천] (레퍼런스가 있을 때만 보임), 말풍선');
   b.click();
   ok($('#refrec-dlg').open && $('#refrec-desc').textContent.startsWith('#1-1 · 장면 글에서 찾은 낱말:') && $('#refrec-desc').textContent.includes('비 오는 골목'), '장면 글에서 분야 낱말을 찾음');

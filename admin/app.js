@@ -59,6 +59,8 @@
       'tip.lang': '언어\n화면 글자를 한국어·영어로 바꿉니다.',
       'tip.tips': '말풍선\n버튼에 마우스를 올리면 나오는 설명을 켜거나 끕니다.',
       'tip.apiBox': '서버 주소\n예: https://nado-api.atr2023korea.workers.dev',
+      'btn.fees': '수수료 맞추기', 'tip.fees': '수수료 맞추기\n결제사(포트원·토스) 정산 자료의 실제 수수료로 독자 포인트 충전 기록을 고칩니다. 작가 몫 차이는 고친 날이 든 정산에 더해집니다. 대표만 할 수 있습니다.',
+      'fe.items': '정산 자료 (한 줄에 주문 번호, 수수료(원). 엑셀에서 두 칸을 복사해 붙여도 됨)', 'fe.reason': '사유 (예: 12월 토스 정산서)', 'fe.confirm': '{n}건의 수수료를 정산 자료 값으로 고칩니다. 되돌리려면 다시 맞춰야 합니다.', 'fe.bad': '{line}번째 줄을 읽을 수 없습니다. "주문 번호, 수수료(원)" 모양으로 적어 주세요.', 'fe.done': '고침 {a}건, 같음 {b}건, 못 찾음 {c}건', 'fe.missing': '못 찾은 주문 번호: {list}',
       'nav.pricing': '요금제', 'tip.nav.pricing': '요금제\n요금제·추가 크레딧의 값과 판매 여부를 봅니다. 대표는 고칠 수 있고, 저장하면 홈페이지 요금 안내에 바로 나옵니다.',
       'btn.prSave': '바꾼 값 저장', 'tip.prSave': '바꾼 값 저장\n고친 칸만 모아 "바뀌는 것 비교" 창을 띄웁니다. 사유를 적고 확인하면 저장되고 홈페이지에 바로 반영됩니다. 대표만 할 수 있습니다.',
       'pr.plans': '요금제', 'pr.packs': '추가 크레딧 묶음', 'pr.none': '바뀐 칸이 없습니다.', 'pr.cmp': '바뀌는 것 비교', 'pr.cmpMsg': '아래 값으로 바꿉니다. 홈페이지 요금 안내에 바로 나옵니다.\n이미 구독 중인 사람은 다음 결제일부터 새 값이 적용됩니다(올린 요금은 30일 전 안내와 동의가 필요).', 'pr.reason': '바꾸는 사유', 'pr.done': '{n}칸을 바꿨습니다.',
@@ -103,7 +105,7 @@
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
-      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기',
+      'act.login': '로그인', 'act.logout': '로그아웃', 'act.login_bad_otp': 'OTP 틀림', 'act.login_denied': '명단에 없는 계정', 'act.reveal_email': '이메일 열람', 'act.credits': '크레딧 조정', 'act.unsuspend': '멈춤 풀기', 'act.refund': '환불', 'act.chargeback': '차지백', 'act.notice_new': '공지 쓰기', 'act.notice_edit': '공지 고치기', 'act.pub_block': '게시 막기', 'act.pub_unblock': '게시 풀기', 'act.pass_extend': '이용권 기한 늘리기', 'act.pricing': '요금제 바꾸기', 'act.point_fees': '포인트 수수료 맞추기',
       'set.title': '설정', 'set.lang': '언어', 'set.tips': '말풍선 보이기', 'set.api': '서버 주소',
       'me.title': '내 계정', 'me.role.owner': '대표(모든 관리)', 'me.role.staff': '직원(보기·게시·멈춤 풀기·공지)', 'me.until': '{t}까지',
       'yes': '예', 'no': '아니요', 'none': '없음', 'copied': '복사했습니다.', 'saved': '저장했습니다.', 'loading': '불러오는 중…',
@@ -177,6 +179,8 @@
       'tip.lang': 'Language\nSwitch the page between Korean and English.',
       'tip.tips': 'Tooltips\nTurn the hover explanations on or off.',
       'tip.apiBox': 'Server address\ne.g. https://nado-api.atr2023korea.workers.dev',
+      'btn.fees': 'Reconcile fees', 'tip.fees': 'Reconcile fees\nCorrect reader point top-ups with the actual fees from the payment provider (PortOne, Toss) settlement report. The author share difference is added to the payout period that contains the fix. Owner only.',
+      'fe.items': 'Settlement data (one per line: order number, fee in KRW. You can paste two columns from Excel)', 'fe.reason': 'Reason (e.g. December Toss report)', 'fe.confirm': 'Set the fee of {n} orders to the settlement values. To undo, reconcile again.', 'fe.bad': 'Cannot read line {line}. Write it as "order number, fee (KRW)".', 'fe.done': 'Fixed {a}, unchanged {b}, not found {c}', 'fe.missing': 'Order numbers not found: {list}',
       'nav.pricing': 'Plans', 'tip.nav.pricing': 'Plans\nSee prices and availability of plans and credit packs. The owner can edit them; saved values show on the homepage pricing right away.',
       'btn.prSave': 'Save changes', 'tip.prSave': 'Save changes\nCollects only the edited cells and opens a "compare changes" window. Enter a reason and confirm to save; the homepage updates right away. Owner only.',
       'pr.plans': 'Plans', 'pr.packs': 'Credit packs', 'pr.none': 'Nothing has changed.', 'pr.cmp': 'Compare changes', 'pr.cmpMsg': 'These values will change. The homepage pricing updates right away.\nExisting subscribers get the new values from their next billing date (a price increase needs 30 days notice and consent).', 'pr.reason': 'Reason for the change', 'pr.done': 'Changed {n} cells.',
@@ -221,7 +225,7 @@
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
-      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans',
+      'act.login': 'Sign in', 'act.logout': 'Sign out', 'act.login_bad_otp': 'Wrong OTP', 'act.login_denied': 'Account not on list', 'act.reveal_email': 'Viewed email', 'act.credits': 'Adjusted credits', 'act.unsuspend': 'Lifted suspension', 'act.refund': 'Refund', 'act.chargeback': 'Chargeback', 'act.notice_new': 'New notice', 'act.notice_edit': 'Edited notice', 'act.pub_block': 'Blocked post', 'act.pub_unblock': 'Unblocked post', 'act.pass_extend': 'Extended pass deadline', 'act.pricing': 'Changed plans', 'act.point_fees': 'Reconciled point fees',
       'set.title': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show tooltips', 'set.api': 'Server address',
       'me.title': 'My account', 'me.role.owner': 'Owner (all admin)', 'me.role.staff': 'Staff (view, posts, suspensions, notices)', 'me.until': 'until {t}',
       'yes': 'Yes', 'no': 'No', 'none': 'None', 'copied': 'Copied.', 'saved': 'Saved.', 'loading': 'Loading…',
@@ -634,7 +638,7 @@
     async settle(month = monthNow()) {
       const mon = h('input', { type: 'month', tip: t('tip.month'), 'aria-label': t('tip.month').split('\n')[0] }); mon.value = month;
       let rows = [];
-      const m = page('nav.settle');
+      const m = page('nav.settle', owner() ? btn(t('btn.fees'), 'tip.fees', safe(reconcileFees)) : null);
       const csv = btn(t('btn.csv'), 'tip.csv', () => {
         const lines = [[t('th.author'), t('th.net'), t('th.share'), t('th.adult')].join(','), ...rows.map(r => ['"' + String(r.author).replace(/"/g, '""') + '"', r.net, r.krw, r.adultKrw].join(','))];
         const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })), download: 'nado-settle-' + mon.value + '.csv' });
@@ -763,6 +767,23 @@
     const skipped = r.skipped.length + r.notFound.length;
     await dialog({ title: t('btn.extend'), msg: t('x.done', { n: num(r.updated.length) }) + (skipped ? '\n' + t('x.skip', { n: num(skipped) }) : ''), cancel: false });
     go('passes');
+  }
+  // 결제사 정산 자료(주문 번호, 수수료) 붙여 넣기 → 확인 → 맞추기
+  async function reconcileFees() {
+    const v = await dialog({ title: t('btn.fees'), fields: [{ name: 'items', label: t('fe.items'), type: 'textarea', required: true, max: 200000 }, { name: 'reason', label: t('fe.reason'), required: true, max: 200 }] });
+    if (!v) return;
+    const items = [];
+    for (const [i, line] of v.items.split(/\r?\n/).entries()) {
+      if (!line.trim()) continue;
+      const m = /^\s*"?([^",\t]+?)"?\s*[,\t]\s*"?([\d,]+)\s*원?"?\s*$/.exec(line);
+      if (!m) return showError(t('fe.bad', { line: i + 1 }));
+      items.push({ ref: m[1].trim(), fee: +m[2].replace(/,/g, '') });
+    }
+    if (!items.length) return;
+    if (!await dialog({ title: t('btn.fees'), msg: t('fe.confirm', { n: num(items.length) }), ok: t('btn.fees'), danger: true })) return;
+    const r = await call('POST', '/v1/admin/points/fees', { items, reason: v.reason });
+    await dialog({ title: t('btn.fees'), msg: t('fe.done', { a: num(r.fixed), b: num(r.same), c: num(r.missing.length) }) + (r.missing.length ? '\n' + t('fe.missing', { list: r.missing.slice(0, 20).join(', ') + (r.missing.length > 20 ? ' …' : '') }) : ''), cancel: false });
+    go('settle');
   }
   async function assignPass() {
     const v = await dialog({ title: t('btn.assign'), fields: [{ name: 'code', label: t('p.code'), required: true }, { name: 'email', label: t('p.email'), type: 'email', required: true }] });

@@ -31,7 +31,7 @@ w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   await wait(200);
   w.__videoPollMs = 10;
   run(`doc.scenes[0].cuts[0].open = true; render();`);
-  const vb = [...w.document.querySelectorAll('.gen-row button')].find(b => b.textContent === '🎬 AI 영상 만들기');
+  const vb = [...w.document.querySelectorAll('.gen-row button')].find(b => b.textContent === 'AI 영상 만들기');
   ok(vb && !vb.hidden && vb.dataset.tip.startsWith('AI 영상 만들기 (나도 AI, 유료)\n'), '컷의 결과 칸 위에 [🎬 영상 만들기], 말풍선');
   // 로그인 전: 안내 (무료 애니매틱)
   w.__autoAsk = true;

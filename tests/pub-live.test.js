@@ -137,6 +137,11 @@ async function flow(name, pstore, extra = () => {}) {
   ok(r.status === 201, T('영상 작품 만들기'));
   const vid = r.j.id;
   ok((await call('POST', '/v1/pub/works', { token, body: { rights: true, title: '영상 표지', pen: '잉크펜', medium: 'video', cover: `assets/${vh}.mp4` } })).j.error === 'bad_path', T('영상은 표지로 못 씀'));
+  r = await call('PUT', `/v1/pub/works/${vid}/episodes/2`, { token, body: { ndc: `---\ntitle: 나도리 출근 영상\nepisode: 2\nmedium: video\n---\n### 1\n#### 결과\n- 영상: ![](assets/${vh}.mp4)\n`, title: '' } });
+  ok(r.status === 200 && r.j.status === 'live', T('영상 화: 머리말 medium video·빈 화 제목도 됨'));
+  await call('DELETE', `/v1/pub/works/${vid}/episodes/2`, { token });
+  r = await call('GET', '/v1/pub/mine', { token });
+  ok(['webtoon', 'novel', 'video'].every(m => r.j.works.some(w => w.medium === m)) && r.j.works.find(w => w.id === vid).medium === 'video', T('GET mine: 작품마다 medium (웹툰·소설·영상 따로)'));
   r = await call('PUT', `/v1/pub/works/${vid}/episodes/1`, { token, body: { ndc: `---\ntitle: 나도리 출근 영상\n---\n### 1\n#### 결과\n- 영상: ![](assets/${vh}.mp4)\n### 2\n#### 결과\n- 채택: ![](assets/${hs[0]}.webp)\n`, title: '1화 첫 출근' } });
   ok(r.status === 200 && r.j.status === 'live', T('영상 화 올리기 → live'));
   r = await call('GET', '/v1/pub/catalog');

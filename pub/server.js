@@ -152,7 +152,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
   }
   function mine(u) {
     return { works: store.allWorks().filter(w => w.email === u.email && !w.deleted).map(w => ({
-      id: w.id, title: w.title, pen: w.pen, status: w.status, rating: w.rating, cover: w.cover,
+      id: w.id, title: w.title, pen: w.pen, medium: w.medium || 'webtoon', status: w.status, rating: w.rating, cover: w.cover,
       episodes: store.epsOf(w.id).map(e => ({ n: e.n, title: e.title, status: epState(w, e), publishAt: e.publishAt, rev: e.rev, updatedAt: e.updatedAt })),
     })) };
   }

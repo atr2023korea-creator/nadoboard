@@ -48,12 +48,12 @@ input[type=range]{width:110px}
 #stage.pan,#stage.pan #view{cursor:grab}
 #stage.placing #view{cursor:cell}
 #zfit{min-width:62px}
-#layers{position:fixed;right:0;bottom:0;width:230px;background:var(--bar);border-left:1px solid var(--soft);display:flex;flex-direction:column;z-index:5}
+#layers{position:fixed;right:0;bottom:0;width:230px;background:var(--bar);border-left:1px solid var(--soft);display:flex;flex-direction:column;z-index:5;overflow-y:auto} /* 화면이 낮으면(폰 가로) 창째 굴려 아래 버튼까지 닿게 */
 #layers[hidden]{display:none}
 #layers .lt{padding:10px 10px 0;font-size:13px;color:var(--muted)}
 .lbar{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--soft)}
 .lbar button{flex:1;padding:4px;min-height:34px}
-#llist{list-style:none;margin:0;padding:4px 8px;overflow:auto;flex:1}
+#llist{list-style:none;margin:0;padding:4px 8px;overflow:auto;flex:1;min-height:96px}
 .lrow{display:flex;gap:4px;margin:3px 0}
 .lrow .eye{width:40px;padding:0}
 .lrow .lname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

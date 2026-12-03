@@ -78,6 +78,17 @@ patchZip();
     ok(inside.count === 201 * 201 && inside.box.x0 === 100 && inside.box.x1 === 300 && inside.mask[150 * fw + 50] === 0, '채우기 영역: 둘러싼 안쪽만, 선 밑 2px까지 넓힘');
     ok(outside.count > fw * fh - 210 * 210 && outside.mask[200 * fw + 200] === 0 && NDX.floodMask(px, fw, fh, 100, 150) === null, '바깥은 바깥만, 선 위를 누르면 칠하지 않음');
     ok(ms < 1500, `800×3400 채우기 영역 찾기가 빠름 (${ms}ms)`);
+    // 틈 막기: 오른쪽 선에 5px 틈 (y 200~204)
+    const gp = new Uint8ClampedArray(px);
+    for (let y = 200; y <= 204; y++) for (let x = 299; x <= 300; x++) gp[(y * fw + x) * 4 + 3] = 0;
+    const leak = NDX.floodMask(gp, fw, fh, 200, 200, 128, 2, 0);
+    const t1 = Date.now(), shut = NDX.floodMask(gp, fw, fh, 200, 200, 128, 2, 3), ms2 = Date.now() - t1;
+    ok(leak.mask[150 * fw + 50] === 1, '틈 막기 0: 끊긴 선 밖으로 샘');
+    ok(shut.mask[150 * fw + 50] === 0 && shut.mask[150 * fw + 400] === 0 && shut.box.x1 <= 310, '틈 막기 3: 5px 틈으로 새지 않음');
+    ok(shut.mask[103 * fw + 103] === 1 && shut.mask[200 * fw + 296] === 1 && shut.mask[200 * fw + 100] === 1, '틈 막기: 구석과 선 가장자리까지 메움 (선 밑 2px 포함)');
+    const near = NDX.floodMask(gp, fw, fh, 103, 200, 128, 2, 3);
+    ok(near && near.mask[150 * fw + 50] === 0 && near.mask[200 * fw + 200] === 1, '틈 막기: 선 바로 옆을 눌러도 안쪽을 칠함');
+    ok(ms2 < 2500, `800×3400 틈 막기 채우기가 빠름 (${ms2}ms)`);
   }
 
   /* ===== 3. 엔진: .ndx 파일 ===== */
@@ -220,6 +231,12 @@ patchZip();
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '1' }));
   for (let k = 0; k < 3; k++) $p('#undo').click();
   stabEl.value = '0'; stabEl.dispatchEvent(new pw.Event('input'));
+  // 틈 막기 조절기 (말풍선, 처음엔 2, 기억)
+  const gapEl = $p('#gap');
+  ok($p('[data-k="gap"]').dataset.tip.startsWith('틈 막기 (0~10)') && $p('[data-k="gap"] span').textContent === '틈 막기' && gapEl.value === '2', '틈 막기 조절기 (말풍선, 처음엔 2)');
+  gapEl.value = '4'; gapEl.dispatchEvent(new pw.Event('input'));
+  ok($p('#gapv').textContent === '4' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).gap === 4, '틈 막기 단계를 바꾸면 숫자가 보이고 기억됨');
+  gapEl.value = '2'; gapEl.dispatchEvent(new pw.Event('input'));
 
   // 확대·이동
   ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');

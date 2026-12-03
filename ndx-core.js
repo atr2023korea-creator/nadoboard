@@ -244,11 +244,64 @@
   /* ---------- 채우기: 선으로 둘러싼 곳 찾기 ----------
     rgba: 선 그림(레이어를 합친 것)의 픽셀, 투명도(알파)가 thr보다 낮은 곳을 빈 곳으로 본다.
     (x,y)에서 이어진 빈 곳을 찾고, 선 밑으로 grow 픽셀만큼 넓혀 칠과 선 사이에 흰 틈이 안 생기게 한다.
+    gap(틈 막기): 0보다 크면 선을 gap 픽셀만큼 두껍게 본 뒤 채워서, 약 gap*2 픽셀까지 끊긴 틈으로 칠이 새지 않게 한다.
+      그다음 원래 선까지 gap 픽셀만큼 다시 넓혀 선 가장자리를 메운다 (틈 안으로는 gap 픽셀만 들어가고 멈춘다).
+      누른 곳이 두꺼운 선 안(선 바로 옆·좁은 곳)이면 가까운 넓은 곳에서 시작하고, 그런 곳이 없으면 틈 막기 없이 칠한다.
     돌려주는 것: { mask: Uint8Array(w*h, 1=칠함), box: {x0,y0,x1,y1}, count } 또는 선 위를 눌렀으면 null */
-  function floodMask(rgba, w, h, x, y, thr = 128, grow = 2) {
+  function dilateWalls(rgba, w, h, thr, g) { // 선(알파 >= thr)을 가로·세로 g 픽셀 넓힌 것 (네모 모양, 줄마다 개수를 세어 빠르게)
+    const tmp = new Uint8Array(w * h), out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const row = y * w; let n = 0;
+      for (let k = 0; k < Math.min(g, w); k++) if (rgba[(row + k) * 4 + 3] >= thr) n++;
+      for (let x = 0; x < w; x++) {
+        const add = x + g, del = x - g - 1;
+        if (add < w && rgba[(row + add) * 4 + 3] >= thr) n++;
+        if (del >= 0 && rgba[(row + del) * 4 + 3] >= thr) n--;
+        tmp[row + x] = n > 0 ? 1 : 0;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let n = 0;
+      for (let k = 0; k < Math.min(g, h); k++) n += tmp[k * w + x];
+      for (let y = 0; y < h; y++) {
+        const add = y + g, del = y - g - 1;
+        if (add < h) n += tmp[add * w + x];
+        if (del >= 0) n -= tmp[del * w + x];
+        out[y * w + x] = n > 0 ? 1 : 0;
+      }
+    }
+    return out;
+  }
+  function floodMask(rgba, w, h, x, y, thr = 128, grow = 2, gap = 0) {
     x = Math.floor(x); y = Math.floor(y);
     if (x < 0 || y < 0 || x >= w || y >= h) return null;
-    const mask = new Uint8Array(w * h), free = i => !mask[i] && rgba[i * 4 + 3] < thr;
+    const open = i => rgba[i * 4 + 3] < thr; // 원래 선이 아닌 곳
+    if (!open(y * w + x)) return null;
+    gap = Math.max(0, Math.floor(+gap || 0));
+    let wall = gap > 0 ? dilateWalls(rgba, w, h, thr, gap) : null;
+    if (wall && wall[y * w + x]) { // 두꺼운 선 안을 눌렀으면 가까운 넓은 곳 찾기 (원래 빈 곳만 따라, gap*2 걸음까지)
+      const seen = new Uint8Array(w * h), q = [y * w + x], lim = gap * 2;
+      seen[y * w + x] = 1;
+      let found = -1;
+      for (let step = 0; step <= lim && q.length && found < 0; step++) {
+        const n = q.length;
+        for (let k = 0; k < n && found < 0; k++) {
+          const i = q[k];
+          if (!wall[i]) { found = i; break; }
+          const px = i % w, py = (i - px) / w;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = px + dx, ny = py + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const j = ny * w + nx;
+            if (!seen[j] && open(j)) { seen[j] = 1; q.push(j); }
+          }
+        }
+        q.splice(0, n);
+      }
+      if (found >= 0) { x = found % w; y = (found - x) / w; }
+      else { wall = null; gap = 0; } // 좁은 곳이면 틈 막기 없이
+    }
+    const mask = new Uint8Array(w * h), free = wall ? (i => !mask[i] && !wall[i] && open(i)) : (i => !mask[i] && open(i));
     if (!free(y * w + x)) return null;
     let x0 = x, x1 = x, y0 = y, y1 = y, count = 0;
     const stack = [x, y];
@@ -269,6 +322,29 @@
           if (free(nr + i)) { stack.push(i, ny); while (i <= r && free(nr + i)) i++; }
           else i++;
         }
+      }
+    }
+    if (wall) { // 두껍게 본 만큼 원래 빈 곳으로 다시 넓히기 (gap 걸음, 8방향)
+      wall = null;
+      let q = [];
+      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+        const i = yy * w + xx;
+        if (mask[i] && ((xx > 0 && !mask[i - 1]) || (xx < w - 1 && !mask[i + 1]) || (yy > 0 && !mask[i - w]) || (yy < h - 1 && !mask[i + w]))) q.push(i);
+      }
+      for (let step = 0; step < gap && q.length; step++) {
+        const next = [];
+        for (const i of q) {
+          const px = i % w, py = (i - px) / w;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = px + dx, ny = py + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const j = ny * w + nx;
+            if (mask[j] || !open(j)) continue;
+            mask[j] = 1; count++; next.push(j);
+            if (nx < x0) x0 = nx; if (nx > x1) x1 = nx; if (ny < y0) y0 = ny; if (ny > y1) y1 = ny;
+          }
+        }
+        q = next;
       }
     }
     if (grow > 0) { // 네모 안에서 가로·세로로 넓히기

@@ -63,7 +63,8 @@ input[type=number]{width:72px}
 .lane{position:sticky;left:0;z-index:3;display:inline-block;font-size:11px;line-height:14px;color:var(--muted);padding:0 6px}
 .blk{position:absolute;top:14px;bottom:0;border-radius:6px;border:1px solid rgba(255,255,255,.15);overflow:hidden;font-size:12px;line-height:1.3;padding:3px 6px;box-sizing:border-box;cursor:grab;white-space:nowrap;user-select:none}
 .blk.video{background:var(--vid)}.blk.image{background:var(--img)}.blk.none{background:var(--none)}
-.blk.aud{background:var(--aud);cursor:pointer}.blk.sub{background:var(--sub-c);cursor:default;font-size:11px;padding:2px 4px}
+.blk.aud{background:var(--aud);cursor:pointer}.blk.sub{background:var(--sub-c);cursor:pointer;font-size:11px;padding:2px 4px}.blk.sub.off{opacity:.35;text-decoration:line-through}.blk.sub.ed{box-shadow:inset 0 -3px 0 var(--accent)}
+#props textarea{font:inherit;color:var(--ink);background:var(--sub);border:1px solid var(--soft);border-radius:6px;padding:5px 7px;flex:1;min-width:200px;min-height:54px;resize:vertical}
 .blk.on{outline:2px solid var(--accent);outline-offset:-1px}
 .blk small{display:block;opacity:.8}
 .blk.auto small::after{content:" *"}
@@ -159,6 +160,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button role="menuitemradio" data-act="aspect" data-v="1:1" aria-checked="false" data-ic="square" data-i18n="act.a11" data-tip-key="tip.a11"></button>
       <hr>
       <button role="menuitemcheckbox" data-act="subs" aria-checked="true" data-ic="chat" data-i18n="act.subs" data-tip-key="tip.subs"></button>
+      <button role="menuitemradio" data-act="subStyle" data-v="caption" aria-checked="true" data-ic="caption" data-i18n="act.subCaption" data-tip-key="tip.subCaption"></button>
+      <button role="menuitemradio" data-act="subStyle" data-v="balloon" aria-checked="false" data-ic="balloon" data-i18n="act.subBalloon" data-tip-key="tip.subBalloon"></button>
       <button role="menuitemcheckbox" data-act="fit" aria-checked="false" data-ic="expand" data-i18n="act.fit" data-tip-key="tip.fit"></button>
       <button role="menuitemcheckbox" data-act="ids" aria-checked="false" data-ic="hash" data-i18n="act.ids" data-tip-key="tip.ids"></button>
       <hr>
@@ -272,6 +275,18 @@ const I18N = {
     'fail.needLogin.title': '{fmt}(으)로 바꾸려면 로그인이 필요해요',
     'fail.needLogin.why': '{fmt} 형식은 녹화한 영상을 나도 서버에서 바꿔서 만들어요.',
     'fail.needLogin.fix': '나도보드 설정 → 나도 AI에서 로그인한 뒤 다시 내보내 주세요.\n로그인 없이 만들려면 mp4나 webm을 골라 주세요.',
+    'fail.convBig.title': '영상이 너무 커서 바꿀 수 없어요',
+    'fail.convBig.why': '녹화한 영상이 {mb}MB예요. 서버에서 바꿀 수 있는 크기는 40MB까지예요.',
+    'fail.convBig.fix': '영상 내보내기 창에서 용량을 "작게"로 하거나 화질을 720p로 낮춰 다시 내보내 주세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
+    'fail.convDaily.title': '오늘 바꾸기 횟수를 다 썼어요',
+    'fail.convDaily.why': '형식 바꾸기는 무료라서 계정마다 하루 20번, 500MB까지 쓸 수 있어요.',
+    'fail.convDaily.fix': '내일 다시 해 주세요. 지금은 mp4나 webm으로 내보내면 바로 만들 수 있어요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
+    'fail.convBusy.title': '잠시 뒤에 다시 해 주세요',
+    'fail.convBusy.why': '짧은 시간에 요청이 너무 많았어요.',
+    'fail.convBusy.fix': '1분쯤 뒤에 다시 내보내 주세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
+    'fail.convReady.title': '형식 바꾸기를 아직 쓸 수 없어요',
+    'fail.convReady.why': '나도 서버에서 이 기능을 준비하고 있어요.',
+    'fail.convReady.fix': '지금은 mp4나 webm으로 내보내 주세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
     'fail.convert.title': '{fmt}(으)로 바꾸지 못했어요',
     'fail.convert.why': '나도 서버에서 형식을 바꾸는 중에 문제가 생겼어요.{err}',
     'fail.convert.fix': '잠시 뒤 다시 해 보세요.\n녹화한 영상은 [바꾸지 않은 영상 받기]로 그대로 받을 수 있어요.',
@@ -342,7 +357,18 @@ const I18N = {
     'tip.blkAuto': ' (어림)',
     'tip.grip': '길이 바꾸기\n왼쪽·오른쪽으로 끌어 이 컷의 길이를 바꿔요 (0.1초 단위).',
     'tip.aud': '{kind} · {name}\n누르면 볼륨·시작을 고쳐요.',
-    'tip.subBlk': '자막\n{text}',
+    'tip.subBlk': '자막 · {text}\n누르면 이 자막의 글·위치·모양·크기를 고쳐요. 대본(.ndc)은 바뀌지 않아요.',
+    'act.subCaption': '자막 모양: 띠 자막', 'act.subBalloon': '자막 모양: 말풍선',
+    'tip.subCaption': '자막 모양: 띠 자막\n모든 대사를 화면 아래 흰 글자(검은 테두리)로 써요. 효과음은 크게 강조해요.',
+    'tip.subBalloon': '자막 모양: 말풍선\n모든 대사를 웹툰처럼 흰 말풍선 안에 써요. 자막마다 따로 바꿀 수도 있어요.',
+    'p.sub': '자막 {key}', 'p.subOrig': '대본 글: {text}',
+    'p.subText': '글', 'tip.p.subText': '글\n화면에 쓸 글이에요. 비우면 대본 대사 그대로 써요. 대본(.ndc)은 바뀌지 않아요.',
+    'p.subPos': '위치', 'tip.p.subPos': '위치\n자막을 화면 아래·가운데·위 중 어디에 쓸지 골라요.',
+    'p.subStyle': '모양', 'tip.p.subStyle': '모양\n띠 자막(흰 글자), 말풍선(웹툰처럼), 강조(크고 노란 글자) 중에서 골라요.',
+    'p.subSize': '크기', 'tip.p.subSize': '크기\n글자 크기를 작게·보통·크게 중에서 골라요.',
+    'p.subHide': '이 자막 숨기기', 'tip.p.subHide': '이 자막 숨기기\n영상과 자막 파일(.srt)에서 이 자막을 빼요. 다시 끄면 살아나요.',
+    'btn.subReset': '자막 원래대로', 'tip.subReset': '자막 원래대로\n이 자막의 글·위치·모양·크기를 대본과 기본값으로 돌려요.',
+    'sub.bottom': '아래', 'sub.middle': '가운데', 'sub.top': '위', 'sub.caption': '띠 자막', 'sub.balloon': '말풍선', 'sub.emphasis': '강조', 'sub.small': '작게', 'sub.medium': '보통', 'sub.large': '크게',
     'tip.p.len': '길이 (초)\n이 컷이 화면에 나오는 시간이에요. 영상보다 짧으면 뒤를 잘라요.',
     'tip.p.resetLen': '원래 길이\n대본의 길이(또는 영상 길이)로 돌려요.',
     'tip.p.in': '앞 자르기 (초)\n영상 앞부분을 이만큼 건너뛰고 시작해요.',
@@ -424,6 +450,18 @@ const I18N = {
     'fail.needLogin.title': 'Log in to convert to {fmt}',
     'fail.needLogin.why': 'The {fmt} format is made by converting the recorded video on the Nado server.',
     'fail.needLogin.fix': 'Log in under NadoBoard Settings → Nado AI, then export again.\nTo export without logging in, choose mp4 or webm.',
+    'fail.convBig.title': 'The video is too big to convert',
+    'fail.convBig.why': 'The recorded video is {mb}MB. The server can convert up to 40MB.',
+    'fail.convBig.fix': 'In the export window, set the size to "Small" or lower the quality to 720p, then export again.\nYou can get the recorded video as it is with [Get the unconverted video].',
+    'fail.convDaily.title': 'Today\'s conversions are used up',
+    'fail.convDaily.why': 'Converting is free, so each account can use it 20 times or 500MB a day.',
+    'fail.convDaily.fix': 'Please try again tomorrow. Exporting as mp4 or webm works right now.\nYou can get the recorded video as it is with [Get the unconverted video].',
+    'fail.convBusy.title': 'Please try again in a moment',
+    'fail.convBusy.why': 'There were too many requests in a short time.',
+    'fail.convBusy.fix': 'Export again in about a minute.\nYou can get the recorded video as it is with [Get the unconverted video].',
+    'fail.convReady.title': 'Converting is not available yet',
+    'fail.convReady.why': 'The Nado server is still preparing this feature.',
+    'fail.convReady.fix': 'For now, please export as mp4 or webm.\nYou can get the recorded video as it is with [Get the unconverted video].',
     'fail.convert.title': 'Could not convert to {fmt}',
     'fail.convert.why': 'Something went wrong while the Nado server was converting the format.{err}',
     'fail.convert.fix': 'Please try again in a moment.\nYou can get the recorded video as it is with [Get the unconverted video].',
@@ -494,7 +532,18 @@ const I18N = {
     'tip.blkAuto': ' (estimated)',
     'tip.grip': 'Change length\nDrag left or right to change this cut\'s length (0.1s steps).',
     'tip.aud': '{kind} · {name}\nClick to change volume and start.',
-    'tip.subBlk': 'Subtitle\n{text}',
+    'tip.subBlk': 'Subtitle · {text}\nClick to change this subtitle\'s text, position, style and size. The script (.ndc) does not change.',
+    'act.subCaption': 'Subtitle style: caption', 'act.subBalloon': 'Subtitle style: balloon',
+    'tip.subCaption': 'Subtitle style: caption\nWrites all dialogue as white text with a black outline at the bottom. SFX are shown big.',
+    'tip.subBalloon': 'Subtitle style: balloon\nWrites all dialogue in white speech balloons, like a webtoon. You can also change each subtitle on its own.',
+    'p.sub': 'Subtitle {key}', 'p.subOrig': 'Script text: {text}',
+    'p.subText': 'Text', 'tip.p.subText': 'Text\nThe text shown on screen. Leave empty to use the script line as is. The script (.ndc) does not change.',
+    'p.subPos': 'Position', 'tip.p.subPos': 'Position\nChoose where the subtitle goes: bottom, middle or top.',
+    'p.subStyle': 'Style', 'tip.p.subStyle': 'Style\nChoose caption (white text), balloon (like a webtoon) or emphasis (big yellow text).',
+    'p.subSize': 'Size', 'tip.p.subSize': 'Size\nChoose small, medium or large text.',
+    'p.subHide': 'Hide this subtitle', 'tip.p.subHide': 'Hide this subtitle\nLeaves it out of the video and the subtitle file (.srt). Turn off to bring it back.',
+    'btn.subReset': 'Reset subtitle', 'tip.subReset': 'Reset subtitle\nReturns this subtitle\'s text, position, style and size to the script and defaults.',
+    'sub.bottom': 'Bottom', 'sub.middle': 'Middle', 'sub.top': 'Top', 'sub.caption': 'Caption', 'sub.balloon': 'Balloon', 'sub.emphasis': 'Emphasis', 'sub.small': 'Small', 'sub.medium': 'Medium', 'sub.large': 'Large',
     'tip.p.len': 'Length (s)\nHow long this cut is on screen. Shorter than the video trims its end.',
     'tip.p.resetLen': 'Original length\nBack to the script length (or the video length).',
     'tip.p.in': 'Trim start (s)\nSkips this much of the start of the video.',
@@ -566,7 +615,7 @@ const ICON_PATHS = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', chat: 'M4 5h16v11H9l-5 4z',
   frame: 'M4 4h16v16H4z', wide: 'M3 7h18v10H3z', phone: 'M7 3h10v18H7zM11 18h2', square: 'M5 5h14v14H5z', expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
-  split: 'M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4', join: 'M4 12h16M8 8l4 4-4 4M16 8l-4 4 4 4', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
+  split: 'M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4', join: 'M4 12h16M8 8l4 4-4 4M16 8l-4 4 4 4', caption: 'M3 5h18v14H3zM7 15h10M9 12h6', balloon: 'M12 4c5 0 9 3 9 6.5S17 17 12 17c-1 0-2-.1-2.9-.4L5 19l1-3.4C4.2 14.4 3 12.6 3 10.5 3 7 7 4 12 4z', left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
   repeat: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', clear: 'M4 20l8-8M14 4l6 6-6 6-6-6z',
   zoomin: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6M11 8v6', zoomout: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01', rec: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
@@ -876,8 +925,12 @@ function renderTimeline() {
     g.onpointerdown = e => gripDrag(e, c, b);
     tv.append(b);
     for (const s of c.subs) {
-      const sb = el('div', { className: 'blk sub', style: `left:${s.start * pps}px;width:${Math.max(4, (s.end - s.start) * pps)}px` }, A.subText(s));
-      sb.dataset.tip = t('tip.subBlk', { text: A.subText(s) }); ts.append(sb);
+      const on = sel && sel.type === 'sub' && sel.key === s.key;
+      const sb = el('div', { className: 'blk sub' + (s.hide ? ' off' : '') + (s.edited ? ' ed' : '') + (on ? ' on' : ''), tabIndex: 0, role: 'button', style: `left:${s.start * pps}px;width:${Math.max(4, (s.end - s.start) * pps)}px` }, E.subLine(s));
+      sb.dataset.tip = t('tip.subBlk', { text: E.subLine(s) });
+      sb.onclick = () => { sel = { type: 'sub', key: s.key }; if (!(now >= s.start && now < s.end)) seek(s.start + 0.01); render(); };
+      sb.onkeydown = e => { if (e.key === 'Enter') sb.click(); };
+      ts.append(sb);
     }
   }
   ep.tl.audio.forEach((a, i) => {
@@ -911,6 +964,7 @@ function numIn(v, step, min, on) { const i = el('input', { type: 'number', step:
 function renderProps() {
   const box = $('#props'); box.replaceChildren();
   if (sel && sel.type === 'audio') return renderAudioProps(box);
+  if (sel && sel.type === 'sub') return renderSubProps(box);
   const c = selClip();
   if (!c) { box.append(el('p', { className: 'note' }, t('p.empty'))); return; }
   box.append(el('h4', null, t('p.cut', { id: c.id }) + ' · ' + (c.sceneTitle || '')));
@@ -937,6 +991,35 @@ function renderProps() {
   const sk = el('input', { type: 'checkbox', checked: c.skip }); sk.onchange = () => cutEdit(c.id, { skip: sk.checked }); box.append(field('p.skip', 'tip.p.skip', sk));
   if (c.voices.length) box.append(el('p', { className: 'note' }, t('p.voices', { list: c.voices.map(p => p.split('/').pop()).join(', ') })));
 }
+function findSub(key) { for (const c of ep.tl.shown) for (const s of c.subs) if (s.key === key) return s; return null; }
+function subEdit(key, patch) {
+  change(ed => {
+    ed.subs = ed.subs || {};
+    const o = Object.assign({}, ed.subs[key], patch);
+    for (const k of Object.keys(o)) if (o[k] == null || o[k] === false || o[k] === '') delete o[k];
+    if (Object.keys(o).length) ed.subs[key] = o; else delete ed.subs[key];
+  });
+}
+function renderSubProps(box) {
+  const s = findSub(sel.key); if (!s) { sel = null; return renderProps(); }
+  box.append(el('h4', null, t('p.sub', { key: s.key })));
+  box.append(el('p', { className: 'note' }, t('p.subOrig', { text: A.subText(s) })));
+  const ta = el('textarea', { value: s.custom != null ? s.custom : '', placeholder: A.subText(s), rows: 2 });
+  ta.onchange = () => subEdit(s.key, { text: ta.value.replace(/\s*\n\s*/g, ' ').trim() || null });
+  box.append(field('p.subText', 'tip.p.subText', ta));
+  const pick = (labelKey, tipKey, list, cur, prop, dflt) => {
+    const se = el('select', null, ...list.map(k => el('option', { value: k, textContent: t('sub.' + k) }))); se.value = cur;
+    se.onchange = () => subEdit(s.key, { [prop]: se.value === dflt ? null : se.value });
+    return field(labelKey, tipKey, se);
+  };
+  const dPos = s.kind === 'narr' ? 'top' : s.kind === 'sfx' ? 'middle' : 'bottom', dStyle = s.kind === 'sfx' ? 'emphasis' : (ep.ed.meta.subtitle_style === 'balloon' ? 'balloon' : 'caption');
+  box.append(pick('p.subPos', 'tip.p.subPos', E.SUB_POS, s.pos, 'pos', dPos), pick('p.subStyle', 'tip.p.subStyle', E.SUB_STYLE, s.style, 'style', dStyle), pick('p.subSize', 'tip.p.subSize', E.SUB_SIZE, s.size, 'size', 'medium'));
+  const hd = el('input', { type: 'checkbox', checked: s.hide }); hd.onchange = () => subEdit(s.key, { hide: hd.checked });
+  box.append(field('p.subHide', 'tip.p.subHide', hd));
+  const rs = el('button', { textContent: t('btn.subReset') }); rs.dataset.tipKey = 'tip.subReset'; rs.dataset.tip = t('tip.subReset');
+  rs.onclick = () => change(ed => { if (ed.subs) delete ed.subs[s.key]; });
+  box.append(el('div', { className: 'prow' }, rs));
+}
 function renderAudioProps(box) {
   const a = sel.auto ? ep.tl.audio.find(x => x.auto && x.path === sel.path) : ep.ed.audio[sel.i];
   if (!a) { sel = null; return renderProps(); }
@@ -954,6 +1037,7 @@ function renderAudioProps(box) {
 function menuUi() {
   const asp = ep ? ep.ed.meta.aspect : '16:9';
   for (const b of document.querySelectorAll('[data-act=aspect]')) b.setAttribute('aria-checked', String(b.dataset.v === asp));
+  for (const b of document.querySelectorAll('[data-act=subStyle]')) b.setAttribute('aria-checked', String(b.dataset.v === ((ep && ep.ed.meta.subtitle_style) || 'caption')));
   $('[data-act=subs]').setAttribute('aria-checked', String(!ep || ep.ed.meta.subtitles !== 'off'));
   $('[data-act=fit]').setAttribute('aria-checked', String(!!ep && ep.ed.meta.fit === 'cover'));
   $('[data-act=ids]').setAttribute('aria-checked', String(!!prefs.ids));
@@ -972,7 +1056,8 @@ const ACT = {
   resetCut: () => { const c = selClip(); if (!c) return failBox('fail.noCut'); change(ed => { const sp = ed.cuts[c.id] && ed.cuts[c.id].split; delete ed.cuts[c.id]; if (sp) ed.cuts[c.id] = { split: sp }; }); },
   split: () => splitCut(), unsplit: () => unsplitCut(),
   allCut: () => allTrans('cut'), allDissolve: () => allTrans('dissolve'), allFade: () => allTrans('fade'),
-  resetAll: () => change(ed => { ed.order = null; ed.cuts = {}; ed.audio = []; }),
+  resetAll: () => change(ed => { ed.order = null; ed.cuts = {}; ed.subs = {}; ed.audio = []; }),
+  subStyle: b => change(ed => { if (b.dataset.v === 'caption') delete ed.meta.subtitle_style; else ed.meta.subtitle_style = b.dataset.v; }),
   aspect: b => { change(ed => { ed.meta.aspect = b.dataset.v; }); setAspect(); },
   subs: () => change(ed => { if (ed.meta.subtitles === 'off') delete ed.meta.subtitles; else ed.meta.subtitles = 'off'; }),
   fit: () => change(ed => { if (ed.meta.fit === 'cover') delete ed.meta.fit; else ed.meta.fit = 'cover'; }),
@@ -981,7 +1066,7 @@ const ACT = {
   exp: () => openExport(), expSrt: () => exportSrt(),
   help: () => $('#help').showModal(),
 };
-const NEEDS_EP = new Set(['play', 'save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'split', 'unsplit', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'fit', 'zoomIn', 'zoomOut', 'exp', 'expSrt']);
+const NEEDS_EP = new Set(['play', 'save', 'addMusic', 'addVoice', 'undo', 'redo', 'moveL', 'moveR', 'skip', 'resetCut', 'split', 'unsplit', 'allCut', 'allDissolve', 'allFade', 'resetAll', 'aspect', 'subs', 'subStyle', 'fit', 'zoomIn', 'zoomOut', 'exp', 'expSrt']);
 for (const b of document.querySelectorAll('.menu [data-act]')) b.onclick = () => { closeMenus(); const a = b.dataset.act; if (NEEDS_EP.has(a) && !ep) return; ACT[a](b); };
 function zoom(k) { prefs.zoom = Math.max(6, Math.min(240, prefs.zoom * k)); savePrefs(); renderTimeline(); }
 function openPrefs() { $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang; $('#prefs').showModal(); }
@@ -1063,23 +1148,47 @@ function drawClip(c, time, alpha) {
   }
   ctx.globalAlpha = 1;
 }
+// 자막 한 개를 그린다: 위치(아래·가운데·위) · 모양(띠 자막·말풍선·강조) · 크기
+const SUB_K = { small: 0.8, medium: 1, large: 1.3 };
+function balloonPath(x, y, w, h, r, tail) { // 둥근 네모 + 꼬리(아래 또는 위 가운데)
+  const cx = x + w / 2, tw = Math.min(w * 0.18, 34 * r / 18), th = r * 1.1;
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  if (tail === 'up') { ctx.lineTo(cx - tw / 2, y); ctx.lineTo(cx - tw * 0.1, y - th); ctx.lineTo(cx + tw / 2, y); }
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  if (tail === 'down') { ctx.lineTo(cx + tw / 2, y + h); ctx.lineTo(cx + tw * 0.1, y + h + th); ctx.lineTo(cx - tw / 2, y + h); }
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
 function drawSubs(c, time) {
   const W = cv.width, H = cv.height, U = Math.min(W, H) / 720;
   for (const s of c.subs) {
-    if (time < s.start || time >= s.end) continue;
-    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    if (s.kind === 'sfx') {
-      ctx.font = `900 ${64 * U}px sans-serif`; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 10 * U; ctx.strokeStyle = '#000'; ctx.strokeText(s.text, W / 2, H * 0.3); ctx.fillStyle = '#ffd34d'; ctx.fillText(s.text, W / 2, H * 0.3);
+    if (s.hide || time < s.start || time >= s.end) continue;
+    const k = SUB_K[s.size] || 1, text = E.subLine(s);
+    const topOf = h => s.pos === 'top' ? H * 0.07 : s.pos === 'middle' ? H * 0.32 - h / 2 : H - 44 * U - h; // 블록의 위쪽
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.textBaseline = 'top'; ctx.setLineDash && ctx.setLineDash([]);
+    if (s.style === 'emphasis') {
+      const fs = 64 * U * k; ctx.font = `900 ${fs}px sans-serif`;
+      const lines = wrapText(text, W * 0.86), lh = fs * 1.15; let y = topOf(lines.length * lh);
+      for (const l of lines) { ctx.lineWidth = 10 * U * k; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#ffd34d'; ctx.fillText(l, W / 2, y); y += lh; }
       continue;
     }
-    const narr = s.kind === 'narr';
-    ctx.font = `${s.kind === 'think' || s.kind === 'whisper' ? 'italic ' : ''}${s.kind === 'shout' ? '900 ' : '600 '}${(s.kind === 'shout' ? 44 : 36) * U}px sans-serif`;
-    const lines = wrapText(A.subText(s), W * 0.86), lh = 46 * U;
-    ctx.textBaseline = 'alphabetic';
-    let y = narr ? H * 0.1 + lh : H - 40 * U - (lines.length - 1) * lh;
-    if (narr) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W * 0.05, y - lh, W * 0.9, lines.length * lh + 18 * U); }
-    for (const l of lines) { ctx.lineWidth = 7 * U; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
+    const fs = (s.kind === 'shout' ? 44 : 36) * U * k;
+    ctx.font = `${s.kind === 'think' || s.kind === 'whisper' ? 'italic ' : ''}${s.kind === 'shout' ? '900 ' : '600 '}${fs}px sans-serif`;
+    if (s.style === 'balloon') {
+      const lines = wrapText(text, W * 0.66), lh = fs * 1.28, pad = 20 * U * k;
+      const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, bh = lines.length * lh - (lh - fs) + pad * 2, tail = 22 * U * k;
+      const y = s.pos === 'bottom' ? topOf(bh) : topOf(bh + tail), x = (W - bw) / 2;
+      balloonPath(x, y, bw, bh, Math.min(bh / 2, 26 * U * k), s.kind === 'narr' ? '' : s.pos === 'bottom' ? 'up' : 'down');
+      ctx.fillStyle = '#fff'; ctx.fill();
+      if (s.kind === 'think' && ctx.setLineDash) ctx.setLineDash([9 * U, 7 * U]);
+      ctx.lineWidth = 3.5 * U * k; ctx.strokeStyle = '#111'; ctx.stroke(); ctx.setLineDash && ctx.setLineDash([]);
+      ctx.fillStyle = '#111'; lines.forEach((l, i) => ctx.fillText(l, W / 2, y + pad + i * lh));
+      continue;
+    }
+    const lines = wrapText(text, W * 0.86), lh = 46 * U * k; let y = topOf(lines.length * lh);
+    if (s.kind === 'narr') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W * 0.05, y - 10 * U, W * 0.9, lines.length * lh + 20 * U); }
+    for (const l of lines) { ctx.lineWidth = 7 * U * k; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
   }
 }
 function draw() {
@@ -1207,23 +1316,29 @@ function exportVideo(want) {
   now = 0; syncVideos(); draw();
   setTimeout(() => { if (!rec) return; rec.start(250); play(); }, 300); // 첫 영상이 준비될 틈 (녹화는 재생과 함께 시작)
 }
-/* 나도 서버에서 형식 바꾸기: POST /v1/convert → 작업(GET /v1/jobs/<id>) → 결과 파일(GET /v1/assets/<id>) */
+/* 나도 서버에서 형식 바꾸기 (무료, 계정당 하루 20번·500MB): 녹화한 영상 바이트를 본문 그대로
+   POST /v1/convert?format=…&requestId=… (40MB까지) → 작업(GET /v1/jobs/<id>) → 결과 파일(GET /v1/assets/<id>) */
 let conv = null;
 let sleep = ms => new Promise(r => setTimeout(r, ms));
-function blobB64(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+const CONVERT_MAX = 40e6;
+// 서버 오류 코드 → 가운데 큰 창 (문구는 우리 번역 사전에서)
+const CONV_FAIL = { no_auth: 'fail.needLogin', bad_code: 'fail.needLogin', too_big: 'fail.convBig', daily_limit: 'fail.convDaily', rate_limited: 'fail.convBusy', not_ready: 'fail.convReady' };
+function convErr(code, status, msg) { const e = new Error(msg || code || String(status)); e.code = code || (status === 401 ? 'no_auth' : status === 413 ? 'too_big' : ''); return e; }
 async function convertOnServer(blob, fmt, recName) {
   const ai = nadoAi(), name = baseName() + '.' + fmt, me = conv = { cancel: false };
   const call = async (path, opt) => {
-    const r = await fetch(ai.api + path, Object.assign({}, opt, { headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ai.token } }));
+    const r = await fetch(ai.api + path, Object.assign({}, opt, { headers: Object.assign({ authorization: 'Bearer ' + ai.token }, opt && opt.headers) }));
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.message || j.error || String(r.status));
+    if (!r.ok) throw convErr(j.error, r.status, j.message);
     return j;
   };
   $('#busy-msg').textContent = t('busy.convert', { fmt }); $('#busy-bar').removeAttribute('value'); $('#busy-note').textContent = t('busy.convertNote'); $('#busy').hidden = false;
   try {
-    let j = await call('/v1/convert', { method: 'POST', body: JSON.stringify({ format: fmt, video: { type: (blob.type || 'video/webm').split(';')[0], data: await blobB64(blob) }, requestId: 'conv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) }) });
+    if (blob.size > CONVERT_MAX) throw convErr('too_big');
+    const type = /mp4/.test(blob.type) ? 'video/mp4' : 'video/webm', rid = 'conv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    let j = await call('/v1/convert?format=' + encodeURIComponent(fmt) + '&requestId=' + rid, { method: 'POST', headers: { 'content-type': type }, body: blob });
     for (let i = 0; j.status !== 'done' && i < 200; i++) { // 3초마다, 10분까지
-      if (j.status === 'failed') throw new Error(j.message || j.error || '');
+      if (j.status === 'failed') throw convErr(j.error, 0, j.message);
       await sleep(3000); if (me.cancel) return;
       j = await call(j.url && /^\/v1\/jobs\//.test(j.url) ? j.url : '/v1/jobs/' + j.jobId);
     }
@@ -1233,7 +1348,7 @@ async function convertOnServer(blob, fmt, recName) {
     if (me.cancel) return;
     download(await r.blob(), name); toast(t('msg.exported', { name }));
   } catch (e) {
-    if (!me.cancel) failBox('fail.convert', { fmt, err: errText(e) }, { label: 'btn.saveRec', tip: 'tip.saveRec', run: () => { download(blob, recName); toast(t('msg.exported', { name: recName })); } });
+    if (!me.cancel) failBox(CONV_FAIL[e && e.code] || 'fail.convert', { fmt, err: CONV_FAIL[e && e.code] ? '' : errText(e), mb: Math.ceil(blob.size / 1e6) }, { label: 'btn.saveRec', tip: 'tip.saveRec', run: () => { download(blob, recName); toast(t('msg.exported', { name: recName })); } });
   } finally { if (conv === me) conv = null; $('#busy').hidden = true; $('#busy-bar').value = 0; $('#busy-note').textContent = t('busy.note'); }
 }
 function busyUi() { const p = ep.tl.total ? now / ep.tl.total : 0; $('#busy-msg').textContent = t('busy.export', { p: Math.round(p * 100) }); $('#busy-bar').value = p; }

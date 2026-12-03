@@ -70,6 +70,15 @@ ok(tlV.shown[0].dur === 4 && tlV2.shown[0].dur === 2 && tlV2.shown[1].id === '1-
 const vItem = { start: 10, dur: 4, skip: false, clip: { kind: 'video' }, src: 1, speed: 2, from: 0, to: 9 };
 ok(E.splitPoint(vItem, 11) === 3 && E.splitPoint(vItem, 10.1) === null && E.splitPoint(vItem, 13.9) === null && E.sourceTime(vItem, 11.5) === 4, '나눌 지점·원본 위치: 영상 속도 2배면 원본은 2배로 흐름');
 
+/* ---------- 자막 글·위치·모양·크기 ---------- */
+const subText = '---\nformat: nado-video\nversion: 0.1\nsubtitle_style: balloon\n---\n\n## 자막\n- 1-1#1: 위치 위, 크기 크게, 글 안녕, 반가워\n- 1-3#1: 숨김\n';
+const edT = E.parseEdit(subText);
+ok(edT.subs['1-1#1'].pos === 'top' && edT.subs['1-1#1'].size === 'large' && edT.subs['1-1#1'].text === '안녕, 반가워' && edT.subs['1-3#1'].hide, '기록 읽기: 자막 위치·크기·글(쉼표 있어도 줄 끝까지)·숨김');
+const tlT = E.buildEdit(ep1, edT, {}), allSubs = tlT.shown.flatMap(c => c.subs), sub = k => allSubs.find(x => x.key === k);
+ok(E.subLine(sub('1-1#1')) === '안녕, 반가워' && sub('1-1#1').style === 'balloon' && sub('1-1#2').style === 'emphasis' && sub('1-1#2').pos === 'middle' && sub('1-2#1').pos === 'top', '자막 기본값: 모든 자막 모양(말풍선), 효과음은 강조·가운데, 나레이션은 위');
+ok(sub('1-3#1').hide && !/일단 해 보자/.test(E.toSrt(tlT)) && /안녕, 반가워/.test(E.toSrt(tlT)), '숨긴 자막은 자막 파일에서 빠지고, 바꾼 글이 들어감');
+ok(E.writeEdit(edT, 'ko', tlT.defIds) === subText && E.writeEdit(E.parseEdit(E.writeEdit(edT, 'en', tlT.defIds)), 'ko', tlT.defIds) === subText && /## Subtitles\n- 1-1#1: position top, size large, text 안녕, 반가워/.test(E.writeEdit(edT, 'en', tlT.defIds)), '기록 쓰기: 자막 (한국어·영어 모두 읽고 쓰기)');
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
@@ -261,9 +270,9 @@ const S = () => w.eval('nadoVideo.state');
   w.localStorage.setItem('nadoboard-nado-ai', JSON.stringify({ api: 'https://api.test', token: 'tok' }));
   const calls = [];
   w.fetch = async (u, o) => {
-    calls.push([u, o && o.method || 'GET', o && o.body ? JSON.parse(o.body) : null, o && o.headers && o.headers.authorization]);
+    calls.push([u, o && o.method || 'GET', o && o.body, o && o.headers && o.headers.authorization, o && o.headers && o.headers['content-type']]);
     const js = x => ({ ok: true, status: 200, json: async () => x });
-    if (u.endsWith('/v1/convert')) return js({ jobId: 'j1', status: 'running', url: '/v1/jobs/j1' });
+    if (/\/v1\/convert\?/.test(u)) return js({ jobId: 'j1', status: 'running', url: '/v1/jobs/j1' });
     if (u.endsWith('/v1/jobs/j1')) return js({ jobId: 'j1', status: 'done', url: '/v1/assets/a1' });
     if (u.endsWith('/v1/assets/a1')) return { ok: true, status: 200, blob: async () => new w.Blob(['MOV'], { type: 'video/quicktime' }) };
     return { ok: false, status: 404, json: async () => ({}) };
@@ -274,7 +283,7 @@ const S = () => w.eval('nadoVideo.state');
   expGo('mov', '1920', 'small');
   await wait(350); w.eval('finishRec(); stop()'); await wait(80);
   ok(w.__recOpt.videoBitsPerSecond === E.bitrate(1920, 'small') && /webm/.test(w.__recOpt.mimeType), '녹화는 브라우저가 되는 webm, 고른 화질·용량의 비트레이트');
-  ok(calls[0] && calls[0][0] === 'https://api.test/v1/convert' && calls[0][1] === 'POST' && calls[0][2].format === 'mov' && calls[0][2].video.type === 'video/webm' && calls[0][2].video.data && calls[0][3] === 'Bearer tok', 'POST /v1/convert { format: mov, video: {type, data} } + 로그인 토큰');
+  ok(calls[0] && /^https:\/\/api\.test\/v1\/convert\?format=mov&requestId=conv-/.test(calls[0][0]) && calls[0][1] === 'POST' && calls[0][2] instanceof w.Blob && calls[0][2].size >= 4096 && calls[0][4] === 'video/webm' && calls[0][3] === 'Bearer tok', 'POST /v1/convert?format=mov&requestId=… 본문은 녹화 영상 그대로(video/webm) + 로그인 토큰');
   ok(calls.some(c => c[0].endsWith('/v1/jobs/j1')) && blobs.some(b => b[1] === '나도 웹툰 작가_1화.mov') && $('#busy').hidden, '작업이 끝나면 바꾼 파일(.mov)을 내려받음');
   // 서버 실패 → 큰 창 + [바꾸지 않은 영상 받기]
   w.fetch = async () => ({ ok: false, status: 502, json: async () => ({ error: 'ai_failed', message: '서버 오류' }) });
@@ -284,6 +293,15 @@ const S = () => w.eval('nadoVideo.state');
   ok(failOpen() && /gif\(으\)로 바꾸지 못했어요/.test($('#fail-title').textContent) && /서버 오류/.test($('#fail-why').textContent) && $('#fail-retry').textContent === '바꾸지 않은 영상 받기', '변환 실패: 큰 창 + 바꾸지 않은 영상 받기');
   $('#fail-retry').click();
   ok(blobs.some(b => b[1] === '나도 웹툰 작가_1화.webm'), '바꾸지 않은 영상(webm) 받기');
+  closeFail();
+  // 서버 오류 코드마다 알맞은 큰 창 (하루 한도)
+  w.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: 'daily_limit', message: 'x' }) });
+  expGo('avi');
+  await wait(350); w.eval('finishRec(); stop()'); await wait(80);
+  ok(failOpen() && /오늘 바꾸기 횟수를 다 썼어요/.test($('#fail-title').textContent) && /20번/.test($('#fail-why').textContent), '하루 한도(daily_limit): 큰 창에 우리 문구');
+  closeFail();
+  const CF = w.eval('CONV_FAIL');
+  ok(Object.values(CF).every(k => ['title', 'why', 'fix'].every(p => I18N.ko[k + '.' + p] && I18N.en[k + '.' + p])), '서버 오류 창 문구(로그인·너무 큼·하루 한도·잠시 뒤·준비 중) ko/en 모두');
   w.localStorage.removeItem('nadoboard-nado-ai'); delete w.fetch; delete w.__recOpt;
   ok(E.exportPlan('mp4', m => /mp4/.test(m)).convert === null && E.exportPlan('gif', m => /mp4/.test(m)).convert === 'gif' && E.exportPlan('webm', m => /webm/.test(m)).ext === 'webm' && E.exportPlan('mp4', () => false).none, '형식 계획: 되는 녹화는 그대로, 나머지는 서버 변환');
   ok(E.estimateMB(30, 1920, 'mid') === 30 && E.estimateMB(30, 1280, 'small') === 6, '예상 크기: 1080p 보통 30초 ≈ 30MB');
@@ -319,6 +337,24 @@ const S = () => w.eval('nadoVideo.state');
   closeFail();
   $('[data-act=unsplit]').click();
   ok(!S().ep.tl.shown.some(c => c.id === '1-2.2') && !(S().ep.ed.cuts['1-2'] || {}).split, '나누기 없애기: 하나로');
+  // 자막 고치기: 자막 블록을 누르면 글·위치·모양·크기·숨기기
+  const sb0 = $$('#tr-s .blk')[0], k0 = S().ep.tl.shown[0].subs[0].key;
+  sb0.click();
+  ok(S().sel.type === 'sub' && S().sel.key === k0 && $('#props textarea') && $$('#props select').length === 3 && tipless().length === 0, '자막 블록 누르면 자막 속성(글·위치·모양·크기·숨기기), 모두 말풍선');
+  const posSel = $$('#props select')[0], newPos = posSel.value === 'top' ? 'bottom' : 'top';
+  posSel.value = newPos; posSel.dispatchEvent(new w.Event('change'));
+  ok(S().ep.ed.subs[k0].pos === newPos && S().ep.tl.shown[0].subs[0].pos === newPos, '위치 바꾸기');
+  const ta = $('#props textarea'); ta.value = '새 자막 글'; ta.dispatchEvent(new w.Event('change'));
+  ok(S().ep.ed.subs[k0].text === '새 자막 글' && $$('#tr-s .blk')[0].textContent === '새 자막 글' && $$('#tr-s .blk')[0].classList.contains('ed'), '글 바꾸기: 타임라인 자막 블록에도 바로');
+  $('#props input[type=checkbox]').click();
+  ok(S().ep.ed.subs[k0].hide && $$('#tr-s .blk')[0].classList.contains('off'), '이 자막 숨기기 (블록은 흐리게 남음)');
+  $$('#props button').find(b => b.textContent === '자막 원래대로').click();
+  ok(!S().ep.ed.subs[k0], '자막 원래대로');
+  $('[data-act=subStyle][data-v=balloon]').click();
+  ok(S().ep.ed.meta.subtitle_style === 'balloon' && $('[data-act=subStyle][data-v=balloon]').getAttribute('aria-checked') === 'true' && S().ep.tl.shown.flatMap(c => c.subs).filter(x => x.kind !== 'sfx').every(x => x.style === 'balloon'), '보기 → 자막 모양: 말풍선 (모든 대사)');
+  $('[data-act=subStyle][data-v=caption]').click();
+  ok(!S().ep.ed.meta.subtitle_style, '자막 모양: 띠 자막으로 돌아가기 (기본값은 기록에 안 씀)');
+
   // 숏폼 30초 선 (9:16)
   $('[data-act=aspect][data-v="9:16"]').click();
   ok($('.mark30') && $('.mark30').dataset.tip.startsWith('숏폼 30초') && $('#stage').style.aspectRatio.replace(/\s/g, '') === '720/1280', '세로 9:16: 타임라인에 숏폼 30초 선, 미리보기 칸이 9:16');

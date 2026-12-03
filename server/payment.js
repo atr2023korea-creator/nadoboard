@@ -278,6 +278,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status !== 'paid') fail('pay_failed');
     if (now() - order.paidAt > PAY.refundDays * DAY) fail('refund_late');
+    if (newerPlan(order)) fail('refund_order');
     const prod = prods()[order.product], bal = store.balance(u.email);
     let used = 0, back = order.amount, revoke = 0;
     if (prod.kind === 'points') return refundPoints(u, order);
@@ -349,8 +350,10 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 화면에 보여 줄 결제 상태
   const AI_NOTES = ['paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+  // 요금제를 올린 뒤 예전 요금제 결제만 환불하면 지금 요금제까지 끊기므로, 요금제 결제는 마지막 것부터 환불한다
+  const newerPlan = o => /^plan:/.test(o.product) && store.ordersOf(o.email).some(x => x.id !== o.id && x.status === 'paid' && /^plan:/.test(x.product) && ((x.paidAt || 0) > (o.paidAt || 0) || (x.paidAt === o.paidAt && x.createdAt > o.createdAt)));
   const histRow = (o, t) => ({ id: o.id, product: o.product, amount: o.amount, status: o.status, at: o.paidAt || o.createdAt, refund: o.refund || 0, receiptUrl: o.receiptUrl || '',
-    refundable: o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY });
+    refundable: o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY && !newerPlan(o) });
   // 독자 포인트 상태 (나도컷 충전 창): 지갑 잔액·충전 기록·알림
   function pointsStatus(u) {
     const t = now();

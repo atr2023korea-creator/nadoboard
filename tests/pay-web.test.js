@@ -80,7 +80,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   $('#done-stay').click();
   // 해지 → 해지 취소
   $('#b-cancel').click(); await wait(200);
-  ok($('#done-p').textContent.startsWith('해지했어요') && $('#now').textContent.includes('해지 예정') && !$('#b-resume').hidden && $('#b-cancel').hidden, '해지 → 해지 예정, [해지 취소] 보임');
+  ok($('#done-h').textContent === '바꿨어요' && $('#done-p').textContent.startsWith('해지했어요') && $('#now').textContent.includes('해지 예정') && !$('#b-resume').hidden && $('#b-cancel').hidden, '해지 → 해지 예정, [해지 취소] 보임');
   $('#done-stay').click();
   $('#b-resume').click(); await wait(200);
   ok($('#done-p').textContent.startsWith('해지를 취소') && $('#now').textContent.includes('다음 결제일'), '해지 취소 → 다음 결제일');
@@ -88,7 +88,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 올린 요금 안내와 동의 (관리자가 값을 올림 → 예약 실행이 안내)
   store.setMeta('pr', { plans: { webtoon_w1: { krw: 79000 } }, packs: {} });
   await h.renew(); run('load()'); await wait(200);
-  ok($('#now').textContent.includes('79,000원(으)로 바뀌어요') && !$('#b-price-ok').hidden && $('#now').textContent.includes('69,000원'), '올린 요금: 안내 줄 + [새 요금에 동의], 다음 결제는 아직 예전 값');
+  ok($('#now').textContent.includes('79,000원으로 바뀌어요') && !$('#b-price-ok').hidden && $('#now').textContent.includes('69,000원'), '올린 요금: 안내 줄 + [새 요금에 동의], 다음 결제는 아직 예전 값');
   $('#b-price-ok').click(); await wait(200);
   ok($('#done-p').textContent.startsWith('새 요금에 동의') && $('#b-price-ok').hidden && $('#now').textContent.includes('동의했어요'), '동의 → 완료 창, 버튼 사라짐');
   $('#done-stay').click();
@@ -98,7 +98,11 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const hist = () => [...w.document.querySelectorAll('#hist .row')];
   ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');
   [...hist().find(r => r.textContent.includes('웹툰 주 1편')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
+  ok($('#ask-p').textContent.includes('요금제는 무료로') && $('#done-h').textContent === '환불했어요', '요금제 환불 확인 문구: 무료로 돌아감, 완료 제목 "환불했어요"');
   ok($('#done-p').textContent.includes('돌려드렸어요') && $('#hist').textContent.includes('환불'), '환불 → 완료 창, 기록에 환불');
+  $('#done-stay').click();
+  [...hist().find(r => r.textContent.includes('추가 크레딧 100개')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
+  ok($('#ask-p').textContent.includes('남은 크레딧은 사라져요') && !$('#ask-p').textContent.includes('무료로') && $('#done-p').textContent.includes('돌려드렸어요'), '추가 크레딧 환불 확인 문구: 요금제는 그대로 (무료로 돌아간다고 하지 않음)');
   $('#done-stay').click();
   // 실패는 가운데 창
   breakConfirm = true;
@@ -121,6 +125,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 로그아웃
   $('#b-logout').click(); await wait(150);
   ok($('#now-box').hidden && !JSON.parse(w.localStorage.getItem('nadotool-pay')).token && stepOn() === '1', '로그아웃: 토큰 지움, 1단계로');
+  ok(run("S.lang='ko'; t('askOnce', { name: '추가 크레딧 100개', won: '3,900원' })").startsWith('추가 크레딧 100개를 3,900원에') && run("t('askNext', { name: '기본', date: '1월 2일' })").includes('기본으로 바꿀까요'), '한국어 조사: 받침에 맞춰 을/를·으로/로');
   // 번역 짝
   const ko = Object.keys(run('I18N.ko')).sort().join(), en = Object.keys(run('I18N.en')).sort().join();
   ok(ko === en, '번역 짝 (ko/en 같은 칸)');

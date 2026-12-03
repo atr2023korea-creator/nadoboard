@@ -152,6 +152,10 @@ async function setup({ sealer = seal.createSealer(crypto.randomBytes(32)), provi
     ok(e.from === 'NadoCut' && e.subject === '[NadoCut] Payment complete: Basic' && e.text.includes('Receipt: https://r.example/1'), '알림 틀(영어 번역)');
     ok(notice.TYPES.every(t => notice.render({ type: t, product: 'plan:basic', amount: 1, until: 1, retryAt: 1, fails: 1, why: 'canceled', credits: 1, points: 10 }).subject.startsWith('[나도컷]')), '알림 종류마다 한국어 제목');
     ok(!notice.render({ type: 'paid', product: 'plan:basic', receiptUrl: 'javascript:alert(1)' }).text.includes('javascript'), 'https 가 아닌 영수증 주소는 넣지 않음');
+    // '관리:' 줄은 웹 결제 페이지(포인트는 나도컷 포인트 화면)
+    ok(k.text.split('\n').pop() === '관리: https://nadotool.com/pay.html' && e.text.split('\n').pop() === 'Manage: https://nadotool.com/pay.html?lang=en', '관리 줄 = 웹 결제 페이지 주소(영어판은 ?lang=en)');
+    ok(notice.TYPES.filter(t => t !== 'points_paid').every(t => notice.render({ type: t, product: 'plan:basic' }).text.endsWith('관리: https://nadotool.com/pay.html')), '모든 결제 알림의 관리 줄이 pay.html');
+    ok(notice.render({ type: 'points_paid', product: 'points:1000', amount: 1000 }).text.endsWith('관리: https://nadocut.com/points.html'), '포인트 알림의 관리 줄은 나도컷 포인트 화면');
   }
 
   /* 5. 나도컷 독자 포인트 충전: 권한 points, 포트원 결제 → kr_pg 묶음(수수료 어림값), 환불 */

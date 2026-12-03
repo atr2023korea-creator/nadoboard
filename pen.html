@@ -746,7 +746,7 @@ $('#lblend').addEventListener('change', () => { commitSel(); snapshot(); active.
 // 잠금·투명 잠금: 되돌리기 기록에는 넣지 않는다 (그림이 바뀌지 않음)
 $('#llock').onclick = () => { commitSel(); active.lock = !active.lock; renderLayers(); say(T(active.lock ? 'lockOn' : 'lockOff')); };
 $('#lalock').onclick = () => { commitSel(); active.alphaLock = !active.alphaLock; renderLayers(); say(T(active.alphaLock ? 'alockOn' : 'alockOff')); };
-// 마스크: 처음 누르면 붙이고 고치기를 켬, 그다음은 마스크 고치기 ↔ 레이어 그림 고치기
+// 마스크: 처음 누르면 붙이고 고치기를 켬, 그다음은 마스크 고치기와 레이어 그림 고치기를 오감
 $('#lmask').onclick = () => {
   commitSel();
   if (!active.mask) { snapshot(); active.mask = newMask(); maskEdit = true; compose(); } else maskEdit = !maskEdit;

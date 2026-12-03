@@ -575,7 +575,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   };
 
   // 관리자 화면 (server/admin.js): 관리자 명단 + OTP 세션·역할·감사 기록. 예전 관리자 주소도 관리자 세션을 받는다
-  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, passes, book, pub, downloads });
+  const adm = createAdmin({ admins, store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay, funds, keyAdmin: passes.admin, passes, book, pub, downloads, cloud });
   passes.admin = adm.check; Object.assign(routes, adm.routes);
 
   // 결제 (server/PAYMENT.md). 금액은 서버 값만, 결제 확인은 대행사에 다시 물어서, 같은 결제는 한 번만

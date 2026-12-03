@@ -5,6 +5,7 @@
 'use strict';
 
 const FROM = { ko: '나도컷', en: 'NadoCut' };
+const PAY_URL = 'https://nadotool.com/pay.html', POINTS_URL = 'https://nadocut.com/points.html';
 const NAMES = {
   ko: { basic: '기본', webtoon_w1: '웹툰 헤비 업로더 · 주 1편', webtoon_d1: '웹툰 헤비 업로더 · 하루 1편', webtoon_d5: '웹툰 헤비 업로더 · 하루 5편', webtoon_d10: '웹툰 헤비 업로더 · 하루 10편',
     video_w1: '영상 헤비 업로더 · 주 1편', video_d1: '영상 헤비 업로더 · 하루 1편', video_d5: '영상 헤비 업로더 · 하루 5편', video_d10: '영상 헤비 업로더 · 하루 10편', creator: '작가', studio: '스튜디오',
@@ -33,7 +34,9 @@ const WHY = {
 function render(n, lang = 'ko') {
   const en = lang === 'en', name = productName(n.product, lang, n), L = [];
   const receipt = n.receiptUrl && /^https:\/\//.test(n.receiptUrl) ? (en ? `Receipt: ${n.receiptUrl}` : `영수증: ${n.receiptUrl}`) : '';
-  const manage = en ? 'Manage: NadoBoard > Settings > Nado AI > Plans & payment' : '관리: 나도보드 > 설정 > 나도 AI > 요금제·결제';
+  // 관리 주소: 요금제·크레딧은 웹 결제 페이지, 포인트는 나도컷 포인트 화면 (앱 안 결제 창 대신)
+  const url = n.type === 'points_paid' ? POINTS_URL : PAY_URL + (en ? '?lang=en' : '');
+  const manage = en ? `Manage: ${url}` : `관리: ${url}`;
   let subject;
   switch (n.type) {
     case 'paid':

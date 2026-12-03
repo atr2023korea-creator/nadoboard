@@ -214,7 +214,7 @@ const I18N = {
     'now.h': 'Current plan', now: 'Current plan: {plan}', none: 'You have not paid for a plan yet.', next: 'Next payment: {date} · {won}', cancelAt: 'Cancelled: ends after {date}.',
     pastDue: 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.', nextProduct: 'From the next payment: {name}', passNote: 'You are using a pass, so you do not need to pay for a plan.', packLeft: '{n} extra credits · until {date}',
     'pick.h': '2. Choose a plan', loading: 'Loading prices.', 'grp.basic': 'Basic', 'grp.webtoon': 'Webtoon heavy uploader', 'grp.video': 'Video heavy uploader', 'grp.pack': 'Extra credits (with a paid plan or pass, usable for 1 year)',
-    picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon episodes)', 'ep.video': ' ({n} video episodes)', video: 'video',
+    picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon {eps})', 'ep.video': ' ({n} video {eps})', video: 'video',
     packRow: '{n} extra credits · {won}',
     'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.webtoon_w1': 'Webtoon 1 a week', 'plan.webtoon_d1': 'Webtoon 1 a day', 'plan.webtoon_d5': 'Webtoon 5 a day', 'plan.webtoon_d10': 'Webtoon 10 a day',
     'plan.video_w1': 'Video 1 a week', 'plan.video_d1': 'Video 1 a day', 'plan.video_d5': 'Video 5 a day', 'plan.video_d10': 'Video 10 a day', 'plan.pass': 'Pass', 'plan.creator': 'Creator (no longer sold)', 'plan.studio': 'Studio (no longer sold)', pack: '{n} extra credits',
@@ -401,7 +401,7 @@ const rowOf = (text, ...btns) => { const r = document.createElement('div'), s = 
 const empty = k => { const p = document.createElement('p'); p.className = 'sub'; p.textContent = t(k); return p; };
 const grpOf = k => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t(k); return d; };
 function planRow(code, p) {
-  const ep = p.episodes ? t(p.kind === 'video' ? 'ep.video' : 'ep.webtoon', { n: p.episodes }) : '';
+  const ep = p.episodes ? t(p.kind === 'video' ? 'ep.video' : 'ep.webtoon', { n: p.episodes, eps: p.episodes === 1 ? 'episode' : 'episodes' }) : '';
   const amt = p.period ? t(p.period === 'week' ? 'per.week' : 'per.day', { c: (p.allowance ?? 0).toLocaleString(), ep }) : t('per.month', { c: p.monthlyCredits ?? 0 });
   return `${planName(code)} · ${t('plan.krw', { won: won(p.krw) })} · ${amt}${p.video ? ' · ' + t('video') : ''}`;
 }

@@ -77,7 +77,7 @@ setTimeout(async () => {
   const R = `{ kind: 'cut', cut: doc.scenes[0].cuts[1], si: 0, ci: 1, arr: doc.scenes[0].cuts[1].results, j: 0 }`;
   await run(`regenImage(${R}, false)`); await wait();
   const s1 = w.__sent[0];
-  ok(s1 && s1.refs.length === 1 && s1.p.startsWith('a smiling girl') && s1.p.includes('character sheets'), '다시 만들기: 캐릭터 시트를 참고 그림으로 + 안내 한 줄');
+  ok(s1 && s1.refs.length === 2 && s1.p.startsWith('a smiling girl') && s1.p.includes('previous panel of the same scene') && s1.p.includes('The other attached image(s) are character sheets'), '다시 만들기: 같은 씬 앞 컷 그림(첫 장) + 캐릭터 시트를 참고 그림으로 + 안내');
   run(`fbText.set(doc.scenes[0].cuts[1], '눈을 크게')`);
   await run(`regenImage(${R}, true)`); await wait();
   const s2 = w.__sent[1];

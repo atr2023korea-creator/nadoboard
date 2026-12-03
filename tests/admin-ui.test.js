@@ -127,6 +127,10 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(dlg(w) && /\+70/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger'), '위험한 행동은 가운데 확인 창 (빨간 확인 버튼)');
   await okDlg(w); await wait(100);
   ok(store.balance('writer.kim@example.com') === 120 && store.ledgerOf('writer.kim@example.com', 1)[0].note === '오류 보상', '크레딧 조정이 서버 장부에 반영');
+  // 출시 점검(실제 크롬에서 찾음): 영어 키 대신 한국어 이름, 고친 뒤 회원 목록도 새로
+  const row2 = $$('main tbody tr').find(tr => tr.textContent.includes('wr****@example.com'));
+  ok(row2 && row2.textContent.includes('120') && /관리자 조정/.test($('.detail').textContent) && !/\badmin_adjust\b|\bsettle\b/.test($('.detail').textContent), '크레딧 조정 뒤 회원 목록 크레딧도 새로, 장부 종류는 한국어');
+  ok(!$$('main tbody tr').some(tr => /\t?\b(free|basic)\b/.test(tr.children[2] && tr.children[2].textContent)), '회원 목록 요금제는 한국어 이름 (free·basic 아님)');
 
   // 이용권 발행 → 코드 원문 한 번
   w.NadoAdmin.go('passes'); await wait(80);

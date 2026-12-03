@@ -435,9 +435,34 @@ function loadScript(src, key, ready) {
     document.head.append(s);
   });
 }
-const getCatalog = () => loadScript(BASE + 'catalog.js', 'catalog', () => catalog);
-const getEp = (id, n) => loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
-const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/');
+// 나도보드에서 올린 작품(나도 서버 /v1/pub): 정적 목록 뒤에 붙인다. 서버가 안 되면 정적 목록만
+const NADO_API = 'https://nado-api.atr2023korea.workers.dev';   // 나도 서버 (nadocut/index.html과 같은 곳)
+const API = (() => { try { return localStorage.getItem('nado.pubApi') || NADO_API; } catch { return NADO_API; } })();   // 시험용으로 로컬 서버를 쓸 때만 바꿈
+const apiIds = new Set();
+let apiCatP = null, merged = false;
+const fetchApiCatalog = (fresh = false) => (PRE || typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) ? Promise.resolve(null)
+  : fetch(API + '/v1/pub/catalog', fresh ? { cache: 'no-cache' } : {}).then(r => r.ok ? r.json() : null).catch(() => null);
+async function getCatalog(fresh = false) {
+  if (catalog && merged) return;
+  const [st, sv] = await Promise.allSettled([loadScript(BASE + 'catalog.js', 'catalog', () => catalog), apiCatP ||= fetchApiCatalog(fresh)]);
+  const api = sv.status === 'fulfilled' && sv.value ? forReaders(sv.value).works || [] : [];
+  if (!catalog && !api.length) throw st.reason || new Error('catalog');
+  if (!catalog) catalog = { v: 1, works: [] };
+  if (merged) return;
+  merged = true;
+  catalog.works = catalog.works.filter(w => !apiIds.has(w.id));   // 다시 받을 때는 서버 작품을 새것으로 바꾼다 (새 화)
+  for (const w of api) if (!catalog.works.some(x => x.id === w.id)) { apiIds.add(w.id); catalog.works.push(w); }
+}
+async function getEp(id, n) {
+  if (apiIds.has(id)) {
+    const k = id + '/' + n;
+    if (epCache[k] == null) { const r = await fetch(`${API}/v1/pub/works/${encodeURIComponent(id)}/${n}`); if (!r.ok) throw new Error(String(r.status)); epCache[k] = await r.text(); }
+    return epCache[k];
+  }
+  return loadScript(`${BASE}${id}/${n}.js`, id + '/' + n, () => epCache[id + '/' + n] != null).then(() => epCache[id + '/' + n]);
+}
+// 서버 작품의 그림 'assets/<해시>.webp' → 서버 그림 주소
+const assetUrl = (id, a) => PRE?.assets[id + '/' + a] || (apiIds.has(id) && /^assets\/[0-9a-f]{64}\.\w+$/.test(a) ? API + '/v1/pub/img/' + a.slice(7) : BASE + id + '/' + a.split('/').map(encodeURIComponent).join('/'));
 
 // ── 나도콘티(.ndc) 읽기: 읽는 화면에 필요한 칸만 (콘티·장면·대사·결과), 모르는 칸은 무시 ──
 const FIELD = { '콘티': 'conti', 'conti': 'conti', 'storyboard': 'conti', '장면': 'scene', 'scene': 'scene', '대사': 'lines', 'dialogue': 'lines', '결과': 'result', 'results': 'result', 'result': 'result' };
@@ -519,6 +544,8 @@ async function route() {
   const [id, n] = decodeURIComponent(location.hash.slice(1)).split('--');
   try {
     await getCatalog();
+    // 앱을 켜 둔 사이 나도보드에서 새로 올린 작품: 목록에 없으면 서버 목록을 한 번 더 받는다
+    if (id && id !== 'novel' && id !== 'webtoon' && !findWork(id) && apiCatP) { apiCatP = null; merged = false; await getCatalog(true); }
   } catch {
     app.replaceChildren(el('div', { class: 'wrap empty' }, t('home.loadFail')));
     return;

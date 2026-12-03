@@ -402,9 +402,14 @@ let catalog = null;
 const forReaders = c => c && ({ ...c, works: (c.works || []).filter(w => String(w.rating || 'all') !== '19') });
 window.NADO_CATALOG = c => { catalog = forReaders(c); renderShelf(); };
 if (window.NADO_PRE?.catalog) catalog = forReaders(window.NADO_PRE.catalog);
-const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/');
+// 나도보드에서 올린 작품(나도 서버 /v1/pub/catalog): 정적 목록 뒤에 붙인다. 그림 'assets/<해시>' → 서버 그림 주소
+let apiWorks = [];
+const PUB_API = (() => { try { return localStorage.getItem('nado.pubApi') || NADO_API; } catch { return NADO_API; } })();   // 시험용으로 로컬 서버를 쓸 때만 바꿈 (webtoon/index.html과 같음)
+const apiIds = new Set();
+const assetUrl = (id, a) => window.NADO_PRE?.assets?.[id + '/' + a] || (apiIds.has(id) && /^assets\/[0-9a-f]{64}\.\w+$/.test(a) ? PUB_API + '/v1/pub/img/' + a.slice(7) : 'webtoon/works/' + id + '/' + a.split('/').map(encodeURIComponent).join('/'));
 function works() {
-  const real = (catalog?.works || []).map(w => ({ id: w.id, real: true, hall: w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 'video' : 'webtoon', title: w.title, gko: w.genre || '', genre: genreName(w.genre), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
+  const own = catalog?.works || [], all = [...own, ...apiWorks.filter(w => !own.some(x => x.id === w.id))];
+  const real = all.map(w => ({ id: w.id, real: true, hall: w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 'video' : 'webtoon', title: w.title, gko: w.genre || '', genre: genreName(w.genre), image: w.cover ? assetUrl(w.id, w.cover) : '', eps: w.episodes.length }));
   // 대표작·시연용 표지가 먼저, 실제 웹툰관 작품은 뒤에 (실제 표지가 아직 콘티뿐이라)
   return [...DEMO.map(d => ({ ...d, hall: 'webtoon', gko: d.genre.ko, title: L(d.title), genre: L(d.genre), summary: L(d.summary) })), ...real];
 }
@@ -442,6 +447,8 @@ function card(w) {
     : el('button', { class: 'card', type: 'button', 'data-work': w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.demo', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub));
 }
 function loadCatalog() {
+  if (!window.NADO_PRE && typeof fetch === 'function' && /^https?:$/.test(location.protocol))
+    fetch(PUB_API + '/v1/pub/catalog').then(r => r.ok ? r.json() : null).then(c => { const ws = forReaders(c)?.works || []; if (!ws.length) return; ws.forEach(w => apiIds.add(w.id)); apiWorks = ws; renderShelf(); }).catch(() => {});
   if (catalog) return renderShelf();
   renderShelf();
   const s = el('script', { src: 'webtoon/works/catalog.js' });

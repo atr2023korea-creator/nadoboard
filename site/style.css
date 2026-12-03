@@ -455,6 +455,23 @@ html.drawer-open{overflow:hidden}
 .steps p,.g-extra p{color:var(--sub);font-size:15px}
 .g-extra{margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
 .guide-wrap>.steps,.guide-wrap>.g-extra,.guide-wrap>.g-more{grid-column:2}
+/* 사용법: 한눈에 보는 작업 순서 */
+.wf{padding-bottom:34px}
+.wf h2{font-size:clamp(20px,2.4vw,26px);margin-bottom:6px}
+.wf-lead,.wf-note{color:var(--sub);font-size:15px}
+.wf-note{margin-top:14px;font-size:14px}
+.wf-flow{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
+.wf-flow li{position:relative;min-width:0}
+.wf-flow li+li::before{content:"";position:absolute;left:-16px;top:58px;width:9px;height:9px;border-top:2px solid var(--accent);border-right:2px solid var(--accent);transform:rotate(45deg)}
+.wf-flow a{display:flex;flex-direction:column;gap:4px;height:100%;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:10px 10px 14px;background:color-mix(in srgb,var(--card) 55%,transparent);position:relative;transition:border-color .2s}
+.wf-flow a:hover,.wf-flow a:focus-visible{border-color:var(--accent)}
+.wf-flow img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;margin-bottom:6px;background:var(--bg2)}
+.wf-no{position:absolute;top:16px;left:16px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);font-weight:800;font-size:13px}
+.wf-where{font-size:11.5px;font-weight:800;color:var(--accent2);letter-spacing:.02em}
+.wf-flow b{font-size:15.5px}
+.wf-p{color:var(--sub);font-size:13.5px;line-height:1.5}
+@media(max-width:960px){.wf-flow{grid-template-columns:repeat(3,1fr)}.wf-flow li:nth-child(3n+1)::before{display:none}}
+@media(max-width:560px){.wf-flow{grid-template-columns:1fr 1fr;gap:14px}.wf-flow li::before{display:none!important}}
 .g-more{margin-top:24px;color:var(--sub);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 /* 자주 묻는 질문 */
 .faq-tools{display:grid;gap:12px;margin-bottom:18px}

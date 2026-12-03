@@ -132,7 +132,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
     if ('done' in b) out.done = !!b.done;
     if ('ai' in b) out.ai = !!b.ai;
     if ('lang' in b) out.lang = b.lang === 'en' ? 'en' : 'ko';
-    if ('medium' in b) out.medium = b.medium === 'novel' ? 'novel' : 'webtoon';
+    if ('medium' in b) out.medium = b.medium === 'novel' ? 'novel' : b.medium === 'video' ? 'video' : 'webtoon';   // 영상: 컷마다 영상 하나(- 영상: assets/<h>.mp4), 영상 없는 컷은 그림
     if ('cover' in b) {
       const c = String(b.cover || '');
       if (c) { const m = ASSET.exec(c); if (!m || /mp4|webm/.test(m[2])) no('bad_path'); if (!store.hasBlob(m[1])) no('missing_images', { missing: [m[1]] }); }

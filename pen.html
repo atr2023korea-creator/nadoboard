@@ -25,10 +25,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 [hidden]{display:none!important}
 /* 왼쪽 세로 도구 막대 (그림 아이콘 + 이름). 위 막대에는 고른 도구의 설정만 */
 #tools{position:fixed;left:0;bottom:0;width:72px;background:var(--bar);border-right:1px solid var(--soft);display:flex;flex-direction:column;gap:3px;padding:6px 5px;overflow-y:auto;z-index:4}
-#tools button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px 4px;min-height:0;font-size:11px;line-height:1.2;border-color:transparent;background:transparent;word-break:keep-all;text-align:center}
+#tools button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px 4px;min-height:0;font-size:11px;line-height:1.2;border-color:transparent;background:transparent;word-break:keep-all;text-align:center}
 #tools button:hover{border-color:var(--soft)}
 #tools button.on{background:var(--on-bg);border-color:var(--accent)}
-#tools .ic{width:22px;height:22px;vertical-align:0}
+#tools .ic{width:22px;height:22px;vertical-align:0;flex:none} /* 막대가 짧은 화면(폰)에서 아이콘·버튼이 눌려 점처럼 되지 않게: 줄이지 않고 막대를 굴림 */
 #tools .tsep{height:1px;background:var(--soft);margin:3px 4px;flex:none}
 @media (max-width:699px){#tools{width:56px}#tools button{font-size:10px}}
 button{font:inherit;font-size:14px;border:1px solid var(--soft);background:var(--bar);color:var(--ink);border-radius:8px;padding:7px 11px;min-height:38px;cursor:pointer;-webkit-touch-callout:none}
@@ -82,7 +82,7 @@ input[type=range]{width:110px}
 #tip{position:fixed;z-index:10;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:8px 11px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
 #tip.show{opacity:1}
 #tip b{display:block;color:var(--tip-head)}
-#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:calc(100vw - 32px);text-align:center} /* 레이어 창·도구 막대 위에 (폰에서 가려지지 않게) */
 #msg.show{opacity:1}
 #swatches{display:inline-flex;gap:4px;align-items:center}
 #swatches:empty{display:none}

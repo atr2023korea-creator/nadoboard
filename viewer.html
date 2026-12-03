@@ -98,6 +98,9 @@ body.paper .ep-end{padding-bottom:40px}
 .bub.icy{--bs:#3f78b5;color:#1d3c5e}
 .bub.pink{--bf:#fff4f7;--bs:#c43d67}
 .bub.drip-c{--bf:#f6f4f1;--bs:#5a0f0f;color:#3a0b0b}
+.bub.mark>.tx{white-space:pre}
+.bub.mark{font-weight:900;font-size:28px;line-height:1.05;letter-spacing:-.04em;--bw:2.2px}
+.bub.mred{--bs:#d3242b;color:#d3242b}
 .th{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);cursor:move;pointer-events:auto;touch-action:none;z-index:4}
 .th.th-root{background:#ff9f1a;width:12px;height:12px;margin:-6px 0 0 -6px}
 .th.th-bend{background:#fff;border-color:var(--accent);width:12px;height:12px;margin:-6px 0 0 -6px}
@@ -118,6 +121,7 @@ body.paper .ep-end{padding-bottom:40px}
 .ov .bub.bold,.lines .bub.bold{font-size:clamp(14px,3.7cqw,27px)}
 .ov .bub.st-dashed,.ov .bub.st-dotted,.lines .bub.st-dashed,.lines .bub.st-dotted{font-size:clamp(11.5px,2.7cqw,19px)}
 .ov .bub.fx,.lines .bub.fx{font-size:clamp(20px,6cqw,46px)}
+.ov .bub.mark,.lines .bub.mark{font-size:clamp(20px,5.4cqw,40px)}
 .ov .bub.box-n,.ov .bub.cap,.lines .bub.box-n,.lines .bub.cap{font-size:clamp(12px,2.8cqw,20px)}
 .panel>.ov{position:absolute;inset:0;pointer-events:none}
 .ov>.item{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:none;pointer-events:auto}
@@ -140,6 +144,7 @@ body.editing .rs{display:block}
 .st-btn .bub{font-size:12px}
 .st-btn .bub.bold{font-size:13px}
 .st-btn .bub.fx{font-size:17px}
+.st-btn .bub.mark{font-size:15px}
 .st-sec{grid-column:1/-1;font-size:13px;font-weight:700;margin:8px 0 0;color:var(--ink)}
 .st-btn.on{outline:2px solid var(--accent);outline-offset:1px}
 .tail-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
@@ -443,6 +448,10 @@ const I18N = {
     'st.zap': '번개', 'tip.st.zap': '번개\n전화·무전·라디오 너머 목소리. 꼬리도 번개예요. (전화 대사의 기본)',
     'st.ice': '얼음', 'tip.st.ice': '얼음\n차가운 말투, 냉정한 대사.',
     'st.heart': '하트', 'tip.st.heart': '하트\n설렘, 애교, 고백.',
+    'st.mark': '기호', 'tip.st.mark': '기호\n작고 둥근 말풍선에 기호를 크게. 대사에 ? ! ?! … 같은 기호 한두 글자를 쓰세요. 당황, 의문, 깨달음.',
+    'st.markred': '빨간기호', 'tip.st.markred': '빨간기호\n빨간 테두리와 빨간 기호. 깜짝 놀람, 경고, 강한 의문.',
+    'st.markburst': '기호폭발', 'tip.st.markburst': '기호폭발\n뾰족하게 터지는 모양에 기호를 크게. 큰 놀람, 충격, 버럭.',
+    'st.markdark': '검은기호', 'tip.st.markdark': '검은기호\n검은 바탕에 흰 기호. 불길한 예감, 어두운 놀람.',
     'st.drip': '흘러내림', 'tip.st.drip': '흘러내림\n공포, 섬뜩함, 귀신.',
     'st.dark': '검정', 'tip.st.dark': '검정\n악역, 어두운 속마음, 괴물 목소리. 흰 글씨예요.',
     'st.narr': '나레이션', 'tip.st.narr': '나레이션\n나레이션 상자. 꼬리가 없어요. (나레이션의 기본)',
@@ -593,6 +602,10 @@ const I18N = {
     'st.zap': 'Zap', 'tip.st.zap': 'Zap\nVoices over phone, radio or walkie-talkie. The tail is a bolt. (Default for phone)',
     'st.ice': 'Ice', 'tip.st.ice': 'Ice\nCold, icy remarks.',
     'st.heart': 'Heart', 'tip.st.heart': 'Heart\nFlutters, cuteness, confessions.',
+    'st.mark': 'Mark', 'tip.st.mark': 'Mark\nA small round balloon with a big symbol. Type one or two symbols like ? ! ?! … as the line. Embarrassment, doubt, realization.',
+    'st.markred': 'Red mark', 'tip.st.markred': 'Red mark\nRed outline and a red symbol. A jolt of surprise, a warning, strong doubt.',
+    'st.markburst': 'Mark burst', 'tip.st.markburst': 'Mark burst\nA spiky burst with a big symbol. Big surprise, shock, an outburst.',
+    'st.markdark': 'Black mark', 'tip.st.markdark': 'Black mark\nA white symbol on black. A bad feeling, a dark surprise.',
     'st.drip': 'Drip', 'tip.st.drip': 'Drip\nHorror, creepiness, ghosts.',
     'st.dark': 'Dark', 'tip.st.dark': 'Dark\nVillains, dark thoughts, monster voices. White text.',
     'st.narr': 'Narration', 'tip.st.narr': 'Narration\nA narration box without a tail. (Default for narration)',
@@ -1290,6 +1303,15 @@ const STYLES = {
     const X = u => g.cx - g.rx * 1.08 + u / 100 * g.rx * 2.16, Y = v => g.cy - g.ry * 1.02 + v / 100 * g.ry * 2.16;
     return `M${P(X(50), Y(97))}C${P(X(20), Y(75))} ${P(X(-2), Y(57))} ${P(X(-2), Y(31))}C${P(X(-2), Y(12))} ${P(X(14), Y(1))} ${P(X(29), Y(1))}C${P(X(40), Y(1))} ${P(X(47), Y(8))} ${P(X(50), Y(17))}C${P(X(53), Y(8))} ${P(X(60), Y(1))} ${P(X(71), Y(1))}C${P(X(86), Y(1))} ${P(X(102), Y(12))} ${P(X(102), Y(31))}C${P(X(102), Y(57))} ${P(X(80), Y(75))} ${P(X(50), Y(97))}Z`;
   } },
+  // 기호 말풍선: 대사에 ? ! ?! ♥ 같은 기호 한두 글자를 쓰면 작은 말풍선에 크게 (나도에서 직접 그린 모양)
+  mark: { fit: [1.18, 1.18, 9, 7], cls: 'mark', tw: 15, body: g => ellD(g) },
+  markred: { fit: [1.18, 1.18, 9, 7], cls: 'mark mred', tw: 15, body: g => ellD(g) },
+  markburst: { fit: [1.3, 1.36, 13, 11], cls: 'mark', tw: 17, body: g => {
+    const n = Math.max(9, Math.round(perim(g) / 22)), pts = [];
+    for (let i = 0; i < n * 2; i++) pts.push(at(g, (i + (g.rnd() - .5) * .3) / (n * 2) * Math.PI * 2, i % 2 ? .9 : 1 + pxr(g, 7 + g.rnd() * 6)));
+    return poly(pts);
+  } },
+  markdark: { fit: [1.18, 1.18, 9, 7], cls: 'mark inv', tw: 15, body: g => ellD(g) },
   drip: { fit: [1.3, 1.4, 16, 12], tail: 'none', cls: 'drip-c', body: g => {
     let d = smooth(ring(g, 24, (i, a) => 1 + pxr(g, 1.3 * Math.sin(5 * a + 1))));
     for (const u of [-.45, .05, .5]) {

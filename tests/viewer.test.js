@@ -237,7 +237,11 @@ setTimeout(async () => {
   // 10-3. 컷 크기·말풍선 자리·모양 (#### 칸)
   await run('openFiles')(folderMap(SAMPLE));
   const orig = e1().text;
-  ok(run('STYLE_IDS.length') === 26 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 26가지 (플래시 계열 5가지 포함), 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
+  ok(run('STYLE_IDS.length') === 30 && run('STYLE_IDS.every(id => I18N.ko["st." + id] && I18N.en["st." + id] && I18N.ko["tip.st." + id] && I18N.en["tip.st." + id] && !/\\s/.test(I18N.ko["st." + id]))'), '말풍선 모양 30가지 (플래시 계열 5가지·기호 4가지 포함), 모양마다 한국어·영어 이름과 말풍선 (파일용 이름은 띄어쓰기 없음)');
+  // 기호 말풍선 (나도에서 직접 그린 모양): 파일에는 한국어 이름, 읽을 때는 영어 이름도
+  ok(run(`parsePanel('- 말풍선 1: 50 20 빨간기호\\n- Bubble 2: 기호폭발')`).b[1].st === 'markred' && run(`serializePanel({ b: { 1: { x: 50, y: 20, st: 'markburst' } } })`) === '- 말풍선 1: 50 20 기호폭발', '기호 말풍선: 이름으로 읽고 쓰기');
+  const mk = run(`bubbleBox('?!', 'markred', null).className`), mb = run(`bubbleBox('?!', 'markburst', null).querySelector('.ol').getAttribute('d')`);
+  ok(/\bmark\b/.test(mk) && /\bmred\b/.test(mk) && mb.split('L').length > 12, '기호 말풍선: 큰 기호 글자, 빨간 테두리, 뾰족한 기호폭발 몸통');
   ok(run('STYLE_IDS.every(id => !!bubbleBox("가", id, "↓"))'), '모든 모양이 그려짐');
   const c0 = $$('#strip .cut')[0];
   ok(c0.querySelector('.say.thought .bubble').classList.contains('st-cloud') && c0.querySelector('.sfx').classList.contains('st-sfx'), '기본 모양: 속마음은 구름, 효과음은 효과음 글자');
@@ -248,7 +252,7 @@ setTimeout(async () => {
   ok(run(`serializePanel(parsePanel('${L}'), true)`).includes('- Bubble 1: 30 20 cloud ↙'), '#### 칸 쓰기 (영어)');
   c0.querySelector('.item').click();
   const stBtns = () => $$('#bub-styles .st-btn');
-  ok($('#bub-dlg').open && stBtns().length === 26 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 26가지(말풍선 있음), 지금 모양 표시');
+  ok($('#bub-dlg').open && stBtns().length === 30 && stBtns().every(b => b.dataset.tip) && $('#bub-styles .st-btn.on').dataset.st === 'cloud', '편집 모드에서 말풍선을 누르면 꾸미기 창: 모양 30가지(말풍선 있음), 지금 모양 표시');
   ok($$('#bub-tails button').length === 10 && $$('#bub-tails button').every(b => b.dataset.tip) && !!$('#bub-place').dataset.tip, '꼬리 10가지 (자동·8방향·없음)');
   $('#bub-place').click();
   ok(e1().text.includes('#### 대사\n민수(속마음): 나도... 할 수 있을까?\n효과음: 딸깍\n#### 칸\n- 말풍선 1: 25 14\n#### 레퍼런스'), '그림 위에 놓기: 대사 다음, 레퍼런스 앞에 #### 칸');

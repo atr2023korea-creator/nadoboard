@@ -14,6 +14,10 @@ NADO_ORIGINS = "https://nadotool.com,https://www.nadotool.com,https://nadocut.co
 NADO_GOOGLE_WEB_ID = "1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com"
 NADO_GOOGLE_DESKTOP_ID = "1041882452629-4jvbrurgaoi6h9bp9hu4idvk1gun8m62.apps.googleusercontent.com"
 NADO_GOOGLE_ANDROID_ID = "1041882452629-rbjctmtavqdgtkvana3cu40kjuclg3d7.apps.googleusercontent.com"
+# 포트원 결제창 (공개 값, 2026-12-03 시험 채널: 토스페이먼츠 일반결제 iamporttest_3·정기결제 iamporttest_4). PORTONE_LIVE를 넣기 전까지 시험 결제만
+PORTONE_STORE_ID = "store-fa67c40c-6196-4940-a0ca-76eb5380b9e3"
+PORTONE_CHANNEL_KEY = "channel-key-8e799ec8-eecc-4b05-832d-3bd5354e9209"
+PORTONE_BILLING_CHANNEL_KEY = "channel-key-15147a71-b06a-4120-b2d0-81ec5961b1b0"
 
 # 지금 도는 배포 버전 ID를 코드가 알게 (GET /v1/health → 배포 확인·되돌리기 확인, server/OPS.md)
 [version_metadata]

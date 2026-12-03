@@ -31,7 +31,7 @@ input[type=number]{width:72px}
 .transport button[data-ic]::before{content:'';display:inline-block;width:14px;height:14px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;vertical-align:-2px}
 .transport button[data-ic]:not(:empty)::before{margin-right:6px}
 .menu button[data-kbd]::after{content:attr(data-kbd);margin-left:auto;padding-left:18px;font-size:12px;color:var(--muted)}
-.menu button[aria-checked=true]::after{content:"✓";margin-left:auto;padding-left:18px;color:var(--accent);font-weight:700}
+.menu button[aria-checked=true]::after{content:"";flex:none;width:5px;height:10px;margin-left:auto;margin-right:4px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)} /* 체크 표시: 글자·이모지 대신 선 */
 .logo{font-weight:700;margin-right:10px;white-space:nowrap}
 .top-btn{background:none;border:0;display:inline-flex;align-items:center;gap:6px;margin-left:6px}
 .top-btn::before{content:'';width:16px;height:16px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
@@ -297,7 +297,12 @@ const I18N = {
     'act.split': '컷 나누기', 'act.unsplit': '나누기 없애기',
     'tip.split': '컷 나누기 (S)\n재생 위치에서 컷을 둘로 나눠요. 나눈 조각은 따로 길이·순서·전환·속도를 바꾸거나 뺄 수 있어요. AI 영상의 좋은 부분만 쓸 때 좋아요.',
     'tip.unsplit': '나누기 없애기\n고른 컷을 나누기 전 하나로 되돌려요. 조각마다 바꾼 설정도 함께 없어져요.',
-    'p.piece': '조각 {k}/{n}', 'p.speed': '속도', 'tip.p.speed': '속도\n영상을 빠르게·느리게 재생해요. 1배가 원래 속도예요. 길이를 따로 정하지 않았으면 길이도 함께 바뀌어요.',
+    'p.piece': '조각 {k}/{n}', 'p.cam': '카메라', 'tip.p.cam': '카메라 (켄번스)\n그림을 천천히 확대·축소하거나 옆·위아래로 움직여요. 처음 값은 대본의 카메라 칸에서 와요(줌인·팬 등). 대본은 바뀌지 않아요.',
+    'p.camPower': '움직임 세기', 'tip.p.camPower': '움직임 세기\n약하게·보통·세게 중에서 골라요. 세게는 확대·이동이 두 배예요.',
+    'p.camFocus': '초점', 'tip.p.camFocus': '초점\n확대할 때 붙잡을 곳이에요. "위"면 얼굴이 위에 있는 그림에서 위쪽을 향해 확대돼요.',
+    'cam.in': '줌인', 'cam.out': '줌아웃', 'cam.left': '왼쪽으로 이동', 'cam.right': '오른쪽으로 이동', 'cam.up': '위로 이동', 'cam.down': '아래로 이동', 'cam.drift': '살짝 확대', 'cam.still': '고정',
+    'camp.gentle': '약하게', 'camp.normal': '보통', 'camp.strong': '세게', 'camf.center': '가운데', 'camf.top': '위', 'camf.bottom': '아래', 'camf.left': '왼쪽', 'camf.right': '오른쪽',
+    'p.speed': '속도', 'tip.p.speed': '속도\n영상을 빠르게·느리게 재생해요. 1배가 원래 속도예요. 길이를 따로 정하지 않았으면 길이도 함께 바뀌어요.',
     'speed.x': '{v}배',
     'p.short': '숏폼 30초', 'tip.short': '숏폼 30초\n세로 영상 한 편(숏폼) 기준 길이예요. 이 선을 넘으면 30초가 넘어요.',
     'fail.split.title': '여기서는 나눌 수 없어요',
@@ -320,7 +325,7 @@ const I18N = {
     'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
     'tip.save': '편집 저장 (Ctrl+S)\n이 화의 편집(순서·길이·전환·소리)을 작품 폴더의 "…_영상편집.md"에 저장해요. 대본(.ndc)은 건드리지 않아요.',
     'tip.addMusic': '음악 넣기\n배경 음악 파일을 골라 처음부터 깔아요. 볼륨과 시작은 소리 트랙에서 고쳐요.',
-    'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요.',
+    'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요. 영상 판(1화_영상.ndc)은 1화영상_1-1_대사1.mp3로 지어요.',
     'tip.prefs': '설정\n말풍선 도움말 끄기, 언어',
     'tip.undo': '되돌리기 (Ctrl+Z)\n방금 한 편집을 취소해요.',
     'tip.redo': '다시 하기 (Ctrl+Y)\n되돌린 편집을 다시 해요.',
@@ -342,7 +347,7 @@ const I18N = {
     'tip.zoomOut': '타임라인 작게 (-)\n한 화 전체를 한눈에 봐요.',
     'tip.expSrt': '자막 파일 (.srt)\n편집한 순서·길이에 맞춘 자막 파일이에요. 유튜브·다른 편집 프로그램에서 읽혀요.',
     'tip.help': '사용법 (F1)\n영상편집기 쓰는 법을 짧게 보여 줘요.',
-    'tip.ep': '화 고르기\n편집할 화를 골라요.',
+    'tip.ep': '화 고르기\n편집할 화를 골라요. 영상 판(1화_영상.ndc)이 있는 화는 그 판을 편집해요("1화 영상"). 소설 판은 나오지 않아요.',
     'tip.ruler': '시간 자\n누르면 그 때로 옮겨요.',
     'tip.play': '재생 / 멈춤 (스페이스)\n편집한 영상을 미리 봐요.',
     'tip.home': '처음으로 (Home)\n맨 앞으로 돌아가요.',
@@ -356,7 +361,7 @@ const I18N = {
     'tip.blk': '#{id} · {sec}초{auto} · {kind}\n{text}\n누르면 골라요. 끌어 놓으면 순서가 바뀌고, 오른쪽 끝을 끌면 길이가 바뀌어요.',
     'tip.blkAuto': ' (어림)',
     'tip.grip': '길이 바꾸기\n왼쪽·오른쪽으로 끌어 이 컷의 길이를 바꿔요 (0.1초 단위).',
-    'tip.aud': '{kind} · {name}\n누르면 볼륨·시작을 고쳐요.',
+    'tip.aud': '{kind} · {name}\n누르면 볼륨·시작·페이드를 고쳐요. 좌우로 끌면 시작 시간이 바뀌어요.',
     'tip.subBlk': '자막 · {text}\n누르면 이 자막의 글·위치·모양·크기를 고쳐요. 대본(.ndc)은 바뀌지 않아요.',
     'act.subCaption': '자막 모양: 띠 자막', 'act.subBalloon': '자막 모양: 말풍선',
     'tip.subCaption': '자막 모양: 띠 자막\n모든 대사를 화면 아래 흰 글자(검은 테두리)로 써요. 효과음은 크게 강조해요.',
@@ -366,9 +371,10 @@ const I18N = {
     'p.subPos': '위치', 'tip.p.subPos': '위치\n자막을 화면 아래·가운데·위 중 어디에 쓸지 골라요.',
     'p.subStyle': '모양', 'tip.p.subStyle': '모양\n띠 자막(흰 글자), 말풍선(웹툰처럼), 강조(크고 노란 글자) 중에서 골라요.',
     'p.subSize': '크기', 'tip.p.subSize': '크기\n글자 크기를 작게·보통·크게 중에서 골라요.',
+    'p.subColor': '색', 'tip.p.subColor': '색\n글자 색을 골라요. "기본"이면 띠 자막은 흰색, 강조는 노랑, 말풍선은 검은 글이에요. 말풍선에서 흰색을 고르면 검은 말풍선에 흰 글이 돼요.',
     'p.subHide': '이 자막 숨기기', 'tip.p.subHide': '이 자막 숨기기\n영상과 자막 파일(.srt)에서 이 자막을 빼요. 다시 끄면 살아나요.',
     'btn.subReset': '자막 원래대로', 'tip.subReset': '자막 원래대로\n이 자막의 글·위치·모양·크기를 대본과 기본값으로 돌려요.',
-    'sub.bottom': '아래', 'sub.middle': '가운데', 'sub.top': '위', 'sub.caption': '띠 자막', 'sub.balloon': '말풍선', 'sub.emphasis': '강조', 'sub.small': '작게', 'sub.medium': '보통', 'sub.large': '크게',
+    'sub.bottom': '아래', 'sub.middle': '가운데', 'sub.top': '위', 'sub.caption': '띠 자막', 'sub.balloon': '말풍선', 'sub.emphasis': '강조', 'sub.small': '작게', 'sub.medium': '보통', 'sub.large': '크게', 'sub.auto': '기본', 'sub.white': '흰색', 'sub.yellow': '노랑', 'sub.red': '빨강', 'sub.blue': '파랑', 'sub.green': '초록', 'sub.pink': '분홍', 'sub.black': '검정',
     'tip.p.len': '길이 (초)\n이 컷이 화면에 나오는 시간이에요. 영상보다 짧으면 뒤를 잘라요.',
     'tip.p.resetLen': '원래 길이\n대본의 길이(또는 영상 길이)로 돌려요.',
     'tip.p.in': '앞 자르기 (초)\n영상 앞부분을 이만큼 건너뛰고 시작해요.',
@@ -378,6 +384,9 @@ const I18N = {
     'tip.p.skip': '이 컷 빼기\n영상에서 빼요. 대본에서는 지워지지 않아요.',
     'tip.p.vol': '볼륨 (%)\n100이 원래 크기예요.',
     'tip.p.at': '시작 (초)\n영상의 몇 초부터 이 소리가 나올지예요.',
+    'p.fin': '페이드인 (초)', 'tip.p.fin': '페이드인 (초)\n소리가 0에서 시작해 이 시간 동안 점점 커져요. 0이면 바로 원래 크기예요.',
+    'p.fout': '페이드아웃 (초)', 'tip.p.fout': '페이드아웃 (초)\n소리가 끝나기 전 이 시간 동안 점점 작아져요. 음악은 영상 끝에서 끝나요.',
+    'p.duck': '대사 때 음악 줄이기', 'tip.p.duck': '대사 때 음악 줄이기\n음성(대사)이 나오는 동안 이 음악을 30%로 줄였다가 다시 키워요. 끄면 음악 크기가 그대로예요.',
     'tip.p.delAudio': '이 소리 빼기\n편집에서 이 소리를 빼요. 파일은 지워지지 않아요.',
     'msg.loaded': '{n}화를 열었어요. 컷 {c}개, {sec}초{edit}',
     'msg.loadedEdit': ' (저장한 편집을 불러왔어요)',
@@ -418,7 +427,7 @@ const I18N = {
     'fail.open.title': '작품 폴더를 읽지 못했어요',
     'fail.open.why': '폴더를 읽는 중에 문제가 생겼어요.{err}',
     'fail.open.fix': '폴더에 들어갈 권한이 있는지 확인하고, 다시 골라 주세요.',
-    'ep.label': '{n}화', 'sec': '{s}초',
+    'ep.label': '{n}화', 'ep.labelVideo': '{n}화 영상', 'sec': '{s}초',
     'kind.cut.video': '영상', 'kind.cut.image': '그림', 'kind.cut.none': '장면 글',
     'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 홈(또는 파일) → 영상 내보내기(Ctrl+E)에서 형식(mp4·webm·mov·gif 등)·화질·용량을 골라 한 화의 영상을 만들어요. mov·gif 등은 나도 서버에서 바꿔요(나도 AI 로그인).',
   },
@@ -472,7 +481,12 @@ const I18N = {
     'act.split': 'Split cut', 'act.unsplit': 'Remove splits',
     'tip.split': 'Split cut (S)\nSplits the cut in two at the play position. Each piece can have its own length, order, transition and speed, or be left out. Handy for using only the good part of an AI video.',
     'tip.unsplit': 'Remove splits\nJoins the chosen cut back into one. Settings changed on each piece are removed too.',
-    'p.piece': 'Piece {k}/{n}', 'p.speed': 'Speed', 'tip.p.speed': 'Speed\nPlays the video faster or slower. 1x is the original speed. If you did not set a length, the length changes too.',
+    'p.piece': 'Piece {k}/{n}', 'p.cam': 'Camera', 'tip.p.cam': 'Camera (Ken Burns)\nSlowly zooms the picture in or out, or moves it sideways or up and down. The first value comes from the script\'s camera field (zoom in, pan, etc.). The script does not change.',
+    'p.camPower': 'Strength', 'tip.p.camPower': 'Strength\nChoose gentle, normal or strong. Strong doubles the zoom and movement.',
+    'p.camFocus': 'Focus', 'tip.p.camFocus': 'Focus\nThe part to hold while zooming. "Top" zooms toward the top of the picture, e.g. a face near the top.',
+    'cam.in': 'Zoom in', 'cam.out': 'Zoom out', 'cam.left': 'Move left', 'cam.right': 'Move right', 'cam.up': 'Move up', 'cam.down': 'Move down', 'cam.drift': 'Slight zoom', 'cam.still': 'Still',
+    'camp.gentle': 'Gentle', 'camp.normal': 'Normal', 'camp.strong': 'Strong', 'camf.center': 'Center', 'camf.top': 'Top', 'camf.bottom': 'Bottom', 'camf.left': 'Left', 'camf.right': 'Right',
+    'p.speed': 'Speed', 'tip.p.speed': 'Speed\nPlays the video faster or slower. 1x is the original speed. If you did not set a length, the length changes too.',
     'speed.x': '{v}x',
     'p.short': 'Short-form 30s', 'tip.short': 'Short-form 30s\nThe length of one vertical short-form video. Past this line the video is over 30 seconds.',
     'fail.split.title': 'Cannot split here',
@@ -495,7 +509,7 @@ const I18N = {
     'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
     'tip.save': 'Save edit (Ctrl+S)\nSaves this episode\'s edit (order, length, transitions, sound) to "…_video-edit.md" in the work folder. The script (.ndc) is not touched.',
     'tip.addMusic': 'Add music\nChoose a background music file to lay under the whole video. Change volume and start on the sound track.',
-    'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.',
+    'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/ep1_1-1_line1.mp3 attach to that cut automatically. For the video version (ep1_video.ndc) use ep1video_1-1_line1.mp3.',
     'tip.prefs': 'Settings\nTurn off help bubbles, language',
     'tip.undo': 'Undo (Ctrl+Z)\nCancel the last edit.',
     'tip.redo': 'Redo (Ctrl+Y)\nDo the undone edit again.',
@@ -517,7 +531,7 @@ const I18N = {
     'tip.zoomOut': 'Zoom timeline out (-)\nSee the whole episode at once.',
     'tip.expSrt': 'Subtitle file (.srt)\nSubtitles timed to the edited order and lengths. YouTube and other editors read it.',
     'tip.help': 'How to use (F1)\nA short guide to the video editor.',
-    'tip.ep': 'Choose episode\nPick the episode to edit.',
+    'tip.ep': 'Choose episode\nPick the episode to edit. If an episode has a video version (ep1_video.ndc), that version is edited ("Ep. 1 video"). Novel versions are not listed.',
     'tip.ruler': 'Time ruler\nClick to move to that time.',
     'tip.play': 'Play / Pause (Space)\nPreview the edited video.',
     'tip.home': 'To start (Home)\nGo back to the start.',
@@ -531,7 +545,7 @@ const I18N = {
     'tip.blk': '#{id} · {sec}s{auto} · {kind}\n{text}\nClick to choose. Drag to reorder; drag the right end to change the length.',
     'tip.blkAuto': ' (estimated)',
     'tip.grip': 'Change length\nDrag left or right to change this cut\'s length (0.1s steps).',
-    'tip.aud': '{kind} · {name}\nClick to change volume and start.',
+    'tip.aud': '{kind} · {name}\nClick to change volume, start and fades. Drag left or right to move its start.',
     'tip.subBlk': 'Subtitle · {text}\nClick to change this subtitle\'s text, position, style and size. The script (.ndc) does not change.',
     'act.subCaption': 'Subtitle style: caption', 'act.subBalloon': 'Subtitle style: balloon',
     'tip.subCaption': 'Subtitle style: caption\nWrites all dialogue as white text with a black outline at the bottom. SFX are shown big.',
@@ -541,9 +555,10 @@ const I18N = {
     'p.subPos': 'Position', 'tip.p.subPos': 'Position\nChoose where the subtitle goes: bottom, middle or top.',
     'p.subStyle': 'Style', 'tip.p.subStyle': 'Style\nChoose caption (white text), balloon (like a webtoon) or emphasis (big yellow text).',
     'p.subSize': 'Size', 'tip.p.subSize': 'Size\nChoose small, medium or large text.',
+    'p.subColor': 'Color', 'tip.p.subColor': 'Color\nChoose the text color. "Default" means white for captions, yellow for emphasis and black text in balloons. White in a balloon gives a black balloon with white text.',
     'p.subHide': 'Hide this subtitle', 'tip.p.subHide': 'Hide this subtitle\nLeaves it out of the video and the subtitle file (.srt). Turn off to bring it back.',
     'btn.subReset': 'Reset subtitle', 'tip.subReset': 'Reset subtitle\nReturns this subtitle\'s text, position, style and size to the script and defaults.',
-    'sub.bottom': 'Bottom', 'sub.middle': 'Middle', 'sub.top': 'Top', 'sub.caption': 'Caption', 'sub.balloon': 'Balloon', 'sub.emphasis': 'Emphasis', 'sub.small': 'Small', 'sub.medium': 'Medium', 'sub.large': 'Large',
+    'sub.bottom': 'Bottom', 'sub.middle': 'Middle', 'sub.top': 'Top', 'sub.caption': 'Caption', 'sub.balloon': 'Balloon', 'sub.emphasis': 'Emphasis', 'sub.small': 'Small', 'sub.medium': 'Medium', 'sub.large': 'Large', 'sub.auto': 'Default', 'sub.white': 'White', 'sub.yellow': 'Yellow', 'sub.red': 'Red', 'sub.blue': 'Blue', 'sub.green': 'Green', 'sub.pink': 'Pink', 'sub.black': 'Black',
     'tip.p.len': 'Length (s)\nHow long this cut is on screen. Shorter than the video trims its end.',
     'tip.p.resetLen': 'Original length\nBack to the script length (or the video length).',
     'tip.p.in': 'Trim start (s)\nSkips this much of the start of the video.',
@@ -553,6 +568,9 @@ const I18N = {
     'tip.p.skip': 'Leave out this cut\nLeaves it out of the video. It stays in the script.',
     'tip.p.vol': 'Volume (%)\n100 is the original loudness.',
     'tip.p.at': 'Start (s)\nThe time in the video when this sound starts.',
+    'p.fin': 'Fade in (s)', 'tip.p.fin': 'Fade in (s)\nThe sound starts silent and grows over this time. 0 means full volume at once.',
+    'p.fout': 'Fade out (s)', 'tip.p.fout': 'Fade out (s)\nThe sound gets quieter over this time before it ends. Music ends at the end of the video.',
+    'p.duck': 'Lower music under voices', 'tip.p.duck': 'Lower music under voices\nWhile a voice (dialogue) plays, this music drops to 30% and then comes back. Turn off to keep the music level.',
     'tip.p.delAudio': 'Remove this sound\nRemoves it from the edit. The file is not deleted.',
     'msg.loaded': 'Opened episode {n}. {c} cuts, {sec}s{edit}',
     'msg.loadedEdit': ' (saved edit loaded)',
@@ -593,7 +611,7 @@ const I18N = {
     'fail.open.title': 'Could not read the work folder',
     'fail.open.why': 'Something went wrong while reading the folder.{err}',
     'fail.open.fix': 'Check that you may open the folder, then choose it again.',
-    'ep.label': 'Ep. {n}', 'sec': '{s}s',
+    'ep.label': 'Ep. {n}', 'ep.labelVideo': 'Ep. {n} video', 'sec': '{s}s',
     'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
     'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
   },
@@ -659,7 +677,7 @@ function applyI18n() {
 }
 function titleUi() {
   const tt = $('#w-title'); tt.replaceChildren();
-  if (work) tt.append(el('b', null, work.title || ''), ' · ', t('ep.label', { n: ep ? epNo() : '' }), dirty ? ' •' : '');
+  if (work) tt.append(el('b', null, work.title || ''), ' · ', epLabel(ep && ep.path, ep ? epNo() : ''), dirty ? ' •' : '');
   document.title = (work ? `${dirty ? '• ' : ''}${work.title} · ` : '') + t('app.name'); dirtyToHost();
 }
 
@@ -685,7 +703,7 @@ async function openFiles(map, dir) {
   if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
   if (dirty && ep && !(await askDiscard())) return false; // 다른 작품을 열기 전에 지금 편집을 물어봄
   dirty = false;
-  epNos = new Map(list.map(e => [e.path, e.no]));
+  epNos = new Map(list.map(e => [e.path, e.no])); epEds = new Map(list.map(e => [e.path, e.edition || null])); epList = list;
   let title = '', medium = 'webtoon';
   const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
   if (sp) { const m = A.frontMatter(await readText(map.get(sp))).meta; title = m.title || ''; medium = m.medium || medium; }
@@ -727,11 +745,13 @@ function folderPick(files) {
   return openFiles(map);
 }
 let epNos = new Map(); // 화 파일 → 보이는 화 번호 (마스터 차례)
+let epEds = new Map(), epList = []; // 화 파일 → 판 ('video' = 같은 화의 영상 판 작품_1화_영상.ndc), 화 목록
+const epLabel = (p, n) => t(epEds.get(p) === 'video' ? 'ep.labelVideo' : 'ep.label', { n });
 function epNum(p) { return epNos.get(p) || (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1]; }
 function epNo() { return (work.master && epNos.get(ep.path)) || ep.ndc.meta.episode || epNum(ep.path); }
 function fillEpSel() {
   const s = $('#ep-sel');
-  s.replaceChildren(...work.eps.map(p => el('option', { value: p, textContent: t('ep.label', { n: epNum(p) }) })));
+  s.replaceChildren(...work.eps.map(p => el('option', { value: p, textContent: epLabel(p, epNum(p)) })));
   if (ep) s.value = ep.path;
 }
 async function loadEp(path) {
@@ -814,7 +834,7 @@ async function loadAudio(p) {
   try { const ac = audioCtx(); if (!ac) return; const ab = await work.files.get(p).arrayBuffer(); buffers.set(p, await ac.decodeAudioData(ab)); } catch (e) { buffers.delete(p); badFiles.add(p); }
 }
 function mediaDur() { const m = {}; for (const [p, v] of videos) if (isFinite(v.duration) && v.duration > 0) m[p] = v.duration; return m; }
-function rebuild() { ep.tl = E.buildEdit(ep.ndc, ep.ed, { paths: [...work.files.keys()], media: mediaDur() }); }
+function rebuild() { ep.tl = E.buildEdit(ep.ndc, ep.ed, { paths: [...work.files.keys()], media: mediaDur(), edition: epEds.get(ep.path) || E.editionOf(ep.path, ep.ndc.meta) }); }
 
 /* ================= 편집 ================= */
 function snapshot() { return JSON.stringify(ep.ed); }
@@ -938,10 +958,20 @@ function renderTimeline() {
     const on = sel && sel.type === 'audio' && sel.path === a.path && sel.start === a.start;
     const b = el('div', { className: 'blk aud' + (on ? ' on' : ''), tabIndex: 0, role: 'button', style: `left:${a.start * pps}px;width:${Math.max(20, Math.min(d, Math.max(0, ep.tl.total - a.start) || d) * pps)}px;opacity:${a.auto ? .75 : 1}` }, icon(a.kind === 'music' ? 'music' : 'speaker'), name);
     b.dataset.tip = t('tip.aud', { kind: t('kind.' + a.kind), name });
-    b.onclick = () => { sel = { type: 'audio', path: a.path, start: a.start, auto: !!a.auto, i: a.auto ? -1 : i }; render(); };
+    b.onclick = () => { if (b._moved) { b._moved = false; return; } sel = { type: 'audio', path: a.path, start: a.start, auto: !!a.auto, i: a.auto ? -1 : i }; render(); };
+    b.onkeydown = e => { if (e.key === 'Enter') b.click(); };
+    if (!a.auto) b.addEventListener('pointerdown', e => audioDrag(e, a, i, b));
     ta.append(b);
   });
   headUi();
+}
+// 소리 블록을 좌우로 끌어 시작 시간 바꾸기 (자동 음성은 컷을 따라가므로 못 끎)
+function audioDrag(e, a, i, b) {
+  if (e.button) return;
+  const x0 = e.clientX, s0 = a.start; let v = s0, moved = false;
+  const mv = ev => { const dx = ev.clientX - x0; if (!moved && Math.abs(dx) < 4) return; moved = true; v = Math.max(0, Math.round((s0 + dx / pps) * 10) / 10); b.style.left = v * pps + 'px'; };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (!moved) return; b._moved = true; setTimeout(() => { b._moved = false; }, 0); if (Math.abs(v - s0) >= 0.05) { change(ed => { ed.audio[i].at = v; }); sel = { type: 'audio', path: a.path, start: v, auto: false, i }; render(); } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
 }
 function gripDrag(e, c, b) {
   e.preventDefault(); e.stopPropagation();
@@ -981,6 +1011,13 @@ function renderProps() {
     sp.onchange = () => cutEdit(c.id, { speed: +sp.value === 1 ? null : +sp.value });
     box.append(field('p.speed', 'tip.p.speed', sp));
   }
+  if (c.clip.kind === 'image') { // 켄번스: 그림 확대·이동
+    const cs = (list, pre, cur) => { const se = el('select', null, ...list.map(k => el('option', { value: k, textContent: t(pre + k) }))); se.value = cur; return se; };
+    const mv = cs(E.CAM_MOVES, 'cam.', c.move); mv.onchange = () => cutEdit(c.id, { cam: mv.value === c.moveNdc ? null : mv.value });
+    const pw = cs(E.CAM_POWER, 'camp.', c.power); pw.onchange = () => cutEdit(c.id, { power: pw.value === 'normal' ? null : pw.value });
+    const fc = cs(E.CAM_FOCUS, 'camf.', c.focus); fc.onchange = () => cutEdit(c.id, { focus: fc.value === 'center' ? null : fc.value });
+    box.append(field('p.cam', 'tip.p.cam', mv), field('p.camPower', 'tip.p.camPower', pw), field('p.camFocus', 'tip.p.camFocus', fc));
+  }
   if (c.clip.kind === 'video') box.append(field('p.in', 'tip.p.in', numIn(c.in, 0.1, 0, v => cutEdit(c.id, { in: Math.max(0, v) || null }))));
   const trSel = el('select', null, ...E.TRANS.map(k => el('option', { value: k, textContent: t('tr.' + k) }))); trSel.value = c.tr.type;
   trSel.onchange = () => cutEdit(c.id, { tr: { type: trSel.value, dur: c.tr.dur || 0.5 } });
@@ -1013,7 +1050,7 @@ function renderSubProps(box) {
     return field(labelKey, tipKey, se);
   };
   const dPos = s.kind === 'narr' ? 'top' : s.kind === 'sfx' ? 'middle' : 'bottom', dStyle = s.kind === 'sfx' ? 'emphasis' : (ep.ed.meta.subtitle_style === 'balloon' ? 'balloon' : 'caption');
-  box.append(pick('p.subPos', 'tip.p.subPos', E.SUB_POS, s.pos, 'pos', dPos), pick('p.subStyle', 'tip.p.subStyle', E.SUB_STYLE, s.style, 'style', dStyle), pick('p.subSize', 'tip.p.subSize', E.SUB_SIZE, s.size, 'size', 'medium'));
+  box.append(pick('p.subPos', 'tip.p.subPos', E.SUB_POS, s.pos, 'pos', dPos), pick('p.subStyle', 'tip.p.subStyle', E.SUB_STYLE, s.style, 'style', dStyle), pick('p.subSize', 'tip.p.subSize', E.SUB_SIZE, s.size, 'size', 'medium'), pick('p.subColor', 'tip.p.subColor', ['auto', ...E.SUB_COLOR], s.color || 'auto', 'color', 'auto'));
   const hd = el('input', { type: 'checkbox', checked: s.hide }); hd.onchange = () => subEdit(s.key, { hide: hd.checked });
   box.append(field('p.subHide', 'tip.p.subHide', hd));
   const rs = el('button', { textContent: t('btn.subReset') }); rs.dataset.tipKey = 'tip.subReset'; rs.dataset.tip = t('tip.subReset');
@@ -1028,6 +1065,9 @@ function renderAudioProps(box) {
   const i = sel.i;
   box.append(field('p.vol', 'tip.p.vol', numIn(a.vol * 100, 5, 0, v => change(ed => { ed.audio[i].vol = Math.max(0, v) / 100; }))));
   box.append(field('p.at', 'tip.p.at', numIn(a.at || 0, 0.1, 0, v => { change(ed => { ed.audio[i].at = Math.max(0, v); }); sel.start = Math.max(0, v); render(); })));
+  const setA = (k, v) => change(ed => { if (v) ed.audio[i][k] = v; else delete ed.audio[i][k]; });
+  box.append(field('p.fin', 'tip.p.fin', numIn(a.fin || 0, 0.5, 0, v => setA('fin', Math.max(0, v)))), field('p.fout', 'tip.p.fout', numIn(a.fout || 0, 0.5, 0, v => setA('fout', Math.max(0, v)))));
+  if (a.kind === 'music') { const dk = el('input', { type: 'checkbox', checked: !a.noduck }); dk.onchange = () => setA('noduck', !dk.checked); box.append(field('p.duck', 'tip.p.duck', dk)); }
   const del = el('button', { textContent: t('btn.delAudio') }); del.dataset.tipKey = 'tip.p.delAudio'; del.dataset.tip = t('tip.p.delAudio');
   del.onclick = () => { change(ed => { ed.audio.splice(i, 1); }); sel = null; render(); };
   box.append(el('div', { className: 'prow' }, del));
@@ -1130,15 +1170,11 @@ function drawClip(c, time, alpha) {
   const src = c.clip.kind === 'video' ? videos.get(c.clip.path) : images.get(c.clip.path);
   const sw = src && (src.videoWidth || src.naturalWidth), sh = src && (src.videoHeight || src.naturalHeight);
   if (src && sw) {
-    let s = 1, dx = 0;
-    if (c.clip.kind === 'image') { // 그림은 애니매틱처럼 카메라 움직임
-      if (c.move === 'in') s = 1 + 0.12 * p; else if (c.move === 'out') s = 1.12 - 0.12 * p;
-      else if (c.move === 'drift') s = 1 + 0.03 * p;
-      else if (c.move === 'right' || c.move === 'left') { s = 1.15; dx = (c.move === 'right' ? 1 : -1) * (p - 0.5) * 0.1 * W; }
-    }
-    const k = (cover ? Math.max(W / sw, H / sh) : Math.min(W / sw, H / sh)) * s, iw = sw * k, ih = sh * k;
+    // 그림은 켄번스(확대·이동): 대본 카메라 칸 또는 속성에서 고른 움직임·세기·초점
+    const m = c.clip.kind === 'image' ? E.camAt(c, p) : { s: 1, fx: 0, fy: 0, px: 0, py: 0 };
+    const k0 = cover ? Math.max(W / sw, H / sh) : Math.min(W / sw, H / sh), iw0 = sw * k0, ih0 = sh * k0, iw = iw0 * m.s, ih = ih0 * m.s;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(src, (W - iw) / 2 - dx, (H - ih) / 2, iw, ih);
+    ctx.drawImage(src, (W - iw) / 2 - m.fx * (iw - iw0) / 2 - m.px * W, (H - ih) / 2 - m.fy * (ih - ih0) / 2 - m.py * H, iw, ih);
   } else {
     ctx.fillStyle = '#1b1d21'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#9aa0a8'; ctx.font = `${22 * U}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -1164,13 +1200,13 @@ function drawSubs(c, time) {
   const W = cv.width, H = cv.height, U = Math.min(W, H) / 720;
   for (const s of c.subs) {
     if (s.hide || time < s.start || time >= s.end) continue;
-    const k = SUB_K[s.size] || 1, text = E.subLine(s);
+    const k = SUB_K[s.size] || 1, text = E.subLine(s), col = E.SUB_HEX[s.color] || null, edge = s.color === 'black' ? '#fff' : '#000';
     const topOf = h => s.pos === 'top' ? H * 0.07 : s.pos === 'middle' ? H * 0.32 - h / 2 : H - 44 * U - h; // 블록의 위쪽
     ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.textBaseline = 'top'; ctx.setLineDash && ctx.setLineDash([]);
     if (s.style === 'emphasis') {
       const fs = 64 * U * k; ctx.font = `900 ${fs}px sans-serif`;
       const lines = wrapText(text, W * 0.86), lh = fs * 1.15; let y = topOf(lines.length * lh);
-      for (const l of lines) { ctx.lineWidth = 10 * U * k; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#ffd34d'; ctx.fillText(l, W / 2, y); y += lh; }
+      for (const l of lines) { ctx.lineWidth = 10 * U * k; ctx.strokeStyle = edge; ctx.strokeText(l, W / 2, y); ctx.fillStyle = col || '#ffd34d'; ctx.fillText(l, W / 2, y); y += lh; }
       continue;
     }
     const fs = (s.kind === 'shout' ? 44 : 36) * U * k;
@@ -1180,15 +1216,16 @@ function drawSubs(c, time) {
       const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, bh = lines.length * lh - (lh - fs) + pad * 2, tail = 22 * U * k;
       const y = s.pos === 'bottom' ? topOf(bh) : topOf(bh + tail), x = (W - bw) / 2;
       balloonPath(x, y, bw, bh, Math.min(bh / 2, 26 * U * k), s.kind === 'narr' ? '' : s.pos === 'bottom' ? 'up' : 'down');
-      ctx.fillStyle = '#fff'; ctx.fill();
+      const dark = s.color === 'white'; // 흰 글을 고르면 검은 말풍선
+      ctx.fillStyle = dark ? '#111' : '#fff'; ctx.fill();
       if (s.kind === 'think' && ctx.setLineDash) ctx.setLineDash([9 * U, 7 * U]);
-      ctx.lineWidth = 3.5 * U * k; ctx.strokeStyle = '#111'; ctx.stroke(); ctx.setLineDash && ctx.setLineDash([]);
-      ctx.fillStyle = '#111'; lines.forEach((l, i) => ctx.fillText(l, W / 2, y + pad + i * lh));
+      ctx.lineWidth = 3.5 * U * k; ctx.strokeStyle = dark ? '#fff' : '#111'; ctx.stroke(); ctx.setLineDash && ctx.setLineDash([]);
+      ctx.fillStyle = col || '#111'; lines.forEach((l, i) => ctx.fillText(l, W / 2, y + pad + i * lh));
       continue;
     }
     const lines = wrapText(text, W * 0.86), lh = 46 * U * k; let y = topOf(lines.length * lh);
     if (s.kind === 'narr') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W * 0.05, y - 10 * U, W * 0.9, lines.length * lh + 20 * U); }
-    for (const l of lines) { ctx.lineWidth = 7 * U * k; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, y); ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
+    for (const l of lines) { ctx.lineWidth = 7 * U * k; ctx.strokeStyle = edge; ctx.strokeText(l, W / 2, y); ctx.fillStyle = col || '#fff'; ctx.fillText(l, W / 2, y); y += lh; }
   }
 }
 function draw() {
@@ -1249,10 +1286,15 @@ function startAudio() {
   for (const it of ep.tl.audio) {
     const buf = buffers.get(it.path); if (!buf) continue;
     const off = now - it.start; if (off >= buf.duration) continue;
-    const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = it.vol; s.connect(g); g.connect(master);
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; s.connect(g); g.connect(master);
+    // 페이드·대사 때 음악 줄이기: 꺾이는 점들을 WebAudio 시간으로
+    const c0 = a.currentTime, at = x => c0 + Math.max(0, x - now), durs = audioDurs();
+    g.gain.setValueAtTime(E.gainAt(ep.tl, it, Math.max(now, it.start), durs), at(it.start));
+    for (const [x, v] of E.gainPoints(ep.tl, it, durs)) if (x > now && x > it.start) g.gain.linearRampToValueAtTime(v, at(x));
     s.start(a.currentTime + Math.max(0, -off), Math.max(0, off)); sources.push(s);
   }
 }
+function audioDurs() { const o = {}; for (const [p, b] of buffers) if (b) o[p] = b.duration; return o; }
 function stopAudio() { for (const s of sources) try { s.stop(); } catch (e) { } sources = []; }
 function frame(ts) {
   now = (ts - t0) / 1000;
@@ -1266,7 +1308,7 @@ function seek(x) { if (!ep) return; const was = playing; if (was) stop(); now = 
 function step(d) { if (!ep || !ep.tl.shown.length) return; const c = E.clipAt(ep.tl, now), i = ep.tl.shown.indexOf(c) + d, n = ep.tl.shown[Math.max(0, Math.min(ep.tl.shown.length - 1, i))]; sel = { type: 'clip', id: n.id }; seek(n.start + 0.001); render(); }
 
 /* ================= 내보내기 ================= */
-function baseName() { return `${work.title || 'nado'}_${t('ep.label', { n: epNo() }).replace(/[\s.]/g, '')}`; }
+function baseName() { return `${work.title || 'nado'}_${epLabel(ep.path, epNo()).replace(/[\s.]/g, '')}`; }
 function exportSrt() { download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
 /* [내보내기 형식] 창: 형식·화질·용량 */
 function canRec(m) { return !!(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)); }
@@ -1436,7 +1478,8 @@ async function openFromHost(d) {
   try {
     if (d.dir && d.dir.entries) ok = await openFiles(await readDir(d.dir, '', new Map()), d.dir);
     else if (d.files) ok = await openFiles(new Map(d.files), null);
-    if (ok && d.episode && work.eps.includes(d.episode) && ep.path !== d.episode) await loadEp(d.episode);
+    const want = ok && d.episode ? E.episodeFor(epList, d.episode) : null; // 웹툰 화 이름을 받아도 영상 판이 있으면 그 판
+    if (want && ep.path !== want) await loadEp(want);
   } catch (e) { failBox('fail.open', { err: errText(e) }, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); ok = false; }
   tellHost({ type: 'nado-video-opened', ok: !!ok, episode: ok && ep ? ep.path : null });
 }

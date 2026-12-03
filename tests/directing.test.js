@@ -50,5 +50,11 @@ setTimeout(() => {
   const md = fs.readFileSync(path.join(ROOT, 'skills/nadoconti/references/directing.md'), 'utf8');
   ok([...D.outline, ...D.episode, ...D.check, ...D.cut].every(x => md.includes(x)), '스킬 directing.md 가 원본과 같음 (npm run build)');
   ok(/directing\.md/.test(fs.readFileSync(path.join(ROOT, 'skills/nadoconti/SKILL.md'), 'utf8')), 'SKILL.md 가 연출법을 읽게 함');
+  // 장르는 파일 하나씩 (claude.ai 스킬이 고른 장르만 읽게, 철칙 3)
+  const G = run('GENRES');
+  const gdir = path.join(ROOT, 'skills/nadoconti/references/genres');
+  const gidx = fs.readFileSync(path.join(ROOT, 'skills/nadoconti/references/genres.md'), 'utf8');
+  ok(Object.entries(G).every(([k, g]) => fs.existsSync(path.join(gdir, k + '.md')) && fs.readFileSync(path.join(gdir, k + '.md'), 'utf8').includes(g.guide) && gidx.includes(`${g.name.ko}(${k})`)), '장르마다 genres/열쇠.md 가 원본과 같고 목차에 이름(열쇠)이 있음 (npm run build)');
+  ok(fs.readdirSync(gdir).length === Object.keys(G).length && gidx.length < 4000, '없어진 장르 파일 없음, 목차 genres.md 는 4,000자 안 (' + gidx.length + '자)');
   process.exit();
 }, 300);

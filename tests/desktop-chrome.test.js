@@ -24,7 +24,9 @@ setTimeout(async () => {
   const run2 = s => w.eval(s), $ = s => w.document.querySelector(s);
   run2(`nado.token = 'tk'`);
   await run2('payOpen()');
-  ok(w.__opened[0] === 'https://nadocut.com/pay' && !$('#pay-dlg').open && $('#toast').textContent === '크롬에서 결제 페이지를 열었어요', '[요금제·결제] → 앱 안 결제창 대신 크롬으로 결제 페이지');
+  ok(w.__opened[0] === 'https://nadotool.com/pay.html?from=app&product=plan%3Abasic' && !$('#pay-dlg').open && $('#toast').textContent === '크롬에서 결제 페이지를 열었어요', '[요금제·결제] → 앱 안 결제창 대신 크롬으로 결제 페이지 (from=app·요금제만, 금액·토큰 없음)');
+  ok(run2(`nado.plan = 'pass'; payPageUrl()`).endsWith('product=plan%3Abasic') && run2(`nado.plan = 'creator'; payPageUrl()`).endsWith('product=plan%3Acreator') && run2(`nado.plan = 'x-y'; payPageUrl()`).endsWith('plan%3Abasic'), '이용권(pass)·무료·이상한 이름은 basic, 정기 요금제는 그대로');
+  run2(`nado.plan = ''`);
   w.__hasChrome = false; await run2('payOpen()');
   ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('크롬을 찾지 못해'), '크롬이 없으면 기본 브라우저로 열고 가운데 창으로 안내');
   w.close();

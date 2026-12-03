@@ -216,6 +216,15 @@ const DAY = 86400000;
   // 작가 수익 (나도컷 포인트 차감 기록)
   store.addPointRow({ at: clock, email: 'reader@x', kind: 'spend', author: 'pen-a', rating: 'all', points: 10, uses: [], net: 1000, share: 0.7, authorKrw: 700 });
   store.addPointRow({ at: clock - 40 * DAY, email: 'reader@x', kind: 'spend', author: 'pen-b', rating: '19', points: 10, uses: [], net: 1000, share: 0.5, authorKrw: 500 });
+  // 포인트 수수료 맞추기 (결제사 정산 자료)
+  store.addPointRow({ at: clock, email: 'reader@x', kind: 'charge', lot: 'lot_f1', source: 'kr_pg', points: 100, krw: 10000, fee: 340, fx: 0, ref: 'ord_f1', until: clock + 365 * DAY });
+  const fees = { items: [{ ref: 'ord_f1', fee: 250 }, { ref: 'ord_none', fee: 10 }], reason: '12월 정산서' };
+  ok((await call('POST', '/v1/admin/points/fees', { auth: S, body: fees })).status === 403, '직원은 수수료 못 맞춤');
+  ok((await call('POST', '/v1/admin/points/fees', { auth: A, body: { items: fees.items } })).status === 400, '수수료 맞추기: 사유 필수');
+  ok((await call('POST', '/v1/admin/points/fees', { auth: A, body: { items: [{ ref: 'ord_f1', fee: 250 }, { ref: 'ord_f1', fee: 20000 }], reason: 'x' } })).status === 400 && !store.allPointRows().some(r => r.kind === 'fee_fix'), '한 줄이라도 틀리면 하나도 안 고침');
+  r = await call('POST', '/v1/admin/points/fees', { auth: A, body: fees });
+  ok(r.status === 200 && r.j.fixed === 1 && r.j.same === 0 && r.j.missing.join() === 'ord_none' && store.allPointRows().some(x => x.kind === 'fee_fix' && x.lot === 'lot_f1' && x.fee === 250), '대표가 정산 자료로 수수료 맞추기 (못 찾은 주문 번호 알려 줌)');
+  ok((await call('GET', '/v1/admin/log', { auth: S })).j.items.some(x => x.action === 'point_fees' && x.reason === '12월 정산서'), '수수료 맞추기도 감사 기록');
   await call('GET', '/v1/me', { token: user }); await call('GET', '/v1/me', { token: other });
   r = await call('GET', '/v1/admin/stats', { auth: S });
   ok(r.status === 200 && r.j.downloads.total === 4 && r.j.downloads.top.country === 'KR' && r.j.downloads.top.n === 2 && r.j.downloads.countries.some(([c, n]) => c === 'ZZ' && n === 1) && r.j.downloads.products.skill === 2, '내려받기 나라별·1위 나라·제품별 (모르는 나라는 ZZ)');

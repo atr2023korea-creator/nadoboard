@@ -2149,6 +2149,7 @@ body.narrow header.bar .dd hr{display:none}
 <dialog id="pub-dlg" aria-labelledby="pub-h"><h3 id="pub-h" tabindex="-1" data-i18n="pub.h"></h3>
   <div class="pub-form">
     <label class="pub-row" data-tip-key="tip.pub.ep"><span data-i18n="pub.ep"></span><select id="pub-ep" data-tip-key="tip.pub.ep"></select></label>
+    <label class="pub-row" data-tip-key="tip.pub.med"><span data-i18n="pub.med"></span><select id="pub-med" data-tip-key="tip.pub.med"></select></label>
     <label class="pub-row" id="pub-work-row" data-tip-key="tip.pub.work"><span data-i18n="pub.work"></span><select id="pub-work" data-tip-key="tip.pub.work"></select></label>
     <fieldset id="pub-new"><legend data-i18n="pub.newH"></legend>
       <label class="pub-row" data-tip-key="tip.pub.title"><span data-i18n="pub.title"></span><input id="pub-title" maxlength="60"></label>
@@ -3031,6 +3032,11 @@ const I18N = {
     'pub.rightsH': '권리 확인이 필요해요', 'pub.rightsWhy': '"내가 만들었거나 쓸 권리가 있는 작품이에요"에 체크해야 올릴 수 있어요.', 'pub.badPenH': '필명을 확인해 주세요', 'pub.badPen': '필명은 1~20자로 넣어 주세요. 이메일은 쓸 수 없어요.',
     'pub.needTitleH': '제목을 넣어 주세요', 'pub.needTitle': '나도컷에 보일 작품 제목이 비어 있어요.', 'pub.badTimeH': '예약 시각을 확인해 주세요', 'pub.badTime': '예약은 지금보다 뒤의 날짜·시각으로 정해 주세요.',
     'pub.oldViewer': '웹툰뷰어가 예전 판이라 그림으로 굽지 못했어요. 나도보드를 새 판으로 받아 주세요.', 'pub.bakeFail': '이 화를 웹툰뷰어로 열지 못했어요.', 'pub.empty': '이 화에 올릴 컷이 없어요.',
+    'pub.med': '판', 'tip.pub.med': '판\n웹툰·소설·영상 중 올릴 판을 골라요. 웹툰은 말풍선까지 그림으로 구워 웹툰관에, 소설은 글 그대로 웹소설에, 영상은 컷 영상(없으면 채택 그림)을 이어 올려요. 판마다 따로 된 작품이에요.',
+    'pub.st.read': '파일 읽는 중…', 'pub.noFile': '「{name}」 파일을 찾지 못했어요. 작품 폴더를 열고 저장한 뒤 다시 해 주세요.',
+    'pub.bigVideo': '{n}번 컷 영상이 30MB를 넘어요. 영상을 줄인 뒤 다시 올려 주세요.', 'pub.bigImg': '{n}번 컷 그림이 3MB를 넘어요. 그림을 줄인 뒤 다시 올려 주세요.',
+    'pub.emptyVideo': '이 화에 올릴 영상이나 채택 그림이 없어요.', 'pub.emptyVideoAsk': '영상도 채택 그림도 없는 컷 {n}개는 빼고 올라가요. 계속할까요?',
+    'pub.emptyNovel': '이 화에 올릴 소설 글이 없어요.', 'pub.bigNovel': '이 화 글이 1MB를 넘어 올릴 수 없어요. 화를 나눠 주세요.',
     'pub.emptyAsk': '그림 없는 컷 {n}개는 글 상자로 올라가요. 계속할까요?',
     'pub.st.bake': '말풍선까지 그림으로 굽는 중…', 'pub.st.hash': '그림 확인 중…', 'pub.st.up': '그림 올리는 중 {done}/{total}', 'pub.st.work': '작품 만드는 중…', 'pub.st.ep': '화 올리는 중…',
     'pub.doneH': '올렸어요: {title} {n}화', 'pub.done.live': '지금 나도컷에 공개됐어요.', 'pub.done.scheduled': '{when}에 공개돼요.', 'pub.done.review': '운영자 확인 뒤에 공개돼요.',
@@ -3745,6 +3751,11 @@ const I18N = {
     'pub.rightsH': 'Rights check needed', 'pub.rightsWhy': 'Check "I made this work or have the right to use it" to publish.', 'pub.badPenH': 'Check the pen name', 'pub.badPen': 'Use 1 to 20 characters for the pen name. Email addresses are not allowed.',
     'pub.needTitleH': 'Enter a title', 'pub.needTitle': 'The work title shown on NadoCut is empty.', 'pub.badTimeH': 'Check the scheduled time', 'pub.badTime': 'Schedule a date and time later than now.',
     'pub.oldViewer': 'The webtoon viewer is an old version and could not bake the pictures. Please get the new version of NadoBoard.', 'pub.bakeFail': 'Could not open this episode in the webtoon viewer.', 'pub.empty': 'This episode has no cuts to publish.',
+    'pub.med': 'Version', 'tip.pub.med': 'Version\nChoose which version to publish: webtoon, novel or video. The webtoon is baked into pictures with balloons for the webtoon hall, the novel goes to web novels as text, and the video joins the cut videos (or chosen pictures when there is no video). Each version is a separate work.',
+    'pub.st.read': 'Reading the file…', 'pub.noFile': 'Could not find the file "{name}". Open the work folder, save, and try again.',
+    'pub.bigVideo': 'The video of cut {n} is over 30MB. Make it smaller and publish again.', 'pub.bigImg': 'The picture of cut {n} is over 3MB. Make it smaller and publish again.',
+    'pub.emptyVideo': 'This episode has no videos or chosen pictures to publish.', 'pub.emptyVideoAsk': '{n} cuts with neither a video nor a chosen picture will be left out. Continue?',
+    'pub.emptyNovel': 'This episode has no novel text to publish.', 'pub.bigNovel': 'This episode text is over 1MB and cannot be published. Split the episode.',
     'pub.emptyAsk': '{n} cuts without pictures will be published as text boxes. Continue?',
     'pub.st.bake': 'Baking into pictures with balloons…', 'pub.st.hash': 'Checking pictures…', 'pub.st.up': 'Uploading pictures {done}/{total}', 'pub.st.work': 'Creating the work…', 'pub.st.ep': 'Publishing the episode…',
     'pub.doneH': 'Published: {title} episode {n}', 'pub.done.live': 'It is now public on NadoCut.', 'pub.done.scheduled': 'It goes public on {when}.', 'pub.done.review': 'It goes public after an operator check.',
@@ -10582,11 +10593,27 @@ function pubFail(e) {
 }
 // 올릴 화: 마스터 차례(화 번호 n = 마스터 차례 번호, 파일 머리말 episode 가 아님)
 function pubEps() {
-  const eps = dirEps().filter(e => e.file && (!dir || folderFiles.includes(e.file)));
+  const eps = dirEps().filter(e => e.file && (!dir || Object.keys(pubMeds(e.file)).length));
   if (fileName && !eps.some(e => e.file === fileName)) eps.unshift({ file: fileName, order: +doc.episode || 1, title: '' });
   if (!eps.length) eps.push({ file: fileName || (safeFile(doc.title || W().untitled) + '.ndc'), order: +doc.episode || 1, title: '' });
   return dir ? eps : eps.filter(e => e.file === (fileName || eps[0].file));
 }
+// 작품의 기본 판: 예전 소설 작품(작품설정 medium: novel)은 화 파일이 소설, 영상 매체(anime·live·short)는 영상
+const pubBaseMed = () => setting?.medium === 'novel' ? 'novel' : ['anime', 'live', 'short'].includes(setting?.medium) ? 'video' : 'webtoon';
+// 이 화에서 올릴 수 있는 판 → { 판: 파일 경로 }. 기본 판은 화 파일, 소설·영상 판은 같은 폴더의 꼬리 파일(작품_1화_소설.ndc)
+function pubMeds(file) {
+  const bm = pubBaseMed(), has = f => folderFiles.includes(f) || viewFiles.includes(f);
+  const out = !dir || has(file) ? { [bm]: file } : {};
+  for (const v of ['novel', 'video']) {
+    if (v === bm) continue;
+    const f = [viewPath(file, v, 'ko'), viewPath(file, v, 'en')].find(has);
+    if (f) out[v] = f;
+    else if (!dir && file === fileName && medView === v) out[v] = viewPath(file, v); // 폴더 없이 지금 연 판
+  }
+  if (!dir && file === fileName && medView !== 'webtoon' && bm === 'webtoon' && !out[medView]) out[medView] = viewPath(file, medView);
+  return out;
+}
+const pubWorkMed = w => w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 'video' : 'webtoon';
 const pubGenreName = k => GENRES[k]?.name?.ko || k;
 function pubPen() { try { return localStorage.getItem('nadoboard-pub-pen') || ''; } catch { return ''; } }
 // 화·작품 고르기 + 처음 올리기 정보 → { ep, workId, work, fields, publishAt } (취소면 null)
@@ -10595,10 +10622,22 @@ function pubForm(mine) {
   const title = (doc.title || '').trim();
   $('#pub-ep').replaceChildren(...eps.map(e => el('option', { value: e.file }, `${W().ep(e.order)}${e.title ? ' · ' + e.title : ''}${e.file === cur ? ' ' + t('print.cur') : ''}`)));
   $('#pub-ep').value = cur;
-  const same = mine.filter(w => w.title === title), other = mine.filter(w => w.title !== title);
-  $('#pub-work').replaceChildren(...[...same, ...other].map(w => el('option', { value: w.id }, `${w.title} · ${w.pen}`)), el('option', { value: '' }, t('pub.workNew')));
-  $('#pub-work').value = same[0]?.id || '';
-  $('#pub-work-row').hidden = !mine.length;
+  const fillMed = () => {
+    const ms = pubMeds($('#pub-ep').value), was = $('#pub-med').value;
+    $('#pub-med').replaceChildren(...['webtoon', 'novel', 'video'].filter(v => ms[v]).map(v => el('option', { value: v }, t('med.' + v))));
+    $('#pub-med').value = ms[was] ? was : ms[medView] ? medView : Object.keys(ms)[0];
+    fillWork();
+  };
+  // 같은 제목이라도 판(medium)이 같은 작품만 고른다 (웹툰·소설·영상은 따로 된 작품)
+  const fillWork = () => {
+    const med = $('#pub-med').value, mm = mine.filter(w => pubWorkMed(w) === med);
+    const same = mm.filter(w => w.title === title), other = mm.filter(w => w.title !== title);
+    $('#pub-work').replaceChildren(...[...same, ...other].map(w => el('option', { value: w.id }, `${w.title} · ${w.pen}`)), el('option', { value: '' }, t('pub.workNew')));
+    $('#pub-work').value = same[0]?.id || '';
+    $('#pub-work-row').hidden = !mm.length;
+    showNew?.();
+  };
+  let showNew;
   $('#pub-title').value = title;
   if (!$('#pub-pen').value) $('#pub-pen').value = pubPen();
   $('#pub-syn').value = String(setting.synopsis || '').trim().slice(0, 500);
@@ -10613,8 +10652,9 @@ function pubForm(mine) {
   $('#pub-at').hidden = true;
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   $('#pub-at').value = new Date(soon - soon.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const showNew = () => { $('#pub-new').hidden = !!$('#pub-work').value; };
-  $('#pub-work').onchange = showNew; showNew();
+  showNew = () => { $('#pub-new').hidden = !!$('#pub-work').value; $('#pub-ai').closest('label').hidden = $('#pub-med').value === 'novel'; };
+  $('#pub-ep').onchange = fillMed; $('#pub-med').onchange = fillWork; $('#pub-work').onchange = showNew;
+  fillMed();
   for (const r of document.querySelectorAll('input[name="pub-when"]')) r.onchange = () => { $('#pub-at').hidden = r.value !== 'at' || !r.checked; };
   $('#pub-prog').hidden = true; pubLock(false);
   return new Promise(res => {
@@ -10622,7 +10662,7 @@ function pubForm(mine) {
     $('#pub-cancel').onclick = () => done(null);
     dlg.onclose = () => res(null);
     $('#pub-go').onclick = async () => {
-      const ep = eps.find(e => e.file === $('#pub-ep').value) || eps[0], workId = $('#pub-work').value;
+      const ep = eps.find(e => e.file === $('#pub-ep').value) || eps[0], workId = $('#pub-work').value, med = $('#pub-med').value || 'webtoon', path = pubMeds(ep.file)[med] || ep.file;
       let publishAt;
       if (document.querySelector('input[name="pub-when"]:checked')?.value === 'at') {
         const at = new Date($('#pub-at').value);
@@ -10635,9 +10675,9 @@ function pubForm(mine) {
         if (!$('#pub-rights').checked) return showProblem(t('pub.rightsH'), { why: t('pub.rightsWhy') });
         if (!ttl) return showProblem(t('pub.needTitleH'), { why: t('pub.needTitle') });
         if (!pen || pen.length > 20 || pen.includes('@')) return showProblem(t('pub.badPenH'), { why: t('pub.badPen') });
-        fields = { rights: true, title: ttl, pen, synopsis: $('#pub-syn').value.trim().slice(0, 500), genres: [...$('#pub-genres').querySelectorAll('input:checked')].map(x => x.value).slice(0, 2), rating: $('#pub-rating').value, days: [...$('#pub-days').querySelectorAll('input:checked')].map(x => x.value), ai: $('#pub-ai').checked, lang: prefs.lang === 'en' ? 'en' : 'ko', medium: 'webtoon' };
+        fields = { rights: true, title: ttl, pen, synopsis: $('#pub-syn').value.trim().slice(0, 500), genres: [...$('#pub-genres').querySelectorAll('input:checked')].map(x => x.value).slice(0, 2), rating: $('#pub-rating').value, days: [...$('#pub-days').querySelectorAll('input:checked')].map(x => x.value), ai: med !== 'novel' && $('#pub-ai').checked, lang: prefs.lang === 'en' ? 'en' : 'ko', medium: med };
       }
-      done({ ep, workId, work: mine.find(w => w.id === workId) || null, fields, publishAt });
+      done({ ep, med, path, workId, work: mine.find(w => w.id === workId) || null, fields, publishAt });
     };
     if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
     try { $('#pub-h').focus(); } catch { } hideTip();
@@ -10665,9 +10705,57 @@ async function pubBake(name) {
     if (dir) map = await vw.readDir(dir); else { map = new Map(); for (const [img] of allImgs()) if (img.file && img.path && !/^https?:/i.test(img.path)) map.set(decodeURI(img.path), img.file); }
     if (!dir || name === fileName) map.set(name, new Blob([serialize()], { type: 'text/plain' }));
     if (!(await vw.nadoViewerOpen(map, dir, name))) throw { code: 'other', message: t('pub.bakeFail') };
-    return await vw.nadoViewerBake(name);
+    const r = await vw.nadoViewerBake(name);
+    // 조각 그림은 뷰어 창(iframe)의 것이라 창을 닫으면 읽히지 않는다 (크롬 실제 시험에서 멈춤) → 닫기 전에 이 창으로 옮겨 둔다
+    if (r?.slices) r.slices = await Promise.all(r.slices.map(async sl => ({ ...sl, blob: new Blob([await sl.blob.arrayBuffer()], { type: sl.blob.type || (sl.ext === 'jpg' ? 'image/jpeg' : 'image/webp') }) })));
+    return r;
   } finally { fr.remove(); }
 }
+// 올릴 판 파일의 글: 폴더가 있으면 저장된 파일(올리기 전에 저장함), 없으면 지금 연 글
+async function pubText(path) {
+  if (dir) { try { return await (await getFile(dir, path)).text(); } catch { } }
+  if (path === viewPath(fileName || '')) return serialize();
+  throw { code: 'other', message: t('pub.noFile', { name: path }) };
+}
+const PUB_IMG = /!\[[^\]]*\]\(([^)\s]+)\)/;
+async function pubBlobOf(rel) {
+  const p = decodeURI(rel);
+  for (const [img] of allImgs()) if ((img.path === rel || img.path === p) && (img.file || img.blob)) return img.file || img.blob;
+  if (dir) { try { return await getFile(dir, p); } catch { } }
+  return null;
+}
+const PUB_EXT = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const pubExt = (blob, rel) => PUB_EXT[blob?.type] || ((/\.(webp|jpe?g|png|mp4|webm)$/i.exec(rel || '') || [])[1] || '').toLowerCase().replace('jpeg', 'jpg');
+// 그림은 webp 로 줄여 올린다 (안 되면 그대로)
+async function pubWebp(blob) {
+  if (blob.type === 'image/webp') return blob;
+  try {
+    const bm = await createImageBitmap(blob), c = document.createElement('canvas');
+    c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0);
+    const out = await new Promise(r => c.toBlob(r, 'image/webp', 0.9));
+    return out && out.type === 'image/webp' && out.size ? out : blob;
+  } catch { return blob; }
+}
+// 영상 판 → 컷 순서대로 조각 { blob, ext, video, cut } (영상이 있으면 영상, 없으면 채택 그림). 빈 컷 수도
+async function pubVideoCuts(text) {
+  const cuts = [], body = text.replace(/^---\n[\s\S]*?\n---\n?/, '');
+  const blocks = body.replace(/\r/g, '').split(/^### /m).slice(1);
+  let empty = 0, n = 0;
+  for (const b of blocks) {
+    n++;
+    const lines = b.split('\n'), pick = re => lines.find(l => re.test(l) && PUB_IMG.test(l));
+    const vl = pick(/^\s*-\s*(영상|video)\s*:/i), il = pick(/^\s*-\s*(채택|chosen|adopted)\s*:/i);
+    const rel = PUB_IMG.exec(vl || il || '')?.[1];
+    const blob = rel && !/^https?:/i.test(rel) ? await pubBlobOf(rel) : null;
+    if (!blob) { empty++; continue; }
+    const video = !!vl && /^(mp4|webm)$/.test(pubExt(blob, rel));
+    const b2 = video ? blob : await pubWebp(blob);
+    cuts.push({ blob: b2, ext: pubExt(b2, rel), video, cut: n });
+  }
+  return { cuts, empty };
+}
+// 소설 글: 그림 줄은 뺀다 (서버가 그림 경로를 거절함)
+const pubNovelText = text => text.replace(/\r/g, '').split('\n').filter(l => !PUB_IMG.test(l)).join('\n');
 async function pubOpen() {
   if (pubBusy || !canNado()) return;
   if (!nado.token) return pubLoginAsk(false);
@@ -10693,10 +10781,28 @@ async function pubRun(f) {
   dlg.onclose = () => { pubStop = true; };
   const close = () => { dlg.onclose = null; try { dlg.close(); } catch { dlg.open = false; } pubLock(false); };
   try {
-    pubStep(t('pub.st.bake'));
-    const r = await pubBake(f.ep.file);
-    if (!r?.slices?.length) throw { code: 'other', message: t('pub.empty') };
-    if (r.warn?.empty > 0 && !(await ask(t('pub.emptyAsk', { n: r.warn.empty })))) throw { code: 'cancelled' };
+    const med = f.med || 'webtoon';
+    let r, ndc = '';
+    if (med === 'webtoon') {
+      pubStep(t('pub.st.bake'));
+      r = await pubBake(f.path || f.ep.file);
+      if (!r?.slices?.length) throw { code: 'other', message: t('pub.empty') };
+      if (r.warn?.empty > 0 && !(await ask(t('pub.emptyAsk', { n: r.warn.empty })))) throw { code: 'cancelled' };
+    } else if (med === 'video') {
+      pubStep(t('pub.st.read'));
+      const v = await pubVideoCuts(await pubText(f.path));
+      const big = v.cuts.find(c => c.blob.size > (c.video ? 30 : 3) * 1048576);
+      if (big) throw { code: 'other', message: t(big.video ? 'pub.bigVideo' : 'pub.bigImg', { n: big.cut }) };
+      if (!v.cuts.length) throw { code: 'other', message: t('pub.emptyVideo') };
+      if (v.empty > 0 && !(await ask(t('pub.emptyVideoAsk', { n: v.empty })))) throw { code: 'cancelled' };
+      r = { slices: v.cuts, text: '' };
+    } else {
+      pubStep(t('pub.st.read'));
+      ndc = pubNovelText(await pubText(f.path));
+      if (!ndc.replace(/^---\n[\s\S]*?\n---\n?/, '').trim()) throw { code: 'other', message: t('pub.emptyNovel') };
+      if (new Blob([ndc]).size > 1048576) throw { code: 'other', message: t('pub.bigNovel') };
+      r = { slices: [] };
+    }
     pubStep(t('pub.st.hash'));
     const hs = [];
     for (const sl of r.slices) hs.push(await pubHex(sl.blob));
@@ -10708,18 +10814,22 @@ async function pubRun(f) {
       const worker = async () => { while (k < todo.length) { const i = todo[k++]; if (pubStop) throw { code: 'cancelled' }; await pubPutBlob(hs[i], r.slices[i].blob); n++; pubStep(t('pub.st.up', { done: n, total: todo.length }), n, todo.length); } };
       await Promise.all([worker(), worker(), worker(), worker()]); // 한 번에 4개씩
     };
-    const { missing = [] } = await nadoFetch('/v1/pub/blobs/missing', { method: 'POST', body: { hashes: [...new Set(hs)] } });
-    await putSome(missing);
+    if (hs.length) { const { missing = [] } = await nadoFetch('/v1/pub/blobs/missing', { method: 'POST', body: { hashes: [...new Set(hs)] } }); await putSome(missing); }
     const images = hs.map((h, i) => pathOf(i));
     let id = f.workId, wtitle = f.work?.title || f.fields?.title || doc.title;
     if (!id) {
       pubStep(t('pub.st.work'));
-      const j = await nadoFetch('/v1/pub/works', { method: 'POST', body: { ...f.fields, cover: images[0] } });
+      const cover = images.find((p, i) => !r.slices[i].video);
+      const j = await nadoFetch('/v1/pub/works', { method: 'POST', body: { ...f.fields, ...(cover ? { cover } : {}) } });
       id = j.id;
       try { localStorage.setItem('nadoboard-pub-pen', f.fields.pen); } catch { }
     }
     pubStep(t('pub.st.ep'));
-    const body = { images, title: String(f.ep.title || r.label || W().ep(f.ep.order)).slice(0, 60), text: String(r.text || ''), ...(f.publishAt ? { publishAt: f.publishAt } : {}) };
+    // 화 제목은 마스터의 그 화 제목만 (없으면 빈 글 — 나도컷이 'n화'를 따로 붙임)
+    const etitle = String(f.ep.title || '').slice(0, 60), atOpt = f.publishAt ? { publishAt: f.publishAt } : {};
+    const yt = v => String(v).replace(/[\r\n]+/g, ' ').trim();
+    if (med === 'video') ndc = `---\ntitle: ${yt(wtitle)}\nepisode: ${f.ep.order}\nmedium: video\n---\n` + images.map((p, i) => `### ${i + 1}\n#### 결과\n- ${r.slices[i].video ? '영상' : '채택'}: ![](${p})`).join('\n') + '\n';
+    const body = med === 'webtoon' ? { images, title: etitle, text: String(r.text || ''), ...atOpt } : { ndc, title: etitle, ...atOpt };
     let out;
     try { out = await nadoFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, { method: 'PUT', body }); }
     catch (e) {

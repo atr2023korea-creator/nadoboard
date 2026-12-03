@@ -285,13 +285,19 @@ const TOOLS = {
         return head.replace(/\s+$/, '\n') + (lines.length ? `\n## 장르별\n${lines.join('\n')}\n` : '');
       }
       if (topic !== 'genres') return text;
-      // 장르 문서는 고른 절만 (토큰 최소)
-      const parts = text.split(/^(?=### )/m);
-      const heads = parts.slice(1).map(p => p.split(/\r?\n/)[0].replace(/^### /, '')); // 윈도우 CRLF 줄바꿈도
+      // 장르 문서는 고른 절만 (토큰 최소). 구조·독자층은 genres.md 의 ### 절, 장르는 genres/열쇠.md 파일 하나씩
+      const parts = text.split(/^(?=### )/m).slice(1).map(p => p.replace(/\r?\n## [\s\S]*$/, '\n'));
+      const glist = (/^## 장르[^\n]*\r?\n(.+)$/m.exec(text) || [, ''])[1].split(', ').map(x => /^(.+)\(([\w-]+)\)$/.exec(x.trim())).filter(Boolean);
+      parts.push(...glist.map(([, name, key]) => `### ${name} (${key})\n`)); // 이름 맞추기용 (본문은 고른 것만 읽음)
+      const heads = parts.map(p => p.split(/\r?\n/)[0].replace(/^### /, '')); // 윈도우 CRLF 줄바꿈도
       const want = (names || []).map(n => String(n).trim()).filter(Boolean);
       // 목차는 이름만 한 줄로 (토큰 최소). 영어 키는 절 제목에 남아 있어 키로 불러도 찾는다
       if (!want.length) return `읽을 장르·구조·독자층을 names 에 넣어 다시 부르세요:\n${heads.map(h => h.replace(/\s*\([\w-]+\)$/, '')).join(', ')}`;
-      const picked = parts.slice(1).filter(p => want.some(w => p.split('\n')[0].includes(w)));
+      const picked = parts.filter(p => want.some(w => p.split('\n')[0].includes(w))).map(p => {
+        const key = (/^### .+ \(([\w-]+)\)/.exec(p) || [])[1];
+        const g = key && glist.some(x => x[2] === key) ? path.join(SKILL_DIR, 'references', 'genres', key + '.md') : '';
+        return g && fs.existsSync(g) ? readText(g).replace(/\s*$/, '\n') : p;
+      });
       const common = (/## 세로 스크롤 공통[\s\S]*$/m.exec(text) || [''])[0];
       return (picked.length ? picked.join('') : `맞는 이름이 없어요. 가능한 이름:\n${heads.join(', ')}\n`) + '\n' + common;
     },

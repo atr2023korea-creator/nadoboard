@@ -94,6 +94,7 @@ input[type=range]{width:110px}
 #selui .hd{fill:#fff;stroke:var(--accent);stroke-width:1.5}
 #selui .rule{fill:none;stroke:#3d8bd9;stroke-width:1.2;stroke-dasharray:3 5;opacity:.75}
 #selui .rulec{fill:none;stroke:#3d8bd9;stroke-width:2}
+#selui .hz{fill:none;stroke:#3d8bd9;stroke-width:1.5;opacity:.9}
 #selbar{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 #selbar[hidden]{display:none}
 /* 참고 그림: 떠 있는 작은 창 (옮기기·크기·확대·뒤집기). 파일에는 저장하지 않는다 */
@@ -162,6 +163,7 @@ input[type=range]{width:110px}
     <span class="tsep"></span>
     <button id="rfocus" data-k="rulerFocus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.4 3.4M15.3 15.3l3.4 3.4M18.7 5.3l-3.4 3.4M8.7 15.3l-3.4 3.4"/></svg><span></span></button>
     <button id="rspeed" data-k="rulerSpeed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13M7 12h14M3 17h11"/></svg><span></span></button>
+    <button id="rpersp" data-k="rulerPersp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9h19"/><circle cx="12" cy="9" r="1.3"/><path d="M12 9L4 21M12 9l8 12M8.3 15h7.4"/></svg><span></span></button>
     <span class="tsep"></span>
     <button id="rref" data-k="ref"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="11" rx="1.5"/><path d="M5 12l3.2-3.2 3 3 1.8-1.8 3 3"/><path d="M8 18h11a2 2 0 0 0 2-2V8"/></svg><span></span></button>
 </nav>
@@ -216,6 +218,8 @@ const I18N = {
     rulerFocus: ['집중선 자', '집중선 자\n누른 뒤 그림에서 가운데를 한 번 누르면, 그다음부터 펜 획이 모두 그 가운데를 향하는 곧은 선이 돼요. 놀람·긴장 장면의 집중선을 그릴 때 써요.\n바깥에서 가운데 쪽으로 빠르게 그으면 G펜 끝이 가늘어져 집중선다워요.\n켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
     rulerSpeed: ['속도선 자', '속도선 자\n누른 뒤 그림에서 방향을 끌어서 정하면, 그다음부터 펜 획이 모두 그 방향과 나란한 곧은 선이 돼요. 빠르게 움직이는 장면의 속도선을 그릴 때 써요.\n켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
     rulerFocusSet: '집중선이 모일 가운데를 그림에서 누르세요 (Esc: 그만두기)', rulerSpeedSet: '속도선 방향을 그림에서 끌어서 정하세요 (Esc: 그만두기)',
+    rulerPersp: ['원근 자', '원근 자 (투시)\n누른 뒤 그림에서 소실점을 눌러요. 하나만 누르고 Enter면 1점 투시, 두 개를 누르면 2점 투시예요.\n켜 두면 펜 획이 긋기 시작한 방향에 따라 소실점을 향하는 선, 세로선(1점 투시면 가로선도) 중 가장 가까운 곧은 선이 돼요. 건물·교실·거리 같은 배경에 써요.\n소실점은 그림 밖에 두어도 돼요(축소해서 바깥을 누르기). 켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
+    rulerPerspSet: '첫 번째 소실점을 그림에서 누르세요 (Esc: 그만두기)', rulerPerspSet2: '두 번째 소실점을 누르면 2점 투시예요. 1점 투시로 쓰려면 Enter를 누르세요',
     rulerOn: '자를 켰어요. 이제 펜 획이 자를 따라요', rulerOff: '자를 껐어요',
     toolsBar: '도구',
     tone: ['스크린톤', '스크린톤 (T)\n선으로 둘러싼 곳을 망점(점·줄 무늬)으로 칠해요. 그림자·옷 무늬·배경에 써요.\n칠은 그림 레이어 「톤」에 들어가서 선화는 그대로예요. 위 막대에서 무늬·간격·진하기를 골라요.\n톤이 있던 곳을 다시 누르면 새 톤으로 바뀌어요. 선이 조금 끊겨도 [틈 막기]가 막아 줘요.'],
@@ -290,6 +294,8 @@ const I18N = {
     rulerFocus: ['Focus line ruler', 'Focus line ruler\nPress it, then press a center point on the drawing. From then on every pen stroke becomes a straight line pointing at that center. Use it for focus lines in surprise or tense scenes.\nDrawing fast from the outside toward the center makes the G-pen end taper like real focus lines.\nPress again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
     rulerSpeed: ['Speed line ruler', 'Speed line ruler\nPress it, then drag on the drawing to set a direction. From then on every pen stroke becomes a straight line parallel to that direction. Use it for speed lines in fast-moving scenes.\nPress again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
     rulerFocusSet: 'Press the center for the focus lines on the drawing (Esc: stop)', rulerSpeedSet: 'Drag on the drawing to set the speed line direction (Esc: stop)',
+    rulerPersp: ['Perspective ruler', 'Perspective ruler\nPress it, then press vanishing points on the drawing. Press one and Enter for 1-point perspective, or press two for 2-point perspective.\nWhile it is on, each pen stroke becomes the closest straight line for the direction you start in: a line toward a vanishing point, a vertical line, or (in 1-point) a horizontal line. Use it for backgrounds such as buildings, classrooms and streets.\nVanishing points can be outside the drawing (zoom out and press outside). Press again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
+    rulerPerspSet: 'Press the first vanishing point on the drawing (Esc: stop)', rulerPerspSet2: 'Press a second vanishing point for 2-point perspective, or press Enter for 1-point',
     rulerOn: 'Ruler on. Pen strokes now follow it', rulerOff: 'Ruler off',
     toolsBar: 'Tools',
     tone: ['Screentone', 'Screentone (T)\nFills the area enclosed by lines with a halftone pattern (dots or lines). Use it for shadows, cloth patterns and backgrounds.\nThe tone goes into the image layer "Tone", so the line art stays as it is. Pick the pattern, spacing and density on the top bar.\nPressing a toned area again replaces it with the new tone. Small gaps in a line are closed by [Gap close].'],
@@ -414,7 +420,8 @@ let W = 800, H = 1000, brushes = NDX.parseBrushes(NDX.DEFAULT_BRUSHES_TXT), extr
 // active = 고른 레이어 (획 레이어일 때만 그릴 수 있다)
 let layers = [], active = null, tool = 'gpen', underVisible = true;
 let sel = null, selDrag = null; // 고른 것(선택·변형 중), 선택 틀을 끄는 중
-let ruler = null, rulerSet = null, rulerDrag = null; // 켜진 자 { kind:'focus', c } | { kind:'speed', a, b }, 놓는 중인 자 종류, 속도선 방향을 끄는 중
+let ruler = null, rulerSet = null, rulerDrag = null; // 켜진 자 { kind:'focus', c } | { kind:'speed', a, b } | { kind:'persp', vps }, 놓는 중인 자 종류, 속도선 방향을 끄는 중
+let perspPts = []; // 원근 자: 놓는 중인 소실점
 const undoStack = [], redoStack = [];
 const color = $('#color'), size = $('#size'), stab = $('#stab'), gap = $('#gap');
 // 손떨림 보정 단계는 펜 화면만의 설정으로 기억 (편집기 설정과 섞지 않음)
@@ -720,7 +727,8 @@ function setSize(v) {
 }
 addEventListener('keydown', e => {
   if (!$('#alert').hidden) return;
-  if (rulerSet && e.key === 'Escape') { e.preventDefault(); rulerSet = null; rulerDrag = null; updRuler(); return; }
+  if (rulerSet === 'persp' && perspPts.length && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); finishPersp(); return; } // 소실점 하나 = 1점 투시
+  if (rulerSet && e.key === 'Escape') { e.preventDefault(); rulerSet = null; rulerDrag = null; perspPts = []; updRuler(); return; }
   if (sel && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') { // 고른 것: Enter 확정, Esc 취소, Delete 지우기
     if (e.key === 'Enter') { e.preventDefault(); commitSel(); return; }
     if (e.key === 'Escape') { e.preventDefault(); cancelSel(); return; }
@@ -755,7 +763,15 @@ function pressure(e) { return e.pointerType === 'pen' ? Math.max(0.02, NDX.press
    단계가 클수록 천천히 다가가 떨림이 걸러진다. 파일에는 다듬은 점이 저장된다 (다시 열어도 같은 선) */
 const followRate = lv => 1 / (1 + lv * 0.75); // 0 → 1(그대로), 10 → 약 0.12
 function pushPt(pt) {
-  if (cur.ruled) { if (!cur.anchor) cur.anchor = { x: pt.x, y: pt.y }; pt = NDX.rulerProject(cur.ruled, cur.anchor, pt); } // 자: 첫 점을 지나는 곧은 선 위로
+  if (cur.ruled) { // 자: 첫 점을 지나는 곧은 선 위로
+    if (!cur.anchor) cur.anchor = { x: pt.x, y: pt.y };
+    let r = cur.ruled;
+    if (r.kind === 'persp') { // 원근 자: 조금 움직인 뒤 그 방향에 가까운 선(소실점·세로·가로)을 고른다. 고르기 전에는 첫 점에 머묾
+      if (!cur.pick && Math.hypot(pt.x - cur.anchor.x, pt.y - cur.anchor.y) * scrK() >= 6) cur.pick = NDX.perspPick(r, cur.anchor, pt);
+      r = cur.pick;
+    }
+    pt = r ? NDX.rulerProject(r, cur.anchor, pt) : { ...pt, x: cur.anchor.x, y: cur.anchor.y };
+  }
   const pts = cur.st.pts, last = pts[pts.length - 1];
   if (!last || Math.hypot(last.x - pt.x, last.y - pt.y) >= 0.6 / zoom) pts.push(pt);
 }
@@ -1057,6 +1073,17 @@ function drawSelUI() {
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; out.push(ln(toScr({ x: ruler.c.x + Math.cos(a) * 14 / scrK(), y: ruler.c.y + Math.sin(a) * 14 / scrK() }), toScr({ x: ruler.c.x + Math.cos(a) * R, y: ruler.c.y + Math.sin(a) * R }), 'rule')); }
     out.push('<circle class="rulec" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="7"/>');
   }
+  const vps = ruler && ruler.kind === 'persp' ? ruler.vps : rulerSet === 'persp' && perspPts.length ? perspPts : null;
+  if (vps) { // 원근 자: 지평선, 소실점마다 모이는 안내선, 소실점 표시
+    const R = Math.hypot(W, H) * 3, v0 = vps[0];
+    let hx = 1, hy = 0;
+    if (vps.length > 1) { const l = Math.hypot(vps[1].x - v0.x, vps[1].y - v0.y) || 1; hx = (vps[1].x - v0.x) / l; hy = (vps[1].y - v0.y) / l; }
+    out.push(ln(toScr({ x: v0.x - hx * R, y: v0.y - hy * R }), toScr({ x: v0.x + hx * R, y: v0.y + hy * R }), 'hz'));
+    for (const v of vps) {
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + 0.1; out.push(ln(toScr({ x: v.x + Math.cos(a) * 14 / scrK(), y: v.y + Math.sin(a) * 14 / scrK() }), toScr({ x: v.x + Math.cos(a) * R, y: v.y + Math.sin(a) * R }), 'rule')); }
+      const c = toScr(v); out.push('<circle class="rulec" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="7"/>');
+    }
+  }
   const sp = rulerDrag ? { a: rulerDrag.a, b: rulerDrag.b } : ruler && ruler.kind === 'speed' ? ruler : null;
   if (sp) { // 방향 표시: 정한 선, 그리고 그림을 가로지르는 나란한 안내선
     const dx = sp.b.x - sp.a.x, dy = sp.b.y - sp.a.y, len = Math.hypot(dx, dy);
@@ -1204,22 +1231,31 @@ function commitSel() {
 function updRuler() {
   $('#rfocus').classList.toggle('on', rulerSet === 'focus' || (!rulerSet && ruler?.kind === 'focus'));
   $('#rspeed').classList.toggle('on', rulerSet === 'speed' || (!rulerSet && ruler?.kind === 'speed'));
+  $('#rpersp').classList.toggle('on', rulerSet === 'persp' || (!rulerSet && ruler?.kind === 'persp'));
   stage.classList.toggle('placing', !!rulerSet);
   drawSelUI();
 }
 function rulerButton(kind) {
   commitSel();
   if (rulerSet === kind || (!rulerSet && ruler?.kind === kind)) { // 켜져 있거나 놓는 중이면 끔
-    rulerSet = null; rulerDrag = null; ruler = null; updRuler(); say(T('rulerOff')); return;
+    rulerSet = null; rulerDrag = null; ruler = null; perspPts = []; updRuler(); say(T('rulerOff')); return;
   }
-  rulerSet = kind; updRuler(); say(T(kind === 'focus' ? 'rulerFocusSet' : 'rulerSpeedSet'));
-  if (isSelTool(tool) || tool === 'fill' || tool === 'tone' || tool === 'picker') setTool(lastPen === 'eraser' || lastPen === 'strokeEraser' ? 'gpen' : lastPen); // 자는 펜과 함께 쓰므로 펜으로
+  rulerSet = kind; perspPts = []; updRuler(); say(T({ focus: 'rulerFocusSet', speed: 'rulerSpeedSet', persp: 'rulerPerspSet' }[kind]));
+  if (!['gpen', 'pencil', 'marker'].includes(tool)) setTool(['gpen', 'pencil', 'marker'].includes(lastPen) ? lastPen : 'gpen'); // 자는 펜과 함께 쓰므로 펜으로 (채우기·톤에서 왔어도)
 }
 $('#rfocus').onclick = () => rulerButton('focus');
 $('#rspeed').onclick = () => rulerButton('speed');
+$('#rpersp').onclick = () => rulerButton('persp');
+function finishPersp() { ruler = { kind: 'persp', vps: perspPts.slice() }; perspPts = []; rulerSet = null; updRuler(); say(T('rulerOn')); }
 function rulerDown(e) {
   const p = pos(e);
   if (rulerSet === 'focus') { ruler = { kind: 'focus', c: p }; rulerSet = null; updRuler(); say(T('rulerOn')); return; }
+  if (rulerSet === 'persp') { // 소실점: 두 번째를 누르면 2점 투시로 마침 (첫 점과 너무 가까우면 무시)
+    if (perspPts.length && Math.hypot(p.x - perspPts[0].x, p.y - perspPts[0].y) * scrK() < 12) return;
+    perspPts.push(p);
+    if (perspPts.length > 1) finishPersp(); else { drawSelUI(); say(T('rulerPerspSet2')); }
+    return;
+  }
   view.setPointerCapture(e.pointerId);
   rulerDrag = { id: e.pointerId, a: p, b: p }; drawSelUI();
 }
@@ -1403,7 +1439,7 @@ async function open(msg) {
     const bg = makeCanvas(W, H), x = bg.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     layers = [{ name: T('lineart'), kind: 'strokes', strokes: [] }, { name: T('background'), kind: 'raster', img: bg, png: null }];
   }
-  sel = selDrag = null; updSelBar(); live.on = false; ruler = rulerSet = rulerDrag = null; updRuler();
+  sel = selDrag = null; updSelBar(); live.on = false; ruler = rulerSet = rulerDrag = null; perspPts = []; updRuler();
   active = layers.find(l => l.kind === 'strokes');
   if (!active) { active = { name: T('lineart'), kind: 'strokes', strokes: [] }; layers.unshift(active); }
   view.width = W; view.height = H;

@@ -438,6 +438,27 @@
     return { ...p, x: r(bx + ux * d), y: r(by + uy * d) };
   }
 
+  /* 원근 자: { kind: 'persp', vps: [소실점 1~2개] }. 획을 긋기 시작한 방향 m(첫 점 → 지금 점)에 가장 가까운 곧은 선을 고른다.
+    후보: 소실점마다 그 점을 향하는 선, 지평선에 수직인 세로선, (1점 투시면) 지평선과 나란한 가로선. 돌려준 자는 rulerProject로 쓴다 */
+  function perspPick(ruler, anchor, p) {
+    const vps = ruler.vps || [], mx = p.x - anchor.x, my = p.y - anchor.y, ml = Math.hypot(mx, my);
+    let hx = 1, hy = 0;
+    if (vps.length > 1) { const l = Math.hypot(vps[1].x - vps[0].x, vps[1].y - vps[0].y); if (l > 1e-6) { hx = (vps[1].x - vps[0].x) / l; hy = (vps[1].y - vps[0].y) / l; } }
+    const cands = vps.map(c => ({ kind: 'focus', c, ux: anchor.x - c.x, uy: anchor.y - c.y }));
+    cands.push({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: -hy, y: hx }, ux: -hy, uy: hx });
+    if (vps.length < 2) cands.push({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: hx, y: hy }, ux: hx, uy: hy });
+    let best = null, bs = Infinity;
+    for (const c of cands) {
+      const l = Math.hypot(c.ux, c.uy);
+      if (l < 1e-6) continue; // 소실점 바로 위에서 시작
+      const s = ml < 1e-6 ? 0 : Math.abs(c.ux * my - c.uy * mx) / (l * ml); // 사잇각의 사인
+      if (s < bs) { bs = s; best = c; }
+    }
+    if (!best) return null;
+    const { ux, uy, ...r } = best;
+    return r;
+  }
+
   /* ---------- 혼합 모드: OpenRaster composite-op(svg: 뺀 이름) → 캔버스 globalCompositeOperation. 모르는 값은 보통으로 그리고 저장할 때는 그대로 ---------- */
   const BLENDS = { 'src-over': 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', 'color-dodge': 'color-dodge', plus: 'lighter', darken: 'darken', lighten: 'lighten' };
   const blendOp = b => BLENDS[b] || 'source-over';
@@ -514,5 +535,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, toneAlpha, BLENDS, blendOp, pressCurve, perspPick, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

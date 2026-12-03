@@ -299,6 +299,32 @@ patchZip();
   $p('#press').value = '0'; $p('#press').dispatchEvent(new pw.Event('input')); pe('penPrefs.recent = ' + rec0 + '; renderSwatches()');
   pe('setTool("fill")');
   ok($p('#opt-press').hidden, '채우기엔 필압 조절이 안 보임');
+  // 원근 자: 소실점 1·2개, 긋기 시작한 방향에 가장 가까운 선
+  { const one = { kind: 'persp', vps: [{ x: 400, y: 300 }] }, a = { x: 100, y: 500 };
+    const f = NDX.perspPick(one, a, { x: 130, y: 480 }), v = NDX.perspPick(one, a, { x: 101, y: 600 }), h = NDX.perspPick(one, a, { x: 200, y: 503 });
+    ok(f.kind === 'focus' && f.c.x === 400 && v.kind === 'speed' && Math.abs(v.b.x) < 1e-9 && v.b.y === 1 && h.kind === 'speed' && h.b.x === 1 && h.b.y === 0 && f.ux === undefined, '원근 자 1점: 소실점 쪽·세로·가로 중 가까운 선');
+    const two = { kind: 'persp', vps: [{ x: -200, y: 300 }, { x: 1000, y: 300 }] }, b = { x: 400, y: 500 };
+    const r = NDX.perspPick(two, b, { x: 500, y: 490 }), l = NDX.perspPick(two, b, { x: 300, y: 490 }), up = NDX.perspPick(two, b, { x: 403, y: 380 }), hz = NDX.perspPick(two, b, { x: 500, y: 500 });
+    ok(r.c.x === 1000 && l.c.x === -200 && up.kind === 'speed' && hz.kind === 'focus' && NDX.perspPick(one, { x: 400, y: 300 }, { x: 500, y: 300 }).kind === 'speed', '원근 자 2점: 두 소실점·세로선 (가로선 없음), 소실점 위에서 시작하면 그 소실점은 빼고'); }
+  const recP = pe('JSON.stringify(penPrefs.recent)'), nS = pe('active.strokes.length');
+  $p('#rpersp').click();
+  ok(pe('rulerSet') === 'persp' && $p('#rpersp').dataset.tip.startsWith('원근 자') && $p('#rpersp svg') && $p('#msg').textContent.startsWith('첫 번째 소실점'), '원근 자 버튼: 소실점 놓기 (말풍선·선 아이콘·안내)');
+  ptr('pointerdown', 200, 150); ptr('pointerup', 200, 150);
+  ok(pe('perspPts.length') === 1 && $p('#msg').textContent.startsWith('두 번째 소실점') && $p('#selui .hz'), '소실점 하나: 지평선 보이고 두 번째를 기다림');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Enter' }));
+  ok(pe('ruler.kind') === 'persp' && pe('ruler.vps.length') === 1 && !pe('rulerSet') && $p('#rpersp').classList.contains('on'), 'Enter = 1점 투시로 켬');
+  draw(50, 250, 150, 200);
+  { const s = pe(`JSON.stringify(active.strokes[${nS}].pts)`), P = JSON.parse(s), e = P[P.length - 1];
+    ok(Math.abs((e.x - 400) * (500 - 300) - (e.y - 300) * (100 - 400)) < 300 && P[0].x === 100 && P[0].y === 500, '원근 자: 획이 소실점을 향하는 곧은 선'); }
+  draw(50, 250, 53, 350);
+  ok(pe(`active.strokes[${nS + 1}].pts.every(p => p.x === 100)`), '원근 자: 아래로 그으면 세로선');
+  $p('#rpersp').click();
+  ok(!pe('ruler') && !$p('#rpersp').classList.contains('on'), '다시 누르면 끔');
+  $p('#rpersp').click(); ptr('pointerdown', 0, 150); ptr('pointerup', 0, 150); ptr('pointerdown', 2, 150); ptr('pointerup', 2, 150); ptr('pointerdown', 400, 140); ptr('pointerup', 400, 140);
+  ok(pe('ruler.kind') === 'persp' && pe('ruler.vps.length') === 2 && pe('ruler.vps[1].x') === 800, '두 번째 소실점을 누르면 2점 투시 (첫 점에 너무 가까운 누름은 무시)');
+  $p('#rpersp').click();
+  $p('#undo').click(); $p('#undo').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
+  ok(pe('active.strokes.length') === nS, '원근 자 시험 획 되돌림');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));

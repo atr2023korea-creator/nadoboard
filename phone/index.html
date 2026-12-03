@@ -196,6 +196,8 @@ const I18N = {
     'assets.upload': '올리기', 'assets.sum': '그림 {n}개 · {size}', 'assets.none': 'assets 폴더에 그림이 없어요.', 'assets.tap': '눌러서 받기', 'assets.down': '내려받기', 'assets.close': '닫기',
     'assets.queued': '{n}개를 올릴 차례에 넣었어요. 위의 구름 버튼을 누르면 올려요', 'assets.video': '영상',
     'sync.ok': '모두 올림', 'sync.up': '올릴 메모 {n}개', 'sync.off': '인터넷 없음', 'sync.done': '모두 올렸어요',
+    'sync.lost.t': '메모 {n}개는 올리지 못했어요', 'sync.lost.w': '클라우드에서 지워진 작품이거나, 지금 로그인한 계정의 작품이 아니에요. 다른 메모는 올렸어요.\n이 휴대폰에 그대로 두거나, 올릴 차례에서 뺄 수 있어요.', 'sync.lost.keep': '그대로 두기', 'sync.lost.drop': '올릴 차례에서 빼기',
+    'tip.lostKeep': '그대로 두기\n메모를 이 휴대폰에 남겨 둬요. 작품을 되살리거나 맞는 계정으로 로그인한 뒤 구름 버튼을 다시 누르면 올라가요.', 'tip.lostDrop': '올릴 차례에서 빼기\n이 메모들을 올릴 차례에서 지워요. 지운 메모는 되돌릴 수 없어요.',
     'set.h': '설정', 'set.lang': '언어', 'set.tips': '버튼 말풍선 보기', 'set.tips.d': '길게 누르면(마우스는 올리면) 버튼 이름과 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.',
     'set.wifi': 'Wi-Fi에서만 그림 받기', 'set.wifi.d': '모바일 데이터일 때는 그림을 저절로 받지 않아요. 눌러서 하나씩은 받을 수 있어요.',
     'set.shrink': '줄여서 올리기', 'set.shrink.d': '사진의 긴 변을 2048px로 줄여 클라우드 용량을 아껴요.',
@@ -250,6 +252,8 @@ const I18N = {
     'assets.upload': 'Upload', 'assets.sum': '{n} images · {size}', 'assets.none': 'No images in the assets folder.', 'assets.tap': 'Tap to load', 'assets.down': 'Download', 'assets.close': 'Close',
     'assets.queued': 'Queued {n} to upload. Tap the cloud button at the top to upload', 'assets.video': 'Video',
     'sync.ok': 'All uploaded', 'sync.up': '{n} memos to upload', 'sync.off': 'Offline', 'sync.done': 'All uploaded',
+    'sync.lost.t': '{n} memos could not be uploaded', 'sync.lost.w': 'The work was deleted from the cloud, or it belongs to a different account than the one signed in. Other memos were uploaded.\nYou can keep them on this phone or remove them from the upload queue.', 'sync.lost.keep': 'Keep them', 'sync.lost.drop': 'Remove from queue',
+    'tip.lostKeep': 'Keep them\nKeep the memos on this phone. After restoring the work or signing in to the right account, tap the cloud button again to upload them.', 'tip.lostDrop': 'Remove from queue\nDelete these memos from the upload queue. This cannot be undone.',
     'set.h': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show button tooltips', 'set.tips.d': 'Long-press (or hover) to see the name and how to use each button. Turn it off once you are used to it.',
     'set.wifi': 'Load images on Wi-Fi only', 'set.wifi.d': 'On mobile data, images are not loaded automatically. You can still tap to load one.',
     'set.shrink': 'Shrink before upload', 'set.shrink.d': 'Shrinks photos to 2048px on the long side to save cloud space.',
@@ -991,25 +995,31 @@ async function flush(loud = false) {
   if (S.busy || !S.queue.length || !prefs.token) return renderSync();
   if (!navigator.onLine) { S.offline = true; renderSync(); if (loud) problem({ code: 'network' }); return; }
   S.busy = true;
+  const lost = []; // 클라우드에 없는 작품(지워졌거나 다른 계정의 것)에 쓴 메모 — 다른 작품 메모까지 막지 않게 건너뜀
   try {
     for (const id of [...new Set(S.queue.map(q => q.work))]) {
       const items = S.queue.filter(q => q.work === id);
-      const changes = [];
-      for (const q of items) {
-        if (q.del) { changes.push({ path: q.path, h: null }); continue; }
-        const bytes = q.bytes || enc(q.text), h = await NadoCloud.sha256(bytes);
-        const { missing } = await client.missing([h]);
-        if (missing.length) await client.put(h, bytes);
-        await kv.set('f:' + h, bytes);
-        changes.push({ path: q.path, h, m: q.m });
-      }
-      const mf = await manifest(id);
-      const r = await client.commit(id, mf.rev, changes);
-      S.mf[id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + id, S.mf[id]);
-      S.queue = S.queue.filter(q => !items.includes(q)); await kv.set('q', S.queue);
+      try {
+        const changes = [];
+        for (const q of items) {
+          if (q.del) { changes.push({ path: q.path, h: null }); continue; }
+          const bytes = q.bytes || enc(q.text), h = await NadoCloud.sha256(bytes);
+          const { missing } = await client.missing([h]);
+          if (missing.length) await client.put(h, bytes);
+          await kv.set('f:' + h, bytes);
+          changes.push({ path: q.path, h, m: q.m });
+        }
+        const mf = await manifest(id);
+        const r = await client.commit(id, mf.rev, changes);
+        S.mf[id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + id, S.mf[id]);
+        S.queue = S.queue.filter(q => !items.includes(q)); await kv.set('q', S.queue);
+      } catch (e) { if (e?.code === 'not_found') lost.push(...items); else throw e; }
     }
     S.offline = false;
-    if (loud) toast(t('sync.done'));
+    if (lost.length) {
+      const r = await dialog({ title: t('sync.lost.t', { n: lost.length }), why: t('sync.lost.w'), bad: true, buttons: [{ key: 'sync.lost.drop', tip: 'tip.lostDrop', value: 'drop' }, { key: 'sync.lost.keep', tip: 'tip.lostKeep' }] });
+      if (r === 'drop') { S.queue = S.queue.filter(q => !lost.includes(q)); await kv.set('q', S.queue); }
+    } else if (loud) toast(t('sync.done'));
   } catch (e) {
     if (isNet(e)) S.offline = true;
     if (loud || !isNet(e)) problem(e, () => flush(true));

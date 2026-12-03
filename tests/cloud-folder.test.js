@@ -1,6 +1,6 @@
 // 클라우드를 '흔히 쓰는 클라우드'처럼 (2026-12-01 대표님: "사람들은 폴더에 저장해야 클라우드에 올라간다는 로직을 모를거잖아",
 // "동기화 할 때 동기화의 클라우드 폴더가 떠서 흔히 쓰는 클라우드 처럼 보여져야")
-// ① 작품 = 폴더, 펼치면 파일마다 상태(✓·↓·●·⚠)·바뀐 때·기기, assets 하위 폴더 ② [☁ 동기화]는 창 아래 왼쪽, 누르면 저장 → 올리기 → 받기
+// ① 작품 = 폴더, 펼치면 파일마다 상태(✓·↓·●·)·바뀐 때·기기, assets 하위 폴더 ② [동기화]는 창 아래 왼쪽, 누르면 저장 → 올리기 → 받기
 // ③ 바뀐 것이 없으면 "이미 동기화되어 있어요 · 마지막으로 올린 때" ④ AI 그림은 만들자마자 폴더에 ⑤ 클라우드가 켜져 있으면 자동 저장
 // ⑥ 다른 기기에서 바뀐 파일을 옛 화면 내용으로 덮지 않음 (자동 저장은 멈추고, 저장 때 묻기)
 const { JSDOM } = require('jsdom');
@@ -65,20 +65,28 @@ function memDir(name, files) {
   const body = () => $('#cloudw-body').textContent;
   const row = p => $$('#cloudw-body .cloudw-file').find(r => r.dataset.path === p);
   const stOf = p => row(p)?.querySelector('.cloudw-st').textContent;
-  const tog = $$('#cloudw-body .cloudw-tog');
-  ok(tog.length === 2 && tog[0].textContent.startsWith('▾ 📁 거북이날다') && tog[0].getAttribute('aria-expanded') === 'true' && tog[1].textContent.startsWith('▸ 📁 하루의길') && tog.every(b => b.dataset.tip.startsWith('작품 폴더 펼치기·접기')), '작품 = 폴더 (지금 연 작품은 펼침, 다른 작품은 접힘, 말풍선)');
-  ok(stOf('작품설정.md') === '✓ 동기화됨' && stOf('거북이날다_1화.ndc') === '↓ 받을 차례' && stOf('새메모.md') === '● 아직 안 올라감' && stOf('작품설정 (충돌 태블릿 12-01 19시42분).md') === '⚠ 충돌', '파일마다 상태: ✓ 동기화됨 · ↓ 받을 차례 · ● 아직 안 올라감 · ⚠ 충돌');
+  const tog = $$('#cloudw-body .cloudw-name .cloudw-tog'), arr = $$('#cloudw-body .cloudw-name .cloudw-arrow');
+  ok(tog.length === 2 && arr.length === 2 && tog[0].textContent.startsWith('거북이날다') && arr[0].textContent === '▾' && arr[0].getAttribute('aria-expanded') === 'true' && tog[1].textContent.startsWith('하루의길') && arr[1].textContent === '▸' && tog.every(b => b.dataset.tip.startsWith('작업공간으로 불러오기')) && arr.every(b => b.dataset.tip.startsWith('펼치기·접기')), '작품 = 폴더: 화살표(펼치기)와 이름(작업공간으로 불러오기)을 나눔, 지금 연 작품은 펼침 (말풍선)');
+  ok(stOf('작품설정.md') === '✓ 동기화됨' && stOf('거북이날다_1화.ndc') === '↓ 받을 차례' && stOf('새메모.md') === '● 아직 안 올라감' && stOf('작품설정 (충돌 태블릿 12-01 19시42분).md') === '충돌', '파일마다 상태: ✓ 동기화됨 · ↓ 받을 차례 · ● 아직 안 올라감 · 충돌');
   ok(row('작품설정.md').textContent.includes('태블릿') && row('거북이날다_1화.ndc').textContent.includes('나도보드 데스크톱') && body().includes('✓ 동기화됨 · ↑ 올리는 중'), '파일마다 바뀐 때·기기, 상태 뜻 풀이 한 줄');
   const sub = $$('#cloudw-body .cloudw-sub')[0];
-  ok(sub && sub.textContent.includes('assets (그림·영상 2개)') && stOf('assets/캐릭터_강하루_시트.jpg') === '✓ 동기화됨' && stOf('assets/캐릭터_강하루_시트_3.jpg') === '☁ 열 때 받기' && row('assets/캐릭터_강하루_시트.jpg').querySelector('img'), 'assets 하위 폴더: 그림 수·상태, 이 기기에 있는 그림은 미리보기');
+  ok(sub && sub.textContent.includes('assets (그림·영상 2개)') && stOf('assets/캐릭터_강하루_시트.jpg') === '✓ 동기화됨' && stOf('assets/캐릭터_강하루_시트_3.jpg') === '열 때 받기' && row('assets/캐릭터_강하루_시트.jpg').querySelector('img'), 'assets 하위 폴더: 그림 수·상태, 이 기기에 있는 그림은 미리보기');
   sub.click(); await wait(80);
   ok(!row('assets/캐릭터_강하루_시트.jpg') && $$('#cloudw-body .cloudw-sub')[0].getAttribute('aria-expanded') === 'false', 'assets 폴더 접기');
-  $$('#cloudw-body .cloudw-tog')[1].click(); await wait(80);
-  ok(row('하루의길_1화.ndc') && stOf('하루의길_1화.ndc') === '☁ 클라우드', '다른 작품 폴더를 펼치면 클라우드 파일 목록 (☁)');
+  $$('#cloudw-body .cloudw-name .cloudw-arrow')[1].click(); await wait(80);
+  ok(row('하루의길_1화.ndc') && stOf('하루의길_1화.ndc') === '클라우드', '다른 작품 폴더를 펼치면 클라우드 파일 목록 ()');
   ok($$('#cloudw-dlg button, #cloudw-dlg input').every(b => b.dataset.tip || b.closest('[data-tip]')), '클라우드 창의 모든 버튼 말풍선');
+  const epGo = row('거북이날다_1화.ndc').querySelector('.cloudw-go'), epArr = row('거북이날다_1화.ndc').querySelector('.cloudw-arrow');
+  ok(epGo && epGo.dataset.tip.startsWith('이 화 열기') && epArr && !epArr.disabled && row('하루의길_1화.ndc').querySelector('.cloudw-arrow').disabled, '화 파일: 이름 = 그 화 열기, 화살표 = 씬 보기 (이 기기에 없는 작품은 꺼짐)');
+  epArr.click(); await wait(120);
+  const sc = $$('#cloudw-body .cloudw-scene');
+  ok(sc.length >= 1 && sc.every(b => b.dataset.tip.startsWith('이 씬부터 보기')), '화살표로 이 화의 씬 펼치기');
+  sc[0].click(); await wait(120);
+  ok(!$('#cloudw-dlg').open && run('curTab') === 'conti' && run('fileName') === '거북이날다_1화.ndc' && run('selCut[0]') === 0, '씬을 누르면 창을 닫고 그 화의 그 씬부터');
+  await run('openCloudWindow()'); await wait(150);
 
-  /* ② [☁ 동기화] 창 아래 왼쪽 · 저장 → 올리기 → 받기 · ③ 이미 동기화되어 있으면 그렇게 */
-  ok(!$('#cloudw-sync').hidden && $('.cloudw-foot').firstElementChild === $('#cloudw-sync') && $('.cloudw-foot').lastElementChild === $('#cloudw-close'), '[☁ 동기화]는 창 아래 왼쪽, [닫기]는 오른쪽 (겹치지 않음)');
+ /* ② [ 동기화] 창 아래 왼쪽 · 저장 → 올리기 → 받기 · ③ 이미 동기화되어 있으면 그렇게 */
+ ok(!$('#cloudw-sync').hidden && $('.cloudw-foot').firstElementChild === $('#cloudw-sync') && $('.cloudw-foot').lastElementChild === $('#cloudw-close'), '[ 동기화]는 창 아래 왼쪽, [닫기]는 오른쪽 (겹치지 않음)');
   run(`setting.characters[0].look = '갈색 긴 단발'; touch()`);
   ok(run('dirty') && body().includes('저장 안 한 고침이 있어요') === false, '(고침 전 창은 그대로)');
   $('#cloudw-sync').click(); await wait(250);
@@ -118,7 +126,7 @@ function memDir(name, files) {
 
   /* 영어판·번역 짝 */
   run(`prefs.lang = 'en'; applyStatic()`);
-  ok($('#cloudw-sync').textContent === '☁ Sync' && run(`t('cloudw.fst.pending')`) === '↓ To download', '영어판');
+  ok($('#cloudw-sync').textContent === 'Sync' && run(`t('cloudw.fst.pending')`) === '↓ To download', '영어판');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

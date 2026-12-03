@@ -120,6 +120,7 @@ w.HTMLAnchorElement.prototype.click = function () { saved.push(this.download); }
   const noTip = all.filter(e => !e.dataset.tip || e.dataset.tip.split('\n').length < 2);
   ok(noTip.length === 0, '모든 버튼·메뉴에 말풍선(이름 + 사용법) ' + noTip.map(e => e.id || e.textContent).join(','));
   ok(!/\stitle="/.test(html), '브라우저 기본 title 툴팁 안 씀');
+  ok(!/\p{Extended_Pictographic}|️|[▶⏮❚◀⏺]/u.test(html), '이모지·그림 글자 없음 (글자와 단색 선 아이콘만)');
 
   $$('#tl button')[2].click();
   ok($('#tl button.on').dataset.i === '2' && /^0:0[5-9]/.test($('#clock').textContent), '컷 누르면 그 컷으로');

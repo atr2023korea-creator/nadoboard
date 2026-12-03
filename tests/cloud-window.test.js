@@ -43,7 +43,7 @@ function memDir(name, files) {
   w.__NDC = NDC; w.__NDCB = new Uint8Array(Buffer.from(NDC));
   // 1. 늘 보이는 [☁ 클라우드], 로그인 전에도 누르면 창 (로그인 안내)
   const st = $('#cloud-st');
-  ok(!st.hidden && st.textContent.replace(/\s+/g, ' ').trim() === '☁ 클라우드' && st.dataset.tip.startsWith('클라우드 · 로그인 전\n누르면 클라우드 창을 열어요'), '오른쪽 위 [☁ 클라우드]: 글자 "클라우드", 로그인 전에도 보임 (말풍선)');
+  ok(!st.hidden && st.textContent.replace(/\s+/g, ' ').trim() === '클라우드' && st.dataset.tip.startsWith('클라우드 · 로그인 전\n누르면 클라우드 창을 열어요'), '오른쪽 위 [☁ 클라우드]: 글자 "클라우드", 로그인 전에도 보임 (말풍선)');
   st.click(); await wait();
   ok($('#cloudw-dlg').open && $('#cloudw-body').textContent.includes('먼저 Google로 로그인') && [...$$('#cloudw-body button')].some(b => b.textContent === 'Google로 로그인'), '누르면 클라우드 창 (로그인 전: Google 로그인 버튼)');
   $('#cloudw-close').click();
@@ -62,7 +62,7 @@ function memDir(name, files) {
   ok(!$('#cloudw-dlg').open && run('dir?.name') === '거북이' && run('doc.title') === '거북이날다' && run(`cloudScope(cloudStore()).works['b:거북이']`) === 'w7' && run('cloudOn()'), '받은 작품을 바로 열고, 그 폴더를 작품에 이어 둠 (클라우드 켜짐)');
   // 4. 다시 열면: 지금 연 작품, [지금 동기화]
   st.click(); await wait();
-  ok(body().includes('📂 거북이') && body().includes('거북이날다 · 지금 연 작품') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기') && !$('#cloudw-sync').hidden && $('#cloudw-sync').textContent === '☁ 동기화' && $('.cloudw-foot').firstElementChild === $('#cloudw-sync') && $('#cloudw-sync').dataset.tip.startsWith('동기화 (저장 → 올리기 → 받기)'), '지금 연 작품, 창 아래 왼쪽 [☁ 동기화] (말풍선)');
+  ok(body().includes('거북이') && body().includes('거북이날다 · 지금 연 작품') && !$$('#cloudw-body button').some(b => b.textContent === '이 컴퓨터로 받기') && !$('#cloudw-sync').hidden && $('#cloudw-sync').textContent === '동기화' && $('.cloudw-foot').firstElementChild === $('#cloudw-sync') && $('#cloudw-sync').dataset.tip.startsWith('동기화 (저장 → 올리기 → 받기)'), '지금 연 작품, 창 아래 왼쪽 [☁ 동기화] (말풍선)');
   // 5. 지난 판 → 되돌리기
   $$('#cloudw-body button').find(b => b.textContent === '지난 판').click(); await wait();
   ok(body().includes('지난 판 · 거북이날다') && body().includes('3판') && body().includes('지금 판') && body().includes('2판'), '지난 판 목록 (판·때·기기·바뀐 파일)');

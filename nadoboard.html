@@ -716,6 +716,7 @@ button.danger:disabled{opacity:.45}
 body:not(.novel) .nv-only,body.novel .wt-only{display:none!important}
 body.novel #m-edit .dd>:is(button,hr):not(.nv-only):not(.both){display:none}
 body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
+body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-wrap.one{display:block}
 .nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
 .nv-tools .nv-ai{border-color:var(--c-ai,#7b5cff);color:var(--c-ai,#7b5cff);font-weight:700}
@@ -4627,7 +4628,7 @@ function applyStatic() {
 const balloonName = n => String(n || '').replace(/[:：\n]/g, ' ').trim().slice(0, 20);
 function renderBalloons() {
   const box = $('#s-balloons'); if (!box) return;
-  $('#s-balloon-block').hidden = !canDraw() && !(setting.balloons || []).length; renderSetVtabs();
+  $('#s-balloon-block').hidden = novelMode() || (!canDraw() && !(setting.balloons || []).length); renderSetVtabs();
   $('#b-addballoon').hidden = !canDraw();
   box.replaceChildren(...(setting.balloons || []).map((b, i) => el('div', { class: 'balloon' },
     imgView(b.img, b.name), el('div', { class: 'bname' }, b.name || t('noname')),
@@ -5452,6 +5453,7 @@ const AI_GROUPS = () => {
       { k: 'check', label: t('btn.check'), tip: t('tip.check'), el: q('#b-check') }] },
     { tab: 'novel', items: [
       { k: 'nvWrite', label: t('nv.b.write'), tip: t('tip.nv.write'), el: q('#nv-write') },
+      { k: 'nvPrev', label: t('nv.m.prev'), tip: t('tip.nv.prev'), el: q('#nv-prev') },
       { k: 'nvCont', label: t('nv.m.cont'), tip: t('tip.nv.cont'), el: q('#nv-cont') },
       { k: 'nvRewrite', label: t('nv.m.rewrite'), tip: t('tip.nv.rewrite'), el: q('#nv-rewrite') },
       { k: 'nvCheck', label: t('btn.check'), tip: t('tip.check'), el: q('#b-check') }] },
@@ -5473,7 +5475,7 @@ const AI_GROUPS = () => {
 };
 function aiActsBox() {
   const ctx = aiCtx();
-  const groups = AI_GROUPS().map(g => {
+  const groups = AI_GROUPS().filter(g => !novelMode() || g.tab === 'novel').map(g => {
     const on = g.tab === ctx, where = t('ai.g.' + g.tab);
     const btns = g.items.map(it => {
       const target = on ? it.el() : null, live = !!target && !target.disabled && !target.hidden;
@@ -6298,6 +6300,7 @@ function useImage(ref) {
 const POSES = ['full', 'side', 'back', 'faces', 'smile'];
 // AI 탭 = 모든 AI 기능 버튼 (지금 연 가운데 탭의 것만 켜짐) + 고른 것의 빠른 설정·피드백
 function renderProp() {
+  if (novelMode()) { $('#prop-body')?.replaceChildren(aiActsBox()); return; }
   renderPropBody();
   const box = $('#prop-body'); if (box) box.prepend(aiActsBox());
 }
@@ -6344,7 +6347,7 @@ function renderPreview() {
   if (prevTab === 'set' || prevTab === 'memo') return; // 작품 설정·메모 탭이면 미리보기를 그리지 않는다 ([이 컷][이 화 전체]가 드러나지 않게)
   if (prevTab === 'cloud') return; // [☁ 클라우드] 보기는 컷을 고를 때마다 다시 그리지 않는다 (서버에 자꾸 묻지 않게)
   const box = $('#prev-body'); if (!box || !paneOn('prev')) return;
-  if (novelMode()) { $('#prev-seg').hidden = false; $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep'); box.replaceChildren(novelPreview()); return; } // 소설: 읽기 화면
+  if (novelMode()) { $('#prev-seg').hidden = true; $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep'); box.replaceChildren(novelPreview()); return; } // 소설: 읽기 화면
   $('#prev-seg').hidden = !!prevFocus;
   if (prevFocus) { if (!prevFocus.items[prevFocus.i]) prevFocus = null; else { box.replaceChildren(bigView()); return; } }
   $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep');
@@ -10558,7 +10561,7 @@ function renderNovelPane() {
     return b;
   };
   void epBtn; // 화 목록은 왼쪽 목차 나무 하나로 (소설 탭 안에 또 두지 않음, 2026-12-02 대표님)
-  const aiBtn = (kind, ic, label, tip) => { const b = btn(t(label), t(tip), () => novelAi(kind, b), 'small nv-ai'); b.prepend(icon(ic)); b.style.setProperty('--c', 'var(--c-ai)'); return b; };
+  const aiBtn = (kind, ic, label, tip) => { const b = btn(t(label), t(tip), () => novelAi(kind, b), 'small nv-ai'); b.id = 'nv-' + kind; b.prepend(icon(ic)); b.style.setProperty('--c', 'var(--c-ai)'); return b; };
   const tools = el('div', { class: 'nv-tools' },
     aiBtn('write', 'pen', 'nv.b.write', 'tip.nv.write'), ...(novelPrevEp()?.file ? [aiBtn('prev', 'link', 'nv.m.prev', 'tip.nv.prev')] : []), aiBtn('cont', 'right', 'nv.m.cont', 'tip.nv.cont'), aiBtn('rewrite', 'note', 'nv.m.rewrite', 'tip.nv.rewrite'),
     btn(t('nv.m.add'), t('tip.nv.m.add'), () => novelAddScene(), 'small'),
@@ -10645,7 +10648,7 @@ async function novelOpenEp(e) {
 }
 // 오른쪽: 웹소설 읽기 화면 (커서가 있는 장면 / 이 화 전체)
 function novelPreview() {
-  const list = prevMode === 'cut' ? [[doc.scenes[novelSel], novelSel]] : doc.scenes.map((s, i) => [s, i]);
+  const list = doc.scenes.map((s, i) => [s, i]); // 소설엔 컷이 없으니 늘 이 화 전체 (지금 장면은 .on 으로 강조)
   const out = [];
   for (const [s, si] of list) {
     if (!s) continue;
@@ -10661,7 +10664,12 @@ function novelPreview() {
 function renderNovelSetting() {
   const box = $('#s-prose'); if (!box) return;
   const blk = $('#s-prose-block'), hide = !(isNovel() || novelMode());
-  if (blk && blk.hidden !== hide) { blk.hidden = hide; renderSetVtabs?.(); }
+  const nv = novelMode(), sty = $('#setting [data-sec="style"]'), bal = $('#s-balloon-block');
+  let re = false;
+  if (blk && blk.hidden !== hide) { blk.hidden = hide; re = true; }
+  if (sty && sty.hidden !== nv) { sty.hidden = nv; re = true; } // 그림 스타일: 소설엔 그림이 없음
+  if (bal && nv && !bal.hidden) { bal.hidden = true; re = true; }
+  if (re) renderSetVtabs?.();
   const p = setting.prose || {}, w = NW();
   const set = (k, v) => { const np = { ...(setting.prose || {}) }; if (String(v || '').trim()) np[k] = v; else delete np[k]; if (Object.keys(np).length) setting.prose = np; else delete setting.prose; touch(); renderNovelSetting(); if (k === 'length') novelCountShow(); };
   const rows = Object.entries(PROSE_STYLE).map(([axis, ax]) => {

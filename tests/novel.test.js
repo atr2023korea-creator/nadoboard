@@ -172,6 +172,14 @@ setTimeout(async () => {
   run(`novelProp = null; sampleFn = null; render();`);
   ok(run(`novelTokens(5000)`) === 9800 && run(`novelTokens(100)`) === 2000 && run(`novelTokens(20000)`) === 16000, '출력 한도: 글자×1.8+800, 2000~16000');
   ok(!$('#novel-body [data-tip^="AI 앞 화에 이어 쓰기"]'), '앞 화가 없으면 [AI 앞 화에 이어 쓰기] 버튼 없음');
+  // 6-3. 소설엔 필요 없는 칸 숨김 (2026-12-03 대표님 3·4·13번)
+  run(`prevTab = 'prop'; renderProp(); renderPreview()`);
+  ok([...$('#prop-body').querySelectorAll('.ai-grp')].map(g => g.dataset.tab).join() === 'novel' && !$('#prop-body').textContent.includes('컷 그림') && $('#prop-body [data-ai-act="nvWrite"]') && !$('#prop-body [data-ai-act="nvWrite"]').disabled, 'AI 탭: 소설 AI 버튼만 (콘티표·연출 설정·시놉시스·캐릭터 시트 없음), 버튼이 살아 있음');
+  run(`prevTab = 'prev'; renderPreview()`);
+  ok($('#prev-seg').hidden, '미리보기: 소설엔 [이 컷]/[이 화 전체] 줄 없음');
+  run(`renderSetting()`);
+  ok($('#setting [data-sec="style"]').hidden && $('#s-balloon-block').hidden && !$('#s-prose-block').hidden, '작품설정: 그림 스타일·말풍선 칸 숨김, 문체 칸은 보임');
+  { const css = [...w.document.querySelectorAll('style')].map(x => x.textContent).join(''); ok(css.includes('body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}'), '작품명·화·작가·컷 그림 크기 줄과 캐릭터 시트 그림 상자는 소설에서 숨김'); }
   ok(run(`novelPrevPrompt('앞 화 마지막 문장.')`).includes('## 앞 화의 끝부분\n앞 화 마지막 문장.') && run(`novelWritePrompt('앞 화 끝.')`).includes('## 앞 화의 끝부분 (이어지게)'), '앞 화에 이어 쓰기·빈 화 쓰기는 앞 화 끝부분을 보냄');
 
   // 7. 뼈대 옮기기 규칙

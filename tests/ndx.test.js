@@ -102,6 +102,10 @@ patchZip();
     ok(ts.size === 2 && ts.pts[0].x === 60 && ts.pts[0].y === 150 && ts.pts[0].p === 0.5 && st0.pts[0].x === 100, '획 변형: 좌표·굵기 바꾼 새 획 (필압 그대로, 원래 획은 그대로)');
     const fl = NDX.transformStroke(st0, NDX.transformMatrix({ x0: 0, y0: 0, x1: 100, y1: 100 }, { sx: -1, sy: 1 }));
     ok(fl.pts[0].x === 0 && fl.size === 1, '좌우 뒤집기는 굵기 그대로');
+    // 스크린톤 망점: 덮는 넓이 = 진하기
+    const cover = (k, st, d) => { let s = 0; for (let y = 0; y < 160; y++) for (let x = 0; x < 160; x++) s += NDX.toneAlpha(k, st, d, x, y); return s / 160 / 160; };
+    ok([[0.1, 6], [0.3, 8], [0.5, 10], [0.7, 8]].every(([d, st]) => Math.abs(cover('dot', st, d) - d) < 0.03 && Math.abs(cover('line', st, d) - d) < 0.03), '스크린톤: 점·줄 모두 덮는 넓이가 진하기와 같음');
+    ok(NDX.toneAlpha('dot', 8, 0, 3, 3) === 0 && NDX.toneAlpha('dot', 8, 1, 3, 3) === 1, '진하기 0%는 빈칸, 100%는 꽉 참');
     // 집중선·속도선 자
     const fp = NDX.rulerProject({ kind: 'focus', c: { x: 0, y: 0 } }, { x: 10, y: 10 }, { x: 30, y: 10, p: 0.4, t: 5 });
     ok(fp.x === 20 && fp.y === 20 && fp.p === 0.4 && fp.t === 5, '집중선 자: 첫 점과 가운데를 잇는 선 위로 (필압·시간 그대로)');
@@ -222,6 +226,22 @@ patchZip();
   ptr('pointerdown', 60, 100); ptr('pointerup', 60, 100); // 캔버스 x 120 = 선 위
   ok(!$p('#alert').hidden && $p('#alert-h').textContent === '선 위를 눌렀어요' && pe('layers.length') === nl, '선 위를 누르면 가운데 창으로 안내, 칠하지 않음');
   $p('#alert-ok').click();
+  // 스크린톤 (T): 같은 곳을 망점으로, 그림 레이어 「톤」에 (선화 바로 아래, 밑색보다 위)
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 't' }));
+  ok(pe('tool') === 'tone' && $p('[data-tool="tone"]').dataset.tip.startsWith('스크린톤 (T)') && !$p('#opt-toneKind').hidden && !$p('#opt-gap').hidden && $p('#toneKind').options[0].textContent === '점', 'T = 스크린톤 (말풍선, 위 막대에 무늬·간격·진하기·틈 막기)');
+  ptr('pointerdown', 75, 100); ptr('pointerup', 75, 100); // 밑색 먼저
+  pe('setTool("fill")'); ptr('pointerdown', 75, 100); ptr('pointerup', 75, 100); pe('setTool("tone")');
+  ptr('pointerdown', 75, 100); ptr('pointerup', 75, 100);
+  const tput = pe('window.__put'), ta = []; for (let i = 0; i < 62; i++) ta.push(tput.id.data[(5 * 62 + i) * 4 + 3]);
+  ok(pe('layers[layers.indexOf(active) + 1].name') === '톤' && pe('layers[layers.indexOf(active) + 2].name') === '밑색' && ta.some(a => a === 0) && ta.some(a => a === 255), '톤은 선화 바로 아래 「톤」 레이어에 점 무늬로 (밑색보다 위)');
+  $p('#toneDen').value = '50'; $p('#toneDen').dispatchEvent(new pw.Event('input'));
+  $p('#toneKind').value = 'line'; $p('#toneKind').dispatchEvent(new pw.Event('change'));
+  ok($p('#toneDenv').textContent === '50%' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).toneKind === 'line' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).toneDen === 50, '톤 무늬·진하기는 기억');
+  $p('#toneDen').value = '30'; $p('#toneDen').dispatchEvent(new pw.Event('input'));
+  $p('#toneKind').value = 'dot'; $p('#toneKind').dispatchEvent(new pw.Event('change'));
+  for (let k = 0; k < 3; k++) $p('#undo').click();
+  ok(pe('layers.length') === nl, '되돌리면 톤·밑색 레이어가 사라짐');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));
   $p('#swatches button').click();
@@ -257,8 +277,14 @@ patchZip();
   ok($p('#gapv').textContent === '4' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).gap === 4, '틈 막기 단계를 바꾸면 숫자가 보이고 기억됨');
   gapEl.value = '2'; gapEl.dispatchEvent(new pw.Event('input'));
 
+  // 도구 배치: 왼쪽 세로 막대(선 아이콘 + 이름), 위 막대에는 고른 도구의 설정만
+  ok($p('#tools').querySelectorAll('[data-tool]').length === 10 && $p('#tools #rfocus') && !$p('#bar [data-tool]') && [...$p('#tools').querySelectorAll('button')].every(b => b.querySelector('svg.ic') && b.querySelector('span').textContent), '도구는 왼쪽 세로 막대에 (선 아이콘 + 이름)');
+  const keyP = k => pw.dispatchEvent(new pw.KeyboardEvent("keydown", { key: k }));
+  const shown = () => ['color', 'size', 'stab', 'gap'].filter(k => !$p('#opt-' + k).hidden).join();
+  keyP('1'); const o1 = shown(); keyP('4'); const o4 = shown(); keyP('7'); const o7 = shown(); keyP('8'); const o8 = shown(); keyP('1');
+  ok(o1 === 'color,size,stab' && o4 === 'size' && o7 === 'color,gap' && o8 === '' && $p('#swatches').hidden === false, `위 막대는 고른 도구의 설정만 (펜 ${o1} / 지우개 ${o4} / 채우기 ${o7} / 선택 없음)`);
+
   // 선택·변형 (8 사각 선택, 9 올가미) — 화면 1px = 그림 2px
-  const keyP = k => pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: k }));
   const dragP = list => { ptr('pointerdown', ...list[0]); for (const p of list.slice(1)) ptr('pointermove', ...p); ptr('pointerup', ...list[list.length - 1]); };
   const pickRect = () => dragP([[40, 40], [60, 55], [90, 70]]);
   pe(`active.strokes = [{ brush: 'gpen', color: '#111111', opacity: 1, size: 1, pts: [{ x: 100, y: 100, p: 0.5, t: 0 }, { x: 140, y: 100, p: 0.5, t: 10 }] }, { brush: 'gpen', color: '#111111', opacity: 1, size: 1, pts: [{ x: 600, y: 800, p: 0.5, t: 0 }, { x: 640, y: 800, p: 0.5, t: 10 }] }]; renderLayer(active)`);

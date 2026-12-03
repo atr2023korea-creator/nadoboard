@@ -325,6 +325,23 @@ patchZip();
   $p('#rpersp').click();
   $p('#undo').click(); $p('#undo').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   ok(pe('active.strokes.length') === nS, '원근 자 시험 획 되돌림');
+  // 좌우 대칭 자: 축을 놓고, 한 번 그으면 건너편 획도 함께 (되돌리기 한 번에 둘 다)
+  $p('#rsym').click();
+  ok(pe('rulerSet') === 'sym' && $p('#rsym').dataset.tip.startsWith('좌우 대칭 자') && $p('#rsym svg') && $p('#msg').textContent.startsWith('대칭 축이') && $p('#rsym').classList.contains('on'), '좌우 대칭 자 버튼: 축 놓기 (말풍선·아이콘·안내)');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Enter' }));
+  ok(pe('symX') === 400 && !pe('rulerSet') && $p('#selui .sym') && $p('#rsym').classList.contains('on'), 'Enter = 그림 한가운데가 축, 축 선 표시');
+  draw(50, 250, 150, 200);
+  { const A = JSON.parse(pe(`JSON.stringify(active.strokes[${nS}].pts)`)), B = JSON.parse(pe(`JSON.stringify(active.strokes[${nS + 1}].pts)`));
+    ok(pe('active.strokes.length') === nS + 2 && A.length === B.length && A.every((p, i) => Math.abs(B[i].x - (800 - p.x)) < 0.11 && B[i].y === p.y && B[i].p === p.p), '대칭: 축 건너편에 거울 획 (같은 높이·필압)'); }
+  $p('#undo').click();
+  ok(pe('active.strokes.length') === nS, '대칭 획 둘을 되돌리기 한 번에');
+  $p('#rpersp').click(); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Escape' }));
+  ok(pe('symX') === 400 && !pe('ruler'), '다른 자를 놓다 그만둬도 대칭은 그대로');
+  $p('#rsym').click();
+  ok(pe('symX') === null && !$p('#selui .sym') && !$p('#rsym').classList.contains('on'), '대칭: 다시 누르면 끔');
+  $p('#rsym').click(); ptr('pointerdown', 100, 150); ptr('pointerup', 100, 150);
+  ok(pe('symX') === 200 && pe('active.strokes.length') === nS, '대칭: 누른 곳이 축 (그 누름은 획이 아님)');
+  $p('#rsym').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));

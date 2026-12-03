@@ -75,7 +75,7 @@ const SETF = s => `setting = parseSetting(${JSON.stringify('---\nformat: ndc-set
     const c = doc.scenes[0].cuts[0]; setCutPrompt(c, 'old sneaker prompt'); c.results.push({ img: imgFromBlob(new Blob(['p1'], { type: 'image/png' })), role: '', note: '', gen: { prompt: 'old sneaker prompt' } });
     c.scene = '하루가 한쪽은 크록스, 한쪽은 운동화를 신었다.'; render();`);
   await run(`regenImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 0 }, false)`); await wait();
-  ok(posts.length === 1 && !posts[0].prompt.includes('old sneaker') && posts[0].prompt.includes('크록스') && posts[0].prompt.endsWith('no blood, no injury.'), '[AI 다시 만들기]: 장면이 바뀌었으면 프롬프트를 새로 써서 그림 (' + posts.length + ' ' + posts[0]?.prompt + ')');
+  ok(posts.length === 1 && !posts[0].prompt.includes('old sneaker') && posts[0].prompt.includes('크록스') && posts[0].prompt.includes('no blood, no injury. ') && posts[0].prompt.includes('not photorealistic'), '[AI 다시 만들기]: 장면이 바뀌었으면 프롬프트를 새로 써서 그림 (' + posts.length + ' ' + posts[0]?.prompt + ')');
   ok(!run(`I18N.ko['btn.regen']`).includes('🔄') && !run(`I18N.en['btn.regen']`).includes('🔄') && !run(`I18N.ko['stale.note']`).includes('⚠'), '다시 만들기·예전 알림 글에 이모지 없음');
   // 6. 결과 그림: [이 그림 쓰기] 체크 (뜻 모를 '쓰기로 했으면 "채택"' 칸 없앰)
   run(`const c = doc.scenes[0].cuts[0]; c.open = true; c.results.push({ img: imgFromBlob(new Blob(['p2'], { type: 'image/png' })), role: '', note: '' }); render();`);

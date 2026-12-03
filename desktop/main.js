@@ -231,6 +231,16 @@ function registerProtocol() {
     // 웹툰뷰어: 편집기의 [웹툰뷰어로 보기] 창 안에서 연다 (작품은 편집기가 넘겨준다)
     if (u.pathname === '/viewer.html') return new Response(fs.readFileSync(path.join(path.dirname(EDITOR), 'viewer.html')), { headers: { 'content-type': 'text/html; charset=utf-8' } });
     if (u.pathname === '/desktop-shim.js') return new Response(fs.readFileSync(SHIM), { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
+    // 그림 도구 (가운데 [그림판]·컷 [그리기]·[펜]·말풍선): 정해진 파일과 vendor/jszip·klecks 아래만 (.. 금지)
+    const TOOL = /^\/(pen\.html|draw\.html|balloon\.html|ndx-core\.js|vendor\/(?:jszip|klecks)\/[\w./-]+)$/;
+    const m = TOOL.exec(decodeURIComponent(u.pathname));
+    if (m && !m[1].includes('..')) {
+      const f = path.join(path.dirname(EDITOR), ...m[1].split('/'));
+      if (fs.existsSync(f)) {
+        const ext = path.extname(f).toLowerCase(), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }[ext] || 'application/octet-stream';
+        return new Response(fs.readFileSync(f), { headers: { 'content-type': type } });
+      }
+    }
     return new Response('', { status: 404 });
   });
 }

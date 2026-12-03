@@ -14,3 +14,9 @@ console.log('마스터 엔진 복사: editor/ndc-master.js');
 // 웹툰뷰어(viewer.html): 편집기의 [웹툰뷰어로 보기]가 앱 안에서 연다
 fs.copyFileSync(path.join(__dirname, '..', '..', 'viewer.html'), path.join(path.dirname(dst), 'viewer.html'));
 console.log('웹툰뷰어 복사: editor/viewer.html');
+// 그림 도구(가운데 [그림판]·컷 [그리기]·[펜]·말풍선 만들기): pen.html(+ndx-core.js, vendor/jszip)·draw.html(+vendor/klecks)·balloon.html
+const ROOT = path.join(__dirname, '..', '..'), ED = path.dirname(dst);
+for (const f of ['pen.html', 'draw.html', 'balloon.html', 'ndx-core.js']) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(ED, f));
+const copyDir = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const e of fs.readdirSync(a, { withFileTypes: true })) { const x = path.join(a, e.name), y = path.join(b, e.name); if (e.isDirectory()) copyDir(x, y); else fs.copyFileSync(x, y); } };
+for (const d of ['jszip', 'klecks']) if (fs.existsSync(path.join(ROOT, 'vendor', d))) copyDir(path.join(ROOT, 'vendor', d), path.join(ED, 'vendor', d));
+console.log('그림 도구 복사: editor/pen.html·draw.html·balloon.html·ndx-core.js·vendor/');

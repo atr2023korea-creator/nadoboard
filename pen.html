@@ -11,6 +11,7 @@
     펜 → 나도보드: { type: 'nado-draw-ready' }
     나도보드 → 펜: { type: 'nado-draw-open', ndx: Blob|null, image: Blob|null, width, height }
     펜 → 나도보드: { type: 'nado-draw-done', ndx: Blob, png: Blob }   [완료]를 누름
+    나도보드 → 펜: { type: 'nado-draw-submit' }   가운데 [그림판]의 [장면 그림으로 넣기]·[레퍼런스로 넣기] (open 에 board:true 면 [완료]는 숨김)
   만든 사람: 나도콘티 개발자 (Atrnova). MIT License
 -->
 <style>
@@ -114,7 +115,7 @@ const I18N = {
     addLayer: ['＋', '새 레이어\n고른 레이어 바로 위에 빈 획 레이어를 만들어요.'],
     upLayer: ['↑', '위로\n고른 레이어를 한 칸 올려요. 위에 있는 레이어가 앞에 보여요.'],
     downLayer: ['↓', '아래로\n고른 레이어를 한 칸 내려요.'],
-    delLayer: ['🗑', '레이어 지우기\n고른 레이어를 지워요. 되돌리기로 살릴 수 있어요. 획 레이어가 하나뿐이면 지울 수 없어요.'],
+    delLayer: ['×', '레이어 지우기\n고른 레이어를 지워요. 되돌리기로 살릴 수 있어요. 획 레이어가 하나뿐이면 지울 수 없어요.'],
     lop: ['투명도', '레이어 투명도\n고른 레이어가 얼마나 진하게 보일지 정해요. 저장할 때도 그대로예요.'],
     eyeTip: '보이기·숨기기\n이 레이어를 보이거나 숨겨요. 숨긴 레이어에는 그릴 수 없어요.',
     rowTip: '획 레이어\n누르면 이 레이어에 그려요. 두 번 누르면 이름을 바꿔요.',
@@ -142,7 +143,7 @@ const I18N = {
     addLayer: ['＋', 'New layer\nMakes an empty stroke layer right above the picked layer.'],
     upLayer: ['↑', 'Up\nMoves the picked layer up one step. Upper layers show in front.'],
     downLayer: ['↓', 'Down\nMoves the picked layer down one step.'],
-    delLayer: ['🗑', 'Delete layer\nDeletes the picked layer. Undo brings it back. You cannot delete the only stroke layer.'],
+    delLayer: ['×', 'Delete layer\nDeletes the picked layer. Undo brings it back. You cannot delete the only stroke layer.'],
     lop: ['Opacity', 'Layer opacity\nSets how strongly the picked layer shows. Saved as set.'],
     eyeTip: 'Show/hide\nShows or hides this layer. You cannot draw on a hidden layer.',
     rowTip: 'Stroke layer\nPress to draw on this layer. Press twice to rename it.',
@@ -287,7 +288,7 @@ function renderLayers() {
     const li = document.createElement('li');
     li.className = 'lrow' + (l === active ? ' on' : '') + (l.kind === 'raster' ? ' raster' : '');
     const eye = document.createElement('button');
-    eye.className = 'eye'; eye.textContent = l.visible === false ? '◌' : '👁'; eye.dataset.tip = T('eyeTip');
+    eye.className = 'eye'; eye.textContent = l.visible === false ? '○' : '●'; eye.dataset.tip = T('eyeTip');
     eye.onclick = () => { snapshot(); l.visible = l.visible === false; compose(); renderLayers(); };
     const nm = document.createElement('button');
     nm.className = 'lname'; nm.textContent = (l.kind === 'raster' ? '▦ ' : '') + l.name;
@@ -535,8 +536,11 @@ $('#done').onclick = async () => {
   } catch (e) { say(T('failed').replace('{e}', e.message || e)); $('#done').disabled = false; }
 };
 addEventListener('message', e => {
-  if (e.source !== parent || !e.data || e.data.type !== 'nado-draw-open') return;
-  open(e.data).catch(err => say(T('failed').replace('{e}', err.message || err)));
+  if (e.source !== parent || !e.data) return;
+  if (e.data.type === 'nado-draw-submit') { if (!$('#done').disabled) $('#done').onclick(); return; }
+  if (e.data.type !== 'nado-draw-open') return;
+  $('#done').hidden = !!e.data.board; // 가운데 그림판: 저장 버튼은 나도보드 쪽
+  open(e.data).then(() => { $('#done').disabled = false; }).catch(err => say(T('failed').replace('{e}', err.message || err)));
 });
 if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
 else open({}); // 혼자 열었을 때는 빈 캔버스로 (시험용)

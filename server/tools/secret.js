@@ -80,8 +80,9 @@ if (require.main === module) {
     console.log(`${name}: 예비본의 키를 Cloudflare 비밀값으로 넣었습니다.`);
   } else if (cmd === 'check') {
     const value = fs.existsSync(f) && unprotect(f);
-    const okLen = value && Buffer.from(value, 'base64').length === 32;
-    console.log(okLen ? `${name}: 예비본이 있고 이 윈도 계정으로 풀립니다 (32바이트).` : `${name}: 예비본이 없거나 풀리지 않습니다.`);
+    // 붙여 넣은 공급사 키(ask)는 길이만, 만든 키(make)는 32바이트인지 본다
+    const okLen = value && (PASTED.includes(name) ? value.trim().length >= 20 : Buffer.from(value, 'base64').length === 32);
+    console.log(okLen ? `${name}: 예비본이 있고 이 윈도 계정으로 풀립니다 (${PASTED.includes(name) ? value.trim().length + '글자' : '32바이트'}).` : `${name}: 예비본이 없거나 풀리지 않습니다.`);
     process.exit(okLen ? 0 : 1);
   } else { console.error('make | push | check 중 하나를 써 주세요.'); process.exit(2); }
 }

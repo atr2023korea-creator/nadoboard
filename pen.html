@@ -128,6 +128,8 @@ input[type=range]{width:110px}
     <label class="ctl" id="opt-gap" data-k="gap"><span></span><input id="gap" type="range" min="0" max="10" step="1" value="2" style="width:80px"><b id="gapv" style="min-width:1.2em;font-weight:600;color:var(--ink)">2</b></label>
   </span>
   <span id="selbar" hidden>
+    <label class="ctl" id="opt-scolor" data-k="selColor"><span></span><input id="scolor" type="color" value="#1a1a1a"></label>
+    <label class="ctl" id="opt-swidth" data-k="selWidth"><span></span><input id="swidth" type="range" min="0.3" max="3" step="0.1" value="1" style="width:80px"><b id="swidthv" style="min-width:2.4em;font-weight:600;color:var(--ink)">×1</b></label>
     <button id="sflipH" data-k="selFlipH"></button>
     <button id="sflipV" data-k="selFlipV"></button>
     <button id="sdel" data-k="selDel"></button>
@@ -209,6 +211,8 @@ const I18N = {
     gap: ['틈 막기', '틈 막기 (0~10)\n채우기를 할 때 선이 조금 끊겨 있어도 칠이 바깥으로 새지 않게 막아요. 숫자만큼 선을 두껍게 보고 칠한 뒤, 선 가장자리까지 다시 메워요.\n숫자의 약 2배 픽셀까지 벌어진 틈을 막아요. 0은 막지 않음. 너무 크면 좁은 곳이 덜 칠해지니 2~4를 권해요. 다음에 열어도 기억해요.'],
     select: ['사각 선택', '사각 선택 (8)\n끌어서 네모 안의 것을 골라요. 지금 고른 레이어에서만 골라요.\n획 레이어는 절반 이상 안에 든 획을, 그림 레이어는 네모 안의 그림을 골라요.\n고른 뒤: 틀 안을 끌면 옮기기, 네 귀퉁이는 크기(비율 그대로), 변 가운데는 가로나 세로만, 위의 동그라미는 돌리기(Shift를 누른 채면 15도씩). 다 되면 Enter, 그만두려면 Esc.'],
     lasso: ['올가미', '올가미 (9)\n둘레를 손으로 그려서 그 안의 것을 골라요. 지금 고른 레이어에서만 골라요.\n고른 뒤 옮기기·크기·돌리기·뒤집기는 [사각 선택]과 같아요.'],
+    selColor: ['색', '고른 획 색 바꾸기\n고른 선을 모두 이 색으로 바꿔요. 선화 색을 나중에 바꾸거나, 특정 부분만 색선으로 만들 때 써요.\n획으로 기억하는 나도 펜이라 선 모양은 그대로이고 색만 깔끔하게 바뀌어요. [취소](Esc)면 처음 색으로 돌아가요.'],
+    selWidth: ['굵기', '고른 획 굵기 바꾸기 (×0.3~3)\n고른 선을 처음 굵기의 몇 배로 할지 정해요. 1이 처음 굵기예요.\n필압에 따른 굵고 가는 느낌은 그대로 두고 전체 굵기만 바뀌어요. 바깥 선만 굵게, 먼 곳은 가늘게 할 때 써요.'],
     selFlipH: ['좌우 뒤집기', '좌우 뒤집기\n고른 것을 거울처럼 좌우로 뒤집어요.'],
     selFlipV: ['상하 뒤집기', '상하 뒤집기\n고른 것을 위아래로 뒤집어요.'],
     selDel: ['지우기', '고른 것 지우기 (Delete)\n고른 획이나 그림을 지워요. 되돌리기(Ctrl+Z)로 살릴 수 있어요.'],
@@ -285,6 +289,8 @@ const I18N = {
     gap: ['Gap close', 'Gap close (0-10)\nWhen filling, keeps the paint from leaking out through small breaks in a line. Lines are treated as thicker by this number, then the paint is spread back to the line edges.\nCloses gaps up to about twice this many pixels. 0 means off. Too high leaves narrow spots less filled, so 2-4 is recommended. Remembered next time.'],
     select: ['Rectangle select', 'Rectangle select (8)\nDrag to pick what is inside the rectangle. Picks only from the current layer.\nOn a stroke layer it picks strokes at least half inside; on an image layer it picks the image inside.\nAfter picking: drag inside the frame to move, the four corners to resize (keeps proportions), the side middles to resize width or height only, the circle on top to rotate (hold Shift for 15° steps). Enter when done, Esc to cancel.'],
     lasso: ['Lasso', 'Lasso (9)\nDraw around by hand to pick what is inside. Picks only from the current layer.\nMoving, resizing, rotating and flipping work the same as [Rectangle select].'],
+    selColor: ['Color', 'Change picked stroke color\nChanges all picked lines to this color. Use it to change the line art color later, or to make only some parts color lines.\nThe NadoDraw pen remembers strokes, so the line shapes stay the same and only the color changes cleanly. [Cancel] (Esc) brings back the first colors.'],
+    selWidth: ['Width', 'Change picked stroke width (×0.3-3)\nSets the picked lines to a multiple of their first width. 1 is the first width.\nThe thick-and-thin feel from pressure stays; only the overall width changes. Use it to make outlines bolder or distant parts thinner.'],
     selFlipH: ['Flip horizontal', 'Flip horizontal\nMirrors the picked part left to right.'],
     selFlipV: ['Flip vertical', 'Flip vertical\nFlips the picked part upside down.'],
     selDel: ['Delete', 'Delete picked (Delete)\nDeletes the picked strokes or image. Undo (Ctrl+Z) brings them back.'],
@@ -1095,7 +1101,48 @@ function drawSelUI() {
   }
   selUI.innerHTML = out.join('');
 }
-function updSelBar() { const b = $('#selbar'); if (b.hidden === !sel) return; b.hidden = !sel; stageBox(); }
+function updSelBar() {
+  const st = sel?.kind === 'strokes';
+  $('#opt-scolor').hidden = $('#opt-swidth').hidden = !st; // 색·굵기는 획을 골랐을 때만
+  if (st && !sel.src) { const f = sel.layer.strokes[sel.idx[0]]; $('#scolor').value = (f.color || brushes[f.brush]?.color || '#000000').slice(0, 7); $('#swidth').value = 1; $('#swidthv').textContent = '×1'; }
+  const b = $('#selbar'); if (b.hidden === !sel) return; b.hidden = !sel; stageBox();
+}
+/* 고른 획의 색·굵기 바꾸기 (벡터라서 그린 뒤에도 깔끔하게). 고른 때의 획(sel.src)을 기준으로 다시 계산한다.
+   틀의 가운데는 그대로 두고 넓히기만 해서, 옮기기·돌리기·크기와 함께 써도 자리가 어긋나지 않는다 */
+let styleSnap = false;
+function selRestyle() {
+  if (!sel || sel.kind !== 'strokes') return;
+  const l = sel.layer, pick = new Set(sel.idx);
+  if (!styleSnap) { snapshot(); styleSnap = true; sel.snaps = (sel.snaps || 0) + 1; }
+  if (!sel.src) { sel.src = new Map(sel.idx.map(i => [i, l.strokes[i]])); sel.before = l.strokes; }
+  const col = sel.col, wm = sel.wm ?? 1;
+  l.strokes = l.strokes.map((st, i) => {
+    if (!pick.has(i)) return st;
+    const o = sel.src.get(i), n = { ...o };
+    if (col) n.color = col;
+    n.size = Math.round((o.size ?? 1) * wm * 100) / 100;
+    return n;
+  });
+  let nb = null;
+  for (const i of sel.idx) nb = unionBox(nb, NDX.strokeBox(l.strokes[i], brushes));
+  const b = sel.box, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const hw = Math.ceil(Math.max(cx - nb.x0, nb.x1 - cx, (b.x1 - b.x0) / 2)) + 1, hh = Math.ceil(Math.max(cy - nb.y0, nb.y1 - cy, (b.y1 - b.y0) / 2)) + 1;
+  sel.box = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh };
+  const fc = makeCanvas(hw * 2, hh * 2), fx = fc.getContext('2d');
+  fx.translate(-sel.box.x0, -sel.box.y0); NDX.renderStrokes(fx, sel.idx.map(i => l.strokes[i]), brushes, makeCanvas);
+  sel.float = fc;
+  const r = clipBox(sel.box); // 넓어진 곳의 바탕도 고른 획을 뺀 모습으로
+  if (r && l.canvas) {
+    const x = l.canvas.getContext('2d');
+    x.save(); x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip(); x.clearRect(r.x, r.y, r.w, r.h);
+    NDX.renderStrokes(x, l.strokes.filter((_, i) => !pick.has(i)), brushes, makeCanvas, { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+    x.restore();
+  }
+  drawFloat();
+}
+$('#scolor').addEventListener('input', () => { if (!sel) return; sel.col = $('#scolor').value; selRestyle(); });
+$('#swidth').addEventListener('input', () => { if (!sel) return; sel.wm = +$('#swidth').value; $('#swidthv').textContent = '×' + sel.wm; selRestyle(); });
+for (const id of ['#scolor', '#swidth']) $(id).addEventListener('change', () => { styleSnap = false; if (sel?.col) addRecent(sel.col); });
 function liveCanvas() { if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H); return live.canvas; }
 function selDown(e) {
   const p = pos(e);
@@ -1193,13 +1240,14 @@ function drawFloat() {
 function endFloat() {
   const s = sel, r = clipBox(s.last);
   if (r) live.canvas.getContext('2d').clearRect(r.x, r.y, r.w, r.h);
-  sel = null; selDrag = null; live.on = false;
+  sel = null; selDrag = null; live.on = false; styleSnap = false;
   updSelBar(); drawSelUI();
   return { s, box: unionBox(s.box, s.last) };
 }
-function cancelSel() {
+function cancelSel(keepStyle) {
   if (!sel) return;
   const { s, box } = endFloat(), l = s.layer;
+  if (s.before && !keepStyle) { l.strokes = s.before; undoStack.length -= s.snaps || 0; updUndo(); } // 취소: 바꾼 색·굵기도 처음대로 (기록도 남기지 않음)
   if (s.kind === 'strokes') renderRegion(l, s.box);
   else { l.img = s.orig; l.png = s.origPng; }
   compose(vctx, box);
@@ -1208,7 +1256,7 @@ function delSel() { if (!sel) return; sel.del = true; commitSel(); }
 function commitSel() {
   if (!sel) return;
   const t = sel.t, same = !sel.del && !t.tx && !t.ty && t.sx === 1 && t.sy === 1 && !t.rot;
-  if (same) { cancelSel(); return; } // 바뀐 것이 없으면 기록을 남기지 않음
+  if (same) { cancelSel(true); renderLayers(); return; } // 옮기지 않았으면 기록을 더 남기지 않음 (바꾼 색·굵기는 그대로)
   const m = selM(), { s, box } = endFloat(), l = s.layer;
   if (s.kind === 'strokes') {
     const pick = new Set(s.idx);
@@ -1267,7 +1315,7 @@ function rulerUp() {
 }
 
 $('#sok').onclick = commitSel;
-$('#scancel').onclick = cancelSel;
+$('#scancel').onclick = () => cancelSel();
 $('#sdel').onclick = delSel;
 $('#sflipH').onclick = () => { if (sel) { sel.t.sx *= -1; drawFloat(); } };
 $('#sflipV').onclick = () => { if (sel) { sel.t.sy *= -1; drawFloat(); } };

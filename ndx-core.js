@@ -147,18 +147,66 @@
     }
     return out;
   }
-  // ctx: CanvasRenderingContext2D, makeCanvas(w,h): 새 캔버스 (획 투명도용)
-  function renderStroke(ctx, st, brushes, makeCanvas) {
+  // 획이 쓰는 붓(크기 배율 반영)·색·투명도·지우기 여부
+  function strokeStyle(st, brushes) {
     const b0 = brushes[st.brush] || brushes.gpen || parseBrushes(DEFAULT_BRUSHES_TXT).gpen;
     const b = st.size && st.size !== 1 ? { ...b0, size: b0.size * st.size } : b0;
-    const color = st.color || b.color, op = (st.opacity ?? 1) * b.opacity, erase = b.mode === 'erase';
+    return { b, color: st.color || b.color, op: (st.opacity ?? 1) * b.opacity, erase: b.mode === 'erase' };
+  }
+  function drawStamps(c, list, color, alphaMul = 1, ox = 0, oy = 0) {
+    c.fillStyle = color;
+    for (const s of list) { c.globalAlpha = s.a * alphaMul; c.beginPath(); c.arc(s.x - ox, s.y - oy, s.r, 0, Math.PI * 2); c.fill(); }
+    c.globalAlpha = 1;
+  }
+  /* 그리는 중 미리보기용: 점이 들어올 때마다 새 자국만 돌려준다 (전체를 다시 찍지 않음).
+     획 길이를 아직 모르니 처음·끝 가늘어짐(taper)만 빼고 stamps()와 같은 자리에 찍는다. 다 그린 뒤에는 renderStroke로 정확히 그린다 */
+  function stamper(b) {
+    const bb = { ...b, taper: [0, 0] };
+    let prev = null, cum = 0, next = 0, r = null;
+    const radius = p => Math.max(0.25, (bb.size / 2) * lerp(bb.sizeCurve, p));
+    const mk = (x, y, p) => { const j = bb.jitter * bb.size; return { x: x + (j ? (r() - 0.5) * j : 0), y: y + (j ? (r() - 0.5) * j : 0), r: radius(p), a: Math.max(0, Math.min(1, lerp(bb.opacityCurve, p))) }; };
+    return function add(c) {
+      if (!prev) { prev = c; r = rand(Math.round(c.x * 31 + c.y * 17 + 1)); return [mk(c.x, c.y, c.p ?? 1)]; }
+      const a = prev, len = Math.hypot(c.x - a.x, c.y - a.y), out = [];
+      if (len <= 0) return out;
+      const s0 = cum; cum += len; prev = c;
+      const ap = a.p ?? 1, cp = c.p ?? 1;
+      while (true) {
+        const step = Math.max(0.4, bb.spacing * 2 * radius(ap + (cp - ap) * Math.min(1, Math.max(0, (next - s0) / len))));
+        if (next + step > cum) break;
+        next += step;
+        const u = (next - s0) / len;
+        out.push(mk(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u, ap + (cp - ap) * u));
+      }
+      return out;
+    };
+  }
+  // 자국들이 차지하는 네모 (지운 자리·바뀐 자리만 다시 그릴 때 쓴다)
+  function stampsBox(list) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of list) { x0 = Math.min(x0, s.x - s.r); y0 = Math.min(y0, s.y - s.r); x1 = Math.max(x1, s.x + s.r); y1 = Math.max(y1, s.y + s.r); }
+    return x0 <= x1 ? { x0, y0, x1, y1 } : null;
+  }
+  // 획이 닿을 수 있는 가장 큰 네모. 점과 붓 최대 크기로 셈 (획마다 한 번만 계산해 기억)
+  const boxCache = new WeakMap();
+  function strokeBox(st, brushes) {
+    let bx = boxCache.get(st);
+    if (bx) return bx;
+    const { b } = strokeStyle(st, brushes || {});
+    const pad = (b.size / 2) * Math.max(1, b.sizeCurve[0], b.sizeCurve[1]) + b.jitter * b.size + 1;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of st.pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    bx = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+    boxCache.set(st, bx);
+    return bx;
+  }
+  const meets = (a, b) => a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1;
+  // ctx: CanvasRenderingContext2D, makeCanvas(w,h): 새 캔버스 (획 투명도용)
+  function renderStroke(ctx, st, brushes, makeCanvas) {
+    const { b, color, op, erase } = strokeStyle(st, brushes);
     const list = stamps(st, b);
     if (!list.length) return;
-    const draw = (c, ox, oy, alphaMul) => {
-      c.fillStyle = color;
-      for (const s of list) { c.globalAlpha = s.a * alphaMul; c.beginPath(); c.arc(s.x - ox, s.y - oy, s.r, 0, Math.PI * 2); c.fill(); }
-      c.globalAlpha = 1;
-    };
+    const draw = (c, ox, oy, alphaMul) => drawStamps(c, list, color, alphaMul, ox, oy);
     ctx.save();
     ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
     if (op >= 1 || !makeCanvas) draw(ctx, 0, 0, op >= 1 ? 1 : op);
@@ -173,11 +221,14 @@
     }
     ctx.restore();
   }
-  function renderStrokes(ctx, strokes, brushes, makeCanvas) { for (const st of strokes) renderStroke(ctx, st, brushes, makeCanvas); }
+  // box가 있으면 그 네모에 닿는 획만 그린다 (네모 밖은 호출하는 쪽이 잘라 냄)
+  function renderStrokes(ctx, strokes, brushes, makeCanvas, box) { for (const st of strokes) if (!box || meets(strokeBox(st, brushes), box)) renderStroke(ctx, st, brushes, makeCanvas); }
   // 획 지우개: (x,y)에서 반지름 rad 안에 닿는 획의 번호들
   function hitStrokes(strokes, brushes, x, y, rad) {
     const hit = [];
+    const me = { x0: x - rad, y0: y - rad, x1: x + rad, y1: y + rad };
     strokes.forEach((st, i) => {
+      if (!meets(strokeBox(st, brushes), me)) return; // 멀리 있는 획은 바로 건너뜀 (획이 많을 때 빠르게)
       const b = brushes[st.brush] || {}, w = (b.size || 6) * (st.size || 1) / 2;
       const pts = st.pts, lim = rad + w;
       // 점 사이 선분까지의 거리로 본다 (점이 드문 곧은 획도 가운데를 지우면 지워지게)
@@ -188,6 +239,55 @@
       }
     });
     return hit;
+  }
+
+  /* ---------- 채우기: 선으로 둘러싼 곳 찾기 ----------
+    rgba: 선 그림(레이어를 합친 것)의 픽셀, 투명도(알파)가 thr보다 낮은 곳을 빈 곳으로 본다.
+    (x,y)에서 이어진 빈 곳을 찾고, 선 밑으로 grow 픽셀만큼 넓혀 칠과 선 사이에 흰 틈이 안 생기게 한다.
+    돌려주는 것: { mask: Uint8Array(w*h, 1=칠함), box: {x0,y0,x1,y1}, count } 또는 선 위를 눌렀으면 null */
+  function floodMask(rgba, w, h, x, y, thr = 128, grow = 2) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= w || y >= h) return null;
+    const mask = new Uint8Array(w * h), free = i => !mask[i] && rgba[i * 4 + 3] < thr;
+    if (!free(y * w + x)) return null;
+    let x0 = x, x1 = x, y0 = y, y1 = y, count = 0;
+    const stack = [x, y];
+    while (stack.length) {
+      const sy = stack.pop(), sx = stack.pop(), row = sy * w;
+      if (!free(row + sx)) continue;
+      let l = sx, r = sx;
+      while (l > 0 && free(row + l - 1)) l--;
+      while (r < w - 1 && free(row + r + 1)) r++;
+      for (let i = l; i <= r; i++) mask[row + i] = 1;
+      count += r - l + 1;
+      if (l < x0) x0 = l; if (r > x1) x1 = r; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+      for (const ny of [sy - 1, sy + 1]) {
+        if (ny < 0 || ny >= h) continue;
+        const nr = ny * w;
+        let i = l;
+        while (i <= r) {
+          if (free(nr + i)) { stack.push(i, ny); while (i <= r && free(nr + i)) i++; }
+          else i++;
+        }
+      }
+    }
+    if (grow > 0) { // 네모 안에서 가로·세로로 넓히기
+      const bx0 = Math.max(0, x0 - grow), bx1 = Math.min(w - 1, x1 + grow), by0 = Math.max(0, y0 - grow), by1 = Math.min(h - 1, y1 + grow);
+      const tmp = new Uint8Array(w * h);
+      for (let yy = by0; yy <= by1; yy++) for (let xx = bx0; xx <= bx1; xx++) {
+        const a = Math.max(bx0, xx - grow), b = Math.min(bx1, xx + grow);
+        for (let k = a; k <= b; k++) if (mask[yy * w + k]) { tmp[yy * w + xx] = 1; break; }
+      }
+      count = 0;
+      for (let yy = by0; yy <= by1; yy++) for (let xx = bx0; xx <= bx1; xx++) {
+        const a = Math.max(by0, yy - grow), b = Math.min(by1, yy + grow);
+        let on = 0;
+        for (let k = a; k <= b; k++) if (tmp[k * w + xx]) { on = 1; break; }
+        mask[yy * w + xx] = on; count += on;
+      }
+      x0 = bx0; x1 = bx1; y0 = by0; y1 = by1;
+    }
+    return { mask, box: { x0, y0, x1, y1 }, count };
   }
 
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
@@ -257,5 +357,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

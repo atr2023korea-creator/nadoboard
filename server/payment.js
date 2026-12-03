@@ -109,6 +109,8 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (order.status === 'paid') return done(order); // 같은 결제는 한 번만
     let pay = { id: order.id, status: 'paid', amount: 0, currency: 'KRW' }; // 0원(남은 값으로 다 덮은 업그레이드)은 대행사를 거치지 않는다
     if (order.amount > 0) pay = await provider.getPayment(order.id);
+    // 기다리는 사이 다른 요청(화면 확인·웹훅)이 먼저 반영했을 수 있다 → 다시 읽어 한 번만 지급 (2026-12-03 시험 결제에서 추가 크레딧 이중 지급)
+    { const cur = store.getOrder(orderId); if (cur && cur.status === 'paid') return done(cur); if (cur && cur.status !== order.status) fail(cur.status === 'review' ? 'pay_mismatch' : 'pay_failed'); }
     if (pay.status !== 'paid') { if (pay.status === 'failed') store.putOrder(order.id, { ...order, status: 'failed' }); fail('pay_pending'); }
     if (pay.amount !== order.amount || pay.currency !== 'KRW') {
       store.putOrder(order.id, { ...order, status: 'review' });

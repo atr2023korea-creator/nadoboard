@@ -101,6 +101,20 @@ async function setup(store = createStore()) {
     ok(r.status === 409 && r.j.error === 'pay_mismatch' && alerts.some(a => a.reason === 'amount_mismatch') && (await call('GET', '/v1/me', { token: tok })).j.credits === 400, '금액이 다르면 반영하지 않고 운영자 알림');
   }
 
+  /* 3-1. 화면 확인과 웹훅이 동시에 와도 한 번만 지급 (2026-12-03 시험 결제에서 이중 지급) */
+  {
+    const { call, login, pg, store } = await setup();
+    const tok = await login('race@example.com');
+    let r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: r.j.orderId, billingKey: pg.issueBillingKey() } });
+    r = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'pack:pack100' } });
+    const id = r.j.orderId; pg.pay(id, 3900);
+    const hk = pg.hook('Transaction.Paid', id);
+    const [a, b] = await Promise.all([call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: id } }), call('POST', '/v1/pay/webhook', { raw: hk.raw, headers: hk.headers })]);
+    const lots = store.ledgerOf('race@example.com', 1e9).filter(l => l.kind === 'pack' && l.ref === id);
+    ok(a.status === 200 && b.status === 200 && lots.length === 1 && (await call('GET', '/v1/me', { token: tok })).j.credits === 50 + 250 + 100, '화면 확인·웹훅이 동시에 와도 추가 크레딧은 한 번만');
+  }
+
   /* 4. 정기결제 갱신·실패·유예·해지 */
   {
     const { call, login, pg, store, tick, h } = await setup();

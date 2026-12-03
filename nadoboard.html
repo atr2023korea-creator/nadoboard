@@ -3780,7 +3780,12 @@ const $ = s => document.querySelector(s);
 /* 한글 조합 중에는 글 칸의 input 처리를 하나도 돌리지 않는다 (2026-12-03 대표님 "타이핑이 느리고 마지막 한 글자가 안 보이다가 한 글자 더 넣어야 보인다").
   원인: 조합 중(isComposing)에도 input 마다 칸 높이를 접었다 펴고(시놉시스 fitSynText·소설 novelGrow 등) 글 전체를 다시 읽거나(소설 parseNovelBody, 연출 editMasterEp→목차 다시 그리기)
   제목·자동 저장을 건드려, 조합 중인 글자가 다시 그려지지 않았다. → 조합 중 input 은 여기서 멈추고, 조합이 끝나면(compositionend) 한 번만 input 을 다시 보낸다 */
-window.addEventListener('input', e => { if (e.isComposing) e.stopImmediatePropagation(); }, true);
+window.addEventListener('input', e => { lastTyped = performance.now(); if (e.isComposing) e.stopImmediatePropagation(); }, true);
+// 지금 치는 중인가: 한글 조합 중이거나 방금(0.7초 안) 쳤다. 이때는 글칸을 새로 만들거나 화면을 크게 다시 그리지 않는다
+let imeOn = false, lastTyped = -1e9;
+const typingNow = () => imeOn || performance.now() - lastTyped < 700;
+window.addEventListener('compositionstart', () => { imeOn = true; }, true);
+window.addEventListener('compositionend', () => { imeOn = false; lastTyped = performance.now(); }, true);
 window.addEventListener('compositionend', e => {
   const x = e.target;
   if (x && (x.tagName === 'TEXTAREA' || x.tagName === 'INPUT' || x.isContentEditable)) setTimeout(() => { if (x.isConnected) x.dispatchEvent(new Event('input', { bubbles: true })); }, 0);
@@ -10560,9 +10565,17 @@ function renderNovelPane() {
   // 이 화의 계획 (마스터: 요약·끝 훅·줄거리) — 읽기만, 고치기는 연출 설정 탭
   const plan = cur && (cur.summary || cur.hook || cur.plot) ? el('details', { class: 'nv-plan' }, el('summary', { 'data-tip': t('tip.nv.plan') }, `${w.ep(cur.order)}${cur.title ? ' · ' + cur.title : ''}${cur.summary ? ' — ' + cur.summary : ''}`),
     ...(cur.hook ? [el('p', {}, `${t('nv.plan.hook')}: ${cur.hook}`)] : []), ...(cur.plot ? String(cur.plot).split('\n').map(l => el('p', {}, '· ' + l.trim())) : [])) : null;
+  /* 치는 중(한글 조합 중이거나 방금 친 뒤)에 render()가 불리면(자동 저장 → 클라우드에서 받은 것 → 작품 다시 열기 등) 글칸을 새로 만들지 않는다.
+     새로 만들면 조합 중인 글자가 빠진 값이 들어가고, 삼성 키보드는 조합이 끊겨 '놓ㄱ 는ㄱ'처럼 자음만 남고 모음이 사라졌다 (2026-12-03 태블릿 소설 화면) */
+  const old = $('#nv-text');
+  if (old && old.isConnected && document.activeElement === old && old.__file === fileName && typingNow()) { novelCountShow(); return true; }
   const ta = el('textarea', { id: 'nv-text', class: 'nv-text', placeholder: t('ph.nv.text'), 'data-tip': t('tip.nv.text'), spellcheck: 'true' });
+  ta.__file = fileName;
   ta.value = novelBody();
-  ta.addEventListener('input', () => { doc.scenes = parseNovelBody(ta.value); novelGrow(ta); touch(); novelCountShow(); novelPrevSoon(); novelRailSoon(); });
+  // 칠 때: 글 전체를 다시 읽는 것은 가볍게 두고, 칸 높이는 접었다 펴지 않고 넘칠 때만 늘린다(화면 전체 다시 배치를 피함). 미리보기·목차는 손을 멈춘 뒤에
+  ta.addEventListener('input', () => { doc.scenes = parseNovelBody(ta.value); novelGrowSoon(ta); touch(); novelCountShow(); novelPrevSoon(); novelRailSoon(); });
+  ta.addEventListener('blur', () => novelGrow(ta));
+  ta.addEventListener('keydown', e => indentKey(e, ta)); // Tab = 들여쓰기, Shift+Tab = 내어쓰기 (다른 글칸과 같음)
   const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
   ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
   const main = el('div', { class: 'nv-main' }, tools, ...(plan ? [plan] : []), ta, el('div', { class: 'ai-status nv-status' }),
@@ -10573,6 +10586,10 @@ function renderNovelPane() {
   return true;
 }
 function novelGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(360, ta.scrollHeight + 4) + 'px'; }
+function novelGrowSoon(ta) {
+  if (ta.__grow) return;
+  ta.__grow = requestAnimationFrame(() => { ta.__grow = 0; if (ta.scrollHeight > ta.clientHeight) ta.style.height = Math.max(360, ta.scrollHeight + 4) + 'px'; });
+}
 // 커서가 있는 장면 번호 (첫 장면은 머리 줄이 없을 수 있다)
 function novelSceneAt(text, pos) {
   const before = String(text).slice(0, pos).split('\n'), heads = before.filter(l => /^##(?!#)/.test(l)).length;
@@ -10593,8 +10610,9 @@ function novelCountShow() {
   const c = novelCount(novelAllText()), goal = novelTarget();
   const box = $('#nv-count'); if (box) box.textContent = t('nv.total', { all: fmtN(c.all), bare: fmtN(c.bare), sheets: fmtN(c.sheets) }) + (goal ? ' · ' + t('nv.goal', { goal: fmtN(goal), p: Math.round(c.all / goal * 100) }) : '');
 }
-function novelPrevSoon() { clearTimeout(novelPrevSoon.h); novelPrevSoon.h = setTimeout(() => renderPreview(), 300); }
-function novelRailSoon() { clearTimeout(novelRailSoon.h); novelRailSoon.h = setTimeout(() => renderRail(), 600); }
+// 미리보기·목차 다시 그리기는 손을 멈춘 뒤에 (치는 중이면 더 미룸). 예전 300·600ms는 태블릿에서 다음 글자 조합 중에 돌았다
+function novelPrevSoon() { clearTimeout(novelPrevSoon.h); novelPrevSoon.h = setTimeout(function go() { if (typingNow()) novelPrevSoon.h = setTimeout(go, 400); else renderPreview(); }, 700); }
+function novelRailSoon() { clearTimeout(novelRailSoon.h); novelRailSoon.h = setTimeout(function go() { if (typingNow()) novelRailSoon.h = setTimeout(go, 400); else renderRail(); }, 1200); }
 // 장면 나누기: 커서 자리(없으면 끝)에 '## 장면' 줄
 function novelAddScene() {
   const ta = $('#nv-text'); showTab('conti');

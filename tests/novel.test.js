@@ -65,6 +65,28 @@ setTimeout(async () => {
   ta.value = ta.value + '\n민수는 고개를 숙였다.'; ta.dispatchEvent(new w.Event('input'));
   ok(run(`doc.scenes[1].prose`).endsWith('민수는 고개를 숙였다.') && run('dirty'), '편집기에 쓰면 바로 저장 글에');
   ok(/공백 포함 \d+자/.test($('#nv-count').textContent), '글자 수: ' + $('#nv-count').textContent);
+  const keepBody = run('novelBody()');
+  // 태블릿 한글 깨짐(2026-12-03 '놓ㄱ 는ㄱ'): 치는 중(조합 중)에 render()가 불려도 글칸을 새로 만들지 않고 값도 덮지 않는다
+  { ta.focus(); ta.dispatchEvent(new w.Event('compositionstart', { bubbles: true }));
+    ta.value += '놓ㄱ'; // 조합 중인 글자 (doc 에는 아직 없음)
+    run('render()');
+    const same = $('#nv-text') === ta && ta.value.endsWith('놓ㄱ');
+    ta.dispatchEvent(new w.Event('compositionend', { bubbles: true }));
+    ok(same && run('typingNow()'), '조합 중 render(): 같은 글칸·조합 중인 글자 그대로');
+    run('lastTyped = -1e9'); ta.blur(); run('render()');
+    ok($('#nv-text') !== ta && !run('typingNow()'), '치는 중이 아니면 render()가 글칸을 새로 그림'); }
+  // 들여쓰기: 소설 글칸도 Tab = 들여쓰기, Shift+Tab = 내어쓰기
+  { const t2 = $('#nv-text'); t2.value = '첫 문단.\n둘째 문단.'; t2.setSelectionRange(0, 0);
+    t2.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    const inBody = run('novelBody()').startsWith('  첫 문단.');
+    t2.setSelectionRange(0, t2.value.length); t2.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    ok(inBody && t2.value === '첫 문단.\n둘째 문단.', '소설 글칸 Tab 들여쓰기·Shift+Tab 내어쓰기 — ' + JSON.stringify(t2.value)); }
+  // 미리보기·목차는 치는 중이면 미룬다 (예전 300·600ms는 다음 글자 조합 중에 돌았다)
+  { let n = 0; const orig = w.renderPreview; w.renderPreview = () => { n++; };
+    run('imeOn = true; novelPrevSoon()'); await new Promise(r => setTimeout(r, 900)); const during = n;
+    run('imeOn = false; lastTyped = -1e9'); await new Promise(r => setTimeout(r, 500));
+    w.renderPreview = orig; ok(during === 0 && n === 1, `미리보기: 조합 중엔 안 그리고 끝나면 한 번 (${during}, ${n})`); }
+  run(`doc.scenes = parseNovelBody(${JSON.stringify(keepBody)}); render();`);
   ok(w.document.querySelectorAll('#rail-list .tr-cut').length === 0 && w.document.querySelectorAll('#rail-list .tr-scene').length === 2, '목차 나무: 화 → 장면');
   run(`prevMode = 'ep'; renderPreview();`);
   ok(w.document.querySelectorAll('#prev-body .nv-read p').length === 6, '미리보기: 웹소설 읽기 (문단 6개)');

@@ -128,6 +128,26 @@ patchZip();
   const back = await NDX.readNdx(JSZip, await doneMsg.ndx.arrayBuffer(), 'uint8array');
   ok(back.layers.map(l => `${l.name}:${l.kind}`).join(',') === '선화:strokes,배경:raster' && back.layers[0].strokes.length === 2 && back.layers[0].strokes[0].pts[0].t === 0, '완료한 파일: 선화(획 2개, 시간 포함) + 배경');
 
+  // 이모지 아이콘 금지: 단색 선 그림(SVG)
+  ok(!/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(penHtml) && $p('#ldel svg') && $p('#llist .eye svg') && $p('#llist .raster .lname svg'), '펜 화면: 이모지 없이 선 아이콘 (눈·그림 레이어·지우기)');
+  // 스포이트: 6 또는 Alt 누른 채 누르기 → 색을 집고, 쓰던 펜으로 돌아감
+  pe("vctx.getImageData = () => ({ data: [200, 16, 32, 255] })");
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '6' }));
+  ok(pe('tool') === 'picker' && $p('[data-tool="picker"]').dataset.tip.startsWith('스포이트'), '숫자 6 = 스포이트 (말풍선)');
+  const nStrokes = pe('active.strokes.length');
+  ptr('pointerdown', 100, 100); ptr('pointerup', 100, 100);
+  ok(pe('color.value') === '#c81020' && pe('tool') === 'gpen' && pe('active.strokes.length') === nStrokes, '스포이트로 색을 집고 G펜으로 돌아감 (획은 안 생김)');
+  pe("vctx.getImageData = () => ({ data: [0, 0, 255, 255] })");
+  { const e = new pw.MouseEvent('pointerdown', { clientX: 50, clientY: 50, bubbles: true, button: 0, altKey: true }); Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'pen' }, pressure: { value: 0.7 } }); $p('#view').dispatchEvent(e); ptr('pointerup', 50, 50); }
+  ok(pe('color.value') === '#0000ff' && pe('active.strokes.length') === nStrokes, 'Alt 누른 채 누르기 = 스포이트');
+  pe("color.value = '#1a1a1a'");
+  // [ ] = 굵기
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: ']' }));
+  ok(+pe('size.value') === 1.3 && $p('#msg').textContent === '굵기 1.3배', '] = 굵게 (알림)');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' })); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '[' }));
+  ok(+pe('size.value') === 0.8, '[ = 가늘게');
+  pe("size.value = '1'");
+
   // 확대·이동
   ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');
   const z0 = pe('zoom');
@@ -159,12 +179,18 @@ patchZip();
   $p('#llist .lrow:nth-child(1) .eye').click();
   ok(pe('layers[0].visible') === false, '눈 버튼으로 숨기기');
   draw(20, 20, 60, 60);
-  ok(pe('layers[0].strokes.length') === 1 && $p('#msg').textContent === '숨긴 레이어에는 그릴 수 없어요', '숨긴 레이어에는 안 그려지고 안내');
+  ok(pe('layers[0].strokes.length') === 1 && !$p('#alert').hidden && $p('#alert-h').textContent === '숨긴 레이어에는 그릴 수 없어요' && $p('#alert-p').textContent.includes('눈 버튼'), '숨긴 레이어에는 안 그려지고 가운데 창으로 안내 (무엇·어떻게)');
+  pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '3' }));
+  ok(pe('tool') === 'gpen', '안내 창이 떠 있는 동안에는 단축키가 먹지 않음');
+  $p('#alert-ok').click();
+  ok($p('#alert').hidden && $p('#alert-ok').dataset.tip, '[확인]으로 안내 창 닫기 (말풍선 있음)');
   $p('#undo').click();
   ok(pe('layers[0].visible') !== false, '숨기기도 되돌리기');
   $p('#llist .lrow:nth-child(3) .lname').click();
   draw(20, 20, 60, 60);
-  ok(pe('active.kind') === 'raster' && $p('#msg').textContent.startsWith('그림 레이어에는'), '그림 레이어에는 안 그려지고 안내');
+  ok(pe('active.kind') === 'raster' && !$p('#alert').hidden && $p('#alert-h').textContent.startsWith('그림 레이어에는'), '그림 레이어에는 안 그려지고 가운데 창으로 안내');
+  $p('#alert').dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok($p('#alert').hidden, 'Esc로 안내 창 닫기');
   $p('#llist .lrow:nth-child(1) .lname').click();
   $p('#ldown').click();
   ok(pe('layers.map(l => l.name).join()') === '선화,레이어 2,배경', '아래로');

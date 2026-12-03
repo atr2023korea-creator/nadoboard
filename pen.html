@@ -51,6 +51,15 @@ input[type=range]{width:110px}
 #tip b{display:block;color:var(--tip-head)}
 #msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #msg.show{opacity:1}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;pointer-events:none}
+.lname .ic{width:16px;height:16px;margin-right:5px;vertical-align:-3px}
+/* 안 되는 일·오류는 화면 가운데 창으로 (모든 나도 프로그램 규칙) */
+#alert{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+#alert[hidden]{display:none}
+#alert .box{background:var(--bar);color:var(--ink);border:1px solid var(--soft);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:22px 24px 18px;width:min(380px,90vw)}
+#alert h2{margin:0 0 8px;font-size:17px}
+#alert p{margin:0 0 18px;font-size:14px;line-height:1.6;color:var(--muted);white-space:pre-line}
+#alert .row{display:flex;justify-content:flex-end;gap:8px}
 </style>
 <script src="vendor/jszip/jszip.min.js"></script>
 <script src="ndx-core.js"></script>
@@ -62,6 +71,7 @@ input[type=range]{width:110px}
   <button data-tool="marker" data-k="marker"></button>
   <button data-tool="eraser" data-k="eraser"></button>
   <button data-tool="strokeEraser" data-k="strokeEraser"></button>
+  <button data-tool="picker" data-k="picker"></button>
   <span class="sep"></span>
   <label class="ctl" data-k="color"><span></span><input id="color" type="color" value="#1a1a1a"></label>
   <label class="ctl" data-k="size"><span></span><input id="size" type="range" min="0.3" max="4" step="0.1" value="1"></label>
@@ -89,6 +99,7 @@ input[type=range]{width:110px}
   <ol id="llist"></ol>
   <label class="lop ctl" data-k="lop"><span></span><input id="lop" type="range" min="0" max="100" step="1" value="100"></label>
 </aside>
+<div id="alert" hidden role="alertdialog" aria-modal="true" aria-labelledby="alert-h"><div class="box"><h2 id="alert-h"></h2><p id="alert-p"></p><div class="row"><button id="alert-ok" class="primary" data-k="alertOk"></button></div></div></div>
 <div id="tip" role="tooltip"></div>
 <div id="msg" role="status"></div>
 <script>
@@ -101,8 +112,15 @@ const I18N = {
     marker: ['마커', '마커 (3)\n반투명한 넓은 붓이에요. 명암이나 영역 표시에 써요.'],
     eraser: ['지우개', '지우개 (4)\n문지른 자리만 지워요. 지운 자국도 획으로 남아서 나중에 되살릴 수 있어요.'],
     strokeEraser: ['획 지우개', '획 지우개 (5)\n닿은 획을 통째로 지워요. 벡터라서 가능한 기능이에요.'],
+    picker: ['스포이트', '스포이트 (6, Alt 누른 채 누르기)\n그림에서 누른 곳의 색을 집어 펜 색으로 써요. 집은 뒤에는 쓰던 펜으로 돌아가요.'],
     color: ['색', '색\n다음에 그릴 획의 색을 골라요.'],
-    size: ['굵기', '굵기\n다음에 그릴 획의 굵기 배율이에요. 펜의 기본 굵기에 곱해져요.'],
+    size: ['굵기', '굵기 ([ 가늘게, ] 굵게)\n다음에 그릴 획의 굵기 배율이에요. 펜의 기본 굵기에 곱해져요.'],
+    alertOk: ['확인', '확인 (Enter)\n이 창을 닫아요.'],
+    sizeNow: '굵기 {n}배', picked: '색을 집었어요: {c}',
+    rasterNoH: '그림 레이어에는 그릴 수 없어요', hiddenNoH: '숨긴 레이어에는 그릴 수 없어요', failedH: '나도그림을 만들지 못했어요', openFailedH: '그림을 열지 못했어요',
+    rasterNoP: '밑그림·배경 같은 그림 레이어는 펜으로 그릴 수 없어요.\n오른쪽 레이어 창에서 획 레이어(선화 등)를 누르거나 [＋]로 새 레이어를 만든 뒤 그리세요.',
+    hiddenNoP: '지금 고른 레이어가 숨겨져 있어요.\n레이어 창에서 그 레이어의 눈 버튼을 눌러 보이게 한 뒤 그리세요.',
+    failedP: '이유: {e}\n그린 획은 그대로 있어요. 잠시 뒤 [완료]를 다시 눌러 보세요.',
     undo: ['되돌리기', '되돌리기 (Ctrl+Z, 두 손가락 톡)\n마지막으로 한 일을 취소해요.'],
     redo: ['다시 하기', '다시 하기 (Ctrl+Y, 세 손가락 톡)\n되돌린 일을 다시 해요.'],
     under: ['밑그림', '밑그림 보기·숨기기\n그림 레이어(밑그림, 배경)를 보이거나 숨겨요. 저장할 때도 이 상태 그대로예요.'],
@@ -114,7 +132,7 @@ const I18N = {
     addLayer: ['＋', '새 레이어\n고른 레이어 바로 위에 빈 획 레이어를 만들어요.'],
     upLayer: ['↑', '위로\n고른 레이어를 한 칸 올려요. 위에 있는 레이어가 앞에 보여요.'],
     downLayer: ['↓', '아래로\n고른 레이어를 한 칸 내려요.'],
-    delLayer: ['🗑', '레이어 지우기\n고른 레이어를 지워요. 되돌리기로 살릴 수 있어요. 획 레이어가 하나뿐이면 지울 수 없어요.'],
+    delLayer: ['', '레이어 지우기\n고른 레이어를 지워요. 되돌리기로 살릴 수 있어요. 획 레이어가 하나뿐이면 지울 수 없어요.'],
     lop: ['투명도', '레이어 투명도\n고른 레이어가 얼마나 진하게 보일지 정해요. 저장할 때도 그대로예요.'],
     eyeTip: '보이기·숨기기\n이 레이어를 보이거나 숨겨요. 숨긴 레이어에는 그릴 수 없어요.',
     rowTip: '획 레이어\n누르면 이 레이어에 그려요. 두 번 누르면 이름을 바꿔요.',
@@ -129,8 +147,15 @@ const I18N = {
     marker: ['Marker', 'Marker (3)\nA wide translucent brush for shading or marking areas.'],
     eraser: ['Eraser', 'Eraser (4)\nErases only where you rub. The erasing is also kept as a stroke, so it can be undone later.'],
     strokeEraser: ['Stroke eraser', 'Stroke eraser (5)\nDeletes whole strokes it touches. Possible because strokes are vectors.'],
+    picker: ['Eyedropper', 'Eyedropper (6, or hold Alt and press)\nPicks the color where you press on the drawing and uses it as the pen color. After picking, you go back to the pen you were using.'],
     color: ['Color', 'Color\nPick the color of the next strokes.'],
-    size: ['Width', 'Width\nWidth multiplier for the next strokes, applied to the pen\'s base width.'],
+    size: ['Width', 'Width ([ thinner, ] thicker)\nWidth multiplier for the next strokes, applied to the pen\'s base width.'],
+    alertOk: ['OK', 'OK (Enter)\nCloses this window.'],
+    sizeNow: 'Width ×{n}', picked: 'Picked color: {c}',
+    rasterNoH: 'You cannot draw on an image layer', hiddenNoH: 'You cannot draw on a hidden layer', failedH: 'Could not make the NadoDraw file', openFailedH: 'Could not open the drawing',
+    rasterNoP: 'Image layers such as underlays and backgrounds cannot be drawn on with the pen.\nPress a stroke layer (such as Line art) in the layer panel on the right, or make a new one with [＋], then draw.',
+    hiddenNoP: 'The picked layer is hidden.\nPress that layer\'s eye button in the layer panel to show it, then draw.',
+    failedP: 'Reason: {e}\nYour strokes are still here. Press [Done] again in a moment.',
     undo: ['Undo', 'Undo (Ctrl+Z, two-finger tap)\nCancels the last action.'],
     redo: ['Redo', 'Redo (Ctrl+Y, three-finger tap)\nRedoes what you undid.'],
     under: ['Underlay', 'Show/hide underlay\nShows or hides the image layers (underlay, background). Saved as shown.'],
@@ -142,7 +167,7 @@ const I18N = {
     addLayer: ['＋', 'New layer\nMakes an empty stroke layer right above the picked layer.'],
     upLayer: ['↑', 'Up\nMoves the picked layer up one step. Upper layers show in front.'],
     downLayer: ['↓', 'Down\nMoves the picked layer down one step.'],
-    delLayer: ['🗑', 'Delete layer\nDeletes the picked layer. Undo brings it back. You cannot delete the only stroke layer.'],
+    delLayer: ['', 'Delete layer\nDeletes the picked layer. Undo brings it back. You cannot delete the only stroke layer.'],
     lop: ['Opacity', 'Layer opacity\nSets how strongly the picked layer shows. Saved as set.'],
     eyeTip: 'Show/hide\nShows or hides this layer. You cannot draw on a hidden layer.',
     rowTip: 'Stroke layer\nPress to draw on this layer. Press twice to rename it.',
@@ -169,7 +194,27 @@ document.querySelectorAll('[data-k]').forEach(e => {
 });
 const $ = s => document.querySelector(s);
 $('#layers .lt').textContent = T('layers')[0];
+// 아이콘: 단색 선 그림(SVG). 이모지는 쓰지 않는다
+const ICON = {
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.3C3.8 9 2 12 2 12s3.6 6 10 6c1.6 0 3-.4 4.2-.9"/><path d="M9.9 10a2.8 2.8 0 0 0 4 4"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/>',
+};
+const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+$('#ldel').innerHTML = icon('trash'); $('#ldel').setAttribute('aria-label', T('delLayer')[1].split('\n')[0]);
 function say(s) { const m = $('#msg'); m.textContent = s; m.classList.add('show'); clearTimeout(say.h); say.h = setTimeout(() => m.classList.remove('show'), 2400); }
+// 안 되는 일·오류: 화면 가운데 창 (작은 알림 글씨로 넘기지 않는다)
+let alertBack = null;
+function alertBox(head, body) {
+  hideTip();
+  $('#alert-h').textContent = head; $('#alert-p').textContent = body || '';
+  alertBack = document.activeElement;
+  $('#alert').hidden = false; $('#alert-ok').focus();
+}
+function closeAlert() { $('#alert').hidden = true; if (alertBack && alertBack.focus) alertBack.focus(); alertBack = null; }
+$('#alert-ok').onclick = closeAlert;
+$('#alert').addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); closeAlert(); } });
 
 /* ---------- 말풍선: 마우스 올리기, 키보드 이동, 길게 누르기 (철칙 1) ---------- */
 const tipEl = $('#tip');
@@ -287,10 +332,12 @@ function renderLayers() {
     const li = document.createElement('li');
     li.className = 'lrow' + (l === active ? ' on' : '') + (l.kind === 'raster' ? ' raster' : '');
     const eye = document.createElement('button');
-    eye.className = 'eye'; eye.textContent = l.visible === false ? '◌' : '👁'; eye.dataset.tip = T('eyeTip');
+    eye.className = 'eye'; eye.innerHTML = icon(l.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('eyeTip');
+    eye.setAttribute('aria-label', T('eyeTip').split('\n')[0]); eye.setAttribute('aria-pressed', String(l.visible !== false));
     eye.onclick = () => { snapshot(); l.visible = l.visible === false; compose(); renderLayers(); };
     const nm = document.createElement('button');
-    nm.className = 'lname'; nm.textContent = (l.kind === 'raster' ? '▦ ' : '') + l.name;
+    nm.className = 'lname'; nm.textContent = l.name;
+    if (l.kind === 'raster') nm.insertAdjacentHTML('afterbegin', icon('image'));
     nm.dataset.tip = T(l.kind === 'raster' ? 'rasterTip' : 'rowTip');
     nm.onclick = () => { active = l; renderLayers(); };
     nm.ondblclick = () => rename(l, nm);
@@ -358,11 +405,17 @@ if (isNarrow()) lpanel.hidden = true;
 $('#ltoggle').classList.toggle('on', !lpanel.hidden);
 
 /* ---------- 도구·단축키 ---------- */
-function setTool(t) { tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (brushes[t]?.color && t !== 'eraser') color.value = brushes[t].color; }
+let lastPen = 'gpen';
+function setTool(t) { if (t !== 'picker') lastPen = t; tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); if (brushes[t]?.color && t !== 'eraser') color.value = brushes[t].color; }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#under').onclick = () => { underVisible = !underVisible; $('#under').classList.toggle('on', underVisible); compose(); };
 let spaceDown = false;
+function setSize(v) {
+  size.value = Math.min(+size.max, Math.max(+size.min, Math.round(v * 10) / 10));
+  say(T('sizeNow').replace('{n}', size.value));
+}
 addEventListener('keydown', e => {
+  if (!$('#alert').hidden) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
@@ -370,7 +423,9 @@ addEventListener('keydown', e => {
   if (e.key === '+' || e.key === '=') return zoomCenter(1.25);
   if (e.key === '-') return zoomCenter(0.8);
   if (e.key === '0') return fit();
-  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser' }[e.key];
+  if (e.key === '[') return setSize(+size.value * 0.8);
+  if (e.key === ']') return setSize(Math.max(+size.value + 0.1, +size.value * 1.25));
+  const t = { 1: 'gpen', 2: 'pencil', 3: 'marker', 4: 'eraser', 5: 'strokeEraser', 6: 'picker' }[e.key];
   if (t) setTool(t);
 });
 addEventListener('keyup', e => { if (e.key === ' ') { e.preventDefault(); spaceDown = false; stage.classList.remove('pan'); } });
@@ -409,6 +464,17 @@ function eraseAt(e) {
   active.strokes = active.strokes.filter((_, i) => !hit.includes(i));
   renderLayer(active); compose();
 }
+// 스포이트: 보이는 그림(모든 레이어를 합친 화면)에서 색을 집는다. 그림 밖이면 아무 일도 없다
+function pickColor(e) {
+  const p = pos(e), x = Math.floor(p.x), y = Math.floor(p.y);
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  let d;
+  try { d = vctx.getImageData(x, y, 1, 1)?.data; } catch { d = null; }
+  if (!d || !d[3]) return; // 투명한 곳(아무것도 없음)
+  const c = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+  if (tool === 'picker') setTool(lastPen === 'eraser' || lastPen === 'strokeEraser' ? 'gpen' : lastPen); // 펜을 바꾸면 펜의 기본 색이 들어오니 먼저 바꾼다
+  color.value = c; say(T('picked').replace('{c}', c));
+}
 function startPan(e) { const p = stagePt(e); pan = { id: e.pointerId, sx: p.x, sy: p.y, px0: panX, py0: panY }; }
 stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') penSeen = true;
@@ -427,7 +493,8 @@ stage.addEventListener('pointerdown', e => {
   }
   if (e.button === 1 || (e.button === 0 && spaceDown)) { e.preventDefault(); startPan(e); return; }
   if (e.button > 0) return;
-  if (active.kind !== 'strokes' || active.visible === false) { say(T(active.kind !== 'strokes' ? 'rasterNo' : 'hiddenNo')); return; }
+  if (tool === 'picker' || e.altKey) { pickColor(e); return; }
+  if (active.kind !== 'strokes' || active.visible === false) { const k = active.kind !== 'strokes' ? 'rasterNo' : 'hiddenNo'; alertBox(T(k + 'H'), T(k + 'P')); return; }
   view.setPointerCapture(e.pointerId);
   cur = { id: e.pointerId, t0: e.timeStamp, snap: false };
   if (tool === 'strokeEraser') { eraseAt(e); return; }
@@ -532,11 +599,11 @@ $('#done').onclick = async () => {
     tc.getContext('2d').drawImage(mc, 0, 0, tc.width, tc.height);
     const ndx = await NDX.buildNdx(JSZip, { w: W, h: H, brushes, layers: out, merged, thumb: await toBlob(tc), extraFiles });
     parent.postMessage({ type: 'nado-draw-done', ndx, png: merged }, '*');
-  } catch (e) { say(T('failed').replace('{e}', e.message || e)); $('#done').disabled = false; }
+  } catch (e) { alertBox(T('failedH'), T('failedP').replace('{e}', e.message || e)); $('#done').disabled = false; }
 };
 addEventListener('message', e => {
   if (e.source !== parent || !e.data || e.data.type !== 'nado-draw-open') return;
-  open(e.data).catch(err => say(T('failed').replace('{e}', err.message || err)));
+  open(e.data).catch(err => alertBox(T('openFailedH'), T('failed').replace('{e}', err.message || err)));
 });
 if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
 else open({}); // 혼자 열었을 때는 빈 캔버스로 (시험용)

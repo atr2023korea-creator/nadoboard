@@ -14,8 +14,8 @@ const MASCOT_DIR = path.join(ROOT_MAIN, 'design', 'mascot');
 const REF = path.join(MASCOT_DIR, '시안1_기본전신.png');
 
 // 캐릭터 설명 (모든 그림에 같은 글: 얼굴·옷이 흔들리지 않게)
-const CHARACTER = 'The same girl as in the reference image: a cheerful high-school student with a light-brown short bob just above the shoulders, bright green eyes, a black ink dip pen tucked behind her right ear, a short-sleeved white summer sailor uniform with a navy collar with white stripes and a red scarf, a navy pleated skirt just above the knees, white knee socks and brown loafers. Keep her face, hair, eye color, pen and outfit exactly the same as the reference.';
-const SAFE = 'Modest everyday school outfit, all-ages content, no text, no watermark, no signature.';
+const CHARACTER = 'The same girl as in the reference image: a cheerful 24-year-old young woman (a rookie drama writer, wearing a sailor-uniform cosplay) with a light-brown short bob just above the shoulders, bright green eyes, a black ink dip pen tucked behind her right ear, a short-sleeved white summer sailor uniform with a navy collar with white stripes and a red scarf, a navy pleated skirt just above the knees, white knee socks and brown loafers. Keep her face, hair, eye color, pen and outfit exactly the same as the reference.';
+const SAFE = 'Modest cosplay outfit, adult character, all-ages content, no text, no watermark, no signature.';
 
 const SHEET = {
   front: 'Full-body character turnaround view: standing straight facing the viewer, arms relaxed at her sides, gentle hopeful smile. Plain white background, clean anime illustration like the reference.',

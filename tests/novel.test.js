@@ -163,6 +163,43 @@ setTimeout(async () => {
   run(`novelPut()`);
   ok(run(`novelBody()`) === '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.', '고른 글이 없으면 이 화 전체를 바꿈');
   delete w.__pasteAnswer;
+  // 6-2. 이 화 쓰기가 끝에서 잘리던 것 (2026-12-03): 출력 한도를 분량에 맞게 넘기고, 잘리면 못 마친 문단을 빼고 가운데 창으로 안내
+  run(`window.__nvOpts = null; sampleFn = async (input, o) => { window.__nvOpts = o; return { text: '첫 문단이다.\\n둘째 문단이다.\\n마지막 문단은 쓰다가', truncated: true }; }; doc.scenes = parseNovelBody(''); render();`);
+  await run(`novelAi('write', null)`);
+  ok(run(`window.__nvOpts.maxTokens`) >= 9000 && run(`window.__nvOpts.maxTokens`) <= 16000, '이 화 쓰기는 기본 4000토큰이 아니라 분량(5000자)에 맞는 출력 한도');
+  ok(run(`novelProp.text`) === '첫 문단이다.\n둘째 문단이다.' && $('#prob-dlg').open && $('#prob-dlg').textContent.includes('끝에서 잘렸어요'), '잘린 답은 못 마친 마지막 문단을 빼고 가운데 창으로 [AI 이어 쓰기]·[AI 앞 화에 이어 쓰기] 안내');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; }
+  run(`novelProp = null; sampleFn = null; render();`);
+  ok(run(`novelTokens(5000)`) === 9800 && run(`novelTokens(100)`) === 2000 && run(`novelTokens(20000)`) === 16000, '출력 한도: 글자×1.8+800, 2000~16000');
+  ok(!$('#novel-body [data-tip^="AI 앞 화에 이어 쓰기"]'), '앞 화가 없으면 [AI 앞 화에 이어 쓰기] 버튼 없음');
+  // 6-4. AI 글 넣기 중복 (2026-12-03 대표님 16번)
+  run(`doc.scenes = parseNovelBody('민수가 문을 열었다.'); novelProp = { kind: 'write', text: '팀장이 고개를 끄덕였다.', at: 9999, end: 9999 }; render();`);
+  run(`novelPut()`); run(`novelProp = { kind: 'write', text: '팀장이 고개를 끄덕였다.', at: 9999, end: 9999 }; novelPut()`);
+  ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.', '같은 제안을 두 번 넣지 않음');
+  run(`doc.scenes = parseNovelBody('민수가 문을 열었다.\\n팀장이 고개를 끄덕였다.\\n팀장이 고개를 끄덕였다.\\n## 둘\\n민수가 문을 열었다.\\n네.\\n네.'); render();`);
+  ok($('#novel-body .nv-fix .nv-dup')?.textContent === '같은 문단이 2개 더 있어요', '겹친 문단이 있으면 [같은 문단 한 번에 지우기] 줄');
+  [...w.document.querySelectorAll('#novel-body .nv-fix button')].find(b => b.textContent === '같은 문단 한 번에 지우기').click();
+  ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.\n\n## 장면 2 · 둘\n네.\n네.' &&!$('#novel-body .nv-fix'), '처음 것만 남기고 지움 (짧은 줄·장면 머리 줄은 그대로)');
+  run(`novelProp = { kind: 'write', text: '새 글이다.', at: 9999, end: 9999 }; render();`);
+  const fix = $('#novel-body .nv-fix'), clr = fix && fix.lastElementChild;
+  ok(clr?.textContent === '원래 글 모두 지우기' && fix.nextElementSibling.classList.contains('nv-prop') && fix.previousElementSibling.classList.contains('nv-status'), '제안이 뜨면 글칸과 제안 창 사이 오른쪽 끝 [원래 글 모두 지우기]');
+  w.__autoAsk = true; clr.click(); await new Promise(r => setTimeout(r, 30)); delete w.__autoAsk;
+  ok(run(`novelBody()`) === '' && run(`!!novelProp`), '확인 뒤 원래 글만 지우고 제안은 남음');
+  run(`novelProp = null; render();`);
+  // 6-3. 소설엔 필요 없는 칸 숨김 (2026-12-03 대표님 3·4·13번)
+  run(`prevTab = 'prop'; renderProp(); renderPreview()`);
+  ok([...$('#prop-body').querySelectorAll('.ai-grp')].map(g => g.dataset.tab).join() === 'novel' && !$('#prop-body').textContent.includes('컷 그림') && $('#prop-body [data-ai-act="nvWrite"]') && !$('#prop-body [data-ai-act="nvWrite"]').disabled, 'AI 탭: 소설 AI 버튼만 (콘티표·연출 설정·시놉시스·캐릭터 시트 없음), 버튼이 살아 있음');
+  run(`prevTab = 'prev'; renderPreview()`);
+  ok($('#prev-seg').hidden, '미리보기: 소설엔 [이 컷]/[이 화 전체] 줄 없음');
+  run(`renderSetting()`);
+  ok($('#setting [data-sec="style"]').hidden && $('#s-balloon-block').hidden && !$('#s-prose-block').hidden, '작품설정: 그림 스타일·말풍선 칸 숨김, 문체 칸은 보임');
+  ok($('#novel-body .nv-bottom .nv-save')?.textContent === '저장' && $('#novel-body .nv-bottom').lastElementChild.classList.contains('nv-save'), '소설 맨 아래 [이전 화][다음 화] 줄 오른쪽 끝에 [저장]');
+  ok($('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기'), '목차 칸 오른쪽 위 [AI 작품 전체] (소설에서만, 크레딧이라 AI)');
+  run(`window.__dirSave = dir; dir = null;`); await run(`novelWriteAll(null)`);
+  ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('작품 폴더를 먼저'), '작품 폴더가 없으면 가운데 창 안내');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; } run(`dir = window.__dirSave;`);
+  { const css = [...w.document.querySelectorAll('style')].map(x => x.textContent).join(''); ok(css.includes('body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}'), '작품명·화·작가·컷 그림 크기 줄과 캐릭터 시트 그림 상자는 소설에서 숨김'); }
+  ok(run(`novelPrevPrompt('앞 화 마지막 문장.')`).includes('## 앞 화의 끝부분\n앞 화 마지막 문장.') && run(`novelWritePrompt('앞 화 끝.')`).includes('## 앞 화의 끝부분 (이어지게)'), '앞 화에 이어 쓰기·빈 화 쓰기는 앞 화 끝부분을 보냄');
 
   // 7. 뼈대 옮기기 규칙
   run(`setting.characters = [{ ...newChar('민수'), aka: '김민수' }, newChar('팀장')]`);

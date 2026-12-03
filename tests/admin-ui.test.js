@@ -1,0 +1,180 @@
+// 관리자 화면 (admin/index.html + app.js): 실제 서버 코드(core.js + admin.js)로 끝까지 —
+// 시험 서버 이메일 로그인 → OTP → 메뉴, 모든 버튼·메뉴·표 머리 말풍선, 한국어 먼저·영어 짝, 이모지·title 툴팁 없음, 검색엔진 제외,
+// 이메일 가림·전체 보기, 크레딧 조정(가운데 확인 창), 오류는 가운데 창, 직원은 돈 버튼이 안 보임
+'use strict';
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const { createApp } = require('../server/core');
+const { createStore } = require('../server/store');
+const { createMockPay } = require('../server/payments/mock');
+const { totp, newOtpSecret } = require('../server/admin');
+const mock = require('../server/providers/mock');
+const ROOT = path.join(__dirname, '..', 'admin');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const wait = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\u{1F2FF}]/u;
+
+(async () => {
+  /* 1. 파일 규칙 */
+  ok(!EMOJI.test(html) && !EMOJI.test(js), '이모지 없음 (선 아이콘만)');
+  ok(!/\stitle=/.test(html) && !/['"]title['"]\s*:/.test(js.replace(/title:\s*t\(|title: n\.id|\{ title, /g, '')) && !/\.title\s*=/.test(js.replace(/document\.title\s*=/, '')), '브라우저 기본 title 툴팁 안 씀');
+  ok(/<meta name="robots" content="noindex, nofollow, noarchive">/.test(html) && /Disallow: \//.test(fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8')) && /X-Robots-Tag: noindex/.test(fs.readFileSync(path.join(ROOT, '_headers'), 'utf8')), '검색엔진 제외 (메타·robots.txt·머리값)');
+  ok(/script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client;/.test(html) && /frame-ancestors 'none'/.test(fs.readFileSync(path.join(ROOT, '_headers'), 'utf8')), '엄격한 CSP (스크립트는 이 화면과 구글 로그인만, 다른 사이트에 끼우기 금지)');
+  ok(!/\.innerHTML|insertAdjacentHTML|outerHTML\s*=/.test(js), '사용자 데이터를 HTML로 넣지 않음 (innerHTML 없음)');
+  ok(!/atr2023korea@|igokim|대표자\s*:/.test(html + js), '개인 정보 없음 (철칙 5)');
+
+  /* 2. 서버 + 화면 */
+  const s1 = newOtpSecret(), s2 = newOtpSecret();
+  const store = createStore(), pg = createMockPay();
+  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
+  // 회원 하나 (가리기 확인용)
+  const st = await (await h(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com' }) }))).json();
+  await h(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com', code: st.devCode }) }));
+
+  await h(new Request('http://x/v1/dl/skill', { headers: { 'cf-ipcountry': 'KR' } })); await h(new Request('http://x/v1/dl/skill', { headers: { 'cf-ipcountry': 'KR' } })); await h(new Request('http://x/v1/dl/board-html', { headers: { 'cf-ipcountry': 'US' } }));
+
+  async function open(lang = 'ko') {
+    const dom = new JSDOM(html.replace('<script src="app.js"></script>', () => '<script>' + js.replace(/<\/script>/g, () => '<\\/script>') + '</script>'), {
+      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://admin.nadotool.com/',
+      beforeParse(w) {
+        w.localStorage.setItem('nado-admin-api', JSON.stringify('http://localhost:8787'));
+        w.localStorage.setItem('nado-admin-lang', JSON.stringify(lang));
+        w.fetch = async (url, o = {}) => {
+          const r = await h(new Request('http://x' + url.replace(/^https?:\/\/[^/]+/, ''), { method: o.method || 'GET', headers: o.headers, body: o.body }));
+          const j = await r.json();
+          return { ok: r.ok, status: r.status, json: async () => j };
+        };
+        w.Element.prototype.scrollIntoView = () => { };
+      },
+    });
+    return dom.window;
+  }
+  async function signIn(w, email, secret) {
+    const $ = q => w.document.querySelector(q);
+    $('#devEmail').value = email; $('#bDevSend').click(); await wait();
+    $('#bDevVerify').click(); await wait();
+    $('#otp').value = totp(secret, Date.now()); $('#bOtp').click(); await wait(80);
+  }
+  const dlg = w => [...w.document.querySelectorAll('.dim .dlg')].pop() || null; // 맨 위 창
+  const okDlg = async w => { dlg(w).querySelector('.btns button.primary').click(); await wait(60); };
+  const untipped = w => [...w.document.querySelectorAll('#app:not([hidden]) a, #app:not([hidden]) button, #login:not([hidden]) button, .dim button, th, .dim input, .dim select, .dim textarea, main input, main select')].filter(el => !el.closest('[hidden]') && !(el.dataset.tip || el.closest('[data-tip]')));
+
+  const w = await open();
+  const $ = q => w.document.querySelector(q), $$ = q => [...w.document.querySelectorAll(q)];
+  await wait();
+  ok(!$('#login').hidden && $('#app').hidden && !$('#devLogin').hidden && $('h1').textContent === '나도 관리자', '처음엔 로그인 화면 (시험 서버면 이메일 로그인 칸)');
+  ok(untipped(w).length === 0, '로그인 화면 버튼 모두 말풍선');
+  // OTP 틀림 → 가운데 창
+  $('#devEmail').value = 'boss@example.com'; $('#bDevSend').click(); await wait(); $('#bDevVerify').click(); await wait();
+  ok(!$('#step2').hidden && $('#who2').textContent.includes('boss@example.com'), '이메일 로그인 뒤 OTP 단계');
+  $('#otp').value = '12345'; $('#bOtp').click(); await wait(60);
+  ok(dlg(w) && dlg(w).classList.contains('err') && /OTP 6자리가 맞지 않습니다/.test(dlg(w).textContent), 'OTP가 틀리면 화면 가운데 오류 창');
+  await okDlg(w);
+  $('#otp').value = totp(s1, Date.now()); $('#bOtp').click(); await wait(100);
+  ok(!$('#app').hidden && $('#login').hidden && $('#meEmail').textContent === 'boss@example.com', 'OTP가 맞으면 관리자 화면');
+  const navs = $$('#nav button').map(b => b.dataset.page);
+  ok(navs.join() === 'dash,users,passes,pricing,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
+  ok($$('.tile').length === 9 && /회원/.test($('main').textContent), '대시보드 타일');
+
+  // 윗줄: 접속자·작가 수익·내려받기·1위 나라 (모든 화면)
+  const bar = $('#statbar');
+  ok(!bar.hidden && $$('#statbar .stat').length === 4 && /지금 접속/.test(bar.textContent) && /작가 수익/.test(bar.textContent) && /3회/.test(bar.textContent) && /대한민국 2회/.test(bar.textContent), '윗줄: 접속자·작가 수익·내려받기 3회·1위 나라 대한민국');
+  ok(!/null|undefined/.test(bar.textContent) && $$('#statbar .stat').every(x => x.dataset.tip && x.tabIndex === 0), '윗줄 수치마다 말풍선 (키보드로도)');
+  ok($$('.panel .brow').length === 4 && /대한민국/.test($('.panel .brow').textContent), '대시보드: 나라별·제품별 내려받기 막대');
+  // 외부 AI 잔액 게이지
+  await new Promise(r => setTimeout(r, 10));
+  await h(new Request('http://x/v1/admin/funds', { method: 'POST', headers: { authorization: 'Admin k', 'content-type': 'application/json' }, body: JSON.stringify({ provider: 'anthropic', usd: 133, expiring: { usd: 118, at: Date.now() + 19 * 86400000 } }) }));
+  w.NadoAdmin.go('funds'); await wait(100);
+  const cards = $$('.gcard');
+  ok(cards.length === 3 && cards.every(c => c.querySelector('svg.gauge')) && /\$133\.00/.test(cards[0].textContent) && /100%/.test(cards[0].textContent) && /\$118\.00/.test(cards[0].textContent), '잔액 게이지 3개 (원형), Anthropic $133·100%·사라질 $118');
+  const links = $$('.gcard a.topup');
+  ok(links.length === 3 && links.map(a => a.href).join() === 'https://platform.claude.com/settings/billing,https://fal.ai/dashboard/usage-billing/credits,https://wavespeed.ai/top-up' && links.every(a => a.target === '_blank' && /noopener/.test(a.rel) && a.dataset.tip), '게이지 아래 업체 결제 페이지 링크 (새 창, 말풍선)');
+  ok(/잔액을 모릅니다/.test(cards[1].textContent) && cards[1].querySelector('circle.bar') === null, '모르는 잔액은 게이지를 비우고 적는 법 안내');
+
+  // 모든 화면을 돌며 말풍선 확인
+  const pages = ['dash', 'users', 'passes', 'pricing', 'orders', 'settle', 'funds', 'notices', 'log'];
+  let bad = [];
+  for (const p of pages) { w.NadoAdmin.go(p); await wait(80); bad = bad.concat(untipped(w).map(el => p + ':' + (el.textContent || el.tagName))); if (dlg(w)) { bad.push(p + ':오류창 ' + dlg(w).textContent); await okDlg(w); } }
+  ok(bad.length === 0, '모든 화면의 버튼·메뉴·표 머리·입력칸에 말풍선' + (bad.length ? ' — 없음: ' + bad.slice(0, 5).join(' | ') : ''));
+
+  // 말풍선 보이기·끄기
+  $('#bSettings').dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));
+  ok(!$('#tip').hidden && $('#tip b').textContent === '설정', '마우스를 올리면 말풍선 (첫 줄 이름)');
+  w.NadoAdmin.S.tips = false;
+  $('#bSettings').dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));
+  ok($('#tip').hidden, '설정에서 끄면 말풍선 안 나옴');
+  w.NadoAdmin.S.tips = true;
+  $('#bSettings').dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+  ok(!$('#tip').hidden, '키보드로 이동해도 말풍선');
+
+  // 회원: 가린 이메일 → 자세히 → 전체 보기(열람 기록) → 크레딧 조정(가운데 확인 창)
+  w.NadoAdmin.go('users'); await wait(80);
+  const row = $$('main tbody tr').find(tr => tr.textContent.includes('wr****@example.com'));
+  ok(row && !$('main').textContent.includes('writer.kim@'), '회원 목록: 이메일은 가려서');
+  row.click(); await wait(80);
+  ok(/회원 자세히/.test($('.detail').textContent) && !$('.detail').textContent.includes('writer.kim@'), '회원 자세히 (아직 가림)');
+  $$('.detail button').find(b => b.textContent === '전체 이메일 보기').click(); await wait();
+  ok(/관리자 기록에 남습니다/.test(dlg(w).textContent), '전체 보기 전에 열람 기록 안내 창');
+  await okDlg(w); await wait(60);
+  ok($('.detail').textContent.includes('writer.kim@example.com'), '전체 이메일 보임');
+  $$('.detail button').find(b => b.textContent === '크레딧 조정').click(); await wait();
+  dlg(w).querySelector('#f_amount').value = '70'; await okDlg(w);
+  ok(dlg(w) && /사유.*칸을 채워 주세요/.test(dlg(w).textContent), '사유 없으면 가운데 창으로 알림');
+  await okDlg(w); await wait();
+  dlg(w).querySelector('#f_reason').value = '오류 보상'; await okDlg(w);
+  ok(dlg(w) && /\+70/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger'), '위험한 행동은 가운데 확인 창 (빨간 확인 버튼)');
+  await okDlg(w); await wait(100);
+  ok(store.balance('writer.kim@example.com') === 120 && store.ledgerOf('writer.kim@example.com', 1)[0].note === '오류 보상', '크레딧 조정이 서버 장부에 반영');
+
+  // 이용권 발행 → 코드 원문 한 번
+  w.NadoAdmin.go('passes'); await wait(80);
+  $$('main h2 button').find(b => b.textContent === '이용권 발행').click(); await wait();
+  dlg(w).querySelector('#f_count').value = '2'; await okDlg(w); await wait(60);
+  ok(dlg(w) && (dlg(w).querySelector('.codes').textContent.match(/NADO-/g) || []).length === 2 && untipped(w).length === 0, '이용권 발행: 코드 원문 창 (복사 버튼 말풍선)');
+  await okDlg(w); await wait(80);
+  ok($$('main tbody tr').length === 2, '이용권 목록');
+
+  // 기한 늘리기: 안 쓴 이용권 번호가 미리 채워지고, 기본 5년(1827일)
+  const xb = $$('main h2 button').find(b => b.textContent === '기한 늘리기');
+  ok(xb && /발행일부터/.test(xb.dataset.tip), '[기한 늘리기] 버튼 (대표, 말풍선)');
+  xb.click(); await wait();
+  ok(dlg(w).querySelector('#f_ids').value.split(' ').length === 2 && dlg(w).querySelector('#f_redeemDays').value === '1827' && untipped(w).length === 0, '기한 늘리기 창: 안 쓴 번호 2개, 기본 1827일');
+  await okDlg(w); await wait(80);
+  ok(dlg(w) && /2개의 기한을 늘렸습니다/.test(dlg(w).textContent), '기한 늘리기 결과 창');
+  await okDlg(w); await wait(80);
+  ok(store.passes().every(([, p]) => p.redeemBy === p.createdAt + 1827 * 86400000), '서버에 5년으로 반영');
+
+  // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
+  w.NadoAdmin.go('pricing'); await wait(80);
+  ok(/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 미연결 경고, 모든 칸 말풍선');
+  const krwIn = $$('main input[type=number]').find(el => el.getAttribute('aria-label') === '기본 · 요금');
+  ok(krwIn && krwIn.value === '9900' && /기본값 9,900/.test(krwIn.dataset.tip), '기본 요금 칸 (말풍선에 기본값)');
+  krwIn.value = '12000';
+  $$('main h2 button').find(b => b.textContent === '바꾼 값 저장').click(); await wait(80);
+  ok(dlg(w) && /바뀌는 것 비교/.test(dlg(w).textContent) && /9,900/.test(dlg(w).textContent) && /12,000/.test(dlg(w).textContent) && /다음 결제일부터/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger') && untipped(w).length === 0, '바뀌는 것 비교 창 (지금 → 바뀐 뒤, 구독자 규칙 안내)');
+  dlg(w).querySelector('#f_reason').value = '시험'; await okDlg(w); await wait(100);
+  ok(store.getMeta('pr').plans.basic.krw === 12000, '저장 → 서버 요금표에 반영');
+
+  // 기록
+  w.NadoAdmin.go('log'); await wait(80);
+  ok(/크레딧 조정/.test($('main').textContent) && /이메일 열람/.test($('main').textContent) && /bo\*\*\*\*@example.com/.test($('main').textContent), '기록 화면: 관리자 행동 (누가는 가려서)');
+
+  // 영어판
+  w.NadoAdmin.S.lang = 'en'; w.NadoAdmin.apply(); w.NadoAdmin.go('dash'); await wait(80);
+  ok($$('#nav button')[0].textContent === 'Dashboard' && $('#bSettings').dataset.tip.startsWith('Settings'), '영어판');
+  const { ko, en } = w.NadoAdmin.I18N;
+  const miss = Object.keys(ko).filter(k => !(k in en)).concat(Object.keys(en).filter(k => !(k in ko)));
+  ok(!miss.length && Object.keys(ko).length === Object.keys(en).length, '번역 짝 (ko/en 같은 개수: ' + Object.keys(ko).length + ')' + (miss.length ? ' 빠짐: ' + miss.join(',') : ''));
+  ok(Object.keys(ko).filter(k => k.startsWith('tip.')).every(k => ko[k].includes('\n') && en[k].includes('\n')), '말풍선 문구는 이름 + 사용법 두 줄 이상');
+
+  // 직원: 돈·크레딧·이용권 버튼이 안 보임
+  const w2 = await open();
+  await signIn(w2, 'staff@example.com', s2);
+  w2.NadoAdmin.go('passes'); await wait(80);
+  const t2 = w2.document.querySelector('main').textContent;
+  ok(!/이용권 발행|계정에 붙이기|기한 늘리기|취소/.test(t2.replace(/취소됨/g, '')), '직원: 이용권 발행·붙이기·기한 늘리기·취소 버튼 없음');
+  w2.NadoAdmin.go('users'); await wait(80);
+  [...w2.document.querySelectorAll('main tbody tr')][0].click(); await wait(80);
+  ok(![...w2.document.querySelectorAll('.detail button')].some(b => b.textContent === '크레딧 조정'), '직원: 크레딧 조정 버튼 없음');
+})();

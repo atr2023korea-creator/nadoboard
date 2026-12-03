@@ -200,6 +200,7 @@ function createCloud({ store, vault, now = () => Date.now() }) {
       if (!Number.isInteger(b.base) || b.base < 0 || b.base > w.rev || !Array.isArray(b.changes) || b.changes.length > 5000) fail('bad_request');
       const seen = new Set();
       for (const c of b.changes) {
+        if (c && typeof c.path === 'string') c.path = c.path.normalize('NFC'); // 맥·아이폰의 NFD 이름도 NFC 하나로 받는다 (같은 이름이 두 꼴로 생기지 않게)
         if (!c || !safePath(c.path) || seen.has(c.path) || (c.h !== null && c.h !== undefined && !HASH.test(c.h))) fail('bad_path');
         seen.add(c.path);
         if (c.m !== undefined && !(Number.isFinite(c.m) && c.m >= 0)) fail('bad_request');

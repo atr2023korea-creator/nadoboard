@@ -1,4 +1,4 @@
-// 나도컷 첫 화면 (nadocut/, ChatGPT 시안 기준): 대표작 배너 → 웹툰관(장르 거르기) → 만드는 법 → 요금제(초안) → 앱 → 비전, 말풍선, 한/영, 묶기 도구
+// 나도컷 첫 화면 (nadocut/, ChatGPT 시안 기준): 대표작 배너 → 웹툰관·소설관·영상관(장르 거르기) → 만드는 법 → 앱 → 비전 (독자 공간이라 요금 없음), 말풍선, 한/영, 묶기 도구
 const { JSDOM, ResourceLoader } = require('jsdom');
 const fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.join(__dirname, '..');
@@ -34,43 +34,57 @@ function open(src, resources) {
   const $ = s => d.querySelector(s), $$ = s => [...d.querySelectorAll(s)];
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
   ok($('.brand span').textContent === '나도컷' && $('.brand img').getAttribute('src') === 'webtoon/icon.svg', '머리: 나도컷 + 우리 앱 아이콘(NADO)');
-  ok($$('header nav a').map(a => a.textContent).join(',') === '웹툰관,만드는 법' && $('.maker-link').textContent === '작가로 시작하기', '머리 메뉴: 웹툰관 · 만드는 법 · 작가로 시작하기');
+  ok($$('header nav a').map(a => a.textContent).join(',') === '웹툰관,소설관,영상관' && $$('header nav a').map(a => a.getAttribute('href')).join(',') === '#hall-webtoon,#hall-novel,#hall-video', '머리 메뉴: 웹툰관 · 소설관 · 영상관');
+  ok($('.maker-link').textContent === '작가로 시작하기' && $('.maker-link').getAttribute('href') === 'https://nadotool.com', '작가로 시작하기 → 나도툴(nadotool.com)');
+  ok(!$('#b-login').hidden && $('#b-login').textContent === '로그인' && $('#acct-wrap').hidden, '로그인 안 한 사람: 설정 다음에 로그인 버튼');
+  w.localStorage.setItem('nadocut-reader', JSON.stringify({ token: 't', email: 'reader@example.com', author: false })); w.eval('Object.assign(me, JSON.parse(localStorage.getItem("nadocut-reader"))); renderMe()');
+  ok($('#b-login').hidden && !$('#acct-wrap').hidden && $('#acct-mail').textContent === 'reader@example.com' && $('#acct-author').hidden, '로그인한 독자: 사람 모양 + 구글 이메일, 작가 페이지 링크는 안 보임');
+  $('#b-acct').click();
+  ok(!$('#acct-menu').hidden && $('#acct-menu a[href="points.html"]'), '내 정보 메뉴: 내 정보 · 포인트');
+  w.eval('me.author = true; renderMe()');
+  ok(!$('#acct-author').hidden && $('#acct-author').getAttribute('href') === 'author.html', '작가면 내 정보에 [작가 페이지] 링크가 하나 더');
+  $('#b-logout').click(); await wait();
+  ok(!$('#b-login').hidden && $('#acct-wrap').hidden && !JSON.parse(w.localStorage.getItem('nadocut-reader')).token, '로그아웃');
 
   // 대표작 배너 (시안 문구 그대로)
   ok($('.hero img').getAttribute('src') === 'assets/rain.jpg' && fs.existsSync(path.join(ROOT, 'nadocut', 'assets', 'rain.jpg')), '대표작 배너: 노란 우산 그림');
   ok($('#feature-title').textContent === '비가그치면' && $('.hero .meta').textContent === '대표 미리보기 · 판타지 · 1화', '대표작 제목·정보 (시안 문구)');
-  ok($('.hero .primary').textContent.includes('첫 컷 읽기') && $('.hero .secondary').getAttribute('href') === '#browse', '첫 컷 읽기 · 다른 작품 둘러보기');
+  ok($('.hero .primary').textContent.includes('첫 컷 읽기') && $('.hero .secondary').getAttribute('href') === '#hall-webtoon', '첫 컷 읽기 · 다른 작품 둘러보기');
   $('.hero .primary').click();
   ok($('#work-dialog').open && $('#dialog-title').textContent === '비가 그치면' && $('#dialog-content img.reader-art') && $('#dialog-content').textContent.includes('1화 첫 컷 미리보기'), '첫 컷 읽기 → 첫 컷 미리보기 창');
   $('#work-dialog .close').click();
   ok(!$('#work-dialog').open && d.activeElement === $('.hero .primary'), '창을 닫으면 누른 버튼으로 돌아감');
 
-  // 웹툰관: 대표작·시연용 다섯 개가 먼저, 실제 작품은 뒤에
-  const cards = $$('#cards .card');
+  // 웹툰관·소설관·영상관 순서, 관마다 장르 거르기
+  ok($$('#halls .hall').map(x => x.id).join(',') === 'hall-webtoon,hall-novel,hall-video' && $$('#halls .hall h2').map(x => x.textContent).join(',') === '웹툰관,소설관,영상관', '관 셋: 웹툰관 → 소설관 → 영상관');
+  const cardsOf = id => $$('#hall-' + id + ' .card'), chips = id => $$('#hall-' + id + ' .filters button');
+  const cards = cardsOf('webtoon');
   ok(cards.length === 6, '웹툰관: 시연용 5 + 실제 작품 1 = ' + cards.length);
   const real = cards[5];
   ok(real.tagName === 'A' && real.getAttribute('href') === 'webtoon/#nado-webtoon' && real.textContent.includes('나도 웹툰 작가') && real.textContent.includes('일상'), '실제 작품: 웹툰관으로 연결, 장르(일상)');
-  w.NADO_CATALOG({ v: 1, works: [{ id: 'teen', title: '15세 작품', rating: '15', episodes: [{ n: 1 }] }, { id: 'adult', title: '19세 작품', rating: '19', episodes: [{ n: 1 }] }] });
-  ok($$('#cards .card').some(c => c.textContent.includes('15세 작품')) && !$$('#cards .card').some(c => c.textContent.includes('19세 작품')), '19세 작품(작품 단위)은 첫 화면 웹툰관에 안 보임');
-  w.NADO_CATALOG(JSON.parse(/NADO_CATALOG\((.*)\);/s.exec(fs.readFileSync(path.join(ROOT, 'webtoon', 'works', 'catalog.js'), 'utf8'))[1]));
   ok(real.querySelector('.poster').style.backgroundImage.includes('webtoon/works/nado-webtoon/assets/'), '실제 작품 표지');
   ok(cards.slice(1, 5).every(c => c.textContent.includes('시연용 표지')) && cards[0].textContent.includes('첫 컷'), '가상 작품은 "시연용" 표시');
-  ok($$('#filters button').map(b => b.textContent).join(',') === '전체,판타지,스릴러,로맨스,SF,일상', '장르 거르기: 전체·판타지·스릴러·로맨스·SF·일상 (시안 순서)');
-  $$('#filters button').find(b => b.textContent === '판타지').click();
-  ok($$('#cards .card').length === 2 && $$('#filters button').find(b => b.textContent === '판타지').getAttribute('aria-pressed') === 'true', '판타지만: 2개, 고른 것 표시');
-  $$('#filters button')[0].click();
-  $$('#cards .card').find(c => c.textContent.includes('마지막 엘리베이터')).click();
+  ['webtoon', 'novel', 'video'].forEach(id => { const g = chips(id).map(b => b.textContent);
+    ok(g[0] === '전체' && g.length >= 15 && ['판타지', '로맨스', '무협', '스릴러', 'SF', '일상·힐링', '공포', '로맨스 판타지'].every(x => g.includes(x)) && chips(id).every(b => b.dataset.tip), id + ' 장르 거르기: 전체 + ' + (g.length - 1) + '개 (다양하게, 말풍선)'); });
+  chips('webtoon').find(b => b.textContent === '판타지').click();
+  ok(cardsOf('webtoon').length === 2 && chips('webtoon').find(b => b.textContent === '판타지').getAttribute('aria-pressed') === 'true', '판타지만: 2개, 고른 것 표시');
+  chips('webtoon').find(b => b.textContent === '무협').click();
+  ok(cardsOf('webtoon').length === 0 && $('#hall-webtoon .empty').textContent.includes('무협'), '그 장르 작품이 없으면 빈 칸 안내');
+  chips('webtoon')[0].click();
+  ok($('#hall-video .empty') && $('#hall-novel .empty'), '소설관·영상관: 작품이 없으면 안내 글');
+  w.NADO_CATALOG({ v: 1, works: [{ id: 'teen', title: '15세 작품', rating: '15', genre: '무협', episodes: [{ n: 1 }] }, { id: 'adult', title: '19세 작품', rating: '19', episodes: [{ n: 1 }] }, { id: 'nv', title: '소설 하나', medium: 'novel', genre: '로맨스', episodes: [{ n: 1 }] }] });
+  ok(cardsOf('webtoon').some(c => c.textContent.includes('15세 작품')) && !$$('#halls .card').some(c => c.textContent.includes('19세 작품')), '19세 작품(작품 단위)은 첫 화면에 안 보임');
+  ok(cardsOf('novel').length === 1 && cardsOf('novel')[0].textContent.includes('소설 하나') && !cardsOf('webtoon').some(c => c.textContent.includes('소설 하나')), '소설(medium: novel)은 소설관에');
+  w.NADO_CATALOG(JSON.parse(/NADO_CATALOG\((.*)\);/s.exec(fs.readFileSync(path.join(ROOT, 'webtoon', 'works', 'catalog.js'), 'utf8'))[1]));
+  cardsOf('webtoon').find(c => c.textContent.includes('마지막 엘리베이터')).click();
   ok($('#work-dialog').open && $('#dialog-content .preview-cover') && $('#dialog-content').textContent.includes('시연용'), '가상 작품 → 소개 창(시연용)');
   $('#work-dialog .close').click();
 
   // 만드는 법 (시안 문구)
   ok($('#studio h2').textContent === '내 이야기의 첫 컷,나도 할 수 있다.' && $$('.process li').length === 3 && $$('.process li')[0].textContent.includes('Claude와 Markdown 원고'), '만드는 법: 세 단계');
-  ok($('.maker-link').getAttribute('href') === '#studio', '작가로 시작하기 → 만드는 법');
 
-  // 요금제 (초안)
-  const plans = $$('.plan');
-  ok(plans.length === 4 && plans[1].textContent.includes('9,900원') && plans[1].textContent.includes('그림 약 35장') && plans[2].classList.contains('pick'), '요금제 초안 4개 (기본 9,900원 = 그림 약 35장, 작가 추천)');
-  ok($('#plans .note').textContent.includes('초안'), '초안이라고 표시');
+  ok(!$('#plans') && !$$('.plan').length && !/9,900|요금제/.test(d.body.textContent), '나도컷은 독자 공간: 요금 안내 없음');
+  ok([...$$('footer a')].some(a => a.href.includes('terms.html')) && $('#biz').hidden, '꼬리말: 이용약관 링크, 사업자 정보 칸은 자리표시라 숨김');
   ok($('#app .howto').textContent.includes('홈 화면에 추가'), '앱 설치 안내');
   // 앱 설치: 첫 화면도 설치 정보(PNG 아이콘)와 설치 버튼을 가진다
   const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'nadocut', 'manifest.webmanifest'), 'utf8'));
@@ -103,7 +117,7 @@ function open(src, resources) {
   const I = w.eval('I18N'), ko = Object.keys(I.ko), en = Object.keys(I.en);
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝: ko ${ko.length} / en ${en.length}`);
   const lang = $('#s-lang'); lang.value = 'en'; lang.dispatchEvent(new w.Event('change')); await wait();
-  ok($('.brand span').textContent === 'NadoCut' && $('#feature-title').textContent === 'When therain stops' && $$('#cards .card')[0].textContent.includes('When the rain stops') && $$('.plan')[1].textContent.includes('₩9,900'), '영어 화면 (작품 제목·요금도)');
+  ok($('.brand span').textContent === 'NadoCut' && $('#feature-title').textContent === 'When therain stops' && $$('#hall-webtoon .card')[0].textContent.includes('When the rain stops') && $$('header nav a').map(a => a.textContent).join(',') === 'Webtoons,Novels,Videos' && $('#b-login').textContent === 'Sign in', '영어 화면 (작품 제목·관 이름·로그인)');
   lang.value = 'ko'; lang.dispatchEvent(new w.Event('change'));
   w.close();
 
@@ -126,7 +140,7 @@ function open(src, resources) {
   class None extends ResourceLoader { fetch(u) { loads.push(u); return Promise.reject(new Error('x')); } }
   const s = open(one, new None());
   await wait(200);
-  ok(s.errors.length === 0 && s.d.querySelector('.hero img').getAttribute('src').startsWith('data:image/jpeg;base64,') && [...s.d.querySelectorAll('#cards a.card')].some(a => a.getAttribute('href') === 'webtoon/#nado-webtoon'), '한 파일판: 그림·작품 목록이 파일 안에');
+  ok(s.errors.length === 0 && s.d.querySelector('.hero img').getAttribute('src').startsWith('data:image/jpeg;base64,') && [...s.d.querySelectorAll('#hall-webtoon a.card')].some(a => a.getAttribute('href') === 'webtoon/#nado-webtoon'), '한 파일판: 그림·작품 목록이 파일 안에');
   ok(!loads.some(u => /catalog\.js|assets\//.test(u)), '한 파일판: 바깥 파일을 부르지 않음');
   s.w.close();
 })();

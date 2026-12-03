@@ -426,6 +426,20 @@ setTimeout(async () => {
   $('#p-paper').checked = false; $('#p-paper').dispatchEvent(new w.Event('change'));
   $('#prefs-close').click();
 
+  // 10-2. 게시용 그림 굽기 (나도컷 게시: 말풍선까지 구운 세로 그림, 가로 800px · 1280px 조각)
+  await run('openFiles')(folderMap(SAMPLE));
+  ok(!$('#b-bake').hidden && !!$('#b-bake').dataset.tip && !/AI/.test($('#b-bake').textContent), '열면 [게시용 그림 굽기] (말풍선 있음, 크레딧 안 들어 AI 안 붙음)');
+  const sl = JSON.stringify(run('sliceAt')(3000, [500, 1000, 1200, 2100, 2600]));
+  ok(sl === '[[0,1200],[1200,2100],[2100,3000]]', '조각은 1280px 안에서 가장 아래 컷 틈에 맞춰 자름 ' + sl);
+  ok(JSON.stringify(run('sliceAt')(3000, [])) === '[[0,1280],[1280,2560],[2560,3000]]' && JSON.stringify(run('sliceAt')(900, [400])) === '[[0,900]]', '틈이 없으면 1280px마다, 짧으면 한 장');
+  ok(JSON.stringify(run('bakeDirOf(work.eps[0])')) === '["게시","1화"]', '저장 자리: 작품 폴더의 게시/1화/');
+  $('#b-bake').click();
+  ok($('#bake-dlg').open && /800px/.test($('#bake-msg').textContent) && /zip/.test($('#bake-msg').textContent), '굽기 창: 가로 800px·저장 방법 안내');
+  w.HTMLCanvasElement.prototype.getContext = () => null;   // 그림판(canvas)이 없는 브라우저 흉내
+  await run('runBake')(false);
+  ok(/굽지 못했어요/.test($('#bake-msg').textContent) && !w.document.body.classList.contains('baking') && !$('#bake-one').disabled, '굽기가 안 되는 브라우저: 가운데 창에 이유, 화면·버튼은 원래대로');
+  $('#bake-close').click();
+
   // 11. .ndc 하나만 열기, 잘못된 파일
   ok(await run('openFiles')(new w.Map([['나도웹툰_2화.ndc', new w.Blob([fs.readFileSync(path.join(SAMPLE, '나도웹툰_2화.ndc'))])]])), '.ndc 하나만 열기');
   ok($('#ep-sel').hidden && $$('#strip .cut').length > 0, '화가 하나면 화 고르기를 숨김');

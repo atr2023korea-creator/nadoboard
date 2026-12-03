@@ -14,36 +14,7 @@
 </head>
 <body data-page="make">
 
-<header class="mast">
-  <div class="wrap">
-    <a class="brand" href="./" data-tip-key="tip.brand.home"><span class="moon" aria-hidden="true"></span><span>나도<b>툴</b></span></a>
-    <nav data-i18n-aria="nav.label">
-      <a href="./#demo" data-i18n="nav.demo" data-tip-key="tip.nav.demo"></a>
-      <a href="make.html" aria-current="page" data-i18n="nav.make" data-tip-key="tip.nav.make"></a>
-      <a href="start.html" data-i18n="nav.install" data-tip-key="tip.nav.install"></a>
-      <a href="https://nadocut.com" target="_blank" rel="noopener" data-i18n="nav.nadocut" data-tip-key="tip.nav.nadocut"></a>
-    </nav>
-    <div class="ctrl">
-      <button id="b-lang" class="mini" type="button" data-tip-key="tip.lang"></button>
-      <button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
-      <a class="pill sm" href="start.html" data-i18n="cta.free" data-tip-key="tip.cta.free"></a>
-      <div id="prefs" class="prefs" hidden>
-        <b data-i18n="prefs.h"></b>
-        <label class="row" data-tip-key="tip.prefs.tips">
-          <input type="checkbox" id="p-tips">
-          <span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span>
-        </label>
-        <div class="row lang-row">
-          <span data-i18n="prefs.lang"></span>
-          <span class="seg">
-            <button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button>
-            <button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button>
-          </span>
-        </div>
-      </div>
-    </div>
-  </div>
-</header>
+<header class="mast" id="mast"></header>
 
 <main>
   <section class="wrap page-hero">
@@ -177,22 +148,11 @@
   </section>
 </main>
 
-<footer class="wrap foot">
-  <div class="foot-top">
-    <strong data-i18n="brand"></strong>
-    <span data-i18n="foot.note"></span>
-  </div>
-  <p class="maker" data-i18n="foot.maker"></p>
-  <p class="links">
-    <a href="https://nadocut.com" target="_blank" rel="noopener" data-tip-key="tip.nav.nadocut" data-i18n="nav.nadocut"></a>
-    <a href="https://github.com/atr2023korea-creator/nadoboard" target="_blank" rel="noopener" data-tip-key="tip.github">GitHub</a>
-    <a href="https://github.com/atr2023korea-creator/nadoboard/blob/main/NDC-SPEC.md" target="_blank" rel="noopener" data-tip-key="tip.spec" data-i18n="foot.spec"></a>
-    <a href="privacy.html" data-tip-key="tip.privacy" data-i18n="foot.privacy"></a>
-    <a href="terms.html" data-tip-key="tip.terms" data-i18n="foot.terms"></a>
-  </p>
-</footer>
+<footer class="foot" id="foot"></footer>
 
-<div id="tip" role="tooltip"></div>
+<script src="biz.js"></script>
+<script src="shell.js"></script>
+<script src="pages-i18n.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

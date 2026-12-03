@@ -8,9 +8,9 @@
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const NAMES = ['NADO_CLOUD_KEY', 'NADO_ADMIN_KEY', 'ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY'];
+const NAMES = ['NADO_CLOUD_KEY', 'NADO_ADMIN_KEY', 'NADO_PAY_KEY', 'ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY', 'FAL_BILLING_KEY', 'PORTONE_API_SECRET', 'PORTONE_WEBHOOK_SECRET'];
 // 공급사에서 받은 키(사람이 붙여 넣음). 화면에 보이지 않게 받아 잠근 예비본에만 둔다 → 그다음 push로 서버에
-const PASTED = ['ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY'];
+const PASTED = ['ANTHROPIC_API_KEY', 'WAVESPEED_API_KEY', 'FAL_KEY', 'FAL_BILLING_KEY', 'PORTONE_API_SECRET', 'PORTONE_WEBHOOK_SECRET']; // 포트원 값은 콘솔에서 복사 → ask (server/PAYMENT.md 6장)
 const dir = () => process.env.NADO_SECRET_DIR || path.join(os.homedir(), '.nado');
 const fileOf = name => path.join(dir(), name + '.dpapi');
 
@@ -65,6 +65,7 @@ if (require.main === module) {
     return;
   }
   if (cmd === 'make') {
+    if (PASTED.includes(name)) { console.error(name + '은(는) 받은 값을 붙여 넣는 키입니다. make 대신 ask를 쓰세요.'); process.exit(2); }
     if (fs.existsSync(f)) { console.error(`이미 ${name} 예비본이 있습니다(${f}). 덮어쓰면 클라우드 작품을 못 읽게 될 수 있어 멈춥니다. Cloudflare에 다시 넣으려면 push를 쓰세요.`); process.exit(1); }
     fs.mkdirSync(dir(), { recursive: true });
     const value = crypto.randomBytes(32).toString('base64');

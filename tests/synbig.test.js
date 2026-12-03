@@ -16,7 +16,7 @@ setTimeout(() => {
   ok($('.titlebar #askc') && $('.tb-right #b-prefs').textContent === '설정', '가운데 Claude 대화창, 오른쪽 [설정]');
   const items = $$('.menubar .dd button');
   ok(items.length >= 28 && items.every(b => b.dataset.tip && b.textContent.trim()), `메뉴 항목 ${items.length}개 모두 말풍선·이름`);
-  ok(['#b-new', '#b-open', '#b-save', '#b-saveas', '#b-copy', '#b-fb'].every(id => $('#m-file ' + id)) && ['#b-syn', '#t-addscene', '#t-addcut', '#b-gaps', '#b-check', '#t-genall', '#t-videoall'].every(id => $('#m-home ' + id)), '파일 메뉴(새 화·열기·저장…), 홈 메뉴(얼개·씬·컷·빈 칸·검사·그림·영상)');
+  ok(['#b-new', '#b-open', '#b-save', '#b-saveas', '#b-copy', '#b-fb'].every(id => $('#m-file ' + id)) && $('#m-file #b-syn') && ['#t-addscene', '#t-addcut', '#b-gaps', '#b-check', '#t-genall', '#t-videoall'].every(id => $('#m-edit ' + id)), '파일 메뉴(새 화·열기·작품 설정 한번에·저장…), 편집 메뉴(씬·컷·빈 칸·검사·그림·영상) — 홈 메뉴 항목을 나눠 넣음');
   ok($('#b-save').dataset.kbd === 'Ctrl+S' && $('#b-open').dataset.kbd === 'Ctrl+O' && $('#v-conti').dataset.kbd === 'Alt+1', '메뉴에 단축키 표시');
   // Alt+F 로 파일 메뉴, 화살표, Esc
   key('f', { altKey: true });
@@ -25,7 +25,7 @@ setTimeout(() => {
   ok(!$('#m-file').classList.contains('open'), 'Esc → 닫힘');
   // 2. 탭
   ok($$('.tabs [role=tab]').map(b => b.textContent).join() === '콘티 표,연출 설정,시놉시스,캐릭터 시트,파일 내용 보기' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: 콘티 표·연출 설정·시놉시스·캐릭터 시트·파일 내용 보기 (말풍선, 작품 설정은 오른쪽 창으로)');
-  ok($$('.prev-tabs [role=tab]:not(#cloudp-h):not(#memo-h)').map(b => b.textContent).join() === '미리보기,속성,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·속성·작품 설정 (말풍선)');
+  ok($$('.prev-tabs [role=tab]:not(#cloudp-h):not(#memo-h)').map(b => b.textContent).join() === '미리보기,AI,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·AI·작품 설정 (말풍선)');
   ok(!$('#pane-conti').hidden && $('#pane-syn').hidden && $('#setting').hidden && $('#tab-conti').classList.contains('on'), '처음엔 콘티 표');
   $('#b-syn').click();
   ok(!$('#pane-syn').hidden && $('#syn-dlg').open && $('#pane-syn #syn-dlg') && $('#tab-syn').classList.contains('on') && $('#syn-dlg h3').textContent === '작품 설정 한번에 넣기', '[작품 설정 한번에 넣기] → 시놉시스 탭 안에 그대로 펼침');

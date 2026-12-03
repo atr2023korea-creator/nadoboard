@@ -28,6 +28,7 @@ function build(out = path.join(ROOT, 'dist', 'nadocut')) {
   fs.mkdirSync(out, { recursive: true });
   fs.copyFileSync(path.join(SRC, 'index.html'), path.join(out, 'index.html'));
   for (const f of ['manifest.webmanifest', 'sw.js']) fs.copyFileSync(path.join(SRC, f), path.join(out, f));   // 앱 설치
+  fs.copyFileSync(path.join(SRC, 'points.html'), path.join(out, 'points.html'));   // 독자 포인트 충전 (server/PAYMENT.md 9장)
   copyDir(path.join(SRC, 'assets'), path.join(out, 'assets'));   // 첫 화면 그림 (대표작·시연용 표지)
   copyDir(TOON, path.join(out, 'webtoon'));
   // nadocut.com/novel/ = 웹툰관 앱의 웹소설 (같은 앱, 목록만 웹소설)

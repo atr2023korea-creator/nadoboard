@@ -5,10 +5,10 @@
 'use strict';
 const T = require('./taxonomy');
 
-const SCENE = 'Upper-body portrait of the girl from the reference image, keeping her design exactly (light-brown short bob, green eyes, black ink dip pen behind her right ear, white short-sleeved sailor uniform with navy collar and red scarf), holding a sketchbook. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light, gentle hopeful smile, all-ages content, no text, no watermark, no signature.';
+const SCENE = 'Upper-body portrait of the young woman from the reference image (an adult woman in her mid-twenties (a rookie drama writer just out of college)), keeping her design exactly (light-brown short bob, green eyes, black ink dip pen behind her right ear, white short-sleeved sailor-style cosplay top with navy collar and red scarf), holding a sketchbook. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light, gentle hopeful smile, all-ages content, no text, no watermark, no signature.';
 // 참조 그림을 넣으면 그림체가 참조(애니풍)로 끌려가는 것들: 참조 없이 글로 생김새를 그려서 만든다
 const TEXT_KEYS = new Set(['gag', 'cartoon', 'semireal', 'real', 'painterly', 'flat', 'poster', 'comicbook', 'retro', 'minimal', 'pixel', '3d']);
-const TEXT_SCENE = 'Upper-body portrait of a cheerful schoolgirl character: light-brown short bob just above the shoulders, bright green eyes, a black ink dip pen tucked behind her right ear, a white short-sleeved summer sailor uniform with a navy collar with white stripes and a red scarf, holding a black sketchbook. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light, gentle hopeful smile, all-ages content, no text, no watermark, no signature.';
+const TEXT_SCENE = 'Upper-body portrait of a cheerful character, an adult woman in her mid-twenties (a rookie drama writer just out of college): light-brown short bob just above the shoulders, bright green eyes, a black ink dip pen tucked behind her right ear, a white short-sleeved sailor-style cosplay top with a navy collar with white stripes and a red scarf, holding a black sketchbook. She stands in a narrow Korean back alley just after the rain, wet pavement, small puddles, early evening light, gentle hopeful smile, all-ages content, no text, no watermark, no signature.';
 // 참조 그림의 그림체를 따라가지 않도록 앞에 붙인다
 const REDRAW = 'Redraw this character completely in the following art style, replacing the art style of the reference image:';
 

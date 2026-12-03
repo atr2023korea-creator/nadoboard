@@ -2952,7 +2952,7 @@ const I18N = {
     'btn.regenNoRef': 'AI로 참고 그림 없이 새로 만들기', 'tip.regenNoRef': 'AI로 참고 그림 없이 새로 만들기\n지금 그림을 참고로 보내지 않고, 외모·장면 글만으로 새로 만들어요. 그림 1장 크레딧이 들어요.',
     'btn.editLook': '외모 글 고치기', 'tip.editLook': '외모 글 고치기\n캐릭터 시트 탭에서 이 캐릭터의 외모 칸으로 가요.', 'btn.editScene': '장면 글 고치기', 'tip.editScene': '장면 글 고치기\n콘티 표에서 이 컷으로 가요.',
     'btn.checkBar': '🔍 AI 일관성 검사',
-    'cloud.pulledMerged': '다른 기기에서 바뀐 내용을 받아 화면에 넣었어요 (내가 고치던 것은 그대로예요)', 'cloud.dirtyNote': '⚠ 저장 안 한 고침은 아직 올라가지 않았어요. 저장하거나 [지금 동기화]를 누르면 올라가요',
+    'cloud.pulledMerged': '다른 기기에서 바뀐 내용을 받아 화면에 넣었어요 (내가 고치던 것은 그대로예요)', 'cloud.dirtyNote': '⚠ 저장 안 한 고침은 아직 올라가지 않았어요. [지금 동기화]를 누르면 저장하고 올려요 (저절로 올라가지 않아요)',
     'cloud.clash.h': '다른 기기에서도 같은 파일이 바뀌었어요', 'cloud.clash.why': '{files}: 다른 기기에서 받은 판과 지금 고치던 판이 달라요. 받은 판을 열면 지금 고친 것은 사라져요. [닫기]를 누르면 내 판을 그대로 두고, 저장할 때 다시 물어요.',
     'save.clash.h': '연 뒤에 다른 기기에서 바뀐 파일이 있어요', 'save.clash.why': '{files}: 이 파일을 연 뒤에 다른 기기(클라우드)나 바깥에서 바뀌었어요. 내 판으로 저장하면 그 내용이 사라져요.',
     'btn.saveMine': '내 것으로 저장', 'tip.saveMine': '내 것으로 저장\n지금 화면의 판으로 덮어써요. 다른 기기에서 바뀐 내용은 사라져요(백업은 남아요).', 'btn.openTheirs': '받은 것 열기', 'tip.openTheirs': '받은 것 열기\n디스크의(다른 기기에서 받은) 판을 다시 열어요. 지금 저장 안 한 고침은 사라져요.',
@@ -3631,7 +3631,7 @@ const I18N = {
     'btn.regenNoRef': 'AI new image without reference', 'tip.regenNoRef': 'AI new image without reference\nMakes a new picture from the look and scene text only, without sending the current picture. Costs one image credit.',
     'btn.editLook': 'Edit look text', 'tip.editLook': 'Edit look text\nGoes to this character\'s look field in the Character sheets tab.', 'btn.editScene': 'Edit scene text', 'tip.editScene': 'Edit scene text\nGoes to this cut in the conti table.',
     'btn.checkBar': '🔍 AI consistency check',
-    'cloud.pulledMerged': 'Received changes from another device and put them on screen (your edits stay as they are)', 'cloud.dirtyNote': '⚠ Unsaved edits are not uploaded yet. Save or press [Sync now] to upload them',
+    'cloud.pulledMerged': 'Received changes from another device and put them on screen (your edits stay as they are)', 'cloud.dirtyNote': '⚠ Unsaved edits are not uploaded yet. Press [Sync now] to save and upload them (nothing uploads by itself)',
     'cloud.clash.h': 'The same file also changed on another device', 'cloud.clash.why': '{files}: the version received from another device differs from what you are editing. Opening the received version discards your edits. [Close] keeps yours and asks again when you save.',
     'save.clash.h': 'A file changed on another device after you opened it', 'save.clash.why': '{files}: this file changed on another device (cloud) or outside after you opened it. Saving your version will discard those changes.',
     'btn.saveMine': 'Save mine', 'tip.saveMine': 'Save mine\nOverwrites with the version on screen. Changes from the other device are discarded (a backup is kept).', 'btn.openTheirs': 'Open received', 'tip.openTheirs': 'Open received\nReopens the version on disk (received from another device). Unsaved edits are discarded.',
@@ -4380,9 +4380,10 @@ async function save(as, { quiet = false } = {}) {
     console.error(e); toast(t('toast.saveFail', { msg: e.message }));
   } finally { saving = false; }
 }
-// 클라우드가 켜져 있으면 고치고 3초 동안 손을 멈출 때 저절로 저장 (저장해야 올라간다는 것을 몰라도 되게)
+// 클라우드 때문에 저절로 저장하지 않는다 (2026-12-03 대표님 결정: 동기화는 작가가 눌러서 한 번만. [지금 동기화]가 저장 안 한 고침을 먼저 저장한다).
+// 예전: 클라우드가 켜져 있으면 고치고 3초 뒤 저절로 저장 → 저장 뒤 저절로 동기화
 let autoSaveT = 0;
-const autoSaveOn = () => canFolder() && !!dir && !!fileName && canCloud() && cloudOn() && !!nado.token;
+const autoSaveOn = () => false;
 function scheduleAutoSave(ms = 3000) {
   clearTimeout(autoSaveT);
   if (autoSaveOn()) autoSaveT = setTimeout(() => { if (dirty && !cloud.busy) save(false, { quiet: true }); else if (dirty) scheduleAutoSave(ms); }, ms);

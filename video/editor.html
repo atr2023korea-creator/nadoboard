@@ -259,6 +259,7 @@ const I18N = {
     'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
     'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더·콘티 파일(.ndc)·영상·그림·소리 파일이 아니에요.', 'fail.drop.fix': '영상(mp4·webm·mov 등)·그림(png·jpg 등)·소리(mp3·wav 등) 파일이나 작품 폴더를 끌어 놓아 주세요.',
     'fail.add.title': '파일 {n}개는 넣지 못했어요', 'fail.add.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.add.fix': '나머지 파일은 넣었어요. 못 넣은 파일은 다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
+    'fail.addNone.title': '파일을 넣지 못했어요', 'fail.addNone.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.addNone.fix': '다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
     'act.addMedia': '영상·그림 넣기…', 'tip.addMedia': '영상·그림 넣기\n영상·그림·소리 파일을 골라(여러 개 한꺼번에) 타임라인 끝에 이어 붙여요. 윈도우 탐색기에서 이 창에 끌어 놓아도 돼요. 작품을 안 열었으면 새 영상으로 시작해요.',
     'act.media2': '영상·그림 파일로 시작', 'tip.media2': '영상·그림 파일로 시작\n작품 폴더 없이 영상·그림·소리 파일만 골라 새 영상을 만들어요. 고른 순서대로 이어 붙이고, 편집 저장은 내려받기로 돼요.',
     'btn.addMedia': '파일 다시 고르기', 'btn.removeAdd': '편집에서 지우기', 'tip.removeAdd': '편집에서 지우기\n넣은 영상·그림을 타임라인에서 지워요. 파일은 지우지 않아요. 되돌리기로 취소할 수 있어요.',
@@ -451,6 +452,7 @@ const I18N = {
     'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
     'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder, a conti file (.ndc), or a video, picture or sound file.', 'fail.drop.fix': 'Drop video (mp4, webm, mov…), picture (png, jpg…) or sound (mp3, wav…) files, or a work folder.',
     'fail.add.title': 'Could not add {n} file(s)', 'fail.add.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.add.fix': 'The other files were added. Convert these to mp4, png or mp3 in another program and add them again.',
+    'fail.addNone.title': 'Could not add the files', 'fail.addNone.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.addNone.fix': 'Convert them to mp4, png or mp3 in another program and add them again.',
     'act.addMedia': 'Add video / picture…', 'tip.addMedia': 'Add video / picture\nChoose video, picture or sound files (several at once) to join at the end of the timeline. You can also drag them from File Explorer onto this window. With no work open, a new video starts.',
     'act.media2': 'Start from video / picture files', 'tip.media2': 'Start from video / picture files\nMake a new video from just video, picture and sound files, without a work folder. They are joined in the chosen order, and Save edit downloads the file.',
     'btn.addMedia': 'Choose files again', 'btn.removeAdd': 'Remove from edit', 'tip.removeAdd': 'Remove from edit\nRemoves the added video or picture from the timeline. The file itself is not deleted. You can undo it.',
@@ -849,7 +851,7 @@ async function addMediaFiles(files) {
     setAspect(); const last = ep.tl.shown[ep.tl.shown.length - 1]; if (last) selectClip(last.id, true);
   }
   for (const f of aud) { audioKind = wasEmpty ? 'music' : 'voice'; await addAudioFile(f); }
-  if (bad.length || skipped.length) { const list = bad.concat(skipped); failBox('fail.add', { n: list.length, list: list.slice(0, 6).join('\n') + (list.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); }
+  if (bad.length || skipped.length) { const list = bad.concat(skipped); failBox(added.length || aud.length ? 'fail.add' : 'fail.addNone', { n: list.length, list: list.slice(0, 6).join('\n') + (list.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); }
   else if (added.length) toast(t(copied ? 'msg.addedCopied' : 'msg.added', { n: added.length }));
   return added.length > 0 || aud.length > 0;
 }
@@ -1159,7 +1161,8 @@ function renderProps() {
   }
   if (c.clip.kind === 'image') { // 켄번스: 그림 확대·이동
     const cs = (list, pre, cur) => { const se = el('select', null, ...list.map(k => el('option', { value: k, textContent: t(pre + k) }))); se.value = cur; return se; };
-    const mv = cs(E.CAM_MOVES, 'cam.', c.move); mv.onchange = () => cutEdit(c.id, { cam: mv.value === c.moveNdc ? null : mv.value });
+    // 카메라가 안 정해진 그림(콘티에 없음·넣은 그림)은 [고정]으로 보여 줌 (빈칸이던 것, 크롬 실제 시험 12-03)
+    const mv = cs(E.CAM_MOVES, 'cam.', c.move || 'still'); mv.onchange = () => cutEdit(c.id, { cam: mv.value === (c.moveNdc || 'still') ? null : mv.value });
     const pw = cs(E.CAM_POWER, 'camp.', c.power); pw.onchange = () => cutEdit(c.id, { power: pw.value === 'normal' ? null : pw.value });
     const fc = cs(E.CAM_FOCUS, 'camf.', c.focus); fc.onchange = () => cutEdit(c.id, { focus: fc.value === 'center' ? null : fc.value });
     box.append(field('p.cam', 'tip.p.cam', mv), field('p.camPower', 'tip.p.camPower', pw), field('p.camFocus', 'tip.p.camFocus', fc));
@@ -1474,8 +1477,9 @@ function expNote() {
 // 나도 AI 로그인 정보는 나도보드와 같은 곳(같은 출처의 localStorage)에서 읽는다
 const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev';
 function nadoAi() { try { const v = JSON.parse(localStorage.getItem('nadoboard-nado-ai') || '{}'); return { api: (v.api || NADO_API_DEFAULT).replace(/\/$/, ''), token: v.token || '' }; } catch (e) { return { api: NADO_API_DEFAULT, token: '' }; } }
-function exportVideo(want) {
-  if (rec || conv) return;
+let expStarting = false;
+async function exportVideo(want) {
+  if (rec || conv || expStarting) return;
   if (!cv.captureStream || !window.MediaRecorder) { failBox('fail.noRec'); return; }
   const fmtPick = E.exportPlan(want, m => MediaRecorder.isTypeSupported(m));
   if (fmtPick.none) { failBox('fail.noRec'); return; }
@@ -1484,10 +1488,15 @@ function exportVideo(want) {
     else failBox('fail.needLogin', { fmt: want }, { label: 'btn.asWebm', tip: 'tip.asWebm', run: () => exportVideo('webm') });
     return;
   }
-  stop(); setAspect(prefs.quality);
-  const a = audioCtx(); if (a && a.state === 'suspended') a.resume(); // 꺼진 소리 장치로 녹화하면 영상이 비어 나옴
+  stop();
+  // 꺼진 소리 장치로 녹화하면 영상이 비거나 짧게 나옴(크롬 실제 시험 12-03: webm 0바이트, mp4 7.5초 → 0.8초).
+  // 켜질 때까지 잠깐 기다리고, 그래도 안 켜지면 소리 없이 녹화한다.
+  const a = audioCtx();
+  if (a && a.state !== 'running') { expStarting = true; try { await Promise.race([a.resume(), sleep(800)]); } catch (e) { /* 그대로 */ } expStarting = false; }
+  if (rec || conv) return;
+  setAspect(prefs.quality);
   const stream = cv.captureStream(30);
-  if (recDest) for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
+  if (recDest && a && a.state === 'running') for (const tr of recDest.stream.getAudioTracks()) stream.addTrack(tr);
   const chunks = [], name = baseName() + '.' + fmtPick.ext;
   rec = new MediaRecorder(stream, fmtPick.mime ? { mimeType: fmtPick.mime, videoBitsPerSecond: E.bitrate(prefs.quality, prefs.size) } : {});
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };

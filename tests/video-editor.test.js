@@ -79,9 +79,38 @@ ok(E.subLine(sub('1-1#1')) === '안녕, 반가워' && sub('1-1#1').style === 'ba
 ok(sub('1-3#1').hide && !/일단 해 보자/.test(E.toSrt(tlT)) && /안녕, 반가워/.test(E.toSrt(tlT)), '숨긴 자막은 자막 파일에서 빠지고, 바꾼 글이 들어감');
 ok(E.writeEdit(edT, 'ko', tlT.defIds) === subText && E.writeEdit(E.parseEdit(E.writeEdit(edT, 'en', tlT.defIds)), 'ko', tlT.defIds) === subText && /## Subtitles\n- 1-1#1: position top, size large, text 안녕, 반가워/.test(E.writeEdit(edT, 'en', tlT.defIds)), '기록 쓰기: 자막 (한국어·영어 모두 읽고 쓰기)');
 
+{
+  const edC = E.parseEdit('---\nformat: nado-video\n---\n\n## 자막\n- 1-1#1: 모양 말풍선, 색 흰색\n- 1-1#2: color red, text 앗, 빨강\n');
+  ok(edC.subs['1-1#1'].color === 'white' && edC.subs['1-1#2'].color === 'red' && edC.subs['1-1#2'].text === '앗, 빨강', '자막 색 읽기 (한국어 "색 흰색"·영어 "color red", 글 속 쉼표·색 이름은 글로)');
+  const tlC = E.buildEdit(ep1, edC, {}), sc = k => tlC.shown.flatMap(c => c.subs).find(x => x.key === k);
+  ok(sc('1-1#1').color === 'white' && sc('1-1#2').color === 'red' && sc('1-2#1').color === null && E.SUB_HEX.red, '자막 색이 타임라인에, 고르지 않은 자막은 기본(null)');
+  const wC = E.writeEdit(edC, 'ko', tlC.defIds);
+  ok(/- 1-1#1: 모양 말풍선, 색 흰색/.test(wC) && /- 1-1#2: 색 빨강, 글 앗, 빨강/.test(wC) && /color red/.test(E.writeEdit(edC, 'en', tlC.defIds)), '자막 색 쓰기 (한국어·영어)');
+}
+
+{ // 켄번스: 카메라 움직임·세기·초점
+  const edK = E.parseEdit('---\nformat: nado-video\n---\n\n## 컷\n- 1-1: 카메라 줌인, 세기 세게, 초점 위\n- 1-2: camera pan-left, strength gentle\n');
+  ok(JSON.stringify(edK.cuts) === '{"1-1":{"cam":"in","power":"strong","focus":"top"},"1-2":{"cam":"left","power":"gentle"}}', '켄번스 기록 읽기 (한국어·영어)');
+  ok(/- 1-1: 카메라 줌인, 세기 세게, 초점 위/.test(E.writeEdit(edK, 'ko', [])) && /- 1-2: camera pan-left, strength gentle/.test(E.writeEdit(edK, 'en', [])), '켄번스 기록 쓰기 (보통·가운데는 안 씀)');
+  const tlK = E.buildEdit(ep1, edK, {}), k1 = tlK.clips.find(c => c.id === '1-1'), k3 = tlK.clips.find(c => c.id === '1-3');
+  ok(k1.move === 'in' && k1.power === 'strong' && k1.focus === 'top' && k3.move === k3.moveNdc && k3.power === 'normal', '타임라인: 고른 움직임, 안 고른 컷은 대본 카메라 칸 그대로');
+  const z = E.camAt({ move: 'in', power: 'strong', focus: 'top' }, 1), zo = E.camAt({ move: 'out' }, 0), pr = E.camAt({ move: 'right' }, 1), pu = E.camAt({ move: 'up', power: 'strong' }, 0);
+  ok(near(z.s, 1.24) && z.fy === -1 && near(zo.s, 1.12) && near(E.camAt({ move: 'out' }, 1).s, 1) && pr.px > 0 && pr.s > 1 + 2 * Math.abs(pr.px) - 1e-9 && pu.py > 0 && pu.s >= 1 + 2 * Math.abs(pu.py) - 1e-9 && E.camAt({ move: 'still' }, 0.5).s === 1, '확대·이동 계산 (이동해도 그림 가장자리가 안 보이게 확대)');
+}
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
+{
+  const L = E.episodeList(['x_2화.ndc', 'x_1화_영상.ndc', 'x_1화.ndc', 'x_1화_소설.ndc', 'y_ep3_video.ndc', 'x_2화_novel.ndc']);
+  ok(L.map(e => e.path + ':' + e.no + (e.edition ? ':' + e.edition : '')).join() === 'x_1화_영상.ndc:1:video,x_2화.ndc:2,y_ep3_video.ndc:3:video', '판 파일은 따로 된 화로 안 띄움: 소설 판은 빼고, 영상 판이 있는 화는 그 판을 (웹툰 화 없이 판만 있으면 그 판)');
+  const LM = E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_2화_영상.ndc'], [{ file: 'x_2화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]);
+  ok(LM.map(e => e.path + ':' + e.no).join() === 'x_2화_영상.ndc:1,x_1화.ndc:2', '마스터 차례에서도 영상 판이 그 화 자리·번호로');
+  ok(E.episodeFor(LM, 'x_2화.ndc') === 'x_2화_영상.ndc' && E.episodeFor(LM, 'x_2화_소설.ndc') === 'x_2화_영상.ndc' && E.episodeFor(LM, 'x_1화.ndc') === 'x_1화.ndc' && E.episodeFor(LM, 'z.ndc') === null, '나도보드가 웹툰 화 이름으로 열어도 그 화의 영상 판으로');
+  ok(E.editionOf('x_1화_영상.ndc') === 'video' && E.editionOf('x_1화.ndc', { medium: 'video' }) === 'video' && E.editionOf('x_1화.ndc', {}) === null, '영상 판 알아보기: 파일 꼬리(_영상·_video) 또는 머리말 medium: video');
+  const vp = ['assets/1화_1-1_대사1.mp3', 'assets/1화영상_1-1_대사1.mp3', 'assets/ep1video_1-1_line2.wav', 'assets/ep1_1-1_line1.mp3'];
+  ok(E.autoVoices(vp, '1', '1-1').join() === 'assets/1화_1-1_대사1.mp3,assets/ep1_1-1_line1.mp3' && E.autoVoices(vp, '1', '1-1', 'video').join() === 'assets/1화영상_1-1_대사1.mp3,assets/ep1video_1-1_line2.wav', '자동 음성: 웹툰 화는 1화_·ep1_, 영상 판은 1화영상_·ep1video_ (나도보드 영상 판 이름)');
+}
 ok(E.findMaster(['a/_마스터.ndc', '_마스터.ndc']) === '_마스터.ndc' && E.findMaster(['x_1화.ndc']) === null, '작품 폴더 맨 위의 마스터 찾기');
 
 /* ---------- 타임라인 ---------- */
@@ -95,6 +124,16 @@ const c11 = by('1-1');
 ok(c11.subs.length && c11.subs.every(s => s.start >= c11.start - 1e-9 && s.end <= c11.start + c11.dur + 1e-9), '자막이 바뀐 길이·자리에 맞춰 옮겨짐');
 ok(c11.voices.length === 2 && tl.audio.filter(a => a.auto).length === 2 && near(tl.audio.find(a => a.auto).start, c11.subs.find(s => s.kind !== 'sfx').start), '1화_1-1_대사*.mp3는 그 컷 대사 시작에 자동으로');
 ok(tl.audio[0].kind === 'music' && tl.audio[0].start === 0 && tl.audio[1].start === 3.2, '기록의 음악·음성');
+{ // 소리 크기 흐름: 페이드·대사 때 음악 줄이기
+  const T = { total: 20, audio: [{ kind: 'music', path: 'm.mp3', start: 0, vol: 0.5, fin: 1, fout: 2 }, { kind: 'voice', path: 'v.mp3', start: 5, vol: 1 }] }, D = { 'v.mp3': 2 }, m = T.audio[0];
+  ok(E.gainAt(T, m, 0, D) === 0 && near(E.gainAt(T, m, 0.5, D), 0.25) && near(E.gainAt(T, m, 3, D), 0.5) && near(E.gainAt(T, m, 19, D), 0.25) && E.gainAt(T, m, 20, D) === 0, '페이드인 1초·페이드아웃 2초 (음악은 영상 끝에서 끝남)');
+  ok(near(E.gainAt(T, m, 6, D), 0.5 * E.DUCK) && near(E.gainAt(T, m, 8, D), 0.5), '음성(5~7초)이 나오는 동안 음악을 줄였다가 돌아옴');
+  ok(near(E.gainAt(T, Object.assign({}, m, { noduck: true }), 6, D), 0.5) && near(E.gainAt(T, T.audio[1], 6, D), 1), '대사 때 그대로면 안 줄임, 음성 자체는 안 줄임');
+  ok(JSON.stringify(E.gainPoints(T, m, D)) === '[[0,0],[1,0.5],[4.75,0.5],[5,0.15],[7,0.15],[7.4,0.5],[18,0.5],[20,0]]', '꺾이는 점 (재생·녹화가 WebAudio로 그대로 씀)');
+  ok(JSON.stringify(E.duckSpans({ total: 20, audio: [{ kind: 'voice', path: 'a', start: 1 }, { kind: 'voice', path: 'b', start: 3.3 }, { kind: 'voice', path: 'c', start: 9 }] }, {})) === '[[1,5.3],[9,11]]', '가까운 대사는 한 번에 줄임 (사이에서 음악이 출렁이지 않게)');
+  const edS = E.parseEdit('---\nformat: nado-video\n---\n\n## 소리\n- 음악: assets/bgm.mp3, 볼륨 50%, 페이드인 1초, 페이드아웃 2.5초, 대사 때 그대로\n');
+  ok(edS.audio[0].fin === 1 && edS.audio[0].fout === 2.5 && edS.audio[0].noduck && /- Music: assets\/bgm.mp3, volume 50%, fadein 1s, fadeout 2.5s, no duck/.test(E.writeEdit(edS, 'en', [])) && /- 음악: assets\/bgm.mp3, 볼륨 50%, 페이드인 1초, 페이드아웃 2.5초, 대사 때 그대로/.test(E.writeEdit(E.parseEdit(E.writeEdit(edS, 'en', [])), 'ko', [])), '소리 기록: 페이드인·페이드아웃·대사 때 그대로 (한국어·영어)');
+}
 const v = E.buildEdit(A.parseNdc('---\nepisode: 1\n---\n## 씬 1\n### #1-1\n#### 결과\n- 채택: ![](assets/v.mp4)\n### #1-2\n#### 장면\n밤\n'), E.parseEdit('## 컷\n- 1-1: 시작 1초\n- 1-2: 전환 페이드 0.4초'), { media: { 'assets/v.mp4': 5 } });
 ok(v.clips[0].clip.kind === 'video' && v.clips[0].dur === 4 && !v.clips[0].auto, '길이를 안 적은 영상 컷은 영상 길이 (앞 자르기 뺀 것)');
 const b1 = E.blendAt(v, v.clips[1].start + 0.1);
@@ -112,6 +151,10 @@ ok(E.pickMime('mp4', m => /mp4/.test(m)).ext === 'mp4' && E.pickMime('mp4', m =>
 
 /* ---------- 화면 ---------- */
 const VDIR = path.join(ROOT, 'video');
+{ // 대표님 규칙: 이모지 아이콘 금지 (체크 표시도 글자 대신 선)
+  const bad = ['editor.html', 'animatic.html', 'editor-core.js', 'animatic-core.js'].map(f => [f, (fs.readFileSync(path.join(VDIR, f), 'utf8').match(/[\p{Extended_Pictographic}✓✔️]/gu) || []).length]).filter(x => x[1]);
+  ok(!bad.length, '영상편집기 화면에 이모지·체크 글자 없음 ' + bad.map(x => x.join(':')).join(' '));
+}
 const html = fs.readFileSync(path.join(VDIR, 'editor.html'), 'utf8')
   .replace('<script src="animatic-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'animatic-core.js'), 'utf8') + '</script>')
   .replace('<script src="editor-core.js"></script>', () => '<script>' + fs.readFileSync(path.join(VDIR, 'editor-core.js'), 'utf8') + '</script>')
@@ -340,7 +383,7 @@ const S = () => w.eval('nadoVideo.state');
   // 자막 고치기: 자막 블록을 누르면 글·위치·모양·크기·숨기기
   const sb0 = $$('#tr-s .blk')[0], k0 = S().ep.tl.shown[0].subs[0].key;
   sb0.click();
-  ok(S().sel.type === 'sub' && S().sel.key === k0 && $('#props textarea') && $$('#props select').length === 3 && tipless().length === 0, '자막 블록 누르면 자막 속성(글·위치·모양·크기·숨기기), 모두 말풍선');
+  ok(S().sel.type === 'sub' && S().sel.key === k0 && $('#props textarea') && $$('#props select').length === 4 && tipless().length === 0, '자막 블록 누르면 자막 속성(글·위치·모양·크기·색·숨기기), 모두 말풍선');
   const posSel = $$('#props select')[0], newPos = posSel.value === 'top' ? 'bottom' : 'top';
   posSel.value = newPos; posSel.dispatchEvent(new w.Event('change'));
   ok(S().ep.ed.subs[k0].pos === newPos && S().ep.tl.shown[0].subs[0].pos === newPos, '위치 바꾸기');
@@ -350,6 +393,34 @@ const S = () => w.eval('nadoVideo.state');
   ok(S().ep.ed.subs[k0].hide && $$('#tr-s .blk')[0].classList.contains('off'), '이 자막 숨기기 (블록은 흐리게 남음)');
   $$('#props button').find(b => b.textContent === '자막 원래대로').click();
   ok(!S().ep.ed.subs[k0], '자막 원래대로');
+  // 소리 트랙: 음악 블록 누르면 볼륨·시작·페이드·대사 때 줄이기, 끌면 시작이 바뀜
+  S().ep.ed.audio.push({ kind: 'music', path: 'assets/bgm.mp3', at: 0, vol: 0.5 });
+  $('[data-act=subStyle][data-v=caption]').click();
+  const ab = () => $$('#tr-a .blk').find(b => b.textContent.includes('bgm.mp3'));
+  ab().click();
+  ok(S().sel.type === 'audio' && $$('#props input[type=number]').length === 4 && $('#props input[type=checkbox]') && tipless().length === 0, '음악 블록 누르면 볼륨·시작·페이드인·페이드아웃·대사 때 줄이기 (말풍선 있음)');
+  const fin = $$('#props input[type=number]')[2]; fin.value = '1.5'; fin.dispatchEvent(new w.Event('change'));
+  $('#props input[type=checkbox]').click();
+  const am = S().ep.ed.audio.find(a => a.path === 'assets/bgm.mp3');
+  ok(am.fin === 1.5 && am.noduck === true, '페이드인 1.5초, 대사 때 줄이기 끄기');
+  const pps0 = parseFloat(ab().style.width) && w.eval('prefs.zoom'), b0 = ab();
+  b0.dispatchEvent(new w.MouseEvent('pointerdown', { clientX: 100, button: 0, bubbles: true }));
+  w.dispatchEvent(new w.MouseEvent('pointermove', { clientX: 100 + pps0 * 2 }));
+  w.dispatchEvent(new w.MouseEvent('pointerup', {}));
+  ok(near(S().ep.ed.audio.find(a => a.path === 'assets/bgm.mp3').at, 2) && S().sel.type === 'audio', '음악 블록을 끌어 시작 2초로');
+  { // 그림 컷을 누르면 켄번스(카메라·세기·초점) 고르기
+    const ic = S().ep.tl.shown.find(c => c.clip.kind === 'image');
+    if (ic) {
+      $$('#tr-v .blk').find(b => b.dataset.id === ic.id).click();
+      const camSel = $$('#props select').find(s => [...s.options].some(o => o.value === 'zoom-in' || o.value === 'in') && [...s.options].some(o => o.value === 'still'));
+      ok(camSel && tipless().length === 0, '그림 컷 속성에 카메라(켄번스)·세기·초점 (말풍선 있음)');
+      camSel.value = ic.move === 'out' ? 'in' : 'out'; camSel.dispatchEvent(new w.Event('change'));
+      ok(S().ep.ed.cuts[ic.id].cam === camSel.value && S().ep.tl.clips.find(c => c.id === ic.id).move === camSel.value, '카메라 바꾸기가 기록·타임라인에');
+      camSel.value = ic.moveNdc; camSel.dispatchEvent(new w.Event('change'));
+      ok(!(S().ep.ed.cuts[ic.id] || {}).cam, '대본과 같은 움직임으로 돌리면 기록에서 빠짐');
+    } else ok(false, '견본에 그림 컷이 있어야 함');
+  }
+  S().ep.ed.audio.splice(S().ep.ed.audio.indexOf(S().ep.ed.audio.find(a => a.path === 'assets/bgm.mp3')), 1);
   $('[data-act=subStyle][data-v=balloon]').click();
   ok(S().ep.ed.meta.subtitle_style === 'balloon' && $('[data-act=subStyle][data-v=balloon]').getAttribute('aria-checked') === 'true' && S().ep.tl.shown.flatMap(c => c.subs).filter(x => x.kind !== 'sfx').every(x => x.style === 'balloon'), '보기 → 자막 모양: 말풍선 (모든 대사)');
   $('[data-act=subStyle][data-v=caption]').click();

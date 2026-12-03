@@ -1,5 +1,5 @@
 // 사업자 정보 채우기 (배포 단계에서만). 실제 값은 공개 저장소에 넣지 않는다(CLAUDE.md 철칙 5 예외, 2026-12-02 사고 뒤 결정).
-// 값은 이 컴퓨터의 %USERPROFILE%\.nado\biz.json 에만 둔다: { "ceo", "reg", "mail"(통신판매업 신고번호), "addr", "cs"(고객센터 전화) }
+// 값은 이 컴퓨터의 %USERPROFILE%\.nado\biz.json 에만 둔다: { "ceo", "reg", "mail"(통신판매업 신고번호), "addr", "cs"(고객센터. 대표님 휴대폰 번호는 절대 넣지 않는다 — 2026-12-03 지시. 지금은 메일) }
 // 쓰는 법: 배포할 사본 폴더(gh-pages 작업 폴더, nadocut 만든 폴더)에 대고  node site/fill-biz.js <폴더> [<폴더>…]
 // 저장소의 site/·nadocut/ 원본 폴더에는 절대 돌리지 않는다(값이 커밋된다).
 const fs = require('fs'), path = require('path'), os = require('os');

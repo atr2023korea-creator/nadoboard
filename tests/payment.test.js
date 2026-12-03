@@ -246,6 +246,8 @@ async function setup(store = createStore()) {
     await po.cancel({ paymentId: 'nado_2', amount: 5000, reason: '청약철회' });
     ok(calls[2].url.endsWith('/payments/nado_2/cancel') && calls[2].body.amount === 5000, '부분 취소: POST /payments/{id}/cancel');
     ok(po.clientConfig({ order: { id: 'nado_3', amount: 3900 }, recurring: false }).totalAmount === 3900 && po.clientConfig({ order: { id: 'nado_4' }, recurring: true }).billingKeyMethod === 'CARD', '결제창 값: 일회 결제·카드 등록');
+    const po2 = createPortOne({ apiSecret: 'x', storeId: 's', channelKey: 'ch-pay', billingChannelKey: 'ch-bill' });
+    ok(po2.clientConfig({ order: { id: 'a', amount: 1 }, recurring: true }).channelKey === 'ch-bill' && po2.clientConfig({ order: { id: 'b', amount: 1 }, recurring: false }).channelKey === 'ch-pay' && po.clientConfig({ order: { id: 'c' }, recurring: true }).channelKey === 'ch-x', '카드 등록은 정기결제 채널 키, 일회 결제는 일반결제 채널 키 (정기 키가 없으면 일반 키)');
     let threw = false; try { createPortOne({}); } catch { threw = true; }
     ok(threw, '비밀값이 없으면 포트원 어댑터를 만들지 않음');
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'payments', 'portone.js'), 'utf8');

@@ -460,7 +460,8 @@ function parseNdc(text) {
     const chosen = c.result.find(l => /^\s*-\s*(채택|chosen|adopted)\s*:/i.test(l));
     return {
       id: c.id,
-      img: img(chosen ? [chosen] : []) || img(c.conti),
+      // 채택도 콘티도 없으면 마지막 결과 그림 (결과만 쌓인 작품도 그림이 보이게)
+      img: img(chosen ? [chosen] : []) || img(c.conti) || img(c.result.slice().reverse()),
       video: media(c.result.filter(l => /^\s*-\s*(영상|video)\s*:/i.test(l)), true),
       scene: c.scene.join('\n').trim(),
       lines: c.lines.map(parseLine).filter(Boolean),

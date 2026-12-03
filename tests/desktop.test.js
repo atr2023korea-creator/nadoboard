@@ -24,6 +24,13 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
     ok(throwsCode(() => g.write(r.id, bad, 'x'), 'NotAllowed'), `밖·백업 폴더 쓰기 거절: ${bad}`);
   ok(fs.readFileSync(outside, 'utf8') === '비밀', '작품 폴더 밖 파일은 그대로');
   ok(throwsCode(() => g.write(r.id, 'run.exe', 'x'), 'NotAllowed') && throwsCode(() => g.write(r.id, 'a.js', 'x'), 'NotAllowed'), '나도콘티 파일·그림 말고는 쓰기 거절');
+  { // 편집기가 assets/에 쓰는 모든 종류(extOf: 그림판 .ndx, 말풍선 .svg 등)를 쓸 수 있어야 함 — 하나라도 막히면 저장 전체가 실패
+    const ed = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8'), m = /function extOf.*/.exec(ed);
+    const exts = [...new Set([...m[0].matchAll(/'([a-z0-9]+)'(?=[,}\s])/g)].map(x => x[1]).filter(x => !x.includes('/')))];
+    const bad = exts.filter(x => { try { g.write(r.id, 'assets/시험.' + x, 'x'); return false; } catch { return true; } });
+    ok(exts.includes('ndx') && exts.includes('svg') && !bad.length, '편집기가 저장하는 그림·영상 종류는 모두 쓸 수 있음 (막힌 것: ' + (bad.join(', ') || '없음') + ')');
+    ok(g.read(r.id, 'assets/시험.ndx').type === 'application/x-ndx' && g.read(r.id, 'assets/시험.svg').type === 'image/svg+xml', '나도그림·말풍선을 읽을 때 종류를 알려 줌');
+  }
   // 바로가기(정션)로 밖에 나가기
   let linked = false;
   try { fs.symlinkSync(tmp, path.join(work, 'link'), 'junction'); linked = true; } catch { }

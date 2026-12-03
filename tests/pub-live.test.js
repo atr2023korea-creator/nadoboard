@@ -126,6 +126,12 @@ async function flow(name, pstore, extra = () => {}) {
   ok(nw && nw.medium === 'novel' && nw.episodes.length === 1, T('목록에 소설 작품(medium novel)'));
   r = await call('GET', `/v1/pub/works/${nid}/1`);
   ok(r.status === 200 && /잉크펜을 빼 들었다/.test(r.buf.toString()) && /첫차가 지나갔다/.test(r.buf.toString()) && !/작가만 보는/.test(r.buf.toString()), T('소설 화 읽기: 본문 그대로, 메모는 빠짐'));
+  // 예전 소설: 화 머리말에 medium이 없음(작품설정.md에만) → 작품 매체로 소설 줄이기, 본문 지킴
+  r = await call('PUT', `/v1/pub/works/${nid}/episodes/3`, { token, body: { ndc: '---\nformat: ndc\ntitle: 나도리의 밤샘 원고\nepisode: 3\n---\n## 장면 1 · 편집실\n나도리는 대본 첫 장을 다시 읽었다.\n\n두 번째 문단도 남아야 한다.\n### 메모\n작가 메모\n## 장면 2 · 옥상\n바람이 불었다.\n', title: '3화' } });
+  ok(r.status === 200, T('머리말에 medium 없는 소설 화 올리기'));
+  { const t = (await call('GET', `/v1/pub/works/${nid}/3`)).buf.toString();
+    ok(/대본 첫 장을 다시 읽었다/.test(t) && /두 번째 문단도 남아야 한다/.test(t) && /바람이 불었다/.test(t) && !/작가 메모/.test(t) && /medium: novel/.test(t), T('머리말에 medium 없어도 문단이 모두 남음(작품 매체 먼저), 메모만 빠짐')); }
+  await call('DELETE', `/v1/pub/works/${nid}/episodes/3`, { token });
   // 영상: medium video 작품 → mp4 blob → 화(ndc: 컷마다 - 영상:, 영상 없는 컷은 - 채택: 그림) → 목록 medium video → img 주소로 mp4
   const mp4 = b => Buffer.concat([Buffer.alloc(4), Buffer.from('ftypisom'), Buffer.from(b)]);
   const v1 = mp4('나도리 영상 컷 1'), vh = hash(v1);

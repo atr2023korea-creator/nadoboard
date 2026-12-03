@@ -297,7 +297,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
         raw = `---\ntitle: ${w.title}\nepisode: ${n}\n---\n` + b.images.map((a, i) => `### ${i + 1}\n#### 결과\n- 채택: ![](${String(a)})`).join('\n') + '\n';
       } else raw = String(b.ndc || '');
       if (!raw || Buffer.byteLength(raw) > LIMITS.ndc || String(b.text || '').length > LIMITS.ndc) no('bad_request', { field: 'ndc' });
-      const ndc = slimNdc(raw);
+      const ndc = slimNdc(raw, { medium: w.medium });   // 작품 매체 먼저 (화 머리말에 medium이 없는 예전 소설도 본문을 지킴)
       const refs = media(ndc);
       const bad = refs.filter(a => !ASSET.test(a));
       if (bad.length) no('bad_path', { paths: bad.slice(0, 10) });

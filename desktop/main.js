@@ -10,6 +10,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, protocol, shell,
 const fs = require('fs');
 const path = require('path');
 const { createGuard } = require('./lib/fsguard');
+const { openInChrome } = require('./lib/chrome');
 const recentLib = require('./lib/recent');
 const { findOpenTarget } = require('./lib/args');
 const { menuTemplate, tr } = require('./lib/menu');
@@ -206,6 +207,8 @@ function registerIpc() {
   ipcMain.handle('nado:refs', wrap(() => refsLib.loadRefs(refsLib.getRefsDir(prefsFile))));
   // Google 로그인: 기본 브라우저 + 루프백(lib/google.js). 결과 { code, verifier, redirectUri } (서버가 구글과 바꿈)
   ipcMain.handle('nado:google-login', wrap(() => googleLogin({ openExternal: u => shell.openExternal(u) })));
+  // 결제 페이지는 크롬으로 (없으면 기본 브라우저, 편집기가 안내). https 만
+  ipcMain.handle('nado:open-chrome', wrap((e, url) => { if (!fromEditor(e) || !/^https:\/\//i.test(String(url))) throw new Error('bad url'); if (openInChrome(String(url))) return { chrome: true }; shell.openExternal(String(url)); return { chrome: false }; }));
   ipcMain.handle('nado:app-menu', wrap(() => appMenuItems()));
   // 인쇄·PDF로 저장: 보이지 않는 창에서 A4 PDF로 만들고 저장 위치를 묻는다 (저장한 파일 이름, 취소면 null)
   ipcMain.handle('nado:print-pdf', wrap(req => printLib.printPdf(req, { BrowserWindow, dialog, parent: win, defaultDir: current?.dir })));

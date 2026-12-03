@@ -2526,6 +2526,7 @@ const I18N = {
     'home.me.acct': '내 정보·요금제', 'tip.home.me.acct': '내 정보·요금제\n설정의 나도 AI 탭을 열어요(요금제·결제·이용권).', 'home.me.plan': '요금제: {plan}', 'home.me.credits': '남은 크레딧: {n}',
     'meta.cutSize': '컷 그림 크기', 'tip.cutSize': '컷 그림 크기\n폭 800 기준으로 컷 그림의 세로 길이를 골라요. 휴대폰 1화면, 1.5배, 2배(긴 세로 컷), 정사각. 그리기 화면의 새 그림이 이 크기로 열려요.',
     'cut.size.p1': '휴대폰 1화면', 'cut.size.p15': '휴대폰 1.5배', 'cut.size.p2': '휴대폰 2배', 'cut.size.sq': '정사각', 'cut.size.set': '컷 그림 크기: {s}',
+    'pay.inChrome': '크롬에서 결제 페이지를 열었어요', 'pay.noChromeH': '크롬으로 열지 못했어요', 'pay.noChrome': '이 컴퓨터에서 크롬을 찾지 못해 기본 브라우저로 결제 페이지를 열었어요. 결제는 크롬에서 하는 것을 권해요(크롬을 깔면 다음부터 크롬으로 열려요).', 'pay.chromeFail': '결제 페이지를 열지 못했어요: {msg}',
     'tip.th.scene': '장면\n무엇이 보이는지 써요: 장소, 시간, 인물, 행동, 구도. 그림 AI 프롬프트의 본체가 돼요. 이 칸에 그림을 끌어다 놓으면 콘티가 돼요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.intent': '연출 의도\n독자가 무엇을 느껴야 하는지 써요. AI가 조명, 색감, 구도로 바꿔서 표현해요. Tab은 들여쓰기, Shift+Tab은 내어쓰기예요. 다음 칸으로 가려면 Esc를 누른 다음 Tab을 눌러요.',
     'tip.th.dialogue': '대사(효과음)\n한 줄에 하나씩 "이름: 대사"로 써요. 속마음은 "민수(속마음):", 효과음은 "효과음:", 나레이션은 "나레이션:". 대사는 그림 안에 글자로 그려지지 않아요.',
@@ -3177,6 +3178,7 @@ const I18N = {
     'home.me.acct': 'My account and plan', 'tip.home.me.acct': 'My account and plan\nOpens the Nado AI tab in settings (plans, payment, pass codes).', 'home.me.plan': 'Plan: {plan}', 'home.me.credits': 'Credits left: {n}',
     'meta.cutSize': 'Cut image size', 'tip.cutSize': 'Cut image size\nChoose the height of cut images for a width of 800: one phone screen, 1.5x, 2x (tall cut) or square. New drawings open at this size.',
     'cut.size.p1': 'One phone screen', 'cut.size.p15': 'Phone 1.5x', 'cut.size.p2': 'Phone 2x', 'cut.size.sq': 'Square', 'cut.size.set': 'Cut image size: {s}',
+    'pay.inChrome': 'Opened the payment page in Chrome', 'pay.noChromeH': 'Could not open Chrome', 'pay.noChrome': 'Chrome was not found on this computer, so the payment page opened in the default browser. Paying in Chrome is recommended (once Chrome is installed it opens there).', 'pay.chromeFail': 'Could not open the payment page: {msg}',
     'tip.th.scene': 'Scene\nWrite what is visible: place, time, characters, action, composition. It becomes the core of the image AI prompt. Drop an image into this cell to make it the conti. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.intent': 'Intent\nWrite what the reader should feel. The AI expresses it through lighting, color and composition. Tab indents and Shift+Tab outdents. To move to the next cell, press Esc and then Tab.',
     'tip.th.dialogue': 'Dialogue (SFX)\nOne line each, as "Name: line". Inner thoughts: "Minsu(thought):", sound effects: "SFX:", narration: "Narration:". Dialogue is not drawn as text inside the image.',
@@ -7576,8 +7578,18 @@ function payProblem(e) {
   if (e?.code === 'no_auth') { nadoLogout(true); return showProblem(t('prob.login'), { code: 'no_auth' }); }
   return showProblem(t('prob.pay'), { code: e?.code || 'other', why: e?.why || payErr(e) });
 }
+// 결제는 크롬으로 (2026-12-02 대표님): 데스크톱판·태블릿판은 앱 안 결제창 대신 크롬으로 결제 페이지를 연다. 브라우저판(이미 브라우저)·시험은 예전처럼 창
+const PAY_PAGE = 'https://nadocut.com/pay';
 async function payOpen() {
   if (!nado.token) return showProblem(t('prob.login'), { code: 'no_auth', why: t('ai.err.noAuth') });
+  const viaChrome = window.nadoTablet?.openChrome || window.nadoDesktop?.openChrome;
+  if (viaChrome) {
+    try {
+      const r = await viaChrome(PAY_PAGE);
+      if (r?.chrome === false) showProblem(t('pay.noChromeH'), { why: t('pay.noChrome') }); else toast(t('pay.inChrome'));
+    } catch (e) { showProblem(t('pay.noChromeH'), { why: t('pay.chromeFail', { msg: e?.message || String(e || '') }) }); }
+    return;
+  }
   hideTip?.();
   const dlg = $('#pay-dlg');
   if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }

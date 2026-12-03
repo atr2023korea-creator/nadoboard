@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   cancelSample: () => ipcRenderer.send('nado:claude-cancel'),
   // 나도 AI Google 로그인: 기본 브라우저에서 고르고 { code, verifier, redirectUri } (편집기가 서버로 보냄)
   googleLogin: () => unwrap(inv('google-login')),
+  openChrome: url => unwrap(inv('open-chrome', String(url))), // 결제 페이지를 크롬으로 → { chrome: true|false }
   // 레퍼런스 보관함 (그림체 고르기): { items } — 작은 그림은 data: 주소
   refs: () => unwrap(inv('refs')),
   // 앱 메뉴 항목 (최근 작품·폴더 열기·보관함 폴더·되돌리기·확대·전체 화면·도움말 등): 편집기 글자 메뉴에 넣는다

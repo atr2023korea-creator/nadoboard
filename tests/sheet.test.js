@@ -22,7 +22,7 @@ const png = name => new Blob([name], { type: 'image/png' });
 
   // 1. 눈에 띄는 버튼
   const top = $('#b-sheet');
-  ok(top && top.textContent === '🧍 캐릭터 시트 넣기' && top.dataset.tip.startsWith('캐릭터 시트 넣기\n') && top.closest('#setting'), '작품 설정의 캐릭터 칸에 [🧍 캐릭터 시트 넣기] 버튼과 말풍선');
+  ok(top && top.textContent === '캐릭터 시트 넣기' && top.dataset.tip.startsWith('캐릭터 시트 넣기\n') && top.closest('#setting'), '작품 설정의 캐릭터 칸에 [🧍 캐릭터 시트 넣기] 버튼과 말풍선');
 
   // 2. 그림 하나 → 새 캐릭터 두 명 (한 장에 여러 인물)
   w.__sheetBlob = png('both');
@@ -38,7 +38,7 @@ const png = name => new Blob([name], { type: 'image/png' });
   // 3. 카드 속 시트 상자
   const box = $('#s-chars .char .sheetbox');
   ok(box && box.querySelector('img') && box.querySelector('.sheetbox-head b').textContent === '캐릭터 시트' && [...box.querySelectorAll('button')].every(b => b.dataset.tip), '카드 맨 위에 시트 상자 (큰 그림, 말풍선)');
-  ok([...box.querySelectorAll('button')].some(b => b.textContent === '✨ AI(Claude)로 외모 채우기' && b.classList.contains('need-claude')), 'Claude 안에서만 보이는 [Claude로 외모 채우기]');
+  ok([...box.querySelectorAll('button')].some(b => b.textContent === 'AI(Claude)로 외모 채우기' && b.classList.contains('need-claude')), 'Claude 안에서만 보이는 [Claude로 외모 채우기]');
   const note = box.querySelector('input.ref-role'); note.value = '정면·옆·뒤'; note.dispatchEvent(new w.Event('input'));
   // 기존 캐릭터를 골라 한 장 더 (여러 장)
   w.__sheet2 = png('back');
@@ -75,7 +75,7 @@ const png = name => new Blob([name], { type: 'image/png' });
   const calls = [];
   w.__calls = calls;
   run(`sampleFn = async (input, o) => { __calls.push({ input, n: (o.images || []).length }); return { text: '20대 남성, 짧은 검은 머리, 둥근 안경, 회색 후드티', truncated: false }; }; sampleImgMax = 3; document.body.classList.add('has-claude'); __autoAsk = true;`);
-  const lookBtn = [...$('#s-chars .char .sheetbox').querySelectorAll('button')].find(b => b.textContent.startsWith('✨'));
+  const lookBtn = [...$('#s-chars .char .sheetbox').querySelectorAll('button')].find(b => (b.dataset.aiKey || '').includes('look') || b.textContent.includes('외모 채우기'));
   lookBtn.click(); await wait(80);
   ok(calls.length === 1 && calls[0].n === 1 && calls[0].input.includes('"민수"') && calls[0].input.length < 300 && !calls[0].input.includes('지연'), 'Claude에게는 그림 한 장과 이름만 (짧은 요청)');
   ok(run('setting.characters[0].look') === '20대 남성, 짧은 검은 머리, 둥근 안경, 회색 후드티', '확인하면 외모 칸에 들어감');
@@ -85,14 +85,14 @@ const png = name => new Blob([name], { type: 'image/png' });
   const rows = [...$('#syn-chars').querySelectorAll('.syn-char')];
   const seo = rows.find(r => r.textContent.includes('서연')), mins = rows.find(r => r.textContent.includes('민수'));
   const seoBtn = seo?.querySelector('button');
-  ok(rows.length === 3 && seoBtn?.textContent === '🖼 AI 이미지 만들기' && seoBtn.dataset.tip.startsWith('AI 캐릭터 이미지 만들기\n') && seoBtn.classList.contains('primary'), '등장인물 단계에 캐릭터별 [🖼 이미지 만들기] (말풍선, 시트 없으면 강조)');
+  ok(rows.length === 3 && seoBtn?.textContent === 'AI 이미지 만들기' && seoBtn.dataset.tip.startsWith('AI 캐릭터 이미지 만들기\n') && seoBtn.classList.contains('primary'), '등장인물 단계에 캐릭터별 [ 이미지 만들기] (말풍선, 시트 없으면 강조)');
   ok(mins.textContent.includes('시트 2장') && !mins.querySelector('button').classList.contains('primary'), '시트가 이미 있으면 장수 표시, 강조 안 함');
-  ok([...w.document.querySelectorAll('#s-chars .char')].find(c => c.querySelector('input').value === '서연').querySelector('.sheetbox-head button.ready')?.textContent === '🖼 AI 캐릭터 이미지 만들기', '카드의 [캐릭터 이미지 만들기]도 윤곽이 나오면 강조');
+  ok([...w.document.querySelectorAll('#s-chars .char')].find(c => c.querySelector('input').value === '서연').querySelector('.sheetbox-head button.ready')?.textContent === 'AI 캐릭터 이미지 만들기', '카드의 [캐릭터 이미지 만들기]도 윤곽이 나오면 강조');
   run(`sampleFn = async () => ({ text: 'model sheet of Seoyeon', truncated: false }); __autoAsk = true; navigator.clipboard && (navigator.clipboard.writeText = async () => {});`);
   seoBtn.click(); await wait(80);
   ok(!w.document.querySelector('.syn-char .ai-status')?.textContent.includes('오류'), '나도 AI 없이 누르면 프롬프트를 건넴 (오류 없음)');
 
   // 7. 영어 파일
   run(`prefs.lang = 'en'; render();`);
-  ok(run('serializeSetting()').includes('- sheet: ![front·side·back]'.replace('front·side·back', '정면·옆·뒤')) && $('#b-sheet').textContent === '🧍 Add character sheet', '영어판: 꼬리표 sheet, 버튼 번역');
+  ok(run('serializeSetting()').includes('- sheet: ![front·side·back]'.replace('front·side·back', '정면·옆·뒤')) && $('#b-sheet').textContent === 'Add character sheet', '영어판: 꼬리표 sheet, 버튼 번역');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

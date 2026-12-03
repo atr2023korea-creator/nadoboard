@@ -51,5 +51,5 @@ w.addEventListener('error', e => errors.push(e.message));
 
   // 3. 영어판
   run(`prefs.lang = 'en'; render(); renderSynDialog(); renderParts();`);
-  ok($('#syn-dir summary b').textContent === '🎬 Pick directing devices' && $$('#syn-parts button.chip')[0].textContent === 'Story structure', '영어판 번역');
+  ok($('#syn-dir summary b').textContent === 'Pick directing devices' && $$('#syn-parts button.chip')[0].textContent === 'Story structure', '영어판 번역');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

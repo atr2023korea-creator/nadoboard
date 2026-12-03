@@ -359,7 +359,7 @@ patchZip();
   w.HTMLDialogElement.prototype.close = function () { this.open = false; };
   await wait(300);
   run('shrink = async b => b');
-  const penBtn = [...w.document.querySelectorAll('#rows .sketch button')].find(b => b.textContent === '✒ 펜');
+  const penBtn = [...w.document.querySelectorAll('#rows .sketch button')].find(b => b.textContent === '펜');
   ok(!!penBtn && penBtn.dataset.tip.startsWith('펜 (벡터)\n'), '편집기: 컷마다 [✒ 펜] 버튼과 말풍선');
   penBtn.click();
   const frame = $('#draw-box iframe');
@@ -392,7 +392,7 @@ patchZip();
   ok(run('doc.scenes[0].cuts[0].sketch.path') === 'assets/1화_1-1_콘티.ndx' && run('doc.scenes[0].cuts[0].sketch.view && doc.scenes[0].cuts[0].sketch.view.type') === 'image/png' && run("!!doc.scenes[0].cuts[0].sketch.src"), '작품을 다시 열면 .ndx 콘티를 미리보기로 보여 줌');
 
   run(`prefs.lang = 'en'; addCut();`);
-  ok([...w.document.querySelectorAll('#rows .sketch button')].some(b => b.textContent === '✒ Pen'), '영어판 펜 버튼');
+  ok([...w.document.querySelectorAll('#rows .sketch button')].some(b => b.textContent === 'Pen'), '영어판 펜 버튼');
   const ko = Object.keys(run('I18N.ko')), en = Object.keys(run('I18N.en'));
   ok(ko.length === en.length && ko.every(k => en.includes(k)), `번역 짝 (ko ${ko.length}, en ${en.length})`);
   const pko = Object.keys(pe('I18N.ko')), pen_ = Object.keys(pe('I18N.en'));

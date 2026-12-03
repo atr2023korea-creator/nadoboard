@@ -59,7 +59,7 @@ setTimeout(async () => {
   run(`outlineText = '## 1부\\n\\n### 1화 · 들킨 비밀\\n- 요약: 팀장이 콘티를 본다\\n- 끝 훅: 마감 14일\\n- 줄거리:\\n  민수가 밤새 그린다\\n  팀장이 본다\\n\\n### 2화 · 빈 원고\\n- 요약: 결심'; render();`);
   ok(!$('#novel-body .nv-ep') && [...w.document.querySelectorAll('#rail-list .tr-ep.cur b, #rail-list .tr-epi b')].map(b => b.textContent).join(',').startsWith('1화') && $('#rail-list .tr-ep.cur').textContent.includes('1화'), '화 목록은 왼쪽 목차 하나 (소설 탭 안에 또 두지 않음)');
   const tools = [...w.document.querySelectorAll('#novel-body .nv-tools button')];
-  ok(tools.some(b => b.textContent === '✍️ AI 이 화 전체 쓰기') && tools.some(b => b.textContent.includes('AI 이어 쓰기')) && tools.every(b => b.dataset.tip), '눈에 보이는 [AI 이 화 전체 쓰기]·[AI 이어 쓰기] 버튼 (말풍선)');
+  ok(tools.some(b => b.textContent === 'AI 이 화 전체 쓰기') && tools.some(b => b.textContent.includes('AI 이어 쓰기')) && tools.every(b => b.dataset.tip), '눈에 보이는 [AI 이 화 전체 쓰기]·[AI 이어 쓰기] 버튼 (말풍선)');
   ok(/1화 · 들킨 비밀 — 팀장이 콘티를 본다/.test($('#novel-body .nv-plan summary').textContent) && $('#novel-body .nv-plan').textContent.includes('끝 훅: 마감 14일'), '이 화의 계획(마스터 요약·끝 훅·줄거리)');
   const ta = $('#nv-text');
   ta.value = ta.value + '\n민수는 고개를 숙였다.'; ta.dispatchEvent(new w.Event('input'));
@@ -166,7 +166,7 @@ setTimeout(async () => {
   w.__src = src;
   await run(`openDirHandle(window.__src, '거북이날다_1화.ndc')`);
   ok(run('fileName') === '거북이날다_1화.ndc' && run('folderFiles.length') === 2, '원작 폴더 열기');
-  await run(`remakeWork('novel', true, '거북이날다 (소설)')`);
+  await run(`remakeWork('novel', true, '거북이날다 (소설)', { split: true })`);
   const out = parent._kids.get('거북이날다 (소설)');
   ok(!!out && out._kids.has('거북이날다_1화.ndc') && out._kids.has('거북이날다_2화.ndc') && out._kids.has('작품설정.md') && out._kids.has('_마스터.ndc'), '새 폴더에 모든 화·작품설정·마스터: ' + (out ? [...out._kids.keys()].join(',') : '없음'));
   const n1 = out._kids.get('거북이날다_1화.ndc').data, n2 = out._kids.get('거북이날다_2화.ndc').data;
@@ -177,7 +177,7 @@ setTimeout(async () => {
   ok(src._kids.get('거북이날다_1화.ndc').data.includes('### #1-1') && /medium: webtoon/.test(src._kids.get('작품설정.md').data), '원작 폴더는 그대로');
   ok(run('dir.name') === '거북이날다 (소설)' && run('novelMode()') && $('#nv-text').value.startsWith('## 장면 1 · 바다'), '새 작품이 소설 화면으로 열림');
   // 소설 → 숏폼: 컷 = 샷, 길이 어림
-  await run(`remakeWork('short', false, '거북이날다 (숏폼)')`);
+  await run(`remakeWork('short', false, '거북이날다 (숏폼)', { split: true })`);
   const sh = parent._kids.get('거북이날다 (숏폼)')?._kids.get('거북이날다_1화.ndc')?.data || '';
   ok(sh.includes('#### 장면\n거북이가 하늘을 난다.') && /#### 대사\n거북: 날자!/.test(sh), '소설 → 숏폼: 문단 = 컷, 따옴표 = 대사');
   ok(/#### 연출 의도\n길이: \d+(\.\d)?초/.test(sh), '영상 매체: 연출 의도에 길이 어림');

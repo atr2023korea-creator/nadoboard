@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="author" content="Atrnova">
+<title>나도보드 말풍선 만들기</title>
+<!--
+  나도 말풍선 붓 만들기. 손으로 말풍선 테두리를 그리면 웹툰 뷰어(viewer.html)가 쓰는 말풍선 모양(SVG, 0~100 상자)으로 만든다.
+  결과: <svg viewBox="0 0 100 100" data-nado-balloon="0.1" data-pad="위 옆" data-tail="tri|dots|zap|none" data-pts="다시 고칠 때 쓰는 점">
+        <path vector-effect="non-scaling-stroke" d="…"/></svg>
+  나도보드(nadoboard.html)가 틀(iframe) 안에 연다. 주고받는 말 (postMessage):
+    말풍선 → 나도보드: { type: 'nado-draw-ready' }
+    나도보드 → 말풍선: { type: 'nado-balloon-open', svg: 문자열|null, name }
+    말풍선 → 나도보드: { type: 'nado-balloon-done', svg: 문자열, name }
+  만든 사람: 나도콘티 개발자 (Atrnova). MIT License
+-->
+<style>
+:root{--bg:#e6e4df;--bar:#f8f7f3;--ink:#262626;--soft:#dedad2;--muted:#7a776f;--accent:#b8694c;--on-bg:#efe4dc;--tip-bg:#262626;--tip-fg:#fff;--tip-head:#f0c8b4;--paper:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121315;--bar:#26272a;--ink:#e9e7e2;--soft:#3d3e42;--muted:#a19e95;--accent:#c98366;--on-bg:#3a2820;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--paper:#f4f2ee}}
+:root[data-theme="dark"]{--bg:#121315;--bar:#26272a;--ink:#e9e7e2;--soft:#3d3e42;--muted:#a19e95;--accent:#c98366;--on-bg:#3a2820;--tip-bg:#f1efe9;--tip-fg:#1d1d1f;--tip-head:#c2431c;--paper:#f4f2ee}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none}
+#bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--bar);border-bottom:1px solid var(--soft)}
+#bar .sep{width:1px;height:26px;background:var(--soft);margin:0 2px}
+button{font:inherit;font-size:14px;border:1px solid var(--soft);background:var(--bar);color:var(--ink);border-radius:8px;padding:7px 11px;min-height:38px;cursor:pointer;-webkit-touch-callout:none}
+button.on{background:var(--on-bg);border-color:var(--accent)}
+button.primary{background:var(--ink);color:var(--bar);border-color:var(--ink)}
+button:disabled{opacity:.4}
+label.ctl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+input[type=range]{width:90px}
+input.name{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--bar);color:var(--ink);width:130px;-webkit-user-select:text;user-select:text}
+main{display:flex;flex-wrap:wrap;gap:16px;padding:16px;justify-content:center;align-items:flex-start}
+.panel{background:var(--bar);border:1px solid var(--soft);border-radius:12px;padding:12px}
+.panel h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+#pad{width:min(420px,88vw);aspect-ratio:1;background:var(--paper);border-radius:8px;touch-action:none;cursor:crosshair;display:block;background-image:linear-gradient(var(--soft) 1px,transparent 1px),linear-gradient(90deg,var(--soft) 1px,transparent 1px);background-size:10% 10%}
+#hint{font-size:13px;color:var(--muted);margin:8px 0 0;max-width:420px;white-space:pre-line}
+.pv{display:flex;flex-direction:column;gap:14px;align-items:center;min-width:260px}
+.bub{position:relative;display:inline-block;color:#111;font-size:15px;line-height:1.45;text-align:center}
+.bub svg.shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bub svg.tail{position:absolute;width:26px;height:26px;left:24%;top:calc(100% - 4px);overflow:visible}
+.bub .tx{position:relative}
+.bub.wide .tx{display:block;width:220px}
+#tip{position:fixed;z-index:10;max-width:min(300px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:8px 11px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+#tip.show{opacity:1}
+#tip b{display:block;color:var(--tip-head)}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#msg.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="bar">
+  <input id="name" class="name" data-k="name">
+  <span class="sep"></span>
+  <button id="mirror" data-k="mirror"></button>
+  <label class="ctl" data-k="smooth"><span></span><input id="smooth" type="range" min="0" max="4" step="1" value="2"></label>
+  <label class="ctl" data-k="width"><span></span><input id="width" type="range" min="1" max="6" step="0.5" value="2"></label>
+  <button id="dash" data-k="dash"></button>
+  <button id="dark" data-k="dark"></button>
+  <span class="sep"></span>
+  <button data-tail="tri" data-k="tailTri"></button>
+  <button data-tail="dots" data-k="tailDots"></button>
+  <button data-tail="zap" data-k="tailZap"></button>
+  <button data-tail="none" data-k="tailNone"></button>
+  <label class="ctl" data-k="pad"><span></span><input id="padv" type="range" min="4" max="40" step="1" value="16"></label>
+  <span class="sep"></span>
+  <button id="clear" data-k="clear"></button>
+  <span style="flex:1"></span>
+  <button id="done" class="primary" data-k="done"></button>
+</div>
+<main>
+  <div class="panel"><h3 id="h-draw"></h3><canvas id="pad" width="840" height="840"></canvas><p id="hint"></p></div>
+  <div class="panel pv"><h3 id="h-pv"></h3><div id="pv-short"></div><div id="pv-long"></div></div>
+</main>
+<div id="tip" role="tooltip"></div>
+<div id="msg" role="status"></div>
+<script>
+'use strict';
+/* ---------- 문구 (한국어 원문, 영어는 번역) ---------- */
+const I18N = {
+  ko: {
+    name: ['', '말풍선 이름\n이 말풍선을 부를 이름이에요. 웹툰 뷰어에서 말풍선 모양을 고를 때 이 이름으로 보여요.'],
+    mirror: ['좌우 대칭', '좌우 대칭\n켜면 오른쪽 반만 그려도 왼쪽이 거울처럼 채워져요. 위 가운데에서 시작해 아래 가운데까지 그리세요.'],
+    smooth: ['매끄럽게', '매끄럽게\n손떨림을 얼마나 다듬을지 정해요. 0이면 그린 그대로, 4면 가장 둥글게.'],
+    width: ['선 굵기', '선 굵기\n말풍선 테두리 굵기예요. 말풍선을 크게 늘려도 굵기는 그대로예요.'],
+    dash: ['점선', '점선\n테두리를 점선으로 해요. 속삭임 같은 작은 목소리에 어울려요.'],
+    dark: ['검은 바탕', '검은 바탕\n바탕을 검게, 글자를 희게 해요. 무섭거나 어두운 목소리에 어울려요.'],
+    tailTri: ['꼬리 ▽', '뾰족한 꼬리\n보통 대사의 꼬리예요. 말하는 사람 쪽을 가리켜요.'],
+    tailDots: ['꼬리 ∘', '동그라미 꼬리\n작은 동그라미 두 개. 속마음·생각에 어울려요.'],
+    tailZap: ['꼬리 ⚡', '번개 꼬리\n지그재그 꼬리. 전화·기계·라디오 목소리에 어울려요.'],
+    tailNone: ['꼬리 없음', '꼬리 없음\n꼬리를 달지 않아요. 나레이션이나 화면 밖 목소리에 써요.'],
+    pad: ['글 여백', '글 여백\n테두리와 글 사이의 빈 공간이에요. 모양이 울퉁불퉁할수록 넓게 하세요.'],
+    clear: ['다시 그리기', '다시 그리기\n그린 테두리를 지우고 처음부터 그려요.'],
+    done: ['완료', '완료\n이 말풍선을 작품의 말풍선 붓으로 넣어요. 웹툰 뷰어에서 이 이름으로 골라 쓸 수 있어요.'],
+    hDraw: '말풍선 테두리를 한 번에 그리세요', hPv: '미리보기',
+    hint: '펜·마우스·손가락으로 테두리를 한 바퀴 그리면 끝과 처음이 저절로 이어져요.\n말풍선은 글 길이에 맞춰 가로·세로로 늘어나요.',
+    hintMirror: '좌우 대칭: 위 가운데에서 시작해 오른쪽 반만 그리고 아래 가운데에서 떼세요.',
+    sampleShort: '안녕!', sampleLong: '말풍선은 글이 길어지면 이렇게 옆으로 늘어나요.',
+    namePh: '이름 (예: 내 구름)', needDraw: '먼저 테두리를 그려 주세요', needName: '이름을 써 주세요',
+  },
+  en: {
+    name: ['', 'Balloon name\nThe name of this balloon. It shows by this name when you pick a balloon shape in the webtoon viewer.'],
+    mirror: ['Mirror', 'Mirror\nWhen on, draw only the right half and the left fills in like a mirror. Start at the top center and draw to the bottom center.'],
+    smooth: ['Smooth', 'Smooth\nHow much to smooth out hand shake. 0 keeps it as drawn, 4 is the roundest.'],
+    width: ['Line width', 'Line width\nThe outline width. It stays the same even when the balloon is stretched.'],
+    dash: ['Dashed', 'Dashed\nMakes the outline dashed. Fits quiet voices like whispers.'],
+    dark: ['Dark fill', 'Dark fill\nBlack background with white text. Fits scary or dark voices.'],
+    tailTri: ['Tail ▽', 'Pointed tail\nThe usual speech tail. It points at the speaker.'],
+    tailDots: ['Tail ∘', 'Circle tail\nTwo small circles. Fits inner thoughts.'],
+    tailZap: ['Tail ⚡', 'Zigzag tail\nFits phone, machine, or radio voices.'],
+    tailNone: ['No tail', 'No tail\nNo tail. Use it for narration or off-screen voices.'],
+    pad: ['Text margin', 'Text margin\nSpace between the outline and the text. Make it wider for bumpier shapes.'],
+    clear: ['Redraw', 'Redraw\nErases the outline and starts over.'],
+    done: ['Done', 'Done\nAdds this balloon as a balloon brush of the work. You can pick it by this name in the webtoon viewer.'],
+    hDraw: 'Draw the balloon outline in one go', hPv: 'Preview',
+    hint: 'Draw once around the outline with a pen, mouse, or finger; the end joins the start by itself.\nThe balloon stretches to fit the text.',
+    hintMirror: 'Mirror: start at the top center, draw only the right half, and lift at the bottom center.',
+    sampleShort: 'Hi!', sampleLong: 'When the text gets longer, the balloon stretches sideways like this.',
+    namePh: 'Name (e.g. My cloud)', needDraw: 'Please draw the outline first', needName: 'Please enter a name',
+  },
+};
+let prefs = { tips: true, lang: 'ko' };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('nadoboard-prefs') || '{}') }; } catch { }
+const qLang = new URLSearchParams(location.search).get('lang');
+if (qLang) prefs.lang = qLang;
+if (!I18N[prefs.lang]) prefs.lang = 'ko';
+const T = k => I18N[prefs.lang][k] ?? I18N.ko[k];
+const $ = s => document.querySelector(s);
+document.documentElement.lang = prefs.lang;
+if (prefs.theme === 'light' || prefs.theme === 'dark') document.documentElement.setAttribute('data-theme', prefs.theme);
+else if (['forest', 'autumn', 'winter'].includes(prefs.theme)) document.documentElement.setAttribute('data-theme', 'dark'); // 편집기의 다른 테마: 적녹·가을·겨울은 어둡게, 봄·여름은 밝게
+else if (['spring', 'summer'].includes(prefs.theme)) document.documentElement.setAttribute('data-theme', 'light');
+document.querySelectorAll('[data-k]').forEach(e => {
+  const [label, tip] = T(e.dataset.k);
+  if (e.tagName !== 'INPUT') (e.querySelector('span') || e).textContent = label;
+  e.dataset.tip = tip;
+});
+$('#name').placeholder = T('namePh');
+$('#h-draw').textContent = T('hDraw'); $('#h-pv').textContent = T('hPv');
+function say(s) { const m = $('#msg'); m.textContent = s; m.classList.add('show'); clearTimeout(say.h); say.h = setTimeout(() => m.classList.remove('show'), 2400); }
+
+/* ---------- 말풍선: 마우스 올리기, 키보드 이동, 길게 누르기 (철칙 1) ---------- */
+const tipEl = $('#tip');
+let tipT = 0, lastTouch = 0, pressT = 0, pressShown = false;
+function showTip(t) {
+  if (!prefs.tips || !t.dataset.tip) return;
+  const [h, ...r] = t.dataset.tip.split('\n');
+  tipEl.replaceChildren(Object.assign(document.createElement('b'), { textContent: h }), r.join('\n'));
+  tipEl.classList.add('show');
+  const b = t.getBoundingClientRect();
+  tipEl.style.left = Math.min(Math.max(8, b.left), innerWidth - tipEl.offsetWidth - 8) + 'px';
+  tipEl.style.top = (b.bottom + 8) + 'px';
+}
+function hideTip() { clearTimeout(tipT); tipEl.classList.remove('show'); }
+const recent = () => Date.now() - lastTouch < 1000;
+document.addEventListener('mouseover', e => { if (recent()) return; const t = e.target.closest('[data-tip]'); hideTip(); if (t) tipT = setTimeout(() => showTip(t), 350); });
+document.addEventListener('focusin', e => { if (recent()) return; const t = e.target.closest('[data-tip]'); hideTip(); if (t) tipT = setTimeout(() => showTip(t), 350); });
+document.addEventListener('touchstart', e => {
+  lastTouch = Date.now(); clearTimeout(pressT); pressShown = false; hideTip();
+  const t = e.target.closest('[data-tip]');
+  if (t) pressT = setTimeout(() => { pressShown = true; showTip(t); }, 500);
+}, { passive: true });
+document.addEventListener('touchmove', () => clearTimeout(pressT), { passive: true });
+document.addEventListener('touchend', e => { lastTouch = Date.now(); clearTimeout(pressT); if (pressShown) { e.preventDefault(); tipT = setTimeout(hideTip, 2500); } });
+
+/* ---------- 모양 만들기 (화면과 상관없는 계산: 시험에서 바로 부른다) ---------- */
+const f1 = v => Math.round(v * 10) / 10;
+// 손떨림 다듬기: 닫힌 선의 차이킨 깎기
+function chaikin(pts, n) {
+  for (let k = 0; k < n; k++) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+      out.push([x1 * .75 + x2 * .25, y1 * .75 + y2 * .25], [x1 * .25 + x2 * .75, y1 * .25 + y2 * .75]);
+    }
+    pts = out;
+  }
+  return pts;
+}
+// 점 줄이기: 앞 점과 너무 가까운 점은 뺀다 (파일을 짧게)
+function thin(pts, d) { const out = []; for (const p of pts) { const l = out[out.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) >= d) out.push(p); } return out; }
+// 좌우 대칭: 그린 반쪽 + 거울에 비친 반쪽(거꾸로)
+function mirrored(pts) { return [...pts, ...pts.slice().reverse().map(([x, y]) => [100 - x, y])]; }
+// 0~100 상자에 꽉 차게 (뷰어가 글에 맞춰 늘리므로 가로·세로 따로 맞춘다)
+function fitBox(pts, keepCenter) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (keepCenter) { const h = Math.max(50 - x0, x1 - 50); x0 = 50 - h; x1 = 50 + h; }
+  const sx = 98 / Math.max(1e-6, x1 - x0), sy = 98 / Math.max(1e-6, y1 - y0);
+  return pts.map(([x, y]) => [1 + (x - x0) * sx, 1 + (y - y0) * sy]);
+}
+// 부드러운 닫힌 길: 점 사이 가운데를 지나는 2차 곡선
+function pathD(pts) {
+  const n = pts.length, mid = i => { const [a, b] = [pts[i % n], pts[(i + 1) % n]]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  const m0 = mid(0);
+  let d = `M${f1(m0[0])} ${f1(m0[1])}`;
+  for (let i = 1; i <= n; i++) { const p = pts[i % n], m = mid(i); d += `Q${f1(p[0])} ${f1(p[1])} ${f1(m[0])} ${f1(m[1])}`; }
+  return d + 'Z';
+}
+// 원래 그린 점(0~100)과 설정 → 말풍선 SVG 글
+function buildSvg(raw, o) {
+  let pts = o.mirror ? mirrored(raw) : raw.slice();
+  pts = thin(pts, 0.8);
+  if (pts.length < 3) return null;
+  pts = fitBox(thin(chaikin(pts, o.smooth), 1.2), o.mirror);
+  const fill = o.dark ? '#111' : '#fff', stroke = '#111';
+  const dash = o.dash ? ` stroke-dasharray="${f1(o.width * 3)} ${f1(o.width * 2.5)}"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" data-nado-balloon="0.1" data-pad="${o.pad} ${Math.round(o.pad * 1.5)}" data-tail="${o.tail}"${o.dark ? ' data-dark="1"' : ''} data-pts="${raw.map(p => f1(p[0]) + ',' + f1(p[1])).join(' ')}" data-opt="${o.smooth} ${o.width} ${o.mirror ? 1 : 0} ${o.dash ? 1 : 0}">`
+    + `<path vector-effect="non-scaling-stroke" d="${pathD(pts)}" fill="${fill}" stroke="${stroke}" stroke-width="${o.width}" stroke-linejoin="round"${dash}/></svg>`;
+}
+// 저장된 SVG에서 다시 고칠 정보를 꺼낸다
+function readSvg(svg) {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml'), s = doc.documentElement;
+  if (!s || !s.getAttribute('data-pts')) return null;
+  const raw = s.getAttribute('data-pts').trim().split(/\s+/).map(p => p.split(',').map(Number)).filter(p => p.length === 2 && p.every(isFinite));
+  const [smooth = 2, width = 2, mirror = 0, dash = 0] = (s.getAttribute('data-opt') || '').split(/\s+/).map(Number);
+  return { raw, o: { smooth, width, mirror: !!mirror, dash: !!dash, dark: s.getAttribute('data-dark') === '1', tail: s.getAttribute('data-tail') || 'tri', pad: +(s.getAttribute('data-pad') || '16').split(/\s+/)[0] || 16 } };
+}
+const TAIL_SVG = {
+  tri: '<path d="M2 0L13 25L24 0"/>',
+  dots: '<circle cx="12" cy="9" r="6"/><circle cx="15" cy="21" r="3.5"/>',
+  zap: '<path d="M4 0L17 9L10 12L22 26L3 13L10 10L1 0"/>',
+};
+
+/* ---------- 화면 ---------- */
+const pad = $('#pad'), ctx = pad.getContext('2d');
+let raw = [], drawing = null;
+const opt = { smooth: 2, width: 2, mirror: false, dash: false, dark: false, tail: 'tri', pad: 16 };
+function syncCtl() {
+  $('#smooth').value = opt.smooth; $('#width').value = opt.width; $('#padv').value = opt.pad;
+  $('#mirror').classList.toggle('on', opt.mirror); $('#dash').classList.toggle('on', opt.dash); $('#dark').classList.toggle('on', opt.dark);
+  document.querySelectorAll('[data-tail]').forEach(b => b.classList.toggle('on', b.dataset.tail === opt.tail));
+  $('#hint').textContent = T('hint') + (opt.mirror ? '\n' + T('hintMirror') : '');
+}
+function drawPad() {
+  const W = pad.width, k = W / 100;
+  ctx.clearRect(0, 0, W, W);
+  if (opt.mirror) { ctx.strokeStyle = '#b8694c'; ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, W); ctx.stroke(); ctx.setLineDash([]); }
+  const pts = drawing || raw;
+  if (pts.length < 2) return;
+  const all = !drawing && opt.mirror ? mirrored(pts) : pts;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = opt.width * 2; ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.beginPath(); all.forEach(([x, y], i) => i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k));
+  if (!drawing) ctx.closePath();
+  ctx.stroke();
+}
+function bubble(text, svg, wide) {
+  const b = document.createElement('div');
+  b.className = 'bub' + (wide ? ' wide' : '');
+  const p = opt.pad; b.style.padding = `${p}px ${Math.round(p * 1.5)}px`;
+  if (svg) b.insertAdjacentHTML('beforeend', svg.replace('<svg ', '<svg class="shape" '));
+  if (opt.tail !== 'none') b.insertAdjacentHTML('beforeend', `<svg class="tail" viewBox="0 0 26 26" fill="${opt.dark ? '#111' : '#fff'}" stroke="#111" stroke-width="${opt.width}">${TAIL_SVG[opt.tail]}</svg>`);
+  const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = text; tx.style.color = opt.dark ? '#fff' : '#111';
+  b.append(tx);
+  return b;
+}
+function preview() {
+  const svg = raw.length > 2 ? buildSvg(raw, opt) : null;
+  $('#pv-short').replaceChildren(bubble(T('sampleShort'), svg));
+  $('#pv-long').replaceChildren(bubble(T('sampleLong'), svg, true));
+  return svg;
+}
+function refresh() { syncCtl(); drawPad(); preview(); }
+function padPt(e) { const r = pad.getBoundingClientRect(); return [Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)), Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100))]; }
+pad.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  pad.setPointerCapture?.(e.pointerId);
+  drawing = [padPt(e)]; drawPad();
+});
+pad.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (list.length ? list : [e])) drawing.push(padPt(ev));
+  drawPad();
+});
+function endDraw() {
+  if (!drawing) return;
+  const d = thin(drawing, 0.5); drawing = null;
+  if (d.length >= 3) raw = d;
+  refresh();
+}
+pad.addEventListener('pointerup', endDraw);
+pad.addEventListener('pointercancel', endDraw);
+$('#smooth').addEventListener('input', e => { opt.smooth = +e.target.value; preview(); });
+$('#width').addEventListener('input', e => { opt.width = +e.target.value; refresh(); });
+$('#padv').addEventListener('input', e => { opt.pad = +e.target.value; preview(); });
+$('#mirror').onclick = () => { opt.mirror = !opt.mirror; refresh(); };
+$('#dash').onclick = () => { opt.dash = !opt.dash; refresh(); };
+$('#dark').onclick = () => { opt.dark = !opt.dark; refresh(); };
+document.querySelectorAll('[data-tail]').forEach(b => b.onclick = () => { opt.tail = b.dataset.tail; refresh(); });
+$('#clear').onclick = () => { raw = []; refresh(); };
+$('#done').onclick = () => {
+  const svg = raw.length > 2 && buildSvg(raw, opt);
+  if (!svg) { say(T('needDraw')); return; }
+  const name = $('#name').value.trim();
+  if (!name) { say(T('needName')); $('#name').focus(); return; }
+  parent.postMessage({ type: 'nado-balloon-done', svg, name }, '*');
+};
+function open(msg) {
+  const r = msg.svg ? readSvg(msg.svg) : null;
+  raw = r ? r.raw : [];
+  if (r) Object.assign(opt, r.o);
+  $('#name').value = msg.name || '';
+  refresh();
+}
+addEventListener('message', e => {
+  if (e.source !== parent || !e.data || e.data.type !== 'nado-balloon-open') return;
+  open(e.data);
+});
+refresh();
+if (parent !== window) parent.postMessage({ type: 'nado-draw-ready' }, '*');
+</script>
+</body>
+</html>

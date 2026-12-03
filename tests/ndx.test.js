@@ -469,6 +469,9 @@ patchZip();
     ok(!pe('layers.some(l => l.folder)') && !$p('.lrow.fold'), '폴더 풀기');
     while (pe('undoStack.length') > u) $p('#undo').click();
     ok(!pe('layers.some(l => l.folder)') && pe('layers.length') === nl, '폴더 시험 되돌림'); }
+  // 두 손가락이 닿으면 끌던 것(그라데이션·자·고른 것 옮기기)을 처음대로
+  ok(pe("(() => { gradDrag = { id: 1, a: { x: 0, y: 0 }, b: { x: 9, y: 9 } }; rulerDrag = { id: 1, a: { x: 0, y: 0 }, b: { x: 1, y: 1 } }; dropDrags(); return !gradDrag && !rulerDrag; })()"), '두 손가락: 그라데이션·자 놓기 취소');
+  ok(pe("(() => { const t = { tx: 30, ty: 40, sx: 1, sy: 1, rot: 0 }, keep = sel; sel = { t, box: { x0: 0, y0: 0, x1: 10, y1: 10 }, float: makeCanvas(10, 10), kind: 'raster' }; selDrag = { id: 1, mode: 'move', p0: { x: 0, y: 0 }, t0: { tx: 0, ty: 0, sx: 1, sy: 1, rot: 0 } }; dropDrags(); const r = !selDrag && sel.t.tx === 0 && sel.t.ty === 0; sel = keep; drawSelUI(); return r; })()"), '두 손가락: 고른 것을 옮기던 중이면 옮기기 전 자리로');
   { const u = pe('undoStack.length'); $p('#ladd').click(); $p('#lmask').click(); $p('#ldel').click();
     ok(!pe('maskEdit'), '마스크를 고치다 레이어를 지우면 마스크 고치기를 끔');
     $p('#undo').click(); pe('maskEdit = true'); $p('#undo').click();

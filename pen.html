@@ -48,12 +48,12 @@ input[type=range]{width:110px}
 #stage.pan,#stage.pan #view{cursor:grab}
 #stage.placing #view{cursor:cell}
 #zfit{min-width:62px}
-#layers{position:fixed;right:0;bottom:0;width:230px;background:var(--bar);border-left:1px solid var(--soft);display:flex;flex-direction:column;z-index:5}
+#layers{position:fixed;right:0;bottom:0;width:230px;background:var(--bar);border-left:1px solid var(--soft);display:flex;flex-direction:column;z-index:5;overflow-y:auto} /* 화면이 낮으면(폰 가로) 창째 굴려 아래 버튼까지 닿게 */
 #layers[hidden]{display:none}
 #layers .lt{padding:10px 10px 0;font-size:13px;color:var(--muted)}
 .lbar{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--soft)}
 .lbar button{flex:1;padding:4px;min-height:34px}
-#llist{list-style:none;margin:0;padding:4px 8px;overflow:auto;flex:1}
+#llist{list-style:none;margin:0;padding:4px 8px;overflow:auto;flex:1;min-height:96px}
 .lrow{display:flex;gap:4px;margin:3px 0}
 .lrow .eye{width:40px;padding:0}
 .lrow .lname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -668,8 +668,9 @@ let zoom = 1, panX = 0, panY = 0, baseS = 1;
 const isNarrow = () => innerWidth < 700;
 const clampZ = z => Math.min(20, Math.max(0.2, z));
 function stageBox() {
-  const top = $('#bar').offsetHeight;
+  const top = $('#bar').offsetHeight, old = stage.style.top ? parseFloat(stage.style.top) : null;
   stage.style.top = top + 'px'; lpanel.style.top = top + 'px'; $('#tools').style.top = top + 'px';
+  if (old !== null && old !== top) { panY -= top - old; applyView(); } // 위 막대가 늘거나 줄어도(폰에서 고르기 버튼 줄 등) 그림은 화면 제자리에
   stage.style.left = $('#tools').offsetWidth + 'px';
   stage.style.right = lpanel.hidden || isNarrow() ? '0' : lpanel.offsetWidth + 'px';
   return { w: stage.clientWidth || innerWidth, h: stage.clientHeight || innerHeight - top };
@@ -1175,6 +1176,7 @@ function renderSwatches() {
     b.onclick = () => { if (['eraser', 'strokeEraser', 'picker'].includes(tool)) setTool('gpen'); color.value = c; renderSwatches(); };
     return b;
   }));
+  stageBox(); // 최근 색이 늘어 위 막대가 한 줄 늘 수 있음
 }
 color.addEventListener('input', () => renderSwatches());
 renderSwatches();
@@ -1184,8 +1186,8 @@ stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') {
     const p = stagePt(e);
     touches.set(e.pointerId, { x0: p.x, y0: p.y, x: p.x, y: p.y });
-    if (touches.size >= 2) { // 여러 손가락: 그리던 획은 취소하고 확대·이동으로
-      cancelStroke();
+    if (touches.size >= 2) { // 여러 손가락: 그리던 획·끌던 것(그라데이션·고르기·자)은 취소하고 확대·이동으로
+      cancelStroke(); dropDrags();
       pan = null;
       const g = twoFingers();
       gesture = { n: touches.size, start: gesture?.start || e.timeStamp, moved: gesture?.moved || false, z0: zoom, px0: panX, py0: panY, m0: g.m, d0: g.d };
@@ -1286,6 +1288,12 @@ function endPointer(e) {
     compose(vctx, box);
   }
   cur = null;
+}
+// 끌던 것을 처음대로: 그라데이션·자 놓기는 버리고, 고른 것을 옮기던 중이면 옮기기 전 자리로
+function dropDrags() {
+  if (!rulerDrag && !gradDrag && !selDrag) return;
+  if (selDrag && selDrag.mode !== 'make' && sel) { Object.assign(sel.t, selDrag.t0); drawFloat(); }
+  rulerDrag = gradDrag = selDrag = null; drawSelUI();
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', e => {

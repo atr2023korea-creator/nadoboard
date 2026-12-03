@@ -216,7 +216,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <div id="vids"></div>
 <input id="folder-in" type="file" webkitdirectory multiple hidden>
 <input id="audio-in" type="file" accept="audio/*" hidden>
-<input id="media-in" type="file" accept="video/*,image/*,audio/*,.mkv,.avi,.wmv,.flv,.mts,.m2ts" multiple hidden>
+<input id="media-in" type="file" accept="video/*,image/*,audio/*,.md,.mkv,.avi,.wmv,.flv,.mts,.m2ts" multiple hidden>
 
 <dialog id="prefs">
   <label class="pref-row"><input id="p-tips" type="checkbox" data-tip-key="tip.p.tips"><span><span data-i18n="prefs.tips"></span><div class="desc" data-i18n="prefs.tipsDesc"></div></span></label>
@@ -259,9 +259,10 @@ const I18N = {
     'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
     'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더·콘티 파일(.ndc)·영상·그림·소리 파일이 아니에요.', 'fail.drop.fix': '영상(mp4·webm·mov 등)·그림(png·jpg 등)·소리(mp3·wav 등) 파일이나 작품 폴더를 끌어 놓아 주세요.',
     'fail.add.title': '파일 {n}개는 넣지 못했어요', 'fail.add.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.add.fix': '나머지 파일은 넣었어요. 못 넣은 파일은 다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
+    'fail.missing.title': '넣은 파일 {n}개를 찾지 못했어요', 'fail.missing.why': '편집 파일에 적힌 영상·그림이 함께 고른 파일(폴더) 안에 없어요.\n{list}', 'fail.missing.fix': '편집 파일(…_영상편집.md)과 그 영상·그림을 함께 고르거나, 모두 들어 있는 폴더를 열어 주세요. 빠진 것은 빈 화면으로 보여요.',
     'fail.addNone.title': '파일을 넣지 못했어요', 'fail.addNone.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.addNone.fix': '다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
     'act.addMedia': '영상·그림 넣기…', 'tip.addMedia': '영상·그림 넣기\n영상·그림·소리 파일을 골라(여러 개 한꺼번에) 타임라인 끝에 이어 붙여요. 윈도우 탐색기에서 이 창에 끌어 놓아도 돼요. 작품을 안 열었으면 새 영상으로 시작해요.',
-    'act.media2': '영상·그림 파일로 시작', 'tip.media2': '영상·그림 파일로 시작\n작품 폴더 없이 영상·그림·소리 파일만 골라 새 영상을 만들어요. 고른 순서대로 이어 붙이고, 편집 저장은 내려받기로 돼요.',
+    'act.media2': '영상·그림 파일로 시작', 'tip.media2': '영상·그림 파일로 시작\n작품 폴더 없이 영상·그림·소리 파일만 골라 새 영상을 만들어요. 고른 순서대로 이어 붙이고, 편집 저장은 내려받기로 돼요. 이어서 고칠 때는 저장한 「…_영상편집.md」와 영상·그림을 함께 고르거나 그 폴더를 열어요.',
     'btn.addMedia': '파일 다시 고르기', 'btn.removeAdd': '편집에서 지우기', 'tip.removeAdd': '편집에서 지우기\n넣은 영상·그림을 타임라인에서 지워요. 파일은 지우지 않아요. 되돌리기로 취소할 수 있어요.',
     'tree.added': '넣은 파일', 'blank.title': '새 영상', 'blank.file': '새 영상.ndc',
     'msg.added': '{n}개를 타임라인 끝에 붙였어요.', 'msg.addedCopied': '{n}개를 타임라인 끝에 붙이고 작품 폴더 assets에 복사했어요.',
@@ -336,7 +337,7 @@ const I18N = {
     'tip.menu.file': '파일 (Alt+F)\n작품 폴더 열기, 편집 저장, 음악·음성 넣기, 영상(mp4·webm·mov·gif 등)·자막 내보내기',
     'tip.menu.edit': '편집 (Alt+E)\n되돌리기, 컷 나누기, 컷 순서 바꾸기, 컷 빼기, 전환 한꺼번에 바꾸기',
     'tip.menu.view': '보기 (Alt+V)\n화면 비율, 자막, 화면 채우기, 타임라인 크기, 사용법',
-    'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
+    'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요. 새 영상의 「…_영상편집.md」가 든 폴더도 열려요.',
     'tip.save': '편집 저장 (Ctrl+S)\n이 화의 편집(순서·길이·전환·소리)을 작품 폴더의 "…_영상편집.md"에 저장해요. 대본(.ndc)은 건드리지 않아요.',
     'tip.addMusic': '음악 넣기\n배경 음악 파일을 골라 처음부터 깔아요. 볼륨과 시작은 소리 트랙에서 고쳐요.',
     'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요. 영상 판(1화_영상.ndc)은 1화영상_1-1_대사1.mp3로 지어요.',
@@ -452,9 +453,10 @@ const I18N = {
     'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
     'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder, a conti file (.ndc), or a video, picture or sound file.', 'fail.drop.fix': 'Drop video (mp4, webm, mov…), picture (png, jpg…) or sound (mp3, wav…) files, or a work folder.',
     'fail.add.title': 'Could not add {n} file(s)', 'fail.add.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.add.fix': 'The other files were added. Convert these to mp4, png or mp3 in another program and add them again.',
+    'fail.missing.title': 'Could not find {n} added file(s)', 'fail.missing.why': 'Videos or pictures listed in the edit file are not among the chosen files (folder).\n{list}', 'fail.missing.fix': 'Choose the edit file (…_video-edit.md) together with its videos and pictures, or open the folder that holds them all. Missing ones show as a blank screen.',
     'fail.addNone.title': 'Could not add the files', 'fail.addNone.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.addNone.fix': 'Convert them to mp4, png or mp3 in another program and add them again.',
     'act.addMedia': 'Add video / picture…', 'tip.addMedia': 'Add video / picture\nChoose video, picture or sound files (several at once) to join at the end of the timeline. You can also drag them from File Explorer onto this window. With no work open, a new video starts.',
-    'act.media2': 'Start from video / picture files', 'tip.media2': 'Start from video / picture files\nMake a new video from just video, picture and sound files, without a work folder. They are joined in the chosen order, and Save edit downloads the file.',
+    'act.media2': 'Start from video / picture files', 'tip.media2': 'Start from video / picture files\nMake a new video from just video, picture and sound files, without a work folder. They are joined in the chosen order, and Save edit downloads the file. To keep editing later, choose the saved “…_video-edit.md” together with the videos and pictures, or open their folder.',
     'btn.addMedia': 'Choose files again', 'btn.removeAdd': 'Remove from edit', 'tip.removeAdd': 'Remove from edit\nRemoves the added video or picture from the timeline. The file itself is not deleted. You can undo it.',
     'tree.added': 'Added files', 'blank.title': 'New video', 'blank.file': 'new video.ndc',
     'msg.added': 'Joined {n} at the end of the timeline.', 'msg.addedCopied': 'Joined {n} at the end of the timeline and copied them to the work assets folder.',
@@ -529,7 +531,7 @@ const I18N = {
     'tip.menu.file': 'File (Alt+F)\nOpen work folder, save edit, add music and voice, export video (mp4, webm, mov, gif and more) and subtitles',
     'tip.menu.edit': 'Edit (Alt+E)\nUndo, split cuts, reorder cuts, leave out cuts, change all transitions',
     'tip.menu.view': 'View (Alt+V)\nAspect ratio, subtitles, fill the frame, timeline size, how to use',
-    'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
+    'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder. A folder with a new video’s “…_video-edit.md” also opens.',
     'tip.save': 'Save edit (Ctrl+S)\nSaves this episode\'s edit (order, length, transitions, sound) to "…_video-edit.md" in the work folder. The script (.ndc) is not touched.',
     'tip.addMusic': 'Add music\nChoose a background music file to lay under the whole video. Change volume and start on the sound track.',
     'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/ep1_1-1_line1.mp3 attach to that cut automatically. For the video version (ep1_video.ndc) use ep1video_1-1_line1.mp3.',
@@ -725,7 +727,11 @@ async function openFiles(map, dir) {
   const mp = E.findMaster([...map.keys()]), M = window.NadoMaster;
   if (mp && M) try { const m = M.parse(await readText(map.get(mp))); M.resolveFiles(m, [...map.keys()].filter(p => !p.includes('/'))); masterEps = M.episodes(m); } catch (e) { }
   const list = E.episodeList([...map.keys()], masterEps), eps = list.map(e => e.path);
-  if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
+  if (!eps.length) {
+    const ef = [...map.keys()].find(p => EDIT_MD_RE.test(p)); // 새 영상으로 만들어 저장한 편집 파일 + 그 영상·그림 → 이어서 편집
+    if (ef) return openBlankEdit(map, ef, dir);
+    failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false;
+  }
   if (dirty && ep && !(await askDiscard())) return false; // 다른 작품을 열기 전에 지금 편집을 물어봄
   dirty = false;
   epNos = new Map(list.map(e => [e.path, e.no])); epEds = new Map(list.map(e => [e.path, e.edition || null])); epList = list;
@@ -813,13 +819,26 @@ addEventListener('drop', e => {
 });
 /* 영상·그림·소리 파일 받기 (끌어 놓기·[영상·그림 넣기]): 영상·그림은 타임라인 끝에 이어 붙이고(## 추가 파일), 소리는 소리 트랙에.
    작품을 안 열었으면 빈 편집(새 영상)으로 시작한다: 저장은 내려받기, 내보내기는 그대로. 작품 폴더에 쓸 수 있으면 assets/로 복사해 둔다. */
-function startBlank() {
-  const path = t('blank.file'), title = t('blank.title');
+function startBlank(title, files, dir) {
+  title = title || t('blank.title');
+  const path = title + '.ndc'; // 가상의 콘티: 편집 파일 이름이 '제목_영상편집.md'가 되게
   stop(); clearMedia(); dirty = false;
   epNos = new Map([[path, '1']]); epEds = new Map([[path, null]]); epList = [{ path, no: '1' }];
-  work = { title, medium: 'video', files: new Map([[path, new Blob(['---\ntitle: ' + title + '\nmedium: video\n---\n'], { type: 'text/markdown' })]]), eps: [path], dir: null, blank: true };
+  files = files || new Map(); files.set(path, new Blob(['---\ntitle: ' + title + '\nmedium: video\n---\n'], { type: 'text/markdown' }));
+  work = { title, medium: 'video', files, eps: [path], dir: dir || null, blank: true };
   $('#start').hidden = true; $('#app').hidden = false; $('#ep-sel').hidden = true;
   return loadEp(path);
+}
+// 새 영상의 편집 파일(제목_영상편집.md, 영어 _video-edit.md)을 영상·그림과 함께 고르거나 그 폴더를 열면 이어서 편집 (크롬 실제 시험 12-03: 다시 열 길이 없던 것)
+const EDIT_MD_RE = /^[^/]+_(영상편집|video-edit)\.md$/i;
+async function openBlankEdit(map, ef, dir) {
+  if (dirty && ep && !(await askDiscard())) return false;
+  const title = ef.replace(/_(영상편집|video-edit)\.md$/i, '') || t('blank.title');
+  const files = new Map(map), want = E.editFileName(title + '.ndc', /_video-edit\.md$/i.test(ef) ? 'en' : 'ko');
+  if (want !== ef) { files.set(want, map.get(ef)); files.delete(ef); }
+  await startBlank(title, files, dir);
+  applyI18n();
+  return true;
 }
 async function putFile(f) { // 작품 안 경로를 정하고(같은 이름이 다르면 (2)…), 쓸 수 있으면 복사. 돌려주는 것: [경로, 복사함]
   const pre = work.blank ? '' : 'assets/', dot = f.name.lastIndexOf('.'), stem = dot > 0 ? f.name.slice(0, dot) : f.name, ext = dot > 0 ? f.name.slice(dot) : '';
@@ -830,6 +849,7 @@ async function putFile(f) { // 작품 안 경로를 정하고(같은 이름이 �
   return [path, false];
 }
 async function addMediaFiles(files) {
+  if (files.some(f => EDIT_MD_RE.test(f.name))) return openFiles(new Map(files.map(f => [f.name, f]))); // 새 영상 편집 파일 + 영상·그림 → 이어서 편집
   const kinds = files.map(f => E.mediaKind(f.name, f.type)), vis = files.filter((f, i) => kinds[i] === 'video' || kinds[i] === 'image');
   const aud = files.filter((f, i) => kinds[i] === 'audio'), skipped = files.filter((f, i) => !kinds[i]).map(f => f.name);
   if (!vis.length && !aud.length) { failBox('fail.drop', null, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); return false; }
@@ -897,6 +917,8 @@ async function loadEp(path) {
   await Promise.all(ep.tl.clips.map(c => loadClip(c.clip)).concat(ep.tl.audio.map(a => loadAudio(a.path))));
   rebuild(); setAspect(); render(); draw();
   if (showBadFiles()) return;
+  const miss = (ep.ed.adds || []).map(a => a.path).filter(x => !work.files.has(x)); // 편집 파일에 적혔는데 없는 넣은 파일 (크롬 실제 시험 12-03)
+  if (miss.length) { failBox('fail.missing', { n: miss.length, list: miss.slice(0, 6).join('\n') + (miss.length > 6 ? '\n…' : '') }, { label: 'btn.addMedia', tip: 'tip.addMedia', run: () => $('#media-in').click() }); return; }
   toast(t('msg.loaded', { n: epNo(), c: ep.tl.shown.length, sec: ep.tl.total.toFixed(1), edit: ef ? t('msg.loadedEdit') : '' }));
 }
 // 저장 안 한 편집이 있을 때: 화면 안 창으로 묻는다 (confirm은 아티팩트·iframe에서 막힐 수 있음). true = 넘어가도 됨

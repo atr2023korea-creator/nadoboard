@@ -257,8 +257,14 @@ patchZip();
   ok($p('#gapv').textContent === '4' && JSON.parse(pw.localStorage.getItem('nado-pen-prefs')).gap === 4, '틈 막기 단계를 바꾸면 숫자가 보이고 기억됨');
   gapEl.value = '2'; gapEl.dispatchEvent(new pw.Event('input'));
 
+  // 도구 배치: 왼쪽 세로 막대(선 아이콘 + 이름), 위 막대에는 고른 도구의 설정만
+  ok($p('#tools').querySelectorAll('[data-tool]').length === 9 && $p('#tools #rfocus') && !$p('#bar [data-tool]') && [...$p('#tools').querySelectorAll('button')].every(b => b.querySelector('svg.ic') && b.querySelector('span').textContent), '도구는 왼쪽 세로 막대에 (선 아이콘 + 이름)');
+  const keyP = k => pw.dispatchEvent(new pw.KeyboardEvent("keydown", { key: k }));
+  const shown = () => ['color', 'size', 'stab', 'gap'].filter(k => !$p('#opt-' + k).hidden).join();
+  keyP('1'); const o1 = shown(); keyP('4'); const o4 = shown(); keyP('7'); const o7 = shown(); keyP('8'); const o8 = shown(); keyP('1');
+  ok(o1 === 'color,size,stab' && o4 === 'size' && o7 === 'color,gap' && o8 === '' && $p('#swatches').hidden === false, `위 막대는 고른 도구의 설정만 (펜 ${o1} / 지우개 ${o4} / 채우기 ${o7} / 선택 없음)`);
+
   // 선택·변형 (8 사각 선택, 9 올가미) — 화면 1px = 그림 2px
-  const keyP = k => pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: k }));
   const dragP = list => { ptr('pointerdown', ...list[0]); for (const p of list.slice(1)) ptr('pointermove', ...p); ptr('pointerup', ...list[list.length - 1]); };
   const pickRect = () => dragP([[40, 40], [60, 55], [90, 70]]);
   pe(`active.strokes = [{ brush: 'gpen', color: '#111111', opacity: 1, size: 1, pts: [{ x: 100, y: 100, p: 0.5, t: 0 }, { x: 140, y: 100, p: 0.5, t: 10 }] }, { brush: 'gpen', color: '#111111', opacity: 1, size: 1, pts: [{ x: 600, y: 800, p: 0.5, t: 0 }, { x: 640, y: 800, p: 0.5, t: 10 }] }]; renderLayer(active)`);

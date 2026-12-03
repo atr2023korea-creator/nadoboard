@@ -70,6 +70,7 @@ dialog p{white-space:pre-line;color:var(--sub)}
   <p class="sub" data-i18n="lead"></p>
   <p id="from-app" class="note" data-i18n="fromApp" hidden></p>
   <p id="test-note" class="note" data-i18n="testNote" hidden></p>
+  <p id="closed-note" class="note" data-i18n="closedNote" hidden></p>
   <p id="app-note" class="note" data-i18n="appNote" hidden></p>
   <ol class="steps" id="steps">
     <li data-step="1"><b data-i18n="step.n1"></b><span data-i18n="step.1"></span></li>
@@ -151,7 +152,7 @@ const I18N = {
   ko: {
     title: '나도툴 · 요금제 결제', brand: '나도툴', h: '요금제 결제', lead: '나도보드의 나도 AI 요금제와 추가 크레딧을 결제해요. 결제는 이 웹 페이지에서만 하고, 같은 구글 계정이면 나도보드에 바로 반영돼요.',
     fromApp: '나도보드에서 열었어요. 결제를 마치면 이 창을 닫고 나도보드로 돌아가면 돼요.',
-    testNote: '시험 모드예요. 실제 돈은 나가지 않아요.', appNote: '앱 안에서는 결제하지 않아요. 컴퓨터나 휴대폰의 웹 브라우저(크롬 등)에서 nadotool.com/pay.html 을 열어 주세요.',
+    testNote: '시험 모드예요. 실제 돈은 나가지 않아요.', closedNote: '결제를 준비하고 있어요. 곧 열려요. 지금은 요금만 둘러볼 수 있어요.', 'tip.closed': '결제 준비 중\n카드 결제 심사가 끝나면 열려요. 그동안은 요금만 볼 수 있어요.', appNote: '앱 안에서는 결제하지 않아요. 컴퓨터나 휴대폰의 웹 브라우저(크롬 등)에서 nadotool.com/pay.html 을 열어 주세요.',
     'step.n1': '1단계', 'step.1': '로그인', 'step.n2': '2단계', 'step.2': '요금제 고르기', 'step.n3': '3단계', 'step.3': '결제창에서 결제', 'step.n4': '4단계', 'step.4': '나도보드로 돌아가기',
     'login.h': '1. 로그인', who: '{email} 계정으로 로그인했어요.', whoNone: '나도보드에서 나도 AI에 로그인한 구글 계정으로 로그인해 주세요.',
     'btn.google': '구글로 로그인', 'tip.google': '구글로 로그인\n나도보드의 나도 AI와 같은 구글 계정으로 로그인해요. 이 페이지는 결제만 할 수 있는 권한을 받아요.',
@@ -205,7 +206,7 @@ const I18N = {
   en: {
     title: 'NadoTool · Pay for a plan', brand: 'NadoTool', h: 'Pay for a plan', lead: 'Pay for Nado AI plans and extra credits for NadoBoard. Payments are made only on this web page, and with the same Google account they show up in NadoBoard right away.',
     fromApp: 'Opened from NadoBoard. When you finish paying, close this window and go back to NadoBoard.',
-    testNote: 'Test mode. No real money is charged.', appNote: 'Payments are not made inside the app. Please open nadotool.com/pay.html in a web browser (such as Chrome) on your computer or phone.',
+    testNote: 'Test mode. No real money is charged.', closedNote: 'Payments are being prepared and will open soon. For now you can only look at the prices.', 'tip.closed': 'Payments coming soon\nPayments open once the card payment review is finished. Until then you can only see the prices.', appNote: 'Payments are not made inside the app. Please open nadotool.com/pay.html in a web browser (such as Chrome) on your computer or phone.',
     'step.n1': 'Step 1', 'step.1': 'Sign in', 'step.n2': 'Step 2', 'step.2': 'Choose a plan', 'step.n3': 'Step 3', 'step.3': 'Pay in the payment window', 'step.n4': 'Step 4', 'step.4': 'Back to NadoBoard',
     'login.h': '1. Sign in', who: 'Signed in as {email}.', whoNone: 'Sign in with the Google account you use for Nado AI in NadoBoard.',
     'btn.google': 'Sign in with Google', 'tip.google': 'Sign in with Google\nSign in with the same Google account as Nado AI in NadoBoard. This page only gets permission to make payments.',
@@ -424,7 +425,10 @@ function render() {
   const on = !!me.token;
   $('#who').textContent = on ? t('who', { email: me.email || '-' }) : t('whoNone');
   $('#login-btns').hidden = on; $('#dev-login').hidden = on || !isDev(); $('#out-row').hidden = !on;
-  $('#test-note').hidden = !st?.test;
+  // 실결제 심사 전: 관리자 말고는 결제를 닫는다 (서버도 막음, pay_closed)
+  const closed = st ? !!st.closed : !!pricing?.payClosed;
+  $('#closed-note').hidden = !closed;
+  $('#test-note').hidden = !st?.test || closed;
   // 단계: 1 로그인 → 2 고르기 → 3 결제창 → 4 돌아가기
   const cur = !on ? 1 : stage || 2;
   document.querySelectorAll('#steps li').forEach(li => { const n = +li.dataset.step; li.classList.toggle('on', n === cur); li.classList.toggle('done', n < cur); if (n === cur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
@@ -475,6 +479,7 @@ function render() {
     }
   }
   $('#list').replaceChildren(...out);
+  if (closed) $('#list').querySelectorAll('button').forEach(x => { x.disabled = true; x.onclick = null; x.classList.remove('primary'); x.dataset.tip = t('tip.closed'); });
   // 최근 알림 (메일 대신 앱 알림, 2026-12-03 대표님 결정 "앱 알림만 해")
   const notes = on && st ? (st.notices || []) : [];
   $('#note-box').hidden = !notes.length;

@@ -33,7 +33,10 @@ function periodCredits(plan, P = pricing) {
 
 // sealer: 빌링키 잠금(payments/seal.js). notify: 알림을 밖으로 보낼 곳(메일 등, 지금은 없음 — 알림 줄은 payLog에 남는다)
 // prices: 관리자가 고친 요금표(price-book.js get). 부를 때마다 저장소를 읽으므로 담아 두지 않고 그때그때 부른다
-function createPayments({ store, now, fail, audit, alert = () => { }, provider, sealer = plainSealer, notify = () => { }, prices = () => pricing }) {
+// testers: 시험 채널(실결제 심사 전)인데 실제 서버일 때만 넘긴다 = 결제해 볼 수 있는 관리자 이메일 Set. 그 밖의 사람에게는 결제를 닫는다(공짜 크레딧 막기, 2026-12-03 대표님)
+function createPayments({ store, now, fail, audit, alert = () => { }, provider, sealer = plainSealer, notify = () => { }, prices = () => pricing, testers = null }) {
+  // 구글 계정은 u.email이 'g:<sub>'(계정 키)이고 실제 이메일은 u.shownEmail(구글이 확인한 이메일) → 둘 다 본다
+  const closedFor = u => !!testers && ![u && u.email, u && u.shownEmail].some(e => e && testers.has(String(e).toLowerCase()));
   const PAY = pricing.PAY, PERIOD = PAY.periodDays * DAY;
   const prods = () => products(prices()), PLANS = () => prices().PLANS;
   const log = row => store.addPayLog({ at: now(), ...row });
@@ -67,6 +70,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 결제 시작: 주문(금액은 서버 값)을 만들고 대행사 결제창에 넘길 값을 준다
   function checkout(u, code) {
+    if (closedFor(u)) fail('pay_closed');
     const q = quote(u, code), prod = prods()[code];
     if (q.mode === 'next') { // 다운그레이드: 돈을 받지 않고 다음 결제일에 바꾼다
       store.upsertUser(u.email, { sub: { ...u.sub, nextProduct: code } });
@@ -116,6 +120,13 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     // 기다리는 사이 다른 요청(화면 확인·웹훅)이 먼저 반영했을 수 있다 → 다시 읽어 한 번만 지급 (2026-12-03 시험 결제에서 추가 크레딧 이중 지급)
     { const cur = store.getOrder(orderId); if (cur && cur.status === 'paid') return done(cur); if (cur && cur.status !== order.status) fail(cur.status === 'review' ? 'pay_mismatch' : 'pay_failed'); }
     if (pay.status !== 'paid') { if (pay.status === 'failed') store.putOrder(order.id, { ...order, status: 'failed' }); fail('pay_pending'); }
+    // 실결제 서버(PORTONE_LIVE=1)인데 시험 채널에서 결제된 것 = 돈이 안 들어온 결제 → 반영하지 않고 운영자 알림 (실채널 전환 때 채널 키를 덜 바꾼 경우)
+    if (!provider.test && pay.channelType === 'TEST') {
+      store.putOrder(order.id, { ...order, status: 'review' });
+      log({ email: order.email, kind: 'mismatch', order: order.id, reason: 'test_channel' });
+      alert({ at: now(), email: order.email, task: 'payment', reason: 'test_channel_on_live', order: order.id });
+      fail('pay_mismatch');
+    }
     if (pay.amount !== order.amount || pay.currency !== 'KRW') {
       store.putOrder(order.id, { ...order, status: 'review' });
       log({ email: order.email, kind: 'mismatch', order: order.id, amount: pay.amount, expected: order.amount });
@@ -268,6 +279,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status !== 'paid') fail('pay_failed');
     if (now() - order.paidAt > PAY.refundDays * DAY) fail('refund_late');
+    if (newerPlan(order)) fail('refund_order');
     const prod = prods()[order.product], bal = store.balance(u.email);
     let used = 0, back = order.amount, revoke = 0;
     if (prod.kind === 'points') return refundPoints(u, order);
@@ -339,13 +351,15 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 화면에 보여 줄 결제 상태
   const AI_NOTES = ['paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+  // 요금제를 올린 뒤 예전 요금제 결제만 환불하면 지금 요금제까지 끊기므로, 요금제 결제는 마지막 것부터 환불한다
+  const newerPlan = o => /^plan:/.test(o.product) && store.ordersOf(o.email).some(x => x.id !== o.id && x.status === 'paid' && /^plan:/.test(x.product) && ((x.paidAt || 0) > (o.paidAt || 0) || (x.paidAt === o.paidAt && x.createdAt > o.createdAt)));
   const histRow = (o, t) => ({ id: o.id, product: o.product, amount: o.amount, status: o.status, at: o.paidAt || o.createdAt, refund: o.refund || 0, receiptUrl: o.receiptUrl || '',
-    refundable: o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY });
+    refundable: o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY && !newerPlan(o) });
   // 독자 포인트 상태 (나도컷 충전 창): 지갑 잔액·충전 기록·알림
   function pointsStatus(u) {
     const t = now();
     return {
-      provider: provider.name, test: !!provider.test, sdk: PAY.sdk,
+      provider: provider.name, test: !!provider.test, closed: closedFor(u), sdk: PAY.sdk,
       balance: { general: points.balance(u.email, 'general'), adult: points.balance(u.email, 'adult') },
       products: Object.entries(prods()).filter(([, p]) => p.kind === 'points').map(([id, p]) => ({ id, krw: p.krw, points: p.points })),
       history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && /^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
@@ -361,7 +375,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     const s = u.sub && u.sub.status !== 'ended' ? u.sub : null;
     const t = now();
     return {
-      provider: provider.name, test: !!provider.test,
+      provider: provider.name, test: !!provider.test, closed: closedFor(u),
       sub: s ? { product: s.product, status: s.status, amount: nextAmount(s), priceUp: s.priceUp && !s.cancelAt ? { krw: s.priceUp.krw, from: s.priceUp.from, ok: !!s.priceUp.ok, at: earliestUp(s, s.priceUp) } : null, nextAt: s.cancelAt ? 0 : s.status === 'past_due' ? s.retryAt : s.nextAt, cancelAt: s.cancelAt || 0, nextProduct: s.nextProduct || '', fails: s.fails || 0 } : null,
       products: Object.entries(prods()).filter(([, p]) => p.kind !== 'points').map(([id, p]) => ({ id, kind: p.kind, krw: p.krw, credits: p.credits || 0, recurring: p.recurring })),
       history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && !/^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),

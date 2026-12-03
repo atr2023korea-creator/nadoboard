@@ -294,3 +294,8 @@ Workers 연동은 셋 다 "호스팅 결제 페이지 → 결과를 우리 서�
   - 결제 상태의 `sub.amount`는 다음 결제일에 실제로 나갈 돈, `sub.priceUp`은 { krw, from, ok, at(새 값이 처음 적용될 수 있는 결제일) }.
 - 화면: 웹 결제 페이지(`site/pay.html`)에 안내 줄과 [새 요금에 동의]. 나도보드 앱 안 결제 창은 웹 결제 페이지로 옮겨 가는 중이라 넣지 않음.
 - 시험: `tests/pay-price.test.js`, `tests/pay-web.test.js`.
+
+## 13. 실결제 심사 전 닫기 (2026-12-03, 대표님 "실결제 심사 진행")
+- 시험 채널(PORTONE_LIVE 없음)인 실제 서버에서는 관리자 명단(NADO_ADMINS)만 결제(checkout)할 수 있다. 다른 사람은 `pay_closed`(503)로 막힌다(요금제·추가 크레딧·나도컷 포인트 모두).
+- `/v1/pricing`의 `payClosed`, `/v1/pay/status`·`/v1/points/status`의 `closed`를 화면이 읽는다. pay.html은 "결제 준비 중" 안내를 띄우고 결제 버튼을 모두 끈다.
+- 내 PC 시험(dev)에서는 열려 있다. 시험에서는 `createApp({ payGate })`로 덮어쓴다. 실결제로 바꾸면(PORTONE_LIVE=1) 저절로 열린다.

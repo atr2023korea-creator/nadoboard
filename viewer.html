@@ -47,7 +47,7 @@ header.bar select{max-width:42vw}
 body.dragging #start .drop{border-color:var(--accent);color:var(--ink)}
 
 /* 웹툰 */
-main#strip{max-width:720px;margin:0 auto;padding-bottom:40px}
+main#strip{max-width:720px;margin:0 auto;padding-bottom:40px;overflow-x:clip}  /* 오른쪽 끝 말풍선이 휴대폰 화면을 옆으로 밀지 않게 */
 .ep-head{text-align:center;padding:36px 16px 28px}
 .ep-head .ep-no{font-size:13px;color:var(--muted)}
 .ep-head h2{margin:2px 0 0;font-size:22px}
@@ -191,8 +191,8 @@ dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 body.editing .cut-tools{display:flex}
 body.editing .cut{outline:1px dashed var(--soft);outline-offset:4px}
 #b-edit[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-#picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
-#picker-list button{text-align:left}
+.err-msg{white-space:pre-line;max-height:50vh;overflow:auto}
+#auto-play{font-variant-emoji:text}
 
 /* 말풍선 (철칙 1) */
 #tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line;left:0;top:0}
@@ -310,10 +310,10 @@ html.embed #b-open{display:none}
   <div class="dlg-actions"><button id="bake-all" data-i18n="btn.bakeAll" data-tip-key="tip.bakeAll"></button><button id="bake-one" class="primary" data-i18n="btn.bakeOne" data-tip-key="tip.bakeOne"></button><button id="bake-close" data-i18n="btn.close" data-tip-key="tip.bakeClose"></button></div>
 </dialog>
 
-<dialog id="picker">
-  <h3 data-i18n="picker.h"></h3>
-  <div id="picker-list"></div>
-  <div class="dlg-actions"><button id="picker-cancel" data-i18n="btn.cancel" data-tip-key="tip.cancel"></button></div>
+<dialog id="err-dlg" role="alertdialog">
+  <h3 data-i18n="err.h"></h3>
+  <p id="err-msg" class="dlg-desc err-msg"></p>
+  <div class="dlg-actions"><button id="err-ok" class="primary" data-i18n="btn.ok" data-tip-key="tip.errOk"></button></div>
 </dialog>
 
 <div id="auto-bar" hidden role="toolbar">
@@ -358,12 +358,13 @@ const I18N = {
     'prefs.h': '설정', 'prefs.tips': '말풍선 보이기', 'prefs.tipsDesc': '버튼의 사용법 안내',
     'prefs.ids': '씬·컷 번호 보이기', 'prefs.idsDesc': '작가 확인용',
     'prefs.lang': '화면 언어', 'prefs.langDesc': '작품 내용은 그대로',
-    'picker.h': '볼 화 고르기',
+    'err.h': '잠깐, 안 된 일이 있어요', 'btn.ok': '확인', 'tip.errOk': '확인\n알림 창을 닫아요.',
+    'err.skipped': '열지 못한 파일이 있어요. 나머지 화만 열었어요.\n{list}',
     'ep.label': '{n}화', 'ep.end': '{n}화 끝', 'ep.last': '마지막 화예요',
     'scene.label': '씬 {n}', 'cut.noImg': '그림 없음',
     'toast.noFiles': '나도콘티 파일(.ndc)을 찾지 못했어요',
     'toast.notNdc': '나도콘티(.ndc) 파일이 아니에요 (맨 위 --- 머리말이 없어요)',
-    'toast.zipFail': 'zip을 열지 못했어요 {msg}',
+    'toast.zipFail': 'zip을 열지 못했어요 {msg}', 'err.zipLib': '(zip 도구를 불러오지 못했어요. 인터넷 연결을 확인하거나 폴더로 열어 주세요.)',
     'toast.opened': '{title} · {n}개 화를 열었어요',
     'toast.missing': '그림 {n}개를 찾지 못해 빈 칸으로 보여요',
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
@@ -479,8 +480,8 @@ const I18N = {
     'tip.bakeClose': '닫기\n굽기 창을 닫아요. 이미 구운 그림은 그대로 남아요.',
     'bake.working': '{ep} 굽는 중… ({i}/{n})', 'bake.done': '다 구웠어요: {list}\n모두 {count}장 · {mb}MB · {where}',
     'bake.doneEp': '{ep} {k}장', 'bake.savedDir': '{dir} 폴더에 저장', 'bake.savedZip': '{name} 내려받음',
-    'bake.warnEmpty': '⚠ 그림 없는 컷 {n}개는 장면 글 상자로 구워졌어요. 결과 그림을 채택한 뒤 다시 구우면 좋아요.',
-    'bake.warnVideo': '⚠ 영상 컷 {n}개는 지금 보이는 한 장면만 그림으로 들어갔어요.',
+    'bake.warnEmpty': '주의: 그림 없는 컷 {n}개는 장면 글 상자로 구워졌어요. 결과 그림을 채택한 뒤 다시 구우면 좋아요.',
+    'bake.warnVideo': '주의: 영상 컷 {n}개는 첫 장면 한 장만 그림으로 들어갔어요. 불러오지 못한 영상은 빈 칸이에요.',
     'bake.fail': '굽지 못했어요.\n{msg}', 'bake.noCanvas': '이 브라우저는 그림 굽기를 할 수 없어요. 크롬이나 엣지에서 열어 주세요.',
     'bake.taint': '다른 사이트의 그림이 섞여 있어 구울 수 없어요. 작품 폴더나 zip으로 열어 주세요.',
     'bake.dir': '게시', 'bake.epDir': '{n}화',
@@ -512,12 +513,13 @@ const I18N = {
     'prefs.h': 'Settings', 'prefs.tips': 'Show tooltips', 'prefs.tipsDesc': 'How-to hints on buttons',
     'prefs.ids': 'Show scene and cut numbers', 'prefs.idsDesc': 'For checking your work',
     'prefs.lang': 'Display language', 'prefs.langDesc': 'The work itself stays the same',
-    'picker.h': 'Choose an episode',
+    'err.h': 'Something did not work', 'btn.ok': 'OK', 'tip.errOk': 'OK\nCloses this notice.',
+    'err.skipped': 'Some files could not be opened. Only the other episodes were opened.\n{list}',
     'ep.label': 'Ep. {n}', 'ep.end': 'End of Ep. {n}', 'ep.last': 'This is the last episode',
     'scene.label': 'Scene {n}', 'cut.noImg': 'No picture',
     'toast.noFiles': 'No NadoConti (.ndc) files found',
     'toast.notNdc': 'Not a NadoConti (.ndc) file (no --- front matter at the top)',
-    'toast.zipFail': 'Could not open the zip {msg}',
+    'toast.zipFail': 'Could not open the zip {msg}', 'err.zipLib': '(Could not load the zip tool. Check your internet connection or open a folder instead.)',
     'toast.opened': '{title} · opened {n} episodes',
     'toast.missing': '{n} pictures were not found and are shown as empty panels',
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
@@ -633,8 +635,8 @@ const I18N = {
     'tip.bakeClose': 'Close\nCloses the bake window. Pictures already baked stay.',
     'bake.working': 'Baking {ep}… ({i}/{n})', 'bake.done': 'Done: {list}\n{count} pictures in all · {mb}MB · {where}',
     'bake.doneEp': '{ep}: {k}', 'bake.savedDir': 'saved in the {dir} folder', 'bake.savedZip': 'downloaded {name}',
-    'bake.warnEmpty': '⚠ {n} cuts without a picture were baked as scene-text boxes. Adopt result pictures and bake again.',
-    'bake.warnVideo': '⚠ {n} video cuts went in as the single frame shown now.',
+    'bake.warnEmpty': 'Note: {n} cuts without a picture were baked as scene-text boxes. Adopt result pictures and bake again.',
+    'bake.warnVideo': 'Note: {n} video cuts went in as a single first frame. Videos that could not load are left blank.',
     'bake.fail': 'Could not bake.\n{msg}', 'bake.noCanvas': 'This browser cannot bake pictures. Please open it in Chrome or Edge.',
     'bake.taint': 'Pictures from another site are mixed in, so it cannot bake. Please open the work folder or zip.',
     'bake.dir': 'publish', 'bake.epDir': 'ep{n}',
@@ -669,6 +671,8 @@ function applyI18n() {
   autoUi();
 }
 let toastTimer = 0;
+// 안 된 일(오류)은 작은 알림이 아니라 화면 가운데 창으로
+function errBox(msg) { const d = $('#err-dlg'); $('#err-msg').textContent = msg; if (!d.open) d.showModal(); $('#err-ok').focus(); }
 function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2600); }
 
 /* ================= .ndc 읽기 =================
@@ -683,6 +687,7 @@ const HEAD_KEY = {
   '칸': 'panel', 'panel': 'panel',
 };
 const FILE_RE = /\.ndc$/i;
+const TAIL_RE = /_(소설|novel|영상|video)\.ndc$/i;   // 같은 화의 소설·영상 판 (webtoon/publish.js 와 같은 규칙)
 const IMG_MD_RE = /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))\)/;
 const SETTING_FILES = ['작품설정.md', 'setting.md'];
 function frontMatter(text) {
@@ -825,17 +830,17 @@ function srcOf(path) {
 }
 const epNum = d => parseFloat(d.episode);
 async function openFiles(map) {
-  const names = [...map.keys()].filter(k => !k.includes('/') && FILE_RE.test(k) && !/^_(마스터|master)\.ndc$/i.test(k)); // 마스터(목차)는 화가 아님
-  if (!names.length) { toast(t('toast.noFiles')); return false; }
-  const eps = [];
-  let err = '';
+  // 마스터(목차)와 같은 화의 소설·영상 판(꼬리 파일 _소설·_영상)은 화가 아님
+  const names = [...map.keys()].filter(k => !k.includes('/') && FILE_RE.test(k) && !/^_(마스터|master)\.ndc$/i.test(k) && !TAIL_RE.test(k));
+  if (!names.length) { errBox(t('toast.noFiles')); return false; }
+  const eps = [], bad = [];
   for (const name of names) {
     try {
       const raw = (await readText(map.get(name))).replace(/^﻿/, ''), text = raw.replace(/\r\n?/g, '\n');
       eps.push({ name, text, orig: text, crlf: raw.includes('\r\n'), doc: parseNdc(text) });
-    } catch (e) { err = e.message; }
+    } catch (e) { bad.push(name + ': ' + e.message); }
   }
-  if (!eps.length) { toast(err || t('toast.noFiles')); return false; }
+  if (!eps.length) { errBox(bad.join('\n') || t('toast.noFiles')); return false; }
   eps.sort((a, b) => (epNum(a.doc) - epNum(b.doc)) || a.name.localeCompare(b.name, 'ko', { numeric: true }));
   const sf = SETTING_FILES.find(f => map.has(f));
   let title = eps[0].doc.title;
@@ -854,6 +859,7 @@ async function openFiles(map) {
   showEp(0);
   const missing = eps.reduce((n, e) => n + e.doc.scenes.reduce((m, s) => m + s.cuts.filter(c => cutImage(c) && !srcOf(cutImage(c))).length, 0), 0);
   toast(t('toast.opened', { title: work.title, n: eps.length }) + (missing ? ' · ' + t('toast.missing', { n: missing }) : ''));
+  if (bad.length) errBox(t('err.skipped', { list: bad.join('\n') }));
   return true;
 }
 // 나도보드의 [웹툰뷰어로 보기]: 편집기가 작품(파일 지도·폴더)을 넘겨 연다. want 화를 먼저 보여 준다
@@ -867,6 +873,14 @@ window.nadoViewerOpen = async (map, dir, want) => {
 };
 window.nadoViewerWork = () => work;          // 편집기가 닫을 때 저장 여부를 본다
 window.nadoViewerDirty = () => dirtyEps().length > 0;
+// 나도보드 [나도컷에 올리기]: 화 하나(파일 이름)를 말풍선까지 구워 돌려준다. 굽기 창은 띄우지 않는다
+// → { slices: [{ blob, ext: 'webp'|'jpg', h }], warn: { empty, video }, label: '1화', text: 대사 글(서버 정책 검사용) }
+window.nadoViewerBake = async name => {
+  const i = work ? work.eps.findIndex(e => e.name === name) : -1;
+  if (i < 0) throw new Error(t('toast.noFiles'));
+  const r = await bakeEp(i), ep = work.eps[i];
+  return { slices: r.slices, warn: r.warn, label: epLabel(ep), text: ep.doc.scenes.flatMap(s => s.cuts.map(c => c.dialogue || '')).join('\n') };
+};
 // 모든 경로가 같은 맨 위 폴더 안에 있으면 그 폴더 이름을 떼어 낸다 (nadoboard.html의 stripTop과 같음)
 function stripTop(entries) {
   const firsts = new Set(entries.map(([p]) => p.split('/')[0]));
@@ -898,7 +912,7 @@ async function openFolder() {
   if (!(await leaveOk())) return;
   if (!canFolder()) return $('#folder-in').click();
   let d;
-  try { d = await showDirectoryPicker({ id: 'nadoviewer', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
+  try { d = await showDirectoryPicker({ id: 'nadoviewer', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') errBox(e.message); return; }
   if (await openFiles(await readDir(d))) work.dir = d;
 }
 async function openPicked(file) {
@@ -909,7 +923,7 @@ async function openPicked(file) {
     const entries = [];
     for (const e of Object.values(z.files)) if (!e.dir && !e.name.startsWith('__MACOSX/')) entries.push([e.name, await e.async('blob')]);
     return openFiles(stripTop(entries));
-  } catch (e) { toast(t('toast.zipFail', { msg: e.message })); return false; }
+  } catch (e) { errBox(t('toast.zipFail', { msg: e.message === 'JSZip' ? t('err.zipLib') : e.message })); return false; }
 }
 
 /* ================= 간단 편집: 고친 칸의 줄만 바꾸고 나머지 글은 그대로 둔다 ================= */
@@ -1150,8 +1164,8 @@ function transBand(fx, dir, seed) {
 }
 
 /* ================= 저장 ================= */
-function downloadFile(name, text) {
-  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown' })), download: name });
+function downloadFile(name, text) {   // text: 글 또는 Blob(zip 등)
+  const a = el('a', { href: URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type: 'text/markdown' })), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function writeDir(dir, name, text) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
@@ -1160,6 +1174,16 @@ async function saveAll() {
   const eps = dirtyEps();
   if (!eps.length) return;
   try {
+    if (!work.dir && eps.length > 1) {
+      const z = new (await loadZipLib())();
+      for (const ep of eps) z.file(ep.name, ep.crlf ? ep.text.replace(/\n/g, '\r\n') : ep.text);
+      const name = `${work.title}.zip`.replace(/[\\/:*?"<>|]/g, '');
+      downloadFile(name, await z.generateAsync({ type: 'blob' }));
+      for (const ep of eps) { ep.orig = ep.text; ep.dirty = false; }
+      updateSaveBtn();
+      toast(t('toast.downloaded', { names: name }));
+      return;
+    }
     for (const ep of eps) {
       const out = ep.crlf ? ep.text.replace(/\n/g, '\r\n') : ep.text;
       if (work.dir) {
@@ -1172,7 +1196,7 @@ async function saveAll() {
     }
     updateSaveBtn();
     toast(t(work.dir ? 'toast.saved' : 'toast.downloaded', { names: eps.map(e => e.name).join(', ') }));
-  } catch (e) { toast(t('toast.saveFail', { msg: e.message })); }
+  } catch (e) { errBox(t('toast.saveFail', { msg: e.message === 'JSZip' ? t('err.zipLib') : e.message })); }
 }
 async function leaveOk() { return !dirtyEps().length || window.confirm(t('confirm.unsaved')); }
 addEventListener('beforeunload', e => { if (dirtyEps().length) { e.preventDefault(); e.returnValue = ''; } });
@@ -1587,7 +1611,7 @@ const TAIL_SHAPE = /^(뿌리|root|휨|bend|길이|len)=(-?\d+(?:\.\d+)?)$/i;
 const TAIL_KEY = { '뿌리': 'root', root: 'root', '휨': 'bend', bend: 'bend', '길이': 'len', len: 'len' };
 const TAIL_SHAPE_W = [['root', '뿌리', 'root'], ['bend', '휨', 'bend'], ['len', '길이', 'len']];
 function parsePanel(text) {
-  const lay = { w: null, h: null, gap: null, b: {} };
+  const lay = { w: null, h: null, gap: null, b: {}, extra: [] };
   for (const l of String(text || '').split('\n')) {
     let m;
     if ((m = /^\s*[-*]\s*(?:크기|size)\s*[:：]\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?/i.exec(l))) { lay.w = +m[1]; lay.h = m[2] ? +m[2] : null; }
@@ -1602,22 +1626,24 @@ function parsePanel(text) {
       }
       lay.b[+m[1]] = b;
     }
+    else if (l.trim()) lay.extra.push(l);   // 모르는 줄(메모 등)은 다시 쓸 때 그대로 둔다
   }
   return lay;
 }
 function serializePanel(lay, en) {
-  const out = [], W = en ? ['Size', 'Gap', 'Bubble'] : ['크기', '여백', '말풍선'];
-  const w = lay.w && lay.w < 100 ? Math.round(lay.w) : null, h = lay.h ? Math.round(lay.h) : null;
+  const out = [], W = en ? ['Size', 'Gap', 'Bubble'] : ['크기', '여백', '말풍선'], r1 = x => Math.round(x * 10) / 10;
+  const w = lay.w && lay.w < 100 ? r1(lay.w) : null, h = lay.h ? r1(lay.h) : null;
   if (w || h) out.push(`- ${W[0]}: ${w || 100}${h ? ' ' + h : ''}`);
   if (lay.gap != null) out.push(`- ${W[1]}: ${Math.round(lay.gap)}`);
   for (const n of Object.keys(lay.b).map(Number).sort((a, b) => a - b)) {
     const b = lay.b[n], tk = [];
-    if (b.x != null) tk.push(Math.round(b.x), Math.round(b.y));
+    if (b.x != null) tk.push(r1(b.x), r1(b.y));
     if (b.st) tk.push(styleName(b.st, en));
     if (b.tail) tk.push(b.tail);
-    for (const [k, ko, enW] of TAIL_SHAPE_W) if (b[k] != null) tk.push(`${en ? enW : ko}=${Math.round(b[k])}`);
+    for (const [k, ko, enW] of TAIL_SHAPE_W) if (b[k] != null) tk.push(`${en ? enW : ko}=${r1(b[k])}`);
     if (tk.length) out.push(`- ${W[2]} ${n}: ${tk.join(' ')}`);
   }
+  out.push(...(lay.extra || []));
   return out.join('\n');
 }
 function updatePanel(ep, si, ci, fn) {
@@ -2006,8 +2032,13 @@ function textOps(root, ox, oy) {
 }
 // 화 하나를 화면에 펼쳐 놓고 그릴 것 목록을 만든다
 async function bakeOps(strip) {
-  const imgs = [...strip.querySelectorAll('.panel img')];
-  await Promise.all(imgs.map(m => m.complete ? null : new Promise(r => { m.onload = m.onerror = r; })));
+  const imgs = [...strip.querySelectorAll('.panel img')], vids = [...strip.querySelectorAll('.panel video')];
+  const until = (ps, ms) => Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, ms))]);
+  const ready = (m, ev) => new Promise(r => { m.addEventListener(ev, r, { once: true }); m.addEventListener('error', r, { once: true }); });
+  for (const m of imgs) m.loading = 'eager';   // 화면 밖 그림도 지금 불러오게 (늦게 불러오기면 영원히 안 올 수 있음)
+  for (const m of vids) m.preload = 'auto';
+  await until([...imgs.filter(m => !m.complete).map(m => ready(m, 'load')),
+    ...vids.filter(m => m.readyState < 2 && m.networkState !== 0 && m.networkState !== 3).map(m => ready(m, 'loadeddata'))], 20000);
   layoutAll(strip); await frame();
   const o = strip.getBoundingClientRect(), ox = o.left, oy = o.top;
   const ops = [], gaps = [], warn = { empty: 0, video: 0 };
@@ -2134,9 +2165,11 @@ async function bakeSave(results) {
     for (const { ep, slices } of results) {
       const [top, sub] = bakeDirOf(ep);
       const d = await (await work.dir.getDirectoryHandle(top, { create: true })).getDirectoryHandle(sub, { create: true });
-      for await (const [n] of d.entries()) if (/^\d+\.(webp|jpg)$/.test(n)) await d.removeEntry(n);
-      const names = [];
+      const names = [], old = [];
       for (const [k, s] of slices.entries()) { const name = String(k + 1).padStart(2, '0') + '.' + s.ext; names.push(name); await writeDir(d, name, s.blob); }
+      // 새 조각을 다 쓴 뒤에 남은 예전 조각만 지운다 (중간에 실패해도 예전 것이 사라지지 않게)
+      for await (const [n] of d.entries()) if (/^\d+\.(webp|jpg)$/.test(n) && !names.includes(n)) old.push(n);
+      for (const n of old) await d.removeEntry(n);
       await writeDir(d, '정보.json', JSON.stringify({ v: 1, file: ep.name, episode: bakeEpNo(ep), src: hashStr(ep.text), width: BAKE.w, pieces: names, at: new Date().toISOString() }, null, 1) + '\n');
     }
     return t('bake.savedDir', { dir: bakeDirOf(results[0].ep).join('/') + (results.length > 1 ? ' …' : '') });
@@ -2186,6 +2219,8 @@ $('#b-bake').onclick = openBake;
 $('#bake-one').onclick = () => runBake(false);
 $('#bake-all').onclick = () => runBake(true);
 $('#bake-close').onclick = () => $('#bake-dlg').close();
+$('#bake-dlg').addEventListener('cancel', e => { if ($('#bake-close').disabled) e.preventDefault(); });   // 굽는 동안 Esc로 닫지 않음
+$('#err-ok').onclick = () => $('#err-dlg').close();
 $('#b-save').onclick = saveAll;
 $('#b-undo').onclick = undo;
 $('#b-redo').onclick = redo;

@@ -164,10 +164,19 @@ setTimeout(async () => {
   ok(run(`novelBody()`) === '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.', '고른 글이 없으면 이 화 전체를 바꿈');
   delete w.__pasteAnswer;
   // 6-2. 이 화 쓰기가 끝에서 잘리던 것 (2026-12-03): 출력 한도를 분량에 맞게 넘기고, 잘리면 못 마친 문단을 빼고 가운데 창으로 안내
-  run(`window.__nvOpts = null; sampleFn = async (input, o) => { window.__nvOpts = o; return { text: '첫 문단이다.\\n둘째 문단이다.\\n마지막 문단은 쓰다가', truncated: true }; }; doc.scenes = parseNovelBody(''); render();`);
+  // 6-3. 잘리면 끊긴 문단을 버리고 그 뒤를 이어서 받아 붙임 (2026-12-03 태블릿: 소설 여러 화가 "사장이 힐"처럼 문장 중간에서 끝남)
+  run(`window.__nvIn = []; sampleFn = async (input, o) => { window.__nvIn.push(input); return window.__nvIn.length === 1 ? { text: '첫 문단이다.\\n감정 곡선의 상승 지점: 여기서 긴장.\\n사장이 힐', truncated: true } : { text: '사장이 힐끗 쳐다봤다.\\n끝 문단이다.', truncated: false }; }; doc.scenes = parseNovelBody(''); render();`);
   await run(`novelAi('write', null)`);
+  ok(w.__nvIn.length === 2 && w.__nvIn[1].includes('길이 한도로 여기서 끊겼다') && w.__nvIn[1].includes('첫 문단이다.') && !w.__nvIn[1].includes('사장이 힐\n'), '잘리면 끊긴 문단을 뺀 끝부분을 주고 이어서 받음');
+  ok(run(`novelProp.text`) === '첫 문단이다.\n사장이 힐끗 쳐다봤다.\n끝 문단이다.' && !$('#prob-dlg').open, '이어 받은 글을 붙여 문장 중간에서 끝나지 않음, 작법 메모 줄("감정 곡선…")은 뺌');
+  ok(run('novelPromptHead()').includes('작법 설명 문단을 본문에 섞지 않는다'), '요청에도 "작법 메모를 본문에 섞지 않기"');
+  run(`novelProp = null; render();`);
+  // 계속 잘리면 3번까지 이어 받고, 그래도 잘리면 못 마친 문단을 빼고 가운데 창
+  run(`window.__nvOpts = null; window.__nvN = 0; sampleFn = async (input, o) => { window.__nvN++; window.__nvOpts = window.__nvOpts || o; return { text: '첫 문단이다.\\n둘째 문단이다.\\n마지막 문단은 쓰다가', truncated: true }; }; doc.scenes = parseNovelBody(''); render();`);
+  await run(`novelAi('write', null)`);
+  ok(w.__nvN === 4, '계속 잘리면 이어 받기는 3번까지 (모두 4번 요청)');
   ok(run(`window.__nvOpts.maxTokens`) >= 9000 && run(`window.__nvOpts.maxTokens`) <= 16000, '이 화 쓰기는 기본 4000토큰이 아니라 분량(5000자)에 맞는 출력 한도');
-  ok(run(`novelProp.text`) === '첫 문단이다.\n둘째 문단이다.' && $('#prob-dlg').open && $('#prob-dlg').textContent.includes('끝에서 잘렸어요'), '잘린 답은 못 마친 마지막 문단을 빼고 가운데 창으로 [AI 이어 쓰기]·[AI 앞 화에 이어 쓰기] 안내');
+  ok(run(`novelProp.text`).endsWith('둘째 문단이다.') && !run(`novelProp.text`).includes('쓰다가') && $('#prob-dlg').open && $('#prob-dlg').textContent.includes('끝에서 잘렸어요'), '잘린 답은 못 마친 마지막 문단을 빼고 가운데 창으로 [AI 이어 쓰기]·[AI 앞 화에 이어 쓰기] 안내');
   try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; }
   run(`novelProp = null; sampleFn = null; render();`);
   ok(run(`novelTokens(5000)`) === 9800 && run(`novelTokens(100)`) === 2000 && run(`novelTokens(20000)`) === 16000, '출력 한도: 글자×1.8+800, 2000~16000');
@@ -194,7 +203,7 @@ setTimeout(async () => {
   run(`renderSetting()`);
   ok($('#setting [data-sec="style"]').hidden && $('#s-balloon-block').hidden && !$('#s-prose-block').hidden, '작품설정: 그림 스타일·말풍선 칸 숨김, 문체 칸은 보임');
   ok($('#novel-body .nv-bottom .nv-save')?.textContent === '저장' && $('#novel-body .nv-bottom').lastElementChild.classList.contains('nv-save'), '소설 맨 아래 [이전 화][다음 화] 줄 오른쪽 끝에 [저장]');
-  ok($('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기'), '목차 칸 오른쪽 위 [AI 작품 전체] (소설에서만, 크레딧이라 AI)');
+  ok(!$('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는'), '목차 칸 오른쪽 위 [AI 작품 전체] (모든 판, 소설에선 글 쓰기로, 크레딧이라 AI)');
   run(`window.__dirSave = dir; dir = null;`); await run(`novelWriteAll(null)`);
   ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('작품 폴더를 먼저'), '작품 폴더가 없으면 가운데 창 안내');
   try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; } run(`dir = window.__dirSave;`);

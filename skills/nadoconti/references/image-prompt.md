@@ -28,6 +28,18 @@
 - 손: 팔을 내리고 쉴 때 엄지는 몸이 향하는 앞쪽을 가리킨다. 손등이 카메라를 보면 엄지는 몸통 쪽, 손바닥이 카메라를 보면 엄지는 몸 바깥쪽. 손이 크게 보이는 컷은 `palm (or back of hand) facing the camera, thumb on frame-left/right`를 함께 쓴다 (왼손·오른손과 엄지 쪽이 맞는지 한 번 따져 본다).
 - 발·손이 주인공인 컷(발 클로즈업 등)은 어느 발인지·발끝 방향·땅을 딛는 부분을 화면 기준으로 쓴다: `left foot (frame-right) in a white Croc, toes pointing toward the camera`.
 
+## 장면 칸이 외모와 다를 때
+- 장면 칸이 외모 낱말과 다른 옷·신발·소품을 말하면(예: 한쪽만 크록스) 그 컷은 장면 칸을 따른다. 신발은 영어 이름 그대로: `Crocs clogs`, `sneakers`.
+
+## 발
+- 발이 보이면 `anatomically correct feet, toes pointing the same way as the body`.
+- 신발이 짝짝이면 어느 발(화면 쪽)에 무엇인지 쓴다. 왼발·오른발이 뒤바뀌거나 뒤집히지 않게.
+
+## 흉터·피·상처 (그림 AI는 흉터를 새 상처로 그린다)
+- 흉터·점·문신은 오래된 고정 특징으로 못 박는다: `old healed scar, thin pale line, no blood, no fresh wound`.
+- 흉터를 빛으로 비추는 식의 강조는 장면·연출 의도가 요구할 때만.
+- 장면·연출 의도·대사에 피·상처가 없으면 프롬프트 끝(`no text, no watermark` 앞)에 `no blood, no injury`. 대본에 없는 폭력·피·상처를 지어내지 않는다.
+
 ## 반복을 줄인다
 - 그림체·분위기 설명은 한 구절만. 연출 의도는 감정 형용사를 늘어놓지 말고 구도·빛으로만 바꾼다.
 - "앞 컷과 같은 인물"이라고 쓰지 않는다. 매번 외모를 쓰고 시트를 붙인다.

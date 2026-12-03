@@ -281,7 +281,7 @@ const DAY = 86400000;
   /* 4. 관리자 계정 멈추기: 그림·영상·익힘만 막고(글·클라우드는 그대로), 사유 필수, 감사 기록, 0일은 풀 때까지 */
   const p4 = async (p, b, auth = 'Admin k4') => { const x = await h4(new Request('http://x' + p, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(b) })); return { status: x.status, j: await x.json() }; };
   const nTok = await (async () => { const s = await h4(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com' }) })).then(x => x.json()); return (await h4(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nadori@example.com', code: s.devCode }) })).then(x => x.json())).token; })();
-  const img = () => p4('/v1/ai/image', { prompt: '나도리, 세일러복 단발 소녀가 웃는다' }, 'Bearer ' + nTok);
+  const img = () => p4('/v1/ai/image', { prompt: '나도리, 세일러복 코스프레를 한 24살 단발 여성 작가가 웃는다' }, 'Bearer ' + nTok);
   ok((await img()).j.error !== 'held', '멈추기 전에는 그림 요청이 관리자 멈춤으로 막히지 않음');
   ok((await p4('/v1/admin/hold', { id: nd.id, days: 3 })).status === 400 && (await p4('/v1/admin/hold', { id: nd.id, days: 400, reason: 'x' })).status === 400, '멈추기: 사유 없거나 365일 넘으면 거절');
   r = await p4('/v1/admin/hold', { id: nd.id, days: 3, reason: '신고 확인 중' });

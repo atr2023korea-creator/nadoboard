@@ -294,6 +294,20 @@ const MASTER = fs.readFileSync(path.join(ROOT, 'samples/나도웹툰/_마스터.
   ok($('#read').style.fontSize !== fs0 && w.eval('prefs.readSize') === 3 && w.eval('prefs.readGap') === 2, '글자 크게·줄 간격 (이 폰에 기억)');
   $('#b-rsmall').click(); $('#b-rgap').click(); $('#b-rgap').click();
   ok((await ph.c.manifest(id)).rev === rev0 && w.eval('S.queue.length') === q0 && $('#b-sync').dataset.state === 'ok', '읽기만 함 — 아무것도 올리지 않음 (자동 동기화 없음)');
+  // 클라우드에 없는 작품(지워졌거나 다른 계정)의 메모가 다른 메모 올리기까지 막지 않음 (8a9d936, 대표님 폰 실기기에서 발견)
+  {
+    const revA = (await ph.c.manifest(id)).rev;
+    const live = M.serialize({ to: { file: '나도웹툰_1화.ndc', kind: 'ep' }, body: '살아 있는 작품 메모' });
+    await w.eval(`(async () => { S.queue.push({ work: 'no-such-work-9z', path: '메모/없는작품_1화_1203-0900.md', text: 'x', m: Date.now() }, { work: ${JSON.stringify(id)}, path: '메모/나도웹툰_1화_1203-0901.md', text: ${JSON.stringify(live)}, m: Date.now() }); await kv.set('q', S.queue); renderSync(); })()`);
+    ok($('#b-sync').textContent === '2', '올릴 차례: 없는 작품 메모 1개 + 있는 작품 메모 1개');
+    $('#b-sync').click();
+    ok(await until(async () => (await ph.c.manifest(id)).rev > revA), '없는 작품 메모가 있어도 있는 작품 메모는 올라감 (rev 오름)');
+    ok(await until(() => !$('#dlg-back').hidden && $('#dlg h2')?.textContent === '메모 1개는 올리지 못했어요'), '가운데 창: "메모 1개는 올리지 못했어요"');
+    ok(w.eval('S.queue.length') === 1 && w.eval('S.queue[0].work') === 'no-such-work-9z', '못 올린 메모만 올릴 차례에 남음');
+    ok(['tip.lostDrop', 'tip.lostKeep'].every(k => $$('#dlg button').some(b => b.dataset.tipKey === k)), '창 버튼: [올릴 차례에서 빼기]·[그대로 두기] (말풍선)');
+    $$('#dlg button').find(b => b.dataset.tipKey === 'tip.lostDrop').click();
+    ok(await until(() => w.eval('S.queue.length') === 0 && $('#b-sync').dataset.state === 'ok'), '[올릴 차례에서 빼기]: 그 메모만 지우고 구름은 "모두 올림"');
+  }
   // 예전 소설 작품(작품설정 medium: novel) — 나도리: 24살 신입 드라마 작가
   const nid = (await pc.c.createWork('나도리의 첫 대본')).id;
   const NMASTER = '---\nformat: ndc-master\nversion: 0.3\ntitle: 나도리의 첫 대본\nlang: ko\n---\n\n## 1부 · 신입\n\n### 1화 · 첫 출근\n- 요약: 24살 신입 드라마 작가 나도리가 첫 회의에 들어간다\n\n### 2화 · 코스프레\n- 요약: 세일러복은 코스프레였다\n\n### 3화 · 첫 방송\n- 요약: 첫 방송 날\n';

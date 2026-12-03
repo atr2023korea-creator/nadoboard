@@ -225,5 +225,27 @@ setTimeout(async () => {
   const sh = out?._kids.get('거북이날다_1화.ndc')?.data || '';
   ok(sh.includes('#### 장면\n거북이가 하늘을 난다.') && /#### 대사\n[^:\n]+: 날자!/.test(sh), '소설 → 숏폼: 새 작품 폴더, 문단 = 컷, 따옴표 = 대사');
   ok(/#### 연출 의도\n길이: \d+(\.\d)?초/.test(sh) && /^source: 거북이날다$/m.test(out?._kids.get('작품설정.md')?.data || ''), '영상 매체: 연출 의도에 길이 어림, 원작 이어 둠');
+
+  // 10. 소설 판에만 있는 화 (2026-12-03 거북이날다 3~9화 '날아감'): 웹툰 화 파일 없이 작품_3화_소설.ndc 만 있어도 그 화를 열면 저장한 글이 보인다
+  { const m3 = master + '\n### 3화 · 다시 바다\n- 요약: 돌아온다\n';
+    const f = memDir('나도리 소설', { '_마스터.ndc': m3, '거북이날다_1화.ndc': run(`(medView='webtoon', serialize())`), '거북이날다_2화.ndc': ep2 });
+    w.__f3 = f; w.__autoAsk = true;
+    await run(`openDirHandle(window.__f3, '거북이날다_1화.ndc')`);
+    await run(`switchMed('novel')`);
+    const ep3 = () => run(`novelEps().eps.find(e => e.order === 3)`);
+    ok(run('medView') === 'novel' && !ep3().file, '시작: 3화는 웹툰 파일이 없음');
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 3))`);
+    const ta3 = $('#nv-text'); ta3.value = '나도리는 3화에서 바다로 돌아왔다.'; ta3.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await run('save(false)');
+    const saved = f._kids.get('거북이날다_3화_소설.ndc')?.data || '';
+    ok(saved.includes('나도리는 3화에서 바다로 돌아왔다.') && run('fileName') === '거북이날다_3화.ndc' && ep3().file === '거북이날다_3화.ndc', '저장: 거북이날다_3화_소설.ndc 에 써지고, 목차의 3화가 그 파일을 가리킴');
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 1))`);
+    ok(run('fileName') === '거북이날다_1화.ndc', '다른 화(1화)로 감');
+    await run(`novelOpenEp(novelEps().eps.find(e => e.order === 3))`);
+    ok(run('fileName') === '거북이날다_3화.ndc' && $('#nv-text').value.includes('나도리는 3화에서 바다로 돌아왔다.'), '3화로 돌아오면 저장한 글이 그대로 (예전엔 빈 글)');
+    // 작품을 다시 열어도(클라우드 받은 뒤 다시 열기와 같은 길) 3화 소설 그대로, 다른 화를 고르게 하지 않음
+    await run(`openDirHandle(window.__f3, '거북이날다_3화.ndc')`);
+    ok(run('fileName') === '거북이날다_3화.ndc' && $('#nv-text').value.includes('나도리는 3화에서 바다로 돌아왔다.') && !f._kids.has('거북이날다_3화.ndc'), '다시 열기: 3화 소설 그대로 (웹툰 화 파일은 만들지 않음)');
+    run(`medView = 'webtoon'; prefs.medView = 'webtoon'`); delete w.__autoAsk; }
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join(' | '));
 }, 300);

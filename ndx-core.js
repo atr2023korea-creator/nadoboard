@@ -401,6 +401,20 @@
     return { ...st, size: Math.round((st.size ?? 1) * k * 100) / 100, pts: st.pts.map(p => { const q = applyM(m, p.x, p.y); return { ...p, x: r(q.x), y: r(q.y) }; }) };
   }
 
+  /* ---------- 집중선·속도선 자 ----------
+    ruler: { kind: 'focus', c: {x,y} } 집중선(가운데 c를 향하는 곧은 선) 또는 { kind: 'speed', a, b } 속도선(a→b 방향과 나란한 곧은 선).
+    anchor: 그 획의 첫 점. 점 p를 자의 곧은 선 위로 옮긴 점을 돌려준다 (필압·시간은 그대로) */
+  function rulerProject(ruler, anchor, p) {
+    let bx, by, ux, uy;
+    if (ruler.kind === 'focus') { bx = ruler.c.x; by = ruler.c.y; ux = anchor.x - bx; uy = anchor.y - by; }
+    else { bx = anchor.x; by = anchor.y; ux = ruler.b.x - ruler.a.x; uy = ruler.b.y - ruler.a.y; }
+    const len = Math.hypot(ux, uy);
+    if (len < 1e-6) return p; // 가운데를 바로 눌렀으면 그대로
+    ux /= len; uy /= len;
+    const d = (p.x - bx) * ux + (p.y - by) * uy, r = v => Math.round(v * 10) / 10;
+    return { ...p, x: r(bx + ux * d), y: r(by + uy * d) };
+  }
+
   /* ---------- .ndx 파일 (zip, OpenRaster 구조) ---------- */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -468,5 +482,5 @@
     return f ? f.async(type) : null;
   }
 
-  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
+  return { VERSION, MIME, DEFAULT_BRUSHES_TXT, parseBrushes, serializeBrushes, parseNdxs, serializeNdxs, stamps, stamper, stampsBox, floodMask, inPoly, strokesIn, transformMatrix, applyM, transformStroke, rulerProject, strokeBox, meets, strokeStyle, drawStamps, renderStroke, renderStrokes, hitStrokes, stackXml, parseStackXml, buildNdx, readNdx, ndxPreview };
 });

@@ -102,6 +102,12 @@ patchZip();
     ok(ts.size === 2 && ts.pts[0].x === 60 && ts.pts[0].y === 150 && ts.pts[0].p === 0.5 && st0.pts[0].x === 100, '획 변형: 좌표·굵기 바꾼 새 획 (필압 그대로, 원래 획은 그대로)');
     const fl = NDX.transformStroke(st0, NDX.transformMatrix({ x0: 0, y0: 0, x1: 100, y1: 100 }, { sx: -1, sy: 1 }));
     ok(fl.pts[0].x === 0 && fl.size === 1, '좌우 뒤집기는 굵기 그대로');
+    // 집중선·속도선 자
+    const fp = NDX.rulerProject({ kind: 'focus', c: { x: 0, y: 0 } }, { x: 10, y: 10 }, { x: 30, y: 10, p: 0.4, t: 5 });
+    ok(fp.x === 20 && fp.y === 20 && fp.p === 0.4 && fp.t === 5, '집중선 자: 첫 점과 가운데를 잇는 선 위로 (필압·시간 그대로)');
+    const sp = NDX.rulerProject({ kind: 'speed', a: { x: 0, y: 0 }, b: { x: 10, y: 0 } }, { x: 5, y: 50 }, { x: 40, y: 57 });
+    ok(sp.x === 40 && sp.y === 50, '속도선 자: 첫 점을 지나 정한 방향과 나란한 선 위로');
+    ok(NDX.rulerProject({ kind: 'focus', c: { x: 3, y: 3 } }, { x: 3, y: 3 }, { x: 9, y: 9 }).x === 9, '가운데를 바로 누른 획은 그대로');
   }
 
   /* ===== 3. 엔진: .ndx 파일 ===== */
@@ -300,6 +306,34 @@ patchZip();
   ok(pe('__ra.img === __img0') && pe('undoStack.length') === u0, '그림 레이어 취소: 옛 그림 그대로');
   pe('active = layers.find(l => l.kind === "strokes"); renderLayers()');
   keyP('1');
+
+  // 집중선·속도선 자 — 켜 두면 펜 획이 곧은 선, 지우개는 그대로
+  ok($p('#rfocus').dataset.tip.startsWith('집중선 자') && $p('#rspeed').dataset.tip.startsWith('속도선 자') && $p('#rfocus').textContent === '집중선 자', '자 버튼 (말풍선, 한국어)');
+  const lastSt = () => pe('active.strokes[active.strokes.length - 1]');
+  const nU = pe('undoStack.length');
+  $p('#rfocus').click();
+  ok($p('#rfocus').classList.contains('on') && pe('rulerSet') === 'focus', '집중선 자: 누르면 가운데를 놓을 차례');
+  ptr('pointerdown', 200, 250); ptr('pointerup', 200, 250);
+  ok(pe('ruler.kind') === 'focus' && pe('ruler.c.x') === 400 && pe('ruler.c.y') === 500 && pe('undoStack.length') === nU && $p('#selui').innerHTML.includes('rulec'), '그림을 누르면 그 자리가 가운데 (그림은 그대로, 안내선 보임)');
+  draw(100, 100, 150, 130);
+  const f1 = lastSt(), ok1 = f1.pts.every(p => Math.abs((p.x - 400) * (200 - 500) - (p.y - 500) * (200 - 400)) < 300);
+  ok(ok1 && f1.pts[0].x === 200 && f1.pts[0].y === 200 && f1.pts.length >= 2, '집중선 자를 켜면 획이 가운데를 향하는 곧은 선');
+  keyP('4'); draw(100, 100, 150, 130);
+  ok(lastSt().pts.some(p => p.x === 300 && p.y === 260), '지우개는 자를 따르지 않음');
+  keyP('1');
+  $p('#rspeed').click();
+  ok(pe('rulerSet') === 'speed' && !$p('#rfocus').classList.contains('on') && $p('#rspeed').classList.contains('on'), '속도선 자로 바꾸면 방향을 정할 차례');
+  dragP([[100, 300], [150, 300], [200, 300]]);
+  ok(pe('ruler.kind') === 'speed' && pe('ruler.b.x') === 400, '끌어서 속도선 방향을 정함');
+  draw(50, 50, 150, 90);
+  ok(lastSt().pts.every(p => p.y === 100) && lastSt().pts[lastSt().pts.length - 1].x === 300, '속도선 자를 켜면 획이 정한 방향과 나란한 곧은 선');
+  $p('#rspeed').click();
+  ok(!pe('ruler') && !$p('#rspeed').classList.contains('on'), '켜진 자를 다시 누르면 꺼짐');
+  draw(50, 50, 150, 90);
+  ok(lastSt().pts.some(p => p.y === 180), '자를 끄면 원래대로 그려짐');
+  $p('#rfocus').click(); keyP('Escape');
+  ok(!pe('rulerSet') && !pe('ruler'), '놓는 중에 Esc를 누르면 그만둠');
+  for (let k = 0; k < 4; k++) $p('#undo').click();
 
   // 확대·이동
   ok(['#zout', '#zfit', '#zin', '#ltoggle', '#ladd', '#lup', '#ldown', '#ldel'].every(s => $p(s).dataset.tip) && $p('[data-k="lop"]').dataset.tip, '확대·레이어 버튼도 모두 말풍선');

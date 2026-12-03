@@ -32,6 +32,7 @@ input[type=range]{width:110px}
 #stage{position:absolute;left:0;right:0;bottom:0;overflow:hidden;touch-action:none}
 #view{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);touch-action:none;cursor:crosshair}
 #stage.pan,#stage.pan #view{cursor:grab}
+#stage.placing #view{cursor:cell}
 #zfit{min-width:62px}
 #layers{position:fixed;right:0;bottom:0;width:230px;background:var(--bar);border-left:1px solid var(--soft);display:flex;flex-direction:column;z-index:5}
 #layers[hidden]{display:none}
@@ -70,6 +71,8 @@ input[type=range]{width:110px}
 #selui .ants{fill:rgba(184,105,76,.08);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4}
 #selui .frame{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4}
 #selui .hd{fill:#fff;stroke:var(--accent);stroke-width:1.5}
+#selui .rule{fill:none;stroke:#3d8bd9;stroke-width:1.2;stroke-dasharray:3 5;opacity:.75}
+#selui .rulec{fill:none;stroke:#3d8bd9;stroke-width:2}
 #selbar{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 #selbar[hidden]{display:none}
 </style>
@@ -87,6 +90,9 @@ input[type=range]{width:110px}
   <button data-tool="fill" data-k="fill"></button>
   <button data-tool="select" data-k="select"></button>
   <button data-tool="lasso" data-k="lasso"></button>
+  <span class="sep"></span>
+  <button id="rfocus" data-k="rulerFocus"></button>
+  <button id="rspeed" data-k="rulerSpeed"></button>
   <span id="selbar" hidden>
     <span class="sep"></span>
     <button id="sflipH" data-k="selFlipH"></button>
@@ -154,6 +160,10 @@ const I18N = {
     selCancel: ['취소', '취소 (Esc)\n옮기고 바꾼 것을 그만두고 처음대로 돌려요.'],
     selOk: ['확정', '확정 (Enter)\n옮기고 바꾼 대로 그림에 넣어요. 다른 도구나 레이어를 골라도 확정돼요. 되돌리기(Ctrl+Z) 한 번이면 전으로 돌아가요.'],
     selNoneH: '고른 것이 없어요', selNoneP: '지금 고른 레이어에서 둘러싼 곳 안에 든 것이 없어요.\n레이어 창에서 그림이 있는 레이어를 고르고 다시 둘러 보세요.\n획은 절반 이상이 안에 들어야 골라져요.',
+    rulerFocus: ['집중선 자', '집중선 자\n누른 뒤 그림에서 가운데를 한 번 누르면, 그다음부터 펜 획이 모두 그 가운데를 향하는 곧은 선이 돼요. 놀람·긴장 장면의 집중선을 그릴 때 써요.\n바깥에서 가운데 쪽으로 빠르게 그으면 G펜 끝이 가늘어져 집중선다워요.\n켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
+    rulerSpeed: ['속도선 자', '속도선 자\n누른 뒤 그림에서 방향을 끌어서 정하면, 그다음부터 펜 획이 모두 그 방향과 나란한 곧은 선이 돼요. 빠르게 움직이는 장면의 속도선을 그릴 때 써요.\n켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
+    rulerFocusSet: '집중선이 모일 가운데를 그림에서 누르세요 (Esc: 그만두기)', rulerSpeedSet: '속도선 방향을 그림에서 끌어서 정하세요 (Esc: 그만두기)',
+    rulerOn: '자를 켰어요. 이제 펜 획이 자를 따라요', rulerOff: '자를 껐어요',
     alertOk: ['확인', '확인 (Enter)\n이 창을 닫아요.'],
     sizeNow: '굵기 {n}배', picked: '색을 집었어요: {c}',
     rasterNoH: '그림 레이어에는 그릴 수 없어요', hiddenNoH: '숨긴 레이어에는 그릴 수 없어요', failedH: '나도그림을 만들지 못했어요', openFailedH: '그림을 열지 못했어요',
@@ -202,6 +212,10 @@ const I18N = {
     selCancel: ['Cancel', 'Cancel (Esc)\nDrops the move and changes and puts things back as they were.'],
     selOk: ['Apply', 'Apply (Enter)\nPuts the moved and changed part into the drawing. Picking another tool or layer also applies it. One undo (Ctrl+Z) goes back.'],
     selNoneH: 'Nothing picked', selNoneP: 'Nothing on the current layer is inside the area.\nPick a layer that has a drawing in the layer panel and draw around again.\nA stroke is picked only when at least half of it is inside.',
+    rulerFocus: ['Focus line ruler', 'Focus line ruler\nPress it, then press a center point on the drawing. From then on every pen stroke becomes a straight line pointing at that center. Use it for focus lines in surprise or tense scenes.\nDrawing fast from the outside toward the center makes the G-pen end taper like real focus lines.\nPress again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
+    rulerSpeed: ['Speed line ruler', 'Speed line ruler\nPress it, then drag on the drawing to set a direction. From then on every pen stroke becomes a straight line parallel to that direction. Use it for speed lines in fast-moving scenes.\nPress again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
+    rulerFocusSet: 'Press the center for the focus lines on the drawing (Esc: stop)', rulerSpeedSet: 'Drag on the drawing to set the speed line direction (Esc: stop)',
+    rulerOn: 'Ruler on. Pen strokes now follow it', rulerOff: 'Ruler off',
     alertOk: ['OK', 'OK (Enter)\nCloses this window.'],
     sizeNow: 'Width ×{n}', picked: 'Picked color: {c}',
     rasterNoH: 'You cannot draw on an image layer', hiddenNoH: 'You cannot draw on a hidden layer', failedH: 'Could not make the NadoDraw file', openFailedH: 'Could not open the drawing',
@@ -301,6 +315,7 @@ let W = 800, H = 1000, brushes = NDX.parseBrushes(NDX.DEFAULT_BRUSHES_TXT), extr
 // active = 고른 레이어 (획 레이어일 때만 그릴 수 있다)
 let layers = [], active = null, tool = 'gpen', underVisible = true;
 let sel = null, selDrag = null; // 고른 것(선택·변형 중), 선택 틀을 끄는 중
+let ruler = null, rulerSet = null, rulerDrag = null; // 켜진 자 { kind:'focus', c } | { kind:'speed', a, b }, 놓는 중인 자 종류, 속도선 방향을 끄는 중
 const undoStack = [], redoStack = [];
 const color = $('#color'), size = $('#size'), stab = $('#stab'), gap = $('#gap');
 // 손떨림 보정 단계는 펜 화면만의 설정으로 기억 (편집기 설정과 섞지 않음)
@@ -534,6 +549,7 @@ function setSize(v) {
 }
 addEventListener('keydown', e => {
   if (!$('#alert').hidden) return;
+  if (rulerSet && e.key === 'Escape') { e.preventDefault(); rulerSet = null; rulerDrag = null; updRuler(); return; }
   if (sel && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') { // 고른 것: Enter 확정, Esc 취소, Delete 지우기
     if (e.key === 'Enter') { e.preventDefault(); commitSel(); return; }
     if (e.key === 'Escape') { e.preventDefault(); cancelSel(); return; }
@@ -567,6 +583,7 @@ function pressure(e) { return e.pointerType === 'pen' ? Math.max(0.02, e.pressur
    단계가 클수록 천천히 다가가 떨림이 걸러진다. 파일에는 다듬은 점이 저장된다 (다시 열어도 같은 선) */
 const followRate = lv => 1 / (1 + lv * 0.75); // 0 → 1(그대로), 10 → 약 0.12
 function pushPt(pt) {
+  if (cur.ruled) { if (!cur.anchor) cur.anchor = { x: pt.x, y: pt.y }; pt = NDX.rulerProject(cur.ruled, cur.anchor, pt); } // 자: 첫 점을 지나는 곧은 선 위로
   const pts = cur.st.pts, last = pts[pts.length - 1];
   if (!last || Math.hypot(last.x - pt.x, last.y - pt.y) >= 0.6 / zoom) pts.push(pt);
 }
@@ -725,6 +742,7 @@ stage.addEventListener('pointerdown', e => {
   }
   if (e.button === 1 || (e.button === 0 && spaceDown)) { e.preventDefault(); startPan(e); return; }
   if (e.button > 0) return;
+  if (rulerSet) { rulerDown(e); return; }
   if (isSelTool(tool)) { selDown(e); return; }
   if (tool === 'picker' || e.altKey) { pickColor(e); return; }
   if (tool === 'fill') { fillAt(e); return; }
@@ -734,6 +752,7 @@ stage.addEventListener('pointerdown', e => {
   if (tool === 'strokeEraser') { eraseAt(e); return; }
   cur.st = { brush: tool, color: tool === 'eraser' ? '' : color.value, opacity: 1, size: +size.value, pts: [] };
   cur.lv = tool === 'eraser' ? 0 : +stab.value; // 지우개는 보정 없이 바로
+  cur.ruled = tool === 'eraser' ? null : ruler; // 지우개는 자를 따르지 않음
   ensure(active);
   if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H); // 한 번만 만들어 계속 씀
   cur.sty = NDX.strokeStyle(cur.st, brushes); cur.add = NDX.stamper(cur.sty.b); cur.fed = 0; cur.box = null;
@@ -761,6 +780,7 @@ stage.addEventListener('pointermove', e => {
     panX = pan.px0 + p.x - pan.sx; panY = pan.py0 + p.y - pan.sy; applyView();
     return;
   }
+  if (rulerDrag && e.pointerId === rulerDrag.id) { rulerDrag.b = pos(e); drawSelUI(); return; }
   if (selDrag && e.pointerId === selDrag.id) { selMove(e); return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool === 'strokeEraser') { eraseAt(e); return; }
@@ -779,6 +799,7 @@ function endPointer(e) {
     }
   }
   if (pan && e.pointerId === pan.id) { pan = null; return; }
+  if (rulerDrag && e.pointerId === rulerDrag.id) { rulerUp(); return; }
   if (selDrag && e.pointerId === selDrag.id) { selUp(); return; }
   if (!cur || e.pointerId !== cur.id) return;
   if (tool !== 'strokeEraser' && cur.st.pts.length) {
@@ -803,6 +824,7 @@ stage.addEventListener('pointercancel', e => {
   touches.delete(e.pointerId);
   if (pan && e.pointerId === pan.id) pan = null;
   if (cur && e.pointerId === cur.id) cancelStroke();
+  if (rulerDrag && e.pointerId === rulerDrag.id) { rulerDrag = null; drawSelUI(); }
   if (selDrag && e.pointerId === selDrag.id) { if (selDrag.mode === 'make') { selDrag = null; drawSelUI(); } else selUp(); }
 });
 
@@ -835,6 +857,21 @@ function drawSelUI() {
     out.push('<line class="frame" x1="' + n.x.toFixed(1) + '" y1="' + n.y.toFixed(1) + '" x2="' + r.x.toFixed(1) + '" y2="' + r.y.toFixed(1) + '"/>');
     for (const k of HANDLES) { const q = toScr(h[k]); out.push('<rect class="hd" x="' + (q.x - 5).toFixed(1) + '" y="' + (q.y - 5).toFixed(1) + '" width="10" height="10"/>'); }
     out.push('<circle class="hd" cx="' + r.x.toFixed(1) + '" cy="' + r.y.toFixed(1) + '" r="6"/>');
+  }
+  const ln = (a, b, c) => '<line class="' + c + '" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"/>';
+  if (ruler && ruler.kind === 'focus') { // 가운데 표시와 가운데로 모이는 안내선 12개
+    const c = toScr(ruler.c), R = Math.hypot(W, H);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; out.push(ln(toScr({ x: ruler.c.x + Math.cos(a) * 14 / scrK(), y: ruler.c.y + Math.sin(a) * 14 / scrK() }), toScr({ x: ruler.c.x + Math.cos(a) * R, y: ruler.c.y + Math.sin(a) * R }), 'rule')); }
+    out.push('<circle class="rulec" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="7"/>');
+  }
+  const sp = rulerDrag ? { a: rulerDrag.a, b: rulerDrag.b } : ruler && ruler.kind === 'speed' ? ruler : null;
+  if (sp) { // 방향 표시: 정한 선, 그리고 그림을 가로지르는 나란한 안내선
+    const dx = sp.b.x - sp.a.x, dy = sp.b.y - sp.a.y, len = Math.hypot(dx, dy);
+    if (len > 0.5) {
+      const ux = dx / len, uy = dy / len, R = Math.hypot(W, H);
+      if (!rulerDrag) for (let k = -4; k <= 4; k++) { if (!k) continue; const o = { x: W / 2 - uy * k * H / 8, y: H / 2 + ux * k * H / 8 }; out.push(ln(toScr({ x: o.x - ux * R, y: o.y - uy * R }), toScr({ x: o.x + ux * R, y: o.y + uy * R }), 'rule')); }
+      out.push(ln(toScr(sp.a), toScr(sp.b), 'rulec'));
+    }
   }
   selUI.innerHTML = out.join('');
 }
@@ -970,6 +1007,36 @@ function commitSel() {
   }
   renderLayers();
 }
+/* ---------- 집중선·속도선 자: 켜 두면 펜 획이 곧은 선이 된다 (파일에는 저장하지 않음) ---------- */
+function updRuler() {
+  $('#rfocus').classList.toggle('on', rulerSet === 'focus' || (!rulerSet && ruler?.kind === 'focus'));
+  $('#rspeed').classList.toggle('on', rulerSet === 'speed' || (!rulerSet && ruler?.kind === 'speed'));
+  stage.classList.toggle('placing', !!rulerSet);
+  drawSelUI();
+}
+function rulerButton(kind) {
+  commitSel();
+  if (rulerSet === kind || (!rulerSet && ruler?.kind === kind)) { // 켜져 있거나 놓는 중이면 끔
+    rulerSet = null; rulerDrag = null; ruler = null; updRuler(); say(T('rulerOff')); return;
+  }
+  rulerSet = kind; updRuler(); say(T(kind === 'focus' ? 'rulerFocusSet' : 'rulerSpeedSet'));
+  if (isSelTool(tool) || tool === 'fill' || tool === 'picker') setTool(lastPen === 'eraser' || lastPen === 'strokeEraser' ? 'gpen' : lastPen); // 자는 펜과 함께 쓰므로 펜으로
+}
+$('#rfocus').onclick = () => rulerButton('focus');
+$('#rspeed').onclick = () => rulerButton('speed');
+function rulerDown(e) {
+  const p = pos(e);
+  if (rulerSet === 'focus') { ruler = { kind: 'focus', c: p }; rulerSet = null; updRuler(); say(T('rulerOn')); return; }
+  view.setPointerCapture(e.pointerId);
+  rulerDrag = { id: e.pointerId, a: p, b: p }; drawSelUI();
+}
+function rulerUp() {
+  const d = rulerDrag; rulerDrag = null;
+  const len = Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) * scrK();
+  ruler = { kind: 'speed', a: d.a, b: len < 8 ? { x: d.a.x + 1, y: d.a.y } : d.b }; // 톡 누르기만 하면 가로 방향
+  rulerSet = null; updRuler(); say(T('rulerOn'));
+}
+
 $('#sok').onclick = commitSel;
 $('#scancel').onclick = cancelSel;
 $('#sdel').onclick = delSel;
@@ -996,7 +1063,7 @@ async function open(msg) {
     const bg = makeCanvas(W, H), x = bg.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     layers = [{ name: T('lineart'), kind: 'strokes', strokes: [] }, { name: T('background'), kind: 'raster', img: bg, png: null }];
   }
-  sel = selDrag = null; updSelBar(); live.on = false;
+  sel = selDrag = null; updSelBar(); live.on = false; ruler = rulerSet = rulerDrag = null; updRuler();
   active = layers.find(l => l.kind === 'strokes');
   if (!active) { active = { name: T('lineart'), kind: 'strokes', strokes: [] }; layers.unshift(active); }
   view.width = W; view.height = H;

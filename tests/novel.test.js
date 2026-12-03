@@ -179,6 +179,11 @@ setTimeout(async () => {
   ok($('#prev-seg').hidden, '미리보기: 소설엔 [이 컷]/[이 화 전체] 줄 없음');
   run(`renderSetting()`);
   ok($('#setting [data-sec="style"]').hidden && $('#s-balloon-block').hidden && !$('#s-prose-block').hidden, '작품설정: 그림 스타일·말풍선 칸 숨김, 문체 칸은 보임');
+  ok($('#novel-body .nv-bottom .nv-save')?.textContent === '저장' && $('#novel-body .nv-bottom').lastElementChild.classList.contains('nv-save'), '소설 맨 아래 [이전 화][다음 화] 줄 오른쪽 끝에 [저장]');
+  ok($('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기'), '목차 칸 오른쪽 위 [AI 작품 전체] (소설에서만, 크레딧이라 AI)');
+  run(`window.__dirSave = dir; dir = null;`); await run(`novelWriteAll(null)`);
+  ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('작품 폴더를 먼저'), '작품 폴더가 없으면 가운데 창 안내');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; } run(`dir = window.__dirSave;`);
   { const css = [...w.document.querySelectorAll('style')].map(x => x.textContent).join(''); ok(css.includes('body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}'), '작품명·화·작가·컷 그림 크기 줄과 캐릭터 시트 그림 상자는 소설에서 숨김'); }
   ok(run(`novelPrevPrompt('앞 화 마지막 문장.')`).includes('## 앞 화의 끝부분\n앞 화 마지막 문장.') && run(`novelWritePrompt('앞 화 끝.')`).includes('## 앞 화의 끝부분 (이어지게)'), '앞 화에 이어 쓰기·빈 화 쓰기는 앞 화 끝부분을 보냄');
 

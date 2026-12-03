@@ -34,7 +34,7 @@
       newTip: '새 작품 만들기\n이름을 넣고 누르면 문서/NadoBoard 안에 새 작품 폴더를 만들고 골라요.',
       cancel: '취소',
       cancelTip: '취소\n작품 폴더를 고르지 않고 닫아요.',
-      badName: '작품 이름을 넣어 주세요.',
+      badName: '작품 이름을 넣어 주세요.', badUrl: '열 수 없는 주소예요.',
       exists: '같은 이름의 작품이 있어요. 목록에서 골라 주세요.',
       cancelled: '고르기를 취소했어요.',
       outside: '작품 폴더 밖은 쓸 수 없어요.',
@@ -51,7 +51,7 @@
       newTip: 'Create new work\nType a name and tap to create a new work folder in Documents/NadoBoard and choose it.',
       cancel: 'Cancel',
       cancelTip: 'Cancel\nClose without choosing a work folder.',
-      badName: 'Please type a work name.',
+      badName: 'Please type a work name.', badUrl: 'This address cannot be opened.',
       exists: 'A work with this name already exists. Choose it from the list.',
       cancelled: 'Choosing was cancelled.',
       outside: 'Cannot write outside the work folder.',
@@ -472,6 +472,13 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
       const P = plugin('NadoPrint');
       const title = String(name || 'NadoBoard').replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '').trim() || 'NadoBoard';
       await P.print({ html: String(html || ''), name: title, landscape: /@page[^{]*\{[^}]*landscape/i.test(String(html || '')) });
+    },
+    // 결제(https://nadotool.com/pay.html) 등 바깥 주소를 크롬 앱으로 연다. 크롬이 없으면 기본 브라우저. 데스크톱의 nadoDesktop.openChrome 과 같은 쓰임
+    // http·https 주소만. 돌려주는 값: { app: 'chrome' | 'browser' }
+    async openChrome(url) {
+      const u = String(url || '').trim();
+      if (!/^https?:\/\/\S+$/i.test(u)) throw new DOMException(t('badUrl'), 'TypeError');
+      return plugin('NadoBrowser').openChrome({ url: u });
     },
     // 파일을 다른 앱(카카오톡·메일·드라이브)으로 보내기: { name, data: 문자열|Blob|Uint8Array }
     async share({ name, data }) {

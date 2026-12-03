@@ -27,6 +27,11 @@ function png(size) {
 }
 
 function build(out = path.join(ROOT, 'dist', 'phone')) {
+  // 안전장치: 비어 있지 않은 폴더는 예전 나도메모 묶음(sw.js 에 nadomemo-)일 때만 지운다 (site 같은 폴더를 잘못 줘도 안 지움)
+  if (fs.existsSync(out) && fs.readdirSync(out).length) {
+    const sw = path.join(out, 'sw.js');
+    if (!fs.existsSync(sw) || !fs.readFileSync(sw, 'utf8').includes("'nadomemo-")) throw new Error('나도메모 묶음 폴더가 아니라서 지우지 않아요: ' + out);
+  }
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   const h = crypto.createHash('sha256');
@@ -37,5 +42,6 @@ function build(out = path.join(ROOT, 'dist', 'phone')) {
   fs.writeFileSync(path.join(out, 'sw.js'), sw);
   return out;
 }
-if (require.main === module) console.log('만듦: ' + path.relative(ROOT, build()));
+// node phone/build.js [폴더]  — 폴더를 주면 거기로 (예: 홈페이지 배포 때 site/memo)
+if (require.main === module) console.log('만듦: ' + path.relative(ROOT, build(process.argv[2] ? path.resolve(process.argv[2]) : undefined)));
 module.exports = { build, FILES };

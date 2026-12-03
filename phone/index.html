@@ -103,7 +103,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
       <button id="b-google" class="pri" data-i18n="login.google" data-tip-key="tip.google"></button>
       <button id="b-pclogin" data-ic="pc" data-i18n="login.pc" data-tip-key="tip.pcLogin" hidden></button>
       <div id="gsi-box" hidden style="margin-top:10px"></div>
-      <details style="margin-top:14px">
+      <details id="dev-box" style="margin-top:14px" hidden>
         <summary class="muted" data-i18n="login.dev"></summary>
         <div class="row" style="margin-top:8px"><input id="i-email" type="email" autocomplete="email" data-i18n-ph="login.email.ph"><button id="b-code" data-i18n="login.getCode" data-tip-key="tip.getCode"></button></div>
         <div class="row" style="margin-top:8px"><input id="i-code" inputmode="numeric" maxlength="6" data-i18n-ph="login.code.ph"><button id="b-verify" data-i18n="login.verify" data-tip-key="tip.verify"></button></div>
@@ -410,12 +410,13 @@ async function devLoginReturn() {
   } catch (e) { show('login'); if (e?.code !== 'cancelled') loginFail(e); }
   return true;
 }
+// 배포판: 웹용 구글 키(GIS). FedCM 을 켜 두면 크롬의 설치형 앱 안에서도 팝업 없이 브라우저 자체 계정 고르기 창으로 로그인 (안 되는 브라우저는 팝업으로)
 async function googleLogin() {
   if (devLoginMode()) { location.href = '/dev-login?device=' + encodeURIComponent(await deviceName()); return; }
   try {
     await loadGsi();
     const idToken = await new Promise((resolve, reject) => {
-      google.accounts.id.initialize({ client_id: NADO_GOOGLE_WEB_ID, ux_mode: 'popup', callback: r => r?.credential ? resolve(r.credential) : reject({ code: 'bad_google' }) });
+      google.accounts.id.initialize({ client_id: NADO_GOOGLE_WEB_ID, ux_mode: 'popup', use_fedcm_for_prompt: true, use_fedcm_for_button: true, callback: r => r?.credential ? resolve(r.credential) : reject({ code: 'bad_google' }) });
       google.accounts.id.prompt(n => {
         if (n?.isNotDisplayed?.() || n?.isSkippedMoment?.()) { const box = $('#gsi-box'); box.hidden = false; box.replaceChildren(el('p', { class: 'muted', text: t('login.pickBtn') })); const b = el('div'); box.append(b); google.accounts.id.renderButton(b, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', locale: prefs.lang }); }
       });
@@ -867,6 +868,8 @@ $('#b-set').onclick = async () => {
   makeClient(); renderSync();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   $('#b-pclogin').hidden = !devLoginMode();
+  // 개발자용 이메일 코드는 시험 서버(localhost)에서만 — 실제 서버는 구글 로그인만이라 배포판(nadotool.com/memo)에서는 안 보이게
+  $('#dev-box').hidden = !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
   if (await devLoginReturn()) return;
   if (prefs.token) { showWorks(); flush(); } else show('login');
 })();

@@ -139,6 +139,11 @@ patchZip();
   const bxml = await (await JSZip.loadAsync(bz)).file('stack.xml').async('string'), br2 = await NDX.readNdx(JSZip, bz, 'uint8array');
   ok(/name="그림자"[^>]*composite-op="svg:multiply" nado:clip="1"/.test(bxml) && br2.layers[0].blend === 'multiply' && br2.layers[0].clip === true && br2.layers[2].clip === false, '곱하기·클리핑을 저장하고 다시 읽음 (composite-op, nado:clip)');
   ok(br2.layers[1].blend === 'krita-weird' && NDX.blendOp('krita-weird') === 'source-over' && NDX.blendOp('plus') === 'lighter' && NDX.blendOp('multiply') === 'multiply', '모르는 혼합 모드는 보통으로 그리되 값은 그대로 남김');
+  // 레이어 잠금·투명 잠금: stack.xml의 nado:lock·nado:alpha-lock, 획의 atop
+  const lz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [{ brush: 'gpen', color: '#ff0000', size: 1, opacity: 1, atop: true, pts: [{ x: 1, y: 1, p: 1 }, { x: 2, y: 2, p: 1 }] }], lock: true, alphaLock: true }, { name: '밑색', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
+  const lzip = await JSZip.loadAsync(lz), lxml = await lzip.file('stack.xml').async('string'), lr = await NDX.readNdx(JSZip, lz, 'uint8array'), lnd = await lzip.file(lr.layers[0].strokesPath || 'data/1_선화.ndxs').async('string');
+  ok(/name="선화"[^>]*nado:lock="1" nado:alpha-lock="1"/.test(lxml) && lr.layers[0].lock === true && lr.layers[0].alphaLock === true && lr.layers[1].lock === false && !/name="밑색"[^>]*nado:lock/.test(lxml), '잠금·투명 잠금을 저장하고 다시 읽음 (없으면 적지 않음)');
+  ok(/s gpen #ff0000 atop : /.test(lnd) && lr.layers[0].strokes[0].atop === true && NDX.parseNdxs('ndxs 0.1\ns gpen : 1,1,1').strokes[0].atop === undefined, '투명 잠금 획: atop 표시를 저장하고 다시 읽음');
 
   /* ===== 4. 벡터 펜 화면 (pen.html) ===== */
   const penHtml = fs.readFileSync(path.join(ROOT, 'pen.html'), 'utf8');
@@ -342,6 +347,21 @@ patchZip();
   $p('#rsym').click(); ptr('pointerdown', 100, 150); ptr('pointerup', 100, 150);
   ok(pe('symX') === 200 && pe('active.strokes.length') === nS, '대칭: 누른 곳이 축 (그 누름은 획이 아님)');
   $p('#rsym').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
+  // 레이어 잠금: 잠긴 레이어엔 그리지 못하고 가운데 창으로 알림, 투명 잠금은 새 획에 atop
+  ok($p('#llock').dataset.tip.startsWith('레이어 잠금') && $p('#lalock').dataset.tip.startsWith('투명 부분 잠금') && $p('#llock').textContent === '잠금', '잠금·투명 잠금 버튼 (말풍선)');
+  $p('#llock').click();
+  ok(pe('active.lock') === true && $p('#llock').classList.contains('on') && $p('.lrow.on svg.lk') && $p('#msg').textContent === '레이어를 잠갔어요', '잠금: 레이어 줄에 자물쇠');
+  draw(50, 250, 150, 200);
+  ok(!$p('#alert').hidden && $p('#alert-h').textContent === '잠긴 레이어예요' && $p('#alert-p').textContent.includes(pe('active.name')) && pe('active.strokes.length') === nS, '잠긴 레이어에 그리면 가운데 창으로 알리고 그리지 않음');
+  $p('#alert-ok').click();
+  pe("setTool('select')"); ptr('pointerdown', 20, 20); ptr('pointerup', 20, 20);
+  ok(!$p('#alert').hidden && !pe('sel') && !pe('selDrag'), '잠긴 레이어는 고르기도 막음'); $p('#alert-ok').click(); pe("setTool('gpen')");
+  $p('#llock').click();
+  ok(!pe('active.lock') && !$p('.lrow.on svg.lk') && !$p('#llock').classList.contains('on'), '다시 누르면 잠금 풂');
+  $p('#lalock').click(); draw(50, 250, 150, 200);
+  ok(pe('active.alphaLock') === true && pe(`active.strokes[${nS}].atop`) === true && $p('.lrow.on svg.lk') && $p('#lalock').classList.contains('on'), '투명 잠금: 새 획에 atop (점선 자물쇠)');
+  $p('#undo').click(); $p('#lalock').click(); pe('penPrefs.recent = ' + recP + '; renderSwatches()');
+  ok(!pe('active.alphaLock') && pe('active.strokes.length') === nS && !$p('.lrow.on svg.lk'), '투명 잠금 끔·시험 획 되돌림');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
   pe("color.value = '#000000'"); pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' }));

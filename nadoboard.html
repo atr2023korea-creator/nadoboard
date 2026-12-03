@@ -7783,20 +7783,20 @@ async function nadoFetch(path, { method = 'GET', body, signal, timeout, tries } 
   }
 }
 async function blobB64(blob) { const u = new Uint8Array(await blob.arrayBuffer()); let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(x); }
-async function nadoServerSample(input, { images, signal, task = 'free' } = {}) {
+async function nadoServerSample(input, { images, signal, task = 'free', maxTokens } = {}) {
   const imgs = [];
   for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b), what: '' });
   const id = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
-  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, body: { requestId: id, task, input, ...(imgs.length ? { images: imgs } : {}) } });
+  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, body: { requestId: id, task, input, ...(maxTokens ? { maxTokens } : {}), ...(imgs.length ? { images: imgs } : {}) } });
   if (typeof j.credits === 'number') { nado.credits = j.credits; renderNado(); }
   return { text: String(j.text || ''), truncated: !!j.truncated };
 }
 // 요청 전 예상: 서버가 잡아 두는 최대 크레딧 (입력 글자/2 토큰 + 최대 출력, 비싼 구간 단가)
-function nadoEstimate(input) {
+function nadoEstimate(input, maxTokens) {
   const tx = nado.pricing?.text, m = nado.pricing?.textModels?.[tx?.defaultModel];
   if (!m || !tx?.defaultMaxTokens) return null;
   const r = m.long || m;
-  return Math.max(1, Math.ceil((Math.ceil(String(input).length / 2) * r.in + tx.defaultMaxTokens * r.out) / 1000));
+  return Math.max(1, Math.ceil((Math.ceil(String(input).length / 2) * r.in + (maxTokens || tx.defaultMaxTokens) * r.out) / 1000));
 }
 function useNado(on) {
   if (on && !window.claude && sampleFn !== deskSample) { sampleFn = nadoServerSample; sampleImgMax = 4; document.body.classList.add('has-claude'); }
@@ -8763,14 +8763,14 @@ $('#cloud-logout-all').onclick = async () => {
 $('#cloud-close').onclick = () => $('#cloud-dlg').close();
 // 데스크톱판: 프로그램이 내 컴퓨터의 Claude(내 구독 로그인)를 이어 준다 — 연결은 데스크톱판 몫, 편집기는 받아 쓰기만
 // nadoDesktop.sample({ input, images:[{type,data}], task }) → { text, truncated } (실패는 { code })
-async function deskSample(input, { images, signal, task = 'free' } = {}) {
+async function deskSample(input, { images, signal, task = 'free', maxTokens } = {}) {
   const imgs = [];
   for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b) });
   if (signal?.aborted) throw { code: 'cancelled' };
   const onAbort = () => { try { window.nadoDesktop?.cancelSample?.(); } catch { } };
   signal?.addEventListener('abort', onAbort);
   try {
-    const r = await window.nadoDesktop.sample({ input, images: imgs, task });
+    const r = await window.nadoDesktop.sample({ input, images: imgs, task, ...(maxTokens ? { maxTokens } : {}) });
     if (signal?.aborted) throw { code: 'cancelled' };
     return { text: String(r?.text || ''), truncated: !!r?.truncated };
   } finally { signal?.removeEventListener('abort', onAbort); }
@@ -8895,14 +8895,14 @@ function aiTick() {
 const aiCtls = new Set();
 let aiQueue = Promise.resolve(), aiActive = 0;
 function aiAbort(stopBtn) { for (const c of aiCtls) if (!stopBtn || c.stopBtn === stopBtn) c.ctl.abort(); }
-async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab, quiet } = {}) {
+async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab, quiet, maxTokens } = {}) {
   if (!sampleFn) return null;
   const ctl = new AbortController(), me = { ctl, stopBtn }; aiCtls.add(me);
   const kind = 'claude:' + task, pr = prog === false ? null : aiProgress(prog || busy[0] || null, { kind, tab });
   const prev = aiQueue; let release; aiQueue = new Promise(r => { release = r; });
   const queued = aiActive++ > 0;
   const show = (msg, on) => { if (status) { status.textContent = msg; status.classList.toggle('busy', !!on); } };
-  const viaNado = sampleFn === nadoServerSample, est = viaNado ? nadoEstimate(input) : null;
+  const viaNado = sampleFn === nadoServerSample, est = viaNado ? nadoEstimate(input, maxTokens) : null;
   if (stopBtn) { stopBtn.hidden = false; stopBtn.onclick = () => ctl.abort(); }
   busy.forEach(b => { b.disabled = true; });
   let t0 = 0;
@@ -8915,6 +8915,7 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
     t0 = Date.now();
     const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); onText?.(text); } };
     if (viaNado || sampleFn === deskSample) opts.task = task;
+    if (maxTokens) opts.maxTokens = maxTokens; // 긴 글(소설 한 화)은 기본 출력 한도(4000토큰)로는 끝이 잘린다
     if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
     const r = await sampleFn(input, opts);
     runClaude.truncated = !!r.truncated; // 대본처럼 긴 답은 이어서 받을 수 있게 (dirMakeScript)
@@ -10559,7 +10560,7 @@ function renderNovelPane() {
   void epBtn; // 화 목록은 왼쪽 목차 나무 하나로 (소설 탭 안에 또 두지 않음, 2026-12-02 대표님)
   const aiBtn = (kind, ic, label, tip) => { const b = btn(t(label), t(tip), () => novelAi(kind, b), 'small nv-ai'); b.prepend(icon(ic)); b.style.setProperty('--c', 'var(--c-ai)'); return b; };
   const tools = el('div', { class: 'nv-tools' },
-    aiBtn('write', 'pen', 'nv.b.write', 'tip.nv.write'), aiBtn('cont', 'right', 'nv.m.cont', 'tip.nv.cont'), aiBtn('rewrite', 'note', 'nv.m.rewrite', 'tip.nv.rewrite'),
+    aiBtn('write', 'pen', 'nv.b.write', 'tip.nv.write'), ...(novelPrevEp()?.file ? [aiBtn('prev', 'link', 'nv.m.prev', 'tip.nv.prev')] : []), aiBtn('cont', 'right', 'nv.m.cont', 'tip.nv.cont'), aiBtn('rewrite', 'note', 'nv.m.rewrite', 'tip.nv.rewrite'),
     btn(t('nv.m.add'), t('tip.nv.m.add'), () => novelAddScene(), 'small'),
     el('span', { style: 'flex:1' }), btn(t('nv.epPlan'), t('tip.nv.epPlan'), () => openDirTab(cur?.order || 1), 'small nv-plan-btn'));
   // 이 화의 계획 (마스터: 요약·끝 훅·줄거리) — 읽기만, 고치기는 연출 설정 탭
@@ -10704,15 +10705,40 @@ function novelPromptHead() {
   ].filter(Boolean).join('\n\n');
 }
 const novelTail = (text, n = 1200) => { const s = novelLines(text); return s.length > n ? '…' + s.slice(-n) : s; };
-function novelWritePrompt() {
-  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep), cur = novelAllText(), goal = novelTarget() || 5000;
-  const left = Math.max(1000, goal - novelCount(cur).all);
+const novelLeft = () => Math.max(1000, (novelTarget() || 5000) - novelCount(novelAllText()).all);
+// AI 출력 한도(토큰): 한국어 소설은 글자당 1.5토큰 남짓. 기본 4000토큰이면 5000자 화가 끝에서 잘렸다 (2026-12-03 대표님 '결론이 안 나고 잘림')
+const novelTokens = chars => Math.min(16000, Math.max(2000, Math.ceil(chars * 1.8) + 800));
+function novelWritePrompt(prevTail = '') {
+  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep), cur = novelAllText(), left = novelLeft();
   return [novelPromptHead(),
     brief && `## 이 화 (마스터)\n${brief}`,
+    !cur.trim() && prevTail && `## 앞 화의 끝부분 (이어지게)\n${novelTail(prevTail)}`,
     cur.trim() && `## 이 화에 이미 쓴 글 (끝부분, 이어서)\n${novelTail(cur)}`,
-    `## 할 일\n${ep}화를 ${cur.trim() ? '이어서 ' : ''}쓴다. 약 ${fmtN(left)}자. 마스터의 줄거리 순서를 따르고 끝 훅으로 끊는다.`,
+    `## 할 일\n${ep}화를 ${cur.trim() ? '이어서 ' : ''}쓴다. 약 ${fmtN(left)}자. 마스터의 줄거리 순서를 따르고 끝 훅으로 끊는다. 분량 안에서 반드시 이 화의 끝(끝 훅)까지 마무리한다. 모자라면 앞부분을 줄인다.`,
   ].filter(Boolean).join('\n\n');
 }
+// 앞 화가 끝을 못 맺고 끊겼을 때: 앞 화 마지막에서 이어지는 이 화 첫머리
+function novelPrevPrompt(prevTail) {
+  const ep = String(doc.episode || 1), brief = episodeContext(outlineText, ep);
+  return [novelPromptHead(),
+    `## 앞 화의 끝부분\n${novelTail(prevTail, 1500)}`,
+    brief && `## 이 화 (마스터)\n${brief}`,
+    `## 할 일\n앞 화는 끝을 다 맺지 못하고 끊겼을 수 있다. 앞 화 마지막 장면에서 자연스럽게 이어지는 ${ep}화 첫머리 문단을 4~8개 쓴다. 앞 화 글을 되풀이하지 않는다.`,
+  ].filter(Boolean).join('\n\n');
+}
+// 앞 화(목차 순서) 소설 글: 판 파일이면 _소설.ndc, 소설 작품이면 화 파일 → 글 | ''
+function novelPrevEp() {
+  const { eps, cur } = novelEps(), at = cur ? eps.indexOf(cur) : eps.findIndex(e => String(e.order) === String(doc.episode || ''));
+  return at > 0 ? eps[at - 1] : null;
+}
+async function novelPrevText() {
+  const e = novelPrevEp(); if (!e?.file || !dir) return '';
+  const text = medView === 'novel' ? await readViewText(e.file, 'novel') : await readDisk(e.file);
+  if (!text) return '';
+  try { return parseNdc(text).scenes.map(x => x.prose || '').join('\n'); } catch { return ''; }
+}
+// 길이 한도로 끊긴 답: 마치지 못한 마지막 문단은 버린다
+const novelDropCut = text => { const ls = String(text).split('\n'); while (ls.length > 1 && !/[.!?…。"”'’」』)~\]]\s*$/.test(ls[ls.length - 1])) ls.pop(); return ls.join('\n'); };
 function novelContPrompt(at, text) {
   const before = text.slice(0, at), after = text.slice(at);
   return [novelPromptHead(),
@@ -10742,11 +10768,19 @@ async function novelAi(kind, b) {
     const part = text.slice(at, end);
     if (!part.trim()) { showProblem(t('nv.prob'), { why: t('nv.rewrite.empty') }); return; }
     prompt = novelRewritePrompt(part);
-  } else prompt = novelWritePrompt();
-  const answer = await claudeOrPaste(prompt, { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' });
+  } else if (kind === 'prev') {
+    const prev = await novelPrevText();
+    if (!prev.trim()) { showProblem(t('nv.prob'), { why: t('nv.prev.none') }); return; }
+    at = end = 0; prompt = novelPrevPrompt(prev);
+  } else prompt = novelWritePrompt(text.trim() ? '' : await novelPrevText());
+  const maxTokens = novelTokens(kind === 'write' ? novelLeft() : kind === 'rewrite' ? (end - at) * 1.5 : 2000);
+  runClaude.truncated = false;
+  const answer = await claudeOrPaste(prompt, { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free', maxTokens });
   if (answer == null) return;
-  const clean = novelClean(answer, kind === 'rewrite');
+  const cut = runClaude.truncated;
+  const clean = novelClean(cut ? novelDropCut(answer) : answer, kind === 'rewrite');
   if (!clean) { showProblem(t('nv.prob'), { why: t('nv.empty') }); return; }
+  if (cut) showProblem(t('nv.cut.h'), { why: t('nv.cut') });
   novelProp = { kind, text: clean, at, end };
   render();
   $('#novel-body .nv-prop')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -10998,13 +11032,16 @@ function novelI18n() {
       'prose.bad.objThought': '3인칭 관찰자는 속마음을 쓰지 않아요. 속마음은 "서술로 전함"도 피하는 게 맞아요.', 'prose.bad.obsFree': '1인칭 관찰자는 남의 속마음을 서술에 녹일 수 없어요 (짐작만).',
       'prose.bad.shortLong': '짧은 문단과 만연체는 호흡이 어긋나요.', 'prose.bad.politeStrong': '-했습니다·-했어요 어미는 부드러워서 강건체와 부딪혀요.', 'prose.bad.feel': '고른 느낌 둘이 서로 반대예요.',
       'nv.prob': '소설 AI', 'nv.notNovel': '소설 화면에서만 쓸 수 있어요. 시놉시스 창에서 매체를 "소설"로 고르세요.', 'nv.empty': 'AI가 글을 돌려주지 않았어요. 다시 해 보세요.', 'nv.rewrite.empty': '풀어 쓸 글이 없어요. 글을 쓰거나 고른 뒤 다시 해 보세요.',
-      'nv.prop.write': 'AI가 쓴 이 화 (제안)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)', 'nv.prop.rewrite': 'AI가 풀어 쓴 글 (제안, 고른 글을 바꿈)',
+      'nv.prop.write': 'AI가 쓴 이 화 (제안)', 'nv.prop.prev': 'AI가 앞 화에 이어 쓴 첫머리 (제안, 맨 앞에 들어감)', 'nv.prop.cont': 'AI가 이어 쓴 글 (제안)',
+      'nv.m.prev': 'AI 앞 화에 이어 쓰기', 'tip.nv.prev': 'AI 앞 화에 이어 쓰기\n앞 화의 마지막 부분을 읽고, 거기서 자연스럽게 이어지는 이 화의 첫 문단 4~8개를 AI가 써요. 앞 화가 끝을 다 못 맺고 끊겼을 때 쓰세요. 결과는 제안으로 보여 주고 [넣기]를 누르면 이 화 맨 앞에 들어가요. 크레딧이 들어요.',
+      'nv.prev.none': '앞 화에 쓴 소설 글이 없어요. 앞 화를 먼저 쓰거나 저장한 뒤 다시 해 보세요.',
+      'nv.cut.h': 'AI 글이 끝에서 잘렸어요', 'nv.cut': 'AI가 한 번에 쓸 수 있는 길이를 넘어서 끝부분이 잘렸어요. 마치지 못한 마지막 문단은 뺐어요. [넣기]를 누른 뒤 글 끝에 커서를 두고 [AI 이어 쓰기]로 이어 쓰거나, 다음 화에서 [AI 앞 화에 이어 쓰기]를 쓰세요.', 'nv.prop.rewrite': 'AI가 풀어 쓴 글 (제안, 고른 글을 바꿈)',
       'nv.prop.put': '넣기', 'nv.prop.swap': '바꾸기', 'nv.prop.drop': '버리기',
       'tip.nv.prop.put': '넣기\n이 제안을 글에 넣어요. 이 화 쓰기는 끝에, 이어 쓰기는 커서가 있던 자리에 들어가요.', 'tip.nv.prop.swap': '바꾸기\n고른 글(안 골랐으면 이 화 전체)을 이 제안으로 바꿔요.', 'tip.nv.prop.drop': '버리기\n이 제안을 쓰지 않고 닫아요.', 'nv.put': 'AI 제안을 글에 넣었어요',
       'nv.someone': '누군가',
       'nv.m.write': 'AI 이 화 쓰기', 'tip.nv.write': 'AI 이 화 쓰기\n마스터의 이 화 줄거리·끝 훅과 문체·인물·장르로 AI가 이 화를 써요(이미 쓴 글이 있으면 이어서). 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
-      'nv.m.cont': 'AI 이어 쓰기', 'tip.nv.cont': 'AI 이어 쓰기\n커서 자리(없으면 끝)부터 이어지는 문단 3~6개를 AI가 써요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
-      'nv.m.rewrite': 'AI 소설로 풀어 쓰기', 'tip.nv.rewrite': 'AI 소설로 풀어 쓰기\n고른 글(안 골랐으면 이 화 전체)을 문체에 맞는 소설 글로 풀어 써요. 웹툰에서 옮긴 뼈대를 살릴 때 좋아요. 메모(연출 의도)는 묘사로 녹여요. 크레딧이 들어요.',
+      'nv.m.cont': 'AI 이어 쓰기', 'tip.nv.cont': 'AI 이어 쓰기 (조금 더 쓰기)\n글을 쓰다 막혔을 때 써요. 글칸에서 커서를 둔 자리(안 눌렀으면 글 끝) 바로 뒤에 올 문단 3~6개를 AI가 써 줘요. 이 화 전체가 아니라 그 자리만 조금 이어 줘요. 결과는 제안으로 보여 주고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.',
+      'nv.m.rewrite': 'AI 소설로 다듬기', 'tip.nv.rewrite': 'AI 소설로 다듬기 (짧은 글 → 소설 문장)\n줄거리·메모처럼 짧게 적어 둔 글을 묘사와 속마음이 있는 소설 문장으로 바꿔 줘요. 글칸에서 바꿀 부분을 끌어서 고르고 누르세요(안 고르면 이 화 전체). 웹툰에서 가져온 뼈대를 소설로 살릴 때 좋아요. 사건·대사·순서는 그대로 둬요. 크레딧이 들어요.',
       'nv.m.add': '장면 나누기', 'tip.nv.m.add': '장면 나누기\n커서 자리에 "## 장면" 줄을 넣어 장면을 나눠요.',
       'nv.confirm.save': '저장하지 않은 고침이 있어요. 먼저 저장하고 다시 만들까요?',
       'rm.where.view': '같은 작품 폴더에 {m} 판 파일({file})로 만들어요. 웹툰 화 파일·목차·작품설정·캐릭터는 그대로 함께 써요. 가운데 [{m}] 탭에서 봐요.',
@@ -11013,7 +11050,7 @@ function novelI18n() {
       'rm.h': '다른 매체로 다시 만들기', 'rm.desc': '원작은 그대로 두고 고른 매체로 뼈대를 만들어요. 캐릭터·세계관·장르·화 순서는 이어받아요. AI는 쓰지 않아요.',
       'rm.to': '무엇으로', 'rm.scope': '어디까지', 'rm.ep': '이 화만', 'tip.rm.ep': '이 화만\n지금 연 화 하나만 다시 만들어요.',
       'rm.all': '모든 화 ({n}개)', 'tip.rm.all': '모든 화\n작품 폴더의 화를 모두 한 번에 다시 만들어요.', 'tip.rm.allOff': '모든 화\n작품 폴더로 연 작품에서만 돼요 (zip·한 파일로 열었으면 이 화만).',
-      'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 풀어 쓰기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
+      'rm.how.novel': '컷의 장면 글은 문단, 대사는 따옴표 문단이 되고, 연출 의도는 장면 메모로 남아요. 그다음 [AI 소설로 다듬기]로 소설 글로 다듬어요. 마스터의 컷 연출 줄(연출·컷 수·훅 방식)은 빠져요.',
       'rm.how.fromNovel': '문단은 컷의 장면 칸, 문단 전체가 따옴표인 대사는 대사 칸(말한 사람은 앞 문단의 인물)이 돼요.',
       'rm.how.video': '컷이 그대로 샷이 되고, 채택한 그림은 첫 장면으로 함께 옮겨요. 연출 의도에 "길이: N초"(대사 읽는 시간으로 어림)를 붙여요. 그다음 [AI 모든 컷 영상]과 영상편집기로 이어 가요.',
       'rm.how.same': '컷과 그림을 그대로 옮기고 매체만 바꿔요. 칸 이름과 AI 요청이 그 매체에 맞게 바뀌어요.',
@@ -11044,20 +11081,23 @@ function novelI18n() {
       'prose.bad.objThought': 'Third person objective does not show thoughts. Avoid "Narrated" thoughts too.', 'prose.bad.obsFree': 'A first-person observer cannot blend others’ thoughts into the narration (only guess).',
       'prose.bad.shortLong': 'Short paragraphs and elaborate sentences pull against each other.', 'prose.bad.politeStrong': 'Polite registers are soft and clash with a vigorous force.', 'prose.bad.feel': 'Two of the chosen feels are opposites.',
       'nv.prob': 'Novel AI', 'nv.notNovel': 'Only works on the novel screen. Choose "Novel" as the medium in the synopsis window.', 'nv.empty': 'The AI returned no text. Try again.', 'nv.rewrite.empty': 'There is no text to rewrite. Write or select some text, then try again.',
-      'nv.prop.write': 'This episode written by AI (suggestion)', 'nv.prop.cont': 'Text continued by AI (suggestion)', 'nv.prop.rewrite': 'Text rewritten by AI (suggestion, replaces the selection)',
+      'nv.prop.write': 'This episode written by AI (suggestion)', 'nv.prop.prev': 'Opening continued from the previous episode by AI (suggestion, goes at the start)', 'nv.prop.cont': 'Text continued by AI (suggestion)',
+      'nv.m.prev': 'AI continue from previous episode', 'tip.nv.prev': 'AI continue from previous episode\nThe AI reads the end of the previous episode and writes the first 4-8 paragraphs of this episode that follow on naturally. Use it when the previous episode was cut off before it ended. Shown as a suggestion; press [Insert] to put it at the start of this episode. Uses credits.',
+      'nv.prev.none': 'The previous episode has no novel text. Write or save the previous episode first, then try again.',
+      'nv.cut.h': 'The AI text was cut off at the end', 'nv.cut': 'The text went past what the AI can write at once, so the end was cut off. The unfinished last paragraph was removed. Press [Insert], put the cursor at the end and use [AI continue], or use [AI continue from previous episode] in the next episode.', 'nv.prop.rewrite': 'Text rewritten by AI (suggestion, replaces the selection)',
       'nv.prop.put': 'Insert', 'nv.prop.swap': 'Replace', 'nv.prop.drop': 'Discard',
       'tip.nv.prop.put': 'Insert\nPuts this suggestion into the text: an episode draft goes at the end, a continuation where the cursor was.', 'tip.nv.prop.swap': 'Replace\nReplaces the selected text (or the whole episode) with this suggestion.', 'tip.nv.prop.drop': 'Discard\nCloses this suggestion without using it.', 'nv.put': 'Inserted the AI suggestion',
       'nv.someone': 'Someone',
       'nv.m.write': 'AI write episode', 'tip.nv.write': "AI write episode\nThe AI writes this episode from the master's plot and hook, with the prose style, characters and genres (continuing if text exists). Shown as a suggestion; press [Insert] to use it. Uses credits.",
-      'nv.m.cont': 'AI continue', 'tip.nv.cont': 'AI continue\nThe AI writes 3–6 paragraphs that follow from the cursor (or the end). Shown as a suggestion; press [Insert] to use it. Uses credits.',
-      'nv.m.rewrite': 'AI rewrite as novel', 'tip.nv.rewrite': 'AI rewrite as novel\nRewrites the selected text (or the whole episode) as novel prose in your style. Good for skeletons moved from a webtoon. Memos (directing notes) become description. Uses credits.',
+      'nv.m.cont': 'AI continue', 'tip.nv.cont': 'AI continue (write a little more)\nUse it when you get stuck. The AI writes 3-6 paragraphs that come right after where you put the cursor in the text box (or the end if you did not click). It does not write the whole episode, only a little more at that spot. Shown as a suggestion; press [Insert] to use it. Uses credits.',
+      'nv.m.rewrite': 'AI polish into novel', 'tip.nv.rewrite': 'AI polish into novel (short notes to novel prose)\nTurns short text such as plot notes and memos into novel prose with description and inner thoughts. Drag to select the part to change in the text box, then press it (no selection = the whole episode). Good for bringing a skeleton from the webtoon to life as a novel. Events, dialogue and order stay the same. Uses credits.',
       'nv.m.add': 'Split scene', 'tip.nv.m.add': 'Split scene\nInserts a "## Scene" line at the cursor to split scenes.',
       'nv.confirm.save': 'There are unsaved changes. Save first and then remake?',
       'btn.remake': 'Remake in another medium…', 'tip.remake': 'Remake in another medium\nMoves this work into a skeleton for novel, webtoon, print comic, animation, live action or short-form. A webtoon made into a novel or video becomes edition files in the same folder (work_ep1_novel.ndc); anything else goes to a new work folder. The original stays as it is. No AI, so no credits.',
       'rm.h': 'Remake in another medium', 'rm.desc': 'The original stays as it is; a skeleton is made for the chosen medium. Characters, world, genres and episode order carry over. No AI is used.',
       'rm.to': 'Into', 'rm.scope': 'How much', 'rm.ep': 'This episode', 'tip.rm.ep': 'This episode\nRemakes only the episode that is open.',
       'rm.all': 'All episodes ({n})', 'tip.rm.all': 'All episodes\nRemakes every episode in the work folder at once.', 'tip.rm.allOff': 'All episodes\nOnly for works opened as a folder (zip or single file: this episode only).',
-      'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI rewrite as novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
+      'rm.how.novel': 'Cut scene text becomes paragraphs, dialogue becomes quoted paragraphs, and intent stays as scene memos. Then polish it with [AI polish into novel]. Cut directing lines in the master (directing, cuts, hook style) are dropped.',
       'rm.how.fromNovel': 'Paragraphs become scene cells; paragraphs that are only a quote become dialogue (spoken by the character in the paragraph before).',
       'rm.how.video': 'Cuts become shots, and chosen pictures come along as first frames. "Length: Ns" (estimated from dialogue) is added to the intent. Then continue with [AI video for all cuts] and the video editor.',
       'rm.how.same': 'Cuts and pictures are copied as they are; only the medium changes, so cell names and AI requests fit it.',

@@ -163,6 +163,16 @@ setTimeout(async () => {
   run(`novelPut()`);
   ok(run(`novelBody()`) === '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.', '고른 글이 없으면 이 화 전체를 바꿈');
   delete w.__pasteAnswer;
+  // 6-2. 이 화 쓰기가 끝에서 잘리던 것 (2026-12-03): 출력 한도를 분량에 맞게 넘기고, 잘리면 못 마친 문단을 빼고 가운데 창으로 안내
+  run(`window.__nvOpts = null; sampleFn = async (input, o) => { window.__nvOpts = o; return { text: '첫 문단이다.\\n둘째 문단이다.\\n마지막 문단은 쓰다가', truncated: true }; }; doc.scenes = parseNovelBody(''); render();`);
+  await run(`novelAi('write', null)`);
+  ok(run(`window.__nvOpts.maxTokens`) >= 9000 && run(`window.__nvOpts.maxTokens`) <= 16000, '이 화 쓰기는 기본 4000토큰이 아니라 분량(5000자)에 맞는 출력 한도');
+  ok(run(`novelProp.text`) === '첫 문단이다.\n둘째 문단이다.' && $('#prob-dlg').open && $('#prob-dlg').textContent.includes('끝에서 잘렸어요'), '잘린 답은 못 마친 마지막 문단을 빼고 가운데 창으로 [AI 이어 쓰기]·[AI 앞 화에 이어 쓰기] 안내');
+  try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; }
+  run(`novelProp = null; sampleFn = null; render();`);
+  ok(run(`novelTokens(5000)`) === 9800 && run(`novelTokens(100)`) === 2000 && run(`novelTokens(20000)`) === 16000, '출력 한도: 글자×1.8+800, 2000~16000');
+  ok(!$('#novel-body [data-tip^="AI 앞 화에 이어 쓰기"]'), '앞 화가 없으면 [AI 앞 화에 이어 쓰기] 버튼 없음');
+  ok(run(`novelPrevPrompt('앞 화 마지막 문장.')`).includes('## 앞 화의 끝부분\n앞 화 마지막 문장.') && run(`novelWritePrompt('앞 화 끝.')`).includes('## 앞 화의 끝부분 (이어지게)'), '앞 화에 이어 쓰기·빈 화 쓰기는 앞 화 끝부분을 보냄');
 
   // 7. 뼈대 옮기기 규칙
   run(`setting.characters = [{ ...newChar('민수'), aka: '김민수' }, newChar('팀장')]`);

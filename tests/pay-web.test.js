@@ -93,6 +93,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   $('#done-stay').click();
   store.setMeta('pr', { plans: {}, packs: {} }); await h.renew(); run('load()'); await wait(150);
   // 결제 기록·환불
+  ok(!$('#note-box').hidden && $('#notes').textContent.includes('결제 완료: 추가 크레딧 100개') && $('#notes .row').textContent.includes('요금이 바뀌어요'), '최근 알림: 결제 완료·요금 변경 등이 새것부터 결제 페이지에 보임 (메일 대신 앱 알림)');
   const hist = () => [...w.document.querySelectorAll('#hist .row')];
   ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');
   [...hist().find(r => r.textContent.includes('웹툰 주 1편')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);

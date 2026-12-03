@@ -320,7 +320,7 @@ const I18N = {
     'tip.open': '작품 폴더 열기 (Ctrl+O)\n작품설정.md와 .ndc 파일이 있는 폴더를 골라요. 컷 영상·그림은 assets 폴더에서 읽어요.',
     'tip.save': '편집 저장 (Ctrl+S)\n이 화의 편집(순서·길이·전환·소리)을 작품 폴더의 "…_영상편집.md"에 저장해요. 대본(.ndc)은 건드리지 않아요.',
     'tip.addMusic': '음악 넣기\n배경 음악 파일을 골라 처음부터 깔아요. 볼륨과 시작은 소리 트랙에서 고쳐요.',
-    'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요.',
+    'tip.addVoice': '음성·효과음 넣기\n소리 파일을 골라 지금 재생 위치에 넣어요. assets/1화_1-1_대사1.mp3처럼 이름을 지으면 그 컷에 자동으로 붙어요. 영상 판(1화_영상.ndc)은 1화영상_1-1_대사1.mp3로 지어요.',
     'tip.prefs': '설정\n말풍선 도움말 끄기, 언어',
     'tip.undo': '되돌리기 (Ctrl+Z)\n방금 한 편집을 취소해요.',
     'tip.redo': '다시 하기 (Ctrl+Y)\n되돌린 편집을 다시 해요.',
@@ -342,7 +342,7 @@ const I18N = {
     'tip.zoomOut': '타임라인 작게 (-)\n한 화 전체를 한눈에 봐요.',
     'tip.expSrt': '자막 파일 (.srt)\n편집한 순서·길이에 맞춘 자막 파일이에요. 유튜브·다른 편집 프로그램에서 읽혀요.',
     'tip.help': '사용법 (F1)\n영상편집기 쓰는 법을 짧게 보여 줘요.',
-    'tip.ep': '화 고르기\n편집할 화를 골라요.',
+    'tip.ep': '화 고르기\n편집할 화를 골라요. 같은 화의 영상 판(1화_영상.ndc)은 "1화 영상"으로 바로 뒤에 있어요.',
     'tip.ruler': '시간 자\n누르면 그 때로 옮겨요.',
     'tip.play': '재생 / 멈춤 (스페이스)\n편집한 영상을 미리 봐요.',
     'tip.home': '처음으로 (Home)\n맨 앞으로 돌아가요.',
@@ -418,7 +418,7 @@ const I18N = {
     'fail.open.title': '작품 폴더를 읽지 못했어요',
     'fail.open.why': '폴더를 읽는 중에 문제가 생겼어요.{err}',
     'fail.open.fix': '폴더에 들어갈 권한이 있는지 확인하고, 다시 골라 주세요.',
-    'ep.label': '{n}화', 'sec': '{s}초',
+    'ep.label': '{n}화', 'ep.labelVideo': '{n}화 영상', 'sec': '{s}초',
     'kind.cut.video': '영상', 'kind.cut.image': '그림', 'kind.cut.none': '장면 글',
     'help.body': '1. 파일 → 작품 폴더 열기로 작품을 열어요. 위쪽에서 화를 골라요.\n2. 가운데 타임라인에 컷이 씬·컷 순서로 이어져요. 영상이 채택된 컷은 파란색, 그림·콘티는 초록색, 아무것도 없으면 갈색이에요.\n3. 블록을 끌어 놓으면 순서가, 오른쪽 끝을 끌면 길이가 바뀌어요. 블록을 누르면 아래에서 앞 자르기·전환·소리를 고쳐요.\n4. 파일 → 음악 넣기로 배경 음악을 깔아요. assets/1화_1-1_대사1.mp3처럼 이름 지은 음성은 그 컷에 자동으로 붙어요.\n5. 파일 → 편집 저장(Ctrl+S)은 작품 폴더에 "…_영상편집.md"로 바꾼 것만 짧게 저장해요.\n6. 홈(또는 파일) → 영상 내보내기(Ctrl+E)에서 형식(mp4·webm·mov·gif 등)·화질·용량을 골라 한 화의 영상을 만들어요. mov·gif 등은 나도 서버에서 바꿔요(나도 AI 로그인).',
   },
@@ -495,7 +495,7 @@ const I18N = {
     'tip.open': 'Open work folder (Ctrl+O)\nChoose the folder with setting.md and .ndc files. Cut videos and pictures are read from its assets folder.',
     'tip.save': 'Save edit (Ctrl+S)\nSaves this episode\'s edit (order, length, transitions, sound) to "…_video-edit.md" in the work folder. The script (.ndc) is not touched.',
     'tip.addMusic': 'Add music\nChoose a background music file to lay under the whole video. Change volume and start on the sound track.',
-    'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.',
+    'tip.addVoice': 'Add voice / SFX\nChoose a sound file to place at the current time. Files named like assets/ep1_1-1_line1.mp3 attach to that cut automatically. For the video version (ep1_video.ndc) use ep1video_1-1_line1.mp3.',
     'tip.prefs': 'Settings\nTurn off help bubbles, language',
     'tip.undo': 'Undo (Ctrl+Z)\nCancel the last edit.',
     'tip.redo': 'Redo (Ctrl+Y)\nDo the undone edit again.',
@@ -517,7 +517,7 @@ const I18N = {
     'tip.zoomOut': 'Zoom timeline out (-)\nSee the whole episode at once.',
     'tip.expSrt': 'Subtitle file (.srt)\nSubtitles timed to the edited order and lengths. YouTube and other editors read it.',
     'tip.help': 'How to use (F1)\nA short guide to the video editor.',
-    'tip.ep': 'Choose episode\nPick the episode to edit.',
+    'tip.ep': 'Choose episode\nPick the episode to edit. The video version of an episode (ep1_video.ndc) is listed right after it as "Ep. 1 video".',
     'tip.ruler': 'Time ruler\nClick to move to that time.',
     'tip.play': 'Play / Pause (Space)\nPreview the edited video.',
     'tip.home': 'To start (Home)\nGo back to the start.',
@@ -593,7 +593,7 @@ const I18N = {
     'fail.open.title': 'Could not read the work folder',
     'fail.open.why': 'Something went wrong while reading the folder.{err}',
     'fail.open.fix': 'Check that you may open the folder, then choose it again.',
-    'ep.label': 'Ep. {n}', 'sec': '{s}s',
+    'ep.label': 'Ep. {n}', 'ep.labelVideo': 'Ep. {n} video', 'sec': '{s}s',
     'kind.cut.video': 'Video', 'kind.cut.image': 'Picture', 'kind.cut.none': 'Scene text',
     'help.body': '1. Open the work with File → Open work folder. Choose the episode at the top.\n2. The timeline in the middle joins cuts in scene and cut order. Cuts with an adopted video are blue, pictures and conti green, nothing brown.\n3. Drag a block to change the order; drag its right end to change the length. Click a block to change trim, transition and sound below.\n4. Add background music with File → Add music. Voices named like assets/1화_1-1_대사1.mp3 attach to that cut automatically.\n5. File → Save edit (Ctrl+S) saves only what you changed, briefly, as "…_video-edit.md" in the work folder.\n6. Home (or File) → Export video (Ctrl+E): choose format (mp4, webm, mov, gif and more), quality and size to make the episode video. mov, gif and others are converted on the Nado server (Nado AI login).',
   },
@@ -659,7 +659,7 @@ function applyI18n() {
 }
 function titleUi() {
   const tt = $('#w-title'); tt.replaceChildren();
-  if (work) tt.append(el('b', null, work.title || ''), ' · ', t('ep.label', { n: ep ? epNo() : '' }), dirty ? ' •' : '');
+  if (work) tt.append(el('b', null, work.title || ''), ' · ', epLabel(ep && ep.path, ep ? epNo() : ''), dirty ? ' •' : '');
   document.title = (work ? `${dirty ? '• ' : ''}${work.title} · ` : '') + t('app.name'); dirtyToHost();
 }
 
@@ -685,7 +685,7 @@ async function openFiles(map, dir) {
   if (!eps.length) { failBox('fail.noNdc', null, { label: 'btn.pickAgain', tip: 'tip.pickAgain', run: pickFolder }); return false; }
   if (dirty && ep && !(await askDiscard())) return false; // 다른 작품을 열기 전에 지금 편집을 물어봄
   dirty = false;
-  epNos = new Map(list.map(e => [e.path, e.no]));
+  epNos = new Map(list.map(e => [e.path, e.no])); epEds = new Map(list.map(e => [e.path, e.edition || null]));
   let title = '', medium = 'webtoon';
   const sp = ['작품설정.md', 'setting.md'].find(p => map.has(p));
   if (sp) { const m = A.frontMatter(await readText(map.get(sp))).meta; title = m.title || ''; medium = m.medium || medium; }
@@ -727,11 +727,13 @@ function folderPick(files) {
   return openFiles(map);
 }
 let epNos = new Map(); // 화 파일 → 보이는 화 번호 (마스터 차례)
+let epEds = new Map(); // 화 파일 → 판 ('video' = 같은 화의 영상 판 작품_1화_영상.ndc)
+const epLabel = (p, n) => t(epEds.get(p) === 'video' ? 'ep.labelVideo' : 'ep.label', { n });
 function epNum(p) { return epNos.get(p) || (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1]; }
 function epNo() { return (work.master && epNos.get(ep.path)) || ep.ndc.meta.episode || epNum(ep.path); }
 function fillEpSel() {
   const s = $('#ep-sel');
-  s.replaceChildren(...work.eps.map(p => el('option', { value: p, textContent: t('ep.label', { n: epNum(p) }) })));
+  s.replaceChildren(...work.eps.map(p => el('option', { value: p, textContent: epLabel(p, epNum(p)) })));
   if (ep) s.value = ep.path;
 }
 async function loadEp(path) {
@@ -814,7 +816,7 @@ async function loadAudio(p) {
   try { const ac = audioCtx(); if (!ac) return; const ab = await work.files.get(p).arrayBuffer(); buffers.set(p, await ac.decodeAudioData(ab)); } catch (e) { buffers.delete(p); badFiles.add(p); }
 }
 function mediaDur() { const m = {}; for (const [p, v] of videos) if (isFinite(v.duration) && v.duration > 0) m[p] = v.duration; return m; }
-function rebuild() { ep.tl = E.buildEdit(ep.ndc, ep.ed, { paths: [...work.files.keys()], media: mediaDur() }); }
+function rebuild() { ep.tl = E.buildEdit(ep.ndc, ep.ed, { paths: [...work.files.keys()], media: mediaDur(), edition: epEds.get(ep.path) || E.editionOf(ep.path, ep.ndc.meta) }); }
 
 /* ================= 편집 ================= */
 function snapshot() { return JSON.stringify(ep.ed); }
@@ -1266,7 +1268,7 @@ function seek(x) { if (!ep) return; const was = playing; if (was) stop(); now = 
 function step(d) { if (!ep || !ep.tl.shown.length) return; const c = E.clipAt(ep.tl, now), i = ep.tl.shown.indexOf(c) + d, n = ep.tl.shown[Math.max(0, Math.min(ep.tl.shown.length - 1, i))]; sel = { type: 'clip', id: n.id }; seek(n.start + 0.001); render(); }
 
 /* ================= 내보내기 ================= */
-function baseName() { return `${work.title || 'nado'}_${t('ep.label', { n: epNo() }).replace(/[\s.]/g, '')}`; }
+function baseName() { return `${work.title || 'nado'}_${epLabel(ep.path, epNo()).replace(/[\s.]/g, '')}`; }
 function exportSrt() { download(new Blob([E.toSrt(ep.tl)], { type: 'text/plain' }), baseName() + '.srt'); toast(t('msg.exported', { name: baseName() + '.srt' })); }
 /* [내보내기 형식] 창: 형식·화질·용량 */
 function canRec(m) { return !!(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)); }

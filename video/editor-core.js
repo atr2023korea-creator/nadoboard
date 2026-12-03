@@ -155,22 +155,35 @@
   // 화 목록: 마스터(_마스터.ndc, 목차)는 화가 아님. 마스터 차례(masterEps: [{file, no}], ndc-master.js가 만든 것)가 있으면 그 순서,
   // 차례에 없는 화 파일은 뒤에 번호 순. 돌려주는 것: [{ path, no }]
   const MASTER_RE = /(^|\/)_(마스터|master)\.ndc$/i;
+  // 같은 화의 판 파일 (나도보드 [다른 매체로 다시 만들기]): 작품_1화_소설.ndc(_novel)·작품_1화_영상.ndc(_video).
+  // 소설 판은 컷이 없어 영상편집기 화 목록에서 빼고, 영상 판은 웹툰 화 바로 뒤에 같은 번호로 (edition: 'video').
+  const NOVEL_ED_RE = /_(소설|novel)\.ndc$/i, VIDEO_ED_RE = /_(영상|video)\.ndc$/i;
+  function editionOf(path, meta) { return (meta && meta.medium === 'video') || VIDEO_ED_RE.test(path || '') ? 'video' : null; }
   function episodeList(paths, masterEps) {
-    const eps = A.listEpisodes(paths).filter(p => !MASTER_RE.test(p));
+    const all = A.listEpisodes(paths).filter(p => !MASTER_RE.test(p) && !NOVEL_ED_RE.test(p));
+    const eds = all.filter(p => VIDEO_ED_RE.test(p)), eps = all.filter(p => !VIDEO_ED_RE.test(p));
     const numOf = p => (/(\d+)\D*\.ndc$/i.exec(p) || [0, '?'])[1];
     const out = [], used = new Set();
     for (const e of masterEps || []) if (e.file && eps.includes(e.file) && !used.has(e.file)) { out.push({ path: e.file, no: String(e.no || numOf(e.file)) }); used.add(e.file); }
     for (const p of eps) if (!used.has(p)) out.push({ path: p, no: numOf(p) });
-    return out;
+    const res = [];
+    for (const e of out) {
+      res.push(e);
+      const base = e.path.replace(/\.ndc$/i, '');
+      for (const v of eds) if (v.replace(VIDEO_ED_RE, '') === base && !used.has(v)) { res.push({ path: v, no: e.no, edition: 'video' }); used.add(v); }
+    }
+    for (const v of eds) if (!used.has(v)) res.push({ path: v, no: numOf(v.replace(VIDEO_ED_RE, '.ndc')), edition: 'video' });
+    return res;
   }
   function findMaster(paths) { return paths.find(p => MASTER_RE.test(p) && !p.includes('/')) || null; }
 
   function findEditFile(epPath, paths) { return [editFileName(epPath, 'ko'), editFileName(epPath, 'en')].find(p => paths.includes(p)) || null; }
 
-  // assets/1화_1-1_대사1.mp3 같은 음성 파일을 그 컷에 자동으로 붙인다
-  function autoVoices(paths, epNo, id) {
-    const pre = 'assets/' + epNo + '화_' + id + '_';
-    return paths.filter(p => p.startsWith(pre) && AUDIO_RE.test(p)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  // assets/1화_1-1_대사1.mp3 같은 음성 파일을 그 컷에 자동으로 붙인다 (영어 ep1_1-1_…).
+  // 영상 판은 컷 번호가 웹툰과 달라 나도보드가 '1화영상_1-1_…'(영어 ep1video_)로 이름을 짓는다.
+  function autoVoices(paths, epNo, id, edition) {
+    const pres = (edition === 'video' ? [epNo + '화영상_', 'ep' + epNo + 'video_'] : [epNo + '화_', 'ep' + epNo + '_']).map(x => 'assets/' + x + id + '_');
+    return paths.filter(p => AUDIO_RE.test(p) && pres.some(pre => p.startsWith(pre))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }
 
   /* ---------- 타임라인 ---------- */
@@ -182,7 +195,7 @@
     base.cuts.forEach(c => byId.set(c.id, c));
     ep.scenes.forEach(s => s.cuts.forEach(c => cutsF.set(c.id, c.f)));
     const ndcIds = base.cuts.map(c => c.id);
-    const media = opts.media || {}, paths = opts.paths || [], epNo = ep.meta.episode || '';
+    const media = opts.media || {}, paths = opts.paths || [], epNo = ep.meta.episode || '', edition = opts.edition || editionOf(opts.path, ep.meta);
     // 컷 나누기: 대본 컷 하나를 나눔 지점(컷 안의 초)에서 조각으로. 조각 이름은 1-1, 1-1.2, 1-1.3 …
     // 나눔 지점은 대본 컷의 기록(ed.cuts['1-1'].split)에, 조각마다 길이·시작·전환·속도는 그 조각 이름의 기록에.
     const pieces = new Map(), defIds = [];
@@ -220,7 +233,7 @@
         natural, auto: !split && e.len == null && b.auto && !vlen, edited: e.len != null, in: cin, speed, src: P.from + (isVid ? cin : 0), from: P.from, to: P.to,
         mute: !!e.mute, skip: !!e.skip,
         tr: e.tr ? (e.tr.type === 'cut' ? { type: 'cut', dur: 0 } : { type: e.tr.type, dur: e.tr.dur }) : Object.assign({}, dtr),
-        start: t, dur, subs: [], voices: P.k ? [] : autoVoices(paths, epNo, P.base),
+        start: t, dur, subs: [], voices: P.k ? [] : autoVoices(paths, epNo, P.base, edition),
       };
       if (!item.skip) {
         if (!split) {
@@ -322,7 +335,7 @@
   function estimateMB(sec, long, size) { return Math.max(1, Math.round(bitrate(long, size) * sec / 8 / 1e6)); }
 
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  const api = { SUB_POS, SUB_STYLE, SUB_SIZE, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
+  const api = { SUB_POS, SUB_STYLE, SUB_SIZE, subLine, SPEEDS, splitPoint, sourceTime, FORMATS, LOCAL, exportPlan, bitrate, estimateMB, episodeList, editionOf, findMaster, defaultTr, sameTr, pickClip, parseEdit, writeEdit, blankEdit, editFileName, findEditFile, autoVoices, buildEdit, clipAt, blendAt, toSrt, frameSize, pickMime, VIDEO_RE, AUDIO_RE, TRANS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NadoVideoEdit = api;
 })(typeof window !== 'undefined' ? window : globalThis);

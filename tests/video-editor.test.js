@@ -82,6 +82,15 @@ ok(E.writeEdit(edT, 'ko', tlT.defIds) === subText && E.writeEdit(E.parseEdit(E.w
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
+{
+  const L = E.episodeList(['x_2화.ndc', 'x_1화_영상.ndc', 'x_1화.ndc', 'x_1화_소설.ndc', 'y_ep3_video.ndc', 'x_2화_novel.ndc']);
+  ok(L.map(e => e.path + ':' + e.no + (e.edition ? ':' + e.edition : '')).join() === 'x_1화.ndc:1,x_1화_영상.ndc:1:video,x_2화.ndc:2,y_ep3_video.ndc:3:video', '판 파일: 소설 판은 빼고, 영상 판은 웹툰 화 바로 뒤에 같은 번호로 (웹툰 화가 없으면 맨 뒤)');
+  const LM = E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_2화_영상.ndc'], [{ file: 'x_2화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]);
+  ok(LM.map(e => e.path + ':' + e.no).join() === 'x_2화.ndc:1,x_2화_영상.ndc:1,x_1화.ndc:2', '마스터 차례에서도 영상 판은 그 화 뒤에 그 화 번호로');
+  ok(E.editionOf('x_1화_영상.ndc') === 'video' && E.editionOf('x_1화.ndc', { medium: 'video' }) === 'video' && E.editionOf('x_1화.ndc', {}) === null, '영상 판 알아보기: 파일 꼬리(_영상·_video) 또는 머리말 medium: video');
+  const vp = ['assets/1화_1-1_대사1.mp3', 'assets/1화영상_1-1_대사1.mp3', 'assets/ep1video_1-1_line2.wav', 'assets/ep1_1-1_line1.mp3'];
+  ok(E.autoVoices(vp, '1', '1-1').join() === 'assets/1화_1-1_대사1.mp3,assets/ep1_1-1_line1.mp3' && E.autoVoices(vp, '1', '1-1', 'video').join() === 'assets/1화영상_1-1_대사1.mp3,assets/ep1video_1-1_line2.wav', '자동 음성: 웹툰 화는 1화_·ep1_, 영상 판은 1화영상_·ep1video_ (나도보드 영상 판 이름)');
+}
 ok(E.findMaster(['a/_마스터.ndc', '_마스터.ndc']) === '_마스터.ndc' && E.findMaster(['x_1화.ndc']) === null, '작품 폴더 맨 위의 마스터 찾기');
 
 /* ---------- 타임라인 ---------- */

@@ -98,6 +98,14 @@ ok(E.writeEdit(edT, 'ko', tlT.defIds) === subText && E.writeEdit(E.parseEdit(E.w
   ok(near(z.s, 1.24) && z.fy === -1 && near(zo.s, 1.12) && near(E.camAt({ move: 'out' }, 1).s, 1) && pr.px > 0 && pr.s > 1 + 2 * Math.abs(pr.px) - 1e-9 && pu.py > 0 && pu.s >= 1 + 2 * Math.abs(pu.py) - 1e-9 && E.camAt({ move: 'still' }, 0.5).s === 1, '확대·이동 계산 (이동해도 그림 가장자리가 안 보이게 확대)');
 }
 
+{ // 앞 자르기: 블록 왼쪽 끝 끌기
+  const V = { clip: { kind: 'video' }, in: 0.5, speed: 2, dur: 4, natural: 4, edited: false }, I = { clip: { kind: 'image' }, dur: 3, natural: 2.5 };
+  ok(JSON.stringify(E.trimFront(V, 1)) === '{"d":1,"in":2.5,"len":null}', '영상: 오른쪽으로 1초 → 시작이 1초×속도 2배만큼 뒤로, 길이는 영상이 정함');
+  ok(JSON.stringify(E.trimFront(V, -5)) === '{"d":-0.25,"in":null,"len":null}' && E.trimFront(V, 10).d === 3.8, '영상 처음보다 앞으로는 못 가고, 0.2초는 남김');
+  ok(JSON.stringify(E.trimFront(Object.assign({}, V, { edited: true }), 1)) === '{"d":1,"in":2.5,"len":3}', '길이를 적어 둔 영상 컷은 길이도 줄어 끝이 그대로');
+  ok(JSON.stringify(E.trimFront(I, 1)) === '{"d":1,"len":2}' && E.trimFront(I, 0.5).len === null && E.trimFront(I, -2).len === 5, '그림: 길이만 줄고 늘어남 (원래 길이면 기록에서 뺌)');
+}
+
 /* ---------- 화 목록 ---------- */
 ok(E.episodeList(['x_2화.ndc', '_마스터.ndc', 'x_1화.ndc', '_master.ndc']).map(e => e.path).join() === 'x_1화.ndc,x_2화.ndc', '마스터(_마스터.ndc·_master.ndc)는 화 목록에서 뺌');
 ok(E.episodeList(['x_1화.ndc', 'x_2화.ndc', 'x_3화.ndc'], [{ file: 'x_3화.ndc', no: 1 }, { file: 'x_1화.ndc', no: 2 }]).map(e => e.path + ':' + e.no).join() === 'x_3화.ndc:1,x_1화.ndc:2,x_2화.ndc:2', '마스터 차례가 있으면 그 순서·번호, 차례에 없는 화는 뒤에');
@@ -418,6 +426,14 @@ const S = () => w.eval('nadoVideo.state');
       ok(S().ep.ed.cuts[ic.id].cam === camSel.value && S().ep.tl.clips.find(c => c.id === ic.id).move === camSel.value, '카메라 바꾸기가 기록·타임라인에');
       camSel.value = ic.moveNdc; camSel.dispatchEvent(new w.Event('change'));
       ok(!(S().ep.ed.cuts[ic.id] || {}).cam, '대본과 같은 움직임으로 돌리면 기록에서 빠짐');
+      // 왼쪽 끝 끌기 = 앞 자르기 (그림은 길이가 줄어듦)
+      const d0 = S().ep.tl.clips.find(c => c.id === ic.id).dur, gl = $$('#tr-v .blk').find(b => b.dataset.id === ic.id).querySelector('.grip.l'), z0 = w.eval('prefs.zoom');
+      ok(gl && gl.dataset.tip.split('\n').length >= 2, '블록 왼쪽 끝 손잡이 (말풍선 있음)');
+      gl.dispatchEvent(new w.MouseEvent('pointerdown', { clientX: 200, bubbles: true }));
+      w.dispatchEvent(new w.MouseEvent('pointermove', { clientX: 200 + z0 * 0.5 }));
+      w.dispatchEvent(new w.MouseEvent('pointerup', {}));
+      ok(near(S().ep.tl.clips.find(c => c.id === ic.id).dur, Math.round((d0 - 0.5) * 10) / 10), '그림 컷 왼쪽 끝을 0.5초 끌면 0.5초 짧아짐');
+      $('[data-act=undo]').click();
     } else ok(false, '견본에 그림 컷이 있어야 함');
   }
   S().ep.ed.audio.splice(S().ep.ed.audio.indexOf(S().ep.ed.audio.find(a => a.path === 'assets/bgm.mp3')), 1);

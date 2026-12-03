@@ -69,6 +69,7 @@ input[type=number]{width:72px}
 .blk small{display:block;opacity:.8}
 .blk.auto small::after{content:" *"}
 .blk .grip{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;background:rgba(255,255,255,.18)}
+.blk .grip.l{right:auto;left:0}
 .blk .tr{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent);pointer-events:none}
 .blk.drop-before{box-shadow:-3px 0 0 var(--accent)}.blk.drop-after{box-shadow:3px 0 0 var(--accent)}
 #head{position:absolute;top:0;bottom:0;width:2px;background:#ff5a5a;pointer-events:none;z-index:4}
@@ -361,6 +362,7 @@ const I18N = {
     'tip.blk': '#{id} · {sec}초{auto} · {kind}\n{text}\n누르면 골라요. 끌어 놓으면 순서가 바뀌고, 오른쪽 끝을 끌면 길이가 바뀌어요.',
     'tip.blkAuto': ' (어림)',
     'tip.grip': '길이 바꾸기\n왼쪽·오른쪽으로 끌어 이 컷의 길이를 바꿔요 (0.1초 단위).',
+    'tip.gripL': '앞 자르기\n오른쪽으로 끌면 컷의 앞부분이 잘리고, 왼쪽으로 끌면 다시 살아나요. 영상은 시작 위치가, 그림은 길이가 바뀌어요 (0.1초 단위).',
     'tip.aud': '{kind} · {name}\n누르면 볼륨·시작·페이드를 고쳐요. 좌우로 끌면 시작 시간이 바뀌어요.',
     'tip.subBlk': '자막 · {text}\n누르면 이 자막의 글·위치·모양·크기를 고쳐요. 대본(.ndc)은 바뀌지 않아요.',
     'act.subCaption': '자막 모양: 띠 자막', 'act.subBalloon': '자막 모양: 말풍선',
@@ -545,6 +547,7 @@ const I18N = {
     'tip.blk': '#{id} · {sec}s{auto} · {kind}\n{text}\nClick to choose. Drag to reorder; drag the right end to change the length.',
     'tip.blkAuto': ' (estimated)',
     'tip.grip': 'Change length\nDrag left or right to change this cut\'s length (0.1s steps).',
+    'tip.gripL': 'Trim the start\nDrag right to cut off the start of this cut, drag left to bring it back. Videos change their start point, pictures their length (0.1s steps).',
     'tip.aud': '{kind} · {name}\nClick to change volume, start and fades. Drag left or right to move its start.',
     'tip.subBlk': 'Subtitle · {text}\nClick to change this subtitle\'s text, position, style and size. The script (.ndc) does not change.',
     'act.subCaption': 'Subtitle style: caption', 'act.subBalloon': 'Subtitle style: balloon',
@@ -936,6 +939,8 @@ function renderTimeline() {
     b.dataset.tip = t('tip.blk', { id: c.id, sec: c.dur.toFixed(1), auto: c.auto ? t('tip.blkAuto') : '', kind: cutKind(c), text: c.text.split('\n')[0] || '' });
     if (c.tr.type !== 'cut') b.prepend(el('div', { className: 'tr', style: `width:${c.tr.dur * pps}px` }));
     const g = el('div', { className: 'grip' }); g.dataset.tip = t('tip.grip'); b.append(g);
+    const gl = el('div', { className: 'grip l' }); gl.dataset.tip = t('tip.gripL'); b.append(gl);
+    gl.addEventListener('pointerdown', e => gripFront(e, c, b));
     b.onclick = e => { if (!e.target.classList.contains('grip')) selectClip(c.id, true); };
     b.onkeydown = e => { if (e.key === 'Enter') selectClip(c.id, true); };
     b.ondragstart = e => { if (e.target.classList.contains('grip')) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; };
@@ -971,6 +976,14 @@ function audioDrag(e, a, i, b) {
   const x0 = e.clientX, s0 = a.start; let v = s0, moved = false;
   const mv = ev => { const dx = ev.clientX - x0; if (!moved && Math.abs(dx) < 4) return; moved = true; v = Math.max(0, Math.round((s0 + dx / pps) * 10) / 10); b.style.left = v * pps + 'px'; };
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (!moved) return; b._moved = true; setTimeout(() => { b._moved = false; }, 0); if (Math.abs(v - s0) >= 0.05) { change(ed => { ed.audio[i].at = v; }); sel = { type: 'audio', path: a.path, start: v, auto: false, i }; render(); } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}
+// 왼쪽 끝 끌기 = 앞 자르기 (끝은 그대로)
+function gripFront(e, c, b) {
+  e.preventDefault(); e.stopPropagation();
+  const x0 = e.clientX; let r = { d: 0 };
+  const mv = ev => { r = E.trimFront(c, (ev.clientX - x0) / pps); b.style.left = (c.start + r.d) * pps + 'px'; b.style.width = Math.max(6, (c.dur - r.d) * pps) + 'px'; b.querySelector('small').textContent = secTxt(c.dur - r.d); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (Math.abs(r.d) < 0.05) return render(); const p = { len: r.len }; if (c.clip.kind === 'video') p.in = r.in; cutEdit(c.id, p); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 }
 function gripDrag(e, c, b) {

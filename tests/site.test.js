@@ -111,7 +111,10 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   // 다운로드: 받을 수 있는 파일은 실제로 있고, 아직 없는 것은 버튼 대신 소식 링크
   const dl = await open('download.html');
   const files = dl.$$('a[download]').map(a => a.getAttribute('href'));
-  ok(files.length === 3 && files.every(h2 => fs.existsSync(path.join(SITE, h2))), '다운로드: 파일 3개가 실제로 있음');
+  ok(files.join(',') === ['board-html', 'board-zip', 'skill'].map(k => 'https://nado-api.atr2023korea.workers.dev/v1/dl/' + k).join(',') && ['nadoboard.html', 'nadoboard-0.2.0.zip', 'nadoconti-skill.zip'].every(x => fs.existsSync(path.join(SITE, 'download', x))), '다운로드: 나도 서버 주소(/v1/dl/*) → site/download/의 실제 파일');
+  const st = await open('start.html');
+  ok(st.$$('a[download]').length === 3 && st.$$('a[download]').every(a => a.getAttribute('href').startsWith('https://nado-api.atr2023korea.workers.dev/v1/dl/')), '설치 쪽 내려받기 3곳도 나도 서버 주소');
+  st.w.close();
   ok(['pc', 'tablet', 'memo'].every(id => dl.$('#' + id) && !dl.$('#' + id + ' a[download]')), 'PC·태블릿·나도메모: 준비 중 (눌러도 안 되는 받기 버튼 없음)');
   dl.w.close();
 

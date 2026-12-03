@@ -94,6 +94,7 @@ input[type=range]{width:110px}
 #selui .hd{fill:#fff;stroke:var(--accent);stroke-width:1.5}
 #selui .rule{fill:none;stroke:#3d8bd9;stroke-width:1.2;stroke-dasharray:3 5;opacity:.75}
 #selui .rulec{fill:none;stroke:#3d8bd9;stroke-width:2}
+#selui .sym{fill:none;stroke:#d94f8a;stroke-width:1.5;stroke-dasharray:8 4;opacity:.9}
 #selui .hz{fill:none;stroke:#3d8bd9;stroke-width:1.5;opacity:.9}
 #selbar{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 #selbar[hidden]{display:none}
@@ -166,6 +167,7 @@ input[type=range]{width:110px}
     <button id="rfocus" data-k="rulerFocus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.4 3.4M15.3 15.3l3.4 3.4M18.7 5.3l-3.4 3.4M8.7 15.3l-3.4 3.4"/></svg><span></span></button>
     <button id="rspeed" data-k="rulerSpeed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13M7 12h14M3 17h11"/></svg><span></span></button>
     <button id="rpersp" data-k="rulerPersp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9h19"/><circle cx="12" cy="9" r="1.3"/><path d="M12 9L4 21M12 9l8 12M8.3 15h7.4"/></svg><span></span></button>
+    <button id="rsym" data-k="rulerSym"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19" stroke-dasharray="2.2 2.2"/><path d="M9 6.5C5 7.5 4 12 5.5 16.5M15 6.5c4 1 5 5.5 3.5 10"/></svg><span></span></button>
     <span class="tsep"></span>
     <button id="rref" data-k="ref"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="11" rx="1.5"/><path d="M5 12l3.2-3.2 3 3 1.8-1.8 3 3"/><path d="M8 18h11a2 2 0 0 0 2-2V8"/></svg><span></span></button>
 </nav>
@@ -224,6 +226,8 @@ const I18N = {
     rulerFocusSet: '집중선이 모일 가운데를 그림에서 누르세요 (Esc: 그만두기)', rulerSpeedSet: '속도선 방향을 그림에서 끌어서 정하세요 (Esc: 그만두기)',
     rulerPersp: ['원근 자', '원근 자 (투시)\n누른 뒤 그림에서 소실점을 눌러요. 하나만 누르고 Enter면 1점 투시, 두 개를 누르면 2점 투시예요.\n켜 두면 펜 획이 긋기 시작한 방향에 따라 소실점을 향하는 선, 세로선(1점 투시면 가로선도) 중 가장 가까운 곧은 선이 돼요. 건물·교실·거리 같은 배경에 써요.\n소실점은 그림 밖에 두어도 돼요(축소해서 바깥을 누르기). 켜져 있을 때 다시 누르면 꺼요. 지우개는 자를 따르지 않아요. 파일에는 저장되지 않아요.'],
     rulerPerspSet: '첫 번째 소실점을 그림에서 누르세요 (Esc: 그만두기)', rulerPerspSet2: '두 번째 소실점을 누르면 2점 투시예요. 1점 투시로 쓰려면 Enter를 누르세요',
+    rulerSym: ['좌우 대칭 자', '좌우 대칭 자\n누른 뒤 그림에서 대칭 축(세로선)이 지나갈 곳을 눌러요. Enter를 누르면 그림 한가운데가 축이에요.\n켜 두면 한쪽에 그린 획이 축 건너편에도 거울처럼 똑같이 그려져요. 얼굴·옷·소품처럼 좌우가 같은 것을 그릴 때 써요.\n집중선·속도선·원근 자와 함께 쓸 수 있어요. 지우개도 양쪽을 함께 지워요. 켜져 있을 때 다시 누르면 꺼요. 파일에는 저장되지 않아요.'],
+    rulerSymSet: '대칭 축이 지나갈 곳을 그림에서 누르세요 (Enter: 한가운데, Esc: 그만두기)', symOn: '좌우 대칭을 켰어요. 그린 획이 축 건너편에도 그려져요', symOff: '좌우 대칭을 껐어요',
     rulerOn: '자를 켰어요. 이제 펜 획이 자를 따라요', rulerOff: '자를 껐어요',
     toolsBar: '도구',
     tone: ['스크린톤', '스크린톤 (T)\n선으로 둘러싼 곳을 망점(점·줄 무늬)으로 칠해요. 그림자·옷 무늬·배경에 써요.\n칠은 그림 레이어 「톤」에 들어가서 선화는 그대로예요. 위 막대에서 무늬·간격·진하기를 골라요.\n톤이 있던 곳을 다시 누르면 새 톤으로 바뀌어요. 선이 조금 끊겨도 [틈 막기]가 막아 줘요.'],
@@ -302,6 +306,8 @@ const I18N = {
     rulerFocusSet: 'Press the center for the focus lines on the drawing (Esc: stop)', rulerSpeedSet: 'Drag on the drawing to set the speed line direction (Esc: stop)',
     rulerPersp: ['Perspective ruler', 'Perspective ruler\nPress it, then press vanishing points on the drawing. Press one and Enter for 1-point perspective, or press two for 2-point perspective.\nWhile it is on, each pen stroke becomes the closest straight line for the direction you start in: a line toward a vanishing point, a vertical line, or (in 1-point) a horizontal line. Use it for backgrounds such as buildings, classrooms and streets.\nVanishing points can be outside the drawing (zoom out and press outside). Press again while it is on to turn it off. The eraser does not follow the ruler. It is not saved in the file.'],
     rulerPerspSet: 'Press the first vanishing point on the drawing (Esc: stop)', rulerPerspSet2: 'Press a second vanishing point for 2-point perspective, or press Enter for 1-point',
+    rulerSym: ['Mirror ruler', 'Mirror ruler (left-right symmetry)\nPress it, then press where the mirror axis (a vertical line) should pass on the drawing. Press Enter to put the axis in the middle of the drawing.\nWhile it is on, every stroke you draw on one side is drawn the same way, mirrored, across the axis. Use it for faces, clothes and props that are the same on both sides.\nIt works together with the focus, speed and perspective rulers. The eraser also erases both sides. Press again while it is on to turn it off. It is not saved in the file.'],
+    rulerSymSet: 'Press where the mirror axis should pass on the drawing (Enter: middle, Esc: stop)', symOn: 'Mirror on. Strokes are also drawn across the axis', symOff: 'Mirror off',
     rulerOn: 'Ruler on. Pen strokes now follow it', rulerOff: 'Ruler off',
     toolsBar: 'Tools',
     tone: ['Screentone', 'Screentone (T)\nFills the area enclosed by lines with a halftone pattern (dots or lines). Use it for shadows, cloth patterns and backgrounds.\nThe tone goes into the image layer "Tone", so the line art stays as it is. Pick the pattern, spacing and density on the top bar.\nPressing a toned area again replaces it with the new tone. Small gaps in a line are closed by [Gap close].'],
@@ -428,6 +434,9 @@ let layers = [], active = null, tool = 'gpen', underVisible = true;
 let sel = null, selDrag = null; // 고른 것(선택·변형 중), 선택 틀을 끄는 중
 let ruler = null, rulerSet = null, rulerDrag = null; // 켜진 자 { kind:'focus', c } | { kind:'speed', a, b } | { kind:'persp', vps }, 놓는 중인 자 종류, 속도선 방향을 끄는 중
 let perspPts = []; // 원근 자: 놓는 중인 소실점
+let symX = null; // 좌우 대칭 자: 대칭 축(세로선)의 그림 x. 자와 따로 켜고 끔 (함께 쓸 수 있음)
+const mirrorX = (x, a) => Math.round((2 * a - x) * 10) / 10;
+function mirrorStroke(st, a) { return { ...st, pts: st.pts.map(p => { const q = { ...p, x: mirrorX(p.x, a) }; if (q.tx !== undefined) q.tx = -q.tx; return q; }) }; } // 축 건너편 획 (기울기도 뒤집음)
 const undoStack = [], redoStack = [];
 const color = $('#color'), size = $('#size'), stab = $('#stab'), gap = $('#gap');
 // 손떨림 보정 단계는 펜 화면만의 설정으로 기억 (편집기 설정과 섞지 않음)
@@ -734,6 +743,7 @@ function setSize(v) {
 addEventListener('keydown', e => {
   if (!$('#alert').hidden) return;
   if (rulerSet === 'persp' && perspPts.length && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); finishPersp(); return; } // 소실점 하나 = 1점 투시
+  if (rulerSet === 'sym' && e.key === 'Enter') { e.preventDefault(); setSym(W / 2); return; } // 한가운데를 축으로
   if (rulerSet && e.key === 'Escape') { e.preventDefault(); rulerSet = null; rulerDrag = null; perspPts = []; updRuler(); return; }
   if (sel && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT') { // 고른 것: Enter 확정, Esc 취소, Delete 지우기
     if (e.key === 'Enter') { e.preventDefault(); commitSel(); return; }
@@ -817,9 +827,11 @@ function drawLive() {
   c.save();
   c.globalCompositeOperation = cur.sty.erase ? 'destination-out' : 'source-over';
   NDX.drawStamps(c, list, cur.sty.color, cur.sty.erase ? cur.sty.op : 1);
+  let mb = null;
+  if (cur.sym !== null && cur.sym !== undefined) { const m = list.map(t => ({ ...t, x: 2 * cur.sym - t.x })); NDX.drawStamps(c, m, cur.sty.color, cur.sty.erase ? cur.sty.op : 1); mb = NDX.stampsBox(m); } // 축 건너편도 함께
   c.restore();
-  cur.box = unionBox(cur.box, box);
-  compose(vctx, box);
+  cur.box = unionBox(unionBox(cur.box, box), mb);
+  compose(vctx, unionBox(box, mb));
 }
 // 그리던 획 버리기 (두 손가락이 닿음, 펜이 끊김)
 function cancelStroke() {
@@ -968,6 +980,7 @@ stage.addEventListener('pointerdown', e => {
   cur.st = { brush: tool, color: tool === 'eraser' ? '' : color.value, opacity: 1, size: +size.value, pts: [] };
   cur.lv = tool === 'eraser' ? 0 : +stab.value; // 지우개는 보정 없이 바로
   cur.ruled = tool === 'eraser' ? null : ruler; // 지우개는 자를 따르지 않음
+  cur.sym = symX; // 대칭은 지우개도 양쪽
   ensure(active);
   if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H); // 한 번만 만들어 계속 씀
   cur.sty = NDX.strokeStyle(cur.st, brushes); cur.add = NDX.stamper(cur.sty.b); cur.fed = 0; cur.box = null;
@@ -1021,15 +1034,15 @@ function endPointer(e) {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     catchUp();
     drawLive(); // 남은 점까지 찍기
-    const { st, sty } = cur;
+    const { st, sty } = cur, both = cur.sym !== null && cur.sym !== undefined ? [st, mirrorStroke(st, cur.sym)] : [st];
     let box = cur.box;
     cur = null; live.on = false;
     const r = clipBox(box);
     if (r && !sty.erase) live.canvas.getContext('2d').clearRect(r.x, r.y, r.w, r.h);
     snapshot();
-    active.strokes = active.strokes.concat([st]); // 되돌리기 기록과 배열을 함께 쓰니 고치지 않고 새로
+    active.strokes = active.strokes.concat(both); // 되돌리기 기록과 배열을 함께 쓰니 고치지 않고 새로 (대칭이면 두 획을 한 번에 되돌림)
     if (!sty.erase) addRecent(st.color);
-    if (!sty.erase) { NDX.renderStroke(active.canvas.getContext('2d'), st, brushes, makeCanvas); box = unionBox(box, NDX.strokeBox(st, brushes)); } // 맨 위에 하나만 정확히 (가늘어짐 포함)
+    if (!sty.erase) for (const t of both) { NDX.renderStroke(active.canvas.getContext('2d'), t, brushes, makeCanvas); box = unionBox(box, NDX.strokeBox(t, brushes)); } // 맨 위에만 정확히 (가늘어짐 포함)
     compose(vctx, box);
   }
   cur = null;
@@ -1079,6 +1092,7 @@ function drawSelUI() {
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; out.push(ln(toScr({ x: ruler.c.x + Math.cos(a) * 14 / scrK(), y: ruler.c.y + Math.sin(a) * 14 / scrK() }), toScr({ x: ruler.c.x + Math.cos(a) * R, y: ruler.c.y + Math.sin(a) * R }), 'rule')); }
     out.push('<circle class="rulec" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="7"/>');
   }
+  if (symX !== null) { const R = Math.hypot(W, H) * 3; out.push(ln(toScr({ x: symX, y: -R }), toScr({ x: symX, y: H + R }), 'sym')); } // 대칭 축
   const vps = ruler && ruler.kind === 'persp' ? ruler.vps : rulerSet === 'persp' && perspPts.length ? perspPts : null;
   if (vps) { // 원근 자: 지평선, 소실점마다 모이는 안내선, 소실점 표시
     const R = Math.hypot(W, H) * 3, v0 = vps[0];
@@ -1280,6 +1294,7 @@ function updRuler() {
   $('#rfocus').classList.toggle('on', rulerSet === 'focus' || (!rulerSet && ruler?.kind === 'focus'));
   $('#rspeed').classList.toggle('on', rulerSet === 'speed' || (!rulerSet && ruler?.kind === 'speed'));
   $('#rpersp').classList.toggle('on', rulerSet === 'persp' || (!rulerSet && ruler?.kind === 'persp'));
+  $('#rsym').classList.toggle('on', rulerSet === 'sym' || symX !== null);
   stage.classList.toggle('placing', !!rulerSet);
   drawSelUI();
 }
@@ -1294,9 +1309,17 @@ function rulerButton(kind) {
 $('#rfocus').onclick = () => rulerButton('focus');
 $('#rspeed').onclick = () => rulerButton('speed');
 $('#rpersp').onclick = () => rulerButton('persp');
+function setSym(x) { symX = Math.round(x * 10) / 10; rulerSet = null; updRuler(); say(T('symOn')); }
+$('#rsym').onclick = () => { // 대칭은 자와 따로 켬: 켜져 있거나 놓는 중이면 끔
+  commitSel();
+  if (rulerSet === 'sym' || symX !== null) { if (rulerSet === 'sym') rulerSet = null; symX = null; updRuler(); say(T('symOff')); return; }
+  rulerSet = 'sym'; rulerDrag = null; perspPts = []; updRuler(); say(T('rulerSymSet'));
+  if (isSelTool(tool) || ['picker', 'fill', 'tone'].includes(tool)) setTool(['gpen', 'pencil', 'marker'].includes(lastPen) ? lastPen : 'gpen');
+};
 function finishPersp() { ruler = { kind: 'persp', vps: perspPts.slice() }; perspPts = []; rulerSet = null; updRuler(); say(T('rulerOn')); }
 function rulerDown(e) {
   const p = pos(e);
+  if (rulerSet === 'sym') { setSym(p.x); return; }
   if (rulerSet === 'focus') { ruler = { kind: 'focus', c: p }; rulerSet = null; updRuler(); say(T('rulerOn')); return; }
   if (rulerSet === 'persp') { // 소실점: 두 번째를 누르면 2점 투시로 마침 (첫 점과 너무 가까우면 무시)
     if (perspPts.length && Math.hypot(p.x - perspPts[0].x, p.y - perspPts[0].y) * scrK() < 12) return;
@@ -1487,7 +1510,7 @@ async function open(msg) {
     const bg = makeCanvas(W, H), x = bg.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     layers = [{ name: T('lineart'), kind: 'strokes', strokes: [] }, { name: T('background'), kind: 'raster', img: bg, png: null }];
   }
-  sel = selDrag = null; updSelBar(); live.on = false; ruler = rulerSet = rulerDrag = null; perspPts = []; updRuler();
+  sel = selDrag = null; updSelBar(); live.on = false; ruler = rulerSet = rulerDrag = symX = null; perspPts = []; updRuler();
   active = layers.find(l => l.kind === 'strokes');
   if (!active) { active = { name: T('lineart'), kind: 'strokes', strokes: [] }; layers.unshift(active); }
   view.width = W; view.height = H;

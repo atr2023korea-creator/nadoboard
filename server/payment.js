@@ -84,7 +84,11 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 화면이 결제창을 마치고 부른다. 자동결제는 받은 빌링키(또는 저장된 것)로 서버가 직접 결제한다.
   // 일회 결제는 대행사에 다시 물어 확인만 한다 (화면이 '결제됨'이라고 해도 믿지 않는다)
-  async function confirm(u, { orderId, billingKey }) {
+  // 같은 주문을 동시에 두 번 처리하지 않는다 (두 번 누름·여러 탭). 한 서버(Durable Object) 안에서만 의미가 있다
+  const busy = new Set();
+  const once = async (id, fn) => { if (busy.has(id)) fail('pay_pending'); busy.add(id); try { return await fn(); } finally { busy.delete(id); } };
+  const confirm = (u, b = {}) => once('c:' + String(b.orderId || ''), () => confirmNow(u, b));
+  async function confirmNow(u, { orderId, billingKey }) {
     const order = store.getOrder(String(orderId || ''));
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status === 'paid') return done(order);
@@ -258,7 +262,8 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
   }
 
   // 환불 (청약철회): 결제하고 7일 안. 쓴 크레딧 값만큼 빼고 돌려준다. 7일이 지나면 해지만(이번 기간은 끝까지 씀)
-  async function refund(u, orderId) {
+  const refund = (u, orderId) => once('r:' + String(orderId || ''), () => refundNow(u, orderId));
+  async function refundNow(u, orderId) {
     const order = store.getOrder(String(orderId || ''));
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status !== 'paid') fail('pay_failed');

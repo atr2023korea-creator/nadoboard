@@ -18,6 +18,8 @@ import falMod from './providers/fal.js';
 import portoneMod from './payments/portone.js';
 import sealMod from './payments/seal.js';
 import balancesMod from './balances.js';
+import pubServer from '../pub/server.js';
+import pubStoreKv from '../pub/store-kv.js';
 const { createApp } = core, { createKvStore, sqlKv } = storeKv, { createCloud } = cloudServer, { createKvCloudStore, r2Blobs } = cloudStoreKv, { createVault } = cloudCrypto, { createGoogle } = googleMod;
 
 const DEFAULT_ORIGINS = 'https://nadotool.com,https://www.nadotool.com,https://nadocut.com,https://localhost,capacitor://localhost,nado://app';
@@ -44,8 +46,10 @@ export class NadoServer extends DurableObject {
     const video = {}, balances = {};
     if (env.FAL_BILLING_KEY || env.FAL_KEY) balances.fal = balancesMod.falBalance({ apiKey: env.FAL_BILLING_KEY || env.FAL_KEY }); // 관리자 화면 잔액 게이지
     if (env.WAVESPEED_API_KEY) { video['magi-2'] = wavespeed.createWaveSpeed({ apiKey: env.WAVESPEED_API_KEY }); balances.wavespeed = () => video['magi-2'].balance(); }
+    // 나도컷 게시(/v1/pub/*): 작품·화·조회수는 이 DO의 SQLite kv, 그림 바이트는 같은 R2 버킷의 pub/ 칸 (pub/store-kv.js)
+    const pub = pubServer.createPub({ store: pubStoreKv.createKvPubStore(kv, pubStoreKv.r2PubBlobs(env.NADO_BLOBS)) });
     const cloud = createCloud({ store: createKvCloudStore(kv, r2Blobs(env.NADO_BLOBS)), vault: createVault(Buffer.from(env.NADO_CLOUD_KEY, 'base64')) });
-    this.app = createApp({ balances,
+    this.app = createApp({ balances, pub,
       store: createKvStore(kv, r2Blobs(env.NADO_BLOBS)), providers: { text, image: env.FAL_KEY ? falMod.createFal({ apiKey: env.FAL_KEY }) : {}, video }, cloud,
       // 로그인은 구글로만. NADO_LOCAL_TEST=1 은 내 컴퓨터의 wrangler dev 시험 전용(이메일 확인 코드 로그인을 열고 코드를 응답에 보여 줌). 실제 서버에서는 켜지 않고, 켜져 있어도 localhost가 아닌 요청은 막는다
       version: (env.CF_VERSION && env.CF_VERSION.id) || '',

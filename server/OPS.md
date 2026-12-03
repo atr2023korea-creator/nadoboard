@@ -7,7 +7,7 @@
 | 항목 | 값 |
 |---|---|
 | 서버 | Cloudflare Workers `nado-api` → https://nado-api.atr2023korea.workers.dev |
-| 데이터 | Durable Object `NadoServer` 하나(`idFromName('main')`, 내장 SQLite: 계정·장부·작품 목록·세션) + R2 `nado-cloud`(암호화 작품 덩어리·AI 결과물) |
+| 데이터 | Durable Object `NadoServer` 하나(`idFromName('main')`, 내장 SQLite: 계정·장부·작품 목록·세션·나도컷 게시 작품·화·조회수(`pub:` 앞머리)) + R2 `nado-cloud`(암호화 작품 덩어리·AI 결과물·나도컷 게시 그림 `pub/<해시>`) |
 | 비밀값 이름 | `NADO_CLOUD_KEY`(필수), `NADO_ADMIN_KEY`, `NADO_GOOGLE_DESKTOP_SECRET`, `ANTHROPIC_API_KEY`, `FAL_KEY`, `WAVESPEED_API_KEY` (2026-12-03 기준 들어가 있음). 없음: `NADO_ADMINS`(관리자 화면 명단), `FAL_BILLING_KEY`, 결제(`PORTONE_*`, `NADO_PAY_KEY`) |
 | 예약 실행 | DO 알람 1시간마다 공급사 잔액 확인(`funds.js`). 정기결제 cron은 꺼짐(결제 열 때) |
 | 상태 확인 | `GET /v1/health` → `{ ok, version, at }` (로그인 없음, 2026-12-03 11:57 배포부터) |
@@ -46,11 +46,12 @@ npx wrangler deploy --message "main <커밋 7자리>: <한 줄 설명>"
 ```
 
 ### 배포 뒤 확인 (5분)
-> 실제로 그림·영상·글을 만들어 보는 시험은 돈이 들어 **대표님 허락 뒤에만** 한다. 시험으로 만드는 그림·영상·소설은 모두 대표 캐릭터 **나도리**(고교생, 반팔 세일러복, 밝은 갈색 단발, 초록 눈, 오른쪽 귀에 잉크펜, 희망찬 표정)를 중심으로 만든다 (2026-12-03 대표님 지시).
+> 실제로 그림·영상·글을 만들어 보는 시험은 돈이 들어 **대표님 허락 뒤에만** 한다. 시험으로 만드는 그림·영상·소설은 모두 대표 캐릭터 **나도리**(24살 신입 드라마 작가, 반팔 세일러복 코스프레, 밝은 갈색 단발, 초록 눈, 오른쪽 귀에 잉크펜, 희망찬 표정)를 중심으로 만든다 (2026-12-03 대표님 지시).
 1. `curl https://nado-api.atr2023korea.workers.dev/v1/health` → `version`이 새 버전 ID인지.
 2. `curl .../v1/pricing` → 200. `curl .../v1/me` → 401 `no_auth` (로그인 확인이 살아 있음).
 3. `npx wrangler tail nado-api --format pretty`를 5분 켜 두고 `outcome`이 `exception`이거나 상태 5xx가 없는지.
 4. 나도보드 PC판에서 로그인 상태 보기(설정 → 나도 AI)와 클라우드 맞추기 한 번.
+   - 나도컷 게시(`/v1/pub/*`, 2026-12-04 연결): `curl .../v1/pub/catalog` → 200 `{ v:1, works }`. 새로 만들 D1·버킷은 없다(DO SQLite + 같은 R2 버킷). 끝까지 올리기 시험은 게시 세션이 한다.
 5. 1절 표에 한 줄 더한다.
 
 ## 3. 되돌리기

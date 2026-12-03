@@ -10565,22 +10565,33 @@ function renderNovelPane() {
   // 이 화의 계획 (마스터: 요약·끝 훅·줄거리) — 읽기만, 고치기는 연출 설정 탭
   const plan = cur && (cur.summary || cur.hook || cur.plot) ? el('details', { class: 'nv-plan' }, el('summary', { 'data-tip': t('tip.nv.plan') }, `${w.ep(cur.order)}${cur.title ? ' · ' + cur.title : ''}${cur.summary ? ' — ' + cur.summary : ''}`),
     ...(cur.hook ? [el('p', {}, `${t('nv.plan.hook')}: ${cur.hook}`)] : []), ...(cur.plot ? String(cur.plot).split('\n').map(l => el('p', {}, '· ' + l.trim())) : [])) : null;
-  /* 치는 중(한글 조합 중이거나 방금 친 뒤)에 render()가 불리면(자동 저장 → 클라우드에서 받은 것 → 작품 다시 열기 등) 글칸을 새로 만들지 않는다.
-     새로 만들면 조합 중인 글자가 빠진 값이 들어가고, 삼성 키보드는 조합이 끊겨 '놓ㄱ 는ㄱ'처럼 자음만 남고 모음이 사라졌다 (2026-12-03 태블릿 소설 화면) */
+  /* 쓰고 있는 글칸(눌러 둔 같은 화)은 새로 만들지 않는다: 치는 중(한글 조합 중·방금 친 뒤)이거나 글이 그대로면 그 칸을 두고 둘레만 새로 그린다.
+     예전엔 render()가 불릴 때마다(자동 저장 → 클라우드에서 받은 것 → 작품 다시 열기 등) 글칸을 새로 만들어
+     ① 조합 중인 글자가 빠진 값이 들어가 삼성 키보드 조합이 끊기고('놓ㄱ 는ㄱ', 모음이 사라짐) ② 줄 처음에 친 공백만 있는 줄(들여쓰기)·빈 줄·줄 끝 공백이 지워지고
+     커서가 튀었다 (2026-12-03 태블릿 소설 화면). 글이 실제로 바뀌었을 때(다른 기기에서 받은 글·AI가 넣은 글)는 새로 만든다 */
   const old = $('#nv-text');
-  if (old && old.isConnected && document.activeElement === old && old.__file === fileName && typingNow()) { novelCountShow(); return true; }
-  const ta = el('textarea', { id: 'nv-text', class: 'nv-text', placeholder: t('ph.nv.text'), 'data-tip': t('tip.nv.text'), spellcheck: 'true' });
-  ta.__file = fileName;
-  ta.value = novelBody();
-  // 칠 때: 글 전체를 다시 읽는 것은 가볍게 두고, 칸 높이는 접었다 펴지 않고 넘칠 때만 늘린다(화면 전체 다시 배치를 피함). 미리보기·목차는 손을 멈춘 뒤에
-  ta.addEventListener('input', () => { doc.scenes = parseNovelBody(ta.value); novelGrowSoon(ta); touch(); novelCountShow(); novelPrevSoon(); novelRailSoon(); });
-  ta.addEventListener('blur', () => novelGrow(ta));
-  ta.addEventListener('keydown', e => indentKey(e, ta)); // Tab = 들여쓰기, Shift+Tab = 내어쓰기 (다른 글칸과 같음)
-  const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
-  ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
-  const main = el('div', { class: 'nv-main' }, tools, ...(plan ? [plan] : []), ta, el('div', { class: 'ai-status nv-status' }),
-    ...(novelProp ? [novelPropBox()] : []),
-    el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' }), epNavBtns()));
+  const keep = old && old.isConnected && document.activeElement === old && old.__file === fileName
+    && (typingNow() || novelBody({ scenes: parseNovelBody(old.value) }) === novelBody());
+  let ta = old;
+  if (!keep) {
+    ta = el('textarea', { id: 'nv-text', class: 'nv-text', placeholder: t('ph.nv.text'), 'data-tip': t('tip.nv.text'), spellcheck: 'true' });
+    ta.__file = fileName;
+    ta.value = novelBody();
+    // 칠 때: 칸 높이는 접었다 펴지 않고 넘칠 때만 늘린다(화면 전체 다시 배치를 피함). 미리보기·목차는 손을 멈춘 뒤에
+    ta.addEventListener('input', () => { doc.scenes = parseNovelBody(ta.value); novelGrowSoon(ta); touch(); novelCountShow(); novelPrevSoon(); novelRailSoon(); });
+    ta.addEventListener('blur', () => novelGrow(ta));
+    ta.addEventListener('keydown', e => indentKey(e, ta)); // Tab = 들여쓰기, Shift+Tab = 내어쓰기 (다른 글칸과 같음)
+    const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
+    ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
+  }
+  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...(novelProp ? [novelPropBox()] : []),
+    el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' }), epNavBtns())];
+  if (keep) { // 글칸은 옮기지 않는다(옮기면 키보드 포커스가 풀림): 둘레만 갈아 끼움
+    for (const n of [...ta.parentNode.children]) if (n !== ta) n.remove();
+    ta.before(...before); ta.after(...after); novelCountShow();
+    return true;
+  }
+  const main = el('div', { class: 'nv-main' }, ...before, ta, ...after);
   $('#novel-body').replaceChildren(el('div', { class: 'nv-wrap one' }, main));
   novelGrow(ta); novelCountShow();
   return true;

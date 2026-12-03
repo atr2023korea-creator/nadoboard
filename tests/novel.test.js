@@ -74,7 +74,12 @@ setTimeout(async () => {
     ta.dispatchEvent(new w.Event('compositionend', { bubbles: true }));
     ok(same && run('typingNow()'), '조합 중 render(): 같은 글칸·조합 중인 글자 그대로');
     run('lastTyped = -1e9'); ta.blur(); run('render()');
-    ok($('#nv-text') !== ta && !run('typingNow()'), '치는 중이 아니면 render()가 글칸을 새로 그림'); }
+    ok($('#nv-text') !== ta && !run('typingNow()'), '치는 중이 아니면 render()가 글칸을 새로 그림');
+    // 쓰고 있는 글칸(포커스): 글이 그대로면 손을 멈춘 뒤 render()가 와도 같은 칸 → 줄 처음 공백만 친 줄(들여쓰기 시작)·빈 줄이 지워지지 않음
+    const t3 = $('#nv-text'); t3.focus(); t3.value += '\n\n  '; t3.dispatchEvent(new w.Event('input', { bubbles: true })); run('lastTyped = -1e9; render()');
+    const kept = $('#nv-text') === t3 && t3.value.endsWith('\n\n  ') && w.document.activeElement === t3 && w.document.querySelectorAll('#novel-body .nv-tools').length === 1 && !!$('#nv-count').textContent;
+    run(`doc.scenes = parseNovelBody(novelBody() + '\\n다른 기기에서 받은 글.'); render()`);
+    ok(kept && $('#nv-text') !== t3 && $('#nv-text').value.endsWith('다른 기기에서 받은 글.'), '포커스 글칸: 글이 그대로면 같은 칸(들여쓰기 공백·빈 줄 유지, 둘레만 새로), 글이 바뀌면 새 칸'); }
   // 들여쓰기: 소설 글칸도 Tab = 들여쓰기, Shift+Tab = 내어쓰기
   { const t2 = $('#nv-text'); t2.value = '첫 문단.\n둘째 문단.'; t2.setSelectionRange(0, 0);
     t2.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));

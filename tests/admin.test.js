@@ -2,6 +2,7 @@
 // 대시보드·회원·크레딧 조정·멈춤 풀기·결제 목록·관리자 환불·공지·서버 오류 기록, 예전 관리자 키·주소 그대로
 'use strict';
 const { createApp } = require('../server/core');
+const { falBalance } = require('../server/balances');
 const { createStore } = require('../server/store');
 const { createKvStore, memKv } = require('../server/store-kv');
 const { createMockPay } = require('../server/payments/mock');
@@ -26,9 +27,9 @@ const DAY = 86400000;
   ok(made.role === 'staff' && out.join('\n').includes('new@example.com|staff|' + made.secret) && parseAdmins(out.find(l => l.includes('|')).trim()).length === 1, '도구: OTP 비밀과 명단 한 줄 만들기');
 
   /* 2. 서버 */
-  let clock = Date.now();
+  let clock = Date.now(), falUsd = 50;
   const store = createStore(), pg = createMockPay({ now: () => clock });
-  const h = createApp({ store, providers: { text: mock, image: { mock } }, now: () => clock, dev: true, payProvider: pg, adminKey: 'admin-test-key', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}`, alert: () => { } });
+  const h = createApp({ store, providers: { text: mock, image: { mock } }, now: () => clock, dev: true, payProvider: pg, balances: { fal: async () => falUsd }, adminKey: 'admin-test-key', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}`, alert: () => { } });
   const call = async (method, p, { body, token, auth } = {}) => {
     const r = await h(new Request('http://x' + p, { method, headers: { 'content-type': 'application/json', ...(auth ? { authorization: auth } : token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined }));
     return { status: r.status, j: await r.json() };
@@ -135,6 +136,41 @@ const DAY = 86400000;
   console.error = err0;
   r = await r2('GET', '/v1/admin/errors', 'Admin k');
   ok(r.status === 200 && r.j.items.length >= 1 && r.j.items[0].path === 'POST /v1/auth/verify' && !JSON.stringify(r.j).includes('boss@'), '서버 오류 기록: 주소와 짧은 이유만 (이메일 지움)');
+
+  // 외부 AI 잔액 게이지
+  r = await call('POST', '/v1/admin/funds', { auth: A, body: { provider: 'anthropic', usd: 133, expiring: { usd: 118, at: clock + 19 * DAY } } });
+  ok(r.status === 200, '대표가 Anthropic 잔액 적기 (구매 + 기한 있는 프로모션)');
+  r = await call('GET', '/v1/admin/balances', { auth: S });
+  const an = r.j.providers.find(p => p.provider === 'anthropic'), fa = r.j.providers.find(p => p.provider === 'fal'), ws = r.j.providers.find(p => p.provider === 'wavespeed');
+  ok(an.usd === 133 && an.pct === 100 && an.source === 'estimate' && an.expiring.usd === 118 && an.billingUrl === 'https://platform.claude.com/settings/billing', 'Anthropic: 추정 잔액·게이지 100%·사라질 몫·결제 링크');
+  ok(fa.usd === 50 && fa.source === 'api' && fa.pct === 100 && fa.billingUrl.startsWith('https://fal.ai/') && ws.usd === null && ws.pct === null && ws.billingUrl === 'https://wavespeed.ai/top-up', 'fal은 잔액 API, 모르는 업체는 게이지 비움(결제 링크는 있음)');
+  ok(!JSON.stringify(r.j).match(/key|secret|token/i), '응답에 키 값 없음');
+  falUsd = 10; r = await call('GET', '/v1/admin/balances', { auth: S });
+  ok(r.j.providers.find(p => p.provider === 'fal').pct === 20 && r.j.providers.find(p => p.provider === 'fal').low, '쓰면 게이지가 줄고 기준 아래면 부족 표시');
+  falUsd = 80; r = await call('GET', '/v1/admin/balances', { auth: S });
+  ok(r.j.providers.find(p => p.provider === 'fal').pct === 100 && r.j.providers.find(p => p.provider === 'fal').base === 80, '충전해서 늘면 새 기준 100%');
+  let asked = null;
+  const fb = falBalance({ apiKey: 'fk', fetch: async (u, o) => { asked = { u, o }; return { ok: true, json: async () => ({ username: 'team', credits: { current_balance: 986.62, currency: 'USD' } }) }; } });
+  ok(await fb() === 986.62 && asked.u === 'https://api.fal.ai/v1/account/billing?expand=credits' && asked.o.headers.authorization === 'Key fk', 'fal 잔액 읽기 (billing?expand=credits)');
+  ok(await falBalance({ apiKey: 'x', fetch: async () => ({ ok: false, status: 403 }) })() === null, 'fal 키 권한이 없으면 null (추정으로 돌아감)');
+
+  // 내려받기: 나라만 세고 파일로 넘김
+  const dl = async (p, headers = {}) => h(new Request('http://x' + p, { headers }));
+  let d = await dl('/v1/dl/skill', { 'cf-ipcountry': 'KR' });
+  ok(d.status === 302 && d.headers.get('location') === 'https://nadotool.com/download/nadoconti-skill.zip', '내려받기 주소 → 실제 파일로 넘김');
+  await dl('/v1/dl/board-html', { 'x-nado-country': 'kr' }); await dl('/v1/dl/board-html', { 'x-nado-country': 'JP' }); await dl('/v1/dl/skill', {});
+  ok((await dl('/v1/dl/pc')).status === 404 && (await dl('/v1/dl/nothing')).status === 404, '파일 주소가 없는 제품(PC 설치판 등)은 꺼짐');
+  // 작가 수익 (나도컷 포인트 차감 기록)
+  store.addPointRow({ at: clock, email: 'reader@x', kind: 'spend', author: 'pen-a', rating: 'all', points: 10, uses: [], net: 1000, share: 0.7, authorKrw: 700 });
+  store.addPointRow({ at: clock - 40 * DAY, email: 'reader@x', kind: 'spend', author: 'pen-b', rating: '19', points: 10, uses: [], net: 1000, share: 0.5, authorKrw: 500 });
+  await call('GET', '/v1/me', { token: user }); await call('GET', '/v1/me', { token: other });
+  r = await call('GET', '/v1/admin/stats', { auth: S });
+  ok(r.status === 200 && r.j.downloads.total === 4 && r.j.downloads.top.country === 'KR' && r.j.downloads.top.n === 2 && r.j.downloads.countries.some(([c, n]) => c === 'ZZ' && n === 1) && r.j.downloads.products.skill === 2, '내려받기 나라별·1위 나라·제품별 (모르는 나라는 ZZ)');
+  ok(!JSON.stringify(store.getMeta('dl')).match(/\d+\.\d+\.\d+\.\d+|@/), '내려받기 기록에 IP·계정 없음');
+  ok(r.j.authors.monthKrw === 700 && r.j.authors.totalKrw === 1200, '작가 수익: 이번 달·누적');
+  ok(r.j.online === 3, '지금 접속자: 최근 5분에 로그인 요청을 한 계정 수 (회원 2 + 관리자 로그인 1)');
+  clock += 6 * 60000;
+  ok((await call('GET', '/v1/admin/stats', { auth: S })).j.online === 0, '5분 넘게 안 쓰면 접속자에서 빠짐');
 
   // 세션 끝
   clock += 8 * 3600000 + 1;

@@ -60,12 +60,32 @@ function maskEmail(e) {
 const idOf = k => 'u_' + sha('nado-admin:' + k).slice(0, 16);
 const shortId = idOf;
 
+// 외부 AI 결제(충전) 페이지 — 잔액 게이지 아래 링크
+const BILLING = { anthropic: 'https://platform.claude.com/settings/billing', fal: 'https://fal.ai/dashboard/usage-billing/credits', wavespeed: 'https://wavespeed.ai/top-up' };
+// 내려받기: 제품 → 실제 파일 주소. GET /v1/dl/<제품>이 나라만 세고 이 주소로 넘긴다. 주소가 빈 제품은 꺼짐(파일이 생기면 downloads 옵션·NADO_DOWNLOADS로 켬)
+const DOWNLOADS = {
+  'board-html': 'https://nadotool.com/download/nadoboard.html', 'board-zip': 'https://nadotool.com/download/nadoboard-0.2.0.zip', skill: 'https://nadotool.com/download/nadoconti-skill.zip',
+  pc: '', tablet: '', memo: '',
+};
+const ONLINE_MS = 5 * 60000;
+const countryOf = req => { const c = String(req.headers.get('x-nado-country') || req.headers.get('cf-ipcountry') || '').toUpperCase(); return /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : 'ZZ'; }; // ZZ = 모름 (T1 = Tor)
+
 // 기존 관리자 주소(core.js) 중 owner만 쓸 수 있는 것
 const OWNER_ONLY = [/^POST \/v1\/admin\/passes/, /^POST \/v1\/admin\/funds$/, /^POST \/v1\/admin\/pay\//, /^POST \/v1\/admin\/(credits|refund|points\/chargeback)$/];
 
 // deps: core.js가 넘겨주는 것 (store·now·fail·json·body·audit·session·fresh·meOf·credits·recentRejects·suspendedUntil·pay·funds·keyAdmin·pub)
-function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, pub = null }) {
+function createAdmin({ admins = '', store, now, fail, json, body, audit, session, fresh, meOf, credits, recentRejects, suspendedUntil, pay = null, funds = null, keyAdmin, pub = null, downloads = null }) {
   const list = parseAdmins(admins);
+  let dlMap = { ...DOWNLOADS };
+  try { Object.assign(dlMap, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { console.warn('[나도 관리자] NADO_DOWNLOADS 형식이 틀려 기본 내려받기 목록을 씁니다'); }
+  dlMap = Object.fromEntries(Object.entries(dlMap).filter(([k, v]) => /^[a-z0-9-]{1,20}$/.test(k) && (v === '' || /^https:\/\//.test(v))));
+  // 지금 접속자: 로그인한 요청이 올 때마다 계정별 마지막 때 (서버 메모리에만, 저장 안 함)
+  const active = new Map();
+  function seen(email) {
+    const t = now(); active.set(email, t);
+    if (active.size > 5000) for (const [k, v] of active) if (t - v > ONLINE_MS) active.delete(k);
+  }
+  const online = () => { const t = now(); let n = 0; for (const v of active.values()) if (t - v <= ONLINE_MS) n++; return n; };
   const meta = (k, d) => { const v = store.getMeta(k); return v === null || v === undefined ? d : v; };
   const setMeta = (k, v) => store.setMeta(k, v);
 
@@ -125,6 +145,48 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
   });
   const allOrders = () => store.users().flatMap(u => store.ordersOf(u.email)).filter(o => o.status !== 'ready');
 
+  // 내려받기 수: 제품·나라·달 (나라 코드만, IP·계정 없음)
+  function countDownload(product, cc) {
+    const d = meta('dl', { total: {}, months: {} }), m = monthOf(now());
+    const p = d.total[product] || (d.total[product] = {});
+    p[cc] = (p[cc] || 0) + 1;
+    const mm = d.months[m] || (d.months[m] = {});
+    mm[product] = (mm[product] || 0) + 1;
+    setMeta('dl', d);
+  }
+  function stats() {
+    const d = meta('dl', { total: {}, months: {} }), byCountry = {}, byProduct = {};
+    for (const [p, cs] of Object.entries(d.total)) for (const [c, n] of Object.entries(cs)) { byCountry[c] = (byCountry[c] || 0) + n; byProduct[p] = (byProduct[p] || 0) + n; }
+    const countries = Object.entries(byCountry).sort((a, b) => b[1] - a[1]);
+    const total = countries.reduce((s, [, n]) => s + n, 0), month = Object.values(d.months[monthOf(now())] || {}).reduce((s, n) => s + n, 0);
+    let authors = null;
+    if (pay && pay.points) {
+      const mStart = Date.parse(monthOf(now()) + '-01T00:00:00+09:00'), sum = o => Object.values(o).reduce((s, a) => s + a.krw, 0);
+      const all = pay.points.settle({ from: 0, to: now() + 1 });
+      authors = { monthKrw: sum(pay.points.settle({ from: mStart, to: now() + 1 })), totalKrw: sum(all), count: Object.keys(all).length };
+    }
+    return { at: now(), online: online(), authors, downloads: { total, month, top: countries[0] ? { country: countries[0][0], n: countries[0][1] } : null, countries: countries.slice(0, 30), products: byProduct, open: Object.keys(dlMap).filter(k => dlMap[k]) } };
+  }
+  // 외부 AI 잔액 게이지: 잔액 / 기준(마지막 충전 뒤 가장 많았던 잔액). 잔액 API면 늘어나면 충전으로 보고 기준을 새로
+  async function balances() {
+    if (!funds) fail('not_ready');
+    const st = await funds.status();
+    const providers = st.providers.map(p => {
+      const rec = meta('fb:' + p.provider, null), k = 'fk:' + p.provider, g = meta(k, null);
+      let base = p.usd === null ? null : Math.max(p.usd, rec ? rec.usd : 0);
+      if (p.usd !== null && p.source === 'api') {
+        const peak = !g || p.usd > (g.last || 0) + 0.5 ? Math.max(p.usd, g && p.usd <= g.peak ? g.peak : 0) : Math.max(g.peak, p.usd);
+        if (!g || g.peak !== peak || g.last !== p.usd) setMeta(k, { peak, last: p.usd });
+        base = peak;
+      }
+      const pct = p.usd === null || !base ? null : Math.max(0, Math.min(100, Math.round(p.usd / base * 100)));
+      return { ...p, base, pct, billingUrl: BILLING[p.provider] || '' };
+    });
+    const ORDER = ['anthropic', 'fal', 'wavespeed']; // 대표님이 말한 순서
+    providers.sort((a, b) => ORDER.indexOf(a.provider) - ORDER.indexOf(b.provider));
+    return { checkedAt: st.checkedAt, providers, alerts: (st.alerts || []).slice(0, 20) };
+  }
+
   function dashboard() {
     const t = now(), users = store.users();
     const mStart = Date.parse(monthOf(t) + '-01T00:00:00+09:00'), dStart = Date.parse(dayOf(t) + 'T00:00:00+09:00');
@@ -177,9 +239,13 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     // 지금 관리자와 켜져 있는 기능 (화면은 켜진 메뉴만 보여 준다)
     'GET /v1/admin/me': async req => {
       const w = who(req);
-      return json({ email: w.actor, role: w.role, features: { pay: !!pay, funds: !!funds, pub: !!pub, points: !!(pay && pay.points), cloud: false } });
+      return json({ email: w.actor, role: w.role, features: { stats: true, pay: !!pay, funds: !!funds, pub: !!pub, points: !!(pay && pay.points), cloud: false } });
     },
     'GET /v1/admin/dashboard': async req => { need(req, 'staff'); return json(dashboard()); },
+    // 모든 관리자 화면 윗줄: 접속자·작가 수익·내려받기(나라별)
+    'GET /v1/admin/stats': async req => { need(req, 'staff'); return json(stats()); },
+    // 외부 AI 잔액 게이지 (키 값은 다루지 않음)
+    'GET /v1/admin/balances': async req => { need(req, 'staff'); return json(await balances()); },
     // 회원 검색: 이메일 일부·계정 키. 비우면 최근 가입 50명
     'GET /v1/admin/users': async (req, url) => {
       need(req, 'staff');
@@ -245,6 +311,12 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     },
   };
 
+  // 내려받기: 나라만 세고 실제 파일로 넘김 (로그인 없음)
+  for (const [k, target] of Object.entries(dlMap)) if (target) routes['GET /v1/dl/' + k] = async req => {
+    countDownload(k, countryOf(req));
+    return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
+  };
+
   if (pay) Object.assign(routes, {
     // 결제 목록 (가린 이메일)
     'GET /v1/admin/orders': async (req, url) => {
@@ -295,7 +367,7 @@ function createAdmin({ admins = '', store, now, fail, json, body, audit, session
     },
   });
 
-  return { routes, check, error, log, enabled: list.length > 0 };
+  return { routes, check, error, log, seen, enabled: list.length > 0 };
 }
 
-module.exports = { createAdmin, parseAdmins, maskEmail, totp, newOtpSecret, b32decode, b32encode, OWNER_ONLY };
+module.exports = { BILLING, DOWNLOADS, createAdmin, parseAdmins, maskEmail, totp, newOtpSecret, b32decode, b32encode, OWNER_ONLY };

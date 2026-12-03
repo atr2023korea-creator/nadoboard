@@ -32,6 +32,8 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   const st = await (await h(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com' }) }))).json();
   await h(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com', code: st.devCode }) }));
 
+  await h(new Request('http://x/v1/dl/skill', { headers: { 'cf-ipcountry': 'KR' } })); await h(new Request('http://x/v1/dl/skill', { headers: { 'cf-ipcountry': 'KR' } })); await h(new Request('http://x/v1/dl/board-html', { headers: { 'cf-ipcountry': 'US' } }));
+
   async function open(lang = 'ko') {
     const dom = new JSDOM(html.replace('<script src="app.js"></script>', () => '<script>' + js.replace(/<\/script>/g, () => '<\\/script>') + '</script>'), {
       runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://admin.nadotool.com/',
@@ -56,7 +58,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   }
   const dlg = w => [...w.document.querySelectorAll('.dim .dlg')].pop() || null; // 맨 위 창
   const okDlg = async w => { dlg(w).querySelector('.btns button.primary').click(); await wait(60); };
-  const untipped = w => [...w.document.querySelectorAll('#app:not([hidden]) button, #login:not([hidden]) button, .dim button, th, .dim input, .dim select, .dim textarea, main input, main select')].filter(el => !el.closest('[hidden]') && !(el.dataset.tip || el.closest('[data-tip]')));
+  const untipped = w => [...w.document.querySelectorAll('#app:not([hidden]) a, #app:not([hidden]) button, #login:not([hidden]) button, .dim button, th, .dim input, .dim select, .dim textarea, main input, main select')].filter(el => !el.closest('[hidden]') && !(el.dataset.tip || el.closest('[data-tip]')));
 
   const w = await open();
   const $ = q => w.document.querySelector(q), $$ = q => [...w.document.querySelectorAll(q)];
@@ -74,6 +76,21 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   const navs = $$('#nav button').map(b => b.dataset.page);
   ok(navs.join() === 'dash,users,passes,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
   ok($$('.tile').length === 9 && /회원/.test($('main').textContent), '대시보드 타일');
+
+  // 윗줄: 접속자·작가 수익·내려받기·1위 나라 (모든 화면)
+  const bar = $('#statbar');
+  ok(!bar.hidden && $$('#statbar .stat').length === 4 && /지금 접속/.test(bar.textContent) && /작가 수익/.test(bar.textContent) && /3회/.test(bar.textContent) && /대한민국 2회/.test(bar.textContent), '윗줄: 접속자·작가 수익·내려받기 3회·1위 나라 대한민국');
+  ok(!/null|undefined/.test(bar.textContent) && $$('#statbar .stat').every(x => x.dataset.tip && x.tabIndex === 0), '윗줄 수치마다 말풍선 (키보드로도)');
+  ok($$('.panel .brow').length === 4 && /대한민국/.test($('.panel .brow').textContent), '대시보드: 나라별·제품별 내려받기 막대');
+  // 외부 AI 잔액 게이지
+  await new Promise(r => setTimeout(r, 10));
+  await h(new Request('http://x/v1/admin/funds', { method: 'POST', headers: { authorization: 'Admin k', 'content-type': 'application/json' }, body: JSON.stringify({ provider: 'anthropic', usd: 133, expiring: { usd: 118, at: Date.now() + 19 * 86400000 } }) }));
+  w.NadoAdmin.go('funds'); await wait(100);
+  const cards = $$('.gcard');
+  ok(cards.length === 3 && cards.every(c => c.querySelector('svg.gauge')) && /\$133\.00/.test(cards[0].textContent) && /100%/.test(cards[0].textContent) && /\$118\.00/.test(cards[0].textContent), '잔액 게이지 3개 (원형), Anthropic $133·100%·사라질 $118');
+  const links = $$('.gcard a.topup');
+  ok(links.length === 3 && links.map(a => a.href).join() === 'https://platform.claude.com/settings/billing,https://fal.ai/dashboard/usage-billing/credits,https://wavespeed.ai/top-up' && links.every(a => a.target === '_blank' && /noopener/.test(a.rel) && a.dataset.tip), '게이지 아래 업체 결제 페이지 링크 (새 창, 말풍선)');
+  ok(/잔액을 모릅니다/.test(cards[1].textContent) && cards[1].querySelector('circle.bar') === null, '모르는 잔액은 게이지를 비우고 적는 법 안내');
 
   // 모든 화면을 돌며 말풍선 확인
   const pages = ['dash', 'users', 'passes', 'orders', 'settle', 'funds', 'notices', 'log'];

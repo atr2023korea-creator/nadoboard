@@ -20,3 +20,8 @@
 ## 시험
 - 내 컴퓨터: `node server/index.js`(시험 서버) → 화면 설정에서 서버 주소 `http://localhost:8787` → 이메일 확인 코드로 로그인
 - `node tests/admin.test.js`, `node tests/admin-ui.test.js`
+
+## 외부 AI 잔액 게이지 · 윗줄 수치 (2026-12-03)
+- 게이지: Anthropic(공개 잔액 API 없음 → [충전액 적기]로 적은 값 − 서버가 쓴 원가, 기한 있는 프로모션 몫 따로), fal(잔액 API, 키 권한 billing:usage:read — 없으면 비밀값 `FAL_BILLING_KEY`), WaveSpeed(잔액 API). 원은 마지막 충전 뒤 가장 많았던 잔액 대비. 아래에 각 업체 결제 페이지 링크.
+- 윗줄(모든 화면): 지금 접속(최근 5분, 서버 메모리), 작가 수익(이번 달·누적), 내려받기·1위 나라.
+- 내려받기 세기: 사이트 링크를 `https://<서버>/v1/dl/<제품>`으로 바꾸면 서버가 나라 코드만 세고 실제 파일로 넘긴다(IP 저장 안 함). 제품: board-html·board-zip·skill (pc·tablet·memo는 파일 주소가 생기면 `NADO_DOWNLOADS`로 켬).

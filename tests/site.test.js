@@ -119,7 +119,7 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   dl.w.close();
 
   // 요금: 숫자는 server/pricing.js에서 만든 data/plans.js 그대로, 헤비 업로더 표에 크레딧(채워지는 양·30일 합계)
-  ok(fs.readFileSync(path.join(SITE, 'data', 'plans.js'), 'utf8') === require('../tools/build-site-plans').text(), '요금 숫자(site/data/plans.js)가 server/pricing.js와 같음 (다르면 node tools/build-site-plans.js)');
+  ok(fs.readFileSync(path.join(SITE, 'data', 'plans.js'), 'utf8').replace(/\r\n/g, '\n') === require('../tools/build-site-plans').text(), '요금 숫자(site/data/plans.js)가 server/pricing.js와 같음 (다르면 node tools/build-site-plans.js)');
   const PR = require('../server/pricing');
   for (const lang of ['ko', 'en']) {
     const pr = await open('pricing.html', '', lang);

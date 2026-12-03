@@ -508,8 +508,10 @@ dialog.in-tab .dlg-x{display:none}
 /* 홈 화면 (어도비 일러스트·포토샵 시작 화면처럼): 새 작품·열기 · 새 작품 빠르게 시작(판·컷 길이) · 최근 작품 · 오른쪽 위 내 정보 */
 .home-top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}
 .home-me-box{position:relative;flex:none}
-.home-me{display:flex;align-items:center;gap:8px;border:1px solid var(--soft);border-radius:999px;padding:4px 12px 4px 4px;background:var(--surface)}
-.home-avatar{width:30px;height:30px;border-radius:50%;background-color:var(--accent);-webkit-mask-size:62%;mask-size:62%}
+.home-me{display:flex;align-items:center;gap:6px;border:1px solid var(--soft);border-radius:999px;padding:2px 10px 2px 2px;background:var(--surface);font-size:13px;max-width:240px}
+.home-me #home-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:900px){.home-me #home-email{display:none}.home-me{padding:2px}}
+.home-avatar{flex:none;width:24px;height:24px;border-radius:50%;background-color:var(--accent);-webkit-mask-size:62%;mask-size:62%}
 .home-me-dd{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:240px;background:var(--surface);border:1px solid var(--soft);border-radius:10px;box-shadow:0 6px 18px var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px}
 .home-me-dd[hidden]{display:none}
 .home-me-dd button{text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px}
@@ -1898,6 +1900,14 @@ body.narrow header.bar .dd hr{display:none}
     <form id="askc" class="askc" autocomplete="off"><span class="ico askc-ic" aria-hidden="true" data-ico-name="ai"></span><input id="askc-q" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-askc" type="submit" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form>
     <div class="tb-right">
       <button id="cloud-st" class="top-btn cloud-st" type="button" hidden data-tip-key="tip.cloudSt"><span class="cloud-ic"></span> <span data-i18n="cloud.label"></span></button>
+      <div class="home-me-box">
+        <button id="home-me" type="button" class="home-me" aria-haspopup="true" aria-expanded="false" data-tip-key="tip.home.me"><span class="home-avatar ico" data-ico-name="user"></span><span id="home-email"></span></button>
+        <div id="home-me-dd" class="home-me-dd" role="menu" hidden>
+          <div id="home-me-info" class="home-me-info"></div>
+          <button id="home-me-acct" type="button" role="menuitem" data-i18n="home.me.acct" data-tip-key="tip.home.me.acct"></button>
+          <button id="home-me-out" type="button" role="menuitem" data-i18n="btn.nadoLogout" data-tip-key="tip.nadoLogout"></button>
+        </div>
+      </div>
       <button id="b-prefs" class="hm top-btn" data-ic="⚙️" data-i18n="btn.prefs" data-tip-key="tip.prefs"></button>
       <button id="b-menu" aria-expanded="false" data-i18n="btn.menu" data-tip-key="tip.menu"></button>
     </div>
@@ -1924,14 +1934,6 @@ body.narrow header.bar .dd hr{display:none}
   <div class="home-in">
     <div class="home-top">
       <div><h2 id="home-h" data-i18n="home.h"></h2><p class="home-sub" data-i18n="home.sub"></p></div>
-      <div class="home-me-box">
-        <button id="home-me" type="button" class="home-me" aria-haspopup="true" aria-expanded="false" data-tip-key="tip.home.me"><span class="home-avatar ico" data-ico-name="user"></span><span id="home-email"></span></button>
-        <div id="home-me-dd" class="home-me-dd" role="menu" hidden>
-          <div id="home-me-info" class="home-me-info"></div>
-          <button id="home-me-acct" type="button" role="menuitem" data-i18n="home.me.acct" data-tip-key="tip.home.me.acct"></button>
-          <button id="home-me-out" type="button" role="menuitem" data-i18n="btn.nadoLogout" data-tip-key="tip.nadoLogout"></button>
-        </div>
-      </div>
     </div>
     <div class="home-row">
       <button id="home-new" type="button" class="primary" data-tip-key="tip.home.new"><span data-i18n="home.new"></span></button>
@@ -5536,12 +5538,16 @@ function renderHome() {
     b.append(shape, el('b', {}, name), el('small', {}, size));
     return b;
   }));
-  // 내 정보 (오른쪽 위 동그라미): 로그인한 이메일, 누르면 내 정보·로그아웃
+  renderMe();
+  renderHomeRecent();
+}
+// 내 정보 (맨 위 막대의 클라우드와 설정 사이): 로그인한 이메일, 누르면 내 정보·로그아웃
+function renderMe() {
+  if (!$('#home-me')) return;
   const on = !!nado.token;
   $('#home-email').textContent = on ? (nado.email || t('home.me.on')) : t('home.me.login');
   $('#home-me').dataset.tip = on ? `${nado.email || ''}\n${t('tip.home.me')}` : t('tip.home.meLogin');
   $('#home-me-info').textContent = on ? [nado.email, nado.plan ? t('home.me.plan', { plan: nado.plan }) : '', nado.credits != null ? t('home.me.credits', { n: nado.credits }) : ''].filter(Boolean).join('\n') : '';
-  renderHomeRecent();
 }
 // 최근 연 작품: 데스크톱판은 앱 메뉴의 최근 작품, 그 밖에는 이 기기의 최근 폴더 이름(누르면 열기 창)
 async function renderHomeRecent() {
@@ -7797,7 +7803,7 @@ function renderNado() {
   const on = !!nado.token;
   $('#nado-out').hidden = on; $('#nado-in').hidden = !on; $('#nado-dev').hidden = on;
   if (on) $('#nado-gsi').hidden = true;
-  $('#nado-pass').hidden = !on;
+  $('#nado-pass').hidden = !on; renderMe();
   const lines = [!on ? t('nado.off') : nado.limit ? t('nado.onLimit', { email: nado.email, plan: planName(nado.plan) }) : t('nado.on', { email: nado.email, plan: planName(nado.plan), credits: nado.credits ?? '-' })];
   if (on && nado.limit) lines.push(limitLine(nado.limit));
   if (on && nado.pass) lines.push(passLine(nado.pass));
@@ -10251,6 +10257,7 @@ $('#home-ved').onclick = () => { closeHome(); showTab('veditor'); };
 $('#home-me').onclick = e => { e.stopPropagation(); if (!nado.token) { nadoGoogle?.(); return; } const d = $('#home-me-dd'); d.hidden = !d.hidden; $('#home-me').setAttribute('aria-expanded', String(!d.hidden)); };
 $('#home-me-acct').onclick = () => { $('#home-me-dd').hidden = true; openPrefsAt('#nado-box'); };
 $('#home-me-out').onclick = () => { $('#home-me-dd').hidden = true; nadoLogout(false); renderHome(); };
+renderMe();
 document.addEventListener('click', e => { if (!e.target.closest?.('.home-me-box')) { const d = $('#home-me-dd'); if (d && !d.hidden) { d.hidden = true; $('#home-me').setAttribute('aria-expanded', 'false'); } } });
 $('#m-cutsize').addEventListener('change', e => setCutSize(e.target.value));
 renderCutSize();

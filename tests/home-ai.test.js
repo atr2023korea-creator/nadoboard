@@ -29,6 +29,7 @@ setTimeout(async () => {
   run(`nado.token = 'tk'; nado.email = 'me@x.com'; nado.credits = 120; renderHome();`);
   $('#home-me').click();
   ok($('#home-email').textContent === 'me@x.com' && !$('#home-me-dd').hidden && $('#home-me-info').textContent.includes('남은 크레딧: 120') && $('#home-me-out').textContent === '로그아웃', '로그인하면 동그라미 + 이메일, 누르면 내 정보·로그아웃');
+  { const kids = [...$('.tb-right').children].map(e => e.id || e.className); ok(!$('#home .home-me') && kids.indexOf('cloud-st') < kids.indexOf('home-me-box') && kids.indexOf('home-me-box') === kids.indexOf('b-prefs') - 1, '내 정보(로그인)는 맨 위 막대의 클라우드와 설정 사이 (홈 화면 안 아님)'); }
   $('#home-me-dd').hidden = true; run(`nado.token = ''`);
   pre[3].click(); await wait(80);
   ok($('#home').hidden && run('medView') === 'novel' && $('#syn-dlg').open, '빠르게 시작 [소설] → 소설 판 + 시놉시스 창');

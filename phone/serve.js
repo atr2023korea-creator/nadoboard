@@ -28,7 +28,19 @@ async function seedLocal() {
   const changes = [];
   for (const p of list) { const b = new Uint8Array(fs.readFileSync(path.join(W, p))); const h = await C.sha256(b); if ((await c.missing([h])).missing.length) await c.put(h, b); changes.push({ path: p, h }); }
   await c.commit(id, 0, changes);
-  console.log(`시험 서버 http://localhost:8787 · 예시 작품 '나도웹툰' 파일 ${changes.length}개 · 로그인: 개발자용 이메일 dev@example.com (코드는 저절로 채워짐)`);
+  // 소설 이어 읽기 시험용 작은 소설 (나도리: 24살 신입 드라마 작가, 세일러복은 코스프레). 3화는 일부러 비워 [동기화] 안내를 본다
+  const nv = await c.createWork('나도리의 첫 대본');
+  const ep = (n, body) => `---\nformat: ndc\nepisode: ${n}\nlang: ko\n---\n\n<!-- 나도콘티 소설: 한 줄 = 한 문단. 구조는 _마스터.ndc -->\n\n${body}\n`;
+  const novel = {
+    '_마스터.ndc': '---\nformat: ndc-master\nversion: 0.3\ntitle: 나도리의 첫 대본\nlang: ko\n---\n\n## 1부 · 신입 작가\n\n### 1화 · 첫 출근\n- 요약: 24살 신입 드라마 작가 나도리가 첫 대본 회의에 들어간다\n\n### 2화 · 코스프레\n- 요약: 회사 행사 날, 나도리의 세일러복이 코스프레였다는 게 밝혀진다\n\n### 3화 · 첫 방송\n- 요약: 나도리가 쓴 장면이 처음 방송된다\n',
+    '작품설정.md': '---\nformat: ndc-setting\nversion: 0.2\ntitle: 나도리의 첫 대본\nmedium: novel\nlang: ko\n---\n',
+    '나도리의첫대본_1화.ndc': ep(1, '알람이 세 번째 울렸을 때, 나도리는 이미 현관에 서 있었다.\n스물네 살, 드라마 제작사 막내 작가. 오늘이 첫 출근이다.\n"나도… 할 수 있을까?"\n귀에 꽂아 둔 잉크펜을 한 번 만지고, 나도리는 문을 열었다.\n### 메모\n2화 행사 장면 복선: 가방 속 세일러복\n\n## 장면 2 · 회의실 · 오전\n긴 책상 끝에 선배 작가들이 앉아 있었다.\n"신입이죠? 이번 주 대본, 3장면만 써 와요."\n나도리는 대답 대신 수첩을 펼쳤다. 손이 조금 떨렸다.'),
+    '나도리의첫대본_2화.ndc': ep(2, '회사 창립 기념 행사 날이었다.\n나도리가 세일러복을 입고 나타나자 회의실이 조용해졌다.\n"이거 코스프레예요. 오늘 드레스 코드가 \'좋아하는 작품\'이라면서요."\n선배 작가가 웃음을 터뜨렸다. 그날 처음으로, 나도리는 팀의 이름을 다 외웠다.'),
+  };
+  const ch2 = [];
+  for (const [p, s] of Object.entries(novel)) { const b = new TextEncoder().encode(s), h = await C.sha256(b); if ((await c.missing([h])).missing.length) await c.put(h, b); ch2.push({ path: p, h }); }
+  await c.commit(nv.id, 0, ch2);
+  console.log(`시험 서버 http://localhost:8787 · 예시 작품 '나도웹툰' 파일 ${changes.length}개 + 소설 '나도리의 첫 대본' · 로그인: 개발자용 이메일 dev@example.com (코드는 저절로 채워짐)`);
   return 'http://localhost:8787';
 }
 

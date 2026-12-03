@@ -70,6 +70,12 @@ input[type=range]{width:110px}
 .lrow .cl{width:14px;height:14px;margin-right:3px;vertical-align:-2px;color:var(--accent)}
 .lrow .lk{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--muted)}
 .lmode.locks button,.lmode.masks button{flex:1}
+.lmode.ops{flex-wrap:wrap}
+.lmode.ops button{flex:1 1 40%}
+.lrow.infold{padding-left:16px}
+.lrow.infold.clip{padding-left:30px}
+.lrow.fold .lname{font-weight:600}
+.lrow .fb{width:34px;padding:0}
 .lrow .mk{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--muted)}
 .lrow .mk.on{color:var(--accent)}
 .lrow .bm{margin-left:5px;font-size:11px;color:var(--muted)}
@@ -191,6 +197,7 @@ input[type=range]{width:110px}
   <ol id="llist"></ol>
   <label class="lop ctl" data-k="lop"><span></span><input id="lop" type="range" min="0" max="100" step="1" value="100"></label>
   <div class="lmode"><label class="ctl" data-k="lblend"><span></span><select id="lblend"></select></label><button id="lclip" data-k="lclip"></button></div>
+  <div class="lmode ops"><button id="ldup" data-k="ldup"></button><button id="lmerge" data-k="lmerge"></button><button id="lfold" data-k="lfold"></button><button id="lunfold" data-k="lunfold"></button></div>
   <div class="lmode locks"><button id="llock" data-k="llock" aria-pressed="false"></button><button id="lalock" data-k="lalock" aria-pressed="false"></button></div>
   <div class="lmode masks"><button id="lmask" data-k="lmask" aria-pressed="false"></button><button id="lmaskdel" data-k="lmaskdel"></button></div>
 </aside>
@@ -270,6 +277,14 @@ const I18N = {
     sizeNow: '굵기 {n}배', picked: '색을 집었어요: {c}',
     llock: ['잠금', '레이어 잠금\n고른 레이어를 잠가서 실수로 그리거나 지우지 않게 해요. 잠긴 레이어에는 펜·지우개·채우기·톤·고르기가 듣지 않아요.\n보이기·이름·순서·투명도는 그대로 바꿀 수 있어요. 레이어 줄에 자물쇠가 보여요. 다시 누르면 풀어요. 저장할 때도 그대로예요.'],
     lalock: ['투명 잠금', '투명 부분 잠금\n켜면 이 레이어에 이미 칠한 곳 위에만 칠해져요. 선화 색을 바꿔 칠하거나, 밑색 안에만 무늬를 넣을 때 삐져나가지 않아요.\n획 레이어는 새로 긋는 획이, 그림 레이어(밑색·톤)는 채우기·톤이 따라요. 지우개는 그대로 지워요. 레이어 줄에 점선 자물쇠가 보여요. 다시 누르면 꺼요. 저장할 때도 그대로예요.'],
+    ldup: ['복제', '레이어 복제\n고른 레이어를 똑같이 하나 더 만들어 바로 위에 둬요. 고치기 전에 원본을 남겨 두거나, 같은 그림을 겹쳐 효과를 낼 때 써요.'],
+    lmerge: ['아래와 합치기', '아래 레이어와 합치기\n고른 레이어를 바로 아래 레이어와 하나로 합쳐요. 레이어가 너무 많아졌을 때 써요.\n획 레이어끼리는 획 그대로 합쳐져서 계속 펜으로 고칠 수 있어요. 지우개 획·마스크·혼합 모드가 있거나 그림 레이어가 끼면 그림 레이어로 합쳐져요(그 뒤엔 펜으로 그릴 수 없어요). 되돌리기(Ctrl+Z)로 돌아갈 수 있어요.'],
+    lfold: ['폴더로 묶기', '폴더로 묶기\n고른 레이어를 새 폴더에 넣어요. 인물·배경처럼 레이어를 나눠 묶고, 폴더째 숨기거나 접어 둘 수 있어요.\n다른 레이어를 폴더에 넣으려면 그 레이어를 고르고 [위로]·[아래로]로 폴더 쪽으로 옮기세요. 폴더 끝에서 한 번 더 옮기면 폴더 밖으로 나가요.'],
+    lunfold: ['폴더 풀기', '폴더 풀기\n고른 레이어가 든 폴더를 없애요. 안의 레이어는 그대로 남아요.'],
+    folderEye: '폴더 보이기·숨기기\n누르면 폴더 안의 레이어를 한꺼번에 숨기거나 다시 보여요.', folderFold: '폴더 접기·펴기\n레이어 창에서 폴더 안의 레이어 줄을 접거나 펴요. 그림은 바뀌지 않아요.', folderTip: '레이어 폴더\n누르면 폴더 안 맨 위 레이어를 골라요. 두 번 누르면 이름을 바꿔요.',
+    folderN: '폴더 {n}', copyName: '{n} 복사', dupDone: '레이어를 복제했어요', mergeDone: '아래 레이어와 합쳤어요', foldDone: '폴더로 묶었어요', unfoldDone: '폴더를 풀었어요',
+    mergeRasterH: '그림 레이어로 합쳤어요', mergeRasterP: '지우개 획·마스크·혼합 모드가 있거나 그림 레이어가 끼어 있어서, 합친 레이어는 그림 레이어가 됐어요. 이 레이어에는 펜으로 그릴 수 없어요.\n획으로 계속 고치려면 되돌리기(Ctrl+Z)로 합치기 전으로 돌아가세요.',
+    mergeHiddenH: '숨긴 레이어는 합칠 수 없어요', mergeHiddenP: '고른 레이어나 바로 아래 레이어(또는 그 폴더)가 숨겨져 있어요.\n눈 버튼을 눌러 보이게 한 뒤 합치세요.',
     lmask: ['마스크', '레이어 마스크\n레이어 그림은 지우지 않고, 일부만 가렸다가 다시 보이게 해요. 처음 누르면 마스크를 붙이고 마스크 고치기가 켜져요.\n마스크를 고치는 동안: 펜으로 칠하면 가려지고, 지우개로 지우면 다시 보여요. 채우기는 선으로 둘러싼 곳을 가리고, 그라데이션은 누른 곳(가림)에서 끝(보임)으로 점점 보이게 해요.\n다시 누르면 레이어 그림 고치기로 돌아가요. 그림 레이어(밑그림·배경)에도 쓸 수 있어요. 레이어 줄에 마스크 표시가 보여요. 저장할 때도 그대로예요.'],
     lmaskdel: ['마스크 빼기', '마스크 빼기\n고른 레이어의 마스크를 없애서 가렸던 곳이 모두 다시 보여요. 되돌리기(Ctrl+Z)로 다시 살릴 수 있어요.'],
     maskEditOn: '마스크를 고치는 중: 펜은 가리기, 지우개는 다시 보이기', maskEditOff: '레이어 그림을 고치는 중이에요', maskGone: '마스크를 뺐어요',
@@ -362,6 +377,14 @@ const I18N = {
     sizeNow: 'Width ×{n}', picked: 'Picked color: {c}',
     llock: ['Lock', 'Lock layer\nLocks the picked layer so you do not draw or erase on it by mistake. The pen, eraser, fill, tone and selection do nothing on a locked layer.\nYou can still change its visibility, name, order and opacity. A lock shows on the layer row. Press again to unlock. It is saved as set.'],
     lalock: ['Lock alpha', 'Lock transparent parts\nWhen on, you only paint where this layer is already painted. Recolor line art or add patterns inside flats without spilling out.\nOn a stroke layer new strokes follow it; on an image layer (flats, tone) fill and tone follow it. The eraser still erases. A dotted lock shows on the layer row. Press again to turn it off. It is saved as set.'],
+    ldup: ['Duplicate', 'Duplicate layer\nMakes an exact copy of the picked layer right above it. Use it to keep the original before changing it, or to stack the same picture for effects.'],
+    lmerge: ['Merge down', 'Merge with the layer below\nMerges the picked layer into the layer right below it. Use it when there are too many layers.\nTwo stroke layers merge stroke by stroke, so you can keep editing with the pen. With eraser strokes, a mask, a blend mode or an image layer involved, the result is an image layer (you cannot draw on it with the pen afterwards). Undo (Ctrl+Z) goes back.'],
+    lfold: ['Group into folder', 'Group into folder\nPuts the picked layer into a new folder. Group layers such as characters and background, then hide or collapse the whole folder.\nTo put another layer in the folder, pick it and move it toward the folder with [Up]/[Down]. Moving once more at the edge of the folder takes it out.'],
+    lunfold: ['Ungroup', 'Ungroup folder\nRemoves the folder that holds the picked layer. The layers inside stay as they are.'],
+    folderEye: 'Show or hide folder\nPress to hide or show all layers in the folder at once.', folderFold: 'Collapse or expand folder\nCollapses or expands the folder\'s layer rows in the panel. The picture does not change.', folderTip: 'Layer folder\nPress to pick the top layer in the folder. Press twice to rename it.',
+    folderN: 'Folder {n}', copyName: '{n} copy', dupDone: 'Layer duplicated', mergeDone: 'Merged with the layer below', foldDone: 'Grouped into a folder', unfoldDone: 'Folder removed',
+    mergeRasterH: 'Merged into an image layer', mergeRasterP: 'Because of eraser strokes, a mask, a blend mode or an image layer, the merged layer became an image layer. You cannot draw on it with the pen.\nTo keep editing strokes, undo (Ctrl+Z) to go back to before the merge.',
+    mergeHiddenH: 'Hidden layers cannot be merged', mergeHiddenP: 'The picked layer or the layer right below it (or its folder) is hidden.\nPress the eye button to show it, then merge.',
     lmask: ['Mask', 'Layer mask\nHides part of a layer and shows it again later without erasing the layer itself. The first press adds a mask and turns on mask editing.\nWhile editing the mask: painting with a pen hides, erasing with the eraser shows again. Fill hides an area enclosed by lines, and the gradient fades from hidden (where you pressed) to shown (the end).\nPress again to go back to editing the layer itself. Works on image layers (underlays, backgrounds) too. A mask mark shows on the layer row. It is saved as set.'],
     lmaskdel: ['Remove mask', 'Remove mask\nRemoves the mask from the picked layer, so everything hidden shows again. Undo (Ctrl+Z) brings it back.'],
     maskEditOn: 'Editing the mask: pen hides, eraser shows again', maskEditOff: 'Editing the layer itself', maskGone: 'Mask removed',
@@ -412,6 +435,8 @@ $('#layers .lt').textContent = T('layers')[0];
 $('#tools').setAttribute('aria-label', T('toolsBar'));
 // 아이콘: 단색 선 그림(SVG). 이모지는 쓰지 않는다
 const ICON = {
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  chevD: '<path d="M6 9l6 6 6-6"/>', chevR: '<path d="M9 6l6 6-6 6"/>',
   eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
   eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.3C3.8 9 2 12 2 12s3.6 6 10 6c1.6 0 3-.4 4.2-.9"/><path d="M9.9 10a2.8 2.8 0 0 0 4 4"/>',
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
@@ -469,6 +494,7 @@ let sel = null, selDrag = null; // 고른 것(선택·변형 중), 선택 틀을
 let ruler = null, rulerSet = null, rulerDrag = null; // 켜진 자 { kind:'focus', c } | { kind:'speed', a, b } | { kind:'persp', vps }, 놓는 중인 자 종류, 속도선 방향을 끄는 중
 let perspPts = []; // 원근 자: 놓는 중인 소실점
 let maskEdit = false; // 고른 레이어의 마스크를 고치는 중
+const hiddenL = l => l.visible === false || (!!l.folder && l.folder.visible === false); // 레이어나 그 폴더가 숨음
 const maskOn = () => maskEdit && !!(active && active.mask);
 function newMask() { const c = makeCanvas(W, H), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); return c; } // 다 보이는 마스크
 function maskPaint(m, strokes, how) { // 마스크에 획을 칠한 새 캔버스 (옛 마스크는 되돌리기 기록에 남음). hide = 가리기, show = 다시 보이기
@@ -565,14 +591,28 @@ function compose(target = vctx, box) {
   const r = box ? clipBox(box) : { x: 0, y: 0, w: W, h: H };
   if (!r) return;
   target.clearRect(r.x, r.y, r.w, r.h);
-  const shown = l => l.visible !== false && !(l.kind === 'raster' && !underVisible);
-  // 아래에서 위로. 클리핑 레이어는 바로 아래의 바탕(클리핑 아닌 레이어)과 함께 묶어서 그린다
-  for (let i = layers.length - 1; i >= 0; i--) {
-    const l = layers[i];
-    if (l.clip && !layers.slice(i + 1).every(x => x.clip)) continue; // 바탕과 함께 이미 그림 (아래에 바탕이 없으면 보통 레이어로)
-    let j = i; if (!l.clip) while (j > 0 && layers[j - 1].clip) j--; // layers[j..i-1] = 이 레이어에 붙은 클리핑 레이어들
-    const clips = layers.slice(j, i).reverse().filter(shown);
-    if (!shown(l)) { i = j; continue; } // 바탕이 숨으면 붙은 클리핑 레이어도 숨김
+  composeList(target, layers, r, false);
+}
+const shownL = l => l.visible !== false && !(l.kind === 'raster' && !underVisible);
+// 아래에서 위로. 폴더는 안의 레이어를 임시 캔버스에 따로 합쳐 폴더의 보이기·투명도로 얹는다 (한 단계).
+// 클리핑 레이어는 바로 아래의 바탕(클리핑 아닌 레이어, 같은 폴더 안)과 함께 묶어서 그린다
+function composeList(target, list, r, inner) {
+  const grp = l => inner ? null : l.folder || null;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const l = list[i], f = grp(l);
+    if (f) {
+      let j = i; while (j > 0 && grp(list[j - 1]) === f) j--;
+      if (f.visible !== false) {
+        const fc = scratch(4), g = fc.getContext('2d'); g.clearRect(r.x, r.y, r.w, r.h);
+        composeList(g, list.slice(j, i + 1), r, true);
+        target.globalAlpha = f.opacity ?? 1; target.drawImage(fc, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); target.globalAlpha = 1;
+      }
+      i = j; continue;
+    }
+    if (l.clip) { let k = i + 1; while (k < list.length && list[k].clip && !grp(list[k])) k++; if (k < list.length && !grp(list[k])) continue; } // 바탕과 함께 이미 그림 (아래에 바탕이 없으면 보통 레이어로)
+    let j = i; if (!l.clip) while (j > 0 && list[j - 1].clip && !grp(list[j - 1])) j--; // list[j..i-1] = 이 레이어에 붙은 클리핑 레이어들
+    const clips = list.slice(j, i).reverse().filter(shownL);
+    if (!shownL(l)) { i = j; continue; } // 바탕이 숨으면 붙은 클리핑 레이어도 숨김
     if (!clips.length) { drawLayer(target, l, r, l.opacity ?? 1, NDX.blendOp(l.blend)); continue; }
     const g = scratch(0).getContext('2d');
     g.clearRect(r.x, r.y, r.w, r.h); drawLayer(g, l, r, 1, 'source-over');
@@ -665,7 +705,7 @@ stage.addEventListener('wheel', e => {
 
 /* ---------- 되돌리기: 레이어 전체 상태를 기억 ---------- */
 function state() {
-  return { active, list: layers.map(l => ({ l, strokes: l.strokes, name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, clip: l.clip, img: l.img, png: l.png, mask: l.mask })) };
+  return { active, folders: [...new Set(layers.map(l => l.folder).filter(Boolean))].map(f => ({ f, name: f.name, visible: f.visible, opacity: f.opacity })), list: layers.map(l => ({ l, strokes: l.strokes, name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, clip: l.clip, img: l.img, png: l.png, mask: l.mask, folder: l.folder })) };
 }
 // 획 배열을 바꾸고 그림은 바뀐 획이 닿은 곳만 다시 (많이 바뀌었으면 통째로)
 function syncStrokes(l, next) {
@@ -685,12 +725,14 @@ function restore(s) {
   layers = s.list.map(e => {
     const l = e.l;
     if (l.kind === 'strokes') syncStrokes(l, e.strokes);
-    Object.assign(l, { name: e.name, visible: e.visible, opacity: e.opacity, blend: e.blend, clip: e.clip, mask: e.mask });
+    Object.assign(l, { name: e.name, visible: e.visible, opacity: e.opacity, blend: e.blend, clip: e.clip, mask: e.mask, folder: e.folder });
     if (l.kind === 'raster') Object.assign(l, { img: e.img, png: e.png });
     if (l.kind === 'strokes' && l.visible === false) l.canvas = null;
     return l;
   });
-  active = s.active; compose(); renderLayers(); updUndo();
+  for (const e of s.folders || []) Object.assign(e.f, { name: e.name, visible: e.visible, opacity: e.opacity });
+  if (active !== s.active) maskEdit = false; // 다른 레이어로 돌아가면 그 레이어의 마스크를 모르고 고치지 않게
+  active = s.active; if (!active.mask) maskEdit = false; compose(); renderLayers(); updUndo();
 }
 // 채우기마다 그림 레이어 한 장(800×3400이면 약 11MB)이 기록에 남으니, 옛 그림이 16장을 넘으면 오래된 기록부터 버린다
 function rasterCount() { const set = new Set(); for (const st of undoStack) for (const e of st.list) { if (e.img) set.add(e.img); if (e.mask) set.add(e.mask); } for (const l of layers) { set.delete(l.img); set.delete(l.mask); } return set.size; }
@@ -708,10 +750,14 @@ $('#undo').onclick = undo; $('#redo').onclick = redo;
 const strokeLayers = () => layers.filter(l => l.kind === 'strokes');
 function renderLayers() {
   const ol = $('#llist'); ol.replaceChildren();
+  let prevF = null;
   for (const l of layers) {
+    if (l.folder && l.folder !== prevF) ol.append(folderRow(l.folder)); // 폴더 줄은 안의 맨 위 레이어 앞에
+    prevF = l.folder || null;
+    if (l.folder && l.folder.collapsed) continue;
     const li = document.createElement('li');
     const clipped = l.clip && !layers.slice(layers.indexOf(l) + 1).every(x => x.clip); // 아래에 바탕이 있는 클리핑
-    li.className = 'lrow' + (l === active ? ' on' : '') + (l.kind === 'raster' ? ' raster' : '') + (clipped ? ' clip' : '');
+    li.className = 'lrow' + (l === active ? ' on' : '') + (l.kind === 'raster' ? ' raster' : '') + (clipped ? ' clip' : '') + (l.folder ? ' infold' : '');
     const eye = document.createElement('button');
     eye.className = 'eye'; eye.innerHTML = icon(l.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('eyeTip');
     eye.setAttribute('aria-label', T('eyeTip').split('\n')[0]); eye.setAttribute('aria-pressed', String(l.visible !== false));
@@ -729,8 +775,9 @@ function renderLayers() {
     li.append(eye, nm); ol.append(li);
   }
   const i = layers.indexOf(active);
-  $('#lup').disabled = i <= 0;
-  $('#ldown').disabled = i >= layers.length - 1;
+  $('#lup').disabled = i <= 0 && !active.folder; // 폴더 안이면 끝에서 한 번 더 = 폴더 밖으로
+  $('#ldown').disabled = i >= layers.length - 1 && !active.folder;
+  $('#lmerge').disabled = i >= layers.length - 1; $('#lfold').disabled = !!active.folder; $('#lunfold').disabled = !active.folder;
   $('#ldel').disabled = layers.length < 2 || (active.kind === 'strokes' && strokeLayers().length < 2);
   $('#lop').value = Math.round((active.opacity ?? 1) * 100);
   const bl = $('#lblend'), b = active.blend || 'src-over';
@@ -756,6 +803,22 @@ $('#lmask').onclick = () => {
 $('#lmaskdel').onclick = () => { if (!active.mask) return; commitSel(); snapshot(); active.mask = null; maskEdit = false; compose(); renderLayers(); say(T('maskGone')); };
 function lockedNo(l) { if (!l || !l.lock) return false; alertBox(T('lockedH'), T('lockedP').replace('{n}', l.name)); return true; } // 잠긴 레이어면 가운데 창으로 알리고 true
 $('#lclip').onclick = () => { if ($('#lclip').disabled) return; commitSel(); snapshot(); active.clip = !active.clip; compose(); renderLayers(); };
+function folderRow(f) {
+  const li = document.createElement('li'); li.className = 'lrow fold';
+  const eye = document.createElement('button');
+  eye.className = 'eye'; eye.innerHTML = icon(f.visible === false ? 'eyeOff' : 'eye'); eye.dataset.tip = T('folderEye');
+  eye.setAttribute('aria-label', T('folderEye').split('\n')[0]); eye.setAttribute('aria-pressed', String(f.visible !== false));
+  eye.onclick = () => { commitSel(); snapshot(); f.visible = f.visible === false; compose(); renderLayers(); };
+  const fb = document.createElement('button');
+  fb.className = 'fb'; fb.innerHTML = icon(f.collapsed ? 'chevR' : 'chevD'); fb.dataset.tip = T('folderFold');
+  fb.setAttribute('aria-label', T('folderFold').split('\n')[0]); fb.setAttribute('aria-expanded', String(!f.collapsed));
+  fb.onclick = () => { f.collapsed = !f.collapsed; renderLayers(); };
+  const nm = document.createElement('button');
+  nm.className = 'lname'; nm.textContent = f.name; nm.insertAdjacentHTML('afterbegin', icon('folder')); nm.dataset.tip = T('folderTip');
+  nm.onclick = () => { const top = layers.find(x => x.folder === f); if (!top) return; commitSel(); if (active !== top) maskEdit = false; active = top; renderLayers(); };
+  nm.ondblclick = () => rename(f, nm);
+  li.append(eye, fb, nm); return li;
+}
 function rename(l, nm) {
   hideTip();
   const inp = Object.assign(document.createElement('input'), { value: l.name });
@@ -775,15 +838,17 @@ $('#ladd').onclick = () => {
   commitSel(); snapshot();
   let n = strokeLayers().length + 1, name;
   while (layers.some(l => l.name === (name = T('layerN').replace('{n}', n)))) n++;
-  const l = { name, kind: 'strokes', strokes: [] };
+  const l = { name, kind: 'strokes', strokes: [], folder: active.folder || null }; // 고른 레이어와 같은 폴더에
   layers.splice(Math.max(0, layers.indexOf(active)), 0, l);
   active = l; renderLayer(l); compose(); renderLayers();
 };
-function moveLayer(d) {
-  const i = layers.indexOf(active), j = i + d;
-  if (j < 0 || j >= layers.length) return;
+function moveLayer(d) { // 폴더 끝에서 옮기면 폴더 밖으로, 폴더 옆에서 옮기면 폴더 안으로 (자리는 그대로)
+  const i = layers.indexOf(active), j = i + d, f = active.folder || null, nb = layers[j];
+  if (!nb && !f) return;
   commitSel(); snapshot();
-  [layers[i], layers[j]] = [layers[j], layers[i]];
+  if (f && (!nb || nb.folder !== f)) active.folder = null;
+  else if (!f && nb.folder) active.folder = nb.folder;
+  else [layers[i], layers[j]] = [layers[j], layers[i]];
   compose(); renderLayers();
 }
 $('#lup').onclick = () => moveLayer(-1);
@@ -794,10 +859,45 @@ $('#ldel').onclick = () => {
   const i = layers.indexOf(active);
   const [gone] = layers.splice(i, 1);
   if (gone.kind === 'strokes') gone.canvas = null; // 지운 레이어 그림은 놓아줌 (되돌리면 다시 그림)
-  active = layers[Math.min(i, layers.length - 1)];
+  active = layers[Math.min(i, layers.length - 1)]; maskEdit = false;
   if (active.kind !== 'strokes') active = layers.slice(0, i).reverse().find(l => l.kind === 'strokes') || strokeLayers()[0]; // 지운 뒤에는 가까운 획 레이어를 고름
   compose(); renderLayers();
 };
+$('#ldup').onclick = () => {
+  commitSel(); snapshot();
+  const c = { ...active, name: T('copyName').replace('{n}', active.name), canvas: null }; // 획 배열·그림·마스크는 함께 써도 됨 (고칠 때 새로 만듦)
+  layers.splice(layers.indexOf(active), 0, c); active = c; maskEdit = false; compose(); renderLayers(); say(T('dupDone'));
+};
+$('#lmerge').onclick = () => {
+  const i = layers.indexOf(active), top = active, below = layers[i + 1];
+  if (!below) return;
+  if (hiddenL(top) || hiddenL(below)) { alertBox(T('mergeHiddenH'), T('mergeHiddenP')); return; }
+  if (lockedNo(top) || lockedNo(below)) return;
+  commitSel(); snapshot();
+  const plain = top.kind === 'strokes' && below.kind === 'strokes' && !top.mask && !below.mask && (top.blend || 'src-over') === 'src-over' && !top.strokes.some(st => NDX.strokeStyle(st, brushes).erase);
+  let m;
+  if (plain) { // 획 그대로: 위 레이어의 투명도는 획마다, 클리핑은 atop(먼저 그린 곳 위에만)으로
+    const op = top.opacity ?? 1, add = top.strokes.map(st => ({ ...st, opacity: Math.round((st.opacity ?? 1) * op * 100) / 100, ...(top.clip ? { atop: true } : {}) }));
+    m = { ...below, strokes: below.strokes.concat(add), canvas: null };
+  } else { // 그림 레이어로: 아래를 그리고 위를 그 혼합 모드·투명도·마스크로 얹는다
+    const c = makeCanvas(W, H), x = c.getContext('2d'), full = { x: 0, y: 0, w: W, h: H }, lv = live.on; live.on = false;
+    drawLayer(x, below, full, below.opacity ?? 1, 'source-over');
+    drawLayer(x, top, full, top.opacity ?? 1, top.clip ? 'source-atop' : NDX.blendOp(top.blend));
+    live.on = lv;
+    m = { name: below.name, kind: 'raster', img: c, png: null, opacity: 1, visible: below.visible, blend: below.blend, clip: below.clip, folder: below.folder || null };
+  }
+  layers.splice(i, 2, m); active = m; maskEdit = false; compose(); renderLayers();
+  if (!plain && (top.kind === 'strokes' || below.kind === 'strokes')) alertBox(T('mergeRasterH'), T('mergeRasterP')); else say(T('mergeDone'));
+};
+$('#lfold').onclick = () => {
+  if (active.folder) return;
+  commitSel(); snapshot();
+  const names = new Set(layers.map(l => l.folder && l.folder.name)); let n = 1;
+  while (names.has(T('folderN').replace('{n}', n))) n++;
+  active.folder = { name: T('folderN').replace('{n}', n), visible: true, opacity: 1, collapsed: false };
+  compose(); renderLayers(); say(T('foldDone'));
+};
+$('#lunfold').onclick = () => { const f = active.folder; if (!f) return; commitSel(); snapshot(); for (const l of layers) if (l.folder === f) l.folder = null; compose(); renderLayers(); say(T('unfoldDone')); };
 let opSnap = false;
 $('#lop').addEventListener('input', () => {
   if (!opSnap) { commitSel(); snapshot(); opSnap = true; }
@@ -978,7 +1078,7 @@ const flatsLayer = () => rasterBelow(T('flats'));
 function fillAt(e, tone = false, grad = null) { // grad: { kind, a, b, r1, g1, b1, a1 } 이면 그라데이션 (a = 누른 곳)
   const p = grad ? grad.a : pos(e), x = Math.floor(p.x), y = Math.floor(p.y);
   if (x < 0 || y < 0 || x >= W || y >= H) return;
-  if (active.visible === false) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
+  if (hiddenL(active)) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
   if (lockedNo(active) || (!maskOn() && lockedNo(active.kind === 'raster' ? active : rasterFind(tone ? T('toneLayer') : T('flats'))))) return; // 칠할 레이어가 잠겼으면
   // 기준 선: 보이는 획 레이어를 임시 캔버스(그릴 때 쓰는 것)에 합쳐 픽셀을 읽는다 (큰 캔버스를 새로 만들지 않음)
   if (!live.canvas || live.canvas.width !== W || live.canvas.height !== H) live.canvas = makeCanvas(W, H);
@@ -987,7 +1087,7 @@ function fillAt(e, tone = false, grad = null) { // grad: { kind, a, b, r1, g1, b
   // 반투명 붓(마커 등)은 선으로 보지 않는다: 그런 획이 있는 레이어는 그 획을 빼고 따로 그려서 합친다
   const faint = st => (brushes[st.brush]?.opacity ?? 1) < 0.9 && brushes[st.brush]?.mode !== 'erase';
   let tmp = null;
-  for (const l of [...layers].reverse()) if (l.kind === 'strokes' && l.visible !== false) {
+  for (const l of [...layers].reverse()) if (l.kind === 'strokes' && !hiddenL(l)) { // 숨긴 레이어·폴더의 선은 기준에서 뺌
     lc.globalAlpha = 1;
     if (!l.strokes.some(faint)) { ensure(l); lc.drawImage(l.canvas, 0, 0); continue; }
     const tx = (tmp || (tmp = makeCanvas(W, H))).getContext('2d');
@@ -1101,7 +1201,7 @@ stage.addEventListener('pointerdown', e => {
   if (tool === 'picker' || e.altKey) { pickColor(e); return; }
   if (tool === 'fill' || tool === 'tone') { fillAt(e, tool === 'tone'); return; }
   if (tool === 'grad') { const p = pos(e); if (p.x < 0 || p.y < 0 || p.x >= W || p.y >= H) return; view.setPointerCapture(e.pointerId); gradDrag = { id: e.pointerId, a: p, b: p }; drawSelUI(); return; }
-  if ((active.kind !== 'strokes' && !maskOn()) || active.visible === false) { const k = active.kind !== 'strokes' && !maskOn() ? 'rasterNo' : 'hiddenNo'; alertBox(T(k + 'H'), T(k + 'P')); return; } // 마스크는 그림 레이어에도
+  if ((active.kind !== 'strokes' && !maskOn()) || hiddenL(active)) { const k = active.kind !== 'strokes' && !maskOn() ? 'rasterNo' : 'hiddenNo'; alertBox(T(k + 'H'), T(k + 'P')); return; } // 마스크는 그림 레이어에도
   if (lockedNo(active)) return;
   view.setPointerCapture(e.pointerId);
   cur = { id: e.pointerId, t0: e.timeStamp, snap: false };
@@ -1315,7 +1415,7 @@ function selDown(e) {
     if (hit) { view.setPointerCapture(e.pointerId); selDrag = { id: e.pointerId, mode: hit, p0: p, t0: { ...sel.t } }; return; }
     commitSel(); // 틀 밖을 누르면 확정하고 새로 고르기
   }
-  if (active.visible === false) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
+  if (hiddenL(active)) { alertBox(T('hiddenNoH'), T('hiddenNoP')); return; }
   if (lockedNo(active)) return;
   view.setPointerCapture(e.pointerId);
   selDrag = { id: e.pointerId, mode: 'make', p0: p, poly: [p] };
@@ -1676,7 +1776,7 @@ $('#done').onclick = async () => {
       let png = l.png;
       if (l.kind === 'strokes') { const had = !!l.canvas; ensure(l); png = await toBlob(l.canvas); if (!had && l.visible === false) l.canvas = null; }
       else if (!png && l.img) { const c = makeCanvas(W, H); c.getContext('2d').drawImage(l.img, 0, 0, W, H); png = await toBlob(c); }
-      out.push({ name: l.name, kind: l.kind, opacity: l.opacity ?? 1, visible: l.kind === 'raster' ? underVisible && l.visible !== false : l.visible !== false, png, strokes: l.strokes, extra: l.extra, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, maskPng: l.mask ? await toBlob(l.mask) : null });
+      out.push({ name: l.name, kind: l.kind, opacity: l.opacity ?? 1, visible: l.kind === 'raster' ? underVisible && l.visible !== false : l.visible !== false, png, strokes: l.strokes, extra: l.extra, blend: l.blend, clip: l.clip, lock: l.lock, alphaLock: l.alphaLock, maskPng: l.mask ? await toBlob(l.mask) : null, folder: l.folder || null });
     }
     const mc = makeCanvas(W, H); compose(mc.getContext('2d'));
     const merged = await toBlob(mc);

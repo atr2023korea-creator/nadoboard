@@ -194,7 +194,7 @@ setTimeout(async () => {
   run(`renderSetting()`);
   ok($('#setting [data-sec="style"]').hidden && $('#s-balloon-block').hidden && !$('#s-prose-block').hidden, '작품설정: 그림 스타일·말풍선 칸 숨김, 문체 칸은 보임');
   ok($('#novel-body .nv-bottom .nv-save')?.textContent === '저장' && $('#novel-body .nv-bottom').lastElementChild.classList.contains('nv-save'), '소설 맨 아래 [이전 화][다음 화] 줄 오른쪽 끝에 [저장]');
-  ok($('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기'), '목차 칸 오른쪽 위 [AI 작품 전체] (소설에서만, 크레딧이라 AI)');
+  ok(!$('#rail-ai-all').classList.contains('nv-only') && $('#rail-ai-all').textContent.includes('AI') && $('#rail-ai-all').dataset.tip.startsWith('AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는'), '목차 칸 오른쪽 위 [AI 작품 전체] (모든 판, 소설에선 글 쓰기로, 크레딧이라 AI)');
   run(`window.__dirSave = dir; dir = null;`); await run(`novelWriteAll(null)`);
   ok($('#prob-dlg').open && $('#prob-dlg').textContent.includes('작품 폴더를 먼저'), '작품 폴더가 없으면 가운데 창 안내');
   try { $('#prob-dlg').close(); } catch { $('#prob-dlg').open = false; } run(`dir = window.__dirSave;`);

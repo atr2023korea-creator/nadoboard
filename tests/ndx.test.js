@@ -139,6 +139,13 @@ patchZip();
   const bxml = await (await JSZip.loadAsync(bz)).file('stack.xml').async('string'), br2 = await NDX.readNdx(JSZip, bz, 'uint8array');
   ok(/name="그림자"[^>]*composite-op="svg:multiply" nado:clip="1"/.test(bxml) && br2.layers[0].blend === 'multiply' && br2.layers[0].clip === true && br2.layers[2].clip === false, '곱하기·클리핑을 저장하고 다시 읽음 (composite-op, nado:clip)');
   ok(br2.layers[1].blend === 'krita-weird' && NDX.blendOp('krita-weird') === 'source-over' && NDX.blendOp('plus') === 'lighter' && NDX.blendOp('multiply') === 'multiply', '모르는 혼합 모드는 보통으로 그리되 값은 그대로 남김');
+  // 레이어 폴더: 안쪽 <stack>으로 저장, 읽으면 같은 폴더 객체를 함께 씀
+  { const F = { name: '인물', visible: false, opacity: 0.5, collapsed: true };
+    const fz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [], folder: F }, { name: '밑색', kind: 'raster', png: new Uint8Array([1]), folder: F }, { name: '배경', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
+    const fxml = await (await JSZip.loadAsync(fz)).file('stack.xml').async('string'), fr = await NDX.readNdx(JSZip, fz, 'uint8array');
+    ok(/<stack name="인물"[^>]*opacity="0.5" visibility="hidden" nado:collapsed="1">\s*<layer name="선화"[^>]*\/>\s*<layer name="밑색"[^>]*\/>\s*<\/stack>\s*<layer name="배경"/.test(fxml) && fr.layers[0].folder && fr.layers[0].folder === fr.layers[1].folder && fr.layers[0].folder.name === '인물' && fr.layers[0].folder.visible === false && fr.layers[0].folder.opacity === 0.5 && fr.layers[0].folder.collapsed === true && !fr.layers[2].folder, '레이어 폴더: 안쪽 stack으로 저장하고 다시 읽음 (이름·숨김·투명도·접힘)');
+    const deep = NDX.parseStackXml('<image w="1" h="1"><stack><stack name="A"><layer name="a" src="a.png"/><stack name="B"><layer name="b" src="b.png"/></stack><layer name="c" src="c.png"/></stack><layer name="d" src="d.png"/></stack></image>');
+    ok(deep.layers.map(l => l.folder ? l.folder.name : '-').join() === 'A,A,A,-', '더 깊은 폴더는 바깥 폴더에 함께 넣어 읽음'); }
   // 레이어 마스크: data/…mask.png + stack.xml의 nado:mask (모르는 파일로 따로 남지 않음)
   { const mz = await NDX.buildNdx(JSZip, { w: 10, h: 10, layers: [{ name: '선화', kind: 'strokes', png: new Uint8Array([1]), strokes: [], maskPng: new Uint8Array([7, 7]) }, { name: '배경', kind: 'raster', png: new Uint8Array([2]) }], merged: new Uint8Array([9]) }, 'uint8array');
     const mzip = await JSZip.loadAsync(mz), mxml = await mzip.file('stack.xml').async('string'), mr = await NDX.readNdx(JSZip, mz, 'uint8array');
@@ -415,6 +422,52 @@ patchZip();
     ok($p('#alert').hidden && pe('!!active.mask && active.mask !== window.__m0') && pe('undoStack.length') === u + 2, '그림 레이어(배경)에도 마스크로 가릴 수 있음');
     $p('#undo').click(); $p('#undo').click(); pe(`maskEdit = false; active = layers[${keep}]; renderLayers()`);
     ok(pe('undoStack.length') === u && !pe('layers.some(l => l.mask)'), '마스크 시험 되돌림'); }
+  // 복제·아래와 합치기·폴더
+  { const u = pe('undoStack.length'), nl = pe('layers.length'), nm0 = pe('active.name');
+    ok(['ldup', 'lmerge', 'lfold', 'lunfold'].every(id => $p('#' + id).dataset.tip) && $p('#lmerge').dataset.tip.startsWith('아래 레이어와 합치기') && $p('#lfold').dataset.tip.startsWith('폴더로 묶기'), '복제·합치기·폴더 버튼 (말풍선)');
+    $p('#ldup').click();
+    ok(pe('layers.length') === nl + 1 && pe('active.name') === nm0 + ' 복사' && pe('active.strokes === layers[layers.indexOf(active) + 1].strokes'), '복제: 바로 위에 같은 레이어');
+    $p('#undo').click();
+    ok(pe('layers.length') === nl && pe('active.name') === nm0, '복제 되돌림');
+    $p('#ladd').click(); draw(50, 250, 150, 200);
+    ok(pe('layers.length') === nl + 1 && pe('active.strokes.length') === 1, '합치기 시험: 새 레이어에 한 획');
+    $p('#lmerge').click();
+    ok(pe('layers.length') === nl && pe('active.kind') === 'strokes' && pe('active.name') === nm0 && pe('active.strokes.length') === nS + 1 && $p('#alert').hidden, '획 레이어끼리: 획 그대로 합침 (계속 펜으로)');
+    $p('#undo').click();
+    ok(pe('layers.length') === nl + 1 && pe('active.strokes.length') === 1, '합치기 되돌림');
+    pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '4' })); draw(50, 250, 150, 200); pe("setTool('gpen')");
+    $p('#lmerge').click();
+    ok(!$p('#alert').hidden && $p('#alert-h').textContent === '그림 레이어로 합쳤어요' && pe('active.kind') === 'raster' && pe('layers.length') === nl, '지우개 획이 있으면 그림 레이어로 합치고 가운데 창으로 알림');
+    $p('#alert-ok').click(); $p('#undo').click(); $p('#undo').click(); $p('#undo').click(); $p('#undo').click();
+    ok(pe('layers.length') === nl && pe('active.name') === nm0 && pe('undoStack.length') === u, '합치기 시험 되돌림');
+    $p('#lfold').click();
+    ok(pe('!!active.folder') && pe('active.folder.name') === '폴더 1' && $p('.lrow.fold') && $p('.lrow.on').classList.contains('infold') && $p('#lfold').disabled && !$p('#lunfold').disabled && $p('.lrow.fold .fb').dataset.tip.startsWith('폴더 접기'), '폴더로 묶기: 폴더 줄과 들여 쓴 레이어 줄');
+    const rows = $p('#llist').children.length;
+    $p('.lrow.fold .fb').click();
+    ok($p('#llist').children.length === rows - 1 && pe('active.folder.collapsed') === true, '폴더 접기: 안의 레이어 줄을 숨김');
+    $p('.lrow.fold .fb').click();
+    $p('.lrow.fold .eye').click();
+    ok(pe('hiddenL(active)') && pe('active.visible') !== false, '폴더 숨기기: 안의 레이어도 숨은 것으로');
+    draw(50, 250, 150, 200);
+    ok(!$p('#alert').hidden && $p('#alert-h').textContent === '숨긴 레이어에는 그릴 수 없어요' && pe('active.strokes.length') === nS, '숨긴 폴더 안에는 그리지 않음 (가운데 창)');
+    $p('#alert-ok').click(); $p('#undo').click();
+    ok(!pe('hiddenL(active)'), '폴더 숨기기도 되돌리기');
+    $p('#ladd').click();
+    ok(pe('active.folder === layers[layers.indexOf(active) + 1].folder'), '폴더 안에서 새 레이어는 같은 폴더에');
+    const f0 = pe('layers.indexOf(active)'); pe('window.__f = active.folder');
+    $p('#lup').click();
+    ok(!pe('active.folder') && pe('layers.indexOf(active)') === f0, '폴더 끝에서 [위로] = 폴더 밖으로 (자리는 그대로)');
+    $p('#ldown').click();
+    ok(pe('active.folder === window.__f'), '폴더 옆에서 [아래로] = 다시 폴더 안으로');
+    $p('#lunfold').click();
+    ok(!pe('layers.some(l => l.folder)') && !$p('.lrow.fold'), '폴더 풀기');
+    while (pe('undoStack.length') > u) $p('#undo').click();
+    ok(!pe('layers.some(l => l.folder)') && pe('layers.length') === nl, '폴더 시험 되돌림'); }
+  { const u = pe('undoStack.length'); $p('#ladd').click(); $p('#lmask').click(); $p('#ldel').click();
+    ok(!pe('maskEdit'), '마스크를 고치다 레이어를 지우면 마스크 고치기를 끔');
+    $p('#undo').click(); pe('maskEdit = true'); $p('#undo').click();
+    ok(!pe('maskEdit') || pe('!!active.mask'), '되돌리기로 다른 레이어가 골라지면 마스크 고치기를 끔');
+    while (pe('undoStack.length') > u) $p('#undo').click(); pe('maskEdit = false; renderLayers()'); }
   pe('penPrefs.recent = ' + recP + '; renderSwatches()');
   pw.dispatchEvent(new pw.KeyboardEvent('keydown', { key: '7' }));
   // 팔레트: 누르면 그 색으로, 지우개 중이면 G펜으로
@@ -661,7 +714,7 @@ patchZip();
   ok(Math.max(...per.slice(6)) <= Math.max(...per.slice(0, 6)) * 1.5 + 2, `그리는 중: 점마다 찍는 양이 일정 (${per.join(',')})`);
   ok(pe('active.strokes.length') === 30 && !pe('live.on'), '손을 떼면 획이 레이어에 들어가고 임시 캔버스는 꺼짐');
   // 되돌리기 기록은 획 배열을 복사하지 않음 (200번 × 획 수천 개도 가벼움)
-  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,blend,clip,img,png,mask','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
+  ok(pe('undoStack[undoStack.length - 1].list.find(e => e.l === active).strokes.length') === 29 && pe('Object.keys(undoStack[undoStack.length - 1].list[0]).join()') === 'l,strokes,name,visible,opacity,blend,clip,img,png,mask,folder','되돌리기 기록: 획 목록·이름·보이기·투명도와 그림 레이어 그림의 참조만 (복사 없음)');
   ok(pe('(() => { const s = state(); return s.list.find(e => e.l === active).strokes === active.strokes; })()'), '되돌리기 기록은 획 배열을 복사하지 않고 함께 씀');
   // 숨긴 레이어·지운 레이어는 그림을 놓아줌, 다시 보이면 그림
   $p('#ladd').click(); draw(30, 30, 90, 90);

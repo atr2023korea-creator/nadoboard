@@ -11469,7 +11469,7 @@ function novelPromptHead() {
     chars && `## 인물 (외모 / 말투)\n${chars}`,
     genres.length && `## 장르\n${genres.map(g => `### ${GENRES[g].name.ko}\n${GENRES[g].guide}`).join('\n\n')}\n${MEDIA.novel.guide}`,
     aud && `## 독자층: ${aud.name.ko}\n${aud.guide}`,
-    `## 출력 규칙\n- 소설 본문만 쓴다. 설명·코드 블록 표시(\`\`\`)를 쓰지 않는다.\n- 한 줄에 한 문단. 문단 사이에 빈 줄을 두지 않는다.\n- 대사는 큰따옴표 "…" 안에 쓴다.\n- 출력 언어: ${en ? 'English (서술 어미 축은 같은 뜻의 영어 어조로)' : '한국어'}\n${isAdultWork() ? '- 수위: 19세 작품. 센 장면도 암시와 장면 전환으로' : '- 수위: 15세까지. 노출·성행위, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사는 쓰지 않는다'}`,
+    `## 출력 규칙\n- 소설 본문만 쓴다. 설명·코드 블록 표시(\`\`\`)를 쓰지 않는다. 감정 곡선·다음 화 훅·연출 메모 같은 작법 설명 문단을 본문에 섞지 않는다.\n- 한 줄에 한 문단. 문단 사이에 빈 줄을 두지 않는다.\n- 대사는 큰따옴표 "…" 안에 쓴다.\n- 출력 언어: ${en ? 'English (서술 어미 축은 같은 뜻의 영어 어조로)' : '한국어'}\n${isAdultWork() ? '- 수위: 19세 작품. 센 장면도 암시와 장면 전환으로' : '- 수위: 15세까지. 노출·성행위, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사는 쓰지 않는다'}`,
   ].filter(Boolean).join('\n\n');
 }
 const novelTail = (text, n = 1200) => { const s = novelLines(text); return s.length > n ? '…' + s.slice(-n) : s; };
@@ -11522,7 +11522,29 @@ function novelRewritePrompt(part) {
   ].join('\n\n');
 }
 // AI 답 정리: 코드 블록 표시·(장면 머리 줄 말고) 제목·빈 줄 빼기
-const novelClean = (text, keepHeads) => novelLines(String(text || '').replace(/^```.*$/gm, '').split('\n').filter(l => !/^#{1,6}[ \t]/.test(l) || (keepHeads && /^##[ \t]/.test(l))).join('\n'));
+// 소설 본문에 섞인 작법 메모 줄 (2026-12-03 태블릿 거북이날다 1화: "감정 곡선의 상승 지점…", "다음 화 훅…")
+const NOVEL_META = /^\s*(?:[-*>]\s*)?[(\[]?\s*(?:감정\s*곡선|다음\s*화\s*훅|이번\s*화\s*훅|훅\s*방식|연출\s*(?:메모|의도|포인트)|클리프\s*행어|작가\s*메모|작법)/;
+const novelClean = (text, keepHeads) => novelLines(String(text || '').replace(/^```.*$/gm, '').split('\n').filter(l => (!/^#{1,6}[ \t]/.test(l) || (keepHeads && /^##[ \t]/.test(l))) && !NOVEL_META.test(l)).join('\n'));
+// AI 글이 길이 한도로 잘리면 끊긴 문단을 버리고 그 뒤를 이어서 받아 붙인다 (최대 3번). 그래도 잘리면 잘린 문단만 빼고 알린다
+// (2026-12-03 태블릿: 소설 1·3·4·5·6·8화가 "사장이 힐"처럼 문장 중간에서 끝남)
+async function novelMore(answer, opts) {
+  let text = String(answer || ''), rounds = 0;
+  while (runClaude.truncated && rounds < 3 && sampleFn) {
+    rounds++;
+    const base = novelDropCut(text);
+    runClaude.truncated = false;
+    const more = await runClaude(novelMorePrompt(base), { ...opts, maxTokens: novelTokens(Math.max(1500, novelLeft() - novelCount(base).all)) });
+    if (more == null) { runClaude.truncated = true; text = base; break; }
+    text = base.replace(/\s+$/, '') + '\n' + String(more).replace(/^\s+/, '');
+  }
+  return text;
+}
+function novelMorePrompt(base) {
+  return [novelPromptHead(),
+    `## 지금까지 쓴 글 (끝부분)\n${novelTail(base.replace(/^#{2,}.*$/gm, ''), 1500)}`,
+    `## 할 일\n위 글이 길이 한도로 여기서 끊겼다. 바로 다음 문단부터 이어서 이 화를 끝까지 쓴다. 이미 쓴 문장을 되풀이하지 않는다. 본문만.`,
+  ].join('\n\n');
+}
 async function novelAi(kind, b) {
   closeMenus?.();
   if (!novelMode()) { showProblem(t('nv.prob'), { why: t('nv.notNovel') }); return; }
@@ -11543,8 +11565,10 @@ async function novelAi(kind, b) {
   } else prompt = novelWritePrompt(text.trim() ? '' : await novelPrevText());
   const maxTokens = novelTokens(kind === 'write' ? novelLeft() : kind === 'rewrite' ? (end - at) * 1.5 : 2000);
   runClaude.truncated = false;
-  const answer = await claudeOrPaste(prompt, { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free', maxTokens });
+  const ro = { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' };
+  let answer = await claudeOrPaste(prompt, { ...ro, maxTokens });
   if (answer == null) return;
+  if (kind !== 'rewrite') answer = await novelMore(answer, ro); // 고쳐 쓰기는 고른 부분만이라 이어 받지 않음
   const cut = runClaude.truncated;
   const clean = novelClean(cut ? novelDropCut(answer) : answer, kind === 'rewrite');
   if (!clean) { showProblem(t('nv.prob'), { why: t('nv.empty') }); return; }
@@ -11657,8 +11681,10 @@ async function novelWriteAll(b) {
     if (dirty) break; // 화를 못 옮겼으면 멈춤
     const prev = await novelPrevText();
     runClaude.truncated = false;
-    const answer = await runClaude(novelWritePrompt(prev), { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free', maxTokens: novelTokens(novelLeft()) });
+    const ro = { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' };
+    let answer = await runClaude(novelWritePrompt(prev), { ...ro, maxTokens: novelTokens(novelLeft()) });
     if (answer == null) break;
+    answer = await novelMore(answer, ro);
     const clean = novelClean(runClaude.truncated ? novelDropCut(answer) : answer, false);
     if (!clean) break;
     doc.scenes = parseNovelBody(clean); render(); touch();

@@ -262,7 +262,7 @@ const PORTONE_SDK = 'https://cdn.jsdelivr.net/npm/@portone/browser-sdk@0.2.1/dis
 const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도 서버 (나도보드와 같은 곳)
 const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 공개 값 (홈페이지·나도컷과 같음)
 /* 사업자 정보 (전자상거래법 표기). 대표자 이름은 법에 필요한 이 칸에만. 실제 값은 유료를 열 때 넣는다 — 자리표시가 남으면 보여 주지 않음 */
-const NADO_BIZ = { name: 'Atrnova', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{주소}', cs: '{고객센터}' };
+const NADO_BIZ = { name: '에이티알노바(ATR NOVA)', ceo: '{대표자}', reg: '{사업자등록번호}', mail: '{통신판매업신고번호}', addr: '{사업장주소}', cs: '{고객센터}', email: 'help@nadotool.com' };
 const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(v));
 
 // 설정: 홈페이지(main.js)와 같은 저장 (nado.lang · nado.tips)

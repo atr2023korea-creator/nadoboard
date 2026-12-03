@@ -112,6 +112,20 @@ async function flow(name, pstore, extra = () => {}) {
   ok(r.j.rev === 2 && (await call('GET', '/v1/pub/catalog')).j.works[0].episodes[0].title === '첫 출근(고침)', T('다시 올리면 rev 2, 목록도 바로 바뀜'));
   r = await call('GET', '/v1/pub/mine', { token });
   ok(r.status === 200 && r.j.works[0].id === id && r.j.works[0].episodes.some(e => e.n === 1 && e.rev === 2), T('GET mine'));
+  // 소설: medium novel 작품 → 화는 ndc 글 전체 (### 메모는 빼고 저장)
+  r = await call('POST', '/v1/pub/works', { token, body: { rights: true, title: '나도리의 밤샘 원고', pen: '잉크펜', synopsis: '드라마 신입 작가 나도리의 웹소설', medium: 'novel', lang: 'ko' } });
+  ok(r.status === 201, T('소설 작품 만들기'));
+  const nid = r.j.id;
+  const novel = '---\ntitle: 나도리의 밤샘 원고\nmedium: novel\n---\n## 장면 1 · 방송국 작가실\n나도리는 귀에 꽂은 잉크펜을 빼 들었다.\n### 메모\n작가만 보는 메모\n## 장면 2 · 새벽 골목\n첫차가 지나갔다.\n';
+  r = await call('PUT', `/v1/pub/works/${nid}/episodes/1`, { token, body: { ndc: novel, title: '1화 첫 대본' } });
+  ok(r.status === 200 && r.j.status === 'live', T('소설 화 올리기(ndc) → live'));
+  r = await call('PUT', `/v1/pub/works/${nid}/episodes/2`, { token, body: { ndc: '---\nmedium: novel\n---\n' + '가'.repeat(400000), title: '너무 긺' } });
+  ok(r.status === 400, T('소설 화 1MB 넘으면 거절'));
+  r = await call('GET', '/v1/pub/catalog');
+  const nw = r.j.works.find(w => w.id === nid);
+  ok(nw && nw.medium === 'novel' && nw.episodes.length === 1, T('목록에 소설 작품(medium novel)'));
+  r = await call('GET', `/v1/pub/works/${nid}/1`);
+  ok(r.status === 200 && /잉크펜을 빼 들었다/.test(r.buf.toString()) && /첫차가 지나갔다/.test(r.buf.toString()) && !/작가만 보는/.test(r.buf.toString()), T('소설 화 읽기: 본문 그대로, 메모는 빠짐'));
   // 조회수 (작가 아닌 독자 한 사람이 같은 날 두 번 → 1회)
   const reader = await login('reader@example.com', ['points']);
   await call('GET', `/v1/pub/works/${id}/1`, { token: reader }); await call('GET', `/v1/pub/works/${id}/1`, { token: reader });
@@ -129,7 +143,7 @@ async function flow(name, pstore, extra = () => {}) {
   await flow('DO kv + R2', createKvPubStore(kv, r2), async ({ h4, hs }) => {
     ok(r2.m.has('pub/' + hs[0]) && !r2.m.has('pub/' + h4), '[DO kv + R2] 그림 바이트는 R2 pub/<해시>, 지운 것은 R2에서도 지움');
     ok(kv.list('pub:').every(([, v]) => !/RIFF/.test(v)), '[DO kv + R2] kv에는 그림 바이트를 넣지 않음');
-    ok(kv.list('pub:w:').length === 1 && kv.list('ps:').length === 0, '[DO kv + R2] 게시 표는 pub: 앞머리 (이용권 ps: 등과 안 섞임)');
+    ok(kv.list('pub:w:').length === 2 && kv.list('ps:').length === 0, '[DO kv + R2] 게시 표는 pub: 앞머리 (이용권 ps: 등과 안 섞임)');
   });
 
   // 실제 HTTP: node server/index.js 와 같은 start()
@@ -149,6 +163,10 @@ async function flow(name, pstore, extra = () => {}) {
     const cat = await (await F('/v1/pub/catalog', { headers: { origin: 'null' } })).json();
     const img = Buffer.from(await (await F(`/v1/pub/img/${h}.webp`)).arrayBuffer());
     ok(miss.missing[0] === h && put.status === 200 && w.id && ep.status === 'live' && cat.works.some(x => x.id === w.id) && img.equals(b), '[node server/index.js] HTTP로 끝까지: missing → PUT → works → episodes → catalog → img');
+    const nw = await (await F('/v1/pub/works', { method: 'POST', headers: H, body: JSON.stringify({ rights: true, title: '나도리 HTTP 소설', pen: '잉크펜', medium: 'novel' }) })).json();
+    const nep = await (await F(`/v1/pub/works/${nw.id}/episodes/1`, { method: 'PUT', headers: H, body: JSON.stringify({ ndc: '---\nmedium: novel\n---\n## 장면 1\n나도리가 첫 대본을 넘겼다.\n', title: '1화' }) })).json();
+    const ntext = await (await F(`/v1/pub/works/${nw.id}/1`)).text();
+    ok(nep.status === 'live' && /첫 대본을 넘겼다/.test(ntext), '[node server/index.js] HTTP로 소설 화 올리기 → 읽기');
     const opt = await F('/v1/pub/works', { method: 'OPTIONS', headers: { origin: 'null' } });
     ok(opt.status === 204 && opt.headers.get('access-control-allow-origin') === 'null', '[node server/index.js] 시험판은 file://(출처 null) 나도보드도 허락');
   } finally { server.close(); }

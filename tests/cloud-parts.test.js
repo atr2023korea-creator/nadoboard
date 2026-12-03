@@ -62,6 +62,15 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
   r = await C.syncWork(pc, id, A);
   ok(r.rev === 2 && puts.length === 1, '글만 고치면 글만 올림 (영상 조각은 그대로)');
 
+  // 올리는 사이에 파일이 바뀌면 (해시를 잰 뒤 다시 읽었더니 다름) 멈추고 클라우드는 그대로
+  const reads = {};
+  const E = C.createMemoryFolder({ '나도리_2화.ndc': '# 2화' });
+  const read0 = E.read;
+  E.read = async p => { reads[p] = (reads[p] || 0) + 1; return reads[p] > 1 ? new TextEncoder().encode('# 2화 바뀜') : read0(p); };
+  const { id: id2 } = await pc.createWork('나도리 2', 'all');
+  const e2 = await err(C.syncWork(pc, id2, E));
+  ok(e2?.code === 'changed' && (await pc.manifest(id2)).rev === 0, '올리는 사이에 바뀐 파일: 멈추고 클라우드는 그대로');
+
   // 서버 지키기
   const big = crypto.randomBytes(PUT_MAX + 1);
   ok((await err(pc.put(sha256(big), big)))?.code === 'too_big', '한 번에 30MB 넘게 올리면 413 too_big (JSON)');

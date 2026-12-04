@@ -2719,7 +2719,7 @@ const I18N = {
     'tip.med.webtoon': '웹툰 판\n이 화의 웹툰 콘티(컷 표)예요. 목차·작품 설정·캐릭터는 세 판이 함께 써요.',
     'tip.med.novel': '소설 판\n같은 화를 소설로 써요. 같은 폴더에 "화 이름_소설.ndc"로 따로 저장돼요(웹툰 판은 그대로).',
     'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 같은 폴더에 "화 이름_영상.ndc"로 따로 저장돼요.',
-    'med.unsaved': '저장하지 못한 고침이 있어요. 저장하지 않고 다른 판으로 갈까요?', 'med.switched': '{m} 판으로 바꿨어요',
+    'med.unsaved': '저장하지 못한 고침이 있어요. 저장하지 않고 다른 판으로 갈까요?', 'med.legacyH': '이 화는 소설 글로 저장돼 있어요', 'med.legacy': '이 화 파일에는 소설 글이 들어 있어서 그대로 웹툰 표로 바꾸면 글이 지워질 수 있어요. 웹툰 대본이 필요하면 [다른 매체로 다시 만들기]로 웹툰 판을 따로 만드세요. 소설 글은 그대로 남아요.', 'med.switched': '{m} 판으로 바꿨어요',
     'med.seed.novel': '이 화의 소설 판이 아직 비어 있어요.', 'med.seed.video': '이 화의 영상 판이 아직 비어 있어요.',
     'med.seed.webtoon': '이 화의 웹툰 판이 아직 비어 있어요.',
     'btn.med.seed.webtoon': '웹툰 콘티를 뼈대로 가져오기', 'tip.med.seed.webtoon': '웹툰 콘티를 뼈대로 가져오기\n이 화의 웹툰 콘티를 이 판의 뼈대로 옮겨 와요(영상이면 컷이 샷이 돼요). 웹툰 판은 그대로예요. 크레딧이 들지 않아요.',
@@ -3445,7 +3445,7 @@ const I18N = {
     'tip.med.webtoon': 'Webtoon version\nThe webtoon conti (cut table) of this episode. The outline, work settings and characters are shared by all three versions.',
     'tip.med.novel': 'Novel version\nWrite the same episode as a novel. Saved separately in the same folder as "episode name_novel.ndc" (the webtoon version stays).',
     'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the same folder as "episode name_video.ndc".',
-    'med.unsaved': 'There are changes that could not be saved. Switch to the other version without saving?', 'med.switched': 'Switched to the {m} version',
+    'med.unsaved': 'There are changes that could not be saved. Switch to the other version without saving?', 'med.legacyH': 'This episode is saved as novel text', 'med.legacy': 'This episode file holds novel text, so turning it into a webtoon table could erase the text. If you need a webtoon script, make a separate webtoon version with [Remake in another medium]. The novel text stays as it is.', 'med.switched': 'Switched to the {m} version',
     'med.seed.novel': 'The novel version of this episode is still empty.', 'med.seed.video': 'The video version of this episode is still empty.',
     'med.seed.webtoon': 'The webtoon version of this episode is still empty.',
     'btn.med.seed.webtoon': 'Use the webtoon conti as a base', 'tip.med.seed.webtoon': 'Use the webtoon conti as a base\nBrings this episode\'s webtoon conti in as the base of this version (for video, cuts become shots). The webtoon version stays. Uses no credits.',
@@ -4461,7 +4461,7 @@ const BASE_KEYS = ['ep', 'set', 'out'];
   목차(마스터)·작품설정·캐릭터·미리보기 칸은 같고, 가운데 판만 바뀐다. 바꿀 때 고친 것이 있으면 먼저 저장한다 */
 const MED_DIR = { novel: { ko: '_소설', en: '_novel' }, video: { ko: '_영상', en: '_video' } }; // 화 파일 이름 꼬리
 const MED_TAIL_RE = /_(소설|novel|영상|video)\.ndc$/i;
-let medView = 'webtoon';
+let medView = 'webtoon', medForce = false; // medForce: 웹툰 판을 눌러 고른 뒤에는 소설 글이 있어도 웹툰 표로 (2026-12-04 대표님 10번)
 const medDirName = (v, lang = prefs.lang) => MED_DIR[v]?.[lang === 'en' ? 'en' : 'ko'] || '';
 const viewPath = (name, v = medView, lang) => !name || v === 'webtoon' ? name : name.replace(/\.ndc$/i, '') + medDirName(v, lang) + '.ndc';
 // 그 판 파일 읽기 (두 언어 폴더 모두) → 글 | null
@@ -4483,7 +4483,18 @@ async function readViewDoc(name, v = medView, from = doc) {
 const docEmpty = d => !d.scenes.some(s => (s.prose || '').trim() || s.cuts.some(c => cutHasContent(c)));
 async function switchMed(v) {
   if (!MED_DIR[v] && v !== 'webtoon') return;
-  if (v === medView) return;
+  if (v === medView) {
+    // [웹툰]을 눌렀는데 소설 화면이 떠 있으면(예전 소설 작품의 글) 웹툰 표로 바꾼다 (2026-12-04 대표님: 웹툰 버튼을 눌렀는데 소설이 뜸)
+    if (v === 'webtoon' && novelMode()) {
+      // 이 화 파일에 소설 글이 있으면 웹툰 표로 바꿔 저장하면 글이 사라지므로 바꾸지 않고 안내 (다시 만들기로 웹툰 판을 따로 만든다)
+      if (doc.scenes.some(s => (s.prose || '').trim())) { showProblem(t('med.legacyH'), { why: t('med.legacy'), acts: [{ label: t('btn.remake'), tip: t('tip.remake'), fn: () => openRemake('webtoon') }] }); return; }
+      medForce = true; render(); renderMed(); updateTitle(); toast(t('med.switched', { m: t('med.webtoon') }));
+    }
+    return;
+  }
+  // 예전 소설 작품(작품 설정이 소설, 웹툰 화 파일에 소설 글)을 보고 있으면 이미 소설 화면: [소설]을 눌러도 다른 판 파일(_소설)을 열지 않는다 (10번: 다른 소설이 뜸)
+  if (v === 'novel' && medView === 'webtoon' && !medForce && novelMode()) { renderMed(); return; }
+  medForce = false;
   if (dirty) {
     if (dir) await save(false, { quiet: true });
     if (dirty && !(await ask(t('med.unsaved')))) return;
@@ -4500,7 +4511,8 @@ async function switchMed(v) {
   toast(t('med.switched', { m: t('med.' + v) }));
 }
 function renderMed() {
-  for (const b of document.querySelectorAll('#med-tabs [data-med]')) { const on = b.dataset.med === medView; b.classList.toggle('on', on && curTab === 'conti'); b.classList.toggle('cur', on); b.setAttribute('aria-selected', String(on && curTab === 'conti')); }
+  const shown = medView === 'webtoon' && novelMode() ? 'novel' : medView; // 버튼은 지금 보이는 화면 기준 (7·10번: 웹툰이 켜져 있는데 소설이 보이던 것)
+  for (const b of document.querySelectorAll('#med-tabs [data-med]')) { const on = b.dataset.med === shown; b.classList.toggle('on', on && curTab === 'conti'); b.classList.toggle('cur', on); b.setAttribute('aria-selected', String(on && curTab === 'conti')); }
   document.body.dataset.med = medView; $('#med-tabs')?.setAttribute('aria-label', t('med.label'));
   // 빈 웹툰·영상 판: 다른 두 판(웹툰·소설·영상)에서 뼈대 가져오기. 소설 판은 웹툰 글이 통째로 들어오지 않게 시놉시스 창의 [웹툰 줄거리 가져오기]로만
   const seed = $('#med-seed'); if (!seed) return;
@@ -11301,7 +11313,9 @@ function novelMode() {
   try {
     if (!doc?.scenes) return false;
     const cuts = doc.scenes.some(s => s.cuts.some(c => c.sketch || c.scene || c.intent || c.dialogue || c.refs.length || c.prompt || c.results.length));
-    return !cuts && (isNovel() || doc.scenes.some(s => (s.prose || '').trim()));
+    const prose = doc.scenes.some(s => (s.prose || '').trim());
+    if (medForce && !prose) return false; // [웹툰]을 골랐어도 소설 글이 든 화는 소설로 (표로 저장하면 글이 지워지므로)
+    return !cuts && (isNovel() || prose);
   } catch { return false; }
 }
 // 한 줄 = 한 문단: 빈 줄은 빼고 줄 끝 공백 정리 (철칙 3)

@@ -21,6 +21,12 @@ ok(!out.includes(JSZIP_CDN) && out.includes('vendor/jszip/jszip.min.js') && fs.e
 ok(out.replace('\n' + HEAD, '').split('vendor/jszip/jszip.min.js').join(JSZIP_CDN) === editor, '그 밖에는 편집기를 한 글자도 바꾸지 않음');
 ok(EXTRA.every(f => fs.existsSync(path.join(ROOT, f))) && /DRAW_URL = \{ draw: 'draw.html', pen: 'pen.html', balloon: 'balloon.html' \}/.test(editor), '그리기·펜·말풍선 화면과 부품을 같이 넣음 (편집기가 부르는 이름과 같음)');
 
+{ // 편집기가 창 안에 여는 화면(iframe)은 모두 앱에 넣는다 — video/editor.html 이 빠져 [영상 편집]이 하얀 빈칸이던 것 (2026-12-04 실기기)
+  const frames = [...new Set([...editor.matchAll(/iframe'?,\s*\{\s*src:\s*[`'"]([\w./-]+\.html)/g)].map(m => m[1]))];
+  const missing = frames.filter(f => f !== 'viewer.html' && !EXTRA.includes(f));
+  ok(frames.includes('video/editor.html') && !missing.length, '편집기가 여는 화면 모두 앱에 넣음 (영상편집기 video/editor.html 포함)' + (missing.length ? ' — 빠짐: ' + missing : ''));
+  ok(['video/editor-core.js', 'video/animatic-core.js'].every(f => EXTRA.includes(f)), '영상편집기 부품(editor-core.js·animatic-core.js)도 함께'); }
+
 // 2. 설정 파일: 앱 이름 나도보드, 회사 Atrnova, 데스크톱판과 같은 앱 id (철칙 5: 개인 이름 없음)
 const cap = JSON.parse(read('capacitor.config.json')), pkg = JSON.parse(read('package.json')), man = JSON.parse(read('web/manifest.webmanifest'));
 ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && cap.webDir === 'www', 'Capacitor: com.atrnova.nadoboard · 나도보드 · www');
@@ -188,7 +194,7 @@ setTimeout(async () => {
   // 3-3. 다시 고를 때는 목록에 작품이 보이고, 취소하면 AbortError
   const pick2 = w.showDirectoryPicker();
   const dlg2 = await until(() => doc.querySelector('#nt-pick'));
-  ok([...dlg2.querySelectorAll('.nt-work')].map(b => b.textContent).join() === '📁 하루의길', '작품 목록');
+  ok([...dlg2.querySelectorAll('.nt-work')].map(b => b.textContent).join() === '하루의길' && !!dlg2.querySelector('.nt-work svg'), '작품 목록 (이모지 대신 선 아이콘)');
   dlg2.querySelector('.nt-new').value = '하루의길'; dlg2.querySelector('button.primary').click(); await wait();
   ok(/같은 이름/.test(dlg2.querySelector('.nt-msg').textContent), '같은 이름 작품은 새로 만들지 않고 안내');
   [...dlg2.querySelectorAll('button')].find(b => b.textContent === '취소').click();

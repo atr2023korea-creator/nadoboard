@@ -18,7 +18,7 @@ const cloud = createCloud({ store: cstore, vault: createVault(master), now: () =
 const handle = createApp({ store, providers: { text: mock, image: { mock } }, now: () => clock, dev: true, cloud });
 const fetchApp = (url, init = {}) => handle(new Request(url, init));
 const API = 'http://localhost';
-const enc = s => new TextEncoder().encode(s);
+const enc = s => new TextEncoder().encode(s), dec = b => new TextDecoder().decode(b);
 
 async function login(email, device, scopes) {
   const c = C.createClient({ api: API, fetch: fetchApp });
@@ -108,6 +108,9 @@ const err = async p => { try { await p; return null; } catch (e) { return e; } }
   /* ===== 6. 기록·되살리기·휴지통 ===== */
   const h = await pc.c.history(id);
   ok(h.items[0].rev > h.items.at(-1).rev && h.items.some(x => x.device === '갤럭시 탭'), '판 기록: 언제·어느 기기·무엇');
+  const r1 = await pc.c.revFiles(id, 1), f1 = r1.files['1화.ndc'];
+  ok(r1.rev === 1 && f1 && dec(await C.getFile(pc.c, id, f1)).includes('- 대사: 안녕'), '지난 판 하나의 파일 목록 → 그 판의 한 화 글만 받기 (한 화 지난 글 보기, 대표님 4번)');
+  ok((await err(pc.c.revFiles(id, 9999))).code === 'not_found', '없는 판은 not_found');
   const before = (await pc.c.manifest(id)).rev;
   r = await pc.c.restore(id, 1);
   ok(r.rev === before + 1, '판 1로 되살리기 → 새 판으로');

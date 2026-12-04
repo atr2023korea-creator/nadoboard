@@ -64,6 +64,7 @@
       file: (id, hash) => call('GET', w(id) + '/files/' + hash),
       commit: (id, base, changes) => call('POST', w(id) + '/commit', { base, changes }),
       history: id => call('GET', w(id) + '/history'),
+      revFiles: (id, rev) => call('GET', w(id) + '/history?rev=' + Number(rev)), // 지난 판 하나의 파일 목록 { rev, at, files }
       restore: (id, rev) => call('POST', w(id) + '/restore', { rev }),
       removeWork: id => call('DELETE', w(id)),
       undelete: id => call('POST', w(id) + '/undelete', {}),
@@ -250,5 +251,5 @@
     };
   }
 
-  return { createClient, syncWork, emptyRisk, fetchFile, PART, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
+  return { createClient, syncWork, emptyRisk, fetchFile, getFile, PART, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
 });

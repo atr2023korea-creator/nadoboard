@@ -207,8 +207,12 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
       const bytes = vault.decrypt(dataKey(u.email), u.email, fileHash, b.box);
       return new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-nado-hash': fileHash, 'cache-control': 'private, no-store' } });
     }
-    if (sub === 'history' && method === 'GET')
+    if (sub === 'history' && method === 'GET') {
+      // ?rev=N: 지난 판 하나의 파일 목록 (한 화만 지난 글 보기·되돌리기, 2026-12-04 대표님 4번). 내용은 files/<hash> 로 받는다
+      const want = url.searchParams.get('rev');
+      if (want != null) { const h = w.history.find(x => x.rev === Number(want)); if (!h) fail('not_found'); return json({ rev: h.rev, at: h.at, files: h.files }); }
       return json({ items: w.history.slice().reverse().map(h => ({ rev: h.rev, at: h.at, device: h.device, changed: h.changed })) });
+    }
     if (sub === 'restore' && method === 'POST') { // 되살리기도 새 판으로
       const b = await body(req), h = w.history.find(x => x.rev === b.rev);
       if (!h) fail('not_found');

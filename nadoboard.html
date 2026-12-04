@@ -503,6 +503,10 @@ body:not(.prev-on) #prev-fold{display:block}
 .aip-a{white-space:pre-wrap;line-height:1.65;font-size:13px;max-height:320px;overflow:auto}
 .aip-q{margin:8px 0 0;font-size:12px;color:var(--muted)}.aip-q summary{cursor:pointer}.aip-q pre{white-space:pre-wrap;max-height:240px;overflow:auto;background:var(--sub);border-radius:8px;padding:8px;font-size:11.5px}
 .aip-acts{display:flex;gap:6px;justify-content:flex-end;margin:6px 0 0}
+#ver-dlg{width:min(1000px,96vw)}.ver-sub{font-size:13px;color:var(--muted);margin:0 0 10px}.ver-n{font-size:12px;color:var(--muted)}
+.ver-wrap{display:flex;gap:10px;height:min(60vh,560px)}.ver-list{width:250px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.ver-list button{text-align:left;font-size:12.5px;line-height:1.45;padding:6px 10px}.ver-list button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}.ver-list small{display:block;color:var(--muted)}
+.ver-text{flex:1;min-width:0;overflow:auto;white-space:pre-wrap;background:var(--sub);border-radius:8px;padding:12px;margin:0;font-family:inherit;font-size:13px;line-height:1.7}
 .aip-none{color:var(--muted);font-size:13px;line-height:1.6}
 .aip-ptr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1.5px dashed color-mix(in srgb,var(--c-ai) 50%,var(--soft));border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px}
 .split{display:none;flex:none;width:6px;cursor:col-resize;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:transparent;touch-action:none}
@@ -1744,6 +1748,7 @@ body.narrow header.bar .dd hr{display:none}
       file: (id, hash) => call('GET', w(id) + '/files/' + hash),
       commit: (id, base, changes) => call('POST', w(id) + '/commit', { base, changes }),
       history: id => call('GET', w(id) + '/history'),
+      revFiles: (id, rev) => call('GET', w(id) + '/history?rev=' + Number(rev)), // 지난 판 하나의 파일 목록 { rev, at, files }
       restore: (id, rev) => call('POST', w(id) + '/restore', { rev }),
       removeWork: id => call('DELETE', w(id)),
       undelete: id => call('POST', w(id) + '/undelete', {}),
@@ -1930,7 +1935,7 @@ body.narrow header.bar .dd hr{display:none}
     };
   }
 
-  return { createClient, syncWork, emptyRisk, fetchFile, PART, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
+  return { createClient, syncWork, emptyRisk, fetchFile, getFile, PART, createMemoryFolder, safePath, pickPaths, sha256, CloudError, MASTER_BACKUPS_KEEP };
 });
 // ==cloud/client.js 끝==
 </script>
@@ -1957,6 +1962,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="f-print" class="hm" role="menuitem" data-ic="🖨️" data-i18n="btn.print" data-tip-key="tip.print"></button>
             <button id="f-remake" role="menuitem" data-ic="🔁" data-i18n="btn.remake" data-tip-key="tip.remake"></button>
             <hr>
+            <button id="b-epver" class="hm" role="menuitem" data-ic="🕘" data-i18n="ver.menu" data-tip-key="tip.ver.menu"></button>
             <button id="b-restore" class="hm" role="menuitem" data-ic="🕘" data-i18n="btn.restore" data-tip-key="tip.restore"></button>
             <hr>
             <button id="b-copy" class="hm" role="menuitem" data-ic="📋" data-kbd="Ctrl+Shift+C" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
@@ -2141,6 +2147,9 @@ body.narrow header.bar .dd hr{display:none}
 </section>
 </main>
 <div id="split-r" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
+<dialog id="ver-dlg" aria-labelledby="ver-h"><h3 id="ver-h"></h3><p class="ver-sub" data-i18n="ver.sub"></p>
+  <div class="ver-wrap"><div id="ver-list" class="ver-list"></div><pre id="ver-text" class="ver-text"></pre></div>
+  <div class="syn-actions"><span id="ver-n" class="ver-n"></span><span style="flex:1"></span><button id="ver-restore" type="button" class="primary" data-i18n="ver.restore" data-tip-key="tip.ver.restore" disabled></button><button id="ver-close" type="button" data-i18n="ver.close" data-tip-key="tip.ver.close"></button></div></dialog>
 <aside id="prev-fold"><button id="prev-unfold" type="button" data-tip-key="tip.prev.unfold"><span aria-hidden="true">&laquo;</span><span class="pf-t" data-i18n="prev.fold"></span></button></aside>
 <aside id="preview" aria-labelledby="prev-h">
   <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🤖" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="aip-h" role="tab" type="button" data-ic="chat" aria-controls="aip-body" data-i18n="aip.h" data-tip-key="tip.prevT.aip"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button><button id="check-h" role="tab" type="button" data-ic="check" aria-controls="check-body" data-i18n="chk.tab" data-tip-key="tip.prevT.check" hidden></button></div>
@@ -2606,7 +2615,7 @@ const I18N = {
     'paste.touch': '길게 눌러 붙여넣기', 'btn.share': '보내기', 'tip.share': '보내기\n지금 대본(.ndc)을 카카오톡·메일·드라이브 같은 다른 앱으로 보내요. 그림은 함께 가지 않아요.', 'share.fail': '보내지 못했어요',
     'draft.ask': '저장하지 않은 초안이 있어요 ({name}, {when}). 되살릴까요?\n(글만 되살아나요. 저장하지 않은 새 그림은 빠져요)', 'draft.done': '초안을 되살렸어요. 잊지 말고 저장하세요', 'draft.fail': '초안을 되살리지 못했어요',
     'tip.appMenu': '데스크톱판 메뉴 항목이에요.',
-    'btn.restore': '이전 목차로 되돌리기', 'tip.restore': '이전 목차로 되돌리기\n프로젝트 파일(_마스터.ndc)을 저장할 때마다 남긴 백업 중 하나를 골라요. 지금과 다른 점을 먼저 보여 주고, 되돌리면 지금 목차도 백업돼요.',
+    'ver.menu': '이 화의 지난 글 보기…', 'tip.ver.menu': '이 화의 지난 글 보기\n저장할 때마다 남긴 이 화의 예전 글(이 컴퓨터 백업·클라우드 지난 판)을 골라 보고, 원하는 글로 이 화만 되돌려요. 다른 화는 그대로예요.', 'ver.h': '이 화의 지난 글 · {ep}', 'ver.sub': '왼쪽에서 고르면 오른쪽에 그때의 글이 보여요. [이 글로 되돌리기]를 누르면 이 화만 바뀌고, 지금 글은 백업에 남아요.', 'ver.local': '이 컴퓨터 백업', 'ver.cloud': '클라우드 {rev}판', 'ver.none': '이 화의 지난 글이 없어요. 저장할 때마다 이 컴퓨터의 .nado-backup 폴더와 클라우드(동기화한 작품)에 남아요.', 'ver.needFile': '저장한 화 파일을 연 뒤에 지난 글을 볼 수 있어요.', 'ver.loading': '지난 글을 찾는 중…', 'ver.readFail': '이 글을 읽지 못했어요.', 'ver.restore': '이 글로 되돌리기', 'tip.ver.restore': '이 글로 되돌리기\n고른 지난 글로 이 화만 바꾸고 저장해요. 지금 글은 백업에 남아서 다시 되돌릴 수 있어요.', 'ver.close': '닫기', 'tip.ver.close': '닫기\n지난 글 창을 닫아요. 아무것도 바뀌지 않아요.', 'ver.ask': '{when}의 글로 이 화({ep})를 되돌릴까요? 지금 글은 백업에 남아요.', 'ver.done': '이 화를 지난 글로 되돌렸어요 (지금 글은 백업에 남음)', 'ver.bad': '이 글은 나도콘티 형식이 아니라 되돌릴 수 없어요.', 'tip.ver.item': '{label}\n누르면 그때의 이 화 글을 오른쪽에 보여 줘요.', 'ver.chars': '{n}자', 'btn.restore': '이전 목차로 되돌리기', 'tip.restore': '이전 목차로 되돌리기\n프로젝트 파일(_마스터.ndc)을 저장할 때마다 남긴 백업 중 하나를 골라요. 지금과 다른 점을 먼저 보여 주고, 되돌리면 지금 목차도 백업돼요.',
     'restore.needFolder': '작품 폴더를 먼저 열어 주세요', 'restore.none': '되돌릴 이전 목차가 없어요', 'restore.readFail': '백업을 읽지 못했어요',
     'restore.ask': '{when} 목차로 되돌릴까요? 지금과 다른 점:\n{list}\n\n(지금 목차는 백업돼요)', 'restore.same': '· 다른 점 없음', 'restore.note': '되돌리기', 'restore.done': '이전 목차로 되돌렸어요',
     'toast.epMoved': '{from}화를 {to}번째로 옮기고 목차를 저장했어요 (예전 목차는 백업)', 'toast.epMovedUnsaved': '{from}화를 {to}번째로 옮겼어요. 저장하면 목차에 남아요',
@@ -3332,7 +3341,7 @@ const I18N = {
     'paste.touch': 'long-press to paste', 'btn.share': 'Share', 'tip.share': 'Share\nSends the current script (.ndc) to another app such as KakaoTalk, mail or Drive. Images are not included.', 'share.fail': 'Could not share',
     'draft.ask': 'There is an unsaved draft ({name}, {when}). Restore it?\n(Only the text comes back. New unsaved images are left out)', 'draft.done': 'Draft restored. Remember to save', 'draft.fail': 'Could not restore the draft',
     'tip.appMenu': 'A desktop app menu item.',
-    'btn.restore': 'Restore an earlier outline', 'tip.restore': 'Restore an earlier outline\nPick one of the backups saved each time the project file (_master.ndc) was saved. Shows what differs from now first; the current outline is backed up too.',
+    'ver.menu': 'Past text of this episode…', 'tip.ver.menu': 'Past text of this episode\nSee the earlier texts of this episode kept at each save (backups on this computer and past cloud versions), and bring back only this episode to the one you pick. Other episodes stay as they are.', 'ver.h': 'Past text of this episode · {ep}', 'ver.sub': 'Pick one on the left to see that text on the right. [Bring back this text] changes only this episode; the current text stays in the backups.', 'ver.local': 'Backup on this computer', 'ver.cloud': 'Cloud version {rev}', 'ver.none': 'No past text for this episode. Each save keeps one in the .nado-backup folder on this computer and in the cloud (synced works).', 'ver.needFile': 'Open a saved episode file to see its past text.', 'ver.loading': 'Looking for past text…', 'ver.readFail': 'Could not read this text.', 'ver.restore': 'Bring back this text', 'tip.ver.restore': 'Bring back this text\nReplaces only this episode with the chosen past text and saves. The current text stays in the backups so you can go back again.', 'ver.close': 'Close', 'tip.ver.close': 'Close\nCloses the past text window. Nothing changes.', 'ver.ask': 'Bring this episode ({ep}) back to the text from {when}? The current text stays in the backups.', 'ver.done': 'Brought this episode back to the past text (the current text is in the backups)', 'ver.bad': 'This text is not in NadoConti format, so it cannot be brought back.', 'tip.ver.item': '{label}\nClick to show the episode text from that time on the right.', 'ver.chars': '{n} chars', 'btn.restore': 'Restore an earlier outline', 'tip.restore': 'Restore an earlier outline\nPick one of the backups saved each time the project file (_master.ndc) was saved. Shows what differs from now first; the current outline is backed up too.',
     'restore.needFolder': 'Open the work folder first', 'restore.none': 'No earlier outline to restore', 'restore.readFail': 'Could not read the backup',
     'restore.ask': 'Restore the outline from {when}? Differences from now:\n{list}\n\n(The current outline is backed up)', 'restore.same': '· No differences', 'restore.note': 'restore', 'restore.done': 'Restored the earlier outline',
     'toast.epMoved': 'Moved ep{from} to position {to} and saved the outline (old outline backed up)', 'toast.epMovedUnsaved': 'Moved ep{from} to position {to}. Save to keep it in the outline',
@@ -5584,6 +5593,69 @@ async function restoreMaster() {
   toast(t('restore.done'));
 }
 
+/* ================= 이 화의 지난 글 (2026-12-04 대표님 4번: "1화만 예전 글에서 찾아 바꿀 수 있어야 한다. 저장된 이전 글을 볼 수 있는 탐색기")
+  이 컴퓨터의 .nado-backup(저장할 때마다 남김)과 클라우드 지난 판에서 이 화 파일만 골라 보고, 고른 글로 이 화만 되돌린다. 되돌리기도 저장이라 지금 글은 백업에 남는다 */
+const epVerPath = () => (fileName ? viewPath(fileName) : '');
+async function epVersions() {
+  const path = epVerPath(), out = [];
+  if (!dir || !path) return out;
+  try {
+    let list;
+    if (window.nadoDesktop?.backups && dir._root != null) { const r = await window.nadoDesktop.backups(dir._root, path); list = r?.error ? [] : Array.isArray(r) ? r : (r?.value || []); }
+    else list = NadoMaster.listBackups(await backupNames(await backupDir(false)), path);
+    for (const b of list) out.push({ src: 'local', at: +new Date(b.time), note: (b.note || '').replace(/-/g, ' '), read: () => readMasterBackup(b.name) });
+  } catch { }
+  try {
+    const wid = nado.token && cloudScope(cloudStore()).works?.[folderKey()];
+    if (wid) {
+      const c = cloudClient(), { items = [] } = await c.history(wid);
+      for (const h of items.filter(h => (h.changed || []).includes(path)).slice(0, 40))
+        out.push({ src: 'cloud', at: +new Date(h.at), note: h.device || '', rev: h.rev, read: async () => { const { files = {} } = await c.revFiles(wid, h.rev); const f = files[path]; if (!f) throw new Error('none'); return new TextDecoder().decode(await NadoCloud.getFile(c, wid, f)); } });
+    }
+  } catch { }
+  return out.sort((a, b) => b.at - a.at);
+}
+const verLabel = v => `${v.src === 'cloud' ? t('ver.cloud', { rev: v.rev }) : t('ver.local')} · ${new Date(v.at).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR')}`;
+const verBody = text => String(text || '').replace(/^\uFEFF?---[\s\S]*?\n---[ \t]*\r?\n/, '').replace(/<!--[\s\S]*?-->\s*/g, '').trim();
+async function epVerOpen() {
+  closeMenus?.(); hideTip();
+  if (!dir || !fileName) { showProblem(t('ver.menu').replace(/…$/, ''), { why: t('ver.needFile') }); return; }
+  const dlg = $('#ver-dlg'), list = $('#ver-list'), pre = $('#ver-text'), go = $('#ver-restore'), ep = W().ep(novelEps().cur?.order || doc.episode || 1);
+  $('#ver-h').textContent = t('ver.h', { ep }); applyStatic(dlg);
+  list.replaceChildren(); pre.textContent = t('ver.loading'); $('#ver-n').textContent = ''; go.disabled = true;
+  let pick = null, text = '';
+  $('#ver-close').onclick = () => dlg.close();
+  go.onclick = async () => {
+    if (!pick || !text) return;
+    const when = verLabel(pick); dlg.close();
+    if (!(await ask(t('ver.ask', { when, ep })))) return;
+    let d; try { d = parseNdc(text); } catch { d = null; }
+    if (!d || !d.scenes?.length) { showProblem(t('ver.restore'), { why: t('ver.bad') }); return; }
+    if (!d.title) d.title = doc.title;
+    doc = d; novelProp = null; dirty = true; render();
+    await save(false, { quiet: true });
+    if (!dirty) toast(t('ver.done'));
+  };
+  dlg.showModal();
+  const vers = await epVersions();
+  if (!dlg.open) return;
+  if (!vers.length) { pre.textContent = t('ver.none'); return; }
+  pre.textContent = '';
+  list.replaceChildren(...vers.map(v => {
+    const label = verLabel(v), b = el('button', { type: 'button', 'data-tip': t('tip.ver.item', { label }) }, label, ...(v.note ? [el('small', {}, v.note)] : []));
+    b.onclick = async () => {
+      for (const x of list.children) x.classList.toggle('on', x === b);
+      pick = v; text = ''; go.disabled = true; pre.textContent = t('ver.loading');
+      try { text = await v.read(); } catch { text = ''; }
+      if (pick !== v) return;
+      const body = verBody(text);
+      pre.textContent = text ? body : t('ver.readFail'); $('#ver-n').textContent = text ? t('ver.chars', { n: fmtN(body.length) }) : '';
+      go.disabled = !text;
+    };
+    return b;
+  }));
+  list.firstElementChild?.click();
+}
 function renderRail() {
   const box = $('#rail-list'); if (!box) return;
   const w = W(), firstLine = s => oneLine(s).slice(0, 40);
@@ -6429,6 +6501,7 @@ function openEpMenu(e, n, x, y, from) {
     item('⬆️', t('ep.up'), t('tip.ep.up'), () => moveEp(e.order, e.order - 1), e.order <= 1),
     item('⬇️', t('ep.down'), t('tip.ep.down'), () => moveEp(e.order, e.order + 1), e.order >= n),
     el('hr'),
+    item('🕘', t('ver.menu'), t('tip.ver.menu'), async () => { await openEp(e); if (e.file === fileName) epVerOpen(); }, !e.file || !dir),
     item('🕘', t('btn.restore'), t('tip.restore'), () => restoreMaster(), !dir));
   m.classList.add('open');
   m.style.left = Math.max(8, Math.min(x, innerWidth - (m.offsetWidth || 240) - 8)) + 'px';
@@ -10302,6 +10375,7 @@ document.addEventListener('scroll', hideTip, true);
 function updateTitle() {
   const name = fileName ? `${dir ? dir.name + '/' : ''}${viewPath(fileName)}` : t('fname.new');
   $('#fname').textContent = (dirty ? '● ' : '') + name;
+  const ev = $('#b-epver'); if (ev) ev.disabled = !dir || !fileName; // 이 화의 지난 글: 저장한 화 파일을 열었을 때만
   const rb = $('#b-restore'); if (rb) rb.disabled = !dir; // 이전 목차로 되돌리기: 작품 폴더를 열었을 때만 (데스크톱판·폴더 열기)
   document.title = (dirty ? '● ' : '') + (fileName || t('fname.newShort')) + ' - ' + t('app');
   dtReport();
@@ -11303,6 +11377,7 @@ $('#t-addscene').onclick = $('#rail-add').onclick = () => { showTab('conti'); ad
 $('#rail-ai-all').onclick = () => (novelMode() ? novelWriteAll : scriptWriteAll)($('#rail-ai-all'));
 $('#t-addcut').onclick = () => { showTab('conti'); $('#b-addcut').click(); };
 $('#b-restore').onclick = () => restoreMaster();
+$('#b-epver').onclick = () => { closeMenus?.(); epVerOpen(); };
 $('#syn-ep-when').addEventListener('change', e => setEpWhen(e.target.value));
 $('#t-genall').onclick = e => genAll(e.currentTarget);
 $('#t-videoall').onclick = e => videoAll(e.currentTarget);

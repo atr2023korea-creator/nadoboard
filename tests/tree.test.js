@@ -32,6 +32,7 @@ setTimeout(async () => {
   w.document.querySelectorAll('#syn-modes .mode')[0].querySelector('input').dispatchEvent(new w.Event('change'));
   // 1단계
   run(`setting.synopsis='회사원 민수가 웹툰 작가의 꿈을 이루는 이야기'`);
+  w.document.querySelectorAll('#syn-kind .chip')[1].click(); // 완결형 (기본은 연재형)
   $('#syn-eps').value = '12';
   $('#b-outline-prompt').click(); await tick();
   ok(clip.includes('전체 12화') && clip.includes('## 1부 · (제목)') && clip.includes('## 복선') && clip.includes('회사원 민수'), '1단계 목차 요청');

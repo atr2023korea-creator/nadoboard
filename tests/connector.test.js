@@ -33,6 +33,13 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(/나도웹툰: 화 2개 \(소설 판 2\)/.test(lw), '작품 목록: 화 수는 웹툰 판만, 판 수는 따로');
   ok(/- 나도웹툰_1화\.ndc \(씬 \d+, 컷 \d+\) · 소설 판 나도웹툰_1화_소설\.ndc \(소설, \d+자\)/.test(rw) && rw.includes('- (웹툰 판 없음) 소설 판 나도웹툰_9화_novel.ndc'), '작품 맥락: 화마다 판을 묶어서');
   fs.rmSync(path.join(wd, '나도웹툰_1화_소설.ndc')); fs.rmSync(path.join(wd, '나도웹툰_9화_novel.ndc'));
+  // 소설 판은 컷 없이 통 글로 쓸 수 있고(판 가리기: 컷 없이 본문이면 소설), 영상 판·빈 화는 거절
+  const nv = await call('nado_write_file', { work: '나도웹툰', file: '나도웹툰_1화_소설.ndc', text: '---\nformat: ndc\nversion: 0.5\nepisode: 1\nmedium: novel\nlang: ko\n---\n\n새벽 두 시.\n"나도 할 수 있을까."\n' });
+  const vd = await call('nado_write_file', { work: '나도웹툰', file: '나도웹툰_1화_영상.ndc', text: '---\nformat: ndc\nmedium: video\n---\n\n글만 있음\n' });
+  const em = await call('nado_write_file', { work: '나도웹툰', file: '나도웹툰_8화.ndc', text: '---\nformat: ndc\n---\n\n<!-- 주석만 -->\n' });
+  ok(!nv.isError && fs.existsSync(path.join(wd, '나도웹툰_1화_소설.ndc')) && vd.isError && em.isError && !fs.existsSync(path.join(wd, '나도웹툰_8화.ndc')), '소설 판 통 글 쓰기, 샷 없는 영상 판·빈 화는 거절: ' + [nv, vd, em].map(txt).join(' / '));
+  fs.rmSync(path.join(wd, '나도웹툰_1화_소설.ndc'));
+  ok(init.result.instructions.includes("'프로젝트(파일)'"), '안내: 화면의 프로젝트 = _마스터.ndc');
   // 안전장치
   const r1 = await call('nado_read_file', { work: '나도웹툰', file: '../../secret.md' });
   const r2 = await call('nado_read_work', { work: '..' });

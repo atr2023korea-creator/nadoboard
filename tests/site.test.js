@@ -44,6 +44,11 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
     ok(s.d.title && !s.d.title.includes('title.'), `${p}: 쪽 제목 "${s.d.title}"`);
     s.w.close();
   }
+  { // 검색엔진: robots.txt(결제 쪽 제외)·sitemap.xml에 공개 쪽 모두
+    const sm = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8'), rb = fs.readFileSync(path.join(SITE, 'robots.txt'), 'utf8');
+    const miss = PAGES.filter(p => p !== '404.html').map(p => p === 'index.html' ? '' : p === 'product.html' ? 'product.html?p=board' : p).filter(p => !sm.includes(`<loc>https://nadotool.com/${p.replace(/&/g, '&amp;')}</loc>`));
+    ok(miss.length === 0 && !sm.includes('pay.html') && /Disallow: \/pay\.html/.test(rb) && rb.includes('Sitemap: https://nadotool.com/sitemap.xml'), '검색엔진: sitemap.xml에 공개 쪽 모두, robots.txt는 결제 쪽 제외 ' + miss.join());
+  }
 
   // 머리줄·전체 메뉴·로그인 (첫 화면)
   const h = await open('index.html');

@@ -1,0 +1,6 @@
+# 나도컷 · nadocut.com (포인트·작가 쪽은 내 계정 화면이라 검색에 넣지 않음)
+User-agent: *
+Disallow: /points.html
+Disallow: /author.html
+
+Sitemap: https://nadocut.com/sitemap.xml

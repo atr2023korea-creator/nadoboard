@@ -112,7 +112,7 @@ ok(M.fromLegacy(legacy.replace('lang: ko', 'lang: en')).name === '_master.ndc' &
   const oldRead = await call('nado_read_work', { work: '옛작품' });
   ok(oldRead.includes('구성.md (다음에 쓸 때 _마스터.ndc 로 바뀜)') && oldRead.includes('format: ndc-master'), '커넥터: 구성.md 만 있는 예전 작품도 열림 (마스터로 보여 줌)');
   const wr = await call('nado_write_file', { work: '옛작품', file: '구성.md', text: legacy.replace('- 요약: 가', '- 요약: 가가') });
-  ok(/저장했어요: 옛작품\/_마스터\.ndc \(구성\.md 대신 마스터 파일로\)/.test(wr) && !fs.existsSync(path.join(cw, '구성.md')) && fs.readdirSync(path.join(cw, BACKUP)).some(n => n.endsWith('_구성.md') && fs.readFileSync(path.join(cw, BACKUP, n), 'utf8') === legacy), '커넥터: 구성.md 로 쓰면 마스터로 바꾸고 예전 것은 백업');
+  ok(/저장했어요: 옛작품\/_마스터\.ndc \(구성\.md 대신 프로젝트 파일로\)/.test(wr) && !fs.existsSync(path.join(cw, '구성.md')) && fs.readdirSync(path.join(cw, BACKUP)).some(n => n.endsWith('_구성.md') && fs.readFileSync(path.join(cw, BACKUP, n), 'utf8') === legacy), '커넥터: 구성.md 로 쓰면 마스터로 바꾸고 예전 것은 백업');
   const wm = await call('nado_write_file', { work: '나도웹툰', file: '_마스터.ndc', text: moved });
   ok(/_3화를-1화-앞으로_마스터\.ndc/.test(wm) && rd(path.join(root, '나도웹툰'), '_마스터.ndc') === moved, '커넥터: 마스터 백업 이름에 바꾼 내용');
   ok((await call('nado_write_file', { work: '나도웹툰', file: '_마스터.ndc', text: '---\nformat: ndc\n---\n' })).includes('format: ndc-master'), '커넥터: 마스터 형식 검사');

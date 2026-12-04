@@ -54,7 +54,7 @@ function inWork(work, rel) {
   const base = workDir(work);
   if (typeof rel !== 'string' || !rel.trim()) throw new UserError('file 이 필요해요.');
   const full = path.resolve(base, rel);
-  if (full !== base && !full.startsWith(base + path.sep)) throw new UserError('작품 폴더 밖의 파일은 쓸 수 없어요.');
+  if (full !== base && !full.startsWith(base + path.sep)) throw new UserError('작품 폴더 밖의 파일은 읽거나 쓸 수 없어요.');
   return full;
 }
 const exists = p => { try { fs.accessSync(p); return true; } catch { return false; } };
@@ -73,7 +73,12 @@ function checkText(file, text) {
   } else if (/\.ndc$/i.test(name)) {
     if (!text.startsWith('---')) return '나도콘티는 머리말(---)로 시작해야 해요.';
     if (fmt !== 'ndc') return '머리말에 "format: ndc" 가 있어야 해요.';
-    if (!/^###[ \t]+#?\S/m.test(text)) return '컷(### #씬-컷)이 하나도 없어요.';
+    // 판 가리기(NDC-SPEC 5절): 컷 없이 본문만 있으면 소설 판(통 글). 영상 판·빈 화는 컷이 있어야 한다
+    if (!/^###[ \t]+#?\S/m.test(text)) {
+      const video = /^medium:\s*video/im.test(text) || tailOf(name) === 'video';
+      const body = text.replace(/^---[\s\S]*?\n---[ \t]*\r?\n/, '').replace(/<!--[\s\S]*?-->/g, '').trim();
+      if (video || !body) return video ? '영상 판인데 샷(### #씬-컷)이 하나도 없어요.' : '컷(### #씬-컷)이나 소설 본문이 하나도 없어요.';
+    }
   } else if (SETTING_FILES.includes(name) && fmt && fmt !== 'ndc-setting') return '작품 설정 파일의 format 은 ndc-setting 이에요.';
   else if (OUTLINE_FILES.includes(name) && fmt && fmt !== 'ndc-outline' && fmt !== 'ndc-master') return '구성 파일의 format 은 ndc-outline 이에요.';
   return '';
@@ -112,7 +117,7 @@ function pruneBackups(dir) {
 /* ---------- 도구 ---------- */
 const TOOLS = {
   nado_list_works: {
-    description: '작품 폴더 목록과 각 작품의 화 수, 작품설정·마스터 유무를 본다. / List works with episode counts.',
+    description: '작품 폴더 목록과 각 작품의 화 수, 작품설정·프로젝트(_마스터.ndc) 유무를 본다. / List works with episode counts.',
     inputSchema: { type: 'object', properties: {} },
     run() {
       if (!exists(ROOT)) return `작품 루트 폴더가 없어요: ${ROOT}`;
@@ -129,7 +134,7 @@ const TOOLS = {
     },
   },
   nado_read_work: {
-    description: '작품 하나의 맥락을 한 번에 읽는다: 마스터(_마스터.ndc: 화 순서·요약·줄거리·연출·복선)·작품설정 전문과 화 파일 목록(씬·컷 수). 화 본문은 nado_read_file 로. / Read a work\'s settings, outline and episode list.',
+    description: '작품 하나의 맥락을 한 번에 읽는다: 프로젝트(_마스터.ndc: 화 순서·요약·줄거리·연출·복선)·작품설정 전문과 화 파일 목록(씬·컷 수). 화 본문은 nado_read_file 로. / Read a work\'s settings, outline and episode list.',
     inputSchema: { type: 'object', properties: { work: { type: 'string', description: '작품 폴더 이름' } }, required: ['work'] },
     run({ work }) {
       const dir = workDir(work);
@@ -147,9 +152,9 @@ const TOOLS = {
       const master = !o ? '' : mf ? readText(path.join(dir, o)) : M.fromLegacy(readText(path.join(dir, o)), files).text;
       return [
         `# 작품: ${work}`,
-        o ? `## ${mf || `${o} (다음에 쓸 때 _마스터.ndc 로 바뀜)`}\n${master}` : '## 마스터(목차) 없음',
+        o ? `## ${mf || `${o} (다음에 쓸 때 _마스터.ndc 로 바뀜)`}\n${master}` : '## 프로젝트(_마스터.ndc, 목차) 없음',
         s ? `## ${s}\n${readText(path.join(dir, s))}` : '## 작품 설정 없음',
-        `## 화 파일 (이름순. 읽는 순서는 마스터의 차례)\n${eps.join('\n') || '(없음)'}`,
+        `## 화 파일 (이름순. 읽는 순서는 프로젝트의 차례)\n${eps.join('\n') || '(없음)'}`,
         `그림: assets/ ${assets}개 (목록은 nado_list_assets)`,
       ].join('\n\n');
     },
@@ -199,7 +204,7 @@ const TOOLS = {
       }
       fs.writeFileSync(target, text);
       if (backups.length) pruneBackups(dir);
-      const instead = name !== path.basename(full) ? ` (${path.basename(full)} 대신 마스터 파일로)` : '';
+      const instead = name !== path.basename(full) ? ` (${path.basename(full)} 대신 프로젝트 파일로)` : '';
       return `저장했어요: ${work}/${name}${instead}${isEpisode(name) ? ` (${stats(text)})` : ''}${backups.length ? `. 이전 내용: ${backups.join(', ')}` : ''}. 나도보드에서 열면 표로 보여요.`;
     },
   },
@@ -305,6 +310,7 @@ const TOOLS = {
 };
 
 const INSTRUCTIONS = `나도콘티(.ndc) 웹툰 작품 폴더를 읽고 쓰는 커넥터. 작품 루트: ${ROOT}
+- 나도보드 화면은 _마스터.ndc(이 안내의 '마스터')를 '프로젝트(파일)'라 부른다. 사용자에게는 '프로젝트'로 말하고, 사용자가 말하는 프로젝트는 이 파일이다.
 - 시작: nado_list_works → nado_read_work(작품) 한 번으로 마스터(_마스터.ndc)·작품설정·화 목록을 본다. 화 순서는 마스터의 차례이고, 화 파일 이름은 순서를 바꿔도 그대로다.
 - 형식을 모르면 nado_guide(topic=format). 시놉시스로 얼개를 만들 때는 이야기 푸는 방식(트리 방식 추천 / 한 번에)을 사용자에게 고르게 하고, 트리면 nado_guide(topic=tree).
 - 얼개·컷·그림 프롬프트를 만들기 전에 nado_guide(topic=directing, names=[고른 장르])로 연출법을 읽고 따로 말하지 않아도 따른다. 규칙 문서 속 references/*.md 는 nado_guide 의 같은 이름 topic 이다.

@@ -1,6 +1,6 @@
 ---
 name: nadoconti
-description: 나도보드의 나도콘티(.ndc) 웹툰 대본·콘티를 읽고 쓰고, 시놉시스에서 얼개(목차·씬·컷)를 만들고, 컷을 그림 AI 프롬프트로 바꾼다. .ndc 파일, _마스터.ndc(화 순서·목차), 작품설정.md, 구성.md, 웹툰 대본·콘티·컷 나누기·얼개·장르 연출·그림 프롬프트, 나도보드 소설·웹소설 본문(장면 쓰기·이어 쓰기·웹툰 각색)을 다룰 때 사용. Use for NadoConti (.ndc) webtoon scripts and storyboards, novels, outlining from a synopsis, and image prompts per cut.
+description: 나도보드의 나도콘티(.ndc) 웹툰 대본·콘티를 읽고 쓰고, 시놉시스에서 얼개(목차·씬·컷)를 만들고, 컷을 그림 AI 프롬프트로 바꾼다. .ndc 파일, 프로젝트 파일 _마스터.ndc(화 순서·목차), 작품설정.md, 구성.md, 웹툰 대본·콘티·컷 나누기·얼개·장르 연출·그림 프롬프트, 나도보드 소설·웹소설 본문(장면 쓰기·이어 쓰기·웹툰 각색)을 다룰 때 사용. Use for NadoConti (.ndc) webtoon scripts and storyboards, novels, outlining from a synopsis, and image prompts per cut.
 ---
 
 # 나도콘티 (.ndc)
@@ -16,6 +16,8 @@ description: 나도보드의 나도콘티(.ndc) 웹툰 대본·콘티를 읽고 
 ├─ 작품_1화_소설.ndc · 작품_1화_영상.ndc   같은 화의 소설·영상 판 (있을 때만, 영어 _novel · _video)
 └─ assets/       그림 (1화_1-1_콘티.webp, 캐릭터_나도리.webp …)
 ```
+나도보드 화면은 `_마스터.ndc`(이 문서의 '마스터')를 **'프로젝트(파일)'**라 부른다. 사용자에게는 '프로젝트'로 말하고, 사용자가 말하는 프로젝트는 이 파일이다.
+
 화 순서 = 마스터의 차례. 화 파일 이름은 순서를 바꿔도 그대로다. 영어판은 `_master.ndc`, `setting.md`, 칸 이름도 영어. 머리말 `lang`으로 구분한다.
 
 ## 일을 시작하기 전에

@@ -152,6 +152,19 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .char-head{display:flex;gap:6px}
 .char-head input{flex:1;font-weight:700}
+/* 보드형: 한 인물이 가로를 다 채움 — 왼쪽 시트 그림, 오른쪽 두 줄로 칸들 */
+#setting #s-chars.board,#setting.only-chars #s-chars.board{grid-template-columns:1fr}
+.char.board{display:grid;grid-template-columns:minmax(240px,320px) 1fr 1fr;gap:8px 14px;align-items:start;padding:14px}
+.char.board>.char-head{grid-column:1/-1;align-items:center}
+.char.board>.char-head input{font-size:17px}
+.char.board>.sheetbox{grid-column:1;grid-row:2/span 7}
+.char.board>.cf{display:flex;flex-direction:column;gap:3px;min-width:0}
+.char.board>.cf-wide{grid-column:2/-1}
+.char.board>.cf .cf-l{font-size:12px;font-weight:700;color:var(--muted)}
+.char.board>:not(.cf):not(.sheetbox):not(.char-head){grid-column:1/-1}
+.char-view{margin:0 0 10px}
+#setting:not(.only-chars) .chars-only{display:none}
+@media (max-width:760px){.char.board{grid-template-columns:1fr}.char.board>.sheetbox,.char.board>.cf-wide{grid-column:auto;grid-row:auto}}
 .char-art{display:flex;gap:6px;align-items:center}
 .char-art input{flex:1}
 .sheetbox{border:2px dashed var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px}
@@ -2069,10 +2082,10 @@ body.narrow header.bar .dd hr{display:none}
         <div class="tb-menu" id="m-view"><button id="mb-view" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="v" data-i18n="mb.view"></button>
           <div class="dd" role="menu">
             <button id="v-conti" role="menuitem" data-ic="🗒️" data-kbd="Alt+1" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
-            <button id="v-dir" role="menuitem" data-ic="🎬" data-kbd="Alt+2" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
-            <button id="v-syn" role="menuitem" data-ic="🌳" data-kbd="Alt+3" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
-            <button id="b-setting" role="menuitem" data-ic="📘" data-kbd="Alt+4" aria-controls="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
-            <button id="v-chars" role="menuitem" data-ic="🧍" data-kbd="Alt+5" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
+            <button id="v-syn" role="menuitem" data-ic="🌳" data-kbd="Alt+2" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
+            <button id="v-chars" role="menuitem" data-ic="🧍" data-kbd="Alt+3" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
+            <button id="v-dir" role="menuitem" data-ic="🎬" data-kbd="Alt+4" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
+            <button id="b-setting" role="menuitem" data-ic="📘" data-kbd="Alt+5" aria-controls="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
             <button id="b-text" class="hm" role="menuitem" data-ic="🧾" data-kbd="Alt+6" data-i18n="tab.text" data-tip-key="tip.text"></button>
             <hr>
             <button id="v-rail" role="menuitem" data-ic="📑" data-kbd="Ctrl+Shift+1" data-i18n="view.rail" data-tip-key="tip.view.rail"></button>
@@ -2116,9 +2129,9 @@ body.narrow header.bar .dd hr{display:none}
     </div>
     <div class="tabs" role="tablist">
       <button id="tab-conti" role="tab" hidden data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
-      <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-syn" role="tab" data-tab="syn" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
       <button id="tab-chars" role="tab" data-tab="chars" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
+      <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-text" role="tab" data-tab="text" data-i18n="tab.text" data-tip-key="tip.text"></button>
     </div>
     <div id="fname"></div>
@@ -2245,7 +2258,7 @@ body.narrow header.bar .dd hr{display:none}
       <div class="set-block" data-sec="style" data-sec-ic="image"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block" id="s-prose-block" data-sec="prose" data-sec-ic="pen" hidden><h3 data-i18n="set.prose"></h3><p class="desc" data-i18n="set.prose.desc"></p><div id="s-prose" class="nv-prose"></div></div>
       <div class="set-block" data-sec="world" data-sec-ic="globe"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
-      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button></div>
+      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextDir" data-tip-key="tip.nextDir"></button></div></div>
       <div class="set-block" id="s-balloon-block" data-sec="balloons" data-sec-ic="chat"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
     </section>
   </div>
@@ -2389,7 +2402,13 @@ body.narrow header.bar .dd hr{display:none}
   <div id="syn-beats" class="syn-beats"></div>
 
   <div class="step"><b data-i18n="chars.step"></b> <span class="syn-sub" data-i18n="chars.desc"></span>
-    <div class="syn-actions"><button id="b-ai-chars" class="primary need-claude" data-i18n="btn.aiChars" data-tip-key="tip.aiChars"></button><button id="b-chars-prompt" data-i18n="btn.charsPrompt" data-tip-key="tip.charsPrompt"></button></div>
+    <div class="syn-row cast-row">
+      <label><span class="syn-label" data-i18n="cast.mainN"></span><input id="syn-cast-main" type="number" min="0" max="10" value="2" data-tip-key="tip.cast.mainN"></label>
+      <label><span class="syn-label" data-i18n="cast.subN"></span><input id="syn-cast-sub" type="number" min="0" max="20" value="3" data-tip-key="tip.cast.subN"></label>
+      <label><span class="syn-label" data-i18n="cast.extraN"></span><input id="syn-cast-extra" type="number" min="0" max="30" value="2" data-tip-key="tip.cast.extraN"></label>
+      <label style="flex:1;min-width:200px"><span class="syn-label" data-i18n="cast.memo"></span><input id="syn-cast-memo" type="text" maxlength="200" style="width:100%" data-i18n-ph="cast.memo.ph" data-tip-key="tip.cast.memo"></label>
+    </div>
+    <div class="syn-actions"><button id="b-ai-chars" class="primary need-claude" data-i18n="btn.aiChars" data-tip-key="tip.aiChars"></button><button id="b-ai-chars-add" class="need-claude" data-i18n="btn.aiCharsAdd" data-tip-key="tip.aiCharsAdd"></button><button id="b-chars-prompt" data-i18n="btn.charsPrompt" data-tip-key="tip.charsPrompt"></button></div>
     <div id="syn-chars" class="syn-chars"></div>
   </div>
   <details id="syn-dir" class="syn-fold"><summary data-tip-key="tip.dev.h"><b data-i18n="dev.h"></b> <span id="dev-sum" class="syn-sub"></span></summary>
@@ -2441,6 +2460,7 @@ body.narrow header.bar .dd hr{display:none}
     <button id="b-import" data-i18n="btn.import" data-tip-key="tip.import"></button>
     <span style="flex:1"></span>
     <button id="syn-close" data-i18n="btn.close" data-tip-key="tip.close"></button>
+    <button id="b-syn-next" type="button" class="primary" data-i18n="btn.nextChars" data-tip-key="tip.nextChars"></button>
   </div>
 </dialog>
 <dialog id="gap-dlg">
@@ -2650,7 +2670,7 @@ const I18N = {
     'fb.readonly': '이 화면은 보기 전용이라 의견을 저장할 수 없어요. 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.fail': '보내지 못했어요 ({msg}). 아래 [GitHub에 남기기]로 보내 주세요.',
     'fb.gh': 'GitHub 이슈 쓰기 화면을 새 창으로 열었어요. [Submit new issue]를 누르면 전달돼요. GitHub 계정이 필요해요. 창이 안 열렸으면 아래 [GitHub에 남기기]를 누르세요.',
-    'tip.setting': '작품 설정 (Alt+4)\n오른쪽 창의 작품 설정 탭을 열어요. 왼쪽 세로 탭(기본·그림체·세계관·캐릭터·말풍선)을 눌러 묶음을 골라 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요.',
+    'tip.setting': '작품 설정 (Alt+5)\n오른쪽 창의 작품 설정 탭을 열어요. 왼쪽 세로 탭(기본·그림체·세계관·캐릭터·말풍선)을 눌러 묶음을 골라 적어요. 모든 화가 함께 참고하고, AI는 그림을 만들 때 이 내용을 지켜요.',
     'set.sec.info': '기본', 'tip.sec.info': '기본\n연령 등급과 시놉시스(작품 전체 줄거리)를 적어요. 위아래 화살표로 다른 세로 탭으로 옮겨요.',
     'set.sec.style': '그림체', 'tip.sec.style': '그림체\n그림체 설명과 그림체 레퍼런스 그림이에요. AI가 모든 컷 그림을 만들 때 따라요.',
     'set.sec.world': '세계관', 'tip.sec.world': '세계관\n시대·장소·규칙처럼 이야기의 바탕을 적어요.',
@@ -2768,8 +2788,8 @@ const I18N = {
     'mb.edit': '편집', 'tip.mb.edit': '편집 (Alt+E)\n고른 컷을 옮기기·넣기·지우기, 프롬프트·결과, 그림·영상 만들기, 컷 메뉴.',
     'mb.view': '보기', 'tip.mb.view': '보기 (Alt+V)\n탭(콘티 표·시놉시스·작품 설정·캐릭터 시트·파일 내용)과 왼쪽 목차·오른쪽 미리보기 칸을 고르고 숨겨요.',
     'tab.conti': '콘티 표', 'tip.tab.conti': '콘티 표 (Alt+1)\n씬·컷 표에서 장면, 연출 의도, 대사, 레퍼런스를 써요.',
-    'tab.syn': '시놉시스', 'tip.tab.syn': '시놉시스 (Alt+3)\n시놉시스·장르·등장인물로 목차와 씬·컷 얼개를 만들어요 (작품 설정 한번에 넣기).',
-    'tab.setting': '작품 설정', 'tab.chars': '캐릭터 시트', 'tip.tab.chars': '캐릭터 시트 (Alt+5)\n캐릭터 카드(이름·역할·외모·말투)와 캐릭터 시트 그림, 캐릭터 이미지 만들기.',
+    'tab.syn': '시놉시스', 'tip.tab.syn': '시놉시스 (Alt+2)\n시놉시스·장르·등장인물로 목차와 씬·컷 얼개를 만들어요 (작품 설정 한번에 넣기).',
+    'tab.setting': '작품 설정', 'tab.chars': '캐릭터 시트', 'tip.tab.chars': '캐릭터 시트 (Alt+3)\n캐릭터 카드(이름·역할·외모·말투)와 캐릭터 시트 그림, 캐릭터 이미지 만들기.',
     'tab.text': '파일 내용 보기',
     'view.prev': '미리보기 칸', 'tip.view.prev': '미리보기 칸 (Ctrl+Shift+2)\n오른쪽에 고른 컷이나 이 화를 웹툰처럼 미리 보여 줘요. 다시 누르면 숨겨요.',
     'tip.split': '칸 너비\n끌어서 칸 너비를 바꿔요. 바꾼 너비는 기억해요. 두 번 누르면 처음 너비로. 키보드는 ← →.',
@@ -2842,8 +2862,23 @@ const I18N = {
     'char.role.ph': '역할 (예: 주인공, 조력자, 악역)', 'char.aka.ph': '부르는 이름 (예: 하루, 꼬맹이). 성 뺀 이름은 저절로',
     'tip.char.aka': '부르는 이름\n대본에서 이 인물을 다르게 부르는 이름을 쉼표로 적어요.\n이 이름이 나오는 컷에도 이 인물의 외모·시트가 그림 AI에 함께 가요.\n세 글자 한글 이름은 성을 뺀 이름(강하루 → 하루)을 저절로 알아봐요.', 'char.art.ph': '이 캐릭터의 그림체·작화 분위기 (예: 굵은 먹선, 차가운 푸른 색감)',
     'tip.charArt': '레퍼런스에서 고르기\n함께 모은 레퍼런스 중 작품 장르에 맞는 그림체를 보고 이 캐릭터의 그림체 칸에 넣어요.',
-    'chars.step': '등장인물', 'chars.desc': '시놉시스에서 등장인물을 뽑아 캐릭터 카드(이름·역할·외모·말투)를 만들어요. 이미 있는 캐릭터는 빈 칸만 채워요.',
-    'btn.aiChars': '🧑 AI 등장인물 뽑기', 'tip.aiChars': 'AI 등장인물 뽑기\nClaude가 시놉시스를 읽고 주요 인물 2~6명의 이름·역할·외모·말투 초안을 캐릭터 카드로 만들어요.',
+    'chars.step': '등장인물', 'chars.desc': '주연·조연·단역을 몇 명씩 둘지 정하고 시놉시스에서 등장인물을 뽑아 캐릭터 시트를 만들어요. 이미 있는 캐릭터는 빈 칸만 채워요. 나중에 [AI 인물 더하기]로 더할 수 있어요.',
+    'cast.mainN': '주연', 'cast.subN': '조연', 'cast.extraN': '단역', 'cast.memo': '더할 인물 메모', 'cast.memo.ph': '선택. 예: 주인공의 라이벌, 동네 분식집 사장',
+    'tip.cast.mainN': '주연 수\n이야기를 끌고 가는 인물 수예요. AI가 이만큼 만들어요.', 'tip.cast.subN': '조연 수\n주연 곁에서 자주 나오는 인물 수예요.', 'tip.cast.extraN': '단역 수\n잠깐 나오는 인물 수예요. 대본에 새 인물이 나오면 그때도 AI가 시트를 만들지 물어봐요.',
+    'tip.cast.memo': '더할 인물 메모\n[AI 인물 더하기]를 누를 때 어떤 인물을 원하는지 한 줄로 적어요. 비워 두면 AI가 이야기에 맞게 정해요.',
+    'btn.aiCharsAdd': 'AI 인물 더하기', 'tip.aiCharsAdd': 'AI 인물 더하기\n지금 있는 인물은 그대로 두고, 위에 정한 수만큼 주연·조연·단역을 AI가 새로 만들어 더해요. 메모를 적으면 그런 인물로 만들어요. 크레딧이 들어요.',
+    'cast.zero': '더할 인물 수가 모두 0이에요. 주연·조연·단역 중 하나 이상을 1 이상으로 적어 주세요.',
+    'chars.newAsk': '대본에 캐릭터 시트가 없는 인물이 나왔어요: {names}\nAI로 이 인물들의 단역 캐릭터 시트를 만들까요? (크레딧이 들어요)',
+    'cv.board': '보드형', 'cv.card': '카드형', 'tip.cv.board': '보드형으로 보기\n한 인물이 가운데 창 가로를 다 채워요. 나이·외모·특징·성격·말투·목소리 톤까지 적고 [AI 캐릭터 심화]로 빈 칸을 채워요.', 'tip.cv.card': '카드형으로 보기\n캐릭터를 작은 카드로 나란히 놓아 여러 명을 한눈에 봐요.',
+    'cf.role': '역할', 'cf.age': '나이', 'cf.aka': '부르는 이름', 'cf.look': '외모', 'cf.trait': '특징', 'cf.persona': '성격', 'cf.voice': '말투', 'cf.tone': '목소리 톤', 'cf.art': '그림체', 'cf.memo': '메모',
+    'char.age.ph': '예: 24살, 20대 중반', 'char.trait.ph': '버릇, 눈에 띄는 점, 특기·능력', 'char.persona.ph': '예: 겉은 차갑지만 속정이 깊다, 지는 걸 싫어함', 'char.tone.ph': '예: 낮고 차분함, 화나면 빨라짐',
+    'cast.none': '비중', 'cast.main': '주연', 'cast.sub': '조연', 'cast.extra': '단역', 'tip.cast': '비중\n주연·조연·단역을 골라요. AI가 인물을 더하거나 대본을 쓸 때 참고해요.',
+    'btn.charDeep': 'AI 캐릭터 심화', 'tip.charDeep': 'AI 캐릭터 심화\n시놉시스·세계관과 이 인물에 적힌 내용을 보고 AI가 빈 칸(나이·외모·특징·성격·말투·목소리 톤)을 모두 채워요. 이미 적은 칸은 그대로 둬요. 크레딧이 들어요.',
+    'deep.full': '{name}: 빈 칸이 없어요. 다시 쓰게 하고 싶은 칸을 지우고 눌러 주세요.', 'deep.done': '{name}: {n}칸을 채웠어요', 'deep.none': 'AI 답에서 채울 칸을 찾지 못했어요.', 'deep.noName': '이름을 먼저 적어 주세요. AI가 이름을 보고 인물을 채워요.',
+    'ai.size.deep': '{name} 심화 {n}칸', 'ai.size.chars': '등장인물 {n}명', 'ai.size.newChars': '새 인물 시트 {n}명',
+    'btn.nextChars': '다음 단계: 캐릭터 시트', 'tip.nextChars': '다음 단계: 캐릭터 시트\n시놉시스를 정했으면 캐릭터 시트를 보드형으로 열어 인물을 하나씩 자세히 정해요.',
+    'btn.nextDir': '다음 단계: 작품 연출', 'tip.nextDir': '다음 단계: 작품 연출\n인물을 정했으면 작품 연출 탭에서 작품 전체의 분위기와 화마다의 연출을 정해요.',
+    'btn.aiChars': '🧑 AI 등장인물 뽑기', 'tip.aiChars': 'AI 등장인물 뽑기\nAI가 시놉시스를 읽고 위에 정한 수만큼 주연·조연·단역의 이름·비중·역할·나이·외모·성격·말투 초안을 캐릭터 시트로 만들어요. 크레딧이 들어요.',
     'btn.charsPrompt': '등장인물 요청 복사', 'tip.charsPrompt': '등장인물 요청 복사\nClaude 밖에서 쓸 때: 요청을 복사해 다른 AI에 붙여 넣고, 받은 답을 아래 "받은 답 붙여넣기" 칸에 넣은 뒤 [붙여넣은 얼개 가져오기]를 누르세요.',
     'toast.chars': '캐릭터 {n}명을 넣었어요 (새로 {added}명)', 'toast.charsCopied': '등장인물 요청을 복사했어요', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
     'btn.addstyle': '+ 그림체 샘플', 'btn.addcharimg': '+ 캐릭터 그림',
@@ -3199,7 +3234,7 @@ const I18N = {
     'prop.cut': '#{id} 컷', 'prop.char': '「{name}」 캐릭터', 'prop.pose': '포즈·구성 (누르면 피드백에 더해요)', 'prop.fb': 'AI에 줄 피드백', 'prop.fb.ph': '예: 눈을 더 크게, 펜은 오른쪽 귀에, 배경은 밤으로', 'tip.prop.fb': 'AI에 줄 피드백\n[고쳐서 다시]를 누르면 이 글을 그림 프롬프트에 더해요. 파일에는 저장하지 않아요.',
     'pose.full': '전신 정면', 'pose.side': '옆모습', 'pose.back': '뒷모습', 'pose.faces': '표정 모음', 'pose.smile': '웃는 얼굴', 'tip.pose': '{w}\n피드백 칸에 "{w}"를 더해요.',
     'ai.err.maintenance': '지금은 잠시 AI를 쓸 수 없어요 (나도 AI 서버 점검 중). 크레딧은 빠지지 않았어요. 잠시 뒤 다시 해 주세요.',
-    'tab.dir': '작품 연출', 'tip.tab.dir': '작품 연출 (Alt+2)\n작품 전체의 분위기·연출 방향과 모든 화의 연출을 한눈에 봐요. 화를 누르면 그 화의 줄거리·연출 장치·끝 훅·컷 수를 고치고 Claude와 다듬은 뒤 대본을 만들어요.',
+    'tab.dir': '작품 연출', 'tip.tab.dir': '작품 연출 (Alt+4)\n작품 전체의 분위기·연출 방향과 모든 화의 연출을 한눈에 봐요. 화를 누르면 그 화의 줄거리·연출 장치·끝 훅·컷 수를 고치고 Claude와 다듬은 뒤 대본을 만들어요.',
     'tip.tree.fold': '접기 (←)\n이 화의 씬들을 접어요.', 'tip.tree.unfold': '펼치기 (→)\n이 화의 씬들을 펼쳐요.', 'tip.tree.foldPart': '접기 (←)\n이 부의 화들을 접어요.', 'tip.tree.unfoldPart': '펼치기 (→)\n이 부의 화들을 펼쳐요.', 'tip.tree.foldScene': '접기 (←)\n이 씬의 컷들을 접어요.', 'tip.tree.unfoldScene': '펼치기 (→)\n이 씬의 컷들을 펼쳐요.', 'ep.dir': '연출 설정 열기', 'tip.ep.dir': '연출 설정 열기\n이 화의 줄거리와 연출 설정을 [연출 설정] 탭에서 봐요.',
     'dir.h': '작품 연출', 'dir.ep': '화 고르기', 'tip.dir.ep': '화 고르기\n연출을 정할 화를 골라요. 아직 대본이 없는 화에는 (대본 없음)이 붙어요.', 'dir.noScript': '(대본 없음)', 'dir.isCur': '지금 콘티 표에 열린 화예요',
     'dir.noOutline': '아직 목차가 없어요. 시놉시스 탭에서 목차를 만들면 화마다 줄거리와 연출을 정할 수 있어요.', 'dir.toSyn': '시놉시스에서 목차 만들기',
@@ -3404,7 +3439,7 @@ const I18N = {
     'fb.readonly': 'This screen is view-only, so feedback cannot be saved. Please send it with [Leave it on GitHub] below.',
     'fb.fail': 'Could not send it ({msg}). Please send it with [Leave it on GitHub] below.',
     'fb.gh': 'Opened the GitHub new issue page in a new window. Press [Submit new issue] to deliver it. You need a GitHub account. If no window opened, press [Leave it on GitHub] below.',
-    'tip.setting': 'Work settings (Alt+4)\nOpens the Work settings tab in the right pane. Pick a group from the vertical tabs on the left (Basics, Art style, World, Characters, Balloons) and write it. Every episode refers to them, and the AI follows them when making images.',
+    'tip.setting': 'Work settings (Alt+5)\nOpens the Work settings tab in the right pane. Pick a group from the vertical tabs on the left (Basics, Art style, World, Characters, Balloons) and write it. Every episode refers to them, and the AI follows them when making images.',
     'set.sec.info': 'Basics', 'tip.sec.info': 'Basics\nWrite the age rating and the synopsis (the whole story). Use the up and down arrows to move to another vertical tab.',
     'set.sec.style': 'Art style', 'tip.sec.style': 'Art style\nThe art style description and art style reference pictures. The AI follows them for every cut image.',
     'set.sec.world': 'World', 'tip.sec.world': 'World\nWrite the base of the story, such as the era, place and rules.',
@@ -3522,8 +3557,8 @@ const I18N = {
     'mb.edit': 'Edit', 'tip.mb.edit': 'Edit (Alt+E)\nMove, insert or delete the selected cut, prompt and results, make image or video, cut menu.',
     'mb.view': 'View', 'tip.mb.view': 'View (Alt+V)\nChoose tabs (conti table, synopsis, work settings, character sheets, file text) and show or hide the outline and preview panes.',
     'tab.conti': 'Conti table', 'tip.tab.conti': 'Conti table (Alt+1)\nWrite scenes, intent, dialogue and references in the scene and cut table.',
-    'tab.syn': 'Synopsis', 'tip.tab.syn': 'Synopsis (Alt+3)\nMake the outline and scene and cut plan from the synopsis, genres and characters (set up the whole work).',
-    'tab.setting': 'Work settings', 'tab.chars': 'Character sheets', 'tip.tab.chars': 'Character sheets (Alt+5)\nCharacter cards (name, role, look, voice), character sheet images, and making character images.',
+    'tab.syn': 'Synopsis', 'tip.tab.syn': 'Synopsis (Alt+2)\nMake the outline and scene and cut plan from the synopsis, genres and characters (set up the whole work).',
+    'tab.setting': 'Work settings', 'tab.chars': 'Character sheets', 'tip.tab.chars': 'Character sheets (Alt+3)\nCharacter cards (name, role, look, voice), character sheet images, and making character images.',
     'tab.text': 'File text',
     'view.prev': 'Preview pane', 'tip.view.prev': 'Preview pane (Ctrl+Shift+2)\nPreviews the selected cut or this episode like a webtoon on the right. Press again to hide.',
     'tip.split': 'Pane width\nDrag to change the pane width. It is remembered. Double-click for the default width. Keyboard: ← →.',
@@ -3596,8 +3631,23 @@ const I18N = {
     'char.role.ph': 'Role (e.g. protagonist, ally, villain)', 'char.aka.ph': 'Also called (e.g. Haru, Kid). Given name without surname is automatic',
     'tip.char.aka': 'Also called\nOther names the script uses for this character, separated by commas.\nCuts that use these names also send this character\'s look and sheet to the image AI.\nFor three-syllable Korean names, the name without the surname (Kang Haru → Haru) is recognized automatically.', 'char.art.ph': 'This character\'s art style and drawing mood (e.g. bold ink lines, cold blue tones)',
     'tip.charArt': 'Pick from references\nBrowse shared references that match the work\'s genres and put an art style into this character\'s art field.',
-    'chars.step': 'Characters', 'chars.desc': 'Extract characters from the synopsis and make character cards (name, role, look, voice). Existing characters only get their empty fields filled.',
-    'btn.aiChars': '🧑 AI extract characters', 'tip.aiChars': 'AI extract characters\nClaude reads the synopsis and makes draft character cards (name, role, look, voice) for 2–6 main characters.',
+    'chars.step': 'Characters', 'chars.desc': 'Set how many leads, supporting characters and extras to have, then extract the characters from the synopsis into character sheets. Existing characters only get their empty fields filled. Add more later with [AI add characters].',
+    'cast.mainN': 'Leads', 'cast.subN': 'Supporting', 'cast.extraN': 'Extras', 'cast.memo': 'Note for new characters', 'cast.memo.ph': 'Optional. e.g. the hero\'s rival, the snack shop owner',
+    'tip.cast.mainN': 'Leads\nHow many characters drive the story. The AI makes this many.', 'tip.cast.subN': 'Supporting\nHow many characters appear often beside the leads.', 'tip.cast.extraN': 'Extras\nHow many characters appear briefly. When a new character shows up in a script, the AI also asks whether to make a sheet.',
+    'tip.cast.memo': 'Note for new characters\nOne line about the characters you want when you press [AI add characters]. Leave it empty and the AI decides to fit the story.',
+    'btn.aiCharsAdd': 'AI add characters', 'tip.aiCharsAdd': 'AI add characters\nKeeps the current characters and has the AI make and add as many leads, supporting characters and extras as set above. With a note, it makes that kind of character. Uses credits.',
+    'cast.zero': 'All the counts are 0. Set at least one of leads, supporting or extras to 1 or more.',
+    'chars.newAsk': 'The script has characters without a character sheet: {names}\nHave the AI make extra-role character sheets for them? (uses credits)',
+    'cv.board': 'Board', 'cv.card': 'Cards', 'tip.cv.board': 'Board view\nOne character fills the whole width of the center pane. Write age, look, traits, personality, voice and tone, and fill empty fields with [AI deepen character].', 'tip.cv.card': 'Card view\nShows characters as small cards side by side, to see many at a glance.',
+    'cf.role': 'Role', 'cf.age': 'Age', 'cf.aka': 'Called', 'cf.look': 'Look', 'cf.trait': 'Traits', 'cf.persona': 'Personality', 'cf.voice': 'Voice', 'cf.tone': 'Tone', 'cf.art': 'Art style', 'cf.memo': 'Notes',
+    'char.age.ph': 'e.g. 24, mid-20s', 'char.trait.ph': 'Habits, standout features, skills or powers', 'char.persona.ph': 'e.g. cold outside but warm inside, hates losing', 'char.tone.ph': 'e.g. low and calm, speeds up when angry',
+    'cast.none': 'Cast', 'cast.main': 'Lead', 'cast.sub': 'Supporting', 'cast.extra': 'Extra', 'tip.cast': 'Cast\nPick lead, supporting or extra. The AI refers to it when adding characters or writing scripts.',
+    'btn.charDeep': 'AI deepen character', 'tip.charDeep': 'AI deepen character\nThe AI reads the synopsis, world and what is written for this character, and fills every empty field (age, look, traits, personality, voice, tone). Filled fields stay as they are. Uses credits.',
+    'deep.full': '{name}: no empty fields. Clear the fields you want rewritten and press again.', 'deep.done': '{name}: filled {n} fields', 'deep.none': 'No fields to fill were found in the AI answer.', 'deep.noName': 'Write the name first. The AI fills in the character from the name.',
+    'ai.size.deep': 'Deepen {name}, {n} fields', 'ai.size.chars': 'Characters, {n}', 'ai.size.newChars': 'New character sheets, {n}',
+    'btn.nextChars': 'Next: character sheets', 'tip.nextChars': 'Next: character sheets\nOnce the synopsis is set, opens the character sheets in board view to define each character in detail.',
+    'btn.nextDir': 'Next: work directing', 'tip.nextDir': 'Next: work directing\nOnce the characters are set, set the mood of the whole work and each episode\'s directing on the Work directing tab.',
+    'btn.aiChars': '🧑 AI extract characters', 'tip.aiChars': 'AI extract characters\nThe AI reads the synopsis and makes draft character sheets (name, cast, role, age, look, personality, voice) for as many leads, supporting characters and extras as set above. Uses credits.',
     'btn.charsPrompt': 'Copy character request', 'tip.charsPrompt': 'Copy character request\nWhen using outside Claude: copy the request, paste it into another AI, put the answer into the "Paste the answer" box below, then press [Import pasted outline].',
     'toast.chars': 'Added {n} characters ({added} new)', 'toast.charsCopied': 'Copied the character request', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
     'btn.addstyle': '+ Style sample', 'btn.addcharimg': '+ Character image',
@@ -3953,7 +4003,7 @@ const I18N = {
     'prop.cut': 'Cut #{id}', 'prop.char': 'Character "{name}"', 'prop.pose': 'Pose and layout (click to add to the feedback)', 'prop.fb': 'Feedback for the AI', 'prop.fb.ph': 'e.g. bigger eyes, pen behind the right ear, night background', 'tip.prop.fb': 'Feedback for the AI\n[Fix and redo] adds this text to the image prompt. It is not saved to the file.',
     'pose.full': 'full body, front', 'pose.side': 'side view', 'pose.back': 'back view', 'pose.faces': 'expression sheet', 'pose.smile': 'smiling', 'tip.pose': '{w}\nAdds "{w}" to the feedback box.',
     'ai.err.maintenance': 'AI is unavailable for a moment (Nado AI server maintenance). No credits were used. Please try again shortly.',
-    'tab.dir': 'Work directing', 'tip.tab.dir': 'Work directing (Alt+2)\nSee the mood and directing of the whole work and every episode at a glance. Click an episode to edit its plot, devices, ending hook and cut count, refine with Claude, then make the script.',
+    'tab.dir': 'Work directing', 'tip.tab.dir': 'Work directing (Alt+4)\nSee the mood and directing of the whole work and every episode at a glance. Click an episode to edit its plot, devices, ending hook and cut count, refine with Claude, then make the script.',
     'tip.tree.fold': 'Fold (←)\nFolds the scenes of this episode.', 'tip.tree.unfold': 'Unfold (→)\nShows the scenes of this episode.', 'tip.tree.foldPart': 'Fold (←)\nFolds the episodes of this part.', 'tip.tree.unfoldPart': 'Unfold (→)\nShows the episodes of this part.', 'tip.tree.foldScene': 'Fold (←)\nFolds the cuts of this scene.', 'tip.tree.unfoldScene': 'Unfold (→)\nShows the cuts of this scene.', 'ep.dir': 'Open directing', 'tip.ep.dir': 'Open directing\nSee this episode’s plot and directing in the Directing tab.',
     'dir.h': 'Work directing', 'dir.ep': 'Episode', 'tip.dir.ep': 'Episode\nPick the episode to direct. Episodes without a script are marked (no script).', 'dir.noScript': '(no script)', 'dir.isCur': 'This episode is open in the conti table',
     'dir.noOutline': 'There is no outline yet. Make one in the Synopsis tab, then set the plot and directing for each episode.', 'dir.toSyn': 'Make the outline in Synopsis',
@@ -4123,14 +4173,14 @@ const I18N = {
 const FILE_WORDS = {
   ko: {
     imgSize: '그림 크기', scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
-    synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
+    synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', cast: '비중', age: '나이', trait: '특징', persona: '성격', tone: '목소리', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
     ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     imgSize: 'Image size', scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
-    synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
+    synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', cast: 'Cast', age: 'Age', trait: 'Traits', persona: 'Personality', tone: 'Tone', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
     ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
@@ -4372,7 +4422,11 @@ function formEmpty(f) {
   const nm = String(f.name || '').trim();
   return !(nm && nm !== I18N.ko.noname && nm !== I18N.en.noname && nm !== '이름없음' && nm !== 'Unnamed') && !String(f.when || '').trim() && !String(f.look || '').trim() && !String(f.voice || '').trim() && !String(f.art || '').trim() && !String(f.memo || '').trim() && !(f.sheets || []).length && !(f.refs || []).length;
 }
-function newChar(name = '') { return { name, role: '', aka: '', look: '', voice: '', art: '', memo: '', sheets: [], refs: [], forms: [] }; }
+function newChar(name = '') { return { name, cast: '', role: '', age: '', aka: '', look: '', trait: '', persona: '', voice: '', tone: '', art: '', memo: '', sheets: [], refs: [], forms: [] }; }
+// 비중(주연·조연·단역) ↔ 저장 글자. 읽을 때는 두 언어·비슷한 말 모두
+const CASTS = ['main', 'sub', 'extra'];
+const CAST_WORD = { ko: { main: '주연', sub: '조연', extra: '단역' }, en: { main: 'Lead', sub: 'Supporting', extra: 'Extra' } };
+function castKey(v) { v = String(v || ''); return /주연|주인공|lead|main|protagonist/i.test(v) ? 'main' : /조연|support/i.test(v) ? 'sub' : /단역|엑스트라|extra|minor|bit/i.test(v) ? 'extra' : ''; }
 const isSheetRole = role => /^(시트|sheet)$/i.test(String(role || '').trim()); // 캐릭터 시트 = 용도 꼬리표 '시트'
 function imgFromBlob(blob) { return { blob, src: URL.createObjectURL(blob), path: '', saved: false }; }
 function imgFromUrl(url) { return { blob: null, src: url, path: url, saved: true }; }
@@ -4557,10 +4611,15 @@ function serializeSetting() {
     out.push('', `## ${w.chars}`);
     for (const ch of s.characters) {
       out.push('', `### ${oneLine(ch.name) || w.noname}`);
+      if (CASTS.includes(ch.cast)) out.push(`- ${w.cast}: ${CAST_WORD[prefs.lang === 'en' ? 'en' : 'ko'][ch.cast]}`);
       if (ch.role?.trim()) out.push(`- ${w.role}: ${oneLine(ch.role)}`);
+      if (ch.age?.trim()) out.push(`- ${w.age}: ${oneLine(ch.age)}`);
       if (ch.aka?.trim()) out.push(`- ${w.aka}: ${oneLine(ch.aka)}`);
       if (ch.look.trim()) out.push(`- ${w.look}: ${oneLine(ch.look)}`);
+      if (ch.trait?.trim()) out.push(`- ${w.trait}: ${oneLine(ch.trait)}`);
+      if (ch.persona?.trim()) out.push(`- ${w.persona}: ${oneLine(ch.persona)}`);
       if (ch.voice.trim()) out.push(`- ${w.voice}: ${oneLine(ch.voice)}`);
+      if (ch.tone?.trim()) out.push(`- ${w.tone}: ${oneLine(ch.tone)}`);
       if (ch.art?.trim()) out.push(`- ${w.art}: ${oneLine(ch.art)}`);
       out.push(...(ch.sheets || []).map(r => itemLine({ ...r, role: w.sheet, kind: 'image' })), ...ch.refs.map(r => itemLine({ ...r, kind: 'image' })));
       if (ch.memo.trim()) out.push(escBody(ch.memo));
@@ -4603,9 +4662,12 @@ function parseSetting(text) {
     else if (sec === 'chars' && ch) {
       const o = form || ch, memo = []; // 모습(#### 변신:)이면 그 모습에, 아니면 기본에
       for (const l of rest) {
-        const m = /^\s*[-*]\s+(외모|말투|역할|그림체|때|부르는 이름|호칭|look|voice|role|art|when|called|aka)\s*[:：]\s*(.*)$/i.exec(l);
-        const key = m && ({ 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art', 때: 'when', '부르는 이름': 'aka', 호칭: 'aka', called: 'aka' }[m[1]] || m[1].toLowerCase());
-        if (m && (key !== 'aka' || !form)) o[key] = m[2].trim(); else memo.push(l);
+        const m = /^\s*[-*]\s+(외모|말투|역할|그림체|때|부르는 이름|호칭|비중|나이|특징|성격|목소리 톤|목소리|look|voice|role|art|when|called|aka|cast|age|traits?|personality|tone)\s*[:：]\s*(.*)$/i.exec(l);
+        const KM = { 외모: 'look', 말투: 'voice', 역할: 'role', 그림체: 'art', 때: 'when', '부르는 이름': 'aka', 호칭: 'aka', called: 'aka', 비중: 'cast', 나이: 'age', 특징: 'trait', 성격: 'persona', 목소리: 'tone', '목소리 톤': 'tone', traits: 'trait', personality: 'persona' };
+        const key = m && (KM[m[1]] || KM[m[1].toLowerCase()] || m[1].toLowerCase());
+        const base = ['cast', 'age', 'trait', 'persona', 'tone'].includes(key); // 비중·나이·특징·성격·목소리는 모습마다 바뀌지 않는다
+        if (m && key === 'cast' && !form) o.cast = castKey(m[2]);
+        else if (m && ((key !== 'aka' && !base) || !form)) (base ? ch : o)[key] = m[2].trim(); else memo.push(l);
       }
       o.memo = unescBody(memo);
       const its = items.map(r => ({ img: r.img, role: r.role, note: r.note === ch.name ? '' : r.note }));
@@ -5150,24 +5212,82 @@ function renderSetting() {
   $('#s-synopsis').value = setting.synopsis; $('#s-style').value = setting.style; $('#s-world').value = setting.world;
   $('#s-style-refs').replaceChildren(imgList(setting.styleRefs, { addLabel: t('btn.addstyle') }));
   const box = $('#s-chars'); box.innerHTML = '';
+  // 보드형: 캐릭터 시트 탭(가운데)에서만. 한 인물이 가로를 다 채우고 나이·특징·성격·목소리 톤까지 (대표님 12-04)
+  const board = charBoard();
+  box.classList.toggle('board', board);
+  $('#char-view')?.querySelectorAll('[data-cv]').forEach(b => { const on = (b.dataset.cv === 'board') === board; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   setting.characters.forEach((ch, i) => {
+    for (const [k, v] of Object.entries(newChar())) if (ch[k] === undefined) ch[k] = Array.isArray(v) ? [] : v; // 예전 카드에 없던 칸(비중·나이…)도 빈 값으로
     const field = (tag, cls, ph, key) => { const e = el(tag, { class: cls, placeholder: t(ph) }); e.value = ch[key] ?? ''; e.addEventListener('input', () => { ch[key] = key === 'name' ? e.value.trim() : e.value; touch(); }); return e; };
-    box.append(el('div', { class: 'char' },
-      el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
-        btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small')),
-      field('input', 'txt', 'char.role.ph', 'role'),
-      (() => { const a = field('input', 'txt', 'char.aka.ph', 'aka'); a.dataset.tip = t('tip.char.aka'); return a; })(),
+    const lab = (key, node, wide) => board ? el('label', { class: 'cf' + (wide ? ' cf-wide' : '') }, el('span', { class: 'cf-l' }, t('cf.' + key)), node) : node;
+    const head = el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
+      btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small'));
+    const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
+    if (board) {
+      const cast = el('select', { class: 'cf-cast', 'data-tip': t('tip.cast') }, ...['', ...CASTS].map(k => { const o = el('option', { value: k }, t(k ? 'cast.' + k : 'cast.none')); if ((ch.cast || '') === k) o.selected = true; return o; }));
+      cast.addEventListener('change', () => { ch.cast = cast.value; touch(); });
+      const deep = btn(t('btn.charDeep'), t('tip.charDeep'), () => charDeep(ch, status, deep), 'small primary need-claude');
+      deep.dataset.aiKey = aiKey(ch, 'deep');
+      head.insertBefore(cast, head.children[1]); head.insertBefore(deep, head.children[2]);
+    }
+    const aka = field('input', 'txt', 'char.aka.ph', 'aka'); aka.dataset.tip = t('tip.char.aka');
+    const art = (() => { const a = field('input', 'txt', 'char.art.ph', 'art'); return el('div', { class: 'char-art' }, a, ibtn('library', '', t('tip.charArt'), () => openRefLib(a, setting.taste?.genres || []), 'small')); })();
+    box.append(el('div', { class: 'char' + (board ? ' board' : '') },
+      head,
+      lab('role', field('input', 'txt', 'char.role.ph', 'role')),
+      ...(board ? [lab('age', field('input', 'txt', 'char.age.ph', 'age'))] : []),
+      lab('aka', aka),
       sheetBox(ch),
-      field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'),
-      (() => { const a = field('input', 'txt', 'char.art.ph', 'art'); return el('div', { class: 'char-art' }, a, ibtn('library', '', t('tip.charArt'), () => openRefLib(a, setting.taste?.genres || []), 'small')); })(),
+      lab('look', field('textarea', 'box-ta', 'char.look.ph', 'look'), true),
+      ...(board ? [lab('trait', field('textarea', 'box-ta', 'char.trait.ph', 'trait'), true), lab('persona', field('textarea', 'box-ta', 'char.persona.ph', 'persona'), true)] : []),
+      lab('voice', field('input', 'txt', 'char.voice.ph', 'voice')),
+      ...(board ? [lab('tone', field('input', 'txt', 'char.tone.ph', 'tone'))] : []),
+      lab('art', art, board),
+      ...(board ? [status] : []),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
-      field('textarea', 'box-ta', 'char.memo.ph', 'memo'), formsBox(ch)));
+      lab('memo', field('textarea', 'box-ta', 'char.memo.ph', 'memo'), true), formsBox(ch)));
   });
   renderWhenList();
   renderNovelSetting(); // 소설: 문체 세로 탭
 }
 
 /* ================= 캐릭터 시트 ================= */
+// 보기 방법: 카드형(여러 명을 작게) / 보드형(한 인물이 가로를 다 채움, 기본). 가운데 캐릭터 시트 탭에서만 보드형 (오른쪽 작품 설정은 좁아서 늘 카드형)
+function charBoard() { return curTab === 'chars' && prefs.charView !== 'card'; }
+function setCharView(v) { prefs.charView = v === 'card' ? 'card' : 'board'; savePrefs(); renderSetting(); }
+// [AI 캐릭터 심화]: 이 인물의 빈 칸(나이·외모·특징·성격·말투·목소리 톤)을 AI가 채운다. 적힌 칸은 그대로 (보내는 것: 시놉시스·세계관 앞부분, 이 인물, 다른 인물 이름·비중만 — 철칙 3)
+const DEEP_KEYS = ['age', 'look', 'trait', 'persona', 'voice', 'tone'];
+function charDeepPrompt(ch) {
+  const en = prefs.lang === 'en', w = W(), miss = DEEP_KEYS.filter(k => !String(ch[k] || '').trim());
+  const g = (setting.taste?.genres || []).filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', ');
+  const guide = { age: '나이나 나이대 한 마디', look: '그림에 보이는 것만 한 줄 (성별, 머리, 얼굴, 체형, 옷, 소품)', trait: '한 줄 (버릇, 눈에 띄는 점, 특기·능력)', persona: '한 줄 (겉과 속, 바라는 것, 약점)', voice: '한 줄 (말버릇, 예시 대사 한 마디)', tone: '한 줄 (높낮이, 빠르기, 느낌)' };
+  const have = ['cast', 'role', ...DEEP_KEYS.filter(k => !miss.includes(k)), 'aka'].filter(k => String(ch[k] || '').trim()).map(k => `- ${w[k] || W().role}: ${k === 'cast' ? CAST_WORD[en ? 'en' : 'ko'][ch.cast] : oneLine(ch[k])}`);
+  const others = setting.characters.filter(c => c !== ch && c.name).map(c => `${c.name}${c.cast ? `(${CAST_WORD.ko[c.cast]})` : ''}${c.role ? ` ${oneLine(c.role).slice(0, 30)}` : ''}`);
+  return { miss, prompt: [
+    '너는 웹툰 캐릭터 설정 작가다. 아래 인물의 캐릭터 시트에서 빈 칸만 채운다. 이 형식의 줄만 쓴다. 설명·코드 블록 없이.',
+    ...miss.map(k => `- ${w[k]}: ${guide[k]}`),
+    `- 시놉시스·세계관·이미 적힌 칸과 어긋나지 않게. ${en ? 'English' : '한국어'}로.`,
+    `- 매체: ${MEDIA[mediumKey()].name.ko}${g ? ` / 장르: ${g}` : ''}`,
+    setting.synopsis.trim() && `\n## 시놉시스\n${setting.synopsis.trim().slice(0, 800)}`,
+    setting.world.trim() && `\n## 세계관\n${setting.world.trim().slice(0, 300)}`,
+    `\n## 이 인물\n### ${ch.name || t('noname')}`, ...have,
+    others.length ? `\n## 다른 인물\n${others.join(', ')}` : '',
+  ].filter(Boolean).join('\n') };
+}
+async function charDeep(ch, status, b) {
+  if (!ch.name?.trim()) { showProblem(t('prob.claude'), { why: t('deep.noName') }); return; }
+  const { miss, prompt } = charDeepPrompt(ch);
+  if (!miss.length) { status.textContent = t('deep.full', { name: ch.name }); return; }
+  const text = await runClaude(prompt, { status, busy: [b], prog: b, tab: 'chars', task: 'free', maxTokens: 1500, size: { out: 60 + miss.length * 60, what: t('ai.size.deep', { name: ch.name, n: miss.length }) } });
+  if (!text) return;
+  // '- ' 없이 '나이: …'로 와도 읽는다. 답에 '### 이름'이 또 있어도 칸이 있는 쪽을 쓴다
+  const body = String(text).replace(/^```[\w-]*\s*$/gm, '').replace(/^[ \t]*(?![-*])((?:나이|외모|특징|성격|말투|목소리(?: 톤)?|age|look|traits?|personality|voice|tone)[ \t]*[:：])/gim, '- $1');
+  const got = parseSetting('## 캐릭터\n### ' + ch.name + '\n' + body).setting.characters.find(c => DEEP_KEYS.some(k => String(c[k] || '').trim())) || {};
+  let n = 0;
+  for (const k of miss) { const v = oneLine(got[k] || ''); if (v) { ch[k] = v; n++; } }
+  if (!n) { showProblem(t('prob.claude'), { why: t('deep.none'), note: t('ai.err.seeLog') }); return; }
+  renderSetting(); touch(); toast(t('deep.done', { name: ch.name, n })); // 다시 그려 상태 줄이 바뀌므로 토스트로
+}
 // 카드 안 시트 상자: 큰 그림, 여러 장, 메모, 끌어다 놓기·붙여넣기·버튼, Claude로 외모 채우기
 function sheetBox(ch) {
   ch.sheets = ch.sheets || [];
@@ -6169,6 +6289,7 @@ async function homeNew() {
   if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
   dir = null; fileName = ''; folderFiles = []; viewFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting(); doc = newDoc(); dirty = false;
   closeHome(); await switchMed('webtoon'); showTab('conti'); render(); updateTitle(); renderRail();
+  openSyn(false); // 새 작품은 무조건 시놉시스부터
   toast(t('home.newMade'));
 }
 // ---- 홈 화면 ----
@@ -6518,6 +6639,7 @@ async function dirMakeScript(e, b, st, cont = false) {
   }
   await scriptFill(String(e.order), { st, b, again: () => dirMakeScript(e, b, st, true), force: cont });
   toast(t('dir.made', { ep: W().ep(e.order), ...docStats(doc) }));
+  await askNewChars(); // 대본에 캐릭터 시트 없는 인물이 나왔으면 단역 시트를 만들지 묻는다
 }
 // 답 → 씬들. 길이 제한으로 끊긴 답은 마지막 컷이 덜 쓰였을 수 있어 뺀다
 function scriptScenes(text, truncated) {
@@ -11088,7 +11210,7 @@ document.addEventListener('keyup', e => { if (e.key === 'Alt' && altAlone && !do
 document.addEventListener('mousedown', () => { altAlone = false; });
 
 // 탭: 콘티 표 · 시놉시스 · 작품 설정 · 캐릭터 시트 · 파일 내용 보기 (예전 대화상자·접힌 칸을 탭으로)
-const TABS = ['conti', 'dir', 'syn', 'setting', 'chars', 'text', 'board', 'veditor'];
+const TABS = ['conti', 'syn', 'chars', 'dir', 'setting', 'text', 'board', 'veditor']; // Alt+1~6 = 이 순서 (2026-12-04 대표님: 시놉시스 → 캐릭터 시트 → 작품 연출)
 // 작품 설정(캐릭터)을 보여 줄 때: 시놉시스 탭에서 일하는 중이면 탭은 그대로 두고 표시만
 function revealSetting(tab) { if (tab === 'setting' || curTab === 'syn') openSetting(); else showTab(tab); }
 let curTab = 'conti';
@@ -11114,7 +11236,7 @@ function showTab(name) {
   st.hidden = name === 'chars' ? false : !setOpen();
   $('#textview').hidden = name !== 'text'; $('#b-text').classList.toggle('on', name === 'text'); if (name === 'text') refreshText();
   if (was === 'syn' && name !== 'syn' && $('#syn-dlg').open) { synClosing = true; $('#syn-dlg').close(); synClosing = false; }
-  if (name === 'chars') renderSetting();
+  if (name === 'chars' || was === 'chars') renderSetting(); // 캐릭터 시트 탭을 떠나면 오른쪽 작품 설정은 다시 카드형
   aiTabRefresh(); renderMed();
 }
 let synClosing = false;
@@ -11124,6 +11246,10 @@ $('#v-conti').onclick = () => showTab('conti');
 $('#v-syn').onclick = () => openSyn(false);
 $('#v-dir').onclick = () => openDirTab();
 $('#v-chars').onclick = () => showTab('chars');
+// [다음 단계]: 시놉시스 → 캐릭터 시트(늘 보드형) → 작품 연출
+$('#b-syn-next').onclick = () => { prefs.charView = 'board'; savePrefs(); showTab('chars'); $('#pane-setting').scrollTop = 0; };
+$('#b-chars-next').onclick = () => openDirTab();
+$('#char-view').querySelectorAll('[data-cv]').forEach(b => { b.onclick = () => setCharView(b.dataset.cv); });
 // 시놉시스 창은 대화상자 대신 탭 안에 그대로 펼친다 (id·안의 버튼은 그대로)
 $('#pane-syn').append($('#syn-dlg'));
 $('#syn-dlg').classList.add('in-tab');
@@ -11709,6 +11835,7 @@ function quickStart(v) {
   doc = emptyViewDoc(medView, newDoc()); doc.episode = '1';
   dirty = false; novelProp = null;
   render(); renderMed(); updateTitle(); renderRail();
+  openSyn(false); // 새 작품은 무조건 시놉시스부터 (대표님 12-04)
   toast(t('qn.made', { m: t('med.' + medView) }));
 }
 document.querySelectorAll('#quick-new [data-qn]').forEach(b => { b.onclick = () => quickNew(b.dataset.qn); });
@@ -13046,17 +13173,47 @@ $('#syn-audience').onchange = e => { synAudience = e.target.value; syncTaste(); 
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;
-const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-next'), $('#b-ai-ep'), $('#b-ai-chars')], task: 'outline' });
+const aiUi = () => ({ status: $('#syn-ai'), stopBtn: $('#b-ai-stop'), busy: [$('#b-ai-once'), $('#b-ai-outline'), $('#b-ai-next'), $('#b-ai-ep'), $('#b-ai-chars'), $('#b-ai-chars-add')], task: 'outline' });
 // 방향 2: 시놉시스 → 등장인물 → 캐릭터 카드 (토큰 최소: 시놉시스·매체·장르 이름·독자층만)
-function buildCharsPrompt() {
+// 주연·조연·단역 수 (시놉시스 창). add = 지금 인물은 두고 이만큼 더하기
+function synCast() { const v = (id, max, def) => Math.min(max, Math.max(0, parseInt($(id)?.value, 10) >= 0 ? parseInt($(id).value, 10) : def)); return { main: v('#syn-cast-main', 10, 2), sub: v('#syn-cast-sub', 20, 3), extra: v('#syn-cast-extra', 30, 2) }; }
+function buildCharsPrompt(add = false, cast = synCast(), memo = String($('#syn-cast-memo')?.value || '').trim()) {
   const g = synGenres.filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', '), a = AUDIENCES[synAudience]?.name.ko;
+  const have = setting.characters.filter(c => c.name), n = cast.main + cast.sub + cast.extra;
   return [
-    '아래 시놉시스의 등장인물을 뽑아 이 형식으로만 쓴다. 설명·코드 블록 없이.',
-    '### 이름', '- 역할: 한 마디 (주인공, 조력자, 악역…)', '- 외모: 그림에 보이는 것만 한 줄 (나이대·성별, 머리, 얼굴, 체형, 옷)', '- 말투: 한 줄',
-    '', '- 주요 인물 2~6명. 시놉시스에 이름이 없으면 어울리는 이름을 짓는다.',
+    add ? '아래 시놉시스의 이야기에 새 등장인물을 더한다. 이 형식으로만 쓴다. 설명·코드 블록 없이.' : '아래 시놉시스의 등장인물을 뽑아 이 형식으로만 쓴다. 설명·코드 블록 없이.',
+    '### 이름', '- 비중: 주연|조연|단역', '- 역할: 한 마디 (주인공, 조력자, 악역, 가게 주인…)', '- 나이: 나이대 한 마디', '- 외모: 그림에 보이는 것만 한 줄 (성별, 머리, 얼굴, 체형, 옷)', '- 성격: 한 줄 (주연·조연만)', '- 말투: 한 줄',
+    '', `- ${add ? '새로 더할 인물' : '인물'}: 주연 ${cast.main}명, 조연 ${cast.sub}명, 단역 ${cast.extra}명 (모두 ${n}명). 시놉시스에 이름이 없으면 어울리는 이름을 짓는다.`,
+    add && have.length ? `- 이미 있는 인물(다시 쓰지 않고, 이름도 겹치지 않게): ${have.map(c => c.name + (c.cast ? `(${CAST_WORD.ko[c.cast]})` : '')).join(', ')}` : null,
+    memo ? `- 이런 인물로: ${memo}` : null,
     `- 매체: ${MEDIA[mediumKey()].name.ko}${g ? ` / 장르: ${g}` : ''}${a ? ` / 독자층: ${a}` : ''}`,
     '', '## 시놉시스', setting.synopsis.trim(),
-  ].join('\n');
+  ].filter(x => x != null).join('\n');
+}
+// 대본에 나왔는데 캐릭터 시트가 없는 인물 (대사의 말하는 사람). 한 번 물은 이름은 다시 묻지 않는다
+const newCharAsked = new Set();
+function unknownSpeakers(d = doc) {
+  const out = [];
+  eachCut(d, c => { for (const sp of speakers(c.dialogue)) { const nm = sp.name; if (!nm || out.includes(nm) || newCharAsked.has(nm) || setting.characters.some(ch => NadoMaster.callNames(ch).includes(nm))) continue; out.push(nm); } });
+  return out;
+}
+// 단역 시트는 그 인물이 나온 대사 몇 줄만 보내 만든다 (토큰 최소)
+function newCharsPrompt(names) {
+  const lines = {};
+  eachCut(doc, c => { for (const sp of speakers(c.dialogue)) if (names.includes(sp.name) && (lines[sp.name] = lines[sp.name] || []).length < 3) lines[sp.name].push(oneLine(sp.line).slice(0, 80)); });
+  return ['대본에 새로 나온 인물들의 캐릭터 시트를 이 형식으로만 쓴다. 설명·코드 블록 없이. 이름은 그대로.',
+    '### 이름', '- 비중: 단역', '- 역할: 한 마디', '- 나이: 나이대 한 마디', '- 외모: 그림에 보이는 것만 한 줄', '- 말투: 한 줄',
+    `- 매체: ${MEDIA[mediumKey()].name.ko}`, '', '## 시놉시스', setting.synopsis.trim().slice(0, 500), '', '## 새 인물과 대사',
+    ...names.map(n => `- ${n}: ${(lines[n] || []).join(' / ')}`)].join('\n');
+}
+async function askNewChars() {
+  if (!sampleFn) return;
+  const names = unknownSpeakers().slice(0, 8);
+  if (!names.length) return;
+  names.forEach(n => newCharAsked.add(n));
+  if (!(await ask(t('chars.newAsk', { names: names.join(', ') })))) return;
+  const text = await runClaude(newCharsPrompt(names), { task: 'free', tab: 'chars', title: t('btn.aiChars'), maxTokens: 400 + names.length * 200, size: { out: names.length * 80, what: t('ai.size.newChars', { n: names.length }) } });
+  if (text) mergeChars(text);
 }
 // 답(또는 붙여넣은 글)의 캐릭터를 카드로. 이미 있는 이름은 빈 칸만 채운다
 function mergeChars(text) {
@@ -13065,7 +13222,7 @@ function mergeChars(text) {
   for (const c of found) {
     const ex = setting.characters.find(x => x.name === c.name);
     if (!ex) { setting.characters.push(c); added++; continue; }
-    for (const k of ['role', 'look', 'voice']) if (!ex[k]?.trim() && c[k]) ex[k] = c[k];
+    for (const k of ['cast', 'role', 'age', 'look', 'trait', 'persona', 'voice', 'tone']) if (!ex[k]?.trim() && c[k]) ex[k] = c[k];
   }
   if (!found.length) return 0;
   renderSynChars();
@@ -13077,7 +13234,7 @@ function mergeChars(text) {
 $('#b-ai-once').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const text = await runClaude(buildPrompt(chosenStructure(), synGenres, synCuts()), { ...aiUi(), prog: $('#b-ai-once'), size: { out: 400 + synCuts() * 90, what: t('ai.size.once', { n: synCuts() }) }, onText: x => { $('#syn-paste').value = x; } });
-  if (text) { $('#syn-paste').value = text; await importPasted(); }
+  if (text) { $('#syn-paste').value = text; await importPasted(); await askNewChars(); }
 };
 $('#b-ai-outline').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
@@ -13104,7 +13261,7 @@ $('#b-ai-ep').onclick = async () => {
   runClaude.truncated = false;
   const want = scriptWant(no);
   const text = await runClaude(prompt, { ...aiUi(), prog: $('#b-ai-ep'), size: { out: 300 + want * 90, what: t('ai.size.ep', { no, n: want }) }, onText: x => { $('#syn-paste').value = x; } });
-  if (text) { $('#syn-paste').value = text; const cut = runClaude.truncated; await importPasted(); runClaude.truncated = cut; await scriptFill(no, { b: $('#b-ai-ep'), again: () => scriptFill(no, { b: $('#b-ai-ep'), force: true }) }); }
+  if (text) { $('#syn-paste').value = text; const cut = runClaude.truncated; await importPasted(); runClaude.truncated = cut; await scriptFill(no, { b: $('#b-ai-ep'), again: () => scriptFill(no, { b: $('#b-ai-ep'), force: true }) }); await askNewChars(); }
 };
 // 열기 창 (폴더에 직접 접근할 수 없을 때)
 $('#open-cancel').onclick = () => $('#open-dlg').close();
@@ -13160,8 +13317,17 @@ $('#b-prompt').onclick = async () => {
 $('#b-import').onclick = () => importPasted();
 $('#b-ai-chars').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
-  const text = await runClaude(buildCharsPrompt(), { ...aiUi(), prog: $('#b-ai-chars') });
+  const c = synCast();
+  const text = await runClaude(buildCharsPrompt(false, c), { ...aiUi(), prog: $('#b-ai-chars'), maxTokens: Math.min(16000, 1000 + (c.main + c.sub + c.extra) * 250), size: { out: 100 + (c.main + c.sub) * 110 + c.extra * 70, what: t('ai.size.chars', { n: c.main + c.sub + c.extra }) } });
   if (text) mergeChars(text);
+};
+// [AI 인물 더하기]: 지금 인물은 두고 정한 수만큼 새로
+$('#b-ai-chars-add').onclick = async () => {
+  if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
+  const c = synCast();
+  if (!(c.main + c.sub + c.extra)) { showProblem(t('prob.claude'), { why: t('cast.zero') }); return; }
+  const text = await runClaude(buildCharsPrompt(true, c), { ...aiUi(), prog: $('#b-ai-chars-add'), maxTokens: Math.min(16000, 1000 + (c.main + c.sub + c.extra) * 250), size: { out: 100 + (c.main + c.sub) * 110 + c.extra * 70, what: t('ai.size.chars', { n: c.main + c.sub + c.extra }) } });
+  if (text && mergeChars(text)) $('#syn-cast-memo').value = '';
 };
 $('#b-chars-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }

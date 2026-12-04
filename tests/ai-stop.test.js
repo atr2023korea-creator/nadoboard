@@ -46,6 +46,15 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   ok(/if \(novelEpKey\(\) !== key\) \{ moved = true; break; \}/.test(html), '소설 작품 전체: 쓰는 동안 다른 화가 열리면 넣지 않고 멈춤');
   ok(/if \(fileName !== here\) \{ moved = true; break; \}/.test(html), '웹툰·영상 작품 전체: 대본을 받는 동안 다른 화가 열리면 그 화에 쓰지 않고 멈춤');
   ok(/kind: 'image', tab: 'conti', est: aiEst\('claude:cut-prompt'\), stop:/.test(html) && /kind: 'video', tab: 'conti', stop:/.test(html), '컷 그림 전체·컷 영상 전체에도 [멈춤]');
+  // 6번: 소설에서 작품 연출의 화 버튼은 콘티 표 대신 소설 쓰기
+  run(`setting.medium = 'novel'; fileName = ''; doc = { ...newDoc(), episode: '1', scenes: parseNovelBody('') }; novelProp = null; render();`);
+  ok(run(`t('btn.dirMake')`) === 'AI 이 화 소설 쓰기' && run(`t('tip.dirMake')`).startsWith('AI 이 화 소설 쓰기\n') && run(`I18N.en['btn.dirMake@n']`) === 'AI write this episode', '소설이면 작품 연출의 화 버튼이 [AI 이 화 소설 쓰기] (영어판)');
+  const p6 = run(`dirNovelEp({ order: 1, title: '' }, null)`); await tick();
+  ok(run('curTab') === 'conti', '누르면 소설 화면으로');
+  run('__gate()'); await p6; await tick();
+  ok(run('novelProp?.text') === '1화를 위해 쓴 글이다.' && !run('doc.scenes.some(s => s.cuts.some(cutHasContent))'), 'AI가 소설 글을 씀 (웹툰 콘티를 만들지 않음)');
+  ok(/const more = isCur && !novelMode\(\) && want/.test(html), '소설에서는 [AI 대본 이어서 만들기]를 보이지 않음');
+  run(`novelProp = null; setting.medium = 'webtoon'; render();`);
   // 11번: AI 프롬프트 탭 — 보낸 프롬프트와 대답이 모두 남음
   ok($('#aip-h').textContent === 'AI 프롬프트' && $('#aip-h').dataset.tip.startsWith('AI 프롬프트\n') && run(`I18N.en['aip.h']`) === 'AI prompts', '오른쪽 창에 [AI 프롬프트] 탭 (말풍선, 영어판)');
   ok(run(`aiLog.some(e => e.q === '안녕' && e.st === 'stop')`) && run(`aiLog.some(e => e.a === '1화를 위해 쓴 글이다.' && e.st === 'done')`), '멈춘 요청·끝난 요청 모두 프롬프트·대답과 함께 기록');

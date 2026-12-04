@@ -6227,11 +6227,11 @@ function renderDir() {
   // 4) 이 화 대본 만들기 (대본이 있으면 콘티 표로 열기) · Claude 없이 대본 틀
   const mst = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   const skel = e.file ? null : btn(t('btn.dirSkel'), t('tip.dirSkel'), () => dirSkeleton(e));
-  const make = btn(e.file ? t('btn.dirOpen') : t('btn.dirMake'), e.file ? t('tip.dirOpen') : t('tip.dirMake'), () => e.file ? (isCur ? showTab('conti') : openEp(e)) : dirMakeScript(e, make, mst), 'primary');
+  const make = btn(e.file ? t('btn.dirOpen') : t('btn.dirMake'), e.file ? t('tip.dirOpen') : t('tip.dirMake'), () => novelMode() ? dirNovelEp(e, make) : e.file ? (isCur ? showTab('conti') : openEp(e)) : dirMakeScript(e, make, mst), 'primary');
   if (!e.file) make.dataset.aiAct = 'make';
   // 지금 연 화의 대본이 목표 컷 수보다 모자라면 [AI 대본 이어서 만들기] (길이 제한·중단 뒤)
   const want = +(e.cuts || 0) || 0, have = isCur ? docStats(doc).c : 0;
-  const more = isCur && want && have < want ? btn(t('btn.dirMore'), t('tip.dirMore'), () => dirMakeScript(e, more, mst, true), 'small') : null;
+  const more = isCur && !novelMode() && want && have < want ? btn(t('btn.dirMore'), t('tip.dirMore'), () => dirMakeScript(e, more, mst, true), 'small') : null;
   if (more) more.dataset.aiAct = 'more';
   box.replaceChildren(workSec,
     el('div', { class: 'dir-head', id: 'dir-ep-head' }, ...[el('h2', { style: 'margin:0;font-size:18px' }, t('dir.epH')), sel, isCur ? el('small', { class: 'issue-note' }, t('dir.isCur')) : null].filter(Boolean)),
@@ -6310,6 +6310,14 @@ function dirPropBox() {
     el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); renderAip(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); renderAip(); }, 'small')));
 }
 // 이 화 대본 만들기: episodePrompt(마스터의 줄거리·연출 장치·컷 수·훅 방식·메모, 앞뒤 화)로 콘티를 만든다 (진행 채움)
+// 소설: 작품 연출의 화 버튼은 콘티 표 대신 그 화를 소설 화면으로 열고, 글이 없으면 AI가 그 화를 쓴다 (2026-12-04 대표님 6번: 소설에서 웹툰 콘티가 만들어지던 것)
+async function dirNovelEp(e, b) {
+  const here = () => (novelEps().cur?.order ?? +doc.episode) === e.order;
+  if (!here()) await novelOpenEp(e);
+  if (!here()) return; // 저장 안 한 글 때문에 옮기지 않았으면 그대로
+  showTab('conti');
+  if (!novelBody().trim()) await novelAi('write', $('#nv-write') || b);
+}
 async function dirMakeScript(e, b, st, cont = false) {
   if (!cont) {
     if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
@@ -12322,7 +12330,7 @@ $('#f-remake').onclick = () => openRemake();
 function novelI18n() {
   return {
     ko: {
-      'tab.conti@n': '소설', 'tip.tab.conti@n': '소설 (Alt+1)\n왼쪽에서 화를 고르고, 그 화의 글을 통으로 써요. 구조(화 순서·줄거리)는 연출 설정 탭의 프로젝트에 있어요.',
+      'btn.dirMake@n': 'AI 이 화 소설 쓰기', 'tip.dirMake@n': 'AI 이 화 소설 쓰기\n이 화를 소설 화면으로 열고, 줄거리·끝 훅과 문체·인물로 AI가 이 화의 글을 써요. 제안은 오른쪽 [AI 프롬프트] 탭에 오고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.', 'btn.dirOpen@n': '소설 화면으로 열기', 'tip.dirOpen@n': '소설 화면으로 열기\n이 화는 글 파일이 있어요. 소설 화면에서 열어요.', 'tab.conti@n': '소설', 'tip.tab.conti@n': '소설 (Alt+1)\n왼쪽에서 화를 고르고, 그 화의 글을 통으로 써요. 구조(화 순서·줄거리)는 연출 설정 탭의 프로젝트에 있어요.',
       'scene.no@n': '장면 {n}', 'tip.tb.addscene@n': '장면 나누기\n커서 자리(없으면 끝)에 "## 장면" 줄을 넣어 장면을 나눠요. 안 나눠도 돼요.',
       'nv.eps': '화 목록', 'tip.nv.epCur': '지금 쓰는 화예요.', 'tip.nv.epOpen': '누르면 이 화의 글을 열어요.', 'tip.nv.epNew': '아직 글이 없는 화예요. 누르면 빈 글로 시작해요.',
       'nv.epPlan': '화 순서·줄거리 고치기', 'tip.nv.epPlan': '화 순서·줄거리 고치기\n연출 설정 탭에서 프로젝트(화 순서·요약·끝 훅·줄거리)를 고쳐요.',
@@ -12400,7 +12408,7 @@ function novelI18n() {
       'rm.block.fromNovel': '이 작품에는 소설 글이 있어요. 매체만 {m}(으)로 바꾸면 소설 화와 컷 화가 섞여요.\n원작은 그대로 두고 {m}판을 새 작품 폴더에 만들어 보세요.',
     },
     en: {
-      'tab.conti@n': 'Novel', 'tip.tab.conti@n': 'Novel (Alt+1)\nPick an episode on the left and write its whole text. The structure (episode order, plot) lives in the project on the Directing tab.',
+      'btn.dirMake@n': 'AI write this episode', 'tip.dirMake@n': 'AI write this episode\nOpens this episode on the novel screen, and the AI writes it from the plot, hook, style and characters. The proposal comes to the [AI prompts] tab on the right; press [Insert] to put it in. Uses credits.', 'btn.dirOpen@n': 'Open on the novel screen', 'tip.dirOpen@n': 'Open on the novel screen\nThis episode has a text file. Opens it on the novel screen.', 'tab.conti@n': 'Novel', 'tip.tab.conti@n': 'Novel (Alt+1)\nPick an episode on the left and write its whole text. The structure (episode order, plot) lives in the project on the Directing tab.',
       'scene.no@n': 'Scene {n}', 'tip.tb.addscene@n': 'Split scene\nInserts a "## Scene" line at the cursor (or the end) to split scenes. Optional.',
       'nv.eps': 'Episodes', 'tip.nv.epCur': 'The episode you are writing.', 'tip.nv.epOpen': 'Opens this episode’s text.', 'tip.nv.epNew': 'No text yet. Click to start it empty.',
       'nv.epPlan': 'Edit order & plot', 'tip.nv.epPlan': 'Edit order & plot\nEdit the project (episode order, summary, hook, plot) on the Directing tab.',

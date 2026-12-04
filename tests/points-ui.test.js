@@ -156,6 +156,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 결제 확인이 늦게 오는 동안: 충전·환불 버튼이 잠겨 또 사지 못함
   { $('#prob-dlg').open = false; w.__autoAsk = true;
     run("me.token = ''; render()"); $('#dev-email').value = 'reader4@example.com'; $('#dev-code').value = ''; $('#b-code').click(); await wait(150); $('#b-verify').click(); await wait(300);
+    ok($('#prob-dlg').open && $('#prob-why').textContent.includes('reader3@example.com') && w.sessionStorage.getItem('nadocut-pay-pending'), '다른 계정(reader3)이 맡긴 충전 확인: 하지 않고 남겨 둠 + 안내'); $('#prob-dlg').open = false; w.sessionStorage.removeItem('nadocut-pay-pending');
     let go; holdConfirm = new Promise(r => { go = r; }); sent.length = 0;
     const pbs = [...w.document.querySelectorAll('#packs .row button')]; pbs[0]?.click(); await wait(200);
     const locked = [...w.document.querySelectorAll('#packs button')].every(b => b.disabled);

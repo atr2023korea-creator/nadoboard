@@ -246,5 +246,11 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     D.querySelector('#prob-dlg').open = false; sent.length = 0; D.dispatchEvent(new d18.window.Event('visibilitychange')); await wait(400);
     ok(sent.some(x => x.p === '/v1/pay/confirm') && D.querySelector('#done-dlg').open && !D.querySelector('#prob-dlg').open && !d18.window.sessionStorage.getItem('nadotool-pay-pending') && store.ordersOf(E).filter(o => o.status === 'paid').length === 1, '탭으로 돌아오면 이어서 확인 → 완료 창, 결제는 한 번');
     d18.window.sessionStorage.setItem('nadotool-pay-pending', JSON.stringify({ id: 'x', r: {}, info: {}, who: 'other@example.com' })); sent.length = 0; await d18.window.eval('payBack()');
-    ok(!sent.some(x => x.p === '/v1/pay/confirm') && !d18.window.sessionStorage.getItem('nadotool-pay-pending'), '다른 계정이 맡긴 확인은 하지 않고 버림'); }
+    ok(!sent.some(x => x.p === '/v1/pay/confirm') && d18.window.sessionStorage.getItem('nadotool-pay-pending') && D.querySelector('#prob-dlg').open && D.querySelector('#prob-why').textContent.includes('그 계정으로 로그인하면') && D.querySelector('#prob-why').textContent.includes('other@example.com'), '다른 계정이 맡긴 확인은 하지 않고 남겨 둠 + 그 계정으로 로그인하라는 안내'); }
+  // 가운데 창 안 버튼의 말풍선은 창 안에 (창 뒤 어두운 막 아래에 깔리지 않게), 저절로 잡힌 포커스(손가락)에는 안 띄움
+  { const d19 = open(); await wait(150); const W = d19.window, D = W.document;
+    W.eval("problem('x', { code: 'network' })"); D.querySelector('#prob-close').focus(); await wait(30);
+    const touch = !D.querySelector('#tip').classList.contains('show');
+    D.querySelector('#prob-close').blur(); D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Tab' })); D.querySelector('#prob-close').focus(); await wait(30);
+    ok(touch && D.querySelector('#tip').classList.contains('show') && D.querySelector('#tip').parentElement === D.querySelector('#prob-dlg'), '창 안 버튼 말풍선: 키보드로 옮길 때만, 창 안에 띄움'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

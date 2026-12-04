@@ -190,4 +190,49 @@ async function setup({ provider, live = false, downloads } = {}) {
     r = await call('GET', '/v1/dl/skill', { headers: { 'cf-ipcountry': 'KR' } });
     ok(r.status === 302 && store.getMeta('dl').total.skill.KR === 1, 'GET은 그대로 셈');
   }
+  /* 7. 탭 두 개: 결제창을 연 사이 다른 탭에서 요금제가 바뀌면 예전 견적으로 결제하지 않음 (stale_order) */
+  {
+    const { call, login, store, pg, tick } = await setup();
+    const tok = await login('tabs@example.com');
+    const a = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:webtoon_w1' } }); // A탭: 무료일 때 견적 69,000원
+    const ka = pg.issueBillingKey();
+    const b = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:basic' } }); // B탭: 기본 9,900원
+    await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: b.j.orderId, billingKey: pg.issueBillingKey() } });
+    ok(store.getUser('tabs@example.com').plan === 'basic' && a.j.amount === 69000, 'B탭에서 기본 결제됨 (A탭 견적은 69,000원 그대로)');
+    let r = await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: a.j.orderId, billingKey: ka } });
+    ok(r.status === 409 && r.j.error === 'stale_order' && /돈은 나가지 않았/.test(r.j.message), 'A탭 마무리 → stale_order로 거절, 돈 안 나감 안내');
+    ok(!pg.payment(a.j.orderId) && store.getOrder(a.j.orderId).status === 'stale' && store.getUser('tabs@example.com').plan === 'basic', '대행사 결제 없음, 주문은 stale, 요금제는 기본 그대로');
+    ok(!(await call('GET', '/v1/pay/status', { token: tok })).j.history.some(h => h.id === a.j.orderId), '멈춘 주문은 결제 기록에 안 보임');
+    await new Promise(res => setTimeout(res, 0));
+    ok(!pg.hasKey(ka), 'A탭에서 새로 등록한 카드는 지움');
+    ok((await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: a.j.orderId, billingKey: ka } })).status === 402, '멈춘 주문은 다시 확인해도 결제 안 됨');
+    const a2 = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'plan:webtoon_w1' } });
+    r = await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: a2.j.orderId } });
+    ok(r.status === 200 && a2.j.amount < 69000 && pg.payment(a2.j.orderId).amount === a2.j.amount && store.getUser('tabs@example.com').plan === 'webtoon_w1', `새로 고른 업그레이드는 남은 값을 뺀 ${a2.j.amount}원으로 정상 결제`);
+
+    // 같은 요금제를 두 탭에서: 뒤에 마친 쪽은 same_plan → stale_order
+    const t2 = await login('same@example.com');
+    const x = await call('POST', '/v1/pay/checkout', { token: t2, body: { product: 'plan:basic' } });
+    const y = await call('POST', '/v1/pay/checkout', { token: t2, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: t2, body: { orderId: y.j.orderId, billingKey: pg.issueBillingKey() } });
+    ok((await call('POST', '/v1/pay/confirm', { token: t2, body: { orderId: x.j.orderId, billingKey: pg.issueBillingKey() } })).j.error === 'stale_order' && store.ordersOf('same@example.com').filter(o => o.status === 'paid').length === 1, '같은 요금제 두 탭: 한 번만 결제');
+
+    // 보통 업그레이드: 결제창에서 1시간 머물러도 그대로 결제 (남은 값이 조금 줄어든 정도는 같은 견적)
+    const t3 = await login('slow@example.com');
+    let c = await call('POST', '/v1/pay/checkout', { token: t3, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: t3, body: { orderId: c.j.orderId, billingKey: pg.issueBillingKey() } });
+    tick(5 * DAY);
+    c = await call('POST', '/v1/pay/checkout', { token: t3, body: { product: 'plan:webtoon_w1' } });
+    tick(3600000);
+    r = await call('POST', '/v1/pay/confirm', { token: t3, body: { orderId: c.j.orderId } });
+    ok(r.status === 200 && store.getUser('slow@example.com').plan === 'webtoon_w1', '보통 업그레이드는 1시간 뒤 마쳐도 결제됨');
+
+    // 배포 전 만든 예전 주문(base 없음)도 금액으로 막음
+    const t4 = await login('old@example.com');
+    const o1 = await call('POST', '/v1/pay/checkout', { token: t4, body: { product: 'plan:webtoon_w1' } });
+    const { base, ...legacy } = store.getOrder(o1.j.orderId); store.putOrder(o1.j.orderId, legacy);
+    const o2 = await call('POST', '/v1/pay/checkout', { token: t4, body: { product: 'plan:basic' } });
+    await call('POST', '/v1/pay/confirm', { token: t4, body: { orderId: o2.j.orderId, billingKey: pg.issueBillingKey() } });
+    ok((await call('POST', '/v1/pay/confirm', { token: t4, body: { orderId: o1.j.orderId, billingKey: pg.issueBillingKey() } })).j.error === 'stale_order' && !pg.payment(o1.j.orderId), '예전 주문(base 없음)도 다시 견적한 금액이 다르면 막음');
+  }
 })();

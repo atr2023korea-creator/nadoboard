@@ -51,10 +51,11 @@ const MSG = {
   pay_mismatch: '결제 금액이 맞지 않아 반영하지 않았습니다. 고객센터가 확인한 뒤 돌려드립니다.', refund_late: '결제하고 7일이 지나 환불 대신 해지만 할 수 있습니다. 이번 기간은 끝까지 쓸 수 있습니다.', refund_order: '요금제를 바꾼 뒤에는 마지막 요금제 결제부터 환불할 수 있습니다.',
   same_plan: '이미 쓰고 있는 요금제입니다.', bad_sig: '서명이 맞지 않습니다.',
   refund_nothing: '돌려드릴 금액이 없습니다. 이 결제로 받은 크레딧 값만큼 이미 쓰셨어요. 더 결제하지 않으려면 [해지하기]를 눌러 주세요. 이번 기간은 끝까지 쓸 수 있습니다.',
+  stale_order: '다른 창에서 요금제가 바뀌어 이 결제는 멈췄습니다. 돈은 나가지 않았습니다. 요금표를 새로 보고 다시 골라 주세요.',
   card_bad: '새 카드를 확인하지 못했습니다. 카드 등록을 다시 해 주세요. 지금 카드는 그대로입니다.',
   points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, stale_order: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }

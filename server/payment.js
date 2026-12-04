@@ -77,7 +77,8 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       audit(u.email, { kind: 'pay_downgrade', product: code });
       return { mode: 'next', product: code, at: q.at };
     }
-    const order = { id: newId(), email: u.email, product: code, amount: q.amount, credit: q.credit, kind: u.sub && paidPlan(u) && prod.kind === 'plan' ? 'upgrade' : prod.kind === 'plan' ? 'first' : prod.kind, status: 'ready', createdAt: now() };
+    const order = { id: newId(), email: u.email, product: code, amount: q.amount, credit: q.credit, kind: u.sub && paidPlan(u) && prod.kind === 'plan' ? 'upgrade' : prod.kind === 'plan' ? 'first' : prod.kind, status: 'ready', createdAt: now(),
+      ...(prod.kind === 'plan' ? { base: planBase(u) } : {}) }; // 요금제 주문: 견적 때의 지금 요금제 (확인 때 바뀌었으면 stale_order)
     store.putOrder(order.id, order);
     log({ email: u.email, kind: 'order', order: order.id, product: code, amount: order.amount });
     const reuseKey = prod.recurring && !!u.sub?.billingKey && u.sub.status !== 'ended'; // 이미 등록된 카드로 바로 결제(업그레이드)
@@ -101,6 +102,13 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (prod.recurring) {
       const key = typeof billingKey === 'string' && billingKey ? billingKey : keyOf(u);
       if (!key) fail('bad_request');
+      if (staleOrder(u, order)) { // 결제창을 연 사이 다른 창·기기에서 요금제가 바뀜 → 예전 견적으로 결제하지 않는다 (2026-12-04 탭 두 개 이중 과금)
+        store.putOrder(order.id, { ...order, status: 'stale' });
+        log({ email: u.email, kind: 'fail', order: order.id, reason: 'stale_order' });
+        const saved = keyOf(u);
+        if (key !== saved && provider.deleteBillingKey) provider.deleteBillingKey(key).catch(() => { }); // 이번 창에서 새로 등록한 카드는 쓰지 않으니 지운다
+        fail('stale_order');
+      }
       if (order.amount > 0) {
         try { await provider.chargeBilling({ paymentId: order.id, billingKey: key, amount: order.amount, orderName: orderName(order.product), customerId: u.email }); }
         catch (e) { store.putOrder(order.id, { ...order, status: 'failed' }); log({ email: u.email, kind: 'fail', order: order.id, reason: e.code || 'pay_failed' }); fail('pay_failed'); }
@@ -108,6 +116,18 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       store.upsertUser(u.email, { sub: { ...(store.getUser(u.email).sub || {}), billingKey: sealer.seal(u.email, key) } }); // 잠가서 저장
     }
     return apply(order.id);
+  }
+
+  // 요금제 주문이 오래됐나: 견적 때의 요금제(base)와 지금이 다르거나, 지금 다시 견적하면 같은 요금제·다음 결제일 예약이거나 금액이 크게 다를 때
+  // (base가 없는 예전 주문은 금액만 본다. 남은 날 값은 시간이 지나며 조금씩 줄어드므로 500원까지는 같은 견적으로 본다 — 화면 방어와 같은 값)
+  const STALE_KRW = 500;
+  function planBase(u) { return paidPlan(u) ? u.plan + ':' + (u.sub?.lastOrder || '') : 'none'; }
+  function staleOrder(u, order) {
+    if (order.kind !== 'first' && order.kind !== 'upgrade') return false;
+    if (order.base !== undefined && order.base !== planBase(u)) return true;
+    let q;
+    try { q = quote(u, order.product); } catch { return true; } // same_plan·pass_active 등
+    return q.mode !== 'now' || Math.abs(q.amount - order.amount) > STALE_KRW;
   }
 
   // 결제 반영 (확인·웹훅·갱신이 모두 여기로). 대행사에서 다시 읽어 상태·금액·통화를 맞춰 본다
@@ -441,7 +461,7 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       provider: provider.name, test: !!provider.test, closed: closedFor(u),
       sub: s ? { product: s.product, status: s.status, amount: nextAmount(s), priceUp: s.priceUp && !s.cancelAt ? { krw: s.priceUp.krw, from: s.priceUp.from, ok: !!s.priceUp.ok, at: earliestUp(s, s.priceUp) } : null, nextAt: s.cancelAt ? 0 : s.status === 'past_due' ? s.retryAt : s.nextAt, cancelAt: s.cancelAt || 0, nextProduct: s.nextProduct || '', fails: s.fails || 0, card: !!s.billingKey, cardAt: s.cardAt || 0, cardChange: !!s.billingKey && !!provider.getBillingKey } : null,
       products: Object.entries(prods()).filter(([, p]) => p.kind !== 'points').map(([id, p]) => ({ id, kind: p.kind, krw: p.krw, credits: p.credits || 0, recurring: p.recurring })),
-      history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && !/^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
+      history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && o.status !== 'stale' && !/^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
       packs: packsOf(u), // 남은 추가 크레딧 묶음과 기한
       notices: noticesOf(u, AI_NOTES).filter(n => !/^points:/.test(n.product)),
       sdk: PAY.sdk,

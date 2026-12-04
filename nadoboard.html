@@ -9409,7 +9409,7 @@ function renderAip() {
     el('div', { class: 'aip-eh' }, el('b', {}, e.label), el('small', {}, `${when(e.at)} · ${t('aip.st.' + e.st)}`)),
     el('div', { class: 'aip-a' }, e.a || t('aip.waiting')),
     el('details', { class: 'aip-q' }, el('summary', { 'data-tip': t('tip.aip.q') }, t('aip.q', { n: fmtN(e.q.length) })), el('pre', {}, clip(e.q, 8000))),
-    el('div', { class: 'aip-acts' }, ...(e.a ? [btn(t('aip.copy'), t('tip.aip.copy'), () => aipCopy(e.a), 'small')] : []))))
+    el('div', { class: 'aip-acts' }, ...(e.a && e.st === 'done' ? [btn(t('aip.copy'), t('tip.aip.copy'), () => aipCopy(e.a), 'small')] : []))))
     : [el('p', { class: 'aip-none' }, t('aip.empty'))]));
 }
 $('#aip-ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#aip-q').value; $('#aip-q').value = ''; askClaude(q); });

@@ -1,0 +1,5 @@
+# 나도툴 · nadotool.com (결제 쪽은 내 계정 화면이라 검색에 넣지 않음)
+User-agent: *
+Disallow: /pay.html
+
+Sitemap: https://nadotool.com/sitemap.xml

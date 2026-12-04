@@ -9623,6 +9623,8 @@ function buildCutPrompt(cut, imgs) {
     '- 같은 말을 두 번 쓰지 않는다: 감정 형용사를 늘어놓지 말고 연출 의도는 구도·빛으로만. 장면에 없는 소품·인물은 넣지 않는다. 대사·효과음은 글자로 넣지 않고 표정·몸짓에만.',
     // 방향·손발 (스킬 image-prompt.md '방향 기준'·'몸의 방향 맞추기'). 고정 앞부분에 한 번만 (캐시, 컷마다 반복 안 함)
     '- 방향: 자리·이동·시선은 화면 기준(frame-left/right, foreground/background, facing the camera, facing frame-left). 몸의 한쪽은 인물 기준에 화면 쪽을 함께(her right hand (on frame-left)). 장면 칸의 왼쪽·오른쪽은 화면 기준, "하루의 왼손"처럼 사람이 붙으면 인물 기준. 같은 씬 앞 컷에서 정한 인물·문·창의 화면 쪽을 지키고 마주 보는 두 사람은 서로를 향한다(축 넘기기는 연출 의도에 있을 때만).',
+    // 시선 (2026-12-04 대표님: "클로즈업이라는 단어가 들어가면 무조건 인물이 화면을 응시하는 그림을 그린다")
+    '- 시선: 클로즈업이어도 인물은 카메라(독자)를 보지 않는다. 장면에 시선 지시가 없으면 장면 속 상대·사물·화면 밖 쪽을 보게 쓰고(eyes on …, looking toward frame-left), "not looking at the camera"를 넣는다. 정면 응시(looking directly at the camera)는 장면에 "정면을 본다·독자를 본다·카메라를 본다"가 있을 때만. facing the camera는 몸 방향이지 시선이 아니다.',
     '- 몸: 몸통 방향을 먼저(body facing …), 발끝은 몸통과 같은 쪽(고개만 돌리면 head turned … 따로). 쉬는 팔의 엄지는 앞쪽, 손등이 보이면 엄지는 몸통 쪽, 손바닥이 보이면 바깥쪽. 손·발 클로즈업은 어느 손/발·발끝·엄지 쪽을 화면 기준으로.',
     '- 장면 칸이 외모 낱말과 다른 옷·신발·소품을 말하면(예: 한쪽은 크록스) 이 컷은 장면 칸을 따른다. 신발은 종류를 영어 이름 그대로(Crocs clogs, sneakers).',
     '- 발: 왼발·오른발이 뒤바뀌거나 뒤집히지 않게 "anatomically correct feet, toes pointing the same way as the body"를 넣고, 신발이 짝짝이면 어느 발(화면 쪽)에 무엇인지 쓴다.',
@@ -9689,11 +9691,23 @@ const SCAR_RE = /흉터|scar/i, OLD_SCAR_RE = /old healed|healed scar|오래된 
 const scarSafe = x => SCAR_RE.test(x || '') && !OLD_SCAR_RE.test(x) ? `${x} (old healed scar: thin pale line, no blood, no fresh wound)` : x;
 // 대본(장면·연출 의도·대사)에 피·상처가 없으면 그림에도 없게: 프롬프트 끝에 막음말
 const BLOOD_RE = /피가|피를|피투성|핏|피범벅|출혈|상처|부상|다쳐|다친|멍이|멍든|blood|bleed|wound|injur|bruis|gore/i;
+// 시선: 대본이 정면 응시를 말할 때만 카메라를 본다. 아니면 카메라 응시 낱말을 빼고 막음말 (클로즈업이면 그림 AI가 카메라를 보게 그리기 쉬움)
+const GAZE_CAM_RE = /정면을\s*(?:보|본|봐|응시|바라)|독자를\s*(?:보|본|봐|응시|바라|향)|카메라를\s*(?:보|본|봐|응시|바라)|화면을\s*(?:똑바로\s*)?(?:보|본|봐|응시|바라)(?:며|고|는|다|아|았)|정면\s*응시|제\s*?4의\s*벽|looks?\s+(?:directly\s+)?(?:at|into)\s+the\s+(?:camera|viewer|reader)|fourth wall/i;
+const CAM_LOOK_RE = /,?\s*\b(?:(?:looking|gazing|staring|glancing)\s+(?:directly\s+|straight\s+)?(?:at|into)\s+(?:the\s+)?(?:camera|viewer|reader|lens)|eye contact\s+with\s+the\s+(?:viewer|camera|reader)|direct(?:ly)?\s+gaz(?:e|ing)(?:\s+(?:at|into)\s+the\s+(?:camera|viewer))?|(?:eyes|gaze)\s+(?:fixed\s+)?(?:on|at)\s+the\s+(?:camera|viewer|reader)|breaking the fourth wall)\b/gi;
+const NO_CAM = 'not looking at the camera';
+function gazeGuard(cut, p) {
+  const src = [cut.scene, cut.intent].join('\n');
+  if (GAZE_CAM_RE.test(src)) return /looking directly at the camera/i.test(p) ? p : p.replace(/[.\s]*$/, '') + ', looking directly at the camera.';
+  p = p.replace(/,?\s*\b(?:not looking at the camera|eyes on someone or something within the scene)\b/gi, '').replace(CAM_LOOK_RE, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,\s*,/g, ',').replace(/^[,\s]+/, '');
+  // 시선 대상이 이미 있으면 막음말만 (토큰 최소)
+  const target = /\b(?:eyes|gaze)\s+(?:on|at|toward|fixed)|\blooking\s+(?:at|toward|down|up|away|off|over|back|into)|\bglanc|\bstar(?:es|ing)\s+at|\bgaz(?:es|ing)\s+(?:at|toward)|\bclosed eyes|\beyes closed/i.test(p);
+  return p.replace(/[.\s]*$/, '') + `, ${NO_CAM}${target ? '' : ', eyes on someone or something within the scene'}.`;
+}
 function promptGuard(cut, p) {
   p = String(p || '').trim(); if (!p || !cut) return p;
   const src = [cut.scene, cut.intent, cut.dialogue].join('\n');
   if (!BLOOD_RE.test(src) && !/no blood, no injury/i.test(p)) p = p.replace(/[.\s]*$/, '') + ', no blood, no injury.';
-  return p;
+  return gazeGuard(cut, p);
 }
 // renew: 예전 프롬프트면 새로 만든다. 그림에 쓴 프롬프트는 늘 프롬프트 칸에 남긴다 (다시 만들 수 있게)
 async function ensureCutPrompt(cut, status, { renew = false } = {}) {

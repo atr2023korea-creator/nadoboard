@@ -240,6 +240,7 @@ setTimeout(async () => {
   const man = JSON.parse(fs.readFileSync(path.join(WT, 'manifest.webmanifest'), 'utf8'));
   ok(man.display === 'standalone' && man.start_url && man.icons.length, '설치형 웹앱 설명서(manifest)');
   ok(/caches\.open/.test(fs.readFileSync(path.join(WT, 'sw.js'), 'utf8')), '서비스 워커: 본 화는 끊겨도 다시 읽기');
+  { const sw = fs.readFileSync(path.join(WT, 'sw.js'), 'utf8'); ok(sw.includes("if (r.ok) { const c = r.clone(); caches.open(SHELL)") && sw.includes("mode === 'navigate' ? caches.match('./')"), '서비스 워커: 성공한 응답만 저장(404·500 저장 X), 저장본 없는 쪽 이동은 웹툰관 첫 화면'); }
 
   // 없는 작품
   await go('#none--1');

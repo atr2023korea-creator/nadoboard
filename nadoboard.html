@@ -135,7 +135,11 @@ button.syn-big:hover{filter:brightness(1.05)}
 #b-setting.on::after{content:' ▴'}
 .meta label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
-#m-title{min-width:min(280px,100%)}#m-episode{width:80px}
+/* 작품 정보 칸 (작품명·작가·화): 시놉시스 창·작품 설정에만 (2026-12-04 대표님: 작품 연출 대본 표 위에는 두지 않음) */
+.winfo{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px}
+.winfo label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.winfo input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
+.winfo input[data-k=title]{min-width:min(280px,100%)}.winfo input[data-k=episode]{width:80px}
 #setting{background:var(--surface);border-radius:8px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px var(--shadow)}
 #setting[hidden]{display:none}
 #setting h2{font-size:17px;margin:0 0 4px}
@@ -407,7 +411,7 @@ body.narrow #b-menu{display:inline-flex}
 body.narrow header.bar .hm{display:none}
 body.narrow header.bar.menu-open .hm{display:block;flex:1 1 calc(50% - 4px);text-align:left}
 body.narrow .meta>label{flex:1 1 100%}
-body.narrow #m-title{min-width:0;width:100%}
+body.narrow .winfo input[data-k=title]{min-width:0;width:100%}
 body.narrow .sheet{overflow:visible;background:transparent;box-shadow:none}
 body.narrow table,body.narrow tbody,body.narrow tr,body.narrow th,body.narrow td{display:block;width:100%;min-width:0}
 body.narrow thead{display:none}
@@ -864,7 +868,9 @@ body.narrow .print-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
 .doc-tab>.dt-go{flex:1;min-width:0;border:0;background:transparent;color:inherit;padding:6px 4px 6px 12px;font:inherit;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-radius:8px 0 0 0}
 .doc-tab>.dt-x{border:0;background:transparent;color:var(--muted);padding:2px 8px;font-size:12px;border-radius:6px}
 .doc-tab>.dt-x:hover{background:var(--soft);color:var(--ink)}
-.doc-tab .dt-dot{color:var(--accent);margin-right:4px}
+.doc-tab .dt-med{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;flex:none}
+.dt-med-webtoon{background:#2fb35a}.dt-med-novel{background:#e6b800}.dt-med-video{background:#e0453a}
+.doc-tab .dt-dirty{color:var(--accent);margin-left:3px;font-weight:700}
 .dt-add{border:0;background:transparent;color:var(--muted);padding:4px 10px;font-size:16px;line-height:1;border-radius:6px;margin-bottom:3px}
 .dt-add:hover{background:var(--soft);color:var(--ink)}
 #doc-frames>iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg);z-index:2147483000}
@@ -2045,9 +2051,6 @@ body.narrow header.bar .dd hr{display:none}
 <section id="pane-conti" class="pane">
   <div id="med-seed" class="med-seed" hidden><span id="med-seed-t"></span><button id="b-med-seed" type="button" class="small" data-tip-key="tip.med.seed.webtoon" data-i18n="btn.med.seed.webtoon"></button><button id="b-med-seed2" type="button" class="small" data-tip-key="tip.med.seed.novel" data-i18n="btn.med.seed.novel"></button></div>
   <div class="meta">
-    <label><span data-i18n="meta.title"></span><input id="m-title" data-i18n-ph="meta.title.ph"></label>
-    <label><span data-i18n="meta.episode"></span><input id="m-episode" placeholder="1"></label>
-    <label><span data-i18n="meta.author"></span><input id="m-author" data-i18n-ph="meta.author.ph"></label>
     <label><span data-i18n="meta.cutSize"></span><select id="m-cutsize" data-tip-key="tip.cutSize"></select></label>
     <button id="b-check2" type="button" class="meta-check" data-i18n="btn.checkBar" data-tip-key="tip.check"></button>
   </div>
@@ -2119,6 +2122,7 @@ body.narrow header.bar .dd hr{display:none}
       <div class="set-block" data-sec="info" data-sec-ic="book">
         <h2 data-i18n="set.h"></h2>
         <p class="desc" data-i18n="set.desc"></p>
+        <div class="winfo" data-winfo></div>
         <div class="rating-row"><label><b data-i18n="set.rating"></b> <select id="s-rating" data-tip-key="tip.rating"></select></label> <span id="rating-note" class="syn-sub" hidden data-i18n="rating.note19"></span></div>
         <h3 data-i18n="set.synopsis"></h3><textarea id="s-synopsis" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
       </div>
@@ -2247,6 +2251,7 @@ body.narrow header.bar .dd hr{display:none}
 </dialog>
 <dialog id="syn-dlg">
   <h3 data-i18n="syn.h"></h3>
+  <div class="winfo" data-winfo></div>
   <p id="syn-first" class="syn-first" hidden data-i18n="syn.first"></p>
   <p class="syn-desc" data-i18n="syn.desc"></p>
   <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
@@ -3111,7 +3116,7 @@ const I18N = {
     'btn.saveMine': '내 것으로 저장', 'tip.saveMine': '내 것으로 저장\n지금 화면의 판으로 덮어써요. 다른 기기에서 바뀐 내용은 사라져요(백업은 남아요).', 'btn.openTheirs': '받은 것 열기', 'tip.openTheirs': '받은 것 열기\n디스크의(다른 기기에서 받은) 판을 다시 열어요. 지금 저장 안 한 고침은 사라져요.',
     'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요',
     'dt.new': '새 탭', 'dt.add': '+', 'tip.dt.add': '새 탭\n새 작품 탭을 열어요. 한 탭에서 AI가 일하는 동안 다른 탭에서 다른 작품을 작업할 수 있어요. 탭은 {n}개까지 열 수 있어요.',
-    'tip.dt.go': '{name}\n이 탭의 작품으로 바꿔요. 탭마다 작품·저장·AI 작업이 따로예요.', 'tip.dt.goAi': '{name}\nAI 작업 {n}개 진행 중 · {pct}%\n이 탭의 작품으로 바꿔요.', 'dt.unsaved': '저장 안 함',
+    'tip.dt.go': '{name}\n이 탭의 작품으로 바꿔요. 탭마다 작품·저장·AI 작업이 따로예요.', 'tip.dt.goAi': '{name}\nAI 작업 {n}개 진행 중 · {pct}%\n이 탭의 작품으로 바꿔요.', 'dt.unsaved': '저장 안 함', 'dt.epName': '{title} {n}화', 'dt.med.webtoon': '웹툰', 'dt.med.novel': '소설', 'dt.med.video': '영상', 'tip.winfo.title': '작품명\n작품 이름을 써요. 가운데 프로젝트 탭에 "작품명 몇 화"로 보여요. 시놉시스와 작품 설정 칸은 같은 값이에요.', 'tip.winfo.author': '작가\n작가 이름(필명)을 써요. 화 파일에 함께 저장돼요.', 'tip.winfo.episode': '화\n지금 연 파일이 몇 화인지 숫자로 써요. 프로젝트 탭에 "몇 화"로 보여요.',
     'dt.x': '닫기', 'tip.dt.x': '탭 닫기\n이 탭을 닫아요. 저장하지 않은 고침이 있으면 먼저 물어봐요.', 'dt.max': '탭은 {n}개까지 열 수 있어요. 안 쓰는 탭을 닫고 다시 해 주세요.',
     'dt.dupH': '이미 다른 탭에 열려 있어요', 'dt.dup': '이 화는 「{name}」 탭에 이미 열려 있어요. 두 탭에서 같은 화를 고치면 서로 덮어쓸 수 있어서, 그 탭으로 옮겨요.', 'dt.moved': '이미 열려 있는 탭으로 옮겼어요',
     'dt.maxH': '탭을 더 열 수 없어요', 'dt.failH': '새 탭을 열지 못했어요',
@@ -3837,7 +3842,7 @@ const I18N = {
     'btn.saveMine': 'Save mine', 'tip.saveMine': 'Save mine\nOverwrites with the version on screen. Changes from the other device are discarded (a backup is kept).', 'btn.openTheirs': 'Open received', 'tip.openTheirs': 'Open received\nReopens the version on disk (received from another device). Unsaved edits are discarded.',
     'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment',
     'dt.new': 'New tab', 'dt.add': '+', 'tip.dt.add': 'New tab\nOpens a new work tab. While AI works in one tab, you can work on another work in a different tab. Up to {n} tabs.',
-    'tip.dt.go': '{name}\nSwitches to the work in this tab. Each tab keeps its own work, saving, and AI tasks.', 'tip.dt.goAi': '{name}\n{n} AI task(s) running · {pct}%\nSwitches to the work in this tab.', 'dt.unsaved': 'Not saved',
+    'tip.dt.go': '{name}\nSwitches to the work in this tab. Each tab keeps its own work, saving, and AI tasks.', 'tip.dt.goAi': '{name}\n{n} AI task(s) running · {pct}%\nSwitches to the work in this tab.', 'dt.unsaved': 'Not saved', 'dt.epName': '{title} Ep. {n}', 'dt.med.webtoon': 'Webtoon', 'dt.med.novel': 'Novel', 'dt.med.video': 'Video', 'tip.winfo.title': 'Title\nThe name of the work. The project tab in the middle shows it as "Title Ep. N". The fields in Synopsis and Work settings share the same value.', 'tip.winfo.author': 'Author\nThe author name (pen name). Saved in the episode file.', 'tip.winfo.episode': 'Episode\nThe episode number of the open file. The project tab shows it as "Ep. N".',
     'dt.x': 'Close', 'tip.dt.x': 'Close tab\nCloses this tab. If there are unsaved changes, it asks first.', 'dt.max': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
     'dt.dupH': 'Already open in another tab', 'dt.dup': 'This episode is already open in the "{name}" tab. Editing the same episode in two tabs can overwrite each other, so you will be moved to that tab.', 'dt.moved': 'Moved to the tab where it is already open',
     'dt.maxH': 'Cannot open more tabs', 'dt.failH': 'Could not open a new tab',
@@ -5284,7 +5289,7 @@ async function shareStyle(ts) {
 /* ================= 화면: 표 ================= */
 function render() {
   applyStatic(); renderMed(); renderEpNav(); initColResize(); renderCutSize();
-  $('#m-title').value = doc.title; $('#m-episode').value = doc.episode; $('#m-author').value = doc.author;
+  renderWinfo();
   renderRating();
   const tb = $('#rows'); tb.innerHTML = '';
   if (!renderNovelPane()) doc.scenes.forEach((s, si) => {
@@ -12507,7 +12512,27 @@ async function importPasted() {
   return true;
 }
 $('#s-world').addEventListener('input', e => { setting.world = e.target.value; touch(); });
-for (const k of ['title', 'episode', 'author']) $('#m-' + k).addEventListener('input', e => { doc[k] = e.target.value; touch(); });
+// 작품 정보 칸 (작품명·작가·화): 시놉시스 창 맨 위와 작품 설정 맨 위 두 곳, 같은 값. 저장은 그대로 화 파일 머리말 (title·author·episode)
+function renderWinfo() {
+  for (const box of document.querySelectorAll('[data-winfo]')) {
+    if (!box.firstChild) for (const k of ['title', 'author', 'episode']) {
+      const inp = el('input', { 'data-k': k, 'data-tip': t('tip.winfo.' + k), 'aria-label': t('meta.' + k) });
+      if (k === 'episode') { inp.placeholder = '1'; inp.inputMode = 'numeric'; } else inp.placeholder = t('meta.' + k + '.ph');
+      inp.addEventListener('input', e => {
+        doc[k] = e.target.value;
+        for (const o of document.querySelectorAll(`[data-winfo] input[data-k=${k}]`)) if (o !== e.target) o.value = e.target.value;
+        touch(); try { dtReport(true); } catch { }
+      });
+      box.append(el('label', {}, el('span', { 'data-wl': k }, t('meta.' + k)), inp));
+    }
+    for (const s of box.querySelectorAll('[data-wl]')) s.textContent = t('meta.' + s.dataset.wl);
+    for (const inp of box.querySelectorAll('input')) {
+      const k = inp.dataset.k; inp.dataset.tip = t('tip.winfo.' + k);
+      if (k !== 'episode') inp.placeholder = t('meta.' + k + '.ph');
+      if (document.activeElement !== inp && inp.value !== (doc[k] || '')) inp.value = doc[k] || '';
+    }
+  }
+}
 $('#s-rating').addEventListener('change', e => { setting.rating = e.target.value; renderRating(); touch(); toast(t(workRating() === '19' ? 'rating.note19' : 'rating.whole')); });
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey)) return;
@@ -12538,14 +12563,21 @@ function dtHub() { try { return dtTop.__nadoHub || null; } catch { return null; 
 function dtSlot(id = dtMine) { return dtHub()?.slots.find(x => x.id === id) || null; }
 function dtCan() { return window.top === window && !window.claude && !onTablet() && !/^file:/.test(location.protocol) && !isNarrow(); }
 function dtBusy() { return !!dir || !!fileName || dirty || docHasContent(); } // 맨 위 창이 다른 탭에서 부르므로 function 으로
-function dtName() { return fileName ? viewPath(fileName).replace(FILE_RE, '') : (doc.title || '').trim() || dir?.name || t('dt.new'); }
+// 탭 이름 = "작품명 N화" (시놉시스·작품 설정의 작품 정보 칸, 2026-12-04 대표님). 작품명이 없으면 파일·폴더 이름
+function dtName() {
+  const ti = (doc.title || '').trim(), ep = String(doc.episode || '').trim();
+  if (ti) return ep ? t('dt.epName', { title: ti, n: ep }) : ti;
+  return fileName ? viewPath(fileName).replace(FILE_RE, '') : dir?.name || t('dt.new');
+}
+// 탭 앞 동그라미 색: 웹툰 녹색 · 소설 노랑 · 영상 빨강 (지금 이 탭이 보는 매체)
+function dtMed() { try { if (novelMode()) return 'novel'; if (medView === 'video' || mediumGroup() === 'v') return 'video'; } catch { } return 'webtoon'; }
 // 이 탭의 이름·저장 상태를 허브에 알린다 (updateTitle 마다, 바뀐 때만)
 function dtReport(force) {
   const s = dtSlot(); if (!s) return;
   if (s.dir !== dir) force = true;
-  const name = dtName(), tip = fileName ? `${dir ? dir.name + '/' : ''}${viewPath(fileName)}` : name, key = name + '\n' + tip + '\n' + dirty;
+  const name = dtName(), med = dtMed(), tip = fileName ? `${dir ? dir.name + '/' : ''}${viewPath(fileName)}` : name, key = name + '\n' + tip + '\n' + dirty + '\n' + med;
   if (!force && key === dtLast) return;
-  dtLast = key; Object.assign(s, { name, tip, dirty, dir, vpath: fileName ? viewPath(fileName) : '' });
+  dtLast = key; Object.assign(s, { name, med, tip, dirty, dir, vpath: fileName ? viewPath(fileName) : '' });
   try { dtTop.dtPaint(); } catch { }
 }
 // 이 탭의 AI 작업을 허브에 알린다 (aiTick 마다)
@@ -12572,12 +12604,13 @@ function dtRender() {
 }
 function dtRenderBar(bar, hub) {
   const live = hub.slots.filter(s => !s.free);
-  const key = JSON.stringify([hub.active, live.map(s => [s.id, s.name, s.tip, s.dirty]), prefs.lang]);
+  const key = JSON.stringify([hub.active, live.map(s => [s.id, s.name, s.tip, s.dirty, s.med]), prefs.lang]);
   if (bar.__key !== key) {
     bar.__key = key; bar.innerHTML = '';
     for (const s of live) {
       const on = s.id === hub.active, id = s.id;
-      const go = el('button', { type: 'button', class: 'dt-go', role: 'tab', 'aria-selected': String(on) }, ...(s.dirty ? [el('span', { class: 'dt-dot', 'aria-label': t('dt.unsaved') }, '●')] : []), s.name || t('dt.new'));
+      const med = s.med || 'webtoon';
+      const go = el('button', { type: 'button', class: 'dt-go', role: 'tab', 'aria-selected': String(on) }, el('span', { class: 'dt-med dt-med-' + med, 'aria-label': t('dt.med.' + med) }), s.name || t('dt.new'), ...(s.dirty ? [el('span', { class: 'dt-dirty', 'aria-label': t('dt.unsaved') }, '*')] : []));
       go.dataset.dtId = id; go.onclick = () => dtTop.dtShow(id);
       const x = el('button', { type: 'button', class: 'dt-x', 'aria-label': t('dt.x') }, '✕');
       x.dataset.tip = t('tip.dt.x'); x.onclick = e => { e.stopPropagation(); dtTop.dtClose(id); };

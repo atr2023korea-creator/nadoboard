@@ -43,14 +43,14 @@ const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now(
   ok($('header').inert && $('.layout').inert && w.document.body.classList.contains('doc-away'), '첫 탭 화면은 뒤로 (누르거나 Tab으로 갈 수 없음)');
   // 탭마다 작품이 따로
   fw.eval(`closeHome(); doc.title = '두 번째 작품'; render(); touch();`); await wait(100);
-  ok(run('doc.title') !== '두 번째 작품' && run('__nadoHub.slots[1].name') === '두 번째 작품' && run('__nadoHub.slots[1].dirty'), '새 탭의 작품은 첫 탭과 따로 (이름·저장 상태가 탭 줄에)');
-  ok($('#doc-tabs').querySelectorAll('.doc-tab')[1].querySelector('.dt-dot') && w.document.title.startsWith('● 두 번째 작품'), '저장 안 한 탭은 ● 표시, 창 제목은 앞에 있는 탭');
+  ok(run('doc.title') !== '두 번째 작품' && run('__nadoHub.slots[1].name').startsWith('두 번째 작품') && run('__nadoHub.slots[1].dirty'), '새 탭의 작품은 첫 탭과 따로 (이름·저장 상태가 탭 줄에)');
+  ok($('#doc-tabs').querySelectorAll('.doc-tab')[1].querySelector('.dt-dirty') && w.document.title.startsWith('● 두 번째 작품'), '저장 안 한 탭은 이름 뒤 * 표시, 창 제목은 앞에 있는 탭');
   ok(run('nadoIsDirty()'), '데스크톱 닫기: 어느 탭이든 저장 안 했으면 알려 줌');
   // 다른 탭의 AI 일도 보인다
   fw.eval(`window.__pr1 = aiProgress(null, { kind: 'claude:novel', label: 'AI 다음 화 쓰기', est: 60000 })`); await wait(400);
   run('dtShow(0)'); await wait(300);
   const row = $('#ai-jobs button.ai-job');
-  ok(!$('#ai-jobs').hidden && row && row.querySelector('small').textContent === '두 번째 작품' && row.dataset.tip.includes('누르면 그 탭으로'), '첫 탭 미리보기에 다른 탭의 AI 일도 (탭 이름과 함께, 누르면 그 탭으로)');
+  ok(!$('#ai-jobs').hidden && row && row.querySelector('small').textContent.startsWith('두 번째 작품') && row.dataset.tip.includes('누르면 그 탭으로'), '첫 탭 미리보기에 다른 탭의 AI 일도 (탭 이름과 함께, 누르면 그 탭으로)');
   ok(!w.document.body.classList.contains('doc-away') && frame.hidden && !$('header').inert, '첫 탭으로 돌아오면 첫 탭 화면이 앞에');
   row.click(); await wait(50);
   ok(run('__nadoHub.active') === 1 && !frame.hidden, 'AI 작업 줄을 누르면 그 탭으로');

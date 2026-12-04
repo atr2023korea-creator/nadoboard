@@ -58,7 +58,7 @@ const until = async (f, ms = 20000) => { const t0 = Date.now(); while (Date.now(
   ok(run('fileName') === '작품_1화.ndc' && run('__nadoHub.active') === 1, '첫 탭의 작품은 그대로, 새 탭이 앞에');
   ok(fw.nadoDesktop && fw.nadoDesktop !== D && fw.nadoDesktop.read === D.read && onOpenCalls === 1, '새 탭은 데스크톱 창구를 빌려 씀 (열기 신호는 맨 위 창만 받음)');
   ok(await until(() => !!fw.__nadoShim), '새 탭에도 shim (작품 폴더 밖 금지·백업은 데스크톱이 지킴)');
-  ok(fw.eval('dir && dir._root') === 'r1' && fw.eval('dtName()') === '작품_2화', '새 탭은 같은 작품 폴더를 데스크톱 창구로 읽음');
+  ok(fw.eval('dir && dir._root') === 'r1' && /2화$/.test(fw.eval('dtName()')), '새 탭은 같은 작품 폴더를 데스크톱 창구로 읽음');
   // 저장하고 닫기: 모든 탭을 저장
   fw.eval(`doc.scenes[0].cuts[0].scene = '2화 고친 장면.'; touch();`);
   run(`doc.scenes[0].cuts[0].scene = '1화 고친 장면.'; touch();`);

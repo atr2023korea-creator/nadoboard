@@ -33,6 +33,11 @@
 - 한 씬 안에서는 인물의 화면 쪽을 지킨다(180도 규칙): 첫 넓은 컷에서 정한 자리(예: 나도리 frame-left, 서진 frame-right)를 같은 씬의 다음 컷에도 쓴다. 마주 보는 두 사람은 서로를 향해(`facing frame-right` ↔ `facing frame-left`). 문·창 같은 고정물도 첫 컷의 화면 쪽을 이어 쓴다.
 - 일부러 축을 넘을 때(반전·혼란 연출)는 연출 의도에 적혀 있을 때만.
 
+## 시선 (클로즈업 = 카메라 응시가 아님)
+- 클로즈업·얼굴 가까이는 숏 크기일 뿐이다. 시선은 따로 정한다.
+- 대본에 시선 지시가 없으면 시선은 장면 속 상대·사물 쪽: `looking at the man on frame-right`, `eyes on the phone in her hand`, 혼자면 `looking off-camera, frame-left`. 그리고 `not looking at the camera`를 함께 쓴다.
+- 카메라(독자)를 보는 `looking at the camera`·`eye contact with the viewer`는 장면 칸에 "정면을 본다"·"독자를 본다"·"카메라를 본다"가 있을 때만.
+
 ## 몸의 방향 맞추기
 - 몸통이 향하는 쪽을 한 번 정하고(`body facing …`), 얼굴·발끝을 그 기준으로 쓴다. 발끝은 몸통(골반)과 같은 쪽, 고개만 돌릴 때는 `head turned …, feet still pointing …`처럼 따로 쓴다.
 - 손: 팔을 내리고 쉴 때 엄지는 몸이 향하는 앞쪽을 가리킨다. 손등이 카메라를 보면 엄지는 몸통 쪽, 손바닥이 카메라를 보면 엄지는 몸 바깥쪽. 손이 크게 보이는 컷은 `palm (or back of hand) facing the camera, thumb on frame-left/right`를 함께 쓴다 (왼손·오른손과 엄지 쪽이 맞는지 한 번 따져 본다).

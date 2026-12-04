@@ -58,7 +58,8 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   // 11번: AI 프롬프트 탭 — 보낸 프롬프트와 대답이 모두 남음
   ok($('#aip-h').textContent === 'AI 프롬프트' && $('#aip-h').dataset.tip.startsWith('AI 프롬프트\n') && run(`I18N.en['aip.h']`) === 'AI prompts', '오른쪽 창에 [AI 프롬프트] 탭 (말풍선, 영어판)');
   ok(run(`aiLog.some(e => e.q === '안녕' && e.st === 'stop')`) && run(`aiLog.some(e => e.a === '1화를 위해 쓴 글이다.' && e.st === 'done')`), '멈춘 요청·끝난 요청 모두 프롬프트·대답과 함께 기록');
-  run(`setPrevTab('aip')`);
+  run(`setPrevTab('view')`); $('#aip-h').click();
+  ok(run('prevTab') === 'aip' && !$('#aip-body').hidden, '[AI 프롬프트] 탭을 누르면 열림');
   ok($$('#aip-list .aip-e').length === run('aiLog.length') && $('#aip-list .aip-e .aip-acts button')?.dataset.tip.startsWith('대답 복사'), '탭에 기록이 새것부터, [대답 복사] 버튼');
   process.exit();
 })();

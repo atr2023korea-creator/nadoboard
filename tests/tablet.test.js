@@ -49,7 +49,16 @@ const own = ['package.json', 'capacitor.config.json', 'web/tablet-shim.js', 'web
 ok(holder && !own.includes(holder) && !own.includes(holder.split(' ')[0]) && pkg.author === 'Atrnova', '개인 이름 없음, 만든 곳 Atrnova (철칙 5)');
 const am = read('android/app/src/main/AndroidManifest.xml');
 ok(/adjustResize/.test(am) && /WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/.test(am) && !/MANAGE_EXTERNAL_STORAGE/.test(am), '안드로이드: 키보드가 화면을 가리지 않게, 저장 권한은 옛 안드로이드에만');
-ok(/foojay-resolver/.test(read('android/settings.gradle')), '빌드: JDK 21 자동 받기 (Capacitor 8 플러그인)');
+{ // 보안 점검 2026-12-04: 웹뷰 localStorage(나도 AI 로그인·API 키)가 구글 백업·adb 백업·기기 옮기기에 들어가지 않게
+  const rules = read('android/app/src/main/res/xml/data_extraction_rules.xml');
+  const exAll = sec => ['root', 'file', 'database', 'sharedpref', 'external'].every(d => new RegExp(`<exclude domain="${d}" path="\\." />`).test(sec));
+  const part = tag => (new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(rules) || [])[1] || '';
+  ok(/android:allowBackup="false"/.test(am) && !/allowBackup="true"/.test(am) && /android:fullBackupContent="false"/.test(am) && /android:dataExtractionRules="@xml\/data_extraction_rules"/.test(am), '안드로이드: 앱 자료 백업 끔 (allowBackup·fullBackupContent false, 12 이상은 규칙 파일)');
+  ok(exAll(part('cloud-backup')) && exAll(part('device-transfer')) && !/<include/.test(rules), '규칙 파일: 구글 백업·기기 옮기기 모두 앱 자료 전부 빼기');
+  const J = 'android/app/src/main/java/com/atrnova/nadoboard/', sp = read(J + 'NadoSecretPlugin.java');
+  ok(/registerPlugin\(NadoSecretPlugin\.class\)/.test(read(J + 'MainActivity.java')) && /AndroidKeyStore/.test(sp) && /AES\/GCM\/NoPadding/.test(sp) && !/Log\./.test(sp), '보안 저장소 플러그인: Keystore AES-GCM, 값은 기록(Log)에 안 남김');
+}
+ok(/foojay-resolver/.test(read('android/settings.gradle')),'빌드: JDK 21 자동 받기 (Capacitor 8 플러그인)');
 const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 ok(/tablet/.test(rootPkg.scripts['tablet'] || '') && /tablet/.test(rootPkg.scripts['tablet-apk'] || ''), '맨 위 npm run tablet / tablet-apk');
 
@@ -492,6 +501,32 @@ setTimeout(async () => {
   const p3 = w.showDirectoryPicker(); const d3 = await until(() => doc.querySelector('#nt-pick'));
   ok(/Choose a work folder/.test(d3.textContent), '화면 언어를 영어로 하면 창도 영어');
   [...d3.querySelectorAll('button')].find(b => b.textContent === 'Cancel').click(); await p3.catch(() => {});
+
+  // 4-9. API 키 보안 저장소 (2026-12-04 보안 점검): 앱에 NadoSecret(안드로이드 Keystore 암호화)이 있으면 키는 거기에만
+  {
+    const sec = new JSDOM('<!doctype html><html><head></head><body></body></html>', { runScripts: 'outside-only', url: 'https://localhost/' });
+    const sw = sec.window, store = new Map();
+    fakeCap(sw);
+    sw.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    sw.HTMLDialogElement.prototype.close = function () { if (!this.open) return; this.open = false; this.dispatchEvent(new sw.Event('close')); };
+    const NadoSecret = { async get({ name }) { return { value: store.get(name) || '' }; }, async set({ name, value }) { if (value) store.set(name, value); else store.delete(name); } };
+    sw.Capacitor.Plugins.NadoSecret = NadoSecret; sw.Capacitor.isPluginAvailable = n => n === 'NadoSecret';
+    sw.localStorage.setItem('nadoboard-tablet-claude', JSON.stringify({ key: 'sk-ant-old' })); // 예전 판이 평문으로 넣어 둔 키
+    sw.eval(shimSrc);
+    const st = await sw.nadoDesktop.claudeStatus();
+    ok(st.connected && store.get('claude') === 'sk-ant-old' && !sw.localStorage.getItem('nadoboard-tablet-claude'), '예전 localStorage 키는 처음 켤 때 보안 저장소로 옮기고 평문은 지움');
+    fetchReply = () => ({ status: 200, body: { content: [{ type: 'text', text: '답' }], stop_reason: 'end_turn' } });
+    await sw.nadoDesktop.sample({ input: '안녕' });
+    ok(fetches.at(-1).opt.headers['x-api-key'] === 'sk-ant-old', '요청은 보안 저장소의 키로');
+    const kp3 = sw.nadoDesktop.connectClaude(); const kd3 = await until(() => sw.document.querySelector('#nt-key'));
+    fetchReply = () => ({ status: 200, body: { data: [] } });
+    kd3.querySelector('input').value = 'sk-ant-new'; kd3.querySelector('button.primary').click(); await kp3;
+    ok(store.get('claude') === 'sk-ant-new' && !sw.localStorage.getItem('nadoboard-tablet-claude'), '새 키도 보안 저장소에만 (localStorage에 평문 없음)');
+    const kp4 = sw.nadoDesktop.connectClaude(); const kd4 = await until(() => sw.document.querySelector('#nt-key'));
+    [...kd4.querySelectorAll('button')].find(b => b.textContent === '연결 끊기').click(); await kp4;
+    ok(!store.has('claude') && !(await sw.nadoDesktop.claudeStatus()).connected, '연결 끊기: 보안 저장소의 키도 지움');
+    sec.window.close();
+  }
 
   // 5. 앱이 아닐 때(설치형 웹앱·브라우저)는 아무것도 바꾸지 않음
   const web = new JSDOM('<!doctype html><html><head></head><body></body></html>', { runScripts: 'outside-only', url: 'http://localhost/' });

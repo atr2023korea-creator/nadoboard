@@ -29,5 +29,22 @@ const cur = () => w.document.querySelector('#med-tabs [data-med].cur')?.dataset.
   run(`doc.scenes = parseNovelBody(''); render();`);
   // [AI 작품 전체]는 보이는 화면을 따름
   ok(run(`$('#rail-ai-all').dataset.tipKey`) === 'tip.all.webtoon', '웹툰 표에서는 [AI 작품 전체]가 웹툰 대본·그림');
+  // 빠른 새 프로젝트 [+ 웹툰·소설·영상] (2번)·그림판·영상 편집은 오른쪽 끝 (5번)
+  const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+  ok($('#quick-new .qn-plus').textContent === '+' && $$('#quick-new [data-qn]').map(b => b.dataset.qn).join() === 'webtoon,novel,video' && $('#quick-new').getAttribute('aria-label') === '빠른 새 프로젝트', '왼쪽 위 + 묶음: 웹툰·소설·영상 빠른 새 프로젝트');
+  ok($$('#quick-new [data-qn]').every(b => b.dataset.tip.startsWith('빠른 새 프로젝트: ') && b.dataset.tip.includes('\n')), '말풍선: 이름 + 사용법');
+  ok(/\.qn-webtoon\{background:#2fb35a\}\.qn-novel\{background:#e6b800/.test(w.document.documentElement.innerHTML) && /\.qn-video\{background:#e0453a\}/.test(w.document.documentElement.innerHTML), '색: 웹툰 녹색 · 소설 노랑 · 영상 빨강');
+  ok($('#m-view #med-tabs') && !$('.tabbar #med-tabs'), '이 화의 판 바꾸기는 보기 메뉴 안으로 (기능 그대로)');
+  const tb = $$('.tabbar > *').map(x => x.id || x.className);
+  ok(tb.indexOf('fname') < tb.indexOf('tabs tabs-tools') && $('.tabs-tools #tab-board') && $('.tabs-tools #tab-veditor'), '그림판·영상 편집은 오른쪽 끝');
+  const n0 = run('__nadoHub.slots.filter(s => !s.free).length');
+  $('#qn-novel').click(); await new Promise(r => setTimeout(r, 100));
+  ok(run('__nadoHub.slots.filter(s => !s.free).length') === n0 + 1 && w.document.querySelectorAll('#doc-frames iframe').length >= 1, '[소설] 빠른 새 프로젝트 → 새 탭이 생김 (지금 탭은 그대로)');
+  run(`dtShow(0); dirty = false; quickStart('novel')`);
+  ok(run('medView') === 'novel' && run('novelMode()') && run('novelBody()') === '' && run('dir') === null && run('fileName') === '' && cur() === 'novel', '새 탭 안: 빈 소설 화면');
+  run(`quickStart('video')`);
+  ok(run('medView') === 'video' && run('dtMed()') === 'video', '[영상] → 영상 화면');
+  run(`quickStart('webtoon')`);
+  ok(run('medView') === 'webtoon' && !run('novelMode()'), '[웹툰] → 웹툰 표');
   process.exit();
 })();

@@ -682,7 +682,7 @@ dialog.in-tab .dlg-x{display:none}
 .prev-tabs.compact button::before{content:'';display:inline-block;width:17px;height:17px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 @media (pointer:coarse){.vtabs button,.prev-tabs button{min-height:44px;min-width:44px}}
 @media (pointer:coarse){#preview{min-width:300px}} /* 태블릿: 아이콘 탭 4~5개(44px)와 [최대화][닫기]가 잘리지 않게 */
-@media (pointer:coarse){#prev-max,#prev-close{min-width:44px;min-height:44px}} /* 태블릿: 손가락으로 누르기 쉽게 (PC는 그대로) */
+@media (pointer:coarse){#prev-max,#prev-close{min-width:44px;min-height:44px}.ai-job-stop{min-width:64px;min-height:44px;padding:8px 14px;font-size:14px}.nado-form:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}.nado-form>input[type=checkbox]{width:24px;height:24px;flex:none}} /* 태블릿: 손가락으로 누르기 쉽게 (PC는 그대로) */
 body.prev-max main,body.prev-max #split-r{display:none!important}
 body.prev-max #preview{flex:1;width:auto}
 body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
@@ -812,6 +812,7 @@ body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-ep span{opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-ep.on{background:var(--soft)}.nv-ep.nofile{opacity:.6}
 .nv-plan-btn{margin-top:8px}
 .nv-main{flex:1;min-width:0;max-width:820px}
+body:not(.prev-on) .nv-main{max-width:none} /* 미리보기를 접으면 글 칸도 넓게 (태블릿 실기기 12-04) */
 .nv-plan{font-size:13px;margin:0 0 8px;padding:6px 10px;border:1px dashed var(--soft);border-radius:8px}.nv-plan summary{cursor:pointer}.nv-plan p{margin:4px 0}
 .nv-text{width:100%;box-sizing:border-box;min-height:360px;resize:vertical;font:inherit;font-size:16px;line-height:1.9;padding:12px 14px;border:1px solid var(--soft);border-radius:8px;background:transparent;color:inherit}
 .nv-count{font-size:12px;opacity:.7}
@@ -2803,7 +2804,7 @@ const I18N = {
     'tip.cloudOpenSet': '작품 설정 열기\n누르면 이 작품을 열고 오른쪽 [작품 설정]을 보여 줘요.', 'tip.cloudScenes': '씬 보기\n이 화의 씬을 펼쳐요. 씬을 누르면 그 씬부터 보여 줘요.', 'tip.cloudScenesOff': '씬 보기\n작품을 이 기기에 열면 씬이 보여요. 먼저 화 이름을 눌러 여세요.',
     'tip.cloudOpenScene': '이 씬부터 보기\n누르면 이 화를 열고 이 씬의 첫 컷으로 가요. 왼쪽 목차에도 표시돼요.', 'cloudw.noScenes': '씬이 없어요',
     'tip.colRs': '칸 너비 조절\n좌우로 끌면 이 칸과 오른쪽 칸의 너비가 바뀌어요. ←→ 키로도 바꿀 수 있고, 두 번 누르면 처음 너비로 돌아가요.', 'colRs.reset': '표 칸 너비를 처음대로 돌렸어요',
-    'prefs.t.general': '일반', 'prefs.t.ai': '나도 AI', 'prefs.t.cloud': '클라우드', 'prefs.t.app': '데스크톱판',
+    'prefs.t.app@t': '태블릿판', 'tip.prefs.t.app@t': '태블릿판\n버전·작품 폴더·Claude 연결.', 'prefs.tips.desc@t': '버튼을 길게(0.5초) 누르면 이름과 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.', 'syn.genres.desc@t': '1~2개를 고르면 좋아요. 길게 누르면 설명이 보여요.', 'ver.local@t': '이 기기 백업', 'ver.none@t': '이 화의 지난 글이 없어요. 저장할 때마다 이 기기의 .nado-backup 폴더와 클라우드(동기화한 작품)에 남아요.', 'tip.ver.menu@t': '이 화의 지난 글 보기\n저장할 때마다 남긴 이 화의 예전 글(이 기기 백업·클라우드 지난 판)을 골라 보고, 원하는 글로 이 화만 되돌려요. 다른 화는 그대로예요.', 'prefs.t.general': '일반', 'prefs.t.ai': '나도 AI', 'prefs.t.cloud': '클라우드', 'prefs.t.app': '데스크톱판',
     'tip.prefs.t.general': '일반\n말풍선·화면 언어·화면 테마.', 'tip.prefs.t.ai': '나도 AI\n로그인·요금제·결제·이용권 코드.', 'tip.prefs.t.cloud': '클라우드\n이 기기에서 클라우드 쓰기·기기 이름·내 기기·모든 기기에서 로그아웃.', 'tip.prefs.t.app': '데스크톱판\n버전·작품 폴더·Claude 연결.',
     'home.new': '새 작품', 'tip.home.new': '새 작품\n묻지 않고 바로 빈 작업 화면을 열어요(웹툰). 저장할 때 작품 폴더를 골라요.', 'home.newMade': '새 작품을 시작했어요',
     'home.recent': '최근 열어본 작품', 'home.recent.none': '아직 연 작품이 없어요. [열기]로 작품 폴더를 여세요.', 'tip.home.recent': '최근 작품\n누르면 이 작품을 바로 열어요.',
@@ -3529,7 +3530,7 @@ const I18N = {
     'tip.cloudOpenSet': 'Open work settings\nOpens this work and shows [Work settings] on the right.', 'tip.cloudScenes': 'Show scenes\nExpands this episode\'s scenes. Click a scene to start from it.', 'tip.cloudScenesOff': 'Show scenes\nScenes show once the work is open on this device. Click the episode name first.',
     'tip.cloudOpenScene': 'Start from this scene\nOpens this episode and goes to the first cut of this scene. It is marked in the outline on the left too.', 'cloudw.noScenes': 'No scenes',
     'tip.colRs': 'Column width\nDrag left or right to change the width of this column and the one on its right. Use the ←→ keys too; double-click to reset.', 'colRs.reset': 'Reset the table column widths',
-    'prefs.t.general': 'General', 'prefs.t.ai': 'Nado AI', 'prefs.t.cloud': 'Cloud', 'prefs.t.app': 'Desktop',
+    'prefs.t.app@t': 'Tablet app', 'tip.prefs.t.app@t': 'Tablet app\nVersion, work folder and Claude connection.', 'prefs.tips.desc@t': 'Long-press a button (0.5 s) to see its name and how to use it. Turn this off once you know them.', 'syn.genres.desc@t': 'Pick 1–2. Long-press one to see what it means.', 'ver.local@t': 'Backup on this device', 'ver.none@t': 'No past text for this episode. Each save keeps one in the .nado-backup folder on this device and in the cloud (synced works).', 'tip.ver.menu@t': 'Past text of this episode\nSee the earlier texts of this episode kept at each save (backups on this device and past cloud versions), and bring back only this episode to the one you pick. Other episodes stay as they are.', 'prefs.t.general': 'General', 'prefs.t.ai': 'Nado AI', 'prefs.t.cloud': 'Cloud', 'prefs.t.app': 'Desktop',
     'tip.prefs.t.general': 'General\nTooltips, screen language and theme.', 'tip.prefs.t.ai': 'Nado AI\nSign-in, plans, payment and pass codes.', 'tip.prefs.t.cloud': 'Cloud\nUse the cloud on this device, device name, my devices, sign out everywhere.', 'tip.prefs.t.app': 'Desktop\nVersion, work folder and Claude connection.',
     'home.new': 'New work', 'tip.home.new': 'New work\nOpens an empty workspace right away (webtoon). You choose the work folder when saving.', 'home.newMade': 'Started a new work',
     'home.recent': 'Recent works', 'home.recent.none': 'No works opened yet. Use [Open] to open a work folder.', 'tip.home.recent': 'Recent work\nClick to open this work right away.',
@@ -4005,8 +4006,8 @@ const EMOJI_RE = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u2B05-\u2B07\u2B
 const noEmoji = s => String(s).replace(EMOJI_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/(^|\n)[ \t]+/g, '$1').replace(/\(\s*\)/g, '').trim();
 for (const L of Object.keys(I18N)) for (const k of Object.keys(I18N[L])) if (typeof I18N[L][k] === 'string' && EMOJI_RE.test(I18N[L][k])) { EMOJI_RE.lastIndex = 0; I18N[L][k] = noEmoji(I18N[L][k]); }
 function t(key, vars) {
-  const g = mediumGroup(), mk = g && key + '@' + g;
-  let s = (mk ? I18N[prefs.lang][mk] ?? I18N.ko[mk] : undefined) ?? I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  const g = mediumGroup(), mk = g && key + '@' + g, tk = I18N.ko[key + '@t'] !== undefined && (!!window.nadoDesktop?.tablet || !!window.matchMedia?.('(pointer: coarse)').matches) ? key + '@t' : null; // @t: 터치 기기 문구 (2026-12-04 태블릿 실기기: '데스크톱판'·'마우스를 올리면'·'이 컴퓨터')
+  let s = (mk ? I18N[prefs.lang][mk] ?? I18N.ko[mk] : undefined) ?? (tk ? I18N[prefs.lang][tk] ?? I18N.ko[tk] : undefined) ?? I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
   if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   if (isTouch() && typeof s === 'string' && s.includes('Ctrl+V')) s = s.replace(/Ctrl\+V/g, I18N[prefs.lang]['paste.touch'] || I18N.ko['paste.touch']);
   return s;

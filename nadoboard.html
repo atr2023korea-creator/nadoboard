@@ -339,7 +339,7 @@ dialog>h3:first-of-type{padding-right:36px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;background:var(--ink);color:var(--on-ink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 #toast.show{opacity:1}
 /* 화면 안 확인 창 (아티팩트에서는 confirm·prompt 창이 뜨지 않음) */
-#ask-msg{margin:0 0 12px;white-space:pre-line;line-height:1.6}
+#ask-msg{margin:0 0 12px;padding-right:36px;white-space:pre-line;line-height:1.6}
 #ask-input{width:100%}
 /* Claude에게 바로 묻기: 보는 사람의 Claude가 있을 때만 보임 */
 .need-claude{display:none!important}
@@ -497,6 +497,7 @@ dialog.in-tab .dlg-x{display:none}
 .credit-g[data-state=low] .cg-fg{stroke:var(--danger)}
 .credit-g[data-state=off] .cg-fg{stroke:var(--hover)}
 .ask-quiet{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:4px 0 8px;cursor:pointer}
+.ask-quiet[hidden]{display:none}
 /* 오른쪽 창: [미리보기][속성] 탭, [최대화](가운데를 덮고 전체로), 크게 보기 */
 .prev-tabs{display:flex;gap:2px;padding:2px;background:var(--bg);border:1px solid var(--soft);border-radius:9px}
 .prev-tabs button{border:0;background:transparent;font-size:13px;font-weight:700;padding:4px 12px;border-radius:7px;color:var(--muted)}
@@ -2984,7 +2985,7 @@ const I18N = {
     'cloud.label': '클라우드', 'cloudw.h': '나도 클라우드', 'btn.cloudw': '클라우드 작품 열기…', 'tip.cloudw': '클라우드 작품 열기\n클라우드 창을 열어요. 다른 기기(태블릿 등)에서 올린 작품을 이 컴퓨터로 받고, 지난 판·휴지통·내 기기를 봐요.',
     'cloudw.cant': '이 판에서는 클라우드를 쓸 수 없어요. 데스크톱판·태블릿판이나 크롬·엣지에서 작품 폴더를 열어 주세요.', 'cloudw.needLogin': '클라우드는 나도 AI 계정으로 써요. 먼저 Google로 로그인해 주세요.', 'cloudw.noLogin': '로그인 전',
     'cloudw.curH': '지금 연 작품', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': '아직 클라우드에 없어요. [지금 동기화]를 누르면 올려요', 'cloudw.noCur': '열린 작품 폴더가 없어요. 아래 목록에서 [이 컴퓨터로 받기]를 누르거나 파일 > 작품 폴더 열기를 하세요.',
-    'cloudw.worksH': '내 클라우드 작품', 'cloudw.none': '클라우드에 올린 작품이 아직 없어요.', 'cloudw.here': '지금 연 작품', 'cloudw.meta': '{size} · 마지막으로 바꾼 때 {when}',
+    'cloudw.worksH': '내 클라우드 작품', 'cloudw.none': '클라우드에 올린 작품이 아직 없어요.', 'cloudw.loadFail': '클라우드 작품 목록을 불러오지 못했어요. 클라우드의 작품은 그대로 있어요. 인터넷 연결을 확인하고 [다시 하기]를 눌러 주세요.','cloudw.here': '지금 연 작품', 'cloudw.meta': '{size} · 마지막으로 바꾼 때 {when}',
     'btn.cloudGet': '이 컴퓨터로 받기', 'tip.cloudGet': '이 컴퓨터로 받기\n받을 폴더를 고르면 이 작품을 그 폴더에 받고 바로 열어요. 새 빈 폴더를 만들어 고르면 좋아요. 그 뒤로는 [지금 동기화]를 누를 때 동기화해요.',
     'btn.cloudHist': '지난 판', 'tip.cloudHist': '지난 판\n이 작품이 언제 어느 기기에서 바뀌었는지 보고, 원하는 판으로 되돌려요.', 'btn.cloudDel': '휴지통으로', 'tip.cloudDel': '휴지통으로\n이 작품을 클라우드 휴지통으로 옮겨요. 내 컴퓨터의 파일은 그대로이고, 휴지통에서 되살릴 수 있어요.',
     'btn.cloudConf': '충돌 파일 보기', 'tip.cloudConf': '충돌 파일 보기\n두 기기에서 같은 파일을 고쳐 둘 다 남긴 파일을 보고 비교해요.',
@@ -3710,7 +3711,7 @@ const I18N = {
     'cloud.label': 'Cloud', 'cloudw.h': 'Nado Cloud', 'btn.cloudw': 'Open cloud work…', 'tip.cloudw': 'Open cloud work\nOpens the cloud window. Get works uploaded from other devices (such as a tablet) onto this computer, and see past versions, the trash and your devices.',
     'cloudw.cant': 'The cloud is not available in this version. Open a work folder in the desktop or tablet app, or in Chrome or Edge.', 'cloudw.needLogin': 'The cloud uses your Nado AI account. Log in with Google first.', 'cloudw.noLogin': 'not logged in',
     'cloudw.curH': 'Open work', 'cloudw.cur': '📂 {name}', 'cloudw.curNew': 'Not in the cloud yet. Press [Sync now] to upload it', 'cloudw.noCur': 'No work folder is open. Press [Get on this computer] below, or use File > Open work folder.',
-    'cloudw.worksH': 'My cloud works', 'cloudw.none': 'No works in the cloud yet.', 'cloudw.here': 'open now', 'cloudw.meta': '{size} · last changed {when}',
+    'cloudw.worksH': 'My cloud works', 'cloudw.none': 'No works in the cloud yet.', 'cloudw.loadFail': 'Could not load your cloud works. Your works in the cloud are still there. Check your internet connection and press [Try again].','cloudw.here': 'open now', 'cloudw.meta': '{size} · last changed {when}',
     'btn.cloudGet': 'Get on this computer', 'tip.cloudGet': 'Get on this computer\nPick a folder and this work is downloaded into it and opened. A new empty folder works best. After that it syncs when you press [Sync now].',
     'btn.cloudHist': 'Past versions', 'tip.cloudHist': 'Past versions\nSee when and on which device this work changed, and go back to a version.', 'btn.cloudDel': 'Move to trash', 'tip.cloudDel': 'Move to trash\nMoves this work to the cloud trash. Files on your computer stay, and you can restore it from the trash.',
     'btn.cloudConf': 'See conflicts', 'tip.cloudConf': 'See conflicts\nSee and compare files that were changed on two devices, where both versions were kept.',
@@ -8746,16 +8747,19 @@ async function renderCloudWindow(fetchInfo) {
       cloud.conflicts.length ? btn(t('btn.cloudConf'), t('tip.cloudConf'), () => showConflicts(), 'small') : null);
   // 작품 목록 = 폴더 (펼치면 파일 목록, 지금 연 작품은 처음부터 펼침)
   const seenName = {};
-  const list = works.length ? works.map(w => cloudwFolder(w,
-    `${(seenName[w.name] = (seenName[w.name] || 0) + 1) > 1 ? ` (${seenName[w.name]})` : ''}${w.rating === '19' ? ' · 19' : ''}${w.id === curWid ? ' · ' + t('cloudw.here') : ''}`,
+  const list = works.length ? works.map(w => { const nth = (seenName[w.name] = (seenName[w.name] || 0) + 1), label = nth > 1 ? `${w.name} (${nth})` : w.name; return cloudwFolder(w,
+    `${nth > 1 ? ` (${nth})` : ''}${w.rating === '19' ? ' · 19' : ''}${w.id === curWid ? ' · ' + t('cloudw.here') : ''}`,
     w.id === curWid ? null : cloudwLocal(w) ? btn(t('btn.cloudOpenHere'), t('tip.cloudOpenHere'), () => cloudOpenHere(w), 'small primary')
       : btn(t(onTablet() ? 'btn.cloudGetDev' : 'btn.cloudGet'), t(onTablet() ? 'tip.cloudGetDev' : 'tip.cloudGet'), () => cloudReceive(w), 'small primary'),
     btn(t('btn.cloudHist'), t('tip.cloudHist'), () => cloudHistory(w), 'small'),
     btn(t('btn.cloudDel'), t('tip.cloudDel'), async () => {
-      if (!(await ask(t('cloudw.delAsk', { name: w.name })))) return;
-      try { await cloudClient().removeWork(w.id); toast(t('cloudw.deleted', { name: w.name })); } catch (e) { showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e) }); }
+      if (!(await ask(t('cloudw.delAsk', { name: label })))) return;
+      try { await cloudClient().removeWork(w.id); toast(t('cloudw.deleted', { name: label })); } catch (e) { showProblem(t('prob.cloud'), { code: e?.code, why: cloudErr(e) }); }
       renderCloudWindow(true);
-    }, 'small'))) : [el('p', { class: 'issue-note' }, t('cloudw.none'))];
+    }, 'small')); })
+    // 목록을 못 받았으면(인터넷 끊김 등) "작품이 없어요"가 아니라 "못 불러왔어요" — 작품이 사라진 것처럼 보이지 않게
+    : !cloud.usage ? [el('p', { class: 'issue-note' }, t('cloudw.loadFail')), btn(t('btn.probRetry'), t('tip.probRetry'), () => renderCloudWindow(true), 'small')]
+    : [el('p', { class: 'issue-note' }, t('cloudw.none'))];
   // 지난 판
   const hist = cloudwHist && el('section', { class: 'cloudw-sec cloudw-hist' }, el('h4', {}, t('cloudw.histH', { name: cloudwHist.w.name })),
     ...(cloudwHist.items.length ? cloudwHist.items.slice(0, 30).map((h, i) => row(

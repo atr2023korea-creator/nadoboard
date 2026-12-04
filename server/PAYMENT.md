@@ -69,7 +69,7 @@
 | 갱신 | 예약 실행(한국 시각 매일 09·15·21시)이 `renew()`: 다음 결제일이 지난 구독을 빌링키로 결제, 기간은 **원래 결제일부터** 30일 이어짐 |
 | 실패 | 첫 실패부터 3일 유예(새 크레딧 없이 쓰던 것만), 1·2·3일 뒤 다시, 네 번째 실패면 구독 끝(빌링키 지움) |
 | 해지 | `POST /v1/pay/cancel` → 이번 기간 끝까지 쓰고 더 결제하지 않음. 기간 전에는 `POST /v1/pay/resume`으로 되돌림 |
-| 환불 | `POST /v1/pay/refund {orderId}` — 결제하고 **7일 안**. 돌려줄 돈 = 결제액 − 쓴 크레딧 값(10원 단위 올림). 요금제면 무료로 돌아가고 남은 지급 크레딧을 거둠. 추가 크레딧은 안 쓴 만큼 비례. 7일 뒤는 `refund_late`(해지만). **돌려줄 돈이 0원이면 `refund_nothing`(409)으로 거절**(요금제가 그대로 남음 → [해지하기]). 금액 미리보기 `POST /v1/pay/refund-quote {orderId}` → `{refund, used, nothing, endsPlan}`, 결제 기록 줄에도 `refundAmount` |
+| 환불 | `POST /v1/pay/refund {orderId}` — 결제하고 **7일 안**. 돌려줄 돈 = 결제액 − 쓴 크레딧 값(10원 단위 올림). 요금제면 무료로 돌아가고 남은 지급 크레딧을 거둠. 추가 크레딧은 안 쓴 만큼 비례. 7일 뒤는 `refund_late`(해지만). **돌려줄 돈이 0원이면 `refund_nothing`(409)으로 거절**(요금제가 그대로 남음 → [해지하기]). 금액 미리보기 `POST /v1/pay/refund-quote {orderId}` → `{refund, used, nothing, endsPlan}`, 결제 기록 줄에도 `refundAmount`. 거둘 크레딧은 대행사 취소 **전에** 거두고 주문을 `refunding`으로 잠금(취소 실패 → 크레딧·주문 되돌림, 보안 점검 12-04) |
 | 카드 바꾸기 | `POST /v1/pay/card/start` → `{issueId, client}`(카드 등록창 값, 돈 안 나감) → 화면이 `requestIssueBillingKey` → `POST /v1/pay/card {issueId, billingKey}`. 서버가 포트원 `GET /billing-keys/{키}`로 다시 확인(ISSUED·이 계정·실서버면 LIVE 채널)한 뒤 잠가 저장, 예전 키는 지움. 결제가 밀린(past_due) 사람이면 새 카드로 **밀린 결제를 바로 한 번** 다시(`charged` true/false, 아니면 null). 발급 번호는 1시간 안 한 번만. 실패는 `card_bad`(지금 카드 그대로) |
 | 업그레이드 | 더 비싼 요금제 → **바로**: 값 = 새 요금 − 지금 기간 남은 날 값(일할, 10원 버림), 새 기간 30일 시작, 등록된 카드로 바로 결제 |
 | 다운그레이드 | 더 싼 요금제 → **다음 결제일부터**(지금은 돈 안 받음, 기간 끝까지 지금 요금제) |

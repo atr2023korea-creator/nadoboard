@@ -18,4 +18,5 @@
 ## 2026-12-04 결과 (실서버 da5f3da, 설치판 12-03 22:41)
 - 위 항목 모두 PASS.
 - 실제 디스크 폴더로 편집기 [동기화](`cloudSync`)도 시험: 예시 작품 + 40MB 영상 7개 올림(17초, 해시 같음) → 다른 기기에서 2화·영상·나도그림을 바꿈 → 디스크로 3개 받음(해시 같음, 바뀐 파일은 `.nado-backup/`에 남음).
-- 남은 것: `/v1/convert` 실제 변환 1번(WaveSpeed 유료 극소액, 대표님 허락 필요).
+- `/v1/convert` 실제 변환(대표님 허락): `node cloud/live-test/run.mjs cloud/live-test/convert-paid.js` → 1.5초 webm(7KB) → 9초 만에 mp4(ftyp 확인), cost 0, 같은 requestId는 같은 작업. 모두 PASS. WaveSpeed 호출은 3번(앞 2번은 시험 스크립트 실수로 기다리기만 실패, 변환은 성공), 합쳐 약 $0.0006.
+- 유료 시험(`convert-paid.js`)은 돌릴 때마다 WaveSpeed에 돈이 든다. 대표님 허락이 있을 때만.

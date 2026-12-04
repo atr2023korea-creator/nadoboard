@@ -149,6 +149,17 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(dlg(w) && /2개의 기한을 늘렸습니다/.test(dlg(w).textContent), '기한 늘리기 결과 창');
   await okDlg(w); await wait(80);
   ok(store.passes().every(([, p]) => p.redeemBy === p.createdAt + 1827 * 86400000), '서버에 5년으로 반영');
+  // 자유이용권: [용도]에서 '베타테스터'를 고르면 칸이 채워짐 → 발행 → 목록에 '무제한 (하루 1,000)'
+  $$('main h2 button').find(b => b.textContent === '이용권 발행').click(); await wait();
+  const pre = dlg(w).querySelector('#f_preset');
+  ok(pre && [...pre.options].some(o => /베타테스터/.test(o.textContent)) && [...dlg(w).querySelector('#f_type').options].some(o => o.textContent === '자유이용권') && untipped(w).length === 0, '발행 창: 용도·자유이용권·요금제·하루 한도 칸 (모두 말풍선)');
+  pre.value = 'beta'; pre.dispatchEvent(new w.Event('change'));
+  ok(dlg(w).querySelector('#f_type').value === 'free' && dlg(w).querySelector('#f_days').value === '30' && dlg(w).querySelector('#f_daily').value === '1000', '용도를 고르면 종류·날·하루 한도가 채워짐');
+  dlg(w).querySelector('#f_count').value = '3'; await okDlg(w); await wait(60);
+  ok(dlg(w) && (dlg(w).querySelector('.codes').textContent.match(/NADO-/g) || []).length === 3, '자유이용권 3장 코드 원문 창');
+  await okDlg(w); await wait(80);
+  ok(store.passes().filter(([, p]) => p.type === 'free' && p.days === 30 && p.daily === 1000 && p.plan === 'pass').length === 3, '서버에 자유이용권 30일·하루 1000으로 저장');
+  ok($$('main tbody tr').filter(tr => /자유이용권/.test(tr.textContent) && tr.textContent.includes('무제한 (하루 1,000)')).length === 3, '목록에 자유이용권·무제한 (하루 1,000)');
 
   // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
   w.NadoAdmin.go('pricing'); await wait(80);
@@ -245,6 +256,22 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
     ok(await catalog() === 'turtle-a,turtle-b', '풀기 → 다시 공개');
     w3.NadoAdmin.go('log'); await wait(80);
     ok(/게시 막기/.test(main3().textContent) && /게시 풀기/.test(main3().textContent) && /turtle-b#1/.test(main3().textContent) && /출시 전 시험 게시물/.test(main3().textContent), '기록: 게시 막기·풀기와 대상·사유');
+    // 검토 대기 (12-04 서버 보안 3번): 막힌 작품이 있는 계정의 새 작품은 review → 어드민 [승인] → 공개
+    w3.NadoAdmin.go('pub'); await wait(80);
+    [...rows3()[0].querySelectorAll('button')].find(b => b.textContent === '막기').click(); await wait();
+    dlg(w3).querySelector('#f_reason').value = '신고 처리'; await okDlg(w3); await wait(100);
+    await req('POST', '/v1/pub/works', { rights: true, slug: 'turtle-c', title: '거북이 새 작품', pen: '나도시험', medium: 'novel' }, token);
+    await req('PUT', '/v1/pub/works/turtle-c/episodes/1', { title: '1화', ndc: '---\ntitle: 거북이 새 작품\nepisode: 1\nmedium: novel\n---\n새 이야기.\n' }, token);
+    ok(!(await catalog()).includes('turtle-c'), '막힌 작품이 있는 계정의 새 작품은 검토 전에는 안 보임');
+    w3.NadoAdmin.go('pub'); await wait(80);
+    const rv = rows3()[0];
+    ok(/turtle-c/.test(rv.textContent) && rv.querySelector('.tag.warn') && /검토 대기/.test(rv.textContent) && /1 검토 대기/.test(rv.textContent) && /검토 대기 1개/.test(main3().textContent) && untipped(w3).length === 0, '검토 대기 작품이 맨 위에 파란 "검토 대기" 표시·안내 줄 (말풍선)');
+    ok(![...rows3()].slice(1).some(r => [...r.querySelectorAll('button')].some(b => b.textContent === '승인')), '[승인]은 검토 대기 작품에만');
+    [...rv.querySelectorAll('button')].find(b => b.textContent === '승인').click(); await wait();
+    ok(dlg(w3) && /거북이 새 작품/.test(dlg(w3).textContent) && !dlg(w3).querySelector('button.danger'), '승인 확인 창');
+    await okDlg(w3); await wait(100);
+    ok((await catalog()).includes('turtle-c') && !(await catalog()).includes('turtle-a'), '승인 → 새 작품만 공개 (막은 작품은 그대로)');
+    ok(!/검토 대기/.test(main3().querySelector('tbody').textContent), '승인 뒤 목록에 검토 대기 없음');
     h = h2fetch;
   }
 })();

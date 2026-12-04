@@ -435,7 +435,15 @@ html.drawer-open{overflow:hidden}
 .dlc h3{font-size:19px}
 .dlc p{color:var(--sub);font-size:14.5px}
 .dlc .meta{font-size:12.5px;margin:auto 0 8px;padding-top:8px}
-.dlc .meta+.warn{font-size:12.5px;margin:-4px 0 10px;color:var(--fg);opacity:.85}
+.dlc .sha{margin-top:10px;font-size:12px;color:var(--sub)}
+.dlc .sha p{font-size:12px;line-height:1.5}
+.dlc .sha code{font-family:Consolas,monospace;font-size:11.5px;word-break:break-all;user-select:all;color:var(--fg)}
+.dlc .wininst{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.dlc .wininst p,.dlc .wininst li{font-size:12.5px;line-height:1.55}
+.dlc .wininst .wh{color:var(--fg);font-weight:700;margin-bottom:4px}
+.dlc .wininst ol{margin:0 0 6px;padding-left:18px;display:grid;gap:3px}
+.dlc .wininst .warn{color:var(--fg);opacity:.85;margin-bottom:4px}
+.dlc .wininst a{color:var(--accent)}
 .dlc .pill{align-self:flex-start}
 .dlc.soon>svg{color:var(--sub)}
 .dl-grid:has(.dlc:nth-child(4)){grid-template-columns:repeat(2,1fr)}

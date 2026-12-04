@@ -1,71 +1,299 @@
-// 2026-12-04 보안 점검(공유 노트 보안점검-1204.md "편집기·PC·태블릿·커넥터") 고침 시험: 1 인쇄 XSS, 4 CSP, 5 링크, 6 서버 주소, 7 PDF 창, 8 커넥터 realpath, 10 토큰 암호화, 크롬 열기 버그
-const { JSDOM, VirtualConsole } = require('jsdom');
-const fs = require('fs'), path = require('path'), os = require('os');
-const R = (...p) => path.join(__dirname, '..', ...p);
-const html = fs.readFileSync(R('nadoboard.html'), 'utf8');
-const main = fs.readFileSync(R('desktop/main.js'), 'utf8');
+// 보안 점검 2026-12-04 서버 고침 시험 (보안점검-1204.md "## 서버")
+'use strict';
+const { createApp } = require('../server/core');
+const { createStore } = require('../server/store');
+const { createKvStore, memKv } = require('../server/store-kv');
+const limits = require('../server/limits');
+const mock = require('../server/providers/mock');
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
-const dom = new JSDOM(html, {
-  runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/?nohome', virtualConsole: new VirtualConsole(),
-  beforeParse(w) { w.TextDecoder = TextDecoder; w.TextEncoder = TextEncoder; w.Element.prototype.scrollIntoView = () => { }; },
-});
-const w = dom.window, run = s => w.eval(s), $ = s => w.document.querySelector(s);
-setTimeout(async () => {
-  // 1) 인쇄: 작품 제목으로 </style><script> 를 넣어도 CSS 글자열을 못 벗어남, 미리보기 틀은 스크립트 금지
-  w.__evil = 'X";}</style><script>parent.__pwn=1</script><style>a{b:"';
-  const out = run(`printHtml([{ label: '1화', doc: { scenes: [], episode: 1 } }], 'script', { title: __evil })`);
-  ok(!/<\/style><script>parent\.__pwn/.test(out) && !/<script/i.test(out.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, m => (m.includes('__pwn') ? m : ''))), '1 인쇄: 제목의 </style><script> 가 HTML 로 새지 않음');
-  ok(run(`cssStr('a"b<c>\\\\d\\n')`) === 'a\\22 b\\3c c\\3e \\5c d\\a ', '1 인쇄: CSS 글자열 이스케이프 (따옴표·꺾쇠·역슬래시·줄바꿈)');
-  ok($('#print-frame').getAttribute('sandbox') === 'allow-modals allow-same-origin', '1 인쇄 미리보기 틀: sandbox (스크립트 못 돎, 인쇄 창은 됨)');
-  // 5) 링크는 http(s)만
-  ok(run(`parseItem('- 참고: <javascript:alert(1)> 눌러')`) === null && run(`parseItem('- 참고: <https://ex.com/a> 메모')`).href === 'https://ex.com/a', '5 레퍼런스 링크: javascript: 는 버리고 http(s)만');
-  ok(html.includes("href: /^https?:\\/\\//i.test(r.href || '') ? r.href : '#'"), '5 예전 파일에 남은 이상한 링크도 누를 수 없게');
-  // 6) 나도 AI 서버 주소
-  ok(run(`nadoApiOk('https://api.nadocut.com')`) && run(`nadoApiOk('http://localhost:8787')`) && !run(`nadoApiOk('http://evil.com')`) && !run(`nadoApiOk('javascript:1')`), '6 서버 주소: https만 (내 컴퓨터 시험 서버는 http 허용)');
-  run(`nado.token = 'tok'; nado.api = 'https://a.example'; window.__out = 0; nadoLogout = q => { __out++; nado.token = ''; }; nadoRefresh = () => {};`);
-  $('#nado-api').value = 'https://b.example'; $('#nado-api').dispatchEvent(new w.Event('change'));
-  ok(run('__out') === 1 && run('nado.token') === '' && run('nado.api') === 'https://b.example', '6 서버 주소가 바뀌면 로그인(토큰)을 지움 — 예전 토큰을 다른 서버로 안 보냄');
-  $('#nado-api').value = 'http://evil.com'; $('#nado-api').dispatchEvent(new w.Event('change'));
-  ok(run('nado.api') === 'https://b.example', '6 http 남의 주소는 받지 않음');
-  // 10) 토큰: PC판은 운영체제 암호화로, localStorage 에는 빈칸
-  run(`window.__sec = {}; window.nadoDesktop = { secretGet: k => __sec[k] || '', secretSet: async (k, v) => { __sec[k] = v; return true; } }; nado.token = 'secret-tok'; saveNado();`);
-  await new Promise(r => setTimeout(r, 30));
-  ok(run(`__sec['nado-token']`) === 'secret-tok' && JSON.parse(w.localStorage.getItem('nadoboard-nado-ai')).token === '', '10 PC판: 토큰은 암호화 저장소로, localStorage 에는 남기지 않음');
-  run(`nadoDesktop.secretSet = async () => false; nado.token = 'tok2'; saveNado();`); await new Promise(r => setTimeout(r, 30));
-  ok(JSON.parse(w.localStorage.getItem('nadoboard-nado-ai')).token === 'tok2', '10 암호화를 못 쓰는 컴퓨터면 예전처럼 (로그인이 안 풀리게)');
-  const { createSecrets } = require('../desktop/lib/secret.js');
-  const f = path.join(os.tmpdir(), `nado-sec-${process.pid}.json`);
-  const fake = { isEncryptionAvailable: () => true, encryptString: s => Buffer.from('enc:' + s), decryptString: b => b.toString().slice(4) };
-  const sec = createSecrets(f, fake);
-  ok(sec.set('nado-token', 'abc') && sec.get('nado-token') === 'abc' && !fs.readFileSync(f, 'utf8').includes('"abc"') && !sec.set('other', 'x') && sec.get('other') === '', '10 비밀 파일: 감싼 값만 저장, 정해진 이름만');
-  ok(createSecrets(f, { isEncryptionAvailable: () => false }).set('nado-token', 'x') === false, '10 암호화를 못 쓰면 저장 안 함 (false)');
-  fs.rmSync(f, { force: true });
-  ok(/ipcMain\.on\('nado:secret-get', \(e, k\) => \{ e\.returnValue = fromEditor\(e\) && secrets/.test(main) && /secretGet: key =>/.test(fs.readFileSync(R('desktop/preload.js'), 'utf8')), '10 PC판 창구: 편집기 화면만 읽음');
-  // 7) PDF 창: 이 파일과 data: 그림만
-  const { allowUrl } = require('../desktop/lib/print.js');
-  const self = 'file:///C:/tmp/nado-print-1.html';
-  ok(allowUrl(self, self) && allowUrl('data:image/png;base64,xx', self) && !allowUrl('file:///C:/Users/pc/secret.txt', self) && !allowUrl('https://evil.com/x.png', self), '7 PDF 창: 다른 로컬 파일·인터넷 주소는 막음');
-  ok(/partition: `nado-print-/.test(fs.readFileSync(R('desktop/lib/print.js'), 'utf8')), '7 PDF 창은 따로 떼어 낸 세션');
-  // 4) CSP
-  const { cspFor, scriptHashes } = require('../desktop/lib/csp.js');
-  const pg = '<head><script src="x.js"></script><script>a()\r\n</script></head>';
-  const c = cspFor(pg, 'nado://app');
-  ok(scriptHashes(pg).length === 1 && c.includes(scriptHashes(pg)[0]) && !/unsafe-inline'[^;]*;\s*style/.test(c.split('style-src')[0]) && /object-src 'none'/.test(c) && /base-uri 'none'/.test(c), '4 CSP: 화면의 인라인 스크립트만 해시로 허락 (새로 끼운 스크립트는 막힘)');
-  ok(scriptHashes('<script>a()\r\n</script>')[0] === scriptHashes('<script>a()\n</script>')[0], '4 CSP 해시는 줄바꿈을 LF 로 맞춰 잼 (HTML 파서와 같게)');
-  ok(/const htmlRes = html => new Response\(html, \{ headers: \{ 'content-type': 'text\/html; charset=utf-8', 'content-security-policy': cspFor\(html, ORIGIN\) \} \}\);/.test(main) && (main.match(/return htmlRes\(/g) || []).length >= 3 && !/NADO_NO_CSP/.test(main), '4 PC판 화면(편집기·뷰어·그림 도구·영상편집기) 모두 CSP 와 함께');
-  // 크롬 열기 버그
-  ok(/ipcMain\.handle\('nado:open-chrome', wrap\(url => \{/.test(main) && !/open-chrome', wrap\(\(e, url\)/.test(main), '버그: 결제 페이지 크롬 열기가 늘 막히던 것 (wrap 이 e 를 넘기지 않음)');
-  // 8) 커넥터: 바로가기로 작품 폴더 밖을 가리키면 거절
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-conn-')), outside = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-out-'));
-  fs.mkdirSync(path.join(root, 'w')); fs.writeFileSync(path.join(outside, 'secret.txt'), 's');
-  let linked = true; try { fs.symlinkSync(outside, path.join(root, 'w', 'link'), 'junction'); } catch { linked = false; }
-  process.env.NADO_WORKS = root;
-  const src = fs.readFileSync(R('connector/nado-mcp.js'), 'utf8');
-  ok(/fs\.realpathSync\(base\)/.test(src) && /realIn\(real, realBase\)/.test(src), '8 커넥터: 실제 경로(realpath)로 작품 폴더 안인지 확인');
-  if (linked) {
-    const realIn = (p, r) => p === r || p.startsWith(r + path.sep);
-    ok(!realIn(fs.realpathSync(path.join(root, 'w', 'link')), fs.realpathSync(path.join(root, 'w'))), '8 (확인) 정션은 실제로 밖을 가리킴 → 위 검사로 거절됨');
+const HOUR = 3600000;
+
+const mkCall = h => async (method, p, { body, token, headers = {}, raw } = {}) => {
+  const init = { method, headers: { 'content-type': 'application/json', ...headers, ...(token ? { authorization: 'Bearer ' + token } : {}) } };
+  if (raw !== undefined) { init.body = raw; init.duplex = 'half'; } else if (body) init.body = JSON.stringify(body);
+  const r = await h(new Request('http://x' + p, init));
+  let j = null; try { j = await r.json(); } catch { }
+  return { status: r.status, j };
+};
+const login = async (call, email) => {
+  const s = await call('POST', '/v1/auth/start', { body: { email } });
+  return (await call('POST', '/v1/auth/verify', { body: { email, code: s.j.devCode } })).j.token;
+};
+const chunks = (n, size) => new ReadableStream({ start(c) { for (let i = 0; i < n; i++) c.enqueue(new Uint8Array(size).fill(32)); c.close(); } });
+
+(async () => {
+  /* 1-1. 본문 크기 한도 */
+  ok(limits.limitOf('/v1/auth/start') === 64 * 1024 && limits.limitOf('/v1/ai/text') === 16 * 1024 * 1024 && limits.limitOf('/v1/cloud/files/a') === 100 * 1024 * 1024 && limits.limitOf('/v1/whatever') === 1024 * 1024, '주소별 한도 (로그인 64KB·글 AI 16MB·클라우드 100MB·그 밖 1MB)');
+  const big = new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-length': String(65 * 1024) }, body: 'x' });
+  const lr = limits.limitRequest(big, { 'access-control-allow-origin': 'https://nadotool.com' });
+  ok(lr.res && lr.res.status === 413 && lr.res.headers.get('access-control-allow-origin') === 'https://nadotool.com', '입구: content-length가 한도를 넘으면 바로 413 (CORS 머리 함께)');
+  ok(limits.limitRequest(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-length': 'abc' }, body: 'x' })).res.status === 413, '입구: 이상한 content-length도 413');
+  ok(limits.limitRequest(new Request('http://x/v1/me')).req, 'GET은 그대로 통과');
+
+  for (const [label, store] of [['메모리', createStore()], ['kv', createKvStore(memKv())]]) {
+    const call = mkCall(createApp({ store, providers: { text: mock, image: { mock } }, dev: true }));
+    let r = await call('POST', '/v1/auth/start', { raw: chunks(80, 1024) }); // 길이를 밝히지 않은 80KB
+    ok(r.status === 413 && r.j.error === 'too_big', `[${label}] 길이 안 밝힌(chunked) 80KB 로그인 본문 → 413 too_big`);
+    r = await call('POST', '/v1/auth/start', { raw: chunks(1, 200), headers: {} });
+    ok(r.status === 400, `[${label}] 한도 안의 작은 본문은 평소처럼 처리 (빈칸 JSON → 400)`);
+    const tok = await login(call, 'big-' + label + '@example.com');
+    r = await call('POST', '/v1/ai/text', { token: tok, raw: chunks(17, 1024 * 1024) });
+    ok(r.status === 413, `[${label}] 글 AI 17MB → 413`);
+    r = await call('POST', '/v1/ai/text', { token: tok, body: { task: 'outline', input: '시놉시스', requestId: 'small-req-' + label.length } });
+    ok(r.status === 200, `[${label}] 보통 글 AI 요청은 그대로 됨`);
   }
-  fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true });
-  process.exit();
-}, 150);
+
+  /* 1-2. 서버가 다시 켜지면 남은 예약 돌려주기 */
+  for (const [label, mkStore] of [['메모리', () => createStore()], ['kv', () => createKvStore(memKv())]]) {
+    const store = mkStore();
+    let clock = 1_800_000_000_000;
+    const hang = { text: () => new Promise(() => { }) }; // 끝나지 않는 AI (서버가 도중에 죽은 것처럼)
+    const app1 = createApp({ store, providers: { text: hang, image: { mock } }, now: () => clock, dev: true });
+    const call1 = mkCall(app1), email = 'restart-' + label + '@example.com';
+    const tok = await login(call1, email);
+    const credits = async c => (await c('GET', '/v1/me', { token: tok })).j.credits;
+    const before = await credits(call1);
+    call1('POST', '/v1/ai/text', { token: tok, body: { task: 'outline', input: '시놉시스', requestId: 'hang-req-' + label.length } }); // 기다리지 않음
+    await new Promise(r => setTimeout(r, 20));
+    const held = await credits(call1);
+    ok(held < before && store.requestsWith('hold:').length === 1, `[${label}] AI 도중: 크레딧 예약됨·예약 표시 남음`);
+    ok(app1.recover().refunded === 0 && await credits(call1) === held, `[${label}] 같은 서버, 2시간 안: 진행 중으로 보고 돌려주지 않음`);
+    // 이미 확정된 예약 표시가 남은 경우(확정 직후 죽음): 두 번 돌려주지 않음
+    store.addLedger({ at: clock, email, kind: 'hold', amount: -5, task: 'text', ref: 'done-ref' });
+    store.addLedger({ at: clock, email, kind: 'settle', amount: 2, task: 'text', ref: 'done-ref', cost: 3 });
+    store.setRequest('hold:done-ref', { email, task: 'text', hold: 5, at: clock });
+    // 다시 켜짐 (배포)
+    clock += 60000;
+    const app2 = createApp({ store, providers: { text: mock, image: { mock } }, now: () => clock, dev: true });
+    const out = app2.recover();
+    const call2 = mkCall(app2);
+    ok(out.refunded === 1 && await credits(call2) === before - 3, `[${label}] 다시 켜지면 앞 서버의 예약을 돌려줌 (확정된 것은 두 번 안 돌려줌)`);
+    ok(store.requestsWith('hold:').length === 0, `[${label}] 예약 표시 지워짐`);
+    ok(app2.recover().refunded === 0, `[${label}] 다시 불러도 또 돌려주지 않음`);
+    const led = store.ledgerOf(email, 50).find(x => x.why === 'server_restart');
+    ok(led && led.kind === 'refund', `[${label}] 기록에 '서버 다시 켜짐' 환불`);
+    // 같은 서버에서 2시간 넘게 남은 예약도 돌려줌
+    store.addLedger({ at: clock, email, kind: 'hold', amount: -7, task: 'text', ref: 'stuck-ref' });
+    store.setRequest('hold:stuck-ref', { email, task: 'text', hold: 7, at: clock });
+    clock += 2 * HOUR + 1000;
+    ok(app2.recover().refunded === 1, `[${label}] 같은 서버여도 2시간 넘게 남은 예약은 돌려줌`);
+    // 진행 중 작업(영상 등)은 실패로 끝냄
+    store.putJob('job-x', { id: 'job-x', email, status: 'running', at: clock });
+    store.setRequest('hold:job-ref', { email, task: 'video', hold: 0, at: clock - 3 * HOUR, job: 'job-x' });
+    const o3 = app2.recover();
+    const j = store.getJob('job-x');
+    ok(o3.jobs === 1 && j.status === 'failed' && j.why && j.why.reason === 'server_restart', `[${label}] 진행 중이던 작업은 실패(서버 다시 켜짐)로 끝냄`);
+    // 정상 흐름은 표시를 남기지 않음
+    const t2 = await login(call2, 'normal-' + label + '@example.com');
+    await call2('POST', '/v1/ai/text', { token: t2, body: { task: 'outline', input: '시놉시스', requestId: 'norm-req-' + label.length } });
+    await call2('POST', '/v1/ai/text', { token: t2, body: { task: 'outline', input: '#실패', requestId: 'fail-req-' + label.length } });
+    ok(store.requestsWith('hold:').length === 0, `[${label}] 성공·실패한 요청은 예약 표시를 남기지 않음`);
+  }
+
+  /* 2. 그림 공급사(b.provider)로 싼 등급에 비싼 모델 쓰기 막기 */
+  {
+    const codes = {}, store = createStore();
+    const imgs = { 'seedream-5-lite': mock, 'nano-banana-2': mock, 'flux-klein-lora': mock, mock };
+    const call = mkCall(createApp({ store, providers: { text: mock, image: imgs }, dev: false, emailLogin: true, sendCode: async (e, c) => { codes[e] = c; } }));
+    const email = 'prov@example.com';
+    await call('POST', '/v1/auth/start', { body: { email } });
+    const tok = (await call('POST', '/v1/auth/verify', { body: { email, code: codes[email] } })).j.token;
+    store.addLedger({ at: Date.now(), email, kind: 'pass', amount: 500, ref: 'grant-prov' }); // 시험용 크레딧
+    const cr = async () => (await call('GET', '/v1/me', { token: tok })).j.credits;
+    let n = 0;
+    const img = async extra => { const b0 = await cr(); const r = await call('POST', '/v1/ai/image', { token: tok, body: { prompt: '고양이', requestId: 'prov-req-' + (++n), ...extra } }); return { r, spent: b0 - await cr() }; };
+    let x = await img({ tier: 'preview' });
+    ok(x.r.status === 200 && x.spent === 5, '미리보기 기본(seedream) = 5');
+    x = await img({ tier: 'preview', provider: 'nano-banana-2' });
+    ok(x.r.status === 200 && x.spent === 14, '미리보기 + nano-banana-2 → 고급 값 14 (예전엔 5)');
+    x = await img({ tier: 'preview', provider: 'nano-banana-2', size: '800x1200' });
+    ok(x.r.status === 200 && x.spent === 21, '크기 지정 + nano-banana-2 → 21');
+    x = await img({ tier: 'high', provider: 'seedream-5-lite' });
+    ok(x.r.status === 200 && x.spent === 14, '고급 등급에 싼 공급사를 골라도 고급 값 (비싼 쪽)');
+    for (const p of ['flux-klein-lora', 'mock', 'constructor', '__proto__', 'toString', 123]) {
+      x = await img({ tier: 'preview', provider: p });
+      ok(x.r.status === 400 && x.spent === 0, '실제 서버: 등급 기본 공급사가 아닌 ' + JSON.stringify(p) + ' → 400, 크레딧 그대로');
+    }
+    const v = await call('POST', '/v1/ai/video', { token: tok, body: { prompt: 'a', provider: 'constructor', image: 'x', requestId: 'prov-vid-1' } });
+    ok(v.status !== 500, '영상 공급사 이름이 constructor여도 500이 아님 (' + v.status + ')');
+  }
+
+  /* 3·4. 나도컷: 막힌 화 다시 올리기·막힌 계정 새 작품·계정별 하루 올리기 한도·매일 정리 */
+  {
+    const crypto = require('crypto');
+    const { createPub, LIMITS } = require('../pub/server');
+    const { createPubStore } = require('../pub/store');
+    const { createKvPubStore } = require('../pub/store-kv');
+    const fakeR2 = () => { const m = new Map(); return { m, put: async (k, b) => { m.set(k, b); }, get: async k => m.get(k) || null, delete: async k => { m.delete(k); } }; };
+    const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    const webp = x => Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.from(x)]);
+    const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+    for (const [label, pstore] of [['메모리', createPubStore()], ['kv', createKvPubStore(memKv(), fakeR2())]]) {
+      let clock = 1_800_000_000_000;
+      const pub = createPub({ store: pstore, now: () => clock });
+      const users = { a: { email: 'bad@example.com' }, b: { email: 'good@example.com' } };
+      const call = async (method, p, { as, body, raw } = {}) => {
+        const init = { method }; if (raw) init.body = raw; else if (body !== undefined) init.body = JSON.stringify(body);
+        const req = new Request('http://localhost' + p, init);
+        const ctx = { json, can: () => true, auth: () => { if (!as) { const e = new Error('login'); e.login = true; throw e; } return users[as]; } };
+        const r = await pub.handle(req, new URL(req.url), ctx); let j = null; try { j = await r.json(); } catch { } return { status: r.status, j };
+      };
+      const T = m => '[' + label + '] ' + m;
+      const pic = webp('pic-' + label), h = sha(pic);
+      await call('PUT', '/v1/pub/blobs/' + h, { as: 'a', raw: pic });
+      await call('POST', '/v1/pub/works', { as: 'a', body: { slug: 'w1', title: '작품', pen: '가', rights: true } });
+      await call('PUT', '/v1/pub/works/w1/episodes/1', { as: 'a', body: { title: '1화', images: ['assets/' + h + '.webp'] } });
+      await call('PUT', '/v1/pub/works/w1/episodes/2', { as: 'a', body: { title: '2화', images: ['assets/' + h + '.webp'] } });
+      pub.admin.block('w1', 1);
+      let r = await call('PUT', '/v1/pub/works/w1/episodes/1', { as: 'a', body: { title: '1화 다시', images: ['assets/' + h + '.webp'] } });
+      ok(r.j.status === 'blocked' && (await call('GET', '/v1/pub/works/w1/1')).status === 404, T('막힌 화를 다시 올려도 공개 안 됨 (예전: 다시 공개됨)'));
+      ok(pstore.getEp('w1', 1).status === 'review' && pstore.getEp('w1', 1).blocked === true, T('다시 올린 막힌 화는 막힌 채 검토 대기'));
+      pstore.putEp('w1', 1, { ...pstore.getEp('w1', 1), status: 'ready' }); // 옛 자료(막힘 + ready)도
+      ok((await call('GET', '/v1/pub/works/w1/1')).status === 404 && !(await call('GET', '/v1/pub/works/w1')).j.episodes.some(e => e.n === 1), T('막힘 표시가 있으면 status가 ready여도 독자에게 안 보임'));
+      pub.admin.unblock('w1', 1);
+      ok((await call('GET', '/v1/pub/works/w1/1')).status === 200, T('운영자가 풀면 공개'));
+      // 작품째 막힌 계정: 지우고 새로 올려도 검토 대기
+      pub.admin.block('w1');
+      await call('DELETE', '/v1/pub/works/w1', { as: 'a' });
+      r = await call('POST', '/v1/pub/works', { as: 'a', body: { slug: 'w2', title: '새 작품', pen: '가', rights: true } });
+      ok(r.status === 201 && r.j.status === 'review', T('막힌 작품이 있는 계정의 새 작품 → 검토 대기'));
+      r = await call('PUT', '/v1/pub/works/w2/episodes/1', { as: 'a', body: { title: '1화', images: ['assets/' + h + '.webp'] } });
+      ok(r.j.status === 'review' && !(await call('GET', '/v1/pub/catalog')).j.works.some(w => w.id === 'w2') && (await call('GET', '/v1/pub/works/w2/1')).status === 404, T('검토 대기 작품의 화는 목록·주소 어디에도 안 보임'));
+      r = await call('POST', '/v1/pub/works', { as: 'b', body: { slug: 'w3', title: '착한 작품', pen: '나', rights: true } });
+      ok(r.j.status === 'live', T('다른(막힌 적 없는) 계정은 바로 공개'));
+      pub.admin.unblock('w2');
+      ok((await call('GET', '/v1/pub/works/w2/1')).status === 200, T('운영자가 새 작품을 풀면 그 화도 공개'));
+
+      // 4. 하루 올리기 한도 (개수)
+      const save = LIMITS.dayFiles; LIMITS.dayFiles = 3;
+      let codes = [];
+      for (let i = 0; i < 4; i++) { const b = webp('f' + i + label); codes.push((await call('PUT', '/v1/pub/blobs/' + sha(b), { as: 'b', raw: b })).status); }
+      ok(codes.join() === '200,200,200,429', T('계정당 하루 그림 개수 한도 → 429 daily_upload (' + codes.join() + ')'));
+      const again = webp('f0' + label);
+      ok((await call('PUT', '/v1/pub/blobs/' + sha(again), { as: 'b', raw: again })).status === 429, T('한도 넘으면 이미 있는 그림도 그날은 거절'));
+      const other = webp('o' + label);
+      ok((await call('PUT', '/v1/pub/blobs/' + sha(other), { as: 'a', raw: other })).status === 200, T('다른 계정은 따로 셈'));
+      clock += 86400000; pub.tidy();
+      const next = webp('next' + label);
+      ok((await call('PUT', '/v1/pub/blobs/' + sha(next), { as: 'b', raw: next })).status === 200, T('다음 날 다시 올릴 수 있음'));
+      ok(pstore.uploadsOf(new Date(clock - 86400000 + 9 * 3600000).toISOString().slice(0, 10), 'good@example.com').n === 0, T('tidy가 지난날 올린 양 기록을 지움'));
+      LIMITS.dayFiles = save;
+      // 바이트 한도
+      const saveB = LIMITS.dayBytes;
+      const b1 = webp('x'.repeat(20) + label), b2 = webp('y'.repeat(20) + label); LIMITS.dayBytes = b1.length + 5;
+      codes = [(await call('PUT', '/v1/pub/blobs/' + sha(b1), { as: 'a', raw: b1 })).status, (await call('PUT', '/v1/pub/blobs/' + sha(b2), { as: 'a', raw: b2 })).status];
+      ok(codes.join() === '200,429', T('계정당 하루 바이트 한도 → 429 (' + codes.join() + ')'));
+      LIMITS.dayBytes = saveB;
+    }
+  }
+
+  /* 5. 글 AI 예약이 실제 값보다 작지 않게 (한글 1글자 ≈ 1토큰, 그림) */
+  {
+    const pricing = require('../server/pricing');
+    const input = '가'.repeat(10000);
+    const real = pricing.textCost('sonnet', { inputTokens: 12000, outputTokens: 4000 }); // 한글 1.2토큰/글자
+    ok(pricing.textHold('sonnet', input.length, 4000) >= real, '예약 ≥ 한글 1만 자의 실제 값 (예전: 글자/2 토큰으로 모자람)');
+    ok(pricing.textHold('sonnet', 100, 1000, 4) > pricing.textHold('sonnet', 100, 1000), '그림이 있으면 예약에 그림 토큰을 더함');
+    const store = createStore();
+    const korean = { text: async ({ input, maxTokens }) => ({ text: '답', truncated: false, usage: { inputTokens: input.length, cacheReadTokens: 0, outputTokens: maxTokens } }) };
+    const call = mkCall(createApp({ store, providers: { text: korean, image: { mock } }, dev: true }));
+    const email = 'hold@example.com', tok = await login(call, email);
+    store.addLedger({ at: Date.now(), email, kind: 'pass', amount: 500, ref: 'grant-hold' });
+    const r = await call('POST', '/v1/ai/text', { token: tok, body: { task: 'free', input, maxTokens: 4000, requestId: 'hold-req-1' } });
+    const want = pricing.textCost('sonnet', { inputTokens: input.length + 0, outputTokens: 4000 });
+    ok(r.status === 200 && r.j.cost >= want - 1 && r.j.cost >= pricing.textCost('sonnet', { inputTokens: 10000, outputTokens: 4000 }), '실제 값만큼 받음 (' + r.j.cost + ' 크레딧, 예전 예약 상한 ' + Math.ceil((5000 * 0.3 + 4000 * 1.5) / 1000) + ')');
+  }
+
+  /* 6. 환불을 기다리는 동안 크레딧을 써도 못 빠져나감 */
+  {
+    const crypto = require('crypto');
+    const { createMockPay } = require('../server/payments/mock');
+    const seal = require('../server/payments/seal');
+    for (const failCancel of [false, true]) {
+      const pg = createMockPay(), store = createStore();
+      let release; const gate = new Promise(r => { release = r; });
+      const cancel0 = pg.cancel.bind(pg);
+      pg.cancel = async a => { await gate; if (failCancel) throw Object.assign(new Error('x'), { code: 'pay_failed' }); return cancel0(a); };
+      const call = mkCall(createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, paySealer: seal.createSealer(crypto.randomBytes(32)), payNotify: () => { } }));
+      const email = 'race' + failCancel + '@example.com', tok = await login(call, email);
+      store.upsertUser(email, { plan: 'basic', periodEnd: Date.now() + 30 * 86400000 }); // 추가 크레딧은 유료 요금제만
+      const c = await call('POST', '/v1/pay/checkout', { token: tok, body: { product: 'pack:pack100' } });
+      pg.pay(c.j.orderId, c.j.amount);
+      await call('POST', '/v1/pay/confirm', { token: tok, body: { orderId: c.j.orderId } });
+      const cr = async () => (await call('GET', '/v1/me', { token: tok })).j.credits;
+      const before = await cr();
+      const refund = call('POST', '/v1/pay/refund', { token: tok, body: { orderId: c.j.orderId } });
+      await new Promise(r => setTimeout(r, 10));
+      const during = await cr();
+      const ai = await call('POST', '/v1/ai/image', { token: tok, body: { prompt: '고양이', provider: 'mock', requestId: 'race-img-' + failCancel } });
+      const second = await call('POST', '/v1/pay/refund', { token: tok, body: { orderId: c.j.orderId } });
+      release();
+      const rr = await refund;
+      if (!failCancel) {
+        ok(during <= before - 100, '환불 처리 중: 추가 크레딧 100을 대행사 취소 전에 먼저 거둠 (' + before + '→' + during + ')');
+        ok(second.status !== 200, '환불 처리 중 같은 주문 두 번째 환불은 거절 (' + second.status + ')');
+        ok(rr.status === 200 && (await cr()) === during - (ai.status === 200 ? ai.j.cost : 0), '환불 끝: 처리 중에 쓴 크레딧은 남은 크레딧에서 빠짐 (공짜로 못 씀)');
+      } else {
+        ok(rr.status === 402 && (await cr()) === before - (ai.status === 200 ? ai.j.cost : 0), '대행사 취소 실패: 거둔 크레딧을 되돌림');
+        ok(store.getOrder(c.j.orderId).status === 'paid', '대행사 취소 실패: 주문은 그대로 결제됨(다시 환불 가능)');
+      }
+    }
+  }
+
+  /* 7. 클라우드: 동시에 올려 용량 넘기기 막기 */
+  {
+    const crypto = require('crypto');
+    const { createCloud, CLOUD_PLANS } = require('../cloud/server');
+    const { createCloudStore } = require('../cloud/store');
+    const { createVault } = require('../cloud/crypto');
+    let release; const gate = new Promise(r => { release = r; });
+    const base = createCloudStore();
+    const slow = { ...base, putBlob: async (...a) => { await gate; return base.putBlob(...a); } };
+    const cloud = createCloud({ store: slow, vault: createVault(crypto.randomBytes(32)) });
+    const saveQ = CLOUD_PLANS.free.quota; CLOUD_PLANS.free.quota = 1000;
+    class F extends Error { constructor(c) { super(c); this.code = c; } }
+    const ctx = { user: { email: 'q@example.com', plan: 'free' }, device: { id: 'd', name: 'pc' }, can: () => true, fail: c => { throw new F(c); }, json: b => b, body: async r => r.json(), audit: () => { } };
+    const put = bytes => { const h = crypto.createHash('sha256').update(bytes).digest('hex'); const req = new Request('http://x/v1/cloud/blobs/' + h, { method: 'PUT', body: bytes }); return cloud.handle(req, new URL(req.url), ctx).then(() => 'ok', e => e.code || e.message); };
+    const ps = [0, 1, 2, 3].map(i => put(Buffer.alloc(400, i + 1))); // 400바이트 × 4 = 1600 > 1000
+    await new Promise(r => setTimeout(r, 10));
+    release();
+    const res = await Promise.all(ps);
+    ok(res.filter(x => x === 'ok').length === 2 && res.filter(x => x === 'no_space').length === 2, '동시에 4개 올려도 용량(1000바이트) 안의 2개만 받음 (' + res.join() + ')');
+    ok(base.blobsOf('q@example.com').reduce((a, b) => a + b.size, 0) <= 1000, '저장된 양이 용량을 넘지 않음');
+    ok(await put(Buffer.alloc(150, 9)) === 'ok', '올리기가 끝나면 잡아 둔 양을 풀어 남은 자리에 올릴 수 있음');
+    CLOUD_PLANS.free.quota = saveQ;
+  }
+
+  /* 8. 구글 인증서: 모르는 kid로 1분에 한 번만 다시 받기 */
+  {
+    const { createGoogle } = require('../server/google');
+    let fetches = 0, t = 1_800_000_000_000;
+    const g = createGoogle({ clientIds: { web: 'web-id' }, now: () => t, fetch: async () => { fetches++; return new Response(JSON.stringify({ keys: [] }), { headers: { 'cache-control': 'max-age=3600' } }); } });
+    const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const tokenWith = kid => b64({ alg: 'RS256', kid }) + '.' + b64({ iss: 'accounts.google.com', aud: 'web-id', exp: t / 1000 + 600 }) + '.' + 'sig';
+    for (let i = 0; i < 20; i++) await g.verifyIdToken(tokenWith('k' + i)).catch(() => { });
+    ok(fetches === 1, '모르는 kid 20번 → 구글 인증서는 1번만 받음 (' + fetches + ')');
+    t += 61000;
+    await g.verifyIdToken(tokenWith('new')).catch(() => { });
+    ok(fetches === 2, '1분 지나면 새 키를 다시 받을 수 있음 (구글이 키를 바꿨을 때)');
+  }
+
+  /* 9. 이용권 목록: 직원에게는 쓴 사람 이메일을 가림 */
+  {
+    const { totp, newOtpSecret } = require('../server/admin');
+    let clock = 1_800_000_000_000;
+    const s1 = newOtpSecret(), s2 = newOtpSecret(), store = createStore();
+    const call = mkCall(createApp({ store, providers: { text: mock, image: { mock } }, now: () => clock, dev: true, adminKey: 'admin-test-key', admins: 'boss@example.com|owner|' + s1 + ';staff@example.com|staff|' + s2, alert: () => { } }));
+    const lg = async e => { const t = await login(call, e); clock += 61000; return t; };
+    const boss = await lg('boss@example.com'), staff = await lg('staff@example.com'), user = await lg('writer.kim@example.com');
+    const iss = await call('POST', '/v1/admin/passes', { headers: { authorization: 'Admin admin-test-key' }, body: { type: 'days', days: 7, credits: 10 } });
+    await call('POST', '/v1/pass/redeem', { token: user, body: { code: iss.j.codes[0].code } });
+    const sess = async (tok, sec) => 'AdminSession ' + (await call('POST', '/v1/admin/login', { token: tok, body: { otp: totp(sec, clock) } })).j.token;
+    const B = await sess(boss, s1), S = await sess(staff, s2);
+    const byKey = (await call('GET', '/v1/admin/passes', { headers: { authorization: 'Admin admin-test-key' } })).j.items[0].usedBy;
+    const byBoss = (await call('GET', '/v1/admin/passes', { headers: { authorization: B } })).j.items[0].usedBy;
+    const byStaff = (await call('GET', '/v1/admin/passes', { headers: { authorization: S } })).j.items[0].usedBy;
+    ok(byKey === 'writer.kim@example.com' && byBoss === 'writer.kim@example.com', '대표(owner)·관리자 키는 쓴 사람 이메일 그대로');
+    ok(byStaff && byStaff !== 'writer.kim@example.com' && byStaff.endsWith('****@example.com'), '직원(staff)에게는 가린 이메일 (' + byStaff + ')');
+  }
+})();

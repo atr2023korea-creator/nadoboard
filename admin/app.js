@@ -35,7 +35,7 @@
       'tip.reveal': '전체 이메일 보기\n가린 이메일을 모두 보여 줍니다. 누가 언제 봤는지 기록에 남습니다.',
       'tip.adjust': '크레딧 조정\n크레딧을 더하거나(+) 뺍니다(-). 사유를 꼭 씁니다. 대표만 할 수 있습니다.',
       'tip.unsuspend': '멈춤 풀기\n정책 거절이 쌓여 멈춘 그림·영상 기능을 바로 풉니다. 거절 기록은 남습니다.',
-      'tip.issue': '이용권 발행\n평생권·기간권·대표 무제한권 코드를 만듭니다. 코드 원문은 한 번만 보입니다.',
+      'tip.issue': '이용권 발행\n행사·베타테스터용 자유이용권, 기간권, 평생권, 대표 무제한권 코드를 만듭니다. 용도를 고르면 칸이 채워집니다. 코드 원문은 한 번만 보입니다.',
       'tip.extend': '기한 늘리기\n안 쓴 이용권의 코드를 넣어야 하는 기한을 발행일부터 다시 정합니다(최대 5년). 기간권은 쓸 수 있는 날도 바꿀 수 있고, 이미 쓰는 기간권은 받은 날부터 다시 계산합니다. 대표만 할 수 있습니다.',
       'x.ids': '이용권 번호 (띄어쓰기로 구분, 기본은 안 쓴 것 모두. 쓰는 중인 기간권도 넣을 수 있음)', 'x.redeem': '코드를 넣어야 하는 기한 (발행일부터 며칠, 최대 1827 = 5년)', 'x.days': '기간권의 쓸 수 있는 날 (비우면 그대로, 최대 1827. 쓰는 중이면 받은 날부터)', 'x.done': '{n}개의 기한을 늘렸습니다.', 'x.skip': '그대로 둔 것 {n}개 (취소됨, 없는 번호, 쓸 수 있는 날 없이 고른 쓰는 중 이용권)',
       'tip.assign': '계정에 붙이기\n발행한 코드를 그 구글 계정에 바로 넣어 줍니다. 그 계정이 한 번 로그인했어야 합니다.',
@@ -101,15 +101,21 @@
       'btn.hold': '계정 멈추기', 'btn.unhold': '계정 멈춤 풀기', 'tip.hold': '계정 멈추기\n이 계정의 그림·영상·익힘 기능을 관리자가 직접 멈춥니다. 기간(일)과 사유를 적습니다. 0일이면 풀 때까지 멈춥니다. 글 AI·클라우드는 그대로 씁니다.', 'tip.unhold': '계정 멈춤 풀기\n관리자가 멈춘 그림·영상·익힘 기능을 바로 풉니다. 사유를 적습니다.',
       'hold.title': '계정 멈추기', 'hold.days': '기간 (일, 0이면 풀 때까지)', 'hold.reason': '사유 (예: 신고 확인 중)', 'hold.confirm': '{id} 계정의 그림·영상·익힘을 {d} 멈춥니다. 회원에게는 운영팀이 잠시 멈췄다는 안내가 나갑니다.', 'hold.forever': '풀 때까지', 'hold.days2': '{n}일 동안', 'unhold.reason': '사유 (예: 확인 끝)', 'u.held': '관리자 멈춤', 'u.heldForever': '풀 때까지',
       'reveal.title': '전체 이메일 보기', 'reveal.msg': '가린 이메일을 모두 보여 줍니다. 이 열람은 관리자 기록에 남습니다.',
-      'p.type': '종류', 'p.type.lifetime': '평생권', 'p.type.days': '기간권', 'p.type.owner': '대표 무제한권', 'p.count': '개수 (1~50)', 'p.days': '쓸 수 있는 날 (기간권)', 'p.credits': '크레딧 (비우면 기본값)', 'p.redeem': '코드를 넣어야 하는 기한(일)', 'p.note': '메모 (예: 회사 작가)',
+      'p.type': '종류', 'p.type.lifetime': '평생권', 'p.type.days': '기간권', 'p.type.owner': '대표 무제한권', 'p.type.free': '자유이용권', 'p.count': '개수 (1~50)', 'p.days': '쓸 수 있는 날 (기간권·자유이용권, 자유이용권은 0 = 끝 없음)',
+      'p.preset': '용도', 'p.preset.custom': '직접 고르기', 'p.preset.event': '행사 체험 — 기간권 3일 · 300 크레딧', 'p.preset.eventFree': '행사 자유이용권 — 1일 · 하루 500 크레딧까지', 'p.preset.beta': '베타테스터 — 자유이용권 30일 · 하루 1,000 크레딧까지',
+      'p.presetHint': '고르면 아래 칸이 알맞게 채워집니다. 채운 뒤에도 고칠 수 있습니다.', 'p.plan': '요금제 (쓸 수 있는 기능)', 'p.planHint': '이용권 전용: 모든 글·그림·영상 AI. 기본: 글·그림 AI만 (영상 없음).',
+      'p.daily': '하루 크레딧 한도 (자유이용권, 0 = 한도 없음)', 'p.dailyHint': '자유이용권은 크레딧이 줄지 않고 다시 채워집니다. 한도를 두면 하루에 그만큼 쓰면 다음 날까지 멈춥니다. 하루 원가 약 5만 원을 넘게 쓰면 관리자에게 알림이 갑니다.',
+      'p.unlimited': '무제한', 'p.dailyCell': '무제한 (하루 {n})', 'p.noEnd': '끝 없음', 'p.credits': '크레딧 (비우면 기본값)', 'p.redeem': '코드를 넣어야 하는 기한(일)', 'p.note': '메모 (예: 회사 작가)',
       'p.result': '발행한 코드', 'p.resultMsg': '코드 원문은 지금 한 번만 보입니다. 복사해서 받을 사람에게 전하세요.', 'p.code': '이용권 코드', 'p.email': '받을 사람 구글 이메일',
       'p.revokeMsg': '{id} 이용권을 취소합니다. 쓰는 중이면 바로 끝나고 남은 이용권 크레딧은 사라집니다.',
       'st.ready': '안 씀', 'st.used': '사용 중', 'st.revoked': '취소됨', 'st.expired': '기한 지남', 'st.paid': '결제됨', 'st.refunded': '환불됨', 'st.failed': '실패', 'st.all': '전체',
       'o.refundMsg': '{id} 결제({krw}원)를 환불합니다. 7일 안이면 쓴 크레딧 값만 빼고 돌려줍니다. 되돌릴 수 없습니다.', 'o.reason': '환불 사유', 'o.done': '{krw}원을 환불했습니다.',
       's.note': '19세 작품은 작가와 회사가 순매출을 5:5로 나눕니다. 일반은 70%, 신규 1년은 80%. 송금은 은행에서 따로 합니다.', 's.none': '이 기간에 정산할 것이 없습니다.',
       'pub.none': '최근 올라온 작품이 없습니다.', 'pub.blockMsg': '{t}을(를) 독자에게 안 보이게 합니다.', 'pub.unblockMsg': '{t}을(를) 다시 보이게 합니다.', 'pub.reason': '사유 (예: 신고 처리)', 'pub.ep': '화 번호 (비우면 작품 전체)', 'pub.epBlocked': '{n} 막음',
-      'th.medium': '매체', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상', 'rate.all': '전체', 'rate.12': '12세', 'rate.15': '15세', 'rate.19': '19세', 'pst.live': '공개', 'pst.blocked': '막음',
-      'tipth.pubStatus': '상태\n공개: 독자에게 보입니다. 막음: 운영자가 작품 전체를 막아 안 보입니다.', 'tipth.pubEps': '화\n올라온 화 번호입니다. 빨간 "막음"은 그 화 하나만 막은 것입니다.', 'tipth.passStatus': '상태\n안 씀·사용 중·취소됨·기한 지남.',
+      'th.medium': '매체', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상', 'rate.all': '전체', 'rate.12': '12세', 'rate.15': '15세', 'rate.19': '19세', 'pst.live': '공개', 'pst.blocked': '막음', 'pst.review': '검토 대기',
+      'btn.approve': '승인', 'tip.approve': '승인\n검토 대기인 작품과 그 화를 독자에게 공개합니다. 막은 화는 그대로 막혀 있습니다.', 'pub.approveMsg': '{t}을(를) 검토했고 독자에게 공개합니다. 막은 화는 그대로 둡니다.', 'pub.approveReason': '검토 승인',
+      'pub.reviewN': '검토 대기 {n}개 — 예전에 막힌 작품이 있는 계정의 새 작품·화는 검토 뒤 공개됩니다. 내용을 보고 [승인]을 누르세요.', 'pub.epReview': '{n} 검토 대기',
+      'tipth.pubStatus': '상태\n공개: 독자에게 보입니다. 검토 대기: 운영자가 [승인]해야 보입니다. 막음: 운영자가 작품 전체를 막아 안 보입니다.', 'tipth.pubEps': '화\n올라온 화 번호입니다. 빨간 "막음"은 그 화 하나만 막은 것, 파란 "검토 대기"는 [승인]을 기다리는 화입니다.', 'tipth.passStatus': '상태\n안 씀·사용 중·취소됨·기한 지남.',
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
@@ -164,7 +170,7 @@
       'tip.reveal': 'Show full email\nShows the masked email in full. Who saw it and when is logged.',
       'tip.adjust': 'Adjust credits\nAdd (+) or remove (-) credits. A reason is required. Owner only.',
       'tip.unsuspend': 'Lift suspension\nImmediately lifts the image/video stop caused by repeated policy rejections. The records stay.',
-      'tip.issue': 'Issue passes\nCreate lifetime, period or owner-unlimited codes. The code text is shown only once.',
+      'tip.issue': 'Issue passes\nCreate free passes for events and beta testers, period, lifetime or owner-unlimited codes. Picking a purpose fills the fields. The code text is shown only once.',
       'tip.extend': 'Extend deadline\nReset the redeem-by date of unused passes, counted from the issue date (up to 5 years). For period passes you can also change the usable days; passes already in use are recalculated from the day they were redeemed. Owner only.',
       'x.ids': 'Pass numbers (space separated; default is all unused. Period passes in use can be added too)', 'x.redeem': 'Days to redeem from the issue date (max 1827 = 5 years)', 'x.days': 'Usable days of period passes (empty = unchanged, max 1827; from the redeem day if in use)', 'x.done': 'Extended {n} passes.', 'x.skip': '{n} left unchanged (revoked, unknown, or in use without usable days)',
       'tip.assign': 'Attach to account\nPut an issued code straight onto that Google account. The account must have signed in once.',
@@ -230,15 +236,21 @@
       'btn.hold': 'Hold account', 'btn.unhold': 'Release account hold', 'tip.hold': 'Hold account\nAn admin directly stops image, video and Ikhim features for this account. Enter days and a reason. 0 days holds until released. Text AI and cloud keep working.', 'tip.unhold': 'Release account hold\nImmediately releases the image/video/Ikhim hold set by an admin. Enter a reason.',
       'hold.title': 'Hold account', 'hold.days': 'Days (0 = until released)', 'hold.reason': 'Reason (e.g. reviewing a report)', 'hold.confirm': 'Stop images, videos and Ikhim for {id} {d}. The member is told the operations team paused it.', 'hold.forever': 'until released', 'hold.days2': 'for {n} days', 'unhold.reason': 'Reason (e.g. review done)', 'u.held': 'Admin hold', 'u.heldForever': 'Until released',
       'reveal.title': 'Show full email', 'reveal.msg': 'Shows the masked email in full. This viewing is recorded in the admin log.',
-      'p.type': 'Type', 'p.type.lifetime': 'Lifetime', 'p.type.days': 'Period', 'p.type.owner': 'Owner unlimited', 'p.count': 'Count (1-50)', 'p.days': 'Days usable (period pass)', 'p.credits': 'Credits (empty = default)', 'p.redeem': 'Days to redeem the code', 'p.note': 'Note (e.g. staff writer)',
+      'p.type': 'Type', 'p.type.lifetime': 'Lifetime', 'p.type.days': 'Period', 'p.type.owner': 'Owner unlimited', 'p.type.free': 'Free pass', 'p.count': 'Count (1-50)', 'p.days': 'Days usable (period and free passes; for a free pass 0 = no end)',
+      'p.preset': 'Purpose', 'p.preset.custom': 'Choose myself', 'p.preset.event': 'Event trial — period pass, 3 days, 300 credits', 'p.preset.eventFree': 'Event free pass — 1 day, up to 500 credits a day', 'p.preset.beta': 'Beta tester — free pass, 30 days, up to 1,000 credits a day',
+      'p.presetHint': 'Picking one fills the fields below. You can still change them.', 'p.plan': 'Plan (features available)', 'p.planHint': 'Pass only: all text, image and video AI. Basic: text and image AI only (no video).',
+      'p.daily': 'Daily credit limit (free pass, 0 = no limit)', 'p.dailyHint': 'A free pass never runs out; credits are refilled. With a limit, use stops for the day once that much is used. If one day costs more than about 50,000 KRW, admins are alerted.',
+      'p.unlimited': 'Unlimited', 'p.dailyCell': 'Unlimited ({n} a day)', 'p.noEnd': 'No end', 'p.credits': 'Credits (empty = default)', 'p.redeem': 'Days to redeem the code', 'p.note': 'Note (e.g. staff writer)',
       'p.result': 'Issued codes', 'p.resultMsg': 'The code text is shown only now. Copy it and give it to the recipient.', 'p.code': 'Pass code', 'p.email': 'Recipient Google email',
       'p.revokeMsg': 'Revoke pass {id}. If in use it ends at once and the remaining pass credits are removed.',
       'st.ready': 'Unused', 'st.used': 'In use', 'st.revoked': 'Revoked', 'st.expired': 'Expired', 'st.paid': 'Paid', 'st.refunded': 'Refunded', 'st.failed': 'Failed', 'st.all': 'All',
       'o.refundMsg': 'Refund payment {id} ({krw} KRW). Within 7 days, the value of credits used is subtracted. This cannot be undone.', 'o.reason': 'Refund reason', 'o.done': 'Refunded {krw} KRW.',
       's.note': 'Adult works split net sales 50:50 between author and company. General 70%, 80% in the first year. Transfers are made separately at the bank.', 's.none': 'Nothing to pay out in this period.',
       'pub.none': 'No recent posts.', 'pub.blockMsg': 'Hide {t} from readers.', 'pub.unblockMsg': 'Show {t} again.', 'pub.reason': 'Reason (e.g. report handled)', 'pub.ep': 'Episode no. (empty = whole work)', 'pub.epBlocked': '{n} blocked',
-      'th.medium': 'Medium', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video', 'rate.all': 'All ages', 'rate.12': '12+', 'rate.15': '15+', 'rate.19': '19+', 'pst.live': 'Public', 'pst.blocked': 'Blocked',
-      'tipth.pubStatus': 'Status\nPublic: readers can see it. Blocked: an operator blocked the whole work.', 'tipth.pubEps': 'Episodes\nPosted episode numbers. A red "blocked" means only that episode is blocked.', 'tipth.passStatus': 'Status\nUnused, in use, revoked, expired.',
+      'th.medium': 'Medium', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video', 'rate.all': 'All ages', 'rate.12': '12+', 'rate.15': '15+', 'rate.19': '19+', 'pst.live': 'Public', 'pst.blocked': 'Blocked', 'pst.review': 'Awaiting review',
+      'btn.approve': 'Approve', 'tip.approve': 'Approve\nPublish a work awaiting review, with its episodes, to readers. Blocked episodes stay blocked.', 'pub.approveMsg': 'You reviewed {t}; it will be published to readers. Blocked episodes stay blocked.', 'pub.approveReason': 'Review approved',
+      'pub.reviewN': '{n} awaiting review — new works and episodes from accounts that had a work blocked are published after review. Check them and press [Approve].', 'pub.epReview': '{n} in review',
+      'tipth.pubStatus': 'Status\nPublic: readers can see it. Awaiting review: shown after an operator presses [Approve]. Blocked: an operator blocked the whole work.', 'tipth.pubEps': 'Episodes\nPosted episode numbers. A red "blocked" means only that episode is blocked; a blue "in review" episode is waiting for [Approve].', 'tipth.passStatus': 'Status\nUnused, in use, revoked, expired.',
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
@@ -323,7 +335,7 @@
 
   // ---- 가운데 창 ----
   // fields: [{ name, label, type: text|number|select|textarea|checkbox|month, options: [[값, 글]], value, required }]
-  function dialog({ title, msg, fields = [], ok = t('btn.ok'), cancel = true, danger = false, err = false, body = null }) {
+  function dialog({ title, msg, fields = [], ok = t('btn.ok'), cancel = true, danger = false, err = false, body = null, onInput = null }) {
     return new Promise(done => {
       hideTip();
       const inputs = {};
@@ -338,6 +350,7 @@
         inputs[f.name] = el;
         return f.type === 'checkbox' ? h('label', {}, el, ' ', f.label) : [h('label', { for: id }, f.label), el];
       });
+      if (onInput) for (const [name, el] of Object.entries(inputs)) el.addEventListener('change', () => onInput(inputs, name));
       const close = v => { document.removeEventListener('keydown', key, true); dim.remove(); done(v); };
       const submit = () => {
         const out = {};
@@ -596,7 +609,7 @@
       const j = await call('GET', '/v1/admin/passes');
       items = j.items;
       m.append(table([
-        ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => plName(r.plan)], ['th.credits', r => num(r.credits), 'num'], ['th.days', r => r.days || '', 'num'],
+        ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => plName(r.plan)], ['th.credits', r => r.type === 'owner' || r.type === 'free' ? (r.daily ? t('p.dailyCell', { n: num(r.daily) }) : t('p.unlimited')) : num(r.credits), 'num'], ['th.days', r => r.days || (r.type === 'free' ? t('p.noEnd') : ''), 'num'],
         ['th.note', r => r.note], ['th.tail', r => '…' + r.tail], ['th.status', r => tag(t('st.' + r.status), r.status === 'used' ? 'good' : r.status === 'ready' ? '' : 'bad'), null, 'tipth.passStatus'],
         ['th.issued', r => day(r.createdAt)], ['th.redeemBy', r => day(r.redeemBy)], ['th.usedBy', r => maskEmail(r.usedBy), null, 'tipth.email'],
         ['th.action', r => owner() && (r.status === 'ready' || r.status === 'used') ? btn(t('btn.revoke'), 'tip.revoke', safe(async () => {
@@ -697,9 +710,18 @@
         await call('POST', '/v1/admin/pub/block', { id: r.id, n: v.n === '' ? null : +v.n, reason: v.reason, unblock });
         toast(t('saved')); go('pub');
       }), unblock ? '' : 'danger');
+      // 검토 대기: 작품 자체가 review이거나, 막지 않은 화가 review인 것 → [승인] (= 작품 풀기: 막은 화는 그대로)
+      const inReview = r => r.status === 'review' || (r.review || []).length > 0;
+      const approve = r => btn(t('btn.approve'), 'tip.approve', safe(async () => {
+        if (!await dialog({ title: t('btn.approve'), msg: t('pub.approveMsg', { t: name(r) }), ok: t('btn.approve') })) return;
+        await call('POST', '/v1/admin/pub/block', { id: r.id, n: null, reason: t('pub.approveReason'), unblock: true });
+        toast(t('saved')); go('pub');
+      }), 'primary');
+      const nReview = j.items.filter(inReview).length;
+      if (nReview) m.append(h('p', { class: 'note', text: t('pub.reviewN', { n: num(nReview) }) }));
       m.append(table([
-        ['th.work', r => r.id], ['th.title', r => r.title], ...(j.items.some(r => r.medium) ? [['th.medium', r => med(r)]] : []), ['th.pen', r => r.pen], ['th.rating', r => t('rate.' + r.rating)], ['th.status', r => tag(t('pst.' + r.status), r.status === 'blocked' ? 'bad' : ''), null, 'tipth.pubStatus'],
-        ['th.eps', r => { const b = blockedEps(r); return h('span', {}, (r.episodes || []).map((n, i) => [i ? ', ' : '', b.has(n) ? tag(t('pub.epBlocked', { n }), 'bad') : String(n)]).flat()); }, null, 'tipth.pubEps'], ['th.action', r => h('span', {}, act(r, false), ' ', act(r, true))],
+        ['th.work', r => r.id], ['th.title', r => r.title], ...(j.items.some(r => r.medium) ? [['th.medium', r => med(r)]] : []), ['th.pen', r => r.pen], ['th.rating', r => t('rate.' + r.rating)], ['th.status', r => tag(t('pst.' + r.status), r.status === 'blocked' ? 'bad' : r.status === 'review' ? 'warn' : ''), null, 'tipth.pubStatus'],
+        ['th.eps', r => { const b = blockedEps(r), rv = new Set(r.review || []); return h('span', {}, (r.episodes || []).map((n, i) => [i ? ', ' : '', b.has(n) ? tag(t('pub.epBlocked', { n }), 'bad') : rv.has(n) ? tag(t('pub.epReview', { n }), 'warn') : String(n)]).flat()); }, null, 'tipth.pubEps'], ['th.action', r => h('span', {}, inReview(r) ? [approve(r), ' '] : null, act(r, false), ' ', act(r, true))],
       ], j.items, { empty: 'pub.none' }));
     },
 
@@ -789,15 +811,28 @@
   }
 
   async function issuePass() {
+    // 용도 프리셋: 고르면 칸을 채운다 (행사·베타테스터). 채운 뒤에도 고칠 수 있다
+    const PRESET = {
+      event: { type: 'days', days: '3', credits: '300', daily: '', plan: 'pass', note: t('p.preset.event').split(' — ')[0] },
+      eventFree: { type: 'free', days: '1', credits: '', daily: '500', plan: 'pass', note: t('p.preset.eventFree').split(' — ')[0] },
+      beta: { type: 'free', days: '30', credits: '', daily: '1000', plan: 'pass', note: t('p.preset.beta').split(' — ')[0] },
+    };
     const v = await dialog({ title: t('btn.issue'), fields: [
-      { name: 'type', label: t('p.type'), type: 'select', options: [['days', t('p.type.days')], ['lifetime', t('p.type.lifetime')], ['owner', t('p.type.owner')]], value: 'days' },
+      { name: 'preset', label: t('p.preset'), hint: t('p.presetHint'), type: 'select', options: [['custom', t('p.preset.custom')], ['event', t('p.preset.event')], ['eventFree', t('p.preset.eventFree')], ['beta', t('p.preset.beta')]], value: 'custom' },
+      { name: 'type', label: t('p.type'), type: 'select', options: [['free', t('p.type.free')], ['days', t('p.type.days')], ['lifetime', t('p.type.lifetime')], ['owner', t('p.type.owner')]], value: 'days' },
+      { name: 'plan', label: t('p.plan'), hint: t('p.planHint'), type: 'select', options: [['pass', plName('pass')], ['basic', plName('basic')]], value: 'pass' },
       { name: 'count', label: t('p.count'), type: 'number', value: '1', required: true }, { name: 'days', label: t('p.days'), type: 'number', value: '3' },
-      { name: 'credits', label: t('p.credits'), type: 'number' }, { name: 'redeemDays', label: t('p.redeem'), type: 'number', value: '30' }, { name: 'note', label: t('p.note'), max: 60 },
-    ] });
+      { name: 'credits', label: t('p.credits'), type: 'number' }, { name: 'daily', label: t('p.daily'), hint: t('p.dailyHint'), type: 'number' },
+      { name: 'redeemDays', label: t('p.redeem'), type: 'number', value: '30' }, { name: 'note', label: t('p.note'), max: 60 },
+    ], onInput: (el, name) => {
+      if (name !== 'preset' || !PRESET[el.preset.value]) return;
+      for (const [k, val] of Object.entries(PRESET[el.preset.value])) el[k].value = val;
+    } });
     if (!v) return;
-    const b = { type: v.type, count: +v.count, note: v.note, redeemDays: +v.redeemDays || undefined };
-    if (v.type === 'days' && v.days) b.days = +v.days;
-    if (v.credits !== '') b.credits = +v.credits;
+    const b = { type: v.type, plan: v.plan, count: +v.count, note: v.note, redeemDays: +v.redeemDays || undefined };
+    if ((v.type === 'days' || v.type === 'free') && v.days !== '') b.days = +v.days;
+    if (v.type === 'free' && v.daily !== '') b.daily = +v.daily;
+    if (v.credits !== '' && v.type !== 'free') b.credits = +v.credits;
     const j = await call('POST', '/v1/admin/passes', b);
     const text = j.codes.map(c => c.code).join('\n');
     await dialog({ title: t('p.result'), msg: t('p.resultMsg'), cancel: false, body: h('div', {}, h('div', { class: 'codes', text }), h('div', { class: 'tools' }, btn(t('btn.copy'), 'tip.copy', () => navigator.clipboard.writeText(text).then(() => toast(t('copied')), () => { })))) });

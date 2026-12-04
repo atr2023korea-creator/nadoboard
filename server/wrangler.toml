@@ -9,7 +9,7 @@ workers_dev = true
 
 [vars]
 # 허락할 화면 주소 (홈페이지·나도컷·태블릿 앱·데스크톱 앱)
-NADO_ORIGINS = "https://nadotool.com,https://www.nadotool.com,https://nadocut.com,https://localhost,capacitor://localhost,nado://app"
+NADO_ORIGINS = "https://nadotool.com,https://www.nadotool.com,https://nadocut.com,https://admin.nadotool.com,https://localhost,capacitor://localhost,nado://app"
 # 구글 OAuth 클라이언트 ID (공개 값, Google Cloud 프로젝트 nado-516405, 2026-12-01). 데스크톱 비밀값은 wrangler secret NADO_GOOGLE_DESKTOP_SECRET
 NADO_GOOGLE_WEB_ID = "1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com"
 NADO_GOOGLE_DESKTOP_ID = "1041882452629-4jvbrurgaoi6h9bp9hu4idvk1gun8m62.apps.googleusercontent.com"
@@ -35,6 +35,18 @@ class_name = "NadoServer"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["NadoServer"]
+
+# 로그인 없이 부르는 주소의 IP별 1분 한도 (보안 점검 2026-12-04, worker.mjs overLimit). namespace_id는 계정 안에서 겹치지 않는 아무 숫자
+# AUTH_LIMIT: /v1/auth/* (로그인·확인 코드) · OPEN_LIMIT: 토큰 없는 모든 요청(나도컷 공개 목록·화 읽기 포함)
+[[ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "1204"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "OPEN_LIMIT"
+namespace_id = "1205"
+simple = { limit = 600, period = 60 }
 
 # 암호화된 작품 파일 덩어리
 [[r2_buckets]]

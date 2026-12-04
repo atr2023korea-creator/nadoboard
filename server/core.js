@@ -8,8 +8,9 @@ const { createPasses } = require('./passes');
 const { createPayments } = require('./payment');
 const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
-const { createAdmin, parseAdmins, DOWNLOADS } = require('./admin');
+const { createAdmin, parseAdmins, DOWNLOADS, maskEmail } = require('./admin');
 const { createPriceBook } = require('./price-book');
+const { limitRequest } = require('./limits');
 
 const DAY = 86400000;
 // 영상 형식 바꾸기 (POST /v1/convert): 무료(원가 1센트 미만)라 계정당 하루 한도. 큰 영상은 본문에 그대로(base64 없이) 보내 서버 메모리를 아낀다
@@ -43,7 +44,7 @@ const SHEET_VIEWS = [
 const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
   pay_closed: '결제를 준비하고 있어요. 곧 열립니다.', no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
-  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', daily_limit: '오늘 쓸 수 있는 영상 형식 바꾸기 횟수나 용량을 다 썼습니다. 내일 다시 해 주세요.', convert_failed: '영상 형식을 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
+  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', daily_limit: '오늘 쓸 수 있는 영상 형식 바꾸기 횟수나 용량을 다 썼습니다. 내일 다시 해 주세요.', convert_failed: '영상 형식을 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.', ai_empty: 'AI가 이번에는 빈 답을 보냈습니다. 크레딧은 돌려드렸습니다. 다시 해 주세요.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
   bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.', maintenance: '나도 AI 서버를 점검하고 있습니다. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았습니다.', held: '나도 운영팀이 이 계정의 그림·영상 기능을 잠시 멈췄습니다. 고객센터로 문의해 주세요. 크레딧은 빠지지 않았습니다.',
@@ -55,7 +56,7 @@ const MSG = {
   card_bad: '새 카드를 확인하지 못했습니다. 카드 등록을 다시 해 주세요. 지금 카드는 그대로입니다.',
   points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, stale_order: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, ai_empty: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, stale_order: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
@@ -101,7 +102,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     // max-age: 미리 묻기(OPTIONS) 답을 2시간 기억 → 요청마다 왕복 한 번 줄어듦 (한국에서 약 0.5초). expose: 결과물의 x-nado-* 머리를 화면이 읽게
     return o && (origins.includes(o) || devOk) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '7200', 'access-control-expose-headers': 'x-nado-model, x-nado-request, x-nado-rating, x-nado-created, x-nado-version', vary: 'origin' } : {};
   };
-  const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch { } fail('bad_request'); };
+  const body = async req => { try { const b = await req.json(); if (b && typeof b === 'object') return b; } catch (e) { if (isTooBig(e)) fail('too_big'); } fail('bad_request'); };
+  const isTooBig = e => !!e && (e.code === 'too_big' || isTooBig(e.cause)); // limits.js가 끊은 본문
 
   // 기기 토큰 확인. 쓸 때마다 기한을 30일로 늘리되 처음 로그인부터 90일은 넘지 않는다
   function session(req) {
@@ -227,7 +229,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     const release = takeSlot(u.email);
     const id = crypto.randomUUID(), job = { email: u.email, task, status: 'running', at: now(), hold: price };
     store.putJob(id, job);
-    const work = charge(u, task, price, async () => ({ ...(await run()), cost: price }), ctx)
+    const work = charge(u, task, price, async () => ({ ...(await run()), cost: price }), ctx, id)
       .then(async r => {
         // 결과를 저장하다 실패하면(예: 너무 큼) 쓴 크레딧을 돌려주고 실패로 둔다 (작업이 '진행 중'으로 멈추지 않게)
         let extra;
@@ -269,25 +271,45 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   }
 
   // 예약 → 호출 → 확정 / 돌려줌
-  async function charge(u, task, hold, call, ctx) {
+  // 진행 중 예약 표시('hold:<ref>'): 서버(DO)가 도중에 다시 켜지면(배포·메모리 초과) 확정도 돌려줌도 못 한 예약이 남는다 → recover()가 돌려준다
+  async function charge(u, task, hold, call, ctx, jobId) {
     if (credits(u.email) < hold) fail('no_credits');
     const ref = crypto.randomUUID();
     store.addLedger({ at: now(), email: u.email, kind: 'hold', amount: -hold, task, ref });
+    store.setRequest('hold:' + ref, { email: u.email, task, hold, at: now(), ...(jobId ? { job: jobId } : {}) });
     let out;
     try { out = await call(); }
     catch (e) {
       store.addLedger({ at: now(), email: u.email, kind: 'refund', amount: hold, task, ref });
+      store.setRequest('hold:' + ref, null);
       const prov = providerOf(task), why = e.code === 'refused' ? { by: prov === 'anthropic' ? 'claude' : 'provider', provider: prov, reason: e.reason || (prov === 'anthropic' ? 'REFUSAL' : 'SAFETY_FILTER'), refund: 'refunded' } : null;
       if (why && ctx) reject(u, ctx, 'provider_filter', why); // 공급사 안전 필터(예: IMAGE_SAFETY)·Claude 거절은 기록만 (멈춤 횟수에는 세지 않음)
       // 공급사 잔액 바닥: 사용자에게는 '점검 중'(환불됨), 관리자에게는 바로 알림
       if (e.code === 'no_funds') { if (funds) funds.outOfFunds(providerOf(task)); else alert({ at: now(), task, reason: 'out_of_funds' }); fail('maintenance'); }
       if (why) console.warn('[거절]', task, why.by, why.reason);
-      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed', why || undefined);
+      else console.warn('[AI 실패]', task, e.code || '', String(e.message || '').slice(0, 300)); // 실패 이유를 운영 기록에 (원인 찾기용, 사용자 글은 남기지 않음)
+      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : e.code === 'ai_empty' ? 'ai_empty' : 'ai_failed', why || undefined);
     }
     if (funds && out.usd > 0) funds.record(providerOf(task), out.usd, u.email);
     const cost = Math.min(out.cost, hold); // 예약보다 더 빼지 않는다
     store.addLedger({ at: now(), email: u.email, kind: 'settle', amount: hold - cost, task, ref, cost });
+    store.setRequest('hold:' + ref, null);
     return { ...out, cost };
+  }
+  // 남은 예약 돌려주기: 이 서버가 켜지기 전(bootAt)에 만든 예약은 모두(처리하던 서버가 없음), 켜진 뒤 것은 2시간 넘게 남은 것만.
+  // 영상·익히기 작업이면 작업도 실패로 끝낸다(크레딧 돌려드림). DO가 켜질 때·1시간 알람 때 부른다
+  const bootAt = now(), STUCK_MS = 2 * 3600000;
+  function recover() {
+    const out = { refunded: 0, credits: 0, jobs: 0 };
+    for (const [ref, m] of store.requestsWith('hold:')) {
+      if (!m || !(m.at < bootAt || now() - m.at > STUCK_MS)) continue;
+      const done = store.ledgerOf(m.email, 5000).some(r => r.ref === ref && (r.kind === 'settle' || r.kind === 'refund'));
+      if (!done && m.hold > 0) { store.addLedger({ at: now(), email: m.email, kind: 'refund', amount: m.hold, task: m.task, ref, why: 'server_restart' }); out.refunded++; out.credits += m.hold; }
+      if (m.job) { const j = store.getJob(m.job); if (j && j.status === 'running') { store.putJob(m.job, { ...j, status: 'failed', error: 'ai_failed', doneAt: now(), why: { by: 'nado', reason: 'server_restart', refund: 'refunded' } }); out.jobs++; } }
+      store.setRequest('hold:' + ref, null);
+    }
+    if (out.refunded || out.jobs) { console.warn('[남은 예약 돌려줌]', JSON.stringify(out)); alert({ at: now(), task: 'recover', reason: 'server_restart', ...out }); }
+    return out;
   }
 
   // 로그인 한 번 = 기기 하나 = 토큰 하나. 기기 이름은 사용자가 보는 이름일 뿐 (기기 고유번호는 받지 않는다)
@@ -387,10 +409,12 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const images = Array.isArray(b.images) ? b.images : [];
       if (b.input.length > LIMITS.inputChars || images.length > LIMITS.images) fail('too_big');
       if (images.some(im => !/^image\/(png|jpeg|webp|gif)$/.test(im?.type) || typeof im.data !== 'string')) fail('bad_request');
-      const maxTokens = Math.min(pricing.TEXT.maxMaxTokens, Math.max(1, +b.maxTokens || pricing.TEXT.defaultMaxTokens));
+      const maxTokens = Math.min(pricing.TEXT.maxMaxTokens, Math.max(1, +b.maxTokens || pricing.TEXT.defaultMaxTokens)) + (pricing.TEXT.thinkRoom || 0); // 글 몫 + 생각 몫
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const r = await charge(u, task, pricing.textHold(model, SYSTEM[task].length + b.input.length, maxTokens), async () => {
+        const r = await charge(u, task, pricing.textHold(model, SYSTEM[task].length + b.input.length, maxTokens, images.length), async () => {
           const out = await providers.text.text({ model: pricing.TEXT_MODELS[model].id, system: SYSTEM[task], input: b.input, images, maxTokens });
+          // 빈 답(생각만 하고 글이 없음 등)은 성공으로 치지 않는다 → 크레딧을 돌려주고 ai_empty (화면이 '다 됐어요'로 끝나지 않게)
+          if (!String(out.text || '').trim()) { console.warn('[빈 답]', task, model, JSON.stringify(out.usage || {}), out.stop || ''); throw Object.assign(new Error('empty'), { code: 'ai_empty' }); }
           return { ...out, cost: pricing.textCost(model, out.usage), usd: pricing.textUsd(model, out.usage) };
         });
         return { text: r.text, truncated: !!r.truncated, model, cost: r.cost, credits: credits(u.email) };
@@ -416,17 +440,21 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       }
       // size: 컷 그림 크기 'WxH'(예 800x2844) → 공급사에 비율 맞춰 크게 요청하고 받은 뒤 그 크기로 줄이기·가운데 자르기
       const want = b.size === undefined || b.size === null || b.size === '' ? null : sizeOf(b.size);
-      const price = loras ? pricing.IKHIM.cut : pricing.imageCost(tier, !!want);
       // 공급사를 안 고르면 등급의 기본 공급사. 기본 공급사가 아직 연결 안 됐으면 not_ready
-      const prov = loras ? providers.image?.[pricing.IKHIM.cutProvider] : providers.image?.[b.provider || pricing.IMAGE_PROVIDERS[tier]];
-      if (!prov) fail(b.provider && !loras ? 'bad_request' : 'not_ready');
+      // 고른 공급사(b.provider)는 어느 등급의 기본 공급사여야 하고, 값은 고른 등급 값과 그 공급사를 쓰는 가장 싼 등급 값 중 비싼 쪽 (보안 점검 12-04: 미리보기 값에 Nano Banana 2 막기). 시험판(dev)만 모의 공급사 허용
+      const model = loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier];
+      const tierOf = Object.keys(pricing.IMAGE_PROVIDERS).filter(t => pricing.IMAGE_PROVIDERS[t] === model);
+      if (b.provider !== undefined && !loras && (typeof b.provider !== 'string' || (!tierOf.length && !dev))) fail('bad_request');
+      const price = loras ? pricing.IKHIM.cut : Math.max(pricing.imageCost(tier, !!want), tierOf.length ? Math.min(...tierOf.map(t => pricing.imageCost(t, !!want))) : 0);
+      const prov = providers.image && Object.hasOwn(providers.image, model) ? providers.image[model] : null;
+      if (!prov || typeof prov.image !== 'function') fail(b.provider && !loras ? 'bad_request' : 'not_ready');
       // refs: 인물 기준 그림 (내 결과물 assetId, 최대 4장) → 공급사 edit 방식으로 인물 일관성
       if (b.refs !== undefined && (!Array.isArray(b.refs) || b.refs.length > 4)) fail('bad_request');
       const refs = await Promise.all((b.refs || []).map(id => ownImage(u, id)));
       // 트리거 단어는 서버가 정해 두었다가 프롬프트 앞에 붙인다 (작가는 몰라도 됨)
       const prompt = loras ? loras.map(l => l.trigger).join(', ') + ', ' + b.prompt : b.prompt;
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
-        const mctx = { ...ctx, model: loras ? pricing.IKHIM.cutProvider : b.provider || pricing.IMAGE_PROVIDERS[tier] };
+        const mctx = { ...ctx, model };
         const usdKey = want && mctx.model === 'nano-banana-2' ? 'nano-banana-2@2K' : mctx.model; // 크기를 고르면 Nano Banana 2는 2K
         let resized = false;
         const r = await charge(u, loras ? 'ikhim-cut' : 'image', price, async () => {
@@ -447,8 +475,10 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       if (pricing.VIDEO_ON_HOLD.includes(tier)) fail('not_ready');
       if (!pricing.VIDEO_TIERS[tier] || typeof b.prompt !== 'string' || !b.prompt || seconds < pricing.VIDEO.minSeconds || seconds > pricing.VIDEO.maxSeconds) fail('bad_request');
       if (!pricing.PLANS[u.plan]?.video) fail('no_model');
-      const prov = providers.video?.[b.provider || 'magi-2'];
-      if (!prov) fail('not_ready'); // 공급사 연결 전
+      const vmodel = b.provider || 'magi-2';
+      if (typeof vmodel !== 'string') fail('bad_request');
+      const prov = providers.video && Object.hasOwn(providers.video, vmodel) ? providers.video[vmodel] : null;
+      if (!prov || typeof prov.video !== 'function') fail('not_ready'); // 공급사 연결 전
       if (b.prompt.length > 15000) fail('too_big');
       // 그림 입력은 둘 중 하나: image(첫 장면 1장) 또는 refs(인물 기준 그림 최대 10장)
       if ((b.image === undefined) === (b.refs === undefined)) fail('bad_request');
@@ -456,7 +486,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const pics = await Promise.all((b.refs || [b.image]).map(id => ownImage(u, id)));
       const price = pricing.videoCost(tier, seconds);
       const input = { prompt: b.prompt, tier, seconds, audio: b.audio !== false, ...(b.refs ? { refs: pics } : { image: pics[0] }) };
-      const mctx = { ...ctx, model: b.provider || 'magi-2' };
+      const mctx = { ...ctx, model: vmodel };
       const result = await once(u, b.requestId, async () => startJob(u, 'video', price, () => prov.video(input).then(r => ({ ...r, usd: seconds * pricing.PROVIDER_USD['magi-2'] })), async r => ({ assetId: await saveAsset(u, r, mctx), seconds }), mctx));
       return json(result, 202);
     },
@@ -494,13 +524,14 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         const undo = () => { const d = store.getMeta(key) || { n: 1, bytes: bytes.length }; store.setMeta(key, { n: Math.max(0, d.n - 1), bytes: Math.max(0, d.bytes - bytes.length) }); };
         const id = crypto.randomUUID(), job = { email: u.email, task: 'convert', status: 'running', at: now(), hold: 0, format };
         store.putJob(id, job);
+        store.setRequest('hold:conv-' + id, { email: u.email, task: 'convert', hold: 0, at: now(), job: id }); // 서버가 다시 켜지면 recover()가 실패로 끝냄
         const work = conv.convert({ bytes, type, format })
           .then(async r => {
             const assetId = await saveAsset(u, r, { model: 'video-converter', requestId });
             store.putJob(id, { ...job, status: 'done', cost: 0, doneAt: now(), assetId });
           })
           .catch(e => { console.error('[형식 바꾸기 실패]', e && e.message); undo(); store.putJob(id, { ...job, status: 'failed', error: 'convert_failed', doneAt: now() }); })
-          .finally(() => { release(); running.delete(work); });
+          .finally(() => { release(); running.delete(work); store.setRequest('hold:conv-' + id, null); });
         running.add(work);
         return { jobId: id, status: 'running', url: '/v1/jobs/' + id };
       });
@@ -552,7 +583,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     },
     // 관리자: 이용권 발행(코드 원문은 이 응답에 한 번만)·목록·취소
     'POST /v1/admin/passes': async req => { passes.admin(req); return json(passes.issue(await body(req))); },
-    'GET /v1/admin/passes': async req => { passes.admin(req); return json({ items: passes.list() }); },
+    // 쓴 사람 이메일은 대표(owner)만 그대로, 직원(staff)에게는 가린다 (보안 점검 12-04). 관리자 키(명령줄 도구)는 owner
+    'GET /v1/admin/passes': async req => { const w = passes.admin(req), items = passes.list(); return json({ items: !w || w.role === 'owner' ? items : items.map(p => ({ ...p, usedBy: p.usedBy ? maskEmail(p.usedBy) : '' })) }); },
     // 관리자: 발행한 코드를 계정(보여 주는 구글 이메일)에 바로 붙이기. 화면에 코드 칸이 없는 앱을 쓰는 사람용
     'POST /v1/admin/passes/assign': async req => {
       passes.admin(req);
@@ -641,6 +673,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
   const dlTargets = (() => { const m = { ...DOWNLOADS }; try { Object.assign(m, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { } return m; })();
   const dlHead = (req, url) => { const t = dlTargets[url.pathname.slice(7)]; if (!t || !/^https:\/\//.test(t)) fail('not_found'); return new Response(null, { status: 302, headers: { location: t, 'cache-control': 'no-store' } }); };
 
+  handle.recover = recover; // 남은 예약 돌려주기 (worker.mjs: DO가 켜질 때·알람)
   handle.renew = () => pay ? pay.renew() : null; // 정기결제 갱신 (예약 실행)
   handle.funds = funds; // Durable Object 알람이 1시간마다 funds.check()
   handle.idle = () => Promise.all([...running]); // 진행 중인 영상 작업이 모두 끝날 때까지
@@ -649,6 +682,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     const url = new URL(req.url), extra = cors(req);
     if (httpsOnly) extra['strict-transport-security'] = 'max-age=31536000; includeSubDomains';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: extra });
+    { const lim = limitRequest(req, extra); if (lim.res) return lim.res; req = lim.req; } // 본문 크기 한도 (limits.js)
     // 실제 서버: 평문 HTTP 거절 (앞단 프록시가 붙인 x-forwarded-proto도 본다)
     if (httpsOnly && url.protocol !== 'https:' && req.headers.get('x-forwarded-proto') !== 'https') return json({ error: 'https_only', message: MSG.https_only }, 403, extra);
     try {

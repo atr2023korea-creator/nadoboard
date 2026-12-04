@@ -34,7 +34,8 @@ const PLANS = {
 // 이용권 (관리자가 코드 발행, passes.js). 평생권 = 회사 작가(끝나는 날 없음, 30일마다 월 크레딧까지 다시 채움),
 // 기간권 = 작가 지망생(받은 날부터 days일, 크레딧 묶음). 발행할 때 바꿀 수 있다. redeemDays: 코드를 넣어야 하는 기한 (사용자 결정 2026-12-01)
 // owner = 대표 본인 무제한권 (하나만, 사용자 결정 2026-12-01 "내꺼는 크레딧 무제한"): 잔액이 floor 아래면 다시 채움, 하루 alertCredits(원가 약 5만 원) 넘게 쓰면 관리자 알림
-const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan: 'pass', days: 3, credits: 300 }, owner: { plan: 'pass', credits: 0, floor: 10000, alertCredits: 3600, krwPerCredit: 14 }, redeemDays: 30 };
+const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan: 'pass', days: 3, credits: 300 }, owner: { plan: 'pass', credits: 0, floor: 10000, alertCredits: 3600, krwPerCredit: 14 }, free: { plan: 'pass', days: 30, daily: 0 }, redeemDays: 30 };
+// free = 자유이용권 (행사·베타테스터): 크레딧 무제한, days 0 = 끝 없음, daily = 하루 크레딧 한도(0 = 한도 없음, 하루 쓴 원가가 owner.alertCredits를 넘으면 관리자 알림)
 
 // 추가 크레딧 (basic 이상, 유효 1년 = PAY.packDays). 차감 순서: 요금제·체험·이용권 크레딧 먼저 → 추가 구매분(기한이 빠른 묶음부터).
 // 묶음마다 기한이 따로라 기한이 지나면 그 묶음에서 안 쓴 것만 거둔다 (server/credit-lots.js)
@@ -72,7 +73,9 @@ const TEXT_MODELS = {
   haiku: { id: 'claude-haiku-5-5', in: 0.1, cacheRead: 0.01, out: 0.5, long: { over: 100000, in: 0.5, cacheRead: 0.05, out: 2.5 } },
   opus: { id: 'claude-opus-5-5', in: 0.5, cacheRead: 0.05, out: 2.5 },
 };
-const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000 };
+// thinkRoom: 생각(thinking) 몫으로 출력 한도에 더 얹는 토큰. Sonnet·Opus·Haiku 5.5는 기본으로 먼저 생각하고, 생각도 max_tokens 안에서 쓴다 →
+// 얹지 않으면 생각이 한도를 다 써서 글 없이 끝난다(빈 답, 2026-12-04 대표님 '목차가 비어 있음'). 예약에도 함께 넣는다
+const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 8000, maxMaxTokens: 64000, thinkRoom: 4000 };
 
 // 그림: 장당 정액 (등급별). 공급사 (사용자 결정 2026-11-30, biz e3d57f6 — biz/그림시험/결과.md):
 // preview·standard = ByteDance Seedream 5 Lite (웹툰 느낌·지시 따르기, fal 장당 $0.035)
@@ -107,10 +110,11 @@ function textCost(model, { inputTokens = 0, cacheReadTokens = 0, outputTokens = 
   if (m.long && inputTokens + cacheReadTokens > m.long.over) m = m.long;
   return up((inputTokens * m.in + cacheReadTokens * m.cacheRead + outputTokens * m.out) / 1000);
 }
-// 예약: 입력은 대략 (글자 수 / 2) 토큰, 캐시 없이, 출력은 최대치로 잡는다.
-// 입력 추정이 빗나가도 모자라지 않게 비싼 구간(long)이 있으면 그 단가로 잡는다 (남는 예약은 확정 때 돌려줌)
-function textHold(model, inputChars, maxTokens) {
-  const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars / 2);
+// 예약: 실제 값보다 모자라지 않게 넉넉히 잡는다 (확정 때 남는 만큼 돌려줌, 예약보다 더 빼지는 않으므로 모자라면 손해 — 보안 점검 12-04).
+// 입력: 한글은 한 글자가 1토큰 안팎이라 글자 수 × 1.5 토큰, 그림은 장당 IMAGE_TOKENS. 캐시 없이, 출력은 최대치, 비싼 구간(long)이 있으면 그 단가
+const HOLD_PER_CHAR = 1.5, IMAGE_TOKENS = 1600;
+function textHold(model, inputChars, maxTokens, images = 0) {
+  const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars * HOLD_PER_CHAR) + images * IMAGE_TOKENS;
   return up((inputTokens * r.in + maxTokens * r.out) / 1000);
 }
 // 공급사 원가(달러, 잔액 감시용 추정). 그림 장당, 영상 초당, 글 100만 토큰당 (입력/캐시 읽기/출력)

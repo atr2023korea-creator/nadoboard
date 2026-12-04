@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 나도보드 태블릿: 앱 자료(웹뷰 localStorage의 나도 AI 로그인·API 키 등)는 구글 백업과 기기 옮기기에 넣지 않는다 (2026-12-04 보안 점검).
+     작품은 문서/NadoBoard 폴더(앱 밖)에 있어 영향 없음. 안드로이드 12(API 31) 이상은 allowBackup 대신 이 규칙을 따른다. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

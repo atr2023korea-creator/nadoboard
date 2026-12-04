@@ -96,6 +96,7 @@ function createKvStore(kv, blobs = null) {
     // 같은 요청 ID는 한 번만
     getRequest: key => get('rq:' + key),
     setRequest(key, rec) { if (rec === null) kv.del('rq:' + key); else put('rq:' + key, rec); },
+    requestsWith: prefix => all('rq:' + prefix), // 예: 'hold:' 진행 중 예약 표시
     // 결과물 (AI 그림. 실제로 큰 파일이 많아지면 R2로 옮긴다)
     // 결과물(그림·영상). blobs(R2)가 있으면 파일은 R2('as/<계정 해시>/<id>'), kv('a:<id>')에는 메타데이터만.
     // R2가 없으면(시험) 예전처럼 kv에 두되 1MB씩 나눈다. 예전 방식으로 저장된 결과도 그대로 읽는다

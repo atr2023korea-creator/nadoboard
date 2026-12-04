@@ -140,3 +140,8 @@ npx wrangler rollback <예전 버전 ID> --message "되돌림: <이유>"
 - **서버가 다시 켜졌을 때**: AI 예약마다 `hold:<ref>` 표시를 두고, DO가 켜질 때·1시간 알람 때 `recover()`가 앞 서버의 예약(그리고 2시간 넘게 남은 예약)을 돌려주고 진행 중 작업을 실패(`server_restart`)로 끝낸다. 관리자 알림 `task: recover`.
 - **나도컷**: 운영자가 막은 화는 다시 올려도 막힌 채 검토 대기, 막힌 작품이 있는 계정의 새 작품은 `review`(어드민 [풀기]로 공개). 계정당 하루 그림 3000개·3GB(`pub/server.js LIMITS.dayFiles·dayBytes`, 넘으면 429 `daily_upload`). `pub.tidy()`는 알람에서 하루 한 번.
 - **그 밖**: 그림 공급사(`provider`)는 등급 기본 공급사만, 값은 비싼 쪽 · 글 AI 예약은 글자 × 1.5토큰 + 그림 장당 1600토큰 · 환불은 크레딧을 먼저 거두고 주문을 `refunding`으로 잠근 뒤 대행사 취소(실패하면 되돌림) · 클라우드 용량은 올리는 중인 바이트까지 셈 · 구글 인증서는 모르는 kid로 1분에 한 번만 다시 받음 · 이용권 목록의 쓴 사람 이메일은 직원에게 가림.
+
+## 9. 앱 새 판 알림 (2026-12-04)
+- 읽기: `GET /v1/app/latest?app=tablet|pc` → `{ version, code, url, notes, notesEn, force }`(로그인 없이, 1분 캐시). 태블릿은 켤 때 code가 자기 빌드 번호보다 크면 [받기] 카드, force면 [나중에] 없음.
+- 바꾸기(대표·관리자 키만, 직원은 보기만): `POST /v1/admin/app-latest {app, version, code, url, notes, notesEn, force}`. url은 https의 nadotool·nadocut·GitHub 주소만, 비우면 내려받기 주소(`NADO_DOWNLOADS`의 tablet·pc). 정하기 전 code 0 = 알림 없음.
+- 예: 태블릿 1.0.2(빌드 102)를 GitHub 릴리스에 올린 뒤 `curl -X POST https://<서버>/v1/admin/app-latest -H "authorization: Admin <키>" -H "content-type: application/json" -d '{"app":"tablet","version":"1.0.2","code":102,"url":"https://github.com/…/nado.apk","notes":"버그 고침","notesEn":"Bug fixes"}'`

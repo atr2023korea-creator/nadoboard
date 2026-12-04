@@ -1,0 +1,50 @@
+// AI로 만드는 중 [멈춤] (대표님 8번) · 쓰는 동안 다른 화를 열면 그 화에 AI 글을 넣지 않음 (대표님 4번)
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const dom = new JSDOM(html, {
+  runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/?nohome',
+  beforeParse(w) { w.Element.prototype.scrollIntoView = () => { }; w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; }; },
+});
+const w = dom.window, run = s => w.eval(s), $ = s => w.document.querySelector(s);
+const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await tick(100);
+  // 늦게 답하는 가짜 Claude: 끊으면(signal) cancelled
+  run(`window.__gate = null; sampleFn = (input, o) => new Promise((res, rej) => {
+    window.__gate = () => res({ text: '1화를 위해 쓴 글이다.' });
+    o.signal?.addEventListener('abort', () => rej({ code: 'cancelled' }));
+  });`);
+
+  // 1) 글 요청에는 [멈춤]이 있고, 누르면 바로 끊고 오류 창은 띄우지 않음
+  const p1 = run(`runClaude('안녕', { task: 'free' })`);
+  await tick();
+  const stopBtn = $('#ai-jobs .ai-job-stop');
+  ok(!!stopBtn && stopBtn.textContent === '멈춤' && stopBtn.dataset.tipKey === 'tip.ai.stop', 'AI 글 요청 중에는 AI 작업 칸에 [멈춤] 버튼 (말풍선 있음)');
+  stopBtn?.click();
+  ok(await p1 === null, '[멈춤]을 누르면 바로 끊김');
+  ok(!$('#prob-dlg').open, '사용자가 멈춘 것은 오류 창을 띄우지 않음');
+  ok(run(`t('tip.ai.stop')`).split('\n').length >= 2 && run(`I18N.en['ai.stopped']`) && run(`I18N.en['nv.late']`) && run(`I18N.en['all.moved']`) && run(`I18N.en['nv.all.moved']`), '새 문구는 한국어·영어 짝');
+
+  // 2) 소설: 1화에서 [AI 이 화 쓰기] → 답이 오기 전에 2화로 옮김 → 2화에는 넣지 않고, 1화로 돌아오면 보임
+  run(`setting.medium = 'novel'; fileName = '작품_1화.ndc'; doc = { ...newDoc(), episode: '1', scenes: parseNovelBody('1화 원래 글.') }; render();`);
+  const k1 = run('novelEpKey()');
+  const p2 = run(`novelAi('write', null)`);
+  await tick();
+  run(`fileName = '작품_2화.ndc'; doc = { ...newDoc(), episode: '2', scenes: parseNovelBody('2화 원래 글.') }; render();`);
+  run('__gate()'); await p2; await tick();
+  ok(run('novelProp') === null && run('novelBody()') === '2화 원래 글.', '다른 화(2화)를 보고 있으면 AI 글을 그 화에 띄우거나 넣지 않음');
+  ok(run(`novelLate.has(${JSON.stringify(k1)})`), '1화 몫으로 보관');
+  run(`fileName = '작품_1화.ndc'; doc = { ...newDoc(), episode: '1', scenes: parseNovelBody('1화 원래 글.') }; render();`);
+  ok(run('novelProp?.text') === '1화를 위해 쓴 글이다.', '1화로 돌아오면 그 제안이 다시 보임');
+  run(`fileName = '작품_2화.ndc'; doc = { ...newDoc(), episode: '2', scenes: parseNovelBody('2화 원래 글.') }; novelPut();`);
+  ok(run('novelBody()') === '2화 원래 글.', '[넣기]가 다른 화에서 눌려도 그 화에 넣지 않음');
+
+  // 3) 소설 작품 전체 [멈춤]: 지금 쓰는 화를 끊고 멈춤 (가운데 창으로 몇 화까지 했는지)
+  ok(/kind: 'chain:novel'[^\n]*stop: \(\) => \{ halt = true; aiAbort\(\); \}/.test(html), '소설 [AI 작품 전체]에도 [멈춤] (쓰는 화를 바로 끊음)');
+  ok(/if \(novelEpKey\(\) !== key\) \{ moved = true; break; \}/.test(html), '소설 작품 전체: 쓰는 동안 다른 화가 열리면 넣지 않고 멈춤');
+  ok(/if \(fileName !== here\) \{ moved = true; break; \}/.test(html), '웹툰·영상 작품 전체: 대본을 받는 동안 다른 화가 열리면 그 화에 쓰지 않고 멈춤');
+  ok(/kind: 'image', tab: 'conti', est: aiEst\('claude:cut-prompt'\), stop:/.test(html) && /kind: 'video', tab: 'conti', stop:/.test(html), '컷 그림 전체·컷 영상 전체에도 [멈춤]');
+  process.exit();
+})();

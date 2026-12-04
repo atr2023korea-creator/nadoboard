@@ -2,7 +2,7 @@
 'use strict';
 
 function createPubStore() {
-  const works = new Map(), eps = new Map(), blobs = new Map(), views = new Map(), seenSet = new Set();
+  const works = new Map(), eps = new Map(), blobs = new Map(), views = new Map(), seenSet = new Set(), uploads = new Map();
   const key = (id, n) => id + '/' + n;
   return {
     getWork: id => works.get(id) || null,
@@ -23,6 +23,9 @@ function createPubStore() {
     // 오늘 이미 센 사람 (해시만, 날이 바뀌면 비움)
     seen: (d, k) => { const x = d + ':' + k; if (seenSet.has(x)) return true; seenSet.add(x); return false; },
     clearSeen: () => seenSet.clear(),
+    // 계정별 하루 올린 그림 (개수·바이트): 날짜:이메일 → { n, bytes }. add 없이 부르면 읽기만
+    uploadsOf: (d, email, add) => { const k = d + ':' + email, r = uploads.get(k) || { n: 0, bytes: 0 }; if (add) { r.n++; r.bytes += add; uploads.set(k, r); } return { ...r }; },
+    clearUploads: d => { for (const k of [...uploads.keys()]) if (!k.startsWith(d + ':')) uploads.delete(k); },
     allBlobs: () => [...blobs.entries()].map(([h, b]) => ({ h, ...b })),
   };
 }

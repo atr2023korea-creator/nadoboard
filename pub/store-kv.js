@@ -43,6 +43,9 @@ function createKvPubStore(kv, blobs) {
     viewsOf: id => kv.list(P + 'v:' + id + '/').map(([k, v]) => { const [n, d] = k.slice((P + 'v:' + id + '/').length).split('/'); const r = JSON.parse(v); return { n: +n, d, views: r.v, paidViews: r.p }; }),
     // 오늘 이미 센 사람 (그날 해시만). 날이 바뀌면 지난날 것을 지운다
     seen(d, k) { const x = P + 's:' + d + ':' + k; if (kv.get(x) !== undefined) return true; kv.put(x, '1'); return false; },
+    // 계정별 하루 올린 그림: pub:u:<날짜>:<이메일> → { n, bytes }. add 없이 부르면 읽기만. 지난날 것은 tidy가 지운다
+    uploadsOf(d, email, add) { const k = P + 'u:' + d + ':' + email, r = get(k) || { n: 0, bytes: 0 }; if (add) { r.n++; r.bytes += add; put(k, r); } return r; },
+    clearUploads(d) { for (const [k] of kv.list(P + 'u:')) if (!k.startsWith(P + 'u:' + d + ':')) kv.del(k); },
     clearSeen(d) { for (const [k] of kv.list(P + 's:')) if (!d || !k.startsWith(P + 's:' + d + ':')) kv.del(k); },
   };
   return store;

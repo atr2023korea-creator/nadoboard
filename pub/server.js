@@ -10,7 +10,8 @@ const { slimNdc, media, readerText } = require('./slim');
 const { createPolicy, RATINGS } = require('../server/policy');
 
 const MB = 1024 ** 2, DAY = 86400000;
-const LIMITS = { slices: 300, image: 3 * MB, video: 30 * MB, ndc: 1 * MB, works: 50, episodes: 2000, trashDays: 30, title: 60, pen: 20, synopsis: 500, genres: 2 };
+// dayFiles·dayBytes: 계정당 하루 올리는 그림 개수·바이트 (보안 점검 12-04: 안 쓰는 그림으로 저장 공간 채우기 막기. 한 화 300조각 × 몇 화도 넉넉)
+const LIMITS = { dayFiles: 3000, dayBytes: 3 * 1024 * MB, slices: 300, image: 3 * MB, video: 30 * MB, ndc: 1 * MB, works: 50, episodes: 2000, trashDays: 30, title: 60, pen: 20, synopsis: 500, genres: 2 };
 const HASH = /^[0-9a-f]{64}$/;
 // 게시본 그림 이름은 내용 해시 (나도보드가 WebP로 바꿔 올린다). SVG는 받지 않는다(그림 안 스크립트 위험 — 나도보드가 WebP로 바꿔 올림)
 const ASSET = /^assets\/([0-9a-f]{64})\.(webp|jpg|png|mp4|webm)$/;
@@ -33,11 +34,12 @@ const MSG = {
   rating_low: '19세 내용이 있어요. 연령 등급을 확인해 주세요.',
   bad_time: '예약 시각은 지금부터 1년 안이어야 해요.',
   too_many: '올릴 수 있는 개수를 넘었어요.',
+  daily_upload: '오늘 올릴 수 있는 그림 양을 넘었어요. 내일 다시 올려 주세요.',
   paid: '유료 회차예요.',
   not_author: '작가만 볼 수 있는 페이지예요. 나도보드에서 작품을 나도컷에 올리면 볼 수 있어요.',
   empty: '독자에게 보일 컷이 없어요.',
 };
-const STATUS = { not_found: 404, forbidden: 403, not_author: 403, missing_images: 409, policy: 422, rating_low: 422, paid: 402, too_many: 429 };
+const STATUS = { not_found: 404, forbidden: 403, not_author: 403, missing_images: 409, policy: 422, rating_low: 422, paid: 402, too_many: 429, daily_upload: 429 };
 class PubError extends Error { constructor(code, extra) { super(MSG[code] || code); this.code = code; this.extra = extra; } }
 const no = (code, extra) => { throw new PubError(code, extra); };
 
@@ -86,7 +88,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
   }
 
   const own = (u, id) => { const w = store.getWork(id); if (!w || w.deleted) no('not_found'); if (w.email !== u.email) no('forbidden'); return w; };
-  const epVisible = e => e && !e.deleted && e.status === 'ready' && e.publishAt <= now();
+  const epVisible = e => e && !e.deleted && !e.blocked && e.status === 'ready' && e.publishAt <= now();
   const workLive = (w, ctx) => w && !w.deleted && w.status === 'live' && (w.rating !== '19' || (ctx && ctx.adult));
   const firstPic = text => media(text).find(a => !/\.(mp4|webm)$/.test(a));
   const isPaid = e => e.price > 0 && !(e.freeAt && e.freeAt <= now());
@@ -168,6 +170,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
         media(e.ndc).forEach(a => refs.add(a));
       }
     }
+    if (store.clearUploads) store.clearUploads(dayOf(t)); // 지난날 올린 양 기록
     const used = new Set([...refs].map(a => (ASSET.exec(a) || [])[1]).filter(Boolean));
     for (const b of store.allBlobs()) if (!used.has(b.h) && t - b.at > DAY) store.delBlob(b.h);
   }
@@ -259,11 +262,14 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       return json({ missing: hs.filter(h => !store.hasBlob(h)) });
     }
     if (M === 'PUT' && (m = /^\/v1\/pub\/blobs\/([0-9a-f]{64})$/.exec(p))) {
+      const d = dayOf(now()), up = store.uploadsOf(d, u.email);
+      if (up.n >= LIMITS.dayFiles || up.bytes >= LIMITS.dayBytes) no('daily_upload'); // 본문을 읽기 전에
       const buf = Buffer.from(await req.arrayBuffer());
+      if (up.bytes + buf.length > LIMITS.dayBytes) no('daily_upload');
       const ext = sniff(buf);
       if (!ext || buf.length > (/mp4|webm/.test(ext) ? LIMITS.video : LIMITS.image)) no('bad_image');
       if (sha(buf) !== m[1]) no('hash_mismatch');
-      if (!store.hasBlob(m[1])) await store.putBlob(m[1], { type: TYPES[ext], ext, size: buf.length, data: buf, email: u.email, at: now() });
+      if (!store.hasBlob(m[1])) { store.uploadsOf(d, u.email, buf.length); await store.putBlob(m[1], { type: TYPES[ext], ext, size: buf.length, data: buf, email: u.email, at: now() }); }
       return json({ ok: true, path: `assets/${m[1]}.${ext}` });
     }
     if (M === 'POST' && p === '/v1/pub/works') {
@@ -274,9 +280,11 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       if (!SLUG.test(id) || id.length > 40 || RESERVED.test(id)) id = 'w' + crypto.randomBytes(5).toString('hex');
       for (let base = id, i = 2; store.getWork(id); i++) id = base + '-' + i;
       const t = now();
+      // 운영자가 막은 작품이 있는 계정(지운 것 포함)의 새 작품은 검토 대기 (막힌 작품을 새로 올려 피하기 막기, 보안 점검 12-04). 운영자가 풀면 공개
+      const status = store.allWorks().some(x => x.email === u.email && x.status === 'blocked') ? 'review' : 'live';
       store.putWork(id, { email: u.email, title: f.title, pen: f.pen, synopsis: f.synopsis || '', genres: f.genres || [], rating: f.rating || 'all', days: f.days || [], done: !!f.done, ai: !!f.ai,
-        lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status: 'live', rights: t, createdAt: t, updatedAt: t, deleted: 0 });
-      return json({ id, status: 'live' }, 201);
+        lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status, rights: t, createdAt: t, updatedAt: t, deleted: 0 });
+      return json({ id, status }, 201);
     }
     if ((m = /^\/v1\/pub\/works\/([a-z0-9-]+)$/.exec(p)) && (M === 'PUT' || M === 'DELETE')) {
       const w = own(u, m[1]);
@@ -311,7 +319,8 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       at = Math.max(at, now());
       const price = Math.max(0, Math.floor(+b.price || 0)), freeAt = b.freeAt ? +new Date(b.freeAt) || 0 : 0;   // 유료 자리만 (결제 세션 몫)
       // 검수는 자동 검사만 (대표님 결정 2026-12-02): 통과하면 바로(예약 시각에) 공개, 운영자가 막은 작품만 대기
-      const status = w.status === 'blocked' ? 'review' : 'ready';
+      // 막힌 화를 다시 올려도 막힌 채 검토 대기 (예전: 다시 올리면 공개됨, 보안 점검 12-04)
+      const status = w.status !== 'live' || (old && old.blocked) ? 'review' : 'ready';
       store.putEp(w.id, n, { title, ndc, publishAt: at, price, freeAt, status, rev: (old ? old.rev : 0) + 1, updatedAt: now(), deleted: 0, blocked: old ? !!old.blocked : false });
       store.putWork(w.id, { ...w, updatedAt: now() });
       return json({ n, status: epState(w, store.getEp(w.id, n)), rev: (old ? old.rev : 0) + 1, publishAt: at });

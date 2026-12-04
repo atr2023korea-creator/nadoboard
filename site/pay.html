@@ -158,9 +158,9 @@ const I18N = {
     'btn.google': '구글로 로그인', 'tip.google': '구글로 로그인\n나도보드의 나도 AI와 같은 구글 계정으로 로그인해요. 이 페이지는 결제만 할 수 있는 권한을 받아요.',
     'ph.email': '이메일 (개발 서버 시험용)', 'ph.code': '확인 코드 6자리', 'btn.code': '코드 받기', 'tip.code': '코드 받기 (개발 서버 전용)\n시험용 이메일 로그인이에요. 실제 서버는 구글 로그인만 돼요.',
     'btn.verify': '확인', 'tip.verify': '확인\n받은 6자리 코드로 로그인해요.', 'btn.logout': '로그아웃', 'tip.logout': '로그아웃\n이 브라우저에서 결제 로그인을 끊어요. 요금제와 크레딧은 계정에 그대로 있어요.',
-    'now.h': '지금 요금제', now: '지금 요금제: {plan}', none: '아직 결제한 요금제가 없어요.', next: '다음 결제일: {date} · {won}', cancelAt: '해지 예정: {date}까지 쓰고 끝나요.',
-    pastDue: '결제가 밀렸어요. {date}에 다시 결제해 봐요. 카드 한도·잔액을 확인해 주세요.', nextProduct: '다음 결제일부터: {name}', passNote: '이용권을 쓰는 중이라 요금제 결제는 필요 없어요.', packLeft: '추가 크레딧 {n}개 · {date}까지',
-    'pick.h': '2. 요금제 고르기', loading: '요금표를 불러오는 중이에요.', 'grp.basic': '기본', 'grp.webtoon': '웹툰 헤비 업로더', 'grp.video': '영상 헤비 업로더', 'grp.pack': '추가 크레딧 (유료 요금제·이용권이 있을 때, 1년 동안 사용)',
+    'now.h': '지금 요금제', now: '지금 요금제: {plan}', none: '아직 결제한 요금제가 없어요.', ended: '자동결제가 끝났어요. {date}까지는 지금 요금제로 쓰고, 그다음엔 무료예요. 계속 쓰려면 아래에서 다시 결제해 주세요.', next: '다음 결제일: {date} · {won}', cancelAt: '해지 예정: {date}까지 쓰고 끝나요.',
+    pastDue: '결제가 밀렸어요. {date}에 다시 결제해 봐요. 카드 한도·잔액을 확인해 주세요.', nextProduct: '다음 결제일부터: {name}', passNote: '이용권을 쓰는 중이라 요금제 결제는 필요 없어요.', passUntil: '이용권은 {date}까지예요. 그다음에 요금제를 결제하면 이어서 쓸 수 있어요.', 'tip.passOn': '이용권 사용 중\n이용권 기간에는 요금제를 결제하지 않아도 돼요. 이용권이 끝난 뒤 결제해 주세요. 추가 크레딧은 지금도 살 수 있어요.', packLeft: '추가 크레딧 {n}개 · {date}까지',
+    'pick.h': '2. 요금제 고르기', loading: '요금표를 불러오는 중이에요.', loadFail: '요금표를 불러오지 못했어요.', 'btn.retry': '다시 시도', 'tip.retry': '다시 시도\n나도 서버에서 요금표를 다시 불러와요. 인터넷 연결을 확인한 뒤 눌러 주세요.', 'grp.basic': '기본', 'grp.webtoon': '웹툰 헤비 업로더', 'grp.video': '영상 헤비 업로더', 'grp.pack': '추가 크레딧 (유료 요금제·이용권이 있을 때, 1년 동안 사용)',
     picked: '나도보드에서 고른 것', 'plan.krw': '월 {won}', 'per.day': '하루 {c} 크레딧{ep}', 'per.week': '주 {c} 크레딧{ep}', 'per.month': '매달 {c} 크레딧', 'ep.webtoon': ' (웹툰 {n}편)', 'ep.video': ' (영상 {n}편)', video: '영상 가능',
     packRow: '추가 크레딧 {n}개 · {won}',
     'plan.free': '무료', 'plan.basic': '기본', 'plan.webtoon_w1': '웹툰 주 1편', 'plan.webtoon_d1': '웹툰 하루 1편', 'plan.webtoon_d5': '웹툰 하루 5편', 'plan.webtoon_d10': '웹툰 하루 10편',
@@ -175,7 +175,7 @@ const I18N = {
     rules: '요금제는 매달 같은 날 자동 결제(부가세 포함)돼요. 해지하면 이번 기간 끝까지 쓰고 더 결제되지 않아요. 결제하고 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값만큼 빼고 돌려드려요.',
     'btn.cancel': '해지하기', 'tip.cancel': '해지하기\n다음 결제를 멈춰요. 이번 기간이 끝날 때까지는 그대로 쓸 수 있고, 끝나기 전에는 [해지 취소]로 되돌릴 수 있어요.',
     'btn.resume': '해지 취소', 'tip.resume': '해지 취소\n해지를 되돌려 다음 결제일에 다시 자동 결제해요.',
-    priceUp: '요금이 {from}에서 {to}(으)로 바뀌어요. 동의하시면 빨라도 {date} 결제부터 새 값이고, 동의하지 않으면 지금처럼 {from}으로 이어져요.', priceUpOk: '새 요금 {to}에 동의했어요. {date} 결제부터 적용돼요.',
+    priceUp: '요금이 {from}에서 {to}(으)로 바뀌어요. 동의하시면 빨라도 {date} 결제부터 새 값이고, 동의하지 않으면 지금처럼 {from}으로 이어져요.', priceUpOk: '새 요금 {to}에 동의했어요. {date} 결제부터 적용돼요.', askPriceOk: '새 요금 {to}에 동의할까요? {date} 결제부터 {from} 대신 {to}이(가) 결제돼요. 동의한 뒤에는 되돌릴 수 없지만, 해지는 언제든 할 수 있어요.',
     'btn.priceOk': '새 요금에 동의', 'tip.priceOk': '새 요금에 동의\n바뀐 월 요금으로 계속 쓰기로 해요. 안내하고 30일이 지난 뒤 결제일부터 새 값이에요. 동의하지 않아도 예전 값으로 계속 쓸 수 있고, 해지는 언제든 돼요.',
     'done.priceOk': '새 요금에 동의했어요. {date} 결제부터 {to}이에요.',
     'note.h': '최근 알림', noteRow: '{date} · {msg}', 'n.paid': '결제 완료: {name}', 'n.price_up': '요금이 바뀌어요: {name}', 'n.pay_failed': '자동결제가 되지 않았어요: {name}', 'n.canceled': '해지 신청 완료: {name}', 'n.resumed': '해지 취소: {name}', 'n.sub_ended': '구독이 끝났어요: {name}', 'n.refunded': '환불 완료: {name}', 'n.pack_expired': '추가 크레딧 기한이 지났어요', 'n.other': '결제 알림: {name}',
@@ -184,9 +184,9 @@ const I18N = {
     'btn.refund': '환불 요청', 'tip.refund': '환불 요청\n결제하고 7일 안에만 돼요. 그동안 쓴 크레딧 값을 빼고 돌려드려요. 요금제는 무료로 돌아가요.', askRefundPack: '이 추가 크레딧 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 이 묶음에 남은 크레딧은 사라져요. 요금제는 그대로예요.',
     askH: '확인', askSub: '{name}을(를) 매달 {won}에 자동 결제할까요?\n언제든 해지할 수 있어요. 7일 안에는 환불할 수 있고, 그동안 쓴 크레딧 값은 빼고 돌려드려요.',
     askUp: '{name}(으)로 바로 바꿀까요?\n남은 기간 값 {credit}을 빼고 {won}을 결제해요. 그다음부터는 매달 새 요금이에요.', askOnce: '{name}을(를) {won}에 살까요?\n7일 안에는 안 쓴 크레딧만큼 환불할 수 있어요.',
-    askNext: '다음 결제일({date})부터 {name}(으)로 바꿀까요? 지금은 돈이 나가지 않아요.', askCancel: '해지할까요? {date}까지는 그대로 쓰고, 그다음 결제는 되지 않아요.', askRefund: '이 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 요금제는 무료로 돌아가요.',
+    askNext: '다음 결제일({date})부터 {name}(으)로 바꿀까요? 지금은 돈이 나가지 않아요.', askCancel: '해지할까요? {date}까지는 그대로 쓰고, 그다음 결제는 되지 않아요.', askRefund: '이 결제를 환불할까요? 쓴 크레딧 값을 빼고 돌려드리고, 요금제는 바로 무료로 돌아가요. 이번 기간 크레딧을 거의 다 썼다면 돌려받을 돈이 없을 수도 있어요(0원). 그럴 때는 환불 대신 [해지하기]로 기간 끝까지 쓰는 편이 나아요.',
     'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
-    'done.h': '결제를 마쳤어요', 'done.hOk': '바꿨어요', 'done.hRefund': '환불했어요', 'done.paid': '{name} · {won} 결제가 끝났어요.', 'done.next': '{name}(으)로 다음 결제일({date})부터 바뀌어요. 지금은 돈이 나가지 않았어요.', 'done.refund': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요.',
+    'done.h': '결제를 마쳤어요', 'done.hOk': '바꿨어요', 'done.hRefund': '환불했어요', 'done.refund0': '쓴 크레딧 값이 결제 금액만큼이라 돌려드릴 돈이 없었어요(0원). 요금제는 무료로 돌아갔어요.', 'done.paid': '{name} · {won} 결제가 끝났어요.', 'done.next': '{name}(으)로 다음 결제일({date})부터 바뀌어요. 지금은 돈이 나가지 않았어요.', 'done.refund': '{won}을 돌려드렸어요. 카드사에 따라 3~7일 걸려요.',
     'done.cancel': '해지했어요. {date}까지는 그대로 쓸 수 있어요.', 'done.resume': '해지를 취소했어요. 다음 결제일에 다시 자동 결제돼요.',
     'done.back': '이제 이 창을 닫고 나도보드로 돌아가세요. 나도보드에는 이미 반영됐어요. 바로 안 보이면 나도보드의 [설정 → 나도 AI]를 다시 열어 주세요.',
     'done.closeHint': '이 창은 직접 닫아 주세요 (브라우저 탭의 닫기 단추).',
@@ -212,9 +212,9 @@ const I18N = {
     'btn.google': 'Sign in with Google', 'tip.google': 'Sign in with Google\nSign in with the same Google account as Nado AI in NadoBoard. This page only gets permission to make payments.',
     'ph.email': 'Email (dev server test)', 'ph.code': '6-digit code', 'btn.code': 'Get code', 'tip.code': 'Get code (dev server only)\nTest email sign-in. The real server only accepts Google sign-in.',
     'btn.verify': 'Verify', 'tip.verify': 'Verify\nSign in with the 6-digit code you received.', 'btn.logout': 'Sign out', 'tip.logout': 'Sign out\nSigns this browser out of payments. Your plan and credits stay in your account.',
-    'now.h': 'Current plan', now: 'Current plan: {plan}', none: 'You have not paid for a plan yet.', next: 'Next payment: {date} · {won}', cancelAt: 'Cancelled: ends after {date}.',
-    pastDue: 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.', nextProduct: 'From the next payment: {name}', passNote: 'You are using a pass, so you do not need to pay for a plan.', packLeft: '{n} extra credits · until {date}',
-    'pick.h': '2. Choose a plan', loading: 'Loading prices.', 'grp.basic': 'Basic', 'grp.webtoon': 'Webtoon heavy uploader', 'grp.video': 'Video heavy uploader', 'grp.pack': 'Extra credits (with a paid plan or pass, usable for 1 year)',
+    'now.h': 'Current plan', now: 'Current plan: {plan}', none: 'You have not paid for a plan yet.', ended: 'Automatic payments have ended. You keep this plan until {date}, then it becomes free. To keep using it, pay again below.', next: 'Next payment: {date} · {won}', cancelAt: 'Cancelled: ends after {date}.',
+    pastDue: 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.', nextProduct: 'From the next payment: {name}', passNote: 'You are using a pass, so you do not need to pay for a plan.', passUntil: 'Your pass lasts until {date}. After that, pay for a plan to keep going.', 'tip.passOn': 'Pass in use\nYou do not need to pay for a plan while your pass lasts. Pay after it ends. You can still buy extra credits now.', packLeft: '{n} extra credits · until {date}',
+    'pick.h': '2. Choose a plan', loading: 'Loading prices.', loadFail: 'Could not load prices.', 'btn.retry': 'Try again', 'tip.retry': 'Try again\nLoads the prices from the Nado server again. Check your internet connection first.', 'grp.basic': 'Basic', 'grp.webtoon': 'Webtoon heavy uploader', 'grp.video': 'Video heavy uploader', 'grp.pack': 'Extra credits (with a paid plan or pass, usable for 1 year)',
     picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon {eps})', 'ep.video': ' ({n} video {eps})', video: 'video included',
     packRow: '{n} extra credits · {won}',
     'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.webtoon_w1': 'Webtoon 1 a week', 'plan.webtoon_d1': 'Webtoon 1 a day', 'plan.webtoon_d5': 'Webtoon 5 a day', 'plan.webtoon_d10': 'Webtoon 10 a day',
@@ -229,7 +229,7 @@ const I18N = {
     rules: 'Plans are charged automatically on the same day every month (VAT included). If you cancel, you keep using it until the end of this period and are not charged again. Within 7 days of paying you can get a refund, minus the value of the credits you used.',
     'btn.cancel': 'Cancel plan', 'tip.cancel': 'Cancel plan\nStops the next payment. You can keep using it until this period ends, and undo it with [Undo cancel] before then.',
     'btn.resume': 'Undo cancel', 'tip.resume': 'Undo cancel\nUndoes the cancellation so you are charged again on the next payment date.',
-    priceUp: 'The price changes from {from} to {to}. If you agree, the new price applies from the {date} payment at the earliest. If you do not, you keep paying {from}.', priceUpOk: 'You agreed to the new price {to}. It applies from the {date} payment.',
+    priceUp: 'The price changes from {from} to {to}. If you agree, the new price applies from the {date} payment at the earliest. If you do not, you keep paying {from}.', priceUpOk: 'You agreed to the new price {to}. It applies from the {date} payment.', askPriceOk: 'Agree to the new price {to}? From the {date} payment, {to} is charged instead of {from}. You cannot take back your agreement, but you can cancel at any time.',
     'btn.priceOk': 'Agree to new price', 'tip.priceOk': 'Agree to the new price\nKeep using the plan at the new monthly price. It applies from the first payment date at least 30 days after the notice. If you do not agree you keep the old price, and you can cancel any time.',
     'done.priceOk': 'You agreed to the new price. From the {date} payment it is {to}.',
     'note.h': 'Recent notices', noteRow: '{date} · {msg}', 'n.paid': 'Payment complete: {name}', 'n.price_up': 'Price change: {name}', 'n.pay_failed': 'Automatic payment failed: {name}', 'n.canceled': 'Subscription canceled: {name}', 'n.resumed': 'Cancellation undone: {name}', 'n.sub_ended': 'Subscription ended: {name}', 'n.refunded': 'Refund complete: {name}', 'n.pack_expired': 'Extra credits expired', 'n.other': 'Payment notice: {name}',
@@ -238,9 +238,9 @@ const I18N = {
     'btn.refund': 'Request refund', 'tip.refund': 'Request refund\nOnly within 7 days of paying. We return it minus the value of the credits you used, and your plan goes back to Free.', askRefundPack: 'Refund this extra-credit payment? We return it minus the value of the credits you used, and the credits left in this pack are removed. Your plan stays the same.',
     askH: 'Confirm', askSub: 'Pay {won} every month for {name}?\nYou can cancel any time. Within 7 days you can get a refund, minus the value of the credits you used.',
     askUp: 'Switch to {name} now?\nThe {credit} left in this period is taken off and {won} is charged. After that the new monthly price applies.', askOnce: 'Buy {name} for {won}?\nWithin 7 days you can get a refund for the credits you have not used.',
-    askNext: 'Switch to {name} from the next payment date ({date})? Nothing is charged now.', askCancel: 'Cancel your plan? You keep using it until {date} and will not be charged after that.', askRefund: 'Refund this payment? We return it minus the value of the credits you used, and your plan goes back to Free.',
+    askNext: 'Switch to {name} from the next payment date ({date})? Nothing is charged now.', askCancel: 'Cancel your plan? You keep using it until {date} and will not be charged after that.', askRefund: 'Refund this payment? We return it minus the value of the credits you used, and your plan goes back to Free right away. If you used almost all of this period’s credits, there may be nothing to return (KRW 0). In that case, [Cancel plan] and use it until the period ends instead.',
     'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
-    'done.h': 'Payment complete', 'done.hOk': 'All set', 'done.hRefund': 'Refunded', 'done.paid': '{name} · {won} has been paid.', 'done.next': 'You switch to {name} from the next payment date ({date}). Nothing was charged now.', 'done.refund': '{won} refunded. It can take 3-7 days depending on your card company.',
+    'done.h': 'Payment complete', 'done.hOk': 'All set', 'done.hRefund': 'Refunded', 'done.refund0': 'The credits you used were worth the full payment, so there was nothing to return (KRW 0). Your plan is back to Free.', 'done.paid': '{name} · {won} has been paid.', 'done.next': 'You switch to {name} from the next payment date ({date}). Nothing was charged now.', 'done.refund': '{won} refunded. It can take 3-7 days depending on your card company.',
     'done.cancel': 'Cancelled. You can keep using it until {date}.', 'done.resume': 'Cancellation undone. You will be charged again on the next payment date.',
     'done.back': 'Now close this window and go back to NadoBoard. It is already applied there. If you do not see it yet, open [Settings → Nado AI] in NadoBoard again.',
     'done.closeHint': 'Please close this window yourself (the close button on the browser tab).',
@@ -392,15 +392,16 @@ async function resumeSub() {
 }
 async function priceOk() {
   const up = st?.sub?.priceUp; if (!up) return;
+  if (!(await ask(t('askPriceOk', { from: won(up.from), to: won(up.krw), date: day(up.at) })))) return; // 되돌릴 수 없는 동의라 한 번 더 묻는다
   try { await call('/v1/pay/price-ok', { method: 'POST', body: {} }); await load(); done(t('done.priceOk', { date: day(up.at), to: won(up.krw) }), 'done.hOk'); } catch (e) { problem(t('prob.pay'), e); }
 }
 async function refund(o) {
   if (!(await ask(t(String(o.product || '').startsWith('pack:') ? 'askRefundPack' : 'askRefund')))) return;
-  try { const r = await call('/v1/pay/refund', { method: 'POST', body: { orderId: o.id } }); await load(); done(t('done.refund', { won: won(r.refund || 0) }), 'done.hRefund'); } catch (e) { problem(t('prob.pay'), e); }
+  try { const r = await call('/v1/pay/refund', { method: 'POST', body: { orderId: o.id } }); await load(); done(t(r.refund ? 'done.refund' : 'done.refund0', { won: won(r.refund || 0) }), 'done.hRefund'); } catch (e) { problem(t('prob.pay'), e); }
 }
 
 // 화면
-let st = null, pricing = null;
+let st = null, pricing = null, loadFailed = false;
 const btn = (label, tip, fn, dis, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = t(label); b.dataset.tip = t(tip); if (dis) b.disabled = true; else b.onclick = fn; return b; };
 const rowOf = (text, ...btns) => { const r = document.createElement('div'), s = document.createElement('span'); r.className = 'row'; s.textContent = text; r.append(s, ...btns); return r; };
 const empty = k => { const p = document.createElement('p'); p.className = 'sub'; p.textContent = t(k); return p; };
@@ -441,8 +442,8 @@ function render() {
   $('#now-box').hidden = !on || !st;
   if (on && st) {
     const lines = [t('now', { plan: planName(m.plan || 'free') })];
-    if (m.pass) lines.push(t('passNote'));
-    else if (!s) lines.push(t('none'));
+    if (m.pass) { lines.push(t('passNote')); if (m.pass.until) lines.push(t('passUntil', { date: day(m.pass.until) })); } // 기한 있는 이용권(며칠권)은 끝나는 날
+    else if (!s) lines.push(m.plan && m.plan !== 'free' && m.periodEnd > Date.now() ? t('ended', { date: day(m.periodEnd) }) : t('none')); // 구독이 끝났어도(자동결제 실패·해지) 기간 끝까지는 그 요금제
     else if (s.status === 'past_due') lines.push(t('pastDue', { date: day(s.nextAt) }));
     else if (s.cancelAt) lines.push(t('cancelAt', { date: day(s.cancelAt) }));
     else lines.push(t('next', { date: day(s.nextAt), won: won(s.amount) }));
@@ -457,7 +458,7 @@ function render() {
   // 상품 목록: 기본 → 웹툰 → 영상 → 추가 크레딧. 지금보다 비싸면 바로 바꾸기, 싸면 다음 결제일부터
   const plans = pricing?.plans || {}, curKrw = s && !s.cancelAt ? (plans[m.plan]?.krw || 0) : 0, paid = !!m.pass || (!!s && m.plan && m.plan !== 'free');
   const list = goods(), out = [];
-  if (!list.length) out.push(empty(pricing ? 'err.not_ready' : 'loading'));
+  if (!list.length) out.push(pricing ? empty('err.not_ready') : loadFailed ? rowOf(t('loadFail'), btn('btn.retry', 'tip.retry', () => load())) : empty('loading')); // 서버에 못 닿았으면 다시 시도
   for (const g of ['basic', 'webtoon', 'video', 'pack']) {
     const items = list.filter(p => g === 'pack' ? p.kind === 'pack' : p.kind === 'plan' && (g === 'basic' ? !/^plan:(webtoon|video)_/.test(p.id) : p.id.startsWith('plan:' + g + '_')));
     if (!items.length) continue;
@@ -471,7 +472,7 @@ function render() {
         else if (!on) b = btn('btn.loginBuy', 'tip.loginBuy', () => buy(p.id), false, p.id === PICK);
         else if (code === m.plan && s) b = btn('btn.cur', 'tip.cur', null, true);
         else if (curKrw && p.krw < curKrw) b = btn('btn.down', 'tip.down', () => buy(p.id));
-        else b = btn(curKrw ? 'btn.up' : 'btn.buy', curKrw ? 'tip.up' : 'tip.buy', () => buy(p.id), !!m.pass, p.id === PICK || !curKrw && code === 'basic' && !PICK);
+        else b = btn(curKrw ? 'btn.up' : 'btn.buy', m.pass ? 'tip.passOn' : curKrw ? 'tip.up' : 'tip.buy', () => buy(p.id), !!m.pass, p.id === PICK || !curKrw && code === 'basic' && !PICK);
       } else {
         text = t('packRow', { n: p.credits, won: won(p.krw) });
         b = inApp() ? btn('btn.pack', 'tip.buyApp', null, true) : on && !paid ? btn('btn.pack', 'tip.packOff', null, true) : btn(on ? 'btn.pack' : 'btn.loginBuy', on ? 'tip.pack' : 'tip.loginBuy', () => buy(p.id), false, p.id === PICK);
@@ -502,7 +503,7 @@ function render() {
 }
 let scrolled = false;
 async function load() {
-  if (!pricing) { try { pricing = await call('/v1/pricing'); } catch (e) { problem(t('prob.load'), e); } }
+  if (!pricing) { try { pricing = await call('/v1/pricing'); loadFailed = false; } catch (e) { loadFailed = true; problem(t('prob.load'), e); } }
   if (me.token) { try { st = await call('/v1/pay/status'); } catch (e) { st = null; problem(t('prob.load'), e); } }
   else st = null;
   render();

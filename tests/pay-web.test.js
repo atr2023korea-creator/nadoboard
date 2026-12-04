@@ -17,13 +17,14 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, payClosed = false;
+  let breakConfirm = false, payClosed = false, netDown = false;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
       w.fetch = async (url, o = {}) => {
         const p = url.replace(/^https?:\/\/[^/]+/, '');
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null, auth: (o.headers || {}).authorization });
+        if (netDown) throw new TypeError('Failed to fetch');
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
@@ -98,7 +99,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const hist = () => [...w.document.querySelectorAll('#hist .row')];
   ok(hist().length === 2 && hist().every(r => [...r.querySelectorAll('button')].some(b => b.textContent === '환불 요청')), '결제 기록 2개, 7일 안이라 환불 요청 가능');
   [...hist().find(r => r.textContent.includes('웹툰 주 1편')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
-  ok($('#ask-p').textContent.includes('요금제는 무료로') && $('#done-h').textContent === '환불했어요', '요금제 환불 확인 문구: 무료로 돌아감, 완료 제목 "환불했어요"');
+  ok($('#ask-p').textContent.includes('요금제는 바로 무료로') && $('#ask-p').textContent.includes('0원') && $('#ask-p').textContent.includes('[해지하기]') && $('#done-h').textContent === '환불했어요', '요금제 환불 확인 문구: 무료로 돌아감·0원일 수 있음·해지 권유, 완료 제목 "환불했어요"');
   ok($('#done-p').textContent.includes('돌려드렸어요') && $('#hist').textContent.includes('환불'), '환불 → 완료 창, 기록에 환불');
   $('#done-stay').click();
   [...hist().find(r => r.textContent.includes('추가 크레딧 100개')).querySelectorAll('button')].find(b => b.textContent === '환불 요청').click(); await wait(250);
@@ -143,4 +144,19 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const b3 = [...d3.window.document.querySelectorAll('#list button')];
   ok(!d3.window.document.querySelector('#closed-note').hidden && d3.window.document.querySelector('#closed-note').textContent.includes('결제를 준비하고') && b3.length >= 11 && b3.every(b => b.disabled && b.dataset.tip.startsWith('결제 준비 중')), '실결제 심사 전: 결제 준비 중 안내, 모든 결제 버튼 꺼짐(말풍선 있음)');
   payClosed = false;
+  // 서버에 못 닿으면: 가운데 창 + 요금표 자리에 [다시 시도] (계속 '불러오는 중'으로 남지 않게, 2026-12-04 크롬 시험)
+  netDown = true; const d5 = open(); await wait(150);
+  const q5 = x => d5.window.document.querySelector(x), r5 = q5('#list button');
+  ok(q5('#prob-dlg').open && q5('#list').textContent.includes('불러오지 못했어요') && r5 && r5.textContent === '다시 시도' && r5.dataset.tip.startsWith('다시 시도\n'), '서버 연결 실패: 가운데 창 + [다시 시도] 버튼(말풍선)');
+  netDown = false; r5.click(); await wait(200);
+  ok(d5.window.document.querySelectorAll('#list .row').length >= 11, '[다시 시도] → 요금표가 뜸');
+  // 자동결제가 끝났어도(실패·해지) 기간 끝까지는 그 요금제: '아직 결제한 요금제가 없어요'가 아니라 끝난 안내
+  const d6 = open(); await wait(100); const w6 = d6.window;
+  w6.eval("st = { me: { plan: 'basic', periodEnd: Date.now() + 3 * 86400000 }, sub: null, products: [], history: [] }; me.token = 'x'; render()");
+  // 이용권 사용 중: 끝나는 날, 잠긴 요금제 버튼에 왜 잠겼는지 말풍선 (2026-12-04 크롬 시험)
+  const d8 = open(); await wait(100); const w8 = d8.window;
+  w8.eval("st = { me: { plan: 'pass', pass: { type: 'days', until: Date.now() + 3 * 86400000 } }, sub: null, products: [{ id: 'plan:basic', kind: 'plan', krw: 9900, recurring: true }, { id: 'pack:pack100', kind: 'pack', krw: 3900, credits: 100 }], history: [] }; me.token = 'x'; render()");
+  const pb = w8.document.querySelector('#list .row button');
+  ok(w8.document.querySelector('#now').textContent.includes('이용권은 ') && pb.disabled && pb.dataset.tip.startsWith('이용권 사용 중'), '이용권: 끝나는 날 + 요금제 버튼 잠김 이유 말풍선');
+  ok(w6.document.querySelector('#now').textContent.includes('자동결제가 끝났어요') && !w6.document.querySelector('#now').textContent.includes('아직 결제한'), '구독 끝남(기간 남음): 끝난 안내와 남은 날짜');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

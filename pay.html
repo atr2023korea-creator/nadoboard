@@ -194,6 +194,7 @@ const I18N = {
     'btn.closeTab': '창 닫고 나도보드로', 'tip.closeTab': '창 닫고 나도보드로\n이 브라우저 탭을 닫아요. 나도보드로 돌아가면 바뀐 요금제가 보여요.',
     backLogin: '결제사에서 돌아왔는데 로그인이 끝나 있었어요. 다시 결제하지 말고 로그인만 하면 이 결제를 이어서 마무리해요.',
     paidMaybe: '결제는 이미 됐을 수 있어요. 다시 결제하지 마세요. 다시 로그인하면 이어서 확인해요.',
+    'err.pend_other': '다른 계정으로 시작한 결제가 아직 확인되지 않았어요. 다시 결제하지 말고 그 계정으로 로그인하면 이어서 확인해요.',
     'err.paid_unsure': '결제창은 끝났는데 나도 서버의 확인을 받지 못했어요(연결 끊김·서버 오류). 돈은 이미 나갔을 수 있으니 다시 결제하지 마세요. 연결이 돌아온 뒤 이 페이지를 새로 고치면 이어서 확인해요.', 'prob.unsure': '결제 확인이 끝나지 않았어요',
     'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
     'err.stale_quote': '다른 창에서 요금제가 바뀌어 이 결제는 멈췄어요. 돈은 나가지 않았어요. 요금표를 새로 불러왔으니 다시 골라 주세요.',
@@ -252,6 +253,7 @@ const I18N = {
     'btn.closeTab': 'Close and go back', 'tip.closeTab': 'Close and go back to NadoBoard\nCloses this browser tab. Go back to NadoBoard to see your new plan.',
     backLogin: 'You came back from the payment page, but your sign-in had ended. Do not pay again: just sign in and we will finish this payment.',
     paidMaybe: 'Your payment may already have gone through. Please do not pay again. Sign in again and we will finish confirming it.',
+    'err.pend_other': 'A payment started with another account is not confirmed yet. Do not pay again: sign in with that account and we will finish confirming it.',
     'err.paid_unsure': 'The payment window finished, but we could not get confirmation from the Nado server (connection lost or server error). You may already have been charged, so please do not pay again. Once you are back online, reload this page and we will finish confirming.', 'prob.unsure': 'Payment not confirmed yet',
     'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices', 'prob.relogin': 'Please sign in again',
     'err.stale_quote': 'Your plan was changed in another window, so this payment was stopped. No money was taken. The prices have been reloaded. Please choose again.',
@@ -380,7 +382,8 @@ async function payBack() {
   } else { // 돌아왔을 때 로그인이 끝나 있었으면: 다시 로그인한 뒤 여기서 이어서 확인
     let pend = null; try { pend = JSON.parse(sessionStorage.getItem('nadotool-pay-pending') || 'null'); } catch { }
     if (!pend?.id || !me.token) return;
-    sessionStorage.removeItem('nadotool-pay-pending'); if (pend.who && pend.who !== me.email) return; /* 다른 계정으로 로그인하면 남의 주문을 확인하지 않는다 */ ({ id, r, info } = pend); if (pend.unsure) info = { ...info, again: true };
+    if (pend.who && pend.who !== me.email) return problem(t('prob.unsure'), { code: 'pend_other', why: pend.who }); // 다른 계정으로 로그인하면 남의 주문은 확인하지 않고 남겨 둔다 (그 계정으로 로그인하면 이어서)
+    sessionStorage.removeItem('nadotool-pay-pending'); ({ id, r, info } = pend); if (pend.unsure) info = { ...info, again: true };
   }
   if (!me.token) { // 결과를 버리면 한 번 결제는 돈만 나가고 화면은 모름 → 또 결제할 수 있다 (2026-12-04)
     if (!r.code) { try { sessionStorage.setItem('nadotool-pay-pending', JSON.stringify({ id, r, info, who: me.email })); } catch { } problem(t('prob.pay'), { code: 'no_auth', why: t('backLogin') }); }
@@ -583,7 +586,7 @@ const tipEl = $('#tip'); let tipTarget = null, pressTimer = null;
 function showTip(target) {
   if (!S.tips || !target?.dataset.tip) return hideTip();
   const [head, ...rest] = target.dataset.tip.split('\n'), b = document.createElement('b'); b.textContent = head;
-  tipEl.replaceChildren(b, rest.join('\n')); tipTarget = target; tipEl.classList.add('show');
+  const host = target.closest('dialog[open]') || document.body; if (tipEl.parentElement !== host) host.append(tipEl); /* 가운데 창 안의 버튼은 창 안에 띄운다 (밖에 두면 창 뒤 어두운 막 아래에 깔림, 2026-12-04 휴대폰) */ tipEl.replaceChildren(b, rest.join('\n')); tipTarget = target; tipEl.classList.add('show');
   const r = target.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
   let y = r.bottom + 8; if (y + h > innerHeight - 8) y = r.top - h - 8;
   tipEl.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
@@ -607,7 +610,7 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () 
   const el = backTo.el.isConnected && !backTo.el.disabled ? backTo.el : btns[backTo.idx] || btns[btns.length - 1];
   if (el) el.focus(); else if (box) { box.tabIndex = -1; box.focus(); }
 }, 0)));
-document.addEventListener('focusin', e => { const tg = e.target.closest?.('[data-tip]'); tg ? showTip(tg) : hideTip(); });
+document.addEventListener('focusin', e => { if (!keyUser) return; /* 키보드로 옮길 때만: 창이 열리며 저절로 잡힌 포커스(손가락·마우스)에는 띄우지 않는다 */ const tg = e.target.closest?.('[data-tip]'); tg ? showTip(tg) : hideTip(); });
 document.addEventListener('focusout', hideTip);
 document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[data-tip]'); clearTimeout(pressTimer); if (tg) pressTimer = setTimeout(() => showTip(tg), 500); }, { passive: true });
 ['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));

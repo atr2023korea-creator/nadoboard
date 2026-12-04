@@ -7745,6 +7745,7 @@ const DIRECTING = {
     '숏 크기와 앵글을 반드시 쓴다 (extreme close-up, close-up, medium, full, wide, high/low angle).',
     '연출 의도의 장치를 구도로 바꾼다: 조이기=tight close-up, 터뜨리기=wide shot, 고립=small figure in large negative space, 서스펜스=threat visible in foreground or background, 생략=show the aftermath.',
     '감정 컷은 얼굴을 크게, 배경은 단순하게.',
+    '클로즈업이어도 카메라를 보지 않는다: 시선 지시가 없으면 장면 속 상대·사물 쪽(looking at the man on frame-right, eyes on the phone in her hand, 혼자면 looking off-camera, frame-left)에 not looking at the camera를 함께 쓴다. looking at the camera·eye contact with the viewer는 장면 칸에 "정면을 본다·독자를 본다·카메라를 본다"가 있을 때만.',
     '앵글은 힘의 차이에 쓴다: 강한 쪽은 low angle, 약한 쪽은 high angle로 대비하고 힘이 뒤집히면 앵글도 뒤집는다. 믿음·대화·일상은 eye level이 기본, 기울인 앵글은 아껴 쓴다. 위협은 close-up + low angle.',
   ],
   // 장르별 연출 차이 (장르 열쇠 → 한 줄). 같은 갈래는 같은 문장을 쓴다
@@ -7828,7 +7829,7 @@ DIRECTING.devices = [
   { cat: 'rhythm', key: 'repeatVary', name: { ko: '반복과 변형', en: 'Repeat with variation' }, tip: { ko: '같은 장면을 조금씩 바꿔 되풀이합니다', en: 'Repeat a scene with small changes each time' }, line: '같은 장면을 조금씩 바꿔 되풀이해 불안(웃음)을 키운다', genres: ['horror', 'thriller', 'comedy'] },
   { cat: 'rhythm', key: 'deadline', name: { ko: '시한', en: 'Ticking clock' }, tip: { ko: '마감 시간을 걸어 쫓기게 합니다', en: 'Set a deadline so the characters are racing time' }, line: '마감 시간을 걸어 쫓기게 한다', genres: ['thriller', 'survival', 'chase', 'sports'] },
   // 카메라
-  { cat: 'camera', key: 'closeUp', name: { ko: '클로즈업', en: 'Close-up' }, tip: { ko: '감정 컷은 얼굴을 크게, 배경은 단순하게', en: 'For emotional panels: big face, simple background' }, line: '감정 컷은 얼굴 클로즈업, 배경 단순', on: true },
+  { cat: 'camera', key: 'closeUp', name: { ko: '클로즈업', en: 'Close-up' }, tip: { ko: '감정 컷은 얼굴을 크게, 배경은 단순하게. 시선은 카메라가 아닌 상대·사물 쪽', en: 'For emotional panels: big face, simple background. Eyes on the other person or object, not the camera' }, line: '감정 컷은 얼굴 클로즈업, 배경 단순, 시선은 카메라가 아닌 상대·사물 쪽', on: true },
   { cat: 'camera', key: 'wide', name: { ko: '원경', en: 'Wide shot' }, tip: { ko: '장소와 고립감을 넓게 보여 줍니다', en: 'Show the place and isolation from afar' }, line: '씬 첫 컷과 고립은 원경으로', on: true },
   { cat: 'camera', key: 'pushIn', name: { ko: '점점 다가가기', en: 'Push in' }, tip: { ko: '같은 구도에서 컷마다 더 가까이 갑니다', en: 'Keep the framing and move closer each panel' }, line: '감정이 오를 때 같은 구도에서 점점 다가간다', genres: ['drama', 'psycho', 'romance'] },
   { cat: 'camera', key: 'pov', name: { ko: '시점 컷', en: 'POV shot' }, tip: { ko: '인물의 눈으로 본 화면을 보여 줍니다', en: 'Show what the character sees through their eyes' }, line: '인물의 눈으로 본 시점 컷을 쓴다', genres: ['horror', 'thriller', 'romance'] },
@@ -9624,7 +9625,7 @@ function buildCutPrompt(cut, imgs) {
     // 방향·손발 (스킬 image-prompt.md '방향 기준'·'몸의 방향 맞추기'). 고정 앞부분에 한 번만 (캐시, 컷마다 반복 안 함)
     '- 방향: 자리·이동·시선은 화면 기준(frame-left/right, foreground/background, facing the camera, facing frame-left). 몸의 한쪽은 인물 기준에 화면 쪽을 함께(her right hand (on frame-left)). 장면 칸의 왼쪽·오른쪽은 화면 기준, "하루의 왼손"처럼 사람이 붙으면 인물 기준. 같은 씬 앞 컷에서 정한 인물·문·창의 화면 쪽을 지키고 마주 보는 두 사람은 서로를 향한다(축 넘기기는 연출 의도에 있을 때만).',
     // 시선 (2026-12-04 대표님: "클로즈업이라는 단어가 들어가면 무조건 인물이 화면을 응시하는 그림을 그린다")
-    '- 시선: 클로즈업이어도 인물은 카메라(독자)를 보지 않는다. 장면에 시선 지시가 없으면 장면 속 상대·사물·화면 밖 쪽을 보게 쓰고(eyes on …, looking toward frame-left), "not looking at the camera"를 넣는다. 정면 응시(looking directly at the camera)는 장면에 "정면을 본다·독자를 본다·카메라를 본다"가 있을 때만. facing the camera는 몸 방향이지 시선이 아니다.',
+    '- 시선: 클로즈업은 숏 크기일 뿐, 카메라(독자)를 보지 않는다. 시선 지시가 없으면 장면 속 상대·사물 쪽(looking at the man on frame-right, eyes on the phone in her hand, 혼자면 looking off-camera, frame-left)에 "not looking at the camera"를 넣는다. looking at the camera·eye contact with the viewer는 장면 칸에 "정면을 본다·독자를 본다·카메라를 본다"가 있을 때만. facing the camera는 몸 방향이지 시선이 아니다.',
     '- 몸: 몸통 방향을 먼저(body facing …), 발끝은 몸통과 같은 쪽(고개만 돌리면 head turned … 따로). 쉬는 팔의 엄지는 앞쪽, 손등이 보이면 엄지는 몸통 쪽, 손바닥이 보이면 바깥쪽. 손·발 클로즈업은 어느 손/발·발끝·엄지 쪽을 화면 기준으로.',
     '- 장면 칸이 외모 낱말과 다른 옷·신발·소품을 말하면(예: 한쪽은 크록스) 이 컷은 장면 칸을 따른다. 신발은 종류를 영어 이름 그대로(Crocs clogs, sneakers).',
     '- 발: 왼발·오른발이 뒤바뀌거나 뒤집히지 않게 "anatomically correct feet, toes pointing the same way as the body"를 넣고, 신발이 짝짝이면 어느 발(화면 쪽)에 무엇인지 쓴다.',
@@ -9693,15 +9694,16 @@ const scarSafe = x => SCAR_RE.test(x || '') && !OLD_SCAR_RE.test(x) ? `${x} (old
 const BLOOD_RE = /피가|피를|피투성|핏|피범벅|출혈|상처|부상|다쳐|다친|멍이|멍든|blood|bleed|wound|injur|bruis|gore/i;
 // 시선: 대본이 정면 응시를 말할 때만 카메라를 본다. 아니면 카메라 응시 낱말을 빼고 막음말 (클로즈업이면 그림 AI가 카메라를 보게 그리기 쉬움)
 const GAZE_CAM_RE = /정면을\s*(?:보|본|봐|응시|바라)|독자를\s*(?:보|본|봐|응시|바라|향)|카메라를\s*(?:보|본|봐|응시|바라)|화면을\s*(?:똑바로\s*)?(?:보|본|봐|응시|바라)(?:며|고|는|다|아|았)|정면\s*응시|제\s*?4의\s*벽|looks?\s+(?:directly\s+)?(?:at|into)\s+the\s+(?:camera|viewer|reader)|fourth wall/i;
-const CAM_LOOK_RE = /,?\s*\b(?:(?:looking|gazing|staring|glancing)\s+(?:directly\s+|straight\s+)?(?:at|into)\s+(?:the\s+)?(?:camera|viewer|reader|lens)|eye contact\s+with\s+the\s+(?:viewer|camera|reader)|direct(?:ly)?\s+gaz(?:e|ing)(?:\s+(?:at|into)\s+the\s+(?:camera|viewer))?|(?:eyes|gaze)\s+(?:fixed\s+)?(?:on|at)\s+the\s+(?:camera|viewer|reader)|breaking the fourth wall)\b/gi;
+const CAM_LOOK_RE = /,?\s*\b(?<!not )(?:(?:looking|gazing|staring|glancing)\s+(?:directly\s+|straight\s+)?(?:at|into)\s+(?:the\s+)?(?:camera|viewer|reader|lens)|eye contact\s+with\s+the\s+(?:viewer|camera|reader)|direct(?:ly)?\s+gaz(?:e|ing)(?:\s+(?:at|into)\s+the\s+(?:camera|viewer))?|(?:eyes|gaze)\s+(?:fixed\s+)?(?:on|at)\s+the\s+(?:camera|viewer|reader)|breaking the fourth wall)\b/gi;
 const NO_CAM = 'not looking at the camera';
 function gazeGuard(cut, p) {
   const src = [cut.scene, cut.intent].join('\n');
   if (GAZE_CAM_RE.test(src)) return /looking directly at the camera/i.test(p) ? p : p.replace(/[.\s]*$/, '') + ', looking directly at the camera.';
-  p = p.replace(/,?\s*\b(?:not looking at the camera|eyes on someone or something within the scene)\b/gi, '').replace(CAM_LOOK_RE, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,\s*,/g, ',').replace(/^[,\s]+/, '');
+  p = p.replace(CAM_LOOK_RE, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,\s*,/g, ',').replace(/^[,\s]+/, '');
+  if (/\bnot looking at the camera\b/i.test(p)) return p; // 이미 막음 (여러 번 걸러도 같음)
   // 시선 대상이 이미 있으면 막음말만 (토큰 최소)
-  const target = /\b(?:eyes|gaze)\s+(?:on|at|toward|fixed)|\blooking\s+(?:at|toward|down|up|away|off|over|back|into)|\bglanc|\bstar(?:es|ing)\s+at|\bgaz(?:es|ing)\s+(?:at|toward)|\bclosed eyes|\beyes closed/i.test(p);
-  return p.replace(/[.\s]*$/, '') + `, ${NO_CAM}${target ? '' : ', eyes on someone or something within the scene'}.`;
+  const target = /\b(?:eyes|gaze)\s+(?:on|at|toward|fixed)|\blooking\s+(?:at|toward|down|up|away|off|over|back|into)|\bglanc|\bstar(?:es|ing)\s+at|\bgaz(?:es|ing)\s+(?:at|toward)|off-camera|\bclosed eyes|\beyes closed/i.test(p);
+  return p.replace(/[.\s]*$/, '') + `, ${NO_CAM}${target ? '' : ', looking off-camera'}.`;
 }
 function promptGuard(cut, p) {
   p = String(p || '').trim(); if (!p || !cut) return p;

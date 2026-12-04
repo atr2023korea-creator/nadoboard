@@ -13,7 +13,7 @@ const { createGuard } = require('./lib/fsguard');
 const { openInChrome } = require('./lib/chrome');
 const recentLib = require('./lib/recent');
 const { findOpenTarget } = require('./lib/args');
-const { menuTemplate, tr } = require('./lib/menu');
+const { menuTemplate, contextTemplate, tr } = require('./lib/menu');
 const { setupUpdater } = require('./lib/updater');
 const { createWatcher } = require('./lib/watch');
 const themeLib = require('./lib/theme');
@@ -21,6 +21,9 @@ const { createClaude } = require('./lib/claude');
 const refsLib = require('./lib/refs');
 const { googleLogin } = require('./lib/google');
 const printLib = require('./lib/print');
+const { createSecrets } = require('./lib/secret');
+const { cspFor } = require('./lib/csp');
+let secrets = null; // 나도 AI 토큰: 운영체제 암호화로 파일에 (app 준비 뒤 만든다)
 const claude = createClaude();
 
 const ORIGIN = 'nado://app';
@@ -208,8 +211,11 @@ function registerIpc() {
   // Google 로그인: 기본 브라우저 + 루프백(lib/google.js). 결과 { code, verifier, redirectUri } (서버가 구글과 바꿈)
   ipcMain.handle('nado:google-login', wrap(() => googleLogin({ openExternal: u => shell.openExternal(u) })));
   // 결제 페이지는 크롬으로 (없으면 기본 브라우저, 편집기가 안내). https 만
-  ipcMain.handle('nado:open-chrome', wrap((e, url) => { if (!fromEditor(e) || !/^https:\/\//i.test(String(url))) throw new Error('bad url'); if (openInChrome(String(url))) return { chrome: true }; shell.openExternal(String(url)); return { chrome: false }; }));
+  ipcMain.handle('nado:open-chrome', wrap(url => { /* 보낸 화면 확인은 wrap 이 한다 (예전엔 fromEditor(undefined)로 늘 막혀 크롬이 안 열렸음, 보안 점검 12-04) */ if (!/^https:\/\//i.test(String(url))) throw new Error('bad url'); if (openInChrome(String(url))) return { chrome: true }; shell.openExternal(String(url)); return { chrome: false }; }));
   ipcMain.handle('nado:app-menu', wrap(() => appMenuItems()));
+  // 비밀(나도 AI 토큰): 편집기가 켜질 때 한 번에 읽어야 해서 읽기는 sendSync. 못 쓰는 컴퓨터면 '' / false
+  ipcMain.on('nado:secret-get', (e, k) => { e.returnValue = fromEditor(e) && secrets ? secrets.get(String(k)) : ''; });
+  ipcMain.handle('nado:secret-set', wrap((k, v) => !!secrets?.set(String(k), v)));
   // 인쇄·PDF로 저장: 보이지 않는 창에서 A4 PDF로 만들고 저장 위치를 묻는다 (저장한 파일 이름, 취소면 null)
   ipcMain.handle('nado:print-pdf', wrap(req => printLib.printPdf(req, { BrowserWindow, dialog, parent: win, defaultDir: current?.dir })));
   ipcMain.on('nado:menu-run', (e, a) => { if (fromEditor(e)) runMenuAction(a); });
@@ -220,16 +226,18 @@ function registerIpc() {
 }
 
 /* ---------- 편집기 내보내기: nado://app/ 아래에는 편집기·웹툰뷰어와 연결 코드만 있다 ---------- */
+// 화면 HTML 은 콘텐츠 보안 정책과 함께 (작품 파일에 섞여 온 스크립트가 돌지 못하게, 보안 점검 4)
+const htmlRes = html => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': cspFor(html, ORIGIN) } });
 function registerProtocol() {
   protocol.handle('nado', req => {
     const u = new URL(req.url);
     if (u.host !== 'app') return new Response('', { status: 404 });
     if (u.pathname === '/' || u.pathname === '/nadoboard.html') {
       const html = fs.readFileSync(EDITOR, 'utf8').replace(/<head[^>]*>/i, m => `${m}\n<script src="${ORIGIN}/desktop-shim.js"></script>`);
-      return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      return htmlRes(html);
     }
     // 웹툰뷰어: 편집기의 [웹툰뷰어로 보기] 창 안에서 연다 (작품은 편집기가 넘겨준다)
-    if (u.pathname === '/viewer.html') return new Response(fs.readFileSync(path.join(path.dirname(EDITOR), 'viewer.html')), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    if (u.pathname === '/viewer.html') return htmlRes(fs.readFileSync(path.join(path.dirname(EDITOR), 'viewer.html'), 'utf8'));
     if (u.pathname === '/desktop-shim.js') return new Response(fs.readFileSync(SHIM), { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
     // 그림 도구 (가운데 [그림판]·컷 [그리기]·[펜]·말풍선): 정해진 파일과 vendor/jszip·klecks 아래만 (.. 금지)
     const TOOL = /^\/(pen\.html|draw\.html|balloon\.html|ndx-core\.js|ndc-master\.js|video\/(?:editor\.html|editor-core\.js|animatic-core\.js)|vendor\/(?:jszip|klecks)\/[\w./-]+)$/;
@@ -238,6 +246,7 @@ function registerProtocol() {
       const f = path.join(path.dirname(EDITOR), ...m[1].split('/'));
       if (fs.existsSync(f)) {
         const ext = path.extname(f).toLowerCase(), type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm' }[ext] || 'application/octet-stream';
+        if (ext === '.html') return htmlRes(fs.readFileSync(f, 'utf8'));
         return new Response(fs.readFileSync(f), { headers: { 'content-type': type } });
       }
     }
@@ -256,6 +265,8 @@ function createWindow() {
   const wc = win.webContents;
   wc.setWindowOpenHandler(({ url }) => { if (/^https:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   wc.on('will-navigate', (e, to) => { if (!to.startsWith(ORIGIN + '/')) { e.preventDefault(); if (/^https:\/\//i.test(to)) shell.openExternal(to); } });
+  // 오른쪽 클릭 메뉴: 글 칸에서 붙여넣기 등 (편집기가 그림·컷 위에서 자기 메뉴를 띄우면 그쪽이 먼저)
+  wc.on('context-menu', (_e, p) => { const t = contextTemplate(lang, p); if (t.length) Menu.buildFromTemplate(t).popup({ window: win }); });
   wc.on('will-redirect', (e, to) => { if (!to.startsWith(ORIGIN + '/') && e.isMainFrame) e.preventDefault(); });
   // 저장 안 한 내용이 있으면 편집기가 닫기·새로 고침을 막는다 → 운영체제 대화상자로 묻는다 (저장하고 닫기 / 저장 안 하고 닫기 / 취소)
   let closing = false;
@@ -295,6 +306,7 @@ else {
   app.whenReady().then(() => {
     recentFile = path.join(app.getPath('userData'), 'recent.json');
     prefsFile = path.join(app.getPath('userData'), 'desktop.json');
+    secrets = createSecrets(path.join(app.getPath('userData'), 'secrets.json'), require('electron').safeStorage);
     applyTheme(themeLib.loadTheme(prefsFile));
     nativeTheme.on('updated', () => { if (win && theme === 'system') win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors)); });
     recent = recentLib.existing(recentLib.load(recentFile));

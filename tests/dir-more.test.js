@@ -56,7 +56,7 @@ function memDir(name, files) {
   ok(w.__one.includes('## 채울 화: 4') && $('#dir-body .dir-batch-row') && $('#dir-body .dir-batch').textContent.includes('밤에 범인을 떠올린다'), '이 화 줄거리 채우기: 4화만 묻고 제안');
   $$('#dir-body button').find(b => b.textContent === '버리기' || b.textContent === '그만두기' || b.dataset.tip?.startsWith(run(`t('tip.dirDrop')`).split('\n')[0])).click(); await wait();
   ok(!$('#dir-body .dir-batch') && !run('outlineText').includes('범인을 떠올린다'), '[버리기]: 아무것도 안 바뀜');
-  run(`window.__calls = 0; sampleFn = async input => { window.__calls++; return { text: '' }; }`);
+  run(`window.__calls = 0; sampleFn = async input => { window.__calls++; return { text: '(채울 것 없음)' }; }`); // 빈 답은 이제 실패로 멈춤 (12-04)
   const ordersBig = Array.from({ length: 23 }, (_, i) => i + 1);
   await run(`dirFillPlots(${JSON.stringify(ordersBig)}, el('button'), el('div'))`); await wait();
   ok(run('window.__calls') === 3, '많은 화는 10화씩 나눠 물음 (23화 → 3번)');

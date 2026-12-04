@@ -53,6 +53,9 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   // 인쇄·PDF로 저장: { html, name, landscape, header } → 저장한 파일 이름 (취소면 null)
   printPdf: req => unwrap(inv('print-pdf', req)),
   runMenu: action => ipcRenderer.send('nado:menu-run', String(action)),
+  // 비밀(나도 AI 토큰)은 운영체제 암호화로: secretGet 은 바로 값(못 쓰면 ''), secretSet 은 저장했으면 true
+  secretGet: key => { try { return String(ipcRenderer.sendSync('nado:secret-get', String(key)) || ''); } catch { return ''; } },
+  secretSet: (key, value) => unwrap(inv('secret-set', String(key), String(value ?? ''))),
   onMenu: cb => { ipcRenderer.removeAllListeners('nado:menu-changed'); ipcRenderer.on('nado:menu-changed', () => cb()); },
   // 메인이 "이 작품을 열어 줘"(최근 작품, 파일 두 번 누르기, 놓기) / "바깥에서 바뀌었어"라고 할 때
   onOpen: cb => { ipcRenderer.removeAllListeners('nado:open'); ipcRenderer.on('nado:open', (_e, v) => cb(v)); },

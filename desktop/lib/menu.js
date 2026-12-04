@@ -118,4 +118,16 @@ function menuTemplate(lang, { recent = [], isMac = false, hasFolder = false } = 
   ];
 }
 
-module.exports = { I18N, tr, menuTemplate };
+// 오른쪽 클릭 메뉴 (2026-12-04 대표님 "다른 앱에서 복사한 글을 붙여넣기가 안돼"): Electron은 기본 오른쪽 클릭 메뉴가 없다.
+// 글 칸이면 되돌리기·잘라내기·복사·붙여넣기·모두 선택, 글을 고른 곳이면 복사. p = webContents 'context-menu'의 params
+function contextTemplate(lang, p = {}) {
+  const T = k => tr(lang, k), f = p.editFlags || {};
+  if (p.isEditable) return [
+    { label: T('undo'), role: 'undo', enabled: f.canUndo !== false }, { label: T('redo'), role: 'redo', enabled: f.canRedo !== false }, { type: 'separator' },
+    { label: T('cut'), role: 'cut', enabled: f.canCut !== false }, { label: T('copy'), role: 'copy', enabled: f.canCopy !== false }, { label: T('paste'), role: 'paste' },
+    { type: 'separator' }, { label: T('selectAll'), role: 'selectAll' },
+  ];
+  if (String(p.selectionText || '').trim()) return [{ label: T('copy'), role: 'copy' }];
+  return [];
+}
+module.exports = { I18N, tr, menuTemplate, contextTemplate };

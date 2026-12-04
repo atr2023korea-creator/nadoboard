@@ -57,7 +57,7 @@ setTimeout(async () => {
   ok(run('prevFocus.i') === 0, 'Enter 로도 크게 보기');
   more.click(); await wait();
   ok(run('doc.scenes[0].cuts[0].open') === true, '[+2] → 프롬프트·결과 줄 펼침');
-  ok(html.includes('@media (pointer:coarse){.res-card{width:44px;height:44px}'), '터치 화면에서는 44px');
+  ok(/@media \(pointer:coarse\)\{[^\n]*\.res-card\{width:44px;height:44px\}/.test(html), '터치 화면에서는 44px');
   // D. 프롬프트 요청: 고정 순서·60~100단어·반복 없이
   const pr = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
   ok(pr.includes('60~100단어') && pr.includes('순서 고정: 숏 크기·앵글 → 인물마다 고정 외모') && pr.includes('no text, no watermark') && pr.includes('같은 말을 두 번 쓰지 않는다') && !pr.includes('장면이 본체'), '컷 프롬프트 요청: 고정 순서·60~100단어·반복 없이');

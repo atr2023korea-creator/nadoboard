@@ -17,9 +17,8 @@ human = bpy.data.objects["참고인체"]
 dg = bpy.context.evaluated_depsgraph_get()
 
 def body_bvh():
-    e = body.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
-    V = [M @ v.co for v in me.vertices]; F = [tuple(p.vertices) for p in me.polygons]
-    e.to_mesh_clear(); return BVHTree.FromPolygons(V, F)
+    # 몸의 로컬 좌표 BVH (FromPolygons는 휜 사각면 법선이 틀려 잘못 셈 → FromObject)
+    return BVHTree.FromObject(body, dg)
 
 def garments():
     sel = [o for o in bpy.context.selected_objects if o.type == 'MESH' and o not in (human, body)]
@@ -30,7 +29,9 @@ def eval_world(o):
     e = o.evaluated_get(dg); me = e.to_mesh(); M = np.array(e.matrix_world)
     P = np.array([v.co[:] for v in me.vertices]); P = P @ M[:3, :3].T + M[:3, 3]
     E = np.array([e_.vertices[:] for e_ in me.edges]) if len(me.edges) else np.zeros((0, 2), int)
-    e.to_mesh_clear(); return P, E
+    e.to_mesh_clear()
+    Bi = np.array(body.matrix_world.inverted()); P = P @ Bi[:3, :3].T + Bi[:3, 3]   # 몸 로컬 좌표로
+    return P, E
 
 def inside(bvh, P, gap):
     bad = np.zeros(len(P), bool); tgt = P.copy()
@@ -61,6 +62,7 @@ for o in garments():
                 if nb[i]: Q[i] = P[i] * (1 - SMOOTH) + P[nb[i]].mean(0) * SMOOTH
             P = Q
         bad, tgt = inside(bvh, P, GAP); P[bad] = tgt[bad]
+        Bw = np.array(body.matrix_world); P = P @ Bw[:3, :3].T + Bw[:3, 3]
         Mi = np.array(o.matrix_world.inverted()); L = P @ Mi[:3, :3].T + Mi[:3, 3]
         o.data.vertices.foreach_set("co", L.ravel()); o.data.update()
         for m in o.modifiers:
@@ -69,7 +71,7 @@ for o in garments():
                     if m.is_bound: bpy.ops.object.surfacedeform_bind(modifier=m.name)   # 풀기
                     bpy.ops.object.surfacedeform_bind(modifier=m.name)                  # 다시 묶기
         bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
-        P2, _ = eval_world(o); r["뚫음(후)"] = int(inside(bvh, P2, GAP * 0.5)[0].sum()); r["밀어낸 꼭짓점"] = int(moved.sum())
+        bvh = body_bvh(); P2, _ = eval_world(o); r["뚫음(후)"] = int(inside(bvh, P2, GAP * 0.5)[0].sum()); r["밀어낸 꼭짓점"] = int(moved.sum())
     elif FIX and bad.any():
         r["안내"] = "모디파이어가 면을 바꿔서 세기만 함"
     report[o.name] = r

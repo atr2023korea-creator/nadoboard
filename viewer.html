@@ -174,8 +174,10 @@ dialog h3{margin:0 0 14px;font-size:16px}
 body.baking main#strip{width:800px;max-width:none;margin:0;background:#fff;color:#151515}
 body.baking .ep-head,body.baking .ep-end,body.baking .scene-label,body.baking .cut-id,body.baking .cut-tools,body.baking .rs,body.baking .panel.empty .note{display:none!important}
 body.baking .say .who{color:#777}
-body.baking .panel.empty{background:#f2f2f0;border-color:#d6d6d2}
-body.baking .panel.empty .desc{color:#333}
+/* 그림 없는 컷: 장면 글(그림 AI용 설명)은 독자에게 내보내지 않는다. 컷 위 말풍선이 있으면 빈 자리만, 없으면 컷 자리를 접는다 */
+body.baking .panel.empty{background:transparent;border-color:transparent}
+body.baking .panel.empty .desc{visibility:hidden}
+body.baking .panel.empty:not(:has(.ov)){display:none}
 dialog .choices{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .dlg-desc{font-size:13px;color:var(--muted);margin:-6px 0 10px}
 #edit-ta{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:10px;margin-bottom:12px;resize:vertical}
@@ -480,7 +482,7 @@ const I18N = {
     'tip.bakeClose': '닫기\n굽기 창을 닫아요. 이미 구운 그림은 그대로 남아요.',
     'bake.working': '{ep} 굽는 중… ({i}/{n})', 'bake.done': '다 구웠어요: {list}\n모두 {count}장 · {mb}MB · {where}',
     'bake.doneEp': '{ep} {k}장', 'bake.savedDir': '{dir} 폴더에 저장', 'bake.savedZip': '{name} 내려받음',
-    'bake.warnEmpty': '주의: 그림 없는 컷 {n}개는 장면 글 상자로 구워졌어요. 결과 그림을 채택한 뒤 다시 구우면 좋아요.',
+    'bake.warnEmpty': '주의: 그림 없는 컷 {n}개는 그림 없이 빠졌어요(장면 글은 넣지 않고, 컷 위 대사만 남아요). 결과 그림을 채택한 뒤 다시 구우면 좋아요.',
     'bake.warnVideo': '주의: 영상 컷 {n}개는 첫 장면 한 장만 그림으로 들어갔어요. 불러오지 못한 영상은 빈 칸이에요.',
     'bake.fail': '굽지 못했어요.\n{msg}', 'bake.noCanvas': '이 브라우저는 그림 굽기를 할 수 없어요. 크롬이나 엣지에서 열어 주세요.',
     'bake.taint': '다른 사이트의 그림이 섞여 있어 구울 수 없어요. 작품 폴더나 zip으로 열어 주세요.',
@@ -635,7 +637,7 @@ const I18N = {
     'tip.bakeClose': 'Close\nCloses the bake window. Pictures already baked stay.',
     'bake.working': 'Baking {ep}… ({i}/{n})', 'bake.done': 'Done: {list}\n{count} pictures in all · {mb}MB · {where}',
     'bake.doneEp': '{ep}: {k}', 'bake.savedDir': 'saved in the {dir} folder', 'bake.savedZip': 'downloaded {name}',
-    'bake.warnEmpty': 'Note: {n} cuts without a picture were baked as scene-text boxes. Adopt result pictures and bake again.',
+    'bake.warnEmpty': 'Note: {n} cuts without a picture were left out (scene text is not included; only lines on the cut remain). Adopt result pictures and bake again.',
     'bake.warnVideo': 'Note: {n} video cuts went in as a single first frame. Videos that could not load are left blank.',
     'bake.fail': 'Could not bake.\n{msg}', 'bake.noCanvas': 'This browser cannot bake pictures. Please open it in Chrome or Edge.',
     'bake.taint': 'Pictures from another site are mixed in, so it cannot bake. Please open the work folder or zip.',
@@ -2058,12 +2060,7 @@ async function bakeOps(strip) {
   }
   for (const p of strip.querySelectorAll('.panel')) {
     const r = p.getBoundingClientRect();
-    if (p.classList.contains('empty')) {
-      const cs = getComputedStyle(p);
-      ops.push({ kind: 'box', x: r.left - ox, y: r.top - oy, w: r.width, h: r.height, bg: cs.backgroundColor, line: cs.borderTopColor });
-      warn.empty++;
-      const d = p.querySelector('.desc'); if (d) ops.push(...textOps(d, ox, oy));
-    }
+    if (p.classList.contains('empty')) { warn.empty++; continue; }   // 상자·장면 글은 그리지 않음 (위 CSS로 접히거나 빈 자리)
     for (const m of p.querySelectorAll('img,video')) {
       const b = m.getBoundingClientRect(); if (!b.width) continue;
       if (m.tagName === 'VIDEO') { warn.video++; if (m.readyState < 2) continue; }
@@ -2099,10 +2096,7 @@ function drawCh(ctx, c) {
 function drawOp(ctx, op) {
   if (op.kind === 'fill') { ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h); }
   else if (op.kind === 'svg') ctx.drawImage(op.img, op.x, op.y, op.w, op.h);
-  else if (op.kind === 'box') {
-    ctx.fillStyle = op.bg; ctx.fillRect(op.x, op.y, op.w, op.h);
-    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = op.line; ctx.strokeRect(op.x + .5, op.y + .5, op.w - 1, op.h - 1); ctx.restore();
-  } else if (op.kind === 'img') {
+  else if (op.kind === 'img') {
     const e = op.el, iw = e.naturalWidth || e.videoWidth, ih = e.naturalHeight || e.videoHeight;
     ctx.fillStyle = '#fff'; ctx.fillRect(op.x, op.y, op.w, op.h);
     if (!iw || !ih) return;

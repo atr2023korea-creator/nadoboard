@@ -17,7 +17,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '';
+  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '', onPayTest = null;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
@@ -25,6 +25,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
         const p = url.replace(/^https?:\/\/[^/]+/, '');
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null, auth: (o.headers || {}).authorization });
         if (netDown) throw new TypeError('Failed to fetch');
+        if (onPayTest && p === '/v1/dev/pay-test') { const f = onPayTest; onPayTest = null; await f(); }
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
@@ -189,4 +190,19 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 2, '포트원 카드 등록창·결제창 둘 다 돌아올 주소(redirectUrl)를 넘김');
   { const d11 = open('&product=plan:basic'); await wait(150); const r11 = d11.window.document.querySelector('#list .row.pick');
     ok(r11 && r11.textContent.startsWith('고른 요금제 · ') && d11.window.document.querySelector('#from-app').hidden, '나도보드가 아닌 곳에서 ?product= 로 열면 "고른 요금제" (나도보드 문구 없음)'); }
+  // 탭 두 개: 웹툰 주1편 결제창을 연 사이 다른 탭에서 기본을 결제 → 이 탭은 카드 결제 직전에 멈춤 (69,000원 그대로 결제되지 않게, 2026-12-04)
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const R = 'race@example.com', c12 = (await J('/v1/auth/start', { email: R })).devCode;
+    const t12 = (await J('/v1/auth/verify', { email: R, code: c12, device: 't', scopes: ['pay'] })).token, H = { authorization: 'Bearer ' + t12 };
+    seedMe = JSON.stringify({ token: t12, email: R }); const d12 = open(); await wait(200); seedMe = '';
+    onPayTest = async () => { const o = await J('/v1/pay/checkout', { product: 'plan:basic' }, H); const k = (await J('/v1/dev/pay-test', { orderId: o.orderId }, H)).billingKey; await J('/v1/pay/confirm', { orderId: o.orderId, billingKey: k }, H); };
+    sent.length = 0;
+    d12.window.document.querySelector('#list .row[data-id="plan:webtoon_w1"] button').click(); await wait(400);
+    const wo = store.ordersOf(R).find(o => o.product === 'plan:webtoon_w1');
+    ok(wo && wo.status === 'ready' && !sent.some(x => x.p === '/v1/pay/confirm') && store.getUser(R).plan === 'basic', '다른 탭에서 요금제가 바뀌면: 카드 결제(확인) 전에 멈춤, 69,000원 안 나감');
+    ok(d12.window.document.querySelector('#prob-dlg').open && d12.window.document.querySelector('#prob-why').textContent.startsWith('다른 창에서 요금제가 바뀌어') && d12.window.document.querySelector('#now').textContent.includes('기본'), '가운데 창 안내 + 요금표·지금 요금제 새로 읽음');
+    // 다른 탭에서 바꾸고 이 탭으로 돌아오면 지금 요금제를 다시 읽는다
+    d12.window.document.querySelector('#prob-dlg').open = false; await J('/v1/pay/cancel', {}, H); sent.length = 0;
+    d12.window.document.dispatchEvent(new d12.window.Event('visibilitychange')); await wait(200);
+    ok(sent.some(x => x.p === '/v1/pay/status') && d12.window.document.querySelector('#now').textContent.includes('해지 예정'), '탭으로 돌아오면 지금 요금제를 새로 읽음 (다른 탭에서 해지한 것이 보임)'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

@@ -82,6 +82,9 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 다른 주소의 ?api= 는 무시
   const d2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://nadocut.com/points.html?api=https://evil.example', beforeParse(w2) { w2.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
   await wait(50);
+  const d7 = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost:8080/points.html?lang=en', beforeParse(w7) { w7.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
+  await wait(50);
+  ok(d7.window.document.querySelector('h1').textContent === 'Charge points' && d7.window.document.documentElement.lang === 'en', '?lang=en 으로 열면 영어판 (pay.html과 같게)');
   ok(d2.window.eval('api()') === 'https://nado-api.atr2023korea.workers.dev', '?api= 로 다른 서버를 가리켜도 무시 (토큰 보호)');
   // 실결제 심사 전(시험 채널 + 실제 서버): 관리자가 아니면 충전 준비 중 — 버튼 잠김, '알 수 없는 문제' 창 아님 (2026-12-04 크롬 시험에서 찾음)
   const s3 = createStore(), h3 = createApp({ store: s3, providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay(), payGate: true, admins: 'boss@example.com|owner|JBSWY3DPEHPK3PXP' });

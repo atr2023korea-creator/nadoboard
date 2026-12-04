@@ -28,7 +28,7 @@ setTimeout(async () => {
   ok(run('__probs[0]?.code') === 'empty' && !/크레딧/.test(run('__probs[0].why')), '내 Claude 빈 답: 크레딧 말 없이 다시 하라고');
   // 2) 목차 버튼: 빈 답이면 예전 목차를 지우지 않음
   run(`buildOutlinePrompt = () => '목차 요청'; setting.synopsis = '주인공이 모험을 떠난다'; outlineText = '# 1부\\n## 1화 시작\\n- 줄거리: 출발'; $('#syn-outline').value = outlineText; __probs = []; sampleFn = async () => ({ text: '' });`);
-  $('#b-ai-outline').click(); await new Promise(r => setTimeout(r, 50));
+  $('#syn-eps').value = '10'; $('#b-ai-outline').click(); await new Promise(r => setTimeout(r, 50)); // 10화 이하 = 한 번에
   ok(run('outlineText').includes('1화 시작') && run('__probs.length') === 1, '목차: 빈 답이면 원래 목차를 그대로 두고 가운데 창');
   // 3) 답은 왔는데 목차로 못 읽음 → 가운데 창 + AI 프롬프트 탭 안내
   run(`__probs = []; sampleFn = async () => ({ text: '죄송해요, 목차를 만들 수 없어요.' });`);

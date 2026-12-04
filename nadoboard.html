@@ -2435,7 +2435,7 @@ body.narrow header.bar .dd hr{display:none}
         <span class="syn-label" data-i18n="tree.kind"></span><span id="syn-kind" class="chips" role="radiogroup"></span>
         <label><span id="syn-eps-l" class="syn-label" data-i18n="tree.firstEps"></span><input id="syn-eps" type="number" min="3" max="30" value="15" data-tip-key="tip.tree.firstEps"></label>
       </div>
-      <div class="syn-actions"><button id="b-ai-outline" class="primary need-claude" data-i18n="btn.aiOutline" data-tip-key="tip.aiOutline"></button><button id="b-outline-prompt" data-i18n="btn.outlinePrompt" data-tip-key="tip.outlinePrompt"></button></div>
+      <div class="syn-actions"><button id="b-ai-outline" class="primary need-claude" data-i18n="btn.aiOutline" data-tip-key="tip.aiOutline"></button><button id="b-ai-outline-cont" class="primary need-claude" hidden data-i18n="btn.aiOutlineCont" data-tip-key="tip.aiOutlineCont"></button><button id="b-outline-prompt" data-i18n="btn.outlinePrompt" data-tip-key="tip.outlinePrompt"></button></div>
       <div class="syn-label" data-i18n="tree.outline"></div>
       <textarea id="syn-outline" class="box-ta outline-ta" data-i18n-ph="tree.outline.ph" data-tip-key="tip.tree.outline"></textarea>
       <div class="syn-row">
@@ -3315,7 +3315,7 @@ const I18N = {
     'cloud.clash.h': '다른 기기에서도 같은 파일이 바뀌었어요', 'cloud.clash.why': '{files}: 다른 기기에서 받은 판과 지금 고치던 판이 달라요. 받은 판을 열면 지금 고친 것은 사라져요. [닫기]를 누르면 내 판을 그대로 두고, 저장할 때 다시 물어요.',
     'save.clash.h': '연 뒤에 다른 기기에서 바뀐 파일이 있어요', 'save.clash.why': '{files}: 이 파일을 연 뒤에 다른 기기(클라우드)나 바깥에서 바뀌었어요. 내 판으로 저장하면 그 내용이 사라져요.',
     'btn.saveMine': '내 것으로 저장', 'tip.saveMine': '내 것으로 저장\n지금 화면의 판으로 덮어써요. 다른 기기에서 바뀐 내용은 사라져요(백업은 남아요).', 'btn.openTheirs': '받은 것 열기', 'tip.openTheirs': '받은 것 열기\n디스크의(다른 기기에서 받은) 판을 다시 열어요. 지금 저장 안 한 고침은 사라져요.',
-    'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요', 'ai.prog.over': '예상보다 오래 걸려요. 아직 쓰는 중이에요', 'ai.est.min': '예상 약 {m}분', 'ai.est.sec': '예상 약 {s}초', 'ai.size.outline': '목차 {n}화', 'ai.size.next': '다음 부 {n}화', 'ai.size.ep': '{no}화 얼개 {n}컷', 'ai.size.once': '얼개 {n}컷', 'ai.size.novel': '소설 약 {n}자',
+    'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요', 'ai.prog.over': '예상보다 오래 걸려요. 아직 쓰는 중이에요', 'ai.est.min': '예상 약 {m}분', 'ai.est.sec': '예상 약 {s}초', 'ai.size.outline': '목차 {n}화', 'ai.size.outlineAt': '목차 {i}/{n}화', 'btn.aiOutlineCont': 'AI 목차 이어서 쓰기', 'tip.aiOutlineCont': 'AI 목차 이어서 쓰기\n긴 목차를 10화씩 나눠 쓰다 멈췄을 때, 이미 쓴 화는 두고 남은 화부터 AI가 이어서 써요. 크레딧이 들어요.', 'tree.chunk.fail': '목차를 {got}화까지 썼어요({eps}화 중). 쓴 화는 그대로 있어요. [AI 목차 이어서 쓰기]를 누르면 {next}화부터 다시 써요.', 'tree.chunk.done': '목차 {n}화를 {k}번에 나눠 다 썼어요', 'ai.size.next': '다음 부 {n}화', 'ai.size.ep': '{no}화 얼개 {n}컷', 'ai.size.once': '얼개 {n}컷', 'ai.size.novel': '소설 약 {n}자',
     'dt.new': '새 탭', 'dt.add': '+', 'tip.dt.add': '새 탭\n새 작품 탭을 열어요. 한 탭에서 AI가 일하는 동안 다른 탭에서 다른 작품을 작업할 수 있어요. 탭은 {n}개까지 열 수 있어요.',
     'tip.dt.go': '{name}\n이 탭의 작품으로 바꿔요. 탭마다 작품·저장·AI 작업이 따로예요.', 'tip.dt.goAi': '{name}\nAI 작업 {n}개 진행 중 · {pct}%\n이 탭의 작품으로 바꿔요.', 'dt.unsaved': '저장 안 함', 'dt.epName': '{title} {n}화', 'dt.newProj': '새 {m} 프로젝트', 'dt.med.webtoon': '웹툰', 'dt.med.novel': '소설', 'dt.med.video': '영상', 'tip.winfo.title': '작품명\n작품 이름을 써요. 가운데 프로젝트 탭에 "작품명 몇 화"로 보여요. 시놉시스와 작품 설정 칸은 같은 값이에요.', 'tip.winfo.author': '작가\n작가 이름(필명)을 써요. 화 파일에 함께 저장돼요.', 'tip.winfo.episode': '화\n지금 연 파일이 몇 화인지 숫자로 써요. 프로젝트 탭에 "몇 화"로 보여요.',
     'dt.x': '닫기', 'tip.dt.x': '탭 닫기\n이 탭을 닫아요. 저장하지 않은 고침이 있으면 먼저 물어봐요.', 'dt.max': '탭은 {n}개까지 열 수 있어요. 안 쓰는 탭을 닫고 다시 해 주세요.',
@@ -4084,7 +4084,7 @@ const I18N = {
     'cloud.clash.h': 'The same file also changed on another device', 'cloud.clash.why': '{files}: the version received from another device differs from what you are editing. Opening the received version discards your edits. [Close] keeps yours and asks again when you save.',
     'save.clash.h': 'A file changed on another device after you opened it', 'save.clash.why': '{files}: this file changed on another device (cloud) or outside after you opened it. Saving your version will discard those changes.',
     'btn.saveMine': 'Save mine', 'tip.saveMine': 'Save mine\nOverwrites with the version on screen. Changes from the other device are discarded (a backup is kept).', 'btn.openTheirs': 'Open received', 'tip.openTheirs': 'Open received\nReopens the version on disk (received from another device). Unsaved edits are discarded.',
-    'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment', 'ai.prog.over': 'Taking longer than expected. Still writing', 'ai.est.min': 'about {m} min expected', 'ai.est.sec': 'about {s}s expected', 'ai.size.outline': 'Outline, {n} episodes', 'ai.size.next': 'Next part, {n} episodes', 'ai.size.ep': 'Episode {no} draft, {n} cuts', 'ai.size.once': 'Draft, {n} cuts', 'ai.size.novel': 'Novel, about {n} characters',
+    'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment', 'ai.prog.over': 'Taking longer than expected. Still writing', 'ai.est.min': 'about {m} min expected', 'ai.est.sec': 'about {s}s expected', 'ai.size.outline': 'Outline, {n} episodes', 'ai.size.outlineAt': 'Outline {i}/{n} episodes', 'btn.aiOutlineCont': 'AI continue outline', 'tip.aiOutlineCont': 'AI continue outline\nWhen a long outline written 10 episodes at a time stopped, keeps the episodes already written and has the AI continue from the rest. Uses credits.', 'tree.chunk.fail': 'The outline got to episode {got} (of {eps}). The written episodes are kept. Press [AI continue outline] to continue from episode {next}.', 'tree.chunk.done': 'Wrote all {n} episodes of the outline in {k} parts', 'ai.size.next': 'Next part, {n} episodes', 'ai.size.ep': 'Episode {no} draft, {n} cuts', 'ai.size.once': 'Draft, {n} cuts', 'ai.size.novel': 'Novel, about {n} characters',
     'dt.new': 'New tab', 'dt.add': '+', 'tip.dt.add': 'New tab\nOpens a new work tab. While AI works in one tab, you can work on another work in a different tab. Up to {n} tabs.',
     'tip.dt.go': '{name}\nSwitches to the work in this tab. Each tab keeps its own work, saving, and AI tasks.', 'tip.dt.goAi': '{name}\n{n} AI task(s) running · {pct}%\nSwitches to the work in this tab.', 'dt.unsaved': 'Not saved', 'dt.epName': '{title} Ep. {n}', 'dt.newProj': 'New {m} project', 'dt.med.webtoon': 'Webtoon', 'dt.med.novel': 'Novel', 'dt.med.video': 'Video', 'tip.winfo.title': 'Title\nThe name of the work. The project tab in the middle shows it as "Title Ep. N". The fields in Synopsis and Work settings share the same value.', 'tip.winfo.author': 'Author\nThe author name (pen name). Saved in the episode file.', 'tip.winfo.episode': 'Episode\nThe episode number of the open file. The project tab shows it as "Ep. N".',
     'dt.x': 'Close', 'tip.dt.x': 'Close tab\nCloses this tab. If there are unsaved changes, it asks first.', 'dt.max': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
@@ -9744,9 +9744,9 @@ function aiLabelOf(node, kind) {
   const s = (node?.dataset?.aiLabel || node?.textContent || '').replace(/\s+/g, ' ').trim();
   return s && s.length <= 40 ? s : t('ai.job.' + (kind.split(':')[0] in AI_EST ? kind.split(':')[0] : 'claude'));
 }
-function aiProgress(target, { kind = 'claude', key = '', tab, est, label, stop = null } = {}) {
+function aiProgress(target, { kind = 'claude', key = '', tab, est, label, stop = null, noCount = false } = {}) {
   const node = target instanceof Element ? target : null;
-  const r = { node, label: label || aiLabelOf(node, kind), key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false, stop };
+  const r = { node, label: label || aiLabelOf(node, kind), key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false, stop, noCount };
   aiRuns.add(r); aiTick();
   if (!aiTimer) aiTimer = setInterval(aiTick, 250);
   const end = st => { if (r.state !== 'run') return; r.state = st; r.p = 1; aiTick(); if (st !== 'cancel' && r.tab && r.tab !== curTab) aiTabMark[r.tab] = st === 'fail' || aiTabMark[r.tab] === 'fail' ? 'fail' : 'done'; setTimeout(() => { aiRuns.delete(r); aiTick(); }, st === 'fail' ? 1500 : st === 'cancel' ? 0 : 700); };
@@ -9772,7 +9772,7 @@ function aiLine(r, now) {
   if (r.queued) return t('ai.prog.queued');
   const left = Math.round((r.est * (r.total ? r.total - r.done : 1) - (now - r.it0)) / 1000);
   const tm = !r.total && now - r.it0 > r.est ? t('ai.prog.over') : left < 2 ? t('ai.prog.wait') : left >= 90 ? t('ai.prog.leftMin', { m: Math.round(left / 60) }) : t('ai.prog.left', { s: left });
-  return r.total ? `${t('ai.prog.count', { i: r.done, n: r.total })} · ${tm}` : tm;
+  return r.total && !r.noCount ? `${t('ai.prog.count', { i: r.done, n: r.total })} · ${tm}` : tm;
 }
 function aiPaint(n, p, st, line, wait) {
   if (!n.dataset.aiTip) n.dataset.aiTip = n.dataset.tip || '';
@@ -9875,6 +9875,7 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
     if (viaNado || sampleFn === deskSample) opts.task = task;
     if (maxTokens) opts.maxTokens = maxTokens; // 긴 글(소설 한 화)은 기본 출력 한도(4000토큰)로는 끝이 잘린다
     if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
+    runClaude.lastErr = '';
     const r = await sampleFn(input, opts);
     // 빈 답: '다 됐어요' 대신 실패로 (대표님 12-04: 소설 목차가 90%에서 멈췄다 '다 됐다'면서 아무것도 없음)
     if (!String(r?.text ?? '').trim()) throw { code: viaNado ? 'ai_empty' : 'empty' };
@@ -9883,6 +9884,7 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
     aiRecord(kind, Date.now() - t0); aiSpeedRecord(via, aiTokOf(r.text), Date.now() - t0); pr?.done(); aiLogSet(lg, r.text, 'done');
     return r.text;
   } catch (e) {
+    runClaude.lastErr = e?.code || 'other';
     if (e?.code === 'cancelled') pr?.cancel(); else pr?.fail();
     aiLogSet(lg, e?.text || aiErrMsg(e?.code), e?.code === 'cancelled' ? 'stop' : 'fail');
     if (e?.text && e.code !== 'refused') onText?.(e.text);
@@ -13242,6 +13244,8 @@ $('#b-ai-outline').onclick = async () => {
   // 연재형: 기존 목차가 있으면 덮어쓰기 전에 묻는다 (다음 부는 [AI 다음 부 이어 쓰기])
   if (allEps(parseOutline(outlineText)).length && !(await ask(t('tree.overwriteAsk')))) return;
   // 화마다 요약·훅·줄거리 3~6줄 ≈ 400토큰. 기본 한도(4000)로는 10화도 다 못 써서 중간에 끊겼다 (대표님 신고 12-04) → 화 수에 맞춰 한도를 넉넉히 잡는다(화당 1000, 서버 최대 64000. 대표님 12-04 "토큰 제한 많이 늘려")
+  if (eps > OUTLINE_CHUNK) { outlineText = ''; $('#syn-outline').value = ''; return outlineChunked(eps, synSerial); } // 10화 넘으면 나눠 부른다
+  outlineJob = null; renderOutlineCont();
   runClaude.truncated = false;
   const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps, synSerial), { ...aiUi(), prog: $('#b-ai-outline'), maxTokens: Math.min(64000, 2000 + eps * 1000), size: { out: 300 + eps * 350, what: t('ai.size.outline', { n: eps }) }, onText: x => { $('#syn-outline').value = x; } });
   outlineText = stripFrontMatter(text ?? $('#syn-outline').value);
@@ -13274,20 +13278,148 @@ $('#b-outline-prompt').onclick = async () => {
   const eps = synEpsVal();
   try { await navigator.clipboard.writeText(buildOutlinePrompt(chosenStructure(), synGenres, eps, synSerial)); toast(t('toast.outlineCopied')); $('#syn-outline').focus(); } catch { toast(t('toast.copyFail')); }
 };
+/* ================= 긴 목차는 10화씩 나눠 부른다 (2026-12-04 대표님 "50화를 5번 쪼개서 값을 토하면 안되나?")
+  1) 큰 줄기: 부마다 한두 줄 + 결말(완결형) / 큰 방향·첫 부 흐름(연재형) → 마스터의 ## 큰 방향
+  2) 1~10화, 11~20화 …: 매번 [고정: 규칙·장르·캐릭터·시놉시스·큰 줄기] + [바뀜: 바로 앞 3화 요약·안 거둔 복선·이번 범위]만 (앞 목차 전체는 다시 보내지 않음, 고정 부분은 맨 앞이라 캐시)
+  조각마다 목차 칸에 바로 붙인다. 실패·빈 답이면 거기까지 두고 가운데 창의 [AI 목차 이어서 쓰기]로 남은 화부터 */
+const OUTLINE_CHUNK = 10;
+let outlineJob = null; // { eps, serial } 나눠 쓰다 멈춘 목차 (이어서 쓰기용)
+function outlineHead(serial, genres = synGenres) {
+  const en = prefs.lang === 'en', s = setting, H = outlineLabels(en);
+  const gn = genres.filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', ');
+  const chars = s.characters.filter(c => c.name).map(c => `- ${c.name}${c.cast ? `(${CAST_WORD.ko[c.cast] || ''})` : ''}${c.role ? ': ' + oneLine(c.role) : ''}`).join('\n');
+  return { en, H, text: `너는 웹툰 기획자다. "${doc.title || '제목없음'}"의 목차를 여러 번에 나눠 쓰는 중이다.${serial ? ' 끝을 정하지 않은 연재 작품이다.' : ''}
+
+## 출력 규칙 (반드시 지킬 것)
+- 이번에 쓸 화만 출력한다. 큰 줄기·앞 목차는 다시 쓰지 않는다. 앞뒤 설명, 코드 블록 표시(\`\`\`)를 쓰지 않는다.
+- 출력 언어: ${en ? 'English' : '한국어'}.
+- 큰 줄기의 부 나눔을 따른다. 이번 범위 안에서 새 부가 시작되면 그 화 앞에 부 머리줄과 흐름 2~3줄을 쓰고, 앞 부에 이어지는 화는 부 머리줄 없이 화부터 쓴다.
+- 화마다 한 줄 요약, 끝 훅, 줄거리 3~6줄(한 줄에 한 장면쯤, 두 칸 들여 씀). 첫 화는 바로 앞 화의 끝 훅에서 이어 시작한다.
+- 복선 목록에는 이번에 새로 심은 것과 이번에 거둔 것만 쓴다. 거둔 것은 원래 줄 그대로 쓰고 거둘 곳만 이번 화 번호로 바꾼다.${serial ? ' 아직 안 거둘 것은 거둘 곳을 미정으로 둔다.' : ''}
+- 형식:
+${H.partN(1)}
+(이 부의 흐름 2~3줄 — 새 부가 시작될 때만)
+
+${H.epN(1)}
+${H.sum} (한 줄)
+${H.hook} (다음 화가 궁금해지는 장면)
+${H.plot}
+  (일어나는 일 1)
+  (… 3~6줄)
+
+${H.fs}
+${H.fsl}
+${gn ? `\n## 장르: ${gn}` : ''}${chars ? `\n## 캐릭터\n${chars}` : ''}
+## 시놉시스
+${s.synopsis.trim()}
+` };
+}
+// 1) 큰 줄기 요청 (짧게: 부마다 한두 줄 + 결말)
+function buildSpinePrompt(eps, serial, structKey = chosenStructure(), genres = synGenres) {
+  const st = STRUCTURES[structKey] || Object.values(STRUCTURES)[0], en = prefs.lang === 'en', s = setting;
+  const gn = genres.filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', ');
+  const chars = s.characters.filter(c => c.name).map(c => `- ${c.name}${c.role ? ': ' + oneLine(c.role) : ''}`).join('\n');
+  return `너는 웹툰 기획자다. "${doc.title || '제목없음'}"의 ${serial ? `연재 첫 부(${eps}화)` : `전체 ${eps}화 완결`} 목차를 여러 번에 나눠 쓰기 전에, 먼저 큰 줄기만 짧게 정한다.
+
+## 출력 규칙
+- 아래 줄들만 출력한다. 화별 목차·설명·코드 블록은 쓰지 않는다. 출력 언어: ${en ? 'English' : '한국어'}.
+- 한 줄에 하나, '- '로 시작한다.
+${serial ? `- 주제: 한 줄
+- 주인공 목표: 한 줄
+- 떡밥 후보: 한 줄 (쉼표로 몇 개)
+- 첫 부 (1~${eps}화): 흐름 한두 줄. 이야기를 끝내지 않고 첫 큰 사건과 다음 부가 궁금해지는 훅까지
+(결말은 정하지 않는다)` : `- 주제: 한 줄
+- N부 (a~b화): 제목 — 흐름 한두 줄  (3~5개의 부, 1화부터 ${eps}화까지 빠짐없이 나눈다)
+- 결말: 한두 줄`}
+
+## 이야기 구조: ${st.name.ko}
+${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}`).join('\n')}
+${gn ? `\n## 장르: ${gn}` : ''}${chars ? `\n## 캐릭터\n${chars}` : ''}
+## 시놉시스
+${s.synopsis.trim()}`;
+}
+// 2) 조각 요청: 고정 머리 + 큰 줄기 + 바로 앞 3화·안 거둔 복선 + 이번 범위
+function buildChunkPrompt(from, to, total, serial) {
+  const m = NadoMaster.parse(outlineText), b = NadoMaster.continueBrief(m, { last: 3 });
+  const head = outlineHead(serial), tail = b.text.split('\n\n').filter(x => !/^## 큰 방향/.test(x)).join('\n\n');
+  return `${head.text}
+## 큰 줄기 (이대로 따른다)
+${m.direction || '(없음)'}
+
+${tail ? tail + '\n\n' : ''}## 이번에 쓸 화
+- ${from}화부터 ${to}화까지 ${to - from + 1}화. 화 번호는 빠짐없이 이어진다.${from === 1 ? ' 첫 화 앞에 1부 머리줄을 쓴다.' : ''}
+${serial ? (to >= total ? `- 첫 부(1~${total}화)의 끝이다. 이야기를 끝내지 않고 다음 부가 궁금해지는 큰 훅으로 끝낸다.` : `- 첫 부(1~${total}화) 중 ${from}~${to}화다.`) : (to >= total ? `- 마지막 조각이다(${total}화 완결): 남은 복선을 거두고 큰 줄기의 결말대로 끝낸다.` : `- 전체 ${total}화 중 ${from}~${to}화다. 큰 줄기에서 지금 위치의 부를 따른다.`)}
+`;
+}
+// 목차 끝에 AI 답을 붙이는 공통 길 ([AI 다음 부 이어 쓰기]·나눠 부르기 함께): 흐르는 글은 목차 칸 끝에 미리 보여 주고, 끝나면 appendParts
+async function outlineAppend(prompt, { btn, from, to, prog, quiet, size }) {
+  const before = outlineText;
+  runClaude.truncated = false;
+  const text = await runClaude(prompt, { ...aiUi(), prog: prog === undefined ? btn : prog, quiet, maxTokens: Math.min(64000, 2000 + (to - from + 1) * 1000), size, onText: x => { $('#syn-outline').value = before.replace(/\s*$/, '') + '\n\n' + x; } });
+  if (!text) { $('#syn-outline').value = outlineText; return { added: 0, failed: true }; }
+  const { master, added } = NadoMaster.appendParts(NadoMaster.parse(before), stripFrontMatter(text));
+  if (!added) { $('#syn-outline').value = outlineText; return { added: 0, failed: false, empty: true }; }
+  outlineText = stripFrontMatter(NadoMaster.serialize(master, { lang: prefs.lang }));
+  $('#syn-outline').value = outlineText; touch(); renderEpisodes();
+  return { added, truncated: !!runClaude.truncated };
+}
+const outlineLast = () => NadoMaster.continueBrief(NadoMaster.parse(outlineText)).lastNo || 0;
+// 나눠 부르기 본체. resume = 이미 쓴 화 다음부터 (큰 줄기가 있으면 다시 받지 않음)
+async function outlineChunked(eps, serial, resume = false) {
+  const via = sampleFn === nadoServerSample ? 'nado' : 'claude', chunkMs = aiSizeEst(300 + OUTLINE_CHUNK * 350, via);
+  let halt = false;
+  const left = () => Math.ceil(Math.max(0, eps - outlineLast()) / OUTLINE_CHUNK);
+  const needSpine = !resume || !NadoMaster.parse(outlineText).direction;
+  const steps = (needSpine ? 1 : 0) + left();
+  const b = $('#b-ai-outline');
+  const pr = aiProgress(b, { kind: 'claude:outline', tab: 'syn', est: chunkMs, noCount: true, label: t('ai.size.outlineAt', { i: outlineLast(), n: eps }), stop: () => { halt = true; $('#b-ai-stop').click(); } });
+  pr.step(0, steps);
+  outlineJob = { eps, serial };
+  let step = 0;
+  const stopHere = (code) => { // 거기까지 두고 가운데 창 [AI 목차 이어서 쓰기]
+    renderOutlineCont();
+    if (halt || code === 'cancelled') { pr.cancel(); return; } // [멈춤]은 오류가 아님
+    pr.fail();
+    const got = outlineLast();
+    showProblem(t('prob.claude'), { code: code || 'other', kind: 'text', why: t('tree.chunk.fail', { got, next: got + 1, eps }), note: aiErrMsg(code), acts: [{ label: t('btn.aiOutlineCont'), tip: t('tip.aiOutlineCont'), fn: () => outlineChunked(eps, serial, true) }] });
+  };
+  if (needSpine) {
+    runClaude.truncated = false;
+    const sp = await runClaude(buildSpinePrompt(eps, serial), { ...aiUi(), prog: false, quiet: true, maxTokens: 3000, size: { out: 150 + Math.ceil(eps / 10) * 60 } });
+    if (!sp?.trim()) { stopHere(runClaude.lastErr); return; }
+    const dir = stripFrontMatter(sp).split('\n').map(x => x.trim()).filter(x => x && !/^#/.test(x) && !/^```/.test(x)).join('\n');
+    outlineText = stripFrontMatter(NadoMaster.serialize({ ...NadoMaster.parse(''), title: doc.title, serial, direction: dir, parts: [], foreshadow: [] }, { lang: prefs.lang }));
+    $('#syn-outline').value = outlineText; touch(); renderEpisodes();
+    pr.step(++step, steps);
+  }
+  while (!halt && outlineLast() < eps) {
+    const from = outlineLast() + 1, to = Math.min(eps, from + OUTLINE_CHUNK - 1);
+    pr.label(t('ai.size.outlineAt', { i: from - 1, n: eps }));
+    const r = await outlineAppend(buildChunkPrompt(from, to, eps, serial), { btn: b, from, to, prog: false, quiet: true, size: { out: 300 + (to - from + 1) * 350 } });
+    if (halt) break;
+    if (!r.added) { stopHere(r.failed ? runClaude.lastErr : 'empty'); return; }
+    pr.step(++step, steps);
+  }
+  if (halt) { pr.cancel(); renderOutlineCont(); return; }
+  outlineJob = null; pr.label(t('ai.size.outlineAt', { i: outlineLast(), n: eps })); pr.done(); renderOutlineCont();
+  $('#syn-ai').textContent = t('tree.chunk.done', { n: outlineLast(), k: step });
+}
+// 나눠 쓰다 멈췄으면 목차 칸 아래 [AI 목차 이어서 쓰기]
+function renderOutlineCont() {
+  const b = $('#b-ai-outline-cont'); if (!b) return;
+  b.hidden = !(outlineJob && outlineLast() > 0 && outlineLast() < outlineJob.eps);
+}
 // [AI 다음 부 이어 쓰기]: 목차 끝에 다음 부를 붙인다 (연재형·긴 완결형)
+$('#b-ai-outline-cont').onclick = () => outlineJob && outlineChunked(outlineJob.eps, outlineJob.serial, true);
 $('#b-ai-next').onclick = async () => {
   const n = Math.min(30, Math.max(3, parseInt($('#syn-next-eps').value, 10) || 15)), memo = $('#syn-next-memo').value.trim();
   const r = buildNextPartPrompt(n, memo);
   if (r.error) { showProblem(t('tree.next.h'), { why: t(r.error === 'full' ? 'tree.next.full' : 'tree.next.empty', { total: r.total }) }); return; }
-  const before = outlineText;
-  runClaude.truncated = false;
-  const text = await runClaude(r.prompt, { ...aiUi(), prog: $('#b-ai-next'), maxTokens: Math.min(64000, 2000 + (r.to - r.from + 1) * 1000), size: { out: 200 + (r.to - r.from + 1) * 350, what: t('ai.size.next', { n: r.to - r.from + 1 }) }, onText: x => { $('#syn-outline').value = before.replace(/\s*$/, '') + '\n\n' + x; } });
-  if (!text) { $('#syn-outline').value = outlineText; return; } // 빈 답·실패는 runClaude 가 가운데 창으로 알렸다. 목차는 그대로
-  const { master, added } = NadoMaster.appendParts(NadoMaster.parse(before), stripFrontMatter(text));
-  if (!added) { $('#syn-outline').value = outlineText; showProblem(t('prob.claude'), { why: t('tree.next.none'), note: t('ai.err.seeLog') }); return; }
-  outlineText = stripFrontMatter(NadoMaster.serialize(master, { lang: prefs.lang }));
-  $('#syn-outline').value = outlineText; touch(); renderEpisodes();
-  if (runClaude.truncated) ask(t('tree.next.cut', { n: added, want: r.to - r.from + 1 }));
+  const res = await outlineAppend(r.prompt, { btn: $('#b-ai-next'), from: r.from, to: r.to, size: { out: 200 + (r.to - r.from + 1) * 350, what: t('ai.size.next', { n: r.to - r.from + 1 }) } });
+  if (res.failed) return; // 빈 답·실패는 runClaude 가 가운데 창으로 알렸다. 목차는 그대로
+  const added = res.added;
+  if (!added) { showProblem(t('prob.claude'), { why: t('tree.next.none'), note: t('ai.err.seeLog') }); return; }
+  if (res.truncated) ask(t('tree.next.cut', { n: added, want: r.to - r.from + 1 }));
   else { $('#syn-ai').textContent = t('tree.next.done', { n: added, from: r.from }); $('#syn-next-memo').value = ''; }
 };
 $('#b-ep-prompt').onclick = async () => {

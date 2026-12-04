@@ -969,6 +969,7 @@ body.narrow header.bar .dd hr{display:none}
   .mb,.tabs [role=tab],.tree button,.dd button,.top-btn{min-height:44px}
   .split{width:14px}
 }
+.notice-list{max-height:55vh;overflow:auto;min-width:min(520px,80vw)}.notice-it{padding:10px 0;border-top:1px solid var(--line,#ddd)}.notice-it:first-child{border-top:0}.notice-t{font-weight:600}.notice-d{font-size:12px;opacity:.7;margin:2px 0 6px}.notice-b{white-space:pre-line}
 </style>
 <script id="ndc-master">
 // ==ndc-master.js==
@@ -1983,6 +1984,8 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-share" class="hm" role="menuitem" data-ic="📤" data-i18n="btn.share" data-tip-key="tip.share" hidden></button>
             <button id="b-pub" role="menuitem" data-ic="📤" data-i18n="btn.pub" data-tip-key="tip.pub"></button>
             <hr>
+            <button id="b-notice" class="hm" role="menuitem" data-ic="info" data-i18n="btn.notice" data-tip-key="tip.notice"></button>
+            <button id="b-bug" class="hm" role="menuitem" data-ic="warn" data-i18n="btn.bug" data-tip-key="tip.bug"></button>
             <button id="b-fb" class="hm" role="menuitem" data-ic="💬" data-i18n="btn.fb" data-tip-key="tip.fb"></button>
             <div class="dd-app" data-group="file"></div><div class="dd-app" data-group="help"></div>
           </div></div>
@@ -2274,8 +2277,10 @@ body.narrow header.bar .dd hr{display:none}
     <select id="p-lang"><option value="ko">한국어</option><option value="en">English</option></select></div>
   <div class="pref-row" data-pt="general"><div><div data-i18n="prefs.theme"></div><div class="desc" data-i18n="prefs.theme.desc"></div></div>
     <select id="p-theme" data-tip-key="tip.theme"></select></div>
+  <div class="pref-row" data-pt="general"><div style="flex:1;min-width:0"><div data-i18n="prefs.bug"></div><div class="desc" data-i18n="prefs.bug.desc"></div></div>
+    <button id="p-bug" data-i18n="btn.bug" data-tip-key="tip.bug"></button></div>
   <div class="pref-row" id="desk-box" data-pt="app" hidden><div style="flex:1;min-width:0">
-    <div id="desk-h" data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div>
+    <div id="desk-h" data-i18n="desk.h"></div><div id="desk-ver" class="desc"></div><div id="desk-upd" class="desc" aria-live="polite" hidden></div>
     <div id="desk-claude" class="nado-status"></div>
     <div class="nado-form"><button id="desk-folder" data-i18n="btn.deskFolder" data-tip-key="tip.deskFolder"></button><button id="desk-connect" data-i18n="btn.deskConnect" data-tip-key="tip.deskConnect"></button></div>
   </div></div>
@@ -2478,6 +2483,23 @@ body.narrow header.bar .dd hr{display:none}
   <p id="pay-biz" class="syn-sub" hidden></p>
   <div class="syn-actions"><button id="pay-cancel" data-i18n="btn.payCancel" data-tip-key="tip.payCancel" hidden></button><button id="pay-resume" data-i18n="btn.payResume" data-tip-key="tip.payResume" hidden></button><span style="flex:1"></span><button id="pay-close" class="primary" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div>
 </dialog>
+<dialog id="upd-dlg" role="alertdialog" aria-labelledby="upd-h" aria-describedby="upd-why">
+  <h3 id="upd-h" tabindex="-1" data-i18n="upd.h"></h3>
+  <p id="upd-why"></p>
+  <div class="syn-actions"><span style="flex:1"></span><button id="upd-later" data-i18n="btn.updLater" data-tip-key="tip.updLater"></button><button id="upd-now" class="primary" data-i18n="btn.updNow" data-tip-key="tip.updNow"></button></div>
+</dialog>
+<dialog id="notice-dlg" aria-labelledby="notice-h">
+  <h3 id="notice-h" tabindex="-1" data-i18n="notice.h"></h3>
+  <div id="notice-list" class="notice-list" aria-live="polite"></div>
+  <div class="syn-actions"><button id="notice-bug" data-i18n="btn.bug" data-tip-key="tip.bug"></button><span style="flex:1"></span><button id="notice-close" class="primary" data-i18n="btn.close" data-tip-key="tip.noticeClose"></button></div>
+</dialog>
+<dialog id="bug-dlg" aria-labelledby="bug-h">
+  <h3 id="bug-h" tabindex="-1" data-i18n="bug.h"></h3>
+  <p class="syn-desc" data-i18n="bug.desc"></p>
+  <textarea id="bug-info" class="box-ta" readonly rows="4" data-tip-key="tip.bugInfo"></textarea>
+  <div class="syn-actions"><div id="bug-status" class="ai-status" aria-live="polite"></div></div>
+  <div class="syn-actions"><button id="bug-copy" data-i18n="btn.bugCopy" data-tip-key="tip.bugCopy"></button><span style="flex:1"></span><button id="bug-close" data-i18n="btn.close" data-tip-key="tip.bugClose"></button><button id="bug-open" class="primary" data-i18n="btn.bugOpen" data-tip-key="tip.bugOpen"></button></div>
+</dialog>
 <dialog id="prob-dlg" role="alertdialog" aria-labelledby="prob-h" aria-describedby="prob-why">
   <h3 id="prob-h" tabindex="-1"></h3>
   <p id="prob-why"></p>
@@ -2546,6 +2568,21 @@ const I18N = {
     'tip.copy': 'AI용 복사\n작품 설정과 대본을 텍스트로 복사해요. Claude 같은 AI 채팅에 붙여넣으면 바로 이해해요. 그림은 assets 폴더에서 따로 올려 주세요.',
     'tip.prefs': '설정\n버튼 말풍선 켜기·끄기, 화면 언어(한국어/English)를 바꿀 수 있어요.',
     'btn.fb': '의견 보내기',
+    'btn.notice': '알림·업데이트 소식', 'tip.notice': '알림·업데이트 소식\n나도의 공지와 업데이트 소식을 봐요. 새 공지가 있으면 켤 때 저절로 보여 줘요.',
+    'notice.h': '알림', 'notice.none': '지금은 새 알림이 없어요.', 'notice.loading': '알림을 불러오는 중…', 'notice.fail': '알림을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.', 'notice.pinned': '고정', 'tip.noticeClose': '닫기\n알림 창을 닫아요. 본 알림은 다음에 켤 때 다시 뜨지 않아요.',
+    'btn.bug': '버그 신고', 'tip.bug': '버그 신고\n안 되는 것·이상한 것을 고객센터에 알려요. 버전 정보를 복사해 함께 보내면 빨리 고칠 수 있어요.',
+    'bug.h': '버그 신고', 'bug.desc': '어느 화면에서 무엇을 눌렀더니 어떻게 됐는지 적어 고객센터(help@nadotool.com)로 보내 주세요. 아래 정보를 복사해 함께 붙여 주면 빨리 찾을 수 있어요. 화면을 찍은 그림이 있으면 더 좋아요.',
+    'tip.bugInfo': '보낼 정보\n나도보드 버전, 기기, 언어, 화면 크기, 최근 오류 코드예요. 이름·이메일·작품 내용은 들어 있지 않아요.',
+    'btn.bugCopy': '정보 복사', 'tip.bugCopy': '정보 복사\n위 정보를 복사해요. 고객센터에 보낼 글에 붙여 넣어 주세요.', 'bug.copied': '복사했어요. 고객센터에 보낼 글에 붙여 넣어 주세요.', 'bug.opened': '고객센터를 웹 브라우저로 열었어요.',
+    'btn.bugOpen': '고객센터 열기', 'tip.bugOpen': '고객센터 열기\n나도툴 고객센터(nadotool.com)를 웹 브라우저로 열어요. 문의 메일 주소가 있어요.', 'tip.bugClose': '닫기\n버그 신고 창을 닫아요.',
+    'prefs.bug': '버그 신고', 'prefs.bug.desc': '안 되는 것이 있으면 고객센터에 알려 주세요. 버전 정보를 함께 보내면 빨리 고쳐요.',
+    'upd.h': '새 버전이 준비됐어요', 'upd.why': '나도보드 {v}을(를) 받아 두었어요. [지금 다시 시작]을 누르면 저장한 뒤 바로 바뀌어요. [나중에]를 누르면 나도보드를 끌 때 바뀌어요. 바뀐 내용은 [파일] > [알림·업데이트 소식]에서 봐요.',
+    'btn.updNow': '지금 다시 시작', 'tip.updNow': '지금 다시 시작\n저장하지 않은 글을 먼저 저장하고, 새 버전으로 나도보드를 다시 켜요. AI가 일하는 중이면 끝난 뒤에 눌러 주세요.',
+    'btn.updLater': '나중에', 'tip.updLater': '나중에\n지금은 그대로 써요. 나도보드를 끌 때 새 버전으로 바뀌어요.', 'upd.laterToast': '나도보드를 끌 때 새 버전으로 바뀌어요',
+    'upd.latest': '지금이 가장 새 버전이에요 ({v})', 'upd.checking': '새 버전이 있는지 확인하는 중…', 'upd.downloading': '새 버전 {v}을(를) 받는 중이에요. 다 받으면 알려 드려요', 'upd.dev': '개발판은 자동 업데이트를 하지 않아요',
+    'upd.failH': '업데이트하지 못했어요', 'upd.fail': '새 버전을 확인하거나 받지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 [도움말] > [업데이트 확인]을 다시 눌러 주세요.', 'upd.reason': '자세한 이유: {m}',
+    'upd.busy': 'AI가 아직 일하는 중이에요. 끝난 뒤 [지금 다시 시작]을 눌러 주세요. 기다리지 않으면 나도보드를 끌 때 바뀌어요.', 'upd.unsaved': '저장하지 못해서 다시 시작하지 않았어요. 저장(Ctrl+S)한 뒤 다시 눌러 주세요. 나도보드를 끌 때도 바뀌어요.',
+    'upd.st.down': '새 버전 {v} 받는 중 ({pct}%)', 'upd.st.ready': '새 버전 {v} 준비됨: 다시 시작하거나 끌 때 바뀌어요', 'upd.st.latest': '가장 새 버전이에요', 'upd.st.error': '업데이트 확인이 안 됐어요. 나중에 다시 확인해요',
     'tip.fb': '의견 보내기\n불편한 점, 바라는 기능, 좋은 점을 만든 사람에게 바로 보내요. 이름이나 이메일은 함께 보내지 않아요.',
     'fb.h': '의견 보내기', 'fb.desc': '나도보드를 쓰면서 느낀 점을 자유롭게 적어 주세요. 이름·이메일은 저장하지 않아요.',
     'fb.k.bad': '불편한 점', 'fb.k.want': '바라는 기능', 'fb.k.good': '좋은 점', 'fb.k.etc': '기타',
@@ -3276,6 +3313,21 @@ const I18N = {
     'tip.copy': 'Copy for AI\nCopies the work settings and script as text. Paste it into an AI chat such as Claude and it understands right away. Upload images from the assets folder separately.',
     'tip.prefs': 'Settings\nTurn button tooltips on or off, and change the screen language (한국어/English).',
     'btn.fb': 'Send feedback',
+    'btn.notice': 'Notices & updates', 'tip.notice': 'Notices & updates\nSee Nado notices and update news. New notices also show up by themselves when you start.',
+    'notice.h': 'Notices', 'notice.none': 'There are no new notices right now.', 'notice.loading': 'Loading notices…', 'notice.fail': 'Could not load notices. Check your internet connection and press again.', 'notice.pinned': 'Pinned', 'tip.noticeClose': 'Close\nCloses the notices window. Notices you have seen do not pop up again next time.',
+    'btn.bug': 'Report a bug', 'tip.bug': 'Report a bug\nTell the help center about something that does not work or looks wrong. Copy the version info and send it too, so it can be fixed fast.',
+    'bug.h': 'Report a bug', 'bug.desc': 'Write which screen you were on, what you pressed and what happened, and send it to the help center (help@nadotool.com). Copy the info below and paste it in so we can find it fast. A screenshot helps even more.',
+    'tip.bugInfo': 'Info to send\nNadoBoard version, device, language, screen size and the latest error code. No name, email or work content is in it.',
+    'btn.bugCopy': 'Copy info', 'tip.bugCopy': 'Copy info\nCopies the info above. Paste it into your message to the help center.', 'bug.copied': 'Copied. Paste it into your message to the help center.', 'bug.opened': 'Opened the help center in your web browser.',
+    'btn.bugOpen': 'Open help center', 'tip.bugOpen': 'Open help center\nOpens the NadoTool help center (nadotool.com) in your web browser. The contact email is there.', 'tip.bugClose': 'Close\nCloses the bug report window.',
+    'prefs.bug': 'Report a bug', 'prefs.bug.desc': 'If something does not work, tell the help center. Sending the version info gets it fixed faster.',
+    'upd.h': 'A new version is ready', 'upd.why': 'NadoBoard {v} has been downloaded. Press [Restart now] to save and switch right away. Press [Later] to switch when you close NadoBoard. See what changed in [File] > [Notices & updates].',
+    'btn.updNow': 'Restart now', 'tip.updNow': 'Restart now\nSaves unsaved text first, then restarts NadoBoard on the new version. If the AI is working, press it after it finishes.',
+    'btn.updLater': 'Later', 'tip.updLater': 'Later\nKeep using it as is. The new version is applied when you close NadoBoard.', 'upd.laterToast': 'The new version is applied when you close NadoBoard',
+    'upd.latest': 'You have the newest version ({v})', 'upd.checking': 'Checking for a new version…', 'upd.downloading': 'Downloading new version {v}. You will be told when it is ready', 'upd.dev': 'The development build does not update itself',
+    'upd.failH': 'Could not update', 'upd.fail': 'Could not check for or download the new version. Check your internet connection and press [Help] > [Check for updates] again later.', 'upd.reason': 'Details: {m}',
+    'upd.busy': 'The AI is still working. Press [Restart now] after it finishes. If you do not wait, the update is applied when you close NadoBoard.', 'upd.unsaved': 'Could not save, so it did not restart. Save (Ctrl+S) and press again. The update is also applied when you close NadoBoard.',
+    'upd.st.down': 'Downloading new version {v} ({pct}%)', 'upd.st.ready': 'New version {v} ready: applied on restart or when you close', 'upd.st.latest': 'You have the newest version', 'upd.st.error': 'Could not check for updates. Will try again later',
     'tip.fb': 'Send feedback\nSend inconveniences, wished features, and things you like straight to the maker. Your name and email are not sent.',
     'fb.h': 'Send feedback', 'fb.desc': 'Freely write what you felt while using NadoBoard. Names and emails are not saved.',
     'fb.k.bad': 'Inconvenience', 'fb.k.want': 'Wished feature', 'fb.k.good': 'Good point', 'fb.k.etc': 'Other',
@@ -4924,6 +4976,7 @@ window.nadoOpenDir = async (dirHandle, fileName) => {
 // 2) 저장하고 닫기: 저장이 끝나 dirty 가 풀리면 true
 window.nadoSaveNow = async () => { await save(false); return !dirty; };
 window.nadoIsDirty = () => dirty;
+window.nadoAiBusy = () => aiActive > 0 || [...aiRuns].some(r => r.state === 'run'); // 자동 업데이트: AI 일이 돌면 다시 시작하지 않는다
 // 4) 바깥(커넥터)에서 파일이 바뀌었을 때
 window.nadoExternalChange = async (names = []) => {
   if (!dir) return false;
@@ -10605,6 +10658,92 @@ async function sendFb() {
   } finally { fbBusy = false; $('#fb-send').disabled = false; }
 }
 $('#b-fb').onclick = openFb;
+/* ===== 알림(공지)·버그 신고·자동 업데이트 (2026-12-04 대표님 "자동 업데이트 기능 넣자 … 알림 기능 넣어서") =====
+  공지: 나도 서버 GET /v1/notices?site=nadotool (관리자 페이지 [공지]에서 씀). 켤 때 한 번 읽고 안 본 공지만 띄운다.
+  처음 쓰는 사람은 고정 공지와 최근 14일 것만. 업데이트: PC판 lib/updater.js 가 받은 뒤 알리면 [지금 다시 시작]/[나중에] */
+const NOTICE_SEEN = 'nadoboard-notice-seen', SUPPORT_URL = 'https://nadotool.com/support.html';
+let noticeItems = null;
+async function noticeLoad() {
+  noticeItems = null;
+  if (typeof fetch !== 'function' || window.claude?.use) return null; // 아티팩트 안에서는 바깥 요청이 막힌다
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(nado.api.replace(/\/+$/, '') + '/v1/notices?site=nadotool', { signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    noticeItems = (Array.isArray(j?.items) ? j.items : []).filter(n => n && n.id && n.title).slice(0, 20);
+  } catch { noticeItems = null; } finally { clearTimeout(tm); }
+  return noticeItems;
+}
+function noticeSeen() { try { return new Set(JSON.parse(localStorage.getItem(NOTICE_SEEN) || '[]')); } catch { return new Set(); } }
+function noticeMarkSeen(list) { const s = noticeSeen(); for (const n of list) s.add(String(n.id)); try { localStorage.setItem(NOTICE_SEEN, JSON.stringify([...s].slice(-200))); } catch { } }
+function renderNotices(list, msg) {
+  $('#notice-list').replaceChildren(...(list?.length ? list.map(n => el('div', { class: 'notice-it' }, el('div', { class: 'notice-t' }, String(n.title)), el('div', { class: 'notice-d' }, [n.pinned ? t('notice.pinned') : '', +n.at > 0 ? passDate(+n.at) : ''].filter(Boolean).join(' · ')), el('div', { class: 'notice-b' }, String(n.body || ''))))
+    : [el('p', { class: 'syn-desc' }, msg || t('notice.none'))]));
+}
+function showDlg(d) { hideTip?.(); if (!d.open) { try { d.showModal(); } catch { d.open = true; } } try { d.querySelector('h3')?.focus(); } catch { } }
+function closeDlg(d) { try { d.close(); } catch { d.open = false; } }
+async function openNotices(list) {
+  closeMenus();
+  if (!list) { renderNotices([], t('notice.loading')); showDlg($('#notice-dlg')); list = await noticeLoad(); if (!list) { renderNotices([], t('notice.fail')); return; } }
+  renderNotices(list); noticeMarkSeen(list); showDlg($('#notice-dlg'));
+}
+async function noticeCheck() {
+  const list = await noticeLoad(); if (!list?.length) return;
+  const seen = noticeSeen(), first = localStorage.getItem(NOTICE_SEEN) === null;
+  const fresh = list.filter(n => !seen.has(String(n.id)) && (!first || n.pinned || Date.now() - (+n.at || 0) < 14 * 86400000));
+  if (!fresh.length) { noticeMarkSeen(list); return; }
+  const tryShow = () => { if (document.querySelector('dialog[open]')) { setTimeout(tryShow, 20000); return; } openNotices(fresh); noticeMarkSeen(list); }; // 다른 창이 떠 있으면 닫힌 뒤에
+  tryShow();
+}
+$('#b-notice').onclick = () => openNotices();
+$('#notice-close').onclick = () => closeDlg($('#notice-dlg'));
+// 버그 신고: 고객센터(홈페이지)로. 버전·기기 정보를 복사해 붙여 넣게 한다 (이름·이메일은 넣지 않음)
+function bugInfo() {
+  const d = window.nadoDesktop, kind = d?.tablet ? 'tablet' : d ? 'pc' : 'web';
+  return [`NadoBoard ${d?.version || VERSION} (${kind})`, `${d?.platform || ''} · ${prefs.lang} · ${innerWidth}x${innerHeight}`.replace(/^ · /, ''), nadoLastErr?.code ? `error: ${String(nadoLastErr.code).slice(0, 40)}` : '', new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'].filter(Boolean).join('\n');
+}
+function openBug() { closeMenus(); closeDlg($('#notice-dlg')); $('#bug-info').value = bugInfo(); $('#bug-status').textContent = ''; showDlg($('#bug-dlg')); }
+$('#b-bug').onclick = openBug; $('#p-bug').onclick = openBug; $('#notice-bug').onclick = openBug;
+$('#bug-close').onclick = () => closeDlg($('#bug-dlg'));
+$('#bug-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#bug-info').value); $('#bug-status').textContent = t('bug.copied'); }
+  catch { $('#bug-info').select(); $('#bug-status').textContent = t('aip.copyManual'); }
+};
+$('#bug-open').onclick = () => { window.open(SUPPORT_URL, '_blank', 'noopener'); $('#bug-status').textContent = t('bug.opened'); };
+// 자동 업데이트 (PC판)
+let updState = null, updShown = '';
+function renderDeskUpd() {
+  const x = $('#desk-upd'); if (!x) return;
+  const s = updState?.state, v = String(updState?.version || '');
+  const msg = s === 'downloading' ? t('upd.st.down', { v, pct: updState.pct || 0 }) : s === 'ready' ? t('upd.st.ready', { v }) : s === 'latest' ? t('upd.st.latest') : s === 'error' ? t('upd.st.error') : '';
+  x.textContent = msg; x.hidden = !msg;
+}
+function openUpd(v) { $('#upd-why').textContent = t('upd.why', { v: String(v || '') }); showDlg($('#upd-dlg')); }
+function onUpdate(st) {
+  if (!st || typeof st !== 'object') return;
+  updState = st; renderDeskUpd();
+  if (st.state === 'ready' && (st.manual || updShown !== st.version)) { updShown = st.version; openUpd(st.version); return; }
+  if (!st.manual) return; // 저절로 확인한 결과는 조용히 (받으면 위 창으로 알림)
+  if (st.state === 'latest') toast(t('upd.latest', { v: String(window.nadoDesktop?.version || st.version || '') }));
+  else if (st.state === 'downloading') toast(t('upd.downloading', { v: String(st.version || '') }));
+  else if (st.state === 'checking') toast(t('upd.checking'));
+  else if (st.state === 'dev') toast(t('upd.dev'));
+  else if (st.state === 'error') showProblem(t('upd.failH'), { why: t('upd.fail'), note: st.message ? t('upd.reason', { m: st.message }) : '' });
+}
+$('#upd-later').onclick = () => { closeDlg($('#upd-dlg')); toast(t('upd.laterToast')); };
+$('#upd-now').onclick = async () => {
+  closeDlg($('#upd-dlg'));
+  if (window.nadoAiBusy?.()) { showProblem(t('upd.failH'), { why: t('upd.busy') }); return; }
+  let ok = true; try { ok = (await window.nadoSaveNow?.()) !== false; } catch { ok = false; }
+  if (!ok || window.nadoIsDirty?.()) { showProblem(t('upd.failH'), { why: t('upd.unsaved') }); return; } // 저장 못 하면 다시 시작하지 않는다
+  let r = null; try { r = await window.nadoDesktop.updateRestart(); } catch { r = null; }
+  if (!r?.restarted) showProblem(t('upd.failH'), { why: t(r?.reason === 'busy' ? 'upd.busy' : 'upd.fail') });
+};
+if (window.nadoDesktop?.onUpdate && window.top === window) {
+  try { window.nadoDesktop.onUpdate(onUpdate); window.nadoDesktop.updateState?.().then(onUpdate).catch(() => { }); } catch { }
+}
+if (window.top === window) setTimeout(noticeCheck, 4000);
 $('#b-sheet').onclick = () => { hideTip(); pickImage(openSheetIn); };
 $('#nado-send').onclick = nadoSend;
 $('#desk-connect').onclick = async () => { try { await window.nadoDesktop.connectClaude(); } catch { } await initDeskClaude(); };
@@ -13139,6 +13278,7 @@ function dtInit() {
     return ok;
   };
   window.nadoIsDirty = () => dirty || others().some(x => x.dirty);
+  { const busy0 = window.nadoAiBusy; window.nadoAiBusy = () => busy0() || hub.slots.some(x => (x.jobs || []).some(j => j.state === 'run')) || others().some(x => { try { return !!x.win.nadoAiBusy?.(); } catch { return false; } }); }
   window.nadoExternalChange = async names => { let r = await ext0(names); for (const x of others()) { try { r = (await x.win.nadoExternalChange(names)) || r; } catch { } } return r; };
   addEventListener('beforeunload', e => { if (others().some(x => x.dirty) || hub.slots.some(x => (x.jobs || []).some(j => j.state === 'run'))) { e.preventDefault(); e.returnValue = ''; } });
 }

@@ -19,9 +19,9 @@
   const DAY = 86400000;
 
   const L = {
-    ko: { part: '부', fs: '복선', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', ep: n => `${n}화`, master: '마스터',
+    ko: { part: '부', fs: '복선', dir: '큰 방향', serial: '연재 중', open: '미정', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', ep: n => `${n}화`, master: '마스터',
       comment: '<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ## 부 > ### 화(요약, 끝 훅, 때, 줄거리, 연출, 파일) > ## 복선 -->' },
-    en: { part: 'Part', fs: 'Foreshadowing', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', ep: n => `${n}`, master: 'master',
+    en: { part: 'Part', fs: 'Foreshadowing', dir: 'Direction', serial: 'ongoing', open: 'open', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', ep: n => `${n}`, master: 'master',
       comment: '<!-- NadoConti master: read first. Episode order = this order. ## Part > ### Episode (summary, hook, when, plot, directing, file) > ## Foreshadowing -->' },
   };
   // 화의 칸 이름 (한/영 모두 읽음). 줄거리·연출 메모는 여러 줄: 다음 줄부터 두 칸 들여 쓴다
@@ -56,11 +56,15 @@
   }
   const isMasterName = n => MASTER_FILES.includes(n);
   const isLegacyName = n => LEGACY_FILES.includes(n);
-  // 마스터(또는 예전 구성.md) 텍스트 → { title, lang, format, parts:[{title, summary, eps:[{no,title,summary,hook,when,file,extra}]}], foreshadow:[] }
+  // 연재형(2026-12-04 대표님 "끝을 안 정하고 시작하는 경우가 많거든? 말 그대로 연재"): ## 큰 방향 [· 연재 중] = 작품의 큰 방향(주제·목표·떡밥 후보). '연재 중'이면 끝을 정하지 않은 작품
+  const DIR_RE = /^(큰 ?방향|direction)(?:\s*[·:\-–]\s*(.*))?$/i, SERIAL_RE = /연재|ongoing|serial/i;
+  // 열어 둔 실마리: 복선 중 거둘 곳이 미정·없음인 것
+  const isOpenThread = f => /(거둘 ?곳|paid off in|payoff)\s*[:：]\s*(미정|없음|아직|\?|open|tbd|none)/i.test(f) || !/(거둘 ?곳|paid off in|payoff)/i.test(f);
+  // 마스터(또는 예전 구성.md) 텍스트 → { title, lang, format, serial, direction, parts:[{title, summary, eps:[{no,title,summary,hook,when,file,extra}]}], foreshadow:[] }
   function parse(text) {
     const { fm, body } = frontMatter(text);
-    const out = { title: fm.title || '', lang: fm.lang === 'en' ? 'en' : (fm.lang === 'ko' ? 'ko' : ''), format: fm.format || '', version: fm.version || '', parts: [], foreshadow: [] };
-    let part = null, ep = null, inFs = false, multi = '';
+    const out = { title: fm.title || '', lang: fm.lang === 'en' ? 'en' : (fm.lang === 'ko' ? 'ko' : ''), format: fm.format || '', version: fm.version || '', serial: false, direction: '', parts: [], foreshadow: [] };
+    let part = null, ep = null, inFs = false, inDir = false, multi = '';
     for (const line of body.replace(/\r\n?/g, '\n').split('\n')) {
       let m;
       if (/^<!--.*-->\s*$/.test(line)) continue;
@@ -72,12 +76,15 @@
       }
       if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
         ep = null; inFs = /^(복선|foreshadow)/i.test(m[1]);
+        const d = !inFs && !out.parts.length && DIR_RE.exec(m[1]);
+        inDir = !!d; if (d) { out.serial = SERIAL_RE.test(d[2] || ''); part = null; continue; }
         if (!inFs) { part = { title: m[1], summary: '', eps: [] }; out.parts.push(part); }
         continue;
       }
+      if (inDir && !/^###[ \t]/.test(line)) { if (line.trim()) out.direction += (out.direction ? '\n' : '') + line.trim(); continue; }
       if ((m = /^###[ \t]+(?:ep\.?\s*|episode\s*)?(\d+)\s*(?:화)?\s*[·:\-–.]?\s*(.*?)\s*$/i.exec(line))) {
         if (!part) { part = { title: '', summary: '', eps: [] }; out.parts.push(part); }
-        inFs = false; multi = ''; ep = newEp(+m[1], m[2]); part.eps.push(ep); continue;
+        inFs = false; inDir = false; multi = ''; ep = newEp(+m[1], m[2]); part.eps.push(ep); continue;
       }
       if (inFs) { if (/^\s*[-*]\s+/.test(line)) out.foreshadow.push(line.replace(/^\s*[-*]\s+/, '').trim()); continue; }
       if (ep) {
@@ -132,6 +139,7 @@
     opt = opt || {};
     const lang = opt.lang || m.lang || 'ko', w = L[lang] || L.ko;
     const out = ['---', `format: ndc-master`, `version: ${VERSION}`, `title: ${yamlVal(m.title)}`, `lang: ${lang}`, '---', '', w.comment];
+    if (m.serial || String(m.direction || '').trim()) out.push('', `## ${w.dir}${m.serial ? ' · ' + w.serial : ''}`, ...String(m.direction || '').split('\n').map(x => x.trim()).filter(Boolean));
     let n = 0;
     for (const p of m.parts) {
       if (p.title || n === 0 && !m.parts[0].title && p.eps.length) {
@@ -186,10 +194,51 @@
       cur.cuts ? `- 컷 수 목표: ${cur.cuts}` : '',
       cur.hookStyle ? `- 끝 훅 방식: ${cur.hookStyle}` : '',
       cur.memo ? `- 연출 메모:\n${ind(cur.memo)}` : '',
-      `- 다음 화: ${next ? `${next.order}화 ${next.title} — ${next.summary}` : '없음 (마지막 화)'}`,
+      `- 다음 화: ${next ? `${next.order}화 ${next.title} — ${next.summary}` : m.serial ? '아직 안 정함 (연재 중: 이야기를 마무리 짓지 말고 다음이 궁금하게 끝낸다)' : '없음 (마지막 화)'}`,
       fs.length ? `- 이 화와 관련된 복선:\n${fs.map(f => `  - ${f}`).join('\n')}` : '',
       '- 이 화는 앞 화의 끝 훅에서 이어 시작하고, 이 화의 끝 훅으로 끝낸다.',
     ].filter(Boolean).join('\n');
+  }
+
+  /* ---------- 다음 부 이어 쓰기 (연재형·긴 작품) ---------- */
+  // 맥락: 큰 방향, 마지막 부 제목·흐름, 마지막 화 last개의 요약·끝 훅, 아직 거두지 않은 복선만 (전체 목차는 보내지 않는다)
+  function continueBrief(m, opt) {
+    opt = opt || {};
+    if (typeof m === 'string') m = parse(m);
+    const eps = episodes(m), last = eps[eps.length - 1], n = opt.last || 3;
+    const one = s => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
+    const lp = m.parts.filter(p => p.eps.length).slice(-1)[0];
+    const lastNo = last ? last.order : 0;
+    const open = m.foreshadow.filter(f => { if (isOpenThread(f)) return true; const pay = /(?:거둘 ?곳|paid off in|payoff)\s*[:：]\s*(\d+)/i.exec(f); return pay ? +pay[1] > lastNo : false; });
+    return {
+      lastNo, partNo: m.parts.filter(p => p.eps.length).length,
+      text: [
+        m.direction ? `## 큰 방향${m.serial ? ' (연재 중: 끝을 정하지 않음)' : ''}\n${m.direction}` : m.serial ? '## 큰 방향\n(연재 중: 끝을 정하지 않음)' : '',
+        lp ? `## 지금까지 마지막 부: ${lp.title || '(제목 없음)'}${lp.summary ? `\n${lp.summary}` : ''}` : '',
+        eps.length ? `## 마지막 ${Math.min(n, eps.length)}화 (요약 · 끝 훅)\n${eps.slice(-n).map(e => `- ${e.order}화 ${e.title}: ${one(e.summary)}${e.hook ? ` (끝 훅: ${one(e.hook)})` : ''}`).join('\n')}` : '',
+        open.length ? `## 아직 거두지 않은 복선·열어 둔 실마리\n${open.map(f => '- ' + f).join('\n')}` : '',
+      ].filter(Boolean).join('\n\n'),
+    };
+  }
+  // 이어 쓴 답(새 부·화·복선)을 마스터 뒤에 붙인다. 화 번호는 차례로 다시 매기고(serialize), 복선은 같은 심는 곳이면 고친 것으로 바꾼다
+  function appendParts(m, text) {
+    if (typeof m === 'string') m = parse(m);
+    const add = parse(String(text || '').replace(/^```[\w-]*\s*$/gm, ''));
+    const out = clone(m);
+    let added = 0;
+    for (const p of add.parts) {
+      if (!p.eps.length && !p.title) continue;
+      added += p.eps.length;
+      if (!p.title && out.parts.length) out.parts[out.parts.length - 1].eps.push(...p.eps);
+      else out.parts.push(p);
+    }
+    const key = f => String(f).split(/\s*(?:→|->)\s*/)[0].replace(/\s+/g, ' ').trim();
+    for (const f of add.foreshadow) {
+      const i = out.foreshadow.findIndex(x => key(x) === key(f));
+      if (i >= 0) out.foreshadow[i] = f; else out.foreshadow.push(f);
+    }
+    if (!out.direction && add.direction) out.direction = add.direction;
+    return { master: out, added };
   }
 
   /* ---------- 순서 바꾸기 ---------- */
@@ -483,6 +532,6 @@
     return out;
   }
 
-  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, episodeBrief, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
+  return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, isOpenThread, continueBrief, appendParts, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, episodeBrief, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
     FORM_WORDS: FW, parseCharacters, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets, callNames, mentions, nearTexts };
 });

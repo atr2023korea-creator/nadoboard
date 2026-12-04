@@ -209,4 +209,8 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     w13.eval("problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })"); const a13 = w13.document.querySelector('#prob-why').textContent;
     w13.eval("S.lang = 'en'; problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })");
     ok(a13 === '서버가 준 설명이에요.' && w13.document.querySelector('#prob-why').textContent.startsWith('Something went wrong'), '모르는 오류: 한국어면 서버 설명, 영어면 일반 문구'); }
+  { const d14 = open(); await wait(150); const w14 = d14.window, u14 = Date.now() + 300 * 86400000;
+    w14.eval(`st = { me: { plan: 'basic' }, sub: null, products: [], history: [], packs: [{ left: 100, until: ${u14} }, { left: 60, until: ${u14 + 3600000} }, { left: 500, until: ${u14 + 40 * 86400000} }] }; me.token = 'x'; render()`);
+    const lines14 = w14.document.querySelector('#now').textContent;
+    ok(lines14.includes('추가 크레딧 160개 ·') && lines14.includes('추가 크레딧 500개 ·') && !lines14.includes('추가 크레딧 100개'), '같은 날 끝나는 추가 크레딧은 한 줄로 합침'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

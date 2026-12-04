@@ -1,6 +1,6 @@
 {
   "name": "nadoboard-tablet",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "나도보드 태블릿판 (웹판 편집기 nadoboard.html을 그대로 감싼 설치형 웹앱 + 안드로이드 앱) · NadoBoard tablet",
   "author": "Atrnova",
@@ -13,7 +13,9 @@
     "push-works": "node tools/push-works.js",
     "push-refs": "node tools/push-refs.js",
     "sha1": "node tools/sha1.js",
-    "local-ai": "node tools/local-ai.js"
+    "local-ai": "node tools/local-ai.js",
+    "apk-release": "node tools/release.js",
+    "release-key": "node tools/release-key.js"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

@@ -27,6 +27,14 @@ ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && ca
 // android.captureInput 은 켜지 않는다: 켜면 웹뷰의 진짜 키보드 연결 대신 빈 BaseInputConnection 을 써서 삼성 키보드 한글 조합이 깨지고('놓ㄱ 는ㄱ')
 // 느려지고 지우기를 누르고 있으면 커서가 사라졌다 (2026-12-03 소설 화면)
 ok(!(cap.android && cap.android.captureInput), 'Capacitor android.captureInput 꺼짐 (한글 조합·커서는 웹뷰 기본 키보드 연결로)');
+// 출시판 (2026-12-07): 판 1.0.0, 서명 키·비밀번호는 저장소 밖 파일에서만 읽음
+{ const g = read('android/app/build.gradle');
+  ok(/versionName "1\.0\.0"/.test(g) && +(/versionCode (\d+)/.exec(g) || [])[1] > 1 && pkg.version === '1.0.0', '출시판 판 번호 1.0.0 (versionCode 1보다 큼: 예전 판 위에 업데이트)');
+  ok(/user\.home"\) \+ "\/\.nado\/tablet-release\.properties"/.test(g) && !/storePassword\s+["']/.test(g) && /signingConfig signingConfigs\.release/.test(g), '출시 서명: 키 설정은 저장소 밖(~/.nado), gradle에 비밀번호를 적지 않음');
+  const rk = read('tools/release-key.js'), rel = read('tools/release.js');
+  ok(/-storepass:env/.test(rk) && !/-storepass', pw/.test(rk) && /이미 있어요/.test(rk), '출시 키 만들기: 비밀번호는 직접 입력·명령줄에 안 보임, 이미 있으면 덮어쓰지 않음');
+  ok(/assembleRelease/.test(rel) && /NadoBoard-Tablet-\$\{ver\}\.apk/.test(rel) && /sha1\.js', '--apk'/.test(rel) && pkg.scripts['apk-release'] === 'node tools/release.js', '출시 apk 만들기: npm run apk-release → dist/tablet/NadoBoard-Tablet-<판>.apk + SHA-1');
+  ok(!fs.readdirSync(T).some(f => /\.(jks|keystore|properties)$/.test(f)) && !fs.existsSync(path.join(T, 'android', 'app', 'release.jks')), '저장소에 서명 키 없음'); }
 ok(man.name === '나도보드' && man.lang === 'ko' && man.display === 'standalone' && man.orientation === 'any' && man.icons.some(i => i.purpose === 'maskable'), '설치형 웹앱 정보: 한국어 이름, 가로·세로 모두, 아이콘');
 ok(['icon-192.png', 'icon-512.png', 'icon-maskable.png'].every(f => fs.existsSync(path.join(T, 'web/icons', f))), '아이콘 파일 있음');
 const holder = (/Copyright \(c\) \d{4} (.+)/.exec(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8')) || [])[1] || '';

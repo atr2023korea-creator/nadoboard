@@ -54,6 +54,7 @@ Object.assign(window.NADO_MORE_I18N.ko, {
   'tip.g.wf6': '6. 나도컷 올리기\n[파일]→[나도컷에 올리기]로 이 화를 나도컷 웹툰관에 올립니다. 누르면 자세한 설명으로 가요.',
   'g.save.h': '저장은 어떻게 되나요', 'g.save.p': '[파일]→[저장](Ctrl+S)은 지금 열린 화 하나와 작품설정.md·_마스터.ndc만 저장하고, 덮어쓰기 전 원래 글은 작품 폴더의 .nado-backup에 남겨요. 자동 저장은 하지 않아요. 예전 글로 돌아가려면 [파일]→[이 화의 지난 글 보기]에서 골라 이 화만 되돌립니다. 새 그림은 assets 폴더에 쓰임새대로 이름이 붙고, 이름이 겹치면 번호를 붙여 절대 덮어쓰지 않아요.',
   'g.save.more': '저장 질문 더 보기', 'tip.g.save.more': '저장 질문 더 보기\n자주 묻는 질문의 저장·백업 갈래로 가요.',
+  'g.nf.h': '처음이라면 소설부터 써 보세요', 'g.nf.p': '가지고 있던 시놉시스가 있다면 웹툰 콘티보다 소설을 먼저 써 보길 추천해요. 내 이야기를 소설로 읽다 보면 장면이 머릿속에 그려지고, 인물과 세계가 또렷해져요. 그다음에 콘티를 짜면 컷이 훨씬 쉽게 나와요.', 'g.nf.1': '홈 화면 "새 작품 빠르게 시작"에서 [소설] 칸을 누릅니다(또는 맨 위 [+ 소설]).', 'g.nf.2': '시놉시스 창에 가지고 있던 시놉시스를 붙여 넣고 장르를 고른 뒤, [AI(Claude)로 목차 만들기]로 화마다 줄거리를 만듭니다.', 'g.nf.3': '1화에서 [AI 이 화 전체 쓰기]를 누릅니다. 오른쪽 [AI 프롬프트] 탭에 온 글을 읽어 보고 [넣기]를 누르면 들어가요.', 'g.nf.4': '장면이 그려지면 [보기]→[웹툰 판]에서 [소설 글을 뼈대로 가져오기]를 누릅니다. 문단은 컷의 장면 글, 따옴표 대사는 대사 칸이 되고 소설 판은 그대로 남아요.', 'tip.g.nf': '처음이라면 소설부터\n가지고 있던 시놉시스로 소설을 먼저 써 보고 웹툰 콘티로 옮기는 순서예요.',
   // 자주 묻는 질문
   'faq.kicker': '도움말', 'faq.h': '자주 묻는 질문', 'faq.lead': '찾는 답이 없으면 고객센터로 물어봐 주세요.', 'faq.all': '전체', 'faq.search': '질문 찾기 (예: 환불, 클라우드)', 'faq.none': '맞는 질문이 없어요. 다른 낱말로 찾거나 고객센터로 물어봐 주세요.',
   'tip.faq.cat': '{c}\n이 갈래의 질문만 봐요.', 'tip.faq.q': '질문\n누르면 답이 펼쳐지고, 다시 누르면 접혀요.', 'tip.faq.search': '질문 찾기\n낱말을 넣으면 질문과 답에서 찾아 줘요.',
@@ -127,6 +128,7 @@ Object.assign(window.NADO_MORE_I18N.en, {
   'tip.g.wf6': '6. Post to NadoCut\nUse [File]→[Publish to NadoCut] to post this episode to the NadoCut webtoon hall. Click to see the details.',
   'g.save.h': 'How saving works', 'g.save.p': '[File]→[Save] (Ctrl+S) saves only the open episode plus 작품설정.md and _마스터.ndc, and keeps the original text in the work folder’s .nado-backup before overwriting. There is no autosave. To go back to earlier text, pick it in [File]→[Past text of this episode] and restore just this episode. New pictures go in the assets folder, named by use; if a name is taken, a number is added so nothing is ever overwritten.',
   'g.save.more': 'More about saving', 'tip.g.save.more': 'More about saving\nGo to the Saving & backups group in the FAQ.',
+  'g.nf.h': 'New here? Start with a novel', 'g.nf.p': 'If you already have a synopsis, we recommend writing it as a novel before the webtoon storyboard. Reading your own story as a novel lets you picture the scenes and makes the characters and world clearer. Then the storyboard comes much more easily.', 'g.nf.1': 'On the home screen, under “Quick start”, click [Novel] (or [+ Novel] at the top).', 'g.nf.2': 'Paste your synopsis into the synopsis window, pick a genre, and use [AI outline (Claude)] to get a plot for each episode.', 'g.nf.3': 'In episode 1, press [AI write whole episode]. Read the text that arrives in the [AI prompts] tab on the right, then press [Insert] to put it in.', 'g.nf.4': 'Once you can picture the scenes, open [View]→[Webtoon version] and press [Use the novel text as a base]. Paragraphs become each cut’s scene text, quoted lines become dialogue, and the novel version stays as it is.', 'tip.g.nf': 'New here? Start with a novel\nWrite your synopsis as a novel first, then turn it into a webtoon storyboard.',
   'faq.kicker': 'Help', 'faq.h': 'Frequently asked questions', 'faq.lead': 'Can’t find your answer? Ask support.', 'faq.all': 'All', 'faq.search': 'Search questions (e.g. refund, cloud)', 'faq.none': 'No matching questions. Try other words or ask support.',
   'tip.faq.cat': '{c}\nShow only questions in this group.', 'tip.faq.q': 'Question\nClick to show the answer, click again to hide it.', 'tip.faq.search': 'Search questions\nType words to search questions and answers.',
   'faq.ask': 'Ask support', 'tip.faq.ask': 'Ask support\nSee how to reach us by email or GitHub.',
@@ -150,7 +152,7 @@ Object.assign(window.NADO_MORE_I18N.en, {
 Object.assign(window.NADO_MORE_I18N.ko, {
   'st.lead': '윈도우 PC 설치판은 다운로드 쪽에서 받습니다(태블릿·핸드폰 앱은 개발 중). 이 쪽은 설치 없이 크롬으로 여는 웹판으로 바로 시작하는 방법이에요. Claude 연동은 필요할 때 하나씩 더하세요.',
   'st.g1.s3.h': '작품을 시작하거나 엽니다',
-  'st.g1.s3.p': '홈 화면의 "새 작품 빠르게 시작"에서 웹툰·소설·영상 칸을 누르면 시놉시스 창이 열립니다. 쓰던 작품은 [열기] (<kbd>Ctrl</kbd>+<kbd>O</kbd>)로 작품 폴더를 고릅니다. 예시는 전체 묶음의 <code>samples/나도웹툰</code>.',
+  'st.g1.s3.p': '홈 화면의 "새 작품 빠르게 시작"에서 웹툰·소설·영상 칸을 누르면 시놉시스 창이 열립니다. 쓰던 작품은 [열기] (<kbd>Ctrl</kbd>+<kbd>O</kbd>)로 작품 폴더를 고릅니다. 예시는 전체 묶음의 <code>samples/나도웹툰</code>. 처음이고 가지고 있던 시놉시스가 있다면 <b>소설</b> 칸부터 눌러 소설로 먼저 써 보세요. 읽다 보면 장면이 그려져서 웹툰 콘티가 쉬워져요(사용법 가이드의 "처음이라면 소설부터").',
   'st.a1': '나도보드는 무료입니다. 내 Claude를 연결하면 그 계정의 요금제 안에서 AI 기능을 쓰고, 나도에는 돈을 내지 않습니다. Claude 구독이 없으면 유료 나도 AI(크레딧)로 AI 기능을 쓸 수 있습니다.',
   'st.a2': '작품은 내가 고른 폴더에 저장됩니다. 나도 클라우드는 [지금 동기화]를 누를 때만 올리고, 나도컷에는 [나도컷에 올리기]를 누른 화만 올라갑니다. AI에게 보내는 것은 내가 버튼을 누르거나 붙여넣은 내용뿐입니다.',
   'st.a3': '지금 나도보드는 PC(윈도우 설치판, 크롬·엣지 웹판)에 맞춰 만들었습니다. 핸드폰 메모 앱 나도메모와 안드로이드 태블릿 앱은 개발 중이에요. 이 홈페이지와 나도컷은 휴대폰에서도 볼 수 있습니다.',
@@ -158,7 +160,7 @@ Object.assign(window.NADO_MORE_I18N.ko, {
 Object.assign(window.NADO_MORE_I18N.en, {
   'st.lead': 'Get the Windows PC installer on the Download page (the tablet and phone apps are in development). This page shows how to start right away with the web version, opened in Chrome with no installation. Add the Claude connections one at a time, when you need them.',
   'st.g1.s3.h': 'Start or open a work',
-  'st.g1.s3.p': 'On the home screen, under “Quick start”, click webtoon, novel or video and the synopsis window opens. To continue a work, press [Open] (<kbd>Ctrl</kbd>+<kbd>O</kbd>) and choose its folder. The sample is <code>samples/나도웹툰</code> in the full package.',
+  'st.g1.s3.p': 'On the home screen, under “Quick start”, click webtoon, novel or video and the synopsis window opens. To continue a work, press [Open] (<kbd>Ctrl</kbd>+<kbd>O</kbd>) and choose its folder. The sample is <code>samples/나도웹툰</code> in the full package. If you’re new and already have a synopsis, start with <b>Novel</b> and write it as a novel first. Reading it helps you picture the scenes, which makes the webtoon storyboard easier (see “New here? Start with a novel” in the guide).',
   'st.a1': 'NadoBoard is free. Connect your own Claude and the AI features run within that account’s plan, with nothing paid to Nado. Without a Claude subscription you can use the paid Nado AI (credits).',
   'st.a2': 'Your work is saved in the folder you chose. Nado Cloud uploads only when you press [Sync now], and only episodes you send with [Publish to NadoCut] go to NadoCut. Only what you send with a button or paste goes to the AI.',
   'st.a3': 'For now NadoBoard is made for PCs (the Windows installer, or the web version in Chrome or Edge). The phone memo app NadoMemo and the Android tablet app are in development. This website and NadoCut also work on phones.',

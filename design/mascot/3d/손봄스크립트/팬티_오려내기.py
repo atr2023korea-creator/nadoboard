@@ -182,6 +182,22 @@ m.vertices.foreach_set("co", P.ravel()); m.update()
 # 3) 가랑이·엉덩이 골은 '몸에 붙이기'·'살 안 뚫게'에서 빼는 그룹(딱붙임 0, 붙이면 다시 홈 속으로 끌려감)
 vg = o.vertex_groups.get("딱붙임") or o.vertex_groups.new(name="딱붙임")
 for i, w in enumerate(np.minimum(1 - wz, 1 - wc)): vg.add([i], float(w), 'REPLACE')
+# 4) 선화: 가장자리 3줄 띠에만 뒤집은 두께(외곽선). 전체에 걸면 표면 잔주름으로 검은 찌꺼기가 생김. 실루엣은 몸 외곽선이 그려 줌
+ring = np.full(n, 99); cur = [i for i in range(n) if bnd[i]]
+for i in cur: ring[i] = 0
+for r in range(1, 4):
+    nxt = []
+    for i in cur:
+        for j in nb[i]:
+            if ring[j] > r: ring[j] = r; nxt.append(j)
+    cur = nxt
+gl = o.vertex_groups.get("외곽선띠") or o.vertex_groups.new(name="외곽선띠")
+for i in range(n): gl.add([i], float(max(0.0, 1 - ring[i] / 3)), 'REPLACE')
+ol = o.modifiers.get("애니 외곽선") or o.modifiers.new("애니 외곽선", 'SOLIDIFY')
+ol.thickness = 0.002; ol.offset = 1.0; ol.use_flip_normals = True; ol.use_rim = False; ol.use_even_offset = False
+ol.material_offset = 1; ol.vertex_group = gl.name; ol.thickness_vertex_group = 0.0
+if "나도리 애니 외곽선" in bpy.data.materials and "나도리 애니 외곽선" not in [s.material.name for s in o.material_slots if s.material]:
+    m.materials.append(bpy.data.materials["나도리 애니 외곽선"])
 sd = o.modifiers.get("몸 따라 움직이기")
 if sd:
     with bpy.context.temp_override(object=o, active_object=o):

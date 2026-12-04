@@ -17,7 +17,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, payClosed = false, netDown = false;
+  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '';
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
@@ -34,6 +34,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
       w.HTMLDialogElement.prototype.close = function () { this.open = false; };
       w.__autoAsk = true;
+      if (seedMe) w.localStorage.setItem('nadotool-pay', seedMe);
     },
   });
   const dom = open('&from=app&product=plan:webtoon_w1');
@@ -169,4 +170,21 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const pb = w8.document.querySelector('#list .row button');
   ok(w8.document.querySelector('#now').textContent.includes('이용권은 ') && pb.disabled && pb.dataset.tip.startsWith('이용권 사용 중'), '이용권: 끝나는 날 + 요금제 버튼 잠김 이유 말풍선');
   ok(w6.document.querySelector('#now').textContent.includes('자동결제가 끝났어요') && !w6.document.querySelector('#now').textContent.includes('아직 결제한'), '구독 끝남(기간 남음): 끝난 안내와 남은 날짜');
+  // 휴대폰: 포트원이 결제사 페이지로 갔다가 redirectUrl(?pay_order=)로 돌아온다 → 그 주소에서 이어서 확인 (2026-12-04)
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const M = 'mobile@example.com', code9 = (await J('/v1/auth/start', { email: M })).devCode;
+    const tok9 = (await J('/v1/auth/verify', { email: M, code: code9, device: 't', scopes: ['pay'] })).token, H = { authorization: 'Bearer ' + tok9 };
+    // 자동결제(카드 등록): 돌아온 주소에 billingKey가 붙어 온다
+    const co2 = await J('/v1/pay/checkout', { product: 'plan:basic' }, H);
+    const key = (await J('/v1/dev/pay-test', { orderId: co2.orderId }, H)).billingKey;
+    seedMe = JSON.stringify({ token: tok9, email: M }); sent.length = 0;
+    const d9 = open('&from=app&pay_order=' + co2.orderId + '&billingKey=' + encodeURIComponent(key)); await wait(300); const w9 = d9.window;
+    ok(sent.some(x => x.p === '/v1/pay/confirm' && x.body.orderId === co2.orderId && x.body.billingKey === key) && store.getOrder(co2.orderId).status === 'paid' && store.getUser(M).plan === 'basic', '휴대폰 돌아오기: 주소의 주문·카드 등록으로 확인 → 요금제 반영');
+    ok(w9.document.querySelector('#done-dlg').open && w9.document.querySelector('#done-p').textContent.startsWith('결제가 끝났어요') && !w9.location.search.includes('pay_order') && !w9.location.search.includes('billingKey') && w9.location.search.includes('from=app'), '완료 창, 돌아온 주소 표시는 지움 (나도보드 표시는 남김)');
+    // 한 번 결제: 결제사 창에서 닫고 돌아옴
+    const co3 = await J('/v1/pay/checkout', { product: 'pack:pack100' }, H); sent.length = 0;
+    const d10 = open('&pay_order=' + co3.orderId + '&paymentId=' + co3.orderId + '&code=FAILURE_TYPE_PG&pgCode=PAY_PROCESS_CANCELED&message=x'); await wait(300);
+    ok(co3.orderId && !sent.some(x => x.p === '/v1/pay/confirm') && !d10.window.document.querySelector('#prob-dlg').open && store.getOrder(co3.orderId).status === 'ready', '결제사 창에서 닫고 돌아오면: 확인 안 함, 오류 창 없음');
+    seedMe = ''; }
+  ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 2, '포트원 카드 등록창·결제창 둘 다 돌아올 주소(redirectUrl)를 넘김');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

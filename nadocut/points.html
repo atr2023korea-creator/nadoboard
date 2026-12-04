@@ -240,12 +240,27 @@ function loadPortOne() {
   if (window.PortOne) return Promise.resolve(window.PortOne);
   return portoneLoad || (portoneLoad = import(PORTONE_SDK).then(m => m.default || m, () => { portoneLoad = null; throw { code: 'network' }; }));
 }
+// 휴대폰에서는 포트원이 결제사 페이지로 넘어갔다가 redirectUrl로 돌아온다(기다리던 결과가 오지 않음) → 돌아온 주소를 읽어 이어서 확인 (payBack)
+const BACK_KEYS = ['pay_order', 'paymentId', 'code', 'message', 'pgCode', 'pgMessage', 'transactionType', 'txId'];
+function backUrl(orderId) { const u = new URL(location.href); BACK_KEYS.forEach(k => u.searchParams.delete(k)); u.searchParams.set('pay_order', orderId); return u.href; }
+async function payBack() {
+  const u = new URL(location.href), id = u.searchParams.get('pay_order');
+  if (!id) return;
+  const g = k => u.searchParams.get(k) || '', r = { code: g('code'), pgCode: g('pgCode'), message: g('message') || g('pgMessage') };
+  BACK_KEYS.forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); // 새로 고침해도 두 번 확인하지 않게
+  if (!me.token) return;
+  try {
+    if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
+    st = await call('/v1/points/confirm', { method: 'POST', body: { orderId: id } });
+    render();
+  } catch (e) { problem(t('prob.pay'), e); await load(); }
+}
 async function payWindow(c) {
   const cl = c.client || {};
   if (cl.provider === 'mock') return call('/v1/dev/pay-test', { method: 'POST', body: { orderId: c.orderId } });
   if (cl.provider !== 'portone') throw { code: 'not_ready' };
   const PortOne = await loadPortOne();
-  const r = await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId } });
+  const r = await PortOne.requestPayment({ storeId: cl.storeId, channelKey: cl.channelKey, paymentId: cl.paymentId, orderName: c.orderName, totalAmount: cl.totalAmount, currency: cl.currency, payMethod: cl.payMethod, customer: { customerId: cl.customerId }, redirectUrl: backUrl(c.orderId) });
   if (r?.code !== undefined) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? /* 토스: 창 닫기는 code가 FAILURE_TYPE_PG, pgCode·문구에 PAY_PROCESS_CANCELED */ { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
 }
 async function buy(p) {
@@ -326,7 +341,7 @@ document.addEventListener('focusout', hideTip);
 document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[data-tip]'); clearTimeout(pressTimer); if (tg) pressTimer = setTimeout(() => showTip(tg), 500); }, { passive: true });
 ['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));
 
-load();
+load().then(payBack);
 </script>
 </body>
 </html>

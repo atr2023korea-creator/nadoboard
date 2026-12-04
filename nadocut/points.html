@@ -129,7 +129,8 @@ const I18N = {
     'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
     ok: '{p}P를 충전했어요.', refundOk: '{won}을 환불했어요.',
     backLogin: '결제사에서 돌아왔는데 로그인이 끝나 있었어요. 다시 충전하지 말고 로그인만 하면 이 충전을 이어서 마무리해요.',
-    paidMaybe: '충전은 이미 됐을 수 있어요. 다시 로그인하면 기록에 보여요. 다시 충전하지 마세요.',
+    paidMaybe: '충전은 이미 됐을 수 있어요. 다시 충전하지 마세요. 다시 로그인하면 이어서 확인해요.',
+    'err.paid_unsure': '결제창은 끝났는데 나도 서버의 확인을 받지 못했어요(연결 끊김·서버 오류). 돈은 이미 나갔을 수 있으니 다시 충전하지 마세요. 연결이 돌아온 뒤 이 페이지를 새로 고치면 이어서 확인해요.', 'prob.unsure': '충전 확인이 끝나지 않았어요',
     'prob.pay': '충전이 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '포인트 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
     'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.pay_closed': '충전을 준비하고 있어요. 곧 열려요. 돈은 빠지지 않았어요.',
     'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
@@ -159,7 +160,8 @@ const I18N = {
     'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
     ok: '{p}P charged.', refundOk: '{won} refunded.',
     backLogin: 'You came back from the payment page, but your sign-in had ended. Do not charge again: just sign in and we will finish this charge.',
-    paidMaybe: 'Your charge may already have gone through. Sign in again to see it in your history. Please do not charge again.',
+    paidMaybe: 'Your charge may already have gone through. Please do not charge again. Sign in again and we will finish confirming it.',
+    'err.paid_unsure': 'The payment window finished, but we could not get confirmation from the Nado server (connection lost or server error). You may already have been charged, so please do not charge again. Once you are back online, reload this page and we will finish confirming.', 'prob.unsure': 'Charge not confirmed yet',
     'prob.pay': 'Charging failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load your points', 'prob.relogin': 'Please sign in again',
     'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.pay_closed': 'Charging is being prepared and will open soon. No money was taken.',
     'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
@@ -214,7 +216,7 @@ function ask(msg) {
 function problem(what, e) {
   if (e?.code === 'cancelled') return;
   if (e?.code === 'no_auth') { me.token = ''; saveMe(); render(); }
-  const d = $('#prob-dlg'); $('#prob-h').textContent = e?.code === 'no_auth' ? t('prob.relogin') : what; // 로그인이 끝난 것은 '불러오지 못함'이 아니라 다시 로그인 안내
+  const d = $('#prob-dlg'); $('#prob-h').textContent = e?.code === 'no_auth' ? t('prob.relogin') : e?.code === 'paid_unsure' ? t('prob.unsure') : what; // 로그인이 끝난 것은 '불러오지 못함'이 아니라 다시 로그인 안내
   $('#prob-why').textContent = I18N[S.lang]['err.' + e?.code] || I18N.ko['err.' + e?.code] ? t('err.' + e.code) + (e.why ? '\n(' + e.why + ')' : '') : S.lang === 'ko' && e?.message ? String(e.message) : t('err.other'); // 모르는 오류는 서버의 한국어 설명(있으면)
   try { d.showModal(); } catch { d.open = true; }
 }
@@ -248,7 +250,13 @@ function loadPortOne() {
 const BACK_KEYS = ['pay_order', 'paymentId', 'code', 'message', 'pgCode', 'pgMessage', 'transactionType', 'txId'];
 function backUrl(orderId) { const u = new URL(location.href); BACK_KEYS.forEach(k => u.searchParams.delete(k)); u.searchParams.set('pay_order', orderId); return u.href; }
 // 한 번 결제는 결제창에서 이미 돈이 나갔다 → 그 뒤 확인에서 로그인이 끝났다고 하면 '다시 결제하지 마세요'를 붙인다 (두 번 결제 막기)
-const afterPaid = p => p.catch(e => { throw e?.code === 'no_auth' ? { ...e, why: t('paidMaybe') } : e; });
+// 확인 결과를 모르는 오류(연결 끊김·서버 오류)도 같다 → 이 탭에 맡겨 두고 새로 고침·다시 로그인하면 이어서 확인 (2026-12-04)
+const afterPaid = (p, id) => p.catch(e => {
+  const unsure = ['network', 'server', 'other'].includes(e?.code);
+  if (!unsure && e?.code !== 'no_auth') throw e;
+  try { sessionStorage.setItem('nadocut-pay-pending', JSON.stringify({ id, r: {}, who: me.email })); } catch { }
+  throw unsure ? { code: 'paid_unsure' } : { ...e, why: t('paidMaybe') };
+});
 async function payBack() {
   const u = new URL(location.href); let id = u.searchParams.get('pay_order'), r;
   if (id) {
@@ -257,16 +265,16 @@ async function payBack() {
   } else { // 돌아왔을 때 로그인이 끝나 있었으면: 다시 로그인한 뒤 여기서 이어서 확인
     let pend = null; try { pend = JSON.parse(sessionStorage.getItem('nadocut-pay-pending') || 'null'); } catch { }
     if (!pend?.id || !me.token) return;
-    sessionStorage.removeItem('nadocut-pay-pending'); ({ id, r } = pend);
+    sessionStorage.removeItem('nadocut-pay-pending'); if (pend.who && pend.who !== me.email) return; /* 다른 계정으로 로그인하면 남의 주문을 확인하지 않는다 */ ({ id, r } = pend);
   }
   if (!me.token) { // 결과를 버리면 돈만 나가고 화면은 모름 → 또 충전할 수 있다 (2026-12-04)
-    if (!r.code) { try { sessionStorage.setItem('nadocut-pay-pending', JSON.stringify({ id, r })); } catch { } problem(t('prob.pay'), { code: 'no_auth', why: t('backLogin') }); }
+    if (!r.code) { try { sessionStorage.setItem('nadocut-pay-pending', JSON.stringify({ id, r, who: me.email })); } catch { } problem(t('prob.pay'), { code: 'no_auth', why: t('backLogin') }); }
     return;
   }
   busy = true; render();
   try {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
-    st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: id } }));
+    st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: id } }), id);
     busy = false; render();
   } catch (e) { busy = false; problem(t('prob.pay'), e); await load(); }
 }
@@ -285,7 +293,7 @@ async function buy(p) {
   try {
     const c = await call('/v1/points/checkout', { method: 'POST', body: { product: p.id } }); // 금액은 보내지 않는다 (서버 값만)
     await payWindow(c);
-    st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: c.orderId } }));
+    st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: c.orderId } }), c.orderId);
     busy = false; render();
   } catch (e) { busy = false; problem(t('prob.pay'), e); await load(); }
 }

@@ -16,7 +16,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, authDrop = false, holdConfirm = null;
+  let breakConfirm = false, authDrop = false, holdConfirm = null, dropConfirm = false;
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787',
     beforeParse(w) {
@@ -28,6 +28,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
         if (breakConfirm && p === '/v1/points/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
+        if (dropConfirm && p === '/v1/points/confirm') { dropConfirm = false; throw new TypeError('Failed to fetch'); } // 서버는 처리했는데 답이 끊김
         return { ok: r.ok, status: r.status, json: async () => j };
       };
     },
@@ -163,4 +164,9 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     go(); holdConfirm = null; await wait(300);
     ok(pbs.length > 1 && locked && outs === 1, '결제 확인을 기다리는 동안 충전 버튼 잠김, 또 눌러도 주문 하나');
     ok(!$('#prob-dlg').open && [...w.document.querySelectorAll('#packs button')].every(b => !b.disabled) && $('#hist').textContent.includes('충전됨'), '확인이 끝나면 버튼이 다시 풀림'); }
+  // 확인 답이 끊김: '다시 충전하지 마세요' → 새로 고침(payBack)하면 이어서 확인
+  { $('#prob-dlg').open = false; const bal0 = $('#bal').textContent; dropConfirm = true; w.document.querySelector('#packs .row button').click(); await wait(400);
+    ok($('#prob-dlg').open && $('#prob-h').textContent === '충전 확인이 끝나지 않았어요' && $('#prob-why').textContent.includes('다시 충전하지 마세요') && w.sessionStorage.getItem('nadocut-pay-pending'), '충전 확인 답이 끊김: \'다시 충전하지 마세요\', 이 탭에 맡김');
+    $('#prob-dlg').open = false; await run('load().then(payBack)'); await wait(200);
+    ok(!$('#prob-dlg').open && $('#bal').textContent !== bal0 && !w.sessionStorage.getItem('nadocut-pay-pending'), '새로 고치면 이어서 확인 → 잔액 반영'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

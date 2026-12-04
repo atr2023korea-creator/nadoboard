@@ -26,7 +26,7 @@ const dom = new JSDOM(html, {
     const sample = async (input, opts) => {
       calls.push({ input, images: opts.images?.length || 0, cache: opts.cache });
       await new Promise(r => setTimeout(r, 5));
-      const text = input.includes('전체 목차') ? OUTLINE : input.includes('이미지 생성 AI용') ? 'webtoon panel, a young man with round glasses' : NDC(/(\d+)화 얼개/.exec(input)?.[1] || 1);
+      const text = (input.includes('전체 목차') || input.includes('연재 목차의 첫 부')) ? OUTLINE : input.includes('이미지 생성 AI용') ? 'webtoon panel, a young man with round glasses' : NDC(/(\d+)화 얼개/.exec(input)?.[1] || 1);
       opts.onText({ text: text.slice(0, 10), delta: text.slice(0, 10) });
       return { text, truncated: false, modelTierApplied: 'default' };
     };

@@ -35,7 +35,7 @@ async function open(file, query = '', lang = 'ko') {
 const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.tip && !e.closest('label[data-tip]')).map(e => e.outerHTML.slice(0, 70));
 
 (async () => {
-  const PAGES = ['index.html', 'products.html', 'product.html', 'pricing.html', 'download.html', 'start.html', 'guide.html', 'faq.html', 'news.html', 'support.html', 'nadori.html', 'make.html', 'terms.html', 'privacy.html'];
+  const PAGES = ['index.html', 'products.html', 'product.html', 'pricing.html', 'download.html', 'start.html', 'guide.html', 'faq.html', 'news.html', 'support.html', 'nadori.html', 'make.html', 'terms.html', 'privacy.html', '404.html'];
   for (const p of PAGES) {
     const s = await open(p, p === 'product.html' ? '?p=board' : '');
     const nt = noTip(s.$$);
@@ -43,6 +43,11 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
       `${p}: 오류 없음 · ☰ · 머리 메뉴 5 · 로그인 · 꼬리말 · 모든 버튼 말풍선 ${s.errors.join('|')} ${nt.join(' | ')}`);
     ok(s.d.title && !s.d.title.includes('title.'), `${p}: 쪽 제목 "${s.d.title}"`);
     s.w.close();
+  }
+  { // 검색엔진: robots.txt(결제 쪽 제외)·sitemap.xml에 공개 쪽 모두
+    const sm = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8'), rb = fs.readFileSync(path.join(SITE, 'robots.txt'), 'utf8');
+    const miss = PAGES.filter(p => p !== '404.html').map(p => p === 'index.html' ? '' : p === 'product.html' ? 'product.html?p=board' : p).filter(p => !sm.includes(`<loc>https://nadotool.com/${p.replace(/&/g, '&amp;')}</loc>`));
+    ok(miss.length === 0 && !sm.includes('pay.html') && /Disallow: \/pay\.html/.test(rb) && rb.includes('Sitemap: https://nadotool.com/sitemap.xml'), '검색엔진: sitemap.xml에 공개 쪽 모두, robots.txt는 결제 쪽 제외 ' + miss.join());
   }
 
   // 머리줄·전체 메뉴·로그인 (첫 화면)
@@ -119,11 +124,13 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   // 다운로드: 받을 수 있는 파일은 실제로 있고, 아직 없는 것은 버튼 대신 소식 링크
   const dl = await open('download.html');
   const files = dl.$$('a[download]').map(a => a.getAttribute('href'));
-  ok(files.join(',') === ['board-html', 'board-zip', 'skill'].map(k => 'https://nado-api.atr2023korea.workers.dev/v1/dl/' + k).join(',') && ['nadoboard.html', 'nadoboard-0.2.0.zip', 'nadoconti-skill.zip'].every(x => fs.existsSync(path.join(SITE, 'download', x))), '다운로드: 나도 서버 주소(/v1/dl/*) → site/download/의 실제 파일');
+  ok(dl.$('#dl-now #pc a[download]') && dl.$('#pc .warn').textContent.includes('[추가 정보] → [실행]') && dl.$('#pc .meta').textContent.includes('0.1.0') && dl.$$('#dl-soon .dlc').map(c => c.id).join() === 'tablet,memo,ipad,mac' && dl.$$('#dl-soon .dlc a').every(a => a.getAttribute('href') === 'news.html' && !a.hasAttribute('download')) && !dl.$('#dl-soon').hidden && dl.$('#dl-soon h2').textContent === '개발 중',
+    '다운로드: 윈도우 설치판은 지금 받기(0.1.0·PC 보호 창 안내), 태블릿·나도메모·아이패드·맥은 개발 중 칸(소식 링크)');
+  ok(files.join(',') === ['pc', 'board-html', 'board-zip', 'skill'].map(k => 'https://nado-api.atr2023korea.workers.dev/v1/dl/' + k).join(',') && ['nadoboard.html', 'nadoboard-0.2.0.zip', 'nadoconti-skill.zip'].every(x => fs.existsSync(path.join(SITE, 'download', x))), '다운로드: 나도 서버 주소(/v1/dl/*) → site/download/의 실제 파일');
   const st = await open('start.html');
   ok(st.$$('a[download]').length === 3 && st.$$('a[download]').every(a => a.getAttribute('href').startsWith('https://nado-api.atr2023korea.workers.dev/v1/dl/')), '설치 쪽 내려받기 3곳도 나도 서버 주소');
   st.w.close();
-  ok(['pc', 'tablet', 'memo'].every(id => dl.$('#' + id) && !dl.$('#' + id + ' a[download]')), 'PC·태블릿·나도메모: 준비 중 (눌러도 안 되는 받기 버튼 없음)');
+  ok(['tablet', 'memo', 'ipad', 'mac'].every(id => dl.$('#' + id) && !dl.$('#' + id + ' a[download]')), '태블릿·나도메모·아이패드·맥: 개발 중 (눌러도 안 되는 받기 버튼 없음)');
   dl.w.close();
 
   // 요금: 숫자는 server/pricing.js에서 만든 data/plans.js 그대로, 헤비 업로더 표에 크레딧(채워지는 양·30일 합계)

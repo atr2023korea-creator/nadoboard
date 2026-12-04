@@ -518,5 +518,8 @@ setTimeout(async () => {
   $('#err-ok').click();
   // 칸 다시 쓰기: 모르는 줄과 소수 그대로
   ok(run(`serializePanel(parsePanel('- 크기: 80.5\\n- 말풍선 1: 33.4 20 휨=12.5\\n- 메모: 손대지 말 것'))`) === '- 크기: 80.5\n- 말풍선 1: 33.4 20 휨=12.5\n- 메모: 손대지 말 것', '칸 다시 쓰기: 모르는 줄(메모)과 소수를 지우지 않음');
+  // 게시 굽기(12-04): 그림 없는 컷의 장면 글(그림 AI용 설명)은 독자에게 나가지 않는다 — 상자·글을 그리지 않고, 말풍선 없는 빈 컷은 접는다
+  ok(/body\.baking \.panel\.empty \.desc\{visibility:hidden\}/.test(html) && /body\.baking \.panel\.empty:not\(:has\(\.ov\)\)\{display:none\}/.test(html), '굽기: 빈 컷의 장면 글 숨김, 말풍선 없는 빈 컷은 접음');
+  ok(/if \(p\.classList\.contains\('empty'\)\) \{ warn\.empty\+\+; continue; \}/.test(html) && !/kind: 'box'/.test(html), '굽기: 빈 컷은 세기만 하고 그리지 않음');
   ok(errors.length === 0, '끝까지 스크립트 오류 없음 ' + errors.join('|'));
 }, 50);

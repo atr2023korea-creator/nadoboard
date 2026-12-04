@@ -132,6 +132,16 @@ function open(src, resources) {
   nb.build(out);
   ok(fs.existsSync(path.join(out, 'index.html')) && fs.existsSync(path.join(out, 'manifest.webmanifest')) && fs.existsSync(path.join(out, 'sw.js')) && fs.existsSync(path.join(out, 'webtoon', 'icon-512.png')) && fs.existsSync(path.join(out, 'assets', 'rain.jpg')) && fs.existsSync(path.join(out, 'webtoon', 'works', 'catalog.js')), '묶기: 첫 화면·그림 + webtoon/ 한 폴더');
   ok(fs.readFileSync(path.join(out, 'CNAME'), 'utf8').trim() === 'nadocut.com' && fs.existsSync(path.join(out, '.nojekyll')), '묶기: GitHub Pages용 CNAME(nadocut.com)·.nojekyll');
+  {
+    const nf = fs.readFileSync(path.join(out, '404.html'), 'utf8'), d = new JSDOM(nf).window.document;
+    const keys = l => Object.keys(eval('(' + nf.match(/const I18N = (\{[\s\S]*?\n\});/)[1] + ')')[l]).sort().join();
+    ok(nf.includes('<base href="/">') && [...d.querySelectorAll('a')].every(a => a.dataset.tipKey) && !/ title=/.test(nf) && keys('ko') === keys('en'), '묶기: 없는 주소 404.html (깊은 주소용 base, 모든 링크 말풍선, 한/영 짝)');
+  }
+  {
+    const rd = f => fs.readFileSync(path.join(out, f), 'utf8'), ogOk = f => ['og:title', 'og:description', 'og:image" content="https://nadocut.com/assets/rain.jpg', 'og:url'].every(k => rd(f).includes(k));
+    ok(rd('robots.txt').includes('Sitemap: https://nadocut.com/sitemap.xml') && /Disallow: \/points\.html/.test(rd('robots.txt')) && rd('sitemap.xml').includes('<loc>https://nadocut.com/webtoon/</loc>') && fs.existsSync(path.join(out, 'assets', 'rain.jpg')) && ogOk('index.html') && ogOk('webtoon/index.html'),
+      '묶기: robots.txt·sitemap.xml, 첫 화면·웹툰관 공유 미리보기(og 제목·설명·그림)');
+  }
   ok(!fs.existsSync(path.join(out, 'webtoon', 'PLAN.md')) && !fs.existsSync(path.join(out, 'webtoon', 'publish.js')), '묶기: 문서·게시 도구는 올리지 않음');
   fs.rmSync(out, { recursive: true, force: true });
 

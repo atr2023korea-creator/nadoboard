@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>나도툴 · 다운로드</title>
-<meta name="description" content="나도보드 웹판·전체 묶음·나도콘티 스킬 내려받기, PC 설치판·태블릿 앱·나도메모 소식.">
+<meta name="description" content="나도보드 윈도우 PC 설치판·웹판·전체 묶음·나도콘티 스킬 내려받기. 태블릿·핸드폰 앱과 아이패드·맥은 개발 중.">
 <meta property="og:title" content="나도툴 · 다운로드">
-<meta property="og:description" content="나도보드 웹판·전체 묶음·나도콘티 스킬 내려받기, PC 설치판·태블릿 앱·나도메모 소식.">
+<meta property="og:description" content="나도보드 윈도우 PC 설치판·웹판·전체 묶음·나도콘티 스킬 내려받기. 태블릿·핸드폰 앱과 아이패드·맥은 개발 중.">
 <meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
 <meta name="theme-color" content="#2b312f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
@@ -21,21 +21,23 @@
     <h1 data-i18n="dl.h"></h1>
     <p data-i18n="dl.lead"></p>
   </section>
-  <section class="wrap block">
+  <section class="wrap block" id="dl-now">
     <h2 data-i18n="dl.now"></h2>
     <div class="dl-grid">
+      <article class="dlc" id="pc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h3 data-i18n="dl.pc.h"></h3><p data-i18n="dl.pc.p"></p><p class="meta" data-i18n="dl.pc.ready"></p><p class="warn" data-i18n="dl.pc.warn"></p><a class="pill sm" href="https://nado-api.atr2023korea.workers.dev/v1/dl/pc" download data-i18n="dl.btn" data-tip-key="tip.dl.pc"></a></article>
       <article class="dlc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><h3 data-i18n="st.d1.h"></h3><p data-i18n="st.d1.p"></p><p class="meta" data-i18n="st.d1.meta"></p><a class="pill sm" href="https://nado-api.atr2023korea.workers.dev/v1/dl/board-html" download="nadoboard.html" data-i18n="dl.btn" data-tip-key="tip.dl.editor"></a></article>
       <article class="dlc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg><h3 data-i18n="st.d2.h"></h3><p data-i18n="st.d2.p"></p><p class="meta" data-i18n="st.d2.meta"></p><a class="pill sm" href="https://nado-api.atr2023korea.workers.dev/v1/dl/board-zip" download data-i18n="dl.btn" data-tip-key="tip.dl.all"></a></article>
       <article class="dlc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg><h3 data-i18n="st.d3.h"></h3><p data-i18n="st.d3.p"></p><p class="meta" data-i18n="st.d3.meta"></p><a class="pill sm" href="https://nado-api.atr2023korea.workers.dev/v1/dl/skill" download data-i18n="dl.btn" data-tip-key="tip.dl.skill"></a></article>
     </div>
     <p class="note" data-i18n-html="st.dl.note"></p>
   </section>
-  <section class="wrap block">
+  <section class="wrap block" id="dl-soon">
     <h2 data-i18n="dl.soon"></h2>
     <div class="dl-grid">
-      <article class="dlc soon" id="pc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h3 data-i18n="dl.pc.h"></h3><p data-i18n="dl.pc.p"></p><p class="meta" data-i18n="dl.pc.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="pd.btn.news" data-tip-key="tip.dl.news"></a></article>
-      <article class="dlc soon" id="tablet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg><h3 data-i18n="dl.tab.h"></h3><p data-i18n="dl.tab.p"></p><p class="meta" data-i18n="dl.tab.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="pd.btn.news" data-tip-key="tip.dl.news"></a></article>
-      <article class="dlc soon" id="memo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><h3 data-i18n="dl.memo.h"></h3><p data-i18n="dl.memo.p"></p><p class="meta" data-i18n="dl.memo.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="pd.btn.news" data-tip-key="tip.dl.news"></a></article>
+      <article class="dlc soon" id="tablet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg><h3 data-i18n="dl.tab.h"></h3><p data-i18n="dl.tab.p"></p><p class="meta" data-i18n="dl.dev.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="dl.btn.news" data-tip-key="tip.dl.news"></a></article>
+      <article class="dlc soon" id="memo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><h3 data-i18n="dl.memo.h"></h3><p data-i18n="dl.memo.p"></p><p class="meta" data-i18n="dl.dev.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="dl.btn.news" data-tip-key="tip.dl.news"></a></article>
+      <article class="dlc soon" id="ipad"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="18" r=".6"/></svg><h3 data-i18n="dl.ipad.h"></h3><p data-i18n="dl.ipad.p"></p><p class="meta" data-i18n="dl.dev.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="dl.btn.news" data-tip-key="tip.dl.news"></a></article>
+      <article class="dlc soon" id="mac"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><h3 data-i18n="dl.mac.h"></h3><p data-i18n="dl.mac.p"></p><p class="meta" data-i18n="dl.dev.meta"></p><a class="pill sm ghost" href="news.html" data-i18n="dl.btn.news" data-tip-key="tip.dl.news"></a></article>
     </div>
   </section>
   <section class="wrap block callout">
@@ -48,6 +50,7 @@
 <script src="biz.js"></script>
 <script src="shell.js"></script>
 <script src="pages-i18n.js"></script>
+<script src="data/downloads.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

@@ -82,5 +82,45 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 다른 주소의 ?api= 는 무시
   const d2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://nadocut.com/points.html?api=https://evil.example', beforeParse(w2) { w2.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
   await wait(50);
+  const d7 = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost:8080/points.html?lang=en', beforeParse(w7) { w7.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
+  await wait(50);
+  ok(d7.window.document.querySelector('h1').textContent === 'Charge points' && d7.window.document.documentElement.lang === 'en', '?lang=en 으로 열면 영어판 (pay.html과 같게)');
   ok(d2.window.eval('api()') === 'https://nado-api.atr2023korea.workers.dev', '?api= 로 다른 서버를 가리켜도 무시 (토큰 보호)');
+  // 실결제 심사 전(시험 채널 + 실제 서버): 관리자가 아니면 충전 준비 중 — 버튼 잠김, '알 수 없는 문제' 창 아님 (2026-12-04 크롬 시험에서 찾음)
+  const s3 = createStore(), h3 = createApp({ store: s3, providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay(), payGate: true, admins: 'boss@example.com|owner|JBSWY3DPEHPK3PXP' });
+  const d3 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787', beforeParse(w3) {
+    w3.fetch = async (url, o = {}) => { const r = await h3(new Request('http://x' + url.replace(/^https?:\/\/[^/]+/, ''), { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
+  } });
+  const w3 = d3.window, q3 = x => w3.document.querySelector(x);
+  w3.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w3.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  await wait(100);
+  q3('#dev-email').value = 'reader2@example.com'; q3('#b-code').click(); await wait(); q3('#b-verify').click(); await wait(200);
+  const p3 = [...w3.document.querySelectorAll('#packs .row button')];
+  ok(!q3('#closed-note').hidden && q3('#closed-note').textContent.includes('충전을 준비하고') && q3('#test-note').hidden && p3.length === 4 && p3.every(b => b.disabled && b.dataset.tip.startsWith('충전 준비 중\n')), '심사 전 비관리자: 충전 준비 중 안내, 충전 버튼 모두 잠김(말풍선 있음)');
+  // 로그인이 끝난 채로 열면: 창 제목이 '불러오지 못했어요'가 아니라 '다시 로그인해 주세요'
+  w3.localStorage.setItem('nadocut-reader', JSON.stringify({ token: 'old-token', email: 'reader2@example.com', api: 'http://localhost:8787' }));
+  const d4 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787', beforeParse(w4) {
+    w4.localStorage.setItem('nadocut-reader', JSON.stringify({ token: 'old-token', email: 'reader2@example.com' }));
+    w4.fetch = async (url, o = {}) => { const r = await h3(new Request('http://x' + url.replace(/^https?:\/\/[^/]+/, ''), { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
+    w4.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  } });
+  await wait(150);
+  const q4 = x => d4.window.document.querySelector(x);
+  ok(q4('#prob-dlg').open && q4('#prob-h').textContent === '다시 로그인해 주세요' && !q4('#login-btns').hidden, '로그인 끝난 채로 열기: 가운데 창 제목 "다시 로그인해 주세요", 로그인 단추 보임');
+  // 휴대폰: 포트원이 결제사 페이지로 갔다가 redirectUrl(?pay_order=)로 돌아온다 → 그 주소에서 이어서 확인 (2026-12-04)
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const R = 'phone@example.com', c9 = (await J('/v1/auth/start', { email: R })).devCode;
+    const t9 = (await J('/v1/auth/verify', { email: R, code: c9, device: 't', scopes: ['points'] })).token, H = { authorization: 'Bearer ' + t9 };
+    const mk = async q => { const sent9 = []; const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787' + q, beforeParse(w9) {
+      w9.localStorage.setItem('nadocut-reader', JSON.stringify({ token: t9, email: R, api: 'http://localhost:8787' }));
+      w9.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+      w9.fetch = async (url, o = {}) => { const p = url.replace(/^https?:\/\/[^/]+/, ''); sent9.push({ p, body: o.body ? JSON.parse(o.body) : null }); const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
+    } }); await wait(300); return { d, sent9 }; };
+    const o1 = await J('/v1/points/checkout', { product: 'points:p100' }, H); await J('/v1/dev/pay-test', { orderId: o1.orderId }, H);
+    const a = await mk('&pay_order=' + o1.orderId + '&paymentId=' + o1.orderId);
+    ok(a.sent9.some(x => x.p === '/v1/points/confirm' && x.body.orderId === o1.orderId) && a.d.window.document.querySelector('#bal').textContent === '100P' && !a.d.window.location.search.includes('pay_order'), '휴대폰 돌아오기: 주소의 주문으로 확인 → 100P, 돌아온 주소 표시는 지움');
+    const o2 = await J('/v1/points/checkout', { product: 'points:p100' }, H);
+    const b = await mk('&pay_order=' + o2.orderId + '&code=FAILURE_TYPE_PG&pgCode=PAY_PROCESS_CANCELED');
+    ok(!b.sent9.some(x => x.p === '/v1/points/confirm') && !b.d.window.document.querySelector('#prob-dlg').open && b.d.window.document.querySelector('#bal').textContent === '100P', '결제사 창에서 닫고 돌아오면: 확인 안 함, 오류 창 없음');
+    ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 1, '포트원 결제창에 돌아올 주소(redirectUrl)를 넘김'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

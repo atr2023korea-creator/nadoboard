@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나도컷 — 이야기가 시작되는 곳</title>
 <meta name="description" content="누구나 자기 이야기를 웹툰으로 만들고 올릴 수 있는 나도컷 웹툰관.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="나도컷">
+<meta property="og:title" content="나도컷 — 이야기가 시작되는 곳">
+<meta property="og:description" content="누구나 자기 이야기를 웹툰으로 만들고 올릴 수 있는 나도컷 웹툰관.">
+<meta property="og:image" content="https://nadocut.com/assets/rain.jpg">
+<meta property="og:url" content="https://nadocut.com/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a1110">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="webtoon/icon.svg" type="image/svg+xml">
@@ -438,10 +445,10 @@ function renderHall(h, i) {
   return el('section', { class: 'shelf hall wrap', id: 'hall-' + h.id, 'aria-labelledby': 'hall-h-' + h.id },
     el('div', { class: 'shelf-head' }, el('div', {}, el('h2', { id: 'hall-h-' + h.id }, name), el('p', {}, t('hall.' + h.id + '.p'), ' ', open)), filters), cards);
 }
-function card(w) {
+function card(w) {   // 장르가 빈 작품은 '· 1화'처럼 점만 남지 않게
   const poster = el('span', { class: 'poster', 'aria-hidden': 'true' }, w.image ? '' : w.title.slice(0, 1));
   if (w.image) poster.style.backgroundImage = `url("${w.image}")`;
-  const sub = w.real ? [w.genre, ' · ', el('b', {}, t('card.open', { n: w.eps }))] : [w.genre + ' · ' + (w.id === 'rain' ? t('card.first') : t('card.demo'))];
+  const sub = w.real ? [...(w.genre ? [w.genre, ' · '] : []), el('b', {}, t('card.open', { n: w.eps }))] :[w.genre + ' · ' + (w.id === 'rain' ? t('card.first') : t('card.demo'))];
   return w.real
     ? el('a', { class: 'card', href: 'webtoon/#' + w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.real', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub))
     : el('button', { class: 'card', type: 'button', 'data-work': w.id, 'data-genre': w.genre, 'data-tip': t('tip.card.demo', { t: w.title }) }, poster, el('strong', {}, w.title), el('small', {}, sub));

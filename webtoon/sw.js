@@ -10,8 +10,10 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   // 앱 틀·목록·화(.js)는 새것 먼저(작가가 고치면 바로 반영), 안 되면 저장본. 그림은 저장본 먼저
+  // 성공한 응답만 저장한다 (배포 중 잠깐 난 404·500을 저장하면 끊겼을 때 오류 화면이 나옴). 저장본도 없는 쪽 이동은 웹툰관 첫 화면으로
   const fresh = /\.(js|html|webmanifest)$|\/$/.test(u.pathname);
   e.respondWith(fresh
-    ? fetch(e.request).then(r => { const c = r.clone(); caches.open(SHELL).then(s => s.put(e.request, c)); return r; }).catch(() => caches.match(e.request))
+    ? fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(SHELL).then(s => s.put(e.request, c)); } return r; })
+      .catch(() => caches.match(e.request).then(hit => hit || (e.request.mode === 'navigate' ? caches.match('./') : Response.error())))
     : caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(DATA).then(s => s.put(e.request, c)); } return r; })));
 });

@@ -5,7 +5,9 @@ window.NADO_MORE_I18N = window.NADO_MORE_I18N || { ko: {}, en: {} };
 Object.assign(window.NADO_MORE_I18N.ko, {
   'nav.products': '제품', 'nav.pricing2': '요금', 'nav.download': '다운로드', 'nav.help': '도움말', 'nav.nadocut': '나도컷',
   'tip.cta.free': '무료로 시작하기\n나도보드를 내려받는 쪽으로 가요. 내 AI를 연결하면 무료로 써요.',
-  'menu.h': '전체 메뉴', 'btn.close': '닫기', 'btn.login': '로그인', 'btn.logout': '로그아웃',
+  'title.notfound': '나도툴 · 없는 쪽', 'nf.h': '찾는 쪽이 없어요', 'nf.lead': '주소가 바뀌었거나 잘못 적혔어요. 아래에서 가려던 곳을 골라 주세요.', 'nf.home': '첫 화면으로', 'nf.download': '다운로드', 'nf.help': '도움말',
+  'tip.nf.home': '첫 화면으로\n나도툴 첫 화면으로 가요.', 'tip.nf.download': '다운로드\n나도보드와 나도 프로그램을 내려받는 쪽으로 가요.', 'tip.nf.help': '도움말\n자주 묻는 질문과 사용법을 찾아봐요.',
+  'legal.koOnly': '이 문서는 한국어판이 공식 문서예요.', 'menu.h': '전체 메뉴', 'btn.close': '닫기', 'btn.login': '로그인', 'btn.logout': '로그아웃',
   'acct.me': '내 정보', 'acct.plan': '요금제', 'acct.who': '{email} 계정으로 로그인했어요.',
   'm.products': '제품', 'm.start': '시작하기', 'm.price': '요금', 'm.help': '도움말', 'm.nado': '나도',
   'm.all': '전체 제품 보기', 'm.download': '다운로드', 'm.install': '설치하고 시작하기', 'm.guide': '사용법 가이드',
@@ -58,7 +60,9 @@ Object.assign(window.NADO_MORE_I18N.ko, {
 Object.assign(window.NADO_MORE_I18N.en, {
   'nav.products': 'Products', 'nav.pricing2': 'Pricing', 'nav.download': 'Download', 'nav.help': 'Help', 'nav.nadocut': 'NadoCut',
   'tip.cta.free': 'Start for free\nGo to the NadoBoard download page. Free when you connect your own AI.',
-  'menu.h': 'All menus', 'btn.close': 'Close', 'btn.login': 'Sign in', 'btn.logout': 'Sign out',
+  'title.notfound': 'NadoTool · Page not found', 'nf.h': 'We can’t find that page', 'nf.lead': 'The address has changed or was mistyped. Pick where you wanted to go below.', 'nf.home': 'Go to home', 'nf.download': 'Download', 'nf.help': 'Help',
+  'tip.nf.home': 'Go to home\nGo to the NadoTool home page.', 'tip.nf.download': 'Download\nGo to the page to download NadoBoard and the other Nado apps.', 'tip.nf.help': 'Help\nFind answers in the FAQ and guides.',
+  'legal.koOnly': 'This document is available in Korean only. The Korean version is the official one.', 'menu.h': 'All menus', 'btn.close': 'Close', 'btn.login': 'Sign in', 'btn.logout': 'Sign out',
   'acct.me': 'My account', 'acct.plan': 'Plans', 'acct.who': 'Signed in as {email}.',
   'm.products': 'Products', 'm.start': 'Get started', 'm.price': 'Pricing', 'm.help': 'Help', 'm.nado': 'Nado',
   'm.all': 'All products', 'm.download': 'Download', 'm.install': 'Install and start', 'm.guide': 'How-to guide',

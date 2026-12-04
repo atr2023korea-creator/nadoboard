@@ -10,15 +10,18 @@ from mathutils.bvhtree import BVHTree
 PROXY = "나도리_몸_옷기준"
 NAME = "흰삼각팬티_나도리"
 CX, CY = 1.6, 0.02            # 몸 가운데 x, 앞뒤 나누는 y
-TOP, BOTTOM = 0.878, 0.752    # 허리선 높이, 가랑이 아래 끝
-FRONT = ([0.770, 0.800, 0.840, TOP], [0.030, 0.042, 0.100, 0.40])   # 높이별 앞판 반폭(V자)
-BACK = ([0.755, 0.785, 0.820, 0.862], [0.032, 0.075, 0.130, 0.40])  # 높이별 뒤판 반폭(엉덩이 덮음)
+TOP, BOTTOM = 0.878, 0.740    # 허리선 높이, 가랑이 아래 끝
+# 다리 구멍 = 몸의 접힘선(코너)을 따라간다. 가운데에서 떨어진 거리(dx)별 가장자리 높이.
+# 앞: 골반-다리 사이 사타구니 접힘선(가랑이 → 엉덩뼈 쪽으로 비스듬히 올라감), 곡률로 찾은 값
+FRONT = ([0.0, 0.009, 0.013, 0.026, 0.040, 0.059, 0.075, 0.30], [BOTTOM, BOTTOM, 0.779, 0.797, 0.824, 0.856, 0.860, 0.860])
+# 뒤: 엉덩이 아래 접힘선(볼기 주름)을 따라 엉덩이를 다 덮고, 바깥쪽 끝에서 옆구리로 올라감
+BACK = ([0.0, 0.010, 0.020, 0.030, 0.042, 0.050, 0.090, 0.105, 0.128, 0.30], [BOTTOM, BOTTOM, 0.766, 0.763, 0.750, 0.747, 0.747, 0.765, 0.860, 0.860])
 GAP = 0.0012                  # 가랑이에서 몸 위로 띄울 거리
 
 def F(P):
     z = P[..., 2]; dx = np.abs(P[..., 0] - CX); t = np.clip((P[..., 1] - (CY - 0.03)) / 0.06, 0, 1)
-    w = np.interp(z, *FRONT) * (1 - t) + np.interp(z, *BACK) * t
-    return np.minimum(np.minimum(w - dx, TOP - z), z - BOTTOM)
+    edge = np.interp(dx, *FRONT) * (1 - t) + np.interp(dx, *BACK) * t
+    return np.minimum(np.minimum(z - edge, TOP - z), z - BOTTOM)
 
 def sm(x, a, b):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -159,9 +162,26 @@ for _ in range(8):
             P[i] = Pw3[:3, :3] @ np.array(loc + nr * GAP) + Pw3[:3, 3]
 m.vertices.foreach_set("co", P.ravel()); m.update()
 
-# 3) 가랑이는 '몸에 붙이기'·'살 안 뚫게'에서 빼는 그룹(딱붙임 0)
+# 2-2) 엉덩이 골: 팬티가 골 속으로 들어가면 몸 외곽선이 점선처럼 비친다 → 골 위를 건너가게 편다(허리선 포함)
+dxa = np.abs(P[:, 0] - CX)
+wc = (1 - sm(dxa, 0.012, 0.035)) * sm(P[:, 1], 0.025, 0.045) * sm(P[:, 2], 0.785, 0.805)
+cl = np.where(wc > 0.01)[0]
+for _ in range(60):
+    Q = P.copy()
+    for i in cl:
+        nn = bn[i] if bnd[i] else nb[i]
+        if bnd[i] and len(nn) != 2: continue
+        Q[i] = P[i] * (1 - 0.5 * wc[i]) + P[nn].mean(0) * 0.5 * wc[i]
+    P = Q
+for i in cl:
+    q = Vector(Pi3[:3, :3] @ P[i] + Pi3[:3, 3]); loc, nr, _, _ = bvh.find_nearest(q)
+    if loc is not None and (q - loc).dot(nr) < GAP:
+        P[i] = Pw3[:3, :3] @ np.array(loc + nr * GAP) + Pw3[:3, 3]
+m.vertices.foreach_set("co", P.ravel()); m.update()
+
+# 3) 가랑이·엉덩이 골은 '몸에 붙이기'·'살 안 뚫게'에서 빼는 그룹(딱붙임 0, 붙이면 다시 홈 속으로 끌려감)
 vg = o.vertex_groups.get("딱붙임") or o.vertex_groups.new(name="딱붙임")
-for i, w in enumerate(1 - wz): vg.add([i], float(w), 'REPLACE')
+for i, w in enumerate(np.minimum(1 - wz, 1 - wc)): vg.add([i], float(w), 'REPLACE')
 sd = o.modifiers.get("몸 따라 움직이기")
 if sd:
     with bpy.context.temp_override(object=o, active_object=o):

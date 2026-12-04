@@ -133,6 +133,9 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   const fakeSha = 'ab'.repeat(32);
   dl.w.eval('{' + dlSrc.replace("pc: ''", "pc: '" + fakeSha.toUpperCase() + "'") + '}');
   ok(!dl.$('#pc .sha').hidden && dl.$('#pc .sha .hash').textContent === fakeSha && dl.$('#pc .sha .hash').dataset.tip && /바뀌지 않았는지/.test(dl.$('#pc .sha').textContent), 'SHA-256 값을 넣으면 버튼 아래에 보임 (소문자, 말풍선)');
+  // 이용약관: 토스페이먼츠 심사 문구(그대로), 양도 금지, 7일 환불, 충전 경로
+  const termsSrc = fs.readFileSync(path.join(SITE, 'terms.html'), 'utf8');
+  ok(termsSrc.includes('충전된 포인트의 이용기간과 환불가능기간은 결제시점으로부터 1년 이내로 제한됩니다') && /id="points"/.test(termsSrc) && /양도/.test(termsSrc) && termsSrc.includes('https://nadocut.com/points.html') && /id="refund"[^\n]*#points/.test(termsSrc), '이용약관: 독자 포인트 장(1년 문구 그대로·양도 금지·충전 경로, 환불 조항에서 이어짐)');
   const st = await open('start.html');
   ok(st.$$('a[download]').length === 3 && st.$$('a[download]').every(a => a.getAttribute('href').startsWith('https://nado-api.atr2023korea.workers.dev/v1/dl/')), '설치 쪽 내려받기 3곳도 나도 서버 주소');
   st.w.close();

@@ -35,7 +35,7 @@ async function open(file, query = '', lang = 'ko') {
 const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.tip && !e.closest('label[data-tip]')).map(e => e.outerHTML.slice(0, 70));
 
 (async () => {
-  const PAGES = ['index.html', 'products.html', 'product.html', 'pricing.html', 'download.html', 'start.html', 'guide.html', 'faq.html', 'news.html', 'support.html', 'nadori.html', 'make.html', 'terms.html', 'privacy.html'];
+  const PAGES = ['index.html', 'products.html', 'product.html', 'pricing.html', 'download.html', 'start.html', 'guide.html', 'faq.html', 'news.html', 'support.html', 'nadori.html', 'make.html', 'terms.html', 'privacy.html', '404.html'];
   for (const p of PAGES) {
     const s = await open(p, p === 'product.html' ? '?p=board' : '');
     const nt = noTip(s.$$);

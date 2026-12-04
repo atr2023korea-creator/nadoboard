@@ -128,6 +128,7 @@ const I18N = {
     askBuy: '{p}P를 {won}에 충전할까요?\n결제 대행사 창에서 결제를 마치면 바로 들어와요.', askRefund: '이 충전을 환불할까요?\n{won}을 결제한 수단으로 돌려드려요.', askH: '확인',
     'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
     ok: '{p}P를 충전했어요.', refundOk: '{won}을 환불했어요.',
+    backLogin: '결제사에서 돌아왔는데 로그인이 끝나 있었어요. 다시 충전하지 말고 로그인만 하면 이 충전을 이어서 마무리해요.',
     paidMaybe: '충전은 이미 됐을 수 있어요. 다시 로그인하면 기록에 보여요. 다시 충전하지 마세요.',
     'prob.pay': '충전이 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '포인트 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
     'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.pay_closed': '충전을 준비하고 있어요. 곧 열려요. 돈은 빠지지 않았어요.',
@@ -157,6 +158,7 @@ const I18N = {
     askBuy: 'Charge {p}P for {won}?\nThe points arrive as soon as you finish paying in the provider window.', askRefund: 'Refund this charge?\n{won} goes back to your payment method.', askH: 'Confirm',
     'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
     ok: '{p}P charged.', refundOk: '{won} refunded.',
+    backLogin: 'You came back from the payment page, but your sign-in had ended. Do not charge again: just sign in and we will finish this charge.',
     paidMaybe: 'Your charge may already have gone through. Sign in again to see it in your history. Please do not charge again.',
     'prob.pay': 'Charging failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load your points', 'prob.relogin': 'Please sign in again',
     'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.pay_closed': 'Charging is being prepared and will open soon. No money was taken.',
@@ -233,7 +235,7 @@ async function google() {
 }
 async function devCode() { try { const r = await call('/v1/auth/start', { method: 'POST', body: { email: $('#dev-email').value.trim() } }); if (r.devCode) $('#dev-code').value = r.devCode; } catch (e) { problem(t('prob.login'), e); } }
 async function devVerify() { try { await signed(await call('/v1/auth/verify', { method: 'POST', body: { email: $('#dev-email').value.trim(), code: $('#dev-code').value.trim(), device: '나도컷 웹', scopes: ['points'] } })); } catch (e) { problem(t('prob.login'), e); } }
-async function signed(r) { me.token = String(r.token || ''); me.email = r.user?.email || ''; saveMe(); await load(); }
+async function signed(r) { me.token = String(r.token || ''); me.email = r.user?.email || ''; saveMe(); await load(); await payBack(); }
 async function logout() { try { await call('/v1/auth/logout', { method: 'POST', body: {} }); } catch { } me.token = ''; me.email = ''; saveMe(); st = null; render(); }
 
 // 포트원 결제창 (한 번 결제). 서버에 포트원 키가 없으면(개발) 모의 대행사로 흉내
@@ -248,11 +250,19 @@ function backUrl(orderId) { const u = new URL(location.href); BACK_KEYS.forEach(
 // 한 번 결제는 결제창에서 이미 돈이 나갔다 → 그 뒤 확인에서 로그인이 끝났다고 하면 '다시 결제하지 마세요'를 붙인다 (두 번 결제 막기)
 const afterPaid = p => p.catch(e => { throw e?.code === 'no_auth' ? { ...e, why: t('paidMaybe') } : e; });
 async function payBack() {
-  const u = new URL(location.href), id = u.searchParams.get('pay_order');
-  if (!id) return;
-  const g = k => u.searchParams.get(k) || '', r = { code: g('code'), pgCode: g('pgCode'), message: g('message') || g('pgMessage') };
-  BACK_KEYS.forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); // 새로 고침해도 두 번 확인하지 않게
-  if (!me.token) return;
+  const u = new URL(location.href); let id = u.searchParams.get('pay_order'), r;
+  if (id) {
+    const g = k => u.searchParams.get(k) || ''; r = { code: g('code'), pgCode: g('pgCode'), message: g('message') || g('pgMessage') };
+    BACK_KEYS.forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); // 새로 고침해도 두 번 확인하지 않게
+  } else { // 돌아왔을 때 로그인이 끝나 있었으면: 다시 로그인한 뒤 여기서 이어서 확인
+    let pend = null; try { pend = JSON.parse(sessionStorage.getItem('nadocut-pay-pending') || 'null'); } catch { }
+    if (!pend?.id || !me.token) return;
+    sessionStorage.removeItem('nadocut-pay-pending'); ({ id, r } = pend);
+  }
+  if (!me.token) { // 결과를 버리면 돈만 나가고 화면은 모름 → 또 충전할 수 있다 (2026-12-04)
+    if (!r.code) { try { sessionStorage.setItem('nadocut-pay-pending', JSON.stringify({ id, r })); } catch { } problem(t('prob.pay'), { code: 'no_auth', why: t('backLogin') }); }
+    return;
+  }
   busy = true; render();
   try {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };

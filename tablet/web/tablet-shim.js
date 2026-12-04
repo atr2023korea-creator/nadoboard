@@ -806,5 +806,51 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
   // googleLogin: 편집기의 구글 버튼이 태블릿에서는 이것을 부른다 → { token, user, deviceId } (토큰은 'nadoboard-nado-ai'에도 저장됨)
   if (global.nadoTablet) Object.assign(global.nadoTablet, { cloudDialog: CloudLib ? () => cloudDialog() : null, googleLogin, googleLogout, googleReady: () => !!(googleId() && Social) });
 
-  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf }; // 시험용
+  /* ---------- 새 버전 알림 (2026-12-04 대표님 지시: 이용권 시험 사용자들이 버그를 알려 주는 중) ----------
+     - 켤 때 한 번 나도 서버에 최신 태블릿판을 묻고(GET /v1/app/latest?app=tablet&v=<판>), 이 앱보다 새 판(code가 큼)이면 아래에 알림 카드.
+     - [받기]: 내려받기 주소를 크롬으로 연다(안드로이드는 앱이 스스로 조용히 설치할 수 없다). https 주소만.
+     - [나중에]: 이번 실행 동안만 숨김. force(꼭 받아야 하는 판)면 [나중에] 없음. 인터넷이 없거나 서버가 모르면 조용히 넘어간다. */
+  Object.assign(T.ko, {
+    updTitle: '새 버전이 있어요', updGet: '받기', updGetTip: '받기\n새 버전 앱 파일을 크롬으로 내려받아요. 받은 파일을 열어 설치하면 작품은 그대로 남아요.',
+    updLater: '나중에', updLaterTip: '나중에\n이번에는 알림을 닫아요. 앱을 다시 켜면 또 알려 줘요.', updForce: '이 버전은 꼭 받아야 해요. 받지 않으면 일부 기능이 안 될 수 있어요.',
+  });
+  Object.assign(T.en, {
+    updTitle: 'A new version is available', updGet: 'Get', updGetTip: 'Get\nDownload the new app file with Chrome. Open it to install; your works stay as they are.',
+    updLater: 'Later', updLaterTip: 'Later\nClose this notice for now. It shows again the next time you open the app.', updForce: 'This version is required. Some features may not work until you install it.',
+  });
+  const UPDATE_URL_OK = /^https:\/\/([a-z0-9-]+\.)*(nadotool\.com|nadocut\.com|github\.com|githubusercontent\.com|workers\.dev)(\/|$)/i;
+  async function checkUpdate() {
+    const i = await appInfo, code = +(i && i.build) || 0, ver = (i && i.version) || '';
+    if (!code) return null;
+    let r;
+    try { r = await fetch(googleApi() + '/v1/app/latest?app=tablet&v=' + encodeURIComponent(ver), { cache: 'no-store' }); } catch { return null; }
+    if (!r || !r.ok) return null;
+    let j; try { j = await r.json(); } catch { return null; }
+    const latest = j && (j.tablet || j); // { version, code, url, notes, notesEn, force }
+    if (!latest || !(+latest.code > code) || !UPDATE_URL_OK.test(String(latest.url || ''))) return null;
+    return { version: String(latest.version || '').slice(0, 20), code: +latest.code, url: String(latest.url), notes: String((lang() === 'en' && latest.notesEn) || latest.notes || '').slice(0, 500), force: !!latest.force, current: ver };
+  }
+  function updateCard(u) {
+    document.querySelector('#nt-update')?.remove();
+    const get = el('button', { type: 'button', class: 'primary', 'data-tip': t('updGetTip') }, t('updGet'));
+    get.addEventListener('click', async () => { try { await global.nadoTablet.openChrome(u.url); } catch { /* 열 수 없음: 카드는 그대로 */ } });
+    const row = el('div', { class: 'nt-row nt-end' }, get);
+    if (!u.force) { const later = el('button', { type: 'button', 'data-tip': t('updLaterTip') }, t('updLater')); later.addEventListener('click', () => card.remove()); row.prepend(later); }
+    const card = el('div', { id: 'nt-update', role: 'status', class: 'nt-update' }, el('b', {}, `${t('updTitle')} (${u.current} → ${u.version})`), ...(u.notes ? [el('p', { class: 'nt-hint' }, u.notes)] : []), ...(u.force ? [el('p', { class: 'nt-hint nt-force' }, t('updForce'))] : []), row);
+    document.body.append(card);
+    return card;
+  }
+  async function updateOnStart() {
+    if (!document.querySelector('#nt-update-style')) document.head.append(el('style', { id: 'nt-update-style' }, `
+.nt-update{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;width:min(520px,calc(100vw - 32px));background:var(--panel,#1c1a17);border:1px solid var(--accent,#e8a259);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px var(--shadow-strong,rgba(0,0,0,.45))}
+.nt-update .nt-hint{margin:6px 0 4px;white-space:pre-line}.nt-update .nt-force{color:var(--danger,#e66)}.nt-update button{min-height:44px;min-width:88px}`));
+    const u = await checkUpdate().catch(() => null);
+    if (u) updateCard(u);
+    return u;
+  }
+  global.nadoTablet.checkUpdate = checkUpdate; // 설정의 [업데이트 확인] 같은 데서 쓸 수 있게: 새 판이 없으면 null
+  global.nadoTablet.showUpdate = async () => { const u = await checkUpdate().catch(() => null); if (u) updateCard(u); return u; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(updateOnStart, 3000)); else setTimeout(updateOnStart, 3000);
+
+  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf, checkUpdate, updateOnStart }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

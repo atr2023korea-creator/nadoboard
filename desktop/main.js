@@ -23,6 +23,7 @@ const { googleLogin } = require('./lib/google');
 const printLib = require('./lib/print');
 const { createSecrets } = require('./lib/secret');
 const { cspFor } = require('./lib/csp');
+let updater = null; // 자동 업데이트 (lib/updater.js, app 준비 뒤 만든다)
 let secrets = null; // 나도 AI 토큰: 운영체제 암호화로 파일에 (app 준비 뒤 만든다)
 const claude = createClaude();
 
@@ -90,7 +91,7 @@ function runAction(a) {
     case 'reload': return win?.webContents.reload();
     case 'devtools': return win?.webContents.toggleDevTools();
     case 'site': return shell.openExternal(SITE);
-    case 'update': return dialog.showMessageBox(win, { message: tr(lang, 'dlg.update'), buttons: [tr(lang, 'dlg.ok')] });
+    case 'update': return updater?.check(true).then(st => { if (st?.state === 'dev') sendUpdate({ ...st, manual: true }); }); // 결과는 편집기가 보여 준다
     case 'about': return dialog.showMessageBox(win, { title: tr(lang, 'about'), message: tr(lang, 'dlg.about', { v: app.getVersion() }), buttons: [tr(lang, 'dlg.ok')] });
   }
 }
@@ -149,6 +150,8 @@ function applyTheme(v) {
   if (win) win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors));
   try { if (prefsFile && themeLib.loadTheme(prefsFile) !== theme) themeLib.saveTheme(prefsFile, theme); } catch { /* 무시 */ }
 }
+
+function sendUpdate(st) { try { win?.webContents.send('nado:update', st); } catch { /* 창이 없으면 무시 */ } }
 
 /* ---------- 저장하고 닫기: 편집기 저장 함수(setSaver)를 불러 결과를 기다린다 ---------- */
 const saveWaits = new Map();
@@ -219,6 +222,16 @@ function registerIpc() {
   // 인쇄·PDF로 저장: 보이지 않는 창에서 A4 PDF로 만들고 저장 위치를 묻는다 (저장한 파일 이름, 취소면 null)
   ipcMain.handle('nado:print-pdf', wrap(req => printLib.printPdf(req, { BrowserWindow, dialog, parent: win, defaultDir: current?.dir })));
   ipcMain.on('nado:menu-run', (e, a) => { if (fromEditor(e)) runMenuAction(a); });
+  // 자동 업데이트: 지금 상태 / 지금 확인 / 받은 새 버전으로 다시 시작 (편집기가 저장을 끝낸 뒤 부른다)
+  ipcMain.handle('nado:update-state', wrap(() => updater ? updater.state() : { state: 'idle' }));
+  ipcMain.handle('nado:update-check', wrap(() => updater ? updater.check(true) : { state: 'idle' }));
+  ipcMain.handle('nado:update-restart', wrap(async () => {
+    if (!updater || !win) return { restarted: false, reason: 'none' };
+    // 한 번 더 확인: 저장 안 한 글·도는 AI 일이 있으면 다시 시작하지 않는다 (설치 프로그램이 창을 닫으므로)
+    let busy = true; try { busy = !!(await win.webContents.executeJavaScript('!!(window.nadoIsDirty?.() || window.nadoAiBusy?.())')); } catch { }
+    if (busy) return { restarted: false, reason: 'busy' };
+    return { restarted: updater.restart() };
+  }));
   ipcMain.on('nado:claude-cancel', e => { if (fromEditor(e)) claude.cancel(); });
   // 편집기가 테마를 바꾸면(시작할 때 한 번 + 설정에서) 창·메뉴·대화상자도 맞춘다
   ipcMain.on('nado:theme', (e, v) => { if (fromEditor(e)) applyTheme(v); });
@@ -316,7 +329,7 @@ else {
     buildMenu();
     pendingOpen = pendingOpen || findOpenTarget(process.argv.slice(app.isPackaged ? 0 : 1));
     createWindow();
-    setupUpdater(app, win);
+    updater = setupUpdater({ app, send: sendUpdate });
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('activate', () => { if (!win && app.isReady()) createWindow(); });

@@ -1,7 +1,7 @@
 {
   "name": "nadoboard-desktop",
   "productName": "나도보드",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "나도보드 데스크톱판 (웹판 편집기 nadoboard.html을 그대로 감싼다) · NadoBoard desktop",
   "author": "Atrnova",
@@ -10,8 +10,8 @@
   "scripts": {
     "start": "electron .",
     "prepare-editor": "node tools/prepare.js",
-    "dist:win": "node tools/prepare.js && electron-builder --win nsis --x64",
-    "dist:mac": "node tools/prepare.js && electron-builder --mac dmg"
+    "dist:win": "node tools/prepare.js && electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "node tools/prepare.js && electron-builder --mac dmg --publish never"
   },
   "allowScripts": {
     "electron@45.6.1": true
@@ -21,7 +21,7 @@
     "productName": "나도보드",
     "executableName": "NadoBoard",
     "copyright": "Copyright © 2026 Atrnova · MIT License",
-    "artifactName": "NadoBoard-Setup-${version}.${ext}",
+    "artifactName": "NadoBoard-Setup.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -71,10 +71,21 @@
       "target": "dmg",
       "category": "public.app-category.graphics-design",
       "icon": "build/icon.png"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "atr2023korea-creator",
+        "repo": "nadoboard",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "45.6.1",
     "electron-builder": "25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
   }
 }

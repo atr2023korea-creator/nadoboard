@@ -130,7 +130,7 @@ fs.cpSync(path.join(ROOT, 'samples', '나도웹툰'), work, { recursive: true })
 
   /* ---------- 설정: 보안·버전 고정·파일 연결 ---------- */
   const pkg = JSON.parse(fs.readFileSync(path.join(DESK, 'package.json'), 'utf8'));
-  ok(Object.values(pkg.devDependencies).every(v => /^\d+\.\d+\.\d+$/.test(v)) && !pkg.dependencies, '의존성은 devDependencies, 버전 고정');
+  ok(Object.values(pkg.devDependencies).every(v => /^\d+\.\d+\.\d+$/.test(v)) && Object.keys(pkg.dependencies || {}).join() === 'electron-updater' && Object.values(pkg.dependencies).every(v => /^\d+\.\d+\.\d+$/.test(v)), '의존성은 버전 고정 (실행 때 쓰는 것은 자동 업데이트 electron-updater 하나뿐)');
   ok(pkg.build.fileAssociations.some(f => f.ext === 'ndc') && pkg.build.files.includes('editor/nadoboard.html'), '.ndc 파일 연결, 설치 파일에 편집기 포함');
   const main = fs.readFileSync(path.join(DESK, 'main.js'), 'utf8');
   ok(/contextIsolation: true/.test(main) && /nodeIntegration: false/.test(main) && /sandbox: true/.test(main) && !/nodeIntegration: true/.test(main), '창 보안: contextIsolation, sandbox, nodeIntegration 끔');

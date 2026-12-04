@@ -287,6 +287,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       // 공급사 잔액 바닥: 사용자에게는 '점검 중'(환불됨), 관리자에게는 바로 알림
       if (e.code === 'no_funds') { if (funds) funds.outOfFunds(providerOf(task)); else alert({ at: now(), task, reason: 'out_of_funds' }); fail('maintenance'); }
       if (why) console.warn('[거절]', task, why.by, why.reason);
+      else console.warn('[AI 실패]', task, e.code || '', String(e.message || '').slice(0, 300)); // 실패 이유를 운영 기록에 (원인 찾기용, 사용자 글은 남기지 않음)
       fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : e.code === 'ai_empty' ? 'ai_empty' : 'ai_failed', why || undefined);
     }
     if (funds && out.usd > 0) funds.record(providerOf(task), out.usd, u.email);

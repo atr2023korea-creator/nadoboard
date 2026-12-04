@@ -34,7 +34,8 @@ const PLANS = {
 // 이용권 (관리자가 코드 발행, passes.js). 평생권 = 회사 작가(끝나는 날 없음, 30일마다 월 크레딧까지 다시 채움),
 // 기간권 = 작가 지망생(받은 날부터 days일, 크레딧 묶음). 발행할 때 바꿀 수 있다. redeemDays: 코드를 넣어야 하는 기한 (사용자 결정 2026-12-01)
 // owner = 대표 본인 무제한권 (하나만, 사용자 결정 2026-12-01 "내꺼는 크레딧 무제한"): 잔액이 floor 아래면 다시 채움, 하루 alertCredits(원가 약 5만 원) 넘게 쓰면 관리자 알림
-const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan: 'pass', days: 3, credits: 300 }, owner: { plan: 'pass', credits: 0, floor: 10000, alertCredits: 3600, krwPerCredit: 14 }, redeemDays: 30 };
+const PASSES = { lifetime: { plan: 'pass', monthlyCredits: 2700 }, days: { plan: 'pass', days: 3, credits: 300 }, owner: { plan: 'pass', credits: 0, floor: 10000, alertCredits: 3600, krwPerCredit: 14 }, free: { plan: 'pass', days: 30, daily: 0 }, redeemDays: 30 };
+// free = 자유이용권 (행사·베타테스터): 크레딧 무제한, days 0 = 끝 없음, daily = 하루 크레딧 한도(0 = 한도 없음, 하루 쓴 원가가 owner.alertCredits를 넘으면 관리자 알림)
 
 // 추가 크레딧 (basic 이상, 유효 1년 = PAY.packDays). 차감 순서: 요금제·체험·이용권 크레딧 먼저 → 추가 구매분(기한이 빠른 묶음부터).
 // 묶음마다 기한이 따로라 기한이 지나면 그 묶음에서 안 쓴 것만 거둔다 (server/credit-lots.js)

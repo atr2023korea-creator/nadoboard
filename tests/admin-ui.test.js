@@ -149,6 +149,17 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(dlg(w) && /2개의 기한을 늘렸습니다/.test(dlg(w).textContent), '기한 늘리기 결과 창');
   await okDlg(w); await wait(80);
   ok(store.passes().every(([, p]) => p.redeemBy === p.createdAt + 1827 * 86400000), '서버에 5년으로 반영');
+  // 자유이용권: [용도]에서 '베타테스터'를 고르면 칸이 채워짐 → 발행 → 목록에 '무제한 (하루 1,000)'
+  $$('main h2 button').find(b => b.textContent === '이용권 발행').click(); await wait();
+  const pre = dlg(w).querySelector('#f_preset');
+  ok(pre && [...pre.options].some(o => /베타테스터/.test(o.textContent)) && [...dlg(w).querySelector('#f_type').options].some(o => o.textContent === '자유이용권') && untipped(w).length === 0, '발행 창: 용도·자유이용권·요금제·하루 한도 칸 (모두 말풍선)');
+  pre.value = 'beta'; pre.dispatchEvent(new w.Event('change'));
+  ok(dlg(w).querySelector('#f_type').value === 'free' && dlg(w).querySelector('#f_days').value === '30' && dlg(w).querySelector('#f_daily').value === '1000', '용도를 고르면 종류·날·하루 한도가 채워짐');
+  dlg(w).querySelector('#f_count').value = '3'; await okDlg(w); await wait(60);
+  ok(dlg(w) && (dlg(w).querySelector('.codes').textContent.match(/NADO-/g) || []).length === 3, '자유이용권 3장 코드 원문 창');
+  await okDlg(w); await wait(80);
+  ok(store.passes().filter(([, p]) => p.type === 'free' && p.days === 30 && p.daily === 1000 && p.plan === 'pass').length === 3, '서버에 자유이용권 30일·하루 1000으로 저장');
+  ok($$('main tbody tr').filter(tr => /자유이용권/.test(tr.textContent) && tr.textContent.includes('무제한 (하루 1,000)')).length === 3, '목록에 자유이용권·무제한 (하루 1,000)');
 
   // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
   w.NadoAdmin.go('pricing'); await wait(80);

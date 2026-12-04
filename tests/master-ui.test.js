@@ -65,7 +65,7 @@ const backupFiles = d => { const b = d.subs['.nado-backup']; if (!b) return {}; 
   ok(Object.keys(bk).some(n => /_되돌리기_마스터\.ndc$/.test(n)), '되돌리기 전 지금 목차도 백업 (_되돌리기_마스터.ndc)');
   // 4. 마스터 하나만 열면: 작품 폴더째 열어 달라고
   await run(`openPickedZip(new File(['x'], '_마스터.ndc'))`); await wait();
-  ok($('#toast').textContent.startsWith('목차(_마스터.ndc)는 작품 폴더째'), '_마스터.ndc 하나만 열면 작품 폴더를 열라고 안내');
+  ok($('#toast').textContent.startsWith('프로젝트 파일(_마스터.ndc)은 작품 폴더째'), '_마스터.ndc 하나만 열면 작품 폴더를 열라고 안내');
 
   // 5. 예전 구성.md → 저장할 때 _마스터.ndc 로, 구성.md 는 백업 후 지움. 새 화 파일 번호는 겹치지 않게
   const B = page(null);

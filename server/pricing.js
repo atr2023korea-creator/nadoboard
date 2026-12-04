@@ -53,7 +53,7 @@ const PAY = { periodDays: 30, refundDays: 7, retryDays: [1, 2, 3], graceDays: 3,
 // share: 작가 몫 = 순매출 × 비율. 19세는 무조건 5:5(예외 없음), 일반은 70%·신규 1년 80%
 // 순매출 = 낸 돈 − 부가세(1/11) − 결제 수수료 − 환전 수수료 (보너스 포인트는 0). 차지백은 그 묶음으로 낸 작가 몫을 되돌림
 const POINTS = {
-  krwPerPoint: 100, vatRate: 1 / 11, paidDays: 5 * 365, bonusDays: 90, refundDays: 7,
+  krwPerPoint: 100, vatRate: 1 / 11, paidDays: 365 /* 유료 포인트 이용·환불 기간 = 결제일부터 1년 (토스페이먼츠 계약 조건 2026-12-04, 예전 5년) */, bonusDays: 90, refundDays: 7,
   share: { general: 0.7, generalNew: 0.8, adult: 0.5 },
   // 국내 독자 충전 묶음 (포트원 + 토스페이먼츠 → 출처 kr_pg). 1P = 100원 그대로, 덤 없음 — 대표님 확정 전 값(덤·묶음은 나중에 여기만 고침)
   packs: { p10: { points: 10, krw: 1000 }, p30: { points: 30, krw: 3000 }, p50: { points: 50, krw: 5000 }, p100: { points: 100, krw: 10000 } },

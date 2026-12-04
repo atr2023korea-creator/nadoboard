@@ -17,7 +17,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '', onPayTest = null, holdConfirm = null;
+  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '', onPayTest = null, holdConfirm = null, dropConfirm = 0;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
@@ -30,6 +30,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
+        if (dropConfirm && p === '/v1/pay/confirm') { dropConfirm--; throw new TypeError('Failed to fetch'); } // 서버는 처리했는데 답이 끊김
         if (payClosed && p === '/v1/pricing') j.payClosed = true;
         return { ok: r.ok, status: r.status, json: async () => j };
       };
@@ -236,4 +237,24 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     ok(!sent.some(x => x.p === '/v1/pay/confirm') && D.querySelector('#prob-dlg').open && D.querySelector('#prob-h').textContent === '다시 로그인해 주세요' && D.querySelector('#prob-why').textContent.includes('다시 결제하지 말고 로그인만') && !d17.window.location.search.includes('pay_order'), '돌아왔는데 로그인 끝남: 확인 안 하고 \'다시 결제하지 말고 로그인만\' 안내');
     D.querySelector('#prob-dlg').open = false; D.querySelector('#dev-email').value = E; D.querySelector('#b-code').click(); await wait(150); D.querySelector('#b-verify').click(); await wait(400);
     ok(sent.some(x => x.p === '/v1/pay/confirm' && x.body.orderId === co.orderId && x.body.billingKey === key) && store.getUser(E).plan === 'basic' && D.querySelector('#done-dlg').open && !d17.window.sessionStorage.getItem('nadotool-pay-pending'), '다시 로그인하면 같은 결제를 이어서 확인 → 요금제 반영, 완료 창'); }
+  // 확인 답이 끊김(서버는 카드 결제까지 함): '결제가 안 됐다'가 아니라 '다시 결제하지 마세요' → 탭으로 돌아오면 이어서 확인 (같은 요금제라고 막지 않음)
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const E = 'unsure@example.com', c18 = (await J('/v1/auth/start', { email: E })).devCode, t18 = (await J('/v1/auth/verify', { email: E, code: c18, device: 't', scopes: ['pay'] })).token;
+    seedMe = JSON.stringify({ token: t18, email: E }); const d18 = open(); await wait(200); seedMe = ''; const D = d18.window.document;
+    dropConfirm = 2; D.querySelector('#list .row[data-id="plan:basic"] button').click(); await wait(2200); // 한 번 더 해도 끊김
+    ok(store.getUser(E).plan === 'basic' && D.querySelector('#prob-dlg').open && D.querySelector('#prob-h').textContent === '결제 확인이 끝나지 않았어요' && D.querySelector('#prob-why').textContent.includes('다시 결제하지 마세요') && d18.window.sessionStorage.getItem('nadotool-pay-pending'), '확인 답이 끊김: \'결제 확인이 끝나지 않았어요 · 다시 결제하지 마세요\', 이 탭에 맡김');
+    D.querySelector('#prob-dlg').open = false; sent.length = 0; D.dispatchEvent(new d18.window.Event('visibilitychange')); await wait(400);
+    ok(sent.some(x => x.p === '/v1/pay/confirm') && D.querySelector('#done-dlg').open && !D.querySelector('#prob-dlg').open && !d18.window.sessionStorage.getItem('nadotool-pay-pending') && store.ordersOf(E).filter(o => o.status === 'paid').length === 1, '탭으로 돌아오면 이어서 확인 → 완료 창, 결제는 한 번');
+    // 한 번만 끊기면: 1.5초 뒤 저절로 한 번 더 확인 → 오류 창 없이 완료
+    { D.querySelector('#prob-dlg').open = false; d18.window.sessionStorage.removeItem('nadotool-pay-pending'); D.querySelector('#done-dlg').open = false; d18.window.eval('stage = 0; render()');
+      dropConfirm = 1; sent.length = 0; D.querySelector('#list .row[data-id="pack:pack100"] button').click(); await wait(2200);
+      ok(sent.filter(x => x.p === '/v1/pay/confirm').length === 2 && !D.querySelector('#prob-dlg').open && D.querySelector('#done-dlg').open && D.querySelector('#done-p').textContent.includes('추가 크레딧') && !d18.window.sessionStorage.getItem('nadotool-pay-pending'), '확인 답이 한 번 끊기면 1.5초 뒤 저절로 다시 확인 → 오류 창 없이 완료'); }
+    d18.window.sessionStorage.setItem('nadotool-pay-pending', JSON.stringify({ id: 'x', r: {}, info: {}, who: 'other@example.com' })); sent.length = 0; D.querySelector('#done-dlg').open = false; await d18.window.eval('payBack()');
+    ok(!sent.some(x => x.p === '/v1/pay/confirm') && d18.window.sessionStorage.getItem('nadotool-pay-pending') && D.querySelector('#prob-dlg').open && D.querySelector('#prob-why').textContent.includes('그 계정으로 로그인하면') && D.querySelector('#prob-why').textContent.includes('other@example.com'), '다른 계정이 맡긴 확인은 하지 않고 남겨 둠 + 그 계정으로 로그인하라는 안내'); }
+  // 가운데 창 안 버튼의 말풍선은 창 안에 (창 뒤 어두운 막 아래에 깔리지 않게), 저절로 잡힌 포커스(손가락)에는 안 띄움
+  { const d19 = open(); await wait(150); const W = d19.window, D = W.document;
+    W.eval("problem('x', { code: 'network' })"); D.querySelector('#prob-close').focus(); await wait(30);
+    const touch = !D.querySelector('#tip').classList.contains('show');
+    D.querySelector('#prob-close').blur(); D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Tab' })); D.querySelector('#prob-close').focus(); await wait(30);
+    ok(touch && D.querySelector('#tip').classList.contains('show') && D.querySelector('#tip').parentElement === D.querySelector('#prob-dlg'), '창 안 버튼 말풍선: 키보드로 옮길 때만, 창 안에 띄움'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

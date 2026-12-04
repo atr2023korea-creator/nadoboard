@@ -124,14 +124,16 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   // 다운로드: 받을 수 있는 파일은 실제로 있고, 아직 없는 것은 버튼 대신 소식 링크
   const dl = await open('download.html');
   const files = dl.$$('a[download]').map(a => a.getAttribute('href'));
-  ok(dl.$('#dl-now #pc a[download]') && dl.$('#pc a[download] ~ .wininst') && dl.$$('#pc .wininst li').length === 3 && dl.$('#pc .wininst').textContent.includes('[추가 정보]') && dl.$('#pc .wininst').textContent.includes('[실행]') && dl.$('#pc .wininst').textContent.includes('[계속]') && dl.$('#pc .wininst').textContent.includes('스마트 앱 컨트롤') && dl.$('#pc .wininst a[href="support.html"]').dataset.tip && dl.$('#pc .wininst a[href="faq.html#install"]').dataset.tip && dl.$('#pc .meta').textContent.includes('0.1.0') && dl.$$('#dl-soon .dlc').map(c => c.id).join() === 'tablet,memo,ipad,mac' && dl.$$('#dl-soon .dlc a').every(a => a.getAttribute('href') === 'news.html' && !a.hasAttribute('download')) && !dl.$('#dl-soon').hidden && dl.$('#dl-soon h2').textContent === '개발 중',
-    '다운로드: 윈도우 설치판은 지금 받기(0.1.0·PC 보호 창 안내), 태블릿·나도메모·아이패드·맥은 개발 중 칸(소식 링크)');
+  ok(dl.$('#dl-now #pc a[download]') && dl.$('#pc a[download] ~ .wininst') && dl.$$('#pc .wininst li').length === 3 && dl.$('#pc .wininst').textContent.includes('[추가 정보]') && dl.$('#pc .wininst').textContent.includes('[실행]') && dl.$('#pc .wininst').textContent.includes('[계속]') && dl.$('#pc .wininst').textContent.includes('스마트 앱 컨트롤') && dl.$('#pc .wininst a[href="support.html"]').dataset.tip && dl.$('#pc .wininst a[href="faq.html#install"]').dataset.tip && dl.$('#pc .meta').textContent.includes('0.1.1') && dl.$$('#dl-soon .dlc').map(c => c.id).join() === 'tablet,memo,ipad,mac' && dl.$$('#dl-soon .dlc a').every(a => a.getAttribute('href') === 'news.html' && !a.hasAttribute('download')) && !dl.$('#dl-soon').hidden && dl.$('#dl-soon h2').textContent === '개발 중',
+    '다운로드: 윈도우 설치판은 지금 받기(0.1.1·PC 보호 창 안내), 태블릿·나도메모·아이패드·맥은 개발 중 칸(소식 링크)');
   ok(files.join(',') === ['pc', 'board-html', 'board-zip', 'skill'].map(k => 'https://nado-api.atr2023korea.workers.dev/v1/dl/' + k).join(',') && ['nadoboard.html', 'nadoboard-0.2.0.zip', 'nadoconti-skill.zip'].every(x => fs.existsSync(path.join(SITE, 'download', x))), '다운로드: 나도 서버 주소(/v1/dl/*) → site/download/의 실제 파일');
   // SHA-256: 자리표시(빈 값)면 숨김, 64글자 값을 넣으면 버튼 아래에 값·확인법(PowerShell Get-FileHash) 한 줄
   const dlSrc = fs.readFileSync(path.join(SITE, 'data/downloads.js'), 'utf8');
-  ok(/const NADO_DL_SHA256 = \{ pc: '' \}/.test(dlSrc) && dl.$('#pc .sha').hidden && dl.$('#pc .sha').textContent.includes('Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256'), 'SHA-256 자리표시: 값이 없으면 줄을 숨김');
+  // 릴리스 때 넣은 값(64글자)은 버튼 아래에 소문자로 보이고, 값을 비우면 줄을 숨긴다
+  const shaVal = (dlSrc.match(/NADO_DL_SHA256 = \{ pc: '([0-9A-Fa-f]*)' \}/) || [])[1];
+  ok(shaVal !== undefined && (shaVal === '' ? dl.$('#pc .sha').hidden : (shaVal.length === 64 && !dl.$('#pc .sha').hidden && dl.$('#pc .sha .hash').textContent === shaVal.toLowerCase())) && dl.$('#pc .sha').textContent.includes('Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256'), 'SHA-256: 넣은 값이면 보이고(소문자), 빈 값이면 숨김');
   const fakeSha = 'ab'.repeat(32);
-  dl.w.eval('{' + dlSrc.replace("pc: ''", "pc: '" + fakeSha.toUpperCase() + "'") + '}');
+  dl.w.eval('{' + dlSrc.replace(/pc: '[0-9A-Fa-f]*' \}/, "pc: '" + fakeSha.toUpperCase() + "' }") + '}');
   ok(!dl.$('#pc .sha').hidden && dl.$('#pc .sha .hash').textContent === fakeSha && dl.$('#pc .sha .hash').dataset.tip && /바뀌지 않았는지/.test(dl.$('#pc .sha').textContent), 'SHA-256 값을 넣으면 버튼 아래에 보임 (소문자, 말풍선)');
   // 이용약관: 토스페이먼츠 심사 문구(그대로), 양도 금지, 7일 환불, 충전 경로
   const termsSrc = fs.readFileSync(path.join(SITE, 'terms.html'), 'utf8');

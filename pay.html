@@ -192,6 +192,7 @@ const I18N = {
     'done.closeHint': '이 창은 직접 닫아 주세요 (브라우저 탭의 닫기 단추).',
     'btn.stay': '이 페이지 계속 보기', 'tip.stay': '이 페이지 계속 보기\n완료 창만 닫고 결제 페이지에 남아요. 결제 기록·영수증을 볼 수 있어요.',
     'btn.closeTab': '창 닫고 나도보드로', 'tip.closeTab': '창 닫고 나도보드로\n이 브라우저 탭을 닫아요. 나도보드로 돌아가면 바뀐 요금제가 보여요.',
+    backLogin: '결제사에서 돌아왔는데 로그인이 끝나 있었어요. 다시 결제하지 말고 로그인만 하면 이 결제를 이어서 마무리해요.',
     paidMaybe: '결제는 이미 됐을 수 있어요. 다시 로그인하면 결제 기록에 보여요. 다시 결제하지 마세요.',
     'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
     'err.stale_quote': '다른 창에서 요금제가 바뀌어 이 결제는 멈췄어요. 돈은 나가지 않았어요. 요금표를 새로 불러왔으니 다시 골라 주세요.',
@@ -248,6 +249,7 @@ const I18N = {
     'done.closeHint': 'Please close this window yourself (the close button on the browser tab).',
     'btn.stay': 'Stay on this page', 'tip.stay': 'Stay on this page\nCloses only this message and stays on the payment page, where you can see your history and receipts.',
     'btn.closeTab': 'Close and go back', 'tip.closeTab': 'Close and go back to NadoBoard\nCloses this browser tab. Go back to NadoBoard to see your new plan.',
+    backLogin: 'You came back from the payment page, but your sign-in had ended. Do not pay again: just sign in and we will finish this payment.',
     paidMaybe: 'Your payment may already have gone through. Sign in again to see it in your payment history. Please do not pay again.',
     'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices', 'prob.relogin': 'Please sign in again',
     'err.stale_quote': 'Your plan was changed in another window, so this payment was stopped. No money was taken. The prices have been reloaded. Please choose again.',
@@ -345,7 +347,7 @@ async function google() {
 }
 async function devCode() { try { const r = await call('/v1/auth/start', { method: 'POST', body: { email: $('#dev-email').value.trim() } }); if (r.devCode) $('#dev-code').value = r.devCode; } catch (e) { problem(t('prob.login'), e); } }
 async function devVerify() { try { await signed(await call('/v1/auth/verify', { method: 'POST', body: { email: $('#dev-email').value.trim(), code: $('#dev-code').value.trim(), device: '나도툴 웹 결제', scopes: ['pay'] } })); } catch (e) { problem(t('prob.login'), e); } }
-async function signed(r) { me.token = String(r.token || ''); me.email = r.user?.email || ''; saveMe(); $('#gsi-box').hidden = true; await load(); }
+async function signed(r) { me.token = String(r.token || ''); me.email = r.user?.email || ''; saveMe(); $('#gsi-box').hidden = true; await load(); await payBack(); }
 async function logout() { try { await call('/v1/auth/logout', { method: 'POST', body: {} }); } catch { } me.token = ''; me.email = ''; saveMe(); st = null; render(); }
 
 // 포트원 결제창. 자동결제는 카드 등록(빌링키 발급), 한 번 결제는 결제창. 서버에 포트원 키가 없으면(개발) 모의 대행사로 흉내
@@ -360,14 +362,22 @@ function backUrl(orderId) { const u = new URL(location.href); BACK_KEYS.forEach(
 // 한 번 결제는 결제창에서 이미 돈이 나갔다 → 그 뒤 확인에서 로그인이 끝났다고 하면 '다시 결제하지 마세요'를 붙인다 (두 번 결제 막기)
 const afterPaid = p => p.catch(e => { throw e?.code === 'no_auth' ? { ...e, why: t('paidMaybe') } : e; });
 async function payBack() {
-  const u = new URL(location.href), id = u.searchParams.get('pay_order');
-  if (!id) return;
-  const g = k => u.searchParams.get(k) || '', r = { code: g('code'), pgCode: g('pgCode'), message: g('message') || g('pgMessage'), billingKey: g('billingKey') };
-  BACK_KEYS.forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); // 새로 고침해도 두 번 확인하지 않게
-  let info = {}; try { info = JSON.parse(sessionStorage.getItem('nadotool-pay-back') || '{}'); } catch { }
-  sessionStorage.removeItem('nadotool-pay-back');
-  if (info.orderId !== id) info = {};
-  if (!me.token) return;
+  const u = new URL(location.href); let id = u.searchParams.get('pay_order'), r, info = {};
+  if (id) {
+    const g = k => u.searchParams.get(k) || ''; r = { code: g('code'), pgCode: g('pgCode'), message: g('message') || g('pgMessage'), billingKey: g('billingKey') };
+    BACK_KEYS.forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); // 새로 고침해도 두 번 확인하지 않게
+    try { info = JSON.parse(sessionStorage.getItem('nadotool-pay-back') || '{}'); } catch { }
+    sessionStorage.removeItem('nadotool-pay-back');
+    if (info.orderId !== id) info = {};
+  } else { // 돌아왔을 때 로그인이 끝나 있었으면: 다시 로그인한 뒤 여기서 이어서 확인
+    let pend = null; try { pend = JSON.parse(sessionStorage.getItem('nadotool-pay-pending') || 'null'); } catch { }
+    if (!pend?.id || !me.token) return;
+    sessionStorage.removeItem('nadotool-pay-pending'); ({ id, r, info } = pend);
+  }
+  if (!me.token) { // 결과를 버리면 한 번 결제는 돈만 나가고 화면은 모름 → 또 결제할 수 있다 (2026-12-04)
+    if (!r.code) { try { sessionStorage.setItem('nadotool-pay-pending', JSON.stringify({ id, r, info })); } catch { } problem(t('prob.pay'), { code: 'no_auth', why: t('backLogin') }); }
+    return;
+  }
   try {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
     stage = 3; render();

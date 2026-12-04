@@ -6,7 +6,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const win = process.platform === 'win32';
-const APP = 'com.atrnova.nadoboard', PORT = 9334;
+const APP = 'com.atrnova.nadoboard', PORT = +process.env.NADO_CDP_PORT || 9334; // 휴대폰 시험이 9334를 쓰고 있으면 다른 번호로
 function adbPath() {
   const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, win && process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk'), !win && path.join(process.env.HOME || '', 'Library/Android/sdk')].filter(Boolean).find(p => fs.existsSync(p));
   return sdk ? path.join(sdk, 'platform-tools', win ? 'adb.exe' : 'adb') : 'adb';

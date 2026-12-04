@@ -21,12 +21,26 @@ ok(!out.includes(JSZIP_CDN) && out.includes('vendor/jszip/jszip.min.js') && fs.e
 ok(out.replace('\n' + HEAD, '').split('vendor/jszip/jszip.min.js').join(JSZIP_CDN) === editor, '그 밖에는 편집기를 한 글자도 바꾸지 않음');
 ok(EXTRA.every(f => fs.existsSync(path.join(ROOT, f))) && /DRAW_URL = \{ draw: 'draw.html', pen: 'pen.html', balloon: 'balloon.html' \}/.test(editor), '그리기·펜·말풍선 화면과 부품을 같이 넣음 (편집기가 부르는 이름과 같음)');
 
+{ // 편집기가 창 안에 여는 화면(iframe)은 모두 앱에 넣는다 — video/editor.html 이 빠져 [영상 편집]이 하얀 빈칸이던 것 (2026-12-04 실기기)
+  const frames = [...new Set([...editor.matchAll(/iframe'?,\s*\{\s*src:\s*[`'"]([\w./-]+\.html)/g)].map(m => m[1]))];
+  const missing = frames.filter(f => f !== 'viewer.html' && !EXTRA.includes(f));
+  ok(frames.includes('video/editor.html') && !missing.length, '편집기가 여는 화면 모두 앱에 넣음 (영상편집기 video/editor.html 포함)' + (missing.length ? ' — 빠짐: ' + missing : ''));
+  ok(['video/editor-core.js', 'video/animatic-core.js'].every(f => EXTRA.includes(f)), '영상편집기 부품(editor-core.js·animatic-core.js)도 함께'); }
+
 // 2. 설정 파일: 앱 이름 나도보드, 회사 Atrnova, 데스크톱판과 같은 앱 id (철칙 5: 개인 이름 없음)
 const cap = JSON.parse(read('capacitor.config.json')), pkg = JSON.parse(read('package.json')), man = JSON.parse(read('web/manifest.webmanifest'));
 ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && cap.webDir === 'www', 'Capacitor: com.atrnova.nadoboard · 나도보드 · www');
 // android.captureInput 은 켜지 않는다: 켜면 웹뷰의 진짜 키보드 연결 대신 빈 BaseInputConnection 을 써서 삼성 키보드 한글 조합이 깨지고('놓ㄱ 는ㄱ')
 // 느려지고 지우기를 누르고 있으면 커서가 사라졌다 (2026-12-03 소설 화면)
 ok(!(cap.android && cap.android.captureInput), 'Capacitor android.captureInput 꺼짐 (한글 조합·커서는 웹뷰 기본 키보드 연결로)');
+// 출시판 (2026-12-07): 판 1.0.0, 서명 키·비밀번호는 저장소 밖 파일에서만 읽음
+{ const g = read('android/app/build.gradle');
+  ok(/versionName "1\.0\.0"/.test(g) && +(/versionCode (\d+)/.exec(g) || [])[1] > 1 && pkg.version === '1.0.0', '출시판 판 번호 1.0.0 (versionCode 1보다 큼: 예전 판 위에 업데이트)');
+  ok(/user\.home"\) \+ "\/\.nado\/tablet-release\.properties"/.test(g) && !/storePassword\s+["']/.test(g) && /signingConfig signingConfigs\.release/.test(g), '출시 서명: 키 설정은 저장소 밖(~/.nado), gradle에 비밀번호를 적지 않음');
+  const rk = read('tools/release-key.js'), rel = read('tools/release.js');
+  ok(/-storepass:env/.test(rk) && !/-storepass', pw/.test(rk) && /이미 있어요/.test(rk), '출시 키 만들기: 비밀번호는 직접 입력·명령줄에 안 보임, 이미 있으면 덮어쓰지 않음');
+  ok(/assembleRelease/.test(rel) && /NadoBoard-Tablet-\$\{ver\}\.apk/.test(rel) && /sha1\.js', '--apk'/.test(rel) && pkg.scripts['apk-release'] === 'node tools/release.js', '출시 apk 만들기: npm run apk-release → dist/tablet/NadoBoard-Tablet-<판>.apk + SHA-1');
+  ok(!fs.readdirSync(T).some(f => /\.(jks|keystore|properties)$/.test(f)) && !fs.existsSync(path.join(T, 'android', 'app', 'release.jks')), '저장소에 서명 키 없음'); }
 ok(man.name === '나도보드' && man.lang === 'ko' && man.display === 'standalone' && man.orientation === 'any' && man.icons.some(i => i.purpose === 'maskable'), '설치형 웹앱 정보: 한국어 이름, 가로·세로 모두, 아이콘');
 ok(['icon-192.png', 'icon-512.png', 'icon-maskable.png'].every(f => fs.existsSync(path.join(T, 'web/icons', f))), '아이콘 파일 있음');
 const holder = (/Copyright \(c\) \d{4} (.+)/.exec(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8')) || [])[1] || '';
@@ -180,7 +194,7 @@ setTimeout(async () => {
   // 3-3. 다시 고를 때는 목록에 작품이 보이고, 취소하면 AbortError
   const pick2 = w.showDirectoryPicker();
   const dlg2 = await until(() => doc.querySelector('#nt-pick'));
-  ok([...dlg2.querySelectorAll('.nt-work')].map(b => b.textContent).join() === '📁 하루의길', '작품 목록');
+  ok([...dlg2.querySelectorAll('.nt-work')].map(b => b.textContent).join() === '하루의길' && !!dlg2.querySelector('.nt-work svg'), '작품 목록 (이모지 대신 선 아이콘)');
   dlg2.querySelector('.nt-new').value = '하루의길'; dlg2.querySelector('button.primary').click(); await wait();
   ok(/같은 이름/.test(dlg2.querySelector('.nt-msg').textContent), '같은 이름 작품은 새로 만들지 않고 안내');
   [...dlg2.querySelectorAll('button')].find(b => b.textContent === '취소').click();

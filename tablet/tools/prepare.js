@@ -24,7 +24,9 @@ const HEAD = [
   ...(fs.existsSync(path.join(ROOT, 'cloud', 'client.js')) ? ['<script src="cloud/client.js"></script>'] : []),
   '<script src="tablet-shim.js"></script>',
 ].join('\n');
-const OPTIONAL = ['ndc-master.js', 'cloud/client.js']; // 다른 세션 작업: main에 들어와 있으면 함께 넣는다
+// 영상편집기(video/, 편집기 [영상 편집] 탭이 video/editor.html 을 창 안에 연다. 빠지면 하얀 빈칸 — 2026-12-04 실기기에서 찾음)
+const VIDEO = ['video/editor.html', 'video/editor-core.js', 'video/animatic.html', 'video/animatic-core.js'];
+const OPTIONAL = ['ndc-master.js', 'cloud/client.js', ...VIDEO]; // 다른 세션 작업: main에 들어와 있으면 함께 넣는다
 const EXTRA = ['draw.html', 'pen.html', 'balloon.html', 'ndx-core.js', ...OPTIONAL].filter(f => !OPTIONAL.includes(f) || fs.existsSync(path.join(ROOT, f)));
 
 // 편집기 html → 앱용 index.html (시험에서도 쓴다)

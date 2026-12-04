@@ -7,8 +7,8 @@ android {
         applicationId "com.atrnova.nadoboard"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 100
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +16,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 출시 서명: 키와 비밀번호는 저장소 밖 파일(NADO_TABLET_SIGNING 또는 ~/.nado/tablet-release.properties)에만 둔다.
+    // 만들기: node tools/release-key.js (비밀번호는 그 창에서 직접 입력). 파일이 없으면 출시판은 서명 없이 만들어지고 tools/release.js가 멈춘다.
+    def signFile = file(System.getenv("NADO_TABLET_SIGNING") ?: (System.getProperty("user.home") + "/.nado/tablet-release.properties"))
+    def sign = new Properties()
+    if (signFile.exists()) signFile.withInputStream { sign.load(it) }
+    signingConfigs {
+        if (sign.storeFile) {
+            release {
+                storeFile file(sign.storeFile)
+                storePassword System.getenv("NADO_KS_PASS") // tools/release.js가 잠근 예비본에서 풀어 넘김
+                keyAlias sign.keyAlias
+                keyPassword System.getenv("NADO_KS_PASS")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (sign.storeFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

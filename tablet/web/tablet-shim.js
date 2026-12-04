@@ -204,6 +204,7 @@
 
   /* ---------- 작품 폴더 고르기 창 (운영체제 폴더 고르기 대신) ---------- */
   const safeWork = n => String(n || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^\.+/, '').trim().slice(0, 80);
+  const FOLDER_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>';
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); e.append(...kids); return e; };
   // 오류·안 되는 일은 화면 가운데 창으로 크게 알린다 (2026-12-01 사용자 지시: 작은 글씨로만 두지 않음)
   Object.assign(T.ko, {
@@ -238,7 +239,8 @@
       const items = el('div', { class: 'nt-list' });
       if (!list.length) items.append(el('p', { class: 'nt-empty' }, t('empty')));
       for (const n of list) {
-        const b = el('button', { type: 'button', class: 'nt-work', 'data-tip': t('workTip') }, '📁 ' + n);
+        const b = el('button', { type: 'button', class: 'nt-work', 'data-tip': t('workTip') }, n);
+        b.insertAdjacentHTML('afterbegin', FOLDER_ICO); // 색 이모지 대신 선 아이콘 (이모지 아이콘 금지)
         b.addEventListener('click', () => finish(n));
         items.append(b);
       }
@@ -267,7 +269,7 @@ dialog.nt-pick{max-width:min(560px,94vw);width:100%}
 dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
 .nt-pick h3{margin:0 0 6px}.nt-hint,.nt-empty,.nt-msg{font-size:14px;color:var(--muted);margin:4px 0 10px}
 .nt-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin-bottom:10px}
-.nt-work{text-align:left;min-height:48px;font-size:17px;padding:8px 12px}
+.nt-work{text-align:left;min-height:48px;font-size:17px;padding:8px 12px;display:flex;align-items:center;gap:10px}.nt-work svg{flex:none;width:20px;height:20px;opacity:.8}
 .nt-row{display:flex;gap:8px;align-items:center}.nt-end{justify-content:flex-end;margin-top:6px}
 .nt-new{flex:1;min-height:44px;font-size:17px;padding:6px 10px}.nt-pick button{min-height:44px}`;
   document.addEventListener('DOMContentLoaded', () => document.head.append(el('style', { id: 'nt-style' }, css)));

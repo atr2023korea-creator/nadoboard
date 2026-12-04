@@ -33,9 +33,9 @@ ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && ca
 // android.captureInput 은 켜지 않는다: 켜면 웹뷰의 진짜 키보드 연결 대신 빈 BaseInputConnection 을 써서 삼성 키보드 한글 조합이 깨지고('놓ㄱ 는ㄱ')
 // 느려지고 지우기를 누르고 있으면 커서가 사라졌다 (2026-12-03 소설 화면)
 ok(!(cap.android && cap.android.captureInput), 'Capacitor android.captureInput 꺼짐 (한글 조합·커서는 웹뷰 기본 키보드 연결로)');
-// 출시판 (2026-12-07): 판 1.0.0, 서명 키·비밀번호는 저장소 밖 파일에서만 읽음
+// 출시판 (2026-12-07): 판 1.0.1 (101), 서명 키·비밀번호는 저장소 밖 파일에서만 읽음
 { const g = read('android/app/build.gradle');
-  ok(/versionName "1\.0\.0"/.test(g) && +(/versionCode (\d+)/.exec(g) || [])[1] > 1 && pkg.version === '1.0.0', '출시판 판 번호 1.0.0 (versionCode 1보다 큼: 예전 판 위에 업데이트)');
+  ok(/versionName "1\.0\.1"/.test(g) && +(/versionCode (\d+)/.exec(g) || [])[1] === 101 && pkg.version === '1.0.1', '판 번호 1.0.1 (101): 1.0.0(100) 위에 업데이트, versionName·package.json 같음');
   ok(/user\.home"\) \+ "\/\.nado\/tablet-release\.properties"/.test(g) && !/storePassword\s+["']/.test(g) && /signingConfig signingConfigs\.release/.test(g), '출시 서명: 키 설정은 저장소 밖(~/.nado), gradle에 비밀번호를 적지 않음');
   const rk = read('tools/release-key.js'), rel = read('tools/release.js');
   ok(/-storepass:env/.test(rk) && !/-storepass', pw/.test(rk) && /이미 있어요/.test(rk), '출시 키 만들기: 비밀번호는 직접 입력·명령줄에 안 보임, 이미 있으면 덮어쓰지 않음');
@@ -89,7 +89,7 @@ function fakeCap(w) {
   const printed = []; const NadoPrint = { print: async o => { printed.push(o); } }; w.__printed = printed; const opened = []; const NadoBrowser = { openChrome: async o => { opened.push(o.url); return { app: w.__browserApp || 'chrome' }; } }; w.__opened = opened;
   w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser })[n] };
   w.__listeners = listeners; w.__shared = shared;
-  w.fetch = async (url, opt = {}) => { fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
+  w.fetch = async (url, opt = {}) => { if (/\/v1\/app\/latest/.test(url)) { (w.__latestCalls = w.__latestCalls || []).push(url); const L = w.__latest; return { ok: !!L, status: L ? 200 : 404, json: async () => L || { error: "not_found" } }; } fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
 // 마스터 콘티 엔진(ndc-master.js)이 저장소에 있으면 앱처럼 연결 코드 앞에 넣는다 (prepare.js 와 같음)
 const MASTER_JS = path.join(ROOT, 'ndc-master.js'), hasMaster = fs.existsSync(MASTER_JS);
@@ -526,6 +526,32 @@ setTimeout(async () => {
     [...kd4.querySelectorAll('button')].find(b => b.textContent === '연결 끊기').click(); await kp4;
     ok(!store.has('claude') && !(await sw.nadoDesktop.claudeStatus()).connected, '연결 끊기: 보안 저장소의 키도 지움');
     sec.window.close();
+  }
+
+  // 4-10. 새 버전 알림 (2026-12-04 대표님 지시): 켤 때 서버에 최신 태블릿판을 묻고, 새 판이면 [받기]로 크롬에서 내려받기
+  {
+    const S = w.__nadoTabletShim, card = () => doc.querySelector('#nt-update');
+    const prefs0 = w.localStorage.getItem('nadoboard-prefs'); w.localStorage.setItem('nadoboard-prefs', JSON.stringify({ ...JSON.parse(prefs0 || '{}'), lang: 'ko' })); // 앞 시험이 영어로 바꿔 둠
+    w.__latest = null; doc.querySelector('#nt-update')?.remove();
+    ok(await S.updateOnStart() === null && !card() && /\/v1\/app\/latest\?app=tablet&v=0\.1\.0$/.test(w.__latestCalls.at(-1)), '서버가 모르면(404) 조용히 넘어감, 묻는 주소는 /v1/app/latest?app=tablet&v=<지금 판>');
+    w.__latest = { version: '0.1.0', code: 1, url: 'https://nadotool.com/download/nadoboard.apk' };
+    ok(await S.updateOnStart() === null && !card(), '같은 판(code가 같음)이면 알림 없음');
+    w.__latest = { version: '9.9.9', code: 999, url: 'https://evil.example.com/x.apk' };
+    ok(await S.updateOnStart() === null && !card(), '내려받기 주소가 나도·GitHub https가 아니면 알림 없음');
+    w.__latest = { tablet: { version: '1.0.1', code: 101, url: 'https://nadotool.com/download/NadoBoard-Tablet-1.0.1.apk', notes: '버그를 고쳤어요', notesEn: 'Bug fixes' } };
+    const u = await S.updateOnStart();
+    const c = card(), bs = c ? [...c.querySelectorAll('button')] : [];
+    ok(u && u.code === 101 && c && /새 버전이 있어요 \(0\.1\.0 → 1\.0\.1\)/.test(c.textContent) && /버그를 고쳤어요/.test(c.textContent), '새 판이면 알림 카드: 지금 판 → 새 판, 바뀐 점 ({tablet:{…}} 모양도 읽음)');
+    ok(bs.length === 2 && bs.every(b => (b.dataset.tip || '').includes('\n')) && !bs.some(b => b.title), '[나중에]·[받기] 모두 말풍선 (철칙 1)');
+    bs.find(b => b.textContent === '받기').click(); await wait(20);
+    ok(w.__opened.at(-1) === 'https://nadotool.com/download/NadoBoard-Tablet-1.0.1.apk' && !!card(), '[받기]: 내려받기 주소를 크롬으로 엶 (카드는 남음)');
+    bs.find(b => b.textContent === '나중에').click();
+    ok(!card(), '[나중에]: 카드 닫힘');
+    w.__latest = { version: '1.0.2', code: 102, url: 'https://github.com/atr2023korea-creator/nado/releases/download/t/NadoBoard-Tablet.apk', force: true };
+    await S.updateOnStart();
+    ok(card() && ![...card().querySelectorAll('button')].some(b => b.textContent === '나중에') && /꼭 받아야/.test(card().textContent), '꼭 받아야 하는 판(force)은 [나중에] 없이 안내');
+    card().remove(); w.__latest = null;
+    if (prefs0 === null) w.localStorage.removeItem('nadoboard-prefs'); else w.localStorage.setItem('nadoboard-prefs', prefs0);
   }
 
   // 5. 앱이 아닐 때(설치형 웹앱·브라우저)는 아무것도 바꾸지 않음

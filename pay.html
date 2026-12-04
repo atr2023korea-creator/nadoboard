@@ -365,12 +365,14 @@ const BACK_KEYS = ['pay_order', 'paymentId', 'billingKey', 'code', 'message', 'p
 function backUrl(orderId) { const u = new URL(location.href); BACK_KEYS.forEach(k => u.searchParams.delete(k)); u.searchParams.set('pay_order', orderId); return u.href; }
 // 한 번 결제는 결제창에서 이미 돈이 나갔다 → 그 뒤 확인에서 로그인이 끝났다고 하면 '다시 결제하지 마세요'를 붙인다 (두 번 결제 막기)
 // 확인 결과를 모르는 오류(연결 끊김·서버 오류)도 같다 — 자동결제도 서버가 카드 결제를 했을 수 있다. 이 탭에 맡겨 두고 새로 고침·다시 로그인·탭으로 돌아오면 이어서 확인 (2026-12-04)
-const afterPaid = (p, pend) => p.catch(e => {
+const afterPaid = async (fn, pend) => {
+  let e; try { return await fn(); } catch (x) { e = x; }
+  if (['network', 'server', 'other'].includes(e?.code)) { await new Promise(r => setTimeout(r, 1500)); try { return await fn(); } catch (x) { e = x; } } // 잠깐 끊긴 것이면 한 번 더 (같은 주문 확인은 두 번 와도 한 번만 결제)
   const unsure = ['network', 'server', 'other'].includes(e?.code), lost = e?.code === 'no_auth' && !pend.info?.recurring; // 자동결제는 로그인이 끝나면 서버가 결제 전에 거절 → 결제 안 됨
   if (!unsure && !lost) throw e;
   try { sessionStorage.setItem('nadotool-pay-pending', JSON.stringify({ ...pend, unsure: true, who: me.email })); } catch { }
   throw unsure ? { code: 'paid_unsure' } : { ...e, why: t('paidMaybe') };
-});
+};
 async function payBack() {
   const u = new URL(location.href); let id = u.searchParams.get('pay_order'), r, info = {};
   if (id) {
@@ -393,7 +395,7 @@ async function payBack() {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
     stage = 3; render();
     if (info.recurring && !info.again) await stillSame(info.product, info.amount); // 이어서 확인(again)은 이미 결제됐을 수 있어 '같은 요금제'가 정상
-    const cf = call('/v1/pay/confirm', { method: 'POST', body: { orderId: id, ...(r.billingKey ? { billingKey: r.billingKey } : {}) } });
+    const cf = () => call('/v1/pay/confirm', { method: 'POST', body: { orderId: id, ...(r.billingKey ? { billingKey: r.billingKey } : {}) } });
     await afterPaid(cf, { id, r, info: { ...info, recurring: info.recurring || !!r.billingKey } });
     await load();
     done(info.name ? t('done.paid', { name: info.name, won: won(info.amount || 0) }) : t('done.paidBack'));
@@ -437,8 +439,8 @@ async function buy(id) {
     try { sessionStorage.setItem('nadotool-pay-back', JSON.stringify({ orderId: c.orderId, name, amount: c.amount, product: id, recurring: !!c.recurring })); } catch { }
     const billingKey = c.amount > 0 && !c.reuseKey ? await payWindow(c) : undefined;
     if (c.recurring) await stillSame(id, c.amount);
-    const cf = call('/v1/pay/confirm', { method: 'POST', body: { orderId: c.orderId, ...(billingKey ? { billingKey } : {}) } });
-    await (c.amount > 0 ? afterPaid(cf, { id: c.orderId, r: billingKey ? { billingKey } : {}, info: { orderId: c.orderId, name, amount: c.amount, product: id, recurring: !!c.recurring } }) : cf);
+    const cf = () => call('/v1/pay/confirm', { method: 'POST', body: { orderId: c.orderId, ...(billingKey ? { billingKey } : {}) } });
+    await (c.amount > 0 ? afterPaid(cf, { id: c.orderId, r: billingKey ? { billingKey } : {}, info: { orderId: c.orderId, name, amount: c.amount, product: id, recurring: !!c.recurring } }) : cf());
     await load();
     done(t('done.paid', { name, won: won(c.amount) }));
   } catch (e) { stage = 0; problem(t('prob.pay'), e); await load(); }

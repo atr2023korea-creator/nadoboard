@@ -130,7 +130,7 @@ const probClose = () => { $('#prob-close').click(); };
   calls = []; plan = { 'GET /v1/pub/mine': [[200, { works: [{ id: 'w1', title: '거북이날다', pen: '바다작가', status: 'live', episodes: [] }] }]] };
   w.__p = run('pubOpen()'); await until(() => $('#pub-dlg').open); $('#pub-go').click(); await w.__p;
   ok(seq().join() === 'GET /v1/pub/mine' && !$('#prob-dlg').open && !$('#pub-dlg').open, '그림 없는 컷 N개 → 묻고, [취소]면 올리지 않음');
-  ok(run(`t('pub.emptyAsk', { n: 2 })`) === '그림 없는 컷 2개는 글 상자로 올라가요. 계속할까요?', '묻는 글');
+  ok(run(`t('pub.emptyAsk', { n: 2 })`) === '그림 없는 컷 2개는 그림 없이 빠지고 대사만 올라가요. 계속할까요?', '묻는 글');
   delete w.__empty; delete w.__autoAsk;
 
   // 소설 판·영상 판: 같은 폴더의 꼬리 파일 (작품_1화_소설.ndc · _영상.ndc)

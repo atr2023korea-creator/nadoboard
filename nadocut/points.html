@@ -253,11 +253,12 @@ async function payBack() {
   const g = k => u.searchParams.get(k) || '', r = { code: g('code'), pgCode: g('pgCode'), message: g('message') || g('pgMessage') };
   BACK_KEYS.forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); // 새로 고침해도 두 번 확인하지 않게
   if (!me.token) return;
+  busy = true; render();
   try {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
     st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: id } }));
-    render();
-  } catch (e) { problem(t('prob.pay'), e); await load(); }
+    busy = false; render();
+  } catch (e) { busy = false; problem(t('prob.pay'), e); await load(); }
 }
 async function payWindow(c) {
   const cl = c.client || {};
@@ -268,23 +269,24 @@ async function payWindow(c) {
   if (r?.code !== undefined) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? /* 토스: 창 닫기는 code가 FAILURE_TYPE_PG, pgCode·문구에 PAY_PROCESS_CANCELED */ { code: 'cancelled' } : { code: 'pay_failed', why: r.message || '' };
 }
 async function buy(p) {
-  if (inApp()) return;
-  if (!(await ask(t('askBuy', { p: p.points, won: won(p.krw) })))) return;
+  if (inApp() || busy) return; // 결제 마무리 중에는 또 사지 않는다
+  if (!(await ask(t('askBuy', { p: p.points, won: won(p.krw) }))) || busy) return;
+  busy = true; render(); // 결제창·확인을 기다리는 동안 충전·환불 버튼을 잠근다
   try {
     const c = await call('/v1/points/checkout', { method: 'POST', body: { product: p.id } }); // 금액은 보내지 않는다 (서버 값만)
     await payWindow(c);
     st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: c.orderId } }));
-    render();
-  } catch (e) { problem(t('prob.pay'), e); await load(); }
+    busy = false; render();
+  } catch (e) { busy = false; problem(t('prob.pay'), e); await load(); }
 }
 async function refund(o) {
-  if (!(await ask(t('askRefund', { won: won(o.amount) })))) return;
+  if (busy || !(await ask(t('askRefund', { won: won(o.amount) })))) return;
   try { st = await call('/v1/points/refund', { method: 'POST', body: { orderId: o.id } }); render(); }
   catch (e) { problem(t('prob.pay'), e); }
 }
 
 // 화면
-let st = null;
+let st = null, busy = false; // busy = 결제창·확인을 기다리는 중
 const btn = (label, tip, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t(label); b.dataset.tip = t(tip); if (dis) b.disabled = true; else b.onclick = fn; return b; };
 const rowOf = (text, ...btns) => { const r = document.createElement('div'), s = document.createElement('span'); r.className = 'row'; s.textContent = text; r.append(s, ...btns); return r; };
 const empty = k => { const p = document.createElement('p'); p.className = 'muted'; p.textContent = t(k); return p; };
@@ -316,6 +318,7 @@ function render() {
     return rowOf(t('histRow', { date: day(o.at), p: pointsOf(o.product), won: won(o.amount), st: t('st.' + (['paid', 'refunded', 'failed'].includes(o.status) ? o.status : 'review')) }), ...bs);
   });
   $('#hist').replaceChildren(...(hist.length ? hist : [empty('histNone')]));
+  if (busy) document.querySelectorAll('#packs button, #hist button').forEach(x => { x.disabled = true; });
   const notes = (st.notices || []).filter(n => I18N.ko['note.' + n.type]).map(n => rowOf(t('note.' + n.type, { date: day(n.at), p: n.points || pointsOf(n.product), won: won(n.amount) })));
   $('#notes').replaceChildren(...(notes.length ? notes : [empty('notesNone')]));
 }

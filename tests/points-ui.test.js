@@ -16,13 +16,14 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, authDrop = false;
+  let breakConfirm = false, authDrop = false, holdConfirm = null;
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787',
     beforeParse(w) {
       w.fetch = async (url, o = {}) => {
         const p = url.replace(/^https?:\/\/[^/]+/, '');
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null });
+        if (holdConfirm && p === '/v1/points/confirm') await holdConfirm;
         if (authDrop && p === '/v1/points/confirm') return { ok: false, status: 401, json: async () => ({ error: 'no_auth', message: '' }) };
         if (breakConfirm && p === '/v1/points/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
@@ -145,4 +146,15 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     authDrop = false; }
   { const ds = [...w.document.querySelectorAll('[data-tip]')].filter(e => e.dataset.tip.includes('\n'));
     ok(ds.length && ds.every(e => e.getAttribute('aria-description') === e.dataset.tip.split('\n').slice(1).join(' ')), '스크린 리더용 설명(aria-description) = 말풍선 설명'); }
+  // 결제 확인이 늦게 오는 동안: 충전·환불 버튼이 잠겨 또 사지 못함
+  { $('#prob-dlg').open = false; w.__autoAsk = true;
+    run("me.token = ''; render()"); $('#dev-email').value = 'reader4@example.com'; $('#dev-code').value = ''; $('#b-code').click(); await wait(150); $('#b-verify').click(); await wait(300);
+    let go; holdConfirm = new Promise(r => { go = r; }); sent.length = 0;
+    const pbs = [...w.document.querySelectorAll('#packs .row button')]; pbs[0]?.click(); await wait(200);
+    const locked = [...w.document.querySelectorAll('#packs button')].every(b => b.disabled);
+    run('buy(st.products[1])'); await wait(150);
+    const outs = sent.filter(x => x.p === '/v1/points/checkout').length;
+    go(); holdConfirm = null; await wait(300);
+    ok(pbs.length > 1 && locked && outs === 1, '결제 확인을 기다리는 동안 충전 버튼 잠김, 또 눌러도 주문 하나');
+    ok(!$('#prob-dlg').open && [...w.document.querySelectorAll('#packs button')].every(b => !b.disabled) && $('#hist').textContent.includes('충전됨'), '확인이 끝나면 버튼이 다시 풀림'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

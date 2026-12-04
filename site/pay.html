@@ -399,7 +399,7 @@ async function stillSame(product, amount) {
   if (q.mode !== 'now' || Math.abs(q.amount - amount) > 500) throw { code: 'stale_quote' }; // 업그레이드 값은 남은 기간 몫이라 몇 분에 10원씩 바뀐다 → 작은 차이는 그대로
 }
 async function buy(id) {
-  if (inApp()) return;
+  if (inApp() || stage === 3) return; // 결제 마무리 중에는 다른 결제를 시작하지 않는다
   if (!me.token && !(await google())) return; // 로그인하고 바로 이어서
   if (!st) return;
   try {
@@ -525,6 +525,9 @@ function render() {
     }
   }
   $('#list').replaceChildren(...out);
+  // 결제창·확인(카드 결제)을 기다리는 동안은 모든 결제 버튼을 잠근다 (2026-12-04: 확인이 몇 초 걸리는 사이 다른 요금제를 또 눌러 주문이 둘 생김)
+  if (stage === 3) $('#list').querySelectorAll('button').forEach(x => { x.disabled = true; });
+  ['#b-cancel', '#b-resume', '#b-price-ok'].forEach(q => { $(q).disabled = stage === 3; });
   if (closed) $('#list').querySelectorAll('button').forEach(x => { x.disabled = true; x.onclick = null; x.classList.remove('primary'); x.dataset.tip = t('tip.closed'); });
   // 최근 알림 (메일 대신 앱 알림, 2026-12-03 대표님 결정 "앱 알림만 해")
   const notes = on && st ? (st.notices || []) : [];

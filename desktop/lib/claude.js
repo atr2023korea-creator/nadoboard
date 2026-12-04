@@ -49,9 +49,9 @@ function createClaude({ spawnFn = spawn, find = findClaude, timeout = 300000, no
   let exe, child = null, cache = null;
   const getExe = () => (exe === undefined ? (exe = find()) : exe);
 
-  function run(args, { input = '', ms = timeout, track = false } = {}) {
+  function run(args, { input = '', ms = timeout, track = false, env = null } = {}) {
     return new Promise((ok, no) => {
-      const p = spawnFn(getExe(), args, { cwd: os.tmpdir(), env: cleanEnv(), windowsHide: true });
+      const p = spawnFn(getExe(), args, { cwd: os.tmpdir(), env: { ...cleanEnv(), ...(env || {}) }, windowsHide: true });
       if (track) child = p;
       let out = '', err = '', cancelled = false;
       p.cancel = () => { cancelled = true; try { p.kill(); } catch { } };
@@ -107,7 +107,9 @@ function createClaude({ spawnFn = spawn, find = findClaude, timeout = 300000, no
     if (!getExe()) throw new ClaudeError('noclaude', '이 컴퓨터에서 Claude Code를 찾지 못했어요.');
     const content = [...images.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.type, data: i.data } })), { type: 'text', text: input }];
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--tools', '', '--no-session-persistence', '--strict-mcp-config'];
-    const { code, out, err } = await run(args, { input: JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n', track: true });
+    // 긴 글(목차 몇십 화 등)은 5분을 넘긴다 (대표님 신고 12-04 'failed'): 출력 한도에 맞춰 기다리는 시간과 Claude Code 출력 한도를 늘린다
+    const maxTokens = Math.min(64000, Math.max(0, Math.floor(+(req && req.maxTokens) || 0)));
+    const { code, out, err } = await run(args, { input: JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n', track: true, ms: Math.max(timeout, maxTokens * 20), env: maxTokens ? { CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(maxTokens) } : null });
     const res = out.split(/\r?\n/).filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch { return null; } }).reverse().find(o => o && o.type === 'result');
     const needLogin = t => /log ?in|not logged|authenticat|\/login|oauth|invalid api key/i.test(t);
     // 사용량 한도(구독 한도·잠시 과부하)는 편집기가 아는 rate_limited로

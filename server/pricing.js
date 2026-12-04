@@ -73,7 +73,9 @@ const TEXT_MODELS = {
   haiku: { id: 'claude-haiku-5-5', in: 0.1, cacheRead: 0.01, out: 0.5, long: { over: 100000, in: 0.5, cacheRead: 0.05, out: 2.5 } },
   opus: { id: 'claude-opus-5-5', in: 0.5, cacheRead: 0.05, out: 2.5 },
 };
-const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000 };
+// thinkRoom: 생각(thinking) 몫으로 출력 한도에 더 얹는 토큰. Sonnet·Opus·Haiku 5.5는 기본으로 먼저 생각하고, 생각도 max_tokens 안에서 쓴다 →
+// 얹지 않으면 생각이 한도를 다 써서 글 없이 끝난다(빈 답, 2026-12-04 대표님 '목차가 비어 있음'). 예약에도 함께 넣는다
+const TEXT = { defaultModel: 'sonnet', defaultMaxTokens: 4000, maxMaxTokens: 16000, thinkRoom: 4000 };
 
 // 그림: 장당 정액 (등급별). 공급사 (사용자 결정 2026-11-30, biz e3d57f6 — biz/그림시험/결과.md):
 // preview·standard = ByteDance Seedream 5 Lite (웹툰 느낌·지시 따르기, fal 장당 $0.035)

@@ -44,7 +44,7 @@ const SHEET_VIEWS = [
 const MSG = {
   no_auth: '로그인이 필요합니다.', bad_code: '확인 코드가 맞지 않거나 시간이 지났습니다.', bad_request: '요청 형식이 맞지 않습니다.',
   pay_closed: '결제를 준비하고 있어요. 곧 열립니다.', no_plan: '구독 기간이 끝났습니다. 구독을 이어 가거나 내 AI를 연결해 주세요.', no_model: '이 요금제에서는 고를 수 없는 모델입니다.', no_credits: '크레딧이 부족합니다. 추가 크레딧을 사거나 내 AI를 연결해 주세요.', too_big: '요청이 너무 큽니다.',
-  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', daily_limit: '오늘 쓸 수 있는 영상 형식 바꾸기 횟수나 용량을 다 썼습니다. 내일 다시 해 주세요.', convert_failed: '영상 형식을 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.',
+  rate_limited: '요청이 너무 잦습니다. 잠시 뒤 다시 해 주세요.', daily_limit: '오늘 쓸 수 있는 영상 형식 바꾸기 횟수나 용량을 다 썼습니다. 내일 다시 해 주세요.', convert_failed: '영상 형식을 바꾸지 못했습니다. 잠시 뒤 다시 해 주세요.', ai_failed: 'AI 호출에 실패했습니다. 크레딧은 돌려드렸습니다.', ai_empty: 'AI가 이번에는 빈 답을 보냈습니다. 크레딧은 돌려드렸습니다. 다시 해 주세요.',
   refused: 'AI가 이 요청을 거절했습니다. 크레딧은 돌려드렸습니다.', not_found: '찾을 수 없습니다.', not_ready: '아직 준비 중인 기능입니다.', forbidden: '내 것이 아니라서 쓸 수 없습니다.', rejected_policy: '나도 AI 정책상 만들 수 없는 요청입니다. 크레딧은 빠지지 않았습니다.', suspended: '정책에 맞지 않는 요청이 반복되어 그림·영상 기능이 잠시 멈췄습니다. 하루 뒤에 다시 쓸 수 있습니다.', no_rights: '내가 그렸거나 쓸 권리가 있는 그림인지 확인해 주세요.', wait: '조금 뒤에 다시 보내 주세요.',
   no_space: '클라우드 용량이 찼습니다. 안 쓰는 작품을 지우거나 용량을 늘려 주세요. 내 기기의 작품은 그대로입니다.', bad_hash: '올린 파일이 깨졌습니다. 다시 올려 주세요.', bad_path: '작품 폴더 안의 파일만 올릴 수 있습니다.', missing_blob: '파일 내용이 아직 올라가지 않았습니다. 다시 맞춰 주세요.', https_only: '보안 연결(HTTPS)로만 쓸 수 있습니다.',
   bad_pass: '이용권 코드가 맞지 않습니다. 다시 확인해 주세요.', pass_used: '이미 이 계정에 넣은 이용권입니다.', pass_late: '코드를 넣을 수 있는 기간이 지났습니다. 코드를 준 곳에 물어봐 주세요.', pass_active: '평생 이용권을 쓰고 있어서 다른 이용권을 넣을 필요가 없습니다.', bad_google: '구글 로그인을 확인하지 못했습니다. 다시 로그인해 주세요.', maintenance: '나도 AI 서버를 점검하고 있습니다. 잠시 뒤 다시 해 주세요. 크레딧은 빠지지 않았습니다.', held: '나도 운영팀이 이 계정의 그림·영상 기능을 잠시 멈췄습니다. 고객센터로 문의해 주세요. 크레딧은 빠지지 않았습니다.',
@@ -56,7 +56,7 @@ const MSG = {
   card_bad: '새 카드를 확인하지 못했습니다. 카드 등록을 다시 해 주세요. 지금 카드는 그대로입니다.',
   points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, stale_order: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, ai_empty: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, stale_order: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
@@ -287,7 +287,7 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       // 공급사 잔액 바닥: 사용자에게는 '점검 중'(환불됨), 관리자에게는 바로 알림
       if (e.code === 'no_funds') { if (funds) funds.outOfFunds(providerOf(task)); else alert({ at: now(), task, reason: 'out_of_funds' }); fail('maintenance'); }
       if (why) console.warn('[거절]', task, why.by, why.reason);
-      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : 'ai_failed', why || undefined);
+      fail(e.code === 'refused' ? 'refused' : e.code === 'rate_limited' ? 'rate_limited' : e.code === 'ai_empty' ? 'ai_empty' : 'ai_failed', why || undefined);
     }
     if (funds && out.usd > 0) funds.record(providerOf(task), out.usd, u.email);
     const cost = Math.min(out.cost, hold); // 예약보다 더 빼지 않는다
@@ -408,10 +408,12 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
       const images = Array.isArray(b.images) ? b.images : [];
       if (b.input.length > LIMITS.inputChars || images.length > LIMITS.images) fail('too_big');
       if (images.some(im => !/^image\/(png|jpeg|webp|gif)$/.test(im?.type) || typeof im.data !== 'string')) fail('bad_request');
-      const maxTokens = Math.min(pricing.TEXT.maxMaxTokens, Math.max(1, +b.maxTokens || pricing.TEXT.defaultMaxTokens));
+      const maxTokens = Math.min(pricing.TEXT.maxMaxTokens, Math.max(1, +b.maxTokens || pricing.TEXT.defaultMaxTokens)) + (pricing.TEXT.thinkRoom || 0); // 글 몫 + 생각 몫
       const result = await once(u, b.requestId, () => limited(u.email, async () => {
         const r = await charge(u, task, pricing.textHold(model, SYSTEM[task].length + b.input.length, maxTokens, images.length), async () => {
           const out = await providers.text.text({ model: pricing.TEXT_MODELS[model].id, system: SYSTEM[task], input: b.input, images, maxTokens });
+          // 빈 답(생각만 하고 글이 없음 등)은 성공으로 치지 않는다 → 크레딧을 돌려주고 ai_empty (화면이 '다 됐어요'로 끝나지 않게)
+          if (!String(out.text || '').trim()) { console.warn('[빈 답]', task, model, JSON.stringify(out.usage || {}), out.stop || ''); throw Object.assign(new Error('empty'), { code: 'ai_empty' }); }
           return { ...out, cost: pricing.textCost(model, out.usage), usd: pricing.textUsd(model, out.usage) };
         });
         return { text: r.text, truncated: !!r.truncated, model, cost: r.cost, credits: credits(u.email) };

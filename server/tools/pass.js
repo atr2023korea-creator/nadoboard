@@ -1,6 +1,7 @@
 // 나도 AI 이용권 발행 도구 (관리자만). 관리자 키는 환경 변수 NADO_ADMIN_KEY 또는 이 컴퓨터의 잠근 예비본(secret.js)에서 읽는다.
 //   node server/tools/pass.js issue --type lifetime --count 3 --note "회사 작가"     평생권 (기본: 이용권 요금제, 월 2700 크레딧)
 //   node server/tools/pass.js issue --type days --count 10 --days 3 --credits 300     기간권 (기본: 이용권 요금제, 3일, 300 크레딧)
+//   node server/tools/pass.js issue --type days --plan basic --days 365 --credits 250 --monthly    매달 채우는 기간권 (받을 때 250, 30일마다 250까지 다시 채움, 365일 뒤 끝)
 //        공통 선택: --redeem-days 30 (코드를 넣어야 하는 기한, 일)  --plan creator  --api https://...
 //   node server/tools/pass.js issue --type owner --note "대표"                        대표 무제한권 (하나만)
 //   node server/tools/pass.js assign --code NADO-… --email a@b.com   코드를 그 구글 계정에 바로 붙이기 (그 메일로 한 번 로그인한 뒤)
@@ -12,11 +13,13 @@
 'use strict';
 const secret = require('./secret');
 
+const FLAGS = ['monthly']; // 값 없이 쓰는 스위치
 function parse(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) o[a.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = argv[++i];
+    if (FLAGS.includes(a.slice(2)) && a.startsWith('--')) o[a.slice(2)] = true;
+    else if (a.startsWith('--')) o[a.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = argv[++i];
     else o._.push(a);
   }
   return o;
@@ -38,8 +41,8 @@ async function main(argv, { fetch = globalThis.fetch, log = console.log, key = n
   };
   const num = v => v === undefined ? undefined : +v;
   if (cmd === 'issue') {
-    const r = await call('POST', '/v1/admin/passes', { type: o.type, count: num(o.count), days: num(o.days), credits: num(o.credits), plan: o.plan, redeemDays: num(o.redeemDays), note: o.note });
-    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'owner' ? '크레딧 무제한' : r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
+    const r = await call('POST', '/v1/admin/passes', { type: o.type, count: num(o.count), days: num(o.days), credits: num(o.credits), plan: o.plan, redeemDays: num(o.redeemDays), note: o.note, ...(o.monthly ? { monthly: true } : {}) });
+    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'owner' ? '크레딧 무제한' : r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.monthly ? r.days + '일 · 매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
     log('※ 코드는 지금 한 번만 보입니다. 받을 사람에게 바로 전해 주세요.');
     for (const c of r.codes) log(`  ${c.code}   (번호 ${c.id})`);
     return r;
@@ -47,7 +50,7 @@ async function main(argv, { fetch = globalThis.fetch, log = console.log, key = n
   if (cmd === 'list') {
     const r = await call('GET', '/v1/admin/passes');
     if (!r.items.length) log('발행한 이용권이 없습니다.');
-    for (const p of r.items) log(`${p.id}  ${TYPE[p.type]}  …${p.tail}  ${STATE[p.status]}${p.usedBy ? '  ' + p.usedBy : ''}  ${p.note}  (발행 ${day(p.createdAt)})`);
+    for (const p of r.items) log(`${p.id}  ${TYPE[p.type]}${p.type === 'days' ? '(' + p.days + '일 · ' + (p.monthly ? '매달 ' : '') + p.credits + ')' : ''}  …${p.tail}  ${STATE[p.status]}${p.usedBy ? '  ' + p.usedBy : ''}  ${p.note}  (발행 ${day(p.createdAt)})`);
     return r;
   }
   if (cmd === 'assign') {

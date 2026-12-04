@@ -2,6 +2,7 @@
 // - 코드: NADO-XXXX-XXXX-XXXX (헷갈리는 0·O·1·I 뺀 32글자 → 12글자 = 60비트 무작위). 서버에는 해시만 둔다.
 // - 한 번만 쓸 수 있고 쓴 계정에 묶인다. 넣어야 하는 마감 날짜와 취소가 있다. 여러 번 틀리면 잠깐 막는다.
 // - 평생권: 끝나는 날은 없고 30일마다 월 크레딧까지 다시 채운다(쌓이지 않음). 기간권: 받은 날부터 N일, 끝나면 남은 이용권 크레딧은 사라진다.
+//   매달 채우는 기간권(monthly, 2026-12-04 대표님 "기본 1년 이용권을 매달로"): 받을 때 credits, 그 뒤 30일마다 평생권처럼 credits까지 다시 채움(쌓이지 않음), 끝나는 날에 끝.
 // - 정책 검사와 회사 AI 15세 상한은 이용권이어도 그대로다 (core.js의 gate가 그대로 돈다).
 // - 발행·목록·취소는 관리자 키(비밀값 NADO_ADMIN_KEY)로만. 키 값은 코드·저장소에 넣지 않는다.
 'use strict';
@@ -33,7 +34,7 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
   const P = pricing.PASSES;
   const all = () => store.passes();
   const view = (hash, p) => ({
-    id: p.id, type: p.type, plan: p.plan, credits: p.credits, days: p.days || 0, note: p.note || '', tail: p.tail,
+    id: p.id, type: p.type, plan: p.plan, credits: p.credits, days: p.days || 0, monthly: !!p.monthly, note: p.note || '', tail: p.tail,
     createdAt: p.createdAt, redeemBy: p.redeemBy, usedBy: p.usedBy ? ((store.getUser(p.usedBy) || {}).shownEmail || p.usedBy) : '', usedAt: p.usedAt || 0, revokedAt: p.revokedAt || 0,
     status: p.revokedAt ? 'revoked' : p.usedBy ? 'used' : p.redeemBy < now() ? 'expired' : 'ready',
   });
@@ -45,14 +46,16 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
     audit(u.email, { kind: 'pass_end', pass: u.pass.id, why });
     return store.upsertUser(u.email, { plan: u.pass.prevPlan || 'free', periodEnd: u.pass.prevPeriodEnd || 0, pass: null });
   }
-  // 요청마다 한 번: 끝났는지·취소됐는지 보고, 평생권은 30일마다 다시 채운다
+  // 30일마다 채우는 이용권: 평생권, 매달 채우는 기간권
+  const refills = p => p.type === 'lifetime' || (p.type === 'days' && !!p.monthly);
+  // 요청마다 한 번: 끝났는지·취소됐는지 보고, 평생권·매달 기간권은 30일마다 다시 채운다
   function refresh(u) {
     if (!u || !u.pass) return u;
     const rec = store.getPass(u.pass.hash);
     if (!rec || rec.revokedAt) return end(u, 'revoked');
     if (u.pass.type === 'days' && now() >= u.pass.until) return end(u, 'expired');
     if (u.pass.type === 'owner') return owner(u);
-    if (u.pass.type === 'lifetime' && now() - u.pass.refilledAt >= MONTH) {
+    if (refills(u.pass) && now() - u.pass.refilledAt >= MONTH) {
       const top = u.pass.credits - store.balance(u.email);
       if (top > 0) store.addLedger({ at: now(), email: u.email, kind: 'pass_refill', amount: top, task: u.pass.id });
       const k = Math.floor((now() - u.pass.refilledAt) / MONTH);
@@ -79,7 +82,7 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
   // 사용자에게 보여 줄 모습 (평생권은 다음 채움 날짜)
   const status = u => u && u.pass ? {
     type: u.pass.type, plan: u.pass.plan, credits: u.pass.credits, since: u.pass.since, unlimited: u.pass.type === 'owner',
-    until: u.pass.type === 'days' ? u.pass.until : 0, nextRefill: u.pass.type === 'lifetime' ? u.pass.refilledAt + MONTH : 0,
+    until: u.pass.type === 'days' ? u.pass.until : 0, monthly: refills(u.pass), nextRefill: refills(u.pass) && (u.pass.type === 'lifetime' || u.pass.refilledAt + MONTH < u.pass.until) ? u.pass.refilledAt + MONTH : 0,
   } : null;
 
   function redeem(u, code) {
@@ -97,7 +100,7 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
     if (u.pass) u = end(u, 'replaced'); // 기간권을 쓰는 중에 새 이용권을 넣으면 새것으로 바꾼다
     store.putPass(hash, { ...rec, usedBy: u.email, usedAt: t });
     const pass = { hash, id: rec.id, type: rec.type, plan: rec.plan, credits: rec.credits, since: t,
-      until: rec.type === 'days' ? t + rec.days * DAY : 0, refilledAt: t, prevPlan: u.plan, prevPeriodEnd: u.periodEnd || 0 };
+      until: rec.type === 'days' ? t + rec.days * DAY : 0, ...(rec.type === 'days' && rec.monthly ? { monthly: true } : {}), refilledAt: t, prevPlan: u.plan, prevPeriodEnd: u.periodEnd || 0 };
     if (rec.credits) store.addLedger({ at: t, email: u.email, kind: 'pass', amount: rec.credits, task: rec.id });
     audit(u.email, { kind: 'pass_redeem', pass: rec.id, type: rec.type });
     return refresh(store.upsertUser(u.email, { plan: rec.plan, periodEnd: rec.type === 'days' ? pass.until : FOREVER, pass, passTries: null }));
@@ -118,6 +121,8 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
     const plan = b.plan === undefined ? d.plan : b.plan;
     const credits = b.credits === undefined ? (type === 'lifetime' ? d.monthlyCredits : d.credits) : +b.credits;
     const days = type === 'days' ? (b.days === undefined ? d.days : +b.days) : 0;
+    const monthly = b.monthly === true || b.monthly === 'true' || b.monthly === 1; // 매달 채움 (기간권만)
+    if (monthly && type !== 'days') fail('bad_request');
     const redeemDays = b.redeemDays === undefined ? P.redeemDays : +b.redeemDays;
     if (!Number.isInteger(count) || count < 1 || count > 50 || !pricing.PLANS[plan] || plan === 'free'
       || !Number.isInteger(credits) || credits < 0 || credits > 100000
@@ -129,10 +134,10 @@ function createPasses({ store, now, fail, audit, adminKey, alert = () => { } }) 
       let code, hash;
       do { code = newCode(); hash = hashOf(normalize(code)); } while (store.getPass(hash));
       const id = crypto.randomBytes(4).toString('hex');
-      store.putPass(hash, { id, type, plan, credits, days, note, tail: code.slice(-4), createdAt: now(), redeemBy: now() + redeemDays * DAY });
+      store.putPass(hash, { id, type, plan, credits, days, ...(monthly ? { monthly: true } : {}), note, tail: code.slice(-4), createdAt: now(), redeemBy: now() + redeemDays * DAY });
       out.push({ id, code }); // 코드 원문은 이 응답에만 (서버에는 해시만)
     }
-    return { type, plan, credits, days, redeemBy: now() + redeemDays * DAY, codes: out };
+    return { type, plan, credits, days, monthly, redeemBy: now() + redeemDays * DAY, codes: out };
   }
   function revoke(id) {
     const hit = all().find(([, p]) => p.id === id);

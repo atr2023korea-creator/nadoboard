@@ -387,6 +387,29 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     // sessionEnds: 이 기기 로그인이 끝나는 때 (쓰면 30일씩 늘지만 처음 로그인부터 90일 상한). 편집기가 7일 전에 알림
     'GET /v1/me': async req => { const { u, hash } = session(req), s = store.getSession(hash); return json({ ...meOf(u), sessionEnds: s.created ? Math.min(s.expires, s.created + LIMITS.sessionMax) : s.expires }); },
     // 상태 확인 (로그인 없이, 돈·개인정보 없음): 감시·배포 확인용. version = Cloudflare 배포 버전 ID(server/OPS.md)
+    // 앱 새 판 알림 (2026-12-04 대표님: 시험 사용자들에게 업데이트 알리기). 로그인 없이 읽음, 1분 캐시. 태블릿 tablet-shim.js checkUpdate가 code를 비교한다
+    // ?app=tablet|pc → { version, code, url, notes, notesEn, force } · app 없이 → { tablet, pc }. 관리자가 정하기 전에는 code 0(알림 없음), url은 내려받기 주소(NADO_DOWNLOADS)
+    'GET /v1/app/latest': async (req, url) => {
+      const app = url.searchParams.get('app'), all = appLatest();
+      if (app !== null && !APPS.includes(app)) fail('bad_request');
+      return json(app ? all[app] : all, 200, { 'cache-control': 'public, max-age=60' });
+    },
+    'GET /v1/admin/app-latest': async req => { passes.admin(req); return json(appLatest()); },
+    // 바꾸기는 대표(owner)·관리자 키만: 모든 사용자에게 '꼭 받아야 하는 판'을 띄울 수 있으므로
+    'POST /v1/admin/app-latest': async req => {
+      const w = passes.admin(req);
+      if (w && w.role !== 'owner') fail('forbidden');
+      const b = await body(req), app = b.app;
+      if (!APPS.includes(app)) fail('bad_request');
+      const s = (v, n) => v === undefined || v === null ? '' : typeof v === 'string' && v.length <= n ? v.trim() : fail('bad_request');
+      const rec = { version: s(b.version, 20), code: Number(b.code), url: s(b.url, 300), notes: s(b.notes, 500), notesEn: s(b.notesEn, 500), force: b.force === true, at: now() };
+      if (rec.version && !/^[\w.+-]+$/.test(rec.version)) fail('bad_request');
+      if (!Number.isInteger(rec.code) || rec.code < 0 || rec.code > 2e9) fail('bad_request');
+      if (rec.url && !APP_URL_OK.test(rec.url)) fail('bad_request'); // https·나도·GitHub 주소만 (태블릿도 같은 규칙으로 거름)
+      store.setMeta('app:latest:' + app, rec);
+      audit(w ? w.actor || 'admin' : 'admin-key', { kind: 'app_latest', app, version: rec.version, code: rec.code, force: rec.force });
+      return json(appLatest()[app]);
+    },
     'GET /v1/health': async () => json({ ok: true, version: version || 'local', at: now() }, 200, { 'cache-control': 'no-store', 'x-nado-version': version || 'local' }),
     // 내 AI 결과물 목록 (최신순, 보관 180일). 앱이 꺼지거나 다시 깔려 저장 전 그림을 잃었을 때 다시 받기. 내 계정 것만
     'GET /v1/assets': async (req, url) => {
@@ -671,6 +694,15 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
 
   // 내려받기 HEAD: 주소는 admin.js와 같은 규칙(DOWNLOADS 위에 downloads 옵션)으로. GET 주소가 열린 제품만 여기로 온다
   const dlTargets = (() => { const m = { ...DOWNLOADS }; try { Object.assign(m, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { } return m; })();
+  const APPS = ['tablet', 'pc'], APP_URL_OK = /^https:\/\/([a-z0-9-]+\.)*(nadotool\.com|nadocut\.com|github\.com|githubusercontent\.com|workers\.dev)(\/|$)/i;
+  function appLatest() {
+    const out = {};
+    for (const a of APPS) {
+      const r = store.getMeta('app:latest:' + a) || {}, dl = /^https:\/\//.test(dlTargets[a] || '') ? dlTargets[a] : '';
+      out[a] = { version: r.version || '', code: r.code || 0, url: r.url || dl, notes: r.notes || '', notesEn: r.notesEn || '', force: !!r.force };
+    }
+    return out;
+  }
   const dlHead = (req, url) => { const t = dlTargets[url.pathname.slice(7)]; if (!t || !/^https:\/\//.test(t)) fail('not_found'); return new Response(null, { status: 302, headers: { location: t, 'cache-control': 'no-store' } }); };
 
   handle.recover = recover; // 남은 예약 돌려주기 (worker.mjs: DO가 켜질 때·알람)

@@ -90,3 +90,18 @@ for (const [name, mk] of [['메모리 저장소', () => createStore()], ['kv 저
   const after3 = P.settle({ from: t0, to: clock + 1 }).a3.krw;
   ok(after3 === Math.floor((10000 - 10000 / 11 - 300) / 100 * 100 * 0.7) - Math.floor(sp.uses.find(u => u.lot === fl).net * 0.7), `[${name}] 두 번 고쳐도 합은 '마지막 실제 값 − 처음 어림값' 그대로`);
 }
+
+// 토스페이먼츠 계약 조건 (2026-12-04): 유료 포인트 이용·환불 기간은 결제일부터 1년
+{
+  let clock = Date.UTC(2027, 0, 1);
+  const store = createStore(), P = createPoints({ store, now: () => clock });
+  ok(pricing.POINTS.paidDays === 365, '유료 포인트 기한 = 365일 (예전 5년)');
+  P.charge('year@example.com', { source: 'kr_pg', points: 100, krw: 10000, fee: 340 });
+  const row = store.pointRows('year@example.com').find(r => r.kind === 'charge');
+  ok(row.until === clock + 365 * DAY, '충전 묶음 기한 = 결제일 + 1년');
+  clock += 364 * DAY;
+  ok(P.balance('year@example.com', 'general') === 100, '1년 안에는 그대로 씀');
+  clock += 2 * DAY;
+  ok(P.balance('year@example.com', 'general') === 0, '1년이 지나면 잔액에서 빠짐');
+  ok(!Object.keys(P).some(k => /transfer|gift|send/i.test(k)), '포인트 양도(다른 계정에 넘기기) 기능 없음');
+}

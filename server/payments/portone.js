@@ -35,6 +35,12 @@ function createPortOne({ apiSecret, storeId, channelKey, billingChannelKey = '',
       return { paymentId };
     },
     async cancel({ paymentId, amount, reason }) { await call('POST', '/payments/' + enc(paymentId) + '/cancel', { storeId, amount, reason }); return { ok: true }; },
+    // 빌링키 확인 (카드 바꾸기): GET /billing-keys/{key} → 상태 ISSUED|DELETED, 고객 ID, 채널 LIVE|TEST
+    async getBillingKey(key) {
+      const b = await call('GET', '/billing-keys/' + enc(key) + (storeId ? '?storeId=' + enc(storeId) : ''));
+      const ch = Array.isArray(b.channels) ? b.channels : [];
+      return { status: String(b.status || ''), customerId: b.customer?.id || '', channelType: ch.some(c => c && c.type === 'TEST') ? 'TEST' : ch.length ? 'LIVE' : '' };
+    },
     async deleteBillingKey(key) { await call('DELETE', '/billing-keys/' + enc(key) + (storeId ? '?storeId=' + enc(storeId) : '')); },
     verifyWebhook(raw, headers) {
       const { id, body } = webhook.verify(webhookSecret, raw, headers, { now: now() });

@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const webhook = require('./webhook');
 
 function createMockPay({ secret = 'whsec_' + Buffer.from('nado-test-webhook-secret').toString('base64'), now = () => Date.now() } = {}) {
-  const pays = new Map(), keys = new Set(), failing = new Set();
+  const pays = new Map(), keys = new Set(), failing = new Set(), owners = new Map(); // owners: 빌링키 → 고객 ID (카드 바꾸기 확인용)
   const view = p => ({ id: p.id, status: p.status, amount: p.amount, currency: 'KRW', method: p.method, receiptUrl: 'https://example.test/receipt/' + p.id, cancelled: p.cancelled });
   return {
     name: 'mock', test: true, secret,
@@ -24,13 +24,15 @@ function createMockPay({ secret = 'whsec_' + Buffer.from('nado-test-webhook-secr
       return { ok: true };
     },
     async deleteBillingKey(k) { keys.delete(k); },
+    async getBillingKey(k) { if (!keys.has(k) && !owners.has(k)) throw Object.assign(new Error('not found'), { code: 'pay_failed' }); return { status: keys.has(k) ? 'ISSUED' : 'DELETED', customerId: owners.get(k) || '', channelType: 'TEST' }; },
     verifyWebhook(raw, headers) {
       const { id, body } = webhook.verify(secret, raw, headers, { now: now() });
       return { id, type: body.type, paymentId: body.data?.paymentId || '' };
     },
     // ---- 시험용 손잡이 ----
     pay(id, amount, { status = 'paid' } = {}) { pays.set(id, { id, status, amount, method: 'card', cancelled: 0 }); },
-    issueBillingKey() { const k = 'billing-key-test-' + crypto.randomUUID(); keys.add(k); return k; },
+    issueBillingKey(customerId = '') { const k = 'billing-key-test-' + crypto.randomUUID(); keys.add(k); if (customerId) owners.set(k, customerId); return k; },
+    hasKey: k => keys.has(k),
     failKey(k, on = true) { on ? failing.add(k) : failing.delete(k); },
     payment: id => pays.get(id),
     // 대행사가 보내는 웹훅을 흉내 (서명 포함)

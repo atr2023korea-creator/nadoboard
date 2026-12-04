@@ -35,7 +35,7 @@ function render(n, lang = 'ko') {
   const en = lang === 'en', name = productName(n.product, lang, n), L = [];
   const receipt = n.receiptUrl && /^https:\/\//.test(n.receiptUrl) ? (en ? `Receipt: ${n.receiptUrl}` : `영수증: ${n.receiptUrl}`) : '';
   // 관리 주소: 요금제·크레딧은 웹 결제 페이지, 포인트는 나도컷 포인트 화면 (앱 안 결제 창 대신)
-  const url = n.type === 'points_paid' ? POINTS_URL : PAY_URL + (en ? '?lang=en' : '');
+  const url = (n.type === 'points_paid' || /^points:/.test(n.product || '') ? POINTS_URL : PAY_URL) + (en ? '?lang=en' : '');
   const manage = en ? `Manage: ${url}` : `관리: ${url}`;
   let subject;
   switch (n.type) {
@@ -51,6 +51,11 @@ function render(n, lang = 'ko') {
       subject = en ? `[NadoCut] Points charged: ${name}` : `[나도컷] 포인트 충전 완료: ${name}`;
       L.push(en ? `${name} were added for ${won(n.amount, lang)}.` : `${won(n.amount, lang)}으로 ${name}를 충전했어요.`);
       L.push(en ? 'Unused points can be refunded within 7 days.' : '쓰지 않은 포인트는 7일 안에 환불할 수 있어요.');
+      break;
+    case 'card_changed':
+      subject = en ? `[NadoCut] Payment card changed: ${name}` : `[나도컷] 결제 카드를 바꿨어요: ${name}`;
+      L.push(en ? 'Automatic payments will use the new card from now on. The old card was removed.' : '이제부터 자동결제는 새 카드로 해요. 예전 카드 정보는 지웠어요.');
+      L.push(en ? "If you didn't do this, contact customer support right away." : '직접 바꾸지 않으셨다면 바로 고객센터에 알려 주세요.');
       break;
     case 'price_up':
       subject = en ? `[NadoCut] Price change for ${name}` : `[나도컷] 요금이 바뀌어요: ${name}`;
@@ -96,5 +101,5 @@ function render(n, lang = 'ko') {
   return { from: FROM[lang] || FROM.ko, subject, text: L.join('\n') };
 }
 
-const TYPES = ['paid', 'points_paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+const TYPES = ['paid', 'points_paid', 'card_changed', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
 module.exports = { render, productName, TYPES };

@@ -8,7 +8,7 @@ const { createPasses } = require('./passes');
 const { createPayments } = require('./payment');
 const { freeBalance } = require('./credit-lots');
 const { createFunds } = require('./funds');
-const { createAdmin, parseAdmins } = require('./admin');
+const { createAdmin, parseAdmins, DOWNLOADS } = require('./admin');
 const { createPriceBook } = require('./price-book');
 
 const DAY = 86400000;
@@ -50,9 +50,11 @@ const MSG = {
   pay_failed: '결제가 되지 않았습니다. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았습니다.', pay_pending: '결제가 아직 끝나지 않았습니다. 결제창을 마친 뒤 다시 확인해 주세요.',
   pay_mismatch: '결제 금액이 맞지 않아 반영하지 않았습니다. 고객센터가 확인한 뒤 돌려드립니다.', refund_late: '결제하고 7일이 지나 환불 대신 해지만 할 수 있습니다. 이번 기간은 끝까지 쓸 수 있습니다.', refund_order: '요금제를 바꾼 뒤에는 마지막 요금제 결제부터 환불할 수 있습니다.',
   same_plan: '이미 쓰고 있는 요금제입니다.', bad_sig: '서명이 맞지 않습니다.',
+  refund_nothing: '돌려드릴 금액이 없습니다. 이 결제로 받은 크레딧 값만큼 이미 쓰셨어요. 더 결제하지 않으려면 [해지하기]를 눌러 주세요. 이번 기간은 끝까지 쓸 수 있습니다.',
+  card_bad: '새 카드를 확인하지 못했습니다. 카드 등록을 다시 해 주세요. 지금 카드는 그대로입니다.',
   points_used: '이미 쓴 포인트가 있는 충전은 환불할 수 없습니다. 작품 오류는 고객센터에 알려 주세요.',
 };
-const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
+const STATUS = { no_auth: 401, bad_code: 401, bad_request: 400, no_plan: 402, no_model: 403, no_credits: 402, too_big: 413, rate_limited: 429, wait: 429, daily_limit: 429, convert_failed: 502, ai_failed: 502, refused: 422, not_found: 404, not_ready: 501, forbidden: 403, no_rights: 400, rejected_policy: 422, suspended: 403, no_space: 507, bad_hash: 400, bad_path: 400, missing_blob: 409, https_only: 403, bad_pass: 400, pass_used: 409, pass_late: 410, pass_active: 409, bad_google: 401, pay_failed: 402, pay_pending: 409, pay_closed: 503, pay_mismatch: 409, refund_late: 410, refund_order: 409, refund_nothing: 409, card_bad: 400, points_used: 409, same_plan: 409, bad_sig: 401, maintenance: 503, held: 403 };
 
 // why: 거절 때 나도보드에 보여 줄 '누가·왜' { by: 'provider'|'nado'|'claude', provider?, reason, refund: 'refunded'|'not_charged' } (프롬프트 원문·개인정보 없음)
 class ApiError extends Error { constructor(code, why) { super(MSG[code] || code); this.code = code; if (why) this.why = why; } }
@@ -599,6 +601,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     'POST /v1/pay/cancel': async req => { const u = auth(req); pay.cancel(u); return json(pay.status(store.getUser(u.email))); },
     'POST /v1/pay/resume': async req => { const u = auth(req); pay.resume(u); return json(pay.status(store.getUser(u.email))); },
     'POST /v1/pay/price-ok': async req => { const u = auth(req); pay.priceOk(u); return json(pay.status(store.getUser(u.email))); }, // 올린 요금 동의 (30일 전 안내 뒤)
+    'POST /v1/pay/refund-quote': async req => { const u = auth(req), b = await body(req); return json(pay.refundQuote(u, b.orderId)); }, // 환불 금액 미리보기 (확인 창에 금액)
+    'POST /v1/pay/card/start': async req => { const u = auth(req); return json(pay.cardStart(u)); }, // 카드 바꾸기 ①: 카드 등록창 값 (돈 안 나감)
+    'POST /v1/pay/card': async req => { const u = auth(req), b = await body(req); const r = await pay.cardChange(u, b); return json({ ...r, ...pay.status(store.getUser(u.email)), me: meOf(fresh(store.getUser(u.email))) }); }, // 카드 바꾸기 ②: 새 빌링키 확인·저장 (밀린 결제는 바로 다시)
     'POST /v1/pay/refund': async req => { const u = auth(req), b = await body(req); const r = await pay.refund(u, b.orderId); return json({ ...r, me: meOf(fresh(store.getUser(u.email))) }); },
     // 대행사 → 서버. 로그인 없이 서명으로 확인 (본문은 서명 확인을 위해 글자 그대로 읽는다)
     'POST /v1/pay/webhook': async req => json(await pay.webhook(await req.text(), req.headers)),
@@ -613,7 +618,9 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
 
   // 시험판 + 모의 대행사 전용: 화면의 '시험 결제'가 결제창 대신 부른다 (자동결제는 카드 등록 흉내 → 빌링키, 일회 결제는 결제됨 표시)
   if (pay && dev && payProvider.name === 'mock') routes['POST /v1/dev/pay-test'] = async req => {
-    const u = auth(req), b = await body(req), o = store.getOrder(String(b.orderId || ''));
+    const u = auth(req), b = await body(req);
+    if (b.issueId) { const r = store.getRequest('card:' + String(b.issueId)); if (!r || r.email !== u.email) fail('not_found'); return json({ billingKey: payProvider.issueBillingKey(u.email) }); } // 카드 바꾸기 흉내
+    const o = store.getOrder(String(b.orderId || ''));
     if (!o || o.email !== u.email) fail('not_found');
     if (pay.products()[o.product]?.recurring) return json({ billingKey: payProvider.issueBillingKey() });
     payProvider.pay(o.id, o.amount);
@@ -628,6 +635,10 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
     if (grant) store.addLedger({ at: now(), email: u.email, kind: 'grant', amount: grant, task: plan });
     return json(meOf(fresh(store.getUser(u.email))));
   };
+
+  // 내려받기 HEAD: 주소는 admin.js와 같은 규칙(DOWNLOADS 위에 downloads 옵션)으로. GET 주소가 열린 제품만 여기로 온다
+  const dlTargets = (() => { const m = { ...DOWNLOADS }; try { Object.assign(m, typeof downloads === 'string' && downloads ? JSON.parse(downloads) : downloads || {}); } catch { } return m; })();
+  const dlHead = (req, url) => { const t = dlTargets[url.pathname.slice(7)]; if (!t || !/^https:\/\//.test(t)) fail('not_found'); return new Response(null, { status: 302, headers: { location: t, 'cache-control': 'no-store' } }); };
 
   handle.renew = () => pay ? pay.renew() : null; // 정기결제 갱신 (예약 실행)
   handle.funds = funds; // Durable Object 알람이 1시간마다 funds.check()
@@ -683,7 +694,8 @@ function createApp({ balances = {}, store, providers, now = () => Date.now(), de
         const m = a.meta || {};
         res = new Response(Buffer.from(a.data, 'base64'), { headers: { 'content-type': a.type, 'x-nado-model': m.model || '', 'x-nado-request': m.requestId || '', 'x-nado-rating': m.rating || 'all', 'x-nado-created': new Date(a.at).toISOString() } });
       } else {
-        const fn = routes[req.method + ' ' + url.pathname];
+        // HEAD /v1/dl/<제품>: GET처럼 302로 넘기되 나라는 세지 않는다 (링크 검사·미리 읽기가 내려받기 수를 부풀리지 않게)
+        const fn = req.method === 'HEAD' && /^\/v1\/dl\/[a-z0-9-]{1,20}$/.test(url.pathname) && routes['GET ' + url.pathname] ? dlHead : routes[req.method + ' ' + url.pathname];
         if (!fn) fail('not_found');
         res = await fn(req, url);
       }

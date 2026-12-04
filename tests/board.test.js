@@ -29,12 +29,12 @@ setTimeout(async () => {
   ok(run('isNdx(doc.scenes[1].cuts[0].sketch)') && $('#toast').textContent === '#2-1의 장면 그림으로 넣었어요' && run('dirty'), '[장면 그림으로 넣기] → 그 씬 첫 컷의 장면 그림(.ndx)');
   run(`goCut(0, 0); boardMode = 'ref'`); await run(`boardDone({ ndx: new Blob(['n'], { type: 'application/x-ndx' }), png: new Blob(['p'], { type: 'image/png' }) })`);
   ok(run('doc.scenes[0].cuts[0].refs.length') === 1 && run('doc.scenes[0].cuts[0].refs[0].role') === '그림판' && !run('doc.scenes[0].cuts[0].sketch'), '[레퍼런스로 넣기] → 그 컷 레퍼런스 (장면 그림은 그대로)');
-  ok($('#board-size').options.length === 5 && $('#board-size').value === 'p1' && $('#board-size').options[4].textContent.includes('세로 최대 3400'), '컷 그림 크기 고르기 (폭 800 기준, 직접은 세로 최대 3400)');
+  ok($('#board-size').options.length === 8 && $('#board-size').value === 'p1' && $('#board-size').options[7].textContent.includes('세로 최대 8000') && $('#board-size').options[3].textContent.includes('800×4266'), '컷 그림 크기 고르기 (폭 800 기준, 긴 그림 3·4·5배, 직접은 세로 최대 8000)');
   // 작품설정 '- 컷 그림 크기: 800x2844' (총괄3 확정)
   await run(`setCutSize('p2')`);
   ok(run('setting.cutSize') === '800x2844' && run('serializeSetting()').includes('- 컷 그림 크기: 800x2844') && run(`parseSetting(serializeSetting()).setting.cutSize`) === '800x2844' && run(`parseSetting('## Style\\n- Cut image size: 800x1422\\n').setting.cutSize`) === '800x1422', '작품설정에 "- 컷 그림 크기: 800x2844" (영어 Cut image size 도 읽음)');
-  run(`ask = async () => '5000'`); await run(`setCutSize('custom')`);
-  ok(run('setting.cutSize') === '800x2844' && $('#prob-dlg').open, '직접: 세로 3400 넘으면 안 됨 (가운데 창으로 안내)');
+  run(`ask = async () => '9000'`); await run(`setCutSize('custom')`);
+  ok(run('setting.cutSize') === '800x2844' && $('#prob-dlg').open, '직접: 세로 8000 넘으면 안 됨 (가운데 창으로 안내)');
   run(`$('#prob-dlg').open = false; ask = async () => '3200'`); await run(`setCutSize('custom')`);
   ok(run('setting.cutSize') === '800x3200' && run('cutSize().h') === 3200 && $('#m-cutsize').value === 'custom', '직접: 800×3200 (1:4 정도까지)');
   // 데스크톱판에도 그림 도구가 들어감

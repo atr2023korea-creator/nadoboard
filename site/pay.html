@@ -161,7 +161,7 @@ const I18N = {
     'now.h': '지금 요금제', now: '지금 요금제: {plan}', none: '아직 결제한 요금제가 없어요.', ended: '자동결제가 끝났어요. {date}까지는 지금 요금제로 쓰고, 그다음엔 무료예요. 계속 쓰려면 아래에서 다시 결제해 주세요.', next: '다음 결제일: {date} · {won}', cancelAt: '해지 예정: {date}까지 쓰고 끝나요.',
     pastDue: '결제가 밀렸어요. {date}에 다시 결제해 봐요. 카드 한도·잔액을 확인해 주세요.', nextProduct: '다음 결제일부터: {name}', passNote: '이용권을 쓰는 중이라 요금제 결제는 필요 없어요.', passUntil: '이용권은 {date}까지예요. 그다음에 요금제를 결제하면 이어서 쓸 수 있어요.', 'tip.passOn': '이용권 사용 중\n이용권 기간에는 요금제를 결제하지 않아도 돼요. 이용권이 끝난 뒤 결제해 주세요. 추가 크레딧은 지금도 살 수 있어요.', packLeft: '추가 크레딧 {n}개 · {date}까지',
     'pick.h': '2. 요금제 고르기', loading: '요금표를 불러오는 중이에요.', loadFail: '요금표를 불러오지 못했어요.', 'btn.retry': '다시 시도', 'tip.retry': '다시 시도\n나도 서버에서 요금표를 다시 불러와요. 인터넷 연결을 확인한 뒤 눌러 주세요.', 'grp.basic': '기본', 'grp.webtoon': '웹툰 헤비 업로더', 'grp.video': '영상 헤비 업로더', 'grp.pack': '추가 크레딧 (유료 요금제·이용권이 있을 때, 1년 동안 사용)',
-    picked: '나도보드에서 고른 것', 'plan.krw': '월 {won}', 'per.day': '하루 {c} 크레딧{ep}', 'per.week': '주 {c} 크레딧{ep}', 'per.month': '매달 {c} 크레딧', 'ep.webtoon': ' (웹툰 {n}편)', 'ep.video': ' (영상 {n}편)', video: '영상 가능',
+    picked: '나도보드에서 고른 것', pickedWeb: '고른 요금제', 'plan.krw': '월 {won}', 'per.day': '하루 {c} 크레딧{ep}', 'per.week': '주 {c} 크레딧{ep}', 'per.month': '매달 {c} 크레딧', 'ep.webtoon': ' (웹툰 {n}편)', 'ep.video': ' (영상 {n}편)', video: '영상 가능',
     packRow: '추가 크레딧 {n}개 · {won}',
     'plan.free': '무료', 'plan.basic': '기본', 'plan.webtoon_w1': '웹툰 주 1편', 'plan.webtoon_d1': '웹툰 하루 1편', 'plan.webtoon_d5': '웹툰 하루 5편', 'plan.webtoon_d10': '웹툰 하루 10편',
     'plan.video_w1': '영상 주 1편', 'plan.video_d1': '영상 하루 1편', 'plan.video_d5': '영상 하루 5편', 'plan.video_d10': '영상 하루 10편', 'plan.pass': '이용권', 'plan.creator': '작가 (판매 중지)', 'plan.studio': '스튜디오 (판매 중지)', pack: '추가 크레딧 {n}개',
@@ -215,7 +215,7 @@ const I18N = {
     'now.h': 'Current plan', now: 'Current plan: {plan}', none: 'You have not paid for a plan yet.', ended: 'Automatic payments have ended. You keep this plan until {date}, then it becomes free. To keep using it, pay again below.', next: 'Next payment: {date} · {won}', cancelAt: 'Canceled: ends after {date}.',
     pastDue: 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.', nextProduct: 'From the next payment: {name}', passNote: 'You are using a pass, so you do not need to pay for a plan.', passUntil: 'Your pass lasts until {date}. After that, pay for a plan to keep going.', 'tip.passOn': 'Pass in use\nYou do not need to pay for a plan while your pass lasts. Pay after it ends. You can still buy extra credits now.', packLeft: '{n} extra credits · until {date}',
     'pick.h': '2. Choose a plan', loading: 'Loading prices.', loadFail: 'Could not load prices.', 'btn.retry': 'Try again', 'tip.retry': 'Try again\nLoads the prices from the Nado server again. Check your internet connection first.', 'grp.basic': 'Basic', 'grp.webtoon': 'Webtoon heavy uploader', 'grp.video': 'Video heavy uploader', 'grp.pack': 'Extra credits (with a paid plan or pass, usable for 1 year)',
-    picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon {eps})', 'ep.video': ' ({n} video {eps})', video: 'video included',
+    picked: 'Chosen in NadoBoard', pickedWeb: 'Your choice', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon {eps})', 'ep.video': ' ({n} video {eps})', video: 'video included',
     packRow: '{n} extra credits · {won}',
     'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.webtoon_w1': 'Webtoon 1 a week', 'plan.webtoon_d1': 'Webtoon 1 a day', 'plan.webtoon_d5': 'Webtoon 5 a day', 'plan.webtoon_d10': 'Webtoon 10 a day',
     'plan.video_w1': 'Video 1 a week', 'plan.video_d1': 'Video 1 a day', 'plan.video_d5': 'Video 5 a day', 'plan.video_d10': 'Video 10 a day', 'plan.pass': 'Pass', 'plan.creator': 'Creator (no longer sold)', 'plan.studio': 'Studio (no longer sold)', pack: '{n} extra credits',
@@ -502,7 +502,7 @@ function render() {
         b = inApp() ? btn('btn.pack', 'tip.buyApp', null, true) : on && !paid ? btn('btn.pack', 'tip.packOff', null, true) : btn(on ? 'btn.pack' : 'btn.loginBuy', on ? 'tip.pack' : 'tip.loginBuy', () => buy(p.id), false, p.id === PICK);
       }
       const r = rowOf(text, b); r.dataset.id = p.id;
-      if (p.id === PICK) { r.classList.add('pick'); r.firstChild.textContent = t('picked') + ' · ' + text; }
+      if (p.id === PICK) { r.classList.add('pick'); r.firstChild.textContent = t(FROM_APP ? 'picked' : 'pickedWeb') + ' · ' + text; /* 나도보드에서 연 것만 '나도보드에서 고른 것' */ }
       if (p.kind === 'plan' && code === m.plan && s) r.classList.add('cur');
       out.push(r);
     }

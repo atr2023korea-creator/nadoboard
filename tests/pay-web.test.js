@@ -187,4 +187,6 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     ok(co3.orderId && !sent.some(x => x.p === '/v1/pay/confirm') && !d10.window.document.querySelector('#prob-dlg').open && store.getOrder(co3.orderId).status === 'ready', '결제사 창에서 닫고 돌아오면: 확인 안 함, 오류 창 없음');
     seedMe = ''; }
   ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 2, '포트원 카드 등록창·결제창 둘 다 돌아올 주소(redirectUrl)를 넘김');
+  { const d11 = open('&product=plan:basic'); await wait(150); const r11 = d11.window.document.querySelector('#list .row.pick');
+    ok(r11 && r11.textContent.startsWith('고른 요금제 · ') && d11.window.document.querySelector('#from-app').hidden, '나도보드가 아닌 곳에서 ?product= 로 열면 "고른 요금제" (나도보드 문구 없음)'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

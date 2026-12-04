@@ -27,7 +27,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   /* 2. 서버 + 화면 */
   const s1 = newOtpSecret(), s2 = newOtpSecret();
   const store = createStore(), pg = createMockPay();
-  const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, cloud: { handle: async () => new Response('{}'), used: () => 1536 * 1024 ** 2 }, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
+  let h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg, cloud: { handle: async () => new Response('{}'), used: () => 1536 * 1024 ** 2 }, adminKey: 'k', admins: `boss@example.com|owner|${s1};staff@example.com|staff|${s2}` });
   // 회원 하나 (가리기 확인용)
   const st = await (await h(new Request('http://x/v1/auth/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com' }) }))).json();
   await h(new Request('http://x/v1/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'writer.kim@example.com', code: st.devCode }) }));
@@ -198,4 +198,53 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   w2.NadoAdmin.go('users'); await wait(80);
   [...w2.document.querySelectorAll('main tbody tr')][0].click(); await wait(80);
   ok(![...w2.document.querySelectorAll('.detail button')].some(b => b.textContent === '크레딧 조정'), '직원: 크레딧 조정 버튼 없음');
+
+  /* 3. 나도컷 게시 내리기 (12-04 실제 크롬 점검: 운영의 시험 게시물 '거북이날다' 웹툰·소설·영상을 내리는 흐름) */
+  {
+    const pub = require('../pub/server').createPub({ store: require('../pub/store').createPubStore() });
+    const recent = pub.admin.recent;
+    // 게시 서버(pub/server.js admin.recent)가 매체·막은 화 번호를 줄 때의 모양 (그 한 줄 고침은 게시 담당에 요청)
+    pub.admin.recent = s => recent(s).map(r => ({ medium: 'novel', ...r, ...(r.id === 'turtle-b' ? { blocked: [2] } : {}) }));
+    const st2 = createStore(), s3 = newOtpSecret();
+    const h2 = createApp({ store: st2, providers: { text: mock, image: { mock } }, dev: true, pub, admins: `boss@example.com|owner|${s3}` });
+    const req = async (m, p, b, tk) => (await h2(new Request('http://x' + p, { method: m, headers: { 'content-type': 'application/json', ...(tk ? { authorization: 'Bearer ' + tk } : {}) }, body: b ? JSON.stringify(b) : undefined }))).json();
+    const c = await req('POST', '/v1/auth/start', { email: 'author@example.com' });
+    const { token } = await req('POST', '/v1/auth/verify', { email: 'author@example.com', code: c.devCode, scopes: ['pub'] });
+    for (const slug of ['turtle-a', 'turtle-b']) {
+      await req('POST', '/v1/pub/works', { rights: true, slug, title: '거북이날다', pen: '나도시험', medium: 'novel' }, token);
+      for (const n of [1, 2]) await req('PUT', `/v1/pub/works/${slug}/episodes/${n}`, { title: n + '화', ndc: `---\ntitle: 거북이날다\nepisode: ${n}\nmedium: novel\n---\n거북이가 날았다.\n` }, token);
+    }
+    const catalog = async () => (await req('GET', '/v1/pub/catalog')).works.map(x => x.id).join();
+    ok(await catalog() === 'turtle-a,turtle-b', '게시물 2개 공개');
+
+    // 화면: 같은 제목이라도 매체·작품 주소로 구분, 등급·상태는 한국어, 막은 화는 빨간 표시
+    const h2fetch = h; h = h2;   // open()이 쓰는 서버를 바꿔 끼움
+    const w3 = await open();
+    await signIn(w3, 'boss@example.com', s3);
+    ok([...w3.document.querySelectorAll('#nav button')].some(b => b.dataset.page === 'pub'), '게시 서버가 붙으면 [나도컷 게시] 메뉴');
+    w3.NadoAdmin.go('pub'); await wait(80);
+    const main3 = () => w3.document.querySelector('main');
+    const rows3 = () => [...main3().querySelectorAll('tbody tr')];
+    ok(rows3().length === 2 && /소설/.test(rows3()[0].textContent) && /전체/.test(rows3()[0].textContent) && /공개/.test(rows3()[0].textContent), '게시 목록: 매체(소설)·등급(전체)·상태(공개) 한국어');
+    ok(!/\b(live|blocked|all|novel)\b/.test(main3().querySelector('tbody').textContent.replace(/turtle-[ab]/g, '')), '영어 키(live·all·novel)가 그대로 보이지 않음');
+    ok(rows3()[1].querySelector('.tag.bad') && /2 막음/.test(rows3()[1].textContent), '화 하나만 막은 것은 빨간 "막음" 표시');
+    ok(untipped(w3).length === 0, '게시 화면 버튼·표 머리 말풍선');
+    // 작품 전체 막기: 사유 → 가운데 창(빨간 확인) → 독자 목록에서 사라짐 → 감사 기록
+    [...rows3()[0].querySelectorAll('button')].find(b => b.textContent === '막기').click(); await wait();
+    ok(dlg(w3) && /거북이날다 \(소설 · turtle-a\)/.test(dlg(w3).textContent) && dlg(w3).querySelector('button.danger') && untipped(w3).length === 0, '막기 창: 어느 작품인지(매체·주소) 보이고 빨간 확인 버튼');
+    dlg(w3).querySelector('#f_reason').value = '출시 전 시험 게시물'; await okDlg(w3); await wait(100);
+    ok(await catalog() === 'turtle-b' && /막음/.test(rows3()[0].textContent), '작품 전체 막기 → 독자 목록에서 빠지고 상태 "막음"');
+    // 화 하나 막기
+    [...rows3()[1].querySelectorAll('button')].find(b => b.textContent === '막기').click(); await wait();
+    dlg(w3).querySelector('#f_n').value = '1'; dlg(w3).querySelector('#f_reason').value = '시험 화'; await okDlg(w3); await wait(100);
+    const eps = (await req('GET', '/v1/pub/works/turtle-b')).episodes.map(e => e.n).join();
+    ok(eps === '2', '화 하나 막기 → 그 화만 독자에게서 빠짐');
+    // 풀기
+    [...rows3()[0].querySelectorAll('button')].find(b => b.textContent === '풀기').click(); await wait();
+    dlg(w3).querySelector('#f_reason').value = '시험 끝'; await okDlg(w3); await wait(100);
+    ok(await catalog() === 'turtle-a,turtle-b', '풀기 → 다시 공개');
+    w3.NadoAdmin.go('log'); await wait(80);
+    ok(/게시 막기/.test(main3().textContent) && /게시 풀기/.test(main3().textContent) && /turtle-b#1/.test(main3().textContent) && /출시 전 시험 게시물/.test(main3().textContent), '기록: 게시 막기·풀기와 대상·사유');
+    h = h2fetch;
+  }
 })();

@@ -107,7 +107,9 @@
       'st.ready': '안 씀', 'st.used': '사용 중', 'st.revoked': '취소됨', 'st.expired': '기한 지남', 'st.paid': '결제됨', 'st.refunded': '환불됨', 'st.failed': '실패', 'st.all': '전체',
       'o.refundMsg': '{id} 결제({krw}원)를 환불합니다. 7일 안이면 쓴 크레딧 값만 빼고 돌려줍니다. 되돌릴 수 없습니다.', 'o.reason': '환불 사유', 'o.done': '{krw}원을 환불했습니다.',
       's.note': '19세 작품은 작가와 회사가 순매출을 5:5로 나눕니다. 일반은 70%, 신규 1년은 80%. 송금은 은행에서 따로 합니다.', 's.none': '이 기간에 정산할 것이 없습니다.',
-      'pub.none': '최근 올라온 작품이 없습니다.', 'pub.blockMsg': '{t}을(를) 독자에게 안 보이게 합니다.', 'pub.unblockMsg': '{t}을(를) 다시 보이게 합니다.', 'pub.reason': '사유 (예: 신고 처리)', 'pub.ep': '화 번호 (비우면 작품 전체)',
+      'pub.none': '최근 올라온 작품이 없습니다.', 'pub.blockMsg': '{t}을(를) 독자에게 안 보이게 합니다.', 'pub.unblockMsg': '{t}을(를) 다시 보이게 합니다.', 'pub.reason': '사유 (예: 신고 처리)', 'pub.ep': '화 번호 (비우면 작품 전체)', 'pub.epBlocked': '{n} 막음',
+      'th.medium': '매체', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상', 'rate.all': '전체', 'rate.12': '12세', 'rate.15': '15세', 'rate.19': '19세', 'pst.live': '공개', 'pst.blocked': '막음',
+      'tipth.pubStatus': '상태\n공개: 독자에게 보입니다. 막음: 운영자가 작품 전체를 막아 안 보입니다.', 'tipth.pubEps': '화\n올라온 화 번호입니다. 빨간 "막음"은 그 화 하나만 막은 것입니다.', 'tipth.passStatus': '상태\n안 씀·사용 중·취소됨·기한 지남.',
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
@@ -234,7 +236,9 @@
       'st.ready': 'Unused', 'st.used': 'In use', 'st.revoked': 'Revoked', 'st.expired': 'Expired', 'st.paid': 'Paid', 'st.refunded': 'Refunded', 'st.failed': 'Failed', 'st.all': 'All',
       'o.refundMsg': 'Refund payment {id} ({krw} KRW). Within 7 days, the value of credits used is subtracted. This cannot be undone.', 'o.reason': 'Refund reason', 'o.done': 'Refunded {krw} KRW.',
       's.note': 'Adult works split net sales 50:50 between author and company. General 70%, 80% in the first year. Transfers are made separately at the bank.', 's.none': 'Nothing to pay out in this period.',
-      'pub.none': 'No recent posts.', 'pub.blockMsg': 'Hide {t} from readers.', 'pub.unblockMsg': 'Show {t} again.', 'pub.reason': 'Reason (e.g. report handled)', 'pub.ep': 'Episode no. (empty = whole work)',
+      'pub.none': 'No recent posts.', 'pub.blockMsg': 'Hide {t} from readers.', 'pub.unblockMsg': 'Show {t} again.', 'pub.reason': 'Reason (e.g. report handled)', 'pub.ep': 'Episode no. (empty = whole work)', 'pub.epBlocked': '{n} blocked',
+      'th.medium': 'Medium', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video', 'rate.all': 'All ages', 'rate.12': '12+', 'rate.15': '15+', 'rate.19': '19+', 'pst.live': 'Public', 'pst.blocked': 'Blocked',
+      'tipth.pubStatus': 'Status\nPublic: readers can see it. Blocked: an operator blocked the whole work.', 'tipth.pubEps': 'Episodes\nPosted episode numbers. A red "blocked" means only that episode is blocked.', 'tipth.passStatus': 'Status\nUnused, in use, revoked, expired.',
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
@@ -593,7 +597,7 @@
       items = j.items;
       m.append(table([
         ['th.passId', r => r.id], ['th.kind', r => t('p.type.' + r.type)], ['th.plan', r => plName(r.plan)], ['th.credits', r => num(r.credits), 'num'], ['th.days', r => r.days || '', 'num'],
-        ['th.note', r => r.note], ['th.tail', r => '…' + r.tail], ['th.status', r => tag(t('st.' + r.status), r.status === 'used' ? 'good' : r.status === 'ready' ? '' : 'bad'), null, 'tipth.status'],
+        ['th.note', r => r.note], ['th.tail', r => '…' + r.tail], ['th.status', r => tag(t('st.' + r.status), r.status === 'used' ? 'good' : r.status === 'ready' ? '' : 'bad'), null, 'tipth.passStatus'],
         ['th.issued', r => day(r.createdAt)], ['th.redeemBy', r => day(r.redeemBy)], ['th.usedBy', r => maskEmail(r.usedBy), null, 'tipth.email'],
         ['th.action', r => owner() && (r.status === 'ready' || r.status === 'used') ? btn(t('btn.revoke'), 'tip.revoke', safe(async () => {
           if (!await dialog({ title: t('btn.revoke'), msg: t('p.revokeMsg', { id: r.id }), ok: t('btn.revoke'), danger: true })) return;
@@ -684,15 +688,18 @@
     async pub() {
       const m = page('nav.pub');
       const j = await call('GET', '/v1/admin/pub/recent');
+      // 같은 제목의 웹툰·소설·영상이 함께 올라오므로 매체와 작품 주소까지 보여 준다. 등급·상태는 한국어 이름으로 (영어 키 노출 금지)
+      const med = r => r.medium ? t('med.' + r.medium) : '', name = r => r.title + ' (' + [med(r), r.id].filter(Boolean).join(' · ') + ')';
+      const blockedEps = r => new Set(r.blocked || []);
       const act = (r, unblock) => btn(t(unblock ? 'btn.unblock' : 'btn.block'), unblock ? 'tip.unblock' : 'tip.block', safe(async () => {
-        const v = await dialog({ title: t(unblock ? 'btn.unblock' : 'btn.block'), msg: t(unblock ? 'pub.unblockMsg' : 'pub.blockMsg', { t: r.title }), fields: [{ name: 'n', label: t('pub.ep'), type: 'number' }, { name: 'reason', label: t('pub.reason'), required: true }], ok: t(unblock ? 'btn.unblock' : 'btn.block'), danger: !unblock });
+        const v = await dialog({ title: t(unblock ? 'btn.unblock' : 'btn.block'), msg: t(unblock ? 'pub.unblockMsg' : 'pub.blockMsg', { t: name(r) }), fields: [{ name: 'n', label: t('pub.ep'), type: 'number' }, { name: 'reason', label: t('pub.reason'), required: true }], ok: t(unblock ? 'btn.unblock' : 'btn.block'), danger: !unblock });
         if (!v) return;
         await call('POST', '/v1/admin/pub/block', { id: r.id, n: v.n === '' ? null : +v.n, reason: v.reason, unblock });
         toast(t('saved')); go('pub');
       }), unblock ? '' : 'danger');
       m.append(table([
-        ['th.work', r => r.id], ['th.title', r => r.title], ['th.pen', r => r.pen], ['th.rating', r => r.rating], ['th.status', r => tag(r.status, r.status === 'blocked' ? 'bad' : ''), null, 'tipth.status'],
-        ['th.eps', r => (r.episodes || []).join(', ')], ['th.action', r => h('span', {}, act(r, false), ' ', act(r, true))],
+        ['th.work', r => r.id], ['th.title', r => r.title], ...(j.items.some(r => r.medium) ? [['th.medium', r => med(r)]] : []), ['th.pen', r => r.pen], ['th.rating', r => t('rate.' + r.rating)], ['th.status', r => tag(t('pst.' + r.status), r.status === 'blocked' ? 'bad' : ''), null, 'tipth.pubStatus'],
+        ['th.eps', r => { const b = blockedEps(r); return h('span', {}, (r.episodes || []).map((n, i) => [i ? ', ' : '', b.has(n) ? tag(t('pub.epBlocked', { n }), 'bad') : String(n)]).flat()); }, null, 'tipth.pubEps'], ['th.action', r => h('span', {}, act(r, false), ' ', act(r, true))],
       ], j.items, { empty: 'pub.none' }));
     },
 

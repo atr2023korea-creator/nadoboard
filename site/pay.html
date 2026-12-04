@@ -192,8 +192,8 @@ const I18N = {
     'done.closeHint': '이 창은 직접 닫아 주세요 (브라우저 탭의 닫기 단추).',
     'btn.stay': '이 페이지 계속 보기', 'tip.stay': '이 페이지 계속 보기\n완료 창만 닫고 결제 페이지에 남아요. 결제 기록·영수증을 볼 수 있어요.',
     'btn.closeTab': '창 닫고 나도보드로', 'tip.closeTab': '창 닫고 나도보드로\n이 브라우저 탭을 닫아요. 나도보드로 돌아가면 바뀐 요금제가 보여요.',
-    'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요',
-    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.forbidden': '이 로그인으로는 결제할 수 없어요. 로그아웃한 뒤 다시 로그인해 주세요.',
+    'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
+    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.pay_closed': '결제를 준비하고 있어요. 곧 열려요. 돈은 빠지지 않았어요.', 'err.forbidden': '이 로그인으로는 결제할 수 없어요. 로그아웃한 뒤 다시 로그인해 주세요.',
     'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
     'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '결제하고 7일이 지나 환불 대신 해지만 할 수 있어요. 이번 기간은 끝까지 쓸 수 있어요.', 'err.refund_order': '요금제를 바꾼 뒤에는 마지막 요금제 결제부터 환불할 수 있어요.',
     'err.same_plan': '이미 쓰고 있는 요금제예요.', 'err.no_plan': '추가 크레딧은 유료 요금제나 이용권이 있을 때만 살 수 있어요.', 'err.pass_active': '이용권을 쓰는 중이라 요금제를 결제할 필요가 없어요.',
@@ -215,7 +215,7 @@ const I18N = {
     'now.h': 'Current plan', now: 'Current plan: {plan}', none: 'You have not paid for a plan yet.', next: 'Next payment: {date} · {won}', cancelAt: 'Cancelled: ends after {date}.',
     pastDue: 'Your payment is overdue. We will try again on {date}. Please check your card limit and balance.', nextProduct: 'From the next payment: {name}', passNote: 'You are using a pass, so you do not need to pay for a plan.', packLeft: '{n} extra credits · until {date}',
     'pick.h': '2. Choose a plan', loading: 'Loading prices.', 'grp.basic': 'Basic', 'grp.webtoon': 'Webtoon heavy uploader', 'grp.video': 'Video heavy uploader', 'grp.pack': 'Extra credits (with a paid plan or pass, usable for 1 year)',
-    picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon {eps})', 'ep.video': ' ({n} video {eps})', video: 'video',
+    picked: 'Chosen in NadoBoard', 'plan.krw': '{won} a month', 'per.day': '{c} credits a day{ep}', 'per.week': '{c} credits a week{ep}', 'per.month': '{c} credits a month', 'ep.webtoon': ' ({n} webtoon {eps})', 'ep.video': ' ({n} video {eps})', video: 'video included',
     packRow: '{n} extra credits · {won}',
     'plan.free': 'Free', 'plan.basic': 'Basic', 'plan.webtoon_w1': 'Webtoon 1 a week', 'plan.webtoon_d1': 'Webtoon 1 a day', 'plan.webtoon_d5': 'Webtoon 5 a day', 'plan.webtoon_d10': 'Webtoon 10 a day',
     'plan.video_w1': 'Video 1 a week', 'plan.video_d1': 'Video 1 a day', 'plan.video_d5': 'Video 5 a day', 'plan.video_d10': 'Video 10 a day', 'plan.pass': 'Pass', 'plan.creator': 'Creator (no longer sold)', 'plan.studio': 'Studio (no longer sold)', pack: '{n} extra credits',
@@ -246,8 +246,8 @@ const I18N = {
     'done.closeHint': 'Please close this window yourself (the close button on the browser tab).',
     'btn.stay': 'Stay on this page', 'tip.stay': 'Stay on this page\nCloses only this message and stays on the payment page, where you can see your history and receipts.',
     'btn.closeTab': 'Close and go back', 'tip.closeTab': 'Close and go back to NadoBoard\nCloses this browser tab. Go back to NadoBoard to see your new plan.',
-    'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices',
-    'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.forbidden': 'This sign-in cannot make payments. Sign out and sign in again.',
+    'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices', 'prob.relogin': 'Please sign in again',
+    'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.pay_closed': 'Payments are being prepared and will open soon. No money was taken.', 'err.forbidden': 'This sign-in cannot make payments. Sign out and sign in again.',
     'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
     'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since payment, so you can only cancel instead of getting a refund. You can use it until the end of this period.', 'err.refund_order': 'After changing plans, refunds start from your latest plan payment.',
     'err.same_plan': 'You are already on this plan.', 'err.no_plan': 'Extra credits can only be bought with a paid plan or a pass.', 'err.pass_active': 'You are using a pass, so you do not need to pay for a plan.',
@@ -311,7 +311,7 @@ function ask(msg) {
 function problem(what, e) {
   if (e?.code === 'cancelled') return;
   if (e?.code === 'no_auth' || e?.code === 'forbidden') { me.token = ''; saveMe(); st = null; render(); }
-  $('#prob-h').textContent = what;
+  $('#prob-h').textContent = e?.code === 'no_auth' ? t('prob.relogin') : what; // 로그인이 끝난 것은 '불러오지 못함'이 아니라 다시 로그인 안내
   $('#prob-why').textContent = (I18N.ko['err.' + e?.code] ? t('err.' + e.code) : t('err.other')) + (e?.why ? '\n(' + e.why + ')' : '');
   openDlg($('#prob-dlg'));
 }

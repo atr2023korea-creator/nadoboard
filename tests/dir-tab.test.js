@@ -78,8 +78,8 @@ function memDir(name, files) {
   run(`sampleFn = async input => { window.__lastAsk = input; return { text: '줄거리:\\n  결과를 먼저 보여 준다\\n  이유를 쫓는다\\n장치: 호기심, 놀람·반전\\n컷: 36\\n설명: 결과 먼저가 호기심을 키워요' }; }`);
   $('#dir-ask').value = '2화는 결과를 먼저 보여 주고 싶어';
   $$('#dir-body button').find(b => b.textContent.includes('제안 받기')).click(); await wait(100);
-  ok(w.__lastAsk.includes('## 작가의 말\n2화는 결과를 먼저 보여 주고 싶어') && w.__lastAsk.includes('2화') && w.__lastAsk.includes('- 연출 장치: 호기심') && $('#dir-body .dir-prop').textContent.includes('이유를 쫓는다'), 'Claude 제안: 이 화와 앞뒤·지금 설정·작가 말만 보내고 제안을 보여 줌');
-  $$('#dir-body .dir-prop button').find(b => b.textContent === '적용').click(); await wait();
+  ok(w.__lastAsk.includes('## 작가의 말\n2화는 결과를 먼저 보여 주고 싶어') && w.__lastAsk.includes('2화') && w.__lastAsk.includes('- 연출 장치: 호기심') && $('#aip-body .dir-prop').textContent.includes('이유를 쫓는다') && !!$('#dir-body .aip-ptr') && !$('#aip-body').hidden, 'Claude 제안: 이 화와 앞뒤·지금 설정·작가 말만 보내고 제안을 보여 줌');
+  $$('#aip-body .dir-prop button').find(b => b.textContent === '적용').click(); await wait();
   const ot2 = run('outlineText');
   ok(ot2.includes('- 줄거리:\n  결과를 먼저 보여 준다\n  이유를 쫓는다') && ot2.includes('- 연출: 호기심, 놀람·반전') && ot2.includes('- 컷 수: 36') && ot2.includes('- 연출 메모:\n  옥상 → 병원 → 교실'), '[적용] → 줄거리·장치·컷 수에 반영 (메모는 그대로)');
   // 5. 이 화 대본 만들기 → 콘티 표

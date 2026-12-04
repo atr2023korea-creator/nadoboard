@@ -495,6 +495,16 @@ body:not(.prev-on) #prev-fold{display:block}
 #prev-unfold{all:unset;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;cursor:pointer;color:var(--muted);font-size:13px}
 #prev-unfold:hover,#prev-unfold:focus-visible{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
 #prev-unfold .pf-t{writing-mode:vertical-rl;letter-spacing:2px}
+.aip-ask{display:flex;gap:6px;margin:0 0 10px}.aip-ask input{flex:1;min-width:0}
+#aip-props:empty{display:none}#aip-props{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.aip-e{border:1px solid var(--soft);border-radius:10px;background:var(--paper);padding:10px 12px;margin:0 0 10px}
+.aip-e.fail{border-color:color-mix(in srgb,#e0453a 55%,var(--soft))}
+.aip-eh{display:flex;gap:8px;align-items:baseline;margin:0 0 6px}.aip-eh b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aip-eh small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.aip-a{white-space:pre-wrap;line-height:1.65;font-size:13px;max-height:320px;overflow:auto}
+.aip-q{margin:8px 0 0;font-size:12px;color:var(--muted)}.aip-q summary{cursor:pointer}.aip-q pre{white-space:pre-wrap;max-height:240px;overflow:auto;background:var(--sub);border-radius:8px;padding:8px;font-size:11.5px}
+.aip-acts{display:flex;gap:6px;justify-content:flex-end;margin:6px 0 0}
+.aip-none{color:var(--muted);font-size:13px;line-height:1.6}
+.aip-ptr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1.5px dashed color-mix(in srgb,var(--c-ai) 50%,var(--soft));border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px}
 .split{display:none;flex:none;width:6px;cursor:col-resize;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:transparent;touch-action:none}
 body.rail-on #split-l,body.prev-on #split-r{display:block}
 .split:hover,.split.drag,.split:focus-visible{background:color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -2133,7 +2143,7 @@ body.narrow header.bar .dd hr{display:none}
 <div id="split-r" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
 <aside id="prev-fold"><button id="prev-unfold" type="button" data-tip-key="tip.prev.unfold"><span aria-hidden="true">&laquo;</span><span class="pf-t" data-i18n="prev.fold"></span></button></aside>
 <aside id="preview" aria-labelledby="prev-h">
-  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🤖" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button><button id="check-h" role="tab" type="button" data-ic="check" aria-controls="check-body" data-i18n="chk.tab" data-tip-key="tip.prevT.check" hidden></button></div>
+  <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🤖" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="aip-h" role="tab" type="button" data-ic="chat" aria-controls="aip-body" data-i18n="aip.h" data-tip-key="tip.prevT.aip"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button><button id="check-h" role="tab" type="button" data-ic="check" aria-controls="check-body" data-i18n="chk.tab" data-tip-key="tip.prevT.check" hidden></button></div>
     <span style="flex:1"></span>
     <button id="prev-max" class="small" type="button" aria-label="⤢" data-tip-key="tip.prev.max">⤢</button>
     <button id="prev-close" class="small" type="button" aria-label="&raquo;" data-tip-key="tip.prev.close">&raquo;</button></div>
@@ -2141,6 +2151,7 @@ body.narrow header.bar .dd hr{display:none}
   <div id="prev-seg" class="seg" role="group"><button id="prev-cut" type="button" data-i18n="prev.cut" data-tip-key="tip.prev.cut"></button><button id="prev-ep" type="button" data-i18n="prev.ep" data-tip-key="tip.prev.ep"></button></div>
   <div id="prev-body" class="webtoon"></div>
   <div id="prop-body" hidden></div>
+  <div id="aip-body" hidden><form id="aip-ask" class="aip-ask" autocomplete="off"><input id="aip-q" class="txt" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-aip-ask" type="submit" class="primary small" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form><div id="aip-props"></div><div id="aip-list" aria-live="polite"></div></div>
   <div id="memo-body" hidden></div>
   <div id="cloudp-body" hidden></div>
   <div id="check-body" hidden></div>
@@ -3049,7 +3060,7 @@ const I18N = {
     'tip.cloudgNo': '취소\n아무것도 바꾸지 않아요. 클라우드와 이 폴더 모두 그대로예요.',
     'cloudg.stopped': '동기화를 멈췄어요. 클라우드와 이 폴더 모두 그대로예요',
     'btn.cloudwSync': '☁ 동기화', 'tip.cloudwSync': '동기화 (저장 → 올리기 → 받기)\n저장 안 한 고침을 먼저 저장하고, 바뀐 파일을 클라우드에 올리고, 다른 기기에서 바뀐 파일을 받아요. 진행 상황은 위 파일 목록에 보여요.', 'prob.cloudGet': '「{name}」을 받지 못했어요',
-    'prop.h': 'AI', 'tip.prevT.view': '미리보기\n고른 컷이나 이 화 전체를 웹툰처럼 보고, 누른 그림을 크게 봐요.', 'tip.prevT.prop': 'AI\n모든 AI 기능 버튼이에요. 지금 연 가운데 탭에서 쓰는 버튼만 켜지고 나머지는 회색이에요. 아래에는 고른 것(컷·캐릭터·그림)의 빠른 설정과 AI에 줄 피드백 칸이 있어요.',
+    'prop.h': 'AI', 'aip.h': 'AI 프롬프트', 'tip.prevT.aip': 'AI 프롬프트\nAI에게 보낸 프롬프트와 AI의 대답을 모두 여기에서 봐요(새것이 위). 맨 위 칸에서 AI에게 바로 물어보고, AI가 제안한 글은 여기에서 [넣기]·[적용]해요.', 'aip.task': 'AI 요청', 'aip.waiting': '(대답을 기다리는 중…)', 'aip.st.run': '하는 중', 'aip.st.done': '끝', 'aip.st.fail': '안 됨', 'aip.st.stop': '멈춤', 'aip.q': '보낸 프롬프트 보기 ({n}자)', 'tip.aip.q': '보낸 프롬프트 보기\nAI에게 실제로 보낸 글 전체를 펼쳐 봐요.', 'aip.copy': '대답 복사', 'tip.aip.copy': '대답 복사\nAI의 대답을 복사해 다른 곳에 붙여 넣어요.', 'aip.copied': '복사했어요', 'aip.copyManual': '복사하지 못했어요. 아래 글을 직접 골라 복사해 주세요.', 'aip.empty': '아직 AI에게 보낸 것이 없어요. 위 칸에 물어보거나 AI 버튼을 누르면, 보낸 프롬프트와 AI의 대답이 여기에 차례로 남아요.', 'aip.ptr': 'AI 제안이 오른쪽 [AI 프롬프트] 탭에 있어요.', 'aip.ptr.b': '제안 보기', 'tip.aip.ptr': '제안 보기\n오른쪽 [AI 프롬프트] 탭을 열어 AI가 제안한 글을 보고 [넣기]·[적용]이나 [버리기]를 눌러요.', 'tip.prevT.view': '미리보기\n고른 컷이나 이 화 전체를 웹툰처럼 보고, 누른 그림을 크게 봐요.', 'tip.prevT.prop': 'AI\n모든 AI 기능 버튼이에요. 지금 연 가운데 탭에서 쓰는 버튼만 켜지고 나머지는 회색이에요. 아래에는 고른 것(컷·캐릭터·그림)의 빠른 설정과 AI에 줄 피드백 칸이 있어요.',
     'tip.prev.max': '최대화\n오른쪽 창을 가운데까지 넓혀 전체로 봐요. 다시 누르거나 Esc로 돌아와요.', 'tip.imgZoom': '크게 보기\n누르면 오른쪽 창에 크게, 두 번 누르면 화면 가득 봐요.',
     'btn.viewFull': '⛶ 전체 보기', 'tip.viewFull': '전체 보기\n화면 가득 봐요. 휠·＋－로 확대, 끌어서 이동, ←→로 넘기기, Esc로 닫기.', 'btn.prevBack': '↩ 미리보기로', 'tip.prevBack': '미리보기로\n크게 보기를 닫고 컷 미리보기로 돌아가요.',
     'view.fit': '맞춤', 'tip.view.fit': '맞춤\n그림을 화면에 맞춰요.', 'tip.view.in': '확대 (＋)\n그림을 크게 봐요. 마우스 휠로도 돼요.', 'tip.view.out': '축소 (－)\n그림을 작게 봐요.', 'tip.view.prev': '이전 그림 (←)\n같은 칸의 앞 그림을 봐요.', 'tip.view.next': '다음 그림 (→)\n같은 칸의 다음 그림을 봐요.', 'tip.view.close': '닫기 (Esc)\n전체 보기를 닫아요.',
@@ -3775,7 +3786,7 @@ const I18N = {
     'tip.cloudgNo': 'Cancel\nChanges nothing. Both the cloud and this folder stay as they are.',
     'cloudg.stopped': 'Sync stopped. The cloud and this folder are unchanged',
     'btn.cloudwSync': '☁ Sync', 'tip.cloudwSync': 'Sync (save → upload → download)\nSaves unsaved edits first, uploads changed files to the cloud, and downloads files changed on other devices. Progress shows in the file list above.', 'prob.cloudGet': 'Could not get "{name}"',
-    'prop.h': 'AI', 'tip.prevT.view': 'Preview\nSee the chosen cut or the whole episode like a webtoon, and see a clicked picture large.', 'tip.prevT.prop': 'AI\nAll AI feature buttons. Only the ones for the middle tab you have open are on; the rest are grey. Below are quick settings for the chosen item (cut, character or picture) and a feedback box for the AI.',
+    'prop.h': 'AI', 'aip.h': 'AI prompts', 'tip.prevT.aip': 'AI prompts\nSee every prompt sent to the AI and every AI answer here (newest on top). Ask the AI right from the box at the top, and [Insert]/[Apply] what the AI proposes here.', 'aip.task': 'AI request', 'aip.waiting': '(Waiting for the answer…)', 'aip.st.run': 'working', 'aip.st.done': 'done', 'aip.st.fail': 'failed', 'aip.st.stop': 'stopped', 'aip.q': 'Show the prompt sent ({n} chars)', 'tip.aip.q': 'Show the prompt sent\nUnfold the full text actually sent to the AI.', 'aip.copy': 'Copy answer', 'tip.aip.copy': 'Copy answer\nCopy the AI answer to paste it elsewhere.', 'aip.copied': 'Copied', 'aip.copyManual': 'Could not copy. Select the text below and copy it yourself.', 'aip.empty': 'Nothing sent to the AI yet. Ask in the box above or press an AI button; the prompts sent and the AI answers will stay here in order.', 'aip.ptr': 'The AI proposal is in the [AI prompts] tab on the right.', 'aip.ptr.b': 'See proposal', 'tip.aip.ptr': 'See proposal\nOpen the [AI prompts] tab on the right to see what the AI proposed and press [Insert]/[Apply] or [Discard].', 'tip.prevT.view': 'Preview\nSee the chosen cut or the whole episode like a webtoon, and see a clicked picture large.', 'tip.prevT.prop': 'AI\nAll AI feature buttons. Only the ones for the middle tab you have open are on; the rest are grey. Below are quick settings for the chosen item (cut, character or picture) and a feedback box for the AI.',
     'tip.prev.max': 'Maximize\nWidens the right pane over the middle. Press again or Esc to go back.', 'tip.imgZoom': 'View large\nClick to see it large in the right pane; double-click for full screen.',
     'btn.viewFull': '⛶ Full screen', 'tip.viewFull': 'Full screen\nFills the screen. Wheel or +/- to zoom, drag to move, ←→ to flip, Esc to close.', 'btn.prevBack': '↩ Back to preview', 'tip.prevBack': 'Back to preview\nCloses the large view and returns to the cut preview.',
     'view.fit': 'Fit', 'tip.view.fit': 'Fit\nFits the picture to the screen.', 'tip.view.in': 'Zoom in (+)\nMakes the picture larger. The mouse wheel works too.', 'tip.view.out': 'Zoom out (-)\nMakes the picture smaller.', 'tip.view.prev': 'Previous picture (←)\nShows the previous picture in the same box.', 'tip.view.next': 'Next picture (→)\nShows the next picture in the same box.', 'tip.view.close': 'Close (Esc)\nCloses full screen.',
@@ -5340,7 +5351,7 @@ function render() {
     s.cuts.forEach((c, ci) => tb.append(...renderCutRows(c, si, ci)));
   });
   tb.querySelectorAll('textarea.cell').forEach(grow);
-  renderSetting(); renderRail(); renderPreview(); updateTitle(); refreshText();
+  renderSetting(); renderRail(); renderPreview(); updateTitle(); refreshText(); renderAip();
 }
 /* ================= 고른 컷 · 목차 나무 · 미리보기 =================
   목차(왼쪽): 탐색기 폴더 나무처럼 화 → 씬 → 컷. 누르면 그 컷으로 간다. 구성(목차 파일)의 다른 화는 이름만.
@@ -6089,6 +6100,7 @@ function openDirTab(order) {
 }
 const HOOKS = ['question', 'cliff', 'twist', 'newface', 'emotion'];
 function renderDir() {
+  queueMicrotask(renderAip); // 작품 연출 제안이 바뀌면 AI 프롬프트 탭도
   const box = $('#dir-body'); if (!box) return;
   const eps = dirEps();
   if (!eps.length) {
@@ -6131,8 +6143,7 @@ function renderDir() {
   const askTa = el('textarea', { id: 'dir-ask', placeholder: t('dir.ask.ph'), 'data-tip': t('tip.dir.ask') });
   const st = el('div', { class: 'ai-status', 'aria-live': 'polite' });
   const askB = btn(t('btn.dirAsk'), t('tip.btn.dirAsk'), () => dirAskClaude(askTa.value, st, askB), 'primary'); askB.dataset.aiAct = 'ask';
-  const prop = dirProp ? el('div', { class: 'dir-prop' }, el('b', {}, t('dir.prop')), '\n' + dirPropText(dirProp),
-    el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); }, 'small'))) : null;
+  const prop = dirProp ? aipPointer() : null; // 제안 상자는 오른쪽 [AI 프롬프트] 탭에 (대표님 11번)
   // 3-2) 줄거리 채우기 (이 화 · 빈 화 모두) · 고친 것을 뒤 화에 반영
   const empties = emptyPlotEps(), laterN = eps.filter(x => x.order > dirEp).length;
   const fst = el('div', { class: 'ai-status', 'aria-live': 'polite' });
@@ -6220,7 +6231,11 @@ async function dirAskClaude(q, st, b) {
   const text = await claudeOrPaste(dirAskPrompt(q), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
   const p = parseDirProp(text);
   if (text != null && !p) { showProblem(t('prob.dir'), { why: t('dir.prop.bad') }); return; }
-  if (p) { dirProp = p; renderDir(); }
+  if (p) { dirProp = p; renderDir(); setPrevTab('aip'); }
+}
+function dirPropBox() {
+  return el('div', { class: 'dir-prop' }, el('b', {}, t('dir.prop')), '\n' + dirPropText(dirProp),
+    el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); renderAip(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); renderAip(); }, 'small')));
 }
 // 이 화 대본 만들기: episodePrompt(마스터의 줄거리·연출 장치·컷 수·훅 방식·메모, 앞뒤 화)로 콘티를 만든다 (진행 채움)
 async function dirMakeScript(e, b, st, cont = false) {
@@ -6443,15 +6458,15 @@ let prevMode = prefs.prevMode === 'ep' ? 'ep' : 'cut', prevTimer = 0;
 let prevFocus = null, prevTab = 'view', propChar = null; // prevFocus: { items:[{ img, cap, ref? }], i }
 const fbText = new WeakMap(); // 피드백 칸 (컷·캐릭터마다, 파일에는 저장하지 않음 — 토큰 최소)
 function setPrevTab(tab) {
-  prevTab = tab === 'prop' || tab === 'set' || tab === 'cloud' || tab === 'memo' || tab === 'check' ? tab : 'view';
+  prevTab = tab === 'prop' || tab === 'aip' || tab === 'set' || tab === 'cloud' || tab === 'memo' || tab === 'check' ? tab : 'view';
   if (prevTab === 'set' && curTab === 'chars') showTab('conti'); // 캐릭터 시트 탭이 #setting 을 빌려 쓰는 중이면 돌려받음
-  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#set-h', 'set'], ['#memo-h', 'memo'], ['#cloudp-h', 'cloud'], ['#check-h', 'check']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
-  $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#cloudp-body').hidden = prevTab !== 'cloud'; $('#memo-body').hidden = prevTab !== 'memo'; $('#check-body').hidden = prevTab !== 'check'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
+  for (const [id, k] of [['#prev-h', 'view'], ['#prop-h', 'prop'], ['#aip-h', 'aip'], ['#set-h', 'set'], ['#memo-h', 'memo'], ['#cloudp-h', 'cloud'], ['#check-h', 'check']]) { $(id).classList.toggle('on', prevTab === k); $(id).setAttribute('aria-selected', String(prevTab === k)); }
+  $('#prev-body').hidden = prevTab !== 'view'; $('#prop-body').hidden = prevTab !== 'prop'; $('#aip-body').hidden = prevTab !== 'aip'; $('#cloudp-body').hidden = prevTab !== 'cloud'; $('#memo-body').hidden = prevTab !== 'memo'; $('#check-body').hidden = prevTab !== 'check'; $('#prev-seg').hidden = prevTab !== 'view' || !!prevFocus;
   $('#set-body').hidden = prevTab !== 'set'; if (curTab !== 'chars') $('#setting').hidden = prevTab !== 'set';
   $('#b-setting').classList.toggle('on', prevTab === 'set'); $('#b-setting').setAttribute('aria-expanded', String(prevTab === 'set'));
   if (!paneOn('prev')) setPane('prev', true, false);
   if (prevTab === 'set') { if (aiTabMark.setting) { delete aiTabMark.setting; aiTick(); } renderSetting(); }
-  else if (prevTab === 'prop') renderProp(); else if (prevTab === 'cloud') renderCloudPane(true); else if (prevTab === 'memo') renderMemos(); else if (prevTab !== 'check') renderPreview();
+  else if (prevTab === 'prop') renderProp(); else if (prevTab === 'aip') renderAip(); else if (prevTab === 'cloud') renderCloudPane(true); else if (prevTab === 'memo') renderMemos(); else if (prevTab !== 'check') renderPreview();
 }
 // 오른쪽 창의 '작품 설정'이 보이는가 (AI 진행 표시·알림이 쓴다)
 const setOpen = () => prevTab === 'set' && paneOn('prev') && curTab !== 'chars';
@@ -6677,10 +6692,11 @@ function renderPreview() {
   if (prevTab === 'prop') { renderProp(); return; }
   if (prevTab === 'set' || prevTab === 'memo') return; // 작품 설정·메모 탭이면 미리보기를 그리지 않는다 ([이 컷][이 화 전체]가 드러나지 않게)
   if (prevTab === 'check') return; // 검사 결과는 그대로 둔다 (글로 갔다가 돌아와 볼 수 있게)
+  if (prevTab === 'aip') return; // AI 프롬프트 탭은 따로 그린다 (renderAip)
   if (prevTab === 'cloud') return; // [☁ 클라우드] 보기는 컷을 고를 때마다 다시 그리지 않는다 (서버에 자꾸 묻지 않게)
   const box = $('#prev-body'); if (!box || !paneOn('prev')) return;
   if (novelMode()) { $('#prev-seg').hidden = true; $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep'); box.replaceChildren(novelPreview()); return; } // 소설: 읽기 화면
-  $('#prev-seg').hidden = !!prevFocus;
+  $('#prev-seg').hidden = !!prevFocus || prevTab !== 'view'; // 다른 탭(AI·AI 프롬프트 등)을 보는 중에는 [이 컷][이 화 전체]를 숨김
   if (prevFocus) { if (!prevFocus.items[prevFocus.i]) prevFocus = null; else { box.replaceChildren(bigView()); return; } }
   $('#prev-cut').classList.toggle('on', prevMode === 'cut'); $('#prev-ep').classList.toggle('on', prevMode === 'ep');
   const panel = prevPanel;
@@ -9287,12 +9303,42 @@ function aiTick() {
   renderAiJobs(); dtJobs();
   if (!aiRuns.size && aiTimer) { clearInterval(aiTimer); aiTimer = 0; }
 }
+/* ================= AI 프롬프트 탭 (2026-12-04 대표님 11번: "미리보기 창안에 ai프롬프트 탭 만들어서 AI의 대답들은 모두 옮기기")
+  AI에게 보낸 프롬프트와 대답을 새것부터. 이 창에만 두고 파일에는 쓰지 않는다(토큰·용량 0). 위쪽 [AI에게 묻기]의 답, 소설·작품 연출의 AI 제안([넣기]·[적용])도 여기로 */
+const aiLog = []; let aiLogSeq = 0;
+function aiLogAdd(q, label) {
+  const e = { id: ++aiLogSeq, at: Date.now(), label: label || t('aip.task'), q: typeof q === 'string' ? q : JSON.stringify(q), a: '', st: 'run' };
+  aiLog.unshift(e); if (aiLog.length > 40) aiLog.pop();
+  renderAip(); return e;
+}
+function aiLogSet(e, a, st) {
+  if (!e) return;
+  if (a != null) e.a = String(a); if (st) e.st = st;
+  const n = !st && document.querySelector(`#aip-list .aip-e[data-id="${e.id}"] .aip-a`);
+  if (n) n.textContent = e.a; else renderAip();
+}
+const aipShown = () => prevTab === 'aip' && paneOn('prev');
+function aipPointer() { return el('div', { class: 'aip-ptr' }, el('span', {}, t('aip.ptr')), btn(t('aip.ptr.b'), t('tip.aip.ptr'), () => setPrevTab('aip'), 'small primary')); }
+function aipCopy(text) { (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => toast(t('aip.copied')), () => ask(t('aip.copyManual'), { input: text, copy: true })); }
+function renderAip() {
+  const box = $('#aip-body'); if (!box || box.hidden) return;
+  $('#aip-props').replaceChildren(...[typeof novelMode === 'function' && novelMode() && novelProp ? novelPropBox() : null, dirProp ? dirPropBox() : null].filter(Boolean));
+  const when = at => new Date(at).toLocaleTimeString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { hour: '2-digit', minute: '2-digit' });
+  $('#aip-list').replaceChildren(...(aiLog.length ? aiLog.map(e => el('div', { class: 'aip-e' + (e.st === 'fail' ? ' fail' : ''), 'data-id': e.id },
+    el('div', { class: 'aip-eh' }, el('b', {}, e.label), el('small', {}, `${when(e.at)} · ${t('aip.st.' + e.st)}`)),
+    el('div', { class: 'aip-a' }, e.a || t('aip.waiting')),
+    el('details', { class: 'aip-q' }, el('summary', { 'data-tip': t('tip.aip.q') }, t('aip.q', { n: fmtN(e.q.length) })), el('pre', {}, clip(e.q, 8000))),
+    el('div', { class: 'aip-acts' }, ...(e.a ? [btn(t('aip.copy'), t('tip.aip.copy'), () => aipCopy(e.a), 'small')] : []))))
+    : [el('p', { class: 'aip-none' }, t('aip.empty'))]));
+}
+$('#aip-ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#aip-q').value; $('#aip-q').value = ''; askClaude(q); });
 // Claude 요청은 한 번에 하나씩 차례대로 (겹치면 앞 요청을 끊거나 'busy' 로 실패하던 것을 대기열로)
 const aiCtls = new Set();
 let aiQueue = Promise.resolve(), aiActive = 0;
 function aiAbort(stopBtn) { for (const c of aiCtls) if (!stopBtn || c.stopBtn === stopBtn) c.ctl.abort(); }
-async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab, quiet, maxTokens } = {}) {
+async function runClaude(input, { onText, images, status, stopBtn, busy = [], task = 'free', prog, tab, quiet, maxTokens, title } = {}) {
   if (!sampleFn) return null;
+  const lg = aiLogAdd(input, title || (prog instanceof Element ? prog : busy[0])?.textContent?.trim() || ''); // AI 프롬프트 탭 (대표님 11번)
   const ctl = new AbortController(), me = { ctl, stopBtn }; aiCtls.add(me);
   const kind = 'claude:' + task, pr = prog === false ? null : aiProgress(prog || busy[0] || null, { kind, tab, stop: () => ctl.abort() }); // [멈춤] = 이 요청을 바로 끊음 (대표님 8번)
   const prev = aiQueue; let release; aiQueue = new Promise(r => { release = r; });
@@ -9309,17 +9355,18 @@ async function runClaude(input, { onText, images, status, stopBtn, busy = [], ta
     if (ctl.signal.aborted) throw { code: 'cancelled' };
     if (queued) { pr?.queue(false); showEst(); }
     t0 = Date.now();
-    const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); onText?.(text); } };
+    const opts = { signal: ctl.signal, cache: false, onText: ({ text }) => { show(t('ai.writing'), true); aiLogSet(lg, text); onText?.(text); } };
     if (viaNado || sampleFn === deskSample) opts.task = task;
     if (maxTokens) opts.maxTokens = maxTokens; // 긴 글(소설 한 화)은 기본 출력 한도(4000토큰)로는 끝이 잘린다
     if (images?.length && sampleImgMax) opts.images = images.slice(0, sampleImgMax);
     const r = await sampleFn(input, opts);
     runClaude.truncated = !!r.truncated; // 대본처럼 긴 답은 이어서 받을 수 있게 (dirMakeScript)
     show(t(r.truncated ? 'ai.truncated' : 'ai.done'));
-    aiRecord(kind, Date.now() - t0); pr?.done();
+    aiRecord(kind, Date.now() - t0); pr?.done(); aiLogSet(lg, r.text, 'done');
     return r.text;
   } catch (e) {
     if (e?.code === 'cancelled') pr?.cancel(); else pr?.fail();
+    aiLogSet(lg, e?.text || aiErrMsg(e?.code), e?.code === 'cancelled' ? 'stop' : 'fail');
     if (e?.text && e.code !== 'refused') onText?.(e.text);
     show(aiErrMsg(e?.code));
     if (!quiet && e?.code !== 'cancelled') showProblem(t('prob.claude'), { code: e?.code || 'other', info: e?.info, kind: 'text' }); // 사용자가 멈춘 것은 오류가 아님
@@ -11491,7 +11538,7 @@ function renderNovelPane() {
     const caret = () => { novelCaret = ta.selectionEnd; const si = novelSceneAt(ta.value, ta.selectionStart); if (si !== novelSel) { novelSel = si; novelPrevSoon(); } };
     ['click', 'keyup', 'select'].forEach(ev => ta.addEventListener(ev, caret));
   }
-  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...novelFixRow(), ...(novelProp ? [novelPropBox()] : []),
+  const before = [tools, ...(plan ? [plan] : [])], after = [el('div', { class: 'ai-status nv-status' }), ...novelFixRow(), ...(novelProp ? [aipPointer()] : []),
     el('div', { class: 'nv-bottom' }, el('span', { id: 'nv-count', class: 'nv-count' }), epNavBtns(), el('span', { style: 'flex:1' }), btn(t('btn.save'), t('tip.save'), () => save(), 'small primary nv-save'))];
   if (keep) { // 글칸은 옮기지 않는다(옮기면 키보드 포커스가 풀림): 둘레만 갈아 끼움
     for (const n of [...ta.parentNode.children]) if (n !== ta) n.remove();
@@ -11723,8 +11770,7 @@ async function novelAi(kind, b) {
   // 쓰는 동안 다른 화를 열었으면: 지금 화에 넣지 않고, 쓴 그 화로 돌아가면 보여 준다 (대표님 4번)
   if (novelEpKey() !== key) { novelLate.set(key, { kind, text: clean, at, end, key }); toast(t('nv.late', { ep: epName })); return; }
   novelProp = { kind, text: clean, at, end, key };
-  render();
-  $('#novel-body .nv-prop')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  render(); setPrevTab('aip'); // 제안은 오른쪽 [AI 프롬프트] 탭에서 [넣기] (대표님 11번)
 }
 /* ================= 웹툰·영상: 뼈대(목차 줄거리)에서 끝까지 한 번에 (2026-12-03 대표님: "스토리 뼈대가 서면, 한번에 끝까지 자동으로 만들어 주는걸 유저들은 원해")
   1) 줄거리가 빈 화는 AI가 먼저 줄거리를 채워 목차에 바로 넣고  2) 콘티(웹툰)·샷 표(영상)가 없는 화를 1화부터 차례로 대본으로 만들어 화마다 저장한다.
@@ -12434,11 +12480,10 @@ async function askClaude(q) {
     let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
     await ask(t('askc.copied'), { input: prompt, copy: true }); return;
   }
-  const dlg = $('#askc-dlg'), a = $('#askc-a'), from = dlg.open ? $('#b-askc2') : $('#b-askc');
-  a.textContent = ''; if (!dlg.open) dlg.showModal();
-  const text = await runClaude(prompt, { status: $('#askc-status'), busy: [$('#b-askc'), $('#b-askc2')], prog: from, onText: x => { a.textContent = x; } });
-  if (text) { a.textContent = text; askcLast = text; }
-  $('#askc-q2').focus();
+  setPrevTab('aip'); // 답은 오른쪽 [AI 프롬프트] 탭에 (대표님 11번)
+  const text = await runClaude(prompt, { busy: [$('#b-askc'), $('#b-aip-ask')], prog: $('#b-askc'), title: q });
+  if (text) askcLast = text;
+  if (aipShown()) $('#aip-q').focus();
 }
 $('#askc').addEventListener('submit', e => { e.preventDefault(); const q = $('#askc-q').value; $('#askc-q').value = ''; askClaude(q); });
 $('#askc-more').addEventListener('submit', e => { e.preventDefault(); const q = $('#askc-q2').value; $('#askc-q2').value = ''; askClaude(q); });

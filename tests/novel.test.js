@@ -149,8 +149,8 @@ setTimeout(async () => {
   // 6. AI → 제안 → 넣기 / 바꾸기 (Claude 없으면 붙여 넣기 창, 시험은 __pasteAnswer)
   w.__pasteAnswer = '```\n# 제목\n팀장은 대답을 기다렸다.\n\n민수는 고개를 들었다.\n```';
   await run(`novelAi('write', null)`);
-  ok(run(`novelProp && novelProp.text`) === '팀장은 대답을 기다렸다.\n민수는 고개를 들었다.' && !!$('#novel-body .nv-prop') && !run(`novelBody()`).includes('기다렸다'), '바로 넣지 않고 정리된 제안으로');
-  $('#novel-body .nv-prop button.primary').click();
+  ok(run(`novelProp && novelProp.text`) === '팀장은 대답을 기다렸다.\n민수는 고개를 들었다.' && !!$('#aip-body .nv-prop') && !run(`novelBody()`).includes('기다렸다'), '바로 넣지 않고 정리된 제안으로');
+  $('#aip-body .nv-prop button.primary').click();
   ok(run(`novelBody()`).endsWith('팀장이 섰다.\n팀장은 대답을 기다렸다.\n민수는 고개를 들었다.'), '[넣기] → 끝에');
   w.__pasteAnswer = '그 사이 한 문장.';
   run(`doc.scenes = parseNovelBody('첫째.\\n둘째.'); render(); novelCaret = 3;`);
@@ -159,7 +159,7 @@ setTimeout(async () => {
   w.__pasteAnswer = '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.';
   run(`doc.scenes = parseNovelBody('민수가 앉았다.\\n### 메모\\n외로움'); render();`);
   await run(`novelAi('rewrite', null)`);
-  ok($('#novel-body .nv-prop button.primary').textContent === '바꾸기', '풀어 쓰기 제안은 [바꾸기]');
+  ok($('#aip-body .nv-prop button.primary').textContent === '바꾸기', '풀어 쓰기 제안은 [바꾸기]');
   run(`novelPut()`);
   ok(run(`novelBody()`) === '## 장면 1 · 방\n불 꺼진 방, 민수는 숨을 죽였다.', '고른 글이 없으면 이 화 전체를 바꿈');
   delete w.__pasteAnswer;
@@ -191,7 +191,7 @@ setTimeout(async () => {
   ok(run(`novelBody()`) === '민수가 문을 열었다.\n팀장이 고개를 끄덕였다.\n\n## 장면 2 · 둘\n네.\n네.' &&!$('#novel-body .nv-fix'), '처음 것만 남기고 지움 (짧은 줄·장면 머리 줄은 그대로)');
   run(`novelProp = { kind: 'write', text: '새 글이다.', at: 9999, end: 9999 }; render();`);
   const fix = $('#novel-body .nv-fix'), clr = fix && fix.lastElementChild;
-  ok(clr?.textContent === '원래 글 모두 지우기' && fix.nextElementSibling.classList.contains('nv-prop') && fix.previousElementSibling.classList.contains('nv-status'), '제안이 뜨면 글칸과 제안 창 사이 오른쪽 끝 [원래 글 모두 지우기]');
+  ok(clr?.textContent === '원래 글 모두 지우기' && fix.nextElementSibling.classList.contains('aip-ptr') && !!$('#aip-body .nv-prop') && fix.previousElementSibling.classList.contains('nv-status'), '제안이 뜨면 글칸과 제안 창 사이 오른쪽 끝 [원래 글 모두 지우기]');
   w.__autoAsk = true; clr.click(); await new Promise(r => setTimeout(r, 30)); delete w.__autoAsk;
   ok(run(`novelBody()`) === '' && run(`!!novelProp`), '확인 뒤 원래 글만 지우고 제안은 남음');
   run(`novelProp = null; render();`);

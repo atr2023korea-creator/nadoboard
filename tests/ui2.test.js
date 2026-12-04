@@ -48,8 +48,8 @@ w.addEventListener('error', e => errors.push(e.message));
   run(`sampleFn = async (input, o) => { o.onText?.({ text: '컷 머리의 ↑↓ 를 누르세요' }); return { text: '컷 머리의 [↑] [↓]를 누르세요', truncated: false }; }`);
   $('#askc-q').value = '컷 옮기기';
   $('#askc').dispatchEvent(new w.Event('submit', { cancelable: true })); await wait(60);
-  ok($('#askc-dlg').open && $('#askc-a').textContent === '컷 머리의 [↑] [↓]를 누르세요', 'Claude가 있으면 답 창에 답');
-  run('sampleFn = null'); $('#askc-dlg').close();
+  ok(!$('#aip-body').hidden && $('#aip-list .aip-e .aip-a').textContent === '컷 머리의 [↑] [↓]를 누르세요' && $('#aip-list .aip-e b').textContent === '컷 옮기기' && $('#aip-list .aip-q pre').textContent.includes('## 질문'), 'Claude가 있으면 답은 오른쪽 [AI 프롬프트] 탭에 (질문·보낸 프롬프트와 함께)');
+  run('sampleFn = null'); run("setPrevTab('view')"); // 답을 본 뒤 미리보기 탭으로
 
   // 4. 대본대로 그림: 나도 AI 없으면 컷별 프롬프트 목록을 건넴
   run(`doc.scenes[0].cuts[0].scene = '비 오는 골목, 우산 쓴 민수'; doc.scenes[0].cuts.push(newCut()); doc.scenes[0].cuts[1].scene = '편의점 안'; render();`);

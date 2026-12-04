@@ -7,7 +7,7 @@ const dom = new JSDOM(html, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/?nohome',
   beforeParse(w) { w.Element.prototype.scrollIntoView = () => { }; w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; }; },
 });
-const w = dom.window, run = s => w.eval(s), $ = s => w.document.querySelector(s);
+const w = dom.window, run = s => w.eval(s), $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 (async () => {
   await tick(100);
@@ -46,5 +46,10 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   ok(/if \(novelEpKey\(\) !== key\) \{ moved = true; break; \}/.test(html), '소설 작품 전체: 쓰는 동안 다른 화가 열리면 넣지 않고 멈춤');
   ok(/if \(fileName !== here\) \{ moved = true; break; \}/.test(html), '웹툰·영상 작품 전체: 대본을 받는 동안 다른 화가 열리면 그 화에 쓰지 않고 멈춤');
   ok(/kind: 'image', tab: 'conti', est: aiEst\('claude:cut-prompt'\), stop:/.test(html) && /kind: 'video', tab: 'conti', stop:/.test(html), '컷 그림 전체·컷 영상 전체에도 [멈춤]');
+  // 11번: AI 프롬프트 탭 — 보낸 프롬프트와 대답이 모두 남음
+  ok($('#aip-h').textContent === 'AI 프롬프트' && $('#aip-h').dataset.tip.startsWith('AI 프롬프트\n') && run(`I18N.en['aip.h']`) === 'AI prompts', '오른쪽 창에 [AI 프롬프트] 탭 (말풍선, 영어판)');
+  ok(run(`aiLog.some(e => e.q === '안녕' && e.st === 'stop')`) && run(`aiLog.some(e => e.a === '1화를 위해 쓴 글이다.' && e.st === 'done')`), '멈춘 요청·끝난 요청 모두 프롬프트·대답과 함께 기록');
+  run(`setPrevTab('aip')`);
+  ok($$('#aip-list .aip-e').length === run('aiLog.length') && $('#aip-list .aip-e .aip-acts button')?.dataset.tip.startsWith('대답 복사'), '탭에 기록이 새것부터, [대답 복사] 버튼');
   process.exit();
 })();

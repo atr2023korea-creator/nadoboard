@@ -112,8 +112,10 @@
       'o.refundMsg': '{id} 결제({krw}원)를 환불합니다. 7일 안이면 쓴 크레딧 값만 빼고 돌려줍니다. 되돌릴 수 없습니다.', 'o.reason': '환불 사유', 'o.done': '{krw}원을 환불했습니다.',
       's.note': '19세 작품은 작가와 회사가 순매출을 5:5로 나눕니다. 일반은 70%, 신규 1년은 80%. 송금은 은행에서 따로 합니다.', 's.none': '이 기간에 정산할 것이 없습니다.',
       'pub.none': '최근 올라온 작품이 없습니다.', 'pub.blockMsg': '{t}을(를) 독자에게 안 보이게 합니다.', 'pub.unblockMsg': '{t}을(를) 다시 보이게 합니다.', 'pub.reason': '사유 (예: 신고 처리)', 'pub.ep': '화 번호 (비우면 작품 전체)', 'pub.epBlocked': '{n} 막음',
-      'th.medium': '매체', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상', 'rate.all': '전체', 'rate.12': '12세', 'rate.15': '15세', 'rate.19': '19세', 'pst.live': '공개', 'pst.blocked': '막음',
-      'tipth.pubStatus': '상태\n공개: 독자에게 보입니다. 막음: 운영자가 작품 전체를 막아 안 보입니다.', 'tipth.pubEps': '화\n올라온 화 번호입니다. 빨간 "막음"은 그 화 하나만 막은 것입니다.', 'tipth.passStatus': '상태\n안 씀·사용 중·취소됨·기한 지남.',
+      'th.medium': '매체', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상', 'rate.all': '전체', 'rate.12': '12세', 'rate.15': '15세', 'rate.19': '19세', 'pst.live': '공개', 'pst.blocked': '막음', 'pst.review': '검토 대기',
+      'btn.approve': '승인', 'tip.approve': '승인\n검토 대기인 작품과 그 화를 독자에게 공개합니다. 막은 화는 그대로 막혀 있습니다.', 'pub.approveMsg': '{t}을(를) 검토했고 독자에게 공개합니다. 막은 화는 그대로 둡니다.', 'pub.approveReason': '검토 승인',
+      'pub.reviewN': '검토 대기 {n}개 — 예전에 막힌 작품이 있는 계정의 새 작품·화는 검토 뒤 공개됩니다. 내용을 보고 [승인]을 누르세요.', 'pub.epReview': '{n} 검토 대기',
+      'tipth.pubStatus': '상태\n공개: 독자에게 보입니다. 검토 대기: 운영자가 [승인]해야 보입니다. 막음: 운영자가 작품 전체를 막아 안 보입니다.', 'tipth.pubEps': '화\n올라온 화 번호입니다. 빨간 "막음"은 그 화 하나만 막은 것, 파란 "검토 대기"는 [승인]을 기다리는 화입니다.', 'tipth.passStatus': '상태\n안 씀·사용 중·취소됨·기한 지남.',
       'f.note': '키 값은 이 화면과 서버 응답 어디에도 나오지 않습니다. 충전은 각 업체 사이트에서 합니다.', 'f.provider': '업체', 'f.usd': '지금 잔액 (달러)', 'f.api': 'API', 'f.estimate': '추정', 'f.unknown': '모름', 'f.low': '부족', 'f.okay': '충분', 'f.alerts': '최근 알림',
       'n.title': '제목', 'n.body': '내용', 'n.site': '보일 곳', 'n.site.all': '나도툴·나도컷', 'n.site.nadotool': '나도툴', 'n.site.nadocut': '나도컷', 'n.pinned': '맨 위에 고정', 'n.hidden': '숨기기', 'n.none': '공지가 없습니다.',
       'log.admin': '관리자 행동 기록 (지울 수 없음)', 'log.errors': '서버 오류 (최근 200개)', 'log.none': '기록이 없습니다.',
@@ -245,8 +247,10 @@
       'o.refundMsg': 'Refund payment {id} ({krw} KRW). Within 7 days, the value of credits used is subtracted. This cannot be undone.', 'o.reason': 'Refund reason', 'o.done': 'Refunded {krw} KRW.',
       's.note': 'Adult works split net sales 50:50 between author and company. General 70%, 80% in the first year. Transfers are made separately at the bank.', 's.none': 'Nothing to pay out in this period.',
       'pub.none': 'No recent posts.', 'pub.blockMsg': 'Hide {t} from readers.', 'pub.unblockMsg': 'Show {t} again.', 'pub.reason': 'Reason (e.g. report handled)', 'pub.ep': 'Episode no. (empty = whole work)', 'pub.epBlocked': '{n} blocked',
-      'th.medium': 'Medium', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video', 'rate.all': 'All ages', 'rate.12': '12+', 'rate.15': '15+', 'rate.19': '19+', 'pst.live': 'Public', 'pst.blocked': 'Blocked',
-      'tipth.pubStatus': 'Status\nPublic: readers can see it. Blocked: an operator blocked the whole work.', 'tipth.pubEps': 'Episodes\nPosted episode numbers. A red "blocked" means only that episode is blocked.', 'tipth.passStatus': 'Status\nUnused, in use, revoked, expired.',
+      'th.medium': 'Medium', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video', 'rate.all': 'All ages', 'rate.12': '12+', 'rate.15': '15+', 'rate.19': '19+', 'pst.live': 'Public', 'pst.blocked': 'Blocked', 'pst.review': 'Awaiting review',
+      'btn.approve': 'Approve', 'tip.approve': 'Approve\nPublish a work awaiting review, with its episodes, to readers. Blocked episodes stay blocked.', 'pub.approveMsg': 'You reviewed {t}; it will be published to readers. Blocked episodes stay blocked.', 'pub.approveReason': 'Review approved',
+      'pub.reviewN': '{n} awaiting review — new works and episodes from accounts that had a work blocked are published after review. Check them and press [Approve].', 'pub.epReview': '{n} in review',
+      'tipth.pubStatus': 'Status\nPublic: readers can see it. Awaiting review: shown after an operator presses [Approve]. Blocked: an operator blocked the whole work.', 'tipth.pubEps': 'Episodes\nPosted episode numbers. A red "blocked" means only that episode is blocked; a blue "in review" episode is waiting for [Approve].', 'tipth.passStatus': 'Status\nUnused, in use, revoked, expired.',
       'f.note': 'Key values never appear on this page or in server responses. Top up on each provider\'s site.', 'f.provider': 'Provider', 'f.usd': 'Current balance (USD)', 'f.api': 'API', 'f.estimate': 'Estimate', 'f.unknown': 'Unknown', 'f.low': 'Low', 'f.okay': 'OK', 'f.alerts': 'Recent alerts',
       'n.title': 'Title', 'n.body': 'Text', 'n.site': 'Show on', 'n.site.all': 'NadoTool and NadoCut', 'n.site.nadotool': 'NadoTool', 'n.site.nadocut': 'NadoCut', 'n.pinned': 'Pin to top', 'n.hidden': 'Hide', 'n.none': 'No notices.',
       'log.admin': 'Admin action log (cannot be deleted)', 'log.errors': 'Server errors (last 200)', 'log.none': 'No records.',
@@ -706,9 +710,18 @@
         await call('POST', '/v1/admin/pub/block', { id: r.id, n: v.n === '' ? null : +v.n, reason: v.reason, unblock });
         toast(t('saved')); go('pub');
       }), unblock ? '' : 'danger');
+      // 검토 대기: 작품 자체가 review이거나, 막지 않은 화가 review인 것 → [승인] (= 작품 풀기: 막은 화는 그대로)
+      const inReview = r => r.status === 'review' || (r.review || []).length > 0;
+      const approve = r => btn(t('btn.approve'), 'tip.approve', safe(async () => {
+        if (!await dialog({ title: t('btn.approve'), msg: t('pub.approveMsg', { t: name(r) }), ok: t('btn.approve') })) return;
+        await call('POST', '/v1/admin/pub/block', { id: r.id, n: null, reason: t('pub.approveReason'), unblock: true });
+        toast(t('saved')); go('pub');
+      }), 'primary');
+      const nReview = j.items.filter(inReview).length;
+      if (nReview) m.append(h('p', { class: 'note', text: t('pub.reviewN', { n: num(nReview) }) }));
       m.append(table([
-        ['th.work', r => r.id], ['th.title', r => r.title], ...(j.items.some(r => r.medium) ? [['th.medium', r => med(r)]] : []), ['th.pen', r => r.pen], ['th.rating', r => t('rate.' + r.rating)], ['th.status', r => tag(t('pst.' + r.status), r.status === 'blocked' ? 'bad' : ''), null, 'tipth.pubStatus'],
-        ['th.eps', r => { const b = blockedEps(r); return h('span', {}, (r.episodes || []).map((n, i) => [i ? ', ' : '', b.has(n) ? tag(t('pub.epBlocked', { n }), 'bad') : String(n)]).flat()); }, null, 'tipth.pubEps'], ['th.action', r => h('span', {}, act(r, false), ' ', act(r, true))],
+        ['th.work', r => r.id], ['th.title', r => r.title], ...(j.items.some(r => r.medium) ? [['th.medium', r => med(r)]] : []), ['th.pen', r => r.pen], ['th.rating', r => t('rate.' + r.rating)], ['th.status', r => tag(t('pst.' + r.status), r.status === 'blocked' ? 'bad' : r.status === 'review' ? 'warn' : ''), null, 'tipth.pubStatus'],
+        ['th.eps', r => { const b = blockedEps(r), rv = new Set(r.review || []); return h('span', {}, (r.episodes || []).map((n, i) => [i ? ', ' : '', b.has(n) ? tag(t('pub.epBlocked', { n }), 'bad') : rv.has(n) ? tag(t('pub.epReview', { n }), 'warn') : String(n)]).flat()); }, null, 'tipth.pubEps'], ['th.action', r => h('span', {}, inReview(r) ? [approve(r), ' '] : null, act(r, false), ' ', act(r, true))],
       ], j.items, { empty: 'pub.none' }));
     },
 

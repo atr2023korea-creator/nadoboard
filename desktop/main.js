@@ -248,7 +248,7 @@ function registerProtocol() {
 /* ---------- 창 ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', show: false, backgroundColor: themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors),
+    width: 1400, height: 920, minWidth: 720, minHeight: 500, title: '나도보드', icon: path.join(__dirname, 'lib', 'app-icon.png'), show: false, backgroundColor: themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors),
     webPreferences: { additionalArguments: [`--nado-version=${app.getVersion()}`], preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
   // 윈도우·리눅스: 기본 메뉴 줄은 숨긴다 (편집기의 글자 메뉴 하나만, 단축키는 그대로 동작). Alt를 눌러도 다시 나오지 않는다

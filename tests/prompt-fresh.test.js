@@ -62,9 +62,9 @@ const SETF = s => `setting = parseSetting(${JSON.stringify('---\nformat: ndc-set
   w.__autoAsk = true;
   // 4. 흉터·피·발 규칙
   ok(run(`scarSafe('왼쪽 눈썹 위 흉터')`).includes('old healed scar: thin pale line, no blood, no fresh wound') && run(`scarSafe('짧은 머리')`) === '짧은 머리' && run(`scarSafe('old healed scar on brow')`) === 'old healed scar on brow', '흉터 외모 낱말 → 오래된 흉터로 못 박음 (흉터 없으면 그대로)');
-  ok(run(`promptGuard({ scene: '옥상에 서 있다', intent: '', dialogue: '' }, 'a man on a roof')`) === 'a man on a roof, no blood, no injury, not looking at the camera, eyes on someone or something within the scene.', '대본에 피·상처가 없으면 끝에 no blood, no injury');
-  ok(run(`promptGuard({ scene: '이마에서 피가 흐른다', intent: '', dialogue: '' }, 'a man bleeding')`) === 'a man bleeding, not looking at the camera, eyes on someone or something within the scene.', '대본에 피가 있으면 막지 않음');
-  ok(run(`promptGuard({ scene: '옥상', intent: '', dialogue: '' }, 'a roof, no blood, no injury, not looking at the camera, eyes on someone or something within the scene.')`) === 'a roof, no blood, no injury, not looking at the camera, eyes on someone or something within the scene.', '막음말을 두 번 쓰지 않음');
+  ok(run(`promptGuard({ scene: '옥상에 서 있다', intent: '', dialogue: '' }, 'a man on a roof')`) === 'a man on a roof, no blood, no injury, not looking at the camera, looking off-camera.', '대본에 피·상처가 없으면 끝에 no blood, no injury');
+  ok(run(`promptGuard({ scene: '이마에서 피가 흐른다', intent: '', dialogue: '' }, 'a man bleeding')`) === 'a man bleeding, not looking at the camera, looking off-camera.', '대본에 피가 있으면 막지 않음');
+  ok(run(`promptGuard({ scene: '옥상', intent: '', dialogue: '' }, 'a roof, no blood, no injury, not looking at the camera, looking off-camera.')`) === 'a roof, no blood, no injury, not looking at the camera, looking off-camera.', '막음말을 두 번 쓰지 않음');
   run(`doc = parseNdc('---\\nformat: ndc\\n---\\n## 씬 1\\n### #1-1\\n#### 장면\\n하루가 한쪽은 크록스를 신었다.\\n')`); run(SETF('20대 남자, 왼쪽 눈썹 위 흉터, 흰 운동화'));
   const bp = run(`buildCutPrompt(doc.scenes[0].cuts[0], [])`);
   ok(bp.includes('anatomically correct feet') && bp.includes('Crocs clogs') && bp.includes('no blood, no injury') && bp.includes('old healed scar') && bp.includes('장면이 요구할 때만'), 'Claude에게 주는 규칙: 발 방향·장면의 신발 우선·흉터는 오래된 것·피 지어내지 않기');
@@ -75,7 +75,7 @@ const SETF = s => `setting = parseSetting(${JSON.stringify('---\nformat: ndc-set
     const c = doc.scenes[0].cuts[0]; setCutPrompt(c, 'old sneaker prompt'); c.results.push({ img: imgFromBlob(new Blob(['p1'], { type: 'image/png' })), role: '', note: '', gen: { prompt: 'old sneaker prompt' } });
     c.scene = '하루가 한쪽은 크록스, 한쪽은 운동화를 신었다.'; render();`);
   await run(`regenImage({ kind: 'cut', cut: doc.scenes[0].cuts[0], si: 0, ci: 0, arr: doc.scenes[0].cuts[0].results, j: 0 }, false)`); await wait();
-  ok(posts.length === 1 && !posts[0].prompt.includes('old sneaker') && posts[0].prompt.includes('크록스') && posts[0].prompt.includes('no blood, no injury, not looking at the camera, eyes on someone or something within the scene. ') && posts[0].prompt.includes('not photorealistic'), '[AI 다시 만들기]: 장면이 바뀌었으면 프롬프트를 새로 써서 그림 (' + posts.length + ' ' + posts[0]?.prompt + ')');
+  ok(posts.length === 1 && !posts[0].prompt.includes('old sneaker') && posts[0].prompt.includes('크록스') && posts[0].prompt.includes('no blood, no injury, not looking at the camera, looking off-camera. ') && posts[0].prompt.includes('not photorealistic'), '[AI 다시 만들기]: 장면이 바뀌었으면 프롬프트를 새로 써서 그림 (' + posts.length + ' ' + posts[0]?.prompt + ')');
   ok(!run(`I18N.ko['btn.regen']`).includes('🔄') && !run(`I18N.en['btn.regen']`).includes('🔄') && !run(`I18N.ko['stale.note']`).includes('⚠'), '다시 만들기·예전 알림 글에 이모지 없음');
   // 6. 결과 그림: [이 그림 쓰기] 체크 (뜻 모를 '쓰기로 했으면 "채택"' 칸 없앰)
   run(`const c = doc.scenes[0].cuts[0]; c.open = true; c.results.push({ img: imgFromBlob(new Blob(['p2'], { type: 'image/png' })), role: '', note: '' }); render();`);

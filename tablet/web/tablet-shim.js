@@ -343,8 +343,27 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     keyOn: 'Connected', how: 'Claude API · this tablet',
     folderTitle: 'Work folder', folderInfo: 'This work is in Documents/NadoBoard/{name} on this tablet. You can see it in the "My Files" app.', folderNone: 'No work is open yet. Works are saved in Documents/NadoBoard on this tablet.',
   });
-  const getKey = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}').key || ''; } catch { return ''; } };
-  const setKey = k => { try { if (k) localStorage.setItem(KEY, JSON.stringify({ key: k })); else localStorage.removeItem(KEY); } catch { /* 무시 */ } };
+  // 키 보관 (2026-12-04 보안 점검): 앱의 NadoSecret(안드로이드 Keystore로 암호화)이 있으면 거기에, 없는 예전 앱이면 localStorage.
+  //   예전에 localStorage에 넣은 키는 처음 켤 때 보안 저장소로 옮기고 localStorage에서 지운다 (옮기기에 성공했을 때만).
+  const lsKey = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}').key || ''; } catch { return ''; } };
+  const lsSet = k => { try { if (k) localStorage.setItem(KEY, JSON.stringify({ key: k })); else localStorage.removeItem(KEY); } catch { /* 무시 */ } };
+  const Secret = C.isPluginAvailable && C.isPluginAvailable('NadoSecret') ? plugin('NadoSecret') : null;
+  let keyMem = null; // 보안 저장소에서 읽은 키 (null = 보안 저장소를 못 씀 → localStorage)
+  const keyReady = (async () => {
+    if (!Secret) return;
+    try {
+      let v = (await Secret.get({ name: 'claude' })).value || '';
+      const old = lsKey();
+      if (old) { if (!v) { await Secret.set({ name: 'claude', value: old }); v = old; } lsSet(''); }
+      keyMem = v;
+    } catch { keyMem = null; }
+  })();
+  const getKey = () => (keyMem !== null ? keyMem : lsKey());
+  const setKey = async k => {
+    k = k || '';
+    if (keyMem !== null) { try { await Secret.set({ name: 'claude', value: k }); keyMem = k; return; } catch { keyMem = null; } }
+    lsSet(k);
+  };
   const headers = key => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' });
   const errOf = (status, body) => {
     const m = (body && body.error && body.error.message) || '';
@@ -359,6 +378,7 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   }
   let busy = null; // 지금 요청의 AbortController
   async function sample(req) {
+    await keyReady;
     const key = getKey();
     if (!key) throw { code: 'login', message: t('keyTitle') };
     if (busy) throw { code: 'busy', message: 'busy' };
@@ -395,14 +415,14 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
         const k = input.value.trim();
         if (!k) { msg.textContent = t('keyEmpty'); return; }
         msg.textContent = t('keyChecking'); save.disabled = true;
-        try { await checkKey(k); setKey(k); input.value = ''; done(); }
+        try { await checkKey(k); await setKey(k); input.value = ''; done(); }
         catch (e) { msg.textContent = e.code === 'login' ? t('keyBad') : (e.message || t('keyNet')); errorBox(msg.textContent); }
         finally { save.disabled = false; }
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
       const del = el('button', { type: 'button', 'data-tip': t('keyDelTip') }, t('keyDel'));
       del.hidden = !getKey();
-      del.addEventListener('click', () => { setKey(''); done(); });
+      del.addEventListener('click', async () => { await setKey(''); done(); });
       const close = el('button', { type: 'button', 'data-tip': t('keyCloseTip') }, t('keyClose'));
       close.addEventListener('click', done);
       dlg.addEventListener('cancel', e => { e.preventDefault(); done(); });
@@ -455,8 +475,8 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
     platform: C.getPlatform(),
     tablet: true,
     sample,
-    claudeStatus: async () => (getKey() ? { connected: true, how: t('how') } : { connected: false, how: '', reason: 'login' }),
-    connectClaude: () => keyDialog(),
+    claudeStatus: async () => (await keyReady, getKey() ? { connected: true, how: t('how') } : { connected: false, how: '', reason: 'login' }),
+    connectClaude: async () => { await keyReady; return keyDialog(); },
     cancelSample: () => { if (busy) busy.abort(); },
     setSaver: () => {}, // 앱이 꺼질 때 저장은 아직 안 함 (태블릿-점검.md)
     setTheme: () => {},

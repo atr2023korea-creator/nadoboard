@@ -253,12 +253,14 @@ const BACK_KEYS = ['pay_order', 'paymentId', 'code', 'message', 'pgCode', 'pgMes
 function backUrl(orderId) { const u = new URL(location.href); BACK_KEYS.forEach(k => u.searchParams.delete(k)); u.searchParams.set('pay_order', orderId); return u.href; }
 // 한 번 결제는 결제창에서 이미 돈이 나갔다 → 그 뒤 확인에서 로그인이 끝났다고 하면 '다시 결제하지 마세요'를 붙인다 (두 번 결제 막기)
 // 확인 결과를 모르는 오류(연결 끊김·서버 오류)도 같다 → 이 탭에 맡겨 두고 새로 고침·다시 로그인하면 이어서 확인 (2026-12-04)
-const afterPaid = (p, id) => p.catch(e => {
+const afterPaid = async (fn, id) => {
+  let e; try { return await fn(); } catch (x) { e = x; }
+  if (['network', 'server', 'other'].includes(e?.code)) { await new Promise(r => setTimeout(r, 1500)); try { return await fn(); } catch (x) { e = x; } } // 잠깐 끊긴 것이면 한 번 더 (같은 주문 확인은 두 번 와도 한 번만 결제)
   const unsure = ['network', 'server', 'other'].includes(e?.code);
   if (!unsure && e?.code !== 'no_auth') throw e;
   try { sessionStorage.setItem('nadocut-pay-pending', JSON.stringify({ id, r: {}, who: me.email })); } catch { }
   throw unsure ? { code: 'paid_unsure' } : { ...e, why: t('paidMaybe') };
-});
+};
 async function payBack() {
   const u = new URL(location.href); let id = u.searchParams.get('pay_order'), r;
   if (id) {
@@ -277,7 +279,7 @@ async function payBack() {
   busy = true; render();
   try {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
-    st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: id } }), id);
+    st = await afterPaid(() => call('/v1/points/confirm', { method: 'POST', body: { orderId: id } }), id);
     busy = false; render();
   } catch (e) { busy = false; problem(t('prob.pay'), e); await load(); }
 }
@@ -296,7 +298,7 @@ async function buy(p) {
   try {
     const c = await call('/v1/points/checkout', { method: 'POST', body: { product: p.id } }); // 금액은 보내지 않는다 (서버 값만)
     await payWindow(c);
-    st = await afterPaid(call('/v1/points/confirm', { method: 'POST', body: { orderId: c.orderId } }), c.orderId);
+    st = await afterPaid(() => call('/v1/points/confirm', { method: 'POST', body: { orderId: c.orderId } }), c.orderId);
     busy = false; render();
   } catch (e) { busy = false; problem(t('prob.pay'), e); await load(); }
 }

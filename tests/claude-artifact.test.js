@@ -94,7 +94,7 @@ setTimeout(async () => {
   aiBtn.click(); await wait(80);
   const pc = calls[calls.length - 1];
   ok(pc.input.includes('민수: 둥근 안경') && pc.input.includes('그림체: 흑백 펜선') && pc.images === 1 && pc.input.includes('1번 러프 콘티'), '프롬프트 요청에 이 컷의 인물 외모·그림체·콘티 그림');
-  ok(run('doc.scenes[0].cuts[0].prompt') === 'webtoon panel, a young man with round glasses, no blood, no injury.', 'Claude 답이 프롬프트 칸에 저장');
+  ok(run('doc.scenes[0].cuts[0].prompt') === 'webtoon panel, a young man with round glasses, no blood, no injury, not looking at the camera, eyes on someone or something within the scene.', 'Claude 답이 프롬프트 칸에 저장');
 
   // zip 저장 → 다시 열기
   run(`fileName = '테스트_2화.ndc'`);

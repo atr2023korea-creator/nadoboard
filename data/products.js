@@ -14,7 +14,7 @@ window.NADO_PRODUCTS = {
         ['AI 일관성 검사', '외모·말투·복선이 어긋난 컷을 찾아 목록 안에서 바로 고칩니다.'],
         ['인쇄·PDF', '드라마 대본·영화 시나리오·콘티 표(A4 가로, 그림 포함)로 인쇄하거나 PDF로 저장합니다.'],
       ],
-      where: 'PC(윈도우) 설치판 · 안드로이드 태블릿 앱 · 브라우저에서 여는 웹판',
+      where: 'PC(윈도우) 설치판 · 브라우저에서 여는 웹판 · 안드로이드 태블릿 앱은 개발 중',
     },
     en: {
       lead: 'NadoBoard starts from a one-line synopsis, splits it into contents, scenes and cuts, and writes the prompt for your image AI for every cut. You drive; the AI rides along.',
@@ -26,7 +26,7 @@ window.NADO_PRODUCTS = {
         ['AI consistency check', 'Finds cuts where looks, voice or foreshadowing drift, and lets you fix them right in the list.'],
         ['Print and PDF', 'Print or save as a drama script, screenplay or storyboard table (A4 landscape, with images).'],
       ],
-      where: 'Windows installer · Android tablet app · web version in your browser',
+      where: 'Windows installer · web version in your browser · Android tablet app in development',
     },
   },
   viewer: {
@@ -78,7 +78,7 @@ window.NADO_PRODUCTS = {
     },
   },
   memo: {
-    state: 'beta', img: '',
+    state: 'soon', img: '',
     links: [['download.html#memo', 'pd.btn.download', 'tip.pd.download']],
     ko: {
       lead: '나도메모는 걷다가, 버스에서, 자기 전에 떠오른 생각을 바로 적는 핸드폰 앱입니다. 적은 메모는 나도 클라우드를 거쳐 PC의 나도보드에 도착합니다.',
@@ -87,7 +87,7 @@ window.NADO_PRODUCTS = {
         ['PC에서 바로 쓰기', '나도보드의 메모 탭에 도착한 메모를 칸에 넣고, 다 쓴 메모는 [다 씀]으로 정리합니다.'],
         ['설치 없이 앱처럼', '홈 화면에 추가하면 앱처럼 열립니다(설치형 웹앱). 안드로이드·아이폰 모두.'],
       ],
-      where: '핸드폰(안드로이드·아이폰) — 시험 중',
+      where: '핸드폰(안드로이드·아이폰) — 개발 중',
     },
     en: {
       lead: 'NadoMemo is a phone app for ideas that come on a walk, on the bus or before bed. Notes travel through Nado Cloud to NadoBoard on your PC.',
@@ -96,7 +96,7 @@ window.NADO_PRODUCTS = {
         ['Use them on PC', 'Notes arrive in NadoBoard’s Memo tab; drop them into a cell and mark them Done.'],
         ['An app without installing', 'Add it to your home screen and it opens like an app (installable web app). Android and iPhone.'],
       ],
-      where: 'Phone (Android, iPhone) — in testing',
+      where: 'Phone (Android, iPhone) — in development',
     },
   },
   cloud: {

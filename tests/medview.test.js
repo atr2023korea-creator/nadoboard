@@ -37,6 +37,11 @@ const cur = () => w.document.querySelector('#med-tabs [data-med].cur')?.dataset.
   ok($('#m-view #med-tabs') && !$('.tabbar #med-tabs'), '이 화의 판 바꾸기는 보기 메뉴 안으로 (기능 그대로)');
   const tb = $$('.tabbar > *').map(x => x.id || x.className);
   ok(tb.indexOf('fname') < tb.indexOf('tabs tabs-tools') && $('.tabs-tools #tab-board') && $('.tabs-tools #tab-veditor'), '그림판·영상 편집은 오른쪽 끝');
+  // 9번: 미리보기를 닫으면 오른쪽 끝 띠로 접힘, 띠를 누르면 다시 펼침
+  $('#prev-close').click();
+  ok(!w.document.body.classList.contains('prev-on') && w.getComputedStyle($('#prev-fold')).display === 'block' && $('#prev-unfold').dataset.tip.startsWith('오른쪽 칸 펼치기'), '미리보기를 닫으면 사라지지 않고 오른쪽 끝 띠로 접힘 (말풍선 있음)');
+  $('#prev-unfold').click();
+  ok(w.document.body.classList.contains('prev-on') && w.getComputedStyle($('#prev-fold')).display === 'none', '띠를 누르면 다시 펼침');
   const n0 = run('__nadoHub.slots.filter(s => !s.free).length');
   $('#qn-novel').click(); await new Promise(r => setTimeout(r, 100));
   ok(run('__nadoHub.slots.filter(s => !s.free).length') === n0 + 1 && w.document.querySelectorAll('#doc-frames iframe').length >= 1, '[소설] 빠른 새 프로젝트 → 새 탭이 생김 (지금 탭은 그대로)');

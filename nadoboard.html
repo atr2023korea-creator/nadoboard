@@ -490,6 +490,11 @@ body.rail-on #rail{display:block}
 @media (pointer:coarse){#rail{width:var(--w-rail,300px);min-width:260px}}
 #preview{display:none;flex:none;width:var(--w-prev,340px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));overflow:auto;background:var(--rail);border-left:1px solid var(--soft);padding:12px 12px 40px}
 body.prev-on #preview{display:block}
+#prev-fold{display:none;flex:none;width:30px;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:var(--rail);border-left:1px solid var(--soft)}
+body:not(.prev-on) #prev-fold{display:block}
+#prev-unfold{all:unset;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;cursor:pointer;color:var(--muted);font-size:13px}
+#prev-unfold:hover,#prev-unfold:focus-visible{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
+#prev-unfold .pf-t{writing-mode:vertical-rl;letter-spacing:2px}
 .split{display:none;flex:none;width:6px;cursor:col-resize;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:transparent;touch-action:none}
 body.rail-on #split-l,body.prev-on #split-r{display:block}
 .split:hover,.split.drag,.split:focus-visible{background:color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -2126,11 +2131,12 @@ body.narrow header.bar .dd hr{display:none}
 </section>
 </main>
 <div id="split-r" class="split" role="separator" aria-orientation="vertical" tabindex="0" data-tip-key="tip.split"></div>
+<aside id="prev-fold"><button id="prev-unfold" type="button" data-tip-key="tip.prev.unfold"><span aria-hidden="true">&laquo;</span><span class="pf-t" data-i18n="prev.fold"></span></button></aside>
 <aside id="preview" aria-labelledby="prev-h">
   <div class="prev-head"><div class="prev-tabs" role="tablist"><button id="prev-h" role="tab" type="button" data-ic="🖼️" data-i18n="prev.h" data-tip-key="tip.prevT.view"></button><button id="prop-h" role="tab" type="button" data-ic="🤖" data-i18n="prop.h" data-tip-key="tip.prevT.prop"></button><button id="set-h" role="tab" type="button" data-ic="📘" data-tab="setting" aria-controls="set-body" data-i18n="tab.setting" data-tip-key="tip.setting"></button><button id="memo-h" role="tab" type="button" data-ic="📝" aria-controls="memo-body" data-i18n="memo.tab" data-tip-key="tip.prevT.memo" data-n="0" hidden></button><button id="cloudp-h" role="tab" type="button" data-ic="☁" aria-controls="cloudp-body" data-i18n="cloudp.h" data-tip-key="tip.prevT.cloud" hidden></button><button id="check-h" role="tab" type="button" data-ic="check" aria-controls="check-body" data-i18n="chk.tab" data-tip-key="tip.prevT.check" hidden></button></div>
     <span style="flex:1"></span>
     <button id="prev-max" class="small" type="button" aria-label="⤢" data-tip-key="tip.prev.max">⤢</button>
-    <button id="prev-close" class="small" type="button" aria-label="✕" data-tip-key="tip.prev.close">✕</button></div>
+    <button id="prev-close" class="small" type="button" aria-label="&raquo;" data-tip-key="tip.prev.close">&raquo;</button></div>
   <div id="ai-jobs" class="ai-jobs" hidden aria-live="polite"></div>
   <div id="prev-seg" class="seg" role="group"><button id="prev-cut" type="button" data-i18n="prev.cut" data-tip-key="tip.prev.cut"></button><button id="prev-ep" type="button" data-i18n="prev.ep" data-tip-key="tip.prev.ep"></button></div>
   <div id="prev-body" class="webtoon"></div>
@@ -2640,7 +2646,7 @@ const I18N = {
     'view.prev': '미리보기 칸', 'tip.view.prev': '미리보기 칸 (Ctrl+Shift+2)\n오른쪽에 고른 컷이나 이 화를 웹툰처럼 미리 보여 줘요. 다시 누르면 숨겨요.',
     'tip.split': '칸 너비\n끌어서 칸 너비를 바꿔요. 바꾼 너비는 기억해요. 두 번 누르면 처음 너비로. 키보드는 ← →.',
     'prev.h': '미리보기', 'prev.cut': '이 컷', 'prev.ep': '이 화 전체', 'prev.noPic': '아직 그림이 없어요',
-    'tip.prev.cut': '이 컷\n고른 컷만 크게 보여 줘요.', 'tip.prev.ep': '이 화 전체\n이 화의 모든 컷을 웹툰처럼 세로로 이어 보여 줘요. 컷을 누르면 표에서 그 컷으로 가요.', 'tip.prev.close': '미리보기 닫기\n오른쪽 칸을 숨겨요. 보기 메뉴에서 다시 열어요.',
+    'tip.prev.cut': '이 컷\n고른 컷만 크게 보여 줘요.', 'tip.prev.ep': '이 화 전체\n이 화의 모든 컷을 웹툰처럼 세로로 이어 보여 줘요. 컷을 누르면 표에서 그 컷으로 가요.', 'tip.prev.close': '오른쪽 칸 접기\n오른쪽 칸을 오른쪽 끝의 좁은 띠로 접어 가운데를 넓게 써요. 띠를 누르면 다시 펼쳐요.', 'prev.fold': '미리보기', 'tip.prev.unfold': '오른쪽 칸 펼치기\n접어 둔 미리보기·AI·작품 설정 칸을 다시 펼쳐요.',
     'ctx.video': 'AI 영상 만들기', 'ctx.menu': '컷 메뉴 열기',
     'tip.tree.ep': '이 화\n누르면 콘티 표 맨 위로 가요.', 'tip.tree.cut': '컷으로 가기\n누르면 표에서 이 컷으로 가고 미리보기에 보여요. 오른쪽 클릭하면 컷 메뉴.', 'tip.tree.other': '아직 대본이 없는 화예요. 누르면 [연출 설정] 탭에서 줄거리와 연출을 정하고 대본을 만들어요.',
     'tree.empty': '(빈 컷)', 'tree.outline': '구성의 다른 화',
@@ -3366,7 +3372,7 @@ const I18N = {
     'view.prev': 'Preview pane', 'tip.view.prev': 'Preview pane (Ctrl+Shift+2)\nPreviews the selected cut or this episode like a webtoon on the right. Press again to hide.',
     'tip.split': 'Pane width\nDrag to change the pane width. It is remembered. Double-click for the default width. Keyboard: ← →.',
     'prev.h': 'Preview', 'prev.cut': 'This cut', 'prev.ep': 'Whole episode', 'prev.noPic': 'No image yet',
-    'tip.prev.cut': 'This cut\nShows only the selected cut, large.', 'tip.prev.ep': 'Whole episode\nShows every cut of this episode in one vertical scroll like a webtoon. Click a cut to go to it in the table.', 'tip.prev.close': 'Close preview\nHides the right pane. Open it again from the View menu.',
+    'tip.prev.cut': 'This cut\nShows only the selected cut, large.', 'tip.prev.ep': 'Whole episode\nShows every cut of this episode in one vertical scroll like a webtoon. Click a cut to go to it in the table.', 'tip.prev.close': 'Fold the right pane\nFolds the right pane into a thin strip at the right edge so the middle gets wider. Click the strip to unfold it.', 'prev.fold': 'Preview', 'tip.prev.unfold': 'Unfold the right pane\nOpens the folded preview, AI and work settings pane again.',
     'ctx.video': 'AI video', 'ctx.menu': 'Open cut menu',
     'tip.tree.ep': 'This episode\nGoes to the top of the conti table.', 'tip.tree.cut': 'Go to cut\nGoes to this cut in the table and shows it in the preview. Right-click for the cut menu.', 'tip.tree.other': 'An episode with no script yet. Click to set its plot and directing in the Directing tab and make the script.',
     'tree.empty': '(empty cut)', 'tree.outline': 'Other episodes in the outline',
@@ -11104,7 +11110,8 @@ async function closeWebtoonViewer() {
 $('#v-webtoon').onclick = openWebtoonViewer;
 $('#wv-dlg').addEventListener('cancel', e => { e.preventDefault(); closeWebtoonViewer(); });
 if (window.claude) $('#v-webtoon').hidden = true;
-$('#prev-close').onclick = () => { setPrevMax(false); setPane('prev', false); };
+$('#prev-close').onclick = () => { setPrevMax(false); setPane('prev', false); $('#prev-unfold').focus(); };
+$('#prev-unfold').onclick = () => { setPane('prev', true); $('#prev-close').focus(); };
 // 최대화: Claude 앱처럼 오른쪽 창이 가운데를 덮고 전체로. 다시 누르면 돌아옴
 function setPrevMax(on) { document.body.classList.toggle('prev-max', on); $('#prev-max').setAttribute('aria-pressed', String(on)); if (on && !paneOn('prev')) setPane('prev', true, false); }
 $('#prev-max').onclick = () => setPrevMax(!document.body.classList.contains('prev-max'));

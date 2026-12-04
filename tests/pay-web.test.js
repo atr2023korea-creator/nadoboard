@@ -205,4 +205,8 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     d12.window.document.querySelector('#prob-dlg').open = false; await J('/v1/pay/cancel', {}, H); sent.length = 0;
     d12.window.document.dispatchEvent(new d12.window.Event('visibilitychange')); await wait(200);
     ok(sent.some(x => x.p === '/v1/pay/status') && d12.window.document.querySelector('#now').textContent.includes('해지 예정'), '탭으로 돌아오면 지금 요금제를 새로 읽음 (다른 탭에서 해지한 것이 보임)'); }
+  { const d13 = open(); await wait(150); const w13 = d13.window;
+    w13.eval("problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })"); const a13 = w13.document.querySelector('#prob-why').textContent;
+    w13.eval("S.lang = 'en'; problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })");
+    ok(a13 === '서버가 준 설명이에요.' && w13.document.querySelector('#prob-why').textContent.startsWith('Something went wrong'), '모르는 오류: 한국어면 서버 설명, 영어면 일반 문구'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

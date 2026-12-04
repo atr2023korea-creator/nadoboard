@@ -256,7 +256,7 @@ const I18N = {
   ko: {
     'app.name': '나도 영상편집기',
     'start.h': '컷 영상을 이어 붙여 한 화의 영상으로',
-    'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
+    'start.p@t': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요.', 'tip.addMedia@t': '영상·그림 넣기\n영상·그림·소리 파일을 골라(여러 개 한꺼번에) 타임라인 끝에 이어 붙여요. 작품을 안 열었으면 새 영상으로 시작해요.', 'start.p': '작품 폴더를 열면 씬·컷 순서대로 컷 영상(없으면 그림·콘티)을 이어 붙여요. 길이·순서·전환·자막·소리를 고치고 mp4로 내보내요. 윈도우 탐색기에서 작품 폴더를 이 창에 끌어 놓아도 열려요.',
     'fail.drop.title': '끌어 놓은 것을 열 수 없어요', 'fail.drop.why': '작품 폴더·콘티 파일(.ndc)·영상·그림·소리 파일이 아니에요.', 'fail.drop.fix': '영상(mp4·webm·mov 등)·그림(png·jpg 등)·소리(mp3·wav 등) 파일이나 작품 폴더를 끌어 놓아 주세요.',
     'fail.add.title': '파일 {n}개는 넣지 못했어요', 'fail.add.why': '이 프로그램(브라우저)이 읽지 못하는 형식이거나 파일이 깨졌어요.\n{list}', 'fail.add.fix': '나머지 파일은 넣었어요. 못 넣은 파일은 다른 프로그램에서 mp4·png·mp3로 바꿔 다시 넣어 주세요.',
     'fail.missing.title': '넣은 파일 {n}개를 찾지 못했어요', 'fail.missing.why': '편집 파일에 적힌 영상·그림이 함께 고른 파일(폴더) 안에 없어요.\n{list}', 'fail.missing.fix': '편집 파일(…_영상편집.md)과 그 영상·그림을 함께 고르거나, 모두 들어 있는 폴더를 열어 주세요. 빠진 것은 빈 화면으로 보여요.',
@@ -451,7 +451,7 @@ const I18N = {
   en: {
     'app.name': 'Nado Video Editor',
     'start.h': 'Join cut videos into one episode video',
-    'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
+    'start.p@t': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4.', 'tip.addMedia@t': 'Add video / picture\nChoose video, picture or sound files (several at once) to join at the end of the timeline. With no work open, a new video starts.', 'start.p': 'Open a work folder: cut videos (or pictures and conti when there is none) are joined in scene and cut order. Change length, order, transitions, subtitles and sound, then export to mp4. You can also drag a work folder from File Explorer onto this window.',
     'fail.drop.title': 'Cannot open what you dropped', 'fail.drop.why': 'It is not a work folder, a conti file (.ndc), or a video, picture or sound file.', 'fail.drop.fix': 'Drop video (mp4, webm, mov…), picture (png, jpg…) or sound (mp3, wav…) files, or a work folder.',
     'fail.add.title': 'Could not add {n} file(s)', 'fail.add.why': 'This program (browser) cannot read the format, or the file is broken.\n{list}', 'fail.add.fix': 'The other files were added. Convert these to mp4, png or mp3 in another program and add them again.',
     'fail.missing.title': 'Could not find {n} added file(s)', 'fail.missing.why': 'Videos or pictures listed in the edit file are not among the chosen files (folder).\n{list}', 'fail.missing.fix': 'Choose the edit file (…_video-edit.md) together with its videos and pictures, or open the folder that holds them all. Missing ones show as a blank screen.',
@@ -672,8 +672,10 @@ const icoUrl = k => icoCache[k] || (icoCache[k] = `url("data:image/svg+xml,${enc
 function applyIcons(root) { for (const x of root.matches && root.matches('[data-ic]') ? [root] : root.querySelectorAll('[data-ic]')) if (ICON_PATHS[x.dataset.ic]) x.style.setProperty('--ico', icoUrl(x.dataset.ic)); }
 function icon(name) { const sp = document.createElement('span'); sp.className = 'ico'; sp.setAttribute('aria-hidden', 'true'); if (ICON_PATHS[name]) sp.style.setProperty('--ico', icoUrl(name)); return sp; }
 function savePrefs() { try { localStorage.setItem('nadovideo-prefs', JSON.stringify(prefs)); } catch (e) { } }
+const isTouch = () => { try { return !!window.nadoDesktop?.tablet || matchMedia('(pointer: coarse)').matches; } catch { return false; } };
 function t(key, vars) {
-  let s = I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
+  const tk = I18N.ko[key + '@t'] !== undefined && isTouch() ? key + '@t' : null; // @t: 터치 기기(태블릿) 문구 — '윈도우 탐색기에서 끌어 놓기'는 태블릿에 없음
+  let s = (tk ? I18N[prefs.lang][tk] ?? I18N.ko[tk] : undefined) ?? I18N[prefs.lang][key] ?? I18N.ko[key] ?? key;
   if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   return s;
 }

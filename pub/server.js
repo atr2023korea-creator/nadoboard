@@ -338,7 +338,12 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
 
   // 운영자 (server/tools 에서, 신고 처리): 최근 올라온 것·막기·풀기. 승인 단계는 없다(자동 검사만)
   const admin = {
-    recent: (since = 0) => store.allWorks().filter(w => !w.deleted && w.updatedAt >= since).map(w => ({ id: w.id, title: w.title, pen: w.pen, rating: w.rating, status: w.status, episodes: store.epsOf(w.id).map(e => e.n) })),
+    // 어드민 화면용: 매체, 막은 화, 검토 대기 화(막지 않은 review)도 함께. 검토 대기 작품·화가 있는 것을 맨 앞에
+    recent: (since = 0) => store.allWorks().filter(w => !w.deleted && w.updatedAt >= since).map(w => {
+      const eps = store.epsOf(w.id).filter(e => !e.deleted);
+      return { id: w.id, title: w.title, pen: w.pen, medium: w.medium || 'webtoon', rating: w.rating, status: w.status, episodes: eps.map(e => e.n),
+        blocked: eps.filter(e => e.blocked).map(e => e.n), review: eps.filter(e => e.status === 'review' && !e.blocked).map(e => e.n) };
+    }).sort((a, b) => (b.status === 'review' || b.review.length > 0) - (a.status === 'review' || a.review.length > 0)),
     block(id, n) {
       const w = store.getWork(id); if (!w) no('not_found');
       if (n == null) store.putWork(id, { ...w, status: 'blocked' });

@@ -903,8 +903,8 @@ document.addEventListener('scroll', hideTip, true);
 /* ================= 첫 화면 콜라주: 실제 컷으로 채운다 ================= */
 const collage = $('#collage');
 if (collage) {
-  const S = 'assets/nadori/scene/';
-  const imgs = ['assets/nadori/dream.jpg', S + 'long.webp', 'assets/rain-cut.jpg', S + 'ms.webp', 'assets/nadori/card-front.jpg', S + 'low.webp', S + 'fg.webp', S + 'cu.webp', S + 'diagonal.webp', 'assets/nadori/card-tied.jpg', S + 'high.webp', S + 'side.webp'];
+  const S = 'assets/nadori/scene/';   // 콜라주 칸은 작아서 큰 그림(rain-cut.jpg 786KB)은 작은 판(rain-cut-s.jpg)을 쓴다
+  const imgs = ['assets/nadori/dream.jpg', S + 'long.webp', 'assets/rain-cut-s.jpg', S + 'ms.webp', 'assets/nadori/card-front.jpg', S + 'low.webp', S + 'fg.webp', S + 'cu.webp', S + 'diagonal.webp', 'assets/nadori/card-tied.jpg', S + 'high.webp', S + 'side.webp'];
   for (let c = 0; c < 6; c++) {
     const col = document.createElement('div'); col.className = 'col';
     const list = [0, 1, 2, 3].map(i => imgs[(c * 3 + i) % imgs.length]);

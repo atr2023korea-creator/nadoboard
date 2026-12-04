@@ -215,7 +215,15 @@ const I18N = {
     'err.auth.t': '다시 로그인해 주세요', 'err.auth.w': '로그인이 끝났거나 다른 기기에서 이 기기를 해제했어요.',
     'err.space.t': '클라우드 용량이 찼어요', 'err.space.w': '더 올릴 수 없어요. 메모는 휴대폰에 남아 있어요.\nPC 나도보드의 [클라우드]에서 지난 판·안 쓰는 그림을 지우거나 요금제를 올려 주세요.',
     'err.big.t': '파일이 너무 커요', 'err.big.w': '그림은 30MB까지 올릴 수 있어요. [줄여서 올리기]를 켜 보세요.',
-    'err.mic.t': '지금은 말로 쓰기를 쓸 수 없어요', 'err.mic.w': '이 브라우저가 음성 인식을 지원하지 않거나 마이크 허락이 꺼져 있어요.\n대신 키보드의 마이크 버튼(삼성 키보드·Gboard)을 눌러 말하세요. 인터넷 없이도 돼요.',
+    'err.mic.t': '지금은 말로 쓰기를 쓸 수 없어요', 'err.mic.w': '이 브라우저는 음성 인식을 지원하지 않아요. 삼성 브라우저(삼성 인터넷)나 크롬에서 열어 주세요.\n대신 키보드의 마이크 버튼(삼성 키보드·Gboard)을 눌러 말해도 돼요.',
+    'err.micAsk.t': '마이크를 허락해 주세요', 'err.micAsk.w': '말로 쓰려면 마이크가 필요해요. [말로 쓰기]를 다시 누르고, 뜨는 창에서 [허용]을 누르세요.\n창이 뜨지 않으면: {how}',
+    'err.micBlock.t': '마이크가 막혀 있어요', 'err.micBlock.w': '이 사이트의 마이크가 [차단]으로 되어 있어 허락 창이 뜨지 않아요.\n다시 켜기: {how}\n그동안은 키보드의 마이크 버튼(삼성 키보드·Gboard)으로 말해도 돼요.',
+    'err.micNet.t': '말로 쓰기에는 인터넷이 필요해요', 'err.micNet.w': '말을 글자로 바꾸는 일은 인터넷으로 해요. 인터넷에 연결한 뒤 [말로 쓰기]를 다시 누르세요.\n인터넷이 없을 때는 키보드의 마이크 버튼을 쓰세요.',
+    'err.micBusy.t': '마이크를 쓸 수 없어요', 'err.micBusy.w': '통화 중이거나 다른 앱(녹음·카메라·영상 통화)이 마이크를 쓰고 있어요. 그 앱을 닫고 [말로 쓰기]를 다시 누르세요.',
+    'mic.how.samsung': '삼성 브라우저(삼성 인터넷) 오른쪽 아래 메뉴(점 세 개) > 설정 > 사이트 및 다운로드 > 사이트 권한 > 마이크 > 이 주소의 스위치 켜기',
+    'mic.how.chrome': '주소창 왼쪽 아이콘 > 권한 > 마이크 > 허용',
+    'mic.how.app': '휴대폰 설정 > 애플리케이션 > 크롬(또는 삼성 브라우저) > 권한 > 마이크 > 허용. 그래도 안 되면 브라우저에서 나도메모를 열어 주소창 왼쪽 아이콘 > 권한 > 마이크 > 허용',
+    'err.photo.t': '이 사진은 붙일 수 없어요', 'err.photo.w': '이 사진 형식(HEIC 등)을 JPG로 바꾸지 못했어요. PC에서 보이지 않을 수 있어 올리지 않았어요.\n카메라 설정에서 [고효율 사진]을 끄고 찍거나, [사진 붙이기] > 카메라로 바로 찍어 주세요.',
     'err.login.t': '로그인하지 못했어요', 'err.notReady': '구글 로그인을 준비하지 못했어요. 잠시 뒤 다시 해 주세요.',
     'err.read.t': '작품을 읽지 못했어요', 'err.other.t': '문제가 생겼어요', 'err.other.w': '잠시 뒤 다시 해 주세요. 계속되면 [설정]의 서버 주소를 확인해 주세요. (코드: {code})',
     'tip.back': '뒤로\n앞 화면으로 돌아가요.', 'tip.sync': '올리기(동기화)\n저장한 메모·그림을 나도 클라우드에 한 번 올려요. 저절로 올라가지 않으니 다 쓰면 눌러 주세요.\n구름에 체크: 모두 올림 · 화살표와 숫자: 올릴 것이 있음 · 빗금: 인터넷 없음.',
@@ -271,7 +279,15 @@ const I18N = {
     'err.auth.t': 'Please sign in again', 'err.auth.w': 'Your sign-in expired, or this device was removed from another device.',
     'err.space.t': 'Cloud storage is full', 'err.space.w': 'Nothing more can be uploaded. Your memos stay on this phone.\nDelete old versions or unused images in NadoBoard [Cloud] on PC, or upgrade your plan.',
     'err.big.t': 'The file is too big', 'err.big.w': 'Images can be up to 30MB. Try turning on [Shrink before upload].',
-    'err.mic.t': 'Speaking is not available now', 'err.mic.w': 'This browser does not support speech recognition, or microphone permission is off.\nUse the microphone button on your keyboard (Samsung Keyboard, Gboard) instead. It works offline too.',
+    'err.mic.t': 'Speaking is not available now', 'err.mic.w': 'This browser does not support speech recognition. Please open it in Samsung Browser (Samsung Internet) or Chrome.\nYou can also use the microphone button on your keyboard (Samsung Keyboard, Gboard).',
+    'err.micAsk.t': 'Please allow the microphone', 'err.micAsk.w': 'Speaking needs the microphone. Tap [Speak] again and tap [Allow] in the window that appears.\nIf no window appears: {how}',
+    'err.micBlock.t': 'The microphone is blocked', 'err.micBlock.w': 'The microphone is set to [Block] for this site, so the permission window does not appear.\nTo turn it back on: {how}\nMeanwhile, you can use the microphone button on your keyboard (Samsung Keyboard, Gboard).',
+    'err.micNet.t': 'Speaking needs the internet', 'err.micNet.w': 'Turning speech into text is done over the internet. Connect to the internet and tap [Speak] again.\nWithout internet, use the microphone button on your keyboard.',
+    'err.micBusy.t': 'Cannot use the microphone', 'err.micBusy.w': 'You are on a call, or another app (recorder, camera, video call) is using the microphone. Close that app and tap [Speak] again.',
+    'mic.how.samsung': 'Samsung Browser (Samsung Internet) bottom-right menu (three dots) > Settings > Sites and downloads > Site permissions > Microphone > turn on the switch for this address',
+    'mic.how.chrome': 'Icon at the left of the address bar > Permissions > Microphone > Allow',
+    'mic.how.app': 'Phone Settings > Apps > Chrome (or Samsung Browser) > Permissions > Microphone > Allow. If it still does not work, open NadoMemo in the browser and use the icon at the left of the address bar > Permissions > Microphone > Allow',
+    'err.photo.t': 'This photo cannot be attached', 'err.photo.w': 'Could not convert this photo format (HEIC etc.) to JPG. It was not uploaded because it may not show on PC.\nTurn off [High efficiency pictures] in camera settings, or take the photo directly with [Attach photo] > Camera.',
     'err.login.t': 'Could not sign in', 'err.notReady': 'Google sign-in is not ready. Please try again later.',
     'err.read.t': 'Could not read the work', 'err.other.t': 'Something went wrong', 'err.other.w': 'Please try again later. If it keeps happening, check the server address in [Settings]. (code: {code})',
     'tip.back': 'Back\nGo to the previous screen.', 'tip.sync': 'Upload (sync)\nUpload saved memos and images to Nado Cloud once. Nothing uploads by itself, so tap this when you are done.\nCheck: all uploaded · arrow and number: waiting to upload · crossed: offline.',
@@ -423,7 +439,7 @@ const isNet = e => !e?.code || e.code === 'network' || e instanceof TypeError;
 async function problem(e, retry) {
   const code = e?.code || 'network';
   if (code === 'no_auth' || e?.status === 401) { const r = await dialog({ title: t('err.auth.t'), why: t('err.auth.w'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return; }
-  const k = code === 'no_space' ? 'space' : code === 'too_big' ? 'big' : isNet(e) ? 'net' : '';
+  const k = code === 'no_space' ? 'space' : code === 'too_big' ? 'big' : code === 'photo_format' ? 'photo' : isNet(e) ? 'net' : '';
   const btns = retry ? [{ key: 'dlg.ok', tip: 'tip.ok' }, { key: 'dlg.retry', tip: 'tip.retry', value: 'retry' }] : undefined;
   const r = await dialog({ title: t(k ? `err.${k}.t` : 'err.other.t'), why: k ? t(`err.${k}.w`) : t('err.other.w', { code }), bad: true, buttons: btns });
   if (r === 'retry') retry();
@@ -770,6 +786,14 @@ const allPaths = id => [...Object.keys(S.mf[id]?.files || {}), ...S.queue.filter
 /* ================= 말로 쓰기 (Web Speech API, 녹음 파일은 만들지 않음) ================= */
 let rec = null;
 function stopMic() { if (rec) { try { rec.stop(); } catch { } rec = null; } $('#b-mic').classList.remove('listen'); label($('#b-mic'), 'memo.mic'); $('#mic-state').hidden = true; }
+// 마이크가 안 될 때 까닭별 안내 (12-04 폰 실기기: 허락 창을 닫아도·차단해도 같은 뭉뚱그린 글이라 다시 켜는 법을 몰랐음)
+async function micState() { try { return (await navigator.permissions.query({ name: 'microphone' })).state; } catch { return ''; } }
+const micHow = () => t(window.matchMedia?.('(display-mode: standalone)').matches ? 'mic.how.app' : /SamsungBrowser/.test(navigator.userAgent) ? 'mic.how.samsung' : 'mic.how.chrome');
+async function micProblem(code) {
+  const k = code === 'not-allowed' || code === 'service-not-allowed' ? ((await micState()) === 'denied' ? 'micBlock' : 'micAsk')
+    : code === 'network' ? 'micNet' : code === 'audio-capture' ? 'micBusy' : 'mic';
+  return dialog({ title: t(`err.${k}.t`), why: t(`err.${k}.w`, { how: micHow() }), bad: true });
+}
 function spoken(s) {
   for (const [re, to] of SPOKEN[prefs.lang] || SPOKEN.ko) s = s.replace(re, to);
   // 설정의 "말로 쓰기 고쳐 적기": 음성 인식이 늘 다르게 적는 말을 바꿈 (예: 눈깔이를 눈까리로)
@@ -795,10 +819,12 @@ function micFinals(results) {
   }
   return out.join(' ');
 }
-$('#b-mic').onclick = () => {
+$('#b-mic').onclick = async () => {
   if (rec) return stopMic();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return dialog({ title: t('err.mic.t'), why: t('err.mic.w'), bad: true });
+  if (!SR) return micProblem('');
+  if (navigator.permissions && (await micState()) === 'denied') return micProblem('not-allowed'); // 차단이면 허락 창이 뜨지 않으니 바로 다시 켜는 법
+  if (rec) return;
   rec = new SR(); rec.lang = prefs.lang === 'en' ? 'en-US' : 'ko-KR'; rec.continuous = true; rec.interimResults = true;
   const st = $('#mic-state');
   // 안드로이드(크롬·삼성 인터넷)는 말하는 동안 "내가" → "내가 보기에는"처럼 앞을 품은 확정본을 여러 번 보낸다.
@@ -816,17 +842,21 @@ $('#b-mic').onclick = () => {
     let interim = ''; for (const r of ev.results) if (!r.isFinal) interim = r[0].transcript; // 아직 확정 안 된 말은 맨 끝 것만 (안드로이드는 이것도 앞을 품음)
     st.textContent = interim ? '… ' + interim : t('memo.listening');
   };
-  rec.onerror = ev => { const bad = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network' || ev.error === 'audio-capture'; stopMic(); if (bad) dialog({ title: t('err.mic.t'), why: t('err.mic.w'), bad: true }); };
+  rec.onerror = ev => { const bad = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network' || ev.error === 'audio-capture'; if (!bad) return; stopMic(); micProblem(ev.error); }; // no-speech·aborted 는 onend 가 다시 듣기
   rec.onend = () => { base = null; if (rec) { try { rec.start(); } catch { stopMic(); } } }; // 말을 쉬어도 계속 듣기 (그만 듣기를 누를 때까지), 다시 들을 때는 지금 글 끝에서
-  try { rec.start(); } catch { stopMic(); return dialog({ title: t('err.mic.t'), why: t('err.mic.w'), bad: true }); }
+  try { rec.start(); } catch { stopMic(); return micProblem(''); }
   $('#b-mic').classList.add('listen'); label($('#b-mic'), 'memo.micStop'); st.hidden = false; st.textContent = t('memo.listening');
 };
 
 /* ================= 사진: 메모에 붙이기·그림 폴더에 올리기 ================= */
+// 웹에서 바로 보이는 형식이 아니면(갤럭시 '고효율 사진' HEIC 등) 줄이기 설정과 상관없이 JPG로 바꾼다 — PC 나도보드에서 보이게
+const oddImage = f => !/^image\/(jpeg|png|webp|gif|svg\+xml)$/.test(f.type) && (/^image\//.test(f.type) || /\.(heic|heif|avif|bmp|tiff?)$/i.test(f.name));
 async function shrink(file) {
-  if (!prefs.shrink || !/^image\/(jpeg|png|webp)$/.test(file.type)) return { bytes: new Uint8Array(await file.arrayBuffer()), ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const odd = oddImage(file);
+  if (!odd && (!prefs.shrink || !/^image\/(jpeg|png|webp)$/.test(file.type))) return { bytes: new Uint8Array(await file.arrayBuffer()), ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (err) { if (odd) throw { code: 'photo_format' }; throw err; }
+  const k = prefs.shrink ? Math.min(1, 2048 / Math.max(bmp.width, bmp.height)) : 1;
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));

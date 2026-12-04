@@ -24,6 +24,8 @@ process.on('unhandledRejection', e => { ok(false, '실행 오류 ' + e); process
   ok(!/마우스/.test(tab.eval(`t('prefs.tips.desc')`)) && /길게/.test(tab.eval(`t('prefs.tips.desc')`)) && /마우스/.test(pc.eval(`t('prefs.tips.desc')`)), '말풍선 설정 설명: 태블릿은 길게 누르기');
   ok(tab.eval(`t('ver.local')`) === '이 기기 백업' && !/컴퓨터/.test(tab.eval(`t('tip.ver.menu') + t('ver.none')`)) && pc.eval(`t('ver.local')`) === '이 컴퓨터 백업', '지난 글 보기: 태블릿은 이 기기 백업');
   ok(!/마우스/.test(tab.eval(`t('syn.genres.desc')`)), '장르 고르기 설명도 터치 말');
+  const T2 = ['tip.th.cut', 'tip.deskConnect', 'tip.nadoGoogle', 'tip.cloudw', 'tip.view.in'];
+  ok(T2.every(k => tab.eval(`I18N.en['${k}@t']`)) && !/마우스|이 컴퓨터|데스크톱판/.test(T2.map(k => tab.eval(`t('${k}')`)).join('')) && /마우스/.test(pc.eval(`t('tip.view.in') + t('tip.th.cut')`)), '태블릿 말풍선: 클라우드·Claude 연결·컷 머리·확대·Google 로그인에 마우스·이 컴퓨터·데스크톱판 말 없음 (영어판 짝)');
   // 누르는 칸 44px (터치)
   ok(/@media \(pointer:coarse\)\{[^\n]*\.ai-job-stop\{min-width:64px;min-height:44px/.test(html), '터치: AI 작업 [멈춤] 44px 이상');
   ok(/@media \(pointer:coarse\)\{[^\n]*\.nado-form:has\(>input\[type=checkbox\]\)\{[^}]*min-height:44px/.test(html) && /\.nado-form>input\[type=checkbox\]\{width:24px;height:24px/.test(html), '터치: 체크칸 줄(예: 이 기기에서 클라우드 쓰기) 44px, 체크칸 24px');

@@ -38,7 +38,7 @@
       exists: '같은 이름의 작품이 있어요. 목록에서 골라 주세요.',
       cancelled: '고르기를 취소했어요.',
       outside: '작품 폴더 밖은 쓸 수 없어요.',
-      badType: '이 종류의 파일은 쓸 수 없어요: ',
+      badType: '이 종류의 파일은 쓸 수 없어요: ', badDel: '나도콘티 파일(.ndc .md), 그림, 영상만 지울 수 있어요: ',
       isDir: ' 은(는) 폴더예요.', isFile: ' 은(는) 파일이에요.', missing: ' 이(가) 없어요.', badEntry: '이름이 올바르지 않아요: ',
     },
     en: {
@@ -55,7 +55,7 @@
       exists: 'A work with this name already exists. Choose it from the list.',
       cancelled: 'Choosing was cancelled.',
       outside: 'Cannot write outside the work folder.',
-      badType: 'This file type cannot be written: ',
+      badType: 'This file type cannot be written: ', badDel: 'Only NadoConti files (.ndc .md), pictures and videos can be deleted: ',
       isDir: ' is a folder.', isFile: ' is a file.', missing: ' does not exist.', badEntry: 'Invalid name: ',
     },
   };
@@ -121,6 +121,20 @@
       if (M && (backup || moved.length)) for (const n of M.prune(names, now)) { try { await FS.deleteFile({ path: full(root, `${BACKUP}/${n}`), directory: DIR }); } catch { /* 이미 없음 */ } }
       hooks.wrote(root, rel);
       return { backup, moved };
+    },
+    // 지우기 (데스크톱 fsguard.remove와 같음): 먼저 .nado-backup/ 에 남기고 지운다. 나도콘티 파일·그림·영상만, 폴더는 안 됨
+    async remove(root, rel) {
+      if (!MIME[ext(rel)]) throw new DOMException(t('badDel') + rel, 'NotAllowedError');
+      const p = full(root, rel), s = await stat(p), M = global.NadoMaster, now = new Date();
+      if (!s) return { backup: '' };
+      if (s.kind !== 'file') throw new DOMException(rel + t('isDir'), 'TypeMismatchError');
+      const names = await backupNames(root), flat = rel.replace(/\//g, '_');
+      const b = M ? M.backupName(flat, '', now, n => names.includes(n)) : `${M_stamp(now)}_${flat}`;
+      names.push(b);
+      await FS.writeFile({ path: full(root, `${BACKUP}/${b}`), data: (await FS.readFile({ path: p, directory: DIR })).data, directory: DIR, recursive: true });
+      await FS.deleteFile({ path: p, directory: DIR });
+      if (M) for (const n of M.prune(names, now)) { try { await FS.deleteFile({ path: full(root, `${BACKUP}/${n}`), directory: DIR }); } catch { /* 이미 없음 */ } }
+      return { backup: `${BACKUP}/${b}` };
     },
     // 되돌리기 메뉴용 (데스크톱 nadoDesktop.backups·readBackup 과 같음): 한 파일의 백업 [{ name, time, note }] 새것부터
     async backups(root, file) {
@@ -197,6 +211,8 @@
     async *keys() { for await (const [n] of this.entries()) yield n; }
     async *values() { for await (const [, h] of this.entries()) yield h; }
     [Symbol.asyncIterator]() { return this.entries(); }
+    // 지우기 전 .nado-backup/ 에 남긴다 (결과 그림 ⓧ로 폴더에서도 지우기, 메모 옮기기, 클라우드 충돌 고르기)
+    async removeEntry(name) { await call(() => disk.remove(this._root, join(this._rel, plainName(name)))); }
     async isSameEntry(h) { return !!h && h.kind === this.kind && h._root === this._root && h._rel === this._rel; }
     async queryPermission() { return 'granted'; }
     async requestPermission() { return 'granted'; }

@@ -190,6 +190,18 @@ setTimeout(async () => {
   let e3 = ''; try { await dh.getFileHandle('.nado-backup', { create: true }); } catch (e) { e3 = e.name; }
   let e4 = ''; try { await dh.getFileHandle('없음.ndc'); } catch (e) { e4 = e.name; }
   ok(e1 === 'NotAllowedError' && e2 === 'TypeError' && e3 === 'TypeError' && e4 === 'NotFoundError', '막기: .ndc·.md·그림·영상 말고 쓰기, 작품 폴더 밖, 백업 폴더, 없는 파일 열기');
+  // 지우기 (결과 그림 ⓧ로 폴더에서도 지우기, 2026-12-04): 데스크톱 fsguard.remove처럼 먼저 .nado-backup/ 에 남긴다
+  ok(typeof dh.removeEntry === 'function', '폴더 핸들에 removeEntry (없으면 편집기가 "남겨 뒀어요"로 안내)');
+  await assets.removeEntry('c2.png');
+  const bk2 = [...files.keys()].filter(k => /^NadoBoard\/하루의길\/\.nado-backup\/.*assets_c2\.png$/.test(k));
+  ok(!files.has('NadoBoard/하루의길/assets/c2.png') && bk2.length === 1 && files.get(bk2[0]).length > 0, '지우기: 파일은 없어지고 .nado-backup/ 에 시각_assets_c2.png');
+  await assets.removeEntry('c2.png');
+  ok(true, '이미 없는 파일 지우기는 조용히 넘어감 (데스크톱과 같음)');
+  let r1 = '', r2 = '', r3 = '';
+  try { await dh.removeEntry('assets'); } catch (e) { r1 = e.name; }
+  try { await dh.removeEntry('../밖.ndc'); } catch (e) { r2 = e.name; }
+  try { await dh.removeEntry('.nado-backup'); } catch (e) { r3 = e.name; }
+  ok(r1 === 'NotAllowedError' && files.has('NadoBoard/하루의길/assets/c1.png') && r2 === 'TypeError' && r3 === 'TypeError', '지우기 막기: 폴더, 작품 폴더 밖, 백업 폴더');
 
   // 3-3. 다시 고를 때는 목록에 작품이 보이고, 취소하면 AbortError
   const pick2 = w.showDirectoryPicker();

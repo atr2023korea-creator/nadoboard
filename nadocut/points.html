@@ -177,6 +177,7 @@ const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(
 // 설정: 웹툰관·첫 화면과 같은 저장 (언어·말풍선)
 const store = (() => { try { return JSON.parse(localStorage.getItem('nadowebtoon')) || {}; } catch { return {}; } })();
 const S = store.set = store.set || { lang: 'ko', theme: 'dusk', tips: true, speed: 3 };
+{ const q = new URLSearchParams(location.search).get('lang'); if (q === 'ko' || q === 'en') S.lang = q; } // ?lang=en (결제 화면 pay.html과 같게, 저장은 하지 않음)
 function saveSet() { try { const o = JSON.parse(localStorage.getItem('nadowebtoon')) || {}; o.set = S; localStorage.setItem('nadowebtoon', JSON.stringify(o)); } catch { } }
 const t = (k, v = {}) => (I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
 const $ = q => document.querySelector(q);

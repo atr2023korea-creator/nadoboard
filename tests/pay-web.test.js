@@ -17,13 +17,14 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, payClosed = false;
+  let breakConfirm = false, payClosed = false, netDown = false;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
       w.fetch = async (url, o = {}) => {
         const p = url.replace(/^https?:\/\/[^/]+/, '');
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null, auth: (o.headers || {}).authorization });
+        if (netDown) throw new TypeError('Failed to fetch');
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
@@ -143,4 +144,14 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const b3 = [...d3.window.document.querySelectorAll('#list button')];
   ok(!d3.window.document.querySelector('#closed-note').hidden && d3.window.document.querySelector('#closed-note').textContent.includes('결제를 준비하고') && b3.length >= 11 && b3.every(b => b.disabled && b.dataset.tip.startsWith('결제 준비 중')), '실결제 심사 전: 결제 준비 중 안내, 모든 결제 버튼 꺼짐(말풍선 있음)');
   payClosed = false;
+  // 서버에 못 닿으면: 가운데 창 + 요금표 자리에 [다시 시도] (계속 '불러오는 중'으로 남지 않게, 2026-12-04 크롬 시험)
+  netDown = true; const d5 = open(); await wait(150);
+  const q5 = x => d5.window.document.querySelector(x), r5 = q5('#list button');
+  ok(q5('#prob-dlg').open && q5('#list').textContent.includes('불러오지 못했어요') && r5 && r5.textContent === '다시 시도' && r5.dataset.tip.startsWith('다시 시도\n'), '서버 연결 실패: 가운데 창 + [다시 시도] 버튼(말풍선)');
+  netDown = false; r5.click(); await wait(200);
+  ok(d5.window.document.querySelectorAll('#list .row').length >= 11, '[다시 시도] → 요금표가 뜸');
+  // 자동결제가 끝났어도(실패·해지) 기간 끝까지는 그 요금제: '아직 결제한 요금제가 없어요'가 아니라 끝난 안내
+  const d6 = open(); await wait(100); const w6 = d6.window;
+  w6.eval("st = { me: { plan: 'basic', periodEnd: Date.now() + 3 * 86400000 }, sub: null, products: [], history: [] }; me.token = 'x'; render()");
+  ok(w6.document.querySelector('#now').textContent.includes('자동결제가 끝났어요') && !w6.document.querySelector('#now').textContent.includes('아직 결제한'), '구독 끝남(기간 남음): 끝난 안내와 남은 날짜');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

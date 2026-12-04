@@ -54,6 +54,7 @@ function start({ port = 8787, dev = true, store = createStore(), providers, clou
   const pub = require('../pub/server').createPub({ store: require('../pub/store').createPubStore() });
   const handle = createApp({ store, providers, dev, origins, cloud, pub, payProvider, paySealer: payKey ? seal.createSealer(payKey) : null, httpsOnly: process.env.NADO_HTTPS_ONLY === '1', adminKey: process.env.NADO_ADMIN_KEY || '', admins: process.env.NADO_ADMINS || '', downloads: process.env.NADO_DOWNLOADS || '',
     google: require('./google').createGoogle({ clientIds: { web: process.env.NADO_GOOGLE_WEB_ID, desktop: process.env.NADO_GOOGLE_DESKTOP_ID, android: process.env.NADO_GOOGLE_ANDROID_ID }, desktopSecret: process.env.NADO_GOOGLE_DESKTOP_SECRET || '' }) });
+  try { handle.recover(); } catch (e) { console.warn('[남은 예약 돌려주기 실패]', e && e.message); } // 앞 서버가 남긴 크레딧 예약 돌려주기
   const server = http.createServer(toNodeHandler(handle, 'http://localhost'));
   return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));
 }

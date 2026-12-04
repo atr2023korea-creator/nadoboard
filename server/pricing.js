@@ -108,10 +108,11 @@ function textCost(model, { inputTokens = 0, cacheReadTokens = 0, outputTokens = 
   if (m.long && inputTokens + cacheReadTokens > m.long.over) m = m.long;
   return up((inputTokens * m.in + cacheReadTokens * m.cacheRead + outputTokens * m.out) / 1000);
 }
-// 예약: 입력은 대략 (글자 수 / 2) 토큰, 캐시 없이, 출력은 최대치로 잡는다.
-// 입력 추정이 빗나가도 모자라지 않게 비싼 구간(long)이 있으면 그 단가로 잡는다 (남는 예약은 확정 때 돌려줌)
-function textHold(model, inputChars, maxTokens) {
-  const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars / 2);
+// 예약: 실제 값보다 모자라지 않게 넉넉히 잡는다 (확정 때 남는 만큼 돌려줌, 예약보다 더 빼지는 않으므로 모자라면 손해 — 보안 점검 12-04).
+// 입력: 한글은 한 글자가 1토큰 안팎이라 글자 수 × 1.5 토큰, 그림은 장당 IMAGE_TOKENS. 캐시 없이, 출력은 최대치, 비싼 구간(long)이 있으면 그 단가
+const HOLD_PER_CHAR = 1.5, IMAGE_TOKENS = 1600;
+function textHold(model, inputChars, maxTokens, images = 0) {
+  const m = TEXT_MODELS[model], r = m.long || m, inputTokens = Math.ceil(inputChars * HOLD_PER_CHAR) + images * IMAGE_TOKENS;
   return up((inputTokens * r.in + maxTokens * r.out) / 1000);
 }
 // 공급사 원가(달러, 잔액 감시용 추정). 그림 장당, 영상 초당, 글 100만 토큰당 (입력/캐시 읽기/출력)

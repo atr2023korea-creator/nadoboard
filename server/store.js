@@ -51,7 +51,8 @@ function createStore({ file } = {}) {
     ledgerOf: (email, limit = 50) => db.ledger.filter(r => r.email === email).slice(-limit).reverse(),
     // 같은 요청 ID는 한 번만 (결과를 기억해 두고 다시 돌려준다)
     getRequest: key => db.requests[key] || null,
-    setRequest(key, rec) { db.requests[key] = rec; save(); },
+    setRequest(key, rec) { if (rec === null) delete db.requests[key]; else db.requests[key] = rec; save(); },
+    requestsWith: prefix => Object.entries(db.requests).filter(([k, v]) => v && k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]), // 예: 'hold:' 진행 중 예약 표시
     // 결과물 (시험판은 메모리에 base64. 실제는 R2)
     putAsset(id, rec) { db.assets[id] = rec; save(); },
     getAsset: id => db.assets[id] || null,

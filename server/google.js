@@ -22,12 +22,14 @@ function createGoogle({ clientIds = {}, desktopSecret = '', fetch = globalThis.f
   desktopSecret = String(desktopSecret || '').replace(/[^\x21-\x7e]/g, ''); // 비밀값은 눈에 보이는 영문·숫자·기호뿐
   clientIds = Object.fromEntries(Object.entries(clientIds).map(([k, v]) => [k, String(v || '').trim()]));
   const auds = Object.values(clientIds).filter(Boolean);
-  let keys = null, keysUntil = 0;
+  let keys = null, keysUntil = 0, fetchedAt = -Infinity;
   // 실패 이유는 서버 기록에만 남긴다 (토큰·코드·비밀값은 남기지 않음, 이유 낱말과 구글 오류 코드만)
   const bad = (why, extra) => { console.warn('[구글 로그인 실패]', why, extra || ''); const e = new Error('google: ' + why); e.code = 'bad_google'; throw e; };
 
   async function publicKey(kid) {
-    if (!keys || now() > keysUntil || !keys[kid]) {
+    // 모르는 kid(구글이 키를 바꿈)로 다시 받는 것은 1분에 한 번만 — 아무 kid나 보내 구글 인증서를 계속 받게 하는 것을 막는다 (보안 점검 12-04)
+    if (!keys || now() > keysUntil || (!keys[kid] && now() - fetchedAt >= 60000)) {
+      fetchedAt = now();
       const r = await fetch(CERTS);
       if (!r.ok) bad('certs');
       const age = +((/max-age=(\d+)/.exec(r.headers.get('cache-control') || '') || [])[1] || 3600);

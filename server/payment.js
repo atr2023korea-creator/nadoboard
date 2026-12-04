@@ -383,10 +383,17 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     let { back, used, revoke } = refundCalc(u, order, prod);
     // 돌려줄 돈이 0원이면 환불하지 않는다: 요금제는 0원을 돌려받고 바로 무료로 끊기는 셈이라 손해 → [해지하기]로 기간 끝까지 쓰게 한다 (2026-12-04)
     if (back <= 0) fail('refund_nothing');
-    try { await provider.cancel({ paymentId: order.id, amount: back, reason: '청약철회' }); }
-    catch { fail('pay_failed'); }
+    // 크레딧은 대행사 취소를 기다리기 전에 거둔다 (기다리는 동안 AI로 써 버리면 못 거둠 — 보안 점검 12-04). 주문은 '환불 중'으로 잠가 같은 환불이 두 번 들지 않게.
+    // 취소가 안 되면 거둔 크레딧을 같은 묶음으로 되돌린다 (credit-lots: 같은 주문 번호의 + pay_refund는 그 묶음에 다시 넣음)
+    store.putOrder(order.id, { ...order, status: 'refunding' });
     revoke = Math.min(revoke, store.balance(u.email));
     if (revoke > 0) store.addLedger({ at: now(), email: u.email, kind: 'pay_refund', amount: -revoke, task: order.product, ref: order.id });
+    try { await provider.cancel({ paymentId: order.id, amount: back, reason: '청약철회' }); }
+    catch {
+      if (revoke > 0) store.addLedger({ at: now(), email: u.email, kind: 'pay_refund', amount: revoke, task: order.product, ref: order.id, why: 'cancel_failed' });
+      store.putOrder(order.id, order);
+      fail('pay_failed');
+    }
     store.putOrder(order.id, { ...order, status: 'refunded', refundedAt: now(), refund: back });
     log({ email: u.email, kind: 'refund', order: order.id, amount: -back, used });
     if (prod.kind === 'plan') {

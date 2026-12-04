@@ -29,9 +29,9 @@ h2{font-size:17px;margin:22px 0 8px}
 .muted{color:var(--muted);font-size:13px}
 .note{color:var(--warn);font-size:13px;margin-top:8px}
 .bal{font-size:30px;font-weight:900;color:var(--mint)}
-.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.row span{flex:1;min-width:0}
+.row span{flex:1 1 11em;min-width:0}
 .btn{background:#22362c;color:var(--ink);border:1px solid #496353;border-radius:6px;padding:7px 12px;white-space:nowrap}
 .btn.primary{background:var(--mint);color:var(--mint-ink);border-color:var(--mint);font-weight:800}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -336,6 +336,18 @@ function showTip(target) {
 }
 function hideTip() { tipEl.classList.remove('show'); tipTarget = null; }
 document.addEventListener('mouseover', e => { const tg = e.target.closest?.('[data-tip]'); if (tg !== tipTarget) tg ? showTip(tg) : hideTip(); });
+// 키보드로 쓰는 사람: 창을 닫으면 그 창을 연 버튼 자리로 돌아간다. 화면을 다시 그려 버튼이 바뀌었으면 같은 상자의 같은 순서 버튼으로 (2026-12-04 키보드 시험: 맨 위로 튀었음)
+let keyUser = false, backTo = null;
+document.addEventListener('keydown', () => { keyUser = true; }, true);
+document.addEventListener('pointerdown', () => { keyUser = false; }, true);
+document.addEventListener('focusin', e => { const el = e.target; if (!el.closest || el.closest('dialog')) return; const box = el.closest('[id]'); backTo = { el, box: box?.id || '', idx: box ? [...box.querySelectorAll('button')].indexOf(el) : -1 }; });
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(() => {
+  if (!keyUser || !backTo || document.querySelector('dialog[open]') || (backTo.el.isConnected && document.activeElement === backTo.el)) return;
+  const box = backTo.box && document.getElementById(backTo.box);
+  const btns = box ? [...box.querySelectorAll('button')].filter(b => !b.disabled && !b.hidden && b.offsetParent !== null) : [];
+  const el = backTo.el.isConnected && !backTo.el.disabled ? backTo.el : btns[backTo.idx] || btns[btns.length - 1];
+  if (el) el.focus(); else if (box) { box.tabIndex = -1; box.focus(); }
+}, 0)));
 document.addEventListener('focusin', e => { const tg = e.target.closest?.('[data-tip]'); tg ? showTip(tg) : hideTip(); });
 document.addEventListener('focusout', hideTip);
 document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[data-tip]'); clearTimeout(pressTimer); if (tg) pressTimer = setTimeout(() => showTip(tg), 500); }, { passive: true });

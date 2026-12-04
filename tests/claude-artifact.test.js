@@ -78,7 +78,7 @@ setTimeout(async () => {
 
   // 트리 방식: 목차 → 화
   $('#b-syn').click();
-  $('#b-ai-outline').click(); await wait(80);
+  $('#syn-eps').value = '5'; $('#b-ai-outline').click(); await wait(80); // 10화 이하는 한 번에
   ok(run('parseOutline(outlineText).parts[0].eps.length') === 2 && $('#syn-ep').options.length === 2, 'Claude로 목차 만들기 → 목차 칸과 화 목록');
   $('#syn-ep').value = '2'; $('#syn-ep').dispatchEvent(new w.Event('change'));
   $('#b-ai-ep').click(); await wait(80);

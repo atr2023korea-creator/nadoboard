@@ -24,7 +24,7 @@ setTimeout(() => {
   key('Escape');
   ok(!$('#m-file').classList.contains('open'), 'Esc → 닫힘');
   // 2. 탭
-  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.textContent).join() === '작품 연출,시놉시스,캐릭터 시트,파일 내용 보기,그림판,영상 편집' && $$('#quick-new [data-qn]').map(b => b.textContent).join() === '웹툰,소설,영상' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: [웹툰][소설][영상] · 작품 연출·시놉시스·캐릭터 시트·파일 내용 보기 (말풍선, 작품 설정은 오른쪽 창으로)');
+  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.textContent).join() === '시놉시스,캐릭터 시트,작품 연출,파일 내용 보기,그림판,영상 편집' && $$('#quick-new [data-qn]').map(b => b.textContent).join() === '웹툰,소설,영상' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: [웹툰][소설][영상] · 시놉시스·캐릭터 시트·작품 연출·파일 내용 보기 (말풍선, 작품 설정은 오른쪽 창으로)');
   ok($$('.prev-tabs [role=tab]:not(#cloudp-h):not(#memo-h):not(#check-h)').map(b => b.textContent).join() === '미리보기,AI,AI 프롬프트,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·AI·작품 설정 (말풍선)');
   ok(!$('#pane-conti').hidden && $('#pane-syn').hidden && $('#setting').hidden && $('#tab-conti').classList.contains('on'), '처음엔 콘티 표');
   $('#b-syn').click();
@@ -38,8 +38,8 @@ setTimeout(() => {
   ok(w.document.activeElement.id === 'set-vt-style' && $('#set-sec-style').classList.contains('on') && w.getComputedStyle($('#set-sec-info')).display === 'none', '↓ → 그림체 탭으로 (키보드)');
   $('#set-vt-chars').click();
   ok($('#set-sec-chars').classList.contains('on') && $('#set-vt-chars').getAttribute('aria-selected') === 'true', '세로 탭 누르기 → 캐릭터');
-  key('4', { altKey: true });
-  ok(!$('#set-body').hidden && $('#tab-syn').classList.contains('on'), 'Alt+4 → 오른쪽 작품 설정 (가운데 그대로)');
+  key('5', { altKey: true });
+  ok(!$('#set-body').hidden && $('#tab-syn').classList.contains('on'), 'Alt+5 → 오른쪽 작품 설정 (가운데 그대로)');
   $('#tab-chars').click();
   ok(!$('#setting').hidden && $('#pane-setting #setting') && $('#setting').classList.contains('only-chars') && $('#setting .chars-block #b-sheet').previousElementSibling === $('#b-addchar') && $('#set-h').getAttribute('aria-selected') === 'false', '캐릭터 시트 탭: 캐릭터 카드와 [캐릭터 시트 넣기] (작품 설정을 가운데로 빌려 옴)');
   $('#set-h').click();

@@ -40,7 +40,7 @@ setTimeout(async () => {
   run(`openHome()`); $$('#home-presets .home-preset')[2].click(); await wait(80);
   ok(run('medView') === 'webtoon' && run('cutSize().h') === 2844 && $('#m-cutsize').value === 'p2' && $('#m-cutsize').dataset.tip, '빠르게 시작 [웹툰 2배] → 웹툰 판, 컷 그림 크기 800×2844 (콘티 표 위에서 바꿀 수 있음)');
   run(`openHome()`); $('#home-new').click(); await wait(80);
-  ok($('#home').hidden && run('medView') === 'webtoon' && !run('dir') && run('curTab') === 'conti', '[새 작품] → 묻지 않고 바로 빈 작업 화면');
+  ok($('#home').hidden && run('medView') === 'webtoon' && !run('dir') && run('curTab') === 'syn', '[새 작품] → 묻지 않고 바로 빈 작업 화면 (시놉시스 창부터)');
   // 2. 홈 메뉴 항목은 파일·편집으로
   ok($('#m-file #b-syn') && ['t-addscene', 't-addcut', 't-genall', 't-videoall', 'b-gaps', 'b-check'].every(id => $('#m-edit #' + id)), '홈 메뉴 항목 → 파일(작품 설정 한번에)·편집(씬·컷·그림·영상·빈 칸·검사)');
   // 3. AI 탭

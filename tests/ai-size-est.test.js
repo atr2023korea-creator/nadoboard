@@ -1,5 +1,5 @@
 // AI 진행 예상 = 이번 요청의 양 (2026-12-04 대표님): 화 수·컷 수·글자 수 → 나올 토큰 × 이 기기에서 잰 속도(나도 AI·내 Claude 따로) + 시작 지연
-// 시작할 때 "목차 12화 · 예상 약 3분", 예상을 넘기면 "예상보다 오래 걸려요. 아직 쓰는 중이에요"
+// 시작할 때 "목차 10화 · 예상 약 N분", 예상을 넘기면 "예상보다 오래 걸려요. 아직 쓰는 중이에요"
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -39,12 +39,12 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   run(`sampleFn = (i, o) => window.__sample(i, o); document.body.classList.add('has-claude'); setting.synopsis = '민수의 이야기';`);
   $('#b-syn').click(); await wait(20);
   w.document.querySelectorAll('#syn-kind .chip')[1].click(); // 완결형
-  $('#syn-eps').value = '12'; $('#syn-eps').dispatchEvent(new w.Event('input')); $('#syn-eps').dispatchEvent(new w.Event('change'));
+  $('#syn-eps').value = '10'; $('#syn-eps').dispatchEvent(new w.Event('input')); $('#syn-eps').dispatchEvent(new w.Event('change'));
   run(`outlineText = ''`);
   $('#b-ai-outline').click(); await wait(60); run('aiTick()');
-  const want = run(`fmtEst(aiSizeEst(300 + 12 * 350, 'claude'))`);
+  const want = run(`fmtEst(aiSizeEst(300 + 10 * 350, 'claude'))`);
   const t1 = $('#ai-jobs .ai-job-t')?.textContent || '';
-  ok(t1.includes('목차 12화 · ' + want), `시작할 때 미리보기에 "${t1}"`);
+  ok(t1.includes('목차 10화 · ' + want), `시작할 때 미리보기에 "${t1}"`);
   ok(/진행 중 · 약 \d+(초|분) 남음/.test($('#ai-jobs .ai-job-s')?.textContent || ''), '진행하면서 남은 시간: ' + ($('#ai-jobs .ai-job-s')?.textContent || ''));
   // 예상을 넘기면 90%에 멈춘 채 두지 않고 말로
   run(`for (const r of aiRuns) r.it0 -= r.est + 1000; aiTick();`);

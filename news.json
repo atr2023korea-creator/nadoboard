@@ -1,6 +1,12 @@
 {
   "v": 1,
   "note": "나도툴 업데이트 소식. 관리자 페이지에서 고칠 수 있게 따로 둔 파일. 새 소식은 맨 위에. 한국어가 원본, en은 그 번역.",
+  "drafts_note": "출시 날(12-07) 배포 때 아래 drafts를 items 맨 위로 옮긴다. 화면에는 items만 보인다. 설치판 공개 여부에 맞춰 첫 소식 문구를 고친다.",
+  "drafts": [
+    { "date": "2026-12-07", "tag": "board", "ko": { "h": "나도 정식 출시", "p": "나도보드 PC 설치판(윈도우)과 안드로이드 태블릿 앱, 핸드폰 메모 앱 나도메모를 다운로드 쪽에서 받을 수 있습니다. 나도보드는 무료이고, 내 Claude를 연결하거나 유료 나도 AI(크레딧)로 AI 기능을 씁니다." },"en": { "h": "Nado officially launches", "p": "Get the NadoBoard installer for Windows PC, the Android tablet app and the phone memo app NadoMemo on the Download page. NadoBoard is free; use AI features with your own Claude or with the paid Nado AI (credits)." } },
+    { "date": "2026-12-07", "tag": "publish", "ko": { "h": "나도보드에서 나도컷으로 바로 올리기", "p": "[파일]→[나도컷에 올리기]를 누르면 이 화를 말풍선까지 세로 그림으로 구워 나도컷 웹툰관에 올립니다. 운영자 승인 없이 자동 검사만 지나면 독자에게 보이고, 크레딧은 들지 않습니다." },"en": { "h": "Publish from NadoBoard straight to NadoCut", "p": "[File]→[Publish to NadoCut] bakes the episode, balloons and all, into tall images and posts it to the NadoCut webtoon hall. No manual approval: once it passes the automatic check, readers see it. No credits are used." } },
+    { "date": "2026-12-07", "tag": "cloud", "ko": { "h": "동기화는 누를 때만 한 번", "p": "나도 클라우드는 저절로 맞추지 않습니다. 오른쪽 위 [클라우드]에서 [지금 동기화]를 누를 때만 저장하지 않은 고침을 먼저 저장하고, 올리고, 받습니다." },"en": { "h": "Sync only when you press it", "p": "Nado Cloud never syncs by itself. Only when you press [Sync now] under [Cloud] at the top right does it save unsaved changes, upload and download, once." } }
+  ],
   "items": [
     { "date": "2026-12-02", "tag": "board", "ko": { "h": "나도보드 홈 화면과 AI 탭", "p": "켜면 최근 파일·새로 만들기·열기가 있는 홈 화면이 먼저 나옵니다. 크레딧이 드는 버튼은 오른쪽 AI 탭에 모았고, 이전·다음 화로 바로 넘어갑니다." }, "en": { "h": "NadoBoard home screen and AI tab", "p": "A home screen with recent files, New and Open now comes first. Credit-using buttons live together in the AI tab on the right, and you can jump to the previous or next episode." } },
     { "date": "2026-12-02", "tag": "novel", "ko": { "h": "같은 화의 웹툰·소설·영상 판", "p": "가운데 [웹툰][소설][영상] 판으로 한 작품 안에서 같은 화의 세 판을 오갑니다. 소설 판과 영상 판은 옆에 따로 저장됩니다." }, "en": { "h": "Webtoon, novel and video editions of an episode", "p": "Switch between three editions of the same episode with the [Webtoon][Novel][Video] tabs. Novel and video editions are saved as separate files alongside." } },

@@ -682,6 +682,7 @@ dialog.in-tab .dlg-x{display:none}
 .prev-tabs.compact button::before{content:'';display:inline-block;width:17px;height:17px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 @media (pointer:coarse){.vtabs button,.prev-tabs button{min-height:44px;min-width:44px}}
 @media (pointer:coarse){#preview{min-width:300px}} /* 태블릿: 아이콘 탭 4~5개(44px)와 [최대화][닫기]가 잘리지 않게 */
+@media (pointer:coarse){#prev-max,#prev-close{min-width:44px;min-height:44px}} /* 태블릿: 손가락으로 누르기 쉽게 (PC는 그대로) */
 body.prev-max main,body.prev-max #split-r{display:none!important}
 body.prev-max #preview{flex:1;width:auto}
 body.prev-max #prev-max{background:var(--on-bg);border-color:var(--accent)}
@@ -11246,6 +11247,7 @@ function setPrevMax(on) { document.body.classList.toggle('prev-max', on); $('#pr
 $('#prev-max').onclick = () => setPrevMax(!document.body.classList.contains('prev-max'));
 $('#prev-h').onclick = () => setPrevTab('view');
 $('#prop-h').onclick = () => setPrevTab('prop');
+$('#aip-h').onclick = () => setPrevTab('aip'); // AI 프롬프트 탭 (대표님 11번)
 $('#set-h').onclick = () => setPrevTab('set');
 $('#cloudp-h').onclick = () => setPrevTab('cloud');
 $('#memo-h').onclick = () => { memoFocus = null; setPrevTab('memo'); };

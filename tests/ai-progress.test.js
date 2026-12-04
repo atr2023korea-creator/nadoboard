@@ -22,7 +22,7 @@ const pct = n => parseFloat(n.style.getPropertyValue('--ai-p')) || 0;
   run('aiTick()'); const p1 = pct(b);
   ok(p1 > 20 && p1 <= 90 && /^시험 버튼\n설명\n진행 중 · /.test(b.dataset.tip), `예상 시간에 맞춰 채움 (${p1}%), 말풍선에 "진행 중 · …"`);
   await wait(400);
-  ok(pct(b) === 90 && b.dataset.tip.endsWith('거의 다 됐어요, 조금만 기다려 주세요') && b.classList.contains('ai-wait'), '예상 시간이 지나면 90%에서 기다림');
+  ok(pct(b) === 90 && b.dataset.tip.endsWith('예상보다 오래 걸려요. 아직 쓰는 중이에요') && b.classList.contains('ai-wait'), '예상 시간이 지나면 90%에서 "예상보다 오래 걸려요"');
   run('__h.done()');
   ok(pct(b) === 100 && b.dataset.tip.endsWith('끝났어요'), '끝나면 100%');
   await wait(800);

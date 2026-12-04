@@ -16,13 +16,15 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false;
+  let breakConfirm = false, authDrop = false, holdConfirm = null;
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787',
     beforeParse(w) {
       w.fetch = async (url, o = {}) => {
         const p = url.replace(/^https?:\/\/[^/]+/, '');
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null });
+        if (holdConfirm && p === '/v1/points/confirm') await holdConfirm;
+        if (authDrop && p === '/v1/points/confirm') return { ok: false, status: 401, json: async () => ({ error: 'no_auth', message: '' }) };
         if (breakConfirm && p === '/v1/points/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
@@ -111,8 +113,8 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
     const R = 'phone@example.com', c9 = (await J('/v1/auth/start', { email: R })).devCode;
     const t9 = (await J('/v1/auth/verify', { email: R, code: c9, device: 't', scopes: ['points'] })).token, H = { authorization: 'Bearer ' + t9 };
-    const mk = async q => { const sent9 = []; const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787' + q, beforeParse(w9) {
-      w9.localStorage.setItem('nadocut-reader', JSON.stringify({ token: t9, email: R, api: 'http://localhost:8787' }));
+    const mk = async (q, noTok) => { const sent9 = []; const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787' + q, beforeParse(w9) {
+      if (!noTok) w9.localStorage.setItem('nadocut-reader', JSON.stringify({ token: t9, email: R, api: 'http://localhost:8787' }));
       w9.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
       w9.fetch = async (url, o = {}) => { const p = url.replace(/^https?:\/\/[^/]+/, ''); sent9.push({ p, body: o.body ? JSON.parse(o.body) : null }); const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
     } }); await wait(300); return { d, sent9 }; };
@@ -122,11 +124,17 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     const o2 = await J('/v1/points/checkout', { product: 'points:p100' }, H);
     const b = await mk('&pay_order=' + o2.orderId + '&code=FAILURE_TYPE_PG&pgCode=PAY_PROCESS_CANCELED');
     ok(!b.sent9.some(x => x.p === '/v1/points/confirm') && !b.d.window.document.querySelector('#prob-dlg').open && b.d.window.document.querySelector('#bal').textContent === '100P', '결제사 창에서 닫고 돌아오면: 확인 안 함, 오류 창 없음');
+    // 돌아왔는데 로그인이 끝나 있었으면: 확인 안 하고 안내 → 다시 로그인하면 이어서 확인
+    const o3 = await J('/v1/points/checkout', { product: 'points:p100' }, H); await J('/v1/dev/pay-test', { orderId: o3.orderId }, H);
+    const e = await mk('&pay_order=' + o3.orderId + '&paymentId=' + o3.orderId, true), ED = e.d.window.document;
+    ok(!e.sent9.some(x => x.p === '/v1/points/confirm') && ED.querySelector('#prob-dlg').open && ED.querySelector('#prob-why').textContent.includes('다시 충전하지 말고 로그인만'), '돌아왔는데 로그인 끝남: 확인 안 하고 \'다시 충전하지 말고 로그인만\' 안내');
+    ED.querySelector('#prob-dlg').open = false; ED.querySelector('#dev-email').value = R; ED.querySelector('#b-code').click(); await wait(150); ED.querySelector('#b-verify').click(); await wait(400);
+    ok(e.sent9.some(x => x.p === '/v1/points/confirm' && x.body.orderId === o3.orderId) && ED.querySelector('#bal').textContent === '200P', '다시 로그인하면 같은 충전을 이어서 확인 → 200P');
     ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 1, '포트원 결제창에 돌아올 주소(redirectUrl)를 넘김');
     // 조금 쓴 충전은 환불 버튼을 눌러도 서버가 거절 → 가운데 창에 이유 (2026-12-04)
     const { createPoints } = require('../server/points');
     createPoints({ store }).spend(store.getUser(R), { work: 'w', episode: 1, points: 1, author: 'a@example.com' });
-    const c = await mk(''); const rb = [...c.d.window.document.querySelectorAll('#hist button')].find(b => b.textContent === '환불 요청');
+    const c = await mk(''); const rb = [...c.d.window.document.querySelectorAll('#hist button')].filter(b => b.textContent === '환불 요청').pop(); // 맨 아래 = 처음 충전(먼저 쓰임)
     c.d.window.__autoAsk = true; rb && rb.click(); await wait(300);
     ok(rb && c.d.window.document.querySelector('#prob-dlg').open && c.d.window.document.querySelector('#prob-why').textContent.startsWith('이미 쓴 포인트가 있는 충전은'), '조금 쓴 충전 환불 → 거절 이유를 가운데 창에');
     // 화면이 모르는 오류는 서버의 한국어 설명을 보여 줌 (영어 화면은 일반 문구)
@@ -135,4 +143,24 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     c.d.window.eval("S.lang = 'en'; problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })");
     ok(why1 === '서버가 준 설명이에요.' && c.d.window.document.querySelector('#prob-why').textContent.startsWith('Something went wrong'), '모르는 오류: 한국어면 서버 설명, 영어면 일반 문구');
     ok(c.d.window.eval("S.lang='ko'; t('err.origin')").includes('nadocut.com'), '구글 로그인 주소 오류 문구'); }
+  // 결제창에서 돈이 나간 뒤 확인에서 로그인이 끝났다고 하면: '다시 충전하지 마세요'
+  { $('#prob-dlg').open = false; w.__autoAsk = true;
+    run("S.lang = 'ko'; me.token = ''; render()"); $('#dev-email').value = 'reader3@example.com'; $('#dev-code').value = ''; $('#b-code').click(); await wait(150); $('#b-verify').click(); await wait(300);
+    authDrop = true; const pb = w.document.querySelector('#packs .row button');
+    if (pb) { pb.click(); await wait(300); }
+    ok(pb && $('#prob-dlg').open && $('#prob-h').textContent === '다시 로그인해 주세요' && $('#prob-why').textContent.includes('다시 충전하지 마세요'), '결제 뒤 로그인 끝남: 다시 로그인 + 다시 충전하지 말라는 안내');
+    authDrop = false; }
+  { const ds = [...w.document.querySelectorAll('[data-tip]')].filter(e => e.dataset.tip.includes('\n'));
+    ok(ds.length && ds.every(e => e.getAttribute('aria-description') === e.dataset.tip.split('\n').slice(1).join(' ')), '스크린 리더용 설명(aria-description) = 말풍선 설명'); }
+  // 결제 확인이 늦게 오는 동안: 충전·환불 버튼이 잠겨 또 사지 못함
+  { $('#prob-dlg').open = false; w.__autoAsk = true;
+    run("me.token = ''; render()"); $('#dev-email').value = 'reader4@example.com'; $('#dev-code').value = ''; $('#b-code').click(); await wait(150); $('#b-verify').click(); await wait(300);
+    let go; holdConfirm = new Promise(r => { go = r; }); sent.length = 0;
+    const pbs = [...w.document.querySelectorAll('#packs .row button')]; pbs[0]?.click(); await wait(200);
+    const locked = [...w.document.querySelectorAll('#packs button')].every(b => b.disabled);
+    run('buy(st.products[1])'); await wait(150);
+    const outs = sent.filter(x => x.p === '/v1/points/checkout').length;
+    go(); holdConfirm = null; await wait(300);
+    ok(pbs.length > 1 && locked && outs === 1, '결제 확인을 기다리는 동안 충전 버튼 잠김, 또 눌러도 주문 하나');
+    ok(!$('#prob-dlg').open && [...w.document.querySelectorAll('#packs button')].every(b => !b.disabled) && $('#hist').textContent.includes('충전됨'), '확인이 끝나면 버튼이 다시 풀림'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

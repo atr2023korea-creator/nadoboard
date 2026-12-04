@@ -17,7 +17,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '', onPayTest = null;
+  let breakConfirm = false, payClosed = false, netDown = false, seedMe = '', onPayTest = null, holdConfirm = null;
   const open = (q = '') => new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/pay.html?api=http://localhost:8787' + q,
     beforeParse(w) {
@@ -26,6 +26,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null, auth: (o.headers || {}).authorization });
         if (netDown) throw new TypeError('Failed to fetch');
         if (onPayTest && p === '/v1/dev/pay-test') { const f = onPayTest; onPayTest = null; await f(); }
+        if (holdConfirm && p === '/v1/pay/confirm') await holdConfirm;
         if (breakConfirm && p === '/v1/pay/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
@@ -213,4 +214,26 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     w14.eval(`st = { me: { plan: 'basic' }, sub: null, products: [], history: [], packs: [{ left: 100, until: ${u14} }, { left: 60, until: ${u14 + 3600000} }, { left: 500, until: ${u14 + 40 * 86400000} }] }; me.token = 'x'; render()`);
     const lines14 = w14.document.querySelector('#now').textContent;
     ok(lines14.includes('추가 크레딧 160개 ·') && lines14.includes('추가 크레딧 500개 ·') && !lines14.includes('추가 크레딧 100개'), '같은 날 끝나는 추가 크레딧은 한 줄로 합침'); }
+  { const d15 = open(); await wait(200); const bs = [...d15.window.document.querySelectorAll('#list button')];
+    ok(bs.length && bs.every(b => (b.getAttribute('aria-description') || '').length > 5) && !bs[0].getAttribute('aria-description').startsWith(bs[0].dataset.tip.split('\n')[0] + ' '), '스크린 리더용 설명(aria-description) = 말풍선 설명 (이름 줄 뺌)'); }
+  // 확인(카드 결제)이 늦게 오는 동안: 모든 결제 버튼 잠김, 또 눌러도 주문 하나, 끝나면 풀림
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const E = 'slow@example.com', c16 = (await J('/v1/auth/start', { email: E })).devCode, t16 = (await J('/v1/auth/verify', { email: E, code: c16, device: 't', scopes: ['pay'] })).token;
+    seedMe = JSON.stringify({ token: t16, email: E }); const d16 = open(); await wait(200); seedMe = ''; const D = d16.window.document;
+    let go; holdConfirm = new Promise(r => { go = r; }); sent.length = 0;
+    D.querySelector('#list .row[data-id="plan:basic"] button').click(); await wait(250);
+    const locked = [...D.querySelectorAll('#list button')].every(b => b.disabled) && D.querySelector('#b-cancel').disabled;
+    d16.window.eval("buy('plan:video_w1')"); await wait(150);
+    const outs = sent.filter(x => x.p === '/v1/pay/checkout').length;
+    go(); holdConfirm = null; await wait(300);
+    ok(locked && outs === 1, '확인을 기다리는 동안 결제 버튼 모두 잠김, 또 눌러도 주문 하나');
+    ok(store.getUser(E).plan === 'basic' && D.querySelector('#done-dlg').open && [...D.querySelectorAll('#list button')].some(b => !b.disabled) && !D.querySelector('#b-cancel').disabled, '끝나면 완료 창, 버튼 다시 풀림'); }
+  // 휴대폰: 결제사에서 돌아왔는데 로그인이 끝나 있었으면 → 결과를 버리지 않고, 다시 로그인하면 이어서 확인
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const E = 'expired@example.com', c17 = (await J('/v1/auth/start', { email: E })).devCode, t17 = (await J('/v1/auth/verify', { email: E, code: c17, device: 't', scopes: ['pay'] })).token, H = { authorization: 'Bearer ' + t17 };
+    const co = await J('/v1/pay/checkout', { product: 'plan:basic' }, H), key = (await J('/v1/dev/pay-test', { orderId: co.orderId }, H)).billingKey;
+    sent.length = 0; const d17 = open('&pay_order=' + co.orderId + '&billingKey=' + encodeURIComponent(key)); await wait(300); const D = d17.window.document;
+    ok(!sent.some(x => x.p === '/v1/pay/confirm') && D.querySelector('#prob-dlg').open && D.querySelector('#prob-h').textContent === '다시 로그인해 주세요' && D.querySelector('#prob-why').textContent.includes('다시 결제하지 말고 로그인만') && !d17.window.location.search.includes('pay_order'), '돌아왔는데 로그인 끝남: 확인 안 하고 \'다시 결제하지 말고 로그인만\' 안내');
+    D.querySelector('#prob-dlg').open = false; D.querySelector('#dev-email').value = E; D.querySelector('#b-code').click(); await wait(150); D.querySelector('#b-verify').click(); await wait(400);
+    ok(sent.some(x => x.p === '/v1/pay/confirm' && x.body.orderId === co.orderId && x.body.billingKey === key) && store.getUser(E).plan === 'basic' && D.querySelector('#done-dlg').open && !d17.window.sessionStorage.getItem('nadotool-pay-pending'), '다시 로그인하면 같은 결제를 이어서 확인 → 요금제 반영, 완료 창'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

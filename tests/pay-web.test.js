@@ -86,6 +86,15 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   $('#b-resume').click(); await wait(200);
   ok($('#done-p').textContent.startsWith('해지를 취소') && $('#now').textContent.includes('다음 결제일'), '해지 취소 → 다음 결제일');
   $('#done-stay').click();
+  // 해지 중에 더 싼 요금제 고르기 → 해지가 풀려야 다음 결제일에 실제로 바뀐다 (안 풀면 그냥 끝나 버림)
+  $('#b-cancel').click(); await wait(200); $('#done-stay').click();
+  const asked = [], realAsk = w.ask; w.ask = m => { asked.push(m); return Promise.resolve(true); };
+  rowOf('plan:basic').querySelector('button').click(); await wait(300);
+  ok(asked[0] && asked[0].includes('해지를 취소하고') && sent.some(x => x.p === '/v1/pay/resume'), '해지 중 더 싼 요금제: 해지 취소를 묻고 해지를 풂');
+  ok(!store.getUser('writer@example.com').sub?.cancelAt && !$('#now').textContent.includes('해지 예정'), '해지 예정이 사라지고 다음 결제일부터 바뀜');
+  w.ask = realAsk; $('#done-stay').click();
+  // 되돌리기: 지금 요금제로 다시 (예약 취소)
+  if (rowOf('plan:webtoon_w1').querySelector('button:not([disabled])')) { rowOf('plan:webtoon_w1').querySelector('button').click(); await wait(300); $('#done-stay').click(); }
   // 올린 요금 안내와 동의 (관리자가 값을 올림 → 예약 실행이 안내)
   store.setMeta('pr', { plans: { webtoon_w1: { krw: 79000 } }, packs: {} });
   await h.renew(); run('load()'); await wait(200);
@@ -126,6 +135,7 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   // 로그아웃
   $('#b-logout').click(); await wait(150);
   ok($('#now-box').hidden && !JSON.parse(w.localStorage.getItem('nadotool-pay')).token && stepOn() === '1', '로그아웃: 토큰 지움, 1단계로');
+  ok(run("S.lang='ko'; t('n.pack_expired', { n: '100' })").includes('안 쓴 100개') && run("S.lang='en'; t('n.pack_expired', { n: '100' })").startsWith('100 unused'), '추가 크레딧 기한 알림에 사라진 개수');
   ok(run("S.lang='ko'; t('askOnce', { name: '추가 크레딧 100개', won: '3,900원' })").startsWith('추가 크레딧 100개를 3,900원에') && run("t('askNext', { name: '기본', date: '1월 2일' })").includes('기본으로 바꿀까요'), '한국어 조사: 받침에 맞춰 을/를·으로/로');
   // 번역 짝
   const ko = Object.keys(run('I18N.ko')).sort().join(), en = Object.keys(run('I18N.en')).sort().join();

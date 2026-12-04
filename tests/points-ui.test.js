@@ -107,4 +107,20 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   await wait(150);
   const q4 = x => d4.window.document.querySelector(x);
   ok(q4('#prob-dlg').open && q4('#prob-h').textContent === '다시 로그인해 주세요' && !q4('#login-btns').hidden, '로그인 끝난 채로 열기: 가운데 창 제목 "다시 로그인해 주세요", 로그인 단추 보임');
+  // 휴대폰: 포트원이 결제사 페이지로 갔다가 redirectUrl(?pay_order=)로 돌아온다 → 그 주소에서 이어서 확인 (2026-12-04)
+  { const J = async (p, b, hd = {}) => (await h(new Request('http://x' + p, { method: 'POST', headers: { 'content-type': 'application/json', ...hd }, body: JSON.stringify(b) }))).json();
+    const R = 'phone@example.com', c9 = (await J('/v1/auth/start', { email: R })).devCode;
+    const t9 = (await J('/v1/auth/verify', { email: R, code: c9, device: 't', scopes: ['points'] })).token, H = { authorization: 'Bearer ' + t9 };
+    const mk = async q => { const sent9 = []; const d = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787' + q, beforeParse(w9) {
+      w9.localStorage.setItem('nadocut-reader', JSON.stringify({ token: t9, email: R, api: 'http://localhost:8787' }));
+      w9.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+      w9.fetch = async (url, o = {}) => { const p = url.replace(/^https?:\/\/[^/]+/, ''); sent9.push({ p, body: o.body ? JSON.parse(o.body) : null }); const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
+    } }); await wait(300); return { d, sent9 }; };
+    const o1 = await J('/v1/points/checkout', { product: 'points:p100' }, H); await J('/v1/dev/pay-test', { orderId: o1.orderId }, H);
+    const a = await mk('&pay_order=' + o1.orderId + '&paymentId=' + o1.orderId);
+    ok(a.sent9.some(x => x.p === '/v1/points/confirm' && x.body.orderId === o1.orderId) && a.d.window.document.querySelector('#bal').textContent === '100P' && !a.d.window.location.search.includes('pay_order'), '휴대폰 돌아오기: 주소의 주문으로 확인 → 100P, 돌아온 주소 표시는 지움');
+    const o2 = await J('/v1/points/checkout', { product: 'points:p100' }, H);
+    const b = await mk('&pay_order=' + o2.orderId + '&code=FAILURE_TYPE_PG&pgCode=PAY_PROCESS_CANCELED');
+    ok(!b.sent9.some(x => x.p === '/v1/points/confirm') && !b.d.window.document.querySelector('#prob-dlg').open && b.d.window.document.querySelector('#bal').textContent === '100P', '결제사 창에서 닫고 돌아오면: 확인 안 함, 오류 창 없음');
+    ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 1, '포트원 결제창에 돌아올 주소(redirectUrl)를 넘김'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

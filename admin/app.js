@@ -28,6 +28,15 @@
       'tip.nav.settle': '작가 정산\n기간별 작가 몫을 봅니다. 19세는 5:5, 일반은 70%(신규 1년 80%).',
       'tip.nav.pub': '나도컷 게시\n최근 올라온 작품·화를 보고, 신고된 것을 막거나 풉니다.',
       'tip.nav.funds': '외부 AI 잔액\nAnthropic·fal·WaveSpeed 잔액과 경고를 봅니다. 키 값은 나오지 않습니다.',
+      'tip.nav.apps': '앱 새 판\n태블릿·PC 앱 사용자에게 띄울 새 판 알림을 보고 고칩니다. 고치기는 대표만.',
+      'nav.apps': '앱 새 판', 'ap.note': '앱을 켤 때 여기 빌드 번호가 앱의 빌드 번호보다 크면 [받기] 알림이 뜹니다. 빌드 번호 0 = 알림 없음. 받는 주소를 비우면 서버의 기본 내려받기 주소를 씁니다. 새 판 파일을 먼저 올린 뒤 고치세요.',
+      'ap.staff': '직원은 보기만 할 수 있습니다. 바꾸기는 대표가 합니다.', 'ap.app.tablet': '안드로이드 태블릿', 'ap.app.pc': '윈도우 PC',
+      'th.app': '앱', 'th.version': '판', 'th.code': '빌드 번호', 'th.url': '받는 주소', 'th.notes': '알림 글', 'th.force': '꼭 받기',
+      'tipth.code': '빌드 번호\n앱 안의 빌드 번호(정수)와 비교합니다. 이 값이 더 크면 새 판 알림이 뜹니다. 0이면 알림 없음.', 'tipth.force': '꼭 받기\n예: 앱을 켜면 [나중에] 없이 받기 창이 뜹니다. 큰 버그·보안 고침일 때만.',
+      'btn.apEdit': '고치기', 'tip.apEdit': '고치기\n이 앱의 새 판 번호·받는 주소·알림 글을 바꿉니다. 저장하면 1분 안에 앱들이 새 값을 봅니다.',
+      'ap.title': '{app} 새 판', 'ap.version': '판 이름 (예: 1.0.2)', 'ap.code': '빌드 번호 (정수, 0 = 알림 없음)', 'ap.url': '받는 주소 (https, 나도·GitHub 주소만. 비우면 기본 내려받기 주소)', 'ap.notes': '알림 글 (한국어)', 'ap.notesEn': '알림 글 (영어)', 'ap.force': '꼭 받아야 하는 판 (모두에게 [나중에] 없이 띄움)',
+      'ap.forceMsg': '{app} {v}을(를) 모든 사용자가 꼭 받아야 하는 판으로 정합니다. 앱을 켜면 [나중에] 없이 받기 창이 뜹니다. 큰 버그·보안 고침일 때만 쓰세요.', 'ap.forceOk': '꼭 받기로 정하기',
+      'act.POST /v1/admin/app-latest': '앱 새 판 바꾸기',
       'tip.nav.notices': '공지\n나도툴·나도컷에 보일 공지를 쓰고 고칩니다.',
       'tip.nav.log': '기록\n관리자 행동 기록(지울 수 없음)과 서버 오류를 봅니다.',
       'tip.search': '찾기 (Enter)\n이메일 일부나 계정 번호로 찾습니다. 비우면 최근 가입 50명.',
@@ -163,6 +172,15 @@
       'tip.nav.settle': 'Author payouts\nAuthor shares by period. Adult 50:50, general 70% (80% in the first year).',
       'tip.nav.pub': 'NadoCut posts\nSee recently posted works and episodes; block or unblock reported ones.',
       'tip.nav.funds': 'AI provider balances\nAnthropic, fal and WaveSpeed balances and warnings. Key values never appear.',
+      'tip.nav.apps': 'App updates\nSee and edit the new-version notice shown to tablet and PC app users. Only the owner can edit.',
+      'nav.apps': 'App updates', 'ap.note': 'When the app starts, if the build number here is higher than the app’s own, a [Get it] notice appears. Build 0 = no notice. If the download address is empty, the server’s default download address is used. Upload the new file first, then edit.',
+      'ap.staff': 'Staff can only view. The owner makes changes.', 'ap.app.tablet': 'Android tablet', 'ap.app.pc': 'Windows PC',
+      'th.app': 'App', 'th.version': 'Version', 'th.code': 'Build no.', 'th.url': 'Download address', 'th.notes': 'Notice text', 'th.force': 'Required',
+      'tipth.code': 'Build no.\nCompared with the build number (integer) inside the app. If this is higher, the update notice appears. 0 = no notice.', 'tipth.force': 'Required\nYes: when the app starts, the download window appears without [Later]. Only for serious bug or security fixes.',
+      'btn.apEdit': 'Edit', 'tip.apEdit': 'Edit\nChange this app’s new version number, download address and notice text. Apps see the new values within a minute of saving.',
+      'ap.title': '{app} new version', 'ap.version': 'Version name (e.g. 1.0.2)', 'ap.code': 'Build no. (integer, 0 = no notice)', 'ap.url': 'Download address (https, Nado or GitHub only; empty = default download address)', 'ap.notes': 'Notice text (Korean)', 'ap.notesEn': 'Notice text (English)', 'ap.force': 'Required version (shown to everyone without [Later])',
+      'ap.forceMsg': 'Make {app} {v} a version every user must get. When the app starts, the download window appears without [Later]. Use only for serious bug or security fixes.', 'ap.forceOk': 'Make it required',
+      'act.POST /v1/admin/app-latest': 'Changed app update',
       'tip.nav.notices': 'Notices\nWrite and edit notices shown on NadoTool and NadoCut.',
       'tip.nav.log': 'Logs\nAdmin action log (cannot be deleted) and server errors.',
       'tip.search': 'Search (Enter)\nFind by part of an email or account number. Empty shows the latest 50 sign-ups.',
@@ -485,9 +503,10 @@
     pub: 'M4 4h16v16H4zM4 9h16M9 20V9',
     funds: 'M3 12h4l3-9 4 18 3-9h4',
     notices: 'M3 11l18-8v18L3 13zM7 12v5a2 2 0 0 0 4 0v-3',
+    apps: 'M12 3v12M7 10l5 5 5-5M4 19h16',
     log: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
   };
-  const NAV = [['dash'], ['users'], ['passes'], ['pricing'], ['orders', 'pay'], ['settle', 'points'], ['pub', 'pub'], ['funds', 'funds'], ['notices'], ['log']];
+  const NAV = [['dash'], ['users'], ['passes'], ['pricing'], ['orders', 'pay'], ['settle', 'points'], ['pub', 'pub'], ['funds', 'funds'], ['notices'], ['apps'], ['log']];
   const icon = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONS[id]); s.append(p); return s; };
   function renderNav() {
     $('nav').replaceChildren(...NAV.filter(([, f]) => !f || S.features[f]).map(([id]) =>
@@ -758,6 +777,21 @@
       ], j.items, { empty: 'n.none' }));
     },
 
+    // 앱 새 판 알림 (server/OPS.md 9장): 보기는 직원도, 고치기는 대표만. '꼭 받기'는 확인 창을 한 번 더
+    async apps() {
+      const m = page('nav.apps');
+      m.append(h('p', { class: 'note', text: t('ap.note') }));
+      if (!owner()) m.append(h('p', { class: 'note', text: t('ap.staff') }));
+      const j = await call('GET', '/v1/admin/app-latest');
+      const rows = ['tablet', 'pc'].filter(a => j[a]).map(a => ({ app: a, ...j[a] }));
+      m.append(table([
+        ['th.app', r => t('ap.app.' + r.app)], ['th.version', r => r.version || ''], ['th.code', r => r.code ? num(r.code) : t('none'), 'num', 'tipth.code'],
+        ['th.url', r => r.url ? h('span', { class: 'url', text: r.url }) : ''], ['th.notes', r => [r.notes, r.notesEn].filter(Boolean).join(' / ')],
+        ['th.force', r => r.force ? tag(t('yes'), 'bad') : '', null, 'tipth.force'],
+        ...(owner() ? [['th.action', r => btn(t('btn.apEdit'), 'tip.apEdit', safe(() => editApp(r)))]] : []),
+      ], rows));
+    },
+
     async log(month = monthNow()) {
       const mon = h('input', { type: 'month', tip: t('tip.month'), 'aria-label': t('tip.month').split('\n')[0] }); mon.value = month;
       const m = page('nav.log');
@@ -870,6 +904,18 @@
     const v = await dialog({ title: t('btn.assign'), fields: [{ name: 'code', label: t('p.code'), required: true }, { name: 'email', label: t('p.email'), type: 'email', required: true }] });
     if (!v) return;
     await call('POST', '/v1/admin/passes/assign', { code: v.code, email: v.email }); toast(t('saved')); go('passes');
+  }
+  async function editApp(r) {
+    const name = t('ap.app.' + r.app);
+    const v = await dialog({ title: t('ap.title', { app: name }), msg: t('ap.note'), fields: [
+      { name: 'version', label: t('ap.version'), value: r.version, max: 20 }, { name: 'code', label: t('ap.code'), type: 'number', value: String(r.code || 0), required: true },
+      { name: 'url', label: t('ap.url'), value: r.url, max: 300 }, { name: 'notes', label: t('ap.notes'), type: 'textarea', value: r.notes, max: 500 },
+      { name: 'notesEn', label: t('ap.notesEn'), type: 'textarea', value: r.notesEn, max: 500 }, { name: 'force', label: t('ap.force'), type: 'checkbox', value: r.force },
+    ] });
+    if (!v) return;
+    if (v.force && !r.force && !await dialog({ title: t('th.force'), msg: t('ap.forceMsg', { app: name, v: v.version || v.code }), ok: t('ap.forceOk'), danger: true })) return;
+    await call('POST', '/v1/admin/app-latest', { app: r.app, version: v.version, code: +v.code, url: v.url, notes: v.notes, notesEn: v.notesEn, force: !!v.force });
+    toast(t('saved')); go('apps');
   }
   async function editNotice(n = {}) {
     const v = await dialog({ title: n.id ? t('btn.edit') : t('btn.newNotice'), fields: [

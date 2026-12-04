@@ -74,7 +74,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   $('#otp').value = totp(s1, Date.now()); $('#bOtp').click(); await wait(100);
   ok(!$('#app').hidden && $('#login').hidden && $('#meEmail').textContent === 'boss@example.com', 'OTP가 맞으면 관리자 화면');
   const navs = $$('#nav button').map(b => b.dataset.page);
-  ok(navs.join() === 'dash,users,passes,pricing,orders,settle,funds,notices,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
+  ok(navs.join() === 'dash,users,passes,pricing,orders,settle,funds,notices,apps,log', '메뉴: 켜진 기능만 (게시 서버가 안 붙어 있으면 나도컷 게시 없음)');
   ok($$('.tile').length === 10 && /회원/.test($('main').textContent) && /클라우드 쓴 양/.test($('main').textContent), '대시보드 타일 (클라우드 쓴 양 포함)');
 
   // 윗줄: 접속자·작가 수익·내려받기·1위 나라 (모든 화면)
@@ -93,7 +93,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(/잔액을 모릅니다/.test(cards[1].textContent) && cards[1].querySelector('circle.bar') === null, '모르는 잔액은 게이지를 비우고 적는 법 안내');
 
   // 모든 화면을 돌며 말풍선 확인
-  const pages = ['dash', 'users', 'passes', 'pricing', 'orders', 'settle', 'funds', 'notices', 'log'];
+  const pages = ['dash', 'users', 'passes', 'pricing', 'orders', 'settle', 'funds', 'notices', 'apps', 'log'];
   let bad = [];
   for (const p of pages) { w.NadoAdmin.go(p); await wait(80); bad = bad.concat(untipped(w).map(el => p + ':' + (el.textContent || el.tagName))); if (dlg(w)) { bad.push(p + ':오류창 ' + dlg(w).textContent); await okDlg(w); } }
   ok(bad.length === 0, '모든 화면의 버튼·메뉴·표 머리·입력칸에 말풍선' + (bad.length ? ' — 없음: ' + bad.slice(0, 5).join(' | ') : ''));
@@ -161,6 +161,26 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   ok(store.passes().filter(([, p]) => p.type === 'free' && p.days === 30 && p.daily === 1000 && p.plan === 'pass').length === 3, '서버에 자유이용권 30일·하루 1000으로 저장');
   ok($$('main tbody tr').filter(tr => /자유이용권/.test(tr.textContent) && tr.textContent.includes('무제한 (하루 1,000)')).length === 3, '목록에 자유이용권·무제한 (하루 1,000)');
 
+  // 앱 새 판 (OPS.md 9장): 태블릿·PC 두 줄, 대표는 [고치기] → 저장, '꼭 받기'는 빨간 확인 창을 한 번 더
+  w.NadoAdmin.go('apps'); await wait(80);
+  ok($$('main tbody tr').length === 2 && /안드로이드 태블릿/.test($('main tbody').textContent) && /윈도우 PC/.test($('main tbody').textContent) && untipped(w).length === 0, '앱 새 판 화면: 태블릿·PC 두 줄 (말풍선)');
+  $$('main tbody tr')[0].querySelector('button').click(); await wait();
+  dlg(w).querySelector('#f_version').value = '1.0.2'; dlg(w).querySelector('#f_code').value = '102';
+  dlg(w).querySelector('#f_url').value = 'https://github.com/example/nado/releases/download/v1.0.2/nado.apk';
+  dlg(w).querySelector('#f_notes').value = '버그 고침'; dlg(w).querySelector('#f_notesEn').value = 'Bug fixes';
+  dlg(w).querySelector('#f_force').checked = true;
+  ok(untipped(w).length === 0, '앱 새 판 고치기 창 칸 모두 말풍선');
+  await okDlg(w);
+  ok(dlg(w) && /꼭 받아야/.test(dlg(w).textContent) && dlg(w).querySelector('button.danger'), '꼭 받기는 빨간 확인 창');
+  await okDlg(w); await wait(80);
+  const tab = store.getMeta('app:latest:tablet');
+  ok(tab && tab.version === '1.0.2' && tab.code === 102 && tab.force === true && tab.notesEn === 'Bug fixes', '서버에 태블릿 새 판 저장 (꼭 받기)');
+  ok(/1\.0\.2/.test($('main tbody').textContent) && $('main tbody .tag.bad'), '목록에 새 판·꼭 받기 표시');
+  // 꼭 받기를 끄면 확인 창 없이 바로 저장
+  $$('main tbody tr')[0].querySelector('button').click(); await wait();
+  dlg(w).querySelector('#f_force').checked = false; await okDlg(w); await wait(80);
+  ok(!dlg(w) && store.getMeta('app:latest:tablet').force === false, '꼭 받기 끄기는 바로 저장');
+
   // 요금제: 칸을 고치고 [바꾼 값 저장] → 바뀌는 것 비교 창(가운데, 사유) → 저장
   w.NadoAdmin.go('pricing'); await wait(80);
   ok(!/결제 서버가 아직/.test($('main').textContent) && untipped(w).length === 0, '요금제 화면: 결제 연결됨(미연결 경고 없음), 모든 칸 말풍선');
@@ -209,6 +229,8 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
   w2.NadoAdmin.go('users'); await wait(80);
   [...w2.document.querySelectorAll('main tbody tr')][0].click(); await wait(80);
   ok(![...w2.document.querySelectorAll('.detail button')].some(b => b.textContent === '크레딧 조정'), '직원: 크레딧 조정 버튼 없음');
+  w2.NadoAdmin.go('apps'); await wait(80);
+  ok(w2.document.querySelectorAll('main tbody tr').length === 2 && !w2.document.querySelector('main tbody button') && /보기만/.test(w2.document.querySelector('main').textContent), '직원: 앱 새 판은 보기만 ([고치기] 없음)');
 
   /* 3. 나도컷 게시 내리기 (12-04 실제 크롬 점검: 운영의 시험 게시물 '거북이날다' 웹툰·소설·영상을 내리는 흐름) */
   {

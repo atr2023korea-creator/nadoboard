@@ -38,6 +38,7 @@ function safePath(p) {
 }
 
 function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
+  const reserved = new Map(); // 계정 → 지금 저장 중인 바이트 (동시 올리기 용량 검사)
   // 요금제 → 용량 등급 (헤비 업로더·이용권은 요금표의 cloud 칸). plans(): 관리자가 고친 요금표(server/price-book.js)의 PLANS, 없으면 pricing.js 기본값
   let plansOf = typeof plans === 'function' ? plans : () => PRICING_PLANS;
   const tierOf = plan => { let P; try { P = plansOf() || PRICING_PLANS; } catch { P = PRICING_PLANS; } return (P[plan] || PRICING_PLANS[plan] || {}).cloud || plan; };
@@ -157,8 +158,12 @@ function createCloud({ store, vault, now = () => Date.now(), plans = null }) {
       if (bytes.length > PUT_MAX) fail('too_big');
       if (sha256(bytes) !== blob) fail('bad_hash');
       if (!store.hasBlob(u.email, blob)) {
-        if (used(u.email) + bytes.length > planOf(u).quota) fail('no_space');
-        await store.putBlob(u.email, blob, { size: bytes.length, box: vault.encrypt(dataKey(u.email), u.email, blob, bytes) });
+        // 저장(await)하는 동안 같은 계정의 다른 올리기가 용량 검사를 같이 통과하지 않게, 올리는 중인 바이트를 먼저 잡아 둔다 (보안 점검 12-04)
+        const busy = reserved.get(u.email) || 0;
+        if (used(u.email) + busy + bytes.length > planOf(u).quota) fail('no_space');
+        reserved.set(u.email, busy + bytes.length);
+        try { await store.putBlob(u.email, blob, { size: bytes.length, box: vault.encrypt(dataKey(u.email), u.email, blob, bytes) }); }
+        finally { const left = (reserved.get(u.email) || 0) - bytes.length; if (left > 0) reserved.set(u.email, left); else reserved.delete(u.email); }
       }
       markPending(u.email, blob);
       return json({ ok: true });

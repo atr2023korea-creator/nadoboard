@@ -484,7 +484,8 @@ function render() {
     if (s?.nextProduct && !s.cancelAt) lines.push(t('nextProduct', { name: payName(s.nextProduct) }));
     const up = s?.priceUp; // 올린 요금 안내 (30일 전 + 동의, PAYMENT.md 12장)
     if (up) lines.push(t(up.ok ? 'priceUpOk' : 'priceUp', { from: won(up.from), to: won(up.krw), date: day(up.at) }));
-    for (const k of st.packs || []) lines.push(t('packLeft', { n: k.left, date: day(k.until) }));
+    { const byDay = new Map(); for (const k of st.packs || []) { const d = day(k.until); byDay.set(d, (byDay.get(d) || 0) + (k.left || 0)); } // 같은 날 끝나는 묶음은 한 줄로 (같은 날 두 번 사면 같은 줄이 두 번 보였음)
+      for (const [d, n] of byDay) lines.push(t('packLeft', { n: n.toLocaleString(), date: d })); }
     $('#b-price-ok').hidden = !up || up.ok || inApp();
     $('#now').textContent = lines.join('\n');
     $('#b-cancel').hidden = !s || !!s.cancelAt || inApp(); $('#b-resume').hidden = !s?.cancelAt || inApp();

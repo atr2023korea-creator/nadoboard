@@ -1,7 +1,9 @@
 /* 다운로드 쪽 공개 스위치 (download.html만 읽음, main.js보다 먼저).
-   설치 파일 주소를 나도 서버 비밀값 NADO_DOWNLOADS({"pc":"https://…","tablet":"https://…","memo":"https://…"})에 넣어 /v1/dl/<제품>이 열린 뒤에 true로 바꾸고 홈페이지를 다시 배포한다.
-   true인 제품은 '곧 나와요'에서 '지금 받기'로 옮겨지고 버튼이 서버 내려받기 주소(나라만 셈)로 바뀐다. 모두 true면 '곧 나와요' 칸은 숨는다. */
-const NADO_DL_READY = { pc: false, tablet: false, memo: false };
+   윈도우 PC 설치판(pc)은 2026-12-04부터 공개: GitHub 릴리스 → 나도 서버 비밀값 NADO_DOWNLOADS의 pc → /v1/dl/pc(나라만 셈).
+   카드는 download.html의 '지금 받기' 칸에 바로 적혀 있다(false로 돌리면 '개발 중' 칸으로 옮겨진다).
+   태블릿(tablet)·나도메모(memo)는 파일 주소를 NADO_DOWNLOADS에 넣은 뒤 true로 바꾸고 홈페이지를 다시 배포한다.
+   true인 제품은 '개발 중'에서 '지금 받기'로 옮겨지고 버튼이 서버 내려받기 주소로 바뀐다. 아이패드·맥 카드는 스위치 없이 '개발 중'에 남는다. */
+const NADO_DL_READY = { pc: true, tablet: false, memo: false };
 
 (function () {
   const API = 'https://nado-api.atr2023korea.workers.dev';
@@ -9,6 +11,12 @@ const NADO_DL_READY = { pc: false, tablet: false, memo: false };
   const now = document.querySelector('#dl-now'), soon = document.querySelector('#dl-soon');
   if (!now || !soon) return;
   for (const [k, on] of Object.entries(NADO_DL_READY)) {
+    if (!on && now.querySelector('#' + k)) {   // 공개를 거둘 때: 버튼을 소식 링크로 바꿔 '개발 중'으로
+      const c = now.querySelector('#' + k), b = c.querySelector('a');
+      c.classList.add('soon'); c.querySelector('.warn')?.remove(); c.querySelector('.meta').dataset.i18n = 'dl.dev.meta';
+      b.href = 'news.html'; b.removeAttribute('download'); b.classList.add('ghost'); b.dataset.i18n = 'dl.btn.news'; b.dataset.tipKey = 'tip.dl.news';
+      soon.querySelector('.dl-grid').prepend(c); continue;
+    }
     const card = soon.querySelector('#' + k);
     if (!on || !card) continue;
     const n = NAME[k], a = card.querySelector('a');

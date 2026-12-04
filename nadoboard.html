@@ -3190,7 +3190,7 @@ const I18N = {
     'ai.jobs.h': 'AI 작업 {n}개', 'ai.jobs.other': '다른 탭', 'tip.ai.jobOther': '{tab} · {what}\n{line}\n누르면 그 탭으로 가요.', 'ai.job.claude': 'AI 글 쓰기', 'ai.job.image': 'AI 그림 만들기', 'ai.job.video': 'AI 영상 만들기',
     'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
-    'ai.done': '다 됐어요', 'ai.truncated': '길이 제한으로 중간에 끊겼어요. 컷 수를 줄여서 다시 해 보세요',
+    'ai.done': '다 됐어요', 'ai.outlineCut': '목차가 길어서 {got}화까지만 쓰고 끊겼어요(전체 {eps}화). 화 수를 줄여서 다시 하거나, 남은 화는 목차 칸에 이어서 써 주세요.', 'ai.truncated': '길이 제한으로 중간에 끊겼어요. 컷 수를 줄여서 다시 해 보세요',
     'ai.cancelled': '멈췄어요', 'ai.err.notGranted': 'Claude 사용을 허락하지 않아서 쓸 수 없어요. 복사 버튼을 써 주세요',
     'ai.err.rate': 'Claude를 너무 자주 불렀거나 사용 한도에 닿았어요. 잠시 뒤에 다시 해 주세요',
     'ai.err.session': 'Claude에 다시 로그인해 주세요', 'ai.err.refused': 'AI가 이 요청을 거절했어요. 내용을 바꿔서 다시 해 보세요',
@@ -3916,7 +3916,7 @@ const I18N = {
     'ai.jobs.h': '{n} AI task(s)', 'ai.jobs.other': 'Other tab', 'tip.ai.jobOther': '{tab} · {what}\n{line}\nClick to go to that tab.', 'ai.job.claude': 'AI writing', 'ai.job.image': 'AI image', 'ai.job.video': 'AI video',
     'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
-    'ai.done': 'Done', 'ai.truncated': 'It was cut off by the length limit. Try again with fewer cuts',
+    'ai.done': 'Done', 'ai.outlineCut': 'The outline was too long and stopped after episode {got} (of {eps}). Try again with fewer episodes, or continue the rest in the outline box.', 'ai.truncated': 'It was cut off by the length limit. Try again with fewer cuts',
     'ai.cancelled': 'Stopped', 'ai.err.notGranted': 'Claude was not allowed, so this cannot be used. Please use the copy button',
     'ai.err.rate': 'Claude was called too often or a usage limit was reached. Please try again later',
     'ai.err.session': 'Please sign in to Claude again', 'ai.err.refused': 'The AI declined this request. Change the content and try again',
@@ -12730,9 +12730,15 @@ $('#b-ai-once').onclick = async () => {
 $('#b-ai-outline').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const eps = Math.min(300, Math.max(2, parseInt($('#syn-eps').value, 10) || 10));
-  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), prog: $('#b-ai-outline'), onText: x => { $('#syn-outline').value = x; } });
+  // 화마다 요약·훅·줄거리 3~6줄 ≈ 400토큰. 기본 한도(4000)로는 10화도 다 못 써서 중간에 끊겼다 (대표님 신고 12-04) → 화 수에 맞춰 한도를 잡는다(서버 최대 16000)
+  runClaude.truncated = false;
+  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), prog: $('#b-ai-outline'), maxTokens: Math.min(16000, 1500 + eps * 450), onText: x => { $('#syn-outline').value = x; } });
   outlineText = stripFrontMatter(text ?? $('#syn-outline').value);
   $('#syn-outline').value = outlineText; touch(); renderEpisodes();
+  if (text && runClaude.truncated) { // 끊긴 것을 '다 됐어요'로 넘기지 않고 가운데 창으로 알린다
+    const got = Math.max(0, ...[...outlineText.matchAll(/^###\s*(\d+)/gm)].map(m => +m[1]));
+    ask(t('ai.outlineCut', { got, eps }));
+  }
 };
 $('#b-ai-ep').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }

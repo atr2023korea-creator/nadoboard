@@ -193,6 +193,7 @@ const I18N = {
     'btn.stay': '이 페이지 계속 보기', 'tip.stay': '이 페이지 계속 보기\n완료 창만 닫고 결제 페이지에 남아요. 결제 기록·영수증을 볼 수 있어요.',
     'btn.closeTab': '창 닫고 나도보드로', 'tip.closeTab': '창 닫고 나도보드로\n이 브라우저 탭을 닫아요. 나도보드로 돌아가면 바뀐 요금제가 보여요.',
     'prob.pay': '결제가 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '요금 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
+    'err.stale_quote': '다른 창에서 요금제가 바뀌어 이 결제는 멈췄어요. 돈은 나가지 않았어요. 요금표를 새로 불러왔으니 다시 골라 주세요.',
     'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.pay_closed': '결제를 준비하고 있어요. 곧 열려요. 돈은 빠지지 않았어요.', 'err.forbidden': '이 로그인으로는 결제할 수 없어요. 로그아웃한 뒤 다시 로그인해 주세요.',
     'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
     'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '결제하고 7일이 지나 환불 대신 해지만 할 수 있어요. 이번 기간은 끝까지 쓸 수 있어요.', 'err.refund_order': '요금제를 바꾼 뒤에는 마지막 요금제 결제부터 환불할 수 있어요.',
@@ -247,6 +248,7 @@ const I18N = {
     'btn.stay': 'Stay on this page', 'tip.stay': 'Stay on this page\nCloses only this message and stays on the payment page, where you can see your history and receipts.',
     'btn.closeTab': 'Close and go back', 'tip.closeTab': 'Close and go back to NadoBoard\nCloses this browser tab. Go back to NadoBoard to see your new plan.',
     'prob.pay': 'Payment failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load prices', 'prob.relogin': 'Please sign in again',
+    'err.stale_quote': 'Your plan was changed in another window, so this payment was stopped. No money was taken. The prices have been reloaded. Please choose again.',
     'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.pay_closed': 'Payments are being prepared and will open soon. No money was taken.', 'err.forbidden': 'This sign-in cannot make payments. Sign out and sign in again.',
     'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
     'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since payment, so you can only cancel instead of getting a refund. You can use it until the end of this period.', 'err.refund_order': 'After changing plans, refunds start from your latest plan payment.',
@@ -312,7 +314,7 @@ function problem(what, e) {
   if (e?.code === 'cancelled') return;
   if (e?.code === 'no_auth' || e?.code === 'forbidden') { me.token = ''; saveMe(); st = null; render(); }
   $('#prob-h').textContent = e?.code === 'no_auth' ? t('prob.relogin') : what; // 로그인이 끝난 것은 '불러오지 못함'이 아니라 다시 로그인 안내
-  $('#prob-why').textContent = (I18N.ko['err.' + e?.code] ? t('err.' + e.code) : t('err.other')) + (e?.why ? '\n(' + e.why + ')' : '');
+  $('#prob-why').textContent = (I18N.ko['err.' + e?.code] ? t('err.' + e.code) : S.lang === 'ko' && e?.message ? String(e.message) : t('err.other')) + (e?.why ? '\n(' + e.why + ')' : '');
   openDlg($('#prob-dlg'));
 }
 let stage = 0; // 0 = 결제 전, 3 = 결제창, 4 = 끝
@@ -365,6 +367,7 @@ async function payBack() {
   try {
     if (r.code) throw /CANCEL/i.test([r.code, r.pgCode, r.message].join(' ')) ? { code: 'cancelled' } : { code: 'pay_failed', why: r.message };
     stage = 3; render();
+    if (info.recurring) await stillSame(info.product, info.amount);
     await call('/v1/pay/confirm', { method: 'POST', body: { orderId: id, ...(r.billingKey ? { billingKey: r.billingKey } : {}) } });
     await load();
     done(info.name ? t('done.paid', { name: info.name, won: won(info.amount || 0) }) : t('done.paidBack'));
@@ -384,6 +387,12 @@ async function payWindow(c) {
 }
 const planName = code => I18N.ko['plan.' + code] ? t('plan.' + code) : code || '-';
 const payName = id => { const [k, v = ''] = String(id || '').split(':'); return k === 'plan' ? planName(v) : k === 'pack' ? t('pack', { n: pricing?.packs?.[v]?.credits ?? v.replace(/\D/g, '') }) : String(id || '-'); };
+// 자동결제(요금제)는 확인 때 서버가 등록 카드로 결제한다 → 그 직전에 지금 값을 다시 물어, 다른 창에서 요금제가 바뀌었으면 멈춘다 (2026-12-04 탭 두 개 시험: 기본을 산 뒤 다른 탭의 웹툰 주1편이 69,000원 그대로 결제됨)
+async function stillSame(product, amount) {
+  if (!/^plan:/.test(product || '')) return;
+  let q; try { q = await call('/v1/pay/quote', { method: 'POST', body: { product } }); } catch (e) { if (e?.code === 'same_plan' || e?.code === 'pass_active') throw { code: 'stale_quote' }; throw e; }
+  if (q.mode !== 'now' || Math.abs(q.amount - amount) > 500) throw { code: 'stale_quote' }; // 업그레이드 값은 남은 기간 몫이라 몇 분에 10원씩 바뀐다 → 작은 차이는 그대로
+}
 async function buy(id) {
   if (inApp()) return;
   if (!me.token && !(await google())) return; // 로그인하고 바로 이어서
@@ -399,8 +408,9 @@ async function buy(id) {
     const c = await call('/v1/pay/checkout', { method: 'POST', body: { product: id } }); // 금액은 보내지 않는다 (서버 값만)
     if (c.mode === 'next') { await load(); return done(t('done.next', { name, date: day(q.at) }), 'done.hOk'); }
     stage = 3; render();
-    try { sessionStorage.setItem('nadotool-pay-back', JSON.stringify({ orderId: c.orderId, name, amount: c.amount })); } catch { }
+    try { sessionStorage.setItem('nadotool-pay-back', JSON.stringify({ orderId: c.orderId, name, amount: c.amount, product: id, recurring: !!c.recurring })); } catch { }
     const billingKey = c.amount > 0 && !c.reuseKey ? await payWindow(c) : undefined;
+    if (c.recurring) await stillSame(id, c.amount);
     await call('/v1/pay/confirm', { method: 'POST', body: { orderId: c.orderId, ...(billingKey ? { billingKey } : {}) } });
     await load();
     done(t('done.paid', { name, won: won(c.amount) }));
@@ -536,6 +546,8 @@ async function load() {
 $('#b-google').onclick = google; $('#b-code').onclick = devCode; $('#b-verify').onclick = devVerify; $('#b-logout').onclick = logout;
 $('#b-cancel').onclick = cancelSub; $('#b-resume').onclick = resumeSub; $('#b-price-ok').onclick = priceOk;
 $('#s-lang').onchange = e => { S.lang = e.target.value; ls.set('nado.lang', S.lang); render(); };
+// 다른 탭·나도보드에서 돌아오면 지금 요금제를 다시 읽는다 (오래된 화면으로 결제하지 않게). 결제 중(3단계)에는 건드리지 않는다
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me.token && stage !== 3 && !document.querySelector('dialog[open]')) load(); });
 $('#s-tips').onchange = e => { S.tips = e.target.checked; ls.set('nado.tips', S.tips ? '1' : '0'); hideTip(); };
 
 // 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기, 아래 설정에서 끄기

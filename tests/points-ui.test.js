@@ -122,5 +122,17 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     const o2 = await J('/v1/points/checkout', { product: 'points:p100' }, H);
     const b = await mk('&pay_order=' + o2.orderId + '&code=FAILURE_TYPE_PG&pgCode=PAY_PROCESS_CANCELED');
     ok(!b.sent9.some(x => x.p === '/v1/points/confirm') && !b.d.window.document.querySelector('#prob-dlg').open && b.d.window.document.querySelector('#bal').textContent === '100P', '결제사 창에서 닫고 돌아오면: 확인 안 함, 오류 창 없음');
-    ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 1, '포트원 결제창에 돌아올 주소(redirectUrl)를 넘김'); }
+    ok((html.match(/redirectUrl: backUrl\(c\.orderId\)/g) || []).length === 1, '포트원 결제창에 돌아올 주소(redirectUrl)를 넘김');
+    // 조금 쓴 충전은 환불 버튼을 눌러도 서버가 거절 → 가운데 창에 이유 (2026-12-04)
+    const { createPoints } = require('../server/points');
+    createPoints({ store }).spend(store.getUser(R), { work: 'w', episode: 1, points: 1, author: 'a@example.com' });
+    const c = await mk(''); const rb = [...c.d.window.document.querySelectorAll('#hist button')].find(b => b.textContent === '환불 요청');
+    c.d.window.__autoAsk = true; rb && rb.click(); await wait(300);
+    ok(rb && c.d.window.document.querySelector('#prob-dlg').open && c.d.window.document.querySelector('#prob-why').textContent.startsWith('이미 쓴 포인트가 있는 충전은'), '조금 쓴 충전 환불 → 거절 이유를 가운데 창에');
+    // 화면이 모르는 오류는 서버의 한국어 설명을 보여 줌 (영어 화면은 일반 문구)
+    c.d.window.eval("problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })");
+    const why1 = c.d.window.document.querySelector('#prob-why').textContent;
+    c.d.window.eval("S.lang = 'en'; problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })");
+    ok(why1 === '서버가 준 설명이에요.' && c.d.window.document.querySelector('#prob-why').textContent.startsWith('Something went wrong'), '모르는 오류: 한국어면 서버 설명, 영어면 일반 문구');
+    ok(c.d.window.eval("S.lang='ko'; t('err.origin')").includes('nadocut.com'), '구글 로그인 주소 오류 문구'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

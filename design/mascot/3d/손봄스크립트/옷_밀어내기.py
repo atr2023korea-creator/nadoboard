@@ -1,6 +1,6 @@
 # 옷이 몸(참고인체)을 뚫은 곳을 찾아 몸 바깥으로 밀어낸다. (블렌더 안에서 실행: 텍스트 편집기 ▶ 또는 MCP)
-# - 옷: 선택한 메시들. 선택이 없으면 참고인체의 자식 메시 전부(옷기준 대리 몸 제외).
-# - 몸: '참고인체_옷기준'(옷 아래 숨김 마스크가 없는 대리 몸, 메시 공유). 없으면 '참고인체'.
+# - 옷: 선택한 메시들. 선택이 없으면 대리 몸을 대상으로 둔 옷(Surface Deform·Shrinkwrap) 전부.
+# - 몸: 대리 몸('나도리_몸_옷기준' 또는 '참고인체_옷기준', 옷 아래 숨김 마스크가 없고 메시 공유). 없으면 보이는 몸.
 # - FIX=False 이면 세기만 한다. True 이면 옷 원본 메시를 고치고 '몸 따라 움직이기'(Surface Deform)를 다시 묶는다.
 # - 옷 원본 꼭짓점 수와 계산 결과 꼭짓점 수가 다르면(모디파이어가 면을 바꾸면) 세기만 한다.
 import bpy, numpy as np
@@ -12,8 +12,10 @@ ITERS = 6         # 밀기-매끈 반복 횟수
 SMOOTH = 0.35     # 매끈 세기(밀어낸 곳 주변만)
 FIX = True
 
-body = bpy.data.objects.get("참고인체_옷기준") or bpy.data.objects["참고인체"]
-human = bpy.data.objects["참고인체"]
+# 몸 이름 짝(보이는 몸, 대리 몸). 먼저 있는 짝을 쓴다: 애니 나도리 → 실사 참고인체
+PAIRS = (("나도리_몸_1번", "나도리_몸_옷기준"), ("참고인체", "참고인체_옷기준"))
+human, body = next((bpy.data.objects[h], bpy.data.objects.get(p) or bpy.data.objects[h])
+                   for h, p in PAIRS if h in bpy.data.objects)
 dg = bpy.context.evaluated_depsgraph_get()
 
 def body_bvh():
@@ -23,7 +25,10 @@ def body_bvh():
 def garments():
     sel = [o for o in bpy.context.selected_objects if o.type == 'MESH' and o not in (human, body)]
     if sel: return sel
-    return [o for o in human.children if o.type == 'MESH' and o is not body]
+    # 선택이 없으면: 대리 몸에 붙인 옷(몸 따라 움직이기·살 안 뚫게 대상이 대리 몸) 전부
+    def on_body(o):
+        return any(getattr(m, "target", None) is body and m.show_viewport for m in o.modifiers)   # 꺼 둔 것(벗어 둔 신발 등) 제외
+    return [o for o in bpy.data.objects if o.type == 'MESH' and o not in (human, body) and on_body(o)]
 
 def eval_world(o):
     e = o.evaluated_get(dg); me = e.to_mesh(); M = np.array(e.matrix_world)

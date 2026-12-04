@@ -55,6 +55,14 @@ function inWork(work, rel) {
   if (typeof rel !== 'string' || !rel.trim()) throw new UserError('file 이 필요해요.');
   const full = path.resolve(base, rel);
   if (full !== base && !full.startsWith(base + path.sep)) throw new UserError('작품 폴더 밖의 파일은 읽거나 쓸 수 없어요.');
+  // 바로가기(심볼릭 링크·정션)로 밖을 가리키는 것도 막는다: 있는 데까지의 실제 경로가 작품 폴더 안인지 (보안 점검 8, 데스크톱 fsguard 와 같게)
+  const realIn = (p, root) => p === root || p.startsWith(root + path.sep);
+  let probe = full;
+  while (!exists(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+  if (exists(base)) {
+    const realBase = fs.realpathSync(base), real = fs.realpathSync(probe);
+    if (!realIn(real, realBase)) throw new UserError('작품 폴더 밖의 파일은 읽거나 쓸 수 없어요.');
+  }
   return full;
 }
 const exists = p => { try { fs.accessSync(p); return true; } catch { return false; } };

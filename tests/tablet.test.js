@@ -161,7 +161,7 @@ setTimeout(async () => {
 
   // 3-1. 편집기가 부르는 앱 창구는 모두 있음 (?. 로 부르는 선택 기능 openDropped·refs 말고)
   const called = [...new Set([...editor.matchAll(/nadoDesktop\.([a-zA-Z]+)/g)].map(m => m[1]))];
-  const optional = ['openDropped', 'refs', 'printPdf']; // printPdf: 데스크톱 PDF 저장 (태블릿은 nadoTablet.print → 안드로이드 인쇄 창)
+  const optional = ['openDropped', 'refs', 'printPdf', 'secretGet', 'secretSet']; // secretGet·secretSet: PC판 운영체제 암호화(나도 AI 토큰), 없으면 편집기가 localStorage 로 // printPdf: 데스크톱 PDF 저장 (태블릿은 nadoTablet.print → 안드로이드 인쇄 창)
   const missing = called.filter(n => !optional.includes(n) && !(n in w.nadoDesktop));
   ok(missing.length === 0, '편집기가 부르는 nadoDesktop 창구가 태블릿에도 있음 ' + missing.join(','));
   ok(w.nadoDesktop.tablet === true && w.nadoDesktop.platform === 'android' && typeof w.nadoTablet.share === 'function', '태블릿 표시(tablet·platform)와 보내기 창구');

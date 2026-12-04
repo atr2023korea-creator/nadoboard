@@ -6,6 +6,8 @@ const os = require('os');
 const path = require('path');
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// PDF 창이 읽어도 되는 주소: 이 인쇄 파일 하나와 data: 그림
+const allowUrl = (u, self) => u === self || /^data:/i.test(u) || u === 'about:blank';
 const safeName = s => (String(s || '').replace(/[\\/:*?"<>|\r\n]+/g, '_').trim() || 'nado').slice(0, 120);
 
 function pdfOptions({ landscape, header }) {
@@ -24,7 +26,10 @@ async function printPdf(req, { BrowserWindow, dialog, parent, defaultDir }) {
   const tmp = path.join(os.tmpdir(), `nado-print-${process.pid}-${Date.now()}.html`);
   fs.writeFileSync(tmp, req.html, 'utf8');
   // 스크립트·바깥 연결 없이 그리기만 하는 창
-  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, contextIsolation: true, nodeIntegration: false } });
+  // 따로 떼어 낸 세션(메모리)에서: 이 임시 파일과 data: 그림 말고는 아무것도 읽지 않는다 (2026-12-04 보안 점검 7: 다른 로컬 파일·인터넷 주소 막기)
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, contextIsolation: true, nodeIntegration: false, partition: `nado-print-${process.pid}-${Date.now()}` } });
+  const self = require('url').pathToFileURL(tmp).href;
+  w.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !allowUrl(d.url, self) }));
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   w.webContents.on('will-navigate', e => e.preventDefault());
   try {
@@ -42,4 +47,4 @@ async function printPdf(req, { BrowserWindow, dialog, parent, defaultDir }) {
   }
 }
 
-module.exports = { printPdf, pdfOptions, safeName };
+module.exports = { printPdf, pdfOptions, safeName, allowUrl };

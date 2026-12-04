@@ -1,11 +1,10 @@
-// 나도보드 앱 아이콘 만들기: design/app-icon/icon-shapes.js(원본 모양) → SVG·PNG·ICO
-//   node tools/build-icons.js            편집기 favicon·PC판(desktop/build/icon.ico, desktop/lib/app-icon.png)·태블릿(web/icons, 안드로이드 mipmap)·원본 SVG
-//   node tools/build-icons.js --drafts <폴더>   시안 모음(시안-모음.png, 시안-a/b/c.png)만
-// 그리기는 Electron(크롬 엔진)으로 한다. 나도컷·홈페이지 아이콘은 여기서 만들지 않는다 (각자 것).
+// 나도보드 앱 아이콘 만들기: design/app-icon/nadoboard-1024.png(원본, 대표님 GPT 아이콘) → 크기별 PNG·ICO
+//   node tools/build-icons.js   편집기 favicon · PC판(desktop/build/icon.ico·icon.png, desktop/lib/app-icon.png) · 태블릿(web/icons, 안드로이드 mipmap·적응형)
+// 줄이기는 Electron(크롬 엔진)으로 한다. 나도컷·홈페이지 아이콘은 여기서 만들지 않는다 (각자 것).
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
-const S = require('../design/app-icon/icon-shapes.js');
+const S = require('../design/app-icon/icon-source.js');
 const ROOT = path.join(__dirname, '..');
 
 function electronExe() {
@@ -35,69 +34,46 @@ function ico(pngs) {
   });
   return Buffer.concat([head, ...pngs.map(p => p.buf)]);
 }
-
-const favicon = () => `<link rel="icon" href="data:image/svg+xml,${S.svg().replace(/"/g, "'").replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}">`;
-function drafts(dir) {
-  const parts = []; let x = 40;
-  for (const k of Object.keys(S.DRAFTS)) {
-    const inner = S.svg(k).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-    parts.push(`<g transform="translate(${x},40) scale(0.25)">${inner}</g>`);
-    let y = 320;
-    for (const bg of ['#f3f3f3', '#202020']) {
-      parts.push(`<rect x="${x}" y="${y}" width="256" height="96" fill="${bg}"/>`);
-      let xx = x + 16;
-      for (const s of [64, 32, 16]) { parts.push(`<g transform="translate(${xx},${y + 48 - s / 2}) scale(${s / 1024})">${inner}</g>`); xx += s + 24; }
-      y += 96;
-    }
-    parts.push(`<text x="${x + 128}" y="548" font-size="22" text-anchor="middle" font-family="Malgun Gothic, sans-serif">${k.toUpperCase()} · ${S.DRAFTS[k].name}</text>`);
-    x += 300;
-  }
-  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 570"><rect width="940" height="570" fill="#fff"/>${parts.join('')}</svg>`;
-  raster([{ svg: sheet, w: 1880, h: 1140, out: path.join(dir, '시안-모음.png') }, ...Object.keys(S.DRAFTS).map(k => ({ svg: S.svg(k), size: 512, out: path.join(dir, `시안-${k}.png`) }))]);
-}
+// 편집기 탭 아이콘: 파일 하나로 다니게 64px PNG를 글자로 넣는다
+const FAV = path.join(ROOT, 'design/app-icon/favicon-64.png');
+const favicon = () => `<link rel="icon" href="data:image/png;base64,${fs.readFileSync(FAV).toString('base64')}">`;
 
 function build() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-icon-'));
-  const jobs = [];
-  const add = (svg, size, out) => { jobs.push({ svg, size, out }); return out; };
-  // 원본 SVG
-  fs.writeFileSync(path.join(ROOT, 'design/app-icon/nadoboard.svg'), S.svg() + '\n');
-  fs.writeFileSync(path.join(ROOT, 'design/app-icon/nadoboard-glyph.svg'), S.svg(S.CHOSEN, { bg: false }) + '\n');
-  // 편집기 탭 아이콘 (favicon): 파일 하나로 다니게 SVG를 글자로 넣는다
-  const ed = path.join(ROOT, 'nadoboard.html'), html = fs.readFileSync(ed, 'utf8'), fav = favicon();
-  const next = /<link rel="icon"[^>]*>/.test(html) ? html.replace(/<link rel="icon"[^>]*>/, fav) : html.replace(/(<title>[^<]*<\/title>)/, `$1
-${fav}`);
-  if (next !== html) fs.writeFileSync(ed, next);
-  // PC판: ICO(16~256) + 창 아이콘
+  const jobs = [], add = (svg, size, out) => jobs.push({ svg, size, out });
+  const full = S.svg();
+  add(full, 64, FAV);
+  // PC판: ICO(16~256) + 창 아이콘 + 맥
   const ICO = [16, 24, 32, 48, 64, 128, 256];
-  for (const s of ICO) add(S.svg(), s, path.join(tmp, `ico-${s}.png`));
-  add(S.svg(), 512, path.join(ROOT, 'desktop/build/icon.png'));
-  add(S.svg(), 256, path.join(ROOT, 'desktop/lib/app-icon.png'));
-  // 태블릿: 설치형 웹앱
+  for (const s of ICO) add(full, s, path.join(tmp, `ico-${s}.png`));
+  add(full, 512, path.join(ROOT, 'desktop/build/icon.png'));
+  add(full, 256, path.join(ROOT, 'desktop/lib/app-icon.png'));
+  // 태블릿: 설치형 웹앱 (maskable = 가장자리가 잘려도 되게 민트 네모 바탕·그림 작게)
   const web = path.join(ROOT, 'tablet/web/icons');
-  add(S.svg(), 192, path.join(web, 'icon-192.png'));
-  add(S.svg(), 512, path.join(web, 'icon-512.png'));
-  add(S.svg(S.CHOSEN, { radius: 0, scale: 0.8 }), 512, path.join(web, 'icon-maskable.png')); // 가장자리가 잘려도 되게 네모 바탕·글자 작게
-  // 태블릿: 안드로이드 (예전 런처 = 둥근 네모·원, 적응형 = 투명 앞면 + 색 바탕)
+  add(full, 192, path.join(web, 'icon-192.png'));
+  add(full, 512, path.join(web, 'icon-512.png'));
+  add(S.svg({ square: true, scale: 0.84 }), 512, path.join(web, 'icon-maskable.png'));
+  // 태블릿: 안드로이드 (예전 런처 = 원본 그대로·원, 적응형 = 글자만 앞면 + 민트 바탕색)
   const res = path.join(ROOT, 'tablet/android/app/src/main/res');
   if (fs.existsSync(res)) {
     const D = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
     for (const [d, s] of Object.entries(D)) {
-      add(S.svg(S.CHOSEN, { scale: 0.92 }), s, path.join(res, `mipmap-${d}/ic_launcher.png`));
-      add(S.svg(S.CHOSEN, { radius: 512, scale: 0.84 }), s, path.join(res, `mipmap-${d}/ic_launcher_round.png`));
-      // 앞면 108dp 중 가운데 지름 66dp 원만 늘 보인다 → 글자를 0.6배로
-      add(S.svg(S.CHOSEN, { bg: false, scale: 0.6 }), Math.round(s * 108 / 48), path.join(res, `mipmap-${d}/ic_launcher_foreground.png`));
+      add(full, s, path.join(res, `mipmap-${d}/ic_launcher.png`));
+      add(S.svg({ square: true, scale: 0.8 }).replace('<rect width="1024" height="1024"', '<rect width="1024" height="1024" rx="512"'), s, path.join(res, `mipmap-${d}/ic_launcher_round.png`));
+      // 앞면 108dp 중 가운데 지름 66dp 원만 늘 보인다 → 글자 끝이 원 안에 들게 0.58배로
+      add(S.svg({ glyph: true, scale: 0.58 }), Math.round(s * 108 / 48), path.join(res, `mipmap-${d}/ic_launcher_foreground.png`));
     }
-    fs.writeFileSync(path.join(res, 'values/ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${S.DRAFTS[S.CHOSEN].bg.toUpperCase()}</color>\n</resources>\n`);
+    fs.writeFileSync(path.join(res, 'values/ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${S.C.bg}</color>\n</resources>\n`);
   }
   raster(jobs);
   fs.writeFileSync(path.join(ROOT, 'desktop/build/icon.ico'), ico(ICO.map(size => ({ size, buf: fs.readFileSync(path.join(tmp, `ico-${size}.png`)) }))));
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log('아이콘 만듦: design/app-icon, desktop/build/icon.ico, desktop/lib/app-icon.png, tablet/web/icons, 안드로이드 mipmap');
+  // 편집기 favicon
+  const ed = path.join(ROOT, 'nadoboard.html'), html = fs.readFileSync(ed, 'utf8'), fav = favicon();
+  const next = /<link rel="icon"[^>]*>/.test(html) ? html.replace(/<link rel="icon"[^>]*>/, () => fav) : html.replace(/(<title>[^<]*<\/title>)/, `$1\n${fav}`);
+  if (next !== html) fs.writeFileSync(ed, next);
+  console.log('아이콘 만듦: 편집기 favicon, desktop/build/icon.ico·icon.png, desktop/lib/app-icon.png, tablet/web/icons, 안드로이드 mipmap');
 }
 
 if (require.main !== module) module.exports = { favicon, ico };
-else {
-const i = process.argv.indexOf('--drafts');
-if (i > 0) drafts(path.resolve(process.argv[i + 1] || '.')); else build();
-}
+else build();

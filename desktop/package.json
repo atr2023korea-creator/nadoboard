@@ -14,7 +14,7 @@
     "dist:mac": "node tools/prepare.js && electron-builder --mac dmg"
   },
   "allowScripts": {
-    "electron@33.2.1": true
+    "electron@45.6.1": true
   },
   "build": {
     "appId": "com.atrnova.nadoboard",
@@ -74,7 +74,7 @@
     }
   },
   "devDependencies": {
-    "electron": "33.2.1",
+    "electron": "45.6.1",
     "electron-builder": "25.1.8"
   }
 }

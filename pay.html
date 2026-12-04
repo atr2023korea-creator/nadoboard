@@ -314,7 +314,7 @@ function problem(what, e) {
   if (e?.code === 'cancelled') return;
   if (e?.code === 'no_auth' || e?.code === 'forbidden') { me.token = ''; saveMe(); st = null; render(); }
   $('#prob-h').textContent = e?.code === 'no_auth' ? t('prob.relogin') : what; // 로그인이 끝난 것은 '불러오지 못함'이 아니라 다시 로그인 안내
-  $('#prob-why').textContent = (I18N.ko['err.' + e?.code] ? t('err.' + e.code) : t('err.other')) + (e?.why ? '\n(' + e.why + ')' : '');
+  $('#prob-why').textContent = (I18N.ko['err.' + e?.code] ? t('err.' + e.code) : S.lang === 'ko' && e?.message ? String(e.message) : t('err.other')) + (e?.why ? '\n(' + e.why + ')' : '');
   openDlg($('#prob-dlg'));
 }
 let stage = 0; // 0 = 결제 전, 3 = 결제창, 4 = 끝

@@ -213,4 +213,6 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     w14.eval(`st = { me: { plan: 'basic' }, sub: null, products: [], history: [], packs: [{ left: 100, until: ${u14} }, { left: 60, until: ${u14 + 3600000} }, { left: 500, until: ${u14 + 40 * 86400000} }] }; me.token = 'x'; render()`);
     const lines14 = w14.document.querySelector('#now').textContent;
     ok(lines14.includes('추가 크레딧 160개 ·') && lines14.includes('추가 크레딧 500개 ·') && !lines14.includes('추가 크레딧 100개'), '같은 날 끝나는 추가 크레딧은 한 줄로 합침'); }
+  { const d15 = open(); await wait(200); const bs = [...d15.window.document.querySelectorAll('#list button')];
+    ok(bs.length && bs.every(b => (b.getAttribute('aria-description') || '').length > 5) && !bs[0].getAttribute('aria-description').startsWith(bs[0].dataset.tip.split('\n')[0] + ' '), '스크린 리더용 설명(aria-description) = 말풍선 설명 (이름 줄 뺌)'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

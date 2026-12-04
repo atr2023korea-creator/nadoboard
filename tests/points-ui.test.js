@@ -16,13 +16,14 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const store = createStore(), pg = createMockPay();
   const h = createApp({ store, providers: { text: mock, image: { mock } }, dev: true, payProvider: pg });
   const sent = [];
-  let breakConfirm = false;
+  let breakConfirm = false, authDrop = false;
   const dom = new JSDOM(html, {
     runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787',
     beforeParse(w) {
       w.fetch = async (url, o = {}) => {
         const p = url.replace(/^https?:\/\/[^/]+/, '');
         sent.push({ url, p, body: o.body ? JSON.parse(o.body) : null });
+        if (authDrop && p === '/v1/points/confirm') return { ok: false, status: 401, json: async () => ({ error: 'no_auth', message: '' }) };
         if (breakConfirm && p === '/v1/points/confirm') return { ok: false, status: 402, json: async () => ({ error: 'pay_failed', message: '' }) };
         const r = await h(new Request('http://x' + p, { method: o.method || 'GET', headers: o.headers, body: o.body }));
         const j = await r.json();
@@ -135,4 +136,13 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
     c.d.window.eval("S.lang = 'en'; problem('x', { code: 'new_thing', message: '서버가 준 설명이에요.' })");
     ok(why1 === '서버가 준 설명이에요.' && c.d.window.document.querySelector('#prob-why').textContent.startsWith('Something went wrong'), '모르는 오류: 한국어면 서버 설명, 영어면 일반 문구');
     ok(c.d.window.eval("S.lang='ko'; t('err.origin')").includes('nadocut.com'), '구글 로그인 주소 오류 문구'); }
+  // 결제창에서 돈이 나간 뒤 확인에서 로그인이 끝났다고 하면: '다시 충전하지 마세요'
+  { $('#prob-dlg').open = false; w.__autoAsk = true;
+    run("S.lang = 'ko'; me.token = ''; render()"); $('#dev-email').value = 'reader3@example.com'; $('#dev-code').value = ''; $('#b-code').click(); await wait(150); $('#b-verify').click(); await wait(300);
+    authDrop = true; const pb = w.document.querySelector('#packs .row button');
+    if (pb) { pb.click(); await wait(300); }
+    ok(pb && $('#prob-dlg').open && $('#prob-h').textContent === '다시 로그인해 주세요' && $('#prob-why').textContent.includes('다시 충전하지 마세요'), '결제 뒤 로그인 끝남: 다시 로그인 + 다시 충전하지 말라는 안내');
+    authDrop = false; }
+  { const ds = [...w.document.querySelectorAll('[data-tip]')].filter(e => e.dataset.tip.includes('\n'));
+    ok(ds.length && ds.every(e => e.getAttribute('aria-description') === e.dataset.tip.split('\n').slice(1).join(' ')), '스크린 리더용 설명(aria-description) = 말풍선 설명'); }
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

@@ -230,8 +230,18 @@ const TOOLS = {
         const body = block.split(/^(?=####[ \t])/m).filter(p => /^####[ \t]+(장면|연출 의도|대사|scene|intent|dialogue)\s*$/im.test(p.split('\n')[0])).join('\n');
         cuts.push({ id: `${m[1]}-${m[2]}`, at: [+m[1], +m[2]], text: body });
       }
-      const size = s ? cutSize(readText(path.join(dir, s))) : '';
-      const head = `${path.basename(full)}: ${order ? `${order}화` : '차례 모름'}${when ? `, 때: ${when}` : ''}${size ? `, 컷 그림 ${size}` : ''}`;
+      // 컷 그림 크기: 씬 크기(씬 제목 다음 줄 <!-- 그림 크기: 800x5688 -->, NDC-SPEC 2절) > 작품설정 '- 컷 그림 크기:'
+      const sceneSize = {}; let sn = 0, inCut = false;
+      for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+        if (/^##[ \t]/.test(line)) { sn = +((/(\d+)/.exec(line) || [])[1]) || sn + 1; inCut = false; continue; }
+        if (/^###[ \t]/.test(line)) { inCut = true; continue; }
+        const z = !inCut && sn && /^\s*<!--\s*(?:그림 크기|image size)\s*[:：]\s*(\d+)\s*[x×*]\s*(\d+)\s*-->\s*$/i.exec(line);
+        if (z) sceneSize[sn] = `${z[1]}x${z[2]}`;
+      }
+      const workSize = s ? cutSize(readText(path.join(dir, s))) : '';
+      const want = cut && cuts.find(x => x.id === String(cut).replace(/^#/, ''));
+      const size = (want && sceneSize[want.at[0]]) || workSize, own = want && sceneSize[want.at[0]];
+      const head = `${path.basename(full)}: ${order ? `${order}화` : '차례 모름'}${when ? `, 때: ${when}` : ''}${size ? `, 컷 그림 ${size}${own ? ' (이 씬 크기)' : ''}` : ''}`;
       const who = c => (c.form ? `${c.name}(${c.form})` : c.name) + (c.near ? '(보일 때만)' : '');
       // 이름이 없는 컷은 같은 씬의 가까운 컷(앞 컷부터) 인물을 '보일 때만'으로 이어받는다. 부르는 이름·성 뺀 이름도 같은 인물
       const castAt = c => {
@@ -239,7 +249,7 @@ const TOOLS = {
         return M.castOf(chars, { ep: order, cut: c.at, when, text: c.text, near: M.nearTexts(same.map(x => x.text), same.indexOf(c)) });
       };
       if (!cut) {
-        const rows = cuts.map(c => `#${c.id}: ${castAt(c).map(who).join(', ') || '-'}`);
+        const rows = cuts.map(c => `#${c.id}${sceneSize[c.at[0]] ? ` [그림 ${sceneSize[c.at[0]]}]` : ''}: ${castAt(c).map(who).join(', ') || '-'}`);
         return `${head}\n${rows.join('\n')}\n(외모·시트는 cut 을 넣어 다시 부르세요)`;
       }
       const c = cuts.find(x => x.id === String(cut).replace(/^#/, ''));

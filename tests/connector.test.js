@@ -40,6 +40,12 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(!nv.isError && fs.existsSync(path.join(wd, '나도웹툰_1화_소설.ndc')) && vd.isError && em.isError && !fs.existsSync(path.join(wd, '나도웹툰_8화.ndc')), '소설 판 통 글 쓰기, 샷 없는 영상 판·빈 화는 거절: ' + [nv, vd, em].map(txt).join(' / '));
   fs.rmSync(path.join(wd, '나도웹툰_1화_소설.ndc'));
   ok(init.result.instructions.includes("'프로젝트(파일)'"), '안내: 화면의 프로젝트 = _마스터.ndc');
+  // 씬 그림 크기(씬 제목 다음 줄 주석)가 작품설정의 컷 그림 크기보다 먼저
+  fs.writeFileSync(path.join(wd, '작품설정.md'), fs.readFileSync(path.join(wd, '작품설정.md'), 'utf8').replace('## 그림체\n', '## 그림체\n- 컷 그림 크기: 800x1422\n'));
+  fs.writeFileSync(path.join(wd, '나도웹툰_7화.ndc'), '---\nformat: ndc\nepisode: 7\n---\n\n## 씬 1 · 방\n\n### #1-1\n#### 장면\n민수가 앉아 있다.\n\n## 씬 2 · 옥상 · 밤 2시\n<!-- 그림 크기: 800x5688 -->\n\n### #2-1\n#### 장면\n민수가 하늘을 본다.\n<!-- 그림 크기: 1x1 -->\n');
+  const cs1 = txt(await call('nado_cast', { work: '나도웹툰', file: '나도웹툰_7화.ndc', cut: '1-1' })), cs2 = txt(await call('nado_cast', { work: '나도웹툰', file: '나도웹툰_7화.ndc', cut: '2-1' })), csa = txt(await call('nado_cast', { work: '나도웹툰', file: '나도웹툰_7화.ndc' }));
+  ok(cs1.includes('컷 그림 800x1422') && !cs1.includes('이 씬') && cs2.includes('컷 그림 800x5688 (이 씬 크기)') && csa.includes('#2-1 [그림 800x5688]') && !csa.includes('#1-1 [그림'), '컷 그림 크기: 씬 크기 > 작품 크기 (컷 안 주석은 무시)');
+  fs.rmSync(path.join(wd, '나도웹툰_7화.ndc'));
   // 안전장치
   const r1 = await call('nado_read_file', { work: '나도웹툰', file: '../../secret.md' });
   const r2 = await call('nado_read_work', { work: '..' });

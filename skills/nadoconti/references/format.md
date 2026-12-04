@@ -113,7 +113,7 @@ medium: webtoon
 `medium:` 매체 = webtoon(기본)·comic·anime·live·short·novel. 영상 매체면 컷 = 샷, 장면 = 화면, 연출 의도 = 샷 크기·카메라·길이. 칸 제목은 그대로. novel(소설)은 컷 없이 본문: `references/novel.md`.
 매체 판: 한 작품 폴더에 같은 화의 소설·영상 판을 꼬리 파일로 둔다 — `작품_1화.ndc`(웹툰) · `작품_1화_소설.ndc`(머리말 `medium: novel`) · `작품_1화_영상.ndc`(`medium: video`), 영어 `_novel`·`_video`. 판 파일은 마스터 차례에 따로 잡히지 않고, 꼬리를 뗀 웹툰 판 이름으로 몇 화인지 찾는다. 작품설정 `medium:`은 주 매체.
 `## 말풍선` = 직접 그린 말풍선 붓 `- 이름: ![](assets/말풍선_이름.svg)`. 연출용이라 프롬프트에 쓰지 않는다.
-`- 컷 그림 크기:`(영어 `Cut image size`) = 컷 그림 폭x세로 px (800x1422 휴대폰 1화면, 800x2133 1.5배, 800x2844 2배).
+`- 컷 그림 크기:`(영어 `Cut image size`) = 컷 그림 폭x세로 px (800x1422 휴대폰 1화면, 800x2133 1.5배, 800x2844 2배). 한 씬만 다르면 씬 제목 바로 다음 줄에 `<!-- 그림 크기: 800x5688 -->`(영어 `Image size`, 작품 값과 같으면 안 씀).
 그림은 `.ndx`(나도그림, zip)일 수 있다. AI는 그 안의 `mergedimage.png`만 본다 (커넥터 `nado_view_image`가 보여 줌).
 `## 스타일` = 작품 스타일(장르 1~3개, 독자층 하나). 장르 지식은 이 장르만 읽는다. 그림체는 `## 그림체`에만.
 영어: Synopsis, Art style, World, Style (Genre, Audience, Mood, Direction), Characters, Look, Voice.

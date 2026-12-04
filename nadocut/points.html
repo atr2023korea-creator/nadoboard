@@ -56,6 +56,7 @@ dialog p{white-space:pre-line;color:var(--muted)}
   <h1 data-i18n="h"></h1>
   <p class="muted" data-i18n="lead"></p>
   <p id="test-note" class="note" data-i18n="testNote" hidden></p>
+  <p id="closed-note" class="note" data-i18n="closedNote" hidden></p>
   <p id="app-note" class="note" data-i18n="appNote" hidden></p>
 
   <h2 data-i18n="login.h"></h2>
@@ -110,7 +111,7 @@ dialog p{white-space:pre-line;color:var(--muted)}
 const I18N = {
   ko: {
     brand: '나도컷', h: '포인트 충전', lead: '포인트로 유료 회차를 열어요. 1P = 100원(부가세 포함)이에요.',
-    testNote: '시험 모드예요. 실제 돈은 나가지 않아요.', appNote: '앱 안에서는 충전하지 않아요. 나도컷 웹(nadocut.com)에서 충전해 주세요. 같은 구글 계정이면 앱에도 바로 반영돼요.',
+    testNote: '시험 모드예요. 실제 돈은 나가지 않아요.', closedNote: '충전을 준비하고 있어요. 곧 열려요. 지금은 포인트만 볼 수 있어요.', 'tip.closed': '충전 준비 중\n카드 결제 심사가 끝나면 열려요. 그동안은 충전할 수 없어요.', appNote: '앱 안에서는 충전하지 않아요. 나도컷 웹(nadocut.com)에서 충전해 주세요. 같은 구글 계정이면 앱에도 바로 반영돼요.',
     'login.h': '로그인', who: '{email} 계정으로 로그인했어요.', whoNone: '충전하려면 구글 계정으로 로그인해 주세요.',
     'btn.google': '구글로 로그인', 'tip.google': '구글로 로그인\n나도컷 계정은 구글 계정으로 만들어요. 포인트는 이 계정에 쌓여요.',
     'ph.email': '이메일 (개발 서버 시험용)', 'ph.code': '확인 코드 6자리', 'btn.code': '코드 받기', 'tip.code': '코드 받기 (개발 서버 전용)\n시험용 이메일 로그인이에요. 실제 서버는 구글 로그인만 돼요.',
@@ -127,8 +128,8 @@ const I18N = {
     askBuy: '{p}P를 {won}에 충전할까요?\n결제 대행사 창에서 결제를 마치면 바로 들어와요.', askRefund: '이 충전을 환불할까요?\n{won}을 결제한 수단으로 돌려드려요.', askH: '확인',
     'btn.yes': '확인', 'tip.yes': '확인\n이대로 진행해요.', 'btn.no': '취소', 'tip.no': '취소\n아무것도 하지 않고 닫아요.', 'btn.close': '닫기', 'tip.close': '닫기\n이 창을 닫아요.',
     ok: '{p}P를 충전했어요.', refundOk: '{won}을 환불했어요.',
-    'prob.pay': '충전이 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '포인트 정보를 불러오지 못했어요',
-    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.',
+    'prob.pay': '충전이 되지 않았어요', 'prob.login': '로그인이 되지 않았어요', 'prob.load': '포인트 정보를 불러오지 못했어요', 'prob.relogin': '다시 로그인해 주세요',
+    'err.network': '나도 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요.', 'err.no_auth': '로그인이 끝났어요. 다시 로그인해 주세요.', 'err.pay_closed': '충전을 준비하고 있어요. 곧 열려요. 돈은 빠지지 않았어요.',
     'err.pay_failed': '결제가 되지 않았어요. 카드 한도·잔액을 확인하거나 다른 카드로 해 주세요. 돈은 빠지지 않았어요.', 'err.pay_pending': '결제가 아직 끝나지 않았어요. 결제창을 마친 뒤 다시 해 주세요.',
     'err.pay_mismatch': '결제 금액이 맞지 않아 반영하지 않았어요. 고객센터가 확인한 뒤 돌려드려요.', 'err.refund_late': '충전하고 7일이 지나 환불할 수 없어요.', 'err.points_used': '이미 쓴 포인트가 있는 충전은 환불할 수 없어요.',
     'err.not_ready': '결제가 아직 준비되지 않았어요. 잠시 뒤 다시 해 주세요.', 'err.bad_google': '구글 로그인을 확인하지 못했어요. 다시 로그인해 주세요.', 'err.other': '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.',
@@ -138,7 +139,7 @@ const I18N = {
   },
   en: {
     brand: 'NadoCut', h: 'Charge points', lead: 'Use points to unlock paid episodes. 1P = KRW 100 (VAT included).',
-    testNote: 'Test mode. No real money is charged.', appNote: 'Points are not charged in the app. Please charge on the NadoCut website (nadocut.com). With the same Google account it shows up in the app right away.',
+    testNote: 'Test mode. No real money is charged.', closedNote: 'Charging is being prepared and will open soon. For now you can only see your points.', 'tip.closed': 'Charging coming soon\nCharging opens once the card payment review is finished. Until then you cannot charge.', appNote: 'Points are not charged in the app. Please charge on the NadoCut website (nadocut.com). With the same Google account it shows up in the app right away.',
     'login.h': 'Sign in', who: 'Signed in as {email}.', whoNone: 'Sign in with Google to charge points.',
     'btn.google': 'Sign in with Google', 'tip.google': 'Sign in with Google\nYour NadoCut account uses your Google account. Points are kept in this account.',
     'ph.email': 'Email (dev server test)', 'ph.code': '6-digit code', 'btn.code': 'Get code', 'tip.code': 'Get code (dev server only)\nTest email sign-in. The real server only accepts Google sign-in.',
@@ -155,8 +156,8 @@ const I18N = {
     askBuy: 'Charge {p}P for {won}?\nThe points arrive as soon as you finish paying in the provider window.', askRefund: 'Refund this charge?\n{won} goes back to your payment method.', askH: 'Confirm',
     'btn.yes': 'OK', 'tip.yes': 'OK\nGo ahead as shown.', 'btn.no': 'Cancel', 'tip.no': 'Cancel\nClose without doing anything.', 'btn.close': 'Close', 'tip.close': 'Close\nCloses this window.',
     ok: '{p}P charged.', refundOk: '{won} refunded.',
-    'prob.pay': 'Charging failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load your points',
-    'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.',
+    'prob.pay': 'Charging failed', 'prob.login': 'Sign-in failed', 'prob.load': 'Could not load your points', 'prob.relogin': 'Please sign in again',
+    'err.network': 'Could not reach the Nado server. Check your internet connection and try again shortly.', 'err.no_auth': 'Your sign-in has ended. Please sign in again.', 'err.pay_closed': 'Charging is being prepared and will open soon. No money was taken.',
     'err.pay_failed': 'The payment did not go through. Check your card limit or balance, or use another card. No money was taken.', 'err.pay_pending': 'The payment is not finished yet. Finish the payment window and try again.',
     'err.pay_mismatch': 'The payment amount did not match, so it was not applied. Customer support will check and return it.', 'err.refund_late': 'More than 7 days have passed since charging, so it cannot be refunded.', 'err.points_used': 'A charge with used points cannot be refunded.',
     'err.not_ready': 'Payments are not ready yet. Please try again shortly.', 'err.bad_google': 'Could not verify your Google sign-in. Please sign in again.', 'err.other': 'Something went wrong. Please try again shortly.',
@@ -208,7 +209,7 @@ function ask(msg) {
 function problem(what, e) {
   if (e?.code === 'cancelled') return;
   if (e?.code === 'no_auth') { me.token = ''; saveMe(); render(); }
-  const d = $('#prob-dlg'); $('#prob-h').textContent = what;
+  const d = $('#prob-dlg'); $('#prob-h').textContent = e?.code === 'no_auth' ? t('prob.relogin') : what; // 로그인이 끝난 것은 '불러오지 못함'이 아니라 다시 로그인 안내
   $('#prob-why').textContent = I18N[S.lang]['err.' + e?.code] || I18N.ko['err.' + e?.code] ? t('err.' + e.code) + (e.why ? '\n(' + e.why + ')' : '') : t('err.other');
   try { d.showModal(); } catch { d.open = true; }
 }
@@ -281,10 +282,13 @@ function render() {
   $('#who').textContent = on ? t('who', { email: me.email || '-' }) : t('whoNone');
   $('#login-btns').hidden = on; $('#dev-login').hidden = on || !isDev(); $('#out-row').hidden = !on; $('#signed').hidden = !on || !st;
   if (!on || !st) return;
-  $('#test-note').hidden = !st.test;
+  // 실결제 심사 전: 관리자 말고는 충전을 닫는다 (서버도 막음, pay_closed)
+  const closed = !!st.closed;
+  $('#closed-note').hidden = !closed;
+  $('#test-note').hidden = !st.test || closed;
   $('#bal').textContent = t('bal', { n: (st.balance?.general || 0).toLocaleString() });
   $('#bal-adult').hidden = !st.balance?.adult; $('#bal-adult').textContent = t('balAdult', { n: st.balance?.adult || 0 });
-  $('#packs').replaceChildren(...(st.products || []).map(p => { const b = btn('btn.buy', inApp() ? 'tip.buyApp' : 'tip.buy', () => buy(p), inApp()); b.classList.add('primary'); return rowOf(t('pack', { p: p.points, won: won(p.krw) }), b); }));
+  $('#packs').replaceChildren(...(st.products || []).map(p => { const b = btn('btn.buy', inApp() ? 'tip.buyApp' : closed ? 'tip.closed' : 'tip.buy', () => buy(p), inApp() || closed); if (!closed) b.classList.add('primary'); return rowOf(t('pack', { p: p.points, won: won(p.krw) }), b); }));
   const hist = (st.history || []).map(o => {
     const bs = [];
     if (o.receiptUrl && /^https:\/\//.test(o.receiptUrl)) bs.push(btn('btn.receipt', 'tip.receipt', () => window.open(o.receiptUrl, '_blank', 'noopener')));

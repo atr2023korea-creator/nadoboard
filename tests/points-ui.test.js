@@ -83,4 +83,25 @@ const wait = (ms = 80) => new Promise(r => setTimeout(r, ms));
   const d2 = new JSDOM(html, { runScripts: 'dangerously', url: 'https://nadocut.com/points.html?api=https://evil.example', beforeParse(w2) { w2.fetch = async () => ({ ok: true, json: async () => ({}) }); } });
   await wait(50);
   ok(d2.window.eval('api()') === 'https://nado-api.atr2023korea.workers.dev', '?api= 로 다른 서버를 가리켜도 무시 (토큰 보호)');
+  // 실결제 심사 전(시험 채널 + 실제 서버): 관리자가 아니면 충전 준비 중 — 버튼 잠김, '알 수 없는 문제' 창 아님 (2026-12-04 크롬 시험에서 찾음)
+  const s3 = createStore(), h3 = createApp({ store: s3, providers: { text: mock, image: { mock } }, dev: true, payProvider: createMockPay(), payGate: true, admins: 'boss@example.com|owner|JBSWY3DPEHPK3PXP' });
+  const d3 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787', beforeParse(w3) {
+    w3.fetch = async (url, o = {}) => { const r = await h3(new Request('http://x' + url.replace(/^https?:\/\/[^/]+/, ''), { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
+  } });
+  const w3 = d3.window, q3 = x => w3.document.querySelector(x);
+  w3.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w3.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  await wait(100);
+  q3('#dev-email').value = 'reader2@example.com'; q3('#b-code').click(); await wait(); q3('#b-verify').click(); await wait(200);
+  const p3 = [...w3.document.querySelectorAll('#packs .row button')];
+  ok(!q3('#closed-note').hidden && q3('#closed-note').textContent.includes('충전을 준비하고') && q3('#test-note').hidden && p3.length === 4 && p3.every(b => b.disabled && b.dataset.tip.startsWith('충전 준비 중\n')), '심사 전 비관리자: 충전 준비 중 안내, 충전 버튼 모두 잠김(말풍선 있음)');
+  // 로그인이 끝난 채로 열면: 창 제목이 '불러오지 못했어요'가 아니라 '다시 로그인해 주세요'
+  w3.localStorage.setItem('nadocut-reader', JSON.stringify({ token: 'old-token', email: 'reader2@example.com', api: 'http://localhost:8787' }));
+  const d4 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost:8080/points.html?api=http://localhost:8787', beforeParse(w4) {
+    w4.localStorage.setItem('nadocut-reader', JSON.stringify({ token: 'old-token', email: 'reader2@example.com' }));
+    w4.fetch = async (url, o = {}) => { const r = await h3(new Request('http://x' + url.replace(/^https?:\/\/[^/]+/, ''), { method: o.method || 'GET', headers: o.headers, body: o.body })); const j = await r.json(); return { ok: r.ok, status: r.status, json: async () => j }; };
+    w4.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  } });
+  await wait(150);
+  const q4 = x => d4.window.document.querySelector(x);
+  ok(q4('#prob-dlg').open && q4('#prob-h').textContent === '다시 로그인해 주세요' && !q4('#login-btns').hidden, '로그인 끝난 채로 열기: 가운데 창 제목 "다시 로그인해 주세요", 로그인 단추 보임');
 })().catch(e => { console.log('FAIL 실행 오류 ' + (e.stack || e)); process.exitCode = 1; });

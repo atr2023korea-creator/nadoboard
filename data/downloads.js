@@ -4,6 +4,9 @@
    태블릿(tablet)·나도메모(memo)는 파일 주소를 NADO_DOWNLOADS에 넣은 뒤 true로 바꾸고 홈페이지를 다시 배포한다.
    true인 제품은 '개발 중'에서 '지금 받기'로 옮겨지고 버튼이 서버 내려받기 주소로 바뀐다. 아이패드·맥 카드는 스위치 없이 '개발 중'에 남는다. */
 const NADO_DL_READY = { pc: true, tablet: false, memo: false };
+/* 설치 파일의 SHA-256 (파일이 바뀌지 않았는지 확인하는 값). 릴리스 때 여기만 바꾼다: PowerShell에서
+   Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256 → Hash 값(64글자)을 그대로 붙여 넣기. 비어 있으면 화면에 줄을 띄우지 않는다. */
+const NADO_DL_SHA256 = { pc: '' };
 
 (function () {
   const API = 'https://nado-api.atr2023korea.workers.dev';
@@ -13,7 +16,7 @@ const NADO_DL_READY = { pc: true, tablet: false, memo: false };
   for (const [k, on] of Object.entries(NADO_DL_READY)) {
     if (!on && now.querySelector('#' + k)) {   // 공개를 거둘 때: 버튼을 소식 링크로 바꿔 '개발 중'으로
       const c = now.querySelector('#' + k), b = c.querySelector('a');
-      c.classList.add('soon'); c.querySelector('.warn')?.remove(); c.querySelector('.meta').dataset.i18n = 'dl.dev.meta';
+      c.classList.add('soon'); c.querySelector('.warn')?.remove(); c.querySelector('.wininst')?.remove(); c.querySelector('.sha')?.remove(); c.querySelector('.meta').dataset.i18n = 'dl.dev.meta';
       b.href = 'news.html'; b.removeAttribute('download'); b.classList.add('ghost'); b.dataset.i18n = 'dl.btn.news'; b.dataset.tipKey = 'tip.dl.news';
       soon.querySelector('.dl-grid').prepend(c); continue;
     }
@@ -30,4 +33,10 @@ const NADO_DL_READY = { pc: true, tablet: false, memo: false };
     now.querySelector('.dl-grid').append(card);
   }
   if (!soon.querySelector('.dlc')) soon.hidden = true;
+  // SHA-256: 64글자 16진수일 때만 보인다 (자리표시·잘못 넣은 값은 숨김)
+  for (const [k, v] of Object.entries(NADO_DL_SHA256)) {
+    const box = now.querySelector('#' + k + ' .sha'), h = String(v || '').trim().toLowerCase();
+    if (!box || !/^[0-9a-f]{64}$/.test(h)) continue;
+    box.querySelector('.hash').textContent = h; box.hidden = false;
+  }
 })();

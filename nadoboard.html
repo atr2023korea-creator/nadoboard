@@ -8315,7 +8315,7 @@ async function nadoServerSample(input, { images, signal, task = 'free', maxToken
   const imgs = [];
   for (const b of images || []) if (b) imgs.push({ type: b.type, data: await blobB64(b), what: '' });
   const id = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
-  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, body: { requestId: id, task, input, ...(maxTokens ? { maxTokens } : {}), ...(imgs.length ? { images: imgs } : {}) } });
+  const j = await nadoFetch('/v1/ai/text', { method: 'POST', signal, ...(maxTokens > 8000 ? { timeout: Math.max(180000, maxTokens * 15) } : {}), body: { requestId: id, task, input, ...(maxTokens ? { maxTokens } : {}), ...(imgs.length ? { images: imgs } : {}) } });
   if (typeof j.credits === 'number') { nado.credits = j.credits; renderNado(); }
   return { text: String(j.text || ''), truncated: !!j.truncated };
 }
@@ -12783,9 +12783,9 @@ $('#b-ai-once').onclick = async () => {
 $('#b-ai-outline').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const eps = Math.min(300, Math.max(2, parseInt($('#syn-eps').value, 10) || 10));
-  // 화마다 요약·훅·줄거리 3~6줄 ≈ 400토큰. 기본 한도(4000)로는 10화도 다 못 써서 중간에 끊겼다 (대표님 신고 12-04) → 화 수에 맞춰 한도를 잡는다(서버 최대 16000)
+  // 화마다 요약·훅·줄거리 3~6줄 ≈ 400토큰. 기본 한도(4000)로는 10화도 다 못 써서 중간에 끊겼다 (대표님 신고 12-04) → 화 수에 맞춰 한도를 넉넉히 잡는다(화당 1000, 서버 최대 64000. 대표님 12-04 "토큰 제한 많이 늘려")
   runClaude.truncated = false;
-  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), prog: $('#b-ai-outline'), maxTokens: Math.min(16000, 1500 + eps * 450), onText: x => { $('#syn-outline').value = x; } });
+  const text = await runClaude(buildOutlinePrompt(chosenStructure(), synGenres, eps), { ...aiUi(), prog: $('#b-ai-outline'), maxTokens: Math.min(64000, 2000 + eps * 1000), onText: x => { $('#syn-outline').value = x; } });
   outlineText = stripFrontMatter(text ?? $('#syn-outline').value);
   $('#syn-outline').value = outlineText; touch(); renderEpisodes();
   // 답은 왔는데 화를 하나도 못 읽음: 조용히 넘어가지 않고 가운데 창으로 (답은 AI 프롬프트 탭에)

@@ -43,7 +43,7 @@ const withText = sse([['message_start', msgStart],
     let r = await call('POST', '/v1/ai/text', { token: tok, body: { task: 'outline', input: '시놉시스: 신입 작가의 성장', requestId: 'empty-req-1' } });
     const req = sent[0];
     ok(req && req.output_config && req.output_config.effort === 'low', 'Claude 요청에 effort low (생각을 짧게)');
-    ok(req.max_tokens === pricing.TEXT.defaultMaxTokens + pricing.TEXT.thinkRoom, 'max_tokens = 글 몫 4000 + 생각 몫 ' + pricing.TEXT.thinkRoom + ' (' + req.max_tokens + ')');
+    ok(req.max_tokens === pricing.TEXT.defaultMaxTokens + pricing.TEXT.thinkRoom, 'max_tokens = 글 몫 ' + pricing.TEXT.defaultMaxTokens + ' + 생각 몫 ' + pricing.TEXT.thinkRoom + ' (' + req.max_tokens + ')');
     ok(r.status === 502 && r.j.error === 'ai_empty' && /빈 답/.test(r.j.message), '생각만 하고 글이 없으면 성공이 아니라 ai_empty (예전: text "" 로 200)');
     ok(await cr() === before, '빈 답이면 크레딧을 모두 돌려줌');
     r = await call('POST', '/v1/ai/text', { token: tok, body: { task: 'outline', input: '시놉시스: 신입 작가의 성장', requestId: 'empty-req-1' } });

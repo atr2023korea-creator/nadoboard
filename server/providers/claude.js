@@ -5,7 +5,7 @@
 function createClaude({ apiKey } = {}) {
   if (!apiKey) throw new Error('ANTHROPIC_API_KEY 없음');
   const Anthropic = require('@anthropic-ai/sdk');
-  const client = new Anthropic({ apiKey });
+  const client = new Anthropic({ apiKey, timeout: 20 * 60 * 1000 }); // 긴 글(최대 64000토큰)은 10분을 넘길 수 있다
   return {
     name: 'claude',
     async text({ model, system, input, images = [], maxTokens }) { // model: pricing.TEXT_MODELS의 id (기본 Sonnet)

@@ -4,6 +4,7 @@
 //   node server/tools/pass.js issue --type days --plan basic --days 365 --credits 250 --monthly    매달 채우는 기간권 (받을 때 250, 30일마다 250까지 다시 채움, 365일 뒤 끝)
 //        공통 선택: --redeem-days 30 (코드를 넣어야 하는 기한, 일)  --plan creator  --api https://...
 //   node server/tools/pass.js issue --type owner --note "대표"                        대표 무제한권 (하나만)
+//   node server/tools/pass.js issue --type free --count 20 --days 14 --daily 300 --note "베타"   자유이용권 (크레딧 무제한, --days 0 = 끝 없음, --daily 0 = 하루 한도 없음)
 //   node server/tools/pass.js assign --code NADO-… --email a@b.com   코드를 그 구글 계정에 바로 붙이기 (그 메일로 한 번 로그인한 뒤)
 //   node server/tools/pass.js list                 발행한 이용권 목록 (코드 원문은 없음, 끝 4글자만)
 //   node server/tools/pass.js extend <id> <id> … --redeem-days 1827 [--days 1827]   안 쓴 이용권의 넣는 기한을 발행일부터 N일로 (최대 1827일 = 5년). --days는 기간권의 쓸 수 있는 날
@@ -25,7 +26,7 @@ function parse(argv) {
   return o;
 }
 const day = t => new Date(t).toLocaleDateString('ko-KR');
-const TYPE = { lifetime: '평생권', days: '기간권', owner: '대표 무제한권' }, STATE = { ready: '안 씀', used: '사용 중', revoked: '취소됨', expired: '기한 지남' };
+const TYPE = { lifetime: '평생권', days: '기간권', owner: '대표 무제한권', free: '자유이용권' }, STATE = { ready: '안 씀', used: '사용 중', revoked: '취소됨', expired: '기한 지남' };
 
 async function main(argv, { fetch = globalThis.fetch, log = console.log, key = null } = {}) {
   const o = parse(argv), [cmd, arg] = o._;
@@ -41,8 +42,8 @@ async function main(argv, { fetch = globalThis.fetch, log = console.log, key = n
   };
   const num = v => v === undefined ? undefined : +v;
   if (cmd === 'issue') {
-    const r = await call('POST', '/v1/admin/passes', { type: o.type, count: num(o.count), days: num(o.days), credits: num(o.credits), plan: o.plan, redeemDays: num(o.redeemDays), note: o.note, ...(o.monthly ? { monthly: true } : {}) });
-    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'owner' ? '크레딧 무제한' : r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.monthly ? r.days + '일 · 매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
+    const r = await call('POST', '/v1/admin/passes', { type: o.type, count: num(o.count), days: num(o.days), daily: num(o.daily), credits: num(o.credits), plan: o.plan, redeemDays: num(o.redeemDays), note: o.note, ...(o.monthly ? { monthly: true } : {}) });
+    log(`${TYPE[r.type]} ${r.codes.length}개 (${r.plan}, ${r.type === 'owner' ? '크레딧 무제한' : r.type === 'free' ? (r.days ? r.days + '일' : '끝 없음') + ' · 크레딧 무제한' + (r.daily ? '(하루 ' + r.daily + ')' : '') : r.type === 'lifetime' ? '매달 ' + r.credits + ' 크레딧' : r.monthly ? r.days + '일 · 매달 ' + r.credits + ' 크레딧' : r.days + '일 · ' + r.credits + ' 크레딧'}) — ${day(r.redeemBy)}까지 넣어야 합니다.`);
     log('※ 코드는 지금 한 번만 보입니다. 받을 사람에게 바로 전해 주세요.');
     for (const c of r.codes) log(`  ${c.code}   (번호 ${c.id})`);
     return r;

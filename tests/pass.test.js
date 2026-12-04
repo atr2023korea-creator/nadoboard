@@ -224,3 +224,45 @@ const mk = (store, adminKey = ADMIN) => {
   ok((await c0('GET', '/v1/me', { token: tok })).j.pass.type === 'days', '붙인 이용권이 그 계정의 앱에 바로 보임');
   ok(st.auditOf('assign@example.com').some(a => a.kind === 'pass_assign'), '보안 기록에 관리자 붙이기 남김');
 })().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });
+
+// 자유이용권 (free): 행사·베타테스터용, 여러 장, 크레딧 무제한, 쓸 수 있는 날·하루 한도를 고름, 끝나면 모두 거둠
+(async () => {
+  let t = 1_950_000_000_000;
+  const st = createStore();
+  const h = createApp({ store: st, providers: { text: mock, image: { mock } }, now: () => t, dev: true, adminKey: ADMIN, alert: () => { } });
+  const c = async (method, p, { body, token, admin } = {}) => {
+    const headers = { 'content-type': 'application/json' };
+    if (token) headers.authorization = 'Bearer ' + token; if (admin) headers.authorization = 'Admin ' + admin;
+    const r = await h(new Request('http://x' + p, { method, headers, body: body ? JSON.stringify(body) : undefined }));
+    return { status: r.status, j: await r.json() };
+  };
+  const login = async email => { const s = await c('POST', '/v1/auth/start', { body: { email } }); return (await c('POST', '/v1/auth/verify', { body: { email, code: s.j.devCode } })).j.token; };
+  let r = await c('POST', '/v1/admin/passes', { body: { type: 'free', count: 3, days: 2, daily: 500, note: '베타' }, admin: ADMIN });
+  ok(r.status === 200 && r.j.codes.length === 3 && r.j.daily === 500 && r.j.days === 2 && r.j.plan === 'pass', '자유이용권 여러 장 발행 (2일·하루 500)');
+  ok((await c('POST', '/v1/admin/passes', { body: { type: 'free', daily: -1 }, admin: ADMIN })).status === 400, '하루 한도는 0 이상');
+  ok((await c('POST', '/v1/admin/passes', { body: { type: 'free', days: 1828 }, admin: ADMIN })).status === 400, '자유이용권 날도 5년까지');
+  const tok = await login('beta@example.com'), TRIAL = pricing.PLANS.free.trialCredits || 0;
+  r = await c('POST', '/v1/pass/redeem', { token: tok, body: { code: r.j.codes[0].code } });
+  ok(r.status === 200 && r.j.pass.type === 'free' && r.j.pass.unlimited && r.j.pass.daily === 500 && r.j.pass.until === t + 2 * DAY && r.j.credits === 500 + TRIAL, '넣으면 하루 한도만큼 채움 (가입 체험 크레딧은 따로), 끝나는 날 표시');
+  st.addLedger({ at: t, email: 'beta@example.com', kind: 'use', amount: -300, task: 'x' });
+  r = await c('GET', '/v1/me', { token: tok });
+  ok(r.j.credits === 200 + TRIAL, '오늘 쓴 만큼은 다시 채우지 않음 (한도 500 − 300)');
+  st.addLedger({ at: t, email: 'beta@example.com', kind: 'use', amount: -200, task: 'y' });
+  r = await c('GET', '/v1/me', { token: tok });
+  ok(r.j.credits === TRIAL, '하루 한도를 다 쓰면 그날은 더 채우지 않음');
+  t += DAY;
+  r = await c('GET', '/v1/me', { token: tok });
+  ok(r.j.credits === 500 && r.j.pass, '다음 날 다시 한도까지 채움');
+  t += DAY + 1000;
+  r = await c('GET', '/v1/me', { token: tok });
+  ok(!r.j.pass && r.j.plan === 'free' && r.j.credits <= 0, '날이 끝나면 이용권 끝, 채운 크레딧 모두 거둠');
+  // 끝 없음 · 한도 없음
+  r = await c('POST', '/v1/admin/passes', { body: { type: 'free', days: 0, note: '초대' }, admin: ADMIN });
+  const tok2 = await login('vip@example.com');
+  r = await c('POST', '/v1/pass/redeem', { token: tok2, body: { code: r.j.codes[0].code } });
+  ok(r.status === 200 && r.j.pass.until === 0 && r.j.credits >= pricing.PASSES.owner.floor, '끝 없는 자유이용권: 크레딧 무제한으로 채움');
+  const more = await c('POST', '/v1/admin/passes', { body: { type: 'days', days: 3 }, admin: ADMIN });
+  ok((await c('POST', '/v1/pass/redeem', { token: tok2, body: { code: more.j.codes[0].code } })).j.error === 'pass_active', '끝 없는 자유이용권을 쓰는 중에는 다른 이용권을 넣지 않음');
+  const list = (await c('GET', '/v1/admin/passes', { admin: ADMIN })).j.items.filter(p => p.type === 'free');
+  ok(list.length === 4 && list.some(p => p.daily === 500) && list.filter(p => p.status === 'used').length === 2, '관리자 목록에 자유이용권·하루 한도·상태');
+})().catch(e => { console.error('FAIL 실행 오류', e); process.exitCode = 1; });

@@ -77,7 +77,8 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       audit(u.email, { kind: 'pay_downgrade', product: code });
       return { mode: 'next', product: code, at: q.at };
     }
-    const order = { id: newId(), email: u.email, product: code, amount: q.amount, credit: q.credit, kind: u.sub && paidPlan(u) && prod.kind === 'plan' ? 'upgrade' : prod.kind === 'plan' ? 'first' : prod.kind, status: 'ready', createdAt: now() };
+    const order = { id: newId(), email: u.email, product: code, amount: q.amount, credit: q.credit, kind: u.sub && paidPlan(u) && prod.kind === 'plan' ? 'upgrade' : prod.kind === 'plan' ? 'first' : prod.kind, status: 'ready', createdAt: now(),
+      ...(prod.kind === 'plan' ? { base: planBase(u) } : {}) }; // 요금제 주문: 견적 때의 지금 요금제 (확인 때 바뀌었으면 stale_order)
     store.putOrder(order.id, order);
     log({ email: u.email, kind: 'order', order: order.id, product: code, amount: order.amount });
     const reuseKey = prod.recurring && !!u.sub?.billingKey && u.sub.status !== 'ended'; // 이미 등록된 카드로 바로 결제(업그레이드)
@@ -101,6 +102,13 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     if (prod.recurring) {
       const key = typeof billingKey === 'string' && billingKey ? billingKey : keyOf(u);
       if (!key) fail('bad_request');
+      if (staleOrder(u, order)) { // 결제창을 연 사이 다른 창·기기에서 요금제가 바뀜 → 예전 견적으로 결제하지 않는다 (2026-12-04 탭 두 개 이중 과금)
+        store.putOrder(order.id, { ...order, status: 'stale' });
+        log({ email: u.email, kind: 'fail', order: order.id, reason: 'stale_order' });
+        const saved = keyOf(u);
+        if (key !== saved && provider.deleteBillingKey) provider.deleteBillingKey(key).catch(() => { }); // 이번 창에서 새로 등록한 카드는 쓰지 않으니 지운다
+        fail('stale_order');
+      }
       if (order.amount > 0) {
         try { await provider.chargeBilling({ paymentId: order.id, billingKey: key, amount: order.amount, orderName: orderName(order.product), customerId: u.email }); }
         catch (e) { store.putOrder(order.id, { ...order, status: 'failed' }); log({ email: u.email, kind: 'fail', order: order.id, reason: e.code || 'pay_failed' }); fail('pay_failed'); }
@@ -108,6 +116,18 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       store.upsertUser(u.email, { sub: { ...(store.getUser(u.email).sub || {}), billingKey: sealer.seal(u.email, key) } }); // 잠가서 저장
     }
     return apply(order.id);
+  }
+
+  // 요금제 주문이 오래됐나: 견적 때의 요금제(base)와 지금이 다르거나, 지금 다시 견적하면 같은 요금제·다음 결제일 예약이거나 금액이 크게 다를 때
+  // (base가 없는 예전 주문은 금액만 본다. 남은 날 값은 시간이 지나며 조금씩 줄어드므로 500원까지는 같은 견적으로 본다 — 화면 방어와 같은 값)
+  const STALE_KRW = 500;
+  function planBase(u) { return paidPlan(u) ? u.plan + ':' + (u.sub?.lastOrder || '') : 'none'; }
+  function staleOrder(u, order) {
+    if (order.kind !== 'first' && order.kind !== 'upgrade') return false;
+    if (order.base !== undefined && order.base !== planBase(u)) return true;
+    let q;
+    try { q = quote(u, order.product); } catch { return true; } // same_plan·pass_active 등
+    return q.mode !== 'now' || Math.abs(q.amount - order.amount) > STALE_KRW;
   }
 
   // 결제 반영 (확인·웹훅·갱신이 모두 여기로). 대행사에서 다시 읽어 상태·금액·통화를 맞춰 본다
@@ -188,34 +208,76 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
   // 정기결제 갱신 (하루 몇 번 예약 실행). 실패하면 1·2·3일 뒤 다시, 첫 실패부터 유예 기간만큼 계속 쓸 수 있다
   async function renew() {
     const res = { charged: 0, failed: 0, ended: 0 };
-    for (const u0 of store.users()) {
-      const u = sweepDue(u0); // 추가 크레딧 기한도 여기서 정리 (화면을 안 여는 사람)
-      const s = u.sub;
-      if (!s || s.status !== 'active' && s.status !== 'past_due') continue;
-      if (s.cancelAt) { if (now() >= s.cancelAt) { end(u, 'canceled'); res.ended++; } continue; }
-      const due = s.status === 'past_due' ? s.retryAt : s.nextAt;
-      priceNotice(u, s);
-      if (!due || now() < due) continue;
-      const code = s.nextProduct && prods()[s.nextProduct] ? s.nextProduct : s.product, prod = prods()[code];
-      if (!prod) { end(u, 'not_for_sale'); res.ended++; continue; } // 판매 중지된 요금제는 갱신하지 않는다(이미 가입한 사람은 기간 끝까지)
-      const order = { id: newId(), email: u.email, product: code, amount: renewAmount(store.getUser(u.email).sub, code, prod, s.nextAt || due), credit: 0, kind: 'renew', status: 'ready', createdAt: now() };
-      store.putOrder(order.id, order);
-      try {
-        await provider.chargeBilling({ paymentId: order.id, billingKey: keyOf(u), amount: order.amount, orderName: orderName(code), customerId: u.email });
-        await apply(order.id); res.charged++;
-      } catch (e) {
-        store.putOrder(order.id, { ...order, status: 'failed' });
-        const fails = (s.fails || 0) + 1;
-        log({ email: u.email, kind: 'fail', order: order.id, reason: e.code || 'pay_failed', fails });
-        if (fails > PAY.retryDays.length) { end(store.getUser(u.email), 'pay_failed'); res.ended++; continue; }
-        const grace = s.fails ? {} : { periodEnd: Math.max(u.periodEnd, now() + PAY.graceDays * DAY) }; // 유예: 새 크레딧은 주지 않고 쓰던 것만
-        store.upsertUser(u.email, { ...grace, sub: { ...s, status: 'past_due', fails, retryAt: now() + PAY.retryDays[fails - 1] * DAY } });
-        audit(u.email, { kind: 'pay_fail', fails });
-        note(u.email, 'pay_failed', { product: code, amount: order.amount, order: order.id, fails, retryAt: now() + PAY.retryDays[fails - 1] * DAY, graceUntil: store.getUser(u.email).periodEnd });
-        res.failed++;
-      }
-    }
+    for (const u0 of store.users()) { const r = await renewOne(u0); if (r) res[r]++; }
     return res;
+  }
+  // 한 사람 갱신 → 'charged' | 'failed' | 'ended' | '' (할 일 없음). 카드를 바꾼 뒤 밀린 결제를 바로 다시 할 때도 쓴다
+  async function renewOne(u0) {
+    const u = sweepDue(u0); // 추가 크레딧 기한도 여기서 정리 (화면을 안 여는 사람)
+    const s = u.sub;
+    if (!s || s.status !== 'active' && s.status !== 'past_due') return '';
+    if (s.cancelAt) { if (now() >= s.cancelAt) { end(u, 'canceled'); return 'ended'; } return ''; }
+    const due = s.status === 'past_due' ? s.retryAt : s.nextAt;
+    priceNotice(u, s);
+    if (!due || now() < due) return '';
+    const code = s.nextProduct && prods()[s.nextProduct] ? s.nextProduct : s.product, prod = prods()[code];
+    if (!prod) { end(u, 'not_for_sale'); return 'ended'; } // 판매 중지된 요금제는 갱신하지 않는다(이미 가입한 사람은 기간 끝까지)
+    const order = { id: newId(), email: u.email, product: code, amount: renewAmount(store.getUser(u.email).sub, code, prod, s.nextAt || due), credit: 0, kind: 'renew', status: 'ready', createdAt: now() };
+    store.putOrder(order.id, order);
+    try {
+      await provider.chargeBilling({ paymentId: order.id, billingKey: keyOf(u), amount: order.amount, orderName: orderName(code), customerId: u.email });
+      await apply(order.id); return 'charged';
+    } catch (e) {
+      store.putOrder(order.id, { ...order, status: 'failed' });
+      const fails = (s.fails || 0) + 1;
+      log({ email: u.email, kind: 'fail', order: order.id, reason: e.code || 'pay_failed', fails });
+      if (fails > PAY.retryDays.length) { end(store.getUser(u.email), 'pay_failed'); return 'ended'; }
+      const grace = s.fails ? {} : { periodEnd: Math.max(u.periodEnd, now() + PAY.graceDays * DAY) }; // 유예: 새 크레딧은 주지 않고 쓰던 것만
+      store.upsertUser(u.email, { ...grace, sub: { ...s, status: 'past_due', fails, retryAt: now() + PAY.retryDays[fails - 1] * DAY } });
+      audit(u.email, { kind: 'pay_fail', fails });
+      note(u.email, 'pay_failed', { product: code, amount: order.amount, order: order.id, fails, retryAt: now() + PAY.retryDays[fails - 1] * DAY, graceUntil: store.getUser(u.email).periodEnd });
+      return 'failed';
+    }
+  }
+
+  // 카드 바꾸기 (자동결제 카드 다시 등록). 카드 번호는 받지 않는다:
+  // ① cardStart: 카드 등록창(빌링키 발급)에 넘길 값과 발급 번호(issueId)를 준다 — 돈은 나가지 않음
+  // ② cardChange: 화면이 받은 새 빌링키를 대행사에 다시 물어(발급됨·이 계정·실서버면 실채널) 확인하고 잠가 저장, 예전 키는 지운다.
+  //    결제가 밀린(past_due) 사람이면 새 카드로 밀린 결제를 바로 한 번 다시 한다 (안 되면 예전처럼 다음 재시도일)
+  const CARD_MS = 3600000; // 발급 번호는 1시간 안에 한 번만
+  function cardStart(u) {
+    if (closedFor(u)) fail('pay_closed');
+    if (!u.sub || u.sub.status === 'ended' || !u.sub.billingKey) fail('not_found');
+    if (!provider.getBillingKey) fail('not_ready');
+    const issueId = 'nado_card_' + crypto.randomUUID().replace(/-/g, '');
+    store.setRequest('card:' + issueId, { email: u.email, at: now() });
+    return { issueId, client: provider.clientConfig({ order: { id: issueId, amount: 0 }, recurring: true, customerId: u.email }) };
+  }
+  const cardChange = (u, b = {}) => once('k:' + u.email, () => cardChangeNow(u, b));
+  async function cardChangeNow(u, { issueId, billingKey } = {}) {
+    if (closedFor(u)) fail('pay_closed');
+    const id = String(issueId || ''), req = id && store.getRequest('card:' + id);
+    if (!req || req.email !== u.email || req.used || now() - req.at > CARD_MS) fail('not_found');
+    const key = typeof billingKey === 'string' ? billingKey.trim() : '';
+    if (!key || key.length > 300 || key === 'NEEDS_CONFIRMATION') fail('bad_request');
+    if (!u.sub || u.sub.status === 'ended') fail('not_found');
+    let info = null;
+    try { info = await provider.getBillingKey(key); } catch { }
+    if (!info || info.status !== 'ISSUED' || (info.customerId && info.customerId !== u.email)) fail('card_bad');
+    if (!provider.test && info.channelType === 'TEST') { alert({ at: now(), email: u.email, task: 'payment', reason: 'test_channel_on_live', order: id }); fail('card_bad'); }
+    store.setRequest('card:' + id, { ...req, used: now() });
+    const old = keyOf(u), s0 = store.getUser(u.email).sub;
+    store.upsertUser(u.email, { sub: { ...s0, billingKey: sealer.seal(u.email, key), cardAt: now() } });
+    if (old && old !== key && provider.deleteBillingKey) provider.deleteBillingKey(old).catch(() => { });
+    log({ email: u.email, kind: 'card', order: id });
+    audit(u.email, { kind: 'pay_card' });
+    note(u.email, 'card_changed', { product: s0.product });
+    let charged = null; // null = 밀린 결제 없음, true/false = 새 카드로 바로 다시 한 결과
+    if (s0.status === 'past_due') {
+      store.upsertUser(u.email, { sub: { ...store.getUser(u.email).sub, retryAt: now() } });
+      charged = await renewOne(store.getUser(u.email)) === 'charged';
+    }
+    return { ok: true, charged };
   }
   // 요금이 바뀐 뒤 구독자 규칙 (총괄3 제안, 대표님 확인 전 기본값, PAYMENT.md 12장):
   // 다음 결제일부터 새 값. 내린 값은 바로 그 결제부터. 올린 값은 30일 전 안내 + 동의가 있어야 올린 값으로 결제, 없으면 예전 값(sub.amount) 유지.
@@ -274,15 +336,26 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
 
   // 환불 (청약철회): 결제하고 7일 안. 쓴 크레딧 값만큼 빼고 돌려준다. 7일이 지나면 해지만(이번 기간은 끝까지 씀)
   const refund = (u, orderId) => once('r:' + String(orderId || ''), () => refundNow(u, orderId));
-  async function refundNow(u, orderId) {
+  // 환불할 수 있는 주문인지 (환불·미리보기 공통)
+  function refundable(u, orderId) {
     const order = store.getOrder(String(orderId || ''));
     if (!order || order.email !== u.email) fail('not_found');
     if (order.status !== 'paid') fail('pay_failed');
     if (now() - order.paidAt > PAY.refundDays * DAY) fail('refund_late');
     if (newerPlan(order)) fail('refund_order');
-    const prod = prods()[order.product], bal = store.balance(u.email);
+    return order;
+  }
+  // 환불 금액 미리보기 (화면 확인 창에 금액을 넣는다). 아무것도 바꾸지 않는다
+  function refundQuote(u, orderId) {
+    const order = refundable(u, orderId), prod = prods()[order.product];
+    if (prod.kind === 'points') return { orderId: order.id, product: order.product, amount: order.amount, refund: order.amount, used: 0, nothing: false, endsPlan: false };
+    const { back, used } = refundCalc(u, order, prod);
+    return { orderId: order.id, product: order.product, amount: order.amount, refund: back, used, nothing: back <= 0, endsPlan: prod.kind === 'plan' };
+  }
+  // 돌려줄 돈(back)·이 결제 뒤 쓴 크레딧(used)·거둘 크레딧(revoke)
+  function refundCalc(u, order, prod) {
+    const bal = store.balance(u.email);
     let used = 0, back = order.amount, revoke = 0;
-    if (prod.kind === 'points') return refundPoints(u, order);
     if (prod.kind === 'plan') {
       // 결제한 뒤 AI에 쓴 크레딧 (예약·확정·돌려줌을 더한 값)
       used = -store.ledgerOf(u.email, 5000).filter(r => r.at >= order.paidAt && /^(hold|settle|refund)$/.test(r.kind)).reduce((s, r) => s + r.amount, 0);
@@ -302,10 +375,16 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
       back = Math.floor(order.amount * unused / (order.granted || 1) / 10) * 10;
       revoke = unused;
     }
-    if (back > 0) {
-      try { await provider.cancel({ paymentId: order.id, amount: back, reason: '청약철회' }); }
-      catch { fail('pay_failed'); }
-    }
+    return { back, used, revoke };
+  }
+  async function refundNow(u, orderId) {
+    const order = refundable(u, orderId), prod = prods()[order.product];
+    if (prod.kind === 'points') return refundPoints(u, order);
+    let { back, used, revoke } = refundCalc(u, order, prod);
+    // 돌려줄 돈이 0원이면 환불하지 않는다: 요금제는 0원을 돌려받고 바로 무료로 끊기는 셈이라 손해 → [해지하기]로 기간 끝까지 쓰게 한다 (2026-12-04)
+    if (back <= 0) fail('refund_nothing');
+    try { await provider.cancel({ paymentId: order.id, amount: back, reason: '청약철회' }); }
+    catch { fail('pay_failed'); }
     revoke = Math.min(revoke, store.balance(u.email));
     if (revoke > 0) store.addLedger({ at: now(), email: u.email, kind: 'pay_refund', amount: -revoke, task: order.product, ref: order.id });
     store.putOrder(order.id, { ...order, status: 'refunded', refundedAt: now(), refund: back });
@@ -350,11 +429,15 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     .map(r => ({ type: r.type, at: r.at, product: r.product || '', amount: r.amount || 0, receiptUrl: r.receiptUrl || '', until: r.until || r.retryAt || r.nextAt || 0, credits: r.credits || 0, points: r.points || 0, fails: r.fails || 0, why: r.why || '' }));
 
   // 화면에 보여 줄 결제 상태
-  const AI_NOTES = ['paid', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
+  const AI_NOTES = ['paid', 'card_changed', 'price_up', 'pay_failed', 'canceled', 'resumed', 'sub_ended', 'refunded', 'pack_expired'];
   // 요금제를 올린 뒤 예전 요금제 결제만 환불하면 지금 요금제까지 끊기므로, 요금제 결제는 마지막 것부터 환불한다
   const newerPlan = o => /^plan:/.test(o.product) && store.ordersOf(o.email).some(x => x.id !== o.id && x.status === 'paid' && /^plan:/.test(x.product) && ((x.paidAt || 0) > (o.paidAt || 0) || (x.paidAt === o.paidAt && x.createdAt > o.createdAt)));
-  const histRow = (o, t) => ({ id: o.id, product: o.product, amount: o.amount, status: o.status, at: o.paidAt || o.createdAt, refund: o.refund || 0, receiptUrl: o.receiptUrl || '',
-    refundable: o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY && !newerPlan(o) });
+  const histRow = (o, t) => {
+    const can = o.status === 'paid' && t - o.paidAt <= PAY.refundDays * DAY && !newerPlan(o), prod = can ? prods()[o.product] : null;
+    // refundAmount: 지금 환불하면 돌려받을 돈 (0이면 서버가 refund_nothing으로 거절 → 화면은 [해지하기]를 권한다)
+    const refundAmount = !prod ? 0 : prod.kind === 'points' ? o.amount : refundCalc(store.getUser(o.email), o, prod).back;
+    return { id: o.id, product: o.product, amount: o.amount, status: o.status, at: o.paidAt || o.createdAt, refund: o.refund || 0, receiptUrl: o.receiptUrl || '', refundable: can, ...(prod ? { refundAmount } : {}) };
+  };
   // 독자 포인트 상태 (나도컷 충전 창): 지갑 잔액·충전 기록·알림
   function pointsStatus(u) {
     const t = now();
@@ -376,16 +459,16 @@ function createPayments({ store, now, fail, audit, alert = () => { }, provider, 
     const t = now();
     return {
       provider: provider.name, test: !!provider.test, closed: closedFor(u),
-      sub: s ? { product: s.product, status: s.status, amount: nextAmount(s), priceUp: s.priceUp && !s.cancelAt ? { krw: s.priceUp.krw, from: s.priceUp.from, ok: !!s.priceUp.ok, at: earliestUp(s, s.priceUp) } : null, nextAt: s.cancelAt ? 0 : s.status === 'past_due' ? s.retryAt : s.nextAt, cancelAt: s.cancelAt || 0, nextProduct: s.nextProduct || '', fails: s.fails || 0 } : null,
+      sub: s ? { product: s.product, status: s.status, amount: nextAmount(s), priceUp: s.priceUp && !s.cancelAt ? { krw: s.priceUp.krw, from: s.priceUp.from, ok: !!s.priceUp.ok, at: earliestUp(s, s.priceUp) } : null, nextAt: s.cancelAt ? 0 : s.status === 'past_due' ? s.retryAt : s.nextAt, cancelAt: s.cancelAt || 0, nextProduct: s.nextProduct || '', fails: s.fails || 0, card: !!s.billingKey, cardAt: s.cardAt || 0, cardChange: !!s.billingKey && !!provider.getBillingKey } : null,
       products: Object.entries(prods()).filter(([, p]) => p.kind !== 'points').map(([id, p]) => ({ id, kind: p.kind, krw: p.krw, credits: p.credits || 0, recurring: p.recurring })),
-      history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && !/^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
+      history: store.ordersOf(u.email).filter(o => o.status !== 'ready' && o.status !== 'stale' && !/^points:/.test(o.product)).slice(0, 20).map(o => histRow(o, t)),
       packs: packsOf(u), // 남은 추가 크레딧 묶음과 기한
       notices: noticesOf(u, AI_NOTES).filter(n => !/^points:/.test(n.product)),
       sdk: PAY.sdk,
     };
   }
 
-  return { products: prods, priceBook: true, quote, checkout, confirm, apply, webhook, renew, cancel, resume, priceOk, refund, status, pointsStatus, sweep, sweepDue, points };
+  return { products: prods, priceBook: true, quote, checkout, confirm, apply, webhook, renew, cancel, resume, priceOk, refund, refundQuote, cardStart, cardChange, status, pointsStatus, sweep, sweepDue, points };
 }
 
 module.exports = { createPayments, products, periodCredits };

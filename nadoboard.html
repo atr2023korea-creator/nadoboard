@@ -5688,6 +5688,7 @@ function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner, pi
 function applyStatic() {
   document.documentElement.lang = prefs.lang;
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  try { pubAllLabel(); } catch { } // 매체 이름이 들어가는 메뉴 ([나도컷에 소설 전체 올리기])
   document.querySelectorAll('[data-i18n-html]').forEach(e => { e.innerHTML = t(e.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
   document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });

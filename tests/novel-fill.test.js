@@ -8,3 +8,4 @@ ok(/resize:vertical/.test(css), '손으로 늘리기는 그대로');
 ok(/function novelGrow\(ta\) \{[^}]*: ''; \}/.test(html), '글이 창보다 짧으면 높이를 비워 창 채움을 따름 (px로 굳히지 않음)');
 ok(/\.char\.board \.cf \.box-ta\{field-sizing:content/.test(html), '캐릭터 시트 글 칸은 쓴 만큼 늘어남 (외모가 세 줄 칸에 잘리지 않게)');
 ok(/#prefs\{width:min\(760px,94vw\)/.test(html) && /\.pref-row>select,\.pref-row>button\{[^}]*width:220px/.test(html) && /#prefs-close\{[^}]*margin-left:auto/.test(html), '설정 창: 탭을 바꿔도 같은 크기, 오른쪽 칸 너비 같음, 닫기는 오른쪽 아래');
+ok(/@media \(max-width:1000px\)\{table\{min-width:700px\}\}/.test(html), '태블릿 폭(820px): 콘티 표가 옆으로 잘리지 않음 (최소 너비 700px)');

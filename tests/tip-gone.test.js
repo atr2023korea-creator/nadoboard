@@ -14,5 +14,10 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   ok(run(`document.querySelector('#tip').classList.contains('show')`), '칸이 그대로면 말풍선도 그대로');
   run(`__b.remove()`); await wait(500);
   ok(!run(`document.querySelector('#tip').classList.contains('show')`), '칸이 사라지면 말풍선도 닫힘');
+  // 확인 창 단추에 말풍선이 뜬 채 창이 닫혀도 닫힘 (820px 화면에서 '확인 / 이대로 진행해요'가 남아 있었음)
+  run(`const d = document.querySelector('#ask-dlg'); d.showModal(); window.__ok = [...d.querySelectorAll('button')].find(b => b.dataset.tip); tipTarget = __ok; showTip(__ok)`);
+  ok(run(`document.querySelector('#tip').classList.contains('show')`), '확인 창 단추 말풍선');
+  run(`document.querySelector('#ask-dlg').close()`); await wait(100);
+  ok(!run(`document.querySelector('#tip').classList.contains('show')`), '창이 닫히면 말풍선도 닫힘');
   process.exit();
 })();

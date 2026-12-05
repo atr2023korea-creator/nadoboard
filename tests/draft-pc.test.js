@@ -67,6 +67,14 @@ const drafts = w => { const o = {}; for (let i = 0; i < w.localStorage.length; i
   w6.eval(`homeRows().then(r => window.__rows = r)`); await wait(50);
   ok(w6.eval('window.__rows[0].k') === '나도웹툰' && w6.eval('window.__rows[0].file') === '나도웹툰_1화.ndc', '홈 최근 작품 이름에 메뉴 묶음 이름("최근 작품: 1.")이 붙지 않음');
 
+  // 켤 때 다른 창(화 고르기)이 떠 있으면 그 창이 닫힌 뒤에 묻는다 (두 창이 겹쳐 뜨지 않게)
+  const w7 = mk({ 'nadoboard-draft:pc:late': JSON.stringify({ ...old, at: Date.now() - 5 * 60000 }) });
+  w7.eval(`ask = m => { window.__asked = m; return Promise.resolve(false); }; document.querySelector('#picker').showModal()`);
+  await wait(700);
+  ok(!w7.eval('window.__asked'), '화 고르기 창이 떠 있는 동안은 초안을 묻지 않음');
+  w7.eval(`document.querySelector('#picker').close()`); await wait(400);
+  ok(/저장하지 않은 초안/.test(w7.eval('window.__asked || ""')), '화 고르기 창을 닫으면 그때 물음');
+
   // 기록 폴더 쓰기 (desktop/lib/drafts.js)
   const os = require('os'); const { createDrafts } = require('../desktop/lib/drafts.js');
   const dd = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-drafts-')), D = createDrafts(path.join(dd, 'drafts'));

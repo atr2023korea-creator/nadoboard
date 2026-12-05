@@ -138,6 +138,12 @@ const noTip = $$ => $$('a,button,summary,input,select').filter(e => !e.dataset.t
   // 이용약관: 토스페이먼츠 심사 문구(그대로), 양도 금지, 7일 환불, 충전 경로
   const termsSrc = fs.readFileSync(path.join(SITE, 'terms.html'), 'utf8');
   ok(termsSrc.includes('충전된 포인트의 이용기간과 환불가능기간은 결제시점으로부터 1년 이내로 제한됩니다') && /id="points"/.test(termsSrc) && /양도/.test(termsSrc) && termsSrc.includes('https://nadocut.com/points.html') && /id="refund"[^\n]*#points/.test(termsSrc), '이용약관: 독자 포인트 장(1년 문구 그대로·양도 금지·충전 경로, 환불 조항에서 이어짐)');
+  // 핵심 대사 (12-05): 가이드 2·3단계와 FAQ가 편집기 문구(칸 이름·추천 안내·목차 뒤 알림)와 같다
+  const gk = await open("guide.html");
+  const faqJ = JSON.parse(fs.readFileSync(path.join(SITE, 'faq.json'), 'utf8'));
+  ok(gk.$('#s2').textContent.includes('[핵심 대사]') && gk.$('#s2').textContent.includes('추천: 꼭 나오게 하고 싶은 핵심 대사를 적어 두면 AI가 그 대사가 터질 화를 잡아 목차를 짜요.') && gk.$('#s2').textContent.includes('[핵심 대사 적기]') && gk.$('#s3').textContent.includes("'- 핵심 대사:'")
+    && faqJ.items.some(i => i.ko.q === '꼭 넣고 싶은 대사가 있는데 목차에 반영되나요?' && i.ko.a.includes('예) 그건 네 그림이 아니야. (중반, 서연이 민수에게)') && i.en.a.includes('Key line')), '핵심 대사: 가이드 2·3단계·FAQ가 편집기 문구와 같음');
+  gk.w.close();
   const st = await open('start.html');
   ok(st.$$('a[download]').length === 3 && st.$$('a[download]').every(a => a.getAttribute('href').startsWith('https://nado-api.atr2023korea.workers.dev/v1/dl/')), '설치 쪽 내려받기 3곳도 나도 서버 주소');
   st.w.close();

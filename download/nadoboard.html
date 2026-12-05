@@ -10930,12 +10930,18 @@ document.addEventListener('mousedown', () => { if (!touchedRecently()) hideTip()
 document.addEventListener('scroll', hideTip, true);
 
 /* ================= 상태 ================= */
+// 창 맨 위 제목줄 = 프로그램 이름 + 판 번호 (2026-12-05 대표님 "프로젝트 이름 말고 프로그램의 버전이 뜨게"). 작품·화 이름은 탭 줄·파일 이름 칸에 있다.
+// 판 번호: 데스크톱판 app.getVersion, 태블릿은 앱 판(빌드 번호는 뺌), 웹판은 모르면 이름만. 저장 안 한 표시 ●는 그대로
+function appTitle(unsaved) {
+  let v = ''; try { v = String(window.nadoDesktop?.version || '').replace(/\s*\(.*\)\s*$/, '').trim(); } catch { }
+  return (unsaved ? '● ' : '') + t('app') + (v && v !== '-' ? ' ' + v : '');
+}
 function updateTitle() {
   const name = fileName ? `${dir ? dir.name + '/' : ''}${viewPath(fileName)}` : t('fname.new');
   $('#fname').textContent = (dirty ? '● ' : '') + name;
   const ev = $('#b-epver'); if (ev) ev.disabled = !dir || !fileName; // 이 화의 지난 글: 저장한 화 파일을 열었을 때만
   const rb = $('#b-restore'); if (rb) rb.disabled = !dir; // 이전 목차로 되돌리기: 작품 폴더를 열었을 때만 (데스크톱판·폴더 열기)
-  document.title = (dirty ? '● ' : '') + (fileName || t('fname.newShort')) + ' - ' + t('app');
+  document.title = appTitle(dirty);
   dtReport();
 }
 function fullText() {
@@ -13657,7 +13663,7 @@ function dtPaint() {
   const hub = window.__nadoHub; if (!hub) return;
   for (const s of hub.slots) if (s.win) { try { s.win.dtRender(); } catch { } }
   const a = hub.slots.find(x => x.id === hub.active);
-  if (a && a.id !== 0) document.title = (a.dirty ? '● ' : '') + (a.name || t('dt.new')) + ' - ' + t('app');
+  if (a && a.id !== 0) document.title = appTitle(a.dirty);
   $('#b-newtab').hidden = false;
 }
 // 탭 줄은 가운데 칸 맨 위와 홈 화면 맨 위 두 곳 (홈이 가운데 칸을 덮어도 다른 탭으로 갈 수 있게)

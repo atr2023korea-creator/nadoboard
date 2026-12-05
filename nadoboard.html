@@ -214,7 +214,7 @@ body.narrow .sheet tr.scene-row th{position:static}
 body.col-drag{cursor:col-resize;user-select:none}
 @media (pointer:coarse){.col-rs{width:24px;right:-12px}.col-rs::after{left:11px}}
 tr.scene-row th{background:var(--scene);padding:8px 12px;text-align:left}
-.scene-size{font-size:12px;padding:3px 6px;max-width:260px;flex:none;color:var(--muted);background:transparent;border:1px solid var(--soft);border-radius:6px}
+.scene-size{font-size:12px;padding:3px 6px;max-width:340px;flex:none;color:var(--muted);background:transparent;border:1px solid var(--soft);border-radius:6px}
 .scene-size.on{color:var(--ink);border-color:var(--accent);background:var(--paper)}
 .scene-bar{display:flex;align-items:center;gap:10px}
 .res-pick{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;cursor:pointer;flex:1}
@@ -3234,7 +3234,7 @@ const I18N = {
     'desk.claudeOn': '내 Claude 연결됨 ({how}) — Claude 버튼들이 내 구독으로 동작해요', 'desk.claudeOff': '내 Claude 연결 안 됨 — [내 Claude 연결]을 누르세요', 'desk.claudeNone': '이 데스크톱판은 아직 내 Claude 연결을 지원하지 않아요',
     'btn.deskConnect': '내 Claude 연결', 'tip.deskConnect': '내 Claude 연결\n이 컴퓨터에서 내 Claude 계정(구독)으로 로그인해 편집기의 Claude 버튼들을 쓰게 해요. 돈이 따로 들지 않고 내 구독 사용량에서 빠져요.',
     'btn.deskFolder': '작품 폴더 보기', 'tip.deskFolder': '작품 폴더 보기\n지금 연 작품 폴더를 탐색기(맥은 Finder)로 열어요.',
-    'confirm.external': '바깥(Claude 커넥터 등)에서 파일이 바뀌었어요: {names}. 다시 읽을까요?', 'confirm.externalDirty': '바깥에서 파일이 바뀌었어요: {names}. 다시 읽으면 여기서 저장하지 않은 내용은 사라져요. 다시 읽을까요?',
+    'files.more': '{names} 외 {n}개', 'confirm.external': '바깥(Claude 커넥터 등)에서 파일이 바뀌었어요: {names}. 다시 읽을까요?', 'confirm.externalDirty': '바깥에서 파일이 바뀌었어요: {names}. 다시 읽으면 여기서 저장하지 않은 내용은 사라져요. 다시 읽을까요?',
     'nado.h': '나도 AI (유료)', 'nado.desc': 'Claude 구독이 없어도 나도 AI 계정으로 AI 기능(얼개, 프롬프트, 검토…)을 써요. 쓴 만큼 크레딧이 빠져요. Claude 안(아티팩트)에서는 내 Claude를 써요.',
     'nado.email.ph': '이메일', 'nado.code.ph': '받은 6자리 코드', 'nado.api.ph': '서버 주소 (예: https://api.nadotool.com)',
     'btn.nadoSend': '코드 받기', 'tip.nadoSend': '코드 받기\n쓴 이메일로 6자리 로그인 코드를 보내요. 비밀번호는 없어요.',
@@ -4051,7 +4051,7 @@ const I18N = {
     'desk.claudeOn': 'My Claude connected ({how}) — the Claude buttons use your subscription', 'desk.claudeOff': 'My Claude not connected — press [Connect my Claude]', 'desk.claudeNone': 'This desktop app does not support connecting your Claude yet',
     'btn.deskConnect': 'Connect my Claude', 'tip.deskConnect': 'Connect my Claude\nLog in with your own Claude account (subscription) on this computer so the editor\'s Claude buttons work. No extra cost; it uses your subscription\'s usage.',
     'btn.deskFolder': 'Show work folder', 'tip.deskFolder': 'Show work folder\nOpens the current work folder in Explorer (Finder on Mac).',
-    'confirm.external': 'Files were changed outside (e.g. the Claude connector): {names}. Reload them?', 'confirm.externalDirty': 'Files were changed outside: {names}. Reloading discards unsaved changes here. Reload them?',
+    'files.more': '{names} and {n} more', 'confirm.external': 'Files were changed outside (e.g. the Claude connector): {names}. Reload them?', 'confirm.externalDirty': 'Files were changed outside: {names}. Reloading discards unsaved changes here. Reload them?',
     'nado.h': 'Nado AI (paid)', 'nado.desc': 'Use AI features (outline, prompts, review…) with a Nado AI account, even without a Claude subscription. Credits are deducted as you use them. Inside Claude (artifact), your own Claude is used.',
     'nado.email.ph': 'Email', 'nado.code.ph': 'The 6-digit code you got', 'nado.api.ph': 'Server address (e.g. https://api.nadotool.com)',
     'btn.nadoSend': 'Get code', 'tip.nadoSend': 'Get code\nSends a 6-digit login code to the email you entered. There is no password.',
@@ -5421,6 +5421,8 @@ async function openFolder() {
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
   return openDirHandle(d);
 }
+// 파일 이름이 많으면 앞 세 개 + '외 N개' (2026-12-05 점검: 50화 작품에서 확인 창이 이름 50개로 가득 찼다)
+function fewNames(list, max = 3) { return list.length <= max ? list.join(', ') : t('files.more', { names: list.slice(0, max).join(', '), n: list.length - max }); }
 // 고른 폴더를 연다. want 가 있으면 그 화를 바로 (데스크톱판 window.nadoOpenDir, 바깥 변경 다시 읽기)
 async function openDirHandle(d, want, { first = false, resume = false } = {}) {
   if (!sameDirNow(d) && !(await aiBusyRoute(w => w.openDirHandle(d, want, { first, resume })))) return;
@@ -5503,7 +5505,7 @@ window.nadoExternalChange = async (names = []) => {
   if (!dir) return false;
   const mine = [fileName, settingFile, outlineFile].filter(Boolean);
   if (names.length && !names.some(n => mine.includes(n))) return false;
-  if (!(await ask(t(dirty ? 'confirm.externalDirty' : 'confirm.external', { names: (names.length ? names : mine).join(', ') })))) return false;
+  if (!(await ask(t(dirty ? 'confirm.externalDirty' : 'confirm.external', { names: fewNames(names.length ? names : mine) })))) return false;
   await openDirHandle(dir, fileName); return true;
 };
 function renderDesktop() {
@@ -5577,6 +5579,10 @@ function applyStatic() {
   $('#roles').replaceChildren(...t('roles').map(r => el('option', {}, r)));
   $('#p-tips').checked = prefs.tips; $('#p-lang').value = prefs.lang; $('#p-creditask').checked = prefs.creditAsk !== false; $('#p-delask').checked = prefs.delAsk !== false;
   try { renderCredit(); } catch { } // 게이지 말풍선은 숫자가 들어가 따로
+  try { renderMe(); } catch { } // 맨 위 [로그인]·내 정보: 언어를 바꿔도 예전 언어로 남던 것 (2026-12-05 점검)
+  document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria))); // 화면 읽기 이름도 언어를 따라 (2026-12-05 점검)
+  try { renderNado(); } catch { }
+  if (typeof renderHome === 'function') { try { renderHome(); renderHomeRecent(); } catch { } } // 홈을 보는 중에 언어를 바꾸면 카드·최근 작품 글이 예전 언어로 남던 것
   $('#p-theme').replaceChildren(...THEMES.map(k => el('option', { value: k }, t('theme.' + k)))); $('#p-theme').value = prefs.theme;
 }
 
@@ -6195,7 +6201,7 @@ function render() {
     tb.append(renderSceneRow(s, si));
     s.cuts.forEach((c, ci) => tb.append(...renderCutRows(c, si, ci)));
   });
-  tb.querySelectorAll('textarea.cell').forEach(grow);
+  growAll(tb.querySelectorAll('textarea.cell'));
   renderSetting(); renderRail(); renderPreview(); updateTitle(); refreshText(); renderAip();
 }
 /* ================= 고른 컷 · 목차 나무 · 미리보기 =================
@@ -6216,7 +6222,7 @@ function refreshRow(si, ci) {
   if (!tr || !cut) return;
   const gen = tr.nextElementSibling, [a, b] = renderCutRows(cut, si, ci);
   tr.replaceWith(a); if (gen?.classList.contains('gen-row')) gen.replaceWith(b); else a.after(b);
-  a.querySelectorAll('textarea.cell').forEach(grow);
+  growAll(a.querySelectorAll('textarea.cell'));
 }
 function goCut(si, ci) {
   if (curTab === 'board') { selectCut(si, ci); boardTarget = { si, ci, kind: 'cut' }; renderBoardHead(); renderRail(); return; }
@@ -6677,8 +6683,10 @@ function renderRail() {
     });
   }
   box.replaceChildren(...out);
+  // 다른 화로 가면 목차 나무가 그 화까지 따라간다 (탐색기처럼). 50화 작품에서 [다음 화]로 45화에 가도 나무는 1화에 머물러 있었다 (2026-12-05 점검). 같은 화에서는 사용자가 굴린 자리를 지킨다
+  if (railFile !== fileName) { railFile = fileName; const c = box.querySelector('.tr-ep.cur'); if (c?.scrollIntoView) requestAnimationFrame(() => c.scrollIntoView({ block: 'nearest' })); }
 }
-let dragEp = 0;
+let dragEp = 0, railFile = null;
 /* ================= 가운데 [그림판] (대표님 2026-12-03: "가운데 창에 그림판, NDX 로 장면 그림·레퍼런스 그림 중 고르기, 목차에서 씬을 고르면 제목이 그 씬")
   그림 도구는 펜(pen.html, 나도그림 .ndx = 레이어·획 기록, NDX-SPEC)을 가운데 창 안에 연다. 넣을 곳: 장면 그림 = 그 컷의 콘티 그림(씬이면 첫 컷), 레퍼런스 = 그 컷 레퍼런스.
   새 그림 크기 = 컷 그림 크기(폭 800 기준 세로). 저장은 지금 펜과 같은 길(assets/ 에 .ndx + 미리보기) */
@@ -7979,6 +7987,12 @@ function renderRating() {
   $('#rating-note').hidden = w !== '19';
 }
 function grow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(150, ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px'; }
+// 여러 칸을 한 번에: 칸마다 접고 재면 칸 수만큼 화면을 다시 배치해서 컷 400개 화에서 컷 하나 더하기가 0.9초 걸렸다 (2026-12-05 점검). 모두 접고 → 모두 재고 → 모두 늘린다 (배치 한 번)
+function growAll(list) {
+  const tas = [...list]; tas.forEach(ta => { ta.style.height = 'auto'; });
+  const hs = tas.map(ta => Math.max(150, ta.scrollHeight + ta.offsetHeight - ta.clientHeight));
+  tas.forEach((ta, i) => { ta.style.height = hs[i] + 'px'; });
+}
 // 칠 때: 표 전체를 다시 배치하지 않게 접지 않고, 넘칠 때만 늘린다 (한 화면 그림에 한 번). 줄이는 것은 칸을 떠날 때
 function growSoon(ta) {
   if (ta.__grow) return;
@@ -11693,7 +11707,7 @@ function closeLikeEsc(dlg) {
   if (!ev.defaultPrevented && dlg.open) dlg.close();
 }
 for (const dlg of document.querySelectorAll('dialog')) {
-  const x = el('button', { type: 'button', class: 'dlg-x', 'data-tip-key': 'tip.dlgX', 'aria-label': t('btn.dlgX') }, '✕');
+  const x = el('button', { type: 'button', class: 'dlg-x', 'data-tip-key': 'tip.dlgX', 'aria-label': t('btn.dlgX'), 'data-i18n-aria': 'btn.dlgX' }, '✕');
   x.addEventListener('click', () => { hideTip(); closeLikeEsc(dlg); });
   dlg.prepend(x);
 }
@@ -12373,7 +12387,7 @@ th{background:#eee}td.cut{text-align:center}td img{max-width:100%;max-height:52m
 const cssStr = v => String(v ?? '').replace(/[\\"'<>&\r\n\u2028\u2029]/g, c => '\\' + c.charCodeAt(0).toString(16) + ' ');
 function printHtml(eps, fmt, opt = {}) {
   const en = prefs.lang === 'en', T = k => t('print.' + k), land = fmt === 'conti';
-  const title = opt.title || W().untitled, range = eps.map(e => e.label).join(', ');
+  const title = opt.title || W().untitled, range = eps.length > 3 ? eps[0].label + ' ~ ' + eps[eps.length - 1].label : eps.map(e => e.label).join(', '); // 넷 이상은 처음 ~ 끝 (2026-12-05 점검: 50화를 고르면 표지가 화 이름 50개로 가득 찼다)
   const head = `${title} · ${eps.length > 1 ? eps[0].label + ' ~ ' + eps[eps.length - 1].label : eps[0]?.label || ''}`;
   const page = `@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:18mm 16mm 16mm;@top-left{content:"${cssStr(head)}";font-size:8pt;color:#555}@bottom-center{content:counter(page) " / " counter(pages);font-size:8pt}}@page:first{@top-left{content:none}@bottom-center{content:none}}`;
   const img = i => { const u = i && opt.imgs?.get(i); return u ? `<img src="${hx(u)}" alt="">` : ''; };
@@ -12899,7 +12913,7 @@ function quickStart(v, pr = null) { // pr: 홈 카드(크기·숏폼)
   toast(t('qn.made', { m: t('med.' + medView) }));
 }
 document.querySelectorAll('#quick-new [data-qn]').forEach(b => { b.onclick = () => quickNew(b.dataset.qn); });
-$('#quick-new').setAttribute('aria-label', t('qn.label'));
+$('#quick-new').setAttribute('aria-label', t('qn.label')); $('#quick-new').dataset.i18nAria = 'qn.label';
 document.querySelectorAll('#med-tabs [data-med]').forEach(b => { b.onclick = async () => { closeMenus?.(); closeHome(); if (curTab !== 'conti') showTab('conti'); await switchMed(b.dataset.med); renderMed(); }; });
 $('#med-tabs').addEventListener('keydown', e => { const bs = [...document.querySelectorAll('#med-tabs [data-med]')], i = bs.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i < 0 || !d) return; e.preventDefault(); e.stopPropagation(); /* 보기 메뉴 안이라 메뉴 사이 이동으로 새지 않게 */ bs[(i + d + bs.length) % bs.length].focus(); });
 $('#b-med-seed').onclick = $('#b-med-seed2').onclick = e => medSeed(e.currentTarget.dataset.from || 'webtoon');
@@ -14755,7 +14769,7 @@ $('#s-world').addEventListener('input', e => { setting.world = e.target.value; t
 function renderWinfo() {
   for (const box of document.querySelectorAll('[data-winfo]')) {
     if (!box.firstChild) for (const k of ['title', 'author', 'episode']) {
-      const inp = el('input', { 'data-k': k, 'data-tip': t('tip.winfo.' + k), 'aria-label': t('meta.' + k) });
+      const inp = el('input', { 'data-k': k, 'data-tip': t('tip.winfo.' + k), 'aria-label': t('meta.' + k), 'data-i18n-aria': 'meta.' + k });
       if (k === 'episode') { inp.placeholder = '1'; inp.inputMode = 'numeric'; } else inp.placeholder = t('meta.' + k + '.ph');
       inp.addEventListener('input', e => {
         doc[k] = e.target.value;

@@ -38,5 +38,32 @@ const drafts = w => { const o = {}; for (let i = 0; i < w.localStorage.length; i
   w3.eval(`ask = m => { window.__asked = m; return Promise.resolve(true); }`);
   await wait(600);
   ok(!w3.eval('window.__asked') && w3.localStorage.getItem('nadoboard-draft:pc:other'), '다른 창이 살아 있으면 그 창의 초안은 건드리지 않음');
+  // 데스크톱판: localStorage 대신 기록 폴더 파일(fsync)로 — 강제 종료 때 localStorage 는 사라졌다(실제로 꺼 보고 확인)
+  const fake = store => `window.nadoDesktop = { draftPut: (k, d) => { window.__store[k] = d; return Promise.resolve(true); }, draftDel: k => { delete window.__store[k]; return true; }, draftAll: () => Promise.resolve(Object.entries(window.__store).map(([key, data]) => ({ key, data }))) }; window.__store = ${JSON.stringify(store)};`;
+  const w4 = mk(); await wait(400);
+  w4.eval(fake({}));
+  w4.eval(`addCut(); doc.scenes[0].cuts[0].scene = '파일 초안 글'; touch(); keepDraftPc()`);
+  const st = w4.eval('window.__store'), sk = Object.keys(st);
+  ok(sk.length === 1 && sk[0].startsWith('nadoboard-draft:pc:') && JSON.parse(st[sk[0]]).doc.includes('파일 초안 글') && !Object.keys(drafts(w4)).length, '데스크톱: 초안을 기록 폴더 파일로 (localStorage 아님)');
+  w4.dispatchEvent(new w4.Event('pagehide'));
+  ok(!Object.keys(w4.eval('window.__store')).length, '데스크톱: 정상으로 닫으면 초안 파일 지움');
+  // 다시 켬: 방금(10초 전) 것이어도 묻는다 (한 번에 하나만 켜지는 앱이라 남은 것은 지난번 것)
+  const disk = { 'nadoboard-draft:pc:gone': JSON.stringify({ ...old, at: Date.now() - 10000, folder: '나도소설' }) };
+  const w5 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/?nohome', beforeParse(x) { x.eval(fake(disk)); x.Element.prototype.scrollIntoView = () => { }; x.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; x.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new x.Event('close')); }; } }).window;
+  w5.eval(`ask = m => { window.__asked = m; return Promise.resolve(true); }`);
+  await wait(600);
+  ok(/나도소설\//.test(w5.eval('window.__asked || ""')) && w5.eval('doc.scenes[0].cuts[0].scene') === '꺼지기 전에 쓴 글', '데스크톱: 다시 켜면 초안 파일을 되살림');
+  const left = Object.keys(w5.eval('window.__store'));
+  ok(!left.includes('nadoboard-draft:pc:gone') && left.some(k => k.startsWith('nadoboard-draft:pc:')), '되살린 뒤 옛 초안은 지우고, 되살린 글은 새 초안으로 곧바로 남김');
+
+  // 기록 폴더 쓰기 (desktop/lib/drafts.js)
+  const os = require('os'); const { createDrafts } = require('../desktop/lib/drafts.js');
+  const dd = fs.mkdtempSync(path.join(os.tmpdir(), 'nado-drafts-')), D = createDrafts(path.join(dd, 'drafts'));
+  D.put('nadoboard-draft:pc:ab12', '{"a":1}');
+  ok(D.all().length === 1 && D.all()[0].key === 'nadoboard-draft:pc:ab12' && D.all()[0].data === '{"a":1}' && !fs.readdirSync(path.join(dd, 'drafts')).some(n => n.endsWith('.tmp')), 'drafts.js: 쓰고 읽기 (임시 파일 안 남음)');
+  let bad = false; try { D.put('../x', 'y'); } catch { bad = true; }
+  ok(bad, 'drafts.js: 이상한 이름(폴더 밖)은 거절');
+  D.del('nadoboard-draft:pc:ab12'); ok(D.all().length === 0, 'drafts.js: 지우기');
+  fs.rmSync(dd, { recursive: true, force: true });
   process.exit();
 })();

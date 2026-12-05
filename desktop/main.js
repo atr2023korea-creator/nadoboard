@@ -24,6 +24,8 @@ const printLib = require('./lib/print');
 const { createSecrets } = require('./lib/secret');
 const { cspFor } = require('./lib/csp');
 const channelLib = require('./lib/channel');
+const { createDrafts } = require('./lib/drafts');
+let drafts = null; // 자동 복구 초안 (userData/drafts, app 준비 뒤 만든다)
 const PKG = require('./package.json');
 const TEST_BUILD = channelLib.channelOf(PKG) === 'test'; // 시험판: 정식판 옆에 따로 깔린 비교용 판 (lib/channel.js)
 let updater = null; // 자동 업데이트 (lib/updater.js, app 준비 뒤 만든다)
@@ -178,6 +180,10 @@ function registerIpc() {
     remember(root.path, '');
     return { id: root.id, name: root.name };
   }));
+  // 자동 복구 초안: 쓰기·모두 읽기는 비동기, 지우기는 창이 닫힐 때도 끝나도록 동기 (lib/drafts.js)
+  ipcMain.handle('nado:draft-put', wrap((k, v) => drafts.put(k, v)));
+  ipcMain.handle('nado:draft-all', wrap(() => drafts.all()));
+  ipcMain.on('nado:draft-del', (e, k) => { try { e.returnValue = !!(String(e.senderFrame?.url || '').startsWith(ORIGIN + '/') && drafts.del(k)); /* 창이 닫히는 중(win 없음)에도 지운다 */ } catch { e.returnValue = false; } });
   ipcMain.handle('nado:stat', wrap((id, rel) => guard.stat(id, rel)));
   ipcMain.handle('nado:list', wrap((id, rel) => guard.list(id, rel)));
   ipcMain.handle('nado:read', wrap((id, rel) => {
@@ -330,6 +336,7 @@ else {
   app.whenReady().then(() => {
     recentFile = path.join(app.getPath('userData'), 'recent.json');
     prefsFile = path.join(app.getPath('userData'), 'desktop.json');
+    drafts = createDrafts(path.join(app.getPath('userData'), 'drafts'));
     secrets = createSecrets(path.join(app.getPath('userData'), 'secrets.json'), require('electron').safeStorage);
     applyTheme(themeLib.loadTheme(prefsFile));
     nativeTheme.on('updated', () => { if (win && theme === 'system') win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors)); });

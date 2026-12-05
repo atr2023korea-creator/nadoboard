@@ -14747,12 +14747,18 @@ addEventListener('pagehide', keepDraft);
 // 작품 파일은 건드리지 않는다(자동 저장 아님, 동기화도 안 함): 이 컴퓨터 안에 30초마다 초안만. 정상으로 닫으면(저장·저장 안 함 고름) 지운다.
 // 창(페이지)마다 칸이 따로라 브라우저 탭 두 개를 열어도 섞이지 않고, 다른 창이 살아 있는 동안(최근 90초 안에 남긴 초안)은 그 창 것을 묻지 않는다.
 const DRAFT_EVERY = 30000, DRAFT_LIVE = 90000, DRAFT_PC = DRAFT + ':pc:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// 데스크톱판: localStorage 는 몇 초 모아 디스크에 써서 강제 종료·정전 때 사라진다(실제로 꺼 보고 확인) → 기록 폴더에 파일로 바로 (desktop/lib/drafts.js)
+const draftDisk = () => !!(window.nadoDesktop?.draftPut && window.nadoDesktop?.draftDel);
 function keepDraftPc() {
   if (isTouch()) return;
-  try { if (!dirty) localStorage.removeItem(DRAFT_PC); else localStorage.setItem(DRAFT_PC, JSON.stringify({ at: Date.now(), name: fileName, folder: dir?.name || '', doc: serialize(), setting: settingHasContent() ? serializeSetting() : '', outline: outlineText })); } catch { }
+  try {
+    const data = dirty ? JSON.stringify({ at: Date.now(), name: fileName, folder: dir?.name || '', doc: serialize(), setting: settingHasContent() ? serializeSetting() : '', outline: outlineText }) : '';
+    if (draftDisk()) { if (data) window.nadoDesktop.draftPut(DRAFT_PC, data).catch?.(() => { }); else window.nadoDesktop.draftDel(DRAFT_PC); }
+    else if (data) localStorage.setItem(DRAFT_PC, data); else localStorage.removeItem(DRAFT_PC);
+  } catch { }
 }
 if (!/jsdom/i.test(navigator.userAgent)) setInterval(keepDraftPc, DRAFT_EVERY); // 시험(jsdom)에서는 돌리지 않는다: 타이머가 남으면 시험이 끝나지 않음
-addEventListener('pagehide', () => { if (!isTouch()) try { localStorage.removeItem(DRAFT_PC); } catch { } }); // 정상으로 닫음 = 저장했거나 '저장 안 하고 닫기'를 고름
+addEventListener('pagehide', () => { if (!isTouch()) try { if (draftDisk()) window.nadoDesktop.draftDel(DRAFT_PC); localStorage.removeItem(DRAFT_PC); } catch { } }); // 정상으로 닫음 = 저장했거나 '저장 안 하고 닫기'를 고름
 function dtRestoreDraft(d) {
   try {
     doc = parseNdc(d.doc);
@@ -14767,19 +14773,26 @@ async function offerDraft() {
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if ((k === DRAFT || k.startsWith(DRAFT + ':')) && k !== DRAFT_PC) keys.push(k); } } catch { }
   for (const k of keys) {
     let d = null; try { d = JSON.parse(localStorage.getItem(k) || 'null'); } catch { }
-    if (d && k.startsWith(DRAFT + ':pc:') && Date.now() - (d.at || 0) < DRAFT_LIVE) continue; // 다른 창이 아직 쓰는 중
-    if (d && d.doc) list.push(d);
-    try { localStorage.removeItem(k); } catch { }
+    if (d && k.startsWith(DRAFT + ':pc:') && Date.now() - (d.at || 0) < DRAFT_LIVE) continue; // 다른 창이 아직 쓰는 중 (웹: 브라우저 탭 여러 개)
+    if (d && d.doc) list.push({ ...d, drop: () => { try { localStorage.removeItem(k); } catch { } } });
+    else try { localStorage.removeItem(k); } catch { }
+  }
+  // 데스크톱판: 기록 폴더의 초안 파일 (한 번에 하나만 켜지는 앱이라, 켤 때 남아 있는 것은 모두 지난번 것)
+  if (draftDisk() && window.nadoDesktop.draftAll) {
+    let disk = []; try { disk = await window.nadoDesktop.draftAll() || []; } catch { }
+    for (const x of disk) { if (x.key === DRAFT_PC) continue; let d = null; try { d = JSON.parse(x.data); } catch { } if (d && d.doc) list.push({ ...d, drop: () => window.nadoDesktop.draftDel(x.key) }); else window.nadoDesktop.draftDel(x.key); }
   }
   list.sort((a, b) => (a.at || 0) - (b.at || 0));
   const yes = [];
-  for (const d of list) if (await ask(t('draft.ask', { name: (d.folder ? d.folder + '/' : '') + (d.name || t('fname.newShort')), when: new Date(d.at).toLocaleString() }))) yes.push(d);
+  // 대답을 들은 뒤에 지운다 (묻는 중에 또 꺼져도 초안이 남게)
+  for (const d of list) { const ok = await ask(t('draft.ask', { name: (d.folder ? d.folder + '/' : '') + (d.name || t('fname.newShort')), when: new Date(d.at).toLocaleString() })); if (ok) yes.push(d); else d.drop(); }
   for (const d of yes) {
     let w = window;
     if (dtHub() && dtBusy()) w = await dtNew({ home: false });
     if (!w) { try { localStorage.setItem(DRAFT + ':kept' + Date.now(), JSON.stringify(d)); } catch { } continue; } // 탭을 더 열 수 없으면 다음에 켤 때 다시 묻는다
     try { w.closeHome?.(); } catch { }
     w.dtRestoreDraft(d);
+    try { w.keepDraftPc?.(); } catch { } d.drop(); // 되살린 글은 그 탭의 새 초안으로 곧바로 남긴 뒤 옛 초안을 지운다
   }
 }
 if (dtTop === window) setTimeout(offerDraft, 300); // PC도 (갑자기 꺼진 뒤 다시 켜면 묻는다)

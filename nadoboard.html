@@ -3266,6 +3266,7 @@ const I18N = {
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
     'tip.syn.structure': '이야기 구조\n이 화를 어떤 순서로 짤지 골라요. "장르에 맞게 자동"이면 공포는 공포 4단계, 개그는 기승전결, 나머지는 웹툰 한 화 구조를 써요.',
     'syn.audience': '독자층', 'syn.audience.none': '정하지 않음',
+    'syn.back.h': '저장 안 된 시놉시스를 되살렸어요', 'syn.back': '이 작품의 작품설정에 시놉시스(또는 핵심 대사)가 비어 있어서, 이 컴퓨터에 남아 있던 마지막으로 쓴 글을 넣었어요. 시놉시스 탭에서 확인하고 [저장]을 누르면 파일에 써요.',
     'syn.first': '1단계: 시놉시스부터 써요. 몇 줄만 대충 써도 괜찮아요. 매체와 장르를 고르면 그다음은 나도보드가 도와줘요.',
     'syn.medium': '매체', 'syn.medium.desc': '무엇으로 만들 대본인지 골라요. 칸 이름과 Claude 요청이 매체에 맞게 바뀌어요.',
     'syn.max3': '장르는 3개까지 고를 수 있어요',
@@ -4055,6 +4056,7 @@ const I18N = {
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
     'tip.syn.structure': 'Story structure\nChoose the order this episode follows. "Automatic by genre" uses the four horror stages for horror, kishōtenketsu for comedy, and the webtoon episode structure for the rest.',
     'syn.audience': 'Audience', 'syn.audience.none': 'Not set',
+    'syn.back.h': 'Unsaved synopsis restored', 'syn.back': 'The work settings of this work had no synopsis (or key lines), so the last text you wrote, kept on this computer, was put back. Check it in the Synopsis tab and press [Save] to write it to the file.',
     'syn.first': 'Step 1: start with the synopsis. A few rough lines are fine. Pick the medium and genres, and NadoBoard helps with the rest.',
     'syn.medium': 'Medium', 'syn.medium.desc': 'Choose what this script is for. Section names and Claude requests change to fit the medium.',
     'syn.max3': 'You can pick up to 3 genres',
@@ -5117,7 +5119,8 @@ async function save(as, { quiet = false, noStyle = false } = {}) {
     cloud.staleWarned = false;
     await writePendingImgs();
     if (settingHasContent() || settingFile) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; }
-    if (outlineText.trim() || outlineFile) await saveMaster();
+    synDraftKeep(); // 쓰다 만 시놉시스도 이 컴퓨터에 한 벌 (작품설정이 비어 열리면 되살림)
+    if (outlineText.trim() || outlineFile) await saveMaster(undefined, { withSetting: false });
     const text = serialize();
     const vp = viewPath(name); // 소설·영상 판: 같은 폴더의 꼬리 파일 (작품_1화_소설.ndc)
     await backupBeforeWrite(vp, text);
@@ -5279,12 +5282,14 @@ async function openDirHandle(d, want, { first = false } = {}) {
     if (await dtDupStop(d, name)) return; // 다른 탭에 이미 열린 화: 그 탭으로
     if (name && !viewOnly) nd = parseNdc(await (await getFile(d, name)).text());
     dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; viewFiles = tails; clearTimeout(autoSaveT);
+    const synBack = synDraftRestore();
     doc = nd || { ...newDoc(), title: setTitle };
     fileName = name; dirty = false;
     if (medView !== 'webtoon' && name) doc = await readViewDoc(name, medView, doc); // 가운데 [소설]·[영상] 판을 보고 있었으면 그 판
     renderMed();
     await loadImages(); await fixNdxViews(); render();
     dirty = false; await markBase(); updateTitle();
+    if (synBack) { dirty = true; updateTitle(); }
     if (curTab === 'syn') { if (nd) showTab('conti'); else renderSynDialog(); } // 처음 화면이 시놉시스 탭이면: 대본이 있는 화는 표로, 아니면 시놉시스 칸을 이 작품 글로 (2026-12-04 설치판: 작품을 열어도 시놉시스가 빈 칸으로 보임)
     if (!nd && !viewOnly && settingHasContent()) showTab('setting');
     // 작품·화를 열 때는 동기화하지 않는다 (2026-12-03: 화를 옮길 때마다 동기화가 돌아 가짜 충돌 판정으로 서버 옛 판이 받아져 쓴 글을 덮음). 맞추기는 저장한 뒤·[지금 맞추기]
@@ -5293,6 +5298,7 @@ async function openDirHandle(d, want, { first = false } = {}) {
     toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
     closeHome(); // 작품을 열면 홈 화면을 닫는다
+    if (synBack) showProblem(t('syn.back.h'), { why: t('syn.back') });
   } catch (e) { toast(e.message); }
 }
 /* ================= 데스크톱판 (desktop/, window.nadoDesktop 이 있을 때만) ================= */
@@ -6046,7 +6052,24 @@ async function backupBeforeWrite(name, text, note) {
   for (const n of NadoMaster.prune([...names, bn], nowDate())) { try { await bd.removeEntry(n); } catch { } }
 }
 // 마스터 저장: 예전 구성.md 로 열린 작품이면 마스터로 쓰고 구성.md 는 백업한 뒤 지운다 (데스크톱판은 fsguard 가 치움)
-async function saveMaster(note) {
+// 시놉시스·핵심 대사 보관본: 쓸 때마다 이 컴퓨터(localStorage)에 작품 폴더별로 한 벌. 클라우드로 보내지 않는다.
+// 작품을 열었는데 작품설정의 시놉시스가 비어 있고 보관본이 있으면 되살리고 가운데 창으로 알린다 (어떤 길로 빠졌든 다시 쓰지 않게)
+const SYN_DRAFT = 'nadoboard-syn-draft';
+function synDraftKeep() {
+  const k = folderKey(); if (!k) return;
+  try { const o = JSON.parse(localStorage.getItem(SYN_DRAFT) || '{}'); delete o[k]; o[k] = { synopsis: setting.synopsis || '', keyLines: setting.keyLines || '', at: Date.now() }; const ks = Object.keys(o); while (ks.length > 100) delete o[ks.shift()]; localStorage.setItem(SYN_DRAFT, JSON.stringify(o)); } catch { }
+}
+function synDraftRestore() {
+  let dr = null; try { dr = JSON.parse(localStorage.getItem(SYN_DRAFT) || '{}')[folderKey()] || null; } catch { }
+  if (!dr) return false;
+  let n = 0;
+  if (!setting.synopsis.trim() && String(dr.synopsis || '').trim()) { setting.synopsis = dr.synopsis; n++; }
+  if (!String(setting.keyLines || '').trim() && String(dr.keyLines || '').trim()) { setting.keyLines = dr.keyLines; n++; }
+  return n > 0;
+}
+async function saveMaster(note, { withSetting = true } = {}) {
+  // 2026-12-05 대표님: 목차는 남았는데 시놉시스가 빠짐 → 목차를 쓸 때는 언제나 작품설정도 함께 (save 는 바로 앞에서 이미 씀)
+  if (withSetting && dir && (settingHasContent() || settingFile)) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; synDraftKeep(); }
   const on = outlineName(), text = serializeOutline(), old = outlineFile;
   if (note && window.nadoDesktop?.write && dir?._root != null) {
     const r = await window.nadoDesktop?.write?.(dir._root, on, text, note);
@@ -11437,7 +11460,7 @@ $('#b-addcut').onclick = addCut;
 $('#b-addscene').onclick = addScene;
 $('#b-addchar').onclick = () => { setting.characters.push(newChar()); renderSetting(); touch(); $('#s-chars').lastElementChild?.querySelector('input')?.focus(); };
 $('#s-style').addEventListener('input', e => { setting.style = e.target.value; touch(); });
-$('#s-synopsis').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); });
+$('#s-synopsis').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); synDraftKeep(); });
 // 시놉시스로 얼개 만들기
 function openSyn(first) { hideTip(); renderSynDialog(); renderParts(); $('#syn-first').hidden = !first; showTab('syn'); { const d = $('#syn-dlg'); if (!d.open) { if (d.show) d.show(); else d.open = true; } } if (first) $('#syn-text').focus(); }
 $('#b-syn').onclick = () => openSyn(false);
@@ -13603,8 +13626,8 @@ $('#linezoom-close').onclick = () => $('#linezoom-dlg').close();
 // 켜면 늘 홈 화면부터 (2026-12-05 대표님 "프로그램 열면 시작화면이 홈에서 시작하지 않음"): 홈이 떠 있으면 시놉시스 탭으로 넘어가지 않는다
 function synFirst() { if (!$('#home')?.hidden) return; if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
-$('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); fitSynText(); });
-$('#syn-keylines').addEventListener('input', e => { setting.keyLines = e.target.value; touch(); renderKeyHint(); });
+$('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); fitSynText(); synDraftKeep(); });
+$('#syn-keylines').addEventListener('input', e => { setting.keyLines = e.target.value; touch(); renderKeyHint(); synDraftKeep(); });
 $('#b-key-hint-go').onclick = () => { const k = $('#syn-keylines'); k.scrollIntoView({ block: 'center' }); k.focus(); };
 $('#b-key-hint-x').onclick = () => { prefs.keyHintOff = true; savePrefs(); renderKeyHint(); };
 // 시놉시스 칸 크기: 고른 높이(prefs.synH)가 있으면 그 높이, 없으면 글에 맞춰 화면 절반까지 저절로

@@ -42,7 +42,7 @@ setTimeout(async () => {
   // 2. 헤더 메뉴 접기
   const bar = $('header.bar');
   ok(!bar.classList.contains('menu-open') && $('#b-menu').dataset.tip.startsWith('메뉴\n'), '메뉴 버튼(말풍선 있음), 처음엔 접힘');
-  ok([...w.document.querySelectorAll('header.bar .hm')].map(b => b.id).join(',') === 'b-new,b-open,b-cloudw,b-aiget,b-syn,b-save,b-saveas,f-print,b-epver,b-restore,b-copy,b-share,b-notice,b-bug,b-fb,t-addscene,t-addcut,t-genall,t-videoall,b-gaps,b-check,b-text,b-prefs', '메뉴 안 항목: 파일(새 화·열기·작품 설정 한번에·저장·다른 이름·인쇄·AI용 복사·보내기·의견), 편집(씬·컷·그림·영상·빈 칸·검사), 파일 내용, 설정');
+  ok([...w.document.querySelectorAll('header.bar .hm')].map(b => b.id).join(',') === 'b-new,b-open,b-cloudw,b-aiget,b-syn,b-save,b-saveas,f-print,b-epver,b-restore,b-copy,b-share,b-notice,b-bug,b-fb,t-addscene,t-addcut,t-genall,t-videoall,b-gaps,b-check,e-aikeep,b-text,b-prefs', '메뉴 안 항목: 파일(새 화·열기·작품 설정 한번에·저장·다른 이름·인쇄·AI용 복사·보내기·의견), 편집(씬·컷·그림·영상·빈 칸·검사·최근 AI 결과), 파일 내용, 설정');
   $('#b-menu').click();
   ok(bar.classList.contains('menu-open') && $('#b-menu').getAttribute('aria-expanded') === 'true', '메뉴를 누르면 펼쳐짐');
 

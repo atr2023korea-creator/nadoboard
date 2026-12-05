@@ -2187,7 +2187,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-copy" class="hm" role="menuitem" data-ic="📋" data-kbd="Ctrl+Shift+C" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
             <button id="b-share" class="hm" role="menuitem" data-ic="📤" data-i18n="btn.share" data-tip-key="tip.share" hidden></button>
             <button id="b-pub" role="menuitem" data-ic="📤" data-i18n="btn.pub" data-tip-key="tip.pub"></button>
-            <button id="b-pub-all" role="menuitem" data-ic="📚" data-i18n="btn.pubAll" data-tip-key="tip.pubAll"></button>
+            <button id="b-pub-all" role="menuitem" data-ic="📚" data-tip-key="tip.pubAll"></button>
             <hr>
             <button id="b-notice" class="hm" role="menuitem" data-ic="info" data-i18n="btn.notice" data-tip-key="tip.notice"></button>
             <button id="b-bug" class="hm" role="menuitem" data-ic="warn" data-i18n="btn.bug" data-tip-key="tip.bug"></button>
@@ -3525,6 +3525,7 @@ const I18N = {
     'cloud.sameAsk': '클라우드에 「{name}」이라는 작품이 이미 있어요 (마지막으로 바꾼 때 {when}). 이 폴더를 그 작품에 이어서 동기화할까요? [취소]를 누르면 새 작품으로 올려요.',
     'btn.pub': '나도컷에 올리기', 'tip.pub': '나도컷에 올리기\n이 화를 말풍선까지 그림으로 구워 나도컷 웹툰관에 올려요. 처음 올릴 때는 작품 정보(필명·등급)를 정해요. 크레딧은 들지 않아요.',
     'btn.pubAll': '나도컷에 전체 올리기', 'tip.pubAll': '나도컷에 전체 올리기\n이 작품의 모든 화(또는 고른 범위)를 차례로 나도컷에 올려요. 소설·웹툰·영상 모두 돼요. 이미 올린 화는 건너뛸지 새 판으로 바꿀지 한 번만 묻고, 끝나면 \'완결\' 표시도 함께 올릴 수 있어요. 크레딧은 들지 않아요.',
+    'btn.pubAllM': '나도컷에 {m} 전체 올리기', 'pub.allHm': '나도컷에 {m} 전체 올리기', 'btn.pubAllGoM': '{m} 전체 올리기',
     'pub.allH': '나도컷에 전체 올리기', 'btn.pubAllGo': '전체 올리기', 'tip.pubAllGo': '전체 올리기\n고른 범위의 화를 처음부터 차례로 올려요. 올리는 동안 진행과 남은 시간이 보이고, [그만]을 누르면 지금 화까지만 올려요.',
     'pub.range': '올릴 화', 'tip.pub.range': '올릴 화 (범위)\n처음 화와 끝 화를 골라요. 기본은 모든 화예요. 고른 판(소설·웹툰·영상)의 파일이 있는 화만 올라가요.', 'tip.pub.from': '처음 화\n여기부터 올려요.', 'tip.pub.to': '끝 화\n여기까지 올려요.',
     'pub.done': '완결로 표시', 'tip.pub.done': '완결로 표시\n다 올린 뒤 나도컷에 이 작품을 \'완결\'로 표시해요. 연재 중이면 끄세요.',
@@ -4371,6 +4372,7 @@ const I18N = {
     'cloud.sameAsk': 'A cloud work named "{name}" already exists (last changed {when}). Sync this folder with that work? Press [Cancel] to upload it as a new work.',
     'btn.pub': 'Publish to NadoCut', 'tip.pub': 'Publish to NadoCut\nBake this episode into pictures with speech balloons and publish it to the NadoCut webtoon hall. The first time, set the work info (pen name, rating). No credits are used.',
     'btn.pubAll': 'Publish all to NadoCut', 'tip.pubAll': 'Publish all to NadoCut\nPublishes every episode of this work (or a chosen range) to NadoCut in order. Works for novels, webtoons and videos. For episodes already published it asks once whether to skip them or replace them with a new version, and at the end it can mark the work as completed. No credits are used.',
+    'btn.pubAllM': 'Publish all {m} to NadoCut', 'pub.allHm': 'Publish all {m} to NadoCut', 'btn.pubAllGoM': 'Publish all {m}',
     'pub.allH': 'Publish all to NadoCut', 'btn.pubAllGo': 'Publish all', 'tip.pubAllGo': 'Publish all\nPublishes the chosen episodes in order from the first. Progress and time left are shown; [Stop] stops after the current episode.',
     'pub.range': 'Episodes', 'tip.pub.range': 'Episodes (range)\nChoose the first and last episode. All episodes by default. Only episodes that have a file of the chosen version (novel, webtoon, video) are published.', 'tip.pub.from': 'First episode\nStart publishing here.', 'tip.pub.to': 'Last episode\nPublish up to here.',
     'pub.done': 'Mark as completed', 'tip.pub.done': 'Mark as completed\nAfter publishing, marks this work as completed on NadoCut. Leave it off while it is still running.',
@@ -12516,7 +12518,7 @@ async function dropInto(tg, files) {
       const k = await dropAsk(t('drop.hasPicH'), t('drop.hasChar', { name: ch.name || t('noname') }), [{ key: 'replace', label: t('btn.dropFront'), tip: t('tip.dropFront') }, { key: 'add', label: t('btn.dropAdd'), tip: t('tip.dropAdd') }]);
       if (!k) return; front = k === 'replace';
     }
-    const items = []; for (const f of pics) items.push({ img: await dropImg(f, 1600), role: '', note: dropRole(f) });
+    const items = []; for (const f of pics) items.push({ img: await dropImg(f, 1600), role: '', note: '' }); // 시트 메모는 사람이 쓰는 칸 (파일 이름을 넣지 않음)
     if (front) ch.sheets.unshift(...items); else ch.sheets.push(...items);
     if (texts.length) ch.memo = [ch.memo, ...(await readTexts(texts))].filter(x => String(x || '').trim()).join('\n');
     const got = [...(items.length ? [t('drop.g.pics', { n: items.length })] : []), ...(texts.length ? [t('drop.g.memo')] : [])];
@@ -13084,6 +13086,7 @@ function pubPen() { try { return localStorage.getItem('nadoboard-pub-pen') || ''
 function pubForm(mine, all = false) {
   const dlg = $('#pub-dlg'), eps = pubEps(), cur = fileName || eps[0].file;
   // [나도컷에 전체 올리기] (2026-12-05 대표님 "소설 전체 올리기가 없네?"): 화 하나 대신 범위(처음~끝 화)와 '완결' 표시
+  const allName = () => { if (!all) return; const m = t('med.' + ($('#pub-med').value || 'webtoon')); $('#pub-h').textContent = t('pub.allHm', { m }); $('#pub-go').textContent = t('btn.pubAllGoM', { m }); };
   $('#pub-h').textContent = t(all ? 'pub.allH' : 'pub.h');
   $('#pub-go').textContent = t(all ? 'btn.pubAllGo' : 'btn.pubGo'); $('#pub-go').dataset.tip = t(all ? 'tip.pubAllGo' : 'tip.pubGo');
   $('#pub-ep-row').hidden = all; $('#pub-range-row').hidden = !all; $('#pub-done-row').hidden = !all; $('#pub-done').checked = false;
@@ -13103,7 +13106,7 @@ function pubForm(mine, all = false) {
   };
   // 같은 제목이라도 판(medium)이 같은 작품만 고른다 (웹툰·소설·영상은 따로 된 작품)
   const fillWork = () => {
-    const med = $('#pub-med').value, mm = mine.filter(w => pubWorkMed(w) === med);
+    const med = $('#pub-med').value, mm = mine.filter(w => pubWorkMed(w) === med); allName();
     const same = mm.filter(w => w.title === title), other = mm.filter(w => w.title !== title);
     $('#pub-work').replaceChildren(...[...same, ...other].map(w => el('option', { value: w.id }, `${w.title} · ${w.pen}`)), el('option', { value: '' }, t('pub.workNew')));
     $('#pub-work').value = same[0]?.id || '';
@@ -13411,6 +13414,10 @@ async function pubRun(f) {
 }
 $('#b-pub').onclick = () => pubOpen();
 $('#b-pub-all').onclick = () => pubOpen(true);
+// 메뉴 이름은 이 작품 매체로: '나도컷에 소설 전체 올리기' · '웹툰 전체' · '영상 전체' (대표님 12-05)
+const pubAllLabel = () => { $('#b-pub-all').textContent = t('btn.pubAllM', { m: t('med.' + (setting?.medium ? pubBaseMed() : shownMed())) }); };
+for (const ev of ['pointerdown', 'focusin', 'keydown']) $('#mb-file').addEventListener(ev, pubAllLabel);
+queueMicrotask(() => { try { pubAllLabel(); } catch { } });
 if (!canNado()) $('#b-pub').hidden = $('#b-pub-all').hidden = true;
 async function closeWebtoonViewer() {
   const dlg = $('#wv-dlg'), vw = $('#wv-frame').contentWindow;

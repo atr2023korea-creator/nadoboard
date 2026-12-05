@@ -56,12 +56,12 @@ const probClose = () => { $('#prob-close').click(); };
     dir = __fdir; fileName = '거북이날다_1화.ndc'; folderFiles = Object.keys(${JSON.stringify(FILES)}); viewFiles = []; dirty = false;
     dirEps = () => [1, 2, 3].map(n => ({ order: n, file: '거북이날다_' + n + '화.ndc', title: n + '번째' })); 1`);
   const b = $('#b-pub-all');
-  ok(b && !b.hidden && b.textContent.trim() === '나도컷에 전체 올리기' && !/AI/.test(b.textContent) && b.dataset.tipKey === 'tip.pubAll' && b.previousElementSibling.id === 'b-pub', '파일 메뉴 [나도컷에 올리기] 옆에 [나도컷에 전체 올리기] (말풍선, 크레딧 없어 AI 없음)');
+  ok(b && !b.hidden && (run('pubAllLabel()'), b.textContent.trim() === '나도컷에 소설 전체 올리기') && !/AI/.test(b.textContent) && b.dataset.tipKey === 'tip.pubAll' && b.previousElementSibling.id === 'b-pub', '파일 메뉴 [나도컷에 올리기] 옆에 [나도컷에 전체 올리기] (말풍선, 크레딧 없어 AI 없음)');
   // A. 기존 작품에 1화가 이미 있음 → [건너뛰기] → 2·3화 + 완결
   const mine = [[200, { works: [{ id: 'w-n', title: '거북이날다', pen: '바다작가', status: 'live', medium: 'novel', episodes: [{ n: 1, status: 'live' }] }] }]];
   calls = []; plan = { 'GET /v1/pub/mine': mine.slice() };
   w.__p = run('pubOpen(true)'); ok(await until(() => $('#pub-dlg').open), '전체 올리기 창이 열림');
-  ok($('#pub-h').textContent === '나도컷에 전체 올리기' && $('#pub-ep-row').hidden && !$('#pub-range-row').hidden && !$('#pub-done-row').hidden && $('#pub-go').textContent === '전체 올리기', '창: 제목·범위(처음~끝 화)·완결 표시, 화 하나 고르기는 숨김');
+  ok($('#pub-h').textContent === '나도컷에 소설 전체 올리기' && $('#pub-ep-row').hidden && !$('#pub-range-row').hidden && !$('#pub-done-row').hidden && $('#pub-go').textContent === '소설 전체 올리기', '창: 제목·범위(처음~끝 화)·완결 표시, 화 하나 고르기는 숨김');
   ok($('#pub-from').value === '0' && $('#pub-to').value === '2' && $('#pub-from').options.length === 3 && $('#pub-med').value === 'novel' && $('#pub-work').value === 'w-n', '기본: 모든 화, 소설 판, 같은 제목 작품');
   ok([...$('#pub-dlg').querySelectorAll('select, #pub-done')].every(x => x.dataset.tipKey || x.closest('[data-tip-key]')), '새 칸에 말풍선');
   $('#pub-done').checked = true; $('#pub-go').click();
@@ -92,6 +92,17 @@ const probClose = () => { $('#prob-close').click(); };
   ok(seq().join(' | ') === 'GET /v1/pub/mine | POST /v1/pub/works | PUT /v1/pub/works/w-new/episodes/2 | PUT /v1/pub/works/w-new/episodes/3 | PUT /v1/pub/works/w-new', '새 작품: 작품 한 번 만들고 고른 범위(2~3화)를 그 작품에 (' + seq().join(' | ') + ')');
   ok(calls[1].body.done === true && calls[1].body.medium === 'novel', '새 작품 만들 때 완결·소설');
   ok(run(`t('pub.all.st', { ep: '3화', i: 2, n: 4, p: 25 })`) === '3화 올리는 중 (2/4화 · 25%)' && run(`t('pub.all.left', { t: '1분' })`) === '남은 시간 약 1분', '진행 글: 몇 번째 화·%·남은 시간');
+  probClose(); await wait();
+  // D. 웹툰: 화마다 웹툰뷰어로 구운 세로 그림 → 그림 올리기 → 화 (기존 게시와 같은 길)
+  run(`setting.medium = ''; folderFiles = Object.keys(${JSON.stringify(FILES)}); 1`);
+  calls = []; plan = { 'GET /v1/pub/mine': [[200, { works: [{ id: 'w-t', title: '거북이날다', pen: '바다작가', status: 'live', medium: 'webtoon', episodes: [] }] }]], 'POST /v1/pub/blobs/missing': [[200, { missing: [] }], [200, { missing: [] }]] };
+  w.__p = run('pubOpen(true)'); await until(() => $('#pub-dlg').open);
+  ok($('#pub-med').value === 'webtoon' && $('#pub-h').textContent === '나도컷에 웹툰 전체 올리기' && $('#pub-go').textContent === '웹툰 전체 올리기', '웹툰 작품: [나도컷에 웹툰 전체 올리기]');
+  $('#pub-to').value = '1'; $('#pub-to').dispatchEvent(new w.Event('change'));
+  $('#pub-go').click(); await w.__p;
+  const puts = calls.filter(c => /^\/v1\/pub\/works\/w-t\/episodes\//.test(c.p));
+  ok(puts.map(c => c.p.split('/').pop()).join() === '1,2' && puts.every(c => Array.isArray(c.body.images) && c.body.images.length === 3), '웹툰: 고른 1~2화를 화마다 구운 그림 조각으로 (' + seq().join(' | ') + ')');
+  ok(/2개 화를 올렸어요/.test($('#prob-h').textContent), '웹툰 끝 알림: ' + $('#prob-h').textContent);
   probClose(); await wait();
   // 번역 짝
   const keys = Object.keys(run('I18N.ko')).filter(k => /^(btn\.pubAll|tip\.pubAll|pub\.all|pub\.allH|pub\.range|tip\.pub\.(range|from|to|done)|pub\.done)/.test(k));

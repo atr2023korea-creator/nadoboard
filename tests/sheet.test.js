@@ -51,7 +51,8 @@ const png = name => new Blob([name], { type: 'image/png' });
   // 끌어다 놓기로도
   const box2 = $('#s-chars .char:nth-child(2) .sheetbox');
   const ev = new w.Event('drop', { bubbles: true, cancelable: true }); ev.dataTransfer = { files: [new w.File(['x'], 'j.png', { type: 'image/png' })] };
-  box2.dispatchEvent(ev); await wait();
+  w.__autoAsk = 'add'; // 시트가 이미 있으면 [맨 앞에 두기]/[뒤에 더하기]를 묻는다 (어디에나 끌어다 놓기, 12-05)
+  box2.dispatchEvent(ev); await wait(); delete w.__autoAsk;
   ok(run('setting.characters[1].sheets.length') === 2, '시트 상자에 끌어다 놓기');
 
   // 4. 저장 형식: 용도 꼬리표 '시트', 여러 인물 시트는 이름을 모두 붙인 한 파일

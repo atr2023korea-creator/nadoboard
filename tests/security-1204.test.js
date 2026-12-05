@@ -152,13 +152,15 @@ const chunks = (n, size) => new ReadableStream({ start(c) { for (let i = 0; i < 
       ok((await call('GET', '/v1/pub/works/w1/1')).status === 404 && !(await call('GET', '/v1/pub/works/w1')).j.episodes.some(e => e.n === 1), T('막힘 표시가 있으면 status가 ready여도 독자에게 안 보임'));
       pub.admin.unblock('w1', 1);
       ok((await call('GET', '/v1/pub/works/w1/1')).status === 200, T('운영자가 풀면 공개'));
-      // 작품째 막힌 계정: 지우고 새로 올려도 검토 대기
+      // 작품째 막힌 계정이 새로 올려도 바로 공개 (2026-12-05 대표님 "다 승인하고 바로 올려 나중에 문제되면 그때 내리던지" — 예전: 검토 대기). 운영자가 다시 막을 수 있음
       pub.admin.block('w1');
       await call('DELETE', '/v1/pub/works/w1', { as: 'a' });
       r = await call('POST', '/v1/pub/works', { as: 'a', body: { slug: 'w2', title: '새 작품', pen: '가', rights: true } });
-      ok(r.status === 201 && r.j.status === 'review', T('막힌 작품이 있는 계정의 새 작품 → 검토 대기'));
+      ok(r.status === 201 && r.j.status === 'live', T('막힌 작품이 있는 계정의 새 작품도 바로 공개'));
       r = await call('PUT', '/v1/pub/works/w2/episodes/1', { as: 'a', body: { title: '1화', images: ['assets/' + h + '.webp'] } });
-      ok(r.j.status === 'review' && !(await call('GET', '/v1/pub/catalog')).j.works.some(w => w.id === 'w2') && (await call('GET', '/v1/pub/works/w2/1')).status === 404, T('검토 대기 작품의 화는 목록·주소 어디에도 안 보임'));
+      ok(r.j.status === 'live' && (await call('GET', '/v1/pub/works/w2/1')).status === 200, T('그 화도 바로 공개'));
+      pub.admin.block('w2');
+      ok((await call('GET', '/v1/pub/works/w2/1')).status === 404, T('운영자가 막으면(내리기) 안 보임'));
       r = await call('POST', '/v1/pub/works', { as: 'b', body: { slug: 'w3', title: '착한 작품', pen: '나', rights: true } });
       ok(r.j.status === 'live', T('다른(막힌 적 없는) 계정은 바로 공개'));
       pub.admin.unblock('w2');

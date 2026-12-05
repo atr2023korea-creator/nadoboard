@@ -60,7 +60,7 @@ const gemini = ['---', 'title: 별빛 우체국', '---', '**작품명:** 무시�
   ok(run('setting.refs.length') === 2 && $$('#syn-refs .ref').length === 2 && $('#syn-refs video') && run(`setting.refs.map(r => r.role).join()`) === 'promo,anim', '영상·움짤은 참고 자료 줄에 미리보기 (영상은 video)');
   ok($$('#syn-refs button').every(x => x.dataset.tip), '참고 자료 줄 버튼에 말풍선');
   drop([F('보고서.pdf', '%PDF', 'application/pdf')]); await wait(40);
-  ok($('#prob-dlg').open && /넣을 수 없는 파일/.test($('#prob-h').textContent) && /보고서\.pdf/.test($('#prob-why').textContent), '넣을 수 없는 파일은 가운데 창으로');
+  ok($('#prob-dlg').open && /넣을 수 없/.test($('#prob-h').textContent) && /보고서\.pdf/.test($('#prob-why').textContent), '넣을 수 없는 파일은 가운데 창으로');
   $('#prob-close').click();
   // 저장: assets/에 복사, 작품설정.md에는 경로만
   w.__autoAsk = true;

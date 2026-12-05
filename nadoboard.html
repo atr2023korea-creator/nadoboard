@@ -2187,6 +2187,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="b-copy" class="hm" role="menuitem" data-ic="📋" data-kbd="Ctrl+Shift+C" data-i18n="btn.copy" data-tip-key="tip.copy"></button>
             <button id="b-share" class="hm" role="menuitem" data-ic="📤" data-i18n="btn.share" data-tip-key="tip.share" hidden></button>
             <button id="b-pub" role="menuitem" data-ic="📤" data-i18n="btn.pub" data-tip-key="tip.pub"></button>
+            <button id="b-pub-all" role="menuitem" data-ic="📚" data-i18n="btn.pubAll" data-tip-key="tip.pubAll"></button>
             <hr>
             <button id="b-notice" class="hm" role="menuitem" data-ic="info" data-i18n="btn.notice" data-tip-key="tip.notice"></button>
             <button id="b-bug" class="hm" role="menuitem" data-ic="warn" data-i18n="btn.bug" data-tip-key="tip.bug"></button>
@@ -2470,7 +2471,8 @@ body.narrow header.bar .dd hr{display:none}
 <dialog id="paste-dlg" aria-labelledby="paste-h"><h3 id="paste-h" tabindex="-1" data-i18n="paste.h"></h3><p class="desc" data-i18n="paste.desc"></p><div class="syn-actions"><button id="paste-copy" type="button" data-i18n="btn.pasteCopy" data-tip-key="tip.pasteCopy"></button></div><textarea id="paste-ta" data-i18n-ph="paste.ph" data-tip-key="tip.pasteTa"></textarea><div class="syn-actions"><button id="paste-ok" type="button" class="primary" data-i18n="btn.pasteOk" data-tip-key="tip.pasteOk"></button><button id="paste-no" type="button" data-i18n="btn.cancel" data-tip-key="tip.pasteNo"></button></div></dialog>
 <dialog id="pub-dlg" aria-labelledby="pub-h"><h3 id="pub-h" tabindex="-1" data-i18n="pub.h"></h3>
   <div class="pub-form">
-    <label class="pub-row" data-tip-key="tip.pub.ep"><span data-i18n="pub.ep"></span><select id="pub-ep" data-tip-key="tip.pub.ep"></select></label>
+    <label class="pub-row" id="pub-ep-row" data-tip-key="tip.pub.ep"><span data-i18n="pub.ep"></span><select id="pub-ep" data-tip-key="tip.pub.ep"></select></label>
+    <div class="pub-row" id="pub-range-row" data-tip-key="tip.pub.range" hidden><span data-i18n="pub.range"></span><select id="pub-from" data-tip-key="tip.pub.from"></select> ~ <select id="pub-to" data-tip-key="tip.pub.to"></select></div>
     <label class="pub-row" data-tip-key="tip.pub.med"><span data-i18n="pub.med"></span><select id="pub-med" data-tip-key="tip.pub.med"></select></label>
     <label class="pub-row" id="pub-work-row" data-tip-key="tip.pub.work"><span data-i18n="pub.work"></span><select id="pub-work" data-tip-key="tip.pub.work"></select></label>
     <fieldset id="pub-new"><legend data-i18n="pub.newH"></legend>
@@ -2483,6 +2485,7 @@ body.narrow header.bar .dd hr{display:none}
       <label class="pub-check" data-tip-key="tip.pub.ai"><input type="checkbox" id="pub-ai" checked> <span data-i18n="pub.ai"></span></label>
       <label class="pub-check pub-must" data-tip-key="tip.pub.rights"><input type="checkbox" id="pub-rights"> <span data-i18n="pub.rights"></span></label>
     </fieldset>
+    <label class="pub-check" id="pub-done-row" data-tip-key="tip.pub.done" hidden><input type="checkbox" id="pub-done"> <span data-i18n="pub.done"></span></label>
     <div class="pub-row" data-tip-key="tip.pub.when"><span data-i18n="pub.when"></span>
       <label><input type="radio" name="pub-when" value="now" checked> <span data-i18n="pub.now"></span></label>
       <label><input type="radio" name="pub-when" value="at"> <span data-i18n="pub.at"></span></label>
@@ -3521,6 +3524,15 @@ const I18N = {
     'dir.plot': '줄거리', 'dir.plot.ph': '이 화에서 일어나는 일을 3~6줄로 (줄마다 한 장면씩 써도 좋아요)', 'tip.dir.plot': '대충의 줄거리\n이 화에 들어갈 줄거리를 여러 줄로 써요. 프로젝트의 줄거리 칸에 저장되고, 대본을 만들 때 Claude가 이 흐름대로 씬·컷을 나눠요.', 'dir.sum.from': '(요약)', 'dir.hookStyle': '훅 방식', 'dir.hookStyle.ph': '예: 결정 직전에 끊기', 'tip.dir.hookStyle': '훅 방식\n화 끝을 어떻게 끊을지예요(끝 훅의 내용과 따로). 위 버튼으로 골라도 돼요.',
     'cloud.sameAsk': '클라우드에 「{name}」이라는 작품이 이미 있어요 (마지막으로 바꾼 때 {when}). 이 폴더를 그 작품에 이어서 동기화할까요? [취소]를 누르면 새 작품으로 올려요.',
     'btn.pub': '나도컷에 올리기', 'tip.pub': '나도컷에 올리기\n이 화를 말풍선까지 그림으로 구워 나도컷 웹툰관에 올려요. 처음 올릴 때는 작품 정보(필명·등급)를 정해요. 크레딧은 들지 않아요.',
+    'btn.pubAll': '나도컷에 전체 올리기', 'tip.pubAll': '나도컷에 전체 올리기\n이 작품의 모든 화(또는 고른 범위)를 차례로 나도컷에 올려요. 소설·웹툰·영상 모두 돼요. 이미 올린 화는 건너뛸지 새 판으로 바꿀지 한 번만 묻고, 끝나면 \'완결\' 표시도 함께 올릴 수 있어요. 크레딧은 들지 않아요.',
+    'pub.allH': '나도컷에 전체 올리기', 'btn.pubAllGo': '전체 올리기', 'tip.pubAllGo': '전체 올리기\n고른 범위의 화를 처음부터 차례로 올려요. 올리는 동안 진행과 남은 시간이 보이고, [그만]을 누르면 지금 화까지만 올려요.',
+    'pub.range': '올릴 화', 'tip.pub.range': '올릴 화 (범위)\n처음 화와 끝 화를 골라요. 기본은 모든 화예요. 고른 판(소설·웹툰·영상)의 파일이 있는 화만 올라가요.', 'tip.pub.from': '처음 화\n여기부터 올려요.', 'tip.pub.to': '끝 화\n여기까지 올려요.',
+    'pub.done': '완결로 표시', 'tip.pub.done': '완결로 표시\n다 올린 뒤 나도컷에 이 작품을 \'완결\'로 표시해요. 연재 중이면 끄세요.',
+    'pub.all.noneH': '올릴 화가 없어요', 'pub.all.none': '고른 범위에 {m} 파일이 있는 화가 없어요. 범위나 판을 바꿔 주세요.',
+    'pub.all.dupH': '이미 올린 화가 있어요', 'pub.all.dup': '{list}({n}개 화)는 이 나도컷 작품에 이미 올라가 있어요. 건너뛸까요, 지금 글로 새 판을 올릴까요?',
+    'btn.pubAllSkip': '건너뛰기', 'tip.pubAllSkip': '건너뛰기\n이미 올린 화는 그대로 두고 아직 안 올린 화만 올려요.', 'btn.pubAllRedo': '새 판으로 모두', 'tip.pubAllRedo': '새 판으로 모두\n이미 올린 화도 지금 글로 다시 올려 새 판으로 바꿔요.',
+    'pub.all.st': '{ep} 올리는 중 ({i}/{n}화 · {p}%)', 'pub.all.left': '남은 시간 약 {t}', 'pub.all.st.done': '완결 표시를 올리는 중',
+    'pub.all.doneH': '「{title}」 {n}개 화를 올렸어요', 'pub.all.failH': '「{title}」 올리기 중 안 된 화가 있어요', 'pub.all.done': '올린 화: {ok}', 'pub.all.skipped': '이미 올라가 있어서 건너뛴 화: {n}개', 'pub.all.marked': '나도컷에 \'완결\'로 표시했어요.', 'pub.all.stopped': '[그만]을 눌러 남은 화는 올리지 않았어요.', 'pub.all.fails': '안 된 화 (고친 뒤 다시 [전체 올리기]를 누르고 [건너뛰기]를 고르면 이 화만 올라가요):', 'pub.all.doneFail': '완결 표시를 올리지 못했어요 ({why})',
     'pub.h': '나도컷에 올리기', 'pub.daily': '오늘 올릴 수 있는 양을 다 썼어요. 내일 다시 올려 주세요.', 'pub.ep': '올릴 화', 'tip.pub.ep': '올릴 화\n나도컷에 올릴 화를 골라요. 화 번호는 프로젝트(목차)의 차례예요. 같은 화를 다시 올리면 새 판으로 바뀌어요.',
     'pub.work': '나도컷 작품', 'tip.pub.work': '나도컷 작품\n이 화를 넣을 나도컷 작품이에요. 처음 올리는 작품이면 [새 작품으로 처음 올리기]를 골라요.', 'pub.workNew': '새 작품으로 처음 올리기',
     'pub.newH': '처음 올리기: 작품 정보', 'pub.title': '제목', 'tip.pub.title': '제목\n나도컷에 보일 작품 제목이에요 (60자까지).', 'pub.pen': '필명', 'tip.pub.pen': '필명 (꼭 넣기)\n나도컷에 작가 이름으로 보여요. 1~20자, 이메일은 쓸 수 없어요.',
@@ -4358,6 +4370,15 @@ const I18N = {
     'dir.plot': 'Plot', 'dir.plot.ph': 'What happens in this episode, in 3-6 lines (one scene per line works too)', 'tip.dir.plot': 'Rough plot\nWrite this episode’s plot over several lines. It is saved in the project plot field, and Claude splits scenes and cuts along it when making the script.', 'dir.sum.from': '(summary)', 'dir.hookStyle': 'Hook style', 'dir.hookStyle.ph': 'e.g. cut right before the decision', 'tip.dir.hookStyle': 'Hook style\nHow to cut the end (separate from what the ending hook is). You can pick a button above.',
     'cloud.sameAsk': 'A cloud work named "{name}" already exists (last changed {when}). Sync this folder with that work? Press [Cancel] to upload it as a new work.',
     'btn.pub': 'Publish to NadoCut', 'tip.pub': 'Publish to NadoCut\nBake this episode into pictures with speech balloons and publish it to the NadoCut webtoon hall. The first time, set the work info (pen name, rating). No credits are used.',
+    'btn.pubAll': 'Publish all to NadoCut', 'tip.pubAll': 'Publish all to NadoCut\nPublishes every episode of this work (or a chosen range) to NadoCut in order. Works for novels, webtoons and videos. For episodes already published it asks once whether to skip them or replace them with a new version, and at the end it can mark the work as completed. No credits are used.',
+    'pub.allH': 'Publish all to NadoCut', 'btn.pubAllGo': 'Publish all', 'tip.pubAllGo': 'Publish all\nPublishes the chosen episodes in order from the first. Progress and time left are shown; [Stop] stops after the current episode.',
+    'pub.range': 'Episodes', 'tip.pub.range': 'Episodes (range)\nChoose the first and last episode. All episodes by default. Only episodes that have a file of the chosen version (novel, webtoon, video) are published.', 'tip.pub.from': 'First episode\nStart publishing here.', 'tip.pub.to': 'Last episode\nPublish up to here.',
+    'pub.done': 'Mark as completed', 'tip.pub.done': 'Mark as completed\nAfter publishing, marks this work as completed on NadoCut. Leave it off while it is still running.',
+    'pub.all.noneH': 'No episodes to publish', 'pub.all.none': 'No episode in the chosen range has a {m} file. Change the range or the version.',
+    'pub.all.dupH': 'Some episodes are already published', 'pub.all.dup': '{list} ({n} episodes) are already on this NadoCut work. Skip them, or publish the current text as a new version?',
+    'btn.pubAllSkip': 'Skip', 'tip.pubAllSkip': 'Skip\nLeaves the published episodes as they are and publishes only the ones not yet published.', 'btn.pubAllRedo': 'All as new versions', 'tip.pubAllRedo': 'All as new versions\nPublishes the already published episodes again with the current text, replacing them with new versions.',
+    'pub.all.st': 'Publishing {ep} ({i}/{n} · {p}%)', 'pub.all.left': 'about {t} left', 'pub.all.st.done': 'Marking as completed',
+    'pub.all.doneH': 'Published {n} episodes of "{title}"', 'pub.all.failH': 'Some episodes of "{title}" were not published', 'pub.all.done': 'Published: {ok}', 'pub.all.skipped': 'Skipped because already published: {n}', 'pub.all.marked': 'Marked as completed on NadoCut.', 'pub.all.stopped': 'You pressed [Stop], so the remaining episodes were not published.', 'pub.all.fails': 'Not published (fix them, then press [Publish all] again and pick [Skip] to publish only these):', 'pub.all.doneFail': 'Could not mark as completed ({why})',
     'pub.h': 'Publish to NadoCut', 'pub.daily': 'You have used up the upload limit for today. Please publish again tomorrow.', 'pub.ep': 'Episode', 'tip.pub.ep': 'Episode\nChoose the episode to publish. The episode number is its order in the project (outline). Publishing the same episode again replaces it.',
     'pub.work': 'NadoCut work', 'tip.pub.work': 'NadoCut work\nThe NadoCut work this episode goes into. For a work you have never published, choose [Publish as a new work].', 'pub.workNew': 'Publish as a new work',
     'pub.newH': 'First publish: work info', 'pub.title': 'Title', 'tip.pub.title': 'Title\nThe work title shown on NadoCut (up to 60 characters).', 'pub.pen': 'Pen name', 'tip.pub.pen': 'Pen name (required)\nShown as the author name on NadoCut. 1 to 20 characters, no email addresses.',
@@ -13060,15 +13081,24 @@ const pubWorkMed = w => w.medium === 'novel' ? 'novel' : w.medium === 'video' ? 
 const pubGenreName = k => GENRES[k]?.name?.ko || k;
 function pubPen() { try { return localStorage.getItem('nadoboard-pub-pen') || ''; } catch { return ''; } }
 // 화·작품 고르기 + 처음 올리기 정보 → { ep, workId, work, fields, publishAt } (취소면 null)
-function pubForm(mine) {
+function pubForm(mine, all = false) {
   const dlg = $('#pub-dlg'), eps = pubEps(), cur = fileName || eps[0].file;
+  // [나도컷에 전체 올리기] (2026-12-05 대표님 "소설 전체 올리기가 없네?"): 화 하나 대신 범위(처음~끝 화)와 '완결' 표시
+  $('#pub-h').textContent = t(all ? 'pub.allH' : 'pub.h');
+  $('#pub-go').textContent = t(all ? 'btn.pubAllGo' : 'btn.pubGo'); $('#pub-go').dataset.tip = t(all ? 'tip.pubAllGo' : 'tip.pubGo');
+  $('#pub-ep-row').hidden = all; $('#pub-range-row').hidden = !all; $('#pub-done-row').hidden = !all; $('#pub-done').checked = false;
+  const epOpt = (e, i) => el('option', { value: String(i) }, `${W().ep(e.order)}${e.title ? ' · ' + e.title : ''}`);
+  $('#pub-from').replaceChildren(...eps.map(epOpt)); $('#pub-to').replaceChildren(...eps.map(epOpt));
+  $('#pub-from').value = '0'; $('#pub-to').value = String(eps.length - 1);
+  $('#pub-from').onchange = () => { if (+$('#pub-to').value < +$('#pub-from').value) $('#pub-to').value = $('#pub-from').value; };
+  $('#pub-to').onchange = () => { if (+$('#pub-from').value > +$('#pub-to').value) $('#pub-from').value = $('#pub-to').value; };
   const title = (doc.title || '').trim();
   $('#pub-ep').replaceChildren(...eps.map(e => el('option', { value: e.file }, `${W().ep(e.order)}${e.title ? ' · ' + e.title : ''}${e.file === cur ? ' ' + t('print.cur') : ''}`)));
   $('#pub-ep').value = cur;
   const fillMed = () => {
-    const ms = pubMeds($('#pub-ep').value), was = $('#pub-med').value;
+    const ms = all ? Object.assign({}, ...eps.map(e => pubMeds(e.file))) : pubMeds($('#pub-ep').value), was = $('#pub-med').value;
     $('#pub-med').replaceChildren(...['webtoon', 'novel', 'video'].filter(v => ms[v]).map(v => el('option', { value: v }, t('med.' + v))));
-    $('#pub-med').value = ms[was] ? was : ms[medView] ? medView : Object.keys(ms)[0];
+    $('#pub-med').value = ms[was] ? was : all && ms[pubBaseMed()] ? pubBaseMed() : ms[medView] ? medView : Object.keys(ms)[0];
     fillWork();
   };
   // 같은 제목이라도 판(medium)이 같은 작품만 고른다 (웹툰·소설·영상은 따로 된 작품)
@@ -13120,7 +13150,15 @@ function pubForm(mine) {
         if (!pen || pen.length > 20 || pen.includes('@')) return showProblem(t('pub.badPenH'), { why: t('pub.badPen') });
         fields = { rights: true, title: ttl, pen, synopsis: $('#pub-syn').value.trim().slice(0, 500), genres: [...$('#pub-genres').querySelectorAll('input:checked')].map(x => x.value).slice(0, 2), rating: $('#pub-rating').value, days: [...$('#pub-days').querySelectorAll('input:checked')].map(x => x.value), ai: med !== 'novel' && $('#pub-ai').checked, lang: prefs.lang === 'en' ? 'en' : 'ko', medium: med };
       }
-      done({ ep, med, path, workId, work: mine.find(w => w.id === workId) || null, fields, publishAt });
+      const work = mine.find(w => w.id === workId) || null;
+      if (all) {
+        const pick = eps.slice(+$('#pub-from').value, +$('#pub-to').value + 1).filter(e => pubMeds(e.file)[med]);
+        if (!pick.length) return showProblem(t('pub.all.noneH'), { why: t('pub.all.none', { m: t('med.' + med) }) });
+        const complete = $('#pub-done').checked;
+        if (fields) fields.done = complete;
+        return done({ all: true, eps: pick.map(e => ({ ep: e, path: pubMeds(e.file)[med] })), med, workId, work, fields, publishAt, complete });
+      }
+      done({ ep, med, path, workId, work, fields, publishAt });
     };
     if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
     try { $('#pub-h').focus(); } catch { } hideTip();
@@ -13131,8 +13169,9 @@ function pubLock(on) {
   $('#pub-go').disabled = on;
   $('#pub-cancel').textContent = t(on ? 'btn.pubStop' : 'btn.cancel');
 }
+let pubPre = ''; // 전체 올리기: 지금 몇 번째 화인지
 function pubStep(msg, done, total) {
-  $('#pub-prog').hidden = false; $('#pub-st').textContent = msg;
+  $('#pub-prog').hidden = false; $('#pub-st').textContent = pubPre ? pubPre + ' · ' + msg : msg;
   const bar = $('#pub-bar'); if (total) { bar.max = total; bar.value = done; } else bar.removeAttribute('value');
   if (pubStop) throw { code: 'cancelled' };
 }
@@ -13216,7 +13255,8 @@ async function pubVideoCuts(text) {
 }
 // 소설 글: 그림 줄은 뺀다 (서버가 그림 경로를 거절함)
 const pubNovelText = text => text.replace(/\r/g, '').split('\n').filter(l => !PUB_IMG.test(l)).join('\n');
-async function pubOpen() {
+async function pubOpen(all = false) {
+  all = all === true;
   if (pubBusy || !canNado()) return;
   if (!nado.token) return pubLoginAsk(false);
   if (!fileName && !doc.scenes.some(s => s.cuts.length)) return showProblem(t('pub.noWorkH'), { why: t('pub.noWork') });
@@ -13232,35 +13272,30 @@ async function pubOpen() {
     let mine;
     try { mine = (await nadoFetch('/v1/pub/mine')).works || []; }
     catch (e) { shown = e?.code === 'forbidden' ? pubLoginAsk(true) : pubFail(e); return; }
-    const f = await pubForm(mine); if (!f) return;
-    shown = pubRun(f);
+    const f = await pubForm(mine, all); if (!f) return;
+    shown = all ? pubAllRun(f) : pubRun(f);
     await shown;
   } finally {
     pubBusy = false;
     if (styleDue) { try { await shown; } catch { } await askStyle(); }
   }
 }
-async function pubRun(f) {
-  const dlg = $('#pub-dlg');
-  pubStop = false; pubLock(true);
-  $('#pub-cancel').onclick = () => { pubStop = true; };
-  dlg.onclose = () => { pubStop = true; };
-  const close = () => { dlg.onclose = null; try { dlg.close(); } catch { dlg.open = false; } pubLock(false); };
-  try {
+// 화 하나를 올린다 → { id, out, wtitle } (첫 화면 작품을 만든다). 창·진행 표시는 pubStep
+async function pubSend(f) {
     const med = f.med || 'webtoon';
     let r, ndc = '';
     if (med === 'webtoon') {
       pubStep(t('pub.st.bake'));
       r = await pubBake(f.path || f.ep.file);
       if (!r?.slices?.length) throw { code: 'other', message: t('pub.empty') };
-      if (r.warn?.empty > 0 && !(await ask(t('pub.emptyAsk', { n: r.warn.empty })))) throw { code: 'cancelled' };
+      if (r.warn?.empty > 0 && !f.quiet && !(await ask(t('pub.emptyAsk', { n: r.warn.empty })))) throw { code: 'cancelled' };
     } else if (med === 'video') {
       pubStep(t('pub.st.read'));
       const v = await pubVideoCuts(await pubText(f.path));
       const big = v.cuts.find(c => c.blob.size > (c.video ? 30 : 3) * 1048576);
       if (big) throw { code: 'other', message: t(big.video ? 'pub.bigVideo' : 'pub.bigImg', { n: big.cut }) };
       if (!v.cuts.length) throw { code: 'other', message: t('pub.emptyVideo') };
-      if (v.empty > 0 && !(await ask(t('pub.emptyVideoAsk', { n: v.empty })))) throw { code: 'cancelled' };
+      if (v.empty > 0 && !f.quiet && !(await ask(t('pub.emptyVideoAsk', { n: v.empty })))) throw { code: 'cancelled' };
       r = { slices: v.cuts, text: '' };
     } else {
       pubStep(t('pub.st.read'));
@@ -13309,6 +13344,59 @@ async function pubRun(f) {
       pubStep(t('pub.st.ep'));
       out = await nadoFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, { method: 'PUT', body });
     }
+    return { id, out, wtitle };
+}
+const pubErrText = e => e?.code === 'daily_upload' ? t('pub.daily') : ['network', 'timeout'].includes(e?.code) ? t('pub.net') : e?.message || (e?.code && e.code !== 'other' ? aiErrMsg(e.code) : '') || t('pub.failWhy');
+// [나도컷에 전체 올리기]: 고른 범위의 화를 차례로. 이미 올린 화는 한 번만 묻고(건너뛰기/새 판으로), 진행 %·남은 시간, 실패한 화는 끝에 가운데 창으로
+async function pubAllRun(f) {
+  const dlg = $('#pub-dlg');
+  const have = new Set((f.work?.episodes || []).map(e => +e.n));
+  let list = f.eps;
+  const dup = list.filter(x => have.has(+x.ep.order));
+  if (dup.length) {
+    const k = window.__autoAsk !== undefined ? (typeof window.__autoAsk === 'string' ? window.__autoAsk : window.__autoAsk ? 'skip' : '')
+      : await pickInProblem(t('pub.all.dupH'), t('pub.all.dup', { list: epRanges(dup.map(x => +x.ep.order)), n: dup.length }), [{ key: 'skip', label: t('btn.pubAllSkip'), tip: t('tip.pubAllSkip') }, { key: 'redo', label: t('btn.pubAllRedo'), tip: t('tip.pubAllRedo') }]);
+    if (!k) { try { dlg.close(); } catch { dlg.open = false; } return; }
+    if (k === 'skip') list = list.filter(x => !have.has(+x.ep.order));
+  }
+  const skipped = f.eps.length - list.length;
+  pubStop = false; pubLock(true);
+  $('#pub-cancel').onclick = () => { pubStop = true; };
+  dlg.onclose = () => { pubStop = true; };
+  const close = () => { dlg.onclose = null; pubPre = ''; try { dlg.close(); } catch { dlg.open = false; } pubLock(false); };
+  const okN = [], fails = [], t0 = Date.now();
+  let id = f.workId, wtitle = f.work?.title || f.fields?.title || doc.title, stopped = '', fields = f.fields;
+  for (let i = 0; i < list.length; i++) {
+    const { ep, path } = list[i], per = i ? (Date.now() - t0) / i : 0;
+    pubPre = t('pub.all.st', { ep: W().ep(ep.order), i: i + 1, n: list.length, p: Math.floor(i / list.length * 100) }) + (per ? ' · ' + t('pub.all.left', { t: fmtElapsed(per * (list.length - i)) }) : '');
+    try {
+      const r = await pubSend({ ep, path, med: f.med, workId: id, work: f.work, fields, publishAt: f.publishAt, quiet: true });
+      id = r.id; wtitle = r.wtitle; fields = null; okN.push(+ep.order);
+    } catch (e) {
+      if (e?.code === 'cancelled') { stopped = 'cancel'; break; }
+      if (['no_auth', 'session_expired', 'forbidden', 'daily_upload'].includes(e?.code)) { fails.push({ n: +ep.order, why: pubErrText(e) }); stopped = e.code; break; }
+      fails.push({ n: +ep.order, why: pubErrText(e) });
+    }
+  }
+  let marked = false;
+  if (f.complete && id && !stopped) { try { pubPre = ''; pubStep(t('pub.all.st.done')); await nadoFetch(`/v1/pub/works/${id}`, { method: 'PUT', body: { done: true } }); marked = true; } catch (e) { if (e?.code !== 'cancelled') fails.push({ n: 0, why: t('pub.all.doneFail', { why: pubErrText(e) }) }); } }
+  close();
+  window.__pubAllLast = { id, ok: okN, fails, skipped, marked, stopped };
+  if (okN.length) try { const top = Math.max(...okN), pp = workPosOf(dir?.name)?.pub; if (!pp || top >= +pp.n) workPosSave({ pub: { n: top, at: Date.now() } }); } catch { }
+  if (['no_auth', 'session_expired'].includes(stopped)) return pubLoginAsk(true);
+  const url = id ? `${PUB_SITE}#${id}` : '';
+  const lines = [t('pub.all.done', { ok: okN.length ? epRanges(okN) : '-', n: okN.length }), ...(skipped ? [t('pub.all.skipped', { n: skipped })] : []), ...(marked ? [t('pub.all.marked')] : []), ...(stopped === 'cancel' ? [t('pub.all.stopped')] : []),
+    ...(fails.length ? [t('pub.all.fails'), ...fails.map(x => (x.n ? W().ep(x.n) + ': ' : '') + x.why)] : [])];
+  return showProblem(t(fails.length ? 'pub.all.failH' : 'pub.all.doneH', { title: wtitle, n: okN.length }), { why: lines.join('\n'), acts: url ? [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] : [] });
+}
+async function pubRun(f) {
+  const dlg = $('#pub-dlg');
+  pubStop = false; pubLock(true);
+  $('#pub-cancel').onclick = () => { pubStop = true; };
+  dlg.onclose = () => { pubStop = true; };
+  const close = () => { dlg.onclose = null; try { dlg.close(); } catch { dlg.open = false; } pubLock(false); };
+  try {
+    const { id, out, wtitle } = await pubSend(f);
     close();
     const url = `${PUB_SITE}#${id}--${f.ep.order}`;
     let when = ''; if (out?.status === 'scheduled' && out.publishAt) { try { when = new Date(+out.publishAt || out.publishAt).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
@@ -13321,8 +13409,9 @@ async function pubRun(f) {
     return pubFail(e);
   }
 }
-$('#b-pub').onclick = pubOpen;
-if (!canNado()) $('#b-pub').hidden = true;
+$('#b-pub').onclick = () => pubOpen();
+$('#b-pub-all').onclick = () => pubOpen(true);
+if (!canNado()) $('#b-pub').hidden = $('#b-pub-all').hidden = true;
 async function closeWebtoonViewer() {
   const dlg = $('#wv-dlg'), vw = $('#wv-frame').contentWindow;
   const w = vw?.nadoViewerWork?.();

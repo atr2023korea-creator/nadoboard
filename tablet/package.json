@@ -1,6 +1,6 @@
 {
   "name": "nadoboard-tablet",
-  "version": "1.0.5",
+  "version": "1.0.7",
   "private": true,
   "description": "나도보드 태블릿판 (웹판 편집기 nadoboard.html을 그대로 감싼 설치형 웹앱 + 안드로이드 앱) · NadoBoard tablet",
   "author": "Atrnova",

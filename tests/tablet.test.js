@@ -33,9 +33,9 @@ ok(cap.appId === 'com.atrnova.nadoboard' && cap.appName === '나도보드' && ca
 // android.captureInput 은 켜지 않는다: 켜면 웹뷰의 진짜 키보드 연결 대신 빈 BaseInputConnection 을 써서 삼성 키보드 한글 조합이 깨지고('놓ㄱ 는ㄱ')
 // 느려지고 지우기를 누르고 있으면 커서가 사라졌다 (2026-12-03 소설 화면)
 ok(!(cap.android && cap.android.captureInput), 'Capacitor android.captureInput 꺼짐 (한글 조합·커서는 웹뷰 기본 키보드 연결로)');
-// 출시판 (2026-12-07): 판 1.0.5 (105), 서명 키·비밀번호는 저장소 밖 파일에서만 읽음
+// 출시판 (2026-12-07): 판 1.0.7 (107), 서명 키·비밀번호는 저장소 밖 파일에서만 읽음
 { const g = read('android/app/build.gradle');
-  ok(/versionName "1\.0\.5"/.test(g) && +(/versionCode (\d+)/.exec(g) || [])[1] === 105 && pkg.version === '1.0.5', '판 번호 1.0.5 (105): 1.0.4(104) 위에 업데이트, versionName·package.json 같음');
+  ok(/versionName "1\.0\.7"/.test(g) && +(/versionCode (\d+)/.exec(g) || [])[1] === 107 && pkg.version === '1.0.7', '판 번호 1.0.7 (107): 1.0.6(106) 위에 업데이트, versionName·package.json 같음');
   ok(/user\.home"\) \+ "\/\.nado\/tablet-release\.properties"/.test(g) && !/storePassword\s+["']/.test(g) && /signingConfig signingConfigs\.release/.test(g), '출시 서명: 키 설정은 저장소 밖(~/.nado), gradle에 비밀번호를 적지 않음');
   const rk = read('tools/release-key.js'), rel = read('tools/release.js');
   ok(/-storepass:env/.test(rk) && !/-storepass', pw/.test(rk) && /이미 있어요/.test(rk), '출시 키 만들기: 비밀번호는 직접 입력·명령줄에 안 보임, 이미 있으면 덮어쓰지 않음');

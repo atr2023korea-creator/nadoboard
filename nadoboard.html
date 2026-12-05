@@ -931,6 +931,9 @@ body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
 body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-wrap.one{display:block}
 .nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+/* 2026-12-05 대표님: "소설 가운데 창의 상단에 이 버튼들도 스크롤 하면 따라 올라가 버린다. 고정되게 해줘." — 탭 손잡이·위 줄(.meta) 바로 아래에 고정 */
+body>.layout>main .nv-tools{position:sticky;top:calc(var(--meta-h,0px) - 20px);z-index:5;background:var(--bg);padding:6px 0;margin-top:-6px;box-shadow:0 1px 0 var(--soft)}
+body>.layout>main>.doc-tabs:not([hidden])~.pane .nv-tools{top:calc(var(--dt-h,34px) + var(--meta-h,0px) - 20px)}
 .nv-tools .nv-ai{border-color:var(--c-ai,#7b5cff);color:var(--c-ai,#7b5cff);font-weight:700}
 @media (pointer:coarse){.nv-tools button{min-height:44px}}
 .novel-body{padding:8px 4px 40px}
@@ -966,6 +969,10 @@ body:not(.prev-on) .nv-main{max-width:none} /* 미리보기를 접으면 글 칸
 .tree .tr-scene{padding-left:14px}
 .tree .tr-scene b{color:var(--accent);font-size:12.5px;flex:none}
 .tree .tr-cut{padding-left:32px}
+.tree .tr-char{padding-left:14px}.tree .tr-char small{flex:1}
+.tr-g{flex:none;width:44px;height:6px;border-radius:3px;margin-left:auto;background:var(--soft);overflow:hidden;position:relative}
+.tr-g::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--ai-p,0%);background:var(--c-ai)}
+.tr-g.st-run.ai-run{background-image:none!important;animation:none!important}.tr-g.st-done::after{width:100%;background:#2fb35a}.tr-g.st-fail::after{width:100%;background:var(--danger)}.tr-g.st-wait::after{width:0}
 .tree .tr-cut b{font-size:12px;flex:none;color:var(--muted)}
 .tree .tr-cut.on{background:var(--on-bg)}
 .tree .tr-cut.on b{color:var(--accent)}
@@ -2393,7 +2400,7 @@ body.narrow header.bar .dd hr{display:none}
       <div class="set-block" data-sec="style" data-sec-ic="image"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block" id="s-prose-block" data-sec="prose" data-sec-ic="pen" hidden><h3 data-i18n="set.prose"></h3><p class="desc" data-i18n="set.prose.desc"></p><div id="s-prose" class="nv-prose"></div></div>
       <div class="set-block" data-sec="world" data-sec-ic="globe"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
-      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button><span class="cv-sp"></span><span id="deep-all-st" class="ai-status" aria-live="polite"></span><button id="b-deep-all" type="button" class="small primary need-claude" data-i18n="btn.charDeepAll" data-tip-key="tip.charDeepAll"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextDir" data-tip-key="tip.nextDir"></button></div></div>
+      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button><span class="cv-sp"></span><span id="deep-all-st" class="ai-status" aria-live="polite"></span><button id="b-deep-all" type="button" class="small primary need-claude" data-i18n="btn.charDeepAll" data-tip-key="tip.charDeepAll"></button><span id="pic-all-st" class="ai-status" aria-live="polite"></span><button id="b-pic-all" type="button" class="small primary" data-ai-key="charPicAll" data-i18n="btn.charPicAll" data-tip-key="tip.charPicAll"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextDir" data-tip-key="tip.nextDir"></button></div></div>
       <div class="set-block" id="s-balloon-block" data-sec="balloons" data-sec-ic="chat"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
     </section>
   </div>
@@ -3320,6 +3327,21 @@ const I18N = {
     'btn.aikeep': '최근 AI 결과 다시 보기', 'tip.aikeep': '최근 AI 결과 다시 보기\nAI가 쓴 글(소설 제안·작품 연출 제안)을 이 작품별로 최근 5개까지 이 컴퓨터에 보관해요. 넣지 않고 닫았거나 프로그램이 꺼졌을 때 여기서 다시 넣을 수 있어요.',
     'aik.h': '최근 AI 결과', 'aik.desc': '이 작품에서 AI가 쓴 글을 새것부터 최근 5개까지 보여 줘요. 이 컴퓨터에만 보관되고 클라우드로 가지 않아요.', 'aik.none': '이 작품에 보관된 AI 결과가 없어요.', 'aik.used': '넣음', 'aik.unused': '넣지 않음', 'aik.row': '최근 AI 결과 다시 보기 (넣지 않은 것 {n}개)',
     'btn.aikBack': '다시 띄우기', 'tip.aikBack': '다시 띄우기\n이 글을 오른쪽 미리보기의 AI 칸에 제안으로 다시 띄워요. 거기서 [넣기]를 누르면 작품에 들어가요. 소설 글은 글 끝에 들어가요.', 'aik.backDone': 'AI 결과를 다시 띄웠어요. 오른쪽 AI 칸에서 [넣기]를 누르세요', 'aik.needNovel': '소설 글은 소설 판에서 다시 띄울 수 있어요. 보기에서 소설 판으로 바꾼 뒤 다시 눌러 주세요',
+    'aib.h': 'AI가 「{name}」을 쓰는 중이에요', 'aib.why': '지금 다른 작품을 열면 AI가 쓰던 「{name}」과 섞일 수 있어서, 이 화면에서는 AI가 끝날 때까지 다른 작품을 열지 않아요. 기다렸다가 열거나, AI를 멈추고 열어 주세요. 멈춘 화는 기록돼서 「{name}」을 다시 열고 [AI 작품 전체 이어서 쓰기]를 누르면 그 화부터 이어 써요(이미 쓴 화는 다시 쓰지 않아요).',
+    'btn.aibWait': '기다리기', 'tip.aibWait': '기다리기\n아무것도 열지 않고 AI가 계속 쓰게 둬요. 진행은 오른쪽 미리보기의 AI 작업에 보여요.', 'btn.aibStop': 'AI 멈추고 열기', 'tip.aibStop': 'AI 멈추고 열기\nAI를 멈춘 뒤 고른 작품을 열어요. 멈춘 화는 기록돼서 나중에 [AI 작품 전체 이어서 쓰기]로 그 화부터 이어 써요.', 'tip.pickCancel': '취소\n아무것도 하지 않고 닫아요.',
+    'aib.newTab': 'AI가 「{name}」을 쓰는 중이라 새 탭에서 열었어요. 「{name}」은 원래 탭에 그대로 있어요', 'aib.tabFailH': '새 탭에서 열지 못했어요',
+    'aib.movedH': '「{name}」의 AI 쓰기를 멈췄어요', 'aib.moved': '같은 창에서 다른 작품이 열려서, AI가 다른 작품 폴더에 쓰지 않도록 멈췄어요. {n}화 중 {done}화까지 「{name}」 폴더에 저장했어요. 「{name}」을 다시 열고 [AI 작품 전체 이어서 쓰기]를 누르면 멈춘 화부터 이어 써요(이미 쓴 화는 다시 쓰지 않아 크레딧이 다시 들지 않아요).',
+    'wp.pub': '나도컷 {n}화까지 연재', 'wp.writing': '{n}화 쓰는 중', 'wp.at': '{n}화', 'wp.opened': '지난번 자리로 열었어요: {line}',
+    'btn.charPic': 'AI 그림 만들기', 'tip.charPic': 'AI 그림 만들기\n이 캐릭터의 나이·역할·외모(옷)와 그림체로 캐릭터 그림 한 장을 만들어 캐릭터 그림 줄 맨 앞에 넣어요. 이미 그림이 있으면 바꿀지 먼저 물어봐요. 프롬프트는 Claude가 쓰고, 그림은 나도 AI(유료)가 그려요. 크레딧이 들어요. 나도 AI가 없으면 프롬프트를 건네드려요.',
+    'btn.charPicAll': 'AI 전체 캐릭터 그림', 'tip.charPicAll': 'AI 전체 캐릭터 그림\n캐릭터 그림이 없는 인물부터 한 명씩 차례로 뒤에서 그려요. 진행은 오른쪽 미리보기(전체 %·남은 시간), 위 캐릭터 시트 탭, 왼쪽 목차의 캐릭터 줄에 보여요. 하나가 안 돼도 다음 인물로 넘어가고, 끝나면 안 된 인물을 알려 줘요. 도는 중에 다시 누르면 멈춰요. 인물 수만큼 크레딧이 들어요.',
+    'charPic.role': 'AI 캐릭터 그림', 'charPic.empty': '이름이나 외모가 비어 있어요. 이름과 외모를 먼저 적어 주세요.', 'charPic.replaceAsk': '"{name}"에게 이미 캐릭터 그림이 있어요. 새 AI 그림으로 바꿀까요?\n(맨 앞 그림이 새 그림으로 바뀌고, 다른 그림은 그대로예요)', 'charPic.making': '{name} 그림을 그리는 중…', 'charPic.done': '{name} 캐릭터 그림을 넣었어요',
+    'charPic.copied': '나도 AI에 로그인하지 않아서 그림 대신 프롬프트를 복사했어요. 다른 그림 AI에 붙여 넣고, 받은 그림을 [+ 캐릭터 그림]으로 넣으세요.', 'charPic.manual': '나도 AI에 로그인하지 않아서 그림 대신 프롬프트를 드려요. 복사해서 다른 그림 AI에 붙여 넣고, 받은 그림을 [+ 캐릭터 그림]으로 넣으세요.',
+    'prob.charPic': '"{name}" 캐릭터 그림을 만들지 못했어요', 'prob.charPicAll': '전체 캐릭터 그림을 시작하지 못했어요', 'charPic.allNone': '이름이나 외모가 적힌 인물이 없어요. 인물부터 적어 주세요.', 'charPic.needNado': '여러 명을 한 번에 그리려면 나도 AI 로그인이 필요해요. 설정 > 나도 AI에서 로그인하세요. (로그인 없이는 인물마다 [AI 그림 만들기]로 프롬프트를 받을 수 있어요)',
+    'charPic.redoH': '이미 그림이 있는 인물도 다시 그릴까요?', 'charPic.redo': '그림이 있는 인물 {n}명, 없는 인물 {e}명이에요. 다시 그리면 그 인물의 맨 앞 그림이 새 그림으로 바뀌어요(다른 그림은 그대로).',
+    'btn.charPicEmpty': '그림 없는 {n}명만', 'tip.charPicEmpty': '그림 없는 인물만\n캐릭터 그림이 하나도 없는 인물만 그려요. 있는 그림은 건드리지 않아요.', 'btn.charPicRedo': '모두 그리기 ({n}명)', 'tip.charPicRedo': '모두 그리기\n그림 없는 인물부터 그린 뒤, 그림이 있는 인물도 다시 그려 맨 앞 그림을 바꿔요.', 'tip.pickCancel': '취소\n아무것도 하지 않고 닫아요.',
+    'charPic.allConfirm': '{n}명의 캐릭터 그림을 차례로 그려요. 크레딧 약 {c} (남은 크레딧 {left}). 시작할까요?', 'charPic.allAt': '{i}/{n} {name} 그리는 중', 'charPic.allDone': '{n}명의 캐릭터 그림을 넣었어요', 'charPic.allFailH': '몇 명의 캐릭터 그림을 만들지 못했어요', 'charPic.allFail': '{n}명 중 {ok}명은 넣었어요. 안 된 인물: {names}\n아래 버튼을 누르면 그림 없는 인물부터 다시 그려요.',
+    'tree.chars': '캐릭터', 'tip.tree.char': '캐릭터\n누르면 가운데 캐릭터 시트에서 이 인물로 가요. AI가 일하면 오른쪽에 이 인물의 게이지가 보여요.', 'tree.g.pic': '캐릭터 그림', 'tree.g.deep': '캐릭터 심화',
+    'tip.tree.g.wait': '{what}: 차례를 기다리는 중', 'tip.tree.g.run': '{what}: AI가 일하는 중', 'tip.tree.g.done': '{what}: 끝났어요', 'tip.tree.g.fail': '{what}: 안 됐어요. 위 버튼으로 다시 할 수 있어요',
     'syn.back.h': '저장 안 된 시놉시스를 되살렸어요', 'syn.back': '이 작품의 작품설정에 시놉시스(또는 핵심 대사)가 비어 있어서, 이 컴퓨터에 남아 있던 마지막으로 쓴 글을 넣었어요. 시놉시스 탭에서 확인하고 [저장]을 누르면 파일에 써요.',
     'syn.first': '1단계: 시놉시스부터 써요. 몇 줄만 대충 써도 괜찮아요. 매체와 장르를 고르면 그다음은 나도보드가 도와줘요.',
     'syn.medium': '매체', 'syn.medium.desc': '무엇으로 만들 대본인지 골라요. 칸 이름과 Claude 요청이 매체에 맞게 바뀌어요.',
@@ -4122,6 +4144,21 @@ const I18N = {
     'btn.aikeep': 'Recent AI results', 'tip.aikeep': 'Recent AI results\nKeeps up to 5 recent AI texts (novel suggestions, directing suggestions) per work on this computer. If you closed without inserting or the program shut down, insert them again from here.',
     'aik.h': 'Recent AI results', 'aik.desc': 'Shows up to 5 recent AI texts for this work, newest first. Kept only on this computer, never sent to the cloud.', 'aik.none': 'No AI results are kept for this work.', 'aik.used': 'Inserted', 'aik.unused': 'Not inserted', 'aik.row': 'Recent AI results ({n} not inserted)',
     'btn.aikBack': 'Show again', 'tip.aikBack': 'Show again\nShows this text again as a suggestion in the AI pane of the preview on the right. Press [Insert] there to put it into the work. Novel text goes at the end.', 'aik.backDone': 'Showing the AI result again. Press [Insert] in the AI pane on the right', 'aik.needNovel': 'Novel text can be shown again in the novel version. Switch to the novel version in View and press again',
+    'aib.h': 'The AI is writing "{name}"', 'aib.why': 'Opening another work now could mix it with "{name}", which the AI is writing, so this screen does not open another work until the AI finishes. Wait, or stop the AI and open. The stopped episode is recorded: open "{name}" again and press [AI continue whole work] to continue from that episode (episodes already written are not written again).',
+    'btn.aibWait': 'Wait', 'tip.aibWait': 'Wait\nOpens nothing and lets the AI keep writing. Progress shows in AI tasks in the preview on the right.', 'btn.aibStop': 'Stop AI and open', 'tip.aibStop': 'Stop AI and open\nStops the AI, then opens the work you picked. The stopped episode is recorded so [AI continue whole work] can continue from it later.', 'tip.pickCancel': 'Cancel\nCloses without doing anything.',
+    'aib.newTab': 'The AI is writing "{name}", so this opened in a new tab. "{name}" stays in its own tab', 'aib.tabFailH': 'Could not open in a new tab',
+    'aib.movedH': 'Stopped the AI writing for "{name}"', 'aib.moved': 'Another work was opened in the same window, so the AI stopped to avoid writing into the other work\'s folder. {done} of {n} episodes were saved in the "{name}" folder. Open "{name}" again and press [AI continue whole work] to continue from the stopped episode (episodes already written are not written again, so no credits are spent again).',
+    'wp.pub': 'Published on Nadocut up to Ep. {n}', 'wp.writing': 'writing Ep. {n}', 'wp.at': 'Ep. {n}', 'wp.opened': 'Opened where you left off: {line}',
+    'btn.charPic': 'AI make image', 'tip.charPic': 'AI make image\nMakes one character image from this character\'s age, role, look (clothes) and art style, and puts it first in the character image row. If there is already an image, it asks before replacing. Claude writes the prompt and Nado AI (paid) draws it. Uses credits. Without Nado AI, you get the prompt.',
+    'btn.charPicAll': 'AI all character images', 'tip.charPicAll': 'AI all character images\nDraws characters one by one in the background, starting with those without an image. Progress shows in the preview on the right (total % and time left), on the Character sheet tab, and on each character row in the tree on the left. If one fails it moves on, and tells you which failed at the end. Press again while running to stop. Uses credits per character.',
+    'charPic.role': 'AI character image', 'charPic.empty': 'The name or look is empty. Write the name and look first.', 'charPic.replaceAsk': '"{name}" already has a character image. Replace it with a new AI image?\n(The first image is replaced; the others stay)', 'charPic.making': 'Drawing {name}…', 'charPic.done': 'Added the character image for {name}',
+    'charPic.copied': 'You are not signed in to Nado AI, so the prompt was copied instead of an image. Paste it into another image AI and add the image with [+ Character image].', 'charPic.manual': 'You are not signed in to Nado AI, so here is the prompt instead of an image. Copy it into another image AI and add the image with [+ Character image].',
+    'prob.charPic': 'Could not make the character image for "{name}"', 'prob.charPicAll': 'Could not start all character images', 'charPic.allNone': 'No character has a name or look yet. Write the characters first.', 'charPic.needNado': 'Drawing many characters at once needs a Nado AI sign-in. Sign in at Settings > Nado AI. (Without it, use [AI make image] on each character to get the prompt)',
+    'charPic.redoH': 'Redraw characters that already have an image?', 'charPic.redo': '{n} characters have an image and {e} do not. Redrawing replaces that character\'s first image (the others stay).',
+    'btn.charPicEmpty': 'Only the {n} without', 'tip.charPicEmpty': 'Only characters without an image\nDraws only characters that have no character image. Existing images are untouched.', 'btn.charPicRedo': 'Draw all ({n})', 'tip.charPicRedo': 'Draw all\nDraws characters without an image first, then redraws the others and replaces their first image.', 'tip.pickCancel': 'Cancel\nCloses without doing anything.',
+    'charPic.allConfirm': 'Draw character images for {n} characters in turn. About {c} credits ({left} left). Start?', 'charPic.allAt': '{i}/{n} drawing {name}', 'charPic.allDone': 'Added character images for {n} characters', 'charPic.allFailH': 'Some character images could not be made', 'charPic.allFail': '{ok} of {n} were added. Failed: {names}\nPress the button below to draw the ones without an image again.',
+    'tree.chars': 'Characters', 'tip.tree.char': 'Character\nGoes to this character in the character sheet. When the AI works, this character\'s gauge shows on the right.', 'tree.g.pic': 'Character image', 'tree.g.deep': 'Deepen character',
+    'tip.tree.g.wait': '{what}: waiting for its turn', 'tip.tree.g.run': '{what}: the AI is working', 'tip.tree.g.done': '{what}: done', 'tip.tree.g.fail': '{what}: failed. You can try again with the button above',
     'syn.back.h': 'Unsaved synopsis restored', 'syn.back': 'The work settings of this work had no synopsis (or key lines), so the last text you wrote, kept on this computer, was put back. Check it in the Synopsis tab and press [Save] to write it to the file.',
     'syn.first': 'Step 1: start with the synopsis. A few rough lines are fine. Pick the medium and genres, and NadoBoard helps with the rest.',
     'syn.medium': 'Medium', 'syn.medium.desc': 'Choose what this script is for. Section names and Claude requests change to fit the medium.',
@@ -5374,7 +5411,12 @@ async function openFolder() {
   return openDirHandle(d);
 }
 // 고른 폴더를 연다. want 가 있으면 그 화를 바로 (데스크톱판 window.nadoOpenDir, 바깥 변경 다시 읽기)
-async function openDirHandle(d, want, { first = false } = {}) {
+async function openDirHandle(d, want, { first = false, resume = false } = {}) {
+  if (!sameDirNow(d) && !(await aiBusyRoute(w => w.openDirHandle(d, want, { first, resume })))) return;
+  let rz = null; // 이어서 열 자리
+  try { if (dtTop.__nadoResume && Date.now() - dtTop.__nadoResume < 20000) { resume = true; dtTop.__nadoResume = 0; } } catch { }
+  if (!sameDirNow(d) && (resume || (!want && !first))) rz = workPosOf(d?.name);
+  if (dir?.name && !sameDirNow(d)) { try { workPosSave(); } catch { } } // 떠나는 작품의 자리부터
   try {
     const names = [], tails = [];
     for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n) && !isConflictCopy(n)) tails.push(n); }
@@ -5384,6 +5426,11 @@ async function openDirHandle(d, want, { first = false } = {}) {
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
+    if (rz?.file && (names.includes(rz.file) || ['ko', 'en'].some(l => tails.includes(viewPath(rz.file, rz.med || 'webtoon', l))))) {
+      want = rz.file; first = false;
+      const m = ['webtoon', 'novel', 'video'].includes(rz.med) ? rz.med : 'webtoon';
+      if (m !== medView) { medView = m; prefs.medView = m; savePrefs(); medForce = false; }
+    } else rz = null;
     // 지금 보는 판에만 있는 화(웹툰 화 파일 없이 작품_3화_소설.ndc 만)를 다시 열 때: 그 화를 그대로 연다 (예전엔 다른 화를 고르게 하거나 첫 화를 열었다)
     let viewOnly = !!want && !names.includes(want) && medView !== 'webtoon' && ['ko', 'en'].some(l => tails.includes(viewPath(want, medView, l)));
     if (viewOnly) name = want;
@@ -5419,6 +5466,13 @@ async function openDirHandle(d, want, { first = false } = {}) {
     toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
     closeHome(); // 작품을 열면 홈 화면을 닫는다
+    if (rz) { // 마지막 탭·스크롤로
+      if (rz.tab && TABS.includes(rz.tab) && rz.tab !== curTab) showTab(rz.tab);
+      const top = +rz.top || 0;
+      if (top) requestAnimationFrame(() => setTimeout(() => { const m = mainScroller(); if (m) m.scrollTop = top; }, 60));
+      const line = workPosLine(rz, doc.episode || ''); if (line) toast(t('wp.opened', { line }));
+    }
+    workPosLast = ''; setTimeout(() => { try { workPosSave(); } catch { } }, 0);
     if (synBack) showProblem(t('syn.back.h'), { why: t('syn.back') });
   } catch (e) { toast(e.message); }
 }
@@ -5477,7 +5531,7 @@ function pickBox(r, arr, redraw) {
   cb.addEventListener('change', () => { for (const x of arr) if (isChosen(x)) x.role = ''; if (cb.checked) r.role = t('use.role'); redraw(); render?.(); touch(); });
   return el('label', { class: 'res-pick', 'data-tip': t('tip.res.pick') }, cb, ' ', t('res.pick'));
 }
-function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner, pick = false } = {}) {
+function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner, pick = false, extra = null } = {}) {
   const box = el('div', { class: 'imglist', tabindex: '0' });
   const push = async blob => { arr.push({ img: imgFromBlob(await shrink(blob)), role: '', note: '' }); draw(); touch(); };
   const draw = () => {
@@ -5486,7 +5540,7 @@ function imgList(arr, { rolePh = t('img.memo.ph'), roleList, addLabel, owner, pi
     const tag = (v, j) => { if (owner) v.__nado = { ...owner, arr, j }; return v; };
     arr.forEach((r, j) => list.append(el('div', { class: 'ref' }, tag(imgView(r.img, r.role || ''), j),
       el('div', { class: 'ref-meta' }, pick ? pickBox(r, arr, draw) : roleInput(r, rolePh, roleList), btn('✕', t('tip.img.del'), () => { arr.splice(j, 1); draw(); touch(); })))));
-    box.append(list, el('div', { class: 'ref-add' }, btn(addLabel, t('tip.img.add', { label: addLabel }), () => pickImage(push))));
+    box.append(list, el('div', { class: 'ref-add' }, btn(addLabel, t('tip.img.add', { label: addLabel }), () => pickImage(push)), ...(extra ? extra() : [])));
   };
   box.addEventListener('paste', async e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); await push(f); } });
   box.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); box.classList.add('drop'); });
@@ -5561,7 +5615,7 @@ function renderSetting() {
       el('div', { class: 'cb-body' },
         el('div', { class: 'cb-side' }, sheetBox(ch),
           el('div', { class: 'cb-short' }, lab('role', field('input', 'txt', 'char.role.ph', 'role')), lab('age', field('input', 'txt', 'char.age.ph', 'age')), lab('aka', aka), lab('art', art)),
-          imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') })),
+          imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg'), extra: () => [charPicBtn(ch, status)] })),
         el('div', { class: 'cb-main' },
           ta('look', 'char.look.ph'), ta('trait', 'char.trait.ph'), ta('persona', 'char.persona.ph'), ta('voice', 'char.voice.ph'), ta('tone', 'char.tone.ph'), ta('memo', 'char.memo.ph'))),
       formsBox(ch)));
@@ -5569,7 +5623,7 @@ function renderSetting() {
       head,
       field('input', 'txt', 'char.role.ph', 'role'), aka, sheetBox(ch),
       field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'), art,
-      imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
+      imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg'), extra: () => [charPicBtn(ch, status)] }),
       field('textarea', 'box-ta', 'char.memo.ph', 'memo'), formsBox(ch)));
   });
   renderWhenList();
@@ -5622,17 +5676,140 @@ async function charDeep(ch, status, b, all = false) {
   renderSetting(); touch(); if (!all) toast(t('deep.done', { name: ch.name, n })); // 다시 그려 상태 줄이 바뀌므로 토스트로
   return n;
 }
+/* 캐릭터 그림 AI (2026-12-05 대표님: "캐릭터 시트 탭에 캐릭터 그림 넣는 버튼이 있던데 AI로 만들기 버튼 추가 하고 캐릭터 시트 창 상단 우측에 전체 캐릭터 그림을 ai로 넣는 버튼 만들어")
+  시트(정면·옆·뒤) 그림이 아니라 한 사람 그림 한 장을 [+ 캐릭터 그림] 줄(ch.refs)의 맨 앞에. 프롬프트는 Claude(있으면)·없으면 틀, 그림은 나도 AI.
+  진행: 미리보기 'AI 작업'(전체 %·남은 시간) · 위 '캐릭터 시트' 탭 머리(전체 게이지) · 왼쪽 목차의 캐릭터 줄(한 명씩 대기·진행·끝·실패) */
+const charJobs = new Map(); // 인물 → { st: 'wait'|'run'|'done'|'fail', kind: 'pic'|'deep' }
+function charJobSet(ch, st, kind) { charJobs.set(ch, { st, kind: kind || charJobs.get(ch)?.kind || 'pic' }); try { renderRail(); } catch { } }
+function charPicBase(ch) {
+  return [ch.name || 'character', ch.age && `age: ${oneLine(ch.age)}`, ch.role && `role: ${oneLine(ch.role)}`, ch.look && `look and clothes: ${oneLine(ch.look)}`, (ch.art || setting.style) && `art style: ${oneLine(ch.art || setting.style)}`].filter(Boolean).join('; ');
+}
+function charPicPrompt(ch) { return `single character illustration, one person only, full body, natural standing pose, simple plain background, ${charPicBase(ch)}`; }
+function charPicAsk(ch) { // 토큰 최소: 이 인물의 나이·역할·외모·그림체만
+  return ['캐릭터 그림 한 장(한 사람, 전신, 자연스러운 자세, 단순한 배경)을 만들 이미지 생성 AI용 영어 프롬프트를 한 단락으로 쓴다. 설명·따옴표 없이 프롬프트만.',
+    '- 매체: ' + MEDIA[mediumKey()].name.ko, `- 인물: ${charPicBase(ch)}`].join('\n');
+}
+const charPicOk = ch => !!(ch.name?.trim() || ch.look?.trim());
+function charPicBtn(ch, status) {
+  const b = btn(t('btn.charPic'), t('tip.charPic'), () => makeCharPic(ch, status, b), 'small');
+  b.dataset.aiKey = aiKey(ch, 'pic'); return b;
+}
+async function charPicPromptOf(ch, status, b) {
+  if (!sampleFn) return charPicPrompt(ch);
+  const text = await runClaude(charPicAsk(ch), { status: status || el('div'), busy: b ? [b] : [], task: 'free', prog: false });
+  return text?.trim() ? oneLine(text).slice(0, 3000) : charPicPrompt(ch);
+}
+async function charPicDraw(ch, prompt) { // 나도 AI로 한 장 → 캐릭터 그림 줄 맨 앞 (replace: 맨 앞 그림을 바꿈)
+  const rid = window.crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  const r = await nadoFetch('/v1/ai/image', { method: 'POST', body: { requestId: rid, tier: 'standard', prompt, rating: workRating() } });
+  if (typeof r.credits === 'number') { nado.credits = r.credits; renderNado(); }
+  const blob = await nadoBlob('/v1/assets/' + encodeURIComponent(r.assetId));
+  return { img: imgFromBlob(blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/png' })), role: t('charPic.role'), note: '', gen: { prompt } };
+}
+function charPicPut(ch, item, replace) { ch.refs = ch.refs || []; if (replace && ch.refs.length) ch.refs[0] = item; else ch.refs.unshift(item); }
+async function makeCharPic(ch, status, b) {
+  const name = ch.name || t('noname');
+  if (!charPicOk(ch)) { showProblem(t('prob.charPic', { name }), { why: t('charPic.empty') }); return; }
+  const replace = !!(ch.refs || []).length;
+  if (replace && !(await ask(t('charPic.replaceAsk', { name })))) return;
+  const pay = canNado() && !!nado.token;
+  const pr = aiProgress(b, { kind: 'image', key: aiKey(ch, 'pic'), tab: 'chars', est: (sampleFn ? aiEst('claude:free') : 0) + (pay ? aiEst('image') : 0) });
+  charJobSet(ch, 'run', 'pic');
+  const prompt = await charPicPromptOf(ch, status, b);
+  if (!pay) { // 무료 길: 프롬프트를 건넨다 (크레딧 없음)
+    pr.done(); charJobs.delete(ch); try { renderRail(); } catch { }
+    let copied = false; try { await navigator.clipboard.writeText(prompt); copied = true; } catch { }
+    await ask(t(copied ? 'charPic.copied' : 'charPic.manual'), { input: prompt, copy: true }); return;
+  }
+  const per = nado.pricing?.imageTiers?.standard || 7;
+  pr.queue(true);
+  if (!(await creditAsk(t('charImg.confirm', { name, n: per, left: nado.credits ?? '-' })))) { pr.cancel(); charJobs.delete(ch); try { renderRail(); } catch { } return; }
+  pr.queue(false); pr.restart(aiEst('image'));
+  b.disabled = true; status.textContent = t('charPic.making', { name });
+  const t0 = Date.now();
+  try {
+    charPicPut(ch, await charPicDraw(ch, prompt), replace);
+    aiRecord('image', Date.now() - t0); pr.done(); charJobSet(ch, 'done');
+    await keepNewImgs(); // 크레딧을 쓴 그림은 바로 폴더에
+    status.textContent = ''; renderSetting(); touch(); toast(t('charPic.done', { name }));
+  } catch (e) {
+    pr.fail(); charJobSet(ch, 'fail');
+    const why = e?.code === 'not_ready' ? t('charImg.notReady') : `${t('charImg.failed')} ${aiErrMsg(e?.code)}`;
+    status.textContent = why;
+    showProblem(t('prob.charPic', { name }), { code: e?.code || 'other', why, info: e?.info, kind: 'image', acts: e?.code === 'refused' ? [lookAct(ch)] : [], retry: PROB_RETRY.includes(e?.code || 'other') ? () => makeCharPic(ch, status, b) : null });
+    if (e?.code === 'no_auth') nadoLogout(true);
+  } finally { b.disabled = false; }
+}
+// [AI 전체 캐릭터 그림]: 그림 없는 인물부터 차례로 뒤에서. 하나가 안 돼도 다음 인물로, 끝나면 안 된 인물을 가운데 창으로
+let charPicAllRun = null;
+async function charPicAll(b) {
+  if (charPicAllRun) { charPicAllRun.halt = true; return; } // 도는 중에 다시 누르면 멈춤
+  const list = setting.characters.filter(charPicOk);
+  if (!list.length) { showProblem(t('prob.charPicAll'), { why: t('charPic.allNone') }); return; }
+  if (!(canNado() && nado.token)) { showProblem(t('prob.charPicAll'), { why: t('charPic.needNado'), acts: [{ label: t('btn.probSet'), tip: t('tip.probSet'), fn: () => openPrefsAt('#nado-box') }] }); return; }
+  const empty = list.filter(c => !(c.refs || []).length), has = list.filter(c => (c.refs || []).length);
+  let todo = empty;
+  if (has.length) {
+    const k = window.__autoAsk !== undefined ? (window.__autoAsk === 'all' ? 'all' : window.__autoAsk ? 'empty' : '')
+      : await pickInProblem(t('charPic.redoH'), t('charPic.redo', { n: has.length, e: empty.length }), [
+        ...(empty.length ? [{ key: 'empty', label: t('btn.charPicEmpty', { n: empty.length }), tip: t('tip.charPicEmpty') }] : []),
+        { key: 'all', label: t('btn.charPicRedo', { n: list.length }), tip: t('tip.charPicRedo') }]);
+    if (!k) return;
+    todo = k === 'all' ? [...empty, ...has] : empty;
+  }
+  if (!todo.length) return;
+  const per = nado.pricing?.imageTiers?.standard || 7;
+  if (!(await creditAsk(t('charPic.allConfirm', { n: todo.length, c: todo.length * per, left: nado.credits ?? '-' })))) return;
+  const run = charPicAllRun = { halt: false };
+  charJobs.clear(); for (const ch of todo) charJobs.set(ch, { st: 'wait', kind: 'pic' }); try { renderRail(); } catch { }
+  const each = (sampleFn ? aiEst('claude:free') : 0) + aiEst('image');
+  const pr = aiProgress(b, { kind: 'image', key: 'charPicAll', tab: 'chars', est: each, label: t('btn.charPicAll'), main: true, stop: () => { run.halt = true; } });
+  const st = $('#pic-all-st'), fails = [];
+  let i = 0;
+  for (const ch of todo) {
+    if (run.halt) break;
+    const name = ch.name || t('noname');
+    pr.step(i, todo.length, t('charPic.allAt', { i: i + 1, n: todo.length, name })); st.textContent = t('charPic.allAt', { i: i + 1, n: todo.length, name });
+    charJobSet(ch, 'run');
+    try {
+      const t0 = Date.now();
+      const item = await charPicDraw(ch, await charPicPromptOf(ch, null, null));
+      charPicPut(ch, item, (ch.refs || []).length > 0 && has.includes(ch));
+      aiRecord('image', Date.now() - t0); charJobSet(ch, 'done');
+      renderSetting(); touch();
+    } catch (e) {
+      fails.push({ name, why: aiErrMsg(e?.code) }); charJobSet(ch, 'fail');
+      if (e?.code === 'no_auth') { nadoLogout(true); run.halt = true; }
+    }
+    i++;
+  }
+  pr.step(i, todo.length); st.textContent = ''; charPicAllRun = null;
+  for (const [ch, j] of charJobs) if (j.st === 'wait') charJobs.delete(ch);
+  try { renderRail(); } catch { }
+  if (fails.length === i && i) pr.fail(); else if (run.halt && i < todo.length) pr.cancel(); else pr.done();
+  try { await keepNewImgs(); } catch { }
+  renderSetting();
+  if (fails.length) showProblem(t('charPic.allFailH'), { why: t('charPic.allFail', { ok: i - fails.length, n: todo.length, names: fails.map(f => f.name).join(', ') }), note: [...new Set(fails.map(f => f.why))].join('\n'), acts: [{ label: t('btn.charPicAll'), tip: t('tip.charPicAll'), fn: () => charPicAll(b) }] });
+  else if (i) toast(t('charPic.allDone', { n: i }));
+}
 // [AI 캐릭터 전체 심화]: 이름 있는 모든 인물을 한 명씩 차례로 (한 번에 다 보내면 답이 길어져 끊기기 쉬움). 하나가 못 받으면 거기서 멈춘다
 async function charDeepAll(b) {
   const list = setting.characters.filter(c => c.name?.trim());
   if (!list.length) { showProblem(t('prob.claude'), { why: t('deep.allNone') }); return; }
-  const st = $('#deep-all-st'); let done = 0;
-  for (const [i, ch] of list.entries()) {
+  const st = $('#deep-all-st'); let done = 0, i = 0;
+  charJobs.clear(); for (const ch of list) charJobs.set(ch, { st: 'wait', kind: 'deep' }); try { renderRail(); } catch { }
+  const pr = aiProgress(null, { kind: 'claude', key: 'charDeepAll', tab: 'chars', est: aiEst('claude'), label: t('btn.charDeepAll'), main: true });
+  for (const ch of list) {
     st.textContent = t('deep.allAt', { i: i + 1, n: list.length, name: ch.name });
+    pr.step(i, list.length, t('deep.allAt', { i: i + 1, n: list.length, name: ch.name })); charJobSet(ch, 'run', 'deep');
     const r = await charDeep(ch, st, b, true);
+    charJobSet(ch, r < 0 ? 'fail' : 'done', 'deep'); i++;
     if (r < 0) break;
     if (r > 0) done++;
   }
+  for (const [ch, j] of charJobs) if (j.st === 'wait') charJobs.delete(ch);
+  try { renderRail(); } catch { }
+  pr.step(i, list.length); if (i < list.length) pr.fail(); else pr.done();
   st.textContent = '';
   if (done) toast(t('deep.allDone', { n: done }));
   else showProblem(t('prob.claude'), { why: t('deep.none'), note: t('ai.err.seeLog') });
@@ -6479,6 +6656,15 @@ function renderRail() {
       }
     });
   }
+  if (curTab === 'chars' && setting.characters.length) { // 캐릭터 시트 탭: 캐릭터 줄 (AI 일할 때 한 명씩 게이지)
+    out.push(el('div', { class: 'tr-sep' }, t('tree.chars')));
+    setting.characters.forEach((ch, i) => {
+      const j = charJobs.get(ch), g = j ? el('span', { class: 'tr-g st-' + j.st, 'data-tip': t('tip.tree.g.' + j.st, { what: t(j.kind === 'deep' ? 'tree.g.deep' : 'tree.g.pic') }), ...(j.st === 'run' ? { 'data-ai-key': aiKey(ch, j.kind === 'deep' ? 'deep' : 'pic') } : {}) }) : null;
+      out.push(item('tr-char', [el('span', { class: 'tw' }, '·'), el('b', {}, ch.name || t('noname')), ...(ch.role ? [el('small', {}, firstLine(ch.role))] : []), ...(g ? [g] : [])], t('tip.tree.char'), () => {
+        document.querySelectorAll('#s-chars > .char')[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, { 'aria-level': '2', 'data-char': String(i) }));
+    });
+  }
   box.replaceChildren(...out);
 }
 let dragEp = 0;
@@ -6758,11 +6944,40 @@ function homeIdb(mode, fn) {
   });
 }
 // 지금 연 작품을 최근 목록 맨 앞에 (홈을 열 때·닫을 때 — 작품을 열면 홈이 닫히므로 연 작품도 여기서 기억)
+/* 작품별 마지막 자리 (2026-12-05 대표님: "일주일에 한 화씩만 나도컷에 연재하는 유저 … 몇일 뒤에 켰을 때 홈화면에서 최근연 작품의 폴더를 골랐을 때 연재된 작품의 마지막 부분이 열리는 건가?")
+  예전: 홈 최근 작품은 '홈을 마지막으로 닫을 때 연 화'를 열고(그 뒤 다른 화로 옮겨도 그대로), 탭·스크롤은 처음으로. 화가 여럿이고 기록이 없으면 고르기 창.
+  이제: 작품 폴더 이름별로 화·판(웹툰/소설/영상)·가운데 탭·스크롤을 이 컴퓨터에 기억(스크롤을 멈출 때·탭을 바꿀 때·끌 때)하고, 홈 최근 작품·열기로 그 작품을 열면 그 자리로.
+  나도컷에 올린 화도 기억해 열 때 "나도컷 12화까지 연재 · 13화 쓰는 중" 한 줄로 */
+const WORK_POS = 'nadoboard-work-pos';
+function workPosAll() { try { return JSON.parse(localStorage.getItem(WORK_POS) || '{}'); } catch { return {}; } }
+const workPosOf = k => (k && workPosAll()[k]) || null;
+const mainScroller = () => document.querySelector('body>.layout>main');
+let workPosLast = '';
+function workPosSave(extra) {
+  if (!dir?.name || (!fileName && !extra)) return;
+  const o = workPosAll(), k = dir.name, old = o[k] || {};
+  const it = { ...old, file: fileName || old.file || '', med: medView, tab: TABS.includes(curTab) ? curTab : 'conti', top: Math.round(mainScroller()?.scrollTop || 0), ...(extra || {}) };
+  const key = JSON.stringify(it); if (key === workPosLast && !extra) return; workPosLast = key;
+  it.at = Date.now(); delete o[k]; o[k] = it;
+  const ks = Object.keys(o); while (ks.length > 100) delete o[ks.shift()];
+  try { localStorage.setItem(WORK_POS, JSON.stringify(o)); } catch { }
+}
+let workPosT = 0; // 스크롤을 멈추면 1초 뒤 기록 (계속 도는 타이머는 쓰지 않음)
+addEventListener('scroll', () => { clearTimeout(workPosT); workPosT = setTimeout(() => { try { workPosSave(); } catch { } }, 1000); }, true);
+addEventListener('visibilitychange', () => { try { workPosSave(); } catch { } });
+addEventListener('pagehide', () => { try { workPosSave(); } catch { } });
+// 열 때 보여 줄 한 줄: 나도컷 몇 화까지 연재 · 몇 화 쓰는 중
+function workPosLine(pos, epNo) {
+  const parts = [];
+  if (pos?.pub?.n) parts.push(t('wp.pub', { n: pos.pub.n }));
+  if (epNo) parts.push(t(pos?.pub?.n && +epNo > +pos.pub.n ? 'wp.writing' : 'wp.at', { n: epNo }));
+  return parts.join(' · ');
+}
 function homeRemember() {
   if (!dir?.name) return;
   const list = homeRecentLoad(), k = dir.name, old = list.find(x => x.k === k) || {};
   let eps = 0; try { eps = dirEps().length; } catch { }
-  const it = { ...old, k, name: setting?.title || doc?.title || old.name || k, med: homeMedOf(), eps: eps || old.eps || 0, file: fileName || old.file || '', at: Date.now() };
+  const it = { ...old, k, name: setting?.title || doc?.title || old.name || k, med: homeMedOf(), eps: eps || old.eps || 0, file: fileName || old.file || '', at: Date.now(), pub: workPosOf(k)?.pub?.n || old.pub || undefined };
   delete it.hide;
   homeRecentSave([it, ...list.filter(x => x.k !== k)]);
   if (!window.nadoDesktop && !window.nadoTablet) homeIdb('readwrite', st => st.put(dir, k));
@@ -6785,8 +7000,9 @@ async function homeRows() {
   return rows.filter(r => !r.hide);
 }
 async function homeOpenRow(r) {
-  if (r.action) { closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; }
+  if (r.action) { try { dtTop.__nadoResume = Date.now(); } catch { } closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; } // 데스크톱 최근 작품도 기억한 자리로
   if (dir?.name === r.k) { closeHome(); return; }
+  if (!(await aiBusyRoute(w => w.homeOpenRow(r)))) { closeHome(); return; }
   if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   let d = null;
   try {
@@ -6796,7 +7012,7 @@ async function homeOpenRow(r) {
       if (d && (await d.queryPermission?.({ mode: 'readwrite' })) !== 'granted' && (await d.requestPermission?.({ mode: 'readwrite' })) !== 'granted') d = null;
     }
   } catch { d = null; }
-  if (d) { await openDirHandle(d, r.file || ''); return; }
+  if (d) { await openDirHandle(d, r.file || '', { resume: true }); return; }
   closeHome(); $('#b-open').click(); // 이 기기에서 바로 열 수 없으면 열기 창
 }
 function homeWhen(at) {
@@ -6843,6 +7059,7 @@ async function homeStart(pr) {
 function homeStartHere(pr) { quickStart(pr.med, pr); } // 비우고 고른 매체·크기로, 시놉시스부터
 // [새 작품]: 묻지 않고 바로 빈 작업 화면 (저장 안 한 고침이 있으면 그것만 확인)
 async function homeNew() {
+  if (!(await aiBusyRoute(w => w.homeNew()))) return;
   if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard('new')))) return;
   dir = null; fileName = ''; folderFiles = []; viewFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting(); doc = newDoc(); dirty = false;
   closeHome(); await switchMed('webtoon'); showTab('conti'); render(); updateTitle(); renderRail();
@@ -10386,9 +10603,9 @@ function aiLabelOf(node, kind) {
   const s = (node?.dataset?.aiLabel || node?.textContent || '').replace(/\s+/g, ' ').trim();
   return s && s.length <= 40 ? s : t('ai.job.' + (kind.split(':')[0] in AI_EST ? kind.split(':')[0] : 'claude'));
 }
-function aiProgress(target, { kind = 'claude', key = '', tab, est, label, stop = null, noCount = false } = {}) {
+function aiProgress(target, { kind = 'claude', key = '', tab, est, label, stop = null, noCount = false, main = false } = {}) {
   const node = target instanceof Element ? target : null;
-  const r = { node, label: label || aiLabelOf(node, kind), key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false, stop, noCount };
+  const r = { node, label: label || aiLabelOf(node, kind), key: key || node?.dataset?.aiKey || '', kind, est: est || aiEst(kind), tab: tab === undefined ? aiTabOf(node) : tab, it0: Date.now(), done: 0, total: 0, p: 0, fixed: null, state: 'run', queued: false, stop, noCount, main };
   aiRuns.add(r); aiTick();
   if (!aiTimer) aiTimer = setInterval(aiTick, 250);
   const end = st => { if (r.state !== 'run') return; r.state = st; r.p = 1; aiTick(); if (st !== 'cancel' && r.tab && r.tab !== curTab) aiTabMark[r.tab] = st === 'fail' || aiTabMark[r.tab] === 'fail' ? 'fail' : 'done'; setTimeout(() => { aiRuns.delete(r); aiTick(); }, st === 'fail' ? 1500 : st === 'cancel' ? 0 : 700); };
@@ -10442,7 +10659,7 @@ function aiTick() {
   if (aiTabMark[curTab]) delete aiTabMark[curTab];
   if (aiTabMark.setting && setOpen()) delete aiTabMark.setting;
   for (const b of document.querySelectorAll('.tabs [role=tab], #set-h')) {
-    const name = b.dataset.tab, list = tabs[name], mark = aiTabMark[name];
+    const name = b.dataset.tab, all = tabs[name], mark = aiTabMark[name], list = all?.some(r => r.main) ? all.filter(r => r.main) : all;
     b.classList.toggle('ai-mark', !!mark && !list?.length); b.classList.toggle('ai-mark-fail', mark === 'fail');
     if (list?.length) {
       const run = list.filter(r => r.state === 'run'), use = run.length ? run : list;
@@ -12020,6 +12237,8 @@ function showTab(name) {
   if (!$('#home')?.hidden) closeHome(); // 위 탭을 누르면 홈 화면을 닫고 그 탭으로 (예전엔 홈 뒤에서만 바뀌어 안 들어가지는 것처럼 보였음)
   if (name === 'setting') { openSetting(); return; } // 작품 설정은 오른쪽 창의 탭 (가운데 탭은 그대로)
   const was = curTab; curTab = name;
+  if (was !== name) setTimeout(() => { try { workPosSave(); } catch { } }, 0);
+  if (was !== name && (was === 'chars' || name === 'chars')) queueMicrotask(() => { try { renderRail(); } catch { } });
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
   const nvW = name === 'conti' && novelMode(); // 소설 쓰기 화면 = '소설 쓰기'(작품 연출 자리) 탭
@@ -12053,6 +12272,7 @@ $('#b-syn-next').onclick = () => { prefs.charView = 'board'; savePrefs(); showTa
 $('#b-chars-next').onclick = () => openDirOrWrite();
 $('#char-view').querySelectorAll('[data-cv]').forEach(b => { b.onclick = () => setCharView(b.dataset.cv); });
 $('#b-deep-all').onclick = () => charDeepAll($('#b-deep-all'));
+$('#b-pic-all').onclick = () => charPicAll($('#b-pic-all'));
 // 시놉시스 창은 대화상자 대신 탭 안에 그대로 펼친다 (id·안의 버튼은 그대로)
 $('#pane-syn').append($('#syn-dlg'));
 $('#syn-dlg').classList.add('in-tab');
@@ -12589,6 +12809,7 @@ async function pubRun(f) {
     const url = `${PUB_SITE}#${id}--${f.ep.order}`;
     let when = ''; if (out?.status === 'scheduled' && out.publishAt) { try { when = new Date(+out.publishAt || out.publishAt).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
     window.__pubLast = { id, n: f.ep.order, url, status: out?.status };
+    try { const pp = workPosOf(dir?.name)?.pub; if (!pp || +f.ep.order >= +pp.n) workPosSave({ pub: { n: f.ep.order, at: Date.now() } }); } catch { }
     return showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
   } catch (e) {
     close();
@@ -12633,7 +12854,7 @@ async function quickNew(v) {
   }
   const hub = dtHub();
   if (hub) { const w = await dtTop.dtNew({ home: false }); if (w) w.quickStart(v); return; }
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('qn.discard'))))) return; // 탭을 못 쓰는 화면(태블릿·아티팩트·좁은 화면): 이 창에서 새로
+  if (!(await aiBusyRoute(() => { })) || !(await aiPendingGuard()) || (dirty && !(await ask(t('qn.discard'))))) return; // 탭을 못 쓰는 화면(태블릿·아티팩트·좁은 화면): 이 창에서 새로
   quickStart(v);
 }
 function quickStart(v, pr = null) { // pr: 홈 카드(크기·숏폼)
@@ -13266,6 +13487,7 @@ async function allFillPlots(orders) {
   let n = 0;
   for (const [k, plot] of got) if (list[k - 1] && !(list[k - 1].plot || '').trim()) { list[k - 1].plot = plot; n++; }
   if (!n) return false;
+  if (aiJobHome && dir !== aiJobHome) return false; // 작품이 바뀌었으면 쓰지 않음
   m.title = doc.title || m.title;
   outlineText = stripFrontMatter(NadoMaster.serialize(m, { lang: prefs.lang }));
   await saveMaster(); await markBase(); renderRail(); // 방금 쓴 목차를 '바깥에서 바뀜'으로 보지 않게
@@ -13284,6 +13506,43 @@ const AI_RETRY = ['failed', 'timeout', 'network', 'server', 'rate_limited', 'bus
 let aiWriting = null; // { order }: 지금 AI가 쓰는 화 (목차 나무 반짝임)
 function setAiWriting(v) { aiWriting = v; try { renderRail(); } catch { } }
 // 다른 화를 연 채로 화 하나(st = { doc, fileName, order })를 다룰 때: 편집기 상태를 잠깐 바꿔 끼워 fn(동기)을 부르고 바로 되돌린다
+/* AI가 쓰는 중에 다른 작품을 열면 (2026-12-05 대표님: "미로 라는 소설작품을 AI로 전체 만드는 중에 거북이날다 소설을 열기를 했거든? … 미로는 사라져 버리고 거북이날다가 덮어졌어!!!!!!")
+  원인: 뒤에서 쓰는 AI가 '지금 열린 폴더(dir)'에 저장해서, 같은 창에서 다른 작품을 열면 그 작품 폴더에 미로_18화를 씀.
+  고침: ① AI가 일하는 중에 다른 작품 열기·최근 작품·새 작품은 새 탭에서 (탭이 없는 화면은 [기다리기]/[AI 멈추고 열기])
+        ② 뒤에서 쓰는 화는 시작한 작품 폴더(st.dir)에 묶어 두고, 지금 폴더가 다르면 쓰지 않고 멈춤 (엉뚱한 폴더에 쓰는 일 0)
+        ③ 멈춘 화는 이어 쓰기 기록(aiPartial)이 그 작품 폴더 이름으로 남아, 다시 열면 [AI 작품 전체 이어서 쓰기]가 그 화부터 */
+let aiJobHome = null; // 지금 뒤에서 도는 [AI 작품 전체]가 쓰는 작품 폴더
+const aiBusyNow = () => aiActive > 0 || [...aiRuns].some(r => r.state === 'run') || !!aiJobHome;
+const sameDirNow = d => !!d && !!dir && (d === dir || (d._root != null && d._root === dir._root));
+function aiStopAll() { for (const r of aiRuns) if (r.state === 'run') { try { r.stop?.(); } catch { } } try { aiAbort(); } catch { } }
+// 가운데 창에서 하나 고르기: acts = [{ key, label, tip }] → 고른 key, 닫기·Esc 는 ''
+async function pickInProblem(h, why, acts, cancelTip) {
+  let pick = '';
+  const cb = $('#prob-close'), lab = cb.textContent, tip = cb.dataset.tip;
+  const p = showProblem(h, { why, acts: acts.map(a => ({ label: a.label, tip: a.tip, fn: () => { pick = a.key; } })) });
+  cb.textContent = t('btn.cancel'); cb.dataset.tip = cancelTip || t('tip.pickCancel');
+  await p; cb.textContent = lab; cb.dataset.tip = tip;
+  return pick;
+}
+// 돌려주는 값: true = 이 창에서 계속 열어도 됨 / false = 새 탭에서 열었거나 그만둠
+async function aiBusyRoute(inNewTab) {
+  if (!aiBusyNow() || (!dir && !fileName)) return true;
+  const name = setting.title || doc.title || dir?.name || t('noname');
+  if (dtHub() && typeof dtTop.dtNew === 'function') {
+    const w = await dtTop.dtNew({ home: false });
+    if (!w) return false;
+    if (w === window) return true;
+    try { w.closeHome?.(); await inNewTab(w); } catch (e) { showProblem(t('aib.tabFailH'), { why: String(e?.message || e) }); }
+    try { w.toast?.(t('aib.newTab', { name })); } catch { }
+    return false;
+  }
+  const k = window.__autoAsk !== undefined ? (window.__autoAsk === 'stop' ? 'stop' : '')
+    : await pickInProblem(t('aib.h', { name }), t('aib.why', { name }), [{ key: 'wait', label: t('btn.aibWait'), tip: t('tip.aibWait') }, { key: 'stop', label: t('btn.aibStop'), tip: t('tip.aibStop') }], t('tip.aibWait'));
+  if (k !== 'stop') return false;
+  aiStopAll();
+  for (let i = 0; i < 100 && aiBusyNow(); i++) await new Promise(r => setTimeout(r, 50));
+  return !aiBusyNow();
+}
 function withEpState(st, fn) {
   const keep = { doc, fileName, dirty, novelProp };
   doc = st.doc; fileName = st.fileName; dirty = false; novelProp = null;
@@ -13295,15 +13554,18 @@ async function loadEpState(e) {
   let d = null; try { d = text ? parseNdc(text) : null; } catch { d = null; }
   if (!d) d = emptyViewDoc(v, { title: doc.title, author: doc.author, episode: String(e.order) });
   d.title = d.title || doc.title; d.episode = String(e.order);
-  const st = { doc: d, fileName: e.file || '', order: e.order };
+  const st = { doc: d, fileName: e.file || '', order: e.order, dir, fk: folderKey() };
   if (!st.fileName) st.fileName = withEpState(st, () => suggestName());
   return st;
 }
 // 뒤에서 쓴 화를 그 화 파일에 저장. 작가가 그 화를 열어 두었고 고친 게 없으면 화면도 새 글로 (끝났을 때만, 읽는 자리가 튀지 않게)
 async function saveEpState(st, last) {
+  if (!st.dir || dir !== st.dir) throw Object.assign(new Error('moved'), { code: 'moved' }); // 작품이 바뀌었으면 절대 쓰지 않음
   const text = withEpState(st, () => serialize()), vp = viewPath(st.fileName);
-  await backupBeforeWrite(vp, text); await writeText(vp, text);
-  aiPartialSet(vp, !last);
+  await backupBeforeWrite(vp, text);
+  if (dir !== st.dir) throw Object.assign(new Error('moved'), { code: 'moved' });
+  await writeText(vp, text);
+  aiPartialSet(vp, !last, st.fk);
   if (medView === 'webtoon' && !folderFiles.includes(st.fileName)) folderFiles.push(st.fileName);
   if (medView !== 'webtoon' && !viewFiles.includes(vp)) viewFiles.push(vp);
   const open = fileName ? fileName === st.fileName : String(doc.episode || '') === String(st.order);
@@ -13372,8 +13634,8 @@ async function novelWriteEpBg(e, prev, halted) {
 // AI가 쓰다 멈춘 화 (작품 폴더마다 기억): 다시 누르면 이 화만 마저 쓴다. 작가가 직접 쓴 짧은 화는 건드리지 않는다
 const AI_PARTIAL = 'nadoboard-ai-partial';
 function aiPartial() { try { return JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}')[folderKey()] || []; } catch { return []; } }
-function aiPartialSet(vp, on) {
-  try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}'), l = new Set(o[folderKey()] || []); if (on) l.add(vp); else l.delete(vp); o[folderKey()] = [...l].slice(-200); localStorage.setItem(AI_PARTIAL, JSON.stringify(o)); } catch { }
+function aiPartialSet(vp, on, fk = folderKey()) {
+  try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}'), l = new Set(o[fk] || []); if (on) l.add(vp); else l.delete(vp); o[fk] = [...l].slice(-200); localStorage.setItem(AI_PARTIAL, JSON.stringify(o)); } catch { }
 }
 const aiPartialOf = e => !!e.file && aiPartial().includes(viewPath(e.file));
 async function epPrevText(e, eps) {
@@ -13444,19 +13706,20 @@ async function scriptWriteAll1(b) {
   if (!(await ask(head + ' ' + tail))) return; // 큰 일이라 [다음부터 묻지 않기]와 상관없이 항상 묻는다
   const total = plan.length + (noPlot.length ? 1 : 0);
   let halt = false;
+  const home = aiJobHome = dir, homeName = setting.title || doc.title || dir.name, gone = () => dir !== home;
   const pr = aiProgress(b || null, { kind: 'chain:script', label: t('all.label'), est: aiEst('claude:scriptEp'), stop: () => { halt = true; } });
   let done = 0, step = 0, fail = null, moved = false;
   const failed = [], pics = { n: 0 }, movs = { n: 0 }, skip = new WeakSet(); // 실패한 컷은 이번 차례에만 건너뜀 (다시 누르면 다시 해 봄)
   const stop = why => { pr.fail(); showProblem(t('nv.all.stopH'), { why: why || t(art ? 'all.stopArt' : 'all.stop', { done, n: plan.length }), note: failed.length ? t('all.failCuts', { list: failed.slice(0, 30).join(', ') }) : '' }); };
   if (noPlot.length) {
     pr.step(0, total, t('all.stepPlots', { n: noPlot.length }));
-    if (!(await allFillPlots(noPlot))) { stop(t('all.stopPlots')); return; }
+    if (!(await allFillPlots(noPlot))) { aiJobHome = null; if (gone()) { pr.cancel(); showProblem(t('aib.movedH', { name: homeName }), { why: t('aib.moved', { name: homeName, done: 0, n: plan.length }) }); return; } stop(t('all.stopPlots')); return; }
     step = 1;
   }
   let code = '';
   try {
     for (const x of plan) {
-      if (halt) break;
+      if (halt || gone()) break;
       const order = x.order;
       pr.step(step + done, total, t(x.script ? 'all.step' : 'all.stepArt', { ep: W().ep(order) }));
       const t0 = Date.now();
@@ -13464,7 +13727,8 @@ async function scriptWriteAll1(b) {
       if (!e) break;
       setAiWriting({ order });
       if (x.script) { // 대본·샷 표는 뒤에서 쓴다: 작가가 다른 화를 열어 읽어도 멈추지 않는다 (대표님 7번)
-        const r = await scriptWriteEpBg(e, !!x.more, () => halt);
+        let r; try { r = await scriptWriteEpBg(e, !!x.more, () => halt || gone()); } catch (err) { r = { ok: false, code: err?.code || 'other' }; }
+        if (gone()) { code = 'moved'; break; }
         if (!r.ok) { code = r.code; break; }
         aiRecord('claude:scriptEp', Date.now() - t0);
         e = novelEps().eps.find(y => y.order === order) || e;
@@ -13473,12 +13737,13 @@ async function scriptWriteAll1(b) {
         if (e.file && e.file !== fileName) await openEp(e);
         if (dirty || (e.file && e.file !== fileName)) break; // 화를 못 옮겼으면 멈춤
         const mine = fileName;
-        fail = await allArtEp(order, pr, () => halt || (fileName !== mine && (moved = true)), failed, pics, movs, v, skip);
+        fail = await allArtEp(order, pr, () => halt || ((fileName !== mine || gone()) && (moved = true)), failed, pics, movs, v, skip);
         if (fail || moved) break;
       }
       done++;
     }
-  } finally { setAiWriting(null); }
+  } finally { setAiWriting(null); aiJobHome = null; }
+  if (code === 'moved' || gone()) { pr.cancel(); showProblem(t('aib.movedH', { name: homeName }), { why: t('aib.moved', { name: homeName, done, n: plan.length }) }); return; }
   if (code && code !== 'cancelled' && !halt) { pr.fail(); showProblem(t('nv.all.stopH'), { why: t('all.stop', { done, n: plan.length }), note: aiErrMsg(code), acts: [{ label: t('btn.allCont'), tip: t('tip.allCont'), fn: () => scriptWriteAll(b) }] }); return; }
   if (fail) { stop(t('all.stopErr', { msg: aiErrMsg(fail), done, n: plan.length })); if (fail === 'no_auth') nadoLogout(true); return; }
   if (moved) { pr.cancel(); showProblem(t('all.haltH'), { why: t('all.moved', { done, n: plan.length }) }); return; }
@@ -13498,7 +13763,9 @@ async function allArtEp(order, pr, halted, failed, pics, movs, v, skip) {
     pr.restart((c.prompt.trim() || !sampleFn ? 0 : aiEst('claude:cut-prompt')) + aiEst('image'));
     try {
       const gp = await ensureCutPrompt(c, null, { renew: true });
-      c.results.push({ img: await drawCut(gp, c), role: t('use.role'), note: t('charImg.note'), gen: { prompt: gp } });
+      const img = await drawCut(gp, c);
+      if (halted()) return null; // 작품·화가 바뀌었으면 넣지 않음
+      c.results.push({ img, role: t('use.role'), note: t('charImg.note'), gen: { prompt: gp } });
       pics.n++; c.open = true; render(); touch();
       await keepNewImgs();
     } catch (e) {
@@ -13544,19 +13811,22 @@ async function novelWriteAll(b) {
   if (!(await ask(t('nv.all.ask', { n: todo.length, list: todo.map(e => W().ep(e.order)).slice(0, 12).join(', ') })))) return;
   novelWriteAll.on = true;
   let done = 0, halt = false, code = '';
+  const home = aiJobHome = dir, homeName = setting.title || doc.title || dir.name, moved = () => dir !== home;
   const pr = aiProgress(null, { kind: 'chain:novel', label: t('all.label'), est: aiEst('claude:novelEp'), stop: () => { halt = true; aiAbort(); } });
   try {
     for (const e of todo) {
-      if (halt) break;
+      if (halt || moved()) break;
       setAiWriting({ order: e.order });
       pr.step(done, todo.length, t('all.stepNv', { ep: W().ep(e.order) }));
       const t0 = Date.now();
-      const r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt);
+      let r; try { r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt || moved()); } catch (err) { r = { ok: false, code: err?.code || 'other' }; }
+      if (moved()) { code = 'moved'; break; }
       if (!r.ok) { code = r.code; break; }
       aiRecord('claude:novelEp', Date.now() - t0);
       done++;
     }
-  } finally { setAiWriting(null); novelWriteAll.on = false; }
+  } finally { setAiWriting(null); novelWriteAll.on = false; aiJobHome = null; }
+  if (code === 'moved' || moved()) { pr.cancel(); showProblem(t('aib.movedH', { name: homeName }), { why: t('aib.moved', { name: homeName, done, n: todo.length }) }); return; }
   if (halt || code === 'cancelled') pr.cancel(); else if (done < todo.length) pr.fail(); else pr.done();
   if (done < todo.length) showProblem(t('nv.all.stopH'), { why: t('nv.all.stop', { done, n: todo.length }), note: halt || code === 'cancelled' ? '' : aiErrMsg(code), acts: [{ label: t('btn.allCont'), tip: t('tip.allCont'), fn: () => novelWriteAll(b) }] });
   else toast(t('nv.all.done', { n: done }));
@@ -13990,7 +14260,7 @@ try { window.nadoDesktop?.onMenu?.(renderAppMenu); } catch { }
 function fitTop() { const r = document.documentElement.style; r.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); const th = document.querySelector('.sheet thead'); if (th?.offsetHeight) r.setProperty('--thead-h', th.offsetHeight + 'px'); const m = $('#pane-conti .meta'); if (m?.offsetHeight) r.setProperty('--meta-h', m.offsetHeight + 'px'); }
 addEventListener('resize', fitTop); fitTop();
 // 표 머리 높이가 바뀌면(칸 너비·언어) 씬 줄이 붙는 자리도 다시 잰다
-if (window.ResizeObserver) { const th = document.querySelector('.sheet thead'); if (th) new ResizeObserver(() => fitTop()).observe(th); }
+if (window.ResizeObserver) { const th = document.querySelector('.sheet thead'); if (th) new ResizeObserver(() => fitTop()).observe(th); const mt = $('#pane-conti .meta'); if (mt) new ResizeObserver(() => fitTop()).observe(mt); }
 showTab('conti');
 
 // Claude에게 묻기: 질문과 관련된 나도보드 기능 설명만 함께 보낸다 (철칙 3)

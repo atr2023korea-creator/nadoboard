@@ -19,9 +19,9 @@
   const DAY = 86400000;
 
   const L = {
-    ko: { part: '부', fs: '복선', dir: '큰 방향', serial: '연재 중', open: '미정', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', ep: n => `${n}화`, master: '마스터',
+    ko: { part: '부', fs: '복선', dir: '큰 방향', serial: '연재 중', open: '미정', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', line: '핵심 대사', ep: n => `${n}화`, master: '마스터',
       comment: '<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ## 부 > ### 화(요약, 끝 훅, 때, 줄거리, 연출, 파일) > ## 복선 -->' },
-    en: { part: 'Part', fs: 'Foreshadowing', dir: 'Direction', serial: 'ongoing', open: 'open', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', ep: n => `${n}`, master: 'master',
+    en: { part: 'Part', fs: 'Foreshadowing', dir: 'Direction', serial: 'ongoing', open: 'open', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', line: 'Key line', ep: n => `${n}`, master: 'master',
       comment: '<!-- NadoConti master: read first. Episode order = this order. ## Part > ### Episode (summary, hook, when, plot, directing, file) > ## Foreshadowing -->' },
   };
   // 화의 칸 이름 (한/영 모두 읽음). 줄거리·연출 메모는 여러 줄: 다음 줄부터 두 칸 들여 쓴다
@@ -29,9 +29,10 @@
     [/^(요약|summary)$/i, 'summary'], [/^(끝 ?훅|훅|hook|ending hook)$/i, 'hook'], [/^(때|when)$/i, 'when'], [/^(파일|file)$/i, 'file'],
     [/^(줄거리|plot|outline)$/i, 'plot'], [/^(연출|연출 장치|directing|devices)$/i, 'devices'], [/^(컷 ?수|cuts|cut count)$/i, 'cuts'],
     [/^(훅 ?방식|hook style)$/i, 'hookStyle'], [/^(연출 ?메모|directing notes?|notes)$/i, 'memo'],
+    [/^(핵심 ?대사|key ?lines?)$/i, 'line'], // 작가가 정한 핵심 대사 중 이 화에서 터지는 것 (2026-12-05)
   ];
   const MULTI = { plot: 1, memo: 1 };
-  const newEp = (no, title) => ({ no, title: title || '', summary: '', hook: '', when: '', plot: '', devices: [], cuts: 0, hookStyle: '', memo: '', file: '', extra: [] });
+  const newEp = (no, title) => ({ no, title: title || '', summary: '', hook: '', line: '', when: '', plot: '', devices: [], cuts: 0, hookStyle: '', memo: '', file: '', extra: [] });
   // 장치 이름에 '·'가 들어간 것이 있어(놀람·반전) 쉼표로만 나눈다
   const splitList = s => String(s || '').split(/\s*[,，、]\s*/).map(x => x.trim()).filter(Boolean);
   // '- 연출:' 한 줄. 장치 이름만(쉼표) 또는 나도보드 예전 꼴 '장치 a, b / 컷 36 / 흐름 x → y'도 읽는다
@@ -150,6 +151,7 @@
         out.push('', `### ${w.ep(n)}${e.title ? ' · ' + e.title : ''}`);
         if (e.summary) out.push(`- ${w.sum}: ${e.summary}`);
         if (e.hook) out.push(`- ${w.hook}: ${e.hook}`);
+        if (e.line) out.push(`- ${w.line}: ${e.line}`);
         if (e.when) out.push(`- ${w.when}: ${e.when}`);
         const multiLine = (k, v) => { v = String(v || '').split('\n').map(s => s.trim()).filter(Boolean); if (v.length) out.push(`- ${w[k]}:`, ...v.map(s => '  ' + s)); };
         multiLine('plot', e.plot);
@@ -188,6 +190,7 @@
       part && part.title ? `- 속한 부: ${part.title}${part.summary ? ` — ${one(part.summary)}` : ''}` : '',
       `- 앞 화: ${prev ? `${prev.order}화 ${prev.title} — ${prev.summary}${prev.hook ? ` (끝 훅: ${prev.hook})` : ''}` : '없음 (첫 화)'}`,
       `- 이 화: ${cur.order}화 ${cur.title}${cur.summary ? ` — ${cur.summary}` : ''}${cur.hook ? ` (끝 훅: ${cur.hook})` : ''}`,
+      cur.line ? `- 이 화의 핵심 대사 (이 대사 그대로, 가장 크게 터지는 장면에 꼭 넣는다): ${cur.line}` : '',
       cur.when ? `- 이 화의 때: ${cur.when}` : '',
       cur.plot ? `- 이 화 줄거리 (이 흐름대로 씬·컷을 나눈다):\n${ind(cur.plot)}` : '',
       (cur.devices || []).length && opt.devices !== false ? `- 이 화 연출 장치: ${cur.devices.join(', ')}` : '',
@@ -209,14 +212,16 @@
     const one = s => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
     const lp = m.parts.filter(p => p.eps.length).slice(-1)[0];
     const lastNo = last ? last.order : 0;
+    const used = eps.filter(e => e.line);
     const open = m.foreshadow.filter(f => { if (isOpenThread(f)) return true; const pay = /(?:거둘 ?곳|paid off in|payoff)\s*[:：]\s*(\d+)/i.exec(f); return pay ? +pay[1] > lastNo : false; });
     return {
-      lastNo, partNo: m.parts.filter(p => p.eps.length).length,
+      lastNo, partNo: m.parts.filter(p => p.eps.length).length, used: used.map(e => ({ order: e.order, line: e.line })),
       text: [
         m.direction ? `## 큰 방향${m.serial ? ' (연재 중: 끝을 정하지 않음)' : ''}\n${m.direction}` : m.serial ? '## 큰 방향\n(연재 중: 끝을 정하지 않음)' : '',
         lp ? `## 지금까지 마지막 부: ${lp.title || '(제목 없음)'}${lp.summary ? `\n${lp.summary}` : ''}` : '',
         eps.length ? `## 마지막 ${Math.min(n, eps.length)}화 (요약 · 끝 훅)\n${eps.slice(-n).map(e => `- ${e.order}화 ${e.title}: ${one(e.summary)}${e.hook ? ` (끝 훅: ${one(e.hook)})` : ''}`).join('\n')}` : '',
         open.length ? `## 아직 거두지 않은 복선·열어 둔 실마리\n${open.map(f => '- ' + f).join('\n')}` : '',
+        used.length ? `## 이미 넣은 핵심 대사 (다시 넣지 않는다)\n${used.map(e => `- ${e.order}화: ${one(e.line)}`).join('\n')}` : '',
       ].filter(Boolean).join('\n\n'),
     };
   }

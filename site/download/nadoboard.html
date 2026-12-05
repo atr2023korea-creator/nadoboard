@@ -152,19 +152,21 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 .char{border:1px solid var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .char-head{display:flex;gap:6px}
 .char-head input{flex:1;font-weight:700}
-/* 보드형: 한 인물이 가로를 다 채움 — 왼쪽 시트 그림, 오른쪽 두 줄로 칸들 */
+/* 보드형: 한 인물이 가로를 다 채움 — 왼쪽 열: 시트 그림·짧은 칸(세로로)·캐릭터 그림, 오른쪽 열: 긴 칸 (2026-12-05 대표님 "짧은 입력칸은 왼쪽, 긴 입력칸은 오른쪽") */
 #setting #s-chars.board,#setting.only-chars #s-chars.board{grid-template-columns:1fr}
-.char.board{display:grid;grid-template-columns:minmax(240px,320px) 1fr 1fr;gap:8px 14px;align-items:start;padding:14px}
-.char.board>.char-head{grid-column:1/-1;align-items:center}
+.char.board{padding:14px;gap:10px}
+.char.board>.char-head{align-items:center}
 .char.board>.char-head input{font-size:17px}
-.char.board>.sheetbox{grid-column:1;grid-row:2/span 7}
-.char.board>.cf{display:flex;flex-direction:column;gap:3px;min-width:0}
-.char.board>.cf-wide{grid-column:2/-1}
-.char.board>.cf .cf-l{font-size:12px;font-weight:700;color:var(--muted)}
-.char.board>:not(.cf):not(.sheetbox):not(.char-head){grid-column:1/-1}
-.char-view{margin:0 0 10px}
+.cb-body{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;align-items:start}
+.cb-side,.cb-main{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cb-short{display:flex;flex-direction:column;gap:8px}
+.char.board .cf{display:flex;flex-direction:column;gap:3px;min-width:0}
+.char.board .cf .cf-l{font-size:12px;font-weight:700;color:var(--muted)}
+.char.board .cb-main .box-ta{min-height:44px}
+
+.char-view{margin:0 0 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.char-view .cv-sp{flex:1}.char-view .ai-status{margin:0;width:auto;flex:0 1 auto;min-width:0}.char-view .ai-status:empty{display:none}
 #setting:not(.only-chars) .chars-only{display:none}
-@media (max-width:760px){.char.board{grid-template-columns:1fr}.char.board>.sheetbox,.char.board>.cf-wide{grid-column:auto;grid-row:auto}}
+@media (max-width:760px){.cb-body{grid-template-columns:1fr}}
 .char-art{display:flex;gap:6px;align-items:center}
 .char-art input{flex:1}
 .sheetbox{border:2px dashed var(--soft);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px}
@@ -185,6 +187,8 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 .balloon .bname{font-size:13px;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .balloon .ref-meta{justify-content:center}
 #style-dlg{width:min(640px,94vw)}
+#savename-dlg{width:min(460px,94vw)}
+.sn-rows{display:flex;gap:10px;margin:8px 0}.sn-rows label{display:flex;flex-direction:column;gap:4px;flex:1;font-size:13px;font-weight:700;color:var(--muted)}.sn-rows .sn-ep{flex:0 0 90px}.sn-rows input{width:100%;font-weight:400;color:var(--ink)}
 #style-dlg h4{margin:12px 0 6px;font-size:13px}
 #style-dlg .chips{max-height:180px;overflow:auto}
 #style-dlg input.txt,#style-dlg textarea{width:100%}
@@ -312,6 +316,7 @@ dialog h3{margin:0 0 12px;font-size:16px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #syn-dlg{width:min(900px,96vw);min-width:min(420px,96vw);max-width:98vw;max-height:94vh;overflow:auto;resize:both}
+#syn-dlg.in-tab{max-height:none;overflow:visible;resize:none;width:auto;max-width:none;min-width:0} /* 탭 안에서는 가운데 칸 하나로만 스크롤 (2026-12-05 스크롤바 겹침) */
 #syn-text{min-height:160px;max-height:80vh;resize:vertical}
 .syn-text-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .syn-desc{font-size:13px;color:var(--muted);margin:-4px 0 12px}
@@ -501,11 +506,20 @@ body.rail-on table,body.prev-on table{min-width:720px}
 .dd-med{display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap}.dd-med-h{font-size:12px;color:var(--muted)}
 .dd-med .med-tabs{margin:0}
 .layout{display:flex;align-items:stretch;min-height:calc(100vh - var(--top-h,96px))}
+/* 2026-12-05 대표님: 창 맨 오른쪽 화면 전체 스크롤바 없애기 — 화면 전체는 고정, 가운데(main)·왼쪽·오른쪽 칸만 각자 스크롤 */
+html,body{height:100%;overflow:hidden}
+body>.layout{height:calc(100vh - var(--top-h,96px));min-height:0}
+body>.layout>main{overflow:auto;min-height:0;height:100%;scrollbar-width:thin}
+body>.layout>main>.doc-tabs{top:-20px} /* main 안쪽 여백(20px)만큼 올려야 칸 맨 위에 붙는다 */
+body>.layout>main .meta{top:-20px}
+body>.layout>main>.doc-tabs:not([hidden])~.pane .meta{top:calc(var(--dt-h,34px) - 20px)}
 #rail{display:none;width:var(--w-rail,220px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px))}
 body.rail-on #rail{display:block}
 @media (pointer:coarse){#rail{width:var(--w-rail,300px);min-width:260px}}
 #preview{display:none;flex:none;width:var(--w-prev,340px);position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));overflow:auto;background:var(--rail);border-left:1px solid var(--soft);padding:12px 12px 40px}
 body.prev-on #preview{display:block}
+html,#preview,#rail{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+#preview{scrollbar-gutter:auto}
 #prev-fold{display:none;flex:none;width:30px;position:sticky;top:var(--top-h,96px);height:calc(100vh - var(--top-h,96px));background:var(--rail);border-left:1px solid var(--soft)}
 body:not(.prev-on) #prev-fold{display:block}
 #prev-unfold{all:unset;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;cursor:pointer;color:var(--muted);font-size:13px}
@@ -516,8 +530,8 @@ body:not(.prev-on) #prev-fold{display:block}
 .aip-e{border:1px solid var(--soft);border-radius:10px;background:var(--paper);padding:10px 12px;margin:0 0 10px}
 .aip-e.fail{border-color:color-mix(in srgb,#e0453a 55%,var(--soft))}
 .aip-eh{display:flex;gap:8px;align-items:baseline;margin:0 0 6px}.aip-eh b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aip-eh small{color:var(--muted);font-size:11.5px;white-space:nowrap}
-.aip-a{white-space:pre-wrap;line-height:1.65;font-size:13px;max-height:320px;overflow:auto}
-.aip-q{margin:8px 0 0;font-size:12px;color:var(--muted)}.aip-q summary{cursor:pointer}.aip-q pre{white-space:pre-wrap;max-height:240px;overflow:auto;background:var(--sub);border-radius:8px;padding:8px;font-size:11.5px}
+.aip-a{white-space:pre-wrap;line-height:1.65;font-size:13px} /* 상자 안 스크롤 없음: 미리보기 칸 하나로만 스크롤 (2026-12-04 대표님 "스크롤바 뭉치") */
+.aip-q{margin:8px 0 0;font-size:12px;color:var(--muted)}.aip-q summary{cursor:pointer}.aip-q pre{white-space:pre-wrap;background:var(--sub);border-radius:8px;padding:8px;font-size:11.5px}
 .aip-acts{display:flex;gap:6px;justify-content:flex-end;margin:6px 0 0}
 #ver-dlg{width:min(1000px,96vw)}.ver-sub{font-size:13px;color:var(--muted);margin:0 0 10px}.ver-n{font-size:12px;color:var(--muted)}
 .ver-wrap{display:flex;gap:10px;height:min(60vh,560px)}.ver-list{width:250px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:4px}
@@ -920,6 +934,8 @@ body.narrow .print-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
 .doc-tabs::-webkit-scrollbar{display:none}
 .doc-tabs:not([hidden])~#pane-conti>.meta{margin-top:0;padding-top:12px} /* 콘티 표의 '컷 그림 크기' 줄이 탭 줄을 덮던 것 */
 .doc-tabs[hidden]{display:none}
+main>.doc-tabs{position:sticky;top:var(--top-h,96px);z-index:8;background:var(--bg)} /* 2026-12-04 대표님: 탭 손잡이는 스크롤을 따라 올라가지 않고 고정 */
+.doc-tabs:not([hidden])~.pane .meta{top:calc(var(--top-h,96px) + var(--dt-h,34px))}
 .home>.doc-tabs{margin:-24px -16px 18px;padding:6px 16px 0}
 .doc-tab{display:flex;align-items:center;max-width:220px;min-width:0;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--muted)}
 .doc-tab.on{background:var(--paper);border-color:var(--soft);color:var(--ink);padding-bottom:1px} /* 아래 선(그림자)을 덮어 페이지와 붙음 */
@@ -2258,7 +2274,7 @@ body.narrow header.bar .dd hr{display:none}
       <div class="set-block" data-sec="style" data-sec-ic="image"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block" id="s-prose-block" data-sec="prose" data-sec-ic="pen" hidden><h3 data-i18n="set.prose"></h3><p class="desc" data-i18n="set.prose.desc"></p><div id="s-prose" class="nv-prose"></div></div>
       <div class="set-block" data-sec="world" data-sec-ic="globe"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
-      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextDir" data-tip-key="tip.nextDir"></button></div></div>
+      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button><span class="cv-sp"></span><span id="deep-all-st" class="ai-status" aria-live="polite"></span><button id="b-deep-all" type="button" class="small primary need-claude" data-i18n="btn.charDeepAll" data-tip-key="tip.charDeepAll"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextDir" data-tip-key="tip.nextDir"></button></div></div>
       <div class="set-block" id="s-balloon-block" data-sec="balloons" data-sec-ic="chat"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
     </section>
   </div>
@@ -2589,6 +2605,15 @@ body.narrow header.bar .dd hr{display:none}
   <label class="cloudg-sure"><input type="checkbox" id="cloudg-sure" data-tip-key="tip.cloudgSure"> <span id="cloudg-sure-t"></span></label>
   <div class="syn-actions"><button id="cloudg-down" type="button" class="primary" data-i18n="btn.cloudgDown" data-tip-key="tip.cloudgDown"></button><span style="flex:1"></span><button id="cloudg-go" type="button" class="danger" disabled data-tip-key="tip.cloudgGo"></button><button id="cloudg-no" type="button" data-i18n="btn.cancel" data-tip-key="tip.cloudgNo"></button></div>
 </dialog>
+<dialog id="savename-dlg">
+  <h3 data-i18n="sn.h"></h3>
+  <div class="sn-rows">
+    <label><span data-i18n="sn.title"></span><input id="sn-title" class="txt" data-tip-key="tip.sn.title"></label>
+    <label class="sn-ep"><span data-i18n="sn.ep"></span><input id="sn-ep" class="txt" type="number" min="1" step="1" data-tip-key="tip.sn.ep"></label>
+  </div>
+  <p id="sn-file" class="syn-desc"></p>
+  <div class="syn-actions"><span style="flex:1"></span><button id="sn-no" data-i18n="btn.cancel" data-tip-key="tip.ask.no"></button><button id="sn-yes" class="primary" data-i18n="sn.save" data-tip-key="tip.sn.save"></button></div>
+</dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -2869,13 +2894,13 @@ const I18N = {
     'btn.aiCharsAdd': 'AI 인물 더하기', 'tip.aiCharsAdd': 'AI 인물 더하기\n지금 있는 인물은 그대로 두고, 위에 정한 수만큼 주연·조연·단역을 AI가 새로 만들어 더해요. 메모를 적으면 그런 인물로 만들어요. 크레딧이 들어요.',
     'cast.zero': '더할 인물 수가 모두 0이에요. 주연·조연·단역 중 하나 이상을 1 이상으로 적어 주세요.',
     'chars.newAsk': '대본에 캐릭터 시트가 없는 인물이 나왔어요: {names}\nAI로 이 인물들의 단역 캐릭터 시트를 만들까요? (크레딧이 들어요)',
-    'cv.board': '보드형', 'cv.card': '카드형', 'tip.cv.board': '보드형으로 보기\n한 인물이 가운데 창 가로를 다 채워요. 나이·외모·특징·성격·말투·목소리 톤까지 적고 [AI 캐릭터 심화]로 빈 칸을 채워요.', 'tip.cv.card': '카드형으로 보기\n캐릭터를 작은 카드로 나란히 놓아 여러 명을 한눈에 봐요.',
+    'cv.board': '보드형', 'cv.card': '카드형', 'tip.cv.board': '보드형으로 보기\n한 인물이 가운데 창 가로를 다 채워요. 나이·외모·특징·성격·말투·목소리 톤까지 적고 [AI 캐릭터 심화]로 더 깊게 만들어요.', 'tip.cv.card': '카드형으로 보기\n캐릭터를 작은 카드로 나란히 놓아 여러 명을 한눈에 봐요.',
     'cf.role': '역할', 'cf.age': '나이', 'cf.aka': '부르는 이름', 'cf.look': '외모', 'cf.trait': '특징', 'cf.persona': '성격', 'cf.voice': '말투', 'cf.tone': '목소리 톤', 'cf.art': '그림체', 'cf.memo': '메모',
     'char.age.ph': '예: 24살, 20대 중반', 'char.trait.ph': '버릇, 눈에 띄는 점, 특기·능력', 'char.persona.ph': '예: 겉은 차갑지만 속정이 깊다, 지는 걸 싫어함', 'char.tone.ph': '예: 낮고 차분함, 화나면 빨라짐',
     'cast.none': '비중', 'cast.main': '주연', 'cast.sub': '조연', 'cast.extra': '단역', 'tip.cast': '비중\n주연·조연·단역을 골라요. AI가 인물을 더하거나 대본을 쓸 때 참고해요.',
-    'btn.charDeep': 'AI 캐릭터 심화', 'tip.charDeep': 'AI 캐릭터 심화\n시놉시스·세계관과 이 인물에 적힌 내용을 보고 AI가 빈 칸(나이·외모·특징·성격·말투·목소리 톤)을 모두 채워요. 이미 적은 칸은 그대로 둬요. 크레딧이 들어요.',
-    'deep.full': '{name}: 빈 칸이 없어요. 다시 쓰게 하고 싶은 칸을 지우고 눌러 주세요.', 'deep.done': '{name}: {n}칸을 채웠어요', 'deep.none': 'AI 답에서 채울 칸을 찾지 못했어요.', 'deep.noName': '이름을 먼저 적어 주세요. AI가 이름을 보고 인물을 채워요.',
-    'ai.size.deep': '{name} 심화 {n}칸', 'ai.size.chars': '등장인물 {n}명', 'ai.size.newChars': '새 인물 시트 {n}명',
+    'btn.charDeep': 'AI 캐릭터 심화', 'tip.charDeep': 'AI 캐릭터 심화\n빈 칸 채우기가 아니에요. 이 인물에 적힌 내용은 뜻을 살리고, AI가 나이·외모·특징·성격·말투·목소리 톤을 더 자세하고 풍성하게 보충해요. 메모에는 과거·관계·비밀 같은 설정을 더해요(빈 칸도 함께 써요). 누를 때마다 더 깊어져요. 크레딧이 들어요.', 'btn.charDeepAll': 'AI 캐릭터 전체 심화', 'tip.charDeepAll': 'AI 캐릭터 전체 심화\n이름이 있는 모든 인물을 한 명씩 차례로 심화해요. 적힌 내용은 뜻을 살려 더 자세하고 풍성하게 보충하고, 메모에 과거·관계·비밀 같은 설정을 더해요. 인물 수만큼 크레딧이 들어요.', 'deep.allNone': '이름이 있는 인물이 없어요. 인물 이름부터 적어 주세요.', 'deep.allAt': '{i}/{n} {name} 심화 중', 'deep.allDone': '{n}명을 더 자세하고 풍성하게 만들었어요',
+    'deep.full': '{name}: 빈 칸이 없어요. 다시 쓰게 하고 싶은 칸을 지우고 눌러 주세요.', 'deep.done': '{name}: {n}칸을 더 깊게 만들었어요', 'deep.none': 'AI 답에서 채울 칸을 찾지 못했어요.', 'deep.noName': '이름을 먼저 적어 주세요. AI가 이름을 보고 인물을 채워요.',
+    'ai.size.deep': '{name} 캐릭터 심화', 'ai.size.chars': '등장인물 {n}명', 'ai.size.newChars': '새 인물 시트 {n}명',
     'btn.nextChars': '다음 단계: 캐릭터 시트', 'tip.nextChars': '다음 단계: 캐릭터 시트\n시놉시스를 정했으면 캐릭터 시트를 보드형으로 열어 인물을 하나씩 자세히 정해요.',
     'btn.nextDir': '다음 단계: 작품 연출', 'tip.nextDir': '다음 단계: 작품 연출\n인물을 정했으면 작품 연출 탭에서 작품 전체의 분위기와 화마다의 연출을 정해요.',
     'btn.aiChars': '🧑 AI 등장인물 뽑기', 'tip.aiChars': 'AI 등장인물 뽑기\nAI가 시놉시스를 읽고 위에 정한 수만큼 주연·조연·단역의 이름·비중·역할·나이·외모·성격·말투 초안을 캐릭터 시트로 만들어요. 크레딧이 들어요.',
@@ -3117,7 +3142,7 @@ const I18N = {
     'toast.dropNdc': '대본은 [열기]로 작품 폴더를 골라서 열어 주세요 (그림도 함께 불러와요)',
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
     'confirm.unsavedOpen': '저장하지 않은 내용이 있어요. 그래도 열까요?', 'confirm.unsavedNew': '저장하지 않은 내용이 있어요. 새 화를 만들까요?',
-    'confirm.overwrite': "'{name}' 파일이 이미 있어요. 덮어쓸까요?", 'prompt.filename': '파일 이름',
+    'confirm.overwrite': "'{name}' 파일이 이미 있어요. 덮어쓸까요?", 'prompt.filename': '파일 이름', 'sn.h': '저장', 'sn.title': '작품 이름', 'sn.ep': '화', 'sn.file': '저장할 파일: {name}', 'sn.need': '작품 이름을 적어 주세요', 'sn.save': '저장', 'tip.sn.title': '작품 이름\n이 작품의 제목이에요. 저장할 파일 이름의 앞부분이 돼요.', 'tip.sn.ep': '화\n몇 화인지 숫자로 적어요. 파일 이름의 뒷부분이 돼요 (예: 1화).', 'tip.sn.save': '저장\n작품 이름과 화로 파일을 만들어 저장해요. 처음이면 저장할 폴더를 골라요.',
     'set.synopsis': '시놉시스', 'set.synopsis.ph': '작품 전체 줄거리. 누가, 무엇을 원하고, 무엇이 막고, 어떻게 되는지 몇 줄로 써 주세요.',
     'btn.syn': '작품 설정 한번에 넣기',
     'tip.syn': '작품 설정 한번에 넣기\n시놉시스를 몇 줄 쓰고 매체·장르·독자층을 고르면, 등장인물·목차·이 화의 씬·컷 얼개까지 한 번에 만들어요. 처음 시작할 때 누르세요.',
@@ -3638,13 +3663,13 @@ const I18N = {
     'btn.aiCharsAdd': 'AI add characters', 'tip.aiCharsAdd': 'AI add characters\nKeeps the current characters and has the AI make and add as many leads, supporting characters and extras as set above. With a note, it makes that kind of character. Uses credits.',
     'cast.zero': 'All the counts are 0. Set at least one of leads, supporting or extras to 1 or more.',
     'chars.newAsk': 'The script has characters without a character sheet: {names}\nHave the AI make extra-role character sheets for them? (uses credits)',
-    'cv.board': 'Board', 'cv.card': 'Cards', 'tip.cv.board': 'Board view\nOne character fills the whole width of the center pane. Write age, look, traits, personality, voice and tone, and fill empty fields with [AI deepen character].', 'tip.cv.card': 'Card view\nShows characters as small cards side by side, to see many at a glance.',
+    'cv.board': 'Board', 'cv.card': 'Cards', 'tip.cv.board': 'Board view\nOne character fills the whole width of the center pane. Write age, look, traits, personality, voice and tone, and deepen them with [AI deepen character].', 'tip.cv.card': 'Card view\nShows characters as small cards side by side, to see many at a glance.',
     'cf.role': 'Role', 'cf.age': 'Age', 'cf.aka': 'Called', 'cf.look': 'Look', 'cf.trait': 'Traits', 'cf.persona': 'Personality', 'cf.voice': 'Voice', 'cf.tone': 'Tone', 'cf.art': 'Art style', 'cf.memo': 'Notes',
     'char.age.ph': 'e.g. 24, mid-20s', 'char.trait.ph': 'Habits, standout features, skills or powers', 'char.persona.ph': 'e.g. cold outside but warm inside, hates losing', 'char.tone.ph': 'e.g. low and calm, speeds up when angry',
     'cast.none': 'Cast', 'cast.main': 'Lead', 'cast.sub': 'Supporting', 'cast.extra': 'Extra', 'tip.cast': 'Cast\nPick lead, supporting or extra. The AI refers to it when adding characters or writing scripts.',
-    'btn.charDeep': 'AI deepen character', 'tip.charDeep': 'AI deepen character\nThe AI reads the synopsis, world and what is written for this character, and fills every empty field (age, look, traits, personality, voice, tone). Filled fields stay as they are. Uses credits.',
-    'deep.full': '{name}: no empty fields. Clear the fields you want rewritten and press again.', 'deep.done': '{name}: filled {n} fields', 'deep.none': 'No fields to fill were found in the AI answer.', 'deep.noName': 'Write the name first. The AI fills in the character from the name.',
-    'ai.size.deep': 'Deepen {name}, {n} fields', 'ai.size.chars': 'Characters, {n}', 'ai.size.newChars': 'New character sheets, {n}',
+    'btn.charDeep': 'AI deepen character', 'tip.charDeep': 'AI deepen character\nNot just filling blanks. Keeping the meaning of what is written, the AI enriches age, look, traits, personality, voice and tone with more detail, and adds backstory, relationships and secrets to the notes (empty fields get written too). Each press goes deeper. Uses credits.', 'btn.charDeepAll': 'AI deepen all characters', 'tip.charDeepAll': 'AI deepen all characters\nDeepens every named character, one after another. Keeping the meaning of what is written, it enriches each with more detail and adds backstory, relationships and secrets to the notes. Uses credits per character.', 'deep.allNone': 'No character has a name yet. Write the names first.', 'deep.allAt': '{i}/{n} deepening {name}', 'deep.allDone': 'Enriched {n} characters',
+    'deep.full': '{name}: no empty fields. Clear the fields you want rewritten and press again.', 'deep.done': '{name}: deepened {n} fields', 'deep.none': 'No fields to fill were found in the AI answer.', 'deep.noName': 'Write the name first. The AI fills in the character from the name.',
+    'ai.size.deep': 'Deepen {name}', 'ai.size.chars': 'Characters, {n}', 'ai.size.newChars': 'New character sheets, {n}',
     'btn.nextChars': 'Next: character sheets', 'tip.nextChars': 'Next: character sheets\nOnce the synopsis is set, opens the character sheets in board view to define each character in detail.',
     'btn.nextDir': 'Next: work directing', 'tip.nextDir': 'Next: work directing\nOnce the characters are set, set the mood of the whole work and each episode\'s directing on the Work directing tab.',
     'btn.aiChars': '🧑 AI extract characters', 'tip.aiChars': 'AI extract characters\nThe AI reads the synopsis and makes draft character sheets (name, cast, role, age, look, personality, voice) for as many leads, supporting characters and extras as set above. Uses credits.',
@@ -3886,7 +3911,7 @@ const I18N = {
     'toast.dropNdc': 'Open scripts with [Open] by choosing the work folder (images load too)',
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
     'confirm.unsavedOpen': 'You have unsaved changes. Open anyway?', 'confirm.unsavedNew': 'You have unsaved changes. Start a new episode?',
-    'confirm.overwrite': "'{name}' already exists. Overwrite?", 'prompt.filename': 'File name',
+    'confirm.overwrite': "'{name}' already exists. Overwrite?", 'prompt.filename': 'File name', 'sn.h': 'Save', 'sn.title': 'Title', 'sn.ep': 'Episode', 'sn.file': 'File to save: {name}', 'sn.need': 'Enter the title', 'sn.save': 'Save', 'tip.sn.title': 'Title\nThe title of this work. It becomes the first part of the file name.', 'tip.sn.ep': 'Episode\nThe episode number. It becomes the last part of the file name (e.g. ep1).', 'tip.sn.save': 'Save\nSaves the file named from the title and episode. The first time, you pick a folder to save in.',
     'set.synopsis': 'Synopsis', 'set.synopsis.ph': 'The whole story in a few lines: who wants what, what stands in the way, and how it turns out.',
     'btn.syn': 'Set up the whole work at once',
     'tip.syn': 'Set up the whole work at once\nWrite a few lines of synopsis and pick the medium, genres and audience, and it makes the characters, table of contents and this episode\'s scene and cut outline in one go. Press this when you start.',
@@ -4713,6 +4738,30 @@ async function loadImages() {
 function canFolder() { return !!window.showDirectoryPicker && !window.claude; }
 async function pickDir() { return showDirectoryPicker({ id: 'nadoboard', mode: 'readwrite' }); }
 function withExt(n) { return n.replace(FILE_RE, '').trim() + '.ndc'; }
+// 저장 창: 작품 이름과 화를 적으면 파일 이름(작품_1화.ndc)을 만든다. 돌려주는 값: 파일 이름 | null
+function askSaveName() {
+  if (window.__autoAsk !== undefined) return Promise.resolve(window.__autoAsk ? suggestName() : null); // 자동 시험용
+  return new Promise(res => {
+    const dlg = $('#savename-dlg'), ti = $('#sn-title'), ep = $('#sn-ep'), msg = $('#sn-file');
+    ti.value = doc.title || ''; ep.value = Math.max(1, +doc.episode || 1);
+    const no = () => Math.max(1, Math.floor(+ep.value) || 1);
+    const name = () => safeFile(`${ti.value.trim() || W().untitled}_${W().epFile(no())}`) + '.ndc';
+    const show = () => { msg.textContent = t('sn.file', { name: name() }); };
+    ti.oninput = ep.oninput = show; show();
+    const done = v => { dlg.onclose = null; dlg.close(); res(v); };
+    $('#sn-yes').onclick = () => {
+      const tt = ti.value.trim();
+      if (!tt) { msg.textContent = t('sn.need'); ti.focus(); return; }
+      const nm = name();
+      if (doc.title !== tt || String(doc.episode) !== String(no())) { doc.title = tt; doc.episode = String(no()); render(); updateTitle(); }
+      done(nm);
+    };
+    $('#sn-no').onclick = () => done(null);
+    for (const i of [ti, ep]) i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#sn-yes').click(); } };
+    dlg.onclose = () => res(null);
+    hideTip(); dlg.showModal(); (doc.title ? ep : ti).focus();
+  });
+}
 function suggestName() { const w = W(), no = NadoMaster.freeFileNo(folderFiles, +doc.episode || 1); return safeFile(`${doc.title || w.untitled}_${w.epFile(no)}`) + '.ndc'; }
 async function writeText(name, text) { const wr = await (await dir.getFileHandle(name, { create: true })).createWritable(); await wr.write(text); await wr.close(); }
 
@@ -4890,21 +4939,17 @@ async function saveClash(names) {
 // quiet: 자동 저장(클라우드가 켜져 있을 때 고치고 몇 초 뒤) — 스타일 창·알림 없이, 다른 기기에서 바뀐 파일이 있으면 저장하지 않고 알린다
 let saving = false;
 // noStyle: 나도컷 올리기 중 저장 — 철칙 4 스타일 창은 올리기가 끝난 뒤(결과 창을 닫은 뒤)로 미룬다 (2026-12-03 게시 세션: 올리기 창 위에 겹쳐 뜸)
+// 저장할 때 스타일 창은 띄우지 않는다 (2026-12-04 대표님). 철칙 4 스타일 창은 탭을 닫을 때(dtCanClose)·나도컷에 올린 뒤
 async function save(as, { quiet = false, noStyle = false } = {}) {
   if (!canFolder()) return quiet ? undefined : saveZip(as, noStyle);
   if (quiet && (saving || !dir || !fileName)) return;
-  if (!quiet && !noStyle) await askStyle();
   saving = true;
   try {
+    let name = fileName, picked = false;
+    if (medView !== 'webtoon' && !as && !name && doc.title) name = suggestName();
+    if (as || !name) { const n = await askSaveName(); if (!n) return; name = n; picked = true; } // 처음 저장: 작품 이름·화를 먼저 묻고 그다음 폴더
     if (!dir) { toast(t('toast.pickFolder')); dir = await pickDir(); }
-    let name = fileName;
-    if (medView !== 'webtoon' && !as && !name) name = suggestName();
-    if (as || !name) {
-      const n = await ask(t('prompt.filename'), { input: name || suggestName() });
-      if (!n) return;
-      name = withExt(safeFile(n.replace(FILE_RE, '')));
-      if (name !== fileName && await exists(dir, name) && !(await ask(t('confirm.overwrite', { name })))) return;
-    }
+    if (picked && name !== fileName && await exists(dir, name) && !(await ask(t('confirm.overwrite', { name })))) return;
     // 연 뒤에 다른 기기·바깥에서 바뀐 파일을 옛 판으로 덮지 않게 (자동 저장은 묻지 않고 멈춘다)
     if (quiet) {
       const now = await diskNow(), names = [viewPath(name), settingFile, outlineFile].filter(Boolean);
@@ -4966,15 +5011,10 @@ async function offerFile(name, blob) {
   return true;
 }
 // 작품 폴더 전체(대본, 작품 설정, 구성, 그림, 다른 화)를 zip 하나로 저장
-async function saveZip(as, styled) {
-  if (!styled) await askStyle();
+async function saveZip(as) {
   try {
     let name = fileName;
-    if (as || !name) {
-      const n = await ask(t('prompt.filename'), { input: name || suggestName() });
-      if (!n) return;
-      name = withExt(safeFile(n.replace(FILE_RE, '')));
-    }
+    if (as || !name) { const n = await askSaveName(); if (!n) return; name = n; }
     const JSZip = await loadZipLib();
     planPaths();
     const root = safeFile(doc.title || W().untitled) || 'nado';
@@ -5232,20 +5272,24 @@ function renderSetting() {
     }
     const aka = field('input', 'txt', 'char.aka.ph', 'aka'); aka.dataset.tip = t('tip.char.aka');
     const art = (() => { const a = field('input', 'txt', 'char.art.ph', 'art'); return el('div', { class: 'char-art' }, a, ibtn('library', '', t('tip.charArt'), () => openRefLib(a, setting.taste?.genres || []), 'small')); })();
-    box.append(el('div', { class: 'char' + (board ? ' board' : '') },
+    // 보드형: 머리 → [왼쪽 열: 시트 그림 → 짧은 칸(역할·나이·부르는 이름·그림체) 세로로 → 캐릭터 그림] [오른쪽 열: 긴 칸(외모·특징·성격·말투·목소리 톤·메모)] → 변신
+    // (2026-12-05 대표님 "짧은 입력칸은 왼쪽으로 몰고 긴 입력칸은 오른쪽으로". 소설은 시트 상자가 숨어도 같은 두 열)
+    const ta = (key, ph) => lab(key, field('textarea', 'box-ta', ph, key), true);
+    if (board) box.append(el('div', { class: 'char board' },
+      head, status,
+      el('div', { class: 'cb-body' },
+        el('div', { class: 'cb-side' }, sheetBox(ch),
+          el('div', { class: 'cb-short' }, lab('role', field('input', 'txt', 'char.role.ph', 'role')), lab('age', field('input', 'txt', 'char.age.ph', 'age')), lab('aka', aka), lab('art', art)),
+          imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') })),
+        el('div', { class: 'cb-main' },
+          ta('look', 'char.look.ph'), ta('trait', 'char.trait.ph'), ta('persona', 'char.persona.ph'), ta('voice', 'char.voice.ph'), ta('tone', 'char.tone.ph'), ta('memo', 'char.memo.ph'))),
+      formsBox(ch)));
+    else box.append(el('div', { class: 'char' },
       head,
-      lab('role', field('input', 'txt', 'char.role.ph', 'role')),
-      ...(board ? [lab('age', field('input', 'txt', 'char.age.ph', 'age'))] : []),
-      lab('aka', aka),
-      sheetBox(ch),
-      lab('look', field('textarea', 'box-ta', 'char.look.ph', 'look'), true),
-      ...(board ? [lab('trait', field('textarea', 'box-ta', 'char.trait.ph', 'trait'), true), lab('persona', field('textarea', 'box-ta', 'char.persona.ph', 'persona'), true)] : []),
-      lab('voice', field('input', 'txt', 'char.voice.ph', 'voice')),
-      ...(board ? [lab('tone', field('input', 'txt', 'char.tone.ph', 'tone'))] : []),
-      lab('art', art, board),
-      ...(board ? [status] : []),
+      field('input', 'txt', 'char.role.ph', 'role'), aka, sheetBox(ch),
+      field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'), art,
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg') }),
-      lab('memo', field('textarea', 'box-ta', 'char.memo.ph', 'memo'), true), formsBox(ch)));
+      field('textarea', 'box-ta', 'char.memo.ph', 'memo'), formsBox(ch)));
   });
   renderWhenList();
   renderNovelSetting(); // 소설: 문체 세로 탭
@@ -5255,38 +5299,62 @@ function renderSetting() {
 // 보기 방법: 카드형(여러 명을 작게) / 보드형(한 인물이 가로를 다 채움, 기본). 가운데 캐릭터 시트 탭에서만 보드형 (오른쪽 작품 설정은 좁아서 늘 카드형)
 function charBoard() { return curTab === 'chars' && prefs.charView !== 'card'; }
 function setCharView(v) { prefs.charView = v === 'card' ? 'card' : 'board'; savePrefs(); renderSetting(); }
-// [AI 캐릭터 심화]: 이 인물의 빈 칸(나이·외모·특징·성격·말투·목소리 톤)을 AI가 채운다. 적힌 칸은 그대로 (보내는 것: 시놉시스·세계관 앞부분, 이 인물, 다른 인물 이름·비중만 — 철칙 3)
+// [AI 캐릭터 심화]: 적힌 내용을 살려 칸마다 더 자세히 덧붙이고(빈 칸은 새로), 메모에 배경·관계·비밀 같은 설정을 더한다
+// (2026-12-04 대표님 "빈칸을 채우는게 아니라 더 추가하는 기능". 보내는 것: 시놉시스·세계관 앞부분, 이 인물, 다른 인물 이름·비중만 — 철칙 3)
 const DEEP_KEYS = ['age', 'look', 'trait', 'persona', 'voice', 'tone'];
+const DEEP_MORE = /^\s*[-*]?\s*(더할 설정|추가 설정|more|additional)\s*[:：]\s*/i;
 function charDeepPrompt(ch) {
-  const en = prefs.lang === 'en', w = W(), miss = DEEP_KEYS.filter(k => !String(ch[k] || '').trim());
+  const en = prefs.lang === 'en', w = W();
   const g = (setting.taste?.genres || []).filter(k => GENRES[k]).map(k => GENRES[k].name.ko).join(', ');
-  const guide = { age: '나이나 나이대 한 마디', look: '그림에 보이는 것만 한 줄 (성별, 머리, 얼굴, 체형, 옷, 소품)', trait: '한 줄 (버릇, 눈에 띄는 점, 특기·능력)', persona: '한 줄 (겉과 속, 바라는 것, 약점)', voice: '한 줄 (말버릇, 예시 대사 한 마디)', tone: '한 줄 (높낮이, 빠르기, 느낌)' };
-  const have = ['cast', 'role', ...DEEP_KEYS.filter(k => !miss.includes(k)), 'aka'].filter(k => String(ch[k] || '').trim()).map(k => `- ${w[k] || W().role}: ${k === 'cast' ? CAST_WORD[en ? 'en' : 'ko'][ch.cast] : oneLine(ch[k])}`);
+  const guide = { age: '나이나 나이대', look: '그림에 보이는 것만 (성별, 머리, 얼굴, 체형, 옷, 소품)', trait: '버릇, 눈에 띄는 점, 특기·능력', persona: '겉과 속, 바라는 것, 두려운 것, 약점', voice: '말버릇, 자주 쓰는 말, 예시 대사 한두 마디', tone: '높낮이, 빠르기, 감정에 따라 달라지는 점' };
+  const have = ['cast', 'role', 'aka', ...DEEP_KEYS].filter(k => String(ch[k] || '').trim()).map(k => `- ${w[k]}: ${k === 'cast' ? CAST_WORD[en ? 'en' : 'ko'][ch.cast] : oneLine(ch[k])}`);
   const others = setting.characters.filter(c => c !== ch && c.name).map(c => `${c.name}${c.cast ? `(${CAST_WORD.ko[c.cast]})` : ''}${c.role ? ` ${oneLine(c.role).slice(0, 30)}` : ''}`);
-  return { miss, prompt: [
-    '너는 웹툰 캐릭터 설정 작가다. 아래 인물의 캐릭터 시트에서 빈 칸만 채운다. 이 형식의 줄만 쓴다. 설명·코드 블록 없이.',
-    ...miss.map(k => `- ${w[k]}: ${guide[k]}`),
-    `- 시놉시스·세계관·이미 적힌 칸과 어긋나지 않게. ${en ? 'English' : '한국어'}로.`,
+  return [
+    '너는 웹툰 캐릭터 설정 작가다. 아래 인물을 더 자세하고 풍성하게 보충한다 (빈 칸 채우기가 목적이 아니다). 이 형식의 줄만 쓴다. 설명·코드 블록 없이.',
+    ...DEEP_KEYS.map(k => `- ${w[k]}: ${guide[k]}`),
+    '더할 설정: (아래에 2~5줄, 줄마다 \'- \') 과거·사연, 다른 인물과의 관계, 숨긴 비밀, 이야기에서 바뀌어 갈 점',
+    '',
+    '- 칸마다 이미 적힌 내용은 뜻을 바꾸지 않고 그대로 살리고, 더 구체적인 내용을 덧붙여 한 줄로 다시 쓴다. 빈 칸은 새로 쓴다.',
+    `- 더할 설정에는 아래 '메모'에 이미 있는 것은 되풀이하지 않고 새 내용만 쓴다. 시놉시스·세계관과 어긋나지 않게. ${en ? 'English' : '한국어'}로.`,
     `- 매체: ${MEDIA[mediumKey()].name.ko}${g ? ` / 장르: ${g}` : ''}`,
     setting.synopsis.trim() && `\n## 시놉시스\n${setting.synopsis.trim().slice(0, 800)}`,
     setting.world.trim() && `\n## 세계관\n${setting.world.trim().slice(0, 300)}`,
     `\n## 이 인물\n### ${ch.name || t('noname')}`, ...have,
+    ch.memo?.trim() && `- 메모: ${oneLine(ch.memo).slice(0, 400)}`,
     others.length ? `\n## 다른 인물\n${others.join(', ')}` : '',
-  ].filter(Boolean).join('\n') };
+  ].filter(x => x || x === '').join('\n');
 }
-async function charDeep(ch, status, b) {
-  if (!ch.name?.trim()) { showProblem(t('prob.claude'), { why: t('deep.noName') }); return; }
-  const { miss, prompt } = charDeepPrompt(ch);
-  if (!miss.length) { status.textContent = t('deep.full', { name: ch.name }); return; }
-  const text = await runClaude(prompt, { status, busy: [b], prog: b, tab: 'chars', task: 'free', maxTokens: 1500, size: { out: 60 + miss.length * 60, what: t('ai.size.deep', { name: ch.name, n: miss.length }) } });
-  if (!text) return;
-  // '- ' 없이 '나이: …'로 와도 읽는다. 답에 '### 이름'이 또 있어도 칸이 있는 쪽을 쓴다
-  const body = String(text).replace(/^```[\w-]*\s*$/gm, '').replace(/^[ \t]*(?![-*])((?:나이|외모|특징|성격|말투|목소리(?: 톤)?|age|look|traits?|personality|voice|tone)[ \t]*[:：])/gim, '- $1');
+// 돌려주는 값: 바꾼 칸 수 (0 = 답에 칸이 없음, -1 = 못 받음·멈춤). all: 전체 심화 중이면 알림·다시 그리기는 부른 쪽이
+async function charDeep(ch, status, b, all = false) {
+  if (!ch.name?.trim()) { showProblem(t('prob.claude'), { why: t('deep.noName') }); return -1; }
+  const text = await runClaude(charDeepPrompt(ch), { status, busy: [b], prog: b, tab: 'chars', task: 'free', maxTokens: 2500, size: { out: 600, what: t('ai.size.deep', { name: ch.name }) } });
+  if (!text) return -1;
+  // 칸 줄과 '더할 설정' 아래 줄을 나눈다. '- ' 없이 '나이: …'로 와도 읽는다. 답에 '### 이름'이 또 있어도 칸이 있는 쪽을 쓴다
+  const lines = String(text).replace(/^```[\w-]*\s*$/gm, '').split('\n'), mi = lines.findIndex(l => DEEP_MORE.test(l));
+  const head = (mi < 0 ? lines : lines.slice(0, mi)).join('\n'), more = mi < 0 ? [] : [lines[mi].replace(DEEP_MORE, ''), ...lines.slice(mi + 1)].map(l => l.trim()).filter(l => l && !/^#/.test(l));
+  const body = head.replace(/^[ \t]*(?![-*])((?:나이|외모|특징|성격|말투|목소리(?: 톤)?|age|look|traits?|personality|voice|tone)[ \t]*[:：])/gim, '- $1');
   const got = parseSetting('## 캐릭터\n### ' + ch.name + '\n' + body).setting.characters.find(c => DEEP_KEYS.some(k => String(c[k] || '').trim())) || {};
   let n = 0;
-  for (const k of miss) { const v = oneLine(got[k] || ''); if (v) { ch[k] = v; n++; } }
-  if (!n) { showProblem(t('prob.claude'), { why: t('deep.none'), note: t('ai.err.seeLog') }); return; }
-  renderSetting(); touch(); toast(t('deep.done', { name: ch.name, n })); // 다시 그려 상태 줄이 바뀌므로 토스트로
+  for (const k of DEEP_KEYS) { const v = oneLine(got[k] || ''); if (v && v !== oneLine(ch[k] || '')) { ch[k] = v; n++; } }
+  if (more.length) { ch.memo = [ch.memo?.trim(), ...more.map(l => l.replace(/^(?![-*])/, '- '))].filter(Boolean).join('\n'); n++; }
+  if (!n) { if (!all) showProblem(t('prob.claude'), { why: t('deep.none'), note: t('ai.err.seeLog') }); return 0; }
+  renderSetting(); touch(); if (!all) toast(t('deep.done', { name: ch.name, n })); // 다시 그려 상태 줄이 바뀌므로 토스트로
+  return n;
+}
+// [AI 캐릭터 전체 심화]: 이름 있는 모든 인물을 한 명씩 차례로 (한 번에 다 보내면 답이 길어져 끊기기 쉬움). 하나가 못 받으면 거기서 멈춘다
+async function charDeepAll(b) {
+  const list = setting.characters.filter(c => c.name?.trim());
+  if (!list.length) { showProblem(t('prob.claude'), { why: t('deep.allNone') }); return; }
+  const st = $('#deep-all-st'); let done = 0;
+  for (const [i, ch] of list.entries()) {
+    st.textContent = t('deep.allAt', { i: i + 1, n: list.length, name: ch.name });
+    const r = await charDeep(ch, st, b, true);
+    if (r < 0) break;
+    if (r > 0) done++;
+  }
+  st.textContent = '';
+  if (done) toast(t('deep.allDone', { n: done }));
+  else showProblem(t('prob.claude'), { why: t('deep.none'), note: t('ai.err.seeLog') });
 }
 // 카드 안 시트 상자: 큰 그림, 여러 장, 메모, 끌어다 놓기·붙여넣기·버튼, Claude로 외모 채우기
 function sheetBox(ch) {
@@ -5576,7 +5644,7 @@ function drawRefLib() {
 }
 
 /* ================= 내 작품 스타일 정하기 (철칙 4) =================
-  저장할 때마다 띄운다. 이미 정했으면 "그대로 맞나요?"만. 끄는 설정은 두지 않는다. */
+  작품 탭을 닫을 때·나도컷에 올린 뒤 띄운다 (2026-12-04부터 저장할 때는 띄우지 않음). 이미 정했으면 "그대로 맞나요?"만. 끄는 설정은 두지 않는다. */
 let styleJob = null;
 function styleDraft() {
   const ts = setting.taste || (setting.taste = newTaste());
@@ -6472,6 +6540,14 @@ function editMasterEp(order, fn) {
   touch(); renderRail();
 }
 function dirEps() { try { return NadoMaster.episodes(masterModel()); } catch { return []; } }
+// 위 탭·Alt+4·보기 메뉴·[다음 단계]: 소설이면 그 화의 소설 쓰는 화면, 아니면 작품 연출.
+// 소설의 화 계획(줄거리·끝 훅)은 소설 화면의 [이 화 계획 고치기]·목차의 화 메뉴로 (openDirTab(번호))
+const novelWork = () => novelMode() || isNovel() || medView === 'novel';
+async function openDirOrWrite() {
+  if (!novelWork()) return openDirTab();
+  if (!novelMode()) await switchMed('novel');
+  showTab('conti');
+}
 function openDirTab(order) {
   const eps = dirEps();
   if (order) dirEp = order;
@@ -11195,7 +11271,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
     const k = e.key.toLowerCase(), m = menus().find(x => x.querySelector('.mb').dataset.key === k);
     if (m) { e.preventDefault(); openMenu(m); return; }
-    if (/^[1-6]$/.test(e.key)) { e.preventDefault(); const tb = TABS[+e.key - 1]; if (tb === 'syn') openSyn(false); else showTab(tb); return; }
+    if (/^[1-6]$/.test(e.key)) { e.preventDefault(); const tb = TABS[+e.key - 1]; if (tb === 'syn') openSyn(false); else if (tb === 'dir') openDirOrWrite(); else showTab(tb); return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveCut(selCut[0], selCut[1], e.key === 'ArrowUp' ? -1 : 1); return; }
   }
   if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -11223,7 +11299,8 @@ function showTab(name) {
   const was = curTab; curTab = name;
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
-  document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  const nvW = name === 'conti' && novelMode(); // 소설 쓰기 화면 = '소설 쓰기'(작품 연출 자리) 탭
+  document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name || (nvW && b.dataset.tab === 'dir'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $('#pane-conti').hidden = name !== 'conti';
   $('#pane-syn').hidden = name !== 'syn';
   $('#pane-dir').hidden = name !== 'dir'; if (name === 'dir') renderDir();
@@ -11243,15 +11320,16 @@ function showTab(name) {
 }
 let synClosing = false;
 $('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn') showTab('conti'); });
-document.querySelectorAll('.tabs [role=tab]').forEach(b => { b.onclick = () => b.dataset.tab === 'syn' ? openSyn(false) : showTab(b.dataset.tab); });
+document.querySelectorAll('.tabs [role=tab]').forEach(b => { b.onclick = () => b.dataset.tab === 'syn' ? openSyn(false) : b.dataset.tab === 'dir' ? openDirOrWrite() : showTab(b.dataset.tab); });
 $('#v-conti').onclick = () => showTab('conti');
 $('#v-syn').onclick = () => openSyn(false);
-$('#v-dir').onclick = () => openDirTab();
+$('#v-dir').onclick = () => openDirOrWrite();
 $('#v-chars').onclick = () => showTab('chars');
 // [다음 단계]: 시놉시스 → 캐릭터 시트(늘 보드형) → 작품 연출
-$('#b-syn-next').onclick = () => { prefs.charView = 'board'; savePrefs(); showTab('chars'); $('#pane-setting').scrollTop = 0; };
-$('#b-chars-next').onclick = () => openDirTab();
+$('#b-syn-next').onclick = () => { prefs.charView = 'board'; savePrefs(); showTab('chars'); $('#pane-setting').scrollTop = 0; document.querySelector('body>.layout>main')?.scrollTo?.(0, 0); };
+$('#b-chars-next').onclick = () => openDirOrWrite();
 $('#char-view').querySelectorAll('[data-cv]').forEach(b => { b.onclick = () => setCharView(b.dataset.cv); });
+$('#b-deep-all').onclick = () => charDeepAll($('#b-deep-all'));
 // 시놉시스 창은 대화상자 대신 탭 안에 그대로 펼친다 (id·안의 버튼은 그대로)
 $('#pane-syn').append($('#syn-dlg'));
 $('#syn-dlg').classList.add('in-tab');
@@ -12905,7 +12983,7 @@ $('#f-remake').onclick = () => openRemake();
 function novelI18n() {
   return {
     ko: {
-      'btn.dirMake@n': 'AI 이 화 소설 쓰기', 'tip.dirMake@n': 'AI 이 화 소설 쓰기\n이 화를 소설 화면으로 열고, 줄거리·끝 훅과 문체·인물로 AI가 이 화의 글을 써요. 제안은 오른쪽 [AI 프롬프트] 탭에 오고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.', 'btn.dirOpen@n': '소설 화면으로 열기', 'tip.dirOpen@n': '소설 화면으로 열기\n이 화는 글 파일이 있어요. 소설 화면에서 열어요.', 'tab.conti@n': '소설', 'tip.tab.conti@n': '소설 (Alt+1)\n왼쪽에서 화를 고르고, 그 화의 글을 통으로 써요. 구조(화 순서·줄거리)는 연출 설정 탭의 프로젝트에 있어요.',
+      'btn.dirMake@n': 'AI 이 화 소설 쓰기', 'tip.dirMake@n': 'AI 이 화 소설 쓰기\n이 화를 소설 화면으로 열고, 줄거리·끝 훅과 문체·인물로 AI가 이 화의 글을 써요. 제안은 오른쪽 [AI 프롬프트] 탭에 오고 [넣기]를 눌러야 들어가요. 크레딧이 들어요.', 'btn.dirOpen@n': '소설 화면으로 열기', 'tip.dirOpen@n': '소설 화면으로 열기\n이 화는 글 파일이 있어요. 소설 화면에서 열어요.', 'tab.dir@n': '소설 쓰기', 'tip.tab.dir@n': '소설 쓰기 (Alt+4)\n이 화의 소설 글을 쓰는 화면을 열어요. 왼쪽 목차에서 화를 골라요. 이 화의 줄거리·끝 훅 같은 계획은 소설 화면 위 [화 순서·줄거리 고치기]로 고쳐요.', 'tab.conti@n': '소설', 'tip.tab.conti@n': '소설 (Alt+1)\n왼쪽에서 화를 고르고, 그 화의 글을 통으로 써요. 구조(화 순서·줄거리)는 연출 설정 탭의 프로젝트에 있어요.',
       'scene.no@n': '장면 {n}', 'tip.tb.addscene@n': '장면 나누기\n커서 자리(없으면 끝)에 "## 장면" 줄을 넣어 장면을 나눠요. 안 나눠도 돼요.',
       'nv.eps': '화 목록', 'tip.nv.epCur': '지금 쓰는 화예요.', 'tip.nv.epOpen': '누르면 이 화의 글을 열어요.', 'tip.nv.epNew': '아직 글이 없는 화예요. 누르면 빈 글로 시작해요.',
       'nv.epPlan': '화 순서·줄거리 고치기', 'tip.nv.epPlan': '화 순서·줄거리 고치기\n연출 설정 탭에서 프로젝트(화 순서·요약·끝 훅·줄거리)를 고쳐요.',
@@ -12983,7 +13061,7 @@ function novelI18n() {
       'rm.block.fromNovel': '이 작품에는 소설 글이 있어요. 매체만 {m}(으)로 바꾸면 소설 화와 컷 화가 섞여요.\n원작은 그대로 두고 {m}판을 새 작품 폴더에 만들어 보세요.',
     },
     en: {
-      'btn.dirMake@n': 'AI write this episode', 'tip.dirMake@n': 'AI write this episode\nOpens this episode on the novel screen, and the AI writes it from the plot, hook, style and characters. The proposal comes to the [AI prompts] tab on the right; press [Insert] to put it in. Uses credits.', 'btn.dirOpen@n': 'Open on the novel screen', 'tip.dirOpen@n': 'Open on the novel screen\nThis episode has a text file. Opens it on the novel screen.', 'tab.conti@n': 'Novel', 'tip.tab.conti@n': 'Novel (Alt+1)\nPick an episode on the left and write its whole text. The structure (episode order, plot) lives in the project on the Directing tab.',
+      'btn.dirMake@n': 'AI write this episode', 'tip.dirMake@n': 'AI write this episode\nOpens this episode on the novel screen, and the AI writes it from the plot, hook, style and characters. The proposal comes to the [AI prompts] tab on the right; press [Insert] to put it in. Uses credits.', 'btn.dirOpen@n': 'Open on the novel screen', 'tip.dirOpen@n': 'Open on the novel screen\nThis episode has a text file. Opens it on the novel screen.', 'tab.dir@n': 'Write novel', 'tip.tab.dir@n': 'Write novel (Alt+4)\nOpens the screen where you write this episode as a novel. Pick an episode in the outline on the left. Edit its plan (plot, ending hook) with [Edit order & plot] at the top of the novel screen.', 'tab.conti@n': 'Novel', 'tip.tab.conti@n': 'Novel (Alt+1)\nPick an episode on the left and write its whole text. The structure (episode order, plot) lives in the project on the Directing tab.',
       'scene.no@n': 'Scene {n}', 'tip.tb.addscene@n': 'Split scene\nInserts a "## Scene" line at the cursor (or the end) to split scenes. Optional.',
       'nv.eps': 'Episodes', 'tip.nv.epCur': 'The episode you are writing.', 'tip.nv.epOpen': 'Opens this episode’s text.', 'tip.nv.epNew': 'No text yet. Click to start it empty.',
       'nv.epPlan': 'Edit order & plot', 'tip.nv.epPlan': 'Edit order & plot\nEdit the project (episode order, summary, hook, plot) on the Directing tab.',
@@ -13586,6 +13664,7 @@ function dtPaint() {
 function dtRender() {
   const hub = dtHub();
   for (const bar of [$('#doc-tabs'), $('#home-tabs')]) { bar.hidden = !hub; if (hub) dtRenderBar(bar, hub); }
+  if (hub) requestAnimationFrame(() => { const h = $('#doc-tabs').offsetHeight; if (h) document.documentElement.style.setProperty('--dt-h', h + 'px'); }); // 고정한 탭 줄 바로 아래에 '컷 그림 크기' 줄이 붙게
   if (hub) $('#b-newtab').hidden = false;
   renderAiJobs();
 }
@@ -13719,9 +13798,12 @@ async function dtClose(id) {
 }
 async function dtCanClose() {
   if ([...aiRuns].some(r => r.state === 'run') && !(await ask(t('dt.closeAi')))) return false;
-  if (!dirty) return true;
-  if (await ask(t('dt.closeSave'))) { await save(false); return !dirty; }
-  return !!(await ask(t('dt.closeDrop')));
+  if (dirty) {
+    if (await ask(t('dt.closeSave'))) { await save(false); if (dirty) return false; }
+    else if (!(await ask(t('dt.closeDrop')))) return false;
+  }
+  if (fileName) await askStyle(); // 철칙 4: 편집기를 다 쓰고 닫을 때 스타일 창 (저장할 때는 띄우지 않음, 2026-12-04)
+  return true;
 }
 function dtResetTop() {
   aiAbort();

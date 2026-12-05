@@ -32,6 +32,7 @@ const MSG = {
   missing_images: '아직 올라가지 않은 그림이 있어요.',
   policy: '나도컷 운영 정책에 맞지 않는 내용이 있어 올릴 수 없어요.',
   rating_low: '19세 내용이 있어요. 연령 등급을 확인해 주세요.',
+  needs_ack: '검토가 필요한 내용이 있어요. 그래도 올리면 바로 공개되고 운영자가 확인해요.',
   bad_time: '예약 시각은 지금부터 1년 안이어야 해요.',
   too_many: '올릴 수 있는 개수를 넘었어요.',
   daily_upload: '오늘 올릴 수 있는 그림 양을 넘었어요. 내일 다시 올려 주세요.',
@@ -39,7 +40,7 @@ const MSG = {
   not_author: '작가만 볼 수 있는 페이지예요. 나도보드에서 작품을 나도컷에 올리면 볼 수 있어요.',
   empty: '독자에게 보일 컷이 없어요.',
 };
-const STATUS = { not_found: 404, forbidden: 403, not_author: 403, missing_images: 409, policy: 422, rating_low: 422, paid: 402, too_many: 429, daily_upload: 429 };
+const STATUS = { not_found: 404, forbidden: 403, not_author: 403, missing_images: 409, needs_ack: 409, policy: 422, rating_low: 422, paid: 402, too_many: 429, daily_upload: 429 };
 class PubError extends Error { constructor(code, extra) { super(MSG[code] || code); this.code = code; this.extra = extra; } }
 const no = (code, extra) => { throw new PubError(code, extra); };
 
@@ -61,7 +62,7 @@ function parseDays(v) {
 function rating(r) { r = String(r == null ? 'all' : r).trim().toLowerCase().replace(/^전체$/, 'all').replace(/(세|\+)$/, ''); if (!RATINGS.includes(r)) no('bad_request', { field: 'rating' }); return r; }
 const str = (v, max, field) => { const s = String(v == null ? '' : v).trim(); if (s.length > max) no('bad_request', { field }); return s; };
 
-function createPub({ store: base, policy = createPolicy(), now = () => Date.now() }) {
+function createPub({ store: base, policy = createPolicy(), now = () => Date.now(), alert = ev => console.warn('[나도컷 검토 필요]', JSON.stringify(ev)) }) {
   // 공개 목록·공개 그림 목록은 기억해 두고(memo), 작품·화가 바뀌면 지운다. 예약 공개·무료 전환 시각이 오면 다시 만든다.
   // (실제 서버는 kv에서 모든 작품·화를 읽어야 해서, 그림 요청마다 훑으면 느리다)
   let memo = {};
@@ -79,12 +80,18 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
     memo[key] = { v, until: next };
     return v;
   }
-  // 정책 검사: 미성년·실존 인물 성적 표현은 늘 거절, 노골적 표현은 19세 작품만 허용
-  function check(text, r) {
-    const hit = policy.checkPub ? policy.checkPub(text) : policy.check(text, { near: true }); // 게시 글 전용 기준 (낱말 하나로 막지 않음, 2026-12-05 대표님). 생성 프롬프트 기준과 따로
-    if (!hit) return;
-    if (hit.reason === 'explicit') { if (r !== '19') no('rating_low'); return; }
-    no('policy', { reason: hit.reason });
+  // 정책 검사 (게시 글 전용 기준, 생성 프롬프트 기준과 따로): 노골적 묘사는 19세 작품만.
+  // 미성년·실존 인물 + 성적 묘사는 거절하지 않고 경고 → 작가가 [그래도 올리기](ack)면 공개 + 운영자 검토 표시(flag) (2026-12-05 대표님: 사회 문제·사건·흉악범을 다루면 어느 정도 묘사가 들어갈 수 있다)
+  // 돌려주는 값: 운영자 검토 표시 { reason, at, text, flaggedAt } 또는 null
+  function check(text, r, ack) {
+    const hit = policy.checkPub ? policy.checkPub(text) : policy.check(text, { near: true });
+    if (!hit) return null;
+    if ((hit.reason === 'explicit' || hit.explicit) && r !== '19') no('rating_low');
+    if (hit.reason === 'explicit') return null;
+    const flag = { reason: hit.reason, at: hit.at || 0, text: String(hit.text || '').slice(0, 120) };
+    if (ack !== true) no('needs_ack', { warning: flag });
+    alert({ at: now(), kind: 'pub_review', ...flag });
+    return { ...flag, flaggedAt: now() };
   }
 
   const own = (u, id) => { const w = store.getWork(id); if (!w || w.deleted) no('not_found'); if (w.email !== u.email) no('forbidden'); return w; };
@@ -141,7 +148,12 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       out.cover = c;
     }
     const r = out.rating || w.rating || 'all';
-    check([out.title ?? w.title, out.synopsis ?? w.synopsis, out.pen ?? w.pen].join('\n'), r);
+    // 글이 바뀔 때만 다시 검사 (완결 표시·요일만 바꿀 때 검토 표시 작품이 다시 경고받지 않게). 연령만 바꾸면 19세 여부만 다시
+    const textChanged = !w.email || 'title' in b || 'synopsis' in b || 'pen' in b;
+    if (textChanged || 'rating' in b) {
+      const flag = check([out.title ?? (w && w.title), out.synopsis ?? (w && w.synopsis), out.pen ?? (w && w.pen)].join('\n'), r, b.ack === true || (!textChanged && !!(w && w.flag)));
+      if (textChanged) out.flag = flag || null;
+    }
     return out;
   }
 
@@ -293,14 +305,15 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       // 2026-12-05 대표님: "그냥 올라오면 다 승인하고 바로 올려 나중에 문제되면 그때 내리던지 하자" — 새 작품은 언제나 바로 공개 (예전: 막힌 작품이 있는 계정은 검토 대기). 문제가 되면 운영자가 어드민에서 내린다
       const status = 'live';
       store.putWork(id, { email: u.email, title: f.title, pen: f.pen, synopsis: f.synopsis || '', genres: f.genres || [], rating: f.rating || 'all', days: f.days || [], done: !!f.done, ai: !!f.ai,
-        lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status, rights: t, createdAt: t, updatedAt: t, deleted: 0 });
-      return json({ id, status }, 201);
+        lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status, rights: t, createdAt: t, updatedAt: t, deleted: 0, flag: f.flag || null });
+      return json({ id, status, ...(f.flag ? { warning: f.flag } : {}) }, 201);
     }
     if ((m = /^\/v1\/pub\/works\/([a-z0-9-]+)$/.exec(p)) && (M === 'PUT' || M === 'DELETE')) {
       const w = own(u, m[1]);
       if (M === 'DELETE') { store.putWork(w.id, { ...w, deleted: now() }); return json({ ok: true, keepDays: LIMITS.trashDays }); }
-      store.putWork(w.id, { ...w, ...workFields(b, u, w), updatedAt: now() });
-      return json({ id: w.id, status: w.status });
+      const wf = workFields(b, u, w);
+      store.putWork(w.id, { ...w, ...wf, updatedAt: now() });
+      return json({ id: w.id, status: w.status, ...(wf.flag ? { warning: wf.flag } : {}) });
     }
     if ((m = /^\/v1\/pub\/works\/([a-z0-9-]+)\/episodes\/(\d{1,4})$/.exec(p)) && (M === 'PUT' || M === 'DELETE')) {
       const w = own(u, m[1]), n = +m[2], old = store.getEp(w.id, n);
@@ -323,7 +336,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       const missing = [...new Set(refs.map(a => ASSET.exec(a)[1]).filter(h => !store.hasBlob(h)))];
       if (missing.length) no('missing_images', { missing });
       const title = str(b.title, LIMITS.title, 'title');
-      check(title + '\n' + readerText(ndc) + '\n' + String(b.text || ''), w.rating);
+      const flag = check(title + '\n' + readerText(ndc) + '\n' + String(b.text || ''), w.rating, b.ack);
       let at = b.publishAt == null || b.publishAt === '' ? now() : typeof b.publishAt === 'number' ? b.publishAt : Date.parse(b.publishAt);
       if (!Number.isFinite(at) || at < now() - 60000 || at > now() + 365 * DAY) no('bad_time');
       at = Math.max(at, now());
@@ -332,9 +345,9 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       // 막힌 화를 다시 올려도 막힌 채 검토 대기 (예전: 다시 올리면 공개됨, 보안 점검 12-04)
       // 2026-12-05: 검토 대기 없이 바로(예약 시각에) 공개. 운영자가 막은 화를 다시 올린 것만 막힌 채로 (막힌 작품은 epState가 'blocked')
       const status = old && old.blocked ? 'review' : 'ready';
-      store.putEp(w.id, n, { title, ndc, publishAt: at, price, freeAt, status, rev: (old ? old.rev : 0) + 1, updatedAt: now(), deleted: 0, blocked: old ? !!old.blocked : false });
+      store.putEp(w.id, n, { title, ndc, publishAt: at, price, freeAt, status, rev: (old ? old.rev : 0) + 1, updatedAt: now(), deleted: 0, blocked: old ? !!old.blocked : false, flag });
       store.putWork(w.id, { ...w, updatedAt: now() });
-      return json({ n, status: epState(w, store.getEp(w.id, n)), rev: (old ? old.rev : 0) + 1, publishAt: at });
+      return json({ n, status: epState(w, store.getEp(w.id, n)), rev: (old ? old.rev : 0) + 1, publishAt: at, ...(flag ? { warning: flag } : {}) });
     }
     no('not_found');
   }
@@ -353,8 +366,13 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
     recent: (since = 0) => store.allWorks().filter(w => !w.deleted && w.updatedAt >= since).map(w => {
       const eps = store.epsOf(w.id).filter(e => !e.deleted);
       return { id: w.id, title: w.title, pen: w.pen, medium: w.medium || 'webtoon', rating: w.rating, status: w.status, episodes: eps.map(e => e.n),
-        blocked: eps.filter(e => e.blocked).map(e => e.n), review: eps.filter(e => e.status === 'review' && !e.blocked).map(e => e.n) };
-    }).sort((a, b) => (b.status === 'review' || b.review.length > 0) - (a.status === 'review' || a.review.length > 0)),
+        blocked: eps.filter(e => e.blocked).map(e => e.n), review: eps.filter(e => (e.status === 'review' || e.flag) && !e.blocked).map(e => e.n),
+        flagged: [...(w.flag ? [{ n: 0, ...w.flag }] : []), ...eps.filter(e => e.flag && !e.blocked).map(e => ({ n: e.n, ...e.flag }))] };
+    }).sort((a, b) => (b.status === 'review' || b.review.length > 0 || b.flagged.length > 0) - (a.status === 'review' || a.review.length > 0 || a.flagged.length > 0)),
+    // 경고 후 올라온 것(운영자 검토 필요)만: 작품·화·사유(minor|real_person)·걸린 문장
+    flagged: () => store.allWorks().filter(w => !w.deleted && w.status !== 'blocked').flatMap(w => [
+      ...(w.flag ? [{ id: w.id, title: w.title, n: 0, ...w.flag }] : []),
+      ...store.epsOf(w.id).filter(e => !e.deleted && !e.blocked && e.flag).map(e => ({ id: w.id, title: w.title, n: e.n, ...e.flag }))]).sort((a, b) => b.flaggedAt - a.flaggedAt),
     block(id, n) {
       const w = store.getWork(id); if (!w) no('not_found');
       if (n == null) store.putWork(id, { ...w, status: 'blocked' });
@@ -364,9 +382,9 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
     unblock(id, n) {
       const w = store.getWork(id); if (!w) no('not_found');
       if (n == null) {
-        store.putWork(id, { ...w, status: 'live' });
-        for (const e of store.epsOf(id)) if (e.status === 'review' && !e.blocked) store.putEp(id, e.n, { ...e, status: 'ready' });
-      } else { const e = store.getEp(id, n); if (!e) no('not_found'); store.putEp(id, n, { ...e, blocked: false, status: 'ready' }); }
+        store.putWork(id, { ...w, status: 'live', flag: null });   // [승인]·풀기 = 운영자가 확인함 → 검토 표시도 지움
+        for (const e of store.epsOf(id)) if ((e.status === 'review' || e.flag) && !e.blocked) store.putEp(id, e.n, { ...e, status: 'ready', flag: null });
+      } else { const e = store.getEp(id, n); if (!e) no('not_found'); store.putEp(id, n, { ...e, blocked: false, status: 'ready', flag: null }); }
       return true;
     },
   };

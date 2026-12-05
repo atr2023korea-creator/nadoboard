@@ -104,6 +104,42 @@ const probClose = () => { $('#prob-close').click(); };
   ok(puts.map(c => c.p.split('/').pop()).join() === '1,2' && puts.every(c => Array.isArray(c.body.images) && c.body.images.length === 3), '웹툰: 고른 1~2화를 화마다 구운 그림 조각으로 (' + seq().join(' | ') + ')');
   ok(/2개 화를 올렸어요/.test($('#prob-h').textContent), '웹툰 끝 알림: ' + $('#prob-h').textContent);
   probClose(); await wait();
+  // E. 2026-12-05 대표님: 미성년·실존 인물 + 성적 묘사는 거절 대신 경고 → [그래도 올리기]면 공개 + 운영자 검토. 전체 올리기는 끝에 한 번에 묻기
+  run(`setting.medium = 'novel'; 1`);
+  const WARN = (n, txt) => [409, { error: 'needs_ack', message: '검토가 필요한 내용이 있어요.', warning: { reason: 'minor', at: 3, text: txt } }];
+  const freshMine = () => [[200, { works: [{ id: 'w-n', title: '거북이날다', pen: '바다작가', status: 'live', medium: 'novel', episodes: [] }] }]];
+  calls = []; plan = { 'GET /v1/pub/mine': freshMine(), 'PUT /v1/pub/works/w-n/episodes/1': [WARN(1, '여고생 사건 기록')], 'PUT /v1/pub/works/w-n/episodes/3': [WARN(3, '중학생 피해자 진술'), [200, { n: 3, status: 'live', warning: { reason: 'minor' } }]] };
+  plan['PUT /v1/pub/works/w-n/episodes/1'].push([200, { n: 1, status: 'live', warning: { reason: 'minor' } }]);
+  plan['PUT /v1/pub/works/w-n/episodes/2'] = [[200, { n: 2, status: 'live' }]];
+  w.__p = run('pubOpen(true)'); await until(() => $('#pub-dlg').open);
+  $('#pub-go').click();
+  ok(await until(() => $('#prob-dlg').open && /검토가 필요한 내용이 있어요/.test($('#prob-h').textContent)), '경고 화가 있으면 다 올린 뒤 한 번만 가운데 창으로 묻기');
+  const wacts = [...$('#prob-acts').querySelectorAll('button')], why = $('#prob-why').textContent;
+  ok(wacts.map(x => x.textContent).join() === '그래도 올리기' && wacts[0].dataset.tip && $('#prob-close').textContent === '취소' && $('#prob-close').dataset.tip && /1화: 미성년자와 성적인 묘사가 함께 있어요 — "여고생 사건 기록"/.test(why) && /3화: .*"중학생 피해자 진술"/.test(why), '[그래도 올리기]/[취소] (말풍선), 화마다 사유·걸린 문장 (' + why.replace(/\n/g, ' / ') + ')');
+  ok(seq().filter(x => /^PUT/.test(x)).length === 3, '묻는 동안 다시 보내지 않음 (2화는 이미 올라감)');
+  wacts[0].click(); await w.__p;
+  const ackPuts = calls.filter(c => c.m === 'PUT' && c.body?.ack === true).map(c => c.p.split('/').pop());
+  ok(ackPuts.join() === '1,3', '[그래도 올리기] → 경고 화만 ack로 다시 (' + ackPuts.join() + ')');
+  ok(/3개 화를 올렸어요/.test($('#prob-h').textContent) && /운영자에게 확인을 요청/.test($('#prob-why').textContent) && /올린 화: 1~3화/.test($('#prob-why').textContent), '끝 알림: 올린 화·운영자 검토 요청 (' + $('#prob-why').textContent.replace(/\n/g, ' / ') + ')');
+  probClose(); await wait();
+  // E2. [취소] → 경고 화는 안 올리고 끝 알림에 적기
+  calls = []; plan = { 'GET /v1/pub/mine': freshMine(), 'PUT /v1/pub/works/w-n/episodes/2': [WARN(2, '여고생 사건')], 'PUT /v1/pub/works/w-n/episodes/1': [[200, { n: 1, status: 'live' }]], 'PUT /v1/pub/works/w-n/episodes/3': [[200, { n: 3, status: 'live' }]] };
+  w.__autoWarn = false;
+  w.__p = run('pubOpen(true)'); await until(() => $('#pub-dlg').open);
+  $('#pub-go').click(); await w.__p;
+  ok(!calls.some(c => c.body?.ack) && /2화는 올리지 않았어요/.test($('#prob-why').textContent) && run('__pubAllLast.warnSkip.join()') === '2', '[취소] → 경고 화는 올리지 않고 끝 알림에 (' + $('#prob-why').textContent.replace(/\n/g, ' / ') + ')');
+  delete w.__autoWarn; probClose(); await wait();
+  // E3. 한 화 올리기 도우미: 경고 → 묻고 ack로 다시 / 취소면 cancelled
+  calls = []; plan = { 'PUT /x': [WARN(5, '실존 인물 이야기'), [200, { ok: 1, warning: { reason: 'real_person' } }]] };
+  w.__autoWarn = true;
+  const one = await run(`pubAckFetch('/x', 'PUT', { a: 1 }, 5, false)`);
+  ok(one.ok === 1 && calls.length === 2 && calls[1].body.ack === true && calls[1].body.a === 1, '한 화: 경고 → [그래도 올리기] → 같은 내용 + ack로 다시');
+  w.__autoWarn = false; plan = { 'PUT /x': [WARN(5, 'x')] };
+  const c2 = await run(`pubAckFetch('/x', 'PUT', {}, 5, false).then(() => 'sent', e => e.code)`);
+  ok(c2 === 'cancelled', '한 화: [취소] → 올리지 않음');
+  delete w.__autoWarn;
+  const wk = Object.keys(run('I18N.ko')).filter(k => /^(pub\.warn|btn\.pubAck|tip\.pubAck|tip\.pubWarnCancel|pub\.all\.warnSkip)/.test(k));
+  ok(wk.length === 9 && wk.every(k => run(`!!I18N.en['${k}']`)), '경고 문구 한국어·영어 짝 (' + wk.length + ')');
   // 번역 짝
   const keys = Object.keys(run('I18N.ko')).filter(k => /^(btn\.pubAll|tip\.pubAll|pub\.all|pub\.allH|pub\.range|tip\.pub\.(range|from|to|done)|pub\.done)/.test(k));
   ok(keys.length >= 20 && keys.every(k => run(`!!I18N.en['${k}']`)), '새 문구 한국어·영어 짝 (' + keys.length + ')');

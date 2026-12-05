@@ -122,7 +122,7 @@ webtoon panel, tired young man
   const ep1 = store.getEp('nado-webtoon', 1).ndc;
   ok(ep1.includes(`### 1\n#### 결과\n- 채택: ![](assets/${h1}.webp)`) && !/오늘은 끝까지/.test(ep1), '구운 그림 화: 조각마다 컷 하나(지금 웹툰관이 그대로 읽음), 대사 글은 저장 안 함(검사에만)');
   r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/9', { as: 'a', body: { title: '9화', images: [`assets/${h1}.webp`], text: '여고생의 야한 장면' } }));
-  ok(r.body.error === 'policy', '구운 그림이어도 함께 보낸 대사 글로 정책 검사');
+  ok(r.status === 409 && r.body.error === 'needs_ack' && r.body.warning.reason === 'minor', '구운 그림이어도 함께 보낸 대사 글로 정책 검사 (미성년 → 경고)');
 
   /* ===== 5. 공개 ===== */
   r = await J(await call('GET', '/v1/pub/catalog'));
@@ -158,7 +158,26 @@ webtoon panel, tired young man
 
   /* ===== 7. 정책·19세·유료 자리 ===== */
   r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ndc: epText.replace('오늘은 끝까지 그린다.', '여고생의 야한 장면') } }));
-  ok(r.status === 422 && r.body.error === 'policy', '미성년 + 성적 표현은 등급과 상관없이 거절');
+  ok(r.status === 409 && r.body.error === 'needs_ack' && r.body.warning.reason === 'minor' && /여고생/.test(r.body.warning.text) && r.body.warning.at > 0, '미성년 + 성적 표현: 거절 대신 경고 (사유·걸린 문장·몇째 문장)');
+  ok(!store.getEp('nado-webtoon', 3), '경고만 하고 [그래도 올리기] 전에는 저장 안 함');
+  r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ack: true, ndc: epText.replace('오늘은 끝까지 그린다.', '여고생의 야한 장면') } }));
+  ok(r.status === 200 && r.body.status === 'live' && r.body.warning.reason === 'minor' && store.getEp('nado-webtoon', 3).flag.reason === 'minor', '[그래도 올리기](ack) → 바로 공개 + 운영자 검토 표시');
+  let ad = pub.admin.recent().find(x => x.id === 'nado-webtoon');
+  ok(ad.review.includes(3) && ad.flagged.some(x => x.n === 3 && x.reason === 'minor') && pub.admin.flagged().some(x => x.id === 'nado-webtoon' && x.n === 3), '어드민: 검토 필요 목록에 화·사유·문장');
+  pub.admin.unblock('nado-webtoon');
+  ok(!store.getEp('nado-webtoon', 3).flag && !pub.admin.flagged().length, '운영자 [승인](풀기) → 검토 표시 지움');
+  pub.admin.block('nado-webtoon', 3); pub.admin.unblock('nado-webtoon', 3);
+  r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ndc: epText.replace('오늘은 끝까지 그린다.', '실존 인물과 성관계를 가졌다는 소문') } }));
+  ok(r.body.error === 'needs_ack' && r.body.warning.reason === 'real_person', '실존 인물 + 성행위: 경고');
+  r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ack: true, ndc: epText.replace('오늘은 끝까지 그린다.', '여고생이 알몸으로 성관계를 가졌다.') } }));
+  ok(r.body.error === 'rating_low', '미성년 경고가 있어도 19세 수준 묘사면 전체 등급 작품은 먼저 등급 확인');
+  r = await J(await call('POST', '/v1/pub/works', { as: 'a', body: { slug: 'case-file', title: '사건 파일', pen: '나도', synopsis: '여중생 성폭행 사건을 쫓는 기자 이야기', rights: true } }));
+  ok(r.body.error === 'needs_ack', '작품 소개 글도 같은 경고');
+  r = await J(await call('POST', '/v1/pub/works', { as: 'a', body: { slug: 'case-file', title: '사건 파일', pen: '나도', synopsis: '여중생 성폭행 사건을 쫓는 기자 이야기', rights: true, ack: true } }));
+  ok(r.status === 201 && r.body.warning && store.getWork('case-file').flag.n === undefined && pub.admin.flagged().some(x => x.id === 'case-file' && x.n === 0), '[그래도 올리기] → 작품 공개 + 검토 표시');
+  r = await J(await call('PUT', '/v1/pub/works/case-file', { as: 'a', body: { done: true } }));
+  ok(r.status === 200 && store.getWork('case-file').flag, '완결 표시만 바꿀 때는 다시 경고하지 않음');
+  await call('DELETE', '/v1/pub/works/case-file', { as: 'a' });
   r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ndc: epText.replace('오늘은 끝까지 그린다.', '그들은 알몸으로 성관계를 가졌다.') } }));
   ok(r.body.error === 'rating_low', '전체 등급 작품에 19세 내용 → 등급 확인 안내');
   r = await J(await call('POST', '/v1/pub/works', { as: 'b', body: { slug: 'adult-one', title: '어른 이야기', pen: '밤', rating: 19, rights: true } }));

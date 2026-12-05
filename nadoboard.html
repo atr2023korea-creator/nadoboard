@@ -3531,6 +3531,10 @@ const I18N = {
     'pub.done': '완결로 표시', 'tip.pub.done': '완결로 표시\n다 올린 뒤 나도컷에 이 작품을 \'완결\'로 표시해요. 연재 중이면 끄세요.',
     'pub.all.noneH': '올릴 화가 없어요', 'pub.all.none': '고른 범위에 {m} 파일이 있는 화가 없어요. 범위나 판을 바꿔 주세요.',
     'pub.all.dupH': '이미 올린 화가 있어요', 'pub.all.dup': '{list}({n}개 화)는 이 나도컷 작품에 이미 올라가 있어요. 건너뛸까요, 지금 글로 새 판을 올릴까요?',
+    'pub.warnH': '검토가 필요한 내용이 있어요', 'pub.warn': '사회 문제·사건·범죄를 다루면 들어갈 수 있는 내용이지만, 운영자 확인이 필요해요.\n{list}\n그래도 올리면 바로 공개되고 운영자에게 검토 요청이 가요. 문제가 있으면 운영자가 내릴 수 있어요.',
+    'pub.warn.minor': '미성년자와 성적인 묘사가 함께 있어요', 'pub.warn.real_person': '실존 인물과 성적인 묘사가 함께 있어요', 'pub.warnWork': '작품 소개',
+    'btn.pubAck': '그래도 올리기', 'tip.pubAck': '그래도 올리기\n지금 내용 그대로 바로 공개해요. 운영자에게 검토 요청이 함께 가요.', 'tip.pubWarnCancel': '취소\n올리지 않아요. 글을 고친 뒤 다시 올릴 수 있어요.',
+    'pub.warnSent': '검토가 필요한 내용이 있어 운영자에게 확인을 요청했어요.', 'pub.all.warnSkip': '{list}는 올리지 않았어요 (검토가 필요한 내용, 취소함).',
     'btn.pubAllSkip': '건너뛰기', 'tip.pubAllSkip': '건너뛰기\n이미 올린 화는 그대로 두고 아직 안 올린 화만 올려요.', 'btn.pubAllRedo': '새 판으로 모두', 'tip.pubAllRedo': '새 판으로 모두\n이미 올린 화도 지금 글로 다시 올려 새 판으로 바꿔요.',
     'pub.all.st': '{ep} 올리는 중 ({i}/{n}화 · {p}%)', 'pub.all.left': '남은 시간 약 {t}', 'pub.all.st.done': '완결 표시를 올리는 중',
     'pub.all.doneH': '「{title}」 {n}개 화를 올렸어요', 'pub.all.failH': '「{title}」 올리기 중 안 된 화가 있어요', 'pub.all.done': '올린 화: {ok}', 'pub.all.skipped': '이미 올라가 있어서 건너뛴 화: {n}개', 'pub.all.marked': '나도컷에 \'완결\'로 표시했어요.', 'pub.all.stopped': '[그만]을 눌러 남은 화는 올리지 않았어요.', 'pub.all.fails': '안 된 화 (고친 뒤 다시 [전체 올리기]를 누르고 [건너뛰기]를 고르면 이 화만 올라가요):', 'pub.all.doneFail': '완결 표시를 올리지 못했어요 ({why})',
@@ -4378,6 +4382,10 @@ const I18N = {
     'pub.done': 'Mark as completed', 'tip.pub.done': 'Mark as completed\nAfter publishing, marks this work as completed on NadoCut. Leave it off while it is still running.',
     'pub.all.noneH': 'No episodes to publish', 'pub.all.none': 'No episode in the chosen range has a {m} file. Change the range or the version.',
     'pub.all.dupH': 'Some episodes are already published', 'pub.all.dup': '{list} ({n} episodes) are already on this NadoCut work. Skip them, or publish the current text as a new version?',
+    'pub.warnH': 'Some content needs review', 'pub.warn': 'This can appear when a story deals with social issues, incidents or crimes, but an operator needs to check it.\n{list}\nIf you publish anyway, it goes public right away and a review request is sent to the operators. They can take it down if there is a problem.',
+    'pub.warn.minor': 'A minor appears together with sexual content', 'pub.warn.real_person': 'A real person appears together with sexual content', 'pub.warnWork': 'Work description',
+    'btn.pubAck': 'Publish anyway', 'tip.pubAck': 'Publish anyway\nPublishes it as it is right away. A review request goes to the operators.', 'tip.pubWarnCancel': 'Cancel\nDoes not publish. You can fix the text and publish again.',
+    'pub.warnSent': 'Some content needs review, so the operators were asked to check it.', 'pub.all.warnSkip': '{list} not published (content needing review, cancelled).',
     'btn.pubAllSkip': 'Skip', 'tip.pubAllSkip': 'Skip\nLeaves the published episodes as they are and publishes only the ones not yet published.', 'btn.pubAllRedo': 'All as new versions', 'tip.pubAllRedo': 'All as new versions\nPublishes the already published episodes again with the current text, replacing them with new versions.',
     'pub.all.st': 'Publishing {ep} ({i}/{n} · {p}%)', 'pub.all.left': 'about {t} left', 'pub.all.st.done': 'Marking as completed',
     'pub.all.doneH': 'Published {n} episodes of "{title}"', 'pub.all.failH': 'Some episodes of "{title}" were not published', 'pub.all.done': 'Published: {ok}', 'pub.all.skipped': 'Skipped because already published: {n}', 'pub.all.marked': 'Marked as completed on NadoCut.', 'pub.all.stopped': 'You pressed [Stop], so the remaining episodes were not published.', 'pub.all.fails': 'Not published (fix them, then press [Publish all] again and pick [Skip] to publish only these):', 'pub.all.doneFail': 'Could not mark as completed ({why})',
@@ -9632,7 +9640,7 @@ async function nadoFetchOnce(path, { method, body, signal, timeout }) {
   } catch (e) { if (late) throw { code: 'timeout' }; if (e?.name === 'AbortError' || signal?.aborted) throw { code: 'cancelled' }; throw { code: 'network' }; }
   finally { clearTimeout(tm); signal?.removeEventListener?.('abort', stop); }
   let j = {}; try { j = await r.json(); } catch { }
-  if (!r.ok) { const e = { code: j.error || (r.status === 503 ? 'maintenance' : r.status === 429 ? 'rate_limited' : r.status >= 500 ? 'server' : 'ai_failed'), status: r.status, message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}) }; nadoLastErr = { code: e.code, message: j.message || '' }; throw e; }
+  if (!r.ok) { const e = { code: j.error || (r.status === 503 ? 'maintenance' : r.status === 429 ? 'rate_limited' : r.status >= 500 ? 'server' : 'ai_failed'), status: r.status, message: j.message, ...(j.why && typeof j.why === 'object' ? { info: j.why } : {}), ...(j.warning && typeof j.warning === 'object' ? { warning: j.warning } : {}) }; nadoLastErr = { code: e.code, message: j.message || '' }; throw e; }
   return j;
 }
 // 끊김·시간 초과·'앞 요청 처리 중(wait)'이면 잠깐 쉬고 다시 보낸다. 다시 보내도 안전한 것만: 읽기(GET)와 requestId 가 있는 요청
@@ -13284,6 +13292,23 @@ async function pubOpen(all = false) {
     if (styleDue) { try { await shown; } catch { } await askStyle(); }
   }
 }
+// 나도컷 '검토 필요' 경고 (미성년·실존 인물 + 성적 묘사, 2026-12-05 대표님): 거절이 아니라 [그래도 올리기]/[취소]. 그래도 올리면 공개 + 운영자 검토
+const pubWarnLine = (w, n) => (n ? W().ep(n) : t('pub.warnWork')) + ': ' + t('pub.warn.' + (w?.reason === 'real_person' ? 'real_person' : 'minor')) + (w?.text ? ` — "${w.text}"` : '');
+async function pubWarnAsk(lines) {
+  if (window.__autoWarn !== undefined) return !!window.__autoWarn;
+  return (await pickInProblem(t('pub.warnH'), t('pub.warn', { list: lines.join('\n') }), [{ key: 'ack', label: t('btn.pubAck'), tip: t('tip.pubAck') }], t('tip.pubWarnCancel'))) === 'ack';
+}
+// 경고가 오면 묻고(또는 전체 올리기면 모아 두게 던지고) ack로 다시 보낸다
+async function pubAckFetch(url, method, body, n, defer) {
+  try { return await nadoFetch(url, { method, body }); }
+  catch (e) {
+    if (e?.code !== 'needs_ack') throw e;
+    const again = () => nadoFetch(url, { method, body: { ...body, ack: true } });
+    if (defer) throw { code: 'needs_ack', warning: e.warning, retry: again, message: pubWarnLine(e.warning, n) };
+    if (!(await pubWarnAsk([pubWarnLine(e.warning, n)]))) throw { code: 'cancelled' };
+    return again();
+  }
+}
 // 화 하나를 올린다 → { id, out, wtitle } (첫 화면 작품을 만든다). 창·진행 표시는 pubStep
 async function pubSend(f) {
     const med = f.med || 'webtoon';
@@ -13328,7 +13353,7 @@ async function pubSend(f) {
     if (!id) {
       pubStep(t('pub.st.work'));
       const cover = images.find((p, i) => !r.slices[i].video);
-      const j = await nadoFetch('/v1/pub/works', { method: 'POST', body: { ...f.fields, ...(cover ? { cover } : {}) } });
+      const j = await pubAckFetch('/v1/pub/works', 'POST', { ...f.fields, ...(cover ? { cover } : {}) }, 0, false);
       id = j.id;
       try { localStorage.setItem('nadoboard-pub-pen', f.fields.pen); } catch { }
     }
@@ -13339,18 +13364,19 @@ async function pubSend(f) {
     if (med === 'video') ndc = `---\ntitle: ${yt(wtitle)}\nepisode: ${f.ep.order}\nmedium: video\n---\n` + images.map((p, i) => `### ${i + 1}\n${r.slices[i].dlg ? `#### 대사\n${r.slices[i].dlg}\n` : ''}#### 결과\n- ${r.slices[i].video ? '영상' : '채택'}: ![](${p})`).join('\n') + '\n';
     const body = med === 'webtoon' ? { images, title: etitle, text: String(r.text || ''), ...atOpt } : { ndc, title: etitle, ...atOpt };
     let out;
-    try { out = await nadoFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, { method: 'PUT', body }); }
+    const putEp = () => pubAckFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, 'PUT', body, f.ep.order, !!f.deferWarn);
+    try { out = await putEp(); }
     catch (e) {
       if (e?.code !== 'missing_images') throw e;
       // 서버에 빠진 그림만 다시 올리고 한 번 더 (그 사이 지워졌거나 올리다 끊긴 그림)
       let miss = []; try { miss = (await nadoFetch('/v1/pub/blobs/missing', { method: 'POST', body: { hashes: [...new Set(hs)] } })).missing || []; } catch { miss = hs; }
       await putSome(miss);
       pubStep(t('pub.st.ep'));
-      out = await nadoFetch(`/v1/pub/works/${id}/episodes/${f.ep.order}`, { method: 'PUT', body });
+      out = await putEp();
     }
     return { id, out, wtitle };
 }
-const pubErrText = e => e?.code === 'daily_upload' ? t('pub.daily') : ['network', 'timeout'].includes(e?.code) ? t('pub.net') : e?.message || (e?.code && e.code !== 'other' ? aiErrMsg(e.code) : '') || t('pub.failWhy');
+const pubErrText = e => e?.code === 'needs_ack' ? e.message || t('pub.warnH') : e?.code === 'daily_upload' ? t('pub.daily') : ['network', 'timeout'].includes(e?.code) ? t('pub.net') : e?.message || (e?.code && e.code !== 'other' ? aiErrMsg(e.code) : '') || t('pub.failWhy');
 // [나도컷에 전체 올리기]: 고른 범위의 화를 차례로. 이미 올린 화는 한 번만 묻고(건너뛰기/새 판으로), 진행 %·남은 시간, 실패한 화는 끝에 가운데 창으로
 async function pubAllRun(f) {
   const dlg = $('#pub-dlg');
@@ -13368,16 +13394,17 @@ async function pubAllRun(f) {
   $('#pub-cancel').onclick = () => { pubStop = true; };
   dlg.onclose = () => { pubStop = true; };
   const close = () => { dlg.onclose = null; pubPre = ''; try { dlg.close(); } catch { dlg.open = false; } pubLock(false); };
-  const okN = [], fails = [], t0 = Date.now();
+  const okN = [], fails = [], warns = [], t0 = Date.now();
   let id = f.workId, wtitle = f.work?.title || f.fields?.title || doc.title, stopped = '', fields = f.fields;
   for (let i = 0; i < list.length; i++) {
     const { ep, path } = list[i], per = i ? (Date.now() - t0) / i : 0;
     pubPre = t('pub.all.st', { ep: W().ep(ep.order), i: i + 1, n: list.length, p: Math.floor(i / list.length * 100) }) + (per ? ' · ' + t('pub.all.left', { t: fmtElapsed(per * (list.length - i)) }) : '');
     try {
-      const r = await pubSend({ ep, path, med: f.med, workId: id, work: f.work, fields, publishAt: f.publishAt, quiet: true });
+      const r = await pubSend({ ep, path, med: f.med, workId: id, work: f.work, fields, publishAt: f.publishAt, quiet: true, deferWarn: true });
       id = r.id; wtitle = r.wtitle; fields = null; okN.push(+ep.order);
     } catch (e) {
       if (e?.code === 'cancelled') { stopped = 'cancel'; break; }
+      if (e?.code === 'needs_ack' && e.retry) { warns.push({ n: +ep.order, line: e.message, retry: e.retry }); continue; }
       if (['no_auth', 'session_expired', 'forbidden', 'daily_upload'].includes(e?.code)) { fails.push({ n: +ep.order, why: pubErrText(e) }); stopped = e.code; break; }
       fails.push({ n: +ep.order, why: pubErrText(e) });
     }
@@ -13385,11 +13412,19 @@ async function pubAllRun(f) {
   let marked = false;
   if (f.complete && id && !stopped) { try { pubPre = ''; pubStep(t('pub.all.st.done')); await nadoFetch(`/v1/pub/works/${id}`, { method: 'PUT', body: { done: true } }); marked = true; } catch (e) { if (e?.code !== 'cancelled') fails.push({ n: 0, why: t('pub.all.doneFail', { why: pubErrText(e) }) }); } }
   close();
-  window.__pubAllLast = { id, ok: okN, fails, skipped, marked, stopped };
+  // 검토가 필요한 화는 끝에 한 번에 묻는다 → [그래도 올리기]면 그 화들만 ack로 다시 (굽기·그림 올리기는 이미 끝남)
+  let warned = 0, warnSkip = [];
+  if (warns.length && !['no_auth', 'session_expired'].includes(stopped)) {
+    if (await pubWarnAsk(warns.map(x => x.line))) {
+      for (const x of warns) { try { await x.retry(); okN.push(x.n); warned++; } catch (e) { fails.push({ n: x.n, why: pubErrText(e) }); } }
+      okN.sort((a, b) => a - b);
+    } else warnSkip = warns.map(x => x.n);
+  }
+  window.__pubAllLast = { id, ok: okN, fails, skipped, marked, stopped, warned, warnSkip };
   if (okN.length) try { const top = Math.max(...okN), pp = workPosOf(dir?.name)?.pub; if (!pp || top >= +pp.n) workPosSave({ pub: { n: top, at: Date.now() } }); } catch { }
   if (['no_auth', 'session_expired'].includes(stopped)) return pubLoginAsk(true);
   const url = id ? `${PUB_SITE}#${id}` : '';
-  const lines = [t('pub.all.done', { ok: okN.length ? epRanges(okN) : '-', n: okN.length }), ...(skipped ? [t('pub.all.skipped', { n: skipped })] : []), ...(marked ? [t('pub.all.marked')] : []), ...(stopped === 'cancel' ? [t('pub.all.stopped')] : []),
+  const lines = [t('pub.all.done', { ok: okN.length ? epRanges(okN) : '-', n: okN.length }), ...(skipped ? [t('pub.all.skipped', { n: skipped })] : []), ...(warned ? [t('pub.warnSent')] : []), ...(warnSkip.length ? [t('pub.all.warnSkip', { list: epRanges(warnSkip) })] : []), ...(marked ? [t('pub.all.marked')] : []), ...(stopped === 'cancel' ? [t('pub.all.stopped')] : []),
     ...(fails.length ? [t('pub.all.fails'), ...fails.map(x => (x.n ? W().ep(x.n) + ': ' : '') + x.why)] : [])];
   return showProblem(t(fails.length ? 'pub.all.failH' : 'pub.all.doneH', { title: wtitle, n: okN.length }), { why: lines.join('\n'), acts: url ? [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] : [] });
 }
@@ -13404,9 +13439,9 @@ async function pubRun(f) {
     close();
     const url = `${PUB_SITE}#${id}--${f.ep.order}`;
     let when = ''; if (out?.status === 'scheduled' && out.publishAt) { try { when = new Date(+out.publishAt || out.publishAt).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
-    window.__pubLast = { id, n: f.ep.order, url, status: out?.status };
+    window.__pubLast = { id, n: f.ep.order, url, status: out?.status, warning: out?.warning || null };
     try { const pp = workPosOf(dir?.name)?.pub; if (!pp || +f.ep.order >= +pp.n) workPosSave({ pub: { n: f.ep.order, at: Date.now() } }); } catch { }
-    return showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
+    return showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }) + (out?.warning ? '\n' + t('pub.warnSent') : ''), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
   } catch (e) {
     close();
     if (e?.code === 'forbidden' && !f.workId) return pubLoginAsk(true);

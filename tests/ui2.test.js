@@ -98,12 +98,12 @@ w.addEventListener('error', e => errors.push(e.message));
   // 6-1. 성인 라벨: 맨 앞, 다른 장르와 함께(3개 제한에 안 셈), 고르면 등급 19, 라벨 없으면 수위 안내
   run(`openSyn(false)`); await wait();
   const chips = $$('#syn-genres .chip');
-  ok(chips[0].classList.contains('adult-label') && chips[0].textContent === '성인 (19)' && chips[0].dataset.tip.includes('잔혹한'), '성인 라벨이 맨 앞 (말풍선에 수위 설명)');
+  ok(chips[0].classList.contains('adult-label') && chips[0].textContent === '성인19' && chips[0].querySelector('.adult-mark') && chips[0].dataset.tip.includes('잔혹한'), '성인 라벨이 맨 앞 (말풍선에 수위 설명)');
   ok($('#syn-adult-note').textContent.startsWith('성인 라벨 없이(15세까지) 만들 수 없는 것'), '라벨이 없으면 어느 선까지 안 되는지 안내');
   ok(run("buildPrompt('webtoonEp', [], 30)").includes('- 수위: 15세까지'), '얼개 요청에 수위 한 줄 (15세)');
   const pick = name => { const c = chips.find(c => c.textContent.startsWith(name)); const i = c.querySelector('input'); i.checked = true; i.dispatchEvent(new w.Event('change')); return c; };
   pick('공포'); pick('스릴러'); pick('심리');
-  pick('성인 (19)');
+  pick('성인19');
   ok(run('synGenres.length') === 4 && run('workRating()') === '19' && $('#syn-adult-note').textContent.startsWith('19세 작품이어도'), '공포+스릴러+심리에 성인 라벨도 함께 (중복 선택), 등급 19');
   ok(run("buildPrompt('webtoonEp', synGenres, 30)").includes('- 수위: 19세 작품'), '얼개 요청 수위가 19세로');
   run(`synGenres = []; setting.taste.genres = []; setting.rating = ''; renderSynDialog();`);

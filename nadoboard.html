@@ -110,7 +110,6 @@ button.chip.part:not(.on){text-decoration:line-through;color:var(--muted)}
 #linezoom-img{display:block;max-width:min(560px,88vw);max-height:70vh;margin:0 auto 8px;border-radius:8px;background:var(--img)}
 .rl-line img{object-fit:cover;object-position:center}
 .adult-note{font-size:12px;line-height:1.6;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--sub)}
-.chip.adult-label{border-color:var(--accent);font-weight:700}
 .adult-mark{font-size:10px;font-weight:800;color:#fff;background:var(--c-out);border-radius:999px;padding:0 5px;margin-left:2px}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.5px}
 .logo span{color:var(--accent)}
@@ -308,6 +307,8 @@ dialog h3{margin:0 0 12px;font-size:16px}
 #b-askc.ai-run{background-image:linear-gradient(100deg,transparent 40%,var(--ai-shine) 50%,transparent 60%),linear-gradient(90deg,rgba(255,255,255,.38) var(--ai-p,0%),transparent var(--ai-p,0%)),linear-gradient(135deg,var(--c-ai),var(--accent))!important;background-size:300% 100%,100% 100%,100% 100%!important;background-position:100% 0,0 0,0 0;animation:aiShineAsk 1.8s linear infinite}
 @keyframes aiShineAsk{from{background-position:100% 0,0 0,0 0}to{background-position:0% 0,0 0,0 0}}
 @media (prefers-reduced-motion:no-preference){.ai-run.ai-wait{animation:aiShine 1.8s linear infinite,aiWait 1.6s ease-in-out infinite}@keyframes aiWait{50%{filter:brightness(1.12)}}}
+#rail-list .ai-writing{position:relative;box-shadow:inset 0 0 0 2px var(--c-ai);border-radius:6px}#rail-list .ai-writing::after{content:'';position:absolute;right:8px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--c-ai)}
+@media (prefers-reduced-motion:no-preference){#rail-list .ai-writing{animation:aiWriting 1.4s ease-in-out infinite}#rail-list .ai-writing::after{animation:aiDot 1.4s ease-in-out infinite}@keyframes aiWriting{50%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c-ai) 30%,transparent);background-color:color-mix(in srgb,var(--c-ai) 14%,transparent)}}@keyframes aiDot{50%{opacity:.25;transform:scale(.6)}}}
 .tabs [role=tab].ai-mark::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-ai);margin-left:6px;vertical-align:middle}
 .tabs [role=tab].ai-mark.ai-mark-fail::after{background:var(--danger)}
 .nado-form input{flex:1 1 140px;min-width:0}
@@ -330,6 +331,7 @@ dialog h3{margin:0 0 12px;font-size:16px}
 a.btnlike{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--soft);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
 a.btnlike[hidden]{display:none}
 .syn-label{font-size:13px;font-weight:700;margin:12px 0 6px;display:block}
+.outline-head{display:flex;align-items:center;gap:6px;margin:12px 0 6px}.outline-head .syn-label{margin:0}.outline-head .sp{flex:1}
 .syn-sub{font-weight:400;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--soft);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none}
@@ -2463,7 +2465,7 @@ body.narrow header.bar .dd hr{display:none}
       </div>
       <div id="key-hint" class="key-hint" hidden><span id="key-hint-t"></span><button id="b-key-hint-go" type="button" class="small" data-i18n="btn.keyHintGo" data-tip-key="tip.keyHintGo"></button><button id="b-key-hint-x" type="button" class="small" data-i18n="btn.keyHintX" data-tip-key="tip.keyHintX"></button></div>
       <div class="syn-actions"><button id="b-ai-outline" class="primary need-claude" data-i18n="btn.aiOutline" data-tip-key="tip.aiOutline"></button><button id="b-ai-outline-cont" class="primary need-claude" hidden data-i18n="btn.aiOutlineCont" data-tip-key="tip.aiOutlineCont"></button><button id="b-outline-prompt" data-i18n="btn.outlinePrompt" data-tip-key="tip.outlinePrompt"></button></div>
-      <div class="syn-label" data-i18n="tree.outline"></div>
+      <div class="outline-head"><span class="syn-label" data-i18n="tree.outline"></span><span class="sp"></span><button id="b-outline-stop" type="button" class="small" hidden data-i18n="btn.aiStop" data-tip-key="tip.outlineStop"></button><button id="b-outline-clear" type="button" class="small" data-i18n="btn.outlineClear" data-tip-key="tip.outlineClear"></button><button id="b-outline-save" type="button" class="small" data-i18n="btn.outlineSave" data-tip-key="tip.outlineSave"></button></div>
       <textarea id="syn-outline" class="box-ta outline-ta" data-i18n-ph="tree.outline.ph" data-tip-key="tip.tree.outline"></textarea>
       <div class="syn-row">
         <label><span class="syn-label" data-i18n="tree.nextEps"></span><input id="syn-next-eps" type="number" min="3" max="30" value="15" data-tip-key="tip.tree.nextEps"></label>
@@ -3219,6 +3221,7 @@ const I18N = {
     'btn.aiEp': 'AI(Claude)로 이 화 만들기',
     'tip.aiEp': 'AI(Claude)로 이 화 만들기\n내 Claude가 고른 화를 나도콘티로 바로 펼쳐서 표에 넣어요. 앞뒤 화와 관련 복선을 함께 보내요.',
     'btn.aiStop': '멈추기', 'tip.aiStop': '멈추기\nClaude가 쓰고 있는 것을 멈춰요. 그때까지 쓴 글은 남아요.',
+    'tip.outlineStop': '멈추기\nAI가 쓰고 있는 목차(큰 줄기 포함)를 멈춰요. 그때까지 쓴 화는 남아요.', 'btn.outlineClear': '지우기', 'tip.outlineClear': '목차 지우기\n목차와 큰 줄기를 모두 비워요. 큰 줄기가 마음에 안 들면 지우고 [AI 목차 만들기]로 다시 만들어요. AI가 쓰는 중이면 멈추고 지워요. 지우기 전에 한 번 물어요.', 'btn.outlineSave': '저장', 'tip.outlineSave': '저장 (Ctrl+S)\n지금 목차를 작품과 함께 저장해요. 작품 폴더가 있으면 _마스터.ndc에 써요.', 'outline.clearAsk': '목차와 큰 줄기를 모두 지울까요? 저장한 파일은 [저장]을 누르기 전까지 그대로예요.', 'toast.outlineCleared': '목차를 지웠어요', 'tree.aiWriting': 'AI가 지금 이 화를 쓰고 있어요. 다른 화를 열어 읽어도 계속 써요.', 'btn.allCont': 'AI 작품 전체 이어서 쓰기', 'tip.allCont': 'AI 작품 전체 이어서 쓰기\n멈춘 곳부터 이어서 써요. 다 쓴 화는 건너뛰고, 덜 쓴 화는 마저 써요.',
     'btn.aiPrompt': 'AI(Claude)로 프롬프트 쓰기',
     'tip.aiPrompt': 'AI(Claude)로 프롬프트 쓰기\n내 Claude가 이 컷의 장면, 연출 의도, 등장인물 외모, 그림체를 보고 그림 AI용 프롬프트를 써요. 콘티 그림과 레퍼런스 그림도 함께 보여 줘요.',
     'prob.title': '안 되는 일이 있어요', 'prob.claude': 'Claude 요청이 안 됐어요', 'prob.video': '#{id} 영상을 만들지 못했어요', 'prob.videoAll': '영상 {n}개를 만들지 못했어요', 'prob.videoAllWhy': '모든 컷 영상 만들기에서 일부 컷이 안 됐어요. 그 컷의 [🎬 영상 만들기]로 하나씩 다시 해 보면 까닭을 볼 수 있어요.',
@@ -3991,6 +3994,7 @@ const I18N = {
     'btn.aiEp': 'AI episode (Claude)',
     'tip.aiEp': 'AI episode (Claude)\nYour Claude unfolds the chosen episode into NadoConti and puts it in the table. The previous and next episodes and related foreshadowing are sent along.',
     'btn.aiStop': 'Stop', 'tip.aiStop': 'Stop\nStops what Claude is writing. What it wrote so far stays.',
+    'tip.outlineStop': 'Stop\nStops the outline (and its spine) the AI is writing. Episodes written so far stay.', 'btn.outlineClear': 'Clear', 'tip.outlineClear': 'Clear outline\nEmpties the outline and its spine. If you do not like the spine, clear it and make it again with [AI outline]. If the AI is writing, it stops first. Asks once before clearing.', 'btn.outlineSave': 'Save', 'tip.outlineSave': 'Save (Ctrl+S)\nSaves the outline with the work. With a work folder it goes to _master.ndc.', 'outline.clearAsk': 'Clear the outline and its spine? The saved file stays as it is until you press [Save].', 'toast.outlineCleared': 'Outline cleared', 'tree.aiWriting': 'The AI is writing this episode now. It keeps writing while you open and read other episodes.', 'btn.allCont': 'Continue AI whole work', 'tip.allCont': 'Continue AI whole work\nContinues from where it stopped. Finished episodes are skipped and unfinished ones are completed.',
     'btn.aiPrompt': 'AI prompt (Claude)',
     'tip.aiPrompt': 'AI prompt (Claude)\nYour Claude reads this cut\'s scene, intent, character looks and art style and writes a prompt for the image AI. The conti sketch and reference images are shown to it too.',
     'prob.title': 'Something did not work', 'prob.claude': 'The Claude request did not work', 'prob.video': 'Could not make the video for #{id}', 'prob.videoAll': 'Could not make {n} video(s)', 'prob.videoAllWhy': 'Some cuts failed while making videos for all cuts. Try [🎬 Make video] on each of those cuts to see why.',
@@ -6124,6 +6128,7 @@ function renderRail() {
         const b = isCur ? curRow(`${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}`)
           : item('tr-epi' + (e.file ? '' : ' nofile'), [el('span', { class: 'tw' }, e.file ? icon('file') : '◌'), el('b', {}, w.ep(e.order)), el('small', {}, e.title || ''), e.file && badge(mi.ep.get(e.file), { file: e.file, kind: 'ep' })].filter(Boolean), `${w.ep(e.order)}${e.title ? ' · ' + e.title : ''}\n${e.summary || ''}\n${t(novelMode() ? (e.file ? 'tip.tree.epOpen' : 'tip.tree.nvNew') : e.file ? 'tip.tree.epOpen' : 'tip.tree.other')}`, () => novelMode() ? novelOpenEp(e) : openEp(e), { 'aria-level': '2' });
         b.draggable = true; b.dataset.order = e.order;
+        if (aiWriting?.order === e.order) { b.classList.add('ai-writing'); b.dataset.tip = (b.dataset.tip || '') + '\n' + t('tree.aiWriting'); } // AI가 지금 쓰는 화 (대표님 7번)
         b.addEventListener('dragstart', ev => { dragEp = e.order; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(e.order)); } catch { } });
         b.addEventListener('dragend', () => { dragEp = 0; });
         b.addEventListener('keydown', ev => { if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); ev.stopPropagation(); const to = e.order + (ev.key === 'ArrowUp' ? -1 : 1); if (to >= 1 && to <= eps.length) moveEp(e.order, to); } });
@@ -6386,6 +6391,7 @@ async function homeStart(pr) {
   if (pr.size) { prefs.cutSize = pr.size; savePrefs(); const z = CUT_SIZES.find(x => x.k === pr.size); if (z) setting.cutSize = `${z.w}x${z.h}`; renderCutSize(); }
   showTab('conti'); await switchMed(pr.med);
   if (pr.med === 'video' && !['anime', 'live', 'short'].includes(setting.medium)) { setting.medium = pr.k === 'short' ? 'short' : 'anime'; }
+  if (pr.med === 'novel') setting.medium = 'novel';
   openSyn(false);
 }
 // [새 작품]: 묻지 않고 바로 빈 작업 화면 (저장 안 한 고침이 있으면 그것만 확인)
@@ -8658,7 +8664,7 @@ function renderSynDialog() {
   renderSynMedia();
   const box = $('#syn-genres'); box.innerHTML = '';
   for (const [k, g] of Object.entries(GENRES).sort((a, b) => !!b[1].label - !!a[1].label)) {
-    const chip = el('label', { class: 'chip' + (g.label ? ' adult-label' : '') + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}${g.adult || g.label ? '\n' + t('genre.adultNote') : ''}` }, el('input', { type: 'checkbox' }), L(g.name), ...(g.adult ? [el('span', { class: 'adult-mark' }, t('genre.adult'))] : []));
+    const chip = el('label', { class: 'chip' + (g.label ? ' adult-label' : '') + (synGenres.includes(k) ? ' on' : ''), 'data-tip': `${L(g.name)}\n${L(g.tip)}${g.adult || g.label ? '\n' + t('genre.adultNote') : ''}` }, el('input', { type: 'checkbox' }), g.label ? L(g.name).replace(/\s*\(19\+?\)$/, '') : L(g.name), ...(g.adult || g.label ? [el('span', { class: 'adult-mark' }, t('genre.adult'))] : [])); // 성인 라벨도 다른 19 장르처럼 이름 + 19 표시만, 테두리 없음 (2026-12-05 대표님)
     chip.querySelector('input').checked = synGenres.includes(k);
     chip.querySelector('input').onchange = e => {
       if (e.target.checked && !g.label && genreCount(synGenres) >= 3) { e.target.checked = false; toast(t('syn.max3')); return; }
@@ -11962,7 +11968,8 @@ function quickStart(v) {
   // [새 작품](homeNew)과 같이 비운 뒤 고른 매체 화면으로
   dir = null; fileName = ''; folderFiles = []; viewFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting();
   medForce = false; medView = v === 'novel' || v === 'video' ? v : 'webtoon';
-  if (medView === 'video') setting.medium = 'anime';
+  // 고른 매체 버튼 그대로 시놉시스·작품설정의 매체도 미리 고른다 (2026-12-05 대표님 "노란색 소설 버튼 누르고 시작했으면 매체가 당연히 소설로")
+  setting.medium = medView === 'video' ? 'anime' : medView === 'novel' ? 'novel' : 'webtoon';
   doc = emptyViewDoc(medView, newDoc()); doc.episode = '1';
   dirty = false; novelProp = null;
   render(); renderMed(); updateTitle(); renderRail();
@@ -12583,6 +12590,117 @@ async function allFillPlots(orders) {
   await saveMaster(); await markBase(); renderRail(); // 방금 쓴 목차를 '바깥에서 바뀜'으로 보지 않게
   return got.size >= orders.length;
 }
+/* [AI 작품 전체]를 뒤에서 쓴다 (2026-12-05 대표님 7·8번)
+  7: "AI가 작품을 쓰는 동안 작가는 ai가 써놓은 화들을 읽는단 말이야 … 반짝이는 효과로 목차의 어디를 쓰고 있는지"
+  8: "3화까지 쓰고 멈췄어 … 한개의 화가 길면 반으로 나눠서 답을 받아 넣고 이어서 진행"
+  - 예전에는 쓸 화를 편집기에 열어 놓고 써서, 작가가 다른 화를 열면 '다른 화를 열었다'며 멈췄다(소설·웹툰 모두).
+    이제는 화 파일을 뒤에서 읽고 써서 편집기에 연 화는 그대로다. 쓰는 화는 왼쪽 목차 나무에서 반짝인다(aiWriting).
+  - 긴 화는 조각(웹툰·영상 약 SCRIPT_PIECE컷, 소설 약 NOVEL_PIECE자)으로 나눠 받고 조각마다 저장한다.
+    한 요청이 짧아 내 Claude(5분)·나도 AI(3분) 기다림 한도에 걸리지 않는다. 실패한 조각만 잠깐 쉬고 다시(aiPiece, 3번까지).
+  - 멈추면 다시 눌러 이어서: 덜 쓴 화(목표의 60~70% 아래)도 마저 쓴다. 가운데 창에 [AI 작품 전체 이어서 쓰기] */
+const SCRIPT_PIECE = 20, NOVEL_PIECE = 3000;
+const AI_RETRY = ['failed', 'timeout', 'network', 'server', 'rate_limited', 'busy', 'empty', 'ai_empty', 'wait', 'maintenance', 'other'];
+let aiWriting = null; // { order }: 지금 AI가 쓰는 화 (목차 나무 반짝임)
+function setAiWriting(v) { aiWriting = v; try { renderRail(); } catch { } }
+// 다른 화를 연 채로 화 하나(st = { doc, fileName, order })를 다룰 때: 편집기 상태를 잠깐 바꿔 끼워 fn(동기)을 부르고 바로 되돌린다
+function withEpState(st, fn) {
+  const keep = { doc, fileName, dirty, novelProp };
+  doc = st.doc; fileName = st.fileName; dirty = false; novelProp = null;
+  try { return fn(); } finally { st.doc = doc; st.fileName = fileName; doc = keep.doc; fileName = keep.fileName; dirty = keep.dirty; novelProp = keep.novelProp; }
+}
+async function loadEpState(e) {
+  const v = medView === 'novel' ? 'novel' : medView === 'video' ? 'video' : 'webtoon';
+  const text = !e.file ? null : v === 'webtoon' ? await readDisk(e.file) : await readViewText(e.file, v);
+  let d = null; try { d = text ? parseNdc(text) : null; } catch { d = null; }
+  if (!d) d = emptyViewDoc(v, { title: doc.title, author: doc.author, episode: String(e.order) });
+  d.title = d.title || doc.title; d.episode = String(e.order);
+  const st = { doc: d, fileName: e.file || '', order: e.order };
+  if (!st.fileName) st.fileName = withEpState(st, () => suggestName());
+  return st;
+}
+// 뒤에서 쓴 화를 그 화 파일에 저장. 작가가 그 화를 열어 두었고 고친 게 없으면 화면도 새 글로 (끝났을 때만, 읽는 자리가 튀지 않게)
+async function saveEpState(st, last) {
+  const text = withEpState(st, () => serialize()), vp = viewPath(st.fileName);
+  await backupBeforeWrite(vp, text); await writeText(vp, text);
+  aiPartialSet(vp, !last);
+  if (medView === 'webtoon' && !folderFiles.includes(st.fileName)) folderFiles.push(st.fileName);
+  if (medView !== 'webtoon' && !viewFiles.includes(vp)) viewFiles.push(vp);
+  const open = fileName ? fileName === st.fileName : String(doc.episode || '') === String(st.order);
+  if (last && open && !dirty && !saving) { try { doc = parseNdc(text); fileName = st.fileName; dirty = false; novelProp = null; render(); updateTitle(); await markBase(); } catch { } }
+  else renderRail();
+  scheduleCloud();
+}
+// 조각 하나 요청. 실패하면(멈춤·로그인·크레딧 같은 것은 빼고) 잠깐 쉬고 다시, 3번까지
+async function aiPiece(prompt, opts, halted) {
+  let code = '';
+  for (let i = 0; i < 3; i++) {
+    runClaude.truncated = false;
+    const text = await runClaude(prompt, opts);
+    if (text != null) return { text, truncated: !!runClaude.truncated };
+    code = runClaude.lastErr || 'other';
+    if (halted() || code === 'cancelled' || !AI_RETRY.includes(code)) break;
+    await new Promise(r => setTimeout(r, (window.__aiRetryMs ?? 2000) * (i + 1)));
+  }
+  return { text: null, code };
+}
+// 웹툰·영상 화 하나: 앞 조각(약 SCRIPT_PIECE컷) → 남은 컷을 조각으로 이어 받아 붙이고 조각마다 저장
+async function scriptWriteEpBg(e, more, halted) {
+  const st = await loadEpState(e), no = String(e.order), want = scriptWant(no), w = fn => withEpState(st, fn);
+  if (!more) st.doc.scenes = [];
+  const cuts = () => docStats(st.doc).c;
+  for (let round = 0; round < 12; round++) {
+    if (halted()) return { ok: false, code: 'cancelled' };
+    const have = cuts(), rest = Math.max(1, want - have), last = rest <= SCRIPT_PIECE;
+    let prompt;
+    if (!have) prompt = w(() => episodePrompt(no)) + (last ? '' : `\n\n## 이번에 쓸 부분\n- 이 화의 앞부분 약 ${SCRIPT_PIECE}컷만 쓴다 (줄거리 앞쪽부터 순서대로). 끝 훅까지 가지 않고 장면이 끝나는 곳에서 멈춘다. 나머지는 다음 요청에서 이어 쓴다.`);
+    else { prompt = w(() => scriptMorePrompt(no, want)); if (!last) prompt = prompt.replace('이 화를 끝까지 마친다.', `이 화를 이어 간다. 이번 답에서는 그중 앞쪽 약 ${SCRIPT_PIECE}컷만 쓰고 장면이 끝나는 곳에서 멈춘다 (나머지는 다음 요청에서).`); }
+    const r = await aiPiece(prompt, { prog: false, tab: 'conti', task: 'outline', quiet: true, maxTokens: 2500 + Math.min(rest, SCRIPT_PIECE) * 300, title: t('all.label') }, halted);
+    if (r.text == null) return { ok: false, code: r.code };
+    const add = scriptScenes(r.text, r.truncated);
+    if (!add.length) { if (have) break; return { ok: false, code: 'empty' }; }
+    const lastSc = st.doc.scenes[st.doc.scenes.length - 1], same = (a, b2) => oneLine(a || '').replace(/\s+/g, '') === oneLine(b2 || '').replace(/\s+/g, '');
+    if (lastSc && same(lastSc.heading, add[0].heading)) { lastSc.cuts.push(...add[0].cuts); add.shift(); }
+    st.doc.scenes.push(...add);
+    await saveEpState(st, false);
+    if ((last && !r.truncated) || cuts() >= want * 1.5 || cuts() <= have) break;
+  }
+  await saveEpState(st, true);
+  return { ok: true };
+}
+// 소설 화 하나: 약 NOVEL_PIECE자씩 이어 받아 붙이고 조각마다 저장
+async function novelWriteEpBg(e, prev, halted) {
+  const st = await loadEpState(e), w = fn => withEpState(st, fn), target = novelTarget() || 5000;
+  for (let round = 0; round < 10; round++) {
+    if (halted()) return { ok: false, code: 'cancelled' };
+    const cur = w(() => novelAllText()).trim(), left = w(() => novelLeft()), last = left <= NOVEL_PIECE;
+    if (cur && novelCount(cur).all >= target * 1.3) break;
+    let prompt = w(() => novelWritePrompt(prev));
+    if (!last) prompt += `\n\n## 이번 답\n이번에는 앞쪽 약 ${fmtN(NOVEL_PIECE)}자만 쓰고 문단이 끝나는 곳에서 멈춘다. 끝 훅까지 가지 않는다. 나머지는 다음 요청에서 이어 쓴다.`;
+    const r = await aiPiece(prompt, { prog: false, tab: 'conti', task: 'free', quiet: true, maxTokens: novelTokens(Math.min(left, NOVEL_PIECE)), title: t('all.label') }, halted);
+    if (r.text == null) return { ok: false, code: r.code };
+    const clean = novelClean(r.truncated ? novelDropCut(r.text) : r.text, false);
+    if (!clean) { if (cur) break; return { ok: false, code: 'empty' }; }
+    const before = novelCount(cur).all;
+    st.doc.scenes = parseNovelBody(cur ? novelBody(st.doc).replace(/\s+$/, '') + '\n' + clean : clean);
+    await saveEpState(st, false);
+    if ((last && !r.truncated) || novelCount(w(() => novelAllText())).all <= before) break;
+  }
+  await saveEpState(st, true);
+  return { ok: true };
+}
+// AI가 쓰다 멈춘 화 (작품 폴더마다 기억): 다시 누르면 이 화만 마저 쓴다. 작가가 직접 쓴 짧은 화는 건드리지 않는다
+const AI_PARTIAL = 'nadoboard-ai-partial';
+function aiPartial() { try { return JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}')[folderKey()] || []; } catch { return []; } }
+function aiPartialSet(vp, on) {
+  try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}'), l = new Set(o[folderKey()] || []); if (on) l.add(vp); else l.delete(vp); o[folderKey()] = [...l].slice(-200); localStorage.setItem(AI_PARTIAL, JSON.stringify(o)); } catch { }
+}
+const aiPartialOf = e => !!e.file && aiPartial().includes(viewPath(e.file));
+async function epPrevText(e, eps) {
+  const at = eps.indexOf(e), pe = at > 0 ? eps[at - 1] : null;
+  if (!pe?.file || !dir) return '';
+  const text = medView === 'novel' ? await readViewText(pe.file, 'novel') : await readDisk(pe.file);
+  try { return text ? parseNdc(text).scenes.map(x => x.prose || '').join('\n') : ''; } catch { return ''; }
+}
 async function scriptWriteAll(b) {
   closeMenus?.();
   if (scriptWriteAll.on) return;
@@ -12625,6 +12743,7 @@ async function scriptWriteAll1(b) {
     const wk = await allEpWork(e);
     if (wk.cuts) known.push(wk.cuts);
     if (!wk.cuts) plan.push({ order: e.order, script: true });
+    else if (aiPartialOf(e)) plan.push({ order: e.order, script: true, more: true }); // AI가 쓰다 멈춘 화: 멈춘 곳부터 이어서
     else if (art && (wk.img || (v === 'video' && wk.vid))) plan.push({ order: e.order, script: false, img: wk.img, vid: v === 'video' ? wk.vid : 0 });
   }
   if (!plan.length) { toast(t('all.none.' + v)); return; }
@@ -12653,42 +12772,36 @@ async function scriptWriteAll1(b) {
     if (!(await allFillPlots(noPlot))) { stop(t('all.stopPlots')); return; }
     step = 1;
   }
-  for (const x of plan) {
-    if (halt) break;
-    const order = x.order;
-    pr.step(step + done, total, t(x.script ? 'all.step' : 'all.stepArt', { ep: W().ep(order) }));
-    const t0 = Date.now();
-    const e = novelEps().eps.find(y => y.order === order);
-    if (!e) break;
-    if (e.file && e.file !== fileName) await openEp(e);
-    else if (!e.file) { if (dirty && !(await ask(t('confirm.unsavedOpen')))) break; doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(order) }; fileName = ''; dirty = false; render(); }
-    if (dirty) break; // 화를 못 옮겼으면 멈춤
-    const here = fileName; // 쓰는 동안 사용자가 다른 화를 열면 그 화에 넣지 않는다 (대표님 4번)
-    if (x.script) {
-      runClaude.truncated = false;
-      const text = await runClaude(episodePrompt(String(order)), { prog: false, tab: 'conti', task: 'outline', quiet: true });
-      if (text == null || halt) break;
-      if (fileName !== here) { moved = true; break; }
-      const scenes = scriptScenes(text, runClaude.truncated);
-      if (!scenes.length) break;
-      doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(order), scenes };
-      render(); touch();
-      await scriptFill(String(order), {});
-      if (!fileName) fileName = e.file || suggestName();
-      await save(false, { quiet: true });
-      if (dirty) break;
-      aiRecord('claude:scriptEp', Date.now() - t0);
+  let code = '';
+  try {
+    for (const x of plan) {
+      if (halt) break;
+      const order = x.order;
+      pr.step(step + done, total, t(x.script ? 'all.step' : 'all.stepArt', { ep: W().ep(order) }));
+      const t0 = Date.now();
+      let e = novelEps().eps.find(y => y.order === order);
+      if (!e) break;
+      setAiWriting({ order });
+      if (x.script) { // 대본·샷 표는 뒤에서 쓴다: 작가가 다른 화를 열어 읽어도 멈추지 않는다 (대표님 7번)
+        const r = await scriptWriteEpBg(e, !!x.more, () => halt);
+        if (!r.ok) { code = r.code; break; }
+        aiRecord('claude:scriptEp', Date.now() - t0);
+        e = novelEps().eps.find(y => y.order === order) || e;
+      }
+      if (art && !halt) { // 그림·영상은 그 화를 열어서 (컷마다 그림을 바로 채택해 저장)
+        if (e.file && e.file !== fileName) await openEp(e);
+        if (dirty || (e.file && e.file !== fileName)) break; // 화를 못 옮겼으면 멈춤
+        const mine = fileName;
+        fail = await allArtEp(order, pr, () => halt || (fileName !== mine && (moved = true)), failed, pics, movs, v, skip);
+        if (fail || moved) break;
+      }
+      done++;
     }
-    if (art && !halt) {
-      const mine = fileName;
-      fail = await allArtEp(order, pr, () => halt || (fileName !== mine && (moved = true)), failed, pics, movs, v, skip);
-      if (fail || moved) break;
-    }
-    done++;
-  }
+  } finally { setAiWriting(null); }
+  if (code && code !== 'cancelled' && !halt) { pr.fail(); showProblem(t('nv.all.stopH'), { why: t('all.stop', { done, n: plan.length }), note: aiErrMsg(code), acts: [{ label: t('btn.allCont'), tip: t('tip.allCont'), fn: () => scriptWriteAll(b) }] }); return; }
   if (fail) { stop(t('all.stopErr', { msg: aiErrMsg(fail), done, n: plan.length })); if (fail === 'no_auth') nadoLogout(true); return; }
   if (moved) { pr.cancel(); showProblem(t('all.haltH'), { why: t('all.moved', { done, n: plan.length }) }); return; }
-  if (halt) { pr.cancel(); showProblem(t('all.haltH'), { why: t('all.halt', { done, n: plan.length }), note: failed.length ? t('all.failCuts', { list: failed.slice(0, 30).join(', ') }) : '' }); return; }
+  if (halt || code === 'cancelled') { pr.cancel(); showProblem(t('all.haltH'), { why: t('all.halt', { done, n: plan.length }), note: failed.length ? t('all.failCuts', { list: failed.slice(0, 30).join(', ') }) : '', acts: [{ label: t('btn.allCont'), tip: t('tip.allCont'), fn: () => scriptWriteAll(b) }] }); return; }
   if (done < plan.length) { stop(); return; }
   pr.done();
   if (failed.length) showProblem(t('all.failCutsH', { n: failed.length }), { why: t('all.failCuts', { list: failed.slice(0, 30).join(', ') }), note: t('all.failCutsNote') });
@@ -12736,6 +12849,7 @@ async function novelWriteAll(b) {
   if (!novelMode()) { showProblem(t('nv.prob'), { why: t('nv.notNovel') }); return; }
   if (!dir) { showProblem(t('nv.prob'), { why: t('nv.all.noDir') }); return; }
   if (!sampleFn) { showProblem(t('nv.prob'), { why: t('nv.all.noAi') }); return; }
+  if (novelWriteAll.on) return;
   const { eps } = novelEps();
   if (!eps.length) { showProblem(t('nv.prob'), { why: t('nv.all.noEps') }); return; }
   if (dirty) await save(false, { quiet: true });
@@ -12743,40 +12857,27 @@ async function novelWriteAll(b) {
   for (const e of eps) {
     const text = !e.file ? null : medView === 'novel' ? await readViewText(e.file, 'novel') : await readDisk(e.file);
     let body = ''; try { body = text ? parseNdc(text).scenes.map(x => x.prose || '').join('').trim() : ''; } catch { }
-    if (!body) todo.push(e);
+    if (!body || aiPartialOf(e)) todo.push(e); // 비었거나 AI가 쓰다 멈춘 화 (멈춘 곳부터 이어서)
   }
   if (!todo.length) { toast(t('nv.all.none')); return; }
   if (!(await ask(t('nv.all.ask', { n: todo.length, list: todo.map(e => W().ep(e.order)).slice(0, 12).join(', ') })))) return;
-  let done = 0, halt = false, moved = false;
-  const pr = aiProgress(null, { kind: 'chain:novel', label: t('all.label'), est: aiEst('claude:novelEp'), stop: () => { halt = true; aiAbort(); } }), tEp = () => Date.now();
-  for (const e of todo) {
-    if (halt) break;
-    const st = $('#novel-body .nv-status'); if (st) st.textContent = t('nv.all.doing', { i: done + 1, n: todo.length, ep: W().ep(e.order) });
-    pr.step(done, todo.length, t('all.stepNv', { ep: W().ep(e.order) }));
-    const t0 = tEp();
-    const cur = novelEps().cur;
-    if (cur !== e) { if (e.file) await openEp(e); else await novelOpenEp(e); }
-    if (dirty) break; // 화를 못 옮겼으면 멈춤
-    const key = novelEpKey();
-    const prev = await novelPrevText();
-    runClaude.truncated = false;
-    const ro = { status: $('#novel-body .nv-status'), busy: [b].filter(Boolean), prog: b || null, tab: 'conti', task: 'free' };
-    let answer = await runClaude(novelWritePrompt(prev), { ...ro, maxTokens: novelTokens(novelLeft()), size: novelSize(novelLeft()) });
-    if (answer == null || halt) break;
-    answer = await novelMore(answer, ro);
-    const clean = novelClean(runClaude.truncated ? novelDropCut(answer) : answer, false);
-    if (!clean || halt) break;
-    // 쓰는 동안 다른 화를 열었으면 그 화에 넣지 않는다 (대표님 4번: 1화에 다른 글이 들어감)
-    if (novelEpKey() !== key) { moved = true; break; }
-    doc.scenes = parseNovelBody(clean); render(); touch();
-    if (!fileName) fileName = suggestName(); // 아직 파일이 없는 화: 이름을 정해 줘야 조용히 저장된다
-    await save(false, { quiet: true });
-    if (dirty) break;
-    aiRecord('claude:novelEp', tEp() - t0);
-    done++;
-  }
-  if (halt) pr.cancel(); else if (done < todo.length) pr.fail(); else pr.done();
-  if (done < todo.length) showProblem(t('nv.all.stopH'), { why: t(moved ? 'nv.all.moved' : 'nv.all.stop', { done, n: todo.length }) });
+  novelWriteAll.on = true;
+  let done = 0, halt = false, code = '';
+  const pr = aiProgress(null, { kind: 'chain:novel', label: t('all.label'), est: aiEst('claude:novelEp'), stop: () => { halt = true; aiAbort(); } });
+  try {
+    for (const e of todo) {
+      if (halt) break;
+      setAiWriting({ order: e.order });
+      pr.step(done, todo.length, t('all.stepNv', { ep: W().ep(e.order) }));
+      const t0 = Date.now();
+      const r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt);
+      if (!r.ok) { code = r.code; break; }
+      aiRecord('claude:novelEp', Date.now() - t0);
+      done++;
+    }
+  } finally { setAiWriting(null); novelWriteAll.on = false; }
+  if (halt || code === 'cancelled') pr.cancel(); else if (done < todo.length) pr.fail(); else pr.done();
+  if (done < todo.length) showProblem(t('nv.all.stopH'), { why: t('nv.all.stop', { done, n: todo.length }), note: halt || code === 'cancelled' ? '' : aiErrMsg(code), acts: [{ label: t('btn.allCont'), tip: t('tip.allCont'), fn: () => novelWriteAll(b) }] });
   else toast(t('nv.all.done', { n: done }));
 }
 function novelPropBox() {
@@ -13278,7 +13379,8 @@ $('#askc-more').addEventListener('submit', e => { e.preventDefault(); const q = 
 $('#askc-close').onclick = () => $('#askc-dlg').close();
 $('#linezoom-close').onclick = () => $('#linezoom-dlg').close();
 // 방향 1: 나도보드는 무조건 시놉시스부터. 시놉시스가 빈 새 작품이면 시놉시스 창을 먼저 연다
-function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
+// 켜면 늘 홈 화면부터 (2026-12-05 대표님 "프로그램 열면 시작화면이 홈에서 시작하지 않음"): 홈이 떠 있으면 시놉시스 탭으로 넘어가지 않는다
+function synFirst() { if (!$('#home')?.hidden) return; if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
 $('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); fitSynText(); });
 $('#syn-keylines').addEventListener('input', e => { setting.keyLines = e.target.value; touch(); renderKeyHint(); });
@@ -13502,6 +13604,7 @@ const outlineLast = () => NadoMaster.continueBrief(NadoMaster.parse(outlineText)
 async function outlineChunked(eps, serial, resume = false) {
   const via = sampleFn === nadoServerSample ? 'nado' : 'claude', chunkMs = aiSizeEst(300 + OUTLINE_CHUNK * 350, via);
   let halt = false;
+  outlineStopFn = () => { halt = true; $('#b-ai-stop').click(); }; // 목차 칸 [멈추기]: 남은 조각도 부르지 않게
   const left = () => Math.ceil(Math.max(0, eps - outlineLast()) / OUTLINE_CHUNK);
   const needSpine = !resume || !NadoMaster.parse(outlineText).direction;
   const steps = (needSpine ? 1 : 0) + left();
@@ -13538,6 +13641,18 @@ async function outlineChunked(eps, serial, resume = false) {
   outlineJob = null; pr.label(t('ai.size.outlineAt', { i: outlineLast(), n: eps })); pr.done(); renderOutlineCont();
   $('#syn-ai').textContent = t('tree.chunk.done', { n: outlineLast(), k: step }) + keyLinesNote();
 }
+// 목차 칸 오른쪽 끝 [멈추기][지우기][저장] (2026-12-05 대표님 "큰 줄기가 마음에 안들면 멈추고 지우고 다시 만들어야 해")
+let outlineStopFn = null;
+new MutationObserver(() => { $('#b-outline-stop').hidden = $('#b-ai-stop').hidden; }).observe($('#b-ai-stop'), { attributes: true, attributeFilter: ['hidden'] });
+$('#b-outline-stop').onclick = () => { if (outlineJob && outlineStopFn) outlineStopFn(); else $('#b-ai-stop').click(); };
+$('#b-outline-clear').onclick = async () => {
+  if (!outlineText.trim() && !$('#syn-outline').value.trim() && $('#b-ai-stop').hidden) return;
+  if (!(await ask(t('outline.clearAsk')))) return;
+  if (!$('#b-ai-stop').hidden) { $('#b-outline-stop').click(); for (let i = 0; i < 100 && !$('#b-ai-stop').hidden; i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 0)); }
+  outlineJob = null; outlineText = ''; $('#syn-outline').value = ''; $('#syn-ai').textContent = '';
+  touch(); renderEpisodes(); renderOutlineCont(); toast(t('toast.outlineCleared'));
+};
+$('#b-outline-save').onclick = () => save(false);
 // 나눠 쓰다 멈췄으면 목차 칸 아래 [AI 목차 이어서 쓰기]
 function renderOutlineCont() {
   const b = $('#b-ai-outline-cont'); if (!b) return;

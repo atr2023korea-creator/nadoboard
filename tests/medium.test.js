@@ -17,7 +17,7 @@ const errors = []; w.addEventListener('error', e => errors.push(e.message));
   await wait(200);
   ok(errors.length === 0, '스크립트 오류 없음 ' + errors.join('|'));
   // 1. 시놉시스부터
-  run('synFirst()');
+  run('closeHome(); synFirst()'); // 2026-12-05: 켤 때 홈이 떠 있으면 홈 그대로 (닫은 뒤에만 시놉시스부터)
   ok($('#syn-dlg').open && !$('#syn-first').hidden && $('#syn-first').textContent.startsWith('1단계: 시놉시스부터'), '새 작품은 시놉시스 창이 먼저 (1단계 안내)');
   $('#syn-dlg').open = false;
   run(`setting.synopsis = '한 줄 시놉시스'`); run('synFirst()');

@@ -43,8 +43,9 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 
   // 3) 소설 작품 전체 [멈춤]: 지금 쓰는 화를 끊고 멈춤 (가운데 창으로 몇 화까지 했는지)
   ok(/kind: 'chain:novel'[^\n]*stop: \(\) => \{ halt = true; aiAbort\(\); \}/.test(html), '소설 [AI 작품 전체]에도 [멈춤] (쓰는 화를 바로 끊음)');
-  ok(/if \(novelEpKey\(\) !== key\) \{ moved = true; break; \}/.test(html), '소설 작품 전체: 쓰는 동안 다른 화가 열리면 넣지 않고 멈춤');
-  ok(/if \(fileName !== here\) \{ moved = true; break; \}/.test(html), '웹툰·영상 작품 전체: 대본을 받는 동안 다른 화가 열리면 그 화에 쓰지 않고 멈춤');
+  // 2026-12-05 대표님 7번: 작가가 다른 화를 열어 읽어도 멈추지 않는다 → 화 파일을 뒤에서 쓰고(편집기에 연 화는 그대로) 쓰는 화는 목차에서 반짝임 (자세한 시험: work-bg.test.js)
+  ok(/const r = await novelWriteEpBg\(e, /.test(html) && !/if \(novelEpKey\(\) !== key\) \{ moved = true; break; \}/.test(html), '소설 작품 전체: 뒤에서 써서 다른 화를 열어도 멈추지 않음');
+  ok(/const r = await scriptWriteEpBg\(e, /.test(html) && !/if \(fileName !== here\) \{ moved = true; break; \}/.test(html), '웹툰·영상 작품 전체: 대본도 뒤에서 써서 다른 화를 열어도 멈추지 않음');
   ok(/kind: 'image', tab: 'conti', est: aiEst\('claude:cut-prompt'\), stop:/.test(html) && /kind: 'video', tab: 'conti', stop:/.test(html), '컷 그림 전체·컷 영상 전체에도 [멈춤]');
   // 6번: 소설에서 작품 연출의 화 버튼은 콘티 표 대신 소설 쓰기
   run(`setting.medium = 'novel'; fileName = ''; doc = { ...newDoc(), episode: '1', scenes: parseNovelBody('') }; novelProp = null; render();`);

@@ -49,7 +49,7 @@ const legacyNovel = `---\nformat: ndc\ntitle: 옛소설\nepisode: 1\nmedium: nov
   // 열기 창: 화를 고를 때 라벨과 열리는 판이 같게
   turtle._kids.set('거북이날다_2화.ndc', { kind: 'file', name: '거북이날다_2화.ndc', data: webtoonEp.replace('episode: 1', 'episode: 2') });
   await run(`openDirHandle(window.__o, '웹툰작품_1화.ndc')`);
-  const rows = await run(`(async () => { const n = [], tl = []; for await (const [k, h] of window.__t.entries()) if (h.kind === 'file') { if (isEpFile(k)) n.push(k); else if (MED_TAIL_RE.test(k)) tl.push(k); } return JSON.stringify(await epRows(window.__t, n, tl, 'novel')); })()`);
+  const rows = await run(`(async () => { const n = [], tl = []; for await (const [k, h] of window.__t.entries()) if (h.kind === 'file') { if (isEpFile(k)) n.push(k); else if (MED_TAIL_RE.test(k)) tl.push(k); } return JSON.stringify(await epRows(window.__t, n, tl, '', 'novel')); })()`);
   const r = JSON.parse(rows), r2 = r.find(x => /2화/.test(x.n)), r1 = r.find(x => /1화/.test(x.n));
   ok(r2.vers[0].v === 'novel' && r2.vers[0].open === 'novel' && r2.vers.some(x => x.v === 'webtoon' && x.open === 'webtoon'), '열기 창: 소설 판이 없는 화도 첫 라벨 [소설] → 소설로 열림, [웹툰] 라벨은 웹툰 대본');
   ok(r1.vers[0].v === 'novel' && r1.vers.every(x => x.v === x.open), '열기 창: 소설 판이 있는 화도 첫 라벨 [소설], 라벨마다 그 판으로 열림 (' + JSON.stringify(r1.vers) + ')');

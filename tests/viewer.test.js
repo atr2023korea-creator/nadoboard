@@ -72,7 +72,8 @@ setTimeout(async () => {
   const opened = await run('openFiles')(map);
   ok(opened && $('#start').hidden && !$('#strip').hidden, '작품 폴더를 열면 웹툰 화면');
   ok($('#w-title').textContent === '나도 웹툰 작가' && w.document.title.startsWith('나도 웹툰 작가'), '작품 제목');
-  ok($$('#ep-sel option').map(o => o.textContent).join(',') === '1화,2화,3화' && !$('#ep-sel').hidden, '화 고르기: 1화, 2화, 3화 (화 번호 순)');
+  ok($$('#ep-sel option').map(o => o.textContent.split(' · ')[0]).join(',') === '1화,2화,3화' && !$('#ep-sel').hidden, '화 고르기: 1화, 2화, 3화 (화 번호 순)');
+  ok($$('#ep-sel option')[0].textContent.includes(' · ') && $('.ep-head h2').textContent !== $('#w-title').textContent, '화 고르기·화 머리에 마스터의 화 제목 (2026-12-05 점검)');
 
   // 5. 1화 그리기
   const cuts = $$('#strip .cut');
@@ -91,14 +92,14 @@ setTimeout(async () => {
 
   // 6. 다음 화, 3화의 채택 그림
   nextB[1].click();
-  ok($('#ep-sel').value === '1' && $('.ep-head .ep-no').textContent === '2화', '다음 화 → 2화');
+  ok($('#ep-sel').value === '1' && $('.ep-head .ep-no').textContent.startsWith('2화'), '다음 화 → 2화');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  ok($('.ep-head .ep-no').textContent === '3화', '→ 키로 다음 화');
+  ok($('.ep-head .ep-no').textContent.startsWith('3화'), '→ 키로 다음 화');
   const img3 = $('#strip .cut img');
   ok(!!img3 && run(`urls.get('assets/3화_1-1_결과.png')`) === img3.src, '3화: 콘티보다 채택한 결과 그림');
   ok($('#strip .ep-end').textContent.includes('마지막 화'), '마지막 화 안내');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-  ok($('.ep-head .ep-no').textContent === '2화', '← 키로 이전 화');
+  ok($('.ep-head .ep-no').textContent.startsWith('2화'), '← 키로 이전 화');
 
   // 7. 설정: 말풍선 끄기, 번호 보이기, 영어
   $('#b-prefs').click();
@@ -112,7 +113,7 @@ setTimeout(async () => {
   $('#p-ids').checked = true; $('#p-ids').dispatchEvent(new w.Event('change'));
   ok(w.document.body.classList.contains('show-ids'), '씬·컷 번호 보이기');
   $('#p-lang').value = 'en'; $('#p-lang').dispatchEvent(new w.Event('change'));
-  ok($('#b-open').textContent === 'Open' && $('.ep-head .ep-no').textContent === 'Ep. 2' && $('#b-open').dataset.tip.startsWith('Open\n'), '영어로 바꾸면 버튼·말풍선·화 이름이 영어');
+  ok($('#b-open').textContent === 'Open' && $('.ep-head .ep-no').textContent.startsWith('Ep. 2') && $('#b-open').dataset.tip.startsWith('Open\n'), '영어로 바꾸면 버튼·말풍선·화 이름이 영어');
   ok(JSON.parse(w.localStorage.getItem('nadoviewer-prefs')).lang === 'en', '설정은 이 브라우저에 저장');
   $('#p-lang').value = 'ko'; $('#p-lang').dispatchEvent(new w.Event('change'));
 

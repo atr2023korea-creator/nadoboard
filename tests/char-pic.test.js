@@ -32,8 +32,8 @@ const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelect
   await wait(30);
   // 1. 캐릭터마다 [+ 캐릭터 그림] 옆 [AI 그림 만들기]
   const add = $$('#s-chars .ref-add')[0];
-  const pic = add && [...add.querySelectorAll('button')].find(b => b.textContent === 'AI 그림 만들기');
-  ok(add && add.firstElementChild.textContent === '+ 캐릭터 그림' && pic && pic.dataset.tip.startsWith('AI 그림 만들기\n') && /크레딧/.test(pic.dataset.tip), '캐릭터마다 [+ 캐릭터 그림] 바로 옆에 [AI 그림 만들기] (말풍선, AI 글자)');
+  const pic = add && [...add.querySelectorAll('button')].find(b => b.textContent === 'AI 캐릭터 그림 한 장');
+  ok(add && add.firstElementChild.textContent === '+ 캐릭터 그림' && pic && pic.dataset.tip.startsWith('AI 캐릭터 그림 한 장 (시트 아님)\n') && /크레딧/.test(pic.dataset.tip), '캐릭터마다 [+ 캐릭터 그림] 바로 옆에 [AI 그림 만들기] (말풍선, AI 글자)');
   // 2. 위쪽 오른쪽 [AI 전체 캐릭터 그림]
   const row = $('#char-view'), all = $('#b-pic-all');
   ok(all && row.lastElementChild === all && all.textContent === 'AI 전체 캐릭터 그림' && all.dataset.tip.startsWith('AI 전체 캐릭터 그림\n'), '보드형·카드형·[AI 캐릭터 전체 심화] 줄 오른쪽 끝에 [AI 전체 캐릭터 그림] (말풍선)');

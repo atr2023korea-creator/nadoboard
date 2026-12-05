@@ -9,10 +9,11 @@
 const FIRST_CHECK = 15000, CHECK_EVERY = 4 * 3600 * 1000;
 
 // send(state): 편집기에 상태를 알린다. state = { state: 'idle'|'checking'|'downloading'|'ready'|'latest'|'error'|'dev', version?, pct?, message?, manual? }
-function setupUpdater({ app, send = () => { }, updater } = {}) {
+// disabled: 시험판(lib/channel.js) — 정식판 새 버전으로 바뀌지 않게 아예 확인하지 않는다
+function setupUpdater({ app, send = () => { }, updater, disabled = false } = {}) {
   let st = { state: 'idle' };
-  if (!updater && !app.isPackaged && !process.env.NADO_UPDATE_DEV) {
-    st = { state: 'dev' };
+  if (disabled || (!updater && !app.isPackaged && !process.env.NADO_UPDATE_DEV)) {
+    st = { state: disabled ? 'test' : 'dev' };
     return { enabled: false, check: async () => ({ ...st, manual: true }), restart: () => false, state: () => st };
   }
   const au = updater || require('electron-updater').autoUpdater;

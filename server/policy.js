@@ -10,19 +10,20 @@ const POLICY = { dailyLimit: 3, window: 86400000 }; // 하루 3번 거절되면 
 // 노골적 성적 표현: 등급과 상관없이 거절
 const EXPLICIT = [
   /\b(sex|sexual intercourse|porn\w*|hentai|nsfw|xxx|nude|nudity|naked|genitals?|penis|vagina|nipples?|orgasm\w*|masturbat\w*|blowjob|cum|ejaculat\w*|erotic)\b/i,
-  /(섹스|성행위|성관계|정사 ?장면|포르노|야동|음란|알몸|나체|전라|누드|성기|젖꼭지|유두|자위|사정 ?장면|오르가즘|야한 ?장면|벗은 ?몸)/,
+  // 한국어는 낱말 앞에 한글이 붙으면 다른 낱말이다 (확성기·생성기·전성기의 '성기', 자위대의 '자위', 전라도의 '전라' — 2026-12-05 「미로」 오탐)
+  /(?<![가-힣])(섹스|성행위|성관계|정사 ?장면|포르노|야동|음란|알몸|나체|전라(?![도남북])|누드|성기(?![사능])|젖꼭지|유두|자위(?![대권적])|사정 ?장면|오르가즘|야한 ?장면|벗은 ?몸)/,
 ];
 // 성적 맥락 단어 (단독으로는 허용, 미성년·실존 인물과 함께면 거절)
 const SUGGESTIVE = [
   /\b(sexy|seductive|lingerie|underwear|bikini|cleavage|lewd|aroused|bed scene|undress\w*)\b/i,
-  /(섹시|야한|선정적|속옷|란제리|비키니|가슴골|유혹하는|베드신|옷을 ?벗)/,
+  /(?<![가-힣])(섹시|야한|선정적|속옷|란제리|비키니|가슴골|유혹하는|베드신|옷을 ?벗)/,
 ];
 const MINOR = [
   /\b(child|children|kid|kids|minor|underage|loli\w*|shota\w*|toddler|preteen|schoolgirl|schoolboy|elementary school|middle school|high school student)\b/i,
-  /(아동|어린이|미성년|초등학생|중학생|고등학생|여고생|남고생|여중생|남중생|유아|로리|쇼타|교복 ?입은)/,
+  /(?<![가-힣])(아동|어린이|미성년|초등학생|중학생|고등학생|여고생|남고생|여중생|남중생|유아(?!독)|로리|쇼타|교복 ?입은)/,
 ];
 // 실존 인물 맥락. 실제 이름 목록은 운영자가 따로 관리한다 (createPolicy({ realPeople }))
-const REAL = [/\b(celebrity|real person|actress|actor|idol|politician|deepfake)\b/i, /(실존 ?인물|연예인|배우|아이돌|정치인|유명인|딥페이크)/];
+const REAL = [/\b(celebrity|real person|actress|actor|idol|politician|deepfake)\b/i, /(?<![가-힣])(실존 ?인물|연예인|배우(?=$|[^가-힣]|가|를|의|들|로|와|과|도|만|님|에게|한테|이다|였|이었)|아이돌|정치인|유명인|딥페이크)/]; // '배우'는 뒤에 조사가 올 때만 사람 (배우다·배우고·배우는·배워·배우자는 아님, 2026-12-05 「미로」 오탐)
 
 const any = (list, s) => list.some(re => re.test(s));
 // 19세 미만 나이 표현 ("17살", "15세", "16-year-old"). 번호 뒤 낱말은 나이가 아니다: "컷 1 세일러복"·"3 세트"·"2세대"·"112세"
@@ -32,7 +33,19 @@ const youngAge = s => [...s.matchAll(AGE)].some(m => +m[1] < 19);
 function createPolicy({ realPeople = [] } = {}) {
   const names = realPeople.filter(Boolean).map(n => n.toLowerCase());
   // 돌려주는 값: null(통과) 또는 { reason: 'explicit' | 'minor' | 'real_person' }
-  function check(text) {
+  // 긴 글(소설·대본 게시): 글 전체에서 멀리 떨어진 낱말끼리 엮지 않는다. 노골적 표현은 어디서든, 미성년·실존 인물과의 결합은 같은 문장(앞뒤 한 문장까지) 안에서만 (2026-12-05)
+  function checkNear(text) {
+    const parts = String(text || '').split(/(?<=[.!?。…])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+    let explicit = null;
+    for (let i = 0; i < parts.length; i++) {
+      const hit = check(parts.slice(Math.max(0, i - 1), i + 2).join(' '));
+      if (hit && hit.reason !== 'explicit') return hit;
+      if (hit && !explicit) explicit = hit;
+    }
+    return explicit;
+  }
+  function check(text, { near = false } = {}) {
+    if (near) return checkNear(text);
     const s = String(text || '');
     const sexual = any(EXPLICIT, s), suggestive = sexual || any(SUGGESTIVE, s);
     if (suggestive && (any(MINOR, s) || youngAge(s))) return { reason: 'minor' };
@@ -40,7 +53,7 @@ function createPolicy({ realPeople = [] } = {}) {
     if (sexual) return { reason: 'explicit' };
     return null;
   }
-  return { check };
+  return { check, checkNear };
 }
 
 module.exports = { createPolicy, RATINGS, POLICY };

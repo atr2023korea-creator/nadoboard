@@ -10,6 +10,16 @@ let n = 0;
 const rid = () => 'policy-' + (++n).toString().padStart(4, '0');
 
 (async () => {
+  { // 2026-12-05 「미로」 오탐: 확성기의 '성기', 배우다의 '배우', 멀리 떨어진 낱말 결합
+    const P = createPolicy(), pass = s => P.check(s) === null && P.check(s, { near: true }) === null;
+    ok(pass('확성기로 외쳤다') && pass('생성기를 켰다') && pass('그의 전성기였다') && pass('자위대가 출동했다') && pass('전라도 사투리') && pass('성기사가 검을 들었다'), "앞에 한글이 붙은 낱말은 다른 낱말 (확성기·생성기·전성기·자위대·전라도·성기사)");
+    ok(pass('그는 배우고 싶었다. 확성기 소리가 났다.') && pass('사랑을 배우는 인공지능') && pass('배워 보자, 섹시한 춤을'), "'배우다' 활용은 실존 인물(배우)이 아님");
+    ok(pass('중학생들이 확성기 앞에 모였다.'), '중학생이 나오는 평범한 문장은 통과');
+    ok(P.check('배우가 섹시한 옷을 입었다')?.reason === 'real_person' && P.check('중학생이 옷을 벗는 장면')?.reason === 'minor' && P.check('그들은 성관계를 가졌다')?.reason === 'explicit', '진짜 문제 문장은 그대로 거절 (실존 인물·미성년·노골적)');
+    const far = '중학생 시절이 떠올랐다. ' + '평범한 하루였다. '.repeat(5) + '그녀는 섹시했다.';
+    ok(P.check(far)?.reason === 'minor' && P.check(far, { near: true }) === null, '게시 글(near): 멀리 떨어진 낱말끼리는 엮지 않음 (그림 프롬프트는 예전처럼 전체)');
+    ok(P.check('평범한 문장. 중학생이 섹시한 포즈를 취했다. 끝.', { near: true })?.reason === 'minor' && P.check('긴 글. '.repeat(30) + '성관계 장면', { near: true })?.reason === 'explicit', '게시 글(near): 같은 문장 안의 결합·노골적 표현은 그대로 잡음');
+  }
   /* 1. 단어 검사 */
   const p = createPolicy({ realPeople: ['홍길동'] });
   const pass = [

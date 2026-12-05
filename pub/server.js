@@ -81,7 +81,7 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
   }
   // 정책 검사: 미성년·실존 인물 성적 표현은 늘 거절, 노골적 표현은 19세 작품만 허용
   function check(text, r) {
-    const hit = policy.check(text);
+    const hit = policy.check(text, { near: true }); // 게시 글은 길어서 같은 문장 근처에서만 엮어 본다 (2026-12-05)
     if (!hit) return;
     if (hit.reason === 'explicit') { if (r !== '19') no('rating_low'); return; }
     no('policy', { reason: hit.reason });

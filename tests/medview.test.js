@@ -32,7 +32,8 @@ const cur = () => w.document.querySelector('#med-tabs [data-med].cur')?.dataset.
   // 빠른 새 프로젝트 [+ 웹툰·소설·영상] (2번)·그림판·영상 편집은 오른쪽 끝 (5번)
   const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
   ok($('#quick-new .qn-plus').textContent === '+' && $$('#quick-new [data-qn]').map(b => b.dataset.qn).join() === 'webtoon,novel,video' && $('#quick-new').getAttribute('aria-label') === '빠른 새 프로젝트', '왼쪽 위 + 묶음: 웹툰·소설·영상 빠른 새 프로젝트');
-  ok($$('#quick-new [data-qn]').every(b => b.dataset.tip.startsWith('빠른 새 프로젝트: ') && b.dataset.tip.includes('\n')), '말풍선: 이름 + 사용법');
+  ok($$('#quick-new [data-qn]').every(b => /^새 (웹툰|소설|영상) 프로젝트
+/.test(b.dataset.tip) && b.dataset.tip.includes('[매체]') && b.dataset.tip.includes('\n')), '말풍선: 이름 + 사용법 (지금 작품을 바꾸려면 시놉시스 [매체])');
   ok(/\.qn-webtoon\{background:#2fb35a\}\.qn-novel\{background:#e6b800/.test(w.document.documentElement.innerHTML) && /\.qn-video\{background:#e0453a\}/.test(w.document.documentElement.innerHTML), '색: 웹툰 녹색 · 소설 노랑 · 영상 빨강');
   ok($('#m-view #med-tabs') && !$('.tabbar #med-tabs'), '이 화의 판 바꾸기는 보기 메뉴 안으로 (기능 그대로)');
   const tb = $$('.tabbar > *').map(x => x.id || x.className);

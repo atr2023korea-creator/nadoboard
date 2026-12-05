@@ -220,11 +220,13 @@ setTimeout(async () => {
   // 8. 시놉시스 매체 버튼: 웹툰 컷이 있으면 [소설]을 막고 다시 만들기로 안내
   run(`setting.medium = 'webtoon'; setting.characters = [newChar('거북')]; doc = { ...newDoc(), title: '거북이날다', episode: '1' }; Object.assign(doc.scenes[0].cuts[0], { scene: '거북이가 하늘을 난다.', intent: '자유', dialogue: '거북: "날자!"' }); doc.scenes[0].heading = '바다'; dirty = false; render(); openSyn?.();`);
   const novelChip = [...w.document.querySelectorAll('#syn-media .chip')].find(b => b.textContent === '소설');
-  novelChip.click();
-  ok(run(`setting.medium`) === 'webtoon' && $('#prob-dlg').open && $('#prob-h').textContent === '매체를 바로 바꿀 수 없어요', '[소설]을 누르면 매체를 안 바꾸고 가운데 창');
-  const remakeBtn = [...w.document.querySelectorAll('#prob-acts button')].find(b => b.textContent.startsWith('다른 매체로'));
-  ok(!!remakeBtn && !!remakeBtn.dataset.tip, '창에 [다른 매체로 다시 만들기…]');
-  remakeBtn.click();
+  // 2026-12-05 대표님 "웹툰으로 열었다가 소설로 바꿀수있는 방법": [소설]은 이 작품을 소설 판으로 바꿈 (묻고, 쓴 웹툰 대본은 웹툰 화 파일에 남김). [아니오]면 그대로
+  const aa = w.__autoAsk; w.__autoAsk = false;
+  novelChip.click(); await new Promise(r => setTimeout(r, 50));
+  ok(run(`setting.medium`) === 'webtoon' && run('medView') === 'webtoon' && run('doc.scenes[0].cuts[0].scene') === '거북이가 하늘을 난다.', '[소설]을 누르면 바꿀지 먼저 묻고, 아니오면 매체·대본 그대로');
+  w.__autoAsk = aa;
+  ok(/btn\.remake/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'nadoboard.html'), 'utf8')), '다른 폴더로 다시 만들기는 그대로 [다른 매체로 다시 만들기…]');
+  run(`openRemake('novel')`);
   ok($('#remake-dlg').open && $('#remake-dlg .chip.on').textContent === '소설', '다시 만들기 창 (소설 골라 둠)');
   ok([...w.document.querySelectorAll('#remake-dlg button')].every(b => b.dataset.tip), '다시 만들기 창 버튼 말풍선');
   try { $('#remake-dlg').close(); } catch { }

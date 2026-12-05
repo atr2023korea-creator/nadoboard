@@ -31,8 +31,8 @@ const errors = []; w.addEventListener('error', e => errors.push(e.message));
   ok(media.length === 6 && media.map(b => b.textContent).join() === '웹툰,출판 만화,애니메이션,실사 영화·드라마,숏폼,소설' && media.every(b => b.dataset.tip.includes('\n')), '매체 6가지(소설 포함), 말풍선');
   ok($('#syn-media .chip.on').textContent === '웹툰' && run('mediumKey()') === 'webtoon', '기본은 웹툰');
   ok($('thead th').textContent === '컷', '웹툰: 컷');
-  media[3].click();
-  ok(run('setting.medium') === 'live' && $('#syn-media .chip.on').textContent === '실사 영화·드라마', '실사 고르기');
+  w.__autoAsk = true; media[3].click(); await wait(150); // 2026-12-05: 다른 판(영상)이면 이 작품을 영상 판으로 바꿈 (묻고)
+  ok(run('medView') === 'video' && run('setting.medium') === 'live' && $('#syn-media .chip.on').textContent === '실사 영화·드라마', '실사 고르기');
   const heads = [...w.document.querySelectorAll('thead th')].map(e => e.textContent).join();
   ok(heads === '샷,화면,연출·카메라,대사·소리,레퍼런스' && $('thead th').dataset.tip.startsWith('샷\n'), '영상 매체: 칸 이름과 말풍선이 샷·화면·연출·카메라·대사·소리로');
   ok(run(`doc.scenes[0].cuts.length`) && $('#rows td.scene').getAttribute('data-label') === '화면', '휴대폰 카드의 칸 이름도');
@@ -43,9 +43,10 @@ const errors = []; w.addEventListener('error', e => errors.push(e.message));
   const st = run('serializeSetting()');
   ok(/^---\nformat: ndc-setting\n[^]*\nmedium: live\n---/.test(st), '작품설정.md 머리말에 medium: live');
   ok(run(`parseSetting(serializeSetting()).setting.medium`) === 'live' && run(`parseSetting('---\\nformat: ndc-setting\\nmedium: 이상한값\\n---\\n').setting.medium`) === '', '다시 읽음, 모르는 매체는 버림');
-  media[1].click();
-  ok($('thead th').textContent === '칸', '출판 만화: 칸');
-  media[0].click();
+  run(`doc.scenes[0].cuts[0].scene = ''; dirty = false`); // 빈 화로 (대본이 있으면 먼저 저장을 거침: med-convert.test.js)
+  [...w.document.querySelectorAll('#syn-media .chip')][1].click(); await wait(150);
+  ok(run('medView') === 'webtoon' && $('thead th').textContent === '칸', '출판 만화: 칸');
+  [...w.document.querySelectorAll('#syn-media .chip')][0].click(); await wait(50);
   ok($('thead th').textContent === '컷' && run('mediumText()') === '', '웹툰이면 요청에 매체 줄을 넣지 않음 (토큰 최소)');
 
   // 3. 장르 3개까지, 작품 스타일과 같은 값

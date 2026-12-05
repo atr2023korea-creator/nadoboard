@@ -60,5 +60,11 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   run(`showTab('conti')`);
   // 9) 그림판 컷 크기·캐릭터 비중 고르기도 다른 칸과 같은 모양, 캐릭터 시트 머리 글은 한 줄
   ok(/\.board-head select\{font:inherit/.test(html) && /\.char-head \.cf-cast\{font:inherit/.test(html) && /\.sheetbox-head b\{[^}]*white-space:nowrap/.test(html), '그림판·캐릭터 시트 고르기 모양, 시트 머리 한 줄');
+  // 10) 소설 글 칸은 흰 종이, 영상 판은 '시청자' 안내, 판을 바꾸면 위 탭 불도 맞게
+  ok(/\.nv-text\{[^}]*background:var\(--paper\)/.test(html), '소설 글 칸 바탕은 종이색');
+  run(`medView = 'video'; render()`);
+  ok(w.document.querySelectorAll('#rows textarea.cell')[1]?.placeholder.startsWith('시청자'), '웹툰 작품의 영상 판: 연출 의도 안내는 시청자');
+  run(`medView = 'webtoon'; render()`);
+  ok(/render\(\); renderMed\(\);\n  showTab\(curTab\);/.test(html), '판을 바꾸면 위 탭 불을 다시 맞춤');
   process.exit();
 })();

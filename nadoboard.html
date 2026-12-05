@@ -955,7 +955,7 @@ body>.layout>main>.doc-tabs:not([hidden])~.pane .nv-tools{top:calc(var(--dt-h,34
 .nv-main{flex:1;min-width:0;max-width:820px}
 body:not(.prev-on) .nv-main{max-width:none} /* 미리보기를 접으면 글 칸도 넓게 (태블릿 실기기 12-04) */
 .nv-plan{font-size:13px;margin:0 0 8px;padding:6px 10px;border:1px dashed var(--soft);border-radius:8px}.nv-plan summary{cursor:pointer}.nv-plan p{margin:4px 0}
-.nv-text{width:100%;box-sizing:border-box;min-height:max(360px,calc(100vh - 340px));resize:vertical;font:inherit;font-size:16px;line-height:1.9;padding:12px 14px;border:1px solid var(--soft);border-radius:8px;background:transparent;color:inherit}
+.nv-text{width:100%;box-sizing:border-box;min-height:max(360px,calc(100vh - 340px));resize:vertical;font:inherit;font-size:16px;line-height:1.9;padding:12px 14px;border:1px solid var(--soft);border-radius:8px;background:var(--paper);color:inherit} /* 종이는 흰 바탕 (2026-12-05 점검: 워드처럼. 회색 화면 바탕이 비쳐 글 칸이 꺼진 것처럼 보였다) */
 .nv-count{font-size:12px;opacity:.7}
 .nv-prop{margin-top:10px;padding:10px 12px;border:1px dashed var(--c-ai,#8a5cf6);border-radius:8px}
 .nv-prop-h{font-weight:600;font-size:13px;margin-bottom:6px;color:var(--c-ai,#8a5cf6)}.nv-prop p{margin:0 0 6px;line-height:1.8}
@@ -5123,6 +5123,7 @@ async function switchMed(v) {
   if (dir) fileName = name; // 판은 웹툰 화 파일과 같은 이름 (폴더만 다름)
   dirty = false; novelProp = null;
   await loadImages(); render(); renderMed();
+  showTab(curTab); // 위 탭 불도 지금 화면대로 (2026-12-05 점검: 소설에서 영상으로 바꾸면 '작품 연출'에 불이 남았다)
   if (dir) await markBase();
   updateTitle();
   toast(t('med.switched', { m: t('med.' + v) }));
@@ -8077,7 +8078,7 @@ function renderCutRows(cut, si, ci) {
     btn(`${cut.open ? '▾' : '▸'} ${t('btn.gen')}${n ? ` (${n})` : ''}`, t('tip.gen'), () => { cut.open = !cut.open; render(); }, 'gen-toggle'),
     (() => { const b = btn(t('btn.cutImg'), t('tip.cutImg'), () => makeCutImage(cut, si, ci, null, b), 'cut-gen'); b.dataset.aiKey = aiKey(cut, 'img'); queueMicrotask(() => cutImgBtnState(cut)); return b; })()));
   for (const [key, , ph] of FIELDS) {
-    const ta = el('textarea', { class: 'cell', placeholder: t(mediumGroup() === 'v' && I18N.ko[ph + '.v'] ? ph + '.v' : ph) }); // 영상은 '독자' 대신 '시청자'
+    const ta = el('textarea', { class: 'cell', placeholder: t((mediumGroup() === 'v' || medView === 'video') && I18N.ko[ph + '.v'] ? ph + '.v' : ph) }); // 영상은 '독자' 대신 '시청자' (웹툰 작품의 영상 판도, 2026-12-05 점검)
     ta.value = cut[key];
     const onIn = e => { cut[key] = ta.value; if (e?.isComposing) return; growSoon(ta); touch(); }; // 한글 조합 중엔 값만
     ta.addEventListener('input', onIn); ta.addEventListener('compositionend', () => onIn());

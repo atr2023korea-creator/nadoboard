@@ -6,7 +6,10 @@
 // 앱이 아닐 때(설치형 웹앱·일반 브라우저)는 아무것도 하지 않고, 설치형 웹앱용 서비스 워커만 등록한다.
 (function (global) {
   'use strict';
-  const C = global.Capacitor;
+  // 작품 탭(2026-12-05): 두 번째 탭부터는 같은 편집기를 iframe(?doctab=)으로 띄운다. iframe 안에도 Capacitor 가 생기지만
+  // 그쪽으로 부르면 앱의 대답이 맨 위 창으로만 가서 영원히 기다린다(실기기 R54W701P9GW 확인). 그래서 iframe 은 맨 위 창의 Capacitor 를 빌려 쓴다
+  const sub = (() => { try { return global.top !== global && !!global.top.Capacitor; } catch (e) { return false; } })();
+  const C = sub ? global.top.Capacitor : global.Capacitor;
   const native = !!(C && C.isNativePlatform && C.isNativePlatform());
   if (!native) {
     // 설치형 웹앱(PWA): https 에서만 서비스 워커 (편집기는 브라우저 기능 그대로)
@@ -296,14 +299,22 @@ dialog.nt-pick::backdrop{background:rgba(0,0,0,.4)}
   };
 
   /* ---------- 안드로이드 뒤로 가기: 열린 창을 닫고, 없으면 앱을 내린다 (끄지 않아 저장 안 한 내용이 남음) ---------- */
-  App.addListener('backButton', () => {
-    // 맨 위 창부터: 모달(showModal) 창이 문서 순서상 앞에 있어도 먼저 닫는다 (예: 웹툰뷰어 창 아래의 시놉시스 칸)
-    const all = [...document.querySelectorAll('dialog[open]')];
+  // 작품 탭: 뒤로 가기는 맨 위 창 하나만 받고, 지금 보이는 탭(iframe)의 창부터 닫는다 (iframe 마다 받으면 숨은 탭이 앱을 내려 버림)
+  const backIn = doc => {
+    const all = [...doc.querySelectorAll('dialog[open]')];
     const modal = all.filter(d => { try { return d.matches(':modal'); } catch { return false; } });
     const open = (modal.length ? modal : all).pop();
-    if (open) { open.dispatchEvent(new Event('cancel', { cancelable: true })) && open.close(); return; }
-    const bar = document.querySelector('header.bar.menu-open');
-    if (bar) { document.getElementById('b-menu')?.click(); return; }
+    if (open) { open.dispatchEvent(new Event('cancel', { cancelable: true })) && open.close(); return true; }
+    const bar = doc.querySelector('header.bar.menu-open');
+    if (bar) { doc.getElementById('b-menu')?.click(); return true; }
+    return false;
+  };
+  const tabDoc = () => { try { const h = global.__nadoHub, s = h && h.slots.find(x => x.id === h.active); return s && s.win && s.win !== global ? s.win.document : null; } catch (e) { return null; } };
+  if (!sub) App.addListener('backButton', () => {
+    // 맨 위 창부터: 모달(showModal) 창이 문서 순서상 앞에 있어도 먼저 닫는다 (예: 웹툰뷰어 창 아래의 시놉시스 칸)
+    const d = tabDoc();
+    if (d && backIn(d)) return;
+    if (backIn(document)) return;
     App.minimizeApp();
   });
 
@@ -850,7 +861,7 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
   }
   global.nadoTablet.checkUpdate = checkUpdate; // 설정의 [업데이트 확인] 같은 데서 쓸 수 있게: 새 판이 없으면 null
   global.nadoTablet.showUpdate = async () => { const u = await checkUpdate().catch(() => null); if (u) updateCard(u); return u; };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(updateOnStart, 3000)); else setTimeout(updateOnStart, 3000);
+  if (!sub) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(updateOnStart, 3000)); else setTimeout(updateOnStart, 3000); } // 새 버전 알림은 맨 위 창만 (탭마다 뜨지 않게)
 
   global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf, checkUpdate, updateOnStart }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

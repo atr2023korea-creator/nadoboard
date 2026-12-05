@@ -278,22 +278,15 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\
     ok(await catalog() === 'turtle-a,turtle-b', '풀기 → 다시 공개');
     w3.NadoAdmin.go('log'); await wait(80);
     ok(/게시 막기/.test(main3().textContent) && /게시 풀기/.test(main3().textContent) && /turtle-b#1/.test(main3().textContent) && /출시 전 시험 게시물/.test(main3().textContent), '기록: 게시 막기·풀기와 대상·사유');
-    // 검토 대기 (12-04 서버 보안 3번): 막힌 작품이 있는 계정의 새 작품은 review → 어드민 [승인] → 공개
+    // 2026-12-05 대표님 "다 승인하고 바로 올려 나중에 문제되면 그때 내리던지": 막힌 작품이 있는 계정의 새 작품도 검토 대기 없이 바로 공개, 내리기(막기)는 그대로
     w3.NadoAdmin.go('pub'); await wait(80);
     [...rows3()[0].querySelectorAll('button')].find(b => b.textContent === '막기').click(); await wait();
     dlg(w3).querySelector('#f_reason').value = '신고 처리'; await okDlg(w3); await wait(100);
     await req('POST', '/v1/pub/works', { rights: true, slug: 'turtle-c', title: '거북이 새 작품', pen: '나도시험', medium: 'novel' }, token);
-    await req('PUT', '/v1/pub/works/turtle-c/episodes/1', { title: '1화', ndc: '---\ntitle: 거북이 새 작품\nepisode: 1\nmedium: novel\n---\n새 이야기.\n' }, token);
-    ok(!(await catalog()).includes('turtle-c'), '막힌 작품이 있는 계정의 새 작품은 검토 전에는 안 보임');
+    await req('PUT', '/v1/pub/works/turtle-c/episodes/1', { title: '1화', ndc: ['---', 'title: 거북이 새 작품', 'episode: 1', 'medium: novel', '---', '새 이야기.', ''].join(String.fromCharCode(10)) }, token);
+    ok((await catalog()).includes('turtle-c') && !(await catalog()).includes('turtle-a'), '막힌 작품이 있는 계정의 새 작품도 바로 공개 (막은 작품은 그대로 빠짐)');
     w3.NadoAdmin.go('pub'); await wait(80);
-    const rv = rows3()[0];
-    ok(/turtle-c/.test(rv.textContent) && rv.querySelector('.tag.warn') && /검토 대기/.test(rv.textContent) && /1 검토 대기/.test(rv.textContent) && /검토 대기 1개/.test(main3().textContent) && untipped(w3).length === 0, '검토 대기 작품이 맨 위에 파란 "검토 대기" 표시·안내 줄 (말풍선)');
-    ok(![...rows3()].slice(1).some(r => [...r.querySelectorAll('button')].some(b => b.textContent === '승인')), '[승인]은 검토 대기 작품에만');
-    [...rv.querySelectorAll('button')].find(b => b.textContent === '승인').click(); await wait();
-    ok(dlg(w3) && /거북이 새 작품/.test(dlg(w3).textContent) && !dlg(w3).querySelector('button.danger'), '승인 확인 창');
-    await okDlg(w3); await wait(100);
-    ok((await catalog()).includes('turtle-c') && !(await catalog()).includes('turtle-a'), '승인 → 새 작품만 공개 (막은 작품은 그대로)');
-    ok(!/검토 대기/.test(main3().querySelector('tbody').textContent), '승인 뒤 목록에 검토 대기 없음');
+    ok(!/검토 대기/.test(main3().querySelector('tbody').textContent) && [...rows3()].some(r => /turtle-c/.test(r.textContent) && [...r.querySelectorAll('button')].some(b => b.textContent === '막기')), '어드민: 검토 대기 없이, 새 작품도 [막기](내리기)로 내릴 수 있음');
     h = h2fetch;
   }
 })();

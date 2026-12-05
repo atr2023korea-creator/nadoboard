@@ -175,4 +175,21 @@ webtoon panel, tired young man
   pub.admin.block('nado-webtoon');
   r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/5', { as: 'a', body: { title: '5화', images: [`assets/${h1}.webp`] } }));
   ok((await J(await call('GET', '/v1/pub/catalog'))).body.works.every(x => x.id !== 'nado-webtoon') && r.body.status === 'blocked', '작품째 막히면 목록에서 빠지고 새 화도 공개 안 됨');
+  // 2026-12-05 대표님 "다 승인하고 바로 올려": 막힌 작품이 있는 계정의 새 작품·화도 검토 대기 없이 바로 공개 (나중에 운영자가 내림)
+  r = await J(await call('POST', '/v1/pub/works', { as: 'a', body: { rights: true, title: '새 작품', pen: '나도작가', slug: 'fresh-one' } }));
+  ok(r.body.status === 'live', '막힌 작품이 있는 계정도 새 작품은 바로 공개 (' + r.body.status + ')');
+  r = await J(await call('PUT', '/v1/pub/works/fresh-one/episodes/1', { as: 'a', body: { title: '1화', ndc: epText } }));
+  ok(r.body.status === 'live' && (await call('GET', '/v1/pub/works/fresh-one/1')).status === 200, '그 화도 바로 공개');
+  pub.admin.block('fresh-one', 1);
+  ok((await call('GET', '/v1/pub/works/fresh-one/1')).status === 404, '운영자 내리기(막기)는 그대로');
+  { // 예전 규칙으로 검토 대기에 걸린 작품·화: 서버가 새로 뜨면 바로 공개, 막은 것은 그대로
+    const st2 = createPubStore(), t0 = clock;
+    st2.putWork('old-wait', { email: 'writer.kim@example.com', title: '대기 작품', pen: '나도', status: 'review', rating: 'all', genres: [], days: [], medium: 'novel', createdAt: t0, updatedAt: t0, deleted: 0 });
+    st2.putEp('old-wait', 1, { title: '1화', ndc: epText, publishAt: t0 - 1000, status: 'review', rev: 1, updatedAt: t0, deleted: 0, blocked: false });
+    st2.putEp('old-wait', 2, { title: '2화', ndc: epText, publishAt: t0 - 1000, status: 'review', rev: 1, updatedAt: t0, deleted: 0, blocked: true });
+    const pub2 = createPub({ store: st2, now: () => clock });
+    const req = new Request('http://localhost/v1/pub/catalog');
+    await pub2.handle(req, new URL(req.url), { json, can: () => true, auth: () => users.a });
+    ok(st2.getWork('old-wait').status === 'live' && st2.getEp('old-wait', 1).status === 'ready' && st2.getEp('old-wait', 2).blocked, '검토 대기였던 작품·화는 바로 공개, 운영자가 막은 화는 그대로');
+  }
 })();

@@ -219,7 +219,17 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
     return { from, to, ...sum(works), works, settle: null };   // 정산 예상: 결제 연결 뒤 (points.js 정산과 맞춤)
   }
 
+  // 예전 규칙으로 검토 대기에 걸려 있던 작품·화를 바로 공개로 (서버가 새로 뜰 때 한 번). 운영자가 막은 것(blocked)은 그대로
+  let pendingOpened = false;
+  function openPending() {
+    for (const w of store.allWorks()) {
+      if (w.deleted) continue;
+      if (w.status === 'review') store.putWork(w.id, { ...w, status: 'live' });
+      for (const e of store.epsOf(w.id)) if (e.status === 'review' && !e.blocked) store.putEp(w.id, e.n, { ...e, status: 'ready' });
+    }
+  }
   async function route(req, url, ctx) {
+    if (!pendingOpened) { pendingOpened = true; try { openPending(); } catch { pendingOpened = false; } }
     const { json } = ctx, M = req.method, p = url.pathname;
     let m;
     // ── 누구나 ──
@@ -280,8 +290,8 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       if (!SLUG.test(id) || id.length > 40 || RESERVED.test(id)) id = 'w' + crypto.randomBytes(5).toString('hex');
       for (let base = id, i = 2; store.getWork(id); i++) id = base + '-' + i;
       const t = now();
-      // 운영자가 막은 작품이 있는 계정(지운 것 포함)의 새 작품은 검토 대기 (막힌 작품을 새로 올려 피하기 막기, 보안 점검 12-04). 운영자가 풀면 공개
-      const status = store.allWorks().some(x => x.email === u.email && x.status === 'blocked') ? 'review' : 'live';
+      // 2026-12-05 대표님: "그냥 올라오면 다 승인하고 바로 올려 나중에 문제되면 그때 내리던지 하자" — 새 작품은 언제나 바로 공개 (예전: 막힌 작품이 있는 계정은 검토 대기). 문제가 되면 운영자가 어드민에서 내린다
+      const status = 'live';
       store.putWork(id, { email: u.email, title: f.title, pen: f.pen, synopsis: f.synopsis || '', genres: f.genres || [], rating: f.rating || 'all', days: f.days || [], done: !!f.done, ai: !!f.ai,
         lang: f.lang || 'ko', medium: f.medium || 'webtoon', cover: f.cover || '', status, rights: t, createdAt: t, updatedAt: t, deleted: 0 });
       return json({ id, status }, 201);
@@ -320,7 +330,8 @@ function createPub({ store: base, policy = createPolicy(), now = () => Date.now(
       const price = Math.max(0, Math.floor(+b.price || 0)), freeAt = b.freeAt ? +new Date(b.freeAt) || 0 : 0;   // 유료 자리만 (결제 세션 몫)
       // 검수는 자동 검사만 (대표님 결정 2026-12-02): 통과하면 바로(예약 시각에) 공개, 운영자가 막은 작품만 대기
       // 막힌 화를 다시 올려도 막힌 채 검토 대기 (예전: 다시 올리면 공개됨, 보안 점검 12-04)
-      const status = w.status !== 'live' || (old && old.blocked) ? 'review' : 'ready';
+      // 2026-12-05: 검토 대기 없이 바로(예약 시각에) 공개. 운영자가 막은 화를 다시 올린 것만 막힌 채로 (막힌 작품은 epState가 'blocked')
+      const status = old && old.blocked ? 'review' : 'ready';
       store.putEp(w.id, n, { title, ndc, publishAt: at, price, freeAt, status, rev: (old ? old.rev : 0) + 1, updatedAt: now(), deleted: 0, blocked: old ? !!old.blocked : false });
       store.putWork(w.id, { ...w, updatedAt: now() });
       return json({ n, status: epState(w, store.getEp(w.id, n)), rev: (old ? old.rev : 0) + 1, publishAt: at });

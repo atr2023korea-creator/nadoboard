@@ -159,10 +159,10 @@ webtoon panel, tired young man
   /* ===== 7. 정책·19세·유료 자리 ===== */
   r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ndc: epText.replace('오늘은 끝까지 그린다.', '여고생의 야한 장면') } }));
   ok(r.status === 422 && r.body.error === 'policy', '미성년 + 성적 표현은 등급과 상관없이 거절');
-  r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ndc: epText.replace('오늘은 끝까지 그린다.', '성관계 장면') } }));
+  r = await J(await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '3화', ndc: epText.replace('오늘은 끝까지 그린다.', '그들은 알몸으로 성관계를 가졌다.') } }));
   ok(r.body.error === 'rating_low', '전체 등급 작품에 19세 내용 → 등급 확인 안내');
   r = await J(await call('POST', '/v1/pub/works', { as: 'b', body: { slug: 'adult-one', title: '어른 이야기', pen: '밤', rating: 19, rights: true } }));
-  await call('PUT', '/v1/pub/works/adult-one/episodes/1', { as: 'b', body: { title: '1화', ndc: epText.replace('오늘은 끝까지 그린다.', '성관계 장면') } });
+  await call('PUT', '/v1/pub/works/adult-one/episodes/1', { as: 'b', body: { title: '1화', ndc: epText.replace('오늘은 끝까지 그린다.', '그들은 알몸으로 성관계를 가졌다.') } });
   ok(!(await J(await call('GET', '/v1/pub/catalog'))).body.works.some(x => x.id === 'adult-one') && (await call('GET', '/v1/pub/works/adult-one/1')).status === 404, '19세 작품: 올릴 수는 있지만 공개 목록·주소 어디에도 안 나옴');
   ok((await J(await call('GET', '/v1/pub/catalog', { adult: true }))).body.works.some(x => x.id === 'adult-one'), '19세 자리: 성인 확인 독자(나중)에게만');
   await call('PUT', '/v1/pub/works/nado-webtoon/episodes/3', { as: 'a', body: { title: '유료 화', ndc: epText, price: 3 } });

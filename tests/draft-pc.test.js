@@ -54,7 +54,18 @@ const drafts = w => { const o = {}; for (let i = 0; i < w.localStorage.length; i
   await wait(600);
   ok(/나도소설\//.test(w5.eval('window.__asked || ""')) && w5.eval('doc.scenes[0].cuts[0].scene') === '꺼지기 전에 쓴 글', '데스크톱: 다시 켜면 초안 파일을 되살림');
   const left = Object.keys(w5.eval('window.__store'));
+  ok(left.filter(k => k.startsWith('nadoboard-draft:pc:')).every(k => JSON.parse(w5.eval('window.__store')[k]).folder === '나도소설'), '폴더 없이 되살린 글의 새 초안에도 원래 작품 폴더 이름이 남음 (다음에 또 꺼져도 폴더를 찾음)');
   ok(!left.includes('nadoboard-draft:pc:gone') && left.some(k => k.startsWith('nadoboard-draft:pc:')), '되살린 뒤 옛 초안은 지우고, 되살린 글은 새 초안으로 곧바로 남김');
+
+  // 데스크톱: 초안의 작품 폴더가 최근 작품에 있으면 그 폴더를 먼저 열고 되살림 (그림이 깨지지 않게)
+  const disk6 = { 'nadoboard-draft:pc:gone2': JSON.stringify({ ...old, at: Date.now() - 60000, folder: '나도웹툰', name: '나도웹툰_1화.ndc' }) };
+  const w6 = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/?nohome', beforeParse(x) { x.eval(fake(disk6) + `nadoDesktop.appMenu = () => Promise.resolve([{ action: 'recent:0', label: '최근 작품: 1. 나도웹툰 · 나도웹툰_1화.ndc' }]); nadoDesktop.runMenu = a => { window.__ran = a; setTimeout(() => window.nadoOpenDir({ name: '나도웹툰', fake: 1 }, ''), 10); };`); x.Element.prototype.scrollIntoView = () => { }; x.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; x.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new x.Event('close')); }; } }).window;
+  w6.eval(`ask = m => Promise.resolve(true); openDirHandle = async (h, f) => { dir = h; fileName = f; window.__opened = h.name + '/' + f; }; loadImages = async () => { window.__imgs = dir?.name; }`);
+  await wait(700);
+  ok(w6.eval('window.__ran') === 'recent:0' && w6.eval('window.__opened') === '나도웹툰/나도웹툰_1화.ndc', '데스크톱: 초안의 작품 폴더(최근 작품)를 먼저 열고 그 화로');
+  ok(w6.eval('dir?.name') === '나도웹툰' && w6.eval('doc.scenes[0].cuts[0].scene') === '꺼지기 전에 쓴 글' && w6.eval('dirty'), '폴더가 열린 채 초안 글로 되살림'); ok(w6.eval('window.__imgs') === '나도웹툰', '컷 그림도 그 폴더에서 다시 읽음 (그림이 깨지지 않음)');
+  w6.eval(`homeRows().then(r => window.__rows = r)`); await wait(50);
+  ok(w6.eval('window.__rows[0].k') === '나도웹툰' && w6.eval('window.__rows[0].file') === '나도웹툰_1화.ndc', '홈 최근 작품 이름에 메뉴 묶음 이름("최근 작품: 1.")이 붙지 않음');
 
   // 기록 폴더 쓰기 (desktop/lib/drafts.js)
   const os = require('os'); const { createDrafts } = require('../desktop/lib/drafts.js');

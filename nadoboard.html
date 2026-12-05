@@ -2794,7 +2794,7 @@ const I18N = {
     'upd.h': '새 버전이 준비됐어요', 'upd.why': '나도보드 {v}을(를) 받아 두었어요. [지금 다시 시작]을 누르면 저장한 뒤 바로 바뀌어요. [나중에]를 누르면 나도보드를 끌 때 바뀌어요. 바뀐 내용은 [파일] > [알림·업데이트 소식]에서 봐요.',
     'btn.updNow': '지금 다시 시작', 'tip.updNow': '지금 다시 시작\n저장하지 않은 글을 먼저 저장하고, 새 버전으로 나도보드를 다시 켜요. AI가 일하는 중이면 끝난 뒤에 눌러 주세요.',
     'btn.updLater': '나중에', 'tip.updLater': '나중에\n지금은 그대로 써요. 나도보드를 끌 때 새 버전으로 바뀌어요.', 'upd.laterToast': '나도보드를 끌 때 새 버전으로 바뀌어요',
-    'upd.latest': '지금이 가장 새 버전이에요 ({v})', 'upd.checking': '새 버전이 있는지 확인하는 중…', 'upd.downloading': '새 버전 {v}을(를) 받는 중이에요. 다 받으면 알려 드려요', 'upd.dev': '개발판은 자동 업데이트를 하지 않아요',
+    'upd.latest': '지금이 가장 새 버전이에요 ({v})', 'upd.checking': '새 버전이 있는지 확인하는 중…', 'upd.downloading': '새 버전 {v}을(를) 받는 중이에요. 다 받으면 알려 드려요', 'upd.dev': '개발판은 자동 업데이트를 하지 않아요', 'upd.test': '시험판은 자동 업데이트를 하지 않아요. 정식판과 따로 깔려 있어요',
     'upd.failH': '업데이트하지 못했어요', 'upd.fail': '새 버전을 확인하거나 받지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 [도움말] > [업데이트 확인]을 다시 눌러 주세요.', 'upd.reason': '자세한 이유: {m}',
     'upd.busy': 'AI가 아직 일하는 중이에요. 끝난 뒤 [지금 다시 시작]을 눌러 주세요. 기다리지 않으면 나도보드를 끌 때 바뀌어요.', 'upd.unsaved': '저장하지 못해서 다시 시작하지 않았어요. 저장(Ctrl+S)한 뒤 다시 눌러 주세요. 나도보드를 끌 때도 바뀌어요.',
     'upd.st.down': '새 버전 {v} 받는 중 ({pct}%)', 'upd.st.ready': '새 버전 {v} 준비됨: 다시 시작하거나 끌 때 바뀌어요', 'upd.st.latest': '가장 새 버전이에요', 'upd.st.error': '업데이트 확인이 안 됐어요. 나중에 다시 확인해요',
@@ -3596,7 +3596,7 @@ const I18N = {
     'upd.h': 'A new version is ready', 'upd.why': 'NadoBoard {v} has been downloaded. Press [Restart now] to save and switch right away. Press [Later] to switch when you close NadoBoard. See what changed in [File] > [Notices & updates].',
     'btn.updNow': 'Restart now', 'tip.updNow': 'Restart now\nSaves unsaved text first, then restarts NadoBoard on the new version. If the AI is working, press it after it finishes.',
     'btn.updLater': 'Later', 'tip.updLater': 'Later\nKeep using it as is. The new version is applied when you close NadoBoard.', 'upd.laterToast': 'The new version is applied when you close NadoBoard',
-    'upd.latest': 'You have the newest version ({v})', 'upd.checking': 'Checking for a new version…', 'upd.downloading': 'Downloading new version {v}. You will be told when it is ready', 'upd.dev': 'The development build does not update itself',
+    'upd.latest': 'You have the newest version ({v})', 'upd.checking': 'Checking for a new version…', 'upd.downloading': 'Downloading new version {v}. You will be told when it is ready', 'upd.dev': 'The development build does not update itself', 'upd.test': 'The test build does not update itself. It is installed separately from the regular version',
     'upd.failH': 'Could not update', 'upd.fail': 'Could not check for or download the new version. Check your internet connection and press [Help] > [Check for updates] again later.', 'upd.reason': 'Details: {m}',
     'upd.busy': 'The AI is still working. Press [Restart now] after it finishes. If you do not wait, the update is applied when you close NadoBoard.', 'upd.unsaved': 'Could not save, so it did not restart. Save (Ctrl+S) and press again. The update is also applied when you close NadoBoard.',
     'upd.st.down': 'Downloading new version {v} ({pct}%)', 'upd.st.ready': 'New version {v} ready: applied on restart or when you close', 'upd.st.latest': 'You have the newest version', 'upd.st.error': 'Could not check for updates. Will try again later',
@@ -11610,7 +11610,7 @@ function onUpdate(st) {
   if (st.state === 'latest') toast(t('upd.latest', { v: String(window.nadoDesktop?.version || st.version || '') }));
   else if (st.state === 'downloading') toast(t('upd.downloading', { v: String(st.version || '') }));
   else if (st.state === 'checking') toast(t('upd.checking'));
-  else if (st.state === 'dev') toast(t('upd.dev'));
+  else if (st.state === 'dev' || st.state === 'test') toast(t('upd.' + st.state));
   else if (st.state === 'error') showProblem(t('upd.failH'), { why: t('upd.fail'), note: st.message ? t('upd.reason', { m: st.message }) : '' });
 }
 $('#upd-later').onclick = () => { closeDlg($('#upd-dlg')); toast(t('upd.laterToast')); };

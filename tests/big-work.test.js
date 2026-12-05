@@ -67,7 +67,8 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   run(`medView = 'webtoon'; render()`);
   ok(/render\(\); renderMed\(\);\n  showTab\(curTab\);/.test(html), '판을 바꾸면 위 탭 불을 다시 맞춤');
   // 11) 마우스로 창을 열어 첫 칸에 저절로 커서가 가면 말풍선을 띄우지 않음(키보드로 옮기면 뜸), 작품 설정 창 고르기 글 잘림
-  ok(/if \(Date\.now\(\) - lastPointer < 1500\) return;/.test(html) && /addEventListener\('keydown', \(\) => \{ lastPointer = 0; \}, true\)/.test(html), '포커스 말풍선은 키보드로 옮겼을 때만');
+  ok(/if \(Date\.now\(\) - lastNav > 1000\) return;/.test(html) && /lastNav = \/\^\(Tab\|ArrowUp/.test(html), '포커스 말풍선은 Tab·화살표로 옮겼을 때만 (열며 저절로 간 포커스엔 X)');
+  ok(run(`I18N.ko['syn.h']`) === run(`I18N.ko['tab.syn']`) && run(`I18N.en['syn.h']`) === run(`I18N.en['tab.syn']`), '시놉시스 머리 글 = 탭 이름');
   ok(/#set-body \.rating-row select\{font-size:14px/.test(html), '좁은 작품 설정 창의 고르기 글씨');
   // 12) 캐릭터 카드 보기에서도 칸마다 이름표(역할·외모·말투…)가 보이게
   ok(/\.char:not\(\.board\) \.cf \.cf-l\{/.test(html), '캐릭터 카드 보기: 칸 이름표');
@@ -75,5 +76,10 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   const cardLabels = w.document.querySelectorAll('.char:not(.board) .cf-l').length;
   ok(cardLabels > 0, '캐릭터 카드에 칸 이름표가 그려짐 (' + cardLabels + ')');
     ok([...w.document.querySelectorAll('input.scene-head')].every(x => x.dataset.tip), '씬 머리 칸에도 말풍선');
+  ok(/\.syn-row>label\{min-width:0;max-width:100%\}/.test(html), "목차 만들기 '펼칠 화'가 상자 밖으로 나가지 않음");
+  run(`renderWinfo(); prefs.lang = 'en'; applyStatic()`);
+  const wl = [...w.document.querySelectorAll('[data-wl]')].map(x => x.textContent);
+  ok(wl.length && wl.every(x => !/[가-힣]/.test(x)) && !/[가-힣]/.test(w.document.querySelector('#b-syn-big').textContent), '영어로 바꾸면 작품명·작가·화 이름표와 [크게 보기]도 영어 → ' + wl.slice(0, 3).join(','));
+  run(`prefs.lang = 'ko'; applyStatic()`);
   process.exit();
 })();

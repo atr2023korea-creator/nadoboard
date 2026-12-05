@@ -358,6 +358,7 @@ a.btnlike[hidden]{display:none}
 .chip.on{background:var(--on-bg);border-color:var(--accent)}
 .chip input{display:none}
 .syn-row{display:flex;gap:14px;flex-wrap:wrap}
+.syn-row>label{min-width:0;max-width:100%} /* 긴 화 이름을 고른 '펼칠 화'가 상자 오른쪽 밖으로 나가던 것 (2026-12-05 점검 12차) */
 .syn-row select,.syn-row input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .syn-row input{width:90px}
 .syn-row .syn-tidy{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:13px}.syn-row .syn-tidy input{width:auto;margin:0}
@@ -3345,7 +3346,7 @@ const I18N = {
     'set.synopsis': '시놉시스', 'set.synopsis.ph': '작품 전체 줄거리. 누가, 무엇을 원하고, 무엇이 막고, 어떻게 되는지 몇 줄로 써 주세요.',
     'btn.syn': '작품 설정 한번에 넣기',
     'tip.syn': '작품 설정 한번에 넣기\n시놉시스를 몇 줄 쓰고 매체·장르·독자층을 고르면, 등장인물·목차·이 화의 씬·컷 얼개까지 한 번에 만들어요. 처음 시작할 때 누르세요.',
-    'syn.h': '작품 설정 한번에 넣기',
+    'syn.h': '시놉시스', // 탭 이름과 같게 (2026-12-05 점검 12차: 탭은 '시놉시스'인데 머리 글이 '작품 설정 한번에 넣기')
     'syn.desc': '장르 규칙과 이야기 구조는 논문과 공개 자료에서 정리한 지식이에요. 만든 얼개는 지금 표를 바꿔요.',
     'syn.genres': '장르', 'syn.genres.desc': '1~2개를 고르면 좋아요. 마우스를 올리면 설명이 보여요.',
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
@@ -4168,7 +4169,7 @@ const I18N = {
     'set.synopsis': 'Synopsis', 'set.synopsis.ph': 'The whole story in a few lines: who wants what, what stands in the way, and how it turns out.',
     'btn.syn': 'Set up the whole work at once',
     'tip.syn': 'Set up the whole work at once\nWrite a few lines of synopsis and pick the medium, genres and audience, and it makes the characters, table of contents and this episode\'s scene and cut outline in one go. Press this when you start.',
-    'syn.h': 'Set up the whole work at once',
+    'syn.h': 'Synopsis',
     'syn.desc': 'The genre rules and story structures are knowledge gathered from papers and public sources. The outline replaces the current table.',
     'syn.genres': 'Genre', 'syn.genres.desc': 'Picking 1–2 works best. Hover to see a description.',
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
@@ -5634,6 +5635,7 @@ function applyStatic() {
   document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria))); // 화면 읽기 이름도 언어를 따라 (2026-12-05 점검)
   try { renderNado(); } catch { }
   if (typeof renderHome === 'function') { try { renderHome(); renderHomeRecent(); } catch { } } // 홈을 보는 중에 언어를 바꾸면 카드·최근 작품 글이 예전 언어로 남던 것
+  try { renderWinfo(); fitSynText(); } catch { } // 시놉시스·작품 설정 맨 위 작품명·작가·화 이름표, [크게 보기]가 한국어로 남던 것 (2026-12-05 점검 12차)
   $('#p-theme').replaceChildren(...THEMES.map(k => el('option', { value: k }, t('theme.' + k)))); $('#p-theme').value = prefs.theme;
 }
 
@@ -11824,10 +11826,11 @@ document.addEventListener('click', e => { if (pressShown && Date.now() - lastTou
 document.addEventListener('contextmenu', e => { if (pressShown) e.preventDefault(); });
 document.addEventListener('mouseover', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
 // 키보드로 옮겨 갔을 때만 포커스 말풍선. 마우스로 창을 열어 첫 칸에 저절로 커서가 가면 띄우지 않는다 (2026-12-05 점검: 시놉시스를 열자마자 작품명 말풍선이 아래 칸을 가렸다. 마우스는 올렸을 때 뜸)
-let lastPointer = 0;
-document.addEventListener('focusin', e => { if (touchedRecently()) return; if (Date.now() - lastPointer < 1500) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
-document.addEventListener('mousedown', () => { lastPointer = Date.now(); if (!touchedRecently()) hideTip(); });
-document.addEventListener('keydown', () => { lastPointer = 0; }, true);
+// 포커스 말풍선은 사용자가 Tab·화살표로 옮겼을 때만 (창·탭을 열며 저절로 간 포커스엔 띄우지 않음: 마우스로 열든 Alt+2 로 열든 첫 칸 말풍선이 아래 칸을 가렸다. 2026-12-05 점검 9·12차)
+let lastNav = 0;
+document.addEventListener('focusin', e => { if (touchedRecently()) return; if (Date.now() - lastNav > 1000) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('mousedown', () => { lastNav = 0; if (!touchedRecently()) hideTip(); });
+document.addEventListener('keydown', e => { lastNav = /^(Tab|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|F6)$/.test(e.key) ? Date.now() : 0; }, true);
 document.addEventListener('scroll', hideTip, true);
 
 /* ================= 상태 ================= */

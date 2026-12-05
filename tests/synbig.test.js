@@ -28,7 +28,7 @@ setTimeout(() => {
   ok($$('.prev-tabs [role=tab]:not(#cloudp-h):not(#memo-h):not(#check-h)').map(b => b.textContent).join() === '미리보기,AI,AI 프롬프트,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·AI·작품 설정 (말풍선)');
   ok(!$('#pane-conti').hidden && $('#pane-syn').hidden && $('#setting').hidden && $('#tab-conti').classList.contains('on'), '처음엔 콘티 표');
   $('#b-syn').click();
-  ok(!$('#pane-syn').hidden && $('#syn-dlg').open && $('#pane-syn #syn-dlg') && $('#tab-syn').classList.contains('on') && $('#syn-dlg h3').textContent === '작품 설정 한번에 넣기', '[작품 설정 한번에 넣기] → 시놉시스 탭 안에 그대로 펼침');
+  ok(!$('#pane-syn').hidden && $('#syn-dlg').open && $('#pane-syn #syn-dlg') && $('#tab-syn').classList.contains('on') && $('#syn-dlg h3').textContent === '시놉시스', '[작품 설정 한번에 넣기] → 시놉시스 탭 안에 그대로 펼침');
   $('#set-h').click();
   ok(!$('#setting').hidden && !$('#set-body').hidden && $('#set-body #setting') && $('#syn-dlg').open && $('#tab-syn').classList.contains('on') && $('#b-setting').classList.contains('on') && $('#set-h').getAttribute('aria-selected') === 'true', '[작품 설정] → 오른쪽 창 탭 (가운데 시놉시스는 그대로)');
   const vt = $$('#set-vtabs [role=tab]').filter(b => !b.hidden); // 소설 문체 탭은 소설일 때만

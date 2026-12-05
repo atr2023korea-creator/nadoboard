@@ -32,5 +32,24 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   ok([...w.document.querySelectorAll('#rows textarea.cell')].every(t => /px$/.test(t.style.height)), '컷 60개를 더해도 모든 칸에 높이가 들어감');
   // 영상편집기 화 고르기
   ok(/ep = \{ path, ndc, ed, tl: null, editFile: ef \};\n\s*if \(\[\.\.\.\$\('#ep-sel'\)\.options\]\.some\(o => o\.value === path\)\) \$\('#ep-sel'\)\.value = path;/.test(ved), '영상편집기: 화를 열면 위쪽 화 고르기도 그 화로');
+  // 5) 화 고르기 창: 화가 10개 넘으면 찾기 칸, 마스터의 화 제목
+  const rows = JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ n: `큰작품_${i + 1}화.ndc`, vers: [{ v: 'webtoon', open: 'webtoon' }], at: 0, ep: String(i + 1), epTitle: '시험 화 ' + (i + 1), title: '큰작품' })));
+  const pr = run(`chooseEp(${rows})`); await wait(30);
+  const q = w.document.querySelector('#picker-list .pk-find');
+  ok(q && w.document.activeElement === q && q.dataset.tip, '50화: 찾기 칸이 맨 위에, 바로 칠 수 있게(말풍선 있음)');
+  ok(w.document.querySelector('#picker-list .pk-open').textContent === '1화 · 시험 화 1', '줄 이름은 마스터의 화 제목 (1화 · 시험 화 1)');
+  q.value = '45'; q.dispatchEvent(new w.Event('input'));
+  const vis = [...w.document.querySelectorAll('#picker-list .pk-row:not([hidden]) .pk-open')].map(x => x.textContent);
+  ok(vis.length === 1 && vis[0] === '45화 · 시험 화 45', '45를 치면 45화만 남음');
+  q.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  ok((await pr)?.name === '큰작품_45화.ndc', 'Enter 로 남은 화를 엶');
+  const pr2 = run(`chooseEp(${JSON.stringify(JSON.parse(rows).slice(0, 5))})`); await wait(30);
+  ok(!w.document.querySelector('#picker-list .pk-find'), '다섯 화면 찾기 칸 없음');
+  w.document.querySelector('#picker-cancel').click(); await pr2;
+  // 6) 목차 나무: ↑↓ 키
+  ok(/\$\('#rail-list'\)\?\.addEventListener\('keydown'/.test(html) && /\['ArrowUp', 'ArrowDown', 'Home', 'End'\]/.test(html), '목차 나무 ↑↓·Home·End');
+  // 7) 웹툰뷰어: 마스터의 화 제목을 머리·화 고르기에
+  const vw = fs.readFileSync(path.join(__dirname, '..', 'viewer.html'), 'utf8');
+  ok(/e\.epTitle = tt\.get\(epNum\(e\.doc\)\)/.test(vw) && /el\('h2', \{\}, e\.epTitle \|\| d\.title \|\| work\.title\)/.test(vw), '웹툰뷰어: 화 머리에 마스터의 화 제목');
   process.exit();
 })();

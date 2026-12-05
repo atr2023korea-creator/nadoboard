@@ -283,6 +283,7 @@ dialog h3{margin:0 0 12px;font-size:16px}
 #wv-frame{flex:1;width:100%;border:0;background:var(--bg)}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
+#picker-list .pk-find{position:sticky;top:0;z-index:1;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--soft);border-radius:8px;font:inherit;background:var(--paper);color:var(--ink)}
 .med-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:18px;color:#fff;border:0;white-space:nowrap}
 .med-badge .ico{width:13px;height:13px}
 .med-badge.m-webtoon{background:#2fb35a}.med-badge.m-novel{background:#e6b800;color:#2b2200}.med-badge.m-video{background:#e0453a}
@@ -3091,7 +3092,7 @@ const I18N = {
     'syn.medNow': '지금 이 작품:', 'syn.medNow.how': '위에서 다른 매체를 누르면 이 작품을 그 매체로 바꿔요. 시놉시스·캐릭터·목차·핵심 대사는 그대로, 이미 쓴 대본은 지우지 않고 그 판에 남아요.', 'tip.syn.medConv': '지금과 다른 판(웹툰·소설·영상)이면 이 작품을 그 판으로 바꿔요. 시놉시스·캐릭터·목차는 그대로 넘어가요.',
     'med.convAsk': '이 작품을 {from}에서 {tt} 바꿀까요? 시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가요.', 'med.convAskKeep': '이 작품을 {from}에서 {tt} 바꿀까요? 시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가고, 이미 쓴 {from} 대본은 지우지 않고 {from} 판 파일에 남아요(저장 안 했으면 먼저 저장해요).', 'med.converted': '이 작품을 {mt} 바꿨어요. 시놉시스·캐릭터·목차는 그대로예요',
     'qn.convH': '지금 작품을 {mt} 이어서 쓸까요?', 'qn.convWhy': '지금 {from} 작품에 시놉시스·목차·대본이 있어요. 이 작품을 {mt} 바꾸면 그대로 넘어가고, [새 {m} 작품]은 빈 작품을 새로 만들어요.', 'btn.qnConv': '이 작품을 {mt} 바꾸기', 'tip.qnConv': '이 작품을 {mt} 바꾸기\n시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가요. 이미 쓴 대본은 지우지 않고 그 판에 남아요.', 'btn.qnNew': '새 {m} 작품', 'tip.qnNew': '새 {m} 작품\n빈 작품을 새로 만들어요. 지금 작품은 그대로 둬요.',
-    'pk.group': '{m} {n}개', 'med.to.webtoon': '웹툰으로', 'med.to.novel': '소설로', 'med.to.video': '영상으로', 'tip.pk.med': '이 화를 {m} 판으로 열어요.', 'tip.pk.row': '누르면 {m} 판으로 열어요. 이 화에 있는 판: {list}. 오른쪽 색 라벨을 누르면 그 판으로 열어요.', 'tip.pk.at': '마지막으로 고친 때', 'qn.made': '새 {m} 프로젝트를 만들었어요', 'qn.discard': '저장하지 않은 고침이 있어요. 저장하지 않고 새 프로젝트를 만들까요?', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상',
+    'pk.find': '화 번호나 제목으로 찾기', 'tip.pk.find': '화 찾기\n화 번호(예: 12)나 제목 낱말을 치면 맞는 화만 남아요. Enter 를 누르면 맨 위 화를 열어요.', 'pk.group': '{m} {n}개', 'med.to.webtoon': '웹툰으로', 'med.to.novel': '소설로', 'med.to.video': '영상으로', 'tip.pk.med': '이 화를 {m} 판으로 열어요.', 'tip.pk.row': '누르면 {m} 판으로 열어요. 이 화에 있는 판: {list}. 오른쪽 색 라벨을 누르면 그 판으로 열어요.', 'tip.pk.at': '마지막으로 고친 때', 'qn.made': '새 {m} 프로젝트를 만들었어요', 'qn.discard': '저장하지 않은 고침이 있어요. 저장하지 않고 새 프로젝트를 만들까요?', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상',
     'tip.med.webtoon': '웹툰 판\n이 화의 웹툰 콘티(컷 표)예요. 목차·작품 설정·캐릭터는 세 판이 함께 써요.',
     'tip.med.novel': '소설 판\n같은 화를 소설로 써요. 같은 폴더에 "화 이름_소설.ndc"로 따로 저장돼요(웹툰 판은 그대로).',
     'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 같은 폴더에 "화 이름_영상.ndc"로 따로 저장돼요.',
@@ -3908,7 +3909,7 @@ const I18N = {
     'syn.medNow': 'This work now:', 'syn.medNow.how': 'Press another medium above to turn this work into it. Synopsis, characters, outline and key lines stay; a script you already wrote is not deleted and stays in its version.', 'tip.syn.medConv': 'If it is a different version (webtoon, novel, video), this work turns into that version. Synopsis, characters and outline carry over.',
     'med.convAsk': 'Turn this work from {from} into {to}? Synopsis, characters, outline and key lines carry over.', 'med.convAskKeep': 'Turn this work from {from} into {to}? Synopsis, characters, outline and key lines carry over, and the {from} script you wrote is not deleted and stays in the {from} version file (saved first if needed).', 'med.converted': 'Turned this work into {m}. Synopsis, characters and outline are kept',
     'qn.convH': 'Continue the current work as {m}?', 'qn.convWhy': 'The current {from} work has a synopsis, outline or script. Turning it into {m} carries them over; [New {m} work] makes an empty new work.', 'btn.qnConv': 'Turn this work into {m}', 'tip.qnConv': 'Turn this work into {m}\nSynopsis, characters, outline and key lines carry over. A script you already wrote is not deleted and stays in its version.', 'btn.qnNew': 'New {m} work', 'tip.qnNew': 'New {m} work\nMakes an empty new work. The current work stays as it is.',
-    'pk.group': '{m}: {n}', 'med.to.webtoon': 'into a webtoon', 'med.to.novel': 'into a novel', 'med.to.video': 'into a video', 'tip.pk.med': 'Opens this episode as the {m} version.', 'tip.pk.row': 'Opens the {m} version. Versions of this episode: {list}. Press a colored label on the right to open that version.', 'tip.pk.at': 'Last changed', 'qn.made': 'Made a new {m} project', 'qn.discard': 'There are unsaved changes. Make a new project without saving?', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video',
+    'pk.find': 'Find by episode number or title', 'tip.pk.find': 'Find an episode\nType an episode number (e.g. 12) or a word from the title to keep only matching episodes. Press Enter to open the top one.', 'pk.group': '{m}: {n}', 'med.to.webtoon': 'into a webtoon', 'med.to.novel': 'into a novel', 'med.to.video': 'into a video', 'tip.pk.med': 'Opens this episode as the {m} version.', 'tip.pk.row': 'Opens the {m} version. Versions of this episode: {list}. Press a colored label on the right to open that version.', 'tip.pk.at': 'Last changed', 'qn.made': 'Made a new {m} project', 'qn.discard': 'There are unsaved changes. Make a new project without saving?', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video',
     'tip.med.webtoon': 'Webtoon version\nThe webtoon conti (cut table) of this episode. The outline, work settings and characters are shared by all three versions.',
     'tip.med.novel': 'Novel version\nWrite the same episode as a novel. Saved separately in the same folder as "episode name_novel.ndc" (the webtoon version stays).',
     'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the same folder as "episode name_video.ndc".',
@@ -5371,8 +5372,10 @@ function choose(names, label = n => n) {
 // 줄 하나 = 화 하나. 그 화에 있는 판(웹툰·소설·영상)을 색 라벨로 나란히, 라벨을 누르면 그 판으로 연다. 무리는 그 화의 첫 판 매체
 const MED_IC = { webtoon: 'image', novel: 'book', video: 'video' };
 const medBadge = (v, fn) => { const lab = [icon(MED_IC[v]), el('span', {}, t('med.' + v))]; if (!fn) return el('span', { class: 'med-badge m-' + v }, ...lab); const b = btn('', `${t('med.' + v)}\n${t('tip.pk.med', { m: t('med.' + v) })}`, fn, 'med-badge m-' + v); b.append(...lab); return b; };
-async function epRows(d, names, tails) {
+async function epRows(d, names, tails, ot = '') {
   const base = n => n.replace(MED_TAIL_RE, '.ndc');
+  // 화 제목은 마스터에서 ('1화 · 빈 원고'). 2026-12-05 점검: 고르기 창에 '큰작품 · 1화'처럼 파일 이름만 나와 50화에서 찾기 어려웠다
+  let mEps = []; try { mEps = ot ? NadoMaster.episodes(NadoMaster.resolveFiles(NadoMaster.parse(ot), [...new Set([...names, ...tails.map(base)])])) : []; } catch { }
   const head = async n => { try { const f = await getFile(d, n); return { text: (await f.text()).slice(0, 600), at: f.lastModified || 0 }; } catch { return null; } };
   const rows = [];
   for (const n of [...new Set([...names, ...tails.map(base)])]) {
@@ -5384,7 +5387,8 @@ async function epRows(d, names, tails) {
       at = Math.max(at, (await head(tp))?.at || 0);
     }
     const ep = (/(\d+)\s*(?:화)?\.ndc$/i.exec(n) || [])[1] || '';
-    rows.push({ n, vers, at, ep, title: n.replace(/\.ndc$/i, '').replace(/_?(?:ep)?\d+화?$/i, '') || n });
+    const me = mEps.find(e => e.file === n);
+    rows.push({ n, vers, at, ep: me?.order != null ? String(me.order) : ep, epTitle: me?.title || '', title: n.replace(/\.ndc$/i, '').replace(/_?(?:ep)?\d+화?$/i, '') || n });
   }
   return rows;
 }
@@ -5396,14 +5400,21 @@ function chooseEp(rows) {
       const gr = rows.filter(r => r.vers[0]?.v === g); if (!gr.length) continue;
       list.append(el('div', { class: 'pk-group' }, medBadge(g), el('span', {}, t('pk.group', { m: t('med.' + g), n: gr.length }))));
       for (const r of gr) {
-        const label = `${r.title}${r.ep ? ' · ' + W().ep(r.ep) : ''}`, first = r.vers[0];
+        const label = r.epTitle ? `${r.ep ? W().ep(r.ep) + ' · ' : ''}${r.epTitle}` : `${r.title}${r.ep ? ' · ' + W().ep(r.ep) : ''}`, first = r.vers[0];
         const open = btn(label, `${label}\n${t('tip.pk.row', { m: t('med.' + first.v), list: r.vers.map(x => t('med.' + x.v)).join(', ') })}`, () => done({ name: r.n, med: first.open }), 'pk-open');
         list.append(el('div', { class: 'pk-row' }, open, el('span', { class: 'pk-vers' }, ...r.vers.map(x => medBadge(x.v, () => done({ name: r.n, med: x.open })))),
           el('span', { class: 'pk-sub' }, r.ep ? W().ep(r.ep) : '-'), el('span', { class: 'pk-sub', 'data-tip': t('tip.pk.at') }, r.at ? homeWhen(r.at) : '-')));
       }
     }
+    // 화가 많으면(10개 넘게) 맨 위에 찾기 칸: 화 번호·제목으로 거른다 (2026-12-05 점검: 50화 고르기 창)
+    if (rows.length > 10) {
+      const q = el('input', { type: 'search', class: 'pk-find', placeholder: t('pk.find'), 'aria-label': t('pk.find'), 'data-tip': t('tip.pk.find') });
+      q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); list.querySelectorAll('.pk-row').forEach(r => { r.hidden = !!v && !r.textContent.toLowerCase().includes(v); }); });
+      q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.pk-row:not([hidden]) .pk-open')?.click(); } });
+      list.prepend(q);
+    }
     $('#picker-cancel').onclick = () => done(null);
-    dlg.showModal(); try { $('#picker-h').focus(); } catch { } hideTip();
+    dlg.showModal(); try { (rows.length > 10 ? list.querySelector('.pk-find') : $('#picker-h')).focus(); } catch { } hideTip();
   });
 }
 // 휴대폰이나 폴더 고르기를 못 하는 브라우저: zip/.ndc 고르기를 맨 위에. 휴대폰에서는 파일 종류 제한도 푼다 (아이폰은 .ndc를 못 고르게 막음)
@@ -5451,7 +5462,7 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     else if (first && names.length) name = names[0];
     else {
       // 판 파일만 있는 화(소설·영상으로 시작한 작품)도 고르기에 넣고, 화마다 웹툰·소설·영상을 색 라벨로
-      const rows = await epRows(d, names, tails);
+      const rows = await epRows(d, names, tails, ot);
       const pk = rows.length > 1 || (rows.length === 1 && !names.length) ? (rows.length === 1 ? { name: rows[0].n, med: rows[0].vers[0].open } : await chooseEp(rows)) : names.length ? { name: names[0], med: medView === 'webtoon' ? 'webtoon' : medView } : null;
       if (rows.length && !pk) return;
       if (pk) {
@@ -6687,6 +6698,15 @@ function renderRail() {
   if (railFile !== fileName) { railFile = fileName; const c = box.querySelector('.tr-ep.cur'); if (c?.scrollIntoView) requestAnimationFrame(() => c.scrollIntoView({ block: 'nearest' })); }
 }
 let dragEp = 0, railFile = null;
+// 목차 나무 키보드: ↑↓ 위아래 줄, Home·End 처음·끝 (탐색기처럼. 2026-12-05 점검: 화살표로 줄을 옮겨 다닐 수 없었다). ←→ 접기·펴기는 줄마다
+$('#rail-list')?.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+  const items = [...e.currentTarget.querySelectorAll('[role="treeitem"]')].filter(x => x.offsetParent !== null || !x.getClientRects);
+  const i = items.indexOf(document.activeElement.closest('[role="treeitem"]'));
+  if (!items.length) return;
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+  e.preventDefault(); items[j].focus(); items[j].scrollIntoView?.({ block: 'nearest' });
+});
 /* ================= 가운데 [그림판] (대표님 2026-12-03: "가운데 창에 그림판, NDX 로 장면 그림·레퍼런스 그림 중 고르기, 목차에서 씬을 고르면 제목이 그 씬")
   그림 도구는 펜(pen.html, 나도그림 .ndx = 레이어·획 기록, NDX-SPEC)을 가운데 창 안에 연다. 넣을 곳: 장면 그림 = 그 컷의 콘티 그림(씬이면 첫 컷), 레퍼런스 = 그 컷 레퍼런스.
   새 그림 크기 = 컷 그림 크기(폭 800 기준 세로). 저장은 지금 펜과 같은 길(assets/ 에 .ndx + 미리보기) */

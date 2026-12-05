@@ -35,5 +35,12 @@ const mk = () => new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual:
   run(`prefs.lang = 'en'; dirty = true`); p = run('unsavedGuard()'); await wait();
   ok(acts().map(b => b.textContent).join('|') === "Save and open|Don't save" && $('#prob-close').textContent === 'Cancel', '영어판');
   $('#prob-close').click(); await p;
+  // 새 화·새 작품 만들기 전에도 같은 세 갈래 (4곳)
+  ok(!html.includes("(dirty && !(await ask(t('confirm.unsavedNew'))))"), '새로 만들기 전 확인도 모두 세 갈래 창으로');
+  run(`prefs.lang = 'ko'; dirty = true; window.__saveFails = false; doc.episode = '1'; fileName = '나도웹툰_1화.ndc'`);
+  p = run('newEpisode()'); await wait();
+  ok(acts().map(b => b.textContent).join('|') === '저장하고 만들기|저장 안 함' && $('#prob-why').textContent.includes('새로 만들기 전에'), '새 화: [저장하고 만들기] [저장 안 함] [취소]');
+  acts()[0].click(); await p; await wait();
+  ok(run('window.__saved') === 3 && run('doc.episode') === '2' && !run('fileName'), '[저장하고 만들기]: 저장한 뒤 새 화(2화)');
   process.exit();
 })();

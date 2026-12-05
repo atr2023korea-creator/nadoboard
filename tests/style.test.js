@@ -54,12 +54,12 @@ function page(claude) {
   $('#style-mood').value = '어둡고 축축한'; $('#style-dir').value = '긴 여백, 클로즈업';
   $('#style-send').click(); await wait();
   ok(done && !$('#style-dlg').open, '[보내기] 하면 저장이 이어짐');
-  ok(run('JSON.stringify(setting.taste)') === JSON.stringify({ genres: ['thriller', 'horror', 'mystery'], audience: 'seinen', mood: '어둡고 축축한', direction: '긴 여백, 클로즈업' }), '작품 설정에 스타일이 들어감 (키로)');
+  ok(run('(({ pace, tidy, ...x }) => JSON.stringify(x))(setting.taste)') === JSON.stringify({ genres: ['thriller', 'horror', 'mystery'], audience: 'seinen', mood: '어둡고 축축한', direction: '긴 여백, 클로즈업' }), '작품 설정에 스타일이 들어감 (키로)');
   const text = run('serializeSetting()');
   ok(text.includes('## 스타일\n- 장르: 스릴러, 공포, 미스터리·추리\n- 독자층: 청년\n- 분위기: 어둡고 축축한\n- 연출: 긴 여백, 클로즈업'), '작품설정.md: ## 스타일, 한 줄씩');
   ok((text.match(/굵은 선, 흑백 위주/g) || []).length === 1, '그림체는 그림체 절에만 (두 번 쓰지 않음)');
   ok(run('JSON.stringify(parseSetting(serializeSetting()).setting.taste)') === run('JSON.stringify(setting.taste)'), '다시 읽으면 스타일 그대로');
-  ok(run(`JSON.stringify(parseSetting('## Style\\n- Genre: Thriller, Horror\\n- Audience: Seinen (young men)\\n').setting.taste)`) === JSON.stringify({ genres: ['thriller', 'horror'], audience: 'seinen', mood: '', direction: '' }), '영어 파일의 Style 절도 읽음 (Art style 절과 헷갈리지 않음)');
+  ok(run(`(({ pace, tidy, ...x }) => JSON.stringify(x))(parseSetting('## Style\\n- Genre: Thriller, Horror\\n- Audience: Seinen (young men)\\n').setting.taste)`) === JSON.stringify({ genres: ['thriller', 'horror'], audience: 'seinen', mood: '', direction: '' }), '영어 파일의 Style 절도 읽음 (Art style 절과 헷갈리지 않음)');
 
   // 3. 이미 정한 작품: "그대로 맞나요?"
   done = false;

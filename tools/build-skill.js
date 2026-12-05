@@ -20,8 +20,8 @@ const start = html.indexOf('const STRUCTURES = {');
 const end = html.indexOf('let synGenres');
 if (start < 0 || end < 0) throw new Error('nadoboard.html 에서 STRUCTURES ~ synGenres 구간을 찾지 못했어요');
 const ctx = {};
-vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE; this.A = AUDIENCES; this.D = DIRECTING;', ctx);
-const { S, G, SG, A, D } = ctx;
+vm.runInNewContext(html.slice(start, end) + '\nthis.S = STRUCTURES; this.G = GENRES; this.SG = SCROLL_GUIDE; this.A = AUDIENCES; this.D = DIRECTING; this.P = PACES; this.T = TIDY;', ctx);
+const { S, G, SG, A, D, P, T } = ctx;
 
 const PHASE = { open: '시작', rise: '전개', peak: '고조', end: '마무리' };
 const out = [
@@ -50,10 +50,17 @@ for (const [key, g] of Object.entries(G)) {
 }
 out.push('', '## 독자층', '장르와 따로 하나를 고른다 (정하지 않아도 된다).');
 for (const [key, a] of Object.entries(A)) out.push('', `### ${a.name.ko} (${key})`, a.guide);
+out.push('', '## 전개 속도', '작품설정 `## 스타일`의 `- 전개 속도:`(없으면 빠른 전개)는 `references/pace.md`를 따른다.');
+// 전개 속도: genres.md(목차, 4,000자 안)가 넘치지 않게 따로 (토큰 최소: 얼개를 짤 때만 읽음)
+const pout = ['# 전개 속도', '', '<!-- tools/build-skill.js 가 nadoboard.html 의 PACES·TIDY 에서 자동으로 만든 파일. 직접 고치지 말 것 -->', '',
+  '작품 전체가 얼마나 빨리 가는지 (작품설정 `## 스타일`의 `- 전개 속도:`). 고른 구조의 비율보다 먼저 따른다: 첫 갈등 위치·떡밥 회수 주기·마지막 부의 새 떡밥 여부. 없으면 빠른 전개. 컷 단위 리듬(directing.md)과는 따로다.'];
+for (const [key, p] of Object.entries(P)) pout.push('', `### ${p.name.ko} (${key})`, p.guide);
+pout.push('', '### 깔끔한 마무리 (tidy)', '`- 전개 속도: 이름 · 깔끔한 마무리`처럼 붙어 있으면 따른다 (편집기 기본 켜짐).', `- 완결형: ${T.done.replace(/^깔끔한 마무리: /, '')}`, `- 연재형: ${T.serial.replace(/^깔끔한 마무리: /, '')}`, '');
+fs.writeFileSync(path.join(root, 'skills', 'nadoconti', 'references', 'pace.md'), pout.join('\n'));
 out.push('', '## 세로 스크롤 공통', SG, '');
 const target = path.join(root, 'skills', 'nadoconti', 'references', 'genres.md');
 fs.writeFileSync(target, out.join('\n'));
-console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 독자층 ${Object.keys(A).length}개, ${out.join('\n').length}자) + references/genres/ 장르 ${Object.keys(G).length}개 (모두 ${gchars}자)`);
+console.log(`만들었어요: ${path.relative(root, target)} (구조 ${Object.keys(S).length}개, 독자층 ${Object.keys(A).length}개, 전개 속도 ${Object.keys(P).length}개, ${out.join('\n').length}자) + references/genres/ 장르 ${Object.keys(G).length}개 (모두 ${gchars}자)`);
 
 // 연출법: 따로 시키지 않아도 얼개·컷을 만들 때 늘 따른다
 const byText = {};

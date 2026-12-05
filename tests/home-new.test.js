@@ -31,5 +31,7 @@ const mk = () => new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual:
   run(`window.__autoAsk = true`);
   run(`homeStart(HOME_PRESETS.find(p => p.med === 'novel'))`); await wait(60);
   ok(run('medView') === 'novel' && run('docEmpty(doc)') && !run('fileName') && run('setting.medium') === 'novel', '확인하면 이 창에 새 소설 작품 (빈 것)');
+  // 처음 쓰는 사람: 최근 작품이 비었을 때 [열기]만 말하지 않고 [새로 만들기]부터
+  ok(/처음이면 위 \[새로 만들기\]/.test(run("I18N.ko['home.recent.none']")) && /Create new/.test(run("I18N.en['home.recent.none']")), '빈 최근 작품 안내: 처음이면 [새로 만들기]부터 (영어판도)');
   process.exit();
 })();

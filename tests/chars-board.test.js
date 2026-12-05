@@ -39,7 +39,7 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   const cv = $$('#char-view [data-cv]');
   ok(cv.length === 2 && cv.every(b => b.dataset.tip) && cv.find(b => b.dataset.cv === 'board').classList.contains('on'), '[보드형][카드형] 고르기 (말풍선, 지금 보드형)');
   cv.find(b => b.dataset.cv === 'card').click();
-  ok(!$('#s-chars').classList.contains('board') && !$('#s-chars .cf-l') && run('prefs.charView') === 'card', '카드형으로 바꾸면 작은 카드 (기억)');
+  ok(!$('#s-chars').classList.contains('board') && !$('#s-chars .char.board') && $('#s-chars .cf-l') && run('prefs.charView') === 'card', '카드형으로 바꾸면 작은 카드 (기억, 칸 이름표는 카드에도 — 2026-12-05 점검 10차)');
   cv.find(b => b.dataset.cv === 'board').click();
   // 칸 고치기 → 저장 글
   const persona = [...$$('#s-chars .cf')].find(l => l.querySelector('.cf-l').textContent === '성격').querySelector('textarea');

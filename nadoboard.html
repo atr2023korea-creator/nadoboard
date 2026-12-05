@@ -5354,7 +5354,7 @@ function choose(names, label = n => n) {
 // 줄 하나 = 화 하나. 그 화에 있는 판(웹툰·소설·영상)을 색 라벨로 나란히, 라벨을 누르면 그 판으로 연다. 무리는 그 화의 첫 판 매체
 const MED_IC = { webtoon: 'image', novel: 'book', video: 'video' };
 const medBadge = (v, fn) => { const lab = [icon(MED_IC[v]), el('span', {}, t('med.' + v))]; if (!fn) return el('span', { class: 'med-badge m-' + v }, ...lab); const b = btn('', `${t('med.' + v)}\n${t('tip.pk.med', { m: t('med.' + v) })}`, fn, 'med-badge m-' + v); b.append(...lab); return b; };
-async function epRows(d, names, tails) {
+async function epRows(d, names, tails, workView = '') {
   const base = n => n.replace(MED_TAIL_RE, '.ndc');
   const head = async n => { try { const f = await getFile(d, n); return { text: (await f.text()).slice(0, 600), at: f.lastModified || 0 }; } catch { return null; } };
   const rows = [];
@@ -5365,6 +5365,10 @@ async function epRows(d, names, tails) {
       const tp = ['ko', 'en'].map(l => viewPath(n, v, l)).find(x => tails.includes(x)); if (!tp) continue;
       if (!vers.some(x => x.v === v)) vers.push({ v, open: v });
       at = Math.max(at, (await head(tp))?.at || 0);
+    }
+    if (workView && workView !== 'webtoon' && vers.length) { // 이 작품 매체의 판을 맨 앞에 (아직 없으면 빈 채로 연다): 묶음 라벨 = 열리는 판
+      const i = vers.findIndex(x => x.v === workView);
+      if (i < 0) vers.unshift({ v: workView, open: workView }); else if (i > 0) vers.unshift(...vers.splice(i, 1));
     }
     const ep = (/(\d+)\s*(?:화)?\.ndc$/i.exec(n) || [])[1] || '';
     rows.push({ n, vers, at, ep, title: n.replace(/\.ndc$/i, '').replace(/_?(?:ep)?\d+화?$/i, '') || n });
@@ -5420,9 +5424,15 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
+    /* 2026-12-05 대표님: "소설 거북이 날다를 시놉시스와 목차까지 새로 만들어서 저장했거든? 그런데 열기로 여니까 웹툰으로 되어 있는데"
+      예전: 판(medView)은 프로그램 전체에 하나라서, 마지막에 웹툰을 보던 채로 소설 작품을 열면 웹툰 대본(예전에 만든 1화)이 웹툰으로 열렸다.
+      이제: 다른 작품을 열면 작품설정의 매체(소설·영상·웹툰)로 연다. 웹툰 대본 화 파일만 있는 소설 작품은 소설 판(_소설.ndc)을 빈 채로 열고 웹툰 대본은 웹툰 판으로 그대로 둔다 */
+    const workView = sf ? (newSet.medium === 'novel' ? 'novel' : ['anime', 'live', 'short'].includes(newSet.medium) ? 'video' : 'webtoon') : '';
+    if (workView && !sameDirNow(d) && workView !== medView) { medView = workView; prefs.medView = workView; savePrefs(); medForce = false; }
     if (rz?.file && (names.includes(rz.file) || ['ko', 'en'].some(l => tails.includes(viewPath(rz.file, rz.med || 'webtoon', l))))) {
       want = rz.file; first = false;
-      const m = ['webtoon', 'novel', 'video'].includes(rz.med) ? rz.med : 'webtoon';
+      let m = ['webtoon', 'novel', 'video'].includes(rz.med) ? rz.med : 'webtoon';
+      if (workView && workView !== 'webtoon' && m === 'webtoon') m = workView; // 소설·영상 작품은 작품 매체로 (예전 버그로 웹툰 판이 기억된 경우까지)
       if (m !== medView) { medView = m; prefs.medView = m; savePrefs(); medForce = false; }
     } else rz = null;
     // 지금 보는 판에만 있는 화(웹툰 화 파일 없이 작품_3화_소설.ndc 만)를 다시 열 때: 그 화를 그대로 연다 (예전엔 다른 화를 고르게 하거나 첫 화를 열었다)
@@ -5432,7 +5442,7 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     else if (first && names.length) name = names[0];
     else {
       // 판 파일만 있는 화(소설·영상으로 시작한 작품)도 고르기에 넣고, 화마다 웹툰·소설·영상을 색 라벨로
-      const rows = await epRows(d, names, tails);
+      const rows = await epRows(d, names, tails, workView);
       const pk = rows.length > 1 || (rows.length === 1 && !names.length) ? (rows.length === 1 ? { name: rows[0].n, med: rows[0].vers[0].open } : await chooseEp(rows)) : names.length ? { name: names[0], med: medView === 'webtoon' ? 'webtoon' : medView } : null;
       if (rows.length && !pk) return;
       if (pk) {
@@ -5442,7 +5452,9 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
       }
     }
     if (await dtDupStop(d, name)) return; // 다른 탭에 이미 열린 화: 그 탭으로
-    if (name && !viewOnly) nd = parseNdc(await (await getFile(d, name)).text());
+    let ndText = '';
+    if (name && !viewOnly) nd = parseNdc(ndText = await (await getFile(d, name)).text());
+    if (nd && medView === 'novel' && !['ko', 'en'].some(l => tails.includes(viewPath(name, 'novel', l))) && (/^medium:\s*novel\s*$/m.test(ndText.slice(0, 600)) || nd.scenes.some(s => (s.prose || '').trim()))) { medView = 'webtoon'; prefs.medView = 'webtoon'; savePrefs(); medForce = false; } // novelMode()가 이 화의 글을 소설로 보여 준다
     dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; viewFiles = tails; clearTimeout(autoSaveT);
     const synBack = synDraftRestore();
     doc = nd || { ...newDoc(), title: setTitle };

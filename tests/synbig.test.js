@@ -24,7 +24,7 @@ setTimeout(() => {
   key('Escape');
   ok(!$('#m-file').classList.contains('open'), 'Esc → 닫힘');
   // 2. 탭
-  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.textContent).join() === '시놉시스,캐릭터 시트,작품 연출,파일 내용 보기,그림판,영상 편집' && $$('#quick-new [data-qn]').map(b => b.textContent).join() === '웹툰,소설,영상' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: [웹툰][소설][영상] · 시놉시스·캐릭터 시트·작품 연출·파일 내용 보기 (말풍선, 작품 설정은 오른쪽 창으로)');
+  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.textContent).join() === '시놉시스,캐릭터 시트,목차 만들기,작품 연출,파일 내용 보기,그림판,영상 편집' && $$('#quick-new [data-qn]').map(b => b.textContent).join() === '웹툰,소설,영상' && $$('.tabs [role=tab]').every(b => b.dataset.tip), '탭: [웹툰][소설][영상] · 시놉시스·캐릭터 시트·작품 연출·파일 내용 보기 (말풍선, 작품 설정은 오른쪽 창으로)');
   ok($$('.prev-tabs [role=tab]:not(#cloudp-h):not(#memo-h):not(#check-h)').map(b => b.textContent).join() === '미리보기,AI,AI 프롬프트,작품 설정' && $$('.prev-tabs [role=tab]').every(b => b.dataset.tip), '오른쪽 창 탭: 미리보기·AI·작품 설정 (말풍선)');
   ok(!$('#pane-conti').hidden && $('#pane-syn').hidden && $('#setting').hidden && $('#tab-conti').classList.contains('on'), '처음엔 콘티 표');
   $('#b-syn').click();
@@ -51,12 +51,12 @@ setTimeout(() => {
   ok(!$('#pane-conti').hidden && $('#textview').hidden, '[닫기] → 콘티 표로');
   // 3. 목차 나무 · 미리보기 · 칸 너비
   w.eval(`doc.scenes[0].heading = '골목 · 밤'; doc.scenes[0].cuts[0].scene = '비 오는 골목'; doc.scenes[0].cuts[0].dialogue = '지우: 아직 있네\\n효과음: 똑'; addCut(); render(); setPane('rail', true); setPane('prev', true);`);
-  const tree = $$('#rail-list [role=treeitem]');
+  const tree = $$('#rail-list [role=treeitem]:not(.tr-step)'); // 맨 위 단계(시놉시스·목차 만들기)는 따로
   ok(tree.length === 4 && tree[0].classList.contains('tr-ep') && tree[1].textContent.includes('골목 · 밤') && tree[2].textContent.includes('#1-1') && tree.every(b => b.dataset.tip), '목차: 화 → 씬 → 컷 (말풍선)');
   tree[3].click();
   ok($('#rows tr[data-cut="0,1"]').classList.contains('current') && $('#rail-list .tr-cut.on').dataset.cut === '0,1', '목차의 컷을 누르면 표에서 그 컷');
   tree[1].click();
-  ok($$('#rail-list [role=treeitem]').length === 2 && $$('#rail-list [role=treeitem]')[1].getAttribute('aria-expanded') === 'false', '씬을 누르면 접힘 (탐색기처럼)');
+  ok($$('#rail-list [role=treeitem]:not(.tr-step)').length === 2 && $$('#rail-list [role=treeitem]:not(.tr-step)')[1].getAttribute('aria-expanded') === 'false', '씬을 누르면 접힘 (탐색기처럼)');
   w.eval(`selectCut(0, 0); $('#prev-ep').click();`);
   ok($$('#prev-body .wb-cut').length === 2 && $('#prev-body .wb-say').textContent.includes('아직 있네') && $('#prev-body .wb-sfx').textContent === '똑' && $('#prev-body .wb-cut.on').dataset.cut === '0,0', '미리보기: 이 화 전체를 웹툰처럼 (말풍선·효과음)');
   ok($('#split-l').dataset.tip.startsWith('칸 너비\n') && $('#split-l').getAttribute('role') === 'separator', '칸 사이를 끌어 너비 바꾸기 (말풍선)');

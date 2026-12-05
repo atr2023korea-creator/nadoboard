@@ -944,6 +944,7 @@ body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
 body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-wrap.one{display:block}
 .nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+#pane-syn.part-a .so-b,#pane-syn.part-b .so-a{display:none!important}
 /* 2026-12-05 대표님: "소설 가운데 창의 상단에 이 버튼들도 스크롤 하면 따라 올라가 버린다. 고정되게 해줘." — 탭 손잡이·위 줄(.meta) 바로 아래에 고정 */
 body>.layout>main .nv-tools{position:sticky;top:calc(var(--meta-h,0px) - 20px);z-index:5;background:var(--bg);padding:6px 0;margin-top:-6px;box-shadow:0 1px 0 var(--soft)}
 body>.layout>main>.doc-tabs:not([hidden])~.pane .nv-tools{top:calc(var(--dt-h,34px) + var(--meta-h,0px) - 20px)}
@@ -989,6 +990,7 @@ body:not(.prev-on) .nv-main{max-width:none} /* 미리보기를 접으면 글 칸
 .tree .tr-cut b{font-size:12px;flex:none;color:var(--muted)}
 .tree .tr-cut.on{background:var(--on-bg)}
 .tree .tr-cut.on b{color:var(--accent)}
+.tree .tr-step{align-items:center}.tree .tr-step.on{background:var(--on-bg)}.tree .tr-step.on b{color:var(--accent)}
 .tree .tr-other{opacity:.75}
 .tree .tr-part{font-size:12px;font-weight:800;color:var(--muted);padding:8px 6px 2px;border-radius:6px}
 .tree .tr-epi{padding-left:14px}
@@ -2225,6 +2227,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="v-conti" role="menuitem" data-ic="🗒️" data-kbd="Alt+1" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
             <button id="v-syn" role="menuitem" data-ic="🌳" data-kbd="Alt+2" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
             <button id="v-chars" role="menuitem" data-ic="🧍" data-kbd="Alt+3" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
+            <button id="v-outline" role="menuitem" data-ic="🌳" data-i18n="tab.outline" data-tip-key="tip.tab.outline"></button>
             <button id="v-dir" role="menuitem" data-ic="🎬" data-kbd="Alt+4" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
             <button id="b-setting" role="menuitem" data-ic="📘" data-kbd="Alt+5" aria-controls="setting" data-i18n="tab.setting" data-tip-key="tip.setting"></button>
             <button id="b-text" class="hm" role="menuitem" data-ic="🧾" data-kbd="Alt+6" data-i18n="tab.text" data-tip-key="tip.text"></button>
@@ -2272,6 +2275,7 @@ body.narrow header.bar .dd hr{display:none}
       <button id="tab-conti" role="tab" hidden data-tab="conti" data-i18n="tab.conti" data-tip-key="tip.tab.conti"></button>
       <button id="tab-syn" role="tab" data-tab="syn" data-i18n="tab.syn" data-tip-key="tip.tab.syn"></button>
       <button id="tab-chars" role="tab" data-tab="chars" data-i18n="tab.chars" data-tip-key="tip.tab.chars"></button>
+      <button id="tab-outline" role="tab" data-tab="outline" data-i18n="tab.outline" data-tip-key="tip.tab.outline"></button>
       <button id="tab-dir" role="tab" data-tab="dir" data-i18n="tab.dir" data-tip-key="tip.tab.dir"></button>
       <button id="tab-text" role="tab" data-tab="text" data-i18n="tab.text" data-tip-key="tip.text"></button>
     </div>
@@ -2415,7 +2419,7 @@ body.narrow header.bar .dd hr{display:none}
       <div class="set-block" data-sec="style" data-sec-ic="image"><h3 data-i18n="set.style"></h3><textarea id="s-style" class="box-ta" data-i18n-ph="set.style.ph"></textarea><button id="b-reflib-set" class="small" style="margin:6px 0" data-i18n="btn.reflib" data-tip-key="tip.reflib"></button><div id="s-style-refs"></div></div>
       <div class="set-block" id="s-prose-block" data-sec="prose" data-sec-ic="pen" hidden><h3 data-i18n="set.prose"></h3><p class="desc" data-i18n="set.prose.desc"></p><div id="s-prose" class="nv-prose"></div></div>
       <div class="set-block" data-sec="world" data-sec-ic="globe"><h3 data-i18n="set.world"></h3><textarea id="s-world" class="box-ta" data-i18n-ph="set.world.ph"></textarea></div>
-      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button><span class="cv-sp"></span><span id="deep-all-st" class="ai-status" aria-live="polite"></span><button id="b-deep-all" type="button" class="small primary need-claude" data-i18n="btn.charDeepAll" data-tip-key="tip.charDeepAll"></button><span id="pic-all-st" class="ai-status" aria-live="polite"></span><button id="b-pic-all" type="button" class="small primary" data-ai-key="charPicAll" data-i18n="btn.charPicAll" data-tip-key="tip.charPicAll"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextDir" data-tip-key="tip.nextDir"></button></div></div>
+      <div class="set-block chars-block" data-sec="chars" data-sec-ic="person"><h3 data-i18n="set.chars"></h3><div id="char-view" class="chips char-view chars-only" role="radiogroup"><button type="button" class="chip" role="radio" data-cv="board" data-i18n="cv.board" data-tip-key="tip.cv.board"></button><button type="button" class="chip" role="radio" data-cv="card" data-i18n="cv.card" data-tip-key="tip.cv.card"></button><span class="cv-sp"></span><span id="deep-all-st" class="ai-status" aria-live="polite"></span><button id="b-deep-all" type="button" class="small primary need-claude" data-i18n="btn.charDeepAll" data-tip-key="tip.charDeepAll"></button><span id="pic-all-st" class="ai-status" aria-live="polite"></span><button id="b-pic-all" type="button" class="small primary" data-ai-key="charPicAll" data-i18n="btn.charPicAll" data-tip-key="tip.charPicAll"></button></div><div id="s-chars" class="chars"></div><datalist id="when-list"></datalist><button id="b-addchar" class="small" style="margin-top:10px" data-i18n="btn.addchar" data-tip-key="tip.addchar"></button><button id="b-sheet" class="small" style="margin:10px 0 0 6px" data-i18n="btn.sheetIn" data-tip-key="tip.sheetIn"></button><div class="syn-actions chars-only next-step"><span style="flex:1"></span><button id="b-chars-next" type="button" class="primary" data-i18n="btn.nextOutline" data-tip-key="tip.nextOutline"></button></div></div>
       <div class="set-block" id="s-balloon-block" data-sec="balloons" data-sec-ic="chat"><h3 data-i18n="set.balloons"></h3><p class="desc" data-i18n="set.balloons.desc"></p><div id="s-balloons" class="balloons"></div><button id="b-addballoon" class="small" style="margin-top:10px" data-i18n="btn.addBalloon" data-tip-key="tip.addBalloon"></button></div>
     </section>
   </div>
@@ -2544,30 +2548,31 @@ body.narrow header.bar .dd hr{display:none}
   <button id="prefs-close" class="primary" data-i18n="btn.close"></button>
 </dialog>
 <dialog id="syn-dlg">
-  <h3 data-i18n="syn.h"></h3>
+  <!-- 2026-12-05 대표님: "시놉시스창을 반으로 잘라서 목차만들기 창으 하나더 만들자" — 한 창을 두 탭으로 나눠 보여 준다(칸·id는 그대로, so-a = 시놉시스, so-b = 목차 만들기) -->
+  <h3 class="so-a" data-i18n="syn.h"></h3><h3 class="so-b" data-i18n="outline.h"></h3>
   <div class="winfo" data-winfo></div>
-  <p id="syn-first" class="syn-first" hidden data-i18n="syn.first"></p>
-  <p class="syn-desc" data-i18n="syn.desc"></p>
-  <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
-  <div id="syn-media" class="chips"></div>
-  <p id="syn-med-now" class="syn-med-now"></p>
-  <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
-  <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
-  <div class="syn-actions nv-only"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
-  <div class="syn-label"><span data-i18n="syn.keyLines"></span> <span class="syn-sub" data-i18n="syn.keyLines.desc"></span></div>
-  <textarea id="syn-keylines" class="box-ta keylines-ta" rows="3" data-i18n-ph="syn.keyLines.ph" data-tip-key="tip.syn.keyLines"></textarea>
-  <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
-  <div id="syn-genres" class="chips"></div>
-  <p id="syn-adult-note" class="syn-sub adult-note"></p>
+  <p id="syn-first" class="so-a syn-first" hidden data-i18n="syn.first"></p>
+  <p class="syn-desc so-a" data-i18n="syn.desc"></p><p class="syn-desc so-b" data-i18n="outline.desc"></p>
+  <div class="syn-label so-a"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
+  <div id="syn-media" class="chips so-a"></div>
+  <p id="syn-med-now" class="syn-med-now so-a"></p>
+  <div class="syn-label syn-text-head so-a"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
+  <textarea id="syn-text" class="box-ta so-a" data-i18n-ph="set.synopsis.ph"></textarea>
+  <div class="syn-actions nv-only so-a"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
+  <div class="syn-label so-b"><span data-i18n="syn.keyLines"></span> <span class="syn-sub" data-i18n="syn.keyLines.desc"></span></div>
+  <textarea id="syn-keylines" class="so-b box-ta keylines-ta" rows="3" data-i18n-ph="syn.keyLines.ph" data-tip-key="tip.syn.keyLines"></textarea>
+  <div class="syn-label so-a"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
+  <div id="syn-genres" class="chips so-a"></div>
+  <p id="syn-adult-note" class="syn-sub adult-note so-a"></p>
   <div class="syn-row">
-    <label><span class="syn-label" data-i18n="syn.pace"></span><select id="syn-pace" data-tip-key="tip.syn.pace"></select><span class="syn-tidy" data-tip-key="tip.syn.tidy"><input id="syn-tidy" type="checkbox"> <span data-i18n="syn.tidy"></span></span></label>
-    <label><span class="syn-label" data-i18n="syn.structure"></span><select id="syn-structure" data-tip-key="tip.syn.structure"></select></label>
-    <label><span class="syn-label" data-i18n="syn.audience"></span><select id="syn-audience" data-tip-key="tip.syn.audience"></select></label>
-    <label><span class="syn-label" data-i18n="syn.cuts"></span><input id="syn-cuts" type="number" min="4" max="200" value="30" data-tip-key="tip.syn.cuts"></label>
+    <label class="so-b"><span class="syn-label" data-i18n="syn.pace"></span><select id="syn-pace" data-tip-key="tip.syn.pace"></select><span class="syn-tidy" data-tip-key="tip.syn.tidy"><input id="syn-tidy" type="checkbox"> <span data-i18n="syn.tidy"></span></span></label>
+    <label class="so-b"><span class="syn-label" data-i18n="syn.structure"></span><select id="syn-structure" data-tip-key="tip.syn.structure"></select></label>
+    <label class="so-a"><span class="syn-label" data-i18n="syn.audience"></span><select id="syn-audience" data-tip-key="tip.syn.audience"></select></label>
+    <label class="so-b"><span class="syn-label" data-i18n="syn.cuts"></span><input id="syn-cuts" type="number" min="4" max="200" value="30" data-tip-key="tip.syn.cuts"></label>
   </div>
-  <div id="syn-beats" class="syn-beats"></div>
+  <div id="syn-beats" class="so-b syn-beats"></div>
 
-  <div class="step"><b data-i18n="chars.step"></b> <span class="syn-sub" data-i18n="chars.desc"></span>
+  <div class="step so-a"><b data-i18n="chars.step"></b> <span class="syn-sub" data-i18n="chars.desc"></span>
     <div class="syn-row cast-row">
       <label><span class="syn-label" data-i18n="cast.mainN"></span><input id="syn-cast-main" type="number" min="0" max="10" value="2" data-tip-key="tip.cast.mainN"></label>
       <label><span class="syn-label" data-i18n="cast.subN"></span><input id="syn-cast-sub" type="number" min="0" max="20" value="3" data-tip-key="tip.cast.subN"></label>
@@ -2577,17 +2582,17 @@ body.narrow header.bar .dd hr{display:none}
     <div class="syn-actions"><button id="b-ai-chars" class="primary need-claude" data-i18n="btn.aiChars" data-tip-key="tip.aiChars"></button><button id="b-ai-chars-add" class="need-claude" data-i18n="btn.aiCharsAdd" data-tip-key="tip.aiCharsAdd"></button><button id="b-chars-prompt" data-i18n="btn.charsPrompt" data-tip-key="tip.charsPrompt"></button></div>
     <div id="syn-chars" class="syn-chars"></div>
   </div>
-  <details id="syn-dir" class="syn-fold"><summary data-tip-key="tip.dev.h"><b data-i18n="dev.h"></b> <span id="dev-sum" class="syn-sub"></span></summary>
+  <details id="syn-dir" class="so-b syn-fold"><summary data-tip-key="tip.dev.h"><b data-i18n="dev.h"></b> <span id="dev-sum" class="syn-sub"></span></summary>
     <p class="syn-sub" data-i18n="dev.desc"></p><div id="syn-devices" class="devs"></div>
     <button id="dev-reset" type="button" class="small" data-i18n="btn.devReset" data-tip-key="tip.devReset"></button></details>
-  <details id="syn-pp" class="syn-fold"><summary data-tip-key="tip.part.h"><b data-i18n="part.h"></b> <span id="parts-sum" class="syn-sub"></span></summary>
+  <details id="syn-pp" class="so-b syn-fold"><summary data-tip-key="tip.part.h"><b data-i18n="part.h"></b> <span id="parts-sum" class="syn-sub"></span></summary>
     <p class="syn-sub" data-i18n="part.desc"></p><div id="syn-parts" class="chips"></div>
     <button id="parts-reset" type="button" class="small" data-i18n="btn.partsReset" data-tip-key="tip.partsReset"></button></details>
-  <div class="syn-label" data-i18n="syn.mode"></div>
-  <div id="syn-modes" class="modes"></div>
-  <div id="syn-mode-desc" class="mode-desc"></div>
+  <div class="syn-label so-b" data-i18n="syn.mode"></div>
+  <div id="syn-modes" class="so-b modes"></div>
+  <div id="syn-mode-desc" class="so-b mode-desc"></div>
 
-  <div id="syn-once">
+  <div id="syn-once" class="so-b">
     <div class="syn-actions">
       <button id="b-ai-once" class="primary need-claude" data-i18n="btn.aiOnce" data-tip-key="tip.aiOnce"></button>
       <button id="b-skeleton" data-i18n="btn.skeleton" data-tip-key="tip.skeleton"></button>
@@ -2595,7 +2600,7 @@ body.narrow header.bar .dd hr{display:none}
     </div>
   </div>
 
-  <div id="syn-tree" hidden>
+  <div id="syn-tree" hidden class="so-b">
     <div class="step"><b data-i18n="tree.step1"></b>
       <div class="syn-row">
         <span class="syn-label" data-i18n="tree.kind"></span><span id="syn-kind" class="chips" role="radiogroup"></span>
@@ -2621,13 +2626,14 @@ body.narrow header.bar .dd hr{display:none}
     </div>
   </div>
   <div class="syn-actions"><div id="syn-ai" class="ai-status" aria-live="polite"></div><button id="b-ai-stop" hidden data-i18n="btn.aiStop" data-tip-key="tip.aiStop"></button></div>
-  <div class="syn-label" data-i18n="syn.paste"></div>
-  <textarea id="syn-paste" class="box-ta" data-i18n-ph="syn.paste.ph"></textarea>
+  <div class="syn-label so-b" data-i18n="syn.paste"></div>
+  <textarea id="syn-paste" class="so-b box-ta" data-i18n-ph="syn.paste.ph"></textarea>
   <div class="syn-actions">
-    <button id="b-import" data-i18n="btn.import" data-tip-key="tip.import"></button>
+    <button id="b-import" class="so-b" data-i18n="btn.import" data-tip-key="tip.import"></button>
     <span style="flex:1"></span>
     <button id="syn-close" data-i18n="btn.close" data-tip-key="tip.close"></button>
-    <button id="b-syn-next" type="button" class="primary" data-i18n="btn.nextChars" data-tip-key="tip.nextChars"></button>
+    <button id="b-syn-next" type="button" class="primary so-a" data-i18n="btn.nextChars" data-tip-key="tip.nextChars"></button>
+    <button id="b-outline-next" type="button" class="primary so-b" hidden></button>
   </div>
 </dialog>
 <dialog id="gap-dlg">
@@ -2977,7 +2983,7 @@ const I18N = {
     'mb.edit': '편집', 'tip.mb.edit': '편집 (Alt+E)\n고른 컷을 옮기기·넣기·지우기, 프롬프트·결과, 그림·영상 만들기, 컷 메뉴.',
     'mb.view': '보기', 'tip.mb.view': '보기 (Alt+V)\n탭(콘티 표·시놉시스·작품 설정·캐릭터 시트·파일 내용)과 왼쪽 목차·오른쪽 미리보기 칸을 고르고 숨겨요.',
     'tab.conti': '콘티 표', 'tip.tab.conti': '콘티 표 (Alt+1)\n씬·컷 표에서 장면, 연출 의도, 대사, 레퍼런스를 써요.',
-    'tab.syn': '시놉시스', 'tip.tab.syn': '시놉시스 (Alt+2)\n시놉시스·장르·등장인물로 목차와 씬·컷 얼개를 만들어요 (작품 설정 한번에 넣기).',
+    'tab.syn': '시놉시스', 'tip.tab.syn': '시놉시스 (Alt+2)\n시놉시스·장르를 적고 AI로 캐릭터 시트 초안을 만들어요. 목차는 [목차 만들기] 탭에서 만들어요.',
     'tab.setting': '작품 설정', 'tab.chars': '캐릭터 시트', 'tip.tab.chars': '캐릭터 시트 (Alt+3)\n캐릭터 카드(이름·역할·외모·말투)와 캐릭터 시트 그림, 캐릭터 이미지 만들기.',
     'tab.text': '파일 내용 보기',
     'view.prev': '미리보기 칸', 'tip.view.prev': '미리보기 칸 (Ctrl+Shift+2)\n오른쪽에 고른 컷이나 이 화를 웹툰처럼 미리 보여 줘요. 다시 누르면 숨겨요.',
@@ -3065,8 +3071,13 @@ const I18N = {
     'btn.charDeep': 'AI 캐릭터 심화', 'tip.charDeep': 'AI 캐릭터 심화\n빈 칸 채우기가 아니에요. 이 인물에 적힌 내용은 뜻을 살리고, AI가 나이·외모·특징·성격·말투·목소리 톤을 더 자세하고 풍성하게 보충해요. 메모에는 과거·관계·비밀 같은 설정을 더해요(빈 칸도 함께 써요). 누를 때마다 더 깊어져요. 크레딧이 들어요.', 'btn.charDeepAll': 'AI 캐릭터 전체 심화', 'tip.charDeepAll': 'AI 캐릭터 전체 심화\n이름이 있는 모든 인물을 한 명씩 차례로 심화해요. 적힌 내용은 뜻을 살려 더 자세하고 풍성하게 보충하고, 메모에 과거·관계·비밀 같은 설정을 더해요. 인물 수만큼 크레딧이 들어요.', 'deep.allNone': '이름이 있는 인물이 없어요. 인물 이름부터 적어 주세요.', 'deep.allAt': '{i}/{n} {name} 심화 중', 'deep.allDone': '{n}명을 더 자세하고 풍성하게 만들었어요',
     'deep.full': '{name}: 빈 칸이 없어요. 다시 쓰게 하고 싶은 칸을 지우고 눌러 주세요.', 'deep.done': '{name}: {n}칸을 더 깊게 만들었어요', 'deep.none': 'AI 답에서 채울 칸을 찾지 못했어요.', 'deep.noName': '이름을 먼저 적어 주세요. AI가 이름을 보고 인물을 채워요.',
     'ai.size.deep': '{name} 캐릭터 심화', 'ai.size.chars': '등장인물 {n}명', 'ai.size.newChars': '새 인물 시트 {n}명',
-    'btn.nextChars': '다음 단계: 캐릭터 시트', 'tip.nextChars': '다음 단계: 캐릭터 시트\n시놉시스를 정했으면 캐릭터 시트를 보드형으로 열어 인물을 하나씩 자세히 정해요.',
-    'btn.nextDir': '다음 단계: 작품 연출', 'tip.nextDir': '다음 단계: 작품 연출\n인물을 정했으면 작품 연출 탭에서 작품 전체의 분위기와 화마다의 연출을 정해요.',
+    'btn.nextChars': '저장하고 다음 단계: 캐릭터 시트', 'tip.nextChars': '저장하고 다음 단계: 캐릭터 시트\n지금까지 쓴 시놉시스·인물을 저장한 뒤, 캐릭터 시트를 보드형으로 열어 인물을 하나씩 자세히 정해요. 저장이 안 되면 넘어가지 않고 알려 드려요.',
+    'btn.nextOutline': '저장하고 다음 단계: 목차 만들기', 'tip.nextOutline': '저장하고 다음 단계: 목차 만들기\n인물을 저장한 뒤 목차 만들기 탭으로 가서 전개 속도·이야기 구조를 고르고 목차를 만들어요. 저장이 안 되면 넘어가지 않고 알려 드려요.',
+    'btn.nextWrite': '저장하고 다음 단계: {step}', 'tip.nextWrite': '저장하고 다음 단계: {step}\n만든 목차를 저장한 뒤 {step} 화면으로 가요. 저장이 안 되면 넘어가지 않고 알려 드려요.',
+    'next.saveFailH': '저장하지 못해서 다음 단계로 넘어가지 않았어요',
+    'tab.outline': '목차 만들기', 'tip.tab.outline': '목차 만들기\n전개 속도·이야기 구조·핵심 대사를 정하고, 시놉시스와 인물로 AI가 목차(부·화)를 만들어요. 목차가 생기면 [저장하고 다음 단계]로 쓰기 화면에 가요.',
+    'outline.h': '목차 만들기', 'outline.desc': '시놉시스와 캐릭터 시트를 바탕으로 이야기 전체의 목차를 만들어요. 전개 속도와 이야기 구조를 고르고, 꼭 나올 핵심 대사를 적은 뒤 목차를 만들어 보세요.',
+    'tip.tree.syn': '시놉시스\n시놉시스·장르를 적고 AI로 캐릭터 시트 초안을 만드는 창을 열어요.', 'tip.tree.outlineStep': '목차 만들기\n전개 속도·이야기 구조를 고르고 목차를 만드는 창을 열어요.',
     'btn.aiChars': '🧑 AI 등장인물 뽑기', 'tip.aiChars': 'AI 등장인물 뽑기\nAI가 시놉시스를 읽고 위에 정한 수만큼 주연·조연·단역의 이름·비중·역할·나이·외모·성격·말투 초안을 캐릭터 시트로 만들어요. 크레딧이 들어요.',
     'btn.charsPrompt': '등장인물 요청 복사', 'tip.charsPrompt': '등장인물 요청 복사\nClaude 밖에서 쓸 때: 요청을 복사해 다른 AI에 붙여 넣고, 받은 답을 아래 "받은 답 붙여넣기" 칸에 넣은 뒤 [붙여넣은 얼개 가져오기]를 누르세요.',
     'toast.chars': '캐릭터 {n}명을 넣었어요 (새로 {added}명)', 'toast.charsCopied': '등장인물 요청을 복사했어요', 'char.img.ph': '메모 (정면, 옆모습…)', 'noname': '이름없음',
@@ -3795,7 +3806,7 @@ const I18N = {
     'mb.edit': 'Edit', 'tip.mb.edit': 'Edit (Alt+E)\nMove, insert or delete the selected cut, prompt and results, make image or video, cut menu.',
     'mb.view': 'View', 'tip.mb.view': 'View (Alt+V)\nChoose tabs (conti table, synopsis, work settings, character sheets, file text) and show or hide the outline and preview panes.',
     'tab.conti': 'Conti table', 'tip.tab.conti': 'Conti table (Alt+1)\nWrite scenes, intent, dialogue and references in the scene and cut table.',
-    'tab.syn': 'Synopsis', 'tip.tab.syn': 'Synopsis (Alt+2)\nMake the outline and scene and cut plan from the synopsis, genres and characters (set up the whole work).',
+    'tab.syn': 'Synopsis', 'tip.tab.syn': 'Synopsis (Alt+2)\nWrite the synopsis and genres and draft the character sheets with AI. Make the outline on the [Make the outline] tab.',
     'tab.setting': 'Work settings', 'tab.chars': 'Character sheets', 'tip.tab.chars': 'Character sheets (Alt+3)\nCharacter cards (name, role, look, voice), character sheet images, and making character images.',
     'tab.text': 'File text',
     'view.prev': 'Preview pane', 'tip.view.prev': 'Preview pane (Ctrl+Shift+2)\nPreviews the selected cut or this episode like a webtoon on the right. Press again to hide.',
@@ -3883,8 +3894,13 @@ const I18N = {
     'btn.charDeep': 'AI deepen character', 'tip.charDeep': 'AI deepen character\nNot just filling blanks. Keeping the meaning of what is written, the AI enriches age, look, traits, personality, voice and tone with more detail, and adds backstory, relationships and secrets to the notes (empty fields get written too). Each press goes deeper. Uses credits.', 'btn.charDeepAll': 'AI deepen all characters', 'tip.charDeepAll': 'AI deepen all characters\nDeepens every named character, one after another. Keeping the meaning of what is written, it enriches each with more detail and adds backstory, relationships and secrets to the notes. Uses credits per character.', 'deep.allNone': 'No character has a name yet. Write the names first.', 'deep.allAt': '{i}/{n} deepening {name}', 'deep.allDone': 'Enriched {n} characters',
     'deep.full': '{name}: no empty fields. Clear the fields you want rewritten and press again.', 'deep.done': '{name}: deepened {n} fields', 'deep.none': 'No fields to fill were found in the AI answer.', 'deep.noName': 'Write the name first. The AI fills in the character from the name.',
     'ai.size.deep': 'Deepen {name}', 'ai.size.chars': 'Characters, {n}', 'ai.size.newChars': 'New character sheets, {n}',
-    'btn.nextChars': 'Next: character sheets', 'tip.nextChars': 'Next: character sheets\nOnce the synopsis is set, opens the character sheets in board view to define each character in detail.',
-    'btn.nextDir': 'Next: work directing', 'tip.nextDir': 'Next: work directing\nOnce the characters are set, set the mood of the whole work and each episode\'s directing on the Work directing tab.',
+    'btn.nextChars': 'Save and next: character sheets', 'tip.nextChars': 'Save and next: character sheets\nSaves the synopsis and characters so far, then opens the character sheets in board view to define each character in detail. If saving fails, it stays and tells you.',
+    'btn.nextOutline': 'Save and next: make the outline', 'tip.nextOutline': 'Save and next: make the outline\nSaves the characters, then goes to the Make the outline tab to pick the pacing and story structure and make the outline. If saving fails, it stays and tells you.',
+    'btn.nextWrite': 'Save and next: {step}', 'tip.nextWrite': 'Save and next: {step}\nSaves the outline, then goes to the {step} screen. If saving fails, it stays and tells you.',
+    'next.saveFailH': 'Could not save, so it did not go to the next step',
+    'tab.outline': 'Make the outline', 'tip.tab.outline': 'Make the outline\nSet the pacing, story structure and key lines, and the AI makes the outline (parts and episodes) from the synopsis and characters. Once there is an outline, [Save and next] takes you to the writing screen.',
+    'outline.h': 'Make the outline', 'outline.desc': 'Make the outline of the whole story from the synopsis and character sheets. Pick the pacing and story structure, write the key lines that must appear, then make the outline.',
+    'tip.tree.syn': 'Synopsis\nOpens the window to write the synopsis and genres and draft the character sheets with AI.', 'tip.tree.outlineStep': 'Make the outline\nOpens the window to pick the pacing and story structure and make the outline.',
     'btn.aiChars': '🧑 AI extract characters', 'tip.aiChars': 'AI extract characters\nThe AI reads the synopsis and makes draft character sheets (name, cast, role, age, look, personality, voice) for as many leads, supporting characters and extras as set above. Uses credits.',
     'btn.charsPrompt': 'Copy character request', 'tip.charsPrompt': 'Copy character request\nWhen using outside Claude: copy the request, paste it into another AI, put the answer into the "Paste the answer" box below, then press [Import pasted outline].',
     'toast.chars': 'Added {n} characters ({added} new)', 'toast.charsCopied': 'Copied the character request', 'char.img.ph': 'Note (front, side…)', 'noname': 'Unnamed',
@@ -5266,6 +5282,7 @@ async function save(as, { quiet = false, noStyle = false } = {}) {
     scheduleCloud(); // 클라우드: 저장을 몇 초 모아서 맞춘다
   } catch (e) {
     if (e.name === 'AbortError') return;
+    saveErr = e.message || String(e);
     console.error(e); failBox(t('toast.saveFail', { msg: e.message }));
   } finally { saving = false; }
 }
@@ -5345,7 +5362,7 @@ async function openFiles(map) {
     }
     await fixNdxViews();
     render();
-    if (curTab === 'syn') { if (nd) showTab('conti'); else renderSynDialog(); } // 처음 화면이 시놉시스 탭이면: 대본이 있는 화는 표로, 아니면 시놉시스 칸을 이 작품 글로 (2026-12-04 설치판: 작품을 열어도 시놉시스가 빈 칸으로 보임)
+    if (curTab === 'syn' || curTab === 'outline') { if (nd) showTab('conti'); else renderSynDialog(); } // 처음 화면이 시놉시스 탭이면: 대본이 있는 화는 표로, 아니면 시놉시스 칸을 이 작품 글로 (2026-12-04 설치판: 작품을 열어도 시놉시스가 빈 칸으로 보임)
     if (!nd && settingHasContent()) showTab('setting');
     const n = allImgs().filter(([i]) => !i.src).length;
     toast(nd ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: doc.title || '' }));
@@ -5383,7 +5400,7 @@ function choose(names, label = n => n) {
 // 줄 하나 = 화 하나. 그 화에 있는 판(웹툰·소설·영상)을 색 라벨로 나란히, 라벨을 누르면 그 판으로 연다. 무리는 그 화의 첫 판 매체
 const MED_IC = { webtoon: 'image', novel: 'book', video: 'video' };
 const medBadge = (v, fn) => { const lab = [icon(MED_IC[v]), el('span', {}, t('med.' + v))]; if (!fn) return el('span', { class: 'med-badge m-' + v }, ...lab); const b = btn('', `${t('med.' + v)}\n${t('tip.pk.med', { m: t('med.' + v) })}`, fn, 'med-badge m-' + v); b.append(...lab); return b; };
-async function epRows(d, names, tails, ot = '') {
+async function epRows(d, names, tails, ot = '', workView = '') {
   const base = n => n.replace(MED_TAIL_RE, '.ndc');
   // 화 제목은 마스터에서 ('1화 · 빈 원고'). 2026-12-05 점검: 고르기 창에 '큰작품 · 1화'처럼 파일 이름만 나와 50화에서 찾기 어려웠다
   let mEps = []; try { mEps = ot ? NadoMaster.episodes(NadoMaster.resolveFiles(NadoMaster.parse(ot), [...new Set([...names, ...tails.map(base)])])) : []; } catch { }
@@ -5396,6 +5413,10 @@ async function epRows(d, names, tails, ot = '') {
       const tp = ['ko', 'en'].map(l => viewPath(n, v, l)).find(x => tails.includes(x)); if (!tp) continue;
       if (!vers.some(x => x.v === v)) vers.push({ v, open: v });
       at = Math.max(at, (await head(tp))?.at || 0);
+    }
+    if (workView && workView !== 'webtoon' && vers.length) { // 이 작품 매체의 판을 맨 앞에 (아직 없으면 빈 채로 연다): 묶음 라벨 = 열리는 판
+      const i = vers.findIndex(x => x.v === workView);
+      if (i < 0) vers.unshift({ v: workView, open: workView }); else if (i > 0) vers.unshift(...vers.splice(i, 1));
     }
     const ep = (/(\d+)\s*(?:화)?\.ndc$/i.exec(n) || [])[1] || '';
     const me = mEps.find(e => e.file === n);
@@ -5461,9 +5482,15 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
+    /* 2026-12-05 대표님: "소설 거북이 날다를 시놉시스와 목차까지 새로 만들어서 저장했거든? 그런데 열기로 여니까 웹툰으로 되어 있는데"
+      예전: 판(medView)은 프로그램 전체에 하나라서, 마지막에 웹툰을 보던 채로 소설 작품을 열면 웹툰 대본(예전에 만든 1화)이 웹툰으로 열렸다.
+      이제: 다른 작품을 열면 작품설정의 매체(소설·영상·웹툰)로 연다. 웹툰 대본 화 파일만 있는 소설 작품은 소설 판(_소설.ndc)을 빈 채로 열고 웹툰 대본은 웹툰 판으로 그대로 둔다 */
+    const workView = sf ? (newSet.medium === 'novel' ? 'novel' : ['anime', 'live', 'short'].includes(newSet.medium) ? 'video' : 'webtoon') : '';
+    if (workView && !sameDirNow(d) && workView !== medView) { medView = workView; prefs.medView = workView; savePrefs(); medForce = false; }
     if (rz?.file && (names.includes(rz.file) || ['ko', 'en'].some(l => tails.includes(viewPath(rz.file, rz.med || 'webtoon', l))))) {
       want = rz.file; first = false;
-      const m = ['webtoon', 'novel', 'video'].includes(rz.med) ? rz.med : 'webtoon';
+      let m = ['webtoon', 'novel', 'video'].includes(rz.med) ? rz.med : 'webtoon';
+      if (workView && workView !== 'webtoon' && m === 'webtoon') m = workView; // 소설·영상 작품은 작품 매체로 (예전 버그로 웹툰 판이 기억된 경우까지)
       if (m !== medView) { medView = m; prefs.medView = m; savePrefs(); medForce = false; }
     } else rz = null;
     // 지금 보는 판에만 있는 화(웹툰 화 파일 없이 작품_3화_소설.ndc 만)를 다시 열 때: 그 화를 그대로 연다 (예전엔 다른 화를 고르게 하거나 첫 화를 열었다)
@@ -5473,7 +5500,7 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     else if (first && names.length) name = names[0];
     else {
       // 판 파일만 있는 화(소설·영상으로 시작한 작품)도 고르기에 넣고, 화마다 웹툰·소설·영상을 색 라벨로
-      const rows = await epRows(d, names, tails, ot);
+      const rows = await epRows(d, names, tails, ot, workView);
       const pk = rows.length > 1 || (rows.length === 1 && !names.length) ? (rows.length === 1 ? { name: rows[0].n, med: rows[0].vers[0].open } : await chooseEp(rows)) : names.length ? { name: names[0], med: medView === 'webtoon' ? 'webtoon' : medView } : null;
       if (rows.length && !pk) return;
       if (pk) {
@@ -5483,7 +5510,9 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
       }
     }
     if (await dtDupStop(d, name)) return; // 다른 탭에 이미 열린 화: 그 탭으로
-    if (name && !viewOnly) nd = parseNdc(await (await getFile(d, name)).text());
+    let ndText = '';
+    if (name && !viewOnly) nd = parseNdc(ndText = await (await getFile(d, name)).text());
+    if (nd && medView === 'novel' && !['ko', 'en'].some(l => tails.includes(viewPath(name, 'novel', l))) && (/^medium:\s*novel\s*$/m.test(ndText.slice(0, 600)) || nd.scenes.some(s => (s.prose || '').trim()))) { medView = 'webtoon'; prefs.medView = 'webtoon'; savePrefs(); medForce = false; } // novelMode()가 이 화의 글을 소설로 보여 준다
     dir = d; setting = newSet; settingFile = sf; outlineText = ot; outlineFile = of; folderFiles = [...names]; viewFiles = tails; clearTimeout(autoSaveT);
     const synBack = synDraftRestore();
     doc = nd || { ...newDoc(), title: setTitle };
@@ -5493,7 +5522,7 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     await loadImages(); await fixNdxViews(); render();
     dirty = false; await markBase(); updateTitle();
     if (synBack) { dirty = true; updateTitle(); }
-    if (curTab === 'syn') { if (nd) showTab('conti'); else renderSynDialog(); } // 처음 화면이 시놉시스 탭이면: 대본이 있는 화는 표로, 아니면 시놉시스 칸을 이 작품 글로 (2026-12-04 설치판: 작품을 열어도 시놉시스가 빈 칸으로 보임)
+    if (curTab === 'syn' || curTab === 'outline') { if (nd) showTab('conti'); else renderSynDialog(); } // 처음 화면이 시놉시스 탭이면: 대본이 있는 화는 표로, 아니면 시놉시스 칸을 이 작품 글로 (2026-12-04 설치판: 작품을 열어도 시놉시스가 빈 칸으로 보임)
     if (!nd && !viewOnly && settingHasContent()) showTab('setting');
     // 작품·화를 열 때는 동기화하지 않는다 (2026-12-03: 화를 옮길 때마다 동기화가 돌아 가짜 충돌 판정으로 서버 옛 판이 받아져 쓴 글을 덮음). 맞추기는 저장한 뒤·[지금 맞추기]
     clearTimeout(cloud.timer);
@@ -5502,7 +5531,7 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     loadMemos(true); // 핸드폰 메모 (나도메모)
     closeHome(); // 작품을 열면 홈 화면을 닫는다
     if (rz) { // 마지막 탭·스크롤로
-      if (rz.tab && TABS.includes(rz.tab) && rz.tab !== curTab) showTab(rz.tab);
+      if (rz.tab && TABS.includes(rz.tab) && rz.tab !== curTab) { if (rz.tab === 'syn' || rz.tab === 'outline') goTab(rz.tab); else showTab(rz.tab); }
       const top = +rz.top || 0;
       if (top) requestAnimationFrame(() => setTimeout(() => { const m = mainScroller(); if (m) m.scrollTop = top; }, 60));
       const line = workPosLine(rz, doc.episode || ''); if (line) toast(t('wp.opened', { line }));
@@ -6620,6 +6649,7 @@ async function epVerOpen() {
   list.firstElementChild?.click();
 }
 function renderRail() {
+  try { synNextRefresh(); } catch { } // 목차가 생기면 [저장하고 다음 단계] 보이기
   const box = $('#rail-list'); if (!box) return;
   const w = W(), firstLine = s => oneLine(s).slice(0, 40);
   const item = (cls, label, tip, fn, extra = {}) => { const b = btn('', tip, fn, cls); b.setAttribute('role', 'treeitem'); Object.entries(extra).forEach(([k, v]) => b.setAttribute(k, v)); b.append(...label); return b; };
@@ -6628,6 +6658,9 @@ function renderRail() {
   const refocus = sel => { renderRail(); $(sel)?.focus(); };
   const out = [], mi = memoIndex();
   const badge = (n, focus) => memoBadge(n, focus);
+  // 작품 단계: 시놉시스 · 목차 만들기 (2026-12-05 대표님, 각각 따로 열기)
+  out.push(item('tr-step' + (curTab === 'syn' ? ' on' : ''), [el('span', { class: 'tw' }, icon('note')), el('b', {}, t('tab.syn'))], t('tip.tree.syn'), () => openSyn(false), { 'aria-level': '1', 'data-step': 'syn' }));
+  out.push(item('tr-step' + (curTab === 'outline' ? ' on' : ''), [el('span', { class: 'tw' }, icon('doc')), el('b', {}, t('tab.outline'))], t('tip.tree.outlineStep'), () => openOutline(), { 'aria-level': '1', 'data-step': 'outline' }));
   // 이 화의 씬 → 컷
   const sceneRows = () => {
     const rows = [];
@@ -9484,6 +9517,7 @@ function renderSynDialog() {
   $('#syn-outline').value = outlineText;
   syncSynKind(); // 연재형·완결형: 목차의 '## 큰 방향 · 연재 중'을 따른다
   renderModes();
+  synNextRefresh();
 }
 function renderBeats() { $('#syn-beats').textContent = t('syn.beats', { list: STRUCTURES[chosenStructure()].beats.map(b => L(b)).join(' → ') }); }
 
@@ -12202,6 +12236,32 @@ $('#s-synopsis').addEventListener('input', e => { setting.synopsis = e.target.va
 // 시놉시스로 얼개 만들기
 function openSyn(first) { hideTip(); renderSynDialog(); renderParts(); $('#syn-first').hidden = !first; showTab('syn'); { const d = $('#syn-dlg'); if (!d.open) { if (d.show) d.show(); else d.open = true; } } if (first) $('#syn-text').focus(); }
 $('#b-syn').onclick = () => openSyn(false);
+// 목차 만들기 탭: 시놉시스 창의 아래 절반 (전개 속도·이야기 구조·핵심 대사·목차·AI 목차)
+function openOutline() { hideTip(); renderSynDialog(); renderParts(); showTab('outline'); { const d = $('#syn-dlg'); if (!d.open) { if (d.show) d.show(); else d.open = true; } } document.querySelector('body>.layout>main')?.scrollTo?.(0, 0); }
+// 위 탭·목차 나무·지난 자리 되살리기가 함께 쓰는 탭 열기
+function goTab(name) { if (name === 'syn') return openSyn(false); if (name === 'outline') return openOutline(); if (name === 'dir') return openDirOrWrite(); return showTab(name); }
+/* [저장하고 다음 단계: ○○] (2026-12-05 대표님: "다음단계 버튼을 저장하고 다음단계 로 바꿔서 저장도 같이되게")
+  지금까지 쓴 것을 저장한 뒤 넘어간다. 저장이 안 되면 넘어가지 않고 가운데 창으로 알린다. 이름·폴더 고르기를 그만두면 그 자리에 머문다 */
+let saveErr = '';
+async function saveThenGo(go) {
+  hideTip();
+  if (!canFolder()) { try { synDraftKeep(); } catch { } } // 폴더에 저장할 수 없는 곳(아티팩트 등): 단계마다 zip을 내려받게 하지 않고 이 기기에만 한 벌
+  else if (dirty || !fileName) {
+    saveErr = '';
+    await save();
+    if (saveErr) { showProblem(t('next.saveFailH'), { why: saveErr }); return false; }
+    if (dirty || !fileName) return false;
+  }
+  await go(); return true;
+}
+// 목차가 생기면 [저장하고 다음 단계: 소설 쓰기(웹툰은 작품 연출)]
+function synNextRefresh() {
+  const b = $('#b-outline-next'); if (!b) return;
+  const has = !!(outlineText.trim() || $('#syn-outline')?.value.trim());
+  const step = $('#tab-dir')?.textContent || t('tab.dir');
+  b.hidden = !has; b.textContent = t('btn.nextWrite', { step }); b.dataset.tip = t('tip.nextWrite', { step });
+}
+$('#syn-outline').addEventListener('input', () => synNextRefresh());
 /* ---- 시놉시스 창: 연출 장치 고르기 + 요청에 넣을 것 (켜고 끄기) ----
   연출 장치: DIRECTING.deviceCats·devices (연출법 세션). 고르지 않았으면 장르 기본값(defaultDevices), 고르면 prefs.devices 에 기억.
   요청에 넣을 것: 끈 항목은 요청 글에서 빠진다(철칙 3). 출력 규칙·형식·시놉시스는 끌 수 없다. 기본은 모두 켬 */
@@ -12330,7 +12390,7 @@ document.addEventListener('keyup', e => { if (e.key === 'Alt' && altAlone && !do
 document.addEventListener('mousedown', () => { altAlone = false; });
 
 // 탭: 콘티 표 · 시놉시스 · 작품 설정 · 캐릭터 시트 · 파일 내용 보기 (예전 대화상자·접힌 칸을 탭으로)
-const TABS = ['conti', 'syn', 'chars', 'dir', 'setting', 'text', 'board', 'veditor']; // Alt+1~6 = 이 순서 (2026-12-04 대표님: 시놉시스 → 캐릭터 시트 → 작품 연출)
+const TABS = ['conti', 'syn', 'chars', 'dir', 'setting', 'text', 'board', 'veditor', 'outline']; // Alt+1~6 = 이 순서 (2026-12-04 대표님: 시놉시스 → 캐릭터 시트 → 작품 연출)
 // 작품 설정(캐릭터)을 보여 줄 때: 시놉시스 탭에서 일하는 중이면 탭은 그대로 두고 표시만
 function revealSetting(tab) { if (tab === 'setting' || curTab === 'syn') openSetting(); else showTab(tab); }
 let curTab = 'conti';
@@ -12343,13 +12403,15 @@ function showTab(name) {
   const mainEl = document.querySelector('main');
   if (was !== name && mainEl) tabScroll[was] = mainEl.scrollTop; // 탭마다 굴린 자리를 따로 (2026-12-05 점검: 캐릭터 시트에서 내린 만큼 작품 연출이 내려가 열려 머리 글이 가려졌다)
   if (was !== name) setTimeout(() => { try { workPosSave(); } catch { } }, 0);
-  if (was !== name && (was === 'chars' || name === 'chars')) queueMicrotask(() => { try { renderRail(); } catch { } });
+  const SYN2 = ['chars', 'syn', 'outline']; if (was !== name && (SYN2.includes(was) || SYN2.includes(name))) queueMicrotask(() => { try { renderRail(); } catch { } });
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
   const nvW = name === 'conti' && novelMode(); // 소설 쓰기 화면 = '소설 쓰기'(작품 연출 자리) 탭
   document.querySelectorAll('.tabs [role=tab]').forEach(b => { const on = b.dataset.tab === name || (nvW && b.dataset.tab === 'dir'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $('#pane-conti').hidden = name !== 'conti';
-  $('#pane-syn').hidden = name !== 'syn';
+  const synPane = name === 'syn' || name === 'outline'; // 시놉시스·목차 만들기 = 한 창의 위·아래 절반
+  $('#pane-syn').hidden = !synPane; $('#pane-syn').classList.toggle('part-a', name === 'syn'); $('#pane-syn').classList.toggle('part-b', name === 'outline');
+  if (name === 'outline') synNextRefresh();
   $('#pane-dir').hidden = name !== 'dir'; if (name === 'dir') renderDir();
   $('#pane-setting').hidden = name !== 'chars';
   $('#pane-text').hidden = name !== 'text';
@@ -12361,21 +12423,23 @@ function showTab(name) {
   st.classList.toggle('only-chars', name === 'chars');
   st.hidden = name === 'chars' ? false : !setOpen();
   $('#textview').hidden = name !== 'text'; $('#b-text').classList.toggle('on', name === 'text'); if (name === 'text') refreshText();
-  if (was === 'syn' && name !== 'syn' && $('#syn-dlg').open) { synClosing = true; $('#syn-dlg').close(); synClosing = false; }
+  if ((was === 'syn' || was === 'outline') && !synPane && $('#syn-dlg').open) { synClosing = true; $('#syn-dlg').close(); synClosing = false; }
   if (name === 'chars' || was === 'chars') renderSetting(); // 캐릭터 시트 탭을 떠나면 오른쪽 작품 설정은 다시 카드형
   aiTabRefresh(); renderMed();
   if (was !== name && mainEl) mainEl.scrollTop = tabScroll[name] || 0; // 내용을 다 그린 뒤에
 }
 let synClosing = false;
-$('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn' && !$('#syn-dlg').open) showTab('conti'); }); // close 는 늦게 온다: 그사이 다시 연 시놉시스(새 작품 등)를 표로 밀어내지 않게
-document.querySelectorAll('.tabs [role=tab]').forEach(b => { b.onclick = () => b.dataset.tab === 'syn' ? openSyn(false) : b.dataset.tab === 'dir' ? openDirOrWrite() : showTab(b.dataset.tab); });
+$('#syn-dlg').addEventListener('close', () => { if (!synClosing && (curTab === 'syn' || curTab === 'outline') && !$('#syn-dlg').open) showTab('conti'); }); // close 는 늦게 온다: 그사이 다시 연 시놉시스(새 작품 등)를 표로 밀어내지 않게
+document.querySelectorAll('.tabs [role=tab]').forEach(b => { b.onclick = () => goTab(b.dataset.tab); });
 $('#v-conti').onclick = () => showTab('conti');
 $('#v-syn').onclick = () => openSyn(false);
 $('#v-dir').onclick = () => openDirOrWrite();
 $('#v-chars').onclick = () => showTab('chars');
-// [다음 단계]: 시놉시스 → 캐릭터 시트(늘 보드형) → 작품 연출
-$('#b-syn-next').onclick = () => { prefs.charView = 'board'; savePrefs(); showTab('chars'); $('#pane-setting').scrollTop = 0; document.querySelector('body>.layout>main')?.scrollTo?.(0, 0); };
-$('#b-chars-next').onclick = () => openDirOrWrite();
+$('#v-outline').onclick = () => openOutline();
+// [저장하고 다음 단계]: 시놉시스 → 캐릭터 시트(늘 보드형) → 목차 만들기 → 소설 쓰기(웹툰·영상은 작품 연출)
+$('#b-syn-next').onclick = () => saveThenGo(() => { prefs.charView = 'board'; savePrefs(); showTab('chars'); $('#pane-setting').scrollTop = 0; document.querySelector('body>.layout>main')?.scrollTo?.(0, 0); });
+$('#b-chars-next').onclick = () => saveThenGo(() => openOutline());
+$('#b-outline-next').onclick = () => saveThenGo(() => openDirOrWrite());
 $('#char-view').querySelectorAll('[data-cv]').forEach(b => { b.onclick = () => setCharView(b.dataset.cv); });
 $('#b-deep-all').onclick = () => charDeepAll($('#b-deep-all'));
 $('#b-pic-all').onclick = () => charPicAll($('#b-pic-all'));
@@ -13695,7 +13759,7 @@ async function saveEpState(st, last) {
   await backupBeforeWrite(vp, text);
   if (dir !== st.dir) throw Object.assign(new Error('moved'), { code: 'moved' });
   await writeText(vp, text);
-  aiPartialSet(vp, !last, st.fk);
+  aiPartialSet(vp, !last, st.fk, text);
   if (medView === 'webtoon' && !folderFiles.includes(st.fileName)) folderFiles.push(st.fileName);
   if (medView !== 'webtoon' && !viewFiles.includes(vp)) viewFiles.push(vp);
   const open = fileName ? fileName === st.fileName : String(doc.episode || '') === String(st.order);
@@ -13741,8 +13805,9 @@ async function scriptWriteEpBg(e, more, halted) {
   return { ok: true };
 }
 // 소설 화 하나: 약 NOVEL_PIECE자씩 이어 받아 붙이고 조각마다 저장
-async function novelWriteEpBg(e, prev, halted) {
+async function novelWriteEpBg(e, prev, halted, fresh = false) {
   const st = await loadEpState(e), w = fn => withEpState(st, fn), target = novelTarget() || 5000;
+  if (fresh) st.doc.scenes = [newNovelScene()]; // [다시 쓰기]: 처음부터 (저장할 때 지금 글은 .nado-backup에 남음)
   for (let round = 0; round < 10; round++) {
     if (halted()) return { ok: false, code: 'cancelled' };
     const cur = w(() => novelAllText()).trim(), left = w(() => novelLeft()), last = left <= NOVEL_PIECE;
@@ -13764,10 +13829,37 @@ async function novelWriteEpBg(e, prev, halted) {
 // AI가 쓰다 멈춘 화 (작품 폴더마다 기억): 다시 누르면 이 화만 마저 쓴다. 작가가 직접 쓴 짧은 화는 건드리지 않는다
 const AI_PARTIAL = 'nadoboard-ai-partial';
 function aiPartial() { try { return JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}')[folderKey()] || []; } catch { return []; } }
-function aiPartialSet(vp, on, fk = folderKey()) {
+/* 2026-12-05 대표님: "18화에 글이 있는채로 열기로 열었는데 AI로 전체 쓰기 하니까 왜 18화에는 글이 없다고 18화 부터 … AI가 글을 쓴다고"
+  원인: 예전 판에서 18화를 쓰다 멈춘 '이어 쓰기 기록'이 남아 있어서, 그 뒤 디스크의 18화를 완성본으로 되돌려 놓았는데도 18화를 다시 이어 써서 덮었다.
+  이제: 기록과 함께 AI가 마지막으로 저장한 글의 지문을 남기고, 디스크 글이 그 지문과 같을 때만 이어 쓴다(다르면 디스크를 믿고 건너뜀). 지문이 없는 예전 기록도 믿지 않는다 */
+const AI_PARTIAL_FP = 'nadoboard-ai-partial-fp';
+const textFp = s => { s = String(s || ''); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + (h >>> 0).toString(36); };
+function aiPartialSet(vp, on, fk = folderKey(), text) {
   try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}'), l = new Set(o[fk] || []); if (on) l.add(vp); else l.delete(vp); o[fk] = [...l].slice(-200); localStorage.setItem(AI_PARTIAL, JSON.stringify(o)); } catch { }
+  try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL_FP) || '{}'), m = o[fk] || {}; if (on && text != null) m[vp] = textFp(text); else delete m[vp]; o[fk] = m; localStorage.setItem(AI_PARTIAL_FP, JSON.stringify(o)); } catch { }
 }
 const aiPartialOf = e => !!e.file && aiPartial().includes(viewPath(e.file));
+// 이어 쓸 화인가: 기록이 있고, 디스크의 그 화 글이 AI가 마지막으로 저장한 그대로일 때만
+async function aiPartialOk(e) {
+  if (!aiPartialOf(e)) return false;
+  const vp = viewPath(e.file);
+  let fp = ''; try { fp = (JSON.parse(localStorage.getItem(AI_PARTIAL_FP) || '{}')[folderKey()] || {})[vp] || ''; } catch { }
+  if (!fp) return false;
+  return textFp(await readDisk(vp)) === fp;
+}
+// 디스크에서 직접 읽은 이 화의 소설 글 (소설 판 _소설.ndc, 없으면 옛 방식 화 파일 자체의 글)
+async function novelDiskBody(e) {
+  if (!e?.file || !dir) return '';
+  const bodyOf = tx => { try { return tx ? parseNdc(tx).scenes.map(x => x.prose || '').join('').trim() : ''; } catch { return ''; } };
+  return bodyOf(await readViewText(e.file, 'novel')) || bodyOf(await readDisk(e.file));
+}
+// 화 번호 묶기: [1,2,3,5] → '1~3화, 5화'
+function epRanges(orders) {
+  const w = W(), out = []; let a = null, b = null;
+  for (const n of [...orders].sort((x, y) => x - y)) { if (a != null && n === b + 1) { b = n; continue; } if (a != null) out.push(a === b ? w.ep(a) : t('nv.all.range', { a, b: w.ep(b) })); a = b = n; }
+  if (a != null) out.push(a === b ? w.ep(a) : t('nv.all.range', { a, b: w.ep(b) }));
+  return out.join(', ');
+}
 async function epPrevText(e, eps) {
   const at = eps.indexOf(e), pe = at > 0 ? eps[at - 1] : null;
   if (!pe?.file || !dir) return '';
@@ -13816,7 +13908,7 @@ async function scriptWriteAll1(b) {
     const wk = await allEpWork(e);
     if (wk.cuts) known.push(wk.cuts);
     if (!wk.cuts) plan.push({ order: e.order, script: true });
-    else if (aiPartialOf(e)) plan.push({ order: e.order, script: true, more: true }); // AI가 쓰다 멈춘 화: 멈춘 곳부터 이어서
+    else if (await aiPartialOk(e)) plan.push({ order: e.order, script: true, more: true }); // AI가 쓰다 멈춘 화: 멈춘 곳부터 이어서
     else if (art && (wk.img || (v === 'video' && wk.vid))) plan.push({ order: e.order, script: false, img: wk.img, vid: v === 'video' ? wk.vid : 0 });
   }
   if (!plan.length) { toast(t('all.none.' + v)); return; }
@@ -13931,14 +14023,22 @@ async function novelWriteAll(b) {
   const { eps } = novelEps();
   if (!eps.length) { showProblem(t('nv.prob'), { why: t('nv.all.noEps') }); return; }
   if (dirty) await save(false, { quiet: true });
-  const todo = [];
+  let todo = []; const has = [], fresh = new Set();
   for (const e of eps) {
-    const text = !e.file ? null : medView === 'novel' ? await readViewText(e.file, 'novel') : await readDisk(e.file);
-    let body = ''; try { body = text ? parseNdc(text).scenes.map(x => x.prose || '').join('').trim() : ''; } catch { }
-    if (!body || aiPartialOf(e)) todo.push(e); // 비었거나 AI가 쓰다 멈춘 화 (멈춘 곳부터 이어서)
+    const body = await novelDiskBody(e); // 화면에 열린 것이 아니라 디스크의 화 파일을 직접 읽는다
+    if (!body) todo.push(e); // 글이 없는 화
+    else if (await aiPartialOk(e)) todo.push(e); // AI가 쓰다 멈춘 그대로인 화: 멈춘 곳부터 이어서
+    else has.push(e); // 글이 있는 화: 건너뜀 (덮어쓰지 않음)
   }
-  if (!todo.length) { toast(t('nv.all.none')); return; }
-  if (!(await ask(t('nv.all.ask', { n: todo.length, list: todo.map(e => W().ep(e.order)).slice(0, 12).join(', ') })))) return;
+  // 시작 전에: "1~18화는 이미 있어요. 19~25화를 써요 (크레딧 약 ○)" — 글이 있는 화는 [다시 쓰기]를 따로 골랐을 때만
+  const perEp = Math.ceil((novelTarget() || 5000) / 1000 * 1.5 + Math.ceil((novelTarget() || 5000) / NOVEL_PIECE) * 2.5);
+  const why = [has.length ? t('nv.all.has', { list: epRanges(has.map(e => e.order)) }) : '', todo.length ? t('nv.all.will', { list: epRanges(todo.map(e => e.order)), n: todo.length, c: todo.length * perEp }) : t('nv.all.noneLeft')].filter(Boolean).join('\n');
+  const acts = [...(todo.length ? [{ key: 'write', label: t('btn.nvAllWrite', { n: todo.length }), tip: t('tip.nvAllWrite') }] : []),
+    ...(has.length ? [{ key: 'redo', label: t('btn.nvAllRedo', { n: eps.length }), tip: t('tip.nvAllRedo') }] : [])];
+  const k = window.__autoAsk !== undefined ? (window.__autoAsk === 'redo' ? 'redo' : window.__autoAsk && todo.length ? 'write' : '') : await pickInProblem(t('nv.all.askH'), why, acts);
+  if (!k) return;
+  if (k === 'redo') { for (const e of has) fresh.add(e); todo = [...eps]; } // 다시 쓰기: 글이 있는 화도 처음부터 (지금 글은 .nado-backup에)
+  if (!todo.length) return;
   novelWriteAll.on = true;
   let done = 0, halt = false, code = '';
   const home = aiJobHome = dir, homeName = setting.title || doc.title || dir.name, moved = () => dir !== home;
@@ -13949,7 +14049,7 @@ async function novelWriteAll(b) {
       setAiWriting({ order: e.order });
       pr.step(done, todo.length, t('all.stepNv', { ep: W().ep(e.order) }));
       const t0 = Date.now();
-      let r; try { r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt || moved()); } catch (err) { r = { ok: false, code: err?.code || 'other' }; }
+      let r; try { r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt || moved(), fresh.has(e)); } catch (err) { r = { ok: false, code: err?.code || 'other' }; }
       if (moved()) { code = 'moved'; break; }
       if (!r.ok) { code = r.code; break; }
       aiRecord('claude:novelEp', Date.now() - t0);
@@ -14244,6 +14344,9 @@ function novelI18n() {
       'nv.all': 'AI 작품 전체', 'tip.nv.all': 'AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는 화를 AI가 1화부터 차례로 쓰고 화마다 저장해요. 앞 화의 끝을 읽고 이어지게 써요. 시작하기 전에 몇 화를 쓸지 물어봐요. 화마다 크레딧이 들어요.',
       'nv.all.noDir': '작품 폴더를 먼저 열거나 저장해 주세요. 화마다 파일로 저장해야 해요.', 'nv.all.noAi': 'AI가 연결되어 있지 않아요. 설정에서 나도 AI에 로그인하거나 Claude를 연결해 주세요.',
       'nv.all.noEps': '목차에 화가 없어요. 시놉시스 창에서 [AI(Claude)로 목차 만들기]로 화 목록을 먼저 만들어 주세요.', 'nv.all.none': '목차의 모든 화에 이미 글이 있어요',
+      'nv.all.askH': 'AI 작품 전체 쓰기', 'nv.all.has': '{list}는 이미 글이 있어요. 건너뛰고 그대로 둬요.', 'nv.all.will': '{list}({n}개 화)를 AI가 차례로 써서 화마다 저장해요. 크레딧 약 {c}.', 'nv.all.noneLeft': '모든 화에 글이 있어요. 다시 쓰려면 [다시 쓰기]를 고르세요.', 'nv.all.range': '{a}~{b}',
+      'btn.nvAllWrite': 'AI 빈 화 {n}개 쓰기', 'tip.nvAllWrite': 'AI 빈 화 쓰기\n글이 없는 화만 AI가 차례로 써요. 글이 있는 화는 건드리지 않아요. 화마다 크레딧이 들어요.',
+      'btn.nvAllRedo': 'AI 다시 쓰기 ({n}개 화 모두)', 'tip.nvAllRedo': 'AI 다시 쓰기\n글이 있는 화까지 모든 화를 AI가 처음부터 다시 써요. 지금 글은 작품 폴더의 .nado-backup에 남아요. 화마다 크레딧이 들어요.',
       'nv.all.ask': '글이 없는 {n}개 화({list})를 AI가 차례로 써서 화마다 저장해요. 화마다 크레딧이 들어요. 시작할까요?',
       'nv.all.doing': '{i}/{n} · {ep} 쓰는 중…', 'nv.all.done': '{n}개 화를 AI가 써서 저장했어요',
       'all.prob': 'AI 작품 전체 만들기를 할 수 없어요', 'all.label': 'AI 작품 전체', 'all.stepNv': 'AI 작품 전체 · {ep} 쓰는 중', 'all.step': 'AI 작품 전체 · {ep} 만드는 중', 'all.stepPlots': 'AI 작품 전체 · 빈 줄거리 {n}개 채우는 중',
@@ -14322,6 +14425,9 @@ function novelI18n() {
       'nv.all': 'AI whole work', 'tip.nv.all': 'AI make the whole work automatically\nThe AI writes, in order from episode 1, every episode in the outline that has no text yet, and saves each one. It reads the end of the previous episode so they connect. Before starting it asks how many episodes it will write. Each episode uses credits.',
       'nv.all.noDir': 'Open or save the work folder first. Each episode has to be saved as a file.', 'nv.all.noAi': 'AI is not connected. Sign in to Nado AI or connect Claude in Settings.',
       'nv.all.noEps': 'The outline has no episodes. Make the episode list first with [AI outline (Claude)] in the synopsis window.', 'nv.all.none': 'Every episode in the outline already has text',
+      'nv.all.askH': 'AI write the whole work', 'nv.all.has': '{list} already have text. They are skipped and left as they are.', 'nv.all.will': 'The AI writes {list} ({n} episodes) in order and saves each one. About {c} credits.', 'nv.all.noneLeft': 'Every episode has text. Pick [Rewrite] to write them again.', 'nv.all.range': '{a}-{b}',
+      'btn.nvAllWrite': 'AI write {n} empty episodes', 'tip.nvAllWrite': 'AI write empty episodes\nThe AI writes only the episodes without text, in order. Episodes with text are untouched. Each episode uses credits.',
+      'btn.nvAllRedo': 'AI rewrite (all {n} episodes)', 'tip.nvAllRedo': 'AI rewrite\nThe AI rewrites every episode from the start, including ones with text. The current text stays in .nado-backup in the work folder. Each episode uses credits.',
       'nv.all.ask': 'The AI will write the {n} episode(s) without text ({list}) in order and save each one. Each episode uses credits. Start?',
       'nv.all.doing': '{i}/{n} · writing {ep}…', 'nv.all.done': 'The AI wrote and saved {n} episode(s)',
       'all.prob': 'Cannot make the whole work with AI', 'all.label': 'AI whole work', 'all.stepNv': 'AI whole work · writing {ep}', 'all.step': 'AI whole work · making {ep}', 'all.stepPlots': 'AI whole work · filling {n} empty plot(s)',
@@ -14692,7 +14798,7 @@ async function outlineChunked(eps, serial, resume = false) {
   const needSpine = !resume || !NadoMaster.parse(outlineText).direction;
   const steps = (needSpine ? 1 : 0) + left();
   const b = $('#b-ai-outline');
-  const pr = aiProgress(b, { kind: 'claude:outline', tab: 'syn', est: chunkMs, noCount: true, label: t('ai.size.outlineAt', { i: outlineLast(), n: eps }), stop: () => { halt = true; $('#b-ai-stop').click(); } });
+  const pr = aiProgress(b, { kind: 'claude:outline', tab: 'outline', est: chunkMs, noCount: true, label: t('ai.size.outlineAt', { i: outlineLast(), n: eps }), stop: () => { halt = true; $('#b-ai-stop').click(); } });
   pr.step(0, steps);
   outlineJob = { eps, serial };
   let step = 0;

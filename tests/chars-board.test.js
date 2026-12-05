@@ -20,14 +20,14 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   run(`sampleFn = (i, o) => window.__sample(i, o); document.body.classList.add('has-claude');`);
 
   // 4. 창 순서: 시놉시스 → 캐릭터 시트 → 작품 연출, 새 작품은 시놉시스부터
-  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.dataset.tab).slice(0, 3).join() === 'syn,chars,dir', '탭 순서: 시놉시스 · 캐릭터 시트 · 작품 연출');
+  ok($$('.tabs [role=tab]:not([hidden])').map(b => b.dataset.tab).slice(0, 4).join() === 'syn,chars,outline,dir', '탭 순서: 시놉시스 · 캐릭터 시트 · 목차 만들기 · 작품 연출');
   ok($('#v-syn').dataset.kbd === 'Alt+2' && $('#v-chars').dataset.kbd === 'Alt+3' && $('#v-dir').dataset.kbd === 'Alt+4' && $('#tab-chars').dataset.tip.startsWith('캐릭터 시트 (Alt+3)'), '보기 메뉴·단축키도 같은 순서 (Alt+2·3·4)');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '3', altKey: true, bubbles: true }));
   ok(!$('#pane-setting').hidden, 'Alt+3 → 캐릭터 시트');
   run(`dirty = false; quickStart('webtoon')`); await wait(20);
   ok(run('curTab') === 'syn' && $('#syn-dlg').open, '새 작품을 열면 무조건 시놉시스 창부터');
   const nx = $('#b-syn-next');
-  ok(nx && nx.textContent === '다음 단계: 캐릭터 시트' && nx.dataset.tip.startsWith('다음 단계: 캐릭터 시트\n'), '시놉시스 창 끝에 [다음 단계: 캐릭터 시트] (말풍선)');
+  ok(nx && nx.textContent === '저장하고 다음 단계: 캐릭터 시트' && nx.dataset.tip.startsWith('저장하고 다음 단계: 캐릭터 시트\n'), '시놉시스 창 끝에 [다음 단계: 캐릭터 시트] (말풍선)');
   run(`prefs.charView = 'card'; setting.synopsis = '웹툰 작가를 꿈꾸는 민수와 편집자 서연의 이야기'; setting.characters = [Object.assign(newChar('민수'), { role: '주인공', look: '둥근 안경' })];`);
   nx.click(); await wait(20);
   ok(run('curTab') === 'chars' && run('prefs.charView') === 'board' && $('#s-chars').classList.contains('board') && $('#s-chars .char.board'), '[다음 단계] → 캐릭터 시트, 무조건 보드형');
@@ -121,9 +121,9 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   // 4. 캐릭터 시트 끝 [다음 단계: 작품 연출]
   run(`showTab('chars')`);
   const nd = $('#b-chars-next');
-  ok(nd && !nd.closest('.chars-only').hidden && nd.textContent === '다음 단계: 작품 연출' && nd.dataset.tip.startsWith('다음 단계: 작품 연출\n'), '캐릭터 시트 끝에 [다음 단계: 작품 연출] (말풍선)');
+  ok(nd && !nd.closest('.chars-only').hidden && nd.textContent === '저장하고 다음 단계: 목차 만들기' && nd.dataset.tip.startsWith('저장하고 다음 단계: 목차 만들기\n'), '캐릭터 시트 끝에 [저장하고 다음 단계: 목차 만들기] (말풍선)');
   nd.click(); await wait(20);
-  ok(run('curTab') === 'dir' && !$('#pane-dir').hidden, '[다음 단계] → 작품 연출');
+  await wait(40); ok(run('curTab') === 'outline' && !$('#pane-syn').hidden, '[저장하고 다음 단계] → 목차 만들기');
 
   // 5. 소설 작품: '작품 연출' 자리 탭 = '소설 쓰기' → 소설 글 쓰는 화면 (대표님 12-05 "소설은 어디다가 쓰라고??")
   run(`setting.medium = 'novel'; doc.scenes = [newNovelScene('')]; render(); applyStatic(); showTab('chars')`);
@@ -132,13 +132,15 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   ok(run('curTab') === 'conti' && !$('#pane-conti').hidden && run('novelMode()') && $('#tab-dir').classList.contains('on') && $('#pane-dir').hidden, '소설 쓰기 탭 → 소설 글 쓰는 화면 (탭에 불)');
   run(`showTab('chars')`); w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '4', altKey: true, bubbles: true })); await wait(40);
   ok(run('curTab') === 'conti', 'Alt+4도 소설 쓰는 화면');
-  $('#b-chars-next').click(); await wait(40);
-  ok(run('curTab') === 'conti', '캐릭터 시트 [다음 단계]도 소설 쓰는 화면');
+  run(`outlineText = ['## 1부', '', '### 1화 · 시작', '- 줄거리: 시작', ''].join(String.fromCharCode(10)); openOutline()`); await wait(20);
+  ok($('#b-outline-next').textContent === '저장하고 다음 단계: 소설 쓰기' && !$('#b-outline-next').hidden, '소설: 목차 만들기 끝 버튼 = [저장하고 다음 단계: 소설 쓰기]');
+  $('#b-outline-next').click(); await wait(40);
+  ok(run('curTab') === 'conti', '목차 만들기 [저장하고 다음 단계]는 소설 쓰는 화면');
   run(`openDirTab(1)`); ok(run('curTab') === 'dir', '화 계획 고치기(번호를 준 열기)는 그대로 작품 연출 화면');
   run(`setting.medium = 'webtoon'; applyStatic()`);
 
   // 영어 짝
-  ok(['cv.board', 'btn.charDeep', 'btn.aiCharsAdd', 'chars.newAsk', 'btn.nextChars', 'btn.nextDir', 'cf.tone', 'cast.extra', 'btn.charDeepAll', 'deep.allDone', 'tab.dir@n', 'tip.tab.dir@n'].every(k => run(`!!I18N.en['${k}'] && !!I18N.ko['${k}']`)), '새 문구 한국어·영어 짝');
+  ok(['cv.board', 'btn.charDeep', 'btn.aiCharsAdd', 'chars.newAsk', 'btn.nextChars', 'btn.nextOutline', 'btn.nextWrite', 'tab.outline', 'outline.h', 'cf.tone', 'cast.extra', 'btn.charDeepAll', 'deep.allDone', 'tab.dir@n', 'tip.tab.dir@n'].every(k => run(`!!I18N.en['${k}'] && !!I18N.ko['${k}']`)), '새 문구 한국어·영어 짝');
   ok(!errs.length, '스크립트 오류 없음 ' + errs.join(' | '));
   process.exit();
 })();

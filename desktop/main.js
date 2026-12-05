@@ -23,6 +23,11 @@ const { googleLogin } = require('./lib/google');
 const printLib = require('./lib/print');
 const { createSecrets } = require('./lib/secret');
 const { cspFor } = require('./lib/csp');
+const channelLib = require('./lib/channel');
+const { createDrafts } = require('./lib/drafts');
+let drafts = null; // 자동 복구 초안 (userData/drafts, app 준비 뒤 만든다)
+const PKG = require('./package.json');
+const TEST_BUILD = channelLib.channelOf(PKG) === 'test'; // 시험판: 정식판 옆에 따로 깔린 비교용 판 (lib/channel.js)
 let updater = null; // 자동 업데이트 (lib/updater.js, app 준비 뒤 만든다)
 let secrets = null; // 나도 AI 토큰: 운영체제 암호화로 파일에 (app 준비 뒤 만든다)
 const claude = createClaude();
@@ -91,7 +96,7 @@ function runAction(a) {
     case 'reload': return win?.webContents.reload();
     case 'devtools': return win?.webContents.toggleDevTools();
     case 'site': return shell.openExternal(SITE);
-    case 'update': return updater?.check(true).then(st => { if (st?.state === 'dev') sendUpdate({ ...st, manual: true }); }); // 결과는 편집기가 보여 준다
+    case 'update': return updater?.check(true).then(st => { if (st?.state === 'dev' || st?.state === 'test') sendUpdate({ ...st, manual: true }); }); // 결과는 편집기가 보여 준다
     case 'about': return dialog.showMessageBox(win, { title: tr(lang, 'about'), message: tr(lang, 'dlg.about', { v: app.getVersion() }), buttons: [tr(lang, 'dlg.ok')] });
   }
 }
@@ -175,6 +180,10 @@ function registerIpc() {
     remember(root.path, '');
     return { id: root.id, name: root.name };
   }));
+  // 자동 복구 초안: 쓰기·모두 읽기는 비동기, 지우기는 창이 닫힐 때도 끝나도록 동기 (lib/drafts.js)
+  ipcMain.handle('nado:draft-put', wrap((k, v) => drafts.put(k, v)));
+  ipcMain.handle('nado:draft-all', wrap(() => drafts.all()));
+  ipcMain.on('nado:draft-del', (e, k) => { try { e.returnValue = !!(String(e.senderFrame?.url || '').startsWith(ORIGIN + '/') && drafts.del(k)); /* 창이 닫히는 중(win 없음)에도 지운다 */ } catch { e.returnValue = false; } });
   ipcMain.handle('nado:stat', wrap((id, rel) => guard.stat(id, rel)));
   ipcMain.handle('nado:list', wrap((id, rel) => guard.list(id, rel)));
   ipcMain.handle('nado:read', wrap((id, rel) => {
@@ -302,6 +311,8 @@ function createWindow() {
       setTimeout(() => app.exit(0), 300);
     }
   });
+  // 시험판: 창 제목에 [시험판]을 붙여 정식판과 헷갈리지 않게
+  if (TEST_BUILD) win.on('page-title-updated', (e, t) => { e.preventDefault(); win.setTitle(t + ' [시험판]'); });
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; });
   win.loadURL(ORIGIN + '/nadoboard.html');
@@ -309,9 +320,13 @@ function createWindow() {
 
 /* ---------- 시작 ---------- */
 // 개발판은 설치판과 기록·"한 개만 켜기"를 따로 쓴다 (개발판을 켜도 설치판 창에 파일이 넘어가지 않게)
-if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + '-dev');
+// NADO_USER_DATA: 점검·시험 때 기록 폴더를 따로 (대표님 실제 최근 작품을 건드리지 않게)
+if (process.env.NADO_USER_DATA) app.setPath('userData', process.env.NADO_USER_DATA);
+else if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + '-dev');
+// 시험판은 이름부터 달라 기록 폴더가 따로지만, 혹시 이름이 같아져도 섞이지 않게 한 번 더 나눈다
+else if (TEST_BUILD) app.setPath('userData', app.getPath('userData') + channelLib.TEST.suffix);
 // 창의 앱 ID = 설치기가 바로 가기에 적는 앱 ID(package.json build.appId). 같아야 작업 표시줄 고정 아이콘과 켜진 창이 한 아이콘으로 묶이고 판을 올려도 고정이 남는다
-else if (process.platform === 'win32') app.setAppUserModelId(process.env.NADO_APP_ID || 'com.atrnova.nadoboard');
+if (app.isPackaged && process.platform === 'win32') app.setAppUserModelId(process.env.NADO_APP_ID || channelLib.appIdOf(PKG));
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   // 이미 켜져 있을 때 .ndc를 두 번 누르면 새로 켜지지 않고 지금 창에서 연다
@@ -321,6 +336,7 @@ else {
   app.whenReady().then(() => {
     recentFile = path.join(app.getPath('userData'), 'recent.json');
     prefsFile = path.join(app.getPath('userData'), 'desktop.json');
+    drafts = createDrafts(path.join(app.getPath('userData'), 'drafts'));
     secrets = createSecrets(path.join(app.getPath('userData'), 'secrets.json'), require('electron').safeStorage);
     applyTheme(themeLib.loadTheme(prefsFile));
     nativeTheme.on('updated', () => { if (win && theme === 'system') win.setBackgroundColor(themeLib.bgFor(theme, nativeTheme.shouldUseDarkColors)); });
@@ -331,7 +347,8 @@ else {
     buildMenu();
     pendingOpen = pendingOpen || findOpenTarget(process.argv.slice(app.isPackaged ? 0 : 1));
     createWindow();
-    updater = setupUpdater({ app, send: sendUpdate });
+    // 시험판은 자동 업데이트를 하지 않는다 (정식판 새 버전으로 바뀌면 비교할 수 없다). 편집기에는 '개발판'과 같은 안내
+    updater = setupUpdater({ app, send: sendUpdate, disabled: TEST_BUILD });
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('activate', () => { if (!win && app.isReady()) createWindow(); });

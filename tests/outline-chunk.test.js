@@ -90,7 +90,7 @@ function reply(input) {
   // 4. 10화 이하는 지금처럼 한 번에
   calls.length = 0; $('#syn-eps').value = '8'; $('#syn-eps').dispatchEvent(new w.Event('input'));
   run(`outlineText = ''`);
-  $('#b-ai-outline').click(); await wait(200);
+  $('#b-ai-outline').click(); for (let i = 0; i < 40 && !calls.length; i++) await wait(50); await wait(100); // 여러 시험을 함께 돌려 느릴 때도 (2026-12-05 점검: 병렬에서 가끔 실패)
   ok(calls.length === 1 && !calls[0].includes('먼저 큰 줄기만') && !calls[0].includes('## 이번에 쓸 화'), '10화 이하는 한 번에 (예전 요청)');
 
   ok(run(`!!I18N.en['btn.aiOutlineCont'] && !!I18N.en['tree.chunk.fail'] && !!I18N.en['ai.size.outlineAt']`), '영어 문구 짝');

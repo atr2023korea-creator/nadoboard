@@ -31,6 +31,10 @@ contextBridge.exposeInMainWorld('nadoDesktop', {
   backups: (root, file) => inv('backups', root, file),
   readBackup: (root, name) => inv('read-backup', root, name),
   mkdir: (root, rel) => inv('mkdir', root, rel),
+  // 자동 복구 초안 (기록 폴더에 파일로, 정전·강제 종료에도 남게): 쓰기, 모두 읽기 [{ key, data }], 지우기(동기)
+  draftPut: (key, data) => unwrap(inv('draft-put', String(key), String(data))),
+  draftAll: () => unwrap(inv('draft-all')),
+  draftDel: key => { try { return !!ipcRenderer.sendSync('nado:draft-del', String(key)); } catch { return false; } },
   remove: (root, rel) => inv('remove', root, rel), // 지우기 (먼저 .nado-backup/ 에 남김)
   setLang: lang => ipcRenderer.send('nado:lang', String(lang)),
   setTheme: theme => ipcRenderer.send('nado:theme', String(theme)),

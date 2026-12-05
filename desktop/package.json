@@ -1,7 +1,7 @@
 {
   "name": "nadoboard-desktop",
   "productName": "나도보드",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "description": "나도보드 데스크톱판 (웹판 편집기 nadoboard.html을 그대로 감싼다) · NadoBoard desktop",
   "author": "Atrnova",

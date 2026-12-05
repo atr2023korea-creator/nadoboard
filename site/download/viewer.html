@@ -844,6 +844,13 @@ async function openFiles(map) {
   }
   if (!eps.length) { errBox(bad.join('\n') || t('toast.noFiles')); return false; }
   eps.sort((a, b) => (epNum(a.doc) - epNum(b.doc)) || a.name.localeCompare(b.name, 'ko', { numeric: true }));
+  // 화 제목은 마스터(목차)에 있다: '### 1화 · 빈 원고' (2026-12-05 점검: 뷰어 머리·화 고르기에 '1화'만 나와 웹툰 서비스처럼 제목이 안 보였다)
+  const mf = [...map.keys()].find(k => /^_(마스터|master)\.ndc$/i.test(k));
+  if (mf) try {
+    const tt = new Map();
+    for (const m of (await readText(map.get(mf))).replace(/\r\n?/g, '\n').matchAll(/^###\s+(?:Ep\.?\s*)?(\d+(?:\.\d+)?)\s*화?\s*·\s*(.+?)\s*$/gim)) tt.set(parseFloat(m[1]), m[2]);
+    for (const e of eps) e.epTitle = tt.get(epNum(e.doc)) || '';
+  } catch { }
   const sf = SETTING_FILES.find(f => map.has(f));
   let title = eps[0].doc.title;
   const settingText = sf ? (await readText(map.get(sf))).replace(/\r\n?/g, '\n') : '';
@@ -1247,7 +1254,7 @@ function pickImage(si, ci) {
 function epLabel(e) { return t('ep.label', { n: e.doc.episode || work.eps.indexOf(e) + 1 }); }
 function fillEpSel() {
   const s = $('#ep-sel');
-  s.replaceChildren(...work.eps.map((e, i) => el('option', { value: String(i) }, epLabel(e))));
+  s.replaceChildren(...work.eps.map((e, i) => el('option', { value: String(i) }, e.epTitle ? `${epLabel(e)} · ${e.epTitle}` : epLabel(e))));
   s.value = String(cur);
 }
 /* ================= 말풍선 그리기 (클립 스튜디오 말풍선·플래시 도구의 원리를 참고해 새로 그림) =================
@@ -1735,7 +1742,7 @@ function navBtn(key, tip, on, cls = '', vars) { const b = el('button', { type: '
 function renderEp() {
   const e = work.eps[cur], d = e.doc, strip = $('#strip');
   const n = e.doc.episode || cur + 1;
-  strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, epLabel(e)), el('h2', {}, d.title || work.title),
+  strip.replaceChildren(el('div', { class: 'ep-head' }, el('div', { class: 'ep-no' }, e.epTitle ? `${epLabel(e)} · ${work.title}` : epLabel(e)), el('h2', {}, e.epTitle || d.title || work.title),
     work.rating === '19' ? el('div', { class: 'ep-19', 'data-tip': t('ep.notice19Preview'), tabIndex: 0 }, el('b', {}, '19'), t('ep.notice19')) : ''));
   const fx = d.scenes.map(sceneFx);
   d.scenes.forEach((s, si) => {

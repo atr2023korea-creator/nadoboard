@@ -88,6 +88,8 @@ function memDir(name, files) {
   B('이 화 줄거리 채우기').click(); await wait(80);
   ok($('#dir-body .dir-batch')?.textContent.includes('붙여 넣은 줄거리'), 'Claude 없음: 붙여 넣은 답으로 같은 제안 화면');
   run('delete window.__pasteAnswer; dirBatch = null; renderDir()');
+  // 복사가 되는 컴퓨터 (복사가 안 되면 2026-12-05부터 가운데 창으로 알림 → fail-box.test.js)
+  Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async () => { } } });
   const p = run(`claudeOrPaste('요청 글')`); await wait();
   ok($('#paste-dlg').open && w.document.activeElement === $('#paste-h') && $('#paste-ta') && $('#paste-copy').dataset.tip, '붙여 넣기 창: 제목에 포커스, 다시 복사·답 칸 (말풍선)');
   $('#paste-ta').value = 'Claude 답'; $('#paste-ok').click();

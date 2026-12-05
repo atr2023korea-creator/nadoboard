@@ -156,6 +156,7 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 .char.board{padding:14px;gap:10px}
 .char.board>.char-head{align-items:center}
 .char.board>.char-head input{font-size:17px}
+.char-head .cf-cast{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)} /* 비중 고르기: 다른 칸과 같은 모양 (2026-12-05 점검) */
 .cb-body{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;align-items:start}
 .cb-side,.cb-main{display:flex;flex-direction:column;gap:8px;min-width:0}
 .cb-short{display:flex;flex-direction:column;gap:8px}
@@ -173,7 +174,7 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 .sheetbox.drop{background:var(--drop);border-color:var(--accent)}
 .sheetbox:focus{outline:2px solid var(--accent);outline-offset:1px}
 .sheetbox-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.sheetbox-head b{flex:1;font-size:13px}
+.sheetbox-head b{flex:1 0 auto;font-size:13px;white-space:nowrap} /* 2026-12-05 점검: 캐릭터 시트 머리 글이 두 줄로 꺾이던 것 */
 .sheetbox-empty{font-size:13px;color:var(--muted);text-align:center;padding:22px 8px}
 .sheetbox-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
 .sheetbox-item{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -636,6 +637,7 @@ button.img-paused{color:var(--muted);border-style:dashed}
 .prev-tabs.compact button{font-size:0;padding:4px 9px}
 /* 가운데 [그림판]: 목차에서 고른 씬·컷이 제목, 아래로 넣을 곳을 고름 */
 .board-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+.board-head select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)} /* 다른 칸과 같은 모양 (2026-12-05 점검: 그림판의 컷 그림 크기만 브라우저 기본 모양) */
 .board-title{font-size:18px;min-width:80px}
 .board-size{display:flex;gap:6px;align-items:center;font-size:13px}
 .board-box{height:calc(100vh - var(--top-h,96px) - 120px);min-height:420px;border:1px solid var(--soft);border-radius:10px;overflow:hidden;background:var(--paper)}
@@ -12292,11 +12294,14 @@ const TABS = ['conti', 'syn', 'chars', 'dir', 'setting', 'text', 'board', 'vedit
 // 작품 설정(캐릭터)을 보여 줄 때: 시놉시스 탭에서 일하는 중이면 탭은 그대로 두고 표시만
 function revealSetting(tab) { if (tab === 'setting' || curTab === 'syn') openSetting(); else showTab(tab); }
 let curTab = 'conti';
+const tabScroll = {};
 function showTab(name) {
   if (!TABS.includes(name)) name = 'conti';
   if (!$('#home')?.hidden) closeHome(); // 위 탭을 누르면 홈 화면을 닫고 그 탭으로 (예전엔 홈 뒤에서만 바뀌어 안 들어가지는 것처럼 보였음)
   if (name === 'setting') { openSetting(); return; } // 작품 설정은 오른쪽 창의 탭 (가운데 탭은 그대로)
   const was = curTab; curTab = name;
+  const mainEl = document.querySelector('main');
+  if (was !== name && mainEl) tabScroll[was] = mainEl.scrollTop; // 탭마다 굴린 자리를 따로 (2026-12-05 점검: 캐릭터 시트에서 내린 만큼 작품 연출이 내려가 열려 머리 글이 가려졌다)
   if (was !== name) setTimeout(() => { try { workPosSave(); } catch { } }, 0);
   if (was !== name && (was === 'chars' || name === 'chars')) queueMicrotask(() => { try { renderRail(); } catch { } });
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
@@ -12319,6 +12324,7 @@ function showTab(name) {
   if (was === 'syn' && name !== 'syn' && $('#syn-dlg').open) { synClosing = true; $('#syn-dlg').close(); synClosing = false; }
   if (name === 'chars' || was === 'chars') renderSetting(); // 캐릭터 시트 탭을 떠나면 오른쪽 작품 설정은 다시 카드형
   aiTabRefresh(); renderMed();
+  if (was !== name && mainEl) mainEl.scrollTop = tabScroll[name] || 0; // 내용을 다 그린 뒤에
 }
 let synClosing = false;
 $('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn' && !$('#syn-dlg').open) showTab('conti'); }); // close 는 늦게 온다: 그사이 다시 연 시놉시스(새 작품 등)를 표로 밀어내지 않게

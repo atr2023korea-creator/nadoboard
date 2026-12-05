@@ -51,5 +51,14 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   // 7) 웹툰뷰어: 마스터의 화 제목을 머리·화 고르기에
   const vw = fs.readFileSync(path.join(__dirname, '..', 'viewer.html'), 'utf8');
   ok(/e\.epTitle = tt\.get\(epNum\(e\.doc\)\)/.test(vw) && /el\('h2', \{\}, e\.epTitle \|\| d\.title \|\| work\.title\)/.test(vw), '웹툰뷰어: 화 머리에 마스터의 화 제목');
+  // 8) 탭마다 굴린 자리를 따로: 캐릭터 시트에서 내린 만큼 작품 연출이 내려가 열리지 않게
+  const m = w.document.querySelector('main');
+  run(`showTab('chars')`); m.scrollTop = 300; const kept = m.scrollTop;
+  run(`showTab('dir')`); const atDir = m.scrollTop;
+  run(`showTab('chars')`);
+  ok(atDir === 0 && m.scrollTop === kept, '탭을 바꾸면 그 탭의 자리로 (처음 여는 탭은 맨 위)');
+  run(`showTab('conti')`);
+  // 9) 그림판 컷 크기·캐릭터 비중 고르기도 다른 칸과 같은 모양, 캐릭터 시트 머리 글은 한 줄
+  ok(/\.board-head select\{font:inherit/.test(html) && /\.char-head \.cf-cast\{font:inherit/.test(html) && /\.sheetbox-head b\{[^}]*white-space:nowrap/.test(html), '그림판·캐릭터 시트 고르기 모양, 시트 머리 한 줄');
   process.exit();
 })();

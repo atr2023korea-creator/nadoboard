@@ -161,6 +161,7 @@ input.txt,.meta input,.meta select,.rating-row select{font:inherit;font-size:16p
 .cb-side,.cb-main{display:flex;flex-direction:column;gap:8px;min-width:0}
 .cb-short{display:flex;flex-direction:column;gap:8px}
 .char.board .cf{display:flex;flex-direction:column;gap:3px;min-width:0}
+.char:not(.board) .cf{display:flex;flex-direction:column;gap:2px;min-width:0}.char:not(.board) .cf .cf-l{font-size:12px;font-weight:700;color:var(--muted)}
 .char.board .cf .box-ta{field-sizing:content;min-height:3.2em;max-height:45vh} /* 쓴 만큼 늘어남: 외모처럼 긴 글이 세 줄 칸에 잘려 스크롤되던 것 (2026-12-05 점검) */
 .char.board .cf .cf-l{font-size:12px;font-weight:700;color:var(--muted)}
 .char.board .cb-main .box-ta{min-height:44px}
@@ -3194,6 +3195,7 @@ const I18N = {
     'ph.dialogue': '민수: 나도... 할 수 있을까?\n민수(속마음): 무섭다\n효과음: 딸깍\n나레이션: 그날 밤',
     'scene.no': '씬 {n}', 'scene.head.ph': '장소 · 시간 (예: 원룸 · 새벽 2시)',
     'btn.scene.up': '↑', 'btn.scene.down': '↓', 'btn.scene.addcut': '+ 컷', 'btn.scene.del': '씬 지우기',
+    'tip.scene.head': '씬 머리\n이 씬의 장소와 때를 써요. 예: 원룸 · 새벽 2시. 왼쪽 목차에도 이 이름이 나와요.',
     'tip.scene.up': '씬 위로\n이 씬과 앞 씬의 자리를 바꿔요.',
     'tip.scene.down': '씬 아래로\n이 씬과 뒤 씬의 자리를 바꿔요.',
     'tip.scene.addcut': '+ 컷\n이 씬의 끝에 컷을 하나 넣어요.',
@@ -4011,6 +4013,7 @@ const I18N = {
     'ph.dialogue': 'Minsu: Can I really do this?\nMinsu(thought): I\'m scared\nSFX: click\nNarration: That night',
     'scene.no': 'Scene {n}', 'scene.head.ph': 'Place · time (e.g. studio apartment · 2 a.m.)',
     'btn.scene.up': '↑', 'btn.scene.down': '↓', 'btn.scene.addcut': '+ Cut', 'btn.scene.del': 'Delete scene',
+    'tip.scene.head': 'Scene heading\nWrite where and when this scene happens, e.g. Studio · 2 a.m. The outline on the left shows this name too.',
     'tip.scene.up': 'Scene up\nSwaps this scene with the previous one.',
     'tip.scene.down': 'Scene down\nSwaps this scene with the next one.',
     'tip.scene.addcut': '+ Cut\nAdds a cut at the end of this scene.',
@@ -5626,7 +5629,8 @@ function renderSetting() {
   setting.characters.forEach((ch, i) => {
     for (const [k, v] of Object.entries(newChar())) if (ch[k] === undefined) ch[k] = Array.isArray(v) ? [] : v; // 예전 카드에 없던 칸(비중·나이…)도 빈 값으로
     const field = (tag, cls, ph, key) => { const e = el(tag, { class: cls, placeholder: t(ph) }); e.value = ch[key] ?? ''; e.addEventListener('input', () => { ch[key] = key === 'name' ? e.value.trim() : e.value; touch(); }); return e; };
-    const lab = (key, node, wide) => board ? el('label', { class: 'cf' + (wide ? ' cf-wide' : '') }, el('span', { class: 'cf-l' }, t('cf.' + key)), node) : node;
+    // 카드형(오른쪽 좁은 창)도 칸 이름을 단다: 글을 쓰고 나면 안내 글이 사라져 무슨 칸인지 알 수 없었다 (2026-12-05 점검)
+    const lab = (key, node, wide) => el('label', { class: 'cf' + (wide ? ' cf-wide' : '') }, el('span', { class: 'cf-l' }, t('cf.' + key)), node);
     const head = el('div', { class: 'char-head' }, field('input', 'txt', 'char.name.ph', 'name'),
       btn('✕', t('tip.char.del'), async () => { if (await ask(t('confirm.char.del', { name: ch.name || t('noname') }))) { setting.characters.splice(i, 1); renderSetting(); touch(); } }, 'small'));
     const status = el('div', { class: 'ai-status', 'aria-live': 'polite' });
@@ -5653,10 +5657,10 @@ function renderSetting() {
       formsBox(ch)));
     else box.append(el('div', { class: 'char' },
       head,
-      field('input', 'txt', 'char.role.ph', 'role'), aka, sheetBox(ch),
-      field('textarea', 'box-ta', 'char.look.ph', 'look'), field('input', 'txt', 'char.voice.ph', 'voice'), art,
+      lab('role', field('input', 'txt', 'char.role.ph', 'role')), lab('aka', aka), sheetBox(ch),
+      lab('look', field('textarea', 'box-ta', 'char.look.ph', 'look')), lab('voice', field('input', 'txt', 'char.voice.ph', 'voice')), lab('art', art),
       imgList(ch.refs, { rolePh: t('char.img.ph'), addLabel: t('btn.addcharimg'), extra: () => [charPicBtn(ch, status)] }),
-      field('textarea', 'box-ta', 'char.memo.ph', 'memo'), formsBox(ch)));
+      lab('memo', field('textarea', 'box-ta', 'char.memo.ph', 'memo')), formsBox(ch)));
   });
   renderWhenList();
   renderNovelSetting(); // 소설: 문체 세로 탭
@@ -8043,7 +8047,7 @@ function indentKey(e, ta) {
 }
 
 function renderSceneRow(s, si) {
-  const head = el('input', { class: 'scene-head', placeholder: t('scene.head.ph') });
+  const head = el('input', { class: 'scene-head', placeholder: t('scene.head.ph'), 'data-tip': t('tip.scene.head') }); // 씬 머리 칸에도 말풍선 (2026-12-05 점검 10차)
   head.value = s.heading;
   head.addEventListener('input', () => { s.heading = head.value; touch(); renderRail(); });
   return el('tr', { class: 'scene-row' }, el('th', { colspan: '5' }, el('div', { class: 'scene-bar' },

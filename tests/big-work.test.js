@@ -69,5 +69,11 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   // 11) 마우스로 창을 열어 첫 칸에 저절로 커서가 가면 말풍선을 띄우지 않음(키보드로 옮기면 뜸), 작품 설정 창 고르기 글 잘림
   ok(/if \(Date\.now\(\) - lastPointer < 1500\) return;/.test(html) && /addEventListener\('keydown', \(\) => \{ lastPointer = 0; \}, true\)/.test(html), '포커스 말풍선은 키보드로 옮겼을 때만');
   ok(/#set-body \.rating-row select\{font-size:14px/.test(html), '좁은 작품 설정 창의 고르기 글씨');
+  // 12) 캐릭터 카드 보기에서도 칸마다 이름표(역할·외모·말투…)가 보이게
+  ok(/\.char:not\(\.board\) \.cf \.cf-l\{/.test(html), '캐릭터 카드 보기: 칸 이름표');
+  run(`if (!setting.characters.length) setting.characters.push(newChar()); showTab('conti'); renderSetting()`);
+  const cardLabels = w.document.querySelectorAll('.char:not(.board) .cf-l').length;
+  ok(cardLabels > 0, '캐릭터 카드에 칸 이름표가 그려짐 (' + cardLabels + ')');
+    ok([...w.document.querySelectorAll('input.scene-head')].every(x => x.dataset.tip), '씬 머리 칸에도 말풍선');
   process.exit();
 })();

@@ -310,6 +310,8 @@ function createWindow() {
 /* ---------- 시작 ---------- */
 // 개발판은 설치판과 기록·"한 개만 켜기"를 따로 쓴다 (개발판을 켜도 설치판 창에 파일이 넘어가지 않게)
 if (!app.isPackaged) app.setPath('userData', app.getPath('userData') + '-dev');
+// 창의 앱 ID = 설치기가 바로 가기에 적는 앱 ID(package.json build.appId). 같아야 작업 표시줄 고정 아이콘과 켜진 창이 한 아이콘으로 묶이고 판을 올려도 고정이 남는다
+else if (process.platform === 'win32') app.setAppUserModelId(process.env.NADO_APP_ID || 'com.atrnova.nadoboard');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   // 이미 켜져 있을 때 .ndc를 두 번 누르면 새로 켜지지 않고 지금 창에서 연다

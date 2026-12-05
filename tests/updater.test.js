@@ -17,7 +17,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop/package.json'), 
   // 2026-12-05 대표님 "새로 깔 때마다 작업표시줄에 고정해놓은 앱아이콘이 사라지는데": 덮어 깔아도 바로 가기·고정을 남김
   const nsh = fs.readFileSync(path.join(ROOT, 'desktop/build/installer.nsh'), 'utf8'), mainJs = fs.readFileSync(path.join(ROOT, 'desktop/main.js'), 'utf8');
   ok(pkg.build.nsis.include === 'build/installer.nsh' && /!macro customPageAfterChangeDir[\s\S]*!undef allowToChangeInstallationDirectory[\s\S]*!macroend/.test(nsh), '덮어 깔기(/S·설치 파일 다시 받기)에도 이전 판 제거기에 --keep-shortcuts: 폴더 고르기 화면 뒤에서 표시를 지움');
-  ok(mainJs.includes(`app.setAppUserModelId(process.env.NADO_APP_ID || '${pkg.build.appId}')`), '창의 앱 ID = 바로 가기의 앱 ID (' + pkg.build.appId + ')');
+  ok(mainJs.includes('app.setAppUserModelId(process.env.NADO_APP_ID || channelLib.appIdOf(PKG))') && require(path.join(__dirname, '..', 'desktop', 'lib', 'channel')).appIdOf(pkg) === pkg.build.appId, '창의 앱 ID = 바로 가기의 앱 ID (' + pkg.build.appId + ', 시험판은 따로: desktop-channel.test.js)');
 
   // 2) 개발판은 꺼짐
   const dev = setupUpdater({ app: { isPackaged: false, getVersion: () => '0.1.1' } });
@@ -50,7 +50,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop/package.json'), 
 
   // 4) main.js: 다시 시작 전에 저장 안 한 글·AI 일을 한 번 더 본다
   const main = fs.readFileSync(path.join(ROOT, 'desktop/main.js'), 'utf8');
-  ok(/nado:update-restart/.test(main) && /window\.nadoIsDirty\?\.\(\) \|\| window\.nadoAiBusy\?\.\(\)/.test(main) && /setupUpdater\(\{ app, send: sendUpdate \}\)/.test(main), 'main: 다시 시작 전 확인, 상태를 편집기에 보냄');
+  ok(/nado:update-restart/.test(main) && /window\.nadoIsDirty\?\.\(\) \|\| window\.nadoAiBusy\?\.\(\)/.test(main) && /setupUpdater\(\{ app, send: sendUpdate, disabled: TEST_BUILD \}\)/.test(main), 'main: 다시 시작 전 확인, 상태를 편집기에 보냄');
 
   // 5) 편집기
   const html = fs.readFileSync(path.join(ROOT, 'nadoboard.html'), 'utf8');

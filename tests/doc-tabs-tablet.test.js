@@ -53,7 +53,7 @@ const w = dom.window, $ = s => w.document.querySelector(s), run = s => w.eval(s)
   ok(run('onTablet()') && run('isTouch()'), '태블릿판으로 뜸 (tablet-shim 연결)');
   const bar = $('#doc-tabs');
   ok(!bar.hidden && bar.querySelectorAll('.doc-tab').length === 1 && bar.querySelector('.dt-add') && run('!!window.__nadoHub'), '태블릿에서도 가운데 칸 맨 위에 작품 탭 줄 (PC판과 같은 모양: 탭 + [+])');
-  ok($('.dt-add').dataset.tip.startsWith('새 탭\n') && $('.dt-add').dataset.tip.includes('5개까지') && run('DT_MAX') === 5, '태블릿은 메모리가 적어 탭 5개까지 (말풍선에도)');
+  ok($('.dt-add').dataset.tip.startsWith('새 탭 (Ctrl+T)\n') && $('.dt-add').dataset.tip.includes('5개까지') && run('DT_MAX') === 5, '태블릿은 메모리가 적어 탭 5개까지 (말풍선에도)');
   ok(/@media \(pointer:coarse\)\{\.doc-tab\{[^}]*\}\.doc-tab>\.dt-go\{min-height:44px/.test(editor) && /\.doc-tab>\.dt-x\{min-width:44px;min-height:44px/.test(editor) && /\.dt-add\{min-width:48px;min-height:44px/.test(editor), '손가락으로 누르기 쉽게: 탭·닫기·[+] 높이 44px 이상');
   ok(addCount === 1, '뒤로 가기는 맨 위 창이 한 번만 받음');
   // 새 탭 (iframe)

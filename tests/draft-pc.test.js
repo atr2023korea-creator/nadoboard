@@ -1,0 +1,42 @@
+// 2026-12-05 점검(워드 자동 복구·포토샵 복구 정보와 비교): PC판은 갑자기 꺼지면 저장 안 한 고침이 모두 사라졌다(초안은 터치 기기만).
+// → PC도 30초마다 이 컴퓨터에 초안(작품 파일은 안 건드림), 다시 켜면 되살릴지 묻는다. 정상으로 닫으면 지운다.
+const { JSDOM } = require('jsdom');
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'nadoboard.html'), 'utf8');
+const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
+const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
+const mk = (seed = {}) => new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/?nohome', beforeParse(x) { for (const [k, v] of Object.entries(seed)) x.localStorage.setItem(k, v); x.window.__autoAsk = undefined; x.Element.prototype.scrollIntoView = () => { }; x.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; x.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new x.Event('close')); }; } }).window;
+const drafts = w => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); if (k.startsWith('nadoboard-draft')) o[k] = w.localStorage.getItem(k); } return o; };
+(async () => {
+  const w = mk(); await wait(400);
+  const run = s => w.eval(s);
+  ok(!run('isTouch()'), 'PC로 시험');
+  run(`addCut(); doc.scenes[0].cuts[0].scene = '꺼지기 전에 쓴 글'; touch(); keepDraftPc()`);
+  let d = drafts(w), keys = Object.keys(d);
+  ok(keys.length === 1 && keys[0].startsWith('nadoboard-draft:pc:') && JSON.parse(d[keys[0]]).doc.includes('꺼지기 전에 쓴 글'), '저장 안 한 고침이 있으면 PC 초안을 남김 (창마다 따로)');
+  ok(/setInterval\(keepDraftPc, DRAFT_EVERY\)/.test(html) && run('DRAFT_EVERY') === 30000, '30초마다 남김');
+  run(`dirty = false; keepDraftPc()`);
+  ok(Object.keys(drafts(w)).length === 0, '저장해서 고칠 것이 없으면 초안을 지움');
+  run(`dirty = true; keepDraftPc()`);
+  w.dispatchEvent(new w.Event('pagehide'));
+  ok(Object.keys(drafts(w)).length === 0, '정상으로 닫으면(저장 / 저장 안 하고 닫기) 초안을 지움');
+
+  // 갑자기 꺼진 뒤 다시 켬: 오래된 초안이 남아 있음 → 되살릴지 묻고 되살림
+  run(`keepDraftPc()`); d = drafts(w); const k0 = Object.keys(d)[0], old = JSON.parse(d[k0]); old.at = Date.now() - 5 * 60000; old.folder = '나도웹툰';
+  let asked = '';
+  const w2 = mk({ [k0]: JSON.stringify(old) });
+  w2.eval(`ask = m => { window.__asked = m; return Promise.resolve(true); }`);
+  await wait(600);
+  asked = w2.eval('window.__asked || ""');
+  ok(/저장하지 않은 초안이 있어요 \(나도웹툰\//.test(asked), '다시 켜면 가운데 창으로 되살릴지 물음 (작품 폴더 이름도)');
+  ok(w2.eval('doc.scenes[0].cuts[0].scene') === '꺼지기 전에 쓴 글' && w2.eval('dirty'), '되살린 글은 저장 안 한 상태로');
+  ok(Object.keys(drafts(w2)).filter(k => k === k0).length === 0, '물어본 초안은 지움 (다음에 또 묻지 않음)');
+
+  // 다른 창이 지금 쓰는 중인 초안(90초 안)은 묻지도 지우지도 않음
+  const live = { ...old, at: Date.now() - 10000 };
+  const w3 = mk({ 'nadoboard-draft:pc:other': JSON.stringify(live) });
+  w3.eval(`ask = m => { window.__asked = m; return Promise.resolve(true); }`);
+  await wait(600);
+  ok(!w3.eval('window.__asked') && w3.localStorage.getItem('nadoboard-draft:pc:other'), '다른 창이 살아 있으면 그 창의 초안은 건드리지 않음');
+  process.exit();
+})();

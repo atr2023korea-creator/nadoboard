@@ -19,7 +19,7 @@ const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now(
   await wait(300);
   const bar = $('#doc-tabs');
   ok(!bar.hidden && bar.querySelectorAll('.doc-tab').length === 1 && bar.querySelector('.dt-add'), '가운데 칸 맨 위 탭 줄: 지금 작품 탭 1개 + [+]');
-  ok([...bar.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')) && $('.dt-add').dataset.tip.startsWith('새 탭\n'), '탭 줄 버튼마다 말풍선 (이름 + 사용법)');
+  ok([...bar.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')) && $('.dt-add').dataset.tip.startsWith('새 탭 (Ctrl+T)\n'), '탭 줄 버튼마다 말풍선 (이름 + 사용법)');
   ok(!$('#b-newtab').hidden && $('#b-newtab').dataset.tipKey === 'tip.m.newTab', '파일 메뉴 [새 탭]');
   // AI 작업 현황: 이 탭
   ok($('#ai-jobs').hidden, 'AI 일이 없으면 AI 작업 줄은 숨김');

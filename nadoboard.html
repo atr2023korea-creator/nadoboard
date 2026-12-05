@@ -379,6 +379,10 @@ dialog>h3:first-of-type{padding-right:36px}
 #tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow-strong);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
+#findbar{position:fixed;top:calc(var(--top-h,90px) + 8px);right:16px;z-index:45;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 32px);padding:8px 10px;background:var(--surf,var(--bg));border:1px solid var(--soft);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#findbar[hidden]{display:none}#findbar input{width:180px;margin:0}#findbar .find-rep{display:flex;align-items:center;gap:6px}#findbar.no-rep .find-rep{display:none}
+.find-on{outline:2px solid var(--accent,#3b82f6)!important;outline-offset:-2px;background:color-mix(in srgb,var(--accent,#3b82f6) 8%,transparent)!important}
+#find-n{min-width:52px;font-size:13px;color:var(--muted);text-align:center}#find-n.none{color:var(--c-del,#d33)}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;background:var(--ink);color:var(--on-ink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 #toast.show{opacity:1}
 /* 화면 안 확인 창 (아티팩트에서는 confirm·prompt 창이 뜨지 않음) */
@@ -508,9 +512,10 @@ header.bar .titlebar{grid-template-columns:minmax(max-content,1fr) minmax(200px,
 .tabs::-webkit-scrollbar{display:none}
 body.rail-on table,body.prev-on table{min-width:720px}
 .tabs [role=tab]{border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:transparent;padding:7px 16px;font-size:14px;color:var(--muted);white-space:nowrap;margin-bottom:-1px}
+@media (max-width:1100px){.tabs [role=tab]{padding:7px 9px}} /* 좁은 창에서도 위 탭이 다 보이게 */
 .tabs [role=tab]:hover{color:var(--ink);background:var(--on-bg)}
 .tabs [role=tab].on{background:var(--bg);border-color:var(--soft);color:var(--ink);font-weight:700}
-.tabbar #fname{margin-left:auto;padding-bottom:7px}
+.tabbar #fname{margin-left:auto;padding-bottom:7px;flex-shrink:1000;min-width:0} /* 창이 좁으면 파일 이름이 먼저 줄어든다 (탭이 잘려 '파일 내용 보기'가 안 보이던 것, 12-05 점검) */
 /* 빠른 새 프로젝트 (2026-12-04 대표님 2번): + 표시와 함께 묶음, 웹툰 녹색 · 소설 노랑 · 영상 빨강 */
 .quick-new{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 8px;margin:0 10px 0 4px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);flex:none;align-self:center}
 .qn-plus{font-weight:800;font-size:16px;color:var(--muted);margin-right:2px}
@@ -2161,6 +2166,11 @@ body.narrow header.bar .dd hr{display:none}
           </div></div>
         <div class="tb-menu" id="m-edit"><button id="mb-edit" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="e" data-i18n="mb.edit"></button>
           <div class="dd" role="menu">
+            <button id="e-undo" role="menuitem" data-ic="↩️" data-kbd="Ctrl+Z" data-i18n="ctx.undo" data-tip-key="tip.undo"></button>
+            <button id="e-redo" role="menuitem" data-ic="↪️" data-kbd="Ctrl+Y" data-i18n="ctx.redo" data-tip-key="tip.redo"></button>
+            <button id="e-find" role="menuitem" data-ic="🔍" data-kbd="Ctrl+F" data-i18n="find.menu" data-tip-key="tip.find.menu"></button>
+            <button id="e-replace" role="menuitem" data-ic="🔍" data-kbd="Ctrl+H" data-i18n="find.rmenu" data-tip-key="tip.find.rmenu"></button>
+            <hr>
             <button id="t-addscene" class="hm" role="menuitem" data-ic="🎬" data-i18n="tb.addscene" data-tip-key="tip.tb.addscene"></button>
             <button id="t-addcut" class="hm" role="menuitem" data-ic="➕" data-i18n="tb.addcut" data-tip-key="tip.tb.addcut"></button>
             <hr>
@@ -2753,6 +2763,18 @@ body.narrow header.bar .dd hr{display:none}
 </div>
 <div id="doc-frames"></div>
 <div id="tip" role="tooltip"></div>
+<div id="findbar" role="search" hidden>
+  <input id="find-q" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="find.ph" data-tip-key="tip.find.q">
+  <span id="find-n" aria-live="polite"></span>
+  <button id="find-prev" type="button" class="small" data-i18n="find.prev" data-tip-key="tip.find.prev"></button>
+  <button id="find-next" type="button" class="small" data-i18n="find.next" data-tip-key="tip.find.next"></button>
+  <span class="find-rep">
+    <input id="find-r" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="find.rph" data-tip-key="tip.find.r">
+    <button id="find-one" type="button" class="small" data-i18n="find.one" data-tip-key="tip.find.one"></button>
+    <button id="find-all" type="button" class="small" data-i18n="find.all" data-tip-key="tip.find.all"></button>
+  </span>
+  <button id="find-x" type="button" class="small" data-i18n="find.x" data-tip-key="tip.find.x"></button>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -2857,7 +2879,7 @@ const I18N = {
     'tb.insp': '컷 속성', 'tip.tb.insp': '컷 속성\n오른쪽에 고른 컷의 콘티·레퍼런스·생성 패널을 열거나 닫아요. 표에서 컷을 누르면 패널 대상이 따라 바뀌어요.',
     'view.insp': '컷 속성 패널', 'tip.view.insp': '컷 속성 패널\n오른쪽 컷 속성 패널을 보이거나 숨겨요.',
     'tip.cut.more': '컷 메뉴\n콘티·레퍼런스·생성 도구, 그림 만들기, 옮기기, 넣기, 지우기. 컷 줄을 오른쪽 클릭해도 열려요.',
-    'ctx.sketch': '콘티 도구', 'ctx.refs': '레퍼런스 관리', 'ctx.gen': '프롬프트·결과', 'ctx.img': 'AI 그림 만들기', 'ctx.up': '위로 옮기기', 'ctx.down': '아래로 옮기기', 'ctx.ins': '아래에 컷 넣기', 'ctx.del': '컷 지우기',
+    'ctx.sketch': '콘티 도구', 'ctx.refs': '레퍼런스 관리', 'ctx.gen': '프롬프트·결과', 'ctx.img': 'AI 그림 만들기', 'ctx.up': '위로 옮기기', 'ctx.down': '아래로 옮기기', 'ctx.ins': '아래에 컷 넣기', 'ctx.del': '컷 지우기', 'find.menu': '찾기', 'tip.find.menu': '찾기 (Ctrl+F)\n이 화의 글(컷 칸·소설 본문)에서 낱말을 찾아요. Enter = 다음, Shift+Enter = 앞, Esc = 닫기.', 'find.rmenu': '바꾸기', 'tip.find.rmenu': '바꾸기 (Ctrl+H)\n이 화의 글에서 낱말을 찾아 다른 낱말로 바꿔요. 바꾼 것은 되돌리기(Ctrl+Z)로 돌릴 수 있어요.', 'find.ph': '찾을 글', 'tip.find.q': '찾을 글\n이 화의 컷 칸·소설 본문에서 찾아요. 치는 대로 찾고, Enter = 다음, Shift+Enter = 앞.', 'find.prev': '앞', 'tip.find.prev': '앞 찾기 (Shift+Enter)\n앞쪽에서 찾은 곳으로 가요.', 'find.next': '다음', 'tip.find.next': '다음 찾기 (Enter)\n다음 찾은 곳으로 가요. 끝에서는 처음으로 돌아가요.', 'find.rph': '바꿀 글', 'tip.find.r': '바꿀 글\n찾은 글을 이 글로 바꿔요. 비우면 찾은 글을 지워요.', 'find.one': '바꾸기', 'tip.find.one': '바꾸기\n지금 고른 곳 하나를 바꾸고 다음으로 가요.', 'find.all': '모두 바꾸기', 'tip.find.all': '모두 바꾸기\n이 화에서 찾은 곳을 한꺼번에 바꿔요. 한 번의 되돌리기(Ctrl+Z)로 모두 돌릴 수 있어요.', 'find.x': '닫기', 'tip.find.x': '찾기 닫기 (Esc)\n찾기 막대를 닫아요.', 'find.count': '{i}/{n}', 'find.none': '없음', 'find.replaced': '{n}곳을 바꿨어요', 'ctx.undo': '되돌리기', 'ctx.redo': '다시 하기', 'tip.undo': '되돌리기 (Ctrl+Z)\n이 화에서 방금 한 일을 하나씩 되돌려요. 글 고치기뿐 아니라 컷·씬 지우기·옮기기, AI가 바꾼 내용까지 되돌릴 수 있어요(최근 100단계).\n시놉시스·설정 같은 다른 글 칸에서는 그 칸의 글만 되돌려요.', 'tip.redo': '다시 하기 (Ctrl+Y 또는 Ctrl+Shift+Z)\n되돌린 일을 다시 해요.', 'undo.none': '더 되돌릴 것이 없어요', 'redo.none': '다시 할 것이 없어요', 'undo.done': '되돌렸어요', 'redo.done': '다시 했어요', 'undo.busy': 'AI가 이 화에서 일하는 중이라 지금은 되돌릴 수 없어요. AI가 끝난 뒤에 해 주세요',
     'tip.ctx.sketch': '콘티 도구\n오른쪽 컷 속성의 [콘티] 탭을 열어요.', 'tip.ctx.refs': '레퍼런스 관리\n오른쪽 컷 속성의 [레퍼런스] 탭을 열어요.', 'tip.ctx.gen': '프롬프트·결과\n오른쪽 컷 속성의 [생성] 탭을 열어요.',
     'dev.h': '🎬 연출 장치 고르기', 'tip.dev.h': '연출 장치 고르기\n목차·얼개를 짤 때 Claude가 꼭 쓸 연출 장치를 골라요. 누르면 펼쳐져요. 고른 것만 요청에 들어가요(목차에는 구성 묶음, 화에는 전부, 그림에는 카메라).',
     'dev.desc': '처음에는 고른 장르에 맞춰 켜져 있어요. 누르면 켜고 끄고, 고른 것은 다음에도 기억해요.', 'dev.sum': '{n}개 고름', 'dev.one': '하나만',
@@ -3271,12 +3293,12 @@ const I18N = {
     'toast.opened': "'{name}'을 열었어요", 'toast.openedMissing': "'{name}'을 열었어요. 찾지 못한 그림 {n}개",
     'toast.emptyFolder': "'{name}' 폴더에 대본이 없어서 새 화로 시작해요", 'toast.notNdc': '나도콘티(.ndc) 파일이 아니에요',
     'toast.newEp': '{ep}를 시작해요', 'toast.newEpNoNum': '새 화', 'toast.copied': '작품 설정과 대본을 복사했어요. 그림은 assets 폴더에서 함께 올려 주세요',
-    'toast.copyFail': '복사하지 못했어요', 'toast.needChrome': '크롬(또는 엣지)에서 열어야 폴더에 저장할 수 있어요',
+    'toast.copyFail': '복사하지 못했어요', 'fail.again': '다시 한 번 해 보세요. 계속 안 되면 [배우기] → 고객센터에 알려 주세요.', 'toast.needChrome': '크롬(또는 엣지)에서 열어야 폴더에 저장할 수 있어요',
     'toast.sketch': '콘티 그림을 넣었어요', 'toast.ref': '레퍼런스를 넣었어요', 'toast.refImg': '레퍼런스 그림을 넣었어요',
     'toast.httpOnly': 'http로 시작하는 주소만 넣을 수 있어요', 'toast.urlFallback': '그림을 가져오지 못해서 주소로 연결했어요',
     'toast.dropNdc': '대본은 [열기]로 작품 폴더를 골라서 열어 주세요 (그림도 함께 불러와요)',
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
-    'confirm.unsavedOpen': '저장하지 않은 내용이 있어요. 그래도 열까요?', 'confirm.unsavedNew': '저장하지 않은 내용이 있어요. 새 화를 만들까요?',
+    'confirm.unsavedOpen': '저장하지 않은 내용이 있어요. 그래도 열까요?', 'unsv.h': '저장하지 않은 고침이 있어요', 'unsv.why': "'{name}'에 저장하지 않은 고침이 있어요. 다른 것을 열기 전에 저장할까요?", 'btn.unsvSave': '저장하고 열기', 'tip.unsvSave': '저장하고 열기\n지금 화를 저장한 다음 열어요. 저장하지 못하면 열지 않아요.', 'btn.unsvDrop': '저장 안 함', 'tip.unsvDrop': '저장 안 함\n고친 것을 버리고 열어요. 버린 고침은 되살릴 수 없어요.', 'tip.unsvCancel': '취소\n열지 않고 지금 화로 돌아가요.', 'confirm.unsavedNew': '저장하지 않은 내용이 있어요. 새 화를 만들까요?',
     'confirm.overwrite': "'{name}' 파일이 이미 있어요. 덮어쓸까요?", 'prompt.filename': '파일 이름', 'sn.h': '저장', 'sn.title': '작품 이름', 'sn.ep': '화', 'sn.file': '저장할 파일: {name}', 'sn.need': '작품 이름을 적어 주세요', 'sn.save': '저장', 'tip.sn.title': '작품 이름\n이 작품의 제목이에요. 저장할 파일 이름의 앞부분이 돼요.', 'tip.sn.ep': '화\n몇 화인지 숫자로 적어요. 파일 이름의 뒷부분이 돼요 (예: 1화).', 'tip.sn.save': '저장\n작품 이름과 화로 파일을 만들어 저장해요. 처음이면 저장할 폴더를 골라요.',
     'syn.keyLines': '핵심 대사', 'syn.keyLines.desc': '꼭 나오게 하고 싶은 대사를 한 줄에 하나 (선택). AI 목차가 그 대사가 터질 화를 잡아요.', 'syn.keyLines.ph': '예) 그건 네 그림이 아니야. (중반, 서연이 민수에게)\n예) 이번엔 끝까지 그릴 거야.', 'tip.syn.keyLines': '핵심 대사\n작품에서 꼭 나오게 하고 싶은 대사를 한 줄에 하나씩 적어요. 괄호에 언제쯤·누가 말하는지 적어도 돼요. [AI 목차]가 대사마다 가장 크게 터질 화를 골라 그 화에 넣고, 목차에 \'- 핵심 대사:\' 줄로 보여 줘요. 작품설정.md에 저장돼요.',
     'keyHint': '추천: 꼭 나오게 하고 싶은 핵심 대사를 적어 두면 AI가 그 대사가 터질 화를 잡아 목차를 짜요.', 'keyHint.on': '핵심 대사 {n}개를 AI가 알맞은 화에 넣어요. 목차의 \'- 핵심 대사:\' 줄에서 몇 화에 들어갔는지 볼 수 있어요.', 'btn.keyHintGo': '핵심 대사 적기', 'tip.keyHintGo': '핵심 대사 적기\n시놉시스 아래 핵심 대사 칸으로 가요.', 'btn.keyHintX': '닫기', 'tip.keyHintX': '닫기\n이 추천을 닫아요. 다시 뜨지 않아요. 핵심 대사 칸은 그대로 쓸 수 있어요.',
@@ -3489,9 +3511,9 @@ const I18N = {
     'save.clash.h': '연 뒤에 다른 기기에서 바뀐 파일이 있어요', 'save.clash.why': '{files}: 이 파일을 연 뒤에 다른 기기(클라우드)나 바깥에서 바뀌었어요. 내 판으로 저장하면 그 내용이 사라져요.',
     'btn.saveMine': '내 것으로 저장', 'tip.saveMine': '내 것으로 저장\n지금 화면의 판으로 덮어써요. 다른 기기에서 바뀐 내용은 사라져요(백업은 남아요).', 'btn.openTheirs': '받은 것 열기', 'tip.openTheirs': '받은 것 열기\n디스크의(다른 기기에서 받은) 판을 다시 열어요. 지금 저장 안 한 고침은 사라져요.',
     'ai.queued': '앞의 요청이 끝나면 이어서 시작해요', 'ai.prog.queued': '차례를 기다리는 중 · 앞 요청이 끝나면 시작해요', 'ai.prog.left': '진행 중 · 약 {s}초 남음', 'ai.prog.leftMin': '진행 중 · 약 {m}분 남음', 'ai.prog.wait': '진행 중 · 거의 다 됐어요, 조금만 기다려 주세요', 'ai.prog.over': '예상보다 오래 걸려요. 아직 쓰는 중이에요', 'ai.est.min': '예상 약 {m}분', 'ai.est.sec': '예상 약 {s}초', 'ai.size.outline': '목차 {n}화', 'ai.size.outlineAt': '목차 {i}/{n}화', 'btn.aiOutlineCont': 'AI 목차 이어서 쓰기', 'tip.aiOutlineCont': 'AI 목차 이어서 쓰기\n긴 목차를 10화씩 나눠 쓰다 멈췄을 때, 이미 쓴 화는 두고 남은 화부터 AI가 이어서 써요. 크레딧이 들어요.', 'tree.chunk.fail': '목차를 {got}화까지 썼어요({eps}화 중). 쓴 화는 그대로 있어요. [AI 목차 이어서 쓰기]를 누르면 {next}화부터 다시 써요.', 'tree.chunk.done': '목차 {n}화를 {k}번에 나눠 다 썼어요', 'ai.size.next': '다음 부 {n}화', 'ai.size.ep': '{no}화 얼개 {n}컷', 'ai.size.once': '얼개 {n}컷', 'ai.size.novel': '소설 약 {n}자',
-    'dt.new': '새 탭', 'dt.add': '+', 'tip.dt.add': '새 탭\n새 작품 탭을 열어요. 한 탭에서 AI가 일하는 동안 다른 탭에서 다른 작품을 작업할 수 있어요. 탭은 {n}개까지 열 수 있어요.',
-    'tip.dt.go': '{name}\n이 탭의 작품으로 바꿔요. 탭마다 작품·저장·AI 작업이 따로예요.', 'tip.dt.goAi': '{name}\nAI 작업 {n}개 진행 중 · {pct}%\n이 탭의 작품으로 바꿔요.', 'dt.unsaved': '저장 안 함', 'dt.epName': '{title} {n}화', 'dt.newProj': '새 {m} 프로젝트', 'dt.med.webtoon': '웹툰', 'dt.med.novel': '소설', 'dt.med.video': '영상', 'tip.winfo.title': '작품명\n작품 이름을 써요. 가운데 프로젝트 탭에 "작품명 몇 화"로 보여요. 시놉시스와 작품 설정 칸은 같은 값이에요.', 'tip.winfo.author': '작가\n작가 이름(필명)을 써요. 화 파일에 함께 저장돼요.', 'tip.winfo.episode': '화\n지금 연 파일이 몇 화인지 숫자로 써요. 프로젝트 탭에 "몇 화"로 보여요.',
-    'dt.x': '닫기', 'tip.dt.x': '탭 닫기\n이 탭을 닫아요. 저장하지 않은 고침이 있으면 먼저 물어봐요.', 'dt.max': '탭은 {n}개까지 열 수 있어요. 안 쓰는 탭을 닫고 다시 해 주세요.',
+    'dt.new': '새 탭', 'dt.add': '+', 'tip.dt.add': '새 탭 (Ctrl+T)\n새 작품 탭을 열어요. 한 탭에서 AI가 일하는 동안 다른 탭에서 다른 작품을 작업할 수 있어요. 탭은 {n}개까지 열 수 있어요.\n탭 사이 옮기기: Ctrl+Tab (거꾸로 Ctrl+Shift+Tab)',
+    'tip.dt.go': '{name}\n이 탭의 작품으로 바꿔요(다음 탭 Ctrl+Tab). 탭마다 작품·저장·AI 작업이 따로예요.', 'tip.dt.goAi': '{name}\nAI 작업 {n}개 진행 중 · {pct}%\n이 탭의 작품으로 바꿔요.', 'dt.unsaved': '저장 안 함', 'dt.epName': '{title} {n}화', 'dt.newProj': '새 {m} 프로젝트', 'dt.med.webtoon': '웹툰', 'dt.med.novel': '소설', 'dt.med.video': '영상', 'tip.winfo.title': '작품명\n작품 이름을 써요. 가운데 프로젝트 탭에 "작품명 몇 화"로 보여요. 시놉시스와 작품 설정 칸은 같은 값이에요.', 'tip.winfo.author': '작가\n작가 이름(필명)을 써요. 화 파일에 함께 저장돼요.', 'tip.winfo.episode': '화\n지금 연 파일이 몇 화인지 숫자로 써요. 프로젝트 탭에 "몇 화"로 보여요.',
+    'dt.x': '닫기', 'tip.dt.x': '탭 닫기 (Ctrl+W)\n이 탭을 닫아요. 저장하지 않은 고침이 있으면 먼저 물어봐요.', 'dt.max': '탭은 {n}개까지 열 수 있어요. 안 쓰는 탭을 닫고 다시 해 주세요.',
     'dt.dupH': '이미 다른 탭에 열려 있어요', 'dt.dup': '이 화는 「{name}」 탭에 이미 열려 있어요. 두 탭에서 같은 화를 고치면 서로 덮어쓸 수 있어서, 그 탭으로 옮겨요.', 'dt.moved': '이미 열려 있는 탭으로 옮겼어요',
     'dt.maxH': '탭을 더 열 수 없어요', 'dt.failH': '새 탭을 열지 못했어요',
     'dt.closeAi': '이 탭에서 AI 작업이 아직 진행 중이에요. 닫으면 작업이 멈춰요. 그래도 닫을까요?', 'dt.closeSave': '이 탭의 작품을 저장하지 않았어요. 저장하고 닫을까요?', 'dt.closeDrop': '저장하지 않고 닫을까요? 저장하지 않은 고침은 사라져요.',
@@ -3659,7 +3681,7 @@ const I18N = {
     'tb.insp': 'Cut properties', 'tip.tb.insp': 'Cut properties\nOpens or closes the right panel with the selected cut\'s conti, references and generate tabs. Clicking a cut in the table switches the panel to it.',
     'view.insp': 'Cut properties panel', 'tip.view.insp': 'Cut properties panel\nShows or hides the right cut properties panel.',
     'tip.cut.more': 'Cut menu\nConti, reference and generate tools, make image, move, insert, delete. Right-clicking a cut row opens it too.',
-    'ctx.sketch': 'Conti tools', 'ctx.refs': 'Manage references', 'ctx.gen': 'Prompt · results', 'ctx.img': 'AI image', 'ctx.up': 'Move up', 'ctx.down': 'Move down', 'ctx.ins': 'Insert cut below', 'ctx.del': 'Delete cut',
+    'ctx.sketch': 'Conti tools', 'ctx.refs': 'Manage references', 'ctx.gen': 'Prompt · results', 'ctx.img': 'AI image', 'ctx.up': 'Move up', 'ctx.down': 'Move down', 'ctx.ins': 'Insert cut below', 'ctx.del': 'Delete cut', 'find.menu': 'Find', 'tip.find.menu': 'Find (Ctrl+F)\nFinds a word in this episode (cut cells and novel text). Enter = next, Shift+Enter = previous, Esc = close.', 'find.rmenu': 'Replace', 'tip.find.rmenu': 'Replace (Ctrl+H)\nFinds a word in this episode and replaces it with another. Replacements can be undone with Undo (Ctrl+Z).', 'find.ph': 'Find', 'tip.find.q': 'Find\nSearches the cut cells and novel text of this episode as you type. Enter = next, Shift+Enter = previous.', 'find.prev': 'Prev', 'tip.find.prev': 'Previous (Shift+Enter)\nGoes to the previous match.', 'find.next': 'Next', 'tip.find.next': 'Next (Enter)\nGoes to the next match. Wraps to the start at the end.', 'find.rph': 'Replace with', 'tip.find.r': 'Replace with\nMatches become this text. Leave it empty to delete the matches.', 'find.one': 'Replace', 'tip.find.one': 'Replace\nReplaces the selected match and goes to the next.', 'find.all': 'Replace all', 'tip.find.all': 'Replace all\nReplaces every match in this episode at once. One Undo (Ctrl+Z) reverts them all.', 'find.x': 'Close', 'tip.find.x': 'Close find (Esc)\nCloses the find bar.', 'find.count': '{i}/{n}', 'find.none': 'None', 'find.replaced': 'Replaced {n} place(s)', 'ctx.undo': 'Undo', 'ctx.redo': 'Redo', 'tip.undo': 'Undo (Ctrl+Z)\nUndoes what you just did in this episode, one step at a time. Not only typing: deleting or moving cuts and scenes, and changes made by AI too (last 100 steps).\nIn other text boxes such as the synopsis or settings, it undoes only that box.', 'tip.redo': 'Redo (Ctrl+Y or Ctrl+Shift+Z)\nRedoes what you undid.', 'undo.none': 'Nothing more to undo', 'redo.none': 'Nothing to redo', 'undo.done': 'Undone', 'redo.done': 'Redone', 'undo.busy': 'AI is working on this episode, so you cannot undo right now. Please try after AI finishes',
     'tip.ctx.sketch': 'Conti tools\nOpens the [Conti] tab of the right cut properties.', 'tip.ctx.refs': 'Manage references\nOpens the [References] tab of the right cut properties.', 'tip.ctx.gen': 'Prompt · results\nOpens the [Generate] tab of the right cut properties.',
     'dev.h': '🎬 Pick directing devices', 'tip.dev.h': 'Pick directing devices\nChoose the directing devices Claude must use when building the outline. Press to open. Only picked ones go into the request (outline: structure group, episode: all, image: camera).',
     'dev.desc': 'At first they follow your genres. Press to turn on or off; your picks are remembered.', 'dev.sum': '{n} picked', 'dev.one': 'pick one',
@@ -4073,12 +4095,12 @@ const I18N = {
     'toast.opened': "Opened '{name}'", 'toast.openedMissing': "Opened '{name}'. {n} image(s) not found",
     'toast.emptyFolder': "No script in the '{name}' folder, so starting a new episode", 'toast.notNdc': 'This is not a NadoConti (.ndc) file',
     'toast.newEp': 'Starting {ep}', 'toast.newEpNoNum': 'a new episode', 'toast.copied': 'Copied the work settings and script. Upload images from the assets folder too',
-    'toast.copyFail': 'Could not copy', 'toast.needChrome': 'Open in Chrome (or Edge) to save into a folder',
+    'toast.copyFail': 'Could not copy', 'fail.again': 'Please try once more. If it keeps failing, tell us via [Learn] → Support.', 'toast.needChrome': 'Open in Chrome (or Edge) to save into a folder',
     'toast.sketch': 'Added the conti sketch', 'toast.ref': 'Added the reference', 'toast.refImg': 'Added the reference image',
     'toast.httpOnly': 'Only addresses starting with http can be added', 'toast.urlFallback': 'Could not fetch the image, so linked the address instead',
     'toast.dropNdc': 'Open scripts with [Open] by choosing the work folder (images load too)',
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
-    'confirm.unsavedOpen': 'You have unsaved changes. Open anyway?', 'confirm.unsavedNew': 'You have unsaved changes. Start a new episode?',
+    'confirm.unsavedOpen': 'You have unsaved changes. Open anyway?', 'unsv.h': 'You have unsaved changes', 'unsv.why': "'{name}' has unsaved changes. Save before opening something else?", 'btn.unsvSave': 'Save and open', 'tip.unsvSave': 'Save and open\nSaves this episode first, then opens. If it cannot be saved, nothing is opened.', 'btn.unsvDrop': "Don't save", 'tip.unsvDrop': "Don't save\nThrows away the changes and opens. Discarded changes cannot be restored.", 'tip.unsvCancel': 'Cancel\nDoes not open; returns to this episode.', 'confirm.unsavedNew': 'You have unsaved changes. Start a new episode?',
     'confirm.overwrite': "'{name}' already exists. Overwrite?", 'prompt.filename': 'File name', 'sn.h': 'Save', 'sn.title': 'Title', 'sn.ep': 'Episode', 'sn.file': 'File to save: {name}', 'sn.need': 'Enter the title', 'sn.save': 'Save', 'tip.sn.title': 'Title\nThe title of this work. It becomes the first part of the file name.', 'tip.sn.ep': 'Episode\nThe episode number. It becomes the last part of the file name (e.g. ep1).', 'tip.sn.save': 'Save\nSaves the file named from the title and episode. The first time, you pick a folder to save in.',
     'syn.keyLines': 'Key lines', 'syn.keyLines.desc': 'Lines you want to appear for sure, one per line (optional). AI outline picks the episode where each one lands.', 'syn.keyLines.ph': 'e.g. That is not your drawing. (midway, Seoyeon to Minsu)\ne.g. This time I will finish it.', 'tip.syn.keyLines': 'Key lines\nWrite the lines you want in the work, one per line. You can add when and who in brackets. [AI outline] puts each line in the episode where it lands hardest and shows it as a \'- Key line:\' line in the outline. Saved in setting.md.',
     'keyHint': 'Tip: write the key lines you want, and the AI builds the outline around the episodes where they land.', 'keyHint.on': 'The AI will put your {n} key lines in the right episodes. See the \'- Key line:\' lines in the outline.', 'btn.keyHintGo': 'Write key lines', 'tip.keyHintGo': 'Write key lines\nGo to the key lines box under the synopsis.', 'btn.keyHintX': 'Close', 'tip.keyHintX': 'Close\nClose this tip. It will not show again. The key lines box stays.',
@@ -4291,9 +4313,9 @@ const I18N = {
     'save.clash.h': 'A file changed on another device after you opened it', 'save.clash.why': '{files}: this file changed on another device (cloud) or outside after you opened it. Saving your version will discard those changes.',
     'btn.saveMine': 'Save mine', 'tip.saveMine': 'Save mine\nOverwrites with the version on screen. Changes from the other device are discarded (a backup is kept).', 'btn.openTheirs': 'Open received', 'tip.openTheirs': 'Open received\nReopens the version on disk (received from another device). Unsaved edits are discarded.',
     'ai.queued': 'Will start after the previous request finishes', 'ai.prog.queued': 'Waiting · starts when the previous request finishes', 'ai.prog.left': 'In progress · about {s}s left', 'ai.prog.leftMin': 'In progress · about {m} min left', 'ai.prog.wait': 'In progress · almost done, please wait a moment', 'ai.prog.over': 'Taking longer than expected. Still writing', 'ai.est.min': 'about {m} min expected', 'ai.est.sec': 'about {s}s expected', 'ai.size.outline': 'Outline, {n} episodes', 'ai.size.outlineAt': 'Outline {i}/{n} episodes', 'btn.aiOutlineCont': 'AI continue outline', 'tip.aiOutlineCont': 'AI continue outline\nWhen a long outline written 10 episodes at a time stopped, keeps the episodes already written and has the AI continue from the rest. Uses credits.', 'tree.chunk.fail': 'The outline got to episode {got} (of {eps}). The written episodes are kept. Press [AI continue outline] to continue from episode {next}.', 'tree.chunk.done': 'Wrote all {n} episodes of the outline in {k} parts', 'ai.size.next': 'Next part, {n} episodes', 'ai.size.ep': 'Episode {no} draft, {n} cuts', 'ai.size.once': 'Draft, {n} cuts', 'ai.size.novel': 'Novel, about {n} characters',
-    'dt.new': 'New tab', 'dt.add': '+', 'tip.dt.add': 'New tab\nOpens a new work tab. While AI works in one tab, you can work on another work in a different tab. Up to {n} tabs.',
-    'tip.dt.go': '{name}\nSwitches to the work in this tab. Each tab keeps its own work, saving, and AI tasks.', 'tip.dt.goAi': '{name}\n{n} AI task(s) running · {pct}%\nSwitches to the work in this tab.', 'dt.unsaved': 'Not saved', 'dt.epName': '{title} Ep. {n}', 'dt.newProj': 'New {m} project', 'dt.med.webtoon': 'Webtoon', 'dt.med.novel': 'Novel', 'dt.med.video': 'Video', 'tip.winfo.title': 'Title\nThe name of the work. The project tab in the middle shows it as "Title Ep. N". The fields in Synopsis and Work settings share the same value.', 'tip.winfo.author': 'Author\nThe author name (pen name). Saved in the episode file.', 'tip.winfo.episode': 'Episode\nThe episode number of the open file. The project tab shows it as "Ep. N".',
-    'dt.x': 'Close', 'tip.dt.x': 'Close tab\nCloses this tab. If there are unsaved changes, it asks first.', 'dt.max': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
+    'dt.new': 'New tab', 'dt.add': '+', 'tip.dt.add': 'New tab (Ctrl+T)\nOpens a new work tab. While AI works in one tab, you can work on another work in a different tab. Up to {n} tabs.\nMove between tabs: Ctrl+Tab (backward: Ctrl+Shift+Tab)',
+    'tip.dt.go': '{name}\nSwitches to the work in this tab (next tab: Ctrl+Tab). Each tab keeps its own work, saving, and AI tasks.', 'tip.dt.goAi': '{name}\n{n} AI task(s) running · {pct}%\nSwitches to the work in this tab.', 'dt.unsaved': 'Not saved', 'dt.epName': '{title} Ep. {n}', 'dt.newProj': 'New {m} project', 'dt.med.webtoon': 'Webtoon', 'dt.med.novel': 'Novel', 'dt.med.video': 'Video', 'tip.winfo.title': 'Title\nThe name of the work. The project tab in the middle shows it as "Title Ep. N". The fields in Synopsis and Work settings share the same value.', 'tip.winfo.author': 'Author\nThe author name (pen name). Saved in the episode file.', 'tip.winfo.episode': 'Episode\nThe episode number of the open file. The project tab shows it as "Ep. N".',
+    'dt.x': 'Close', 'tip.dt.x': 'Close tab (Ctrl+W)\nCloses this tab. If there are unsaved changes, it asks first.', 'dt.max': 'You can open up to {n} tabs. Close a tab you are not using and try again.',
     'dt.dupH': 'Already open in another tab', 'dt.dup': 'This episode is already open in the "{name}" tab. Editing the same episode in two tabs can overwrite each other, so you will be moved to that tab.', 'dt.moved': 'Moved to the tab where it is already open',
     'dt.maxH': 'Cannot open more tabs', 'dt.failH': 'Could not open a new tab',
     'dt.closeAi': 'AI work is still running in this tab. Closing it stops the work. Close anyway?', 'dt.closeSave': 'The work in this tab is not saved. Save and close?', 'dt.closeDrop': 'Close without saving? Unsaved changes will be lost.',
@@ -4436,6 +4458,9 @@ const IMG_URL_RE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)(\?|#|$)/i;
 const IMG_MD_RE = /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))\)/;
 
 let doc = newDoc();
+// 되돌리기·다시 하기 상태 (아래 '되돌리기·다시 하기'). render()가 먼저 부를 수 있어 여기서 만든다
+const UNDO_MAX = 100, UNDO_GAP = 800;
+let undoStack = [], redoStack = [], undoBase = null, undoDoc = null, undoOpen = false, undoT = 0, undoBusy = false, undoBatch = false;
 let setting = newSetting();
 let settingFile = '';   // 작품 폴더에 이미 있던 작품 설정 파일 이름
 let dir = null;         // 작품 폴더 (FileSystemDirectoryHandle)
@@ -4605,6 +4630,8 @@ function showProblem(what, { code, why, retry, act, info, kind, acts = [], note 
   });
 }
 function openPrefsAt(sel) { $('#b-prefs')?.click(); const k = $(sel)?.closest?.('.pref-row[data-pt]')?.dataset.pt; if (k) setPrefsTab(k); setTimeout(() => { try { $(sel)?.scrollIntoView({ block: 'center' }); } catch { } }, 60); }
+// 안 된 일(저장·복사·불러오기 실패 등)은 몇 초 뒤 사라지는 작은 알림 대신 가운데 창으로 (대표님 규칙 12-01: 오류는 화면 가운데. 12-05 점검: 저장 실패가 작은 알림이라 못 보고 지나갈 수 있었음)
+function failBox(msg) { const m = String(msg || ''), i = m.search(/: |\n/), h = i > 0 ? m.slice(0, i) : m, why = i > 0 ? m.slice(i + (m[i] === ':' ? 2 : 1)).trim() : ''; return showProblem(h, { why: why || t('fail.again') }); }
 function toast(msg) { const x = $('#toast'); x.textContent = msg; x.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => x.classList.remove('show'), 2600); }
 
 /*
@@ -5179,7 +5206,7 @@ async function save(as, { quiet = false, noStyle = false } = {}) {
     scheduleCloud(); // 클라우드: 저장을 몇 초 모아서 맞춘다
   } catch (e) {
     if (e.name === 'AbortError') return;
-    console.error(e); toast(t('toast.saveFail', { msg: e.message }));
+    console.error(e); failBox(t('toast.saveFail', { msg: e.message }));
   } finally { saving = false; }
 }
 // 클라우드 때문에 저절로 저장하지 않는다 (2026-12-03 대표님 결정: 동기화는 작가가 눌러서 한 번만. [지금 동기화]가 저장 안 한 고침을 먼저 저장한다).
@@ -5233,7 +5260,7 @@ async function saveZip(as) {
     for (const [img] of allImgs()) if (img.blob) { img.file = img.blob; img.saved = true; img.blob = null; }
     fileName = name; dirty = false; updateTitle(); refreshText();
     toast(t('toast.zipSaved', { name: zipName }));
-  } catch (e) { console.error(e); toast(t('toast.zipFail', { msg: e?.message || e?.code || '' })); }
+  } catch (e) { console.error(e); failBox(t('toast.zipFail', { msg: e?.message || e?.code || '' })); }
 }
 // 경로 → 파일 묶음으로 작품을 연다 (폴더 고르기, zip, .ndc 하나 공통)
 async function openFiles(map) {
@@ -5281,7 +5308,7 @@ async function openPickedZip(file) {
     const entries = [];
     for (const e of Object.values(z.files)) if (!e.dir && !e.name.startsWith('__MACOSX/')) entries.push([e.name, await e.async('blob')]);
     await openFiles(stripTop(entries));
-  } catch (e) { toast(t('toast.zipFail', { msg: e.message })); }
+  } catch (e) { failBox(t('toast.zipFail', { msg: e.message })); }
 }
 function choose(names, label = n => n) {
   return new Promise(res => {
@@ -5340,7 +5367,7 @@ function prepOpenDlg() {
   if (isNarrow()) $('#zip-in').removeAttribute('accept'); else $('#zip-in').setAttribute('accept', '.zip,.ndc');
 }
 async function openFolder() {
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   if (!canFolder()) { prepOpenDlg(); $('#open-dlg').showModal(); return; }
   let d;
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
@@ -5399,7 +5426,7 @@ async function openDirHandle(d, want, { first = false } = {}) {
 const isDesktop = () => !!window.nadoDesktop;
 // 1) 특정 화 바로 열기
 window.nadoOpenDir = async (dirHandle, fileName) => {
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return false;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return false;
   await openDirHandle(dirHandle, fileName); return true;
 };
 // 2) 저장하고 닫기: 저장이 끝나 dirty 가 풀리면 true
@@ -5971,6 +5998,7 @@ async function shareStyle(ts) {
 
 /* ================= 화면: 표 ================= */
 function render() {
+  if (undoDoc !== doc && !undoBusy) undoReset(); // 새로 연 화: 되돌리기는 여기부터
   applyStatic(); renderMed(); renderEpNav(); initColResize(); renderCutSize();
   renderWinfo();
   renderRating();
@@ -6193,6 +6221,23 @@ function aiPendingPut() {
   renderAip();
 }
 function aiPendingDrop() { novelProp = null; dirProp = null; render(); renderAip(); }
+// 저장 안 한 고침이 있을 때 다른 화·작품을 열기 전 (2026-12-05 점검: 워드·포토샵은 [저장] [저장 안 함] [취소]).
+// 예전엔 "그래도 열까요?" [확인]/[취소]뿐이라 저장하려면 취소 → 저장 → 다시 열기를 해야 했다. 돌려주는 값: 계속해도 되면 true
+const ASK0 = ask;
+async function unsavedGuard() {
+  if (!dirty) return true;
+  if (window.__autoAsk !== undefined || ask !== ASK0) return ask(t('confirm.unsavedOpen')); // 자동 시험이 ask 를 바꿔 둔 경우
+  let pick = '';
+  const cb = $('#prob-close'), lab = cb.textContent, tip = cb.dataset.tip;
+  const name = fileName ? viewPath(fileName) : t('fname.newShort');
+  const p = showProblem(t('unsv.h'), { why: t('unsv.why', { name }), acts: [{ label: t('btn.unsvSave'), tip: t('tip.unsvSave'), fn: () => { pick = 'save'; } }, { label: t('btn.unsvDrop'), tip: t('tip.unsvDrop'), fn: () => { pick = 'drop'; } }] });
+  cb.textContent = t('btn.cancel'); cb.dataset.tip = t('tip.unsvCancel');
+  await p; cb.textContent = lab; cb.dataset.tip = tip;
+  if (pick === 'drop') return true;
+  if (pick !== 'save') return false;
+  await save(false);
+  return !dirty; // 저장하지 못했으면(취소·실패) 열지 않는다
+}
 async function aiPendingGuard() {
   const what = aiPending(); if (!what.length) return true;
   if (window.__autoAsk !== undefined) { if (window.__autoAsk) aiPendingDrop(); return !!window.__autoAsk; }
@@ -6256,7 +6301,7 @@ async function moveEp(from, to, toPart) {
   }
   if (NadoMaster.episodes(NadoMaster.parse(outlineText)).map(e => e.title).join('\n') === before && toPart == null) return;
   renderRail(); if (typeof renderEpisodes === 'function') renderEpisodes();
-  if (dir) { try { await saveMaster(); toast(t('toast.epMoved', { from, to })); } catch (e) { toast(t('toast.saveFail', { msg: e?.message || '' })); } }
+  if (dir) { try { await saveMaster(); toast(t('toast.epMoved', { from, to })); } catch (e) { failBox(t('toast.saveFail', { msg: e?.message || '' })); } }
   else { touch(); toast(t('toast.epMovedUnsaved', { from, to })); }
 }
 // 파일 메뉴: 이전 목차로 되돌리기 (백업 목록 → 고르기 → 지금과 다른 점 → 확인 → 쓰기. 지금 것은 백업된다)
@@ -6284,11 +6329,11 @@ async function restoreMaster() {
   const label = b => `${new Date(b.time).toLocaleString()}${b.note ? ' · ' + b.note.replace(/-/g, ' ') : ''}`;
   const pick = await choose(list.map(b => b.name), n => label(list.find(b => b.name === n)));
   if (!pick) return;
-  let text; try { text = await readMasterBackup(pick); } catch { toast(t('restore.readFail')); return; }
+  let text; try { text = await readMasterBackup(pick); } catch { failBox(t('restore.readFail')); return; }
   const d = NadoMaster.diff(serializeOutline(), text, prefs.lang, folderFiles);
   if (!(await ask(t('restore.ask', { when: label(list.find(b => b.name === pick)), list: d.length ? d.map(x => '· ' + x.text).join('\n') : t('restore.same') })))) return;
   outlineText = stripFrontMatter(text);
-  try { await saveMaster(t('restore.note')); } catch (e) { toast(t('toast.saveFail', { msg: e?.message || '' })); return; }
+  try { await saveMaster(t('restore.note')); } catch (e) { failBox(t('toast.saveFail', { msg: e?.message || '' })); return; }
   renderRail(); if (typeof renderEpisodes === 'function') renderEpisodes(); refreshText();
   toast(t('restore.done'));
 }
@@ -6741,7 +6786,7 @@ async function homeRows() {
 async function homeOpenRow(r) {
   if (r.action) { closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; }
   if (dir?.name === r.k) { closeHome(); return; }
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   let d = null;
   try {
     if (window.nadoTablet?.workDir) d = await window.nadoTablet.workDir(r.k);
@@ -6782,14 +6827,19 @@ async function renderHomeRecent() {
   box.replaceChildren(head, ...(pins.length ? [el('div', { class: 'hr-group' }, t('home.pinned')), ...pins.map(row), ...(rest.length ? [el('div', { class: 'hr-group' }, t('home.recentAll'))] : [])] : []), ...rest.map(row));
 }
 // 새 작품 빠르게 시작: 판·컷 길이를 정하고 그 시놉시스 창으로
+// 홈 '새로 만들기' 카드 = 새 작품 (2026-12-05 점검: 워드 '새 문서'·포토샵 '새로 만들기'처럼).
+// 예전엔 지금 열린 작품을 그 매체 판으로 바꿔 버렸다(웹툰 작품을 열어 둔 채 [소설]을 누르면 그 작품이 소설 판으로 바뀜 → 작품이 섞임).
+// 열린 작품이 있으면 새 탭에 만들고(탭을 못 쓰는 화면은 저장 확인 뒤 이 창에서), 빈 화면이면 여기서 바로 만든다.
 async function homeStart(pr) {
-  closeHome();
-  if (pr.size) { prefs.cutSize = pr.size; savePrefs(); const z = CUT_SIZES.find(x => x.k === pr.size); if (z) setting.cutSize = `${z.w}x${z.h}`; renderCutSize(); }
-  showTab('conti'); await switchMed(pr.med);
-  if (pr.med === 'video' && !['anime', 'live', 'short'].includes(setting.medium)) { setting.medium = pr.k === 'short' ? 'short' : 'anime'; }
-  if (pr.med === 'novel') setting.medium = 'novel';
-  openSyn(false);
+  const busy = !!(dir || fileName || outlineText.trim() || (settingHasContent() && (setting.synopsis || '').trim()) || !docEmpty(doc));
+  if (busy) {
+    const hub = dtHub();
+    if (hub) { closeHome(); const w = await dtTop.dtNew({ home: false }); if (w) w.homeStartHere(pr); return; }
+    if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
+  }
+  homeStartHere(pr);
 }
+function homeStartHere(pr) { quickStart(pr.med, pr); } // 비우고 고른 매체·크기로, 시놉시스부터
 // [새 작품]: 묻지 않고 바로 빈 작업 화면 (저장 안 한 고침이 있으면 그것만 확인)
 async function homeNew() {
   if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedNew'))))) return;
@@ -7199,7 +7249,7 @@ function claudeOrPaste(prompt, opts = {}) {
   return new Promise(res => {
     const dlg = $('#paste-dlg'), ta = $('#paste-ta');
     ta.value = '';
-    const copy = async () => { try { await navigator.clipboard.writeText(prompt); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); } };
+    const copy = async () => { try { await navigator.clipboard.writeText(prompt); toast(t('toast.promptCopied')); } catch { failBox(t('toast.copyFail')); } };
     $('#paste-copy').onclick = copy;
     const done = v => { dlg.onclose = null; try { dlg.close(); } catch { dlg.open = false; } res(v); };
     $('#paste-ok').onclick = () => { if (!ta.value.trim()) { toast(t('paste.empty')); ta.focus(); return; } done(ta.value); };
@@ -7318,7 +7368,7 @@ async function dirSkeleton(e) {
 async function openEp(e) {
   if (!e.file || !dir) { openDirTab(e.order); return; }
   if (e.file === fileName) return;
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   await openDirHandle(dir, e.file);
 }
 function openEpMenu(e, n, x, y, from) {
@@ -9978,7 +10028,7 @@ async function cloudOpenWork(w, path, sceneIdx) {
   if (!cloudHere(w)) { if (cloudwLocal(w)) await cloudOpenHere(w, ep); else await cloudReceive(w, ep); }
   if (!cloudHere(w)) return false;
   try { $('#cloudw-dlg').open && $('#cloudw-dlg').close(); } catch { }
-  if (ep && ep !== fileName) { if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return false; dirty = false; await openDirHandle(dir, ep, { first: true }); }
+  if (ep && ep !== fileName) { if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return false; dirty = false; await openDirHandle(dir, ep, { first: true }); }
   if (path && isMasterFile(path)) { showTab('dir'); return true; }
   if (path && /^(작품설정|setting)/i.test(path)) { openSetting(); return true; }
   const v = tail ? (/소설|novel/i.test(tail[2]) ? 'novel' : 'video') : ep ? 'webtoon' : medView;
@@ -9996,7 +10046,7 @@ function cloudwLocal(w) {
 // [열기]: 이어진 폴더를 연다. 태블릿판은 문서/NadoBoard/<이름>, 데스크톱판은 nadoCloudTarget, 브라우저는 폴더를 골라야 함
 async function cloudOpenHere(w, want) {
   const loc = cloudwLocal(w); if (!loc) return cloudReceive(w, want);
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   let d = null;
   try {
     if (typeof window.nadoTablet?.workDir === 'function') d = await window.nadoTablet.workDir(loc.name, { create: false });
@@ -10070,7 +10120,7 @@ async function cloudRestore(w, rev) {
 // [이 컴퓨터로 받기]: 받을 폴더 고르기 → 그 폴더를 이 작품에 잇기 → 맞추기(받기) → 열기
 async function cloudReceive(w, want) {
   const say = m => { $('#cloudw-msg').textContent = m || ''; };
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   if (cloud.busy) { say(t('cloudw.busy')); return; }
   let d;
   const tab = window.nadoTablet;
@@ -11470,7 +11520,155 @@ function fullText() {
   return parts.join('\n');
 }
 function refreshText() { if (!$('#textview').hidden) $('#tv').textContent = fullText(); }
-function touch() { dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); if (!$('#med-seed').hidden) renderMed(); }
+function touch() { dirty = true; undoNote(); updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250); scheduleAutoSave(); if (!$('#med-seed').hidden) renderMed(); }
+
+/* ================= 되돌리기·다시 하기 (워드·포토샵처럼 문서 단위) =================
+   예전에는 Ctrl+Z가 글 칸 안의 글자만 되돌렸고, 컷·씬 지우기·옮기기·AI가 바꾼 글은 되돌릴 수 없었다.
+   이 화(doc)가 바뀔 때마다(touch) 바뀌기 전 모습을 쌓는다. 잇달아 치는 글은 잠깐 멈출 때까지 한 단계로 묶는다.
+   그림(img)은 같은 것을 가리키게 두고(복사하지 않음) 글·순서만 복사한다. 다른 화를 열면(doc가 바뀌면) 처음부터. */
+function isImgObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && ('blob' in v || ('src' in v && 'path' in v)); }
+function snapDoc(v) {
+  if (Array.isArray(v)) return v.map(snapDoc);
+  if (!v || typeof v !== 'object' || isImgObj(v) || (typeof Blob !== 'undefined' && v instanceof Blob)) return v;
+  const o = {}; for (const k of Object.keys(v)) o[k] = snapDoc(v[k]); return o;
+}
+// 비교용 글자 (그림은 경로만, 펼침 상태 open 은 빼고)
+function undoSig(d) { try { return JSON.stringify(d, (k, v) => k === 'open' ? undefined : isImgObj(v) ? (v.path || String(v.src || '').slice(0, 80) + ':' + String(v.src || '').length) : (typeof Blob !== 'undefined' && v instanceof Blob) ? v.size : v); } catch { return String(Math.random()); } }
+function undoReset() { clearTimeout(undoT); undoStack = []; redoStack = []; undoOpen = false; undoDoc = doc; undoBase = snapDoc(doc); undoButtons(); }
+function undoClose() {
+  clearTimeout(undoT); if (!undoOpen) return; undoOpen = false;
+  if (undoDoc !== doc) { undoReset(); return; }
+  undoBase = snapDoc(doc);
+  const top = undoStack[undoStack.length - 1];
+  if (top && undoSig(top) === undoSig(doc)) undoStack.pop(); // 실제로 바뀐 것이 없으면(설정만 고침 등) 단계로 치지 않는다
+  undoButtons();
+}
+function undoNote() {
+  if (undoBusy) return;
+  if (undoDoc !== doc || !undoBase) { undoReset(); return; } // 다른 화를 열었거나 처음
+  // 글자를 치는 것만 잠깐 멈출 때까지 한 단계로 묶는다. 단추·메뉴·바꾸기·AI로 바뀐 것은 저마다 한 단계
+  const ev = window.event, typing = undoBatch || !!ev && ev.type === 'input' && /^(insert|delete)/.test(ev.inputType || '') && !/FromPaste|FromDrop/.test(ev.inputType || '');
+  if (!typing && undoOpen) undoClose();
+  if (!undoOpen) { undoStack.push(undoBase); if (undoStack.length > UNDO_MAX) undoStack.shift(); redoStack = []; undoOpen = true; }
+  clearTimeout(undoT); undoT = setTimeout(undoClose, typing ? UNDO_GAP : 0);
+  undoButtons();
+}
+// 되돌린 뒤 글 칸 포커스를 같은 자리로 (표를 다시 그리면 칸이 새로 만들어지므로 순서로 찾는다)
+function undoFocusKey() {
+  const a = document.activeElement; if (!isTextField(a)) return null;
+  if (a.id) return { id: a.id, s: a.selectionStart, e: a.selectionEnd };
+  const all = [...document.querySelectorAll('#rows textarea, #rows input')], i = all.indexOf(a);
+  return i < 0 ? null : { i, s: a.selectionStart, e: a.selectionEnd };
+}
+function undoFocusBack(k) {
+  if (!k) return;
+  const x = k.id ? document.getElementById(k.id) : [...document.querySelectorAll('#rows textarea, #rows input')][k.i];
+  if (!x) return; try { x.focus({ preventScroll: true }); const n = x.value.length; x.setSelectionRange(Math.min(k.s, n), Math.min(k.e, n)); } catch { }
+}
+function undoApply(dir) {
+  if (undoDoc !== doc) undoReset();
+  undoClose();
+  const from = dir < 0 ? undoStack : redoStack, to = dir < 0 ? redoStack : undoStack;
+  if (!from.length) { toast(t(dir < 0 ? 'undo.none' : 'redo.none')); return false; }
+  if ([...aiRuns].some(r => r.state === 'run') || aiPending().length) { showProblem(t('ctx.' + (dir < 0 ? 'undo' : 'redo')), { why: t('undo.busy') }); return false; }
+  const fk = undoFocusKey();
+  to.push(snapDoc(doc));
+  const next = snapDoc(from.pop());
+  undoBusy = true;
+  try { Object.keys(doc).forEach(k => { delete doc[k]; }); Object.assign(doc, next); render(); try { renderRail(); } catch { } }
+  finally { undoBusy = false; }
+  undoBase = snapDoc(doc); undoDoc = doc;
+  dirty = true; updateTitle(); clearTimeout(touch.h); touch.h = setTimeout(refreshText, 250);
+  undoFocusBack(fk); undoButtons();
+  toast(t(dir < 0 ? 'undo.done' : 'redo.done'));
+  return true;
+}
+// 여러 칸을 한꺼번에 바꾸는 일(모두 바꾸기 등)을 되돌리기 한 단계로 묶는다
+function undoGroup(fn) { undoClose(); undoBatch = true; try { fn(); } finally { undoBatch = false; undoClose(); } }
+function undoButtons() { const u = $('#e-undo'), r = $('#e-redo'); if (u) u.disabled = !undoStack.length && !undoOpen; if (r) r.disabled = !redoStack.length; }
+// Ctrl+Z: 이 화의 글 칸(표·소설 본문) 안이나 칸 밖이면 문서 되돌리기. 시놉시스·설정 같은 다른 글 칸은 그 칸의 글만(브라우저 기본)
+const undoHere = x => (!isTextField(x) && !x?.isContentEditable) || !!x.closest?.('#rows, #novel-body');
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
+  const k = e.key.toLowerCase(), undo = k === 'z' && !e.shiftKey, redo = k === 'y' || (k === 'z' && e.shiftKey);
+  if (!undo && !redo) return;
+  if (document.querySelector('dialog[open]:modal') || !undoHere(e.target)) return;
+  e.preventDefault(); e.stopPropagation(); undoApply(undo ? -1 : 1);
+}, true);
+$('#e-undo').onclick = () => { closeMenus(); undoApply(-1); };
+$('#e-redo').onclick = () => { closeMenus(); undoApply(1); };
+
+/* ================= 찾기·바꾸기 (Ctrl+F / Ctrl+H) =================
+   2026-12-05 점검(워드·인디자인과 비교): 긴 소설·콘티에서 낱말을 찾을 방법이 없었다(데스크톱판은 브라우저 찾기도 없음).
+   이 화의 글 칸(표 #rows 의 글 칸, 소설 본문)을 화면 순서대로 찾는다. 바꾸면 칸의 input 이벤트로 저장·되돌리기가 그대로 따라간다. */
+let findHits = [], findAt = -1;
+const findFields = () => [...document.querySelectorAll('#rows textarea, #rows input[type=text], #rows input:not([type]), #novel-body textarea')].filter(x => !x.disabled && !x.readOnly && !x.closest('[hidden], details:not([open]) > :not(summary)'));
+function findScan() {
+  const q = $('#find-q').value; findHits = [];
+  if (q) for (const f of findFields()) { const v = f.value.toLowerCase(), lq = q.toLowerCase(); let i = v.indexOf(lq); while (i >= 0) { findHits.push({ f, i, n: q.length }); i = v.indexOf(lq, i + Math.max(1, lq.length)); } }
+  if (findAt >= findHits.length) findAt = findHits.length - 1;
+  findPaint();
+}
+function findPaint() {
+  const n = $('#find-n'), q = $('#find-q').value;
+  n.textContent = !q ? '' : findHits.length ? t('find.count', { i: findAt >= 0 ? findAt + 1 : 0, n: findHits.length }) : t('find.none');
+  n.classList.toggle('none', !!q && !findHits.length);
+  for (const b of ['#find-prev', '#find-next', '#find-one', '#find-all']) $(b).disabled = !findHits.length;
+}
+function findGo(d, keepFocus = false) {
+  findScan(); if (!findHits.length) return;
+  findAt = findAt < 0 ? (d > 0 ? 0 : findHits.length - 1) : (findAt + d + findHits.length) % findHits.length;
+  const h = findHits[findAt];
+  document.querySelectorAll('.find-on').forEach(x => x.classList.remove('find-on')); h.f.classList.add('find-on'); // 찾기 칸에 포커스가 있어도 어느 칸인지 보이게
+  try { h.f.scrollIntoView({ block: 'center' }); } catch { }
+  try { h.f.focus({ preventScroll: true }); h.f.setSelectionRange(h.i, h.i + h.n); } catch { }
+  if (keepFocus) $('#find-q').focus();
+  findPaint();
+}
+function openFind(rep = false) {
+  const bar = $('#findbar'); closeMenus?.();
+  if (!$('#home')?.hidden) closeHome?.();
+  if (curTab !== 'conti') showTab('conti');
+  bar.classList.toggle('no-rep', !rep); bar.hidden = false;
+  const a = document.activeElement, sel = isTextField(a) ? a.value.slice(a.selectionStart, a.selectionEnd) : '';
+  if (sel && !sel.includes('\n') && sel.length < 80) $('#find-q').value = sel;
+  findAt = -1; findScan();
+  const q = rep && $('#find-q').value ? $('#find-r') : $('#find-q');
+  q.focus(); q.select?.();
+}
+function closeFind() { $('#findbar').hidden = true; document.querySelectorAll('.find-on').forEach(x => x.classList.remove('find-on')); const h = findHits[findAt]; findHits = []; findAt = -1; if (h?.f?.isConnected) { try { h.f.focus({ preventScroll: true }); } catch { } } }
+function findReplace(all) {
+  findScan(); if (!findHits.length) return;
+  const r = $('#find-r').value;
+  if (!all) {
+    if (findAt < 0) { findGo(1); return; }
+    const h = findHits[findAt];
+    h.f.setRangeText(r, h.i, h.i + h.n, 'end'); h.f.dispatchEvent(new Event('input', { bubbles: true }));
+    findAt--; findGo(1, true); return;
+  }
+  // 모두: 칸마다 뒤에서부터 바꿔서 앞 자리가 밀리지 않게. 한 번의 되돌리기로 돌아가게 묶는다
+  const by = new Map(); for (const h of findHits) { if (!by.has(h.f)) by.set(h.f, []); by.get(h.f).push(h); }
+  let n = 0;
+  undoGroup(() => { for (const [f, hs] of by) { for (const h of hs.reverse()) { f.setRangeText(r, h.i, h.i + h.n, 'preserve'); n++; } f.dispatchEvent(new Event('input', { bubbles: true })); } });
+  findAt = -1; findScan(); toast(t('find.replaced', { n })); $('#find-q').focus();
+}
+$('#find-q').addEventListener('input', () => { findAt = -1; findScan(); if (findHits.length) findGo(1, true); });
+$('#find-q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); findGo(e.shiftKey ? -1 : 1, true); } });
+$('#find-r').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); findReplace(e.ctrlKey || e.metaKey); } });
+$('#findbar').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFind(); } });
+$('#find-prev').onclick = () => findGo(-1, true);
+$('#find-next').onclick = () => findGo(1, true);
+$('#find-one').onclick = () => findReplace(false);
+$('#find-all').onclick = () => findReplace(true);
+$('#find-x').onclick = closeFind;
+$('#e-find').onclick = () => openFind(false);
+$('#e-replace').onclick = () => openFind(true);
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing) return;
+  const k = e.key.toLowerCase(); if (k !== 'f' && k !== 'h') return;
+  if (document.querySelector('dialog[open]:modal')) return;
+  e.preventDefault(); e.stopPropagation(); openFind(k === 'h');
+}, true);
 
 /* ================= 연결 ================= */
 $('#b-new').onclick = newEpisode;
@@ -11479,7 +11677,7 @@ $('#b-save').onclick = () => save(false);
 $('#b-saveas').onclick = () => save(true);
 $('#b-setting').onclick = () => setOpen() ? setPrevTab('view') : openSetting();
 $('#b-text').onclick = () => showTab(curTab === 'text' ? 'conti' : 'text');
-$('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { toast(t('toast.copyFail')); } };
+$('#b-copy').onclick = async () => { try { await navigator.clipboard.writeText(fullText()); toast(t('toast.copied')); } catch { failBox(t('toast.copyFail')); } };
 $('#b-prefs').onclick = () => { hideTip(); renderDesktop(); renderCloud(true); setPrefsTab($('#prefs').dataset.ptab || 'general'); $('#prefs').showModal(); if (nado.token) nadoRefresh?.(true); }; // 남은 크레딧은 열 때 저절로 새로
 
 /* ---------- 의견 보내기 ----------
@@ -12437,16 +12635,17 @@ async function quickNew(v) {
   if (!(await aiPendingGuard()) || (dirty && !(await ask(t('qn.discard'))))) return; // 탭을 못 쓰는 화면(태블릿·아티팩트·좁은 화면): 이 창에서 새로
   quickStart(v);
 }
-function quickStart(v) {
+function quickStart(v, pr = null) { // pr: 홈 카드(크기·숏폼)
   window.__quickStarted = true; closeHome(); showTab('conti');
   // [새 작품](homeNew)과 같이 비운 뒤 고른 매체 화면으로
   dir = null; fileName = ''; folderFiles = []; viewFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting();
   medForce = false; medView = v === 'novel' || v === 'video' ? v : 'webtoon';
   // 고른 매체 버튼 그대로 시놉시스·작품설정의 매체도 미리 고른다 (2026-12-05 대표님 "노란색 소설 버튼 누르고 시작했으면 매체가 당연히 소설로")
-  setting.medium = medView === 'video' ? 'anime' : medView === 'novel' ? 'novel' : 'webtoon';
+  setting.medium = medView === 'video' ? (pr?.k === 'short' ? 'short' : 'anime') : medView === 'novel' ? 'novel' : 'webtoon';
+  if (pr?.size) { prefs.cutSize = pr.size; savePrefs(); const z = CUT_SIZES.find(x => x.k === pr.size); if (z) setting.cutSize = `${z.w}x${z.h}`; }
   doc = emptyViewDoc(medView, newDoc()); doc.episode = '1';
   dirty = false; novelProp = null;
-  render(); renderMed(); updateTitle(); renderRail();
+  render(); renderMed(); renderCutSize(); updateTitle(); renderRail();
   openSyn(false); // 새 작품은 무조건 시놉시스부터 (대표님 12-04)
   toast(t('qn.made', { m: t('med.' + medView) }));
 }
@@ -12862,7 +13061,7 @@ async function novelOpenEp(e) {
   const { cur } = novelEps();
   if (e === cur) return;
   if (e.file) return openEp(e);
-  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await unsavedGuard()))) return;
   doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(e.order), scenes: [newNovelScene()] };
   fileName = ''; dirty = false; novelProp = null; render();
   toast(t('nv.epNewMade', { ep: W().ep(e.order) }));
@@ -13779,7 +13978,7 @@ const APP_IC = { 'recent-clear': '🧹', reveal: '📁', 'refs-dir': '📚', qui
 async function renderAppMenu() {
   if (!window.nadoDesktop?.appMenu) return;
   let items = []; try { items = await window.nadoDesktop?.appMenu?.() || []; } catch { return; }
-  document.querySelectorAll('.dd-app').forEach(box => box.replaceChildren(...items.filter(x => x.group === box.dataset.group).map(x => {
+  document.querySelectorAll('.dd-app').forEach(box => box.replaceChildren(...items.filter(x => x.group === box.dataset.group && !/^role:(undo|redo)$/.test(x.action)).map(x => { // 되돌리기·다시 하기는 편집기 것(#e-undo·#e-redo, 문서 단위)과 겹치므로 뺀다
     const b = btn(x.label, x.tip ? `${x.label}\n${x.tip}` : `${x.label}\n${t('tip.appMenu')}`, () => { closeMenus(); if (/^role:(cut|copy|paste|selectAll|undo|redo)$/.test(x.action) && lastTextField?.isConnected) lastTextField.focus(); window.nadoDesktop?.runMenu?.(x.action); });
     b.setAttribute('role', 'menuitem'); b.dataset.ic = APP_IC[x.action] || (x.action.startsWith('recent:') ? '🕘' : '•'); if (x.kbd) b.dataset.kbd = x.kbd; if (!x.enabled) b.disabled = true;
     return b;
@@ -13994,7 +14193,7 @@ $('#zip-in').onchange = e => { const f = e.target.files?.[0]; if (f) openPickedZ
 $('#b-outline-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
   const eps = synEpsVal();
-  try { await navigator.clipboard.writeText(buildOutlinePrompt(chosenStructure(), synGenres, eps, synSerial)); toast(t('toast.outlineCopied')); $('#syn-outline').focus(); } catch { toast(t('toast.copyFail')); }
+  try { await navigator.clipboard.writeText(buildOutlinePrompt(chosenStructure(), synGenres, eps, synSerial)); toast(t('toast.outlineCopied')); $('#syn-outline').focus(); } catch { failBox(t('toast.copyFail')); }
 };
 /* ================= 긴 목차는 10화씩 나눠 부른다 (2026-12-04 대표님 "50화를 5번 쪼개서 값을 토하면 안되나?")
   1) 큰 줄기: 부마다 한두 줄 + 결말(완결형) / 큰 방향·첫 부 흐름(연재형) → 마스터의 ## 큰 방향
@@ -14159,7 +14358,7 @@ $('#b-ep-prompt').onclick = async () => {
   const no = $('#syn-ep').value;
   if (!no) { toast(t('toast.needOutline')); return; }
   const text = episodePrompt(no);
-  try { await navigator.clipboard.writeText(text); toast(t('toast.promptCopied')); $('#syn-paste').focus(); } catch { toast(t('toast.copyFail')); }
+  try { await navigator.clipboard.writeText(text); toast(t('toast.promptCopied')); $('#syn-paste').focus(); } catch { failBox(t('toast.copyFail')); }
 };
 // 화 하나 펼치기 요청. 목차에 이 화의 줄거리·연출이 있으면 그것을 따른다 (연출 장치·컷 수는 화마다 고른 것이 먼저)
 function episodePrompt(no) {
@@ -14176,7 +14375,7 @@ $('#b-skeleton').onclick = async () => {
 };
 $('#b-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
-  try { await navigator.clipboard.writeText(buildPrompt(chosenStructure(), synGenres, synCuts())); toast(t('toast.promptCopied')); } catch { toast(t('toast.copyFail')); }
+  try { await navigator.clipboard.writeText(buildPrompt(chosenStructure(), synGenres, synCuts())); toast(t('toast.promptCopied')); } catch { failBox(t('toast.copyFail')); }
 };
 $('#b-import').onclick = () => importPasted();
 $('#b-ai-chars').onclick = async () => {
@@ -14195,7 +14394,7 @@ $('#b-ai-chars-add').onclick = async () => {
 };
 $('#b-chars-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }
-  try { await navigator.clipboard.writeText(buildCharsPrompt()); toast(t('toast.charsCopied')); $('#syn-paste').focus(); } catch { toast(t('toast.copyFail')); }
+  try { await navigator.clipboard.writeText(buildCharsPrompt()); toast(t('toast.charsCopied')); $('#syn-paste').focus(); } catch { failBox(t('toast.copyFail')); }
 };
 // 빈 칸 채우기 · 일관성 검사
 $('#b-gaps').onclick = openGaps;
@@ -14211,7 +14410,7 @@ $('#check-body').append(...[...$('#check-dlg').childNodes]); $('#check-dlg').rem
 $('#check-close').onclick = () => checkHide();
 $('#check-h').onclick = () => setPrevTab('check');
 $('#b-check-fixall').onclick = () => checkFixAll();
-$('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { toast(t('toast.copyFail')); } };
+$('#b-check-copy').onclick = async () => { try { await navigator.clipboard.writeText(await checkPrompt()); toast(t('toast.checkCopied')); } catch { failBox(t('toast.copyFail')); } };
 // 붙여넣은(또는 Claude가 쓴) 나도콘티로 표를 바꾼다
 async function importPasted() {
   const raw = $('#syn-paste').value;
@@ -14221,7 +14420,7 @@ async function importPasted() {
   const ndc = extractNdc(raw);
   let nd = null;
   try { nd = ndc && parseNdc(ndc); } catch { nd = null; }
-  if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { toast(t('toast.importFail')); return; }
+  if (!nd || !nd.scenes.some(s => s.cuts.some(cutHasContent))) { failBox(t('toast.importFail')); return; }
   if (docHasContent() && !(await ask(t('confirm.replace')))) return false;
   doc = { title: nd.title || doc.title, episode: nd.episode || doc.episode, author: nd.author || doc.author, scenes: nd.scenes };
   $('#syn-paste').value = '';
@@ -14462,6 +14661,22 @@ async function dtCanClose() {
   if (fileName) await askStyle(); // 철칙 4: 편집기를 다 쓰고 닫을 때 스타일 창 (저장할 때는 띄우지 않음, 2026-12-04)
   return true;
 }
+// 작품 탭 단축키 (2026-12-05 점검: 워드·포토샵·크롬과 같게). Ctrl+Tab·Ctrl+PageDown = 다음 탭, Ctrl+Shift+Tab·Ctrl+PageUp = 앞 탭, Ctrl+W = 이 탭 닫기, Ctrl+T = 새 탭.
+// 탭(iframe)마다 편집기가 따로라 키는 그 탭에서 받고 맨 위 페이지에 넘긴다
+function dtKey(e) {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return false;
+  const hub = dtHub(); if (!hub || document.querySelector('dialog[open]:modal')) return false;
+  const k = e.key.toLowerCase(), live = hub.slots.filter(x => !x.free), i = live.findIndex(x => x.id === hub.active);
+  let d = 0;
+  if (k === 'tab') d = e.shiftKey ? -1 : 1;
+  else if (k === 'pagedown' && !e.shiftKey) d = 1;
+  else if (k === 'pageup' && !e.shiftKey) d = -1;
+  if (d) { if (live.length > 1) dtTop.dtShow(live[(i + d + live.length) % live.length].id); return true; }
+  if (k === 'w' && !e.shiftKey) { dtTop.dtClose(hub.active); return true; }
+  if (k === 't' && !e.shiftKey) { closeMenus?.(); dtTop.dtNew(); return true; }
+  return false;
+}
+document.addEventListener('keydown', e => { if (dtKey(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
 function dtResetTop() {
   aiAbort();
   doc = newDoc(); setting = newSetting(); settingFile = ''; dir = null; fileName = ''; dirty = false; otherFiles = new Map(); outlineText = ''; outlineFile = '';
@@ -14516,7 +14731,7 @@ dtInit();
 // 미리보기 아이콘 줄 높이 → [AI에게 묻기] 줄이 그 바로 아래에 붙도록
 { const ph = $('#preview>.prev-head'), pv = $('#preview'); const fit = () => pv.style.setProperty('--prev-head-h', ph.offsetHeight + 'px'); if (ph && pv) { fit(); try { new ResizeObserver(fit).observe(ph); } catch { } } }
 try { window.nadoDesktop?.setSaver?.(window.nadoSaveNow); } catch { }
-// 저장하지 않은 초안 (터치 기기만: 데스크톱은 닫을 때 묻는다). 글만 기억하고, 그림은 저장한 것만 경로로 남는다
+// 저장하지 않은 초안 (터치 기기: 내려갈 때마다. PC: 아래 '자동 복구' 30초마다). 글만 기억하고, 그림은 저장한 것만 경로로 남는다
 // 작품 탭(태블릿, 2026-12-05): 탭마다 초안 칸이 따로 (첫 탭 'nadoboard-draft', 새 탭 'nadoboard-draft:번호'). 맨 위 창이 내려갈 때 모든 탭의 초안을 함께 남긴다
 const DRAFT = 'nadoboard-draft', DRAFT_ME = dtMine ? DRAFT + ':' + dtMine : DRAFT;
 function keepDraft() {
@@ -14527,22 +14742,38 @@ function keepDraft() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepDraft(); });
 addEventListener('pagehide', keepDraft);
+// PC(데스크톱·웹) 자동 복구 (2026-12-05 점검: 워드 '자동 복구'·포토샵 '복구 정보 저장'과 비교).
+// 예전엔 터치 기기만 초안을 남겨서, PC판이 갑자기 꺼지거나(정전·강제 종료·오류) 컴퓨터가 멈추면 저장 안 한 고침이 모두 사라졌다.
+// 작품 파일은 건드리지 않는다(자동 저장 아님, 동기화도 안 함): 이 컴퓨터 안에 30초마다 초안만. 정상으로 닫으면(저장·저장 안 함 고름) 지운다.
+// 창(페이지)마다 칸이 따로라 브라우저 탭 두 개를 열어도 섞이지 않고, 다른 창이 살아 있는 동안(최근 90초 안에 남긴 초안)은 그 창 것을 묻지 않는다.
+const DRAFT_EVERY = 30000, DRAFT_LIVE = 90000, DRAFT_PC = DRAFT + ':pc:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function keepDraftPc() {
+  if (isTouch()) return;
+  try { if (!dirty) localStorage.removeItem(DRAFT_PC); else localStorage.setItem(DRAFT_PC, JSON.stringify({ at: Date.now(), name: fileName, folder: dir?.name || '', doc: serialize(), setting: settingHasContent() ? serializeSetting() : '', outline: outlineText })); } catch { }
+}
+if (!/jsdom/i.test(navigator.userAgent)) setInterval(keepDraftPc, DRAFT_EVERY); // 시험(jsdom)에서는 돌리지 않는다: 타이머가 남으면 시험이 끝나지 않음
+addEventListener('pagehide', () => { if (!isTouch()) try { localStorage.removeItem(DRAFT_PC); } catch { } }); // 정상으로 닫음 = 저장했거나 '저장 안 하고 닫기'를 고름
 function dtRestoreDraft(d) {
   try {
     doc = parseNdc(d.doc);
     if (d.setting) setting = parseSetting(d.setting).setting;
     outlineText = d.outline || '';
     fileName = d.name || ''; dirty = true; render(); toast(t('draft.done'));
-  } catch { toast(t('draft.fail')); }
+  } catch { failBox(t('draft.fail')); }
 }
 // 앱을 다시 켰을 때 (맨 위 창만): 남은 초안을 모두 모아 하나씩 묻고, 되살린 두 번째부터는 새 탭에
 async function offerDraft() {
   const keys = [], list = [];
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k === DRAFT || k.startsWith(DRAFT + ':')) keys.push(k); } } catch { }
-  for (const k of keys) { try { const d = JSON.parse(localStorage.getItem(k) || 'null'); if (d && d.doc) list.push(d); } catch { } try { localStorage.removeItem(k); } catch { } }
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if ((k === DRAFT || k.startsWith(DRAFT + ':')) && k !== DRAFT_PC) keys.push(k); } } catch { }
+  for (const k of keys) {
+    let d = null; try { d = JSON.parse(localStorage.getItem(k) || 'null'); } catch { }
+    if (d && k.startsWith(DRAFT + ':pc:') && Date.now() - (d.at || 0) < DRAFT_LIVE) continue; // 다른 창이 아직 쓰는 중
+    if (d && d.doc) list.push(d);
+    try { localStorage.removeItem(k); } catch { }
+  }
   list.sort((a, b) => (a.at || 0) - (b.at || 0));
   const yes = [];
-  for (const d of list) if (await ask(t('draft.ask', { name: d.name || t('fname.newShort'), when: new Date(d.at).toLocaleString() }))) yes.push(d);
+  for (const d of list) if (await ask(t('draft.ask', { name: (d.folder ? d.folder + '/' : '') + (d.name || t('fname.newShort')), when: new Date(d.at).toLocaleString() }))) yes.push(d);
   for (const d of yes) {
     let w = window;
     if (dtHub() && dtBusy()) w = await dtNew({ home: false });
@@ -14551,12 +14782,12 @@ async function offerDraft() {
     w.dtRestoreDraft(d);
   }
 }
-if (isTouch() && dtTop === window) setTimeout(offerDraft, 300);
+if (dtTop === window) setTimeout(offerDraft, 300); // PC도 (갑자기 꺼진 뒤 다시 켜면 묻는다)
 // ⑥ 보내기 (태블릿판: 카카오톡·메일·드라이브 등 다른 앱으로 .ndc)
 $('#b-share').hidden = !window.nadoTablet?.share;
 $('#b-share').onclick = async () => {
   const name = fileName || withExt(safeFile(suggestName()));
-  try { await window.nadoTablet.share({ name, data: serialize() }); } catch { toast(t('share.fail')); }
+  try { await window.nadoTablet.share({ name, data: serialize() }); } catch { failBox(t('share.fail')); }
 };
 initClaude().then(() => { renderNado(); if (canNado() && nado.token) nadoRefresh(); });
 loadRefLib();

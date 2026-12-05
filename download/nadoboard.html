@@ -316,6 +316,9 @@ dialog h3{margin:0 0 12px;font-size:16px}
 .pref-row .desc{font-size:12px;color:var(--muted);margin-top:2px}
 .pref-row select{font:inherit;padding:5px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink)}
 #syn-dlg{width:min(900px,96vw);min-width:min(420px,96vw);max-width:98vw;max-height:94vh;overflow:auto;resize:both}
+.keylines-ta{min-height:64px}
+.key-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px;padding:8px 12px;border:1px dashed color-mix(in srgb,var(--c-ai,var(--accent)) 55%,var(--soft));border-radius:10px;background:color-mix(in srgb,var(--c-ai,var(--accent)) 7%,transparent);font-size:13px;line-height:1.5}
+.key-hint[hidden]{display:none}.key-hint>span{flex:1;min-width:220px}
 #syn-dlg.in-tab{max-height:none;overflow:visible;resize:none;width:auto;max-width:none;min-width:0} /* 탭 안에서는 가운데 칸 하나로만 스크롤 (2026-12-05 스크롤바 겹침) */
 #syn-text{min-height:160px;max-height:80vh;resize:vertical}
 .syn-text-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1024,9 +1027,9 @@ body.narrow header.bar .dd hr{display:none}
   const DAY = 86400000;
 
   const L = {
-    ko: { part: '부', fs: '복선', dir: '큰 방향', serial: '연재 중', open: '미정', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', ep: n => `${n}화`, master: '마스터',
+    ko: { part: '부', fs: '복선', dir: '큰 방향', serial: '연재 중', open: '미정', sum: '요약', hook: '끝 훅', when: '때', file: '파일', plot: '줄거리', devices: '연출', cuts: '컷 수', hookStyle: '훅 방식', memo: '연출 메모', line: '핵심 대사', ep: n => `${n}화`, master: '마스터',
       comment: '<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ## 부 > ### 화(요약, 끝 훅, 때, 줄거리, 연출, 파일) > ## 복선 -->' },
-    en: { part: 'Part', fs: 'Foreshadowing', dir: 'Direction', serial: 'ongoing', open: 'open', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', ep: n => `${n}`, master: 'master',
+    en: { part: 'Part', fs: 'Foreshadowing', dir: 'Direction', serial: 'ongoing', open: 'open', sum: 'Summary', hook: 'Hook', when: 'When', file: 'File', plot: 'Plot', devices: 'Directing', cuts: 'Cuts', hookStyle: 'Hook style', memo: 'Directing notes', line: 'Key line', ep: n => `${n}`, master: 'master',
       comment: '<!-- NadoConti master: read first. Episode order = this order. ## Part > ### Episode (summary, hook, when, plot, directing, file) > ## Foreshadowing -->' },
   };
   // 화의 칸 이름 (한/영 모두 읽음). 줄거리·연출 메모는 여러 줄: 다음 줄부터 두 칸 들여 쓴다
@@ -1034,9 +1037,10 @@ body.narrow header.bar .dd hr{display:none}
     [/^(요약|summary)$/i, 'summary'], [/^(끝 ?훅|훅|hook|ending hook)$/i, 'hook'], [/^(때|when)$/i, 'when'], [/^(파일|file)$/i, 'file'],
     [/^(줄거리|plot|outline)$/i, 'plot'], [/^(연출|연출 장치|directing|devices)$/i, 'devices'], [/^(컷 ?수|cuts|cut count)$/i, 'cuts'],
     [/^(훅 ?방식|hook style)$/i, 'hookStyle'], [/^(연출 ?메모|directing notes?|notes)$/i, 'memo'],
+    [/^(핵심 ?대사|key ?lines?)$/i, 'line'], // 작가가 정한 핵심 대사 중 이 화에서 터지는 것 (2026-12-05)
   ];
   const MULTI = { plot: 1, memo: 1 };
-  const newEp = (no, title) => ({ no, title: title || '', summary: '', hook: '', when: '', plot: '', devices: [], cuts: 0, hookStyle: '', memo: '', file: '', extra: [] });
+  const newEp = (no, title) => ({ no, title: title || '', summary: '', hook: '', line: '', when: '', plot: '', devices: [], cuts: 0, hookStyle: '', memo: '', file: '', extra: [] });
   // 장치 이름에 '·'가 들어간 것이 있어(놀람·반전) 쉼표로만 나눈다
   const splitList = s => String(s || '').split(/\s*[,，、]\s*/).map(x => x.trim()).filter(Boolean);
   // '- 연출:' 한 줄. 장치 이름만(쉼표) 또는 나도보드 예전 꼴 '장치 a, b / 컷 36 / 흐름 x → y'도 읽는다
@@ -1155,6 +1159,7 @@ body.narrow header.bar .dd hr{display:none}
         out.push('', `### ${w.ep(n)}${e.title ? ' · ' + e.title : ''}`);
         if (e.summary) out.push(`- ${w.sum}: ${e.summary}`);
         if (e.hook) out.push(`- ${w.hook}: ${e.hook}`);
+        if (e.line) out.push(`- ${w.line}: ${e.line}`);
         if (e.when) out.push(`- ${w.when}: ${e.when}`);
         const multiLine = (k, v) => { v = String(v || '').split('\n').map(s => s.trim()).filter(Boolean); if (v.length) out.push(`- ${w[k]}:`, ...v.map(s => '  ' + s)); };
         multiLine('plot', e.plot);
@@ -1193,6 +1198,7 @@ body.narrow header.bar .dd hr{display:none}
       part && part.title ? `- 속한 부: ${part.title}${part.summary ? ` — ${one(part.summary)}` : ''}` : '',
       `- 앞 화: ${prev ? `${prev.order}화 ${prev.title} — ${prev.summary}${prev.hook ? ` (끝 훅: ${prev.hook})` : ''}` : '없음 (첫 화)'}`,
       `- 이 화: ${cur.order}화 ${cur.title}${cur.summary ? ` — ${cur.summary}` : ''}${cur.hook ? ` (끝 훅: ${cur.hook})` : ''}`,
+      cur.line ? `- 이 화의 핵심 대사 (이 대사 그대로, 가장 크게 터지는 장면에 꼭 넣는다): ${cur.line}` : '',
       cur.when ? `- 이 화의 때: ${cur.when}` : '',
       cur.plot ? `- 이 화 줄거리 (이 흐름대로 씬·컷을 나눈다):\n${ind(cur.plot)}` : '',
       (cur.devices || []).length && opt.devices !== false ? `- 이 화 연출 장치: ${cur.devices.join(', ')}` : '',
@@ -1214,14 +1220,16 @@ body.narrow header.bar .dd hr{display:none}
     const one = s => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
     const lp = m.parts.filter(p => p.eps.length).slice(-1)[0];
     const lastNo = last ? last.order : 0;
+    const used = eps.filter(e => e.line);
     const open = m.foreshadow.filter(f => { if (isOpenThread(f)) return true; const pay = /(?:거둘 ?곳|paid off in|payoff)\s*[:：]\s*(\d+)/i.exec(f); return pay ? +pay[1] > lastNo : false; });
     return {
-      lastNo, partNo: m.parts.filter(p => p.eps.length).length,
+      lastNo, partNo: m.parts.filter(p => p.eps.length).length, used: used.map(e => ({ order: e.order, line: e.line })),
       text: [
         m.direction ? `## 큰 방향${m.serial ? ' (연재 중: 끝을 정하지 않음)' : ''}\n${m.direction}` : m.serial ? '## 큰 방향\n(연재 중: 끝을 정하지 않음)' : '',
         lp ? `## 지금까지 마지막 부: ${lp.title || '(제목 없음)'}${lp.summary ? `\n${lp.summary}` : ''}` : '',
         eps.length ? `## 마지막 ${Math.min(n, eps.length)}화 (요약 · 끝 훅)\n${eps.slice(-n).map(e => `- ${e.order}화 ${e.title}: ${one(e.summary)}${e.hook ? ` (끝 훅: ${one(e.hook)})` : ''}`).join('\n')}` : '',
         open.length ? `## 아직 거두지 않은 복선·열어 둔 실마리\n${open.map(f => '- ' + f).join('\n')}` : '',
+        used.length ? `## 이미 넣은 핵심 대사 (다시 넣지 않는다)\n${used.map(e => `- ${e.order}화: ${one(e.line)}`).join('\n')}` : '',
       ].filter(Boolean).join('\n\n'),
     };
   }
@@ -2407,6 +2415,8 @@ body.narrow header.bar .dd hr{display:none}
   <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
   <div class="syn-actions nv-only"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
+  <div class="syn-label"><span data-i18n="syn.keyLines"></span> <span class="syn-sub" data-i18n="syn.keyLines.desc"></span></div>
+  <textarea id="syn-keylines" class="box-ta keylines-ta" rows="3" data-i18n-ph="syn.keyLines.ph" data-tip-key="tip.syn.keyLines"></textarea>
   <div class="syn-label"><span data-i18n="syn.genres"></span> <span class="syn-sub" data-i18n="syn.genres.desc"></span></div>
   <div id="syn-genres" class="chips"></div>
   <p id="syn-adult-note" class="syn-sub adult-note"></p>
@@ -2451,6 +2461,7 @@ body.narrow header.bar .dd hr{display:none}
         <span class="syn-label" data-i18n="tree.kind"></span><span id="syn-kind" class="chips" role="radiogroup"></span>
         <label><span id="syn-eps-l" class="syn-label" data-i18n="tree.firstEps"></span><input id="syn-eps" type="number" min="3" max="30" value="15" data-tip-key="tip.tree.firstEps"></label>
       </div>
+      <div id="key-hint" class="key-hint" hidden><span id="key-hint-t"></span><button id="b-key-hint-go" type="button" class="small" data-i18n="btn.keyHintGo" data-tip-key="tip.keyHintGo"></button><button id="b-key-hint-x" type="button" class="small" data-i18n="btn.keyHintX" data-tip-key="tip.keyHintX"></button></div>
       <div class="syn-actions"><button id="b-ai-outline" class="primary need-claude" data-i18n="btn.aiOutline" data-tip-key="tip.aiOutline"></button><button id="b-ai-outline-cont" class="primary need-claude" hidden data-i18n="btn.aiOutlineCont" data-tip-key="tip.aiOutlineCont"></button><button id="b-outline-prompt" data-i18n="btn.outlinePrompt" data-tip-key="tip.outlinePrompt"></button></div>
       <div class="syn-label" data-i18n="tree.outline"></div>
       <textarea id="syn-outline" class="box-ta outline-ta" data-i18n-ph="tree.outline.ph" data-tip-key="tip.tree.outline"></textarea>
@@ -3143,6 +3154,9 @@ const I18N = {
     'toast.tipsOn': '말풍선을 켰어요', 'toast.tipsOff': '말풍선을 껐어요. 설정에서 다시 켤 수 있어요',
     'confirm.unsavedOpen': '저장하지 않은 내용이 있어요. 그래도 열까요?', 'confirm.unsavedNew': '저장하지 않은 내용이 있어요. 새 화를 만들까요?',
     'confirm.overwrite': "'{name}' 파일이 이미 있어요. 덮어쓸까요?", 'prompt.filename': '파일 이름', 'sn.h': '저장', 'sn.title': '작품 이름', 'sn.ep': '화', 'sn.file': '저장할 파일: {name}', 'sn.need': '작품 이름을 적어 주세요', 'sn.save': '저장', 'tip.sn.title': '작품 이름\n이 작품의 제목이에요. 저장할 파일 이름의 앞부분이 돼요.', 'tip.sn.ep': '화\n몇 화인지 숫자로 적어요. 파일 이름의 뒷부분이 돼요 (예: 1화).', 'tip.sn.save': '저장\n작품 이름과 화로 파일을 만들어 저장해요. 처음이면 저장할 폴더를 골라요.',
+    'syn.keyLines': '핵심 대사', 'syn.keyLines.desc': '꼭 나오게 하고 싶은 대사를 한 줄에 하나 (선택). AI 목차가 그 대사가 터질 화를 잡아요.', 'syn.keyLines.ph': '예) 그건 네 그림이 아니야. (중반, 서연이 민수에게)\n예) 이번엔 끝까지 그릴 거야.', 'tip.syn.keyLines': '핵심 대사\n작품에서 꼭 나오게 하고 싶은 대사를 한 줄에 하나씩 적어요. 괄호에 언제쯤·누가 말하는지 적어도 돼요. [AI 목차]가 대사마다 가장 크게 터질 화를 골라 그 화에 넣고, 목차에 \'- 핵심 대사:\' 줄로 보여 줘요. 작품설정.md에 저장돼요.',
+    'keyHint': '추천: 꼭 나오게 하고 싶은 핵심 대사를 적어 두면 AI가 그 대사가 터질 화를 잡아 목차를 짜요.', 'keyHint.on': '핵심 대사 {n}개를 AI가 알맞은 화에 넣어요. 목차의 \'- 핵심 대사:\' 줄에서 몇 화에 들어갔는지 볼 수 있어요.', 'btn.keyHintGo': '핵심 대사 적기', 'tip.keyHintGo': '핵심 대사 적기\n시놉시스 아래 핵심 대사 칸으로 가요.', 'btn.keyHintX': '닫기', 'tip.keyHintX': '닫기\n이 추천을 닫아요. 다시 뜨지 않아요. 핵심 대사 칸은 그대로 쓸 수 있어요.',
+    'key.placed': '핵심 대사 {k}/{n}개를 넣었어요 ({eps}).', 'key.placedNone': '핵심 대사 {n}개를 아직 목차에 넣지 못했어요. 목차 칸에서 화마다 \'- 핵심 대사:\' 줄을 직접 적어도 돼요.',
     'set.synopsis': '시놉시스', 'set.synopsis.ph': '작품 전체 줄거리. 누가, 무엇을 원하고, 무엇이 막고, 어떻게 되는지 몇 줄로 써 주세요.',
     'btn.syn': '작품 설정 한번에 넣기',
     'tip.syn': '작품 설정 한번에 넣기\n시놉시스를 몇 줄 쓰고 매체·장르·독자층을 고르면, 등장인물·목차·이 화의 씬·컷 얼개까지 한 번에 만들어요. 처음 시작할 때 누르세요.',
@@ -3912,6 +3926,9 @@ const I18N = {
     'toast.tipsOn': 'Tooltips on', 'toast.tipsOff': 'Tooltips off. You can turn them back on in Settings',
     'confirm.unsavedOpen': 'You have unsaved changes. Open anyway?', 'confirm.unsavedNew': 'You have unsaved changes. Start a new episode?',
     'confirm.overwrite': "'{name}' already exists. Overwrite?", 'prompt.filename': 'File name', 'sn.h': 'Save', 'sn.title': 'Title', 'sn.ep': 'Episode', 'sn.file': 'File to save: {name}', 'sn.need': 'Enter the title', 'sn.save': 'Save', 'tip.sn.title': 'Title\nThe title of this work. It becomes the first part of the file name.', 'tip.sn.ep': 'Episode\nThe episode number. It becomes the last part of the file name (e.g. ep1).', 'tip.sn.save': 'Save\nSaves the file named from the title and episode. The first time, you pick a folder to save in.',
+    'syn.keyLines': 'Key lines', 'syn.keyLines.desc': 'Lines you want to appear for sure, one per line (optional). AI outline picks the episode where each one lands.', 'syn.keyLines.ph': 'e.g. That is not your drawing. (midway, Seoyeon to Minsu)\ne.g. This time I will finish it.', 'tip.syn.keyLines': 'Key lines\nWrite the lines you want in the work, one per line. You can add when and who in brackets. [AI outline] puts each line in the episode where it lands hardest and shows it as a \'- Key line:\' line in the outline. Saved in setting.md.',
+    'keyHint': 'Tip: write the key lines you want, and the AI builds the outline around the episodes where they land.', 'keyHint.on': 'The AI will put your {n} key lines in the right episodes. See the \'- Key line:\' lines in the outline.', 'btn.keyHintGo': 'Write key lines', 'tip.keyHintGo': 'Write key lines\nGo to the key lines box under the synopsis.', 'btn.keyHintX': 'Close', 'tip.keyHintX': 'Close\nClose this tip. It will not show again. The key lines box stays.',
+    'key.placed': 'Placed {k}/{n} key lines ({eps}).', 'key.placedNone': 'The {n} key lines are not in the outline yet. You can also write a \'- Key line:\' line under an episode yourself.',
     'set.synopsis': 'Synopsis', 'set.synopsis.ph': 'The whole story in a few lines: who wants what, what stands in the way, and how it turns out.',
     'btn.syn': 'Set up the whole work at once',
     'tip.syn': 'Set up the whole work at once\nWrite a few lines of synopsis and pick the medium, genres and audience, and it makes the characters, table of contents and this episode\'s scene and cut outline in one go. Press this when you start.',
@@ -4198,14 +4215,14 @@ const I18N = {
 const FILE_WORDS = {
   ko: {
     imgSize: '그림 크기', scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
-    synopsis: '시놉시스', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', cast: '비중', age: '나이', trait: '특징', persona: '성격', tone: '목소리', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
+    synopsis: '시놉시스', keyLines: '핵심 대사', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', cast: '비중', age: '나이', trait: '특징', persona: '성격', tone: '목소리', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
     ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     imgSize: 'Image size', scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
-    synopsis: 'Synopsis', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', cast: 'Cast', age: 'Age', trait: 'Traits', persona: 'Personality', tone: 'Tone', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
+    synopsis: 'Synopsis', keyLines: 'Key lines', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', cast: 'Cast', age: 'Age', trait: 'Traits', persona: 'Personality', tone: 'Tone', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
     ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
@@ -4438,7 +4455,7 @@ function newDoc() { return { title: '', episode: '1', author: '', scenes: [newSc
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 // extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { medium: '', rating: '', synopsis: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
+function newSetting() { return { medium: '', rating: '', synopsis: '', keyLines: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
@@ -4480,7 +4497,24 @@ function allImgs() {
   return out;
 }
 function ytId(url) { const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url); return m && m[1]; }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium || !!s.rating); }
+/* 핵심 대사 (2026-12-05 대표님 "핵심대사를 넣으면 반영해서 목차를 만드는 추천을 안내"): 작가가 꼭 넣고 싶은 대사를 한 줄에 하나.
+  괄호 메모(언제쯤·누가)는 함께 보낸다. AI 목차는 대사마다 가장 크게 터질 화를 골라 그 화에 '- 핵심 대사:' 한 줄. 철칙 3: 12줄·줄마다 150자까지 */
+function keyLineList(text) { return String(text || '').split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).slice(0, 12).map(l => l.slice(0, 150)); }
+// 요청에 붙일 규칙 줄과 대사 목록. used: 이미 목차에 넣은 대사(다시 넣지 않음). serial: 연재 첫 부(안 맞는 대사는 다음 부로)
+function keyLinesRule(serial) { return keyLineList(setting.keyLines).length ? `\n- 아래 '핵심 대사'는 하나씩, 그 대사가 가장 크게 터질 화에 넣는다. 넣은 화에는 끝 훅 다음 줄에 '${prefs.lang === 'en' ? '- Key line:' : '- 핵심 대사:'} (대사 그대로)'를 쓴다. 대사는 바꾸지 않고, 괄호 메모(언제쯤·누가)는 따른다.${serial ? ' 이번 범위에 맞지 않는 대사는 넣지 않고 다음으로 남긴다.' : ''}` : ''; }
+function keyLinesBlock(used = []) {
+  const u = used.map(x => String(x.line || x).replace(/\s+/g, ' ').trim());
+  const left = keyLineList(setting.keyLines).filter(l => !u.some(x => x && (x.includes(l.replace(/\s*\(.*\)\s*$/, '')) || l.includes(x))));
+  return left.length ? `\n## 핵심 대사 (작가가 꼭 넣고 싶은 대사${u.length ? ', 아직 안 넣은 것' : ''})\n${left.map(l => '- ' + l).join('\n')}\n` : '';
+}
+// 목차에서 핵심 대사가 들어간 화: [{ order, line }]
+function keyLinesPlaced() { try { return NadoMaster.episodes(NadoMaster.parse(outlineText)).filter(e => e.line).map(e => ({ order: e.order, line: e.line })); } catch { return []; } }
+function keyLinesNote() {
+  const n = keyLineList(setting.keyLines).length; if (!n) return '';
+  const got = keyLinesPlaced();
+  return ' ' + t(got.length ? 'key.placed' : 'key.placedNone', { n, k: got.length, eps: got.map(x => W().ep(x.order)).join('·') });
+}
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.keyLines?.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium || !!s.rating); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
@@ -4621,6 +4655,7 @@ function serializeSetting() {
     w.settingComment,
   ];
   if (s.synopsis.trim()) out.push('', `## ${w.synopsis}`, escBody(s.synopsis));
+  if (keyLineList(s.keyLines).length) out.push('', `## ${w.keyLines}`, ...keyLineList(s.keyLines).map(l => '- ' + l));
   if (s.style.trim() || s.styleRefs.length) out.push('', `## ${w.style}`, ...(s.style.trim() ? [escBody(s.style)] : []), ...s.styleRefs.map(r => itemLine({ ...r, kind: 'image' })));
   if (s.world.trim()) out.push('', `## ${w.world}`, escBody(s.world));
   out.push(...novelSettingLines(s)); // 소설: ## 문체
@@ -4672,6 +4707,7 @@ function parseSetting(text) {
     for (const l of lines) { const it = /^\s*[-*]\s/.test(l) ? parseItem(l) : null; if (it && it.kind === 'image') items.push(it); else rest.push(l); }
     if (sec === 'prose') { const p = parseProse(lines); if (Object.keys(p).length) s.prose = p; }
     else if (sec === 'synopsis') s.synopsis = unescBody(lines);
+    else if (sec === 'keylines') s.keyLines = keyLineList(lines.join('\n')).join('\n');
     else if (sec === 'style') { s.style = unescBody(rest); s.styleRefs = items.map(r => ({ img: r.img, role: r.role, note: r.note })); }
     else if (sec === 'world') s.world = unescBody(rest);
     else if (sec === 'balloons') s.balloons = items.map(r => ({ name: r.role, img: r.img }));
@@ -4704,7 +4740,7 @@ function parseSetting(text) {
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
       flush(); ch = null; form = null;
       const h = m[1].toLowerCase();
-      sec = /^(문체|prose)$/.test(h.trim()) ? 'prose' : /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /말풍선|balloon/.test(h) ? 'balloons' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
+      sec = /^(문체|prose)$/.test(h.trim()) ? 'prose' : /^(핵심 ?대사|key ?lines?)$/.test(h.trim()) ? 'keylines' : /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /말풍선|balloon/.test(h) ? 'balloons' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
       continue;
     }
     if (sec === 'chars' && ch && (m = /^####[ \t]+(.*?)\s*$/.exec(line))) { flush(); form = newForm(m[1].replace(/^(변신|모습|form|transformation)[ \t]*[:：][ \t]*/i, '').trim()); ch.forms.push(form); continue; }
@@ -8434,8 +8470,8 @@ function renderSynKind() {
 // 작품을 열면 목차의 '## 큰 방향 · 연재 중'으로 방식을 맞춘다 (목차가 비어 있으면 고른 그대로)
 function syncSynKind() { try { const m = NadoMaster.parse(outlineText); if (m.parts.some(p => p.eps.length)) synSerial = !!m.serial; } catch { } renderSynKind(); }
 const outlineLabels = en => en
-  ? { part: '## Part 1 · (title)', partN: n => `## Part ${n} · (title)`, ep: '### 1 · (title)', epN: n => `### ${n} · (title)`, sum: '- Summary:', hook: '- Hook:', plot: '- Plot:', fs: '## Foreshadowing', fsl: '- 3: (what is planted) → paid off in: 12', fso: '- 5: (what is planted) → paid off in: open', dir: '## Direction · ongoing', dirl: '- Theme: (one line)\n- Hero\'s goal: (one line)\n- Hooks to use later: (2~4 big secrets or conflicts, comma-separated)' }
-  : { part: '## 1부 · (제목)', partN: n => `## ${n}부 · (제목)`, ep: '### 1화 · (제목)', epN: n => `### ${n}화 · (제목)`, sum: '- 요약:', hook: '- 끝 훅:', plot: '- 줄거리:', fs: '## 복선', fsl: '- 3화: (심는 것) → 거둘 곳: 12화', fso: '- 5화: (심는 것) → 거둘 곳: 미정', dir: '## 큰 방향 · 연재 중', dirl: '- 주제: (한 줄)\n- 주인공 목표: (한 줄)\n- 떡밥 후보: (나중에 쓸 큰 비밀·갈등 2~4개, 쉼표로)' };
+  ? { line: '- Key line:', part: '## Part 1 · (title)', partN: n => `## Part ${n} · (title)`, ep: '### 1 · (title)', epN: n => `### ${n} · (title)`, sum: '- Summary:', hook: '- Hook:', plot: '- Plot:', fs: '## Foreshadowing', fsl: '- 3: (what is planted) → paid off in: 12', fso: '- 5: (what is planted) → paid off in: open', dir: '## Direction · ongoing', dirl: '- Theme: (one line)\n- Hero\'s goal: (one line)\n- Hooks to use later: (2~4 big secrets or conflicts, comma-separated)' }
+  : { line: '- 핵심 대사:', part: '## 1부 · (제목)', partN: n => `## ${n}부 · (제목)`, ep: '### 1화 · (제목)', epN: n => `### ${n}화 · (제목)`, sum: '- 요약:', hook: '- 끝 훅:', plot: '- 줄거리:', fs: '## 복선', fsl: '- 3화: (심는 것) → 거둘 곳: 12화', fso: '- 5화: (심는 것) → 거둘 곳: 미정', dir: '## 큰 방향 · 연재 중', dirl: '- 주제: (한 줄)\n- 주인공 목표: (한 줄)\n- 떡밥 후보: (나중에 쓸 큰 비밀·갈등 2~4개, 쉼표로)' };
 // 1단계 요청: 전체 목차 (연재형이면 큰 방향 + 첫 부만)
 function buildOutlinePrompt(structKey, genres, episodes, serial = synSerial) {
   const st = STRUCTURES[structKey], en = prefs.lang === 'en', s = setting;
@@ -8451,7 +8487,7 @@ ${serial ? `- 맨 앞에 작품의 큰 방향(주제·주인공 목표·떡밥 �
 - 첫 부 하나만, ${episodes}화. 화 번호는 1부터 빠짐없이 이어진다. 부의 흐름을 2~3줄로 쓴다.
 - 첫 부는 세계·주인공·목표를 세우고 첫 큰 사건까지 간다. 이야기를 끝내지 않는다. 마지막 화는 다음 부가 궁금해지는 큰 훅으로 끝낸다.` : `- 전체 ${episodes}화. 화 번호는 1부터 빠짐없이 이어진다.
 - 큰 흐름을 3~5개의 부로 나누고, 부마다 흐름을 2~3줄로 쓴다.`}
-- 화마다 한 줄 요약과, 다음 화가 궁금해지는 끝 훅을 쓴다.
+- 화마다 한 줄 요약과, 다음 화가 궁금해지는 끝 훅을 쓴다.${keyLinesRule(serial)}
 - 화마다 대충의 줄거리를 3~6줄로 쓴다: 이 화에서 일어나는 일을 순서대로, 한 줄에 한 장면쯤. 요약을 되풀이하지 않는다.
 - ${serial ? '심은 복선을 목록으로 남긴다. 이번 부에서 거두지 않는 것은 거둘 곳을 미정으로 둔다(열어 둔 실마리).' : '앞에서 심고 뒤에서 거둘 복선을 목록으로 남긴다.'}
 - 형식:
@@ -8460,7 +8496,7 @@ ${serial ? `${H.dir}\n${H.dirl}\n\n` : ''}${H.part}
 
 ${H.ep}
 ${H.sum} (한 줄)
-${H.hook} (다음 화가 궁금해지는 장면)
+${H.hook} (다음 화가 궁금해지는 장면)${keyLineList(setting.keyLines).length ? `\n${H.line} (핵심 대사를 넣은 화만)` : ''}
 ${H.plot}
   (일어나는 일 1)
   (일어나는 일 2)
@@ -8483,7 +8519,7 @@ ${directingText('outline', genres)}${devicesText(synDevices, 'outline')}
 ${s.world.trim() ? `\n## 세계관\n${s.world.trim()}\n` : ''}${chars ? `\n## 캐릭터\n${chars}\n` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}
-`;
+${keyLinesBlock()}`;
 }
 // 다음 부 이어 쓰기 요청 (철칙 3: 전체 목차 대신 큰 방향·마지막 부·마지막 화 몇 개·아직 거두지 않은 복선만)
 // 완결형이면 전체 화 수(목차 칸 위의 수) 안에서 이어 쓴다. 돌려줌: { prompt, from, to } 또는 { error }
@@ -8503,7 +8539,7 @@ function buildNextPartPrompt(n, memo, genres = synGenres) {
 - 출력 언어: ${en ? 'English' : '한국어'}.
 - 새 부 하나(${b.partNo + 1}부): 부 머리줄과 흐름 2~3줄, 그다음 ${from}화부터 ${to}화까지 ${to - from + 1}화. 화 번호는 빠짐없이 이어진다.
 - 첫 화(${from}화)는 앞 화의 끝 훅에서 이어 시작한다.
-- 화마다 한 줄 요약, 끝 훅, 줄거리 3~6줄(한 줄에 한 장면쯤, 두 칸 들여 씀).
+- 화마다 한 줄 요약, 끝 훅, 줄거리 3~6줄(한 줄에 한 장면쯤, 두 칸 들여 씀).${keyLinesBlock(b.used) ? keyLinesRule(serial || to < total) : ''}
 - 아래 '아직 거두지 않은 복선·열어 둔 실마리' 중 몇 개를 이번 부에서 키우거나 거둔다.
 - 복선 목록에는 이번 부에서 새로 심은 것과 이번 부에서 거둔 것만 쓴다. 거둔 것은 원래 줄 그대로 쓰고 거둘 곳만 이번 화 번호로 바꾼다.
 ${serial ? `- 이야기를 끝내지 않는다. 이 부의 마지막 화는 다음 부가 궁금해지는 큰 훅으로 끝낸다. 새로 심고 아직 안 거둘 것은 거둘 곳을 미정으로 둔다.` : to >= total ? `- 이 부로 작품이 끝난다(${total}화 완결): 남은 복선을 거두고 결말을 낸다.` : `- 전체 ${total}화 중 ${from}~${to}화다. 이야기 구조(${st.name.ko})에서 지금 위치에 맞게 이어 간다.`}
@@ -8522,7 +8558,7 @@ ${H.fs}
 ${H.fsl}
 ${memo ? `\n## 이번 부 방향 (작가 메모, 꼭 따를 것)\n${memo}\n` : ''}
 ${b.text}
-${gn ? `\n## 장르: ${gn}` : ''}${chars ? `\n## 캐릭터\n${chars}` : ''}${!m.direction && s.synopsis.trim() ? `\n\n## 시놉시스\n${s.synopsis.trim()}` : ''}
+${gn ? `\n## 장르: ${gn}` : ''}${chars ? `\n## 캐릭터\n${chars}` : ''}${!m.direction && s.synopsis.trim() ? `\n\n## 시놉시스\n${s.synopsis.trim()}` : ''}${keyLinesBlock(b.used)}
 `;
   return { prompt, from, to };
 }
@@ -8604,8 +8640,17 @@ function markAdult() {
   toast(t('genre.adultOn'));
 }
 function renderAdultNote() { const n = $('#syn-adult-note'); if (n) n.textContent = t(isAdultWork() ? 'rating.note19' : 'genre.limits'); }
+// [AI 목차] 옆 핵심 대사 안내: 비어 있으면 추천(닫으면 다시 안 뜸), 적었으면 몇 개를 넣는지 짧게
+function renderKeyHint() {
+  const box = $('#key-hint'); if (!box) return;
+  const n = keyLineList(setting.keyLines).length;
+  box.hidden = !n && !!prefs.keyHintOff;
+  $('#key-hint-t').textContent = n ? t('keyHint.on', { n }) : t('keyHint');
+  $('#b-key-hint-go').hidden = !!n; $('#b-key-hint-x').hidden = !!n;
+}
 function renderSynDialog() {
   $('#syn-text').value = setting.synopsis;
+  $('#syn-keylines').value = setting.keyLines || ''; renderKeyHint();
   renderSynChars();
   requestAnimationFrame(fitSynText);
   if (!synGenres.length && setting.taste?.genres.length) synGenres = [...setting.taste.genres];
@@ -13236,6 +13281,9 @@ $('#linezoom-close').onclick = () => $('#linezoom-dlg').close();
 function synFirst() { if (!setting.synopsis.trim() && !settingFile && !fileName) openSyn(true); }
 $('#syn-close').onclick = () => { $('#syn-dlg').close(); renderSetting(); };
 $('#syn-text').addEventListener('input', e => { setting.synopsis = e.target.value; touch(); fitSynText(); });
+$('#syn-keylines').addEventListener('input', e => { setting.keyLines = e.target.value; touch(); renderKeyHint(); });
+$('#b-key-hint-go').onclick = () => { const k = $('#syn-keylines'); k.scrollIntoView({ block: 'center' }); k.focus(); };
+$('#b-key-hint-x').onclick = () => { prefs.keyHintOff = true; savePrefs(); renderKeyHint(); };
 // 시놉시스 칸 크기: 고른 높이(prefs.synH)가 있으면 그 높이, 없으면 글에 맞춰 화면 절반까지 저절로
 const SYN_MIN = 160;
 let synAutoH = 0;
@@ -13336,7 +13384,8 @@ $('#b-ai-outline').onclick = async () => {
   $('#syn-outline').value = outlineText; touch(); renderEpisodes();
   // 답은 왔는데 화를 하나도 못 읽음: 조용히 넘어가지 않고 가운데 창으로 (답은 AI 프롬프트 탭에)
   if (text && !allEps(parseOutline(outlineText)).length) { $('#syn-ai').textContent = t('ai.err.noOutline'); showProblem(t('prob.claude'), { why: t('ai.err.noOutline'), note: t('ai.err.seeLog') }); }
-  else if (text && runClaude.truncated) { // 끊긴 것을 '다 됐어요'로 넘기지 않고 가운데 창으로 알린다
+  else if (text && keyLinesNote()) $('#syn-ai').textContent = $('#syn-ai').textContent.replace(/\s*핵심 대사.*$|\s*Key lines.*$/, '') + keyLinesNote();
+  if (text && runClaude.truncated && allEps(parseOutline(outlineText)).length) { // 끊긴 것을 '다 됐어요'로 넘기지 않고 가운데 창으로 알린다
     const got = Math.max(0, ...[...outlineText.matchAll(/^###\s*(\d+)/gm)].map(m => +m[1]));
     ask(t('ai.outlineCut', { got, eps }));
   }
@@ -13378,7 +13427,7 @@ function outlineHead(serial, genres = synGenres) {
 - 이번에 쓸 화만 출력한다. 큰 줄기·앞 목차는 다시 쓰지 않는다. 앞뒤 설명, 코드 블록 표시(\`\`\`)를 쓰지 않는다.
 - 출력 언어: ${en ? 'English' : '한국어'}.
 - 큰 줄기의 부 나눔을 따른다. 이번 범위 안에서 새 부가 시작되면 그 화 앞에 부 머리줄과 흐름 2~3줄을 쓰고, 앞 부에 이어지는 화는 부 머리줄 없이 화부터 쓴다.
-- 화마다 한 줄 요약, 끝 훅, 줄거리 3~6줄(한 줄에 한 장면쯤, 두 칸 들여 씀). 첫 화는 바로 앞 화의 끝 훅에서 이어 시작한다.
+- 화마다 한 줄 요약, 끝 훅, 줄거리 3~6줄(한 줄에 한 장면쯤, 두 칸 들여 씀). 첫 화는 바로 앞 화의 끝 훅에서 이어 시작한다.${keyLinesRule(true)}
 - 복선 목록에는 이번에 새로 심은 것과 이번에 거둔 것만 쓴다. 거둔 것은 원래 줄 그대로 쓰고 거둘 곳만 이번 화 번호로 바꾼다.${serial ? ' 아직 안 거둘 것은 거둘 곳을 미정으로 둔다.' : ''}
 - 형식:
 ${H.partN(1)}
@@ -13396,7 +13445,7 @@ ${H.fsl}
 ${gn ? `\n## 장르: ${gn}` : ''}${chars ? `\n## 캐릭터\n${chars}` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}
-` };
+${keyLinesBlock()}` };
 }
 // 1) 큰 줄기 요청 (짧게: 부마다 한두 줄 + 결말)
 function buildSpinePrompt(eps, serial, structKey = chosenStructure(), genres = synGenres) {
@@ -13414,13 +13463,14 @@ ${serial ? `- 주제: 한 줄
 - 첫 부 (1~${eps}화): 흐름 한두 줄. 이야기를 끝내지 않고 첫 큰 사건과 다음 부가 궁금해지는 훅까지
 (결말은 정하지 않는다)` : `- 주제: 한 줄
 - N부 (a~b화): 제목 — 흐름 한두 줄  (3~5개의 부, 1화부터 ${eps}화까지 빠짐없이 나눈다)
-- 결말: 한두 줄`}
+- 결말: 한두 줄`}${keyLineList(s.keyLines).length ? `
+- 핵심 대사 N화: (아래 핵심 대사 그대로)  — 대사마다 한 줄, 그 대사가 가장 크게 터질 화${serial ? ' (첫 부에 맞지 않으면 N 대신 다음 부)' : ''}` : ''}
 
 ## 이야기 구조: ${st.name.ko}
 ${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}`).join('\n')}
 ${gn ? `\n## 장르: ${gn}` : ''}${chars ? `\n## 캐릭터\n${chars}` : ''}
 ## 시놉시스
-${s.synopsis.trim()}`;
+${s.synopsis.trim()}${keyLinesBlock()}`;
 }
 // 2) 조각 요청: 고정 머리 + 큰 줄기 + 바로 앞 3화·안 거둔 복선 + 이번 범위
 function buildChunkPrompt(from, to, total, serial) {
@@ -13432,7 +13482,7 @@ ${m.direction || '(없음)'}
 
 ${tail ? tail + '\n\n' : ''}## 이번에 쓸 화
 - ${from}화부터 ${to}화까지 ${to - from + 1}화. 화 번호는 빠짐없이 이어진다.${from === 1 ? ' 첫 화 앞에 1부 머리줄을 쓴다.' : ''}
-${serial ? (to >= total ? `- 첫 부(1~${total}화)의 끝이다. 이야기를 끝내지 않고 다음 부가 궁금해지는 큰 훅으로 끝낸다.` : `- 첫 부(1~${total}화) 중 ${from}~${to}화다.`) : (to >= total ? `- 마지막 조각이다(${total}화 완결): 남은 복선을 거두고 큰 줄기의 결말대로 끝낸다.` : `- 전체 ${total}화 중 ${from}~${to}화다. 큰 줄기에서 지금 위치의 부를 따른다.`)}
+${serial ? (to >= total ? `- 첫 부(1~${total}화)의 끝이다. 이야기를 끝내지 않고 다음 부가 궁금해지는 큰 훅으로 끝낸다.` : `- 첫 부(1~${total}화) 중 ${from}~${to}화다.`) : (to >= total ? `- 마지막 조각이다(${total}화 완결): 남은 복선을 거두고 큰 줄기의 결말대로 끝낸다.${keyLinesBlock(b.used) ? ' 아직 안 넣은 핵심 대사도 이번에 모두 넣는다.' : ''}` : `- 전체 ${total}화 중 ${from}~${to}화다. 큰 줄기에서 지금 위치의 부를 따른다.`)}
 `;
 }
 // 목차 끝에 AI 답을 붙이는 공통 길 ([AI 다음 부 이어 쓰기]·나눠 부르기 함께): 흐르는 글은 목차 칸 끝에 미리 보여 주고, 끝나면 appendParts
@@ -13486,7 +13536,7 @@ async function outlineChunked(eps, serial, resume = false) {
   }
   if (halt) { pr.cancel(); renderOutlineCont(); return; }
   outlineJob = null; pr.label(t('ai.size.outlineAt', { i: outlineLast(), n: eps })); pr.done(); renderOutlineCont();
-  $('#syn-ai').textContent = t('tree.chunk.done', { n: outlineLast(), k: step });
+  $('#syn-ai').textContent = t('tree.chunk.done', { n: outlineLast(), k: step }) + keyLinesNote();
 }
 // 나눠 쓰다 멈췄으면 목차 칸 아래 [AI 목차 이어서 쓰기]
 function renderOutlineCont() {
@@ -13504,7 +13554,7 @@ $('#b-ai-next').onclick = async () => {
   const added = res.added;
   if (!added) { showProblem(t('prob.claude'), { why: t('tree.next.none'), note: t('ai.err.seeLog') }); return; }
   if (res.truncated) ask(t('tree.next.cut', { n: added, want: r.to - r.from + 1 }));
-  else { $('#syn-ai').textContent = t('tree.next.done', { n: added, from: r.from }); $('#syn-next-memo').value = ''; }
+  else { $('#syn-ai').textContent = t('tree.next.done', { n: added, from: r.from }) + keyLinesNote(); $('#syn-next-memo').value = ''; }
 };
 $('#b-ep-prompt').onclick = async () => {
   if (!setting.synopsis.trim()) { toast(t('toast.needSynopsis')); $('#syn-text').focus(); return; }

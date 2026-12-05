@@ -1,4 +1,4 @@
-// 철칙 4: 저장할 때마다 '내 작품 스타일 정하기' 창. 작품설정.md의 ## 스타일, Claude 안에서는 db로 나누기
+// 철칙 4: 작품 탭을 닫을 때 '내 작품 스타일 정하기' 창 (2026-12-04부터 저장할 때는 작품 이름·화 창만). 작품설정.md의 ## 스타일, Claude 안에서는 db로 나누기
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -77,8 +77,22 @@ function page(claude) {
   run('fileName = "나도_1화.ndc"; offerFile = async () => true;');
   w.JSZip = require('jszip');
   run('saveZip(false)'); await wait();
-  ok($('#style-dlg').open, '저장(zip)할 때 창이 뜸');
-  $('#style-keep').click();
+  ok(!$('#style-dlg').open, '저장할 때는 스타일 창이 뜨지 않음 (대표님 12-04)');
+  done = false; run('dirty = false; dtCanClose()').then(v => { done = v; }); await wait();
+  ok($('#style-dlg').open && !done, '작품 탭을 닫을 때 스타일 창');
+  $('#style-keep').click(); await wait();
+  ok(done === true, '[그대로] 하면 탭이 닫힘');
+  // 처음 저장: 작품 이름·화 창
+  run('fileName = ""; doc.title = ""; doc.episode = "1"');
+  let got; run('askSaveName()').then(v => { got = v; }); await wait();
+  ok($('#savename-dlg').open && $('#sn-file').textContent.includes('_1화.ndc'), '저장 창: 작품 이름·화, 저장할 파일 이름 미리 보기');
+  ok([...w.document.querySelectorAll('#savename-dlg button')].every(b => b.dataset.tip) && $('#sn-title').dataset.tip && $('#sn-ep').dataset.tip, '저장 창 말풍선');
+  $('#sn-yes').click();
+  ok($('#savename-dlg').open && $('#sn-file').textContent === '작품 이름을 적어 주세요', '작품 이름이 없으면 안내');
+  $('#sn-title').value = '밤의 원고'; $('#sn-ep').value = '3'; $('#sn-ep').dispatchEvent(new w.Event('input'));
+  ok($('#sn-file').textContent === '저장할 파일: 밤의_원고_3화.ndc', '적는 대로 파일 이름: ' + $('#sn-file').textContent);
+  $('#sn-yes').click(); await wait();
+  ok(got === '밤의_원고_3화.ndc' && run('doc.title') === '밤의 원고' && run('doc.episode') === '3', '저장 → 작품 제목·화가 작품에 들어감');
 
   // 5. Claude 안: styles/<사람 id>/items 로 나눔
   const writes = [];

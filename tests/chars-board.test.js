@@ -57,19 +57,21 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   ok(!$('#s-chars').classList.contains('board'), '오른쪽 작품 설정 창은 카드형');
   run(`showTab('chars')`);
 
-  // 2. [AI 캐릭터 심화]: 빈 칸만 채움, 보내는 것은 빈 칸 목록과 이 인물·짧은 맥락
+  // 2. [AI 캐릭터 심화]: 빈 칸만이 아니라 적힌 칸도 더 자세히 + 메모에 새 설정 더하기 (대표님 12-04 "더 추가하는 기능")
   const deep = [...$$('#s-chars button')].find(b => b.textContent === 'AI 캐릭터 심화');
-  ok(deep && deep.dataset.tip.startsWith('AI 캐릭터 심화\n') && deep.dataset.tip.includes('크레딧'), '보드형에 [AI 캐릭터 심화] (AI 글자, 말풍선에 크레딧)');
-  answer = '나이: 27살\n- 특징: 늘 펜을 귀에 꽂고 다님\n- 말투: "괜찮아요, 제가 할게요"\n- 목소리: 낮고 조용함\n- 외모: 무시해야 함';
+  ok(deep && deep.dataset.tip.startsWith('AI 캐릭터 심화\n') && deep.dataset.tip.includes('크레딧') && deep.dataset.tip.includes('더 자세히'), '보드형에 [AI 캐릭터 심화] (AI 글자, 말풍선: 더 자세히·크레딧)');
+  run(`setting.characters[0].memo = '편집부 막내'`);
+  answer = '나이: 27살\n- 외모: 둥근 안경, 늘 구겨진 셔츠, 마른 체형\n- 특징: 늘 펜을 귀에 꽂고 다님\n- 성격: 겉은 소심, 속은 단단. 칭찬받으면 귀가 빨개짐\n- 말투: "괜찮아요, 제가 할게요"\n- 목소리 톤: 낮고 조용함\n더할 설정:\n- 아버지가 그만둔 만화가였다\n- 서연에게 원고를 처음 보여 준 사람';
   deep.click(); await wait(80);
   const q = calls[calls.length - 1];
-  ok(q.includes('- 나이:') && q.includes('- 특징:') && q.includes('- 말투:') && q.includes('- 목소리:') && !q.includes('- 외모: 그림') && !q.includes('- 성격: 한 줄') && q.includes('### 민수') && q.includes('## 시놉시스'), '요청: 빈 칸만 (외모·성격은 적혀 있어 빼고), 이 인물·시놉시스');
-  const ch = run(`JSON.stringify(setting.characters[0])`), c0 = JSON.parse(ch);
-  ok(c0.age === '27살' && c0.trait.includes('펜') && c0.voice.includes('제가 할게요') && c0.tone === '낮고 조용함' && c0.look === '둥근 안경' && c0.persona === '겉은 소심, 속은 단단', '빈 칸만 채우고 적힌 칸(외모·성격)은 그대로');
-  deep.isConnected || true;
+  ok(q.includes('- 외모: 둥근 안경') && q.includes('- 성격: 겉은 소심, 속은 단단') && q.includes('- 메모: 편집부 막내') && q.includes('더할 설정') && q.includes('덧붙여') && q.includes('### 민수') && q.includes('## 시놉시스'), '요청: 적힌 칸·메모를 보내고 더 자세히 + 더할 설정');
+  const c0 = JSON.parse(run(`JSON.stringify(setting.characters[0])`));
+  ok(c0.age === '27살' && c0.look.startsWith('둥근 안경,') && c0.persona.includes('귀가 빨개짐') && c0.trait.includes('펜') && c0.voice.includes('제가 할게요') && c0.tone === '낮고 조용함', '적힌 칸도 더 자세하게 (외모·성격), 빈 칸은 새로');
+  ok(c0.memo === '편집부 막내\n- 아버지가 그만둔 만화가였다\n- 서연에게 원고를 처음 보여 준 사람', '메모는 그대로 두고 새 설정을 덧붙임: ' + JSON.stringify(c0.memo));
+  // 다 찬 인물도 또 누르면 AI를 부른다 (누를 때마다 더 깊게)
   const deep2 = [...$$('#s-chars button')].find(b => b.textContent === 'AI 캐릭터 심화'); const n = calls.length;
-  deep2.click(); await wait(40);
-  ok(calls.length === n && /빈 칸이 없어요/.test($('#s-chars .char.board > .ai-status').textContent), '빈 칸이 없으면 AI를 부르지 않고 알림');
+  deep2.click(); await wait(80);
+  ok(calls.length === n + 1 && calls[n].includes('- 메모: 편집부 막내'), '다 찬 인물도 다시 심화 (지금 내용으로)');
 
   // 3. 시놉시스: 주연·조연·단역 수, AI 인물 더하기
   run(`openSyn(false)`); await wait(10);

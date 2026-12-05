@@ -926,6 +926,9 @@ body.novel #pane-conti .sheet,body.novel #pane-conti .bottom{display:none}
 body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-wrap.one{display:block}
 .nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+/* 2026-12-05 대표님: "소설 가운데 창의 상단에 이 버튼들도 스크롤 하면 따라 올라가 버린다. 고정되게 해줘." — 탭 손잡이·위 줄(.meta) 바로 아래에 고정 */
+body>.layout>main .nv-tools{position:sticky;top:calc(var(--meta-h,0px) - 20px);z-index:5;background:var(--bg);padding:6px 0;margin-top:-6px;box-shadow:0 1px 0 var(--soft)}
+body>.layout>main>.doc-tabs:not([hidden])~.pane .nv-tools{top:calc(var(--dt-h,34px) + var(--meta-h,0px) - 20px)}
 .nv-tools .nv-ai{border-color:var(--c-ai,#7b5cff);color:var(--c-ai,#7b5cff);font-weight:700}
 @media (pointer:coarse){.nv-tools button{min-height:44px}}
 .novel-body{padding:8px 4px 40px}
@@ -3302,6 +3305,7 @@ const I18N = {
     'btn.aibWait': '기다리기', 'tip.aibWait': '기다리기\n아무것도 열지 않고 AI가 계속 쓰게 둬요. 진행은 오른쪽 미리보기의 AI 작업에 보여요.', 'btn.aibStop': 'AI 멈추고 열기', 'tip.aibStop': 'AI 멈추고 열기\nAI를 멈춘 뒤 고른 작품을 열어요. 멈춘 화는 기록돼서 나중에 [AI 작품 전체 이어서 쓰기]로 그 화부터 이어 써요.', 'tip.pickCancel': '취소\n아무것도 하지 않고 닫아요.',
     'aib.newTab': 'AI가 「{name}」을 쓰는 중이라 새 탭에서 열었어요. 「{name}」은 원래 탭에 그대로 있어요', 'aib.tabFailH': '새 탭에서 열지 못했어요',
     'aib.movedH': '「{name}」의 AI 쓰기를 멈췄어요', 'aib.moved': '같은 창에서 다른 작품이 열려서, AI가 다른 작품 폴더에 쓰지 않도록 멈췄어요. {n}화 중 {done}화까지 「{name}」 폴더에 저장했어요. 「{name}」을 다시 열고 [AI 작품 전체 이어서 쓰기]를 누르면 멈춘 화부터 이어 써요(이미 쓴 화는 다시 쓰지 않아 크레딧이 다시 들지 않아요).',
+    'wp.pub': '나도컷 {n}화까지 연재', 'wp.writing': '{n}화 쓰는 중', 'wp.at': '{n}화', 'wp.opened': '지난번 자리로 열었어요: {line}',
     'syn.back.h': '저장 안 된 시놉시스를 되살렸어요', 'syn.back': '이 작품의 작품설정에 시놉시스(또는 핵심 대사)가 비어 있어서, 이 컴퓨터에 남아 있던 마지막으로 쓴 글을 넣었어요. 시놉시스 탭에서 확인하고 [저장]을 누르면 파일에 써요.',
     'syn.first': '1단계: 시놉시스부터 써요. 몇 줄만 대충 써도 괜찮아요. 매체와 장르를 고르면 그다음은 나도보드가 도와줘요.',
     'syn.medium': '매체', 'syn.medium.desc': '무엇으로 만들 대본인지 골라요. 칸 이름과 Claude 요청이 매체에 맞게 바뀌어요.',
@@ -4108,6 +4112,7 @@ const I18N = {
     'btn.aibWait': 'Wait', 'tip.aibWait': 'Wait\nOpens nothing and lets the AI keep writing. Progress shows in AI tasks in the preview on the right.', 'btn.aibStop': 'Stop AI and open', 'tip.aibStop': 'Stop AI and open\nStops the AI, then opens the work you picked. The stopped episode is recorded so [AI continue whole work] can continue from it later.', 'tip.pickCancel': 'Cancel\nCloses without doing anything.',
     'aib.newTab': 'The AI is writing "{name}", so this opened in a new tab. "{name}" stays in its own tab', 'aib.tabFailH': 'Could not open in a new tab',
     'aib.movedH': 'Stopped the AI writing for "{name}"', 'aib.moved': 'Another work was opened in the same window, so the AI stopped to avoid writing into the other work\'s folder. {done} of {n} episodes were saved in the "{name}" folder. Open "{name}" again and press [AI continue whole work] to continue from the stopped episode (episodes already written are not written again, so no credits are spent again).',
+    'wp.pub': 'Published on Nadocut up to Ep. {n}', 'wp.writing': 'writing Ep. {n}', 'wp.at': 'Ep. {n}', 'wp.opened': 'Opened where you left off: {line}',
     'syn.back.h': 'Unsaved synopsis restored', 'syn.back': 'The work settings of this work had no synopsis (or key lines), so the last text you wrote, kept on this computer, was put back. Check it in the Synopsis tab and press [Save] to write it to the file.',
     'syn.first': 'Step 1: start with the synopsis. A few rough lines are fine. Pick the medium and genres, and NadoBoard helps with the rest.',
     'syn.medium': 'Medium', 'syn.medium.desc': 'Choose what this script is for. Section names and Claude requests change to fit the medium.',
@@ -5355,8 +5360,12 @@ async function openFolder() {
   return openDirHandle(d);
 }
 // 고른 폴더를 연다. want 가 있으면 그 화를 바로 (데스크톱판 window.nadoOpenDir, 바깥 변경 다시 읽기)
-async function openDirHandle(d, want, { first = false } = {}) {
-  if (!sameDirNow(d) && !(await aiBusyRoute(w => w.openDirHandle(d, want, { first })))) return;
+async function openDirHandle(d, want, { first = false, resume = false } = {}) {
+  if (!sameDirNow(d) && !(await aiBusyRoute(w => w.openDirHandle(d, want, { first, resume })))) return;
+  let rz = null; // 이어서 열 자리
+  try { if (dtTop.__nadoResume && Date.now() - dtTop.__nadoResume < 20000) { resume = true; dtTop.__nadoResume = 0; } } catch { }
+  if (!sameDirNow(d) && (resume || (!want && !first))) rz = workPosOf(d?.name);
+  if (dir?.name && !sameDirNow(d)) { try { workPosSave(); } catch { } } // 떠나는 작품의 자리부터
   try {
     const names = [], tails = [];
     for await (const [n, h] of d.entries()) if (h.kind === 'file') { if (isEpFile(n)) names.push(n); else if (MED_TAIL_RE.test(n) && !isConflictCopy(n)) tails.push(n); }
@@ -5366,6 +5375,11 @@ async function openDirHandle(d, want, { first = false } = {}) {
     for (const f of OUTLINE_FILES) if (await exists(d, f)) { of = f; ot = stripFrontMatter(await (await getFile(d, f)).text()); break; }
     { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
+    if (rz?.file && (names.includes(rz.file) || ['ko', 'en'].some(l => tails.includes(viewPath(rz.file, rz.med || 'webtoon', l))))) {
+      want = rz.file; first = false;
+      const m = ['webtoon', 'novel', 'video'].includes(rz.med) ? rz.med : 'webtoon';
+      if (m !== medView) { medView = m; prefs.medView = m; savePrefs(); medForce = false; }
+    } else rz = null;
     // 지금 보는 판에만 있는 화(웹툰 화 파일 없이 작품_3화_소설.ndc 만)를 다시 열 때: 그 화를 그대로 연다 (예전엔 다른 화를 고르게 하거나 첫 화를 열었다)
     let viewOnly = !!want && !names.includes(want) && medView !== 'webtoon' && ['ko', 'en'].some(l => tails.includes(viewPath(want, medView, l)));
     if (viewOnly) name = want;
@@ -5401,6 +5415,13 @@ async function openDirHandle(d, want, { first = false } = {}) {
     toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
     closeHome(); // 작품을 열면 홈 화면을 닫는다
+    if (rz) { // 마지막 탭·스크롤로
+      if (rz.tab && TABS.includes(rz.tab) && rz.tab !== curTab) showTab(rz.tab);
+      const top = +rz.top || 0;
+      if (top) requestAnimationFrame(() => setTimeout(() => { const m = mainScroller(); if (m) m.scrollTop = top; }, 60));
+      const line = workPosLine(rz, doc.episode || ''); if (line) toast(t('wp.opened', { line }));
+    }
+    workPosLast = ''; setTimeout(() => { try { workPosSave(); } catch { } }, 0);
     if (synBack) showProblem(t('syn.back.h'), { why: t('syn.back') });
   } catch (e) { toast(e.message); }
 }
@@ -6721,11 +6742,40 @@ function homeIdb(mode, fn) {
   });
 }
 // 지금 연 작품을 최근 목록 맨 앞에 (홈을 열 때·닫을 때 — 작품을 열면 홈이 닫히므로 연 작품도 여기서 기억)
+/* 작품별 마지막 자리 (2026-12-05 대표님: "일주일에 한 화씩만 나도컷에 연재하는 유저 … 몇일 뒤에 켰을 때 홈화면에서 최근연 작품의 폴더를 골랐을 때 연재된 작품의 마지막 부분이 열리는 건가?")
+  예전: 홈 최근 작품은 '홈을 마지막으로 닫을 때 연 화'를 열고(그 뒤 다른 화로 옮겨도 그대로), 탭·스크롤은 처음으로. 화가 여럿이고 기록이 없으면 고르기 창.
+  이제: 작품 폴더 이름별로 화·판(웹툰/소설/영상)·가운데 탭·스크롤을 이 컴퓨터에 기억(스크롤을 멈출 때·탭을 바꿀 때·끌 때)하고, 홈 최근 작품·열기로 그 작품을 열면 그 자리로.
+  나도컷에 올린 화도 기억해 열 때 "나도컷 12화까지 연재 · 13화 쓰는 중" 한 줄로 */
+const WORK_POS = 'nadoboard-work-pos';
+function workPosAll() { try { return JSON.parse(localStorage.getItem(WORK_POS) || '{}'); } catch { return {}; } }
+const workPosOf = k => (k && workPosAll()[k]) || null;
+const mainScroller = () => document.querySelector('body>.layout>main');
+let workPosLast = '';
+function workPosSave(extra) {
+  if (!dir?.name || (!fileName && !extra)) return;
+  const o = workPosAll(), k = dir.name, old = o[k] || {};
+  const it = { ...old, file: fileName || old.file || '', med: medView, tab: TABS.includes(curTab) ? curTab : 'conti', top: Math.round(mainScroller()?.scrollTop || 0), ...(extra || {}) };
+  const key = JSON.stringify(it); if (key === workPosLast && !extra) return; workPosLast = key;
+  it.at = Date.now(); delete o[k]; o[k] = it;
+  const ks = Object.keys(o); while (ks.length > 100) delete o[ks.shift()];
+  try { localStorage.setItem(WORK_POS, JSON.stringify(o)); } catch { }
+}
+let workPosT = 0; // 스크롤을 멈추면 1초 뒤 기록 (계속 도는 타이머는 쓰지 않음)
+addEventListener('scroll', () => { clearTimeout(workPosT); workPosT = setTimeout(() => { try { workPosSave(); } catch { } }, 1000); }, true);
+addEventListener('visibilitychange', () => { try { workPosSave(); } catch { } });
+addEventListener('pagehide', () => { try { workPosSave(); } catch { } });
+// 열 때 보여 줄 한 줄: 나도컷 몇 화까지 연재 · 몇 화 쓰는 중
+function workPosLine(pos, epNo) {
+  const parts = [];
+  if (pos?.pub?.n) parts.push(t('wp.pub', { n: pos.pub.n }));
+  if (epNo) parts.push(t(pos?.pub?.n && +epNo > +pos.pub.n ? 'wp.writing' : 'wp.at', { n: epNo }));
+  return parts.join(' · ');
+}
 function homeRemember() {
   if (!dir?.name) return;
   const list = homeRecentLoad(), k = dir.name, old = list.find(x => x.k === k) || {};
   let eps = 0; try { eps = dirEps().length; } catch { }
-  const it = { ...old, k, name: setting?.title || doc?.title || old.name || k, med: homeMedOf(), eps: eps || old.eps || 0, file: fileName || old.file || '', at: Date.now() };
+  const it = { ...old, k, name: setting?.title || doc?.title || old.name || k, med: homeMedOf(), eps: eps || old.eps || 0, file: fileName || old.file || '', at: Date.now(), pub: workPosOf(k)?.pub?.n || old.pub || undefined };
   delete it.hide;
   homeRecentSave([it, ...list.filter(x => x.k !== k)]);
   if (!window.nadoDesktop && !window.nadoTablet) homeIdb('readwrite', st => st.put(dir, k));
@@ -6748,7 +6798,7 @@ async function homeRows() {
   return rows.filter(r => !r.hide);
 }
 async function homeOpenRow(r) {
-  if (r.action) { closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; }
+  if (r.action) { try { dtTop.__nadoResume = Date.now(); } catch { } closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; } // 데스크톱 최근 작품도 기억한 자리로
   if (dir?.name === r.k) { closeHome(); return; }
   if (!(await aiBusyRoute(w => w.homeOpenRow(r)))) { closeHome(); return; }
   if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
@@ -6760,7 +6810,7 @@ async function homeOpenRow(r) {
       if (d && (await d.queryPermission?.({ mode: 'readwrite' })) !== 'granted' && (await d.requestPermission?.({ mode: 'readwrite' })) !== 'granted') d = null;
     }
   } catch { d = null; }
-  if (d) { await openDirHandle(d, r.file || ''); return; }
+  if (d) { await openDirHandle(d, r.file || '', { resume: true }); return; }
   closeHome(); $('#b-open').click(); // 이 기기에서 바로 열 수 없으면 열기 창
 }
 function homeWhen(at) {
@@ -11832,6 +11882,7 @@ function showTab(name) {
   if (!$('#home')?.hidden) closeHome(); // 위 탭을 누르면 홈 화면을 닫고 그 탭으로 (예전엔 홈 뒤에서만 바뀌어 안 들어가지는 것처럼 보였음)
   if (name === 'setting') { openSetting(); return; } // 작품 설정은 오른쪽 창의 탭 (가운데 탭은 그대로)
   const was = curTab; curTab = name;
+  if (was !== name) setTimeout(() => { try { workPosSave(); } catch { } }, 0);
   if (name === 'conti') requestAnimationFrame(() => { try { fitTop(); } catch { } });
   if (aiTabMark[name]) { delete aiTabMark[name]; aiTick(); }
   const nvW = name === 'conti' && novelMode(); // 소설 쓰기 화면 = '소설 쓰기'(작품 연출 자리) 탭
@@ -12401,6 +12452,7 @@ async function pubRun(f) {
     const url = `${PUB_SITE}#${id}--${f.ep.order}`;
     let when = ''; if (out?.status === 'scheduled' && out.publishAt) { try { when = new Date(+out.publishAt || out.publishAt).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { } }
     window.__pubLast = { id, n: f.ep.order, url, status: out?.status };
+    try { const pp = workPosOf(dir?.name)?.pub; if (!pp || +f.ep.order >= +pp.n) workPosSave({ pub: { n: f.ep.order, at: Date.now() } }); } catch { }
     return showProblem(t('pub.doneH', { title: wtitle, n: f.ep.order }), { why: t('pub.done.' + (['live', 'scheduled', 'review'].includes(out?.status) ? out.status : 'live'), { when }), acts: [{ label: t('btn.pubView'), tip: t('tip.pubView'), fn: () => window.open(url, '_blank', 'noopener') }] });
   } catch (e) {
     close();
@@ -13850,7 +13902,7 @@ try { window.nadoDesktop?.onMenu?.(renderAppMenu); } catch { }
 function fitTop() { const r = document.documentElement.style; r.setProperty('--top-h', $('header.bar').offsetHeight + 'px'); const th = document.querySelector('.sheet thead'); if (th?.offsetHeight) r.setProperty('--thead-h', th.offsetHeight + 'px'); const m = $('#pane-conti .meta'); if (m?.offsetHeight) r.setProperty('--meta-h', m.offsetHeight + 'px'); }
 addEventListener('resize', fitTop); fitTop();
 // 표 머리 높이가 바뀌면(칸 너비·언어) 씬 줄이 붙는 자리도 다시 잰다
-if (window.ResizeObserver) { const th = document.querySelector('.sheet thead'); if (th) new ResizeObserver(() => fitTop()).observe(th); }
+if (window.ResizeObserver) { const th = document.querySelector('.sheet thead'); if (th) new ResizeObserver(() => fitTop()).observe(th); const mt = $('#pane-conti .meta'); if (mt) new ResizeObserver(() => fitTop()).observe(mt); }
 showTab('conti');
 
 // Claude에게 묻기: 질문과 관련된 나도보드 기능 설명만 함께 보낸다 (철칙 3)

@@ -946,6 +946,8 @@ body.novel #pane-conti .meta>label,body.novel #setting .sheetbox{display:none}
 .nv-wrap.one{display:block}
 .nv-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
 #pane-syn.part-a .so-b,#pane-syn.part-b .so-a{display:none!important}
+#pane-syn.drop #syn-dlg{outline:3px dashed var(--accent);outline-offset:-6px}.syn-drop-hint{margin:4px 0 2px}
+.syn-refs .ref-list{display:flex;flex-wrap:wrap;gap:8px}.syn-refs .ref{width:140px}.syn-refs .ref img,.syn-refs .ref video{width:100%;max-height:100px;object-fit:cover;border-radius:6px}
 /* 2026-12-05 대표님: "소설 가운데 창의 상단에 이 버튼들도 스크롤 하면 따라 올라가 버린다. 고정되게 해줘." — 탭 손잡이·위 줄(.meta) 바로 아래에 고정 */
 body>.layout>main .nv-tools{position:sticky;top:calc(var(--meta-h,0px) - 20px);z-index:5;background:var(--bg);padding:6px 0;margin-top:-6px;box-shadow:0 1px 0 var(--soft)}
 body>.layout>main>.doc-tabs:not([hidden])~.pane .nv-tools{top:calc(var(--dt-h,34px) + var(--meta-h,0px) - 20px)}
@@ -2559,6 +2561,9 @@ body.narrow header.bar .dd hr{display:none}
   <p id="syn-med-now" class="syn-med-now so-a"></p>
   <div class="syn-label syn-text-head so-a"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta so-a" data-i18n-ph="set.synopsis.ph"></textarea>
+  <p class="syn-sub syn-drop-hint so-a" data-i18n="syn.drop.hint"></p>
+  <div class="syn-label so-a"><span data-i18n="syn.refs"></span> <span class="syn-sub" data-i18n="syn.refs.desc"></span></div>
+  <div id="syn-refs" class="syn-refs so-a"></div>
   <div class="syn-actions nv-only so-a"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
   <div class="syn-label so-b"><span data-i18n="syn.keyLines"></span> <span class="syn-sub" data-i18n="syn.keyLines.desc"></span></div>
   <textarea id="syn-keylines" class="so-b box-ta keylines-ta" rows="3" data-i18n-ph="syn.keyLines.ph" data-tip-key="tip.syn.keyLines"></textarea>
@@ -3072,6 +3077,10 @@ const I18N = {
     'btn.charDeep': 'AI 캐릭터 심화', 'tip.charDeep': 'AI 캐릭터 심화\n빈 칸 채우기가 아니에요. 이 인물에 적힌 내용은 뜻을 살리고, AI가 나이·외모·특징·성격·말투·목소리 톤을 더 자세하고 풍성하게 보충해요. 메모에는 과거·관계·비밀 같은 설정을 더해요(빈 칸도 함께 써요). 누를 때마다 더 깊어져요. 크레딧이 들어요.', 'btn.charDeepAll': 'AI 캐릭터 전체 심화', 'tip.charDeepAll': 'AI 캐릭터 전체 심화\n이름이 있는 모든 인물을 한 명씩 차례로 심화해요. 적힌 내용은 뜻을 살려 더 자세하고 풍성하게 보충하고, 메모에 과거·관계·비밀 같은 설정을 더해요. 인물 수만큼 크레딧이 들어요.', 'deep.allNone': '이름이 있는 인물이 없어요. 인물 이름부터 적어 주세요.', 'deep.allAt': '{i}/{n} {name} 심화 중', 'deep.allDone': '{n}명을 더 자세하고 풍성하게 만들었어요',
     'deep.full': '{name}: 빈 칸이 없어요. 다시 쓰게 하고 싶은 칸을 지우고 눌러 주세요.', 'deep.done': '{name}: {n}칸을 더 깊게 만들었어요', 'deep.none': 'AI 답에서 채울 칸을 찾지 못했어요.', 'deep.noName': '이름을 먼저 적어 주세요. AI가 이름을 보고 인물을 채워요.',
     'ai.size.deep': '{name} 캐릭터 심화', 'ai.size.chars': '등장인물 {n}명', 'ai.size.newChars': '새 인물 시트 {n}명',
+    'syn.drop.hint': '다른 AI(ChatGPT·Gemini 등)가 만든 .md·.txt 파일이나 사진·움짤·영상을 이 창에 끌어다 놓아도 돼요.', 'syn.refs': '참고 자료', 'syn.refs.desc': '홍보 영상·움짤·사진. 작품 폴더 assets/에 넣고, 파일에는 경로만 적어요(AI 요청에는 파일 이름만 가요).', 'btn.addRef': '+ 참고 자료',
+    'syn.drop.hasH': '시놉시스에 이미 글이 있어요', 'syn.drop.has': '{name}의 글을 어떻게 넣을까요?', 'btn.synReplace': '바꾸기', 'tip.synReplace': '바꾸기\n지금 시놉시스를 지우고 놓은 파일의 글로 바꿔요.', 'btn.synAppend': '뒤에 붙이기', 'tip.synAppend': '뒤에 붙이기\n지금 시놉시스는 그대로 두고 놓은 파일의 글을 맨 뒤에 붙여요.',
+    'syn.drop.gTitle': '작품명', 'syn.drop.gSyn': '시놉시스', 'syn.drop.gChars': '등장인물 {n}명', 'syn.drop.gRefs': '참고 자료 {n}개', 'syn.drop.done': '넣었어요: {what}', 'syn.drop.otherH': '넣을 수 없는 파일이 있어요', 'syn.drop.other': '{list}\n.md·.txt 글 파일과 사진·움짤·영상만 넣을 수 있어요.', 'syn.drop.failH': '파일을 넣지 못했어요',
+    'foreign.h': '「{name}」 폴더에 나도 작품이 없어요', 'foreign.why': '다른 AI가 만든 파일이 있어요: 글 {md}개, 사진·영상 {media}개 ({list}). 글 파일을 시놉시스로 새 작품을 시작할까요? 사진·영상은 참고 자료로 넣어요(복사하지 않아요).', 'btn.foreignMd': '「{name}」로 새 작품', 'tip.foreignMd': '「{name}」로 새 작품\n이 글 파일을 작품명·시놉시스·등장인물로 나눠 넣고 시놉시스 탭에서 시작해요.', 'btn.foreignBlank': '빈 새 작품', 'tip.foreignBlank': '빈 새 작품\n글 파일은 넣지 않고 빈 시놉시스로 시작해요. 사진·영상은 참고 자료로 넣어요.', 'foreign.done': '새 작품을 시작했어요 (시놉시스: {md}, 참고 자료 {n}개)',
     'btn.nextChars': '저장하고 다음 단계: 캐릭터 시트', 'tip.nextChars': '저장하고 다음 단계: 캐릭터 시트\n지금까지 쓴 시놉시스·인물을 저장한 뒤, 캐릭터 시트를 보드형으로 열어 인물을 하나씩 자세히 정해요. 저장이 안 되면 넘어가지 않고 알려 드려요.',
     'btn.nextOutline': '저장하고 다음 단계: 목차 만들기', 'tip.nextOutline': '저장하고 다음 단계: 목차 만들기\n인물을 저장한 뒤 목차 만들기 탭으로 가서 전개 속도·이야기 구조를 고르고 목차를 만들어요. 저장이 안 되면 넘어가지 않고 알려 드려요.',
     'btn.nextWrite': '저장하고 다음 단계: {step}', 'tip.nextWrite': '저장하고 다음 단계: {step}\n만든 목차를 저장한 뒤 {step} 화면으로 가요. 저장이 안 되면 넘어가지 않고 알려 드려요.',
@@ -3895,6 +3904,10 @@ const I18N = {
     'btn.charDeep': 'AI deepen character', 'tip.charDeep': 'AI deepen character\nNot just filling blanks. Keeping the meaning of what is written, the AI enriches age, look, traits, personality, voice and tone with more detail, and adds backstory, relationships and secrets to the notes (empty fields get written too). Each press goes deeper. Uses credits.', 'btn.charDeepAll': 'AI deepen all characters', 'tip.charDeepAll': 'AI deepen all characters\nDeepens every named character, one after another. Keeping the meaning of what is written, it enriches each with more detail and adds backstory, relationships and secrets to the notes. Uses credits per character.', 'deep.allNone': 'No character has a name yet. Write the names first.', 'deep.allAt': '{i}/{n} deepening {name}', 'deep.allDone': 'Enriched {n} characters',
     'deep.full': '{name}: no empty fields. Clear the fields you want rewritten and press again.', 'deep.done': '{name}: deepened {n} fields', 'deep.none': 'No fields to fill were found in the AI answer.', 'deep.noName': 'Write the name first. The AI fills in the character from the name.',
     'ai.size.deep': 'Deepen {name}', 'ai.size.chars': 'Characters, {n}', 'ai.size.newChars': 'New character sheets, {n}',
+    'syn.drop.hint': 'You can drag .md or .txt files made by another AI (ChatGPT, Gemini and so on), or photos, GIFs and videos, onto this window.', 'syn.refs': 'References', 'syn.refs.desc': 'Promo videos, GIFs and photos. They go in assets/ in the work folder and the file keeps only the path (AI requests get only the file names).', 'btn.addRef': '+ Reference',
+    'syn.drop.hasH': 'The synopsis already has text', 'syn.drop.has': 'How should the text from {name} go in?', 'btn.synReplace': 'Replace', 'tip.synReplace': 'Replace\nClears the current synopsis and uses the text from the dropped file.', 'btn.synAppend': 'Add to the end', 'tip.synAppend': 'Add to the end\nKeeps the current synopsis and adds the text from the dropped file at the end.',
+    'syn.drop.gTitle': 'title', 'syn.drop.gSyn': 'synopsis', 'syn.drop.gChars': '{n} characters', 'syn.drop.gRefs': '{n} references', 'syn.drop.done': 'Added: {what}', 'syn.drop.otherH': 'Some files cannot be added', 'syn.drop.other': '{list}\nOnly .md and .txt text files and photos, GIFs and videos can be added.', 'syn.drop.failH': 'Could not add the files',
+    'foreign.h': 'The "{name}" folder has no Nado work', 'foreign.why': 'It has files made by another AI: {md} text, {media} photos and videos ({list}). Start a new work with a text file as the synopsis? Photos and videos go in as references (not copied).', 'btn.foreignMd': 'New work from "{name}"', 'tip.foreignMd': 'New work from "{name}"\nSplits this text file into the title, synopsis and characters and starts on the Synopsis tab.', 'btn.foreignBlank': 'Blank new work', 'tip.foreignBlank': 'Blank new work\nStarts with an empty synopsis without the text files. Photos and videos go in as references.', 'foreign.done': 'Started a new work (synopsis: {md}, {n} references)',
     'btn.nextChars': 'Save and next: character sheets', 'tip.nextChars': 'Save and next: character sheets\nSaves the synopsis and characters so far, then opens the character sheets in board view to define each character in detail. If saving fails, it stays and tells you.',
     'btn.nextOutline': 'Save and next: make the outline', 'tip.nextOutline': 'Save and next: make the outline\nSaves the characters, then goes to the Make the outline tab to pick the pacing and story structure and make the outline. If saving fails, it stays and tells you.',
     'btn.nextWrite': 'Save and next: {step}', 'tip.nextWrite': 'Save and next: {step}\nSaves the outline, then goes to the {step} screen. If saving fails, it stays and tells you.',
@@ -4477,14 +4490,14 @@ const I18N = {
 const FILE_WORDS = {
   ko: {
     imgSize: '그림 크기', scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
-    synopsis: '시놉시스', keyLines: '핵심 대사', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', cast: '비중', age: '나이', trait: '특징', persona: '성격', tone: '목소리', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
+    synopsis: '시놉시스', setRefs: '참고 자료', keyLines: '핵심 대사', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', cast: '비중', age: '나이', trait: '특징', persona: '성격', tone: '목소리', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
     ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', pace: '전개 속도', tidy: '깔끔한 마무리', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     imgSize: 'Image size', scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
-    synopsis: 'Synopsis', keyLines: 'Key lines', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', cast: 'Cast', age: 'Age', trait: 'Traits', persona: 'Personality', tone: 'Tone', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
+    synopsis: 'Synopsis', setRefs: 'References', keyLines: 'Key lines', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', cast: 'Cast', age: 'Age', trait: 'Traits', persona: 'Personality', tone: 'Tone', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
     ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', pace: 'Pace', tidy: 'Tidy ending', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
@@ -4722,7 +4735,7 @@ function newDoc() { return { title: '', episode: '1', author: '', scenes: [newSc
 function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 // extra = 편집기가 모르는 #### 칸 (예: 웹툰 뷰어의 '#### 칸' 말풍선 자리). 고치지 않고 그대로 다시 쓴다
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
-function newSetting() { return { medium: '', rating: '', synopsis: '', keyLines: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
+function newSetting() { return { medium: '', rating: '', synopsis: '', keyLines: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [], refs: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
 function newTaste() { return { genres: [], audience: '', pace: '', tidy: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
@@ -4751,6 +4764,7 @@ function allImgs() {
     for (const r of c.results) out.push([r.img, `${ep}_${id}_${w.results}`]);
   });
   for (const r of setting.styleRefs) out.push([r.img, w.style]);
+  for (const r of setting.refs || []) out.push([r.img, `${w.setRefs}_${r.role || ''}`.replace(/_$/, '')]); // 참고 자료 (다른 AI의 홍보 영상·움짤·사진)
   // 캐릭터 시트: 여러 인물이 함께 나오는 한 장은 한 번만, 이름을 모두 붙여서 (캐릭터_민수_지연_시트)
   const owners = new Map();
   for (const ch of setting.characters) for (const r of ch.sheets || []) { if (!owners.has(r.img)) owners.set(r.img, []); owners.get(r.img).push(ch.name || w.noname); }
@@ -4781,7 +4795,7 @@ function keyLinesNote() {
   const got = keyLinesPlaced();
   return ' ' + t(got.length ? 'key.placed' : 'key.placedNone', { n, k: got.length, eps: got.map(x => W().ep(x.order)).join('·') });
 }
-function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.keyLines?.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium || !!s.rating); }
+function settingHasContent() { const s = setting; return !!(s.synopsis.trim() || s.refs?.length || s.keyLines?.trim() || s.style.trim() || s.world.trim() || s.styleRefs.length || s.characters.length || tasteSet(s.taste) || s.taste?.mood.trim() || s.taste?.direction.trim() || s.balloons?.length || !!s.medium || !!s.rating); }
 const settingName = () => settingFile || W().settingFile;
 
 /* ================= 텍스트 공통 ================= */
@@ -4922,6 +4936,7 @@ function serializeSetting() {
     w.settingComment,
   ];
   if (s.synopsis.trim()) out.push('', `## ${w.synopsis}`, escBody(s.synopsis));
+  if (s.refs?.length) out.push('', `## ${w.setRefs}`, ...s.refs.map(r => itemLine({ ...r, kind: 'image' }))); // 경로만 (그림·영상은 assets/에, 철칙 3)
   if (keyLineList(s.keyLines).length) out.push('', `## ${w.keyLines}`, ...keyLineList(s.keyLines).map(l => '- ' + l));
   if (s.style.trim() || s.styleRefs.length) out.push('', `## ${w.style}`, ...(s.style.trim() ? [escBody(s.style)] : []), ...s.styleRefs.map(r => itemLine({ ...r, kind: 'image' })));
   if (s.world.trim()) out.push('', `## ${w.world}`, escBody(s.world));
@@ -4975,6 +4990,7 @@ function parseSetting(text) {
     for (const l of lines) { const it = /^\s*[-*]\s/.test(l) ? parseItem(l) : null; if (it && it.kind === 'image') items.push(it); else rest.push(l); }
     if (sec === 'prose') { const p = parseProse(lines); if (Object.keys(p).length) s.prose = p; }
     else if (sec === 'synopsis') s.synopsis = unescBody(lines);
+    else if (sec === 'refs') s.refs = items.map(r => ({ img: r.img, role: r.role, note: r.note }));
     else if (sec === 'keylines') s.keyLines = keyLineList(lines.join('\n')).join('\n');
     else if (sec === 'style') { s.style = unescBody(rest); s.styleRefs = items.map(r => ({ img: r.img, role: r.role, note: r.note })); }
     else if (sec === 'world') s.world = unescBody(rest);
@@ -5009,7 +5025,7 @@ function parseSetting(text) {
     if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) {
       flush(); ch = null; form = null;
       const h = m[1].toLowerCase();
-      sec = /^(문체|prose)$/.test(h.trim()) ? 'prose' : /^(핵심 ?대사|key ?lines?)$/.test(h.trim()) ? 'keylines' : /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /말풍선|balloon/.test(h) ? 'balloons' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
+      sec = /^(참고 ?자료|references?)$/.test(h.trim()) ? 'refs' : /^(문체|prose)$/.test(h.trim()) ? 'prose' : /^(핵심 ?대사|key ?lines?)$/.test(h.trim()) ? 'keylines' : /시놉시스|synopsis/.test(h) ? 'synopsis' : /^(스타일|style)$/.test(h.trim()) ? 'taste' : /말풍선|balloon/.test(h) ? 'balloons' : /그림체|style/.test(h) ? 'style' : /세계관|world/.test(h) ? 'world' : /캐릭터|character/.test(h) ? 'chars' : null;
       continue;
     }
     if (sec === 'chars' && ch && (m = /^####[ \t]+(.*?)\s*$/.exec(line))) { flush(); form = newForm(m[1].replace(/^(변신|모습|form|transformation)[ \t]*[:：][ \t]*/i, '').trim()); ch.forms.push(form); continue; }
@@ -5525,10 +5541,11 @@ async function openDirHandle(d, want, { first = false, resume = false } = {}) {
     if (synBack) { dirty = true; updateTitle(); }
     if (curTab === 'syn' || curTab === 'outline') { if (nd) showTab('conti'); else renderSynDialog(); } // 처음 화면이 시놉시스 탭이면: 대본이 있는 화는 표로, 아니면 시놉시스 칸을 이 작품 글로 (2026-12-04 설치판: 작품을 열어도 시놉시스가 빈 칸으로 보임)
     if (!nd && !viewOnly && settingHasContent()) showTab('setting');
+    const foreign = !nd && !viewOnly && !sf && !of && !names.length && !tails.length && await foreignFolderOffer(d); // 다른 AI 파일만 있는 폴더
     // 작품·화를 열 때는 동기화하지 않는다 (2026-12-03: 화를 옮길 때마다 동기화가 돌아 가짜 충돌 판정으로 서버 옛 판이 받아져 쓴 글을 덮음). 맞추기는 저장한 뒤·[지금 맞추기]
     clearTimeout(cloud.timer);
     const n = allImgs().filter(([i]) => !i.src).length;
-    toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
+    if (!foreign) toast(nd || viewOnly ? t(n ? 'toast.openedMissing' : 'toast.opened', { name, n }) : t('toast.emptyFolder', { name: d.name }));
     loadMemos(true); // 핸드폰 메모 (나도메모)
     closeHome(); // 작품을 열면 홈 화면을 닫는다
     if (rz) { // 마지막 탭·스크롤로
@@ -9519,6 +9536,7 @@ function renderSynDialog() {
   $('#syn-outline').value = outlineText;
   syncSynKind(); // 연재형·완결형: 목차의 '## 큰 방향 · 연재 중'을 따른다
   renderModes();
+  $('#syn-refs')?.replaceChildren(imgList(setting.refs || (setting.refs = []), { addLabel: t('btn.addRef') }));
   synNextRefresh();
 }
 function renderBeats() { $('#syn-beats').textContent = t('syn.beats', { list: STRUCTURES[chosenStructure()].beats.map(b => L(b)).join(' → ') }); }
@@ -12258,6 +12276,122 @@ async function saveThenGo(go) {
   await go(); return true;
 }
 // 목차가 생기면 [저장하고 다음 단계: 소설 쓰기(웹툰은 작품 연출)]
+/* 다른 AI(ChatGPT·Gemini 등)가 만든 파일 넣기 (2026-12-05 대표님: "다른 AI로 만든 홍보영상이나 움짤등을 한 폴더에 넣어놓고 다른AI의 엠디 파일을 우리 나도보드의 시놉시스에 넣으면 어떻게 되지? … 엠디파일이나 사진 영상들을 시놉시스 입력칸에 드롭다운으로 넣어도 되게 해줘")
+  예전: .md 를 붙여 넣으면 머리 줄(#)·표까지 통째로 시놉시스 한 칸에 들어갔고, 파일을 끌어다 놓으면 아무 일도 없었다. 그런 폴더를 열면 .md·영상은 무시하고 빈 새 화.
+  이제: 시놉시스 탭에 끌어다 놓기 → .md·.txt 는 작품명·시놉시스·등장인물로 나눠 넣고(못 나누면 원문 그대로), 사진·움짤·영상은 '참고 자료'(assets/, 파일에는 경로만).
+  나도 작품이 없는 폴더를 열면 .md 를 시놉시스로 새 작품을 시작할지 묻는다 */
+const TEXT_FILE_RE = /\.(md|markdown|txt)$/i, MEDIA_FILE_RE = /\.(png|jpe?g|gif|webp|avif|mp4|webm|mov|m4v)$/i;
+const isMediaFile = f => /^(image|video)\//.test(f.type || '') || MEDIA_FILE_RE.test(f.name || '');
+// 다른 AI 문서 → { title, synopsis, chars: [{ name, memo }] }. 머리말·'작품명:' 줄·'# 제목'·'## 등장인물' 절을 알아본다. 나머지 글은 시놉시스로(버리지 않음)
+function splitOtherAi(text) {
+  text = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  let title = '';
+  const fm = /^---\n([\s\S]*?)\n---[ \t]*\n/.exec(text);
+  if (fm) { const m = /^(?:title|제목|작품\s*명)\s*:\s*(.+)$/mi.exec(fm[1]); if (m) title = m[1].replace(/^["']|["']$/g, '').trim(); text = text.slice(fm[0].length); }
+  const CH = /(등장\s*인물|캐릭터|인물\s*(소개|설정|정리)?$|characters?|cast)/i, NOTTITLE = /(시놉시스|줄거리|개요|로그라인|기획|synopsis|summary|logline|plot|overview)/i;
+  const secs = []; let cur = { h: '', lv: 0, body: [] };
+  for (const l of text.split('\n')) { const m = /^(#{1,4})[ \t]+(.*?)[ \t#]*$/.exec(l); if (m) { secs.push(cur); cur = { h: m[2].replace(/[*_`]/g, '').trim(), lv: m[1].length, body: [], line: l }; } else cur.body.push(l); }
+  secs.push(cur);
+  const chars = [], keep = [];
+  const clean = x => x.replace(/\*\*|__|`/g, '').trim();
+  const addChar = (name, memo) => { name = clean(name).replace(/^[-*•\d.)\s]+/, '').trim(); const m = /^(.*?)\s*[(（](.*?)[)）]\s*$/.exec(name); if (m && m[1]) { name = m[1].trim(); memo = [m[2], memo].filter(Boolean).join(' / '); } if (name && name.length <= 20 && !/[:：]/.test(name)) chars.push({ name, memo: clean(memo || '') }); };
+  let inCh = 0; // 등장인물 절의 머리 단계 (그 아래 ### 이름 도 인물)
+  for (const sc of secs) {
+    if (sc.lv && inCh && sc.lv <= inCh) inCh = 0;
+    if (sc.lv && !title && sc.lv === 1 && !CH.test(sc.h) && !NOTTITLE.test(sc.h) && sc.h.length <= 40) { title = sc.h.replace(/^(작품\s*명|제목|title)\s*[:：]\s*/i, ''); keep.push(...sc.body); continue; }
+    if (sc.lv && CH.test(sc.h) && !inCh) { inCh = sc.lv; parseCharBody(sc.body); continue; }
+    if (inCh && sc.lv > inCh) { addChar(sc.h, sc.body.map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).join(' / ')); continue; }
+    if (sc.lv) keep.push(sc.line);
+    keep.push(...sc.body);
+  }
+  function parseCharBody(body) {
+    const rows = body.filter(l => /^\s*\|/.test(l));
+    if (rows.length >= 3) { // 표: | 이름 | 나이 | 역할 |
+      const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(x => clean(x));
+      const head = cells(rows[0]);
+      for (const r of rows.slice(1)) { const c = cells(r); if (c.every(x => /^:?-{2,}:?$/.test(x) || !x)) continue; addChar(c[0], c.slice(1).map((x, i) => x && (head[i + 1] ? head[i + 1] + ': ' : '') + x).filter(Boolean).join(' / ')); }
+      return;
+    }
+    let last = null;
+    for (const l of body) {
+      const m = /^\s*[-*•]\s+(.+?)\s*(?:[:：]|\s[-–—]\s)\s*(.*)$/.exec(l) || /^\s*\*\*(.+?)\*\*\s*[:：-]?\s*(.*)$/.exec(l);
+      if (m) { addChar(m[1], m[2]); last = chars[chars.length - 1]; }
+      else if (last && /^\s+[-*•]\s+/.test(l)) last.memo = [last.memo, clean(l.replace(/^\s+[-*•]\s+/, ''))].filter(Boolean).join(' / ');
+      else if (l.trim()) keep.push(l);
+    }
+  }
+  if (!title) { const m = /^\s*[-*]?\s*\**(?:작품\s*명|제목|타이틀|title)\**\s*[:：]\s*(.+)$/im.exec(keep.join('\n')); if (m) title = clean(m[1]).replace(/^["'「『]|["'」』]$/g, ''); }
+  const synopsis = keep.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { title: title.slice(0, 60), synopsis, chars: chars.slice(0, 30) };
+}
+// 시놉시스에 글 넣기: 이미 글이 있으면 [바꾸기]/[뒤에 붙이기]/[취소]
+async function synTakeText(text, names = []) {
+  const sp = splitOtherAi(text);
+  if (!sp.synopsis && !sp.chars.length && !sp.title) return '';
+  let how = 'replace';
+  if (setting.synopsis.trim() && sp.synopsis) {
+    how = window.__autoAsk !== undefined ? (typeof window.__autoAsk === 'string' ? window.__autoAsk : window.__autoAsk ? 'replace' : '')
+      : await pickInProblem(t('syn.drop.hasH'), t('syn.drop.has', { name: names.join(', ') }), [{ key: 'replace', label: t('btn.synReplace'), tip: t('tip.synReplace') }, { key: 'append', label: t('btn.synAppend'), tip: t('tip.synAppend') }]);
+    if (!how) return '';
+  }
+  const got = [];
+  if (sp.title && !String(doc.title || '').trim()) { doc.title = sp.title; got.push(t('syn.drop.gTitle')); updateTitle(); }
+  if (sp.synopsis) { setting.synopsis = how === 'append' ? setting.synopsis.replace(/\s+$/, '') + '\n\n' + sp.synopsis : sp.synopsis; got.push(t('syn.drop.gSyn')); }
+  const have = new Set(setting.characters.map(c => c.name.trim()));
+  const fresh = sp.chars.filter(c => !have.has(c.name));
+  for (const c of fresh) setting.characters.push(Object.assign(newChar(c.name), { memo: c.memo }));
+  if (fresh.length) got.push(t('syn.drop.gChars', { n: fresh.length }));
+  touch(); synDraftKeep();
+  return got.join(' · ');
+}
+// 사진·움짤·영상 → 참고 자료 (그림은 줄여서, 움짤·영상은 그대로). inFolder: 이미 작품 폴더에 있는 파일이면 복사하지 않고 그 경로
+async function refAddFile(f, inFolder = '') {
+  setting.refs = setting.refs || [];
+  const role = String(f.name || '').replace(/\.[^.]+$/, '').replace(/[:：\n]/g, ' ').slice(0, 20);
+  if (inFolder) { const img = { blob: null, file: f, src: URL.createObjectURL(f), path: inFolder, saved: true }; setting.refs.push({ img, role, note: '' }); return; }
+  const blob = /^image\//.test(f.type || '') && !/gif|svg/.test(f.type) ? await shrink(f) : f;
+  setting.refs.push({ img: imgFromBlob(blob), role, note: '' });
+}
+async function synDropFiles(files) {
+  const texts = files.filter(f => TEXT_FILE_RE.test(f.name) || /^text\/(plain|markdown)/.test(f.type || ''));
+  const media = files.filter(f => !texts.includes(f) && isMediaFile(f));
+  const other = files.filter(f => !texts.includes(f) && !media.includes(f));
+  const got = [];
+  if (texts.length) { const g = await synTakeText((await Promise.all(texts.map(f => f.text()))).join('\n\n'), texts.map(f => f.name)); if (g) got.push(g); }
+  for (const f of media) await refAddFile(f);
+  if (media.length) { got.push(t('syn.drop.gRefs', { n: media.length })); touch(); }
+  renderSynDialog(); try { renderSetting(); } catch { }
+  if (got.length) toast(t('syn.drop.done', { what: got.join(' · ') }));
+  if (other.length) showProblem(t('syn.drop.otherH'), { why: t('syn.drop.other', { list: other.map(f => f.name).join(', ') }) });
+}
+{ // 시놉시스 탭 어디에 놓아도 (.ndc 는 원래대로 작품 열기)
+  const pane = $('#pane-syn'), mine = e => [...(e.dataTransfer?.items || [])].some(i => i.kind === 'file') || [...(e.dataTransfer?.files || [])].length;
+  pane.addEventListener('dragover', e => { if (!mine(e)) return; e.preventDefault(); pane.classList.add('drop'); });
+  pane.addEventListener('dragleave', e => { if (!pane.contains(e.relatedTarget)) pane.classList.remove('drop'); });
+  pane.addEventListener('drop', async e => {
+    pane.classList.remove('drop');
+    const fs = [...(e.dataTransfer?.files || [])];
+    if (!fs.length || fs.every(f => FILE_RE.test(f.name))) return; // .ndc 만이면 문서 전체의 열기로
+    e.preventDefault(); e.stopPropagation();
+    try { await synDropFiles(fs.filter(f => !FILE_RE.test(f.name))); } catch (err) { showProblem(t('syn.drop.failH'), { why: String(err?.message || err) }); }
+  });
+}
+// 나도 작품이 없는 폴더(다른 AI 파일만 있음)를 열었을 때: .md 를 시놉시스로 새 작품을 시작할지 묻고, 사진·영상은 참고 자료로 (복사하지 않고 그 자리)
+async function foreignFolderOffer(d) {
+  const mds = [], media = [];
+  for await (const [n, h] of d.entries()) { if (h.kind !== 'file' || n.startsWith('.')) continue; if (TEXT_FILE_RE.test(n)) mds.push(n); else if (MEDIA_FILE_RE.test(n)) media.push(n); }
+  if (!mds.length && !media.length) return false;
+  const acts = mds.slice(0, 4).map(n => ({ key: 'md:' + n, label: t('btn.foreignMd', { name: n }), tip: t('tip.foreignMd', { name: n }) }));
+  acts.push({ key: 'blank', label: t('btn.foreignBlank'), tip: t('tip.foreignBlank') });
+  const k = window.__autoAsk !== undefined ? (window.__autoAsk ? (mds[0] ? 'md:' + mds[0] : 'blank') : '') : await pickInProblem(t('foreign.h', { name: d.name }), t('foreign.why', { md: mds.length, media: media.length, list: [...mds, ...media].slice(0, 6).join(', ') }), acts);
+  if (!k) return false;
+  if (k.startsWith('md:')) { const n = k.slice(3); await synTakeText(await (await getFile(d, n)).text(), [n]); }
+  for (const n of media) { try { await refAddFile(await getFile(d, n), n); } catch { } }
+  if (media.length) touch();
+  openSyn(false); renderSynDialog();
+  toast(t('foreign.done', { md: k.startsWith('md:') ? k.slice(3) : '-', n: media.length }));
+  return true;
+}
 function synNextRefresh() {
   const b = $('#b-outline-next'); if (!b) return;
   const has = !!(outlineText.trim() || $('#syn-outline')?.value.trim());

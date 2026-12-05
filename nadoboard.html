@@ -282,18 +282,18 @@ dialog h3{margin:0 0 12px;font-size:16px}
 #wv-frame{flex:1;width:100%;border:0;background:var(--bg)}
 #picker-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:50vh;overflow:auto}
 #picker-list button{text-align:left}
-.med-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:18px;color:#fff;border:0;white-space:nowrap}
-.med-badge .ico{width:13px;height:13px}
-.med-badge.m-webtoon{background:#2fb35a}.med-badge.m-novel{background:#e6b800;color:#2b2200}.med-badge.m-video{background:#e0453a}
-button.med-badge{cursor:pointer}button.med-badge:hover,button.med-badge:focus-visible{filter:brightness(1.08);outline:2px solid var(--ink);outline-offset:1px}
-#picker{min-width:min(640px,92vw)}
-#picker-list .pk-group{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:8px 0 2px;color:var(--muted)}
-#picker-list .pk-row{display:grid;grid-template-columns:minmax(0,1fr) auto 64px 132px;align-items:center;gap:10px;border:1px solid var(--soft);border-radius:8px;padding:6px 10px;background:var(--surface)}
-#picker-list .pk-row:hover,#picker-list .pk-row:focus-within{background:var(--on-bg)}
-#picker-list .pk-open{border:0;background:none;padding:4px 0;text-align:left;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#picker-list .pk-vers{display:flex;gap:4px}
-#picker-list .pk-sub{font-size:12.5px;color:var(--muted);white-space:nowrap}
-.syn-med-now{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;font-size:13px;color:var(--muted)}
+.med-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:18px;color:#fff;border:0;white-space:nowrap}
+.med-badge .ico{width:13px;height:13px}
+.med-badge.m-webtoon{background:#2fb35a}.med-badge.m-novel{background:#e6b800;color:#2b2200}.med-badge.m-video{background:#e0453a}
+button.med-badge{cursor:pointer}button.med-badge:hover,button.med-badge:focus-visible{filter:brightness(1.08);outline:2px solid var(--ink);outline-offset:1px}
+#picker{min-width:min(640px,92vw)}
+#picker-list .pk-group{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:8px 0 2px;color:var(--muted)}
+#picker-list .pk-row{display:grid;grid-template-columns:minmax(0,1fr) auto 64px 132px;align-items:center;gap:10px;border:1px solid var(--soft);border-radius:8px;padding:6px 10px;background:var(--surface)}
+#picker-list .pk-row:hover,#picker-list .pk-row:focus-within{background:var(--on-bg)}
+#picker-list .pk-open{border:0;background:none;padding:4px 0;text-align:left;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#picker-list .pk-vers{display:flex;gap:4px}
+#picker-list .pk-sub{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.syn-med-now{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;font-size:13px;color:var(--muted)}
 .pref-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
 .pref-row[hidden]{display:none}
 .nado-status{font-size:13px;margin:6px 0;white-space:pre-line}
@@ -352,7 +352,7 @@ a.btnlike[hidden]{display:none}
 .syn-row{display:flex;gap:14px;flex-wrap:wrap}
 .syn-row select,.syn-row input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .syn-row input{width:90px}
-.syn-row .syn-tidy{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:13px}.syn-row .syn-tidy input{width:auto;margin:0}
+.syn-row .syn-tidy{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:13px}.syn-row .syn-tidy input{width:auto;margin:0}
 .syn-beats{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7}
 .syn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .syn-chars{display:flex;flex-direction:column;gap:6px;margin-top:10px}
@@ -2513,7 +2513,7 @@ body.narrow header.bar .dd hr{display:none}
   <p class="syn-desc" data-i18n="syn.desc"></p>
   <div class="syn-label"><span data-i18n="syn.medium"></span> <span class="syn-sub" data-i18n="syn.medium.desc"></span></div>
   <div id="syn-media" class="chips"></div>
-  <p id="syn-med-now" class="syn-med-now"></p>
+  <p id="syn-med-now" class="syn-med-now"></p>
   <div class="syn-label syn-text-head"><span data-i18n="set.synopsis"></span><button id="b-syn-big" type="button" class="small" data-tip-key="tip.synBig"></button></div>
   <textarea id="syn-text" class="box-ta" data-i18n-ph="set.synopsis.ph"></textarea>
   <div class="syn-actions nv-only"><button id="b-syn-wt" type="button" class="small" data-i18n="btn.synWt" data-tip-key="tip.synWt"></button></div>
@@ -2523,7 +2523,7 @@ body.narrow header.bar .dd hr{display:none}
   <div id="syn-genres" class="chips"></div>
   <p id="syn-adult-note" class="syn-sub adult-note"></p>
   <div class="syn-row">
-    <label><span class="syn-label" data-i18n="syn.pace"></span><select id="syn-pace" data-tip-key="tip.syn.pace"></select><span class="syn-tidy" data-tip-key="tip.syn.tidy"><input id="syn-tidy" type="checkbox"> <span data-i18n="syn.tidy"></span></span></label>
+    <label><span class="syn-label" data-i18n="syn.pace"></span><select id="syn-pace" data-tip-key="tip.syn.pace"></select><span class="syn-tidy" data-tip-key="tip.syn.tidy"><input id="syn-tidy" type="checkbox"> <span data-i18n="syn.tidy"></span></span></label>
     <label><span class="syn-label" data-i18n="syn.structure"></span><select id="syn-structure" data-tip-key="tip.syn.structure"></select></label>
     <label><span class="syn-label" data-i18n="syn.audience"></span><select id="syn-audience" data-tip-key="tip.syn.audience"></select></label>
     <label><span class="syn-label" data-i18n="syn.cuts"></span><input id="syn-cuts" type="number" min="4" max="200" value="30" data-tip-key="tip.syn.cuts"></label>
@@ -3047,11 +3047,11 @@ const I18N = {
     'tip.issueFixNv': 'AI 의견대로 고치기\n그 장면 글만 Claude에게 보내 의견대로 고친 글로 바꿔요. 마음에 안 들면 [되돌리기]. 크레딧이 들어요.',
     'chk.fixLabelNv': '장면 {n} 고칠 의견', 'chk.fixedNv': '장면 {n}의 글을 고쳤어요', 'chk.undoneNv': '장면 {n}의 글을 되돌렸어요',
     'btn.med.go': '같은 작품의 {m} 판으로', 'tip.med.go': '같은 작품의 다른 판으로\n이 작품 안에서 가운데 [웹툰][소설][영상] 판을 바꿔요. 지금 판은 그대로 두고 그 판은 따로 저장돼요.',
-    'med.label': '이 화를 볼 판', 'qn.label': '빠른 새 프로젝트', 'tip.qn.webtoon': '새 웹툰 프로젝트\n웹툰(컷 표)으로 새 작품을 새 탭에 만들어요. 지금 작품을 웹툰으로 바꾸려면 시놉시스 탭의 [매체]에서 웹툰을 누르세요(시놉시스·캐릭터·목차가 그대로 넘어가요).', 'tip.qn.novel': '새 소설 프로젝트\n소설(글)로 새 작품을 새 탭에 만들어요. 지금 작품을 소설로 바꾸려면 시놉시스 탭의 [매체]에서 소설을 누르세요(시놉시스·캐릭터·목차가 그대로 넘어가요).', 'tip.qn.video': '새 영상 프로젝트\n영상(샷 표)으로 새 작품을 새 탭에 만들어요. 지금 작품을 영상으로 바꾸려면 시놉시스 탭의 [매체]에서 애니메이션·실사·숏폼을 누르세요(시놉시스·캐릭터·목차가 그대로 넘어가요).',
-    'syn.medNow': '지금 이 작품:', 'syn.medNow.how': '위에서 다른 매체를 누르면 이 작품을 그 매체로 바꿔요. 시놉시스·캐릭터·목차·핵심 대사는 그대로, 이미 쓴 대본은 지우지 않고 그 판에 남아요.', 'tip.syn.medConv': '지금과 다른 판(웹툰·소설·영상)이면 이 작품을 그 판으로 바꿔요. 시놉시스·캐릭터·목차는 그대로 넘어가요.',
-    'med.convAsk': '이 작품을 {from}에서 {tt} 바꿀까요? 시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가요.', 'med.convAskKeep': '이 작품을 {from}에서 {tt} 바꿀까요? 시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가고, 이미 쓴 {from} 대본은 지우지 않고 {from} 판 파일에 남아요(저장 안 했으면 먼저 저장해요).', 'med.converted': '이 작품을 {mt} 바꿨어요. 시놉시스·캐릭터·목차는 그대로예요',
-    'qn.convH': '지금 작품을 {mt} 이어서 쓸까요?', 'qn.convWhy': '지금 {from} 작품에 시놉시스·목차·대본이 있어요. 이 작품을 {mt} 바꾸면 그대로 넘어가고, [새 {m} 작품]은 빈 작품을 새로 만들어요.', 'btn.qnConv': '이 작품을 {mt} 바꾸기', 'tip.qnConv': '이 작품을 {mt} 바꾸기\n시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가요. 이미 쓴 대본은 지우지 않고 그 판에 남아요.', 'btn.qnNew': '새 {m} 작품', 'tip.qnNew': '새 {m} 작품\n빈 작품을 새로 만들어요. 지금 작품은 그대로 둬요.',
-    'pk.group': '{m} {n}개', 'med.to.webtoon': '웹툰으로', 'med.to.novel': '소설로', 'med.to.video': '영상으로', 'tip.pk.med': '이 화를 {m} 판으로 열어요.', 'tip.pk.row': '누르면 {m} 판으로 열어요. 이 화에 있는 판: {list}. 오른쪽 색 라벨을 누르면 그 판으로 열어요.', 'tip.pk.at': '마지막으로 고친 때', 'qn.made': '새 {m} 프로젝트를 만들었어요', 'qn.discard': '저장하지 않은 고침이 있어요. 저장하지 않고 새 프로젝트를 만들까요?', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상',
+    'med.label': '이 화를 볼 판', 'qn.label': '빠른 새 프로젝트', 'tip.qn.webtoon': '새 웹툰 프로젝트\n웹툰(컷 표)으로 새 작품을 새 탭에 만들어요. 지금 작품을 웹툰으로 바꾸려면 시놉시스 탭의 [매체]에서 웹툰을 누르세요(시놉시스·캐릭터·목차가 그대로 넘어가요).', 'tip.qn.novel': '새 소설 프로젝트\n소설(글)로 새 작품을 새 탭에 만들어요. 지금 작품을 소설로 바꾸려면 시놉시스 탭의 [매체]에서 소설을 누르세요(시놉시스·캐릭터·목차가 그대로 넘어가요).', 'tip.qn.video': '새 영상 프로젝트\n영상(샷 표)으로 새 작품을 새 탭에 만들어요. 지금 작품을 영상으로 바꾸려면 시놉시스 탭의 [매체]에서 애니메이션·실사·숏폼을 누르세요(시놉시스·캐릭터·목차가 그대로 넘어가요).',
+    'syn.medNow': '지금 이 작품:', 'syn.medNow.how': '위에서 다른 매체를 누르면 이 작품을 그 매체로 바꿔요. 시놉시스·캐릭터·목차·핵심 대사는 그대로, 이미 쓴 대본은 지우지 않고 그 판에 남아요.', 'tip.syn.medConv': '지금과 다른 판(웹툰·소설·영상)이면 이 작품을 그 판으로 바꿔요. 시놉시스·캐릭터·목차는 그대로 넘어가요.',
+    'med.convAsk': '이 작품을 {from}에서 {tt} 바꿀까요? 시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가요.', 'med.convAskKeep': '이 작품을 {from}에서 {tt} 바꿀까요? 시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가고, 이미 쓴 {from} 대본은 지우지 않고 {from} 판 파일에 남아요(저장 안 했으면 먼저 저장해요).', 'med.converted': '이 작품을 {mt} 바꿨어요. 시놉시스·캐릭터·목차는 그대로예요',
+    'qn.convH': '지금 작품을 {mt} 이어서 쓸까요?', 'qn.convWhy': '지금 {from} 작품에 시놉시스·목차·대본이 있어요. 이 작품을 {mt} 바꾸면 그대로 넘어가고, [새 {m} 작품]은 빈 작품을 새로 만들어요.', 'btn.qnConv': '이 작품을 {mt} 바꾸기', 'tip.qnConv': '이 작품을 {mt} 바꾸기\n시놉시스·캐릭터·목차·핵심 대사는 그대로 넘어가요. 이미 쓴 대본은 지우지 않고 그 판에 남아요.', 'btn.qnNew': '새 {m} 작품', 'tip.qnNew': '새 {m} 작품\n빈 작품을 새로 만들어요. 지금 작품은 그대로 둬요.',
+    'pk.group': '{m} {n}개', 'med.to.webtoon': '웹툰으로', 'med.to.novel': '소설로', 'med.to.video': '영상으로', 'tip.pk.med': '이 화를 {m} 판으로 열어요.', 'tip.pk.row': '누르면 {m} 판으로 열어요. 이 화에 있는 판: {list}. 오른쪽 색 라벨을 누르면 그 판으로 열어요.', 'tip.pk.at': '마지막으로 고친 때', 'qn.made': '새 {m} 프로젝트를 만들었어요', 'qn.discard': '저장하지 않은 고침이 있어요. 저장하지 않고 새 프로젝트를 만들까요?', 'med.webtoon': '웹툰', 'med.novel': '소설', 'med.video': '영상',
     'tip.med.webtoon': '웹툰 판\n이 화의 웹툰 콘티(컷 표)예요. 목차·작품 설정·캐릭터는 세 판이 함께 써요.',
     'tip.med.novel': '소설 판\n같은 화를 소설로 써요. 같은 폴더에 "화 이름_소설.ndc"로 따로 저장돼요(웹툰 판은 그대로).',
     'tip.med.video': '영상 판\n같은 화를 영상 샷 표로 만들어요(컷 = 샷, 길이·카메라). 같은 폴더에 "화 이름_영상.ndc"로 따로 저장돼요.',
@@ -3290,8 +3290,8 @@ const I18N = {
     'syn.structure': '이야기 구조', 'syn.structure.auto': '장르에 맞게 자동',
     'tip.syn.structure': '이야기 구조\n이 화를 어떤 순서로 짤지 골라요. "장르에 맞게 자동"이면 공포는 공포 4단계, 개그는 기승전결, 나머지는 웹툰 한 화 구조를 써요.',
     'syn.audience': '독자층', 'syn.audience.none': '정하지 않음',
-    'syn.pace': '전개 속도', 'tip.syn.pace': '전개 속도\n작품 전체가 얼마나 빨리 가는지 골라요. AI 목차·화 펼치기·소설 쓰기가 이 속도로 짜요.\n· 빠른 전개(기본): 3화 안에 첫 큰 사건, 막힘은 짧게, 매 화 끝 훅\n· 균형 전개: 3~5화에 첫 갈등, 고른 호흡\n· 천천히 쌓기: 감정·관계를 길게, 큰 사건은 늦게\n· 완급 조절: 빠른 화와 숨 고르는 화를 번갈아\n· 짧고 깔끔한 완결: 곁가지 없이 짧게, 복선 모두 회수\n(영상 매체면 숏폼 호흡도 고를 수 있어요)',
-    'syn.tidy': '깔끔한 마무리', 'tip.syn.tidy': '깔끔한 마무리\n켜면 열어 둔 떡밥을 모두 거두고 결말을 확정해요(열린 끝 없음). 연재형이면 부마다 그 부의 떡밥을 정리해요. 기본은 켜짐.',
+    'syn.pace': '전개 속도', 'tip.syn.pace': '전개 속도\n작품 전체가 얼마나 빨리 가는지 골라요. AI 목차·화 펼치기·소설 쓰기가 이 속도로 짜요.\n· 빠른 전개(기본): 3화 안에 첫 큰 사건, 막힘은 짧게, 매 화 끝 훅\n· 균형 전개: 3~5화에 첫 갈등, 고른 호흡\n· 천천히 쌓기: 감정·관계를 길게, 큰 사건은 늦게\n· 완급 조절: 빠른 화와 숨 고르는 화를 번갈아\n· 짧고 깔끔한 완결: 곁가지 없이 짧게, 복선 모두 회수\n(영상 매체면 숏폼 호흡도 고를 수 있어요)',
+    'syn.tidy': '깔끔한 마무리', 'tip.syn.tidy': '깔끔한 마무리\n켜면 열어 둔 떡밥을 모두 거두고 결말을 확정해요(열린 끝 없음). 연재형이면 부마다 그 부의 떡밥을 정리해요. 기본은 켜짐.',
     'aiq.h': 'AI가 쓴 글을 아직 넣지 않았어요', 'aiq.why': '넣지 않은 AI 결과: {what}\n그냥 닫으면 작품에는 들어가지 않아요. 넣을지 버릴지 골라 주세요. (버려도 편집 > 최근 AI 결과 다시 보기에서 되살릴 수 있어요)',
     'btn.aiqPut': '넣고 닫기', 'tip.aiqPut': '넣고 닫기\nAI가 쓴 글을 작품에 넣은 뒤 닫아요. 저장하지 않았으면 이어서 저장할지 물어봐요.',
     'btn.aiqDrop': '버리고 닫기', 'tip.aiqDrop': '버리고 닫기\nAI가 쓴 글을 넣지 않고 닫아요. 이 컴퓨터에 보관본이 남아 편집 > 최근 AI 결과 다시 보기에서 되살릴 수 있어요.', 'tip.aiqCancel': '취소\n닫지 않고 그대로 둬요. 오른쪽 미리보기의 AI 칸에서 글을 보고 [넣기]를 누를 수 있어요.',
@@ -3849,11 +3849,11 @@ const I18N = {
     'tip.issueFixNv': 'AI apply fix\nSends only that scene to Claude and replaces it with the fixed text. Use [Undo] if you do not like it. Uses credits.',
     'chk.fixLabelNv': 'Suggested fix for scene {n}', 'chk.fixedNv': 'Fixed the text of scene {n}', 'chk.undoneNv': 'Undid the change to scene {n}',
     'btn.med.go': 'Go to the {m} version of this work', 'tip.med.go': 'Go to another version of this work\nSwitches the middle [Webtoon][Novel][Video] version inside this work. The current version stays, and that version is saved separately.',
-    'med.label': 'Show this episode as', 'qn.label': 'Quick new project', 'tip.qn.webtoon': 'New webtoon project\nMakes a new work as a webtoon (cut table) in a new tab. To turn the current work into a webtoon, press Webtoon under [Medium] in the Synopsis tab (synopsis, characters and outline carry over).', 'tip.qn.novel': 'New novel project\nMakes a new work as a novel (text) in a new tab. To turn the current work into a novel, press Novel under [Medium] in the Synopsis tab (synopsis, characters and outline carry over).', 'tip.qn.video': 'New video project\nMakes a new work as a video (shot table) in a new tab. To turn the current work into a video, press Animation, Live action or Short-form under [Medium] in the Synopsis tab (synopsis, characters and outline carry over).',
-    'syn.medNow': 'This work now:', 'syn.medNow.how': 'Press another medium above to turn this work into it. Synopsis, characters, outline and key lines stay; a script you already wrote is not deleted and stays in its version.', 'tip.syn.medConv': 'If it is a different version (webtoon, novel, video), this work turns into that version. Synopsis, characters and outline carry over.',
-    'med.convAsk': 'Turn this work from {from} into {to}? Synopsis, characters, outline and key lines carry over.', 'med.convAskKeep': 'Turn this work from {from} into {to}? Synopsis, characters, outline and key lines carry over, and the {from} script you wrote is not deleted and stays in the {from} version file (saved first if needed).', 'med.converted': 'Turned this work into {m}. Synopsis, characters and outline are kept',
-    'qn.convH': 'Continue the current work as {m}?', 'qn.convWhy': 'The current {from} work has a synopsis, outline or script. Turning it into {m} carries them over; [New {m} work] makes an empty new work.', 'btn.qnConv': 'Turn this work into {m}', 'tip.qnConv': 'Turn this work into {m}\nSynopsis, characters, outline and key lines carry over. A script you already wrote is not deleted and stays in its version.', 'btn.qnNew': 'New {m} work', 'tip.qnNew': 'New {m} work\nMakes an empty new work. The current work stays as it is.',
-    'pk.group': '{m}: {n}', 'med.to.webtoon': 'into a webtoon', 'med.to.novel': 'into a novel', 'med.to.video': 'into a video', 'tip.pk.med': 'Opens this episode as the {m} version.', 'tip.pk.row': 'Opens the {m} version. Versions of this episode: {list}. Press a colored label on the right to open that version.', 'tip.pk.at': 'Last changed', 'qn.made': 'Made a new {m} project', 'qn.discard': 'There are unsaved changes. Make a new project without saving?', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video',
+    'med.label': 'Show this episode as', 'qn.label': 'Quick new project', 'tip.qn.webtoon': 'New webtoon project\nMakes a new work as a webtoon (cut table) in a new tab. To turn the current work into a webtoon, press Webtoon under [Medium] in the Synopsis tab (synopsis, characters and outline carry over).', 'tip.qn.novel': 'New novel project\nMakes a new work as a novel (text) in a new tab. To turn the current work into a novel, press Novel under [Medium] in the Synopsis tab (synopsis, characters and outline carry over).', 'tip.qn.video': 'New video project\nMakes a new work as a video (shot table) in a new tab. To turn the current work into a video, press Animation, Live action or Short-form under [Medium] in the Synopsis tab (synopsis, characters and outline carry over).',
+    'syn.medNow': 'This work now:', 'syn.medNow.how': 'Press another medium above to turn this work into it. Synopsis, characters, outline and key lines stay; a script you already wrote is not deleted and stays in its version.', 'tip.syn.medConv': 'If it is a different version (webtoon, novel, video), this work turns into that version. Synopsis, characters and outline carry over.',
+    'med.convAsk': 'Turn this work from {from} into {to}? Synopsis, characters, outline and key lines carry over.', 'med.convAskKeep': 'Turn this work from {from} into {to}? Synopsis, characters, outline and key lines carry over, and the {from} script you wrote is not deleted and stays in the {from} version file (saved first if needed).', 'med.converted': 'Turned this work into {m}. Synopsis, characters and outline are kept',
+    'qn.convH': 'Continue the current work as {m}?', 'qn.convWhy': 'The current {from} work has a synopsis, outline or script. Turning it into {m} carries them over; [New {m} work] makes an empty new work.', 'btn.qnConv': 'Turn this work into {m}', 'tip.qnConv': 'Turn this work into {m}\nSynopsis, characters, outline and key lines carry over. A script you already wrote is not deleted and stays in its version.', 'btn.qnNew': 'New {m} work', 'tip.qnNew': 'New {m} work\nMakes an empty new work. The current work stays as it is.',
+    'pk.group': '{m}: {n}', 'med.to.webtoon': 'into a webtoon', 'med.to.novel': 'into a novel', 'med.to.video': 'into a video', 'tip.pk.med': 'Opens this episode as the {m} version.', 'tip.pk.row': 'Opens the {m} version. Versions of this episode: {list}. Press a colored label on the right to open that version.', 'tip.pk.at': 'Last changed', 'qn.made': 'Made a new {m} project', 'qn.discard': 'There are unsaved changes. Make a new project without saving?', 'med.webtoon': 'Webtoon', 'med.novel': 'Novel', 'med.video': 'Video',
     'tip.med.webtoon': 'Webtoon version\nThe webtoon conti (cut table) of this episode. The outline, work settings and characters are shared by all three versions.',
     'tip.med.novel': 'Novel version\nWrite the same episode as a novel. Saved separately in the same folder as "episode name_novel.ndc" (the webtoon version stays).',
     'tip.med.video': 'Video version\nMake the same episode as a video shot table (cut = shot, length and camera). Saved separately in the same folder as "episode name_video.ndc".',
@@ -4092,8 +4092,8 @@ const I18N = {
     'syn.structure': 'Story structure', 'syn.structure.auto': 'Automatic by genre',
     'tip.syn.structure': 'Story structure\nChoose the order this episode follows. "Automatic by genre" uses the four horror stages for horror, kishōtenketsu for comedy, and the webtoon episode structure for the rest.',
     'syn.audience': 'Audience', 'syn.audience.none': 'Not set',
-    'syn.pace': 'Pace', 'tip.syn.pace': 'Pace\nChoose how fast the whole work moves. AI outline, episode expansion and novel writing follow this pace.\n· Fast & punchy (default): first big event within 3 episodes, short setbacks, a hook every episode\n· Balanced: first conflict around episodes 3 to 5, an even rhythm\n· Slow burn: feelings and relationships build long, the big event comes late\n· Ebb & flow: fast episodes alternate with breathers\n· Short & tidy: short with no side plots, every setup paid off\n(With a video medium you can also pick the short-form rhythm)',
-    'syn.tidy': 'Tidy ending', 'tip.syn.tidy': 'Tidy ending\nWhen on, every open setup is paid off and the ending is settled (no open ending). For a serial, each part tidies up its own setups. On by default.',
+    'syn.pace': 'Pace', 'tip.syn.pace': 'Pace\nChoose how fast the whole work moves. AI outline, episode expansion and novel writing follow this pace.\n· Fast & punchy (default): first big event within 3 episodes, short setbacks, a hook every episode\n· Balanced: first conflict around episodes 3 to 5, an even rhythm\n· Slow burn: feelings and relationships build long, the big event comes late\n· Ebb & flow: fast episodes alternate with breathers\n· Short & tidy: short with no side plots, every setup paid off\n(With a video medium you can also pick the short-form rhythm)',
+    'syn.tidy': 'Tidy ending', 'tip.syn.tidy': 'Tidy ending\nWhen on, every open setup is paid off and the ending is settled (no open ending). For a serial, each part tidies up its own setups. On by default.',
     'aiq.h': 'You have not inserted the AI text yet', 'aiq.why': 'AI results not inserted: {what}\nIf you just close, they do not go into the work. Choose to insert or discard. (Even if discarded, you can bring them back from Edit > Recent AI results)',
     'btn.aiqPut': 'Insert and close', 'tip.aiqPut': 'Insert and close\nPuts the AI text into the work, then closes. If it is not saved, it asks whether to save next.',
     'btn.aiqDrop': 'Discard and close', 'tip.aiqDrop': 'Discard and close\nCloses without inserting the AI text. A copy stays on this computer, so you can bring it back from Edit > Recent AI results.', 'tip.aiqCancel': 'Cancel\nKeeps everything open. You can read the text in the AI pane of the preview on the right and press [Insert].',
@@ -4380,14 +4380,14 @@ const FILE_WORDS = {
   ko: {
     imgSize: '그림 크기', scene: '씬', sketch: '콘티', sceneF: '장면', intent: '연출 의도', dialogue: '대사', refs: '레퍼런스', prompt: '프롬프트', results: '결과',
     synopsis: '시놉시스', keyLines: '핵심 대사', style: '그림체', world: '세계관', chars: '캐릭터', look: '외모', voice: '말투', cast: '비중', age: '나이', trait: '특징', persona: '성격', tone: '목소리', settingTitle: '작품 설정', untitled: '제목없음', noname: '이름없음',
-    ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', pace: '전개 속도', tidy: '깔끔한 마무리', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
+    ep: n => `${n}화`, epFile: n => `${n}화`, epVideo: n => `${n}화영상`, ref: '레퍼런스', charPrefix: '캐릭터', sheet: '시트', role: '역할', aka: '부르는 이름', art: '그림체', balloons: '말풍선', balloonPrefix: '말풍선', taste: '스타일', genre: '장르', audience: '독자층', pace: '전개 속도', tidy: '깔끔한 마무리', mood: '분위기', direction: '연출', settingFile: '작품설정.md',
     comment: f => `<!-- 나도콘티 웹툰 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 ${f}. 대사는 그림에 글자로 그리지 않음 -->`,
     settingComment: '<!-- 나도콘티 작품 설정: 모든 화가 따름. 그림체·캐릭터 외모를 지킬 것 -->',
   },
   en: {
     imgSize: 'Image size', scene: 'Scene', sketch: 'Conti', sceneF: 'Scene', intent: 'Intent', dialogue: 'Dialogue', refs: 'References', prompt: 'Prompt', results: 'Results',
     synopsis: 'Synopsis', keyLines: 'Key lines', style: 'Art style', world: 'World', chars: 'Characters', look: 'Look', voice: 'Voice', cast: 'Cast', age: 'Age', trait: 'Traits', persona: 'Personality', tone: 'Tone', settingTitle: 'Work settings', untitled: 'Untitled', noname: 'Unnamed',
-    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', pace: 'Pace', tidy: 'Tidy ending', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
+    ep: n => `Ep. ${n}`, epFile: n => `ep${n}`, epVideo: n => `ep${n}video`, ref: 'ref', charPrefix: 'char', sheet: 'sheet', role: 'Role', aka: 'Called', art: 'Art', balloons: 'Balloons', balloonPrefix: 'balloon', taste: 'Style', genre: 'Genre', audience: 'Audience', pace: 'Pace', tidy: 'Tidy ending', mood: 'Mood', direction: 'Direction', settingFile: 'setting.md',
     comment: f => `<!-- NadoConti webtoon script: ## Scene > ### #scene-cut > #### section. Style and characters: ${f}. Never draw dialogue as text in images -->`,
     settingComment: '<!-- NadoConti work settings: every episode follows them. Keep the art style and character looks -->',
   },
@@ -4621,7 +4621,7 @@ function newScene(heading = '') { return { heading, cuts: [newCut()] }; }
 function newCut() { return { sketch: null, scene: '', intent: '', dialogue: '', extra: [], refs: [], prompt: '', results: [], open: false }; }
 function newSetting() { return { medium: '', rating: '', synopsis: '', keyLines: '', style: '', styleRefs: [], world: '', taste: newTaste(), characters: [], balloons: [] }; }
 // 작품 스타일 (철칙 4): genres = GENRES 키 1~3개, audience = AUDIENCES 키
-function newTaste() { return { genres: [], audience: '', pace: '', tidy: '', mood: '', direction: '' }; }
+function newTaste() { return { genres: [], audience: '', pace: '', tidy: '', mood: '', direction: '' }; }
 const tasteSet = ts => !!ts && !!(ts.genres.length || ts.audience);
 // 이름(이름없음 제외)·때·외모·말투·그림체·시트·참고·메모가 모두 빈 모습
 function formEmpty(f) {
@@ -4827,7 +4827,7 @@ function serializeSetting() {
   const ts = s.taste || newTaste(), tl = [];
   if (ts.genres.length) tl.push(`- ${w.genre}: ${ts.genres.map(k => L(GENRES[k]?.name) || k).join(', ')}`);
   if (ts.audience) tl.push(`- ${w.audience}: ${L(AUDIENCES[ts.audience]?.name) || ts.audience}`);
-  if (ts.pace) tl.push(`- ${w.pace}: ${L(PACES[ts.pace]?.name) || ts.pace}${ts.tidy === 'off' ? '' : ' · ' + w.tidy}`);
+  if (ts.pace) tl.push(`- ${w.pace}: ${L(PACES[ts.pace]?.name) || ts.pace}${ts.tidy === 'off' ? '' : ' · ' + w.tidy}`);
   if (ts.mood.trim()) tl.push(`- ${w.mood}: ${oneLine(ts.mood)}`);
   if (ts.direction.trim()) tl.push(`- ${w.direction}: ${oneLine(ts.direction)}`);
   if (/^\d+x\d+$/.test(s.cutSize || '')) tl.push(`- ${prefs.lang === 'en' ? 'Cut image size' : '컷 그림 크기'}: ${s.cutSize}`);
@@ -4881,7 +4881,7 @@ function parseSetting(text) {
       const k = m[1].toLowerCase(), v = m[2].trim();
       if (/장르|genre/.test(k)) s.taste.genres = v.split(/\s*[,，、]\s*/).map(nameToKey(GENRES)).filter(Boolean).slice(0, 3);
       else if (/독자층|audience/.test(k)) s.taste.audience = nameToKey(AUDIENCES)(v) || '';
-      else if (/전개 속도|pace/.test(k)) { const [a, ...more] = v.split(/\s*·\s*/); s.taste.pace = nameToKey(PACES)(a) || ''; s.taste.tidy = more.some(x => /깔끔|tidy/i.test(x)) ? '' : 'off'; }
+      else if (/전개 속도|pace/.test(k)) { const [a, ...more] = v.split(/\s*·\s*/); s.taste.pace = nameToKey(PACES)(a) || ''; s.taste.tidy = more.some(x => /깔끔|tidy/i.test(x)) ? '' : 'off'; }
       else if (/분위기|mood/.test(k)) s.taste.mood = v;
       else if (/컷 그림 크기|cut image size/.test(k)) { const z = /(\d+)\s*[x×*]\s*(\d+)/i.exec(v); if (z) s.cutSize = `${z[1]}x${z[2]}`; }
       else if (/연출|direction/.test(k)) s.taste.direction = v;
@@ -5292,45 +5292,45 @@ function choose(names, label = n => n) {
     dlg.showModal(); try { $('#picker-h').focus(); } catch { } hideTip();
   });
 }
-// 열기 → 폴더 안 화 고르기 (2026-12-05 대표님 "한폴더 안에 소설, 웹툰, 영상 파일이 뒤섞여 있을 때 … 확실히 어떤 매체인지 한눈에")
-// 줄 하나 = 화 하나. 그 화에 있는 판(웹툰·소설·영상)을 색 라벨로 나란히, 라벨을 누르면 그 판으로 연다. 무리는 그 화의 첫 판 매체
-const MED_IC = { webtoon: 'image', novel: 'book', video: 'video' };
-const medBadge = (v, fn) => { const lab = [icon(MED_IC[v]), el('span', {}, t('med.' + v))]; if (!fn) return el('span', { class: 'med-badge m-' + v }, ...lab); const b = btn('', `${t('med.' + v)}\n${t('tip.pk.med', { m: t('med.' + v) })}`, fn, 'med-badge m-' + v); b.append(...lab); return b; };
-async function epRows(d, names, tails) {
-  const base = n => n.replace(MED_TAIL_RE, '.ndc');
-  const head = async n => { try { const f = await getFile(d, n); return { text: (await f.text()).slice(0, 600), at: f.lastModified || 0 }; } catch { return null; } };
-  const rows = [];
-  for (const n of [...new Set([...names, ...tails.map(base)])]) {
-    const vers = []; let at = 0;
-    if (names.includes(n)) { const h = await head(n); at = h?.at || 0; vers.push({ v: /^medium:\s*novel\s*$/m.test(h?.text || '') ? 'novel' : 'webtoon', open: 'webtoon' }); } // 예전 소설 작품: 화 파일 자체가 소설
-    for (const v of ['novel', 'video']) {
-      const tp = ['ko', 'en'].map(l => viewPath(n, v, l)).find(x => tails.includes(x)); if (!tp) continue;
-      if (!vers.some(x => x.v === v)) vers.push({ v, open: v });
-      at = Math.max(at, (await head(tp))?.at || 0);
-    }
-    const ep = (/(\d+)\s*(?:화)?\.ndc$/i.exec(n) || [])[1] || '';
-    rows.push({ n, vers, at, ep, title: n.replace(/\.ndc$/i, '').replace(/_?(?:ep)?\d+화?$/i, '') || n });
-  }
-  return rows;
-}
-function chooseEp(rows) {
-  return new Promise(res => {
-    const dlg = $('#picker'), list = $('#picker-list'), done = v => { dlg.close(); res(v); };
-    list.innerHTML = '';
-    for (const g of ['webtoon', 'novel', 'video']) {
-      const gr = rows.filter(r => r.vers[0]?.v === g); if (!gr.length) continue;
-      list.append(el('div', { class: 'pk-group' }, medBadge(g), el('span', {}, t('pk.group', { m: t('med.' + g), n: gr.length }))));
-      for (const r of gr) {
-        const label = `${r.title}${r.ep ? ' · ' + W().ep(r.ep) : ''}`, first = r.vers[0];
-        const open = btn(label, `${label}\n${t('tip.pk.row', { m: t('med.' + first.v), list: r.vers.map(x => t('med.' + x.v)).join(', ') })}`, () => done({ name: r.n, med: first.open }), 'pk-open');
-        list.append(el('div', { class: 'pk-row' }, open, el('span', { class: 'pk-vers' }, ...r.vers.map(x => medBadge(x.v, () => done({ name: r.n, med: x.open })))),
-          el('span', { class: 'pk-sub' }, r.ep ? W().ep(r.ep) : '-'), el('span', { class: 'pk-sub', 'data-tip': t('tip.pk.at') }, r.at ? homeWhen(r.at) : '-')));
-      }
-    }
-    $('#picker-cancel').onclick = () => done(null);
-    dlg.showModal(); try { $('#picker-h').focus(); } catch { } hideTip();
-  });
-}
+// 열기 → 폴더 안 화 고르기 (2026-12-05 대표님 "한폴더 안에 소설, 웹툰, 영상 파일이 뒤섞여 있을 때 … 확실히 어떤 매체인지 한눈에")
+// 줄 하나 = 화 하나. 그 화에 있는 판(웹툰·소설·영상)을 색 라벨로 나란히, 라벨을 누르면 그 판으로 연다. 무리는 그 화의 첫 판 매체
+const MED_IC = { webtoon: 'image', novel: 'book', video: 'video' };
+const medBadge = (v, fn) => { const lab = [icon(MED_IC[v]), el('span', {}, t('med.' + v))]; if (!fn) return el('span', { class: 'med-badge m-' + v }, ...lab); const b = btn('', `${t('med.' + v)}\n${t('tip.pk.med', { m: t('med.' + v) })}`, fn, 'med-badge m-' + v); b.append(...lab); return b; };
+async function epRows(d, names, tails) {
+  const base = n => n.replace(MED_TAIL_RE, '.ndc');
+  const head = async n => { try { const f = await getFile(d, n); return { text: (await f.text()).slice(0, 600), at: f.lastModified || 0 }; } catch { return null; } };
+  const rows = [];
+  for (const n of [...new Set([...names, ...tails.map(base)])]) {
+    const vers = []; let at = 0;
+    if (names.includes(n)) { const h = await head(n); at = h?.at || 0; vers.push({ v: /^medium:\s*novel\s*$/m.test(h?.text || '') ? 'novel' : 'webtoon', open: 'webtoon' }); } // 예전 소설 작품: 화 파일 자체가 소설
+    for (const v of ['novel', 'video']) {
+      const tp = ['ko', 'en'].map(l => viewPath(n, v, l)).find(x => tails.includes(x)); if (!tp) continue;
+      if (!vers.some(x => x.v === v)) vers.push({ v, open: v });
+      at = Math.max(at, (await head(tp))?.at || 0);
+    }
+    const ep = (/(\d+)\s*(?:화)?\.ndc$/i.exec(n) || [])[1] || '';
+    rows.push({ n, vers, at, ep, title: n.replace(/\.ndc$/i, '').replace(/_?(?:ep)?\d+화?$/i, '') || n });
+  }
+  return rows;
+}
+function chooseEp(rows) {
+  return new Promise(res => {
+    const dlg = $('#picker'), list = $('#picker-list'), done = v => { dlg.close(); res(v); };
+    list.innerHTML = '';
+    for (const g of ['webtoon', 'novel', 'video']) {
+      const gr = rows.filter(r => r.vers[0]?.v === g); if (!gr.length) continue;
+      list.append(el('div', { class: 'pk-group' }, medBadge(g), el('span', {}, t('pk.group', { m: t('med.' + g), n: gr.length }))));
+      for (const r of gr) {
+        const label = `${r.title}${r.ep ? ' · ' + W().ep(r.ep) : ''}`, first = r.vers[0];
+        const open = btn(label, `${label}\n${t('tip.pk.row', { m: t('med.' + first.v), list: r.vers.map(x => t('med.' + x.v)).join(', ') })}`, () => done({ name: r.n, med: first.open }), 'pk-open');
+        list.append(el('div', { class: 'pk-row' }, open, el('span', { class: 'pk-vers' }, ...r.vers.map(x => medBadge(x.v, () => done({ name: r.n, med: x.open })))),
+          el('span', { class: 'pk-sub' }, r.ep ? W().ep(r.ep) : '-'), el('span', { class: 'pk-sub', 'data-tip': t('tip.pk.at') }, r.at ? homeWhen(r.at) : '-')));
+      }
+    }
+    $('#picker-cancel').onclick = () => done(null);
+    dlg.showModal(); try { $('#picker-h').focus(); } catch { } hideTip();
+  });
+}
 // 휴대폰이나 폴더 고르기를 못 하는 브라우저: zip/.ndc 고르기를 맨 위에. 휴대폰에서는 파일 종류 제한도 푼다 (아이폰은 .ndc를 못 고르게 막음)
 function prepOpenDlg() {
   const zipFirst = isNarrow() || !('webkitdirectory' in HTMLInputElement.prototype);
@@ -5358,20 +5358,20 @@ async function openDirHandle(d, want, { first = false } = {}) {
     { const sorted = sortByMaster(names, ot); names.splice(0, names.length, ...sorted); }
     let nd = null, name = '';
     // 지금 보는 판에만 있는 화(웹툰 화 파일 없이 작품_3화_소설.ndc 만)를 다시 열 때: 그 화를 그대로 연다 (예전엔 다른 화를 고르게 하거나 첫 화를 열었다)
-    let viewOnly = !!want && !names.includes(want) && medView !== 'webtoon' && ['ko', 'en'].some(l => tails.includes(viewPath(want, medView, l)));
+    let viewOnly = !!want && !names.includes(want) && medView !== 'webtoon' && ['ko', 'en'].some(l => tails.includes(viewPath(want, medView, l)));
     if (viewOnly) name = want;
-    else if (want && names.includes(want)) name = want;
-    else if (first && names.length) name = names[0];
-    else {
-      // 판 파일만 있는 화(소설·영상으로 시작한 작품)도 고르기에 넣고, 화마다 웹툰·소설·영상을 색 라벨로
-      const rows = await epRows(d, names, tails);
-      const pk = rows.length > 1 || (rows.length === 1 && !names.length) ? (rows.length === 1 ? { name: rows[0].n, med: rows[0].vers[0].open } : await chooseEp(rows)) : names.length ? { name: names[0], med: medView === 'webtoon' ? 'webtoon' : medView } : null;
-      if (rows.length && !pk) return;
-      if (pk) {
-        name = pk.name;
-        if (pk.med !== medView) { medView = pk.med; prefs.medView = pk.med; savePrefs(); medForce = false; }
-        if (!names.includes(name)) viewOnly = true;
-      }
+    else if (want && names.includes(want)) name = want;
+    else if (first && names.length) name = names[0];
+    else {
+      // 판 파일만 있는 화(소설·영상으로 시작한 작품)도 고르기에 넣고, 화마다 웹툰·소설·영상을 색 라벨로
+      const rows = await epRows(d, names, tails);
+      const pk = rows.length > 1 || (rows.length === 1 && !names.length) ? (rows.length === 1 ? { name: rows[0].n, med: rows[0].vers[0].open } : await chooseEp(rows)) : names.length ? { name: names[0], med: medView === 'webtoon' ? 'webtoon' : medView } : null;
+      if (rows.length && !pk) return;
+      if (pk) {
+        name = pk.name;
+        if (pk.med !== medView) { medView = pk.med; prefs.medView = pk.med; savePrefs(); medForce = false; }
+        if (!names.includes(name)) viewOnly = true;
+      }
     }
     if (await dtDupStop(d, name)) return; // 다른 탭에 이미 열린 화: 그 탭으로
     if (name && !viewOnly) nd = parseNdc(await (await getFile(d, name)).text());
@@ -8707,51 +8707,51 @@ const AUDIENCES = {
   },
 };
 let synAudience = '';
-// 전개 속도 (2026-12-05 대표님 6번 "요즘은 빠른전개를 선호… 빠른 초반과 깔끔한 마무리"). 작품 전체가 얼마나 빨리 가는지.
-// 구조(STRUCTURES = 어떤 모양)·rhythm 장치(화·컷 단위)와 따로다. guide 는 요청에 짧게 한 덩어리로만 (철칙 3). 수치는 업계 관행에서 따온 '대략'
-const PACES = {
-  fast: {
-    name: { ko: '빠른 전개 (사이다)', en: 'Fast & punchy' },
-    tip: { ko: '요즘 많이 찾는 속도. 3화 안에 첫 큰 사건, 막힘은 짧게, 매 화 끝 훅', en: 'The pace most readers want now. First big event within 3 episodes, short setbacks, a hook every episode' },
-    guide: '빠른 전개. 1화부터 갈등을 보이고 3화 안에 첫 큰 사건·첫 통쾌한 해결(구조 비율이 더 늦으면 화 번호를 따른다). 설정 설명은 대사·행동에 섞고 따로 길게 풀지 않는다. 막히는 구간은 길어도 1~2화, 매 화 끝에 훅. 떡밥은 일찍 거두고 새 떡밥을 잇는다.',
-  },
-  steady: {
-    name: { ko: '균형 전개', en: 'Balanced' },
-    tip: { ko: '3~5화에 첫 갈등, 쌓고 푸는 호흡이 고르게', en: 'First conflict around episodes 3 to 5, an even build-and-release' },
-    guide: '균형 전개. 3~5화에 첫 갈등, 쌓고 푸는 호흡을 고르게. 떡밥은 부 단위로 거두고, 부마다 숨 고르는 화 1~2개.',
-  },
-  slow: {
-    name: { ko: '천천히 쌓기 (슬로우번)', en: 'Slow burn' },
-    tip: { ko: '감정·관계·분위기를 길게 쌓고 큰 사건은 늦게', en: 'Feelings, relationships and mood build slowly; the big event comes late' },
-    guide: '천천히 쌓기. 첫 화는 관계·분위기의 긴장으로 붙잡고(작은 사건 하나는 둔다), 큰 사건은 5~10화 뒤. 화 끝 훅은 감정·관계의 변화로. 떡밥은 길게 끈다.',
-  },
-  wave: {
-    name: { ko: '완급 조절', en: 'Ebb & flow' },
-    tip: { ko: '빠른 화와 숨 고르는 화를 번갈아, 부마다 큰 파도 하나', en: 'Fast episodes alternate with breathers, one big wave per part' },
-    guide: '완급 조절. 빠른 화와 숨 고르는 화를 번갈아 두고, 큰 사건 뒤엔 한 화 쉰다. 부마다 큰 파도 하나(훅→고조→회수).',
-  },
-  short: {
-    name: { ko: '짧고 깔끔한 완결', en: 'Short & tidy' },
-    tip: { ko: '곁가지 없이 짧게, 복선 모두 회수, 열린 끝 없음', en: 'Short with no side plots, every setup paid off, no open ending' },
-    guide: '짧고 깔끔한 완결. 곁가지 인물·곁줄기를 만들지 않는다. 1~2화 안에 목표와 갈등. 열어 둔 복선은 모두 거두고 마지막 부에 새 떡밥을 열지 않는다. 마지막 화는 결말을 확정한다.',
-  },
-  shorts: {
-    video: true,
-    name: { ko: '숏폼 호흡 (영상)', en: 'Short-form rhythm (video)' },
-    tip: { ko: '1화 = 1분, 첫 3초에 갈등, 한 화에 반전 하나, 끝은 클리프행어', en: 'One episode = one minute, conflict in the first 3 seconds, one twist per episode, cliffhanger ending' },
-    guide: '숏폼 호흡. 1화 = 1분 안팎, 첫 3초에 갈등, 한 화에 반전 하나, 끝은 클리프행어. 설명 대사는 최소.',
-  },
-};
-// 깔끔한 마무리 (체크 상자, 기본 켜짐): 완결형은 작품 끝, 연재형은 부 끝마다 정리
-const TIDY = {
-  done: '깔끔한 마무리: 열어 둔 복선은 거둘 곳을 정해 모두 거두고, 마지막 부에는 새 떡밥을 열지 않는다. 마지막 화는 결말을 확정한다(열린 끝 없음).',
-  serial: '깔끔한 마무리: 부마다 그 부에서 연 작은 떡밥은 그 부 안에서 거두고, 부 끝에서 한 갈래를 정리한다. 큰 떡밥만 다음 부로 넘긴다.',
-};
-const isVideoMedium = () => ['anime', 'live', 'short'].includes(mediumKey());
-function paceKey() { const k = setting.taste?.pace; return PACES[k] && (!PACES[k].video || isVideoMedium()) ? k : 'fast'; }
-const tidyOn = () => setting.taste?.tidy !== 'off';
-const outlineSerial = () => { try { return !!NadoMaster.parse(outlineText).serial; } catch { return false; } };
-const paceText = (serial = outlineSerial()) => { const p = PACES[paceKey()]; return `\n## 전개 속도: ${p.name.ko}\n${p.guide}${tidyOn() ? '\n' + TIDY[serial ? 'serial' : 'done'] : ''}\n`; };
+// 전개 속도 (2026-12-05 대표님 6번 "요즘은 빠른전개를 선호… 빠른 초반과 깔끔한 마무리"). 작품 전체가 얼마나 빨리 가는지.
+// 구조(STRUCTURES = 어떤 모양)·rhythm 장치(화·컷 단위)와 따로다. guide 는 요청에 짧게 한 덩어리로만 (철칙 3). 수치는 업계 관행에서 따온 '대략'
+const PACES = {
+  fast: {
+    name: { ko: '빠른 전개 (사이다)', en: 'Fast & punchy' },
+    tip: { ko: '요즘 많이 찾는 속도. 3화 안에 첫 큰 사건, 막힘은 짧게, 매 화 끝 훅', en: 'The pace most readers want now. First big event within 3 episodes, short setbacks, a hook every episode' },
+    guide: '빠른 전개. 1화부터 갈등을 보이고 3화 안에 첫 큰 사건·첫 통쾌한 해결(구조 비율이 더 늦으면 화 번호를 따른다). 설정 설명은 대사·행동에 섞고 따로 길게 풀지 않는다. 막히는 구간은 길어도 1~2화, 매 화 끝에 훅. 떡밥은 일찍 거두고 새 떡밥을 잇는다.',
+  },
+  steady: {
+    name: { ko: '균형 전개', en: 'Balanced' },
+    tip: { ko: '3~5화에 첫 갈등, 쌓고 푸는 호흡이 고르게', en: 'First conflict around episodes 3 to 5, an even build-and-release' },
+    guide: '균형 전개. 3~5화에 첫 갈등, 쌓고 푸는 호흡을 고르게. 떡밥은 부 단위로 거두고, 부마다 숨 고르는 화 1~2개.',
+  },
+  slow: {
+    name: { ko: '천천히 쌓기 (슬로우번)', en: 'Slow burn' },
+    tip: { ko: '감정·관계·분위기를 길게 쌓고 큰 사건은 늦게', en: 'Feelings, relationships and mood build slowly; the big event comes late' },
+    guide: '천천히 쌓기. 첫 화는 관계·분위기의 긴장으로 붙잡고(작은 사건 하나는 둔다), 큰 사건은 5~10화 뒤. 화 끝 훅은 감정·관계의 변화로. 떡밥은 길게 끈다.',
+  },
+  wave: {
+    name: { ko: '완급 조절', en: 'Ebb & flow' },
+    tip: { ko: '빠른 화와 숨 고르는 화를 번갈아, 부마다 큰 파도 하나', en: 'Fast episodes alternate with breathers, one big wave per part' },
+    guide: '완급 조절. 빠른 화와 숨 고르는 화를 번갈아 두고, 큰 사건 뒤엔 한 화 쉰다. 부마다 큰 파도 하나(훅→고조→회수).',
+  },
+  short: {
+    name: { ko: '짧고 깔끔한 완결', en: 'Short & tidy' },
+    tip: { ko: '곁가지 없이 짧게, 복선 모두 회수, 열린 끝 없음', en: 'Short with no side plots, every setup paid off, no open ending' },
+    guide: '짧고 깔끔한 완결. 곁가지 인물·곁줄기를 만들지 않는다. 1~2화 안에 목표와 갈등. 열어 둔 복선은 모두 거두고 마지막 부에 새 떡밥을 열지 않는다. 마지막 화는 결말을 확정한다.',
+  },
+  shorts: {
+    video: true,
+    name: { ko: '숏폼 호흡 (영상)', en: 'Short-form rhythm (video)' },
+    tip: { ko: '1화 = 1분, 첫 3초에 갈등, 한 화에 반전 하나, 끝은 클리프행어', en: 'One episode = one minute, conflict in the first 3 seconds, one twist per episode, cliffhanger ending' },
+    guide: '숏폼 호흡. 1화 = 1분 안팎, 첫 3초에 갈등, 한 화에 반전 하나, 끝은 클리프행어. 설명 대사는 최소.',
+  },
+};
+// 깔끔한 마무리 (체크 상자, 기본 켜짐): 완결형은 작품 끝, 연재형은 부 끝마다 정리
+const TIDY = {
+  done: '깔끔한 마무리: 열어 둔 복선은 거둘 곳을 정해 모두 거두고, 마지막 부에는 새 떡밥을 열지 않는다. 마지막 화는 결말을 확정한다(열린 끝 없음).',
+  serial: '깔끔한 마무리: 부마다 그 부에서 연 작은 떡밥은 그 부 안에서 거두고, 부 끝에서 한 갈래를 정리한다. 큰 떡밥만 다음 부로 넘긴다.',
+};
+const isVideoMedium = () => ['anime', 'live', 'short'].includes(mediumKey());
+function paceKey() { const k = setting.taste?.pace; return PACES[k] && (!PACES[k].video || isVideoMedium()) ? k : 'fast'; }
+const tidyOn = () => setting.taste?.tidy !== 'off';
+const outlineSerial = () => { try { return !!NadoMaster.parse(outlineText).serial; } catch { return false; } };
+const paceText = (serial = outlineSerial()) => { const p = PACES[paceKey()]; return `\n## 전개 속도: ${p.name.ko}\n${p.guide}${tidyOn() ? '\n' + TIDY[serial ? 'serial' : 'done'] : ''}\n`; };
 // 매체 (철칙 2: 이름·설명은 한국어 원문 + 영어 번역). guide 는 Claude 요청에 한 줄로만 들어간다 (철칙 3)
 const MEDIA = {
   webtoon: { name: { ko: '웹툰', en: 'Webtoon' }, tip: { ko: '세로로 스크롤하는 만화. 컷과 말풍선으로 보여 줘요.', en: 'A vertically scrolling comic, told with panels and speech balloons.' }, guide: '세로 스크롤 웹툰. 컷마다 그림 한 장, 대사는 말풍선.' },
@@ -8839,7 +8839,7 @@ ${beats}
 
 ## 장르 지식
 ${gtxt}
-${paceText()}${audienceText()}${mediumText()}${refDirBlock(synGenres)}
+${paceText()}${audienceText()}${mediumText()}${refDirBlock(synGenres)}
 ## 웹툰 연출 (따로 말하지 않아도 지킬 것)
 ${SCROLL_GUIDE}
 ${directingText('episode', genres)}${devicesText(opts.devices || synDevices, 'episode')}${opts.extra ? '\n' + opts.extra + '\n' : ''}
@@ -8959,7 +8959,7 @@ ${serial ? '(끝을 정하지 않는 연재다: 이 구조는 길게 보는 방�
 
 ## 장르 지식
 ${gtxt}
-${paceText(serial)}${audienceText()}${mediumText()}
+${paceText(serial)}${audienceText()}${mediumText()}
 ## 웹툰 연재 연출 (따로 말하지 않아도 지킬 것)
 ${SCROLL_GUIDE}
 ${directingText('outline', genres)}${devicesText(synDevices, 'outline')}
@@ -9005,7 +9005,7 @@ ${H.fs}
 ${H.fsl}
 ${memo ? `\n## 이번 부 방향 (작가 메모, 꼭 따를 것)\n${memo}\n` : ''}
 ${b.text}
-${gn ? `\n## 장르: ${gn}` : ''}${paceText(serial)}${chars ? `\n## 캐릭터\n${chars}` : ''}${!m.direction && s.synopsis.trim() ? `\n\n## 시놉시스\n${s.synopsis.trim()}` : ''}${keyLinesBlock(b.used)}
+${gn ? `\n## 장르: ${gn}` : ''}${paceText(serial)}${chars ? `\n## 캐릭터\n${chars}` : ''}${!m.direction && s.synopsis.trim() ? `\n\n## 시놉시스\n${s.synopsis.trim()}` : ''}${keyLinesBlock(b.used)}
 `;
   return { prompt, from, to };
 }
@@ -9068,36 +9068,36 @@ function extractNdc(text) {
 function syncTaste() {
   const ts = setting.taste || (setting.taste = newTaste());
   ts.genres = [...synGenres.filter(k => GENRES[k] && !GENRES[k].label).slice(0, 3), ...synGenres.filter(k => GENRES[k]?.label)]; ts.audience = synAudience || '';
-  if (!ts.pace) ts.pace = paceKey(); // 장르·독자층을 고르면 전개 속도(기본 빠른 전개)도 함께 적는다
+  if (!ts.pace) ts.pace = paceKey(); // 장르·독자층을 고르면 전개 속도(기본 빠른 전개)도 함께 적는다
   touch();
 }
 function renderSynMedia() {
-  const now = $('#syn-med-now'); if (now) now.replaceChildren(el('span', {}, t('syn.medNow')), medBadge(shownMed()), el('span', {}, t('syn.medNow.how')));
+  const now = $('#syn-med-now'); if (now) now.replaceChildren(el('span', {}, t('syn.medNow')), medBadge(shownMed()), el('span', {}, t('syn.medNow.how')));
   const cur = mediumKey();
   $('#syn-media').replaceChildren(...Object.entries(MEDIA).map(([k, m]) => {
-    const b = btn(L(m.name), `${L(m.name)}\n${L(m.tip)}\n${t('tip.syn.medConv')}`, () => { if (medFamily(k) !== shownMed()) { convertMedium(medFamily(k), k); return; } if (mediumBlocked(k)) return; setting.medium = k; renderSynMedia(); applyMedium(); touch(); }, 'chip' + (k === cur ? ' on' : ''));
+    const b = btn(L(m.name), `${L(m.name)}\n${L(m.tip)}\n${t('tip.syn.medConv')}`, () => { if (medFamily(k) !== shownMed()) { convertMedium(medFamily(k), k); return; } if (mediumBlocked(k)) return; setting.medium = k; renderSynMedia(); applyMedium(); touch(); }, 'chip' + (k === cur ? ' on' : ''));
     b.setAttribute('aria-pressed', String(k === cur)); return b;
   }));
 }
-function applyMedium() { render(); }
-// 매체 칩 → 판: 소설=소설 판, 애니·실사·숏폼=영상 판, 웹툰·출판 만화=웹툰 판 (2026-12-05 대표님 "웹툰으로 열었다가 소설로 바꿀수있는 방법")
-const medFamily = k => k === 'novel' ? 'novel' : VIDEO_MEDIA.includes(k) ? 'video' : 'webtoon';
-const shownMed = () => medView === 'webtoon' && novelMode() ? 'novel' : medView;
-async function convertMedium(v, k) {
-  k = k || (v === 'novel' ? 'novel' : v === 'video' ? (VIDEO_MEDIA.includes(setting.medium) ? setting.medium : 'anime') : (['webtoon', 'comic'].includes(setting.medium) ? setting.medium : 'webtoon'));
-  const from = shownMed();
-  if (from === v) { setting.medium = k; touch(); renderSynMedia(); applyMedium(); return true; }
-  const had = !docEmpty(doc);
-  if (!(await ask(t(had ? 'med.convAskKeep' : 'med.convAsk', { from: t('med.' + from), to: t('med.' + v), tt: t('med.to.' + v) })))) { renderSynMedia(); return false; }
-  if (had && !dir) { await save(false); if (dirty) { renderSynMedia(); return false; } } // 폴더를 못 쓰는 곳은 zip 으로 저장한 뒤 // 쓴 대본은 지우지 않고 그 판 파일로 남긴다 (저장 안 한 새 작품이면 먼저 저장)
-  if (had && dirty && dir) await save(false, { quiet: true });
-  if (!had) dirty = false; // 빈 화: 판을 바꿔도 잃는 글이 없다 (시놉시스·목차·캐릭터는 그대로 남음)
-  if (v === 'webtoon' && medView === 'webtoon' && novelMode()) medForce = true; // 매체는 판을 바꾼 뒤에 (먼저 소설로 두면 switchMed 가 '이미 소설 화면'으로 보고 멈춤)
-  await switchMed(v);
-  setting.medium = k; touch(); applyMedium(); renderSynMedia(); renderMed(); updateTitle();
-  toast(t('med.converted', { m: t('med.' + v), mt: t('med.to.' + v) }));
-  return true;
-} // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
+function applyMedium() { render(); }
+// 매체 칩 → 판: 소설=소설 판, 애니·실사·숏폼=영상 판, 웹툰·출판 만화=웹툰 판 (2026-12-05 대표님 "웹툰으로 열었다가 소설로 바꿀수있는 방법")
+const medFamily = k => k === 'novel' ? 'novel' : VIDEO_MEDIA.includes(k) ? 'video' : 'webtoon';
+const shownMed = () => medView === 'webtoon' && novelMode() ? 'novel' : medView;
+async function convertMedium(v, k) {
+  k = k || (v === 'novel' ? 'novel' : v === 'video' ? (VIDEO_MEDIA.includes(setting.medium) ? setting.medium : 'anime') : (['webtoon', 'comic'].includes(setting.medium) ? setting.medium : 'webtoon'));
+  const from = shownMed();
+  if (from === v) { setting.medium = k; touch(); renderSynMedia(); applyMedium(); return true; }
+  const had = !docEmpty(doc);
+  if (!(await ask(t(had ? 'med.convAskKeep' : 'med.convAsk', { from: t('med.' + from), to: t('med.' + v), tt: t('med.to.' + v) })))) { renderSynMedia(); return false; }
+  if (had && !dir) { await save(false); if (dirty) { renderSynMedia(); return false; } } // 폴더를 못 쓰는 곳은 zip 으로 저장한 뒤 // 쓴 대본은 지우지 않고 그 판 파일로 남긴다 (저장 안 한 새 작품이면 먼저 저장)
+  if (had && dirty && dir) await save(false, { quiet: true });
+  if (!had) dirty = false; // 빈 화: 판을 바꿔도 잃는 글이 없다 (시놉시스·목차·캐릭터는 그대로 남음)
+  if (v === 'webtoon' && medView === 'webtoon' && novelMode()) medForce = true; // 매체는 판을 바꾼 뒤에 (먼저 소설로 두면 switchMed 가 '이미 소설 화면'으로 보고 멈춤)
+  await switchMed(v);
+  setting.medium = k; touch(); applyMedium(); renderSynMedia(); renderMed(); updateTitle();
+  toast(t('med.converted', { m: t('med.' + v), mt: t('med.to.' + v) }));
+  return true;
+} // 매체에 따라 칸 이름이 바뀐다 (t 가 매체별 문구를 고른다)
 // 성인: 라벨(adult)은 다른 장르와 함께 고르는 꼬리표라 3개 제한에 세지 않는다. 성인 장르나 라벨을 고르면 라벨도 붙이고 작품 등급을 19세로
 const genreCount = arr => arr.filter(k => !GENRES[k]?.label).length;
 const isAdultWork = () => workRating() === '19' || synGenres.some(k => GENRES[k]?.adult || GENRES[k]?.label);
@@ -9136,9 +9136,9 @@ function renderSynDialog() {
     box.append(chip);
   }
   renderAdultNote(); renderDevices();
-  const pc = $('#syn-pace'), vid = isVideoMedium();
-  pc.replaceChildren(...Object.entries(PACES).filter(([, p]) => !p.video || vid).map(([k, p]) => el('option', { value: k }, `${L(p.name)} — ${L(p.tip)}`)));
-  pc.value = paceKey(); $('#syn-tidy').checked = tidyOn();
+  const pc = $('#syn-pace'), vid = isVideoMedium();
+  pc.replaceChildren(...Object.entries(PACES).filter(([, p]) => !p.video || vid).map(([k, p]) => el('option', { value: k }, `${L(p.name)} — ${L(p.tip)}`)));
+  pc.value = paceKey(); $('#syn-tidy').checked = tidyOn();
   const sel = $('#syn-structure'), cur = sel.value || 'auto';
   sel.replaceChildren(el('option', { value: 'auto' }, t('syn.structure.auto')), ...Object.entries(STRUCTURES).map(([k, s]) => el('option', { value: k }, L(s.name))));
   sel.value = cur;
@@ -11717,7 +11717,7 @@ function trimPrompt(text) {
   if (typeof text !== 'string' || PROMPT_PARTS.every(partOn)) return text;
   let out = text;
   const drop = re => { out = out.replace(new RegExp(`\\n?## (?:${re})[^\\n]*\\n[\\s\\S]*?(?=\\n## |$)`, 'g'), '\n'); };
-  if (!partOn('structure')) drop('이야기 구조|전체 이야기 구조|전개 속도:');
+  if (!partOn('structure')) drop('이야기 구조|전체 이야기 구조|전개 속도:');
   if (!partOn('genre')) drop('장르 지식');
   if (!partOn('audience')) drop('독자층:');
   if (!partOn('medium')) drop('매체:');
@@ -11843,7 +11843,7 @@ function showTab(name) {
   aiTabRefresh(); renderMed();
 }
 let synClosing = false;
-$('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn' && !$('#syn-dlg').open) showTab('conti'); }); // close 는 늦게 온다: 그사이 다시 연 시놉시스(새 작품 등)를 표로 밀어내지 않게
+$('#syn-dlg').addEventListener('close', () => { if (!synClosing && curTab === 'syn' && !$('#syn-dlg').open) showTab('conti'); }); // close 는 늦게 온다: 그사이 다시 연 시놉시스(새 작품 등)를 표로 밀어내지 않게
 document.querySelectorAll('.tabs [role=tab]').forEach(b => { b.onclick = () => b.dataset.tab === 'syn' ? openSyn(false) : b.dataset.tab === 'dir' ? openDirOrWrite() : showTab(b.dataset.tab); });
 $('#v-conti').onclick = () => showTab('conti');
 $('#v-syn').onclick = () => openSyn(false);
@@ -12425,13 +12425,13 @@ $('#memo-h').onclick = () => { memoFocus = null; setPrevTab('memo'); };
 // 빠른 새 프로젝트 [+ 웹툰·소설·영상] (2026-12-04 대표님 2번): 누르면 그 매체 화면으로 새 프로젝트가 새 탭에 생긴다
 async function quickNew(v) {
   closeMenus?.(); hideTip();
-  if ((settingHasContent() && setting.synopsis.trim() || outlineText.trim() || !docEmpty(doc)) && shownMed() !== v) {
-    const r = await new Promise(res => showProblem(t('qn.convH', { m: t('med.' + v), mt: t('med.to.' + v) }), { why: t('qn.convWhy', { from: t('med.' + shownMed()), m: t('med.' + v), mt: t('med.to.' + v) }), acts: [
-      { label: t('btn.qnConv', { m: t('med.' + v), mt: t('med.to.' + v) }), tip: t('tip.qnConv', { m: t('med.' + v), mt: t('med.to.' + v) }), fn: () => res('conv') },
-      { label: t('btn.qnNew', { m: t('med.' + v) }), tip: t('tip.qnNew', { m: t('med.' + v) }), fn: () => res('new') }] }).then(x => { if (x === 'close') res(null); }));
-    if (!r) return;
-    if (r === 'conv') { await convertMedium(v); return; }
-  }
+  if ((settingHasContent() && setting.synopsis.trim() || outlineText.trim() || !docEmpty(doc)) && shownMed() !== v) {
+    const r = await new Promise(res => showProblem(t('qn.convH', { m: t('med.' + v), mt: t('med.to.' + v) }), { why: t('qn.convWhy', { from: t('med.' + shownMed()), m: t('med.' + v), mt: t('med.to.' + v) }), acts: [
+      { label: t('btn.qnConv', { m: t('med.' + v), mt: t('med.to.' + v) }), tip: t('tip.qnConv', { m: t('med.' + v), mt: t('med.to.' + v) }), fn: () => res('conv') },
+      { label: t('btn.qnNew', { m: t('med.' + v) }), tip: t('tip.qnNew', { m: t('med.' + v) }), fn: () => res('new') }] }).then(x => { if (x === 'close') res(null); }));
+    if (!r) return;
+    if (r === 'conv') { await convertMedium(v); return; }
+  }
   const hub = dtHub();
   if (hub) { const w = await dtTop.dtNew({ home: false }); if (w) w.quickStart(v); return; }
   if (!(await aiPendingGuard()) || (dirty && !(await ask(t('qn.discard'))))) return; // 탭을 못 쓰는 화면(태블릿·아티팩트·좁은 화면): 이 창에서 새로
@@ -12933,7 +12933,7 @@ function novelPromptHead() {
     chars && `## 인물 (외모 / 말투)\n${chars}`,
     genres.length && `## 장르\n${genres.map(g => `### ${GENRES[g].name.ko}\n${GENRES[g].guide}`).join('\n\n')}\n${MEDIA.novel.guide}`,
     aud && `## 독자층: ${aud.name.ko}\n${aud.guide}`,
-    paceText().trim(),
+    paceText().trim(),
     `## 출력 규칙\n- 소설 본문만 쓴다. 설명·코드 블록 표시(\`\`\`)를 쓰지 않는다. 감정 곡선·다음 화 훅·연출 메모 같은 작법 설명 문단을 본문에 섞지 않는다.\n- 한 줄에 한 문단. 문단 사이에 빈 줄을 두지 않는다.\n- 대사는 큰따옴표 "…" 안에 쓴다.\n- 출력 언어: ${en ? 'English (서술 어미 축은 같은 뜻의 영어 어조로)' : '한국어'}\n${isAdultWork() ? '- 수위: 19세 작품. 센 장면도 암시와 장면 전환으로' : '- 수위: 15세까지. 노출·성행위, 잔혹한 신체 훼손, 마약·자해의 구체적 묘사는 쓰지 않는다'}`,
   ].filter(Boolean).join('\n\n');
 }
@@ -13691,7 +13691,7 @@ function novelI18n() {
       'rm.pick': '새 작품 폴더를 만들 곳(상위 폴더)을 골라 주세요', 'rm.notEmpty': "'{name}' 폴더가 비어 있지 않아요. 같은 이름의 파일은 덮어써요. 계속할까요?",
       'rm.made': "'{name}'에 {n}개 화의 뼈대를 만들었어요", 'rm.fail': '다시 만들지 못했어요',
       'rm.block.h': '매체를 바로 바꿀 수 없어요', 'rm.block.toNovel': '이 작품에는 이미 웹툰 콘티 컷이 있어요. 매체만 소설로 바꾸면 새로 만드는 화만 소설이 되어 한 작품에 섞여요.\n원작은 그대로 두고 소설판을 새 작품 폴더에 만들어 보세요.',
-      'rm.block.fromNovel': '이 작품에는 소설 글이 있어요. 매체만 {mt} 바꾸면 소설 화와 컷 화가 섞여요.\n원작은 그대로 두고 {m}판을 새 작품 폴더에 만들어 보세요.',
+      'rm.block.fromNovel': '이 작품에는 소설 글이 있어요. 매체만 {mt} 바꾸면 소설 화와 컷 화가 섞여요.\n원작은 그대로 두고 {m}판을 새 작품 폴더에 만들어 보세요.',
     },
     en: {
       'btn.dirMake@n': 'AI write this episode', 'tip.dirMake@n': 'AI write this episode\nOpens this episode on the novel screen, and the AI writes it from the plot, hook, style and characters. The proposal comes to the [AI prompts] tab on the right; press [Insert] to put it in. Uses credits.', 'btn.dirOpen@n': 'Open on the novel screen', 'tip.dirOpen@n': 'Open on the novel screen\nThis episode has a text file. Opens it on the novel screen.', 'tab.dir@n': 'Write novel', 'tip.tab.dir@n': 'Write novel (Alt+4)\nOpens the screen where you write this episode as a novel. Pick an episode in the outline on the left. Edit its plan (plot, ending hook) with [Edit order & plot] at the top of the novel screen.', 'tab.conti@n': 'Novel', 'tip.tab.conti@n': 'Novel (Alt+1)\nPick an episode on the left and write its whole text. The structure (episode order, plot) lives in the project on the Directing tab.',
@@ -13887,8 +13887,8 @@ $('#b-syn-big').onclick = () => {
 };
 $('#syn-structure').onchange = renderBeats;
 $('#syn-audience').onchange = e => { synAudience = e.target.value; syncTaste(); };
-$('#syn-pace').onchange = e => { (setting.taste || (setting.taste = newTaste())).pace = e.target.value; syncTaste(); };
-$('#syn-tidy').onchange = e => { (setting.taste || (setting.taste = newTaste())).tidy = e.target.checked ? '' : 'off'; syncTaste(); };
+$('#syn-pace').onchange = e => { (setting.taste || (setting.taste = newTaste())).pace = e.target.value; syncTaste(); };
+$('#syn-tidy').onchange = e => { (setting.taste || (setting.taste = newTaste())).tidy = e.target.checked ? '' : 'off'; syncTaste(); };
 // 트리 방식
 $('#syn-outline').addEventListener('input', e => { outlineText = e.target.value; touch(); clearTimeout(renderEpisodes.h); renderEpisodes.h = setTimeout(renderEpisodes, 300); });
 $('#syn-ep').onchange = renderEpInfo;
@@ -14027,7 +14027,7 @@ ${H.plot}
 
 ${H.fs}
 ${H.fsl}
-${gn ? `\n## 장르: ${gn}` : ''}${paceText(serial)}${chars ? `\n## 캐릭터\n${chars}` : ''}
+${gn ? `\n## 장르: ${gn}` : ''}${paceText(serial)}${chars ? `\n## 캐릭터\n${chars}` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}
 ${keyLinesBlock()}` };
@@ -14053,7 +14053,7 @@ ${serial ? `- 주제: 한 줄
 
 ## 이야기 구조: ${st.name.ko}
 ${st.beats.map(b => `- ${Math.round(b.at * 100)}% ${b.ko}`).join('\n')}
-${gn ? `\n## 장르: ${gn}` : ''}${paceText(serial)}${chars ? `\n## 캐릭터\n${chars}` : ''}
+${gn ? `\n## 장르: ${gn}` : ''}${paceText(serial)}${chars ? `\n## 캐릭터\n${chars}` : ''}
 ## 시놉시스
 ${s.synopsis.trim()}${keyLinesBlock()}`;
 }

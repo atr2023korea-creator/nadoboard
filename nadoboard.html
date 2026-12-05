@@ -543,8 +543,10 @@ body:not(.prev-on) #prev-fold{display:block}
 #prev-unfold{all:unset;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;cursor:pointer;color:var(--muted);font-size:13px}
 #prev-unfold:hover,#prev-unfold:focus-visible{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
 #prev-unfold .pf-t{writing-mode:vertical-rl;letter-spacing:2px}
-.aip-ask{display:flex;gap:6px;margin:0 0 10px}.aip-ask input{flex:1;min-width:0}
-#aip-props:empty{display:none}#aip-props{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.aip-ask{display:flex;gap:6px;margin:0 0 10px}
+#preview>.prev-head{position:sticky;top:-12px;z-index:6;background:var(--rail);margin:-12px -12px 10px;padding:12px 12px 6px}
+#aip-body>.aip-ask{position:sticky;top:calc(var(--prev-head-h,46px) - 12px);z-index:5;background:var(--rail);margin:0 -12px 10px;padding:2px 12px 8px}.aip-ask input{flex:1;min-width:0}
+#aip-props:empty,#aip-keep:empty{display:none}#aip-keep{margin:0 0 10px}#aikeep-list{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto;margin:8px 0}.aik-e{border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px}.aik-e.used{opacity:.7}.aik-t{white-space:pre-wrap;font-size:13px;line-height:1.6;margin:6px 0}#aip-props{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
 .aip-e{border:1px solid var(--soft);border-radius:10px;background:var(--paper);padding:10px 12px;margin:0 0 10px}
 .aip-e.fail{border-color:color-mix(in srgb,#e0453a 55%,var(--soft))}
 .aip-eh{display:flex;gap:8px;align-items:baseline;margin:0 0 6px}.aip-eh b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aip-eh small{color:var(--muted);font-size:11.5px;white-space:nowrap}
@@ -2176,6 +2178,7 @@ body.narrow header.bar .dd hr{display:none}
             <button id="t-videoall" class="hm" role="menuitem" data-ic="🎥" style="--c:var(--c-ai)" data-i18n="tb.videoall" data-tip-key="tip.tb.videoall"></button>
             <button id="b-gaps" class="hm" role="menuitem" data-ic="✍️" data-i18n="btn.gaps" data-tip-key="tip.gaps"></button>
             <button id="b-check" class="hm both" role="menuitem" data-ic="🔍" data-i18n="btn.check" data-tip-key="tip.check"></button>
+            <button id="e-aikeep" class="hm both" role="menuitem" data-ic="chat" data-i18n="btn.aikeep" data-tip-key="tip.aikeep"></button>
             <hr>
             <button id="nv-write" class="nv-only" role="menuitem" data-ic="✍️" style="--c:var(--c-ai)" data-i18n="nv.m.write" data-tip-key="tip.nv.write"></button>
             <button id="nv-cont" class="nv-only" role="menuitem" data-ic="➡️" style="--c:var(--c-ai)" data-i18n="nv.m.cont" data-tip-key="tip.nv.cont"></button>
@@ -2361,7 +2364,7 @@ body.narrow header.bar .dd hr{display:none}
   <div id="prev-seg" class="seg" role="group"><button id="prev-cut" type="button" data-i18n="prev.cut" data-tip-key="tip.prev.cut"></button><button id="prev-ep" type="button" data-i18n="prev.ep" data-tip-key="tip.prev.ep"></button></div>
   <div id="prev-body" class="webtoon"></div>
   <div id="prop-body" hidden></div>
-  <div id="aip-body" hidden><form id="aip-ask" class="aip-ask" autocomplete="off"><input id="aip-q" class="txt" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-aip-ask" type="submit" class="primary small" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form><div id="aip-props"></div><div id="aip-list" aria-live="polite"></div></div>
+  <div id="aip-body" hidden><form id="aip-ask" class="aip-ask" autocomplete="off"><input id="aip-q" class="txt" data-i18n-ph="askc.ph" data-tip-key="tip.askcQ"><button id="b-aip-ask" type="submit" class="primary small" data-i18n="btn.askc" data-tip-key="tip.askc"></button></form><div id="aip-props"></div><div id="aip-keep"></div><div id="aip-list" aria-live="polite"></div></div>
   <div id="memo-body" hidden></div>
   <div id="cloudp-body" hidden></div>
   <div id="check-body" hidden></div>
@@ -2725,6 +2728,7 @@ body.narrow header.bar .dd hr{display:none}
   <p id="sn-file" class="syn-desc"></p>
   <div class="syn-actions"><span style="flex:1"></span><button id="sn-no" data-i18n="btn.cancel" data-tip-key="tip.ask.no"></button><button id="sn-yes" class="primary" data-i18n="sn.save" data-tip-key="tip.sn.save"></button></div>
 </dialog>
+<dialog id="aikeep-dlg" aria-labelledby="aikeep-h"><h3 id="aikeep-h" tabindex="-1" data-i18n="aik.h"></h3><p class="syn-sub" data-i18n="aik.desc"></p><div id="aikeep-list"></div><div class="syn-actions"><span style="flex:1"></span><button id="aikeep-close" type="button" data-i18n="btn.close" data-tip-key="tip.dlgX"></button></div></dialog>
 <dialog id="ask-dlg">
   <p id="ask-msg"></p>
   <input id="ask-input" class="txt" hidden>
@@ -3288,6 +3292,12 @@ const I18N = {
     'syn.audience': '독자층', 'syn.audience.none': '정하지 않음',
     'syn.pace': '전개 속도', 'tip.syn.pace': '전개 속도\n작품 전체가 얼마나 빨리 가는지 골라요. AI 목차·화 펼치기·소설 쓰기가 이 속도로 짜요.\n· 빠른 전개(기본): 3화 안에 첫 큰 사건, 막힘은 짧게, 매 화 끝 훅\n· 균형 전개: 3~5화에 첫 갈등, 고른 호흡\n· 천천히 쌓기: 감정·관계를 길게, 큰 사건은 늦게\n· 완급 조절: 빠른 화와 숨 고르는 화를 번갈아\n· 짧고 깔끔한 완결: 곁가지 없이 짧게, 복선 모두 회수\n(영상 매체면 숏폼 호흡도 고를 수 있어요)',
     'syn.tidy': '깔끔한 마무리', 'tip.syn.tidy': '깔끔한 마무리\n켜면 열어 둔 떡밥을 모두 거두고 결말을 확정해요(열린 끝 없음). 연재형이면 부마다 그 부의 떡밥을 정리해요. 기본은 켜짐.',
+    'aiq.h': 'AI가 쓴 글을 아직 넣지 않았어요', 'aiq.why': '넣지 않은 AI 결과: {what}\n그냥 닫으면 작품에는 들어가지 않아요. 넣을지 버릴지 골라 주세요. (버려도 편집 > 최근 AI 결과 다시 보기에서 되살릴 수 있어요)',
+    'btn.aiqPut': '넣고 닫기', 'tip.aiqPut': '넣고 닫기\nAI가 쓴 글을 작품에 넣은 뒤 닫아요. 저장하지 않았으면 이어서 저장할지 물어봐요.',
+    'btn.aiqDrop': '버리고 닫기', 'tip.aiqDrop': '버리고 닫기\nAI가 쓴 글을 넣지 않고 닫아요. 이 컴퓨터에 보관본이 남아 편집 > 최근 AI 결과 다시 보기에서 되살릴 수 있어요.', 'tip.aiqCancel': '취소\n닫지 않고 그대로 둬요. 오른쪽 미리보기의 AI 칸에서 글을 보고 [넣기]를 누를 수 있어요.',
+    'btn.aikeep': '최근 AI 결과 다시 보기', 'tip.aikeep': '최근 AI 결과 다시 보기\nAI가 쓴 글(소설 제안·작품 연출 제안)을 이 작품별로 최근 5개까지 이 컴퓨터에 보관해요. 넣지 않고 닫았거나 프로그램이 꺼졌을 때 여기서 다시 넣을 수 있어요.',
+    'aik.h': '최근 AI 결과', 'aik.desc': '이 작품에서 AI가 쓴 글을 새것부터 최근 5개까지 보여 줘요. 이 컴퓨터에만 보관되고 클라우드로 가지 않아요.', 'aik.none': '이 작품에 보관된 AI 결과가 없어요.', 'aik.used': '넣음', 'aik.unused': '넣지 않음', 'aik.row': '최근 AI 결과 다시 보기 (넣지 않은 것 {n}개)',
+    'btn.aikBack': '다시 띄우기', 'tip.aikBack': '다시 띄우기\n이 글을 오른쪽 미리보기의 AI 칸에 제안으로 다시 띄워요. 거기서 [넣기]를 누르면 작품에 들어가요. 소설 글은 글 끝에 들어가요.', 'aik.backDone': 'AI 결과를 다시 띄웠어요. 오른쪽 AI 칸에서 [넣기]를 누르세요', 'aik.needNovel': '소설 글은 소설 판에서 다시 띄울 수 있어요. 보기에서 소설 판으로 바꾼 뒤 다시 눌러 주세요',
     'syn.back.h': '저장 안 된 시놉시스를 되살렸어요', 'syn.back': '이 작품의 작품설정에 시놉시스(또는 핵심 대사)가 비어 있어서, 이 컴퓨터에 남아 있던 마지막으로 쓴 글을 넣었어요. 시놉시스 탭에서 확인하고 [저장]을 누르면 파일에 써요.',
     'syn.first': '1단계: 시놉시스부터 써요. 몇 줄만 대충 써도 괜찮아요. 매체와 장르를 고르면 그다음은 나도보드가 도와줘요.',
     'syn.medium': '매체', 'syn.medium.desc': '무엇으로 만들 대본인지 골라요. 칸 이름과 Claude 요청이 매체에 맞게 바뀌어요.',
@@ -4084,6 +4094,12 @@ const I18N = {
     'syn.audience': 'Audience', 'syn.audience.none': 'Not set',
     'syn.pace': 'Pace', 'tip.syn.pace': 'Pace\nChoose how fast the whole work moves. AI outline, episode expansion and novel writing follow this pace.\n· Fast & punchy (default): first big event within 3 episodes, short setbacks, a hook every episode\n· Balanced: first conflict around episodes 3 to 5, an even rhythm\n· Slow burn: feelings and relationships build long, the big event comes late\n· Ebb & flow: fast episodes alternate with breathers\n· Short & tidy: short with no side plots, every setup paid off\n(With a video medium you can also pick the short-form rhythm)',
     'syn.tidy': 'Tidy ending', 'tip.syn.tidy': 'Tidy ending\nWhen on, every open setup is paid off and the ending is settled (no open ending). For a serial, each part tidies up its own setups. On by default.',
+    'aiq.h': 'You have not inserted the AI text yet', 'aiq.why': 'AI results not inserted: {what}\nIf you just close, they do not go into the work. Choose to insert or discard. (Even if discarded, you can bring them back from Edit > Recent AI results)',
+    'btn.aiqPut': 'Insert and close', 'tip.aiqPut': 'Insert and close\nPuts the AI text into the work, then closes. If it is not saved, it asks whether to save next.',
+    'btn.aiqDrop': 'Discard and close', 'tip.aiqDrop': 'Discard and close\nCloses without inserting the AI text. A copy stays on this computer, so you can bring it back from Edit > Recent AI results.', 'tip.aiqCancel': 'Cancel\nKeeps everything open. You can read the text in the AI pane of the preview on the right and press [Insert].',
+    'btn.aikeep': 'Recent AI results', 'tip.aikeep': 'Recent AI results\nKeeps up to 5 recent AI texts (novel suggestions, directing suggestions) per work on this computer. If you closed without inserting or the program shut down, insert them again from here.',
+    'aik.h': 'Recent AI results', 'aik.desc': 'Shows up to 5 recent AI texts for this work, newest first. Kept only on this computer, never sent to the cloud.', 'aik.none': 'No AI results are kept for this work.', 'aik.used': 'Inserted', 'aik.unused': 'Not inserted', 'aik.row': 'Recent AI results ({n} not inserted)',
+    'btn.aikBack': 'Show again', 'tip.aikBack': 'Show again\nShows this text again as a suggestion in the AI pane of the preview on the right. Press [Insert] there to put it into the work. Novel text goes at the end.', 'aik.backDone': 'Showing the AI result again. Press [Insert] in the AI pane on the right', 'aik.needNovel': 'Novel text can be shown again in the novel version. Switch to the novel version in View and press again',
     'syn.back.h': 'Unsaved synopsis restored', 'syn.back': 'The work settings of this work had no synopsis (or key lines), so the last text you wrote, kept on this computer, was put back. Check it in the Synopsis tab and press [Save] to write it to the file.',
     'syn.first': 'Step 1: start with the synopsis. A few rough lines are fine. Pick the medium and genres, and NadoBoard helps with the rest.',
     'syn.medium': 'Medium', 'syn.medium.desc': 'Choose what this script is for. Section names and Claude requests change to fit the medium.',
@@ -5020,7 +5036,7 @@ async function switchMed(v) {
   medForce = false;
   if (dirty) {
     if (dir) await save(false, { quiet: true });
-    if (dirty && !(await ask(t('med.unsaved')))) return;
+    if (!(await aiPendingGuard()) || (dirty && !(await ask(t('med.unsaved'))))) return;
   }
   const name = fileName || (dir ? suggestName() : '');
   medView = v; prefs.medView = v; savePrefs();
@@ -5324,7 +5340,7 @@ function prepOpenDlg() {
   if (isNarrow()) $('#zip-in').removeAttribute('accept'); else $('#zip-in').setAttribute('accept', '.zip,.ndc');
 }
 async function openFolder() {
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
   if (!canFolder()) { prepOpenDlg(); $('#open-dlg').showModal(); return; }
   let d;
   try { d = await pickDir(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
@@ -5383,7 +5399,7 @@ async function openDirHandle(d, want, { first = false } = {}) {
 const isDesktop = () => !!window.nadoDesktop;
 // 1) 특정 화 바로 열기
 window.nadoOpenDir = async (dirHandle, fileName) => {
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return false;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return false;
   await openDirHandle(dirHandle, fileName); return true;
 };
 // 2) 저장하고 닫기: 저장이 끝나 dirty 가 풀리면 true
@@ -5411,7 +5427,7 @@ function renderDesktop() {
   $('#desk-connect').hidden = !has || on || !window.nadoDesktop.connectClaude;
 }
 async function newEpisode() {
-  if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedNew'))))) return;
   const ep = /^\d+$/.test(doc.episode) ? String(+doc.episode + 1) : '';
   doc = { ...newDoc(), title: doc.title, author: doc.author, episode: ep };
   fileName = ''; dirty = false; render();
@@ -6145,6 +6161,69 @@ function synDraftRestore() {
   if (!String(setting.keyLines || '').trim() && String(dr.keyLines || '').trim()) { setting.keyLines = dr.keyLines; n++; }
   return n > 0;
 }
+/* 넣지 않은 AI 결과 보관 (2026-12-05 대표님: "ai가 쓴 글을 넣기 안하고 닫기 눌러서 저장하시겠나는 안내가 안나왔던거 같아")
+  소설 AI 제안·작품 연출 AI 제안이 뜰 때마다 이 컴퓨터(localStorage)에 작품별로 최근 5개. [넣기]하면 '넣음'으로 표시. 클라우드로 보내지 않는다.
+  닫기(탭 닫기·새로·열기·매체 바꾸기)에서 넣지 않은 제안이 떠 있으면 가운데 창: [넣고 닫기] / [버리고 닫기] / [취소] */
+const AI_KEEP = 'nadoboard-ai-keep';
+const aiKeepKey = () => folderKey() || 'new:' + (setting?.title || doc?.title || '');
+function aiKeepAll() { try { return JSON.parse(localStorage.getItem(AI_KEEP) || '{}'); } catch { return {}; } }
+function aiKeepList() { return aiKeepAll()[aiKeepKey()] || []; }
+function aiKeepSave(list) {
+  const o = aiKeepAll(), k = aiKeepKey(); delete o[k]; if (list.length) o[k] = list.slice(0, 5);
+  const ks = Object.keys(o); while (ks.length > 50) delete o[ks.shift()];
+  try { localStorage.setItem(AI_KEEP, JSON.stringify(o)); } catch { }
+}
+function aiKeepAdd(kind, label, text, data) {
+  if (!String(text || '').trim()) return;
+  const list = aiKeepList().filter(e => e.text !== text);
+  list.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind, label, text, data, at: Date.now(), ep: fileName || '', used: false });
+  aiKeepSave(list); try { renderAip(); } catch { }
+}
+function aiKeepUsed(text) { const list = aiKeepList(); let hit = false; for (const e of list) if (!e.used && e.text === text) { e.used = true; hit = true; } if (hit) aiKeepSave(list); }
+// 지금 떠 있는(넣지 않은) AI 제안
+function aiPending() {
+  const a = [];
+  if (typeof novelProp !== 'undefined' && novelProp && typeof novelMode === 'function' && novelMode()) a.push(t('nv.prop.' + novelProp.kind));
+  if (typeof dirProp !== 'undefined' && dirProp) a.push(t('dir.prop'));
+  return a;
+}
+function aiPendingPut() {
+  if (novelProp && novelMode()) novelPut();
+  if (dirProp) { aiKeepUsed(dirPropText(dirProp)); applyDirProp(dirProp); dirProp = null; try { renderDir(); } catch { } touch(); }
+  renderAip();
+}
+function aiPendingDrop() { novelProp = null; dirProp = null; render(); renderAip(); }
+async function aiPendingGuard() {
+  const what = aiPending(); if (!what.length) return true;
+  if (window.__autoAsk !== undefined) { if (window.__autoAsk) aiPendingDrop(); return !!window.__autoAsk; }
+  let pick = '';
+  const cb = $('#prob-close'), lab = cb.textContent, tip = cb.dataset.tip;
+  const p = showProblem(t('aiq.h'), { why: t('aiq.why', { what: what.join(', ') }), acts: [{ label: t('btn.aiqPut'), tip: t('tip.aiqPut'), fn: () => { pick = 'put'; } }, { label: t('btn.aiqDrop'), tip: t('tip.aiqDrop'), fn: () => { pick = 'drop'; } }] });
+  cb.textContent = t('btn.cancel'); cb.dataset.tip = t('tip.aiqCancel');
+  await p; cb.textContent = lab; cb.dataset.tip = tip;
+  if (pick === 'put') aiPendingPut(); else if (pick === 'drop') aiPendingDrop(); else return false;
+  return true;
+}
+// 최근 AI 결과 다시 보기
+function openAiKeep() {
+  closeMenus?.();
+  const dlg = $('#aikeep-dlg'), list = aiKeepList();
+  const when = at => new Date(at).toLocaleString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const back = e => {
+    if (e.kind === 'nv') {
+      if (!novelMode()) { toast(t('aik.needNovel')); return; }
+      const len = novelBody().length; novelProp = { kind: e.data?.kind === 'rewrite' ? 'cont' : (e.data?.kind || 'write'), text: e.text, at: len, end: len, key: novelEpKey() };
+    } else if (e.kind === 'dir' && e.data) dirProp = e.data;
+    try { dlg.close(); } catch { dlg.open = false; }
+    render(); try { renderDir(); } catch { } setPrevTab('aip'); renderAip(); toast(t('aik.backDone'));
+  };
+  $('#aikeep-list').replaceChildren(...(list.length ? list.map(e => el('div', { class: 'aik-e' + (e.used ? ' used' : '') },
+    el('div', { class: 'aip-eh' }, el('b', {}, e.label), el('small', {}, `${when(e.at)}${e.ep ? ' · ' + e.ep : ''} · ${t(e.used ? 'aik.used' : 'aik.unused')}`)),
+    el('div', { class: 'aik-t' }, clip(e.text, 600)),
+    el('div', { class: 'syn-actions' }, btn(t('btn.aikBack'), t('tip.aikBack'), () => back(e), 'small primary'), btn(t('aip.copy'), t('tip.aip.copy'), () => aipCopy(e.text), 'small'))))
+    : [el('p', { class: 'aip-none' }, t('aik.none'))]));
+  if (!dlg.open) { try { dlg.showModal(); } catch { dlg.open = true; } }
+}
 async function saveMaster(note, { withSetting = true } = {}) {
   // 2026-12-05 대표님: 목차는 남았는데 시놉시스가 빠짐 → 목차를 쓸 때는 언제나 작품설정도 함께 (save 는 바로 앞에서 이미 씀)
   if (withSetting && dir && (settingHasContent() || settingFile)) { const sn = settingName(); await writeText(sn, serializeSetting()); settingFile = sn; synDraftKeep(); }
@@ -6662,7 +6741,7 @@ async function homeRows() {
 async function homeOpenRow(r) {
   if (r.action) { closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; }
   if (dir?.name === r.k) { closeHome(); return; }
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
   let d = null;
   try {
     if (window.nadoTablet?.workDir) d = await window.nadoTablet.workDir(r.k);
@@ -6713,7 +6792,7 @@ async function homeStart(pr) {
 }
 // [새 작품]: 묻지 않고 바로 빈 작업 화면 (저장 안 한 고침이 있으면 그것만 확인)
 async function homeNew() {
-  if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedNew'))))) return;
   dir = null; fileName = ''; folderFiles = []; viewFiles = []; settingFile = ''; outlineFile = ''; outlineText = ''; setting = newSetting(); doc = newDoc(); dirty = false;
   closeHome(); await switchMed('webtoon'); showTab('conti'); render(); updateTitle(); renderRail();
   openSyn(false); // 새 작품은 무조건 시놉시스부터
@@ -7046,11 +7125,11 @@ async function dirAskClaude(q, st, b) {
   const text = await claudeOrPaste(dirAskPrompt(q), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
   const p = parseDirProp(text);
   if (text != null && !p) { showProblem(t('prob.dir'), { why: t('dir.prop.bad') }); return; }
-  if (p) { dirProp = p; renderDir(); setPrevTab('aip'); }
+  if (p) { dirProp = p; aiKeepAdd('dir', t('dir.prop'), dirPropText(p), p); renderDir(); setPrevTab('aip'); }
 }
 function dirPropBox() {
   return el('div', { class: 'dir-prop' }, el('b', {}, t('dir.prop')), '\n' + dirPropText(dirProp),
-    el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { applyDirProp(dirProp); dirProp = null; renderDir(); renderAip(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); renderAip(); }, 'small')));
+    el('div', { class: 'syn-actions' }, btn(t('btn.dirApply'), t('tip.dirApply'), () => { aiKeepUsed(dirPropText(dirProp)); applyDirProp(dirProp); dirProp = null; renderDir(); renderAip(); toast(t('dir.applied')); }, 'small primary'), btn(t('btn.dirDrop'), t('tip.dirDrop'), () => { dirProp = null; renderDir(); renderAip(); }, 'small')));
 }
 // 이 화 대본 만들기: episodePrompt(마스터의 줄거리·연출 장치·컷 수·훅 방식·메모, 앞뒤 화)로 콘티를 만든다 (진행 채움)
 // 소설: 작품 연출의 화 버튼은 콘티 표 대신 그 화를 소설 화면으로 열고, 글이 없으면 AI가 그 화를 쓴다 (2026-12-04 대표님 6번: 소설에서 웹툰 콘티가 만들어지던 것)
@@ -7063,7 +7142,7 @@ async function dirNovelEp(e, b) {
 }
 async function dirMakeScript(e, b, st, cont = false) {
   if (!cont) {
-    if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
+    if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedNew'))))) return;
     runClaude.truncated = false;
     const text = await claudeOrPaste(episodePrompt(String(e.order)), { status: st, busy: [b], prog: b, tab: 'dir', task: 'outline' });
     if (text == null) return;
@@ -7219,7 +7298,7 @@ function batchView() {
 }
 // Claude 없이 대본 틀: 줄거리 한 줄 = 씬 하나 (없으면 장르 구조), 컷 수만큼 빈 컷, 첫 컷 연출 의도 = 연출 메모, 마지막 컷 = 끝 훅
 async function dirSkeleton(e) {
-  if (dirty && !(await ask(t('confirm.unsavedNew')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedNew'))))) return;
   const r = rawEp(e.order) || {}, n = Math.min(200, Math.max(1, r.cuts || synCuts()));
   const lines = String(r.plot || '').split('\n').map(s => s.trim()).filter(Boolean);
   let scenes;
@@ -7239,7 +7318,7 @@ async function dirSkeleton(e) {
 async function openEp(e) {
   if (!e.file || !dir) { openDirTab(e.order); return; }
   if (e.file === fileName) return;
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
   await openDirHandle(dir, e.file);
 }
 function openEpMenu(e, n, x, y, from) {
@@ -9899,7 +9978,7 @@ async function cloudOpenWork(w, path, sceneIdx) {
   if (!cloudHere(w)) { if (cloudwLocal(w)) await cloudOpenHere(w, ep); else await cloudReceive(w, ep); }
   if (!cloudHere(w)) return false;
   try { $('#cloudw-dlg').open && $('#cloudw-dlg').close(); } catch { }
-  if (ep && ep !== fileName) { if (dirty && !(await ask(t('confirm.unsavedOpen')))) return false; dirty = false; await openDirHandle(dir, ep, { first: true }); }
+  if (ep && ep !== fileName) { if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return false; dirty = false; await openDirHandle(dir, ep, { first: true }); }
   if (path && isMasterFile(path)) { showTab('dir'); return true; }
   if (path && /^(작품설정|setting)/i.test(path)) { openSetting(); return true; }
   const v = tail ? (/소설|novel/i.test(tail[2]) ? 'novel' : 'video') : ep ? 'webtoon' : medView;
@@ -9917,7 +9996,7 @@ function cloudwLocal(w) {
 // [열기]: 이어진 폴더를 연다. 태블릿판은 문서/NadoBoard/<이름>, 데스크톱판은 nadoCloudTarget, 브라우저는 폴더를 골라야 함
 async function cloudOpenHere(w, want) {
   const loc = cloudwLocal(w); if (!loc) return cloudReceive(w, want);
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
   let d = null;
   try {
     if (typeof window.nadoTablet?.workDir === 'function') d = await window.nadoTablet.workDir(loc.name, { create: false });
@@ -9991,7 +10070,7 @@ async function cloudRestore(w, rev) {
 // [이 컴퓨터로 받기]: 받을 폴더 고르기 → 그 폴더를 이 작품에 잇기 → 맞추기(받기) → 열기
 async function cloudReceive(w, want) {
   const say = m => { $('#cloudw-msg').textContent = m || ''; };
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
   if (cloud.busy) { say(t('cloudw.busy')); return; }
   let d;
   const tab = window.nadoTablet;
@@ -10349,6 +10428,7 @@ function aipCopy(text) { (navigator.clipboard?.writeText(text) || Promise.reject
 function renderAip() {
   const box = $('#aip-body'); if (!box || box.hidden) return;
   $('#aip-props').replaceChildren(...[typeof novelMode === 'function' && novelMode() && novelProp ? novelPropBox() : null, dirProp ? dirPropBox() : null].filter(Boolean));
+  { const n = aiKeepList().filter(e => !e.used).length; $('#aip-keep').replaceChildren(...(aiKeepList().length ? [btn(t('aik.row', { n }), t('tip.aikeep'), () => openAiKeep(), 'small')] : [])); }
   const when = at => new Date(at).toLocaleTimeString(prefs.lang === 'en' ? 'en-US' : 'ko-KR', { hour: '2-digit', minute: '2-digit' });
   $('#aip-list').replaceChildren(...(aiLog.length ? aiLog.map(e => el('div', { class: 'aip-e' + (e.st === 'fail' ? ' fail' : ''), 'data-id': e.id },
     el('div', { class: 'aip-eh' }, el('b', {}, e.label), el('small', {}, `${when(e.at)} · ${t('aip.st.' + e.st)}`)),
@@ -10357,6 +10437,8 @@ function renderAip() {
     el('div', { class: 'aip-acts' }, ...(e.a && e.st === 'done' ? [btn(t('aip.copy'), t('tip.aip.copy'), () => aipCopy(e.a), 'small')] : []))))
     : [el('p', { class: 'aip-none' }, t('aip.empty'))]));
 }
+$('#e-aikeep').addEventListener('click', () => openAiKeep());
+$('#aikeep-close').addEventListener('click', () => $('#aikeep-dlg').close());
 $('#aip-ask').addEventListener('submit', e => { e.preventDefault(); const q = $('#aip-q').value; $('#aip-q').value = ''; askClaude(q); });
 // Claude 요청은 한 번에 하나씩 차례대로 (겹치면 앞 요청을 끊거나 'busy' 로 실패하던 것을 대기열로)
 const aiCtls = new Set();
@@ -12352,7 +12434,7 @@ async function quickNew(v) {
   }
   const hub = dtHub();
   if (hub) { const w = await dtTop.dtNew({ home: false }); if (w) w.quickStart(v); return; }
-  if (dirty && !(await ask(t('qn.discard')))) return; // 탭을 못 쓰는 화면(태블릿·아티팩트·좁은 화면): 이 창에서 새로
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('qn.discard'))))) return; // 탭을 못 쓰는 화면(태블릿·아티팩트·좁은 화면): 이 창에서 새로
   quickStart(v);
 }
 function quickStart(v) {
@@ -12780,7 +12862,7 @@ async function novelOpenEp(e) {
   const { cur } = novelEps();
   if (e === cur) return;
   if (e.file) return openEp(e);
-  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  if (!(await aiPendingGuard()) || (dirty && !(await ask(t('confirm.unsavedOpen'))))) return;
   doc = { ...newDoc(), title: doc.title, author: doc.author, episode: String(e.order), scenes: [newNovelScene()] };
   fileName = ''; dirty = false; novelProp = null; render();
   toast(t('nv.epNewMade', { ep: W().ep(e.order) }));
@@ -12960,6 +13042,7 @@ async function novelAi(kind, b) {
   if (!clean) { showProblem(t('nv.prob'), { why: t('nv.empty') }); return; }
   if (cut) showProblem(t('nv.cut.h'), { why: t('nv.cut') });
   // 쓰는 동안 다른 화를 열었으면: 지금 화에 넣지 않고, 쓴 그 화로 돌아가면 보여 준다 (대표님 4번)
+  aiKeepAdd('nv', t('nv.prop.' + kind), clean, { kind });
   if (novelEpKey() !== key) { novelLate.set(key, { kind, text: clean, at, end, key }); toast(t('nv.late', { ep: epName })); return; }
   novelProp = { kind, text: clean, at, end, key };
   render(); setPrevTab('aip'); // 제안은 오른쪽 [AI 프롬프트] 탭에서 [넣기] (대표님 11번)
@@ -13316,7 +13399,7 @@ function novelPut() {
   const cur = novelBody(), at = Math.min(p.at, cur.length), end = Math.min(Math.max(p.end, at), cur.length);
   if (p.kind !== 'rewrite' && p.text.trim() && cur.includes(p.text.trim())) { novelProp = null; render(); toast(t('nv.put.dup')); return; }
   doc.scenes = parseNovelBody([cur.slice(0, at).replace(/\s+$/, ''), p.text, cur.slice(end).replace(/^\s+/, '')].filter(Boolean).join('\n'));
-  novelProp = null; render(); touch(); toast(t('nv.put'));
+  aiKeepUsed(p.text); novelProp = null; render(); touch(); toast(t('nv.put'));
 }
 
 /* ---- 다른 매체로 다시 만들기 (파일 메뉴, 크레딧 없음): 새 작품 폴더에 뼈대, 원작은 그대로 ---- */
@@ -14183,7 +14266,8 @@ document.addEventListener('drop', e => {
   if (!f) return;
   if (window.nadoDesktop?.openDropped) window.nadoDesktop.openDropped(f); else toast(t('toast.dropNdc'));
 });
-window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (dirty || aiPending().length) { e.preventDefault(); e.returnValue = ''; } });
+window.nadoAiPending = () => aiPending().length;
 
 // 휴대폰 모드: 화면 폭 700px 이하면 body.narrow (CSS가 표를 카드로 바꾼다)
 const NARROW_Q = '(max-width: 700px)';
@@ -14370,6 +14454,7 @@ async function dtClose(id) {
 }
 async function dtCanClose() {
   if ([...aiRuns].some(r => r.state === 'run') && !(await ask(t('dt.closeAi')))) return false;
+  if (!(await aiPendingGuard())) return false;
   if (dirty) {
     if (await ask(t('dt.closeSave'))) { await save(false); if (dirty) return false; }
     else if (!(await ask(t('dt.closeDrop')))) return false;
@@ -14417,7 +14502,7 @@ function dtInit() {
   window.nadoIsDirty = () => dirty || others().some(x => x.dirty);
   { const busy0 = window.nadoAiBusy; window.nadoAiBusy = () => busy0() || hub.slots.some(x => (x.jobs || []).some(j => j.state === 'run')) || others().some(x => { try { return !!x.win.nadoAiBusy?.(); } catch { return false; } }); }
   window.nadoExternalChange = async names => { let r = await ext0(names); for (const x of others()) { try { r = (await x.win.nadoExternalChange(names)) || r; } catch { } } return r; };
-  addEventListener('beforeunload', e => { if (others().some(x => x.dirty) || hub.slots.some(x => (x.jobs || []).some(j => j.state === 'run'))) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if (others().some(x => { try { return x.dirty || !!x.win.nadoAiPending?.(); } catch { return x.dirty; } }) || hub.slots.some(x => (x.jobs || []).some(j => j.state === 'run'))) { e.preventDefault(); e.returnValue = ''; } });
 }
 // 다른 탭에서 설정(언어·테마·말풍선)을 바꾸면 이 탭도 따른다
 addEventListener('storage', e => {
@@ -14428,6 +14513,8 @@ addEventListener('storage', e => {
 applyNarrow();
 render();
 dtInit();
+// 미리보기 아이콘 줄 높이 → [AI에게 묻기] 줄이 그 바로 아래에 붙도록
+{ const ph = $('#preview>.prev-head'), pv = $('#preview'); const fit = () => pv.style.setProperty('--prev-head-h', ph.offsetHeight + 'px'); if (ph && pv) { fit(); try { new ResizeObserver(fit).observe(ph); } catch { } } }
 try { window.nadoDesktop?.setSaver?.(window.nadoSaveNow); } catch { }
 // 저장하지 않은 초안 (터치 기기만: 데스크톱은 닫을 때 묻는다). 글만 기억하고, 그림은 저장한 것만 경로로 남는다
 // 작품 탭(태블릿, 2026-12-05): 탭마다 초안 칸이 따로 (첫 탭 'nadoboard-draft', 새 탭 'nadoboard-draft:번호'). 맨 위 창이 내려갈 때 모든 탭의 초안을 함께 남긴다

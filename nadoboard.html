@@ -384,6 +384,8 @@ a.btnlike[hidden]{display:none}
 dialog h3[tabindex="-1"]:focus{outline:none}
 .dlg-x:hover,.dlg-x:focus-visible{background:var(--scene);color:var(--ink)}
 dialog>h3:first-of-type{padding-right:36px}
+body:not(.narrow) .dd{overflow-y:auto;overscroll-behavior:contain}
+body:has(#home:not([hidden])) header.bar{z-index:41} /* 홈 화면이 열려 있어도 파일 메뉴가 홈 위로 펼쳐지게 (2026-12-05 대표님 "홈화면에서 파일 왜 안눌러져?") */
 #tip{position:fixed;z-index:100;max-width:min(320px,90vw);background:var(--tip-bg);color:var(--tip-fg);font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px var(--shadow-strong);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
@@ -2157,9 +2159,11 @@ body.narrow header.bar .dd hr{display:none}
         <div class="tb-menu" id="m-home"><button id="mb-home" class="mb" role="menuitem" aria-haspopup="false" aria-expanded="false" data-key="h" data-i18n="mb.home"></button></div>
         <div class="tb-menu" id="m-file"><button id="mb-file" class="mb" role="menuitem" aria-haspopup="true" aria-expanded="false" data-key="f" data-i18n="mb.file"></button>
           <div class="dd" role="menu">
+            <button id="f-newwork" class="hm" role="menuitem" data-ic="plus" data-i18n="m.newWork" data-tip-key="tip.m.newWork"></button>
             <button id="b-new" class="hm" role="menuitem" data-ic="🆕" data-kbd="Ctrl+Alt+N" data-i18n="btn.new" data-tip-key="tip.new"></button>
             <button id="b-newtab" role="menuitem" data-ic="plus" data-i18n="m.newTab" data-tip-key="tip.m.newTab" hidden></button>
             <button id="b-open" class="hm" role="menuitem" data-ic="📂" data-kbd="Ctrl+O" data-i18n="btn.open" data-tip-key="tip.open"></button>
+            <button id="f-recent" class="hm" role="menuitem" data-ic="history" data-i18n="m.recent" data-tip-key="tip.m.recent"></button>
             <button id="b-cloudw" class="hm" role="menuitem" data-ic="☁️" data-i18n="btn.cloudw" data-tip-key="tip.cloudw" hidden></button>
             <button id="b-aiget" class="hm" role="menuitem" data-ic="🖼️" data-i18n="btn.aiget" data-tip-key="tip.aiget"></button>
             <hr>
@@ -3556,7 +3560,7 @@ const I18N = {
     'dt.dupH': '이미 다른 탭에 열려 있어요', 'dt.dup': '이 화는 「{name}」 탭에 이미 열려 있어요. 두 탭에서 같은 화를 고치면 서로 덮어쓸 수 있어서, 그 탭으로 옮겨요.', 'dt.moved': '이미 열려 있는 탭으로 옮겼어요',
     'dt.maxH': '탭을 더 열 수 없어요', 'dt.failH': '새 탭을 열지 못했어요',
     'dt.closeAi': '이 탭에서 AI 작업이 아직 진행 중이에요. 닫으면 작업이 멈춰요. 그래도 닫을까요?', 'dt.closeSave': '이 탭의 작품을 저장하지 않았어요. 저장하고 닫을까요?', 'dt.closeDrop': '저장하지 않고 닫을까요? 저장하지 않은 고침은 사라져요.',
-    'dt.fail': '새 탭을 열지 못했어요. 이 화면(파일로 바로 연 편집기 등)에서는 탭을 쓸 수 없어요. 데스크톱판이나 인터넷 주소로 열어 주세요.', 'm.newTab': '새 탭', 'tip.m.newTab': '새 탭\n새 작품 탭을 열어요. 지금 탭의 작품은 그대로 두고 다른 작품을 열 수 있어요.',
+    'dt.fail': '새 탭을 열지 못했어요. 이 화면(파일로 바로 연 편집기 등)에서는 탭을 쓸 수 없어요. 데스크톱판이나 인터넷 주소로 열어 주세요.', 'm.newWork': '새 작품', 'tip.m.newWork': '새 작품\n빈 작품을 새로 시작해요. 시놉시스부터 써요. 지금 작품은 저장했는지 먼저 물어봐요.', 'm.recent': '최근 작품', 'tip.m.recent': '최근 작품\n홈 화면의 최근 작품 목록을 열어요. 고르면 그 작품이 열려요.', 'off.work': '작품을 열거나 새로 만든 뒤에 쓸 수 있어요.', 'off.saved': '저장한 화 파일을 연 뒤에 쓸 수 있어요.', 'off.folder': '작품 폴더를 연 뒤에 쓸 수 있어요.', 'm.newTab': '새 탭', 'tip.m.newTab': '새 탭\n새 작품 탭을 열어요. 지금 탭의 작품은 그대로 두고 다른 작품을 열 수 있어요.',
     'ai.jobs.h': 'AI 작업 {n}개', 'ai.jobs.other': '다른 탭', 'tip.ai.jobOther': '{tab} · {what}\n{line}\n누르면 그 탭으로 가요.', 'ai.job.claude': 'AI 글 쓰기', 'ai.job.image': 'AI 그림 만들기', 'ai.job.video': 'AI 영상 만들기',
     'ai.prog.count': '{i}/{n}개 끝남', 'ai.prog.done': '끝났어요', 'ai.prog.fail': '실패했어요', 'ai.prog.tab': 'AI 작업 {n}개 진행 중 · {pct}%', 'ai.prog.tabDone': 'AI 작업이 끝났어요 · 이 탭을 열면 표시가 지워져요', 'ai.prog.tabFail': 'AI 작업이 실패했어요 · 이 탭을 열어 확인해 주세요',
     'ai.thinking': 'Claude가 생각하고 있어요… (처음이면 사용 허락 창이 떠요)', 'ai.writing': 'Claude가 쓰고 있어요…',
@@ -4374,7 +4378,7 @@ const I18N = {
     'dt.dupH': 'Already open in another tab', 'dt.dup': 'This episode is already open in the "{name}" tab. Editing the same episode in two tabs can overwrite each other, so you will be moved to that tab.', 'dt.moved': 'Moved to the tab where it is already open',
     'dt.maxH': 'Cannot open more tabs', 'dt.failH': 'Could not open a new tab',
     'dt.closeAi': 'AI work is still running in this tab. Closing it stops the work. Close anyway?', 'dt.closeSave': 'The work in this tab is not saved. Save and close?', 'dt.closeDrop': 'Close without saving? Unsaved changes will be lost.',
-    'dt.fail': 'Could not open a new tab. Tabs are not available here (for example, an editor opened directly from a file). Open it in the desktop app or from a web address.', 'm.newTab': 'New tab', 'tip.m.newTab': 'New tab\nOpens a new work tab. The work in this tab stays, and you can open another work.',
+    'dt.fail': 'Could not open a new tab. Tabs are not available here (for example, an editor opened directly from a file). Open it in the desktop app or from a web address.', 'm.newWork': 'New work', 'tip.m.newWork': 'New work\nStarts a blank work, beginning with the synopsis. If the current work is not saved, you are asked first.', 'm.recent': 'Recent works', 'tip.m.recent': 'Recent works\nOpens the recent works list on the home screen. Pick one to open it.', 'off.work': 'Available after you open or create a work.', 'off.saved': 'Available after you open a saved episode file.', 'off.folder': 'Available after you open a work folder.', 'm.newTab': 'New tab', 'tip.m.newTab': 'New tab\nOpens a new work tab. The work in this tab stays, and you can open another work.',
     'ai.jobs.h': '{n} AI task(s)', 'ai.jobs.other': 'Other tab', 'tip.ai.jobOther': '{tab} · {what}\n{line}\nClick to go to that tab.', 'ai.job.claude': 'AI writing', 'ai.job.image': 'AI image', 'ai.job.video': 'AI video',
     'ai.prog.count': '{i} of {n} done', 'ai.prog.done': 'Done', 'ai.prog.fail': 'Failed', 'ai.prog.tab': '{n} AI task(s) running · {pct}%', 'ai.prog.tabDone': 'AI work finished · opening this tab clears the mark', 'ai.prog.tabFail': 'AI work failed · open this tab to check',
     'ai.thinking': 'Claude is thinking… (the first time, a permission window appears)', 'ai.writing': 'Claude is writing…',
@@ -11753,6 +11757,12 @@ function showTip(target) {
   let x = Math.min(Math.max(8, r.left + r.width / 2 - tw / 2), innerWidth - tw - 8);
   let y = r.bottom + 8;
   if (y + th > innerHeight - 8) y = r.top - th - 8;
+  const dd = target.closest('.dd, [role="menu"]');
+  if (dd && !document.body.classList.contains('narrow')) { // 메뉴 항목: 아래에 띄우면 다음 줄들을 가린다
+    const m = dd.getBoundingClientRect();
+    const nx = m.right + tw + 14 <= innerWidth ? m.right + 6 : m.left - tw - 6;
+    if (nx >= 8) { x = nx; y = Math.min(r.top, innerHeight - th - 8); }
+  }
   tipEl.style.left = x + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
   tipWatch(target);
 }
@@ -11796,10 +11806,21 @@ function appTitle(unsaved) {
 function updateTitle() {
   const name = fileName ? `${dir ? dir.name + '/' : ''}${viewPath(fileName)}` : t('fname.new');
   $('#fname').textContent = (dirty ? '● ' : '') + name;
-  const ev = $('#b-epver'); if (ev) ev.disabled = !dir || !fileName; // 이 화의 지난 글: 저장한 화 파일을 열었을 때만
-  const rb = $('#b-restore'); if (rb) rb.disabled = !dir; // 이전 목차로 되돌리기: 작품 폴더를 열었을 때만 (데스크톱판·폴더 열기)
+  menuOffState();
   document.title = appTitle(dirty);
   dtReport();
+}
+// 파일 메뉴: 지금 쓸 수 없는 항목은 숨기지 않고 회색으로, 말풍선 끝에 이유를 덧붙인다 (오피스처럼. 2026-12-05 대표님 "홈화면에서 파일 왜 안눌러져?")
+const workOpen = () => !!(dir || fileName || doc?.title?.trim());
+function menuOffState() {
+  const w = workOpen();
+  const fr = $('#f-recent'); if (fr) fr.hidden = !!document.querySelector('.dd-app[data-group="file"] button'); // 데스크톱판은 아래에 최근 작품 목록을 이미 붙인다(겹치지 않게)
+  for (const [id, off, why] of [['#b-new', !w, 'off.work'], ['#f-remake', !w, 'off.work'], ['#b-pub', !w, 'off.work'],
+    ['#b-epver', !dir || !fileName, 'off.saved'], ['#b-restore', !dir, 'off.folder']]) {
+    const b = $(id); if (!b) continue;
+    b.disabled = off; b.setAttribute('aria-disabled', String(off));
+    if (b.dataset.tipKey) b.dataset.tip = t(b.dataset.tipKey) + (off ? '\n(' + t(why) + ')' : '');
+  }
 }
 function fullText() {
   const parts = [];
@@ -11961,6 +11982,8 @@ document.addEventListener('keydown', e => {
 
 /* ================= 연결 ================= */
 $('#b-new').onclick = newEpisode;
+$('#f-newwork').onclick = () => homeNew();
+$('#f-recent').onclick = () => { openHome(); $('#home-go-recent')?.click(); };
 $('#b-open').onclick = openFolder;
 $('#b-save').onclick = () => save(false);
 $('#b-saveas').onclick = () => save(true);
@@ -12252,10 +12275,11 @@ function closeMenus(except) { document.querySelectorAll('.tb-menu.open').forEach
 function openMenu(m, focusFirst = true) {
   const b = m.querySelector(':scope>button'), dd = m.querySelector('.dd');
   if (!dd) { closeMenus(); openHome(); return; } // [홈] = 홈 화면
-  closeMenus(m); m.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+  closeMenus(m); m.classList.add('open'); b.setAttribute('aria-expanded', 'true'); menuOffState();
   if (!document.body.classList.contains('narrow')) {
     const r = b.getBoundingClientRect();
-    dd.style.top = r.bottom + 2 + 'px'; dd.style.left = Math.max(8, Math.min(r.left, innerWidth - (dd.offsetWidth || 260) - 8)) + 'px';
+    dd.style.top = r.bottom + 2 + 'px'; dd.style.maxHeight = Math.max(160, innerHeight - r.bottom - 12) + 'px'; // 창보다 긴 메뉴는 아래가 잘리지 않고 메뉴 안에서 굴러가게
+    dd.style.left = Math.max(8, Math.min(r.left, innerWidth - (dd.offsetWidth || 260) - 8)) + 'px';
     if (focusFirst) dd.querySelector('button:not([hidden]):not(:disabled)')?.focus();
   }
 }
@@ -12293,7 +12317,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Enter' && e.target.closest?.('#rows')) { e.preventDefault(); $('#e-ins').click(); }
     else if (e.key.toLowerCase() === 'g' && !e.shiftKey) { e.preventDefault(); $('#e-gen').click(); }
   }
-  if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 'n') { e.preventDefault(); $('#b-new').click(); }
+  if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 'n') { e.preventDefault(); menuOffState(); if ($('#b-new').disabled) showProblem(t('btn.new'), { why: t('off.work') }); else $('#b-new').click(); }
 });
 document.addEventListener('keyup', e => { if (e.key === 'Alt' && altAlone && !document.querySelector('dialog[open]:modal')) { altAlone = false; const b = $('#mb-home'); if (document.activeElement === b) b.blur(); else b.focus(); } });
 document.addEventListener('mousedown', () => { altAlone = false; });

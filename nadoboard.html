@@ -13429,7 +13429,7 @@ async function saveEpState(st, last) {
   await backupBeforeWrite(vp, text);
   if (dir !== st.dir) throw Object.assign(new Error('moved'), { code: 'moved' });
   await writeText(vp, text);
-  aiPartialSet(vp, !last, st.fk);
+  aiPartialSet(vp, !last, st.fk, text);
   if (medView === 'webtoon' && !folderFiles.includes(st.fileName)) folderFiles.push(st.fileName);
   if (medView !== 'webtoon' && !viewFiles.includes(vp)) viewFiles.push(vp);
   const open = fileName ? fileName === st.fileName : String(doc.episode || '') === String(st.order);
@@ -13475,8 +13475,9 @@ async function scriptWriteEpBg(e, more, halted) {
   return { ok: true };
 }
 // 소설 화 하나: 약 NOVEL_PIECE자씩 이어 받아 붙이고 조각마다 저장
-async function novelWriteEpBg(e, prev, halted) {
+async function novelWriteEpBg(e, prev, halted, fresh = false) {
   const st = await loadEpState(e), w = fn => withEpState(st, fn), target = novelTarget() || 5000;
+  if (fresh) st.doc.scenes = [newNovelScene()]; // [다시 쓰기]: 처음부터 (저장할 때 지금 글은 .nado-backup에 남음)
   for (let round = 0; round < 10; round++) {
     if (halted()) return { ok: false, code: 'cancelled' };
     const cur = w(() => novelAllText()).trim(), left = w(() => novelLeft()), last = left <= NOVEL_PIECE;
@@ -13498,10 +13499,37 @@ async function novelWriteEpBg(e, prev, halted) {
 // AI가 쓰다 멈춘 화 (작품 폴더마다 기억): 다시 누르면 이 화만 마저 쓴다. 작가가 직접 쓴 짧은 화는 건드리지 않는다
 const AI_PARTIAL = 'nadoboard-ai-partial';
 function aiPartial() { try { return JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}')[folderKey()] || []; } catch { return []; } }
-function aiPartialSet(vp, on, fk = folderKey()) {
+/* 2026-12-05 대표님: "18화에 글이 있는채로 열기로 열었는데 AI로 전체 쓰기 하니까 왜 18화에는 글이 없다고 18화 부터 … AI가 글을 쓴다고"
+  원인: 예전 판에서 18화를 쓰다 멈춘 '이어 쓰기 기록'이 남아 있어서, 그 뒤 디스크의 18화를 완성본으로 되돌려 놓았는데도 18화를 다시 이어 써서 덮었다.
+  이제: 기록과 함께 AI가 마지막으로 저장한 글의 지문을 남기고, 디스크 글이 그 지문과 같을 때만 이어 쓴다(다르면 디스크를 믿고 건너뜀). 지문이 없는 예전 기록도 믿지 않는다 */
+const AI_PARTIAL_FP = 'nadoboard-ai-partial-fp';
+const textFp = s => { s = String(s || ''); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + (h >>> 0).toString(36); };
+function aiPartialSet(vp, on, fk = folderKey(), text) {
   try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL) || '{}'), l = new Set(o[fk] || []); if (on) l.add(vp); else l.delete(vp); o[fk] = [...l].slice(-200); localStorage.setItem(AI_PARTIAL, JSON.stringify(o)); } catch { }
+  try { const o = JSON.parse(localStorage.getItem(AI_PARTIAL_FP) || '{}'), m = o[fk] || {}; if (on && text != null) m[vp] = textFp(text); else delete m[vp]; o[fk] = m; localStorage.setItem(AI_PARTIAL_FP, JSON.stringify(o)); } catch { }
 }
 const aiPartialOf = e => !!e.file && aiPartial().includes(viewPath(e.file));
+// 이어 쓸 화인가: 기록이 있고, 디스크의 그 화 글이 AI가 마지막으로 저장한 그대로일 때만
+async function aiPartialOk(e) {
+  if (!aiPartialOf(e)) return false;
+  const vp = viewPath(e.file);
+  let fp = ''; try { fp = (JSON.parse(localStorage.getItem(AI_PARTIAL_FP) || '{}')[folderKey()] || {})[vp] || ''; } catch { }
+  if (!fp) return false;
+  return textFp(await readDisk(vp)) === fp;
+}
+// 디스크에서 직접 읽은 이 화의 소설 글 (소설 판 _소설.ndc, 없으면 옛 방식 화 파일 자체의 글)
+async function novelDiskBody(e) {
+  if (!e?.file || !dir) return '';
+  const bodyOf = tx => { try { return tx ? parseNdc(tx).scenes.map(x => x.prose || '').join('').trim() : ''; } catch { return ''; } };
+  return bodyOf(await readViewText(e.file, 'novel')) || bodyOf(await readDisk(e.file));
+}
+// 화 번호 묶기: [1,2,3,5] → '1~3화, 5화'
+function epRanges(orders) {
+  const w = W(), out = []; let a = null, b = null;
+  for (const n of [...orders].sort((x, y) => x - y)) { if (a != null && n === b + 1) { b = n; continue; } if (a != null) out.push(a === b ? w.ep(a) : t('nv.all.range', { a, b: w.ep(b) })); a = b = n; }
+  if (a != null) out.push(a === b ? w.ep(a) : t('nv.all.range', { a, b: w.ep(b) }));
+  return out.join(', ');
+}
 async function epPrevText(e, eps) {
   const at = eps.indexOf(e), pe = at > 0 ? eps[at - 1] : null;
   if (!pe?.file || !dir) return '';
@@ -13550,7 +13578,7 @@ async function scriptWriteAll1(b) {
     const wk = await allEpWork(e);
     if (wk.cuts) known.push(wk.cuts);
     if (!wk.cuts) plan.push({ order: e.order, script: true });
-    else if (aiPartialOf(e)) plan.push({ order: e.order, script: true, more: true }); // AI가 쓰다 멈춘 화: 멈춘 곳부터 이어서
+    else if (await aiPartialOk(e)) plan.push({ order: e.order, script: true, more: true }); // AI가 쓰다 멈춘 화: 멈춘 곳부터 이어서
     else if (art && (wk.img || (v === 'video' && wk.vid))) plan.push({ order: e.order, script: false, img: wk.img, vid: v === 'video' ? wk.vid : 0 });
   }
   if (!plan.length) { toast(t('all.none.' + v)); return; }
@@ -13665,14 +13693,22 @@ async function novelWriteAll(b) {
   const { eps } = novelEps();
   if (!eps.length) { showProblem(t('nv.prob'), { why: t('nv.all.noEps') }); return; }
   if (dirty) await save(false, { quiet: true });
-  const todo = [];
+  let todo = []; const has = [], fresh = new Set();
   for (const e of eps) {
-    const text = !e.file ? null : medView === 'novel' ? await readViewText(e.file, 'novel') : await readDisk(e.file);
-    let body = ''; try { body = text ? parseNdc(text).scenes.map(x => x.prose || '').join('').trim() : ''; } catch { }
-    if (!body || aiPartialOf(e)) todo.push(e); // 비었거나 AI가 쓰다 멈춘 화 (멈춘 곳부터 이어서)
+    const body = await novelDiskBody(e); // 화면에 열린 것이 아니라 디스크의 화 파일을 직접 읽는다
+    if (!body) todo.push(e); // 글이 없는 화
+    else if (await aiPartialOk(e)) todo.push(e); // AI가 쓰다 멈춘 그대로인 화: 멈춘 곳부터 이어서
+    else has.push(e); // 글이 있는 화: 건너뜀 (덮어쓰지 않음)
   }
-  if (!todo.length) { toast(t('nv.all.none')); return; }
-  if (!(await ask(t('nv.all.ask', { n: todo.length, list: todo.map(e => W().ep(e.order)).slice(0, 12).join(', ') })))) return;
+  // 시작 전에: "1~18화는 이미 있어요. 19~25화를 써요 (크레딧 약 ○)" — 글이 있는 화는 [다시 쓰기]를 따로 골랐을 때만
+  const perEp = Math.ceil((novelTarget() || 5000) / 1000 * 1.5 + Math.ceil((novelTarget() || 5000) / NOVEL_PIECE) * 2.5);
+  const why = [has.length ? t('nv.all.has', { list: epRanges(has.map(e => e.order)) }) : '', todo.length ? t('nv.all.will', { list: epRanges(todo.map(e => e.order)), n: todo.length, c: todo.length * perEp }) : t('nv.all.noneLeft')].filter(Boolean).join('\n');
+  const acts = [...(todo.length ? [{ key: 'write', label: t('btn.nvAllWrite', { n: todo.length }), tip: t('tip.nvAllWrite') }] : []),
+    ...(has.length ? [{ key: 'redo', label: t('btn.nvAllRedo', { n: eps.length }), tip: t('tip.nvAllRedo') }] : [])];
+  const k = window.__autoAsk !== undefined ? (window.__autoAsk === 'redo' ? 'redo' : window.__autoAsk && todo.length ? 'write' : '') : await pickInProblem(t('nv.all.askH'), why, acts);
+  if (!k) return;
+  if (k === 'redo') { for (const e of has) fresh.add(e); todo = [...eps]; } // 다시 쓰기: 글이 있는 화도 처음부터 (지금 글은 .nado-backup에)
+  if (!todo.length) return;
   novelWriteAll.on = true;
   let done = 0, halt = false, code = '';
   const home = aiJobHome = dir, homeName = setting.title || doc.title || dir.name, moved = () => dir !== home;
@@ -13683,7 +13719,7 @@ async function novelWriteAll(b) {
       setAiWriting({ order: e.order });
       pr.step(done, todo.length, t('all.stepNv', { ep: W().ep(e.order) }));
       const t0 = Date.now();
-      let r; try { r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt || moved()); } catch (err) { r = { ok: false, code: err?.code || 'other' }; }
+      let r; try { r = await novelWriteEpBg(e, await epPrevText(e, eps), () => halt || moved(), fresh.has(e)); } catch (err) { r = { ok: false, code: err?.code || 'other' }; }
       if (moved()) { code = 'moved'; break; }
       if (!r.ok) { code = r.code; break; }
       aiRecord('claude:novelEp', Date.now() - t0);
@@ -13978,6 +14014,9 @@ function novelI18n() {
       'nv.all': 'AI 작품 전체', 'tip.nv.all': 'AI로 작품 전체 자동 만들기\n목차에 있는 화 가운데 아직 글이 없는 화를 AI가 1화부터 차례로 쓰고 화마다 저장해요. 앞 화의 끝을 읽고 이어지게 써요. 시작하기 전에 몇 화를 쓸지 물어봐요. 화마다 크레딧이 들어요.',
       'nv.all.noDir': '작품 폴더를 먼저 열거나 저장해 주세요. 화마다 파일로 저장해야 해요.', 'nv.all.noAi': 'AI가 연결되어 있지 않아요. 설정에서 나도 AI에 로그인하거나 Claude를 연결해 주세요.',
       'nv.all.noEps': '목차에 화가 없어요. 시놉시스 창에서 [AI(Claude)로 목차 만들기]로 화 목록을 먼저 만들어 주세요.', 'nv.all.none': '목차의 모든 화에 이미 글이 있어요',
+      'nv.all.askH': 'AI 작품 전체 쓰기', 'nv.all.has': '{list}는 이미 글이 있어요. 건너뛰고 그대로 둬요.', 'nv.all.will': '{list}({n}개 화)를 AI가 차례로 써서 화마다 저장해요. 크레딧 약 {c}.', 'nv.all.noneLeft': '모든 화에 글이 있어요. 다시 쓰려면 [다시 쓰기]를 고르세요.', 'nv.all.range': '{a}~{b}',
+      'btn.nvAllWrite': 'AI 빈 화 {n}개 쓰기', 'tip.nvAllWrite': 'AI 빈 화 쓰기\n글이 없는 화만 AI가 차례로 써요. 글이 있는 화는 건드리지 않아요. 화마다 크레딧이 들어요.',
+      'btn.nvAllRedo': 'AI 다시 쓰기 ({n}개 화 모두)', 'tip.nvAllRedo': 'AI 다시 쓰기\n글이 있는 화까지 모든 화를 AI가 처음부터 다시 써요. 지금 글은 작품 폴더의 .nado-backup에 남아요. 화마다 크레딧이 들어요.',
       'nv.all.ask': '글이 없는 {n}개 화({list})를 AI가 차례로 써서 화마다 저장해요. 화마다 크레딧이 들어요. 시작할까요?',
       'nv.all.doing': '{i}/{n} · {ep} 쓰는 중…', 'nv.all.done': '{n}개 화를 AI가 써서 저장했어요',
       'all.prob': 'AI 작품 전체 만들기를 할 수 없어요', 'all.label': 'AI 작품 전체', 'all.stepNv': 'AI 작품 전체 · {ep} 쓰는 중', 'all.step': 'AI 작품 전체 · {ep} 만드는 중', 'all.stepPlots': 'AI 작품 전체 · 빈 줄거리 {n}개 채우는 중',
@@ -14056,6 +14095,9 @@ function novelI18n() {
       'nv.all': 'AI whole work', 'tip.nv.all': 'AI make the whole work automatically\nThe AI writes, in order from episode 1, every episode in the outline that has no text yet, and saves each one. It reads the end of the previous episode so they connect. Before starting it asks how many episodes it will write. Each episode uses credits.',
       'nv.all.noDir': 'Open or save the work folder first. Each episode has to be saved as a file.', 'nv.all.noAi': 'AI is not connected. Sign in to Nado AI or connect Claude in Settings.',
       'nv.all.noEps': 'The outline has no episodes. Make the episode list first with [AI outline (Claude)] in the synopsis window.', 'nv.all.none': 'Every episode in the outline already has text',
+      'nv.all.askH': 'AI write the whole work', 'nv.all.has': '{list} already have text. They are skipped and left as they are.', 'nv.all.will': 'The AI writes {list} ({n} episodes) in order and saves each one. About {c} credits.', 'nv.all.noneLeft': 'Every episode has text. Pick [Rewrite] to write them again.', 'nv.all.range': '{a}-{b}',
+      'btn.nvAllWrite': 'AI write {n} empty episodes', 'tip.nvAllWrite': 'AI write empty episodes\nThe AI writes only the episodes without text, in order. Episodes with text are untouched. Each episode uses credits.',
+      'btn.nvAllRedo': 'AI rewrite (all {n} episodes)', 'tip.nvAllRedo': 'AI rewrite\nThe AI rewrites every episode from the start, including ones with text. The current text stays in .nado-backup in the work folder. Each episode uses credits.',
       'nv.all.ask': 'The AI will write the {n} episode(s) without text ({list}) in order and save each one. Each episode uses credits. Start?',
       'nv.all.doing': '{i}/{n} · writing {ep}…', 'nv.all.done': 'The AI wrote and saved {n} episode(s)',
       'all.prob': 'Cannot make the whole work with AI', 'all.label': 'AI whole work', 'all.stepNv': 'AI whole work · writing {ep}', 'all.step': 'AI whole work · making {ep}', 'all.stepPlots': 'AI whole work · filling {n} empty plot(s)',

@@ -44,7 +44,9 @@ const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now(
   // 탭마다 작품이 따로
   fw.eval(`closeHome(); doc.title = '두 번째 작품'; render(); touch();`); await wait(100);
   ok(run('doc.title') !== '두 번째 작품' && run('__nadoHub.slots[1].name').startsWith('두 번째 작품') && run('__nadoHub.slots[1].dirty'), '새 탭의 작품은 첫 탭과 따로 (이름·저장 상태가 탭 줄에)');
-  ok($('#doc-tabs').querySelectorAll('.doc-tab')[1].querySelector('.dt-dirty') && w.document.title.startsWith('● 두 번째 작품'), '저장 안 한 탭은 이름 뒤 * 표시, 창 제목은 앞에 있는 탭');
+  ok($('#doc-tabs').querySelectorAll('.doc-tab')[1].querySelector('.dt-dirty') && w.document.title.startsWith('● 나도보드'), '저장 안 한 탭은 이름 뒤 * 표시, 창 제목은 프로그램 이름·판 번호 (앞 탭이 저장 안 했으면 ●)');
+  run(`window.nadoDesktop = Object.assign(window.nadoDesktop || {}, { version: '1.0.2 (12)' }); updateTitle()`);
+  ok(w.document.title === '나도보드 1.0.2' || w.document.title === '● 나도보드 1.0.2', '창 제목 = 나도보드 + 판 번호 (태블릿 빌드 번호는 뺌): ' + w.document.title);
   ok(run('nadoIsDirty()'), '데스크톱 닫기: 어느 탭이든 저장 안 했으면 알려 줌');
   // 다른 탭의 AI 일도 보인다
   fw.eval(`window.__pr1 = aiProgress(null, { kind: 'claude:novel', label: 'AI 다음 화 쓰기', est: 60000 })`); await wait(400);

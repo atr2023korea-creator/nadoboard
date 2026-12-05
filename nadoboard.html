@@ -622,8 +622,7 @@ button.img-paused{color:var(--muted);border-style:dashed}
 #prefs .pref-row[data-pt]{display:none}
 #prefs[data-ptab="general"] .pref-row[data-pt="general"],#prefs[data-ptab="ai"] .pref-row[data-pt="ai"]:not([hidden]),#prefs[data-ptab="cloud"] .pref-row[data-pt="cloud"]:not([hidden]),#prefs[data-ptab="app"] .pref-row[data-pt="app"]:not([hidden]){display:flex}
 @media (pointer:coarse){.prefs-tabs button{min-height:44px}}
-/* 홈 화면 (어도비 일러스트·포토샵 시작 화면처럼): 새 작품·열기 · 새 작품 빠르게 시작(판·컷 길이) · 최근 작품 · 오른쪽 위 내 정보 */
-.home-top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}
+/* 내 정보 (맨 위 막대의 클라우드와 설정 사이) */
 .home-me-box{position:relative;flex:none}
 .home-me{display:flex;align-items:center;gap:6px;border:1px solid var(--soft);border-radius:999px;padding:2px 10px 2px 2px;background:var(--surface);font-size:13px;max-width:240px}
 .home-me #home-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -634,35 +633,103 @@ button.img-paused{color:var(--muted);border-style:dashed}
 .home-me-dd button{text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px}
 .home-me-dd button:hover{background:var(--on-bg)}
 .home-me-info{padding:8px 10px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--soft);margin-bottom:4px;white-space:pre-line}
-.home-presets{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:flex-end}
-.home-preset{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:6px;border-radius:10px;width:128px;text-align:center}
-.home-preset:hover{background:var(--on-bg)}
-.home-preset .shape{background:var(--paper);border:1px solid var(--soft);box-shadow:0 2px 6px var(--shadow)}
-.home-preset b{font-size:13px}.home-preset small{font-size:11.5px;color:var(--muted)}
-.home-recent{display:flex;flex-direction:column;gap:2px;max-width:640px}
-.home-recent button{text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;display:flex;gap:10px;align-items:center}
-.home-recent button:hover{background:var(--on-bg)}
-.home-recent .ico{width:18px;height:18px;color:var(--muted)}
-/* 홈 화면 (오피스·어도비 시작 화면처럼): 시작할 판 고르기·작품 열기·정책 알림 */
-.home{position:fixed;left:0;right:0;top:var(--top-h,96px);bottom:0;z-index:40;background:var(--bg);overflow:auto;padding:24px 16px 48px}
+/* 홈 화면 (어도비 CC 앱 홈·오피스 시작 화면처럼, 2026-12-05 대표님): 왼쪽 세로 메뉴 · 새로 만들기 카드 줄 · 최근 작품 표(고정·검색) · 배우기·새 기능 */
+.home{position:fixed;left:0;right:0;top:var(--top-h,96px);bottom:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 .home[hidden]{display:none}
-.home-in{max-width:880px;margin:0 auto}
-.home h2{font-size:26px;margin:4px 0}
-.home h3{font-size:15px;margin:22px 0 8px;color:var(--muted)}
-.home-sub{color:var(--muted);margin:0 0 12px}
-.home-warn{position:relative;border:1px solid #e0b24a;background:#fff4d6;color:#4a3800;border-radius:10px;padding:12px 44px 12px 14px;font-size:14px;line-height:1.55}
+.home>.doc-tabs{margin:0;padding:6px 16px 0;flex:none}
+.home-shell{flex:1;min-height:0;display:flex}
+.home-nav{flex:none;width:208px;display:flex;flex-direction:column;gap:2px;padding:20px 12px 16px;background:var(--rail);border-right:1px solid var(--soft);overflow-y:auto}
+.home-nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 12px;border-radius:8px;font-size:14px;white-space:nowrap}
+.home-nav button:hover{background:var(--on-bg)}
+.home-nav button[hidden]{display:none}
+.home-nav .ico{width:18px;height:18px;color:var(--muted)}
+.home-nav .home-nav-new{background:var(--accent);color:var(--on-accent);font-weight:600;margin-bottom:12px;justify-content:center}
+.home-nav .home-nav-new:hover{background:var(--accent);filter:brightness(1.08)}
+.home-nav .home-nav-new .ico{color:var(--on-accent)}
+.home-nav .home-nav-b.on{background:var(--on-bg);font-weight:600}
+.home-nav .home-nav-b.on .ico{color:var(--accent)}
+.home-nav-sep{display:block;height:1px;background:var(--soft);margin:8px 6px}
+.home-nav-fill{flex:1}
+.home-main{flex:1;min-width:0;overflow:auto;padding:28px 32px 56px}
+.home-in{max-width:1080px;margin:0 auto}
+.home-top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between}
+.home h2{font-size:26px;margin:0 0 4px}
+.home-sub{color:var(--muted);margin:0 0 16px}
+.home-warn{position:relative;border:1px solid #e0b24a;background:#fff4d6;color:#4a3800;border-radius:10px;padding:12px 44px 12px 14px;font-size:14px;line-height:1.55;margin-bottom:8px}
 .home-warn[hidden]{display:none}
 .home-warn p{margin:4px 0 0}
 .home-warn button{position:absolute;right:8px;top:8px}
-.home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
-.home-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--soft);background:var(--surface);min-height:110px}
-.home-grid button:hover{border-color:var(--accent)}
-.home-grid small{color:var(--muted);line-height:1.45}
-.home .hi{width:28px;height:28px;color:var(--accent)}
-.home-row{display:flex;flex-wrap:wrap;gap:8px}
-.home-row button{display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:10px}
-.home-row .hi{width:18px;height:18px}
-@media (pointer:coarse){.home button{min-height:44px;min-width:44px}.home-preset{width:140px}}
+.home-sec-h{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:26px 0 10px}
+.home-sec-h h3{font-size:16px;margin:0;color:var(--ink)}
+/* 새로 만들기: 판 모양 미리보기가 있는 카드 (어도비 새 파일 미리 설정 카드) */
+.home-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.home-preset{display:flex;flex-direction:column;align-items:stretch;gap:0;border:1px solid var(--soft);background:var(--surface);padding:0;border-radius:10px;overflow:hidden;text-align:left;color:var(--ink)}
+.home-preset:hover,.home-preset:focus-visible{border-color:var(--accent);box-shadow:0 4px 14px var(--shadow)}
+.home-preset .hp-thumb{display:flex;align-items:center;justify-content:center;height:104px;background:var(--sub);border-bottom:1px solid var(--soft)}
+.home-preset .shape{background:var(--paper);border:1px solid var(--soft);box-shadow:0 2px 6px var(--shadow);border-radius:2px}
+.home-preset .hp-thumb{position:relative}
+.home-preset .hp-ic{position:absolute;left:10px;top:10px;width:16px;height:16px;color:var(--muted)}
+.home-preset:hover .hp-ic{color:var(--accent)}
+.home-preset b{font-size:13.5px;padding:10px 12px 0}.home-preset small{font-size:11.5px;color:var(--muted);padding:2px 12px 10px}
+/* 최근 작품: 표 (이름·매체·화·마지막 작업 + 고정·목록에서 빼기) */
+.home-q{display:flex;align-items:center;gap:6px;border:1px solid var(--soft);border-radius:8px;background:var(--surface);padding:0 10px;width:min(280px,100%)}
+.home-q .ico{color:var(--muted)}
+.home-q input{border:0;background:none;outline:0;padding:7px 0;flex:1;min-width:0;color:var(--ink);font:inherit;font-size:13.5px}
+.home-q:focus-within{border-color:var(--accent)}
+.home-recent{border:1px solid var(--soft);border-radius:10px;background:var(--surface);overflow:hidden}
+.hr-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 72px 156px 76px;align-items:center;border-top:1px solid var(--soft)}
+.hr-row:first-child{border-top:0}
+.hr-head{font-size:12px;color:var(--muted);background:var(--sub)}
+.hr-head>span{padding:8px 12px}
+.hr-row .hr-open{grid-column:1/5;display:grid;grid-template-columns:minmax(0,1fr) 92px 72px 156px;align-items:center;border:0;background:none;color:var(--ink);text-align:left;padding:0;border-radius:0;min-width:0}
+.hr-row .hr-open>span{padding:10px 12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.hr-row .hr-open:hover,.hr-row .hr-open:focus-visible{background:var(--on-bg)}
+.hr-name{display:flex;align-items:center;gap:10px}
+.hr-name .ico{width:18px;height:18px;color:var(--accent)}
+.hr-name b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.hr-sub{color:var(--muted)}
+.hr-acts{display:flex;justify-content:flex-end;gap:2px;padding-right:8px}
+.hr-acts button{border:0;background:none;padding:6px;border-radius:6px;color:var(--muted);line-height:0}
+.hr-acts button:hover{background:var(--on-bg);color:var(--ink)}
+.hr-acts .hr-pin.on{color:var(--accent)}
+.hr-acts .ico{width:16px;height:16px}
+.hr-group{font-size:12px;color:var(--muted);padding:8px 12px 4px;border-top:1px solid var(--soft);background:var(--sub)}
+.hr-group:first-child{border-top:0}
+.home-recent .hr-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;color:var(--muted);text-align:center}
+.home-recent .hr-empty .ico{width:32px;height:32px}
+.home-recent .hr-empty p{margin:0}
+/* 배우기·새 기능 */
+.home-learn{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.home-learn button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;border-radius:10px;border:1px solid var(--soft);background:var(--surface);color:var(--ink);min-height:112px}
+.home-learn button:hover,.home-learn button:focus-visible{border-color:var(--accent);box-shadow:0 4px 14px var(--shadow)}
+.home-learn .ico{width:24px;height:24px;color:var(--accent)}
+.home-learn b{font-size:14px}.home-learn small{color:var(--muted);line-height:1.45;font-size:12.5px}
+.home-news{list-style:none;margin:0;padding:0;border:1px solid var(--soft);border-radius:10px;background:var(--surface)}
+.home-news li{display:flex;gap:12px;align-items:baseline;padding:10px 14px;border-top:1px solid var(--soft);font-size:13.5px;line-height:1.5}
+.home-news li:first-child{border-top:0}
+.home-news .hn-tag{flex:none;font-size:11px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 8px}
+.home-news .hn-more{justify-content:flex-end}
+.home-news .hn-more button{border:0;background:none;color:var(--link);padding:2px 4px;font-size:13px}
+/* 좁은 창: 왼쪽 메뉴는 위쪽 가로 줄로, 최근 표는 두 줄 */
+@media (max-width:760px){
+  .home-shell{flex-direction:column}
+  .home-nav{width:auto;flex-direction:row;align-items:center;gap:4px;padding:8px 12px;border-right:0;border-bottom:1px solid var(--soft);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .home-nav button{width:auto;padding:8px 10px}
+  .home-nav .home-nav-new{margin:0 6px 0 0}
+  .home-nav-sep{width:1px;height:20px;margin:0 4px;flex:none}
+  .home-nav-fill{display:none}
+  .home-main{padding:18px 16px 40px}
+  .home h2{font-size:21px}
+  .home-learn{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .home-presets{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+  .hr-row{grid-template-columns:minmax(0,1fr) 76px}
+  .hr-row .hr-open{grid-column:1/2;display:flex;flex-wrap:wrap;align-items:center;padding:8px 0}
+  .hr-row .hr-open>span{padding:1px 0 1px 12px;font-size:12px}
+  .hr-row .hr-open>.hr-name{flex:1 0 100%;font-size:13.5px;padding:2px 12px}
+  .hr-head{display:none}
+  .home-sec-h{flex-wrap:wrap}
+}
+@media (pointer:coarse){.home button{min-height:44px;min-width:44px}.hr-acts button{min-height:40px;min-width:40px}}
 /* AI 탭: 지금 탭에서 쓰는 AI 버튼만 켜고, 나머지는 회색 */
 .ai-acts{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px;padding-bottom:12px;border-bottom:1px dashed var(--soft)}
 .ai-grp h4{margin:0 0 4px;font-size:12px;color:var(--muted)}
@@ -941,7 +1008,6 @@ body.narrow .print-wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}
 .doc-tabs[hidden]{display:none}
 main>.doc-tabs{position:sticky;top:var(--top-h,96px);z-index:8;background:var(--bg)} /* 2026-12-04 대표님: 탭 손잡이는 스크롤을 따라 올라가지 않고 고정 */
 .doc-tabs:not([hidden])~.pane .meta{top:calc(var(--top-h,96px) + var(--dt-h,34px))}
-.home>.doc-tabs{margin:-24px -16px 18px;padding:6px 16px 0}
 .doc-tab{display:flex;align-items:center;max-width:220px;min-width:0;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--muted)}
 .doc-tab.on{background:var(--paper);border-color:var(--soft);color:var(--ink);padding-bottom:1px} /* 아래 선(그림자)을 덮어 페이지와 붙음 */
 .doc-tab>.dt-go{flex:1;min-width:0;border:0;background:transparent;color:inherit;padding:6px 4px 6px 12px;font:inherit;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-radius:8px 0 0 0}
@@ -2169,24 +2235,40 @@ body.narrow header.bar .dd hr{display:none}
 </header>
 <section id="home" class="home" hidden aria-labelledby="home-h">
   <div id="home-tabs" class="doc-tabs" role="tablist" hidden></div>
-  <div class="home-in">
-    <div class="home-top">
-      <div><h2 id="home-h" data-i18n="home.h"></h2><p class="home-sub" data-i18n="home.sub"></p></div>
+  <div class="home-shell">
+    <nav class="home-nav" id="home-nav">
+      <button id="home-new" type="button" class="home-nav-new" data-tip-key="tip.home.new"><span class="ico" data-ico-name="plus"></span><span data-i18n="home.new"></span></button>
+      <button id="home-go-top" type="button" class="home-nav-b on" aria-current="page" data-tip-key="tip.home.goTop"><span class="ico" data-ico-name="home"></span><span data-i18n="mb.home"></span></button>
+      <button id="home-open" type="button" class="home-nav-b" data-tip-key="tip.open"><span class="ico" data-ico-name="folder"></span><span data-i18n="btn.open"></span></button>
+      <button id="home-cloud" type="button" class="home-nav-b" data-tip-key="tip.cloudw" hidden><span class="ico" data-ico-name="cloud"></span><span data-i18n="btn.cloudw"></span></button>
+      <button id="home-go-recent" type="button" class="home-nav-b" data-tip-key="tip.home.goRecent"><span class="ico" data-ico-name="history"></span><span data-i18n="home.recentNav"></span></button>
+      <span class="home-nav-sep" aria-hidden="true"></span>
+      <button id="home-board" type="button" class="home-nav-b" data-tip-key="tip.home.board"><span class="ico" data-ico-name="pen"></span><span data-i18n="tab.board"></span></button>
+      <button id="home-ved" type="button" class="home-nav-b" data-tip-key="tip.home.ved"><span class="ico" data-ico-name="film"></span><span data-i18n="tab.veditor"></span></button>
+      <span class="home-nav-sep" aria-hidden="true"></span>
+      <button id="home-go-learn" type="button" class="home-nav-b" data-tip-key="tip.home.goLearn"><span class="ico" data-ico-name="bookopen"></span><span data-i18n="home.learn"></span></button>
+      <span class="home-nav-fill" aria-hidden="true"></span>
+      <button id="home-close" type="button" class="home-nav-b" data-tip-key="tip.home.close"><span class="ico" data-ico-name="right"></span><span data-i18n="home.close"></span></button>
+    </nav>
+    <div class="home-main">
+      <div class="home-in">
+        <div class="home-top">
+          <div><h2 id="home-h" data-i18n="home.h"></h2><p class="home-sub" data-i18n="home.sub"></p></div>
+        </div>
+        <div id="home-warn" class="home-warn" role="note"><b data-i18n="home.warnH"></b><p data-i18n="home.warn"></p><button id="home-warn-x" type="button" class="small" aria-label="✕" data-tip-key="tip.home.warnX">✕</button></div>
+        <div class="home-sec-h"><h3 data-i18n="home.start"></h3></div>
+        <div id="home-presets" class="home-presets"></div>
+        <div id="home-recent-sec" class="home-sec-h">
+          <h3 data-i18n="home.recent"></h3>
+          <label class="home-q"><span class="ico" data-ico-name="search"></span><input id="home-q" type="search" autocomplete="off" data-i18n-ph="home.q.ph" data-tip-key="tip.home.q"></label>
+        </div>
+        <div id="home-recent" class="home-recent"></div>
+        <div id="home-learn-sec" class="home-sec-h"><h3 data-i18n="home.learn"></h3></div>
+        <div id="home-learn" class="home-learn"></div>
+        <div class="home-sec-h"><h3 data-i18n="home.news"></h3></div>
+        <ul id="home-news" class="home-news"></ul>
+      </div>
     </div>
-    <div class="home-row">
-      <button id="home-new" type="button" class="primary" data-tip-key="tip.home.new"><span data-i18n="home.new"></span></button>
-      <button id="home-open" type="button" data-tip-key="tip.open"><span data-i18n="btn.open"></span></button>
-      <button id="home-cloud" type="button" data-tip-key="tip.cloudw" hidden><span data-i18n="btn.cloudw"></span></button>
-      <button id="home-board" type="button" data-tip-key="tip.home.board"><span data-i18n="tab.board"></span></button>
-      <button id="home-ved" type="button" data-tip-key="tip.home.ved"><span data-i18n="tab.veditor"></span></button>
-      <span style="flex:1"></span>
-      <button id="home-close" type="button" data-tip-key="tip.home.close"><span data-i18n="home.close"></span></button>
-    </div>
-    <div id="home-warn" class="home-warn" role="note"><b data-i18n="home.warnH"></b><p data-i18n="home.warn"></p><button id="home-warn-x" type="button" class="small" aria-label="✕" data-tip-key="tip.home.warnX">✕</button></div>
-    <h3 data-i18n="home.start"></h3>
-    <div id="home-presets" class="home-presets"></div>
-    <h3 data-i18n="home.recent"></h3>
-    <div id="home-recent" class="home-recent"></div>
   </div>
 </section>
 <div class="layout">
@@ -2969,7 +3051,7 @@ const I18N = {
     'btn.epPrev': '◀ 이전 화', 'tip.epPrev': '이전 화\n목차 차례에서 앞 화를 열어요.', 'btn.epNext': '다음 화 ▶', 'tip.epNext': '다음 화\n목차 차례에서 다음 화를 열어요. 아직 대본이 없는 화면 연출 설정(소설이면 빈 글)으로 가요.',
     'home.h': '나도보드에 오신 것을 환영합니다', 'home.sub': '웹툰·소설·영상을 한 작품에서 — 대본부터 그림·영상까지.',
     'home.warnH': '⚠ AI가 거절하는 내용', 'home.warn': '어린이·청소년이 나오는 폭력 장면, 그리고 성적인 표현은 AI 회사의 정책으로 그림·글 만들기가 거절돼요(크레딧은 돌려드려요). 이런 장면은 암시나 장면 전환으로 바꿔 주세요.', 'tip.home.warnX': '닫기\n이 알림을 닫아요. 다시 띄우지 않아요.',
-    'home.start': '새 작품 빠르게 시작', 'home.webtoon': '웹툰', 'home.webtoon.d': '씬·컷 콘티 표로 대본을 쓰고 AI로 그림까지', 'home.novel': '소설', 'home.novel.d': '화마다 통 글로 쓰고 AI로 이어 쓰기', 'home.video': '영상', 'home.video.d': '컷 = 샷, 길이·카메라를 정하는 샷 표',
+    'home.start': '새로 만들기', 'home.webtoon': '웹툰', 'home.webtoon.d': '씬·컷 콘티 표로 대본을 쓰고 AI로 그림까지', 'home.novel': '소설', 'home.novel.d': '화마다 통 글로 쓰고 AI로 이어 쓰기', 'home.video': '영상', 'home.video.d': '컷 = 샷, 길이·카메라를 정하는 샷 표',
     'tip.home.webtoon': '웹툰으로 시작\n가운데 [웹툰] 판으로 편집 화면을 열어요.', 'tip.home.novel': '소설로 시작\n가운데 [소설] 판으로 편집 화면을 열어요.', 'tip.home.video': '영상으로 시작\n가운데 [영상] 판으로 편집 화면을 열어요.',
     'home.work': '작품', 'home.close': '편집 화면으로', 'tip.home.close': '편집 화면으로 (Esc)\n홈 화면을 닫고 지금 작품으로 돌아가요.',
     'dir.epH': '화별 연출', 'dir.w.desc': '모든 화가 함께 지킬 분위기·연출 방향과, 화마다 정한 연출을 한눈에 봐요. 화를 누르면 아래에서 그 화를 고쳐요.',
@@ -2985,8 +3067,24 @@ const I18N = {
     'tip.colRs': '칸 너비 조절\n좌우로 끌면 이 칸과 오른쪽 칸의 너비가 바뀌어요. ←→ 키로도 바꿀 수 있고, 두 번 누르면 처음 너비로 돌아가요.', 'colRs.reset': '표 칸 너비를 처음대로 돌렸어요',
     'tip.th.cut@t': '컷\n컷 번호(#씬-컷)는 순서대로 자동으로 매겨져요. 줄을 누르면 옮기기·넣기·지우기 버튼이 또렷해져요.', 'tip.deskConnect@t': '내 Claude 연결\n이 기기에서 내 Claude 계정(구독)으로 로그인해 편집기의 Claude 버튼들을 쓰게 해요. 돈이 따로 들지 않고 내 구독 사용량에서 빠져요.', 'tip.nadoGoogle@t': 'Google로 로그인\nGoogle 계정으로 나도 AI에 로그인해요. 비밀번호는 나도보드에 남지 않아요. Google 로그인 화면이 열리면 계정을 고르고 돌아오세요(2분 안에).', 'tip.cloudw@t': '클라우드 작품 열기\n클라우드 창을 열어요. 다른 기기(PC 등)에서 올린 작품을 이 기기로 받고, 지난 판·휴지통·내 기기를 봐요.', 'tip.view.in@t': '확대 (＋)\n그림을 크게 봐요.', 'prefs.t.app@t': '태블릿판', 'tip.prefs.t.app@t': '태블릿판\n버전·작품 폴더·Claude 연결.', 'prefs.tips.desc@t': '버튼을 길게(0.5초) 누르면 이름과 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.', 'syn.genres.desc@t': '1~2개를 고르면 좋아요. 길게 누르면 설명이 보여요.', 'ver.local@t': '이 기기 백업', 'ver.none@t': '이 화의 지난 글이 없어요. 저장할 때마다 이 기기의 .nado-backup 폴더와 클라우드(동기화한 작품)에 남아요.', 'tip.ver.menu@t': '이 화의 지난 글 보기\n저장할 때마다 남긴 이 화의 예전 글(이 기기 백업·클라우드 지난 판)을 골라 보고, 원하는 글로 이 화만 되돌려요. 다른 화는 그대로예요.', 'prefs.t.general': '일반', 'prefs.t.ai': '나도 AI', 'prefs.t.cloud': '클라우드', 'prefs.t.app': '데스크톱판',
     'tip.prefs.t.general': '일반\n말풍선·화면 언어·화면 테마.', 'tip.prefs.t.ai': '나도 AI\n로그인·요금제·결제·이용권 코드.', 'tip.prefs.t.cloud': '클라우드\n이 기기에서 클라우드 쓰기·기기 이름·내 기기·모든 기기에서 로그아웃.', 'tip.prefs.t.app': '데스크톱판\n버전·작품 폴더·Claude 연결.',
+    'home.navH': '홈 메뉴', 'tip.home.goTop': '홈\n지금 보는 홈 화면이에요. 누르면 맨 위(새로 만들기)로 가요.',
+    'home.recentNav': '최근 작품', 'tip.home.goRecent': '최근 작품\n최근 작품 목록으로 내려가고 작품 이름 찾기 칸에 글자를 넣을 수 있게 해요.',
+    'home.learn': '배우기', 'tip.home.goLearn': '배우기\n시작하기·사용 설명서·자주 묻는 질문 카드로 내려가요.',
+    'home.q.ph': '작품 이름 찾기', 'tip.home.q': '작품 이름 찾기\n글자를 넣으면 최근 작품 가운데 이름이나 폴더 이름에 그 글자가 든 것만 보여요.', 'home.q.none': '찾는 이름의 작품이 없어요.',
+    'home.col.name': '이름', 'home.col.med': '매체', 'home.col.eps': '화', 'home.col.at': '마지막 작업', 'home.epsN': '{n}화', 'home.today': '오늘 {time}', 'home.yesterday': '어제 {time}', 'home.lastFile': '마지막으로 연 화: {f}',
+    'home.pinned': '고정한 작품', 'home.recentAll': '최근', 'home.pin': '고정',
+    'tip.home.pin': '고정\n이 작품을 최근 작품 맨 위에 늘 보이게 해요. 다시 누르면 풀려요.', 'tip.home.unpin': '고정 풀기\n맨 위 고정을 풀고 최근 순서로 돌려요.',
+    'home.forget': '목록에서 빼기', 'tip.home.forget': '목록에서 빼기\n최근 작품 목록에서만 빼요. 작품 폴더와 파일은 그대로예요. 다시 열면 목록에 돌아와요.',
+    'home.l.start': '시작하기', 'home.l.start.d': '처음 쓰는 분을 위한 순서: 시놉시스부터 콘티, 그림까지', 'tip.home.l.start': '시작하기\n나도툴 홈페이지의 시작하기 안내를 웹 브라우저로 열어요.',
+    'home.l.guide': '사용 설명서', 'home.l.guide.d': '메뉴와 버튼이 하는 일을 화면별로', 'tip.home.l.guide': '사용 설명서\n나도툴 홈페이지의 사용 설명서를 웹 브라우저로 열어요.',
+    'home.l.faq': '자주 묻는 질문', 'home.l.faq.d': '크레딧, 저장, 클라우드, 요금제 궁금증', 'tip.home.l.faq': '자주 묻는 질문\n나도툴 홈페이지의 자주 묻는 질문을 웹 브라우저로 열어요.',
+    'home.l.support': '고객센터', 'home.l.support.d': '안 되는 것, 바라는 기능을 알려 주세요', 'tip.home.l.support': '고객센터\n나도툴 고객센터를 웹 브라우저로 열어요. 문의 메일 주소가 있어요.',
+    'home.news': '새 기능', 'home.news.tag': '새 기능', 'home.news.more': '모든 소식 보기', 'tip.home.news.more': '모든 소식 보기\n나도툴 홈페이지의 업데이트 소식을 웹 브라우저로 열어요.',
+    'home.news1': '핵심 대사: 시놉시스 아래 [핵심 대사] 칸에 적어 두면 AI 목차가 대사마다 터질 화를 잡아 줘요.',
+    'home.news2': '여러 작품 탭: 가운데 칸 위의 탭으로 여러 작품을 한 창에서 오가요.',
+    'home.news3': '나도메모: 핸드폰에서 적은 메모를 목차 나무와 오른쪽 [메모] 탭에서 칸에 바로 넣어요.',
     'home.new': '새 작품', 'tip.home.new': '새 작품\n묻지 않고 바로 빈 작업 화면을 열어요(웹툰). 저장할 때 작품 폴더를 골라요.', 'home.newMade': '새 작품을 시작했어요',
-    'home.recent': '최근 열어본 작품', 'home.recent.none': '아직 연 작품이 없어요. [열기]로 작품 폴더를 여세요.', 'tip.home.recent': '최근 작품\n누르면 이 작품을 바로 열어요.',
+    'home.recent': '최근 작품', 'home.recent.none': '아직 연 작품이 없어요. [열기]로 작품 폴더를 여세요.', 'tip.home.recent': '최근 작품\n누르면 이 작품을 바로 열어요.',
     'home.p.webtoon': '웹툰 · {len}', 'home.p.video.short': '영상 · 세로 숏폼', 'home.p.video.wide': '영상 · 가로', 'home.p.novel.d': '화마다 통 글',
     'tip.home.preset.webtoon': '이 컷 그림 크기로 웹툰을 시작해요. 시놉시스 창이 열려요. 컷 그림 크기는 콘티 표 위에서 언제든 바꿀 수 있어요.', 'tip.home.preset.novel': '소설로 시작해요. 시놉시스 창이 열려요.', 'tip.home.preset.video': '영상으로 시작해요(컷 = 샷). 시놉시스 창이 열려요.',
     'tip.home.me': '내 정보\n누르면 내 정보·로그아웃이 나와요.', 'tip.home.meLogin': '로그인\n구글 계정으로 나도 AI에 로그인해요.', 'home.me.login': '로그인', 'home.me.on': '로그인됨',
@@ -3742,7 +3840,7 @@ const I18N = {
     'btn.epPrev': '◀ Previous episode', 'tip.epPrev': 'Previous episode\nOpens the episode before this one in the outline order.', 'btn.epNext': 'Next episode ▶', 'tip.epNext': 'Next episode\nOpens the next episode in the outline order. An episode without a script opens directing settings (an empty text for a novel).',
     'home.h': 'Welcome to NadoBoard', 'home.sub': 'Webtoon, novel and video in one work — from script to images and video.',
     'home.warnH': '⚠ Content the AI refuses', 'home.warn': 'Violence involving children or teens, and sexual content, are refused by the AI companies\' policies for images and text (credits are refunded). Please change such scenes into suggestion or a scene change.', 'tip.home.warnX': 'Close\nCloses this notice. It will not show again.',
-    'home.start': 'Quick start', 'home.webtoon': 'Webtoon', 'home.webtoon.d': 'Write the script as a scene and cut conti table, up to AI images', 'home.novel': 'Novel', 'home.novel.d': 'Write each episode as running text, continue with AI', 'home.video': 'Video', 'home.video.d': 'A shot table where cut = shot, with length and camera',
+    'home.start': 'Create new', 'home.webtoon': 'Webtoon', 'home.webtoon.d': 'Write the script as a scene and cut conti table, up to AI images', 'home.novel': 'Novel', 'home.novel.d': 'Write each episode as running text, continue with AI', 'home.video': 'Video', 'home.video.d': 'A shot table where cut = shot, with length and camera',
     'tip.home.webtoon': 'Start as a webtoon\nOpens the editor in the middle [Webtoon] version.', 'tip.home.novel': 'Start as a novel\nOpens the editor in the middle [Novel] version.', 'tip.home.video': 'Start as a video\nOpens the editor in the middle [Video] version.',
     'home.work': 'Work', 'home.close': 'To the editor', 'tip.home.close': 'To the editor (Esc)\nCloses the home screen and returns to the current work.',
     'dir.epH': 'Episode directing', 'dir.w.desc': 'See the mood and directing every episode follows, and each episode\'s directing at a glance. Click an episode to edit it below.',
@@ -3758,6 +3856,22 @@ const I18N = {
     'tip.colRs': 'Column width\nDrag left or right to change the width of this column and the one on its right. Use the ←→ keys too; double-click to reset.', 'colRs.reset': 'Reset the table column widths',
     'tip.th.cut@t': 'Cut\nCut numbers (#scene-cut) are assigned automatically in order. Tap a row to bring up its move, insert and delete buttons.', 'tip.deskConnect@t': 'Connect my Claude\nLog in with your own Claude account (subscription) on this device so the editor\'s Claude buttons work. No extra cost; it uses your subscription\'s usage.', 'tip.nadoGoogle@t': 'Sign in with Google\nSigns in to Nado AI with your Google account. No password is kept in Nadoboard. When the Google sign-in screen opens, pick the account and come back (within 2 minutes).', 'tip.cloudw@t': 'Open cloud work\nOpens the cloud window. Get works uploaded from other devices (such as a PC) onto this device, and see past versions, the trash and your devices.', 'tip.view.in@t': 'Zoom in (+)\nMakes the picture larger.', 'prefs.t.app@t': 'Tablet app', 'tip.prefs.t.app@t': 'Tablet app\nVersion, work folder and Claude connection.', 'prefs.tips.desc@t': 'Long-press a button (0.5 s) to see its name and how to use it. Turn this off once you know them.', 'syn.genres.desc@t': 'Pick 1–2. Long-press one to see what it means.', 'ver.local@t': 'Backup on this device', 'ver.none@t': 'No past text for this episode. Each save keeps one in the .nado-backup folder on this device and in the cloud (synced works).', 'tip.ver.menu@t': 'Past text of this episode\nSee the earlier texts of this episode kept at each save (backups on this device and past cloud versions), and bring back only this episode to the one you pick. Other episodes stay as they are.', 'prefs.t.general': 'General', 'prefs.t.ai': 'Nado AI', 'prefs.t.cloud': 'Cloud', 'prefs.t.app': 'Desktop',
     'tip.prefs.t.general': 'General\nTooltips, screen language and theme.', 'tip.prefs.t.ai': 'Nado AI\nSign-in, plans, payment and pass codes.', 'tip.prefs.t.cloud': 'Cloud\nUse the cloud on this device, device name, my devices, sign out everywhere.', 'tip.prefs.t.app': 'Desktop\nVersion, work folder and Claude connection.',
+    'home.navH': 'Home menu', 'tip.home.goTop': 'Home\nThe home screen you are looking at. Click to go back to the top (Create new).',
+    'home.recentNav': 'Recent works', 'tip.home.goRecent': 'Recent works\nScrolls down to the recent works list and puts the cursor in the find-by-name box.',
+    'home.learn': 'Learn', 'tip.home.goLearn': 'Learn\nScrolls down to the Getting started, User guide and FAQ cards.',
+    'home.q.ph': 'Find a work by name', 'tip.home.q': 'Find a work by name\nType to show only recent works whose name or folder name contains those letters.', 'home.q.none': 'No work with that name.',
+    'home.col.name': 'Name', 'home.col.med': 'Medium', 'home.col.eps': 'Episodes', 'home.col.at': 'Last worked', 'home.epsN': '{n} ep.', 'home.today': 'Today {time}', 'home.yesterday': 'Yesterday {time}', 'home.lastFile': 'Last opened episode: {f}',
+    'home.pinned': 'Pinned', 'home.recentAll': 'Recent', 'home.pin': 'Pin',
+    'tip.home.pin': 'Pin\nKeeps this work at the top of the recent works. Click again to unpin.', 'tip.home.unpin': 'Unpin\nRemoves it from the top and puts it back in recent order.',
+    'home.forget': 'Remove from list', 'tip.home.forget': 'Remove from list\nRemoves it only from the recent works list. The work folder and files stay as they are. It comes back when you open it again.',
+    'home.l.start': 'Getting started', 'home.l.start.d': 'Steps for first-time users: from synopsis to conti and images', 'tip.home.l.start': 'Getting started\nOpens the getting started page on the NadoTool homepage in your web browser.',
+    'home.l.guide': 'User guide', 'home.l.guide.d': 'What each menu and button does, screen by screen', 'tip.home.l.guide': 'User guide\nOpens the user guide on the NadoTool homepage in your web browser.',
+    'home.l.faq': 'FAQ', 'home.l.faq.d': 'Questions about credits, saving, cloud and plans', 'tip.home.l.faq': 'FAQ\nOpens the frequently asked questions on the NadoTool homepage in your web browser.',
+    'home.l.support': 'Help center', 'home.l.support.d': 'Tell us what does not work or what you want', 'tip.home.l.support': 'Help center\nOpens the NadoTool help center in your web browser. The contact email is there.',
+    'home.news': 'New features', 'home.news.tag': 'New', 'home.news.more': 'See all news', 'tip.home.news.more': 'See all news\nOpens the update news on the NadoTool homepage in your web browser.',
+    'home.news1': 'Key lines: write them in the [Key lines] box under the synopsis, and the AI outline picks the episode where each line lands.',
+    'home.news2': 'Work tabs: switch between several works in one window with the tabs above the middle pane.',
+    'home.news3': 'NadoMemo: put memos written on your phone straight into fields from the outline tree and the [Memo] tab on the right.',
     'home.new': 'New work', 'tip.home.new': 'New work\nOpens an empty workspace right away (webtoon). You choose the work folder when saving.', 'home.newMade': 'Started a new work',
     'home.recent': 'Recent works', 'home.recent.none': 'No works opened yet. Use [Open] to open a work folder.', 'tip.home.recent': 'Recent work\nClick to open this work right away.',
     'home.p.webtoon': 'Webtoon · {len}', 'home.p.video.short': 'Video · vertical short', 'home.p.video.wide': 'Video · landscape', 'home.p.novel.d': 'Running text per episode',
@@ -6356,6 +6470,14 @@ const HOME_PRESETS = [
   { med: 'webtoon', size: 'p1', w: 800, h: 1422 }, { med: 'webtoon', size: 'p15', w: 800, h: 2133 }, { med: 'webtoon', size: 'p2', w: 800, h: 2844 },
   { med: 'novel', w: 148, h: 210 }, { med: 'video', w: 1080, h: 1920, k: 'short' }, { med: 'video', w: 1920, h: 1080, k: 'wide' },
 ];
+const HOME_MED_IC = { webtoon: 'image', novel: 'book', video: 'video' };
+ICON_PATHS.pin = 'M9 4h6l-1 5 4 4H6l4-4zM12 13v8'; ICON_PATHS.x = 'M6 6l12 12M18 6L6 18'; // 홈 화면 최근 작품의 고정·목록에서 빼기
+// 배우기 (나도툴 홈페이지의 안내 페이지)
+const HOME_LEARN = [
+  { k: 'start', ic: 'bookopen', url: 'https://nadotool.com/start.html' }, { k: 'guide', ic: 'book', url: 'https://nadotool.com/guide.html' },
+  { k: 'faq', ic: 'chat', url: 'https://nadotool.com/faq.html' }, { k: 'support', ic: 'info', url: 'https://nadotool.com/support.html' },
+];
+const HOME_NEWS = ['1', '2', '3'], HOME_NEWS_URL = 'https://nadotool.com/news.html';
 function renderHome() {
   const box = $('#home-presets'); if (!box) return;
   box.replaceChildren(...HOME_PRESETS.map(pr => {
@@ -6363,11 +6485,24 @@ function renderHome() {
     const name = pr.med === 'webtoon' ? t('home.p.webtoon', { len: t('cut.size.' + pr.size) }) : pr.med === 'novel' ? t('home.novel') : t('home.p.video.' + pr.k);
     const size = pr.med === 'novel' ? t('home.p.novel.d') : `${pr.w} × ${pr.h} px`;
     const b = btn('', `${name}\n${t('tip.home.preset.' + pr.med)}`, () => homeStart(pr), 'home-preset');
-    b.append(shape, el('b', {}, name), el('small', {}, size));
+    b.append(el('span', { class: 'hp-thumb' }, icon(HOME_MED_IC[pr.med], 'hp-ic'), shape), el('b', {}, name), el('small', {}, size));
     return b;
   }));
+  $('#home-nav')?.setAttribute('aria-label', t('home.navH'));
+  $('#home-learn')?.replaceChildren(...HOME_LEARN.map(x => {
+    const b = btn('', `${t('home.l.' + x.k)}\n${t('tip.home.l.' + x.k)}`, () => homeLink(x.url));
+    b.append(icon(x.ic), el('b', {}, t('home.l.' + x.k)), el('small', {}, t('home.l.' + x.k + '.d')));
+    return b;
+  }));
+  const more = btn(t('home.news.more'), t('tip.home.news.more'), () => homeLink(HOME_NEWS_URL));
+  $('#home-news')?.replaceChildren(...HOME_NEWS.map(n => el('li', {}, el('span', { class: 'hn-tag' }, t('home.news.tag')), el('span', {}, t('home.news' + n)))), el('li', { class: 'hn-more' }, more));
   renderMe();
   renderHomeRecent();
+}
+// 바깥 주소: 태블릿은 크롬 앱으로, 그 밖은 새 창(데스크톱판은 기본 브라우저)
+function homeLink(url) {
+  if (window.nadoTablet?.openChrome) { window.nadoTablet.openChrome(url).catch(() => window.open(url, '_blank', 'noopener')); return; }
+  window.open(url, '_blank', 'noopener');
 }
 // 내 정보 (맨 위 막대의 클라우드와 설정 사이): 로그인한 이메일, 누르면 내 정보·로그아웃
 function renderMe() {
@@ -6377,13 +6512,94 @@ function renderMe() {
   $('#home-me').dataset.tip = on ? `${nado.email || ''}\n${t('tip.home.me')}` : t('tip.home.meLogin');
   $('#home-me-info').textContent = on ? [nado.email, nado.plan ? t('home.me.plan', { plan: nado.plan }) : '', nado.credits != null ? t('home.me.credits', { n: nado.credits }) : ''].filter(Boolean).join('\n') : '';
 }
-// 최근 연 작품: 데스크톱판은 앱 메뉴의 최근 작품, 그 밖에는 이 기기의 최근 폴더 이름(누르면 열기 창)
+/* 최근 작품 (오피스 '최근 항목'처럼): 이 기기에 작품 이름·매체·화 수·마지막 작업·고정을 기억한다 (localStorage, 작품 폴더 이름이 열쇠)
+  - 데스크톱판: 앱이 기억하는 최근 폴더(지금 있는 것)가 기준, 누르면 앱 메뉴의 최근 작품과 같이 연다
+  - 태블릿판: 문서/NadoBoard/<작품> 을 바로 연다. 브라우저: 폴더 핸들을 IndexedDB 에 두고 다시 열 때 허락만 묻는다
+  - 바로 열 수 없으면 [열기] 창 */
+const HOME_RECENT_KEY = 'nadoboard-home-recent', HOME_RECENT_MAX = 30;
+function homeRecentLoad() { try { const v = JSON.parse(localStorage.getItem(HOME_RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => x && typeof x.k === 'string' && x.k) : []; } catch { return []; } }
+function homeRecentSave(list) { try { localStorage.setItem(HOME_RECENT_KEY, JSON.stringify(list.slice(0, HOME_RECENT_MAX))); } catch { } }
+function homeMedOf() { try { if (isNovel()) return 'novel'; if (['anime', 'live', 'short'].includes(setting?.medium)) return 'video'; } catch { } return 'webtoon'; }
+function homeIdb(mode, fn) {
+  return new Promise(res => {
+    try {
+      if (typeof indexedDB === 'undefined') return res(undefined);
+      const r = indexedDB.open('nadoboard-home', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onerror = () => res(undefined);
+      r.onsuccess = () => { try { const tx = r.result.transaction('h', mode), q = fn(tx.objectStore('h')); tx.oncomplete = () => res(q?.result); tx.onerror = tx.onabort = () => res(undefined); } catch { res(undefined); } };
+    } catch { res(undefined); }
+  });
+}
+// 지금 연 작품을 최근 목록 맨 앞에 (홈을 열 때·닫을 때 — 작품을 열면 홈이 닫히므로 연 작품도 여기서 기억)
+function homeRemember() {
+  if (!dir?.name) return;
+  const list = homeRecentLoad(), k = dir.name, old = list.find(x => x.k === k) || {};
+  let eps = 0; try { eps = dirEps().length; } catch { }
+  const it = { ...old, k, name: setting?.title || doc?.title || old.name || k, med: homeMedOf(), eps: eps || old.eps || 0, file: fileName || old.file || '', at: Date.now() };
+  delete it.hide;
+  homeRecentSave([it, ...list.filter(x => x.k !== k)]);
+  if (!window.nadoDesktop && !window.nadoTablet) homeIdb('readwrite', st => st.put(dir, k));
+}
+function homeRecentEdit(k, fn) { const list = homeRecentLoad(); let it = list.find(x => x.k === k); if (!it) { it = { k, name: k }; list.push(it); } fn(it); homeRecentSave(list); renderHomeRecent(); }
+const homePin = (k, on) => homeRecentEdit(k, it => { it.pin = on || undefined; });
+const homeForget = k => homeRecentEdit(k, it => { it.hide = true; it.pin = undefined; });
+async function homeRows() {
+  const mine = homeRecentLoad();
+  let desk = null;
+  try {
+    const m = await window.nadoDesktop?.appMenu?.();
+    if (Array.isArray(m)) desk = m.filter(x => String(x.action).startsWith('recent:')).map(x => { const [k, ...f] = String(x.label).replace(/^\d+[.:]\s*/, '').split(' · '); return { k: k.trim(), file: f.join(' · '), action: x.action }; });
+  } catch { }
+  let rows = mine;
+  if (desk) {
+    rows = desk.map(d => { const o = mine.find(x => x.k === d.k) || {}; return { ...o, k: d.k, name: o.name || d.k, file: d.file || o.file, action: d.action }; });
+    for (const x of mine) if (x.pin && !rows.some(r => r.k === x.k)) rows.push(x);
+  }
+  return rows.filter(r => !r.hide);
+}
+async function homeOpenRow(r) {
+  if (r.action) { closeHome(); window.nadoDesktop?.runMenu?.(r.action); return; }
+  if (dir?.name === r.k) { closeHome(); return; }
+  if (dirty && !(await ask(t('confirm.unsavedOpen')))) return;
+  let d = null;
+  try {
+    if (window.nadoTablet?.workDir) d = await window.nadoTablet.workDir(r.k);
+    else if (!window.nadoDesktop) {
+      d = await homeIdb('readonly', st => st.get(r.k));
+      if (d && (await d.queryPermission?.({ mode: 'readwrite' })) !== 'granted' && (await d.requestPermission?.({ mode: 'readwrite' })) !== 'granted') d = null;
+    }
+  } catch { d = null; }
+  if (d) { await openDirHandle(d, r.file || ''); return; }
+  closeHome(); $('#b-open').click(); // 이 기기에서 바로 열 수 없으면 열기 창
+}
+function homeWhen(at) {
+  const d = new Date(at), now = new Date(), loc = prefs.lang === 'en' ? 'en-US' : 'ko-KR';
+  const time = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return t('home.today', { time });
+  if (d.toDateString() === new Date(now - 864e5).toDateString()) return t('home.yesterday', { time });
+  return d.toLocaleDateString(loc, d.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' });
+}
+let homeRecentSeq = 0;
 async function renderHomeRecent() {
   const box = $('#home-recent'); if (!box) return;
-  let items = [];
-  try { items = ((await window.nadoDesktop?.appMenu?.()) || []).filter(x => String(x.action).startsWith('recent:')).map(x => ({ label: String(x.label).replace(/^[^:]*:\s*/, ''), run: () => window.nadoDesktop?.runMenu?.(x.action) })); } catch { }
-  if (!items.length && dir) items = [{ label: dir.name + (fileName ? ' / ' + fileName : ''), run: () => closeHome() }];
-  box.replaceChildren(...(items.length ? items.map(x => { const b = btn('', t('tip.home.recent'), () => { closeHome(); x.run(); }); b.append(icon('folder'), el('span', {}, x.label)); return b; }) : [el('p', { class: 'syn-sub' }, t('home.recent.none'))]));
+  const seq = ++homeRecentSeq, all = await homeRows(); if (seq !== homeRecentSeq) return; // 검색 글자를 빨리 칠 때 늦게 온 옛 결과는 버림
+  const q = ($('#home-q')?.value || '').trim().toLowerCase();
+  const rows = q ? all.filter(r => `${r.name} ${r.k} ${r.file || ''}`.toLowerCase().includes(q)) : all;
+  if (!rows.length) { box.replaceChildren(el('div', { class: 'hr-empty' }, icon('folder'), el('p', {}, t(all.length ? 'home.q.none' : 'home.recent.none')))); return; }
+  const row = r => {
+    const med = HOME_MED_IC[r.med] ? r.med : 'webtoon';
+    const open = btn('', `${r.name}\n${t('tip.home.recent')}${r.file ? '\n' + t('home.lastFile', { f: r.file }) : ''}`, () => homeOpenRow(r), 'hr-open');
+    open.append(el('span', { class: 'hr-name' }, icon(HOME_MED_IC[med]), el('b', {}, r.name)), el('span', { class: 'hr-sub' }, t('med.' + med)),
+      el('span', { class: 'hr-sub' }, r.eps ? t('home.epsN', { n: r.eps }) : '-'), el('span', { class: 'hr-sub' }, r.at ? homeWhen(r.at) : '-'));
+    const pin = btn('', t(r.pin ? 'tip.home.unpin' : 'tip.home.pin'), () => homePin(r.k, !r.pin), 'hr-pin' + (r.pin ? ' on' : ''));
+    pin.append(icon('pin')); pin.setAttribute('aria-pressed', String(!!r.pin)); pin.setAttribute('aria-label', t('home.pin'));
+    const rm = btn('', t('tip.home.forget'), () => homeForget(r.k), 'hr-rm'); rm.append(icon('x')); rm.setAttribute('aria-label', t('home.forget'));
+    return el('div', { class: 'hr-row' }, open, el('span', { class: 'hr-acts' }, pin, rm));
+  };
+  const pins = rows.filter(r => r.pin), rest = rows.filter(r => !r.pin);
+  const head = el('div', { class: 'hr-row hr-head', 'aria-hidden': 'true' }, ...['name', 'med', 'eps', 'at'].map(k => el('span', {}, t('home.col.' + k))), el('span'));
+  box.replaceChildren(head, ...(pins.length ? [el('div', { class: 'hr-group' }, t('home.pinned')), ...pins.map(row), ...(rest.length ? [el('div', { class: 'hr-group' }, t('home.recentAll'))] : [])] : []), ...rest.map(row));
 }
 // 새 작품 빠르게 시작: 판·컷 길이를 정하고 그 시놉시스 창으로
 async function homeStart(pr) {
@@ -6408,10 +6624,10 @@ function openHome() {
   $('#home').hidden = false; $('#home-warn').hidden = !!prefs.homeWarnOff;
   $('#home-cloud').hidden = !(canCloud?.() && nado.token);
   $('#mb-home').setAttribute('aria-expanded', 'true');
-  renderHome(); $('#home-me-dd').hidden = true;
+  homeRemember(); renderHome(); $('#home-me-dd').hidden = true;
   ($('#home-new'))?.focus();
 }
-function closeHome() { $('#home').hidden = true; $('#mb-home').setAttribute('aria-expanded', 'false'); }
+function closeHome() { if (!$('#home').hidden) homeRemember(); $('#home').hidden = true; $('#mb-home').setAttribute('aria-expanded', 'false'); }
 /* ================= 핸드폰 메모 (나도메모) — 규격 phone/DESIGN.md 10장, 엔진 ndc-memo.js(window.NadoMemo)
   - 핸드폰은 화 파일을 고치지 않고 작품 폴더 메모/(memo/)에 .md 만 더한다 (클라우드 맞추기로 PC 에 옴)
   - 목차 나무에 📝N, 오른쪽 창 [📝 메모] 탭에서 보고 [칸에 넣기](장면·연출 의도·대사, 사진은 레퍼런스로) 또는 [다 씀]
@@ -12006,6 +12222,11 @@ renderCutSize();
 $('#home-open').onclick = () => { closeHome(); $('#b-open').click(); };
 $('#home-cloud').onclick = () => { closeHome(); $('#b-cloudw').click(); };
 $('#home-close').onclick = () => closeHome();
+// 홈 왼쪽 메뉴: 홈(맨 위로)·최근(검색 칸으로)·배우기 — 같은 화면 안에서 그 자리로 옮긴다
+$('#home-go-top').onclick = () => $('.home-main').scrollTo({ top: 0, behavior: 'smooth' });
+$('#home-go-recent').onclick = () => { $('#home-recent-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#home-q').focus({ preventScroll: true }); };
+$('#home-go-learn').onclick = () => $('#home-learn-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+$('#home-q').addEventListener('input', () => renderHomeRecent());
 $('#home-warn-x').onclick = () => { prefs.homeWarnOff = true; savePrefs(); $('#home-warn').hidden = true; };
 $('#home').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeHome(); } });
 $('#b-ep-prev').onclick = () => epGo(-1);

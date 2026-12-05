@@ -59,7 +59,7 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
 
   // 2. [AI 캐릭터 심화]: 빈 칸만이 아니라 적힌 칸도 더 자세히 + 메모에 새 설정 더하기 (대표님 12-04 "더 추가하는 기능")
   const deep = [...$$('#s-chars button')].find(b => b.textContent === 'AI 캐릭터 심화');
-  ok(deep && deep.dataset.tip.startsWith('AI 캐릭터 심화\n') && deep.dataset.tip.includes('크레딧') && deep.dataset.tip.includes('더 자세히'), '보드형에 [AI 캐릭터 심화] (AI 글자, 말풍선: 더 자세히·크레딧)');
+  ok(deep && deep.dataset.tip.startsWith('AI 캐릭터 심화\n') && deep.dataset.tip.includes('크레딧') && deep.dataset.tip.includes('더 자세하고 풍성하게') && deep.dataset.tip.includes('빈 칸 채우기가 아니에요'), '보드형에 [AI 캐릭터 심화] (AI 글자, 말풍선: 더 자세하고 풍성하게·크레딧)');
   run(`setting.characters[0].memo = '편집부 막내'`);
   answer = '나이: 27살\n- 외모: 둥근 안경, 늘 구겨진 셔츠, 마른 체형\n- 특징: 늘 펜을 귀에 꽂고 다님\n- 성격: 겉은 소심, 속은 단단. 칭찬받으면 귀가 빨개짐\n- 말투: "괜찮아요, 제가 할게요"\n- 목소리 톤: 낮고 조용함\n더할 설정:\n- 아버지가 그만둔 만화가였다\n- 서연에게 원고를 처음 보여 준 사람';
   deep.click(); await wait(80);
@@ -72,6 +72,18 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   const deep2 = [...$$('#s-chars button')].find(b => b.textContent === 'AI 캐릭터 심화'); const n = calls.length;
   deep2.click(); await wait(80);
   ok(calls.length === n + 1 && calls[n].includes('- 메모: 편집부 막내'), '다 찬 인물도 다시 심화 (지금 내용으로)');
+  // 보드형 두 열: 왼쪽 = 시트 그림·짧은 칸(역할·나이·부르는 이름·그림체), 오른쪽 = 긴 칸 (대표님 12-05)
+  const bd = $('#s-chars .char.board'), side = [...bd.querySelectorAll('.cb-side .cf-l')].map(x => x.textContent), main = [...bd.querySelectorAll('.cb-main .cf-l')].map(x => x.textContent);
+  ok(side.join() === '역할,나이,부르는 이름,그림체' && ['외모', '특징', '성격', '말투', '목소리 톤', '메모'].every(x => main.includes(x)) && !main.includes('나이'), '왼쪽 짧은 칸 ' + side.join('·') + ' / 오른쪽 긴 칸 ' + main.join('·'));
+  // [AI 캐릭터 전체 심화]: [보드형][카드형]과 같은 줄 오른쪽, 이름 있는 인물마다 한 번씩
+  const all = $('#b-deep-all');
+  ok(all && all.parentElement === $('#char-view') && all.textContent === 'AI 캐릭터 전체 심화' && all.dataset.tip.startsWith('AI 캐릭터 전체 심화\n') && all.dataset.tip.includes('크레딧'), '[AI 캐릭터 전체 심화]가 보드형·카드형 버튼 줄 오른쪽 (말풍선)');
+  run(`setting.characters.push(Object.assign(newChar('서연'), { role: '편집자' }), newChar('')); renderSetting();`);
+  answer = q => q.includes('### 서연') ? '- 나이: 31살\n- 성격: 냉정하지만 다정함\n더할 설정:\n- 민수의 첫 담당 편집자' : '- 나이: 28살';
+  const na = calls.length; all.click(); await wait(150);
+  ok(calls.length === na + 2 && calls[na].includes('### 민수') && calls[na + 1].includes('### 서연'), '이름 있는 인물 2명을 차례로 (이름 없는 칸은 건너뜀)');
+  ok(run(`setting.characters[0].age`) === '28살' && run(`setting.characters[1].memo`) === '- 민수의 첫 담당 편집자' && run(`setting.characters[1].persona`) === '냉정하지만 다정함', '모든 인물이 보충됨');
+  run(`setting.characters.splice(1); renderSetting();`);
 
   // 3. 시놉시스: 주연·조연·단역 수, AI 인물 더하기
   run(`openSyn(false)`); await wait(10);
@@ -113,8 +125,20 @@ const errs = []; w.addEventListener('error', e => errs.push(e.message));
   nd.click(); await wait(20);
   ok(run('curTab') === 'dir' && !$('#pane-dir').hidden, '[다음 단계] → 작품 연출');
 
+  // 5. 소설 작품: '작품 연출' 자리 탭 = '소설 쓰기' → 소설 글 쓰는 화면 (대표님 12-05 "소설은 어디다가 쓰라고??")
+  run(`setting.medium = 'novel'; doc.scenes = [newNovelScene('')]; render(); applyStatic(); showTab('chars')`);
+  ok($('#tab-dir').textContent === '소설 쓰기' && $('#tab-dir').dataset.tip.startsWith('소설 쓰기 (Alt+4)\n'), '소설에서는 탭 이름이 "소설 쓰기" (말풍선)');
+  $('#tab-dir').click(); await wait(40);
+  ok(run('curTab') === 'conti' && !$('#pane-conti').hidden && run('novelMode()') && $('#tab-dir').classList.contains('on') && $('#pane-dir').hidden, '소설 쓰기 탭 → 소설 글 쓰는 화면 (탭에 불)');
+  run(`showTab('chars')`); w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: '4', altKey: true, bubbles: true })); await wait(40);
+  ok(run('curTab') === 'conti', 'Alt+4도 소설 쓰는 화면');
+  $('#b-chars-next').click(); await wait(40);
+  ok(run('curTab') === 'conti', '캐릭터 시트 [다음 단계]도 소설 쓰는 화면');
+  run(`openDirTab(1)`); ok(run('curTab') === 'dir', '화 계획 고치기(번호를 준 열기)는 그대로 작품 연출 화면');
+  run(`setting.medium = 'webtoon'; applyStatic()`);
+
   // 영어 짝
-  ok(['cv.board', 'btn.charDeep', 'btn.aiCharsAdd', 'chars.newAsk', 'btn.nextChars', 'btn.nextDir', 'cf.tone', 'cast.extra'].every(k => run(`!!I18N.en['${k}'] && !!I18N.ko['${k}']`)), '새 문구 한국어·영어 짝');
+  ok(['cv.board', 'btn.charDeep', 'btn.aiCharsAdd', 'chars.newAsk', 'btn.nextChars', 'btn.nextDir', 'cf.tone', 'cast.extra', 'btn.charDeepAll', 'deep.allDone', 'tab.dir@n', 'tip.tab.dir@n'].every(k => run(`!!I18N.en['${k}'] && !!I18N.ko['${k}']`)), '새 문구 한국어·영어 짝');
   ok(!errs.length, '스크립트 오류 없음 ' + errs.join(' | '));
   process.exit();
 })();

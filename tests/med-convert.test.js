@@ -56,12 +56,14 @@ const ep = (title, n, body, extra = '') => `---\nformat: ndc\ntitle: ${title}\ne
   // 3. 위쪽 [+소설]을 눌렀는데 지금 작품에 쓴 것이 있으면: [이 작품을 소설로 바꾸기] / [새 소설 작품]
   w = mk(memDir('x')); await wait(250); w.__autoAsk = true;
   const $2 = s => w.document.querySelector(s), run2 = s => w.eval(s);
+  w.__autoAsk = undefined; run2(`window.__asks = 0; ask = m => { window.__asks++; return Promise.resolve(true); }`);
   run2(`quickStart('webtoon'); setting.synopsis = '가져갈 시놉시스'; outlineText = '## 1부\\n### 1화 a\\n'`);
   const p = run2(`quickNew('novel')`); await wait(30);
   const acts = [...w.document.querySelectorAll('#prob-acts button')];
   ok($2('#prob-dlg').open && $2('#prob-h').textContent === '지금 작품을 소설로 이어서 쓸까요?' && acts.map(b => b.textContent).join('|') === '이 작품을 소설로 바꾸기|새 소설 작품' && acts.every(b => b.dataset.tip), '[+소설]: 지금 작품을 바꿀지 새로 만들지 가운데 창으로 (말풍선)');
   acts[0].click(); await p; await wait(80);
   ok(run2('medView') === 'novel' && run2('setting.synopsis') === '가져갈 시놉시스' && /1화 a/.test(run2('outlineText')), '[이 작품을 소설로 바꾸기]: 시놉시스·목차 그대로 소설로');
+  ok(run2('window.__asks') === 0, '[이 작품을 소설로 바꾸기]를 고른 뒤 같은 것을 또 묻지 않음 (2026-12-05 점검)');
   ok($2('#qn-novel').dataset.tip.startsWith('새 소설 프로젝트\n') && /시놉시스 탭의 \[매체\]/.test($2('#qn-novel').dataset.tip), '[+소설] 말풍선: 새 작품이고, 지금 작품을 바꾸려면 시놉시스 [매체]');
   w.close();
 

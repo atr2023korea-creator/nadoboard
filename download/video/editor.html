@@ -916,6 +916,7 @@ async function loadEp(path) {
   const ed = ef ? E.parseEdit(await readText(work.files.get(ef))) : E.blankEdit();
   if (!ed.meta.aspect) ed.meta.aspect = A.defaultAspect(work.medium);
   ep = { path, ndc, ed, tl: null, editFile: ef };
+  if ([...$('#ep-sel').options].some(o => o.value === path)) $('#ep-sel').value = path; // 나도보드에서 46화로 열어도 위쪽 화 고르기는 1화로 남던 것 (2026-12-05 점검)
   dirty = false; undoStack = []; redoStack = []; sel = null; now = 0;
   rebuild();
   await Promise.all(ep.tl.clips.map(c => loadClip(c.clip)).concat(ep.tl.audio.map(a => loadAudio(a.path))));

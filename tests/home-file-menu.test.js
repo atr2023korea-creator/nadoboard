@@ -33,5 +33,20 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   ok($('#f-newwork').textContent.includes('New work') && $('#b-new').dataset.tip.endsWith('(Available after you open or create a work.)'), '영어: New work, 이유 글도 영어');
   // 말풍선 자리: 메뉴 오른쪽
   ok(/const dd = target\.closest\('\.dd, \[role="menu"\]'\);/.test(html) && /m\.right \+ 6/.test(html), '메뉴 항목 말풍선은 메뉴 오른쪽에');
+  // 11차: 홈에서 편집·보기 메뉴를 누르면 홈을 닫아 결과가 보이게 (파일 메뉴는 홈에 그대로)
+  run(`prefs.lang = 'ko'; applyStatic(); doc.title = '시험'; updateTitle(); openHome()`);
+  $('#v-rail').click(); await wait();
+  ok($('#home').hidden, '홈에서 보기 > 목차 칸: 홈이 닫혀 결과가 보임');
+  $('#v-rail').click();
+  run(`openHome()`); $('#b-copy').click(); await wait();
+  ok(!$('#home').hidden, '파일 메뉴 항목은 홈을 닫지 않음');
+  // 11차: Alt 를 눌렀다 뗀 뒤(메뉴 줄 포커스) 글자만 눌러도 메뉴가 열림 (윈도우·오피스처럼 Alt → F)
+  run(`closeMenus(); closeHome()`); $('#mb-home').focus();
+  $('#mb-home').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'f', bubbles: true })); await wait();
+  ok($('#m-file').classList.contains('open'), 'Alt → F: 파일 메뉴가 열림');
+  run(`closeMenus()`); $('#mb-file').focus();
+  $('#mb-file').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'v', bubbles: true })); await wait();
+  ok($('#m-view').classList.contains('open'), '메뉴 줄에서 V: 보기 메뉴');
+  run(`closeMenus()`);
   process.exit();
 })();

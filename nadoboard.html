@@ -12291,6 +12291,8 @@ document.querySelectorAll('.tb-menu').forEach(m => {
   // 메뉴가 하나 열려 있으면 다른 메뉴 이름에 마우스만 올려도 옮겨 간다 (탐색기·윈도우 메뉴처럼)
   b.addEventListener('mouseenter', () => { if (document.querySelector('.menubar .tb-menu.open') && !m.classList.contains('open') && m.closest('.menubar')) openMenu(m, false); });
   dd.addEventListener('click', e => { if (e.target.closest('button') && !document.body.classList.contains('narrow')) closeMenus(); });
+  // 홈 화면에서 편집·보기 메뉴를 누르면 홈을 닫아 결과가 보이게 (되돌리기·검사가 홈 뒤에서 일어나 아무 일도 없는 것처럼 보였다. 2026-12-05 점검 11차)
+  if (m.id === 'm-edit' || m.id === 'm-view') dd.addEventListener('click', e => { if (e.target.closest('button:not(:disabled)') && !e.target.closest('.dd-app') && !$('#home').hidden) closeHome(); }); // 데스크톱 창 항목(크게·작게·전체 화면)은 홈에 그대로
   dd.addEventListener('keydown', e => {
     const items = [...dd.querySelectorAll('button:not([hidden]):not(:disabled)')], i = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); }
@@ -12303,6 +12305,11 @@ let altAlone = false;
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.querySelector('.tb-menu.open')) { const b = document.querySelector('.tb-menu.open>button'); closeMenus(); b?.focus(); return; }
   altAlone = e.key === 'Alt';
+  // Alt 를 눌렀다 뗀 뒤(메뉴 줄에 포커스) 글자만 눌러도 그 메뉴가 열린다 — 윈도우·오피스처럼 Alt → F (2026-12-05 점검 11차)
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && document.activeElement?.matches?.('.menubar .mb') && e.key.length === 1) {
+    const m = [...document.querySelectorAll('.menubar .tb-menu')].find(x => x.querySelector('.mb').dataset.key === e.key.toLowerCase());
+    if (m) { e.preventDefault(); openMenu(m); return; }
+  }
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
     const k = e.key.toLowerCase(), m = menus().find(x => x.querySelector('.mb').dataset.key === k);
     if (m) { e.preventDefault(); openMenu(m); return; }

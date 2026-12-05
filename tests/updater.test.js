@@ -14,6 +14,10 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop/package.json'), 
   ok(!pkg.build.win.publisherName && !pkg.build.win.verifyUpdateCodeSignature, '서명 없는 설치 파일: publisherName 을 두지 않아 서명 검사로 막히지 않음 (sha512 로 확인)');
   ok(/--publish never/.test(pkg.scripts['dist:win']) && pkg.dependencies['electron-updater'] === '6.3.9', '만들 때 올리지 않음(릴리스는 총괄이), electron-updater 버전 고정');
   ok(/^\d+\.\d+\.\d+$/.test(pkg.version) && pkg.version !== '0.1.0', '버전 올림 ' + pkg.version);
+  // 2026-12-05 대표님 "새로 깔 때마다 작업표시줄에 고정해놓은 앱아이콘이 사라지는데": 덮어 깔아도 바로 가기·고정을 남김
+  const nsh = fs.readFileSync(path.join(ROOT, 'desktop/build/installer.nsh'), 'utf8'), mainJs = fs.readFileSync(path.join(ROOT, 'desktop/main.js'), 'utf8');
+  ok(pkg.build.nsis.include === 'build/installer.nsh' && /!macro customPageAfterChangeDir[\s\S]*!undef allowToChangeInstallationDirectory[\s\S]*!macroend/.test(nsh), '덮어 깔기(/S·설치 파일 다시 받기)에도 이전 판 제거기에 --keep-shortcuts: 폴더 고르기 화면 뒤에서 표시를 지움');
+  ok(mainJs.includes(`app.setAppUserModelId(process.env.NADO_APP_ID || '${pkg.build.appId}')`), '창의 앱 ID = 바로 가기의 앱 ID (' + pkg.build.appId + ')');
 
   // 2) 개발판은 꺼짐
   const dev = setupUpdater({ app: { isPackaged: false, getVersion: () => '0.1.1' } });

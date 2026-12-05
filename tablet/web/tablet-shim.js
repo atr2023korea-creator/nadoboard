@@ -819,14 +819,38 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
 
   /* ---------- 새 버전 알림 (2026-12-04 대표님 지시: 이용권 시험 사용자들이 버그를 알려 주는 중) ----------
      - 켤 때 한 번 나도 서버에 최신 태블릿판을 묻고(GET /v1/app/latest?app=tablet&v=<판>), 이 앱보다 새 판(code가 큼)이면 아래에 알림 카드.
-     - [받기]: 내려받기 주소를 크롬으로 연다(안드로이드는 앱이 스스로 조용히 설치할 수 없다). https 주소만.
+     - [받기] (2026-12-05 대표님: "홈페이지 안 들어가고 바로 업데이트"): 앱 안에서 APK를 받고(진행 %) 안드로이드 설치 창을 띄운다(NadoUpdate 플러그인).
+       설치 전에 저장 안 한 고침은 먼저 저장. "이 출처의 앱 설치 허용"이 꺼져 있으면 가운데 창으로 알리고 [설정 열기] → 돌아오면 이어서 설치.
+       받기·설치가 안 되면 가운데 창으로 알리고, 그때만 예전처럼 [크롬으로 받기]. 설치 자체는 사용자가 설치 창에서 누른다(앱이 몰래 깔 수 없음). https 주소만.
      - [나중에]: 이번 실행 동안만 숨김. force(꼭 받아야 하는 판)면 [나중에] 없음. 인터넷이 없거나 서버가 모르면 조용히 넘어간다. */
   Object.assign(T.ko, {
-    updTitle: '새 버전이 있어요', updGet: '받기', updGetTip: '받기\n새 버전 앱 파일을 크롬으로 내려받아요. 받은 파일을 열어 설치하면 작품은 그대로 남아요.',
+    updTitle: '새 버전이 있어요', updGet: '받기', updGetTip: '받기\n새 버전을 앱 안에서 바로 받아 설치 창을 띄워요. 저장 안 한 고침은 먼저 저장하고, 작품은 그대로 남아요.',
+    updGetting: '새 버전 받는 중… {p}', updCancel: '멈추기', updCancelTip: '멈추기\n새 버전 받기를 멈춰요. 나중에 다시 받을 수 있어요.',
+    updSaving: '저장 안 한 고침을 저장하는 중…', updOpening: '설치 창을 여는 중… 설치 창에서 [업데이트]를 눌러 주세요.',
+    updAllowH: '앱 설치 허용을 켜 주세요', updAllow: '새 버전을 설치하려면 "이 출처의 앱 설치 허용"을 한 번 켜야 해요.\n1. 아래 [설정 열기]를 눌러요.\n2. 나도보드 아래의 스위치(권한 허용)를 켜요.\n3. 뒤로 가기로 돌아오면 설치가 이어져요.',
+    updAllowStill: '아직 꺼져 있어요. [설정 열기]를 눌러 나도보드 아래 스위치를 켜 주세요.',
+    updSettings: '설정 열기', updSettingsTip: '설정 열기\n안드로이드의 "이 출처의 앱 설치 허용" 화면을 열어요. 나도보드 아래 스위치를 켜고 돌아오세요.',
+    updClose: '닫기', updCloseTip: '닫기\n이 창을 닫아요. 새 버전 알림의 [받기]로 언제든 다시 할 수 있어요.',
+    updFailH: '새 버전을 받지 못했어요', updFail: '{why}\n잠시 뒤 다시 해 보거나, [크롬으로 받기]로 받아 설치해 주세요.',
+    updChrome: '크롬으로 받기', updChromeTip: '크롬으로 받기\n새 버전 앱 파일을 크롬으로 내려받아요. 받은 파일을 열어 설치하면 작품은 그대로 남아요.',
+    updSaveH: '저장하지 못했어요', updSave: '저장 안 한 고침을 저장하지 못해서 설치를 멈췄어요. 직접 저장한 뒤 다시 [받기]를 눌러 주세요.',
+    updAiH: 'AI가 일하는 중이에요', updAi: '설치하면 앱이 다시 켜져서 AI 작업이 멈춰요. AI 작업이 끝난 뒤 다시 [받기]를 눌러 주세요.',
+    updOld: '받은 파일이 지금 앱보다 새 버전이 아니에요.',
     updLater: '나중에', updLaterTip: '나중에\n이번에는 알림을 닫아요. 앱을 다시 켜면 또 알려 줘요.', updForce: '이 버전은 꼭 받아야 해요. 받지 않으면 일부 기능이 안 될 수 있어요.',
   });
   Object.assign(T.en, {
-    updTitle: 'A new version is available', updGet: 'Get', updGetTip: 'Get\nDownload the new app file with Chrome. Open it to install; your works stay as they are.',
+    updTitle: 'A new version is available', updGet: 'Get', updGetTip: 'Get\nDownload the new version right in the app and open the installer. Unsaved changes are saved first; your works stay as they are.',
+    updGetting: 'Downloading the new version… {p}', updCancel: 'Stop', updCancelTip: 'Stop\nStop downloading the new version. You can download it again later.',
+    updSaving: 'Saving unsaved changes…', updOpening: 'Opening the installer… Tap [Update] in the installer.',
+    updAllowH: 'Please allow app installs', updAllow: 'To install the new version, turn on "Allow from this source" once.\n1. Tap [Open settings] below.\n2. Turn on the switch (Allow permission) under NadoBoard.\n3. Go back, and the install continues.',
+    updAllowStill: 'It is still off. Tap [Open settings] and turn on the switch under NadoBoard.',
+    updSettings: 'Open settings', updSettingsTip: 'Open settings\nOpen the Android "Allow from this source" screen. Turn on the switch under NadoBoard and come back.',
+    updClose: 'Close', updCloseTip: 'Close\nClose this window. You can try again anytime with [Get] on the update notice.',
+    updFailH: 'Could not download the new version', updFail: '{why}\nTry again in a moment, or download it with [Download with Chrome] and install it.',
+    updChrome: 'Download with Chrome', updChromeTip: 'Download with Chrome\nDownload the new app file with Chrome. Open it to install; your works stay as they are.',
+    updSaveH: 'Could not save', updSave: 'Unsaved changes could not be saved, so the install was stopped. Save them yourself, then tap [Get] again.',
+    updAiH: 'AI is working', updAi: 'Installing restarts the app and stops the AI job. Tap [Get] again after the AI job finishes.',
+    updOld: 'The downloaded file is not newer than this app.',
     updLater: 'Later', updLaterTip: 'Later\nClose this notice for now. It shows again the next time you open the app.', updForce: 'This version is required. Some features may not work until you install it.',
   });
   const UPDATE_URL_OK = /^https:\/\/([a-z0-9-]+\.)*(nadotool\.com|nadocut\.com|github\.com|githubusercontent\.com|workers\.dev)(\/|$)/i;
@@ -841,20 +865,96 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
     if (!latest || !(+latest.code > code) || !UPDATE_URL_OK.test(String(latest.url || ''))) return null;
     return { version: String(latest.version || '').slice(0, 20), code: +latest.code, url: String(latest.url), notes: String((lang() === 'en' && latest.notesEn) || latest.notes || '').slice(0, 500), force: !!latest.force, current: ver };
   }
+  // 가운데 창 (오류·안내): 버튼 = [{ label, tip, primary, value }] → 누른 버튼의 value (뒤로 가기는 null)
+  function centerAsk(title, text, buttons) {
+    return new Promise(res => {
+      const dlg = el('dialog', { class: 'nt-pick nt-center', 'aria-label': title });
+      const done = v => { dlg.close(); dlg.remove(); res(v); };
+      const row = el('div', { class: 'nt-row nt-end' }, ...buttons.map(b => { const x = el('button', { type: 'button', 'data-tip': b.tip, ...(b.primary ? { class: 'primary' } : {}) }, b.label); x.addEventListener('click', () => done(b.value)); return x; }));
+      dlg.addEventListener('cancel', e => { e.preventDefault(); done(null); });
+      dlg.append(el('h3', {}, title), el('p', { class: 'nt-hint nt-pre' }, text), row);
+      document.body.append(dlg);
+      dlg.showModal();
+    });
+  }
+  const Upd = (() => { try { return plugin('NadoUpdate'); } catch { return null; } })();
+  // 실기기 시험용: adb reverse 로 PC의 시험 APK(http://127.0.0.1:포트/). 플러그인도 디버그 앱에서만 http 를 받아 준다
+  const testUrl = u => global.__nadoUpdateTest === true && /^http:\/\/127\.0\.0\.1:\d+\//.test(u);
+  let installing = null;
+  // [받기]: 앱 안에서 받기 → (AI·저장 확인) → 설치 허용 확인 → 설치 창. 돌려주는 값: 'installer' | 'chrome' | 'cancelled' | 'failed' | 'saveFailed' | 'aiBusy'
+  function installUpdate(u, card) { return installing || (installing = runInstall(u, card).finally(() => { installing = null; })); }
+  async function runInstall(u, card) {
+    const status = card ? card.querySelector('.nt-upd-st') : null, bar = card ? card.querySelector('.nt-upd-bar') : null;
+    const buttons = card ? [...card.querySelectorAll('.nt-row button')] : [];
+    const stop = card ? card.querySelector('.nt-upd-stop') : null;
+    const say = (s, p) => { if (status) { status.hidden = !s; status.textContent = s || ''; } if (bar) { bar.hidden = p == null; if (p != null) bar.value = p; } };
+    const busy = on => buttons.forEach(b => { if (b !== stop) b.disabled = on; });
+    const fail = async why => {
+      say('');
+      const v = await centerAsk(t('updFailH'), t('updFail').replace('{why}', why || ''), [
+        { label: t('updClose'), tip: t('updCloseTip'), value: 'close' },
+        { label: t('updChrome'), tip: t('updChromeTip'), value: 'chrome', primary: true }]);
+      if (v === 'chrome') { try { await global.nadoTablet.openChrome(u.url); return 'chrome'; } catch { /* 열 수 없음 */ } }
+      return 'failed';
+    };
+    if (!Upd || !(UPDATE_URL_OK.test(u.url) || testUrl(u.url))) return fail('');
+    busy(true);
+    try {
+      // 1. 받기 (진행 %)
+      let lis = null;
+      try { lis = await Upd.addListener('progress', e => { const p = e && e.total > 0 ? Math.min(100, Math.round(e.loaded / e.total * 100)) : null; say(t('updGetting').replace('{p}', p == null ? Math.round(((e && e.loaded) || 0) / 1048576) + 'MB' : p + '%'), p); }); } catch { /* 진행 없이 */ }
+      if (stop) { stop.hidden = false; stop.onclick = () => { try { Upd.cancel(); } catch { /* 무시 */ } }; }
+      say(t('updGetting').replace('{p}', '0%'), 0);
+      let got;
+      try { got = await Upd.download({ url: u.url }); }
+      catch (e) { if (e && e.code === 'cancelled') { say(''); return 'cancelled'; } return fail(e && e.message); }
+      finally { if (stop) stop.hidden = true; try { if (lis) lis.remove(); } catch { /* 무시 */ } }
+      if (!got || !got.newer) return fail(t('updOld'));
+      // 2. AI 작업·저장 안 한 고침 (설치하면 앱이 다시 켜진다)
+      let ai = false; try { ai = !!(global.nadoAiBusy && global.nadoAiBusy()); } catch { /* 모름 */ }
+      if (ai) { say(''); await centerAsk(t('updAiH'), t('updAi'), [{ label: t('updClose'), tip: t('updCloseTip'), value: 'close', primary: true }]); return 'aiBusy'; }
+      let dirtyNow = false; try { dirtyNow = !!(global.nadoIsDirty && global.nadoIsDirty()); } catch { /* 모름 */ }
+      if (dirtyNow) {
+        say(t('updSaving'));
+        let ok = false; try { ok = (await global.nadoSaveNow()) !== false && !global.nadoIsDirty(); } catch { ok = false; }
+        if (!ok) { say(''); await centerAsk(t('updSaveH'), t('updSave'), [{ label: t('updClose'), tip: t('updCloseTip'), value: 'close', primary: true }]); return 'saveFailed'; }
+      }
+      // 3. 이 출처의 앱 설치 허용 (꺼져 있으면 설정 화면 → 돌아오면 다시 확인)
+      let allowed = false; try { allowed = !!(await Upd.canInstall()).allowed; } catch { allowed = false; }
+      let first = true;
+      while (!allowed) {
+        say('');
+        const v = await centerAsk(t('updAllowH'), first ? t('updAllow') : t('updAllowStill'), [
+          { label: t('updClose'), tip: t('updCloseTip'), value: 'close' },
+          { label: t('updSettings'), tip: t('updSettingsTip'), value: 'open', primary: true }]);
+        if (v !== 'open') return 'cancelled';
+        first = false;
+        try { allowed = !!(await Upd.openInstallSettings()).allowed; } catch (e) { return fail(e && e.message); }
+      }
+      // 4. 안드로이드 설치 창
+      say(t('updOpening'));
+      try { await Upd.install(); } catch (e) { return fail(e && e.message); }
+      return 'installer';
+    } finally { busy(false); }
+  }
   function updateCard(u) {
     document.querySelector('#nt-update')?.remove();
     const get = el('button', { type: 'button', class: 'primary', 'data-tip': t('updGetTip') }, t('updGet'));
-    get.addEventListener('click', async () => { try { await global.nadoTablet.openChrome(u.url); } catch { /* 열 수 없음: 카드는 그대로 */ } });
-    const row = el('div', { class: 'nt-row nt-end' }, get);
+    get.addEventListener('click', () => installUpdate(u, card));
+    const stop = el('button', { type: 'button', class: 'nt-upd-stop', 'data-tip': t('updCancelTip') }, t('updCancel'));
+    stop.hidden = true;
+    const row = el('div', { class: 'nt-row nt-end' }, stop, get);
     if (!u.force) { const later = el('button', { type: 'button', 'data-tip': t('updLaterTip') }, t('updLater')); later.addEventListener('click', () => card.remove()); row.prepend(later); }
-    const card = el('div', { id: 'nt-update', role: 'status', class: 'nt-update' }, el('b', {}, `${t('updTitle')} (${u.current} → ${u.version})`), ...(u.notes ? [el('p', { class: 'nt-hint' }, u.notes)] : []), ...(u.force ? [el('p', { class: 'nt-hint nt-force' }, t('updForce'))] : []), row);
+    const card = el('div', { id: 'nt-update', role: 'status', class: 'nt-update' }, el('b', {}, `${t('updTitle')} (${u.current} → ${u.version})`), ...(u.notes ? [el('p', { class: 'nt-hint' }, u.notes)] : []), ...(u.force ? [el('p', { class: 'nt-hint nt-force' }, t('updForce'))] : []), el('progress', { class: 'nt-upd-bar', max: '100', value: '0', hidden: '' }), el('p', { class: 'nt-hint nt-upd-st', role: 'status', hidden: '' }), row);
     document.body.append(card);
     return card;
   }
   async function updateOnStart() {
     if (!document.querySelector('#nt-update-style')) document.head.append(el('style', { id: 'nt-update-style' }, `
-.nt-update{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;width:min(520px,calc(100vw - 32px));background:var(--panel,#1c1a17);border:1px solid var(--accent,#e8a259);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px var(--shadow-strong,rgba(0,0,0,.45))}
-.nt-update .nt-hint{margin:6px 0 4px;white-space:pre-line}.nt-update .nt-force{color:var(--danger,#e66)}.nt-update button{min-height:44px;min-width:88px}`));
+.nt-update{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483600;width:min(520px,calc(100vw - 32px));background:var(--panel,#1c1a17);border:1px solid var(--accent,#e8a259);border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px var(--shadow-strong,rgba(0,0,0,.45))}
+.nt-update .nt-hint{margin:6px 0 4px;white-space:pre-line}.nt-update .nt-force{color:var(--danger,#e66)}.nt-update button{min-height:44px;min-width:88px}
+.nt-update .nt-upd-bar{display:block;width:100%;height:10px;margin:8px 0 2px;accent-color:var(--accent,#e8a259)}.nt-update [hidden]{display:none}
+dialog.nt-center{max-width:min(520px,calc(100vw - 32px))}.nt-pre{white-space:pre-line}.nt-center button{min-height:44px;min-width:88px}`));
     const u = await checkUpdate().catch(() => null);
     if (u) updateCard(u);
     return u;
@@ -863,5 +963,5 @@ body.nt-hide19 #rows img,body.nt-hide19 dialog img{filter:blur(22px)}`)));
   global.nadoTablet.showUpdate = async () => { const u = await checkUpdate().catch(() => null); if (u) updateCard(u); return u; };
   if (!sub) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(updateOnStart, 3000)); else setTimeout(updateOnStart, 3000); } // 새 버전 알림은 맨 위 창만 (탭마다 뜨지 않게)
 
-  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf, checkUpdate, updateOnStart }; // 시험용
+  global.__nadoTabletShim = { FileHandle, DirHandle, disk, safeWork, cloudFolder: CloudLib ? cloudFolder : null, syncNow, hooks, googleLogin, apiOf, checkUpdate, updateOnStart, updateCard, installUpdate }; // 시험용
 })(typeof window !== 'undefined' ? window : globalThis);

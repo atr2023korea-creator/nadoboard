@@ -87,7 +87,15 @@ function fakeCap(w) {
   const SocialLogin = { inits: [], logins: 0, outs: 0, async initialize(o) { this.inits.push(o); }, async login(o) { this.logins++; if (this.cancel) throw new Error('User cancelled'); return { provider: o.provider, result: { idToken: 'gid-' + this.logins } }; }, async logout() { this.outs++; } };
   w.__social = SocialLogin;
   const printed = []; const NadoPrint = { print: async o => { printed.push(o); } }; w.__printed = printed; const opened = []; const NadoBrowser = { openChrome: async o => { opened.push(o.url); return { app: w.__browserApp || 'chrome' }; } }; w.__opened = opened;
-  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser })[n] };
+  // 가짜 앱 안 업데이트 플러그인 (NadoUpdatePlugin.java 모양): w.__upd 로 결과를 바꾼다
+  const updLis = [];
+  const NadoUpdate = { calls: [], async addListener(n, f) { updLis.push(f); return { remove: () => updLis.splice(updLis.indexOf(f), 1) }; },
+    async download(o) { this.calls.push(['download', o.url]); const U = w.__upd || {}; for (const l of [...updLis]) { l({ loaded: 5, total: 10 }); l({ loaded: 10, total: 10 }); } if (U.fail) { const e = new Error(U.fail); e.code = 'net'; throw e; } return { size: 10, version: '1.0.1', code: 101, newer: U.newer !== false }; },
+    async cancel() { this.calls.push(['cancel']); }, async canInstall() { this.calls.push(['canInstall']); return { allowed: !!(w.__upd || {}).allowed }; },
+    async openInstallSettings() { this.calls.push(['settings']); if (w.__upd) w.__upd.allowed = w.__upd.allowAfter !== false; return { allowed: !!(w.__upd || {}).allowed }; },
+    async install() { this.calls.push(['install']); } };
+  w.__nadoUpd = NadoUpdate;
+  w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser, NadoUpdate }, registerPlugin: n => ({ Filesystem, App, Share, SocialLogin, NadoPrint, NadoBrowser, NadoUpdate })[n] };
   w.__listeners = listeners; w.__shared = shared;
   w.fetch = async (url, opt = {}) => { if (/\/v1\/app\/latest/.test(url)) { (w.__latestCalls = w.__latestCalls || []).push(url); const L = w.__latest; return { ok: !!L, status: L ? 200 : 404, json: async () => L || { error: "not_found" } }; } fetches.push({ url, opt }); if (/\/v1\/(cloud|auth)/.test(url)) return cloudServer(url, opt); const r = fetchReply(url, opt); return { ok: r.status < 300, status: r.status, json: async () => r.body }; };
 }
@@ -542,9 +550,42 @@ setTimeout(async () => {
     const u = await S.updateOnStart();
     const c = card(), bs = c ? [...c.querySelectorAll('button')] : [];
     ok(u && u.code === 101 && c && /새 버전이 있어요 \(0\.1\.0 → 1\.0\.1\)/.test(c.textContent) && /버그를 고쳤어요/.test(c.textContent), '새 판이면 알림 카드: 지금 판 → 새 판, 바뀐 점 ({tablet:{…}} 모양도 읽음)');
-    ok(bs.length === 2 && bs.every(b => (b.dataset.tip || '').includes('\n')) && !bs.some(b => b.title), '[나중에]·[받기] 모두 말풍선 (철칙 1)');
-    bs.find(b => b.textContent === '받기').click(); await wait(20);
-    ok(w.__opened.at(-1) === 'https://nadotool.com/download/NadoBoard-Tablet-1.0.1.apk' && !!card(), '[받기]: 내려받기 주소를 크롬으로 엶 (카드는 남음)');
+    ok(bs.filter(b => !b.hidden).length === 2 && bs.every(b => (b.dataset.tip || '').includes('\n')) && !bs.some(b => b.title), '[나중에]·[받기] 모두 말풍선 (철칙 1)');
+    // [받기] (2026-12-05 대표님 "홈페이지 안 들어가고 바로 업데이트"): 앱 안에서 받기 → 저장 → 설치 허용 → 설치 창
+    const U = w.__nadoUpd, opened0 = w.__opened.length, dlg = () => doc.querySelector('dialog.nt-center[open]');
+    const press = async label => { const b = [...(dlg()?.querySelectorAll('button') || [])].find(x => x.textContent === label); if (b) b.click(); await wait(20); return !!b; };
+    w.__upd = { allowed: false };
+    run('dirty = true');
+    let saved = 0; const save0 = w.nadoSaveNow; w.nadoSaveNow = async () => { saved++; run('dirty = false'); return true; };
+    const pr = S.installUpdate(u, c);
+    await until(() => dlg());
+    ok(U.calls[0][0] === 'download' && U.calls[0][1] === 'https://nadotool.com/download/NadoBoard-Tablet-1.0.1.apk' && w.__opened.length === opened0, '[받기]: 크롬으로 가지 않고 앱 안에서 받음');
+    ok(c.querySelector('.nt-upd-bar').value === 100, '받는 동안 진행 막대·% 표시 (다 받으면 100)');
+    ok(saved === 1 && !run('dirty'), '설치 전에 저장 안 한 고침을 먼저 저장');
+    const d1 = dlg();
+    ok(d1 && /앱 설치 허용을 켜 주세요/.test(d1.textContent) && /나도보드 아래의 스위치/.test(d1.textContent) && [...d1.querySelectorAll('button')].every(b => (b.dataset.tip || '').includes('\n')), '설치 허용이 꺼져 있으면 가운데 창으로 무엇을 켤지 알림 (버튼 말풍선)');
+    await press('설정 열기');
+    ok(await pr === 'installer' && U.calls.map(x => x[0]).join(',') === 'download,canInstall,settings,install', '[설정 열기] → 돌아와 켜져 있으면 설치 창까지 이어 감');
+    // 받기 실패 → 가운데 창, 그때만 크롬으로 받기
+    U.calls.length = 0; w.__upd = { fail: '받는 중에 끊겼어요.' };
+    const pr2 = S.installUpdate(u, c);
+    await until(() => dlg());
+    ok(/새 버전을 받지 못했어요/.test(dlg().textContent) && /받는 중에 끊겼어요/.test(dlg().textContent) && w.__opened.length === opened0, '받기 실패 → 가운데 창으로 알림');
+    await press('크롬으로 받기');
+    ok(await pr2 === 'chrome' && w.__opened.at(-1) === 'https://nadotool.com/download/NadoBoard-Tablet-1.0.1.apk', '실패했을 때만 [크롬으로 받기]로 예전 길');
+    // 새 판이 아닌 파일·저장 실패·AI 작업 중
+    U.calls.length = 0; w.__upd = { newer: false, allowed: true };
+    const pr3 = S.installUpdate(u, c); await until(() => dlg());
+    ok(/새 버전이 아니에요/.test(dlg().textContent), '받은 파일이 더 새 판이 아니면 설치하지 않음'); await press('닫기'); ok(await pr3 === 'failed' && !U.calls.some(x => x[0] === 'install'), '그때는 설치 창을 띄우지 않음');
+    U.calls.length = 0; w.__upd = { allowed: true }; run('dirty = true'); w.nadoSaveNow = async () => false;
+    const pr4 = S.installUpdate(u, c); await until(() => dlg());
+    ok(/저장하지 못했어요/.test(dlg().textContent), '저장하지 못하면 가운데 창으로 알리고'); await press('닫기'); ok(await pr4 === 'saveFailed' && !U.calls.some(x => x[0] === 'install'), '설치하지 않음 (저장 안 한 글을 지킴)');
+    run('dirty = false'); w.nadoSaveNow = save0;
+    const busy0 = w.nadoAiBusy; w.nadoAiBusy = () => true; U.calls.length = 0;
+    const pr5 = S.installUpdate(u, c); await until(() => dlg());
+    ok(/AI가 일하는 중이에요/.test(dlg().textContent), 'AI 작업 중이면 끝난 뒤 하라고 알림'); await press('닫기'); ok(await pr5 === 'aiBusy' && !U.calls.some(x => x[0] === 'install'), 'AI 작업 중에는 설치하지 않음');
+    w.nadoAiBusy = busy0; w.__upd = null;
+    ok(card().querySelector('.nt-upd-stop').dataset.tip.startsWith('멈추기\n'), '[멈추기]도 말풍선');
     bs.find(b => b.textContent === '나중에').click();
     ok(!card(), '[나중에]: 카드 닫힘');
     w.__latest = { version: '1.0.2', code: 102, url: 'https://github.com/atr2023korea-creator/nado/releases/download/t/NadoBoard-Tablet.apk', force: true };
@@ -552,6 +593,13 @@ setTimeout(async () => {
     ok(card() && ![...card().querySelectorAll('button')].some(b => b.textContent === '나중에') && /꼭 받아야/.test(card().textContent), '꼭 받아야 하는 판(force)은 [나중에] 없이 안내');
     card().remove(); w.__latest = null;
     if (prefs0 === null) w.localStorage.removeItem('nadoboard-prefs'); else w.localStorage.setItem('nadoboard-prefs', prefs0);
+  }
+
+  { // 앱 안 업데이트 네이티브 쪽 (NadoUpdatePlugin.java)
+    const J = 'android/app/src/main/java/com/atrnova/nadoboard/', up = read(J + 'NadoUpdatePlugin.java'), amf = read('android/app/src/main/AndroidManifest.xml');
+    ok(/registerPlugin\(NadoUpdatePlugin\.class\)/.test(read(J + 'MainActivity.java')) && /REQUEST_INSTALL_PACKAGES/.test(amf) && /FileProvider/.test(amf) && /<cache-path/.test(read('android/app/src/main/res/xml/file_paths.xml')), '앱 안 업데이트: 플러그인 등록, 설치 창 권한, FileProvider(캐시 폴더)');
+    ok(/getPackageArchiveInfo/.test(up) && /getPackageName\(\)\.equals\(info\.packageName\)/.test(up) && /code > myCode\(\)/.test(up) && /ACTION_MANAGE_UNKNOWN_APP_SOURCES/.test(up) && /canRequestPackageInstalls/.test(up) && /application\/vnd\.android\.package-archive/.test(up) && /new Intent\(Intent\.ACTION_INSTALL_PACKAGE\)/.test(up), '받은 파일이 나도보드이고 더 새 판인지 확인, 설치 허용 설정 화면, 설치 창 (설치 프로그램으로 바로: 연결 앱 고르기 창 없이)');
+    ok(/FLAG_DEBUGGABLE/.test(up) && !/networkSecurityConfig|cleartext/i.test(amf) && /127\.0\.0\.1/.test(read('android/app/src/debug/res/xml/network_security_config.xml')), 'http(127.0.0.1)는 디버그 앱에서만 (출시판은 https만)');
   }
 
   // 5. 앱이 아닐 때(설치형 웹앱·브라우저)는 아무것도 바꾸지 않음

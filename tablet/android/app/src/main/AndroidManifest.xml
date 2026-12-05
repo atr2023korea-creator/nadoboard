@@ -41,6 +41,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 앱 안 업데이트: 받은 새 판 APK로 안드로이드 설치 창을 띄운다 (설치는 사용자가 그 창에서 누름) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 안드로이드 10 이하에서 문서/NadoBoard 폴더에 작품 저장 (11 이상은 필요 없음) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />

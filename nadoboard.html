@@ -619,6 +619,7 @@ button.img-paused{color:var(--muted);border-style:dashed}
 .res-cards .res-more{font-size:11px;padding:2px 6px;min-height:0}
 @media (pointer:coarse){.scene-size{min-height:44px;font-size:14px}.res-del{opacity:1;width:24px;height:24px;top:-9px;right:-9px}.res-card{width:44px;height:44px}.res-cards .res-more{min-height:44px;min-width:44px}}
 /* 작품 설정 탭(오른쪽 창): 왼쪽 세로 탭 → 오른쪽에 그 묶음만 */
+#set-body .rating-row select{font-size:14px;padding:7px 8px} /* 좁은 오른쪽 창: '휴대폰 1화면 (800×1422)'이 잘리던 것 (2026-12-05 점검) */
 #set-body{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
 #set-body[hidden]{display:none}
 .vtabs{flex:none;width:76px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0}
@@ -11774,8 +11775,11 @@ document.addEventListener('touchend', e => {
 document.addEventListener('click', e => { if (pressShown && Date.now() - lastTouch < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('contextmenu', e => { if (pressShown) e.preventDefault(); });
 document.addEventListener('mouseover', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
-document.addEventListener('focusin', e => { if (touchedRecently()) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
-document.addEventListener('mousedown', () => { if (!touchedRecently()) hideTip(); });
+// 키보드로 옮겨 갔을 때만 포커스 말풍선. 마우스로 창을 열어 첫 칸에 저절로 커서가 가면 띄우지 않는다 (2026-12-05 점검: 시놉시스를 열자마자 작품명 말풍선이 아래 칸을 가렸다. 마우스는 올렸을 때 뜸)
+let lastPointer = 0;
+document.addEventListener('focusin', e => { if (touchedRecently()) return; if (Date.now() - lastPointer < 1500) return; const tg = e.target.closest?.('[data-tip]'); tg ? queueTip(tg) : hideTip(); });
+document.addEventListener('mousedown', () => { lastPointer = Date.now(); if (!touchedRecently()) hideTip(); });
+document.addEventListener('keydown', () => { lastPointer = 0; }, true);
 document.addEventListener('scroll', hideTip, true);
 
 /* ================= 상태 ================= */

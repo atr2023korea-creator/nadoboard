@@ -66,5 +66,8 @@ const wait = (ms = 40) => new Promise(r => setTimeout(r, ms));
   ok(w.document.querySelectorAll('#rows textarea.cell')[1]?.placeholder.startsWith('시청자'), '웹툰 작품의 영상 판: 연출 의도 안내는 시청자');
   run(`medView = 'webtoon'; render()`);
   ok(/render\(\); renderMed\(\);\n  showTab\(curTab\);/.test(html), '판을 바꾸면 위 탭 불을 다시 맞춤');
+  // 11) 마우스로 창을 열어 첫 칸에 저절로 커서가 가면 말풍선을 띄우지 않음(키보드로 옮기면 뜸), 작품 설정 창 고르기 글 잘림
+  ok(/if \(Date\.now\(\) - lastPointer < 1500\) return;/.test(html) && /addEventListener\('keydown', \(\) => \{ lastPointer = 0; \}, true\)/.test(html), '포커스 말풍선은 키보드로 옮겼을 때만');
+  ok(/#set-body \.rating-row select\{font-size:14px/.test(html), '좁은 작품 설정 창의 고르기 글씨');
   process.exit();
 })();

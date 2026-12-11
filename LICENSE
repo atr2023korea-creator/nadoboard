@@ -1,0 +1,21 @@
+Copyright (c) 2026 Jihyun Kim. All rights reserved.
+
+[한국어]
+1. 나도보드 프로그램(편집기 nadoboard.html, 데스크톱판·태블릿판, 서버, 커넥터, 도구, 스킬 규칙 조립 코드 등
+   이 저장소의 코드)의 저작권은 위 저작권자에게 있습니다. 저작권자의 서면 허락 없이 복제·수정·배포·판매하거나,
+   되짜기(역설계)·해체·추출해서 다른 제품에 쓸 수 없습니다. 이용 약관에 따라 설치하고 쓰는 것만 허락됩니다.
+2. 나도콘티 형식 규격(NDC-SPEC.md, NDX-SPEC.md)과 예시 작품(samples/)은
+   CC BY 4.0(https://creativecommons.org/licenses/by/4.0/deed.ko)으로 공개합니다.
+   만든 사람을 밝히면 자유롭게 쓰고 고칠 수 있습니다.
+3. 함께 들어 있는 다른 사람의 소프트웨어(vendor/ 등)는 각자의 라이선스를 따릅니다.
+4. 2026-12-09 이전에 MIT 라이선스로 배포된 판에는 그 판에 한해 당시 라이선스가 적용됩니다.
+
+[English]
+1. The NadoBoard software in this repository (the editor nadoboard.html, the desktop and tablet apps, the server,
+   the connector, the tools and the code that assembles the skill rules) is the property of the copyright holder above.
+   You may not copy, modify, distribute or sell it, or reverse engineer, decompile or extract it for use in another
+   product, without written permission. Installing and using it under the terms of service is the only use allowed.
+2. The NadoConti format specifications (NDC-SPEC.md, NDX-SPEC.md) and the sample works (samples/) are licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). You may use and adapt them with attribution.
+3. Third-party software included here (such as vendor/) is under its own license.
+4. Versions distributed under the MIT License before 2026-12-09 remain under that license for those versions only.

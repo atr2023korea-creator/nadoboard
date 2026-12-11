@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- 나도툴 · 요금 안내 (값의 원본: server/pricing.js · cloud/server.js, 대표님 확정 2026-12-01) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나도툴 · 요금 안내</title>
+<meta name="description" content="나도보드·나도 AI 요금 안내: 무료(내 AI 연결), 기본 9,900원, 웹툰·영상 헤비 업로더 요금제, 추가 크레딧, 나도 클라우드 용량, 환불 규정.">
+<meta property="og:title" content="나도툴 · 요금 안내">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<meta name="theme-color" content="#2b312f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="pricing">
+
+<header class="mast" id="mast"></header>
+
+<main>
+  <section class="wrap page-hero">
+    <p class="kicker" data-i18n="pr.kicker"></p>
+    <h1 data-i18n-html="pr.h"></h1>
+    <p data-i18n="pr.lead"></p>
+  </section>
+
+  <section class="wrap block" id="launch" hidden>
+    <div class="ln-box">
+      <span class="tag" data-i18n="pr.ln.tag"></span>
+      <h2 data-i18n="pr.ln.h"></h2>
+      <p data-i18n="pr.ln.p"></p>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="pr.base.h"></h2>
+    <p class="lead" data-i18n="pr.base.p"></p>
+    <div class="trio price-cards">
+      <article>
+        <span class="tag" data-i18n="pr.free.tag"></span>
+        <h3 data-i18n="pr.free.h"></h3>
+        <p class="price"><b data-i18n="pr.free.price"></b></p>
+        <ul><li data-i18n="pr.free.1"></li><li data-i18n="pr.free.2"></li><li data-i18n="pr.free.3"></li></ul>
+        <a class="pill sm" href="download.html" data-i18n="cta.free" data-tip-key="tip.cta.free"></a>
+      </article>
+      <article class="pick">
+        <span class="tag" data-i18n="pr.basic.tag"></span>
+        <h3 data-i18n="pr.basic.h"></h3>
+        <p class="price"><s class="was" id="ln-was" hidden></s><b data-i18n="pr.basic.price"></b> <small data-i18n="pr.month"></small></p>
+        <p class="ln-note" id="ln-note" data-i18n="pr.ln.card" hidden></p>
+        <ul><li data-i18n="pr.basic.1"></li><li data-i18n="pr.basic.2"></li><li data-i18n="pr.basic.3"></li><li data-i18n="pr.basic.4"></li></ul>
+        <a class="pill sm" href="pay.html?product=plan:basic" data-i18n="pr.buy" data-tip-key="tip.pr.buy"></a>
+      </article>
+      <article id="credits">
+        <span class="tag" data-i18n="pr.pack.tag"></span>
+        <h3 data-i18n="pr.pack.h"></h3>
+        <p class="price"><b data-i18n="pr.pack.price1"></b> <small data-i18n="pr.pack.unit1"></small></p>
+        <p class="price"><b data-i18n="pr.pack.price2"></b> <small data-i18n="pr.pack.unit2"></small></p>
+        <ul><li data-i18n="pr.pack.1"></li><li data-i18n="pr.pack.2"></li></ul>
+        <a class="pill sm ghost" href="pay.html?product=pack:pack100" data-i18n="pr.buyPack" data-tip-key="tip.pr.buyPack"></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="pr.heavy.h"></h2>
+    <p class="lead" data-i18n="pr.heavy.p"></p>
+    <div class="split">
+      <div class="tbl-wrap">
+        <table class="tbl price-tbl">
+          <caption data-i18n="pr.wt.cap"></caption>
+          <thead><tr><th data-i18n="pr.c.plan"></th><th data-i18n="pr.c.price"></th><th tabindex="0" data-i18n="pr.c.refill" data-tip-key="tip.pr.refill"></th><th tabindex="0" data-i18n="pr.c.total" data-tip-key="tip.pr.total"></th><th data-i18n="pr.c.cloud"></th></tr></thead>
+          <tbody data-heavy="webtoon"></tbody>
+        </table>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl price-tbl">
+          <caption data-i18n="pr.vd.cap"></caption>
+          <thead><tr><th data-i18n="pr.c.plan"></th><th data-i18n="pr.c.price"></th><th tabindex="0" data-i18n="pr.c.refill" data-tip-key="tip.pr.refill"></th><th tabindex="0" data-i18n="pr.c.total" data-tip-key="tip.pr.total"></th><th data-i18n="pr.c.cloud"></th></tr></thead>
+          <tbody data-heavy="video"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="note" data-i18n-html="pr.heavy.note"></p>
+    <p><a class="pill sm ghost" href="pay.html" data-i18n="pr.buyHeavy" data-tip-key="tip.pr.buyHeavy"></a></p>
+  </section>
+
+  <section class="wrap block">
+    <h2 data-i18n="pr.cloud.h"></h2>
+    <p class="lead" data-i18n="pr.cloud.p"></p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="pr.c.plan"></th><th data-i18n="pr.c.cloud"></th><th data-i18n="pr.c.ver"></th></tr></thead>
+        <tbody>
+          <tr><td data-i18n="pr.free.h"></td><td>1GB</td><td data-i18n="pr.ver.free"></td></tr>
+          <tr><td data-i18n="pr.basic.h"></td><td>20GB</td><td data-i18n="pr.ver.basic"></td></tr>
+          <tr><td data-i18n="pr.cl.w1"></td><td>100GB</td><td data-i18n="pr.ver.basic"></td></tr>
+          <tr><td data-i18n="pr.cl.d1"></td><td>500GB</td><td data-i18n="pr.ver.big"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap block" id="refund">
+    <h2 data-i18n="pr.rf.h"></h2>
+    <ul class="feat-list">
+      <li><b data-i18n="pr.rf.1.h"></b><span data-i18n="pr.rf.1.p"></span></li>
+      <li><b data-i18n="pr.rf.2.h"></b><span data-i18n="pr.rf.2.p"></span></li>
+      <li><b data-i18n="pr.rf.3.h"></b><span data-i18n="pr.rf.3.p"></span></li>
+      <li><b data-i18n="pr.rf.4.h"></b><span data-i18n="pr.rf.4.p"></span></li>
+      <li><b data-i18n="pr.rf.5.h"></b><span data-i18n="pr.rf.5.p"></span></li>
+    </ul>
+    <p class="note" data-i18n-html="pr.rf.note"></p>
+  </section>
+</main>
+<footer class="foot" id="foot"></footer>
+
+<script src="biz.js"></script>
+<script src="shell.js"></script>
+<script src="pages-i18n.js"></script>
+<script src="data/plans.js"></script>
+<script src="data/launch.js"></script>
+<script src="main.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!doctype html>
+<!-- 나도툴 · nadotool.com 홈페이지 (새벽 밤하늘). 나도콘티(.ndc)·나도보드: 대한민국에서 만듦 (2026-11-29 처음 공개) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>나도툴 · 누구나 작가가 될 수 있으니까</title>
+<meta name="description" content="누구나 작가가 될 수 있으니까. 시놉시스 한 줄에서 컷과 그림까지, 내 AI와 함께 웹툰을 만드는 나도보드.">
+<meta property="og:title" content="나도툴 · 누구나 작가가 될 수 있으니까">
+<meta property="og:description" content="시놉시스 한 줄에서 컷과 그림까지. 열린 형식, 내 AI로 무료, 작가가 운전대를 잡는 웹툰 편집기.">
+<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<meta property="og:url" content="https://nadotool.com/">
+<meta name="theme-color" content="#2b312f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="mast" id="mast"></header>
+
+<main>
+  <!-- 첫 화면: 실제 컷으로 채운 콜라주 위에 한 줄 -->
+  <section class="hero" id="home">
+    <div class="collage" id="collage" aria-hidden="true"></div>
+    <div class="hero-in">
+      <span class="eyebrow" data-i18n="hero.eyebrow"></span>
+      <h1 data-i18n-html="hero.h"></h1>
+      <p class="lead" data-i18n="hero.p"></p>
+      <div class="actions">
+        <a class="pill" href="download.html" data-i18n-html="cta.free.arrow" data-tip-key="tip.cta.free"></a>
+        <a class="pill ghost" href="#demo" data-i18n="hero.watch" data-tip-key="tip.hero.watch"></a>
+      </div>
+      <p class="note-sm" data-i18n="hero.note"></p>
+    </div>
+  </section>
+
+  <!-- 스스로 움직이는 편집기 데모 -->
+  <section class="sec" id="demo">
+    <div class="wrap">
+      <div class="sec-h">
+        <p class="kicker" data-i18n="demo.kicker"></p>
+        <h2 data-i18n="demo.h"></h2>
+        <p data-i18n="demo.p"></p>
+      </div>
+      <div class="demo">
+        <div class="win">
+          <div class="win-bar"><i></i><i></i><i></i><span>나도리의첫원고_1화.ndc</span>
+            <div class="bar-r"><b data-i18n="demo.bar.claude"></b><b data-i18n="demo.bar.save"></b></div>
+          </div>
+          <div class="progress"><b id="d-prog"></b></div>
+          <div class="stage" id="stage">
+
+            <!-- 1. 시놉시스 -->
+            <div class="scene" data-scene="0">
+              <div class="d-box" style="height:100%">
+                <div class="d-label"><span data-i18n="d1.syn"></span><em data-i18n="d1.syn.em"></em></div>
+                <div class="typing" id="d-typing"></div>
+                <div class="chips"><span class="on" data-i18n="d1.g1"></span><span class="on" data-i18n="d1.g2"></span><span data-i18n="d1.g3"></span><span data-i18n="d1.g4"></span></div>
+                <span class="d-btn" data-i18n="d1.btn"></span>
+              </div>
+            </div>
+
+            <!-- 2. 캐릭터 시트 -->
+            <div class="scene" data-scene="1">
+              <div class="cards2">
+                <div class="ccard"><img src="assets/nadori/card-front.jpg" alt="" loading="lazy"><div><h4 data-i18n="d2.n1"></h4><dl><dt data-i18n="d2.look"></dt><dd data-i18n="d2.l1"></dd><dt data-i18n="d2.voice"></dt><dd data-i18n="d2.v1"></dd></dl></div></div>
+                <div class="ccard"><img src="assets/nadori/card-tied.jpg" alt="" loading="lazy"><div><h4 data-i18n="d2.n2"></h4><dl><dt data-i18n="d2.look"></dt><dd data-i18n="d2.l2"></dd><dt data-i18n="d2.voice"></dt><dd data-i18n="d2.v2"></dd></dl></div></div>
+              </div>
+            </div>
+
+            <!-- 3. 목차 만들기 -->
+            <div class="scene" data-scene="2">
+              <div class="d-box" style="height:100%">
+                <div class="d-label"><span data-i18n="d1.out"></span><em data-i18n="d1.out.em"></em></div>
+                <ul class="tree-ui" id="d-tree">
+                  <li class="p" data-i18n="d1.t1"></li>
+                  <li class="e"><span data-i18n="d1.t2"></span><small data-i18n="d1.t2s"></small></li>
+                  <li class="c" data-i18n="d1.t3"></li>
+                  <li class="e"><span data-i18n="d1.t4"></span><small data-i18n="d1.t4s"></small></li>
+                  <li class="e"><span data-i18n="d1.t5"></span><small data-i18n="d1.t5s"></small></li>
+                  <li class="p" data-i18n="d1.t6"></li>
+                </ul>
+                <span class="d-btn" data-i18n="d1.btn2"></span>
+              </div>
+            </div>
+
+            <!-- 4. 작품 연출(콘티 표) -->
+            <div class="scene" data-scene="3">
+              <div class="d-box" style="height:100%">
+                <div class="d-label"><span data-i18n="d3.h"></span><em data-i18n="d3.em"></em></div>
+                <table class="cut-tbl">
+                  <thead><tr class="in"><th data-i18n="d3.c0"></th><th data-i18n="d3.c1"></th><th data-i18n="d3.c2"></th><th data-i18n="d3.c3"></th></tr></thead>
+                  <tbody id="d-rows">
+                    <tr><td>#1-1</td><td data-i18n="d3.r1a"></td><td data-i18n="d3.r1b"></td><td class="dlg" data-i18n="d3.r1c"></td></tr>
+                    <tr><td>#1-2</td><td data-i18n="d3.r2a"></td><td data-i18n="d3.r2b"></td><td class="dlg" data-i18n="d3.r2c"></td></tr>
+                    <tr><td>#1-3</td><td data-i18n="d3.r3a"></td><td data-i18n="d3.r3b"></td><td class="dlg" data-i18n="d3.r3c"></td></tr>
+                    <tr><td>#1-4</td><td data-i18n="d3.r4a"></td><td data-i18n="d3.r4b"></td><td class="dlg" data-i18n="d3.r4c"></td></tr>
+                    <tr><td>#1-5</td><td data-i18n="d3.r5a"></td><td data-i18n="d3.r5b"></td><td class="dlg" data-i18n="d3.r5c"></td></tr>
+                  </tbody>
+                </table>
+                <span class="add-row" data-i18n="d3.add"></span>
+              </div>
+            </div>
+
+            <!-- 결과: 그림 -->
+            <div class="scene" data-scene="4">
+              <div class="gen">
+                <div class="d-box">
+                  <div class="d-label"><span data-i18n="d4.h"></span><em data-i18n="d4.em"></em></div>
+                  <div class="prompt">korean webtoon panel, long shot, wide building rooftop under a huge clear afternoon sky, small 24-year-old young woman standing in the middle, light-brown short bob, green eyes, ink dip pen behind her right ear, white short-sleeved sailor-suit cosplay outfit with navy collar and red scarf, holding a sketchbook, hopeful mood, clean anime style, all ages, no text</div>
+                </div>
+                <div class="shots" id="d-shots">
+                  <figure class="pick"><img src="assets/nadori/scene/long.webp" alt="" loading="lazy"><figcaption data-i18n="d4.f1"></figcaption></figure>
+                  <figure><img src="assets/nadori/scene/ms.webp" alt="" loading="lazy"><figcaption data-i18n="d4.f2"></figcaption></figure>
+                  <figure><img src="assets/nadori/scene/cu.webp" alt="" loading="lazy"><figcaption data-i18n="d4.f3"></figcaption></figure>
+                  <figure><img src="assets/nadori/scene/low.webp" alt="" loading="lazy"><figcaption data-i18n="d4.f4"></figcaption></figure>
+                </div>
+              </div>
+            </div>
+
+            <!-- 결과: 나도컷에 올리기 -->
+            <div class="scene" data-scene="5">
+              <div class="pub">
+                <div class="phone" aria-hidden="true">
+                  <div class="strip">
+                    <img src="assets/nadori/scene/long.webp" alt=""><img src="assets/nadori/scene/fg.webp" alt=""><img src="assets/nadori/scene/cu.webp" alt=""><img src="assets/nadori/scene/high.webp" alt="">
+                    <img src="assets/nadori/scene/low.webp" alt=""><img src="assets/nadori/scene/ms.webp" alt=""><img src="assets/nadori/scene/side.webp" alt=""><img src="assets/nadori/scene/space.webp" alt="">
+                  </div>
+                </div>
+                <div class="pub-info">
+                  <h4 data-i18n="d5.h"></h4>
+                  <p data-i18n="d5.p"></p>
+                  <ol class="pub-steps" id="d-steps">
+                    <li><b>1</b><span data-i18n="d5.s1"></span></li>
+                    <li><b>2</b><span data-i18n="d5.s2"></span></li>
+                    <li><b>3</b><span data-i18n="d5.s3"></span></li>
+                    <li><b>4</b><span data-i18n="d5.s4"></span></li>
+                  </ol>
+                  <span class="toast" id="d-toast" data-i18n="d5.toast"></span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="tabs" role="tablist" data-i18n-aria="demo.tabs">
+          <button type="button" role="tab" data-go="0" data-i18n="tab.0" data-tip-key="tip.tab.0"></button>
+          <button type="button" role="tab" data-go="1" data-i18n="tab.1" data-tip-key="tip.tab.1"></button>
+          <button type="button" role="tab" data-go="2" data-i18n="tab.2" data-tip-key="tip.tab.2"></button>
+          <button type="button" role="tab" data-go="3" data-i18n="tab.3" data-tip-key="tip.tab.3"></button>
+          <button type="button" role="tab" data-go="4" data-i18n="tab.4" data-tip-key="tip.tab.4"></button>
+          <button type="button" role="tab" data-go="5" data-i18n="tab.5" data-tip-key="tip.tab.5"></button>
+        </div>
+        <button class="mini demo-play" id="d-play" type="button" aria-pressed="false" data-tip-key="tip.demo.play"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 나도 제품 여덟 가지 -->
+  <section class="sec" id="products">
+    <div class="wrap">
+      <div class="sec-h">
+        <p class="kicker" data-i18n="home.prod.kicker"></p>
+        <h2 data-i18n="home.prod.h"></h2>
+      </div>
+      <div class="pgrid" id="prod-strip"></div>
+      <p class="center"><a class="pill ghost" href="products.html" data-i18n="home.prod.all" data-tip-key="tip.m.all"></a></p>
+    </div>
+  </section>
+
+  <!-- 차별점 4가지 -->
+  <section class="sec" id="why">
+    <div class="wrap">
+      <div class="sec-h">
+        <p class="kicker" data-i18n="diff.kicker"></p>
+        <h2 data-i18n="diff.h"></h2>
+      </div>
+      <div class="diff">
+        <article><div class="ico" aria-hidden="true">{ }</div><h3 data-i18n="diff.1.h"></h3><p data-i18n="diff.1.p"></p></article>
+        <article><div class="ico" aria-hidden="true">₩0</div><h3 data-i18n="diff.2.h"></h3><p data-i18n="diff.2.p"></p></article>
+        <article><div class="ico" aria-hidden="true">◎</div><h3 data-i18n="diff.3.h"></h3><p data-i18n="diff.3.p"></p></article>
+        <article><div class="ico" aria-hidden="true">→</div><h3 data-i18n="diff.4.h"></h3><p data-i18n="diff.4.p"></p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 대상별 -->
+  <section class="sec" id="start">
+    <div class="wrap">
+      <div class="sec-h">
+        <p class="kicker" data-i18n="who.kicker"></p>
+        <h2 data-i18n="who.h"></h2>
+      </div>
+      <div class="who">
+        <article>
+          <span class="tag" data-i18n="who.a.tag"></span>
+          <h3 data-i18n="who.a.h"></h3>
+          <ul><li data-i18n-html="who.a.1"></li><li data-i18n-html="who.a.2"></li><li data-i18n-html="who.a.3"></li></ul>
+        </article>
+        <article>
+          <span class="tag" data-i18n="who.b.tag"></span>
+          <h3 data-i18n="who.b.h"></h3>
+          <ul><li data-i18n-html="who.b.1"></li><li data-i18n-html="who.b.2"></li><li data-i18n-html="who.b.3"></li></ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 만든 사람 이야기 -->
+  <section class="sec">
+    <div class="wrap story">
+      <figure>
+        <img src="assets/rain-cut.jpg" width="1122" height="1402" loading="lazy" decoding="async" data-i18n-alt="cut.alt" alt="">
+        <figcaption data-i18n="cut.cap"></figcaption>
+      </figure>
+      <div>
+        <blockquote data-i18n="story.q"></blockquote>
+        <p class="by" data-i18n="story.by"></p>
+        <div class="flow-mini">
+          <span><b>01</b><span data-i18n="flow.1"></span></span>
+          <span><b>02</b><span data-i18n="flow.2"></span></span>
+          <span><b>03</b><span data-i18n="flow.3"></span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 대표 캐릭터 나도리 -->
+  <section class="sec" id="nadori">
+    <div class="wrap nr-teaser">
+      <img src="assets/nadori/hope.jpg" width="320" height="320" loading="lazy" decoding="async" data-i18n-alt="nr.alt" alt="">
+      <div>
+        <p class="kicker" data-i18n="home.nadori.kicker"></p>
+        <h2 data-i18n="home.nadori.h"></h2>
+        <p data-i18n="home.nadori.p"></p>
+        <a class="pill sm ghost" href="nadori.html" data-i18n="home.nadori.more" data-tip-key="tip.home.nadori"></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 마지막 권유 -->
+  <section class="sec" style="padding-top:0">
+    <div class="wrap final">
+      <h2 data-i18n="final.h"></h2>
+      <p data-i18n="final.p"></p>
+      <div class="actions">
+        <a class="pill" href="download.html" data-i18n-html="cta.free.arrow" data-tip-key="tip.cta.free"></a>
+        <a class="pill ghost" href="make.html" data-i18n="final.more" data-tip-key="tip.nav.make"></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+
+<script src="biz.js"></script>
+<script src="shell.js"></script>
+<script src="pages-i18n.js"></script>
+<script src="data/products.js"></script>
+<script src="main.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

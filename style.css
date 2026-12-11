@@ -462,6 +462,9 @@ html.drawer-open{overflow:hidden}
 .steps h2,.g-extra h2{font-size:19px;margin-bottom:6px}
 .steps p,.g-extra p{color:var(--sub);font-size:15px}
 .g-extra{margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
+/* 사용법 영상 만드는 순서 (#video) */
+.vsteps{margin-top:12px}.vsteps li{padding:16px}.vsteps h3{font-size:17px;margin:0 0 4px}.vsteps p{margin:0}
+.vtips-h{font-size:16px;margin:18px 0 6px}.vtips{margin:0;padding-left:1.2em;color:var(--sub);font-size:15px;line-height:1.7}.vtips b{color:var(--fg)}
 .guide-wrap>.steps,.guide-wrap>.g-extra,.guide-wrap>.g-more{grid-column:2}
 /* 사용법: 한눈에 보는 작업 순서 */
 .wf{padding-bottom:34px}

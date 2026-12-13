@@ -7,7 +7,7 @@ window.NADO_PLANS = {
  },
  "image": 7,
  "basic": {
-  "credits": 250,
+  "credits": 700,
   "krw": 9900,
   "cloudGB": 20
  },

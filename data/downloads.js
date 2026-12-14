@@ -6,7 +6,7 @@
 const NADO_DL_READY = { pc: true, tablet: true, memo: false };
 /* 설치 파일의 SHA-256 (파일이 바뀌지 않았는지 확인하는 값). 릴리스 때 여기만 바꾼다: PowerShell에서
    Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256 → Hash 값(64글자)을 그대로 붙여 넣기. 비어 있으면 화면에 줄을 띄우지 않는다. */
-const NADO_DL_SHA256 = { pc: '4032FC6A4C6C0B0295519F9991C06AD5BE9A835090D7613520A829C05BF5EB49' };
+const NADO_DL_SHA256 = { pc: '12A6E8452B2B3938DE5F14488A636473C9634640C8DF94E41C37DCC7D69F28BB' };
 
 (function () {
   const API = 'https://nado-api.atr2023korea.workers.dev';

@@ -109,7 +109,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rl-grp{font-weight:600;font-size:14px;margin:12px 0 4px}
 .rl-who{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-start;min-height:44px;padding:4px 6px;margin-top:4px}
 .rl-who[aria-expanded=false]{opacity:.75}
-.rl-who{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rl-who{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rl-who.rl-dragging{opacity:.3}
 .rl-ghost{position:fixed;z-index:200;pointer-events:none;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.35);border-radius:8px;opacity:.95}
 .rl-drop{height:3px;background:var(--accent,#3b82f6);border-radius:2px;margin:2px 0}
@@ -1389,6 +1389,7 @@ function rlWhoDrag(head, gk, ps, render) {
       document.body.append(ghost); head.classList.add('rl-dragging');
       drag = { ghost, mark, dy: sy - r.top, dlg, y: sy, to: -1, raf: 0 };
       try { head.setPointerCapture(e.pointerId); } catch { }
+      addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
       const tick = () => { // 창 끝 가까이면 저절로 스크롤
         if (!drag) return; const b = drag.dlg.getBoundingClientRect(), edge = 56;
         const v = drag.y < b.top + edge ? -Math.ceil((b.top + edge - drag.y) / 4) : drag.y > b.bottom - edge ? Math.ceil((drag.y - b.bottom + edge) / 4) : 0;
@@ -1398,24 +1399,28 @@ function rlWhoDrag(head, gk, ps, render) {
       drag.raf = requestAnimationFrame(tick); place();
     }, 450);
   });
-  const place = () => { // 놓을 자리: 손가락 위치보다 아래에 있는 첫 머리줄 앞 (없으면 묶음 끝)
+  const place = (d = drag) => { // 놓을 자리: 지금 스크롤 위치로 줄 위치를 매번 다시 재서, 손가락보다 아래에 있는 첫 머리줄 앞 (없으면 묶음 끝). 끌던 줄 자신은 세지 않음
+    if (!d) return;
     const hs = heads(); let to = hs.length;
-    for (let i = 0; i < hs.length; i++) { const r = hs[i].getBoundingClientRect(); if (drag.y < r.top + r.height / 2) { to = i; break; } }
-    drag.to = to;
+    for (let i = 0; i < hs.length; i++) { if (hs[i] === head) continue; const r = hs[i].getBoundingClientRect(); if (d.y < r.top + r.height / 2) { to = i; break; } }
+    d.to = to;
     const last = hs[hs.length - 1], after = last.nextElementSibling?.classList.contains('rl-pick') ? last.nextElementSibling : last;
-    if (to < hs.length) hs[to].before(drag.mark); else after.after(drag.mark);
+    if (to < hs.length) hs[to].before(d.mark); else after.after(d.mark);
   };
-  head.addEventListener('pointermove', e => {
-    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop(); // 길게 누르기 전에 움직이면 보통 스크롤
+  const move = e => {
+    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop(); // 길게 누르기 전에 움직이면 끌기 아님
     if (!drag) return;
     e.preventDefault(); drag.y = e.clientY; drag.ghost.style.top = (e.clientY - drag.dy) + 'px'; place();
-  });
-  const end = async e => {
+  };
+  head.addEventListener('pointermove', move);
+  // 12-17 대표님 "잡아서 스크롤하고 나서 안 들어가져": 끌다가 목록이 스크롤되면 브라우저가 손가락을 스크롤로 가져가며 pointercancel을 보냈고, 그때 놓기를 버렸음.
+  // 이제 머리줄은 touch-action:none(스크롤로 안 가져감), 끄는 동안은 창 전체에서 손가락을 따라가고, 취소가 와도 마지막에 표시한 자리에 놓는다
+  const end = async () => {
     stop(); if (!drag) return;
-    const d = drag; drag = null; cancelAnimationFrame(d.raf); d.ghost.remove(); d.mark.remove(); head.classList.remove('rl-dragging');
-    if (e.type === 'pointercancel') return;
+    const d = drag; drag = null; cancelAnimationFrame(d.raf); removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    place.call(null, d); d.ghost.remove(); d.mark.remove(); head.classList.remove('rl-dragging');
     const names = heads().map(h => h._name), from = names.indexOf(head._name); if (from < 0) return;
-    let to = d.to; if (to > from) to--; if (to === from) return;
+    let to = d.to; if (to > from) to--; if (to < 0 || to === from) return;
     names.splice(from, 1); names.splice(to, 0, head._name);
     RL.order[gk] = names; await kv.set('rl-order', RL.order);
     const top = d.dlg.scrollTop; render(); d.dlg.scrollTop = top;

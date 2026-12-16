@@ -83,6 +83,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .dlg.bad h2{color:var(--bad)}
 .dlg video.big{width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
 #rl-vid,#ch-res{width:auto;max-width:100%;max-height:70vh;aspect-ratio:9/16;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
+.my-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.my-grid button{display:flex;flex-direction:column;gap:4px;padding:4px;align-items:stretch;min-height:0}
+.my-grid video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:#000;pointer-events:none}
+.my-grid span{font-size:12px;line-height:1.3;text-align:left}
+.my-snack{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 14px;border-radius:99px;display:flex;gap:8px;align-items:center;z-index:60}
+.my-snack button{min-height:36px;padding:2px 12px;background:transparent;color:inherit;border-color:currentColor}
 #ch-vid-prev{max-height:40vh;max-width:100%;display:block;margin:0 auto;border-radius:8px;background:#000}
 .rl-form{display:grid;grid-template-columns:7.5em 1fr;gap:8px 10px;align-items:start}
 .rl-form label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:8px;font-size:14px}
@@ -171,7 +177,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="b-pass" data-ic="ticket" data-i18n="acct.pass" data-tip-key="tip.acctPass"></button><button id="b-plans" data-ic="card" data-i18n="acct.plans" data-tip-key="tip.acctPlans"></button><button id="b-acct-out" class="ghost" data-i18n="set.logout" data-tip-key="tip.logout"></button></div>
     </div>
     <button id="b-reels" class="pri" data-ic="video" data-i18n="reels.open" data-tip-key="tip.reelsOpen" style="width:100%;margin-bottom:8px"></button>
-    <button id="b-chal" data-ic="video" data-i18n="chal.open" data-tip-key="tip.chalOpen" style="width:100%;margin-bottom:10px"></button>
+    <div class="row" style="gap:8px;margin-bottom:10px"><button id="b-chal" class="grow" data-ic="video" data-i18n="chal.open" data-tip-key="tip.chalOpen"></button><button id="b-my" data-ic="list" data-i18n="my.open" data-tip-key="tip.myOpen"></button></div>
     <div class="row" style="margin-bottom:8px"><div class="grow muted" id="works-sum"></div><button id="b-reload" data-i18n="works.reload" data-tip-key="tip.reload"></button></div>
     <div id="works"></div>
   </section>
@@ -252,6 +258,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
     </div>
   </section>
   <input id="f-chvid" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden>
+  <!-- 12-17 대표님 "내가 만든 릴스 모아서 볼 수 있었으면 좋겠어": 폰 안에 보관한 결과 영상 최신순 바둑판 -->
+  <section id="v-my" class="view" hidden>
+    <div class="row" style="margin-bottom:8px"><div class="grow muted" id="my-sum"></div></div>
+    <div id="my-grid" class="my-grid"></div>
+  </section>
   <!-- 그림 폴더 -->
   <section id="v-assets" class="view" hidden>
     <div class="row" style="margin-bottom:10px"><div class="grow muted" id="assets-sum"></div><button id="b-up" class="pri" data-ic="upload" data-i18n="assets.upload" data-tip-key="tip.upload"></button></div>
@@ -284,6 +295,8 @@ const I18N = {
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
     'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
+    'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지를 최신순으로 모아 봐요. 영상은 이 폰에만 보관돼요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생하고 저장·공유·지우기·다시 만들기를 할 수 있어요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
+    'my.del': '지우기', 'tip.myDel': '지우기\n이 영상을 이 폰에서 지워요. 잠깐 동안 되돌릴 수 있어요.', 'my.again': '다시 만들기', 'tip.myAgain': '다시 만들기\n같은 시트·글을 만들기 화면에 채워 넣어요. 바로 만들지는 않아요(크레딧 안 듦).', 'my.deleted': '릴스를 지웠어요', 'my.undo': '되돌리기', 'tip.myUndo': '되돌리기\n방금 지운 릴스를 다시 살려요.', 'my.gone': '이 영상 파일을 찾지 못했어요.', 'my.big': '내 릴스가 500MB를 넘었어요. 오래된 것은 폰에 저장한 뒤 지워 주세요.', 'my.keepFail': '영상을 내 릴스에 보관하지 못했어요. [폰에 저장]으로 따로 저장해 주세요.', 'my.againDone': '같은 글·시트를 채웠어요. 고친 뒤 [AI 영상 만들기]를 눌러요.', 'my.againChal': '같은 인물을 채웠어요. 따라 할 영상을 다시 올려 주세요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -381,6 +394,8 @@ const I18N = {
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
     'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
+    'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos and AI reels challenges made on this phone, newest first. The videos are kept on this phone only.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large and save, share, delete or make it again.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
+    'my.del': 'Delete', 'tip.myDel': 'Delete\nDelete this video from this phone. You can undo for a moment.', 'my.again': 'Make again', 'tip.myAgain': 'Make again\nFill the same sheets and text into the make screen. Nothing is made right away (no credits).', 'my.deleted': 'Reel deleted', 'my.undo': 'Undo', 'tip.myUndo': 'Undo\nBring back the reel you just deleted.', 'my.gone': 'Could not find this video file.', 'my.big': 'My reels is over 500 MB. Save old ones to your phone and delete them.', 'my.keepFail': 'Could not keep the video in My reels. Save it with [Save to phone].', 'my.againDone': 'Filled in the same text and sheets. Edit, then tap [AI make video].', 'my.againChal': 'Filled in the same people. Upload the video to follow again.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -502,6 +517,7 @@ const kv = (() => {
     async get(k) { const v = await tx('readonly', s => s.get(k)); return v ?? mem.get(k) ?? null; },
     async set(k, v) { mem.set(k, v); await tx('readwrite', s => s.put(v, k)); },
     async del(k) { mem.delete(k); await tx('readwrite', s => s.delete(k)); },
+    async put(k, v) { if (await db()) await tx('readwrite', s => s.put(v, k)); else mem.set(k, v); }, // 큰 값(영상): 메모리에 따로 두지 않음
   };
 })();
 
@@ -529,6 +545,7 @@ const ICONS = {
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16.5l-5-5-9.5 8"/>',
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
   ticket: '<path d="M4 7.5h16v3a1.8 1.8 0 000 3v3H4v-3a1.8 1.8 0 000-3z"/><path d="M14 7.5v9" stroke-dasharray="1.5 1.5"/>', card: '<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17M7 14.5h3"/>',
+  list: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 20h16"/>', download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16"/>',
   pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16v4"/>',
   book: '<path d="M5 4.5h6a1.5 1.5 0 0 1 1 .4 1.5 1.5 0 0 1 1-.4h6V19h-6a1.5 1.5 0 0 0-1 .5 1.5 1.5 0 0 0-1-.5H5z"/><path d="M12 5v14"/>',
@@ -604,7 +621,7 @@ async function problem(e, retry) {
 function show(view, title) {
   S.view = view;
   if (view !== 'read') S.readRun = null;
-  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal']) $('#v-' + v).hidden = v !== view;
+  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal', 'my']) $('#v-' + v).hidden = v !== view;
   $('#b-back').hidden = view === 'login' || view === 'works';
   $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
   $('#h-title').textContent = title || t('app.name');
@@ -1507,6 +1524,7 @@ async function makeReel() {
     const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
     if (RL.url) URL.revokeObjectURL(RL.url);
     RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+    myKeep(bytes, { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: $('#rl-art').value, fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])) });
     $('#rl-vid').src = RL.url; $('#rl-out').hidden = false; rlState(t('reels.done'));
     $('#rl-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { await rlFail(e); }
@@ -1604,6 +1622,7 @@ async function makeChal() {
     const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
     if (CH.url) URL.revokeObjectURL(CH.url);
     CH.bytes = bytes; CH.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+    myKeep(bytes, { kind: 'chal', sheets: CH.sheets.map(x => x.tag), text: link, sec: CH.sec });
     $('#ch-res').src = CH.url; $('#ch-out').hidden = false; chState(t('reels.done'));
     $('#ch-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { chState(''); if (chalNotReady(e)) await dialog({ title: t('chal.go'), why: t('chal.soon') }); else await rlFail(e); }
@@ -1621,6 +1640,71 @@ $('#b-ch-share').onclick = async () => {
   if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 };
+
+/* ================= 내 릴스 (12-17 대표님 "내가 만든 릴스 모아서 볼 수 있었으면 좋겠어") =================
+  만든 AI 릴스 영상·AI 릴스 챌린지 결과를 이 폰 안(IndexedDB)에만 보관: 'my-reels' = [{ id, at, kind, sheets, text, sec, art, fields, size }], 영상은 'reel:<id>'(Blob).
+  클라우드 저장은 없음(자동 동기화 금지 원칙, 다른 기기 보기는 나중에 총괄 결정). 크레딧 안 듦 → 'AI' 안 붙임 */
+const MY = { warnBytes: 500e6 };
+async function myKeep(bytes, info) {
+  try {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await kv.put('reel:' + id, new Blob([bytes], { type: 'video/mp4' }));
+    const list = await kv.get('my-reels') || [];
+    list.unshift({ id, at: Date.now(), size: bytes.length, ...info }); await kv.set('my-reels', list);
+    if (list.reduce((a, x) => a + (x.size || 0), 0) > MY.warnBytes) toast(t('my.big'));
+  } catch { toast(t('my.keepFail')); }
+}
+const myDate = n => new Date(n).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+async function openMy() { show('my', t('my.title')); history.pushState({ v: 'my' }, ''); renderMy(); }
+async function renderMy() {
+  const list = await kv.get('my-reels') || [], grid = $('#my-grid');
+  for (const v of grid.querySelectorAll('video')) URL.revokeObjectURL(v.src.split('#')[0]);
+  $('#my-sum').textContent = list.length ? t('my.sum', { n: list.length, mb: Math.round(list.reduce((a, x) => a + (x.size || 0), 0) / 1e6) }) : '';
+  if (!list.length) return grid.replaceChildren(el('p', { class: 'muted', text: t('my.none') }));
+  grid.replaceChildren(...list.map(x => {
+    const v = el('video', { muted: true, playsinline: true, preload: 'metadata' });
+    kv.get('reel:' + x.id).then(b => { if (b) v.src = URL.createObjectURL(b) + '#t=0.1'; }).catch(() => { });
+    return el('button', { class: 'ghost', 'data-tip-key': 'tip.myOne', on: { click: () => myShow(x) } }, v, el('span', { text: myDate(x.at) + ' · ' + t(x.kind === 'chal' ? 'my.kind.chal' : 'my.kind.reels') }));
+  }));
+}
+async function myShow(x) {
+  const b = await kv.get('reel:' + x.id); if (!b) return dialog({ title: t('my.title'), why: t('my.gone'), bad: true });
+  const url = URL.createObjectURL(b), name = (x.kind === 'chal' ? 'nado-challenge-' : 'nado-reels-') + new Date(x.at).toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
+  const info = el('div', { class: 'muted', style: 'margin:6px 0' }, el('div', { text: myDate(x.at) + ' · ' + t(x.kind === 'chal' ? 'my.kind.chal' : 'my.kind.reels') + (x.sec ? ' · ' + x.sec + t('my.sec') : '') }), x.sheets?.length ? el('div', { text: t('my.sheets') + ': ' + x.sheets.join(', ') }) : null);
+  const more = x.text ? el('details', {}, el('summary', { 'data-tip-key': 'tip.myText', text: t(x.kind === 'chal' ? 'my.link' : 'my.text') }), el('div', { class: 'why', text: x.text })) : null;
+  const r = await dialog({ title: t('my.title'), extra: el('div', {}, el('video', { class: 'big', src: url, controls: true, playsinline: true, autoplay: true }), info, more), buttons: [
+    { key: 'my.del', tip: 'tip.myDel', value: 'del' }, { key: 'my.again', tip: 'tip.myAgain', value: 'again' }, { key: 'reels.share', tip: 'tip.reelsShare', value: 'share' }, { key: 'reels.save', tip: 'tip.reelsSave', value: 'save' }, { key: 'set.close', tip: 'tip.close' }] });
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (r === 'save') { const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); }
+  else if (r === 'share') { const f = new File([b], name, { type: 'video/mp4' }); if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') }); try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); } }
+  else if (r === 'del') myDel(x);
+  else if (r === 'again') myAgain(x);
+}
+async function myDel(x) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 영상 파일을 지운다
+  let list = await kv.get('my-reels') || []; const at = list.findIndex(y => y.id === x.id); if (at < 0) return;
+  list.splice(at, 1); await kv.set('my-reels', list); renderMy();
+  document.querySelector('.my-snack')?.remove();
+  let undone = false;
+  const bar = el('div', { class: 'my-snack', role: 'status' }, el('span', { text: t('my.deleted') }), el('button', { 'data-tip-key': 'tip.myUndo', text: t('my.undo'), on: { click: async () => {
+    undone = true; bar.remove(); list = await kv.get('my-reels') || []; list.splice(Math.min(at, list.length), 0, x); await kv.set('my-reels', list); renderMy();
+  } } }));
+  document.body.append(bar);
+  setTimeout(async () => { bar.remove(); if (!undone) await kv.del('reel:' + x.id); }, 6000);
+}
+async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부르지 않음)
+  if (x.kind === 'chal') {
+    openChal();
+    try { const list = RL.items || (RL.items = await rlSheetList()); CH.sheets = (x.sheets || []).map(tag => list.find(y => y.tag === tag)).filter(Boolean).slice(0, CHAL.maxWho); renderChSheets(); } catch { }
+    if (x.text) $('#ch-link').value = x.text;
+    return toast(t('my.againChal'));
+  }
+  openReels();
+  for (const [k, q] of RL_FIELDS) $(q).value = x.fields?.[k] ?? (k === 'act' ? x.text || '' : '');
+  if (x.art && RL_ARTS.some(a => a[0] === x.art)) $('#rl-art').value = x.art;
+  if (x.sec) $('#rl-sec').value = String(x.sec);
+  toast(t('my.againDone'));
+}
+$('#b-my').onclick = openMy;
 
 /* ================= 올리기 (메모·그림은 새 파일만 더한다 → 화 파일과 충돌 없음) ================= */
 async function enqueue(item) {

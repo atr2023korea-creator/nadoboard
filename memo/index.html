@@ -94,6 +94,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rl-sh{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:10px;padding:4px 4px 4px 6px}
 .rl-sh img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .rl-pick{display:flex;flex-wrap:wrap;gap:8px}
+.dlg:has(.rl-top) > h2{display:none}
+.rl-top{position:sticky;top:-18px;z-index:2;background:var(--panel);margin:-18px -18px 6px;padding:18px 18px 4px;border-bottom:1px solid var(--line,rgba(127,127,127,.25))}
+.rl-top button:disabled{opacity:.45}
 .rl-tabs{gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .rl-tabs button{min-height:40px;padding:4px 12px;border-radius:20px}
 .rl-tabs button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
@@ -292,7 +295,7 @@ const I18N = {
     'reels.sec': '길이(초)', 'tip.reelsSec': '길이(초)\n영상 길이예요. 4초에서 10초까지, 길수록 크레딧이 더 들어요.', 'reels.aspect': '세로 9:16',
     'reels.addSheet': '시트 넣기', 'tip.reelsSheet': '시트 넣기\n나도 클라우드에 올린 작품의 인물·시트를 골라요. 글 칸의 커서 자리에 \'인물이름(시트 제목)\'이 들어가고, 그 뒤에 연출을 이어 적으면 돼요. 영상 속 그 인물이 시트의 생김새를 따라요. 5장까지.', 'reels.base': '기본', 'reels.tooMany': '글에 캐릭터 시트가 {n}개 있어요. 한 영상에 {max}개까지 쓸 수 있어요. 몇 개를 빼 주세요.',
     
-    'reels.pickT': '시트 고르기', 'tip.reelsPickOne': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 여러 장을 고를 수 있고, 고른 순서대로 번호가 붙어요.', 'reels.put': '넣기', 'tip.reelsPut': '넣기\n고른 시트를 글 칸의 커서 자리에 \'인물이름(시트 제목)\'으로 한 번에 넣어요.', 'reels.noSheets': '클라우드에 캐릭터 시트가 없어요 — PC 나도보드에서 [동기화]를 눌러 주세요. 받은 시트 묶음이 있으면 [공유받은 시트 넣기]로 넣어요. (19세 작품은 나도보드19에서 만들어요)',
+    'reels.pickT': '시트 고르기', 'tip.reelsPickOne': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 여러 장을 고를 수 있고, 고른 순서대로 번호가 붙어요.', 'reels.put': '시트 넣기', 'reels.putN': '시트 넣기 ({n})', 'tip.reelsPut': '시트 넣기\n고른 시트를 글 칸의 커서 자리에 \'인물이름(시트 제목)\'으로 한 번에 넣어요.', 'reels.noSheets': '클라우드에 캐릭터 시트가 없어요 — PC 나도보드에서 [동기화]를 눌러 주세요. 받은 시트 묶음이 있으면 [공유받은 시트 넣기]로 넣어요. (19세 작품은 나도보드19에서 만들어요)',
     'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n적은 글을 나도 AI가 영상 프롬프트로 바꾸고 그림 없이 바로 영상을 만들어요. 누르기 전에 크레딧을 보여 줘요.',
     'reels.goYes': 'AI 영상 만들기', 'tip.reelsGoYes': 'AI 영상 만들기 (나도 AI, 유료)\n이 크레딧으로 영상을 만들어요.',
     'reels.confirm': '{s}초 세로 영상을 만들어요.\n영상 {c}크레딧 + 영상 프롬프트 쓰는 글 AI(쓴 만큼)가 들어요. (남은 크레딧 {left})',
@@ -388,7 +391,7 @@ const I18N = {
     'reels.sec': 'Length (s)', 'tip.reelsSec': 'Length (s)\nThe video length, 4 to 10 seconds. Longer costs more credits.', 'reels.aspect': 'Vertical 9:16',
     'reels.addSheet': 'Insert sheet', 'tip.reelsSheet': 'Insert sheet\nPick a person and sheet from your works in Nado Cloud. \'Name(sheet title)\' goes in at the cursor; keep writing the directing after it. That person in the video follows the sheet\'s looks. Up to 5.', 'reels.base': 'base', 'reels.tooMany': 'The text has {n} character sheets. One video can use up to {max}. Please remove some.',
     
-    'reels.pickT': 'Pick a sheet', 'tip.reelsPickOne': 'Pick sheet\nTap to pick, tap again to drop. You can pick several; they are numbered in the order picked.', 'reels.put': 'Insert', 'tip.reelsPut': 'Insert\nPut the picked sheets in the text at the cursor as \'Name(sheet title)\' all at once.', 'reels.noSheets': 'No character sheets in the cloud. Press [Sync] in NadoBoard on PC. If you received a sheet bundle, add it with [Add shared sheets]. (19+ works are made in NadoBoard 19)',
+    'reels.pickT': 'Pick a sheet', 'tip.reelsPickOne': 'Pick sheet\nTap to pick, tap again to drop. You can pick several; they are numbered in the order picked.', 'reels.put': 'Insert sheets', 'reels.putN': 'Insert sheets ({n})', 'tip.reelsPut': 'Insert sheets\nPut the picked sheets in the text at the cursor as \'Name(sheet title)\' all at once.', 'reels.noSheets': 'No character sheets in the cloud. Press [Sync] in NadoBoard on PC. If you received a sheet bundle, add it with [Add shared sheets]. (19+ works are made in NadoBoard 19)',
     'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nNado AI turns your text into a video prompt and makes the video right away with no pictures. Shows the credits before starting.',
     'reels.goYes': 'AI make video', 'tip.reelsGoYes': 'AI make video (Nado AI, paid)\nMake the video for these credits.',
     'reels.confirm': 'Make a {s}-second vertical video.\nVideo {c} credits + text AI for the video prompt (as used). ({left} credits left)',
@@ -1339,7 +1342,9 @@ async function rlPickSheets(btn, have, max) {
   label(imp, 'reels.shared');
   const TABS = [['real', 'reels.cls.real', 'tip.reelsClsReal'], ['art', 'reels.cls.art', 'tip.reelsClsArt'], ['shared', 'reels.cls.shared', 'tip.reelsClsShared']];
   const tabs = el('div', { class: 'row rl-tabs', role: 'tablist' }, ...TABS.map(([k, key, tip]) => el('button', { class: 'ghost', role: 'tab', 'data-k': k, 'data-tip-key': tip, text: t(key), on: { click: () => { tab = k; render(); } } })));
-  const paint = () => { for (const c of box.querySelectorAll('.rl-c')) { const k = picked.indexOf(c._x); c.classList.toggle('on', k >= 0); c.setAttribute('aria-pressed', k >= 0 ? 'true' : 'false'); c._n.textContent = k >= 0 ? String(k + 1) : ''; } };
+  // 12-17 대표님 "공유받은 시트 넣기 옆에 시트 넣기 버튼 옮기고 상단 버튼들 스크롤 안 되게 고정": [시트 넣기 (n)]을 위 줄로, 제목·단추 줄·분류 칸은 고정(sticky)
+  const putB = el('button', { class: 'pri', 'data-tip-key': 'tip.reelsPut', on: { click: () => { if (picked.length) closeDialog('put'); } } });
+  const paint = () => { putB.textContent = picked.length ? t('reels.putN', { n: picked.length }) : t('reels.put'); putB.disabled = !picked.length; for (const c of box.querySelectorAll('.rl-c')) { const k = picked.indexOf(c._x); c.classList.toggle('on', k >= 0); c.setAttribute('aria-pressed', k >= 0 ? 'true' : 'false'); c._n.textContent = k >= 0 ? String(k + 1) : ''; } };
   const toggle = x => {
     const k = picked.indexOf(x);
     if (k >= 0) picked.splice(k, 1);
@@ -1406,7 +1411,7 @@ async function rlPickSheets(btn, have, max) {
   }
   for (;;) {
     render(); // 옮기기·공유받은 시트 넣기 뒤엔 고른 것 그대로 다시 연다
-    const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'row', style: 'margin-bottom:8px' }, imp), tabs, box, warn), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.put', tip: 'tip.reelsPut', value: 'put' }] });
+    const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'rl-top' }, el('h2', { text: t('reels.pickT') }), el('div', { class: 'row', style: 'margin-bottom:8px;flex-wrap:wrap' }, imp, el('span', { class: 'grow' }), putB), tabs, warn), box), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
     if (r && typeof r === 'object' && r.move) { await move(r.move); continue; }
     if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); list = RL.items = await rlSheetList(); tab = 'shared'; } catch (e) { problem(e); } } continue; }
     return r === 'put' && picked.length ? picked : null;

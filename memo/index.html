@@ -16,6 +16,7 @@
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:none}
 button .ic + *,button .ic{margin-right:6px}
 button.icon .ic{margin:0;width:22px;height:22px}
+#b-jobs{font-size:13px;min-height:36px;padding:2px 10px;color:var(--acc)}
 #b-sync .n{font-size:13px;margin-left:2px}
 #b-sync[data-state=off]{color:var(--bad)}
 .node .tw .ic{width:16px;height:16px;margin:0;transition:transform .15s}
@@ -158,6 +159,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 <header>
   <button id="b-back" class="ghost icon" data-ic="back" data-tip-key="tip.back" hidden></button>
   <h1 id="h-title" data-i18n="app.name"></h1>
+  <button id="b-jobs" class="ghost" data-tip-key="tip.jobs" hidden></button>
   <button id="b-sync" class="ghost icon" data-tip-key="tip.sync"></button>
   <button id="b-set" class="ghost icon" data-ic="gear" data-tip-key="tip.settings"></button>
 </header>
@@ -306,6 +308,7 @@ const I18N = {
     'my.del': '지우기', 'tip.myDel': '지우기\n이 영상을 이 폰에서 지워요. 잠깐 동안 되돌릴 수 있어요.', 'my.again': '다시 만들기', 'tip.myAgain': '다시 만들기\n같은 시트·글을 만들기 화면에 채워 넣어요. 바로 만들지는 않아요(크레딧 안 듦).', 'my.deleted': '릴스를 지웠어요', 'my.undo': '되돌리기', 'tip.myUndo': '되돌리기\n방금 지운 릴스를 다시 살려요.', 'my.gone': '이 영상 파일을 찾지 못했어요.', 'my.big': '내 릴스가 500MB를 넘었어요. 오래된 것은 폰에 저장한 뒤 지워 주세요.', 'my.keepFail': '영상을 내 릴스에 보관하지 못했어요. [폰에 저장]으로 따로 저장해 주세요.', 'my.againDone': '같은 글·시트를 채웠어요. 고친 뒤 [AI 영상 만들기]를 눌러요.', 'my.againChal': '같은 인물을 채웠어요. 따라 할 영상을 다시 올려 주세요.',
     'memoSync.full.t': '클라우드 용량이 모자라요', 'memoSync.full.w': '공유받은 시트를 올리려면 {need}가 필요한데 남은 용량은 {left}예요. 메모·그림은 올렸고, 시트는 올리지 않았어요. 쓰지 않는 시트를 지우거나 요금제를 올려 주세요.', 'memoSync.done': '올렸어요 (공유받은 시트 {n}장 포함)',
     'reels.dragOnly': '같은 작품 안에서만 옮길 수 있어요', 'reels.workN': '인물 {n}', 'reels.workFoldFirst': '작품을 접은 뒤 옮길 수 있어요', 'tip.reelsWork': '작품\n누르면 이 작품의 인물·시트를 접거나 펼쳐요(폰에 기억).\n접힌 작품은 꾹 누른 채 위아래로 끌어 작품 순서를 바꿔요.',
+    'jobs.n': '만드는 중 {n}개', 'tip.jobs': '만드는 중인 릴스\n서버에서 만들고 있는 릴스 수예요. 앱을 나가 있어도 계속 만들어지고, 다시 들어오면 [내 릴스]에 들어와요. 누르면 [내 릴스]를 열어요.', 'jobs.done': '릴스 1개가 다 만들어졌어요. [내 릴스]에서 볼 수 있어요.', 'jobs.failed': '만들던 릴스 1개가 실패했어요. 크레딧은 서버 규칙대로 돌려받아요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -407,6 +410,7 @@ const I18N = {
     'my.del': 'Delete', 'tip.myDel': 'Delete\nDelete this video from this phone. You can undo for a moment.', 'my.again': 'Make again', 'tip.myAgain': 'Make again\nFill the same sheets and text into the make screen. Nothing is made right away (no credits).', 'my.deleted': 'Reel deleted', 'my.undo': 'Undo', 'tip.myUndo': 'Undo\nBring back the reel you just deleted.', 'my.gone': 'Could not find this video file.', 'my.big': 'My reels is over 500 MB. Save old ones to your phone and delete them.', 'my.keepFail': 'Could not keep the video in My reels. Save it with [Save to phone].', 'my.againDone': 'Filled in the same text and sheets. Edit, then tap [AI make video].', 'my.againChal': 'Filled in the same people. Upload the video to follow again.',
     'memoSync.full.t': 'Not enough cloud space', 'memoSync.full.w': 'Uploading shared sheets needs {need}, but only {left} is left. Memos and pictures were uploaded; sheets were not. Delete sheets you do not use, or upgrade your plan.', 'memoSync.done': 'Uploaded (including {n} shared sheets)',
     'reels.dragOnly': 'You can only move within the same work', 'reels.workN': '{n} people', 'reels.workFoldFirst': 'Fold the work first to move it', 'tip.reelsWork': 'Work\nTap to fold or unfold this work\'s people and sheets (kept on this phone).\nPress and hold a folded work, then drag up or down to change the order of works.',
+    'jobs.n': 'Making {n}', 'tip.jobs': 'Reels being made\nThe number of reels the server is making. They keep going even if you leave the app, and show up in My reels when you come back. Tap to open My reels.', 'jobs.done': 'A reel is ready. See it in My reels.', 'jobs.failed': 'A reel you were making failed. Credits are returned under the server rules.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -771,7 +775,7 @@ async function showWorks(fresh = true) {
     try { ov = await client.overview(); await kv.set('ov', ov); S.offline = false; }
     catch (e) { if (!isNet(e) || !ov) { renderSync(); box.replaceChildren(); return problem(e, () => showWorks()); } S.offline = true; }
   }
-  S.overview = ov; renderSync();
+  S.overview = ov; renderSync(); bgCheck();
   if (!ov) { box.replaceChildren(el('p', { class: 'muted', text: t('works.offline') })); return; }
   const works = ov.works.filter(w => !isMemoWork(w)); // 내 릴스·공유받은 시트 보관용 클라우드 작품은 작품 목록에 안 보임
   $('#works-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + t('works.sum', { n: works.length, used: fmtSize(ov.used || 0), quota: fmtSize(ov.quota || 0) });
@@ -1272,7 +1276,7 @@ async function aiCall(method, path, body) {
 }
 const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
-function openReels() { $('#rl-art').value = RL_ARTS.some(a => a[0] === prefs.rlArt) ? prefs.rlArt : 'real'; show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); }
+function openReels() { $('#rl-art').value = RL_ARTS.some(a => a[0] === prefs.rlArt) ? prefs.rlArt : 'real'; show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); bgCheck(); }
 /* 12-17 대표님 확정 흐름: [시트 넣기] → 클라우드 작품의 인물·시트 목록(작은 그림 + 시트 제목) → 고르면 글 칸 커서 자리에 '인물이름(시트 제목)'(콘티의 '김하연(겨울 10)' 꼴) → 연출을 이어 적음.
    시트 제목 = 변신(모습) 시트는 모습 이름, 기본 시트는 그림 설명의 '이름: …'(없으면 '기본'). 보낼 때 글 속 표기를 찾아 그 시트를 참고 그림으로 붙이고, 프롬프트엔 그 모습의 작품 외모 문구를 글자 그대로(철칙 10) */
 // 작품설정·character.md 글 → [{ who, title, tag, path, look }] (has(경로): 그 그림이 있는지)
@@ -1638,13 +1642,9 @@ async function makeReel() {
     rlState(t('reels.making', { s: 0 }));
     const job = await aiCall('POST', '/v1/ai/video', { form: 1, requestId: rlRid(), tier: 'fast', seconds: sec, aspect: '9:16', prompt,
       ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) });
-    let st = job; const t0 = Date.now();
-    while (st.status === 'running') { await new Promise(r => setTimeout(r, 3000)); rlState(t('reels.making', { s: Math.round((Date.now() - t0) / 1000) })); st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(job.jobId)); }
-    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed', message: st.message || '' };
-    const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
+    const bytes = await bgWait(job, { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: $('#rl-art').value, fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])) }, s => rlState(t('reels.making', { s })));
     if (RL.url) URL.revokeObjectURL(RL.url);
     RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
-    myKeep(bytes, { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: $('#rl-art').value, fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])) });
     $('#rl-vid').src = RL.url; $('#rl-out').hidden = false; rlState(t('reels.done'));
     $('#rl-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { await rlFail(e); }
@@ -1677,7 +1677,7 @@ async function chUpload(f) {
   return j.refId;
 }
 const CH = { vid: null, sec: 0, sheets: [], busy: false, url: '', bytes: null };
-function openChal() { show('chal', t('chal.title')); history.pushState({ v: 'chal' }, ''); }
+function openChal() { show('chal', t('chal.title')); history.pushState({ v: 'chal' }, ''); bgCheck(); }
 function chState(msg) { const x = $('#ch-state'); x.hidden = !msg; x.textContent = msg || ''; }
 const vidLen = f => new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(f); v.preload = 'metadata'; v.onloadedmetadata = () => { res(v.duration); URL.revokeObjectURL(u); }; v.onerror = () => { res(0); URL.revokeObjectURL(u); }; v.src = u; });
 async function pickChalVid() {
@@ -1736,13 +1736,9 @@ async function makeChal() {
     const sheet = await chalSheetImg(), refVideo = await chUpload(CH.vid);
     const link = $('#ch-link').value.trim();
     const job = await aiCall('POST', '/v1/ai/video', { form: 'challenge', requestId: rlRid(), refVideo, sheet, seconds: CH.sec, aspect: '9:16', ...(/^https:\/\//i.test(link) ? { source: link.slice(0, 300) } : {}), rights: true });
-    let st = job; const t0 = Date.now();
-    while (st.status === 'running') { await new Promise(r => setTimeout(r, 3000)); chState(t('reels.making', { s: Math.round((Date.now() - t0) / 1000) })); st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(job.jobId)); }
-    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed', message: st.message || '' };
-    const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
+    const bytes = await bgWait(job, { kind: 'chal', sheets: CH.sheets.map(x => x.tag), text: link, sec: CH.sec }, s => chState(t('reels.making', { s })));
     if (CH.url) URL.revokeObjectURL(CH.url);
     CH.bytes = bytes; CH.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
-    myKeep(bytes, { kind: 'chal', sheets: CH.sheets.map(x => x.tag), text: link, sec: CH.sec });
     $('#ch-res').src = CH.url; $('#ch-out').hidden = false; chState(t('reels.done'));
     $('#ch-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { chState(''); if (chalNotReady(e)) await dialog({ title: t('chal.go'), why: t('chal.soon') }); else await rlFail(e); }
@@ -1761,6 +1757,46 @@ $('#b-ch-share').onclick = async () => {
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 };
 
+/* ================= 나가 있어도 만들어지게 (12-17 대표님 "휴대폰 릴스 만들기 창을 나가 있어도 만들어지나??") =================
+  서버는 작업을 끝까지 만들고 크레딧도 그대로 빠지지만, 예전엔 폰이 기다리던 화면 안에서만 결과를 받아서 앱을 닫거나 폰을 잠그면 [내 릴스]에 안 들어왔음.
+  이제 작업 번호를 폰에 저장('rl-pending') → 나도메모를 다시 열거나 작품·릴스·내 릴스 화면으로 돌아오면(앱이 다시 보일 때도) 끝나지 않은 작업을 서버(GET /v1/jobs/<id>)에 물어
+  완성분을 받아 [내 릴스]에 넣고 알림. 만드는 중엔 위쪽에 '만드는 중 n개' */
+const BG = { live: new Set(), checking: false };
+async function bgList() { return await kv.get('rl-pending') || []; }
+async function bgDrop(id) { await kv.set('rl-pending', (await bgList()).filter(x => x.jobId !== id)); bgShow(); }
+async function bgShow() { const n = (await bgList()).length, b = $('#b-jobs'); b.hidden = !n || $('#b-sync').hidden; b.textContent = t('jobs.n', { n }); }
+async function bgFinish(x, st) { // 다 된 작업 → 영상 받아 [내 릴스]
+  const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
+  await myKeep(bytes, x.info); await bgDrop(x.jobId);
+  return bytes;
+}
+async function bgWait(job, info, tick) { // 지금 화면에서 기다림 (폰에 작업 번호를 남겨 두어 나가도 나중에 받음)
+  const x = { jobId: job.jobId, at: Date.now(), info };
+  await kv.set('rl-pending', [...await bgList(), x]); bgShow();
+  BG.live.add(x.jobId);
+  try {
+    let st = job; const t0 = Date.now();
+    while (st.status === 'running') { await new Promise(r => setTimeout(r, 3000)); tick(Math.round((Date.now() - t0) / 1000)); st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(job.jobId)); }
+    if (st.status !== 'done' || !st.assetId) { await bgDrop(x.jobId); throw { code: st.error || 'ai_failed', message: st.message || '' }; }
+    return await bgFinish(x, st);
+  } finally { BG.live.delete(x.jobId); }
+}
+async function bgCheck() { // 끝나지 않은 작업을 서버에 한 번 물음
+  if (BG.checking || !prefs.token || !navigator.onLine) return bgShow();
+  BG.checking = true;
+  try {
+    for (const x of await bgList()) {
+      if (BG.live.has(x.jobId)) continue; // 지금 화면에서 기다리는 중
+      let st; try { st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(x.jobId)); } catch (e) { if (e?.code === 'not_found') await bgDrop(x.jobId); continue; }
+      if (st.status === 'running') continue;
+      if (st.status === 'done' && st.assetId) { try { await bgFinish(x, st); toast(t('jobs.done')); if (S.view === 'my') renderMy(); } catch { } }
+      else { await bgDrop(x.jobId); toast(t('jobs.failed')); }
+    }
+  } finally { BG.checking = false; bgShow(); }
+}
+$('#b-jobs').onclick = () => openMy();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgCheck(); });
+
 /* ================= 내 릴스 (12-17 대표님 "내가 만든 릴스 모아서 볼 수 있었으면 좋겠어") =================
   만든 AI 릴스 영상·AI 릴스 챌린지 결과를 이 폰 안(IndexedDB)에만 보관: 'my-reels' = [{ id, at, kind, sheets, text, sec, art, fields, size }], 영상은 'reel:<id>'(Blob).
   클라우드 저장은 없음(자동 동기화 금지 원칙, 다른 기기 보기는 나중에 총괄 결정). 크레딧 안 듦 → 'AI' 안 붙임 */
@@ -1775,7 +1811,7 @@ async function myKeep(bytes, info) {
   } catch { toast(t('my.keepFail')); }
 }
 const myDate = n => new Date(n).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-async function openMy() { show('my', t('my.title')); history.pushState({ v: 'my' }, ''); renderMy(); }
+async function openMy() { show('my', t('my.title')); history.pushState({ v: 'my' }, ''); renderMy(); bgCheck(); }
 async function renderMy() {
   const list = await kv.get('my-reels') || [], grid = $('#my-grid');
   for (const v of grid.querySelectorAll('video')) URL.revokeObjectURL(v.src.split('#')[0]);

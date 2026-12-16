@@ -1411,10 +1411,17 @@ function rlWhoDrag(head, gk, ps, render) {
   const place = (d = drag) => { // 놓을 자리: 지금 스크롤 위치로 줄 위치를 매번 다시 재서, 손가락보다 아래에 있는 첫 머리줄 앞 (없으면 묶음 끝). 끌던 줄 자신은 세지 않음
     if (!d) return;
     const hs = heads(); let to = hs.length;
-    for (let i = 0; i < hs.length; i++) { if (hs[i] === head) continue; const r = hs[i].getBoundingClientRect(); if (d.y < r.top + r.height / 2) { to = i; break; } }
+    // 12-17 대표님 "접어 놓은 이름 위에 끌어다 놓으면 안 들어가는 거야??": 인물 하나 = 머리줄 + (펼쳤으면) 시트 줄. 머리줄 위쪽 절반이면 그 앞,
+    // 아래쪽 절반이나 시트 줄 위면 그 뒤. 접힌 것·펼친 것·섞인 것 모두 같은 규칙
+    for (let i = 0; i < hs.length; i++) {
+      if (hs[i] === head) continue;
+      const r = hs[i].getBoundingClientRect(), row = hs[i].nextElementSibling?.classList.contains('rl-pick') && !hs[i].nextElementSibling.hidden ? hs[i].nextElementSibling.getBoundingClientRect() : null, bottom = Math.max(r.bottom, row?.bottom || 0);
+      if (d.y < r.top + r.height / 2) { to = i; break; }
+      if (d.y < bottom) { to = i + 1; break; }
+    }
     d.to = to;
     const last = hs[hs.length - 1], after = last.nextElementSibling?.classList.contains('rl-pick') ? last.nextElementSibling : last;
-    if (to < hs.length) hs[to].before(d.mark); else after.after(d.mark);
+    if (to < hs.length) hs[to].before(d.mark); else after.after(d.mark); // 뒤에 놓을 때도 다음 인물 머리줄 앞(= 이 인물의 시트 줄 아래)에 줄 표시
   };
   const move = e => {
     if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop(); // 길게 누르기 전에 움직이면 끌기 아님

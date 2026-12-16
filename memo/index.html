@@ -82,7 +82,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .dlg.bad h2{color:var(--bad)}
 .dlg video.big{width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
-#rl-vid{width:auto;max-width:100%;max-height:70vh;aspect-ratio:9/16;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
+#rl-vid,#ch-res{width:auto;max-width:100%;max-height:70vh;aspect-ratio:9/16;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
+#ch-vid-prev{max-height:40vh;max-width:100%;display:block;margin:0 auto;border-radius:8px;background:#000}
 .rl-form{display:grid;grid-template-columns:7.5em 1fr;gap:8px 10px;align-items:start}
 .rl-form label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:8px;font-size:14px}
 .rl-form label button{font-size:13px;min-height:36px;padding:4px 8px}
@@ -157,7 +158,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
       <div class="muted" id="acct-sum"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="b-pass" data-ic="ticket" data-i18n="acct.pass" data-tip-key="tip.acctPass"></button><button id="b-plans" data-ic="card" data-i18n="acct.plans" data-tip-key="tip.acctPlans"></button><button id="b-acct-out" class="ghost" data-i18n="set.logout" data-tip-key="tip.logout"></button></div>
     </div>
-    <button id="b-reels" class="pri" data-ic="video" data-i18n="reels.open" data-tip-key="tip.reelsOpen" style="width:100%;margin-bottom:10px"></button>
+    <button id="b-reels" class="pri" data-ic="video" data-i18n="reels.open" data-tip-key="tip.reelsOpen" style="width:100%;margin-bottom:8px"></button>
+    <button id="b-chal" data-ic="video" data-i18n="chal.open" data-tip-key="tip.chalOpen" style="width:100%;margin-bottom:10px"></button>
     <div class="row" style="margin-bottom:8px"><div class="grow muted" id="works-sum"></div><button id="b-reload" data-i18n="works.reload" data-tip-key="tip.reload"></button></div>
     <div id="works"></div>
   </section>
@@ -217,6 +219,26 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
       <div class="row"><span class="grow"></span><button id="b-rl-save" data-ic="download" data-i18n="reels.save" data-tip-key="tip.reelsSave"></button><button id="b-rl-share" class="pri" data-i18n="reels.share" data-tip-key="tip.reelsShare"></button></div>
     </div>
   </section>
+  <!-- 12-17 대표님 [AI 릴스 챌린지]: 따라 할 영상 + 인물 시트 → 그 인물이 영상 속 동작을 따라 하는 세로 영상 (엔진·길은 서버) -->
+  <section id="v-chal" class="view" hidden>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="muted" data-i18n="chal.hint"></div>
+      <div class="row"><b class="grow" data-i18n="chal.vidL"></b><button id="b-ch-vid" data-ic="upload" data-i18n="chal.vidUp" data-tip-key="tip.chalVidUp"></button></div>
+      <div id="ch-vid-sum" class="muted" data-i18n="chal.vid0"></div>
+      <video id="ch-vid-prev" playsinline muted controls preload="metadata" hidden></video>
+      <label for="ch-link" data-i18n="chal.linkL"></label><input id="ch-link" type="url" inputmode="url" autocomplete="off" maxlength="300" data-i18n-ph="chal.link.ph" data-tip-key="tip.chalLink">
+      <div class="row"><b class="grow" data-i18n="chal.whoL"></b><button id="b-ch-sheet" data-ic="image" data-i18n="chal.pick" data-tip-key="tip.chalPick"></button></div>
+      <div id="ch-sheets" class="row" style="flex-wrap:wrap;gap:8px"></div>
+      <label class="pref"><input id="ch-ok" type="checkbox" data-tip-key="tip.chalOk"><span data-i18n="chal.ok"></span></label>
+      <button id="b-ch-go" class="pri" data-ic="video" data-i18n="chal.go" data-tip-key="tip.chalGo"></button>
+      <div id="ch-state" class="muted" role="status" hidden></div>
+    </div>
+    <div id="ch-out" class="card" hidden>
+      <video id="ch-res" controls playsinline preload="metadata"></video>
+      <div class="row"><span class="grow"></span><button id="b-ch-save" data-ic="download" data-i18n="reels.save" data-tip-key="tip.reelsSave"></button><button id="b-ch-share" class="pri" data-i18n="reels.share" data-tip-key="tip.reelsShare"></button></div>
+    </div>
+  </section>
+  <input id="f-chvid" type="file" accept="video/mp4,video/*" hidden>
   <!-- 그림 폴더 -->
   <section id="v-assets" class="view" hidden>
     <div class="row" style="margin-bottom:10px"><div class="grow muted" id="assets-sum"></div><button id="b-up" class="pri" data-ic="upload" data-i18n="assets.upload" data-tip-key="tip.upload"></button></div>
@@ -238,6 +260,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 const I18N = {
   ko: {
     'login.otherBrowser': '구글 로그인 창이 안 뜨거나 중간에 끊기면, 다른 브라우저(삼성 인터넷 등)로 nadotool.com/memo 를 열어 로그인해 주세요.', 'acct.credits': '남은 크레딧 {n}', 'acct.hasPass': '이용권 쓰는 중', 'acct.needAi': 'AI를 쓰려면 다시 로그인', 'acct.pass': '이용권 코드 넣기', 'tip.acctPass': '이용권 코드 넣기\n받은 이용권 코드(NADO-로 시작)를 이 계정에 넣어요. PC·태블릿 나도보드에서도 그대로 쓰여요.', 'acct.pass.ph': '이용권 코드 (NADO-XXXX-XXXX-XXXX)', 'tip.acctPassCode': '이용권 코드\n받은 NADO-로 시작하는 코드를 써요. 소문자나 띄어쓰기, 하이픈 없이 써도 돼요.', 'acct.pass.w': '받은 이용권 코드를 써 주세요. 코드는 이 폰에 저장하지 않아요.', 'acct.pass.go': '넣기', 'tip.acctPassGo': '넣기\n이 코드를 지금 로그인한 계정에 넣어요.', 'acct.pass.need': '이용권 코드를 써 주세요.', 'acct.pass.ok': '이용권을 넣었어요', 'acct.pass.fail': '이용권을 넣지 못했어요', 'acct.plans': 'AI 크레딧·요금제 보기', 'tip.acctPlans': 'AI 크레딧·요금제 보기\n나도 홈페이지의 요금제·크레딧 화면을 새 창으로 열어요. 결제는 그 화면에서 해요. 이 앱은 카드 정보를 받지 않아요.', 'acct.outAsk': '이 폰에서 로그아웃할까요? 아직 올리지 않은 메모는 이 폰에 남아요.', 'reels.sharedBig': '파일이 너무 커요. {mb}MB 아래의 캐릭터 시트 묶음만 넣을 수 있어요.',
+    'chal.open': 'AI 릴스 챌린지', 'tip.chalOpen': 'AI 릴스 챌린지\n따라 할 챌린지 영상과 인물 시트를 고르면, 그 인물이 영상 속 동작을 그대로 따라 하는 세로(9:16) 영상을 만들어요.', 'chal.title': 'AI 릴스 챌린지',
+    'chal.hint': '따라 할 영상의 동작을 고른 인물이 그대로 따라 해요. 세로 9:16으로 만들어요.', 'chal.vidL': '① 따라 할 영상', 'chal.vidUp': '영상 파일 올리기', 'tip.chalVidUp': '영상 파일 올리기\n폰에 저장한 챌린지 영상(mp4, 30초 이하)을 골라요. 서버로만 보내고 다른 곳에 올리지 않아요.',
+    'chal.vid0': '고른 영상 없음', 'chal.vidN': '{s}초 · {mb}MB', 'chal.vidType': 'mp4 영상만 쓸 수 있어요. 폰 갤러리에 저장한 영상을 골라 주세요.', 'chal.vidBig': '영상이 너무 커요. {mb}MB 아래로 골라 주세요.', 'chal.vidLong': '영상이 길어요. {s}초 이하로 잘라서 골라 주세요.', 'chal.vidShort': '영상이 너무 짧아요. {s}초 넘는 영상을 골라 주세요.',
+    'chal.linkL': '원본 링크 (출처 기록용, 선택)', 'chal.link.ph': 'https://www.instagram.com/reel/…', 'tip.chalLink': '원본 링크\n따라 한 원본 영상(인스타 등)의 주소를 출처로 적어 둬요. 이 주소에서 영상을 내려받지는 않아요.',
+    'chal.whoL': '② 인물 (최대 3명)', 'chal.pick': '시트 고르기', 'tip.chalPick': '시트 고르기\n클라우드·공유받은 캐릭터 시트에서 인물을 골라요. 여러 명이면 그림을 한 장에 나란히 붙여 보내요. 최대 3명.', 'chal.drop': '빼기', 'tip.chalDrop': '빼기\n이 인물을 고른 목록에서 빼요.',
+    'chal.ok': '③ 이 영상을 참고로 쓸 권리가 있어요 (남의 영상이면 원작자 허락이 필요해요)', 'tip.chalOk': '권리 확인\n내가 찍은 영상이거나 원작자에게 허락을 받은 영상일 때만 눌러요. 누르지 않으면 만들 수 없어요.',
+    'chal.go': 'AI 챌린지 영상 만들기', 'tip.chalGo': 'AI 챌린지 영상 만들기 (나도 AI, 유료)\n고른 인물이 영상 속 동작을 따라 하는 영상을 만들어요. 누르면 먼저 드는 크레딧을 보여 줘요.', 'chal.goYes': 'AI 만들기', 'tip.chalGoYes': 'AI 만들기 (나도 AI, 유료)\n이 크레딧으로 챌린지 영상을 만들어요.',
+    'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
+    'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -324,6 +355,15 @@ const I18N = {
   },
   en: {
     'login.otherBrowser': 'If the Google sign-in window does not open or stops halfway, open nadotool.com/memo in another browser (such as Samsung Internet) and sign in there.', 'acct.credits': '{n} credits left', 'acct.hasPass': 'Pass active', 'acct.needAi': 'Sign in again to use AI', 'acct.pass': 'Enter pass code', 'tip.acctPass': 'Enter pass code\nAdd a pass code you received (starting with NADO-) to this account. It works in NadoBoard on PC and tablet too.', 'acct.pass.ph': 'Pass code (NADO-XXXX-XXXX-XXXX)', 'tip.acctPassCode': 'Pass code\nType the code starting with NADO-. Lowercase, spaces or no hyphens are fine.', 'acct.pass.w': 'Type the pass code you received. The code is not saved on this phone.', 'acct.pass.go': 'Enter', 'tip.acctPassGo': 'Enter\nAdd this code to the signed-in account.', 'acct.pass.need': 'Please type the pass code.', 'acct.pass.ok': 'Pass added', 'acct.pass.fail': 'Could not add the pass', 'acct.plans': 'AI credits & plans', 'tip.acctPlans': 'AI credits & plans\nOpens the plans and credits page of the Nado website in a new window. Pay on that page. This app never takes card details.', 'acct.outAsk': 'Sign out on this phone? Memos not uploaded yet stay on this phone.', 'reels.sharedBig': 'The file is too big. Only character sheet bundles under {mb} MB can be added.',
+    'chal.open': 'AI reels challenge', 'tip.chalOpen': 'AI reels challenge\nPick a challenge video to follow and a character sheet, and a vertical (9:16) video is made with that person doing the same moves.', 'chal.title': 'AI reels challenge',
+    'chal.hint': 'The person you pick copies the moves in the video. Made vertical 9:16.', 'chal.vidL': '1. Video to follow', 'chal.vidUp': 'Upload video file', 'tip.chalVidUp': 'Upload video file\nPick a challenge video saved on your phone (mp4, 30 seconds or less). It is only sent to the server, nowhere else.',
+    'chal.vid0': 'No video picked', 'chal.vidN': '{s}s · {mb} MB', 'chal.vidType': 'Only mp4 videos can be used. Pick a video saved in your phone gallery.', 'chal.vidBig': 'The video is too big. Pick one under {mb} MB.', 'chal.vidLong': 'The video is too long. Trim it to {s} seconds or less.', 'chal.vidShort': 'The video is too short. Pick one longer than {s} seconds.',
+    'chal.linkL': 'Original link (source note, optional)', 'chal.link.ph': 'https://www.instagram.com/reel/…', 'tip.chalLink': 'Original link\nNote the address of the original video (Instagram etc.) as the source. The video is never downloaded from it.',
+    'chal.whoL': '2. People (up to 3)', 'chal.pick': 'Pick sheets', 'tip.chalPick': 'Pick sheets\nPick people from your cloud or shared character sheets. Several are placed side by side in one picture. Up to 3.', 'chal.drop': 'Remove', 'tip.chalDrop': 'Remove\nTake this person off the list.',
+    'chal.ok': '3. I have the right to use this video as a reference (someone else\'s video needs the creator\'s permission)', 'tip.chalOk': 'Rights check\nTick only if you filmed the video or have the creator\'s permission. Without it, nothing is made.',
+    'chal.go': 'AI make challenge video', 'tip.chalGo': 'AI make challenge video (Nado AI, paid)\nMakes a video of the picked people copying the moves. Shows the credits first.', 'chal.goYes': 'AI make', 'tip.chalGoYes': 'AI make (Nado AI, paid)\nMake the challenge video for these credits.',
+    'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
+    'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -547,7 +587,7 @@ async function problem(e, retry) {
 function show(view, title) {
   S.view = view;
   if (view !== 'read') S.readRun = null;
-  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels']) $('#v-' + v).hidden = v !== view;
+  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal']) $('#v-' + v).hidden = v !== view;
   $('#b-back').hidden = view === 'login' || view === 'works';
   $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
   $('#h-title').textContent = title || t('app.name');
@@ -1263,12 +1303,12 @@ async function rlImportShared(file) {
   toast(t('reels.sharedDone', { n: added }));
 }
 const rlPickFile = () => new Promise(res => { const f = $('#f-sheet'); f.value = ''; f.onchange = () => res(f.files[0] || null); f.oncancel = () => res(null); f.click(); });
-async function pickSheet() {
-  const btn = $('#b-rl-sheet'), ta = $('#rl-text'), sel = [ta.selectionStart ?? ta.value.length, ta.selectionEnd ?? ta.value.length];
+// 시트 그림 바둑판 창 (릴스·챌린지 함께): 고른 시트 목록 또는 null. have = 이미 쓴 장 수, max = 한도
+async function rlPickSheets(btn, have, max) {
   btn.disabled = true;
-  let list; try { list = RL.items = await rlSheetList(); } catch (e) { return problem(e); } finally { btn.disabled = false; }
+  let list; try { list = RL.items = await rlSheetList(); } catch (e) { problem(e); return null; } finally { btn.disabled = false; }
   // 12-17 대표님 "이미지만 고를 수 있게", "여러 명 등장할 수 있으니 복수 선택": 시트 그림 바둑판(그림 아래 짧은 이름표만), 눌러서 여러 장 고르고(체크·고른 순서 번호) [넣기]로 한 번에
-  const have = (await rlSheetsIn(rlFullText())).length, picked = [], warn = el('div', { class: 'why rl-warn', hidden: true });
+  const picked = [], warn = el('div', { class: 'why rl-warn', hidden: true });
   const box = el('div', { class: 'rl-pick' });
   let fileP = null;
   const imp = el('button', { 'data-ic': 'download', 'data-tip-key': 'tip.reelsShared', on: { click: () => { fileP = rlPickFile(); closeDialog('import'); } } });
@@ -1279,7 +1319,7 @@ async function pickSheet() {
     const c = el('button', { class: 'rl-c', 'data-tip-key': 'tip.reelsPickOne', 'aria-pressed': 'false', on: { click: () => {
       const k = picked.indexOf(x);
       if (k >= 0) picked.splice(k, 1);
-      else if (have + picked.length >= REELS.maxSheets) { warn.textContent = t('reels.tooMany', { n: have + picked.length + 1, max: REELS.maxSheets }); warn.hidden = false; return; }
+      else if (have + picked.length >= max) { warn.textContent = t('reels.tooMany', { n: have + picked.length + 1, max }); warn.hidden = false; return; }
       else picked.push(x);
       warn.hidden = true; paint();
     } } }, im, n, el('span', { text: x.tag }));
@@ -1293,8 +1333,13 @@ async function pickSheet() {
     rlBytes(x).then(bs => { im.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })), alt: x.tag })); }).catch(() => { });
   }
   const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'row', style: 'margin-bottom:8px' }, imp), list.length ? box : el('p', { class: 'muted', text: t('reels.noSheets') }), warn), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.put', tip: 'tip.reelsPut', value: 'put' }] });
-  if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); } catch (e) { problem(e); } } return pickSheet(); }
-  if (r !== 'put' || !picked.length) return;
+  if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); } catch (e) { problem(e); } } return rlPickSheets(btn, have, max); }
+  return r === 'put' && picked.length ? picked : null;
+}
+async function pickSheet() {
+  const ta = $('#rl-text'), sel = [ta.selectionStart ?? ta.value.length, ta.selectionEnd ?? ta.value.length];
+  const picked = await rlPickSheets($('#b-rl-sheet'), (await rlSheetsIn(rlFullText())).length, REELS.maxSheets);
+  if (!picked) return;
   const v = ta.value, before = v.slice(0, sel[0]), ins = (before && !/\s$/.test(before) ? ' ' : '') + picked.map(x => x.tag).join(', ') + ' ';
   ta.value = before + ins + v.slice(sel[1]); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
 }
@@ -1368,6 +1413,94 @@ $('#b-rl-save').onclick = () => { if (!RL.url) return; const a = el('a', { href:
 $('#b-rl-share').onclick = async () => {
   if (!RL.bytes) return;
   const f = new File([RL.bytes], rlName(), { type: 'video/mp4' });
+  if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
+  try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
+};
+
+/* ================= AI 릴스 챌린지 (12-17 대표님 확정) =================
+  따라 할 영상(폰에 저장한 파일, 30초 이하) + 인물 시트(클라우드·공유받은 시트, 최대 3명 → 앱이 한 장에 나란히) → 서버 POST /v1/ai/video { form: 'challenge', refVideo, sheet, seconds, aspect: '9:16' }.
+  엔진(fal DreamActor v2, 막히면 Kling)은 서버가 고른다. 인스타 링크는 출처 기록용 글자만(내려받지 않음 — 자동 수집 금지 약관). 권리 동의 체크 없으면 진행 X.
+  서버 길이 아직 없으면(bad_request·not_ready·not_found) '준비 중' 창으로 막는다 — 크레딧이 들기 전 견적(dryRun)에서 걸림 */
+const CHAL = { maxSec: 30, minSec: 2, maxBytes: 50e6, maxWho: 3, h: 1024 };
+const CH = { vid: null, sec: 0, sheets: [], busy: false, url: '', bytes: null };
+function openChal() { show('chal', t('chal.title')); history.pushState({ v: 'chal' }, ''); }
+function chState(msg) { const x = $('#ch-state'); x.hidden = !msg; x.textContent = msg || ''; }
+const vidLen = f => new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(f); v.preload = 'metadata'; v.onloadedmetadata = () => { res(v.duration); URL.revokeObjectURL(u); }; v.onerror = () => { res(0); URL.revokeObjectURL(u); }; v.src = u; });
+async function pickChalVid() {
+  const f = await new Promise(res => { const i = $('#f-chvid'); i.value = ''; i.onchange = () => res(i.files[0] || null); i.oncancel = () => res(null); i.click(); });
+  if (!f) return;
+  if (!/^video\/mp4$/i.test(f.type) && !/\.mp4$/i.test(f.name)) return dialog({ title: t('chal.vidUp'), why: t('chal.vidType'), bad: true });
+  if (f.size > CHAL.maxBytes) return dialog({ title: t('chal.vidUp'), why: t('chal.vidBig', { mb: Math.round(CHAL.maxBytes / 1e6) }), bad: true });
+  const d = await vidLen(f);
+  if (!(d > 0)) return dialog({ title: t('chal.vidUp'), why: t('chal.vidType'), bad: true });
+  if (d > CHAL.maxSec + 0.5) return dialog({ title: t('chal.vidUp'), why: t('chal.vidLong', { s: CHAL.maxSec }), bad: true });
+  if (d < CHAL.minSec) return dialog({ title: t('chal.vidUp'), why: t('chal.vidShort', { s: CHAL.minSec }), bad: true });
+  CH.vid = f; CH.sec = Math.min(CHAL.maxSec, Math.max(CHAL.minSec, Math.round(d)));
+  $('#ch-vid-sum').textContent = t('chal.vidN', { s: CH.sec, mb: (f.size / 1e6).toFixed(1) });
+  const pv = $('#ch-vid-prev'); if (pv.src) URL.revokeObjectURL(pv.src); pv.src = URL.createObjectURL(f); pv.hidden = false;
+}
+function renderChSheets() {
+  const box = $('#ch-sheets');
+  box.replaceChildren(...CH.sheets.map((x, i) => {
+    const im = el('div', { class: 'im' }, svg('image'));
+    rlBytes(x).then(bs => { im.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })), alt: x.tag })); }).catch(() => { });
+    return el('div', { class: 'rl-sh' }, im, el('span', { text: x.tag }), el('button', { class: 'ghost', 'data-tip-key': 'tip.chalDrop', text: t('chal.drop'), on: { click: () => { CH.sheets.splice(i, 1); renderChSheets(); } } }));
+  }));
+}
+async function pickChalSheets() {
+  const got = await rlPickSheets($('#b-ch-sheet'), CH.sheets.length, CHAL.maxWho);
+  if (got) { for (const x of got) if (!CH.sheets.includes(x)) CH.sheets.push(x); CH.sheets = CH.sheets.slice(0, CHAL.maxWho); renderChSheets(); }
+}
+// 여러 명이면 시트 그림들을 같은 높이로 한 장에 나란히 (JPEG). 한 명이면 그대로
+async function chalSheetImg() {
+  for (const x of CH.sheets) await rlBytes(x);
+  if (CH.sheets.length === 1) { const x = CH.sheets[0]; return { type: x.type || mime(x.path), data: b64(x.bytes) }; }
+  const ims = await Promise.all(CH.sheets.map(x => createImageBitmap(new Blob([x.bytes], { type: x.type || mime(x.path) }))));
+  const H = CHAL.h, ws = ims.map(b => Math.round(b.width * H / b.height)), cv = document.createElement('canvas');
+  cv.width = ws.reduce((a, b) => a + b, 0); cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, H);
+  let x0 = 0; ims.forEach((b, i) => { g.drawImage(b, x0, 0, ws[i], H); x0 += ws[i]; b.close?.(); });
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
+  return { type: 'image/jpeg', data: b64(new Uint8Array(await blob.arrayBuffer())) };
+}
+const chalNotReady = e => ['bad_request', 'not_ready', 'not_found', 'no_model'].includes(e?.code);
+async function makeChal() {
+  if (CH.busy) return;
+  if (!CH.vid) return dialog({ title: t('chal.go'), why: t('chal.needVid') });
+  if (!CH.sheets.length) return dialog({ title: t('chal.go'), why: t('chal.needWho') });
+  if (!$('#ch-ok').checked) { await dialog({ title: t('chal.go'), why: t('chal.needOk') }); $('#ch-ok').focus(); return; }
+  if (!navigator.onLine) return problem({ code: 'network' });
+  CH.busy = true; const go = $('#b-ch-go'); go.disabled = true;
+  try {
+    let q; try { q = await aiCall('POST', '/v1/ai/video', { form: 'challenge', dryRun: true, seconds: CH.sec, aspect: '9:16', people: CH.sheets.length }); }
+    catch (e) { if (chalNotReady(e)) return dialog({ title: t('chal.go'), why: t('chal.soon') }); throw e; }
+    let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
+    const ok = await dialog({ title: t('chal.go'), why: t('chal.confirm', { s: CH.sec, n: CH.sheets.length, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'chal.goYes', tip: 'tip.chalGoYes', value: 'go' }] });
+    if (ok !== 'go') return;
+    chState(t('chal.sending'));
+    const sheet = await chalSheetImg(), refVideo = { type: 'video/mp4', data: b64(new Uint8Array(await CH.vid.arrayBuffer())) };
+    const link = $('#ch-link').value.trim();
+    const job = await aiCall('POST', '/v1/ai/video', { form: 'challenge', requestId: rlRid(), refVideo, sheet, seconds: CH.sec, aspect: '9:16', ...(/^https:\/\//i.test(link) ? { source: link.slice(0, 300) } : {}), rights: true });
+    let st = job; const t0 = Date.now();
+    while (st.status === 'running') { await new Promise(r => setTimeout(r, 3000)); chState(t('reels.making', { s: Math.round((Date.now() - t0) / 1000) })); st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(job.jobId)); }
+    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed', message: st.message || '' };
+    const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
+    if (CH.url) URL.revokeObjectURL(CH.url);
+    CH.bytes = bytes; CH.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+    $('#ch-res').src = CH.url; $('#ch-out').hidden = false; chState(t('reels.done'));
+    $('#ch-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { chState(''); if (chalNotReady(e)) await dialog({ title: t('chal.go'), why: t('chal.soon') }); else await rlFail(e); }
+  finally { CH.busy = false; go.disabled = false; chState(CH.url && !$('#ch-out').hidden ? t('reels.done') : ''); }
+}
+const chName = () => 'nado-challenge-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
+$('#b-chal').onclick = openChal;
+$('#b-ch-vid').onclick = pickChalVid;
+$('#b-ch-sheet').onclick = pickChalSheets;
+$('#b-ch-go').onclick = makeChal;
+$('#b-ch-save').onclick = () => { if (!CH.url) return; const a = el('a', { href: CH.url, download: chName() }); document.body.append(a); a.click(); a.remove(); };
+$('#b-ch-share').onclick = async () => {
+  if (!CH.bytes) return;
+  const f = new File([CH.bytes], chName(), { type: 'video/mp4' });
   if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 };

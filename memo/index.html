@@ -1246,11 +1246,14 @@ function openReels() { show('reels', t('reels.title')); history.pushState({ v: '
 // 작품설정·character.md 글 → [{ who, title, tag, path, look }] (has(경로): 그 그림이 있는지)
 function rlSheetsOf(tx, has) {
   const out = [], altName = {};
-  for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:이름|name)\s*[:：]\s*([^\]·]+)/i.exec(m[1]); if (n) altName[m[2]] = n[1].trim(); }
+  for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:^|·\s*)(?:이름|name)\s*[:：]\s*([^\]·]+)$/i.exec(m[1].trim()); if (n) altName[m[2]] = n[1].replace(/[()（）,，/:：]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
   NadoMaster.parseCharacters(tx).forEach((ch, ord) => {
     const add = (p, title, look, base) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, base, title, tag: `${ch.name}(${title})`, path: p, look: String(look || '').replace(/\s*\n\s*/g, ' ').trim() }); };
     for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), ch.look, true);
     for (const f of ch.forms || []) for (const p of f.sheets || []) add(p, f.name, f.look || ch.look);
+    // 12-17 대표님 "의상별로 모아둔 시트들이 안 보인다": PC [AI 캐릭터 그림]이 의상별로 더한 시트는 '- 시트:' 줄이 아니라 이름 붙은 그림 줄(- ![이름: 겨울 10](…))이라 refs로 읽힘 → 이름 있는 것만 시트로 (PC 나도보드 sheetNameRead와 같은 기준)
+    for (const p of ch.refs || []) if (altName[p]) add(p, altName[p], ch.look);
+    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p]) add(p, altName[p], f.look || ch.look);
   });
   return out;
 }

@@ -97,7 +97,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rl-tabs{gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .rl-tabs button{min-height:40px;padding:4px 12px;border-radius:20px}
 .rl-tabs button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.rl-grp{font-weight:600;font-size:14px;margin:10px 0 6px}
+.rl-grp{font-weight:600;font-size:14px;margin:12px 0 4px}
+.rl-who{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-start;min-height:44px;padding:4px 6px;margin-top:4px}
+.rl-who[aria-expanded=false]{opacity:.75}
+.rl-face{width:32px;height:32px;border-radius:16px;overflow:hidden;flex:none;background:var(--chip)}
+.rl-face img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.rl-who + .rl-pick{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
 .rl-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
 .rl-pick .rl-c{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:6px}
 .rl-pick .rl-del{min-height:32px;padding:2px 8px;font-size:13px}
@@ -273,7 +278,7 @@ const I18N = {
     'chal.go': 'AI 챌린지 영상 만들기', 'tip.chalGo': 'AI 챌린지 영상 만들기 (나도 AI, 유료)\n고른 인물이 영상 속 동작을 따라 하는 영상을 만들어요. 누르면 먼저 드는 크레딧을 보여 줘요.', 'chal.goYes': 'AI 만들기', 'tip.chalGoYes': 'AI 만들기 (나도 AI, 유료)\n이 크레딧으로 챌린지 영상을 만들어요.',
     'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
-    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
+    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -369,7 +374,7 @@ const I18N = {
     'chal.go': 'AI make challenge video', 'tip.chalGo': 'AI make challenge video (Nado AI, paid)\nMakes a video of the picked people copying the moves. Shows the credits first.', 'chal.goYes': 'AI make', 'tip.chalGoYes': 'AI make (Nado AI, paid)\nMake the challenge video for these credits.',
     'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
-    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
+    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -1223,7 +1228,7 @@ $('#b-plans').addEventListener('click', openPlans);
 $('#b-acct-out').addEventListener('click', async () => { const r = await dialog({ title: t('set.logout'), why: t('acct.outAsk'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'set.logout', tip: 'tip.logout', value: 'out' }] }); if (r === 'out') logout(true); });
 
 const REELS = { min: 4, max: 10, def: 5, maxSheets: 5, t2v: false }; // t2v: 시트 없이 글만으로 만드는 영상 — 서버에 그 길이 생기면 true
-const RL = { items: null, busy: false, url: '', bytes: null };
+const RL = { fold: new Set(), items: null, busy: false, url: '', bytes: null };
 async function aiCall(method, path, body) {
   const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
@@ -1239,11 +1244,11 @@ function openReels() { show('reels', t('reels.title')); history.pushState({ v: '
 function rlSheetsOf(tx, has) {
   const out = [], altName = {};
   for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:이름|name)\s*[:：]\s*([^\]·]+)/i.exec(m[1]); if (n) altName[m[2]] = n[1].trim(); }
-  for (const ch of NadoMaster.parseCharacters(tx)) {
-    const add = (p, title, look) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, title, tag: `${ch.name}(${title})`, path: p, look: String(look || '').replace(/\s*\n\s*/g, ' ').trim() }); };
-    for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), ch.look);
+  NadoMaster.parseCharacters(tx).forEach((ch, ord) => {
+    const add = (p, title, look, base) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, base, title, tag: `${ch.name}(${title})`, path: p, look: String(look || '').replace(/\s*\n\s*/g, ' ').trim() }); };
+    for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), ch.look, true);
     for (const f of ch.forms || []) for (const p of f.sheets || []) add(p, f.name, f.look || ch.look);
-  }
+  });
   return out;
 }
 const rlAdultHead = tx => /^rating:\s*19\s*$/m.test((/^---\s*\n([\s\S]*?)\n---/.exec(String(tx).replace(/\r\n?/g, '\n')) || [])[1] || '');
@@ -1373,7 +1378,29 @@ async function rlPickSheets(btn, have, max) {
     for (const b of tabs.children) { const on = b.dataset.k === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
     const mine = list.filter(x => clsOf(x) === tab), groups = new Map();
     for (const x of mine) { const g = x.shared ? t('reels.cls.shared') : x.work?.name || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
-    box.replaceChildren(...(mine.length ? [...groups].flatMap(([g, xs]) => [el('div', { class: 'rl-grp', text: g }), el('div', { class: 'rl-pick' }, ...xs.map(cell))])
+    // 12-17 대표님 "인물별로 모여 있어야 하는데 여기저기 흩어져 있어서 더 찾기 힘들다": 작품 → 인물(등장 순, 없으면 가나다; 성 뺀 이름도 같은 인물) → 시트(기본 먼저, 그다음 이름 순). 인물 머리줄을 누르면 접고 펼침
+    const people = xs => {
+      const ps = [];
+      for (const x of xs) {
+        const w = String(x.who || ''), same = k => k === w || (/^[가-힣]{3}$/.test(w) && w.slice(1) === k) || (/^[가-힣]{3}$/.test(k) && k.slice(1) === w);
+        let p = ps.find(q => same(q.name));
+        if (!p) ps.push(p = { name: w, ord: x.ord ?? 1e9, xs: [] }); else if (w.length > p.name.length) p.name = w;
+        p.ord = Math.min(p.ord, x.ord ?? 1e9); p.xs.push(x);
+      }
+      ps.sort((a, b) => a.ord - b.ord || a.name.localeCompare(b.name, 'ko'));
+      for (const p of ps) p.xs.sort((a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0) || String(a.title).localeCompare(String(b.title), 'ko'));
+      return ps;
+    };
+    const personRow = (g, p) => {
+      const k = g + '\u0000' + p.name, face = el('span', { class: 'rl-face' }), row = el('div', { class: 'rl-pick', hidden: RL.fold.has(k) });
+      rlBytes(p.xs[0]).then(bs => face.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: p.xs[0].type || mime(p.xs[0].path) })), alt: '' }))).catch(() => { });
+      const head = el('button', { class: 'ghost rl-who', 'aria-expanded': RL.fold.has(k) ? 'false' : 'true', 'data-tip-key': 'tip.reelsWho', on: { click: () => {
+        const open = row.hidden; row.hidden = !open; head.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) RL.fold.delete(k); else RL.fold.add(k);
+      } } }, face, el('span', { text: p.name }), el('span', { class: 'muted', text: String(p.xs.length) }));
+      row.append(...p.xs.map(cell));
+      return [head, row];
+    };
+    box.replaceChildren(...(mine.length ? [...groups].flatMap(([g, xs]) => [el('div', { class: 'rl-grp', text: g }), ...people(xs).flatMap(p => personRow(g, p))])
       : [el('p', { class: 'muted', text: t(tab === 'shared' ? 'reels.cls.none.shared' : list.length ? 'reels.cls.none' : 'reels.noSheets') })]));
     paint();
   }

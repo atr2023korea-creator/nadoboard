@@ -94,6 +94,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rl-sh{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:10px;padding:4px 4px 4px 6px}
 .rl-sh img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .rl-pick{display:flex;flex-wrap:wrap;gap:8px}
+.rl-tabs{gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.rl-tabs button{min-height:40px;padding:4px 12px;border-radius:20px}
+.rl-tabs button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.rl-grp{font-weight:600;font-size:14px;margin:10px 0 6px}
 .rl-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
 .rl-pick .rl-c{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:6px}
 .rl-pick .rl-del{min-height:32px;padding:2px 8px;font-size:13px}
@@ -269,6 +273,7 @@ const I18N = {
     'chal.go': 'AI 챌린지 영상 만들기', 'tip.chalGo': 'AI 챌린지 영상 만들기 (나도 AI, 유료)\n고른 인물이 영상 속 동작을 따라 하는 영상을 만들어요. 누르면 먼저 드는 크레딧을 보여 줘요.', 'chal.goYes': 'AI 만들기', 'tip.chalGoYes': 'AI 만들기 (나도 AI, 유료)\n이 크레딧으로 챌린지 영상을 만들어요.',
     'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
+    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -364,6 +369,7 @@ const I18N = {
     'chal.go': 'AI make challenge video', 'tip.chalGo': 'AI make challenge video (Nado AI, paid)\nMakes a video of the picked people copying the moves. Shows the credits first.', 'chal.goYes': 'AI make', 'tip.chalGoYes': 'AI make (Nado AI, paid)\nMake the challenge video for these credits.',
     'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
+    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -1241,6 +1247,18 @@ function rlSheetsOf(tx, has) {
   return out;
 }
 const rlAdultHead = tx => /^rating:\s*19\s*$/m.test((/^---\s*\n([\s\S]*?)\n---/.exec(String(tx).replace(/\r\n?/g, '\n')) || [])[1] || '');
+/* 12-17 대표님 "릴스니까 일단 실사 위주로 캐릭터 시트가 들어가야 하는데 웹툰 시트까지 있으니까 고르기 힘들다. 릴스용 시트를 따로 분류하자":
+   작품의 그림체(작품설정 ## 그림체)가 실사·극실사·반실사면 릴스용, 그 밖은 웹툰·그림. 그림체가 비면 영상 매체(anime·live·short)면 릴스용.
+   틀린 분류는 시트를 길게 눌러 옮김 — 폰에만 기억('rl-cls'), 클라우드 파일은 그대로 */
+const RL_REAL = /실사|사진\s*같은|실제\s*배우|realistic|realism|photo-?real|live-action/i;
+function rlWorkCls(tx) {
+  tx = String(tx).replace(/\r\n?/g, '\n');
+  const m = /^##[ \t]+(?:그림체|art style)[ \t]*\n([\s\S]*?)(?=\n##[ \t]|$)/im.exec(tx), art = (m?.[1] || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim();
+  if (art) return RL_REAL.test(art) ? 'real' : 'art';
+  const md = (/^medium:\s*(\w+)/m.exec((/^---\s*\n([\s\S]*?)\n---/.exec(tx) || [])[1] || '') || [])[1];
+  return ['anime', 'live', 'short', 'video'].includes(md) ? 'real' : 'art';
+}
+const rlKey = x => x.shared ? 'sh:' + x.key : x.id + '|' + x.path;
 async function rlSheetList() { // 클라우드 [{ work, id, who, title, tag, path, look }] + 받은 시트 [{ shared, key, …, bytes }] (19세 작품은 뺌)
   const ov = S.overview || await kv.get('ov'), out = [];
   for (const w of ov?.works || []) {
@@ -1249,7 +1267,8 @@ async function rlSheetList() { // 클라우드 [{ work, id, who, title, tag, pat
     const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) continue;
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
     if (rlAdultHead(tx)) continue;
-    for (const x of rlSheetsOf(tx, p => !!files[p])) out.push({ ...x, work: w, id: w.id });
+    const cls = rlWorkCls(tx);
+    for (const x of rlSheetsOf(tx, p => !!files[p])) out.push({ ...x, work: w, id: w.id, cls });
   }
   for (const x of await kv.get('rl-shared') || []) out.push({ ...x, shared: true });
   return out;
@@ -1308,33 +1327,63 @@ async function rlPickSheets(btn, have, max) {
   btn.disabled = true;
   let list; try { list = RL.items = await rlSheetList(); } catch (e) { problem(e); return null; } finally { btn.disabled = false; }
   // 12-17 대표님 "이미지만 고를 수 있게", "여러 명 등장할 수 있으니 복수 선택": 시트 그림 바둑판(그림 아래 짧은 이름표만), 눌러서 여러 장 고르고(체크·고른 순서 번호) [넣기]로 한 번에
-  const picked = [], warn = el('div', { class: 'why rl-warn', hidden: true });
-  const box = el('div', { class: 'rl-pick' });
-  let fileP = null;
+  const over = await kv.get('rl-cls') || {}, clsOf = x => x.shared ? 'shared' : over[rlKey(x)] || x.cls || 'art';
+  const picked = [], warn = el('div', { class: 'why rl-warn', hidden: true }), box = el('div');
+  let fileP = null, tab = 'real';
   const imp = el('button', { 'data-ic': 'download', 'data-tip-key': 'tip.reelsShared', on: { click: () => { fileP = rlPickFile(); closeDialog('import'); } } });
   label(imp, 'reels.shared');
+  const TABS = [['real', 'reels.cls.real', 'tip.reelsClsReal'], ['art', 'reels.cls.art', 'tip.reelsClsArt'], ['shared', 'reels.cls.shared', 'tip.reelsClsShared']];
+  const tabs = el('div', { class: 'row rl-tabs', role: 'tablist' }, ...TABS.map(([k, key, tip]) => el('button', { class: 'ghost', role: 'tab', 'data-k': k, 'data-tip-key': tip, text: t(key), on: { click: () => { tab = k; render(); } } })));
   const paint = () => { for (const c of box.querySelectorAll('.rl-c')) { const k = picked.indexOf(c._x); c.classList.toggle('on', k >= 0); c.setAttribute('aria-pressed', k >= 0 ? 'true' : 'false'); c._n.textContent = k >= 0 ? String(k + 1) : ''; } };
-  for (const x of list) {
+  const toggle = x => {
+    const k = picked.indexOf(x);
+    if (k >= 0) picked.splice(k, 1);
+    else if (have + picked.length >= max) { warn.textContent = t('reels.tooMany', { n: have + picked.length + 1, max }); warn.hidden = false; return; }
+    else picked.push(x);
+    warn.hidden = true; paint();
+  };
+  const move = async x => { // 길게 누르기: 릴스용 ↔ 웹툰·그림 (폰에만 기억)
+    if (x.shared) return;
+    hideTip();
+    const to = clsOf(x) === 'real' ? 'art' : 'real';
+    const r = await dialog({ title: x.tag, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: to === 'real' ? 'reels.toReal' : 'reels.toArt', tip: to === 'real' ? 'tip.reelsToReal' : 'tip.reelsToArt', value: 'mv' }] });
+    if (r !== 'mv') return;
+    over[rlKey(x)] = to; await kv.set('rl-cls', over); toast(t(to === 'real' ? 'reels.movedReal' : 'reels.movedArt'));
+  };
+  const cell = x => {
     const im = el('div', { class: 'im' }, svg('image')), n = el('b', { class: 'rl-n' });
-    const c = el('button', { class: 'rl-c', 'data-tip-key': 'tip.reelsPickOne', 'aria-pressed': 'false', on: { click: () => {
-      const k = picked.indexOf(x);
-      if (k >= 0) picked.splice(k, 1);
-      else if (have + picked.length >= max) { warn.textContent = t('reels.tooMany', { n: have + picked.length + 1, max }); warn.hidden = false; return; }
-      else picked.push(x);
-      warn.hidden = true; paint();
-    } } }, im, n, el('span', { text: x.tag }));
+    let lp = null, long = false;
+    const c = el('button', { class: 'rl-c', 'data-tip-key': x.shared ? 'tip.reelsPickOne' : 'tip.reelsPickMove', 'aria-pressed': 'false', on: {
+      click: () => { if (long) { long = false; return; } toggle(x); },
+      contextmenu: e => { if (x.shared) return; e.preventDefault(); e.stopPropagation(); clearTimeout(lp); long = true; closeDialog({ move: x }); },
+      pointerdown: () => { long = false; clearTimeout(lp); if (!x.shared) lp = setTimeout(() => { long = true; closeDialog({ move: x }); }, 650); },
+      pointerup: () => clearTimeout(lp), pointerleave: () => clearTimeout(lp), pointercancel: () => clearTimeout(lp),
+    } }, im, n, el('span', { text: x.tag }));
     c._x = x; c._n = n;
-    const cell = el('div', { class: 'rl-cell' }, c);
-    if (x.shared) cell.append(el('button', { class: 'ghost rl-del', 'data-tip-key': 'tip.reelsDel', text: t('reels.del'), on: { click: async () => {
+    const cl = el('div', { class: 'rl-cell' }, c);
+    if (x.shared) cl.append(el('button', { class: 'ghost rl-del', 'data-tip-key': 'tip.reelsDel', text: t('reels.del'), on: { click: async () => {
       const k = picked.indexOf(x); if (k >= 0) picked.splice(k, 1);
-      await kv.set('rl-shared', (await kv.get('rl-shared') || []).filter(g => g.key !== x.key)); RL.items = null; cell.remove(); paint(); toast(t('reels.delDone'));
+      list.splice(list.indexOf(x), 1);
+      await kv.set('rl-shared', (await kv.get('rl-shared') || []).filter(g => g.key !== x.key)); RL.items = null; render(); toast(t('reels.delDone'));
     } } }));
-    box.append(cell);
     rlBytes(x).then(bs => { im.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })), alt: x.tag })); }).catch(() => { });
+    return cl;
+  };
+  function render() {
+    for (const b of tabs.children) { const on = b.dataset.k === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+    const mine = list.filter(x => clsOf(x) === tab), groups = new Map();
+    for (const x of mine) { const g = x.shared ? t('reels.cls.shared') : x.work?.name || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
+    box.replaceChildren(...(mine.length ? [...groups].flatMap(([g, xs]) => [el('div', { class: 'rl-grp', text: g }), el('div', { class: 'rl-pick' }, ...xs.map(cell))])
+      : [el('p', { class: 'muted', text: t(tab === 'shared' ? 'reels.cls.none.shared' : list.length ? 'reels.cls.none' : 'reels.noSheets') })]));
+    paint();
   }
-  const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'row', style: 'margin-bottom:8px' }, imp), list.length ? box : el('p', { class: 'muted', text: t('reels.noSheets') }), warn), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.put', tip: 'tip.reelsPut', value: 'put' }] });
-  if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); } catch (e) { problem(e); } } return rlPickSheets(btn, have, max); }
-  return r === 'put' && picked.length ? picked : null;
+  for (;;) {
+    render(); // 옮기기·공유받은 시트 넣기 뒤엔 고른 것 그대로 다시 연다
+    const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'row', style: 'margin-bottom:8px' }, imp), tabs, box, warn), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.put', tip: 'tip.reelsPut', value: 'put' }] });
+    if (r && typeof r === 'object' && r.move) { await move(r.move); continue; }
+    if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); list = RL.items = await rlSheetList(); tab = 'shared'; } catch (e) { problem(e); } } continue; }
+    return r === 'put' && picked.length ? picked : null;
+  }
 }
 async function pickSheet() {
   const ta = $('#rl-text'), sel = [ta.selectionStart ?? ta.value.length, ta.selectionEnd ?? ta.value.length];

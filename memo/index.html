@@ -222,6 +222,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
         <label for="rl-f-mood"><span data-i18n="reels.f.mood"></span></label><textarea id="rl-f-mood" rows="1" data-i18n-ph="reels.ph.mood" data-tip-key="tip.reelsFMood"></textarea>
         <label for="rl-f-line"><span data-i18n="reels.f.line"></span><span class="muted" data-i18n="reels.opt"></span></label><textarea id="rl-f-line" rows="1" data-i18n-ph="reels.ph.line" data-tip-key="tip.reelsFLine"></textarea>
       </div>
+      <div class="row"><label for="rl-art" data-i18n="reels.art"></label><select id="rl-art" data-tip-key="tip.reelsArt"><option value="real" data-i18n="reels.art.real"></option><option value="hyper" data-i18n="reels.art.hyper"></option><option value="semi" data-i18n="reels.art.semi"></option><option value="casual" data-i18n="reels.art.casual"></option><option value="md" data-i18n="reels.art.md"></option><option value="sd" data-i18n="reels.art.sd"></option></select></div>
       <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
       <button id="b-rl-go" class="pri" data-ic="video" data-i18n="reels.go" data-tip-key="tip.reelsGo"></button>
       <div id="rl-state" class="muted" role="status" hidden></div>
@@ -282,6 +283,7 @@ const I18N = {
     'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
     'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
+    'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -378,6 +380,7 @@ const I18N = {
     'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
     'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
+    'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -1240,20 +1243,24 @@ async function aiCall(method, path, body) {
 }
 const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
-function openReels() { show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); }
+function openReels() { $('#rl-art').value = RL_ARTS.some(a => a[0] === prefs.rlArt) ? prefs.rlArt : 'real'; show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); }
 /* 12-17 대표님 확정 흐름: [시트 넣기] → 클라우드 작품의 인물·시트 목록(작은 그림 + 시트 제목) → 고르면 글 칸 커서 자리에 '인물이름(시트 제목)'(콘티의 '김하연(겨울 10)' 꼴) → 연출을 이어 적음.
    시트 제목 = 변신(모습) 시트는 모습 이름, 기본 시트는 그림 설명의 '이름: …'(없으면 '기본'). 보낼 때 글 속 표기를 찾아 그 시트를 참고 그림으로 붙이고, 프롬프트엔 그 모습의 작품 외모 문구를 글자 그대로(철칙 10) */
 // 작품설정·character.md 글 → [{ who, title, tag, path, look }] (has(경로): 그 그림이 있는지)
 function rlSheetsOf(tx, has) {
   const out = [], altName = {};
   for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:^|·\s*)(?:이름|name)\s*[:：]\s*([^\]·]+)$/i.exec(m[1].trim()); if (n) altName[m[2]] = n[1].replace(/[()（）,，/:：]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
+  // 12-17 대표님 "실사 시트를 따르지 않았어": 인물마다 [sheet N] ↔ 생김새·옷을 분명히. 생김새는 작품 고정 문구 '외모 고정(영어)'를 글자 그대로(철칙 10), 없으면 '외모' 줄.
+  // 옷: 변신 시트는 그 변신의 외모 줄, 이름 붙은 의상 시트는 그 시트 그림의 옷(이름만) — 기본 외모의 옷을 다른 시트에 섞지 않는다
+  const lockOf = x => ((/^\s*[-*]\s*(?:외모 고정\(영어\)|외모 고정|look lock \(english\)|look lock)\s*[:：]\s*(.+)$/im.exec(x?.memo || '') || [])[1] || '').trim();
   NadoMaster.parseCharacters(tx).forEach((ch, ord) => {
-    const add = (p, title, look, base) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, base, title, tag: `${ch.name}(${title})`, path: p, look: String(look || '').replace(/\s*\n\s*/g, ' ').trim() }); };
-    for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), ch.look, true);
-    for (const f of ch.forms || []) for (const p of f.sheets || []) add(p, f.name, f.look || ch.look);
+    const add = (p, title, o) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, title, tag: `${ch.name}(${title})`, path: p, ...o }); };
+    const flat = v => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
+    for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), { base: true, look: flat(lockOf(ch) || ch.look) });
+    for (const f of ch.forms || []) for (const p of f.sheets || []) add(p, f.name, { look: flat(lockOf(f)), outfit: flat(f.look) });
     // 12-17 대표님 "의상별로 모아둔 시트들이 안 보인다": PC [AI 캐릭터 그림]이 의상별로 더한 시트는 '- 시트:' 줄이 아니라 이름 붙은 그림 줄(- ![이름: 겨울 10](…))이라 refs로 읽힘 → 이름 있는 것만 시트로 (PC 나도보드 sheetNameRead와 같은 기준)
-    for (const p of ch.refs || []) if (altName[p]) add(p, altName[p], ch.look);
-    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p]) add(p, altName[p], f.look || ch.look);
+    for (const p of ch.refs || []) if (altName[p]) add(p, altName[p], { outfit: '' });
+    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p]) add(p, altName[p], { look: flat(lockOf(f)), outfit: flat(f.look) });
   });
   return out;
 }
@@ -1433,13 +1440,14 @@ async function rlSheetsIn(text) { // 글 속 '이름(시트 제목)' → 붙일 
   const hits = list.filter(x => text.includes(x.tag)).sort((a, b) => b.tag.length - a.tag.length);
   return hits.filter((x, i) => hits.findIndex(y => y.tag === x.tag || (y.id === x.id && y.path === x.path && !x.shared)) === i);
 }
-function rlAsk(text, sec, sheets) { // 관문에 보낼 글 (작가 글은 그대로, 지어내지 않게)
+function rlAsk(text, sec, sheets, art) { // 관문에 보낼 글 (작가 글은 그대로, 지어내지 않게)
   return [
+    `그림체(작품 그림체보다 이 줄이 이김): 프롬프트를 이 문구로 글자 그대로 시작한다 — ${art}`,
     '나도 릴스 세로 영상 한 샷의 영상 AI 프롬프트를 영어 한 문단으로만 쓴다(설명·따옴표·코드 블록 없이).',
     '작가 글을 옮기기만 한다: 글에 없는 행동·사물·카메라 움직임을 더하거나 빼거나 가리거나 순하게 바꾸지 않는다.',
     '보여야 할 것을 긍정문으로만 쓰고, 말풍선·글자·자막 낱말은 쓰지 않는다. 카메라 움직임은 글에 적힌 대로 한 구절로, 글에 없으면 고정 샷.',
     `세로 9:16, ${sec}초 한 샷.`,
-    ...(sheets.length ? ['참고 그림(캐릭터 시트) — 글 속 [sheet N] 인물은 그 그림의 생김새를 따르고, 외모 문구는 글자 그대로 쓴다:', ...sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}${s.look ? ' · 외모: ' + s.look : ''}`)] : []),
+    ...(sheets.length ? ['참고 그림(캐릭터 시트) — 인물마다 처음 나올 때 이름 바로 뒤에 [sheet N]을 그대로 남긴다. 각 인물은 자기 [sheet N] 그림의 얼굴·머리·옷만 따르고 다른 인물의 옷을 섞지 않는다. 생김새 문구는 글자 그대로 쓴다:', ...sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}${s.look ? ' · 생김새: ' + s.look : ''} · 옷: ${s.outfit || (s.base ? '시트 그림 그대로' : `시트 그림 [sheet ${i + 1}]의 옷 그대로 (${s.title})`)}`)] : []),
     '작가 글: ' + sheets.reduce((x, s, i) => x.split(s.tag).join(`${s.who} [sheet ${i + 1}]`), text),
   ].join('\n');
 }
@@ -1450,6 +1458,17 @@ async function rlFail(e) {
   if (e?.message && e.code !== 'no_auth') return dialog({ title: t('reels.fail.t'), why: e.message, bad: true });
   problem(e);
 }
+/* 12-17 대표님 "실사 시트를 따르지 않았어. 그림체도 골라야 하나?? 일단 실사를 기본으로 두고 그림체를 고를 수 있도록 하자":
+   [그림체] 칸(기본 실사). 낱말은 나도보드 그림체 기준(ART_AXES 데포르메 단계) 그대로. 고른 문구가 프롬프트 맨 앞에 고정으로 들어가고(작품 그림체보다 이 칸이 이김), 빠지면 코드가 붙인다 */
+const RL_ARTS = [
+  ['real', 'photorealistic live-action photograph of real people, natural skin texture with visible pores'],
+  ['hyper', 'live-action photograph of real people, true-to-life skin'],
+  ['semi', 'semi-realistic webtoon style, realistic proportions with stylized face'],
+  ['casual', 'Casual webtoon style: friendly simplified faces with big eyes, small nose and mouth, hair drawn in smooth clumps, simple clothing folds, clean even lineart, bright flat colors with a single soft shadow tone'],
+  ['md', 'mid-deformed style, 3 to 4 heads tall'],
+  ['sd', 'super-deformed chibi, 2 heads tall'],
+];
+const rlArt = () => (RL_ARTS.find(a => a[0] === $('#rl-art').value) || RL_ARTS[0])[1];
 const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], ['act', '#rl-f-act', true], ['cam', '#rl-f-cam', true], ['mood', '#rl-f-mood', false], ['line', '#rl-f-line', false]];
 // 칸들을 차례대로 한 글로 (빈 칸은 뺌). 아무 칸에 길게 써도 그대로
 const rlFullText = () => RL_FIELDS.map(([k, q]) => { const v = $(q).value.trim(); return v ? t('reels.f.' + k) + ': ' + v.replace(/\s*\n\s*/g, ' ') : ''; }).filter(Boolean).join('\n');
@@ -1457,6 +1476,7 @@ async function makeReel() {
   if (RL.busy) return;
   const miss = RL_FIELDS.find(([, q, need]) => need && !$(q).value.trim());
   if (miss) { await dialog({ title: t('reels.go'), why: t('reels.needField', { f: t('reels.f.' + miss[0]) }) }); $(miss[1]).focus(); return; }
+  const art = rlArt(); prefs.rlArt = $('#rl-art').value; savePrefs();
   const text = rlFullText(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
   $('#rl-sec').value = String(sec);
   if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
@@ -1472,8 +1492,11 @@ async function makeReel() {
     const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
     if (ok !== 'go') return;
     rlState(t('reels.writing'));
-    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, sheets), maxTokens: 600, lang: prefs.lang });
-    const prompt = String(tx.text || '').replace(/```[a-z]*|```/g, '').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
+    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, sheets, art), maxTokens: 600, lang: prefs.lang });
+    let prompt = String(tx.text || '').replace(/```[a-z]*|```/g, '').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
+    // 코드로 지킴: 그림체 문구가 맨 앞, 인물마다 [sheet N] (관문이 빼먹어도 서버가 Image N에 묶을 수 있게)
+    if (prompt && !prompt.toLowerCase().startsWith(art.toLowerCase().slice(0, 40))) prompt = art + '. ' + prompt;
+    sheets.forEach((s, i) => { if (prompt && !prompt.includes(`[sheet ${i + 1}]`)) prompt += ` ${s.who} [sheet ${i + 1}] follows [sheet ${i + 1}] for face, hair and outfit.`; });
     if (!prompt) throw { code: 'ai_empty' };
     rlState(t('reels.making', { s: 0 }));
     const job = await aiCall('POST', '/v1/ai/video', { form: 1, requestId: rlRid(), tier: 'fast', seconds: sec, aspect: '9:16', prompt,

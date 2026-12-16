@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c">
+<title>나도메모</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<!-- 나도메모: 나도 클라우드의 작품에 화·씬·컷 메모를 남기는 핸드폰 앱 (phone/DESIGN.md). © 나도컷 -->
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1d1d1b;--sub:#6b6a64;--line:#e2e0d8;--acc:#1f6f5c;--acc-ink:#fff;--warn:#b5651d;--bad:#b3261e;--chip:#eef3f1;--shadow:0 8px 30px rgba(0,0,0,.18)}
+@media (prefers-color-scheme:dark){:root{--bg:#161715;--panel:#20211f;--ink:#ecebe6;--sub:#a3a29b;--line:#34352f;--acc:#5fb89f;--acc-ink:#0f1a16;--warn:#e0a060;--bad:#ff8a80;--chip:#253330;--shadow:0 8px 30px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:none}
+button .ic + *,button .ic{margin-right:6px}
+button.icon .ic{margin:0;width:22px;height:22px}
+#b-sync .n{font-size:13px;margin-left:2px}
+#b-sync[data-state=off]{color:var(--bad)}
+.node .tw .ic{width:16px;height:16px;margin:0;transition:transform .15s}
+.node .tw.open .ic{transform:rotate(90deg)}
+.node .ct{background:var(--chip);border-radius:99px;padding:0 8px;font-size:13px}
+.cell .im .ic{width:36px;height:36px;color:var(--sub)}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+button.ghost{background:transparent;border-color:transparent}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{padding:8px 10px}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.view{flex:1;min-height:0;overflow:auto;padding:12px}
+.view[hidden]{display:none}
+.muted{color:var(--sub);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.fix{flex-wrap:nowrap}.row.fix input{flex:1;min-width:0;width:auto}
+.grow{flex:1;min-width:0}
+.work-name{font-weight:700;font-size:17px}
+/* 작품 카드: 버튼이 많아 이름 칸이 좁아지면 버튼을 다음 줄 오른쪽으로 (12-03 폰 실기기: "_마스/터.ndc"처럼 끊기던 것) */
+.card .grow{flex:1 1 170px}.card .grow .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card .btns{display:flex;gap:8px;margin-left:auto}
+.badge{display:inline-block;background:var(--chip);border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px}
+/* 작품 화면: 넓으면 두 창, 좁으면 한 창씩 */
+#v-work{padding:0;display:flex}
+#tree{width:42%;max-width:380px;min-width:240px;border-right:1px solid var(--line);overflow:auto;padding:8px}
+#pane{flex:1;min-width:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+@media (min-width:720px){#b-totree{display:none}}
+@media (max-width:719px){#tree{width:100%;max-width:none;border-right:0}#pane{display:none}body.show-pane #tree{display:none}body.show-pane #pane{display:flex}}
+.node{display:flex;align-items:center;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;padding:8px;min-height:44px;gap:6px}
+.node.sel{background:var(--chip);font-weight:600}
+.node .tw{width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--sub);margin:-6px 0 -6px -6px}
+.node .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node .ct{color:var(--acc);font-size:14px;flex:none}
+.kids{margin-left:14px}
+/* 마스터에만 있고 아직 화 파일이 없는 화: 고를 수 없는 흐린 줄 (메모는 그 부에) */
+.node.todo{color:var(--sub);cursor:default}.node.todo .lb{white-space:normal}
+.part{font-size:13px;color:var(--sub);padding:10px 8px 2px}
+#memo-title{font-size:18px;font-weight:700;margin:0}
+#memo-text{min-height:24vh;resize:vertical;line-height:1.6}
+.mc{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel)}
+.mc .body{white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.mc.done{opacity:.6}
+.listen{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);padding:0;min-height:0;display:flex;flex-direction:column}
+.cell .im{aspect-ratio:1;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}
+.cell img{width:100%;height:100%;object-fit:cover}
+.cell .nm{font-size:12px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.blur img{filter:blur(14px)}
+/* 가운데 창 (오류·확인·설정) */
+.dlg-back{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg-back[hidden]{display:none}
+.dlg{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);width:min(520px,100%);max-height:90vh;overflow:auto;padding:18px}
+.dlg h2{margin:0 0 8px;font-size:19px}
+.dlg .why{white-space:pre-wrap}
+.dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.dlg.bad h2{color:var(--bad)}
+.dlg video.big{width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
+#rl-vid{width:auto;max-width:100%;max-height:70vh;aspect-ratio:9/16;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
+#rl-text{min-height:120px}
+.rl-sh{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:10px;padding:4px 4px 4px 6px}
+.rl-sh img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.rl-pick{display:flex;flex-wrap:wrap;gap:8px}
+.rl-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:6px}
+.rl-pick img{width:80px;height:80px;object-fit:cover;border-radius:6px}
+.dlg img.big{max-width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px}
+.pref{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.pref input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:2px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:60;max-width:90vw}
+#toast[hidden]{display:none}
+/* 말풍선 (철칙 1): 마우스 올리기·키보드 포커스·길게 누르기 */
+#tip{position:fixed;z-index:70;max-width:min(300px,90vw);background:#222;color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:pre-wrap;pointer-events:none;box-shadow:var(--shadow)}
+#tip b{display:block;font-size:14px;margin-bottom:2px}
+#tip[hidden]{display:none}
+#v-read{padding:0 12px}
+#read-bar{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line)}
+#read-bar button{min-height:40px;padding:6px 10px}
+#read{max-width:680px;margin:0 auto;padding:8px 4px 45vh;word-break:keep-all;overflow-wrap:break-word}
+#read section.ep>h2{font-size:1.15em;text-align:center;margin:2.4em 0 1.4em;scroll-margin-top:64px}
+#read section.ep:first-child>h2{margin-top:1.2em}
+#read p{margin:0 0 .85em}
+#read p[data-k]{scroll-margin-top:64px}
+#read .scene{text-align:center;margin:1.6em 0 1.2em}
+#read .scene hr{border:0;border-top:1px solid var(--line);width:30%;margin:0 auto .8em}
+#read .end{text-align:center;margin-top:3em}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <button id="b-back" class="ghost icon" data-ic="back" data-tip-key="tip.back" hidden></button>
+  <h1 id="h-title" data-i18n="app.name"></h1>
+  <button id="b-sync" class="ghost icon" data-tip-key="tip.sync"></button>
+  <button id="b-set" class="ghost icon" data-ic="gear" data-tip-key="tip.settings"></button>
+</header>
+<main>
+  <!-- 로그인 -->
+  <section id="v-login" class="view" hidden>
+    <div class="card">
+      <p data-i18n="login.intro"></p>
+      <button id="b-google" class="pri" data-i18n="login.google" data-tip-key="tip.google"></button>
+      <button id="b-pclogin" data-ic="pc" data-i18n="login.pc" data-tip-key="tip.pcLogin" hidden></button>
+      <div id="gsi-box" hidden style="margin-top:10px"></div>
+      <details id="dev-box" style="margin-top:14px" hidden>
+        <summary class="muted" data-i18n="login.dev"></summary>
+        <div class="row" style="margin-top:8px"><input id="i-email" type="email" autocomplete="email" data-i18n-ph="login.email.ph"><button id="b-code" data-i18n="login.getCode" data-tip-key="tip.getCode"></button></div>
+        <div class="row" style="margin-top:8px"><input id="i-code" inputmode="numeric" maxlength="6" data-i18n-ph="login.code.ph"><button id="b-verify" data-i18n="login.verify" data-tip-key="tip.verify"></button></div>
+      </details>
+    </div>
+  </section>
+  <!-- 첫 화면: 작품 고르기 -->
+  <section id="v-works" class="view" hidden>
+    <button id="b-reels" class="pri" data-ic="video" data-i18n="reels.open" data-tip-key="tip.reelsOpen" style="width:100%;margin-bottom:10px"></button>
+    <div class="row" style="margin-bottom:8px"><div class="grow muted" id="works-sum"></div><button id="b-reload" data-i18n="works.reload" data-tip-key="tip.reload"></button></div>
+    <div id="works"></div>
+  </section>
+  <!-- 작품 화면: 목차 나무 + 메모장 -->
+  <section id="v-work" class="view" hidden>
+    <nav id="tree" aria-label="목차"></nav>
+    <div id="pane">
+      <div class="row"><button id="b-totree" class="ghost" data-ic="back" data-tip-key="tip.toTree" data-i18n="memo.toTree"></button></div>
+      <h2 id="memo-title"></h2>
+      <div id="memo-hint" class="muted"></div>
+      <div id="memo-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div id="editor" style="display:flex;flex-direction:column;gap:8px">
+        <!-- 고치는 중 표시와 [새 메모]는 글 칸 위에 (12-03 폰 실기기: 아래 줄에 두면 [저장]이 밀려 키보드 뒤로 숨었음) -->
+        <div id="edit-bar" class="row fix" hidden><span class="muted grow" data-i18n="memo.editing"></span><button id="b-new" data-i18n="memo.new" data-tip-key="tip.new"></button></div>
+        <textarea id="memo-text" data-i18n-ph="memo.ph"></textarea>
+        <div class="row">
+          <button id="b-mic" data-ic="mic" data-i18n="memo.mic" data-tip-key="tip.mic"></button>
+          <button id="b-photo" data-ic="camera" data-i18n="memo.photo" data-tip-key="tip.photo"></button>
+          <span class="grow"></span>
+          <button id="b-save" class="pri" data-i18n="memo.save" data-tip-key="tip.save"></button>
+        </div>
+        <div id="mic-state" class="muted" hidden></div>
+      </div>
+      <p id="pane-empty" class="muted" data-i18n="memo.pick"></p>
+    </div>
+  </section>
+  <!-- 소설 이어 읽기 -->
+  <section id="v-read" class="view" hidden>
+    <div id="read-bar" class="row">
+      <button id="b-rtop" class="ghost" data-i18n="read.top" data-tip-key="tip.readTop"></button>
+      <span class="grow"></span>
+      <button id="b-rsmall" class="ghost" data-i18n="read.small" data-tip-key="tip.readSmall"></button>
+      <button id="b-rbig" class="ghost" data-i18n="read.big" data-tip-key="tip.readBig"></button>
+      <button id="b-rgap" class="ghost" data-i18n="read.gap" data-tip-key="tip.readGap"></button>
+    </div>
+    <article id="read"></article>
+  </section>
+  <!-- AI 릴스 영상 (12-17): 글 한 칸 → 그림 없이 바로 세로 영상 -->
+  <section id="v-reels" class="view" hidden>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <label for="rl-text" data-i18n="reels.textL"></label>
+      <textarea id="rl-text" data-i18n-ph="reels.ph" data-tip-key="tip.reelsText"></textarea>
+      <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
+      <div class="row"><span class="grow muted" id="rl-sheets-sum"></span><button id="b-rl-sheet" data-ic="image" data-i18n="reels.addSheet" data-tip-key="tip.reelsSheet"></button></div>
+      <div id="rl-sheets" class="row" style="flex-wrap:wrap;gap:8px"></div>
+      <button id="b-rl-go" class="pri" data-ic="video" data-i18n="reels.go" data-tip-key="tip.reelsGo"></button>
+      <div id="rl-state" class="muted" role="status" hidden></div>
+    </div>
+    <div id="rl-out" class="card" hidden>
+      <video id="rl-vid" controls playsinline preload="metadata"></video>
+      <div class="row"><span class="grow"></span><button id="b-rl-save" data-ic="download" data-i18n="reels.save" data-tip-key="tip.reelsSave"></button><button id="b-rl-share" class="pri" data-i18n="reels.share" data-tip-key="tip.reelsShare"></button></div>
+    </div>
+  </section>
+  <!-- 그림 폴더 -->
+  <section id="v-assets" class="view" hidden>
+    <div class="row" style="margin-bottom:10px"><div class="grow muted" id="assets-sum"></div><button id="b-up" class="pri" data-ic="upload" data-i18n="assets.upload" data-tip-key="tip.upload"></button></div>
+    <div id="assets" class="grid"></div>
+  </section>
+</main>
+<input id="f-photo" type="file" accept="image/*" hidden>
+<input id="f-up" type="file" accept="image/*" multiple hidden>
+<div id="dlg-back" class="dlg-back" hidden><div id="dlg" class="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script src="ndc-master.js"></script>
+<script src="ndc-memo.js"></script>
+<script src="client.js"></script>
+<script>
+'use strict';
+/* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
+const I18N = {
+  ko: {
+    'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. 캐릭터 시트를 붙이면 그 생김새를 따라요.',
+    'reels.title': 'AI 릴스 영상', 'reels.textL': '연출과 카메라 (대충 적어도 돼요)', 'reels.ph': '예: 해변 노을, 나도리가 웃으며 뛰어온다, 카메라 뒤로 빠지며 따라감',
+    'tip.reelsText': '연출과 카메라\n장면·인물의 움직임·카메라 움직임을 한데 적어요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.',
+    'reels.sec': '길이(초)', 'tip.reelsSec': '길이(초)\n영상 길이예요. 4초에서 10초까지, 길수록 크레딧이 더 들어요.', 'reels.aspect': '세로 9:16',
+    'reels.addSheet': '캐릭터 시트 붙이기', 'tip.reelsSheet': '캐릭터 시트 붙이기\n나도 클라우드에 올린 작품의 캐릭터 시트를 골라 참고로 붙여요. 영상 속 인물이 그 생김새를 따라요. 5장까지.',
+    'reels.sheets0': '붙인 캐릭터 시트 없음', 'reels.sheetsN': '캐릭터 시트 {n}/{max}', 'reels.drop': '빼기', 'tip.reelsDrop': '빼기\n이 캐릭터 시트를 붙인 목록에서 빼요.',
+    'reels.pickT': '캐릭터 시트 고르기', 'tip.reelsPickOne': '이 시트 붙이기\n누르면 이 캐릭터 시트를 붙여요.', 'reels.noSheets': '나도 클라우드에 올린 작품에 캐릭터 시트가 없어요. PC나 태블릿 나도보드에서 캐릭터 시트를 만들고 [클라우드]로 올려 주세요. (19세 작품은 나도보드19에서 만들어요)',
+    'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n적은 글을 나도 AI가 영상 프롬프트로 바꾸고 그림 없이 바로 영상을 만들어요. 누르기 전에 크레딧을 보여 줘요.',
+    'reels.goYes': 'AI 영상 만들기', 'tip.reelsGoYes': 'AI 영상 만들기 (나도 AI, 유료)\n이 크레딧으로 영상을 만들어요.',
+    'reels.confirm': '{s}초 세로 영상을 만들어요.\n영상 {c}크레딧 + 영상 프롬프트 쓰는 글 AI(쓴 만큼)가 들어요. (남은 크레딧 {left})',
+    'reels.noText': '연출과 카메라를 적어 주세요.', 'reels.needSheet': '캐릭터 시트를 하나 이상 붙여 주세요. 글만으로 만드는 영상은 준비 중이에요.',
+    'reels.writing': 'AI가 영상 프롬프트를 쓰는 중…', 'reels.making': 'AI가 영상을 만드는 중… {s}초 지남 (몇 분 걸려요)', 'reels.done': '다 만들었어요.',
+    'reels.save': '폰에 저장', 'tip.reelsSave': '폰에 저장\n만든 영상을 휴대폰에 내려받아요.', 'reels.share': '공유', 'tip.reelsShare': '공유\n만든 영상을 인스타그램 등 다른 앱으로 보내요.', 'reels.noShare': '이 브라우저는 영상 공유를 못 해요. [폰에 저장]한 뒤 그 앱에서 올려 주세요.',
+    'reels.needAi.t': 'AI를 쓰려면 다시 로그인해 주세요', 'reels.needAi.w': '지금 로그인은 클라우드 메모만 쓸 수 있어요. 로그아웃하고 다시 로그인하면 AI 영상도 만들 수 있어요.', 'reels.fail.t': '영상을 만들지 못했어요',
+    'app.name': '나도메모',
+    'login.intro': '나도 클라우드에 올린 작품을 고르고, 작품 전체·부·화·씬·컷마다 메모를 남겨요. 남긴 메모는 PC·태블릿 나도보드에서 보고 적용해요.',
+    'login.google': '구글로 로그인', 'login.dev': '개발자용 (시험 서버 이메일 코드)', 'login.email.ph': '이메일', 'login.code.ph': '받은 6자리 코드',
+    'login.pc': 'PC에서 로그인', 'login.pcWait.t': 'PC에서 구글 로그인을 해 주세요', 'login.pcWait.w': 'PC 화면에 구글 로그인 창이 떴어요. PC에서 계정을 고르면 이 핸드폰이 저절로 로그인돼요.\n(핸드폰의 구글 본인 인증 화면이 크롬으로 돌아오지 못할 때 쓰는 방법이에요)', 'login.getCode': '코드 받기', 'login.verify': '로그인', 'login.pickBtn': '아래 구글 버튼을 눌러 주세요.',
+    'works.reload': '새로 고침', 'works.sum': '작품 {n}개 · 클라우드 {used} / {quota}', 'works.none': '나도 클라우드에 올린 작품이 없어요. PC나 태블릿 나도보드에서 [클라우드]로 작품을 올려 주세요.',
+    'works.open': '메모 쓰기', 'works.read': '이어 읽기', 'works.assets': '그림', 'works.legacy': '예전 목차(구성.md)', 'works.noMaster': '목차(마스터)가 없어요', 'works.memos': '메모 {n}', 'works.offline': '인터넷이 없어 저장해 둔 목록을 보여요.',
+    'memo.toTree': '목차', 'memo.ph': '메모를 쓰거나 [말로 쓰기]를 누르세요', 'memo.mic': '말로 쓰기', 'memo.micStop': '그만 듣기', 'memo.photo': '사진 붙이기',
+    'memo.new': '새 메모', 'memo.save': '저장', 'memo.pick': '왼쪽 목차에서 작품 전체·부·화·씬·컷 중 하나를 고르면 메모장이 열려요.', 'memo.edit': '고치기', 'memo.del': '지우기',
+    'memo.applied': '적용됨 ({how})', 'memo.waiting': '올릴 차례', 'memo.saved': '저장했어요. 위의 구름 버튼을 누르면 올려요', 'memo.savedOff': '저장했어요. 인터넷이 될 때 위의 구름 버튼을 누르면 올려요', 'memo.empty': '메모가 비어 있어요',
+    'memo.listening': '듣고 있어요… 말을 마치면 [그만 듣기]', 'memo.editing': '이 메모를 고치는 중이에요', 'memo.hint': '이 컷: {hint}',
+    'memo.delQ': '이 메모를 지울까요?', 'memo.delWhy': '아직 적용하지 않은 메모예요. 지워도 클라우드의 지난 판에서 되살릴 수 있어요.', 'memo.delWhyLocal': '아직 클라우드에 올리지 않은 메모예요. 지우면 되살릴 수 없어요.',
+    'done.field': '메모 칸', 'done.ai': 'AI', 'done.seen': '봄',
+    'tree.work': '작품 전체', 'tree.variant.novel': '소설 판', 'tree.variant.video': '영상 판', 'tree.part': '{n}부', 'tree.workHint': '작품 전체에 남기는 메모', 'tree.partHint': '이 부 전체에 남기는 메모', 'tree.ep': '{n}화 · {title}', 'tree.scene': '씬 {n}', 'tree.novelScene': '장면 {n}', 'tree.whole': '화 전체 메모', 'tree.loading': '불러오는 중…', 'tree.todo': '아직 안 쓴 화 (메모는 위의 부에)', 'tree.todoWork': '아직 안 쓴 화 (메모는 작품 전체에)',
+    'assets.upload': '올리기', 'assets.sum': '그림 {n}개 · {size}', 'assets.title': '그림', 'assets.none': '아직 그림·영상이 없어요.', 'assets.tap': '눌러서 받기', 'assets.down': '내려받기', 'assets.close': '닫기',
+    'assets.queued': '{n}개를 올릴 차례에 넣었어요. 위의 구름 버튼을 누르면 올려요', 'assets.video': '영상',
+    'sync.ok': '모두 올림', 'sync.up': '올릴 메모 {n}개', 'sync.off': '인터넷 없음', 'sync.done': '모두 올렸어요',
+    'sync.lost.t': '메모 {n}개는 올리지 못했어요', 'sync.lost.w': '클라우드에서 지워진 작품이거나, 지금 로그인한 계정의 작품이 아니에요. 다른 메모는 올렸어요.\n이 휴대폰에 그대로 두거나, 올릴 차례에서 뺄 수 있어요.', 'sync.lost.keep': '그대로 두기', 'sync.lost.drop': '올릴 차례에서 빼기',
+    'tip.lostKeep': '그대로 두기\n메모를 이 휴대폰에 남겨 둬요. 작품을 되살리거나 맞는 계정으로 로그인한 뒤 구름 버튼을 다시 누르면 올라가요.', 'tip.lostDrop': '올릴 차례에서 빼기\n이 메모들을 올릴 차례에서 지워요. 지운 메모는 되돌릴 수 없어요.',
+    'set.h': '설정', 'set.lang': '언어', 'set.tips': '버튼 말풍선 보기', 'set.tips.d': '길게 누르면(마우스는 올리면) 버튼 이름과 사용법을 보여 줘요. 익숙해지면 꺼도 돼요.',
+    'set.wifi': 'Wi-Fi에서만 그림 받기', 'set.wifi.d': '모바일 데이터일 때는 그림을 저절로 받지 않아요. 눌러서 하나씩은 받을 수 있어요.',
+    'set.shrink': '줄여서 올리기', 'set.shrink.d': '사진의 긴 변을 2048px로 줄여 클라우드 용량을 아껴요.',
+    'set.adult': '19세 작품 그림 보이기', 'set.adult.d': '꺼 두면 19세 작품의 그림을 흐리게 보여요.',
+    'set.device': '이 기기 이름', 'set.api': '서버 주소', 'set.account': '로그인: {email}', 'set.logout': '로그아웃', 'set.close': '닫기',
+    'set.fix': '말로 쓰기 고쳐 적기', 'set.fix.d': '말로 쓸 때 늘 다르게 적히는 말을 적어 두면 저절로 바꿔 적어요. (예: 눈깔이를 눈까리로)', 'set.fix.from': '이렇게 적히면', 'set.fix.to': '이렇게 바꿔요', 'set.fix.add': '바꿀 말 더하기', 'set.fix.del': '지우기',
+    'tip.fixAdd': '바꿀 말 더하기\n말로 쓸 때 늘 다르게 적히는 말과 바꿀 말을 한 줄 더 적어요.', 'tip.fixDel': '지우기\n이 줄을 목록에서 지워요.',
+    'dlg.ok': '확인', 'dlg.cancel': '취소', 'dlg.retry': '다시 하기', 'dlg.login': '다시 로그인',
+    'err.net.t': '인터넷에 연결되지 않아요', 'err.net.w': '나도 클라우드 서버에 닿지 않아요.\n메모는 이 휴대폰에 저장돼 있고, 인터넷이 될 때 위의 구름 버튼을 누르면 올라가요.',
+    'err.auth.t': '다시 로그인해 주세요', 'err.auth.w': '로그인이 끝났거나 다른 기기에서 이 기기를 해제했어요.',
+    'err.space.t': '클라우드 용량이 찼어요', 'err.space.w': '더 올릴 수 없어요. 메모는 휴대폰에 남아 있어요.\nPC 나도보드의 [클라우드]에서 지난 판·안 쓰는 그림을 지우거나 요금제를 올려 주세요.',
+    'err.big.t': '파일이 너무 커요', 'err.big.w': '그림은 30MB까지 올릴 수 있어요. [줄여서 올리기]를 켜 보세요.',
+    'err.mic.t': '지금은 말로 쓰기를 쓸 수 없어요', 'err.mic.w': '이 브라우저는 음성 인식을 지원하지 않아요. 삼성 브라우저(삼성 인터넷)나 크롬에서 열어 주세요.\n대신 키보드의 마이크 버튼(삼성 키보드·Gboard)을 눌러 말해도 돼요.',
+    'err.micAsk.t': '마이크를 허락해 주세요', 'err.micAsk.w': '말로 쓰려면 마이크가 필요해요. [말로 쓰기]를 다시 누르고, 뜨는 창에서 [허용]을 누르세요.\n창이 뜨지 않으면: {how}',
+    'err.micBlock.t': '마이크가 막혀 있어요', 'err.micBlock.w': '이 사이트의 마이크가 [차단]으로 되어 있어 허락 창이 뜨지 않아요.\n다시 켜기: {how}\n그동안은 키보드의 마이크 버튼(삼성 키보드·Gboard)으로 말해도 돼요.',
+    'err.micNet.t': '말로 쓰기에는 인터넷이 필요해요', 'err.micNet.w': '말을 글자로 바꾸는 일은 인터넷으로 해요. 인터넷에 연결한 뒤 [말로 쓰기]를 다시 누르세요.\n인터넷이 없을 때는 키보드의 마이크 버튼을 쓰세요.',
+    'err.micBusy.t': '마이크를 쓸 수 없어요', 'err.micBusy.w': '통화 중이거나 다른 앱(녹음·카메라·영상 통화)이 마이크를 쓰고 있어요. 그 앱을 닫고 [말로 쓰기]를 다시 누르세요.',
+    'mic.how.samsung': '삼성 브라우저(삼성 인터넷) 오른쪽 아래 메뉴(점 세 개) > 설정 > 사이트 및 다운로드 > 사이트 권한 > 마이크 > 이 주소의 스위치 켜기',
+    'mic.how.chrome': '주소창 왼쪽 아이콘 > 권한 > 마이크 > 허용',
+    'mic.how.app': '휴대폰 설정 > 애플리케이션 > 크롬(또는 삼성 브라우저) > 권한 > 마이크 > 허용. 그래도 안 되면 브라우저에서 나도메모를 열어 주소창 왼쪽 아이콘 > 권한 > 마이크 > 허용',
+    'err.photo.t': '이 사진은 붙일 수 없어요', 'err.photo.w': '이 사진 형식(HEIC 등)을 JPG로 바꾸지 못했어요. PC에서 보이지 않을 수 있어 올리지 않았어요.\n카메라 설정에서 [고효율 사진]을 끄고 찍거나, [사진 붙이기] > 카메라로 바로 찍어 주세요.',
+    'err.login.t': '로그인하지 못했어요', 'err.notReady': '구글 로그인을 준비하지 못했어요. 잠시 뒤 다시 해 주세요.',
+    'err.read.t': '작품을 읽지 못했어요', 'err.other.t': '문제가 생겼어요', 'err.other.w': '잠시 뒤 다시 해 주세요. 계속되면 [설정]의 서버 주소를 확인해 주세요. (코드: {code})',
+    'tip.back': '뒤로\n앞 화면으로 돌아가요.', 'tip.sync': '올리기(동기화)\n저장한 메모·그림을 나도 클라우드에 한 번 올려요. 저절로 올라가지 않으니 다 쓰면 눌러 주세요.\n구름에 체크: 모두 올림 · 화살표와 숫자: 올릴 것이 있음 · 빗금: 인터넷 없음.',
+    'tip.settings': '설정\n언어·말풍선·그림 받기·로그아웃.', 'tip.google': '구글로 로그인\n나도보드에서 쓰는 구글 계정으로 로그인해요.',
+    'tip.pcLogin': 'PC에서 로그인\n핸드폰에서 구글 로그인이 안 될 때, 연결된 PC의 브라우저로 로그인해요. 결과는 이 핸드폰으로 넘어와요.', 'tip.getCode': '코드 받기 (개발자용)\n시험 서버에서 이메일 확인 코드를 받아요.', 'tip.verify': '로그인 (개발자용)\n받은 6자리 코드로 로그인해요.',
+    'tip.reload': '새로 고침\n클라우드의 작품 목록을 다시 받아요.', 'tip.open': '메모 쓰기\n이 작품의 목차를 열고 화·씬·컷에 메모를 남겨요.',
+    'tip.read': '소설 이어 읽기\n클라우드에 올린 소설을 1화부터 마지막 화까지 한 화면에서 이어 읽어요. PC 나도보드에서 [동기화]로 올린 화만 보여요.',
+    'tip.readTop': '처음부터\n1화 첫 문단으로 가요.', 'tip.readSmall': '글자 작게\n읽기 글자를 한 단계 작게 해요.', 'tip.readBig': '글자 크게\n읽기 글자를 한 단계 크게 해요.',
+    'tip.readGap': '줄 간격\n누를 때마다 줄 사이를 좁게·보통·넓게 바꿔요.', 'tip.readGo': '읽기\n이 작품을 읽어요.',
+    'read.top': '처음부터', 'read.small': '글자 작게', 'read.big': '글자 크게', 'read.gap': '줄 간격', 'read.ep': '{n}화 · {title}',
+    'read.missing': '{n}화 소설은 아직 클라우드에 없어요. PC 나도보드에서 쓰고 [동기화]를 눌러 주세요.', 'read.fail': '{n}화를 불러오지 못했어요.', 'read.empty': '이 화는 아직 비어 있어요.',
+    'read.none': '클라우드에 올린 소설 화가 없어요. PC 나도보드에서 [동기화]를 누르면 여기서 이어 읽을 수 있어요.', 'read.end': '마지막 화까지 읽었어요.', 'read.resume': '지난번에 읽던 곳이에요',
+    'read.adult.t': '19세 작품이에요', 'read.adult.w': '성인만 읽을 수 있는 작품이에요. 계속 읽을까요?', 'read.go': '읽기',
+    'tip.assets': '그림\n이 작품의 그림·영상(assets 폴더)을 보고, 받고, 사진을 올려요.', 'tip.toTree': '목차로\n목차 나무로 돌아가요.',
+    'tip.node': '목차\n누르면 이 부분(작품 전체·부·화·씬·컷)의 메모장이 열려요. 왼쪽 화살표를 누르면 펼쳐요. 폰에서는 닫힌 줄을 처음 누르면 펼치고, 다시 누르면 메모장이 열려요. 오른쪽 숫자는 아직 적용 안 된 메모 수예요.',
+    'tip.mic': '말로 쓰기\n누르고 말하면 글로 적혀요. "마침표", "줄 바꿈"이라고 말하면 기호가 들어가요. 다시 누르면 멈춰요.',
+    'tip.photo': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 그림은 구름 버튼을 누를 때 작품의 assets 폴더에 올라가요.',
+    'tip.new': '새 메모\n같은 곳에 메모를 하나 더 써요.', 'tip.save': '저장\n메모를 이 휴대폰에 저장해요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.',
+    'tip.edit': '고치기\n이 메모를 메모장에 불러와 고쳐요.', 'tip.del': '지우기\n아직 적용하지 않은 이 메모를 지워요.',
+    'tip.upload': '사진 고르기\n사진을 골라 이 작품의 assets 폴더에 올릴 차례에 넣어요. 위의 구름 버튼을 누르면 올라가요.', 'tip.cell': '그림·영상\n누르면 그림은 크게 보고, 영상은 바로 재생해요. 내려받을 수도 있어요.',
+    'tip.down': '내려받기\n이 그림을 휴대폰에 저장해요.', 'tip.close': '닫기\n이 창을 닫아요.', 'tip.ok': '확인\n이 창을 닫아요.', 'tip.cancel': '취소\n아무것도 바꾸지 않고 닫아요.',
+    'tip.retry': '다시 하기\n방금 한 일을 다시 해요.', 'tip.relogin': '다시 로그인\n로그인 화면으로 가요.', 'tip.logout': '로그아웃\n이 휴대폰에서 로그아웃해요. 올리지 못한 메모는 남아 있어요.',
+    'tip.delYes': '지우기\n이 메모를 지워요.',
+  },
+  en: {
+    'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Attach character sheets to keep their looks.',
+    'reels.title': 'AI reels video', 'reels.textL': 'Directing and camera (rough is fine)', 'reels.ph': 'e.g. Beach at sunset, Nadori runs toward us smiling, camera pulls back following her',
+    'tip.reelsText': 'Directing and camera\nWrite the scene, the movement of the people and the camera together. Only what you write goes into the video; nothing is added.',
+    'reels.sec': 'Length (s)', 'tip.reelsSec': 'Length (s)\nThe video length, 4 to 10 seconds. Longer costs more credits.', 'reels.aspect': 'Vertical 9:16',
+    'reels.addSheet': 'Attach character sheet', 'tip.reelsSheet': 'Attach character sheet\nPick a character sheet from your works in Nado Cloud as a reference. The person in the video follows its looks. Up to 5.',
+    'reels.sheets0': 'No character sheet attached', 'reels.sheetsN': 'Character sheets {n}/{max}', 'reels.drop': 'Remove', 'tip.reelsDrop': 'Remove\nTake this character sheet off the list.',
+    'reels.pickT': 'Pick a character sheet', 'tip.reelsPickOne': 'Attach this sheet\nTap to attach this character sheet.', 'reels.noSheets': 'No character sheets in your works in Nado Cloud. Make one in NadoBoard on PC or tablet and upload it with [Cloud]. (19+ works are made in NadoBoard 19)',
+    'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nNado AI turns your text into a video prompt and makes the video right away with no pictures. Shows the credits before starting.',
+    'reels.goYes': 'AI make video', 'tip.reelsGoYes': 'AI make video (Nado AI, paid)\nMake the video for these credits.',
+    'reels.confirm': 'Make a {s}-second vertical video.\nVideo {c} credits + text AI for the video prompt (as used). ({left} credits left)',
+    'reels.noText': 'Write the directing and camera.', 'reels.needSheet': 'Attach at least one character sheet. Videos from text alone are coming soon.',
+    'reels.writing': 'AI is writing the video prompt…', 'reels.making': 'AI is making the video… {s}s so far (takes a few minutes)', 'reels.done': 'Done.',
+    'reels.save': 'Save to phone', 'tip.reelsSave': 'Save to phone\nDownload the video to your phone.', 'reels.share': 'Share', 'tip.reelsShare': 'Share\nSend the video to Instagram or another app.', 'reels.noShare': 'This browser cannot share videos. [Save to phone] first, then post it from that app.',
+    'reels.needAi.t': 'Log in again to use AI', 'reels.needAi.w': 'Your current login can only use cloud memos. Log out and log in again to make AI videos too.', 'reels.fail.t': 'Could not make the video',
+    'app.name': 'NadoMemo',
+    'login.intro': 'Pick a work you uploaded to Nado Cloud and leave memos on the whole work, parts, episodes, scenes and cuts. You can view and apply them later in NadoBoard on PC or tablet.',
+    'login.google': 'Sign in with Google', 'login.dev': 'For developers (test server email code)', 'login.email.ph': 'Email', 'login.code.ph': 'The 6-digit code you got',
+    'login.pc': 'Sign in on PC', 'login.pcWait.t': 'Please sign in with Google on your PC', 'login.pcWait.w': 'A Google sign-in window opened on your PC. Pick your account there and this phone signs in automatically.\n(Use this when the phone’s Google verification screen cannot return to Chrome)', 'login.getCode': 'Get code', 'login.verify': 'Sign in', 'login.pickBtn': 'Please press the Google button below.',
+    'works.reload': 'Refresh', 'works.sum': '{n} works · Cloud {used} / {quota}', 'works.none': 'No works in Nado Cloud yet. Upload one from NadoBoard on PC or tablet with [Cloud].',
+    'works.open': 'Write memos', 'works.read': 'Read on', 'works.assets': 'Images', 'works.legacy': 'Old outline (outline.md)', 'works.noMaster': 'No master (outline)', 'works.memos': '{n} memos', 'works.offline': 'No internet. Showing the saved list.',
+    'memo.toTree': 'Outline', 'memo.ph': 'Type a memo or press [Speak]', 'memo.mic': 'Speak', 'memo.micStop': 'Stop listening', 'memo.photo': 'Attach photo',
+    'memo.new': 'New memo', 'memo.save': 'Save', 'memo.pick': 'Pick the whole work, a part, episode, scene or cut in the outline to open a memo.', 'memo.edit': 'Edit', 'memo.del': 'Delete',
+    'memo.applied': 'Applied ({how})', 'memo.waiting': 'Waiting to upload', 'memo.saved': 'Saved. Tap the cloud button at the top to upload', 'memo.savedOff': 'Saved. When you are online, tap the cloud button at the top to upload', 'memo.empty': 'The memo is empty',
+    'memo.listening': 'Listening… press [Stop listening] when done', 'memo.editing': 'Editing this memo', 'memo.hint': 'This cut: {hint}',
+    'memo.delQ': 'Delete this memo?', 'memo.delWhy': 'This memo has not been applied yet. You can restore it from an earlier cloud version.', 'memo.delWhyLocal': 'This memo has not been uploaded to the cloud yet. Once deleted, it cannot be restored.',
+    'done.field': 'memo field', 'done.ai': 'AI', 'done.seen': 'seen',
+    'tree.work': 'Whole work', 'tree.variant.novel': 'Novel version', 'tree.variant.video': 'Video version', 'tree.part': 'Part {n}', 'tree.workHint': 'Memo for the whole work', 'tree.partHint': 'Memo for this whole part', 'tree.ep': 'Ep {n} · {title}', 'tree.scene': 'Scene {n}', 'tree.novelScene': 'Scene {n}', 'tree.whole': 'Memo for the whole episode', 'tree.loading': 'Loading…', 'tree.todo': 'not written yet (leave memos on the part above)', 'tree.todoWork': 'not written yet (leave memos on the whole work)',
+    'assets.upload': 'Upload', 'assets.sum': '{n} images · {size}', 'assets.title': 'Images', 'assets.none': 'No images or videos yet.', 'assets.tap': 'Tap to load', 'assets.down': 'Download', 'assets.close': 'Close',
+    'assets.queued': 'Queued {n} to upload. Tap the cloud button at the top to upload', 'assets.video': 'Video',
+    'sync.ok': 'All uploaded', 'sync.up': '{n} memos to upload', 'sync.off': 'Offline', 'sync.done': 'All uploaded',
+    'sync.lost.t': '{n} memos could not be uploaded', 'sync.lost.w': 'The work was deleted from the cloud, or it belongs to a different account than the one signed in. Other memos were uploaded.\nYou can keep them on this phone or remove them from the upload queue.', 'sync.lost.keep': 'Keep them', 'sync.lost.drop': 'Remove from queue',
+    'tip.lostKeep': 'Keep them\nKeep the memos on this phone. After restoring the work or signing in to the right account, tap the cloud button again to upload them.', 'tip.lostDrop': 'Remove from queue\nDelete these memos from the upload queue. This cannot be undone.',
+    'set.h': 'Settings', 'set.lang': 'Language', 'set.tips': 'Show button tooltips', 'set.tips.d': 'Long-press (or hover) to see the name and how to use each button. Turn it off once you are used to it.',
+    'set.wifi': 'Load images on Wi-Fi only', 'set.wifi.d': 'On mobile data, images are not loaded automatically. You can still tap to load one.',
+    'set.shrink': 'Shrink before upload', 'set.shrink.d': 'Shrinks photos to 2048px on the long side to save cloud space.',
+    'set.adult': 'Show images of 19+ works', 'set.adult.d': 'When off, images of 19+ works are blurred.',
+    'set.device': 'Device name', 'set.api': 'Server address', 'set.account': 'Signed in: {email}', 'set.logout': 'Sign out', 'set.close': 'Close',
+    'set.fix': 'Fix speech typing', 'set.fix.d': 'If speech typing always writes a word differently, add it here and it is replaced automatically. (e.g. colour to color)', 'set.fix.from': 'When written as', 'set.fix.to': 'Replace with', 'set.fix.add': 'Add a word', 'set.fix.del': 'Delete',
+    'tip.fixAdd': 'Add a word\nAdd one more line: the word speech typing writes, and the word to use instead.', 'tip.fixDel': 'Delete\nRemove this line from the list.',
+    'dlg.ok': 'OK', 'dlg.cancel': 'Cancel', 'dlg.retry': 'Try again', 'dlg.login': 'Sign in again',
+    'err.net.t': 'No internet connection', 'err.net.w': 'Cannot reach the Nado Cloud server.\nYour memos are saved on this phone and upload when you tap the cloud button at the top while online.',
+    'err.auth.t': 'Please sign in again', 'err.auth.w': 'Your sign-in expired, or this device was removed from another device.',
+    'err.space.t': 'Cloud storage is full', 'err.space.w': 'Nothing more can be uploaded. Your memos stay on this phone.\nDelete old versions or unused images in NadoBoard [Cloud] on PC, or upgrade your plan.',
+    'err.big.t': 'The file is too big', 'err.big.w': 'Images can be up to 30MB. Try turning on [Shrink before upload].',
+    'err.mic.t': 'Speaking is not available now', 'err.mic.w': 'This browser does not support speech recognition. Please open it in Samsung Browser (Samsung Internet) or Chrome.\nYou can also use the microphone button on your keyboard (Samsung Keyboard, Gboard).',
+    'err.micAsk.t': 'Please allow the microphone', 'err.micAsk.w': 'Speaking needs the microphone. Tap [Speak] again and tap [Allow] in the window that appears.\nIf no window appears: {how}',
+    'err.micBlock.t': 'The microphone is blocked', 'err.micBlock.w': 'The microphone is set to [Block] for this site, so the permission window does not appear.\nTo turn it back on: {how}\nMeanwhile, you can use the microphone button on your keyboard (Samsung Keyboard, Gboard).',
+    'err.micNet.t': 'Speaking needs the internet', 'err.micNet.w': 'Turning speech into text is done over the internet. Connect to the internet and tap [Speak] again.\nWithout internet, use the microphone button on your keyboard.',
+    'err.micBusy.t': 'Cannot use the microphone', 'err.micBusy.w': 'You are on a call, or another app (recorder, camera, video call) is using the microphone. Close that app and tap [Speak] again.',
+    'mic.how.samsung': 'Samsung Browser (Samsung Internet) bottom-right menu (three dots) > Settings > Sites and downloads > Site permissions > Microphone > turn on the switch for this address',
+    'mic.how.chrome': 'Icon at the left of the address bar > Permissions > Microphone > Allow',
+    'mic.how.app': 'Phone Settings > Apps > Chrome (or Samsung Browser) > Permissions > Microphone > Allow. If it still does not work, open NadoMemo in the browser and use the icon at the left of the address bar > Permissions > Microphone > Allow',
+    'err.photo.t': 'This photo cannot be attached', 'err.photo.w': 'Could not convert this photo format (HEIC etc.) to JPG. It was not uploaded because it may not show on PC.\nTurn off [High efficiency pictures] in camera settings, or take the photo directly with [Attach photo] > Camera.',
+    'err.login.t': 'Could not sign in', 'err.notReady': 'Google sign-in is not ready. Please try again later.',
+    'err.read.t': 'Could not read the work', 'err.other.t': 'Something went wrong', 'err.other.w': 'Please try again later. If it keeps happening, check the server address in [Settings]. (code: {code})',
+    'tip.back': 'Back\nGo to the previous screen.', 'tip.sync': 'Upload (sync)\nUpload saved memos and images to Nado Cloud once. Nothing uploads by itself, so tap this when you are done.\nCheck: all uploaded · arrow and number: waiting to upload · crossed: offline.',
+    'tip.settings': 'Settings\nLanguage, tooltips, image loading, sign out.', 'tip.google': 'Sign in with Google\nUse the Google account you use in NadoBoard.',
+    'tip.pcLogin': 'Sign in on PC\nWhen Google sign-in does not work on the phone, sign in with the browser on the connected PC. The result comes to this phone.', 'tip.getCode': 'Get code (developers)\nGet an email code from the test server.', 'tip.verify': 'Sign in (developers)\nSign in with the 6-digit code.',
+    'tip.reload': 'Refresh\nReload the list of works from the cloud.', 'tip.open': 'Write memos\nOpen the outline and leave memos on episodes, scenes and cuts.',
+    'tip.read': 'Read the novel\nRead the novel you uploaded to the cloud from episode 1 to the last on one screen. Only episodes uploaded with [Sync] in NadoBoard on PC appear.',
+    'tip.readTop': 'From the start\nGo to the first paragraph of episode 1.', 'tip.readSmall': 'Smaller text\nMake the reading text one step smaller.', 'tip.readBig': 'Larger text\nMake the reading text one step larger.',
+    'tip.readGap': 'Line spacing\nEach tap switches between tight, normal and wide.', 'tip.readGo': 'Read\nRead this work.',
+    'read.top': 'From the start', 'read.small': 'Smaller text', 'read.big': 'Larger text', 'read.gap': 'Line spacing', 'read.ep': 'Ep {n} · {title}',
+    'read.missing': 'The novel of episode {n} is not in the cloud yet. Write it in NadoBoard on PC and tap [Sync].', 'read.fail': 'Could not load episode {n}.', 'read.empty': 'This episode is still empty.',
+    'read.none': 'No novel episodes in the cloud yet. Tap [Sync] in NadoBoard on PC to read them here.', 'read.end': 'You reached the last episode.', 'read.resume': 'This is where you left off',
+    'read.adult.t': 'This work is 19+', 'read.adult.w': 'This work is for adults only. Keep reading?', 'read.go': 'Read',
+    'tip.assets': 'Images\nView and download this work’s images and videos (assets folder), and upload photos.', 'tip.toTree': 'Outline\nGo back to the outline tree.',
+    'tip.node': 'Outline\nTap to open the memo for this item (whole work, part, episode, scene or cut). Tap the arrow on the left to expand. On a phone, the first tap on a closed item expands it and the next tap opens the memo. The number on the right is how many memos are not applied yet.',
+    'tip.mic': 'Speak\nTap and talk to type. Say "period" or "new line" for symbols. Tap again to stop.',
+    'tip.photo': 'Attach photo\nTake or pick a photo for this memo. It is uploaded to the work’s assets folder when you tap the cloud button.',
+    'tip.new': 'New memo\nWrite another memo for the same place.', 'tip.save': 'Save\nSave the memo on this phone. It goes to Nado Cloud when you tap the cloud button at the top.',
+    'tip.edit': 'Edit\nLoad this memo into the editor.', 'tip.del': 'Delete\nDelete this memo that has not been applied yet.',
+    'tip.upload': 'Pick photos\nPick photos to queue for this work’s assets folder. They upload when you tap the cloud button at the top.', 'tip.cell': 'Image or video\nTap to view an image large or play a video. You can also download it.',
+    'tip.down': 'Download\nSave this image to your phone.', 'tip.close': 'Close\nClose this window.', 'tip.ok': 'OK\nClose this window.', 'tip.cancel': 'Cancel\nClose without changing anything.',
+    'tip.retry': 'Try again\nDo it again.', 'tip.relogin': 'Sign in again\nGo to the sign-in screen.', 'tip.logout': 'Sign out\nSign out on this phone. Memos not uploaded yet stay here.',
+    'tip.delYes': 'Delete\nDelete this memo.',
+  },
+};
+// 음성으로 말한 기호 (한국어·영어)
+const SPOKEN = { ko: [[/\s*마침표/g, '.'], [/\s*쉼표/g, ','], [/\s*물음표/g, '?'], [/\s*느낌표/g, '!'], [/\s*(줄 ?바꿈|다음 줄)\s*/g, '\n']],
+  en: [[/\s*\bperiod\b/gi, '.'], [/\s*\bcomma\b/gi, ','], [/\s*\bquestion mark\b/gi, '?'], [/\s*\bexclamation (mark|point)\b/gi, '!'], [/\s*\bnew line\b\s*/gi, '\n']] };
+
+/* ================= 설정·저장소 ================= */
+const NADO_API_DEFAULT = 'https://nado-api.atr2023korea.workers.dev'; // 나도보드와 같은 서버
+const NADO_GOOGLE_WEB_ID = '1041882452629-r4kpfshkd73p7ggqmsu2u0f36e2ia9j5.apps.googleusercontent.com'; // 웹용 OAuth 클라이언트 ID (공개 값)
+const PREF_KEY = 'nadomemo';
+const prefs = Object.assign({ lang: (navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en', tips: true, wifiOnly: true, shrink: true, adult: false, readSize: 2, readGap: 1, readPos: {}, api: '', token: '', email: '', device: '' }, readPrefs());
+function readPrefs() { try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch { return {}; } }
+function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { } }
+const apiOf = () => (prefs.api || NADO_API_DEFAULT).replace(/\/+$/, '');
+const t = (k, v = {}) => String((I18N[prefs.lang] || I18N.ko)[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m);
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'on') for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f); else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+const enc = s => new TextEncoder().encode(s), dec = b => new TextDecoder().decode(b);
+const fmtSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + 'GB' : n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+
+// 기기 저장소 (IndexedDB 하나, 안 되면 메모리): 작품 목록·매니페스트·받은 파일·올릴 차례
+const kv = (() => {
+  const mem = new Map(); let dbp = null;
+  function db() {
+    if (!('indexedDB' in self)) return Promise.resolve(null);
+    return dbp || (dbp = new Promise(res => { try { const r = indexedDB.open('nadomemo', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }));
+  }
+  const tx = async (mode, f) => { const d = await db(); if (!d) return null; return new Promise(res => { try { const s = d.transaction('kv', mode).objectStore('kv'); const r = f(s); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } }); };
+  return {
+    async get(k) { const v = await tx('readonly', s => s.get(k)); return v ?? mem.get(k) ?? null; },
+    async set(k, v) { mem.set(k, v); await tx('readwrite', s => s.put(v, k)); },
+    async del(k) { mem.delete(k); await tx('readwrite', s => s.delete(k)); },
+  };
+})();
+
+/* ================= 상태 ================= */
+const S = { view: '', overview: null, mf: {}, work: null, target: null, editing: null, queue: [], busy: false, offline: !navigator.onLine };
+let client = null;
+function makeClient() { try { client = NadoCloud.createClient({ api: apiOf(), token: prefs.token }); } catch (e) { prefs.api = ''; savePrefs(); client = NadoCloud.createClient({ api: apiOf(), token: prefs.token }); dialog({ title: t('err.other.t'), why: t('err.other.w', { code: e.code || 'https_only' }), bad: true }); } }
+
+/* ================= 화면 문구 붙이기·말풍선 ================= */
+function applyI18n(root = document) {
+  document.documentElement.lang = prefs.lang;
+  root.querySelectorAll('[data-i18n]').forEach(e => { if (e.dataset.ic) label(e, e.dataset.i18n); else e.textContent = t(e.dataset.i18n); });
+  root.querySelectorAll('[data-ic]:not([data-i18n])').forEach(e => { e.replaceChildren(svg(e.dataset.ic)); e.setAttribute('aria-label', t(e.dataset.tipKey).split('\n')[0]); });
+  root.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+  document.title = t('app.name');
+}
+/* 단색 선 아이콘 (이모지 아이콘 금지 — 대표님 규칙 2026-12-02) */
+const ICONS = {
+  back: '<path d="M15 18l-6-6 6-6"/>', chev: '<path d="M9 6l6 6-6 6"/>',
+  gear: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.7 3.7 0 0 1 17.5 18z"/>',
+  ok: '<path d="M9.5 13.5l2 2 3.5-3.5"/>', up: '<path d="M12 16v-5M9.5 13l2.5-2.5 2.5 2.5"/>', off: '<path d="M4 4l16 16"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  camera: '<path d="M4 8h3.5l1.8-2.5h5.4L16.5 8H20v11H4z"/><circle cx="12" cy="13.5" r="3.3"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16.5l-5-5-9.5 8"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
+  upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 20h16"/>', download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16"/>',
+  pc: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16v4"/>',
+  book: '<path d="M5 4.5h6a1.5 1.5 0 0 1 1 .4 1.5 1.5 0 0 1 1-.4h6V19h-6a1.5 1.5 0 0 0-1 .5 1.5 1.5 0 0 0-1-.5H5z"/><path d="M12 5v14"/>',
+  stack: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+};
+function svg(name) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('class', 'ic'); e.setAttribute('aria-hidden', 'true');
+  e.innerHTML = ICONS[name] || ''; return e;
+}
+// 글자 버튼: 아이콘(data-ic) + 글자. 아이콘만 있는 버튼은 말풍선 첫 줄을 이름(aria-label)으로
+function label(e, key) { e.replaceChildren(...(e.dataset.ic ? [svg(e.dataset.ic)] : []), t(key)); }
+const tipEl = $('#tip'); let tipFor = null, pressTimer = 0, pressed = null, suppressClick = false;
+function showTip(target) {
+  if (!prefs.tips || !target?.dataset.tipKey) return;
+  const [head, ...rest] = t(target.dataset.tipKey).split('\n');
+  tipEl.replaceChildren(el('b', { text: head }), rest.join('\n'));
+  tipEl.hidden = false; tipFor = target;
+  const r = target.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 8;
+  if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+}
+function hideTip() { tipEl.hidden = true; tipFor = null; }
+const tipTarget = e => e.target.closest?.('[data-tip-key]');
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const x = tipTarget(e); if (x && x !== tipFor) showTip(x); else if (!x && tipFor) hideTip(); });
+document.addEventListener('focusin', e => { const x = tipTarget(e); if (x && x.matches(':focus-visible')) showTip(x); });
+document.addEventListener('focusout', hideTip);
+// 터치: 길게 누르면 말풍선, 손을 떼면 닫힘(그때 누름은 무시)
+document.addEventListener('pointerdown', e => { suppressClick = false; if (e.pointerType !== 'touch') return; const x = tipTarget(e); if (!x) return; pressed = x; clearTimeout(pressTimer); pressTimer = setTimeout(() => { if (pressed === x && prefs.tips) { showTip(x); suppressClick = true; navigator.vibrate?.(15); } }, 500); });
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { clearTimeout(pressTimer); pressed = null; if (tipFor && suppressClick) setTimeout(hideTip, 900); if (suppressClick) setTimeout(() => { suppressClick = false; }, 400); });
+document.addEventListener('click', e => { if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('contextmenu', e => { if (tipTarget(e)) e.preventDefault(); });
+document.addEventListener('scroll', hideTip, true);
+
+/* ================= 가운데 창 (오류는 무조건 여기, error-dialog-rule) ================= */
+// 폰 [뒤로] 키는 창부터 닫는다 (12-03 폰 실기기: 창이 열린 채 뒤 화면만 바뀌고 영상 소리도 계속 났음)
+// 창을 열 때 기록을 하나 쌓고, 버튼으로 닫으면 그 기록을 되돌린다. [뒤로]로 닫히면 값은 null
+const DLG = { pop: false, wait: [] };
+function closeDialog(v = null, viaBack = false) {
+  const back = $('#dlg-back'); if (back.hidden) return;
+  back.hidden = true; hideTip();
+  if (!viaBack && back._hist) { DLG.pop = true; history.back(); setTimeout(() => popDone(), 400); }
+  back._hist = false;
+  const r = back._res; back._res = null; if (r) r(v);
+}
+function popDone() { if (!DLG.pop) return; DLG.pop = false; const w = DLG.wait; DLG.wait = []; w.forEach(f => f()); }
+function dialog({ title, why = '', bad = false, buttons = [{ key: 'dlg.ok', tip: 'tip.ok' }], extra = null }) {
+  return new Promise(async res => {
+    if (DLG.pop) await new Promise(r => DLG.wait.push(r)); // 방금 닫은 창의 기록 되돌리기가 끝난 뒤에 새 기록
+    const box = $('#dlg'), back = $('#dlg-back');
+    if (back.hidden) { history.pushState({ dlg: 1, v: S.view }, ''); back._hist = true; }
+    back._res = res;
+    box.className = 'dlg' + (bad ? ' bad' : '');
+    const btns = buttons.map((b, i) => el('button', { class: i === buttons.length - 1 ? 'pri' : '', 'data-tip-key': b.tip, text: t(b.key), on: { click: () => closeDialog(b.value ?? b.key) } }));
+    box.replaceChildren(...[el('h2', { text: title }), extra, why ? el('div', { class: 'why', text: why }) : null, el('div', { class: 'btns' }, ...btns)].filter(Boolean));
+    // 긴 창(설정 등)도 맨 위부터 보이게: 마지막 버튼에 포커스를 주되 스크롤은 하지 않음 (12-03 폰 실기기: 설정이 맨 아래로 열렸음)
+    back.hidden = false; btns[btns.length - 1].focus({ preventScroll: true }); box.scrollTop = 0;
+  });
+}
+function toast(msg) { const x = $('#toast'); x.textContent = msg; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { x.hidden = true; }, 2600); }
+const isNet = e => !e?.code || e.code === 'network' || e instanceof TypeError;
+async function problem(e, retry) {
+  const code = e?.code || 'network';
+  if (code === 'no_auth' || e?.status === 401) { const r = await dialog({ title: t('err.auth.t'), why: t('err.auth.w'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return; }
+  const k = code === 'no_space' ? 'space' : code === 'too_big' ? 'big' : code === 'photo_format' ? 'photo' : isNet(e) ? 'net' : '';
+  const btns = retry ? [{ key: 'dlg.ok', tip: 'tip.ok' }, { key: 'dlg.retry', tip: 'tip.retry', value: 'retry' }] : undefined;
+  const r = await dialog({ title: t(k ? `err.${k}.t` : 'err.other.t'), why: k ? t(`err.${k}.w`) : t('err.other.w', { code }), bad: true, buttons: btns });
+  if (r === 'retry') retry();
+}
+
+/* ================= 화면 바꾸기 ================= */
+function show(view, title) {
+  S.view = view;
+  if (view !== 'read') S.readRun = null;
+  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels']) $('#v-' + v).hidden = v !== view;
+  $('#b-back').hidden = view === 'login' || view === 'works';
+  $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
+  $('#h-title').textContent = title || t('app.name');
+  document.body.classList.remove('show-pane');
+  hideTip();
+}
+$('#b-back').onclick = () => { if (S.view === 'work' && document.body.classList.contains('show-pane') && innerWidth < 720) return document.body.classList.remove('show-pane'); stopMic(); showWorks(); };
+$('#b-totree').onclick = () => { stopMic(); document.body.classList.remove('show-pane'); };
+addEventListener('popstate', () => {
+  if (DLG.pop) return popDone();
+  if (!$('#dlg-back').hidden) return closeDialog(null, true);
+  if (S.view !== 'works' && S.view !== 'login') $('#b-back').click();
+});
+
+/* ================= 로그인 (나도 AI·클라우드와 같은 구글 로그인) ================= */
+async function deviceName() {
+  if (prefs.device) return prefs.device;
+  let model = '';
+  try { model = (await navigator.userAgentData?.getHighEntropyValues?.(['model']))?.model || ''; } catch { }
+  if (!model) model = (/;\s*([^;)]+)\s+Build\//.exec(navigator.userAgent) || [])[1] || '';
+  return (prefs.lang === 'en' ? 'Phone' : '휴대폰') + (model && model !== 'K' ? ' · ' + model : '');
+}
+async function afterLogin(r) {
+  if (!r?.token) throw { code: 'bad_google' };
+  Object.assign(prefs, { token: r.token, email: r.user?.email || prefs.email }); savePrefs(); makeClient();
+  showWorks();
+}
+let gsiLoad = null;
+function loadGsi() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  return gsiLoad || (gsiLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = res; s.onerror = () => { gsiLoad = null; rej({ code: 'network' }); }; document.head.append(s); }));
+}
+// 시험 모드(phone/serve.js, ?api=same): 웹용 구글 키가 localhost 를 허락하지 않으므로 PC 연결 프로그램의 데스크톱식 로그인으로 (팝업 없이 페이지 이동)
+const devLoginMode = () => prefs.api === location.origin && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
+async function devLoginReturn() {
+  const h = new URLSearchParams(location.hash.slice(1)), key = h.get('login'), err = h.get('loginerr');
+  if (!key && !err) return false;
+  history.replaceState({}, '', location.pathname);
+  // 시험 모드 로그인은 serve.js 가 돌려보낸 것 → 이 주소가 곧 서버 창구 (다른 브라우저(삼성 인터넷 등)로 로그인해도 맞게)
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin) && prefs.api !== location.origin) { prefs.api = location.origin; savePrefs(); makeClient(); }
+  try {
+    if (err) throw { code: err };
+    const r = await fetch('/dev-login/take?key=' + encodeURIComponent(key)), j = await r.json();
+    if (!r.ok) throw { code: j.error || 'bad_google' };
+    await afterLogin(j);
+  } catch (e) { show('login'); if (e?.code !== 'cancelled') loginFail(e); }
+  return true;
+}
+// 배포판: 웹용 구글 키(GIS). FedCM 을 켜 두면 크롬의 설치형 앱 안에서도 팝업 없이 브라우저 자체 계정 고르기 창으로 로그인 (안 되는 브라우저는 팝업으로)
+async function googleLogin() {
+  if (devLoginMode()) { location.href = '/dev-login?device=' + encodeURIComponent(await deviceName()); return; }
+  try {
+    await loadGsi();
+    const idToken = await new Promise((resolve, reject) => {
+      google.accounts.id.initialize({ client_id: NADO_GOOGLE_WEB_ID, ux_mode: 'popup', use_fedcm_for_prompt: true, use_fedcm_for_button: true, callback: r => r?.credential ? resolve(r.credential) : reject({ code: 'bad_google' }) });
+      google.accounts.id.prompt(n => {
+        if (n?.isNotDisplayed?.() || n?.isSkippedMoment?.()) { const box = $('#gsi-box'); box.hidden = false; box.replaceChildren(el('p', { class: 'muted', text: t('login.pickBtn') })); const b = el('div'); box.append(b); google.accounts.id.renderButton(b, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', locale: prefs.lang }); }
+      });
+    });
+    const r = await fetch(apiOf() + '/v1/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, device: await deviceName(), scopes: ['cloud', 'ai'] }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: j.error || 'http_' + r.status, status: r.status };
+    await afterLogin(j);
+  } catch (e) { loginFail(e); }
+}
+function loginFail(e) {
+  if (e?.code === 'not_ready') return dialog({ title: t('err.login.t'), why: t('err.notReady'), bad: true });
+  if (isNet(e)) return problem(e);
+  dialog({ title: t('err.login.t'), why: t('err.other.w', { code: e?.code || '?' }), bad: true });
+}
+$('#b-google').onclick = googleLogin;
+// PC에서 로그인 (시험 모드만): PC 브라우저에 구글 창을 띄우고, 폰은 2초마다 결과를 묻는다 (최대 5분)
+$('#b-pclogin').onclick = async () => {
+  let stop = false;
+  try {
+    const r = await fetch('/dev-login/pc?device=' + encodeURIComponent(await deviceName())), j = await r.json();
+    if (!r.ok || !j.sid) throw { code: j.error || 'no_browser' };
+    dialog({ title: t('login.pcWait.t'), why: t('login.pcWait.w'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] }).then(() => { stop = true; });
+    for (let i = 0; i < 150 && !stop; i++) {
+      await new Promise(res => setTimeout(res, 2000));
+      const p = await fetch('/dev-login/poll?sid=' + encodeURIComponent(j.sid));
+      if (p.status === 202) continue;
+      const k = await p.json();
+      closeDialog(); stop = true;
+      if (!p.ok) throw { code: k.error || 'bad_google' };
+      return afterLogin(k);
+    }
+  } catch (e) { closeDialog(); if (e?.code !== 'cancelled') loginFail(e); }
+};
+$('#b-code').onclick = async () => {
+  try { makeClient(); const r = await client.start($('#i-email').value.trim()); if (r.devCode) $('#i-code').value = r.devCode; } catch (e) { loginFail(e); }
+};
+$('#b-verify').onclick = async () => {
+  try { makeClient(); const r = await client.verify($('#i-email').value.trim(), $('#i-code').value.trim(), await deviceName(), ['cloud', 'ai']); await afterLogin(r); } catch (e) { loginFail(e); }
+};
+function logout(keepQueue = true) {
+  try { client?.logout?.().catch(() => { }); } catch { }
+  Object.assign(prefs, { token: '' }); savePrefs();
+  if (!keepQueue) S.queue = [];
+  show('login');
+}
+
+/* ================= 클라우드 읽기 (필요한 파일만, 해시로 기기에 보관) ================= */
+async function manifest(id, fresh = true) {
+  let mf = S.mf[id] || await kv.get('mf:' + id);
+  if (fresh && navigator.onLine) {
+    try {
+      const r = await client.manifest(id, mf ? mf.rev : undefined);
+      if (!r.same) mf = r;
+      await kv.set('mf:' + id, mf); S.offline = false;
+    } catch (e) { if (!isNet(e) || !mf) throw e; S.offline = true; }
+  }
+  S.mf[id] = mf; return mf;
+}
+async function fileBytes(id, path) {
+  const f = S.mf[id]?.files?.[path];
+  if (!f) { const q = S.queue.find(x => x.work === id && x.path === path); if (q) return q.bytes || enc(q.text); throw { code: 'not_found' }; }
+  const cached = await kv.get('f:' + f.h);
+  if (cached) return cached;
+  const b = await client.file(id, f.h);
+  if (await NadoCloud.sha256(b) !== f.h) throw { code: 'bad_hash' };
+  await kv.set('f:' + f.h, b);
+  return b;
+}
+const fileText = async (id, p) => dec(await fileBytes(id, p));
+
+/* ================= 첫 화면: 작품 고르기 ================= */
+const masterPath = files => ['_마스터.ndc', '_master.ndc'].find(p => files[p]) || '';
+const legacyPath = files => ['구성.md', 'outline.md'].find(p => files[p]) || '';
+async function showWorks(fresh = true) {
+  show('works'); history.replaceState({}, '');
+  const box = $('#works');
+  let ov = S.overview || await kv.get('ov');
+  if (fresh && navigator.onLine) {
+    try { ov = await client.overview(); await kv.set('ov', ov); S.offline = false; }
+    catch (e) { if (!isNet(e) || !ov) { renderSync(); box.replaceChildren(); return problem(e, () => showWorks()); } S.offline = true; }
+  }
+  S.overview = ov; renderSync();
+  if (!ov) { box.replaceChildren(el('p', { class: 'muted', text: t('works.offline') })); return; }
+  $('#works-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + t('works.sum', { n: ov.works.length, used: fmtSize(ov.used || 0), quota: fmtSize(ov.quota || 0) });
+  if (!ov.works.length) { box.replaceChildren(el('p', { class: 'muted', text: t('works.none') })); return; }
+  box.replaceChildren(...ov.works.map(w => {
+    const info = el('div', { class: 'muted' }), memos = el('span', { class: 'badge', hidden: true });
+    const open = el('button', { class: 'pri', 'data-tip-key': 'tip.open', text: t('works.open'), on: { click: () => openWork(w) } });
+    const pics = el('button', { 'data-tip-key': 'tip.assets', text: t('works.assets'), on: { click: () => openAssets(w) } });
+    // 소설 이어 읽기: 클라우드에 소설 화가 있는 작품에만 (누를 수 없는 버튼은 만들지 않음)
+    const read = el('button', { 'data-tip-key': 'tip.read', text: t('works.read'), hidden: true, on: { click: () => openRead(w) } });
+    manifest(w.id, fresh).then(mf => {
+      if (!mf) return;
+      const files = mf.files || {}, mp = masterPath(files), lp = legacyPath(files);
+      info.textContent = fmtSize(w.size || 0) + ' · ' + (mp ? mp : lp ? t('works.legacy') : t('works.noMaster'));
+      if (!mp && !lp) open.disabled = true;
+      else hasNovel(w.id, files).then(y => { read.hidden = !y; }).catch(() => { });
+      const n = Object.keys(files).filter(p => { const i = NadoMemo.isMemoPath(p); return i && !i.applied; }).length + S.queue.filter(q => q.work === w.id && !q.del && NadoMemo.isMemoPath(q.path) && !files[q.path]).length;
+      if (n) { memos.hidden = false; memos.textContent = t('works.memos', { n }); }
+    }).catch(() => { info.textContent = '—'; });
+    return el('div', { class: 'card' }, el('div', { class: 'row' }, el('div', { class: 'grow' }, el('div', { class: 'work-name' }, w.name, memos), info), el('div', { class: 'btns' }, pics, read, open)));
+  }));
+}
+$('#b-reload').onclick = () => showWorks(true);
+
+/* ================= 작품 화면: 목차 나무 ================= */
+// 마스터(없으면 예전 구성.md) → 화 차례. 화 파일은 클라우드에 있는 .ndc 로 찾는다
+async function loadMaster(id, files) {
+  const mp = masterPath(files), lp = legacyPath(files);
+  const ndcs = Object.keys(files).filter(p => !p.includes('/') && /\.ndc$/i.test(p));
+  const master = mp ? NadoMaster.parse(await fileText(id, mp)) : NadoMaster.parse(NadoMaster.fromLegacy(await fileText(id, lp), ndcs).text);
+  NadoMaster.resolveFiles(master, ndcs);
+  return { mp, master, eps: NadoMaster.episodes(master) };
+}
+async function openWork(w) {
+  show('work', w.name); history.pushState({ v: 'work' }, '');
+  const tree = $('#tree'); tree.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
+  showPane(null);
+  try {
+    const mf = await manifest(w.id), files = mf.files || {};
+    const { mp, master, eps } = await loadMaster(w.id, files);
+    const lang = master.lang || prefs.lang;
+    // 작품 전체·부 메모는 마스터 파일에 붙인다 (to: _마스터.ndc / _마스터.ndc 부1)
+    S.work = { w, master, eps, lang, masterFile: mp || NadoMaster.fileNameFor(lang), outlines: {}, memos: [], nodes: [] };
+    await loadMemos();
+    renderTree();
+  } catch (e) { tree.replaceChildren(); problem(e, () => openWork(w)); }
+}
+// 메모 파일 읽기 (작은 글). 올릴 차례의 메모도 함께
+async function loadMemos() {
+  const W = S.work, files = S.mf[W.w.id].files || {}, out = [];
+  for (const p of Object.keys(files)) {
+    const i = NadoMemo.isMemoPath(p); if (!i) continue;
+    if (S.queue.some(q => q.work === W.w.id && q.path === p)) continue;
+    try { const m = NadoMemo.parse(await fileText(W.w.id, p)); if (m) out.push({ path: p, memo: m, applied: i.applied, t: files[p].t || 0 }); } catch { }
+  }
+  for (const q of S.queue) if (q.work === W.w.id && !q.del && q.text != null) { const m = NadoMemo.parse(q.text); if (m) out.push({ path: q.path, memo: m, applied: false, waiting: true, t: q.m }); }
+  W.memos = out.sort((a, b) => a.t - b.t);
+}
+const sameTo = (a, b) => a.file === b.file && a.kind === b.kind && a.n === b.n && a.m === b.m;
+// 이 목차 줄 아래의 메모인가: 작품 전체 = 모두, 부 = 그 부 메모 + 그 부의 화들, 화·씬·컷 = 그 아래
+// 매체 판(작품_1화_소설.ndc 등)의 메모는 원래 화·부·작품 전체 수에도 센다
+const under = (to, node) => {
+  if (node.kind === 'work') return true;
+  const base = (NadoMemo.variantOf(to.file) || {}).base;
+  if (node.kind === 'part') return (to.kind === 'part' && to.n === node.n) || node.files.includes(to.file) || node.files.includes(base);
+  if (node.kind === 'ep') return to.file === node.file || base === node.file;
+  return to.file === node.file && to.kind !== 'ep' && to.n === node.n && (node.kind === 'scene' || to.m === node.m);
+};
+const countFor = node => S.work.memos.filter(x => !x.applied && under(x.memo.to, node)).length;
+function nodeBtn(label, node, depth, expandable, onExpand) {
+  const ct = el('span', { class: 'ct' }), tw = el('span', { class: 'tw' }, expandable ? svg('chev') : null);
+  const b = el('button', { class: 'node', 'data-tip-key': 'tip.node', 'aria-expanded': expandable ? 'false' : null }, tw, el('span', { class: 'lb', text: label }), ct);
+  b._node = node; b._ct = ct; S.work.nodes.push(b);
+  const kids = el('div', { class: 'kids', hidden: true });
+  b.onclick = async e => {
+    const onTw = e.target === tw;
+    if (expandable && (onTw || kids.hidden)) { const open = kids.hidden; kids.hidden = !open; tw.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); if (open && !kids.childElementCount) await onExpand(kids); if (onTw || (open && innerWidth < 720)) return; } // 폰(좁은 화면): 처음 누르면 펼치기만, 다시 누르면 메모장
+    select(b);
+  };
+  return { b, kids };
+}
+function refreshCounts() { for (const b of S.work.nodes) { const n = countFor(b._node); b._ct.textContent = n ? String(n) : ''; b._ct.hidden = !n; } }
+function renderTree() {
+  const W = S.work, tree = $('#tree'); W.nodes = [];
+  const out = [nodeBtn(t('tree.work'), { file: W.masterFile, kind: 'work', n: 0, m: 0 }, 0, false).b];
+  const parts = W.master.parts, named = parts.length > 1 || parts.some(p => p.title);
+  const epNodes = pi => W.eps.filter(x => x.part === pi).flatMap(e => {
+    // 아직 쓰지 않은 화도 목차에 보이게 (12-03 폰 실기기: 2부·3부가 빈 채로 펼쳐져 있던 것)
+    if (!e.file) return [el('div', { class: 'node todo' }, el('span', { class: 'tw' }), el('span', { class: 'lb', text: t('tree.ep', { n: e.order, title: e.title || '' }).replace(/ · $/, '') + ' · ' + t(named ? 'tree.todo' : 'tree.todoWork') }))];
+    const { b, kids } = nodeBtn(t('tree.ep', { n: e.order, title: e.title || '' }).replace(/ · $/, ''), { file: e.file, kind: 'ep', n: 0, m: 0 }, 1, true, k => expandEp(e, k));
+    return [b, kids];
+  });
+  parts.forEach((p, pi) => {
+    if (!named) { out.push(...epNodes(pi)); return; }
+    // 부도 고를 수 있는 목차 줄 (처음엔 펼쳐 둠)
+    const node = { file: W.masterFile, kind: 'part', n: pi + 1, m: 0, files: W.eps.filter(x => x.part === pi && x.file).map(x => x.file) };
+    const { b, kids } = nodeBtn(p.title || t('tree.part', { n: pi + 1 }), node, 0, true, () => { });
+    kids.append(...epNodes(pi)); kids.hidden = false; b.querySelector('.tw').classList.add('open'); b.setAttribute('aria-expanded', 'true');
+    out.push(b, kids);
+  });
+  tree.replaceChildren(...out);
+  refreshCounts();
+}
+async function epOutline(file) {
+  const W = S.work;
+  if (!W.outlines[file]) W.outlines[file] = NadoMemo.outline(await fileText(W.w.id, file));
+  return W.outlines[file];
+}
+// 화(또는 그 화의 매체 판) 파일을 펼쳐 씬·컷. 원래 화 아래에는 같은 폴더의 판 파일(_소설·_영상)도 줄로 보인다
+function expandEp(e, kids) { return expandFile(e.file, kids, true); }
+async function expandFile(file, kids, withVariants) {
+  kids.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
+  try {
+    const o = await epOutline(file), out = [];
+    for (const s of o.scenes) {
+      const node = { file, kind: 'scene', n: s.n, m: 0, novel: o.novel };
+      const lab = t(o.novel ? 'tree.novelScene' : 'tree.scene', { n: s.n }) + (s.title ? ' · ' + s.title : '');
+      const { b, kids: k2 } = nodeBtn(lab, node, 1, !!s.cuts.length, k => {
+        k.replaceChildren(...s.cuts.map(c => nodeBtn(`#${c.n}-${c.m}` + (c.hint ? ' ' + c.hint : ''), { file, kind: 'cut', n: c.n, m: c.m }, 2, false).b));
+        refreshCounts();
+      });
+      out.push(b, k2);
+    }
+    if (withVariants) for (const v of NadoMemo.variantsOf(file, Object.keys(S.mf[S.work.w.id].files || {}))) {
+      const { b, kids: k3 } = nodeBtn(t('tree.variant.' + v.medium), { file: v.file, kind: 'ep', n: 0, m: 0 }, 1, true, k => expandFile(v.file, k, false));
+      out.push(b, k3);
+    }
+    kids.replaceChildren(...out); refreshCounts();
+  } catch (err) { kids.replaceChildren(); problem(err); }
+}
+
+/* ================= 메모장 ================= */
+function select(b) {
+  for (const x of S.work.nodes) x.classList.toggle('sel', x === b);
+  stopMic(); S.editing = null;
+  showPane(b._node);
+  document.body.classList.add('show-pane');
+}
+function showPane(node) {
+  S.target = node;
+  $('#editor').hidden = $('#memo-title').hidden = !node; $('#pane-empty').hidden = !!node;
+  $('#memo-list').replaceChildren(); $('#memo-hint').textContent = '';
+  if (!node) return;
+  const W = S.work, o = W.outlines[node.file];
+  $('#memo-title').textContent = NadoMemo.title(node, W.eps, prefs.lang, { novel: !!(o && o.novel), parts: W.master.parts });
+  const hint = node.kind === 'cut' && o ? NadoMemo.hintOf(o, node) : '';
+  $('#memo-hint').textContent = hint ? t('memo.hint', { hint }) : ({ ep: t('tree.whole'), part: t('tree.partHint'), work: t('tree.workHint') })[node.kind] || '';
+  const list = W.memos.filter(x => sameTo(x.memo.to, node));
+  $('#memo-list').replaceChildren(...list.map(memoCard));
+  $('#memo-text').value = ''; $('#edit-bar').hidden = true;
+  label($('#b-mic'), 'memo.mic');
+}
+function memoCard(x) {
+  const how = x.memo.done ? t('done.' + x.memo.done) : '';
+  const state = x.applied ? t('memo.applied', { how }) : x.waiting ? t('memo.waiting') : '';
+  const btns = x.applied ? [] : [
+    el('button', { 'data-tip-key': 'tip.edit', text: t('memo.edit'), on: { click: () => { S.editing = x; $('#memo-text').value = x.memo.body; $('#edit-bar').hidden = false; $('#memo-text').focus(); } } }),
+    el('button', { 'data-tip-key': 'tip.del', text: t('memo.del'), on: { click: () => delMemo(x) } }),
+  ];
+  const when = x.t ? new Date(x.t).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return el('div', { class: 'mc' + (x.applied ? ' done' : '') }, el('div', { class: 'muted', text: [when, state].filter(Boolean).join(' · ') }), el('div', { class: 'body', text: x.memo.body }), btns.length ? el('div', { class: 'row' }, ...btns) : null);
+}
+// 키보드가 올라오면 [저장] 줄까지 보이게 (12-03 폰 실기기: 글 칸이 길어 [저장]이 키보드 뒤로 숨었음)
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (document.activeElement === $('#memo-text')) $('#b-save').scrollIntoView({ block: 'nearest' }); });
+$('#b-new').onclick = () => { S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true; $('#memo-text').focus(); };
+$('#b-save').onclick = saveMemo;
+async function saveMemo() {
+  stopMic();
+  const body = $('#memo-text').value.trim(), node = S.target, W = S.work;
+  if (!node) return;
+  if (!body) return dialog({ title: t('memo.empty'), buttons: [{ key: 'dlg.ok', tip: 'tip.ok' }] });
+  const o = node.kind === 'scene' || node.kind === 'cut' ? await epOutline(node.file).catch(() => null) : null;
+  // hint: 씬·컷은 화 파일에서, 부는 마스터의 부 제목에서 (순서가 바뀌어도 다시 찾게)
+  const hint = node.kind === 'part' ? NadoMemo.hintOf(W.master, node) : o ? NadoMemo.hintOf(o, node) : '';
+  const memo = { to: { file: node.file, kind: node.kind, n: node.n, m: node.m, novel: !!(o && o.novel) }, hint, body };
+  const lang = W.lang === 'en' ? 'en' : 'ko';
+  const path = S.editing ? S.editing.path : NadoMemo.fileName({ file: node.file, kind: node.kind, n: node.n, m: node.m, novel: memo.to.novel, lang, taken: allPaths(W.w.id) });
+  const text = NadoMemo.serialize(memo, lang);
+  await enqueue({ work: W.w.id, path, text, m: Date.now() });
+  S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true;
+  await loadMemos(); showPane(node); refreshCounts();
+  toast(navigator.onLine ? t('memo.saved') : t('memo.savedOff'));
+}
+async function delMemo(x) {
+  // 클라우드에 아직 없는 메모(올릴 차례에만 있음)는 지난 판이 없으니 되살릴 수 없다고 말한다 (12-03 폰 실기기)
+  const inCloud = !!(S.mf[S.work.w.id].files || {})[x.path];
+  const r = await dialog({ title: t('memo.delQ'), why: t(inCloud ? 'memo.delWhy' : 'memo.delWhyLocal'), bad: !inCloud, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'memo.del', tip: 'tip.delYes', value: 'del' }] });
+  if (r !== 'del') return;
+  const W = S.work;
+  S.queue = S.queue.filter(q => !(q.work === W.w.id && q.path === x.path));
+  if (S.mf[W.w.id].files[x.path]) S.queue.push({ work: W.w.id, path: x.path, del: true, m: Date.now() });
+  await kv.set('q', S.queue);
+  await loadMemos(); showPane(S.target); refreshCounts(); renderSync();
+}
+const allPaths = id => [...Object.keys(S.mf[id]?.files || {}), ...S.queue.filter(q => q.work === id).map(q => q.path)];
+
+/* ================= 말로 쓰기 (Web Speech API, 녹음 파일은 만들지 않음) ================= */
+let rec = null;
+function stopMic() { if (rec) { try { rec.stop(); } catch { } rec = null; } $('#b-mic').classList.remove('listen'); label($('#b-mic'), 'memo.mic'); $('#mic-state').hidden = true; }
+// 마이크가 안 될 때 까닭별 안내 (12-04 폰 실기기: 허락 창을 닫아도·차단해도 같은 뭉뚱그린 글이라 다시 켜는 법을 몰랐음)
+async function micState() { try { return (await navigator.permissions.query({ name: 'microphone' })).state; } catch { return ''; } }
+const micHow = () => t(window.matchMedia?.('(display-mode: standalone)').matches ? 'mic.how.app' : /SamsungBrowser/.test(navigator.userAgent) ? 'mic.how.samsung' : 'mic.how.chrome');
+async function micProblem(code) {
+  const k = code === 'not-allowed' || code === 'service-not-allowed' ? ((await micState()) === 'denied' ? 'micBlock' : 'micAsk')
+    : code === 'network' ? 'micNet' : code === 'audio-capture' ? 'micBusy' : 'mic';
+  return dialog({ title: t(`err.${k}.t`), why: t(`err.${k}.w`, { how: micHow() }), bad: true });
+}
+function spoken(s) {
+  for (const [re, to] of SPOKEN[prefs.lang] || SPOKEN.ko) s = s.replace(re, to);
+  // 설정의 "말로 쓰기 고쳐 적기": 음성 인식이 늘 다르게 적는 말을 바꿈 (예: 눈깔이를 눈까리로)
+  for (const f of prefs.fixes || []) if (f && f.from) s = s.split(f.from).join(f.to || '');
+  return s;
+}
+function insertText(s) {
+  const ta = $('#memo-text'), a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  const before = ta.value.slice(0, a), sep = before && !/[\s\n]$/.test(before) && !/^[.,?!\n]/.test(s) ? ' ' : '';
+  ta.value = before + sep + s + ta.value.slice(b);
+  const pos = (before + sep + s).length; ta.setSelectionRange(pos, pos);
+}
+// 한 번 듣는 동안의 확정 결과를 한 줄로: 앞 것을 품은 결과는 앞 것을 갈아 끼우고, 이미 품긴 짧은 결과는 버린다
+function micFinals(results) {
+  const out = [];
+  for (const r of results) {
+    if (!r.isFinal) continue;
+    const s = String(r[0]?.transcript || '').trim(), last = out[out.length - 1];
+    if (!s) continue;
+    if (last !== undefined && s.startsWith(last)) out[out.length - 1] = s;
+    else if (last !== undefined && last.startsWith(s)) continue;
+    else out.push(s);
+  }
+  return out.join(' ');
+}
+$('#b-mic').onclick = async () => {
+  if (rec) return stopMic();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return micProblem('');
+  if (navigator.permissions && (await micState()) === 'denied') return micProblem('not-allowed'); // 차단이면 허락 창이 뜨지 않으니 바로 다시 켜는 법
+  if (rec) return;
+  rec = new SR(); rec.lang = prefs.lang === 'en' ? 'en-US' : 'ko-KR'; rec.continuous = true; rec.interimResults = true;
+  const st = $('#mic-state');
+  // 안드로이드(크롬·삼성 인터넷)는 말하는 동안 "내가" → "내가 보기에는"처럼 앞을 품은 확정본을 여러 번 보낸다.
+  // 그래서 한 번 듣는 동안(start~end)의 결과를 매번 처음부터 다시 맞춰, 듣기 시작한 자리에 통째로 바꿔 쓴다 (이어 붙이면 말이 되풀이됨)
+  let base = null;
+  rec.onresult = ev => {
+    const ta = $('#memo-text');
+    if (!base) { const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a; base = { before: ta.value.slice(0, a), after: ta.value.slice(b) }; }
+    const said = spoken(micFinals(ev.results));
+    if (said) {
+      const sep = base.before && !/[\s\n]$/.test(base.before) && !/^[.,?!\n]/.test(said) ? ' ' : '';
+      ta.value = base.before + sep + said + base.after;
+      const pos = (base.before + sep + said).length; ta.setSelectionRange(pos, pos);
+    }
+    let interim = ''; for (const r of ev.results) if (!r.isFinal) interim = r[0].transcript; // 아직 확정 안 된 말은 맨 끝 것만 (안드로이드는 이것도 앞을 품음)
+    st.textContent = interim ? '… ' + interim : t('memo.listening');
+  };
+  rec.onerror = ev => { const bad = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network' || ev.error === 'audio-capture'; if (!bad) return; stopMic(); micProblem(ev.error); }; // no-speech·aborted 는 onend 가 다시 듣기
+  rec.onend = () => { base = null; if (rec) { try { rec.start(); } catch { stopMic(); } } }; // 말을 쉬어도 계속 듣기 (그만 듣기를 누를 때까지), 다시 들을 때는 지금 글 끝에서
+  try { rec.start(); } catch { stopMic(); return micProblem(''); }
+  $('#b-mic').classList.add('listen'); label($('#b-mic'), 'memo.micStop'); st.hidden = false; st.textContent = t('memo.listening');
+};
+
+/* ================= 사진: 메모에 붙이기·그림 폴더에 올리기 ================= */
+// 웹에서 바로 보이는 형식이 아니면(갤럭시 '고효율 사진' HEIC 등) 줄이기 설정과 상관없이 JPG로 바꾼다 — PC 나도보드에서 보이게
+const oddImage = f => !/^image\/(jpeg|png|webp|gif|svg\+xml)$/.test(f.type) && (/^image\//.test(f.type) || /\.(heic|heif|avif|bmp|tiff?)$/i.test(f.name));
+async function shrink(file) {
+  const odd = oddImage(file);
+  if (!odd && (!prefs.shrink || !/^image\/(jpeg|png|webp)$/.test(file.type))) return { bytes: new Uint8Array(await file.arrayBuffer()), ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (err) { if (odd) throw { code: 'photo_format' }; throw err; }
+  const k = prefs.shrink ? Math.min(1, 2048 / Math.max(bmp.width, bmp.height)) : 1;
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: 'jpg' };
+}
+const safeName = s => s.normalize('NFC').replace(/[\\/:*?"<>|#\x00-\x1f]/g, '-').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 80) || 'image';
+function freePath(id, want) {
+  const has = new Set(allPaths(id)), dot = want.lastIndexOf('.'), base = want.slice(0, dot), ext = want.slice(dot);
+  let p = want, k = 2; while (has.has(p)) p = `${base}-${k++}${ext}`; return p;
+}
+$('#b-photo').onclick = () => $('#f-photo').click();
+$('#f-photo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !S.target) return;
+  try {
+    const { bytes, ext } = await shrink(f), node = S.target, W = S.work;
+    if (bytes.length > 30 * 1048576) return problem({ code: 'too_big' });
+    const en = W.lang === 'en';
+    const no = NadoMaster.fileNo(node.file) || (W.eps.find(x => x.file === node.file) || {}).order || 0;
+    const tgt = node.kind === 'cut' ? `_${node.n}-${node.m}` : node.kind === 'scene' ? `_${en ? 'scene' : '씬'}${node.n}` : '';
+    // 그림 이름: 화·씬·컷 '1화_2-3_메모1', 부 '부2_메모1', 작품 전체 '작품_메모1'
+    const head = node.kind === 'part' ? `${en ? 'part' : '부'}${node.n}` : node.kind === 'work' ? (en ? 'work' : '작품') : `${no}${en ? 'ep' : '화'}${tgt}`;
+    let k = 1, p; do p = `assets/${head}_${en ? 'memo' : '메모'}${k++}.${ext}`; while (allPaths(W.w.id).includes(p));
+    await enqueue({ work: W.w.id, path: p, bytes, m: Date.now() });
+    insertText(`\n![](${p})\n`);
+  } catch (err) { problem(err); }
+};
+
+
+/* ================= 소설 이어 읽기 (2026-12-03 대표님: 클라우드에 동기화한 소설만, 모든 화를 한 화면에서 이어서) ================= */
+// 읽기만 한다 — 아무것도 올리지 않음 (자동 동기화 없음 규칙)
+const SETTING_FILES = ['작품설정.md', 'setting.md'];
+const novelTail = p => !p.includes('/') && /_(소설|novel)\.ndc$/i.test(p);
+// 예전 소설 작품: 작품설정 머리말 medium: novel 이면 꼬리 없는 화 파일이 소설
+async function isNovelWork(id, files) {
+  const sp = SETTING_FILES.find(p => files[p]);
+  if (!sp) return false;
+  try { return String(NadoMaster.frontMatter(await fileText(id, sp)).fm.medium || '').toLowerCase() === 'novel'; } catch { return false; }
+}
+async function hasNovel(id, files) { return Object.keys(files).some(novelTail) || await isNovelWork(id, files); }
+// 화마다 읽을 파일: 그 화의 소설 판(_소설·_novel), 없으면 소설 작품의 화 파일, 그것도 없으면 '' (아직 클라우드에 없음)
+function novelPlan(eps, files, novelWork) {
+  const names = Object.keys(files);
+  return eps.map(e => {
+    const v = e.file ? NadoMemo.variantsOf(e.file, names).find(x => x.medium === 'novel') : null;
+    return { e, file: v ? v.file : novelWork && e.file && files[e.file] ? e.file : '' };
+  });
+}
+// 소설 화 파일 → 읽을 덩어리 [{ p: 문단 } | { scene: 장면 이름, first }]. 머리말·주석·### 메모·그림 줄은 뺀다 (나도보드 parseNovelBody 와 같은 규칙)
+function novelParas(text) {
+  const out = []; let memo = false;
+  for (const raw of NadoMaster.frontMatter(text).body.split(/\r?\n/)) {
+    const line = raw.replace(/\s+$/, ''); let m;
+    if (/^###/.test(line)) { memo = true; continue; }
+    if ((m = /^##(?:[ \t]+(.*?))?$/.exec(line))) { memo = false; out.push({ scene: (m[1] || '').replace(/^(장면|씬|scene)\s*\d*\s*[·:\-–]?\s*/i, '').trim(), first: !out.length }); continue; }
+    if (memo || !line.trim() || /^\s*<!--.*-->$/.test(line) || /^#[ \t]/.test(line) || /^!\[[^\]]*\]\([^)]*\)$/.test(line.trim())) continue;
+    out.push({ p: line.startsWith('\\') ? line.slice(1) : line.trim() });
+  }
+  return out;
+}
+const READ_SIZES = [15, 17, 19, 21, 24, 28], READ_GAPS = [1.6, 1.9, 2.2];
+function applyReadStyle() {
+  const r = $('#read');
+  r.style.fontSize = READ_SIZES[Math.min(READ_SIZES.length - 1, Math.max(0, prefs.readSize))] + 'px';
+  r.style.lineHeight = String(READ_GAPS[Math.min(READ_GAPS.length - 1, Math.max(0, prefs.readGap))]);
+}
+async function openRead(w) {
+  if (w.rating === '19' && !prefs.adult) {
+    const r = await dialog({ title: t('read.adult.t'), why: t('read.adult.w'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'read.go', tip: 'tip.readGo', value: 'go' }] });
+    if (r !== 'go') return;
+  }
+  show('read', w.name); history.pushState({ v: 'read' }, '');
+  const box = $('#read'), run = {}; S.readRun = run; S.readWork = w;
+  applyReadStyle(); $('#v-read').scrollTop = 0;
+  box.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
+  let plan;
+  try {
+    const mf = await manifest(w.id), files = mf.files || {};
+    const M = await loadMaster(w.id, files);
+    plan = novelPlan(M.eps, files, await isNovelWork(w.id, files));
+  } catch (e) { if (S.readRun !== run) return; box.replaceChildren(); return problem(e, () => openRead(w)); }
+  if (S.readRun !== run) return;
+  if (!plan.some(x => x.file)) { box.replaceChildren(el('p', { class: 'muted', text: t('read.none') })); return; }
+  const secs = plan.map((x, i) => el('section', { class: 'ep', 'data-e': String(i) },
+    el('h2', { text: t('read.ep', { n: x.e.order, title: x.e.title || '' }).replace(/ · $/, '') }),
+    el('p', { class: 'muted', text: x.file ? t('tree.loading') : t('read.missing', { n: x.e.order }) })));
+  box.replaceChildren(...secs, el('p', { class: 'muted end', text: t('read.end') }));
+  const pos = String((prefs.readPos || {})[w.id] || ''), m = /^(\d+):(\d+)$/.exec(pos);
+  await fillEps(w, plan, secs, 0, run, m ? { e: +m[1], p: +m[2] } : null);
+}
+// 화를 차례로 받아 채운다 (한 번 받은 화는 폰에 보관 → 인터넷 없이도 읽힘). 실패하면 가운데 창, [다시 하기]는 그 화부터
+async function fillEps(w, plan, secs, from, run, jump) {
+  for (let i = from; i < plan.length; i++) {
+    if (S.readRun !== run) return;
+    const x = plan[i]; if (!x.file) continue;
+    let text;
+    try { text = await fileText(w.id, x.file); }
+    catch (e) {
+      if (S.readRun !== run) return;
+      secs[i].lastChild.textContent = t('read.fail', { n: x.e.order });
+      return problem(e, () => { if (S.readRun === run) { secs[i].lastChild.textContent = t('tree.loading'); fillEps(w, plan, secs, i, run, jump); } });
+    }
+    if (S.readRun !== run) return;
+    let k = 0;
+    const kids = novelParas(text).map(b => b.scene !== undefined
+      ? el('div', { class: 'scene' }, b.first ? null : el('hr'), b.scene ? el('div', { class: 'muted', text: b.scene }) : null)
+      : el('p', { 'data-k': i + ':' + k++, text: b.p }));
+    secs[i].replaceChildren(secs[i].firstChild, ...(kids.length ? kids : [el('p', { class: 'muted', text: t('read.empty') })]));
+    if (jump && jump.e === i) {
+      const p = secs[i].querySelector('[data-k="' + i + ':' + jump.p + '"]') || secs[i];
+      p.scrollIntoView({ block: 'start' }); jump = null;
+      if (i || p !== secs[i]) toast(t('read.resume'));
+    }
+  }
+}
+// 읽던 곳 기억 (이 폰에만): 화면 맨 위 문단
+function saveReadPos() {
+  if (S.view !== 'read' || !S.readWork) return;
+  const v = $('#v-read'), top = $('#read-bar').getBoundingClientRect().bottom + 6, x = v.getBoundingClientRect().left + v.clientWidth / 2;
+  let p = null;
+  for (let y = top; y < top + 160 && !p; y += 16) p = document.elementFromPoint(x, y)?.closest?.('#read [data-k]') || null;
+  if (!p) return;
+  prefs.readPos = Object.assign({}, prefs.readPos, { [S.readWork.id]: p.dataset.k }); savePrefs();
+}
+let readSaveT = 0;
+$('#v-read').addEventListener('scroll', () => { clearTimeout(readSaveT); readSaveT = setTimeout(saveReadPos, 400); }, { passive: true });
+$('#b-rsmall').onclick = () => { prefs.readSize = Math.max(0, prefs.readSize - 1); savePrefs(); applyReadStyle(); };
+$('#b-rbig').onclick = () => { prefs.readSize = Math.min(READ_SIZES.length - 1, prefs.readSize + 1); savePrefs(); applyReadStyle(); };
+$('#b-rgap').onclick = () => { prefs.readGap = (prefs.readGap + 1) % READ_GAPS.length; savePrefs(); applyReadStyle(); };
+$('#b-rtop').onclick = () => { $('#v-read').scrollTop = 0; if (S.readWork) { prefs.readPos = Object.assign({}, prefs.readPos, { [S.readWork.id]: '' }); savePrefs(); } };
+
+/* ================= 그림 폴더 ================= */
+const IMG = /\.(png|jpe?g|webp|gif|svg)$/i, VID = /\.(mp4|webm)$/i;
+const onCellular = () => navigator.connection?.type === 'cellular';
+async function openAssets(w) {
+  show('assets', w.name + ' · ' + t('assets.title')); history.pushState({ v: 'assets' }, '');
+  S.assetsWork = w;
+  const grid = $('#assets'); grid.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
+  try { await manifest(w.id); } catch (e) { grid.replaceChildren(); return problem(e, () => openAssets(w)); }
+  renderAssets();
+}
+function renderAssets() {
+  const w = S.assetsWork, files = S.mf[w.id].files || {}, grid = $('#assets');
+  const list = [...new Set([...Object.keys(files), ...S.queue.filter(q => q.work === w.id && !q.del).map(q => q.path)])].filter(p => p.startsWith('assets/') && (IMG.test(p) || VID.test(p))).sort();
+  const size = list.reduce((s, p) => s + (files[p]?.n || 0), 0);
+  $('#assets-sum').textContent = t('assets.sum', { n: list.length, size: fmtSize(size) });
+  if (!list.length) { grid.replaceChildren(el('p', { class: 'muted', text: t('assets.none') })); return; }
+  const auto = !(prefs.wifiOnly && onCellular());
+  const blur = w.rating === '19' && !prefs.adult;
+  grid.replaceChildren(...list.map(p => {
+    const im = el('div', { class: 'im' }, svg(VID.test(p) ? 'video' : 'image'));
+    const cell = el('button', { class: 'cell' + (blur ? ' blur' : ''), 'data-tip-key': 'tip.cell' }, im, el('div', { class: 'nm', text: p.slice(7) }));
+    const load = async () => { if (!IMG.test(p)) return null; const b = await fileBytes(w.id, p); const url = URL.createObjectURL(new Blob([b], { type: mime(p) })); im.replaceChildren(el('img', { src: url, alt: '' })); return { b, url }; };
+    if (auto && IMG.test(p)) load().catch(() => { });
+    cell.onclick = async () => {
+      try {
+        const b = await fileBytes(w.id, p), url = URL.createObjectURL(new Blob([b], { type: mime(p) }));
+        if (IMG.test(p)) im.replaceChildren(el('img', { src: url, alt: '' }));
+        // 영상은 창 안에서 바로 재생 (playsinline: 아이폰도 전체 화면으로 튀지 않게), 창을 닫으면 멈춤
+        const vid = IMG.test(p) ? null : el('video', { class: 'big', src: url, controls: '', playsinline: '', preload: 'metadata' });
+        const extra = vid ? el('div', {}, vid, el('p', { class: 'muted', text: t('assets.video') + ' · ' + fmtSize(b.length) })) : el('img', { class: 'big', src: url, alt: '' });
+        const r = await dialog({ title: p.slice(7), extra, buttons: [{ key: 'assets.close', tip: 'tip.close' }, { key: 'assets.down', tip: 'tip.down', value: 'down' }] });
+        if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+        if (r === 'down') { const a = el('a', { href: url, download: p.slice(7) }); document.body.append(a); a.click(); a.remove(); }
+      } catch (e) { problem(e); }
+    };
+    return cell;
+  }));
+}
+const mime = p => ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', mp4: 'video/mp4', webm: 'video/webm' })[p.split('.').pop().toLowerCase()] || 'application/octet-stream';
+$('#b-up').onclick = () => $('#f-up').click();
+$('#f-up').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; const w = S.assetsWork; if (!fs.length || !w) return;
+  try {
+    for (const f of fs) {
+      const { bytes, ext } = await shrink(f);
+      if (bytes.length > 30 * 1048576) { await problem({ code: 'too_big' }); continue; }
+      const name = safeName(f.name.replace(/\.[^.]+$/, '')) + '.' + ext;
+      await enqueue({ work: w.id, path: freePath(w.id, 'assets/' + name), bytes, m: Date.now() });
+    }
+    toast(t('assets.queued', { n: fs.length })); renderAssets();
+  } catch (err) { problem(err); }
+};
+
+/* ================= AI 릴스 영상 (12-17 대표님 "핸드폰 앱에 릴스 전용 기능만, 영상 만드는 기능으로") =================
+   연출+카메라를 한데 대충 적은 글 한 칸 → 서버의 나도 AI 관문(/v1/ai/text, task 'reels-video', 철칙 15·20·21)이 영상 프롬프트로 → 그림 단계 없이 바로 세로 9:16 영상(/v1/ai/video, 일반 영상 엔진)
+   캐릭터 시트(선택)는 클라우드 작품 작품설정의 '- 시트:' 그림에서 골라 참고 그림으로. 19세 작품은 목록에 없음(나도보드19에서, 철칙 17). 크레딧 값은 서버 값 그대로(누르기 전 확인 창) */
+const REELS = { min: 4, max: 10, def: 5, maxSheets: 5, t2v: false }; // t2v: 시트 없이 글만으로 만드는 영상 — 서버에 그 길이 생기면 true
+const RL = { sheets: [], busy: false, url: '', bytes: null };
+async function aiCall(method, path, body) {
+  const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const ct = r.headers.get('content-type') || '';
+  if (!r.ok) { const j = ct.includes('json') ? await r.json().catch(() => ({})) : {}; throw { code: j.error || 'http_' + r.status, status: r.status, message: j.message || '' }; }
+  return ct.includes('json') ? r.json() : new Uint8Array(await r.arrayBuffer());
+}
+const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+function openReels() { show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); renderRlSheets(); }
+function renderRlSheets() {
+  $('#rl-sheets-sum').textContent = RL.sheets.length ? t('reels.sheetsN', { n: RL.sheets.length, max: REELS.maxSheets }) : t('reels.sheets0');
+  $('#b-rl-sheet').disabled = RL.sheets.length >= REELS.maxSheets;
+  $('#rl-sheets').replaceChildren(...RL.sheets.map((x, i) => el('span', { class: 'rl-sh' }, el('img', { src: x.url, alt: '' }), el('span', { text: x.who }),
+    el('button', { class: 'ghost', 'data-tip-key': 'tip.reelsDrop', text: t('reels.drop'), on: { click: () => { RL.sheets.splice(i, 1); renderRlSheets(); } } }))));
+}
+async function rlSheetList() { // [{ work, who, path, id }] (19세 작품은 뺌)
+  const ov = S.overview || await kv.get('ov'), out = [];
+  for (const w of ov?.works || []) {
+    if (w.rating === '19') continue;
+    let mf; try { mf = await manifest(w.id, false) || await manifest(w.id); } catch { continue; }
+    const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) continue;
+    let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
+    if (/^rating:\s*19\s*$/m.test(tx.split(/\n---/)[0] || '')) continue;
+    for (const ch of NadoMaster.parseCharacters(tx)) for (const p of [...new Set([...(ch.sheets || []), ...(ch.forms || []).flatMap(f => f.sheets || [])])]) if (/\.(png|jpe?g|webp)$/i.test(p) && files[p]) out.push({ work: w, who: ch.name, path: p, id: w.id });
+  }
+  return out;
+}
+async function pickSheet() {
+  if (!navigator.onLine) return problem({ code: 'network' });
+  const btn = $('#b-rl-sheet'); btn.disabled = true;
+  let list; try { list = await rlSheetList(); } catch (e) { return problem(e); } finally { renderRlSheets(); }
+  if (!list.length) return dialog({ title: t('reels.addSheet'), why: t('reels.noSheets') });
+  const box = el('div', { class: 'rl-pick' });
+  let chosen = null;
+  for (const x of list) {
+    const im = el('div', { class: 'im' }, svg('image'));
+    const b = el('button', { 'data-tip-key': 'tip.reelsPickOne', on: { click: () => { chosen = x; closeDialog('pick'); } } }, im, el('span', { text: x.who }), el('span', { class: 'muted', text: x.work.name }));
+    fileBytes(x.id, x.path).then(bs => { x.bytes = bs; x.url = URL.createObjectURL(new Blob([bs], { type: mime(x.path) })); im.replaceChildren(el('img', { src: x.url, alt: '' })); }).catch(() => { });
+    box.append(b);
+  }
+  const r = await dialog({ title: t('reels.pickT'), extra: box, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
+  if (r !== 'pick' || !chosen) return;
+  try {
+    const bytes = chosen.bytes || await fileBytes(chosen.id, chosen.path);
+    if (RL.sheets.some(s => s.path === chosen.path && s.id === chosen.id)) return;
+    RL.sheets.push({ who: chosen.who, path: chosen.path, id: chosen.id, type: mime(chosen.path), bytes, url: chosen.url || URL.createObjectURL(new Blob([bytes], { type: mime(chosen.path) })) });
+    renderRlSheets();
+  } catch (e) { problem(e); }
+}
+function rlAsk(text, sec, sheets) { // 관문에 보낼 글 (작가 글은 그대로, 지어내지 않게)
+  return [
+    '나도 릴스 세로 영상 한 샷의 영상 AI 프롬프트를 영어 한 문단으로만 쓴다(설명·따옴표·코드 블록 없이).',
+    '작가 글을 옮기기만 한다: 글에 없는 행동·사물·카메라 움직임을 더하거나 빼거나 가리거나 순하게 바꾸지 않는다.',
+    '보여야 할 것을 긍정문으로만 쓰고, 말풍선·글자·자막 낱말은 쓰지 않는다. 카메라 움직임은 글에 적힌 대로 한 구절로, 글에 없으면 고정 샷.',
+    `세로 9:16, ${sec}초 한 샷.`,
+    ...(sheets.length ? ['참고 그림(캐릭터 시트): ' + sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}`).join(', ') + '. 그 인물이 나오는 문장에 이 표기를 넣어 생김새를 그 그림대로 따르게 한다.'] : []),
+    '작가 글: ' + text,
+  ].join('\n');
+}
+function rlState(msg) { const x = $('#rl-state'); x.hidden = !msg; x.textContent = msg || ''; }
+async function rlFail(e) {
+  rlState('');
+  if (e?.code === 'forbidden') { const r = await dialog({ title: t('reels.needAi.t'), why: t('reels.needAi.w'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return; }
+  if (e?.message && e.code !== 'no_auth') return dialog({ title: t('reels.fail.t'), why: e.message, bad: true });
+  problem(e);
+}
+async function makeReel() {
+  if (RL.busy) return;
+  const text = $('#rl-text').value.trim(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
+  $('#rl-sec').value = String(sec);
+  if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
+  if (!RL.sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
+  if (!navigator.onLine) return problem({ code: 'network' });
+  RL.busy = true; const go = $('#b-rl-go'); go.disabled = true;
+  try {
+    const q = await aiCall('POST', '/v1/ai/video', { form: 1, dryRun: true, seconds: sec, aspect: '9:16', prompt: text });
+    let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
+    const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
+    if (ok !== 'go') return;
+    rlState(t('reels.writing'));
+    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, RL.sheets), maxTokens: 600, lang: prefs.lang });
+    const prompt = String(tx.text || '').replace(/```[a-z]*|```/g, '').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
+    if (!prompt) throw { code: 'ai_empty' };
+    rlState(t('reels.making', { s: 0 }));
+    const job = await aiCall('POST', '/v1/ai/video', { form: 1, requestId: rlRid(), tier: 'fast', seconds: sec, aspect: '9:16', prompt,
+      ...(RL.sheets.length ? { sheets: RL.sheets.map(s => ({ who: s.who, img: { type: s.type, data: b64(s.bytes) } })) } : {}) });
+    let st = job; const t0 = Date.now();
+    while (st.status === 'running') { await new Promise(r => setTimeout(r, 3000)); rlState(t('reels.making', { s: Math.round((Date.now() - t0) / 1000) })); st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(job.jobId)); }
+    if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed', message: st.message || '' };
+    const bytes = await aiCall('GET', '/v1/assets/' + encodeURIComponent(st.assetId));
+    if (RL.url) URL.revokeObjectURL(RL.url);
+    RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+    $('#rl-vid').src = RL.url; $('#rl-out').hidden = false; rlState(t('reels.done'));
+    $('#rl-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { await rlFail(e); }
+  finally { RL.busy = false; go.disabled = false; }
+}
+const rlName = () => 'nado-reels-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
+$('#b-reels').onclick = openReels;
+$('#b-rl-sheet').onclick = pickSheet;
+$('#b-rl-go').onclick = makeReel;
+$('#b-rl-save').onclick = () => { if (!RL.url) return; const a = el('a', { href: RL.url, download: rlName() }); document.body.append(a); a.click(); a.remove(); };
+$('#b-rl-share').onclick = async () => {
+  if (!RL.bytes) return;
+  const f = new File([RL.bytes], rlName(), { type: 'video/mp4' });
+  if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
+  try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
+};
+
+/* ================= 올리기 (메모·그림은 새 파일만 더한다 → 화 파일과 충돌 없음) ================= */
+async function enqueue(item) {
+  S.queue = S.queue.filter(q => !(q.work === item.work && q.path === item.path)).concat(item);
+  await kv.set('q', S.queue); renderSync();
+}
+function renderSync() {
+  const n = S.queue.length, b = $('#b-sync');
+  const st = S.offline || !navigator.onLine ? 'off' : n ? 'up' : 'ok';
+  const ic = svg('cloud'); ic.insertAdjacentHTML('beforeend', ICONS[st]);
+  b.replaceChildren(ic, ...(n ? [el('span', { class: 'n', text: String(n) })] : []));
+  b.dataset.state = st; b.setAttribute('aria-label', st === 'off' ? t('sync.off') : n ? t('sync.up', { n }) : t('sync.ok'));
+}
+async function flush(loud = false) {
+  if (S.busy || !S.queue.length || !prefs.token) return renderSync();
+  if (!navigator.onLine) { S.offline = true; renderSync(); if (loud) problem({ code: 'network' }); return; }
+  S.busy = true;
+  const lost = []; // 클라우드에 없는 작품(지워졌거나 다른 계정의 것)에 쓴 메모 — 다른 작품 메모까지 막지 않게 건너뜀
+  try {
+    for (const id of [...new Set(S.queue.map(q => q.work))]) {
+      const items = S.queue.filter(q => q.work === id);
+      try {
+        const changes = [];
+        for (const q of items) {
+          if (q.del) { changes.push({ path: q.path, h: null }); continue; }
+          const bytes = q.bytes || enc(q.text), h = await NadoCloud.sha256(bytes);
+          const { missing } = await client.missing([h]);
+          if (missing.length) await client.put(h, bytes);
+          await kv.set('f:' + h, bytes);
+          changes.push({ path: q.path, h, m: q.m });
+        }
+        const mf = await manifest(id);
+        const r = await client.commit(id, mf.rev, changes);
+        S.mf[id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + id, S.mf[id]);
+        S.queue = S.queue.filter(q => !items.includes(q)); await kv.set('q', S.queue);
+      } catch (e) { if (e?.code === 'not_found') lost.push(...items); else throw e; }
+    }
+    S.offline = false;
+    if (lost.length) {
+      const r = await dialog({ title: t('sync.lost.t', { n: lost.length }), why: t('sync.lost.w'), bad: true, buttons: [{ key: 'sync.lost.drop', tip: 'tip.lostDrop', value: 'drop' }, { key: 'sync.lost.keep', tip: 'tip.lostKeep' }] });
+      if (r === 'drop') { S.queue = S.queue.filter(q => !lost.includes(q)); await kv.set('q', S.queue); }
+    } else if (loud) toast(t('sync.done'));
+  } catch (e) {
+    if (isNet(e)) S.offline = true;
+    if (loud || !isNet(e)) problem(e, () => flush(true));
+  } finally {
+    S.busy = false; renderSync();
+    if (S.view === 'work' && S.work) { await loadMemos(); if (S.target) showPane(S.target); refreshCounts(); }
+    if (S.view === 'assets') renderAssets();
+  }
+}
+$('#b-sync').onclick = () => flush(true);
+// 올리기는 작가가 [구름] 버튼을 누를 때 한 번만 (대표님 결정 12-03: 자동 동기화 없음 — 저장·켜기·인터넷 연결·화면 복귀 때 저절로 올리지 않음)
+addEventListener('online', () => { S.offline = false; renderSync(); });
+addEventListener('offline', () => { S.offline = true; renderSync(); });
+
+/* ================= 설정 ================= */
+$('#b-set').onclick = async () => {
+  const chk = (key, k) => { const i = el('input', { type: 'checkbox', id: 'p-' + key }); i.checked = !!prefs[key]; i.onchange = () => { prefs[key] = i.checked; savePrefs(); }; return el('label', { class: 'pref' }, i, el('div', {}, el('div', { text: t(k) }), el('div', { class: 'muted', text: t(k + '.d') }))); };
+  const lang = el('select', { id: 'p-lang' }, el('option', { value: 'ko', text: '한국어' }), el('option', { value: 'en', text: 'English' }));
+  lang.value = prefs.lang; lang.onchange = () => { prefs.lang = lang.value; savePrefs(); applyI18n(); renderSync(); $('#b-set').click(); };
+  const dev = el('input', { id: 'p-device', value: prefs.device || await deviceName() }); dev.onchange = () => { prefs.device = dev.value.trim(); savePrefs(); };
+  const api = el('input', { id: 'p-api', value: prefs.api, placeholder: NADO_API_DEFAULT, inputmode: 'url' }); api.onchange = () => { prefs.api = api.value.trim(); savePrefs(); makeClient(); };
+  // 말로 쓰기 고쳐 적기: 한 줄 = [이렇게 적히면] [이렇게 바꿔요] [지우기]
+  const fixRows = el('div', { id: 'p-fixes' });
+  const saveFixes = () => { prefs.fixes = [...fixRows.querySelectorAll('.fix')].map(r => ({ from: r.children[0].value.trim(), to: r.children[1].value.trim() })).filter(f => f.from); savePrefs(); };
+  const fixRow = (f = {}) => {
+    const a = el('input', { value: f.from || '', placeholder: t('set.fix.from'), on: { change: saveFixes } });
+    const b = el('input', { value: f.to || '', placeholder: t('set.fix.to'), on: { change: saveFixes } });
+    const row = el('div', { class: 'row fix', style: 'margin-top:6px' }, a, b,
+      el('button', { class: 'ghost', 'data-tip-key': 'tip.fixDel', text: t('set.fix.del'), on: { click: () => { row.remove(); saveFixes(); } } }));
+    return row;
+  };
+  for (const f of prefs.fixes || []) fixRows.append(fixRow(f));
+  const fixAdd = el('button', { 'data-tip-key': 'tip.fixAdd', text: t('set.fix.add'), style: 'margin-top:6px', on: { click: () => { const r = fixRow(); fixRows.append(r); r.children[0].focus(); } } });
+  const extra = el('div', {},
+    el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.lang') }), lang)),
+    chk('tips', 'set.tips'), chk('wifiOnly', 'set.wifi'), chk('shrink', 'set.shrink'), chk('adult', 'set.adult'),
+    el('div', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.fix') }), el('div', { class: 'muted', text: t('set.fix.d') }), fixRows, fixAdd)),
+    el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.device') }), dev)),
+    el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.api') }), api)),
+    prefs.token ? el('p', { class: 'muted', text: t('set.account', { email: prefs.email || '—' }) }) : null);
+  const btns = prefs.token ? [{ key: 'set.logout', tip: 'tip.logout', value: 'logout' }, { key: 'set.close', tip: 'tip.close' }] : [{ key: 'set.close', tip: 'tip.close' }];
+  const r = await dialog({ title: t('set.h'), extra, buttons: btns });
+  if (r === 'logout') logout(true);
+  else if (S.view === 'works') showWorks(false);
+};
+
+/* ================= 시작 ================= */
+(async () => {
+  applyI18n();
+  // 시험용(phone/serve.js): ?api=same 이면 이 주소로 서버 요청 (같은 주소만 허락 — 링크로 다른 서버에 로그인을 보내지 못하게)
+  try { if (new URLSearchParams(location.search).get('api') === 'same' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)) { prefs.api = location.origin; savePrefs(); history.replaceState({}, '', location.pathname); } } catch { }
+  S.queue = (await kv.get('q')) || [];
+  makeClient(); renderSync();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  $('#b-pclogin').hidden = !devLoginMode();
+  // 개발자용 이메일 코드는 시험 서버(localhost)에서만 — 실제 서버는 구글 로그인만이라 배포판(nadotool.com/memo)에서는 안 보이게
+  $('#dev-box').hidden = !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
+  if (await devLoginReturn()) return;
+  if (prefs.token) showWorks(); else show('login');
+})();
+</script>
+</body>
+</html>

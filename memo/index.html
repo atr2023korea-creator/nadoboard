@@ -177,11 +177,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <!-- AI 릴스 영상 (12-17): 글 한 칸 → 그림 없이 바로 세로 영상 -->
   <section id="v-reels" class="view" hidden>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <label for="rl-text" data-i18n="reels.textL"></label>
+      <div class="row"><label for="rl-text" class="grow" data-i18n="reels.textL"></label><button id="b-rl-sheet" data-ic="image" data-i18n="reels.addSheet" data-tip-key="tip.reelsSheet"></button></div>
       <textarea id="rl-text" data-i18n-ph="reels.ph" data-tip-key="tip.reelsText"></textarea>
       <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
-      <div class="row"><span class="grow muted" id="rl-sheets-sum"></span><button id="b-rl-sheet" data-ic="image" data-i18n="reels.addSheet" data-tip-key="tip.reelsSheet"></button></div>
-      <div id="rl-sheets" class="row" style="flex-wrap:wrap;gap:8px"></div>
       <button id="b-rl-go" class="pri" data-ic="video" data-i18n="reels.go" data-tip-key="tip.reelsGo"></button>
       <div id="rl-state" class="muted" role="status" hidden></div>
     </div>
@@ -209,17 +207,17 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
 const I18N = {
   ko: {
-    'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. 캐릭터 시트를 붙이면 그 생김새를 따라요.',
+    'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.title': 'AI 릴스 영상', 'reels.textL': '연출과 카메라 (대충 적어도 돼요)', 'reels.ph': '예: 해변 노을, 나도리가 웃으며 뛰어온다, 카메라 뒤로 빠지며 따라감',
     'tip.reelsText': '연출과 카메라\n장면·인물의 움직임·카메라 움직임을 한데 적어요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.',
     'reels.sec': '길이(초)', 'tip.reelsSec': '길이(초)\n영상 길이예요. 4초에서 10초까지, 길수록 크레딧이 더 들어요.', 'reels.aspect': '세로 9:16',
-    'reels.addSheet': '캐릭터 시트 붙이기', 'tip.reelsSheet': '캐릭터 시트 붙이기\n나도 클라우드에 올린 작품의 캐릭터 시트를 골라 참고로 붙여요. 영상 속 인물이 그 생김새를 따라요. 5장까지.',
-    'reels.sheets0': '붙인 캐릭터 시트 없음', 'reels.sheetsN': '캐릭터 시트 {n}/{max}', 'reels.drop': '빼기', 'tip.reelsDrop': '빼기\n이 캐릭터 시트를 붙인 목록에서 빼요.',
-    'reels.pickT': '캐릭터 시트 고르기', 'tip.reelsPickOne': '이 시트 붙이기\n누르면 이 캐릭터 시트를 붙여요.', 'reels.noSheets': '나도 클라우드에 올린 작품에 캐릭터 시트가 없어요. PC나 태블릿 나도보드에서 캐릭터 시트를 만들고 [클라우드]로 올려 주세요. (19세 작품은 나도보드19에서 만들어요)',
+    'reels.addSheet': '시트 넣기', 'tip.reelsSheet': '시트 넣기\n나도 클라우드에 올린 작품의 인물·시트를 골라요. 글 칸의 커서 자리에 \'인물이름(시트 제목)\'이 들어가고, 그 뒤에 연출을 이어 적으면 돼요. 영상 속 그 인물이 시트의 생김새를 따라요. 5장까지.', 'reels.base': '기본', 'reels.tooMany': '글에 캐릭터 시트가 {n}개 있어요. 한 영상에 {max}개까지 쓸 수 있어요. 몇 개를 빼 주세요.',
+    
+    'reels.pickT': '시트 고르기', 'tip.reelsPickOne': '이 시트 넣기\n누르면 글 칸에 \'인물이름(시트 제목)\'을 넣어요.', 'reels.noSheets': '클라우드에 캐릭터 시트가 없어요 — PC 나도보드에서 [동기화]를 눌러 주세요. (19세 작품은 나도보드19에서 만들어요)',
     'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n적은 글을 나도 AI가 영상 프롬프트로 바꾸고 그림 없이 바로 영상을 만들어요. 누르기 전에 크레딧을 보여 줘요.',
     'reels.goYes': 'AI 영상 만들기', 'tip.reelsGoYes': 'AI 영상 만들기 (나도 AI, 유료)\n이 크레딧으로 영상을 만들어요.',
     'reels.confirm': '{s}초 세로 영상을 만들어요.\n영상 {c}크레딧 + 영상 프롬프트 쓰는 글 AI(쓴 만큼)가 들어요. (남은 크레딧 {left})',
-    'reels.noText': '연출과 카메라를 적어 주세요.', 'reels.needSheet': '캐릭터 시트를 하나 이상 붙여 주세요. 글만으로 만드는 영상은 준비 중이에요.',
+    'reels.noText': '연출과 카메라를 적어 주세요.', 'reels.needSheet': '[시트 넣기]로 글에 캐릭터 시트를 하나 이상 넣어 주세요. 시트 없이 글만으로 만드는 영상은 준비 중이에요.',
     'reels.writing': 'AI가 영상 프롬프트를 쓰는 중…', 'reels.making': 'AI가 영상을 만드는 중… {s}초 지남 (몇 분 걸려요)', 'reels.done': '다 만들었어요.',
     'reels.save': '폰에 저장', 'tip.reelsSave': '폰에 저장\n만든 영상을 휴대폰에 내려받아요.', 'reels.share': '공유', 'tip.reelsShare': '공유\n만든 영상을 인스타그램 등 다른 앱으로 보내요.', 'reels.noShare': '이 브라우저는 영상 공유를 못 해요. [폰에 저장]한 뒤 그 앱에서 올려 주세요.',
     'reels.needAi.t': 'AI를 쓰려면 다시 로그인해 주세요', 'reels.needAi.w': '지금 로그인은 클라우드 메모만 쓸 수 있어요. 로그아웃하고 다시 로그인하면 AI 영상도 만들 수 있어요.', 'reels.fail.t': '영상을 만들지 못했어요',
@@ -287,17 +285,17 @@ const I18N = {
     'tip.delYes': '지우기\n이 메모를 지워요.',
   },
   en: {
-    'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Attach character sheets to keep their looks.',
+    'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.title': 'AI reels video', 'reels.textL': 'Directing and camera (rough is fine)', 'reels.ph': 'e.g. Beach at sunset, Nadori runs toward us smiling, camera pulls back following her',
     'tip.reelsText': 'Directing and camera\nWrite the scene, the movement of the people and the camera together. Only what you write goes into the video; nothing is added.',
     'reels.sec': 'Length (s)', 'tip.reelsSec': 'Length (s)\nThe video length, 4 to 10 seconds. Longer costs more credits.', 'reels.aspect': 'Vertical 9:16',
-    'reels.addSheet': 'Attach character sheet', 'tip.reelsSheet': 'Attach character sheet\nPick a character sheet from your works in Nado Cloud as a reference. The person in the video follows its looks. Up to 5.',
-    'reels.sheets0': 'No character sheet attached', 'reels.sheetsN': 'Character sheets {n}/{max}', 'reels.drop': 'Remove', 'tip.reelsDrop': 'Remove\nTake this character sheet off the list.',
-    'reels.pickT': 'Pick a character sheet', 'tip.reelsPickOne': 'Attach this sheet\nTap to attach this character sheet.', 'reels.noSheets': 'No character sheets in your works in Nado Cloud. Make one in NadoBoard on PC or tablet and upload it with [Cloud]. (19+ works are made in NadoBoard 19)',
+    'reels.addSheet': 'Insert sheet', 'tip.reelsSheet': 'Insert sheet\nPick a person and sheet from your works in Nado Cloud. \'Name(sheet title)\' goes in at the cursor; keep writing the directing after it. That person in the video follows the sheet\'s looks. Up to 5.', 'reels.base': 'base', 'reels.tooMany': 'The text has {n} character sheets. One video can use up to {max}. Please remove some.',
+    
+    'reels.pickT': 'Pick a sheet', 'tip.reelsPickOne': 'Insert this sheet\nTap to put \'Name(sheet title)\' in the text.', 'reels.noSheets': 'No character sheets in the cloud. Press [Sync] in NadoBoard on PC. (19+ works are made in NadoBoard 19)',
     'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nNado AI turns your text into a video prompt and makes the video right away with no pictures. Shows the credits before starting.',
     'reels.goYes': 'AI make video', 'tip.reelsGoYes': 'AI make video (Nado AI, paid)\nMake the video for these credits.',
     'reels.confirm': 'Make a {s}-second vertical video.\nVideo {c} credits + text AI for the video prompt (as used). ({left} credits left)',
-    'reels.noText': 'Write the directing and camera.', 'reels.needSheet': 'Attach at least one character sheet. Videos from text alone are coming soon.',
+    'reels.noText': 'Write the directing and camera.', 'reels.needSheet': 'Put at least one character sheet in the text with [Insert sheet]. Videos from text alone, with no sheet, are coming soon.',
     'reels.writing': 'AI is writing the video prompt…', 'reels.making': 'AI is making the video… {s}s so far (takes a few minutes)', 'reels.done': 'Done.',
     'reels.save': 'Save to phone', 'tip.reelsSave': 'Save to phone\nDownload the video to your phone.', 'reels.share': 'Share', 'tip.reelsShare': 'Share\nSend the video to Instagram or another app.', 'reels.noShare': 'This browser cannot share videos. [Save to phone] first, then post it from that app.',
     'reels.needAi.t': 'Log in again to use AI', 'reels.needAi.w': 'Your current login can only use cloud memos. Log out and log in again to make AI videos too.', 'reels.fail.t': 'Could not make the video',
@@ -1096,7 +1094,7 @@ $('#f-up').onchange = async e => {
    연출+카메라를 한데 대충 적은 글 한 칸 → 서버의 나도 AI 관문(/v1/ai/text, task 'reels-video', 철칙 15·20·21)이 영상 프롬프트로 → 그림 단계 없이 바로 세로 9:16 영상(/v1/ai/video, 일반 영상 엔진)
    캐릭터 시트(선택)는 클라우드 작품 작품설정의 '- 시트:' 그림에서 골라 참고 그림으로. 19세 작품은 목록에 없음(나도보드19에서, 철칙 17). 크레딧 값은 서버 값 그대로(누르기 전 확인 창) */
 const REELS = { min: 4, max: 10, def: 5, maxSheets: 5, t2v: false }; // t2v: 시트 없이 글만으로 만드는 영상 — 서버에 그 길이 생기면 true
-const RL = { sheets: [], busy: false, url: '', bytes: null };
+const RL = { items: null, busy: false, url: '', bytes: null };
 async function aiCall(method, path, body) {
   const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
@@ -1105,14 +1103,10 @@ async function aiCall(method, path, body) {
 }
 const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
-function openReels() { show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); renderRlSheets(); }
-function renderRlSheets() {
-  $('#rl-sheets-sum').textContent = RL.sheets.length ? t('reels.sheetsN', { n: RL.sheets.length, max: REELS.maxSheets }) : t('reels.sheets0');
-  $('#b-rl-sheet').disabled = RL.sheets.length >= REELS.maxSheets;
-  $('#rl-sheets').replaceChildren(...RL.sheets.map((x, i) => el('span', { class: 'rl-sh' }, el('img', { src: x.url, alt: '' }), el('span', { text: x.who }),
-    el('button', { class: 'ghost', 'data-tip-key': 'tip.reelsDrop', text: t('reels.drop'), on: { click: () => { RL.sheets.splice(i, 1); renderRlSheets(); } } }))));
-}
-async function rlSheetList() { // [{ work, who, path, id }] (19세 작품은 뺌)
+function openReels() { show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); }
+/* 12-17 대표님 확정 흐름: [시트 넣기] → 클라우드 작품의 인물·시트 목록(작은 그림 + 시트 제목) → 고르면 글 칸 커서 자리에 '인물이름(시트 제목)'(콘티의 '김하연(겨울 10)' 꼴) → 연출을 이어 적음.
+   시트 제목 = 변신(모습) 시트는 모습 이름, 기본 시트는 그림 설명의 '이름: …'(없으면 '기본'). 보낼 때 글 속 표기를 찾아 그 시트를 참고 그림으로 붙이고, 프롬프트엔 그 모습의 작품 외모 문구를 글자 그대로(철칙 10) */
+async function rlSheetList() { // [{ work, id, who, title, tag, path, look }] (19세 작품은 뺌)
   const ov = S.overview || await kv.get('ov'), out = [];
   for (const w of ov?.works || []) {
     if (w.rating === '19') continue;
@@ -1120,31 +1114,38 @@ async function rlSheetList() { // [{ work, who, path, id }] (19세 작품은 뺌
     const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) continue;
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
     if (/^rating:\s*19\s*$/m.test(tx.split(/\n---/)[0] || '')) continue;
-    for (const ch of NadoMaster.parseCharacters(tx)) for (const p of [...new Set([...(ch.sheets || []), ...(ch.forms || []).flatMap(f => f.sheets || [])])]) if (/\.(png|jpe?g|webp)$/i.test(p) && files[p]) out.push({ work: w, who: ch.name, path: p, id: w.id });
+    const altName = {}; for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:이름|name)\s*[:：]\s*([^\]·]+)/i.exec(m[1]); if (n) altName[m[2]] = n[1].trim(); }
+    for (const ch of NadoMaster.parseCharacters(tx)) {
+      const add = (p, title, look) => { if (/\.(png|jpe?g|webp)$/i.test(p) && files[p] && !out.some(x => x.id === w.id && x.path === p)) out.push({ work: w, id: w.id, who: ch.name, title, tag: `${ch.name}(${title})`, path: p, look: String(look || '').replace(/\s*\n\s*/g, ' ').trim() }); };
+      for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), ch.look);
+      for (const f of ch.forms || []) for (const p of f.sheets || []) add(p, f.name, f.look || ch.look);
+    }
   }
   return out;
 }
 async function pickSheet() {
   if (!navigator.onLine) return problem({ code: 'network' });
-  const btn = $('#b-rl-sheet'); btn.disabled = true;
-  let list; try { list = await rlSheetList(); } catch (e) { return problem(e); } finally { renderRlSheets(); }
+  const btn = $('#b-rl-sheet'), ta = $('#rl-text'), sel = [ta.selectionStart ?? ta.value.length, ta.selectionEnd ?? ta.value.length];
+  btn.disabled = true;
+  let list; try { list = RL.items = await rlSheetList(); } catch (e) { return problem(e); } finally { btn.disabled = false; }
   if (!list.length) return dialog({ title: t('reels.addSheet'), why: t('reels.noSheets') });
   const box = el('div', { class: 'rl-pick' });
   let chosen = null;
   for (const x of list) {
     const im = el('div', { class: 'im' }, svg('image'));
-    const b = el('button', { 'data-tip-key': 'tip.reelsPickOne', on: { click: () => { chosen = x; closeDialog('pick'); } } }, im, el('span', { text: x.who }), el('span', { class: 'muted', text: x.work.name }));
-    fileBytes(x.id, x.path).then(bs => { x.bytes = bs; x.url = URL.createObjectURL(new Blob([bs], { type: mime(x.path) })); im.replaceChildren(el('img', { src: x.url, alt: '' })); }).catch(() => { });
-    box.append(b);
+    box.append(el('button', { 'data-tip-key': 'tip.reelsPickOne', on: { click: () => { chosen = x; closeDialog('pick'); } } }, im, el('span', { text: x.tag }), el('span', { class: 'muted', text: x.work.name })));
+    fileBytes(x.id, x.path).then(bs => { im.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: mime(x.path) })), alt: '' })); }).catch(() => { });
   }
   const r = await dialog({ title: t('reels.pickT'), extra: box, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
   if (r !== 'pick' || !chosen) return;
-  try {
-    const bytes = chosen.bytes || await fileBytes(chosen.id, chosen.path);
-    if (RL.sheets.some(s => s.path === chosen.path && s.id === chosen.id)) return;
-    RL.sheets.push({ who: chosen.who, path: chosen.path, id: chosen.id, type: mime(chosen.path), bytes, url: chosen.url || URL.createObjectURL(new Blob([bytes], { type: mime(chosen.path) })) });
-    renderRlSheets();
-  } catch (e) { problem(e); }
+  const v = ta.value, before = v.slice(0, sel[0]), ins = (before && !/\s$/.test(before) ? ' ' : '') + chosen.tag + ' ';
+  ta.value = before + ins + v.slice(sel[1]); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
+}
+async function rlSheetsIn(text) { // 글 속 '이름(시트 제목)' → 붙일 시트 (긴 표기부터, 같은 그림은 한 번)
+  if (!/[(（]/.test(text)) return [];
+  const list = RL.items || (RL.items = await rlSheetList());
+  const hits = list.filter(x => text.includes(x.tag)).sort((a, b) => b.tag.length - a.tag.length);
+  return hits.filter((x, i) => hits.findIndex(y => y.id === x.id && y.path === x.path) === i);
 }
 function rlAsk(text, sec, sheets) { // 관문에 보낼 글 (작가 글은 그대로, 지어내지 않게)
   return [
@@ -1152,8 +1153,8 @@ function rlAsk(text, sec, sheets) { // 관문에 보낼 글 (작가 글은 그�
     '작가 글을 옮기기만 한다: 글에 없는 행동·사물·카메라 움직임을 더하거나 빼거나 가리거나 순하게 바꾸지 않는다.',
     '보여야 할 것을 긍정문으로만 쓰고, 말풍선·글자·자막 낱말은 쓰지 않는다. 카메라 움직임은 글에 적힌 대로 한 구절로, 글에 없으면 고정 샷.',
     `세로 9:16, ${sec}초 한 샷.`,
-    ...(sheets.length ? ['참고 그림(캐릭터 시트): ' + sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}`).join(', ') + '. 그 인물이 나오는 문장에 이 표기를 넣어 생김새를 그 그림대로 따르게 한다.'] : []),
-    '작가 글: ' + text,
+    ...(sheets.length ? ['참고 그림(캐릭터 시트) — 글 속 [sheet N] 인물은 그 그림의 생김새를 따르고, 외모 문구는 글자 그대로 쓴다:', ...sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}${s.look ? ' · 외모: ' + s.look : ''}`)] : []),
+    '작가 글: ' + sheets.reduce((x, s, i) => x.split(s.tag).join(`${s.who} [sheet ${i + 1}]`), text),
   ].join('\n');
 }
 function rlState(msg) { const x = $('#rl-state'); x.hidden = !msg; x.textContent = msg || ''; }
@@ -1168,21 +1169,24 @@ async function makeReel() {
   const text = $('#rl-text').value.trim(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
   $('#rl-sec').value = String(sec);
   if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
-  if (!RL.sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
   if (!navigator.onLine) return problem({ code: 'network' });
   RL.busy = true; const go = $('#b-rl-go'); go.disabled = true;
   try {
+    const sheets = await rlSheetsIn(text);
+    if (sheets.length > REELS.maxSheets) return dialog({ title: t('reels.go'), why: t('reels.tooMany', { n: sheets.length, max: REELS.maxSheets }) });
+    if (!sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
+    for (const x of sheets) x.bytes = await fileBytes(x.id, x.path);
     const q = await aiCall('POST', '/v1/ai/video', { form: 1, dryRun: true, seconds: sec, aspect: '9:16', prompt: text });
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
     const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
     if (ok !== 'go') return;
     rlState(t('reels.writing'));
-    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, RL.sheets), maxTokens: 600, lang: prefs.lang });
+    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, sheets), maxTokens: 600, lang: prefs.lang });
     const prompt = String(tx.text || '').replace(/```[a-z]*|```/g, '').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
     if (!prompt) throw { code: 'ai_empty' };
     rlState(t('reels.making', { s: 0 }));
     const job = await aiCall('POST', '/v1/ai/video', { form: 1, requestId: rlRid(), tier: 'fast', seconds: sec, aspect: '9:16', prompt,
-      ...(RL.sheets.length ? { sheets: RL.sheets.map(s => ({ who: s.who, img: { type: s.type, data: b64(s.bytes) } })) } : {}) });
+      ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: mime(s.path), data: b64(s.bytes) } })) } : {}) });
     let st = job; const t0 = Date.now();
     while (st.status === 'running') { await new Promise(r => setTimeout(r, 3000)); rlState(t('reels.making', { s: Math.round((Date.now() - t0) / 1000) })); st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(job.jobId)); }
     if (st.status !== 'done' || !st.assetId) throw { code: st.error || 'ai_failed', message: st.message || '' };

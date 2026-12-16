@@ -106,11 +106,14 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .rl-tabs{gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .rl-tabs button{min-height:40px;padding:4px 12px;border-radius:20px}
 .rl-tabs button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.rl-grp{font-weight:600;font-size:14px;margin:12px 0 4px}
+.rl-grp{font-weight:600;font-size:14px;margin:12px 0 4px;display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-start;min-height:40px;padding:4px 6px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rl-grp[aria-expanded=false]{opacity:.8}
+.rl-work.rl-dragging,.rl-person.rl-dragging{opacity:.3}
+.rl-drop-note{font-size:13px;padding:6px 8px;margin:2px 0;border-radius:6px;background:var(--panel);border:1px dashed var(--bad,#d33);color:var(--bad,#d33)}
+.rl-face img{-webkit-user-drag:none}
 .rl-who{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-start;min-height:44px;padding:4px 6px;margin-top:4px}
 .rl-who[aria-expanded=false]{opacity:.75}
 .rl-who{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.rl-who.rl-dragging{opacity:.3}
 .rl-ghost{position:fixed;z-index:200;pointer-events:none;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.35);border-radius:8px;opacity:.95}
 .rl-drop{height:3px;background:var(--accent,#3b82f6);border-radius:2px;margin:2px 0}
 .rl-face{width:32px;height:32px;border-radius:16px;overflow:hidden;flex:none;background:var(--chip)}
@@ -297,11 +300,12 @@ const I18N = {
     'chal.go': 'AI 챌린지 영상 만들기', 'tip.chalGo': 'AI 챌린지 영상 만들기 (나도 AI, 유료)\n고른 인물이 영상 속 동작을 따라 하는 영상을 만들어요. 누르면 먼저 드는 크레딧을 보여 줘요.', 'chal.goYes': 'AI 만들기', 'tip.chalGoYes': 'AI 만들기 (나도 AI, 유료)\n이 크레딧으로 챌린지 영상을 만들어요.',
     'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
-    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 인물 순서를 바꿔요(이 폰에만 기억).', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
+    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 같은 작품 안에서 인물 순서를 바꿔요(이 폰에만 기억). 접은 것도 기억해요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
     'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지를 최신순으로 모아 봐요. 영상은 이 폰에만 보관돼요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생하고 저장·공유·지우기·다시 만들기를 할 수 있어요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
     'my.del': '지우기', 'tip.myDel': '지우기\n이 영상을 이 폰에서 지워요. 잠깐 동안 되돌릴 수 있어요.', 'my.again': '다시 만들기', 'tip.myAgain': '다시 만들기\n같은 시트·글을 만들기 화면에 채워 넣어요. 바로 만들지는 않아요(크레딧 안 듦).', 'my.deleted': '릴스를 지웠어요', 'my.undo': '되돌리기', 'tip.myUndo': '되돌리기\n방금 지운 릴스를 다시 살려요.', 'my.gone': '이 영상 파일을 찾지 못했어요.', 'my.big': '내 릴스가 500MB를 넘었어요. 오래된 것은 폰에 저장한 뒤 지워 주세요.', 'my.keepFail': '영상을 내 릴스에 보관하지 못했어요. [폰에 저장]으로 따로 저장해 주세요.', 'my.againDone': '같은 글·시트를 채웠어요. 고친 뒤 [AI 영상 만들기]를 눌러요.', 'my.againChal': '같은 인물을 채웠어요. 따라 할 영상을 다시 올려 주세요.',
     'memoSync.full.t': '클라우드 용량이 모자라요', 'memoSync.full.w': '공유받은 시트를 올리려면 {need}가 필요한데 남은 용량은 {left}예요. 메모·그림은 올렸고, 시트는 올리지 않았어요. 쓰지 않는 시트를 지우거나 요금제를 올려 주세요.', 'memoSync.done': '올렸어요 (공유받은 시트 {n}장 포함)',
+    'reels.dragOnly': '같은 작품 안에서만 옮길 수 있어요', 'reels.workN': '인물 {n}', 'reels.workFoldFirst': '작품을 접은 뒤 옮길 수 있어요', 'tip.reelsWork': '작품\n누르면 이 작품의 인물·시트를 접거나 펼쳐요(폰에 기억).\n접힌 작품은 꾹 누른 채 위아래로 끌어 작품 순서를 바꿔요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -397,11 +401,12 @@ const I18N = {
     'chal.go': 'AI make challenge video', 'tip.chalGo': 'AI make challenge video (Nado AI, paid)\nMakes a video of the picked people copying the moves. Shows the credits first.', 'chal.goYes': 'AI make', 'tip.chalGoYes': 'AI make (Nado AI, paid)\nMake the challenge video for these credits.',
     'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
-    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people (kept on this phone).', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
+    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people within the same work (kept on this phone). Folding is kept too.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
     'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos and AI reels challenges made on this phone, newest first. The videos are kept on this phone only.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large and save, share, delete or make it again.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
     'my.del': 'Delete', 'tip.myDel': 'Delete\nDelete this video from this phone. You can undo for a moment.', 'my.again': 'Make again', 'tip.myAgain': 'Make again\nFill the same sheets and text into the make screen. Nothing is made right away (no credits).', 'my.deleted': 'Reel deleted', 'my.undo': 'Undo', 'tip.myUndo': 'Undo\nBring back the reel you just deleted.', 'my.gone': 'Could not find this video file.', 'my.big': 'My reels is over 500 MB. Save old ones to your phone and delete them.', 'my.keepFail': 'Could not keep the video in My reels. Save it with [Save to phone].', 'my.againDone': 'Filled in the same text and sheets. Edit, then tap [AI make video].', 'my.againChal': 'Filled in the same people. Upload the video to follow again.',
     'memoSync.full.t': 'Not enough cloud space', 'memoSync.full.w': 'Uploading shared sheets needs {need}, but only {left} is left. Memos and pictures were uploaded; sheets were not. Delete sheets you do not use, or upgrade your plan.', 'memoSync.done': 'Uploaded (including {n} shared sheets)',
+    'reels.dragOnly': 'You can only move within the same work', 'reels.workN': '{n} people', 'reels.workFoldFirst': 'Fold the work first to move it', 'tip.reelsWork': 'Work\nTap to fold or unfold this work\'s people and sheets (kept on this phone).\nPress and hold a folded work, then drag up or down to change the order of works.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -1367,84 +1372,90 @@ async function rlImportShared(file) {
 }
 const rlPickFile = () => new Promise(res => { const f = $('#f-sheet'); f.value = ''; f.onchange = () => res(f.files[0] || null); f.oncancel = () => res(null); f.click(); });
 // 시트 그림 바둑판 창 (릴스·챌린지 함께): 고른 시트 목록 또는 null. have = 이미 쓴 장 수, max = 한도
-/* 12-17 대표님 "릴스 캐릭터 시트의 인물 이름을 꾹 누르고 순서를 바꿀 수 있게 해 줘": 시트 고르기 창의 인물 머리줄을 길게 누르면(0.45초) 끌어서
-   같은 작품 묶음 안에서 위아래로 옮김. 손가락 아래 줄이 떠 보이고 놓을 자리에 줄 표시, 창 끝으로 끌면 목록이 저절로 스크롤. 짧게 누르면 접고 펼치기 그대로.
-   바꾼 순서는 이 폰에만(kv 'rl-order', 작품별) — 클라우드 파일·작품설정은 안 건드림. 시트 그림 길게 누르기([릴스용으로 옮기기])와 따로 */
-function rlWhoDrag(head, gk, ps, render) {
+/* 12-17 시트 고르기 끌어서 순서 바꾸기 (인물·작품 같은 방식)
+   - 대표님 "릴스 캐릭터 시트의 인물 이름을 꾹 누르고 순서를 바꿀 수 있게 해 줘": 머리줄을 0.45초 꾹 누르면 끌기. 짧게 누르면 접고 펼치기, 꾹 누르기 전에 움직이면 보통 스크롤.
+   - 덩어리(block) = 머리줄 + (펼쳤으면) 그 아래 내용. 머리줄 위쪽 절반이면 그 앞, 아래쪽 절반·내용 위면 그 뒤 (대표님 "접어 놓은 이름 위에 끌어다 놓으면…").
+   - 대표님 "찾았다 다른 작품으로는 안 넘어가지는 거다": 인물은 같은 작품 안에서만 — 묶음 밖으로 나가면 파란 줄 대신 '같은 작품 안에서만…' 안내를 그 끝에 띄우고, 놓으면 가장 가까운 끝(맨 앞·맨 뒤)에 들어감.
+   - 대표님 "제일 밑에서 제일 위로 올리는데 안 들어가진다": 위쪽 고정 줄(.rl-top) 때문에 위로 자동 스크롤이 안 됐음 → 고정 줄 아래 가장자리부터 셈, 끝에 가까울수록(밖으로 나갈수록) 빠르게, 묶음 끝까지만 스크롤.
+   - 끄는 중 브라우저가 pointercancel을 보내도 touch 이벤트로 계속 따라가다 손을 떼면 놓음. 순서는 이 폰에만(kv) */
+function rlDrag(head, o) { // o: { block, blocks(), area() → 묶음 요소, canStart() → 안내 키|'', onDrop(names), name, render }
   let timer = 0, drag = null, sx = 0, sy = 0;
   const stop = () => { clearTimeout(timer); timer = 0; };
-  const heads = () => [...head.parentNode.querySelectorAll('.rl-who')].filter(h => h._gk === gk);
-  // 12-17 대표님 "접어 놓은 이름이 손으로 스크롤이 안 돼": 머리줄은 평소 밀면 스크롤(pan-y). 꾹 누름(0.45초)이 성립한 뒤에만 끌기 —
-  // 그때부터 touchmove(passive:false)에서 스크롤을 막고 손가락을 따라감. 브라우저가 그래도 스크롤로 가져가 pointercancel을 보내면 끌기를 끝내지 않고 touch 이벤트로 계속 따라가다 손을 떼면 놓음
-  head.addEventListener('touchmove', e => {
-    const p = e.touches[0]; if (!p) return;
-    if (timer && Math.hypot(p.clientX - sx, p.clientY - sy) > 10) stop(); // 꾹 누르기 전에 움직이면 끌기 아님 → 보통 스크롤
-    if (!drag) return;
-    if (e.cancelable) e.preventDefault();
-    drag.y = p.clientY; drag.ghost.style.top = (p.clientY - drag.dy) + 'px'; place();
-  }, { passive: false });
-  head.addEventListener('touchend', () => { if (drag) end(); });
-  head.addEventListener('touchcancel', () => { if (drag) end(); });
   head.addEventListener('contextmenu', e => { if (timer || drag) e.preventDefault(); });
   head.addEventListener('pointerdown', e => {
-    if (e.button > 0 || ps.length < 2) return;
+    if (e.button > 0 || o.blocks().length < 2) return;
     sx = e.clientX; sy = e.clientY; stop();
     timer = setTimeout(() => {
-      timer = 0; clearTimeout(pressTimer); pressed = null; hideTip(); suppressClick = true; navigator.vibrate?.(20);
+      timer = 0; clearTimeout(pressTimer); pressed = null; hideTip(); suppressClick = true;
+      const no = o.canStart?.(); if (no) { toast(t(no)); return; }
+      navigator.vibrate?.(20);
       const r = head.getBoundingClientRect(), dlg = head.closest('.dlg');
       const ghost = head.cloneNode(true); ghost.removeAttribute('data-tip-key'); ghost.classList.add('rl-ghost');
       Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' });
-      const mark = el('div', { class: 'rl-drop' });
-      document.body.append(ghost); head.classList.add('rl-dragging');
-      drag = { ghost, mark, dy: sy - r.top, dlg, y: sy, to: -1, raf: 0 };
+      document.body.append(ghost); o.block.classList.add('rl-dragging');
+      drag = { ghost, mark: el('div', { class: 'rl-drop' }), dy: sy - r.top, dlg, y: sy, to: -1, raf: 0 };
       try { head.setPointerCapture(e.pointerId); } catch { }
       addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
-      const tick = () => { // 창 끝 가까이면 저절로 스크롤
-        if (!drag) return; const b = drag.dlg.getBoundingClientRect(), edge = 56;
-        const v = drag.y < b.top + edge ? -Math.ceil((b.top + edge - drag.y) / 4) : drag.y > b.bottom - edge ? Math.ceil((drag.y - b.bottom + edge) / 4) : 0;
+      const tick = () => { // 자동 스크롤: 고정 줄 아래 ~ 창 아래 가장자리 56px, 깊이(밖으로 나간 만큼 더)에 따라 빠르게, 묶음 끝까지만
+        if (!drag) return;
+        const b = drag.dlg.getBoundingClientRect(), top = Math.max(b.top, drag.dlg.querySelector('.rl-top')?.getBoundingClientRect().bottom || b.top), edge = 56, ar = o.area().getBoundingClientRect();
+        let v = 0;
+        if (drag.y < top + edge && ar.top < top) v = -Math.min(40, Math.ceil(((top + edge - drag.y) / edge) ** 2 * 10));
+        else if (drag.y > b.bottom - edge && ar.bottom > b.bottom) v = Math.min(40, Math.ceil(((drag.y - b.bottom + edge) / edge) ** 2 * 10));
         if (v) { drag.dlg.scrollTop += v; place(); }
         drag.raf = requestAnimationFrame(tick);
       };
       drag.raf = requestAnimationFrame(tick); place();
     }, 450);
   });
-  const place = (d = drag) => { // 놓을 자리: 지금 스크롤 위치로 줄 위치를 매번 다시 재서, 손가락보다 아래에 있는 첫 머리줄 앞 (없으면 묶음 끝). 끌던 줄 자신은 세지 않음
+  const place = (d = drag) => {
     if (!d) return;
-    const hs = heads(); let to = hs.length;
-    // 12-17 대표님 "접어 놓은 이름 위에 끌어다 놓으면 안 들어가는 거야??": 인물 하나 = 머리줄 + (펼쳤으면) 시트 줄. 머리줄 위쪽 절반이면 그 앞,
-    // 아래쪽 절반이나 시트 줄 위면 그 뒤. 접힌 것·펼친 것·섞인 것 모두 같은 규칙
-    for (let i = 0; i < hs.length; i++) {
-      if (hs[i] === head) continue;
-      const r = hs[i].getBoundingClientRect(), row = hs[i].nextElementSibling?.classList.contains('rl-pick') && !hs[i].nextElementSibling.hidden ? hs[i].nextElementSibling.getBoundingClientRect() : null, bottom = Math.max(r.bottom, row?.bottom || 0);
-      if (d.y < r.top + r.height / 2) { to = i; break; }
-      if (d.y < bottom) { to = i + 1; break; }
+    const bs = o.blocks(), ar = o.area().getBoundingClientRect(); let to = bs.length, out = '';
+    if (d.y < ar.top) { to = 0; out = 'top'; }
+    else if (d.y > ar.bottom) { to = bs.length; out = 'end'; }
+    else for (let i = 0; i < bs.length; i++) {
+      if (bs[i] === o.block) continue;
+      const h = bs[i].firstElementChild.getBoundingClientRect(), r = bs[i].getBoundingClientRect();
+      if (d.y < h.top + h.height / 2) { to = i; break; }
+      if (d.y < r.bottom) { to = i + 1; break; }
     }
     d.to = to;
-    const last = hs[hs.length - 1], after = last.nextElementSibling?.classList.contains('rl-pick') ? last.nextElementSibling : last;
-    if (to < hs.length) hs[to].before(d.mark); else after.after(d.mark); // 뒤에 놓을 때도 다음 인물 머리줄 앞(= 이 인물의 시트 줄 아래)에 줄 표시
+    d.mark.className = out ? 'rl-drop-note' : 'rl-drop'; d.mark.textContent = out ? t('reels.dragOnly') : '';
+    if (to < bs.length) bs[to].before(d.mark); else bs[bs.length - 1].after(d.mark);
   };
   const move = e => {
-    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop(); // 길게 누르기 전에 움직이면 끌기 아님
+    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop();
     if (!drag) return;
     e.preventDefault(); drag.y = e.clientY; drag.ghost.style.top = (e.clientY - drag.dy) + 'px'; place();
   };
   head.addEventListener('pointermove', move);
-  // 12-17 대표님 "잡아서 스크롤하고 나서 안 들어가져": 끌다가 pointercancel이 오면 놓기를 버렸음 → 끄는 동안은 창 전체에서 손가락을 따라가고, 취소가 와도 버리지 않고 마지막 표시 자리에 놓는다
+  head.addEventListener('touchmove', e => {
+    const p = e.touches[0]; if (!p) return;
+    if (timer && Math.hypot(p.clientX - sx, p.clientY - sy) > 10) stop();
+    if (!drag) return;
+    if (e.cancelable) e.preventDefault();
+    drag.y = p.clientY; drag.ghost.style.top = (p.clientY - drag.dy) + 'px'; place();
+  }, { passive: false });
   const end = async e => {
     if (e?.type === 'pointercancel' && e.pointerType === 'touch' && drag) return; // 손을 뗄 때(touchend) 놓음
     stop(); if (!drag) return;
     const d = drag; drag = null; cancelAnimationFrame(d.raf); removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
-    place.call(null, d); d.ghost.remove(); d.mark.remove(); head.classList.remove('rl-dragging');
-    const names = heads().map(h => h._name), from = names.indexOf(head._name); if (from < 0) return;
+    place(d); d.ghost.remove(); d.mark.remove(); o.block.classList.remove('rl-dragging');
+    const bs = o.blocks(), names = bs.map(x => x._name), from = bs.indexOf(o.block); if (from < 0) return;
     let to = d.to; if (to > from) to--; if (to < 0 || to === from) return;
-    names.splice(from, 1); names.splice(to, 0, head._name);
-    RL.order[gk] = names; await kv.set('rl-order', RL.order);
-    const top = d.dlg.scrollTop; render(); d.dlg.scrollTop = top;
+    names.splice(from, 1); names.splice(to, 0, o.block._name);
+    await o.onDrop(names);
+    const top = d.dlg.scrollTop; o.render(); d.dlg.scrollTop = top;
   };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
+  head.addEventListener('touchend', () => { if (drag) end(); });
+  head.addEventListener('touchcancel', () => { if (drag) end(); });
 }
 async function rlPickSheets(btn, have, max) {
   RL.order = RL.order || await kv.get('rl-order') || {}; // 12-17 인물 머리줄 끌어 바꾼 순서 (작품별, 이 폰에만)
+  RL.worder = RL.worder || await kv.get('rl-worder') || []; // 작품 순서 (이 폰에만)
+  // 12-17 대표님 "일부러 접어 놨는데 나가서 새로 고침하고 들어가 보면 다시 펼쳐져 있다": 접힘을 메모리(Set)에만 두어 새로 고침하면 사라졌음 → 폰에 저장
+  if (!RL.foldLoaded) { RL.fold = new Set(await kv.get('rl-fold') || []); RL.foldLoaded = true; }
   btn.disabled = true;
   let list; try { list = RL.items = await rlSheetList(); } catch (e) { problem(e); return null; } finally { btn.disabled = false; }
   // 12-17 대표님 "이미지만 고를 수 있게", "여러 명 등장할 수 있으니 복수 선택": 시트 그림 바둑판(그림 아래 짧은 이름표만), 눌러서 여러 장 고르고(체크·고른 순서 번호) [넣기]로 한 번에
@@ -1498,6 +1509,7 @@ async function rlPickSheets(btn, have, max) {
     const mine = list.filter(x => clsOf(x) === tab), groups = new Map();
     for (const x of mine) { const g = x.shared ? t('reels.cls.shared') : x.work?.name || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
     const gkOf = xs => xs[0]?.shared ? 'shared' : 'w:' + (xs[0]?.work?.id || xs[0]?.work?.name || '');
+    const saveFold = () => kv.set('rl-fold', [...RL.fold]);
     // 12-17 대표님 "인물별로 모여 있어야 하는데 여기저기 흩어져 있어서 더 찾기 힘들다": 작품 → 인물(등장 순, 없으면 가나다; 성 뺀 이름도 같은 인물) → 시트(기본 먼저, 그다음 이름 순). 인물 머리줄을 누르면 접고 펼침
     const people = (xs, gk) => {
       const ps = [];
@@ -1513,17 +1525,34 @@ async function rlPickSheets(btn, have, max) {
       for (const p of ps) p.xs.sort((a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0) || String(a.title).localeCompare(String(b.title), 'ko'));
       return ps;
     };
-    const personRow = (g, p, gk, ps) => {
-      const k = g + '\u0000' + p.name, face = el('span', { class: 'rl-face' }), row = el('div', { class: 'rl-pick', hidden: RL.fold.has(k) });
-      rlBytes(p.xs[0]).then(bs => face.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: p.xs[0].type || mime(p.xs[0].path) })), alt: '' }))).catch(() => { });
+    const personRow = (g, p, gk, body) => {
+      const k = gk + '\u0000' + p.name, face = el('span', { class: 'rl-face' }), row = el('div', { class: 'rl-pick', hidden: RL.fold.has(k) });
+      rlBytes(p.xs[0]).then(bs => face.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: p.xs[0].type || mime(p.xs[0].path) })), alt: '', draggable: 'false' }))).catch(() => { });
       const head = el('button', { class: 'ghost rl-who', 'aria-expanded': RL.fold.has(k) ? 'false' : 'true', 'data-tip-key': 'tip.reelsWho', on: { click: () => {
-        const open = row.hidden; row.hidden = !open; head.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) RL.fold.delete(k); else RL.fold.add(k);
+        const open = row.hidden; row.hidden = !open; head.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) RL.fold.delete(k); else RL.fold.add(k); saveFold();
       } } }, face, el('span', { text: p.name }), el('span', { class: 'muted', text: String(p.xs.length) }));
-      head._gk = gk; head._name = p.name; rlWhoDrag(head, gk, ps, render);
       row.append(...p.xs.map(cell));
-      return [head, row];
+      const block = el('div', { class: 'rl-person' }, head, row); block._name = p.name;
+      rlDrag(head, { block, blocks: () => [...body.children].filter(x => x.classList.contains('rl-person')), area: () => body, render,
+        onDrop: async names => { RL.order[gk] = names; await kv.set('rl-order', RL.order); } });
+      return block;
     };
-    box.replaceChildren(...(mine.length ? [...groups].flatMap(([g, xs]) => [el('div', { class: 'rl-grp', text: g }), ...(ps => ps.flatMap(p => personRow(g, p, gkOf(xs), ps)))(people(xs, gkOf(xs)))])
+    // 12-17 대표님 "그럼 작품까지 접히게 하자": 작품 머리줄 누르면 접고 펼침(인물 수 표시, 폰에 기억). "작품은 접었을 때만 이동 가능": 접힌 작품 머리줄을 꾹 눌러 끌면 작품 순서 바꿈
+    const at = gk => { const i = RL.worder.indexOf(gk); return i < 0 ? 1e9 : i; };
+    const works = [...groups].map(([g, xs]) => ({ g, xs, gk: gkOf(xs) })).sort((a, b) => at(a.gk) - at(b.gk));
+    const workBlock = ({ g, xs, gk }) => {
+      const k = 'W\u0000' + gk, ps = people(xs, gk), body = el('div', { class: 'rl-wbody', hidden: RL.fold.has(k) });
+      const head = el('button', { class: 'ghost rl-grp', 'aria-expanded': RL.fold.has(k) ? 'false' : 'true', 'data-tip-key': 'tip.reelsWork', on: { click: () => {
+        const open = body.hidden; body.hidden = !open; head.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) RL.fold.delete(k); else RL.fold.add(k); saveFold();
+      } } }, el('span', { class: 'grow', text: g }), el('span', { class: 'muted', text: t('reels.workN', { n: ps.length }) }));
+      body.append(...ps.map(p => personRow(g, p, gk, body)));
+      const block = el('div', { class: 'rl-work' }, head, body); block._name = gk;
+      rlDrag(head, { block, blocks: () => [...box.children].filter(x => x.classList.contains('rl-work')), area: () => box, render,
+        canStart: () => body.hidden ? '' : 'reels.workFoldFirst',
+        onDrop: async names => { RL.worder = names; await kv.set('rl-worder', names); } });
+      return block;
+    };
+    box.replaceChildren(...(mine.length ? works.map(workBlock)
       : [el('p', { class: 'muted', text: t(tab === 'shared' ? 'reels.cls.none.shared' : list.length ? 'reels.cls.none' : 'reels.noSheets') })]));
     paint();
   }

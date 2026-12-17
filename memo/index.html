@@ -25,7 +25,7 @@ button.icon .ic{margin:0;width:22px;height:22px}
 .cell .im .ic{width:36px;height:36px;color:var(--sub)}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(env(safe-area-inset-bottom),var(--kb,0px)) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
 button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
 button.ghost{background:transparent;border-color:transparent}
@@ -77,9 +77,9 @@ html,body,.view,#tree,#pane,.dlg,.dlg-back{overscroll-behavior-y:contain} /* 12-
 .cell .nm{font-size:12px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .blur img{filter:blur(14px)}
 /* 가운데 창 (오류·확인·설정) */
-.dlg-back{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg-back{position:fixed;inset:0 0 var(--kb,0px);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .dlg-back[hidden]{display:none}
-.dlg{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);width:min(520px,100%);max-height:90vh;overflow:auto;padding:18px}
+.dlg{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);width:min(520px,100%);max-height:min(90vh,100%);overflow:auto;padding:18px}
 .dlg h2{margin:0 0 8px;font-size:19px}
 .dlg .why{white-space:pre-wrap}
 .dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
@@ -659,6 +659,47 @@ async function problem(e, retry) {
   }, { passive: false });
 }
 
+/* ================= 키보드에 맞춰 화면 올리기 (12-17 대표님 "릴스 입력창에 대사 부분이 키보드에 가려서 안보여. 키보드 따라서 스크롤 되게") =================
+  원인: 화면은 높이를 고정하고 안쪽 칸만 스크롤하는데, 크롬은 키보드가 올라와도 화면 높이를 줄이지 않고 위에 덮어서 맨 아래 칸이 더 올라올 자리가 없었음.
+  → 키보드 높이를 --kb로 재서 화면 아래를 그만큼 비우고(키보드가 화면을 스스로 줄이는 브라우저는 0), 쓰는 칸이 보이게 안쪽 칸을 스크롤. 손으로 넘긴 뒤에는 다시 글을 쓰거나 칸을 누를 때까지 끌어오지 않음 */
+{
+  const vv = window.visualViewport; let moved = false, down = false;
+  const isText = f => !!f?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])');
+  const caretLine = f => { // 칸이 보이는 자리보다 클 때: 글 쓰는 줄의 자리 (같은 모양의 안 보이는 칸에 커서 앞 글을 넣어 잼)
+    const c = getComputedStyle(f), m = document.createElement('div'), r = f.getBoundingClientRect(), lh = parseFloat(c.lineHeight) || 24;
+    for (const k of ['font', 'letterSpacing', 'padding', 'border', 'boxSizing', 'wordBreak', 'overflowWrap']) m.style[k] = c[k];
+    Object.assign(m.style, { position: 'absolute', visibility: 'hidden', top: '0', left: '-9999px', width: f.clientWidth + 'px', whiteSpace: 'pre-wrap' });
+    m.textContent = f.value.slice(0, f.selectionEnd ?? f.value.length) + '\u200b';
+    document.body.append(m); const y = r.top + m.offsetHeight - f.scrollTop; m.remove();
+    return { top: y - lh * 1.5, bottom: y };
+  };
+  const reveal = smooth => {
+    const f = document.activeElement; if (!isText(f) || down || moved) return;
+    let box = f.parentElement; while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    if (!box) return;
+    const b = box.getBoundingClientRect(), top = Math.max(b.top, vv ? vv.offsetTop : 0) + 8, end = Math.min(b.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 8;
+    const tail = f.id === 'memo-text' ? $('#b-save') : f; // 메모는 [저장] 줄까지 (12-03 폰 실기기: [저장]이 키보드 뒤로 숨었음)
+    let r = { top: f.getBoundingClientRect().top, bottom: tail.getBoundingClientRect().bottom };
+    if (r.bottom - r.top > end - top) r = f.tagName === 'TEXTAREA' ? caretLine(f) : f.getBoundingClientRect();
+    const d = r.bottom > end ? r.bottom - end : r.top < top ? r.top - top : 0;
+    if (Math.abs(d) > 1) box.scrollBy({ top: d, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const fit = () => {
+    const gap = vv && vv.scale < 1.01 ? Math.round(innerHeight - vv.height) : 0, kb = gap > 80 ? gap : 0; // 80px 아래는 주소 줄 따위
+    document.documentElement.style.setProperty('--kb', kb + 'px');
+    unpan(); reveal(true);
+  };
+  const unpan = () => { if (vv && vv.offsetTop > 0 && !down && !moved && document.documentElement.style.getPropertyValue('--kb') > '0px') scrollTo(0, 0); }; // 브라우저가 화면째 밀어 올린 것은 되돌림 (이제 안쪽 칸이 올라옴)
+  vv?.addEventListener('scroll', unpan);
+  vv?.addEventListener('resize', fit); addEventListener('resize', fit);
+  document.addEventListener('touchstart', () => { down = true; }, { passive: true, capture: true });
+  document.addEventListener('touchmove', () => { moved = true; }, { passive: true, capture: true });
+  for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, e => { down = e.touches.length > 0; }, { passive: true, capture: true });
+  document.addEventListener('focusin', () => { moved = false; setTimeout(() => reveal(true), 0); });
+  document.addEventListener('click', e => { if (isText(e.target)) { moved = false; reveal(true); } }); // 이미 고른 칸을 다시 누름
+  document.addEventListener('input', () => { moved = false; reveal(false); });
+}
+
 /* ================= 화면 바꾸기 ================= */
 // 12-17 대표님 "홈이 아니라 현재 창에서 새로 고침이 되어야지": 지금 창(작품 창이면 작품 번호도)을 이 탭에만 기억해, 새로고침하면 시작 코드가 그 창을 다시 연다 (앱을 닫았다 켜면 홈)
 const VIEW_KEY = 'nadomemo-view';
@@ -986,7 +1027,7 @@ function memoCard(x) {
   return el('div', { class: 'mc' + (x.applied ? ' done' : '') }, el('div', { class: 'muted', text: [when, state].filter(Boolean).join(' · ') }), el('div', { class: 'body', text: x.memo.body }), btns.length ? el('div', { class: 'row' }, ...btns) : null);
 }
 // 키보드가 올라오면 [저장] 줄까지 보이게 (12-03 폰 실기기: 글 칸이 길어 [저장]이 키보드 뒤로 숨었음)
-if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (document.activeElement === $('#memo-text')) $('#b-save').scrollIntoView({ block: 'nearest' }); });
+// → 위쪽 '키보드에 맞춰 화면 올리기'에서 함께 함
 $('#b-new').onclick = () => { memoForget(); S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true; $('#memo-text').focus(); };
 $('#b-save').onclick = saveMemo;
 async function saveMemo() {

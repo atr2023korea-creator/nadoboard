@@ -34,10 +34,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 input,textarea,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
 header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header button{padding:8px 10px}
+header button{padding:8px 10px;flex:none;white-space:nowrap}
+@media (max-width:420px){header{gap:2px;padding:8px 6px}header button{padding:8px}}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 .view{flex:1;min-height:0;overflow:auto;padding:12px}
-html.keep,html.keep body{overscroll-behavior-y:contain} /* 릴스·챌린지 만들기: 아래로 당겨도 새로고침되지 않게 */
+html,body,.view,#tree,#pane,.dlg,.dlg-back{overscroll-behavior-y:contain} /* 12-17 대표님 "절대 당겨서 새로고침 하면 안된다": 모든 화면·떠 있는 창 */
 .view[hidden]{display:none}
 .muted{color:var(--sub);font-size:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
@@ -161,6 +162,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <button id="b-back" class="ghost icon" data-ic="back" data-tip-key="tip.back" hidden></button>
   <h1 id="h-title" data-i18n="app.name"></h1>
   <button id="b-jobs" class="ghost" data-tip-key="tip.jobs" hidden></button>
+  <button id="b-topmy" class="ghost icon" data-ic="list" data-tip-key="tip.myOpen" hidden></button>
   <button id="b-sync" class="ghost icon" data-tip-key="tip.sync"></button>
   <button id="b-set" class="ghost icon" data-ic="gear" data-tip-key="tip.settings"></button>
 </header>
@@ -640,6 +642,23 @@ async function problem(e, retry) {
   if (r === 'retry') retry();
 }
 
+/* ================= 당겨서 새로고침 막기 (12-17 대표님 "절대 당겨서 새로고침 하면 안된다") =================
+  CSS overscroll-behavior가 듣지 않는 브라우저까지: 더 올라갈 곳이 없는 자리에서 한 손가락으로 아래로 당기는 손짓만 막는다.
+  위에 남은 글이 있는 칸(글 칸·목록·창)의 스크롤, 옆으로 밀기, 확대·키보드로 밀린 화면 옮기기, 글자 고르기는 그대로 */
+{
+  let x0 = 0, y0 = 0;
+  document.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if (!e.cancelable || e.defaultPrevented || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || Math.abs(dx) > dy) return;
+    const vv = window.visualViewport; if (vv && (vv.scale > 1.01 || vv.offsetTop > 0)) return;
+    const a = document.activeElement; if (a?.selectionStart !== a?.selectionEnd || String(getSelection() || '')) return;
+    for (let n = e.target; n; n = n.parentElement) if (n.scrollTop > 0) return;
+    e.preventDefault();
+  }, { passive: false });
+}
+
 /* ================= 화면 바꾸기 ================= */
 // 12-17 대표님 "홈이 아니라 현재 창에서 새로 고침이 되어야지": 지금 창(작품 창이면 작품 번호도)을 이 탭에만 기억해, 새로고침하면 시작 코드가 그 창을 다시 연다 (앱을 닫았다 켜면 홈)
 const VIEW_KEY = 'nadomemo-view';
@@ -652,12 +671,12 @@ function show(view, title, workId = '') {
   for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal', 'my']) $('#v-' + v).hidden = v !== view;
   $('#b-back').hidden = view === 'login' || view === 'works';
   $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
+  $('#b-topmy').hidden = view !== 'reels' && view !== 'chal';
   $('#h-title').textContent = title || t('app.name');
   document.body.classList.remove('show-pane');
-  document.documentElement.classList.toggle('keep', view === 'reels' || view === 'chal'); // 칸을 만지다 화면이 당겨져 새로고침되지 않게
   hideTip();
 }
-$('#b-back').onclick = () => { if (S.view === 'work' && document.body.classList.contains('show-pane') && innerWidth < 720) return document.body.classList.remove('show-pane'); stopMic(); showWorks(); };
+$('#b-back').onclick = () => { if (S.view === 'work' && document.body.classList.contains('show-pane') && innerWidth < 720) return document.body.classList.remove('show-pane'); stopMic(); if (S.view === 'my' && S.myFrom) return S.myFrom === 'chal' ? openChal(true) : openReels(true); showWorks(); };
 $('#b-totree').onclick = () => { stopMic(); document.body.classList.remove('show-pane'); };
 addEventListener('popstate', () => {
   if (DLG.pop) return popDone();
@@ -928,6 +947,20 @@ function select(b) {
   showPane(b._node);
   document.body.classList.add('show-pane');
 }
+// 적던 메모 글 (새로고침·앱 정리에도 남게 이 폰에만, 마지막 것 하나)
+const MEMO_DRAFT = 'nadomemo-memo-draft';
+function memoKeep() {
+  const text = $('#memo-text').value, n = S.target;
+  try { if (n && S.work && text.trim()) localStorage.setItem(MEMO_DRAFT, JSON.stringify({ work: S.work.w.id, to: { file: n.file, kind: n.kind, n: n.n, m: n.m }, edit: S.editing?.path || '', text })); else localStorage.removeItem(MEMO_DRAFT); } catch { }
+}
+const memoForget = () => { try { localStorage.removeItem(MEMO_DRAFT); } catch { } };
+function memoBack(node, list) {
+  let d = null; try { d = JSON.parse(localStorage.getItem(MEMO_DRAFT) || 'null'); } catch { }
+  if (!d?.text || d.work !== S.work.w.id || !sameTo(d.to, node)) return;
+  S.editing = list.find(x => d.edit && x.path === d.edit && !x.applied) || null;
+  $('#memo-text').value = d.text; $('#edit-bar').hidden = !S.editing;
+}
+$('#memo-text').addEventListener('input', memoKeep);
 function showPane(node) {
   S.target = node;
   $('#editor').hidden = $('#memo-title').hidden = !node; $('#pane-empty').hidden = !!node;
@@ -939,7 +972,7 @@ function showPane(node) {
   $('#memo-hint').textContent = hint ? t('memo.hint', { hint }) : ({ ep: t('tree.whole'), part: t('tree.partHint'), work: t('tree.workHint') })[node.kind] || '';
   const list = W.memos.filter(x => sameTo(x.memo.to, node));
   $('#memo-list').replaceChildren(...list.map(memoCard));
-  $('#memo-text').value = ''; $('#edit-bar').hidden = true;
+  S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true; memoBack(node, list);
   label($('#b-mic'), 'memo.mic');
 }
 function memoCard(x) {
@@ -954,7 +987,7 @@ function memoCard(x) {
 }
 // 키보드가 올라오면 [저장] 줄까지 보이게 (12-03 폰 실기기: 글 칸이 길어 [저장]이 키보드 뒤로 숨었음)
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (document.activeElement === $('#memo-text')) $('#b-save').scrollIntoView({ block: 'nearest' }); });
-$('#b-new').onclick = () => { S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true; $('#memo-text').focus(); };
+$('#b-new').onclick = () => { memoForget(); S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true; $('#memo-text').focus(); };
 $('#b-save').onclick = saveMemo;
 async function saveMemo() {
   stopMic();
@@ -969,7 +1002,7 @@ async function saveMemo() {
   const path = S.editing ? S.editing.path : NadoMemo.fileName({ file: node.file, kind: node.kind, n: node.n, m: node.m, novel: memo.to.novel, lang, taken: allPaths(W.w.id) });
   const text = NadoMemo.serialize(memo, lang);
   await enqueue({ work: W.w.id, path, text, m: Date.now() });
-  S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true;
+  memoForget(); S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true;
   await loadMemos(); showPane(node); refreshCounts();
   toast(navigator.onLine ? t('memo.saved') : t('memo.savedOff'));
 }
@@ -978,6 +1011,7 @@ async function delMemo(x) {
   const inCloud = !!(S.mf[S.work.w.id].files || {})[x.path];
   const r = await dialog({ title: t('memo.delQ'), why: t(inCloud ? 'memo.delWhy' : 'memo.delWhyLocal'), bad: !inCloud, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'memo.del', tip: 'tip.delYes', value: 'del' }] });
   if (r !== 'del') return;
+  if (S.editing?.path === x.path) memoForget();
   const W = S.work;
   S.queue = S.queue.filter(q => !(q.work === W.w.id && q.path === x.path));
   if (S.mf[W.w.id].files[x.path]) S.queue.push({ work: W.w.id, path: x.path, del: true, m: Date.now() });
@@ -1007,7 +1041,7 @@ function insertText(s) {
   const ta = $('#memo-text'), a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
   const before = ta.value.slice(0, a), sep = before && !/[\s\n]$/.test(before) && !/^[.,?!\n]/.test(s) ? ' ' : '';
   ta.value = before + sep + s + ta.value.slice(b);
-  const pos = (before + sep + s).length; ta.setSelectionRange(pos, pos);
+  const pos = (before + sep + s).length; ta.setSelectionRange(pos, pos); memoKeep();
 }
 // 한 번 듣는 동안의 확정 결과를 한 줄로: 앞 것을 품은 결과는 앞 것을 갈아 끼우고, 이미 품긴 짧은 결과는 버린다
 function micFinals(results) {
@@ -1040,7 +1074,7 @@ $('#b-mic').onclick = async () => {
     if (said) {
       const sep = base.before && !/[\s\n]$/.test(base.before) && !/^[.,?!\n]/.test(said) ? ' ' : '';
       ta.value = base.before + sep + said + base.after;
-      const pos = (base.before + sep + said).length; ta.setSelectionRange(pos, pos);
+      const pos = (base.before + sep + said).length; ta.setSelectionRange(pos, pos); memoKeep();
     }
     let interim = ''; for (const r of ev.results) if (!r.isFinal) interim = r[0].transcript; // 아직 확정 안 된 말은 맨 끝 것만 (안드로이드는 이것도 앞을 품음)
     st.textContent = interim ? '… ' + interim : t('memo.listening');
@@ -1882,7 +1916,8 @@ async function myKeep(bytes, info) {
   } catch { toast(t('my.keepFail')); }
 }
 const myDate = n => new Date(n).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-async function openMy(again) { show('my', t('my.title')); viewHist('my', again); renderMy(); bgCheck(); }
+// from: 릴스·챌린지 만들기에서 왔으면 그 화면 (뒤로 가면 그리로, 새로고침해도 기억)
+async function openMy(again, from = S.view === 'my' ? S.myFrom : S.view) { S.myFrom = from === 'reels' || from === 'chal' ? from : ''; show('my', t('my.title'), S.myFrom); viewHist('my', again); renderMy(); bgCheck(); }
 async function renderMy() {
   const list = await kv.get('my-reels') || [], grid = $('#my-grid');
   for (const v of grid.querySelectorAll('video')) URL.revokeObjectURL(v.src.split('#')[0]);
@@ -1960,7 +1995,7 @@ async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부
   rlSave();
   toast(t('my.againDone'));
 }
-$('#b-my').onclick = () => openMy();
+$('#b-my').onclick = $('#b-topmy').onclick = () => openMy();
 
 /* ================= 공유받은 시트 클라우드 (12-17 대표님 "캐릭터 시트만 동기화되게 하자", [내 릴스] 영상은 폰 안 보관만) =================
   [동기화]를 누를 때만 한 번(자동·주기 동기화 없음). 클라우드 전용 작품 '나도메모 공유받은 시트'(일반 등급, 없으면 만듦)에 sheets/<key>.<확장자> + .json 정보.
@@ -2119,7 +2154,7 @@ $('#b-set').onclick = async () => {
 async function reopenView() {
   let x = null; try { x = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { }
   const plain = { reels: openReels, chal: openChal, my: openMy }[x?.v], ofWork = { work: openWork, read: openRead, assets: openAssets }[x?.v];
-  if (plain) { plain(true); return true; }
+  if (plain) { plain(true, x.id); return true; }
   const w = ofWork && (await kv.get('ov'))?.works?.find(y => y.id === x.id);
   if (!w) return false;
   ofWork(w, true); bgCheck();

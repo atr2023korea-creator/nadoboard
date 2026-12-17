@@ -1,6 +1,6 @@
 // 나도메모 서비스 워커: 앱 설치 조건 + 인터넷이 없어도 화면 열기 (클라우드 서버 주소는 건드리지 않음)
 // 판 번호는 build.js 가 바꾼다
-const CACHE = 'nadomemo-af9d7d19a4';
+const CACHE = 'nadomemo-1ca65755a4';
 const SHELL = ['./', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => { })); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('nadomemo-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

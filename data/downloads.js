@@ -1,9 +1,9 @@
 /* 다운로드 쪽 공개 스위치 (download.html만 읽음, main.js보다 먼저).
    윈도우 PC 설치판(pc)은 2026-12-04부터 공개: GitHub 릴리스 → 나도 서버 비밀값 NADO_DOWNLOADS의 pc → /v1/dl/pc(나라만 셈).
    카드는 download.html의 '지금 받기' 칸에 바로 적혀 있다(false로 돌리면 '개발 중' 칸으로 옮겨진다).
-   태블릿(tablet)·나도메모(memo)는 파일 주소를 NADO_DOWNLOADS에 넣은 뒤 true로 바꾸고 홈페이지를 다시 배포한다.
-   true인 제품은 '개발 중'에서 '지금 받기'로 옮겨지고 버튼이 서버 내려받기 주소로 바뀐다. 아이패드·맥 카드는 스위치 없이 '개발 중'에 남는다. */
-const NADO_DL_READY = { pc: true, tablet: true, memo: false };
+   태블릿(tablet)도 '지금 받기'에 바로 적혀 있고 서버 내려받기 주소를 쓴다. 나도메모(memo)는 2026-12-17부터 공개: 받을 파일이 없고 카드 단추가 https://nadotool.com/memo/ 를 바로 연다.
+   '개발 중' 칸에 적힌 카드는 true로 바꾸면 '지금 받기'로 옮겨지고 버튼이 서버 내려받기 주소로 바뀐다. 아이패드·맥 카드는 스위치 없이 '개발 중'에 남는다. */
+const NADO_DL_READY = { pc: true, tablet: true, memo: true };
 /* 설치 파일의 SHA-256 (파일이 바뀌지 않았는지 확인하는 값). 릴리스 때 여기만 바꾼다: PowerShell에서
    Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256 → Hash 값(64글자)을 그대로 붙여 넣기. 비어 있으면 화면에 줄을 띄우지 않는다. */
 const NADO_DL_SHA256 = { pc: '60F5623E2DE3EFC2AE20B2D1F06FB9390798AF297DB561062487950C0D4648D5' };

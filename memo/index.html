@@ -37,6 +37,7 @@ header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text
 header button{padding:8px 10px}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 .view{flex:1;min-height:0;overflow:auto;padding:12px}
+html.keep,html.keep body{overscroll-behavior-y:contain} /* 릴스·챌린지 만들기: 아래로 당겨도 새로고침되지 않게 */
 .view[hidden]{display:none}
 .muted{color:var(--sub);font-size:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
@@ -238,7 +239,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
         <label for="rl-f-line"><span data-i18n="reels.f.line"></span><span class="muted" data-i18n="reels.opt"></span></label><textarea id="rl-f-line" rows="1" data-i18n-ph="reels.ph.line" data-tip-key="tip.reelsFLine"></textarea>
       </div>
       <div class="row"><label for="rl-art" data-i18n="reels.art"></label><select id="rl-art" data-tip-key="tip.reelsArt"><option value="real" data-i18n="reels.art.real"></option><option value="hyper" data-i18n="reels.art.hyper"></option><option value="semi" data-i18n="reels.art.semi"></option><option value="casual" data-i18n="reels.art.casual"></option><option value="md" data-i18n="reels.art.md"></option><option value="sd" data-i18n="reels.art.sd"></option></select></div>
-      <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
+      <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><button id="b-rl-reset" data-i18n="reels.reset" data-tip-key="tip.reelsReset"></button><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
       <button id="b-rl-go" class="pri" data-ic="video" data-i18n="reels.go" data-tip-key="tip.reelsGo"></button>
       <div id="rl-state" class="muted" role="status" hidden></div>
     </div>
@@ -309,6 +310,7 @@ const I18N = {
     'memoSync.full.t': '클라우드 용량이 모자라요', 'memoSync.full.w': '공유받은 시트를 올리려면 {need}가 필요한데 남은 용량은 {left}예요. 메모·그림은 올렸고, 시트는 올리지 않았어요. 쓰지 않는 시트를 지우거나 요금제를 올려 주세요.', 'memoSync.done': '올렸어요 (공유받은 시트 {n}장 포함)',
     'reels.dragOnly': '같은 작품 안에서만 옮길 수 있어요', 'reels.workN': '인물 {n}', 'reels.workFoldFirst': '작품을 접은 뒤 옮길 수 있어요', 'tip.reelsWork': '작품\n누르면 이 작품의 인물·시트를 접거나 펼쳐요(폰에 기억).\n접힌 작품은 꾹 누른 채 위아래로 끌어 작품 순서를 바꿔요.',
     'jobs.max': '지금 만드는 중인 릴스가 {n}개예요. 한 번에 {n}개까지 만들 수 있어요. 하나가 끝나면 다시 눌러 주세요.',
+    'reels.reset': '새로고침', 'tip.reelsReset': '새로고침\n릴스 만들기에 적은 글, 시트, 그림체, 길이를 모두 처음 상태로 비워요. 잠깐 동안 되돌릴 수 있어요. 만드는 중인 영상과 [내 릴스]는 그대로예요.', 'reels.resetDone': '적은 값을 비웠어요', 'tip.reelsUndo': '되돌리기\n방금 비운 값을 다시 채워요.',
     'jobs.later': '인터넷이 잠시 끊겼어요. 영상은 서버에서 계속 만들어지고, 다 되면 [내 릴스]에 들어와요.',
     'jobs.n': '만드는 중 {n}개', 'tip.jobs': '만드는 중인 릴스\n서버에서 만들고 있는 릴스 수예요. 앱을 나가 있어도 계속 만들어지고, 다시 들어오면 [내 릴스]에 들어와요. 누르면 [내 릴스]를 열어요.', 'jobs.done': '릴스 1개가 다 만들어졌어요. [내 릴스]에서 볼 수 있어요.', 'jobs.failed': '만들던 릴스 1개가 실패했어요. 크레딧은 서버 규칙대로 돌려받아요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
@@ -413,6 +415,7 @@ const I18N = {
     'memoSync.full.t': 'Not enough cloud space', 'memoSync.full.w': 'Uploading shared sheets needs {need}, but only {left} is left. Memos and pictures were uploaded; sheets were not. Delete sheets you do not use, or upgrade your plan.', 'memoSync.done': 'Uploaded (including {n} shared sheets)',
     'reels.dragOnly': 'You can only move within the same work', 'reels.workN': '{n} people', 'reels.workFoldFirst': 'Fold the work first to move it', 'tip.reelsWork': 'Work\nTap to fold or unfold this work\'s people and sheets (kept on this phone).\nPress and hold a folded work, then drag up or down to change the order of works.',
     'jobs.max': '{n} reels are being made now. You can make up to {n} at a time. Tap again when one finishes.',
+    'reels.reset': 'Reset', 'tip.reelsReset': 'Reset\nClear the text, sheets, art style and length on this screen back to the start. You can undo for a moment. Videos being made and My reels stay as they are.', 'reels.resetDone': 'Cleared', 'tip.reelsUndo': 'Undo\nBring back what was just cleared.',
     'jobs.later': 'The connection dropped for a moment. The server keeps making the video, and it will show up in My reels when it is ready.',
     'jobs.n': 'Making {n}', 'tip.jobs': 'Reels being made\nThe number of reels the server is making. They keep going even if you leave the app, and show up in My reels when you come back. Tap to open My reels.', 'jobs.done': 'A reel is ready. See it in My reels.', 'jobs.failed': 'A reel you were making failed. Credits are returned under the server rules.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
@@ -651,6 +654,7 @@ function show(view, title, workId = '') {
   $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
   $('#h-title').textContent = title || t('app.name');
   document.body.classList.remove('show-pane');
+  document.documentElement.classList.toggle('keep', view === 'reels' || view === 'chal'); // 칸을 만지다 화면이 당겨져 새로고침되지 않게
   hideTip();
 }
 $('#b-back').onclick = () => { if (S.view === 'work' && document.body.classList.contains('show-pane') && innerWidth < 720) return document.body.classList.remove('show-pane'); stopMic(); showWorks(); };
@@ -1286,7 +1290,7 @@ async function aiCall(method, path, body) {
 }
 const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
-function openReels(again) { $('#rl-art').value = RL_ARTS.some(a => a[0] === prefs.rlArt) ? prefs.rlArt : 'real'; show('reels', t('reels.title')); viewHist('reels', again); bgCheck(); }
+function openReels(again) { show('reels', t('reels.title')); viewHist('reels', again); bgCheck(); }
 /* 12-17 대표님 확정 흐름: [시트 넣기] → 클라우드 작품의 인물·시트 목록(작은 그림 + 시트 제목) → 고르면 글 칸 커서 자리에 '인물이름(시트 제목)'(콘티의 '김하연(겨울 10)' 꼴) → 연출을 이어 적음.
    시트 제목 = 변신(모습) 시트는 모습 이름, 기본 시트는 그림 설명의 '이름: …'(없으면 '기본'). 보낼 때 글 속 표기를 찾아 그 시트를 참고 그림으로 붙이고, 프롬프트엔 그 모습의 작품 외모 문구를 글자 그대로(철칙 10) */
 // 작품설정·character.md 글 → [{ who, title, tag, path, look }] (has(경로): 그 그림이 있는지)
@@ -1583,7 +1587,7 @@ async function pickSheet() {
   const picked = await rlPickSheets($('#b-rl-sheet'), (await rlSheetsIn(rlFullText())).length, REELS.maxSheets);
   if (!picked) return;
   const v = ta.value, before = v.slice(0, sel[0]), ins = (before && !/\s$/.test(before) ? ' ' : '') + picked.map(x => x.tag).join(', ') + ' ';
-  ta.value = before + ins + v.slice(sel[1]); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
+  ta.value = before + ins + v.slice(sel[1]); rlSave(); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
 }
 async function rlSheetsIn(text) { // 글 속 '이름(시트 제목)' → 붙일 시트 (긴 표기부터, 같은 그림은 한 번)
   if (!/[(（]/.test(text)) return [];
@@ -1623,6 +1627,23 @@ const RL_ARTS = [
 ];
 const rlArt = () => (RL_ARTS.find(a => a[0] === $('#rl-art').value) || RL_ARTS[0])[1];
 const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], ['act', '#rl-f-act', true], ['cam', '#rl-f-cam', true], ['mood', '#rl-f-mood', false], ['line', '#rl-f-line', false]];
+/* 12-17 대표님 "설정값 입력칸이 조금만 잘못 건드려도 새로고침되고, 내 릴스 보느라 나갔다 들어와도 새로고침 되고": 적은 값을 어디에도 저장하지 않아 페이지가 다시 열리면 사라졌음.
+   → 적을 때마다 이 폰(localStorage)에 저장하고 앱을 열 때 채운다. 비우기는 [새로고침] 단추로만 */
+const RL_DRAFT = 'nadomemo-reels-draft';
+const rlValues = () => ({ fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])), art: $('#rl-art').value, sec: $('#rl-sec').value });
+function rlFill(x) {
+  for (const [k, q] of RL_FIELDS) $(q).value = x?.fields?.[k] || '';
+  $('#rl-art').value = RL_ARTS.some(a => a[0] === x?.art) ? x.art : 'real';
+  $('#rl-sec').value = String(x?.sec ?? REELS.def);
+}
+function rlSave() { try { localStorage.setItem(RL_DRAFT, JSON.stringify(rlValues())); } catch { } }
+function rlLoad() { let x = null; try { x = JSON.parse(localStorage.getItem(RL_DRAFT) || 'null'); } catch { } rlFill(x || { art: prefs.rlArt }); }
+for (const q of [...RL_FIELDS.map(f => f[1]), '#rl-art', '#rl-sec']) for (const ev of ['input', 'change']) $(q).addEventListener(ev, rlSave);
+// [새로고침]: 이 화면의 값만 처음 상태로, 6초 동안 되돌리기. 만드는 중인 작업·만든 영상·[내 릴스]는 그대로
+$('#b-rl-reset').onclick = () => {
+  const old = rlValues(); rlFill(null); rlSave();
+  undoBar(t('reels.resetDone'), 'tip.reelsUndo', () => { rlFill(old); rlSave(); });
+};
 // 칸들을 차례대로 한 글로 (빈 칸은 뺌). 아무 칸에 길게 써도 그대로
 const rlFullText = () => RL_FIELDS.map(([k, q]) => { const v = $(q).value.trim(); return v ? t('reels.f.' + k) + ': ' + v.replace(/\s*\n\s*/g, ' ') : ''; }).filter(Boolean).join('\n');
 async function makeReel() {
@@ -1631,7 +1652,8 @@ async function makeReel() {
   if (miss) { await dialog({ title: t('reels.go'), why: t('reels.needField', { f: t('reels.f.' + miss[0]) }) }); $(miss[1]).focus(); return; }
   const art = rlArt(); prefs.rlArt = $('#rl-art').value; savePrefs();
   const text = rlFullText(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
-  $('#rl-sec').value = String(sec);
+  $('#rl-sec').value = String(sec); rlSave();
+  const made = rlValues(); // 만드는 사이 칸을 고치거나 비워도 [내 릴스]에는 보낸 값이 남게
   if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
   if (!navigator.onLine) return problem({ code: 'network' });
   if ((await bgList()).length >= await bgLimit()) return dialog({ title: t('reels.go'), why: t('jobs.max', { n: BG.max }) });
@@ -1657,7 +1679,7 @@ async function makeReel() {
       ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) });
     // 12-17 대표님 "그럼 여러 개를 만들어도 된다는 거네??": 작업을 보낸 뒤엔 단추를 풀어 다음 것을 걸 수 있게(상한 BG.max). 결과는 각각 [내 릴스]로, 화면 미리보기는 마지막에 건 것만
     RL.busy = false; go.disabled = false; released = true; RL.last = job.jobId;
-    const bytes = await bgWait(job, { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: $('#rl-art').value, fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])) }, s => { if (RL.last === job.jobId) rlState(t('reels.making', { s })); });
+    const bytes = await bgWait(job, { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields }, s => { if (RL.last === job.jobId) rlState(t('reels.making', { s })); });
     if (RL.last !== job.jobId) { toast(t('jobs.done')); return; } // 뒤에 건 것이 있으면 미리보기는 그대로, [내 릴스]에만
     if (RL.url) URL.revokeObjectURL(RL.url);
     RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
@@ -1705,12 +1727,28 @@ async function pickChalVid() {
   if (!(d > 0)) return dialog({ title: t('chal.vidUp'), why: t('chal.vidType'), bad: true });
   if (d > CHAL.maxSec + 0.5) return dialog({ title: t('chal.vidUp'), why: t('chal.vidLong', { s: CHAL.maxSec }), bad: true });
   if (d < CHAL.minSec) return dialog({ title: t('chal.vidUp'), why: t('chal.vidShort', { s: CHAL.minSec }), bad: true });
-  CH.vid = f; CH.sec = Math.min(CHAL.maxSec, Math.max(CHAL.minSec, Math.round(d)));
+  chVidShow(f, Math.min(CHAL.maxSec, Math.max(CHAL.minSec, Math.round(d))));
+  await kv.put('chal-vid', { f, sec: CH.sec });
+}
+function chVidShow(f, sec) {
+  CH.vid = f; CH.sec = sec;
+  $('#ch-vid-sum').removeAttribute('data-i18n'); // 언어를 바꿔도 '고른 영상 없음'으로 돌아가지 않게
   $('#ch-vid-sum').textContent = t('chal.vidN', { s: CH.sec, mb: (f.size / 1e6).toFixed(1) });
   const pv = $('#ch-vid-prev'); if (pv.src) URL.revokeObjectURL(pv.src); pv.src = URL.createObjectURL(f); pv.hidden = false;
 }
+// 챌린지 값도 이 폰에만 저장: 링크·동의는 localStorage, 고른 영상·시트는 기기 저장소(IndexedDB, 늘 마지막 것 하나)
+const CH_DRAFT = 'nadomemo-chal-draft';
+function chSave() { try { localStorage.setItem(CH_DRAFT, JSON.stringify({ link: $('#ch-link').value, ok: $('#ch-ok').checked })); } catch { } }
+for (const q of ['#ch-link', '#ch-ok']) for (const ev of ['input', 'change']) $(q).addEventListener(ev, chSave);
+async function chLoad() {
+  let x = null; try { x = JSON.parse(localStorage.getItem(CH_DRAFT) || 'null'); } catch { }
+  $('#ch-link').value = x?.link || '';
+  const v = await kv.get('chal-vid'); if (v?.f && !CH.vid) chVidShow(v.f, v.sec);
+  if (CH.vid) $('#ch-ok').checked = !!x?.ok; // 영상을 되살리지 못했으면 권리 동의도 다시 받음
+  const xs = await kv.get('chal-sheets') || []; if (xs.length && !CH.sheets.length) { CH.sheets = xs; renderChSheets(); }
+}
 function renderChSheets() {
-  const box = $('#ch-sheets');
+  const box = $('#ch-sheets'); kv.set('chal-sheets', [...CH.sheets]);
   box.replaceChildren(...CH.sheets.map((x, i) => {
     const im = el('div', { class: 'im' }, svg('image'));
     rlBytes(x).then(bs => { im.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })), alt: x.tag })); }).catch(() => { });
@@ -1899,25 +1937,27 @@ async function myShow(x) {
 async function myDel(x) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 영상 파일을 지운다
   let list = await kv.get('my-reels') || []; const at = list.findIndex(y => y.id === x.id); if (at < 0) return;
   list.splice(at, 1); await kv.set('my-reels', list); renderMy();
+  undoBar(t('my.deleted'), 'tip.myUndo', async () => { list = await kv.get('my-reels') || []; list.splice(Math.min(at, list.length), 0, x); await kv.set('my-reels', list); renderMy(); }, () => kv.del('reel:' + x.id));
+}
+function undoBar(msg, tip, undo, done) { // 아래쪽 짧은 [되돌리기] 줄 (6초). 되돌리지 않고 지나면 done
   document.querySelector('.my-snack')?.remove();
   let undone = false;
-  const bar = el('div', { class: 'my-snack', role: 'status' }, el('span', { text: t('my.deleted') }), el('button', { 'data-tip-key': 'tip.myUndo', text: t('my.undo'), on: { click: async () => {
-    undone = true; bar.remove(); list = await kv.get('my-reels') || []; list.splice(Math.min(at, list.length), 0, x); await kv.set('my-reels', list); renderMy();
-  } } }));
+  const bar = el('div', { class: 'my-snack', role: 'status' }, el('span', { text: msg }), el('button', { 'data-tip-key': tip, text: t('my.undo'), on: { click: () => { undone = true; bar.remove(); undo(); } } }));
   document.body.append(bar);
-  setTimeout(async () => { bar.remove(); if (!undone) await kv.del('reel:' + x.id); }, 6000);
+  setTimeout(() => { bar.remove(); if (!undone) done?.(); }, 6000);
 }
 async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부르지 않음)
   if (x.kind === 'chal') {
     openChal();
     try { const list = RL.items || (RL.items = await rlSheetList()); CH.sheets = (x.sheets || []).map(tag => list.find(y => y.tag === tag)).filter(Boolean).slice(0, CHAL.maxWho); renderChSheets(); } catch { }
-    if (x.text) $('#ch-link').value = x.text;
+    if (x.text) { $('#ch-link').value = x.text; chSave(); }
     return toast(t('my.againChal'));
   }
   openReels();
   for (const [k, q] of RL_FIELDS) $(q).value = x.fields?.[k] ?? (k === 'act' ? x.text || '' : '');
   if (x.art && RL_ARTS.some(a => a[0] === x.art)) $('#rl-art').value = x.art;
   if (x.sec) $('#rl-sec').value = String(x.sec);
+  rlSave();
   toast(t('my.againDone'));
 }
 $('#b-my').onclick = () => openMy();
@@ -2086,7 +2126,7 @@ async function reopenView() {
   return true;
 }
 (async () => {
-  applyI18n();
+  applyI18n(); rlLoad(); chLoad();
   // 시험용(phone/serve.js): ?api=same 이면 이 주소로 서버 요청 (같은 주소만 허락 — 링크로 다른 서버에 로그인을 보내지 못하게)
   try { if (new URLSearchParams(location.search).get('api') === 'same' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)) { prefs.api = location.origin; savePrefs(); history.replaceState({}, '', location.pathname); } } catch { }
   S.queue = (await kv.get('q')) || [];

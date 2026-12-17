@@ -635,8 +635,13 @@ async function problem(e, retry) {
 }
 
 /* ================= 화면 바꾸기 ================= */
-function show(view, title) {
+// 12-17 대표님 "홈이 아니라 현재 창에서 새로 고침이 되어야지": 지금 창(작품 창이면 작품 번호도)을 이 탭에만 기억해, 새로고침하면 시작 코드가 그 창을 다시 연다 (앱을 닫았다 켜면 홈)
+const VIEW_KEY = 'nadomemo-view';
+// 창을 열 때 [뒤로] 기록 하나. 새로고침으로 다시 열 때(again)는 기록이 이미 있으므로 더 쌓지 않고 그 자리를 쓴다
+const viewHist = (v, again) => again ? history.replaceState({ v }, '') : history.pushState({ v }, '');
+function show(view, title, workId = '') {
   S.view = view;
+  try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ v: view, id: workId })); } catch { }
   if (view !== 'read') S.readRun = null;
   for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal', 'my']) $('#v-' + v).hidden = v !== view;
   $('#b-back').hidden = view === 'login' || view === 'works';
@@ -811,8 +816,8 @@ async function loadMaster(id, files) {
   NadoMaster.resolveFiles(master, ndcs);
   return { mp, master, eps: NadoMaster.episodes(master) };
 }
-async function openWork(w) {
-  show('work', w.name); history.pushState({ v: 'work' }, '');
+async function openWork(w, again) {
+  show('work', w.name, w.id); viewHist('work', again);
   const tree = $('#tree'); tree.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
   showPane(null);
   try {
@@ -1113,12 +1118,12 @@ function applyReadStyle() {
   r.style.fontSize = READ_SIZES[Math.min(READ_SIZES.length - 1, Math.max(0, prefs.readSize))] + 'px';
   r.style.lineHeight = String(READ_GAPS[Math.min(READ_GAPS.length - 1, Math.max(0, prefs.readGap))]);
 }
-async function openRead(w) {
-  if (w.rating === '19' && !prefs.adult) {
+async function openRead(w, again) {
+  if (w.rating === '19' && !prefs.adult && !again) {
     const r = await dialog({ title: t('read.adult.t'), why: t('read.adult.w'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'read.go', tip: 'tip.readGo', value: 'go' }] });
     if (r !== 'go') return;
   }
-  show('read', w.name); history.pushState({ v: 'read' }, '');
+  show('read', w.name, w.id); viewHist('read', again);
   const box = $('#read'), run = {}; S.readRun = run; S.readWork = w;
   applyReadStyle(); $('#v-read').scrollTop = 0;
   box.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
@@ -1181,8 +1186,8 @@ $('#b-rtop').onclick = () => { $('#v-read').scrollTop = 0; if (S.readWork) { pre
 /* ================= 그림 폴더 ================= */
 const IMG = /\.(png|jpe?g|webp|gif|svg)$/i, VID = /\.(mp4|webm)$/i;
 const onCellular = () => navigator.connection?.type === 'cellular';
-async function openAssets(w) {
-  show('assets', w.name + ' · ' + t('assets.title')); history.pushState({ v: 'assets' }, '');
+async function openAssets(w, again) {
+  show('assets', w.name + ' · ' + t('assets.title'), w.id); viewHist('assets', again);
   S.assetsWork = w;
   const grid = $('#assets'); grid.replaceChildren(el('p', { class: 'muted', text: t('tree.loading') }));
   try { await manifest(w.id); } catch (e) { grid.replaceChildren(); return problem(e, () => openAssets(w)); }
@@ -1278,7 +1283,7 @@ async function aiCall(method, path, body) {
 }
 const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
-function openReels() { $('#rl-art').value = RL_ARTS.some(a => a[0] === prefs.rlArt) ? prefs.rlArt : 'real'; show('reels', t('reels.title')); history.pushState({ v: 'reels' }, ''); bgCheck(); }
+function openReels(again) { $('#rl-art').value = RL_ARTS.some(a => a[0] === prefs.rlArt) ? prefs.rlArt : 'real'; show('reels', t('reels.title')); viewHist('reels', again); bgCheck(); }
 /* 12-17 대표님 확정 흐름: [시트 넣기] → 클라우드 작품의 인물·시트 목록(작은 그림 + 시트 제목) → 고르면 글 칸 커서 자리에 '인물이름(시트 제목)'(콘티의 '김하연(겨울 10)' 꼴) → 연출을 이어 적음.
    시트 제목 = 변신(모습) 시트는 모습 이름, 기본 시트는 그림 설명의 '이름: …'(없으면 '기본'). 보낼 때 글 속 표기를 찾아 그 시트를 참고 그림으로 붙이고, 프롬프트엔 그 모습의 작품 외모 문구를 글자 그대로(철칙 10) */
 // 작품설정·character.md 글 → [{ who, title, tag, path, look }] (has(경로): 그 그림이 있는지)
@@ -1657,7 +1662,7 @@ async function makeReel() {
   finally { if (!released) { RL.busy = false; go.disabled = false; } } // 보낸 뒤 풀린 단추는 다음 것이 쓰는 중일 수 있어 건드리지 않음
 }
 const rlName = () => 'nado-reels-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
-$('#b-reels').onclick = openReels;
+$('#b-reels').onclick = () => openReels();
 $('#b-rl-sheet').onclick = pickSheet;
 $('#b-rl-go').onclick = makeReel;
 $('#b-rl-save').onclick = () => { if (!RL.url) return; const a = el('a', { href: RL.url, download: rlName() }); document.body.append(a); a.click(); a.remove(); };
@@ -1683,7 +1688,7 @@ async function chUpload(f) {
   return j.refId;
 }
 const CH = { vid: null, sec: 0, sheets: [], busy: false, url: '', bytes: null };
-function openChal() { show('chal', t('chal.title')); history.pushState({ v: 'chal' }, ''); bgCheck(); }
+function openChal(again) { show('chal', t('chal.title')); viewHist('chal', again); bgCheck(); }
 function chState(msg) { const x = $('#ch-state'); x.hidden = !msg; x.textContent = msg || ''; }
 const vidLen = f => new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(f); v.preload = 'metadata'; v.onloadedmetadata = () => { res(v.duration); URL.revokeObjectURL(u); }; v.onerror = () => { res(0); URL.revokeObjectURL(u); }; v.src = u; });
 async function pickChalVid() {
@@ -1754,7 +1759,7 @@ async function makeChal() {
   finally { if (!released) { CH.busy = false; go.disabled = false; chState(CH.url && !$('#ch-out').hidden ? t('reels.done') : ''); } }
 }
 const chName = () => 'nado-challenge-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
-$('#b-chal').onclick = openChal;
+$('#b-chal').onclick = () => openChal();
 $('#b-ch-vid').onclick = pickChalVid;
 $('#b-ch-sheet').onclick = pickChalSheets;
 $('#b-ch-go').onclick = makeChal;
@@ -1826,7 +1831,7 @@ async function myKeep(bytes, info) {
   } catch { toast(t('my.keepFail')); }
 }
 const myDate = n => new Date(n).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-async function openMy() { show('my', t('my.title')); history.pushState({ v: 'my' }, ''); renderMy(); bgCheck(); }
+async function openMy(again) { show('my', t('my.title')); viewHist('my', again); renderMy(); bgCheck(); }
 async function renderMy() {
   const list = await kv.get('my-reels') || [], grid = $('#my-grid');
   for (const v of grid.querySelectorAll('video')) URL.revokeObjectURL(v.src.split('#')[0]);
@@ -1875,7 +1880,7 @@ async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부
   if (x.sec) $('#rl-sec').value = String(x.sec);
   toast(t('my.againDone'));
 }
-$('#b-my').onclick = openMy;
+$('#b-my').onclick = () => openMy();
 
 /* ================= 공유받은 시트 클라우드 (12-17 대표님 "캐릭터 시트만 동기화되게 하자", [내 릴스] 영상은 폰 안 보관만) =================
   [동기화]를 누를 때만 한 번(자동·주기 동기화 없음). 클라우드 전용 작품 '나도메모 공유받은 시트'(일반 등급, 없으면 만듦)에 sheets/<key>.<확장자> + .json 정보.
@@ -2030,6 +2035,16 @@ $('#b-set').onclick = async () => {
 };
 
 /* ================= 시작 ================= */
+// 새로고침 전에 보던 창을 다시 연다. 다시 열 창이 없으면(홈·처음 켬·작품이 없어짐) false
+async function reopenView() {
+  let x = null; try { x = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { }
+  const plain = { reels: openReels, chal: openChal, my: openMy }[x?.v], ofWork = { work: openWork, read: openRead, assets: openAssets }[x?.v];
+  if (plain) { plain(true); return true; }
+  const w = ofWork && (await kv.get('ov'))?.works?.find(y => y.id === x.id);
+  if (!w) return false;
+  ofWork(w, true); bgCheck();
+  return true;
+}
 (async () => {
   applyI18n();
   // 시험용(phone/serve.js): ?api=same 이면 이 주소로 서버 요청 (같은 주소만 허락 — 링크로 다른 서버에 로그인을 보내지 못하게)
@@ -2041,7 +2056,7 @@ $('#b-set').onclick = async () => {
   // 개발자용 이메일 코드는 시험 서버(localhost)에서만 — 실제 서버는 구글 로그인만이라 배포판(nadotool.com/memo)에서는 안 보이게
   $('#dev-box').hidden = !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
   if (await devLoginReturn()) return;
-  if (prefs.token) showWorks(); else show('login');
+  if (!prefs.token) show('login'); else if (!await reopenView()) showWorks();
 })();
 </script>
 </body>

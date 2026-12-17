@@ -9,11 +9,11 @@ Object.assign(window.NADO_MORE_I18N.ko, {
   'home.nadori.kicker': '대표 캐릭터', 'home.nadori.h': '나도리를 소개합니다', 'home.nadori.p': '대학을 막 졸업한 24살 신입 드라마 작가. 세일러복은 어릴 때 본 만화에 반해 늘 하는 코스프레, 귀에 꽂은 잉크펜이 트레이드마크예요. 나도의 그림체·연출·카메라 견본은 모두 나도리 한 사람으로 보여 드려요.', 'home.nadori.more': '나도리 더 보기',
   'tip.home.nadori': '나도리 더 보기\n대표 캐릭터 나도리의 소개와 표정을 봐요.',
   // 다운로드
-  'dl.kicker': '다운로드', 'dl.h': '내 기기에 맞는 나도', 'dl.lead': '나도보드는 무료입니다. 내 AI를 연결하면 크레딧 없이 모든 기능을 씁니다. 설치판은 지금 윈도우 PC용과 안드로이드 태블릿 앱을 받을 수 있어요. 핸드폰 앱(나도메모)·아이패드·맥은 개발 중이에요.',
+  'dl.kicker': '다운로드', 'dl.h': '내 기기에 맞는 나도', 'dl.lead': '나도보드는 무료입니다. 내 AI를 연결하면 크레딧 없이 모든 기능을 씁니다. 설치판은 지금 윈도우 PC용과 안드로이드 태블릿 앱을 받을 수 있어요. 핸드폰 앱 나도메모는 설치 없이 바로 열어 써요. 아이패드·맥은 개발 중이에요.',
   'dl.now': '지금 받기', 'dl.soon': '개발 중', 'dl.btn': '내려받기',
   'dl.pc.h': 'PC 설치판 (윈도우)', 'dl.pc.p': '나도보드를 프로그램으로 설치합니다. 작품 폴더에 바로 저장하고, 나도 클라우드·나도 AI를 씁니다.', 'dl.pc.meta': '시험 중 · 공개되면 업데이트 소식에서 알려 드려요',
   'dl.tab.h': '태블릿 앱 (안드로이드)', 'dl.tab.p': '터치에 맞춘 나도보드. 펜으로 콘티를 그리고 인쇄·PDF로 저장합니다.', 'dl.tab.meta': '시험 중 · 공개되면 업데이트 소식에서 알려 드려요',
-  'dl.memo.h': '나도메모 (핸드폰)', 'dl.memo.p': '떠오른 생각을 작품·화·씬·컷에 적어 PC로 보냅니다. 홈 화면에 추가해 앱처럼 씁니다.', 'dl.memo.meta': '시험 중 · 공개 주소는 곧 알려 드려요',
+  'dl.memo.h': '나도메모 (핸드폰)', 'dl.memo.p': '떠오른 생각을 작품·화·씬·컷에 적어 PC로 보내고, 캐릭터 시트로 AI 릴스 영상·AI 릴스 챌린지를 바로 만듭니다. 홈 화면에 추가해 앱처럼 씁니다.', 'dl.memo.meta': '시험 중 · 공개 주소는 곧 알려 드려요', 'dl.memo.open': '나도메모 열기', 'dl.memo.home': '홈 화면에 추가: 크롬·삼성 인터넷 메뉴(점 세 개) → [홈 화면에 추가], 아이폰 사파리는 [공유] → [홈 화면에 추가]',
   'dl.other.h': '다른 받을 것', 'dl.need': '무엇을 받아야 할지 모르겠다면', 'dl.need.p': '처음이면 나도보드 하나면 충분해요. 내 Claude로 쓰고 싶으면 나도콘티 스킬도 받으세요.',
   'tip.dl.news': '업데이트 소식\n설치판이 언제 나오는지 소식 쪽에서 알려 드려요.',
   'dl.btn.news': '업데이트 소식', 'dl.btn.open': '열기',
@@ -105,11 +105,11 @@ Object.assign(window.NADO_MORE_I18N.en, {
   'home.prod.kicker': 'Nado products', 'home.prod.h': 'Make it, connect it, reach readers.', 'home.prod.all': 'All products',
   'home.nadori.kicker': 'Our character', 'home.nadori.h': 'Meet Nadori', 'home.nadori.p': 'A 24-year-old rookie TV drama writer, just out of university. The sailor suit is cosplay, inspired by a cartoon she loved as a kid, and there is an ink pen tucked behind her ear. Every style, directing and camera sample in Nado uses Nadori.', 'home.nadori.more': 'More about Nadori',
   'tip.home.nadori': 'More about Nadori\nSee our character Nadori and her expressions.',
-  'dl.kicker': 'Download', 'dl.h': 'Nado for your device', 'dl.lead': 'NadoBoard is free. Connect your own AI and use every feature without credits. The Windows PC installer and the Android tablet app are available now. The phone app (NadoMemo), iPad and Mac are in development.',
+  'dl.kicker': 'Download', 'dl.h': 'Nado for your device', 'dl.lead': 'NadoBoard is free. Connect your own AI and use every feature without credits. The Windows PC installer and the Android tablet app are available now. The phone app NadoMemo opens right away with no install. iPad and Mac are in development.',
   'dl.now': 'Get it now', 'dl.soon': 'In development', 'dl.btn': 'Download',
   'dl.pc.h': 'PC installer (Windows)', 'dl.pc.p': 'Install NadoBoard as a program. Save straight to your work folder and use Nado Cloud and Nado AI.', 'dl.pc.meta': 'In testing · we’ll announce it on What’s new',
   'dl.tab.h': 'Tablet app (Android)', 'dl.tab.p': 'NadoBoard made for touch. Sketch storyboards with a pen and print or save as PDF.', 'dl.tab.meta': 'In testing · we’ll announce it on What’s new',
-  'dl.memo.h': 'NadoMemo (phone)', 'dl.memo.p': 'Note ideas on a work, episode, scene or cut and send them to your PC. Add it to your home screen to use it like an app.', 'dl.memo.meta': 'In testing · address coming soon',
+  'dl.memo.h': 'NadoMemo (phone)', 'dl.memo.p': 'Note ideas on a work, episode, scene or cut and send them to your PC, and make AI reels videos and AI reels challenges right away from character sheets. Add it to your home screen to use it like an app.', 'dl.memo.meta': 'In testing · address coming soon', 'dl.memo.open': 'Open NadoMemo', 'dl.memo.home': 'Add to Home screen: in Chrome or Samsung Internet open the menu (three dots) → [Add to Home screen]; in Safari on iPhone tap [Share] → [Add to Home Screen]',
   'dl.other.h': 'More downloads', 'dl.need': 'Not sure what to get?', 'dl.need.p': 'If you’re new, NadoBoard alone is enough. To use it with your own Claude, also get the NadoConti skill.',
   'tip.dl.news': 'What’s new\nWe’ll announce the installers on the news page.',
   'dl.btn.news': 'What’s new', 'dl.btn.open': 'Open',
@@ -211,7 +211,7 @@ Object.assign(window.NADO_MORE_I18N.ko, {
   'st.g1.s3.p': '홈 화면의 [새로 만들기]에서 웹툰·소설·영상 칸을 누르면 [시놉시스] 탭이 열립니다. 쓰던 작품은 [열기] (<kbd>Ctrl</kbd>+<kbd>O</kbd>)로 작품 폴더를 고릅니다. 예시는 전체 묶음의 <code>samples/나도웹툰</code>. 처음이고 가지고 있던 시놉시스가 있다면 <b>소설</b> 칸부터 눌러 소설로 먼저 써 보세요. 읽다 보면 장면이 그려져서 웹툰 콘티가 쉬워져요(사용법 가이드의 "처음이라면 소설부터").',
   'st.a1': '나도보드는 무료입니다. 내 Claude를 연결하면 그 계정의 요금제 안에서 AI 기능을 쓰고, 나도에는 돈을 내지 않습니다. Claude 구독이 없으면 유료 나도 AI(크레딧)로 AI 기능을 쓸 수 있습니다.',
   'st.a2': '작품은 내가 고른 폴더에 저장됩니다. 나도 클라우드는 [지금 동기화]를 누를 때만 올리고, 나도컷에는 [나도컷에 올리기]를 누른 화만 올라갑니다. AI에게 보내는 것은 내가 버튼을 누르거나 붙여넣은 내용뿐입니다.',
-  'st.a3': '나도보드는 윈도우 PC 설치판과 안드로이드 태블릿 앱으로 씁니다. 핸드폰 메모 앱 나도메모는 개발 중이에요. 이 홈페이지와 나도컷은 휴대폰에서도 볼 수 있습니다.',
+  'st.a3': '나도보드는 윈도우 PC 설치판과 안드로이드 태블릿 앱으로 씁니다. 핸드폰에서는 나도메모(nadotool.com/memo)를 설치 없이 바로 열어 메모·AI 릴스 영상을 만들어요. 이 홈페이지와 나도컷은 휴대폰에서도 볼 수 있습니다.',
 });
 Object.assign(window.NADO_MORE_I18N.en, {
   'st.in.h': 'Start with the PC installer',
@@ -235,7 +235,7 @@ Object.assign(window.NADO_MORE_I18N.en, {
   'st.g1.s3.p': 'On the home screen, click webtoon, novel or video under [Create new] and the [Synopsis] tab opens. To continue a work, press [Open] (<kbd>Ctrl</kbd>+<kbd>O</kbd>) and choose its folder. The sample is <code>samples/나도웹툰</code> in the full package. If you’re new and already have a synopsis, start with <b>Novel</b> and write it as a novel first. Reading it helps you picture the scenes, which makes the webtoon storyboard easier (see “New here? Start with a novel” in the guide).',
   'st.a1': 'NadoBoard is free. Connect your own Claude and the AI features run within that account’s plan, with nothing paid to Nado. Without a Claude subscription you can use the paid Nado AI (credits).',
   'st.a2': 'Your work is saved in the folder you chose. Nado Cloud uploads only when you press [Sync now], and only episodes you send with [Publish to NadoCut] go to NadoCut. Only what you send with a button or paste goes to the AI.',
-  'st.a3': 'NadoBoard runs as the Windows PC installer and the Android tablet app. The phone memo app NadoMemo is in development. This website and NadoCut also work on phones.',
+  'st.a3': 'NadoBoard runs as the Windows PC installer and the Android tablet app. On phones, open NadoMemo (nadotool.com/memo) right away with no install to write memos and make AI reels videos. This website and NadoCut also work on phones.',
 });
 
 /* 튜토리얼·FAQ 갱신 (2026-12-06): 설치 가이드의 태블릿 앱·AI 연결 칸, 만드는 것 쪽의 지금 제품 설명. main.js의 같은 키를 덮어쓴다. */

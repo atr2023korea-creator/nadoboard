@@ -1547,8 +1547,8 @@ async function rlSheetList() {
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
     if (rlAdultHead(tx)) continue;
     const cls = rlWorkCls(tx);
-    for (const x of rlSheetsOf(tx, p => !!files[p])) out.push({ ...x, work: w, id: w.id, cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: files[x.path].t || 0, h: files[x.path].h });
-  }
+    for (const x of rlSheetsOf(tx, p => !!files[p])) { const h = files[x.path].h; out.push({ ...x, work: w, id: w.id, cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: files[x.path].t || 0, h, same: !!h && out.some(y => y.h === h) }); }
+  } // same: 다른 작품에 같은 그림이 이미 있음 → 화면에는 한 번만 (12-18 대표님 "중복되는거 지웠는데 … 그대로", 릴스 글 속 이름 찾기용으로 목록에는 둠)
   if (vault) { // PC 나도보드가 올린 <작품>/<인물>/character.md + 시트 그림
     let mf = null; try { mf = await mfFor(vault); } catch { }
     const files = mf?.files || {}, dirs = new Map(), hs = new Set(out.map(x => x.h).filter(Boolean));
@@ -1986,7 +1986,7 @@ async function bgCheck() { // 끝나지 않은 작업을 서버에 한 번 물�
   } finally { BG.checking = false; bgShow(); }
 }
 $('#b-jobs').onclick = () => openMy();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgCheck(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgCheck(); else for (const f of [...UNDO]) Promise.resolve().then(f).catch(() => { }); }); // 12-18: 6초 안에 새로고침·앱을 떠나면 지우기가 사라지던 것 → 떠날 때 마저 지움
 addEventListener('online', () => bgCheck()); // 인터넷이 돌아오면 넘겨받은 작업을 받음
 
 /* ================= 내 릴스 (12-17 대표님 "내가 만든 릴스 모아서 볼 수 있었으면 좋겠어") =================
@@ -2201,7 +2201,7 @@ function shRender() {
   for (const b of $('#sh-tabs').children) { const on = SH.sort.has(b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   const r = SH.reel, clsOf = x => x.shared ? 'shared' : SH.over[rlKey(x)] || x.cls || 'art';
   if (r) for (const b of $('#sh-cls').children) { const on = b.dataset.k === r.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
-  const all = SH.items.filter(x => !SH.gone.has(x.sid)), items = r ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+  const all = SH.items.filter(x => !SH.gone.has(x.sid) && !x.same), items = r ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
   $('#sh-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + (items.length ? t('sheets.sum', { n: items.length }) : '');
   if (!items.length) { box.replaceChildren(el('p', { class: 'muted', text: t(!r ? 'sheets.none' : r.tab === 'shared' ? 'reels.cls.none.shared' : all.length ? 'reels.cls.none' : 'reels.noSheets') })); shReelPaint(); return; }
   SH.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { SH.io.unobserve(e.target); e.target._load?.(); } }, { rootMargin: '200px' });
@@ -2270,7 +2270,7 @@ async function shShow(x) { // 크게 보기 (닫기만)
 }
 async function shDel(ids) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 실제로 지운다
   const sel = SH.items.filter(x => ids.includes(x.sid) && !SH.gone.has(x.sid)), cut = sel.filter(x => x.vault || x.shared);
-  if (cut.length < sel.length) toast(t('sheets.workNoDel', { n: sel.length - cut.length })); // 작품 안 시트는 그 작품 파일이라 여기서 지우지 않음 (PC 나도보드에서)
+  if (cut.length < sel.length) dialog({ title: t('sheets.title'), why: t('sheets.workNoDel', { n: sel.length - cut.length }), bad: true }); // 작품 안 시트는 그 작품 파일이라 여기서 지우지 않음 (PC 나도보드에서). 12-18: 작은 알림은 놓쳐 '지웠는데 그대로'로 보여 가운데 창으로
   if (!cut.length) return;
   for (const x of cut) SH.gone.add(x.sid); shRender();
   undoBar(cut.length > 1 ? t('sheets.deletedN', { n: cut.length }) : t('sheets.deleted'), 'tip.sheetsUndo',
@@ -2288,7 +2288,9 @@ async function shDelNow(cut) {
   if (!vt.length || !SH.vault) return;
   try {
     const w = SH.vault, mf = await manifest(w.id), files = mf?.files || {}, paths = new Set(vt.map(x => x.path).filter(p => files[p]));
-    for (const dir of new Set(vt.map(x => x.dir))) { // 그 인물 폴더에 남은 시트 그림이 없으면 character.md 도 휴지통으로
+    const hs = new Set(vt.map(x => x.h).filter(Boolean)), dirs = new Set(vt.map(x => x.dir));
+    for (const p of Object.keys(files)) { const m = /^([^/]+\/[^/]+\/)[^/]+$/.exec(p); if (m && SH_IMG.test(p) && hs.has(files[p].h)) { paths.add(p); dirs.add(m[1]); } } // 12-18 같은 그림의 다른 사본도 함께
+    for (const dir of dirs) { // 그 인물 폴더에 남은 시트 그림이 없으면 character.md 도 휴지통으로
       const left = Object.keys(files).some(p => p.startsWith(dir) && !p.slice(dir.length).includes('/') && SH_IMG.test(p) && !paths.has(p));
       if (!left && files[dir + 'character.md']) paths.add(dir + 'character.md');
     }

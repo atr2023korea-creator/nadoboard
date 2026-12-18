@@ -142,6 +142,8 @@ header.pick>:not(#my-pick){visibility:hidden}
 .dlg img.big{max-width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px}
 .pref{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .pref input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:2px}
+.ph-prev{display:block;max-width:100%;max-height:52vh;margin:0 auto 8px;border-radius:8px;background:#fff;object-fit:contain}
+.ph-name{width:100%;box-sizing:border-box;margin:4px 0 2px}
 #pull{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;z-index:60;white-space:nowrap;pointer-events:none}
 #pull.go{background:var(--acc);color:var(--acc-ink)}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:60;max-width:90vw}
@@ -163,7 +165,7 @@ header.pick>:not(#my-pick){visibility:hidden}
 #read .end{text-align:center;margin-top:3em}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
 <body>
@@ -295,6 +297,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 <input id="f-photo" type="file" accept="image/*" hidden>
 <input id="f-up" type="file" accept="image/*" multiple hidden>
 <input id="f-sheet" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+<input id="f-shimg" type="file" accept="image/*" hidden>
+<input id="f-shcam" type="file" accept="image/*" capture="environment" hidden>
 <div id="dlg-back" class="dlg-back" hidden><div id="dlg" class="dlg" role="dialog" aria-modal="true"></div></div>
 <div id="tip" role="tooltip" hidden></div>
 <div id="toast" role="status" hidden></div>
@@ -316,7 +320,7 @@ const I18N = {
     'chal.go': 'AI 챌린지 영상 만들기', 'tip.chalGo': 'AI 챌린지 영상 만들기 (나도 AI, 유료)\n고른 인물이 영상 속 동작을 따라 하는 영상을 만들어요. 누르면 먼저 드는 크레딧을 보여 줘요.', 'chal.goYes': 'AI 만들기', 'tip.chalGoYes': 'AI 만들기 (나도 AI, 유료)\n이 크레딧으로 챌린지 영상을 만들어요.',
     'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
-    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 같은 작품 안에서 인물 순서를 바꿔요(이 폰에만 기억). 접은 것도 기억해요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
+    'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]나 [사진으로 시트 만들기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]나 [사진으로 시트 만들기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 같은 작품 안에서 인물 순서를 바꿔요(이 폰에만 기억). 접은 것도 기억해요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
     'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지를 최신순으로 모아 봐요. 영상은 이 폰에만 보관돼요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생해요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 영상을 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
     'my.del': '지우기', 'tip.myDel': '지우기\n이 영상을 이 폰에서 지워요. 잠깐 동안 되돌릴 수 있어요.', 'my.again': '다시 만들기', 'tip.myAgain': '다시 만들기\n같은 시트·글을 만들기 화면에 채워 넣어요. 바로 만들지는 않아요(크레딧 안 듦).', 'my.deleted': '릴스를 지웠어요', 'my.deletedN': '릴스 {n}개를 지웠어요', 'my.picked': '{n}개 골랐어요', 'tip.myPickDel': '지우기\n고른 영상을 이 폰에서 한 번에 지워요. 잠깐 동안 되돌릴 수 있어요.', 'tip.myPickEnd': '취소\n지우지 않고 고르기를 끝내요. 폰의 뒤로 가기도 같아요.', 'my.undo': '되돌리기', 'tip.myUndo': '되돌리기\n방금 지운 릴스를 다시 살려요.', 'my.gone': '이 영상 파일을 찾지 못했어요.', 'my.big': '내 릴스가 500MB를 넘었어요. 오래된 것은 폰에 저장한 뒤 지워 주세요.', 'my.keepFail': '영상을 내 릴스에 보관하지 못했어요. [폰에 저장]으로 따로 저장해 주세요.', 'my.againDone': '같은 글·시트를 채웠어요. 고친 뒤 [AI 영상 만들기]를 눌러요.', 'my.againChal': '같은 인물을 채웠어요. 따라 할 영상을 다시 올려 주세요.',
@@ -326,6 +330,7 @@ const I18N = {
     'reels.reset': '새로고침', 'tip.reelsReset': '새로고침\n릴스 만들기에 적은 글, 시트, 그림체, 길이를 모두 처음 상태로 비워요. 잠깐 동안 되돌릴 수 있어요. 만드는 중인 영상과 [내 릴스]는 그대로예요.', 'reels.resetDone': '적은 값을 비웠어요', 'tip.reelsUndo': '되돌리기\n방금 비운 값을 다시 채워요.',
     'jobs.later': '인터넷이 잠시 끊겼어요. 영상은 서버에서 계속 만들어지고, 다 되면 [내 릴스]에 들어와요.',
     'jobs.n': '만드는 중 {n}개', 'tip.jobs': '만드는 중인 릴스\n서버에서 만들고 있는 릴스 수예요. 앱을 나가 있어도 계속 만들어지고, 다시 들어오면 [내 릴스]에 들어와요. 누르면 [내 릴스]를 열어요.', 'jobs.done': '릴스 1개가 다 만들어졌어요. [내 릴스]에서 볼 수 있어요.', 'jobs.failed': '만들던 릴스 1개가 실패했어요. 크레딧은 서버 규칙대로 돌려받아요.',
+    'photo.make': '사진으로 시트 만들기', 'tip.photoMake': '사진으로 시트 만들기\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -421,7 +426,7 @@ const I18N = {
     'chal.go': 'AI make challenge video', 'tip.chalGo': 'AI make challenge video (Nado AI, paid)\nMakes a video of the picked people copying the moves. Shows the credits first.', 'chal.goYes': 'AI make', 'tip.chalGoYes': 'AI make (Nado AI, paid)\nMake the challenge video for these credits.',
     'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
-    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people within the same work (kept on this phone). Folding is kept too.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
+    'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets] or [Make a sheet from a photo].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets] or [Make a sheet from a photo].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people within the same work (kept on this phone). Folding is kept too.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
     'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos and AI reels challenges made on this phone, newest first. The videos are kept on this phone only.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large.\nPress and hold (or right-click) to select it. Then tap other videos to select or unselect them, and delete them all at once with [Delete] at the top.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
     'my.del': 'Delete', 'tip.myDel': 'Delete\nDelete this video from this phone. You can undo for a moment.', 'my.again': 'Make again', 'tip.myAgain': 'Make again\nFill the same sheets and text into the make screen. Nothing is made right away (no credits).', 'my.deleted': 'Reel deleted', 'my.deletedN': '{n} reels deleted', 'my.picked': '{n} selected', 'tip.myPickDel': 'Delete\nDelete the selected videos from this phone at once. You can undo for a moment.', 'tip.myPickEnd': 'Cancel\nStop selecting without deleting. Your phone\'s Back does the same.', 'my.undo': 'Undo', 'tip.myUndo': 'Undo\nBring back the reel you just deleted.', 'my.gone': 'Could not find this video file.', 'my.big': 'My reels is over 500 MB. Save old ones to your phone and delete them.', 'my.keepFail': 'Could not keep the video in My reels. Save it with [Save to phone].', 'my.againDone': 'Filled in the same text and sheets. Edit, then tap [AI make video].', 'my.againChal': 'Filled in the same people. Upload the video to follow again.',
@@ -431,6 +436,7 @@ const I18N = {
     'reels.reset': 'Reset', 'tip.reelsReset': 'Reset\nClear the text, sheets, art style and length on this screen back to the start. You can undo for a moment. Videos being made and My reels stay as they are.', 'reels.resetDone': 'Cleared', 'tip.reelsUndo': 'Undo\nBring back what was just cleared.',
     'jobs.later': 'The connection dropped for a moment. The server keeps making the video, and it will show up in My reels when it is ready.',
     'jobs.n': 'Making {n}', 'tip.jobs': 'Reels being made\nThe number of reels the server is making. They keep going even if you leave the app, and show up in My reels when you come back. Tap to open My reels.', 'jobs.done': 'A reel is ready. See it in My reels.', 'jobs.failed': 'A reel you were making failed. Credits are returned under the server rules.',
+    'photo.make': 'Make a sheet from a photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -886,7 +892,7 @@ async function showWorks(fresh = true) {
   }
   S.overview = ov; renderSync(); bgCheck();
   if (!ov) { box.replaceChildren(el('p', { class: 'muted', text: t('works.offline') })); return; }
-  const works = ov.works.filter(w => !isMemoWork(w)); // 내 릴스·공유받은 시트 보관용 클라우드 작품은 작품 목록에 안 보임
+  const works = ov.works.filter(w => !isMemoWork(w) && w.name !== '캐릭터 시트 보관함'); // 내 릴스·공유받은 시트 보관용, 나도보드 캐릭터 시트 보관함(일반·19, 12-18) 클라우드 작품은 작품 목록에 안 보임
   $('#works-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + t('works.sum', { n: works.length, used: fmtSize(ov.used || 0), quota: fmtSize(ov.quota || 0) });
   if (!works.length) { box.replaceChildren(el('p', { class: 'muted', text: t('works.none') })); return; }
   box.replaceChildren(...works.map(w => {
@@ -1499,6 +1505,80 @@ async function rlImportShared(file) {
   if (adult && !added) return dialog({ title: t('reels.shared'), why: t('reels.sharedAdult'), bad: true });
   toast(t('reels.sharedDone', { n: added }));
 }
+/* 12-18 대표님 "나도 메모에 캐릭터시트 만들기 기능 넣자. 사진첩이나 카메라로 찍은 사진을 그냥 시트로 쓸수 있게. 배경이 그냥 흰색으로 변해주면 더 좋고"
+   사진첩·카메라 사진 한 장 → 긴 변 1600px로 줄이고 회전 정보(EXIF)대로 바로 세움 → 폰 안에서 사람만 남기고 배경 흰색
+   (MediaPipe 사람 분리 selfie_segmenter, Apache-2.0, 모델 0.25MB + 실행 파일 약 4MB 압축 — memo/mp/ 같은 주소, 처음 한 번 받고 서비스 워커가 보관.
+    사진은 서버로 보내지 않고 크레딧도 들지 않음) → 미리보기에서 [배경 흰색으로] 켜고 끄기(끄면 원본) + 인물 이름 → [시트로 쓰기]
+   → 공유받은 시트 목록('rl-shared')에 들어가 릴스·챌린지에서 바로 고름. 클라우드는 [동기화]를 누를 때만(memoSync, 자동 X) */
+const PH = { side: 1600, seg: null };
+const phPick = cam => new Promise(res => { const f = $(cam ? '#f-shcam' : '#f-shimg'); f.value = ''; f.onchange = () => res(f.files[0] || null); f.oncancel = () => res(null); f.click(); });
+async function phLoad(file) { // → 캔버스 (긴 변 1600px, 회전 정보 반영)
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { try { bmp = await createImageBitmap(file); } catch { throw { code: 'photo_format' }; } }
+  const k = Math.min(1, PH.side / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  return c;
+}
+async function phSeg() {
+  if (PH.seg) return PH.seg;
+  const base = new URL('mp/', location.href).href, mp = await import(base + 'vision_bundle.mjs');
+  const files = await mp.FilesetResolver.forVisionTasks(base.slice(0, -1));
+  PH.seg = await mp.ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: base + 'selfie_segmenter.tflite', delegate: 'CPU' }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false });
+  kv.set('ph-ready', 1);
+  return PH.seg;
+}
+async function phWhite(src) { // 사람 아닌 곳을 흰색으로 → 캔버스, 사람을 못 찾으면 null
+  const r = (await phSeg()).segment(src), m = r.confidenceMasks[0], a = m.getAsFloat32Array(), mw = m.width, mh = m.height;
+  const mc = document.createElement('canvas'); mc.width = mw; mc.height = mh;
+  const mx = mc.getContext('2d'), d = mx.createImageData(mw, mh); let fg = 0;
+  for (let i = 0; i < a.length; i++) { const v = Math.max(0, Math.min(1, (a[i] - 0.3) / 0.4)); d.data[i * 4 + 3] = Math.round(v * 255); if (v > 0.5) fg++; }
+  r.close?.();
+  if (fg < a.length * 0.01) return null;
+  mx.putImageData(d, 0, 0);
+  const o = document.createElement('canvas'); o.width = src.width; o.height = src.height;
+  const c = o.getContext('2d'); c.drawImage(mc, 0, 0, o.width, o.height);
+  c.globalCompositeOperation = 'source-in'; c.drawImage(src, 0, 0);
+  c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height);
+  return o;
+}
+const phJpeg = async c => new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9))).arrayBuffer());
+async function phMake() { // 사진으로 시트 만들기 → 만들었으면 true
+  let fileP = null;
+  const src = (ic, key, tip, cam) => { const b = el('button', { 'data-ic': ic, 'data-tip-key': tip, on: { click: () => { fileP = phPick(cam); closeDialog('pick'); } } }); label(b, key); return b; };
+  const r = await dialog({ title: t('photo.make'), why: t('photo.w'), extra: el('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' }, src('image', 'photo.album', 'tip.photoAlbum', false), src('camera', 'photo.cam', 'tip.photoCam', true)), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
+  if (r !== 'pick') return false;
+  const file = await fileP; if (!file) return false;
+  const orig = await phLoad(file);
+  const img = el('img', { class: 'ph-prev', alt: '' }), st = el('div', { class: 'muted' }), warn = el('div', { class: 'why rl-warn', hidden: true });
+  const sw = el('input', { type: 'checkbox' }); sw.checked = true;
+  const name = el('input', { type: 'text', class: 'ph-name', maxlength: '30', placeholder: t('photo.name.ph'), 'data-tip-key': 'tip.photoName' });
+  let white = null, url = '';
+  const show = async () => { const c = sw.checked && white ? white : orig, b = await new Promise(q => c.toBlob(q, 'image/jpeg', 0.85)); if (url) URL.revokeObjectURL(url); img.src = url = URL.createObjectURL(b); };
+  sw.onchange = show;
+  st.textContent = t(await kv.get('ph-ready') ? 'photo.busy' : 'photo.first');
+  show();
+  const job = phWhite(orig).then(c => { white = c; st.textContent = c ? '' : t('photo.none'); }).catch(() => { st.textContent = t('photo.fail'); })
+    .then(() => { if (!white) { sw.checked = false; sw.disabled = true; } show(); });
+  const extra = el('div', {}, img, st, el('label', { class: 'pref', 'data-tip-key': 'tip.photoWhite' }, sw, el('div', { text: t('photo.white') })),
+    el('label', {}, el('b', { text: t('photo.name') }), name), warn);
+  for (;;) {
+    const v = await dialog({ title: t('photo.make'), extra, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'photo.use', tip: 'tip.photoUse', value: 'use' }] });
+    if (v !== 'use') { if (url) URL.revokeObjectURL(url); return false; }
+    const who = name.value.replace(/[()（）\[\],，]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!who) { warn.textContent = t('photo.needName'); warn.hidden = false; continue; }
+    await job;
+    const got = await kv.get('rl-shared') || [], base = t('photo.title');
+    let title = base, k = 2; while (got.some(g => g.tag === `${who}(${title})`)) title = `${base} ${k++}`;
+    const bytes = await phJpeg(sw.checked && white ? white : orig);
+    got.push({ who, title, tag: `${who}(${title})`, path: 'photo.jpg', key: rlRid(), type: 'image/jpeg', bytes, base: true, photo: true });
+    await kv.set('rl-shared', got); RL.items = null;
+    if (url) URL.revokeObjectURL(url);
+    toast(t('photo.done'));
+    return true;
+  }
+}
 const rlPickFile = () => new Promise(res => { const f = $('#f-sheet'); f.value = ''; f.onchange = () => res(f.files[0] || null); f.oncancel = () => res(null); f.click(); });
 // 시트 그림 바둑판 창 (릴스·챌린지 함께): 고른 시트 목록 또는 null. have = 이미 쓴 장 수, max = 한도
 /* 12-17 시트 고르기 끌어서 순서 바꾸기 (인물·작품 같은 방식)
@@ -1593,6 +1673,8 @@ async function rlPickSheets(btn, have, max) {
   let fileP = null, tab = 'real';
   const imp = el('button', { 'data-ic': 'download', 'data-tip-key': 'tip.reelsShared', on: { click: () => { fileP = rlPickFile(); closeDialog('import'); } } });
   label(imp, 'reels.shared');
+  const mk = el('button', { 'data-ic': 'camera', 'data-tip-key': 'tip.photoMake', on: { click: () => closeDialog('photo') } }); // 12-18 사진으로 시트 만들기
+  label(mk, 'photo.make');
   const TABS = [['real', 'reels.cls.real', 'tip.reelsClsReal'], ['art', 'reels.cls.art', 'tip.reelsClsArt'], ['shared', 'reels.cls.shared', 'tip.reelsClsShared']];
   const tabs = el('div', { class: 'row rl-tabs', role: 'tablist' }, ...TABS.map(([k, key, tip]) => el('button', { class: 'ghost', role: 'tab', 'data-k': k, 'data-tip-key': tip, text: t(key), on: { click: () => { tab = k; render(); } } })));
   // 12-17 대표님 "공유받은 시트 넣기 옆에 시트 넣기 버튼 옮기고 상단 버튼들 스크롤 안 되게 고정": [시트 넣기 (n)]을 위 줄로, 제목·단추 줄·분류 칸은 고정(sticky)
@@ -1687,8 +1769,9 @@ async function rlPickSheets(btn, have, max) {
   }
   for (;;) {
     render(); // 옮기기·공유받은 시트 넣기 뒤엔 고른 것 그대로 다시 연다
-    const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'rl-top' }, el('h2', { text: t('reels.pickT') }), el('div', { class: 'row', style: 'margin-bottom:8px;flex-wrap:wrap' }, imp, el('span', { class: 'grow' }), putB), tabs, warn), box), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
+    const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'rl-top' }, el('h2', { text: t('reels.pickT') }), el('div', { class: 'row', style: 'margin-bottom:8px;flex-wrap:wrap' }, imp, mk, el('span', { class: 'grow' }), putB), tabs, warn), box), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
     if (r && typeof r === 'object' && r.move) { await move(r.move); continue; }
+    if (r === 'photo') { try { if (await phMake()) { list = RL.items = await rlSheetList(); tab = 'shared'; } } catch (e) { problem(e); } continue; }
     if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); list = RL.items = await rlSheetList(); tab = 'shared'; } catch (e) { problem(e); } } continue; }
     return r === 'put' && picked.length ? picked : null;
   }

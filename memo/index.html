@@ -1486,17 +1486,25 @@ function openReels(again) { show('reels', t('reels.title')); viewHist('reels', a
 function rlSheetsOf(tx, has) {
   const out = [], altName = {};
   for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:^|·\s*)(?:이름|name)\s*[:：]\s*([^\]·]+)$/i.exec(m[1].trim()); if (n) altName[m[2]] = n[1].replace(/[()（）,，/:：]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
+  /* 12-18 총괄18(대표님 "레퍼런스로 넣은 이미지까지 클라우드에 캐릭터 시트로 뜨더라"): 시트 칸엔 작가가 붙인 복장 사진·참고 사진도 들어 있다(변신 칸 그림은 표시 없이도 복장 참고).
+     시트로 세는 것 = AI가 만든 시트(외형 표시·만든 그림·AI 캐릭터 그림 줄) + 작가가 쓰는 시트(칸 맨 앞, 복장 참고가 아닌 것)만. PC 나도보드 svSheetOk와 같은 기준 */
+  const altOf = {}, keyOf = {};
+  for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) altOf[m[2]] = m[1].trim();
+  for (const m of tx.matchAll(/^[ \t]*[-*][ \t]*([^:：!\n]+?)[ \t]*[:：][ \t]*!\[[^\]]*\]\(([^)\s]+)\)/gm)) keyOf[m[2]] = m[1].trim();
+  const made = p => /^(?:만든 그림|Generated)(?=$|[\s·])/.test(altOf[p] || '') || /외형 [0-9a-f]{8}/.test(altOf[p] || '') || /^(?:AI 캐릭터 그림|AI character image)$/i.test(keyOf[p] || '');
+  const outfitPic = (p, form) => { const n = altOf[p] || ''; if (/(?:^|·\s*)(?:복장 참고 끔|Outfit ref off)(?=$|\s*·)/i.test(n)) return false; if (/(?:^|·\s*)(?:복장 참고|Outfit ref)(?=$|\s*·)/i.test(n)) return true; return form && !made(p); };
+  const sheetOk = (p, j, form) => made(p) || (j === 0 && !outfitPic(p, form));
   // 12-17 대표님 "실사 시트를 따르지 않았어": 인물마다 [sheet N] ↔ 생김새·옷을 분명히. 생김새는 작품 고정 문구 '외모 고정(영어)'를 글자 그대로(철칙 10), 없으면 '외모' 줄.
   // 옷: 변신 시트는 그 변신의 외모 줄, 이름 붙은 의상 시트는 그 시트 그림의 옷(이름만) — 기본 외모의 옷을 다른 시트에 섞지 않는다
   const lockOf = x => ((/^\s*[-*]\s*(?:외모 고정\(영어\)|외모 고정|look lock \(english\)|look lock)\s*[:：]\s*(.+)$/im.exec(x?.memo || '') || [])[1] || '').trim();
   NadoMaster.parseCharacters(tx).forEach((ch, ord) => {
     const add = (p, title, o) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, title, tag: `${ch.name}(${title})`, path: p, ...o }); };
     const flat = v => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
-    for (const p of ch.sheets || []) add(p, altName[p] || t('reels.base'), { base: true, look: flat(lockOf(ch) || ch.look) });
-    for (const f of ch.forms || []) for (const p of f.sheets || []) add(p, f.name, { look: flat(lockOf(f)), outfit: flat(f.look) });
+    (ch.sheets || []).forEach((p, j) => { if (sheetOk(p, j, false)) add(p, altName[p] || t('reels.base'), { base: true, look: flat(lockOf(ch) || ch.look) }); });
+    for (const f of ch.forms || []) (f.sheets || []).forEach((p, j) => { if (sheetOk(p, j, true)) add(p, f.name, { look: flat(lockOf(f)), outfit: flat(f.look) }); });
     // 12-17 대표님 "의상별로 모아둔 시트들이 안 보인다": PC [AI 캐릭터 그림]이 의상별로 더한 시트는 '- 시트:' 줄이 아니라 이름 붙은 그림 줄(- ![이름: 겨울 10](…))이라 refs로 읽힘 → 이름 있는 것만 시트로 (PC 나도보드 sheetNameRead와 같은 기준)
-    for (const p of ch.refs || []) if (altName[p]) add(p, altName[p], { outfit: '' });
-    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p]) add(p, altName[p], { look: flat(lockOf(f)), outfit: flat(f.look) });
+    for (const p of ch.refs || []) if (altName[p] && !outfitPic(p, false)) add(p, altName[p], { outfit: '' }); // 이름 붙은 그림 줄(의상별 시트, 12-17)은 그대로, 복장 참고 표시만 뺌
+    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p] && !outfitPic(p, true)) add(p, altName[p], { look: flat(lockOf(f)), outfit: flat(f.look) });
   });
   return out;
 }
@@ -1552,7 +1560,7 @@ async function rlSheetList() {
       const seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls = tx ? rlWorkCls(tx) : 'art';
       const add = (path, o) => { seen.add(path); if (hs.has(files[path].h)) return; hs.add(files[path].h); out.push({ base: false, ...o, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, cls, sid: 'v:' + path, grp: d.work, at: files[path].t || 0, h: files[path].h }); };
       if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
-      for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') }); // 시트 줄에 없는 그림도 (겹친 것 정리용)
+      if (!d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') }); // character.md 가 없을 때만 그림 전부 (12-18: 있으면 시트 줄에 있는 것만 — 예전에 올라간 참고 그림은 숨김, 지우지 않음)
     }
   }
   const mine = await kv.get('rl-shared') || [];

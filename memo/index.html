@@ -405,7 +405,7 @@ const I18N = {
     'login.google': '구글로 로그인', 'login.dev': '개발자용 (시험 서버 이메일 코드)', 'login.email.ph': '이메일', 'login.code.ph': '받은 6자리 코드',
     'login.pc': 'PC에서 로그인', 'login.pcWait.t': 'PC에서 구글 로그인을 해 주세요', 'login.pcWait.w': 'PC 화면에 구글 로그인 창이 떴어요. PC에서 계정을 고르면 이 핸드폰이 저절로 로그인돼요.\n(핸드폰의 구글 본인 인증 화면이 크롬으로 돌아오지 못할 때 쓰는 방법이에요)', 'login.getCode': '코드 받기', 'login.verify': '로그인', 'login.pickBtn': '아래 구글 버튼을 눌러 주세요.',
     'works.reload': '새로 고침', 'pull.more': '더 당기면 새로고침해요', 'pull.go': '놓으면 새로고침해요', 'pull.now': '새로고침하는 중…', 'works.sum': '작품 {n}개 · 클라우드 {used} / {quota}', 'works.none': '나도 클라우드에 올린 작품이 없어요. PC나 태블릿 나도보드에서 [클라우드]로 작품을 올려 주세요.',
-    'works.open': '메모 쓰기', 'works.read': '이어 읽기', 'works.assets': '그림', 'works.legacy': '예전 목차(구성.md)', 'works.noMaster': '목차(마스터)가 없어요', 'works.memos': '메모 {n}', 'works.offline': '인터넷이 없어 저장해 둔 목록을 보여요.',
+    'works.open': '메모 쓰기', 'works.read': '이어 읽기', 'works.assets': '그림', 'works.legacy': '예전 목차(구성.md)', 'med.webtoon': '웹툰', 'med.comic': '출판 만화', 'med.novel': '소설', 'med.video': '영상', 'works.noMaster': '목차(마스터)가 없어요', 'works.memos': '메모 {n}', 'works.offline': '인터넷이 없어 저장해 둔 목록을 보여요.',
     'memo.toTree': '목차', 'memo.ph': '메모를 쓰거나 [말로 쓰기]를 누르세요', 'memo.mic': '말로 쓰기', 'memo.micStop': '그만 듣기', 'memo.photo': '사진 붙이기',
     'memo.new': '새 메모', 'memo.save': '저장', 'memo.pick': '왼쪽 목차에서 작품 전체·부·화·씬·컷 중 하나를 고르면 메모장이 열려요.', 'memo.edit': '고치기', 'memo.del': '지우기',
     'memo.applied': '적용됨 ({how})', 'memo.waiting': '올릴 차례', 'memo.saved': '저장했어요. 위의 구름 버튼을 누르면 올려요', 'memo.savedOff': '저장했어요. 인터넷이 될 때 위의 구름 버튼을 누르면 올려요', 'memo.empty': '메모가 비어 있어요',
@@ -522,7 +522,7 @@ const I18N = {
     'login.google': 'Sign in with Google', 'login.dev': 'For developers (test server email code)', 'login.email.ph': 'Email', 'login.code.ph': 'The 6-digit code you got',
     'login.pc': 'Sign in on PC', 'login.pcWait.t': 'Please sign in with Google on your PC', 'login.pcWait.w': 'A Google sign-in window opened on your PC. Pick your account there and this phone signs in automatically.\n(Use this when the phone’s Google verification screen cannot return to Chrome)', 'login.getCode': 'Get code', 'login.verify': 'Sign in', 'login.pickBtn': 'Please press the Google button below.',
     'works.reload': 'Refresh', 'pull.more': 'Pull more to refresh', 'pull.go': 'Release to refresh', 'pull.now': 'Refreshing…', 'works.sum': '{n} works · Cloud {used} / {quota}', 'works.none': 'No works in Nado Cloud yet. Upload one from NadoBoard on PC or tablet with [Cloud].',
-    'works.open': 'Write memos', 'works.read': 'Read on', 'works.assets': 'Images', 'works.legacy': 'Old outline (outline.md)', 'works.noMaster': 'No master (outline)', 'works.memos': '{n} memos', 'works.offline': 'No internet. Showing the saved list.',
+    'works.open': 'Write memos', 'works.read': 'Read on', 'works.assets': 'Images', 'works.legacy': 'Old outline (outline.md)', 'med.webtoon': 'Webtoon', 'med.comic': 'Print comic', 'med.novel': 'Novel', 'med.video': 'Video', 'works.noMaster': 'No master (outline)', 'works.memos': '{n} memos', 'works.offline': 'No internet. Showing the saved list.',
     'memo.toTree': 'Outline', 'memo.ph': 'Type a memo or press [Speak]', 'memo.mic': 'Speak', 'memo.micStop': 'Stop listening', 'memo.photo': 'Attach photo',
     'memo.new': 'New memo', 'memo.save': 'Save', 'memo.pick': 'Pick the whole work, a part, episode, scene or cut in the outline to open a memo.', 'memo.edit': 'Edit', 'memo.del': 'Delete',
     'memo.applied': 'Applied ({how})', 'memo.waiting': 'Waiting to upload', 'memo.saved': 'Saved. Tap the cloud button at the top to upload', 'memo.savedOff': 'Saved. When you are online, tap the cloud button at the top to upload', 'memo.empty': 'The memo is empty',
@@ -962,7 +962,7 @@ async function showWorks(fresh = true) {
   $('#works-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + t('works.sum', { n: works.length, used: fmtSize(ov.used || 0), quota: fmtSize(ov.quota || 0) });
   if (!works.length) { box.replaceChildren(el('p', { class: 'muted', text: t('works.none') })); return; }
   box.replaceChildren(...works.map(w => {
-    const info = el('div', { class: 'muted' }), memos = el('span', { class: 'badge', hidden: true });
+    const info = el('div', { class: 'muted' }), memos = el('span', { class: 'badge', hidden: true }), med = el('span', { class: 'muted' });
     const open = el('button', { class: 'pri', 'data-tip-key': 'tip.open', text: t('works.open'), on: { click: () => openWork(w) } });
     const pics = el('button', { 'data-tip-key': 'tip.assets', text: t('works.assets'), on: { click: () => openAssets(w) } });
     // 소설 이어 읽기: 클라우드에 소설 화가 있는 작품에만 (누를 수 없는 버튼은 만들지 않음)
@@ -972,14 +972,25 @@ async function showWorks(fresh = true) {
       const files = mf.files || {}, mp = masterPath(files), lp = legacyPath(files);
       info.textContent = fmtSize(w.size || 0) + ' · ' + (mp ? mp : lp ? t('works.legacy') : t('works.noMaster'));
       if (!mp && !lp) open.disabled = true;
-      else hasNovel(w.id, files).then(y => { read.hidden = !y; }).catch(() => { });
+      if (works.filter(x => x.name === w.name).length > 1) workMed(w.id, files).then(ks => { if (ks.length) med.textContent = ' · ' + ks.map(k => t('med.' + k)).join('·'); }).catch(() => { });
+      if (mp || lp) hasNovel(w.id, files).then(y => { read.hidden = !y; }).catch(() => { });
       const n = Object.keys(files).filter(p => { const i = NadoMemo.isMemoPath(p); return i && !i.applied; }).length + S.queue.filter(q => q.work === w.id && !q.del && NadoMemo.isMemoPath(q.path) && !files[q.path]).length;
       if (n) { memos.hidden = false; memos.textContent = t('works.memos', { n }); }
     }).catch(() => { info.textContent = '—'; });
-    return el('div', { class: 'card' }, el('div', { class: 'row' }, el('div', { class: 'grow' }, el('div', { class: 'work-name' }, w.name, memos), info), el('div', { class: 'btns' }, pics, read, open)));
+    return el('div', { class: 'card' }, el('div', { class: 'row' }, el('div', { class: 'grow' }, el('div', { class: 'work-name' }, w.name, med, memos), info), el('div', { class: 'btns' }, pics, read, open)));
   }));
 }
 $('#b-reload').onclick = () => showWorks(true);
+/* 12-18 대표님 "클라우드에서 동명의 작품이 소설인지 웹툰인지가 안뜨네??": 서버 목록엔 이름만 → 같은 이름 작품이 여럿일 때만
+   작품설정 머리말 medium(없으면 웹툰, 영상 매체 anime·live·short는 영상) + 소설·영상 판 꼬리 파일로 매체 이름 */
+async function workMed(id, files) {
+  const sp = SETTING_FILES.find(p => files[p]), ps = Object.keys(files);
+  let m = ''; if (sp) m = (/^medium:\s*(\w+)\s*$/m.exec((await fileText(id, sp)).slice(0, 4000)) || [])[1] || '';
+  const k = m === 'novel' || m === 'comic' ? m : ['anime', 'live', 'short'].includes(m) ? 'video' : 'webtoon', ks = [k];
+  if (k !== 'novel' && ps.some(p => /_(소설|novel)\.ndc$/i.test(p))) ks.push('novel');
+  if (k !== 'video' && ps.some(p => /_(영상|video)\.ndc$/i.test(p))) ks.push('video');
+  return ks;
+}
 
 /* ================= 작품 화면: 목차 나무 ================= */
 // 마스터(없으면 예전 구성.md) → 화 차례. 화 파일은 클라우드에 있는 .ndc 로 찾는다

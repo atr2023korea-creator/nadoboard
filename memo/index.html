@@ -86,6 +86,11 @@ html,body,.view,#tree,#pane,.dlg,.dlg-back{overscroll-behavior-y:contain} /* 브
 .dlg.bad h2{color:var(--bad)}
 .dlg video.big{width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
 #rl-vid,#ch-res{width:auto;max-width:100%;max-height:70vh;aspect-ratio:9/16;display:block;margin:0 auto 8px;border-radius:8px;background:#000}
+.sh-grp{margin:14px 0 4px;font-size:16px}
+.sh-who{display:flex;align-items:baseline;gap:6px;margin:10px 0 4px;font-size:14px}
+.sh-who .muted{font-size:12px}
+.sh-dup{color:var(--bad,#d33);font-size:12px}
+.my-grid img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 15%;border-radius:6px;background:var(--chip);pointer-events:none;-webkit-user-drag:none}
 .my-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .my-grid button{-webkit-user-select:none;display:flex;flex-direction:column;gap:4px;padding:4px;align-items:stretch;min-height:0}
 .my-grid video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:#000;pointer-events:none}
@@ -203,6 +208,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
     </div>
     <button id="b-reels" class="pri" data-ic="video" data-i18n="reels.open" data-tip-key="tip.reelsOpen" style="width:100%;margin-bottom:8px"></button>
     <div class="row" style="gap:8px;margin-bottom:10px"><button id="b-chal" class="grow" data-ic="video" data-i18n="chal.open" data-tip-key="tip.chalOpen"></button><button id="b-my" data-ic="list" data-i18n="my.open" data-tip-key="tip.myOpen"></button></div>
+    <button id="b-sheets" data-ic="image" data-i18n="sheets.open" data-tip-key="tip.sheetsOpen" style="width:100%;margin-bottom:10px"></button>
     <div class="row" style="margin-bottom:8px"><div class="grow muted" id="works-sum"></div><button id="b-reload" data-i18n="works.reload" data-tip-key="tip.reload"></button></div>
     <div id="works"></div>
   </section>
@@ -288,6 +294,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
     <div class="row" style="margin-bottom:8px"><div class="grow muted" id="my-sum"></div></div>
     <div id="my-grid" class="my-grid"></div>
   </section>
+  <!-- 12-18 대표님 "나도메모에서 캐릭터 시트로 바로 들어가는 버튼을 홈화면에 … 캐릭터시트 화면에서 꾹 눌러서 지울 수 있게": 클라우드 '캐릭터 시트 보관함'(일반) + 나도메모 안 시트 -->
+  <section id="v-sheets" class="view" hidden>
+    <div class="row" style="margin-bottom:8px"><div class="grow muted" id="sh-sum"></div></div>
+    <div id="sh-list"></div>
+  </section>
   <!-- 그림 폴더 -->
   <section id="v-assets" class="view" hidden>
     <div class="row" style="margin-bottom:10px"><div class="grow muted" id="assets-sum"></div><button id="b-up" class="pri" data-ic="upload" data-i18n="assets.upload" data-tip-key="tip.upload"></button></div>
@@ -323,6 +334,12 @@ const I18N = {
     'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]나 [사진으로 시트 만들기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]나 [사진으로 시트 만들기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 같은 작품 안에서 인물 순서를 바꿔요(이 폰에만 기억). 접은 것도 기억해요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
     'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지를 최신순으로 모아 봐요. 영상은 이 폰에만 보관돼요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생해요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 영상을 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
+    'sheets.open': '캐릭터 시트', 'tip.sheetsOpen': '캐릭터 시트\n클라우드 \'캐릭터 시트 보관함\'(PC 나도보드가 올린 시트)과 이 폰의 시트(공유받은 시트·사진으로 만든 시트)를 작품별로 모아 봐요. 같은 인물은 나란히 놓여 겹친 시트를 찾기 쉬워요. 꾹 눌러 골라 지울 수 있어요.',
+    'sheets.title': '캐릭터 시트', 'sheets.loading': '시트를 불러오는 중…', 'sheets.sum': '시트 {n}장', 'sheets.none': '아직 시트가 없어요. PC 나도보드에서 캐릭터 시트를 만들면 \'캐릭터 시트 보관함\'에 올라와 여기에 보여요.',
+    'sheets.memo': '나도메모 시트 (공유받은 시트·사진으로 만든 시트)', 'sheets.noName': '이름 없음', 'sheets.n': '{n}장', 'sheets.dup': '같은 이름 시트 있음', 'tip.sheetsDup': '같은 이름 시트 있음\n이 인물에 제목이 같은 시트가 둘 이상 있어요. 겹친 것을 꾹 눌러 골라 지울 수 있어요. 저절로 합치거나 지우지는 않아요.',
+    'tip.sheetsOne': '시트\n누르면 크게 봐요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 시트를 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.',
+    'tip.sheetsPickDel': '지우기\n고른 시트를 한 번에 지워요. 잠깐 동안 되돌릴 수 있어요.\n보관함 시트는 클라우드 휴지통으로 가서 30일 동안 되살릴 수 있고, PC가 다시 올리지 않아요. 이 폰의 시트는 이 폰에서 지워요.',
+    'sheets.deleted': '시트를 지웠어요', 'sheets.deletedN': '시트 {n}장을 지웠어요', 'tip.sheetsUndo': '되돌리기\n방금 지운 시트를 다시 살려요. 몇 초 안에만 돼요.',
     'my.del': '지우기', 'tip.myDel': '지우기\n이 영상을 이 폰에서 지워요. 잠깐 동안 되돌릴 수 있어요.', 'my.again': '다시 만들기', 'tip.myAgain': '다시 만들기\n같은 시트·글을 만들기 화면에 채워 넣어요. 바로 만들지는 않아요(크레딧 안 듦).', 'my.deleted': '릴스를 지웠어요', 'my.deletedN': '릴스 {n}개를 지웠어요', 'my.picked': '{n}개 골랐어요', 'tip.myPickDel': '지우기\n고른 영상을 이 폰에서 한 번에 지워요. 잠깐 동안 되돌릴 수 있어요.', 'tip.myPickEnd': '취소\n지우지 않고 고르기를 끝내요. 폰의 뒤로 가기도 같아요.', 'my.undo': '되돌리기', 'tip.myUndo': '되돌리기\n방금 지운 릴스를 다시 살려요.', 'my.gone': '이 영상 파일을 찾지 못했어요.', 'my.big': '내 릴스가 500MB를 넘었어요. 오래된 것은 폰에 저장한 뒤 지워 주세요.', 'my.keepFail': '영상을 내 릴스에 보관하지 못했어요. [폰에 저장]으로 따로 저장해 주세요.', 'my.againDone': '같은 글·시트를 채웠어요. 고친 뒤 [AI 영상 만들기]를 눌러요.', 'my.againChal': '같은 인물을 채웠어요. 따라 할 영상을 다시 올려 주세요.',
     'memoSync.full.t': '클라우드 용량이 모자라요', 'memoSync.full.w': '공유받은 시트를 올리려면 {need}가 필요한데 남은 용량은 {left}예요. 메모·그림은 올렸고, 시트는 올리지 않았어요. 쓰지 않는 시트를 지우거나 요금제를 올려 주세요.', 'memoSync.done': '올렸어요 (공유받은 시트 {n}장 포함)',
     'reels.dragOnly': '같은 작품 안에서만 옮길 수 있어요', 'reels.workN': '인물 {n}', 'reels.workFoldFirst': '작품을 접은 뒤 옮길 수 있어요', 'tip.reelsWork': '작품\n누르면 이 작품의 인물·시트를 접거나 펼쳐요(폰에 기억).\n접힌 작품은 꾹 누른 채 위아래로 끌어 작품 순서를 바꿔요.',
@@ -429,6 +446,12 @@ const I18N = {
     'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets] or [Make a sheet from a photo].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets] or [Make a sheet from a photo].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people within the same work (kept on this phone). Folding is kept too.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
     'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos and AI reels challenges made on this phone, newest first. The videos are kept on this phone only.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large.\nPress and hold (or right-click) to select it. Then tap other videos to select or unselect them, and delete them all at once with [Delete] at the top.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
+    'sheets.open': 'Character sheets', 'tip.sheetsOpen': 'Character sheets\nSee the cloud \'Character sheet vault\' (sheets uploaded by NadoBoard on PC) and the sheets on this phone (shared sheets and sheets made from photos), grouped by work. The same person sits side by side so repeated sheets are easy to find. Press and hold to select and delete.',
+    'sheets.title': 'Character sheets', 'sheets.loading': 'Loading sheets…', 'sheets.sum': '{n} sheets', 'sheets.none': 'No sheets yet. When you make character sheets in NadoBoard on PC, they go up to the \'Character sheet vault\' and show here.',
+    'sheets.memo': 'Nado Memo sheets (shared sheets and sheets made from photos)', 'sheets.noName': 'No name', 'sheets.n': '{n}', 'sheets.dup': 'Same-name sheets', 'tip.sheetsDup': 'Same-name sheets\nThis person has two or more sheets with the same title. Press and hold the repeated ones to select and delete them. Nothing is merged or deleted on its own.',
+    'tip.sheetsOne': 'Sheet\nTap to see it large.\nPress and hold (or right-click) to select it. Then tap other sheets to select or unselect them, and delete them all at once with [Delete] at the top.',
+    'tip.sheetsPickDel': 'Delete\nDelete the selected sheets at once. You can undo for a moment.\nVault sheets go to the cloud trash, where they can be restored for 30 days, and the PC does not upload them again. Sheets on this phone are deleted from this phone.',
+    'sheets.deleted': 'Sheet deleted', 'sheets.deletedN': '{n} sheets deleted', 'tip.sheetsUndo': 'Undo\nBring back the sheets you just deleted. Works for a few seconds only.',
     'my.del': 'Delete', 'tip.myDel': 'Delete\nDelete this video from this phone. You can undo for a moment.', 'my.again': 'Make again', 'tip.myAgain': 'Make again\nFill the same sheets and text into the make screen. Nothing is made right away (no credits).', 'my.deleted': 'Reel deleted', 'my.deletedN': '{n} reels deleted', 'my.picked': '{n} selected', 'tip.myPickDel': 'Delete\nDelete the selected videos from this phone at once. You can undo for a moment.', 'tip.myPickEnd': 'Cancel\nStop selecting without deleting. Your phone\'s Back does the same.', 'my.undo': 'Undo', 'tip.myUndo': 'Undo\nBring back the reel you just deleted.', 'my.gone': 'Could not find this video file.', 'my.big': 'My reels is over 500 MB. Save old ones to your phone and delete them.', 'my.keepFail': 'Could not keep the video in My reels. Save it with [Save to phone].', 'my.againDone': 'Filled in the same text and sheets. Edit, then tap [AI make video].', 'my.againChal': 'Filled in the same people. Upload the video to follow again.',
     'memoSync.full.t': 'Not enough cloud space', 'memoSync.full.w': 'Uploading shared sheets needs {need}, but only {left} is left. Memos and pictures were uploaded; sheets were not. Delete sheets you do not use, or upgrade your plan.', 'memoSync.done': 'Uploaded (including {n} shared sheets)',
     'reels.dragOnly': 'You can only move within the same work', 'reels.workN': '{n} people', 'reels.workFoldFirst': 'Fold the work first to move it', 'tip.reelsWork': 'Work\nTap to fold or unfold this work\'s people and sheets (kept on this phone).\nPress and hold a folded work, then drag up or down to change the order of works.',
@@ -665,9 +688,11 @@ async function problem(e, retry) {
   더 올라갈 곳이 없는 자리에서 한 손가락으로 아래로 당기는 손짓만. 위에 남은 글이 있는 칸의 스크롤, 옆으로 밀기, 확대·키보드로 밀린 화면 옮기기, 글자 고르기는 그대로 */
 // 손짓마다 그때 화면을 보고 정함 → 화면을 옮기면 바로 바뀜. 고르기 중, 말로 쓰는 중, 만들기·올리기를 보내는 중에도 막음(끊기면 사라지므로)
 function pullOk() {
-  if (!$('#dlg-back').hidden || S.pick || rec || RL.busy || CH.busy || S.busy || S.adding) return false;
+  const dlg = !$('#dlg-back').hidden; // 떠 있는 창은 막음. 예외: 릴스·챌린지 [시트 고르기] 창은 시트 목록만 다시 받음 (12-18 대표님 "캐릭터 시트 창에서도 당겨서 새로고침 되게 하자")
+  if ((dlg && !RL.pickRefresh) || S.pick || rec || RL.busy || CH.busy || S.busy || S.adding) return false;
+  if (dlg) return true;
   if (S.view === 'work') return !$('#editor').getClientRects().length; // 목차만 보일 때 (메모 칸이 보이면 막음)
-  return ['works', 'assets', 'read', 'my'].includes(S.view);
+  return ['works', 'assets', 'read', 'my', 'sheets'].includes(S.view);
 }
 {
   const FAR = 90; let x0 = 0, y0 = 0, dist = 0, going = false;
@@ -693,6 +718,7 @@ function pullOk() {
     if (going || !dist) return;
     if (dist < FAR || !pullOk()) return pull(0);
     going = true; bar.textContent = t('pull.now');
+    if (!$('#dlg-back').hidden && RL.pickRefresh) { try { await RL.pickRefresh(); } finally { going = false; pull(0); } return; } // 페이지는 그대로, 시트 목록만 (적은 글·고른 시트 그대로)
     try { await Promise.all([...UNDO].map(f => f())); } catch { } // [되돌리기]를 기다리던 지우기를 마저 끝냄 (지운 영상 파일이 폰에 남지 않게)
     location.reload();
   });
@@ -746,10 +772,10 @@ const VIEW_KEY = 'nadomemo-view';
 const viewHist = (v, again) => again ? history.replaceState({ v }, '') : history.pushState({ v }, '');
 function show(view, title, workId = '') {
   S.view = view;
-  if (S.pick && view !== 'my') myPickEnd(true);
+  if (S.pick && view !== S.pickV) myPickEnd(true);
   try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ v: view, id: workId })); } catch { }
   if (view !== 'read') S.readRun = null;
-  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal', 'my']) $('#v-' + v).hidden = v !== view;
+  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'chal', 'my', 'sheets']) $('#v-' + v).hidden = v !== view;
   $('#b-back').hidden = view === 'login' || view === 'works';
   $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
   $('#b-topmy').hidden = view !== 'reels' && view !== 'chal';
@@ -1441,11 +1467,24 @@ function rlWorkCls(tx) {
   return ['anime', 'live', 'short', 'video'].includes(md) ? 'real' : 'art';
 }
 const rlKey = x => x.shared ? 'sh:' + x.key : x.id + '|' + x.path;
+/* 12-18 대표님 "아까 나도릴스를 동기화 했는데 새로 만든 캐릭터 시트 나도메모에서 안보여" (홈에서 당겨서 새로고침하니 보임):
+   시트 목록이 홈을 열 때 받은 작품 목록(S.overview)과 폰에 둔 매니페스트(manifest(id, false))만 써서, PC가 그 뒤 올린 새 판을 몰랐다
+   → 시트 목록을 만들 때마다 작품 목록을 가볍게 다시 받고(작품마다 판 번호만), 폰에 둔 매니페스트의 판과 다를 때만 그 작품 매니페스트를 다시 받는다 */
+async function freshOv() {
+  let ov = S.overview || await kv.get('ov');
+  if (navigator.onLine) { try { ov = await client.overview(); S.overview = ov; await kv.set('ov', ov); S.offline = false; } catch (e) { if (!isNet(e) || !ov) throw e; S.offline = true; } }
+  return ov;
+}
+async function mfFor(w) { // 판이 같으면 폰에 둔 것, 다르면 새로 (못 받으면 폰에 둔 것)
+  const c = S.mf[w.id] || await kv.get('mf:' + w.id);
+  if (c && (c.rev === w.rev || S.offline || !navigator.onLine)) return (S.mf[w.id] = c);
+  try { return await manifest(w.id); } catch (e) { if (c) return (S.mf[w.id] = c); throw e; }
+}
 async function rlSheetList() { // 클라우드 [{ work, id, who, title, tag, path, look }] + 받은 시트 [{ shared, key, …, bytes }] (19세 작품은 뺌)
-  const ov = S.overview || await kv.get('ov'), out = [];
+  const ov = await freshOv(), out = [];
   for (const w of ov?.works || []) {
     if (w.rating === '19' || isMemoWork(w)) continue;
-    let mf; try { mf = await manifest(w.id, false) || await manifest(w.id); } catch { continue; }
+    let mf; try { mf = await mfFor(w); } catch { continue; }
     const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) continue;
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
     if (rlAdultHead(tx)) continue;
@@ -1769,7 +1808,12 @@ async function rlPickSheets(btn, have, max) {
   }
   for (;;) {
     render(); // 옮기기·공유받은 시트 넣기 뒤엔 고른 것 그대로 다시 연다
-    const r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'rl-top' }, el('h2', { text: t('reels.pickT') }), el('div', { class: 'row', style: 'margin-bottom:8px;flex-wrap:wrap' }, imp, mk, el('span', { class: 'grow' }), putB), tabs, warn), box), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] });
+    RL.pickRefresh = async () => { // 당겨서 새로고침: 클라우드 시트 목록만 다시 받고, 고른 시트는 같은 시트로 이어 둠
+      let nl; try { nl = await rlSheetList(); } catch (e) { problem(e); return; }
+      for (let i = 0; i < picked.length; i++) picked[i] = nl.find(y => rlKey(y) === rlKey(picked[i])) || picked[i];
+      list = RL.items = nl; render();
+    };
+    let r; try { r = await dialog({ title: t('reels.pickT'), extra: el('div', {}, el('div', { class: 'rl-top' }, el('h2', { text: t('reels.pickT') }), el('div', { class: 'row', style: 'margin-bottom:8px;flex-wrap:wrap' }, imp, mk, el('span', { class: 'grow' }), putB), tabs, warn), box), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }] }); } finally { RL.pickRefresh = null; }
     if (r && typeof r === 'object' && r.move) { await move(r.move); continue; }
     if (r === 'photo') { try { if (await phMake()) { list = RL.items = await rlSheetList(); tab = 'shared'; } } catch (e) { problem(e); } continue; }
     if (r === 'import') { const f = await fileP; if (f) { try { await rlImportShared(f); list = RL.items = await rlSheetList(); tab = 'shared'; } catch (e) { problem(e); } } continue; }
@@ -2106,7 +2150,7 @@ function myHold(b, open) {
 }
 // 고른 영상 번호 = S.pick(Set), 고르는 중이 아니면 null. [뒤로]가 고르기만 끝내도록 시작할 때 기록을 하나 쌓고, 단추로 끝내면 그 기록을 되돌린다(창과 같은 방식)
 function myPick(id, on) {
-  if (!S.pick) { S.pick = new Set(); history.pushState({ v: 'my', pick: 1 }, ''); }
+  if (!S.pick) { S.pick = new Set(); S.pickV = S.view; history.pushState({ v: S.view, pick: 1 }, ''); }
   if (on) S.pick.add(id); else S.pick.delete(id);
   if (S.pick.size) myPickPaint(); else myPickEnd();
 }
@@ -2114,7 +2158,8 @@ function myPickPaint() {
   const n = S.pick ? S.pick.size : 0;
   $('#my-pick').hidden = !S.pick; $('header').classList.toggle('pick', !!S.pick);
   $('#my-pick-n').textContent = n ? t('my.picked', { n }) : '';
-  for (const b of document.querySelectorAll('#my-grid button')) { const on = !!S.pick?.has(b.dataset.id); b.classList.toggle('on', on); if (S.pick) b.setAttribute('aria-pressed', on); else b.removeAttribute('aria-pressed'); }
+  $('#b-pickdel').dataset.tipKey = S.view === 'sheets' ? 'tip.sheetsPickDel' : 'tip.myPickDel';
+  for (const b of document.querySelectorAll('#my-grid button, #sh-list button[data-id]')) { const on = !!S.pick?.has(b.dataset.id); b.classList.toggle('on', on); if (S.pick) b.setAttribute('aria-pressed', on); else b.removeAttribute('aria-pressed'); }
 }
 function myPickEnd(viaBack) {
   if (!S.pick) return;
@@ -2122,7 +2167,7 @@ function myPickEnd(viaBack) {
   if (!viaBack) { DLG.pop = true; history.back(); setTimeout(popDone, 400); }
 }
 $('#b-pickend').onclick = () => myPickEnd();
-$('#b-pickdel').onclick = () => { const ids = [...S.pick || []]; myPickEnd(); myDel(ids); };
+$('#b-pickdel').onclick = () => { const ids = [...S.pick || []], v = S.pickV; myPickEnd(); (v === 'sheets' ? shDel : myDel)(ids); };
 // 크게 본 창의 단추
 async function myAct(x, r, b) {
   if (r === 'del') return myDel([x.id]);
@@ -2174,6 +2219,98 @@ async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부
   toast(t('my.againDone'));
 }
 $('#b-my').onclick = $('#b-topmy').onclick = () => openMy();
+
+/* ================= 캐릭터 시트 (12-18 대표님 "클라우드에서 캐릭터 시트를 관리하게 되면 중복해서 생기는 캐릭터 시트를 관리해야 할거 같은데. 나도메모에서 캐릭터 시트로 바로들어가는 버튼을 홈화면에 하나만들고 그리고 캐릭터시트 화면에서 꾹 눌러서 지울 수 있게 하자.") =================
+  보여 줄 것: ① 클라우드 '캐릭터 시트 보관함'(일반만 — 19 보관함은 나도메모에 안 보임). PC 나도보드가 <작품>/<인물>/character.md + 시트 그림으로 올림 → 작품별로 묶고
+  ② 나도메모 안 시트(공유받은 시트·사진으로 만든 시트, 다른 기기에서 [동기화]로 올린 것 포함). 묶음 안에서는 인물 이름 순 → 같은 이름이 나란히(중복 찾기, 자동으로 합치거나 지우지 않음).
+  그림은 화면에 보일 때만 받는다(받은 것은 기기에 보관). 꾹 눌러 고르기·[지우기]·6초 [되돌리기]는 [내 릴스]와 같은 방식.
+  지우기: 보관함 시트 → 클라우드 휴지통(30일, 되살리기 가능), 그 인물 폴더에 남은 그림이 없으면 character.md 도. PC 자동 올리기는 휴지통에 간 판을 다시 올리지 않음(nadoboard.html svUpload '-해시').
+  나도메모 안 시트 → 이 폰에서 지움([시트 고르기]의 [지우기]와 같음: [동기화]로 올렸던 것은 다음 [동기화] 때 그 사본도 휴지통으로 — 안 그러면 다시 보임) */
+const SH = { items: [], gone: new Set(), vault: null, urls: [], io: null };
+const SH_IMG = /\.(png|jpe?g|webp|gif|avif)$/i;
+async function openSheets(again) { show('sheets', t('sheets.title')); viewHist('sheets', again); bgCheck(); await renderSheets(); }
+async function shLoad() { // → [{ id, who, title, grp, vault?, path, dir? | shared … }]
+  const ov = await freshOv(), out = [], vault = SH.vault = (ov?.works || []).find(w => w.name === '캐릭터 시트 보관함' && w.rating !== '19') || null;
+  if (vault) {
+    const mf = await mfFor(vault), files = mf?.files || {}, dirs = new Map();
+    for (const p of Object.keys(files)) { const m = /^(([^/]+)\/([^/]+)\/)([^/]+)$/.exec(p); if (!m) continue; if (!dirs.has(m[1])) dirs.set(m[1], { work: m[2], folder: m[3], md: '', imgs: [] }); const d = dirs.get(m[1]); if (m[4] === 'character.md') d.md = p; else if (SH_IMG.test(m[4])) d.imgs.push(p); }
+    for (const [dir, d] of dirs) {
+      if (!d.imgs.length) continue;
+      let tx = ''; if (d.md) try { tx = await fileText(vault.id, d.md); } catch { }
+      if (tx && rlAdultHead(tx)) continue;
+      const seen = new Set(), base = d.folder.replace(/_\d+$/, '');
+      if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) { const path = dir + x.path; if (seen.has(path)) continue; seen.add(path); out.push({ id: 'v:' + path, vault: true, dir, path, who: x.who || base, title: x.title, grp: d.work }); }
+      for (const path of d.imgs) if (!seen.has(path)) out.push({ id: 'v:' + path, vault: true, dir, path, who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, ''), grp: d.work }); // 시트 줄에 없는 그림도 (중복 정리용)
+    }
+  }
+  const mine = await kv.get('rl-shared') || [], memo = [...mine.map(x => ({ ...x, shared: true })), ...await memoCloudShared(ov, mine)];
+  for (const x of memo) out.push({ ...x, id: 'sh:' + x.key, grp: '', who: x.who || '' });
+  return out;
+}
+async function renderSheets() {
+  const box = $('#sh-list');
+  if (!S.pick) { box.replaceChildren(el('p', { class: 'muted', text: t('sheets.loading') })); try { SH.items = await shLoad(); } catch (e) { box.replaceChildren(); return problem(e, () => renderSheets()); } }
+  if (S.view !== 'sheets') return;
+  shRender();
+}
+function shRender() {
+  const box = $('#sh-list'); for (const u of SH.urls.splice(0)) URL.revokeObjectURL(u); SH.io?.disconnect();
+  const items = SH.items.filter(x => !SH.gone.has(x.id)), ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+  $('#sh-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + (items.length ? t('sheets.sum', { n: items.length }) : '');
+  if (!items.length) { box.replaceChildren(el('p', { class: 'muted', text: t('sheets.none') })); return; }
+  const grps = new Map(); for (const x of items) { if (!grps.has(x.grp)) grps.set(x.grp, []); grps.get(x.grp).push(x); }
+  const order = [...grps.keys()].sort((a, b) => (a === '') - (b === '') || ko(a, b)); // 보관함 작품 가나다 순, 나도메모 안 시트는 맨 아래
+  SH.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { SH.io.unobserve(e.target); e.target._load?.(); } }, { rootMargin: '200px' });
+  const cell = x => {
+    const img = el('img', { alt: x.title || x.who }), b = el('button', { class: 'ghost', 'data-id': x.id, 'data-tip-key': 'tip.sheetsOne', on: { click: () => S.pick ? myPick(x.id, !S.pick.has(x.id)) : shShow(x) } }, img, el('span', { text: x.title || t('reels.base') }));
+    img._load = () => shBytes(x).then(bs => { const u = URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })); SH.urls.push(u); img.src = u; }).catch(() => { });
+    SH.io.observe(img); myHold(b, () => myPick(x.id, true));
+    return b;
+  };
+  const out = [];
+  for (const g of order) {
+    out.push(el('h3', { class: 'sh-grp', text: g || t('sheets.memo') }));
+    const people = new Map(); for (const x of grps.get(g)) { const k = String(x.who || '').trim(); if (!people.has(k)) people.set(k, []); people.get(k).push(x); }
+    for (const k of [...people.keys()].sort(ko)) {
+      const xs = people.get(k).sort((a, b) => ko(a.title || '', b.title || '')), dup = xs.some((x, i) => xs.findIndex(y => (y.title || '') === (x.title || '')) !== i);
+      out.push(el('div', { class: 'sh-who' }, el('b', { text: k || t('sheets.noName') }), el('span', { class: 'muted', text: t('sheets.n', { n: xs.length }) }), dup ? el('span', { class: 'sh-dup', 'data-tip-key': 'tip.sheetsDup', tabindex: '0', text: t('sheets.dup') }) : null));
+      out.push(el('div', { class: 'my-grid' }, ...xs.map(cell)));
+    }
+  }
+  box.replaceChildren(...out); myPickPaint();
+}
+const shBytes = async x => x.vault ? fileBytes(SH.vault.id, x.path) : x.bytes || rlBytes(x);
+async function shShow(x) { // 크게 보기 (닫기만)
+  let bs; try { bs = await shBytes(x); } catch (e) { return problem(e); }
+  const u = URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) }));
+  await dialog({ title: (x.who ? x.who + ' · ' : '') + (x.title || t('reels.base')), extra: el('img', { class: 'big', src: u, alt: x.title || x.who }), buttons: [{ key: 'set.close', tip: 'tip.close' }] });
+  URL.revokeObjectURL(u);
+}
+async function shDel(ids) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 실제로 지운다
+  const cut = SH.items.filter(x => ids.includes(x.id) && !SH.gone.has(x.id)); if (!cut.length) return;
+  for (const x of cut) SH.gone.add(x.id); shRender();
+  undoBar(cut.length > 1 ? t('sheets.deletedN', { n: cut.length }) : t('sheets.deleted'), 'tip.sheetsUndo',
+    () => { for (const x of cut) SH.gone.delete(x.id); if (S.view === 'sheets') shRender(); },
+    () => shDelNow(cut));
+}
+async function shDelNow(cut) {
+  const loc = cut.filter(x => !x.vault), vt = cut.filter(x => x.vault);
+  if (loc.length) {
+    const keys = new Set(loc.map(x => x.key));
+    await kv.set('rl-shared', (await kv.get('rl-shared') || []).filter(g => !keys.has(g.key))); RL.items = null;
+    for (const x of loc) if (x.up || x.cloud) await memoTrash('shared', [`sheets/${x.key}.json`, x.cloud ? x.path : memoSheetPath(x)]);
+  }
+  if (!vt.length || !SH.vault) return;
+  try {
+    const w = SH.vault, mf = await manifest(w.id), files = mf?.files || {}, paths = new Set(vt.map(x => x.path).filter(p => files[p]));
+    for (const dir of new Set(vt.map(x => x.dir))) { // 그 인물 폴더에 남은 시트 그림이 없으면 character.md 도 휴지통으로
+      const left = Object.keys(files).some(p => p.startsWith(dir) && !p.slice(dir.length).includes('/') && SH_IMG.test(p) && !paths.has(p));
+      if (!left && files[dir + 'character.md']) paths.add(dir + 'character.md');
+    }
+    if (paths.size) { await client.trashFiles(w.id, [...paths]); await manifest(w.id).catch(() => { }); } // 남은 시트 그림을 이어 받을 수 있게 목록만 새로
+  } catch (e) { for (const x of vt) SH.gone.delete(x.id); if (S.view === 'sheets') shRender(); problem(e); } // 못 지우면 목록에 되돌려 놓고 알림
+}
+$('#b-sheets').onclick = () => openSheets();
 
 /* ================= 공유받은 시트 클라우드 (12-17 대표님 "캐릭터 시트만 동기화되게 하자", [내 릴스] 영상은 폰 안 보관만) =================
   [동기화]를 누를 때만 한 번(자동·주기 동기화 없음). 클라우드 전용 작품 '나도메모 공유받은 시트'(일반 등급, 없으면 만듦)에 sheets/<key>.<확장자> + .json 정보.
@@ -2230,7 +2367,7 @@ async function memoSync() { // flush(true) 안에서: 큐(메모·그림) 다음
 async function memoCloudShared(ov, mine) { // 다른 기기에서 올린 공유받은 시트 (그림은 고를 때 받음)
   const w = memoWorkOf(ov, 'shared'); if (!w) return [];
   try {
-    const mf = await manifest(w.id, false) || await manifest(w.id), gone = new Set(await kv.get('memo-trash-shared') || []), out = [];
+    const mf = await mfFor(w), gone = new Set(await kv.get('memo-trash-shared') || []), out = [];
     for (const p of Object.keys(mf?.files || {})) {
       const m = /^sheets\/([\w-]+)\.json$/.exec(p); if (!m || mine.some(x => x.key === m[1]) || gone.has(p)) continue;
       try { const j = JSON.parse(await fileText(w.id, p)); if (j?.img && mf.files[j.img]) out.push({ ...j, shared: true, cloud: true, up: true, id: w.id, path: j.img }); } catch { }
@@ -2331,7 +2468,7 @@ $('#b-set').onclick = async () => {
 // 새로고침 전에 보던 창을 다시 연다. 다시 열 창이 없으면(홈·처음 켬·작품이 없어짐) false
 async function reopenView() {
   let x = null; try { x = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { }
-  const plain = { reels: openReels, chal: openChal, my: openMy }[x?.v], ofWork = { work: openWork, read: openRead, assets: openAssets }[x?.v];
+  const plain = { reels: openReels, chal: openChal, my: openMy, sheets: openSheets }[x?.v], ofWork = { work: openWork, read: openRead, assets: openAssets }[x?.v];
   if (plain) { plain(true, x.id); return true; }
   const w = ofWork && (await kv.get('ov'))?.works?.find(y => y.id === x.id);
   if (!w) return false;

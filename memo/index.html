@@ -1852,7 +1852,9 @@ async function failDlg(e, step, retry) {
   const name = { siray: 'Siray', deepinfra: 'DeepInfra', anthropic: 'Claude', wavespeed: 'WaveSpeed', fal: 'fal' }[provider] || provider;
   const stage = y.stage === 'reference_screen' ? 'refs' : y.stage === 'result_screen' ? 'result' : step || 'video';
   const paid = [y.refund === 'refunded' ? Number.isSafeInteger(y.refundedCredits) ? t('fail.refund', { n: y.refundedCredits }) : t('paid.videoBack') : y.refund === 'not_charged' ? t(videoStep ? 'paid.videoNone' : 'paid.none') : '', video && y.refund ? t('paid.text') : ''].filter(Boolean).join(' ');
-  const evidence = [t('fail.stage', { v: t('fail.' + stage) }), name ? t('fail.provider', { v: [name, model].filter(Boolean).join(' / ') }) : '',
+  const providerSteps = prefs.lang === 'en' ? { submit: 'Sending to provider', poll: 'Checking provider status', render: 'Provider generation', download: 'Downloading the result' } : { submit: '공급사에 요청 보내기', poll: '공급사 작업 상태 조회', render: '공급사에서 영상 생성', download: '완성 영상 받기' };
+  const providerStep = Object.hasOwn(providerSteps, y.providerStage) ? providerSteps[y.providerStage] : '';
+  const evidence = [t('fail.stage', { v: stage === 'video' && providerStep ? providerStep : t('fail.' + stage) }), name ? t('fail.provider', { v: [name, model].filter(Boolean).join(' / ') }) : '',
     t('fail.code', { v: [safeCode(e.code), reason, code].filter((v, i, a) => v && a.indexOf(v) === i).join(' / ') || 'ai_failed' }),
     Number.isInteger(y.providerStatus) ? t('fail.http', { v: y.providerStatus }) : '', safeCode(e.jobId) ? t('fail.job', { v: e.jobId }) : ''];
   let who = '', why = '';
@@ -1984,7 +1986,7 @@ async function makeReel() {
     if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
     for (const x of sheets) await rlBytes(x);
     step = 'precheck';
-    const q = await aiCall('POST', '/v1/ai/video', { form: 1, workflow: 'memo-reels', dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...r19 }); // 관문에 막힐 글이면 글 크레딧을 쓰기 전에 여기서 막힘
+    const q = await aiCall('POST', '/v1/ai/video', { form: 1, workflow: 'memo-reels', dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...(!adult && sheets.length ? { memoRefCount: sheets.length } : {}), ...r19 }); // 참고 시트를 쓰는 실제 영상 경로를 글 크레딧 차감 전에 확인
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
     const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
     if (ok !== 'go') return;

@@ -396,9 +396,13 @@ const I18N = {
     'block.real_person': '{w}에 실존 인물의 성적인 표현으로 읽히는 말이 있어요. 그 말을 바꾸고 다시 해 주세요.',
     'block.sexual_violence': '{w}에 동의 없는 성행위나 성폭력으로 읽히는 말이 있어요. 이런 장면은 영상으로 만들 수 없어요. 그 말을 바꾸고 다시 해 주세요.',
     'reels.rate': '등급', 'tip.reelsRate': '등급\n만들 영상의 등급을 골라요. [19세]는 성인 확인을 한 계정에만 보여요.', 'reels.rate.all': '일반', 'reels.rate.19': '19세',
-    'reels.rate.note': '19세는 글만으로 만들어요. 사진이나 공유받은 시트는 누구인지 확인할 수 없어 쓸 수 없어요. 등장인물 칸에 성인 나이와 생김새를 글로 적어 주세요. 미성년자, 실존 인물, 성폭력 장면은 만들 수 없어요.',
-    'reels.rate.noSheet': '19세 영상에는 시트를 쓸 수 없어요. 등장인물 칸에서 시트 이름을 지우고 성인 나이와 생김새를 글로 적어 주세요.',
+    'reels.rate.note': '내 클라우드 시트를 선택하면 캐릭터 설정의 이름과 나이를 가져와요.',
+    'reels.rate.badSheet': '시트를 다시 선택하고 클라우드 캐릭터 설정에 성인 나이가 저장되어 있는지 확인해 주세요.',
+    'reels.sheetLimit': 'Siray 영상에는 시트를 최대 3장까지 붙일 수 있어요.',
+    'reels.sheetAgeMissing': '저장된 나이 없음',
+    'fail.siray.submit': 'Siray 작업 제출', 'fail.siray.poll': 'Siray 작업 상태 조회', 'fail.siray.render': 'Siray 내부 영상 생성', 'fail.siray.download': 'Siray 결과 파일 받기',
     'block.too_many_rejects': '막힌 요청이 여러 번 이어져서 그림·영상 만들기가 잠시 멈췄어요. {d}부터 다시 쓸 수 있어요.',
+    'block.policyWarning': '최근 24시간 동안 나도 정책 거절이 {n}회 기록됐어요. 운영팀 검토 대상으로 표시됐으며 새 작업은 계속 요청할 수 있어요.',
     'block.admin_hold': '나도 운영팀이 이 계정의 그림·영상 만들기를 잠시 멈췄어요. 고객센터에 물어봐 주세요.',
     'block.adult_ban': '19세 그림 정책 위반으로 이 계정의 그림·영상 만들기가 멈춰 있어요. 고객센터에 물어봐 주세요.',
     'block.provider': '영상 공급사가 요청을 거절했어요.',
@@ -539,9 +543,13 @@ const I18N = {
     'block.real_person': '{w} has words that read as sexual content about a real person. Please change them and try again.',
     'block.sexual_violence': '{w} has words that read as non-consensual sex or sexual violence. Scenes like this cannot be made into a video. Please change them and try again.',
     'reels.rate': 'Rating', 'tip.reelsRate': 'Rating\nPick the rating of the video. [19+] only shows for accounts that passed the adult check.', 'reels.rate.all': 'General', 'reels.rate.19': '19+',
-    'reels.rate.note': '19+ videos are made from text only. Photos and shared sheets cannot be used because we cannot check who is in them. Write the characters\' adult age and looks in the Characters box. Minors, real people and sexual violence cannot be made.',
-    'reels.rate.noSheet': 'Sheets cannot be used in 19+ videos. Remove the sheet name from the Characters box and write an adult age and looks instead.',
+    'reels.rate.note': 'Select your own cloud sheet to use the name and age saved in its character settings.',
+    'reels.rate.badSheet': 'Select the sheet again and check that an adult age is saved in its cloud character settings.',
+    'reels.sheetLimit': 'Siray video supports up to three character sheets.',
+    'reels.sheetAgeMissing': 'No age saved',
+    'fail.siray.submit': 'Submitting the Siray job', 'fail.siray.poll': 'Checking the Siray job status', 'fail.siray.render': 'Rendering the video at Siray', 'fail.siray.download': 'Downloading the Siray result',
     'block.too_many_rejects': 'Several requests in a row were blocked, so making images and videos is paused for now. You can use it again from {d}.',
+    'block.policyWarning': 'Nado recorded {n} policy refusals in the last 24 hours and flagged them for review. You can still submit new work.',
     'block.admin_hold': 'The Nado team has paused image and video making for this account. Please contact support.',
     'block.adult_ban': 'Image and video making is stopped for this account because of a 19+ image policy violation. Please contact support.',
     'block.provider': 'The video provider declined the request.',
@@ -1583,8 +1591,8 @@ $('#b-pass').addEventListener('click', enterPass);
 $('#b-plans').addEventListener('click', openPlans);
 $('#b-acct-out').addEventListener('click', async () => { const r = await dialog({ title: t('set.logout'), why: t('acct.outAsk'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'set.logout', tip: 'tip.logout', value: 'out' }] }); if (r === 'out') logout(true); });
 
-const REELS = { min: 4, max: 10, def: 5, maxSheets: 5, t2v: false }; // t2v: 시트 없이 글만으로 만드는 영상 — 서버에 그 길이 생기면 true
-const RL = { fold: new Set(), items: null, busy: false, url: '', bytes: null, retries: new Map() };
+const REELS = { min: 4, max: 10, def: 5, maxSheets: 3, t2v: false };
+const RL = { fold: new Set(), items: null, adultPicks: [], busy: false, url: '', bytes: null, retries: new Map() };
 async function aiCall(method, path, body) {
   const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
@@ -1611,14 +1619,15 @@ function rlSheetsOf(tx, has) {
   // 12-17 대표님 "실사 시트를 따르지 않았어": 인물마다 [sheet N] ↔ 생김새·옷을 분명히. 생김새는 작품 고정 문구 '외모 고정(영어)'를 글자 그대로(철칙 10), 없으면 '외모' 줄.
   // 옷: 변신 시트는 그 변신의 외모 줄, 이름 붙은 의상 시트는 그 시트 그림의 옷(이름만) — 기본 외모의 옷을 다른 시트에 섞지 않는다
   const lockOf = x => ((/^\s*[-*]\s*(?:외모 고정\(영어\)|외모 고정|look lock \(english\)|look lock)\s*[:：]\s*(.+)$/im.exec(x?.memo || '') || [])[1] || '').trim();
+  const ageOf = x => (/^\s*[-*]\s*(?:나이|쓰는 나이|age)\s*[:：]\s*(.+)$/im.exec(x?.memo || '')?.[1] || '').trim();
   NadoMaster.parseCharacters(tx).forEach((ch, ord) => {
-    const add = (p, title, o) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, title, tag: `${ch.name}(${title})`, path: p, ...o }); };
+    const add = (p, title, o, form = ch) => { if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, title, tag: `${ch.name}(${title})`, path: p, age: ageOf(form) || ageOf(ch), ...o }); };
     const flat = v => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
     (ch.sheets || []).forEach((p, j) => { if (sheetOk(p, j, false)) add(p, altName[p] || t('reels.base'), { base: true, look: flat(lockOf(ch) || ch.look) }); });
-    for (const f of ch.forms || []) (f.sheets || []).forEach((p, j) => { if (sheetOk(p, j, true)) add(p, f.name, { look: flat(lockOf(f)), outfit: flat(f.look) }); });
+    for (const f of ch.forms || []) (f.sheets || []).forEach((p, j) => { if (sheetOk(p, j, true)) add(p, f.name, { look: flat(lockOf(f)), outfit: flat(f.look) }, f); });
     // 12-17 대표님 "의상별로 모아둔 시트들이 안 보인다": PC [AI 캐릭터 그림]이 의상별로 더한 시트는 '- 시트:' 줄이 아니라 이름 붙은 그림 줄(- ![이름: 겨울 10](…))이라 refs로 읽힘 → 이름 있는 것만 시트로 (PC 나도보드 sheetNameRead와 같은 기준)
     for (const p of ch.refs || []) if (altName[p] && !outfitPic(p, false)) add(p, altName[p], { outfit: '' }); // 이름 붙은 그림 줄(의상별 시트, 12-17)은 그대로, 복장 참고 표시만 뺌
-    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p] && !outfitPic(p, true)) add(p, altName[p], { look: flat(lockOf(f)), outfit: flat(f.look) });
+    for (const f of ch.forms || []) for (const p of f.refs || []) if (altName[p] && !outfitPic(p, true)) add(p, altName[p], { look: flat(lockOf(f)), outfit: flat(f.look) }, f);
   });
   return out;
 }
@@ -1652,31 +1661,33 @@ const SH_VAULT = '캐릭터 시트 보관함', SH_IMG = /\.(png|jpe?g|webp|gif|a
 /* 시트 목록 (릴스·챌린지·홈 [캐릭터 시트] 함께, 19세 작품·19 보관함은 뺌). 고유 번호 sid, 묶음 이름 grp(작품), 때 at(클라우드 올린 때), 해시 h.
    12-18 대표님 "캐릭터 시트가 … 수가 많았는데 얼마 없더라": 홈 화면은 계정 보관함만, 릴스 창은 작품 안 시트만 읽어 서로 빠진 것이 있었음 → 둘 다 읽고,
    보관함 그림이 작품 안 시트와 같은 그림(해시)이면 한 번만 보임 */
-async function rlSheetList() {
-  const ov = await freshOv(), out = [], vault = SH.vault = (ov?.works || []).find(w => w.name === SH_VAULT && w.rating !== '19') || null;
+async function rlSheetList(adult = false) {
+  const ov = await freshOv(), out = [], vaults = (ov?.works || []).filter(w => w.name === SH_VAULT && (adult || w.rating !== '19'));
+  if (!adult) SH.vault = vaults[0] || null;
   for (const w of ov?.works || []) {
-    if (w.rating === '19' || isMemoWork(w) || w.name === SH_VAULT) continue;
+    if ((!adult && w.rating === '19') || isMemoWork(w) || w.name === SH_VAULT) continue;
     let mf; try { mf = await mfFor(w); } catch { continue; }
     const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) continue;
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
-    if (rlAdultHead(tx)) continue;
+    if (!adult && rlAdultHead(tx)) continue;
     const cls = rlWorkCls(tx);
-    for (const x of rlSheetsOf(tx, p => !!files[p])) { const h = files[x.path].h; out.push({ ...x, work: w, id: w.id, cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: files[x.path].t || 0, h, same: !!h && out.some(y => y.h === h) }); }
+    for (const x of rlSheetsOf(tx, p => !!files[p])) { const h = files[x.path].h; out.push({ ...x, work: w, id: w.id, cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: files[x.path].t || 0, h, same: !adult && !!h && out.some(y => y.h === h) }); }
   } // same: 다른 작품에 같은 그림이 이미 있음 → 화면에는 한 번만 (12-18 대표님 "중복되는거 지웠는데 … 그대로", 릴스 글 속 이름 찾기용으로 목록에는 둠)
-  if (vault) { // PC 나도보드가 올린 <작품>/<인물>/character.md + 시트 그림
+  for (const vault of adult ? vaults : vaults.slice(0, 1)) { // PC 나도보드가 올린 <작품>/<인물>/character.md + 시트 그림
     let mf = null; try { mf = await mfFor(vault); } catch { }
     const files = mf?.files || {}, dirs = new Map(), hs = new Set(out.map(x => x.h).filter(Boolean));
     for (const p of Object.keys(files)) { const m = /^(([^/]+)\/([^/]+)\/)([^/]+)$/.exec(p); if (!m) continue; if (!dirs.has(m[1])) dirs.set(m[1], { work: m[2], folder: m[3], md: '', imgs: [] }); const d = dirs.get(m[1]); if (m[4] === 'character.md') d.md = p; else if (SH_IMG.test(m[4])) d.imgs.push(p); }
     for (const [dir, d] of dirs) {
       if (!d.imgs.length) continue;
       let tx = ''; if (d.md) try { tx = await fileText(vault.id, d.md); } catch { }
-      if (tx && rlAdultHead(tx)) continue;
+      if (!adult && tx && rlAdultHead(tx)) continue;
       const seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls = tx ? rlWorkCls(tx) : 'art';
-      const add = (path, o) => { seen.add(path); if (hs.has(files[path].h)) return; hs.add(files[path].h); out.push({ base: false, ...o, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, cls, sid: 'v:' + path, grp: d.work, at: files[path].t || 0, h: files[path].h }); };
+      const add = (path, o) => { seen.add(path); if (!adult && hs.has(files[path].h)) return; hs.add(files[path].h); out.push({ base: false, ...o, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, cls, sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.work, at: files[path].t || 0, h: files[path].h }); };
       if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
-      if (!d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') }); // character.md 가 없을 때만 그림 전부 (12-18: 있으면 시트 줄에 있는 것만 — 예전에 올라간 참고 그림은 숨김, 지우지 않음)
+      if (!adult && !d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') });
     }
   }
+  if (adult) return out;
   const mine = await kv.get('rl-shared') || [];
   mine.forEach((x, i) => out.push({ ...x, shared: true, sid: 'sh:' + x.key, grp: '', at: x.at || i + 1 })); // 예전 시트는 넣은 때가 없어 넣은 차례로 (가장 오래된 것으로)
   for (const x of await memoCloudShared(ov, mine)) out.push({ ...x, sid: 'sh:' + x.key, grp: '' }); // 다른 기기에서 [동기화]로 올린 공유받은 시트
@@ -1808,8 +1819,8 @@ const rlPickFile = () => new Promise(res => { const f = $('#f-sheet'); f.value =
 /* 12-18 대표님 "그냥 캐릭터 시트페이지 자체를 1개만 쓰면 되잖아??": 릴스·챌린지 [시트 고르기]도 홈 [캐릭터 시트]와 같은 화면(v-sheets, 같은 코드)을 연다.
    릴스에서 열면: 누르면 고르기(번호) → [시트 넣기]로 돌아감, 위쪽 [공유받은 시트 넣기]·[사진으로 시트 만들기]·분류 칸(릴스용·웹툰·그림·공유받은). 뒤로 가면 고르지 않고 돌아감.
    돌려주는 것: 고른 시트 목록 또는 null. have = 이미 쓴 장 수, max = 한도 */
-function rlPickSheets(btn, have, max) {
-  return new Promise(res => { SH.reel = { have, max, from: S.view, picked: [], res, tab: SH.tab || 'real' }; openSheets(); });
+function rlPickSheets(btn, have, max, adult = false) {
+  return new Promise(res => { SH.reel = { have, max, adult, from: S.view, picked: [], res, tab: SH.tab || 'real' }; openSheets(); });
 }
 function shReelEnd(put) { // 고르기 끝 → 왔던 만들기 화면으로
   const r = SH.reel; if (!r) return;
@@ -1819,8 +1830,15 @@ function shReelEnd(put) { // 고르기 끝 → 왔던 만들기 화면으로
 }
 async function pickSheet() {
   const ta = $('#rl-text'), sel = [ta.selectionStart ?? ta.value.length, ta.selectionEnd ?? ta.value.length];
-  const picked = await rlPickSheets($('#b-rl-sheet'), (await rlSheetsIn(rlFullText())).length, REELS.maxSheets);
+  const adult = rl19(), text = rlFullText();
+  const have = adult ? RL.adultPicks.filter(x => text.includes(x.tag)).length : (await rlSheetsIn(text)).length;
+  const picked = await rlPickSheets($('#b-rl-sheet'), have, REELS.maxSheets, adult);
   if (!picked) return;
+  if (adult) {
+    const selections = new Map(RL.adultPicks.filter(x => text.includes(x.tag)).map(x => [x.tag, x]));
+    for (const { tag, sid } of picked) selections.set(tag, { tag, sid });
+    RL.adultPicks = [...selections.values()];
+  }
   const v = ta.value, before = v.slice(0, sel[0]), ins = (before && !/\s$/.test(before) ? ' ' : '') + picked.map(x => x.tag).join(', ') + ' ';
   ta.value = before + ins + v.slice(sel[1]); rlSave(); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
 }
@@ -1830,6 +1848,21 @@ async function rlSheetsIn(text) { // 글 속 '이름(시트 제목)' → 붙일 
   const hits = list.filter(x => text.includes(x.tag)).sort((a, b) => b.tag.length - a.tag.length);
   return hits.filter((x, i) => hits.findIndex(y => y.tag === x.tag || (y.id === x.id && y.path === x.path && !x.shared)) === i);
 }
+async function rlAdultSheetsIn(text) {
+  const selected = RL.adultPicks.filter(x => text.includes(x.tag));
+  if (!selected.length && !/[(（]/.test(text)) return [];
+  const list = await rlSheetList(true);
+  const failed = () => { throw { code: 'bad_request', why: { reason: 'invalid_reel_sheet', refund: 'not_charged' } }; };
+  const sheets = selected.map(x => list.find(y => x.sid === y.sid && x.tag === y.tag));
+  if (sheets.some(x => !x?.age)) failed();
+  const remaining = [...new Set(list.filter(x => text.includes(x.tag) && !selected.some(y => y.tag === x.tag)).map(x => x.tag))];
+  for (const tag of remaining) {
+    const matches = list.filter(x => x.tag === tag && x.age);
+    if (matches.length !== 1) failed();
+    sheets.push(matches[0]);
+  }
+  return sheets;
+}
 function rlAsk(text, sec, sheets, art) { // 관문에 보낼 글 (작가 글은 그대로, 지어내지 않게)
   return [
     `그림체(작품 그림체보다 이 줄이 이김): 프롬프트를 이 문구로 글자 그대로 시작한다 — ${art}`,
@@ -1837,7 +1870,7 @@ function rlAsk(text, sec, sheets, art) { // 관문에 보낼 글 (작가 글은 
     '작가 글을 옮기기만 한다: 글에 없는 행동·사물·카메라 움직임을 더하거나 빼거나 가리거나 순하게 바꾸지 않는다.',
     '보여야 할 것을 긍정문으로만 쓰고, 말풍선·글자·자막 낱말은 쓰지 않는다. 카메라 움직임은 글에 적힌 대로 한 구절로, 글에 없으면 고정 샷.',
     `세로 9:16, ${sec}초 한 샷.`,
-    ...(sheets.length ? ['참고 그림(캐릭터 시트) — 인물마다 처음 나올 때 이름 바로 뒤에 [sheet N]을 그대로 남긴다. 각 인물은 자기 [sheet N] 그림의 얼굴·머리·옷만 따르고 다른 인물의 옷을 섞지 않는다. 생김새 문구는 글자 그대로 쓴다:', ...sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}${s.look ? ' · 생김새: ' + s.look : ''} · 옷: ${s.outfit || (s.base ? '시트 그림 그대로' : `시트 그림 [sheet ${i + 1}]의 옷 그대로 (${s.title})`)}`)] : []),
+    ...(sheets.length ? ['참고 그림(캐릭터 시트) — 인물마다 처음 나올 때 이름 바로 뒤에 [sheet N]을 그대로 남긴다. 각 인물은 자기 [sheet N] 그림의 얼굴·머리·옷만 따르고 다른 인물의 옷을 섞지 않는다. 생김새 문구는 글자 그대로 쓴다:', ...sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}${s.age ? ' · 나이: ' + s.age : ''}${s.look ? ' · 생김새: ' + s.look : ''} · 옷: ${s.outfit || (s.base ? '시트 그림 그대로' : `시트 그림 [sheet ${i + 1}]의 옷 그대로 (${s.title})`)}`)] : []),
     '작가 글: ' + sheets.reduce((x, s, i) => x.split(s.tag).join(`${s.who} [sheet ${i + 1}]`), text),
   ].join('\n');
 }
@@ -1852,13 +1885,17 @@ async function failDlg(e, step, retry) {
   const name = { siray: 'Siray', deepinfra: 'DeepInfra', anthropic: 'Claude', wavespeed: 'WaveSpeed', fal: 'fal' }[provider] || provider;
   const stage = y.stage === 'reference_screen' ? 'refs' : y.stage === 'result_screen' ? 'result' : step || 'video';
   const paid = [y.refund === 'refunded' ? Number.isSafeInteger(y.refundedCredits) ? t('fail.refund', { n: y.refundedCredits }) : t('paid.videoBack') : y.refund === 'not_charged' ? t(videoStep ? 'paid.videoNone' : 'paid.none') : '', video && y.refund ? t('paid.text') : ''].filter(Boolean).join(' ');
-  const providerSteps = prefs.lang === 'en' ? { submit: 'Sending to provider', poll: 'Checking provider status', render: 'Provider generation', download: 'Downloading the result' } : { submit: '공급사에 요청 보내기', poll: '공급사 작업 상태 조회', render: '공급사에서 영상 생성', download: '완성 영상 받기' };
-  const providerStep = Object.hasOwn(providerSteps, y.providerStage) ? providerSteps[y.providerStage] : '';
-  const evidence = [t('fail.stage', { v: stage === 'video' && providerStep ? providerStep : t('fail.' + stage) }), name ? t('fail.provider', { v: [name, model].filter(Boolean).join(' / ') }) : '',
+  const providerStage = ['submit', 'poll', 'render', 'download'].includes(y.providerStage) ? t('fail.siray.' + y.providerStage) : '';
+  const evidence = [t('fail.stage', { v: stage === 'video' && providerStage ? providerStage : t('fail.' + stage) }), name ? t('fail.provider', { v: [name, model].filter(Boolean).join(' / ') }) : '',
     t('fail.code', { v: [safeCode(e.code), reason, code].filter((v, i, a) => v && a.indexOf(v) === i).join(' / ') || 'ai_failed' }),
     Number.isInteger(y.providerStatus) ? t('fail.http', { v: y.providerStatus }) : '', safeCode(e.jobId) ? t('fail.job', { v: e.jobId }) : ''];
+  if (Number.isInteger(y.policyWarning?.count)) evidence.push(t('block.policyWarning', { n: y.policyWarning.count }));
   let who = '', why = '';
-  if (y.by === 'nado' && ['explicit', 'minor', 'real_person', 'sexual_violence', 'too_many_rejects', 'admin_hold', 'adult_ban'].includes(y.reason)) {
+  if (reason === 'invalid_reel_sheet') {
+    why = t('reels.rate.badSheet');
+  } else if (reason === 'reel_sheet_limit') {
+    why = t('reels.sheetLimit');
+  } else if (y.by === 'nado' && ['explicit', 'minor', 'real_person', 'sexual_violence', 'too_many_rejects', 'admin_hold', 'adult_ban'].includes(y.reason)) {
     who = 'nado'; why = t('block.' + y.reason, { w: t(video ? 'block.inPrompt' : 'block.inText'), d: y.until ? myDate(y.until) : '' });
   } else if (y.by === 'nado' && ['RESULT_MINOR', 'RESULT_EXPLICIT'].includes(reason)) {
     who = 'nado'; why = t(reason === 'RESULT_MINOR' ? 'fail.resultMinor' : 'fail.resultExplicit');
@@ -1908,13 +1945,14 @@ const RL_DRAFT = 'nadomemo-reels-draft';
 const rl19 = () => CR.me?.adultReels === true && $('#rl-rate').value === '19';
 function rlRate() {
   const can = CR.me?.adultReels === true; $('#rl-rate-row').hidden = !can; if (!can) $('#rl-rate').value = 'all';
-  const on = rl19(); $('#rl-rate-note').hidden = !on; $('#b-rl-sheet').hidden = on;
+  const on = rl19(); $('#rl-rate-note').hidden = !on;
   for (const o of $('#rl-art').options) o.disabled = on && (o.value === 'md' || o.value === 'sd');
   if (on && $('#rl-art').selectedOptions[0]?.disabled) $('#rl-art').value = 'real';
 }
 $('#rl-rate').addEventListener('change', rlRate);
-const rlValues = () => ({ fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])), art: $('#rl-art').value, sec: $('#rl-sec').value });
+const rlValues = () => ({ fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])), art: $('#rl-art').value, sec: $('#rl-sec').value, adultPicks: RL.adultPicks });
 function rlFill(x) {
+  RL.adultPicks = Array.isArray(x?.adultPicks) ? x.adultPicks.filter(y => typeof y?.sid === 'string' && typeof y?.tag === 'string').slice(0, REELS.maxSheets) : [];
   for (const [k, q] of RL_FIELDS) $(q).value = x?.fields?.[k] || '';
   $('#rl-art').value = RL_ARTS.some(a => a[0] === x?.art) ? x.art : 'real';
   $('#rl-sec').value = String(x?.sec ?? REELS.def);
@@ -1972,7 +2010,7 @@ async function makeReel() {
   const art = rlArt(); prefs.rlArt = $('#rl-art').value; savePrefs();
   const text = rlFullText(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
   $('#rl-sec').value = String(sec); rlSave();
-  const adult = rl19(), r19 = adult ? { rating: '19', reels19: true, srcText: text } : {};
+  const adult = rl19();
   const made = rlValues(); // 만드는 사이 칸을 고치거나 비워도 [내 릴스]에는 보낸 값이 남게
   if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
   if (!navigator.onLine) return problem({ code: 'network' });
@@ -1980,13 +2018,14 @@ async function makeReel() {
   const token = prefs.token;
   RL.busy = true; const go = $('#b-rl-go'); go.disabled = true; let released = false, step = '', jobId;
   try {
-    const sheets = await rlSheetsIn(text);
-    if (sheets.length > REELS.maxSheets) return dialog({ title: t('reels.go'), why: t('reels.tooMany', { n: sheets.length, max: REELS.maxSheets }) });
-    if (adult && sheets.length) return dialog({ title: t('reels.go'), why: t('reels.rate.noSheet') });
-    if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
-    for (const x of sheets) await rlBytes(x);
     step = 'precheck';
-    const q = await aiCall('POST', '/v1/ai/video', { form: 1, workflow: 'memo-reels', dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...(!adult && sheets.length ? { memoRefCount: sheets.length } : {}), ...r19 }); // 참고 시트를 쓰는 실제 영상 경로를 글 크레딧 차감 전에 확인
+    const sheets = adult ? await rlAdultSheetsIn(text) : await rlSheetsIn(text);
+    if (sheets.length > REELS.maxSheets) return dialog({ title: t('reels.go'), why: t('reels.tooMany', { n: sheets.length, max: REELS.maxSheets }) });
+    if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
+    const r19 = adult ? { rating: '19', reels19: true, srcText: text, ...(sheets.length ? { reelSheets: sheets.map(s => ({ work: s.id, path: s.path })) } : {}) } : {};
+    if (!adult) for (const x of sheets) await rlBytes(x);
+    const sheetShape = !adult && sheets.length ? { memoRefCount: sheets.length } : {};
+    const q = await aiCall('POST', '/v1/ai/video', { form: 1, workflow: 'memo-reels', dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...sheetShape, ...r19 });
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
     const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
     if (ok !== 'go') return;
@@ -1999,11 +2038,11 @@ async function makeReel() {
     if (!prompt) throw { code: 'ai_empty' };
     rlState(t('reels.making', { s: 0 })); step = 'video';
     const source = { form: 1, workflow: 'memo-reels', tier: 'fast', seconds: sec, aspect: '9:16', prompt, ...r19,
-      ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) };
+      ...(!adult && sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) };
     if (token !== prefs.token) return;
     const job = await aiCall('POST', '/v1/ai/video', { requestId: rlRid(), ...source });
     jobId = job.jobId;
-    const info = { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields, ...(adult ? { rating: '19' } : {}) };
+    const info = { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields, ...(adult ? { rating: '19', adultPicks: made.adultPicks } : {}) };
     // 같은 페이지의 비동기 작업에서만 시레이 재시도에 원본을 사용한다.
     RL.retries.set(jobId, { token, jobId, source, info, credits: q.credits });
     // 12-17 대표님 "그럼 여러 개를 만들어도 된다는 거네??": 작업을 보낸 뒤엔 단추를 풀어 다음 것을 걸 수 있게(상한 BG.max). 결과는 각각 [내 릴스]로, 화면 미리보기는 마지막에 건 것만
@@ -2316,6 +2355,7 @@ async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부
     return toast(t('my.againChal'));
   }
   openReels();
+  RL.adultPicks = x.adultPicks || [];
   for (const [k, q] of RL_FIELDS) $(q).value = x.fields?.[k] ?? (k === 'act' ? x.text || '' : '');
   if (x.art && RL_ARTS.some(a => a[0] === x.art)) $('#rl-art').value = x.art;
   if (x.sec) $('#rl-sec').value = String(x.sec);
@@ -2405,7 +2445,8 @@ async function renderSheets() {
   $('#sh-reel').hidden = !SH.reel; $('#sh-warn').hidden = true;
   if (!S.pick) {
     if (!SH.items.length) box.replaceChildren(el('p', { class: 'muted', text: t('sheets.loading') }));
-    try { SH.items = RL.items = await rlSheetList(); } catch (e) { box.replaceChildren(); return problem(e, () => renderSheets()); }
+    const adult = !!SH.reel?.adult;
+    try { SH.items = adult ? await rlSheetList(true) : (RL.items = await rlSheetList()); } catch (e) { box.replaceChildren(); return problem(e, () => renderSheets()); }
     if (SH.reel) SH.reel.picked = SH.reel.picked.map(p => SH.items.find(y => y.sid === p.sid) || p); // 새로 받아도 고른 시트는 그대로
   }
   if (S.view !== 'sheets') return;
@@ -2419,8 +2460,9 @@ function shRender() {
   const box = $('#sh-list'); for (const u of SH.urls.splice(0)) URL.revokeObjectURL(u); SH.io?.disconnect();
   for (const b of $('#sh-tabs').children) { const on = SH.sort.has(b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   const r = SH.reel, clsOf = x => x.shared ? 'shared' : SH.over[rlKey(x)] || x.cls || 'art';
+  for (const id of ['#sh-cls', '#b-sh-imp', '#b-sh-photo']) $(id).hidden = !!r?.adult;
   if (r) for (const b of $('#sh-cls').children) { const on = b.dataset.k === r.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
-  const all = SH.items.filter(x => !SH.gone.has(x.sid) && !x.same), items = r ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+  const all = SH.items.filter(x => !SH.gone.has(x.sid) && !x.same), items = r && !r.adult ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
   $('#sh-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + (items.length ? t('sheets.sum', { n: items.length }) : '');
   if (!items.length) { box.replaceChildren(el('p', { class: 'muted', text: t(!r ? 'sheets.none' : r.tab === 'shared' ? 'reels.cls.none.shared' : all.length ? 'reels.cls.none' : 'reels.noSheets') })); shReelPaint(); return; }
   SH.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { SH.io.unobserve(e.target); e.target._load?.(); } }, { rootMargin: '200px' });
@@ -2429,8 +2471,8 @@ function shRender() {
   const workOf = x => x.grp || t('sheets.memoShort'), newest = xs => Math.max(0, ...xs.map(x => x.at || 0));
   const cell = x => {
     const b = el('button', { class: 'rl-c', 'data-id': x.sid, 'data-tip-key': r ? 'tip.sheetsReelOne' : 'tip.sheetsOne', on: { click: () => S.pick ? myPick(x.sid, !S.pick.has(x.sid)) : r ? shReelToggle(x) : shShow(x) } },
-      lazy(el('img', { alt: x.title || x.who }), x), el('b', { class: 'rl-n' }), el('span', { text: x.title || t('reels.base') }), byWork ? null : el('small', { class: 'muted sh-work', text: workOf(x) }));
-    myHold(b, () => myPick(x.sid, true));
+      lazy(el('img', { alt: x.title || x.who }), x), el('b', { class: 'rl-n' }), el('span', { text: x.title || t('reels.base') }), r?.adult ? el('small', { class: 'muted', text: x.age || t('reels.sheetAgeMissing') }) : null, byWork ? null : el('small', { class: 'muted sh-work', text: workOf(x) }));
+    if (!r?.adult) myHold(b, () => myPick(x.sid, true));
     return b;
   };
   const fold = (k, head, body) => { // 머리줄 누르면 접고 펼침 (폰에 기억)
@@ -2470,6 +2512,8 @@ function shRender() {
 function shReelToggle(x) { // 릴스에서 열었을 때: 누르면 고르고 다시 누르면 뺌 (고른 차례 번호, 한도 넘으면 안내)
   const r = SH.reel, w = $('#sh-warn'), k = r.picked.findIndex(y => y.sid === x.sid);
   if (k >= 0) r.picked.splice(k, 1);
+  else if (r.adult && !x.age) { w.textContent = t('reels.rate.badSheet'); w.hidden = false; return; }
+  else if (r.adult && r.picked.some(y => y.tag === x.tag)) { r.picked = r.picked.map(y => y.tag === x.tag ? x : y); }
   else if (r.have + r.picked.length >= r.max) { w.textContent = t('reels.tooMany', { n: r.have + r.picked.length + 1, max: r.max }); w.hidden = false; return; }
   else r.picked.push(x);
   w.hidden = true; shReelPaint();
@@ -2480,7 +2524,7 @@ function shReelPaint() {
   if (S.pick) return; // 꾹 눌러 고르는 중에는 그쪽 표시
   for (const c of $('#sh-list').querySelectorAll('button[data-id]')) { const k = r.picked.findIndex(y => y.sid === c.dataset.id); c.classList.toggle('on', k >= 0); c.setAttribute('aria-pressed', k >= 0 ? 'true' : 'false'); const n = c.querySelector('.rl-n'); if (n) n.textContent = k >= 0 ? String(k + 1) : ''; }
 }
-const shBytes = async x => x.vault ? fileBytes(SH.vault.id, x.path) : x.bytes || rlBytes(x);
+const shBytes = async x => x.bytes || rlBytes(x);
 async function shShow(x) { // 크게 보기 (닫기만)
   let bs; try { bs = await shBytes(x); } catch (e) { return problem(e); }
   const u = URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) }));

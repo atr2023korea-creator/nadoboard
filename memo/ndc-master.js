@@ -469,7 +469,28 @@
   // 이 인물을 부르는 이름들: 이름, '- 부르는 이름:'(쉼표로 여럿), 한글 세·네 글자 이름이면 성을 뺀 이름(강하루 → 하루). 긴 것부터
   const KO_SURNAME = /^[김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진나엄원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경사부가복태목형피두감음빈동온호범좌팽승간상갈시]/, KO_SURNAME2 = /^(?:남궁|제갈|선우|황보|독고|사공|서문|동방)/;
   const GIVEN = new Set(); // 성을 뗀 이름 (낱말 첫머리에서만 인물로 본다)
+  /* 12-17 총괄18(대표님 2화 #3-31~#3-43 "그 이후 컷에는 쿠로가 안나온다는게 중요해"): 인물 이름은 '도적 단원 쿠로'인데 대본은 '쿠로'라고만 불러, 주인공이 컷 인물에서 통째로 빠졌다
+     (시트·외모 고정 문구가 안 가고 시선 상대 도윤이 그려짐) → 띄어 쓴 이름은 마지막 낱말(끝 이름)로도 찾는다. 신분·역할 낱말이나 보통 낱말이면 쓰지 않고,
+     같은 끝 이름이 둘이거나 다른 인물의 이름과 같으면 어느 쪽에도 잇지 않는다(tailClashes 로 작가에게 알림) */
+  const ROLE_TAIL = new Set(('어머니 아버지 엄마 아빠 할머니 할아버지 아주머니 아줌마 아저씨 이모 고모 삼촌 언니 오빠 누나 남동생 여동생 동생 아들 딸 부인 남편 아내 신부 신랑 아이 아기 꼬마 소녀 소년 청년 노인 여자 남자 여인 사내 사람 인물 행인 학생 선생 선생님 교수 조교 강사 교장 반장 직원 점원 알바생 알바 종업원 기사 운전사 주인 사장 사장님 손님 촌장 이장 시장 대장 부대장 단장 대원 단원 요원 경비 경비병 경비원 경비대원 병사 기사단장 졸개 부하 두목 보스 서기관 재상 국왕 왕 여왕 왕자 공주 황제 신관 사제 신부님 마녀 마법사 상인 농부 어부 의사 간호사 경찰 형사 탐정 기자 작가 감독 배우 가수 화가 스태프 유저 회원 친구 선배 후배 이웃 도적 모험가 시인 음유시인 마차꾼 대장장이 점쟁이 약초꾼 요리사 집사 하녀 하인 노비 양반 괴물 로봇 고양이 강아지 늑대 고블린 드래곤 슬라임 요정 정령 유령 그림자 대리 과장 부장 차장 팀장 실장 이사 대표 회장 비서 매니저 '
+    + '하나 하루 둘 셋 모두 우리 그녀 사이 처음 마음 시간 이름 목소리').split(' '));
+  const TAILS = new Set(); let TAIL_NO = new Map(); // 끝 이름으로 쓰는 낱말 / 겹쳐서 못 쓰는 끝 이름 → 인물 이름들
+  const tailName = ch => { const n = String((ch && ch.name) || '').replace(/\s*[(（][^)）]*[)）]\s*$/, '').trim(), m = /\s([가-힣]{2,})$/.exec(n); return m && !ROLE_TAIL.has(m[1]) && !COMMON_NAMES.has(m[1]) ? m[1] : ''; };
+  function noteTails(chars) { // 인물 목록을 볼 때마다 겹치는 끝 이름을 다시 센다
+    const by = new Map(), own = new Map(), list = (chars || []).filter(c => c && c.name);
+    for (const c of list) { const t = tailName(c); if (t) by.set(t, [...(by.get(t) || []), c.name]); }
+    if (by.size) for (const c of list) for (const x of ownNames(c)) if (by.has(x)) own.set(x, [...(own.get(x) || []), c.name]);
+    TAIL_NO = new Map([...by].map(([t, ns]) => [t, [...new Set([...ns, ...(own.get(t) || [])])]]).filter(([t, ns]) => ns.length > 1));
+    return TAIL_NO;
+  }
+  // 같은 끝 이름을 나눠 가진 인물들: [[끝 이름, [인물 이름들]]] (부르는 이름 칸이나 이름으로 주인이 정해진 것은 뺀다)
+  function tailClashes(chars) { const no = noteTails(chars), list = (chars || []).filter(c => c && c.name); return [...no].filter(([t]) => !list.some(c => ownNames(c).includes(t))); }
   function callNames(ch) {
+    const out = ownNames(ch), t = tailName(ch);
+    if (t && !TAIL_NO.has(t) && !out.includes(t)) { TAILS.add(t); out.push(t); if (/^[김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노곽성차주우구민][가-힣]{2}$/.test(t)) { const g = t.slice(1); GIVEN.add(g); out.push(g); } } // 학과 조교 박서진 → 서진
+    return [...new Set(out)].sort((a, b) => b.length - a.length);
+  }
+  function ownNames(ch) {
     const name = String((ch && ch.name) || '').trim(), out = name ? [name] : [];
     for (const a of String((ch && ch.aka) || '').split(/\s*[,，、/]\s*/)) if (a.trim()) out.push(a.trim());
     // 12-13 대표님 25화 영상 #1-10: 이름 '웹툰 작가'를 대본에 '웹툰작가'로 붙여 써서 컷 인물이 비고, 프리비즈가 다른 인물(나도리)을 화면 주인공으로 잡음 → 띄어 쓴 이름은 붙여 쓴 꼴로도 찾는다
@@ -488,8 +509,15 @@
   const PERSON_AFTER = /^(?:아(?![가-힣])|야(?![가-힣])|씨|님|에게|한테|께서|이(?:가|는|를|의|도|와|랑|한테|에게|만|야|아|씨)(?![가-힣])|(?:이)?랑(?![가-힣])|\s*[(（:：])/;
   const PERSON_ACT = /^[이가은는와과도의]?\s{0,2}(?:[가-힣]{0,6}\s)?(?:말했|말한|말하|웃|울[었며고음]|운다|외쳤|외친|대답|물었|묻는|소리치|소리쳤|고개|속삭|중얼|한숨|바라보|바라본|쳐다|다가|달려|일어|앉|섰|선다|걸어|돌아보|돌아본|미소 ?짓|눈을|손을|입을|얼굴|표정|머리를|어깨|뒤돌|노려|끄덕|입술|열고|열었|연다|들어[와온간갔오]|나[가간왔온와]|잡[고았는은]|본다|보며|보고|봤|안[고았는]|쥐|던[졌진지]|건[넨넸네]|먹[고었는]|마[시셨신]|읽|썼|쓴다|적[고었는]|불렀|부른|따라|쫓|기다[려렸리]|숨[었는어]|떨[었며고리]|주저앉|일어섰|누[웠워운]|잠들|깨어났)/;
   const TIME_BEFORE = /(?:이른|깊은|늦은|고요한|조용한|어느|오늘|그날|매일|맑은|흐린|푸른|파란|밝은|어두운|차가운|따뜻한|새|첫|한|그|이|온|밤|어젯|오늘의)\s$/;
+  // 글의 그 자리가 정말 이름인가: 성 뗀 이름·끝 이름은 낱말 첫머리에서만('컷이라'의 '이라', '스카이'의 '카이' 아님), 끝 이름은 뒤도 조사나 낱말 끝일 때만('올가미'의 '올가' 아님)
+  const TAIL_NEXT = /^(?![가-힣])|^(?:이|가|은|는|을|를|의|도|만|과|와|랑|하고|에게|한테|께|로|야|아|씨|님|에|부터|까지|처럼|보다|네|들|라는|라고|였|입|다)/;
+  function nameAt(n, s, i) {
+    if (COMMON_NAMES.has(n) || !(GIVEN.has(n) || TAILS.has(n))) return true;
+    if (i > 0 && /[가-힣]/.test(s[i - 1])) return false;
+    return !TAILS.has(n) || TAIL_NEXT.test(s.slice(i + n.length));
+  }
   function mentionOne(n, s) {
-    if (GIVEN.has(n) && !COMMON_NAMES.has(n)) { for (let i = s.indexOf(n); i >= 0; i = s.indexOf(n, i + 1)) if (!(i > 0 && /[가-힣]/.test(s[i - 1]))) return true; return false; } // '컷이라'의 '이라'는 이름이 아님
+    if ((GIVEN.has(n) || TAILS.has(n)) && !COMMON_NAMES.has(n)) { for (let i = s.indexOf(n); i >= 0; i = s.indexOf(n, i + 1)) if (nameAt(n, s, i)) return true; return false; }
     if (!COMMON_NAMES.has(n)) return s.includes(n);
     for (let i = s.indexOf(n); i >= 0; i = s.indexOf(n, i + 1)) {
       if (i > 0 && /[가-힣]/.test(s[i - 1])) continue; // 첫새벽·한밤 처럼 다른 낱말의 일부
@@ -505,7 +533,7 @@
   // 12-08 대표님 "캐릭터 시트에서 별명이나 불리는 이름 넣는칸에 별명이나 이름 넣었더니 편집기가 인식을 못하네":
   // 한 인물의 부르는 이름이 다른 인물 이름의 앞부분이면(나도·나도리) 글에서 그 긴 이름을 먼저 지우고 찾는다
   function mentionsAmong(ch, text, chars) {
-    let s = String(text || '');
+    let s = String(text || ''); noteTails(chars);
     const mine = callNames(ch), longer = [];
     for (const o of chars || []) if (o !== ch) for (const n of callNames(o)) if (!mine.includes(n) && mine.some(m => n.length > m.length && n.includes(m))) longer.push(n);
     for (const n of longer.sort((a, b) => b.length - a.length)) s = s.split(n).join(' ');
@@ -514,7 +542,7 @@
   // 대사의 말하는 이름 → 인물 (이름·성 뺀 이름·부르는 이름 칸). 부르는 이름 칸에 그대로 적힌 인물이 먼저
   function whoCalled(chars, name) {
     const n = String(name || '').trim().replace(/\s*[(（][^)）]*[)）]\s*$/, ''); if (!n) return null;
-    const list = (chars || []).filter(c => c && c.name);
+    const list = (chars || []).filter(c => c && c.name); noteTails(list);
     return list.find(c => String(c.name).trim() === n) || list.find(c => String(c.aka || '').split(/\s*[,，、/]\s*/).map(x => x.trim()).includes(n)) || list.find(c => callNames(c).includes(n)) || null;
   }
   // 낱말 단위·긴 이름 먼저 (12-08 총괄9): 나도AI의 부르는 이름 '나도'가 '나도리'·'나도희' 속 글자에 걸려 엉뚱한 시트가 붙던 것.
@@ -572,28 +600,33 @@
   /* 12-15 대표님 "변신기능 안된다. 기본 캐릭터시트 영향은 너무 심하게 받는다"(총괄16): 변신 외모가 기본 외모 뒤에 덧붙기만 해서(12-12) 기본 옷(빨간 원피스)과 변신 옷이
      한 요청에 둘 다 들어가 변신 시트가 기본 옷으로 그려졌다 → 변신 외모에 옷이 있으면 기본 외모에서 옷 마디를 빼고(나이·성별·체형·머리·얼굴·장신구는 그대로) 변신 외모를 붙인다.
      시트 요청(편집기 formProxy)에만 쓴다. 컷 외모 줄은 그 모습의 외모만(applyForm, 기본의 안경·눈 색이 섞이지 않게) */
-  const WEAR_WORD = /옷|원피스|드레스|치마|스커트|바지|셔츠|블라우스|재킷|자켓|코트|점퍼|후드|니트|스웨터|가디건|카디건|조끼|베스트|교복|정장|양복|수트|슈트|제복|군복|갑옷|속옷|브래지어|팬티|란제리|잠옷|파자마|운동복|트레이닝|츄리닝|추리닝|유니폼|한복|기모노|앞치마|신발|구두|운동화|부츠|샌들|하이힐|슬리퍼|양말|스타킹|망토|로브|가운(?!데)|비키니|마이크로키니|모노키니|탱키니|투피스|수영복|래시가드|수건|타올|타월|담요|이불|침대\s*시트|(?:몸|가슴|알몸)(?:을|만)?\s*(?:감싼|감싸|감쌌|가린|가리|가렸)|두른|둘렀|걸친|걸쳤|티팬티|T팬티|끈팬티|브라렛|바디수트|보디수트|레깅스|나시|민소매|맨투맨|과잠|야상|남방|슬랙스|오버올|멜빵|상의|하의|세일러|스카프|목도리|넥타이|에코백|가방|백팩|배낭|숄더백|크로스백|핸드백|로퍼|장갑|입은|입고|입었|차림|의상|복장|\b(?:towel|bath towel|bathrobe|blanket|bedsheet|apron|wrapped in|microkini|micro ?bikini|string bikini|bikini|monokini|tankini|swimsuit|swimwear|thong|g-string|bodysuit|sailor|scarf|necktie|bag|backpack|tote|loafers|gloves|dress|skirt|shirt|t-shirt|blouse|jacket|coat|hoodie|sweater|cardigan|vest|uniform|suit|pants|trousers|jeans|shorts|armou?r|lingerie|underwear|bra|panties|pajamas|robe|gown|outfit|clothes|clothing|shoes|boots|sneakers|heels|sandals|socks|stockings|tracksuit|leggings|wearing|wears|dressed)\b/i;
+  const WEAR_WORD = /옷|원피스|드레스|치마|스커트|바지|셔츠|블라우스|재킷|자켓|코트|점퍼|후드|니트|스웨터|가디건|카디건|조끼|베스트|교복|정장|양복|수트|슈트|제복|군복|갑옷|속옷|브래지어|팬티|란제리|잠옷|파자마|운동복|트레이닝|츄리닝|추리닝|유니폼|한복|기모노|앞치마|신발|구두|운동화|부츠|샌들|하이힐|슬리퍼|양말|스타킹|망토|로브|가운(?!데)|비키니|마이크로키니|모노키니|탱키니|투피스|수영복|래시가드|수건|타올|타월|담요|이불|침대\s*시트|(?:몸|가슴|알몸)(?:을|만)?\s*(?:감싼|감싸|감쌌|가린|가리|가렸)|두른|둘렀|걸친|걸쳤|티팬티|T팬티|끈팬티|브라렛|바디수트|보디수트|레깅스|나시|민소매|맨투맨|과잠|야상|남방|슬랙스|오버올|멜빵|상의|하의|세일러|스카프|목도리|넥타이|에코백|가방|백팩|배낭|숄더백|크로스백|핸드백|로퍼|장갑|입은|입고|입었|차림|의상|복장|\b(?:towel|bath towel|bathrobe|blanket|bedsheet|apron|wrapped in|microkini|micro ?bikini|string bikini|bikini|monokini|tankini|swimsuit|swimwear|thong|g-string|bodysuit|sailor|scarf|necktie|bag|backpack|tote|loafers|gloves|dress|skirt|shirt|t-shirt|blouse|jacket|coat|hoodie|sweater|cardigan|vest|uniform|suit|pants|trousers|jeans|shorts|armou?r|lingerie|underwear|bra|panties|pajamas|robe|gown|outfit|clothes|clothing|shoes|boots|sneakers|heels|sandals|socks|stockings|tracksuit|leggings|slacks|collars?|sleeved|muffler|neckerchief|hanbok|kimono|wearing|wears|dressed)\b/i;
   const hasWear = s => WEAR_WORD.test(String(s || ''));
+  const HELD_WORD = /손에\s*(?:는|늘|항상|든|쥔)|(?:들고|쥐고)\s*(?:있|다)|\bholding\b|\bin (?:her|his|their|one) hands?\b/i;
   // 12-15 대표님 "결과물이 나와도 옷을 바꾸지는 못한다"(나도리 변신 '캘빈클라인 속옷'): 기본 외모의 '세일러 상의·스카프·에코백' 마디가 옷 낱말에 안 걸려 변신 시트에 세일러복이 그려짐
   //   → 옷 낱말 넓힘. 변신 글이 머리 모양·눈 색을 말하면 기본 외모의 머리·눈 마디도 뺀다(변신 글이 이김, 철칙 20)
   const HAIR_WORD = /단발|장발|숏컷|커트 ?머리|레이어드|앞머리|시스루 ?뱅|가르마|포니테일|양갈래|땋|올림머리|웨이브|곱슬|생머리|머리카락|머리결|머릿결|머리색|머리 색|염색|\b(?:hair|hairstyle|bob|bangs|ponytail|braids?)\b/i;
   const EYE_WORD = /(?:^|[^가-힣])눈(?=동자|빛|은|이|에|을|[,.。]|\s*$)|[가-힣]+ ?눈(?=동자|[은이에을,.。]|\s*$)|\beyes\b/i;
   const hasHair = s => HAIR_WORD.test(String(s || '')), hasEye = s => EYE_WORD.test(String(s || ''));
   const SAME_WEAR = /같은\s*(?:옷|차림|복장)|(?:옷|차림|복장)(?:은|도|을)?\s*(?:그대로|같|평소)|평소\s*(?:옷|차림)|기본\s*(?:옷|차림)|원래\s*(?:옷|차림)|\bsame (?:clothes|outfit)\b/i;
-  const ACC_WORD = /안경|귀걸이|목걸이|반지|팔찌|시계|머리핀|머리띠|헤어핀|곱창|리본|모자|비니|캡|명찰|이름표|사원증|출입증|장신구|액세서리|펜|담배|\b(?:glasses|earrings?|necklace|ring|bracelet|watch|hairpin|headband|ribbon|hat|cap|badge|lanyard)\b/i;
+  const ACC_WORD = /안경|귀걸이|목걸이|반지|팔찌|시계|머리핀|머리띠|헤어핀|곱창|리본|모자|비니|캡|명찰|이름표|사원증|출입증|장신구|액세서리|펜|담배|\b(?:glasses|earrings?|necklace|ring|bracelet|watch|wristwatch|hairpin|headband|ribbon|hat|cap|badge|lanyard|pen)\b/i;
   const BODY_WORD = /\d+\s*(?:살|세)|남성|여성|남자|여자|소녀|소년|청년|중년|노인|성인|키|체형|체격|몸매|몸집|마른|날씬|통통|근육|덩치|등신|피부|얼굴|이목구비|눈썹|속눈썹|코|입술|입매|턱|광대|주근깨|흉터|보조개|화장|인상|미인|미남|머리|\b(?:man|woman|girl|boy|tall|short|slim|skinny|chubby|muscular|skin|face|freckles?|scar|lips|makeup|years? old)\b/i;
-  function formLook(base, v, name) {
+  // 12-18 총괄18(대표님 '옷 사진을 넣고 옷을 바꿔' → 아이보리·세일러복이 섞임): 변신 글 없이 복장 사진만 넣으면 기본 외모가 통째로 와서 기본 옷·목도리가 시트 글에 남았다
+  //   → wear(복장 사진이 켜짐)이면 변신 글이 비어도 기본 외모에서 옷·소품 마디를 뺀다(얼굴·머리·체형만). 영어 외모 글의 slacks·top·collar·sleeved·pen도 옷·소품으로 센다
+  function formLook(base, v, name, wear) {
     base = String(base || '').trim(); v = String(v || '').trim();
-    if (!v || base.includes(v)) return base;
+    if (!v && !wear || v && base.includes(v)) return base;
     if (!base) return v;
     // 12-15 총괄16 결정(마이크로키니·수건 다음에 또 빠짐): 낱말을 못 찾아도 변신 글이 옷이다. 기본에서 남기는 것은 얼굴·머리·체형뿐,
     //   변신 글이 '같은 옷'처럼 기본 옷을 이어 쓴다고 분명히 말할 때만 기본 옷·소품을 남긴다. 옷 낱말 목록은 영어로 옮길 때만 쓴다
     const same = SAME_WEAR.test(v), hr = hasHair(v), ey = hasEye(v);
     const isBody = x => BODY_WORD.test(x) || hasHair(x) || hasEye(x), isWorn = x => hasWear(x) || ACC_WORD.test(x);
-    const ok1 = x => !(hr && hasHair(x)) && !(ey && hasEye(x)) && (same || (isBody(x) && !isWorn(x)));
+    // 12-18 총괄18(윤하린 '손에는 늘 스마트폰 짐벌'): 손에 늘 드는 소품은 옷이 아니라 변신에도 남긴다(옷·몸에 걸친 소품만 뺌)
+    const held = x => HELD_WORD.test(x) && !hasWear(x);
+    const ok1 = x => !(hr && hasHair(x)) && !(ey && hasEye(x)) && (same || held(x) || (isBody(x) && !isWorn(x)));
     const part = x => !(isWorn(x) && isBody(x)) ? [x] : x.split(/(?<=[가-힣])(?:에|와|과|하고|이며|이고|에다)\s+/).map(y => y.trim()); // '갈색 단발에 흰 세일러 상의' → 머리만 남김
     const keep = base.split(/\n+/).map(line => line.split(/\s*[,，]\s*|(?<=[.。!?])\s*(?=[^\s.。!?,])/).map(x => x.replace(/[.。]+$/, '').trim()).flatMap(part).filter(x => x && ok1(x)).join(', ')).filter(Boolean).join('\n');
-    return keep ? `${keep}\n(${name || '변신'}) ${v}` : v;
+    return keep ? (v ? `${keep}\n(${name || '변신'}) ${v}` : keep) : v;
   }
   function applyForm(ch, f) {
     const pick = k => String((f && f[k]) || ch[k] || '').trim();
@@ -603,7 +636,7 @@
   // 이 컷에 나오는 인물들(부르는 이름이 글에 있는 사람)과 그 모습. 그림 AI 에는 이것만 보낸다 (토큰 최소)
   // 이름이 하나도 없는 컷(발 클로즈업 등)은 ctx.near(같은 씬의 가까운 컷 글: 앞 컷부터, 그다음 뒤 컷)에서 처음 찾은 인물을 '보일 때만'(near: true)으로 이어받는다
   function castOf(chars, ctx) {
-    ctx = ctx || {};
+    ctx = ctx || {}; noteTails(chars);
     const named = c => c.name;
     const hit = (c, t) => mentions(c, maskLonger(chars, c, t));
     let who = (chars || []).filter(c => named(c) && hit(c, ctx.text)), near = false;
@@ -651,5 +684,5 @@
   }
 
   return { VERSION, MASTER_FILES, LEGACY_FILES, BACKUP_DIR, KEEP_RECENT, DAILY_DAYS, isMasterName, isLegacyName, frontMatter, parse, episodes, isOpenThread, continueBrief, appendParts, fileNo, resolveFiles, freeFileNo, serialize, fileNameFor, fromLegacy, episodeBrief, moveEpisode, renumberLine, diff, describeChange, safeNote, stamp, backupName, parseBackupName, listBackups, prune,
-    FORM_WORDS: FW, AI_PIC_ROLE, formLook, hasWear, hasHair, keepsWear: v => SAME_WEAR.test(String(v || '')), parseCharacters, isCommonName: n => COMMON_NAMES.has(String(n || '').trim()), whoCalled, mentionsAmong, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets, callNames, mentions, nearTexts, aroundIdx, vaguePeople, castAround };
+    FORM_WORDS: FW, AI_PIC_ROLE, formLook, hasWear, hasHair, keepsWear: v => SAME_WEAR.test(String(v || '')), parseCharacters, isCommonName: n => COMMON_NAMES.has(String(n || '').trim()), whoCalled, mentionsAmong, formLines, formSheetName, parseWhen, renumberWhen, formMark, pickForm, applyForm, castOf, castLines, castSheets, callNames, nameAt, tailClashes, mentions, nearTexts, aroundIdx, vaguePeople, castAround };
 });

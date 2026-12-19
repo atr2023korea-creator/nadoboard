@@ -36,6 +36,13 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1p
 header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{padding:8px 10px;flex:none;white-space:nowrap}
 @media (max-width:420px){header{gap:2px;padding:8px 6px}header button{padding:8px}}
+#acct-top{display:flex;align-items:center;gap:8px}
+#acct-sum{flex:1;min-width:0}
+#b-credit{flex:none;padding:6px 8px;min-height:44px;min-width:56px;display:flex;align-items:center;justify-content:center}
+#b-credit[hidden]{display:none}
+#b-credit .cbar{display:block;width:44px;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+#b-credit .cbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+#b-credit[data-low="1"] .cbar i{background:var(--bad)}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 .view{flex:1;min-height:0;overflow:auto;padding:12px}
 html,body,.view,#tree,#pane,.dlg,.dlg-back{overscroll-behavior-y:contain} /* 브라우저 기본 당겨서 새로고침은 어디서나 끔. 입력 없는 화면의 당김은 앱이 직접(아래 '당겨서 새로고침') */
@@ -212,7 +219,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <!-- 첫 화면: 작품 고르기 -->
   <section id="v-works" class="view" hidden>
     <div id="acct" class="card" hidden style="margin-bottom:10px">
-      <div class="muted" id="acct-sum"></div>
+      <div id="acct-top"><div class="muted" id="acct-sum"></div><button id="b-credit" class="ghost" data-tip-key="tip.credit" hidden><span class="cbar" aria-hidden="true"><i></i></span></button></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="b-pass" data-ic="ticket" data-i18n="acct.pass" data-tip-key="tip.acctPass"></button><button id="b-plans" data-ic="card" data-i18n="acct.plans" data-tip-key="tip.acctPlans"></button><button id="b-acct-out" class="ghost" data-i18n="set.logout" data-tip-key="tip.logout"></button></div>
     </div>
     <!-- 12-18 대표님 "나도 메모가 시놉시스 모으는 기능인데 왜 새메모만들기가 없냐??" → 작품을 고르지 않고 바로 새 메모(시놉시스) -->
@@ -442,6 +449,8 @@ const I18N = {
     'err.login.t': '로그인하지 못했어요', 'err.notReady': '구글 로그인을 준비하지 못했어요. 잠시 뒤 다시 해 주세요.',
     'err.read.t': '작품을 읽지 못했어요', 'err.other.t': '문제가 생겼어요', 'err.other.w': '잠시 뒤 다시 해 주세요. 계속되면 [설정]의 서버 주소를 확인해 주세요. (코드: {code})',
     'tip.back': '뒤로\n앞 화면으로 돌아가요.', 'tip.sync': '올리기(동기화)\n저장한 메모·그림과 공유받은 시트를 나도 클라우드에 한 번 올려요(이미 올린 것은 다시 안 올려요). 저절로 올라가지 않으니 다 쓰면 눌러 주세요.\n구름에 체크: 모두 올림 · 화살표와 숫자: 올릴 것이 있음 · 빗금: 인터넷 없음.',
+    'tip.credit': '크레딧 게이지\n남은 크레딧을 막대로 보여 줘요(릴스 만들기 등 AI가 일할 때 써요). 누르면 남은 크레딧 수와 요금제 한도를 보여 줘요.',
+    'credit.t': '남은 크레딧', 'credit.left': '남은 크레딧 {left} / {total} ({pct}%)', 'credit.leftOnly': '남은 크레딧 {left}', 'credit.unlimited': '무제한 이용권이라 크레딧을 세지 않아요.', 'credit.next': '다음 충전: {date}', 'credit.cap': '이번 기간 요금제 한도 {cap}', 'credit.err': '크레딧을 읽지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',
     'tip.settings': '설정\n언어·말풍선·그림 받기·로그아웃.', 'tip.google': '구글로 로그인\n나도보드에서 쓰는 구글 계정으로 로그인해요.',
     'tip.pcLogin': 'PC에서 로그인\n핸드폰에서 구글 로그인이 안 될 때, 연결된 PC의 브라우저로 로그인해요. 결과는 이 핸드폰으로 넘어와요.', 'tip.getCode': '코드 받기 (개발자용)\n시험 서버에서 이메일 확인 코드를 받아요.', 'tip.verify': '로그인 (개발자용)\n받은 6자리 코드로 로그인해요.',
     'tip.reload': '새로 고침\n클라우드의 작품 목록을 다시 받아요.', 'tip.open': '메모 쓰기\n이 작품의 목차를 열고 화·씬·컷에 메모를 남겨요.',
@@ -559,6 +568,8 @@ const I18N = {
     'err.login.t': 'Could not sign in', 'err.notReady': 'Google sign-in is not ready. Please try again later.',
     'err.read.t': 'Could not read the work', 'err.other.t': 'Something went wrong', 'err.other.w': 'Please try again later. If it keeps happening, check the server address in [Settings]. (code: {code})',
     'tip.back': 'Back\nGo to the previous screen.', 'tip.sync': 'Upload (sync)\nUpload saved memos and images, plus shared sheets, to Nado Cloud once (things already uploaded are skipped). Nothing uploads by itself, so tap this when you are done.\nCheck: all uploaded · arrow and number: waiting to upload · crossed: offline.',
+    'tip.credit': 'Credit gauge\nShows your remaining credits as a bar (used when AI works, such as making reels). Tap to see how many credits are left and your plan limit.',
+    'credit.t': 'Credits left', 'credit.left': '{left} / {total} credits left ({pct}%)', 'credit.leftOnly': '{left} credits left', 'credit.unlimited': 'You have an unlimited pass, so credits are not counted.', 'credit.next': 'Next refill: {date}', 'credit.cap': 'Plan limit this period: {cap}', 'credit.err': 'Could not read your credits. Check your internet connection and tap again.',
     'tip.settings': 'Settings\nLanguage, tooltips, image loading, sign out.', 'tip.google': 'Sign in with Google\nUse the Google account you use in NadoBoard.',
     'tip.pcLogin': 'Sign in on PC\nWhen Google sign-in does not work on the phone, sign in with the browser on the connected PC. The result comes to this phone.', 'tip.getCode': 'Get code (developers)\nGet an email code from the test server.', 'tip.verify': 'Sign in (developers)\nSign in with the 6-digit code.',
     'tip.reload': 'Refresh\nReload the list of works from the cloud.', 'tip.open': 'Write memos\nOpen the outline and leave memos on episodes, scenes and cuts.',
@@ -1452,13 +1463,49 @@ $('#f-up').onchange = async e => {
    - 결제는 앱에서 처리하지 않는다: [AI 크레딧·요금제 보기]는 지금 있는 nadotool.com 요금 화면을 새 창으로 열기만(그 화면·결제 흐름은 손대지 않음, 토스 심사 중) */
 const PLANS_URL = 'https://nadotool.com/pricing.html';
 async function renderAcct(fresh) {
-  const box = $('#acct'); box.hidden = !prefs.token; if (!prefs.token) return;
+  const box = $('#acct'); box.hidden = !prefs.token; if (!prefs.token) { CR.me = null; return creditRender(); }
   const sum = $('#acct-sum'), who = t('set.account', { email: prefs.email || '—' });
   if (!sum.textContent) sum.textContent = who;
   if (!fresh || !navigator.onLine) return;
-  try { const me = await aiCall('GET', '/v1/me'); sum.textContent = who + ' · ' + t('acct.credits', { n: typeof me.credits === 'number' ? me.credits.toLocaleString() : '-' }) + (me.pass ? ' · ' + t('acct.hasPass') : ''); }
-  catch (e) { sum.textContent = who + (e?.code === 'forbidden' ? ' · ' + t('acct.needAi') : ''); }
+  try { const me = await aiCall('GET', '/v1/me'); creditSet(me); sum.textContent = who + ' · ' + t('acct.credits', { n: typeof me.credits === 'number' ? me.credits.toLocaleString() : '-' }) + (me.pass ? ' · ' + t('acct.hasPass') : ''); }
+  catch (e) { if (e?.status === 401 || e?.code === 'forbidden') creditSet(null); sum.textContent = who + (e?.code === 'forbidden' ? ' · ' + t('acct.needAi') : ''); }
 }
+/* 크레딧 게이지 (12-19 대표님 "나도메모도 릴스 만들 때 크레딧을 쓰니까 크레딧 상태 게이지 … 아이디 옆에 넣어서 클릭하면 잔여 크레딧 볼 수 있게")
+   나도보드 PC와 같은 셈: 남은 / 이번 기간 전체(헤비 한도 cap → 요금제 크레딧, 남은 것이 더 많으면 그만큼). 값은 GET /v1/me + GET /v1/pricing(서버 고침 없음). 로그인 전엔 숨김 */
+var CR = { me: null, plans: null };
+function creditSet(me) {
+  CR.me = me && me.credits != null ? me : null;
+  if (CR.me && !CR.plans) fetch(apiOf() + '/v1/pricing').then(r => r.ok ? r.json() : null).then(j => { if (j?.plans) { CR.plans = j.plans; creditRender(); } }).catch(() => { });
+  creditRender();
+}
+function creditInfo(me) {
+  const p = CR.plans?.[me.plan] || {}, unl = me.pass?.type === 'owner', left = +me.credits || 0;
+  const total = Math.max(+(me.limit?.cap || p.allowance || p.monthlyCredits || p.trialCredits || 0) || 0, left);
+  return { unl, left, total, pct: unl ? 100 : total ? Math.max(0, Math.min(100, Math.round(left / total * 100))) : 0 };
+}
+function creditLine(c) { return c.unl ? t('credit.unlimited') : c.total ? t('credit.left', { left: c.left.toLocaleString(), total: c.total.toLocaleString(), pct: c.pct }) : t('credit.leftOnly', { left: c.left.toLocaleString() }); }
+function creditRender() {
+  const b = $('#b-credit'); if (!b) return;
+  b.hidden = !prefs.token || !CR.me; if (b.hidden) return;
+  const c = creditInfo(CR.me);
+  b.querySelector('.cbar i').style.width = (c.unl ? 100 : Math.max(c.pct, c.left > 0 ? 3 : 0)) + '%';
+  b.dataset.low = !c.unl && c.pct < 10 ? '1' : '';
+  b.setAttribute('aria-label', c.unl ? t('credit.t') : creditLine(c));
+}
+function creditNext(me) {
+  const l = me.limit; let ms = l?.next || 0;
+  if (!ms && l?.period === 'day') { const d = new Date(); d.setHours(24, 0, 0, 0); ms = d.getTime(); }
+  if (!ms) ms = me.pass ? 0 : +me.periodEnd || 0;
+  return ms && ms > Date.now() && ms < Date.now() + 3650 * 86400000 ? new Date(ms).toLocaleDateString(prefs.lang === 'en' ? 'en-US' : 'ko-KR') : '';
+}
+$('#b-credit').addEventListener('click', async () => {
+  if (navigator.onLine) await renderAcct(true); // 누를 때 서버 값을 다시 읽음
+  const me = CR.me; if (!me) return dialog({ title: t('credit.t'), why: t('credit.err'), bad: true });
+  const c = creditInfo(me), next = creditNext(me), lines = [creditLine(c)];
+  if (!c.unl && me.limit?.cap) lines.push(t('credit.cap', { cap: (+me.limit.cap).toLocaleString() }));
+  if (!c.unl && next) lines.push(t('credit.next', { date: next }));
+  dialog({ title: t('credit.t'), why: lines.join('\n') });
+});
 async function enterPass() {
   if (!navigator.onLine) return problem({ code: 'network' });
   const inp = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '40', placeholder: t('acct.pass.ph'), 'data-tip-key': 'tip.acctPassCode' });

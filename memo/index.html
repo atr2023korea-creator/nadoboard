@@ -1895,7 +1895,10 @@ async function failDlg(e, step, retry) {
     Number.isInteger(y.providerStatus) ? t('fail.http', { v: y.providerStatus }) : '', safeCode(e.jobId) ? t('fail.job', { v: e.jobId }) : ''];
   if (Number.isInteger(y.policyWarning?.count)) evidence.push(t('block.policyWarning', { n: y.policyWarning.count }));
   let who = '', why = '';
-  if (reason === 'ambiguous_reel_sheet') {
+  if (reason === 'PROVIDER_ASPECT') {
+    const dimensions = /^\d{1,5}×\d{1,5}$/.test(y.outputDimensions || '') ? y.outputDimensions : '';
+    why = prefs.lang === 'en' ? `The provider did not return a vertical 9:16 video.${dimensions ? ' Received ' + dimensions + '.' : ''}` : `공급사가 세로 9:16 영상을 돌려주지 않았어요.${dimensions ? ' 받은 영상은 ' + dimensions + '이에요.' : ''}`;
+  } else if (reason === 'ambiguous_reel_sheet') {
     why = prefs.lang === 'en' ? 'More than one different sheet has the same name. Use Add sheet to choose the one from the intended project.' : '이름이 같은 서로 다른 시트가 있어요. [시트 넣기]에서 사용할 작품의 시트를 골라 주세요.';
   } else if (reason === 'invalid_reel_sheet') {
     why = t('reels.rate.badSheet');

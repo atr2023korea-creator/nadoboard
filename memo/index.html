@@ -1953,7 +1953,7 @@ async function makeReel() {
     if (adult && sheets.length) return dialog({ title: t('reels.go'), why: t('reels.rate.noSheet') });
     if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
     for (const x of sheets) await rlBytes(x);
-    const q = await aiCall('POST', '/v1/ai/video', { form: 1, dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...r19 }); // precheck(12-19): 관문에 막힐 글이면 글 크레딧을 쓰기 전에 여기서 막힘
+    const q = await aiCall('POST', '/v1/ai/video', { form: 1, workflow: 'memo-reels', dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...r19 }); // 관문에 막힐 글이면 글 크레딧을 쓰기 전에 여기서 막힘
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
     const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
     if (ok !== 'go') return;
@@ -1965,7 +1965,7 @@ async function makeReel() {
     sheets.forEach((s, i) => { if (prompt && !prompt.includes(`[sheet ${i + 1}]`)) prompt += ` ${s.who} [sheet ${i + 1}] follows [sheet ${i + 1}] for face, hair and outfit.`; });
     if (!prompt) throw { code: 'ai_empty' };
     rlState(t('reels.making', { s: 0 })); step = 'video';
-    const source = { form: 1, tier: 'fast', seconds: sec, aspect: '9:16', prompt, ...r19,
+    const source = { form: 1, workflow: 'memo-reels', tier: 'fast', seconds: sec, aspect: '9:16', prompt, ...r19,
       ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) };
     if (token !== prefs.token) return;
     const job = await aiCall('POST', '/v1/ai/video', { requestId: rlRid(), ...source });

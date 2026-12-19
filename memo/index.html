@@ -82,7 +82,7 @@ html,body,.view,#tree,#pane,.dlg,.dlg-back{overscroll-behavior-y:contain} /* 브
 .cell .im{aspect-ratio:1;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}
 .cell img{width:100%;height:100%;object-fit:cover}
 .cell .nm{font-size:12px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.blur img{filter:blur(14px)}
+.blur img,.blur video{filter:blur(14px)}
 /* 가운데 창 (오류·확인·설정) */
 .dlg-back{position:fixed;inset:0 0 var(--kb,0px);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .dlg-back[hidden]{display:none}
@@ -280,6 +280,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
         <label for="rl-f-line"><span data-i18n="reels.f.line"></span><span class="muted" data-i18n="reels.opt"></span></label><textarea id="rl-f-line" rows="1" data-i18n-ph="reels.ph.line" data-tip-key="tip.reelsFLine"></textarea>
       </div>
       <div class="row"><label for="rl-art" data-i18n="reels.art"></label><select id="rl-art" data-tip-key="tip.reelsArt"><option value="real" data-i18n="reels.art.real"></option><option value="hyper" data-i18n="reels.art.hyper"></option><option value="semi" data-i18n="reels.art.semi"></option><option value="casual" data-i18n="reels.art.casual"></option><option value="md" data-i18n="reels.art.md"></option><option value="sd" data-i18n="reels.art.sd"></option></select></div>
+      <!-- 12-19 대표님 "나도보드 성인이랑 나도메모만 연결해": 서버가 adultReels라고 알려 준 계정(성인 확인됨)에만 보임 -->
+      <div id="rl-rate-row" class="row" hidden><label for="rl-rate" data-i18n="reels.rate"></label><select id="rl-rate" data-tip-key="tip.reelsRate"><option value="all" data-i18n="reels.rate.all"></option><option value="19" data-i18n="reels.rate.19"></option></select></div>
+      <div id="rl-rate-note" class="muted" data-i18n="reels.rate.note" hidden></div>
       <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><button id="b-rl-reset" data-i18n="reels.reset" data-tip-key="tip.reelsReset"></button><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
       <button id="b-rl-go" class="pri" data-ic="video" data-i18n="reels.go" data-tip-key="tip.reelsGo"></button>
       <div id="rl-state" class="muted" role="status" hidden></div>
@@ -391,6 +394,10 @@ const I18N = {
     'block.explicit': '{w}에 성적인 표현이나 노출로 읽히는 말이 있어요. 그 말을 바꾸고 다시 해 주세요.',
     'block.minor': '{w}에 미성년 인물의 노출이나 성적인 표현으로 읽히는 말이 있어요. 그 말을 바꾸고 다시 해 주세요.',
     'block.real_person': '{w}에 실존 인물의 성적인 표현으로 읽히는 말이 있어요. 그 말을 바꾸고 다시 해 주세요.',
+    'block.sexual_violence': '{w}에 동의 없는 성행위나 성폭력으로 읽히는 말이 있어요. 이런 장면은 영상으로 만들 수 없어요. 그 말을 바꾸고 다시 해 주세요.',
+    'reels.rate': '등급', 'tip.reelsRate': '등급\n만들 영상의 등급을 골라요. [19세]는 성인 확인을 한 계정에만 보여요.', 'reels.rate.all': '일반', 'reels.rate.19': '19세',
+    'reels.rate.note': '19세는 글만으로 만들어요. 사진이나 공유받은 시트는 누구인지 확인할 수 없어 쓸 수 없어요. 등장인물 칸에 성인 나이와 생김새를 글로 적어 주세요. 미성년자, 실존 인물, 성폭력 장면은 만들 수 없어요.',
+    'reels.rate.noSheet': '19세 영상에는 시트를 쓸 수 없어요. 등장인물 칸에서 시트 이름을 지우고 성인 나이와 생김새를 글로 적어 주세요.',
     'block.too_many_rejects': '막힌 요청이 여러 번 이어져서 그림·영상 만들기가 잠시 멈췄어요. {d}부터 다시 쓸 수 있어요.',
     'block.admin_hold': '나도 운영팀이 이 계정의 그림·영상 만들기를 잠시 멈췄어요. 고객센터에 물어봐 주세요.',
     'block.adult_ban': '19세 그림 정책 위반으로 이 계정의 그림·영상 만들기가 멈춰 있어요. 고객센터에 물어봐 주세요.',
@@ -413,6 +420,10 @@ const I18N = {
     'reels.pickT': '시트 고르기', 'tip.reelsPickOne': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 여러 장을 고를 수 있고, 고른 순서대로 번호가 붙어요.', 'reels.put': '시트 넣기', 'reels.putN': '시트 넣기 ({n})', 'tip.reelsPut': '시트 넣기\n고른 시트를 글 칸의 커서 자리에 \'인물이름(시트 제목)\'으로 한 번에 넣어요.', 'reels.noSheets': '클라우드에 캐릭터 시트가 없어요 — PC 나도보드에서 [동기화]를 눌러 주세요. 받은 시트 묶음이 있으면 [공유받은 시트 넣기]로 넣어요. (19세 작품은 나도보드19에서 만들어요)',
     'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n적은 글을 나도 AI가 영상 프롬프트로 바꾸고 그림 없이 바로 영상을 만들어요. 누르기 전에 크레딧을 보여 줘요.',
     'reels.goYes': 'AI 영상 만들기', 'tip.reelsGoYes': 'AI 영상 만들기 (나도 AI, 유료)\n이 크레딧으로 영상을 만들어요.',
+    'reels.sirayRetry': '시레이로 다시 만들기', 'tip.reelsSirayRetry': '시레이로 다시 만들기\n같은 프롬프트와 시트로 Siray Wan 2.7 영상 요청을 한 번 보냅니다.',
+    'reels.sirayCost': '같은 프롬프트와 시트로 Siray Wan 2.7에 다시 요청해요. 성공하면 영상 {c}크레딧을 사용해요.',
+    'reels.sirayCostUnknown': '같은 프롬프트와 시트로 Siray Wan 2.7에 다시 요청해요. 성공하면 영상 크레딧을 사용해요.',
+    'reels.sirayNetwork': '서버가 요청을 받았는지 확인하지 못했어요. 같은 작업 번호로 다시 요청할 수 있어요.',
     'reels.confirm': '{s}초 세로 영상을 만들어요.\n영상 {c}크레딧 + 영상 프롬프트 쓰는 글 AI(쓴 만큼)가 들어요. (남은 크레딧 {left})',
     'reels.noText': '연출과 카메라를 적어 주세요.', 'reels.needSheet': '[시트 넣기]로 글에 캐릭터 시트를 하나 이상 넣어 주세요. 시트 없이 글만으로 만드는 영상은 준비 중이에요.',
     'reels.writing': 'AI가 영상 프롬프트를 쓰는 중…', 'reels.making': 'AI가 영상을 만드는 중… {s}초 지남 (몇 분 걸려요)', 'reels.done': '다 만들었어요.',
@@ -520,6 +531,10 @@ const I18N = {
     'block.explicit': '{w} has words that read as sexual content or nudity. Please change them and try again.',
     'block.minor': '{w} has words that read as nudity or sexual content about a minor. Please change them and try again.',
     'block.real_person': '{w} has words that read as sexual content about a real person. Please change them and try again.',
+    'block.sexual_violence': '{w} has words that read as non-consensual sex or sexual violence. Scenes like this cannot be made into a video. Please change them and try again.',
+    'reels.rate': 'Rating', 'tip.reelsRate': 'Rating\nPick the rating of the video. [19+] only shows for accounts that passed the adult check.', 'reels.rate.all': 'General', 'reels.rate.19': '19+',
+    'reels.rate.note': '19+ videos are made from text only. Photos and shared sheets cannot be used because we cannot check who is in them. Write the characters\' adult age and looks in the Characters box. Minors, real people and sexual violence cannot be made.',
+    'reels.rate.noSheet': 'Sheets cannot be used in 19+ videos. Remove the sheet name from the Characters box and write an adult age and looks instead.',
     'block.too_many_rejects': 'Several requests in a row were blocked, so making images and videos is paused for now. You can use it again from {d}.',
     'block.admin_hold': 'The Nado team has paused image and video making for this account. Please contact support.',
     'block.adult_ban': 'Image and video making is stopped for this account because of a 19+ image policy violation. Please contact support.',
@@ -542,6 +557,10 @@ const I18N = {
     'reels.pickT': 'Pick a sheet', 'tip.reelsPickOne': 'Pick sheet\nTap to pick, tap again to drop. You can pick several; they are numbered in the order picked.', 'reels.put': 'Insert sheets', 'reels.putN': 'Insert sheets ({n})', 'tip.reelsPut': 'Insert sheets\nPut the picked sheets in the text at the cursor as \'Name(sheet title)\' all at once.', 'reels.noSheets': 'No character sheets in the cloud. Press [Sync] in NadoBoard on PC. If you received a sheet bundle, add it with [Add shared sheets]. (19+ works are made in NadoBoard 19)',
     'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nNado AI turns your text into a video prompt and makes the video right away with no pictures. Shows the credits before starting.',
     'reels.goYes': 'AI make video', 'tip.reelsGoYes': 'AI make video (Nado AI, paid)\nMake the video for these credits.',
+    'reels.sirayRetry': 'Retry with Siray', 'tip.reelsSirayRetry': 'Retry with Siray\nSend the same prompt and sheets to Siray Wan 2.7 once.',
+    'reels.sirayCost': 'Retry the same prompt and sheets with Siray Wan 2.7. A successful video uses {c} credits.',
+    'reels.sirayCostUnknown': 'Retry the same prompt and sheets with Siray Wan 2.7. A successful video uses video credits.',
+    'reels.sirayNetwork': 'We could not confirm that the server received the request. You can retry with the same job number.',
     'reels.confirm': 'Make a {s}-second vertical video.\nVideo {c} credits + text AI for the video prompt (as used). ({left} credits left)',
     'reels.noText': 'Write the directing and camera.', 'reels.needSheet': 'Put at least one character sheet in the text with [Insert sheet]. Videos from text alone, with no sheet, are coming soon.',
     'reels.writing': 'AI is writing the video prompt…', 'reels.making': 'AI is making the video… {s}s so far (takes a few minutes)', 'reels.done': 'Done.',
@@ -950,6 +969,7 @@ $('#b-verify').onclick = async () => {
 };
 function logout(keepQueue = true) {
   try { client?.logout?.().catch(() => { }); } catch { }
+  RL.retries.clear();
   Object.assign(prefs, { token: '' }); savePrefs();
   if (!keepQueue) S.queue = [];
   show('login');
@@ -1498,7 +1518,7 @@ async function renderAcct(fresh) {
    나도보드 PC와 같은 셈: 남은 / 이번 기간 전체(헤비 한도 cap → 요금제 크레딧, 남은 것이 더 많으면 그만큼). 값은 GET /v1/me + GET /v1/pricing(서버 고침 없음). 로그인 전엔 숨김 */
 var CR = { me: null, plans: null };
 function creditSet(me) {
-  CR.me = me && me.credits != null ? me : null;
+  CR.me = me && me.credits != null ? me : null; rlRate();
   if (CR.me && !CR.plans) fetch(apiOf() + '/v1/pricing').then(r => r.ok ? r.json() : null).then(j => { if (j?.plans) { CR.plans = j.plans; creditRender(); } }).catch(() => { });
   creditRender();
 }
@@ -1552,7 +1572,7 @@ $('#b-plans').addEventListener('click', openPlans);
 $('#b-acct-out').addEventListener('click', async () => { const r = await dialog({ title: t('set.logout'), why: t('acct.outAsk'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'set.logout', tip: 'tip.logout', value: 'out' }] }); if (r === 'out') logout(true); });
 
 const REELS = { min: 4, max: 10, def: 5, maxSheets: 5, t2v: false }; // t2v: 시트 없이 글만으로 만드는 영상 — 서버에 그 길이 생기면 true
-const RL = { fold: new Set(), items: null, busy: false, url: '', bytes: null };
+const RL = { fold: new Set(), items: null, busy: false, url: '', bytes: null, retries: new Map() };
 async function aiCall(method, path, body) {
   const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
@@ -1561,7 +1581,7 @@ async function aiCall(method, path, body) {
 }
 const rlRid = () => 'rl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
-function openReels(again) { show('reels', t('reels.title')); viewHist('reels', again); bgCheck(); }
+function openReels(again) { show('reels', t('reels.title')); viewHist('reels', again); bgCheck(); rlRate(); if (prefs.token) renderAcct(true); } // 19세 칸은 지금 서버 값으로
 /* 12-17 대표님 확정 흐름: [시트 넣기] → 클라우드 작품의 인물·시트 목록(작은 그림 + 시트 제목) → 고르면 글 칸 커서 자리에 '인물이름(시트 제목)'(콘티의 '김하연(겨울 10)' 꼴) → 연출을 이어 적음.
    시트 제목 = 변신(모습) 시트는 모습 이름, 기본 시트는 그림 설명의 '이름: …'(없으면 '기본'). 보낼 때 글 속 표기를 찾아 그 시트를 참고 그림으로 붙이고, 프롬프트엔 그 모습의 작품 외모 문구를 글자 그대로(철칙 10) */
 // 작품설정·character.md 글 → [{ who, title, tag, path, look }] (has(경로): 그 그림이 있는지)
@@ -1812,22 +1832,28 @@ function rlAsk(text, sec, sheets, art) { // 관문에 보낼 글 (작가 글은 
 function rlState(msg) { const x = $('#rl-state'); x.hidden = !msg; x.textContent = msg || ''; }
 /* 12-19 막혔을 때 누가·왜·크레딧을 사실대로: 서버의 why { by, reason, refund }로 나눔. 만드는 중 바로 실패할 때와 나중에 [내 릴스]에서 알 때 모두 이 창.
    step 'video' = 글 AI가 끝난 뒤의 영상 단계(릴스) → 글 크레딧은 이미 썼다고 덧붙임. 값 물어보기·챌린지는 글 크레딧이 없어 비움 */
-function failDlg(e, step) {
+async function failDlg(e, step, retry) {
   const y = e.why || {}, video = step === 'video';
   const paid = [y.refund === 'refunded' ? t('paid.videoBack') : y.refund === 'not_charged' ? t(video ? 'paid.videoNone' : 'paid.none') : '', video && y.refund ? t('paid.text') : ''].filter(Boolean).join(' ');
   let who = '', why = '';
-  if (y.by === 'nado' && ['explicit', 'minor', 'real_person', 'too_many_rejects', 'admin_hold', 'adult_ban'].includes(y.reason)) {
+  if (y.by === 'nado' && ['explicit', 'minor', 'real_person', 'sexual_violence', 'too_many_rejects', 'admin_hold', 'adult_ban'].includes(y.reason)) {
     who = 'nado'; why = t('block.' + y.reason, { w: t(video ? 'block.inPrompt' : 'block.inText'), d: y.until ? myDate(y.until) : '' });
   } else if (e.code === 'refused' && y.by === 'provider' && step !== 'text') { who = 'video'; why = t('block.provider'); }
+  if (who === 'video' && video && e.why?.sirayRetry === true && retry?.token === prefs.token) {
+    const cost = typeof retry.credits === 'number' ? t('reels.sirayCost', { c: retry.credits }) : t('reels.sirayCostUnknown');
+    const choice = await dialog({ title: t('block.video.t'), why: [why, paid, cost].filter(Boolean).join('\n'), bad: true, buttons: rlSirayButtons() });
+    if (choice === 'siray') return rlRetrySiray(retry);
+    return;
+  }
   if (who) return dialog({ title: t(`block.${who}.t`), why: [why, paid].filter(Boolean).join('\n'), bad: true });
   return dialog({ title: t('reels.fail.t'), why: [e.message, video && y.refund ? t('paid.text') : ''].filter(Boolean).join('\n'), bad: true }); // 막힌 것이 아닌 실패: 서버가 준 말 그대로
 }
-async function rlFail(e, step = '') {
+async function rlFail(e, step = '', retry = null) {
   rlState('');
   if (e?.code === 'forbidden') { const r = await dialog({ title: t('reels.needAi.t'), why: t('reels.needAi.w'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return; }
   if (e?.code === 'bg_later') return toast(t('jobs.later')); // 기다리는 중 인터넷이 끊김: 서버는 계속 만들고, 다시 연결되면 [내 릴스]로 받음
   if (isNet(e)) return problem(e); // 'Failed to fetch' 같은 영어 원문을 창에 그대로 띄우지 않음 (철칙 2)
-  if (e?.message && e.code !== 'no_auth') return failDlg(e, step);
+  if ((e?.message || retry) && e.code !== 'no_auth') return failDlg(e, step, retry);
   problem(e);
 }
 /* 12-17 대표님 "실사 시트를 따르지 않았어. 그림체도 골라야 하나?? 일단 실사를 기본으로 두고 그림체를 고를 수 있도록 하자":
@@ -1845,11 +1871,22 @@ const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], [
 /* 12-17 대표님 "설정값 입력칸이 조금만 잘못 건드려도 새로고침되고, 내 릴스 보느라 나갔다 들어와도 새로고침 되고": 적은 값을 어디에도 저장하지 않아 페이지가 다시 열리면 사라졌음.
    → 적을 때마다 이 폰(localStorage)에 저장하고 앱을 열 때 채운다. 비우기는 [새로고침] 단추로만 */
 const RL_DRAFT = 'nadomemo-reels-draft';
+/* 12-19 대표님 "나도보드 성인이랑 나도메모만 연결해": [19세] 릴스 = 글만으로. 보이는 것은 서버 /v1/me 의 adultReels 로만 정하고(성인 확인·공급사 준비), 실제 막음은 서버가 한다.
+   고른 값은 폰에 저장하지 않아 앱을 다시 열면 늘 [일반]. 데포르메가 큰 그림체(MD·SD)는 아이처럼 보여 19세에서는 고를 수 없음 */
+const rl19 = () => CR.me?.adultReels === true && $('#rl-rate').value === '19';
+function rlRate() {
+  const can = CR.me?.adultReels === true; $('#rl-rate-row').hidden = !can; if (!can) $('#rl-rate').value = 'all';
+  const on = rl19(); $('#rl-rate-note').hidden = !on; $('#b-rl-sheet').hidden = on;
+  for (const o of $('#rl-art').options) o.disabled = on && (o.value === 'md' || o.value === 'sd');
+  if (on && $('#rl-art').selectedOptions[0]?.disabled) $('#rl-art').value = 'real';
+}
+$('#rl-rate').addEventListener('change', rlRate);
 const rlValues = () => ({ fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])), art: $('#rl-art').value, sec: $('#rl-sec').value });
 function rlFill(x) {
   for (const [k, q] of RL_FIELDS) $(q).value = x?.fields?.[k] || '';
   $('#rl-art').value = RL_ARTS.some(a => a[0] === x?.art) ? x.art : 'real';
   $('#rl-sec').value = String(x?.sec ?? REELS.def);
+  $('#rl-rate').value = 'all'; rlRate();
 }
 function rlSave() { try { localStorage.setItem(RL_DRAFT, JSON.stringify(rlValues())); } catch { } }
 function rlLoad() { let x = null; try { x = JSON.parse(localStorage.getItem(RL_DRAFT) || 'null'); } catch { } rlFill(x || { art: prefs.rlArt }); }
@@ -1861,6 +1898,41 @@ $('#b-rl-reset').onclick = () => {
 };
 // 칸들을 차례대로 한 글로 (빈 칸은 뺌). 아무 칸에 길게 써도 그대로
 const rlFullText = () => RL_FIELDS.map(([k, q]) => { const v = $(q).value.trim(); return v ? t('reels.f.' + k) + ': ' + v.replace(/\s*\n\s*/g, ' ') : ''; }).filter(Boolean).join('\n');
+const rlSirayButtons = () => [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.sirayRetry', tip: 'tip.reelsSirayRetry', value: 'siray' }];
+function rlTakeSiray(jobId, failure) {
+  const retry = RL.retries.get(jobId);
+  RL.retries.delete(jobId);
+  if (retry?.token === prefs.token && failure?.code === 'refused' && failure.why?.by === 'provider' && failure.why.sirayRetry === true) return retry;
+  return null;
+}
+async function rlVideoResult(job, info) {
+  const bytes = await bgWait(job, info, s => { if (RL.last === job.jobId) rlState(t('reels.making', { s })); });
+  RL.retries.delete(job.jobId);
+  if (RL.last !== job.jobId) { toast(t('jobs.done')); return; }
+  if (RL.url) URL.revokeObjectURL(RL.url);
+  RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  $('#rl-vid').src = RL.url; $('#rl-out').hidden = false; rlState(t('reels.done'));
+  $('#rl-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function rlRetrySiray(retry) {
+  const { source, token, jobId, info } = retry;
+  const body = { ...source, requestId: 'siray-' + jobId, sirayRetry: jobId };
+  let job;
+  // 연결이 끊겨 서버 접수 여부를 모를 때도 같은 번호로만 다시 보낸다.
+  while (prefs.token === token) {
+    rlState(t('reels.making', { s: 0 }));
+    try { job = await aiCall('POST', '/v1/ai/video', body); break; }
+    catch (e) {
+      if (!isNet(e)) return rlFail(e, 'video');
+      rlState('');
+      const choice = await dialog({ title: t('reels.sirayRetry'), why: t('reels.sirayNetwork'), bad: true, buttons: rlSirayButtons() });
+      if (choice !== 'siray') return;
+    }
+  }
+  if (!job || prefs.token !== token) return;
+  RL.last = job.jobId;
+  rlVideoResult(job, info).catch(e => rlFail(e, 'video'));
+}
 async function makeReel() {
   if (RL.busy) return;
   const miss = RL_FIELDS.find(([, q, need]) => need && !$(q).value.trim());
@@ -1868,39 +1940,47 @@ async function makeReel() {
   const art = rlArt(); prefs.rlArt = $('#rl-art').value; savePrefs();
   const text = rlFullText(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
   $('#rl-sec').value = String(sec); rlSave();
+  const adult = rl19(), r19 = adult ? { rating: '19', reels19: true, srcText: text } : {};
   const made = rlValues(); // 만드는 사이 칸을 고치거나 비워도 [내 릴스]에는 보낸 값이 남게
   if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
   if (!navigator.onLine) return problem({ code: 'network' });
   if ((await bgList()).length >= await bgLimit()) return dialog({ title: t('reels.go'), why: t('jobs.max', { n: BG.max }) });
-  RL.busy = true; const go = $('#b-rl-go'); go.disabled = true; let released = false, step = '';
+  const token = prefs.token;
+  RL.busy = true; const go = $('#b-rl-go'); go.disabled = true; let released = false, step = '', jobId;
   try {
     const sheets = await rlSheetsIn(text);
     if (sheets.length > REELS.maxSheets) return dialog({ title: t('reels.go'), why: t('reels.tooMany', { n: sheets.length, max: REELS.maxSheets }) });
-    if (!sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
+    if (adult && sheets.length) return dialog({ title: t('reels.go'), why: t('reels.rate.noSheet') });
+    if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
     for (const x of sheets) await rlBytes(x);
-    const q = await aiCall('POST', '/v1/ai/video', { form: 1, dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text }); // precheck(12-19): 관문에 막힐 글이면 글 크레딧을 쓰기 전에 여기서 막힘
+    const q = await aiCall('POST', '/v1/ai/video', { form: 1, dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...r19 }); // precheck(12-19): 관문에 막힐 글이면 글 크레딧을 쓰기 전에 여기서 막힘
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
     const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
     if (ok !== 'go') return;
     rlState(t('reels.writing')); step = 'text';
-    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, sheets, art), maxTokens: 600, lang: prefs.lang });
+    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, sheets, art), maxTokens: 600, lang: prefs.lang, ...r19 }); // 19세 글은 서버가 DeepInfra Qwen으로만 (철칙 17)
     let prompt = String(tx.text || '').replace(/```[a-z]*|```/g, '').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
     // 코드로 지킴: 그림체 문구가 맨 앞, 인물마다 [sheet N] (관문이 빼먹어도 서버가 Image N에 묶을 수 있게)
     if (prompt && !prompt.toLowerCase().startsWith(art.toLowerCase().slice(0, 40))) prompt = art + '. ' + prompt;
     sheets.forEach((s, i) => { if (prompt && !prompt.includes(`[sheet ${i + 1}]`)) prompt += ` ${s.who} [sheet ${i + 1}] follows [sheet ${i + 1}] for face, hair and outfit.`; });
     if (!prompt) throw { code: 'ai_empty' };
     rlState(t('reels.making', { s: 0 })); step = 'video';
-    const job = await aiCall('POST', '/v1/ai/video', { form: 1, requestId: rlRid(), tier: 'fast', seconds: sec, aspect: '9:16', prompt,
-      ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) });
+    const source = { form: 1, tier: 'fast', seconds: sec, aspect: '9:16', prompt, ...r19,
+      ...(sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) };
+    if (token !== prefs.token) return;
+    const job = await aiCall('POST', '/v1/ai/video', { requestId: rlRid(), ...source });
+    jobId = job.jobId;
+    const info = { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields, ...(adult ? { rating: '19' } : {}) };
+    // 같은 페이지의 비동기 작업에서만 시레이 재시도에 원본을 사용한다.
+    RL.retries.set(jobId, { token, jobId, source, info, credits: q.credits });
     // 12-17 대표님 "그럼 여러 개를 만들어도 된다는 거네??": 작업을 보낸 뒤엔 단추를 풀어 다음 것을 걸 수 있게(상한 BG.max). 결과는 각각 [내 릴스]로, 화면 미리보기는 마지막에 건 것만
     RL.busy = false; go.disabled = false; released = true; RL.last = job.jobId;
-    const bytes = await bgWait(job, { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields }, s => { if (RL.last === job.jobId) rlState(t('reels.making', { s })); });
-    if (RL.last !== job.jobId) { toast(t('jobs.done')); return; } // 뒤에 건 것이 있으면 미리보기는 그대로, [내 릴스]에만
-    if (RL.url) URL.revokeObjectURL(RL.url);
-    RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
-    $('#rl-vid').src = RL.url; $('#rl-out').hidden = false; rlState(t('reels.done'));
-    $('#rl-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { if (e?.code === 'rate_limited') await dialog({ title: t('reels.go'), why: t('jobs.max', { n: BG.max }) }); else await rlFail(e, step); }
+    await rlVideoResult(job, info);
+  } catch (e) {
+    const retry = jobId && e?.code !== 'bg_later' ? rlTakeSiray(jobId, e) : null;
+    if (e?.code === 'rate_limited') await dialog({ title: t('reels.go'), why: t('jobs.max', { n: BG.max }) });
+    else await rlFail(e, step, retry);
+  }
   finally { if (!released) { RL.busy = false; go.disabled = false; } } // 보낸 뒤 풀린 단추는 다음 것이 쓰는 중일 수 있어 건드리지 않음
 }
 const rlName = () => 'nado-reels-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
@@ -2072,10 +2152,14 @@ async function bgCheck() { // 끝나지 않은 작업을 서버에 한 번 물�
   try {
     for (const x of await bgList()) {
       if (BG.live.has(x.jobId)) continue; // 지금 화면에서 기다리는 중
-      let st; try { st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(x.jobId)); } catch (e) { if (e?.code === 'not_found') await bgDrop(x.jobId); continue; }
+      let st; try { st = await aiCall('GET', '/v1/jobs/' + encodeURIComponent(x.jobId)); } catch (e) { if (e?.code === 'not_found') { RL.retries.delete(x.jobId); await bgDrop(x.jobId); } continue; }
       if (st.status === 'running') continue;
-      if (st.status === 'done' && st.assetId) { try { await bgFinish(x, st); toast(t('jobs.done')); if (S.view === 'my') renderMy(); } catch { } }
-      else { await bgDrop(x.jobId); BG.fails.push([{ code: st.error || 'ai_failed', message: st.message || t('err.other.w', { code: st.error || 'ai_failed' }), why: st.why }, x.info?.kind === 'reels' ? 'video' : '']); }
+      if (st.status === 'done' && st.assetId) { RL.retries.delete(x.jobId); try { await bgFinish(x, st); toast(t('jobs.done')); if (S.view === 'my') renderMy(); } catch { } }
+      else {
+        await bgDrop(x.jobId);
+        const failure = { code: st.error || 'ai_failed', message: st.message || t('err.other.w', { code: st.error || 'ai_failed' }), why: st.why };
+        BG.fails.push([failure, x.info?.kind === 'reels' ? 'video' : '', rlTakeSiray(x.jobId, failure)]);
+      }
     }
   } finally { BG.checking = false; bgShow(); bgFails(); }
 }
@@ -2083,7 +2167,7 @@ async function bgCheck() { // 끝나지 않은 작업을 서버에 한 번 물�
 async function bgFails() {
   if (BG.failing) return;
   BG.failing = true;
-  try { while (BG.fails.length) { if ($('#dlg-back').hidden && !DLG.pop) failDlg(...BG.fails.shift()); await new Promise(r => setTimeout(r, 500)); } }
+  try { while (BG.fails.length) { if ($('#dlg-back').hidden && !DLG.pop) await failDlg(...BG.fails.shift()); await new Promise(r => setTimeout(r, 500)); } }
   finally { BG.failing = false; }
 }
 $('#b-jobs').onclick = () => openMy();
@@ -2114,13 +2198,13 @@ async function renderMy() {
   grid.replaceChildren(...list.map(x => {
     const v = el('video', { muted: true, playsinline: true, preload: 'metadata' });
     kv.get('reel:' + x.id).then(b => { if (b) v.src = URL.createObjectURL(b) + '#t=0.1'; }).catch(() => { });
-    const b = el('button', { class: 'ghost', 'data-tip-key': 'tip.myOne', 'data-id': x.id, on: { click: () => S.pick ? myPick(x.id, !S.pick.has(x.id)) : myShow(x) } }, v, el('span', { text: myLabel(x) }));
+    const b = el('button', { class: 'ghost' + (x.rating === '19' && !prefs.adult ? ' blur' : ''), 'data-tip-key': 'tip.myOne', 'data-id': x.id, on: { click: () => S.pick ? myPick(x.id, !S.pick.has(x.id)) : myShow(x) } }, v, el('span', { text: myLabel(x) }));
     myHold(b, () => myPick(x.id, true));
     return b;
   }));
   myPickPaint();
 }
-const myLabel = x => myDate(x.at) + ' · ' + t(x.kind === 'chal' ? 'my.kind.chal' : 'my.kind.reels');
+const myLabel = x => myDate(x.at) + ' · ' + t(x.kind === 'chal' ? 'my.kind.chal' : 'my.kind.reels') + (x.rating === '19' ? ' · ' + t('reels.rate.19') : '');
 /* 12-17 대표님 "꼭 눌루면 선택이 되고 삭제 버튼이 상단에 생겨서 지우고 싶은거 골라서 지울 수 있게": 0.45초 꾹(말풍선 0.5초보다 먼저) 또는 오른쪽 클릭 → 고르기 시작.
    움직이면(스크롤) 취소, 손을 뗄 때의 누름은 무시(바로 풀리지 않게), 브라우저의 길게 누르기 메뉴는 막는다 */
 function myHold(b, open) {
@@ -2202,6 +2286,7 @@ async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부
   for (const [k, q] of RL_FIELDS) $(q).value = x.fields?.[k] ?? (k === 'act' ? x.text || '' : '');
   if (x.art && RL_ARTS.some(a => a[0] === x.art)) $('#rl-art').value = x.art;
   if (x.sec) $('#rl-sec').value = String(x.sec);
+  $('#rl-rate').value = x.rating === '19' && CR.me?.adultReels === true ? '19' : 'all'; rlRate();
   rlSave();
   toast(t('my.againDone'));
 }

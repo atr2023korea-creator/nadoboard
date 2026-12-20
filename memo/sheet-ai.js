@@ -1,0 +1,279 @@
+'use strict';
+// General-rated mobile sheets. Only the finished sheet joins the shared library.
+(() => {
+  const L = (ko,en) => prefs.lang === 'en' ? en : ko;
+  const create = $('#sheet-ai-new'), dress = $('#sheet-ai-dress'), resume = $('#sheet-ai-check'), status = $('#sheet-ai-status');
+  const owner = () => (prefs.email || '').toLowerCase();
+  const pendingKey = () => 'memo-sheet-pending:' + owner();
+  const allowed = () => S.view === 'sheets' && !SH.reel?.adult && !S.pick;
+  let picking = false, busy = false, run = 0, epoch = 0;
+  const setStatus = text => { status.textContent = text; status.hidden = !text; };
+  const later = () => L('결과 확인을 눌러 이어받으세요. 새 생성 요청은 보내지 않아요.', 'Check the result to resume without another generation request.');
+  const button = (text,fn) => el('button',{text,on:{click:fn}});
+  const cancel = {key:'dlg.cancel',tip:'tip.cancel'};
+  const stop = message => { throw {sheetMessage:message}; };
+  const clean = v => String(v || '').replace(/[()（）\[\],，\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);
+  const changed = () => stop(L('계정이나 시트가 바뀌었어요. 다시 선택해 주세요.', 'The account or sheet changed. Please select it again.'));
+  function refresh() {
+    $('#sheet-ai').hidden = !allowed();
+    const version = ++epoch;
+    if (!allowed()) return;
+    create.textContent = L('사진으로 AI 시트','Photo to AI sheet');
+    dress.textContent = picking ? t('dlg.cancel') : L('옷 입히기','Change outfit');
+    dress.setAttribute('aria-pressed',String(picking));
+    resume.textContent = L('결과 확인','Check result');
+    create.disabled = dress.disabled = resume.disabled = busy;
+    if (picking) setStatus(L('옷을 바꿀 캐릭터 시트를 아래에서 골라 주세요.', 'Select a character sheet below.'));
+    kv.get(pendingKey()).then(job => {
+      if (version !== epoch || !allowed()) return;
+      resume.hidden = !job;
+      create.disabled = dress.disabled = busy || !!job;
+      if (job && !busy && !status.textContent) setStatus(later());
+    });
+  }
+  function enter() { run++; picking = false; setStatus(''); $('#sheet-ai').hidden = true; }
+  function previewButtons() {
+    return allowed() && !busy ? [{key:L('옷 입히기','Change outfit'),value:'outfit'}] : [];
+  }
+  function choose(x) {
+    if (!picking || !allowed()) return false;
+    picking = false; void start(x); return true;
+  }
+  dress.onclick = () => { picking = !picking; setStatus(''); refresh(); };
+  create.onclick = () => start(null);
+  resume.onclick = () => start(null,true);
+  window.memoSheetAI = {refresh,enter,choose,start,previewButtons};
+  if (allowed()) refresh();
+
+  // Reuse the PC one-image layout verbatim. No name, local path or free text in the prompt.
+  const SHEET_LAYOUT = 'character model sheet of ONE character, one wide landscape image on a plain white background. Left half: one large close-up portrait of the face seen straight from the front, the face filling the left half from the top of the hair down to the neck, eyes level, a calm relaxed expression with the mouth closed. Right half: three full-body standing figures side by side, all the same height and size, feet on the same ground line, each drawn completely from the top of the hair down to the soles of the shoes with a little white space above the head and below the shoes, the same relaxed standing pose with the arms hanging at the sides. Left to right in the right half: 1) straight front view facing the viewer, both shoes pointing toward the viewer, the right shoulder on the LEFT side of the image; 2) exact 90-degree side profile facing RIGHT: the whole body turned so its right side faces the viewer, the nose, chest, kneecaps and shoe toes all pointing to the RIGHT edge of the image, the back of the head and the heels on the left side of the figure, one eye and the right ear in view; 3) straight back view, the back of the head and the heels of both shoes toward the viewer, the right shoulder on the RIGHT side of the image. Same face, hair, outfit, shoes and every worn item in the face portrait and in all three figures. Each one-sided worn item exists once, on the side of the body stated in the description (the LEFT side by default): a LEFT-side item sits on the right side of the image in the face portrait and in the front view, out of sight on the far side of the body in the side profile, and on the left side of the image in the back view; a RIGHT-side item sits on the left side of the image in the face portrait and in the front view, in plain view on the side toward the viewer in the side profile, and on the right side of the image in the back view. Only the drawn character on clean white paper';
+  const prompt = outfit => (outfit
+    ? 'Reference 1 is the sole identity and art style source. Preserve its exact face, hairstyle, hair color, skin tone, build and proportions. Change only clothing. Reference 2 supplies only the garment design, fabric, color, details, shoes and wearable accessories shown. Ignore the clothing model’s face, body, hair, pose, background and any text. Replace the old clothing consistently in every view. '
+    : 'Use the person in reference 1 as the only character. Preserve their facial identity, hairstyle, hair color, body proportions and visible outfit. Render naturally in the visual style of the reference. Ignore incidental background details and any text. ')
+    + 'Create a fully clothed, family-friendly character reference. No text or labels. ' + SHEET_LAYOUT;
+
+  async function quote(n,guard) {
+    guard();
+    const me = await aiCall('GET','/v1/me',undefined,true);
+    guard();
+    const menu = me?.imageEngineCatalog;
+    const unavailable = () => stop(L('이 시트에 필요한 사진 수와 비용을 확인할 수 없어요. 생성 요청은 보내지 않았어요.', 'Could not confirm reference support and price. No generation was requested.'));
+    if (!menu || typeof menu !== 'object' || Array.isArray(menu)) unavailable();
+    let row;
+    if (Object.hasOwn(menu,'sheet')) {
+      if (!Array.isArray(menu.sheet)) unavailable();
+      row = menu.sheet.find(x => Number.isInteger(x?.maxRefs) && x.maxRefs >= n);
+    } else {
+      guard();
+      const pricing = await aiCall('GET','/v1/pricing',undefined,true);
+      guard();
+      const provider = pricing?.imageProviders?.standard;
+      if (!provider) unavailable();
+      row = {req:{tier:'standard',provider},credits:pricing.imageSized?.standard,
+        maxRefs:pricing.imageRefs?.[provider] ?? pricing.imageRefs?.max};
+    }
+    const req = row?.req;
+    if (!req?.tier || !(req.provider || req.engine) || !Object.entries(req).every(([k,v]) =>
+      ['tier','provider','engine'].includes(k) && typeof v === 'string' && /^[\w.-]+$/.test(v))
+      || !Number.isInteger(row.maxRefs) || row.maxRefs < n || !Number.isSafeInteger(row.credits) || row.credits <= 0) unavailable();
+    return {req,cost:row.credits,model:row.label?.[prefs.lang] || row.label?.ko || req.provider || req.engine};
+  }
+  async function asImage(file) {
+    if (!file?.size || file.size > 32*1024*1024) throw {code:'too_big'};
+    const canvas = await phLoad(file);
+    const ctx = canvas.getContext('2d');
+    ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = 'white'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    const bytes = await phJpeg(canvas);
+    if (!bytes.length || bytes.length > 5e6) throw {code:'too_big'};
+    return {type:'image/jpeg',data:b64(bytes)};
+  }
+  async function sourceOf(x) {
+    const [ref] = await riSheetRefs([rlPin(x)]);
+    if (!memoOwnSheet(ref) || SH.gone.has(ref.sid) || (SH.reel?.cloudOnly && !memoDramaSheet(ref))) changed();
+    const bytes = await shBytes(ref);
+    if (!bytes?.length || (ref.h && S.mf[ref.id]?.files?.[ref.path]?.h !== ref.h)) changed();
+    return asImage(new Blob([bytes],{type:ref.type || mime(ref.path)}));
+  }
+  // The hidden picker is short-lived. No original or EXIF is placed in the journal.
+  async function edit(x,base,check) {
+    const form = el('div',{class:'sheet-ai-form'}), frames = el('div',{class:'sheet-ai-images'});
+    const who = el('input',{maxlength:30,autocomplete:'off',value:x?.who || '',readOnly:!!x});
+    const title = el('input',{maxlength:30,autocomplete:'off',value:x ? L('새 의상','New outfit') : L('기본 시트','Base sheet')});
+    const hint = el('p',{class:'muted',role:'status'});
+    const commands = el('div',{class:'sheet-ai-actions'});
+    let image, loading = false, ended = false;
+    const figure = (label,photo) => el('figure',{},el('figcaption',{text:label}),el('img',{src:'data:image/jpeg;base64,'+photo.data,alt:label}));
+    const remove = button(L('사진 빼기','Remove photo'),()=>{ image=null; hint.textContent=''; draw(); });
+    const album = button('',()=>pick(false)), camera = button('',()=>pick(true));
+    function draw() {
+      album.textContent = image ? L('사진 교체','Replace photo') : t('photo.album');
+      camera.textContent = image ? L('다시 찍기','Retake') : t('photo.cam');
+      remove.hidden = !image; album.disabled = camera.disabled = remove.disabled = loading;
+      frames.replaceChildren();
+      if (base) frames.append(figure(x.tag,base));
+      if (image) frames.append(figure(x ? L('옷 사진','Outfit') : L('인물 사진','Portrait'),image));
+      frames.hidden = !frames.children.length;
+    }
+    async function pick(cam) {
+      if (loading || ended) return;
+      const input = el('input',{type:'file',accept:'image/*',capture:cam?'environment':null});
+      input.onchange = async () => {
+        if (!input.files?.[0] || ended) return;
+        loading = true; image=null; hint.textContent=L('사진 준비 중…','Preparing photo…'); draw();
+        try { const out = await asImage(input.files[0]); if (!ended) { image=out; hint.textContent=''; } }
+        catch { hint.textContent=L('읽을 수 있는 32MB 이하 사진으로 다시 골라 주세요.','Choose a readable photo up to 32 MB.'); }
+        finally { input.value=''; loading=false; if (!ended) draw(); }
+      };
+      input.click();
+    }
+    commands.append(album,camera);
+    form.append(el('div',{class:'muted',text:x ? L('캐릭터는 그대로 두고 옷 사진의 의상만 적용해요. 옷만 나온 사진이 좋아요.','Keep the character and use only the clothing. A garment-only photo works best.') :
+      L('옷을 입은 한 사람이 선명한 사진을 골라 주세요. 왼쪽에 얼굴, 오른쪽에 앞·옆·뒤 전신을 담아요.','Choose a clear photo of one clothed person. The sheet shows the face and three full-body views.')}),frames,commands,remove,
+      el('label',{},t('photo.name'),who),el('label',{},L('시트 이름','Sheet title'),title),hint);
+    draw();
+    try {
+      while (true) {
+        const action = await dialog({title:x?L('옷 입히기','Change outfit'):L('사진으로 AI 시트 만들기','Create an AI sheet'), extra:form,
+          buttons:[cancel,{key:L('비용 확인','Review cost'),value:'next'}]});
+        check();
+        if (action !== 'next') return null;
+        if (loading || !image || !clean(who.value) || !clean(title.value)) {
+          hint.textContent=L('사진과 인물 이름, 시트 이름을 확인해 주세요.', 'Check the photo, name and sheet title.'); continue;
+        }
+        return {who:x ? x.who : clean(who.value),title:clean(title.value),refs:base?[base,image]:[image]};
+      }
+    } finally { ended = true; form.replaceChildren(); }
+  }
+
+  async function receive(job,key,guard,visible) {
+    if (!job.asset && !job.job) {
+      if (!job.at || Date.now()-job.at < 30*60*1000) {
+        setStatus(L('접수 확인 중이에요. 중복 결제를 막기 위해 30분 동안 다시 요청할 수 없어요.', 'Waiting for confirmation. New requests are paused for 30 minutes to prevent duplicate charges.')+'\n'+job.id);
+        return;
+      }
+      const answer = await dialog({title:L('접수 여부 확인 필요','Submission unknown'),bad:true,
+        why:L('응답이 끊겨 작업 번호를 받지 못했어요. 크레딧이 사용됐을 수 있어 재요청하지 않아요. 이용 내역을 확인한 뒤에만 대기 표시를 지우세요.','No response. Credits might have been used. Check your activity before clearing this marker. No request was repeated.')+'\n'+job.id,
+        buttons:[cancel,{key:L('대기 표시 지우기','Clear marker'),value:'forget'}]});
+      guard();
+      if (answer==='forget') { await kv.updateSheetJob(key,job.id,null,true); setStatus(''); }
+      return;
+    }
+    for (let i=0;!job.asset && i<40;i++) {
+      guard();
+      if (!visible()) return;
+      setStatus(L('AI 시트를 만들고 있어요. 이 화면을 나가도 결과 확인으로 이어받을 수 있어요.', 'Generating. You can come back and check the result later.'));
+      if (i) await new Promise(r=>setTimeout(r,3000));
+      guard();
+      const state=await aiCall('GET','/v1/jobs/'+encodeURIComponent(job.job),undefined,true);
+      guard();
+      if (state.status==='running') continue;
+      if (state.status==='failed') {
+        await kv.updateSheetJob(key,job.id,null);
+        stop(L('시트를 만들지 못했어요. 원본은 그대로예요.','Sheet generation failed. Your original is unchanged.')+' · '+(state.code || state.error || 'failed'));
+      }
+      if (state.status!=='done' || !state.assetId) break;
+      job.asset=state.assetId; await kv.updateSheetJob(key,job.id,job);
+    }
+    if (!job.asset) return setStatus(later());
+    guard();
+    const bytes=await aiCall('GET','/v1/assets/'+encodeURIComponent(job.asset),undefined,true);
+    guard();
+    if (!(bytes instanceof Uint8Array) || !rlIsImg(bytes)) stop(later());
+    const ext=bytes[0]===137?'png':bytes[0]===255?'jpg':'webp', path='sheet.'+ext;
+    const type=mime(path), blob=new Blob([bytes],{type});
+    const image=await createImageBitmap(blob); image.close();
+    const sheet={who:job.who,title:job.title,tag:job.who+'('+job.title+')',path,type,bytes,
+      base:!job.outfit,key:job.id,at:Date.now(),memoGenerated:1,_memoOwner:owner()};
+    guard();
+    await kv.finishSheet(key,job.id,sheet);
+    RL.items=null;
+    if (!visible()) return;
+    const x={...sheet,shared:true,sid:'sh:'+sheet.key,grp:''};
+    SH.items=[x,...SH.items.filter(item=>item.sid!==x.sid)];
+    if (SH.reel && !SH.reel.cloudOnly) SH.reel.tab=SH.tab='shared';
+    SH.fold.delete('p\u0000'+sheet.who);
+    SH.fold.delete('g\u0000'); SH.fold.delete('w\u0000\u0000'+sheet.who);
+    shRender();
+    setStatus(L('새 시트를 이 기기에 저장했어요.','New sheet saved on this device.')+' · '+sheet.tag);
+    if (!$('#dlg-back').hidden) return;
+    const url=URL.createObjectURL(blob);
+    try {
+      const use=await dialog({title:sheet.tag,extra:el('img',{class:'big',src:url,alt:sheet.tag}),
+        why:L('원본을 유지하고 새 시트를 저장했어요. 동기화하면 결과 시트만 올려요.', 'Saved as a new sheet. Only the result syncs.'),
+        buttons:[{key:'set.close',tip:'tip.close'},...(SH.reel?[{key:L('이 시트 선택','Select sheet'),value:'use'}]:[])]});
+      if (use==='use' && visible() && SH.reel) {
+        const idx=SH.reel.picked.findIndex(y=>y.who===sheet.who);
+        if (idx<0) shReelToggle(x);
+        else { SH.reel.picked[idx]=x; shReelPaint(); }
+      }
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function start(x,recover=false) {
+    if (busy || !allowed()) return;
+    if (!prefs.token || !owner()) return problem({code:'no_auth'});
+    if (!navigator.onLine) return problem({code:'network'});
+    const token=prefs.token, key=pendingKey(), open=run, reel=SH.reel;
+    const same=()=>token===prefs.token && key===pendingKey() && apiOf()===NADO_API_DEFAULT;
+    const visible=()=>same() && allowed() && run===open && SH.reel===reel;
+    const guard=()=>{ if (!same()) changed(); };
+    const check=()=>{ if (!visible()) changed(); };
+    busy=true; picking=false; setStatus(''); refresh();
+    try {
+      check();
+      const prior=await kv.get(key);
+      check();
+      if (prior) return await receive(prior,key,guard,visible);
+      if (recover) return;
+      const base=x?await sourceOf(x):null;
+      check();
+      const draft=await edit(x,base,check);
+      if (!draft) return;
+      setStatus(L('비용 확인 중…','Checking price…'));
+      const offer=await quote(draft.refs.length,check);
+      check();
+      const msg=x?L('기존 캐릭터 시트와 옷 사진','The character sheet and outfit photo'):L('인물 사진','The portrait photo');
+      const confirm=await dialog({title:L('AI 시트 1장 만들기','Create one AI sheet'),
+        why:L('일반 등급 · 착의 · 2048 × 1152\n','General · clothed · 2048 × 1152\n')+offer.model+' · '+offer.cost+L(' 크레딧',' credits')+'\n\n'+msg+
+          L('을 나도AI와 연결된 그림 생성 공급사에 보냅니다. 위치 등 사진 파일 정보는 제거하지만 사진에 보이는 내용은 전달돼요. 사용 허락을 받은 사진만 보내세요. 결과는 서버에 보관되며 이 기기에 새 시트로 저장해요.',
+            ' will be sent to Nado AI and its image providers. File metadata is removed. Visible content is shared. Only use photos you have permission to send. The result is retained by the server and saved as a new sheet on this device.'),
+        buttons:[cancel,{key:L('동의하고 만들기','Agree and create'),value:'yes'}]});
+      if (confirm!=='yes') return setStatus('');
+      check();
+      if (base && (await sourceOf(x)).data!==base.data) changed();
+      check();
+      if (JSON.stringify(offer)!==JSON.stringify(await quote(draft.refs.length,check))) stop(L('가격이나 엔진이 바뀌어 전송하지 않았어요.', 'Price or engine changed. No request was sent.'));
+      check();
+      const job={id:crypto.randomUUID(),at:Date.now(),who:draft.who,title:draft.title,outfit:!!x};
+      await kv.claimSheet(key,job);
+      if (!visible()) { await kv.updateSheetJob(key,job.id,null,true); return; }
+      setStatus(L('AI 시트 생성 요청 중…','Submitting the sheet…'));
+      let answer;
+      try {
+        answer=await aiCall('POST','/v1/ai/image',{...offer.req,requestId:job.id,rating:'all',sheet:true,
+          imageUse:'sheet',size:'2048x1152',asyncImage:true,prompt:prompt(!!x),refs:draft.refs},true);
+      } catch(e) {
+        if ((e.status>=400 && e.status<500 && e.status!==408) || e.why?.refund==='refunded') await kv.updateSheetJob(key,job.id,null);
+        throw e;
+      }
+      job.asset=answer.assetId; job.job=answer.jobId;
+      await kv.updateSheetJob(key,job.id,job);
+      guard();
+      if (visible()) await receive(job,key,guard,visible);
+    } catch(e) {
+      if (!visible()) return;
+      const message=e.sheetMessage || (e.code==='sheet_changed' && e.message) ||
+        (e.code==='save_failed' ? L('저장 공간을 확인해 주세요.', 'Check device storage.') :
+          e.code==='pending_sheet' ? later() : L('시트를 처리하지 못했어요.', 'Unable to process the sheet.')+' · '+(e.code || 'network'));
+      const pending=await kv.get(key);
+      if (visible()) {
+        const refund=e.why?.refund;
+        const details=[message,refund==='refunded'?L('크레딧을 돌려드렸어요.','Credits were refunded.'):
+          refund==='not_charged'?L('크레딧을 사용하지 않았어요.','No credits charged.'):'',
+          pending && !message.includes(later()) ? later() : ''].filter(Boolean).join('\n');
+        setStatus(details);
+        if ($('#dlg-back').hidden) await dialog({title:L('AI 시트 확인','AI sheet status'),why:details,bad:true});
+      }
+    } finally { busy=false; refresh(); }
+  }
+})();

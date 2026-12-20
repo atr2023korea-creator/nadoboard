@@ -264,7 +264,7 @@
     if (cast.length >= REELS.maxSheets) return say(labels('캐릭터는 최대 3명까지 연결할 수 있어요.', 'Choose up to three characters.'));
     const picked = await rlPickSheets($id('b-dr-cast'), cast.length, REELS.maxSheets, false, true);
     if (!picked || !active() || draft !== state.draft || token !== prefs.token) return;
-    const newCast = picked.filter(x => !x.shared && !cast.some(c => c.sid === x.sid));
+    const newCast = picked.filter(x => memoDramaSheet(x) && !cast.some(c => c.sid === x.sid));
     if (new Set([...cast, ...newCast].map(r=>r.tag)).size !== cast.length + newCast.length)
       return say(labels('같은 이름의 시트가 있어요. 먼저 기존 시트를 빼고 다시 선택해 주세요.', 'A sheet has the same name. Remove the old one before selecting its replacement.'));
     if (scene && (!draft.scenes.includes(scene) || locked(scene) || scene.request || state.busy)) return;
@@ -357,7 +357,7 @@
     try {
       const items = [];
       const reuse = s=>s.ready && !s.request && (s.reuseOriginal ?? !s.dubbed) && !!MemoDub.dialogue(s.fields.line).text;
-      const choices = new Map((scenes.some(s=>!reuse(s) && s.cast.length) ? await rlSheetList() : []).filter(r=>!r.shared).map(r=>[r.sid,r]));
+      const choices = new Map((scenes.some(s=>!reuse(s) && s.cast.length) ? await rlSheetList() : []).filter(memoDramaSheet).map(r=>[r.sid,r]));
       if(!valid()) return;
       for(const s of scenes) {
         const label = labels('장면 ','Scene ')+(draft.scenes.indexOf(s)+1);

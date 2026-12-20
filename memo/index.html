@@ -192,6 +192,18 @@ label[for]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dlg img.big{max-width:100%;max-height:60vh;display:block;margin:0 auto 8px;border-radius:8px}
 .pref{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .pref input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:2px}
+.sheet-ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.sheet-ai-actions button{flex:1 1 40%;padding:10px 6px;min-height:44px;overflow-wrap:anywhere}
+.sheet-ai-status{line-height:1.5;overflow-wrap:anywhere}
+.sheet-ai-form{display:grid;gap:10px;min-width:0}
+.sheet-ai-form label{display:grid;gap:4px;font-weight:600}
+.sheet-ai-form input{width:100%;min-width:0;font-size:16px}
+.sheet-ai-form .sheet-ai-actions{margin:0}
+.sheet-ai-images{display:flex;gap:8px}
+.sheet-ai-images figure{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.sheet-ai-images img{width:100%;display:block;object-fit:contain;height:min(24vh,175px);background:white;border-radius:8px}
+.sheet-ai-images figcaption{font-size:13px;margin-bottom:5px}
+.sheet-ai-form button{min-height:44px}
 .ph-prev{display:block;max-width:100%;max-height:52vh;margin:0 auto 8px;border-radius:8px;background:#fff;object-fit:contain}
 .ph-name{width:100%;box-sizing:border-box;margin:4px 0 2px}
 #pull{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;z-index:60;white-space:nowrap;pointer-events:none}
@@ -453,6 +465,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
     </div>
     <div id="sh-tabs" class="row rl-tabs" role="group"><button class="ghost" data-k="name" data-i18n="sheets.sortName" data-tip-key="tip.sheetsSortName"></button><button class="ghost" data-k="work" data-i18n="sheets.sortWork" data-tip-key="tip.sheetsSortWork"></button><button class="ghost" data-k="date" data-i18n="sheets.sortDate" data-tip-key="tip.sheetsSortDate"></button></div>
     </div>
+    <div id="sheet-ai" hidden>
+      <div class="sheet-ai-actions"><button id="sheet-ai-new" class="pri"></button><button id="sheet-ai-dress"></button><button id="sheet-ai-check" hidden></button></div>
+      <p id="sheet-ai-status" class="sheet-ai-status muted" role="status" hidden></p>
+    </div>
     <div class="row" style="margin-bottom:8px"><div class="grow muted" id="sh-sum"></div></div>
     <div id="sh-list"></div>
   </section>
@@ -475,6 +491,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 <script src="client.js"></script>
 <script src="dubbing.js" defer></script>
 <script src="drama.js" defer></script>
+<script src="sheet-ai.js" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -542,8 +559,8 @@ const I18N = {
     'ri.wait': 'Claude가 장면을 구상하고 있어요…', 'ri.ready': '추천 장면을 확인하세요.', 'ri.failed': '새 추천을 받지 못했어요. 다시 시도해 주세요.',
     'ri.replace': '장면 내용을 추천으로 바꿀까요? 선택한 시트, 그림체와 길이는 유지하고 새 영상 만들기로 전환해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
     'tip.riAsk': 'AI 릴스 추천\n시트를 넣으면 해당 이미지를 읽고 영상 길이에 맞춰 추천해요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
-    'dr.single': '릴스', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '클라우드 캐릭터 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
-    'photo.make': '사진으로 시트 만들기', 'tip.photoMake': '사진으로 시트 만들기\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
+    'dr.single': '릴스', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '캐릭터 시트 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
+    'photo.make': '사진 그대로 등록', 'tip.photoMake': '사진 그대로 등록\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
     'reels.formHint': '필수 3칸만 채워도 돼요. 회색 글씨는 예시예요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
@@ -701,7 +718,7 @@ const I18N = {
     'ri.replace': 'Use this suggestion for a new video? Selected sheets, art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
     'tip.riAsk': 'AI reel idea\nSuggest a scene based on your selected sheet images and duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
     'dr.single': 'Reel', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
-    'photo.make': 'Make a sheet from a photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
+    'photo.make': 'Use original photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
     'reels.formHint': 'Only three fields are required. Grey text shows examples.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
@@ -841,6 +858,55 @@ const kv = (() => {
         tr.objectStore('kv').put(v,k);
       });
       mem.set(k,v);
+    },
+    async claimSheet(k, v) {
+      const d = await db();
+      if (!d) throw {code:'save_failed'};
+      await new Promise((resolve,reject)=>{
+        const tr=d.transaction('kv','readwrite');
+        tr.oncomplete=resolve;
+        tr.onabort=()=>reject({code:tr.error?.name==='ConstraintError'?'pending_sheet':'save_failed'});
+        tr.objectStore('kv').add(v,k);
+      });
+    },
+    // A previous tab must never overwrite or clear a newer submission.
+    async updateSheetJob(k,id,next,unconfirmed=false) {
+      const d = await db();
+      if (!d) throw {code:'save_failed'};
+      await new Promise((resolve,reject)=>{
+        const tr=d.transaction('kv','readwrite'), store=tr.objectStore('kv');
+        tr.onabort=()=>reject({code:'save_failed'}); tr.oncomplete=resolve;
+        const read=store.get(k);
+        read.onsuccess=()=>{
+          if (read.result?.id!==id || (unconfirmed && (read.result.job || read.result.asset))) return tr.abort();
+          if (next) store.put(next,k); else store.delete(k);
+        };
+      });
+      mem.delete(k);
+    },
+    // Insert a generated result and release its pending marker atomically.
+    async finishSheet(k, id, sheet) {
+      const d = await db();
+      if (!d) throw {code:'save_failed'};
+      let list;
+      await new Promise((resolve,reject) => {
+        const tr = d.transaction('kv','readwrite'), store = tr.objectStore('kv');
+        tr.onabort = () => reject({code:'save_failed'}); tr.oncomplete = resolve;
+        const pending = store.get(k);
+        pending.onsuccess = () => {
+          if (pending.result?.id !== id) return tr.abort();
+          const read = store.get('rl-shared');
+          read.onsuccess = () => {
+            list = read.result || [];
+            const base = sheet.title;
+            for (let i=2; list.some(x=>x.tag===sheet.tag); i++) {
+              sheet.title = base + ' ' + i; sheet.tag = sheet.who + '(' + sheet.title + ')';
+            }
+            list.push(sheet); store.put(list,'rl-shared'); store.delete(k);
+          };
+        };
+      });
+      mem.set('rl-shared',list); mem.delete(k);
     },
     async set(k, v) { mem.set(k, v); await tx('readwrite', s => s.put(v, k)); },
     async del(k) { mem.delete(k); await tx('readwrite', s => s.delete(k)); },
@@ -1376,7 +1442,16 @@ function memoCard(x) {
 }
 // 키보드가 올라오면 [저장] 줄까지 보이게 (12-03 폰 실기기: 글 칸이 길어 [저장]이 키보드 뒤로 숨었음)
 // → 위쪽 '키보드에 맞춰 화면 올리기'에서 함께 함
-$('#b-new').onclick = () => { memoForget(); S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true; $('#memo-text').focus(); };
+// 새 메모는 입력칸을 직접 누를 때만 키보드를 연다. 버튼으로 초점만 옮기고 녹음은 시작하지 않는다.
+function focusNewMemo(mic) {
+  const previous = document.activeElement;
+  if (previous?.matches('textarea,input') || previous?.isContentEditable) previous.blur();
+  $(mic).focus({ preventScroll: true });
+}
+$('#b-new').onclick = () => {
+  memoForget(); S.editing = null; $('#memo-text').value = ''; $('#edit-bar').hidden = true;
+  focusNewMemo('#b-mic');
+};
 $('#b-save').onclick = saveMemo;
 async function saveMemo() {
   stopMic();
@@ -1748,8 +1823,9 @@ $('#b-acct-out').addEventListener('click', async () => { const r = await dialog(
 
 const REELS = { min: 4, max: 10, def: 5, maxSheets: 3, t2v: false };
 const RL = { fold: new Set(), items: null, picks: [], adultPicks: [], busy: false, url: '', bytes: null, retries: new Map() };
-async function aiCall(method, path, body) {
-  const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+async function aiCall(method, path, body, fixedOrigin = false) {
+  if (fixedOrigin && apiOf() !== NADO_API_DEFAULT) throw {code:'no_auth'};
+  const r = await fetch(apiOf() + path, { method, ...(fixedOrigin ? {redirect:'error'} : {}), headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
   if (!r.ok) { const j = ct.includes('json') ? await r.json().catch(() => ({})) : {}; throw { code: j.error || 'http_' + r.status, status: r.status, message: j.message || '', why: j.why }; }
   return ct.includes('json') ? r.json() : new Uint8Array(await r.arrayBuffer());
@@ -1844,11 +1920,13 @@ async function rlSheetList(adult = false) {
     }
   }
   if (adult) return out;
-  const mine = await kv.get('rl-shared') || [];
+  const mine = (await kv.get('rl-shared') || []).filter(memoOwnSheet);
   mine.forEach((x, i) => out.push({ ...x, shared: true, sid: 'sh:' + x.key, grp: '', at: x.at || i + 1 })); // 예전 시트는 넣은 때가 없어 넣은 차례로 (가장 오래된 것으로)
   for (const x of await memoCloudShared(ov, mine)) out.push({ ...x, sid: 'sh:' + x.key, grp: '' }); // 다른 기기에서 [동기화]로 올린 공유받은 시트
   return out;
 }
+function memoOwnSheet(x) { return !x._memoOwner || x._memoOwner === (prefs.email || '').toLowerCase(); }
+function memoDramaSheet(x) { return !x.shared || (x.memoGenerated === 1 && memoOwnSheet(x)); }
 const rlBytes = async x => x.bytes || (x.bytes = await fileBytes(x.id, x.path));
 /* 12-17 대표님 "공유받은 시트 넣기 기능도 넣자": 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 .zip(카톡·메일·폰 저장소로 받은 것)을 골라 열면
    그 안 character.md 의 시트 그림을 폰 앱 보관함(기기 저장소, 'rl-shared')에 넣어 클라우드 시트와 같은 바둑판에 보인다. 지우기 가능. 19세(rating: 19) 묶음은 일반 쪽이라 받지 않음 */
@@ -2827,6 +2905,7 @@ function myPick(id, on) {
   if (S.pick.size) myPickPaint(); else myPickEnd();
 }
 function myPickPaint() {
+  if (S.view === 'sheets') window.memoSheetAI?.refresh();
   const n = S.pick ? S.pick.size : 0;
   $('#my-pick').hidden = !S.pick; $('header').classList.toggle('pick', !!S.pick);
   $('#my-pick-n').textContent = n ? t('my.picked', { n }) : '';
@@ -2912,14 +2991,23 @@ async function synPut(list) { SYN.list = list; await kv.set('syn-memos', list); 
 const synTitle = x => (String(x.text || '').split('\n').map(s => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/^#+\s*/, '').trim()).find(Boolean) || t('syn.noTitle')).slice(0, 60);
 function synKeep() { try { const v = $('#syn-text').value; if (v.trim()) localStorage.setItem(SYN_DRAFT, JSON.stringify({ id: SYN.cur?.id || '', text: v })); else localStorage.removeItem(SYN_DRAFT); } catch { } }
 $('#syn-text').addEventListener('input', synKeep);
+let synOpenId = 0;
 async function openSyn(again = false, x = null) {
+  const openId = ++synOpenId;
   stopMic(); show('syn', t('syn.title')); viewHist('syn', again);
   let d = null; try { d = JSON.parse(localStorage.getItem(SYN_DRAFT) || 'null'); } catch { }
-  const list = await synAll();
-  if (again && d) x = list.find(y => y.id === d.id) || null;
+  if (!x) focusNewMemo('#b-syn-mic');
+  if (again && d?.id) {
+    const list = await synAll();
+    if (openId !== synOpenId || S.view !== 'syn') return;
+    x = list.find(y => y.id === d.id) || null;
+  }
   SYN.cur = x;
   $('#syn-text').value = d?.text && (d.id || '') === (x?.id || '') ? d.text : x?.text || ''; // 저장 안 하고 나간 글은 이어서
-  synKeep(); setTimeout(() => $('#syn-text').focus(), 60);
+  synKeep();
+  if (x) setTimeout(() => {
+    if (openId === synOpenId && S.view === 'syn' && SYN.cur === x) $('#syn-text').focus();
+  }, 60);
 }
 async function renderSynList() {
   const list = await synAll(), box = $('#syn-box');
@@ -2972,7 +3060,7 @@ async function synDel(ids) { // 목록에서 먼저 빼고, 되돌리기 시간(
   지우기: 보관함 시트 → 클라우드 휴지통(30일, 되살리기 가능), 그 인물 폴더에 남은 그림이 없으면 character.md 도. PC 자동 올리기는 휴지통에 간 판을 다시 올리지 않음(nadoboard.html svUpload '-해시').
   나도메모 안 시트 → 이 폰에서 지움([시트 고르기]의 [지우기]와 같음: [동기화]로 올렸던 것은 다음 [동기화] 때 그 사본도 휴지통으로 — 안 그러면 다시 보임) */
 const SH = { items: [], gone: new Set(), vault: null, urls: [], io: null, sort: null, fold: null, reel: null, tab: '', over: null };
-async function openSheets(again) { show('sheets', t(SH.reel ? 'reels.pickT' : 'sheets.title'), SH.reel ? 'from:' + SH.reel.from : ''); viewHist('sheets', again); bgCheck(); await renderSheets(); }
+async function openSheets(again) { window.memoSheetAI?.enter(); show('sheets', t(SH.reel ? 'reels.pickT' : 'sheets.title'), SH.reel ? 'from:' + SH.reel.from : ''); viewHist('sheets', again); bgCheck(); await renderSheets(); }
 async function renderSheets() {
   const box = $('#sh-list');
   if (!SH.fold) { SH.fold = new Set(await kv.get('sh-fold') || []); SH.sort = new Set(await kv.get('sh-sort') || ['name']); if (!SH.sort.size) SH.sort.add('name'); }
@@ -2997,15 +3085,15 @@ function shRender() {
   const r = SH.reel, clsOf = x => x.shared ? 'shared' : SH.over[rlKey(x)] || x.cls || 'art';
   for (const id of ['#sh-cls', '#b-sh-imp', '#b-sh-photo']) $(id).hidden = !!(r?.adult || r?.cloudOnly);
   if (r) for (const b of $('#sh-cls').children) { const on = b.dataset.k === r.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
-  const all = SH.items.filter(x => !SH.gone.has(x.sid) && !x.same && (!r?.cloudOnly || !x.shared)), items = r && !r.adult && !r.cloudOnly ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+  const all = SH.items.filter(x => memoOwnSheet(x) && !SH.gone.has(x.sid) && !x.same && (!r?.cloudOnly || memoDramaSheet(x))), items = r && !r.adult && !r.cloudOnly ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
   $('#sh-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + (items.length ? t('sheets.sum', { n: items.length }) : '');
-  if (!items.length) { box.replaceChildren(el('p', { class: 'muted', text: t(!r ? 'sheets.none' : r.tab === 'shared' ? 'reels.cls.none.shared' : all.length ? 'reels.cls.none' : 'reels.noSheets') })); shReelPaint(); return; }
+  if (!items.length) { window.memoSheetAI?.refresh(); box.replaceChildren(el('p', { class: 'muted', text: t(!r ? 'sheets.none' : r.tab === 'shared' ? 'reels.cls.none.shared' : all.length ? 'reels.cls.none' : 'reels.noSheets') })); shReelPaint(); return; }
   SH.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { SH.io.unobserve(e.target); e.target._load?.(); } }, { rootMargin: '200px' });
   const lazy = (img, x) => { img._load = () => shBytes(x).then(bs => { const u = URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })); SH.urls.push(u); img.src = u; }).catch(() => { }); SH.io.observe(img); return img; };
   const byWork = SH.sort.has('work'), byDate = SH.sort.has('date'), rowByName = SH.sort.has('name') || !byDate;
   const workOf = x => x.grp || t('sheets.memoShort'), newest = xs => Math.max(0, ...xs.map(x => x.at || 0));
   const cell = x => {
-    const b = el('button', { class: 'rl-c', 'data-id': x.sid, 'data-tip-key': r ? 'tip.sheetsReelOne' : 'tip.sheetsOne', on: { click: () => S.pick ? myPick(x.sid, !S.pick.has(x.sid)) : r ? shReelToggle(x) : shShow(x) } },
+    const b = el('button', { class: 'rl-c', 'data-id': x.sid, 'data-tip-key': r ? 'tip.sheetsReelOne' : 'tip.sheetsOne', on: { click: () => S.pick ? myPick(x.sid, !S.pick.has(x.sid)) : window.memoSheetAI?.choose(x) || (r ? shReelToggle(x) : shShow(x)) } },
       lazy(el('img', { alt: x.title || x.who }), x), el('b', { class: 'rl-n' }), el('span', { text: x.title || t('reels.base') }), r?.adult ? el('small', { class: 'muted', text: x.age || t('reels.sheetAgeMissing') }) : null, byWork ? null : el('small', { class: 'muted sh-work', text: workOf(x) }));
     if (!r?.adult) myHold(b, () => myPick(x.sid, true));
     return b;
@@ -3060,11 +3148,12 @@ function shReelPaint() {
   for (const c of $('#sh-list').querySelectorAll('button[data-id]')) { const k = r.picked.findIndex(y => y.sid === c.dataset.id); c.classList.toggle('on', k >= 0); c.setAttribute('aria-pressed', k >= 0 ? 'true' : 'false'); const n = c.querySelector('.rl-n'); if (n) n.textContent = k >= 0 ? String(k + 1) : ''; }
 }
 const shBytes = async x => x.bytes || rlBytes(x);
-async function shShow(x) { // 크게 보기 (닫기만)
+async function shShow(x) {
   let bs; try { bs = await shBytes(x); } catch (e) { return problem(e); }
   const u = URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) }));
-  await dialog({ title: (x.who ? x.who + ' · ' : '') + (x.title || t('reels.base')), extra: el('img', { class: 'big', src: u, alt: x.title || x.who }), buttons: [{ key: 'set.close', tip: 'tip.close' }] });
+  const action = await dialog({ title: (x.who ? x.who + ' · ' : '') + (x.title || t('reels.base')), extra: el('img', { class: 'big', src: u, alt: x.title || x.who }), buttons: [{ key: 'set.close', tip: 'tip.close' }, ...(window.memoSheetAI?.previewButtons() || [])] });
   URL.revokeObjectURL(u);
+  if (action === 'outfit') window.memoSheetAI?.start(x);
 }
 async function shDel(ids) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 실제로 지운다
   const sel = SH.items.filter(x => ids.includes(x.sid) && !SH.gone.has(x.sid)), cut = sel.filter(x => x.vault || x.shared);
@@ -3139,7 +3228,7 @@ async function memoCommit(w, changes) {
 }
 async function memoSync() { // flush(true) 안에서: 큐(메모·그림) 다음
   const shared = await kv.get('rl-shared') || [];
-  const upS = shared.filter(x => !x.up && x.bytes), trS = await kv.get('memo-trash-shared') || [];
+  const upS = shared.filter(x => memoOwnSheet(x) && !x.up && x.bytes), trS = await kv.get('memo-trash-shared') || [];
   const upN = (await kv.get('syn-memos') || []).filter(x => x.dirty), trN = await kv.get('memo-trash-syn') || [];
   if (!upS.length && !trS.length && !upN.length && !trN.length) return 0;
   let ov = await client.overview(); S.overview = ov; await kv.set('ov', ov);
@@ -3153,7 +3242,7 @@ async function memoSync() { // flush(true) 안에서: 큐(메모·그림) 다음
   if (upS.length) {
     const w = await workOf('shared'), ch = [], done = [];
     for (const x of upS) {
-      const img = memoSheetPath(x), { bytes, ...info } = x;
+      const img = memoSheetPath(x), { bytes, _memoOwner, ...info } = x;
       ch.push({ path: img, h: (await memoPut(bytes)).h }, { path: `sheets/${x.key}.json`, h: (await memoPut(enc(JSON.stringify({ ...info, img, up: undefined })))).h }); done.push(x.key);
     }
     await memoCommit(w, ch);

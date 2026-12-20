@@ -536,10 +536,12 @@ const I18N = {
     'dub.reuse':'기존 원본 영상 사용 · 대사만 변경', 'dub.go':'만들기', 'dub.title':'한국어 음성 영상', 'dub.tip':'대사가 있으면 한국어 음성과 입 맞춤까지 자동으로 완성합니다. 한 장면에 한 명만 말할 수 있어요. 효과음은 괄호에 적어 주세요.',
     'rl.language':'언어', 'rl.korean':'한국어', 'reels.f.situation':'상황', 'reels.ph.situation':'약속 장소에 전 연인이 나타난다.', 'tip.reelsFSituation':'장면의 사건이나 갈등, 행동의 계기를 적어요.', 'rl.sketchHint':'* 표시는 필수예요. 상황에는 사건의 계기를 적어 주세요.', 'rl.auto':'대사가 있으면 더빙·입 맞춤 자동 적용', 'rl.speaking':'한국어 더빙·입 맞춤 자동 적용', 'rl.silent':'대사 없음 · 더빙과 입 맞춤 생략', 'rl.singleSpeaker':'한 사람이 말하는 대사만 입력해 주세요.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'영상 길이 1초 늘리기', 'rl.downSec':'영상 길이 1초 줄이기',
     'ri.ask': 'AI 추천', 'ri.more': '다시 추천', 'ri.cost': '글 AI 크레딧 사용', 'ri.use': '이 장면 쓰기',
-    'ri.confirm': 'Claude가 한 장면을 추천해요. 추천할 때마다 글 AI 크레딧을 사용해요. 작성 중인 글과 사진은 보내지 않아요.',
+    'ri.invalidName':'인물 이름과 시트 표기는 각각 줄바꿈 없이 80자까지 쓸 수 있어요.', 'ri.invalidSec':'영상 길이를 4~10초 사이의 정수로 입력해 주세요.', 'ri.checking':'선택한 시트를 확인하고 있어요.', 'ri.changed':'설정이 바뀌어 이전 추천을 적용하지 않았어요. 이미 보낸 요청은 크레딧을 사용할 수 있어요.',
+    'ri.sheetConfirm':'{tags}\n\nClaude AI에 위 시트의 축소 이미지, 이름과 시트 제목, 외모·의상 설정(각 최대 240자)을 보내 {s}초 장면을 추천받아요. 추천 1회에 글 AI 크레딧을 최대 {c}개 사용해요. 영상은 자동으로 만들지 않아요.',
+    'ri.confirm': '선택한 시트 없이 Claude가 한 장면을 추천해요. 추천할 때마다 글 AI 크레딧을 사용해요. 작성 중인 글과 사진은 보내지 않아요.',
     'ri.wait': 'Claude가 장면을 구상하고 있어요…', 'ri.ready': '추천 장면을 확인하세요.', 'ri.failed': '새 추천을 받지 못했어요. 다시 시도해 주세요.',
-    'ri.replace': '작성 중인 여섯 칸을 추천 내용으로 바꿀까요? 등장인물 칸의 시트 표기도 바뀝니다. 그림체와 영상 길이는 유지해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
-    'tip.riAsk': 'AI 릴스 추천\n선택한 길이에 맞는 새 장면을 추천받아요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
+    'ri.replace': '장면 내용을 추천으로 바꿀까요? 선택한 시트, 그림체와 길이는 유지하고 새 영상 만들기로 전환해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
+    'tip.riAsk': 'AI 릴스 추천\n시트를 넣으면 해당 이미지를 읽고 영상 길이에 맞춰 추천해요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
     'dr.single': '릴스', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '클라우드 캐릭터 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
     'photo.make': '사진으로 시트 만들기', 'tip.photoMake': '사진으로 시트 만들기\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
@@ -692,10 +694,12 @@ const I18N = {
     'dub.reuse':'Reuse original video · update dialogue only', 'dub.go':'Create', 'dub.title':'Korean voice video', 'dub.tip':'Spoken lines get Korean speech and lip sync automatically. Use one speaker per scene and put sounds in parentheses.',
     'rl.language':'Language', 'rl.korean':'Korean', 'reels.f.situation':'Situation', 'reels.ph.situation':'An ex shows up at the meeting spot.', 'tip.reelsFSituation':'What happens to trigger the action?', 'rl.sketchHint':'Fill in the starred fields, including place and time.', 'rl.auto':'Dialogue gets automatic dubbing and lip sync', 'rl.speaking':'Korean dubbing and lip sync on', 'rl.silent':'No dialogue · video only', 'rl.singleSpeaker':'Use one speaker per scene.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'Add one second', 'rl.downSec':'Remove one second',
     'ri.ask': 'AI idea', 'ri.more': 'Try another', 'ri.cost': 'Uses text AI credits', 'ri.use': 'Use this scene',
-    'ri.confirm': 'Claude will suggest one scene. Each suggestion uses text AI credits. Your draft and images stay on this device.',
+    'ri.invalidName':'Use a name and sheet tag of up to 80 characters each on a single line.', 'ri.invalidSec':'Enter a whole number from 4 to 10 seconds.', 'ri.checking':'Checking selected sheets…', 'ri.changed':'Settings changed. The previous suggestion was not applied. Requests already sent may use credits.',
+    'ri.sheetConfirm':'{tags}\n\nSend resized sheet images, names, sheet titles and appearance and outfit details (up to 240 characters each) to Claude AI for a {s}-second scene. This uses up to {c} text AI credits. No video will be generated.',
+    'ri.confirm': 'Claude will suggest one scene without character sheets. Each suggestion uses text AI credits. Your draft and images stay on this device.',
     'ri.wait': 'Claude is writing a scene…', 'ri.ready': 'Review the suggested scene.', 'ri.failed': 'Could not get a new suggestion. Please try again.',
-    'ri.replace': 'Replace all six fields, including character sheet tags? Your art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
-    'tip.riAsk': 'AI reel idea\nSuggest a scene for your duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
+    'ri.replace': 'Use this suggestion for a new video? Selected sheets, art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
+    'tip.riAsk': 'AI reel idea\nSuggest a scene based on your selected sheet images and duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
     'dr.single': 'Reel', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
     'photo.make': 'Make a sheet from a photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
@@ -2244,7 +2248,13 @@ function rlFill(x) {
   $('#rl-sec').value = String(x?.sec ?? REELS.def);
   $('#rl-rate').value = 'all'; rlRate(); rlFitFields();
 }
-function rlSave() { rlVoiceNote(); rlFitFields(); RL.picks = RL.picks.filter(x => rlFullText().includes(x.tag)); try { localStorage.setItem(RL_DRAFT, JSON.stringify(rlValues())); } catch { } }
+function rlSave() {
+  rlVoiceNote(); rlFitFields();
+  const draft = rlValues();
+  RL.picks = draft.picks;
+  $('#rl-ideas').dispatchEvent(new Event('reel-context'));
+  try { localStorage.setItem(RL_DRAFT, JSON.stringify(draft)); } catch { }
+}
 function rlLoad() { let x = null; try { x = JSON.parse(localStorage.getItem(RL_DRAFT) || 'null'); } catch { } rlFill(x || { art: prefs.rlArt }); }
 for (const q of [...RL_FIELDS.map(f => f[1]), '#rl-art', '#rl-sec']) for (const ev of ['input', 'change']) $(q).addEventListener(ev, rlSave);
 // [새로고침]: 이 화면의 값만 처음 상태로, 6초 동안 되돌리기. 만드는 중인 작업·만든 영상·[내 릴스]는 그대로
@@ -2331,7 +2341,49 @@ async function createGeneralReel() {
   } catch(e) { note(e.message || e.code || 'network'); }
   finally { RL.busy = false; $('#b-rl-go').disabled = false; }
 }
-// Only send duration, UI language and prior AI suggestions. Never submit draft text or images.
+
+// A sheet recommendation is opt-in. Only resolve explicit picker pins, never
+// lookalike names in typed prose, paths, whole works or the adult picker.
+async function riSheetRefs(pins) {
+  if (!pins.length) return [];
+  if (pins.length > REELS.maxSheets || pins.some(p => !p.sid || !p.tag)) throw rlSheetError();
+  const list = await rlSheetList(false);
+  const refs = pins.map(pin => {
+    const hit = list.filter(x => x.sid === pin.sid);
+    if (hit.length !== 1) throw rlSheetError(pin.tag);
+    return rlNamedSheet(rlCheckSheet(pin, hit[0]));
+  });
+  for (const key of [r=>r.who, r=>r.tag, r=>r.h || r.sid]) {
+    const ids = refs.map(key);
+    if (ids.some(x => !x) || new Set(ids).size !== ids.length) throw rlSheetError();
+  }
+  return refs;
+}
+function riSheetCast(refs) {
+  const excerpt = value => String(value || '').replace(/\s+/g,' ').trim().slice(0,240).replace(/[\ud800-\udbff]$/,'');
+  return refs.map(({who,tag,look,outfit}) => ({who,tag,look:excerpt(look),outfit:excerpt(outfit)}));
+}
+// Draw only the selected picture on a fresh canvas to remove original metadata.
+// Process one at a time so up to three source images need not be decoded at once.
+async function riSheetImage(ref) {
+  let image;
+  try {
+    const bytes = await rlBytes(ref);
+    if (!bytes?.length || (ref.h && S.mf[ref.id]?.files?.[ref.path]?.h !== ref.h)) throw rlSheetError(ref.tag);
+    image = await createImageBitmap(new Blob([bytes], {type:ref.type || mime(ref.path)}));
+    const canvas = document.createElement('canvas'), scale = Math.min(1,1024/Math.max(image.width,image.height));
+    canvas.width = Math.max(1,Math.round(image.width*scale));
+    canvas.height = Math.max(1,Math.round(image.height*scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.9));
+    if (!blob?.size || blob.type !== 'image/jpeg' || blob.size > 5000000) throw rlSheetError(ref.tag);
+    return {type:blob.type, data:b64(new Uint8Array(await blob.arrayBuffer()))};
+  } catch { throw rlSheetError(ref.tag); }
+  finally { image?.close(); }
+}
+
 (() => {
   const panel = $('#rl-ideas'), preview = $('#ri-preview'), ask = $('#b-rl-idea'), use = $('#b-ri-use');
   const rate = $('#rl-rate'), note = $('#ri-status');
@@ -2348,51 +2400,104 @@ async function createGeneralReel() {
     $('#ri-fields').textContent = suggestion ? ['who','mood','place','situation','act','cam','line'].filter(k=>suggestion[k]).map(k=> t('reels.f.' + k) + ' · ' + suggestion[k]).join('\n') : '';
   }
   function reset() {
-    version++; suggestion = null; history = []; note.textContent = ''; paint();
+    version++; suggestion = null; previewContext = null; history = []; note.textContent = ''; paint();
   }
   rate?.addEventListener('change', reset);
-  $('#rl-sec').addEventListener('input', reset);
+  for (const ev of ['input','change']) $('#rl-sec').addEventListener(ev, () => { history = []; });
   $('#b-rl-reset').addEventListener('click', reset);
   new MutationObserver(reset).observe($('#rl-single-form'), { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(reset).observe($('#v-reels'), { attributes: true, attributeFilter: ['hidden'] });
-  if (rate && $('#rl-rate-note')) new MutationObserver(reset).observe($('#rl-rate-note'), { attributes: true, attributeFilter: ['hidden'] });
-  const confirm = async (key, why, tip) => (await dialog({ title: t(key), why: t(why), buttons: [
+  if (rate && $('#rl-rate-note')) new MutationObserver(() => { if (panel.hidden === general()) reset(); }).observe($('#rl-rate-note'), { attributes: true, attributeFilter: ['hidden'] });
+  const confirm = async (key, why, tip, details) => (await dialog({ title: t(key), why: t(why, details), buttons: [
     { key: 'dlg.cancel', tip: 'tip.cancel' }, { key, tip, value: 'yes' }
   ] })) === 'yes';
+  const signature = (pins = rlValues().picks) => JSON.stringify([prefs.lang, $('#rl-sec').value, pins]);
+  let previewContext = null, activeContext = null;
+  const current = ctx => valid(ctx.version,ctx.token) && ctx.key === signature();
+  const changed = () => { reset(); if (general()) note.textContent = t('ri.changed'); };
+  panel.addEventListener('reel-context', () => {
+    const ctx = activeContext || previewContext;
+    if (ctx && ctx.version === version && (!valid(ctx.version,ctx.token) || ctx.key !== signature(RL.picks))) changed();
+  });
+  const check = ctx => { if (!current(ctx)) throw {code:'idea_changed'}; };
+  const fingerprint = refs => JSON.stringify([refs.map(rlPin), riSheetCast(refs)]);
   ask.onclick = async () => {
     const v = version, token = prefs.token, sec = seconds();
     if (pending || !valid(v, token)) return;
     if (!token) return loginFail({ code: 'no_auth' });
     if (!navigator.onLine) return problem({ code: 'network' });
-    pending = true; paint();
+    const pins = rlValues().picks, ctx = {version:v,token,key:signature(pins)};
+    const language = prefs.lang === 'en' ? 'English' : 'Korean';
+    pending = true; activeContext = ctx; paint();
     try {
-      if (!await confirm(ask.dataset.i18n, 'ri.confirm', 'tip.riAsk') || !valid(v, token)) return;
+      let payload;
+      if (pins.length) {
+        if (Number($('#rl-sec').value)!==sec) { note.textContent = t('ri.invalidSec'); return; }
+        if (pins.length > REELS.maxSheets) { note.textContent = t('reels.tooMany',{n:pins.length,max:REELS.maxSheets}); return; }
+        note.textContent = t('ri.checking');
+        const refs = await riSheetRefs(pins);
+        check(ctx);
+        const cast = riSheetCast(refs);
+        if (cast.some(c=>[c.who,c.tag].some(name=>typeof name!=='string' || name.length>80 || /[\x00-\x1f]/.test(name) || name.trim()!==name))) {
+          note.textContent = t('ri.invalidName'); return;
+        }
+        ctx.sheet = fingerprint(refs);
+        const input = JSON.stringify({language, seconds:sec, cast});
+        // The server enforces this upper bound before reserving text credits.
+        const cap = Math.ceil((Math.ceil((1000+input.length)*1.5)+cast.length*1399)*0.0005+1.625);
+        if (!await confirm(ask.dataset.i18n,'ri.sheetConfirm','tip.riAsk',{s:sec,c:cap,tags:rlSheetNote(refs)})) { note.textContent=''; return; }
+        check(ctx);
+        const fresh = await riSheetRefs(pins);
+        check(ctx);
+        if (ctx.sheet !== fingerprint(fresh)) throw rlSheetError();
+        const images=[];
+        for (const ref of fresh) { images.push(await riSheetImage(ref)); check(ctx); }
+        payload = {task:'memo-reel-sheet-idea', input, images, memoDubCap:cap};
+      } else {
+        if (!await confirm(ask.dataset.i18n, 'ri.confirm', 'tip.riAsk')) return;
+        payload = {task:'memo-reel-idea', input:JSON.stringify({language,seconds:sec,previous:history})};
+      }
+      check(ctx);
       note.textContent = t('ri.wait');
-      const input = JSON.stringify({ language: prefs.lang === 'en' ? 'English' : 'Korean', seconds: sec, previous: history });
-      const answer = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'memo-reel-idea', rating: 'all', input, maxTokens: 650 });
-      if (!valid(v, token) || sec !== seconds()) return;
+      const answer = await aiCall('POST', '/v1/ai/text', { requestId:rlRid(), rating:'all', maxTokens:650, ...payload });
+      check(ctx);
       let scene;
       try { scene = rlSceneFields(JSON.parse(answer.text)); } catch {}
       if (!scene || RL_FIELDS.some(([k,,required]) => typeof scene[k] !== 'string' || scene[k].length > 800 || (required && !scene[k].trim()))) throw { code: 'invalid_reel_idea' };
-      suggestion = scene;
-      history = [...history.slice(-4), scene.act.slice(0, 180)];
+      if (pins.length) {
+        if (scene.who !== pins.map(p=>p.tag).join(', ')) throw {code:'invalid_reel_idea'};
+      } else history = [...history.slice(-4), scene.act.slice(0,180)];
+      suggestion = scene; previewContext = ctx;
       note.textContent = t('ri.ready');
     } catch (e) {
       if (!valid(v, token)) return;
+      if (!current(ctx)) return changed();
+      if (e.code === 'sheet_changed') { reset(); note.textContent = e.message; return; }
       note.textContent = t('ri.failed');
       if (e.code !== 'invalid_reel_idea') await problem(e);
-    } finally { pending = false; paint(); }
+    } finally { activeContext = null; pending = false; paint(); }
   };
   use.onclick = async () => {
-    const v = version, token = prefs.token, old = rlValues();
-    if (pending || !suggestion || !valid(v, token)) return;
+    const ctx = previewContext, old = rlValues();
+    if (pending || !suggestion || !ctx) return;
+    if (!current(ctx)) return changed();
     pending = true; paint();
     try {
       if (Object.values(old.fields).some(Boolean) && !await confirm('ri.use', 'ri.replace', 'tip.riUse')) return;
-      if (!valid(v, token) || JSON.stringify(old) !== JSON.stringify(rlValues())) return;
+      check(ctx);
+      if (ctx.sheet && ctx.sheet !== fingerprint(await riSheetRefs(old.picks))) throw rlSheetError();
+      check(ctx);
+      if (JSON.stringify(old) !== JSON.stringify(rlValues())) return changed();
       for (const [k, q] of RL_FIELDS) $(q).value = suggestion[k];
-      rlSave(); suggestion = null; note.textContent = t('ri.used');
+      RL.reuse = null; $('#rl-reuse').checked = false; $('#rl-reuse-row').hidden = true;
+      previewContext = null; suggestion = null;
+      rlSave(); note.textContent = t('ri.used');
       $('#rl-f-place').focus();
+    } catch(e) {
+      if (!valid(ctx.version,ctx.token)) return;
+      if (e.code === 'sheet_changed') { reset(); note.textContent = e.message; return; }
+      if (!current(ctx)) return changed();
+      await problem(e);
     } finally { pending = false; paint(); }
   };
   paint();

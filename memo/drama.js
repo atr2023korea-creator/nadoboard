@@ -10,6 +10,8 @@
   const say = message => { $id('dr-status').textContent = message; $id('dr-status').hidden = !message; };
   const button = (text, run, disabled = false, cls) => el('button', { text, class: cls, disabled, on: { click: run } });
   const clipKey = (key, scene) => `${key}:clip:${scene.id}`;
+  const activeClip = (key,s) => clipKey(key,s)+(s.useDub ? ':dub' : '');
+  const cleanupClip = (key,s) => Promise.all(['',':dub'].map(end=>kv.del(clipKey(key,s)+end)));
   const outputKey = key => `${key}:output`;
   const active = () => state.key === draftKey();
   const save = () => kv.set(state.key, state.draft);
@@ -18,10 +20,14 @@
 
   async function load() {
     const key = draftKey();
-    if (state.key === key) return;
-    state.key = key;
-    state.draft = await kv.get(key) || empty();
-    state.output = await kv.get(outputKey(key)) || null;
+    if (state.key === key) { if (state.draft.scenes.some(locked)) void pump(); return; }
+    const draft = await kv.get(key) || empty(), output = await kv.get(outputKey(key));
+    if (draftKey() !== key) return;
+    state.key = key; state.draft = draft; state.output = output;
+    for (const scene of draft.scenes) if (scene.pending) {
+      await bgRemember({ jobId: scene.pending, at: Date.now(), info: { kind: 'reels', drama: {key, id: scene.id} } });
+    }
+    if (draft.scenes.some(s => s.pending)) { void bgCheck(); void pump(); }
   }
 
   async function selectMode(drama) {
@@ -49,62 +55,91 @@
   }
 
   function paint() {
-    if (!state.mode || !active()) return;
+    if (!state.mode || !active() || !state.draft) return;
     const { scenes, cast, suggestions } = state.draft;
+    const freeze = state.busy || scenes.some(locked);
+    const focus = document.activeElement, focused = focus?.closest('.dr-scene');
+    const slot = focused ? [...focused.querySelectorAll('textarea,input')].indexOf(focus) : -1;
     const open = new Set([...$id('dr-scenes').querySelectorAll('details[open]')].map(x => x.dataset.id));
     for (const url of state.urls.splice(0)) URL.revokeObjectURL(url);
     $id('dr-cast').replaceChildren(...cast.map(c => button(c.tag, async () => {
       state.draft.cast = cast.filter(x => x.sid !== c.sid);
       for (const scene of scenes) scene.cast = scene.cast.filter(id => id !== c.sid);
       await save(); paint();
-    }, state.busy)));
+    }, freeze)));
     const latest = suggestions.at(-1) || '';
     $id('dr-suggestion').hidden = !latest || latest === state.draft.idea;
     $id('dr-suggested').textContent = latest;
     $id('dr-scenes').replaceChildren(...scenes.map((scene, i) => sceneEditor(scene, i, open.has(scene.id) || !open.size && i === 0)));
+    if (slot >= 0) {
+      const group = [...$id('dr-scenes').children].find(g => g.dataset.id === focused.dataset.id);
+      const next = group?.querySelectorAll('textarea,input')[slot];
+      if (next && !next.disabled) {
+        next.focus({preventScroll:true});
+        if (next.tagName === 'TEXTAREA') next.setSelectionRange(focus.selectionStart, focus.selectionEnd);
+      }
+    }
     $id('dr-tools').hidden = !scenes.length;
-    $id('b-dr-add').disabled = state.busy || scenes.length >= 10;
-    $id('b-dr-all').disabled = state.busy || !scenes.some(s => !s.ready && !s.pending);
-    $id('b-dr-export').disabled = state.busy || !scenes.length || scenes.some(s => !s.ready || s.pending);
-    $id('b-dr-write').disabled = state.busy || scenes.some(s => s.pending);
-    for (const id of ['b-dr-idea', 'b-dr-cast', 'b-dr-accept', 'dr-idea', 'dr-count']) $id(id).disabled = state.busy;
-    paintOutput();
+    $id('b-dr-add').disabled = freeze || scenes.length >= 10;
+    const all = $id('b-dr-all');
+    const remaining = scenes.filter(s => !s.ready && !locked(s)).length;
+    all.disabled = state.busy || !remaining;
+    all.textContent = (remaining === scenes.length ? labels('모든 장면 만들기', 'Generate all scenes') : t('dr.all')) + ' (' + remaining + ')';
+    $id('dr-batch').hidden = !scenes.length;
+    $id('dr-batch').replaceChildren(button(all.textContent, () => all.click(), all.disabled, 'pri'));
+
+    const undubbed = scenes.filter(s=>!s.dubbed && (!s.ready || s.fields.line?.trim()));
+    if (undubbed.length) {
+      const dubAll = button(MemoDub.title()+' ('+undubbed.length+')',()=>dubScenes(undubbed),freeze);
+      dubAll.dataset.tipKey = 'dub.tip'; $id('dr-batch').append(dubAll);
+    }
+    $id('b-dr-export').disabled = freeze || !scenes.length || scenes.some(s => !s.ready);
+    $id('b-dr-write').disabled = freeze;
+    for (const id of ['b-dr-idea', 'b-dr-cast', 'b-dr-accept', 'dr-idea', 'dr-count']) $id(id).disabled = freeze;
+    paintOutput(); progress();
   }
 
   function sceneEditor(scene, i, open) {
     const { cast, scenes } = state.draft;
-    const disabled = state.busy || !!scene.pending;
+    const disabled = state.busy || locked(scene), editingDisabled = disabled || !!scene.request, freeze = state.busy || scenes.some(locked);
     const heading = `${labels('장면', 'Scene')} ${i + 1}${scene.pending ? ' · ' + labels('만드는 중', 'Generating') : scene.ready ? ' · ' + labels('영상 있음', 'Video ready') : ''}`;
     const form = el('div', { class: 'dr-fields' }, ...fields.map(key => {
-      const input = el('textarea', { rows: key === 'act' ? 2 : 1, maxlength: 800, disabled });
+      const input = el('textarea', { rows: key === 'act' ? 2 : 1, maxlength: 800, disabled: editingDisabled });
       input.value = scene.fields[key];
       input.addEventListener('input', () => { scene.fields[key] = input.value; void save(); });
       return el('label', {}, t('reels.f.' + key), input);
     }));
-    const duration = el('input', { type: 'number', min: 4, max: 10, value: scene.seconds, disabled, on: { change: e => {
+    const duration = el('input', { type: 'number', min: 4, max: 10, value: scene.seconds, disabled: editingDisabled, on: { change: e => {
       scene.seconds = Math.min(10, Math.max(4, Math.round(Number(e.target.value)) || 6)); e.target.value = scene.seconds; void save();
     } } });
     const selected = el('div', { class: 'row dr-actions' }, ...cast.map(c => el('label', {}, el('input', {
-      type: 'checkbox', checked: scene.cast.includes(c.sid), disabled,
+      type: 'checkbox', checked: scene.cast.includes(c.sid), disabled: editingDisabled,
       on: { change: e => { scene.cast = e.target.checked ? [...scene.cast, c.sid] : scene.cast.filter(id => id !== c.sid); void save(); } },
     }), c.tag)));
     const move = delta => { const dest = i + delta; [scenes[i], scenes[dest]] = [scenes[dest], scenes[i]]; invalidateOutput(); void save(); paint(); };
     const actions = el('div', { class: 'row dr-actions' },
-      button(labels('위로', 'Move up'), () => move(-1), disabled || !i),
-      button(labels('아래로', 'Move down'), () => move(1), disabled || i === scenes.length - 1),
+      button(labels('위로', 'Move up'), () => move(-1), freeze || !i),
+      button(labels('아래로', 'Move down'), () => move(1), freeze || i === scenes.length - 1),
       button(labels('장면 빼기', 'Remove scene'), async () => {
         if (!(await confirm(labels('이 장면과 저장된 영상을 숏드라마에서 뺄까요?', 'Remove this scene and its saved clip from the drama?')))) return;
         state.draft.scenes = scenes.filter(x => x !== scene);
-        invalidateOutput(); await save(); await kv.del(clipKey(state.key, scene)); paint();
-      }, disabled || scenes.length < 2),
-      button(scene.ready ? labels('이 장면 다시 만들기', 'Regenerate scene') : labels('이 장면 만들기', 'Generate scene'), () => runScenes([scene]), disabled, 'pri'));
+        invalidateOutput(); await save(); await cleanupClip(state.key, scene); paint();
+      }, freeze || scenes.length < 2),
+      button(locked(scene) ? labelOf(scene) : scene.failed || scene.request ? labels('이 장면 재시도', 'Retry scene') : scene.ready ? labels('이 장면 다시 만들기', 'Regenerate scene') : labels('이 장면 만들기', 'Generate scene'), () => runScenes([scene]), disabled, 'pri'));
     const group = el('details', { class: 'dr-scene', 'data-id': scene.id, open }, el('summary', { text: heading }), form, el('div', { class: 'dr-trim' }, el('label', {}, labels('영상 길이(초)', 'Duration (sec)'), duration)), selected, actions);
+    if (scene.request && !locked(scene)) group.append(el('p', { class: 'muted', text: labels('이전 요청을 같은 작업 번호로 다시 확인해요.', 'Retry to recover the previous request using its original ID.') }));
+    if (scene.failed && !locked(scene)) group.append(button(labels('실패 원인 보기 · ', 'View error · ') + scene.failed, () => rlFail({ code: scene.failed, message: scene.failureMessage })));
+    const dubButton = button(MemoDub.title(),()=>dubScenes([scene]),freeze);
+    dubButton.dataset.tipKey = 'dub.tip'; actions.append(dubButton);
+    if (scene.dubbed) actions.append(button(scene.useDub ? labels('원본 사용','Use original') : labels('더빙본 사용','Use dub'),()=>{
+      scene.useDub = !scene.useDub; delete scene.start; delete scene.end; invalidateOutput(); void save(); paint();
+    },freeze));
     if (scene.ready) addPreview(group, scene, disabled);
     return group;
   }
 
   async function addPreview(group, scene, disabled) {
-    const clip = await kv.get(clipKey(state.key, scene));
+    const clip = await kv.get(activeClip(state.key, scene));
     if (!group.isConnected || !clip) return;
     const url = URL.createObjectURL(clip);
     state.urls.push(url);
@@ -182,19 +217,166 @@
       if (!active()) return;
       state.draft.scenes = JSON.parse(answer.text).map(({ cast: slots, ...sceneFields }) => ({ id: rlRid(), fields: sceneFields, cast: slots.map(n => cast[n - 1]?.sid).filter(Boolean), seconds: 6 }));
       invalidateOutput(); await save();
-      for (const scene of scenes) await kv.del(clipKey(state.key, scene));
+      for (const scene of scenes) await cleanupClip(state.key, scene);
       say(labels('장면별 대본과 캐릭터를 확인한 뒤 영상을 만들어 주세요.', 'Review each scene and its characters before generating video.'));
     }, e => rlFail(e, 'text'));
   };
 
+  // One confirmed batch may join another while its videos are running.
+  const work = new Map();
+  const locked = scene => !!scene.pending || work.has(scene);
+  const labelOf = scene => {
+    if (scene.pending) return labels('영상 생성 중', 'Generating video');
+    if (work.has(scene)) return work.get(scene).phase;
+    if (scene.queued && !scene.request) return labels('대기 중단 · 다시 시작', 'Queue paused · restart');
+    if (scene.failed || scene.request) return labels('다시 시도 가능', 'Retry available');
+    return scene.ready ? labels('영상 있음', 'Video ready') : '';
+  };
+  function progress() {
+    if (!state.mode || !active() || !state.draft) return;
+    const scenes = state.draft.scenes;
+    let queued = 0, running = 0, done = 0, failed = 0;
+    scenes.forEach((s,i) => {
+      if (s.pending || work.get(s)?.running) running++;
+      else if (work.has(s)) queued++;
+      else if (s.failed || s.request || s.queued) failed++;
+      else if (s.ready) done++;
+      const group = $id('dr-scenes').children[i];
+      const h = group?.querySelector('summary');
+      const action = group?.querySelector('button.pri');
+      if (locked(s) && action) action.textContent = labelOf(s);
+      if (h) h.textContent = [labels('장면 ', 'Scene ') + (i+1), labelOf(s)].filter(Boolean).join(' · ');
+    });
+    $id('dr-progress').hidden = !(running || queued || failed || done);
+    $id('dr-progress').textContent = labels(
+      '완료 '+done+'/'+scenes.length+' · 진행 '+running+' · 대기 '+queued+' · 재시도 '+failed,
+      done+'/'+scenes.length+' ready · '+running+' active · '+queued+' queued · '+failed+' to retry');
+  }
+  let pumping = false, timer;
+  const current = item => item.draft === state.draft && item.key === draftKey() && item.token === prefs.token && item.draft.scenes.includes(item.scene);
+  async function pump() {
+    if (pumping) return;
+    pumping = true;
+    clearTimeout(timer);
+    try {
+      for (const [s,item] of work) if (!item.running && !current(item)) work.delete(s);
+      if (!prefs.token || !active() || !work.size) return;
+      const limit = await bgLimit(2);
+      const ids = new Set((await bgList()).filter(x => !x.info?.drama || x.info.drama.key === draftKey()).map(x => x.jobId));
+      for (const s of state.draft?.scenes || []) if (s.pending) ids.add(s.pending);
+      let available = limit - ids.size - [...work.values()].filter(x => x.running && !x.scene.pending && current(x)).length;
+      for (const item of work.values()) {
+        if (available <= 0) break;
+        if (item.running || !current(item) || item.after > Date.now()) continue;
+        item.running = true; available--;
+        void generate(item);
+      }
+    } finally {
+      pumping = false;
+      if (active() && prefs.token && (work.size || state.draft?.scenes.some(s => s.pending))) timer = setTimeout(() => { void bgCheck(); void pump(); }, 5000);
+    }
+  }
+  async function generate(item) {
+    const { key, scene, refs, text, source, art, draft } = item;
+    let retry = false;
+    const update = message => { item.phase = message; progress(); };
+    try {
+      update(labels('시트 준비 중', 'Preparing sheets'));
+      const sheets = await Promise.all(refs.map(async ref => ({ who: ref.who, img: { type: ref.type || mime(ref.path), data: b64(await rlBytes(ref)) } })));
+      if (!current(item)) return;
+      // Persist before the first charge. A lost response reuses both request IDs.
+      if (!scene.request) scene.request = rlRid();
+      delete scene.queued;
+      await kv.persist(key, draft);
+      if (!current(item)) return;
+      update(labels('프롬프트 작성 중', 'Writing prompt'));
+      if (!item.prompt) {
+        const answer = await aiCall('POST', '/v1/ai/text', { requestId: scene.request + '-text', task: 'reels-video', input: rlAsk(text, scene.seconds, refs, art), maxTokens: 600, lang: prefs.lang });
+        if (!current(item)) return;
+        let prompt = answer.text.trim().replace(/^```\w*\s*|\s*```$/g, '').trim();
+        if (!prompt) throw { code: 'ai_empty' };
+        if (!prompt.toLowerCase().startsWith(art.toLowerCase().slice(0, 40))) prompt = art + '. ' + prompt;
+        refs.forEach((ref, i) => { const tag = '[sheet ' + (i+1) + ']'; if (!prompt.includes(tag)) prompt += ' ' + ref.who + ' ' + tag + ' follows ' + tag + ' for face, hair and outfit.'; });
+        item.prompt = prompt;
+      }
+      update(labels('영상 요청 중', 'Submitting video'));
+      const job = await aiCall('POST', '/v1/ai/video', { ...source, requestId: scene.request, prompt: item.prompt, ...(sheets.length ? { sheets } : {}) });
+      if (!job?.jobId) throw { code: 'network' };
+      scene.pending = job.jobId;
+      delete scene.request;
+      await kv.set(key, draft);
+      const info = { kind: 'reels', drama: { key, id: scene.id } };
+      if (!current(item)) { await bgRemember({jobId:job.jobId, at:Date.now(), info}); return; }
+      progress();
+      await bgWait(job, info, () => {});
+    } catch (e) {
+      if (!current(item)) return;
+      if (scene.pending) { toast(t('jobs.later')); return; }
+      if (e.code === 'rate_limited' && ++item.retries <= 6) {
+        retry = true; item.running = false; item.after = Date.now() + 10000;
+        update(labels('순서 대기 중', 'Waiting for capacity'));
+        return;
+      }
+      if (!bgSoft(e) && e.code !== 'wait' && e.code !== 'rate_limited') delete scene.request;
+      delete scene.queued;
+      scene.failed = e.code || 'network';
+      scene.failureMessage = String(e.message || '').slice(0, 800);
+      await save();
+      if (current(item)) toast(labels('장면 ', 'Scene ') + (draft.scenes.indexOf(scene)+1) + ' · ' + (e.message || scene.failed));
+    } finally {
+      if (!retry) work.delete(scene);
+      if (current(item)) paint();
+      void pump();
+    }
+  }
+  function dubScenes(scenes) {
+    if (state.busy || state.draft.scenes.some(locked)) return;
+    const key = state.key, draft = state.draft, token = prefs.token;
+    const valid = () => active() && state.draft === draft && token === prefs.token;
+    return busy(labels('더빙 준비 중','Preparing dubbing'),async () => {
+      const items = [], art = rlArt();
+      const choices = scenes.some(s => !s.ready && s.cast.length) ? await rlSheetList() : [];
+      for (const s of scenes) {
+        const label = labels('장면 ','Scene ')+(draft.scenes.indexOf(s)+1);
+        const refs = s.ready ? [] : s.cast.map(id=>choices.find(c=>!c.shared && c.sid===id));
+        const blob = s.ready ? await kv.get(clipKey(key,s)) : null;
+        if (s.ready && !blob) return say(label+' · '+t('my.gone'));
+        if (!s.ready && (refs.some(r=>!r) || ['place','act','cam'].some(k=>!s.fields[k]?.trim())))
+          return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
+        if (s.request) return say(label+' · '+labels('이전 영상 요청을 먼저 확인하세요.', 'Finish the previous video request first.'));
+        const text = fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+s.fields[k].trim()).join('\n');
+        items.push({
+          id:s.id, sourceId:s.sourceId, label, fields:s.fields, refs, text, art,
+          who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',
+          seconds:s.seconds, original:blob && new Uint8Array(await blob.arrayBuffer()),
+          ask:n=>rlAsk(text,n,refs,art),
+          store:async (bytes,dubbed,id) => {
+            if (!valid()) throw {code:'account_changed'};
+            await kv.persist(clipKey(key,s)+(dubbed?':dub':''),new Blob([bytes],{type:'video/mp4'}));
+            if (!valid()) throw {code:'account_changed'};
+            s.ready = true; s.dubbed = s.useDub = dubbed;
+            if (!dubbed) s.sourceId = id;
+            delete s.failed; delete s.queued; delete s.failureMessage; delete s.start; delete s.end;
+            invalidateOutput(); await kv.persist(key,draft);
+            paint();
+          }
+        });
+      }
+      if (valid()) { say(''); await MemoDub.run(items,say,valid); }
+    }, e=>say(e.message || e.code || 'network'));
+  }
+
   async function runScenes(scenes) {
-    let step = 'precheck';
+    scenes = scenes.filter(s => state.draft.scenes.includes(s) && !locked(s));
+    if (!scenes.length) return;
+    const step = 'precheck';
     await busy(labels('영상 크레딧을 확인하는 중…', 'Checking video credits…'), async () => {
-      const key = state.key, token = prefs.token;
-      const selected = new Map((await rlSheetList()).filter(x => !x.shared).map(x => [x.sid, x]));
+      const key = state.key, token = prefs.token, draft = state.draft, art = rlArt();
+      const selected = new Map((scenes.some(s => s.cast.length) ? await rlSheetList() : []).filter(x => !x.shared).map(x => [x.sid, x]));
       const queued = [];
       for (const scene of scenes) {
-        const sceneNumber = state.draft.scenes.indexOf(scene) + 1;
+        if (token !== prefs.token || draft !== state.draft || !active()) return;
+        const sceneNumber = draft.scenes.indexOf(scene) + 1;
         if (['place', 'act', 'cam'].some(k => !scene.fields[k]?.trim())) {
           return say(labels(`장면 ${sceneNumber}의 장소·행동·카메라를 채워 주세요.`, `Fill in the place, action and camera for scene ${sceneNumber}.`));
         }
@@ -207,34 +389,22 @@
       }
       const credits = queued.reduce((sum, x) => sum + x.credits, 0);
       if (!Number.isFinite(credits)) return say(labels('영상 가격을 확인하지 못했어요.', 'Could not confirm the video price.'));
-      if (!(await confirm(labels(`영상 ${credits}크레딧과 장면별 프롬프트 작성 크레딧을 사용해요.`, `The videos cost ${credits} credits, plus text credits for their prompts.`)))) return say('');
-      for (const { scene, sceneNumber, refs, text, source } of queued) {
-        if (prefs.token !== token || !active()) return;
-        step = 'precheck';
-        const sheets = await Promise.all(refs.map(async ref => ({ who: ref.who, img: { type: ref.type || mime(ref.path), data: b64(await rlBytes(ref)) } })));
-        const art = rlArt();
-        step = 'text';
-        say(labels(`장면 ${sceneNumber} 프롬프트를 쓰는 중…`, `Writing the prompt for scene ${sceneNumber}…`));
-        const answer = await aiCall('POST', '/v1/ai/text', { requestId: scene.request ? scene.request + '-text' : (scene.request = rlRid()) + '-text', task: 'reels-video', input: rlAsk(text, scene.seconds, refs, art), maxTokens: 600, lang: prefs.lang });
-        let prompt = answer.text.trim().replace(/^```\w*\s*|\s*```$/g, '').trim();
-        if (!prompt) throw { code: 'ai_empty' };
-        if (!prompt.toLowerCase().startsWith(art.toLowerCase().slice(0, 40))) prompt = `${art}. ${prompt}`;
-        refs.forEach((ref, index) => { const tag = `[sheet ${index + 1}]`; if (!prompt.includes(tag)) prompt += ` ${ref.who} ${tag} follows ${tag} for face, hair and outfit.`; });
-        await save();
-        step = 'video';
-        let job;
-        try { job = await aiCall('POST', '/v1/ai/video', { ...source, requestId: scene.request, prompt, ...(sheets.length ? { sheets } : {}) }); }
-        catch (e) { if (!isNet(e)) { delete scene.request; await save(); } throw e; }
-        scene.pending = job.jobId;
-        delete scene.request;
-        await save(); paint();
-        try { await bgWait(job, { kind: 'reels', drama: { key, id: scene.id } }, s => say(labels(`장면 ${sceneNumber} 영상 만드는 중 · ${s}초`, `Generating scene ${sceneNumber} · ${s}s`))); }
-        catch (e) {
-          if (e.code !== 'bg_later') await window.memoDramaFinished({ jobId: job.jobId, info: { drama: { key, id: scene.id } } });
-          throw e;
-        }
+      if (token !== prefs.token || draft !== state.draft || !active()) return;
+      if (!(await confirm(labels(`장면 ${queued.length}개에 영상 ${credits}크레딧과 장면별 프롬프트 작성 크레딧을 사용해요.`, `${queued.length} videos cost ${credits} credits, plus text credits for their prompts.`)))) return say('');
+      if (token !== prefs.token || draft !== state.draft || !active()) return;
+      for (const {scene} of queued) scene.queued = true;
+      try { await kv.persist(key, draft); }
+      catch {
+        for (const {scene} of queued) delete scene.queued;
+        return say(labels('기기에 작업 번호를 저장할 수 없어요. 저장 공간을 확인해 주세요.', 'Cannot save job IDs. Check device storage.'));
       }
-      say(labels('영상이 준비됐어요. 필요한 구간만 남기고 순서를 조정할 수 있어요.', 'Your clips are ready. Trim or reorder them before joining.'));
+      if (token !== prefs.token || draft !== state.draft || !active()) return;
+      for (const item of queued) {
+        delete item.scene.failed; delete item.scene.failureMessage;
+        work.set(item.scene, { ...item, key, token, draft, art, retries: 0, phase: labels('대기 중', 'Queued') });
+      }
+      say('');
+      void pump();
     }, e => rlFail(e, step));
   }
 
@@ -246,17 +416,20 @@
     if (bytes) {
       await kv.put(clipKey(key, scene), new Blob([bytes], { type: 'video/mp4' }));
       if (!(await kv.get(clipKey(key, scene)))) throw new Error('Could not save the scene');
-      scene.ready = true;
+      scene.ready = true; scene.dubbed = scene.useDub = false; scene.sourceId = job.jobId;
+      await kv.del(clipKey(key,scene)+':dub'); delete scene.failed; delete scene.failureMessage;
       delete scene.start; delete scene.end;
       if (state.key === key) invalidateOutput();
       else await kv.del(outputKey(key));
     }
+    if (!bytes) scene.failed = 'video';
+    delete scene.queued;
     delete scene.pending;
     await kv.set(key, draft);
     if (state.key === key) paint();
   };
   window.memoDramaOwns = key => key === draftKey();
-  $id('b-dr-all').onclick = () => runScenes(state.draft.scenes.filter(x => !x.ready && !x.pending));
+  $id('b-dr-all').onclick = () => runScenes(state.draft.scenes.filter(x => !x.ready && !locked(x)));
   $id('b-dr-add').onclick = async () => {
     const scene = { id: rlRid(), fields: Object.fromEntries(fields.map(key => [key, ''])), cast: [], seconds: 6 };
     state.draft.scenes.push(scene); invalidateOutput(); await save(); paint();
@@ -343,7 +516,7 @@
       await audio.resume();
       await busy(labels('영상을 이어 붙이는 중이에요. 이 화면을 열어 두세요.', 'Joining video clips. Keep this screen open.'), async () => {
         const key = state.key;
-        const clips = await Promise.all(state.draft.scenes.map(async scene => ({ blob: await kv.get(clipKey(key, scene)), start: scene.start || 0, end: scene.end })));
+        const clips = await Promise.all(state.draft.scenes.map(async scene => ({ blob: await kv.get(activeClip(key, scene)), start: scene.start || 0, end: scene.end })));
         if (clips.some(x => !x.blob)) throw new Error('Missing clip');
         const result = await joinClips(clips, audio);
         if (!active()) return;

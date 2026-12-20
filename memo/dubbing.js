@@ -5,17 +5,27 @@ const MemoDub = (() => {
   const L = (ko, en) => prefs.lang === 'en' ? en : ko;
   const title = () => L('AI 한국어 더빙 · 입 맞춤', 'AI Korean dubbing & lip sync');
   const stop = message => { throw new Error(message); };
-  const effects = /^(?:효과음|음악|배경음(?:악)?|웃음(?:소리)?|박수|소리|나레이션|내레이션|sfx|music|bgm|narration)(?:\s*[:：]|$)/i;
+  const effects = /^(?:효과음|음악|배경음(?:악)?|웃음(?:소리)?|박수|소리|발소리|문소리|한숨|숨소리|sfx|music|bgm|sound effects?)(?:\s*[:：]|\s|$)/i;
   function dialogue(raw) {
     const rows = [], names = new Set();
-    for (const line of String(raw || '').split(/\r?\n/)) {
-      const clean = line.replace(/\([^()]*\)|\[[^\]]*\]|【[^】]*】/g, '').trim();
-      if (!clean || effects.test(clean)) continue;
+    let narration = false, group = false;
+    for (const line of String(raw || '').split(/\r?\n|[;；]\s*|\s+\/\s+/)) {
+      const clean = line.replace(/(?:^|\s)(?:효과음|배경음악|BGM|SFX)\s*[:：].*$/i, '').replace(/\([^()]*\)|\[[^\]]*\]|【[^】]*】/g, '').trim();
+      if (/^(?:쿵|쾅|탕|딸깍|짝짝|딩동|찰칵|와장창|두근두근|문 닫히는 소리|바람 소리|파도 소리|빗소리|발자국 소리|정적|무음)[.!… ]*$/.test(clean)) continue;
+      if (!clean || effects.test(clean) || /^(?:대사\s*)?(?:없음|없다|무음|침묵|무대사|none|silent|no dialogue|[-—…]+)[.!]?$/i.test(clean)) continue;
+      if (/^(?:나레이션|내레이션|narration|voiceover)\s*[:：]/i.test(clean)) { narration = true; continue; }
       const m = /^([^:：]{1,32})[:：]\s*(.*)$/.exec(clean);
-      if (m) names.add(m[1].trim());
-      rows.push((m ? m[2] : clean).replace(/^[“"]|[”"]$/g, ''));
+      if (m && /^(?:다\s*같이|모두|두\s*사람|여러\s*명|합창|일동|함께|both|everyone)$/i.test(m[1].trim())) group = true;
+      if (m && !/^(대사|dialogue)$/i.test(m[1].trim())) {
+        for (const name of m[1].split(/\s*(?:,|、|&|\/|와 |과 )\s*/).filter(Boolean)) names.add(name.trim());
+      }
+      const words = (m ? m[2] : clean).replace(/^[“"]|[”"]$/g, '').trim();
+      for (const tag of words.matchAll(/(?:^|[\s/，,])([\p{L}\p{N}_-]{1,20})[:：]/gu)) {
+        if (!effects.test(tag[1])) names.add(tag[1]);
+      }
+      if (words) rows.push(words);
     }
-    return { speaker: [...names][0] || '', multi: names.size > 1, text: rows.join(' ').trim() };
+    return { speaker:[...names][0] || '', multi:group || names.size>1, narration, text:rows.join(' ').trim() };
   }
   // Same mvhd duration and rounding as the billing endpoint.
   function duration(bytes) {
@@ -64,55 +74,63 @@ const MemoDub = (() => {
     samples.forEach((n,i) => view.setInt16(44+i*2, Math.max(-1,Math.min(n,1))*32767,true));
     return { type:'audio/wav', data:b64(wav) };
   }
-  let running = false;
-  async function run(items, notify, valid = () => true) {
-    const begin = () => session(items,notify,valid);
-    return navigator.locks ? navigator.locks.request('memo-dubbing',{ifAvailable:true}, lock=>lock ? begin() : toast(L('다른 창에서 더빙 중이에요.', 'Already dubbing in another tab.'))) : begin();
+  // Serialize cost confirmations across batches. Never replace a visible dialog.
+  let confirmations = Promise.resolve();
+  const confirmCost = (guard, why, extra, key) => {
+    const show = async () => {
+      while (!$('#dlg-back').hidden || DLG.pop) { guard(); await wait(120); }
+      guard();
+      return (await dialog({title:L('AI 영상 만들기','Create AI video'),why,extra,buttons:[{key:'dlg.cancel'},{key,value:'go'}]})) === 'go';
+    };
+    const current=confirmations.then(show);
+    confirmations=current.catch(()=>{});
+    return current;
+  };
+  let activeJobs = 0;
+  const waiting = [];
+  async function slot(limit, fn) {
+    if (activeJobs >= limit) await new Promise(ok=>waiting.push(ok));
+    else activeJobs++;
+    try { return await fn(); }
+    finally { if (waiting.length) waiting.shift()(); else activeJobs--; }
   }
-  async function session(items, notify, valid) {
-    if (running) return toast(L('더빙이 진행 중이에요.', 'Dubbing in progress.'));
+  async function run(items, notify, valid = () => true, accepted = async () => {}) {
     if (!prefs.token) return loginFail({code:'no_auth'});
     const token = prefs.token, owner = prefs.email, server = apiOf(), prefix = 'memo-dub:' + server + ':' + owner + ':';
     const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
-    running = true;
     try {
-      const [prices, {voices}] = await Promise.all([api('GET','/v1/pricing'),api('GET','/v1/ai/voices')]);
-      guard();
-      if (!prices.memoDub || !voices?.length) stop(L('서버에서 아직 더빙을 지원하지 않아요.', 'Dubbing is unavailable on this server.'));
-      const box = el('div', {class:'dub-panel'}, el('p',{class:'muted',text:L('한 장면에 한 사람만 말할 수 있어요. 얼굴이 여러 개면 입을 지정할 수 없어요. 읽을 대사만 남기세요. 빈 대사는 더빙을 건너뜁니다.', 'One speaker per scene. You cannot select a face. Keep only spoken words. Blank lines skip dubbing.')}));
-      const speakers = new Map(), rows = [];
-      for (const item of items) {
-        const parsed = dialogue(item.fields.line);
-        const draftKey = prefix+'draft:'+await digest([item.id,item.fields.line,item.text]);
-        const previous = await kv.get(draftKey) || (item.sourceId && await kv.get(prefix+'draft-source:'+item.sourceId));
-        const name = parsed.speaker || item.who || item.fields.who?.trim() || item.label;
-        if (!speakers.has(name)) {
-          const voice = el('select', {'aria-label':name}, ...voices.map(v => el('option',{value:v.id, text:L(v.ko,v.en) || v.id})));
-          const prev = await kv.get(prefix+'voice:'+name);
-          if (voices.some(v => v.id === prev)) voice.value = prev;
-          speakers.set(name,voice);
-          box.append(el('label',{},name+' · '+L('목소리','Voice'),voice));
-        }
-        const text = el('textarea',{rows:2, maxlength:prices.tts.maxChars, 'aria-label':item.label});
-        text.value = previous?.text ?? (parsed.multi ? '' : parsed.text);
-        const start = el('input',{type:'number',min:0,step:'.1',value:previous?.start || 0});
-        const keep = el('input',{type:'checkbox',checked:previous?.keep});
-        box.append(el('fieldset',{},el('legend',{text:item.label}),
-          parsed.multi ? el('strong',{text:L('여러 화자 감지 · 한 사람의 대사만 입력하세요.', 'Multiple speakers. Enter just one line.')}) : null,
-          text, el('label',{},L('대사 시작(초)','Speech start (s)'),start),
-          el('label',{},keep,L('대사 전후 원음 유지','Keep sound before and after speech'))));
-        rows.push({ item,draftKey,name,voice:speakers.get(name),text,start,keep,parsed });
+      const parsedItems = items.map(item=>({item,parsed:dialogue(item.fields.line)}));
+      for (const {item,parsed} of parsedItems) {
+        if (parsed.multi || parsed.narration) stop(item.label+' · '+L('한 장면에는 한 사람의 대사만 넣어 주세요. 여러 화자는 장면을 나누고 내레이션은 빼 주세요.', 'Use one speaker per scene. Split multiple speakers and remove narration.'));
       }
+      const spoken = parsedItems.some(x=>x.parsed.text);
+      if (spoken && typeof OfflineAudioContext === 'undefined') stop(L('이 브라우저에서는 입 맞춤용 음성을 만들 수 없어요.', 'This browser does not support voice processing.'));
+      const [prices, {voices}] = await Promise.all([api('GET','/v1/pricing'),spoken ? api('GET','/v1/ai/voices') : {voices:[]}]);
       guard();
-      const yes = async (why,extra,key) => (await dialog({title:title(),why,extra,buttons:[{key:'dlg.cancel'},{key,value:'go'}]})) === 'go';
-      if (!await yes(L('대사 중의 배경음과 웃음은 교체됩니다. 원본은 따로 보관합니다.', 'Speech replaces all sound in its interval. The original is kept.'),box,'dub.quote')) return;
-      const plans = [];
-      // Trimmed and edited lines are read exactly as confirmed in the voice form.
-      for (const row of rows) {
-        const {item, name, parsed} = row, text = row.text.value.trim(), start = Number(row.start.value), voice = row.voice.value;
-        if (!text && item.original && !parsed.multi) continue;
-        if ((!text && parsed.multi) || !Number.isFinite(start) || start < 0 || (!item.original && start >= item.seconds) || text.length > prices.tts.maxChars) stop(item.label+' · '+L('대사와 시작 시간을 확인하세요.', 'Check dialogue and start time.'));
+      if (!prices.memoDub || (spoken && !voices?.length)) stop(L('서버에서 통합 제작을 지원하지 않아요.', 'Integrated generation unavailable.'));
+      const box = el('div', {class:'dub-panel'});
+      const speakers = new Map(), plans = [];
+      const yes = (why,extra,key) => confirmCost(guard,why,extra,key);
+      if (spoken) box.append(el('p',{class:'muted',text:L('한국어 대사에 맞춰 입을 움직입니다. 얼굴이 여럿이면 말할 얼굴을 지정할 수 없어요. 대사 중 배경음과 웃음은 교체되며 원본은 따로 보관해요.', 'Korean speech replaces sound during each line. You cannot target one of several faces. Originals are kept.')}));
+      for (const {item,parsed} of parsedItems) {
+        const name = parsed.speaker || item.who || item.fields.who?.trim() || item.label;
+        const text = parsed.text, start = 0;
+        if (text && !speakers.has(name)) {
+          const voice = el('select', {'aria-label':name}, ...voices.map(v=>el('option',{value:v.id,text:L(v.ko,v.en)||v.id})));
+          const prev = await kv.get(prefix+'voice:'+name);
+          voice.value = voices.some(v=>v.id===prev) ? prev : voices[0].id;
+          speakers.set(name,voice);
+          box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice));
+        }
+        const detail=el('fieldset',{},el('legend',{text:item.label}),
+          item.sheetNote ? el('p',{class:'muted',text:item.sheetNote}) : null,
+          el('p',{text:text ? name+' · '+text : L('대사 없음 · 영상만 제작','No dialogue · video only')}));
+        const prior = item.sourceId && await kv.get(prefix+'draft-source:'+item.sourceId);
+        const keep=el('input',{type:'checkbox',checked:!!prior?.keep});
+        if (text) detail.append(el('label',{},keep,L('대사 전후 원음 유지','Keep original sound outside speech')));
+        box.append(detail);
+        if (text && text.length > prices.tts.maxChars) stop(item.label+' · '+L('대사를 줄여 주세요.', 'Shorten the dialogue.'));
         const secs = item.original ? checkVideo(item.original,prices.lipsync.maxSeconds) : item.seconds;
         if (text && start>=secs) stop(item.label+' · '+L('대사 시작 시간을 줄이세요.', 'Choose an earlier start.'));
         const tts = text ? Math.max(1, Math.ceil(text.length * prices.tts.per1000 / 1000 - 1e-9)) : 0;
@@ -122,26 +140,43 @@ const MemoDub = (() => {
         const media = {form:1,workflow:'memo-reels',tier:'fast',seconds:secs,aspect:'9:16'};
         const quote = item.original ? {credits:0} : await api('POST','/v1/ai/video',{...media,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length});
         const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input,maxTokens:600,memoDubQuote:true}) : {credits:0};
+        if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
-        plans.push({item,ask,draftKey:row.draftKey,name,voice,text,start,keep:row.keep.checked,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
+        plans.push({item,ask,name,voiceSelect:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
       }
       if (!plans.length) return notify(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
       guard();
-      if (!await yes(L('최대 '+sum('total')+'크레딧 · 글 '+sum('writing')+' / 영상 '+sum('video')+' / 음성 '+sum('tts')+' / 입 맞춤 '+sum('lip')+'\n긴 대사는 음성 생성 후 중단될 수 있어요. 완료된 단계는 비용이 듭니다.','Up to '+sum('total')+' credits · prompt '+sum('writing')+' / video '+sum('video')+' / voice '+sum('tts')+' / lip sync '+sum('lip')+'\nLong lines may stop after voice generation. Completed steps are charged.'),null,'dub.go')) return;
+      if (!await yes(L('최대 '+sum('total')+'크레딧 · 글 '+sum('writing')+' / 영상 '+sum('video')+' / 음성 '+sum('tts')+' / 입 맞춤 '+sum('lip')+'\n긴 대사는 음성 생성 후 중단될 수 있어요. 완료된 단계는 비용이 듭니다.','Up to '+sum('total')+' credits · prompt '+sum('writing')+' / video '+sum('video')+' / voice '+sum('tts')+' / lip sync '+sum('lip')+'\nLong lines may stop after voice generation. Completed steps are charged.'),box,'dub.go')) return;
       guard();
+      for (const p of plans) {
+        p.voice=p.voiceSelect?.value || '';
+        p.keep=p.keepBox.checked;
+      }
+      const free=Math.max(0,(await bgLimit(2))-(await bgList()).length);
+      if(!free) stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
+      guard();
+      await accepted();
       let approval = Promise.resolve();
       const statuses = new Map(plans.map(p=>[p.item.label,L('대기','Queued')]));
-      const report = (p,msg) => { statuses.set(p.item.label,msg); notify([...statuses].map(([k,v])=>k+' · '+v).join('\n')); };
+      const report = (p,msg) => { p.item.phase?.(msg); statuses.set(p.item.label,msg); notify([...statuses].map(([k,v])=>k+' · '+v).join('\n')); };
       async function execute(p) {
         const {item,text,start,voice} = p;
-        await kv.persist(p.draftKey,{text,start,keep:p.keep});
+        report(p,L('시트 준비 중','Preparing references'));
         const primary = prefix + 'job:' + await digest([item.id,item.sourceId || '',p.input,item.refs?.map(x=>x.sid || rlKey(x))]);
         const link = id => prefix+'resume:'+id;
-        const journal = (item.sourceId && await kv.get(link(item.sourceId))) || primary;
+        const versions = item.refs?.map(r=>r.h || '');
+        const revision = versions?.some(Boolean) ? await digest(versions) : '';
+        const linked = item.sourceId && await kv.get(link(item.sourceId));
+        let journal = linked || primary;
         guard();
-        const state = await kv.get(journal) || {};
+        let state = await kv.get(journal) || {};
+        if (!linked && revision && state.sheetRevision && state.sheetRevision !== revision) {
+          journal = primary + ':' + revision;
+          state = await kv.get(journal) || {};
+        }
+        if (!linked && revision) state.sheetRevision = revision;
         let originalId = item.sourceId;
         const save = () => kv.persist(journal,state);
         async function step(kind, signature, body, cap) {
@@ -150,7 +185,10 @@ const MemoDub = (() => {
           let s = state[kind];
           if (s && s.hash !== hash && !s.asset && !s.result) stop(L('이전 요청을 먼저 끝내 주세요.', 'Resume the previous request first.'));
           if (!s || s.hash !== hash) {
-            state[kind] = s = {hash,id:rlRid()};
+            // Honor IDs from a previous app version that had already started the scene.
+            const old = item.legacyRequest;
+            const id = old && kind==='text' ? old+'-text' : old && kind==='video' ? old : rlRid();
+            state[kind] = s = {hash,id};
             await save();
           }
           if (s.result || s.asset) return s.result || s.asset;
@@ -178,7 +216,7 @@ const MemoDub = (() => {
             if (job.status === 'running') continue;
             if (job.status !== 'done' || !job.assetId) {
               if (job.status === 'failed') { delete state[kind]; await save(); }
-              throw {code:job.error || 'ai_failed'};
+              throw {code:job.error || 'ai_failed',info:job.why};
             }
             s.asset = job.assetId; await save(); return s.asset;
           }
@@ -186,6 +224,8 @@ const MemoDub = (() => {
         }
         const get = id => api('GET','/v1/assets/'+encodeURIComponent(id));
         let audio, bytes = item.original;
+        const sheets = bytes ? [] : await Promise.all(item.refs.map(rlPreparedSheet));
+        guard();
         if (text) {
           report(p,L('한국어 음성 생성 중','Creating voice'));
           await kv.persist(prefix+'voice:'+p.name,voice);
@@ -216,57 +256,71 @@ const MemoDub = (() => {
         }
         if (!bytes) {
           report(p,L('영상 준비 중','Preparing video'));
-          const sheets = await Promise.all(item.refs.map(async r => ({who:r.who,img:{type:r.type || mime(r.path),data:b64(await rlBytes(r))}})));
           let prompt = await step('text',p.input,{task:'reels-video',input:p.input,maxTokens:600,lang:prefs.lang},p.writing);
           prompt = prompt.trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g,'').trim();
+          if (!prompt) stop(L('영상 프롬프트가 비어 있어요.', 'The video prompt is empty.'));
           if (!prompt.toLowerCase().startsWith(item.art.toLowerCase().slice(0,40))) prompt = item.art + '. ' + prompt;
-          sheets.forEach((r,i) => { const tag = '[sheet '+(i+1)+']'; if (!prompt.includes(tag)) prompt += ' '+r.who+' '+tag+' follows '+tag+' for face, hair and outfit.'; });
+          prompt = rlBindSheets(prompt,item.refs);
           const videoId = await step('video',prompt,{...p.media,prompt,...(sheets.length ? {sheets} : {})},p.video);
           bytes = await get(videoId);
           guard();
           originalId = videoId;
           await kv.persist(link(videoId),journal);
           await kv.persist(prefix+'draft-source:'+videoId,{text,start,keep:p.keep});
-          guard(); await item.store(bytes,false,videoId);
+          guard(); await item.store(bytes,false,videoId,videoId);
         }
         if (audio) {
           report(p,L('입 맞춤 준비 중','Preparing sync'));
           const seconds = checkVideo(bytes,prices.lipsync.maxSeconds);
           if (start + audio.duration > seconds) stop(L('대사가 영상보다 길어요.', 'Dialogue exceeds the clip.'));
-          if (cost(seconds,prices.lipsync.perSec) > p.lip) stop(L('영상이 예상보다 길어요. 원본에서 비용을 다시 확인하세요.', 'Longer video. Confirm a new quote on the original.'));
+          const actual = cost(seconds,prices.lipsync.perSec);
+          if (actual > p.lip) {
+            const extra=actual-p.lip;
+            if (!await yes(item.label+L(' · 실제 영상 길이로 입 맞춤에 최대 ',' · Actual duration requires up to ')+extra+L('크레딧이 더 필요합니다. 원본은 저장했어요.', ' additional credits. Original saved.'),null,'dub.go')) stop(L('원본 저장 완료 · 입 맞춤 보류','Original saved · sync paused'));
+            guard(); p.lip = actual;
+          }
           const track = await soundtrack(bytes,audio,seconds,start,p.keep);
           report(p,L('입 맞춤 중','Syncing lips'));
           const video = !item.original && state.video?.asset || {type:'video/mp4',data:b64(bytes)};
           const id = await step('lipsync',[state.tts.asset,originalId,start,p.keep,seconds],{video,audio:track},p.lip);
           const out = await get(id);
-          guard(); await item.store(out,true,id);
+          guard(); await item.store(out,true,id,originalId);
         }
         if (originalId) {
           await kv.del(link(originalId));
           await kv.del(prefix+'draft-source:'+originalId);
         }
-        await kv.del(p.draftKey);
+
         await kv.del(journal);
-        report(p,L('완료','Done'));
+        report(p,audio ? L('더빙과 입 맞춤 완료','Dubbing and lip sync complete') : L('영상만 완료 · 읽을 대사 없음','Video only · no spoken line'));
       }
       let cursor = 0;
       async function worker() {
         while (cursor < plans.length) {
           const p = plans[cursor++];
-          try { guard(); await execute(p); }
+          try {
+            guard();
+            await slot(Math.min(2,free), async () => {
+              guard();
+              if(!navigator.locks) return execute(p);
+              await navigator.locks.request('memo-create:'+p.item.id,{ifAvailable:true},lock=>{
+                if(!lock) stop(L('다른 창에서 이미 제작 중이에요.', 'Already generating in another tab.'));
+                return execute(p);
+              });
+            });
+          }
           catch (e) {
             guard();
             const msg = e.message || e.code || 'network';
             report(p,L('중단 · 같은 설정으로 재시도 · ','Paused · retry with the same settings · ')+msg);
+            await p.item.failed?.(msg,e.code);
           }
         }
       }
-      const free = Math.max(0,(await bgLimit(2))-(await bgList()).length);
-      if (!free) stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
       await Promise.allSettled(Array.from({length:Math.min(2,free,plans.length)},worker));
     } catch (e) {
       if (token === prefs.token && valid()) notify(e.message || e.code || 'network');
-    } finally { running = false; }
+    }
   }
   return {run,title,dialogue,duration,cost};
 })();

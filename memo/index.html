@@ -121,14 +121,42 @@ header.pick>:not(#my-pick){visibility:hidden}
 .my-snack{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 14px;border-radius:99px;display:flex;gap:8px;align-items:center;z-index:60}
 .my-snack button{min-height:36px;padding:2px 12px;background:transparent;color:inherit;border-color:currentColor}
 #ch-vid-prev{max-height:40vh;max-width:100%;display:block;margin:0 auto;border-radius:8px;background:#000}
-.rl-form{display:grid;grid-template-columns:7.5em 1fr;gap:8px 10px;align-items:start}
-.rl-form label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:8px;font-size:14px}
 label[for]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.rl-form label button{font-size:13px;min-height:36px;padding:4px 8px}
-.rl-form textarea{min-height:44px;resize:vertical}
-.rl-form textarea::placeholder{color:var(--mut,#999)}
-.rl-req{font-size:12px;font-weight:600;color:var(--acc)}
-@media (max-width:360px){.rl-form{grid-template-columns:1fr}.rl-form label{flex-direction:row;padding-top:0}}
+#rl-single-form{display:flex;flex-direction:column;gap:10px;min-width:0;--rl-label:clamp(4.6rem,21vw,6rem)}
+#rl-single-form .rl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+#rl-single-form .rl-tools button,#b-rl-idea{font-size:14px;font-weight:600;line-height:1.25;padding:8px 4px;min-width:0;overflow-wrap:anywhere}
+#rl-single-form #b-rl-sheet,#b-rl-idea{color:var(--acc);background:var(--chip)}
+#rl-single-form .rl-time{display:flex;align-items:center;gap:5px;line-height:1.2;font-size:14px}
+#rl-single-form .rl-time label{max-width:4.6em}
+#rl-single-form #rl-sec{appearance:textfield;-moz-appearance:textfield;width:2.2em;min-height:48px;box-sizing:border-box;text-align:center;padding:5px 0;font:inherit;font-size:16px;font-variant-numeric:tabular-nums}
+#rl-sec::-webkit-inner-spin-button,#rl-sec::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#rl-single-form .rl-steps{display:grid;gap:2px}
+#rl-single-form .rl-steps button{display:grid;place-items:center;min-height:24px;width:30px;font-size:11px;padding:0;border-radius:6px}
+#rl-single-form .rl-field{display:grid;grid-template-columns:var(--rl-label) minmax(0,1fr);align-items:start;gap:6px}
+#rl-single-form .rl-label{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-height:44px;font-weight:600;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+#rl-single-form .rl-req{color:var(--acc);font-weight:700}
+#rl-single-form .rl-form{display:grid;gap:8px;min-width:0}
+#rl-single-form .rl-field :is(textarea,select){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px}
+#rl-single-form .rl-form textarea{line-height:1.4;padding:10px;resize:vertical;overflow-wrap:anywhere;scroll-margin-block:14px}
+#rl-single-form .rl-form textarea::placeholder{color:var(--sub);opacity:1}
+#rl-single-form #rl-language{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);appearance:none;cursor:default;background:var(--bg)}
+#rl-single-form #rl-ideas{display:grid;grid-template-columns:minmax(0,1fr) fit-content(38%);align-items:center;gap:4px 10px;padding:8px 0;border-block:1px solid var(--line)}
+#rl-single-form .rl-hint{margin:0;line-height:1.45;font-size:13px}
+#rl-single-form .rl-hint span{display:block}
+#rl-single-form #b-rl-idea{padding-inline:9px}
+#rl-single-form #ri-status,#rl-single-form #ri-preview{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#rl-single-form #ri-status:empty{display:none}
+#rl-single-form #rl-auto-note{padding:7px 10px;background:var(--chip);border-radius:9px;font-size:14px;text-align:center;color:var(--ink)}
+#rl-single-form #b-rl-go{width:100%;min-height:50px;font-weight:700}
+@media(max-width:360px){
+  #rl-single-form{padding:9px;--rl-label:4.25rem}
+  #rl-single-form .rl-time{gap:2px;font-size:13px}
+  #rl-single-form .rl-time label{max-width:3.4em}
+  #rl-single-form .rl-tools{gap:4px}
+  #rl-single-form .rl-tools button{font-size:13px;letter-spacing:0}
+  #rl-single-form .rl-label{font-size:13px}
+}
+@supports(field-sizing:content){#rl-single-form .rl-form textarea{field-sizing:content;resize:none}}
 .rl-sh{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:10px;padding:4px 4px 4px 6px}
 .rl-sh img{width:44px;height:44px;object-fit:cover;border-radius:6px}
 .rl-pick{display:flex;flex-wrap:wrap;gap:8px}
@@ -186,16 +214,26 @@ label[for]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #read .scene hr{border:0;border-top:1px solid var(--line);width:30%;margin:0 auto .8em}
 #read .end{text-align:center;margin-top:3em}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-.dub-panel{display:grid;gap:12px;min-width:0}.dub-panel fieldset{border:1px solid var(--line);border-radius:10px;min-width:0;padding:10px}.dub-panel textarea,.dub-panel select{display:block;width:100%;box-sizing:border-box}.dub-panel input[type=number]{width:84px;margin:6px}.dub-panel label{display:block;overflow-wrap:anywhere}#dr-status,#rl-state{white-space:pre-line}
+.dub-panel{display:grid;gap:12px;min-width:0}.dub-panel fieldset{border:1px solid var(--line);border-radius:10px;min-width:0;padding:10px}.dub-panel select{display:block;width:100%;box-sizing:border-box;min-height:44px}.dub-panel p{overflow-wrap:anywhere;margin:4px 0}.dub-panel label:has(input),#rl-reuse-row:not([hidden]){display:flex;align-items:center;gap:8px;min-height:44px}#rl-auto-note{line-height:1.5;overflow-wrap:anywhere}.dub-panel label{display:block;overflow-wrap:anywhere}#dr-status,#rl-state{white-space:pre-line}
 .dr-tabs,.dr-actions{flex-wrap:wrap;gap:8px}
-.dr-tabs{margin-bottom:12px}.dr-tabs button[aria-pressed=true]{border-color:var(--acc);font-weight:700}
+.dr-tabs{margin-bottom:8px;border-bottom:1px solid var(--line);gap:4px}.dr-tabs button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 14px;color:var(--sub)}.dr-tabs button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
 #dr-panel:not([hidden]){display:grid;gap:12px}
-#dr-panel textarea{width:100%;min-width:0;resize:vertical}
+#dr-panel textarea{width:100%;min-width:0;resize:vertical;field-sizing:content}
 .dr-scene{border-block-start:1px solid var(--line);padding-block:12px}
 .dr-scene summary{cursor:pointer;padding-block:8px;font-weight:650}
-.dr-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-.dr-fields label{display:grid;align-content:start;gap:4px;min-width:0}
-.dr-fields label:nth-child(n+3){grid-column:1/-1}
+.dr-hint,.dr-options{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dr-hint button,.dr-options button{color:var(--acc);background:var(--chip);padding:8px;min-height:44px;font-size:14px}
+.dr-options{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);margin:10px 0}
+.dr-options label{display:flex;gap:4px;align-items:center;font-size:13px}
+.dr-time{display:flex;align-items:center;gap:2px}
+.dr-options .dr-time button{display:block;min-height:28px;padding:0;width:32px;font-size:11px}
+.dr-options input{min-height:44px;width:40px;appearance:textfield;padding:4px;text-align:center}
+.dr-fields{display:grid;gap:8px;margin:10px 0}
+.dr-fields label{display:grid;grid-template-columns:minmax(0,25%) minmax(0,1fr);align-items:baseline;gap:7px;min-width:0;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+#dr-panel .dr-fields textarea,.dr-fields select{min-height:44px;width:100%;min-width:0;field-sizing:content;resize:none;font-size:16px;line-height:1.4;padding:9px}
+.dr-auto{color:var(--acc);font-size:14px;margin:10px 0}
+.dr-scene .dr-actions .pri{flex-basis:100%;min-height:46px}
+@media(max-width:360px){.dr-options button{padding:5px 2px}.dr-options label{flex-direction:column;gap:0}}
 .dr-player,#dr-vid{display:block;max-width:min(100%,300px);max-height:55vh;margin:10px auto;border-radius:8px;background:#000}
 .dr-trim{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:8px 0}.dr-trim label{display:grid;gap:4px}.dr-trim input{width:86px}
 #dr-status{margin:0}
@@ -283,11 +321,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <section id="v-reels" class="view" hidden>
     <div class="row dr-tabs"><button id="b-rl-single" aria-pressed="true" data-i18n="dr.single"></button><button id="b-rl-drama" aria-pressed="false" data-i18n="dr.title"></button></div>
     <div id="dr-panel" class="card" hidden>
-      <label for="dr-idea" data-i18n="dr.idea"></label>
+      <div class="dr-hint"><label for="dr-idea" data-i18n="dr.idea"></label><button id="b-dr-idea" data-i18n="ri.ask"></button></div>
+      <div class="muted" data-i18n="dr.ideaCost"></div>
       <textarea id="dr-idea" rows="2" maxlength="2000" data-i18n-ph="dr.example"></textarea>
       <label for="dr-count"><span data-i18n="dr.count"></span> <input id="dr-count" type="number" min="1" max="10" value="3" inputmode="numeric" style="width:80px"></label>
-      <div class="row dr-actions"><button id="b-dr-idea" data-i18n="dr.suggest"></button><button id="b-dr-cast" data-i18n="dr.cast"></button><button id="b-dr-write" class="pri" data-i18n="dr.write"></button></div>
-      <div class="muted" data-i18n="dr.ideaCost"></div>
+      <div class="row dr-actions"><button id="b-dr-cast" data-i18n="dr.cast"></button><button id="b-dr-write" class="pri" data-i18n="dr.write"></button></div>
       <div id="dr-suggestion" hidden><p id="dr-suggested"></p><button id="b-dr-accept" data-i18n="dr.accept"></button></div>
       <div id="dr-cast" class="row dr-actions"></div>
       <div id="dr-batch" class="row dr-actions"></div>
@@ -297,32 +335,71 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
       <p id="dr-status" class="muted" role="status" aria-live="polite" hidden></p>
       <div id="dr-output" hidden><video id="dr-vid" controls playsinline></video><div class="row dr-actions"><button id="b-dr-download" data-i18n="dr.download"></button><button id="b-dr-share" class="pri" data-i18n="dr.share"></button></div></div>
     </div>
-    <div id="rl-single-form" class="card" style="display:flex;flex-direction:column;gap:10px">
-      <!-- 12-17 대표님 "연출 칸에 글 못 채우는 사람들을 위해서 넣어야 할 필수 항목을 표 형식으로 만들고 예시를 회색 글자로": 항목별 칸 + 회색 예시, 필수 칸 표시 -->
+    <div id="rl-single-form" class="card">
+      <div class="rl-tools">
+        <button id="b-rl-sheet" data-i18n="reels.addSheet" data-tip-key="tip.reelsSheet"></button>
+        <div class="rl-time">
+          <label for="rl-sec" data-i18n="reels.sec"></label>
+          <input id="rl-sec" type="number" aria-describedby="rl-seconds-range" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec">
+          <span hidden id="rl-seconds-range" data-i18n="tip.reelsSec"></span>
+          <div class="rl-steps">
+            <button type="button" id="rl-longer" data-i18n="rl.longer"></button>
+            <button type="button" id="rl-shorter" data-i18n="rl.shorter"></button>
+          </div>
+        </div>
+        <button id="b-rl-reset" data-i18n="reels.reset" data-tip-key="tip.reelsReset"></button>
+      </div>
+      <div class="rl-field">
+        <label class="rl-label" for="rl-art" data-i18n="reels.art"></label>
+        <select id="rl-art" data-tip-key="tip.reelsArt"><option value="real" data-i18n="reels.art.real"></option><option value="hyper" data-i18n="reels.art.hyper"></option><option value="semi" data-i18n="reels.art.semi"></option><option value="casual" data-i18n="reels.art.casual"></option><option value="md" data-i18n="reels.art.md"></option><option value="sd" data-i18n="reels.art.sd"></option></select>
+      </div>
+      <div class="rl-field" id="rl-language-row">
+        <label class="rl-label" for="rl-language" data-i18n="rl.language"></label>
+        <select id="rl-language" disabled><option value="ko" data-i18n="rl.korean"></option></select>
+      </div>
+      <div id="rl-rate-row" class="row" hidden><label for="rl-rate" data-i18n="reels.rate"></label><select id="rl-rate" data-tip-key="tip.reelsRate"><option value="all" data-i18n="reels.rate.all"></option><option value="19" data-i18n="reels.rate.19"></option></select></div>
+      <div id="rl-rate-note" class="muted" data-i18n="reels.rate.note" hidden></div>
       <div id="rl-ideas">
+        <p class="muted rl-hint"><span data-i18n="rl.sketchHint"></span><span data-i18n="ri.cost"></span></p>
         <button id="b-rl-idea" data-i18n="ri.ask" data-tip-key="tip.riAsk"></button>
-        <span class="muted" data-i18n="ri.cost"></span>
         <div id="ri-status" class="muted" role="status"></div>
         <div id="ri-preview" hidden>
           <div id="ri-fields" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:10px 0"></div>
           <button id="b-ri-use" class="pri" data-i18n="ri.use" data-tip-key="tip.riUse"></button>
         </div>
       </div>
-      <div class="muted" data-i18n="reels.formHint"></div>
       <div class="rl-form">
-        <label for="rl-f-place"><span data-i18n="reels.f.place"></span><b class="rl-req" data-i18n="reels.req"></b></label><textarea id="rl-f-place" rows="1" data-i18n-ph="reels.ph.place" data-tip-key="tip.reelsFPlace"></textarea>
-        <label for="rl-text"><span data-i18n="reels.f.who"></span><button id="b-rl-sheet" data-ic="image" data-i18n="reels.addSheet" data-tip-key="tip.reelsSheet"></button></label><textarea id="rl-text" rows="1" data-i18n-ph="reels.ph.who" data-tip-key="tip.reelsFWho"></textarea>
-        <label for="rl-f-act"><span data-i18n="reels.f.act"></span><b class="rl-req" data-i18n="reels.req"></b></label><textarea id="rl-f-act" rows="2" data-i18n-ph="reels.ph.act" data-tip-key="tip.reelsFAct"></textarea>
-        <label for="rl-f-cam"><span data-i18n="reels.f.cam"></span><b class="rl-req" data-i18n="reels.req"></b></label><textarea id="rl-f-cam" rows="2" data-i18n-ph="reels.ph.cam" data-tip-key="tip.reelsFCam"></textarea>
-        <label for="rl-f-mood"><span data-i18n="reels.f.mood"></span></label><textarea id="rl-f-mood" rows="1" data-i18n-ph="reels.ph.mood" data-tip-key="tip.reelsFMood"></textarea>
-        <label for="rl-f-line"><span data-i18n="reels.f.line"></span><span class="muted" data-i18n="reels.opt"></span></label><textarea id="rl-f-line" rows="1" data-i18n-ph="reels.ph.line" data-tip-key="tip.reelsFLine"></textarea>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-text"><span data-i18n="reels.f.who"></span></label>
+          <textarea id="rl-text" rows="1" data-i18n-ph="reels.ph.who" data-tip-key="tip.reelsFWho"></textarea>
+        </div>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-f-mood"><span data-i18n="reels.f.mood"></span></label>
+          <textarea id="rl-f-mood" rows="1" data-i18n-ph="reels.ph.mood" data-tip-key="tip.reelsFMood"></textarea>
+        </div>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-f-place"><span data-i18n="reels.f.place"></span><span class="rl-req" aria-hidden="true">*</span></label>
+          <textarea aria-required="true" id="rl-f-place" rows="1" data-i18n-ph="reels.ph.place" data-tip-key="tip.reelsFPlace"></textarea>
+        </div>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-f-situation" data-i18n="reels.f.situation"></label>
+          <textarea id="rl-f-situation" rows="1" data-i18n-ph="reels.ph.situation" data-tip-key="tip.reelsFSituation"></textarea>
+        </div>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-f-act"><span data-i18n="reels.f.act"></span><span class="rl-req" aria-hidden="true">*</span></label>
+          <textarea aria-required="true" id="rl-f-act" rows="1" data-i18n-ph="reels.ph.act" data-tip-key="tip.reelsFAct"></textarea>
+        </div>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-f-cam"><span data-i18n="reels.f.cam"></span><span class="rl-req" aria-hidden="true">*</span></label>
+          <textarea aria-required="true" id="rl-f-cam" rows="1" data-i18n-ph="reels.ph.cam" data-tip-key="tip.reelsFCam"></textarea>
+        </div>
+        <div class="rl-field">
+          <label class="rl-label" for="rl-f-line"><span data-i18n="reels.f.line"></span></label>
+          <textarea id="rl-f-line" rows="1" data-i18n-ph="reels.ph.line" data-tip-key="tip.reelsFLine"></textarea>
+        </div>
       </div>
-      <div class="row"><label for="rl-art" data-i18n="reels.art"></label><select id="rl-art" data-tip-key="tip.reelsArt"><option value="real" data-i18n="reels.art.real"></option><option value="hyper" data-i18n="reels.art.hyper"></option><option value="semi" data-i18n="reels.art.semi"></option><option value="casual" data-i18n="reels.art.casual"></option><option value="md" data-i18n="reels.art.md"></option><option value="sd" data-i18n="reels.art.sd"></option></select></div>
-      <!-- 12-19 대표님 "나도보드 성인이랑 나도메모만 연결해": 서버가 adultReels라고 알려 준 계정(성인 확인됨)에만 보임 -->
-      <div id="rl-rate-row" class="row" hidden><label for="rl-rate" data-i18n="reels.rate"></label><select id="rl-rate" data-tip-key="tip.reelsRate"><option value="all" data-i18n="reels.rate.all"></option><option value="19" data-i18n="reels.rate.19"></option></select></div>
-      <div id="rl-rate-note" class="muted" data-i18n="reels.rate.note" hidden></div>
-      <div class="row"><label for="rl-sec" data-i18n="reels.sec"></label><input id="rl-sec" type="number" inputmode="numeric" min="4" max="10" step="1" value="5" data-tip-key="tip.reelsSec" style="width:84px"><button id="b-rl-reset" data-i18n="reels.reset" data-tip-key="tip.reelsReset"></button><span class="grow"></span><span class="muted" data-i18n="reels.aspect"></span></div>
-      <button id="b-rl-dub" data-i18n="dub.title" data-tip-key="dub.tip"></button>
+      <label id="rl-reuse-row" hidden><input id="rl-reuse" type="checkbox"><span data-i18n="dub.reuse"></span></label>
+      <div id="rl-auto-note" role="status" data-i18n="rl.auto" data-tip-key="dub.tip"></div>
       <button id="b-rl-go" class="pri" data-ic="video" data-i18n="reels.go" data-tip-key="tip.reelsGo"></button>
       <div id="rl-state" class="muted" role="status" hidden></div>
     </div>
@@ -430,7 +507,7 @@ const I18N = {
     'jobs.max': '지금 만드는 중인 릴스가 {n}개예요. 한 번에 {n}개까지 만들 수 있어요. 하나가 끝나면 다시 눌러 주세요.',
     'reels.reset': '새로고침', 'tip.reelsReset': '새로고침\n릴스 만들기에 적은 글, 시트, 그림체, 길이를 모두 처음 상태로 비워요. 잠깐 동안 되돌릴 수 있어요. 만드는 중인 영상과 [내 릴스]는 그대로예요.', 'reels.resetDone': '적은 값을 비웠어요', 'tip.reelsUndo': '되돌리기\n방금 비운 값을 다시 채워요.',
     'jobs.later': '인터넷이 잠시 끊겼어요. 영상은 서버에서 계속 만들어지고, 다 되면 [내 릴스]에 들어와요.',
-    'jobs.n': '만드는 중 {n}개', 'tip.jobs': '만드는 중인 릴스\n서버에서 만들고 있는 릴스 수예요. 앱을 나가 있어도 계속 만들어지고, 다시 들어오면 [내 릴스]에 들어와요. 누르면 [내 릴스]를 열어요.', 'jobs.done': '릴스 1개가 다 만들어졌어요. [내 릴스]에서 볼 수 있어요.', 
+    'jobs.n': '만드는 중 {n}개', 'tip.jobs': '만드는 중인 릴스\n서버에서 만들고 있는 릴스 수예요. 앱을 나가 있어도 계속 만들어지고, 다시 들어오면 [내 릴스]에 들어와요. 누르면 [내 릴스]를 열어요.', 'jobs.done': '릴스 1개가 다 만들어졌어요. [내 릴스]에서 볼 수 있어요.',
     'block.nado.t': '나도 AI가 막았어요', 'block.video.t': '영상 회사가 거절했어요',
     'block.inText': '적은 글', 'block.inPrompt': 'AI가 쓴 영상 프롬프트',
     'dr.ideaCost': '아이디어를 제안받을 때마다 글 AI 크레딧을 사용해요.',
@@ -456,29 +533,30 @@ const I18N = {
     'fail.resultMinor': '나도 검사에서 미성년으로 보이는 인물이 감지됐어요.', 'fail.resultExplicit': '나도 검사에서 공개할 수 없는 노출 또는 성적 표현이 감지됐어요.', 'fail.unchecked': '안전 검사를 완료하지 못했어요.',
     'fail.timeout': '공급사 결과를 기다리다 시간이 초과됐어요.', 'fail.request': '공급사가 생성 요청을 처리하지 못했어요.', 'fail.down': '공급사에 연결하거나 처리 결과를 받지 못했어요.',
     'paid.none': '크레딧은 쓰지 않았어요.', 'paid.videoNone': '영상 크레딧은 쓰지 않았어요.', 'paid.videoBack': '영상 크레딧은 돌려드렸어요.', 'paid.textBack': '글 AI 크레딧은 돌려드렸어요.', 'paid.text': '영상 프롬프트를 쓴 글 AI 크레딧은 이미 썼어요.',
-    'dub.quote':'예상 비용 확인', 'dub.go':'AI 제작 시작', 'dub.title':'AI 한국어 더빙 · 입 맞춤', 'dub.tip':'AI 한국어 더빙 · 입 맞춤\n한 사람의 대사와 목소리를 확인한 뒤 예상 비용에 동의하면 시작합니다. 원본은 보관합니다.',
-    'ri.ask': 'AI 릴스 추천', 'ri.more': 'AI 다른 장면 추천', 'ri.cost': '글 AI 크레딧 사용', 'ri.use': '이 장면 쓰기',
+    'dub.reuse':'기존 원본 영상 사용 · 대사만 변경', 'dub.go':'만들기', 'dub.title':'한국어 음성 영상', 'dub.tip':'대사가 있으면 한국어 음성과 입 맞춤까지 자동으로 완성합니다. 한 장면에 한 명만 말할 수 있어요. 효과음은 괄호에 적어 주세요.',
+    'rl.language':'언어', 'rl.korean':'한국어', 'reels.f.situation':'상황', 'reels.ph.situation':'약속 장소에 전 연인이 나타난다.', 'tip.reelsFSituation':'장면의 사건이나 갈등, 행동의 계기를 적어요.', 'rl.sketchHint':'* 표시는 필수예요. 상황에는 사건의 계기를 적어 주세요.', 'rl.auto':'대사가 있으면 더빙·입 맞춤 자동 적용', 'rl.speaking':'한국어 더빙·입 맞춤 자동 적용', 'rl.silent':'대사 없음 · 더빙과 입 맞춤 생략', 'rl.singleSpeaker':'한 사람이 말하는 대사만 입력해 주세요.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'영상 길이 1초 늘리기', 'rl.downSec':'영상 길이 1초 줄이기',
+    'ri.ask': 'AI 추천', 'ri.more': '다시 추천', 'ri.cost': '글 AI 크레딧 사용', 'ri.use': '이 장면 쓰기',
     'ri.confirm': 'Claude가 한 장면을 추천해요. 추천할 때마다 글 AI 크레딧을 사용해요. 작성 중인 글과 사진은 보내지 않아요.',
     'ri.wait': 'Claude가 장면을 구상하고 있어요…', 'ri.ready': '추천 장면을 확인하세요.', 'ri.failed': '새 추천을 받지 못했어요. 다시 시도해 주세요.',
-    'ri.replace': '작성 중인 여섯 칸을 추천 내용으로 바꿀까요? 등장인물 칸의 시트 표기도 바뀝니다. 그림체와 영상 길이는 유지해요.', 'ri.used': '추천 내용을 채웠어요. 확인하고 자유롭게 수정하세요.',
+    'ri.replace': '작성 중인 여섯 칸을 추천 내용으로 바꿀까요? 등장인물 칸의 시트 표기도 바뀝니다. 그림체와 영상 길이는 유지해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
     'tip.riAsk': 'AI 릴스 추천\n선택한 길이에 맞는 새 장면을 추천받아요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
-    'dr.single': '릴스 한 장면', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '클라우드 캐릭터 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
+    'dr.single': '릴스', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '클라우드 캐릭터 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
     'photo.make': '사진으로 시트 만들기', 'tip.photoMake': '사진으로 시트 만들기\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
-    'reels.formHint': '칸마다 회색 예시를 보고 짧게 적어요. 필수 칸만 채워도 돼요. 적은 것만 영상으로 옮기고 없는 내용은 더하지 않아요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
+    'reels.formHint': '필수 3칸만 채워도 돼요. 회색 글씨는 예시예요.', 'reels.req': '필수', 'reels.opt': '선택', 'reels.needField': '「{f}」 칸을 적어 주세요.',
     'reels.f.place': '장소·시간', 'reels.ph.place': '노을 지는 해변, 저녁', 'tip.reelsFPlace': '장소·시간 (필수)\n어디서, 언제인지 적어요.',
     'reels.f.who': '등장인물', 'reels.ph.who': '[시트 넣기]로 인물을 넣어요', 'tip.reelsFWho': '등장인물\n[시트 넣기]로 고른 인물이 \'이름(시트 제목)\'으로 들어가요. 영상 속 그 인물이 시트의 생김새를 따라요.',
     'reels.f.act': '행동·연기', 'reels.ph.act': '나도리가 웃으며 모래사장을 뛰어온다', 'tip.reelsFAct': '행동·연기 (필수)\n누가 무엇을 어떻게 하는지 적어요.',
     'reels.f.cam': '카메라', 'reels.ph.cam': '전신에서 시작해 뒤로 빠지며 따라감', 'tip.reelsFCam': '카메라 (필수)\n샷 크기(얼굴·상반신·전신)와 움직임(고정·따라감·다가감·빠짐)을 적어요.',
     'reels.f.mood': '분위기·빛', 'reels.ph.mood': '따뜻한 노을빛, 잔잔한 파도', 'tip.reelsFMood': '분위기·빛\n색감·빛·날씨·느낌을 적어요.',
-    'reels.f.line': '대사·소리', 'reels.ph.line': '나도리: "같이 가자!" / 파도 소리', 'tip.reelsFLine': '대사·소리 (선택)\n인물이 하는 말이나 들리는 소리를 적어요.',
+    'reels.f.line': '대사·소리', 'reels.ph.line': '나도리: "같이 가자!" (파도 소리)', 'tip.reelsFLine': '대사·소리 (선택)\n인물이 하는 말이나 들리는 소리를 적어요.',
     'reels.title': 'AI 릴스 영상',
     'reels.sec': '길이(초)', 'tip.reelsSec': '길이(초)\n영상 길이예요. 4초에서 10초까지, 길수록 크레딧이 더 들어요.', 'reels.aspect': '세로 9:16',
     'reels.addSheet': '시트 넣기', 'tip.reelsSheet': '시트 넣기\n나도 클라우드에 올린 작품의 인물·시트를 골라요. 글 칸의 커서 자리에 \'인물이름(시트 제목)\'이 들어가고, 그 뒤에 연출을 이어 적으면 돼요. 영상 속 그 인물이 시트의 생김새를 따라요. 5장까지.', 'reels.base': '기본', 'reels.tooMany': '글에 캐릭터 시트가 {n}개 있어요. 한 영상에 {max}개까지 쓸 수 있어요. 몇 개를 빼 주세요.',
-    
+
     'reels.pickT': '시트 고르기', 'tip.reelsPickOne': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 여러 장을 고를 수 있고, 고른 순서대로 번호가 붙어요.', 'reels.put': '시트 넣기', 'reels.putN': '시트 넣기 ({n})', 'tip.reelsPut': '시트 넣기\n고른 시트를 글 칸의 커서 자리에 \'인물이름(시트 제목)\'으로 한 번에 넣어요.', 'reels.noSheets': '클라우드에 캐릭터 시트가 없어요 — PC 나도보드에서 [동기화]를 눌러 주세요. 받은 시트 묶음이 있으면 [공유받은 시트 넣기]로 넣어요. (19세 작품은 나도보드19에서 만들어요)',
-    'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n적은 글을 나도 AI가 영상 프롬프트로 바꾸고 그림 없이 바로 영상을 만들어요. 누르기 전에 크레딧을 보여 줘요.',
+    'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n일반 영상은 입력한 대사에 한국어 목소리와 입 맞춤을 자동으로 적용해요. 비용은 시작 전에 확인할 수 있어요.',
     'reels.goYes': 'AI 영상 만들기', 'tip.reelsGoYes': 'AI 영상 만들기 (나도 AI, 유료)\n이 크레딧으로 영상을 만들어요.',
     'reels.sirayRetry': '시레이로 다시 만들기', 'tip.reelsSirayRetry': '시레이로 다시 만들기\n같은 프롬프트와 시트로 Siray Wan 2.7 영상 요청을 한 번 보냅니다.',
     'reels.sirayCost': '같은 프롬프트와 시트로 Siray Wan 2.7에 다시 요청해요. 성공하면 영상 {c}크레딧을 사용해요.',
@@ -585,7 +663,7 @@ const I18N = {
     'jobs.max': '{n} reels are being made now. You can make up to {n} at a time. Tap again when one finishes.',
     'reels.reset': 'Reset', 'tip.reelsReset': 'Reset\nClear the text, sheets, art style and length on this screen back to the start. You can undo for a moment. Videos being made and My reels stay as they are.', 'reels.resetDone': 'Cleared', 'tip.reelsUndo': 'Undo\nBring back what was just cleared.',
     'jobs.later': 'The connection dropped for a moment. The server keeps making the video, and it will show up in My reels when it is ready.',
-    'jobs.n': 'Making {n}', 'tip.jobs': 'Reels being made\nThe number of reels the server is making. They keep going even if you leave the app, and show up in My reels when you come back. Tap to open My reels.', 'jobs.done': 'A reel is ready. See it in My reels.', 
+    'jobs.n': 'Making {n}', 'tip.jobs': 'Reels being made\nThe number of reels the server is making. They keep going even if you leave the app, and show up in My reels when you come back. Tap to open My reels.', 'jobs.done': 'A reel is ready. See it in My reels.',
     'block.nado.t': 'Nado AI blocked this', 'block.video.t': 'The video company declined this',
     'block.inText': 'What you wrote', 'block.inPrompt': 'The video prompt the AI wrote',
     'dr.ideaCost': 'Each suggestion uses text AI credits.',
@@ -611,29 +689,30 @@ const I18N = {
     'fail.resultMinor': 'Nado screening detected someone who appeared underage.', 'fail.resultExplicit': 'Nado screening detected nudity or sexual content that cannot be shown.', 'fail.unchecked': 'The safety check could not be completed.',
     'fail.timeout': 'The provider took too long to return a result.', 'fail.request': 'The provider could not process the generation request.', 'fail.down': 'The provider did not respond or could not be reached.',
     'paid.none': 'No credits were used.', 'paid.videoNone': 'No video credits were used.', 'paid.videoBack': 'Your video credits were returned.', 'paid.textBack': 'Your text AI credits were returned.', 'paid.text': 'The text AI credits for writing the video prompt were already used.',
-    'dub.quote':'Review costs', 'dub.go':'Start AI production', 'dub.title':'AI Korean dubbing & lip sync', 'dub.tip':'AI Korean dubbing & lip sync\nChoose a voice and review the cost before starting. The original is kept.',
-    'ri.ask': 'AI reel idea', 'ri.more': 'Another AI idea', 'ri.cost': 'Uses text AI credits', 'ri.use': 'Use this scene',
+    'dub.reuse':'Reuse original video · update dialogue only', 'dub.go':'Create', 'dub.title':'Korean voice video', 'dub.tip':'Spoken lines get Korean speech and lip sync automatically. Use one speaker per scene and put sounds in parentheses.',
+    'rl.language':'Language', 'rl.korean':'Korean', 'reels.f.situation':'Situation', 'reels.ph.situation':'An ex shows up at the meeting spot.', 'tip.reelsFSituation':'What happens to trigger the action?', 'rl.sketchHint':'Fill in the starred fields, including place and time.', 'rl.auto':'Dialogue gets automatic dubbing and lip sync', 'rl.speaking':'Korean dubbing and lip sync on', 'rl.silent':'No dialogue · video only', 'rl.singleSpeaker':'Use one speaker per scene.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'Add one second', 'rl.downSec':'Remove one second',
+    'ri.ask': 'AI idea', 'ri.more': 'Try another', 'ri.cost': 'Uses text AI credits', 'ri.use': 'Use this scene',
     'ri.confirm': 'Claude will suggest one scene. Each suggestion uses text AI credits. Your draft and images stay on this device.',
     'ri.wait': 'Claude is writing a scene…', 'ri.ready': 'Review the suggested scene.', 'ri.failed': 'Could not get a new suggestion. Please try again.',
-    'ri.replace': 'Replace all six fields, including character sheet tags? Your art style and duration will stay the same.', 'ri.used': 'Scene added. Review and edit the fields before making your video.',
+    'ri.replace': 'Replace all six fields, including character sheet tags? Your art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
     'tip.riAsk': 'AI reel idea\nSuggest a scene for your duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
-    'dr.single': 'Single reel', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
+    'dr.single': 'Reel', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
     'photo.make': 'Make a sheet from a photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
-    'reels.formHint': 'Look at the grey example in each box and write briefly. Filling only the required boxes is fine. Only what you write goes into the video; nothing is added.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
+    'reels.formHint': 'Only three fields are required. Grey text shows examples.', 'reels.req': 'Required', 'reels.opt': 'Optional', 'reels.needField': 'Please fill in "{f}".',
     'reels.f.place': 'Place & time', 'reels.ph.place': 'Beach at sunset, evening', 'tip.reelsFPlace': 'Place & time (required)\nWhere and when.',
     'reels.f.who': 'Characters', 'reels.ph.who': 'Add people with [Insert sheet]', 'tip.reelsFWho': 'Characters\nPeople picked with [Insert sheet] go in as \'Name(sheet title)\'. That person in the video follows the sheet\'s looks.',
     'reels.f.act': 'Action & acting', 'reels.ph.act': 'Nadori runs across the sand toward us, smiling', 'tip.reelsFAct': 'Action & acting (required)\nWho does what, and how.',
     'reels.f.cam': 'Camera', 'reels.ph.cam': 'Starts on a full shot and pulls back, following her', 'tip.reelsFCam': 'Camera (required)\nShot size (face, upper body, full body) and movement (still, follow, push in, pull back).',
     'reels.f.mood': 'Mood & light', 'reels.ph.mood': 'Warm sunset light, gentle waves', 'tip.reelsFMood': 'Mood & light\nColor, light, weather and feel.',
-    'reels.f.line': 'Lines & sound', 'reels.ph.line': 'Nadori: "Come with me!" / sound of waves', 'tip.reelsFLine': 'Lines & sound (optional)\nWhat people say or what can be heard.',
+    'reels.f.line': 'Lines & sound', 'reels.ph.line': 'Nadori: "Come with me!" (waves)', 'tip.reelsFLine': 'Lines & sound (optional)\nWhat people say or what can be heard.',
     'reels.title': 'AI reels video',
     'reels.sec': 'Length (s)', 'tip.reelsSec': 'Length (s)\nThe video length, 4 to 10 seconds. Longer costs more credits.', 'reels.aspect': 'Vertical 9:16',
     'reels.addSheet': 'Insert sheet', 'tip.reelsSheet': 'Insert sheet\nPick a person and sheet from your works in Nado Cloud. \'Name(sheet title)\' goes in at the cursor; keep writing the directing after it. That person in the video follows the sheet\'s looks. Up to 5.', 'reels.base': 'base', 'reels.tooMany': 'The text has {n} character sheets. One video can use up to {max}. Please remove some.',
-    
+
     'reels.pickT': 'Pick a sheet', 'tip.reelsPickOne': 'Pick sheet\nTap to pick, tap again to drop. You can pick several; they are numbered in the order picked.', 'reels.put': 'Insert sheets', 'reels.putN': 'Insert sheets ({n})', 'tip.reelsPut': 'Insert sheets\nPut the picked sheets in the text at the cursor as \'Name(sheet title)\' all at once.', 'reels.noSheets': 'No character sheets in the cloud. Press [Sync] in NadoBoard on PC. If you received a sheet bundle, add it with [Add shared sheets]. (19+ works are made in NadoBoard 19)',
-    'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nNado AI turns your text into a video prompt and makes the video right away with no pictures. Shows the credits before starting.',
+    'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nGeneral reels include Korean speech and lip sync for dialogue. Review costs before starting.',
     'reels.goYes': 'AI make video', 'tip.reelsGoYes': 'AI make video (Nado AI, paid)\nMake the video for these credits.',
     'reels.sirayRetry': 'Retry with Siray', 'tip.reelsSirayRetry': 'Retry with Siray\nSend the same prompt and sheets to Siray Wan 2.7 once.',
     'reels.sirayCost': 'Retry the same prompt and sheets with Siray Wan 2.7. A successful video uses {c} credits.',
@@ -772,6 +851,8 @@ function makeClient() { try { client = NadoCloud.createClient({ api: apiOf(), to
 
 /* ================= 화면 문구 붙이기·말풍선 ================= */
 function applyI18n(root = document) {
+  $('#rl-longer').setAttribute('aria-label', t('rl.upSec'));
+  $('#rl-shorter').setAttribute('aria-label', t('rl.downSec'));
   document.documentElement.lang = prefs.lang;
   root.querySelectorAll('[data-i18n]').forEach(e => { if (e.dataset.ic) label(e, e.dataset.i18n); else e.textContent = t(e.dataset.i18n); });
   root.querySelectorAll('[data-ic]:not([data-i18n])').forEach(e => { e.replaceChildren(svg(e.dataset.ic)); e.setAttribute('aria-label', t(e.dataset.tipKey).split('\n')[0]); });
@@ -1662,7 +1743,7 @@ $('#b-plans').addEventListener('click', openPlans);
 $('#b-acct-out').addEventListener('click', async () => { const r = await dialog({ title: t('set.logout'), why: t('acct.outAsk'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'set.logout', tip: 'tip.logout', value: 'out' }] }); if (r === 'out') logout(true); });
 
 const REELS = { min: 4, max: 10, def: 5, maxSheets: 3, t2v: false };
-const RL = { fold: new Set(), items: null, adultPicks: [], busy: false, url: '', bytes: null, retries: new Map() };
+const RL = { fold: new Set(), items: null, picks: [], adultPicks: [], busy: false, url: '', bytes: null, retries: new Map() };
 async function aiCall(method, path, body) {
   const r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
@@ -1733,6 +1814,7 @@ const SH_VAULT = '캐릭터 시트 보관함', SH_IMG = /\.(png|jpe?g|webp|gif|a
    보관함 그림이 작품 안 시트와 같은 그림(해시)이면 한 번만 보임 */
 async function rlSheetList(adult = false) {
   const ov = await freshOv(), out = [], vaults = (ov?.works || []).filter(w => w.name === SH_VAULT && (adult || w.rating !== '19'));
+  const stale = S.offline || !navigator.onLine;
   if (!adult) SH.vault = vaults[0] || null;
   for (const w of ov?.works || []) {
     if ((!adult && w.rating === '19') || isMemoWork(w) || w.name === SH_VAULT) continue;
@@ -1741,7 +1823,7 @@ async function rlSheetList(adult = false) {
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { continue; }
     if (!adult && rlAdultHead(tx)) continue;
     const cls = rlWorkCls(tx);
-    for (const x of rlSheetsOf(tx, p => !!files[p])) { const h = files[x.path].h; out.push({ ...x, work: w, id: w.id, cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: files[x.path].t || 0, h, same: !adult && !!h && out.some(y => y.h === h) }); }
+    for (const x of rlSheetsOf(tx, p => !!files[p])) { const h = files[x.path].h; out.push({ ...x, stale:stale || mf.rev !== w.rev, work: w, id: w.id, cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: files[x.path].t || 0, h, same: !adult && !!h && out.some(y => y.h === h) }); }
   } // same: 다른 작품에 같은 그림이 이미 있음 → 화면에는 한 번만 (12-18 대표님 "중복되는거 지웠는데 … 그대로", 릴스 글 속 이름 찾기용으로 목록에는 둠)
   for (const vault of adult ? vaults : vaults.slice(0, 1)) { // PC 나도보드가 올린 <작품>/<인물>/character.md + 시트 그림
     let mf = null; try { mf = await mfFor(vault); } catch { }
@@ -1752,7 +1834,7 @@ async function rlSheetList(adult = false) {
       let tx = ''; if (d.md) try { tx = await fileText(vault.id, d.md); } catch { }
       if (!adult && tx && rlAdultHead(tx)) continue;
       const seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls = tx ? rlWorkCls(tx) : 'art';
-      const add = (path, o) => { seen.add(path); if (!adult && hs.has(files[path].h)) return; hs.add(files[path].h); out.push({ base: false, ...o, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, cls, sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.work, at: files[path].t || 0, h: files[path].h }); };
+      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || mf.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, cls, sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.work, at: files[path].t || 0, h: files[path].h }); };
       if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
       if (!adult && !d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') });
     }
@@ -1900,11 +1982,16 @@ function shReelEnd(put) { // 고르기 끝 → 왔던 만들기 화면으로
 }
 async function pickSheet() {
   const ta = $('#rl-text'), sel = [ta.selectionStart ?? ta.value.length, ta.selectionEnd ?? ta.value.length];
-  const adult = rl19(), text = rlFullText();
-  const have = adult ? RL.adultPicks.filter(x => text.includes(x.tag)).length : (await rlSheetsIn(text)).length;
+  const adult = rl19(), text = rlFullText(), token = prefs.token;
+  const have = (adult ? RL.adultPicks : RL.picks).filter(x => x.sid && text.includes(x.tag)).length;
   const picked = await rlPickSheets($('#b-rl-sheet'), have, REELS.maxSheets, adult);
-  if (!picked) return;
-  if (adult) {
+  if (!picked || token !== prefs.token || adult !== rl19()) return;
+  if (!adult) {
+    if (new Set(picked.map(x => x.tag)).size !== picked.length) return rlState(rlSheetMessage());
+    const keep = new Map(RL.picks.filter(x => text.includes(x.tag)).map(x => [x.tag, x]));
+    for (const ref of picked) keep.set(ref.tag, rlPin(ref));
+    RL.picks = [...keep.values()];
+  } else {
     const selections = new Map(RL.adultPicks.filter(x => text.includes(x.tag)).map(x => [x.tag, x]));
     for (const { tag, sid } of picked) selections.set(tag, { tag, sid });
     RL.adultPicks = [...selections.values()];
@@ -1912,11 +1999,70 @@ async function pickSheet() {
   const v = ta.value, before = v.slice(0, sel[0]), ins = (before && !/\s$/.test(before) ? ' ' : '') + picked.map(x => x.tag).join(', ') + ' ';
   ta.value = before + ins + v.slice(sel[1]); rlSave(); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
 }
-async function rlSheetsIn(text) { // 글 속 '이름(시트 제목)' → 붙일 시트 (긴 표기부터, 같은 그림은 한 번)
+const rlPin = ({sid,tag,who,h,id}) => ({sid,tag,who,h,id});
+const rlSheetMessage = () => prefs.lang === 'en'
+  ? 'A sheet changed, is missing or has a duplicate name. Remove its tag and pick one sheet per character again.'
+  : '시트가 바뀌었거나 없거나 이름이 겹쳐요. 해당 표기를 지우고 인물별로 시트를 하나씩 다시 골라 주세요.';
+function rlSheetError(tag = '') {
+  return { code:'sheet_changed', message:(tag ? tag + ' · ' : '') + rlSheetMessage() };
+}
+function rlCheckSheet(pin, ref) {
+  if (!pin || !ref || ref.stale || pin.sid !== ref.sid || pin.tag !== ref.tag || (pin.who && pin.who !== ref.who)
+      || (pin.h && pin.h !== ref.h) || (pin.id && pin.id !== ref.id)) throw rlSheetError(pin?.tag);
+  return ref;
+}
+async function rlSheetsIn(text, picks) {
   if (!/[(（]/.test(text)) return [];
-  const list = RL.items || (RL.items = await rlSheetList());
-  const hits = list.filter(x => text.includes(x.tag)).sort((a, b) => b.tag.length - a.tag.length);
-  return hits.filter((x, i) => hits.findIndex(y => y.tag === x.tag || (y.id === x.id && y.path === x.path && !x.shared)) === i);
+  const list = await rlSheetList();
+  const selected = picks.filter(x => x.tag && text.includes(x.tag));
+  const refs = selected.map(x => {
+    if (x.sid) return rlCheckSheet(x, list.find(r => r.sid === x.sid));
+    const matches = list.filter(r => r.tag === x.tag);
+    if (new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(x.tag);
+    return rlCheckSheet(matches[0], matches[0]);
+  });
+  // Legacy typed tags are usable only when they identify one unambiguous picture.
+  const tags = [...new Set(list.map(r => r.tag).filter(tag => tag && text.includes(tag)))].sort((a,b) => b.length-a.length);
+  let rest = text;
+  for (const tag of tags) {
+    if (!rest.includes(tag)) continue;
+    rest = rest.split(tag).join(' ');
+    if (selected.some(x => x.tag === tag)) continue;
+    const matches = list.filter(r => r.tag === tag);
+    if (new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(tag);
+    refs.push(rlCheckSheet(matches[0], matches[0]));
+  }
+  if (new Set(refs.map(r => r.who)).size !== refs.length || new Set(refs.map(r=>r.h || r.sid)).size !== refs.length) throw rlSheetError();
+  return refs.sort((a,b) => text.indexOf(a.tag)-text.indexOf(b.tag));
+}
+function rlSheetNote(refs) {
+  return (prefs.lang === 'en' ? 'Sheets to send · ' : '전송할 시트 · ') +
+    (refs.map((r,i) => (i+1) + '. ' + r.tag).join(', ') || (prefs.lang === 'en' ? 'None' : '없음'));
+}
+async function rlPreparedSheet(r) {
+  if (r.h && S.mf[r.id]?.files?.[r.path]?.h !== r.h) throw rlSheetError(r.tag);
+  const bytes = await rlBytes(r);
+  if (!bytes?.length || (r.h && S.mf[r.id]?.files?.[r.path]?.h !== r.h)) throw rlSheetError(r.tag);
+  return { who:r.who, img:{ type:r.type || mime(r.path), data:b64(bytes) } };
+}
+function rlBindSheets(prompt, refs) {
+  if (!prompt?.trim()) throw { code:'ai_empty' };
+  const byName = refs.map((r,i) => ({name:r.who || '',slot:i+1})).sort((a,b) => b.name.length-a.name.length);
+  prompt = prompt.replace(/\[\s*sheet\s*(\d+)\s*\]/gi, (tag,n,offset) => {
+    const prefix = prompt.slice(0,offset).trimEnd();
+    const bound = byName.find(r => r.name && prefix.endsWith(r.name) && !/[\p{L}\p{N}]/u.test(prefix.at(-r.name.length-1) || ''));
+    const slot = bound?.slot ?? Number(n);
+    if (!slot || slot > refs.length) throw rlSheetError();
+    return '[sheet ' + slot + ']';
+  });
+  refs.forEach((ref,i) => {
+    const tag = '[sheet ' + (i+1) + ']';
+    if (!prompt.includes(tag)) prompt += ' ' + ref.who + ' ' + tag + ' follows ' + tag + ' for face, hair and outfit.';
+  });
+  return prompt;
+}
+function rlNamedSheet(r) {
+  return r.base && r.title && r.title !== t('reels.base') ? {...r,base:false,look:'',outfit:''} : r;
 }
 async function rlAdultSheetsIn(text) {
   const selected = RL.adultPicks.filter(x => text.includes(x.tag));
@@ -2005,6 +2151,7 @@ async function failDlg(e, step, retry) {
   return dialog({ title: t(who ? `block.${who}.t` : 'reels.fail.t'), why: [why, ...evidence, paid].filter(Boolean).join('\n'), bad: true });
 }
 async function rlFail(e, step = '', retry = null) {
+  if (e?.code === 'sheet_changed') return dialog({ title:t('reels.go'), why:e.message });
   rlState('');
   if (e?.code === 'forbidden') { const r = await dialog({ title: t('reels.needAi.t'), why: t('reels.needAi.w'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return; }
   if (e?.code === 'bg_later') return toast(t('jobs.later')); // 기다리는 중 인터넷이 끊김: 서버는 계속 만들고, 다시 연결되면 [내 릴스]로 받음
@@ -2023,29 +2170,81 @@ const RL_ARTS = [
   ['sd', 'super-deformed chibi, 2 heads tall'],
 ];
 const rlArt = () => (RL_ARTS.find(a => a[0] === $('#rl-art').value) || RL_ARTS[0])[1];
-const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], ['act', '#rl-f-act', true], ['cam', '#rl-f-cam', true], ['mood', '#rl-f-mood', false], ['line', '#rl-f-line', false]];
+// Older text responses provide only six fields. Split an explicit trigger once,
+// before the preview, never while loading drafts or building video requests.
+function rlSceneFields(scene) {
+  if (!scene || typeof scene.act !== 'string' || scene.situation != null) return scene;
+  const parts = scene.act.trim().match(/^(.{3,180}?(?:하자|되자|나타나자|열리자|울리자|들리자|터지자|보이자|순간|때|는데|지만|자마자))[,，]?\s+(.{3,})$/u)
+    || scene.act.trim().match(/^((?:When |As soon as |After )[^,]{3,180}),\s+(.{3,})$/i);
+  return parts ? {...scene, situation:parts[1], act:parts[2]} : {...scene, situation:''};
+}
+const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], ['situation', '#rl-f-situation', false], ['act', '#rl-f-act', true], ['cam', '#rl-f-cam', true], ['mood', '#rl-f-mood', false], ['line', '#rl-f-line', false]];
 /* 12-17 대표님 "설정값 입력칸이 조금만 잘못 건드려도 새로고침되고, 내 릴스 보느라 나갔다 들어와도 새로고침 되고": 적은 값을 어디에도 저장하지 않아 페이지가 다시 열리면 사라졌음.
    → 적을 때마다 이 폰(localStorage)에 저장하고 앱을 열 때 채운다. 비우기는 [새로고침] 단추로만 */
 const RL_DRAFT = 'nadomemo-reels-draft';
 /* 12-19 대표님 "나도보드 성인이랑 나도메모만 연결해": [19세] 릴스 = 글만으로. 보이는 것은 서버 /v1/me 의 adultReels 로만 정하고(성인 확인·공급사 준비), 실제 막음은 서버가 한다.
    고른 값은 폰에 저장하지 않아 앱을 다시 열면 늘 [일반]. 데포르메가 큰 그림체(MD·SD)는 아이처럼 보여 19세에서는 고를 수 없음 */
 const rl19 = () => CR.me?.adultReels === true && $('#rl-rate').value === '19';
+function rlVoiceNote() {
+  const input=$('#rl-f-line').value.trim();
+  const line=input && typeof MemoDub!=='undefined' ? MemoDub.dialogue(input) : null;
+  const key = !line ? 'rl.auto' : line.multi || line.narration ? 'rl.singleSpeaker' : line.text ? 'rl.speaking' : 'rl.silent';
+  const note=$('#rl-auto-note');
+  if(note.dataset.i18n!==key){note.dataset.i18n=key;note.textContent=t(key);}
+}
+document.addEventListener('DOMContentLoaded',rlVoiceNote,{once:true});
 function rlRate() {
+  rlVoiceNote();
   const can = CR.me?.adultReels === true; $('#rl-rate-row').hidden = !can; if (!can) $('#rl-rate').value = 'all';
-  const on = rl19(); $('#b-rl-dub').hidden = on; $('#rl-rate-note').hidden = !on;
+  const on = rl19(); $('#rl-language-row').hidden = on; $('#rl-auto-note').hidden = on; $('#rl-reuse-row').hidden = on || !RL.reuse; $('#rl-rate-note').hidden = !on;
   for (const o of $('#rl-art').options) o.disabled = on && (o.value === 'md' || o.value === 'sd');
   if (on && $('#rl-art').selectedOptions[0]?.disabled) $('#rl-art').value = 'real';
 }
 $('#rl-rate').addEventListener('change', rlRate);
-const rlValues = () => ({ fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])), art: $('#rl-art').value, sec: $('#rl-sec').value, adultPicks: RL.adultPicks });
+const rlValues = () => ({ fields: Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value])), art: $('#rl-art').value, sec: $('#rl-sec').value, picks: RL.picks.filter(x => rlFullText().includes(x.tag)), adultPicks: RL.adultPicks });
+// field-sizing 미지원 브라우저도 입력, 추천 채우기, 불러오기와 화면 폭 변경에 맞춰 늘린다.
+const rlFitFields = (() => {
+  if (window.CSS?.supports?.('field-sizing','content')) return () => {};
+  const form=$('#rl-single-form .rl-form'), inputs=RL_FIELDS.map(([,q])=>$(q));
+  let frame=0, width=-1;
+  const fit=()=>{
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(!form.clientWidth)return;
+      for(const el of inputs)el.style.height='auto';
+      const heights=inputs.map(el=>el.scrollHeight+el.offsetHeight-el.clientHeight);
+      inputs.forEach((el,i)=>{el.style.height=heights[i]+'px';});
+    });
+  };
+  if(window.ResizeObserver)new ResizeObserver(([entry])=>{
+    if(entry.contentRect.width!==width){width=entry.contentRect.width;fit();}
+  }).observe(form);
+  else {
+    window.addEventListener('resize',fit);
+    new MutationObserver(fit).observe($('#rl-single-form').closest('.view'),{subtree:true,attributes:true,attributeFilter:['hidden']});
+  }
+  new MutationObserver(fit).observe(form,{subtree:true,attributes:true,attributeFilter:['placeholder']});
+  document.fonts?.ready.then(fit);
+  return fit;
+})();
+for(const [selector,step] of [['#rl-longer',1],['#rl-shorter',-1]]) {
+  $(selector).onclick=()=>{
+    const input=$('#rl-sec');
+    input.value=String(Math.max(REELS.min,Math.min(REELS.max,Math.round(Number(input.value)||REELS.def)+step)));
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+}
 function rlFill(x) {
+  RL.reuse = null;
+  RL.picks = Array.isArray(x?.picks) ? x.picks.filter(y => typeof y?.sid === 'string' && typeof y?.tag === 'string') : [];
   RL.adultPicks = Array.isArray(x?.adultPicks) ? x.adultPicks.filter(y => typeof y?.sid === 'string' && typeof y?.tag === 'string').slice(0, REELS.maxSheets) : [];
   for (const [k, q] of RL_FIELDS) $(q).value = x?.fields?.[k] || '';
   $('#rl-art').value = RL_ARTS.some(a => a[0] === x?.art) ? x.art : 'real';
   $('#rl-sec').value = String(x?.sec ?? REELS.def);
-  $('#rl-rate').value = 'all'; rlRate();
+  $('#rl-rate').value = 'all'; rlRate(); rlFitFields();
 }
-function rlSave() { try { localStorage.setItem(RL_DRAFT, JSON.stringify(rlValues())); } catch { } }
+function rlSave() { rlVoiceNote(); rlFitFields(); RL.picks = RL.picks.filter(x => rlFullText().includes(x.tag)); try { localStorage.setItem(RL_DRAFT, JSON.stringify(rlValues())); } catch { } }
 function rlLoad() { let x = null; try { x = JSON.parse(localStorage.getItem(RL_DRAFT) || 'null'); } catch { } rlFill(x || { art: prefs.rlArt }); }
 for (const q of [...RL_FIELDS.map(f => f[1]), '#rl-art', '#rl-sec']) for (const ev of ['input', 'change']) $(q).addEventListener(ev, rlSave);
 // [새로고침]: 이 화면의 값만 처음 상태로, 6초 동안 되돌리기. 만드는 중인 작업·만든 영상·[내 릴스]는 그대로
@@ -2090,41 +2289,47 @@ async function rlRetrySiray(retry) {
   RL.last = job.jobId;
   rlVideoResult(job, info).catch(e => rlFail(e, 'video'));
 }
-async function dubSingle(existing, blob) {
-  if (!existing && rl19()) return;
+async function createGeneralReel() {
+  const existing = RL.reuse && RL.reuse.account===prefs.email && $('#rl-reuse').checked && MemoDub.dialogue($('#rl-f-line').value).text ? RL.reuse : null;
   if (RL.busy) return;
-  const made = existing || rlValues(), fields = made.fields || {}, art = rlArt();
+  const made = rlValues(), fields = made.fields, art = rlArt();
   const sec = Math.max(REELS.min,Math.min(REELS.max,Math.round(+made.sec || REELS.def)));
-  const text = existing ? existing.text : rlFullText();
-  const miss = !existing && RL_FIELDS.find(([,q,need]) => need && !$(q).value.trim());
-  if (miss) { $(miss[1]).focus(); return toast(t('reels.needField',{f:t('reels.f.'+miss[0])})); }
+  const text = rlFullText();
   const token = prefs.token;
-  const note = msg => existing ? toast(msg) : rlState(msg);
+  const note = msg => rlState(msg);
+  note('');
   RL.busy = true;
-  $('#b-rl-dub').disabled = $('#b-rl-go').disabled = true;
+  $('#b-rl-go').disabled = true;
   try {
-    const refs = existing ? [] : await rlSheetsIn(text);
+    const refs = existing ? [] : await rlSheetsIn(text, made.picks);
+    if (!existing && !refs.length && !REELS.t2v) return note(t('reels.needSheet'));
     if (refs.length > REELS.maxSheets) return note(t('reels.tooMany',{n:refs.length,max:REELS.maxSheets}));
+    const blob = existing && await kv.get('reel:'+existing.id);
+    if (existing && !blob) return note(t('my.gone'));
     const original = blob && new Uint8Array(await blob.arrayBuffer());
     if (token !== prefs.token) return;
     await MemoDub.run([{
-      id:existing?.id || 'single',sourceId:existing?.sourceId, original, fields, refs, text, art, seconds:sec, label:MemoDub.title(),
-      ask:n => rlAsk(text,n,refs,art),
-      store:async (bytes,dubbed,id) => {
-        const info = {kind:'reels',text,fields,art:made.art,sec,sourceId:id,sheets:existing?.sheets || refs.map(x=>x.tag),dubbed};
+      id:existing?.id || 'single',sourceId:existing?.sourceId || existing?.id, original, fields, refs, text, art, seconds:sec, label:t('reels.title'), who:refs.length===1?refs[0].who:'',
+      sheetNote:existing ? t('dub.reuse') : rlSheetNote(refs), ask:n => rlAsk(text,n,refs.map(rlNamedSheet),art),
+      store:async (bytes,dubbed,id,originalId) => {
+        const info = {kind:'reels',text,fields,art:made.art,sec,sourceId:originalId,sheets:existing?.sheets || refs.map(x=>x.tag),picks:existing?.picks || refs.map(rlPin),dubbed};
         const key = 'dub-'+id;
         await kv.persist('reel:'+key,new Blob([bytes],{type:'video/mp4'}));
         const list = await kv.get('my-reels') || [];
         if (!list.some(x=>x.id===key)) await kv.persist('my-reels',[{...info,id:key,at:Date.now(),size:bytes.length},...list]);
         if (token !== prefs.token) return;
-        if (existing) { if (S.view==='my') renderMy(); return; }
+        if(dubbed) { RL.reuse = null; $('#rl-reuse-row').hidden = true; }
+        else if (MemoDub.dialogue(fields.line).text && text===rlFullText()) {
+          RL.reuse={...info,id:key,account:prefs.email};
+          $('#rl-reuse').checked=true; $('#rl-reuse-row').hidden=rl19();
+        }
         if (RL.url) URL.revokeObjectURL(RL.url);
         RL.bytes = bytes; RL.url = URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
         $('#rl-vid').src = RL.url; $('#rl-out').hidden = false;
       }
     }],note);
   } catch(e) { note(e.message || e.code || 'network'); }
-  finally { RL.busy = false; $('#b-rl-dub').disabled = $('#b-rl-go').disabled = false; }
+  finally { RL.busy = false; $('#b-rl-go').disabled = false; }
 }
 // Only send duration, UI language and prior AI suggestions. Never submit draft text or images.
 (() => {
@@ -2140,7 +2345,7 @@ async function dubSingle(existing, blob) {
     ask.disabled = use.disabled = pending;
     ask.dataset.i18n = suggestion ? 'ri.more' : 'ri.ask';
     ask.textContent = t(ask.dataset.i18n);
-    $('#ri-fields').textContent = suggestion ? RL_FIELDS.filter(([k]) => suggestion[k]).map(([k]) => t('reels.f.' + k) + ' · ' + suggestion[k]).join('\n') : '';
+    $('#ri-fields').textContent = suggestion ? ['who','mood','place','situation','act','cam','line'].filter(k=>suggestion[k]).map(k=> t('reels.f.' + k) + ' · ' + suggestion[k]).join('\n') : '';
   }
   function reset() {
     version++; suggestion = null; history = []; note.textContent = ''; paint();
@@ -2167,7 +2372,7 @@ async function dubSingle(existing, blob) {
       const answer = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'memo-reel-idea', rating: 'all', input, maxTokens: 650 });
       if (!valid(v, token) || sec !== seconds()) return;
       let scene;
-      try { scene = JSON.parse(answer.text); } catch {}
+      try { scene = rlSceneFields(JSON.parse(answer.text)); } catch {}
       if (!scene || RL_FIELDS.some(([k,,required]) => typeof scene[k] !== 'string' || scene[k].length > 800 || (required && !scene[k].trim()))) throw { code: 'invalid_reel_idea' };
       suggestion = scene;
       history = [...history.slice(-4), scene.act.slice(0, 180)];
@@ -2194,44 +2399,56 @@ async function dubSingle(existing, blob) {
 })();
 async function makeReel() {
   if (RL.busy) return;
-  const miss = RL_FIELDS.find(([, q, need]) => need && !$(q).value.trim());
+  const reuse = !rl19() && RL.reuse && RL.reuse.account === prefs.email && $('#rl-reuse').checked && MemoDub.dialogue($('#rl-f-line').value).text;
+  const miss = !reuse && RL_FIELDS.find(([, q, need]) => need && !$(q).value.trim());
   if (miss) { await dialog({ title: t('reels.go'), why: t('reels.needField', { f: t('reels.f.' + miss[0]) }) }); $(miss[1]).focus(); return; }
   const art = rlArt(); prefs.rlArt = $('#rl-art').value; savePrefs();
   const text = rlFullText(), sec = Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
   $('#rl-sec').value = String(sec); rlSave();
   const adult = rl19();
+  if (!adult) {
+    if(!navigator.onLine) return problem({code:'network'});
+    return createGeneralReel();
+  }
+  const line = MemoDub.dialogue($('#rl-f-line').value);
+  if (line.text || line.narration || line.multi) return dialog({title:t('reels.go'),why:prefs.lang==='en'?'Automatic Korean voice is only available in general reels. Remove the dialogue to make a video without dubbing.':'한국어 음성과 입 맞춤은 일반 릴스에서 지원합니다. 대사 없이 만들려면 대사 칸을 비워 주세요.'});
   const made = rlValues(); // 만드는 사이 칸을 고치거나 비워도 [내 릴스]에는 보낸 값이 남게
   if (!text) return dialog({ title: t('reels.go'), why: t('reels.noText') });
   if (!navigator.onLine) return problem({ code: 'network' });
-  if ((await bgList()).length >= await bgLimit()) return dialog({ title: t('reels.go'), why: t('jobs.max', { n: BG.max }) });
   const token = prefs.token;
+  if ((await bgList()).length >= await bgLimit()) return dialog({ title: t('reels.go'), why: t('jobs.max', { n: BG.max }) });
+  if (RL.busy || token !== prefs.token) return;
   RL.busy = true; const go = $('#b-rl-go'); go.disabled = true; let released = false, step = '', jobId;
   try {
     step = 'precheck';
-    const sheets = adult ? await rlAdultSheetsIn(text) : await rlSheetsIn(text);
+    const sheets = adult ? await rlAdultSheetsIn(text) : await rlSheetsIn(text, made.picks);
     if (sheets.length > REELS.maxSheets) return dialog({ title: t('reels.go'), why: t('reels.tooMany', { n: sheets.length, max: REELS.maxSheets }) });
     if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
     const r19 = adult ? { rating: '19', reels19: true, srcText: text, ...(sheets.length ? { reelSheets: sheets.map(s => ({ work: s.id, path: s.path })) } : {}) } : {};
-    if (!adult) for (const x of sheets) await rlBytes(x);
+    if (token !== prefs.token) return;
+    const prepared = adult ? [] : await Promise.all(sheets.map(rlPreparedSheet));
+    if (token !== prefs.token) return;
     const sheetShape = !adult && sheets.length ? { memoRefCount: sheets.length } : {};
     const q = await aiCall('POST', '/v1/ai/video', { form: 1, workflow: 'memo-reels', dryRun: true, precheck: 'reels', seconds: sec, aspect: '9:16', prompt: text, ...sheetShape, ...r19 });
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
-    const ok = await dialog({ title: t('reels.go'), why: t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
-    if (ok !== 'go') return;
+    if (token !== prefs.token) return;
+    const ok = await dialog({ title: t('reels.go'), why: (adult ? '' : rlSheetNote(sheets)+'\n') + t('reels.confirm', { s: sec, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.goYes', tip: 'tip.reelsGoYes', value: 'go' }] });
+    if (ok !== 'go' || token !== prefs.token) return;
     rlState(t('reels.writing')); step = 'text';
-    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, sheets, art), maxTokens: 600, lang: prefs.lang, ...r19 }); // 19세 글은 서버가 DeepInfra Qwen으로만 (철칙 17)
+    const tx = await aiCall('POST', '/v1/ai/text', { requestId: rlRid(), task: 'reels-video', input: rlAsk(text, sec, adult ? sheets : sheets.map(rlNamedSheet), art), maxTokens: 600, lang: prefs.lang, ...r19 }); // 19세 글은 서버가 DeepInfra Qwen으로만 (철칙 17)
     let prompt = String(tx.text || '').replace(/```[a-z]*|```/g, '').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s*\n+\s*/g, ' ').trim();
     // 코드로 지킴: 그림체 문구가 맨 앞, 인물마다 [sheet N] (관문이 빼먹어도 서버가 Image N에 묶을 수 있게)
     if (prompt && !prompt.toLowerCase().startsWith(art.toLowerCase().slice(0, 40))) prompt = art + '. ' + prompt;
-    sheets.forEach((s, i) => { if (prompt && !prompt.includes(`[sheet ${i + 1}]`)) prompt += ` ${s.who} [sheet ${i + 1}] follows [sheet ${i + 1}] for face, hair and outfit.`; });
+    if (!adult) prompt = rlBindSheets(prompt, sheets);
+    else sheets.forEach((s, i) => { if (prompt && !prompt.includes(`[sheet ${i + 1}]`)) prompt += ` ${s.who} [sheet ${i + 1}] follows [sheet ${i + 1}] for face, hair and outfit.`; });
     if (!prompt) throw { code: 'ai_empty' };
     rlState(t('reels.making', { s: 0 })); step = 'video';
     const source = { form: 1, workflow: 'memo-reels', tier: 'fast', seconds: sec, aspect: '9:16', prompt, ...r19,
-      ...(!adult && sheets.length ? { sheets: sheets.map(s => ({ who: s.who, img: { type: s.type || mime(s.path), data: b64(s.bytes) } })) } : {}) };
+      ...(!adult && sheets.length ? { sheets: prepared } : {}) };
     if (token !== prefs.token) return;
     const job = await aiCall('POST', '/v1/ai/video', { requestId: rlRid(), ...source });
     jobId = job.jobId;
-    const info = { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields, ...(adult ? { rating: '19', adultPicks: made.adultPicks } : {}) };
+    const info = { kind: 'reels', sheets: sheets.map(x => x.tag), text, sec, art: made.art, fields: made.fields, ...(adult ? { rating: '19', adultPicks: made.adultPicks } : { picks: sheets.map(rlPin) }) };
     // 같은 페이지의 비동기 작업에서만 시레이 재시도에 원본을 사용한다.
     RL.retries.set(jobId, { token, jobId, source, info, credits: q.credits });
     // 12-17 대표님 "그럼 여러 개를 만들어도 된다는 거네??": 작업을 보낸 뒤엔 단추를 풀어 다음 것을 걸 수 있게(상한 BG.max). 결과는 각각 [내 릴스]로, 화면 미리보기는 마지막에 건 것만
@@ -2248,7 +2465,6 @@ const rlName = () => 'nado-reels-' + new Date().toISOString().slice(0, 16).repla
 $('#b-reels').onclick = () => openReels();
 $('#b-rl-sheet').onclick = pickSheet;
 $('#b-rl-go').onclick = makeReel;
-$('#b-rl-dub').onclick = () => dubSingle();
 $('#b-rl-save').onclick = () => { if (!RL.url) return; const a = el('a', { href: RL.url, download: rlName() }); document.body.append(a); a.click(); a.remove(); };
 $('#b-rl-share').onclick = async () => {
   if (!RL.bytes) return;
@@ -2539,10 +2755,8 @@ async function myShow(x) {
   const info = el('div', { class: 'muted', style: 'margin:6px 0' }, el('div', { text: myLabel(x) + (x.sec ? ' · ' + x.sec + t('my.sec') : '') }), x.sheets?.length ? el('div', { text: t('my.sheets') + ': ' + x.sheets.join(', ') }) : null);
   const more = x.text ? el('details', {}, el('summary', { 'data-tip-key': 'tip.myText', text: t(x.kind === 'chal' ? 'my.link' : 'my.text') }), el('div', { class: 'why', text: x.text })) : null;
   const r = await dialog({ title: t('my.title'), extra: el('div', {}, el('video', { class: 'big', src: url, controls: true, playsinline: true, autoplay: true }), info, more), buttons: [
-    ...(x.kind === 'reels' && !x.adult && String(x.rating) !== '19' && !x.dubbed ? [{key:'dub.title',tip:'dub.tip',value:'dub'}] : []),
     { key: 'my.del', tip: 'tip.myDel', value: 'del' }, { key: 'my.again', tip: 'tip.myAgain', value: 'again' }, { key: 'reels.share', tip: 'tip.reelsShare', value: 'share' }, { key: 'reels.save', tip: 'tip.reelsSave', value: 'save' }, { key: 'set.close', tip: 'tip.close' }] });
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  if (r === 'dub') return dubSingle(x,b);
   myAct(x, r, b);
 }
 async function myDel(ids) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 영상 파일을 지운다. 지운 것·되살릴 것은 이번에 지운 것만(앞서 지운 것은 그쪽 시간대로 따로)
@@ -2568,6 +2782,9 @@ async function myAgain(x) { // 같은 시트·글을 채워 넣기만 (AI는 부
     return toast(t('my.againChal'));
   }
   openReels();
+  RL.reuse = !x.adult && x.rating !== '19' && !x.dubbed ? {...x,account:prefs.email} : null;
+  $('#rl-reuse').checked = !!RL.reuse;
+  RL.picks = x.picks || (x.rating === '19' ? [] : (x.sheets || []).map(tag=>({tag,sid:''})));
   RL.adultPicks = x.adultPicks || [];
   for (const [k, q] of RL_FIELDS) $(q).value = x.fields?.[k] ?? (k === 'act' ? x.text || '' : '');
   if (x.art && RL_ARTS.some(a => a[0] === x.art)) $('#rl-art').value = x.art;
@@ -2862,7 +3079,7 @@ async function memoCloudShared(ov, mine) { // 다른 기기에서 올린 공유�
     const mf = await mfFor(w), gone = new Set(await kv.get('memo-trash-shared') || []), out = [];
     for (const p of Object.keys(mf?.files || {})) {
       const m = /^sheets\/([\w-]+)\.json$/.exec(p); if (!m || mine.some(x => x.key === m[1]) || gone.has(p)) continue;
-      try { const j = JSON.parse(await fileText(w.id, p)); if (j?.img && mf.files[j.img]) out.push({ ...j, at: j.at || mf.files[j.img].t || 0, shared: true, cloud: true, up: true, id: w.id, path: j.img }); } catch { }
+      try { const j = JSON.parse(await fileText(w.id, p)); if (j?.img && mf.files[j.img]) out.push({ ...j, h:mf.files[j.img].h, stale:mf.rev !== w.rev || S.offline, at: j.at || mf.files[j.img].t || 0, shared: true, cloud: true, up: true, id: w.id, path: j.img }); } catch { }
     }
     return out;
   } catch { return []; }

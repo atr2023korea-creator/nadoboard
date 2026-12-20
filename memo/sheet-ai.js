@@ -52,17 +52,17 @@
     : 'Use the person in reference 1 as the only character. Preserve their facial identity, hairstyle, hair color, body proportions and visible outfit. Render naturally in the visual style of the reference. Ignore incidental background details and any text. ')
     + 'Create a fully clothed, family-friendly character reference. No text or labels. ' + SHEET_LAYOUT;
 
-  async function quote(n,guard) {
+  async function quote(n,guard,kind='sheet') {
     guard();
     const me = await aiCall('GET','/v1/me',undefined,true);
     guard();
     const menu = me?.imageEngineCatalog;
-    const unavailable = () => stop(L('이 시트에 필요한 사진 수와 비용을 확인할 수 없어요. 생성 요청은 보내지 않았어요.', 'Could not confirm reference support and price. No generation was requested.'));
+    const unavailable = () => stop(L('참고 이미지 수와 비용을 확인할 수 없어요. 생성 요청은 보내지 않았어요.', 'Could not confirm reference support and price. No generation was requested.'));
     if (!menu || typeof menu !== 'object' || Array.isArray(menu)) unavailable();
     let row;
-    if (Object.hasOwn(menu,'sheet')) {
-      if (!Array.isArray(menu.sheet)) unavailable();
-      row = menu.sheet.find(x => Number.isInteger(x?.maxRefs) && x.maxRefs >= n);
+    if (Object.hasOwn(menu,kind)) {
+      if (!Array.isArray(menu[kind])) unavailable();
+      row = menu[kind].find(x => Number.isInteger(x?.maxRefs) && x.maxRefs >= n);
     } else {
       guard();
       const pricing = await aiCall('GET','/v1/pricing',undefined,true);
@@ -145,23 +145,40 @@
     } finally { ended = true; form.replaceChildren(); }
   }
 
-  async function receive(job,key,guard,visible) {
+  // The same reservation, authenticated polling and asset checks apply to stills.
+  window.memoImageJobs = Object.freeze({quote, receive, submit});
+  async function submit(job,key,visible,payload) {
+    await kv.claimSheet(key,job);
+    if (!visible()) { await kv.updateSheetJob(key,job.id,null,true); return false; }
+    let answer;
+    try {
+      answer=await aiCall('POST','/v1/ai/image',{...payload,requestId:job.id,rating:'all',asyncImage:true},true);
+    } catch(e) {
+      if ((e.status>=400 && e.status<500 && e.status!==408) || e.why?.refund==='refunded') await kv.updateSheetJob(key,job.id,null);
+      throw e;
+    }
+    job.asset=answer.assetId; job.job=answer.jobId;
+    await kv.updateSheetJob(key,job.id,job);
+    return true;
+  }
+  async function receive(job,key,guard,visible,still=null) {
+    const report=still?.status || setStatus;
     if (!job.asset && !job.job) {
       if (!job.at || Date.now()-job.at < 30*60*1000) {
-        setStatus(L('접수 확인 중이에요. 중복 결제를 막기 위해 30분 동안 다시 요청할 수 없어요.', 'Waiting for confirmation. New requests are paused for 30 minutes to prevent duplicate charges.')+'\n'+job.id);
+        report(L('접수 확인 중이에요. 중복 결제를 막기 위해 30분 동안 다시 요청할 수 없어요.', 'Waiting for confirmation. New requests are paused for 30 minutes to prevent duplicate charges.')+'\n'+job.id);
         return;
       }
       const answer = await dialog({title:L('접수 여부 확인 필요','Submission unknown'),bad:true,
         why:L('응답이 끊겨 작업 번호를 받지 못했어요. 크레딧이 사용됐을 수 있어 재요청하지 않아요. 이용 내역을 확인한 뒤에만 대기 표시를 지우세요.','No response. Credits might have been used. Check your activity before clearing this marker. No request was repeated.')+'\n'+job.id,
         buttons:[cancel,{key:L('대기 표시 지우기','Clear marker'),value:'forget'}]});
       guard();
-      if (answer==='forget') { await kv.updateSheetJob(key,job.id,null,true); setStatus(''); }
+      if (answer==='forget') { await kv.updateSheetJob(key,job.id,null,true); report(''); }
       return;
     }
     for (let i=0;!job.asset && i<40;i++) {
       guard();
       if (!visible()) return;
-      setStatus(L('AI 시트를 만들고 있어요. 이 화면을 나가도 결과 확인으로 이어받을 수 있어요.', 'Generating. You can come back and check the result later.'));
+      report(L('AI 이미지를 만들고 있어요. 이 화면을 나가도 결과 확인으로 이어받을 수 있어요.', 'Generating. You can come back and check the result later.'));
       if (i) await new Promise(r=>setTimeout(r,3000));
       guard();
       const state=await aiCall('GET','/v1/jobs/'+encodeURIComponent(job.job),undefined,true);
@@ -169,19 +186,22 @@
       if (state.status==='running') continue;
       if (state.status==='failed') {
         await kv.updateSheetJob(key,job.id,null);
-        stop(L('시트를 만들지 못했어요. 원본은 그대로예요.','Sheet generation failed. Your original is unchanged.')+' · '+(state.code || state.error || 'failed'));
+        throw {jobId:job.job,why:state.why || state.error?.why,
+          sheetMessage:L('이미지를 만들지 못했어요. 원본은 그대로예요.','Image generation failed. Your original is unchanged.')+' · '+(state.code || state.error?.code || (typeof state.error==='string' && state.error) || 'failed')};
       }
       if (state.status!=='done' || !state.assetId) break;
       job.asset=state.assetId; await kv.updateSheetJob(key,job.id,job);
     }
-    if (!job.asset) return setStatus(later());
+    if (!job.asset) return report(later());
     guard();
     const bytes=await aiCall('GET','/v1/assets/'+encodeURIComponent(job.asset),undefined,true);
     guard();
     if (!(bytes instanceof Uint8Array) || !rlIsImg(bytes)) stop(later());
     const ext=bytes[0]===137?'png':bytes[0]===255?'jpg':'webp', path='sheet.'+ext;
     const type=mime(path), blob=new Blob([bytes],{type});
-    const image=await createImageBitmap(blob); image.close();
+    const image=await createImageBitmap(blob), size=image.width+' × '+image.height; image.close();
+    guard();
+    if (still) return still.save({blob,ext,size});
     const sheet={who:job.who,title:job.title,tag:job.who+'('+job.title+')',path,type,bytes,
       base:!job.outfit,key:job.id,at:Date.now(),memoGenerated:1,_memoOwner:owner()};
     guard();
@@ -245,19 +265,8 @@
       if (JSON.stringify(offer)!==JSON.stringify(await quote(draft.refs.length,check))) stop(L('가격이나 엔진이 바뀌어 전송하지 않았어요.', 'Price or engine changed. No request was sent.'));
       check();
       const job={id:crypto.randomUUID(),at:Date.now(),who:draft.who,title:draft.title,outfit:!!x};
-      await kv.claimSheet(key,job);
-      if (!visible()) { await kv.updateSheetJob(key,job.id,null,true); return; }
       setStatus(L('AI 시트 생성 요청 중…','Submitting the sheet…'));
-      let answer;
-      try {
-        answer=await aiCall('POST','/v1/ai/image',{...offer.req,requestId:job.id,rating:'all',sheet:true,
-          imageUse:'sheet',size:'2048x1152',asyncImage:true,prompt:prompt(!!x),refs:draft.refs},true);
-      } catch(e) {
-        if ((e.status>=400 && e.status<500 && e.status!==408) || e.why?.refund==='refunded') await kv.updateSheetJob(key,job.id,null);
-        throw e;
-      }
-      job.asset=answer.assetId; job.job=answer.jobId;
-      await kv.updateSheetJob(key,job.id,job);
+      if (!await submit(job,key,visible,{...offer.req,sheet:true,imageUse:'sheet',size:'2048x1152',prompt:prompt(!!x),refs:draft.refs})) return;
       guard();
       if (visible()) await receive(job,key,guard,visible);
     } catch(e) {
@@ -268,7 +277,7 @@
       const pending=await kv.get(key);
       if (visible()) {
         const refund=e.why?.refund;
-        const details=[message,refund==='refunded'?L('크레딧을 돌려드렸어요.','Credits were refunded.'):
+        const details=[message,e.jobId ? t('fail.job',{v:e.jobId}) : '',refund==='refunded'?L('크레딧을 돌려드렸어요.','Credits were refunded.'):
           refund==='not_charged'?L('크레딧을 사용하지 않았어요.','No credits charged.'):'',
           pending && !message.includes(later()) ? later() : ''].filter(Boolean).join('\n');
         setStatus(details);

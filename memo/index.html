@@ -619,6 +619,12 @@ const I18N = {
     'ri.invalidName':'인물 이름과 시트 표기는 각각 줄바꿈 없이 80자까지 쓸 수 있어요.', 'ri.invalidSec':'영상 길이를 4~10초 사이의 정수로 입력해 주세요.', 'ri.checking':'선택한 시트를 확인하고 있어요.', 'ri.changed':'설정이 바뀌어 이전 추천을 적용하지 않았어요. 이미 보낸 요청은 크레딧을 사용할 수 있어요.',
     'ri.sheetConfirm':'{tags}\n\nClaude AI에 위 시트의 축소 이미지, 이름과 시트 제목, 외모·의상 설정(각 최대 240자)을 보내 {s}초 장면을 추천받아요. 추천 1회에 글 AI 크레딧을 최대 {c}개 사용해요. 영상은 자동으로 만들지 않아요.',
     'ri.confirm': '선택한 시트 없이 Claude가 한 장면을 추천해요. 추천할 때마다 글 AI 크레딧을 사용해요. 작성 중인 글과 사진은 보내지 않아요.',
+    'ri.free': '무료 기본안 보기', 'ri.freeTip': '시트 사진 분석이나 AI 재요청 없이 기기에서 초안을 만들어요.',
+    'ri.local': '태그와 설정, 입력 내용으로 기기에서 기본안을 만들 수 있어요. 사진은 분석하지 않아요.',
+    'ri.localTitle': '{s}초 기본안 · 무료', 'ri.fill': '빈칸만 채우기', 'ri.fillTip': '아래 내용만 빈칸에 넣어요. 영상은 만들지 않아요.',
+    'ri.done': '무료 기본안으로 빈칸을 채웠어요. 영상 만들기는 별도예요.', 'ri.official': '시트가 포함된 추천은 나도AI 공식 서버에 연결한 경우에만 사용할 수 있어요.', 'ri.noScene': '{s}초 릴스 추천을 받지 못했어요.', 'ri.noSheetScene': '{s}초 시트 기반 릴스 추천을 받지 못했어요.',
+    'ri.empty': '글 AI가 추천 장면을 보내지 않았어요.', 'ri.limit': '글 AI가 답변 길이 한도에 도달해 장면을 완성하지 못했어요.', 'ri.format': '추천 결과가 장면 양식에 맞지 않았어요.',
+    'ri.keep': '입력 내용은 그대로예요. 다시 추천받으면 글 AI 크레딧이 들 수 있어요.', 'ri.balance': '이번 추천의 크레딧 처리 결과는 확인되지 않았어요.', 'ri.request': '문의용 요청 번호 · {v}',
     'ri.wait': 'Claude가 장면을 구상하고 있어요…', 'ri.ready': '추천 장면을 확인하세요.', 'ri.failed': '새 추천을 받지 못했어요. 다시 시도해 주세요.',
     'ri.replace': '장면 내용을 추천으로 바꿀까요? 선택한 시트, 그림체와 길이는 유지하고 새 영상 만들기로 전환해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
     'tip.riAsk': 'AI 릴스 추천\n시트를 넣으면 해당 이미지를 읽고 영상 길이에 맞춰 추천해요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
@@ -777,6 +783,12 @@ const I18N = {
     'ri.invalidName':'Use a name and sheet tag of up to 80 characters each on a single line.', 'ri.invalidSec':'Enter a whole number from 4 to 10 seconds.', 'ri.checking':'Checking selected sheets…', 'ri.changed':'Settings changed. The previous suggestion was not applied. Requests already sent may use credits.',
     'ri.sheetConfirm':'{tags}\n\nSend resized sheet images, names, sheet titles and appearance and outfit details (up to 240 characters each) to Claude AI for a {s}-second scene. This uses up to {c} text AI credits. No video will be generated.',
     'ri.confirm': 'Claude will suggest one scene without character sheets. Each suggestion uses text AI credits. Your draft and images stay on this device.',
+    'ri.free': 'Free draft', 'ri.freeTip': 'Draft on this device without image analysis or another AI request.',
+    'ri.local': 'Use sheet tags, settings and your inputs on this device. Photos are not analyzed.',
+    'ri.localTitle': 'Free {s}-second draft', 'ri.fill': 'Fill blanks only', 'ri.fillTip': 'Fill only the blank fields shown. This does not create a video.',
+    'ri.done': 'Blank fields filled for free. Video creation is separate.', 'ri.official': 'Sheet-based suggestions require the official Nado AI server.', 'ri.noScene': 'No suggestion for this {s}-second reel.', 'ri.noSheetScene': 'No sheet-based suggestion for this {s}-second reel.',
+    'ri.empty': 'The text AI returned no scene.', 'ri.limit': 'The text AI reached its output limit before finishing the scene.', 'ri.format': 'The suggestion did not match the scene format.',
+    'ri.keep': 'Your inputs are unchanged. Asking again may use text AI credits.', 'ri.balance': 'The credit status of this suggestion is unconfirmed.', 'ri.request': 'Request ID for support · {v}',
     'ri.wait': 'Claude is writing a scene…', 'ri.ready': 'Review the suggested scene.', 'ri.failed': 'Could not get a new suggestion. Please try again.',
     'ri.replace': 'Use this suggestion for a new video? Selected sheets, art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
     'tip.riAsk': 'AI reel idea\nSuggest a scene based on your selected sheet images and duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
@@ -2576,7 +2588,7 @@ async function riSheetImage(ref,side=1024) {
   ] })) === 'yes';
   const signature = (pins = rlValues().picks) => JSON.stringify([prefs.lang, $('#rl-sec').value, pins]);
   let previewContext = null, activeContext = null;
-  const current = ctx => valid(ctx.version,ctx.token) && ctx.key === signature();
+  const current = ctx => valid(ctx.version,ctx.token) && ctx.email===prefs.email && ctx.key === signature();
   const changed = () => { reset(); if (general()) note.textContent = t('ri.changed'); };
   panel.addEventListener('reel-context', () => {
     const ctx = activeContext || previewContext;
@@ -2584,17 +2596,76 @@ async function riSheetImage(ref,side=1024) {
   });
   const check = ctx => { if (!current(ctx)) throw {code:'idea_changed'}; };
   const fingerprint = refs => JSON.stringify([refs.map(rlPin), riSheetCast(refs)]);
+  // Local fallback only after an opted-in sheet recommendation failed. Never parse images here.
+  const localState = () => JSON.stringify([rlValues(), $('#rl-reuse').checked]);
+  function localDraft(cast, sec, f) {
+    const L=(ko,en)=>prefs.lang==='en'?en:ko;
+    const [lead,...others]=cast, group=others.length>0;
+    const context=[f.situation,f.act,f.line,f.mood,f.place].join(' ');
+    const night=/밤|저녁|새벽|night|evening|dusk/i.test(context);
+    const tense=/긴장|두려|무서|놀라|불안|위험|경계|서늘|공포|tens|scared|danger|fear/i.test(context);
+    const soft=/슬프|슬픔|눈물|작별|이별|그리움|울먹|sad|tear|goodbye/i.test(context);
+    const scene=[f.situation,f.line,f.act].some(v=>v.trim());
+    const style=[lead.look,lead.outfit,lead.tag].join(' ');
+    const cue=/안경|glasses/i.test(style)?L('안경 너머로 시선을 옮긴다','shifts their gaze behind their glasses'):
+      /모자|캡모자|\bhat\b|\bcap\b/i.test(style)?L('모자챙을 살짝 들어 올린다','lifts the brim slightly'):
+      /긴 머리|긴머리|long hair/i.test(style)?L('머리를 귀 뒤로 넘긴다','tucks back a lock of hair'):
+      L('고개를 살짝 돌린다','turns slightly');
+    const end=tense?L('숨을 멈추고 눈을 크게 뜬다','holds still, eyes widening'):
+      soft?L('시선을 내리고 입술을 다문다','looks down and presses their lips together'):
+      L('눈가에 미소가 번진다','breaks into a small smile');
+    const split=Math.round(sec*.5);
+    const react=group?L(' 나머지 인물은 그 표정을 지켜본다.',' The others watch the reaction.'):'';
+    const draft={
+      who:cast.map(c=>c.tag).join(', '),
+      place:night?L('밤, 창가','By a window at night'):L('창가, 오후','By a window in the afternoon'),
+      mood:tense?L('차가운 옆빛과 긴 그림자','Cool side light and long shadows'):night?L('낮게 비치는 실내 조명','Dim interior light'):L('부드러운 자연광','Soft natural light'),
+      situation:scene?L('말과 행동이 표정에 드러나는 순간','The moment their expression gives them away'):
+        group?L('서로의 시선이 우연히 마주친다','Their eyes meet by chance'):L('화면 밖에서 익숙한 소리가 들린다','A familiar sound comes from off-screen'),
+      act:L('0~'+split+'초, '+lead.who+' '+cue+'. '+split+'~'+sec+'초, '+end+'.','0–'+split+'s: '+lead.who+' '+cue+'. '+split+'–'+sec+'s: '+end+'.')+react,
+      cam:group?L('모두 보이는 미디엄 숏에서 '+lead.who+' 표정으로 천천히 접근','Start with the group, push in on '+lead.who):
+        sec<6?L('눈높이 정면 클로즈업 고정','Hold an eye-level close-up'):L('눈높이 상반신에서 표정까지 천천히 접근','Slow push from chest up to a close-up')
+    };
+    return Object.entries(draft).filter(([k])=>!f[k].trim());
+  }
+  async function offerLocal(ctx,sec,title,why) {
+    const local=ctx.local;
+    const available=()=>local && current(ctx) && !RL.busy && local.state===localState() &&
+      prefs.email===ctx.email && apiOf()===NADO_API_DEFAULT && RL.reuse===local.reuse;
+    const additions=available()?localDraft(local.cast,sec,rlValues().fields):[];
+    if(!additions.length) return dialog({title,why,bad:true});
+    const option=await dialog({title,why:why+'\n\n'+t('ri.local'),bad:true,buttons:[
+      {key:'ri.free',tip:'ri.freeTip',value:'local'},{key:'dlg.ok',tip:'tip.ok'}]});
+    if(option!=='local')return;
+    const same=async()=>{
+      if(!available())return false;
+      const shared=local.refs.some(r=>!r.h)?await kv.get('rl-shared').catch(()=>null):[];
+      return available() && local.refs.every(r=>r.h ? S.mf[r.id]?.files?.[r.path]?.h===r.h :
+        Array.isArray(shared) && shared.some(x=>memoOwnSheet(x) && 'sh:'+x.key===r.sid &&
+          JSON.stringify(riSheetCast([rlNamedSheet(x)])[0])===JSON.stringify(r.cast)));
+    };
+    const stale=()=>{if(valid(ctx.version,ctx.token))note.textContent=t('ri.changed');};
+    if(!await same())return stale();
+    const fields=additions.map(([k,v])=>t('reels.f.'+k)+' · '+v).join('\n\n');
+    if(await dialog({title:t('ri.localTitle',{s:sec}),why:fields+'\n\n'+t('ri.fillTip'),buttons:[
+      {key:'dlg.cancel',tip:'tip.cancel'},{key:'ri.fill',tip:'ri.fillTip',value:'fill'}]})!=='fill')return;
+    if(!await same() || !available())return stale();
+    for(const [key,value] of additions) $(RL_FIELDS.find(([k])=>k===key)[1]).value=value;
+    rlSave();note.textContent=t('ri.done');
+  }
   ask.onclick = async () => {
     const v = version, token = prefs.token, sec = seconds();
     if (pending || !valid(v, token)) return;
     if (!token) return loginFail({ code: 'no_auth' });
     if (!navigator.onLine) return problem({ code: 'network' });
-    const pins = rlValues().picks, ctx = {version:v,token,key:signature(pins)};
+    const pins = rlValues().picks, ctx = {version:v,token,email:prefs.email,key:signature(pins)};
+    let requestId;
     const language = prefs.lang === 'en' ? 'English' : 'Korean';
     pending = true; activeContext = ctx; paint();
     try {
       let payload;
       if (pins.length) {
+        if (apiOf() !== NADO_API_DEFAULT) { note.textContent = t('ri.official'); return; }
         if (Number($('#rl-sec').value)!==sec) { note.textContent = t('ri.invalidSec'); return; }
         if (pins.length > REELS.maxSheets) { note.textContent = t('reels.tooMany',{n:pins.length,max:REELS.maxSheets}); return; }
         note.textContent = t('ri.checking');
@@ -2615,6 +2686,7 @@ async function riSheetImage(ref,side=1024) {
         if (ctx.sheet !== fingerprint(fresh)) throw rlSheetError();
         const images=[];
         for (const ref of fresh) { images.push(await riSheetImage(ref)); check(ctx); }
+        ctx.local={cast,state:localState(),reuse:RL.reuse,refs:fresh.map(({sid,id,path,h},i)=>({sid,id,path,h,cast:cast[i]}))};
         payload = {task:'memo-reel-sheet-idea', input, images, memoDubCap:cap};
       } else {
         if (!await confirm(ask.dataset.i18n, 'ri.confirm', 'tip.riAsk')) return;
@@ -2622,7 +2694,8 @@ async function riSheetImage(ref,side=1024) {
       }
       check(ctx);
       note.textContent = t('ri.wait');
-      const answer = await aiCall('POST', '/v1/ai/text', { requestId:rlRid(), rating:'all', maxTokens:650, ...payload });
+      requestId = rlRid();
+      const answer = await aiCall('POST', '/v1/ai/text', { requestId, rating:'all', maxTokens:650, ...payload }, !!pins.length);
       check(ctx);
       let scene;
       try { scene = rlSceneFields(JSON.parse(answer.text)); } catch {}
@@ -2637,7 +2710,19 @@ async function riSheetImage(ref,side=1024) {
       if (!current(ctx)) return changed();
       if (e.code === 'sheet_changed') { reset(); note.textContent = e.message; return; }
       note.textContent = t('ri.failed');
-      if (e.code !== 'invalid_reel_idea') await problem(e);
+      const y = e.why || {};
+      const malformed = e.code === 'invalid_reel_idea' || (e.code === 'ai_failed' && ['invalid_reel_idea','invalid_reel_sheet_idea'].includes(y.reason));
+      if (!requestId || !(malformed || e.code === 'ai_empty' || (e.code === 'ai_failed' && y.reason === 'output_limit'))) return await problem(e);
+      const title = t(pins.length ? 'ri.noSheetScene' : 'ri.noScene', {s:sec});
+      note.textContent = title;
+      const refund = y.refund === 'refunded'
+        ? (Number.isSafeInteger(y.refundedCredits) && y.refundedCredits > 0 ? t('fail.refund',{n:y.refundedCredits}) : t('paid.textBack'))
+        : t(y.refund === 'not_charged' ? 'paid.none' : 'ri.balance');
+      const reason = ['output_limit','invalid_reel_sheet_idea','invalid_reel_idea'].includes(y.reason) ? y.reason : '';
+      const why = [t(reason === 'output_limit' ? 'ri.limit' : malformed ? 'ri.format' : 'ri.empty'),
+        refund, t('paid.videoNone'), t('ri.keep'), t('fail.code',{v:[e.code,reason].filter(Boolean).join(' / ')}),
+        t('ri.request',{v:requestId})].join('\n');
+      await offerLocal(ctx,sec,title,why);
     } finally { activeContext = null; pending = false; paint(); }
   };
   use.onclick = async () => {

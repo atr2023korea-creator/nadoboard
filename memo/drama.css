@@ -63,6 +63,9 @@
 #dr-panel #du-action{margin-block:5px}
 #dr-panel #du-line{margin-top:9px;font-weight:700;font-size:16px}
 #du-edit{margin-top:4px}
+#du-redo{gap:8px;justify-content:center;margin-top:8px}
+#du-redo button{flex:1 1 0;max-width:220px}
+#du-redo button.dim{opacity:.45}
 #du-strip{display:flex;gap:8px;overflow-x:auto;padding:6px 3px;margin:8px 0 0;scrollbar-width:thin;scroll-snap-type:x proximity}
 #du-strip button{flex:1 0 72px;min-height:58px;padding:6px;display:grid;place-items:center;align-content:center;gap:2px;scroll-snap-align:start;position:relative}
 #du-strip button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px;background:var(--wash)}

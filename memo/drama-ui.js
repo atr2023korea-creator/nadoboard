@@ -38,6 +38,7 @@
     text('du-time',panel.dataset.step==='draft' ? '' : (measured?'':'≈ ')+clock(Math.round(measured?video.duration:estimate))+' · 9:16');
   }
   get('dr-vid').addEventListener('loadedmetadata',()=>{ if (model) duration(); });
+  let redoMark=0;
   let model, selection, changing=false, running=false, pendingClip=0, objectURL='', clipKey='', stripKey='';
   function clearPreview() {
     ++pendingClip;
@@ -87,6 +88,7 @@
   function monitor(){
     const {scenes,lead,output,freeze}=model, i=selected(), s=scenes[i];
     get('du-feature').hidden=output;
+    get('du-redo').hidden=output || !s;
     get('du-strip').hidden=output;
     get('du-choose').hidden=output || i===lead || freeze;
     if (!s || output) return clearPreview();
@@ -98,6 +100,12 @@
     text('du-choose',label('choose'));
     get('du-edit').replaceChildren(svg('pen'),label('edit'));
     get('du-edit').hidden=freeze;
+    get('du-redo').hidden=false;
+    const mark=++redoMark;
+    for (const [id,kind] of [['du-relip','relip'],['du-redub','redub']]) window.MemoDrama.redoWhy(i,kind).then(why=>{
+      if (mark!==redoMark) return;
+      get(id).classList.toggle('dim',!!why); get(id).setAttribute('aria-disabled',why?'true':'false');
+    }).catch(()=>{});
     const strip=get('du-strip');
     const key=JSON.stringify([uiLang,lead,scenes.map(a=>[a.id,a.seconds,a.ready,a.failed]),model.stale]);
     if (key!==stripKey) {
@@ -222,6 +230,8 @@
     editor.scrollIntoView({block:'start'});
   };
   get('du-choose').onclick=()=>window.MemoDrama.setLead(selected());
+  get('du-relip').onclick=()=>window.MemoDrama.redo(selected(),'relip').catch(problem);
+  get('du-redub').onclick=()=>window.MemoDrama.redo(selected(),'redub').catch(problem);
   get('dr-scenes').addEventListener('toggle',event=>{
     const row=event.target;
     if (!row.open || !row.matches('.dr-scene') || !model || row.parentElement!==get('dr-scenes')) return;

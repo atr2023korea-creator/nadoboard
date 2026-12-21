@@ -284,6 +284,17 @@
       }, m=>say(label+' · '+m), valid);
     } finally { work.delete(scene); state.busy=false; if (active()) paint(); }
   }
+  // 플레이어 아래 버튼(12-22): 쓸 수 없으면 까닭 한 줄(크레딧 안 씀). 빈 글이면 쓸 수 있음
+  async function redoWhy(scene, kind) {
+    if (!scene) return t('relip.why.notReady');
+    if (state.busy || !available()) return t('relip.why.busy');
+    if (scene.request) return t('relip.why.pending');
+    if (!scene.ready) return t('relip.why.notReady');
+    if (kind==='relip' && !scene.dubbed) return t('relip.why.noDub');
+    if (!(await kv.get(clipKey(state.key,scene)))) return t('relip.noSrc');
+    if (kind==='relip' && !(await kv.get(clipKey(state.key,scene)+':dub'))) return t('relip.noDub');
+    return '';
+  }
   async function redubScene(scene) {
     if (!available() || !scene.ready || scene.request) return;
     const key=state.key, label=labels('장면 ','Scene ')+(state.draft.scenes.indexOf(scene)+1);
@@ -769,6 +780,12 @@
   }
   window.MemoDrama = {
     writeAndSample:()=>writeScript(true), makeSample, makeRemaining, setLead,
+    redoWhy:(i,kind)=>redoWhy(state.draft?.scenes[i],kind),
+    async redo(i,kind) {
+      const scene=state.draft?.scenes[i], why=await redoWhy(scene,kind);
+      if (why) return toast(why);
+      return kind==='relip' ? relipScene(scene) : redubScene(scene);
+    },
     async restorePrevious() {
       if (!available()) return;
       const draft=state.draft, key=state.key;

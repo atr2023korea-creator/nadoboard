@@ -450,7 +450,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama17">
+<link rel="stylesheet" href="drama.css?v=drama18">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -786,9 +786,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama17" defer></script>
-<script src="drama-ui.js?v=drama17" defer></script>
-<script src="drama.js?v=drama17" defer></script>
+<script src="dubbing.js?v=drama18" defer></script>
+<script src="drama-ui.js?v=drama18" defer></script>
+<script src="drama.js?v=drama18" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -849,6 +849,14 @@ const I18N = {
     'fail.resultMinor': '나도 검사에서 미성년으로 보이는 인물이 감지됐어요.', 'fail.resultExplicit': '나도 검사에서 공개할 수 없는 노출 또는 성적 표현이 감지됐어요.', 'fail.unchecked': '안전 검사를 완료하지 못했어요.',
     'fail.timeout': '공급사 결과를 기다리다 시간이 초과됐어요.', 'fail.request': '공급사가 생성 요청을 처리하지 못했어요.', 'fail.down': '공급사에 연결하거나 처리 결과를 받지 못했어요.',
     'paid.none': '크레딧은 쓰지 않았어요.', 'paid.videoNone': '영상 크레딧은 쓰지 않았어요.', 'paid.videoBack': '영상 크레딧은 돌려드렸어요.', 'paid.textBack': '글 AI 크레딧은 돌려드렸어요.', 'paid.text': '영상 프롬프트를 쓴 글 AI 크레딧은 이미 썼어요.',
+    'relip.btn':'AI 입맞춤 다시', 'tip.relip':'AI 입맞춤 다시\n지금 더빙 소리 그대로, 입을 맞추기 전 원본 영상에 입 모양만 다시 맞춰요. 영상과 목소리는 다시 만들지 않아요.\n영상 길이(초)만큼 크레딧이 들어요. 지금 더빙본은 이전 더빙본으로 남겨 고를 수 있어요.',
+    'redub.btn':'AI 더빙·입맞춤 다시', 'tip.redub':'AI 더빙·입맞춤 다시\n대사와 감정을 고친 뒤 한국어 목소리를 새로 만들고 입 모양도 다시 맞춰요. 영상은 다시 만들지 않아요.\n입을 맞추기 전 원본 영상을 쓰고, 지금 더빙본은 이전 더빙본으로 남겨요.',
+    'relip.ask':'입 모양만 다시 맞출까요? 영상 {s}초 · 약 {n}크레딧이 들어요. 영상과 목소리는 다시 만들지 않아요.', 'relip.noSrc':'입을 맞추기 전 원본 영상이 없어요. 입 맞춘 영상 위에 또 맞추면 입이 망가져서 하지 않았어요. [이 장면 다시 만들기]로 새 영상을 만들어 주세요.',
+    'relip.noDub':'더빙본의 소리를 읽지 못했어요. [AI 더빙·입맞춤 다시]를 써 주세요.', 'relip.done':'입 모양을 다시 맞췄어요. 이전 더빙본도 남아 있어요.',
+    'redub.t':'더빙·입맞춤 다시', 'redub.w':'대사와 감정을 고친 뒤 [다음]을 누르면 비용을 먼저 보여 드려요. 영상은 다시 만들지 않아요.', 'redub.next':'다음', 'tip.redub.next':'다음\n고친 대사와 감정으로 비용 확인 창을 열어요.',
+    'redub.emo':'감정', 'redub.emo.':'자동', 'redub.emo.happy':'기쁘게', 'redub.emo.sad':'슬프게', 'redub.emo.angry':'화내며', 'redub.emo.fearful':'무서워하며', 'redub.emo.disgusted':'역겨워하며', 'redub.emo.surprised':'놀라며', 'redub.emo.neutral':'담담하게',
+    'redub.speaker':'말하는 사람이 바뀌면 영상을 다시 만들어야 해요. 같은 사람의 대사로 고쳐 주세요.',
+    'dub.prev':'이전 더빙본으로 바꾸기', 'tip.dub.prev':'이전 더빙본으로 바꾸기\n입맞춤을 다시 하기 전 더빙본과 지금 더빙본을 서로 바꿔요. 지우지 않아요.',
     'dub.reuse':'기존 원본 영상 사용 · 대사만 변경', 'dub.go':'만들기', 'dub.title':'한국어 음성 영상', 'dub.tip':'대사가 있으면 한국어 음성과 입 맞춤까지 자동으로 완성합니다. 한 장면에 한 명만 말할 수 있어요. 효과음은 괄호에 적어 주세요.',
     'rl.language':'언어', 'rl.korean':'한국어', 'reels.f.situation':'상황', 'reels.ph.situation':'약속 장소에 전 연인이 나타난다.', 'tip.reelsFSituation':'장면의 사건이나 갈등, 행동의 계기를 적어요.', 'rl.sketchHint':'* 표시는 필수예요. 상황에는 사건의 계기를 적어 주세요.', 'rl.auto':'대사가 있으면 더빙·입 맞춤 자동 적용', 'rl.speaking':'한국어 더빙·입 맞춤 자동 적용', 'rl.silent':'대사 없음 · 더빙과 입 맞춤 생략', 'rl.singleSpeaker':'한 사람이 말하는 대사만 입력해 주세요.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'영상 길이 1초 늘리기', 'rl.downSec':'영상 길이 1초 줄이기',
     'ri.ask': 'AI 추천', 'ri.more': '다시 추천', 'ri.cost': '글 AI 크레딧 사용', 'ri.use': '이 장면 쓰기',
@@ -1015,6 +1023,14 @@ const I18N = {
     'fail.resultMinor': 'Nado screening detected someone who appeared underage.', 'fail.resultExplicit': 'Nado screening detected nudity or sexual content that cannot be shown.', 'fail.unchecked': 'The safety check could not be completed.',
     'fail.timeout': 'The provider took too long to return a result.', 'fail.request': 'The provider could not process the generation request.', 'fail.down': 'The provider did not respond or could not be reached.',
     'paid.none': 'No credits were used.', 'paid.videoNone': 'No video credits were used.', 'paid.videoBack': 'Your video credits were returned.', 'paid.textBack': 'Your text AI credits were returned.', 'paid.text': 'The text AI credits for writing the video prompt were already used.',
+    'relip.btn':'AI redo lip sync', 'tip.relip':'AI redo lip sync\nKeeps the current dub sound and redoes only the mouth on the original video from before lip sync. The video and voice are not remade.\nCosts credits per second of video. The current dub stays as the previous dub so you can pick it.',
+    'redub.btn':'AI redo dub and lip sync', 'tip.redub':'AI redo dub and lip sync\nFix the line and emotion, then make a new Korean voice and redo the lip sync. The video is not remade.\nUses the original video from before lip sync and keeps the current dub as the previous dub.',
+    'relip.ask':'Redo only the lip sync? {s} s of video · about {n} credits. The video and voice are not remade.', 'relip.noSrc':'The original video from before lip sync is missing. Syncing a lip-synced video again ruins the mouth, so nothing was done. Make a new video with [Regenerate scene].',
+    'relip.noDub':'Could not read the dub sound. Use [AI redo dub and lip sync].', 'relip.done':'Redid the lip sync. The previous dub is kept too.',
+    'redub.t':'Redo dub and lip sync', 'redub.w':'Fix the line and emotion, then press [Next] to see the cost first. The video is not remade.', 'redub.next':'Next', 'tip.redub.next':'Next\nOpens the cost check with the fixed line and emotion.',
+    'redub.emo':'Emotion', 'redub.emo.':'Auto', 'redub.emo.happy':'Happily', 'redub.emo.sad':'Sadly', 'redub.emo.angry':'Angrily', 'redub.emo.fearful':'Fearfully', 'redub.emo.disgusted':'Disgustedly', 'redub.emo.surprised':'Surprised', 'redub.emo.neutral':'Flatly',
+    'redub.speaker':'Changing the speaker needs a new video. Keep the line for the same person.',
+    'dub.prev':'Switch to previous dub', 'tip.dub.prev':'Switch to previous dub\nSwaps the dub from before the redo with the current dub. Nothing is deleted.',
     'dub.reuse':'Reuse original video · update dialogue only', 'dub.go':'Create', 'dub.title':'Korean voice video', 'dub.tip':'Spoken lines get Korean speech and lip sync automatically. Use one speaker per scene and put sounds in parentheses.',
     'rl.language':'Language', 'rl.korean':'Korean', 'reels.f.situation':'Situation', 'reels.ph.situation':'An ex shows up at the meeting spot.', 'tip.reelsFSituation':'What happens to trigger the action?', 'rl.sketchHint':'Fill in the starred fields, including place and time.', 'rl.auto':'Dialogue gets automatic dubbing and lip sync', 'rl.speaking':'Korean dubbing and lip sync on', 'rl.silent':'No dialogue · video only', 'rl.singleSpeaker':'Use one speaker per scene.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'Add one second', 'rl.downSec':'Remove one second',
     'ri.ask': 'AI idea', 'ri.more': 'Try another', 'ri.cost': 'Uses text AI credits', 'ri.use': 'Use this scene',

@@ -229,7 +229,8 @@ const MemoDub = (() => {
         if (text) {
           report(p,L('한국어 음성 생성 중','Creating voice'));
           await kv.persist(prefix+'voice:'+p.name,voice);
-          const audioId = await step('tts',[text,voice],{voice,text},p.tts);
+          const emotion = item.emotion || ''; // 12-21 [AI 더빙·입맞춤 다시]의 감정 (서버 EMOTIONS, 비우면 자동)
+          const audioId = await step('tts',emotion ? [text,voice,emotion] : [text,voice],{voice,text,...(emotion ? {emotion} : {})},p.tts);
           const sound = await get(audioId);
           audio = await new OfflineAudioContext(1,1,24000).decodeAudioData(sound.slice().buffer);
           const needed = Math.ceil(start + audio.duration);
@@ -325,5 +326,57 @@ const MemoDub = (() => {
       if (token === prefs.token && valid()) notify(e.message || e.code || 'network');
     }
   }
-  return {run,title,dialogue,duration,cost};
+  /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 지금 더빙본의 소리 그대로, 입 맞추기 전 원본 영상에 입만 다시.
+     목소리·영상은 다시 만들지 않는다. 크레딧 확인은 한 번. 요청 번호는 기록해 두어 끊겨도 같은 번호로 이어 받는다(두 번 결제 X) */
+  async function relip(item, notify, valid = () => true) {
+    if (!prefs.token) return loginFail({code:'no_auth'});
+    const token = prefs.token, owner = prefs.email, server = apiOf(), prefix = 'memo-dub:' + server + ':' + owner + ':';
+    const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
+    const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
+    try {
+      if (typeof OfflineAudioContext === 'undefined') stop(L('이 브라우저에서는 입 맞춤용 음성을 만들 수 없어요.', 'This browser does not support voice processing.'));
+      const prices = await api('GET','/v1/pricing');
+      if (!prices.lipsync) stop(L('가격 확인 실패','Price unavailable'));
+      const seconds = checkVideo(item.original,prices.lipsync.maxSeconds), lip = cost(seconds,prices.lipsync.perSec);
+      let sound;
+      try { sound = await new OfflineAudioContext(1,1,24000).decodeAudioData(item.dub.slice().buffer); }
+      catch { stop(t('relip.noDub')); }
+      const journal = prefix + 'relip:' + await digest([item.id, item.original.length, item.dub.length, seconds]);
+      let s = await kv.get(journal);
+      if (!s) {
+        if (!await confirmCost(guard,t('relip.ask',{n:lip,s:Math.ceil(seconds - 1e-9)}),null,'dub.go')) return false;
+        s = {id:rlRid()}; await kv.persist(journal,s);
+      }
+      item.phase?.(L('입 맞춤 중','Syncing lips'));
+      if (!s.asset) {
+        if (!s.job) {
+          const track = await soundtrack(item.original,sound,seconds,0,false);
+          let r;
+          for (let attempt=0; ; attempt++) {
+            try { r = await api('POST','/v1/ai/lipsync',{video:{type:'video/mp4',data:b64(item.original)},audio:track,requestId:s.id,memoDubCap:lip}); break; }
+            catch (e) { if (e.code !== 'rate_limited' || attempt >= 5) throw e; await wait(10000); }
+          }
+          if (!r.jobId) throw {code:'network'};
+          s.job = r.jobId; await kv.persist(journal,s);
+        }
+        for (let n=0; !s.asset; n++) {
+          if (n >= 300) throw {code:'wait'};
+          await wait(3200);
+          const job = await api('GET','/v1/jobs/'+encodeURIComponent(s.job));
+          if (job.status === 'running') continue;
+          if (job.status !== 'done' || !job.assetId) { if (job.status === 'failed') await kv.del(journal); throw {code:job.error || 'ai_failed',info:job.why}; }
+          s.asset = job.assetId; await kv.persist(journal,s);
+        }
+      }
+      const out = await api('GET','/v1/assets/'+encodeURIComponent(s.asset));
+      guard(); await item.store(out,s.asset);
+      await kv.del(journal);
+      notify(t('relip.done'));
+      return true;
+    } catch (e) {
+      if (token === prefs.token && valid()) notify(e.message || e.code || 'network'); // 장면을 '실패'로 두지 않음: 재시도가 영상을 새로 만들게 되므로. 기록이 남아 있으면 다시 눌렀을 때 같은 요청을 이어 받음
+      return false;
+    }
+  }
+  return {run,relip,title,dialogue,duration,cost};
 })();

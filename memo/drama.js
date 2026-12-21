@@ -21,7 +21,10 @@
   const button = (text, run, disabled = false, cls) => el('button', { text, class: cls, disabled, on: { click: run } });
   const clipKey = (key, scene) => `${key}:clip:${scene.id}`;
   const activeClip = (key,s) => clipKey(key,s)+(s.useDub ? ':dub' : '');
-  const cleanupClip = (key,s) => Promise.all(['',':dub'].map(end=>kv.del(clipKey(key,s)+end)));
+  const cleanupClip = (key,s) => Promise.all(['',':dub',':dub0'].map(end=>kv.del(clipKey(key,s)+end)));
+  // 12-21 입맞춤 다시: 지금 더빙본을 '이전 더빙본'(:dub0, 하나만)으로 남긴 뒤 새 더빙본을 넣는다. 원본(clipKey)은 늘 그대로
+  async function keepDub(key,s) { const cur=await kv.get(clipKey(key,s)+':dub'); if (cur) { await kv.persist(clipKey(key,s)+':dub0',cur); s.prevDub=true; } }
+  async function dropDubs(key,s) { await kv.del(clipKey(key,s)+':dub'); await kv.del(clipKey(key,s)+':dub0'); delete s.prevDub; }
   // Each script keeps its own joined video. Legacy scripts keep their original storage key.
   const outputKey = (key,draft=state.draft) => key+':output'+(draft?.outputId ? ':'+draft.outputId : '');
   const active = () => state.key === draftKey();
@@ -237,8 +240,64 @@
     if (scene.dubbed) actions.append(button(scene.useDub ? labels('원본 사용','Use original') : labels('더빙본 사용','Use dub'),()=>{
       scene.useDub = !scene.useDub; delete scene.start; delete scene.end; invalidateOutput(); void save(); paint();
     },freeze));
+    if (scene.ready && scene.dubbed) {
+      const tip = (text,key,run) => el('button',{text,'data-tip-key':key,disabled,on:{click:run}});
+      actions.append(tip(t('relip.btn'),'tip.relip',()=>relipScene(scene)), tip(t('redub.btn'),'tip.redub',()=>redubScene(scene)));
+      if (scene.prevDub) actions.append(tip(t('dub.prev'),'tip.dub.prev',()=>swapDub(scene)));
+    }
     if (scene.ready) addPreview(group, scene, disabled);
     return group;
+  }
+
+  /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 이미 만든 영상은 다시 만들지 않고
+     [AI 입맞춤 다시] = 지금 더빙 소리 그대로 원본 영상에 입만, [AI 더빙·입맞춤 다시] = 대사·감정 고쳐 목소리부터 (원본 영상 다시 쓰기 길) */
+  async function relipScene(scene) {
+    if (!available() || !scene.ready || !scene.dubbed || scene.request) return;
+    if (!prefs.token) return loginFail({code:'no_auth'});
+    const key=state.key, draft=state.draft, token=prefs.token, label=labels('장면 ','Scene ')+(draft.scenes.indexOf(scene)+1);
+    const valid = () => active() && state.draft===draft && token===prefs.token && draft.scenes.includes(scene);
+    const original=await kv.get(clipKey(key,scene)), dub=await kv.get(clipKey(key,scene)+':dub');
+    if (!original) return say(label+' · '+t('relip.noSrc'));
+    if (!dub) return say(label+' · '+t('relip.noDub'));
+    state.busy=true; work.set(scene,{phase:labels('입 맞춤 준비 중','Preparing sync'),running:true}); paint();
+    try {
+      await MemoDub.relip({
+        id:scene.id, original:new Uint8Array(await original.arrayBuffer()), dub:new Uint8Array(await dub.arrayBuffer()),
+        phase:m=>{ if (valid()) { work.set(scene,{phase:m,running:true}); progress(); } },
+        store:async bytes=>{
+          if (!valid()) throw {code:'account_changed'};
+          await keepDub(key,scene);
+          await kv.persist(clipKey(key,scene)+':dub',new Blob([bytes],{type:'video/mp4'}));
+          scene.dubbed=scene.useDub=true; delete scene.failed; delete scene.failureMessage; delete scene.start; delete scene.end;
+          invalidateOutput(); await kv.persist(key,draft);
+        }
+      }, m=>say(label+' · '+m), valid);
+    } finally { work.delete(scene); state.busy=false; if (active()) paint(); }
+  }
+  async function redubScene(scene) {
+    if (!available() || !scene.ready || scene.request) return;
+    const key=state.key, label=labels('장면 ','Scene ')+(state.draft.scenes.indexOf(scene)+1);
+    if (!(await kv.get(clipKey(key,scene)))) return say(label+' · '+t('relip.noSrc'));
+    const line=el('textarea',{rows:3,maxlength:800}); line.value=scene.fields.line || '';
+    const emo=el('select',{},...['','happy','sad','angry','fearful','disgusted','surprised','neutral'].map(k=>el('option',{value:k,text:t('redub.emo.'+k)})));
+    emo.value=scene.emotion || '';
+    const r=await dialog({title:t('redub.t'),why:t('redub.w'),extra:el('div',{class:'dub-panel'},el('label',{},t('reels.f.line'),line),el('label',{},t('redub.emo'),emo)),
+      buttons:[{key:'dlg.cancel',tip:'tip.cancel'},{key:'redub.next',tip:'tip.redub.next',value:'go'}]});
+    if (r!=='go' || !available() || state.key!==key || !state.draft.scenes.includes(scene)) return;
+    const old=scene.fields.line;
+    scene.fields.line=line.value;
+    if (visualChanged(scene)) { scene.fields.line=old; return say(label+' · '+t('redub.speaker')); } // 말하는 사람이 바뀌면 영상부터 다시 → 이 길에서는 하지 않음
+    if (emo.value) scene.emotion=emo.value; else delete scene.emotion;
+    edited(scene); scene.reuseOriginal=true; await save(); paint();
+    if (!reuseClip(scene)) return say(label+' · '+t('redub.speaker'));
+    await runScenes([scene]);
+  }
+  async function swapDub(scene) {
+    if (!available() || !scene.prevDub) return;
+    const k=clipKey(state.key,scene), a=await kv.get(k+':dub'), b=await kv.get(k+':dub0');
+    if (!a || !b) return;
+    await kv.persist(k+':dub',b); await kv.persist(k+':dub0',a);
+    scene.useDub=true; delete scene.start; delete scene.end; invalidateOutput(); await save(); paint();
   }
 
   async function addPreview(group, scene, disabled) {
@@ -481,7 +540,7 @@
           id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, fields:{...s.fields}, refs, text, art,
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',
-          seconds:s.seconds, original:blob && new Uint8Array(await blob.arrayBuffer()),
+          seconds:s.seconds, emotion:s.emotion, original:blob && new Uint8Array(await blob.arrayBuffer()),
           ask:n=>sceneAsk(text,n,refs,art),
           paused:()=>!!work.get(s)?.pause,
           phase:message=>{
@@ -495,13 +554,14 @@
           },
           store:async (bytes,dubbed,id)=>{
             if (!valid()) throw {code:'account_changed'};
+            if (dubbed) await keepDub(key,s);
             await kv.persist(clipKey(key,s)+(dubbed?':dub':''),new Blob([bytes],{type:'video/mp4'}));
             if (!valid()) throw {code:'account_changed'};
             s.ready=true; s.dubbed=s.useDub=dubbed; s.rendered=version(s);
             if (!dubbed) {
               s.sourceId=id;
               delete s.request;
-              await kv.del(clipKey(key,s)+':dub');
+              await dropDubs(key,s);
             }
             delete s.reuseOriginal;
             delete s.failed; delete s.failureMessage; delete s.start; delete s.end;
@@ -538,7 +598,7 @@
       await kv.put(clipKey(key, scene), new Blob([bytes], { type: 'video/mp4' }));
       if (!(await kv.get(clipKey(key, scene)))) throw new Error('Could not save the scene');
       scene.ready = true; scene.dubbed = scene.useDub = false; scene.sourceId = job.jobId; scene.rendered=version(scene);
-      await kv.del(clipKey(key,scene)+':dub'); delete scene.failed; delete scene.failureMessage;
+      await dropDubs(key,scene); delete scene.failed; delete scene.failureMessage;
       delete scene.start; delete scene.end;
       if (state.key === key) invalidateOutput();
       else await kv.del(outputKey(key,draft));

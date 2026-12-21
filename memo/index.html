@@ -20,6 +20,9 @@ button.icon .ic{margin:0;width:22px;height:22px}
 #b-jobs{font-size:13px;min-height:36px;padding:2px 10px;color:var(--acc)}
 #b-sync .n{font-size:13px;margin-left:2px}
 #b-sync[data-state=off]{color:var(--bad)}
+#b-sync .lbl{font-size:13px;margin-left:4px;white-space:nowrap}
+#b-sync[aria-busy=true]{color:var(--acc)}
+.syn-c .muted.fail{color:var(--bad)}
 .node .tw .ic{width:16px;height:16px;margin:0;transition:transform .15s}
 .node .tw.open .ic{transform:rotate(90deg)}
 .node .ct{background:var(--chip);border-radius:99px;padding:0 8px;font-size:13px}
@@ -907,7 +910,7 @@ const I18N = {
     'tip.mic': '말로 쓰기\n누르고 말하면 글로 적혀요. "마침표", "줄 바꿈"이라고 말하면 기호가 들어가요. 다시 누르면 멈춰요.',
     'tip.photo': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 그림은 구름 버튼을 누를 때 작품의 assets 폴더에 올라가요.',
     'syn.new': '새 메모', 'tip.synNew': '새 메모\n새 시놉시스·아이디어를 바로 써요. 작품을 고르지 않아도 돼요.\n저장한 메모는 홈의 [최근 메모] 목록에 쌓이고, 위의 구름 버튼을 누르면 나도 클라우드의 시놉시스 보관함에 올라가요. PC 나도보드 시놉시스 칸의 [클라우드 시놉시스 가져오기]로 새 작품을 시작해요.', 'syn.title': '새 메모', 'syn.hint': '첫 줄은 제목이 돼요. PC 나도보드에서 이 글로 새 작품의 시놉시스를 시작해요.', 'syn.ph': '시놉시스나 아이디어를 쓰거나 [말로 쓰기]를 누르세요',
-    'tip.synPhoto': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 구름 버튼을 누를 때 메모와 함께 시놉시스 보관함에 올라가요. PC로 가져올 때 시놉시스 칸에는 글만 들어가요.', 'tip.synSave': '저장\n메모를 이 휴대폰에 저장하고 홈으로 돌아가요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.', 'syn.group': '새 메모 {n}', 'tip.synOne': '새 메모\n누르면 이어서 고쳐요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 메모를 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'syn.notUp': '아직 안 올림', 'syn.noTitle': '제목 없음',
+    'tip.synPhoto': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 구름 버튼을 누를 때 메모와 함께 시놉시스 보관함에 올라가요. PC로 가져올 때 시놉시스 칸에는 글만 들어가요.', 'tip.synSave': '저장\n메모를 이 휴대폰에 저장하고 홈으로 돌아가요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.', 'syn.group': '새 메모 {n}', 'tip.synOne': '새 메모\n누르면 이어서 고쳐요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 메모를 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'syn.notUp': '아직 안 올림', 'syn.upFail': '올리기 실패: {why}', 'sync.ing': '올리는 중 {n}/{all}', 'sync.doneN': '다 올렸어요({n}개)', 'tip.syncBusy': '올리는 중\n지금 나도 클라우드에 올리고 있어요. 숫자는 올린 것/올릴 것 전체예요. 끝날 때까지 다시 눌러도 한 번만 올라가요.', 'sync.fail.t': '{n}개를 올리지 못했어요', 'sync.fail.w': '올린 {n}개는 그대로 두었어요. 못 올린 것은 이 휴대폰에 남아 있고, 홈 목록에 \'올리기 실패\'로 보여요. 인터넷과 서버가 괜찮을 때 위의 구름 버튼을 다시 누르면 못 올린 것만 다시 올라가요.', 'sync.fail.row': '· {name} — {why}', 'sync.fail.more': '· 그 밖에 {n}개', 'sync.fail.sheets': '공유받은 시트', 'sync.fail.memoOf': '{work}의 메모·그림', 'sync.why.net': '인터넷이나 나도 클라우드 서버에 닿지 않았어요', 'sync.why.server': '나도 클라우드 서버에 잠깐 문제가 있었어요(잠시 뒤 다시)', 'sync.why.space': '클라우드 용량이 찼어요', 'sync.why.big': '파일이 너무 커요(30MB까지)', 'sync.why.path': '올릴 수 없는 파일 이름·형식이 있어요', 'sync.why.auth': '이 기기에 올리기 권한이 없어요(다시 로그인)', 'sync.why.other': '문제가 생겼어요 (코드: {code})', 'syn.noTitle': '제목 없음',
     'syn.deleted': '메모를 지웠어요', 'syn.deletedN': '메모 {n}개를 지웠어요', 'tip.synUndo': '되돌리기\n방금 지운 메모를 다시 살려요.', 'tip.synPickDel': '지우기\n고른 메모를 한 번에 지워요. 잠깐 동안 되돌릴 수 있어요. 클라우드에 올린 것은 다음에 구름 버튼을 누를 때 클라우드 휴지통으로 가요(30일 동안 되살릴 수 있어요).',
     'tip.new': '새 메모\n같은 곳에 메모를 하나 더 써요.', 'tip.save': '저장\n메모를 이 휴대폰에 저장해요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.',
     'tip.edit': '고치기\n이 메모를 메모장에 불러와 고쳐요.', 'tip.del': '지우기\n아직 적용하지 않은 이 메모를 지워요.',
@@ -1073,7 +1076,7 @@ const I18N = {
     'tip.mic': 'Speak\nTap and talk to type. Say "period" or "new line" for symbols. Tap again to stop.',
     'tip.photo': 'Attach photo\nTake or pick a photo for this memo. It is uploaded to the work’s assets folder when you tap the cloud button.',
     'syn.new': 'New memo', 'tip.synNew': 'New memo\nWrite a new synopsis or idea right away. No need to pick a work.\nSaved memos pile up in [Recent memos] on the home screen, and go to the synopsis vault in Nado Cloud when you tap the cloud button at the top. Start a new work from them with [Import synopsis from cloud] in the Synopsis section of NadoBoard on PC.', 'syn.title': 'New memo', 'syn.hint': 'The first line becomes the title. Start a new work\'s synopsis from this text in NadoBoard on PC.', 'syn.ph': 'Write a synopsis or idea, or press [Speak]',
-    'tip.synPhoto': 'Attach photo\nTake or pick a photo for this memo. It goes to the synopsis vault with the memo when you tap the cloud button. When imported on PC, only the text goes into the synopsis.', 'tip.synSave': 'Save\nSave the memo on this phone and go back home. It goes to Nado Cloud when you tap the cloud button at the top.', 'syn.group': 'New memos {n}', 'tip.synOne': 'New memo\nTap to keep editing.\nPress and hold (or right-click) to select it. Then tap other memos to select or unselect them, and delete them all at once with [Delete] at the top.', 'syn.notUp': 'Not uploaded yet', 'syn.noTitle': 'No title',
+    'tip.synPhoto': 'Attach photo\nTake or pick a photo for this memo. It goes to the synopsis vault with the memo when you tap the cloud button. When imported on PC, only the text goes into the synopsis.', 'tip.synSave': 'Save\nSave the memo on this phone and go back home. It goes to Nado Cloud when you tap the cloud button at the top.', 'syn.group': 'New memos {n}', 'tip.synOne': 'New memo\nTap to keep editing.\nPress and hold (or right-click) to select it. Then tap other memos to select or unselect them, and delete them all at once with [Delete] at the top.', 'syn.notUp': 'Not uploaded yet', 'syn.upFail': 'Upload failed: {why}', 'sync.ing': 'Uploading {n}/{all}', 'sync.doneN': 'All uploaded ({n})', 'tip.syncBusy': 'Uploading\nUploading to Nado Cloud now. The numbers are done/total. Tapping again until it finishes still uploads only once.', 'sync.fail.t': 'Could not upload {n}', 'sync.fail.w': 'The {n} already uploaded stay as they are. What failed stays on this phone and shows as \'Upload failed\' in the home list. Tap the cloud button at the top again when the internet and server are fine, and only the failed ones upload again.', 'sync.fail.row': '· {name} — {why}', 'sync.fail.more': '· {n} more', 'sync.fail.sheets': 'Shared sheets', 'sync.fail.memoOf': 'Memos and images in {work}', 'sync.why.net': 'Could not reach the internet or the Nado Cloud server', 'sync.why.server': 'The Nado Cloud server had a short problem (try again later)', 'sync.why.space': 'Cloud storage is full', 'sync.why.big': 'A file is too big (up to 30MB)', 'sync.why.path': 'A file name or format cannot be uploaded', 'sync.why.auth': 'This device has no upload permission (log in again)', 'sync.why.other': 'Something went wrong (code: {code})', 'syn.noTitle': 'No title',
     'syn.deleted': 'Memo deleted', 'syn.deletedN': '{n} memos deleted', 'tip.synUndo': 'Undo\nBring back the memo you just deleted.', 'tip.synPickDel': 'Delete\nDelete the selected memos at once. You can undo for a moment. Uploaded ones go to the cloud trash the next time you tap the cloud button (restorable for 30 days).',
     'tip.new': 'New memo\nWrite another memo for the same place.', 'tip.save': 'Save\nSave the memo on this phone. It goes to Nado Cloud when you tap the cloud button at the top.',
     'tip.edit': 'Edit\nLoad this memo into the editor.', 'tip.del': 'Delete\nDelete this memo that has not been applied yet.',
@@ -1236,6 +1239,7 @@ const kv = (() => {
 
 /* ================= 상태 ================= */
 const S = { view: '', overview: null, mf: {}, work: null, target: null, editing: null, queue: [], busy: false, offline: !navigator.onLine };
+const UP = { done: 0, all: 0, n: 0, shown: 0 }; // 구름 버튼 올리기 진행 (12-21: 올리는 중 n/전체 · 다 올렸어요)
 let client = null;
 function makeClient() { try { client = NadoCloud.createClient({ api: apiOf(), token: prefs.token }); } catch (e) { prefs.api = ''; savePrefs(); client = NadoCloud.createClient({ api: apiOf(), token: prefs.token }); dialog({ title: t('err.other.t'), why: t('err.other.w', { code: e.code || 'https_only' }), bad: true }); } }
 
@@ -3425,7 +3429,7 @@ async function renderSynList() {
   const heading = el('div', {class:'home-head'}, el('h2',{class:'syn-h',text:t('home.recent')}));
   const rows = el('div', { id: 'syn-list', class: 'syn-list' }, ...list.map(x => {
     const b = el('button', { class: 'ghost syn-c', 'data-id': x.id, 'data-tip-key': 'tip.synOne', on: { click: () => S.pick ? myPick(x.id, !S.pick.has(x.id)) : openSyn(false, x) } },
-      el('b', { text: synTitle(x) }), el('span', { class: 'muted', text: myDate(x.at) + (x.dirty ? ' · ' + t('syn.notUp') : '') }));
+      el('b', { text: synTitle(x) }), el('span', { class: 'muted' + (x.dirty && x.upErr ? ' fail' : ''), text: myDate(x.at) + (x.dirty ? ' · ' + (x.upErr ? t('syn.upFail', { why: syncWhy(x.upErr) }) : t('syn.notUp')) : '') }));
     myHold(b, () => myPick(x.id, true));
     return b;
   }));
@@ -3648,44 +3652,88 @@ async function memoCommit(w, changes) {
   const mf = await manifest(w.id), r = await client.commit(w.id, mf.rev, changes);
   S.mf[w.id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + w.id, S.mf[w.id]);
 }
-async function memoSync() { // flush(true) 안에서: 큐(메모·그림) 다음
+/* syn-upload:start — 12-21 새 메모 올리기를 메모 하나씩 (대표님: [새 메모]를 구름 버튼으로 올렸는데 '아직 안 올림'이 그대로, 그 무렵 서버 500)
+  예전에는 모든 새 메모를 한 번에 묶어 올려서, 한 번 실패하면(서버 500·작품 만들기 실패·이름이 막힌 사진 하나) 모든 메모가 함께 안 올라갔고 어느 메모가 왜 막혔는지 보이지 않았다.
+  이제: 보관함 작품을 찾거나 만들고 → 메모마다 따로 확정(commit) → 된 메모만 '올림'으로 바꾸고 → 안 된 메모에는 까닭 코드(upErr)를 남겨 목록과 가운데 창에 보인다.
+  인터넷·서버에 닿지 않으면 남은 메모는 같은 까닭으로 표시하고 멈춘다(로그인 풀림은 위로 넘겨 다시 로그인 창). */
+async function synUpload(upN, io) { // io: { workOf, putText, putImg, commit, done(id), fail(id, code), tick() } → { n, stop }
+  let w, n = 0;
+  try { w = await io.workOf(); }
+  catch (e) { if (e?.code === 'no_auth' || e?.status === 401) throw e; for (const x of upN) { await io.fail(x.id, synCode(e)); io.tick(); } return { n, stop: true }; }
+  for (let i = 0; i < upN.length; i++) {
+    const x = upN[i];
+    try {
+      const ch = [{ path: x.id + '.md', h: await io.putText(x.text) }];
+      for (const nm of x.imgs || []) { if ((x.upImgs || []).includes(nm)) continue; const h = await io.putImg(nm); if (h) ch.push({ path: nm, h }); }
+      await io.commit(w, ch);
+      await io.done(x.id); n++;
+    } catch (e) {
+      if (e?.code === 'no_auth' || e?.status === 401) throw e;
+      const code = synCode(e);
+      await io.fail(x.id, code);
+      if (code === 'network') { for (const y of upN.slice(i + 1)) { await io.fail(y.id, code); io.tick(); } io.tick(); return { n, stop: true }; }
+    }
+    io.tick();
+  }
+  return { n, stop: false };
+}
+function synCode(e) { // 메모마다 남길 까닭 코드 (말은 화면 언어로 syncWhy가 만든다)
+  if (!e?.code || e.code === 'network' || e instanceof TypeError) return 'network';
+  if (e.status >= 500 || /^http_5\d\d$/.test(e.code)) return 'server';
+  return String(e.code).slice(0, 40);
+}
+/* syn-upload:end */
+function syncWhy(code) {
+  const k = { network: 'net', server: 'server', no_space: 'space', too_big: 'big', bad_path: 'path', missing_blob: 'server', forbidden: 'auth' }[code];
+  return k ? t('sync.why.' + k) : t('sync.why.other', { code });
+}
+async function memoSync(fails) { // flush(true) 안에서: 큐(메모·그림) 다음. fails: [{ name, code|why }]에 못 올린 것을 더함. → 올린 개수
   const shared = await kv.get('rl-shared') || [];
   const upS = shared.filter(x => memoOwnSheet(x) && !x.up && x.bytes), trS = await kv.get('memo-trash-shared') || [];
   const upN = (await kv.get('syn-memos') || []).filter(x => x.dirty), trN = await kv.get('memo-trash-syn') || [];
   if (!upS.length && !trS.length && !upN.length && !trN.length) return 0;
   let ov = await client.overview(); S.overview = ov; await kv.set('ov', ov);
-  const need = upS.reduce((a, x) => a + x.bytes.length, 0);
-  if (need && ov.quota && (ov.used || 0) + need > ov.quota) { // 용량 구간을 넘으면 올리기 전에 안내 (작품은 지우지 않음)
-    await dialog({ title: t('memoSync.full.t'), why: t('memoSync.full.w', { need: fmtSize(need), left: fmtSize(Math.max(0, ov.quota - (ov.used || 0))) }), bad: true });
-    return 0;
-  }
   const workOf = async kind => { let w = memoWorkOf(ov, kind); if (!w) { const r = await client.createWork(MEMO_WORKS[kind], 'all'); w = { id: r.id, name: MEMO_WORKS[kind], rev: 0, rating: 'all' }; ov.works.push(w); await kv.set('ov', ov); } return w; };
+  const auth = e => e?.code === 'no_auth' || e?.status === 401;
   let n = 0;
-  if (upS.length) {
-    const w = await workOf('shared'), ch = [], done = [];
-    for (const x of upS) {
-      const img = memoSheetPath(x), { bytes, _memoOwner, ...info } = x;
-      ch.push({ path: img, h: (await memoPut(bytes)).h }, { path: `sheets/${x.key}.json`, h: (await memoPut(enc(JSON.stringify({ ...info, img, up: undefined })))).h }); done.push(x.key);
+  if (upS.length) { // 공유받은 시트: 모자라거나 실패해도 새 메모는 이어서 올린다
+    const need = upS.reduce((a, x) => a + x.bytes.length, 0);
+    if (need && ov.quota && (ov.used || 0) + need > ov.quota) { // 용량 구간을 넘으면 시트는 안 올림 (작품은 지우지 않음)
+      fails.push({ name: t('sync.fail.sheets'), why: t('memoSync.full.w', { need: fmtSize(need), left: fmtSize(Math.max(0, ov.quota - (ov.used || 0))) }) });
+      UP.done += upS.length; renderSync();
+    } else {
+      try {
+        const w = await workOf('shared'), ch = [], done = [];
+        for (const x of upS) {
+          const img = memoSheetPath(x), { bytes, _memoOwner, ...info } = x;
+          ch.push({ path: img, h: (await memoPut(bytes)).h }, { path: `sheets/${x.key}.json`, h: (await memoPut(enc(JSON.stringify({ ...info, img, up: undefined })))).h }); done.push(x.key);
+        }
+        await memoCommit(w, ch);
+        const now = await kv.get('rl-shared') || []; for (const x of now) if (done.includes(x.key)) x.up = true; await kv.set('rl-shared', now); RL.items = null; n += done.length;
+      } catch (e) { if (auth(e)) throw e; fails.push({ name: t('sync.fail.sheets'), code: synCode(e) }); }
+      UP.done += upS.length; renderSync();
     }
-    await memoCommit(w, ch);
-    const now = await kv.get('rl-shared') || []; for (const x of now) if (done.includes(x.key)) x.up = true; await kv.set('rl-shared', now); RL.items = null; n += done.length;
   }
-  if (upN.length) { // 새 메모(시놉시스): <번호>.md + 붙인 사진, 고친 메모는 같은 자리에 새 판
-    const w = await workOf('syn'), ch = [], done = [];
-    for (const x of upN) {
-      ch.push({ path: x.id + '.md', h: (await memoPut(enc(x.text))).h });
-      for (const nm of x.imgs || []) { if ((x.upImgs || []).includes(nm)) continue; const b = await kv.get('syn-img:' + nm); if (b) ch.push({ path: nm, h: (await memoPut(b)).h }); }
-      done.push(x.id);
-    }
-    await memoCommit(w, ch);
-    const now = await kv.get('syn-memos') || [];
-    for (const x of now) if (done.includes(x.id)) { const same = upN.find(y => y.id === x.id)?.text === x.text; x.dirty = !same; x.up = true; x.upImgs = [...new Set([...(x.upImgs || []), ...(x.imgs || [])])]; } // 올리는 동안 또 고쳤으면 다음에 다시
-    await kv.set('syn-memos', now); SYN.list = now; n += done.length;
+  if (upN.length) { // 새 메모(시놉시스): 메모마다 <번호>.md + 붙인 사진, 고친 메모는 같은 자리에 새 판
+    const mark = async (id, f) => { const now = await kv.get('syn-memos') || [], x = now.find(y => y.id === id); if (x) f(x); await kv.set('syn-memos', now); SYN.list = now; };
+    const r = await synUpload(upN, {
+      workOf: () => workOf('syn'),
+      putText: async s => (await memoPut(enc(s))).h,
+      putImg: async nm => { const b = await kv.get('syn-img:' + nm); return b ? (await memoPut(b)).h : null; },
+      commit: memoCommit,
+      done: id => mark(id, x => { const sent = upN.find(y => y.id === id); x.dirty = sent?.text !== x.text; x.up = true; x.upImgs = [...new Set([...(x.upImgs || []), ...(sent?.imgs || [])])]; delete x.upErr; }), // 올리는 동안 또 고쳤으면 다음에 다시
+      fail: (id, code) => mark(id, x => { x.upErr = code; }),
+      tick: () => { UP.done++; renderSync(); if (S.view === 'works') renderSynList(); },
+    });
+    n += r.n;
+    for (const x of upN) { const y = (SYN.list || []).find(z => z.id === x.id); if (y?.upErr && y.dirty) fails.push({ id: y.id, name: synTitle(y), code: y.upErr }); }
   }
   for (const [kind, k, xs] of [['shared', 'memo-trash-shared', trS], ['syn', 'memo-trash-syn', trN]]) {
     const w = memoWorkOf(ov, kind); if (!xs.length) continue;
-    if (w) { const mf = await manifest(w.id), have = xs.filter(p => mf?.files?.[p]); if (have.length) { await client.trashFiles(w.id, have); delete S.mf[w.id]; await kv.del('mf:' + w.id); } }
-    await kv.set(k, []);
+    try {
+      if (w) { const mf = await manifest(w.id), have = xs.filter(p => mf?.files?.[p]); if (have.length) { await client.trashFiles(w.id, have); delete S.mf[w.id]; await kv.del('mf:' + w.id); } }
+      await kv.set(k, []);
+    } catch (e) { if (auth(e)) throw e; } // 지우기는 다음 구름 버튼 때 다시 (남겨 둠)
   }
   return n;
 }
@@ -3706,21 +3754,46 @@ async function enqueue(item) {
   S.queue = S.queue.filter(q => !(q.work === item.work && q.path === item.path)).concat(item);
   await kv.set('q', S.queue); renderSync();
 }
+// 12-21 구름 버튼 반응: 누르면 '올리는 중 n/전체' → 끝나면 '다 올렸어요(n개)' 잠깐, 못 올린 것은 가운데 창. 올리는 동안 다시 눌러도 한 번만(S.busy)
 function renderSync() {
   const n = S.queue.length + (SYN.list || []).filter(x => x.dirty).length, b = $('#b-sync'); // 새 메모(시놉시스) 안 올린 것도 함께
   const st = S.offline || !navigator.onLine ? 'off' : n ? 'up' : 'ok';
-  const ic = svg('cloud'); ic.insertAdjacentHTML('beforeend', ICONS[st]);
+  const ic = svg('cloud'); ic.insertAdjacentHTML('beforeend', ICONS[S.busy ? 'up' : st]);
+  if (S.busy && UP.all) {
+    const s = t('sync.ing', { n: Math.min(UP.done, UP.all), all: UP.all });
+    b.replaceChildren(ic, el('span', { class: 'lbl', text: s }));
+    b.dataset.state = 'busy'; b.setAttribute('aria-busy', 'true'); b.setAttribute('aria-label', s); b.dataset.tipKey = 'tip.syncBusy';
+    return;
+  }
+  b.removeAttribute('aria-busy'); b.dataset.tipKey = 'tip.sync';
+  if (UP.shown && Date.now() - UP.shown < 4000) {
+    const s = t('sync.doneN', { n: UP.n });
+    b.replaceChildren(ic, el('span', { class: 'lbl', text: s }));
+    b.dataset.state = 'ok'; b.setAttribute('aria-label', s);
+    return;
+  }
   b.replaceChildren(ic, ...(n ? [el('span', { class: 'n', text: String(n) })] : []));
   b.dataset.state = st; b.setAttribute('aria-label', st === 'off' ? t('sync.off') : n ? t('sync.up', { n }) : t('sync.ok'));
 }
 async function flush(loud = false) {
-  if (S.busy || (!S.queue.length && !loud) || !prefs.token) return renderSync(); // 눌렀을 때는 큐가 비어도 내 릴스·공유받은 시트를 맞춤
+  if (S.busy) { if (loud) renderSync(); return; } // 올리는 중에 또 누름: 두 번 올리지 않음 (버튼은 이미 '올리는 중 n/전체')
+  if ((!S.queue.length && !loud) || !prefs.token) return renderSync(); // 눌렀을 때는 큐가 비어도 내 릴스·공유받은 시트를 맞춤
   if (!navigator.onLine) { S.offline = true; renderSync(); if (loud) problem({ code: 'network' }); return; }
-  S.busy = true;
-  const lost = []; // 클라우드에 없는 작품(지워졌거나 다른 계정의 것)에 쓴 메모 — 다른 작품 메모까지 막지 않게 건너뜀
+  S.busy = true; UP.shown = 0; UP.done = 0; UP.n = 0;
+  UP.all = S.queue.length;
+  if (loud) { // 올릴 개수(공유받은 시트 + 새 메모)를 먼저 세어 'n/전체'
+    const shared = await kv.get('rl-shared') || [];
+    UP.all += shared.filter(x => memoOwnSheet(x) && !x.up && x.bytes).length + (await kv.get('syn-memos') || []).filter(x => x.dirty).length;
+  }
+  renderSync();
+  const lost = [], fails = []; // lost: 클라우드에 없는 작품(지워졌거나 다른 계정의 것)에 쓴 메모 — 다른 작품 메모까지 막지 않게 건너뜀
+  let ok = false;
   try {
+    let down = '';
     for (const id of [...new Set(S.queue.map(q => q.work))]) {
       const items = S.queue.filter(q => q.work === id);
+      const name = t('sync.fail.memoOf', { work: (S.overview?.works || []).find(w => w.id === id)?.name || t('syn.noTitle') });
+      if (down) { fails.push({ name, code: down }); UP.done += items.length; renderSync(); continue; }
       try {
         const changes = [];
         for (const q of items) {
@@ -3734,24 +3807,43 @@ async function flush(loud = false) {
         const mf = await manifest(id);
         const r = await client.commit(id, mf.rev, changes);
         S.mf[id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + id, S.mf[id]);
-        S.queue = S.queue.filter(q => !items.includes(q)); await kv.set('q', S.queue);
-      } catch (e) { if (e?.code === 'not_found') lost.push(...items); else throw e; }
+        S.queue = S.queue.filter(q => !items.includes(q)); await kv.set('q', S.queue); UP.n += items.length;
+      } catch (e) {
+        if (e?.code === 'not_found') lost.push(...items);
+        else if (e?.code === 'no_auth' || e?.status === 401) throw e;
+        else { const code = synCode(e); fails.push({ name, code }); if (code === 'network') down = code; } // 한 작품이 막혀도 다른 작품·새 메모는 이어서
+      }
+      UP.done += items.length; renderSync();
     }
-    const memoN = loud ? await memoSync() : 0; // 공유받은 시트·새 메모(시놉시스)만 (내 릴스 영상은 안 올림)
+    if (loud && !down) { // 공유받은 시트·새 메모(시놉시스)만 (내 릴스 영상은 안 올림)
+      try { UP.n += await memoSync(fails); }
+      catch (e) { if (e?.code === 'no_auth' || e?.status === 401) throw e; down = synCode(e); } // 클라우드 목록부터 못 읽음(그때 서버 500 등)
+    }
+    if (loud && down) { for (const x of await synAll()) if (x.dirty) { x.upErr = down; if (!fails.some(f => f.id === x.id)) fails.push({ id: x.id, name: synTitle(x), code: down }); } await synPut(SYN.list); }
     if (S.view === 'works') renderSynList();
-    S.offline = false;
-    if (lost.length) {
-      const r = await dialog({ title: t('sync.lost.t', { n: lost.length }), why: t('sync.lost.w'), bad: true, buttons: [{ key: 'sync.lost.drop', tip: 'tip.lostDrop', value: 'drop' }, { key: 'sync.lost.keep', tip: 'tip.lostKeep' }] });
-      if (r === 'drop') { S.queue = S.queue.filter(q => !lost.includes(q)); await kv.set('q', S.queue); }
-    } else if (loud) toast(memoN ? t('memoSync.done', { n: memoN }) : t('sync.done'));
+    S.offline = down === 'network';
+    ok = true;
   } catch (e) {
     if (isNet(e)) S.offline = true;
     if (loud || !isNet(e)) problem(e, () => flush(true));
   } finally {
-    S.busy = false; renderSync();
+    S.busy = false;
+    if (ok && loud && !fails.length) { UP.shown = Date.now(); setTimeout(renderSync, 4100); }
+    renderSync();
     if (S.view === 'work' && S.work) { await loadMemos(); if (S.target) showPane(S.target); refreshCounts(); }
     if (S.view === 'assets') renderAssets();
   }
+  if (!ok) return;
+  if (lost.length) {
+    const r = await dialog({ title: t('sync.lost.t', { n: lost.length }), why: t('sync.lost.w'), bad: true, buttons: [{ key: 'sync.lost.drop', tip: 'tip.lostDrop', value: 'drop' }, { key: 'sync.lost.keep', tip: 'tip.lostKeep' }] });
+    if (r === 'drop') { S.queue = S.queue.filter(q => !lost.includes(q)); await kv.set('q', S.queue); renderSync(); }
+  }
+  if (fails.length) { // 화면 가운데 창: 무엇이 왜 안 올라갔는지 (올린 것은 그대로, 못 올린 것만 다음에 다시)
+    const rows = fails.slice(0, 12).map(f => t('sync.fail.row', { name: f.name, why: f.why || syncWhy(f.code) }));
+    if (fails.length > 12) rows.push(t('sync.fail.more', { n: fails.length - 12 }));
+    const r = await dialog({ title: t('sync.fail.t', { n: fails.length }), why: rows.join('\n') + '\n\n' + t('sync.fail.w', { n: UP.n }), bad: true, buttons: [{ key: 'dlg.ok', tip: 'tip.ok' }, { key: 'dlg.retry', tip: 'tip.retry', value: 'retry' }] });
+    if (r === 'retry') flush(true);
+  } else if (loud && !lost.length) toast(t('sync.doneN', { n: UP.n }));
 }
 $('#b-sync').onclick = () => flush(true);
 // 올리기는 작가가 [구름] 버튼을 누를 때 한 번만 (대표님 결정 12-03: 자동 동기화 없음 — 저장·켜기·인터넷 연결·화면 복귀 때 저절로 올리지 않음)

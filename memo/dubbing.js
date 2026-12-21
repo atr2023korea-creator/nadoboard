@@ -227,18 +227,29 @@ const MemoDub = (() => {
             if (!result.jobId) throw {code:'network'};
             s.job = result.jobId; await save();
           }
-          for (let n=0;n<300;n++) {
-            await wait(3200);
-            const job = await api('GET','/v1/jobs/'+encodeURIComponent(s.job));
-            guard();
-            if (job.status === 'running') continue;
-            if (job.status !== 'done' || !job.assetId) {
-              if (job.status === 'failed') { delete state[kind]; await save(); }
-              throw {code:job.error || 'ai_failed',info:job.why};
+          /* 12-22 대표님 "꼭 다 만들어 졌으면서 저장소에 새로고침해도 안뜨다가 만들기를 한번더 누르면 바로 생성 됐다며 뜨는데":
+             완성은 이 화면이 3초마다 묻는 것으로만 받았다 → 폰 화면이 꺼지거나 앱을 나가 한 번만 끊겨도(network) 기다리기가 멈추고,
+             작업 번호가 이 실행의 기록(journal)에만 있어 앱을 다시 열거나 저장소를 새로고침해도 아무도 묻지 않았다. 다시 누르면 같은 기록으로 이어 받아 그제야 떴다.
+             → 영상 작업 번호를 '만드는 중' 목록(rl-pending)에도 남겨 bgCheck(앱 켤 때·화면 돌아올 때·저장소 열 때)가 받아 저장소에 넣고, 잠깐 끊김은 다시 물음 */
+          const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal}}} : null;
+          if (bgx) { BG.live.add(bgx.jobId); await bgRemember(bgx); bgShow(); }
+          try {
+            let miss = 0;
+            for (let n=0;n<600;n++) {
+              await wait(3200 + Math.min(miss,6)*2000);
+              let job;
+              try { job = await api('GET','/v1/jobs/'+encodeURIComponent(s.job)); miss = 0; }
+              catch (e) { guard(); if (!bgSoft(e) || ++miss >= BG.misses) throw e; continue; } // 잠깐 끊김은 다시 물음 (작업 번호는 남아 나중에도 받음)
+              guard();
+              if (job.status === 'running') continue;
+              if (job.status !== 'done' || !job.assetId) {
+                if (job.status === 'failed') { delete state[kind]; await save(); if (bgx) await bgDrop(bgx.jobId); }
+                throw {code:job.error || 'ai_failed',info:job.why};
+              }
+              s.asset = job.assetId; await save(); if (bgx) await bgDrop(bgx.jobId); return s.asset;
             }
-            s.asset = job.assetId; await save(); return s.asset;
-          }
-          throw {code:'wait'};
+            throw {code:'wait'};
+          } finally { if (bgx) BG.live.delete(bgx.jobId); }
         }
         const get = id => api('GET','/v1/assets/'+encodeURIComponent(id));
         let audio, bytes = item.original;

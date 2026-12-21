@@ -575,6 +575,7 @@
           return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
         const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+s.fields[k].trim()).join('\n');
         items.push({
+          bgInfo:{dramaScene:[dramaTitle(),label].filter(Boolean).join(' · ')},
           id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making, makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',

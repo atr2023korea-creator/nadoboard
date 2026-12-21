@@ -5,9 +5,18 @@
    '개발 중' 칸에 적힌 카드는 true로 바꾸면 '지금 받기'로 옮겨지고 버튼이 서버 내려받기 주소로 바뀐다. 아이패드 카드는 스위치 없이 '개발 중'에 남는다.
    맥 시험판(2026-12-17)은 download.html의 '맥 시험판' 칸에 GitHub 시험판 릴리스(mac-test-<판>) 주소와 SHA-256을 바로 적는다. */
 const NADO_DL_READY = { pc: true, tablet: true, memo: true };
-/* 설치 파일의 SHA-256 (파일이 바뀌지 않았는지 확인하는 값). 릴리스 때 여기만 바꾼다: PowerShell에서
+/* PC와 태블릿 설치 파일의 버전 및 SHA-256 (파일이 바뀌지 않았는지 확인하는 값). 릴리스 때 여기만 바꾼다: PowerShell에서
    Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256 → Hash 값(64글자)을 그대로 붙여 넣기. 비어 있으면 화면에 줄을 띄우지 않는다. */
-const NADO_DL_SHA256 = { pc: '74EA3977FAA8418B12D048F42AFD19F077E20D577D77BAFC5142916E3B178BB5' };
+const NADO_DL_RELEASE = {
+  "pc": {
+    "version": "0.1.81",
+    "sha256": "e78eca1b4ba0307f20b2323e40100e784cc1d0e42ac2a44ada71c2f4fa64b817"
+  },
+  "tablet": {
+    "version": "1.0.44",
+    "sha256": "9dc1e893169b2919480c47bfa246c89eccdeba23345261505f71b31523f1c3e1"
+  }
+};
 
 (function () {
   const API = 'https://nado-api.atr2023korea.workers.dev';
@@ -35,7 +44,9 @@ const NADO_DL_SHA256 = { pc: '74EA3977FAA8418B12D048F42AFD19F077E20D577D77BAFC51
   }
   if (!soon.querySelector('.dlc')) soon.hidden = true;
   // SHA-256: 64글자 16진수일 때만 보인다 (자리표시·잘못 넣은 값은 숨김)
-  for (const [k, v] of Object.entries(NADO_DL_SHA256)) {
+  for (const [k, { version, sha256: v }] of Object.entries(NADO_DL_RELEASE)) {
+    const badge = now.querySelector('#' + k + ' .release-version');
+    if (badge && version) badge.textContent = 'v' + version + ' · ';
     const box = now.querySelector('#' + k + ' .sha'), h = String(v || '').trim().toLowerCase();
     if (!box || !/^[0-9a-f]{64}$/.test(h)) continue;
     box.querySelector('.hash').textContent = h; box.hidden = false;

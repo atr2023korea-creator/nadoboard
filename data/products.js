@@ -78,25 +78,27 @@ window.NADO_PRODUCTS = {
     },
   },
   memo: {
-    state: 'soon', img: '',
-    links: [['download.html#memo', 'pd.btn.download', 'tip.pd.download']],
+    state: 'live', img: '',
+    links: [['/memo/', 'pd.btn.memo', 'tip.pd.memo']],
     ko: {
       lead: '나도메모는 걷다가, 버스에서, 자기 전에 떠오른 생각을 바로 적는 핸드폰 앱입니다. 적은 메모는 나도 클라우드를 거쳐 PC의 나도보드에 도착합니다.',
       feats: [
+        ['사진과 영상', '사진으로 캐릭터 시트를 만들고 세로 릴스와 숏드라마를 제작합니다.'],
         ['어디에나 메모', '작품 전체·부·화·씬·컷 어디에든 메모를 붙입니다. 목차 나무에서 골라 바로 씁니다.'],
         ['PC에서 바로 쓰기', '나도보드의 메모 탭에 도착한 메모를 칸에 넣고, 다 쓴 메모는 [다 씀]으로 정리합니다.'],
         ['설치 없이 앱처럼', '홈 화면에 추가하면 앱처럼 열립니다(설치형 웹앱). 안드로이드·아이폰 모두.'],
       ],
-      where: '핸드폰(안드로이드·아이폰) — 개발 중',
+      where: '핸드폰(안드로이드·아이폰)',
     },
     en: {
       lead: 'NadoMemo is a phone app for ideas that come on a walk, on the bus or before bed. Notes travel through Nado Cloud to NadoBoard on your PC.',
       feats: [
+        ['Photos and video', 'Make character sheets from photos, vertical reels and short dramas.'],
         ['Notes anywhere', 'Attach a note to the whole work, a part, episode, scene or cut. Pick it from the contents tree and write.'],
         ['Use them on PC', 'Notes arrive in NadoBoard’s Memo tab; drop them into a cell and mark them Done.'],
         ['An app without installing', 'Add it to your home screen and it opens like an app (installable web app). Android and iPhone.'],
       ],
-      where: 'Phone (Android, iPhone) — in development',
+      where: 'Phone (Android, iPhone)',
     },
   },
   cloud: {
@@ -199,6 +201,7 @@ window.NADO_PRODUCTS = {
 Object.assign(window.NADO_MORE_I18N.ko, {
   'pd.state.live': '지금 쓸 수 있어요', 'pd.state.beta': '시험 중', 'pd.state.soon': '만드는 중',
   'pd.feats': '할 수 있는 것', 'pd.where': '어디서 쓰나요', 'pd.others': '다른 나도 제품',
+  'pd.btn.memo': '나도메모 열기', 'tip.pd.memo': '나도메모 열기\n모바일 웹앱을 바로 엽니다.',
   'pd.btn.download': '다운로드', 'pd.btn.guide': '사용법 보기', 'pd.btn.news': '업데이트 소식', 'pd.btn.pricing': '요금 보기', 'pd.btn.faq': '자주 묻는 질문', 'pd.btn.nadocut': '나도컷 열기',
   'tip.pd.download': '다운로드\n이 제품을 받는 쪽으로 가요.', 'tip.pd.guide': '사용법 보기\n단계별 사용법 가이드로 가요.', 'tip.pd.news': '업데이트 소식\n언제 나오는지 소식 쪽에서 알려 드려요.',
   'tip.pd.pricing': '요금 보기\n요금제와 용량·크레딧을 비교해요.', 'tip.pd.faq': '자주 묻는 질문\n이 제품에 대한 질문의 답을 봐요.',
@@ -210,6 +213,7 @@ Object.assign(window.NADO_MORE_I18N.ko, {
 Object.assign(window.NADO_MORE_I18N.en, {
   'pd.state.live': 'Available now', 'pd.state.beta': 'In testing', 'pd.state.soon': 'In the works',
   'pd.feats': 'What it does', 'pd.where': 'Where to use it', 'pd.others': 'Other Nado products',
+  'pd.btn.memo': 'Open NadoMemo', 'tip.pd.memo': 'Open NadoMemo\nLaunch the mobile web app.',
   'pd.btn.download': 'Download', 'pd.btn.guide': 'How to use', 'pd.btn.news': 'What’s new', 'pd.btn.pricing': 'See pricing', 'pd.btn.faq': 'FAQ', 'pd.btn.nadocut': 'Open NadoCut',
   'tip.pd.download': 'Download\nGo to the download page for this product.', 'tip.pd.guide': 'How to use\nGo to the step-by-step guide.', 'tip.pd.news': 'What’s new\nWe’ll announce it on the news page.',
   'tip.pd.pricing': 'See pricing\nCompare plans, storage and credits.', 'tip.pd.faq': 'FAQ\nAnswers to questions about this product.',

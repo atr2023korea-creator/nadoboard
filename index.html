@@ -1,40 +1,115 @@
 <!doctype html>
-<!-- 나도툴 · nadotool.com 홈페이지 (새벽 밤하늘). 나도콘티(.ndc)·나도보드: 대한민국에서 만듦 (2026-11-29 처음 공개) -->
+
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>나도툴 · 누구나 작가가 될 수 있으니까</title>
-<meta name="description" content="누구나 작가가 될 수 있으니까. 시놉시스 한 줄에서 컷과 그림까지, 내 AI와 함께 웹툰을 만드는 나도보드.">
-<meta property="og:title" content="나도툴 · 누구나 작가가 될 수 있으니까">
-<meta property="og:description" content="시놉시스 한 줄에서 컷과 그림까지. 열린 형식, 내 AI로 무료, 작가가 운전대를 잡는 웹툰 편집기.">
-<meta property="og:image" content="https://nadotool.com/assets/rain-cut.jpg">
+<title>나도툴 · 나도보드 AI 영상 제작</title>
+<meta name="description" content="나도보드에서 한 줄의 이야기를 영화와 드라마, 세로형 릴스로 만들어 보세요.">
+<meta property="og:title" content="나도툴 · 나도보드 AI 영상 제작">
+<meta property="og:description" content="나도보드에서 한 줄의 이야기를 영화와 드라마, 세로형 릴스로 만들어 보세요.">
+<meta property="og:image" content="https://nadotool.com/assets/cinema/hero.webp">
 <meta property="og:url" content="https://nadotool.com/">
-<meta name="theme-color" content="#2b312f">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cinema.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/cinema/Pretendard-ExtraBold.subset.woff2">
 </head>
 <body>
 
 <header class="mast" id="mast"></header>
 
 <main>
-  <!-- 첫 화면: 실제 컷으로 채운 콜라주 위에 한 줄 -->
-  <section class="hero" id="home">
-    <div class="collage" id="collage" aria-hidden="true"></div>
-    <div class="hero-in">
-      <span class="eyebrow" data-i18n="hero.eyebrow"></span>
-      <h1 data-i18n-html="hero.h"></h1>
-      <p class="lead" data-i18n="hero.p"></p>
-      <div class="actions">
-        <a class="pill" href="download.html" data-i18n-html="cta.free.arrow" data-tip-key="tip.cta.free"></a>
-        <a class="pill ghost" href="#demo" data-i18n="hero.watch" data-tip-key="tip.hero.watch"></a>
+  <section id="home" class="premiere">
+    <picture>
+      <source media="(max-width:760px)" srcset="assets/cinema/portrait.webp">
+      <img src="assets/cinema/hero.webp" fetchpriority="high" alt="">
+    </picture>
+    <div class="cover-copy">
+      <p data-i18n="cine.kicker"></p>
+      <h1><span class="wide" data-i18n-html="cine.wide"></span><span class="compact" data-i18n-html="cine.mobile"></span></h1>
+      <p class="wide" data-i18n="cine.lead"></p>
+      <p class="compact" data-i18n="cine.brief"></p>
+      <div class="cover-actions">
+        <a class="mint" href="download.html" data-i18n="cine.begin" data-tip-key="tip.cta.free"></a>
+        <button type="button" id="open-example" data-tip-key="cine.gallery" aria-haspopup="dialog">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><path d="M11 8v16l12-8z" stroke="none" fill="currentColor"/></svg>
+          <span class="wide" data-i18n="cine.show"></span><span class="compact" data-i18n="cine.see"></span>
+        </button>
       </div>
-      <p class="note-sm" data-i18n="hero.note"></p>
+    </div>
+    <div class="filmstrip wide">
+      <button type="button" id="auto-scenes">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2h4v16H4zm8 0h4v16h-4z"/></svg>
+      </button>
+      <span id="scene-count"></span>
+      <div class="scene-track"><button type="button" data-scene="hero" data-tip-key="cine.hero" data-i18n-aria="cine.hero"></button><button type="button" data-scene="film" data-tip-key="cine.film" data-i18n-aria="cine.film"></button><button type="button" data-scene="drama" data-tip-key="cine.drama" data-i18n-aria="cine.drama"></button><button type="button" data-scene="video" data-tip-key="cine.video" data-i18n-aria="cine.video"></button><button type="button" data-scene="reels" data-tip-key="cine.reels" data-i18n-aria="cine.reels"></button></div>
+      <span id="scene-name" data-i18n="cine.hero"></span>
     </div>
   </section>
+  <section id="examples" class="formats">
+    <h2><span class="wide" data-i18n="cine.choose"></span><span class="compact" data-i18n="cine.first"></span></h2>
+    <div class="posters">
+      <button class="film" type="button" data-example="film" aria-haspopup="dialog" data-tip-key="cine.gallery">
+        <img src="assets/cinema/film.webp" alt=""><span data-i18n="cine.film"></span>
+      </button>
+      <button class="drama" type="button" data-example="drama" aria-haspopup="dialog" data-tip-key="cine.gallery">
+        <img src="assets/cinema/drama.webp" alt=""><span data-i18n="cine.drama"></span>
+      </button>
+      <button class="video" type="button" data-example="video" aria-haspopup="dialog" data-tip-key="cine.gallery">
+        <img src="assets/cinema/video.webp" alt=""><span data-i18n="cine.video"></span>
+      </button>
+      <button class="reels" type="button" data-example="reels" aria-haspopup="dialog" data-tip-key="cine.gallery">
+        <img src="assets/cinema/reels.webp" alt=""><span data-i18n="cine.reels"></span>
+      </button>
+    </div>
+    <a href="#stories" class="more-stories"><span class="wide" data-i18n="cine.more"></span><span class="compact" data-i18n="cine.also"></span><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></a>
+  </section>
+  <dialog class="shotbook" aria-labelledby="shot-title">
+    <button class="shot-close" type="button" autofocus data-i18n-aria="btn.close" data-tip-key="btn.close">
+      <svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5"/></svg>
+    </button>
+    <img class="shot-art" alt="">
+    <div class="shot-text">
+      <p id="shot-label"></p><h2 id="shot-title"></h2><p id="shot-script"></p>
+      <div class="shot-controls">
+        <a href="#process" data-i18n="cine.how" data-tip-key="cine.how"></a>
+        <button type="button" data-step="-1" data-i18n-aria="cine.prev" data-tip-key="cine.prev"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></button>
+        <span id="shot-count"></span>
+        <button type="button" data-step="1" data-i18n-aria="cine.next" data-tip-key="cine.next"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></button>
+      </div>
+    </div>
+  </dialog>
 
-  <!-- 스스로 움직이는 편집기 데모 -->
+  <section id="process" class="studio">
+    <div class="wrap">
+      <h2 data-i18n="cine.making"></h2>
+      <ol>
+        <li><b>01</b><h3 data-i18n="cine.script"></h3><p data-i18n="cine.scriptText"></p></li>
+        <li><b>02</b><h3 data-i18n="cine.frame"></h3><p data-i18n="cine.frameText"></p></li>
+        <li><b>03</b><h3 data-i18n="cine.edit"></h3><p data-i18n="cine.editText"></p></li>
+      </ol>
+      <a href="guide.html#video"><span data-i18n="cine.learn"></span><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></a>
+    </div>
+  </section>
+  <section class="studio notebook">
+    <div class="wrap">
+      <div><p class="eyeline" data-i18n="prod.memo"></p><h2 data-i18n="cine.notes"></h2>
+        <p data-i18n="cine.notesText"></p>
+        <a class="mint" href="/memo/"><span data-i18n="cine.open"></span><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></a>
+      </div>
+      <img src="assets/nadori/scene/space.webp" alt="" loading="lazy">
+    </div>
+  </section>
+  <section class="studio" id="stories">
+    <div class="wrap">
+      <h2 data-i18n="cine.stories"></h2>
+      <a href="product.html?p=board"><strong data-i18n="cine.animation"></strong><span data-i18n="cine.animationText"></span><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></a>
+      <a href="guide.html#dir"><strong data-i18n="cine.toon"></strong><span data-i18n="cine.toonText"></span><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></a>
+      <a href="guide.html#novel"><strong data-i18n="cine.novel"></strong><span data-i18n="cine.novelText"></span><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M2 12h19M13 4l8 8-8 8"/></svg></a>
+    </div>
+  </section>
   <section class="sec" id="demo">
     <div class="wrap">
       <div class="sec-h">
@@ -169,63 +244,6 @@
   </section>
 
   <!-- 차별점 4가지 -->
-  <section class="sec" id="why">
-    <div class="wrap">
-      <div class="sec-h">
-        <p class="kicker" data-i18n="diff.kicker"></p>
-        <h2 data-i18n="diff.h"></h2>
-      </div>
-      <div class="diff">
-        <article><div class="ico" aria-hidden="true">{ }</div><h3 data-i18n="diff.1.h"></h3><p data-i18n="diff.1.p"></p></article>
-        <article><div class="ico" aria-hidden="true">₩0</div><h3 data-i18n="diff.2.h"></h3><p data-i18n="diff.2.p"></p></article>
-        <article><div class="ico" aria-hidden="true">◎</div><h3 data-i18n="diff.3.h"></h3><p data-i18n="diff.3.p"></p></article>
-        <article><div class="ico" aria-hidden="true">→</div><h3 data-i18n="diff.4.h"></h3><p data-i18n="diff.4.p"></p></article>
-      </div>
-    </div>
-  </section>
-
-  <!-- 대상별 -->
-  <section class="sec" id="start">
-    <div class="wrap">
-      <div class="sec-h">
-        <p class="kicker" data-i18n="who.kicker"></p>
-        <h2 data-i18n="who.h"></h2>
-      </div>
-      <div class="who">
-        <article>
-          <span class="tag" data-i18n="who.a.tag"></span>
-          <h3 data-i18n="who.a.h"></h3>
-          <ul><li data-i18n-html="who.a.1"></li><li data-i18n-html="who.a.2"></li><li data-i18n-html="who.a.3"></li></ul>
-        </article>
-        <article>
-          <span class="tag" data-i18n="who.b.tag"></span>
-          <h3 data-i18n="who.b.h"></h3>
-          <ul><li data-i18n-html="who.b.1"></li><li data-i18n-html="who.b.2"></li><li data-i18n-html="who.b.3"></li></ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- 만든 사람 이야기 -->
-  <section class="sec">
-    <div class="wrap story">
-      <figure>
-        <img src="assets/rain-cut.jpg" width="1122" height="1402" loading="lazy" decoding="async" data-i18n-alt="cut.alt" alt="">
-        <figcaption data-i18n="cut.cap"></figcaption>
-      </figure>
-      <div>
-        <blockquote data-i18n="story.q"></blockquote>
-        <p class="by" data-i18n="story.by"></p>
-        <div class="flow-mini">
-          <span><b>01</b><span data-i18n="flow.1"></span></span>
-          <span><b>02</b><span data-i18n="flow.2"></span></span>
-          <span><b>03</b><span data-i18n="flow.3"></span></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 대표 캐릭터 나도리 -->
   <section class="sec" id="nadori">
     <div class="wrap nr-teaser">
       <img src="assets/nadori/hope.jpg" width="320" height="320" loading="lazy" decoding="async" data-i18n-alt="nr.alt" alt="">
@@ -257,6 +275,7 @@
 <script src="shell.js"></script>
 <script src="pages-i18n.js"></script>
 <script src="data/products.js"></script>
+<script src="cinema.js"></script>
 <script src="main.js"></script>
 <script src="pages.js"></script>
 </body>

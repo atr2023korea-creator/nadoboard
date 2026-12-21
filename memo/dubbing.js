@@ -86,6 +86,12 @@ const MemoDub = (() => {
     confirmations=current.catch(()=>{});
     return current;
   };
+  // 서버 작업 실패 까닭: 코드 + 서버 문구(있으면) + 막은 곳·까닭(why.by·why.reason) 그대로 한 줄
+  const serverWhy = job => {
+    const w = job.why || {}, refund = w.refund === 'refunded' ? L('크레딧 돌려드림','credits refunded') : w.refund === 'not_charged' ? L('크레딧 안 빠짐','not charged') : w.refund ? String(w.refund) : '';
+    return [job.error || 'ai_failed', job.message, w.provider, w.reason, w.providerCode != null ? String(w.providerCode) : '', w.stage, w.by, refund]
+      .filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).filter((x,i,a) => a.indexOf(x) === i).join(' · ');
+  };
   let activeJobs = 0;
   const waiting = [];
   async function slot(limit, fn) {
@@ -143,7 +149,11 @@ const MemoDub = (() => {
             return {r,row:el('label',{},name+' · '+t('vox.'+k)+' ',out,r)}; };
           const speed = range('speed',0.5,2,0.05,sv?.speed ?? 1,'tip.voxSpeed'), pitch = range('pitch',-12,12,1,sv?.pitch ?? 0,'tip.voxPitch');
           speakers.set(name,{voice,speed:speed.r,pitch:pitch.r});
-          box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice), speed.row, pitch.row, ...(sv ? [el('p',{class:'muted',text:t('dub.fromSheet')})] : []));
+          // 12-22 대표님 "목소리 조절 핸들은 생겼던데 그럼 목소리 듣기는??": 고른 목소리·빠르기·높낮이로 이 장면 대사 앞부분을 (시트 목소리 설정의 들어 보기와 같은 방식)
+          const heard = el('p',{class:'muted',role:'status'});
+          const tryBtn = el('button',{type:'button','data-tip-key':'tip.voxTryDub',text:t('vox.try')});
+          tryBtn.addEventListener('click',() => window.memoVoxTry?.({id:voice.value,speed:+speed.r.value,pitch:Math.round(+pitch.r.value)},text.slice(0,40),tryBtn,heard,prices));
+          box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice), speed.row, pitch.row, el('div',{class:'row'},tryBtn), heard, ...(sv ? [el('p',{class:'muted',text:t('dub.fromSheet')})] : []));
         }
         const detail=el('fieldset',{},el('legend',{text:item.label}),
           item.sheetNote ? el('p',{class:'muted',text:item.sheetNote}) : null,
@@ -214,7 +224,26 @@ const MemoDub = (() => {
           guard();
           const hash = await digest(signature);
           let s = state[kind];
-          if (s && s.hash !== hash && !s.asset && !s.result) stop(L('이전 요청을 먼저 끝내 주세요.', 'Resume the previous request first.'));
+          /* 12-22 대표님 "입맞춤 하나는 계속 안된다"(장면 2 '이전 요청을 먼저 끝내 주세요'에 갇힘): 같은 장면 기록에 입력이 다른 지난 요청(예: 지난번 목소리로 만든 입 맞춤이
+             끊겨 완성 번호가 없는 것)이 남아 있으면 영영 멈췄다. 입력이 다르면 지난 요청은 이번에 쓸 수 없으므로 정리하고 새 요청 번호로 한다
+             (이번 입력의 비용은 방금 비용 창에서 확인함. 입력이 같으면 hash가 같아 예전처럼 같은 요청 번호로 이어 받아 두 번 나가지 않음) */
+          if (s && s.hash !== hash && !s.asset && !s.result) {
+            // 남은 작업 번호가 있으면 먼저 서버에 물음 (총괄 단서): 만드는 중이면 맨 위 줄에 보이며 끝날 때까지 기다리고, 실패면 서버 까닭·환불을 한 줄로 남김.
+            // 다 된 것도 입력(목소리·대사·영상)이 이번과 달라 이번 결과로 쓸 수 없으므로 기록만 정리 (같은 입력이면 hash가 같아 이 길로 오지 않고 그대로 받아 씀)
+            if (s.job) {
+              let old, miss = 0;
+              for (let n=0; n<600; n++) {
+                try { old = await api('GET','/v1/jobs/'+encodeURIComponent(s.job)); miss = 0; }
+                catch (e) { guard(); if (e.code === 'not_found') { old = null; break; } if (!bgSoft(e) || ++miss >= BG.misses) throw e; await wait(3200 + Math.min(miss,6)*2000); continue; }
+                if (old.status !== 'running') break;
+                report(p,L('지난 요청이 서버에서 끝나기를 기다리는 중','Waiting for the previous request on the server'));
+                await wait(3200);
+              }
+              if (old?.status === 'failed') report(p,L('지난 요청 실패 · ','Previous request failed · ')+serverWhy(old)+L(' · 새로 요청해요',' · requesting again'));
+            }
+            if (kind === 'video' && s.job && typeof bgDrop === 'function') await bgDrop(s.job);
+            delete state[kind]; s = null; await save();
+          }
           if (!s || s.hash !== hash) {
             // Honor IDs from a previous app version that had already started the scene.
             const old = item.legacyRequest;
@@ -257,7 +286,7 @@ const MemoDub = (() => {
               if (job.status === 'running') continue;
               if (job.status !== 'done' || !job.assetId) {
                 if (job.status === 'failed') { delete state[kind]; await save(); if (bgx) await bgDrop(bgx.jobId); }
-                throw {code:job.error || 'ai_failed',info:job.why};
+                throw {code:job.error || 'ai_failed',info:job.why,message:serverWhy(job)}; // 12-22: 서버가 돌려준 까닭(코드·문구)을 그대로
               }
               s.asset = job.assetId; await save(); if (bgx) await bgDrop(bgx.jobId); return s.asset;
             }
@@ -416,7 +445,7 @@ const MemoDub = (() => {
           await wait(3200);
           const job = await api('GET','/v1/jobs/'+encodeURIComponent(s.job));
           if (job.status === 'running') continue;
-          if (job.status !== 'done' || !job.assetId) { if (job.status === 'failed') await kv.del(journal); throw {code:job.error || 'ai_failed',info:job.why}; }
+          if (job.status !== 'done' || !job.assetId) { if (job.status === 'failed') await kv.del(journal); throw {code:job.error || 'ai_failed',info:job.why,message:serverWhy(job)}; }
           s.asset = job.assetId; await kv.persist(journal,s);
         }
       }

@@ -192,7 +192,7 @@
       if (scenes.some(s => s.request && s.cast.includes(c.sid))) return say(labels('이 시트를 사용한 이전 영상 요청을 먼저 확인해 주세요.', 'Resume the previous video request for this sheet first.'));
       state.draft.cast = cast.filter(x => x.sid !== c.sid);
       for (const scene of scenes) if (scene.cast.includes(c.sid)) {
-        scene.cast = scene.cast.filter(id => id !== c.sid); edited(scene);
+        scene.cast = scene.cast.filter(id => id !== c.sid); whoDrop(scene, c); edited(scene);
       }
       await save(); paint();
     }, freeze, 'ghost dr-card-del'), freeze)));
@@ -266,12 +266,13 @@
     const art = el('select', {disabled:editingDisabled}, ...Array.from($id('rl-art').options, o => el('option',{value:o.value,text:o.textContent})));
     art.value = RL_ARTS.some(([k])=>k===scene.art) ? scene.art : $id('rl-art').value;
     art.onchange = () => { scene.art = art.value; edited(scene); };
+    const inputs = {};
     const form = el('div', { class: 'dr-fields' },
       el('label', {}, t('reels.art'), art),
       el('label', {}, t('rl.language'), el('select', {disabled:true}, el('option',{text:t('rl.korean')}))),
       el('small',{class:'muted',text:t('rl.sketchHint')}),
       ...editorOrder.map(key => {
-      const input = el('textarea', { rows: 1, placeholder:t('reels.ph.'+key), maxlength: 800, disabled: editingDisabled });
+      const input = inputs[key] = el('textarea', { rows: 1, placeholder:t('reels.ph.'+key), maxlength: 800, disabled: editingDisabled });
       input.value = scene.fields[key] || '';
       input.addEventListener('input', () => { scene.fields[key] = input.value; if (key === 'line') showDub(); if (key === 'who' || key === 'act') note.textContent = sheetSummary(scene, cast); edited(scene); });
       return el('label', {}, t('reels.f.' + key) + (['place','act','cam'].includes(key) ? ' *' : ''), input);
@@ -281,7 +282,9 @@
     } } });
     const selected = el('div', { class: 'dr-cards' }, ...cast.map(c => castCard(c, el('input', {
       type: 'checkbox', checked: scene.cast.includes(c.sid), disabled: editingDisabled, 'data-tip-key': 'tip.drCastSend', 'aria-label': c.tag,
-      on: { change: e => { scene.cast = e.target.checked ? [...scene.cast, c.sid] : scene.cast.filter(id => id !== c.sid); note.textContent = sheetSummary(scene, cast); edited(scene); } },
+      on: { change: e => { scene.cast = e.target.checked ? [...scene.cast, c.sid] : scene.cast.filter(id => id !== c.sid);
+        if (e.target.checked ? whoAdd(scene, c) : whoDrop(scene, c)) { if (inputs.who) inputs.who.value = scene.fields.who || ''; }
+        note.textContent = sheetSummary(scene, cast); edited(scene); } },
     }), freeze, true)));
     const move = delta => { const dest = i + delta; [scenes[i], scenes[dest]] = [scenes[dest], scenes[i]]; invalidateOutput(); void save(); paint(); };
     const actions = el('div', { class: 'row dr-actions' },
@@ -468,6 +471,23 @@
   /* 12-22 대표님 "어디 이름을 눌러야 바꾸기가 뜨지?? 이름 중 하나는 카드로 만들어야 되지 않겠어??": 꾹 누르기가 접힌 드라마 설정의 시트 줄에만 있어 안 보였다.
      → 설정·장면 안 모두 카드(작은 시트 그림·이름·장면에서는 체크) + 오른쪽에 보이는 [바꾸기]. 꾹 누르기도 그대로. 장면 안에서 바꿔도 작품 전체에서 바뀜 */
   const thumbs = new Map(); let sheetsP = null;
+  /* 12-22 대표님 "시트넣기 했는데 입력칸이 안 채워 진다": 드라마 장면의 [시트 넣기]·체크·[바꾸기]는 scene.cast(보낼 시트)만 바꾸고 등장인물 칸(fields.who)은 한 번도 건드리지 않았다
+     (등장인물 칸은 Claude가 대본을 쓸 때만 채워짐). → 시트가 장면에 들어가면 그 인물 이름(시트 제목 괄호 앞)을 칸에 더하고, 빠지면 그 이름만 뺌. 사람이 적은 다른 이름은 그대로 */
+  const personOf = c => String(c?.who || '').trim() || String(c?.tag || '').replace(/\s*[(（].*$/, '').trim();
+  const whoParts = v => String(v || '').split(/\s*[,，、]\s*/).map(x => x.trim()).filter(Boolean);
+  const samePerson = (part, name) => part === name || part.replace(/\s*[(（].*$/, '').trim() === name;
+  function whoAdd(scene, c) {
+    const name = personOf(c); if (!name) return false;
+    const parts = whoParts(scene.fields.who);
+    if (parts.some(p => samePerson(p, name))) return false;
+    scene.fields.who = [...parts, name].join(', '); return true;
+  }
+  function whoDrop(scene, c) {
+    const name = personOf(c); if (!name) return false;
+    const parts = whoParts(scene.fields.who), keep = parts.filter(p => !samePerson(p, name));
+    if (keep.length === parts.length) return false;
+    scene.fields.who = keep.join(', '); return true;
+  }
   function thumb(c) {
     const img = el('img', { class: 'dr-thumb', alt: '' });
     const put = () => { const u = thumbs.get(c.sid); if (u) img.src = u; return !!u; };
@@ -512,6 +532,7 @@
       let changed = false;
       if (s.cast.includes(c.sid)) { s.cast = s.cast.map(id => id === c.sid ? nc.sid : id); changed = true; }
       if (pairs.length) for (const k of fields) if (s.fields[k]) { const v = renameText(s.fields[k], pairs); if (v !== s.fields[k]) { s.fields[k] = v; changed = true; } }
+      if (s.cast.includes(nc.sid) && whoAdd(s, nc)) changed = true; // 등장인물 칸에 새 이름이 없으면 더함
       if (changed) edited(s);
     }
     await save(); paint();
@@ -527,7 +548,7 @@
       return say(labels('같은 이름의 시트가 있어요. 먼저 기존 시트를 빼고 다시 선택해 주세요.', 'A sheet has the same name. Remove the old one before selecting its replacement.'));
     if (scene && (!draft.scenes.includes(scene) || locked(scene) || scene.request || state.busy)) return;
     state.draft.cast = [...cast, ...newCast.map(rlPin)].slice(0, REELS.maxSheets);
-    if (scene) { scene.cast = state.draft.cast.map(c=>c.sid); edited(scene); }
+    if (scene) { scene.cast = state.draft.cast.map(c=>c.sid); for (const c of state.draft.cast) whoAdd(scene, c); edited(scene); }
     await save(); paint();
   };
   $id('b-dr-idea').onclick = () => busy(labels('Claude가 아이디어를 쓰는 중…', 'Claude is suggesting an idea…'), async () => {

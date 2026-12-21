@@ -48,11 +48,14 @@
 #dr-panel #dr-cast button{border:0;background:var(--chip);font-size:14px;color:var(--acc);display:inline-flex;align-items:center;gap:5px}
 #dr-cast button .ic{margin:0}
 /* 12-22 들어간 시트 카드 (설정·장면 안) */
-#du-settings #dr-cast,.dr-cards{display:grid;gap:6px;grid-template-columns:1fr}
-.dr-card{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.dr-card-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-.dr-thumb{width:40px;height:40px;flex:none;object-fit:cover;border-radius:6px;background:var(--chip)}
-.dr-card-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dr-panel #du-settings #dr-cast,#dr-panel .dr-cards{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+/* 12-22 카드 이름이 안 보이던 것: 한 줄 그리드로 [체크·그림·이름·바꾸기(·빼기)]를 고정 */
+#dr-panel .dr-card{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-width:0}
+#dr-panel .dr-card>.dr-card-main{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:6em;font-size:15px;color:var(--ink)}
+#dr-panel .dr-card input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;margin:0}
+#dr-panel .dr-card .dr-thumb{width:40px;height:40px;flex:none;object-fit:cover;border-radius:6px;background:var(--chip)}
+#dr-panel .dr-card .dr-card-name{display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+#dr-panel .dr-card>button{flex:none;width:auto;min-height:40px;padding:6px 10px;font-size:14px;white-space:nowrap}
 #dr-panel #dr-cast .dr-card button{background:var(--chip);color:var(--acc);font-size:14px}
 #b-dr-write,#du-previous{width:100%;margin-top:10px;font-size:15px}
 #du-guide{padding-block:22px}

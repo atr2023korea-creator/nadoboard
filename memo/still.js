@@ -1,7 +1,7 @@
 'use strict';
 // A separate general-rated still editor. Never inherit the video draft, rating or audio.
 (() => {
-  const node=k=>$('#still-'+k), L=(ko,en)=>prefs.lang==='en'?en:ko;
+  const node=k=>$('#still-'+k), L=memoLabel;
   const fields=['who','mood','place','situation','act','cam'];
   const key=()=> 'memo-still:'+(prefs.email||'').toLowerCase();
   const button=(title,on)=>el('button',{text:title,on:{click:on}});
@@ -132,8 +132,7 @@
   async function recommend(cast,check,read) {
     const input=JSON.stringify({language:prefs.lang==='en'?'English':'Korean',seconds:5,cast});
     const cap=Math.ceil((Math.ceil((1000+input.length)*1.5)+cast.length*1399)*.0005+1.625);
-    const why=rlSheetNote(cast)+'\n\n'+L('Claude AI에 선택한 시트 이미지와 이름, 시트 제목, 외모·의상 설정 일부를 보내 그림에 쓸 장면을 추천받아요. 글 AI 크레딧을 최대 '+cap+'개 사용해요. 그림 생성은 별도예요.',
-      'Claude AI receives the selected images, names, titles and appearance and outfit excerpts. Up to '+cap+' text AI credits. Image creation is separate.');
+    const why=rlSheetNote(cast)+'\n\n'+t('ui.647', {n0:cap});
     if (!await ask(t('ri.ask'),why,t('ri.ask'))) return;
     check(); status(t('ri.wait'));
     const images=await read(1024);

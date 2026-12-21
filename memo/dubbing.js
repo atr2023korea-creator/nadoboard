@@ -27,6 +27,49 @@ const MemoDub = (() => {
     }
     return { speaker:[...names][0] || '', multi:group || names.size>1, narration, text:rows.join(' ').trim() };
   }
+  /* 12-22 대표님 "대사칸이 없는데 말도 안되는 대사를 하는 경우가 꼭 있는데": 폰 릴스·드라마의 영상 AI(DeepInfra Wan 2.7 R2V·Wan 2.6 T2V)는
+     소리까지 만들어 오고, 서버가 그 요청에 소리 끄기 칸을 넣지 않아(server/providers/deepinfra-media.js wan27Body·wan26t2vBody) 대사가 빈 장면에도
+     지어낸 말소리가 섞였다. 더빙·입 맞춤은 대사가 있을 때만 하므로 그 소리가 그대로 남았다.
+     → 대사가 비고 대본에 소리 적힌 것이 없으면 받은 영상에서 소리 트랙(soun)을 뺀다(다시 인코딩 없이 MP4 상자만 고침). 대본에 효과음·배경음이 있으면 살린다 */
+  const soundCue = f => /효과음|배경음|음악|BGM|SFX|노래|(?<!목)소리(?!\s*[친치질쳐]|를?\s*지르)/i.test(['line','mood','situation','act'].map(k => f?.[k] || '').join('\n'));
+  const QUIET = { 1: '소리: 대사 칸이 비어 있다. 이 샷의 소리는 주변 환경음뿐이고, 인물은 말없이 표정과 몸짓으로 연기한다.',
+    2: '소리: 대사 칸이 비어 있다. 이 샷의 소리는 작가 글에 적힌 소리와 주변 환경음이고, 인물은 말없이 표정과 몸짓으로 연기한다.' };
+  function silence(bytes) { // MP4의 소리 트랙만 뺌. 읽지 못하는 꼴(조각 MP4 등)이면 그대로 돌려줌
+    try {
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const view = a => new DataView(a.buffer, a.byteOffset, a.length);
+      const name = (a, i) => String.fromCharCode(a[i], a[i+1], a[i+2], a[i+3]);
+      const boxes = (a, from, to) => { const d = view(a), out = []; for (let i = from; i + 8 <= to;) {
+        let size = d.getUint32(i), head = 8; if (size === 1) { size = Number(d.getBigUint64(i + 8)); head = 16; } else if (size === 0) size = to - i;
+        if (size < head || i + size > to) return null; out.push({ i, size, head, type: name(a, i + 4) }); i += size; } return out; };
+      const kid = (a, b, type) => (boxes(a, b.i + b.head, b.i + b.size) || []).find(x => x.type === type);
+      const top = boxes(u8, 0, u8.length);
+      if (!top || top.some(b => b.type === 'moof')) return bytes;
+      const moov = top.find(b => b.type === 'moov'); if (!moov || moov.head !== 8) return bytes;
+      const kids = boxes(u8, moov.i + 8, moov.i + moov.size); if (!kids) return bytes;
+      const handler = t => { const m = kid(u8, t, 'mdia'), h = m && kid(u8, m, 'hdlr'); return h ? name(u8, h.i + 16) : ''; };
+      const drop = kids.filter(b => b.type === 'trak' && handler(b) === 'soun');
+      if (!drop.length || !kids.some(b => b.type === 'trak' && handler(b) === 'vide')) return bytes;
+      const cut = drop.reduce((n, b) => n + b.size, 0), end = moov.i + moov.size, nm = new Uint8Array(moov.size - cut);
+      nm.set(u8.subarray(moov.i, moov.i + 8)); let w = 8;
+      for (const k of kids) if (!drop.includes(k)) { nm.set(u8.subarray(k.i, k.i + k.size), w); w += k.size; }
+      const d = view(nm); d.setUint32(0, nm.length);
+      for (const t of boxes(nm, 8, nm.length).filter(b => b.type === 'trak')) { // moov 뒤에 있는 데이터 위치는 cut 만큼 당겨짐
+        const st = ['mdia', 'minf', 'stbl'].reduce((b, k) => b && kid(nm, b, k), t); if (!st) continue;
+        for (const c of boxes(nm, st.i + st.head, st.i + st.size) || []) {
+          if (c.type !== 'stco' && c.type !== 'co64') continue;
+          const n = d.getUint32(c.i + 12), big = c.type === 'co64';
+          for (let j = 0, at = c.i + 16; j < n; j++, at += big ? 8 : 4) {
+            const v = big ? Number(d.getBigUint64(at)) : d.getUint32(at);
+            if (v >= end) big ? d.setBigUint64(at, BigInt(v - cut)) : d.setUint32(at, v - cut);
+          }
+        }
+      }
+      const out = new Uint8Array(u8.length - cut);
+      out.set(u8.subarray(0, moov.i)); out.set(nm, moov.i); out.set(u8.subarray(end), moov.i + nm.length);
+      return out;
+    } catch { return bytes; }
+  }
   // Same mvhd duration and rounding as the billing endpoint.
   function duration(bytes) {
     const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
@@ -157,7 +200,7 @@ const MemoDub = (() => {
         }
         const detail=el('fieldset',{},el('legend',{text:item.label}),
           item.sheetNote ? el('p',{class:'muted',text:item.sheetNote}) : null,
-          el('p',{text:text ? name+' · '+text : L('대사 없음 · 영상만 제작','No dialogue · video only')}));
+          el('p',{text:text ? name+' · '+text : L('대사 없음 · 영상만 제작','No dialogue · video only')+(soundCue(item.fields) ? L(' · 대본의 소리만 살림',' · keeps the sounds in the script') : L(' · 말소리 없이 저장',' · saved without speech'))}));
         const prior = item.sourceId && await kv.get(prefix+'draft-source:'+item.sourceId);
         const keep=el('input',{type:'checkbox',checked:!!prior?.keep});
         if (text) detail.append(el('label',{},keep,L('대사 전후 원음 유지','Keep original sound outside speech')));
@@ -204,6 +247,7 @@ const MemoDub = (() => {
       };
       async function execute(p) {
         const {item,text,start,voice} = p;
+        const mute = !text && !soundCue(item.fields); // 대사가 비고 대본에 소리가 없으면 받은 영상의 소리 트랙을 뺌
         report(p,L('시트 준비 중','Preparing references'));
         const primary = prefix + 'job:' + await digest([item.id,item.sourceId || '',p.input,item.refs?.map(x=>x.sid || rlKey(x))]);
         const link = id => prefix+'resume:'+id;
@@ -278,7 +322,7 @@ const MemoDub = (() => {
              완성은 이 화면이 3초마다 묻는 것으로만 받았다 → 폰 화면이 꺼지거나 앱을 나가 한 번만 끊겨도(network) 기다리기가 멈추고,
              작업 번호가 이 실행의 기록(journal)에만 있어 앱을 다시 열거나 저장소를 새로고침해도 아무도 묻지 않았다. 다시 누르면 같은 기록으로 이어 받아 그제야 떴다.
              → 영상 작업 번호를 '만드는 중' 목록(rl-pending)에도 남겨 bgCheck(앱 켤 때·화면 돌아올 때·저장소 열 때)가 받아 저장소에 넣고, 잠깐 끊김은 다시 물음 */
-          const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal}}} : null;
+          const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}} : null;
           if (bgx) { BG.live.add(bgx.jobId); await bgRemember(bgx); bgShow(); }
           try {
             let miss = 0;
@@ -335,13 +379,19 @@ const MemoDub = (() => {
         }
         if (!bytes) {
           report(p,L('영상 준비 중','Preparing video'));
-          let prompt = await step('text',p.input,{task:'reels-video',input:p.input,maxTokens:600,lang:prefs.lang},p.writing);
+          // 대사가 빈 장면: 소리 한 줄(긍정문)을 글 AI에 함께. 새 요청부터만(이어 받는 지난 요청은 같은 글 그대로)
+          // 인물 이름 대신 'the person of [sheet N]'(대표님 "나도리 나도리 하던데")도 새 요청부터
+          if (!state.text && !state.video) { state.anon = 1; if (!text) state.quiet = soundCue(item.fields) ? 2 : 1; await save(); }
+          const extra = [state.anon && item.refs.length ? RL_ANON : '', !text && QUIET[state.quiet] ? QUIET[state.quiet] : ''].filter(Boolean);
+          const asked = extra.length ? p.input + '\n' + extra.join('\n') : p.input;
+          let prompt = await step('text',asked,{task:'reels-video',input:asked,maxTokens:600,lang:prefs.lang},p.writing);
           prompt = prompt.trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g,'').trim();
           if (!prompt) stop(L('영상 프롬프트가 비어 있어요.', 'The video prompt is empty.'));
           if (!prompt.toLowerCase().startsWith(item.art.toLowerCase().slice(0,40))) prompt = item.art + '. ' + prompt;
-          prompt = rlBindSheets(prompt,item.refs);
+          prompt = rlBindSheets(prompt,item.refs,!!state.anon);
           const videoId = await step('video',prompt,{...p.media,prompt,...(sheets.length ? {sheets} : {})},p.video);
           bytes = await get(videoId);
+          if (mute) bytes = silence(bytes);
           guard();
           originalId = videoId;
           await kv.persist(link(videoId),journal);
@@ -464,5 +514,5 @@ const MemoDub = (() => {
       return false;
     } finally { if (last) bar(last, true); else window.memoMaking?.('relip:'+item.id,null); }
   }
-  return {run,relip,title,dialogue,duration,cost};
+  return {run,relip,title,dialogue,duration,cost,silence};
 })();

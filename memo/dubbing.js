@@ -99,8 +99,11 @@ const MemoDub = (() => {
     const token = prefs.token, owner = prefs.email, server = apiOf(), prefix = 'memo-dub:' + server + ':' + owner + ':';
     const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
-    const shown = new Set(); // 맨 위 '만드는 중' 줄 (12-22): 이 실행이 띄운 것은 끝날 때 모두 거둠
+    const shown = new Set(); // 맨 위 '만드는 중' 줄 (12-22): 이 실행이 띄운 것은 끝날 때 마지막 한 줄만 잠깐 남기고 거둠
+    // 12-22 대표님 "릴스도 만들기 했는데 안뜨는데???": 확인 창 전(가격·서버 사전 확인)과 그만둔 때·멈춘 때도 맨 위 줄과 화면 줄에 한 줄
+    const pre = msg => { notify(msg); for (const item of items) { const id = 'dub:'+token+':'+item.id; shown.add(id); window.memoMaking?.(id,{kind:item.making || 'reels',title:item.makingTitle || item.label,step:msg}); } };
     try {
+      pre(t('redo.check'));
       const parsedItems = items.map(item=>({item,parsed:dialogue(item.fields.line)}));
       for (const {item,parsed} of parsedItems) {
         if (parsed.multi || parsed.narration) stop(item.label+' · '+L('한 장면에는 한 사람의 대사만 넣어 주세요. 여러 화자는 장면을 나누고 내레이션은 빼 주세요.', 'Use one speaker per scene. Split multiple speakers and remove narration.'));
@@ -153,10 +156,11 @@ const MemoDub = (() => {
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
         plans.push({item,ask,name,tune:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
       }
-      if (!plans.length) return notify(L('읽을 대사가 없어요.', 'No dialogue.'));
+      if (!plans.length) return pre(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
       guard();
-      if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return;
+      pre(t('reels.step.wait'));
+      if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return pre(t('reels.step.cancel'));
       guard();
       for (const p of plans) {
         p.voice=p.tune?.voice.value || '';
@@ -166,6 +170,7 @@ const MemoDub = (() => {
       }
       const free=Math.max(0,(await bgLimit(2))-(await bgList()).length);
       if(!free) stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
+      pre(L('대기','Queued'));
       guard();
       await accepted();
       let approval = Promise.resolve();
@@ -342,7 +347,7 @@ const MemoDub = (() => {
       }
       await Promise.allSettled(Array.from({length:Math.min(2,free,plans.length)},worker));
     } catch (e) {
-      if (token === prefs.token && valid()) notify(e.message || e.code || 'network');
+      if (token === prefs.token && valid()) pre(e.message || e.code || 'network');
     } finally { for (const id of shown) { const v = window.memoMakingGet?.(id); window.memoMaking?.(id, v ? {...v,end:true} : null); } } // 마지막 결과 한 줄을 잠깐 남김
   }
   /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 지금 더빙본의 소리 그대로, 입 맞추기 전 원본 영상에 입만 다시.

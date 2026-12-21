@@ -34,6 +34,11 @@ const MemoDub = (() => {
   const soundCue = f => /효과음|배경음|음악|BGM|SFX|노래|(?<!목)소리(?!\s*[친치질쳐]|를?\s*지르)/i.test(['line','mood','situation','act'].map(k => f?.[k] || '').join('\n'));
   const QUIET = { 1: '소리: 대사 칸이 비어 있다. 이 샷의 소리는 주변 환경음뿐이고, 인물은 말없이 표정과 몸짓으로 연기한다.',
     2: '소리: 대사 칸이 비어 있다. 이 샷의 소리는 작가 글에 적힌 소리와 주변 환경음이고, 인물은 말없이 표정과 몸짓으로 연기한다.' };
+  /* 12-22 대표님 "릴스 버리고 다시 만드니까 안만들어 진다"('요청 형식이 맞지 않습니다' = 서버 bad_request): 새 요청은 글 AI에 인물 표기·소리 줄을 덧붙이는데
+     비용 창의 값(상한 memoDubCap)은 덧붙이기 전 글로 물었다. 서버는 글 길이로 크레딧을 잡아 상한보다 크면 bad_request(core.js dubCap) → 같은 줄을 붙인 글로 값을 물음.
+     (버리기는 새 기록이라 늘 '새 요청'이 되어 바로 걸렸다. 드라마의 새 장면도 같은 길) */
+  const extraLines = (item, text, quiet) => [item.refs?.length ? RL_ANON : '', !text ? QUIET[quiet || (soundCue(item.fields) ? 2 : 1)] : ''].filter(Boolean);
+  const withExtra = (input, item, text) => { const x = extraLines(item, text); return x.length ? input + '\n' + x.join('\n') : input; };
   function silence(bytes) { // MP4의 소리 트랙만 뺌. 읽지 못하는 꼴(조각 MP4 등)이면 그대로 돌려줌
     try {
       const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -214,7 +219,7 @@ const MemoDub = (() => {
         const input = item.original ? '' : ask(secs);
         const media = {form:1,workflow:'memo-reels',tier:'fast',seconds:secs,aspect:'9:16'};
         const quote = item.original ? {credits:0} : await api('POST','/v1/ai/video',{...media,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length});
-        const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input,maxTokens:600,memoDubQuote:true}) : {credits:0};
+        const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,text),maxTokens:600,memoDubQuote:true}) : {credits:0}; // 실제로 보낼 글(덧붙인 줄 포함)로 값을 물음
         if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
@@ -360,7 +365,7 @@ const MemoDub = (() => {
             if (bytes || needed > 10) stop(L('대사가 너무 길어요. 문장을 줄이세요.', 'Shorten the line.'));
             const media = {...p.media,seconds:needed}, input = p.ask(needed);
             const videoQuote = await api('POST','/v1/ai/video',{...media,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length});
-            const promptQuote = await api('POST','/v1/ai/text',{task:'reels-video',input,maxTokens:600,memoDubQuote:true});
+            const promptQuote = await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,text),maxTokens:600,memoDubQuote:true});
             const lip = cost(needed,prices.lipsync.perSec);
             const extra = videoQuote.credits + promptQuote.credits + lip + p.tts - p.total;
             if (!Number.isSafeInteger(extra)) stop('price');
@@ -382,7 +387,7 @@ const MemoDub = (() => {
           // 대사가 빈 장면: 소리 한 줄(긍정문)을 글 AI에 함께. 새 요청부터만(이어 받는 지난 요청은 같은 글 그대로)
           // 인물 이름 대신 'the person of [sheet N]'(대표님 "나도리 나도리 하던데")도 새 요청부터
           if (!state.text && !state.video) { state.anon = 1; if (!text) state.quiet = soundCue(item.fields) ? 2 : 1; await save(); }
-          const extra = [state.anon && item.refs.length ? RL_ANON : '', !text && QUIET[state.quiet] ? QUIET[state.quiet] : ''].filter(Boolean);
+          const extra = state.anon ? extraLines(item, text, state.quiet) : []; // 값을 물은 글과 같은 줄
           const asked = extra.length ? p.input + '\n' + extra.join('\n') : p.input;
           let prompt = await step('text',asked,{task:'reels-video',input:asked,maxTokens:600,lang:prefs.lang},p.writing);
           prompt = prompt.trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g,'').trim();

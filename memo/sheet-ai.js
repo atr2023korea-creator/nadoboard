@@ -1,7 +1,7 @@
 'use strict';
 // General-rated mobile sheets. Only the finished sheet joins the shared library.
 (() => {
-  const L = (ko,en) => prefs.lang === 'en' ? en : ko;
+  const L = memoLabel;
   const create = $('#sheet-ai-new'), dress = $('#sheet-ai-dress'), resume = $('#sheet-ai-check'), status = $('#sheet-ai-status');
   const owner = () => (prefs.email || '').toLowerCase();
   const pendingKey = () => 'memo-sheet-pending:' + owner();
@@ -149,8 +149,7 @@
         human ? L('옷을 입은 한 사람이 선명한 사진 1장을 골라 주세요.','Choose one clear photo of one clothed person.') :
         (pet ? L('네 발로 선 앞·옆·뒷모습과 얼굴을 담아요. ','The sheet shows a portrait and three views on all fours. ') :
           L('사진 속 대상의 종과 체형을 유지해요. ','Keep the species and body shape in the photo. '))+
-        L('같은 대상의 사진을 최대 '+limit+'장까지 넣으세요. 첫 사진이 기준이고 다른 각도는 무늬와 체형을 보완해요.',
-          'Choose up to '+limit+' photos of the same subject. The first sets identity. Other angles clarify markings and proportions.');
+        t('ui.691', {n0:limit});
       const full=photos.length>=max();
       album.textContent=full ? L('첫 사진 교체','Replace first') : photos.length ? L('사진 추가','Add photo') : t('photo.album');
       camera.textContent=full ? L('첫 사진 다시 찍기','Retake first') : t('photo.cam');
@@ -181,7 +180,7 @@
         input.value='';
         if(!files.length || ended || loading)return;
         if(files.length>capacity || (index<0 && photos.length+files.length>max())){
-          hint.textContent=L('선택한 사진이 너무 많아요. 최대 '+capacity+'장까지 골라 주세요.','Select up to '+capacity+' photos at a time.');return;
+          hint.textContent=t('ui.698', {n0:capacity});return;
         }
         loading=true;hint.textContent=L('사진 준비 중…','Preparing photos…');draw();
         try {
@@ -220,7 +219,7 @@
           hint.textContent=L('사진과 캐릭터 이름, 시트 이름을 확인해 주세요.','Check the photo, character name and sheet title.');continue;
         }
         if(photos.length>max()){
-          hint.textContent=L('사진을 '+max()+'장까지 남겨 주세요.','Keep up to '+max()+' photos.');continue;
+          hint.textContent=t('ui.709', {n0:max()});continue;
         }
         const refs=base?[base,...photos]:photos.slice();
         setStatus(L('비용 확인 중…','Checking price…'));
@@ -231,7 +230,7 @@
           if(base)stop(L('이 계정에서는 시트와 옷 사진을 함께 받을 수 있는 엔진이 없어요. 사진을 보내지 않았어요.','No available engine accepts both a sheet and a garment. No photos sent.'));
           limit=e.maxPhotos;
           setStatus('');
-          hint.textContent=L('현재 엔진은 최대 '+limit+'장을 지원해요. 사진을 빼고 다시 확인하세요.','This engine supports up to '+limit+' photos. Remove extras and review again.');
+          hint.textContent=t('ui.712', {n0:limit});
           draw();continue;
         }
         check();
@@ -347,7 +346,7 @@
       setStatus('');
       const offer=draft.offer;
       check();
-      const msg=x?L('기존 시트 1장과 옷 사진 1장','The sheet and one garment photo'):L('선택한 사진 '+draft.refs.length+'장','All '+draft.refs.length+' selected photo(s)');
+      const msg=x?L('기존 시트 1장과 옷 사진 1장','The sheet and one garment photo'):t('ui.723', {n0:draft.refs.length});
       const confirm=await dialog({title:L('AI 시트 1장 만들기','Create one AI sheet'),
         why:subjects()[draft.subject]+L(' · 일반 등급 · 2048 × 1152\n',' · General · 2048 × 1152\n')+offer.model+' · '+offer.cost+L(' 크레딧',' credits')+'\n\n'+msg+
           L('을 나도AI와 연결된 그림 생성 공급사에 보냅니다. 위치 등 사진 파일 정보는 제거하지만 사진에 보이는 내용은 전달돼요. 사용 허락을 받은 사진만 보내세요. 결과는 서버에 보관되며 이 기기에 새 시트로 저장해요.',
@@ -366,7 +365,7 @@
       if (visible()) await receive(job,key,guard,visible);
     } catch(e) {
       if (!visible()) return;
-      const message=e.sheetMessage || (e.maxPhotos && L('지원하는 사진 수가 바뀌어 전송하지 않았어요. 최대 '+e.maxPhotos+'장까지 다시 선택해 주세요.', 'The reference limit changed. No request sent. Select up to '+e.maxPhotos+' photos.')) || (e.code==='sheet_changed' && e.message) ||
+      const message=e.sheetMessage || (e.maxPhotos && t('ui.731', {n0:e.maxPhotos})) || (e.code==='sheet_changed' && e.message) ||
         (e.code==='save_failed' ? L('저장 공간을 확인해 주세요.', 'Check device storage.') :
           e.code==='pending_sheet' ? later() : L('시트를 처리하지 못했어요.', 'Unable to process the sheet.')+' · '+(e.code || 'network'));
       const pending=await kv.get(key);

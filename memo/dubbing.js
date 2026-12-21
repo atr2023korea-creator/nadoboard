@@ -2,7 +2,7 @@
 // General-rated reels only. Jobs use the existing authenticated media routes.
 // A retry looks up the original request before submitting another paid step.
 const MemoDub = (() => {
-  const L = (ko, en) => prefs.lang === 'en' ? en : ko;
+  const L = memoLabel;
   const title = () => L('AI 한국어 더빙 · 입 맞춤', 'AI Korean dubbing & lip sync');
   const stop = message => { throw new Error(message); };
   const effects = /^(?:효과음|음악|배경음(?:악)?|웃음(?:소리)?|박수|소리|발소리|문소리|한숨|숨소리|sfx|music|bgm|sound effects?)(?:\s*[:：]|\s|$)/i;
@@ -148,7 +148,7 @@ const MemoDub = (() => {
       if (!plans.length) return notify(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
       guard();
-      if (!await yes(L('최대 '+sum('total')+'크레딧 · 글 '+sum('writing')+' / 영상 '+sum('video')+' / 음성 '+sum('tts')+' / 입 맞춤 '+sum('lip')+'\n긴 대사는 음성 생성 후 중단될 수 있어요. 완료된 단계는 비용이 듭니다.','Up to '+sum('total')+' credits · prompt '+sum('writing')+' / video '+sum('video')+' / voice '+sum('tts')+' / lip sync '+sum('lip')+'\nLong lines may stop after voice generation. Completed steps are charged.'),box,'dub.go')) return;
+      if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return;
       guard();
       for (const p of plans) {
         p.voice=p.voiceSelect?.value || '';

@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const labels = (ko, en) => prefs.lang === 'en' ? en : ko;
+  const labels = memoLabel;
   const $id = id => document.getElementById(id);
   const state = { key: '', draft: null, busy: false, mode: false, urls: [], output: null };
   const fields = ['place', 'who', 'situation', 'act', 'cam', 'mood', 'line'];
@@ -337,9 +337,7 @@
       if (h) h.textContent = [labels('장면 ', 'Scene ') + (i+1), labelOf(s)].filter(Boolean).join(' · ');
     });
     $id('dr-progress').hidden = !(running || queued || failed || done);
-    $id('dr-progress').textContent = labels(
-      '완료 '+done+'/'+scenes.length+' · 진행 '+running+' · 대기 '+queued+' · 재시도 '+failed,
-      done+'/'+scenes.length+' ready · '+running+' active · '+queued+' queued · '+failed+' to retry');
+    $id('dr-progress').textContent = t('ui.623', {n0:done, n1:scenes.length, n2:running, n3:queued, n4:failed});
   }
   async function runScenes(scenes) {
     if (state.busy || !active()) return;

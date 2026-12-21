@@ -5,7 +5,7 @@ window.NADO_PRODUCTS = {
     state: 'live', img: 'assets/nadori/dream.jpg',
     links: [['download.html', 'pd.btn.download', 'tip.pd.download'], ['guide.html', 'pd.btn.guide', 'tip.pd.guide']],
     ko: {
-      lead: '나도보드는 시놉시스 한 줄에서 출발해 목차·씬·컷을 나누고, 컷마다 그림 AI에 넣을 프롬프트까지 만드는 작업 도구입니다. 작가가 운전대를 잡고, AI는 옆자리에서 돕습니다.',
+      lead: '나도보드에서는 한 줄의 아이디어로 영화·드라마·릴스를 만듭니다. 대본과 콘티를 짜고 장면별 영상을 구성하세요. 같은 이야기를 애니메이션·웹툰·소설로도 펼칠 수 있습니다.',
       feats: [
         ['시놉시스가 첫 단계', '새 작품은 시놉시스 창에서 시작합니다. 대충 써도 장르·매체를 고르면 목차와 캐릭터 시트까지 뽑아 줍니다.'],
         ['한눈에 보는 컷 표', '콘티·장면·연출 의도·대사·레퍼런스·그림 프롬프트·결과가 한 줄에. 표 칸과 파일 제목이 1:1이라 저장될 내용이 예측됩니다.'],
@@ -17,7 +17,7 @@ window.NADO_PRODUCTS = {
       where: 'PC(윈도우) 설치판 · 브라우저에서 여는 웹판 · 안드로이드 태블릿 앱',
     },
     en: {
-      lead: 'NadoBoard starts from a one-line synopsis, splits it into contents, scenes and cuts, and writes the prompt for your image AI for every cut. You drive; the AI rides along.',
+      lead: 'Turn one line into a film, drama or reel with NadoBoard. Plan your script, storyboard and shots, or tell the same story as an animation, webtoon or novel.',
       feats: [
         ['Synopsis first', 'Every new work starts in the synopsis window. Even a rough one becomes contents and character sheets once you pick a genre and medium.'],
         ['The cut table', 'Storyboard, scene, intent, dialogue, references, image prompt and result in one row. Table cells map 1:1 to file headings, so what gets saved is predictable.'],
@@ -81,7 +81,7 @@ window.NADO_PRODUCTS = {
     state: 'live', img: '',
     links: [['/memo/', 'pd.btn.memo', 'tip.pd.memo']],
     ko: {
-      lead: '나도메모는 걷다가, 버스에서, 자기 전에 떠오른 생각을 바로 적는 핸드폰 앱입니다. 적은 메모는 나도 클라우드를 거쳐 PC의 나도보드에 도착합니다.',
+      lead: '나도메모로 휴대폰에 적은 이야기를 세로 릴스와 숏드라마로 만드세요. 사진으로 캐릭터 시트를 만들거나 나도 클라우드로 메모를 보내 PC의 나도보드에서 이어 쓸 수 있습니다.',
       feats: [
         ['사진과 영상', '사진으로 캐릭터 시트를 만들고 세로 릴스와 숏드라마를 제작합니다.'],
         ['어디에나 메모', '작품 전체·부·화·씬·컷 어디에든 메모를 붙입니다. 목차 나무에서 골라 바로 씁니다.'],
@@ -91,7 +91,7 @@ window.NADO_PRODUCTS = {
       where: '핸드폰(안드로이드·아이폰)',
     },
     en: {
-      lead: 'NadoMemo is a phone app for ideas that come on a walk, on the bus or before bed. Notes travel through Nado Cloud to NadoBoard on your PC.',
+      lead: 'Turn notes on your phone into vertical reels and short dramas with NadoMemo. Make a character sheet from a photo or send notes to NadoBoard on your PC through Nado Cloud.',
       feats: [
         ['Photos and video', 'Make character sheets from photos, vertical reels and short dramas.'],
         ['Notes anywhere', 'Attach a note to the whole work, a part, episode, scene or cut. Pick it from the contents tree and write.'],
@@ -207,7 +207,7 @@ Object.assign(window.NADO_MORE_I18N.ko, {
   'tip.pd.pricing': '요금 보기\n요금제와 용량·크레딧을 비교해요.', 'tip.pd.faq': '자주 묻는 질문\n이 제품에 대한 질문의 답을 봐요.',
   'pd.missing': '찾는 제품이 없어요. 전체 제품에서 골라 주세요.',
   'title.products': '나도툴 · 전체 제품', 'title.product': '나도툴 · {name}',
-  'ps.kicker': '나도 제품', 'ps.h': '이야기를 만드는 모든 단계에', 'ps.lead': '시놉시스 한 줄에서 독자에게 닿기까지. 필요한 것만 골라 쓰고, 모두 같은 작품 폴더와 같은 계정으로 이어집니다.',
+  'ps.kicker': '나도 제품', 'ps.h': '한 줄에서 영상까지', 'ps.lead': '영화와 드라마, 짧은 릴스를 만들어 보세요. 애니메이션과 웹툰, 소설을 위한 도구도 한 계정으로 이어집니다.',
   'ps.make': '만들기', 'ps.connect': '잇기', 'ps.reach': '독자에게',
 });
 Object.assign(window.NADO_MORE_I18N.en, {
@@ -219,6 +219,6 @@ Object.assign(window.NADO_MORE_I18N.en, {
   'tip.pd.pricing': 'See pricing\nCompare plans, storage and credits.', 'tip.pd.faq': 'FAQ\nAnswers to questions about this product.',
   'pd.missing': 'We couldn’t find that product. Pick one from All products.',
   'title.products': 'NadoTool · All products', 'title.product': 'NadoTool · {name}',
-  'ps.kicker': 'Nado products', 'ps.h': 'For every step of telling a story', 'ps.lead': 'From a one-line synopsis to your readers. Use only what you need; everything shares the same work folder and account.',
+  'ps.kicker': 'Nado products', 'ps.h': 'From one line to a film', 'ps.lead': 'Make films, dramas and reels. Explore tools for animation, webtoons and novels with the same account.',
   'ps.make': 'Make', 'ps.connect': 'Connect', 'ps.reach': 'Reach readers',
 });

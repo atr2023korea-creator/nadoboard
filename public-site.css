@@ -203,3 +203,4 @@ html:not(:lang(ko)) .mast .ctrl #b-prefs{max-width:8vw;white-space:normal;line-h
   .foot .foot-grid{gap:16px}
   .price-cards .pill{width:100%}
 }
+html:lang(ko) .tile-global,html:not(:lang(ko)) .tile-ko{display:none}

@@ -14,10 +14,10 @@ Object.assign(window.NADO_MORE_I18N.ko, {
   'm.plans': '요금제', 'm.refund': '환불 규정', 'm.credits': '추가 크레딧',
   'm.faq': '자주 묻는 질문', 'm.news': '업데이트 소식', 'm.support': '고객센터·문의',
   'm.nadori': '대표 캐릭터 나도리', 'm.make': '만드는 것과 앞으로의 길', 'm.terms': '이용약관', 'm.privacy': '개인정보 처리방침', 'm.nadocut': '나도컷 (독자 서비스)',
-  'prod.board': '나도보드', 'prod.board.sub': 'PC · 태블릿', 'prod.board.one': '시놉시스 한 줄에서 컷과 그림 프롬프트까지 만드는 작업 도구',
+  'prod.board': '나도보드', 'prod.board.sub': 'PC · 태블릿', 'prod.board.one': '영화·드라마·릴스 제작부터 애니메이션·웹툰·소설까지',
   'prod.viewer': '웹툰뷰어', 'prod.viewer.sub': '올리기 전 마무리', 'prod.viewer.one': '말풍선·컷 간격을 다듬고 게시용 세로 그림으로 굽는 곳',
   'prod.video': '영상편집기', 'prod.video.sub': '컷·씬 영상 잇기', 'prod.video.one': '컷과 씬마다 만든 영상을 순서대로 이어 붙이는 도구',
-  'prod.memo': '나도메모', 'prod.memo.sub': '핸드폰 앱', 'prod.memo.one': '떠오른 생각을 작품·화·씬·컷에 바로 적어 PC로 보내는 앱',
+  'prod.memo': '나도메모', 'prod.memo.sub': '모바일 웹앱', 'prod.memo.one': '휴대폰 메모로 릴스와 숏드라마를 만들고, 사진으로 캐릭터 시트 만들기',
   'prod.cloud': '나도 클라우드', 'prod.cloud.sub': '작품 동기화', 'prod.cloud.one': 'PC·태블릿·핸드폰의 작품 폴더를 같은 상태로 맞추는 저장 공간',
   'prod.ai': '나도 AI · 크레딧', 'prod.ai.sub': '유료 AI', 'prod.ai.one': '내 AI 연결 없이 바로 쓰는 유료 AI, 크레딧으로 계산',
   'prod.novel': '소설 쓰기', 'prod.novel.sub': '웹소설', 'prod.novel.one': '같은 작품을 소설로 쓰고 웹툰·영상 판과 오가는 기능',
@@ -70,10 +70,10 @@ Object.assign(window.NADO_MORE_I18N.en, {
   'm.plans': 'Plans', 'm.refund': 'Refund policy', 'm.credits': 'Extra credits',
   'm.faq': 'FAQ', 'm.news': 'What’s new', 'm.support': 'Support & contact',
   'm.nadori': 'Our character Nadori', 'm.make': 'What we make & roadmap', 'm.terms': 'Terms of service', 'm.privacy': 'Privacy policy', 'm.nadocut': 'NadoCut (for readers)',
-  'prod.board': 'NadoBoard', 'prod.board.sub': 'PC · Tablet', 'prod.board.one': 'From a one-line synopsis to cuts and image prompts',
+  'prod.board': 'NadoBoard', 'prod.board.sub': 'PC · Tablet', 'prod.board.one': 'Make films, dramas and reels, plus animation, webtoons and novels',
   'prod.viewer': 'Webtoon Viewer', 'prod.viewer.sub': 'Finish before posting', 'prod.viewer.one': 'Polish balloons and spacing, then bake tall images for posting',
   'prod.video': 'Video Editor', 'prod.video.sub': 'Join cut & scene clips', 'prod.video.one': 'Join the clips made for each cut and scene in order',
-  'prod.memo': 'NadoMemo', 'prod.memo.sub': 'Phone app', 'prod.memo.one': 'Jot ideas on a work, episode, scene or cut and send them to your PC',
+  'prod.memo': 'NadoMemo', 'prod.memo.sub': 'Mobile web app', 'prod.memo.one': 'Turn notes into reels and short dramas, and photos into character sheets',
   'prod.cloud': 'Nado Cloud', 'prod.cloud.sub': 'Sync your works', 'prod.cloud.one': 'Keeps your work folders the same on PC, tablet and phone',
   'prod.ai': 'Nado AI · Credits', 'prod.ai.sub': 'Paid AI', 'prod.ai.one': 'Paid AI you can use without connecting your own, billed in credits',
   'prod.novel': 'Novel writing', 'prod.novel.sub': 'Web novels', 'prod.novel.one': 'Write the same work as a novel and switch with its webtoon and video editions',
@@ -133,7 +133,8 @@ const NADO_ICON = {
 };
 // 제품 표 아이콘: 색 사각형 + 한 글자 (어도비식)
 const NADO_TILE = { board: ['보', '#86cdb3'], viewer: ['뷰', '#e3cf9f'], video: ['영', '#e59a8c'], memo: ['메', '#a9c3ef'], cloud: ['클', '#9fd7e6'], ai: ['AI', '#c6b3ec'], novel: ['소', '#f0b8cf'], publish: ['컷', '#c6f490'] };
-const nadoTile = (id, cls = '') => `<span class="tile ${cls}" style="--tile:${NADO_TILE[id][1]}" aria-hidden="true">${NADO_TILE[id][0]}</span>`;
+const NADO_INITIALS = {board:'B',viewer:'W',video:'V',memo:'M',cloud:'C',ai:'AI',novel:'N',publish:'P'};
+const nadoTile = (id, cls = '') => `<span class="tile ${cls}" style="--tile:${NADO_TILE[id][1]}" aria-hidden="true"><span class="tile-ko">${NADO_TILE[id][0]}</span><span class="tile-global">${NADO_INITIALS[id]}</span></span>`;
 const nadoExt = href => /^https?:/.test(href);
 
 (function buildShell() {

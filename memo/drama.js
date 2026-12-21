@@ -46,6 +46,15 @@
     draft.myKept = mark;
     if (state.draft === draft) await save(); else await kv.set(key, draft);
   }
+  /* 12-22 대표님 "숏폼 드라마 저장소에는 이어 붙이기 해야만 올릴 수 있어??": 장면 영상은 초안 자리(clipKey)에만 있었다 → 장면이 끝날 때마다(지금 고른 원본·더빙·입맞춤본)
+     저장소 [숏폼 드라마] 탭에 '작품 · 장면 N'으로 새로 더함(다시 만들면 새 것을 더하고 옛 것은 그대로) */
+  async function keepScene(draft, s, blob) {
+    try {
+      const n = draft.scenes.indexOf(s) + 1, w = String(draft.idea || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (!n || !blob || typeof window.memoMyKeep !== 'function') return;
+      await window.memoMyKeep(blob, { kind: 'drama', part: 'scene', scene: n, dubbed: !!s.useDub, title: t('dr.sceneTitle', { w: w || labels('숏폼 드라마', 'Short drama'), n }) });
+    } catch { }
+  }
   async function load() {
     const key = draftKey();
     if (state.key === key) { if (state.draft.scenes.some(s=>s.pending)) void bgCheck(); return; }
@@ -279,6 +288,7 @@
           await keepDub(key,scene);
           await kv.persist(clipKey(key,scene)+':dub',new Blob([bytes],{type:'video/mp4'}));
           scene.dubbed=scene.useDub=true; delete scene.failed; delete scene.failureMessage; delete scene.start; delete scene.end;
+          void keepScene(draft,scene,new Blob([bytes],{type:'video/mp4'})); // 입맞춤 다시 끝 → 저장소에도
           invalidateOutput(); await kv.persist(key,draft);
         }
       }, m=>say(label+' · '+m), valid);
@@ -602,6 +612,7 @@
             await kv.persist(clipKey(key,s)+(dubbed?':dub':''),new Blob([bytes],{type:'video/mp4'}));
             if (!valid()) throw {code:'account_changed'};
             s.ready=true; s.dubbed=s.useDub=dubbed; s.rendered=version(s);
+            if (dubbed || !MemoDub.dialogue(s.fields.line).text) void keepScene(draft,s,new Blob([bytes],{type:'video/mp4'})); // 장면이 끝남 → 저장소에도
             if (!dubbed) {
               s.sourceId=id;
               delete s.request;
@@ -642,6 +653,7 @@
       await kv.put(clipKey(key, scene), new Blob([bytes], { type: 'video/mp4' }));
       if (!(await kv.get(clipKey(key, scene)))) throw new Error('Could not save the scene');
       scene.ready = true; scene.dubbed = scene.useDub = false; scene.sourceId = job.jobId; scene.rendered=version(scene);
+      if (!MemoDub.dialogue(scene.fields.line).text) void keepScene(draft, scene, new Blob([bytes], { type: 'video/mp4' }));
       await dropDubs(key,scene); delete scene.failed; delete scene.failureMessage;
       delete scene.start; delete scene.end;
       if (state.key === key) invalidateOutput();
@@ -677,7 +689,7 @@
     });
   }
 
-  async function joinClips(clips, audio) {
+  async function joinClips(clips, audio, step) {
     const canvas = el('canvas', { width: 720, height: 1280 });
     const ctx = canvas.getContext('2d');
     const video = el('video', { playsinline: true, preload: 'auto' });
@@ -699,7 +711,8 @@
         recorder.onerror = e => reject(e.error || new Error('Video recording failed'));
       });
       result.catch(() => {});
-      for (const { blob, start, end } of clips) {
+      for (const [i, { blob, start, end }] of clips.entries()) {
+        step?.(i);
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
         await mediaEvent(video, 'loadeddata', () => { video.src = objectUrl; });
@@ -800,6 +813,16 @@
     if (current() && !scenes.some(needsWork) && !state.output && !document.hidden) await exportMovie();
   }
   window.MemoDrama = {
+    // 저장소 이어 붙이기 (12-22): 이 폰 안에서 joinClips 로 (크레딧 없음). step(i)로 몇 번째인지 알림
+    async join(blobs, step) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('unsupported');
+      const audio = new Audio();
+      try {
+        await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
+        return await joinClips(blobs.map(blob => ({ blob, start: 0 })), audio, step);
+      } finally { await audio.close().catch(()=>{}); }
+    },
     writeAndSample:()=>writeScript(true), makeSample, makeRemaining, setLead,
     redoWhy:(i,kind)=>redoWhy(state.draft?.scenes[i],kind),
     async redo(i,kind) {

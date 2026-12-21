@@ -200,7 +200,7 @@
     get('du-change').replaceChildren(svg('pen'),local('메모 수정',t('dr.idea')));
     get('du-previous').hidden=!model.hasPrevious;
     get('du-previous').disabled=freeze;
-    text('du-previous',local('이전 대본과 영상 복원',label('restore')+' · '+t('dr.title')));
+    text('du-previous',t('dr.hist.btn',{n:model.histN||0})); // 12-22 이전 대본 여러 개
     text('du-guide-title',local('다음은 대본과 대표 장면 확인',label('script')+' · '+label('sample')));
     text('du-guide-text',local('대본을 읽고 대표 영상 한 장면을 먼저 보세요. 마음에 들면 나머지 장면을 한 번에 만들 수 있어요.',t('ui.618')));
     get('du-guide').hidden=!entry;

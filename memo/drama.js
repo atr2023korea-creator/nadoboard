@@ -39,6 +39,67 @@
     new Set(draft.scenes.map(s=>s.id)).size===draft.scenes.length;
   /* 12-22 대표님 "숏폼드라마는 만들어 지면 저장소에서 안보여": 이어 붙인 합본을 이 초안 자리(:output)에만 두고 저장소 목록(my-reels)에는 넣지 않았다.
      → 합본을 저장소에도 (종류 drama). 같은 합본은 한 번만(초안에 표시) */
+  /* RENAME-START 12-22 대표님 "차라리 들어간 시트 꾹 눌러서 바꾸기 버튼 뜨는 건 어때??"(시트를 바꾸면 이름도): 예전 인물 이름 → 새 시트 인물 이름.
+     온이름(한서진)과 성 뺀 이름(서진)을 함께 바꾸고, 앞은 한글이 아닌 글자(다른 낱말 속 글자는 건드리지 않음), 뒤는 끝·한글 아닌 글자 또는 조사(은·는·이·가·을·를·아·야·씨…).
+     받침이 달라지면 조사도 맞춤(서진은 → 민아는, 서진아 → 민아야, 서진이가 → 민아가) */
+  const HANGUL = c => !!c && c >= '가' && c <= '힣';
+  const batchim = w => { const c = w.at(-1); return HANGUL(c) ? (c.charCodeAt(0) - 0xAC00) % 28 : -1; }; // 0 없음, 8 ㄹ, -1 한글 아님
+  const SHORT = n => /^[가-힣]{3}$/.test(n) ? n.slice(1) : ''; // 세 글자 한국 이름 → 성 뺀 두 글자
+  const JOSA = ['에게서','한테서','이에요','이었다','이랑','이가','이는','이를','이도','이야','이와','이의','이한테','이에게','에게','한테','까지','부터','처럼','보다','하고','마저','조차','예요','였다','으로',
+    '은','는','이','가','을','를','과','와','아','야','의','에','께','도','만','씨','님','랑','로','들','다'].sort((a, b) => b.length - a.length);
+  const SWAP = { '은':'는','는':'은','이':'가','가':'이','을':'를','를':'을','과':'와','와':'과','아':'야','야':'아','이랑':'랑','랑':'이랑','예요':'이에요','이에요':'예요','였다':'이었다','이었다':'였다','으로':'로','로':'으로' };
+  function fitJosa(name, j) { // name 뒤에 맞는 조사 꼴
+    const b = batchim(name);
+    if (b < 0 || !j) return j;
+    if (b === 0) { // 받침 없음
+      if (/^이(가|는|를|도|야|와|의|한테|에게|랑)$/.test(j)) return j.slice(1); // 서진이가 → 민아가 (부르는 '이' 뺌)
+      return { '은':'는','이':'가','을':'를','과':'와','아':'야','이랑':'랑','이에요':'예요','이었다':'였다','으로':'로' }[j] || j;
+    }
+    if (j === '로' || j === '으로') return b === 8 ? '로' : '으로';
+    return { '는':'은','가':'이','를':'을','와':'과','야':'아','랑':'이랑','예요':'이에요','였다':'이었다' }[j] || j;
+  }
+  function renameText(text, pairs) { // pairs: [[예전 온이름, 새 온이름], …]
+    let s = String(text ?? '');
+    const list = [];
+    for (const [from, to] of pairs) {
+      if (!from || !to || from === to) continue;
+      list.push([from, to]);
+      const a = SHORT(from), b = SHORT(to) || to;
+      if (a && a !== b) list.push([a, b]);
+    }
+    list.sort((x, y) => y[0].length - x[0].length);
+    if (!list.length) return s;
+    let out = '', i = 0;
+    outer: while (i < s.length) {
+      if (!HANGUL(s[i - 1]) && !(/[A-Za-z0-9]/.test(s[i - 1] || ''))) for (const [from, to] of list) {
+        if (!s.startsWith(from, i)) continue;
+        const rest = s.slice(i + from.length), korean = HANGUL(from.at(-1));
+        let j = '';
+        if (korean) { j = JOSA.find(x => rest.startsWith(x)) || '';
+          const after = rest.slice(j.length), j2 = j ? (JOSA.find(x => after.startsWith(x)) || '') : '';
+          const tail = rest[j.length + j2.length];
+          if (HANGUL(tail)) continue; // 뒤에 낱말이 이어짐 → 다른 낱말
+          const first = j2 && j === '이' ? (batchim(to) === 0 ? '' : '이') + j2 : fitJosa(to, j) + j2;
+          out += to + first; i += from.length + j.length + j2.length; continue outer;
+        }
+        if (/[A-Za-z0-9]/.test(rest[0] || '')) continue;
+        out += to; i += from.length; continue outer;
+      }
+      out += s[i++];
+    }
+    return out;
+  }
+  /* RENAME-END */
+  /* 12-22 대표님(총괄): 이전 대본은 버리지 않는다 → 한 칸(draft.previous)이던 것을 여러 개 목록(key:history, 최근 것이 앞)으로.
+     저절로 지우지 않고, 사람이 [지우기]를 누를 때만 그 대본과 그 장면 영상(저장소 영상은 따로라 그대로)을 지움 */
+  const histKey = key => key + ':history';
+  const histList = async key => (await kv.get(histKey(key))) || [];
+  async function histPush(key, draft) {
+    if (!draft?.scenes?.length) return;
+    const list = await histList(key);
+    list.unshift({ id: rlRid(), at: Date.now(), draft: snapshot(draft) });
+    await kv.persist(histKey(key), list); state.histN = list.length;
+  }
   async function keepOutput(key, draft, blob) {
     const mark = outputKey(key, draft) + ':' + blob.size;
     if (draft.myKept === mark || typeof window.memoMyKeep !== 'function') return;
@@ -62,6 +123,14 @@
     const output = await kv.get(outputKey(key,draft));
     if (draftKey() !== key) return;
     if (!validDraft(draft)) throw new Error('Invalid script');
+    if (draft.previous) { // 예전 판의 '이전 대본' 한 칸 → 목록으로 옮김 (잃지 않게)
+      const list = await histList(key);
+      if (validDraft(draft.previous)) { list.push({ id: rlRid(), at: 0, draft: { ...draft.previous, previous: undefined } }); await kv.persist(histKey(key), list); }
+      delete draft.previous; await kv.persist(key, draft);
+      if (draftKey() !== key) return;
+    }
+    state.histN = (await histList(key)).length;
+    if (draftKey() !== key) return;
     if (draft.scenes.length) draft.input ??= inputOf(draft);
     for (const scene of draft.scenes) if (scene.ready) scene.rendered ??= version(scene);
     state.key = key; state.draft = draft; state.output = output && draft.scenes.length && !draft.scenes.some(needsWork) ? output : null;
@@ -119,14 +188,14 @@
     const slot = focused ? [...focused.querySelectorAll('textarea,input')].indexOf(focus) : -1;
     const open = new Set([...$id('dr-scenes').querySelectorAll('details[open]')].map(x => x.dataset.id));
     for (const url of state.urls.splice(0)) URL.revokeObjectURL(url);
-    $id('dr-cast').replaceChildren(...cast.map(c => button(c.tag, async () => {
+    $id('dr-cast').replaceChildren(...cast.map(c => castChip(c, button(c.tag, async () => {
       if (scenes.some(s => s.request && s.cast.includes(c.sid))) return say(labels('이 시트를 사용한 이전 영상 요청을 먼저 확인해 주세요.', 'Resume the previous video request for this sheet first.'));
       state.draft.cast = cast.filter(x => x.sid !== c.sid);
       for (const scene of scenes) if (scene.cast.includes(c.sid)) {
         scene.cast = scene.cast.filter(id => id !== c.sid); edited(scene);
       }
       await save(); paint();
-    }, freeze)));
+    }, freeze))));
     const latest = suggestions.at(-1) || '';
     $id('dr-suggestion').hidden = !latest || latest === state.draft.idea;
     $id('dr-suggested').textContent = latest;
@@ -393,6 +462,39 @@
   $id('dr-idea').oninput = e => { if (!active()) return; state.draft.idea = e.target.value; void save(); render(); };
   $id('dr-count').onchange = e => { if (!active()) return; state.draft.count = countValue(e.target.value); e.target.value = state.draft.count; void save(); render(); };
   $id('b-dr-cast').onclick = () => pickCast();
+  /* 12-22 대표님 "차라리 들어간 시트 꾹 눌러서 바꾸기 버튼 뜨는 건 어때??": 시트를 꾹(오른쪽 클릭) → [바꾸기] → 시트 목록에서 하나 → 그 인물만 새 시트로.
+     장면 글(장소·인물·상황·행동·카메라·분위기·대사)의 예전 이름도 새 이름으로(renameText). 그 인물이 나오는 장면은 시트가 바뀌어 '수정됨'(예전 영상·대표 장면을 다시 쓰지 않음),
+     안 나오는 장면 영상은 그대로. 바꾸기 전 대본은 이전 대본 목록에. 영상은 지우지 않음. 크레딧 없음 */
+  function castChip(c, b) {
+    b.dataset.tipKey = 'tip.drCastChip';
+    if (typeof window.myHold === 'function') window.myHold(b, () => { if (!b.disabled) void swapCast(c); });
+    return b;
+  }
+  async function swapCast(c) {
+    if (!available() || state.busy) return;
+    const draft = state.draft, key = state.key, token = prefs.token;
+    const busyWith = () => draft.scenes.some(s => (locked(s) || s.request) && s.cast.includes(c.sid));
+    if (busyWith()) return say(labels('이 시트를 사용한 이전 영상 요청을 먼저 확인해 주세요.', 'Resume the previous video request for this sheet first.'));
+    const r = await dialog({ title: c.tag, why: t('dr.swap.why'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.swap', tip: 'tip.drSwap', value: 'swap' }] });
+    if (r !== 'swap' || !available() || draft !== state.draft) return;
+    const picked = await rlPickSheets($id('b-dr-cast'), REELS.maxSheets - 1, REELS.maxSheets, false, true);
+    if (!picked || !active() || draft !== state.draft || token !== prefs.token || state.busy || busyWith() || !draft.cast.some(x => x.sid === c.sid)) return;
+    const n = picked.find(x => memoDramaSheet(x) && !draft.cast.some(y => y.sid === x.sid));
+    if (!n) return say(t('dr.swap.same'));
+    if (draft.cast.some(y => y.sid !== c.sid && y.tag === n.tag)) return say(labels('같은 이름의 시트가 있어요. 먼저 기존 시트를 빼고 다시 선택해 주세요.', 'A sheet has the same name. Remove the old one before selecting its replacement.'));
+    await histPush(key, draft); // 바꾸기 전 대본은 이전 대본 목록에
+    if (!active() || draft !== state.draft) return;
+    const nc = rlPin(n), from = String(c.who || '').trim(), to = String(nc.who || '').trim(), pairs = from && to && from !== to ? [[from, to]] : [];
+    draft.cast = draft.cast.map(x => x.sid === c.sid ? nc : x);
+    for (const s of draft.scenes) {
+      let changed = false;
+      if (s.cast.includes(c.sid)) { s.cast = s.cast.map(id => id === c.sid ? nc.sid : id); changed = true; }
+      if (pairs.length) for (const k of fields) if (s.fields[k]) { const v = renameText(s.fields[k], pairs); if (v !== s.fields[k]) { s.fields[k] = v; changed = true; } }
+      if (changed) edited(s);
+    }
+    await save(); paint();
+    say(t('dr.swap.done', { from: c.tag, to: nc.tag }) + (pairs.length ? ' · ' + from + ' → ' + to : ''));
+  }
   async function pickCast(scene) {
     const draft = state.draft, token = prefs.token, cast = draft.cast;
     if (cast.length >= REELS.maxSheets) return say(labels('캐릭터는 최대 3명까지 연결할 수 있어요.', 'Choose up to three characters.'));
@@ -434,10 +536,6 @@
       apiOf() === server && !inputChanged(draft, inputState) && draft.cast === cast;
     if (!idea.trim()) { say(labels('아이디어를 쓰거나 제안을 골라 주세요.', 'Write an idea or accept a suggestion.')); $id('dr-idea').focus(); return; }
     const warning = scenes.length ? labels('현재 대본과 영상은 이전 버전으로 보관해요. ', 'The current script and clips will be kept as the previous version. ') : '';
-    if (scenes.length && draft.previous) {
-      const ok=await confirm(labels('이미 보관 중인 이전 대본과 해당 장면 영상·합본은 새 대본 저장 시 삭제됩니다. 현재 대본과 영상은 복원할 수 있어요. 계속할까요?', 'Saving a new script will delete the older backup, its clips and its export. Your current script and videos can still be restored. Continue?'));
-      if (!ok || !available() || !currentDraft()) return;
-    }
     const detail=sample ? labels(' 대표 장면 영상은 별도 비용 확인 후 만들어요.', ' The sample video requires a separate cost confirmation.') : '';
     if (!(await confirm(warning + labels('Claude가 대본을 쓰고 글 AI 크레딧을 사용해요.', 'Claude will write the script and use text AI credits.') + detail,'dr.write'))) return;
     if (!available() || !currentDraft()) return;
@@ -458,17 +556,12 @@
       }
       const next = parsed.map(({ cast: slots, ...sceneFields }) => ({ id: rlRid(), fields: rlSceneFields(sceneFields), art: $id('rl-art').value, cast: [...new Set(slots.map(n => cast[n - 1].sid))], seconds: 6 }));
       const replacement = {...draft, input:inputState, scenes:next, leadId:next[recommend(next)].id, outputId:next[0].id};
-      if (scenes.length) replacement.previous=snapshot(draft);
+      if (scenes.length) await histPush(key, draft); // 지금 대본은 이전 대본 목록으로 (저절로 지우지 않음)
       // Keep the old clips until the complete replacement has been committed locally.
       if (!currentDraft()) return;
       await kv.persist(key, replacement);
       if (!currentDraft()) return;
       state.output=null; state.draft = written = replacement;
-      if (scenes.length && draft.previous && validDraft(draft.previous)) {
-        const older=draft.previous, keep=new Set([...scenes,...next].map(s=>s.id));
-        await Promise.allSettled(older.scenes.filter(s=>!keep.has(s.id)).map(s=>cleanupClip(key,s)));
-        if (outputKey(key,older)!==outputKey(key,draft)) await kv.del(outputKey(key,older));
-      }
       say(labels('장면별 대본과 캐릭터를 확인한 뒤 영상을 만들어 주세요.', 'Review each scene and its characters before generating video.'));
     }, e => rlFail(e, 'text'));
     if (sample && written && written === state.draft && available() && token === prefs.token && apiOf() === server) {
@@ -519,7 +612,7 @@
     $id('b-dr-all').disabled = changed || busy || !scenes.some(s=>needsWork(s)&&!locked(s));
     const canPause=scenes.some(s=>work.has(s) && !work.get(s).running && !work.get(s).pause);
     const paused=scenes.some(s=>work.get(s)?.pause);
-    window.MemoDramaUI?.render({draft,scenes,busy,locked:running,freeze,lead,remaining,ready,output,phase,changed,canPause,paused,hasPrevious:!!draft.previous,
+    window.MemoDramaUI?.render({draft,scenes,busy,locked:running,freeze,lead,remaining,ready,output,phase,changed,canPause,paused,hasPrevious:state.histN>0,histN:state.histN||0,
       stale:scenes.flatMap((s,i)=>stale(s)?[i]:[]),running:scenes.flatMap((s,i)=>locked(s)?[i]:[])});
   }
   const labelOf = scene => {
@@ -819,6 +912,7 @@
     if (current() && !scenes.some(needsWork) && !state.output && !document.hidden) await exportMovie();
   }
   window.MemoDrama = {
+    renameText, // 이름 바꾸기 (12-22)
     // 저장소 이어 붙이기 (12-22): 이 폰 안에서 joinClips 로 (크레딧 없음). step(i)로 몇 번째인지 알림
     async join(blobs, step) {
       const Audio = window.AudioContext || window.webkitAudioContext;
@@ -836,17 +930,37 @@
       if (why) return toast(why);
       return kind==='relip' ? relipScene(scene) : redubScene(scene);
     },
-    async restorePrevious() {
-      if (!available()) return;
-      const draft=state.draft, key=state.key;
-      if (!validDraft(draft.previous)) return;
-      if (!await confirm(labels('이전 대본과 영상으로 바꿀까요? 지금 대본도 다시 복원할 수 있어요.', 'Restore the previous script and videos? You can switch back to this one.'))) return;
-      if (!available() || draft!==state.draft) return;
+    async restorePrevious() { // 이전 대본 목록: 골라서 돌아가기·직접 지우기
+      if (!available() || state.busy) return;
+      const key=state.key, list=await histList(key);
+      if (!list.length || !available()) return;
+      const when=x=>x.at ? new Date(x.at).toLocaleString(prefs.lang==='en'?'en':'ko',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : t('dr.hist.old');
+      const rows=list.map((x,i)=>el('label',{class:'dr-hist-row'},el('input',{type:'radio',name:'dr-hist',value:x.id,checked:i===0}),
+        el('span',{text:when(x)+' · '+(String(x.draft.idea||'').replace(/\s+/g,' ').trim().slice(0,30)||t('dr.title'))+' · '+t('dr.hist.n',{n:x.draft.scenes.length})+(x.draft.cast?.length?' · '+x.draft.cast.map(c=>c.who||c.tag).join(', '):'')})));
+      const r=await dialog({title:t('dr.hist.t'),why:t('dr.hist.why'),extra:el('div',{class:'dr-hist'},...rows),
+        buttons:[{key:'dlg.cancel',tip:'tip.cancel'},{key:'dr.hist.del',tip:'tip.drHistDel',value:'del'},{key:'dr.hist.go',tip:'tip.drHistGo',value:'go'}]});
+      const id=rows.find(x=>x.querySelector('input').checked)?.querySelector('input').value, entry=list.find(x=>x.id===id);
+      if (!entry || (r!=='go' && r!=='del') || !available() || key!==state.key || state.busy) return;
+      const draft=state.draft;
+      if (r==='del') {
+        if (!(await confirm(t('dr.hist.delAsk'),'dr.hist.del'))) return;
+        const now=await histList(key), rest=now.filter(x=>x.id!==id);
+        const keep=new Set([...state.draft.scenes,...rest.flatMap(x=>x.draft.scenes)].map(s=>s.id));
+        await kv.persist(histKey(key),rest); state.histN=rest.length;
+        await Promise.allSettled(entry.draft.scenes.filter(s=>!keep.has(s.id)).map(s=>cleanupClip(key,s)));
+        const outs=new Set([state.draft,...rest.map(x=>x.draft)].map(d=>outputKey(key,d)));
+        if (!outs.has(outputKey(key,entry.draft))) await kv.del(outputKey(key,entry.draft)).catch(()=>{});
+        say(t('dr.hist.deleted')); paint(); return;
+      }
+      if (draft!==state.draft || !validDraft(entry.draft)) return;
       state.busy=true; paint();
       try {
-        const restored={...draft.previous,previous:snapshot(draft)};
+        const restored={...entry.draft,previous:undefined};
+        const now=(await histList(key)).filter(x=>x.id!==id);
+        if (draft.scenes.length) now.unshift({id:rlRid(),at:Date.now(),draft:snapshot(draft)}); // 지금 대본도 목록에 남김
         const output=await kv.get(outputKey(key,restored));
         if (!active() || draft!==state.draft) return;
+        await kv.persist(histKey(key),now); state.histN=now.length;
         await kv.persist(key,restored);
         if (!active() || draft!==state.draft) return;
         state.draft=restored; state.output=restored.scenes.some(needsWork) ? null : output;

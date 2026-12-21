@@ -40,9 +40,9 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1p
 header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{padding:8px 10px;flex:none;white-space:nowrap}
 header{flex-wrap:wrap}
-#making-bar{order:9;flex:1 0 100%;display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:6px 10px;border-radius:10px;background:var(--chip);font-size:13px;line-height:1.35}
+#making-bar{order:9;flex:1 0 100%;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:6px 10px;border-radius:10px;background:var(--chip);font-size:13px;line-height:1.35}
 #making-bar[hidden]{display:none}
-#making-bar div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#making-bar div{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* 12-22: 긴 글이 띠를 화면보다 넓혀 화면 전체가 옆으로 넘쳤음 → 한 줄 말줄임 */
 #making-bar b{color:var(--acc)}
 @media (max-width:420px){header{gap:2px;padding:8px 6px}header button{padding:8px}}
 #acct-top{display:flex;align-items:center;gap:8px}
@@ -455,7 +455,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama21">
+<link rel="stylesheet" href="drama.css?v=drama22">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -796,9 +796,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama21" defer></script>
-<script src="drama-ui.js?v=drama21" defer></script>
-<script src="drama.js?v=drama21" defer></script>
+<script src="dubbing.js?v=drama22" defer></script>
+<script src="drama-ui.js?v=drama22" defer></script>
+<script src="drama.js?v=drama22" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -1484,7 +1484,9 @@ function pullOk() {
     if (Math.abs(d) > 1) box.scrollBy({ top: d, behavior: smooth ? 'smooth' : 'auto' });
   };
   const fit = () => {
-    const gap = vv && vv.scale < 1.01 ? Math.round(innerHeight - vv.height) : 0, kb = gap > 80 ? gap : 0; // 80px 아래는 주소 줄 따위
+    /* 12-22 대표님 "키보드 크기만큼 공백생긴다": innerHeight(레이아웃 화면)는 내용이 화면보다 넓으면(맨 위 '만드는 중' 띠의 긴 한 줄) 그만큼 커져서
+       키보드가 없어도·화면이 이미 줄어도 틈을 잘못 잼 → 내용 폭과 상관없는 처음 화면 높이(documentElement.clientHeight)로 잼 */
+    const gap = vv && vv.scale < 1.01 ? Math.round(document.documentElement.clientHeight - vv.height) : 0, kb = gap > 80 ? gap : 0; // 80px 아래는 주소 줄 따위
     document.documentElement.style.setProperty('--kb', kb + 'px');
     unpan(); reveal(true);
   };

@@ -47,6 +47,13 @@
 #du-settings #dr-cast{justify-content:start}
 #dr-panel #dr-cast button{border:0;background:var(--chip);font-size:14px;color:var(--acc);display:inline-flex;align-items:center;gap:5px}
 #dr-cast button .ic{margin:0}
+/* 12-22 들어간 시트 카드 (설정·장면 안) */
+#du-settings #dr-cast,.dr-cards{display:grid;gap:6px;grid-template-columns:1fr}
+.dr-card{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.dr-card-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.dr-thumb{width:40px;height:40px;flex:none;object-fit:cover;border-radius:6px;background:var(--chip)}
+.dr-card-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dr-panel #dr-cast .dr-card button{background:var(--chip);color:var(--acc);font-size:14px}
 #b-dr-write,#du-previous{width:100%;margin-top:10px;font-size:15px}
 #du-guide{padding-block:22px}
 #du-guide h3{margin-bottom:8px}

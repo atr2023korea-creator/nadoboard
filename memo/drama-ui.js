@@ -205,7 +205,7 @@
     text('du-guide-text',local('대본을 읽고 대표 영상 한 장면을 먼저 보세요. 마음에 들면 나머지 장면을 한 번에 만들 수 있어요.',t('ui.618')));
     get('du-guide').hidden=!entry;
     text('du-script-title',t('ui.590')+' ('+scenes.length+')');
-    for (const b of get('dr-cast').children) {
+    for (const b of get('dr-cast').querySelectorAll('.dr-card-del')) { // 12-22 카드 안 [빼기]
       b.setAttribute('aria-label',label('remove')+' · '+b.textContent);
       if (!b.querySelector('svg')) b.append(svg('off'));
     }

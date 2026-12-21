@@ -188,14 +188,14 @@
     const slot = focused ? [...focused.querySelectorAll('textarea,input')].indexOf(focus) : -1;
     const open = new Set([...$id('dr-scenes').querySelectorAll('details[open]')].map(x => x.dataset.id));
     for (const url of state.urls.splice(0)) URL.revokeObjectURL(url);
-    $id('dr-cast').replaceChildren(...cast.map(c => castChip(c, button(c.tag, async () => {
+    $id('dr-cast').replaceChildren(...cast.map(c => castCard(c, button(labels('빼기', 'Remove'), async () => {
       if (scenes.some(s => s.request && s.cast.includes(c.sid))) return say(labels('이 시트를 사용한 이전 영상 요청을 먼저 확인해 주세요.', 'Resume the previous video request for this sheet first.'));
       state.draft.cast = cast.filter(x => x.sid !== c.sid);
       for (const scene of scenes) if (scene.cast.includes(c.sid)) {
         scene.cast = scene.cast.filter(id => id !== c.sid); edited(scene);
       }
       await save(); paint();
-    }, freeze))));
+    }, freeze, 'ghost dr-card-del'), freeze)));
     const latest = suggestions.at(-1) || '';
     $id('dr-suggestion').hidden = !latest || latest === state.draft.idea;
     $id('dr-suggested').textContent = latest;
@@ -279,10 +279,10 @@
     const duration = el('input', { type: 'number', min: 4, max: 10, value: scene.seconds, disabled: editingDisabled, on: { change: e => {
       scene.seconds = Math.min(10, Math.max(4, Math.round(Number(e.target.value)) || 6)); e.target.value = scene.seconds; edited(scene);
     } } });
-    const selected = el('div', { class: 'row dr-actions' }, ...cast.map(c => el('label', {}, el('input', {
-      type: 'checkbox', checked: scene.cast.includes(c.sid), disabled: editingDisabled,
+    const selected = el('div', { class: 'dr-cards' }, ...cast.map(c => castCard(c, el('input', {
+      type: 'checkbox', checked: scene.cast.includes(c.sid), disabled: editingDisabled, 'data-tip-key': 'tip.drCastSend', 'aria-label': c.tag,
       on: { change: e => { scene.cast = e.target.checked ? [...scene.cast, c.sid] : scene.cast.filter(id => id !== c.sid); note.textContent = sheetSummary(scene, cast); edited(scene); } },
-    }), c.tag)));
+    }), freeze, true)));
     const move = delta => { const dest = i + delta; [scenes[i], scenes[dest]] = [scenes[dest], scenes[i]]; invalidateOutput(); void save(); paint(); };
     const actions = el('div', { class: 'row dr-actions' },
       button(labels('위로', 'Move up'), () => move(-1), freeze || !i),
@@ -465,17 +465,39 @@
   /* 12-22 대표님 "차라리 들어간 시트 꾹 눌러서 바꾸기 버튼 뜨는 건 어때??": 시트를 꾹(오른쪽 클릭) → [바꾸기] → 시트 목록에서 하나 → 그 인물만 새 시트로.
      장면 글(장소·인물·상황·행동·카메라·분위기·대사)의 예전 이름도 새 이름으로(renameText). 그 인물이 나오는 장면은 시트가 바뀌어 '수정됨'(예전 영상·대표 장면을 다시 쓰지 않음),
      안 나오는 장면 영상은 그대로. 바꾸기 전 대본은 이전 대본 목록에. 영상은 지우지 않음. 크레딧 없음 */
-  function castChip(c, b) {
-    b.dataset.tipKey = 'tip.drCastChip';
-    if (typeof window.myHold === 'function') window.myHold(b, () => { if (!b.disabled) void swapCast(c); });
-    return b;
+  /* 12-22 대표님 "어디 이름을 눌러야 바꾸기가 뜨지?? 이름 중 하나는 카드로 만들어야 되지 않겠어??": 꾹 누르기가 접힌 드라마 설정의 시트 줄에만 있어 안 보였다.
+     → 설정·장면 안 모두 카드(작은 시트 그림·이름·장면에서는 체크) + 오른쪽에 보이는 [바꾸기]. 꾹 누르기도 그대로. 장면 안에서 바꿔도 작품 전체에서 바뀜 */
+  const thumbs = new Map(); let sheetsP = null;
+  function thumb(c) {
+    const img = el('img', { class: 'dr-thumb', alt: '' });
+    const put = () => { const u = thumbs.get(c.sid); if (u) img.src = u; return !!u; };
+    if (!put()) {
+      sheetsP ??= rlSheetList().catch(() => { sheetsP = null; return []; });
+      sheetsP.then(async list => {
+        if (thumbs.has(c.sid)) return put();
+        const x = list.find(r => r.sid === c.sid); if (!x) return;
+        const bs = await rlBytes(x);
+        thumbs.set(c.sid, URL.createObjectURL(new Blob([bs], { type: x.type || 'image/jpeg' }))); put();
+      }).catch(() => { });
+    }
+    return img;
+  }
+  function castCard(c, side, freeze, inScene) {
+    const swap = button(t('dr.swap'), () => swapCast(c), freeze, 'ghost dr-card-swap');
+    swap.dataset.tipKey = 'tip.drSwap';
+    const body = inScene ? el('label', { class: 'dr-card-main' }, side, thumb(c), el('span', { class: 'dr-card-name', text: c.tag }))
+      : el('span', { class: 'dr-card-main' }, thumb(c), el('span', { class: 'dr-card-name', text: c.tag }));
+    if (!inScene) side.dataset.tipKey = 'tip.drCastDel';
+    const card = el('div', { class: 'dr-card', 'data-tip-key': 'tip.drCastChip' }, body, swap, inScene ? null : side);
+    if (typeof window.myHold === 'function') window.myHold(card, () => { if (!swap.disabled) void swapCast(c); });
+    return card;
   }
   async function swapCast(c) {
     if (!available() || state.busy) return;
     const draft = state.draft, key = state.key, token = prefs.token;
     const busyWith = () => draft.scenes.some(s => (locked(s) || s.request) && s.cast.includes(c.sid));
     if (busyWith()) return say(labels('이 시트를 사용한 이전 영상 요청을 먼저 확인해 주세요.', 'Resume the previous video request for this sheet first.'));
-    const r = await dialog({ title: c.tag, why: t('dr.swap.why'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.swap', tip: 'tip.drSwap', value: 'swap' }] });
+    const r = await dialog({ title: c.tag, why: t('dr.swap.all', { from: String(c.who || '').trim() || c.tag }) + '\n' + t('dr.swap.why'), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.swap', tip: 'tip.drSwap', value: 'swap' }] });
     if (r !== 'swap' || !available() || draft !== state.draft) return;
     const picked = await rlPickSheets($id('b-dr-cast'), REELS.maxSheets - 1, REELS.maxSheets, false, true);
     if (!picked || !active() || draft !== state.draft || token !== prefs.token || state.busy || busyWith() || !draft.cast.some(x => x.sid === c.sid)) return;

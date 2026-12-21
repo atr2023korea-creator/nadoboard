@@ -99,6 +99,7 @@ const MemoDub = (() => {
     const token = prefs.token, owner = prefs.email, server = apiOf(), prefix = 'memo-dub:' + server + ':' + owner + ':';
     const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
+    const shown = new Set(); // 맨 위 '만드는 중' 줄 (12-22): 이 실행이 띄운 것은 끝날 때 모두 거둠
     try {
       const parsedItems = items.map(item=>({item,parsed:dialogue(item.fields.line)}));
       for (const {item,parsed} of parsedItems) {
@@ -160,7 +161,10 @@ const MemoDub = (() => {
       await accepted();
       let approval = Promise.resolve();
       const statuses = new Map(plans.map(p=>[p.item.label,L('대기','Queued')]));
-      const report = (p,msg) => { p.item.phase?.(msg); statuses.set(p.item.label,msg); notify([...statuses].map(([k,v])=>k+' · '+v).join('\n')); };
+      const report = (p,msg) => {
+        p.item.phase?.(msg); statuses.set(p.item.label,msg); notify([...statuses].map(([k,v])=>k+' · '+v).join('\n'));
+        const id = 'dub:'+token+':'+p.item.id; shown.add(id); window.memoMaking?.(id,{kind:p.item.making || 'reels',title:p.item.makingTitle || p.item.label,step:msg});
+      };
       async function execute(p) {
         const {item,text,start,voice} = p;
         report(p,L('시트 준비 중','Preparing references'));
@@ -224,6 +228,7 @@ const MemoDub = (() => {
         }
         const get = id => api('GET','/v1/assets/'+encodeURIComponent(id));
         let audio, bytes = item.original;
+        p.saved = !!bytes; // 영상이 이미 폰([내 릴스])에 있음: 뒤 단계가 실패해도 영상은 남는다
         const sheets = bytes ? [] : await Promise.all(item.refs.map(rlPreparedSheet));
         guard();
         if (text) {
@@ -268,10 +273,10 @@ const MemoDub = (() => {
           originalId = videoId;
           await kv.persist(link(videoId),journal);
           await kv.persist(prefix+'draft-source:'+videoId,{text,start,keep:p.keep});
-          guard(); await item.store(bytes,false,videoId,videoId);
+          guard(); await item.store(bytes,false,videoId,videoId); p.saved = true;
         }
         if (audio) {
-          report(p,L('입 맞춤 준비 중','Preparing sync'));
+          report(p,L('입 맞춤 준비 중','Preparing sync')); p.lipping = true;
           const seconds = checkVideo(bytes,prices.lipsync.maxSeconds);
           if (start + audio.duration > seconds) stop(L('대사가 영상보다 길어요.', 'Dialogue exceeds the clip.'));
           const actual = cost(seconds,prices.lipsync.perSec);
@@ -316,7 +321,11 @@ const MemoDub = (() => {
           catch (e) {
             guard();
             const msg = e.message || e.code || 'network';
-            report(p,L('중단 · 같은 설정으로 재시도 · ','Paused · retry with the same settings · ')+msg);
+            /* 12-22 대표님 "릴스만들 때 다 만들어 졌는데 실패했다는 메세지가 떠": 영상은 이미 만들어 저장한 뒤(릴스는 [내 릴스], 드라마는 장면) 입 맞춤(립싱크) 단계가 실패해도
+               '중단 · 같은 설정으로 재시도 · ai_failed'만 띄워 릴스 전체가 실패한 것처럼 보였다 → 영상은 저장됐고 입 맞춤만 못 했다고, 크레딧 처리와 함께 */
+            const back = e.info?.refund === 'refunded' ? L(' · 입 맞춤 크레딧은 돌려드렸어요',' · Lip sync credits were refunded') : e.info?.refund === 'not_charged' ? L(' · 입 맞춤 크레딧은 빠지지 않았어요',' · No lip sync credits were used') : '';
+            if (p.saved && p.lipping) report(p,L('영상은 완성해 저장했어요 · 입 맞춤만 못 했어요 · ','Video finished and saved · only lip sync failed · ')+msg+back);
+            else report(p,L('중단 · 같은 설정으로 재시도 · ','Paused · retry with the same settings · ')+msg);
             await p.item.failed?.(msg,e.code);
           }
         }
@@ -324,7 +333,7 @@ const MemoDub = (() => {
       await Promise.allSettled(Array.from({length:Math.min(2,free,plans.length)},worker));
     } catch (e) {
       if (token === prefs.token && valid()) notify(e.message || e.code || 'network');
-    }
+    } finally { for (const id of shown) window.memoMaking?.(id,null); }
   }
   /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 지금 더빙본의 소리 그대로, 입 맞추기 전 원본 영상에 입만 다시.
      목소리·영상은 다시 만들지 않는다. 크레딧 확인은 한 번. 요청 번호는 기록해 두어 끊겨도 같은 번호로 이어 받는다(두 번 결제 X) */
@@ -348,6 +357,7 @@ const MemoDub = (() => {
         s = {id:rlRid()}; await kv.persist(journal,s);
       }
       item.phase?.(L('입 맞춤 중','Syncing lips'));
+      window.memoMaking?.('relip:'+item.id,{kind:item.making || 'drama',title:item.makingTitle || item.label || '',step:L('입 맞춤 중','Syncing lips')});
       if (!s.asset) {
         if (!s.job) {
           const track = await soundtrack(item.original,sound,seconds,0,false);
@@ -376,7 +386,7 @@ const MemoDub = (() => {
     } catch (e) {
       if (token === prefs.token && valid()) notify(e.message || e.code || 'network'); // 장면을 '실패'로 두지 않음: 재시도가 영상을 새로 만들게 되므로. 기록이 남아 있으면 다시 눌렀을 때 같은 요청을 이어 받음
       return false;
-    }
+    } finally { window.memoMaking?.('relip:'+item.id,null); }
   }
   return {run,relip,title,dialogue,duration,cost};
 })();

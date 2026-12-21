@@ -37,6 +37,15 @@
     draft.scenes.every(s=>s?.id && s.fields && Array.isArray(s.cast) &&
       fields.every(k=>s.fields[k]==null || typeof s.fields[k]==='string')) &&
     new Set(draft.scenes.map(s=>s.id)).size===draft.scenes.length;
+  /* 12-22 대표님 "숏폼드라마는 만들어 지면 저장소에서 안보여": 이어 붙인 합본을 이 초안 자리(:output)에만 두고 저장소 목록(my-reels)에는 넣지 않았다.
+     → 합본을 저장소에도 (종류 drama). 같은 합본은 한 번만(초안에 표시) */
+  async function keepOutput(key, draft, blob) {
+    const mark = outputKey(key, draft) + ':' + blob.size;
+    if (draft.myKept === mark || typeof window.memoMyKeep !== 'function') return;
+    if (!(await window.memoMyKeep(blob, { kind: 'drama', text: String(draft.idea || '').slice(0, 2000), scenes: draft.scenes.length }))) return;
+    draft.myKept = mark;
+    if (state.draft === draft) await save(); else await kv.set(key, draft);
+  }
   async function load() {
     const key = draftKey();
     if (state.key === key) { if (state.draft.scenes.some(s=>s.pending)) void bgCheck(); return; }
@@ -47,6 +56,7 @@
     if (draft.scenes.length) draft.input ??= inputOf(draft);
     for (const scene of draft.scenes) if (scene.ready) scene.rendered ??= version(scene);
     state.key = key; state.draft = draft; state.output = output && draft.scenes.length && !draft.scenes.some(needsWork) ? output : null;
+    if (state.output) void keepOutput(key, draft, state.output); // 저장소에 넣기 전에 만든 합본도 한 번 넣음
     for (const scene of draft.scenes) if (scene.pending) {
       await bgRemember({ jobId: scene.pending, at: Date.now(), info: { kind: 'reels', drama: {key, id: scene.id} } });
     }
@@ -262,7 +272,7 @@
     state.busy=true; work.set(scene,{phase:labels('입 맞춤 준비 중','Preparing sync'),running:true}); paint();
     try {
       await MemoDub.relip({
-        id:scene.id, original:new Uint8Array(await original.arrayBuffer()), dub:new Uint8Array(await dub.arrayBuffer()),
+        id:scene.id, making:'drama', makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), original:new Uint8Array(await original.arrayBuffer()), dub:new Uint8Array(await dub.arrayBuffer()),
         phase:m=>{ if (valid()) { work.set(scene,{phase:m,running:true}); progress(); } },
         store:async bytes=>{
           if (!valid()) throw {code:'account_changed'};
@@ -326,13 +336,15 @@
   async function confirm(why, key='dlg.ok') {
     return (await dialog({ title: t('dr.title'), why, buttons: [{ key: 'dlg.cancel' }, { key, value: 'go' }] })) === 'go';
   }
+  const dramaTitle = () => String(state.draft?.idea || '').replace(/\s+/g, ' ').trim().slice(0, 30);
   async function busy(message, run, onError) {
     if (state.busy || !active()) return;
     if (!prefs.token) return loginFail({ code: 'no_auth' });
     state.busy = true; say(message); paint();
+    window.memoMaking?.('drama:busy', { kind: 'drama', title: dramaTitle(), step: message }); // 맨 위 '만드는 중' 줄 (12-22)
     try { await run(); }
     catch (e) { say(''); await onError(e); }
-    finally { state.busy = false; paint(); }
+    finally { state.busy = false; window.memoMaking?.('drama:busy', null); paint(); }
   }
 
   $id('b-rl-single').onclick = () => selectMode(false);
@@ -537,7 +549,7 @@
           return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
         const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+s.fields[k].trim()).join('\n');
         items.push({
-          id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, fields:{...s.fields}, refs, text, art,
+          id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making:'drama', makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',
           seconds:s.seconds, emotion:s.emotion, original:blob && new Uint8Array(await blob.arrayBuffer()),
@@ -706,6 +718,7 @@
         const result = await joinClips(clips, audio);
         if (!active() || state.draft!==draft || token!==prefs.token) return;
         state.output = result; await kv.put(outputKey(key), result);
+        await keepOutput(key, draft, result);
         say(result.type.startsWith('video/mp4') ? labels('세로 영상이 준비됐어요.', 'Your portrait video is ready.') : labels('이 브라우저에서 WebM 영상으로 저장했어요.', 'This browser exported a WebM video.'));
       }, () => say(labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
     } finally { if (audio) await audio.close().catch(()=>{}); }

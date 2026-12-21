@@ -39,6 +39,11 @@ input,textarea,select{font:inherit;color:var(--ink);background:var(--panel);bord
 header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
 header h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{padding:8px 10px;flex:none;white-space:nowrap}
+header{flex-wrap:wrap}
+#making-bar{order:9;flex:1 0 100%;display:flex;flex-direction:column;gap:2px;margin-top:4px;padding:6px 10px;border-radius:10px;background:var(--chip);font-size:13px;line-height:1.35}
+#making-bar[hidden]{display:none}
+#making-bar div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#making-bar b{color:var(--acc)}
 @media (max-width:420px){header{gap:2px;padding:8px 6px}header button{padding:8px}}
 #acct-top{display:flex;align-items:center;gap:8px}
 #acct-sum{flex:1;min-width:0}
@@ -450,7 +455,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama18">
+<link rel="stylesheet" href="drama.css?v=drama19">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -463,6 +468,8 @@ header .icon:active{background:var(--chip)}
   <button id="b-sync" class="ghost icon" data-tip-key="tip.sync"></button>
   <button id="b-set" class="ghost icon" data-ic="gear" data-tip-key="tip.settings"></button>
   <!-- 내 릴스 고르기 줄: 영상을 꾹 눌러 고르는 동안만 제목 줄 자리에 -->
+  <!-- 12-22 대표님 "릴스나 드라마 만들 때 뭐하는 중 인지 안떠. 만들고 있으면 만들고 있다고 상단에 뜨게 해줘": 어느 화면에서나 맨 위 줄 아래에 -->
+  <div id="making-bar" role="status" aria-live="polite" hidden></div>
   <div id="my-pick" hidden><b id="my-pick-n" role="status"></b><button id="b-pickmove" hidden data-i18n="reels.toArt" data-tip-key="tip.reelsToArt"></button><button id="b-pickdel" class="pri" data-i18n="my.del" data-tip-key="tip.myPickDel"></button><button id="b-pickend" data-i18n="dlg.cancel" data-tip-key="tip.myPickEnd"></button></div>
 </header>
 <main>
@@ -737,6 +744,7 @@ header .icon:active{background:var(--chip)}
   <input id="f-chvid" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden>
   <!-- 12-17 대표님 "내가 만든 릴스 모아서 볼 수 있었으면 좋겠어": 폰 안에 보관한 결과 영상 최신순 바둑판 -->
   <section id="v-my" class="view" hidden>
+    <div id="my-tabs" class="row rl-tabs" role="tablist"><button class="ghost" role="tab" data-k="reels" data-i18n="my.tab.reels" data-tip-key="tip.myTabReels"></button><button class="ghost" role="tab" data-k="drama" data-i18n="my.tab.drama" data-tip-key="tip.myTabDrama"></button><button class="ghost" role="tab" data-k="image" data-i18n="my.tab.image" data-tip-key="tip.myTabImage"></button></div>
     <div class="row" style="margin-bottom:8px"><div class="grow muted" id="my-sum"></div></div>
     <div id="my-grid" class="my-grid"></div>
   </section>
@@ -786,9 +794,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama18" defer></script>
-<script src="drama-ui.js?v=drama18" defer></script>
-<script src="drama.js?v=drama18" defer></script>
+<script src="dubbing.js?v=drama19" defer></script>
+<script src="drama-ui.js?v=drama19" defer></script>
+<script src="drama.js?v=drama19" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -808,7 +816,7 @@ const I18N = {
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
     'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]나 [사진으로 시트 만들기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]나 [사진으로 시트 만들기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 같은 작품 안에서 인물 순서를 바꿔요(이 폰에만 기억). 접은 것도 기억해요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
-    'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지를 최신순으로 모아 봐요. 영상은 이 폰에만 보관돼요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생해요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 영상을 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
+    'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지·숏폼 드라마·AI 이미지를 최신순으로 모아 봐요. 위쪽 [릴스]·[숏폼 드라마]·[이미지]로 나눠 봐요. 이 폰에만 보관돼요.', 'my.tab.reels': '릴스', 'tip.myTabReels': '릴스\nAI 릴스 영상과 AI 릴스 챌린지만 모아 봐요.', 'my.tab.drama': '숏폼 드라마', 'tip.myTabDrama': '숏폼 드라마\n장면을 이어 붙여 완성한 숏폼 드라마만 모아 봐요.', 'my.tab.image': '이미지', 'tip.myTabImage': '이미지\nAI 이미지 만들기로 만든 그림만 모아 봐요.', 'my.kind.drama': '숏폼 드라마', 'my.kind.image': '이미지', 'my.noneDrama': '아직 저장한 숏폼 드라마가 없어요. 장면을 모두 이어 붙이면 여기에 저절로 모여요.', 'my.noneImage': '아직 만든 이미지가 없어요. AI 이미지 만들기로 만든 그림이 여기에 모여요.', 'my.sumImage': '{n}장 (이 폰에 보관)', 'tip.myImage': '이미지 보기\n누르면 크게 봐요. 큰 화면에서 내려받을 수 있어요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생해요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 영상을 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
     'sheets.open': '캐릭터 시트', 'tip.sheetsOpen': '캐릭터 시트\n클라우드 \'캐릭터 시트 보관함\'(PC 나도보드가 올린 시트)과 이 폰의 시트(공유받은 시트·사진으로 만든 시트)를 작품별로 모아 봐요. 같은 인물은 나란히 놓여 겹친 시트를 찾기 쉬워요. 꾹 눌러 골라 지울 수 있어요.',
     'sheets.title': '캐릭터 시트', 'sheets.loading': '시트를 불러오는 중…', 'sheets.sum': '시트 {n}장', 'sheets.none': '아직 시트가 없어요. PC 나도보드에서 캐릭터 시트를 만들면 \'캐릭터 시트 보관함\'에 올라와 여기에 보여요.',
     'sheets.memo': '나도메모 시트 (공유받은 시트·사진으로 만든 시트)', 'sheets.noName': '이름 없음', 'sheets.n': '{n}장', 'sheets.dup': '같은 이름 시트 있음',
@@ -883,7 +891,7 @@ const I18N = {
     'reels.f.cam': '카메라', 'reels.ph.cam': '전신에서 시작해 뒤로 빠지며 따라감', 'tip.reelsFCam': '카메라 (필수)\n샷 크기(얼굴·상반신·전신)와 움직임(고정·따라감·다가감·빠짐)을 적어요.',
     'reels.f.mood': '분위기·빛', 'reels.ph.mood': '따뜻한 노을빛, 잔잔한 파도', 'tip.reelsFMood': '분위기·빛\n색감·빛·날씨·느낌을 적어요.',
     'reels.f.line': '대사·소리', 'reels.ph.line': '나도리: "같이 가자!" (파도 소리)', 'tip.reelsFLine': '대사·소리 (선택)\n인물이 하는 말이나 들리는 소리를 적어요.',
-    'reels.title': 'AI 릴스 영상',
+    'reels.title': 'AI 릴스 영상', 'making.reels': '릴스 만드는 중', 'making.drama': '숏폼 드라마 만드는 중',
     'reels.sec': '길이(초)', 'tip.reelsSec': '길이(초)\n영상 길이예요. 4초에서 10초까지, 길수록 크레딧이 더 들어요.', 'reels.aspect': '세로 9:16',
     'still.title':'시트로 이미지 만들기', 'tip.still':'시트로 이미지 만들기\n일반 캐릭터 시트와 장면 설명으로 그림 한 장을 만들어요. 비용은 먼저 확인해요.', 'still.ratio':'비율', 'still.make':'AI 이미지 만들기', 'still.hint':'시트 1~3장과 * 표시한 칸을 채워 주세요.', 'reels.addSheet': '시트 넣기', 'tip.reelsSheet': '시트 넣기\n나도 클라우드에 올린 작품의 인물·시트를 골라요. 글 칸의 커서 자리에 \'인물이름(시트 제목)\'이 들어가고, 그 뒤에 연출을 이어 적으면 돼요. 영상 속 그 인물이 시트의 생김새를 따라요. 5장까지.', 'reels.base': '기본', 'reels.tooMany': '글에 캐릭터 시트가 {n}개 있어요. 한 영상에 {max}개까지 쓸 수 있어요. 몇 개를 빼 주세요.',
 
@@ -982,7 +990,7 @@ const I18N = {
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
     'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets] or [Make a sheet from a photo].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets] or [Make a sheet from a photo].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people within the same work (kept on this phone). Folding is kept too.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
-    'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos and AI reels challenges made on this phone, newest first. The videos are kept on this phone only.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large.\nPress and hold (or right-click) to select it. Then tap other videos to select or unselect them, and delete them all at once with [Delete] at the top.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
+    'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos, AI reels challenges, short dramas and AI images made on this phone, newest first. Use [Reels], [Short drama] and [Images] at the top to sort them. They are kept on this phone only.', 'my.tab.reels': 'Reels', 'tip.myTabReels': 'Reels\nShows only AI reels videos and AI reels challenges.', 'my.tab.drama': 'Short drama', 'tip.myTabDrama': 'Short drama\nShows only short dramas finished by joining their scenes.', 'my.tab.image': 'Images', 'tip.myTabImage': 'Images\nShows only pictures made with AI image.', 'my.kind.drama': 'Short drama', 'my.kind.image': 'Image', 'my.noneDrama': 'No saved short drama yet. When you join all scenes, it appears here automatically.', 'my.noneImage': 'No images yet. Pictures made with AI image appear here.', 'my.sumImage': '{n} images (kept on this phone)', 'tip.myImage': 'View image\nTap to see it large. You can download it there.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large.\nPress and hold (or right-click) to select it. Then tap other videos to select or unselect them, and delete them all at once with [Delete] at the top.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
     'sheets.open': 'Character sheets', 'tip.sheetsOpen': 'Character sheets\nSee the cloud \'Character sheet vault\' (sheets uploaded by NadoBoard on PC) and the sheets on this phone (shared sheets and sheets made from photos), grouped by work. The same person sits side by side so repeated sheets are easy to find. Press and hold to select and delete.',
     'sheets.title': 'Character sheets', 'sheets.loading': 'Loading sheets…', 'sheets.sum': '{n} sheets', 'sheets.none': 'No sheets yet. When you make character sheets in NadoBoard on PC, they go up to the \'Character sheet vault\' and show here.',
     'sheets.memo': 'Nado Memo sheets (shared sheets and sheets made from photos)', 'sheets.noName': 'No name', 'sheets.n': '{n}', 'sheets.dup': 'Same-name sheets',
@@ -1057,7 +1065,7 @@ const I18N = {
     'reels.f.cam': 'Camera', 'reels.ph.cam': 'Starts on a full shot and pulls back, following her', 'tip.reelsFCam': 'Camera (required)\nShot size (face, upper body, full body) and movement (still, follow, push in, pull back).',
     'reels.f.mood': 'Mood & light', 'reels.ph.mood': 'Warm sunset light, gentle waves', 'tip.reelsFMood': 'Mood & light\nColor, light, weather and feel.',
     'reels.f.line': 'Lines & sound', 'reels.ph.line': 'Nadori: "Come with me!" (waves)', 'tip.reelsFLine': 'Lines & sound (optional)\nWhat people say or what can be heard.',
-    'reels.title': 'AI reels video',
+    'reels.title': 'AI reels video', 'making.reels': 'Making a reel', 'making.drama': 'Making a short drama',
     'reels.sec': 'Length (s)', 'tip.reelsSec': 'Length (s)\nThe video length, 4 to 10 seconds. Longer costs more credits.', 'reels.aspect': 'Vertical 9:16',
     'still.title':'Image from character sheets', 'tip.still':'Image from character sheets\nCreate one scene with your character sheets. Review the cost first.', 'still.ratio':'Ratio', 'still.make':'Create AI image', 'still.hint':'Select 1–3 sheets and fill the starred fields.', 'reels.addSheet': 'Insert sheet', 'tip.reelsSheet': 'Insert sheet\nPick a person and sheet from your works in Nado Cloud. \'Name(sheet title)\' goes in at the cursor; keep writing the directing after it. That person in the video follows the sheet\'s looks. Up to 5.', 'reels.base': 'base', 'reels.tooMany': 'The text has {n} character sheets. One video can use up to {max}. Please remove some.',
 
@@ -2775,6 +2783,16 @@ async function rlRetrySiray(retry) {
   RL.last = job.jobId;
   rlVideoResult(job, info).catch(e => rlFail(e, 'video'));
 }
+/* 맨 위 '만드는 중' 줄 (12-22): memoMaking(id, {kind:'reels'|'drama', title, step}) 로 띄우고, memoMaking(id, null) 로 거둠. 화면을 옮겨도 남음 */
+const MAKING = new Map();
+function memoMaking(id, v) {
+  if (v) MAKING.set(id, v); else MAKING.delete(id);
+  const bar = $('#making-bar'); if (!bar) return;
+  bar.hidden = !MAKING.size;
+  bar.replaceChildren(...[...MAKING.values()].map(x => el('div', {}, el('b', { text: t(x.kind === 'drama' ? 'making.drama' : 'making.reels') }),
+    ' · ' + [x.title, x.step].map(s => String(s || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · '))));
+}
+window.memoMaking = memoMaking;
 async function createGeneralReel() {
   const existing = RL.reuse && RL.reuse.account===prefs.email && $('#rl-reuse').checked && MemoDub.dialogue($('#rl-f-line').value).text ? RL.reuse : null;
   if (RL.busy) return;
@@ -2795,7 +2813,7 @@ async function createGeneralReel() {
     const original = blob && new Uint8Array(await blob.arrayBuffer());
     if (token !== prefs.token) return;
     await MemoDub.run([{
-      id:existing?.id || 'single',sourceId:existing?.sourceId || existing?.id, original, fields, refs, text, art, seconds:sec, label:t('reels.title'), who:refs.length===1?refs[0].who:'',
+      id:existing?.id || 'single',sourceId:existing?.sourceId || existing?.id, original, fields, making:'reels', makingTitle:String(fields.act || fields.who || '').trim().slice(0, 40), refs, text, art, seconds:sec, label:t('reels.title'), who:refs.length===1?refs[0].who:'',
       sheetNote:existing ? t('dub.reuse') : rlSheetNote(refs), ask:n => rlAsk(text,n,refs.map(rlNamedSheet),art),
       store:async (bytes,dubbed,id,originalId) => {
         const info = {kind:'reels',text,fields,art:made.art,sec,sourceId:originalId,sheets:existing?.sheets || refs.map(x=>x.tag),picks:existing?.picks || refs.map(rlPin),dubbed};
@@ -3331,23 +3349,32 @@ addEventListener('online', () => bgCheck()); // 인터넷이 돌아오면 넘겨
   만든 AI 릴스 영상·AI 릴스 챌린지 결과를 이 폰 안(IndexedDB)에만 보관: 'my-reels' = [{ id, at, kind, sheets, text, sec, art, fields, size }], 영상은 'reel:<id>'(Blob).
   클라우드 저장은 없음(자동 동기화 금지 원칙, 다른 기기 보기는 나중에 총괄 결정). 크레딧 안 듦 → 'AI' 안 붙임 */
 const MY = { warnBytes: 500e6 };
-async function myKeep(bytes, info) {
+async function myKeep(bytes, info) { // bytes: 영상 바이트, 또는 Blob(숏폼 드라마 합본은 webm일 수 있음, 12-22)
   try {
-    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await kv.put('reel:' + id, new Blob([bytes], { type: 'video/mp4' }));
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: 'video/mp4' });
+    await kv.persist('reel:' + id, blob);
     const list = await kv.get('my-reels') || [];
-    list.unshift({ id, at: Date.now(), size: bytes.length, ...info }); await kv.set('my-reels', list);
+    list.unshift({ id, at: Date.now(), size: blob.size, ...info }); await kv.persist('my-reels', list);
     if (list.reduce((a, x) => a + (x.size || 0), 0) > MY.warnBytes) toast(t('my.big'));
-  } catch { toast(t('my.keepFail')); }
+    return true;
+  } catch { toast(t('my.keepFail')); return false; }
 }
+window.memoMyKeep = myKeep; // drama.js 가 이어 붙인 숏폼 드라마를 저장소에 넣을 때 (12-22 대표님 "숏폼드라마는 만들어 지면 저장소에서 안보여")
 const myDate = n => new Date(n).toLocaleString(uiLang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 // from: 릴스·챌린지 만들기에서 왔으면 그 화면 (뒤로 가면 그리로, 새로고침해도 기억)
 async function openMy(again, from = S.view === 'my' ? S.myFrom : S.view) { S.myFrom = from === 'reels' || from === 'chal' ? from : ''; show('my', t('my.title'), S.myFrom); viewHist('my', again); renderMy(); bgCheck(); }
+/* 12-22 대표님 "저장소에 릴스, 드라마, 이미지 구분해서 볼수 있게 해줘": 위쪽 [릴스]·[숏폼 드라마]·[이미지]. 릴스 = 릴스·챌린지, 드라마 = 이어 붙인 합본(kind drama),
+   이미지 = AI 이미지 만들기 보관(memo-still:<계정>:gallery, still.js가 넣음 — 여기서는 보기·내려받기만) */
+for (const b of $('#my-tabs').children) b.onclick = () => { if (S.myTab === b.dataset.k) return; if (S.pick) myPickEnd(); S.myTab = b.dataset.k; renderMy(); };
 async function renderMy() {
-  const list = await kv.get('my-reels') || [], grid = $('#my-grid');
+  const tab = ['reels', 'drama', 'image'].includes(S.myTab) ? S.myTab : 'reels', grid = $('#my-grid');
+  for (const b of $('#my-tabs').children) { const on = b.dataset.k === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
   for (const v of grid.querySelectorAll('video')) URL.revokeObjectURL(v.src.split('#')[0]);
+  for (const im of grid.querySelectorAll('img[src^="blob:"]')) URL.revokeObjectURL(im.src);
+  if (tab === 'image') return renderMyImages(grid);
+  const list = (await kv.get('my-reels') || []).filter(x => (x.kind === 'drama') === (tab === 'drama'));
   $('#my-sum').textContent = list.length ? t('my.sum', { n: list.length, mb: Math.round(list.reduce((a, x) => a + (x.size || 0), 0) / 1e6) }) : '';
-  if (!list.length) return grid.replaceChildren(emptyLibrary('video','my.none'));
+  if (!list.length) return grid.replaceChildren(emptyLibrary('video', tab === 'drama' ? 'my.noneDrama' : 'my.none'));
   grid.replaceChildren(...list.map(x => {
     const v = el('video', { muted: true, playsinline: true, preload: 'metadata' });
     kv.get('reel:' + x.id).then(b => { if (b) v.src = URL.createObjectURL(b) + '#t=0.1'; }).catch(() => { });
@@ -3357,7 +3384,26 @@ async function renderMy() {
   }));
   myPickPaint();
 }
-const myLabel = x => (x.dubbed ? t('dub.title')+' · ' : '') + myDate(x.at) + ' · ' + t(x.kind === 'chal' ? 'my.kind.chal' : 'my.kind.reels') + (x.rating === '19' ? ' · ' + t('reels.rate.19') : '');
+const stillKey = () => 'memo-still:' + (prefs.email || '').toLowerCase(); // still.js 의 key() 와 같음
+async function renderMyImages(grid) {
+  const k = stillKey(), ids = await kv.get(k + ':gallery') || [];
+  if (S.myTab !== 'image' || stillKey() !== k) return;
+  $('#my-sum').textContent = ids.length ? t('my.sumImage', { n: ids.length }) : '';
+  if (!ids.length) return grid.replaceChildren(emptyLibrary('image', 'my.noneImage'));
+  grid.replaceChildren(...ids.map(id => {
+    const img = el('img', { alt: '' }), cap = el('span', { text: t('my.kind.image') });
+    kv.get(k + ':image:' + id).then(x => { if (!x?.blob || !img.isConnected) return; img.src = URL.createObjectURL(x.blob); const a = String(x.draft?.fields?.act || '').trim(); img.alt = a; if (a) cap.textContent = t('my.kind.image') + ' · ' + (a.length > 24 ? a.slice(0, 24) + '…' : a); }).catch(() => { });
+    return el('button', { class: 'ghost', 'data-tip-key': 'tip.myImage', on: { click: () => myImageShow(k, id) } }, img, cap);
+  }));
+}
+async function myImageShow(k, id) {
+  const x = await kv.get(k + ':image:' + id); if (!x?.blob) return dialog({ title: t('my.title'), why: t('my.gone'), bad: true });
+  const url = URL.createObjectURL(x.blob);
+  const r = await dialog({ title: t('my.kind.image'), extra: el('img', { class: 'big', src: url, alt: String(x.draft?.fields?.act || ''), style: 'width:100%;border-radius:10px' }), buttons: [{ key: 'assets.down', tip: 'tip.down', value: 'save' }, { key: 'set.close', tip: 'tip.close' }] });
+  if (r === 'save') { const a = el('a', { href: url, download: 'nado-' + id + '.' + (x.ext || 'png') }); document.body.append(a); a.click(); a.remove(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const myLabel = x => (x.dubbed ? t('dub.title')+' · ' : '') + myDate(x.at) + ' · ' + t(x.kind === 'chal' ? 'my.kind.chal' : x.kind === 'drama' ? 'my.kind.drama' : 'my.kind.reels') + (x.rating === '19' ? ' · ' + t('reels.rate.19') : '');
 /* 12-17 대표님 "꼭 눌루면 선택이 되고 삭제 버튼이 상단에 생겨서 지우고 싶은거 골라서 지울 수 있게": 0.45초 꾹(말풍선 0.5초보다 먼저) 또는 오른쪽 클릭 → 고르기 시작.
    움직이면(스크롤) 취소, 손을 뗄 때의 누름은 무시(바로 풀리지 않게), 브라우저의 길게 누르기 메뉴는 막는다 */
 function myHold(b, open) {
@@ -3399,9 +3445,10 @@ async function myAct(x, r, b) {
   if (r === 'again') return myAgain(x);
   if (r !== 'save' && r !== 'share') return;
   b = b || await kv.get('reel:' + x.id); if (!b) return dialog({ title: t('my.title'), why: t('my.gone'), bad: true });
-  const name = (x.kind === 'chal' ? 'nado-challenge-' : 'nado-reels-') + new Date(x.at).toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
+  const name = (x.kind === 'chal' ? 'nado-challenge-' : x.kind === 'drama' ? 'nado-short-drama-' : 'nado-reels-') + new Date(x.at).toISOString().slice(0, 16).replace(/[-:T]/g, '') + (/webm/.test(b.type) ? '.webm' : '.mp4');
+  const type = /webm/.test(b.type) ? 'video/webm' : 'video/mp4';
   if (r === 'save') { const url = URL.createObjectURL(b), a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
-  const f = new File([b], name, { type: 'video/mp4' }); if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
+  const f = new File([b], name, { type }); if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 }
 async function myShow(x) {
@@ -3410,7 +3457,7 @@ async function myShow(x) {
   const info = el('div', { class: 'muted', style: 'margin:6px 0' }, el('div', { text: myLabel(x) + (x.sec ? ' · ' + x.sec + t('my.sec') : '') }), x.sheets?.length ? el('div', { text: t('my.sheets') + ': ' + x.sheets.join(', ') }) : null);
   const more = x.text ? el('details', {}, el('summary', { 'data-tip-key': 'tip.myText', text: t(x.kind === 'chal' ? 'my.link' : 'my.text') }), el('div', { class: 'why', text: x.text })) : null;
   const r = await dialog({ title: t('my.title'), extra: el('div', {}, el('video', { class: 'big', src: url, controls: true, playsinline: true, autoplay: true }), info, more), buttons: [
-    { key: 'my.del', tip: 'tip.myDel', value: 'del' }, { key: 'my.again', tip: 'tip.myAgain', value: 'again' }, { key: 'reels.share', tip: 'tip.reelsShare', value: 'share' }, { key: 'reels.save', tip: 'tip.reelsSave', value: 'save' }, { key: 'set.close', tip: 'tip.close' }] });
+    { key: 'my.del', tip: 'tip.myDel', value: 'del' }, ...(x.kind === 'drama' ? [] : [{ key: 'my.again', tip: 'tip.myAgain', value: 'again' }]), { key: 'reels.share', tip: 'tip.reelsShare', value: 'share' }, { key: 'reels.save', tip: 'tip.reelsSave', value: 'save' }, { key: 'set.close', tip: 'tip.close' }] });
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   myAct(x, r, b);
 }

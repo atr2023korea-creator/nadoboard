@@ -450,6 +450,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
+<link rel="stylesheet" href="drama.css?v=drama17">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -537,20 +538,60 @@ header .icon:active{background:var(--chip)}
   <!-- AI 릴스 영상 (12-17): 글 한 칸 → 그림 없이 바로 세로 영상 -->
   <section id="v-reels" class="view" hidden>
     <div class="row dr-tabs"><button id="b-rl-single" aria-pressed="true" data-i18n="dr.single"></button><button id="b-rl-drama" aria-pressed="false" data-i18n="dr.title"></button></div>
-    <div id="dr-panel" class="card" hidden>
-      <div class="dr-hint"><label for="dr-idea" data-i18n="dr.idea"></label><button id="b-dr-idea" data-i18n="ri.ask"></button></div>
-      <div class="muted" data-i18n="dr.ideaCost"></div>
-      <textarea id="dr-idea" rows="2" maxlength="2000" data-i18n-ph="dr.example"></textarea>
-      <label for="dr-count"><span data-i18n="dr.count"></span> <input id="dr-count" type="number" min="1" max="10" value="3" inputmode="numeric" style="width:80px"></label>
-      <div class="row dr-actions"><button id="b-dr-cast" data-i18n="dr.cast"></button><button id="b-dr-write" class="pri" data-i18n="dr.write"></button></div>
-      <div id="dr-suggestion" hidden><p id="dr-suggested"></p><button id="b-dr-accept" data-i18n="dr.accept"></button></div>
-      <div id="dr-cast" class="row dr-actions"></div>
+    <div id="dr-panel" hidden>
+      <div class="du-title"><h2 class="memo-display" id="du-title" data-i18n="dr.title"></h2><span id="du-time" class="muted"></span></div>
+      <div class="du-grid">
+        <section id="du-input">
+          <div class="du-paper">
+            <div class="dr-hint"><label for="dr-idea" data-i18n="dr.idea"></label><span class="muted" id="du-count"></span></div>
+            <textarea id="dr-idea" rows="4" maxlength="2000" data-i18n-ph="dr.example"></textarea>
+            <div class="du-help"><small class="muted" data-i18n="dr.ideaCost"></small><button id="b-dr-idea" data-i18n="ri.ask"></button></div>
+          </div>
+          <div id="dr-suggestion" hidden><p id="dr-suggested"></p><button id="b-dr-accept" data-i18n="dr.accept"></button></div>
+          <button id="du-restore" class="ghost" hidden></button>
+        </section>
+        <section id="du-monitor" hidden>
+          <div id="du-feature" hidden>
+            <video id="du-preview" controls playsinline preload="auto" hidden></video>
+            <div id="du-caption">
+              <div class="du-number" id="du-number"></div>
+              <strong id="du-location" dir="auto"></strong>
+              <p id="du-action" dir="auto"></p>
+              <p id="du-line" dir="auto"></p>
+              <button id="du-edit" class="ghost"></button>
+            </div>
+          </div>
+          <div id="dr-output" hidden><video id="dr-vid" controls playsinline></video><div class="row dr-actions"><button id="b-dr-download" data-i18n="dr.download"></button><button id="b-dr-share" data-i18n="dr.share"></button></div></div>
+          <div id="du-strip"></div>
+          <button id="du-choose" hidden></button>
+        </section>
+        <div id="du-control">
+          <details id="du-settings">
+            <summary><span id="du-options"></span><span class="muted" id="du-summary"></span></summary>
+            <div class="row dr-actions">
+              <label for="dr-count"><span data-i18n="dr.count"></span> <input id="dr-count" type="number" min="1" max="10" value="4" inputmode="numeric"></label>
+              <button id="b-dr-cast" data-i18n="dr.cast"></button>
+            </div>
+            <div id="dr-cast" class="row dr-actions"></div>
+            <p class="muted" data-i18n="dub.tip"></p>
+            <button id="b-dr-write" data-i18n="dr.write"></button>
+            <button id="du-previous" hidden></button>
+          </details>
+          <div id="du-guide" hidden><h3 id="du-guide-title"></h3><p class="muted" id="du-guide-text"></p></div>
+          <div id="du-script" hidden>
+            <div class="du-title"><h3 id="du-script-title"></h3><button id="du-change" class="ghost" data-i18n="dr.idea"></button></div>
+            <div id="dr-scenes"></div>
+            <div id="dr-tools" class="row dr-actions" hidden><button id="b-dr-add" data-i18n="dr.add"></button><button id="b-dr-all" data-i18n="dr.all"></button><button id="b-dr-export" data-i18n="dr.export"></button></div>
+          </div>
+        </div>
+      </div>
       <div id="dr-batch" class="row dr-actions"></div>
-      <p id="dr-progress" class="muted" role="status" hidden></p>
-      <div id="dr-scenes"></div>
-      <div id="dr-tools" class="row dr-actions" hidden><button id="b-dr-add" data-i18n="dr.add"></button><button id="b-dr-all" class="pri" data-i18n="dr.all"></button><button id="b-dr-export" data-i18n="dr.export"></button></div>
-      <p id="dr-status" class="muted" role="status" aria-live="polite" hidden></p>
-      <div id="dr-output" hidden><video id="dr-vid" controls playsinline></video><div class="row dr-actions"><button id="b-dr-download" data-i18n="dr.download"></button><button id="b-dr-share" class="pri" data-i18n="dr.share"></button></div></div>
+      <div id="du-dock">
+        <p id="dr-progress" class="muted" role="status" hidden></p>
+        <p id="dr-status" class="muted" role="status" aria-live="polite" hidden></p>
+        <div id="du-cost" class="muted"></div>
+        <button id="du-next" class="pri" disabled hidden></button>
+      </div>
     </div>
     <div id="rl-single-form" class="card">
       <div class="rl-tools">
@@ -745,8 +786,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js" defer></script>
-<script src="drama.js" defer></script>
+<script src="dubbing.js?v=drama17" defer></script>
+<script src="drama-ui.js?v=drama17" defer></script>
+<script src="drama.js?v=drama17" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -3870,6 +3912,7 @@ async function switchLanguage(next) {
   if (S.view === 'works') renderSynList();
   if (S.view === 'sheets') window.memoSheetAI?.refresh();
   if (S.view === 'reels') rlVoiceNote();
+  window.MemoDramaUI?.refresh();
 }
 addEventListener('storage',e=>{ if (e.key === 'nado.ui.locale.v1' || e.key === null) switchLanguage(locale?.get()); });
 addEventListener('online',()=>switchLanguage(locale?.get()));

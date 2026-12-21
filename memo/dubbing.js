@@ -116,6 +116,17 @@ const MemoDub = (() => {
       const box = el('div', {class:'dub-panel'});
       const speakers = new Map(), plans = [];
       const yes = (why,extra,key) => confirmCost(guard,why,extra,key);
+      /* 12-22 총괄: 이어 받기만 할 때는 비용 창 없이. execute 와 같은 기록(journal)을 읽기만 해서 본다.
+         대사 없는 영상만 제작이고 글 결과와 영상 작업 번호가 모두 남아 있을 때만 '추가 크레딧 없음'(서버도 같은 요청 번호는 한 번만 처리).
+         대사가 있으면 목소리를 창에서 고르고 일부 단계만 새로 요청할 수 있어 지금 창을 그대로 둔다(새로 드는 몫만 셈하려면 가격 계산을 바꿔야 함) */
+      const peek = async (item, input) => {
+        const primary = prefix + 'job:' + await digest([item.id,item.sourceId || '',input,item.refs?.map(x=>x.sid || rlKey(x))]);
+        const versions = item.refs?.map(r=>r.h || ''), revision = versions?.some(Boolean) ? await digest(versions) : '';
+        const linked = item.sourceId && await kv.get(prefix+'resume:'+item.sourceId);
+        let state = await kv.get(linked || primary) || {};
+        if (!linked && revision && state.sheetRevision && state.sheetRevision !== revision) state = await kv.get(primary + ':' + revision) || {};
+        return state;
+      };
       if (spoken) box.append(el('p',{class:'muted',text:L('한국어 대사에 맞춰 입을 움직입니다. 얼굴이 여럿이면 말할 얼굴을 지정할 수 없어요. 대사 중 배경음과 웃음은 교체되며 원본은 따로 보관해요.', 'Korean speech replaces sound during each line. You cannot target one of several faces. Originals are kept.')}));
       for (const {item,parsed} of parsedItems) {
         const name = parsed.speaker || item.who || item.fields.who?.trim() || item.label;
@@ -154,13 +165,15 @@ const MemoDub = (() => {
         if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
-        plans.push({item,ask,name,tune:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
+        const was = !text && !item.original ? await peek(item,input) : null;
+        const resumeOnly = !!was?.text?.result && !!(was.video?.job || was.video?.asset);
+        plans.push({resumeOnly,item,ask,name,tune:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
       }
       if (!plans.length) return pre(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
       guard();
-      pre(t('reels.step.wait'));
-      if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return pre(t('reels.step.cancel'));
+      if (plans.every(p=>p.resumeOnly)) pre(t('dub.resumeFree'));
+      else if (pre(t('reels.step.wait')), !await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return pre(t('reels.step.cancel'));
       guard();
       for (const p of plans) {
         p.voice=p.tune?.voice.value || '';

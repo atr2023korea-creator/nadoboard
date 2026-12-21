@@ -143,7 +143,7 @@ const nadoExt = href => /^https?:/.test(href);
   const mast = document.getElementById('mast');
   if (mast) mast.innerHTML = `<div class="wrap">
     <button id="b-menu" class="ib" type="button" aria-expanded="false" aria-controls="drawer" data-i18n-aria="menu.h" data-tip-key="tip.menu">${NADO_ICON.menu}</button>
-    <a class="brand" href="./" data-tip-key="tip.brand.home"><span class="moon" aria-hidden="true"></span><span>나도<b>툴</b></span></a>
+    <a class="brand" href="./" data-tip-key="tip.brand.home"><span class="moon" aria-hidden="true"></span><span data-i18n="brand"></span></a>
     <nav data-i18n-aria="nav.label">
       ${navA('nav.products', 'products.html', 'tip.nav.products')}${navA('nav.pricing2', 'pricing.html', 'tip.nav.pricing')}${navA('nav.download', 'download.html', 'tip.nav.download')}${navA('nav.help', 'faq.html', 'tip.nav.help')}<a href="https://nadocut.com" target="_blank" rel="noopener" data-tip-key="tip.nav.nadocut"><span data-i18n="nav.nadocut"></span>${NADO_ICON.out}</a>
     </nav>
@@ -165,7 +165,7 @@ const nadoExt = href => /^https?:/.test(href);
       <div id="prefs" class="prefs" hidden>
         <b data-i18n="prefs.h"></b>
         <label class="row" data-tip-key="tip.prefs.tips"><input type="checkbox" id="p-tips"><span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span></label>
-        <div class="row lang-row"><span data-i18n="prefs.lang"></span><span class="seg"><button type="button" data-set-lang="ko" data-tip-key="tip.lang.ko">한국어</button><button type="button" data-set-lang="en" data-tip-key="tip.lang.en">English</button></span></div>
+        <div class="row lang-row"><span data-i18n="prefs.lang"></span><button id="lang-picker" class="mini" type="button" data-tip-key="tip.lang"></button></div>
       </div>
     </div>
   </div>`;
@@ -251,7 +251,6 @@ const nadoShell = (() => {
     document.querySelectorAll('[data-prod-tip]').forEach(e => { const id = e.dataset.prodTip; e.dataset.tip = fill(t('tip.prod'), { name: t('prod.' + id), one: t('prod.' + id + '.one') }); });
     // 글 속 링크에도 말풍선 (철칙 1): 링크 글자 + 어디로 가는지
     document.querySelectorAll('main a:not([data-tip-key]):not([data-tip]), main a[data-auto-tip]').forEach(a => { a.dataset.autoTip = '1'; const k = a.href.startsWith('mailto:') ? 'tip.link.mail' : a.target === '_blank' ? 'tip.link.ext' : 'tip.link'; a.dataset.tip = a.textContent.trim() + '\n' + t(k); });
-    const dl = g('d-lang'); if (dl) dl.textContent = prefs.lang === 'ko' ? 'English' : '한국어';
   }
   function acct(open) { g('acct-menu').hidden = !open; g('b-acct').setAttribute('aria-expanded', String(open)); if (open) hideTip(); }
   // 전체 메뉴: 왼쪽에서 열림, Esc·바깥 누르기로 닫힘, 닫으면 ☰로 돌아감
@@ -276,7 +275,6 @@ const nadoShell = (() => {
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     });
-    g('d-lang').addEventListener('click', () => setLang(prefs.lang === 'ko' ? 'en' : 'ko'));
     g('b-login').addEventListener('click', login);
     g('b-logout').addEventListener('click', logout);
     g('b-acct').addEventListener('click', e => { e.stopPropagation(); acct(g('acct-menu').hidden); });

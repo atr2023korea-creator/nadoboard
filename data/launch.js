@@ -9,6 +9,6 @@ window.nadoLaunchOn = (L, now = Date.now()) => !!L && now >= L.from && now < L.t
 window.nadoLaunchKrw = (krw, L) => Math.floor(krw * (100 - L.percent) / 1000) * 10;
 // 기간 표시용 날짜 (KST 기준, 끝은 그 전날까지)
 window.nadoLaunchDays = (L, lang) => {
-  const f = ms => new Date(ms).toLocaleDateString(lang === 'en' ? 'en-US' : 'ko-KR', { timeZone: 'Asia/Seoul', month: lang === 'en' ? 'short' : 'long', day: 'numeric' });
+  const f = ms => new Date(ms).toLocaleDateString(lang || 'en', { timeZone: 'Asia/Seoul', month: lang === 'en' ? 'short' : 'long', day: 'numeric' });
   return { lnStart: f(L.from), lnEnd: f(L.to - 1), pct: L.percent, months: L.months };
 };

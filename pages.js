@@ -5,7 +5,7 @@
   const page = document.body.dataset.page;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-  const L = o => (o && (o[prefs.lang] || o.ko)) || {};
+  const L = o => (o && ((prefs.lang === 'ko' && o.ko) || (o.en && SiteLanguage.mapped(o.en)) || o.ko)) || {};
   const prodTip = id => fill(t('tip.prod'), { name: t('prod.' + id), one: t('prod.' + id + '.one') });
   const ext = h => /^https?:/.test(h);
   const link = ([href, key, tip], cls) => `<a class="${cls}" href="${href}"${ext(href) ? ' target="_blank" rel="noopener"' : ''} data-tip="${esc(t(tip))}">${esc(t(key))}</a>`;
@@ -101,7 +101,7 @@
     let cat = (location.hash || '').slice(1) || 'all', q = '';
     const draw = d => {
       const cats = [{ id: 'all', ko: t('faq.all'), en: t('faq.all') }, ...d.cats];
-      $('#faq-cats').innerHTML = cats.map(c => `<button type="button" aria-pressed="${c.id === cat}" data-cat="${c.id}" data-tip="${esc(fill(t('tip.faq.cat'), { c: L({ ko: c.ko, en: c.en }) || c[prefs.lang] }))}">${esc(c[prefs.lang] || c.ko)}</button>`).join('');
+      $('#faq-cats').innerHTML = cats.map(c => `<button type="button" aria-pressed="${c.id === cat}" data-cat="${c.id}" data-tip="${esc(fill(t('tip.faq.cat'), { c: L({ ko: c.ko, en: c.en }) || c[prefs.lang] }))}">${esc(L(c))}</button>`).join('');
       const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const list = d.items.filter(i => (cat === 'all' || i.cat === cat) && words.every(w => (L(i).q + ' ' + L(i).a).toLowerCase().includes(w)));
       $('#list').innerHTML = list.length ? list.map(i => `<details class="qa"><summary data-tip="${esc(t('tip.faq.q'))}">${esc(L(i).q)}</summary><p>${esc(L(i).a).replace(/\n/g, '<br>').replace(/「([^」]+)」\(([a-z]+\.html#[a-z0-9-]+)\)/g, (m, x, h) => `<a href="${h}" data-tip="${esc(t('tip.faq.link'))}">「${x}」</a>`)}</p></details>`).join('')
@@ -113,7 +113,7 @@
 
   // 업데이트 소식
   if (page === 'news') load('news.json', d => {
-    const fmt = s => prefs.lang === 'ko' ? s.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일') : new Date(s + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
+    const fmt = s => prefs.lang === 'ko' ? s.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일') : new Date(s + 'T00:00:00').toLocaleDateString(prefs.lang, { year: 'numeric', month: 'long', day: 'numeric' });
     const by = {}; d.items.forEach(i => (by[i.date] = by[i.date] || []).push(i));
     $('#list').innerHTML = Object.keys(by).sort().reverse().map(date => `<section class="nday"><h2><time datetime="${date}">${esc(fmt(date))}</time></h2>${by[date].map(i => `<article class="nitem">${P[i.tag] ? `<a class="ntag" href="product.html?p=${i.tag}" data-tip="${esc(prodTip(i.tag))}">${nadoTile(i.tag, 'xs')}${esc(t('prod.' + i.tag))}</a>` : ''}<h3>${esc(L(i).h)}</h3><p>${esc(L(i).p)}</p></article>`).join('')}</section>`).join('');
   });

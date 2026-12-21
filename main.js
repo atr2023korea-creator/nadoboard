@@ -860,9 +860,9 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
-const savedLang = store.get('nado.lang');
+
 const prefs = {
-  lang: savedLang === 'en' || savedLang === 'ko' ? savedLang : ((navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en'),
+  lang: SiteLanguage.start,
   tips: store.get('nado.tips') !== '0',
 };
 const t = k => I18N[prefs.lang][k] ?? I18N.ko[k] ?? k;
@@ -878,16 +878,15 @@ function applyLang() {
   $$('[data-i18n-aria]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.i18nAria)); });
   $$('[data-i18n-alt]').forEach(e => { e.alt = t(e.dataset.i18nAlt); });
   $$('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
-  const bl = $('#b-lang');
-  bl.textContent = prefs.lang === 'ko' ? 'EN' : '한국어';
-  bl.setAttribute('aria-label', t('tip.lang').split('\n')[0]);
+
   $$('[data-set-lang]').forEach(b => b.classList.toggle('on', b.dataset.setLang === prefs.lang));
-  if (typeof fillBiz === 'function') fillBiz(prefs.lang);
+  if (typeof fillBiz === 'function') fillBiz(prefs.lang === 'ko' ? 'ko' : 'en');
   if (typeof nadoShell === 'object') nadoShell.render();
   (window.NADO_PAGE_RENDER || []).forEach(f => f());
+  SiteLanguage.refresh(prefs.lang);
   onLang();
 }
-function setLang(l) { prefs.lang = l; store.set('nado.lang', l); applyLang(); }
+function setLang(l) { return SiteLanguage.change(l); }
 
 /* ================= 설정 ================= */
 const panel = $('#prefs'), bPrefs = $('#b-prefs');
@@ -895,7 +894,7 @@ function togglePrefs(open = panel.hidden) { panel.hidden = !open; bPrefs.setAttr
 bPrefs.onclick = e => { e.stopPropagation(); togglePrefs(); };
 document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) togglePrefs(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideTip(); if (!panel.hidden) { togglePrefs(false); bPrefs.focus(); } } });
-$('#b-lang').onclick = () => setLang(prefs.lang === 'ko' ? 'en' : 'ko');
+$('#b-lang').onclick = SiteLanguage.open;
 $$('[data-set-lang]').forEach(b => { b.onclick = () => setLang(b.dataset.setLang); });
 const pTips = $('#p-tips');
 pTips.checked = prefs.tips;
@@ -1027,3 +1026,4 @@ if (stage) {
 
 if (typeof nadoShell === 'object') nadoShell.init();
 applyLang();
+SiteLanguage.init(I18N, lang => { prefs.lang = lang; applyLang(); });

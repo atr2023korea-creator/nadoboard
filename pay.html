@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나도툴 · 요금제 결제</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#2b312f">
+<meta name="theme-color" content="#080b0c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b312f'/%3E%3Ctext x='32' y='44' font-size='32' text-anchor='middle' fill='%2386cdb3' font-family='sans-serif' font-weight='700'%3E나%3C/text%3E%3C/svg%3E">
 <style>
 /* 나도보드 요금제 웹 결제 (server/PAYMENT.md 11장). PC·태블릿 나도보드의 [요금제·결제]가 크롬으로 이 쪽을 연다.
@@ -65,11 +65,13 @@ dialog p{white-space:pre-line;color:var(--sub)}
 #tip.show{opacity:1}
 #tip b{display:block;font-size:13.5px;margin-bottom:2px;color:var(--tip-head)}
 </style>
+<link rel="stylesheet" href="public-site.css">
 </head>
-<body>
+<body data-page="checkout">
 <main>
   <header>
     <a class="brand" href="./" data-tip-key="tip.home"><i aria-hidden="true"></i><span data-i18n="brand"></span></a>
+    <button type="button" class="btn" id="pay-picker" data-tip-key="tip.lang"></button>
   </header>
   <h1 data-i18n="h"></h1>
   <p class="sub" data-i18n="lead"></p>
@@ -157,6 +159,8 @@ dialog p{white-space:pre-line;color:var(--sub)}
   <div class="acts"><button class="btn primary" id="prob-close" type="button" data-i18n="btn.close" data-tip-key="tip.close"></button></div></dialog>
 <div id="tip" role="tooltip"></div>
 
+<script src="locale.js"></script>
+<script src="site-language.js"></script>
 <script src="data/launch.js"></script>
 <script>
 'use strict';
@@ -303,7 +307,7 @@ const bizReady = () => Object.values(NADO_BIZ).every(v => v && !/^\{.*\}$/.test(
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const Q = new URLSearchParams(location.search);
 const S = {
-  lang: ['ko', 'en'].includes(Q.get('lang')) ? Q.get('lang') : ls.get('nado.lang') === 'en' ? 'en' : 'ko',
+  lang: SiteLanguage.start,
   tips: ls.get('nado.tips') !== '0',
 };
 // 한국어 조사: 앞 글자 받침에 맞춰 을(를)·(으)로·이(가)를 고른다 (예: '추가 크레딧 100개를', '기본으로'). 받침을 모르는 글자는 그대로 둠
@@ -311,8 +315,8 @@ const jong = c => { const n = c.charCodeAt(0) - 0xAC00; if (n >= 0 && n < 11172)
 const josa = s => s.replace(/(.)(을\(를\)|\(으\)로|이\(가\))/g, (m, c, p) => { const j = jong(c); if (j < 0) return m; return c + (p === '을(를)' ? (j ? '을' : '를') : p === '이(가)' ? (j ? '이' : '가') : (j && j !== 8 ? '으로' : '로')); });
 const t = (k, v = {}) => josa((I18N[S.lang]?.[k] ?? I18N.ko[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? ''));
 const $ = q => document.querySelector(q);
-const won = n => S.lang === 'en' ? '₩' + Number(n || 0).toLocaleString('en-US') : Number(n || 0).toLocaleString('ko-KR') + '원';
-const day = ms => new Date(ms).toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
+const won = n => S.lang !== 'ko' ? '₩' + Number(n || 0).toLocaleString(S.lang) : Number(n || 0).toLocaleString('ko-KR') + '원';
+const day = ms => new Date(ms).toLocaleDateString(S.lang, { year: 'numeric', month: 'short', day: 'numeric' });
 const inApp = () => !!window.nadoTablet || !!window.nadoDesktop || !!window.claude; // 앱·Claude 안에서는 팔지 않음 (PAYMENT.md 0장 9번)
 // 나도보드가 열 때 붙이는 값: ?from=app (돌아가기 안내) · ?product=plan:basic (고른 요금제) — 금액은 받지 않는다
 const FROM_APP = /^(app|desktop|tablet)$/.test(Q.get('from') || '');
@@ -525,11 +529,12 @@ function goods() {
 }
 function render() {
   document.documentElement.lang = S.lang;
+  SiteLanguage.refresh(S.lang);
   document.title = t('title');
   document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
   document.querySelectorAll('[data-tip-key]').forEach(e => { e.dataset.tip = t(e.dataset.tipKey); });
-  $('#s-lang').value = S.lang; $('#s-tips').checked = !!S.tips;
+  $('#s-tips').checked = !!S.tips;
   $('#biz').hidden = !bizReady(); $('#biz').textContent = bizReady() ? t('biz', NADO_BIZ) : '';
   $('#app-note').hidden = !inApp(); $('#from-app').hidden = !FROM_APP;
   const on = !!me.token;
@@ -622,7 +627,7 @@ async function load() {
 }
 $('#b-google').onclick = google; $('#b-code').onclick = devCode; $('#b-verify').onclick = devVerify; $('#b-review').onclick = reviewLogin; $('#b-review-open').onclick = () => { reviewOpen = !reviewOpen; render(); if (reviewOpen) $('#rv-email').focus(); }; $('#rv-pw').onkeydown = e => { if (e.key === 'Enter') reviewLogin(); }; $('#b-logout').onclick = logout;
 $('#b-cancel').onclick = cancelSub; $('#b-resume').onclick = resumeSub; $('#b-price-ok').onclick = priceOk;
-$('#s-lang').onchange = e => { S.lang = e.target.value; ls.set('nado.lang', S.lang); render(); };
+
 // 다른 탭·나도보드에서 돌아오면 지금 요금제를 다시 읽는다 (오래된 화면으로 결제하지 않게). 결제 중(3단계)에는 건드리지 않는다
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me.token && stage !== 3 && !document.querySelector('dialog[open]')) load().then(payBack); }); // 맡겨 둔 확인이 있으면 이어서
 $('#s-tips').onchange = e => { S.tips = e.target.checked; ls.set('nado.tips', S.tips ? '1' : '0'); hideTip(); };
@@ -662,6 +667,7 @@ document.addEventListener('touchstart', e => { const tg = e.target.closest?.('[d
 ['touchend', 'touchmove', 'scroll'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(pressTimer); if (ev !== 'touchend') hideTip(); else setTimeout(hideTip, 1400); }, { passive: true }));
 
 render();
+SiteLanguage.init(I18N, lang => { S.lang = lang; render(); });
 load().then(payBack);
 </script>
 </body>

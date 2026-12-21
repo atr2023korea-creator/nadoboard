@@ -576,6 +576,11 @@
         const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+s.fields[k].trim()).join('\n');
         items.push({
           bgInfo:{dramaScene:[dramaTitle(),label].filter(Boolean).join(' · ')},
+          keepOld:async (bytes,kind)=>{ // 입력이 다른 지난 요청의 다 된 결과: 입 맞춤은 장면의 [이전 더빙]으로 고를 수 있게, 영상은 저장소에
+            const blob=new Blob([bytes],{type:'video/mp4'});
+            if (kind==='lipsync' && valid()) { await kv.persist(clipKey(key,s)+':dub0',blob); s.prevDub=true; await kv.persist(key,draft); return; }
+            await window.memoMyKeep?.(blob,{kind:'drama',title:[dramaTitle(),label].filter(Boolean).join(' · ')});
+          },
           id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making, makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',

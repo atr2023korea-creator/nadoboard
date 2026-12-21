@@ -240,6 +240,11 @@ const MemoDub = (() => {
                 await wait(3200);
               }
               if (old?.status === 'failed') report(p,L('지난 요청 실패 · ','Previous request failed · ')+serverWhy(old)+L(' · 새로 요청해요',' · requesting again'));
+              // 다 된 지난 결과(영상·입 맞춤)는 이미 크레딧을 쓴 것이라 버리지 않고 고를 수 있게 둠 (릴스: 저장소, 드라마: 장면의 [이전 더빙]·저장소)
+              if (old?.status === 'done' && old.assetId && (kind === 'video' || kind === 'lipsync') && item.keepOld) {
+                try { await item.keepOld(await api('GET','/v1/assets/'+encodeURIComponent(old.assetId)), kind, old.assetId); report(p,L('지난 요청 결과를 보관함에 두었어요 · 새로 요청해요','Kept the previous result · requesting again')); }
+                catch (e) { guard(); if (!bgSoft(e)) throw e; } // 받기만 실패: 서버 결과는 남아 있음(180일)
+              }
             }
             if (kind === 'video' && s.job && typeof bgDrop === 'function') await bgDrop(s.job);
             delete state[kind]; s = null; await save();

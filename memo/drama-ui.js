@@ -102,7 +102,7 @@
     get('du-edit').hidden=freeze;
     get('du-redo').hidden=false;
     const mark=++redoMark;
-    for (const [id,kind] of [['du-relip','relip'],['du-redub','redub']]) window.MemoDrama.redoWhy(i,kind).then(why=>{
+    for (const [id,kind] of [['du-relip','relip'],['du-redub','redub'],['du-drop','drop']]) window.MemoDrama.redoWhy(i,kind).then(why=>{
       if (mark!==redoMark) return;
       get(id).classList.toggle('dim',!!why); get(id).setAttribute('aria-disabled',why?'true':'false');
     }).catch(()=>{});
@@ -233,6 +233,7 @@
   get('du-choose').onclick=()=>window.MemoDrama.setLead(selected());
   get('du-relip').onclick=()=>window.MemoDrama.redo(selected(),'relip').catch(problem);
   get('du-redub').onclick=()=>window.MemoDrama.redo(selected(),'redub').catch(problem);
+  get('du-drop').onclick=()=>window.MemoDrama.drop(selected()).then(id=>{ if (id) { selection=id; if (model) updateScene(); } }).catch(problem); // 12-22 장면 영상 버리기
   get('dr-scenes').addEventListener('toggle',event=>{
     const row=event.target;
     if (!row.open || !row.matches('.dr-scene') || !model || row.parentElement!==get('dr-scenes')) return;

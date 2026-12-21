@@ -377,6 +377,7 @@
   async function redoWhy(scene, kind) {
     if (!scene) return t('relip.why.notReady');
     if (state.busy || !available()) return t('relip.why.busy');
+    if (kind==='drop') return scene.ready ? '' : t('dr.drop.none');
     if (scene.request) return t('relip.why.pending');
     if (!scene.ready) return t('relip.why.notReady');
     if (inputChanged(state.draft)) return t('redo.inputChanged'); // 예전엔 눌러도 runScenes 가 말없이 돌아감
@@ -487,6 +488,28 @@
     const parts = whoParts(scene.fields.who), keep = parts.filter(p => !samePerson(p, name));
     if (keep.length === parts.length) return false;
     scene.fields.who = keep.join(', '); return true;
+  }
+  /* 12-22 대표님 "나도리 시트가 안먹힌 영상이 계속 만들어 지는데": 장면에 보낼 시트는 장면의 시트 체크(scene.cast)뿐이라, 체크가 비어 있으면
+     대본(등장인물·상황·행동·대사)에 '나도리'가 적혀 있어도 시트 없이 영상을 요청했다(sceneRefs 는 '이름(시트 제목)' 글자만 확인, 아래 회색 줄만 띄움).
+     → 만들기 전에 대본에 이름(성 뺀 이름 포함)이 나오는 연결 인물은 장면 시트에 함께 넣는다(철칙 10-1). 같은 인물 시트가 이미 있으면 그대로 */
+  const NAMED = ['who', 'situation', 'act', 'line'];
+  function mentions(scene, c) {
+    const name = personOf(c), text = NAMED.map(k => scene.fields[k] || '').join('\n');
+    return !!name && (text.includes(c.tag) || renameText(text, [[name, '\uE000']]) !== text);
+  }
+  async function attachNamed(list) {
+    const draft = state.draft, notes = [];
+    for (const s of list) {
+      const have = new Set(s.cast.map(id => personOf(draft.cast.find(x => x.sid === id))).filter(Boolean)), add = [];
+      for (const c of draft.cast) if (!s.cast.includes(c.sid) && !have.has(personOf(c)) && mentions(s, c)) { have.add(personOf(c)); add.push(c); }
+      if (!add.length) continue;
+      const label = labels('장면 ', 'Scene ') + (draft.scenes.indexOf(s) + 1);
+      if (s.cast.length + add.length > REELS.maxSheets) { say(label + ' · ' + labels('대본에 나온 인물이 보낼 수 있는 시트 수보다 많아요. 장면의 시트 체크를 확인해 주세요 · ', 'More characters are named than sheets allowed. Check this scene’s sheets · ') + add.map(personOf).join(', ')); return false; }
+      s.cast = [...s.cast, ...add.map(c => c.sid)]; delete s.reuseOriginal;
+      notes.push(label + ' · ' + add.map(personOf).join(', '));
+    }
+    if (notes.length) { invalidateOutput(); await save(); paint(); toast(labels('대본에 나온 인물의 시트를 함께 보내요 · ', 'Also sending sheets for named characters · ') + notes.join(' / ')); }
+    return true;
   }
   function thumb(c) {
     const img = el('img', { class: 'dr-thumb', alt: '' });
@@ -692,6 +715,7 @@
     const key = state.key, draft = state.draft, token = prefs.token;
     scenes = scenes.filter(s=>draft.scenes.includes(s) && !locked(s));
     if (!scenes.length) return;
+    if (!(await attachNamed(scenes.filter(s=>!reuseClip(s)))) || !active() || state.draft!==draft || token!==prefs.token) return;
     const checking=checkScript ? draft.scenes.filter(needsWork) : scenes;
     const server=apiOf(), inputs=checking.map(s=>JSON.stringify(version(s)));
     let released = false;
@@ -937,6 +961,7 @@
     if (!available() || inputChanged(state.draft)) return;
     const draft=state.draft, token=prefs.token, key=state.key, {scenes}=draft;
     if (!scenes.length || needsWork(scenes[leadIndex()])) return;
+    if (!(await attachNamed(scenes.filter(s=>needsWork(s) && !reuseClip(s)))) || !available() || draft!==state.draft) return; // 시트를 넣은 뒤 아래 확인 기준을 잡음
     const snapshot=JSON.stringify(scenes.map(s=>[s.id,version(s)]));
     const current=()=>available() && draft===state.draft && token===prefs.token && !inputChanged(draft) &&
       snapshot===JSON.stringify(draft.scenes.map(s=>[s.id,version(s)]));
@@ -968,6 +993,27 @@
     },
     writeAndSample:()=>writeScript(true), makeSample, makeRemaining, setLead,
     redoWhy:(i,kind)=>redoWhy(state.draft?.scenes[i],kind),
+    /* 12-22 대표님 "이 영상을 버릴 방법이 없네": 고른 장면의 영상을 버리면 그 장면은 안 만든 장면으로 돌아가 [남은 장면 만들기]로 다시 만든다.
+       장면 번호(id)를 새로 받아 지난 제작 기록(같은 입력이면 예전 결과를 그대로 받아 오는 기록)과 이어지지 않게 한다. 저장소 사본은 그대로,
+       이전 대본 목록이 같은 영상을 쓰고 있으면 그 파일은 남긴다. 돌려주는 값: 새 장면 번호(화면이 그 장면을 계속 고르게) */
+    async drop(i) {
+      const scene=state.draft?.scenes[i], why=await redoWhy(scene,'drop');
+      if (why) { toast(why); return ''; }
+      const label=labels('장면 ','Scene ')+(i+1);
+      if (!(await confirm(t('dr.drop.ask',{s:label}),'dr.drop'))) return '';
+      const key=state.key, draft=state.draft;
+      if (!available() || state.key!==key || state.draft!==draft || !draft.scenes.includes(scene) || !scene.ready) return '';
+      const old={id:scene.id}, used=(await histList(key)).some(x=>x.draft?.scenes?.some(s=>s.id===old.id));
+      const id=rlRid();
+      for (const k of ['ready','dubbed','useDub','rendered','sourceId','prevDub','start','end','reuseOriginal','failed','failureMessage','queued','request','pending']) delete scene[k];
+      scene.id=id;
+      if (draft.leadId===old.id) draft.leadId=id;
+      if (draft.outputId===old.id) draft.outputId=id;
+      invalidateOutput(); await save();
+      if (!used) await cleanupClip(key,old);
+      paint(); toast(t('dr.drop.done',{s:label}));
+      return id;
+    },
     async redo(i,kind) {
       const scene=state.draft?.scenes[i], why=await redoWhy(scene,kind);
       if (why) return toast(why);

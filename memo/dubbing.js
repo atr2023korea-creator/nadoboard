@@ -302,8 +302,11 @@ const MemoDub = (() => {
             guard();
             await slot(Math.min(2,free), async () => {
               guard();
+              // Leave not-yet-started scenes queued. In-flight work retains its request IDs and results.
+              if (p.item.paused?.()) return;
               if(!navigator.locks) return execute(p);
               await navigator.locks.request('memo-create:'+p.item.id,{ifAvailable:true},lock=>{
+                if(p.item.paused?.()) return;
                 if(!lock) stop(L('다른 창에서 이미 제작 중이에요.', 'Already generating in another tab.'));
                 return execute(p);
               });

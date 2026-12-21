@@ -120,9 +120,16 @@ const MemoDub = (() => {
         if (text && !speakers.has(name)) {
           const voice = el('select', {'aria-label':name}, ...voices.map(v=>el('option',{value:v.id,text:L(v.ko,v.en)||v.id})));
           const prev = await kv.get(prefix+'voice:'+name);
-          voice.value = voices.some(v=>v.id===prev) ? prev : voices[0].id;
-          speakers.set(name,voice);
-          box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice));
+          // 12-22: 그 인물 시트의 목소리 설정(이 폰 설정 > PC 시트 '- AI 목소리:')이 먼저, 없으면 예전처럼 지난번 고른 목소리 → 기본
+          const ref = (item.refs || []).find(r => r.who === name) || ((item.refs || []).length === 1 ? item.refs[0] : null);
+          const sv = ref && window.memoSheetVox ? await window.memoSheetVox(ref) : null;
+          voice.value = voices.some(v=>v.id===sv?.id) ? sv.id : voices.some(v=>v.id===prev) ? prev : voices[0].id;
+          const range = (k,min,max,step,v,tip) => { const r = el('input',{type:'range',min,max,step,'aria-label':name+' · '+t('vox.'+k),'data-tip-key':tip}), out = el('span',{class:'muted'});
+            const show = () => { out.textContent = k==='speed' ? '×'+(+r.value).toFixed(2) : (+r.value>0?'+':'')+r.value; }; r.value = String(v); show(); r.addEventListener('input',show);
+            return {r,row:el('label',{},name+' · '+t('vox.'+k)+' ',out,r)}; };
+          const speed = range('speed',0.5,2,0.05,sv?.speed ?? 1,'tip.voxSpeed'), pitch = range('pitch',-12,12,1,sv?.pitch ?? 0,'tip.voxPitch');
+          speakers.set(name,{voice,speed:speed.r,pitch:pitch.r});
+          box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice), speed.row, pitch.row, ...(sv ? [el('p',{class:'muted',text:t('dub.fromSheet')})] : []));
         }
         const detail=el('fieldset',{},el('legend',{text:item.label}),
           item.sheetNote ? el('p',{class:'muted',text:item.sheetNote}) : null,
@@ -144,7 +151,7 @@ const MemoDub = (() => {
         if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
-        plans.push({item,ask,name,voiceSelect:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
+        plans.push({item,ask,name,tune:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
       }
       if (!plans.length) return notify(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
@@ -152,7 +159,9 @@ const MemoDub = (() => {
       if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return;
       guard();
       for (const p of plans) {
-        p.voice=p.voiceSelect?.value || '';
+        p.voice=p.tune?.voice.value || '';
+        p.speed=p.tune ? Math.min(2,Math.max(0.5,+p.tune.speed.value || 1)) : 1;
+        p.pitch=p.tune ? Math.min(12,Math.max(-12,Math.round(+p.tune.pitch.value) || 0)) : 0;
         p.keep=p.keepBox.checked;
       }
       const free=Math.max(0,(await bgLimit(2))-(await bgList()).length);
@@ -235,7 +244,8 @@ const MemoDub = (() => {
           report(p,L('한국어 음성 생성 중','Creating voice'));
           await kv.persist(prefix+'voice:'+p.name,voice);
           const emotion = item.emotion || ''; // 12-21 [AI 더빙·입맞춤 다시]의 감정 (서버 EMOTIONS, 비우면 자동)
-          const audioId = await step('tts',emotion ? [text,voice,emotion] : [text,voice],{voice,text,...(emotion ? {emotion} : {})},p.tts);
+          const tune = {...(p.speed !== 1 ? {speed:p.speed} : {}), ...(p.pitch ? {pitch:p.pitch} : {})}, tuned = Object.keys(tune).length ? [tune] : []; // 12-22 시트 목소리 빠르기·높낮이 (기본값이면 예전 요청과 같은 서명)
+          const audioId = await step('tts',[...(emotion ? [text,voice,emotion] : [text,voice]), ...tuned],{voice,text,...(emotion ? {emotion} : {}),...tune},p.tts);
           const sound = await get(audioId);
           audio = await new OfflineAudioContext(1,1,24000).decodeAudioData(sound.slice().buffer);
           const needed = Math.ceil(start + audio.duration);

@@ -89,7 +89,7 @@ const MemoDub = (() => {
   // 서버 작업 실패 까닭: 코드 + 서버 문구(있으면) + 막은 곳·까닭(why.by·why.reason) 그대로 한 줄
   const serverWhy = job => {
     const w = job.why || {}, refund = w.refund === 'refunded' ? L('크레딧 돌려드림','credits refunded') : w.refund === 'not_charged' ? L('크레딧 안 빠짐','not charged') : w.refund ? String(w.refund) : '';
-    return [job.error || 'ai_failed', job.message, w.provider, w.reason, w.providerCode != null ? String(w.providerCode) : '', w.stage, w.by, refund]
+    return [job.error || 'ai_failed', job.message, w.provider, w.model, w.reason, w.providerStatus ? String(w.providerStatus) : '', w.providerCode != null ? String(w.providerCode) : '', w.stage, w.detail, w.by, refund] // 12-22 서버가 입맞춤 실패에 model·providerStatus·detail도 줌
       .filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).filter((x,i,a) => a.indexOf(x) === i).join(' · ');
   };
   let activeJobs = 0;

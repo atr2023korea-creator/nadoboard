@@ -107,11 +107,12 @@
       get(id).classList.toggle('dim',!!why); get(id).setAttribute('aria-disabled',why?'true':'false');
     }).catch(()=>{});
     const strip=get('du-strip');
-    const key=JSON.stringify([uiLang,lead,scenes.map(a=>[a.id,a.seconds,a.ready,a.failed]),model.stale]);
+    const run=model.running || [];
+    const key=JSON.stringify([uiLang,lead,scenes.map(a=>[a.id,a.seconds,a.ready,a.failed]),model.stale,run]);
     if (key!==stripKey) {
       stripKey=key;
       strip.replaceChildren(...scenes.map((scene,j)=>{
-        const item=el('button',{'aria-label':sceneName(j)+' · '+seconds(scene.seconds)},el('strong',{},...(scene.ready&&!model.stale.includes(j)?[svg('play')]:[]),String(j+1).padStart(2,'0')),el('small',{text:clock(scene.seconds),dir:'ltr'}));
+        const item=el('button',{'aria-label':[sceneName(j),seconds(scene.seconds),run.includes(j) ? t('redo.run') : ''].filter(Boolean).join(' · '),class:run.includes(j) ? 'run' : ''},el('strong',{},...(scene.ready&&!model.stale.includes(j)?[svg('play')]:[]),String(j+1).padStart(2,'0')),el('small',{text:clock(scene.seconds),dir:'ltr'}));
         item.onclick=()=>{selection=scene.id; updateScene();};
         return item;
       }));

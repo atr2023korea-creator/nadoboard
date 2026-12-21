@@ -343,7 +343,7 @@ const MemoDub = (() => {
       await Promise.allSettled(Array.from({length:Math.min(2,free,plans.length)},worker));
     } catch (e) {
       if (token === prefs.token && valid()) notify(e.message || e.code || 'network');
-    } finally { for (const id of shown) window.memoMaking?.(id,null); }
+    } finally { for (const id of shown) { const v = window.memoMakingGet?.(id); window.memoMaking?.(id, v ? {...v,end:true} : null); } } // 마지막 결과 한 줄을 잠깐 남김
   }
   /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 지금 더빙본의 소리 그대로, 입 맞추기 전 원본 영상에 입만 다시.
      목소리·영상은 다시 만들지 않는다. 크레딧 확인은 한 번. 요청 번호는 기록해 두어 끊겨도 같은 번호로 이어 받는다(두 번 결제 X) */
@@ -352,7 +352,10 @@ const MemoDub = (() => {
     const token = prefs.token, owner = prefs.email, server = apiOf(), prefix = 'memo-dub:' + server + ':' + owner + ':';
     const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
+    const bar = (step, end) => window.memoMaking?.('relip:'+item.id,{kind:item.making || 'drama',title:item.makingTitle || item.label || '',step,...(end ? {end} : {})});
+    let last = null;
     try {
+      bar(t('redo.check'));
       if (typeof OfflineAudioContext === 'undefined') stop(L('이 브라우저에서는 입 맞춤용 음성을 만들 수 없어요.', 'This browser does not support voice processing.'));
       const prices = await api('GET','/v1/pricing');
       if (!prices.lipsync) stop(L('가격 확인 실패','Price unavailable'));
@@ -367,7 +370,7 @@ const MemoDub = (() => {
         s = {id:rlRid()}; await kv.persist(journal,s);
       }
       item.phase?.(L('입 맞춤 중','Syncing lips'));
-      window.memoMaking?.('relip:'+item.id,{kind:item.making || 'drama',title:item.makingTitle || item.label || '',step:L('입 맞춤 중','Syncing lips')});
+      bar(L('입 맞춤 중','Syncing lips'));
       if (!s.asset) {
         if (!s.job) {
           const track = await soundtrack(item.original,sound,seconds,0,false);
@@ -391,12 +394,12 @@ const MemoDub = (() => {
       const out = await api('GET','/v1/assets/'+encodeURIComponent(s.asset));
       guard(); await item.store(out,s.asset);
       await kv.del(journal);
-      notify(t('relip.done'));
+      notify(t('relip.done')); last = t('relip.done');
       return true;
     } catch (e) {
-      if (token === prefs.token && valid()) notify(e.message || e.code || 'network'); // 장면을 '실패'로 두지 않음: 재시도가 영상을 새로 만들게 되므로. 기록이 남아 있으면 다시 눌렀을 때 같은 요청을 이어 받음
+      if (token === prefs.token && valid()) { notify(e.message || e.code || 'network'); last = e.message || e.code || 'network'; } // 장면을 '실패'로 두지 않음: 재시도가 영상을 새로 만들게 되므로. 기록이 남아 있으면 다시 눌렀을 때 같은 요청을 이어 받음
       return false;
-    } finally { window.memoMaking?.('relip:'+item.id,null); }
+    } finally { if (last) bar(last, true); else window.memoMaking?.('relip:'+item.id,null); }
   }
   return {run,relip,title,dialogue,duration,cost};
 })();

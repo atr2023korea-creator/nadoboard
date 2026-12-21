@@ -272,7 +272,7 @@
     state.busy=true; work.set(scene,{phase:labels('입 맞춤 준비 중','Preparing sync'),running:true}); paint();
     try {
       await MemoDub.relip({
-        id:scene.id, making:'drama', makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), original:new Uint8Array(await original.arrayBuffer()), dub:new Uint8Array(await dub.arrayBuffer()),
+        id:scene.id, making:'relip', makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), original:new Uint8Array(await original.arrayBuffer()), dub:new Uint8Array(await dub.arrayBuffer()),
         phase:m=>{ if (valid()) { work.set(scene,{phase:m,running:true}); progress(); } },
         store:async bytes=>{
           if (!valid()) throw {code:'account_changed'};
@@ -284,12 +284,21 @@
       }, m=>say(label+' · '+m), valid);
     } finally { work.delete(scene); state.busy=false; if (active()) paint(); }
   }
+  /* 12-22 대표님 "뭐하고 있는지 안뜨는데??": 다시 하기가 비용 확인 창을 띄우기 전까지(가격·시트 읽기) 아무 표시가 없었고,
+     끝나거나 실패한 한 줄은 맨 위 줄에서 바로 지워졌다 → 누르자마자 '비용 확인 중'을 띄우고 마지막 결과를 남김 + 한 줄 알림 */
+  function redoResult(scene,label) {
+    if (!state.draft?.scenes.includes(scene)) return;
+    if (scene.failed) toast(t('redo.fail',{s:label,m:scene.failureMessage || scene.failed}));
+    else if (scene.dubbed && !stale(scene) && !scene.queued) toast(t('redo.done',{s:label}));
+  }
   // 플레이어 아래 버튼(12-22): 쓸 수 없으면 까닭 한 줄(크레딧 안 씀). 빈 글이면 쓸 수 있음
   async function redoWhy(scene, kind) {
     if (!scene) return t('relip.why.notReady');
     if (state.busy || !available()) return t('relip.why.busy');
     if (scene.request) return t('relip.why.pending');
     if (!scene.ready) return t('relip.why.notReady');
+    if (inputChanged(state.draft)) return t('redo.inputChanged'); // 예전엔 눌러도 runScenes 가 말없이 돌아감
+    if (kind!=='relip' && visualChanged(scene)) return t('redo.visual');
     if (kind==='relip' && !scene.dubbed) return t('relip.why.noDub');
     if (!(await kv.get(clipKey(state.key,scene)))) return t('relip.noSrc');
     if (kind==='relip' && !(await kv.get(clipKey(state.key,scene)+':dub'))) return t('relip.noDub');
@@ -311,7 +320,11 @@
     if (emo.value) scene.emotion=emo.value; else delete scene.emotion;
     edited(scene); scene.reuseOriginal=true; await save(); paint();
     if (!reuseClip(scene)) return say(label+' · '+t('redub.speaker'));
-    await runScenes([scene]);
+    const id='dub:'+prefs.token+':'+scene.id, title=[dramaTitle(),label].filter(Boolean).join(' · ');
+    window.memoMaking?.(id,{kind:'redub',title,step:t('redo.check')});
+    try { await runScenes([scene],false,'redub'); }
+    finally { const v=window.memoMakingGet?.(id); if (v && !v.end) window.memoMaking?.(id,null); } // 확인 창에서 그만두면 거둠, 결과 한 줄은 남김
+    redoResult(scene,label);
   }
   async function swapDub(scene) {
     if (!available() || !scene.prevDub) return;
@@ -497,7 +510,7 @@
     const canPause=scenes.some(s=>work.has(s) && !work.get(s).running && !work.get(s).pause);
     const paused=scenes.some(s=>work.get(s)?.pause);
     window.MemoDramaUI?.render({draft,scenes,busy,locked:running,freeze,lead,remaining,ready,output,phase,changed,canPause,paused,hasPrevious:!!draft.previous,
-      stale:scenes.flatMap((s,i)=>stale(s)?[i]:[])});
+      stale:scenes.flatMap((s,i)=>stale(s)?[i]:[]),running:scenes.flatMap((s,i)=>locked(s)?[i]:[])});
   }
   const labelOf = scene => {
     if (scene.pending) return labels('영상 생성 중', 'Generating video');
@@ -525,8 +538,10 @@
     $id('dr-progress').hidden = !(running || queued || failed || done);
     $id('dr-progress').textContent = t('ui.623', {n0:done, n1:scenes.length, n2:running, n3:queued, n4:failed});
   }
-  async function runScenes(scenes, checkScript=false) {
-    if (state.busy || !active() || inputChanged(state.draft)) return;
+  async function runScenes(scenes, checkScript=false, making='drama') {
+    if (!active()) return;
+    if (state.busy) return say(t('relip.why.busy'));
+    if (inputChanged(state.draft)) return say(t('redo.inputChanged'));
     if (!prefs.token) return loginFail({code:'no_auth'});
     const key = state.key, draft = state.draft, token = prefs.token;
     scenes = scenes.filter(s=>draft.scenes.includes(s) && !locked(s));
@@ -560,7 +575,7 @@
           return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
         const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+s.fields[k].trim()).join('\n');
         items.push({
-          id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making:'drama', makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
+          id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making, makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',
           seconds:s.seconds, emotion:s.emotion, original:blob && new Uint8Array(await blob.arrayBuffer()),

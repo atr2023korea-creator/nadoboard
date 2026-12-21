@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f6f5c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f8f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1115">
 <title>나도메모</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -265,6 +266,73 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .dr-player,#dr-vid{display:block;max-width:min(100%,300px);max-height:55vh;margin:10px auto;border-radius:8px;background:#000}
 .dr-trim{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:8px 0}.dr-trim label{display:grid;gap:4px}.dr-trim input{width:86px}
 #dr-status{margin:0}
+/* 모바일 첫 화면. 편집기의 safe-area와 가상 키보드 계산은 공통 규칙을 따른다. */
+@font-face{font-family:MemoDisplay;src:url('Pretendard-ExtraBold.subset.woff2') format('woff2');font-weight:800;font-display:swap}
+:root{--bg:#f5f8f7;--panel:#fff;--ink:#112225;--sub:#536669;--line:#d7e2e0;--acc:#006b58;--chip:#e3f2ee;--mint:#65f6cd}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1115;--panel:#1a1f25;--ink:#f6f8fa;--sub:#afbbc4;--line:#30383e;--acc:var(--mint);--acc-ink:#06231d;--chip:#1b3633}}
+::selection{color:var(--acc-ink);background:var(--acc)}
+button{touch-action:manipulation}
+button:not(:disabled):active{opacity:.78}
+button.pri{font-weight:700}
+header{padding:6px 12px;background:var(--bg);border-bottom-color:transparent}
+header h1,.memo-display,#b-reels,.home-head h2,.syn-h{font:800 20px/1.3 MemoDisplay,system-ui,sans-serif;letter-spacing:-.03em}
+body[data-screen=login] #h-title,body[data-screen=works] #h-title{font-size:22px}
+body[data-screen=login] #h-title::before,body[data-screen=works] #h-title::before{content:'';display:inline-block;width:25px;height:25px;margin-right:7px;vertical-align:-5px;background:var(--acc);mask:url('memo-brand.svg') center/contain no-repeat;-webkit-mask:url('memo-brand.svg') center/contain no-repeat}
+header button.icon{min-width:44px}
+#v-login,#v-works{width:100%;max-width:680px;align-self:center;padding:0 16px 36px;overflow-wrap:anywhere}
+#v-login{padding:0 0 32px}
+.login-scene{display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(260px,49svh,500px);background:linear-gradient(0deg,#091116 1%,rgba(9,17,22,.72) 22%,transparent 65%),url('portrait.webp') center 30% /cover #102128;color:white;padding:30px 24px}
+.login-scene h2{font-size:clamp(28px,7.9vw,40px);margin:0;line-height:1.22;text-wrap:balance}
+.login-scene span{display:block;color:var(--mint)}
+#v-login .card{background:none;border:0;padding:22px 24px 0;line-height:1.65;word-break:keep-all}
+#v-login p{margin:0 0 20px}
+#v-login .muted{font-size:13px;line-height:1.65}
+#v-login button{width:100%;margin:0 0 8px}
+#b-google{min-height:52px;font-size:17px}
+#acct{margin:0 0 10px;padding:0;border:0;background:transparent}
+#acct-top{gap:4px}
+#acct-toggle{display:flex;align-items:center;gap:6px;text-align:left;flex:1;min-width:0;padding:0;font-size:14px}
+#acct-toggle .ic{width:17px;margin:0;transform:rotate(90deg)}
+#acct-toggle[aria-expanded=true] .ic{transform:rotate(-90deg)}
+#acct-sum{flex-basis:100%;font-size:13px;overflow-wrap:anywhere}
+#credit-total{font-size:13px;font-variant-numeric:tabular-nums;margin-right:8px;color:var(--sub)}
+#b-credit{padding-right:0}
+#account-actions{padding:10px 0;gap:6px}
+#account-actions button{font-size:14px;padding:8px}
+#b-reels{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;width:100%;min-height:150px;text-align:left;background:linear-gradient(90deg,rgba(2,10,15,.94),rgba(2,10,15,.56) 47%,transparent 80%),url('hero.webp') center 35%/cover #102128;color:#fff;border:0;border-radius:14px;padding:18px 20px}
+#b-reels b{font-weight:800;font-size:clamp(20px,5.7vw,26px);max-width:70%;line-height:1.22;white-space:pre-line;text-wrap:balance}
+#b-reels .start{display:flex;align-items:center;background:var(--mint);color:#08211f;padding:8px 13px;border-radius:8px;font-size:14px}
+#b-reels .ic{width:16px;height:16px;margin-right:4px}
+.memo-tools{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 0 6px;border-bottom:1px solid var(--line)}
+.memo-tools button{display:flex;flex-direction:column;align-items:center;gap:7px;font-weight:600;min-width:0;padding:10px 0;font-size:14px}
+.memo-tools button .ic{margin:0;color:var(--acc);width:25px;height:25px}
+#b-sheets,#b-syn-new{width:100%;display:flex;align-items:center;justify-content:center;font-weight:700;min-height:52px}
+#b-sheets{justify-content:flex-start;margin:4px 0;padding:10px 2px}
+#b-sheets .ic{color:var(--acc);width:24px;height:24px}
+#b-sheets::after,.syn-c::after{content:'';display:block;width:7px;height:7px;border-right:2px solid var(--sub);border-top:2px solid var(--sub);transform:rotate(45deg);margin-left:auto;margin-right:5px}
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}
+.home-head h2,.home-head .syn-h{margin:0;font-size:19px}
+.home-head button{font-size:14px;padding:6px;color:var(--acc);font-weight:600}
+.home-head .muted{font-size:13px}
+.home-head .grow{min-width:0}
+#syn-list{gap:0;margin:2px 0 4px}
+#syn-list .syn-c{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;padding:12px 4px;gap:3px;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.syn-c::after{grid-area:1/2/3/3;align-self:center;width:6px;height:6px}
+#syn-list .syn-c b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#syn-list .syn-c span{font-size:13px;grid-area:2/1}
+#syn-list .syn-c.on{border-radius:10px}
+#works{margin-top:12px}
+#works .work-name{word-break:break-word}
+#works .btns{flex-wrap:wrap;gap:6px}
+#works .btns button{font-size:14px;padding:8px 12px}
+#v-syn p{margin:0 0 4px}
+#v-syn textarea{line-height:1.7;padding:16px}
+#v-syn #b-syn-drama{color:var(--acc)}
+#v-sheets .sh-top{padding-bottom:8px}
+@media(max-width:350px){#v-works{padding-inline:12px}.memo-tools button{font-size:13px}#b-reels{padding-inline:16px}}
+@media(min-width:540px){.login-scene{border-radius:14px;background-position:center 35%}#b-reels{min-height:190px;padding:24px}}
+
+
 </style>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -283,6 +351,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 <main>
   <!-- 로그인 -->
   <section id="v-login" class="view" hidden>
+    <div class="login-scene"><h2 class="memo-display"><b data-i18n="home.title"></b><span data-i18n="home.tag"></span></h2></div>
     <div class="card">
       <p data-i18n="login.intro"></p>
       <button id="b-google" class="pri" data-i18n="login.google" data-tip-key="tip.google"></button>
@@ -299,17 +368,20 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <!-- 첫 화면: 작품 고르기 -->
   <section id="v-works" class="view" hidden>
     <div id="acct" class="card" hidden style="margin-bottom:10px">
-      <div id="acct-top"><div class="muted" id="acct-sum"></div><button id="b-credit" class="ghost" data-tip-key="tip.credit" hidden><span class="cbar" aria-hidden="true"><i></i></span></button></div>
-      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="b-pass" data-ic="ticket" data-i18n="acct.pass" data-tip-key="tip.acctPass"></button><button id="b-plans" data-ic="card" data-i18n="acct.plans" data-tip-key="tip.acctPlans"></button><button id="b-acct-out" class="ghost" data-i18n="set.logout" data-tip-key="tip.logout"></button></div>
+      <div id="acct-top"><button id="acct-toggle" class="ghost" aria-expanded="false" aria-controls="account-actions" data-tip-key="tip.accountMenu"><span data-i18n="home.account"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button id="b-credit" class="ghost" data-tip-key="tip.credit" hidden><span id="credit-total"></span><span class="cbar" aria-hidden="true"><i></i></span></button></div>
+      <div class="row" id="account-actions" hidden><div id="acct-sum" class="muted"></div><button id="b-pass" data-ic="ticket" data-i18n="acct.pass" data-tip-key="tip.acctPass"></button><button id="b-plans" data-ic="card" data-i18n="acct.plans" data-tip-key="tip.acctPlans"></button><button id="b-acct-out" class="ghost" data-i18n="set.logout" data-tip-key="tip.logout"></button></div>
     </div>
-    <button id="b-reels" class="pri" data-ic="video" data-i18n="reels.open" data-tip-key="tip.reelsOpen" style="width:100%;margin-bottom:8px"></button>
-    <button id="b-still" data-ic="image" data-i18n="still.title" data-tip-key="tip.still" style="width:100%;margin-bottom:8px"></button>
-    <div class="row" style="gap:8px;margin-bottom:10px"><button id="b-chal" class="grow" data-ic="video" data-i18n="chal.open" data-tip-key="tip.chalOpen"></button><button id="b-my" data-ic="list" data-i18n="my.open" data-tip-key="tip.myOpen"></button></div>
-    <button id="b-sheets" data-ic="image" data-i18n="sheets.open" data-tip-key="tip.sheetsOpen" style="width:100%;margin-bottom:8px"></button>
+    <button id="b-reels" data-tip-key="tip.reelsOpen"><b data-i18n="home.reel"></b><span class="start" data-ic="play" data-i18n="home.start"></span></button>
+    <div class="memo-tools">
+      <button class="ghost" id="b-still" data-ic="image" data-i18n="home.still" data-tip-key="tip.still"></button>
+      <button class="ghost" id="b-chal" data-ic="dance" data-i18n="home.challenge" data-tip-key="tip.chalOpen"></button>
+      <button class="ghost" id="b-my" data-ic="list" data-i18n="my.open" data-tip-key="tip.myOpen"></button>
+    </div>
+    <button id="b-sheets" class="ghost" data-ic="profile" data-i18n="sheets.open" data-tip-key="tip.sheetsOpen"></button>
     <!-- 12-18 대표님 "나도 메모가 시놉시스 모으는 기능인데 왜 새메모만들기가 없냐??" → 작품을 고르지 않고 바로 새 메모(시놉시스) · 12-19 대표님 "새 메모 버튼을 캐릭터 시트 밑에 두자" -->
-    <button id="b-syn-new" class="pri" data-ic="pen" data-i18n="syn.new" data-tip-key="tip.synNew" style="width:100%;margin-bottom:10px"></button>
+    <button id="b-syn-new" class="pri" data-ic="pen" data-i18n="syn.new" data-tip-key="tip.synNew"></button>
     <div id="syn-box"></div>
-    <div class="row" style="margin-bottom:8px"><div class="grow muted" id="works-sum"></div><button id="b-reload" data-i18n="works.reload" data-tip-key="tip.reload"></button></div>
+    <div class="home-head"><div class="grow"><h2 data-i18n="home.works"></h2><div class="muted" id="works-sum"></div></div><button class="ghost" id="b-reload" data-i18n="works.reload" data-tip-key="tip.reload"></button></div>
     <div id="works"></div>
   </section>
   <!-- 작품 화면: 목차 나무 + 메모장 -->
@@ -660,7 +732,9 @@ const I18N = {
     'reels.save': '폰에 저장', 'tip.reelsSave': '폰에 저장\n만든 영상을 휴대폰에 내려받아요.', 'reels.share': '공유', 'tip.reelsShare': '공유\n만든 영상을 인스타그램 등 다른 앱으로 보내요.', 'reels.noShare': '이 브라우저는 영상 공유를 못 해요. [폰에 저장]한 뒤 그 앱에서 올려 주세요.',
     'reels.needAi.t': 'AI를 쓰려면 다시 로그인해 주세요', 'reels.needAi.w': '지금 로그인은 클라우드 메모만 쓸 수 있어요. 로그아웃하고 다시 로그인하면 AI 영상도 만들 수 있어요.', 'reels.fail.t': '영상을 만들지 못했어요',
     'app.name': '나도메모',
-    'login.intro': '나도 클라우드에 올린 작품을 고르고, 작품 전체·부·화·씬·컷마다 메모를 남겨요. 남긴 메모는 PC·태블릿 나도보드에서 보고 적용해요.',
+    'home.account':'내 계정', 'home.title':'떠오른 한 줄을', 'home.tag':'나만의 영상으로', 'home.reel':'한 줄로 만드는\nAI 릴스 영상', 'home.start':'만들기', 'home.still':'AI 이미지', 'home.challenge':'AI 챌린지', 'home.works':'내 작품',
+    'home.recent':'최근 메모', 'home.more':'전체 보기 {n}', 'home.less':'접기', 'tip.recentMore':'메모 목록 펼치기·접기\n저장한 메모 전체 또는 최근 세 개를 봐요.', 'tip.accountMenu':'계정 관리\n이용권, 요금제, 로그아웃 메뉴를 열거나 닫아요.',
+    'login.intro': '아이디어를 메모하고 캐릭터 시트로 이미지와 릴스를 만들어 보세요. 작품에 남긴 메모는 나도 클라우드로 PC와 태블릿에서도 이어 볼 수 있어요.',
     'login.google': '구글로 로그인', 'login.dev': '개발자용 (시험 서버 이메일 코드)', 'login.email.ph': '이메일', 'login.code.ph': '받은 6자리 코드',
     'login.pc': 'PC에서 로그인', 'login.pcWait.t': 'PC에서 구글 로그인을 해 주세요', 'login.pcWait.w': 'PC 화면에 구글 로그인 창이 떴어요. PC에서 계정을 고르면 이 핸드폰이 저절로 로그인돼요.\n(핸드폰의 구글 본인 인증 화면이 크롬으로 돌아오지 못할 때 쓰는 방법이에요)', 'login.getCode': '코드 받기', 'login.verify': '로그인', 'login.pickBtn': '아래 구글 버튼을 눌러 주세요.',
     'works.reload': '새로 고침', 'pull.more': '더 당기면 새로고침해요', 'pull.go': '놓으면 새로고침해요', 'pull.now': '새로고침하는 중…', 'works.sum': '작품 {n}개 · 클라우드 {used} / {quota}', 'works.none': '나도 클라우드에 올린 작품이 없어요. PC나 태블릿 나도보드에서 [클라우드]로 작품을 올려 주세요.',
@@ -717,7 +791,7 @@ const I18N = {
     'tip.node': '목차\n누르면 이 부분(작품 전체·부·화·씬·컷)의 메모장이 열려요. 왼쪽 화살표를 누르면 펼쳐요. 폰에서는 닫힌 줄을 처음 누르면 펼치고, 다시 누르면 메모장이 열려요. 오른쪽 숫자는 아직 적용 안 된 메모 수예요.',
     'tip.mic': '말로 쓰기\n누르고 말하면 글로 적혀요. "마침표", "줄 바꿈"이라고 말하면 기호가 들어가요. 다시 누르면 멈춰요.',
     'tip.photo': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 그림은 구름 버튼을 누를 때 작품의 assets 폴더에 올라가요.',
-    'syn.new': '새 메모', 'tip.synNew': '새 메모\n새 시놉시스·아이디어를 바로 써요. 작품을 고르지 않아도 돼요.\n저장한 메모는 홈의 [새 메모] 묶음에 쌓이고, 위의 구름 버튼을 누르면 나도 클라우드의 시놉시스 보관함에 올라가요. PC 나도보드 시놉시스 칸의 [클라우드 시놉시스 가져오기]로 새 작품을 시작해요.', 'syn.title': '새 메모', 'syn.hint': '첫 줄은 제목이 돼요. PC 나도보드에서 이 글로 새 작품의 시놉시스를 시작해요.', 'syn.ph': '시놉시스나 아이디어를 쓰거나 [말로 쓰기]를 누르세요',
+    'syn.new': '새 메모', 'tip.synNew': '새 메모\n새 시놉시스·아이디어를 바로 써요. 작품을 고르지 않아도 돼요.\n저장한 메모는 홈의 [최근 메모] 목록에 쌓이고, 위의 구름 버튼을 누르면 나도 클라우드의 시놉시스 보관함에 올라가요. PC 나도보드 시놉시스 칸의 [클라우드 시놉시스 가져오기]로 새 작품을 시작해요.', 'syn.title': '새 메모', 'syn.hint': '첫 줄은 제목이 돼요. PC 나도보드에서 이 글로 새 작품의 시놉시스를 시작해요.', 'syn.ph': '시놉시스나 아이디어를 쓰거나 [말로 쓰기]를 누르세요',
     'tip.synPhoto': '사진 붙이기\n사진을 찍거나 골라 이 메모에 붙여요. 구름 버튼을 누를 때 메모와 함께 시놉시스 보관함에 올라가요. PC로 가져올 때 시놉시스 칸에는 글만 들어가요.', 'tip.synSave': '저장\n메모를 이 휴대폰에 저장하고 홈으로 돌아가요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.', 'syn.group': '새 메모 {n}', 'tip.synOne': '새 메모\n누르면 이어서 고쳐요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 메모를 눌러 고르거나 풀고, 위쪽 [지우기]로 한 번에 지워요.', 'syn.notUp': '아직 안 올림', 'syn.noTitle': '제목 없음',
     'syn.deleted': '메모를 지웠어요', 'syn.deletedN': '메모 {n}개를 지웠어요', 'tip.synUndo': '되돌리기\n방금 지운 메모를 다시 살려요.', 'tip.synPickDel': '지우기\n고른 메모를 한 번에 지워요. 잠깐 동안 되돌릴 수 있어요. 클라우드에 올린 것은 다음에 구름 버튼을 누를 때 클라우드 휴지통으로 가요(30일 동안 되살릴 수 있어요).',
     'tip.new': '새 메모\n같은 곳에 메모를 하나 더 써요.', 'tip.save': '저장\n메모를 이 휴대폰에 저장해요. 나도 클라우드에는 위의 구름 버튼을 누를 때 올라가요.',
@@ -824,7 +898,9 @@ const I18N = {
     'reels.save': 'Save to phone', 'tip.reelsSave': 'Save to phone\nDownload the video to your phone.', 'reels.share': 'Share', 'tip.reelsShare': 'Share\nSend the video to Instagram or another app.', 'reels.noShare': 'This browser cannot share videos. [Save to phone] first, then post it from that app.',
     'reels.needAi.t': 'Log in again to use AI', 'reels.needAi.w': 'Your current login can only use cloud memos. Log out and log in again to make AI videos too.', 'reels.fail.t': 'Could not make the video',
     'app.name': 'NadoMemo',
-    'login.intro': 'Pick a work you uploaded to Nado Cloud and leave memos on the whole work, parts, episodes, scenes and cuts. You can view and apply them later in NadoBoard on PC or tablet.',
+    'home.account':'Account', 'home.title':'One idea.', 'home.tag':'Your next video.', 'home.reel':'Turn a line into\nan AI reel', 'home.start':'Create', 'home.still':'AI image', 'home.challenge':'AI challenge', 'home.works':'My works',
+    'home.recent':'Recent memos', 'home.more':'Show all {n}', 'home.less':'Show less', 'tip.recentMore':'Memo list\nSwitch between all saved memos and the three most recent.', 'tip.accountMenu':'Account\nShow or hide passes, pricing and sign out.',
+    'login.intro': 'Capture ideas and create images or reels with character sheets. Sync work notes through Nado Cloud to continue on your computer or tablet.',
     'login.google': 'Sign in with Google', 'login.dev': 'For developers (test server email code)', 'login.email.ph': 'Email', 'login.code.ph': 'The 6-digit code you got',
     'login.pc': 'Sign in on PC', 'login.pcWait.t': 'Please sign in with Google on your PC', 'login.pcWait.w': 'A Google sign-in window opened on your PC. Pick your account there and this phone signs in automatically.\n(Use this when the phone’s Google verification screen cannot return to Chrome)', 'login.getCode': 'Get code', 'login.verify': 'Sign in', 'login.pickBtn': 'Please press the Google button below.',
     'works.reload': 'Refresh', 'pull.more': 'Pull more to refresh', 'pull.go': 'Release to refresh', 'pull.now': 'Refreshing…', 'works.sum': '{n} works · Cloud {used} / {quota}', 'works.none': 'No works in Nado Cloud yet. Upload one from NadoBoard on PC or tablet with [Cloud].',
@@ -881,7 +957,7 @@ const I18N = {
     'tip.node': 'Outline\nTap to open the memo for this item (whole work, part, episode, scene or cut). Tap the arrow on the left to expand. On a phone, the first tap on a closed item expands it and the next tap opens the memo. The number on the right is how many memos are not applied yet.',
     'tip.mic': 'Speak\nTap and talk to type. Say "period" or "new line" for symbols. Tap again to stop.',
     'tip.photo': 'Attach photo\nTake or pick a photo for this memo. It is uploaded to the work’s assets folder when you tap the cloud button.',
-    'syn.new': 'New memo', 'tip.synNew': 'New memo\nWrite a new synopsis or idea right away. No need to pick a work.\nSaved memos pile up in [New memo] on the home screen, and go to the synopsis vault in Nado Cloud when you tap the cloud button at the top. Start a new work from them with [Import synopsis from cloud] in the Synopsis section of NadoBoard on PC.', 'syn.title': 'New memo', 'syn.hint': 'The first line becomes the title. Start a new work\'s synopsis from this text in NadoBoard on PC.', 'syn.ph': 'Write a synopsis or idea, or press [Speak]',
+    'syn.new': 'New memo', 'tip.synNew': 'New memo\nWrite a new synopsis or idea right away. No need to pick a work.\nSaved memos pile up in [Recent memos] on the home screen, and go to the synopsis vault in Nado Cloud when you tap the cloud button at the top. Start a new work from them with [Import synopsis from cloud] in the Synopsis section of NadoBoard on PC.', 'syn.title': 'New memo', 'syn.hint': 'The first line becomes the title. Start a new work\'s synopsis from this text in NadoBoard on PC.', 'syn.ph': 'Write a synopsis or idea, or press [Speak]',
     'tip.synPhoto': 'Attach photo\nTake or pick a photo for this memo. It goes to the synopsis vault with the memo when you tap the cloud button. When imported on PC, only the text goes into the synopsis.', 'tip.synSave': 'Save\nSave the memo on this phone and go back home. It goes to Nado Cloud when you tap the cloud button at the top.', 'syn.group': 'New memos {n}', 'tip.synOne': 'New memo\nTap to keep editing.\nPress and hold (or right-click) to select it. Then tap other memos to select or unselect them, and delete them all at once with [Delete] at the top.', 'syn.notUp': 'Not uploaded yet', 'syn.noTitle': 'No title',
     'syn.deleted': 'Memo deleted', 'syn.deletedN': '{n} memos deleted', 'tip.synUndo': 'Undo\nBring back the memo you just deleted.', 'tip.synPickDel': 'Delete\nDelete the selected memos at once. You can undo for a moment. Uploaded ones go to the cloud trash the next time you tap the cloud button (restorable for 30 days).',
     'tip.new': 'New memo\nWrite another memo for the same place.', 'tip.save': 'Save\nSave the memo on this phone. It goes to Nado Cloud when you tap the cloud button at the top.',
@@ -1029,6 +1105,9 @@ function applyI18n(root = document) {
 }
 /* 단색 선 아이콘 (이모지 아이콘 금지 — 대표님 규칙 2026-12-02) */
 const ICONS = {
+  play:'<path fill="currentColor" d="M6 4l13 8-13 8z"/>',
+  profile:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="9" r="3"/><path d="M6 20c0-7 12-7 12 0"/>',
+  dance:'<circle cx="13" cy="4" r="2"/><path d="M3 6l6 3 6-1 6-5M12 9l-2 6-6 1M10 15l6 1 3 5"/>',
   back: '<path d="M15 18l-6-6 6-6"/>', chev: '<path d="M9 6l6 6-6 6"/>',
   gear: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.7 3.7 0 0 1 17.5 18z"/>',
@@ -1204,7 +1283,7 @@ const VIEW_KEY = 'nadomemo-view';
 const viewHist = (v, again) => again ? history.replaceState({ v }, '') : history.pushState({ v }, '');
 function show(view, title, workId = '') {
   if (S.view === 'still' && view !== 'still') window.memoStill?.leave();
-  S.view = view;
+  S.view = view; document.body.dataset.screen = view;
   if (S.pick && view !== S.pickV) myPickEnd(true);
   if (view !== 'sheets' && SH.reel) { const r = SH.reel; SH.reel = null; r.res(null); } // 다른 화면으로 가면 고르지 않은 것으로
   try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ v: view, id: workId })); } catch { }
@@ -1344,6 +1423,7 @@ const masterPath = files => ['_마스터.ndc', '_master.ndc'].find(p => files[p]
 const legacyPath = files => ['구성.md', 'outline.md'].find(p => files[p]) || '';
 async function showWorks(fresh = true) {
   show('works'); history.replaceState({}, '');
+  $('#account-actions').hidden = true; $('#acct-toggle').setAttribute('aria-expanded','false');
   renderAcct(fresh);
   const box = $('#works');
   let ov = S.overview || await kv.get('ov');
@@ -1855,10 +1935,15 @@ $('#f-up').onchange = async e => {
    - 이용권 코드는 서버 /v1/pass/redeem 그대로(서버가 틀린 시도 수를 세어 막음). 코드는 저장하지 않는다.
    - 결제는 앱에서 처리하지 않는다: [AI 크레딧·요금제 보기]는 지금 있는 nadotool.com 요금 화면을 새 창으로 열기만(그 화면·결제 흐름은 손대지 않음, 토스 심사 중) */
 const PLANS_URL = 'https://nadotool.com/pricing.html';
+$('#acct-toggle').onclick = () => {
+  const box = $('#account-actions');
+  box.hidden = !box.hidden;
+  $('#acct-toggle').setAttribute('aria-expanded', String(!box.hidden));
+};
 async function renderAcct(fresh) {
   const box = $('#acct'); box.hidden = !prefs.token; if (!prefs.token) { CR.me = null; return creditRender(); }
   const sum = $('#acct-sum'), who = t('set.account', { email: prefs.email || '—' });
-  if (!sum.textContent) sum.textContent = who;
+  if (fresh || !sum.textContent) sum.textContent = who;
   if (!fresh || !navigator.onLine) return;
   try { const me = await aiCall('GET', '/v1/me'); creditSet(me); sum.textContent = who + ' · ' + t('acct.credits', { n: typeof me.credits === 'number' ? me.credits.toLocaleString() : '-' }) + (me.pass ? ' · ' + t('acct.hasPass') : ''); }
   catch (e) { if (e?.status === 401 || e?.code === 'forbidden') creditSet(null); sum.textContent = who + (e?.code === 'forbidden' ? ' · ' + t('acct.needAi') : ''); }
@@ -1881,6 +1966,7 @@ function creditRender() {
   const b = $('#b-credit'); if (!b) return;
   b.hidden = !prefs.token || !CR.me; if (b.hidden) return;
   const c = creditInfo(CR.me);
+  $('#credit-total').textContent = typeof CR.me.credits === 'number' ? t('acct.credits',{n:CR.me.credits.toLocaleString()}) : '';
   b.querySelector('.cbar i').style.width = (c.unl ? 100 : Math.max(c.pct, c.left > 0 ? 3 : 0)) + '%';
   b.dataset.low = !c.unl && c.pct < 10 ? '1' : '';
   b.setAttribute('aria-label', c.unl ? t('credit.t') : creditLine(c));
@@ -3185,13 +3271,26 @@ async function openSyn(again = false, x = null) {
 }
 async function renderSynList() {
   const list = await synAll(), box = $('#syn-box');
+  const expanded = !!S.pick || box.querySelector('[aria-expanded=true]') != null;
   if (!list.length) return box.replaceChildren();
-  box.replaceChildren(el('h3', { class: 'syn-h', text: t('syn.group', { n: list.length }) }), el('div', { id: 'syn-list', class: 'syn-list' }, ...list.map(x => {
+  const heading = el('div', {class:'home-head'}, el('h2',{class:'syn-h',text:t('home.recent')}));
+  const rows = el('div', { id: 'syn-list', class: 'syn-list' }, ...list.map(x => {
     const b = el('button', { class: 'ghost syn-c', 'data-id': x.id, 'data-tip-key': 'tip.synOne', on: { click: () => S.pick ? myPick(x.id, !S.pick.has(x.id)) : openSyn(false, x) } },
       el('b', { text: synTitle(x) }), el('span', { class: 'muted', text: myDate(x.at) + (x.dirty ? ' · ' + t('syn.notUp') : '') }));
     myHold(b, () => myPick(x.id, true));
     return b;
-  })));
+  }));
+  if (list.length > 3) {
+    const toggle = el('button', {class:'ghost','data-tip-key':'tip.recentMore','aria-controls':'syn-list'});
+    const expand = on => {
+      toggle.setAttribute('aria-expanded',String(on));
+      toggle.textContent = t(on ? 'home.less' : 'home.more',{n:list.length});
+      Array.from(rows.children).slice(3).forEach(b => { b.hidden = !on; });
+    };
+    toggle.onclick = () => expand(toggle.getAttribute('aria-expanded') !== 'true');
+    heading.append(toggle); expand(expanded);
+  }
+  box.replaceChildren(heading,rows);
   myPickPaint();
 }
 $('#b-syn-new').onclick = () => openSyn(false, null);

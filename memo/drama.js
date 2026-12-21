@@ -698,7 +698,7 @@
     source.connect(outputAudio);
     const stream = canvas.captureStream(30);
     for (const track of outputAudio.stream.getAudioTracks()) stream.addTrack(track);
-    let recorder, result, objectUrl;
+    let recorder, result, objectUrl, cleanup;
     try {
       const types = ['video/mp4;codecs=avc1.42001f,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
       const mimeType = types.find(type => MediaRecorder.isTypeSupported(type));
@@ -711,28 +711,33 @@
         recorder.onerror = e => reject(e.error || new Error('Video recording failed'));
       });
       result.catch(() => {});
+      // 12-22: 숨겨지면 requestAnimationFrame이 멈춰 녹화가 매달렸다 → 숨김 즉시 'hidden'으로 끝냄(재생기는 index.html memoStopAll이 멈춤)
+      let left; const gone = new Promise((_, reject) => { left = () => { if (document.hidden) reject(new Error('hidden')); }; document.addEventListener('visibilitychange', left); addEventListener('pagehide', left); });
+      gone.catch(() => {}); cleanup = () => { document.removeEventListener('visibilitychange', left); removeEventListener('pagehide', left); };
+      if (document.hidden) throw new Error('hidden');
       for (const [i, { blob, start, end }] of clips.entries()) {
         step?.(i);
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
-        await mediaEvent(video, 'loadeddata', () => { video.src = objectUrl; });
+        await Promise.race([mediaEvent(video, 'loadeddata', () => { video.src = objectUrl; }), gone]);
         const stop = Math.min(video.duration, end ?? video.duration);
         if (!Number.isFinite(stop) || stop - start < 0.08) throw new Error('Invalid trim range');
-        if (start > 0) await mediaEvent(video, 'seeked', () => { video.currentTime = start; });
+        if (start > 0) await Promise.race([mediaEvent(video, 'seeked', () => { video.currentTime = start; }), gone]);
         ctx.drawImage(video, 0, 0, 720, 1280);
         if (recorder.state === 'inactive') recorder.start(250);
         else recorder.resume();
-        await video.play();
-        await new Promise((resolve, reject) => {
+        await Promise.race([video.play(), gone]);
+        await Promise.race([gone, new Promise((resolve, reject) => {
           const deadline = performance.now() + (stop - start + 8) * 1000;
           const draw = () => {
-            if (document.hidden || performance.now() > deadline || video.error) { reject(new Error('Clip playback was interrupted')); return; }
+            if (document.hidden) { reject(new Error('hidden')); return; }
+            if (performance.now() > deadline || video.error) { reject(new Error('Clip playback was interrupted')); return; }
             ctx.drawImage(video, 0, 0, 720, 1280);
             if (video.currentTime >= stop || video.ended) { video.pause(); resolve(); }
             else requestAnimationFrame(draw);
           };
           requestAnimationFrame(draw);
-        });
+        })]);
         recorder.pause();
       }
       recorder.stop();
@@ -740,6 +745,7 @@
       if (!blob.size) throw new Error('Empty video');
       return blob;
     } finally {
+      cleanup?.();
       if (recorder && recorder.state !== 'inactive') recorder.stop();
       video.pause(); video.removeAttribute('src'); video.load();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -765,7 +771,7 @@
         state.output = result; await kv.put(outputKey(key), result);
         await keepOutput(key, draft, result);
         say(result.type.startsWith('video/mp4') ? labels('세로 영상이 준비됐어요.', 'Your portrait video is ready.') : labels('이 브라우저에서 WebM 영상으로 저장했어요.', 'This browser exported a WebM video.'));
-      }, () => say(labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
+      }, e => say(e?.message === 'hidden' ? labels('화면을 나가 멈췄어요, 다시 눌러 주세요.', 'Stopped because you left the screen. Tap again.') : labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
     } finally { if (audio) await audio.close().catch(()=>{}); }
   }
 

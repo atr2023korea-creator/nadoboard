@@ -154,6 +154,9 @@ const MemoDub = (() => {
     return [job.error || 'ai_failed', job.message, w.provider, w.model, w.reason, w.providerStatus ? String(w.providerStatus) : '', w.providerCode != null ? String(w.providerCode) : '', w.stage, w.detail, w.by, refund] // 12-22 서버가 입맞춤 실패에 model·providerStatus·detail도 줌
       .filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).filter((x,i,a) => a.indexOf(x) === i).join(' · ');
   };
+  // 말하는 사람 이름 ↔ 시트: 이름 그대로·'이름(시트 제목)'·성 뺀 이름(나도희 → 도희, 철칙과 같음)
+  const sameVoice = (name, r) => { const n = String(name || '').replace(/\s*[(（].*$/,'').trim(), who = String(r?.who || '').trim();
+    return !!n && !!who && (n === who || String(name).trim() === r.tag || (who.length >= 3 && n === who.slice(1))); };
   let activeJobs = 0;
   const waiting = [];
   async function slot(limit, fn) {
@@ -225,7 +228,17 @@ const MemoDub = (() => {
           const voice = el('select', {'aria-label':name}, ...voices.map(v=>el('option',{value:v.id,text:L(v.ko,v.en)||v.id})));
           const prev = await kv.get(prefix+'voice:'+name);
           // 12-22: 그 인물 시트의 목소리 설정(이 폰 설정 > PC 시트 '- AI 목소리:')이 먼저, 없으면 예전처럼 지난번 고른 목소리 → 기본
-          const ref = (item.refs || []).find(r => r.who === name) || ((item.refs || []).length === 1 ? item.refs[0] : null);
+          /* 12-22 대표님 "캐릭터시트의 음성 안따라간다": ① 원본 영상을 다시 쓰는 길([AI 더빙·입맞춤 다시]·영상 다시 쓰기)은 refs 가 비어(시트 그림을 안 보내므로) 시트 목소리를 못 찾았고,
+             ② 말하는 사람 이름이 시트 이름과 글자 그대로 같을 때만 찾아(성 뺀 이름·시트 제목·여러 시트) 지난번 고른 목소리나 기본 목소리로 몰래 떨어졌다
+             → 장면에 넣은 시트(voiceRefs)에서 같은 인물을 찾고, 하나면 그 시트, 여럿인데 모르면 가운데 창에서 고르게 함 */
+          const vrefs = (item.refs?.length ? item.refs : item.voiceRefs) || [];
+          let ref = vrefs.find(r => sameVoice(name, r)) || (vrefs.length === 1 ? vrefs[0] : null);
+          if (!ref && vrefs.length > 1) {
+            const pick = await dialog({title:t('vox.whoT'),why:t('vox.who',{s:item.label,line:text.slice(0,60)}),
+              buttons:[{key:'dlg.cancel',tip:'tip.cancel'},...vrefs.map((r,i)=>({key:r.who || r.tag,tip:'tip.voxWho',value:'r'+i}))]});
+            if (!/^r\d+$/.test(String(pick || ''))) return pre(t('reels.step.cancel'));
+            guard(); ref = vrefs[+pick.slice(1)];
+          }
           const sv = ref && window.memoSheetVox ? await window.memoSheetVox(ref) : null;
           voice.value = voices.some(v=>v.id===sv?.id) ? sv.id : voices.some(v=>v.id===prev) ? prev : voices[0].id;
           const range = (k,min,max,step,v,tip) => { const r = el('input',{type:'range',min,max,step,'aria-label':name+' · '+t('vox.'+k),'data-tip-key':tip}), out = el('span',{class:'muted'});

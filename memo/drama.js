@@ -832,7 +832,7 @@
     try {
       const items = [];
       const reuse = reuseClip;
-      const choices = new Map((checking.some(s=>!reuse(s) && s.cast.length) ? await rlSheetList() : []).filter(memoDramaSheet).map(r=>[r.sid,r]));
+      const choices = new Map((checking.some(s=>s.cast.length) ? await rlSheetList() : []).filter(memoDramaSheet).map(r=>[r.sid,r])); // 12-22: 원본 다시 쓰기 장면도 시트 목소리를 읽게
       if(!valid()) return;
       for(const s of checking) {
         const label = labels('장면 ','Scene ')+(draft.scenes.indexOf(s)+1);
@@ -857,7 +857,8 @@
             await window.memoMyKeep?.(blob,{kind:'drama',title:[dramaTitle(),label].filter(Boolean).join(' · ')});
           },
           id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making, makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
-          needSheet:!use && draft.cast.length>0, // dubbing.js 가 실제로 붙인 시트를 보내기 전에 다시 확인
+          needSheet:!use && draft.cast.length>0,
+          voiceRefs:s.cast.map(sid=>choices.get(sid)).filter(Boolean), // 12-22 목소리는 지금 클라우드 시트의 '- AI 목소리:' 줄 (원본 다시 쓰기에도) // dubbing.js 가 실제로 붙인 시트를 보내기 전에 다시 확인
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',
           seconds:s.seconds, emotion:s.emotion, original:blob && new Uint8Array(await blob.arrayBuffer()),

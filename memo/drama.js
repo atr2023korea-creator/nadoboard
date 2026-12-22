@@ -215,6 +215,11 @@
     const remaining = scenes.filter(s => needsWork(s) && !locked(s)).length;
     all.disabled = state.busy || !remaining;
     all.textContent = (remaining === scenes.length ? labels('모든 장면 만들기', 'Generate all scenes') : t('dr.all')) + ' (' + remaining + ')';
+    /* 12-22 대표님 "숏드라마 상단에다가 모든 장면 한번에 만드는 버튼 추가하자": 아래쪽 [모든 장면 만들기·남은 장면 만들기](b-dr-all)를 제목 줄로 꺼냄.
+       같은 함수(runScenes → MemoDub.run): 안 만든 장면만, 비용 창으로 장면 수·크레딧 확인, 서버 한도 안에서 동시 2개까지 보내고 아래 [멈추기]·진행 줄 그대로 */
+    const top = $id('du-all');
+    top.hidden = !scenes.length; top.disabled = all.disabled;
+    top.textContent = t('dr.allAi', { n: remaining });
     $id('dr-batch').hidden = !scenes.length;
     $id('dr-batch').replaceChildren(button(all.textContent, () => all.click(), all.disabled, 'pri'));
 
@@ -842,6 +847,7 @@
     finally { refreshing = false; $id('du-refresh').disabled = false; }
   };
   $id('b-dr-all').onclick = () => runScenes(state.draft.scenes.filter(x => needsWork(x) && !locked(x)));
+  $id('du-all').onclick = () => $id('b-dr-all').click();
   $id('b-dr-add').onclick = async () => {
     state.draft.input ??= inputOf(state.draft);
     const scene = { id: rlRid(), art:$id('rl-art').value, fields: Object.fromEntries(fields.map(key => [key, ''])), cast: [], seconds: 6 };

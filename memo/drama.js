@@ -141,6 +141,62 @@
     if (draft.scenes.some(s => s.pending)) { void bgCheck(); }
   }
 
+  /* 12-22 시트 정체(PC와 공통, 총괄22 승인): 캐릭터 하나 = 클라우드 '<인물>/' 시트 하나. 드라마를 열 때 옛 핀(작품 안 'w:'·옛 보관함 '<작품>/<인물>/')을 그 하나로 잇는다.
+     같은 그림이면 조용히, 다르면 가운데 창 세 가지(① 클라우드 판을 따르기 ② 이 작품 판을 원본으로 올리기 ③ 이름 바꿔 새 인물로). 어느 쪽이든 파일은 지우지 않음.
+     폰 안 초안만 바꾸고, 올리기는 ②·③을 누를 때만. 이미 만든 영상은 그대로(장면 판을 새 시트 번호로 맞춤, 만들 때 쓴 시트 판도 옮겨 '시트 새 판' 표시가 이어짐) */
+  const canonSid = sid => /^v:[^/:]+\/[^/]+$/.test(sid);
+  function relinkPin(c, n, pairs = []) {
+    const draft = state.draft, nc = rlPin(n);
+    draft.cast = draft.cast.map(x => x.sid === c.sid ? nc : x);
+    for (const s of draft.scenes) {
+      const kept = s.ready && !stale(s);
+      if (s.cast.includes(c.sid)) {
+        s.cast = s.cast.map(id => id === c.sid ? nc.sid : id);
+        if (s.sheetH && c.sid in s.sheetH) { s.sheetH[nc.sid] = s.sheetH[c.sid]; delete s.sheetH[c.sid]; }
+      }
+      if (pairs.length) for (const k of fields) if (s.fields[k]) s.fields[k] = renameText(s.fields[k], pairs);
+      if (kept) s.rendered = version(s); // 영상은 그대로
+    }
+  }
+  let linking = false;
+  async function linkCloud() {
+    const draft = state.draft, key = state.key;
+    if (linking || !draft?.cast?.some(c => !canonSid(c.sid)) || state.busy || draft.scenes.some(locked)) return;
+    linking = true;
+    try {
+      let list; try { list = await rlSheetList(); } catch { return; }
+      const ok = () => active() && state.key === key && state.draft === draft && !state.busy;
+      let changed = false;
+      for (const c of draft.cast.filter(c => !canonSid(c.sid))) {
+        if (!ok()) return;
+        const cur = list.find(y => y.sid === c.sid), who = String(c.who || cur?.who || '').trim();
+        const cands = list.filter(y => y.canon && y.who === who); if (!who || !cands.length) continue; // 아직 '<인물>/'로 옮기지 않은 인물은 옛 길 그대로
+        const target = cands.find(y => cur?.h && y.h === cur.h) || cands.find(y => (y.title || '') === (cur?.title || '')) || cands.find(y => y.base) || cands[0];
+        if (!cur || (target.h && target.h === cur.h)) { relinkPin(c, target); changed = true; continue; }
+        const name = el('input', { type: 'text', maxlength: '50', placeholder: t('chd.newPh'), 'aria-label': t('dr.link.nameL') });
+        const r = await dialog({ title: t('dr.link.t', { who }), why: t('dr.link.why', { who }), extra: el('label', {}, t('dr.link.nameL'), name),
+          buttons: [{ key: 'dr.link.cloud', tip: 'tip.drLinkCloud', value: 'cloud' }, { key: 'dr.link.rename', tip: 'tip.drLinkRename', value: 'rename' }, { key: 'dr.link.mine', tip: 'tip.drLinkMine', value: 'mine' }] });
+        if (!ok() || !draft.cast.includes(c)) return;
+        if (r === 'cloud') { relinkPin(c, target); changed = true; }
+        else if (r === 'mine' || r === 'rename') {
+          const ch = cur.src ? NadoMaster.parseCharacters(await fileText(cur.id, cur.src)).find(x => x.name === cur.who) : null;
+          if (r === 'mine') {
+            const look = String(ch?.look || '').replace(/\s*\n\s*/g, ' ').trim();
+            await chdUpload(target, { look: look || undefined, vox: cur.vox || undefined, img: await rlBytes(cur) }, true);
+            list = await rlSheetList(); const n = list.find(y => y.sid === target.sid);
+            if (n && ok()) { relinkPin(c, n); changed = true; }
+          } else {
+            const nm = chdSafe(name.value);
+            await chdCopy(cur, ch || { memo: '', look: '' }, { name: nm, look: String(ch?.look || '').replace(/\s*\n\s*/g, ' ').trim(), vox: cur.vox || '', img: null });
+            list = await rlSheetList(); const n = nm && list.find(y => y.canon && y.who === nm);
+            if (n && ok()) { relinkPin(c, n, who !== nm ? [[who, nm]] : []); changed = true; }
+          }
+        } // 창을 그냥 닫으면 이번에는 옛 길 그대로, 다음에 열 때 다시 물음
+      }
+      if (changed && ok()) { await save(); paint(); }
+    } catch (e) { if (active()) await problem(e); }
+    finally { linking = false; }
+  }
   async function selectMode(drama) {
     state.mode = drama;
     $id('b-rl-single').setAttribute('aria-pressed', String(!drama));
@@ -166,6 +222,7 @@
     $id('dr-idea').value = state.draft.idea;
     $id('dr-count').value = state.draft.count;
     paint();
+    void linkCloud(); // 옛 시트 핀을 클라우드 시트 하나로 (12-22)
   }
 
   const invalidateOutput = () => {

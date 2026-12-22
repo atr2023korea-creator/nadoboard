@@ -254,7 +254,7 @@
       await save(); paint();
     }, freeze, 'ghost dr-card-del'), freeze)));
     const latest = suggestions.at(-1) || '';
-    $id('dr-suggestion').hidden = !latest || latest === state.draft.idea;
+    $id('dr-suggestion').hidden = !latest || latest === state.draft.idea || latest === state.dropped; // 12-22 [버리기]로 닫은 추천은 숨김
     $id('dr-suggested').textContent = latest;
     $id('dr-scenes').replaceChildren(...scenes.map((scene, i) => sceneEditor(scene, i, open.has(scene.id))));
     fitDrama();
@@ -283,7 +283,7 @@
     if (scenes.length) $id('dr-batch').append(el('p',{class:'muted',text:t('dub.tip')}));
     $id('b-dr-export').disabled = freeze || !scenes.length || scenes.some(needsWork);
     $id('b-dr-write').disabled = freeze;
-    for (const id of ['b-dr-idea', 'b-dr-cast', 'b-dr-accept', 'dr-idea', 'dr-count']) $id(id).disabled = freeze;
+    for (const id of ['b-dr-idea', 'b-dr-cast', 'b-dr-accept', 'b-dr-drop', 'dr-idea', 'dr-count']) $id(id).disabled = freeze;
     paintOutput(); progress(); render();
   }
 
@@ -660,6 +660,12 @@
     state.draft.suggestions = [...suggestions.slice(-4), answer.text.trim().slice(0, 500)];
     await save(); say('');
   }, e => rlFail(e, 'text'));
+  /* 12-22 대표님 "추천 장면 버리기가 없다": 추천 아이디어 칸만 닫음. 적은 시놉시스는 그대로, 6초 되돌리기 */
+  $id('b-dr-drop').onclick = () => {
+    const latest = state.draft?.suggestions.at(-1), draft = state.draft; if (!latest) return;
+    state.dropped = latest; paint();
+    window.undoBar?.(t('ri.dropped'), 'tip.riUndo', () => { if (state.draft === draft && state.dropped === latest) { state.dropped = null; paint(); } });
+  };
   $id('b-dr-accept').onclick = async () => {
     const idea = state.draft.suggestions.at(-1);
     if (!idea) return;

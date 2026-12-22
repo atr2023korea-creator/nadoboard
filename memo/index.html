@@ -161,6 +161,7 @@ label[for]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :is(#rl-single-form,#still-form) #b-rl-idea{padding-inline:9px}
 :is(#rl-single-form,#still-form) #ri-status,:is(#rl-single-form,#still-form) #ri-preview{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 :is(#rl-single-form,#still-form) #ri-status:empty{display:none}
+#rl-ideas>label[for=rl-syn],#rl-syn{grid-column:1/-1;min-width:0}#rl-syn{width:100%;box-sizing:border-box}
 :is(#rl-single-form,#still-form) #rl-auto-note{padding:7px 10px;background:var(--chip);border-radius:9px;font-size:14px;text-align:center;color:var(--ink)}
 :is(#rl-single-form,#still-form) #b-rl-go{width:100%;min-height:50px;font-weight:700}
 @media(max-width:360px){
@@ -461,7 +462,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama55">
+<link rel="stylesheet" href="drama.css?v=drama56">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -560,7 +561,7 @@ header .icon:active{background:var(--chip)}
             <textarea id="dr-idea" rows="4" maxlength="2000" data-i18n-ph="dr.example"></textarea>
             <div class="du-help"><small class="muted" data-i18n="dr.ideaCost"></small><button id="b-dr-idea" data-i18n="ri.ask"></button></div>
           </div>
-          <div id="dr-suggestion" hidden><p id="dr-suggested"></p><button id="b-dr-accept" data-i18n="dr.accept"></button></div>
+          <div id="dr-suggestion" hidden><p id="dr-suggested"></p><div class="row"><button id="b-dr-drop" data-i18n="ri.drop" data-tip-key="tip.drDrop"></button><button id="b-dr-accept" data-i18n="dr.accept"></button></div></div>
           <button id="du-restore" class="ghost" hidden></button>
         </section>
         <section id="du-monitor" hidden>
@@ -634,12 +635,14 @@ header .icon:active{background:var(--chip)}
       <div id="rl-rate-row" class="row" hidden><label for="rl-rate" data-i18n="reels.rate"></label><select id="rl-rate" data-tip-key="tip.reelsRate"><option value="all" data-i18n="reels.rate.all"></option><option value="19" data-i18n="reels.rate.19"></option></select></div>
       <div id="rl-rate-note" class="muted" data-i18n="reels.rate.note" hidden></div>
       <div id="rl-ideas">
+        <label class="rl-label" for="rl-syn" data-i18n="dr.idea" data-tip-key="tip.riSyn"></label>
+        <textarea id="rl-syn" rows="3" maxlength="2000" data-i18n-ph="ri.synPh" data-tip-key="tip.riSyn"></textarea>
         <p class="muted rl-hint"><span data-i18n="rl.sketchHint"></span><span data-i18n="ri.cost"></span></p>
-        <button id="b-rl-idea" data-i18n="ri.ask" data-tip-key="tip.riAsk"></button>
+        <button id="b-rl-idea" data-i18n="ri.askScene" data-tip-key="tip.riAsk"></button>
         <div id="ri-status" class="muted" role="status"></div>
         <div id="ri-preview" hidden>
           <div id="ri-fields" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:10px 0"></div>
-          <button id="b-ri-use" class="pri" data-i18n="ri.use" data-tip-key="tip.riUse"></button>
+          <div class="row"><button id="b-ri-drop" data-i18n="ri.drop" data-tip-key="tip.riDrop"></button><button id="b-ri-use" class="pri" data-i18n="ri.use" data-tip-key="tip.riUse"></button></div>
         </div>
       </div>
       <div class="rl-form">
@@ -807,9 +810,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama55" defer></script>
-<script src="drama-ui.js?v=drama55" defer></script>
-<script src="drama.js?v=drama55" defer></script>
+<script src="dubbing.js?v=drama56" defer></script>
+<script src="drama-ui.js?v=drama56" defer></script>
+<script src="drama.js?v=drama56" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -880,7 +883,7 @@ const I18N = {
     'dub.prev':'이전 더빙본으로 바꾸기', 'tip.dub.prev':'이전 더빙본으로 바꾸기\n입맞춤을 다시 하기 전 더빙본과 지금 더빙본을 서로 바꿔요. 지우지 않아요.',
     'dub.reuse':'기존 원본 영상 사용 · 대사만 변경', 'dub.go':'만들기', 'dub.title':'한국어 음성 영상', 'dub.tip':'대사가 있으면 한국어 음성과 입 맞춤까지 자동으로 완성합니다. 한 장면에 한 명만 말할 수 있어요. 효과음은 괄호에 적어 주세요.',
     'rl.language':'언어', 'rl.korean':'한국어', 'reels.f.situation':'상황', 'reels.ph.situation':'약속 장소에 전 연인이 나타난다.', 'tip.reelsFSituation':'장면의 사건이나 갈등, 행동의 계기를 적어요.', 'rl.sketchHint':'* 표시는 필수예요. 상황에는 사건의 계기를 적어 주세요.', 'rl.auto':'대사가 있으면 더빙·입 맞춤 자동 적용', 'rl.speaking':'한국어 더빙·입 맞춤 자동 적용', 'rl.silent':'대사 없음 · 더빙과 입 맞춤 생략', 'rl.singleSpeaker':'한 사람이 말하는 대사만 입력해 주세요.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'영상 길이 1초 늘리기', 'rl.downSec':'영상 길이 1초 줄이기',
-    'ri.ask': 'AI 추천', 'ri.more': '다시 추천', 'ri.cost': '글 AI 크레딧 사용', 'ri.use': '이 장면 쓰기',
+    'ri.ask': 'AI 추천', 'ri.more': '다시 추천', 'ri.askScene': 'AI 장면 추천', 'ri.moreAi': 'AI 다시 추천', 'ri.drop': '버리기', 'tip.riDrop': '버리기\n이 추천 장면을 닫고 추천 전으로 돌아가요. 적어 둔 칸과 시놉시스는 그대로예요. 잠깐 동안 되돌릴 수 있어요. 크레딧이 들지 않아요.', 'ri.dropped': '추천 장면을 버렸어요', 'tip.riUndo': '되돌리기\n방금 버린 추천 장면을 다시 보여 줘요.', 'tip.drDrop': '버리기\n이 추천 아이디어를 닫아요. 시놉시스 칸에 적은 글은 그대로예요. 잠깐 동안 되돌릴 수 있어요. 크레딧이 들지 않아요.', 'tip.riSyn': '시놉시스 또는 아이디어\n줄거리나 아이디어를 적고 [AI 장면 추천]을 누르면 이 글을 따라 등장인물·분위기·장소·상황·행동·카메라를 채운 장면 하나를 추천해요. 비워 두면 고른 캐릭터로만 추천해요. 적은 글은 이 폰에 남아요.', 'ri.synPh': '예: 첫 출근 날, 엘리베이터에서 팀장과 단둘이 갇힌다.', 'ri.synConfirm': '적은 시놉시스를 Claude AI에 보내 그 내용대로 장면 하나를 추천받아요. 추천 1회에 글 AI 크레딧이 들어요. 영상은 자동으로 만들지 않아요.', 'ri.synSheetConfirm': '적은 시놉시스와 고른 시트 이름({tags})을 Claude AI에 보내 그 내용대로 장면 하나를 추천받아요. 시트 그림은 보내지 않아요. 추천 1회에 글 AI 크레딧이 들어요. 영상은 자동으로 만들지 않아요.', 'ri.cost': '글 AI 크레딧 사용', 'ri.use': '이 장면 쓰기',
     'ri.invalidName':'인물 이름과 시트 표기는 각각 줄바꿈 없이 80자까지 쓸 수 있어요.', 'ri.invalidSec':'영상 길이를 4~10초 사이의 정수로 입력해 주세요.', 'ri.checking':'선택한 시트를 확인하고 있어요.', 'ri.changed':'설정이 바뀌어 이전 추천을 적용하지 않았어요. 이미 보낸 요청은 크레딧을 사용할 수 있어요.',
     'ri.sheetConfirm':'{tags}\n\nClaude AI에 위 시트의 축소 이미지, 이름과 시트 제목, 외모·의상 설정(각 최대 240자)을 보내 {s}초 장면을 추천받아요. 추천 1회에 글 AI 크레딧을 최대 {c}개 사용해요. 영상은 자동으로 만들지 않아요.',
     'ri.confirm': '선택한 시트 없이 Claude가 한 장면을 추천해요. 추천할 때마다 글 AI 크레딧을 사용해요. 작성 중인 글과 사진은 보내지 않아요.',
@@ -892,7 +895,7 @@ const I18N = {
     'ri.keep': '입력 내용은 그대로예요. 다시 추천받으면 글 AI 크레딧이 들 수 있어요.', 'ri.balance': '이번 추천의 크레딧 처리 결과는 확인되지 않았어요.', 'ri.request': '문의용 요청 번호 · {v}',
     'ri.wait': 'Claude가 장면을 구상하고 있어요…', 'ri.ready': '추천 장면을 확인하세요.', 'ri.failed': '새 추천을 받지 못했어요. 다시 시도해 주세요.',
     'ri.replace': '장면 내용을 추천으로 바꿀까요? 선택한 시트, 그림체와 길이는 유지하고 새 영상 만들기로 전환해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
-    'tip.riAsk': 'AI 릴스 추천\n시트를 넣으면 해당 이미지를 읽고 영상 길이에 맞춰 추천해요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
+    'tip.riAsk': 'AI 장면 추천\n시놉시스 칸에 적었으면 그 글을 따라 장면 하나를 추천해요. 비워 두면 시트를 넣었을 때 해당 이미지를 읽고 영상 길이에 맞춰 추천해요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
     'dr.single': '릴스', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '캐릭터 시트 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
     'photo.make': '사진 그대로 등록', 'tip.photoMake': '사진 그대로 등록\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
@@ -1054,7 +1057,7 @@ const I18N = {
     'dub.prev':'Switch to previous dub', 'tip.dub.prev':'Switch to previous dub\nSwaps the dub from before the redo with the current dub. Nothing is deleted.',
     'dub.reuse':'Reuse original video · update dialogue only', 'dub.go':'Create', 'dub.title':'Korean voice video', 'dub.tip':'Spoken lines get Korean speech and lip sync automatically. Use one speaker per scene and put sounds in parentheses.',
     'rl.language':'Language', 'rl.korean':'Korean', 'reels.f.situation':'Situation', 'reels.ph.situation':'An ex shows up at the meeting spot.', 'tip.reelsFSituation':'What happens to trigger the action?', 'rl.sketchHint':'Fill in the starred fields, including place and time.', 'rl.auto':'Dialogue gets automatic dubbing and lip sync', 'rl.speaking':'Korean dubbing and lip sync on', 'rl.silent':'No dialogue · video only', 'rl.singleSpeaker':'Use one speaker per scene.', 'rl.longer':'▲', 'rl.shorter':'▼', 'rl.upSec':'Add one second', 'rl.downSec':'Remove one second',
-    'ri.ask': 'AI idea', 'ri.more': 'Try another', 'ri.cost': 'Uses text AI credits', 'ri.use': 'Use this scene',
+    'ri.ask': 'AI idea', 'ri.more': 'Try another', 'ri.askScene': 'AI scene idea', 'ri.moreAi': 'AI try another', 'ri.drop': 'Discard', 'tip.riDrop': 'Discard\nClose this suggested scene and go back to before the suggestion. What you wrote in the fields and the synopsis stays. You can undo for a moment. No credits used.', 'ri.dropped': 'Suggested scene discarded', 'tip.riUndo': 'Undo\nShow the suggested scene you just discarded again.', 'tip.drDrop': 'Discard\nClose this suggested idea. What you wrote in the synopsis box stays. You can undo for a moment. No credits used.', 'tip.riSyn': 'Synopsis or idea\nWrite a story or idea and tap [AI scene idea] to get one scene whose characters, mood, place, situation, action and camera follow this text. Leave it empty to get a suggestion from the chosen characters only. The text stays on this phone.', 'ri.synPh': 'e.g. On the first day at work, they get stuck alone in the elevator with the team lead.', 'ri.synConfirm': 'Send your synopsis to Claude AI and get one scene that follows it. Each suggestion uses text AI credits. No video is made automatically.', 'ri.synSheetConfirm': 'Send your synopsis and the chosen sheet names ({tags}) to Claude AI and get one scene that follows it. Sheet images are not sent. Each suggestion uses text AI credits. No video is made automatically.', 'ri.cost': 'Uses text AI credits', 'ri.use': 'Use this scene',
     'ri.invalidName':'Use a name and sheet tag of up to 80 characters each on a single line.', 'ri.invalidSec':'Enter a whole number from 4 to 10 seconds.', 'ri.checking':'Checking selected sheets…', 'ri.changed':'Settings changed. The previous suggestion was not applied. Requests already sent may use credits.',
     'ri.sheetConfirm':'{tags}\n\nSend resized sheet images, names, sheet titles and appearance and outfit details (up to 240 characters each) to Claude AI for a {s}-second scene. This uses up to {c} text AI credits. No video will be generated.',
     'ri.confirm': 'Claude will suggest one scene without character sheets. Each suggestion uses text AI credits. Your draft and images stay on this device.',
@@ -1066,7 +1069,7 @@ const I18N = {
     'ri.keep': 'Your inputs are unchanged. Asking again may use text AI credits.', 'ri.balance': 'The credit status of this suggestion is unconfirmed.', 'ri.request': 'Request ID for support · {v}',
     'ri.wait': 'Claude is writing a scene…', 'ri.ready': 'Review the suggested scene.', 'ri.failed': 'Could not get a new suggestion. Please try again.',
     'ri.replace': 'Use this suggestion for a new video? Selected sheets, art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
-    'tip.riAsk': 'AI reel idea\nSuggest a scene based on your selected sheet images and duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
+    'tip.riAsk': 'AI scene idea\nIf you wrote a synopsis, suggests one scene that follows it. If it is empty, suggests a scene from your selected sheet images and duration. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
     'dr.single': 'Reel', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
     'photo.make': 'Use original photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
@@ -2795,8 +2798,9 @@ function rlLoad() { let x = null; try { x = JSON.parse(localStorage.getItem(RL_D
 for (const q of [...RL_FIELDS.map(f => f[1]), '#rl-art', '#rl-sec']) for (const ev of ['input', 'change']) $(q).addEventListener(ev, rlSave);
 // [새로고침]: 이 화면의 값만 처음 상태로, 6초 동안 되돌리기. 만드는 중인 작업·만든 영상·[내 릴스]는 그대로
 $('#b-rl-reset').onclick = () => {
-  const old = rlValues(); void rlHistKeep(old); rlFill(null); rlSave();
-  undoBar(t('reels.resetDone'), 'tip.reelsUndo', () => { rlFill(old); rlSave(); });
+  const old = rlValues(), oldSyn = $('#rl-syn').value; void rlHistKeep(old); rlFill(null); rlSave();
+  const setSyn = v => { $('#rl-syn').value = v; try { localStorage.setItem('nadomemo-reels-syn', v); } catch { } }; setSyn(''); // 12-22 시놉시스 칸도 함께
+  undoBar(t('reels.resetDone'), 'tip.reelsUndo', () => { rlFill(old); rlSave(); setSyn(oldSyn); });
 };
 // 칸들을 차례대로 한 글로 (빈 칸은 뺌). 아무 칸에 길게 써도 그대로
 const rlFullText = () => RL_FIELDS.map(([k, q]) => { const v = $(q).value.trim(); return v ? t('reels.f.' + k) + ': ' + v.replace(/\s*\n\s*/g, ' ') : ''; }).filter(Boolean).join('\n');
@@ -3133,7 +3137,7 @@ async function riSheetImage(ref,side=1024) {
 }
 
 (() => {
-  const panel = $('#rl-ideas'), preview = $('#ri-preview'), ask = $('#b-rl-idea'), use = $('#b-ri-use');
+  const panel = $('#rl-ideas'), preview = $('#ri-preview'), ask = $('#b-rl-idea'), use = $('#b-ri-use'), drop = $('#b-ri-drop'), syn = $('#rl-syn');
   const rate = $('#rl-rate'), note = $('#ri-status');
   const seconds = () => Math.min(REELS.max, Math.max(REELS.min, Math.round(+$('#rl-sec').value || REELS.def)));
   const general = () => !rate || rate.value === 'all';
@@ -3142,8 +3146,8 @@ async function riSheetImage(ref,side=1024) {
   function paint() {
     panel.hidden = !general();
     preview.hidden = !suggestion;
-    ask.disabled = use.disabled = pending;
-    ask.dataset.i18n = suggestion ? 'ri.more' : 'ri.ask';
+    ask.disabled = use.disabled = drop.disabled = pending;
+    ask.dataset.i18n = suggestion ? 'ri.moreAi' : 'ri.askScene';
     ask.textContent = t(ask.dataset.i18n);
     $('#ri-fields').textContent = suggestion ? ['who','mood','place','situation','act','cam','line'].filter(k=>suggestion[k]).map(k=> t('reels.f.' + k) + ' · ' + suggestion[k]).join('\n') : '';
   }
@@ -3237,7 +3241,14 @@ async function riSheetImage(ref,side=1024) {
     pending = true; activeContext = ctx; paint();
     try {
       let payload;
-      if (pins.length) {
+      const idea = syn.value.trim(); ctx.syn = !!idea;
+      /* 12-22 대표님 "그냥 시놉시스 먼저 넣어서 추천 받고 싶다": 시놉시스 칸에 적었으면 그 글로 장면 하나.
+         서버 관문의 숏폼 드라마 대본 작업(memo-drama, 장면 1개)을 그대로 씀 → 적은 시놉시스와 고른 시트 이름만 보내고, 칸은 그 글을 따름(철칙 20·21) */
+      if (idea) {
+        if (!await confirm(ask.dataset.i18n, pins.length ? 'ri.synSheetConfirm' : 'ri.synConfirm', 'tip.riAsk', {s:sec, tags: pins.map(p=>p.tag).join(', ')})) return;
+        ctx.pins = pins;
+        payload = {task:'memo-drama', input:JSON.stringify({idea, cast:pins.map(({who,tag},i)=>({number:i+1, who:who || tag, sheet:tag}))}), sceneCount:1, maxTokens:640};
+      } else if (pins.length) {
         if (apiOf() !== NADO_API_DEFAULT) { note.textContent = t('ri.official'); return; }
         if (Number($('#rl-sec').value)!==sec) { note.textContent = t('ri.invalidSec'); return; }
         if (pins.length > REELS.maxSheets) { note.textContent = t('reels.tooMany',{n:pins.length,max:REELS.maxSheets}); return; }
@@ -3271,9 +3282,15 @@ async function riSheetImage(ref,side=1024) {
       const answer = await aiCall('POST', '/v1/ai/text', { requestId, rating:'all', maxTokens:650, ...payload }, !!pins.length);
       check(ctx);
       let scene;
-      try { scene = rlSceneFields(JSON.parse(answer.text)); } catch {}
+      if (ctx.syn) { // 숏폼 드라마 대본 꼴(장면 배열, cast = 시트 번호) → 릴스 칸
+        try { const [one] = JSON.parse(answer.text); const { cast: slots, ...rest } = one || {}; scene = rlSceneFields(rest);
+          if (scene && Array.isArray(slots) && pins.length) scene = {...scene, who: slots.filter(n => pins[n-1]).map(n => pins[n-1].tag).join(', ') || scene.who || ''};
+          if (scene) for (const [k] of RL_FIELDS) if (scene[k] == null) scene[k] = '';
+        } catch {}
+      } else try { scene = rlSceneFields(JSON.parse(answer.text)); } catch {}
       if (!scene || RL_FIELDS.some(([k,,required]) => typeof scene[k] !== 'string' || scene[k].length > 800 || (required && !scene[k].trim()))) throw { code: 'invalid_reel_idea' };
-      if (pins.length) {
+      if (ctx.syn) { /* 시놉시스 추천은 반복 피하기 목록에 넣지 않음 */ }
+      else if (pins.length) {
         if (scene.who !== pins.map(p=>p.tag).join(', ')) throw {code:'invalid_reel_idea'};
       } else history = [...history.slice(-4), scene.act.slice(0,180)];
       suggestion = scene; previewContext = ctx;
@@ -3285,7 +3302,7 @@ async function riSheetImage(ref,side=1024) {
       note.textContent = t('ri.failed');
       const y = e.why || {};
       const malformed = e.code === 'invalid_reel_idea' || (e.code === 'ai_failed' && ['invalid_reel_idea','invalid_reel_sheet_idea'].includes(y.reason));
-      if (!requestId || !(malformed || e.code === 'ai_empty' || (e.code === 'ai_failed' && y.reason === 'output_limit'))) return await problem(e);
+      if (ctx.syn || !requestId || !(malformed || e.code === 'ai_empty' || (e.code === 'ai_failed' && y.reason === 'output_limit'))) return await problem(e);
       const title = t(pins.length ? 'ri.noSheetScene' : 'ri.noScene', {s:sec});
       note.textContent = title;
       const refund = y.refund === 'refunded'
@@ -3298,6 +3315,15 @@ async function riSheetImage(ref,side=1024) {
       await offerLocal(ctx,sec,title,why);
     } finally { activeContext = null; pending = false; paint(); }
   };
+  /* 12-22 대표님 "나도메모 추천 장면 버리기가 없다": 추천 카드만 닫고 추천 전으로. 적은 칸·시놉시스는 그대로, 6초 동안 되돌리기 */
+  drop.onclick = () => {
+    if (pending || !suggestion) return;
+    const was = suggestion, wasCtx = previewContext, v = version;
+    suggestion = null; previewContext = null; note.textContent = ''; paint();
+    undoBar(t('ri.dropped'), 'tip.riUndo', () => { if (version !== v || suggestion || pending) return; suggestion = was; previewContext = wasCtx; note.textContent = t('ri.ready'); paint(); });
+  };
+  try { syn.value = localStorage.getItem('nadomemo-reels-syn') || ''; } catch { }
+  syn.addEventListener('input', () => { try { localStorage.setItem('nadomemo-reels-syn', syn.value); } catch { } });
   use.onclick = async () => {
     const ctx = previewContext, old = rlValues();
     if (pending || !suggestion || !ctx) return;

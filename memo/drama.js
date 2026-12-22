@@ -262,6 +262,13 @@
     const disabled = state.busy || locked(scene), editingDisabled = disabled || !!scene.request, freeze = state.busy || scenes.some(locked);
     const heading = `${labels('장면', 'Scene')} ${i + 1}${scene.pending ? ' · ' + labels('만드는 중', 'Generating') : scene.ready ? ' · ' + labels('영상 있음', 'Video ready') : ''}`;
     const note = el('p',{class:'muted',text:sheetSummary(scene, cast)});
+    /* 12-22 총괄22 '시트 새 판' 표시: 클라우드 시트가 원본이라 만든 뒤 시트가 고쳐질 수 있다. 이미 만든 영상은 그대로 두고, 만들 때 쓴 시트 판과 지금 클라우드 판이 다르면 한 줄만 알림(다시 만들기는 사람이 고름) */
+    if (scene.ready && scene.sheetH) {
+      sheetsP ??= rlSheetList().catch(() => { sheetsP = null; return []; });
+      sheetsP.then(list => {
+        if (Object.entries(scene.sheetH).some(([sid, h]) => { const r = list.find(y => y.sid === sid); return h && r && r.h && r.h !== h; })) note.textContent += ' · ' + t('dr.sheetNew');
+      });
+    }
     const auto = el('p', {class:'dr-auto', role:'status'});
     const showDub = () => {
       const line = scene.fields.line?.trim() ? MemoDub.dialogue(scene.fields.line) : null;
@@ -783,6 +790,7 @@
             await kv.persist(clipKey(key,s)+(dubbed?':dub':''),new Blob([bytes],{type:'video/mp4'}));
             if (!valid()) throw {code:'account_changed'};
             s.ready=true; s.dubbed=s.useDub=dubbed; s.rendered=version(s);
+            if (!use) s.sheetH=Object.fromEntries(refs.map(r=>[r.sid,r.h||''])); // 12-22: 만들 때 쓴 시트 판 (클라우드 시트가 새 판이면 장면에 '시트 새 판')
             if (dubbed || !MemoDub.dialogue(s.fields.line).text) void keepScene(draft,s,new Blob([bytes],{type:'video/mp4'})); // 장면이 끝남 → 저장소에도
             if (!dubbed) {
               s.sourceId=id;

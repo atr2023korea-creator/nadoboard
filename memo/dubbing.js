@@ -213,11 +213,11 @@ const MemoDub = (() => {
             const show = () => { out.textContent = k==='speed' ? '×'+(+r.value).toFixed(2) : (+r.value>0?'+':'')+r.value; }; r.value = String(v); show(); r.addEventListener('input',show);
             return {r,row:el('label',{},name+' · '+t('vox.'+k)+' ',out,r)}; };
           const speed = range('speed',0.5,2,0.05,sv?.speed ?? 1,'tip.voxSpeed'), pitch = range('pitch',-12,12,1,sv?.pitch ?? 0,'tip.voxPitch');
-          speakers.set(name,{voice,speed:speed.r,pitch:pitch.r});
+          speakers.set(name,{voice,speed:speed.r,pitch:pitch.r,emo:sv?.emotion || ''}); // 12-22 시트의 기본 감정(말투 칸, 자동이면 '')
           // 12-22 대표님 "목소리 조절 핸들은 생겼던데 그럼 목소리 듣기는??": 고른 목소리·빠르기·높낮이로 이 장면 대사 앞부분을 (시트 목소리 설정의 들어 보기와 같은 방식)
           const heard = el('p',{class:'muted',role:'status'});
           const tryBtn = el('button',{type:'button','data-tip-key':'tip.voxTryDub',text:t('vox.try')});
-          tryBtn.addEventListener('click',() => window.memoVoxTry?.({id:voice.value,speed:+speed.r.value,pitch:Math.round(+pitch.r.value)},text.slice(0,40),tryBtn,heard,prices));
+          tryBtn.addEventListener('click',() => window.memoVoxTry?.({id:voice.value,speed:+speed.r.value,pitch:Math.round(+pitch.r.value),emotion:sv?.emotion || ''},text.slice(0,40),tryBtn,heard,prices));
           window.memoVoxLabel?.(tryBtn,text.slice(0,40),prices); // 12-22: 버튼 글에 크레딧, 한 번 누르면 바로
           box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice), speed.row, pitch.row, el('div',{class:'row'},tryBtn), heard, ...(sv ? [el('p',{class:'muted',text:t('dub.fromSheet')})] : []));
         }
@@ -255,6 +255,7 @@ const MemoDub = (() => {
         p.voice=p.tune?.voice.value || '';
         p.speed=p.tune ? Math.min(2,Math.max(0.5,+p.tune.speed.value || 1)) : 1;
         p.pitch=p.tune ? Math.min(12,Math.max(-12,Math.round(+p.tune.pitch.value) || 0)) : 0;
+        p.emo=p.tune?.emo || '';
         p.keep=p.keepBox.checked;
       }
       const free=Math.max(0,(await bgLimit(2))-(await bgList()).length);
@@ -373,7 +374,7 @@ const MemoDub = (() => {
         if (text) {
           report(p,L('한국어 음성 생성 중','Creating voice'));
           await kv.persist(prefix+'voice:'+p.name,voice);
-          const emotion = item.emotion || ''; // 12-21 [AI 더빙·입맞춤 다시]의 감정 (서버 EMOTIONS, 비우면 자동)
+          const emotion = item.emotion || p.emo || ''; // 12-21 [AI 더빙·입맞춤 다시]의 감정 (서버 EMOTIONS) → 없으면 12-22 시트의 기본 감정 → 둘 다 없으면 자동
           const tune = {...(p.speed !== 1 ? {speed:p.speed} : {}), ...(p.pitch ? {pitch:p.pitch} : {})}, tuned = Object.keys(tune).length ? [tune] : []; // 12-22 시트 목소리 빠르기·높낮이 (기본값이면 예전 요청과 같은 서명)
           const audioId = await step('tts',[...(emotion ? [text,voice,emotion] : [text,voice]), ...tuned],{voice,text,...(emotion ? {emotion} : {}),...tune},p.tts);
           const sound = await get(audioId);

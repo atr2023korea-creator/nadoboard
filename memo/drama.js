@@ -583,6 +583,17 @@
       s.cast = [...s.cast, ...add.map(c => c.sid)]; delete s.reuseOriginal;
       notes.push(label + ' · ' + add.map(personOf).join(', '));
     }
+    /* 12-22 대표님 "시트 들어 간거 확인하고 만들었는데 나중에 보니까 시트 빠져 있다": 대본 AI가 장면의 인물 번호(cast)를 비워 주고 대본에도 이름이 없으면
+       (예: '한 여성이…') 그 장면은 시트 체크가 비어 시트 없이 영상을 요청했다 → 철칙 10-1(시트 무조건 첨부): 체크가 빈 장면에는 이 드라마에 고른 시트를 모두 넣음 */
+    for (const s of list) {
+      if (s.cast.length || !draft.cast.length) continue;
+      const seen = new Set(), all = [];
+      for (const c of draft.cast) { const p = personOf(c) || c.sid; if (!seen.has(p)) { seen.add(p); all.push(c); } }
+      const label = labels('장면 ', 'Scene ') + (draft.scenes.indexOf(s) + 1);
+      if (all.length > REELS.maxSheets) { void dialog({ title: t('sheet.missT'), why: t('sheet.tooMany', { s: label, n: REELS.maxSheets }), bad: true }); say(label + ' · ' + t('sheet.missT')); return false; }
+      s.cast = all.map(c => c.sid); delete s.reuseOriginal;
+      notes.push(label + ' · ' + all.map(personOf).join(', '));
+    }
     if (notes.length) { invalidateOutput(); await save(); paint(); toast(labels('대본에 나온 인물의 시트를 함께 보내요 · ', 'Also sending sheets for named characters · ') + notes.join(' / ')); }
     return true;
   }
@@ -823,6 +834,8 @@
         catch(e) { return say(label+' · '+e.message); }
         if (new Set(refs.map(x=>x?.who)).size !== refs.length) return say(label+labels(' · 같은 인물의 시트는 하나만 선택하세요.', ' · Choose one sheet per person.'));
         if (!scenes.includes(s)) continue;
+        // 12-22 철칙 10-1: 고른 시트가 있는데 이 장면 요청에 시트가 하나도 안 붙으면 보내지 않고 가운데 창
+        if (!use && draft.cast.length && !refs.length) { void dialog({title:t('sheet.missT'),why:t('sheet.miss',{s:label}),bad:true}); return say(label+' · '+t('sheet.missT')); }
         const blob = use ? await kv.get(clipKey(key,s)) : null;
         if (use && !blob) return say(label+' · '+t('my.gone'));
         if (!use && ['place','act','cam'].some(k=>!s.fields[k]?.trim()))
@@ -836,6 +849,7 @@
             await window.memoMyKeep?.(blob,{kind:'drama',title:[dramaTitle(),label].filter(Boolean).join(' · ')});
           },
           id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making, makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
+          needSheet:!use && draft.cast.length>0, // dubbing.js 가 실제로 붙인 시트를 보내기 전에 다시 확인
           sheetNote:use ? labels('저장한 원본 영상 사용 · 시트 변경은 적용되지 않아요.', 'Existing video · sheet changes do not apply.') : sheetSummary(s,refs.concat(draft.cast)),
           who:s.cast.length===1 ? draft.cast.find(c=>c.sid===s.cast[0])?.who : '',
           seconds:s.seconds, emotion:s.emotion, original:blob && new Uint8Array(await blob.arrayBuffer()),

@@ -373,7 +373,7 @@ const MemoDub = (() => {
              작업 번호가 이 실행의 기록(journal)에만 있어 앱을 다시 열거나 저장소를 새로고침해도 아무도 묻지 않았다. 다시 누르면 같은 기록으로 이어 받아 그제야 떴다.
              → 영상 작업 번호를 '만드는 중' 목록(rl-pending)에도 남겨 bgCheck(앱 켤 때·화면 돌아올 때·저장소 열 때)가 받아 저장소에 넣고, 잠깐 끊김은 다시 물음 */
           const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}} : null;
-          if (bgx) { BG.live.add(bgx.jobId); await bgRemember(bgx); bgShow(); }
+          if (bgx) { BG.live.add(bgx.jobId); window.memoMaking?.('bg:'+bgx.jobId,null); await bgRemember(bgx); bgShow(); } // 12-22: 같은 작업이 맨 위에 두 줄로 겹치지 않게
           try {
             let miss = 0;
             for (let n=0;n<600;n++) {
@@ -397,6 +397,8 @@ const MemoDub = (() => {
         p.saved = !!bytes; // 영상이 이미 폰([내 릴스])에 있음: 뒤 단계가 실패해도 영상은 남는다
         const sheets = bytes ? [] : await Promise.all(item.refs.map(rlPreparedSheet));
         guard();
+        // 12-22 철칙 10-1 (대표님 "시트 빠져 있다"): 시트를 골랐는데 요청에 붙을 시트가 없거나 모자라면 아무 단계도 보내지 않음(크레딧 안 빠짐) → 가운데 창
+        if (!bytes && ((item.needSheet && !sheets.length) || sheets.length !== (item.refs?.length || 0))) throw {code:'no_sheet',message:t('sheet.miss',{s:item.label})};
         if (text) {
           report(p,L('한국어 음성 생성 중','Creating voice'));
           await kv.persist(prefix+'voice:'+p.name,voice);
@@ -496,7 +498,8 @@ const MemoDub = (() => {
           }
           catch (e) {
             guard();
-            if (e.code === 'stopped') { report(p,t('stop.one')); continue; } // 멈춤: 실패로 두지 않음 (받은 것은 저장됨, [이어서 만들기]로 남은 단계만)
+            if (e.code === 'stopped') { report(p,t('stop.one')); continue; }
+            if (e.code === 'no_sheet') void dialog({title:t('sheet.missT'),why:e.message,bad:true}); // 멈춤: 실패로 두지 않음 (받은 것은 저장됨, [이어서 만들기]로 남은 단계만)
             const msg = e.message || e.code || 'network';
             if (e.code === 'rate_limited') void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:BG.max || free}),bad:true}); // 12-22 서버 동시 한도도 가운데 창으로
             /* 12-22 대표님 "릴스만들 때 다 만들어 졌는데 실패했다는 메세지가 떠": 영상은 이미 만들어 저장한 뒤(릴스는 [내 릴스], 드라마는 장면) 입 맞춤(립싱크) 단계가 실패해도

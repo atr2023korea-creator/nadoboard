@@ -50,7 +50,7 @@
   }
   async function showClip(i) {
     const s=model.scenes[i];
-    if (!s?.ready || model.stale.includes(i) || model.output || model.changed || model.freeze || panel.hidden || view.hidden) return clearPreview();
+    if (!s?.ready || model.stale.includes(i) || model.output || model.changed || model.freeze || model.running.includes(i) || panel.hidden || view.hidden) return clearPreview(); // 12-22 도는 장면만 막음
     const key=JSON.stringify([s.id,s.useDub,s.sourceId,s.rendered,s.start,s.end]);
     if (key===clipKey) return;
     clearPreview();
@@ -90,7 +90,8 @@
     get('du-feature').hidden=output;
     get('du-redo').hidden=output || !s;
     get('du-strip').hidden=output;
-    get('du-choose').hidden=output || i===lead || freeze;
+    const busyHere=freeze || (model.running || []).includes(i); // 12-22 장면 단위 잠금
+    get('du-choose').hidden=output || i===lead || busyHere;
     if (!s || output) return clearPreview();
     const f=s.fields;
     text('du-number', [i===lead?label('sample'):'',sceneName(i),seconds(s.seconds)].filter(Boolean).join(' · '));
@@ -99,7 +100,7 @@
     text('du-line',f.line || '');
     text('du-choose',label('choose'));
     get('du-edit').replaceChildren(svg('pen'),label('edit'));
-    get('du-edit').hidden=freeze;
+    get('du-edit').hidden=busyHere;
     get('du-redo').hidden=false;
     const mark=++redoMark;
     for (const [id,kind] of [['du-relip','relip'],['du-redub','redub'],['du-drop','drop']]) window.MemoDrama.redoWhy(i,kind).then(why=>{
@@ -108,11 +109,14 @@
     }).catch(()=>{});
     const strip=get('du-strip');
     const run=model.running || [];
-    const key=JSON.stringify([uiLang,lead,scenes.map(a=>[a.id,a.seconds,a.ready,a.failed]),model.stale,run]);
+    const steps=model.steps || [];
+    const key=JSON.stringify([uiLang,lead,scenes.map(a=>[a.id,a.seconds,a.ready,a.failed]),model.stale,run,steps]);
     if (key!==stripKey) {
       stripKey=key;
       strip.replaceChildren(...scenes.map((scene,j)=>{
-        const item=el('button',{'aria-label':[sceneName(j),seconds(scene.seconds),run.includes(j) ? t('redo.run') : ''].filter(Boolean).join(' · '),class:run.includes(j) ? 'run' : ''},el('strong',{},...(scene.ready&&!model.stale.includes(j)?[svg('play')]:[]),String(j+1).padStart(2,'0')),el('small',{text:clock(scene.seconds),dir:'ltr'}));
+        const on=run.includes(j); // 12-22 도는 장면 칸: 진행 표시(단계 글·움직이는 막대)와 말풍선
+        const item=el('button',{'aria-label':[sceneName(j),seconds(scene.seconds),on ? steps[j] || t('redo.run') : ''].filter(Boolean).join(' · '),class:on ? 'run' : '',...(on ? {'data-tip-key':'tip.drRunCell'} : {})},el('strong',{},...(scene.ready&&!model.stale.includes(j)?[svg('play')]:[]),String(j+1).padStart(2,'0')),
+          el('small',{text:on ? steps[j] || t('redo.run') : clock(scene.seconds),class:on ? 'du-run-step' : '',dir:on ? 'auto' : 'ltr'}),...(on ? [el('i',{class:'du-run-bar'})] : []));
         item.onclick=()=>{selection=scene.id; updateScene();};
         return item;
       }));
@@ -130,10 +134,14 @@
     const {phase,freeze,ready,output,remaining,canPause,paused,lead,scenes}=model;
     const btn=get('du-next'), engine=window.MemoDrama;
     let note='', name='', fn;
-    if (freeze) {
-      name=canPause&&!paused?label('pause'):t('ui.591');
-      if (canPause&&!paused) fn=()=>engine.pause();
+    const run=model.running || [];
+    if (canPause && !paused) { // 12-22: 도는 중이면 큰 버튼은 [멈추기]
+      name=label('pause'); fn=()=>engine.pause();
+    } else if (freeze || (paused && run.length)) {
+      name=t('ui.591');
       if (paused) note=label('paused');
+    } else if ((phase==='draft' || changing) && run.length) {
+      name=t('ui.591'); // 장면이 도는 동안 대본 다시 쓰기는 막음
     } else if (phase==='draft' || changing) {
       name=label('write'); note=label('cost');
       if (get('dr-idea').value.trim()) fn=()=>engine.writeAndSample();
@@ -141,6 +149,8 @@
       name=t('dr.download'); fn=()=>get('b-dr-download').click();
     } else if (ready) {
       name=t('dr.export'); fn=()=>get('b-dr-export').click();
+    } else if ((phase==='sample' && run.includes(lead)) || (phase==='review' && !remaining && run.length)) {
+      name=t('ui.591'); // 그 장면(들)이 도는 중 · 다른 장면 버튼은 위에서 그대로
     } else if (phase==='sample') {
       name=scenes[lead]?.failed || scenes[lead]?.queued || scenes[lead]?.request ? t('ui.597') : local('대표 장면 만들기',t('dub.go')+' · '+label('sample'));
       note=label('quote'); fn=()=>engine.makeSample(lead);
@@ -188,7 +198,7 @@
     get('du-input').hidden=!entry;
     get('du-monitor').hidden=entry;
     get('du-script').hidden=entry;
-    get('du-restore').hidden=!entry || !scenes.length || freeze;
+    get('du-restore').hidden=!entry || !scenes.length || freeze || !!model.locked;
     text('du-restore',label('restore'));
     get('du-change').disabled=freeze;
     get('du-options').replaceChildren(svg('gear'),label('settings'));
@@ -199,7 +209,7 @@
     text('du-summary',summary);
     get('du-change').replaceChildren(svg('pen'),local('메모 수정',t('dr.idea')));
     get('du-previous').hidden=!model.hasPrevious;
-    get('du-previous').disabled=freeze;
+    get('du-previous').disabled=freeze || !!model.locked;
     text('du-previous',t('dr.hist.btn',{n:model.histN||0})); // 12-22 이전 대본 여러 개
     text('du-guide-title',local('다음은 대본과 대표 장면 확인',label('script')+' · '+label('sample')));
     text('du-guide-text',local('대본을 읽고 대표 영상 한 장면을 먼저 보세요. 마음에 들면 나머지 장면을 한 번에 만들 수 있어요.',t('ui.618')));

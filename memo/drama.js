@@ -283,7 +283,8 @@
     if (scenes.length) $id('dr-batch').append(el('p',{class:'muted',text:t('dub.tip')}));
     $id('b-dr-export').disabled = freeze || !scenes.length || scenes.some(needsWork);
     $id('b-dr-write').disabled = freeze;
-    for (const id of ['b-dr-idea', 'b-dr-cast', 'b-dr-accept', 'b-dr-drop', 'dr-idea', 'dr-count']) $id(id).disabled = freeze;
+    $id('b-dr-cast').disabled = freeze;
+    for (const id of ['b-dr-idea', 'b-dr-accept', 'b-dr-drop', 'dr-idea', 'dr-count']) $id(id).disabled = state.busy; // 12-22 장면이 돌아도 추천 설정은 살림
     paintOutput(); progress(); render();
   }
 
@@ -412,14 +413,15 @@
   /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 이미 만든 영상은 다시 만들지 않고
      [AI 입맞춤 다시] = 지금 더빙 소리 그대로 원본 영상에 입만, [AI 더빙·입맞춤 다시] = 대사·감정 고쳐 목소리부터 (원본 영상 다시 쓰기 길) */
   async function relipScene(scene) {
-    if (!available() || !scene.ready || !scene.dubbed || scene.request) return;
+    if (!sceneFree(scene) || !scene.ready || !scene.dubbed || scene.request) return;
     if (!prefs.token) return loginFail({code:'no_auth'});
     const key=state.key, draft=state.draft, token=prefs.token, label=labels('장면 ','Scene ')+(draft.scenes.indexOf(scene)+1);
     const valid = () => active() && state.draft===draft && token===prefs.token && draft.scenes.includes(scene);
     const original=await kv.get(clipKey(key,scene)), dub=await kv.get(clipKey(key,scene)+':dub');
     if (!original) return say(label+' · '+t('relip.noSrc'));
     if (!dub) return say(label+' · '+t('relip.noDub'));
-    state.busy=true; work.set(scene,{phase:labels('입 맞춤 준비 중','Preparing sync'),running:true}); paint();
+    if (!sceneFree(scene)) return;
+    work.set(scene,{phase:labels('입 맞춤 준비 중','Preparing sync'),running:true}); paint(); // 이 장면만 잠금 (다른 장면 버튼은 그대로)
     try {
       await MemoDub.relip({
         id:scene.id, making:'relip', makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), original:new Uint8Array(await original.arrayBuffer()), dub:new Uint8Array(await dub.arrayBuffer()),
@@ -433,7 +435,7 @@
           invalidateOutput(); await kv.persist(key,draft);
         }
       }, m=>say(label+' · '+m), valid);
-    } finally { work.delete(scene); state.busy=false; if (active()) paint(); }
+    } finally { work.delete(scene); if (active()) paint(); }
   }
   /* 12-22 대표님 "뭐하고 있는지 안뜨는데??": 다시 하기가 비용 확인 창을 띄우기 전까지(가격·시트 읽기) 아무 표시가 없었고,
      끝나거나 실패한 한 줄은 맨 위 줄에서 바로 지워졌다 → 누르자마자 '비용 확인 중'을 띄우고 마지막 결과를 남김 + 한 줄 알림 */
@@ -445,7 +447,8 @@
   // 플레이어 아래 버튼(12-22): 쓸 수 없으면 까닭 한 줄(크레딧 안 씀). 빈 글이면 쓸 수 있음
   async function redoWhy(scene, kind) {
     if (!scene) return t('relip.why.notReady');
-    if (state.busy || !available()) return t('relip.why.busy');
+    if (locked(scene)) return t('relip.why.sceneBusy'); // 이 장면만 도는 중
+    if (!idle()) return t('relip.why.busy');
     if (kind==='drop') return scene.ready ? '' : t('dr.drop.none');
     if (scene.request) return t('relip.why.pending');
     if (!scene.ready) return t('relip.why.notReady');
@@ -457,7 +460,7 @@
     return '';
   }
   async function redubScene(scene) {
-    if (!available() || !scene.ready || scene.request) return;
+    if (!sceneFree(scene) || !scene.ready || scene.request) return;
     const key=state.key, label=labels('장면 ','Scene ')+(state.draft.scenes.indexOf(scene)+1);
     if (!(await kv.get(clipKey(key,scene)))) return say(label+' · '+t('relip.noSrc'));
     const line=el('textarea',{rows:3,maxlength:800}); line.value=scene.fields.line || '';
@@ -465,7 +468,7 @@
     emo.value=scene.emotion || '';
     const r=await dialog({title:t('redub.t'),why:t('redub.w'),extra:el('div',{class:'dub-panel'},el('label',{},t('reels.f.line'),line),el('label',{},t('redub.emo'),emo)),
       buttons:[{key:'dlg.cancel',tip:'tip.cancel'},{key:'redub.next',tip:'tip.redub.next',value:'go'}]});
-    if (r!=='go' || !available() || state.key!==key || !state.draft.scenes.includes(scene)) return;
+    if (r!=='go' || !sceneFree(scene) || state.key!==key) return;
     const old=scene.fields.line;
     scene.fields.line=line.value;
     if (visualChanged(scene)) { scene.fields.line=old; return say(label+' · '+t('redub.speaker')); } // 말하는 사람이 바뀌면 영상부터 다시 → 이 길에서는 하지 않음
@@ -479,7 +482,7 @@
     redoResult(scene,label);
   }
   async function swapDub(scene) {
-    if (!available() || !scene.prevDub) return;
+    if (!sceneFree(scene) || !scene.prevDub) return;
     const k=clipKey(state.key,scene), a=await kv.get(k+':dub'), b=await kv.get(k+':dub0');
     if (!a || !b) return;
     await kv.persist(k+':dub',b); await kv.persist(k+':dub0',a);
@@ -741,7 +744,11 @@
   const reuseClip = s => !!s.ready && !s.request && !visualChanged(s) && (s.reuseOriginal ?? (!s.dubbed || stale(s))) && !!MemoDub.dialogue(s.fields.line).text;
   const needsWork = s => !s.ready || stale(s) || !!s.queued || !!s.failed || !!s.request || (!s.dubbed && !!MemoDub.dialogue(s.fields.line).text);
   const locked = scene => !!scene.pending || work.has(scene);
-  const available = () => active() && state.mode && !!state.draft && !state.busy && !state.draft.scenes.some(locked);
+  const available = () => active() && state.mode && !!state.draft && !state.busy && !state.draft.scenes.some(locked); // 드라마 전체를 바꾸는 일(대본 쓰기·이어 붙이기·이전 대본)
+  /* 12-22 대표님 "ai 돌아갈 때 다른 작업 버튼 안 살아 난다": 한 장면만 도는데도 available()(어느 장면이든 돌면 false)로 모든 장면의 [AI 입맞춤 다시]·[AI 더빙·입맞춤 다시]·
+     [영상 버리기]·대표 고르기·남은 장면 만들기를 막았고, [AI 입맞춤 다시]는 끝날 때까지 state.busy(드라마 전체)를 잡았다 → 장면 단위: 도는 장면만 막음 */
+  const idle = () => active() && state.mode && !!state.draft && !state.busy;
+  const sceneFree = s => idle() && !!s && state.draft.scenes.includes(s) && !locked(s);
   function recommend(scenes) {
     const speaker = s => MemoDub.dialogue(s.fields.line).text;
     const i = scenes.findIndex(s=>s.cast.length===1 && speaker(s));
@@ -761,17 +768,18 @@
   function render() {
     if (!active() || !state.mode || !state.draft) return;
     const {draft,busy} = state, {scenes} = draft, lead=leadIndex(), changed=!!scenes.length && inputChanged(draft);
-    const running=scenes.some(locked), freeze=busy||running, remaining=scenes.filter(needsWork).length;
-    const ready=!!scenes.length && !remaining && !changed && !running;
+    // 12-22 장면 단위 잠금: freeze 는 드라마 전체 일(비용 확인·대본 쓰기·이어 붙이기)만, 도는 장면은 running 목록으로 화면이 그 장면만 막음
+    const running=scenes.some(locked), freeze=busy, remaining=scenes.filter(s=>needsWork(s)&&!locked(s)).length;
+    const ready=!!scenes.length && !scenes.some(needsWork) && !changed && !running;
     const output=ready && !!state.output;
-    const phase = running ? 'render' : changed || !scenes.length ? 'draft' : output ? 'save' :
+    const phase = changed || !scenes.length ? 'draft' : output ? 'save' :
       needsWork(scenes[lead]) ? 'sample' : 'review';
     $id('b-dr-export').disabled = !ready || freeze;
     $id('b-dr-all').disabled = changed || busy || !scenes.some(s=>needsWork(s)&&!locked(s));
-    const paused=scenes.some(s=>work.get(s)?.pause) || !!state.ctl?.halted;
-    const canPause=!paused && !!state.ctl && scenes.some(s=>work.has(s)); // 12-22: 만드는 중이면 언제나 [멈추기] (예전엔 대기 장면이 있을 때만)
+    const ctls=[...(state.ctls || [])], canPause=ctls.some(c=>!c.halted); // 12-22: 만드는 중이면 언제나 [멈추기] (예전엔 대기 장면이 있을 때만)
+    const paused=!canPause && (ctls.some(c=>c.halted) || scenes.some(s=>work.get(s)?.pause));
     window.MemoDramaUI?.render({draft,scenes,busy,locked:running,freeze,lead,remaining,ready,output,phase,changed,canPause,paused,hasPrevious:state.histN>0,histN:state.histN||0,
-      stale:scenes.flatMap((s,i)=>stale(s)?[i]:[]),running:scenes.flatMap((s,i)=>locked(s)?[i]:[])});
+      stale:scenes.flatMap((s,i)=>stale(s)?[i]:[]),running:scenes.flatMap((s,i)=>locked(s)?[i]:[]),steps:scenes.map(s=>locked(s)?labelOf(s):'')});
   }
   const labelOf = scene => {
     if (scene.pending) return labels('영상 생성 중', 'Generating video');
@@ -817,8 +825,8 @@
       if (!released) { released=true; state.busy=false; }
     }
     /* 12-22 대표님 "메모에 멈추기가 없다": 맨 위 줄 [멈추기]·화면의 [다음 장면부터 멈추기]가 같은 ctl.stop. 멈춘 뒤 [이어서 만들기] = 남은 장면 만들기 */
-    const ctl = {onStop:()=>pauseTasks(), resume:()=>{ if (!available()) return toast(t('stop.openDrama')); return makeRemaining(); }};
-    state.ctl = ctl;
+    const ctl = {onStop:()=>pauseTasks(), resume:()=>{ if (!idle()) return toast(t('stop.openDrama')); return makeRemaining(); }};
+    (state.ctls ??= new Set()).add(ctl); // 장면마다 따로 도는 실행이 여럿일 수 있음
     state.busy=true;
     say(labels('영상 제작 비용 확인 중…','Checking production costs…')); paint();
     try {
@@ -898,7 +906,7 @@
       },ctl);
     } catch(e) { if(valid()) say(e.message || e.code || 'network'); }
     finally {
-      if (state.ctl === ctl) state.ctl = null;
+      state.ctls?.delete(ctl); render();
       for(const s of scenes) work.delete(s);
       release(); if(active()) paint();
     }
@@ -1063,11 +1071,11 @@
 
   // Each action retains the provider's own consent. A cancelled script or sample never starts another stage.
   function setLead(index) {
-    if (!available() || !Number.isInteger(index) || !state.draft.scenes[index]) return;
+    if (!idle() || !Number.isInteger(index) || !state.draft.scenes[index]) return;
     state.draft.leadId = state.draft.scenes[index].id; void save(); render();
   }
   async function makeSample(index=leadIndex()) {
-    if (!available() || inputChanged(state.draft)) return;
+    if (!idle() || inputChanged(state.draft) || locked(state.draft.scenes[index] || {})) return;
     const { scenes } = state.draft, scene=scenes[index];
     if (!scene) return;
     setLead(index);
@@ -1084,12 +1092,12 @@
     return runScenes([scene],true);
   }
   async function makeRemaining() {
-    if (!available() || inputChanged(state.draft)) return;
+    if (!idle() || inputChanged(state.draft)) return;
     const draft=state.draft, token=prefs.token, key=state.key, {scenes}=draft;
     if (!scenes.length || needsWork(scenes[leadIndex()])) return;
-    if (!(await attachNamed(scenes.filter(s=>needsWork(s) && !reuseClip(s)))) || !available() || draft!==state.draft) return; // 시트를 넣은 뒤 아래 확인 기준을 잡음
+    if (!(await attachNamed(scenes.filter(s=>needsWork(s) && !locked(s) && !reuseClip(s)))) || !idle() || draft!==state.draft) return; // 시트를 넣은 뒤 아래 확인 기준을 잡음
     const snapshot=JSON.stringify(scenes.map(s=>[s.id,version(s)]));
-    const current=()=>available() && draft===state.draft && token===prefs.token && !inputChanged(draft) &&
+    const current=()=>idle() && draft===state.draft && token===prefs.token && !inputChanged(draft) &&
       snapshot===JSON.stringify(draft.scenes.map(s=>[s.id,version(s)]));
     // Check each retained clip before asking for a single additional credit.
     for (const s of scenes) if (!needsWork(s)) {
@@ -1101,7 +1109,7 @@
       }
     }
     if (!current()) return;
-    const rest=scenes.filter(needsWork);
+    const rest=scenes.filter(s=>needsWork(s) && !locked(s)); // 도는 장면은 그대로 두고 나머지만
     if (rest.length) await runScenes(rest);
     if (current() && !scenes.some(needsWork) && !state.output && !document.hidden) await exportMovie();
   }
@@ -1129,7 +1137,7 @@
       const label=labels('장면 ','Scene ')+(i+1);
       if (!(await confirm(t('dr.drop.ask',{s:label}),'dr.drop'))) return '';
       const key=state.key, draft=state.draft;
-      if (!available() || state.key!==key || state.draft!==draft || !draft.scenes.includes(scene) || !scene.ready) return '';
+      if (!sceneFree(scene) || state.key!==key || state.draft!==draft || !scene.ready) return '';
       const old={id:scene.id}, used=(await histList(key)).some(x=>x.draft?.scenes?.some(s=>s.id===old.id));
       const id=rlRid();
       for (const k of ['ready','dubbed','useDub','rendered','sourceId','prevDub','start','end','reuseOriginal','failed','failureMessage','queued','request','pending']) delete scene[k];
@@ -1187,7 +1195,7 @@
     pause() {
       if (!active() || !state.mode) return;
       pauseTasks();
-      state.ctl?.stop?.(); // 12-22: 이미 보낸 장면도 다음 단계(목소리→영상→입 맞춤)는 보내지 않음
+      for (const c of state.ctls || []) c.stop?.(); // 12-22: 이미 보낸 장면도 다음 단계(목소리→영상→입 맞춤)는 보내지 않음
       render();
     },
     restoreInput() {

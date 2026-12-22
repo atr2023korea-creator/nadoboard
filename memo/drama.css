@@ -84,6 +84,9 @@
 #du-strip button.run::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc);animation:du-run 1.2s ease-in-out infinite}
 @keyframes du-run{50%{opacity:.25}}
 #du-strip button small{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+#du-strip button small.du-run-step{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--acc);font-size:11px} /* 12-22 도는 장면 칸 진행 표시 */
+#du-strip .du-run-bar{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:200% 100%;animation:du-bar 1.4s linear infinite}
+@keyframes du-bar{from{background-position:100% 0}to{background-position:-100% 0}}
 #du-strip .ic{width:15px;height:15px;margin:0 4px 0 0;color:var(--acc);vertical-align:-2px}
 #du-choose{width:100%;margin-block-start:8px;background:var(--chip);color:var(--acc);font-weight:650}
 #du-script>.du-title{margin-block:10px 3px}

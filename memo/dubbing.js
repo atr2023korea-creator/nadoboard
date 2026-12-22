@@ -218,6 +218,7 @@ const MemoDub = (() => {
           const heard = el('p',{class:'muted',role:'status'});
           const tryBtn = el('button',{type:'button','data-tip-key':'tip.voxTryDub',text:t('vox.try')});
           tryBtn.addEventListener('click',() => window.memoVoxTry?.({id:voice.value,speed:+speed.r.value,pitch:Math.round(+pitch.r.value)},text.slice(0,40),tryBtn,heard,prices));
+          window.memoVoxLabel?.(tryBtn,text.slice(0,40),prices); // 12-22: 버튼 글에 크레딧, 한 번 누르면 바로
           box.append(el('label',{},name+' · '+L('한국어 목소리','Korean voice'),voice), speed.row, pitch.row, el('div',{class:'row'},tryBtn), heard, ...(sv ? [el('p',{class:'muted',text:t('dub.fromSheet')})] : []));
         }
         const detail=el('fieldset',{},el('legend',{text:item.label}),

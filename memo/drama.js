@@ -832,6 +832,15 @@
     if (state.key === key) paint();
   };
   window.memoDramaOwns = key => key === draftKey();
+  /* 12-22 대표님 "숏드라마 화면에 새로고침 버튼이 없다": 이 화면(릴스 화면 안)은 글을 쓰는 화면이라 당겨서 새로고침이 막혀 있다.
+     → [새로고침]은 앱을 다시 읽지 않고 서버에 만드는 중인 작업을 다시 묻고(bgCheck, 다 된 장면은 받아 옴) 시트 목록을 새로 받아 화면만 다시 그린다. 쓰던 글은 그대로 */
+  let refreshing = false;
+  $id('du-refresh').onclick = async () => {
+    if (refreshing || !state.mode || !active()) return;
+    refreshing = true; $id('du-refresh').disabled = true;
+    try { sheetsP = null; await bgCheck(); paint(); }
+    finally { refreshing = false; $id('du-refresh').disabled = false; }
+  };
   $id('b-dr-all').onclick = () => runScenes(state.draft.scenes.filter(x => needsWork(x) && !locked(x)));
   $id('b-dr-add').onclick = async () => {
     state.draft.input ??= inputOf(state.draft);

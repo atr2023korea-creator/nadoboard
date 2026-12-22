@@ -16,6 +16,7 @@
 #dr-panel button.ghost{font-size:14px;font-weight:650;color:var(--acc);padding-inline:4px}
 #dr-panel :is(h2,h3,p){margin:0}
 #dr-panel .du-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#dr-panel .du-tr{display:flex;align-items:center;gap:8px}
 #dr-panel h2{font-size:24px;line-height:1.27;text-wrap:balance}
 #dr-panel h3{font-size:18px;line-height:1.45}
 #dr-panel .du-title .muted{white-space:nowrap;font-variant-numeric:tabular-nums}

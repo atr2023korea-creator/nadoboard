@@ -463,6 +463,12 @@
       $id('dr-idea').value = text; $id('dr-idea').dispatchEvent(new Event('input', {bubbles:true})); fitDrama();
     }
   };
+  /* 12-22 대표님 "드라마 만들기 밑에 릴스 만들기 버튼도 넣자": 숏드라마 버튼과 같은 방식으로 메모 글을 일반 릴스로(행동 칸, 바꾸기 전 글은 이전 대본 목록에) */
+  $id('b-syn-reel').onclick = async () => {
+    const text = $id('syn-text').value.trim().slice(0, 2000);
+    openReels(); await selectMode(false);
+    if (text && typeof window.memoReelFromMemo === 'function') window.memoReelFromMemo(text);
+  };
   $id('dr-idea').oninput = e => { if (!active()) return; state.draft.idea = e.target.value; void save(); render(); };
   $id('dr-count').onchange = e => { if (!active()) return; state.draft.count = countValue(e.target.value); e.target.value = state.draft.count; void save(); render(); };
   $id('b-dr-cast').onclick = () => pickCast();

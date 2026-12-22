@@ -45,7 +45,11 @@ const MemoDub = (() => {
   const aiSound = () => { try { return localStorage.getItem('nadomemo-ai-sound') !== '0'; } catch { return true; } };
   const aiOn = item => isReel(item) && aiSound();
   // quiet: 0 = 소리 줄 없음, 1·2 = QUIET 줄, 안 줌 = 값 묻기용(붙을 수 있는 가장 긴 글: 창에서 끌 수도 있으므로)
-  const extraLines = (item, text, quiet) => { const q = quiet === undefined ? (soundCue(item.fields) ? 2 : 1) : quiet; return [item.refs?.length ? RL_ANON : '', !text && QUIET[q] ? QUIET[q] : ''].filter(Boolean); };
+  // 드라마 대사 빈 장면 (12-22 대표님 "드라마는 대사 없으면 대사는 안 하게만 하고" → "응, 살려"): 말만 막고 효과음·배경음은 살리는 줄 (긍정문)
+  const QUIET_DRAMA = { 1: '소리: 대사 칸이 비어 있다. 이 샷의 소리는 장면에 어울리는 효과음·배경음·주변 환경음이고, 인물은 말없이 표정과 몸짓으로 연기한다.',
+    2: '소리: 대사 칸이 비어 있다. 이 샷의 소리는 작가 글에 적힌 소리와 장면에 어울리는 효과음·배경음·주변 환경음이고, 인물은 말없이 표정과 몸짓으로 연기한다.' };
+  const extraLines = (item, text, quiet) => { const q = quiet === undefined ? (soundCue(item.fields) ? 2 : 1) : quiet, lines = isReel(item) ? QUIET : QUIET_DRAMA;
+    return [item.refs?.length ? RL_ANON : '', !text && lines[q] ? lines[q] : ''].filter(Boolean); };
   const withExtra = (input, item, text) => { const x = extraLines(item, text); return x.length ? input + '\n' + x.join('\n') : input; };
   function silence(bytes) { // MP4의 소리 트랙만 뺌. 읽지 못하는 꼴(조각 MP4 등)이면 그대로 돌려줌
     try {

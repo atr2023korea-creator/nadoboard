@@ -757,8 +757,8 @@
       needsWork(scenes[lead]) ? 'sample' : 'review';
     $id('b-dr-export').disabled = !ready || freeze;
     $id('b-dr-all').disabled = changed || busy || !scenes.some(s=>needsWork(s)&&!locked(s));
-    const canPause=scenes.some(s=>work.has(s) && !work.get(s).running && !work.get(s).pause);
-    const paused=scenes.some(s=>work.get(s)?.pause);
+    const paused=scenes.some(s=>work.get(s)?.pause) || !!state.ctl?.halted;
+    const canPause=!paused && !!state.ctl && scenes.some(s=>work.has(s)); // 12-22: 만드는 중이면 언제나 [멈추기] (예전엔 대기 장면이 있을 때만)
     window.MemoDramaUI?.render({draft,scenes,busy,locked:running,freeze,lead,remaining,ready,output,phase,changed,canPause,paused,hasPrevious:state.histN>0,histN:state.histN||0,
       stale:scenes.flatMap((s,i)=>stale(s)?[i]:[]),running:scenes.flatMap((s,i)=>locked(s)?[i]:[])});
   }
@@ -805,6 +805,9 @@
     function release() {
       if (!released) { released=true; state.busy=false; }
     }
+    /* 12-22 대표님 "메모에 멈추기가 없다": 맨 위 줄 [멈추기]·화면의 [다음 장면부터 멈추기]가 같은 ctl.stop. 멈춘 뒤 [이어서 만들기] = 남은 장면 만들기 */
+    const ctl = {onStop:()=>pauseTasks(), resume:()=>{ if (!available()) return toast(t('stop.openDrama')); return makeRemaining(); }};
+    state.ctl = ctl;
     state.busy=true;
     say(labels('영상 제작 비용 확인 중…','Checking production costs…')); paint();
     try {
@@ -878,9 +881,10 @@
         }
         await kv.persist(key,draft);
         release(); paint();
-      });
+      },ctl);
     } catch(e) { if(valid()) say(e.message || e.code || 'network'); }
     finally {
+      if (state.ctl === ctl) state.ctl = null;
       for(const s of scenes) work.delete(s);
       release(); if(active()) paint();
     }
@@ -941,7 +945,19 @@
     });
   }
 
-  async function joinClips(clips, audio, step) {
+  function pauseTasks() {
+    if (!active() || !state.mode || !state.draft) return;
+    for (const s of state.draft.scenes) {
+      const task=work.get(s);
+      if (task && !task.running) {
+        task.pause=true;
+        task.phase=labels('대기 중단 · 다시 시작','Queue paused · restart');
+      }
+    }
+    progress(); render();
+  }
+  // ctl (12-22 [멈추기]): ctl.halted 면 다음 장면으로 가지 않고, ctl.stop() 은 지금 장면도 바로 끊음 → Error('stopped')
+  async function joinClips(clips, audio, step, ctl) {
     const canvas = el('canvas', { width: 720, height: 1280 });
     const ctx = canvas.getContext('2d');
     const video = el('video', { playsinline: true, preload: 'auto' });
@@ -964,10 +980,11 @@
       });
       result.catch(() => {});
       // 12-22: 숨겨지면 requestAnimationFrame이 멈춰 녹화가 매달렸다 → 숨김 즉시 'hidden'으로 끝냄(재생기는 index.html memoStopAll이 멈춤)
-      let left; const gone = new Promise((_, reject) => { left = () => { if (document.hidden) reject(new Error('hidden')); }; document.addEventListener('visibilitychange', left); addEventListener('pagehide', left); });
+      let left; const gone = new Promise((_, reject) => { left = () => { if (document.hidden) reject(new Error('hidden')); }; if (ctl) ctl.stop = () => reject(new Error('stopped')); document.addEventListener('visibilitychange', left); addEventListener('pagehide', left); });
       gone.catch(() => {}); cleanup = () => { document.removeEventListener('visibilitychange', left); removeEventListener('pagehide', left); };
       if (document.hidden) throw new Error('hidden');
       for (const [i, { blob, start, end }] of clips.entries()) {
+        if (ctl?.halted) throw new Error('stopped');
         step?.(i);
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
@@ -1012,18 +1029,21 @@
     if (!Audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return say(labels('이 브라우저에서 영상 합치기를 지원하지 않아요. 최신 Chrome에서 열어 주세요.', 'This browser cannot join video clips. Open Memo in a recent Chrome browser.'));
     const draft=state.draft, token=prefs.token, key=state.key;
     let audio;
+    const ctl = {};
     try {
       await busy(labels('영상을 이어 붙이는 중이에요. 이 화면을 열어 두세요.', 'Joining video clips. Keep this screen open.'), async () => {
+        window.memoMakingStop?.('drama:busy', () => { ctl.halted = true; ctl.stop?.(); }); // 12-22 맨 위 줄 [멈추기] (폰 안에서 하는 일이라 크레딧 없음)
         audio = new Audio();
         await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
         const clips = await Promise.all(state.draft.scenes.map(async scene => ({ blob: await kv.get(activeClip(key, scene)), start: scene.start || 0, end: scene.end })));
         if (clips.some(x => !x.blob) || state.draft!==draft || !active()) throw new Error('Missing clip');
-        const result = await joinClips(clips, audio);
+        if (ctl.halted) throw new Error('stopped');
+        const result = await joinClips(clips, audio, undefined, ctl);
         if (!active() || state.draft!==draft || token!==prefs.token) return;
         state.output = result; await kv.put(outputKey(key), result);
         await keepOutput(key, draft, result);
         say(result.type.startsWith('video/mp4') ? labels('세로 영상이 준비됐어요.', 'Your portrait video is ready.') : labels('이 브라우저에서 WebM 영상으로 저장했어요.', 'This browser exported a WebM video.'));
-      }, e => say(e?.message === 'hidden' ? labels('화면을 나가 멈췄어요, 다시 눌러 주세요.', 'Stopped because you left the screen. Tap again.') : labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
+      }, e => say(e?.message === 'stopped' || ctl.halted ? t('stop.joinT') : e?.message === 'hidden' ? labels('화면을 나가 멈췄어요, 다시 눌러 주세요.', 'Stopped because you left the screen. Tap again.') : labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
     } finally { if (audio) await audio.close().catch(()=>{}); }
   }
 
@@ -1074,13 +1094,14 @@
   window.MemoDrama = {
     renameText, // 이름 바꾸기 (12-22)
     // 저장소 이어 붙이기 (12-22): 이 폰 안에서 joinClips 로 (크레딧 없음). step(i)로 몇 번째인지 알림
-    async join(blobs, step) {
+    async join(blobs, step, ctl) {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('unsupported');
       const audio = new Audio();
       try {
         await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
-        return await joinClips(blobs.map(blob => ({ blob, start: 0 })), audio, step);
+        if (ctl?.halted) throw new Error('stopped');
+        return await joinClips(blobs.map(blob => ({ blob, start: 0 })), audio, step, ctl);
       } finally { await audio.close().catch(()=>{}); }
     },
     writeAndSample:()=>writeScript(true), makeSample, makeRemaining, setLead,
@@ -1151,14 +1172,9 @@
     },
     pause() {
       if (!active() || !state.mode) return;
-      for (const s of state.draft.scenes) {
-        const task=work.get(s);
-        if (task && !task.running) {
-          task.pause=true;
-          task.phase=labels('대기 중단 · 다시 시작','Queue paused · restart');
-        }
-      }
-      progress(); render();
+      pauseTasks();
+      state.ctl?.stop?.(); // 12-22: 이미 보낸 장면도 다음 단계(목소리→영상→입 맞춤)는 보내지 않음
+      render();
     },
     restoreInput() {
       if (!available() || !state.draft.input) return;

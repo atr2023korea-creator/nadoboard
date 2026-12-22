@@ -145,7 +145,7 @@
       name=scenes[lead]?.failed || scenes[lead]?.queued || scenes[lead]?.request ? t('ui.597') : local('대표 장면 만들기',t('dub.go')+' · '+label('sample'));
       note=label('quote'); fn=()=>engine.makeSample(lead);
     } else {
-      name=scenes.some(s=>s.request||s.failed||s.queued)?t('dr.all'):label('produce');
+      name=scenes.some(s=>s.queued&&!s.failed&&!s.request)?t('stop.resume'):scenes.some(s=>s.request||s.failed||s.queued)?t('dr.all'):label('produce'); // 12-22 멈춘 뒤 [이어서 만들기]
       note=local('대표 장면 재사용 · 남은 '+remaining+'장면만 제작 · 비용 확인 후 진행',t('dr.all')+' ('+remaining+') · '+label('quote'));
       fn=()=>engine.makeRemaining();
     }

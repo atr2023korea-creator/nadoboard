@@ -162,14 +162,33 @@ const MemoDub = (() => {
     try { return await fn(); }
     finally { if (waiting.length) waiting.shift()(); else activeJobs--; }
   }
-  async function run(items, notify, valid = () => true, accepted = async () => {}) {
+  /* 12-22 대표님 "메모에 멈추기가 없다": ctl.stop() (맨 위 줄 [멈추기]·숏폼 드라마 [다음 장면부터 멈추기])
+     - 아직 시작하지 않은 장면은 보내지 않음
+     - 이미 서버에 보낸 요청은 끝까지 받아 저장만 하고, 다음 단계(목소리→영상→입 맞춤)는 새로 보내지 않음 (step 이 새 요청 직전에 halt)
+     - 끝나면 '{d}개 만들었고 {n}개 멈췄어요' 한 줄 + [이어서 만들기] (ctl.resume 이 있으면 그것, 없으면 남은 것만 다시 run).
+       같은 기록(journal)으로 이어 가므로 이미 만든 단계는 다시 보내지 않음(크레딧 다시 안 나감) */
+  async function run(items, notify, valid = () => true, accepted = async () => {}, ctl = {}) {
     if (!prefs.token) return loginFail({code:'no_auth'});
     const token = prefs.token, owner = prefs.email, server = apiOf(), prefix = 'memo-dub:' + server + ':' + owner + ':';
     const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
     const shown = new Set(); // 맨 위 '만드는 중' 줄 (12-22): 이 실행이 띄운 것은 끝날 때 마지막 한 줄만 잠깐 남기고 거둠
     // 12-22 대표님 "릴스도 만들기 했는데 안뜨는데???": 확인 창 전(가격·서버 사전 확인)과 그만둔 때·멈춘 때도 맨 위 줄과 화면 줄에 한 줄
-    const pre = msg => { notify(msg); for (const item of items) { const id = 'dub:'+token+':'+(item.bar || item.id); shown.add(id); window.memoMaking?.(id,{kind:item.making || 'reels',title:item.makingTitle || item.label,step:msg}); } };
+    let halted = false, endWith = null, plans = [];
+    const finished = new Set();
+    const halt = () => { if (halted) throw {code:'stopped',message:t('stop.one')}; };
+    const stopNow = () => { if (halted) return; halted = true; ctl.halted = true; try { ctl.onStop?.(); } catch {} notify(t('stop.waitWhy')); };
+    ctl.stop = stopNow;
+    const mark = id => { shown.add(id); window.memoMakingStop?.(id,stopNow); }; // 맨 위 줄에 [멈추기]
+    const stopped = () => { // 멈춘 뒤 한 줄 + [이어서 만들기]
+      const left = plans.filter(p=>!finished.has(p));
+      if (plans.length && !left.length) return; // 멈추기 전에 보낸 것으로 다 끝남
+      const msg = t('stop.sum',{d:finished.size,n:plans.length ? left.length : items.length});
+      notify(msg);
+      const again = ctl.resume || (() => run(left.length ? left.map(p=>p.item) : items, notify, valid, accepted));
+      endWith = {msg, resume:again};
+    };
+    const pre = msg => { notify(msg); for (const item of items) { const id = 'dub:'+token+':'+(item.bar || item.id); window.memoMaking?.(id,{kind:item.making || 'reels',title:item.makingTitle || item.label,step:msg}); mark(id); } };
     try {
       pre(t('redo.check'));
       const parsedItems = items.map(item=>({item,parsed:dialogue(item.fields.line)}));
@@ -182,7 +201,7 @@ const MemoDub = (() => {
       guard();
       if (!prices.memoDub || (spoken && !voices?.length)) stop(L('서버에서 통합 제작을 지원하지 않아요.', 'Integrated generation unavailable.'));
       const box = el('div', {class:'dub-panel'});
-      const speakers = new Map(), plans = [];
+      const speakers = new Map();
       const yes = (why,extra,key) => confirmCost(guard,why,extra,key);
       /* 12-22 총괄: 이어 받기만 할 때는 비용 창 없이. execute 와 같은 기록(journal)을 읽기만 해서 본다.
          대사 없는 영상만 제작이고 글 결과와 영상 작업 번호가 모두 남아 있을 때만 '추가 크레딧 없음'(서버도 같은 요청 번호는 한 번만 처리).
@@ -248,6 +267,7 @@ const MemoDub = (() => {
       if (!plans.length) return pre(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
       guard();
+      if (halted) return stopped(); // 비용 확인 전에 멈춤: 아무것도 보내지 않음
       if (plans.every(p=>p.resumeOnly)) pre(t('dub.resumeFree'));
       else if (pre(t('reels.step.wait')), !await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return pre(t('reels.step.cancel'));
       guard();
@@ -265,12 +285,13 @@ const MemoDub = (() => {
       }
       pre(L('대기','Queued'));
       guard();
+      if (halted) return stopped();
       await accepted();
       let approval = Promise.resolve();
       const statuses = new Map(plans.map(p=>[p.item.label,L('대기','Queued')]));
       const report = (p,msg) => {
         p.item.phase?.(msg); statuses.set(p.item.label,msg); notify([...statuses].map(([k,v])=>k+' · '+v).join('\n'));
-        const id = 'dub:'+token+':'+(p.item.bar || p.item.id); shown.add(id); window.memoMaking?.(id,{kind:p.item.making || 'reels',title:p.item.makingTitle || p.item.label,step:msg});
+        const id = 'dub:'+token+':'+(p.item.bar || p.item.id); window.memoMaking?.(id,{kind:p.item.making || 'reels',title:p.item.makingTitle || p.item.label,step:msg}); mark(id);
       };
       async function execute(p) {
         const {item,text,start,voice} = p;
@@ -329,6 +350,7 @@ const MemoDub = (() => {
           }
           if (s.result || s.asset) return s.result || s.asset;
           if (!s.job) {
+            halt(); // 12-22 [멈추기]: 새 요청은 보내지 않음 (이미 받은 작업 번호가 있으면 아래에서 끝까지 받아 저장)
             let result;
             for (let attempt=0; ; attempt++) {
               try { result = await api('POST','/v1/ai/'+kind,{...body,requestId:s.id,memoDubCap:cap}); break; }
@@ -394,7 +416,7 @@ const MemoDub = (() => {
             if (!Number.isSafeInteger(extra)) stop('price');
             if (extra > 0) {
               const approve = async () => {
-                guard();
+                guard(); halt();
                 if (!await yes(item.label+' · '+needed+L('초로 늘리면 최대 ',' seconds, up to ')+extra+L('크레딧이 추가됩니다. 음성은 이미 만들었습니다.', ' extra credits. Voice already generated.'),null,'dub.go'))
                   stop(L('음성만 완료 · 영상 연장 취소','Voice ready · extension cancelled'));
               };
@@ -432,6 +454,7 @@ const MemoDub = (() => {
           if (start + audio.duration > seconds) stop(L('대사가 영상보다 길어요.', 'Dialogue exceeds the clip.'));
           const actual = cost(seconds,prices.lipsync.perSec);
           if (actual > p.lip) {
+            halt();
             const extra=actual-p.lip;
             if (!await yes(item.label+L(' · 실제 영상 길이로 입 맞춤에 최대 ',' · Actual duration requires up to ')+extra+L('크레딧이 더 필요합니다. 원본은 저장했어요.', ' additional credits. Original saved.'),null,'dub.go')) stop(L('원본 저장 완료 · 입 맞춤 보류','Original saved · sync paused'));
             guard(); p.lip = actual;
@@ -457,20 +480,23 @@ const MemoDub = (() => {
           const p = plans[cursor++];
           try {
             guard();
+            if (halted) { report(p,t('stop.one')); continue; } // 아직 시작하지 않은 장면: 보내지 않음
             await slot(Math.min(2,free), async () => {
               guard();
               // Leave not-yet-started scenes queued. In-flight work retains its request IDs and results.
-              if (p.item.paused?.()) return;
-              if(!navigator.locks) return execute(p);
+              const go = async () => { if (halted || p.item.paused?.()) return report(p,t('stop.one')); await execute(p); finished.add(p); };
+              if (halted || p.item.paused?.()) return go();
+              if(!navigator.locks) return go();
               await navigator.locks.request('memo-create:'+p.item.id+(p.item.lockTag ? ':'+p.item.lockTag : ''),{ifAvailable:true},lock=>{ // 12-22 릴스는 글마다 따로 (다른 글은 함께, 같은 글은 한 번만)
-                if(p.item.paused?.()) return;
+                if(halted || p.item.paused?.()) return go();
                 if(!lock) stop(L('다른 창에서 이미 제작 중이에요.', 'Already generating in another tab.'));
-                return execute(p);
+                return go();
               });
             });
           }
           catch (e) {
             guard();
+            if (e.code === 'stopped') { report(p,t('stop.one')); continue; } // 멈춤: 실패로 두지 않음 (받은 것은 저장됨, [이어서 만들기]로 남은 단계만)
             const msg = e.message || e.code || 'network';
             if (e.code === 'rate_limited') void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:BG.max || free}),bad:true}); // 12-22 서버 동시 한도도 가운데 창으로
             /* 12-22 대표님 "릴스만들 때 다 만들어 졌는데 실패했다는 메세지가 떠": 영상은 이미 만들어 저장한 뒤(릴스는 [내 릴스], 드라마는 장면) 입 맞춤(립싱크) 단계가 실패해도
@@ -483,9 +509,17 @@ const MemoDub = (() => {
         }
       }
       await Promise.allSettled(Array.from({length:Math.min(2,free,plans.length)},worker));
+      if (halted || plans.some(p=>p.item.paused?.() && !finished.has(p))) stopped();
     } catch (e) {
       if (token === prefs.token && valid()) pre(e.message || e.code || 'network');
-    } finally { for (const id of shown) { const v = window.memoMakingGet?.(id); window.memoMaking?.(id, v ? {...v,end:true} : null); } } // 마지막 결과 한 줄을 잠깐 남김
+    } finally { // 마지막 결과 한 줄을 잠깐 남김. 멈췄으면 첫 줄에 '{d}개 만들었고 {n}개 멈췄어요'와 [이어서 만들기]
+      let first = true;
+      for (const id of shown) {
+        const v = window.memoMakingGet?.(id);
+        if (endWith) { window.memoMaking?.(id, {...(v || {kind:items[0]?.making || 'reels',title:items[0]?.makingTitle || items[0]?.label}), step:endWith.msg, end:true, ...(first ? {resume:endWith.resume} : {})}); first = false; }
+        else window.memoMaking?.(id, v ? {...v,end:true} : null);
+      }
+    }
   }
   /* 12-21 대표님 "나도메모에서 숏폼 드라마!! 입 맞춤 다시하기!!!": 지금 더빙본의 소리 그대로, 입 맞추기 전 원본 영상에 입만 다시.
      목소리·영상은 다시 만들지 않는다. 크레딧 확인은 한 번. 요청 번호는 기록해 두어 끊겨도 같은 번호로 이어 받는다(두 번 결제 X) */
@@ -495,9 +529,11 @@ const MemoDub = (() => {
     const guard = () => { if (!valid() || server !== apiOf() || token !== prefs.token || owner !== prefs.email) stop(L('계정이나 작업이 변경됐어요.', 'Account or project changed.')); };
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
     const bar = (step, end) => window.memoMaking?.('relip:'+item.id,{kind:item.making || 'drama',title:item.makingTitle || item.label || '',step,...(end ? {end} : {})});
-    let last = null;
+    let last = null, halted = false;
+    const quit = () => { halted = true; }, halt = () => { if (halted) throw {code:'stopped',message:t('stop.one')}; };
     try {
-      bar(t('redo.check'));
+      bar(t('redo.check')); window.memoMakingStop?.('relip:'+item.id,quit); // 12-22 [멈추기]: 요청을 보내기 전까지
+
       if (typeof OfflineAudioContext === 'undefined') stop(L('이 브라우저에서는 입 맞춤용 음성을 만들 수 없어요.', 'This browser does not support voice processing.'));
       const prices = await api('GET','/v1/pricing');
       if (!prices.lipsync) stop(L('가격 확인 실패','Price unavailable'));
@@ -511,11 +547,13 @@ const MemoDub = (() => {
         if (!await confirmCost(guard,t('relip.ask',{n:lip,s:Math.ceil(seconds - 1e-9)}),null,'dub.go')) return false;
         s = {id:rlRid()}; await kv.persist(journal,s);
       }
+      halt();
       item.phase?.(L('입 맞춤 중','Syncing lips'));
-      bar(L('입 맞춤 중','Syncing lips'));
+      bar(L('입 맞춤 중','Syncing lips')); window.memoMakingStop?.('relip:'+item.id,quit);
       if (!s.asset) {
         if (!s.job) {
           const track = await soundtrack(item.original,sound,seconds,0,false);
+          halt(); window.memoMakingStop?.('relip:'+item.id,null); // 보낸 뒤에는 결과를 받아 저장만 남음
           let r;
           for (let attempt=0; ; attempt++) {
             try { r = await api('POST','/v1/ai/lipsync',{video:{type:'video/mp4',data:b64(item.original)},audio:track,requestId:s.id,memoDubCap:lip}); break; }

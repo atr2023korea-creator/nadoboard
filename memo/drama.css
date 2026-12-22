@@ -98,6 +98,7 @@
 .dr-scene-excerpt,.dr-scene-line{font-weight:400;white-space:pre-line;max-height:8em;overflow:auto}
 .dr-scene-line{font-weight:650}
 #dr-panel .dr-scene[data-selected] .dr-scene-name{color:var(--acc);font-weight:750}
+#dr-panel .dr-scene[data-selected]{box-shadow:inset 3px 0 0 var(--acc)} /* 12-22 위 칸에서 고른 장면을 아래 목록에서도 강조 */
 #dr-panel .dr-scene[open]{padding-bottom:18px}
 #dr-panel .dr-scene[open] summary{background:var(--wash);border-radius:10px;margin-block-start:8px;padding-inline:10px}
 #dr-panel .dr-scene[open] .ic{color:var(--acc)}

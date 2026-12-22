@@ -100,7 +100,7 @@
     text('du-line',f.line || '');
     text('du-choose',label('choose'));
     get('du-edit').replaceChildren(svg('pen'),label('edit'));
-    get('du-edit').hidden=busyHere;
+    get('du-edit').hidden=false; // 고른 장면의 고치기 (만드는 중이어도 열어 볼 수 있음, 칸은 그 장면만 잠김)
     get('du-redo').hidden=false;
     const mark=++redoMark;
     for (const [id,kind] of [['du-relip','relip'],['du-redub','redub'],['du-drop','drop']]) window.MemoDrama.redoWhy(i,kind).then(why=>{
@@ -117,12 +117,21 @@
         const on=run.includes(j); // 12-22 도는 장면 칸: 진행 표시(단계 글·움직이는 막대)와 말풍선
         const item=el('button',{'aria-label':[sceneName(j),seconds(scene.seconds),on ? steps[j] || t('redo.run') : ''].filter(Boolean).join(' · '),class:on ? 'run' : '',...(on ? {'data-tip-key':'tip.drRunCell'} : {})},el('strong',{},...(scene.ready&&!model.stale.includes(j)?[svg('play')]:[]),String(j+1).padStart(2,'0')),
           el('small',{text:on ? steps[j] || t('redo.run') : clock(scene.seconds),class:on ? 'du-run-step' : '',dir:on ? 'auto' : 'ltr'}),...(on ? [el('i',{class:'du-run-bar'})] : []));
-        item.onclick=()=>{selection=scene.id; updateScene();};
+        item.onclick=()=>{selection=scene.id; openRow(scene.id); updateScene();}; // 12-22 위 칸을 고르면 아래 목록도 같은 장면을 펼침
         return item;
       }));
     }
     [...strip.children].forEach((node,j)=>node.setAttribute('aria-pressed',String(i===j)));
     void showClip(i);
+  }
+  /* 12-22 대표님 "위에서 영상 선택하면 아래에 대본에서 똑같이 열려야 하는데 안된다": 위 장면 칸은 고른 장면(selection)만 바꾸고 아래 목록(details)은 그대로 두었다
+     (목록 → 위 칸 방향만 toggle 로 이어져 있었음) → 같은 장면을 펼치고 다른 장면은 접음. 화면은 옮기지 않고, 그 줄이 화면 아래에 걸쳐 있을 때만 다 보이게 */
+  function openRow(id){
+    const list=get('dr-scenes'), rows=[...list.children];
+    for (const g of rows) { const on=g.dataset.id===String(id); if (g.open!==on) g.open=on; }
+    const row=rows.find(g=>g.dataset.id===String(id)); if (!row) return;
+    const r=row.getBoundingClientRect();
+    if (r.top>=0 && r.top<innerHeight && r.bottom>innerHeight) row.scrollIntoView({block:'nearest'});
   }
   function updateScene(){
     model.scenes.forEach(sceneSummary);

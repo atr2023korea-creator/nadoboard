@@ -37,7 +37,15 @@ const MemoDub = (() => {
   /* 12-22 대표님 "릴스 버리고 다시 만드니까 안만들어 진다"('요청 형식이 맞지 않습니다' = 서버 bad_request): 새 요청은 글 AI에 인물 표기·소리 줄을 덧붙이는데
      비용 창의 값(상한 memoDubCap)은 덧붙이기 전 글로 물었다. 서버는 글 길이로 크레딧을 잡아 상한보다 크면 bad_request(core.js dubCap) → 같은 줄을 붙인 글로 값을 물음.
      (버리기는 새 기록이라 늘 '새 요청'이 되어 바로 걸렸다. 드라마의 새 장면도 같은 길) */
-  const extraLines = (item, text, quiet) => [item.refs?.length ? RL_ANON : '', !text ? QUIET[quiet || (soundCue(item.fields) ? 2 : 1)] : ''].filter(Boolean);
+  /* 12-22 대표님 "가끔씩 영상이 만드는 소리가 마음에 들때가 있으니까 영상소리 일단 만들어서 대사를 하게 되면 더빙,입맞춤 하게 할 수도 있지??"
+     → "그런 옵션 선택 할 수 있게 해서 릴스에 넣어줘. 드라마는 대사 없으면 대사는 안 하게만 하고":
+     릴스(일반)만 비용 창에 [영상 AI 소리 살리기](기본 켬). 켜면 영상 AI 소리를 그대로 두고 소리 줄(QUIET)도 붙이지 않음. 끄면 drama-38처럼 대사·소리 설명 없는 장면의 소리를 뺌.
+     드라마(장면·다시 더빙)는 칸 없이: 대사 빈 장면에 QUIET 줄(말없이 연기)만 붙이고 소리 트랙은 빼지 않음 */
+  const isReel = item => (item.making || 'reels') === 'reels';
+  const aiSound = () => { try { return localStorage.getItem('nadomemo-ai-sound') !== '0'; } catch { return true; } };
+  const aiOn = item => isReel(item) && aiSound();
+  // quiet: 0 = 소리 줄 없음, 1·2 = QUIET 줄, 안 줌 = 값 묻기용(붙을 수 있는 가장 긴 글: 창에서 끌 수도 있으므로)
+  const extraLines = (item, text, quiet) => { const q = quiet === undefined ? (soundCue(item.fields) ? 2 : 1) : quiet; return [item.refs?.length ? RL_ANON : '', !text && QUIET[q] ? QUIET[q] : ''].filter(Boolean); };
   const withExtra = (input, item, text) => { const x = extraLines(item, text); return x.length ? input + '\n' + x.join('\n') : input; };
   function silence(bytes) { // MP4의 소리 트랙만 뺌. 읽지 못하는 꼴(조각 MP4 등)이면 그대로 돌려줌
     try {
@@ -108,10 +116,12 @@ const MemoDub = (() => {
     if (preserve) {
       let track;
       try { track = await ctx.decodeAudioData(bytes.slice().buffer); }
-      catch { stop(L('원음이 없거나 읽을 수 없어요. 원음 유지 옵션을 끄고 재시도하세요.', 'Cannot decode original audio. Turn off original sound and retry.')); }
-      const gain = put(track, 0), end = start + voice.duration;
-      gain.setValueAtTime(1, Math.max(0, start - .03)); gain.linearRampToValueAtTime(0, start);
-      gain.setValueAtTime(0, end); gain.linearRampToValueAtTime(1, end + .03);
+      catch { track = null; } // 12-22 원음 유지가 기본 켬이 되어: 소리 없는 원본(예전에 소리를 뺀 영상)이면 멈추지 않고 대사 목소리만
+      if (track) {
+        const gain = put(track, 0), end = start + voice.duration;
+        gain.setValueAtTime(1, Math.max(0, start - .03)); gain.linearRampToValueAtTime(0, start);
+        gain.setValueAtTime(0, end); gain.linearRampToValueAtTime(1, end + .03);
+      }
     }
     put(voice, start);
     const samples = (await ctx.startRendering()).getChannelData(0);
@@ -181,6 +191,9 @@ const MemoDub = (() => {
         if (!linked && revision && state.sheetRevision && state.sheetRevision !== revision) state = await kv.get(primary + ':' + revision) || {};
         return state;
       };
+      if (items.some(isReel)) { const keepAi = el('input',{type:'checkbox'}); keepAi.checked = aiSound();
+        keepAi.addEventListener('change',() => { try { localStorage.setItem('nadomemo-ai-sound', keepAi.checked ? '1' : '0'); } catch {} });
+        box.append(el('label',{'data-tip-key':'tip.aiSound'},keepAi,t('dub.aiSound'))); }
       if (spoken) box.append(el('p',{class:'muted',text:L('한국어 대사에 맞춰 입을 움직입니다. 얼굴이 여럿이면 말할 얼굴을 지정할 수 없어요. 대사 중 배경음과 웃음은 교체되며 원본은 따로 보관해요.', 'Korean speech replaces sound during each line. You cannot target one of several faces. Originals are kept.')}));
       for (const {item,parsed} of parsedItems) {
         const name = parsed.speaker || item.who || item.fields.who?.trim() || item.label;
@@ -205,9 +218,9 @@ const MemoDub = (() => {
         }
         const detail=el('fieldset',{},el('legend',{text:item.label}),
           item.sheetNote ? el('p',{class:'muted',text:item.sheetNote}) : null,
-          el('p',{text:text ? name+' · '+text : L('대사 없음 · 영상만 제작','No dialogue · video only')+(soundCue(item.fields) ? L(' · 대본의 소리만 살림',' · keeps the sounds in the script') : L(' · 말소리 없이 저장',' · saved without speech'))}));
+          el('p',{text:text ? name+' · '+text : L('대사 없음 · 영상만 제작','No dialogue · video only')}));
         const prior = item.sourceId && await kv.get(prefix+'draft-source:'+item.sourceId);
-        const keep=el('input',{type:'checkbox',checked:!!prior?.keep});
+        const keep=el('input',{type:'checkbox',checked:prior ? !!prior.keep : true}); // 12-22 기본 켬: 대사 앞뒤는 영상 AI 원래 소리
         if (text) detail.append(el('label',{},keep,L('대사 전후 원음 유지','Keep original sound outside speech')));
         box.append(detail);
         if (text && text.length > prices.tts.maxChars) stop(item.label+' · '+L('대사를 줄여 주세요.', 'Shorten the dialogue.'));
@@ -252,7 +265,7 @@ const MemoDub = (() => {
       };
       async function execute(p) {
         const {item,text,start,voice} = p;
-        const mute = !text && !soundCue(item.fields); // 대사가 비고 대본에 소리가 없으면 받은 영상의 소리 트랙을 뺌
+        const mute = isReel(item) && !aiSound() && !text && !soundCue(item.fields); // 릴스에서 [영상 AI 소리 살리기]를 끄고, 대사가 비고 대본에 소리가 없으면 받은 영상의 소리 트랙을 뺌 (드라마는 빼지 않음)
         report(p,L('시트 준비 중','Preparing references'));
         const primary = prefix + 'job:' + await digest([item.id,item.sourceId || '',p.input,item.refs?.map(x=>x.sid || rlKey(x))]);
         const link = id => prefix+'resume:'+id;
@@ -386,7 +399,7 @@ const MemoDub = (() => {
           report(p,L('영상 준비 중','Preparing video'));
           // 대사가 빈 장면: 소리 한 줄(긍정문)을 글 AI에 함께. 새 요청부터만(이어 받는 지난 요청은 같은 글 그대로)
           // 인물 이름 대신 'the person of [sheet N]'(대표님 "나도리 나도리 하던데")도 새 요청부터
-          if (!state.text && !state.video) { state.anon = 1; if (!text) state.quiet = soundCue(item.fields) ? 2 : 1; await save(); }
+          if (!state.text && !state.video) { state.anon = 1; if (!text) state.quiet = aiOn(item) ? 0 : soundCue(item.fields) ? 2 : 1; await save(); }
           const extra = state.anon ? extraLines(item, text, state.quiet) : []; // 값을 물은 글과 같은 줄
           const asked = extra.length ? p.input + '\n' + extra.join('\n') : p.input;
           let prompt = await step('text',asked,{task:'reels-video',input:asked,maxTokens:600,lang:prefs.lang},p.writing);

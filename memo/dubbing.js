@@ -169,7 +169,7 @@ const MemoDub = (() => {
     const api = (method, path, body) => { guard(); return aiCall(method, path, body); };
     const shown = new Set(); // 맨 위 '만드는 중' 줄 (12-22): 이 실행이 띄운 것은 끝날 때 마지막 한 줄만 잠깐 남기고 거둠
     // 12-22 대표님 "릴스도 만들기 했는데 안뜨는데???": 확인 창 전(가격·서버 사전 확인)과 그만둔 때·멈춘 때도 맨 위 줄과 화면 줄에 한 줄
-    const pre = msg => { notify(msg); for (const item of items) { const id = 'dub:'+token+':'+item.id; shown.add(id); window.memoMaking?.(id,{kind:item.making || 'reels',title:item.makingTitle || item.label,step:msg}); } };
+    const pre = msg => { notify(msg); for (const item of items) { const id = 'dub:'+token+':'+(item.bar || item.id); shown.add(id); window.memoMaking?.(id,{kind:item.making || 'reels',title:item.makingTitle || item.label,step:msg}); } };
     try {
       pre(t('redo.check'));
       const parsedItems = items.map(item=>({item,parsed:dialogue(item.fields.line)}));
@@ -258,8 +258,11 @@ const MemoDub = (() => {
         p.emo=p.tune?.emo || '';
         p.keep=p.keepBox.checked;
       }
-      const free=Math.max(0,(await bgLimit(2))-(await bgList()).length);
-      if(!free) stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
+      const limit=await bgLimit(2), free=Math.max(0,limit-(await bgList()).length);
+      if(!free) { // 12-22 대표님: 동시 한도를 넘으면 화면 가운데 창으로
+        void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:limit}),bad:true});
+        stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
+      }
       pre(L('대기','Queued'));
       guard();
       await accepted();
@@ -267,7 +270,7 @@ const MemoDub = (() => {
       const statuses = new Map(plans.map(p=>[p.item.label,L('대기','Queued')]));
       const report = (p,msg) => {
         p.item.phase?.(msg); statuses.set(p.item.label,msg); notify([...statuses].map(([k,v])=>k+' · '+v).join('\n'));
-        const id = 'dub:'+token+':'+p.item.id; shown.add(id); window.memoMaking?.(id,{kind:p.item.making || 'reels',title:p.item.makingTitle || p.item.label,step:msg});
+        const id = 'dub:'+token+':'+(p.item.bar || p.item.id); shown.add(id); window.memoMaking?.(id,{kind:p.item.making || 'reels',title:p.item.makingTitle || p.item.label,step:msg});
       };
       async function execute(p) {
         const {item,text,start,voice} = p;
@@ -342,6 +345,7 @@ const MemoDub = (() => {
             if (!result.jobId) throw {code:'network'};
             s.job = result.jobId; await save();
           }
+          item.onJob?.(kind); // 12-22 대표님 "버튼 살아나서 다른 영상 만들 수 있어야": 서버가 작업 번호를 준 순간 부른 화면의 버튼을 풂 (이 실행은 계속 기다려 받음)
           /* 12-22 대표님 "꼭 다 만들어 졌으면서 저장소에 새로고침해도 안뜨다가 만들기를 한번더 누르면 바로 생성 됐다며 뜨는데":
              완성은 이 화면이 3초마다 묻는 것으로만 받았다 → 폰 화면이 꺼지거나 앱을 나가 한 번만 끊겨도(network) 기다리기가 멈추고,
              작업 번호가 이 실행의 기록(journal)에만 있어 앱을 다시 열거나 저장소를 새로고침해도 아무도 묻지 않았다. 다시 누르면 같은 기록으로 이어 받아 그제야 떴다.
@@ -458,7 +462,7 @@ const MemoDub = (() => {
               // Leave not-yet-started scenes queued. In-flight work retains its request IDs and results.
               if (p.item.paused?.()) return;
               if(!navigator.locks) return execute(p);
-              await navigator.locks.request('memo-create:'+p.item.id,{ifAvailable:true},lock=>{
+              await navigator.locks.request('memo-create:'+p.item.id+(p.item.lockTag ? ':'+p.item.lockTag : ''),{ifAvailable:true},lock=>{ // 12-22 릴스는 글마다 따로 (다른 글은 함께, 같은 글은 한 번만)
                 if(p.item.paused?.()) return;
                 if(!lock) stop(L('다른 창에서 이미 제작 중이에요.', 'Already generating in another tab.'));
                 return execute(p);
@@ -468,6 +472,7 @@ const MemoDub = (() => {
           catch (e) {
             guard();
             const msg = e.message || e.code || 'network';
+            if (e.code === 'rate_limited') void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:BG.max || free}),bad:true}); // 12-22 서버 동시 한도도 가운데 창으로
             /* 12-22 대표님 "릴스만들 때 다 만들어 졌는데 실패했다는 메세지가 떠": 영상은 이미 만들어 저장한 뒤(릴스는 [내 릴스], 드라마는 장면) 입 맞춤(립싱크) 단계가 실패해도
                '중단 · 같은 설정으로 재시도 · ai_failed'만 띄워 릴스 전체가 실패한 것처럼 보였다 → 영상은 저장됐고 입 맞춤만 못 했다고, 크레딧 처리와 함께 */
             const back = e.info?.refund === 'refunded' ? L(' · 입 맞춤 크레딧은 돌려드렸어요',' · Lip sync credits were refunded') : e.info?.refund === 'not_charged' ? L(' · 입 맞춤 크레딧은 빠지지 않았어요',' · No lip sync credits were used') : '';

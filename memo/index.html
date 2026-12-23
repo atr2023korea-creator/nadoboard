@@ -405,6 +405,7 @@ header .icon:active{background:var(--chip)}
 .view .rl-form{row-gap:14px}
 #v-reels .dr-tabs,#v-sheets .sh-top{margin-bottom:12px}
 #v-sheets .sh-top{padding-top:0}
+#sh-q{display:block;box-sizing:border-box;margin:0 0 8px;font-size:16px}
 #sheet-ai{padding:12px;background:var(--wash);border-radius:16px;margin-block:12px}
 #sheet-ai .sheet-ai-actions{gap:8px;flex-wrap:wrap}
 #sheet-ai button{white-space:normal;overflow-wrap:anywhere}
@@ -470,7 +471,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama64">
+<link rel="stylesheet" href="drama.css?v=drama65">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -792,6 +793,7 @@ header .icon:active{background:var(--chip)}
       <div id="sh-cls" class="row rl-tabs" role="tablist"><button class="ghost" role="tab" data-k="real" data-i18n="reels.cls.real" data-tip-key="tip.reelsClsReal"></button><button class="ghost" role="tab" data-k="art" data-i18n="reels.cls.art" data-tip-key="tip.reelsClsArt"></button><button class="ghost" role="tab" data-k="shared" data-i18n="reels.cls.shared" data-tip-key="tip.reelsClsShared"></button></div>
       <div id="sh-warn" class="why rl-warn" hidden></div>
     </div>
+    <input id="sh-q" type="search" enterkeyhint="search" autocomplete="off" data-i18n-ph="sheets.q" data-tip-key="tip.sheetsQ">
     <div id="sh-tabs" class="row rl-tabs" role="group"><button class="ghost" data-k="name" data-i18n="sheets.sortName" data-tip-key="tip.sheetsSortName"></button><button class="ghost" data-k="work" data-i18n="sheets.sortWork" data-tip-key="tip.sheetsSortWork"></button><button class="ghost" data-k="date" data-i18n="sheets.sortDate" data-tip-key="tip.sheetsSortDate"></button></div>
     </div>
     <div id="sheet-ai" hidden>
@@ -820,9 +822,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama64" defer></script>
-<script src="drama-ui.js?v=drama64" defer></script>
-<script src="drama.js?v=drama64" defer></script>
+<script src="dubbing.js?v=drama65" defer></script>
+<script src="drama-ui.js?v=drama65" defer></script>
+<script src="drama.js?v=drama65" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -844,6 +846,7 @@ const I18N = {
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
     'my.open': '내 릴스', 'tip.myOpen': '내 릴스\n이 폰에서 만든 AI 릴스 영상·AI 릴스 챌린지·숏폼 드라마·AI 이미지를 최신순으로 모아 봐요. 위쪽 [릴스]·[숏폼 드라마]·[이미지]로 나눠 봐요. 이 폰에만 보관돼요.\n컴퓨터로 옮기기: 저장소에서 꾹 눌러 여러 개 고르고 [폰에 저장]을 누르면 폰의 Download 폴더(갤러리의 Download 앨범)에 들어가요. 그다음 USB 줄로 컴퓨터에 이어 폰 알림에서 \'파일 전송\'을 고르거나, 구글 드라이브에 올리거나, 카카오톡 \'나에게 보내기\'로 보내 컴퓨터에서 받아요.', 'my.tab.reels': '릴스', 'tip.myTabReels': '릴스\nAI 릴스 영상과 AI 릴스 챌린지만 모아 봐요.', 'my.tab.drama': '숏폼 드라마', 'tip.myTabDrama': '숏폼 드라마\n장면을 이어 붙여 완성한 숏폼 드라마만 모아 봐요.', 'my.tab.image': '이미지', 'tip.myTabImage': '이미지\nAI 이미지 만들기로 만든 그림만 모아 봐요.', 'my.kind.drama': '숏폼 드라마', 'my.kind.image': '이미지', 'my.noneDrama': '아직 저장한 숏폼 드라마가 없어요. 장면을 모두 이어 붙이면 여기에 저절로 모여요.', 'my.noneImage': '아직 만든 이미지가 없어요. AI 이미지 만들기로 만든 그림이 여기에 모여요.', 'my.sumImage': '{n}장 (이 폰에 보관)', 'tip.myImage': '이미지 보기\n누르면 크게 봐요. 큰 화면에서 내려받을 수 있어요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 이미지를 눌러 고르거나 풀고, 위쪽 [폰에 저장]·[지우기]로 한 번에 내려받거나 지워요.', 'my.title': '내 릴스', 'my.sum': '{n}개 · 약 {mb}MB (이 폰에 보관)', 'my.none': '아직 만든 릴스가 없어요. 만든 영상은 여기에 저절로 모여요.', 'tip.myOne': '릴스 보기\n누르면 크게 재생해요.\n꾹 누르면(마우스는 오른쪽 클릭) 골라져요. 이어서 다른 영상을 눌러 고르거나 풀고, 위쪽 [폰에 저장]·[지우기]로 한 번에 내려받거나 지워요.', 'my.kind.reels': '릴스', 'my.kind.chal': '챌린지', 'my.sec': '초', 'my.sheets': '시트', 'my.text': '적은 연출 글', 'my.link': '원본 링크', 'tip.myText': '적은 글\n이 영상을 만들 때 적은 글이에요. 눌러서 펼쳐요.',
     'sheets.open': '캐릭터 시트', 'tip.sheetsOpen': '캐릭터 시트\n클라우드 \'캐릭터 시트 보관함\'(PC 나도보드가 올린 시트)과 이 폰의 시트(공유받은 시트·사진으로 만든 시트)를 작품별로 모아 봐요. 같은 인물은 나란히 놓여 겹친 시트를 찾기 쉬워요. 꾹 눌러 골라 지울 수 있어요.\n클라우드 캐릭터 시트가 원본이에요. 고쳐서 올리면 이 캐릭터가 나오는 모든 작품에 적용돼요. 작품마다 다르게 하려면 \'나도리2\'처럼 이름을 바꿔 새 시트로 만드세요.',
+    'sheets.q': '시트 이름 찾기 (초성도 돼요)', 'sheets.qNone': '찾는 시트가 없어요', 'tip.sheetsQ': '시트 찾기\n인물 이름이나 시트 이름을 치면 칠 때마다 목록이 줄어요. 한글은 초성만 쳐도 돼요(예: ㄴㄷㄹ → 나도리). 글자를 지우면 다 보여요.',
     'sheets.title': '캐릭터 시트', 'sheets.loading': '시트를 불러오는 중…', 'sheets.sum': '시트 {n}장', 'sheets.none': '아직 시트가 없어요. PC 나도보드에서 캐릭터 시트를 만들면 \'캐릭터 시트 보관함\'에 올라와 여기에 보여요.',
     'sheets.memo': '나도메모 시트 (공유받은 시트·사진으로 만든 시트)', 'sheets.noName': '이름 없음', 'sheets.n': '{n}장', 'sheets.dup': '같은 이름 시트 있음',
     'sheets.sortName': '이름순', 'tip.sheetsSortName': '이름순\n인물 줄을 가나다 순으로 놓아요. 다른 정렬과 함께 켤 수 있고, 고른 것은 이 폰에 기억해요.', 'sheets.sortWork': '작품별', 'tip.sheetsSortWork': '작품별\n인물 줄을 작품 머리줄 아래로 모아요. 끄면 같은 이름은 작품이 달라도 한 줄에 모이고, 시트마다 작품 이름이 작게 적혀요. 다른 정렬과 함께 켜면 작품 안에서 그 정렬을 따라요.', 'sheets.sortDate': '날짜별', 'tip.sheetsSortDate': '날짜별\n최근 시트가 있는 인물 줄부터, 줄 안 시트도 최신부터 놓아요. 이름순과 함께 켜면 줄은 이름순, 줄 안 시트는 최신부터예요.',
@@ -1025,6 +1028,7 @@ const I18N = {
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
     'my.open': 'My reels', 'tip.myOpen': 'My reels\nSee the AI reels videos, AI reels challenges, short dramas and AI images made on this phone, newest first. Use [Reels], [Short drama] and [Images] at the top to sort them. They are kept on this phone only.\nMove to a computer: in storage, press and hold to select several, then tap [Save to phone]. They go to the phone\'s Download folder (the Download album in your gallery). Then connect the phone to the computer with a USB cable and pick \'File transfer\' in the phone notification, or upload them to Google Drive, or send them to yourself on KakaoTalk, and get them on the computer.', 'my.tab.reels': 'Reels', 'tip.myTabReels': 'Reels\nShows only AI reels videos and AI reels challenges.', 'my.tab.drama': 'Short drama', 'tip.myTabDrama': 'Short drama\nShows only short dramas finished by joining their scenes.', 'my.tab.image': 'Images', 'tip.myTabImage': 'Images\nShows only pictures made with AI image.', 'my.kind.drama': 'Short drama', 'my.kind.image': 'Image', 'my.noneDrama': 'No saved short drama yet. When you join all scenes, it appears here automatically.', 'my.noneImage': 'No images yet. Pictures made with AI image appear here.', 'my.sumImage': '{n} images (kept on this phone)', 'tip.myImage': 'View image\nTap to see it large. You can download it there.\nPress and hold (or right-click) to select it. Then tap other images to select or unselect them, and save or delete them all at once with [Save to phone] or [Delete] at the top.', 'my.title': 'My reels', 'my.sum': '{n} · about {mb} MB (kept on this phone)', 'my.none': 'No reels yet. Videos you make gather here automatically.', 'tip.myOne': 'View reel\nTap to play it large.\nPress and hold (or right-click) to select it. Then tap other videos to select or unselect them, and save or delete them all at once with [Save to phone] or [Delete] at the top.', 'my.kind.reels': 'Reels', 'my.kind.chal': 'Challenge', 'my.sec': 's', 'my.sheets': 'Sheets', 'my.text': 'Directing you wrote', 'my.link': 'Original link', 'tip.myText': 'What you wrote\nThe text you wrote for this video. Tap to open.',
     'sheets.open': 'Character sheets', 'tip.sheetsOpen': 'Character sheets\nSee the cloud \'Character sheet vault\' (sheets uploaded by NadoBoard on PC) and the sheets on this phone (shared sheets and sheets made from photos), grouped by work. The same person sits side by side so repeated sheets are easy to find. Press and hold to select and delete.\nThe cloud character sheet is the original. Edit and upload it, and every work with this character uses it. To make a work different, rename it like \'Nadori2\' and make a new sheet.',
+    'sheets.q': 'Find a sheet by name (Korean initials work)', 'sheets.qNone': 'No matching sheets', 'tip.sheetsQ': 'Find sheets\nType a character or sheet name and the list narrows as you type. For Korean names, initial consonants are enough (e.g. ㄴㄷㄹ finds 나도리). Clear the text to see all.',
     'sheets.title': 'Character sheets', 'sheets.loading': 'Loading sheets…', 'sheets.sum': '{n} sheets', 'sheets.none': 'No sheets yet. When you make character sheets in NadoBoard on PC, they go up to the \'Character sheet vault\' and show here.',
     'sheets.memo': 'Nado Memo sheets (shared sheets and sheets made from photos)', 'sheets.noName': 'No name', 'sheets.n': '{n}', 'sheets.dup': 'Same-name sheets',
     'sheets.sortName': 'By name', 'tip.sheetsSortName': 'By name\nPuts person rows in alphabetical order. You can turn it on together with other sorts, and your choice is remembered on this phone.', 'sheets.sortWork': 'By work', 'tip.sheetsSortWork': 'By work\nGathers person rows under work headers. When off, the same name stays in one row even across works, and each sheet shows its work in small text. Turned on with other sorts, they apply inside each work.', 'sheets.sortDate': 'By date', 'tip.sheetsSortDate': 'By date\nPuts people with the newest sheets first, and the newest sheets first in each row. With By name on too, rows go by name and sheets in each row go newest first.',
@@ -4095,14 +4099,29 @@ async function renderSheets() {
    꼴: 릴스 [시트 고르기] 창과 같음 — 인물 머리줄(.rl-who) 한 줄 + 그 아래 시트가 옆으로 넘겨 보는 한 줄(.rl-pick, 같은 CSS). 머리줄을 누르면 접고 펼침(폰에 기억 'sh-fold').
    정렬 칩(여러 개 함께, 폰에 기억 'sh-sort', 기본 이름순, 다 끄면 이름순): 이름순 = 줄 가나다 / 날짜별 = 최근 시트가 있는 줄부터·줄 안도 최신부터(이름순과 함께면 줄은 이름순) /
    작품별 = 작품 머리줄 아래로(함께 켠 정렬은 작품 안에서). 작품별이 꺼져 있으면 같은 이름은 작품이 달라도 한 줄, 시트마다 작품 이름을 작게. 성 뺀 이름(한서진/서진)은 짐작해서 합치지 않음 */
+/* 12-23 대표님 "나도메모 캐릭터 시트 창에 검색 기능 넣어야 겠다": 위쪽 검색칸, 인물 이름·시트 이름(제목)·'이름(제목)'으로 칠 때마다 거름, 한글 초성(ㄴㄷㄹ → 나도리)·섞어 치기(ㄴ도리)도, 띄어쓰기 무시 */
+const SH_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const shCho = c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? SH_CHO[Math.floor(k / 588)] : c; };
+function shMatch(x, q) {
+  const hay = [x.who, x.title, x.tag].filter(Boolean).join('\u0000').toLowerCase().replace(/\s+/g, '');
+  for (let i = 0; i + q.length <= hay.length; i++) {
+    let ok = true;
+    for (let j = 0; j < q.length && ok; j++) { const a = hay[i + j], b = q[j]; ok = a === b || (SH_CHO.includes(b) && shCho(a) === b); }
+    if (ok) return true;
+  }
+  return false;
+}
+$('#sh-q').addEventListener('input', e => { SH.q = e.target.value; if (S.view === 'sheets') shRender(); });
 function shRender() {
   const box = $('#sh-list'); for (const u of SH.urls.splice(0)) URL.revokeObjectURL(u); SH.io?.disconnect();
   for (const b of $('#sh-tabs').children) { const on = SH.sort.has(b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   const r = SH.reel, clsOf = x => x.shared ? 'shared' : SH.over[rlKey(x)] || x.cls || 'art';
   for (const id of ['#sh-cls', '#b-sh-imp', '#b-sh-photo']) $(id).hidden = !!(r?.adult || r?.cloudOnly);
   if (r) for (const b of $('#sh-cls').children) { const on = b.dataset.k === r.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
-  const all = SH.items.filter(x => memoOwnSheet(x) && !SH.gone.has(x.sid) && !x.same && (!r?.cloudOnly || memoDramaSheet(x))), items = r && !r.adult && !r.cloudOnly ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+  const all = SH.items.filter(x => memoOwnSheet(x) && !SH.gone.has(x.sid) && !x.same && (!r?.cloudOnly || memoDramaSheet(x))), shown = r && !r.adult && !r.cloudOnly ? all.filter(x => clsOf(x) === r.tab) : all, ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+  const q = String(SH.q || '').toLowerCase().replace(/\s+/g, ''), items = q ? shown.filter(x => shMatch(x, q)) : shown;
   $('#sh-sum').textContent = (S.offline ? t('works.offline') + ' ' : '') + (items.length ? t('sheets.sum', { n: items.length }) : '');
+  if (q && shown.length && !items.length) { window.memoSheetAI?.refresh(); box.replaceChildren(el('p', { class: 'muted', role: 'status', text: t('sheets.qNone') })); shReelPaint(); return; }
   if (!items.length) { window.memoSheetAI?.refresh(); box.replaceChildren(emptyLibrary('profile',!r ? 'sheets.none' : r.tab === 'shared' ? 'reels.cls.none.shared' : all.length ? 'reels.cls.none' : 'reels.noSheets')); shReelPaint(); return; }
   SH.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { SH.io.unobserve(e.target); e.target._load?.(); } }, { rootMargin: '200px' });
   const lazy = (img, x) => { img._load = () => shBytes(x).then(bs => { const u = URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })); SH.urls.push(u); img.src = u; }).catch(() => { }); SH.io.observe(img); return img; };

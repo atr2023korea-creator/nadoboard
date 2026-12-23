@@ -273,16 +273,26 @@ const MemoDub = (() => {
         if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
+        // 12-23 대표님 "확인창 때문에 짜증": 단계 사이 추가 비용 창을 없앤 대신, 처음 창에 '대사가 길면 최대'를 함께 (영상 늘림 10초·입 맞춤 최대 길이)
+        const longer = text && !item.original && secs < 10 ? await api('POST','/v1/ai/video',{...media,seconds:10,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length}) : null;
+        const extraMax = Math.max(0, (longer?.credits || quote.credits) - quote.credits) + (text && !item.original ? Math.max(0, cost(Math.max(secs, prices.lipsync.maxSeconds), prices.lipsync.perSec) - lip) : 0);
         const was = !text && !item.original ? await peek(item,input) : null;
         const resumeOnly = !!was?.text?.result && !!(was.video?.job || was.video?.asset);
-        plans.push({resumeOnly,item,ask,name,tune:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,video:quote.credits,writing:prompt.credits});
+        plans.push({resumeOnly,item,ask,name,tune:speakers.get(name),text,start,keepBox:keep,media,tts,lip,input,total,extraMax:Number.isSafeInteger(extraMax) ? extraMax : 0,video:quote.credits,writing:prompt.credits});
       }
       if (!plans.length) return pre(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
       guard();
       if (halted) return stopped(); // 비용 확인 전에 멈춤: 아무것도 보내지 않음
       if (plans.every(p=>p.resumeOnly)) pre(t('dub.resumeFree'));
-      else if (pre(t('reels.step.wait')), !await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}),box,'dub.go')) return pre(t('reels.step.cancel'));
+      else if (ctl.auto) pre(L('대기','Queued')); // 12-23 숏폼 드라마 [끝까지 AI로 만들기]: 처음 창에서 이미 합계를 확인함
+      else {
+        pre(t('reels.step.wait'));
+        const me = await api('GET','/v1/me').catch(()=>null), left = typeof me?.credits === 'number' && !me.pass ? me.credits : null; guard();
+        if (left != null && left < sum('total')) { await dialog({title:t('dr.allShortT'),why:t('dr.allShort',{sum:sum('total'),left}),bad:true}); return pre(t('reels.step.cancel')); } // 12-23 크레딧이 모자라면 시작 전에
+        const more = sum('extraMax') ? t('dub.maxNote',{n:sum('total')+sum('extraMax')}) + (left != null && left < sum('total')+sum('extraMax') ? t('dr.allMaxWarn') : '') : '';
+        if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}) + more,box,'dub.go')) return pre(t('reels.step.cancel'));
+      }
       guard();
       for (const p of plans) {
         p.voice=p.tune?.voice.value || '';
@@ -430,11 +440,7 @@ const MemoDub = (() => {
             const extra = videoQuote.credits + promptQuote.credits + lip + p.tts - p.total;
             if (!Number.isSafeInteger(extra)) stop('price');
             if (extra > 0) {
-              const approve = async () => {
-                guard(); halt();
-                if (!await yes(item.label+' · '+needed+L('초로 늘리면 최대 ',' seconds, up to ')+extra+L('크레딧이 추가됩니다. 음성은 이미 만들었습니다.', ' extra credits. Voice already generated.'),null,'dub.go'))
-                  stop(L('음성만 완료 · 영상 연장 취소','Voice ready · extension cancelled'));
-              };
+              const approve = async () => { guard(); halt(); }; // 12-23: 다시 묻지 않음 (처음 창의 '최대'에 들어 있음)
               const pending = approval.then(approve);
               approval = pending.catch(()=>{});
               await pending;
@@ -469,9 +475,7 @@ const MemoDub = (() => {
           if (start + audio.duration > seconds) stop(L('대사가 영상보다 길어요.', 'Dialogue exceeds the clip.'));
           const actual = cost(seconds,prices.lipsync.perSec);
           if (actual > p.lip) {
-            halt();
-            const extra=actual-p.lip;
-            if (!await yes(item.label+L(' · 실제 영상 길이로 입 맞춤에 최대 ',' · Actual duration requires up to ')+extra+L('크레딧이 더 필요합니다. 원본은 저장했어요.', ' additional credits. Original saved.'),null,'dub.go')) stop(L('원본 저장 완료 · 입 맞춤 보류','Original saved · sync paused'));
+            halt(); // 12-23: 다시 묻지 않음 (처음 창의 '최대'에 들어 있음)
             guard(); p.lip = actual;
           }
           const track = await soundtrack(bytes,audio,seconds,start,p.keep);

@@ -152,21 +152,19 @@
     } else if ((phase==='draft' || changing) && run.length) {
       name=t('ui.591'); // 장면이 도는 동안 대본 다시 쓰기는 막음
     } else if (phase==='draft' || changing) {
-      name=label('write'); note=label('cost');
-      if (get('dr-idea').value.trim()) fn=()=>engine.writeAndSample();
+      name=t('dr.allGo'); note=t('dr.allNote'); // 12-23 대표님 "처음에 한번 클릭만 하면 끝까지 한번에"
+      if (get('dr-idea').value.trim()) fn=()=>engine.makeAll();
     } else if (output) {
       name=t('dr.download'); fn=()=>get('b-dr-download').click();
     } else if (ready) {
       name=t('dr.export'); fn=()=>get('b-dr-export').click();
     } else if ((phase==='sample' && run.includes(lead)) || (phase==='review' && !remaining && run.length)) {
       name=t('ui.591'); // 그 장면(들)이 도는 중 · 다른 장면 버튼은 위에서 그대로
-    } else if (phase==='sample') {
-      name=scenes[lead]?.failed || scenes[lead]?.queued || scenes[lead]?.request ? t('ui.597') : local('대표 장면 만들기',t('dub.go')+' · '+label('sample'));
-      note=label('quote'); fn=()=>engine.makeSample(lead);
     } else {
-      name=scenes.some(s=>s.queued&&!s.failed&&!s.request)?t('stop.resume'):scenes.some(s=>s.request||s.failed||s.queued)?t('dr.all'):label('produce'); // 12-22 멈춘 뒤 [이어서 만들기]
-      note=local('대표 장면 재사용 · 남은 '+remaining+'장면만 제작 · 비용 확인 후 진행',t('dr.all')+' ('+remaining+') · '+label('quote'));
-      fn=()=>engine.makeRemaining();
+      // 12-23: 대표 장면을 따로 만들지 않고 남은 장면 전부 → 이어 붙이기까지 (비용 확인 한 번)
+      name=scenes.some(s=>s.queued&&!s.failed&&!s.request)?t('stop.resume'):t('dr.allGo'); // 12-22 멈춘 뒤 [이어서 만들기]
+      note=t('dr.allRest',{n:remaining});
+      fn=()=>engine.makeAuto();
     }
     text('du-cost',note); get('du-cost').hidden=!note;
     text('du-next',name); btn.hidden=false; btn.disabled=!fn || (running&&!canPause);

@@ -687,7 +687,7 @@
     await save(); paint(); $id('dr-idea').focus();
   };
   $id('b-dr-write').onclick = () => writeScript(false);
-  async function writeScript(sample) {
+  async function writeScript(sample, auto=false) { // auto: [끝까지 AI로 만들기] 안에서 (확인 창은 이미 한 번 띄움) → 쓴 대본을 돌려줌
     if (!available()) return;
     const draft = state.draft, token = prefs.token, key = state.key;
     const { idea, cast, scenes } = draft;
@@ -698,7 +698,7 @@
     if (!idea.trim()) { say(labels('아이디어를 쓰거나 제안을 골라 주세요.', 'Write an idea or accept a suggestion.')); $id('dr-idea').focus(); return; }
     const warning = scenes.length ? labels('현재 대본과 영상은 이전 버전으로 보관해요. ', 'The current script and clips will be kept as the previous version. ') : '';
     const detail=sample ? labels(' 대표 장면 영상은 별도 비용 확인 후 만들어요.', ' The sample video requires a separate cost confirmation.') : '';
-    if (!(await confirm(warning + labels('Claude가 대본을 쓰고 글 AI 크레딧을 사용해요.', 'Claude will write the script and use text AI credits.') + detail,'dr.write'))) return;
+    if (!auto && !(await confirm(warning + labels('Claude가 대본을 쓰고 글 AI 크레딧을 사용해요.', 'Claude will write the script and use text AI credits.') + detail,'dr.write'))) return;
     if (!available() || !currentDraft()) return;
     await busy(labels('Claude가 대본을 쓰는 중…', 'Claude is writing the script…'), async () => {
       if (!currentDraft()) return;
@@ -723,11 +723,12 @@
       await kv.persist(key, replacement);
       if (!currentDraft()) return;
       state.output=null; state.draft = written = replacement;
-      say(labels('장면별 대본과 캐릭터를 확인한 뒤 영상을 만들어 주세요.', 'Review each scene and its characters before generating video.'));
-    }, e => rlFail(e, 'text'));
+      if (!auto) say(labels('장면별 대본과 캐릭터를 확인한 뒤 영상을 만들어 주세요.', 'Review each scene and its characters before generating video.'));
+    }, e => { if (auto) state.autoErr = true; return rlFail(e, 'text'); });
     if (sample && written && written === state.draft && available() && token === prefs.token && apiOf() === server) {
       await makeSample(leadIndex());
     }
+    return written;
   }
 
   // One confirmed batch may join another while its videos are running.
@@ -806,8 +807,12 @@
     });
     $id('dr-progress').hidden = !(running || queued || failed || done);
     $id('dr-progress').textContent = t('ui.623', {n0:done, n1:scenes.length, n2:running, n3:queued, n4:failed});
+    if (state.auto && state.auto === state.key && !state.autoJoin && scenes.length) { // 12-23 [끝까지 AI로 만들기] 진행: 대본 10% · 장면 80%(도는 장면은 반) · 이어 붙이기 10%
+      const run = scenes.find(s => work.get(s)?.running);
+      autoBar(10 + 80 * (done + running / 2) / scenes.length, t('dr.auto.scenes', { d: done, n: scenes.length }) + (run ? ' · ' + labelOf(run) : ''));
+    }
   }
-  async function runScenes(scenes, checkScript=false, making='drama') {
+  async function runScenes(scenes, checkScript=false, making='drama', auto=false) { // auto: 처음 창에서 확인함 → 비용 창 없이 (12-23). 돌려줌: ctl (went = 실제로 보냄, halted = 멈춤)
     if (!active()) return;
     if (state.busy) return say(t('relip.why.busy'));
     if (inputChanged(state.draft)) return say(t('redo.inputChanged'));
@@ -825,7 +830,7 @@
       if (!released) { released=true; state.busy=false; }
     }
     /* 12-22 대표님 "메모에 멈추기가 없다": 맨 위 줄 [멈추기]·화면의 [다음 장면부터 멈추기]가 같은 ctl.stop. 멈춘 뒤 [이어서 만들기] = 남은 장면 만들기 */
-    const ctl = {onStop:()=>pauseTasks(), resume:()=>{ if (!idle()) return toast(t('stop.openDrama')); return makeRemaining(); }};
+    const ctl = {auto, onStop:()=>pauseTasks(), resume:()=>{ if (!idle()) return toast(t('stop.openDrama')); return state.auto ? makeAuto(true) : makeRemaining(); }};
     (state.ctls ??= new Set()).add(ctl); // 장면마다 따로 도는 실행이 여럿일 수 있음
     state.busy=true;
     say(labels('영상 제작 비용 확인 중…','Checking production costs…')); paint();
@@ -903,7 +908,7 @@
           work.set(scene,{running:false,phase:labels('대기 중','Queued')});
         }
         await kv.persist(key,draft);
-        release(); paint();
+        ctl.went = true; release(); paint();
       },ctl);
     } catch(e) { if(valid()) say(e.message || e.code || 'network'); }
     finally {
@@ -911,6 +916,7 @@
       for(const s of scenes) work.delete(s);
       release(); if(active()) paint();
     }
+    return ctl;
   }
 
   window.memoDramaFinished = async (job, bytes) => {
@@ -933,6 +939,7 @@
     delete scene.pending;
     await kv.set(key, draft);
     if (state.key === key) paint();
+    if (state.auto === key && state.key === key) void autoFinish(draft, key, prefs.token); // 12-23 서버에서 늦게 끝난 장면까지 받으면 이어 붙이기
   };
   window.memoDramaOwns = key => key === draftKey();
   /* 12-22 대표님 "숏드라마 화면에 새로고침 버튼이 없다": 이 화면(릴스 화면 안)은 글을 쓰는 화면이라 당겨서 새로고침이 막혀 있다.
@@ -1114,7 +1121,100 @@
     if (rest.length) await runScenes(rest);
     if (current() && !scenes.some(needsWork) && !state.output && !document.hidden) await exportMovie();
   }
+  /* 12-23 대표님 "나도메모에서도 확인창 때문에 짜증나던데 / 나도메모도 처음에 한번 클릭만 하면 끝까지 한번에 만드는걸로 하자":
+     [끝까지 AI로 만들기] = 확인 창 한 번(끝까지 드는 예상 합계·단계별 내역·남은 크레딧, 모자라면 시작 전에 알림) → 대본 → 모든 장면(목소리·영상·입 맞춤) → 이어 붙이기까지 멈추지 않음.
+     진행은 맨 위 '만드는 중' 줄에 단계와 %. 중간에 실패하면 가운데 창, 만든 것은 그대로 두고 [이어서 만들기]로 남은 단계만(제작 기록으로 이미 만든 단계는 다시 안 보냄) */
+  const autoBar = (pct, step) => window.memoMaking?.('drama:auto', { kind: 'drama', title: dramaTitle() || t('dr.title'), step: step + ' · ' + Math.max(0, Math.min(100, Math.round(pct))) + '%' });
+  function autoEnd(done) {
+    state.auto = null; state.autoJoin = false;
+    window.memoMaking?.('drama:auto', done ? { kind: 'drama', title: dramaTitle() || t('dr.title'), step: t('dr.auto.done') + ' · 100%', end: true } : null);
+  }
+  async function autoFail(what, retry) {
+    autoEnd();
+    const r = await dialog({ title: t('dr.auto.failT'), why: t('dr.auto.fail', { what }), bad: true, buttons: [{ key: 'set.close', tip: 'tip.close' }, { key: 'stop.resume', tip: 'tip.drAutoResume', value: 'go' }] });
+    if (r !== 'go') return;
+    if (!idle()) return toast(t('stop.openDrama'));
+    return retry();
+  }
+  async function estimateAll(draft, n) { // 대본을 쓰기 전 어림: 장면마다 영상(6초)·영상 글·목소리(보통 60자)·입 맞춤(6초), 최대는 영상 10초·대사 최대 길이·입 맞춤 최대 길이
+    const refs = Math.min(draft.cast.length, REELS.maxSheets), prompt = draft.idea.trim().slice(0, 800), media = { form: 1, workflow: 'memo-reels', tier: 'fast', aspect: '9:16' };
+    const [prices, v6, v10, w, sc, me] = await Promise.all([
+      aiCall('GET', '/v1/pricing'),
+      aiCall('POST', '/v1/ai/video', { ...media, seconds: 6, dryRun: true, precheck: 'reels', prompt, memoRefCount: refs }),
+      aiCall('POST', '/v1/ai/video', { ...media, seconds: 10, dryRun: true, precheck: 'reels', prompt, memoRefCount: refs }),
+      aiCall('POST', '/v1/ai/text', { task: 'reels-video', input: prompt, maxTokens: 600, memoDubQuote: true }),
+      aiCall('POST', '/v1/ai/text', { task: 'reels-video', input: prompt, maxTokens: Math.min(2400, 450 + 190 * n), memoDubQuote: true }).catch(() => null),
+      aiCall('GET', '/v1/me').catch(() => null)]);
+    const per = s => Math.ceil(s - 1e-9) * prices.lipsync.perSec, voice = c => Math.max(1, Math.ceil(c * prices.tts.per1000 / 1000 - 1e-9));
+    const e = { script: sc?.credits ?? w.credits, video: v6.credits, writing: w.credits, tts: voice(60), lip: per(6) };
+    e.sum = e.script + n * (e.video + e.writing + e.tts + e.lip);
+    e.max = e.script + n * (v10.credits + e.writing + voice(prices.tts.maxChars) + per(Math.max(6, prices.lipsync.maxSeconds)));
+    if (![e.script, e.video, e.writing, e.tts, e.lip, e.sum, e.max].every(x => Number.isSafeInteger(x) && x >= 0)) throw { code: 'price' };
+    e.left = typeof me?.credits === 'number' && !me.pass ? me.credits : null; // 평생권 등은 크레딧으로 막지 않음
+    return e;
+  }
+  async function makeAll() {
+    if (!available()) return;
+    const draft = state.draft, token = prefs.token;
+    if (!draft.idea.trim()) { say(labels('아이디어를 쓰거나 제안을 골라 주세요.', 'Write an idea or accept a suggestion.')); $id('dr-idea').focus(); return; }
+    if (!prefs.token) return loginFail({ code: 'no_auth' });
+    const n = countValue(draft.count);
+    let e;
+    try { say(labels('끝까지 드는 비용 확인 중…', 'Checking the full cost…')); e = await estimateAll(draft, n); say(''); } catch (err) { say(''); return rlFail(err, 'text'); }
+    if (!available() || state.draft !== draft || token !== prefs.token) return;
+    if (e.left != null && e.left < e.sum) return dialog({ title: t('dr.allShortT'), why: t('dr.allShort', { sum: e.sum, left: e.left }), bad: true });
+    const warning = draft.scenes.length ? labels('현재 대본과 영상은 이전 버전으로 보관해요. ', 'The current script and clips will be kept as the previous version. ') : '';
+    const why = warning + t('dr.allW', { ...e, n, left: e.left ?? '-' }) + (e.left != null && e.left < e.max ? t('dr.allMaxWarn') : '');
+    if (!(await confirm(why, 'dr.allGo'))) return;
+    if (!available() || state.draft !== draft || token !== prefs.token) return;
+    state.auto = state.key; state.autoErr = false; autoBar(2, t('dr.auto.script'));
+    const written = await writeScript(false, true);
+    if (!written || written !== state.draft) { const shown = state.autoErr; autoEnd(); if (!shown && active()) return autoFail(t('dr.auto.failScript'), () => makeAll()); return; }
+    return makeAuto(true);
+  }
+  async function makeAuto(auto=false) { // 남은 장면 전부(대표 장면 포함) → 이어 붙이기. auto: 처음 창에서 확인함
+    if (!idle() || inputChanged(state.draft)) return;
+    const draft = state.draft, token = prefs.token, key = state.key, { scenes } = draft;
+    if (!scenes.length) return;
+    for (const [i, s] of scenes.entries()) {
+      if (!needsWork(s) || reuseClip(s)) continue;
+      const parsed = MemoDub.dialogue(s.fields.line);
+      if (parsed.multi || parsed.narration || !['place', 'act', 'cam'].every(k => s.fields[k]?.trim())) {
+        const group = $id('dr-scenes').children[i]; if (group) group.open = true;
+        if (auto) return autoFail(t('dr.auto.failCheck', { s: labels('장면 ', 'Scene ') + (i + 1) }), () => makeAuto(true));
+        return say(labels('장면 ', 'Scene ') + (i + 1) + ' · ' + (parsed.multi || parsed.narration ? t('rl.singleSpeaker') : labels('장소·행동·카메라를 확인하세요.', 'Check place, action and camera.')));
+      }
+    }
+    for (const s of scenes) if (!needsWork(s)) { // 남겨 둔 장면 영상이 폰에 있는지 먼저 (makeRemaining 과 같음)
+      const blob = await kv.get(activeClip(key, s));
+      if (!idle() || draft !== state.draft) return;
+      if (!blob?.size) { s.failed = 'missing_clip'; s.failureMessage = t('my.gone'); s.reuseOriginal = false; invalidateOutput(); await save(); paint(); }
+    }
+    state.auto = key;
+    const rest = scenes.filter(s => needsWork(s) && !locked(s));
+    autoBar(10 + 80 * (scenes.length - rest.length) / scenes.length, t('dr.auto.scenes', { d: scenes.length - rest.length, n: scenes.length }));
+    if (rest.length) {
+      const c = await runScenes(rest, true, 'drama', auto);
+      if (!c?.went) { autoEnd(); if (auto && active() && state.draft === draft) return autoFail(t('dr.auto.failScenes', { n: rest.length }), () => makeAuto(true)); return; } // 비용 창에서 그만둠(auto 가 아니면) · 보내기 전에 막힘
+      if (c.halted || scenes.some(s => work.get(s)?.pause)) return autoEnd(); // [멈추기]: [이어서 만들기]는 맨 위 줄
+    }
+    return autoFinish(draft, key, token);
+  }
+  async function autoFinish(draft, key, token) {
+    if (state.auto !== key || state.autoJoin || !active() || state.draft !== draft || token !== prefs.token) return;
+    if (draft.scenes.some(s => s.pending || locked(s))) return; // 서버에서 도는 장면: 받으면 memoDramaFinished 가 다시 부름
+    const bad = draft.scenes.filter(needsWork);
+    if (bad.length) return autoFail(t('dr.auto.failScenes', { n: bad.length }), () => makeAuto(true));
+    if (!state.output) {
+      state.autoJoin = true; autoBar(92, t('dr.auto.join'));
+      await exportMovie();
+      state.autoJoin = false;
+      if (!state.output && active() && state.draft === draft) return autoFail(t('dr.auto.failJoin'), () => { state.auto = key; return autoFinish(draft, key, token); });
+    }
+    autoEnd(true);
+  }
   window.MemoDrama = {
+    makeAll, makeAuto,
     renameText, // 이름 바꾸기 (12-22)
     // 저장소 이어 붙이기 (12-22): 이 폰 안에서 joinClips 로 (크레딧 없음). step(i)로 몇 번째인지 알림
     async join(blobs, step, ctl) {

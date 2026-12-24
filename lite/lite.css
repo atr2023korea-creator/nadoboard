@@ -149,3 +149,4 @@ dialog .detail{font-size:12px;color:var(--muted);word-break:break-all}
 .map svg path{cursor:help;pointer-events:stroke}
 .map svg{pointer-events:none}.map svg path{pointer-events:visibleStroke}
 .empty{padding:30px;text-align:center;color:var(--muted)}
+#dlg .steps{margin:14px 0 4px;padding-left:22px;line-height:1.7}#dlg .steps li{margin:6px 0}

@@ -164,3 +164,5 @@ html:has(.world-picker[open]){overflow:hidden}
 [dir=rtl] .scene{right:auto;left:0;transform:scaleX(-1)}
 @media(min-width:761px){[dir=rtl] .credit{right:auto;left:0}}
 @media(max-width:760px){[dir=rtl] .credit{left:auto;right:0}}
+/* 12-24 라이트 [앱 설치] 단추 (lite/?install=1에서 설치 창) */
+.liteBtns{display:flex;flex-wrap:wrap;gap:12px}.liteFeature .btn.ghost{background:transparent;color:var(--mint);border:1px solid var(--mint)}.liteFeature .btn.ghost:hover{background:var(--mint);color:#101c1a}

@@ -63,9 +63,35 @@
     modal(t('err.title'), '<p>' + esc(msg) + '</p>' + refund + (e && e.code ? '<p class="detail">' + esc(e.code + (e.why && e.why.reason ? ' · ' + e.why.reason : '')) + '</p>' : ''), 'err');
   }
 
+
+  // ---- 앱 설치 (12-24 대표님 "설치하기 버튼 한 번 누르면 아무 브라우저라도 설치되게") ----
+  // 크롬·엣지·삼성 인터넷은 beforeinstallprompt로 단추 한 번에 설치 창, 그 이벤트가 없는 브라우저(아이폰 사파리·파이어폭스 등)는 그 브라우저의 방법을 글로 안내.
+  // 설치된 앱 안(standalone)에서는 단추를 숨긴다. 홈페이지 [앱 설치]는 /lite/?install=1로 와서 여기서 창을 연다(설치 범위가 /lite/라서)
+  let installEvt = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function guideKey() {
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (ios) return /CriOS|FxiOS|EdgiOS/.test(ua) ? 'install.iosOther' : 'install.ios';
+    if (/SamsungBrowser/.test(ua)) return 'install.samsung';
+    if (/Firefox/.test(ua)) return /Android/.test(ua) ? 'install.firefoxAndroid' : 'install.firefoxPc';
+    if (/Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua)) return 'install.safariMac';
+    return /Android/.test(ua) ? 'install.chromeAndroid' : 'install.chromePc';
+  }
+  function installAsk() {
+    if (standalone()) return modal(t('install.title'), '<p>' + esc(t('install.already')) + '</p>', 'install');
+    if (installEvt) return modal(t('install.title'), '<p>' + esc(t('install.ready')) + '</p><div class="row">' + btn('installGo', t('install.go'), 'primary', t('tip.install.go')) + '</div>', 'install');
+    modal(t('install.title'), '<p>' + esc(t('install.howto')) + '</p><ol class="steps">' + t(guideKey()).split('\n').map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>', 'install');
+  }
+  // 설치가 끝나면 어떻게 여는지 가운데 창으로 (12-24 대표님 "안내 넣고"): 안드로이드는 [열기]·홈 화면 아이콘, PC는 브라우저가 앱 창을 저절로 연다. 두 신호(선택 결과·appinstalled)가 와도 한 번만
+  let installedShown = false;
+  function installedNote() { if (installedShown) return; installedShown = true; installEvt = null; shell(); modal(t('install.title'), '<p>' + esc(t(/Android|iPhone|iPad|iPod/.test(navigator.userAgent) ? 'install.doneMobile' : 'install.donePc')) + '</p>', 'install'); }
+  function installGo() { const e = installEvt; if (!e) return installAsk(); installEvt = null; e.prompt(); e.userChoice.then(c => { if (c && c.outcome === 'accepted') installedNote(); else shell(); }, () => shell()); }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; shell(); if ($('dlg').open && $('dlg').className === 'install') installAsk(); });
+  addEventListener('appinstalled', installedNote);
+
   // ---- 위쪽 줄·남은 무료량 ----
   function shell() {
-    $('actions').innerHTML = A.signed() ? btn('save', saved ? t('saved') : t('save'), '', t('tip.save')) + btn('pc', t('toPc'), 'primary', t('tip.toPc')) : btn('login', t('googleLogin'), '', t('tip.login'));
+    $('actions').innerHTML = (standalone() ? '' : btn('install', t('install'), '', t('tip.install'))) + (A.signed() ? btn('save', saved ? t('saved') : t('save'), '', t('tip.save')) + btn('pc', t('toPc'), 'primary', t('tip.toPc')) : btn('login', t('googleLogin'), '', t('tip.login')));
     const L = status.left || MAX, cr = status.credits ?? MAX.credits;
     $('balance').innerHTML = '<strong>' + t('left') + '</strong>' + [['novel', L.novel, MAX.novel], ['image', L.image, MAX.image], ['video', L.video, MAX.video], ['credits', cr, MAX.credits]].map(([k, v, m], i) =>
       '<span data-tip="' + esc(t('tip.left.' + k)) + '" tabindex="0">' + t('kind.' + k) + '<b>' + v + '</b>/' + m + (i === 3 ? '<span class="bar"><i style="width:' + Math.max(0, Math.min(100, v / m * 100)) + '%"></i></span>' : '') + '</span>').join('');
@@ -249,6 +275,8 @@
     if ($('dlg').open) $('dlg').close();
     switch (k) {
       case 'close': return;
+      case 'install': return installAsk();
+      case 'installGo': return installGo();
       case 'plans': location.href = '../pricing.html'; return;
       case 'pc': return modal(t('toPcTitle'), '<p>' + t('pcSteps') + '</p>' + btn('download', t('dlMake'), 'primary', t('tip.download')));
       case 'download': return download();
@@ -326,4 +354,5 @@
   addEventListener('beforeunload', e => { if (!saved && work && !work.example && A.signed()) { e.preventDefault(); e.returnValue = ''; } });
 
   render(); refresh();
+  if (new URLSearchParams(location.search).has('install')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(installAsk, installEvt ? 0 : 1200); }
 })();

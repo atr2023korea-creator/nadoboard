@@ -7,6 +7,13 @@
 <meta name="description" content="설치 없이 한 줄 시놉시스로 웹툰·소설·영상을 만들어 보는 나도보드 라이트">
 <link rel="stylesheet" href="lite.css">
 <link rel="icon" type="image/svg+xml" href="/assets/logo/symbol.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c1014">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="나도 라이트">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
 <body>
 <header><div class="wrap top"><a class="brand" href="../index.html" data-tip="나도툴 홈페이지&#10;홈페이지로 돌아가요."><i class="brandmark"></i> 나도보드 <em>라이트</em></a><div id="actions"></div></div><div class="meter"><div class="wrap balance" id="balance"></div></div></header>
@@ -18,5 +25,6 @@
 <script src="ndc.js"></script>
 <script src="map.js"></script>
 <script src="lite.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); // 앱 설치용 (sw.js)</script>
 </body>
 </html>

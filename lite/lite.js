@@ -128,8 +128,10 @@
 
   // ---- 캐릭터 ----
   function cast() {
-    if (!work.people.length) return '<p class="empty">' + t('noPeople') + '</p>';
-    return (work.people.some(p => p.sheet) ? redoBar('cast') : '') + '<p>' + t('castHint') + '</p><div class="duo">' + work.people.map((p, i) => '<section class="box char">' + (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '<div class="placeholder">' + t('noSheetYet') + '</div>') +
+    // 인물이 없어도 [캐릭터 만들기]·[AI 인물 다시 찾기] (12-24 대표님 '심해 출격': 목차를 고친 뒤 인물 다시 찾기)
+    const castBar = '<div class="row">' + btn('addChar', t('charAdd'), work.people.length ? '' : 'primary', t('tip.charAdd')) + btn('refind', t('peopleRefind'), '', t('tip.peopleRefind'), est('outline')) + '</div><br>';
+    if (!work.people.length) return '<p class="empty">' + t('noPeople') + '</p>' + castBar;
+    return (work.people.some(p => p.sheet) ? redoBar('cast') : '') + castBar + '<p>' + t('castHint') + '</p><div class="duo">' + work.people.map((p, i) => '<section class="box char">' + (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '<div class="placeholder">' + t('noSheetYet') + '</div>') +
       input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + input('look' + i, p.look || '', true, t('tip.castLook')) +
       btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), p.sheet ? '' : 'primary', t('tip.sheet'), est('sheet')) + '</section>').join('') + '</div><br>' + btn('go:2', t('toEp'), 'primary', t('tip.toEp'));
   }
@@ -225,7 +227,21 @@
       ep = 0; page = 0; saved = false; keep(); busy = ''; render(); scrollTo(0, 0); refresh();
     } catch (e) { busy = ''; render(); fail(e); }
   }
-  const doSheet = i => run('sheet:' + i, () => sheetOne(i));
+  const doSheet = i => { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return run('sheet:' + i, () => sheetOne(i)); };
+  // 캐릭터 만들기: 빈 인물 칸을 더한다(AI·크레딧 없음). 이름·소개나 외모를 적고 시트를 만든다
+  function addChar() { work.people.push({ name: t('charNew', { n: work.people.length + 1 }), bio: '', look: '', sheet: null }); saved = false; keep(); render(); }
+  // 인물 다시 찾기: 고친 목차(화 제목·요약)와 아이디어에서 인물을 다시 찾아, 없던 인물만 더하고 빈 소개·외모만 채운다. 있던 인물·시트는 지우지 않는다
+  const refind = () => run('refind', async () => {
+    const r = await liteCall('/v1/lite/people', { work: ctxWork(), episodes: work.episodes.map(e => ({ title: e.title, summary: e.summary })), requestId: reqId() });
+    let added = 0;
+    for (const p of r.people || []) {
+      const o = work.people.find(x => x.name === p.name);
+      if (o) { if (!o.bio) o.bio = p.bio || ''; if (!o.look) o.look = p.look || ''; }
+      else if (work.people.length < 12) { work.people.push({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null }); added++; }
+    }
+    setTimeout(() => modal(t('peopleRefind'), '<p>' + esc(added ? t('refindAdded', { n: added }) : t('refindNone')) + '</p>'), 0);
+    return r;
+  });
   async function sheetOne(i) {
     const p = work.people[i], r = await liteCall('/v1/lite/sheet', { work: ctxWork(), person: { name: p.name, bio: p.bio, look: p.look || '' }, requestId: reqId() });
     p.sheet = { assetId: r.assetId, type: r.type || 'image/webp', label: r.label || '' }; return r; // label: 컷 그림에서 이름 대신 부를 말(나이·성별·머리·옷)
@@ -379,6 +395,8 @@
       case 'novel': return doNovel();
       case 'draw': return doDraw(v);
       case 'redo': return redoAsk(v);
+      case 'addChar': return addChar();
+      case 'refind': return refind();
       case 'redoGo': return redoGo(v);
       case 'drawAll': return drawAll();
       case 'drawAllGo': return drawAllGo(i);

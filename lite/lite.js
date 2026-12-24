@@ -1,0 +1,328 @@
+// 나도보드 라이트 화면 (시안팀 확정 시안 lite.js 12-24의 배치·동작을 실제 서버 연결로)
+// 이 파일에는 프롬프트·스킬 규칙·첨부 순서가 없다. AI 일은 모두 서버 /v1/lite/* (나도 AI 관문)가 한다.
+'use strict';
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const A = window.LiteApi, N = window.LiteNdc, M = window.LiteMap;
+  const PREF = 'nado-lite-prefs', WORK = 'nado-lite-work';
+  const prefs = (() => { try { return { lang: 'ko', tips: true, ...JSON.parse(localStorage.getItem(PREF)) }; } catch { return { lang: 'ko', tips: true }; } })();
+  const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch { } };
+  const t = (k, v) => { let s = (window.I18N[prefs.lang] || {})[k] ?? window.I18N.ko[k] ?? k; if (v) for (const x in v) s = s.replaceAll('{' + x + '}', v[x]); return s; };
+
+  // ---- 상태 ----
+  const MAX = { novel: 10, image: 10, video: 1, credits: 400 };
+  let status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; // 로그인 전에는 시안처럼 무료량 전체를 보인다
+  // 라이트 AI 부르기: 아직 체험을 받지 않았으면 사람 확인 토큰을 함께 보낸다(서버가 필요할 때만 확인, 12-24 총괄23 ④)
+  const liteCall = async (path, b) => A.call('POST', path, status.started ? b : { ...b, turnstile: await A.human() });
+  let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true;
+  try { const w = JSON.parse(localStorage.getItem(WORK)); if (w && w.episodes) { work = w; mode = w.mode; syn = w.synopsis; } } catch { }
+  const keep = () => { if (work && !work.example) try { localStorage.setItem(WORK, JSON.stringify(work)); } catch { } };
+
+  // ---- 예시 작품 '일곱 갈래의 밤' (크레딧 없이 둘러보기, 시안 그림) ----
+  function example() {
+    const k = prefs.lang === 'en' ? 'en' : 'ko', X = window.LITE_EXAMPLE[k];
+    const pic = (n, i) => ({ local: 'img/' + n + i + '.webp' });
+    const cutPics = [[pic('art', 0), pic('art', 1), pic('art', 3)], [pic('past', 0), pic('past', 1), pic('past', 2)], [pic('angle', 0), pic('angle', 2), pic('angle', 3)]];
+    return {
+      example: true, mode: 0, title: X.title, synopsis: X.synopsis,
+      people: X.people.map(([name, bio, look], i) => ({ name, bio, look, sheet: i === 0 ? { local: 'img/art1.webp' } : null })),
+      episodes: X.episodes.map(([title, summary], e) => ({ title, summary, novel: '', scenes: [{ heading: X.scenes[e], cuts: X.cuts[e].map(([text, who], i) => ({ text, who, img: e === 0 && i === 1 ? cutPics[e][i] : null })) }] })),
+      film: null
+    };
+  }
+
+  // ---- 그림 ----
+  const imgEl = (ref, cls = '', alt = '') => ref && ref.local ? '<div role="img" aria-label="' + esc(alt) + '" class="art" style="background-image:url(' + ref.local + ')"></div>'
+    : ref && ref.assetId ? '<div role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" data-asset="' + esc(ref.assetId) + '"></div>' : '';
+  function fillAssets() {
+    document.querySelectorAll('[data-asset]').forEach(el => A.assetUrl(el.dataset.asset).then(u => { el.style.backgroundImage = 'url(' + u + ')'; }, () => { el.classList.add('placeholder'); el.textContent = t('img.gone'); }));
+  }
+
+  // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
+  const btn = (a, label, cls = '', tip = '', est = 0) => '<button data-action="' + a + '" class="' + cls + '" data-tip="' + esc(tip || label) + '"' + (busy && busy === a ? ' disabled' : '') + '>' + (busy && busy === a ? '<i class="busy"></i> ' : '') + label + (est ? ' <span class="est">· ' + esc(t('est', { n: est })) + '</span>' : '') + '</button>';
+  const est = k => status.prices && status.prices[k] ? status.prices[k] : 0;
+  const pcLink = () => '<a class="btn" href="../download.html" data-tip="' + esc(t('tip.getPc')) + '">' + t('getPc') + '</a>';
+
+  // ---- 가운데 창 (오류도 여기, 작은 글씨로 띄우지 않음) ----
+  function modal(name, html, cls = '') {
+    const d = $('dlg'); d.className = cls;
+    d.innerHTML = '<div class="gridbar"><h2>' + name + '</h2>' + btn('close', t('close'), '', t('tip.close')) + '</div>' + html;
+    if (!d.open) d.showModal();
+  }
+  function dry(kind) {
+    modal(t('dry.title'), '<p>' + (kind ? t('dry.kind', { what: t('kind.' + kind) }) + ' ' : '') + t('dry.body') + '</p><div class="row">' + btn('plans', t('plans'), 'primary', t('tip.plans')) + pcLink() + '</div>');
+  }
+  function fail(e) {
+    if (e && (e.code === 'lite_limit' || e.code === 'no_credits' || e.code === 'trial_full' || e.code === 'lite_full')) { if (e.lite) status = { ...status, ...e.lite }; shell(); return e.code === 'trial_full' || e.code === 'lite_full' ? modal(t('err.title'), '<p>' + esc(t('err.' + e.code)) + '</p>', 'err') : dry(e.why && e.why.kind); }
+    if (e && e.code === 'no_auth') { render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
+    if (e && e.code === 'lite_denied' && e.why && e.why.reason === 'trial_human') e.code = 'lite_human'; // 사람 확인만 못 한 경우는 다시 하면 된다
+    if (e && e.code === 'lite_sheet_missing') { render(); const who = (e.why && e.why.names || []).join(', '); return modal(t('err.title'), '<p>' + esc(t('err.lite_sheet_missing').replace('{who}', who)) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); }
+    const msg = t('err.' + (e && e.code)) !== 'err.' + (e && e.code) ? t('err.' + e.code) : (e && e.message && e.message !== e.code ? e.message : t('err.general'));
+    const refund = e && e.why && e.why.refund === 'refunded' ? '<p>' + esc(t('err.refunded')) + '</p>' : '';
+    modal(t('err.title'), '<p>' + esc(msg) + '</p>' + refund + (e && e.code ? '<p class="detail">' + esc(e.code + (e.why && e.why.reason ? ' · ' + e.why.reason : '')) + '</p>' : ''), 'err');
+  }
+
+  // ---- 위쪽 줄·남은 무료량 ----
+  function shell() {
+    $('actions').innerHTML = A.signed() ? btn('save', saved ? t('saved') : t('save'), '', t('tip.save')) + btn('pc', t('toPc'), 'primary', t('tip.toPc')) : btn('login', t('googleLogin'), '', t('tip.login'));
+    const L = status.left || MAX, cr = status.credits ?? MAX.credits;
+    $('balance').innerHTML = '<strong>' + t('left') + '</strong>' + [['novel', L.novel, MAX.novel], ['image', L.image, MAX.image], ['video', L.video, MAX.video], ['credits', cr, MAX.credits]].map(([k, v, m], i) =>
+      '<span data-tip="' + esc(t('tip.left.' + k)) + '" tabindex="0">' + t('kind.' + k) + '<b>' + v + '</b>/' + m + (i === 3 ? '<span class="bar"><i style="width:' + Math.max(0, Math.min(100, v / m * 100)) + '%"></i></span>' : '') + '</span>').join('');
+  }
+  async function refresh() {
+    if (!A.signed()) return;
+    try { const s = await A.call('GET', '/v1/lite/status'); status = s; shell(); } catch (e) { if (e.code === 'no_auth') render(); }
+  }
+
+  // ---- 시작 화면 ----
+  function start() {
+    const media = [t('m.webtoon'), t('m.novel'), t('m.video')];
+    return '<section class="hero"><div><div class="tag">' + t('brandLite') + '</div><h1>' + t('hero') + '</h1><p>' + t('heroSub') + '</p><div class="form"><label>' + t('synLabel') + '<textarea id="syn" placeholder="' + esc(t('synPh')) + '" data-tip="' + esc(t('tip.syn')) + '">' + esc(syn) + '</textarea></label><div>' + t('mediaLabel') + '<div class="choices">' +
+      media.map((m, i) => btn('mode:' + i, m, mode === i ? 'on' : '', t('tip.mode' + i))).join('') + '</div></div>' +
+      (A.signed() ? btn('make', t('makeOutline'), 'primary', t('tip.make'), est('outline')) : btn('login', t('googleStart'), 'primary', t('tip.login'))) +
+      '<div id="gsi" hidden></div>' + (work && !work.example ? btn('resume', t('resume', { title: esc(work.title) }), 'text', t('tip.resume')) : '') +
+      '</div></div><button class="poster" data-action="example" data-tip="' + esc(t('tip.example')) + '"><span class="art"></span><span class="caption"><em>' + t('exampleTag') + '</em><strong>' + esc(window.LITE_EXAMPLE[prefs.lang === 'en' ? 'en' : 'ko'].title) + '</strong><span>' + t('exampleSub') + '</span><span class="link">' + t('exampleOpen') + '　→</span></span></button></section>';
+  }
+
+  // ---- 목차 ----
+  const input = (key, v, multi = false, tip = '') => multi ? '<textarea aria-label="' + esc(t('a.edit')) + '" data-bind="' + key + '" data-tip="' + esc(tip || t('tip.editText')) + '">' + esc(v) + '</textarea>' : '<input aria-label="' + esc(t('a.title')) + '" data-bind="' + key + '" value="' + esc(v) + '" data-tip="' + esc(tip || t('tip.editTitle')) + '">';
+  const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.episodes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
+  function outline() {
+    return '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.episodes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
+      '<div class="gridbar"><small>' + t('outlineHint') + '</small>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')) + '</div></div>';
+  }
+
+  // ---- 캐릭터 ----
+  function cast() {
+    if (!work.people.length) return '<p class="empty">' + t('noPeople') + '</p>';
+    return '<p>' + t('castHint') + '</p><div class="duo">' + work.people.map((p, i) => '<section class="box char">' + (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '<div class="placeholder">' + t('noSheetYet') + '</div>') +
+      input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + input('look' + i, p.look || '', true, t('tip.castLook')) +
+      btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), p.sheet ? '' : 'primary', t('tip.sheet'), est('sheet')) + '</section>').join('') + '</div><br>' + btn('go:2', t('toEp'), 'primary', t('tip.toEp'));
+  }
+
+  // ---- 화 펼치기 ----
+  const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')); }).join(' · ');
+  function episode() {
+    const e = work.episodes[ep], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
+    let html = '<div class="gridbar">' + chooseEp() + '<small>' + media[work.mode] + ' · ' + esc(e.summary) + '</small></div><br>';
+    if (work.mode === 1) return html + '<div class="box stack">' + (e.novel ? '<textarea class="read" data-bind="novel' + ep + '" data-tip="' + esc(t('tip.novelText')) + '">' + esc(e.novel) + '</textarea>' : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')) + '</div>';
+    if (!e.scenes || !e.scenes.length) return html + '<div class="box stack"><p>' + t('contiNeed') + '</p>' + btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti')) + '</div>';
+    html += '<div class="stack">';
+    e.scenes.forEach((s, si) => {
+      html += '<h3 class="scene-h">' + esc(t('sceneN', { n: si + 1 })) + ' · ' + esc(s.heading) + '</h3>';
+      s.cuts.forEach((c, ci) => {
+        const k = si + '-' + ci;
+        html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('sceneN', { n: si + 1 })) + '　/　' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' +
+          input('cut' + k, c.text, true, t('tip.cutText')) + (c.line !== undefined ? input('line' + k, c.line || '', false, t('tip.cutLine')) : '') + '<div class="row">' +
+          btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? '' : 'primary', t('tip.draw'), est('image')) +
+          (c.img && work.mode !== 1 ? btn('film:' + k, t('filmMake'), 'primary', t('tip.film'), est('video')) : '') + '</div></div></article>';
+      });
+    });
+    html += btn('conti', t('contiAgain'), '', t('tip.contiAgain'), est('conti')) + (work.film ? btn('play', t('filmPlay'), '', t('tip.play')) : '') + '</div>';
+    return html;
+  }
+
+  // ---- 노드 지도 (보기와 고르기만, 7-0-3) ----
+  function nodePreview() {
+    const k = selected, e = work.episodes[ep] || {};
+    let tag = '', body = '';
+    if (k === 'work') { tag = t('map.work'); body = input('book', work.title) + input('syn', work.synopsis, true, t('tip.syn')); }
+    else if (/^ep\d+$/.test(k)) { const i = +k.slice(2), x = work.episodes[i]; tag = t('map.ep', { n: i + 1 }); body = input('ep' + i, x.title, false, t('tip.epTitle')) + input('sum' + i, x.summary, true, t('tip.epSum')) + (work.mode === 1 ? '' : !x.scenes || !x.scenes.length ? btn('conti:' + i, t('contiMake'), '', t('tip.conti'), est('conti')) : ''); }
+    else if (/^novel\d+$/.test(k)) { tag = t('map.novel'); body = '<h3>' + esc(t('map.novelText')) + '</h3>' + (e.novel ? input('novel' + ep, e.novel, true, t('tip.novelText')) : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), '', t('tip.novel'), est('novel')); }
+    else if (/^scene\d+$/.test(k)) { const si = +k.slice(5), s = e.scenes[si]; tag = t('map.scene', { n: si + 1 }); body = input('scene' + si, s.heading, false, t('tip.sceneHead')); }
+    else if (/^place/.test(k)) { tag = t('map.place'); body = '<h3>' + esc(k.slice(5)) + '</h3><p>' + t('placeHint') + '</p>'; }
+    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), '', t('tip.sheet'), est('sheet')); }
+    else if (/^cut\d+-\d+$/.test(k)) { const [si, ci] = k.slice(3).split('-').map(Number), c = e.scenes[si].cuts[ci]; tag = t('cutN', { n: ci + 1 }); body = (c.img ? imgEl(c.img) : '') + '<h3>' + t('contiWord') + '</h3>' + input('cut' + si + '-' + ci, c.text, true, t('tip.cutText')) + btn('draw:' + si + '-' + ci, c.img ? t('drawAgain') : t('drawMake'), '', t('tip.draw'), est('image')); }
+    else return '<p>' + t('map.pick') + '</p>';
+    return '<div class="gridbar"><em>' + esc(tag) + '</em>' + btn('hide', t('close'), 'close', t('tip.hide')) + '</div>' + body + btn('apply', t('apply'), 'primary', t('tip.apply'));
+  }
+  function map() {
+    const r = M.render(work, { level, ep, selected }, t, esc);
+    if (!r.keys.includes(selected)) selected = r.first || '';
+    const r2 = M.render(work, { level, ep, selected }, t, esc);
+    return '<div class="gridbar"><div class="row">' + [t('lv.work'), t('lv.ep'), t('lv.scene')].map((n, i) => btn('level:' + i, n, level === i ? 'on' : '', t('tip.level' + i))).join('') + '</div>' + (level ? chooseEp() : '') + '</div><p>' + t('mapHint') + '</p><div class="maplayout"><div class="scroll">' + r2.html + '</div><aside class="box" id="details">' + nodePreview() + '</aside></div>';
+  }
+
+  // ---- 그리기 ----
+  function render() {
+    shell();
+    const tabs = [t('tab.outline'), t('tab.cast'), t('tab.ep'), t('tab.map')], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
+    if (page >= 0 && !work) page = -1;
+    $('work').innerHTML = page < 0 ? start() : '<div class="gridbar"><h2>' + esc(work.title) + ' <em>' + media[work.mode] + '</em>' + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</h2>' + btn('back', t('toStart'), 'text', t('tip.back')) + '</div><nav class="nav">' + tabs.map((x, i) => btn('go:' + i, x, page === i ? 'on' : '', t('tip.tab' + i))).join('') + '</nav>' + [outline, cast, episode, map][page]() + '<br><div class="box gridbar"><small>' + t('pcOnly') + '</small>' + pcLink() + '</div>';
+    $('foot').innerHTML = '<div>' + t('footNote') + '</div><div class="foot">' + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', '', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), '', t('tip.tips')) + (A.signed() ? btn('logout', t('logout'), '', t('tip.logout')) : '') + '</div>';
+    const br = document.querySelector('.brand'); br.innerHTML = '<i class="brandmark"></i> ' + t('brand') + ' <em>' + t('lite') + '</em>'; br.dataset.tip = t('tip.home');
+    document.documentElement.lang = prefs.lang;
+    document.title = t('docTitle');
+    fillAssets();
+  }
+
+  // ---- 서버 AI 부르기 (모두 /v1/lite/*: 크레딧·개수는 서버가 세고 막는다) ----
+  function ctxWork() { return { title: work.title, synopsis: work.synopsis, mode: work.mode, people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
+  // 시트는 있는 것을 다 보내고, 이 컷에 나오는 인물은 서버가 고른다(인물 칸이 비면 앞뒤 5컷). 시트가 모자라면 서버가 그리지 않고 알려 준다
+  const sheetsFor = () => work.people.filter(p => p.sheet && p.sheet.assetId).map(p => ({ name: p.name, assetId: p.sheet.assetId }));
+  const nearFor = (si, ci) => { const all = []; work.episodes[ep].scenes.forEach((s, a) => s.cuts.forEach((c, b) => all.push({ a, b, who: c.who || [] }))); const at = all.findIndex(x => x.a === si && x.b === ci); return all.map((x, i) => ({ d: i - at, who: x.who })).filter(x => x.d && Math.abs(x.d) <= 5); };
+  async function run(key, fn) {
+    if (busy) return;
+    if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
+    if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
+    busy = key; render();
+    try { const r = await fn(); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); }
+    catch (e) { busy = ''; render(); fail(e); return; }
+    busy = ''; render(); refresh();
+  }
+  const reqId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+
+  async function makeOutline() {
+    if (!syn.trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>' + btn('example', t('exampleOpen'), '', t('tip.example')));
+    if (!A.signed()) return action('login');
+    if (busy) return;
+    busy = 'make'; render();
+    try {
+      const r = await liteCall('/v1/lite/outline', { synopsis: syn, mode, lang: prefs.lang, requestId: reqId() });
+      work = { mode, title: r.title || t('newWork'), synopsis: syn, episodes: r.episodes.map(e => ({ title: e.title, summary: e.summary, novel: '', scenes: [] })), people: r.people.map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null })), film: null };
+      if (r.lite) status = { ...status, ...r.lite };
+      ep = 0; page = 0; saved = false; keep(); busy = ''; render(); scrollTo(0, 0); refresh();
+    } catch (e) { busy = ''; render(); fail(e); }
+  }
+  const doSheet = i => run('sheet:' + i, async () => {
+    const p = work.people[i], r = await liteCall('/v1/lite/sheet', { work: ctxWork(), person: { name: p.name, bio: p.bio, look: p.look || '' }, requestId: reqId() });
+    p.sheet = { assetId: r.assetId, type: r.type || 'image/webp', label: r.label || '' }; return r; // label: 컷 그림에서 이름 대신 부를 말(나이·성별·머리·옷)
+  });
+  const doConti = i => run(i === undefined ? 'conti' : 'conti:' + i, async () => {
+    const at = i === undefined ? ep : i, e = work.episodes[at];
+    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), episode: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.episodes[at - 1].summary : '' }, requestId: reqId() });
+    e.scenes = r.scenes.map(s => ({ heading: s.heading, cuts: s.cuts.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null })) })); return r;
+  });
+  const doNovel = () => run('novel', async () => {
+    const e = work.episodes[ep], r = await liteCall('/v1/lite/novel', { work: ctxWork(), episode: { n: ep + 1, title: e.title, summary: e.summary, prev: ep ? work.episodes[ep - 1].summary : '' }, requestId: reqId() });
+    e.novel = r.text; return r;
+  });
+  const cutAt = k => { const [si, ci] = k.split('-').map(Number); const s = work.episodes[ep].scenes[si]; return { s, c: s.cuts[ci], si, ci }; };
+  const doDraw = k => run('draw:' + k, async () => {
+    const { s, c, si, ci } = cutAt(k), prev = s.cuts[ci - 1];
+    const r = await liteCall('/v1/lite/image', { work: ctxWork(), episode: { n: ep + 1, title: work.episodes[ep].title }, scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(si, ci), requestId: reqId() });
+    c.img = { assetId: r.assetId, type: r.type || 'image/webp' }; return r;
+  });
+  const doFilm = k => run('film:' + k, async () => {
+    const { s, c, si, ci } = cutAt(k);
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(si, ci), seconds: 10, requestId: reqId() });
+    modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
+    const j = await A.waitJob(r.jobId);
+    work.film = { ep, scene: si, cut: ci, assetId: j.assetId, type: 'video/mp4' };
+    setTimeout(play, 0); return { lite: j.lite };
+  });
+  async function play() {
+    if (!work.film) return;
+    modal(t('filmTitle'), '<div class="movie"><video controls autoplay playsinline data-tip="' + esc(t('tip.video')) + '"></video></div>');
+    try { const u = await A.assetUrl(work.film.assetId); const v = $('dlg').querySelector('video'); if (v) v.src = u; } catch (e) { fail(e); }
+  }
+
+  // 저장(클라우드)·PC로 이어 하기(.ndc 묶음)
+  async function files() {
+    const out = N.textFiles(work);
+    for (const a of N.assetNames(work)) { if (!a.id) continue; const b = await A.assetBlob(a.id); out.push({ path: N.pathOf(a), bytes: new Uint8Array(await b.arrayBuffer()) }); }
+    return out;
+  }
+  async function save() {
+    if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>');
+    busy = 'save'; shell();
+    try { work.cloud = await A.cloudSave(work.cloud, work.title, await files()); saved = true; keep(); busy = ''; shell(); modal(t('savedT'), '<p>' + t('savedBody') + '</p>'); }
+    catch (e) { busy = ''; shell(); fail(e); }
+  }
+  async function download() {
+    busy = 'download';
+    try {
+      const fs = work.example ? N.textFiles(work) : await files(), root = N.safe(work.title) + '/';
+      const blob = N.zip(fs.map(f => ({ path: root + f.path, bytes: f.bytes })));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = N.safe(work.title) + '.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      busy = ''; modal(t('dlDone'), '<p>' + esc(t('dlDoneBody', { file: N.safe(work.title) + '.zip', n: fs.length })) + '</p>' + pcLink());
+    } catch (e) { busy = ''; fail(e); }
+  }
+
+  // ---- 누름 ----
+  function action(a) {
+    const [k, v] = a.split(':'), i = +v;
+    if (k === 'hide') return $('details').classList.remove('open');
+    if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); $('details').innerHTML = nodePreview(); $('details').classList.add('open'); fillAssets(); return; }
+    if ($('dlg').open) $('dlg').close();
+    switch (k) {
+      case 'close': return;
+      case 'plans': location.href = '../pricing.html'; return;
+      case 'pc': return modal(t('toPcTitle'), '<p>' + t('pcSteps') + '</p>' + btn('download', t('dlMake'), 'primary', t('tip.download')));
+      case 'download': return download();
+      case 'save': return save();
+      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { render(); refresh(); }, e => fail(e));
+      case 'logout': return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; render(); });
+      case 'lang': prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; savePrefs(); if (work && work.example) work = example(); break;
+      case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;
+      case 'mode': mode = i; break;
+      case 'make': return makeOutline();
+      case 'resume': page = 0; mode = work.mode; break;
+      case 'example': work = example(); mode = 0; page = 0; ep = 0; break;
+      case 'back': page = -1; if (work && work.example) { try { const w = JSON.parse(localStorage.getItem(WORK)); work = w && w.episodes ? w : null; } catch { work = null; } } break;
+      case 'go': page = i; if (i === 3) selected = ''; break;
+      case 'sheet': return doSheet(i);
+      case 'conti': return doConti(v === undefined ? undefined : i);
+      case 'novel': return doNovel();
+      case 'draw': return doDraw(v);
+      case 'film': return doFilm(v);
+      case 'play': return play();
+      case 'level': level = i; selected = ''; break;
+      case 'apply': $('details').classList.remove('open'); break;
+    }
+    render(); if (['go', 'make', 'example', 'back', 'resume'].includes(k)) scrollTo(0, 0);
+  }
+
+  // 손으로 고친 글 (목차·캐릭터·컷·소설·지도 미리보기)
+  document.addEventListener('input', e => {
+    const el = e.target; if (el.id === 'syn') { syn = el.value; return; }
+    const key = el.dataset.bind; if (!key || !work) return;
+    const val = el.value, m = /^([a-z]+)(.*)$/.exec(key), name = m[1], idx = m[2];
+    const cutRef = () => { const [si, ci] = idx.split('-').map(Number); return work.episodes[ep].scenes[si].cuts[ci]; };
+    switch (name) {
+      case 'syn': work.synopsis = val; break;
+      case 'book': work.title = val; break;
+      case 'ep': work.episodes[+idx].title = val; break;
+      case 'sum': work.episodes[+idx].summary = val; break;
+      case 'cast': { const p = work.people[+idx], old = p.name; p.name = val; work.episodes.forEach(x => (x.scenes || []).forEach(s => s.cuts.forEach(c => { c.who = (c.who || []).map(n => n === old ? val : n); }))); break; }
+      case 'bio': work.people[+idx].bio = val; break;
+      case 'look': work.people[+idx].look = val; break;
+      case 'novel': work.episodes[+idx].novel = val; break;
+      case 'scene': work.episodes[ep].scenes[+idx].heading = val; break;
+      case 'cut': cutRef().text = val; break;
+      case 'line': cutRef().line = val; break;
+    }
+    saved = false; keep(); shell();
+  });
+  document.addEventListener('change', e => { if (e.target.id === 'choose') { ep = +e.target.value; selected = ''; render(); } });
+
+  // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
+  const tip = $('tip');
+  let tipFor = null, tipTimer = 0, held = false, hold = 0;
+  function showTip(el) {
+    if (!prefs.tips || !el || !el.dataset || !el.dataset.tip) return;
+    const [first, ...rest] = el.dataset.tip.split('\n');
+    tip.innerHTML = '<b>' + esc(first) + '</b>' + esc(rest.join('\n'));
+    tip.hidden = false; tipFor = el;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 8;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { clearTimeout(tipTimer); tip.hidden = true; tipFor = null; }
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el === tipFor) return; hideTip(); if (el) tipTimer = setTimeout(() => showTip(el), 250); });
+  document.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('[data-tip]')) hideTip(); });
+  document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) showTip(el); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('pointerdown', e => { held = false; hideTip(); if (e.pointerType === 'mouse') return; const el = e.target.closest('[data-tip]'); if (!el) return; hold = setTimeout(() => { held = true; showTip(el); }, 520); });
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { clearTimeout(hold); if (held) setTimeout(hideTip, 1600); });
+  document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') clearTimeout(hold); });
+  document.addEventListener('contextmenu', e => { if (held || e.target.closest('[data-tip]') && e.pointerType !== 'mouse' && matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
+  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); action(b.dataset.action); } }, true);
+  addEventListener('scroll', hideTip, { passive: true });
+  addEventListener('resize', () => { if (page === 3) render(); });
+  addEventListener('beforeunload', e => { if (!saved && work && !work.example && A.signed()) { e.preventDefault(); e.returnValue = ''; } });
+
+  render(); refresh();
+})();

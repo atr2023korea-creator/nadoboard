@@ -204,3 +204,7 @@ html:not(:lang(ko)) .mast .ctrl #b-prefs{max-width:8vw;white-space:normal;line-h
   .price-cards .pill{width:100%}
 }
 html:lang(ko) .tile-global,html:not(:lang(ko)) .tile-ko{display:none}
+
+/* 나도툴 공식 로고(민트 N 가로형) */
+.brand .brand-logo{display:block;height:1.15em;width:auto}
+.foot-brand .foot-logo{display:block;height:34px;width:auto}

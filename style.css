@@ -561,3 +561,6 @@ html.drawer-open{overflow:hidden}
 .ln-box{border:1px solid var(--accent);border-radius:14px;padding:16px 18px}
 .ln-box h2{margin:6px 0 4px}
 .ln-note{margin:0;color:var(--accent);font-size:14px;font-weight:700}
+/* 나도툴 공식 로고(민트 N 가로형, assets/logo) */
+.brand .brand-logo{display:block;height:1.15em;width:auto}
+.foot-brand .foot-logo{display:block;height:34px;width:auto}

@@ -121,14 +121,14 @@
   const input = (key, v, multi = false, tip = '') => multi ? '<textarea aria-label="' + esc(t('a.edit')) + '" data-bind="' + key + '" data-tip="' + esc(tip || t('tip.editText')) + '">' + esc(v) + '</textarea>' : '<input aria-label="' + esc(t('a.title')) + '" data-bind="' + key + '" value="' + esc(v) + '" data-tip="' + esc(tip || t('tip.editTitle')) + '">';
   const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.episodes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
   function outline() {
-    return '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.episodes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
+    return redoBar('outline') + '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.episodes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
       '<div class="gridbar"><small>' + t('outlineHint') + '</small>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')) + '</div></div>';
   }
 
   // ---- 캐릭터 ----
   function cast() {
     if (!work.people.length) return '<p class="empty">' + t('noPeople') + '</p>';
-    return '<p>' + t('castHint') + '</p><div class="duo">' + work.people.map((p, i) => '<section class="box char">' + (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '<div class="placeholder">' + t('noSheetYet') + '</div>') +
+    return (work.people.some(p => p.sheet) ? redoBar('cast') : '') + '<p>' + t('castHint') + '</p><div class="duo">' + work.people.map((p, i) => '<section class="box char">' + (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '<div class="placeholder">' + t('noSheetYet') + '</div>') +
       input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + input('look' + i, p.look || '', true, t('tip.castLook')) +
       btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), p.sheet ? '' : 'primary', t('tip.sheet'), est('sheet')) + '</section>').join('') + '</div><br>' + btn('go:2', t('toEp'), 'primary', t('tip.toEp'));
   }
@@ -138,11 +138,14 @@
   function episode() {
     const e = work.episodes[ep], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
     let html = '<div class="gridbar">' + chooseEp() + '<small>' + media[work.mode] + ' · ' + esc(e.summary) + '</small></div><br>';
+    // 단계 맨 위 [AI 다시 만들기] (12-24 대표님 "모든 과정에서 다시하기 버튼"): 이 화의 소설, 또는 콘티·컷 그림 전체·영상
+    const redos = work.mode === 1 ? (e.novel ? ['novel'] : []) : e.scenes && e.scenes.length ? ['conti', ...(e.scenes.some(s => s.cuts.some(c => c.img)) ? ['draw'] : []), ...(work.film && work.film.ep === ep ? ['film'] : [])] : [];
+    if (redos.length) html += redoBar(...redos);
     if (work.mode === 1) return html + '<div class="box stack">' + (e.novel ? '<textarea class="read" data-bind="novel' + ep + '" data-tip="' + esc(t('tip.novelText')) + '">' + esc(e.novel) + '</textarea>' : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')) + '</div>';
     if (!e.scenes || !e.scenes.length) return html + '<div class="box stack"><p>' + t('contiNeed') + '</p>' + btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti')) + '</div>';
     // [AI 모든 그림 그리기] (12-24 대표님 "콘티 가장 위에 모든 그림 그리기 넣고"): 이 화에서 그림이 없는 컷을 차례로
     const todo = emptyCuts().length;
-    if (todo || busy === 'drawAll') html += '<div class="row">' + btn('drawAll', allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'primary', t('tip.drawAll'), allProg ? 0 : est('image') * todo) + '</div><br>';
+    if (todo || busy === 'drawAll') html += '<div class="row">' + btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'primary', t('tip.drawAll'), allProg ? 0 : est('image') * todo) + '</div><br>';
     html += '<div class="stack">';
     e.scenes.forEach((s, si) => {
       html += '<h3 class="scene-h">' + esc(t('sceneN', { n: si + 1 })) + ' · ' + esc(s.heading) + '</h3>';
@@ -221,10 +224,11 @@
       ep = 0; page = 0; saved = false; keep(); busy = ''; render(); scrollTo(0, 0); refresh();
     } catch (e) { busy = ''; render(); fail(e); }
   }
-  const doSheet = i => run('sheet:' + i, async () => {
+  const doSheet = i => run('sheet:' + i, () => sheetOne(i));
+  async function sheetOne(i) {
     const p = work.people[i], r = await liteCall('/v1/lite/sheet', { work: ctxWork(), person: { name: p.name, bio: p.bio, look: p.look || '' }, requestId: reqId() });
     p.sheet = { assetId: r.assetId, type: r.type || 'image/webp', label: r.label || '' }; return r; // label: 컷 그림에서 이름 대신 부를 말(나이·성별·머리·옷)
-  });
+  }
   const doConti = i => run(i === undefined ? 'conti' : 'conti:' + i, async () => {
     const at = i === undefined ? ep : i, e = work.episodes[at];
     // 무료 체험 중에는 컷 수를 남은 그림 수 안으로(12-24 대표님 "남은 그림 한도내에서 콘티 짜게"): 아직 시트가 없는 인물 몫을 빼고 보낸다. 서버가 자기가 아는 남은 수와 견줘 작은 값으로 맞춘다
@@ -258,14 +262,16 @@
     if (can < total) return modal(t('drawAllT'), '<p>' + esc(t('drawAllLimit', { n: can, total })) + '</p><div class="row">' + btn('drawAllGo:' + can, t('drawAllGo', { n: can }), 'primary', t('tip.drawAllGo'), per * can) + '</div>');
     drawAllGo(can);
   }
-  async function drawAllGo(n) {
-    if (busy) return;
-    const list = emptyCuts().slice(0, n), failed = [];
-    if (!list.length) return;
-    busy = 'drawAll'; allProg = { n: 0, total: list.length }; render();
+  const cutName = k => { const [si, ci] = k.split('-').map(Number); return t('sceneN', { n: si + 1 }) + ' ' + t('cutN', { n: ci + 1 }); };
+  const drawAllGo = n => seqGo('drawAll', emptyCuts().slice(0, n), drawOne, cutName);
+  // 여러 개를 차례로 만들기 (모든 그림 그리기·시트 전체·컷 그림 전체 다시): 진행은 단추 글자에 n/전체
+  async function seqGo(key, list, one, name) {
+    if (busy || !list.length) return;
+    const failed = [];
+    busy = key; allProg = { n: 0, total: list.length }; render();
     for (const k of list) {
       allProg.n++; render();
-      try { const r = await drawOne(k); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); }
+      try { const r = await one(k); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); }
       catch (e) {
         // 무료량·크레딧·로그인·시트 없음은 다음 컷도 같으니 멈추고 알린다. 그 밖의 실패는 건너뛰고 끝에 모아 알린다
         if (e && ['no_auth', 'lite_limit', 'no_credits', 'trial_full', 'lite_full', 'lite_sheet_missing', 'lite_denied', 'lite_human'].includes(e.code)) { busy = ''; allProg = null; render(); refresh(); return fail(e); }
@@ -273,7 +279,36 @@
       }
     }
     busy = ''; allProg = null; render(); refresh();
-    if (failed.length) modal(t('drawAllT'), '<p>' + esc(t('drawAllFailed', { list: failed.map(k => { const [si, ci] = k.split('-').map(Number); return t('sceneN', { n: si + 1 }) + ' ' + t('cutN', { n: ci + 1 }); }).join(', ') })) + '</p>');
+    if (failed.length) modal(t('drawAllT'), '<p>' + esc(t('drawAllFailed', { list: failed.map(name).join(', ') })) + '</p>');
+  }
+  // ---- [AI 다시 만들기]: 단계 전체를 같은 입력(아이디어·앞 단계 결과)으로 새로. 누르기 전에 가운데 창으로 확인, 무료 한도·크레딧 규칙은 그대로 ----
+  const redoCuts = () => { const e = work.episodes[ep], out = []; (e.scenes || []).forEach((s, si) => s.cuts.forEach((c, ci) => out.push(si + '-' + ci))); return out; };
+  const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : est('video');
+  function redoBar(...kinds) { return '<div class="row redo">' + kinds.map(k => btn('redo:' + k, busy === 'redo:' + k && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('redo.' + k), '', t('tip.redo.' + k), redoCost(k))).join('') + '</div><br>'; }
+  function redoAsk(k) {
+    if (busy) return;
+    if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
+    if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
+    const n = redoCost(k), back = k === 'outline' || k === 'cast' || k === 'conti' || k === 'novel';
+    modal(t('redo.' + k), '<p>' + esc(t('redoAsk', { what: t('redoWhat.' + k) })) + (n ? ' ' + esc(t('est', { n })) : '') + '</p>' + (back ? '<p class="detail">' + esc(t('redoNote')) + '</p>' : '') +
+      '<div class="row">' + btn('redoGo:' + k, t('redo.' + k), 'primary', t('tip.redo.' + k), n) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
+  }
+  function redoGo(k) {
+    if (k === 'outline') return run('redo:outline', redoOutline);
+    if (k === 'cast') return seqGo('redo:cast', work.people.map((p, i) => i), sheetOne, i => work.people[i].name);
+    if (k === 'conti') return doConti();
+    if (k === 'novel') return doNovel();
+    if (k === 'draw') return seqGo('redo:draw', redoCuts(), drawOne, cutName);
+    if (k === 'film' && work.film && work.film.ep === ep) return doFilm(work.film.scene + '-' + work.film.cut);
+  }
+  // 목차 다시: 아이디어(시놉시스)·형식 그대로 다시 만든다. 뒤 단계(시트·콘티·그림)는 지우지 않고 같은 자리·같은 이름에 남긴다
+  async function redoOutline() {
+    const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, requestId: reqId() }), old = work;
+    work = { ...old, title: r.title || old.title, style: r.style || old.style || '',
+      episodes: r.episodes.map((e, i) => ({ novel: '', scenes: [], ...(old.episodes[i] || {}), title: e.title, summary: e.summary })),
+      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: p.bio || '', look: p.look || '', sheet: o ? o.sheet : null }; }), ...old.people.filter(o => o.sheet && !r.people.some(p => p.name === o.name))] };
+    if (ep >= work.episodes.length) ep = 0;
+    return r;
   }
   // 무료 영상 1편을 다 쓴 뒤 (12-24 대표님 "남은 크레딧 써서 나머지 영상도 쓸건지 물어보고 쓰게해"): 서버가 lite_video로 알려 오면 남은 크레딧에서 쓸지 묻고, [만들기]면 useCredits로 다시 보낸다
   let filmKey = '';
@@ -342,6 +377,8 @@
       case 'conti': return doConti(v === undefined ? undefined : i);
       case 'novel': return doNovel();
       case 'draw': return doDraw(v);
+      case 'redo': return redoAsk(v);
+      case 'redoGo': return redoGo(v);
       case 'drawAll': return drawAll();
       case 'drawAllGo': return drawAllGo(i);
       case 'film': return doFilm(v);

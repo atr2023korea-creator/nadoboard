@@ -158,7 +158,7 @@
   }
 
   // ---- 서버 AI 부르기 (모두 /v1/lite/*: 크레딧·개수는 서버가 세고 막는다) ----
-  function ctxWork() { return { title: work.title, synopsis: work.synopsis, mode: work.mode, people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
+  function ctxWork() { return { title: work.title, style: work.style || '', synopsis: work.synopsis, mode: work.mode, people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
   // 시트는 있는 것을 다 보내고, 이 컷에 나오는 인물은 서버가 고른다(인물 칸이 비면 앞뒤 5컷). 시트가 모자라면 서버가 그리지 않고 알려 준다
   const sheetsFor = () => work.people.filter(p => p.sheet && p.sheet.assetId).map(p => ({ name: p.name, assetId: p.sheet.assetId }));
   const nearFor = (si, ci) => { const all = []; work.episodes[ep].scenes.forEach((s, a) => s.cuts.forEach((c, b) => all.push({ a, b, who: c.who || [] }))); const at = all.findIndex(x => x.a === si && x.b === ci); return all.map((x, i) => ({ d: i - at, who: x.who })).filter(x => x.d && Math.abs(x.d) <= 5); };
@@ -180,7 +180,8 @@
     busy = 'make'; render();
     try {
       const r = await liteCall('/v1/lite/outline', { synopsis: syn, mode, lang: prefs.lang, requestId: reqId() });
-      work = { mode, title: r.title || t('newWork'), synopsis: syn, episodes: r.episodes.map(e => ({ title: e.title, summary: e.summary, novel: '', scenes: [] })), people: r.people.map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null })), film: null };
+      work = { mode, title: r.title || t('newWork'), style: r.style || '', synopsis: syn, // style: 아이디어에 적은 그림체(시트·컷 그림이 따름)
+       episodes: r.episodes.map(e => ({ title: e.title, summary: e.summary, novel: '', scenes: [] })), people: r.people.map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null })), film: null };
       if (r.lite) status = { ...status, ...r.lite };
       ep = 0; page = 0; saved = false; keep(); busy = ''; render(); scrollTo(0, 0); refresh();
     } catch (e) { busy = ''; render(); fail(e); }

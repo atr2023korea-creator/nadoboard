@@ -121,7 +121,8 @@
   const input = (key, v, multi = false, tip = '') => multi ? '<textarea aria-label="' + esc(t('a.edit')) + '" data-bind="' + key + '" data-tip="' + esc(tip || t('tip.editText')) + '">' + esc(v) + '</textarea>' : '<input aria-label="' + esc(t('a.title')) + '" data-bind="' + key + '" value="' + esc(v) + '" data-tip="' + esc(tip || t('tip.editTitle')) + '">';
   const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.episodes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
   function outline() {
-    return redoBar('outline') + '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.episodes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
+    // 무료 체험은 2화까지 (12-24 대표님 "무료만 2화", 서버가 정함). 이미 더 많은 화로 만든 작품은 그대로
+    return (status.paid ? '' : '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.free2ep')) + '">' + esc(t('free2ep')) + '</p>') + redoBar('outline') + '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.episodes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
       '<div class="gridbar"><small>' + t('outlineHint') + '</small>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')) + '</div></div>';
   }
 

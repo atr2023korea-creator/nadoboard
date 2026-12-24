@@ -405,7 +405,7 @@ header .icon:active{background:var(--chip)}
 .view .rl-form{row-gap:14px}
 #v-reels .dr-tabs,#v-sheets .sh-top{margin-bottom:12px}
 #v-sheets .sh-top{padding-top:0}
-#sh-q{display:block;box-sizing:border-box;margin:0 0 8px;font-size:16px}
+#sh-qrow{margin:0 0 6px}#sh-q{box-sizing:border-box;font-size:16px;min-height:38px;padding:6px 10px}#v-sheets .sh-top button{min-height:38px;padding-top:6px;padding-bottom:6px}#v-sheets .sh-top .rl-tabs button{min-height:34px;padding:2px 12px}#b-sh-put{white-space:nowrap;flex:none}
 #sheet-ai{padding:12px;background:var(--wash);border-radius:16px;margin-block:12px}
 #sheet-ai .sheet-ai-actions{gap:8px;flex-wrap:wrap}
 #sheet-ai button{white-space:normal;overflow-wrap:anywhere}
@@ -471,7 +471,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama66">
+<link rel="stylesheet" href="drama.css?v=drama68">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -789,11 +789,11 @@ header .icon:active{background:var(--chip)}
   <section id="v-sheets" class="view" hidden>
     <div class="sh-top">
     <div id="sh-reel" hidden>
-      <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button id="b-sh-imp" data-ic="download" data-i18n="reels.shared" data-tip-key="tip.reelsShared"></button><button id="b-sh-photo" data-ic="camera" data-i18n="photo.make" data-tip-key="tip.photoMake"></button><span class="grow"></span><button id="b-sh-put" class="pri" data-i18n="reels.put" data-tip-key="tip.reelsPut"></button></div>
+      <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button id="b-sh-imp" data-ic="download" data-i18n="reels.shared" data-tip-key="tip.reelsShared"></button><button id="b-sh-photo" data-ic="camera" data-i18n="photo.make" data-tip-key="tip.photoMake"></button></div>
       <div id="sh-cls" class="row rl-tabs" role="tablist"><button class="ghost" role="tab" data-k="real" data-i18n="reels.cls.real" data-tip-key="tip.reelsClsReal"></button><button class="ghost" role="tab" data-k="art" data-i18n="reels.cls.art" data-tip-key="tip.reelsClsArt"></button><button class="ghost" role="tab" data-k="shared" data-i18n="reels.cls.shared" data-tip-key="tip.reelsClsShared"></button></div>
       <div id="sh-warn" class="why rl-warn" hidden></div>
     </div>
-    <input id="sh-q" type="search" enterkeyhint="search" autocomplete="off" data-i18n-ph="sheets.q" data-tip-key="tip.sheetsQ">
+    <div id="sh-qrow" class="row fix"><button id="b-sh-put" class="pri" data-i18n="reels.put" data-tip-key="tip.reelsPut" hidden></button><input id="sh-q" type="search" enterkeyhint="search" autocomplete="off" data-i18n-ph="sheets.q" data-tip-key="tip.sheetsQ"></div>
     <div id="sh-tabs" class="row rl-tabs" role="group"><button class="ghost" data-k="name" data-i18n="sheets.sortName" data-tip-key="tip.sheetsSortName"></button><button class="ghost" data-k="work" data-i18n="sheets.sortWork" data-tip-key="tip.sheetsSortWork"></button><button class="ghost" data-k="date" data-i18n="sheets.sortDate" data-tip-key="tip.sheetsSortDate"></button></div>
     </div>
     <div id="sheet-ai" hidden>
@@ -822,9 +822,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama66" defer></script>
-<script src="drama-ui.js?v=drama66" defer></script>
-<script src="drama.js?v=drama66" defer></script>
+<script src="dubbing.js?v=drama68" defer></script>
+<script src="drama-ui.js?v=drama68" defer></script>
+<script src="drama.js?v=drama68" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -4097,7 +4097,7 @@ async function renderSheets() {
   const box = $('#sh-list');
   if (!SH.fold) { SH.fold = new Set(await kv.get('sh-fold') || []); SH.sort = new Set(await kv.get('sh-sort') || ['name']); if (!SH.sort.size) SH.sort.add('name'); }
   SH.over = await kv.get('rl-cls') || {};
-  $('#sh-reel').hidden = !SH.reel; $('#sh-warn').hidden = true;
+  $('#sh-reel').hidden = !SH.reel; $('#b-sh-put').hidden = !SH.reel; $('#sh-warn').hidden = true;
   if (!S.pick) {
     if (!SH.items.length) box.replaceChildren(el('p', { class: 'muted', text: t('sheets.loading') }));
     const adult = !!SH.reel?.adult;

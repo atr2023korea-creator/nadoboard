@@ -471,7 +471,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama68">
+<link rel="stylesheet" href="drama.css?v=drama69">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -822,9 +822,9 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama68" defer></script>
-<script src="drama-ui.js?v=drama68" defer></script>
-<script src="drama.js?v=drama68" defer></script>
+<script src="dubbing.js?v=drama69" defer></script>
+<script src="drama-ui.js?v=drama69" defer></script>
+<script src="drama.js?v=drama69" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
 <script>
@@ -888,6 +888,8 @@ const I18N = {
     'fail.provider': '공급사 · {v}', 'fail.code': '오류 코드 · {v}', 'fail.job': '문의용 작업 번호 · {v}', 'fail.http': '공급사 HTTP 상태 · {v}', 'fail.refund': '{n}크레딧을 돌려드렸어요.',
     'fail.unknown': '공급사가 어느 항목이 걸렸는지 알려주지 않았어요.', 'fail.invalid': '공급사가 요청을 처리할 수 없다고 답했어요. 입력 형식 문제인지 정책 거절인지는 이 코드만으로 알 수 없어요.',
     'fail.policy': '공급사의 콘텐츠 정책 검사에서 거절됐어요.', 'fail.inputText': '공급사 코드가 입력 프롬프트를 가리켜요.', 'fail.inputImage': '공급사 코드가 참고 이미지를 가리켜요.', 'fail.output': '공급사 코드가 생성 결과물을 가리켜요.',
+    'fail.tgt.prompt': '공급사 답이 영상 프롬프트(글)를 가리켜요.', 'fail.tgt.image': '공급사 답이 첫 장면·참고 이미지를 가리켜요.', 'fail.tgt.output': '공급사 답이 만든 영상을 가리켜요.', 'fail.tgt.multiple': '공급사 답이 글과 이미지를 함께 가리켜요.',
+    'fail.msg': '공급사 답 · {v}', 'fail.fallback': '{from}에서 거절돼 {to}로 한 번 더 만들어 봤어요.',
     'fail.resultMinor': '나도 검사에서 미성년으로 보이는 인물이 감지됐어요.', 'fail.resultExplicit': '나도 검사에서 공개할 수 없는 노출 또는 성적 표현이 감지됐어요.', 'fail.unchecked': '안전 검사를 완료하지 못했어요.',
     'fail.timeout': '공급사 결과를 기다리다 시간이 초과됐어요.', 'fail.request': '공급사가 생성 요청을 처리하지 못했어요.', 'fail.down': '공급사에 연결하거나 처리 결과를 받지 못했어요.',
     'paid.none': '크레딧은 쓰지 않았어요.', 'paid.videoNone': '영상 크레딧은 쓰지 않았어요.', 'paid.videoBack': '영상 크레딧은 돌려드렸어요.', 'paid.textBack': '글 AI 크레딧은 돌려드렸어요.', 'paid.text': '영상 프롬프트를 쓴 글 AI 크레딧은 이미 썼어요.',
@@ -1076,6 +1078,8 @@ const I18N = {
     'fail.provider': 'Provider · {v}', 'fail.code': 'Error code · {v}', 'fail.job': 'Job ID for support · {v}', 'fail.http': 'Provider HTTP status · {v}', 'fail.refund': '{n} credits were returned.',
     'fail.unknown': 'The provider did not specify what triggered the refusal.', 'fail.invalid': 'The provider could not accept the request. This code alone does not identify a request format problem or a policy refusal.',
     'fail.policy': 'The request was declined by the provider’s content policy checks.', 'fail.inputText': 'The provider code identifies the input prompt.', 'fail.inputImage': 'The provider code identifies a reference image.', 'fail.output': 'The provider code identifies the generated output.',
+    'fail.tgt.prompt': 'The provider reply points to the video prompt (text).', 'fail.tgt.image': 'The provider reply points to the first frame or a reference image.', 'fail.tgt.output': 'The provider reply points to the generated video.', 'fail.tgt.multiple': 'The provider reply points to both the text and an image.',
+    'fail.msg': 'Provider reply · {v}', 'fail.fallback': 'Declined by {from}, so we tried once more with {to}.',
     'fail.resultMinor': 'Nado screening detected someone who appeared underage.', 'fail.resultExplicit': 'Nado screening detected nudity or sexual content that cannot be shown.', 'fail.unchecked': 'The safety check could not be completed.',
     'fail.timeout': 'The provider took too long to return a result.', 'fail.request': 'The provider could not process the generation request.', 'fail.down': 'The provider did not respond or could not be reached.',
     'paid.none': 'No credits were used.', 'paid.videoNone': 'No video credits were used.', 'paid.videoBack': 'Your video credits were returned.', 'paid.textBack': 'Your text AI credits were returned.', 'paid.text': 'The text AI credits for writing the video prompt were already used.',
@@ -2701,6 +2705,12 @@ async function failDlg(e, step, retry) {
     t('fail.code', { v: [safeCode(e.code), reason, code].filter((v, i, a) => v && a.indexOf(v) === i).join(' / ') || 'ai_failed' }),
     Number.isInteger(y.providerStatus) ? t('fail.http', { v: y.providerStatus }) : '', safeCode(e.jobId) ? t('fail.job', { v: e.jobId }) : ''];
   if (Number.isInteger(y.policyWarning?.count)) evidence.push(t('block.policyWarning', { n: y.policyWarning.count }));
+  // 12-25 대표님 "둘 다 해서 올려"(나도메모 릴스 거절 고침 나): 서버가 준 공급사 거절 문구(가린 글)·걸린 쪽·다른 엔진으로 넘긴 사실
+  const fb = y.fallback && typeof y.fallback === 'object' ? y.fallback : null;
+  const pMsg = typeof y.providerMessage === 'string' ? y.providerMessage : typeof fb?.providerMessage === 'string' ? fb.providerMessage : '';
+  const target = ['prompt', 'image', 'output', 'multiple'].includes(y.providerRejectedTarget) ? y.providerRejectedTarget : ['prompt', 'image', 'output', 'multiple'].includes(fb?.providerRejectedTarget) ? fb.providerRejectedTarget : '';
+  if (fb && safeCode(fb.from) && safeCode(fb.to)) evidence.push(t('fail.fallback', { from: fb.from, to: fb.to }));
+  if (pMsg) evidence.push(t('fail.msg', { v: pMsg.replace(/\s+/g, ' ').slice(0, 320) }));
   let who = '', why = '';
   if (reason === 'PROVIDER_ASPECT') {
     const dimensions = /^\d{1,5}×\d{1,5}$/.test(y.outputDimensions || '') ? y.outputDimensions : '';
@@ -2720,7 +2730,7 @@ async function failDlg(e, step, retry) {
     const hint = /^(?:InvalidParameter)(?:\.|$)/i.test(code) ? 'invalid' : /output|generated/i.test(code) ? 'output'
       : /input[\W_]*text|text[\W_]*sensitive/i.test(code) ? 'inputText' : /input[\W_]*image|image[\W_]*sensitive/i.test(code) ? 'inputImage'
       : /SensitiveContent|PolicyViolation|PrivacyInformation|DeepFake/i.test(code) || /(?:SAFETY_FILTER|SEXUAL_FILTER)/.test(reason) ? 'policy' : 'unknown';
-    why = [t('block.provider'), t('fail.' + hint)].join('\n');
+    why = [t('block.provider'), hint === 'unknown' && target ? '' : t('fail.' + hint), target ? t('fail.tgt.' + target) : ''].filter(Boolean).join('\n');
   } else {
     const known = { RESULT_UNCHECKED: 'unchecked', PROVIDER_TIMEOUT: 'timeout', PROVIDER_REQUEST: 'request', PROVIDER_DOWN: 'down' }[reason];
     why = known ? t('fail.' + known) : e.message || t('err.other.w', { code: safeCode(e.code) || 'ai_failed' });

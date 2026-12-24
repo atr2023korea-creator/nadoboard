@@ -1,6 +1,6 @@
 // 나도메모 서비스 워커: 앱 설치 조건 + 인터넷이 없어도 화면 열기 (클라우드 서버 주소는 건드리지 않음)
 // 판 번호는 build.js 가 바꾼다
-const CACHE = 'nadomemo-20261222-drama-68';
+const CACHE = 'nadomemo-20261222-drama-69';
 const SEG = 'nadoseg-mp-1.4.0'; // mp/ 파일을 바꾸면 이 이름도 바꾼다
 const DRAMA = ['drama.css', 'dubbing.js', 'drama-ui.js', 'drama.js'].map(file => file + '?v=drama42');
 const SHELL = ['./', '../locale.js', 'locale-strings.js', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', ...DRAMA, 'sheet-ai.js', 'still.js', 'manifest.webmanifest', 'icon.svg', 'memo-brand.svg', 'hero.webp', 'portrait.webp', 'Pretendard-ExtraBold.subset.woff2'];

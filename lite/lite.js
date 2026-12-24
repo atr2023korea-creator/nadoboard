@@ -15,7 +15,7 @@
   let status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; // 로그인 전에는 시안처럼 무료량 전체를 보인다
   // 라이트 AI 부르기: 아직 체험을 받지 않았으면 사람 확인 토큰을 함께 보낸다(서버가 필요할 때만 확인, 12-24 총괄23 ④)
   const liteCall = async (path, b) => A.call('POST', path, status.started ? b : { ...b, turnstile: await A.human() });
-  let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true;
+  let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true, allProg = null; // allProg: [AI 모든 그림 그리기] 진행 { n, total }
   try { const w = JSON.parse(localStorage.getItem(WORK)); if (w && w.episodes) { work = w; mode = w.mode; syn = w.synopsis; } } catch { }
   const keep = () => { if (work && !work.example) try { localStorage.setItem(WORK, JSON.stringify(work)); } catch { } };
 
@@ -54,6 +54,12 @@
     modal(t('dry.title'), '<p>' + (kind ? t('dry.kind', { what: t('kind.' + kind) }) + ' ' : '') + t('dry.body') + '</p><div class="row">' + btn('plans', t('plans'), 'primary', t('tip.plans')) + pcLink() + '</div>');
   }
   function fail(e) {
+    if (e && e.code === 'lite_limit' && e.why && (e.why.reason === 'lite_video' || e.why.reason === 'lite_video_credits') && filmKey) {
+      if (e.lite) status = { ...status, ...e.lite }; shell();
+      const w = e.why, have = w.credits ?? status.credits ?? 0, price = w.price || est('video');
+      if (w.reason === 'lite_video_credits' || have < price) return modal(t('filmPayT'), '<p>' + esc(t('filmShort', { short: w.short || Math.max(0, price - have), have, price })) + '</p>', 'err');
+      return modal(t('filmPayT'), '<p>' + esc(t('filmAsk', { have, price })) + '</p><div class="row">' + btn('filmPay:' + filmKey, t('filmPayGo'), 'primary', t('tip.filmPayGo'), price) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
+    }
     if (e && (e.code === 'lite_limit' || e.code === 'no_credits' || e.code === 'trial_full' || e.code === 'lite_full')) { if (e.lite) status = { ...status, ...e.lite }; shell(); return e.code === 'trial_full' || e.code === 'lite_full' ? modal(t('err.title'), '<p>' + esc(t('err.' + e.code)) + '</p>', 'err') : dry(e.why && e.why.kind); }
     if (e && e.code === 'no_auth') { render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
     if (e && e.code === 'lite_denied' && e.why && e.why.reason === 'trial_human') e.code = 'lite_human'; // 사람 확인만 못 한 경우는 다시 하면 된다
@@ -134,6 +140,9 @@
     let html = '<div class="gridbar">' + chooseEp() + '<small>' + media[work.mode] + ' · ' + esc(e.summary) + '</small></div><br>';
     if (work.mode === 1) return html + '<div class="box stack">' + (e.novel ? '<textarea class="read" data-bind="novel' + ep + '" data-tip="' + esc(t('tip.novelText')) + '">' + esc(e.novel) + '</textarea>' : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')) + '</div>';
     if (!e.scenes || !e.scenes.length) return html + '<div class="box stack"><p>' + t('contiNeed') + '</p>' + btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti')) + '</div>';
+    // [AI 모든 그림 그리기] (12-24 대표님 "콘티 가장 위에 모든 그림 그리기 넣고"): 이 화에서 그림이 없는 컷을 차례로
+    const todo = emptyCuts().length;
+    if (todo || busy === 'drawAll') html += '<div class="row">' + btn('drawAll', allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'primary', t('tip.drawAll'), allProg ? 0 : est('image') * todo) + '</div><br>';
     html += '<div class="stack">';
     e.scenes.forEach((s, si) => {
       html += '<h3 class="scene-h">' + esc(t('sceneN', { n: si + 1 })) + ' · ' + esc(s.heading) + '</h3>';
@@ -218,22 +227,60 @@
   });
   const doConti = i => run(i === undefined ? 'conti' : 'conti:' + i, async () => {
     const at = i === undefined ? ep : i, e = work.episodes[at];
-    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), episode: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.episodes[at - 1].summary : '' }, requestId: reqId() });
-    e.scenes = r.scenes.map(s => ({ heading: s.heading, cuts: s.cuts.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null })) })); return r;
+    // 무료 체험 중에는 컷 수를 남은 그림 수 안으로(12-24 대표님 "남은 그림 한도내에서 콘티 짜게"): 아직 시트가 없는 인물 몫을 빼고 보낸다. 서버가 자기가 아는 남은 수와 견줘 작은 값으로 맞춘다
+    const free = !status.paid, maxCuts = free ? Math.max(0, ((status.left || MAX).image || 0) - work.people.filter(p => !(p.sheet && p.sheet.assetId)).length) : undefined;
+    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), episode: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.episodes[at - 1].summary : '' }, ...(free ? { maxCuts } : {}), requestId: reqId() });
+    e.scenes = r.scenes.map(s => ({ heading: s.heading, cuts: s.cuts.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null })) }));
+    if (free && maxCuts === 0) setTimeout(() => modal(t('drawAllT'), '<p>' + esc(t('contiNoImage')) + '</p>'), 0); // 그림 몫이 없으면 컷 수는 그대로 짜고 알린다
+    return r;
   });
   const doNovel = () => run('novel', async () => {
     const e = work.episodes[ep], r = await liteCall('/v1/lite/novel', { work: ctxWork(), episode: { n: ep + 1, title: e.title, summary: e.summary, prev: ep ? work.episodes[ep - 1].summary : '' }, requestId: reqId() });
     e.novel = r.text; return r;
   });
   const cutAt = k => { const [si, ci] = k.split('-').map(Number); const s = work.episodes[ep].scenes[si]; return { s, c: s.cuts[ci], si, ci }; };
-  const doDraw = k => run('draw:' + k, async () => {
+  const doDraw = k => run('draw:' + k, () => drawOne(k));
+  async function drawOne(k) {
     const { s, c, si, ci } = cutAt(k), prev = s.cuts[ci - 1];
     const r = await liteCall('/v1/lite/image', { work: ctxWork(), episode: { n: ep + 1, title: work.episodes[ep].title }, scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(si, ci), requestId: reqId() });
     c.img = { assetId: r.assetId, type: r.type || 'image/webp' }; return r;
-  });
-  const doFilm = k => run('film:' + k, async () => {
+  }
+  const emptyCuts = () => { const e = work && work.episodes[ep], out = []; if (e && e.scenes) e.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => { if (!c.img) out.push(si + '-' + ci); })); return out; };
+  // 누르기 전에 그릴 수 있는 장수를 본다: 남은 무료 그림 수와 크레딧(약 값) 중 작은 쪽. 모자라면 몇 장까지인지 가운데 창으로 알리고 그만큼만
+  function drawAll() {
+    if (busy) return;
+    if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
+    if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
+    const total = emptyCuts().length, per = est('image'), free = status.paid ? total : (status.left || MAX).image || 0;
+    const can = Math.min(total, free, per ? Math.floor((status.credits ?? 0) / per) : total);
+    if (!total) return;
+    if (can <= 0) return dry('image');
+    if (can < total) return modal(t('drawAllT'), '<p>' + esc(t('drawAllLimit', { n: can, total })) + '</p><div class="row">' + btn('drawAllGo:' + can, t('drawAllGo', { n: can }), 'primary', t('tip.drawAllGo'), per * can) + '</div>');
+    drawAllGo(can);
+  }
+  async function drawAllGo(n) {
+    if (busy) return;
+    const list = emptyCuts().slice(0, n), failed = [];
+    if (!list.length) return;
+    busy = 'drawAll'; allProg = { n: 0, total: list.length }; render();
+    for (const k of list) {
+      allProg.n++; render();
+      try { const r = await drawOne(k); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); }
+      catch (e) {
+        // 무료량·크레딧·로그인·시트 없음은 다음 컷도 같으니 멈추고 알린다. 그 밖의 실패는 건너뛰고 끝에 모아 알린다
+        if (e && ['no_auth', 'lite_limit', 'no_credits', 'trial_full', 'lite_full', 'lite_sheet_missing', 'lite_denied', 'lite_human'].includes(e.code)) { busy = ''; allProg = null; render(); refresh(); return fail(e); }
+        failed.push(k);
+      }
+    }
+    busy = ''; allProg = null; render(); refresh();
+    if (failed.length) modal(t('drawAllT'), '<p>' + esc(t('drawAllFailed', { list: failed.map(k => { const [si, ci] = k.split('-').map(Number); return t('sceneN', { n: si + 1 }) + ' ' + t('cutN', { n: ci + 1 }); }).join(', ') })) + '</p>');
+  }
+  // 무료 영상 1편을 다 쓴 뒤 (12-24 대표님 "남은 크레딧 써서 나머지 영상도 쓸건지 물어보고 쓰게해"): 서버가 lite_video로 알려 오면 남은 크레딧에서 쓸지 묻고, [만들기]면 useCredits로 다시 보낸다
+  let filmKey = '';
+  const doFilm = (k, pay = false) => run('film:' + k, async () => {
+    filmKey = k;
     const { s, c, si, ci } = cutAt(k);
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(si, ci), seconds: 10, requestId: reqId() });
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(si, ci), seconds: 10, ...(pay ? { useCredits: true } : {}), requestId: reqId() });
     modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
     const j = await A.waitJob(r.jobId);
     work.film = { ep, scene: si, cut: ci, assetId: j.assetId, type: 'video/mp4' };
@@ -295,7 +342,10 @@
       case 'conti': return doConti(v === undefined ? undefined : i);
       case 'novel': return doNovel();
       case 'draw': return doDraw(v);
+      case 'drawAll': return drawAll();
+      case 'drawAllGo': return drawAllGo(i);
       case 'film': return doFilm(v);
+      case 'filmPay': return doFilm(v, true);
       case 'play': return play();
       case 'level': level = i; selected = ''; break;
       case 'apply': $('details').classList.remove('open'); break;

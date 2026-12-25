@@ -471,7 +471,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama69">
+<link rel="stylesheet" href="drama.css?v=drama70">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -822,11 +822,12 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama69" defer></script>
-<script src="drama-ui.js?v=drama69" defer></script>
-<script src="drama.js?v=drama69" defer></script>
+<script src="dubbing.js?v=drama70" defer></script>
+<script src="drama-ui.js?v=drama70" defer></script>
+<script src="drama.js?v=drama70" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
+<script src="archive.js?v=drama70" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -1577,7 +1578,7 @@ function show(view, title, workId = '') {
   if (view !== 'sheets' && SH.reel) { const r = SH.reel; SH.reel = null; r.res(null); } // 다른 화면으로 가면 고르지 않은 것으로
   try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ v: view, id: workId })); } catch { }
   if (view !== 'read') S.readRun = null;
-  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'still', 'chal', 'my', 'sheets', 'syn']) $('#v-' + v).hidden = v !== view;
+  for (const v of ['login', 'works', 'work', 'assets', 'read', 'reels', 'still', 'chal', 'my', 'sheets', 'syn', 'archive']) { const x = $('#v-' + v); if (x) x.hidden = v !== view; }
   $('#b-back').hidden = view === 'login' || view === 'works';
   $('#b-shsync').hidden = view === 'login'; // 12-23 [시트만 동기화]도 로그인 뒤에만
   $('#b-sync').hidden = view === 'login'; // 로그인 전에는 올릴 곳이 없으니 누를 수 없는 구름 버튼은 감춘다 (12-03 폰 실기기)
@@ -4891,7 +4892,7 @@ $('#b-set').onclick = async () => {
 // 새로고침 전에 보던 창을 다시 연다. 다시 열 창이 없으면(홈·처음 켬·작품이 없어짐) false
 async function reopenView() {
   let x = null; try { x = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch { }
-  const plain = { still:openStill, reels: openReels, chal: openChal, my: openMy, sheets: openSheets, syn: openSyn }[x?.v], ofWork = { work: openWork, read: openRead, assets: openAssets }[x?.v];
+  const plain = { still:openStill, reels: openReels, chal: openChal, my: openMy, sheets: openSheets, syn: openSyn }[x?.v], ofWork = { work: openWork, read: openRead, assets: openAssets, archive: (w, a) => window.memoArchive ? window.memoArchive.open(w, a) : openAssets(w, a) }[x?.v]; // 12-25 아카이브는 작품 그림 화면에서 연다
   if (x?.v === 'sheets' && /^from:/.test(x.id || '')) { (x.id === 'from:chal' ? openChal : x.id === 'from:still' ? openStill : openReels)(true); return true; } // 릴스에서 연 시트 고르기는 만들기 화면으로
   if (plain) { plain(true, x.id); return true; }
   const w = ofWork && (await kv.get('ov'))?.works?.find(y => y.id === x.id);

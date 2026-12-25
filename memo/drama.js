@@ -944,12 +944,29 @@
   window.memoDramaOwns = key => key === draftKey();
   /* 12-22 대표님 "숏드라마 화면에 새로고침 버튼이 없다": 이 화면(릴스 화면 안)은 글을 쓰는 화면이라 당겨서 새로고침이 막혀 있다.
      → [새로고침]은 앱을 다시 읽지 않고 서버에 만드는 중인 작업을 다시 묻고(bgCheck, 다 된 장면은 받아 옴) 시트 목록을 새로 받아 화면만 다시 그린다. 쓰던 글은 그대로 */
+  /* 12-26 대표님 결정(총괄24, "숏드라마 대본 새로고침 안된다"): 눌러도 화면이 그대로라 안 되는 것처럼 보였다 → 받은 뒤 '최신으로 받았어요(만드는 중인 장면 N개)' 한 줄,
+     서버에 새 판(index.html의 drama.js?v=…)이 올라와 있으면 쓰던 대본을 저장한 뒤 앱을 다시 읽는다. 이 화면에서 기다리는 일이 있으면 끊지 않게 다시 읽지 않고 한 줄로 알림 */
+  const myVer = () => (/[?&]v=([\w.-]+)/.exec(document.querySelector('script[src^="drama.js?"]')?.getAttribute('src') || '') || [])[1] || '';
+  async function newerVer() {
+    try {
+      const r = await fetch('index.html?fresh=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' });
+      if (!r.ok) return '';
+      const v = (/drama\.js\?v=([\w.-]+)/.exec(await r.text()) || [])[1] || '';
+      return v && myVer() && v !== myVer() ? v : '';
+    } catch { return ''; }
+  }
   let refreshing = false;
   $id('du-refresh').onclick = async () => {
     if (refreshing || !state.mode || !active()) return;
     refreshing = true; $id('du-refresh').disabled = true;
-    try { sheetsP = null; await bgCheck(); paint(); }
-    finally { refreshing = false; $id('du-refresh').disabled = false; }
+    try {
+      sheetsP = null; await bgCheck(); paint();
+      const n = state.draft ? state.draft.scenes.filter(s => s.pending || locked(s)).length : 0;
+      if (!await newerVer()) return toast(t('dr.refreshed', { n }));
+      if (state.busy || work.size || (typeof BG !== 'undefined' && BG.live.size)) return toast(t('dr.refreshBusy'));
+      if (state.draft && active()) await save();
+      toast(t('dr.refreshNew')); setTimeout(() => location.reload(), 600);
+    } finally { refreshing = false; $id('du-refresh').disabled = false; }
   };
   $id('b-dr-all').onclick = () => runScenes(state.draft.scenes.filter(x => needsWork(x) && !locked(x)));
   $id('du-all').onclick = () => $id('b-dr-all').click();

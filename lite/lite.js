@@ -345,48 +345,13 @@
     if (ep >= work.scenes.length) ep = 0;
     return r;
   }
-  /* 12-25 총괄24 "발음기호 함께 넣기": 한국어 대사의 발음기호는 서버가 규칙 코드로 붙이고, 한국어 밖 대사는 여기서 @piper-plus/g2p(MIT, vendor/piper-g2p,
-     영어 CMU 사전 BSD꼴·중국어 pypinyin MIT, 허가 글은 같은 폴더)로 만들어 ipaOf { 원문 대사: 발음기호 }로 보낸다. 서버는 받은 것을 검사해 붙이기만 한다.
-     그런 대사가 없으면 도구를 부르지 않는다. 일본어(가나)는 아직 없음. 못 만들면 원문만 */
-  const IPA_WORDS = { es: /^(?:el|los|las|que|y|es|en|por|qué|no|una|está|pero|mi|yo)$/, fr: /^(?:le|les|et|est|je|vous|pas|une|ce|c'est|mais|moi|tu|oui|très)$/, pt: /^(?:o|os|não|é|você|um|uma|eu|com|está|mas|muito|obrigado)$/, sv: /^(?:och|att|det|är|jag|inte|på|som|du|har|vad|men|nej)$/ };
-  const IPA_TONE = ['', '˥', '˧˥', '˨˩˦', '˥˩', ''], ipaTools = {};
-  const saidOf = raw => { const m = /^\s*[^:："“]{1,24}[:：]\s*(.+)$/.exec(raw); return (m ? m[1] : raw).replace(/[(（][^)）]*[)）]/g, ' ').replace(/["“”「」『』]/g, '').replace(/\s+/g, ' ').trim(); };
-  function ipaLangOf(x) {
-    if (/\p{Script=Hangul}|[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(x)) return ''; // 한국어는 서버, 일본어는 아직
-    if (/\p{Script=Han}/u.test(x)) return 'zh';
-    if (!/\p{Script=Latin}/u.test(x) || /[^\p{Script=Latin}\p{Script=Common}\p{M}\s]/u.test(x)) return '';
-    const sc = {}; for (const w of x.toLowerCase().match(/[\p{Script=Latin}']+/gu) || []) for (const [k, re] of Object.entries(IPA_WORDS)) if (re.test(w)) sc[k] = (sc[k] || 0) + 1;
-    const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0]; return best ? best[0] : 'en';
-  }
-  function ipaTool(lang) {
-    return ipaTools[lang] || (ipaTools[lang] = (async () => {
-      const base = new URL('vendor/piper-g2p/', location.href).href, js = u => fetch(base + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-      const m = await import(base + 'src/index.js'), opt = { languages: [lang] };
-      if (lang === 'en') opt.cmuDict = await js('data/cmudict_data.json');
-      if (lang === 'zh') opt.pinyinDict = { single: await js('data/pinyin_single.json'), phrases: await js('data/pinyin_phrases.json') };
-      return m.G2P.create(opt);
-    })().catch(e => { delete ipaTools[lang]; throw e; }));
-  }
-  async function ipaOfCuts(cuts) {
-    const out = {};
-    for (const c of cuts) for (const raw of String(c && c.line || '').split('\n')) {
-      const said = saidOf(raw), lang = said ? ipaLangOf(said) : ''; if (!lang || out[said]) continue;
-      try {
-        const g = await ipaTool(lang), r = g.phonemize(said, { language: lang });
-        const p = (r && r.tokens || []).map(x => /^tone[1-5]$/.test(x) ? IPA_TONE[+x.slice(4)] : x).join('').replace(/[\s,.!?;:…~"'“”‘’()（）\[\]「」『』—–<>{}-]+/g, ' ').trim();
-        if (p && p.length <= 400) out[said] = p;
-      } catch (e) { console.warn('[발음기호 함께 넣기] 못 만듦', e); }
-    }
-    return Object.keys(out).length ? out : null;
-  }
   // 무료 영상 1편을 다 쓴 뒤 (12-24 대표님 "남은 크레딧 써서 나머지 영상도 쓸건지 물어보고 쓰게해"): 서버가 lite_video로 알려 오면 남은 크레딧에서 쓸지 묻고, [만들기]면 useCredits로 다시 보낸다
   let filmKey = '';
   const doFilm = (k, pay = false) => run('film:' + k, async () => {
     filmKey = k;
     const { s, c, ci } = cutAt(k), multi = multiOf() && s.cuts.length >= 2;
     // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에. 길이·값은 한 컷 영상과 같다
-    const ipaOf = await ipaOfCuts(multi ? s.cuts : [c]).catch(() => null);
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: s.cuts.map(cutBody) } : {}), ...(ipaOf ? { ipaOf } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), seconds: 10, ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: s.cuts.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), seconds: 10, ...(pay ? { useCredits: true } : {}), requestId: reqId() });
     modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
     const j = await A.waitJob(r.jobId);
     work.film = { scene: ep, cut: ci, multi, assetId: j.assetId, type: 'video/mp4' };

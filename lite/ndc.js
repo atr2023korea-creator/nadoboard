@@ -60,7 +60,15 @@
   function textFiles(work) {
     const enc = new TextEncoder(), out = [{ path: '작품설정.md', bytes: enc.encode(setting(work)) }, { path: '_마스터.ndc', bytes: enc.encode(master(work)) }];
     if (work.scenes.some(e => (work.mode === 1 && e.novel) || e.cuts.length)) out.push({ path: epFile(work), bytes: enc.encode(episode(work)) });
+    const pr = proc(work); if (pr) out.push({ path: '.nado-process/' + epFile(work).replace(/\.ndc$/i, '') + '.md', bytes: enc.encode(pr) });
     return out;
+  }
+  // 제작 기록 (12-25 총괄24, PC 70fe06a6과 같은 꼴): PC가 읽는 '- #' 줄 + 바로 밑에 그림 AI에 실제로 보낸 글(첨부 안내 포함)
+  function proc(work) {
+    const out = [], time = at => { const d = new Date(at || Date.now()), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); };
+    work.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => { if (!c.img || !c.img.sent) return; const id = (si + 1) + '-' + (ci + 1), snt = one(c.img.sent);
+      out.push('- #' + id + ' · ' + time(c.img.at) + ' · 새로 그림' + (c.img.refs ? ' · 첨부 ' + c.img.refs + '장' : '') + ' · 그림: ' + pathOf({ name: '1화_' + id + '_결과', ref: c.img }) + ' · 프롬프트: ' + snt, '  - 그림 AI에 보낸 글(첨부 안내 포함): ' + snt); }));
+    return out.length ? out.join('\n') + '\n' : '';
   }
 
   // zip (압축 없음, 이름은 UTF-8 표시)

@@ -32,6 +32,17 @@
 <label class="prow" data-tip-key="tip.prefs.tips"><input type="checkbox" id="p-tips"><span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span></label>
 <div class="prow"><span data-i18n="prefs.lang"></span><button id="lang-picker" class="mini" type="button"></button></div>
 </div>
+<button id="b-login" class="login" type="button" data-i18n="btn.login" data-tip-key="tip.login">로그인</button>
+<div class="acct-wrap" id="acct-wrap" hidden>
+<button id="b-acct" class="acct" type="button" aria-haspopup="true" aria-expanded="false" data-tip-key="tip.acct"><span class="face"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c1.2-3.7 4-5.6 7.2-5.6s6 1.9 7.2 5.6"/></svg></span><span class="mail" id="acct-mail"></span></button>
+<div class="acct-menu" id="acct-menu" hidden>
+<div class="who" id="acct-who"></div>
+<a href="https://nadocut.com/points.html" target="_blank" rel="noopener" data-i18n="acct.me" data-tip-key="tip.acct.me"></a>
+<a href="pricing.html" data-i18n="acct.plan" data-tip-key="tip.acct.plan"></a>
+<button id="b-logout" type="button" data-i18n="btn.logout" data-tip-key="tip.logout"></button>
+</div>
+</div>
+<div id="gsi-box" hidden></div>
 <a class="btn" href="download.html" data-tip-key="tip.h.dl"><span data-i18n="h.dl">PC 다운로드</span> <svg><use href="#arrow"/></svg></a>
 </div>
 <button id="menu" type="button" aria-expanded="false" aria-controls="nav" data-i18n-aria="h.menu" data-tip-key="tip.h.menu"><svg viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
@@ -85,11 +96,13 @@
 <p class="copyr">© Atrnova</p>
 </footer>
 <div id="tip" role="tooltip"></div>
+<dialog id="prob-dlg" aria-labelledby="prob-h"><h2 id="prob-h"></h2><p id="prob-why"></p><button type="button" class="btn" id="prob-close" data-i18n="btn.close" data-tip-key="tip.close.prob"></button></dialog>
 <script src="biz.js"></script>
 <script src="home-i18n.js"></script>
 <script src="locale.js"></script>
 <script src="site-language.js"></script>
 <script src="main.js"></script>
 <script src="home.js"></script>
+<script src="home-account.js"></script>
 </body>
 </html>

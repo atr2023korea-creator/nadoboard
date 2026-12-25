@@ -166,3 +166,22 @@ html:has(.world-picker[open]){overflow:hidden}
 @media(max-width:760px){[dir=rtl] .credit{left:auto;right:0}}
 /* 12-24 라이트 [앱 설치] 단추 (lite/?install=1에서 설치 창) */
 .liteBtns{display:flex;flex-wrap:wrap;gap:12px}.liteFeature .btn.ghost{background:transparent;color:var(--mint);border:1px solid var(--mint)}.liteFeature .btn.ghost:hover{background:var(--mint);color:#101c1a}
+/* 12-25 머리줄 [로그인]·계정 메뉴 (shell.js와 같은 로그인 길, home-account.js). 휴대폰 폭에서도 보임 */
+.login{height:40px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:700;color:var(--fg);border:1px solid #ffffff50;white-space:nowrap}
+.login:hover{color:var(--mint);border-color:var(--mint)}
+.acct-wrap{position:relative}
+.acct{display:flex;align-items:center;gap:8px;height:40px;border:1px solid #ffffff50;border-radius:999px;padding:3px 12px 3px 3px;font-size:13px;font-weight:700;max-width:220px}
+.acct:hover{border-color:var(--mint)}
+.acct .face{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--mint);color:var(--ink);flex:none}.acct .face svg{width:18px;height:18px}
+.acct .mail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:41;width:max-content;min-width:230px;max-width:min(320px,calc(100vw - 24px));background:#161d20;border:1px solid #414b4d;border-radius:12px;padding:6px;box-shadow:0 16px 40px #0009;display:grid;letter-spacing:0}
+.acct-menu[hidden]{display:none}
+.acct-menu .who{font-size:12px;color:var(--sub);padding:8px 10px 10px;border-bottom:1px solid #414b4d;margin-bottom:4px;overflow-wrap:anywhere}
+.acct-menu a,.acct-menu button{display:block;text-align:start;padding:9px 10px;border-radius:8px;font-size:14px;font-weight:700}
+.acct-menu a:hover,.acct-menu button:hover{background:#ffffff14;color:var(--mint)}
+[dir=rtl] .acct-menu{right:auto;left:0}
+#gsi-box{position:absolute;right:0;top:calc(100% + 10px);z-index:41}
+#prob-dlg{max-width:min(420px,calc(100vw - 32px));background:#161d20;color:var(--fg);border:1px solid #414b4d;border-radius:14px;padding:24px}
+#prob-dlg::backdrop{background:#000a}#prob-dlg h2{margin:0 0 10px;font-size:19px}#prob-dlg p{margin:0 0 18px;color:var(--sub);line-height:1.6}#prob-dlg .btn{height:42px;padding:0 20px}
+@media(max-width:760px){.login{height:36px;padding:0 10px}.acct{height:36px;padding:2px}.acct .face{width:30px;height:30px}.acct .mail{display:none}header .btn{margin-left:0;margin-right:12px}.hctl{margin-left:auto;gap:6px}}
+@media(max-width:369px){header .btn{padding:0 9px;font-size:13px}header .btn svg{display:none}}

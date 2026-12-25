@@ -4917,7 +4917,9 @@ async function reopenView() {
   try { if (new URLSearchParams(location.search).get('api') === 'same' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)) { prefs.api = location.origin; savePrefs(); history.replaceState({}, '', location.pathname); } } catch { }
   S.queue = (await kv.get('q')) || []; SYN.list = await kv.get('syn-memos') || [];
   makeClient(); renderSync();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(async () => {
+  // 판 이름은 이 파일 한 곳(drama.js?v=…)에서만: 서비스 워커도 그 이름으로 등록해 sw.js와 어긋나지 않게 (12-25 총괄24)
+  const swVer = (/[?&]v=([\w.-]+)/.exec(document.querySelector('script[src^="drama.js?"]')?.getAttribute('src') || '') || [])[1] || '';
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && swVer) navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(swVer)).then(async () => {
     // The initial dictionary request can precede installation or an update of the worker.
     const registration = await navigator.serviceWorker.ready;
     const warm = () => {

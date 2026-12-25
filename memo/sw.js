@@ -1,11 +1,15 @@
 // 나도메모 서비스 워커: 앱 설치 조건 + 인터넷이 없어도 화면 열기 (클라우드 서버 주소는 건드리지 않음)
-// 판 번호는 build.js 가 바꾼다
-const CACHE = 'nadomemo-20261222-drama-70';
+// 판 이름은 index.html 한 곳에만 둔다 (12-25 총괄24: 예전엔 여기 drama42가 index.html의 drama70과 어긋나 설치 검사가 늘 실패했다).
+// index.html이 자기 drama.js?v=… 에서 판 이름을 읽어 'sw.js?v=<판>'으로 등록하고, 여기서는 자기 주소의 v를 읽는다.
+// 판이 바뀌면 sw.js 주소가 바뀌므로 브라우저가 새 서비스 워커를 받는다. 이 파일은 판마다 고치지 않는다
+const VER = new URL(self.location.href).searchParams.get('v') || '';
+const CACHE = 'nadomemo-' + (VER || 'none');
 const SEG = 'nadoseg-mp-1.4.0'; // mp/ 파일을 바꾸면 이 이름도 바꾼다
-const DRAMA = ['drama.css', 'dubbing.js', 'drama-ui.js', 'drama.js'].map(file => file + '?v=drama42');
-const SHELL = ['./', '../locale.js', 'locale-strings.js', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', ...DRAMA, 'sheet-ai.js', 'still.js', 'archive.js?v=drama70', 'manifest.webmanifest', 'icon.svg', 'memo-brand.svg', 'hero.webp', 'portrait.webp', 'Pretendard-ExtraBold.subset.woff2'];
+const DRAMA = VER ? ['drama.css', 'dubbing.js', 'drama-ui.js', 'drama.js', 'archive.js'].map(file => file + '?v=' + VER) : []; // index.html에서 ?v=판 을 붙여 부르는 파일
+const SHELL = ['./', '../locale.js', 'locale-strings.js', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', ...DRAMA, 'sheet-ai.js', 'still.js', 'manifest.webmanifest', 'icon.svg', 'memo-brand.svg', 'hero.webp', 'portrait.webp', 'Pretendard-ExtraBold.subset.woff2'];
 // 새 파일이 덜 올라온 경우에는 기존 서비스 워커와 캐시를 그대로 둔다.
 self.addEventListener('install', e => e.waitUntil((async () => {
+  if (!VER) throw new Error('No release name'); // 판 없이 등록된 옛 화면: 지금 서비스 워커를 그대로 둔다
   const cache = await caches.open(CACHE);
   await cache.addAll(SHELL.map(file => new Request(new URL(file, self.registration.scope), { cache: 'reload' })));
   for (const file of ['./', 'index.html']) {

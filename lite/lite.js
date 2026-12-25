@@ -177,7 +177,7 @@
     html += '<div class="stack"><h3 class="scene-h">' + esc(t('sceneN', { n: ep + 1 })) + (e.heading ? ' · ' + esc(e.heading) : '') + '</h3>';
     e.cuts.forEach((c, ci) => {
       const k = String(ci), shot = multi && ci > 0; // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
-      html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' +
+      html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' + (c.img && c.img.dropped ? '<p class="sub" data-tip="' + esc(t('tip.arDropped')) + '">' + esc(t('arDropped', { list: c.img.dropped.join(', ') })) + '</p>' : '') +
         input('cut' + k, c.text, true, t('tip.cutText')) + (c.line !== undefined ? input('line' + k, c.line || '', false, t('tip.cutLine')) : '') + '<div class="row">' +
         (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? '' : 'primary', t('tip.draw'), est('image'))) +
         (c.img && work.mode !== 1 && !shot ? (multi ? btn('film:' + k, t('filmMulti'), 'primary', t('tip.filmMulti'), est('video')) : btn('film:' + k, t('filmMake'), 'primary', t('tip.film'), est('video'))) : '') + '</div></div></article>';
@@ -295,9 +295,19 @@
   const doDraw = k => run('draw:' + k, () => drawOne(k));
   async function drawOne(k) {
     const { s, c, ci } = cutAt(k), prev = s.cuts[ci - 1];
-    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), requestId: reqId() });
+    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), ...(archFor(s, c).length ? { archive: archFor(s, c) } : {}), requestId: reqId() });
     // 12-25 총괄24(PC 70fe06a6과 같은 고침): 그림 AI에 실제로 보낸 글(첨부 안내·시트 번호 포함)을 컷에 남겨, 묶음 내려받기 때 제작 기록(.nado-process)에 적는다
-    c.img = { assetId: r.assetId, type: r.type || 'image/webp', ...(r.sent ? { sent: String(r.sent), refs: r.refs || 0, at: Date.now() } : {}) }; return r;
+    c.img = { assetId: r.assetId, type: r.type || 'image/webp', ...(r.sent ? { sent: String(r.sent), refs: r.refs || 0, at: Date.now() } : {}), ...(Array.isArray(r.archiveDropped) && r.archiveDropped.length ? { dropped: r.archiveDropped.map(x => String(x && x.title || x && x.assetId || '')).filter(Boolean).slice(0, 6) } : {}) }; return r;
+  }
+  /* 12-25 총괄24 ①(서버 5c0dc84f): 이 컷·씬에 연결한 아카이브 공간·사물·탈것 그림을 그림 요청에 함께 (assetId·versionId·fileId, 6개까지, 컷 먼저).
+     서버가 받은 계정의 일반 등급 그림인지 보고, 시트를 먼저 붙인 뒤 남은 칸에만 붙인다. 칸이 모자라 빠진 것은 결과 옆 작은 줄로 알림 */
+  function archFor(s, c) {
+    const out = [], seen = new Set();
+    for (const l of [...(c.arch || []), ...(s.arch || [])]) {
+      if (!l || !['space', 'prop', 'vehicle'].includes(l.type)) continue;
+      for (const f of l.files || []) { if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|webp)$/i.test(f.name || '')) continue; const k = l.assetId + ':' + f.fileId; if (seen.has(k) || out.length >= 6) continue; seen.add(k); out.push({ assetId: l.assetId, versionId: l.v, fileId: f.fileId }); }
+    }
+    return out;
   }
   const emptyCuts = () => { const e = work && work.scenes[ep], out = []; if (e) e.cuts.forEach((c, ci) => { if (!c.img && !(multiOf() && ci > 0)) out.push(String(ci)); }); return out; }; // 여러 컷 영상은 첫 컷만 그림
   // 누르기 전에 그릴 수 있는 장수를 본다: 남은 무료 그림 수와 크레딧(약 값) 중 작은 쪽. 모자라면 몇 장까지인지 가운데 창으로 알리고 그만큼만

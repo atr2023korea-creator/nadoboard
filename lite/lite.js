@@ -16,7 +16,23 @@
   // 라이트 AI 부르기: 아직 체험을 받지 않았으면 사람 확인 토큰을 함께 보낸다(서버가 필요할 때만 확인, 12-24 총괄23 ④)
   const liteCall = async (path, b) => A.call('POST', path, status.started ? b : { ...b, turnstile: await A.human() });
   let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true, allProg = null; // allProg: [AI 모든 그림 그리기] 진행 { n, total }
-  try { const w = JSON.parse(localStorage.getItem(WORK)); if (w && w.episodes) { work = w; mode = w.mode; syn = w.synopsis; } } catch { }
+  // 나눔 단위 = 씬 (12-25 대표님 "화 말고 씬으로 구분하게"): 작품 = scenes[{ title, summary, heading(장소·때), novel, cuts }]. ep는 지금 보는 씬 번호
+  // 예전에 만든 작품(episodes[화].scenes[씬].cuts)은 열 때 화 하나를 씬 하나로 읽는다: 그 화의 컷을 모두 그 씬의 컷으로, 영상 자리도 같은 컷으로
+  function upgrade(w) {
+    if (!w || typeof w !== 'object') return null;
+    if (Array.isArray(w.scenes)) return w;
+    if (!Array.isArray(w.episodes)) return null;
+    let film = null;
+    const scenes = w.episodes.map((e, i) => {
+      const subs = Array.isArray(e.scenes) ? e.scenes : [], cuts = [];
+      subs.forEach((s, si) => (s.cuts || []).forEach((c, ci) => { if (w.film && w.film.ep === i && w.film.scene === si && w.film.cut === ci) film = { assetId: w.film.assetId, type: w.film.type, scene: i, cut: cuts.length }; cuts.push(c); }));
+      return { title: e.title || '', summary: e.summary || '', heading: subs.length ? subs[0].heading || '' : '', novel: e.novel || '', cuts };
+    });
+    const { episodes, ...rest } = w;
+    return { ...rest, multi: false, scenes, film };
+  }
+  const loadSaved = () => { try { return upgrade(JSON.parse(localStorage.getItem(WORK))); } catch { return null; } };
+  { const w = loadSaved(); if (w) { work = w; mode = w.mode; syn = w.synopsis; } }
   const keep = () => { if (work && !work.example) try { localStorage.setItem(WORK, JSON.stringify(work)); } catch { } };
 
   // ---- 예시 작품 '일곱 갈래의 밤' (크레딧 없이 둘러보기, 시안 그림) ----
@@ -27,7 +43,7 @@
     return {
       example: true, mode: 0, title: X.title, synopsis: X.synopsis,
       people: X.people.map(([name, bio, look], i) => ({ name, bio, look, sheet: i === 0 ? { local: 'img/art1.webp' } : null })),
-      episodes: X.episodes.map(([title, summary], e) => ({ title, summary, novel: '', scenes: [{ heading: X.scenes[e], cuts: X.cuts[e].map(([text, who], i) => ({ text, who, img: e === 0 && i === 1 ? cutPics[e][i] : null })) }] })),
+      scenes: X.episodes.map(([title, summary], e) => ({ title, summary, heading: X.scenes[e], novel: '', cuts: X.cuts[e].map(([text, who], i) => ({ text, who, img: e === 0 && i === 1 ? cutPics[e][i] : null })) })),
       film: null
     };
   }
@@ -119,10 +135,11 @@
 
   // ---- 목차 ----
   const input = (key, v, multi = false, tip = '') => multi ? '<textarea aria-label="' + esc(t('a.edit')) + '" data-bind="' + key + '" data-tip="' + esc(tip || t('tip.editText')) + '">' + esc(v) + '</textarea>' : '<input aria-label="' + esc(t('a.title')) + '" data-bind="' + key + '" value="' + esc(v) + '" data-tip="' + esc(tip || t('tip.editTitle')) + '">';
-  const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.episodes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
+  const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.scenes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
   function outline() {
-    // 무료 체험은 2화까지 (12-24 대표님 "무료만 2화", 서버가 정함). 이미 더 많은 화로 만든 작품은 그대로
-    return (status.paid ? '' : '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.free2ep')) + '">' + esc(t('free2ep')) + '</p>') + redoBar('outline') + '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.episodes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
+    // 무료 체험은 2씬까지 (12-24 대표님 "무료만 2화" → 12-25 씬, 서버가 정함). 이미 더 많은 씬으로 만든 작품은 그대로
+    // 여러 컷 영상 작품(목차 AI가 시놉시스로 판단)이면 한 줄로 알린다
+    return (status.paid ? '' : '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.free2ep')) + '">' + esc(t('free2ep')) + '</p>') + (multiOf() ? '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.multiOn')) + '">' + esc(t('multiOn')) + '</p>' : '') + redoBar('outline') + '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.scenes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
       '<div class="gridbar"><small>' + t('outlineHint') + '</small>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')) + '</div></div>';
   }
 
@@ -136,29 +153,28 @@
       btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), p.sheet ? '' : 'primary', t('tip.sheet'), est('sheet')) + '</section>').join('') + '</div><br>' + btn('go:2', t('toEp'), 'primary', t('tip.toEp'));
   }
 
-  // ---- 화 펼치기 ----
+  // ---- 씬 펼치기 (12-25 화 대신 씬: 씬 하나 = 컷 목록) ----
+  const multiOf = () => !!(work && work.multi && work.mode === 2); // 여러 컷 영상 작품: 첫 컷만 그림, 그 그림으로 씬의 모든 컷을 영상 하나에
   const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')); }).join(' · ');
   function episode() {
-    const e = work.episodes[ep], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
+    const e = work.scenes[ep], media = [t('m.webtoon'), t('m.novel'), t('m.video')], multi = multiOf() && e.cuts.length >= 2;
     let html = '<div class="gridbar">' + chooseEp() + '<small>' + media[work.mode] + ' · ' + esc(e.summary) + '</small></div><br>';
-    // 단계 맨 위 [AI 다시 만들기] (12-24 대표님 "모든 과정에서 다시하기 버튼"): 이 화의 소설, 또는 콘티·컷 그림 전체·영상
-    const redos = work.mode === 1 ? (e.novel ? ['novel'] : []) : e.scenes && e.scenes.length ? ['conti', ...(e.scenes.some(s => s.cuts.some(c => c.img)) ? ['draw'] : []), ...(work.film && work.film.ep === ep ? ['film'] : [])] : [];
+    // 단계 맨 위 [AI 다시 만들기] (12-24 대표님 "모든 과정에서 다시하기 버튼"): 이 씬의 소설, 또는 콘티·컷 그림 전체·영상
+    const redos = work.mode === 1 ? (e.novel ? ['novel'] : []) : e.cuts.length ? ['conti', ...(e.cuts.some(c => c.img) ? ['draw'] : []), ...(work.film && work.film.scene === ep ? ['film'] : [])] : [];
     if (redos.length) html += redoBar(...redos);
     if (work.mode === 1) return html + '<div class="box stack">' + (e.novel ? '<textarea class="read" data-bind="novel' + ep + '" data-tip="' + esc(t('tip.novelText')) + '">' + esc(e.novel) + '</textarea>' : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')) + '</div>';
-    if (!e.scenes || !e.scenes.length) return html + '<div class="box stack"><p>' + t('contiNeed') + '</p>' + btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti')) + '</div>';
-    // [AI 모든 그림 그리기] (12-24 대표님 "콘티 가장 위에 모든 그림 그리기 넣고"): 이 화에서 그림이 없는 컷을 차례로
+    if (!e.cuts.length) return html + '<div class="box stack"><p>' + t('contiNeed') + '</p>' + btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti')) + '</div>';
+    // [AI 모든 그림 그리기] (12-24 대표님 "콘티 가장 위에 모든 그림 그리기 넣고"): 이 씬에서 그림이 없는 컷을 차례로 (여러 컷 영상은 첫 컷만)
     const todo = emptyCuts().length;
     if (todo || busy === 'drawAll') html += '<div class="row">' + btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'primary', t('tip.drawAll'), allProg ? 0 : est('image') * todo) + '</div><br>';
-    html += '<div class="stack">';
-    e.scenes.forEach((s, si) => {
-      html += '<h3 class="scene-h">' + esc(t('sceneN', { n: si + 1 })) + ' · ' + esc(s.heading) + '</h3>';
-      s.cuts.forEach((c, ci) => {
-        const k = si + '-' + ci;
-        html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('sceneN', { n: si + 1 })) + '　/　' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' +
-          input('cut' + k, c.text, true, t('tip.cutText')) + (c.line !== undefined ? input('line' + k, c.line || '', false, t('tip.cutLine')) : '') + '<div class="row">' +
-          btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? '' : 'primary', t('tip.draw'), est('image')) +
-          (c.img && work.mode !== 1 ? btn('film:' + k, t('filmMake'), 'primary', t('tip.film'), est('video')) : '') + '</div></div></article>';
-      });
+    if (multi) html += '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.multiOn')) + '">' + esc(t('multiCuts', { n: e.cuts.length })) + '</p>';
+    html += '<div class="stack"><h3 class="scene-h">' + esc(t('sceneN', { n: ep + 1 })) + (e.heading ? ' · ' + esc(e.heading) : '') + '</h3>';
+    e.cuts.forEach((c, ci) => {
+      const k = String(ci), shot = multi && ci > 0; // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
+      html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' +
+        input('cut' + k, c.text, true, t('tip.cutText')) + (c.line !== undefined ? input('line' + k, c.line || '', false, t('tip.cutLine')) : '') + '<div class="row">' +
+        (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? '' : 'primary', t('tip.draw'), est('image'))) +
+        (c.img && work.mode !== 1 && !shot ? (multi ? btn('film:' + k, t('filmMulti'), 'primary', t('tip.filmMulti'), est('video')) : btn('film:' + k, t('filmMake'), 'primary', t('tip.film'), est('video'))) : '') + '</div></div></article>';
     });
     html += btn('conti', t('contiAgain'), '', t('tip.contiAgain'), est('conti')) + (work.film ? btn('play', t('filmPlay'), '', t('tip.play')) : '') + '</div>';
     return html;
@@ -166,15 +182,14 @@
 
   // ---- 노드 지도 (보기와 고르기만, 7-0-3) ----
   function nodePreview() {
-    const k = selected, e = work.episodes[ep] || {};
+    const k = selected, e = work.scenes[ep] || { cuts: [] };
     let tag = '', body = '';
     if (k === 'work') { tag = t('map.work'); body = input('book', work.title) + input('syn', work.synopsis, true, t('tip.syn')); }
-    else if (/^ep\d+$/.test(k)) { const i = +k.slice(2), x = work.episodes[i]; tag = t('map.ep', { n: i + 1 }); body = input('ep' + i, x.title, false, t('tip.epTitle')) + input('sum' + i, x.summary, true, t('tip.epSum')) + (work.mode === 1 ? '' : !x.scenes || !x.scenes.length ? btn('conti:' + i, t('contiMake'), '', t('tip.conti'), est('conti')) : ''); }
+    else if (/^sc\d+$/.test(k)) { const i = +k.slice(2), x = work.scenes[i]; tag = t('map.ep', { n: i + 1 }); body = input('ep' + i, x.title, false, t('tip.epTitle')) + input('sum' + i, x.summary, true, t('tip.epSum')) + (work.mode === 1 ? '' : input('scene' + i, x.heading || '', false, t('tip.sceneHead')) + (!x.cuts.length ? btn('conti:' + i, t('contiMake'), '', t('tip.conti'), est('conti')) : '')); }
     else if (/^novel\d+$/.test(k)) { tag = t('map.novel'); body = '<h3>' + esc(t('map.novelText')) + '</h3>' + (e.novel ? input('novel' + ep, e.novel, true, t('tip.novelText')) : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), '', t('tip.novel'), est('novel')); }
-    else if (/^scene\d+$/.test(k)) { const si = +k.slice(5), s = e.scenes[si]; tag = t('map.scene', { n: si + 1 }); body = input('scene' + si, s.heading, false, t('tip.sceneHead')); }
     else if (/^place/.test(k)) { tag = t('map.place'); body = '<h3>' + esc(k.slice(5)) + '</h3><p>' + t('placeHint') + '</p>'; }
     else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), '', t('tip.sheet'), est('sheet')); }
-    else if (/^cut\d+-\d+$/.test(k)) { const [si, ci] = k.slice(3).split('-').map(Number), c = e.scenes[si].cuts[ci]; tag = t('cutN', { n: ci + 1 }); body = (c.img ? imgEl(c.img) : '') + '<h3>' + t('contiWord') + '</h3>' + input('cut' + si + '-' + ci, c.text, true, t('tip.cutText')) + btn('draw:' + si + '-' + ci, c.img ? t('drawAgain') : t('drawMake'), '', t('tip.draw'), est('image')); }
+    else if (/^cut\d+$/.test(k)) { const ci = +k.slice(3), c = e.cuts[ci]; tag = t('cutN', { n: ci + 1 }); body = (c.img ? imgEl(c.img) : '') + '<h3>' + t('contiWord') + '</h3>' + input('cut' + ci, c.text, true, t('tip.cutText')) + (multiOf() && ci > 0 ? '' : btn('draw:' + ci, c.img ? t('drawAgain') : t('drawMake'), '', t('tip.draw'), est('image'))); }
     else return '<p>' + t('map.pick') + '</p>';
     return '<div class="gridbar"><em>' + esc(tag) + '</em>' + btn('hide', t('close'), 'close', t('tip.hide')) + '</div>' + body + btn('apply', t('apply'), 'primary', t('tip.apply'));
   }
@@ -199,10 +214,11 @@
   }
 
   // ---- 서버 AI 부르기 (모두 /v1/lite/*: 크레딧·개수는 서버가 세고 막는다) ----
-  function ctxWork() { return { title: work.title, style: work.style || '', synopsis: work.synopsis, mode: work.mode, people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
+  function ctxWork() { return { title: work.title, style: work.style || '', synopsis: work.synopsis, mode: work.mode, multi: multiOf(), people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
   // 시트는 있는 것을 다 보내고, 이 컷에 나오는 인물은 서버가 고른다(인물 칸이 비면 앞뒤 5컷). 시트가 모자라면 서버가 그리지 않고 알려 준다
   const sheetsFor = () => work.people.filter(p => p.sheet && p.sheet.assetId).map(p => ({ name: p.name, assetId: p.sheet.assetId }));
-  const nearFor = (si, ci) => { const all = []; work.episodes[ep].scenes.forEach((s, a) => s.cuts.forEach((c, b) => all.push({ a, b, who: c.who || [] }))); const at = all.findIndex(x => x.a === si && x.b === ci); return all.map((x, i) => ({ d: i - at, who: x.who })).filter(x => x.d && Math.abs(x.d) <= 5); };
+  const nearFor = ci => work.scenes[ep].cuts.map((c, i) => ({ d: i - ci, who: c.who || [] })).filter(x => x.d && Math.abs(x.d) <= 5);
+  const cutBody = c => ({ text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] });
   async function run(key, fn) {
     if (busy) return;
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -221,8 +237,8 @@
     busy = 'make'; render();
     try {
       const r = await liteCall('/v1/lite/outline', { synopsis: syn, mode, lang: prefs.lang, requestId: reqId() });
-      work = { mode, title: r.title || t('newWork'), style: r.style || '', synopsis: syn, // style: 아이디어에 적은 그림체(시트·컷 그림이 따름)
-       episodes: r.episodes.map(e => ({ title: e.title, summary: e.summary, novel: '', scenes: [] })), people: r.people.map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null })), film: null };
+      work = { mode, title: r.title || t('newWork'), style: r.style || '', synopsis: syn, multi: mode === 2 && !!r.multi, // style: 아이디어에 적은 그림체(시트·컷 그림이 따름), multi: 목차 AI가 시놉시스로 정한 여러 컷 영상 작품
+       scenes: (r.scenes || r.episodes).map(e => ({ title: e.title, summary: e.summary, heading: '', novel: '', cuts: [] })), people: r.people.map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null })), film: null };
       if (r.lite) status = { ...status, ...r.lite };
       ep = 0; page = 0; saved = false; keep(); busy = ''; render(); scrollTo(0, 0); refresh();
     } catch (e) { busy = ''; render(); fail(e); }
@@ -230,9 +246,9 @@
   const doSheet = i => { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return run('sheet:' + i, () => sheetOne(i)); };
   // 캐릭터 만들기: 빈 인물 칸을 더한다(AI·크레딧 없음). 이름·소개나 외모를 적고 시트를 만든다
   function addChar() { work.people.push({ name: t('charNew', { n: work.people.length + 1 }), bio: '', look: '', sheet: null }); saved = false; keep(); render(); }
-  // 인물 다시 찾기: 고친 목차(화 제목·요약)와 아이디어에서 인물을 다시 찾아, 없던 인물만 더하고 빈 소개·외모만 채운다. 있던 인물·시트는 지우지 않는다
+  // 인물 다시 찾기: 고친 목차(씬 제목·요약)와 아이디어에서 인물을 다시 찾아, 없던 인물만 더하고 빈 소개·외모만 채운다. 있던 인물·시트는 지우지 않는다
   const refind = () => run('refind', async () => {
-    const r = await liteCall('/v1/lite/people', { work: ctxWork(), episodes: work.episodes.map(e => ({ title: e.title, summary: e.summary })), requestId: reqId() });
+    const r = await liteCall('/v1/lite/people', { work: ctxWork(), scenes: work.scenes.map(e => ({ title: e.title, summary: e.summary })), requestId: reqId() });
     let added = 0;
     for (const p of r.people || []) {
       const o = work.people.find(x => x.name === p.name);
@@ -247,26 +263,28 @@
     p.sheet = { assetId: r.assetId, type: r.type || 'image/webp', label: r.label || '' }; return r; // label: 컷 그림에서 이름 대신 부를 말(나이·성별·머리·옷)
   }
   const doConti = i => run(i === undefined ? 'conti' : 'conti:' + i, async () => {
-    const at = i === undefined ? ep : i, e = work.episodes[at];
+    const at = i === undefined ? ep : i, e = work.scenes[at];
     // 무료 체험 중에는 컷 수를 남은 그림 수 안으로(12-24 대표님 "남은 그림 한도내에서 콘티 짜게"): 아직 시트가 없는 인물 몫을 빼고 보낸다. 서버가 자기가 아는 남은 수와 견줘 작은 값으로 맞춘다
     const free = !status.paid, maxCuts = free ? Math.max(0, ((status.left || MAX).image || 0) - work.people.filter(p => !(p.sheet && p.sheet.assetId)).length) : undefined;
-    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), episode: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.episodes[at - 1].summary : '' }, ...(free ? { maxCuts } : {}), requestId: reqId() });
-    e.scenes = r.scenes.map(s => ({ heading: s.heading, cuts: s.cuts.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null })) }));
+    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts } : {}), requestId: reqId() });
+    const list = r.cuts || (r.scenes || []).flatMap(s => s.cuts); // 서버가 씬 하나의 컷 목록을 준다(예전 서버는 scenes)
+    e.heading = r.heading ?? ((r.scenes || [])[0] || {}).heading ?? e.heading ?? '';
+    e.cuts = list.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null }));
     if (free && maxCuts === 0) setTimeout(() => modal(t('drawAllT'), '<p>' + esc(t('contiNoImage')) + '</p>'), 0); // 그림 몫이 없으면 컷 수는 그대로 짜고 알린다
     return r;
   });
   const doNovel = () => run('novel', async () => {
-    const e = work.episodes[ep], r = await liteCall('/v1/lite/novel', { work: ctxWork(), episode: { n: ep + 1, title: e.title, summary: e.summary, prev: ep ? work.episodes[ep - 1].summary : '' }, requestId: reqId() });
+    const e = work.scenes[ep], r = await liteCall('/v1/lite/novel', { work: ctxWork(), scene: { n: ep + 1, title: e.title, summary: e.summary, prev: ep ? work.scenes[ep - 1].summary : '' }, requestId: reqId() });
     e.novel = r.text; return r;
   });
-  const cutAt = k => { const [si, ci] = k.split('-').map(Number); const s = work.episodes[ep].scenes[si]; return { s, c: s.cuts[ci], si, ci }; };
+  const cutAt = k => { const ci = +k, s = work.scenes[ep]; return { s, c: s.cuts[ci], ci }; };
   const doDraw = k => run('draw:' + k, () => drawOne(k));
   async function drawOne(k) {
-    const { s, c, si, ci } = cutAt(k), prev = s.cuts[ci - 1];
-    const r = await liteCall('/v1/lite/image', { work: ctxWork(), episode: { n: ep + 1, title: work.episodes[ep].title }, scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(si, ci), requestId: reqId() });
+    const { s, c, ci } = cutAt(k), prev = s.cuts[ci - 1];
+    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), requestId: reqId() });
     c.img = { assetId: r.assetId, type: r.type || 'image/webp' }; return r;
   }
-  const emptyCuts = () => { const e = work && work.episodes[ep], out = []; if (e && e.scenes) e.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => { if (!c.img) out.push(si + '-' + ci); })); return out; };
+  const emptyCuts = () => { const e = work && work.scenes[ep], out = []; if (e) e.cuts.forEach((c, ci) => { if (!c.img && !(multiOf() && ci > 0)) out.push(String(ci)); }); return out; }; // 여러 컷 영상은 첫 컷만 그림
   // 누르기 전에 그릴 수 있는 장수를 본다: 남은 무료 그림 수와 크레딧(약 값) 중 작은 쪽. 모자라면 몇 장까지인지 가운데 창으로 알리고 그만큼만
   function drawAll() {
     if (busy) return;
@@ -279,7 +297,7 @@
     if (can < total) return modal(t('drawAllT'), '<p>' + esc(t('drawAllLimit', { n: can, total })) + '</p><div class="row">' + btn('drawAllGo:' + can, t('drawAllGo', { n: can }), 'primary', t('tip.drawAllGo'), per * can) + '</div>');
     drawAllGo(can);
   }
-  const cutName = k => { const [si, ci] = k.split('-').map(Number); return t('sceneN', { n: si + 1 }) + ' ' + t('cutN', { n: ci + 1 }); };
+  const cutName = k => t('cutN', { n: +k + 1 });
   const drawAllGo = n => seqGo('drawAll', emptyCuts().slice(0, n), drawOne, cutName);
   // 여러 개를 차례로 만들기 (모든 그림 그리기·시트 전체·컷 그림 전체 다시): 진행은 단추 글자에 n/전체
   async function seqGo(key, list, one, name) {
@@ -299,7 +317,7 @@
     if (failed.length) modal(t('drawAllT'), '<p>' + esc(t('drawAllFailed', { list: failed.map(name).join(', ') })) + '</p>');
   }
   // ---- [AI 다시 만들기]: 단계 전체를 같은 입력(아이디어·앞 단계 결과)으로 새로. 누르기 전에 가운데 창으로 확인, 무료 한도·크레딧 규칙은 그대로 ----
-  const redoCuts = () => { const e = work.episodes[ep], out = []; (e.scenes || []).forEach((s, si) => s.cuts.forEach((c, ci) => out.push(si + '-' + ci))); return out; };
+  const redoCuts = () => work.scenes[ep].cuts.map((c, ci) => String(ci)).filter(k => !(multiOf() && +k > 0));
   const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : est('video');
   function redoBar(...kinds) { return '<div class="row redo">' + kinds.map(k => btn('redo:' + k, busy === 'redo:' + k && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('redo.' + k), '', t('tip.redo.' + k), redoCost(k))).join('') + '</div><br>'; }
   function redoAsk(k) {
@@ -316,26 +334,27 @@
     if (k === 'conti') return doConti();
     if (k === 'novel') return doNovel();
     if (k === 'draw') return seqGo('redo:draw', redoCuts(), drawOne, cutName);
-    if (k === 'film' && work.film && work.film.ep === ep) return doFilm(work.film.scene + '-' + work.film.cut);
+    if (k === 'film' && work.film && work.film.scene === ep) return doFilm(String(work.film.cut));
   }
   // 목차 다시: 아이디어(시놉시스)·형식 그대로 다시 만든다. 뒤 단계(시트·콘티·그림)는 지우지 않고 같은 자리·같은 이름에 남긴다
   async function redoOutline() {
     const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, requestId: reqId() }), old = work;
-    work = { ...old, title: r.title || old.title, style: r.style || old.style || '',
-      episodes: r.episodes.map((e, i) => ({ novel: '', scenes: [], ...(old.episodes[i] || {}), title: e.title, summary: e.summary })),
+    work = { ...old, title: r.title || old.title, style: r.style || old.style || '', multi: old.mode === 2 && !!r.multi,
+      scenes: (r.scenes || r.episodes).map((e, i) => ({ heading: '', novel: '', cuts: [], ...(old.scenes[i] || {}), title: e.title, summary: e.summary })),
       people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: p.bio || '', look: p.look || '', sheet: o ? o.sheet : null }; }), ...old.people.filter(o => o.sheet && !r.people.some(p => p.name === o.name))] };
-    if (ep >= work.episodes.length) ep = 0;
+    if (ep >= work.scenes.length) ep = 0;
     return r;
   }
   // 무료 영상 1편을 다 쓴 뒤 (12-24 대표님 "남은 크레딧 써서 나머지 영상도 쓸건지 물어보고 쓰게해"): 서버가 lite_video로 알려 오면 남은 크레딧에서 쓸지 묻고, [만들기]면 useCredits로 다시 보낸다
   let filmKey = '';
   const doFilm = (k, pay = false) => run('film:' + k, async () => {
     filmKey = k;
-    const { s, c, si, ci } = cutAt(k);
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading, cut: { text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] }, assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(si, ci), seconds: 10, ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    const { s, c, ci } = cutAt(k), multi = multiOf() && s.cuts.length >= 2;
+    // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에. 길이·값은 한 컷 영상과 같다
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: s.cuts.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), seconds: 10, ...(pay ? { useCredits: true } : {}), requestId: reqId() });
     modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
     const j = await A.waitJob(r.jobId);
-    work.film = { ep, scene: si, cut: ci, assetId: j.assetId, type: 'video/mp4' };
+    work.film = { scene: ep, cut: ci, multi, assetId: j.assetId, type: 'video/mp4' };
     setTimeout(play, 0); return { lite: j.lite };
   });
   async function play() {
@@ -388,7 +407,7 @@
       case 'make': return makeOutline();
       case 'resume': page = 0; mode = work.mode; break;
       case 'example': work = example(); mode = 0; page = 0; ep = 0; break;
-      case 'back': page = -1; if (work && work.example) { try { const w = JSON.parse(localStorage.getItem(WORK)); work = w && w.episodes ? w : null; } catch { work = null; } } break;
+      case 'back': page = -1; if (work && work.example) work = loadSaved(); break;
       case 'go': page = i; if (i === 3) selected = ''; break;
       case 'sheet': return doSheet(i);
       case 'conti': return doConti(v === undefined ? undefined : i);
@@ -414,17 +433,17 @@
     const el = e.target; if (el.id === 'syn') { syn = el.value; return; }
     const key = el.dataset.bind; if (!key || !work) return;
     const val = el.value, m = /^([a-z]+)(.*)$/.exec(key), name = m[1], idx = m[2];
-    const cutRef = () => { const [si, ci] = idx.split('-').map(Number); return work.episodes[ep].scenes[si].cuts[ci]; };
+    const cutRef = () => work.scenes[ep].cuts[+idx];
     switch (name) {
       case 'syn': work.synopsis = val; break;
       case 'book': work.title = val; break;
-      case 'ep': work.episodes[+idx].title = val; break;
-      case 'sum': work.episodes[+idx].summary = val; break;
-      case 'cast': { const p = work.people[+idx], old = p.name; p.name = val; work.episodes.forEach(x => (x.scenes || []).forEach(s => s.cuts.forEach(c => { c.who = (c.who || []).map(n => n === old ? val : n); }))); break; }
+      case 'ep': work.scenes[+idx].title = val; break;
+      case 'sum': work.scenes[+idx].summary = val; break;
+      case 'cast': { const p = work.people[+idx], old = p.name; p.name = val; work.scenes.forEach(x => x.cuts.forEach(c => { c.who = (c.who || []).map(n => n === old ? val : n); })); break; }
       case 'bio': work.people[+idx].bio = val; break;
       case 'look': work.people[+idx].look = val; break;
-      case 'novel': work.episodes[+idx].novel = val; break;
-      case 'scene': work.episodes[ep].scenes[+idx].heading = val; break;
+      case 'novel': work.scenes[+idx].novel = val; break;
+      case 'scene': work.scenes[+idx].heading = val; break;
       case 'cut': cutRef().text = val; break;
       case 'line': cutRef().line = val; break;
     }

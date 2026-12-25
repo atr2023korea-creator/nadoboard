@@ -1,5 +1,6 @@
 // 나도보드 라이트: 작품을 나도콘티 파일(.ndc, NDC-SPEC)로 쓰기 + 작은 zip 묶기(압축 없음)
 // PC 나도보드에서 그대로 열리게 작품설정.md · _마스터.ndc · 화 파일 · assets/ 그림을 만든다.
+// 12-25 라이트는 화 대신 씬으로 나눈다(대표님 "화 말고 씬으로"): PC 형식(화 > 씬 > 컷)으로는 작품 전체를 '1화' 한 파일로, 라이트 씬 하나를 ## 씬 하나로 쓴다
 'use strict';
 (function (root) {
   const safe = s => String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || '새 작품';
@@ -12,8 +13,8 @@
   function assetNames(work) {
     const out = [];
     work.people.forEach(p => { if (p.sheet) out.push({ id: p.sheet.assetId, name: '캐릭터_' + safe(p.name), ref: p.sheet }); });
-    work.episodes.forEach((e, ei) => (e.scenes || []).forEach((s, si) => s.cuts.forEach((c, ci) => { if (c.img) out.push({ id: c.img.assetId, name: (ei + 1) + '화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }); })));
-    if (work.film) out.push({ id: work.film.assetId, name: (work.film.ep + 1) + '화_영상', ref: work.film });
+    work.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => { if (c.img) out.push({ id: c.img.assetId, name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }); }));
+    if (work.film) out.push({ id: work.film.assetId, name: '1화_영상', ref: work.film });
     return out;
   }
   const pathOf = a => 'assets/' + a.name + '.' + extOf(a.ref.type || '');
@@ -32,24 +33,25 @@
     }
     return s;
   }
-  const epFile = (work, i) => safe(work.title) + '_' + (i + 1) + '화.ndc';
+  const epFile = work => safe(work.title) + '_1화.ndc';
   function master(work) {
     let s = '---\nformat: ndc-master\nversion: 0.3\ntitle: ' + one(work.title) + '\nlang: ko\n---\n\n<!-- 나도콘티 마스터: 먼저 읽기. 화 순서 = 이 차례. ### 화(요약, 파일) -->\n';
-    work.episodes.forEach((e, i) => { s += '\n### ' + (i + 1) + '화 · ' + one(e.title) + '\n- 요약: ' + one(e.summary) + '\n- 파일: ' + epFile(work, i) + '\n'; });
+    s += '\n### 1화 · ' + one(work.title) + '\n- 요약: ' + one(work.scenes.map(e => e.summary).filter(Boolean).join(' ')) + '\n- 파일: ' + epFile(work) + '\n';
     return s;
   }
-  function episode(work, i) {
-    const e = work.episodes[i], head = '---\nformat: ndc\nversion: 0.2\ntitle: ' + one(work.title) + '\nepisode: ' + (i + 1) + '\nsetting: 작품설정.md\nlang: ko\n' + (work.mode === 1 ? 'medium: novel\n' : work.mode === 2 ? 'medium: short\n' : '') + '---\n\n';
-    if (work.mode === 1) return head + '<!-- 나도콘티 소설: 한 줄 = 한 문단. 구조는 _마스터.ndc -->\n\n' + lines(e.novel).join('\n') + '\n';
+  function episode(work) {
+    const head = '---\nformat: ndc\nversion: 0.2\ntitle: ' + one(work.title) + '\nepisode: 1\nsetting: 작품설정.md\nlang: ko\n' + (work.mode === 1 ? 'medium: novel\n' : work.mode === 2 ? 'medium: short\n' : '') + '---\n\n';
+    if (work.mode === 1) return head + '<!-- 나도콘티 소설: 한 줄 = 한 문단. 구조는 _마스터.ndc -->\n\n' + work.scenes.flatMap(e => lines(e.novel)).join('\n') + '\n';
     let s = head + '<!-- 나도콘티 ' + (work.mode === 2 ? '영상' : '웹툰') + ' 대본: ## 씬 > ### #씬-컷 > #### 칸. 그림체·캐릭터는 작품설정.md. 대사는 그림에 글자로 그리지 않음 -->\n';
-    (e.scenes || []).forEach((sc, si) => {
-      s += '\n## 씬 ' + (si + 1) + ' · ' + one(sc.heading) + '\n';
+    work.scenes.forEach((sc, si) => {
+      if (!sc.cuts.length) return;
+      s += '\n## 씬 ' + (si + 1) + ' · ' + one(sc.heading || sc.title) + '\n';
       sc.cuts.forEach((c, ci) => {
         s += '\n### #' + (si + 1) + '-' + (ci + 1) + '\n';
         if (c.text) s += '#### 장면\n' + lines(c.text).join('\n') + '\n';
         if (c.dir) s += '#### 연출 의도\n' + lines(c.dir).join('\n') + '\n';
         if (c.line) s += '#### 대사\n' + lines(c.line).join('\n') + '\n';
-        if (c.img) s += '#### 결과\n- 채택: ![](' + pathOf({ name: (i + 1) + '화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }) + ')\n';
+        if (c.img) s += '#### 결과\n- 채택: ![](' + pathOf({ name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }) + ')\n';
       });
     });
     return s;
@@ -57,7 +59,7 @@
   // 글 파일 목록 (그림 바이트는 부른 쪽이 붙임)
   function textFiles(work) {
     const enc = new TextEncoder(), out = [{ path: '작품설정.md', bytes: enc.encode(setting(work)) }, { path: '_마스터.ndc', bytes: enc.encode(master(work)) }];
-    work.episodes.forEach((e, i) => { if ((work.mode === 1 && e.novel) || (e.scenes && e.scenes.length)) out.push({ path: epFile(work, i), bytes: enc.encode(episode(work, i)) }); });
+    if (work.scenes.some(e => (work.mode === 1 && e.novel) || e.cuts.length)) out.push({ path: epFile(work), bytes: enc.encode(episode(work)) });
     return out;
   }
 

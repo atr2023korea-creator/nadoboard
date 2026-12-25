@@ -1,49 +1,45 @@
 // 나도보드 라이트 노드 지도 (라이트 자체판, 12-24 총괄23 결정)
 // 공용 그리기 파일(map-core.js·map-view.js)의 웹 공개 허락이 나면 갈아끼운다. 그래서 '모델 만들기'와 '그리기'를 나눠 둔다.
 // 노드·선 규칙은 리뉴얼 지도 3장·노드 지도 설계 1-2·1-3·7-0을 따른다:
-//  노드: 작품 work · 화 ep · 씬 scene · 컷 cut · 캐릭터 시트 char · 공간 place (라이트에는 사물·결과 노드 없음, 7-0-3)
-//  선: 흐름 flow(작품→화→씬→컷) · 등장 cast(시트→그 인물이 나오는 컷/씬, 철칙 10-1) · 공간 place(공간→씬) · 이음 link(앞 컷 그림→다음 컷)
+//  노드: 작품 work · 씬 ep(작품·씬 높이)/scene(컷 높이) · 컷 cut · 캐릭터 시트 char · 공간 place (라이트에는 사물·결과 노드 없음, 7-0-3). 12-25부터 화 대신 씬
+//  선: 흐름 flow(작품→씬→컷) · 등장 cast(시트→그 인물이 나오는 컷/씬, 철칙 10-1) · 공간 place(공간→씬) · 이음 link(앞 컷 그림→다음 컷)
 //  복선선·작가선은 라이트에서 뺀다(7-0-3). 저절로 생긴 선은 지울 수 없고, 노드 자리는 저절로 정렬한다(3-5).
-//  보는 높이 3개: 작품(화 줄) · 화(씬 + 그 씬의 캐릭터·공간) · 씬(컷 + 등장선·이음선)
+//  보는 높이 3개: 작품(씬 줄) · 씬(씬 + 그 씬의 캐릭터·공간) · 컷(컷 + 등장선·이음선)
 'use strict';
 (function (root) {
   const W = 136, H = 68;
   const placeOf = heading => String(heading || '').split('·')[0].trim();
 
   // 모델: { nodes:[{key,kind,label,sub,state}], lines:[{from,to,kind,why}] } — 화면을 모르는 순수 계산
+  // 12-25 화 대신 씬 (대표님 "화 말고 씬으로 구분하게"): 작품 → 씬 → 컷. 보는 높이: 작품(씬 줄) · 씬(씬 + 캐릭터·공간) · 컷(컷 + 등장선·이음선)
   function model(work, level, ep, t) {
     const nodes = [], lines = [], has = new Set();
     const add = n => { if (!has.has(n.key)) { has.add(n.key); nodes.push(n); } };
-    const people = work.people || [], e = work.episodes[ep] || { scenes: [] };
+    const people = work.people || [], e = work.scenes[ep] || { cuts: [] }, sk = 'sc' + ep;
     const inCut = (c, i) => (c.who || []).includes(people[i].name);
+    const sceneLabel = x => x.title || x.heading || '';
     if (level === 0) {
       add({ key: 'work', kind: 'work', tag: t('map.work'), label: work.title });
-      work.episodes.forEach((x, i) => { add({ key: 'ep' + i, kind: 'ep', tag: t('map.ep', { n: i + 1 }), label: x.title }); lines.push({ from: 'work', to: 'ep' + i, kind: 'flow' }); });
+      work.scenes.forEach((x, i) => { add({ key: 'sc' + i, kind: 'ep', tag: t('map.ep', { n: i + 1 }), label: sceneLabel(x), sub: work.mode === 1 ? '' : t('map.cuts', { n: x.cuts.length }) }); lines.push({ from: 'work', to: 'sc' + i, kind: 'flow' }); });
     } else if (level === 1 || work.mode === 1) {
-      add({ key: 'ep' + ep, kind: 'ep', tag: t('map.ep', { n: ep + 1 }), label: e.title });
+      add({ key: sk, kind: 'ep', tag: t('map.ep', { n: ep + 1 }), label: sceneLabel(e), sub: work.mode === 1 ? '' : t('map.cuts', { n: e.cuts.length }) });
       if (work.mode === 1) {
         add({ key: 'novel' + ep, kind: 'novel', tag: t('map.novel'), label: e.novel ? t('map.novelText') : t('map.novelNone') });
-        lines.push({ from: 'ep' + ep, to: 'novel' + ep, kind: 'flow' });
+        lines.push({ from: sk, to: 'novel' + ep, kind: 'flow' });
       } else {
-        (e.scenes || []).forEach((s, si) => {
-          add({ key: 'scene' + si, kind: 'scene', tag: t('map.scene', { n: si + 1 }), label: s.heading, sub: t('map.cuts', { n: s.cuts.length }) });
-          lines.push({ from: 'ep' + ep, to: 'scene' + si, kind: 'flow' });
-          people.forEach((p, i) => { if (s.cuts.some(c => inCut(c, i))) { add({ key: 'char' + i, kind: 'char', tag: p.sheet ? t('map.sheet') : t('map.noSheet'), label: p.name }); lines.push({ from: 'char' + i, to: 'scene' + si, kind: 'cast', off: !p.sheet }); } });
-          const pl = placeOf(s.heading);
-          if (pl) { const k = 'place' + pl; add({ key: k, kind: 'place', tag: t('map.place'), label: pl }); lines.push({ from: k, to: 'scene' + si, kind: 'place' }); }
-        });
+        people.forEach((p, i) => { if (e.cuts.some(c => inCut(c, i))) { add({ key: 'char' + i, kind: 'char', tag: p.sheet ? t('map.sheet') : t('map.noSheet'), label: p.name }); lines.push({ from: 'char' + i, to: sk, kind: 'cast', off: !p.sheet }); } });
+        const pl = placeOf(e.heading);
+        if (pl) { const k = 'place' + pl; add({ key: k, kind: 'place', tag: t('map.place'), label: pl }); lines.push({ from: k, to: sk, kind: 'place' }); }
       }
     } else {
-      (e.scenes || []).forEach((s, si) => {
-        add({ key: 'scene' + si, kind: 'scene', tag: t('map.scene', { n: si + 1 }), label: s.heading });
-        s.cuts.forEach((c, ci) => {
-          const k = 'cut' + si + '-' + ci;
-          add({ key: k, kind: 'cut', tag: t('map.cut', { n: ci + 1 }) + (c.img ? ' · ' + t('map.hasImg') : ''), label: c.text || c.line || '', state: c.img ? 'image' : c.text ? 'text' : 'empty' });
-          lines.push({ from: 'scene' + si, to: k, kind: 'flow' });
-          people.forEach((p, i) => { if (inCut(c, i)) { add({ key: 'char' + i, kind: 'char', tag: p.sheet ? t('map.sheet') : t('map.noSheet'), label: p.name }); lines.push({ from: 'char' + i, to: k, kind: 'cast', off: !p.sheet }); } });
-          // 이음선: 같은 씬 앞 컷 중 같은 인물이 나오고 그림이 있는 가장 가까운 컷 (설계 1-3 '이음선')
-          for (let j = ci - 1; j >= 0; j--) { const pc = s.cuts[j]; if (pc.img && (pc.who || []).some(n => (c.who || []).includes(n))) { lines.push({ from: 'cut' + si + '-' + j, to: k, kind: 'link' }); break; } }
-        });
+      add({ key: sk, kind: 'scene', tag: t('map.ep', { n: ep + 1 }), label: sceneLabel(e) });
+      e.cuts.forEach((c, ci) => {
+        const k = 'cut' + ci;
+        add({ key: k, kind: 'cut', tag: t('map.cut', { n: ci + 1 }) + (c.img ? ' · ' + t('map.hasImg') : ''), label: c.text || c.line || '', state: c.img ? 'image' : c.text ? 'text' : 'empty' });
+        lines.push({ from: sk, to: k, kind: 'flow' });
+        people.forEach((p, i) => { if (inCut(c, i)) { add({ key: 'char' + i, kind: 'char', tag: p.sheet ? t('map.sheet') : t('map.noSheet'), label: p.name }); lines.push({ from: 'char' + i, to: k, kind: 'cast', off: !p.sheet }); } });
+        // 이음선: 같은 씬 앞 컷 중 같은 인물이 나오고 그림이 있는 가장 가까운 컷 (설계 1-3 '이음선')
+        for (let j = ci - 1; j >= 0; j--) { const pc = e.cuts[j]; if (pc.img && (pc.who || []).some(n => (c.who || []).includes(n))) { lines.push({ from: 'cut' + j, to: k, kind: 'link' }); break; } }
       });
     }
     return { nodes, lines };

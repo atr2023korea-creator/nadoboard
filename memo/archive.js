@@ -40,7 +40,7 @@
       'ar.c.credit': '표기 문구: {text}', 'ar.c.add': '늘어나는 용량: {size}', 'ar.c.zero': '늘어나는 용량: 0MB (이미 받은 자료)',
       'ar.c.agree': '이 버전과 사용 조건을 작품에 기록하고 원본을 받습니다. 원본 파일을 다른 곳에 다시 배포할 수 없습니다.',
       'ar.c.yes': '동의하고 내려받아 넣기', 'tip.arTake': '동의하고 내려받아 넣기\n선택한 버전과 사용 조건을 작품에 기록합니다.',
-      'ar.taken': '작품 보관함에 넣었어요', 'ar.takenSyn': '작품 보관함과 새 메모(이야기 초안)에 넣었어요',
+      'ar.taken': '작품 보관함에 넣었어요', 'ar.takenSyn': '작품 보관함과 새 메모(이야기 초안)에 넣었어요', 'ar.takenSheet': '작품 보관함과 캐릭터 시트 보관함({who})에 넣었어요',
       'ar.e.terms.t': '사용 조건이 바뀌었어요', 'ar.e.terms.w': '올린 사람이 조건을 바꿨습니다. 새 조건을 확인하고 다시 동의해 주세요.',
       'ar.e.space.t': '저장 공간이 모자라요', 'ar.e.space.w': '필요 {need} · 사용 {used} / 전체 {quota}. 클라우드에서 필요 없는 파일을 지우거나 요금제를 바꾼 뒤 다시 시도하세요.',
       'ar.e.stopped.t': '공개가 중지된 소재예요', 'ar.e.stopped.w': '올린 사람이나 운영자가 공개를 멈춰 지금은 받을 수 없습니다. 이미 넣은 기록은 남아 있습니다.',
@@ -129,7 +129,7 @@
       'ar.c.credit': 'Credit line: {text}', 'ar.c.add': 'Storage added: {size}', 'ar.c.zero': 'Storage added: 0 MB (already received)',
       'ar.c.agree': 'This version and its terms are saved with the work and the original is downloaded. You may not redistribute the original file.',
       'ar.c.yes': 'Agree, download and add', 'tip.arTake': 'Agree, download and add\nSave this version and its terms with the work.',
-      'ar.taken': 'Added to the work library', 'ar.takenSyn': 'Added to the work library and a new memo (story draft)',
+      'ar.taken': 'Added to the work library', 'ar.takenSyn': 'Added to the work library and a new memo (story draft)', 'ar.takenSheet': 'Added to the work library and the character sheet library ({who})',
       'ar.e.terms.t': 'The terms changed', 'ar.e.terms.w': 'The uploader changed the terms. Review the new terms and agree again.',
       'ar.e.space.t': 'Not enough storage', 'ar.e.space.w': 'Needs {need} · used {used} of {quota}. Delete files you no longer need in the cloud or change your plan, then try again.',
       'ar.e.stopped.t': 'This asset is unpublished', 'ar.e.stopped.w': 'The uploader or staff stopped sharing it, so it cannot be downloaded now. Records of earlier use stay.',
@@ -431,9 +431,10 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     const list = (await kv.get(boxKey())) || [];
     if (!list.some(x => x.usageId === res.usageId)) list.unshift({ usageId: res.usageId, assetId: d.id, v, type: d.type, title: d.title || '', files: res.files || [], credit: res.credit || null, at: Date.now() });
     await kv.set(boxKey(), list);
-    let toMemo = false;
+    let toMemo = false, who = '';
     if (d.type === 'script') toMemo = await scriptToMemo(d.id, v, res.files || []).catch(() => false);
-    toast(t(toMemo ? 'ar.takenSyn' : 'ar.taken'));
+    if (d.type === 'sheet') who = await sheetToVault(d, v, res.files || []).catch(() => '');
+    toast(who ? t('ar.takenSheet', { who }) : t(toMemo ? 'ar.takenSyn' : 'ar.taken'));
     paintBox();
   }
   async function fileOf(assetId, v, f) {
@@ -441,6 +442,31 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     let b = await kv.get(k);
     if (!b) { b = await api('GET', 'file?' + q({ id: assetId, v, f: f.fileId })); await kv.put(k, b); }
     return b;
+  }
+  /* 공식 시트 → 캐릭터 시트 보관함 (12-25 총괄24 ②, 보드가 공식 시트를 인물 참고 그림으로 넣는 것과 같게).
+     [이름 바꿔 새 시트로 만들기](chdCopy)와 같은 꼴 '<인물>/character.md' + 시트 그림으로 새 인물 폴더를 만들어 commit 한 번. 이름은 소재 제목, 같은 이름이 있으면 ' 2'·' 3'…
+     같은 판을 다시 받아도 한 번만(kv 'ar-vault:'). 19 작품은 보관함 길이 달라 넣지 않고 작품 보관함에만 둔다. 나의 공식 소재가 아직 없어 화면 길만 */
+  async function sheetToVault(d, v, files) {
+    if (d.source !== 'official' || AR.w.rating === '19') return '';
+    const done = 'ar-vault:' + d.id + ':' + v; if (await kv.get(done)) return '';
+    const imgs = files.filter(f => /^image\//.test(f.type || '') || /\.(png|jpe?g|webp)$/i.test(f.name || ''));
+    if (!imgs.length) return '';
+    await rlSheetList(); const vault = SH.vault; if (!vault) return '';
+    const mf = await manifest(vault.id), have = Object.keys(mf.files || {}), base = chdSafe(d.title) || 'sheet';
+    let name = base; for (let i = 2; have.some(p => p.startsWith(name + '/')); i++) name = base + ' ' + i;
+    const F = chdF(), changes = [], pics = [];
+    for (const [i, f] of imgs.entries()) {
+      const raw = await fileOf(d.id, v, f), bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+      const ext = ((/\.(png|jpe?g|webp)$/i.exec(f.name || '') || [, /png/.test(f.type || '') ? 'png' : /jpe?g/.test(f.type || '') ? 'jpg' : 'webp'])[1]).toLowerCase();
+      const pic = name + (i ? '_' + (i + 1) : '') + '.' + ext, b = await memoPut(bytes);
+      changes.push({ path: name + '/' + pic, h: b.h, ...(b.p ? { p: b.p } : {}) }); pics.push(pic);
+    }
+    const md = [F.chars, '', '### ' + name, ...pics.map(p => '- ' + F.sheet + ': ![](' + p + ')'), ''].join('\n'), a = await memoPut(enc(md));
+    changes.unshift({ path: name + '/character.md', h: a.h, ...(a.p ? { p: a.p } : {}) });
+    const r = await client.commit(vault.id, mf.rev, changes);
+    S.mf[vault.id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + vault.id, S.mf[vault.id]);
+    await kv.set(done, name);
+    return name;
   }
   // 공식 대본 → 새 메모(이야기 초안). 메모 원문은 건드리지 않고 새 메모를 하나 더한다
   async function scriptToMemo(assetId, v, files) {

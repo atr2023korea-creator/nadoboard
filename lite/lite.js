@@ -15,6 +15,7 @@
   let status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; // 로그인 전에는 시안처럼 무료량 전체를 보인다
   // 라이트 AI 부르기: 아직 체험을 받지 않았으면 사람 확인 토큰을 함께 보낸다(서버가 필요할 때만 확인, 12-24 총괄23 ④)
   const liteCall = async (path, b) => A.call('POST', path, status.started ? b : { ...b, turnstile: await A.human() });
+  let arFrom = 0, arScroll = 0; // 12-25 아카이브(page 4)를 열기 전 탭·스크롤 (돌아가면 그대로)
   let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true, allProg = null; // allProg: [AI 모든 그림 그리기] 진행 { n, total }
   // 나눔 단위 = 씬 (12-25 대표님 "화 말고 씬으로 구분하게"): 작품 = scenes[{ title, summary, heading(장소·때), novel, cuts }]. ep는 지금 보는 씬 번호
   // 예전에 만든 작품(episodes[화].scenes[씬].cuts)은 열 때 화 하나를 씬 하나로 읽는다: 그 화의 컷을 모두 그 씬의 컷으로, 영상 자리도 같은 컷으로
@@ -188,8 +189,8 @@
     else if (/^sc\d+$/.test(k)) { const i = +k.slice(2), x = work.scenes[i]; tag = t('map.ep', { n: i + 1 }); body = input('ep' + i, x.title, false, t('tip.epTitle')) + input('sum' + i, x.summary, true, t('tip.epSum')) + (work.mode === 1 ? '' : input('scene' + i, x.heading || '', false, t('tip.sceneHead')) + (!x.cuts.length ? btn('conti:' + i, t('contiMake'), '', t('tip.conti'), est('conti')) : '')); }
     else if (/^novel\d+$/.test(k)) { tag = t('map.novel'); body = '<h3>' + esc(t('map.novelText')) + '</h3>' + (e.novel ? input('novel' + ep, e.novel, true, t('tip.novelText')) : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), '', t('tip.novel'), est('novel')); }
     else if (/^place/.test(k)) { tag = t('map.place'); body = '<h3>' + esc(k.slice(5)) + '</h3><p>' + t('placeHint') + '</p>'; }
-    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), '', t('tip.sheet'), est('sheet')); }
-    else if (/^cut\d+$/.test(k)) { const ci = +k.slice(3), c = e.cuts[ci]; tag = t('cutN', { n: ci + 1 }); body = (c.img ? imgEl(c.img) : '') + '<h3>' + t('contiWord') + '</h3>' + input('cut' + ci, c.text, true, t('tip.cutText')) + (multiOf() && ci > 0 ? '' : btn('draw:' + ci, c.img ? t('drawAgain') : t('drawMake'), '', t('tip.draw'), est('image'))); }
+    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + (window.LiteArchive ? window.LiteArchive.note(p) : '') + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), '', t('tip.sheet'), est('sheet')); }
+    else if (/^cut\d+$/.test(k)) { const ci = +k.slice(3), c = e.cuts[ci]; tag = t('cutN', { n: ci + 1 }); body = (c.img ? imgEl(c.img) : '') + '<h3>' + t('contiWord') + '</h3>' + input('cut' + ci, c.text, true, t('tip.cutText')) + (window.LiteArchive ? window.LiteArchive.note(c) : '') + (multiOf() && ci > 0 ? '' : btn('draw:' + ci, c.img ? t('drawAgain') : t('drawMake'), '', t('tip.draw'), est('image'))); }
     else return '<p>' + t('map.pick') + '</p>';
     return '<div class="gridbar"><em>' + esc(tag) + '</em>' + btn('hide', t('close'), 'close', t('tip.hide')) + '</div>' + body + btn('apply', t('apply'), 'primary', t('tip.apply'));
   }
@@ -205,13 +206,21 @@
     shell();
     const tabs = [t('tab.outline'), t('tab.cast'), t('tab.ep'), t('tab.map')], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
     if (page >= 0 && !work) page = -1;
-    $('work').innerHTML = page < 0 ? start() : '<div class="gridbar"><h2>' + esc(work.title) + ' <em>' + media[work.mode] + '</em>' + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</h2>' + btn('back', t('toStart'), 'text', t('tip.back')) + '</div><nav class="nav">' + tabs.map((x, i) => btn('go:' + i, x, page === i ? 'on' : '', t('tip.tab' + i))).join('') + '</nav>' + [outline, cast, episode, map][page]() + '<br><div class="box gridbar"><small>' + t('pcOnly') + '</small>' + pcLink() + '</div>';
+    $('work').innerHTML = page < 0 ? start() : '<div class="gridbar"><h2>' + esc(work.title) + ' <em>' + media[work.mode] + '</em>' + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</h2>' + (page === 4 ? btn('arBack', t('ar.backWork'), '', t('tip.arBack')) : btn('archive', t('ar.open'), '', t('tip.arOpen'))) + btn('back', t('toStart'), 'text', t('tip.back')) + '</div><nav class="nav">' + tabs.map((x, i) => btn('go:' + i, x, page === i ? 'on' : '', t('tip.tab' + i))).join('') + '</nav>' + (page === 4 ? '<div id="archive"></div>' : [outline, cast, episode, map][page]()) + '<br><div class="box gridbar"><small>' + t('pcOnly') + '</small>' + pcLink() + '</div>';
     $('foot').innerHTML = '<div>' + t('footNote') + '</div><div class="foot">' + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', '', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), '', t('tip.tips')) + (A.signed() ? btn('logout', t('logout'), '', t('tip.logout')) : '') + '</div>';
     const br = document.querySelector('.brand'); br.innerHTML = '<i class="brandmark"></i> ' + t('brand') + ' <em>' + t('lite') + '</em>'; br.dataset.tip = t('tip.home');
     document.documentElement.lang = prefs.lang;
     document.title = t('docTitle');
+    if (page === 4 && window.LiteArchive) window.LiteArchive.mount($('archive'), archCtx);
     fillAssets();
   }
+  // 아카이브 화면에 넘기는 것 (archive.js). 작품 글은 바꾸지 않고 연결(arch)만 더한다
+  const archCtx = {
+    t, esc, lang: () => prefs.lang, work: () => work, signed: () => A.signed(), fail: e => fail(e), rerender: () => render(),
+    keep: () => { saved = false; keep(); shell(); },
+    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { render(); refresh(); }, e => fail(e)),
+    startFrom: text => { syn = String(text).slice(0, 4000); page = -1; if (work && work.example) work = loadSaved(); render(); scrollTo(0, 0); } // 공식 대본 → 예시로 새 이야기 시작(지금 작품은 그대로)
+  };
 
   // ---- 서버 AI 부르기 (모두 /v1/lite/*: 크레딧·개수는 서버가 세고 막는다) ----
   function ctxWork() { return { title: work.title, style: work.style || '', synopsis: work.synopsis, mode: work.mode, multi: multiOf(), people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
@@ -408,7 +417,9 @@
       case 'resume': page = 0; mode = work.mode; break;
       case 'example': work = example(); mode = 0; page = 0; ep = 0; break;
       case 'back': page = -1; if (work && work.example) work = loadSaved(); break;
-      case 'go': page = i; if (i === 3) selected = ''; break;
+      case 'go': window.LiteArchive?.stop(); page = i; if (i === 3) selected = ''; break;
+      case 'archive': arFrom = page; arScroll = scrollY; page = 4; break;
+      case 'arBack': window.LiteArchive?.stop(); page = arFrom; render(); scrollTo(0, arScroll); return;
       case 'sheet': return doSheet(i);
       case 'conti': return doConti(v === undefined ? undefined : i);
       case 'novel': return doNovel();
@@ -425,7 +436,7 @@
       case 'level': level = i; selected = ''; break;
       case 'apply': $('details').classList.remove('open'); break;
     }
-    render(); if (['go', 'make', 'example', 'back', 'resume'].includes(k)) scrollTo(0, 0);
+    render(); if (['go', 'make', 'example', 'back', 'resume', 'archive'].includes(k)) scrollTo(0, 0);
   }
 
   // 손으로 고친 글 (목차·캐릭터·컷·소설·지도 미리보기)

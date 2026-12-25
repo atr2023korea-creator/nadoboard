@@ -77,6 +77,25 @@
       'ar.unlinkQ': '이 연결을 해제할까요?', 'ar.unlinkW': '활성 목록에서 빠지고 해제한 때가 기록에 남습니다. 받은 사본은 지우지 않습니다.',
       'ar.down': '폰에 저장', 'tip.arDown': '폰에 저장\n받은 원본 파일을 이 폰에 저장합니다.',
       'ar.toMemo': '새 메모로', 'tip.arToMemo': '새 메모로\n이 대본을 새 메모(이야기 초안)로 엽니다.',
+      'ar.copies': '받은 사본', 'tip.arCopies': '받은 사본\n내 계정에 받은 아카이브 원본을 보고, 필요 없는 사본을 지워 용량을 비웁니다.',
+      'ar.cp.title': '받은 사본', 'ar.cp.none': '받은 사본이 없어요.', 'ar.cp.sum': '사본 {n}개 · 용량 {used} / {quota}',
+      'ar.cp.row': '{size} · 연결 {links}곳 · {day}', 'ar.cp.counted': '용량에 셈', 'ar.cp.free': '용량에 안 셈(같은 파일이 이미 있음)',
+      'tip.arCpPick': '사본 고르기\n지울 사본을 고릅니다. 여러 개 고를 수 있습니다.',
+      'ar.cp.del': '고른 사본 지우기', 'tip.arCpDel': '고른 사본 지우기\n고른 사본을 지워 용량을 비웁니다. 지우기 전에 한 번 더 묻습니다.',
+      'ar.cp.pickNone': '지울 사본을 골라 주세요.',
+      'ar.cp.delQ': '고른 사본 {n}개를 지울까요?', 'ar.cp.delW': '내 계정 용량에서 빠집니다. 되돌릴 수 없고, 다시 쓰려면 [내 작품에 넣기]로 다시 받아야 합니다.',
+      'ar.cp.delYes': '사본 지우기', 'tip.arCpDelYes': '사본 지우기 확인\n고른 사본을 지웁니다. 되돌릴 수 없습니다.',
+      'ar.cp.inUseQ': '연결도 함께 해제할까요?', 'ar.cp.inUseW': '고른 사본 중 작품에 연결된 곳이 {n}곳 있어요. 연결을 해제하면 사용 기록에 해제한 때가 남고 사본을 지웁니다.',
+      'ar.cp.unlinkYes': '연결도 해제하고 지우기', 'tip.arCpUnlink': '연결도 해제하고 지우기\n작품 연결을 해제하고 사본을 지웁니다. 사용 기록은 남습니다.',
+      'ar.cp.done': '{n}개 지웠어요 · {size} 비움',
+      'ar.stopVer': '이 판만 중지', 'tip.arStopVer': '이 판만 공개 중지\n지금 보는 판만 새 내려받기를 막습니다. 다른 판은 그대로입니다.',
+      'ar.stopAll': '모든 판 중지', 'tip.arStopAll': '모든 판 공개 중지\n이 소재의 모든 판을 새 검색과 내려받기에서 뺍니다.',
+      'ar.republishVer': '이 판 다시 공개', 'tip.arRepublishVer': '이 판 다시 공개\n공개를 멈춘 이 판을 다시 받을 수 있게 합니다.',
+      'ar.e.busy.t': '아직 처리 중이에요', 'ar.e.busy.w': '같은 작업을 서버가 처리하고 있습니다. 잠시 뒤 [다시 시도]를 누르면 결과부터 확인합니다.',
+      'ar.e.rights.t': '올릴 수 없는 자료예요', 'ar.e.rights.w': '원본 재배포가 허락되지 않은 구매 자료는 올릴 수 없습니다.',
+      'ar.e.removed.t': '운영자가 내린 소재예요', 'ar.e.removed.w': '신고 처리로 내려가 지금은 받을 수 없습니다. 이미 넣은 기록은 남아 있습니다.',
+      'ar.e.failed.t': '지난번 처리가 실패했어요', 'ar.e.failed.w': '같은 요청이 서버에서 실패했습니다. [다시 시도]를 누르면 새 작업으로 다시 보냅니다.',
+      'ar.c.creditGot': '출처 표기: {text}',
     },
     en: {
       'ar.open': 'Archive', 'tip.arOpen': 'Open archive\nFind assets without leaving your work. Browsing and previews use no storage.',
@@ -147,6 +166,25 @@
       'ar.unlinkQ': 'Unlink this asset?', 'ar.unlinkW': 'It leaves the active list and the unlink time is recorded. Your received copy is not deleted.',
       'ar.down': 'Save to phone', 'tip.arDown': 'Save to phone\nSave the received original file on this phone.',
       'ar.toMemo': 'To new memo', 'tip.arToMemo': 'To new memo\nOpen this script as a new memo (story draft).',
+      'ar.copies': 'Copies', 'tip.arCopies': 'Received copies\nSee archive originals you received and delete copies you no longer need to free storage.',
+      'ar.cp.title': 'Received copies', 'ar.cp.none': 'No received copies.', 'ar.cp.sum': '{n} copies · storage {used} / {quota}',
+      'ar.cp.row': '{size} · {links} links · {day}', 'ar.cp.counted': 'Counts toward storage', 'ar.cp.free': 'Not counted (same file already stored)',
+      'tip.arCpPick': 'Select copy\nSelect copies to delete. You can select several.',
+      'ar.cp.del': 'Delete selected copies', 'tip.arCpDel': 'Delete selected copies\nDelete the selected copies to free storage. You are asked once more first.',
+      'ar.cp.pickNone': 'Select copies to delete.',
+      'ar.cp.delQ': 'Delete {n} selected copies?', 'ar.cp.delW': 'They are removed from your storage. This cannot be undone; to use them again, receive them again with [Add to my work].',
+      'ar.cp.delYes': 'Delete copies', 'tip.arCpDelYes': 'Confirm delete\nDelete the selected copies. This cannot be undone.',
+      'ar.cp.inUseQ': 'Unlink them too?', 'ar.cp.inUseW': 'The selected copies are still linked in {n} places. Unlinking records the time in the usage history, then the copies are deleted.',
+      'ar.cp.unlinkYes': 'Unlink and delete', 'tip.arCpUnlink': 'Unlink and delete\nUnlink from works and delete the copies. Usage history stays.',
+      'ar.cp.done': '{n} deleted · {size} freed',
+      'ar.stopVer': 'This version only', 'tip.arStopVer': 'Unpublish this version\nStop new downloads of this version only. Other versions stay.',
+      'ar.stopAll': 'All versions', 'tip.arStopAll': 'Unpublish all versions\nRemove every version of this asset from search and downloads.',
+      'ar.republishVer': 'Publish this version', 'tip.arRepublishVer': 'Publish this version again\nLet others download this paused version again.',
+      'ar.e.busy.t': 'Still processing', 'ar.e.busy.w': 'The server is working on the same job. Press [Try again] in a moment to check the result first.',
+      'ar.e.rights.t': 'This asset cannot be shared', 'ar.e.rights.w': 'Purchased assets whose originals may not be redistributed cannot be uploaded.',
+      'ar.e.removed.t': 'Removed by staff', 'ar.e.removed.w': 'It was taken down after a report and cannot be downloaded now. Records of earlier use stay.',
+      'ar.e.failed.t': 'The last attempt failed', 'ar.e.failed.w': 'The same request failed on the server. Press [Try again] to send it as a new job.',
+      'ar.c.creditGot': 'Credit: {text}',
     },
   };
   Object.assign(I18N.ko, STR.ko); Object.assign(I18N.en, STR.en);
@@ -176,8 +214,9 @@
 #v-archive .ar-box h3{margin:0 0 6px;font-size:15px}
 #v-archive .ar-box .chips{display:flex;gap:6px;flex-wrap:wrap}
 #v-archive .ar-box .chips button{min-height:36px;padding:4px 12px}
-#ar-bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
-#ar-bar button{font-weight:600}
+#ar-bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
+#ar-bar button{font-weight:600;padding:8px 4px;overflow-wrap:anywhere}
+.ar-cp{display:flex;gap:10px;align-items:flex-start}.ar-cp input{width:20px;height:20px;flex:none;margin-top:2px}
 body:not([data-screen=archive]) #ar-bar{display:none}
 .ar-dlg .ar-pv{width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:var(--chip)}
 .ar-dlg audio{width:100%}
@@ -217,6 +256,10 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     else if (code === 'not_found' && why.reason === 'stopped') k = 'stopped';
     else if (code === 'forbidden' && why.reason === 'not_taken') k = 'taken';
     else if (code === 'not_ready') k = 'ready';
+    else if (code === 'archive_busy') k = 'busy';
+    else if (code === 'no_rights') k = 'rights';
+    else if (code === 'job_failed') k = 'failed';
+    if ((code === 'not_found' || code === 'forbidden') && why.reason === 'removed') k = 'removed';
     const btns = retry ? [{ key: 'ar.close', tip: 'tip.arClose' }, { key: 'ar.retry', tip: 'tip.arRetry', value: 'retry' }] : [{ key: 'ar.close', tip: 'tip.arClose' }];
     const r = await dialog({ title: t(`ar.e.${k}.t`), why: t(`ar.e.${k}.w`, v), bad: true, buttons: btns });
     if (r === 'retry' && retry) return retry();
@@ -252,7 +295,8 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     document.body.append(el('div', { id: 'ar-bar' },
       btn('ar.find', 'tip.arFind', () => { input.focus(); input.scrollIntoView({ block: 'center' }); }),
       btn('ar.up', 'tip.arUp', () => upload()),
-      btn('ar.hist', 'tip.arHist', () => usage())));
+      btn('ar.hist', 'tip.arHist', () => usage()),
+      btn('ar.copies', 'tip.arCopies', () => copies())));
     addEventListener('scroll', () => { if (S.view === 'archive') AR.scrollY = scrollY; }, { passive: true });
   }
   function paintTabs() { document.querySelectorAll('#v-archive .ar-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scope === AR.scope))); }
@@ -321,10 +365,10 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     let d;
     try { d = await api('GET', 'item?' + q({ id: it.id, v: it.v })); } catch (e) { return arErr(e, () => detail(it)); }
     let audio = null, pv = null;
-    if (d.preview || it.preview) {
+    if (d.preview || it.preview || d.type === 'sound') {
       try {
-        const b = await api('GET', 'preview?' + q({ id: d.id || it.id, v: verOf(d) || it.v }));
-        const url = URL.createObjectURL(new Blob([b]));
+        const b = await api('GET', (d.type === 'sound' ? 'listen?' : 'preview?') + q({ id: d.id || it.id, v: verOf(d) || it.v })); // 효과음은 /listen (받기 전, 0바이트)
+        const url = URL.createObjectURL(new Blob([b], d.type === 'sound' ? { type: 'audio/mpeg' } : {}));
         if (d.type === 'sound') audio = el('audio', { src: url, controls: '', preload: 'metadata', 'data-tip-key': 'tip.arCell' });
         else pv = el('img', { class: 'ar-pv', src: url, alt: '' });
       } catch { }
@@ -339,7 +383,9 @@ body:not([data-screen=archive]) #ar-bar{display:none}
       el('p', { class: 'muted', text: t('ar.d.redist') }),
       el('p', { class: 'muted', text: t('ar.d.size', { size: fmtSize(d.bytes || 0) }) + ' · ' + (taken || !d.addBytes ? t('ar.d.taken') : t('ar.d.add', { size: fmtSize(d.addBytes) })) }));
     const buttons = [{ key: 'ar.close', tip: 'tip.arClose' }, { key: 'ar.report', tip: 'tip.arReport', value: 'report' }];
+    const vst = (d.versions || []).find(x => x.id === verOf(d))?.status;
     if (d.mine && d.status === 'public') buttons.push({ key: 'ar.stop', tip: 'tip.arStop', value: 'stop' });
+    if (d.mine && d.status === 'public' && vst === 'stopped') buttons.push({ key: 'ar.republishVer', tip: 'tip.arRepublishVer', value: 'republishVer' });
     if (d.mine && d.status === 'stopped') buttons.push({ key: 'ar.republish', tip: 'tip.arRepublish', value: 'republish' });
     if (!d.mine || d.status === 'public') buttons.push({ key: 'ar.put', tip: 'tip.arPut', value: 'put' });
     const r = await dialog({ title: d.title || it.title, extra, buttons });
@@ -347,6 +393,7 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     if (r === 'put') return confirmTake(d);
     if (r === 'report') return report(d);
     if (r === 'stop' || r === 'republish') return setStatus(d, r === 'stop' ? 'stopped' : 'public');
+    if (r === 'republishVer') return setStatus(d, 'public', verOf(d));
   }
 
   /* ---------- 넣기 (조건 확인 → take, 같은 작업 번호로 한 번만) ---------- */
@@ -372,15 +419,17 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     let res;
     try {
       const was = await api('GET', 'job?' + q({ id: job.id })).catch(() => null); // 다시 시도 전에 같은 작업의 결과부터
+      if (was?.state === 'running') throw { code: 'archive_busy' };
+      if (was?.state === 'failed') { job.id = jid('take'); await kv.set(key, job); } // 실패한 작업은 새 번호로 다시
       res = was?.state === 'done' && was.result ? was.result
         : await api('POST', 'take', { jobId: job.id, assetId: d.id, versionId: v, termsVersion: d.terms?.termsVersion, agree: true, projectId: String(AR.w.id).slice(0, 100), target: { kind: 'library', id: String(AR.w.id) }, app: 'memo' });
     } catch (e) {
       if (e?.code === 'terms_changed') { await kv.del(key); await arErr(e); return detail({ id: d.id, v: '', title: d.title }); }
-      return arErr(e, isNet(e) ? () => take(d, job, key) : null);
+      return arErr(e, isNet(e) || e?.code === 'archive_busy' ? () => take(d, job, key) : null);
     }
     await kv.del(key);
     const list = (await kv.get(boxKey())) || [];
-    if (!list.some(x => x.usageId === res.usageId)) list.unshift({ usageId: res.usageId, assetId: d.id, v, type: d.type, title: d.title || '', files: res.files || [], at: Date.now() });
+    if (!list.some(x => x.usageId === res.usageId)) list.unshift({ usageId: res.usageId, assetId: d.id, v, type: d.type, title: d.title || '', files: res.files || [], credit: res.credit || null, at: Date.now() });
     await kv.set(boxKey(), list);
     let toMemo = false;
     if (d.type === 'script') toMemo = await scriptToMemo(d.id, v, res.files || []).catch(() => false);
@@ -414,7 +463,8 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     const audio = isAud ? el('audio', { src: url, controls: '', 'data-tip-key': 'tip.arBoxItem' }) : null;
     const extra = el('div', { class: 'ar-dlg' }, isImg ? el('img', { class: 'ar-pv', src: url, alt: '' }) : audio,
       !isImg && !isAud ? el('pre', { text: dec(b).slice(0, 3000) }) : null,
-      el('p', { class: 'muted', text: typeName(x.type) + ' · ' + fmtSize(b.length) + (x.files.length > 1 ? ' · +' + (x.files.length - 1) : '') }));
+      el('p', { class: 'muted', text: typeName(x.type) + ' · ' + fmtSize(b.length) + (x.files.length > 1 ? ' · +' + (x.files.length - 1) : '') }),
+      x.credit?.text ? el('p', { text: t('ar.c.creditGot', { text: x.credit.text }) }) : null);
     const buttons = [{ key: 'ar.close', tip: 'tip.arClose' }];
     if (x.type === 'script') buttons.push({ key: 'ar.toMemo', tip: 'tip.arToMemo', value: 'memo' });
     buttons.push({ key: 'ar.down', tip: 'tip.arDown', value: 'down' });
@@ -461,13 +511,56 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     return usage();
   }
 
-  /* ---------- 내 소재: 공개 중지·다시 공개 ---------- */
-  async function setStatus(d, status) {
-    if (status === 'stopped') {
-      const ok = await dialog({ title: t('ar.stopQ'), why: t('ar.stopW'), buttons: [{ key: 'ar.cancel', tip: 'tip.arCancel' }, { key: 'ar.stopYes', tip: 'tip.arStopYes', value: 'yes' }] });
-      if (ok !== 'yes') return;
+  /* ---------- 받은 사본: 보기·지우기 (연결이 남았으면 연결 해제도 함께 물음) ---------- */
+  async function copies() {
+    let r;
+    try { r = await api('GET', 'copies' + (is19() ? '?rating=19' : '')); } catch (e) { return arErr(e, () => copies()); }
+    const items = r.items || [], picks = new Set();
+    const rows = items.map(c => {
+      const ck = el('input', { type: 'checkbox', 'aria-label': c.name || c.sha });
+      ck.onchange = () => { if (ck.checked) picks.add(c.sha); else picks.delete(c.sha); };
+      return el('label', { class: 'card ar-cp', 'data-tip-key': 'tip.arCpPick' }, ck, el('div', {},
+        el('div', { text: c.name || c.assetId }),
+        el('div', { class: 'muted', text: t('ar.cp.row', { size: fmtSize(c.bytes || 0), links: c.links || 0, day: dayOf(c.at) }) + ' · ' + t(c.counted ? 'ar.cp.counted' : 'ar.cp.free') })));
+    });
+    const extra = el('div', { class: 'ar-dlg ar-hist' }, el('p', { class: 'muted', text: t('ar.cp.sum', { n: items.length, used: fmtSize(r.used || 0), quota: fmtSize(r.quota || 0) }) }),
+      ...(rows.length ? rows : [el('p', { class: 'muted', text: t('ar.cp.none') })]));
+    const res = await dialog({ title: t('ar.cp.title'), extra, buttons: items.length ? [{ key: 'ar.close', tip: 'tip.arClose' }, { key: 'ar.cp.del', tip: 'tip.arCpDel', value: 'del' }] : [{ key: 'ar.close', tip: 'tip.arClose' }] });
+    if (res !== 'del') return;
+    if (!picks.size) { await dialog({ title: t('ar.cp.pickNone'), bad: true, buttons: [{ key: 'ar.retry', tip: 'tip.arRetry' }] }); return copies(); }
+    const ok = await dialog({ title: t('ar.cp.delQ', { n: picks.size }), why: t('ar.cp.delW'), buttons: [{ key: 'ar.cancel', tip: 'tip.arCancel' }, { key: 'ar.cp.delYes', tip: 'tip.arCpDelYes', value: 'yes' }] });
+    if (ok !== 'yes') return copies();
+    return copyDelete([...picks], false, items);
+  }
+  async function copyDelete(shas, unlink, items = []) {
+    let r;
+    try { r = await api('POST', 'copy-delete', { shas, ...(unlink ? { unlink: true } : {}) }); }
+    catch (e) {
+      if (e?.code === 'archive_in_use' && !unlink) {
+        const n = (e.why?.usages || []).length || 1;
+        const ok = await dialog({ title: t('ar.cp.inUseQ'), why: t('ar.cp.inUseW', { n }), buttons: [{ key: 'ar.cancel', tip: 'tip.arCancel' }, { key: 'ar.cp.unlinkYes', tip: 'tip.arCpUnlink', value: 'yes' }] });
+        return ok === 'yes' ? copyDelete(shas, true, items) : copies();
+      }
+      return arErr(e, () => copyDelete(shas, unlink, items));
     }
-    try { await api('POST', 'status', { assetId: d.id, status }); } catch (e) { return arErr(e, () => setStatus(d, status)); }
+    for (const c of items.filter(x => shas.includes(x.sha))) await kv.del('ar-file:' + c.assetId + ':' + c.versionId + ':' + c.fileId); // 이 기기에 받아 둔 파일도 지움
+    const gone = new Set((r.unlinked || []).map(x => typeof x === 'string' ? x : x?.usageId));
+    if (gone.size) { const list = ((await kv.get(boxKey())) || []).filter(x => !gone.has(x.usageId)); await kv.set(boxKey(), list); paintBox(); }
+    toast(t('ar.cp.done', { n: r.deleted || shas.length, size: fmtSize(r.freedBytes || 0) }));
+    return copies();
+  }
+
+  /* ---------- 내 소재: 공개 중지·다시 공개 ---------- */
+  async function setStatus(d, status, versionId) {
+    if (status === 'stopped' && !versionId) {
+      const many = (d.versions || []).length > 1; // 판이 여럿이면 이 판만 / 모든 판을 고른다
+      const ok = await dialog({ title: t('ar.stopQ'), why: t('ar.stopW'), buttons: many
+        ? [{ key: 'ar.cancel', tip: 'tip.arCancel' }, { key: 'ar.stopVer', tip: 'tip.arStopVer', value: 'ver' }, { key: 'ar.stopAll', tip: 'tip.arStopAll', value: 'yes' }]
+        : [{ key: 'ar.cancel', tip: 'tip.arCancel' }, { key: 'ar.stopYes', tip: 'tip.arStopYes', value: 'yes' }] });
+      if (ok === 'ver') versionId = verOf(d);
+      else if (ok !== 'yes') return;
+    }
+    try { await api('POST', 'status', { assetId: d.id, status, ...(versionId ? { versionId } : {}) }); } catch (e) { return arErr(e, () => setStatus(d, status, versionId)); }
     toast(t('ar.d.status.' + status));
     search();
   }

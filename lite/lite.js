@@ -62,9 +62,14 @@
   const pcLink = () => '<a class="btn" href="../download.html" data-tip="' + esc(t('tip.getPc')) + '">' + t('getPc') + '</a>';
 
   // ---- 가운데 창 (오류도 여기, 작은 글씨로 띄우지 않음) ----
-  function modal(name, html, cls = '') {
+  // once: 안내 창 이름. 주면 [다시 보지 않기]가 붙고, 끈 안내는 띄우지 않는다 (오류·확인·동의·결제 창에는 주지 않는다)
+  const noteHidden = k => !!(prefs.hideNotes && prefs.hideNotes[k]);
+  const noteSet = (k, on) => { const h = { ...(prefs.hideNotes || {}) }; if (on) h[k] = 1; else delete h[k]; prefs.hideNotes = h; savePrefs(); };
+  const noteBox = k => '<label class="once" data-tip="' + esc(t('tip.noteOff')) + '" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" data-once="' + esc(k) + '"> ' + esc(t('note.off')) + '</label>';
+  function modal(name, html, cls = '', once = '') {
+    if (once && noteHidden(once)) return;
     const d = $('dlg'); d.className = cls;
-    d.innerHTML = '<div class="gridbar"><h2>' + name + '</h2>' + btn('close', t('close'), '', t('tip.close')) + '</div>' + html;
+    d.innerHTML = '<div class="gridbar"><h2>' + name + '</h2>' + btn('close', t('close'), '', t('tip.close')) + '</div>' + html + (once ? noteBox(once) : '');
     if (!d.open) d.showModal();
   }
   function dry(kind) {
@@ -101,13 +106,13 @@
     return /Android/.test(ua) ? 'install.chromeAndroid' : 'install.chromePc';
   }
   function installAsk() {
-    if (standalone()) return modal(t('install.title'), '<p>' + esc(t('install.already')) + '</p>', 'install');
+    if (standalone()) return modal(t('install.title'), '<p>' + esc(t('install.already')) + '</p>', 'install', 'installAlready');
     if (installEvt) return modal(t('install.title'), '<p>' + esc(t('install.ready')) + '</p><div class="row">' + btn('installGo', t('install.go'), 'primary', t('tip.install.go')) + '</div>', 'install');
     modal(t('install.title'), '<p>' + esc(t('install.howto')) + '</p><ol class="steps">' + t(guideKey()).split('\n').map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>', 'install');
   }
   // 설치가 끝나면 어떻게 여는지 가운데 창으로 (12-24 대표님 "안내 넣고"): 안드로이드는 [열기]·홈 화면 아이콘, PC는 브라우저가 앱 창을 저절로 연다. 두 신호(선택 결과·appinstalled)가 와도 한 번만
   let installedShown = false;
-  function installedNote() { if (installedShown) return; installedShown = true; installEvt = null; shell(); modal(t('install.title'), '<p>' + esc(t(/Android|iPhone|iPad|iPod/.test(navigator.userAgent) ? 'install.doneMobile' : 'install.donePc')) + '</p>', 'install'); }
+  function installedNote() { if (installedShown) return; installedShown = true; installEvt = null; shell(); modal(t('install.title'), '<p>' + esc(t(/Android|iPhone|iPad|iPod/.test(navigator.userAgent) ? 'install.doneMobile' : 'install.donePc')) + '</p>', 'install', 'installDone'); }
   function installGo() { const e = installEvt; if (!e) return installAsk(); installEvt = null; e.prompt(); e.userChoice.then(c => { if (c && c.outcome === 'accepted') installedNote(); else shell(); }, () => shell()); }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; shell(); if ($('dlg').open && $('dlg').className === 'install') installAsk(); });
   addEventListener('appinstalled', installedNote);
@@ -207,7 +212,7 @@
     const tabs = [t('tab.outline'), t('tab.cast'), t('tab.ep'), t('tab.map')], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
     if (page >= 0 && !work) page = -1;
     $('work').innerHTML = page < 0 ? start() : '<div class="gridbar"><h2>' + esc(work.title) + ' <em>' + media[work.mode] + '</em>' + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</h2>' + (page === 4 ? btn('arBack', t('ar.backWork'), '', t('tip.arBack')) : btn('archive', t('ar.open'), '', t('tip.arOpen'))) + btn('back', t('toStart'), 'text', t('tip.back')) + '</div><nav class="nav">' + tabs.map((x, i) => btn('go:' + i, x, page === i ? 'on' : '', t('tip.tab' + i))).join('') + '</nav>' + (page === 4 ? '<div id="archive"></div>' : [outline, cast, episode, map][page]()) + '<br><div class="box gridbar"><small>' + t('pcOnly') + '</small>' + pcLink() + '</div>';
-    $('foot').innerHTML = '<div>' + t('footNote') + '</div><div class="foot">' + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', '', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), '', t('tip.tips')) + (A.signed() ? btn('logout', t('logout'), '', t('tip.logout')) : '') + '</div>';
+    $('foot').innerHTML = '<div>' + t('footNote') + '</div><div class="foot">' + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', '', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), '', t('tip.tips')) + (Object.keys(prefs.hideNotes || {}).length ? btn('notesBack', t('notesBack', { n: Object.keys(prefs.hideNotes).length }), '', t('tip.notesBack')) : '') + (A.signed() ? btn('logout', t('logout'), '', t('tip.logout')) : '') + '</div>';
     const br = document.querySelector('.brand'); br.innerHTML = '<i class="brandmark"></i> ' + t('brand') + ' <em>' + t('lite') + '</em>'; br.dataset.tip = t('tip.home');
     document.documentElement.lang = prefs.lang;
     document.title = t('docTitle');
@@ -216,7 +221,7 @@
   }
   // 아카이브 화면에 넘기는 것 (archive.js). 작품 글은 바꾸지 않고 연결(arch)만 더한다
   const archCtx = {
-    t, esc, lang: () => prefs.lang, work: () => work, signed: () => A.signed(), fail: e => fail(e), rerender: () => render(),
+    t, esc, lang: () => prefs.lang, work: () => work, noteHidden, noteSet, signed: () => A.signed(), fail: e => fail(e), rerender: () => render(),
     keep: () => { saved = false; keep(); shell(); },
     login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { render(); refresh(); }, e => fail(e)),
     startFrom: text => { syn = String(text).slice(0, 4000); page = -1; if (work && work.example) work = loadSaved(); render(); scrollTo(0, 0); } // 공식 대본 → 예시로 새 이야기 시작(지금 작품은 그대로)
@@ -264,7 +269,7 @@
       if (o) { if (!o.bio) o.bio = p.bio || ''; if (!o.look) o.look = p.look || ''; }
       else if (work.people.length < 12) { work.people.push({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null }); added++; }
     }
-    setTimeout(() => modal(t('peopleRefind'), '<p>' + esc(added ? t('refindAdded', { n: added }) : t('refindNone')) + '</p>'), 0);
+    setTimeout(() => modal(t('peopleRefind'), '<p>' + esc(added ? t('refindAdded', { n: added }) : t('refindNone')) + '</p>', '', 'refindResult'), 0);
     return r;
   });
   async function sheetOne(i) {
@@ -381,7 +386,7 @@
   async function save() {
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>');
     busy = 'save'; shell();
-    try { work.cloud = await A.cloudSave(work.cloud, work.title, await files()); saved = true; keep(); busy = ''; shell(); modal(t('savedT'), '<p>' + t('savedBody') + '</p>'); }
+    try { work.cloud = await A.cloudSave(work.cloud, work.title, await files()); saved = true; keep(); busy = ''; shell(); modal(t('savedT'), '<p>' + t('savedBody') + '</p>', '', 'saved'); }
     catch (e) { busy = ''; shell(); fail(e); }
   }
   async function download() {
@@ -390,7 +395,7 @@
       const fs = work.example ? N.textFiles(work) : await files(), root = N.safe(work.title) + '/';
       const blob = N.zip(fs.map(f => ({ path: root + f.path, bytes: f.bytes })));
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = N.safe(work.title) + '.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-      busy = ''; modal(t('dlDone'), '<p>' + esc(t('dlDoneBody', { file: N.safe(work.title) + '.zip', n: fs.length })) + '</p>' + pcLink());
+      busy = ''; modal(t('dlDone'), '<p>' + esc(t('dlDoneBody', { file: N.safe(work.title) + '.zip', n: fs.length })) + '</p>' + pcLink(), '', 'dlDone');
     } catch (e) { busy = ''; fail(e); }
   }
 
@@ -412,6 +417,7 @@
       case 'logout': return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; render(); });
       case 'lang': prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; savePrefs(); if (work && work.example) work = example(); break;
       case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;
+      case 'notesBack': prefs.hideNotes = {}; savePrefs(); break;
       case 'mode': mode = i; break;
       case 'make': return makeOutline();
       case 'resume': page = 0; mode = work.mode; break;
@@ -460,7 +466,7 @@
     }
     saved = false; keep(); shell();
   });
-  document.addEventListener('change', e => { if (e.target.id === 'choose') { ep = +e.target.value; selected = ''; render(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.once) return noteSet(e.target.dataset.once, e.target.checked); if (e.target.id === 'choose') { ep = +e.target.value; selected = ''; render(); } });
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');

@@ -270,13 +270,16 @@
   async function config() { if (!AR.cfg) AR.cfg = await api('GET', 'config'); return AR.cfg; }
 
   // ---- 가운데 창 (lite.js와 같은 <dialog id="dlg">, 오류도 여기) ----
-  function ask(title, body, buttons, cls = '') {
+  // once: 안내 창 이름 → [다시 보지 않기] (lite.js와 같은 기억 prefs.hideNotes). 오류·확인·동의 창에는 주지 않는다
+  function ask(title, body, buttons, cls = '', once = '') {
+    if (once && C.noteHidden(once)) return Promise.resolve(null);
     return new Promise(resolve => {
       const d = document.getElementById('dlg');
       let done = false;
       const finish = v => { if (done) return; done = true; d.onclose = null; if (d.open) d.close(); resolve(v); };
       d.className = cls;
-      d.replaceChildren(el('div', { class: 'gridbar' }, el('h2', { text: title }), btn(t('ar.close'), t('tip.arClose'), () => finish(null))), ...(Array.isArray(body) ? body : [body]).filter(Boolean),
+      const skip = once ? el('label', { 'data-tip': t('tip.noteOff'), style: 'display:flex;gap:8px;align-items:center;margin-top:12px' }, el('input', { type: 'checkbox', on: { change: e => C.noteSet(once, e.target.checked) } }), el('span', { text: t('note.off') })) : null;
+      d.replaceChildren(el('div', { class: 'gridbar' }, el('h2', { text: title }), btn(t('ar.close'), t('tip.arClose'), () => finish(null))), ...(Array.isArray(body) ? body : [body]).filter(Boolean), skip,
         el('div', { class: 'ar-btns' }, ...buttons.map((b, i) => btn(b.label, b.tip, () => finish(b.value ?? null), i === buttons.length - 1 && b.value ? 'primary' : ''))));
       d.onclose = () => { if (!d.open) finish(null); }; // Esc로 닫아도 같은 값
       if (!d.open) d.showModal();
@@ -499,7 +502,7 @@
       try {
         const f = (res.files || []).find(x => /text|ndc|markdown/.test(x.type || '') || /\.(ndc|md|txt)$/i.test(x.name || ''));
         const text = f ? new TextDecoder().decode(await bytesOf('file?' + qs({ id: d.id, v, f: f.fileId }))).trim() : '';
-        if (text) { C.startFrom(text); return ask(t('ar.taken'), p(t('ar.takenScript')), [{ label: t('ar.close'), tip: t('tip.arClose') }]); }
+        if (text) { C.startFrom(text); return ask(t('ar.taken'), p(t('ar.takenScript')), [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arTakenScript'); }
       } catch (e) { return arErr(e); }
       return;
     }
@@ -508,7 +511,7 @@
     C.keep();
     AR.detail = Object.assign({}, d, { taken: (d.taken || []).concat(v) });
     paintSide(); paintLinks();
-    ask(t('ar.taken'), p(where(target) + ' · ' + (d.title || '')), [{ label: t('ar.close'), tip: t('tip.arClose') }]);
+    ask(t('ar.taken'), p(where(target) + ' · ' + (d.title || '')), [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arTaken');
   }
   function paintLinks() {
     const box = document.getElementById('ar-links'); if (!box) return;
@@ -605,7 +608,7 @@
     }
     (r.unlinked || []).forEach(x => dropLink(typeof x === 'string' ? x : x && x.usageId)); // 해제된 연결은 작품에서도 뺌
     paintLinks();
-    await ask(t('ar.cp.done', { n: r.deleted || shas.length, size: size(r.freedBytes) }), null, [{ label: t('ar.close'), tip: t('tip.arClose') }]);
+    await ask(t('ar.cp.done', { n: r.deleted || shas.length, size: size(r.freedBytes) }), null, [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arCopyDone');
     return copies();
   }
 
@@ -638,7 +641,7 @@
     let res;
     try { res = await api('POST', 'report', { jobId: rep.job, assetId: d.id, versionId: verOf(d), kind: rep.sel.value, evidence }); } catch (e) { return arErr(e, () => report(d)); }
     rep = null;
-    ask(t('ar.r.done', { id: res.reportId || '—' }), null, [{ label: t('ar.close'), tip: t('tip.arClose') }]);
+    ask(t('ar.r.done', { id: res.reportId || '—' }), null, [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arReportDone');
   }
 
   // ---- 올리기: 작품에서 직접 고른 한 개만 (자동 올리기 없음) ----
@@ -714,7 +717,7 @@
     try { await api('POST', 'upload', body); } catch (e) { return arErr(e, () => upload()); } // 같은 작업 번호로 다시 보내면 서버가 같은 결과를 돌려준다
     up = null;
     AR.scope = 'mine'; AR.type = ''; AR.sel = null; AR.detail = null; AR.loaded = false;
-    await ask(t('ar.u.done'), null, [{ label: t('ar.close'), tip: t('tip.arClose') }]);
+    await ask(t('ar.u.done'), null, [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arUploadDone');
     draw();
   }
 

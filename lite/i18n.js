@@ -30,6 +30,9 @@ window.I18N = {
     placeHint: '라이트에서는 공간 그림을 따로 만들지 않아요. 공간 카드는 PC 나도보드에서 쓸 수 있어요.',
     apply: '수정 반영', footNote: '나도보드 라이트 · 무료 체험은 크레딧 400 안에서 소설 10편, 그림 10장(캐릭터 시트 포함), 영상 1편까지 만들 수 있어요.',
     tipsOff: '말풍선 끄기', tipsOn: '말풍선 켜기',
+    // 12-25 대표님 "모든 안내문은 다시 보지 않기를 넣어줘" (안내마다 따로 기억, 아래 줄에서 모두 되살리기)
+    'note.off': '다시 보지 않기', 'tip.noteOff': '다시 보지 않기\n이 안내를 다음부터 띄우지 않아요. 아래 [끈 안내 모두 되살리기]로 다시 켤 수 있어요.',
+    notesBack: '끈 안내 모두 되살리기 ({n}개)', 'tip.notesBack': '끈 안내 모두 되살리기\n[다시 보지 않기]로 끈 안내를 모두 다시 띄워요.',
     'dry.title': '무료량을 모두 사용했어요', 'dry.kind': '무료 {what}을(를) 모두 썼어요.', 'dry.body': '남은 무료량으로는 더 만들 수 없어요. 작업 중인 내용은 그대로 유지됩니다.', plans: '요금제 보기',
     pcSteps: '1. 작품 파일(.ndc)과 그림을 묶어 받습니다.<br>2. PC에서 압축을 풀고 나도보드로 작품 폴더를 엽니다.', dlMake: '작품 묶음 내려받기', dlDone: '작품 묶음을 받았어요', dlDoneBody: '{file} · 파일 {n}개',
     savedT: '클라우드에 저장했어요', savedBody: '무료 공간 1GB에 저장했어요. PC 나도보드에서 같은 계정으로 [동기화]하면 이어서 쓸 수 있어요.',
@@ -137,6 +140,8 @@ window.I18N = {
     placeHint: 'Lite does not make separate place images. Place cards are available in NadoBoard for PC.',
     apply: 'Apply', footNote: 'NadoBoard Lite · The free trial makes up to 10 novel texts, 10 images (character sheets included) and 1 video within 400 credits.',
     tipsOff: 'Turn tooltips off', tipsOn: 'Turn tooltips on',
+    'note.off': 'Don’t show again', 'tip.noteOff': 'Don’t show again\nStop showing this notice. Turn it back on with [Show all hidden notices] below.',
+    notesBack: 'Show all hidden notices ({n})', 'tip.notesBack': 'Show all hidden notices\nShow every notice you hid with [Don’t show again] again.',
     'dry.title': 'You have used all your free trial', 'dry.kind': 'You have used all free {what}.', 'dry.body': 'There is not enough free trial left to make more. Your work stays as it is.', plans: 'See plans',
     pcSteps: '1. Download your work files (.ndc) and images as one bundle.<br>2. Unzip on your PC and open the work folder in NadoBoard.', dlMake: 'Download work bundle', dlDone: 'Your work bundle is downloaded', dlDoneBody: '{file} · {n} files',
     savedT: 'Saved to the cloud', savedBody: 'Saved to your free 1GB space. Press [Sync] in NadoBoard for PC with the same account to continue.',

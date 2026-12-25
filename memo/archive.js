@@ -583,7 +583,7 @@ body:not([data-screen=archive]) #ar-bar{display:none}
     try { res = await api('POST', 'report', { jobId: reportForm._job, assetId: d.id, versionId: verOf(d), kind: reportForm._sel.value, evidence }); }
     catch (e) { return arErr(e, () => report(d)); }
     reportForm = null;
-    await dialog({ title: t('ar.r.done', { id: res.reportId || '—' }), buttons: [{ key: 'ar.close', tip: 'tip.arClose' }] });
+    await dialog({ title: t('ar.r.done', { id: res.reportId || '—' }), buttons: [{ key: 'ar.close', tip: 'tip.arClose' }], once: 'arReportDone' });
   }
 
   /* ---------- 올리기: 직접 고른 파일 한 개만, 권리·공개 동의 (자동 올리기 없음) ---------- */

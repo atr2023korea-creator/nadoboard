@@ -1021,6 +1021,9 @@ const I18N = {
     'tip.down': '내려받기\n이 그림을 휴대폰에 저장해요.', 'tip.close': '닫기\n이 창을 닫아요.', 'tip.ok': '확인\n이 창을 닫아요.', 'tip.cancel': '취소\n아무것도 바꾸지 않고 닫아요.',
     'tip.retry': '다시 하기\n방금 한 일을 다시 해요.', 'tip.relogin': '다시 로그인\n로그인 화면으로 가요.', 'tip.logout': '로그아웃\n이 휴대폰에서 로그아웃해요. 올리지 못한 메모는 남아 있어요.',
     'tip.delYes': '지우기\n이 메모를 지워요.',
+    // 12-25 대표님 "모든 안내문은 다시 보지 않기를 넣어줘": 안내 창마다 따로 기억(prefs.hideNotes), 설정에서 모두 되살리기
+    'note.off': '다시 보지 않기', 'tip.noteOff': '다시 보지 않기\n이 안내를 다음부터 띄우지 않아요. 설정의 [끈 안내 모두 되살리기]로 다시 켤 수 있어요.',
+    'set.notesBack': '끈 안내 모두 되살리기', 'set.notesBackN': '끈 안내 모두 되살리기 ({n}개)', 'tip.notesBack': '끈 안내 모두 되살리기\n[다시 보지 않기]로 끈 안내를 모두 다시 띄워요.', 'set.notesDone': '끈 안내를 모두 되살렸어요',
   },
   en: {
     'login.otherBrowser': 'If the Google sign-in window does not open or stops halfway, open nadotool.com/memo in another browser (such as Samsung Internet) and sign in there.', 'acct.credits': '{n} credits left', 'acct.hasPass': 'Pass active', 'acct.needAi': 'Sign in again to use AI', 'acct.pass': 'Enter pass code', 'tip.acctPass': 'Enter pass code\nAdd a pass code you received (starting with NADO-) to this account. It works in NadoBoard on PC and tablet too.', 'acct.pass.ph': 'Pass code (NADO-XXXX-XXXX-XXXX)', 'tip.acctPassCode': 'Pass code\nType the code starting with NADO-. Lowercase, spaces or no hyphens are fine.', 'acct.pass.w': 'Type the pass code you received. The code is not saved on this phone.', 'acct.pass.go': 'Enter', 'tip.acctPassGo': 'Enter\nAdd this code to the signed-in account.', 'acct.pass.need': 'Please type the pass code.', 'acct.pass.ok': 'Pass added', 'acct.pass.fail': 'Could not add the pass', 'acct.plans': 'AI credits & plans', 'tip.acctPlans': 'AI credits & plans\nOpens the plans and credits page of the Nado website in a new window. Pay on that page. This app never takes card details.', 'acct.outAsk': 'Sign out on this phone? Memos not uploaded yet stay on this phone.', 'reels.sharedBig': 'The file is too big. Only character sheet bundles under {mb} MB can be added.',
@@ -1211,6 +1214,8 @@ const I18N = {
     'tip.down': 'Download\nSave this image to your phone.', 'tip.close': 'Close\nClose this window.', 'tip.ok': 'OK\nClose this window.', 'tip.cancel': 'Cancel\nClose without changing anything.',
     'tip.retry': 'Try again\nDo it again.', 'tip.relogin': 'Sign in again\nGo to the sign-in screen.', 'tip.logout': 'Sign out\nSign out on this phone. Memos not uploaded yet stay here.',
     'tip.delYes': 'Delete\nDelete this memo.',
+    'note.off': 'Don’t show again', 'tip.noteOff': 'Don’t show again\nStop showing this notice. Turn it back on with [Show all hidden notices] in Settings.',
+    'set.notesBack': 'Show all hidden notices', 'set.notesBackN': 'Show all hidden notices ({n})', 'tip.notesBack': 'Show all hidden notices\nShow every notice you hid with [Don’t show again] again.', 'set.notesDone': 'All hidden notices will show again',
   },
 };
 // 음성으로 말한 기호 (한국어·영어)
@@ -1452,7 +1457,9 @@ function closeDialog(v = null, viaBack = false) {
   const r = back._res; back._res = null; if (r) r(v);
 }
 function popDone() { if (!DLG.pop) return; DLG.pop = false; const w = DLG.wait; DLG.wait = []; w.forEach(f => f()); }
-function dialog({ title, why = '', bad = false, buttons = [{ key: 'dlg.ok', tip: 'tip.ok' }], extra = null }) {
+// once: 안내 창 이름. 주면 [다시 보지 않기]가 붙고, 끈 안내는 띄우지 않고 마지막 단추 값으로 바로 끝난다 (오류·확인·동의 창에는 주지 않는다)
+function dialog({ title, why = '', bad = false, buttons = [{ key: 'dlg.ok', tip: 'tip.ok' }], extra = null, once = '' }) {
+  if (once && prefs.hideNotes?.[once]) { const b = buttons[buttons.length - 1]; return Promise.resolve(b ? b.value ?? b.key : null); }
   return new Promise(async res => {
     if (DLG.pop) await new Promise(r => DLG.wait.push(r)); // 방금 닫은 창의 기록 되돌리기가 끝난 뒤에 새 기록
     const box = $('#dlg'), back = $('#dlg-back');
@@ -1460,7 +1467,8 @@ function dialog({ title, why = '', bad = false, buttons = [{ key: 'dlg.ok', tip:
     back._res = res;
     box.className = 'dlg' + (bad ? ' bad' : '');
     const btns = buttons.map((b, i) => el('button', { class: i === buttons.length - 1 ? 'pri' : '', 'data-tip-key': b.tip, text: t(b.key), on: { click: () => closeDialog(b.value ?? b.key) } }));
-    box.replaceChildren(...[el('h2', { text: title }), extra, why ? el('div', { class: 'why', text: why }) : null, el('div', { class: 'btns' }, ...btns)].filter(Boolean));
+    const skip = once ? el('label', { class: 'pref', 'data-tip-key': 'tip.noteOff', style: 'margin-top:10px' }, el('input', { type: 'checkbox', on: { change: e => { const h = { ...(prefs.hideNotes || {}) }; if (e.target.checked) h[once] = 1; else delete h[once]; prefs.hideNotes = h; savePrefs(); } } }), el('span', { text: t('note.off') })) : null;
+    box.replaceChildren(...[el('h2', { text: title }), extra, why ? el('div', { class: 'why', text: why }) : null, skip, el('div', { class: 'btns' }, ...btns)].filter(Boolean));
     // 긴 창(설정 등)도 맨 위부터 보이게: 마지막 버튼에 포커스를 주되 스크롤은 하지 않음 (12-03 폰 실기기: 설정이 맨 아래로 열렸음)
     back.hidden = false; btns[btns.length - 1].focus({ preventScroll: true }); box.scrollTop = 0;
   });
@@ -3488,7 +3496,7 @@ $('#b-rl-save').onclick = () => { if (!RL.url) return; const a = el('a', { href:
 $('#b-rl-share').onclick = async () => {
   if (!RL.bytes) return;
   const f = new File([RL.bytes], rlName(), { type: 'video/mp4' });
-  if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
+  if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare'), once: 'noShare' });
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 };
 
@@ -3575,7 +3583,7 @@ async function makeChal() {
   CH.busy = true; const go = $('#b-ch-go'); go.disabled = true; let released = false;
   try {
     let q; try { q = await aiCall('POST', '/v1/ai/video', { form: 'challenge', dryRun: true, seconds: CH.sec, aspect: '9:16', people: CH.sheets.length }); }
-    catch (e) { if (chalNotReady(e)) return dialog({ title: t('chal.go'), why: t('chal.soon') }); throw e; }
+    catch (e) { if (chalNotReady(e)) return dialog({ title: t('chal.go'), why: t('chal.soon'), once: 'chalSoon' }); throw e; }
     let left = '-'; try { const me = await aiCall('GET', '/v1/me'); if (typeof me.credits === 'number') left = me.credits; } catch { }
     const ok = await dialog({ title: t('chal.go'), why: t('chal.confirm', { s: CH.sec, n: CH.sheets.length, c: q.credits ?? '-', left }), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'chal.goYes', tip: 'tip.chalGoYes', value: 'go' }] });
     if (ok !== 'go') return;
@@ -3590,7 +3598,7 @@ async function makeChal() {
     CH.bytes = bytes; CH.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
     $('#ch-res').src = CH.url; $('#ch-out').hidden = false; chState(t('reels.done'));
     $('#ch-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { chState(''); if (chalNotReady(e)) await dialog({ title: t('chal.go'), why: t('chal.soon') }); else if (e?.code === 'rate_limited') await dialog({ title: t('chal.go'), why: t('jobs.max', { n: BG.max }) }); else await rlFail(e); }
+  } catch (e) { chState(''); if (chalNotReady(e)) await dialog({ title: t('chal.go'), why: t('chal.soon'), once: 'chalSoon' }); else if (e?.code === 'rate_limited') await dialog({ title: t('chal.go'), why: t('jobs.max', { n: BG.max }) }); else await rlFail(e); }
   finally { if (!released) { CH.busy = false; go.disabled = false; chState(CH.url && !$('#ch-out').hidden ? t('reels.done') : ''); } }
 }
 const chName = () => 'nado-challenge-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
@@ -3602,7 +3610,7 @@ $('#b-ch-save').onclick = () => { if (!CH.url) return; const a = el('a', { href:
 $('#b-ch-share').onclick = async () => {
   if (!CH.bytes) return;
   const f = new File([CH.bytes], chName(), { type: 'video/mp4' });
-  if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
+  if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare'), once: 'noShare' });
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 };
 
@@ -3902,7 +3910,7 @@ async function memoShare(list, bad = 0, t0 = Date.now(), one = false) { // list:
   }
   if (cur.length) groups.push(cur);
   const send = async g => { try { await navigator.share({ files: g }); return true; } catch (e) { if (e?.name === 'AbortError') return false; await dialog({ title: t('share.failT'), why: t('share.fail'), bad: true }); return null; } };
-  if (skip) await dialog({ title: t('share.btn'), why: t('share.skip', { n: skip }) });
+  if (skip) await dialog({ title: t('share.btn'), why: t('share.skip', { n: skip }), once: 'shareSkip' });
   if (groups.length === 1) {
     const active = navigator.userActivation ? navigator.userActivation.isActive : Date.now() - t0 < 3000;
     // 파일을 받느라 오래 걸렸으면 폰이 공유 창을 막으므로 한 번 더 누르게 함
@@ -3959,7 +3967,7 @@ async function myAct(x, r, b) {
   const name = myFileName(x, b);
   const type = /webm/.test(b.type) ? 'video/webm' : 'video/mp4';
   if (r === 'save') { const url = URL.createObjectURL(b), a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
-  const f = new File([b], name, { type }); if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare') });
+  const f = new File([b], name, { type }); if (!navigator.canShare?.({ files: [f] })) return dialog({ title: t('reels.share'), why: t('reels.noShare'), once: 'noShare' });
   try { await navigator.share({ files: [f] }); } catch (e) { if (e?.name !== 'AbortError') problem(e); }
 }
 async function myShow(x) {
@@ -4440,7 +4448,7 @@ async function chdCopy(x, ch, o) {
   const r = await client.commit(vault.id, mf.rev, [{ path: dir + 'character.md', h: a.h, ...(a.p ? { p: a.p } : {}) }, { path: dir + pic, h: b.h, ...(b.p ? { p: b.p } : {}) }]);
   S.mf[vault.id] = { ...mf, rev: r.rev, files: r.files || mf.files }; await kv.set('mf:' + vault.id, S.mf[vault.id]);
   if (S.view === 'sheets') await renderSheets();
-  await dialog({ title: t('chd.copyDoneT'), why: t('chd.copyDone', { who: name, old: x.who }) });
+  await dialog({ title: t('chd.copyDoneT'), why: t('chd.copyDone', { who: name, old: x.who }), once: 'chdCopyDone' });
 }
 async function chdUpload(x, set, only = false) { // only: 이 시트 하나만 (옛 사본 잇기 ②)
   const list = only ? [] : await rlSheetList();
@@ -4466,7 +4474,7 @@ async function chdUpload(x, set, only = false) { // only: 이 시트 하나만 (
   if (set.vox !== undefined) { const now = await kv.get(voxKey()) || {}; if (now[x.who]) { delete now[x.who]; await kv.persist(voxKey(), now); } } // 원본은 이제 클라우드 줄
   x.bytes = null;
   if (S.view === 'sheets') await renderSheets();
-  await dialog({ title: t(!n ? 'chd.sameT' : conflicts ? 'chd.conflictT' : 'chd.doneT'), why: t(!n ? 'chd.same' : conflicts ? 'chd.conflict' : 'chd.done') });
+  await dialog({ title: t(!n ? 'chd.sameT' : conflicts ? 'chd.conflictT' : 'chd.doneT'), why: t(!n ? 'chd.same' : conflicts ? 'chd.conflict' : 'chd.done'), once: !n ? 'chdSame' : conflicts ? '' : 'chdDone' });
 }
 async function shDel(ids) { // 목록에서 먼저 빼고, 되돌리기 시간(6초)이 지나면 실제로 지운다
   const sel = SH.items.filter(x => ids.includes(x.sid) && !SH.gone.has(x.sid)), cut = sel.filter(x => x.vault || x.shared);
@@ -4879,6 +4887,7 @@ $('#b-set').onclick = async () => {
     el('div', { class:'pref locale-picker' }, el('label', {for:'p-lang', text:t('set.lang')}), search, lang),
     chk('tips', 'set.tips'), chk('wifiOnly', 'set.wifi'), chk('shrink', 'set.shrink'), chk('adult', 'set.adult'),
     el('div', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.fix') }), el('div', { class: 'muted', text: t('set.fix.d') }), fixRows, fixAdd)),
+    (() => { const n = Object.keys(prefs.hideNotes || {}).length; const b = el('button', { 'data-tip-key': 'tip.notesBack', text: n ? t('set.notesBackN', { n }) : t('set.notesBack'), disabled: !n || null }); b.onclick = () => { prefs.hideNotes = {}; savePrefs(); b.textContent = t('set.notesBack'); b.disabled = true; toast(t('set.notesDone')); }; return el('div', { class: 'pref' }, b); })(),
     el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.device') }), dev)),
     el('label', { class: 'pref' }, el('div', { class: 'grow' }, el('div', { text: t('set.api') }), api)),
     prefs.token ? el('p', { class: 'muted', text: t('set.account', { email: prefs.email || '—' }) }) : null);

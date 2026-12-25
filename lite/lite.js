@@ -177,7 +177,7 @@
     html += '<div class="stack"><h3 class="scene-h">' + esc(t('sceneN', { n: ep + 1 })) + (e.heading ? ' · ' + esc(e.heading) : '') + '</h3>';
     e.cuts.forEach((c, ci) => {
       const k = String(ci), shot = multi && ci > 0; // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
-      html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' + (c.img && c.img.dropped ? '<p class="sub" data-tip="' + esc(t('tip.arDropped')) + '">' + esc(t('arDropped', { list: c.img.dropped.join(', ') })) + '</p>' : '') +
+      html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' + dropLines(c) +
         input('cut' + k, c.text, true, t('tip.cutText')) + (c.line !== undefined ? input('line' + k, c.line || '', false, t('tip.cutLine')) : '') + '<div class="row">' +
         (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? '' : 'primary', t('tip.draw'), est('image'))) +
         (c.img && work.mode !== 1 && !shot ? (multi ? btn('film:' + k, t('filmMulti'), 'primary', t('tip.filmMulti'), est('video')) : btn('film:' + k, t('filmMake'), 'primary', t('tip.film'), est('video'))) : '') + '</div></div></article>';
@@ -297,10 +297,20 @@
     const { s, c, ci } = cutAt(k), prev = s.cuts[ci - 1];
     const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), ...(archFor(s, c).length ? { archive: archFor(s, c) } : {}), requestId: reqId() });
     // 12-25 총괄24(PC 70fe06a6과 같은 고침): 그림 AI에 실제로 보낸 글(첨부 안내·시트 번호 포함)을 컷에 남겨, 묶음 내려받기 때 제작 기록(.nado-process)에 적는다
-    c.img = { assetId: r.assetId, type: r.type || 'image/webp', ...(r.sent ? { sent: String(r.sent), refs: r.refs || 0, at: Date.now() } : {}), ...(Array.isArray(r.archiveDropped) && r.archiveDropped.length ? { dropped: r.archiveDropped.map(x => String(x && x.title || x && x.assetId || '')).filter(Boolean).slice(0, 6) } : {}) }; return r;
+    c.img = { assetId: r.assetId, type: r.type || 'image/webp', ...(r.sent ? { sent: String(r.sent), refs: r.refs || 0, at: Date.now() } : {}), ...(Array.isArray(r.archiveDropped) && r.archiveDropped.length ? { dropped: r.archiveDropped.filter(x => x && (x.title || x.assetId)).slice(0, 6).map(x => ({ title: String(x.title || x.assetId), reason: x.reason === 'person_in_ref' ? 'person_in_ref' : 'no_room' })) } : {}) }; return r;
   }
   /* 12-25 총괄24 ①(서버 5c0dc84f): 이 컷·씬에 연결한 아카이브 공간·사물·탈것 그림을 그림 요청에 함께 (assetId·versionId·fileId, 6개까지, 컷 먼저).
      서버가 받은 계정의 일반 등급 그림인지 보고, 시트를 먼저 붙인 뒤 남은 칸에만 붙인다. 칸이 모자라 빠진 것은 결과 옆 작은 줄로 알림 */
+  /* 12-25 서버 753296be: 빠진 까닭(reason)마다 한 줄 — person_in_ref = 시트 인물 컷이라 사람이 든 소재 그림 대신 글만 보냄, no_room = 칸이 모자람.
+     줄마다 [다시 보지 않기](기억 arDropPerson·arDropRoom, 아래 줄 [끈 안내 모두 되살리기]에 잡힘). 예전 기록(제목만)은 no_room */
+  function dropLines(c) {
+    const ds = (c.img && c.img.dropped || []).map(x => typeof x === 'string' ? { title: x, reason: 'no_room' } : x), out = [];
+    for (const [reason, key, txt, tip] of [['person_in_ref', 'arDropPerson', 'arDropPerson', 'tip.arDropPerson'], ['no_room', 'arDropRoom', 'arDropped', 'tip.arDropped']]) {
+      const list = ds.filter(x => x.reason === reason).map(x => x.title); if (!list.length || noteHidden(key)) continue;
+      out.push('<p class="sub" data-tip="' + esc(t(tip)) + '">' + esc(t(txt, { list: list.join(', ') })) + ' <label data-tip="' + esc(t('tip.noteOff')) + '" style="white-space:nowrap"><input type="checkbox" data-once="' + key + '"> ' + esc(t('note.off')) + '</label></p>');
+    }
+    return out.join('');
+  }
   function archFor(s, c) {
     const out = [], seen = new Set();
     for (const l of [...(c.arch || []), ...(s.arch || [])]) {
@@ -477,7 +487,7 @@
     }
     saved = false; keep(); shell();
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.once) return noteSet(e.target.dataset.once, e.target.checked); if (e.target.id === 'choose') { ep = +e.target.value; selected = ''; render(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; selected = ''; render(); } });
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');

@@ -31,6 +31,7 @@ window.I18N = {
     apply: '수정 반영', footNote: '나도보드 라이트 · 무료 체험은 크레딧 400 안에서 소설 10편, 그림 10장(캐릭터 시트 포함), 영상 1편까지 만들 수 있어요.',
     tipsOff: '말풍선 끄기', tipsOn: '말풍선 켜기',
     // 12-25 대표님 "모든 안내문은 다시 보지 않기를 넣어줘" (안내마다 따로 기억, 아래 줄에서 모두 되살리기)
+    arDropPerson: '이 소재 그림에 사람이 있어서 글로만 보냈어요: {list}', 'tip.arDropPerson': '글로만 보낸 참고 그림\n시트 인물이 나오는 컷이라, 사람이 든 소재 그림은 그림 대신 생김새 글로만 보냈어요. 사람 없는 그림으로 바꾸면 그림으로 붙어요.',
     arDropped: '참고 그림 칸이 모자라 빠졌어요: {list}', 'tip.arDropped': '빠진 참고 그림\n캐릭터 시트를 먼저 붙이고 남은 칸(모두 4장)에만 아카이브 그림을 붙여요. 이 컷에서는 칸이 모자라 빠졌어요.',
     'note.off': '다시 보지 않기', 'tip.noteOff': '다시 보지 않기\n이 안내를 다음부터 띄우지 않아요. 아래 [끈 안내 모두 되살리기]로 다시 켤 수 있어요.',
     notesBack: '끈 안내 모두 되살리기 ({n}개)', 'tip.notesBack': '끈 안내 모두 되살리기\n[다시 보지 않기]로 끈 안내를 모두 다시 띄워요.',
@@ -141,7 +142,8 @@ window.I18N = {
     placeHint: 'Lite does not make separate place images. Place cards are available in NadoBoard for PC.',
     apply: 'Apply', footNote: 'NadoBoard Lite · The free trial makes up to 10 novel texts, 10 images (character sheets included) and 1 video within 400 credits.',
     tipsOff: 'Turn tooltips off', tipsOn: 'Turn tooltips on',
-    arDropped: 'Left out for lack of reference slots: {list}', 'tip.arDropped': 'Left-out references\nCharacter sheets are attached first; archive pictures only fill the remaining slots (4 in all). This shot ran out of slots.',
+    arDropPerson: 'This asset picture has a person in it, so it was sent as text only: {list}', 'tip.arDropPerson': 'Sent as text only\nThis shot has sheet characters, so asset pictures with a person in them were sent as a text description instead of a picture. A picture with no one in it is attached as a picture.',
+    arDropped: 'Reference slots ran out, so these were left out: {list}', 'tip.arDropped': 'Left-out references\nCharacter sheets are attached first; archive pictures only fill the remaining slots (4 in all). This shot ran out of slots.',
     'note.off': 'Don’t show again', 'tip.noteOff': 'Don’t show again\nStop showing this notice. Turn it back on with [Show all hidden notices] below.',
     notesBack: 'Show all hidden notices ({n})', 'tip.notesBack': 'Show all hidden notices\nShow every notice you hid with [Don’t show again] again.',
     'dry.title': 'You have used all your free trial', 'dry.kind': 'You have used all free {what}.', 'dry.body': 'There is not enough free trial left to make more. Your work stays as it is.', plans: 'See plans',

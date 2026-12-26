@@ -154,6 +154,16 @@
     if (!A.signed()) return;
     try { const s = await A.call('GET', '/v1/lite/status'); status = s; shell(); } catch (e) { if (e.code === 'no_auth') render(); }
   }
+  // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
+  // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
+  const LITE_CODE = 2026122601;
+  async function newVer() {
+    let r; try { r = await A.call('GET', '/v1/app/latest?app=lite'); } catch { return; }
+    if (!r || !(r.code > LITE_CODE) || (!r.force && prefs.seenVer === r.code) || $('dlg').open) return;
+    const notes = (prefs.lang === 'en' ? r.notesEn || r.notes : r.notes) || '';
+    modal(t('upd.title'), '<p>' + esc(t('upd.body', { v: r.version || String(r.code) })) + '</p>' + (notes ? '<p class="detail" style="white-space:pre-wrap">' + esc(notes) + '</p>' : '') +
+      '<div class="row">' + btn('reload:' + r.code, t('upd.go'), 'primary', t('tip.updGo')) + (r.force ? '' : btn('updLater:' + r.code, t('upd.later'), '', t('tip.updLater'))) + '</div>');
+  }
   function menu() {
     const n = Object.keys(prefs.hideNotes || {}).length, inWork = work && page >= 0;
     modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
@@ -556,6 +566,8 @@
     }
     switch (k) {
       case 'close': return;
+      case 'updLater': prefs.seenVer = i; savePrefs(); return;
+      case 'reload': prefs.seenVer = i; savePrefs(); return location.reload();
       case 'menu': return menu();
       case 'install': return installAsk();
       case 'installGo': return installGo();
@@ -669,6 +681,6 @@
   addEventListener('resize', () => { if (page === 4) render(); });
   addEventListener('beforeunload', e => { if (!saved && work && !work.example && A.signed()) { e.preventDefault(); e.returnValue = ''; } });
 
-  render(); refresh();
+  render(); refresh(); setTimeout(newVer, 1500);
   if (new URLSearchParams(location.search).has('install')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(installAsk, installEvt ? 0 : 1200); }
 })();

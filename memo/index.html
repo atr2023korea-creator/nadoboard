@@ -145,42 +145,47 @@ header.pick>:not(#my-pick){visibility:hidden}
 .my-snack button{min-height:36px;padding:2px 12px;background:transparent;color:inherit;border-color:currentColor}
 #ch-vid-prev{max-height:40vh;max-width:100%;display:block;margin:0 auto;border-radius:8px;background:#000}
 label[for]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-:is(#rl-single-form,#still-form){display:flex;flex-direction:column;gap:10px;min-width:0;--rl-label:clamp(4.6rem,21vw,6rem)}
-:is(#rl-single-form,#still-form) .rl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
-:is(#rl-single-form,#still-form) .rl-tools button,#b-rl-idea{font-size:14px;font-weight:600;line-height:1.25;padding:8px 4px;min-width:0;overflow-wrap:anywhere}
-:is(#rl-single-form,#still-form) #b-rl-sheet,#b-rl-idea{color:var(--acc);background:var(--chip)}
-:is(#rl-single-form,#still-form) .rl-time{display:flex;align-items:center;gap:5px;line-height:1.2;font-size:14px}
-:is(#rl-single-form,#still-form) .rl-time label{max-width:4.6em}
-:is(#rl-single-form,#still-form) #rl-sec{appearance:textfield;-moz-appearance:textfield;width:2.2em;min-height:48px;box-sizing:border-box;text-align:center;padding:5px 0;font:inherit;font-size:16px;font-variant-numeric:tabular-nums}
+:is(#rl-single-form,#still-form,#ch-form){display:flex;flex-direction:column;gap:10px;min-width:0;--rl-label:clamp(4.6rem,21vw,6rem)}
+:is(#rl-single-form,#still-form,#ch-form) .rl-tools{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-tools button,#b-rl-idea{font-size:14px;font-weight:600;line-height:1.25;padding:8px 4px;min-width:0;overflow-wrap:anywhere}
+:is(#rl-single-form,#still-form,#ch-form) #b-rl-sheet,#b-rl-idea{color:var(--acc);background:var(--chip)}
+:is(#rl-single-form,#still-form,#ch-form) .rl-time{display:flex;align-items:center;gap:5px;line-height:1.2;font-size:14px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-time label{max-width:4.6em}
+:is(#rl-single-form,#still-form,#ch-form) #rl-sec{appearance:textfield;-moz-appearance:textfield;width:2.2em;min-height:48px;box-sizing:border-box;text-align:center;padding:5px 0;font:inherit;font-size:16px;font-variant-numeric:tabular-nums}
 #rl-sec::-webkit-inner-spin-button,#rl-sec::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-:is(#rl-single-form,#still-form) .rl-steps{display:grid;gap:2px}
-:is(#rl-single-form,#still-form) .rl-steps button{display:grid;place-items:center;min-height:24px;width:30px;font-size:11px;padding:0;border-radius:6px}
-:is(#rl-single-form,#still-form) .rl-field{display:grid;grid-template-columns:var(--rl-label) minmax(0,1fr);align-items:start;gap:6px}
-:is(#rl-single-form,#still-form) .rl-label{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-height:44px;font-weight:600;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
-:is(#rl-single-form,#still-form) .rl-req{color:var(--acc);font-weight:700}
-:is(#rl-single-form,#still-form) .rl-form{display:grid;gap:8px;min-width:0}
-:is(#rl-single-form,#still-form) .rl-field :is(textarea,select){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px}
-:is(#rl-single-form,#still-form) .rl-form textarea{line-height:1.4;padding:10px;resize:vertical;overflow-wrap:anywhere;scroll-margin-block:14px}
-:is(#rl-single-form,#still-form) .rl-form textarea::placeholder{color:var(--sub);opacity:1}
-:is(#rl-single-form,#still-form) #rl-language{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);appearance:none;cursor:default;background:var(--bg)}
-:is(#rl-single-form,#still-form) #rl-ideas{display:grid;grid-template-columns:minmax(0,1fr) fit-content(38%);align-items:center;gap:4px 10px;padding:8px 0;border-block:1px solid var(--line)}
-:is(#rl-single-form,#still-form) .rl-hint{margin:0;line-height:1.45;font-size:13px}
-:is(#rl-single-form,#still-form) .rl-hint span{display:block}
-:is(#rl-single-form,#still-form) #b-rl-idea{padding-inline:9px}
-:is(#rl-single-form,#still-form) #ri-status,:is(#rl-single-form,#still-form) #ri-preview{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
-:is(#rl-single-form,#still-form) #ri-status:empty{display:none}
+:is(#rl-single-form,#still-form,#ch-form) .rl-steps{display:grid;gap:2px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-steps button{display:grid;place-items:center;min-height:24px;width:30px;font-size:11px;padding:0;border-radius:6px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-field{display:grid;grid-template-columns:var(--rl-label) minmax(0,1fr);align-items:start;gap:6px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-label{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-height:44px;font-weight:600;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+:is(#rl-single-form,#still-form,#ch-form) .rl-req{color:var(--acc);font-weight:700}
+:is(#rl-single-form,#still-form,#ch-form) .rl-form{display:grid;gap:8px;min-width:0}
+:is(#rl-single-form,#still-form,#ch-form) .rl-field :is(textarea,select){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-form textarea{line-height:1.4;padding:10px;resize:vertical;overflow-wrap:anywhere;scroll-margin-block:14px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-form textarea::placeholder{color:var(--sub);opacity:1}
+:is(#rl-single-form,#still-form,#ch-form) #rl-language{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);appearance:none;cursor:default;background:var(--bg)}
+:is(#rl-single-form,#still-form,#ch-form) #rl-ideas{display:grid;grid-template-columns:minmax(0,1fr) fit-content(38%);align-items:center;gap:4px 10px;padding:8px 0;border-block:1px solid var(--line)}
+:is(#rl-single-form,#still-form,#ch-form) .rl-hint{margin:0;line-height:1.45;font-size:13px}
+:is(#rl-single-form,#still-form,#ch-form) .rl-hint span{display:block}
+:is(#rl-single-form,#still-form,#ch-form) #b-rl-idea{padding-inline:9px}
+:is(#rl-single-form,#still-form,#ch-form) #ri-status,:is(#rl-single-form,#still-form,#ch-form) #ri-preview{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+:is(#rl-single-form,#still-form,#ch-form) #ri-status:empty{display:none}
 #rl-ideas>label[for=rl-syn]{grid-column:1/-1;min-width:0}#rl-syn{grid-column:1;min-width:0}#rl-syn{width:100%;box-sizing:border-box}
-:is(#rl-single-form,#still-form) #rl-auto-note{padding:7px 10px;background:var(--chip);border-radius:9px;font-size:14px;text-align:center;color:var(--ink)}
-:is(#rl-single-form,#still-form) #b-rl-go{width:100%;min-height:50px;font-weight:700}
+:is(#rl-single-form,#still-form,#ch-form) #rl-auto-note{padding:7px 10px;background:var(--chip);border-radius:9px;font-size:14px;text-align:center;color:var(--ink)}
+:is(#rl-single-form,#still-form,#ch-form) #b-rl-go,#ch-form #b-ch-go{width:100%;min-height:50px;font-weight:700}
+#ch-form #b-ch-sheet{color:var(--acc);background:var(--chip)}
+#ch-form #ch-sec{min-width:2.2em;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
+#ch-form .ch-ref{display:flex;flex-direction:column;gap:6px;min-width:0}
+#ch-form #ch-link{width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px}
+#ch-form #ch-sheets{min-height:44px;align-items:center}
 @media(max-width:360px){
-  :is(#rl-single-form,#still-form){padding:9px;--rl-label:4.25rem}
-  :is(#rl-single-form,#still-form) .rl-time{gap:2px;font-size:13px}
-  :is(#rl-single-form,#still-form) .rl-time label{max-width:3.4em}
-  :is(#rl-single-form,#still-form) .rl-tools{gap:4px}
-  :is(#rl-single-form,#still-form) .rl-tools button{font-size:13px;letter-spacing:0}
-  :is(#rl-single-form,#still-form) .rl-label{font-size:13px}
+  :is(#rl-single-form,#still-form,#ch-form){padding:9px;--rl-label:4.25rem}
+  :is(#rl-single-form,#still-form,#ch-form) .rl-time{gap:2px;font-size:13px}
+  :is(#rl-single-form,#still-form,#ch-form) .rl-time label{max-width:3.4em}
+  :is(#rl-single-form,#still-form,#ch-form) .rl-tools{gap:4px}
+  :is(#rl-single-form,#still-form,#ch-form) .rl-tools button{font-size:13px;letter-spacing:0}
+  :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:13px}
 }
-@supports(field-sizing:content){:is(#rl-single-form,#still-form) .rl-form textarea{field-sizing:content;resize:none}}
+@supports(field-sizing:content){:is(#rl-single-form,#still-form,#ch-form) .rl-form textarea{field-sizing:content;resize:none}}
 #still-form .still-ratio{display:flex;gap:4px;align-items:center;font-size:14px}
 #still-size{min-height:44px;padding:4px;width:5.2em}
 #still-pins,.still-actions{flex-wrap:wrap;gap:7px}
@@ -449,7 +454,7 @@ header .icon:active{background:var(--chip)}
 .empty-spread::after{transform:translateX(17px) rotate(11deg)}
 .empty-spread>i{position:absolute;inset:0;border-radius:13px;background:var(--panel);border:1px solid var(--edge);box-shadow:0 6px 20px #00191a14}
 #v-my #my-sum:empty{display:none}
-#v-chal .card>div:first-of-type,#v-syn .muted[data-i18n="syn.hint"]{border-inline-start:3px solid var(--acc);padding-inline-start:12px;margin-block:2px 9px}
+#v-chal #ch-hint,#v-syn .muted[data-i18n="syn.hint"]{border-inline-start:3px solid var(--acc);padding-inline-start:12px;margin-block:2px 9px}
 #v-chal #b-ch-vid{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--wash);color:var(--acc);border:1px dashed var(--edge);width:100%;min-height:66px;font-weight:650}
 #v-chal .pref{align-items:start;gap:12px}
 #v-chal .pref input{accent-color:var(--acc);flex:none}
@@ -464,11 +469,11 @@ header .icon:active{background:var(--chip)}
 #read-bar{background:var(--bg);gap:4px}
 #read-bar button{border-radius:10px;color:var(--acc);background:var(--wash)}
 @media(max-width:480px){
-:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-tools{grid-template-columns:1fr 1fr;gap:8px}
-:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-tools>:nth-child(2){grid-area:2/1/3/3;justify-content:center}
-:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-time label{max-width:none}
-:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-field{grid-template-columns:minmax(0,1fr);gap:5px}
-:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form) .rl-label{font-size:14px}
+:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-tools{grid-template-columns:1fr 1fr;gap:8px}
+:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-tools>:nth-child(2){grid-area:2/1/3/3;justify-content:center}
+:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-time label{max-width:none}
+:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-field{grid-template-columns:minmax(0,1fr);gap:5px}
+:root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
 <link rel="stylesheet" href="drama.css?v=drama72">
@@ -751,14 +756,30 @@ header .icon:active{background:var(--chip)}
   </section>
   <section id="v-chal" class="view" hidden>
     <div class="row dr-tabs"><button id="b-ch-reels" aria-pressed="false" data-i18n="dr.single" data-tip-key="tip.tabReels"></button><button id="b-ch-chal" aria-pressed="true" data-i18n="tab.chal" data-tip-key="tip.tabChal"></button><button id="b-ch-drama" aria-pressed="false" data-i18n="dr.title" data-tip-key="tip.tabDrama"></button></div>
-    <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <div class="muted" data-i18n="chal.hint"></div>
-      <div class="row"><b class="grow" data-i18n="chal.vidL"></b><button id="b-ch-vid" data-ic="upload" data-i18n="chal.vidUp" data-tip-key="tip.chalVidUp"></button></div>
-      <div id="ch-vid-sum" class="muted" data-i18n="chal.vid0"></div>
-      <video id="ch-vid-prev" playsinline muted controls preload="metadata" hidden></video>
-      <label for="ch-link" data-i18n="chal.linkL"></label><input id="ch-link" type="url" inputmode="url" autocomplete="off" maxlength="300" data-i18n-ph="chal.link.ph" data-tip-key="tip.chalLink">
-      <div class="row"><b class="grow" data-i18n="chal.whoL"></b><button id="b-ch-sheet" data-ic="image" data-i18n="chal.pick" data-tip-key="tip.chalPick"></button></div>
-      <div id="ch-sheets" class="row" style="flex-wrap:wrap;gap:8px"></div>
+    <!-- 12-26 대표님 "챌린지 화면은 릴스 화면과 같게 구성하고 틀린점이 있다면 연기 입력창이 따라할영상 레퍼런스 입력창": 릴스와 같은 짜임.
+         칸은 챌린지가 서버로 실제 보내는 것만(영상 AI에 반영되지 않는 칸은 두지 않음, 영상·새해 담당 A안): 등장인물(시트) · 따라 할 영상 레퍼런스(릴스 '행동·연기' 자리) -->
+    <div id="ch-form" class="card">
+      <div class="rl-tools">
+        <button id="b-ch-sheet" data-i18n="reels.addSheet" data-tip-key="tip.chalPick"></button>
+        <div class="rl-time" data-tip-key="tip.chalSec"><span data-i18n="reels.sec"></span><b id="ch-sec">-</b></div>
+        <button id="b-ch-reset" data-i18n="reels.reset" data-tip-key="tip.chalReset"></button>
+      </div>
+      <p class="muted rl-hint" id="ch-hint" data-i18n="chal.hint"></p>
+      <div class="rl-form">
+        <div class="rl-field">
+          <span class="rl-label" data-i18n="chal.whoF"></span>
+          <div id="ch-sheets" class="row" style="flex-wrap:wrap;gap:8px"><span class="muted" data-i18n="chal.who0"></span></div>
+        </div>
+        <div class="rl-field">
+          <span class="rl-label"><span data-i18n="chal.refF"></span><span class="rl-req" aria-hidden="true">*</span></span>
+          <div class="ch-ref">
+            <button id="b-ch-vid" data-ic="upload" data-i18n="chal.vidUp" data-tip-key="tip.chalVidUp"></button>
+            <div id="ch-vid-sum" class="muted" data-i18n="chal.vid0"></div>
+            <video id="ch-vid-prev" playsinline muted controls preload="metadata" hidden></video>
+            <label for="ch-link" class="muted" data-i18n="chal.linkL"></label><input id="ch-link" type="url" inputmode="url" autocomplete="off" maxlength="300" data-i18n-ph="chal.link.ph" data-tip-key="tip.chalLink">
+          </div>
+        </div>
+      </div>
       <label class="pref"><input id="ch-ok" type="checkbox" data-tip-key="tip.chalOk"><span data-i18n="chal.ok"></span></label>
       <button id="b-ch-go" class="pri" data-ic="video" data-i18n="chal.go" data-tip-key="tip.chalGo"></button>
       <div id="ch-state" class="muted" role="status" hidden></div>
@@ -840,9 +861,9 @@ const I18N = {
     'chal.vid0': '고른 영상 없음', 'chal.vidN': '{s}초 · {mb}MB', 'chal.vidType': 'mp4·mov 영상만 쓸 수 있어요. 폰 갤러리에 저장한 영상을 골라 주세요.', 'chal.vidBig': '영상이 너무 커요. {mb}MB 아래로 골라 주세요.', 'chal.vidLong': '영상이 길어요. {s}초 이하로 잘라서 골라 주세요.', 'chal.vidShort': '영상이 너무 짧아요. {s}초 넘는 영상을 골라 주세요.',
     'chal.linkL': '원본 링크 (출처 기록용, 선택)', 'chal.link.ph': 'https://www.instagram.com/reel/…', 'tip.chalLink': '원본 링크\n따라 한 원본 영상(인스타 등)의 주소를 출처로 적어 둬요. 이 주소에서 영상을 내려받지는 않아요.',
     'chal.whoL': '② 인물 (최대 3명)', 'chal.pick': '시트 고르기', 'tip.chalPick': '시트 고르기\n클라우드·공유받은 캐릭터 시트에서 인물을 골라요. 여러 명이면 그림을 한 장에 나란히 붙여 보내요. 최대 3명.', 'chal.drop': '빼기', 'tip.chalDrop': '빼기\n이 인물을 고른 목록에서 빼요.',
-    'chal.ok': '③ 이 영상을 참고로 쓸 권리가 있어요 (남의 영상이면 원작자 허락이 필요해요)', 'tip.chalOk': '권리 확인\n내가 찍은 영상이거나 원작자에게 허락을 받은 영상일 때만 눌러요. 누르지 않으면 만들 수 없어요.',
+    'chal.ok': '이 영상을 참고로 쓸 권리가 있어요 (남의 영상이면 원작자 허락이 필요해요)', 'tip.chalOk': '권리 확인\n내가 찍은 영상이거나 원작자에게 허락을 받은 영상일 때만 눌러요. 누르지 않으면 만들 수 없어요.',
     'chal.go': 'AI 챌린지 영상 만들기', 'tip.chalGo': 'AI 챌린지 영상 만들기 (나도 AI, 유료)\n고른 인물이 영상 속 동작을 따라 하는 영상을 만들어요. 누르면 먼저 드는 크레딧을 보여 줘요.', 'chal.goYes': 'AI 만들기', 'tip.chalGoYes': 'AI 만들기 (나도 AI, 유료)\n이 크레딧으로 챌린지 영상을 만들어요.',
-    'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '① 따라 할 영상 파일을 올려 주세요.', 'chal.needWho': '② 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '③ 영상을 쓸 권리가 있는지 확인하고 눌러 주세요.',
+    'chal.confirm': '{s}초 세로 챌린지 영상을 만들어요 (인물 {n}명).\n{c} 크레딧 (남은 크레딧 {left})', 'chal.needVid': '따라 할 영상 레퍼런스 칸에 영상 파일을 올려 주세요.', 'chal.needWho': '[시트 넣기]로 인물 시트를 하나 이상 골라 주세요.', 'chal.needOk': '영상을 쓸 권리가 있는지 확인하고 눌러 주세요.', 'chal.whoF': '등장인물 (최대 3명)', 'chal.who0': '[시트 넣기]로 인물을 골라 주세요.', 'chal.refF': '따라 할 영상 레퍼런스', 'tip.chalSec': '초\n만들 영상 길이예요. 올린 따라 할 영상의 길이와 같아요.', 'tip.chalReset': '새로고침\n고른 따라 할 영상·인물·링크·권리 확인을 모두 비워요. 크레딧이 들지 않아요.',
     'chal.soon': 'AI 릴스 챌린지는 준비 중이에요. 곧 열려요. 크레딧은 빠지지 않았어요.', 'chal.sending': '영상과 인물을 보내는 중…',
     'reels.cls.real': '릴스용(실사)', 'tip.reelsClsReal': '릴스용(실사)\n그림체가 실사·반실사인 작품(또는 영상 작품)의 시트예요. 틀리게 들어간 시트는 길게 눌러 옮겨요.', 'reels.cls.art': '웹툰·그림', 'tip.reelsClsArt': '웹툰·그림\n그림체가 웹툰·애니 같은 그림인 작품의 시트예요.', 'reels.cls.shared': '공유받은', 'tip.reelsClsShared': '공유받은\n[공유받은 시트 넣기]나 [사진으로 시트 만들기]로 이 폰에 넣은 시트예요.', 'reels.cls.none': '이 분류에 시트가 없어요. 다른 분류를 눌러 보세요.', 'reels.cls.none.shared': '공유받은 시트가 없어요. [공유받은 시트 넣기]나 [사진으로 시트 만들기]로 넣어요.', 'tip.reelsWho': '인물\n누르면 이 인물의 시트를 접거나 펼쳐요.\n꾹 누른 채 위아래로 끌면 같은 작품 안에서 인물 순서를 바꿔요(이 폰에만 기억). 접은 것도 기억해요.', 'tip.reelsPickMove': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 길게 누르면 릴스용·웹툰·그림 분류를 옮겨요.', 'reels.toReal': '릴스용으로 옮기기', 'tip.reelsToReal': '릴스용으로 옮기기\n이 시트를 릴스용(실사) 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.toArt': '웹툰·그림으로 옮기기', 'tip.reelsToArt': '웹툰·그림으로 옮기기\n이 시트를 웹툰·그림 분류에 보여요. 이 폰에만 기억하고 클라우드 파일은 바꾸지 않아요.', 'reels.movedReal': '릴스용으로 옮겼어요', 'reels.movedArt': '웹툰·그림으로 옮겼어요',
     'reels.art': '그림체', 'tip.reelsArt': '그림체\n영상의 그림체를 골라요. 기본은 실사예요. 작품에 정한 그림체보다 이 칸이 먼저예요.', 'reels.art.real': '실사', 'reels.art.hyper': '극실사', 'reels.art.semi': '반실사', 'reels.art.casual': '캐주얼(웹툰·애니)', 'reels.art.md': 'MD(미니 데포르메)', 'reels.art.sd': 'SD',
@@ -1033,9 +1054,9 @@ const I18N = {
     'chal.vid0': 'No video picked', 'chal.vidN': '{s}s · {mb} MB', 'chal.vidType': 'Only mp4 or mov videos can be used. Pick a video saved in your phone gallery.', 'chal.vidBig': 'The video is too big. Pick one under {mb} MB.', 'chal.vidLong': 'The video is too long. Trim it to {s} seconds or less.', 'chal.vidShort': 'The video is too short. Pick one longer than {s} seconds.',
     'chal.linkL': 'Original link (source note, optional)', 'chal.link.ph': 'https://www.instagram.com/reel/…', 'tip.chalLink': 'Original link\nNote the address of the original video (Instagram etc.) as the source. The video is never downloaded from it.',
     'chal.whoL': '2. People (up to 3)', 'chal.pick': 'Pick sheets', 'tip.chalPick': 'Pick sheets\nPick people from your cloud or shared character sheets. Several are placed side by side in one picture. Up to 3.', 'chal.drop': 'Remove', 'tip.chalDrop': 'Remove\nTake this person off the list.',
-    'chal.ok': '3. I have the right to use this video as a reference (someone else\'s video needs the creator\'s permission)', 'tip.chalOk': 'Rights check\nTick only if you filmed the video or have the creator\'s permission. Without it, nothing is made.',
+    'chal.ok': 'I have the right to use this video as a reference (someone else\'s video needs the creator\'s permission)', 'tip.chalOk': 'Rights check\nTick only if you filmed the video or have the creator\'s permission. Without it, nothing is made.',
     'chal.go': 'AI make challenge video', 'tip.chalGo': 'AI make challenge video (Nado AI, paid)\nMakes a video of the picked people copying the moves. Shows the credits first.', 'chal.goYes': 'AI make', 'tip.chalGoYes': 'AI make (Nado AI, paid)\nMake the challenge video for these credits.',
-    'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload the video to follow (1).', 'chal.needWho': 'Pick at least one character sheet (2).', 'chal.needOk': 'Check that you have the right to use the video (3).',
+    'chal.confirm': 'Make a {s}-second vertical challenge video ({n} people).\n{c} credits ({left} credits left)', 'chal.needVid': 'Upload a video in the video reference field.', 'chal.needWho': 'Pick at least one character sheet with [Insert sheet].', 'chal.needOk': 'Check that you have the right to use the video.', 'chal.whoF': 'Cast (up to 3)', 'chal.who0': 'Pick people with [Insert sheet].', 'chal.refF': 'Video reference to follow', 'tip.chalSec': 'Seconds\nLength of the video to make. Same as the uploaded video to follow.', 'tip.chalReset': 'Reset\nClear the picked video, people, link and rights check. No credits.',
     'chal.soon': 'AI reels challenge is coming soon. No credits were used.', 'chal.sending': 'Sending the video and people…',
     'reels.cls.real': 'For reels (live-action)', 'tip.reelsClsReal': 'For reels (live-action)\nSheets from works whose art style is realistic or semi-realistic (or video works). Long-press a sheet in the wrong group to move it.', 'reels.cls.art': 'Webtoon & drawn', 'tip.reelsClsArt': 'Webtoon & drawn\nSheets from works drawn in a webtoon or anime-like style.', 'reels.cls.shared': 'Shared', 'tip.reelsClsShared': 'Shared\nSheets you added to this phone with [Add shared sheets] or [Make a sheet from a photo].', 'reels.cls.none': 'No sheets in this group. Try another group.', 'reels.cls.none.shared': 'No shared sheets. Add them with [Add shared sheets] or [Make a sheet from a photo].', 'tip.reelsWho': 'Person\nTap to fold or unfold this person\'s sheets.\nPress and hold, then drag up or down to change the order of people within the same work (kept on this phone). Folding is kept too.', 'tip.reelsPickMove': 'Pick sheet\nTap to pick, tap again to drop. Long-press to move it between For reels and Webtoon & drawn.', 'reels.toReal': 'Move to For reels', 'tip.reelsToReal': 'Move to For reels\nShow this sheet in For reels (live-action). Remembered on this phone only; cloud files are not changed.', 'reels.toArt': 'Move to Webtoon & drawn', 'tip.reelsToArt': 'Move to Webtoon & drawn\nShow this sheet in Webtoon & drawn. Remembered on this phone only; cloud files are not changed.', 'reels.movedReal': 'Moved to For reels', 'reels.movedArt': 'Moved to Webtoon & drawn',
     'reels.art': 'Art style', 'tip.reelsArt': 'Art style\nPick the look of the video. Realistic by default. This box wins over the art style set for the work.', 'reels.art.real': 'Realistic', 'reels.art.hyper': 'Hyper-realistic', 'reels.art.semi': 'Semi-realism', 'reels.art.casual': 'Casual (anime/manhwa)', 'reels.art.md': 'Mid-deformed (MD)', 'reels.art.sd': 'Chibi (SD)',
@@ -3534,7 +3555,7 @@ async function pickChalVid() {
   await kv.put('chal-vid', { f, sec: CH.sec });
 }
 function chVidShow(f, sec) {
-  CH.vid = f; CH.sec = sec;
+  CH.vid = f; CH.sec = sec; $('#ch-sec').textContent = String(sec);
   $('#ch-vid-sum').removeAttribute('data-i18n'); // 언어를 바꿔도 '고른 영상 없음'으로 돌아가지 않게
   $('#ch-vid-sum').textContent = t('chal.vidN', { s: CH.sec, mb: (f.size / 1e6).toFixed(1) });
   const pv = $('#ch-vid-prev'); if (pv.src) URL.revokeObjectURL(pv.src); pv.src = URL.createObjectURL(f); pv.hidden = false;
@@ -3552,6 +3573,7 @@ async function chLoad() {
 }
 function renderChSheets() {
   const box = $('#ch-sheets'); kv.set('chal-sheets', [...CH.sheets]);
+  if (!CH.sheets.length) return box.replaceChildren(el('span', { class: 'muted', text: t('chal.who0') }));
   box.replaceChildren(...CH.sheets.map((x, i) => {
     const im = el('div', { class: 'im' }, svg('image'));
     rlBytes(x).then(bs => { im.replaceChildren(el('img', { src: URL.createObjectURL(new Blob([bs], { type: x.type || mime(x.path) })), alt: x.tag })); }).catch(() => { });
@@ -3611,6 +3633,15 @@ $('#b-ch-drama').onclick = () => { openReels(true); $('#b-rl-drama').click(); };
 $('#b-ch-vid').onclick = pickChalVid;
 $('#b-ch-sheet').onclick = pickChalSheets;
 $('#b-ch-go').onclick = makeChal;
+// 12-26 릴스와 같은 위 도구줄의 [새로고침]: 고른 영상·인물·링크·권리 확인을 비움 (만드는 중이면 막음)
+$('#b-ch-reset').onclick = async () => {
+  if (CH.busy) return toast(t('reels.busyNow'));
+  CH.vid = null; CH.sec = 0; CH.sheets = [];
+  const pv = $('#ch-vid-prev'); if (pv.src) URL.revokeObjectURL(pv.src); pv.removeAttribute('src'); pv.hidden = true;
+  $('#ch-sec').textContent = '-'; $('#ch-vid-sum').setAttribute('data-i18n', 'chal.vid0'); $('#ch-vid-sum').textContent = t('chal.vid0');
+  $('#ch-link').value = ''; $('#ch-ok').checked = false; chSave();
+  await kv.del('chal-vid').catch(() => { }); renderChSheets(); chState('');
+};
 $('#b-ch-save').onclick = () => { if (!CH.url) return; const a = el('a', { href: CH.url, download: chName() }); document.body.append(a); a.click(); a.remove(); };
 $('#b-ch-share').onclick = async () => {
   if (!CH.bytes) return;

@@ -13,6 +13,17 @@
   function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => { if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move]; if (!c.shot) delete c.shot; })); return w; }
   // 샷·무빙 레퍼런스 그림·미리보기 자리 (Codex가 만드는 중). 나오면 'shot.ms': 'img/cam/shot-ms.webp'처럼 넣으면 고르기 칸 옆에 저절로 보인다. 비어 있으면 아무것도 안 보임
   const REFS = {};
+  // 12-26 Codex 카메라 레퍼런스(camera-1226): 샷 12장 · 배경 초점 4장. 화면 견본으로만 쓰고 AI에는 보내지 않는다(전송가이드: 레퍼런스 카드는 전송하지 않음)
+  ['est', 'els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert'].forEach(k => { REFS['shot.' + k] = 'img/cam/shot-' + k + '.webp'; });
+  // 배경 초점 4단계 (첫 장면 그림·영상 모두). 저장·전송은 연출 칸 '카메라:' 줄의 표지 '배경 초점[키]'로 (새 서버 칸 없이)
+  const FOCUS = ['deep', 'mild', 'soft', 'bokeh'];
+  FOCUS.forEach(k => { REFS['focus.' + k] = 'img/cam/focus-' + k + '.webp'; });
+  // 서버·.ndc로 가는 카메라 한 줄(화면 말과 상관없이 한국어 이름표, PC와 같은 꼴): '카메라: 미디엄샷, 배경 초점[soft] → 달리 인'
+  function camLine(c, video, ko) {
+    const sh = [c.shot && ko['shot.' + c.shot] || '', FOCUS.includes(c.focus) ? '배경 초점[' + c.focus + ']' : ''].filter(Boolean).join(', ');
+    const mv = video && c.move ? (c.move === 'custom' ? String(c.moveText || '').replace(/\s+/g, ' ').trim() : ko['move.' + c.move] || '') : '';
+    return sh || mv ? '카메라: ' + [sh, mv].filter(Boolean).join(' → ') : '';
+  }
   const TOTAL = { min: 1, max: 180 }, COUNT = { min: 1, max: 15 }, CUT_SEC = 5;
 
   const secOf = c => (c && +c.sec > 0 ? Math.round(+c.sec * 10) / 10 : CUT_SEC);
@@ -94,5 +105,5 @@
     return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
   }
 
-  root.LiteScript = { SHOTS, MOVES, OLD, fixCam, REFS, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
 })(window);

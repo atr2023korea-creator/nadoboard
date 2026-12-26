@@ -326,7 +326,7 @@ header button.icon{min-width:44px}
 #b-reels b{font-weight:800;font-size:clamp(20px,5.7vw,26px);max-width:70%;line-height:1.22;white-space:pre-line;text-wrap:balance}
 #b-reels .start{display:flex;align-items:center;background:var(--mint);color:#08211f;padding:8px 13px;border-radius:8px;font-size:14px}
 #b-reels .ic{width:16px;height:16px;margin-right:4px}
-.memo-tools{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 0 6px;border-bottom:1px solid var(--line)}
+.memo-tools{display:grid;grid-template-columns:repeat(2,1fr);padding:10px 0 6px;border-bottom:1px solid var(--line)}
 .memo-tools button{display:flex;flex-direction:column;align-items:center;gap:7px;font-weight:600;min-width:0;padding:10px 0;font-size:14px}
 .memo-tools button .ic{margin:0;color:var(--acc);width:25px;height:25px}
 #b-sheets,#b-syn-new{width:100%;display:flex;align-items:center;justify-content:center;font-weight:700;min-height:52px}
@@ -360,7 +360,7 @@ header button.icon{min-width:44px}
 /* Long UI labels may wrap, but never reformat editable content. */
 #p-lang{width:100%;max-width:100%;min-height:44px}
 :root:not(:lang(ko)) :is(button,.memo-display,.pref,.home-head,.rl-field){overflow-wrap:anywhere;word-break:normal}
-:root:not(:lang(ko)) .memo-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root:not(:lang(ko)) .memo-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
 :root:not(:lang(ko)) .memo-tools button{line-height:1.25;white-space:normal}
 :root:not(:lang(ko)) .login-scene h2{font-size:clamp(21px,6.6vw,32px)}
 :root:not(:lang(ko)) .row>button:not(.icon){min-width:0;max-width:100%;white-space:normal}
@@ -403,7 +403,7 @@ header .icon:active{background:var(--chip)}
 .view :is(.rl-tabs,.dr-tabs) button:is([aria-pressed=true],[aria-selected=true],.on){background:var(--panel);border:1px solid var(--edge);color:var(--acc);box-shadow:0 2px 6px #061a1410}
 .view .rl-field>label,.dr-hint>label,#v-chal label[for],.dlg h2{font-weight:700}
 .view .rl-form{row-gap:14px}
-#v-reels .dr-tabs,#v-sheets .sh-top{margin-bottom:12px}
+#v-reels .dr-tabs,#v-chal .dr-tabs,#v-sheets .sh-top{margin-bottom:12px}
 #v-sheets .sh-top{padding-top:0}
 #sh-qrow{margin:0 0 6px}#sh-q{box-sizing:border-box;font-size:16px;min-height:38px;padding:6px 10px}#v-sheets .sh-top button{min-height:38px;padding-top:6px;padding-bottom:6px}#v-sheets .sh-top .rl-tabs button{min-height:34px;padding:2px 12px}#b-sh-put{white-space:nowrap;flex:none}
 #sheet-ai{padding:12px;background:var(--wash);border-radius:16px;margin-block:12px}
@@ -515,7 +515,6 @@ header .icon:active{background:var(--chip)}
     <button id="b-reels" data-tip-key="tip.reelsOpen"><b data-i18n="home.reel"></b><span class="start" data-ic="play" data-i18n="home.start"></span></button>
     <div class="memo-tools">
       <button class="ghost" id="b-still" data-ic="image" data-i18n="home.still" data-tip-key="tip.still"></button>
-      <button class="ghost" id="b-chal" data-ic="dance" data-i18n="home.challenge" data-tip-key="tip.chalOpen"></button>
       <button class="ghost" id="b-my" data-ic="list" data-i18n="my.open" data-tip-key="tip.myOpen"></button>
     </div>
     <button id="b-sheets" class="ghost" data-ic="profile" data-i18n="sheets.open" data-tip-key="tip.sheetsOpen"></button>
@@ -561,7 +560,8 @@ header .icon:active{background:var(--chip)}
   </section>
   <!-- AI 릴스 영상 (12-17): 글 한 칸 → 그림 없이 바로 세로 영상 -->
   <section id="v-reels" class="view" hidden>
-    <div class="row dr-tabs"><button id="b-rl-single" aria-pressed="true" data-i18n="dr.single"></button><button id="b-rl-drama" aria-pressed="false" data-i18n="dr.title"></button></div>
+    <!-- 12-26 대표님 "챌린지영상 … 영상만들기 안으로 넣어서 릴스, 챌린지, 드라마, 이렇게 상단에서 고를 수 있게": 홈의 [AI 챌린지]를 빼고 위 탭 셋 (챌린지 화면 v-chal 도 같은 탭) -->
+    <div class="row dr-tabs"><button id="b-rl-single" aria-pressed="true" data-i18n="dr.single" data-tip-key="tip.tabReels"></button><button id="b-rl-chal" aria-pressed="false" data-i18n="tab.chal" data-tip-key="tip.tabChal"></button><button id="b-rl-drama" aria-pressed="false" data-i18n="dr.title" data-tip-key="tip.tabDrama"></button></div>
     <div id="dr-panel" hidden>
       <div class="du-title"><h2 class="memo-display" id="du-title" data-i18n="dr.title"></h2><span class="du-tr"><span id="du-time" class="muted"></span><button id="du-all" class="ghost" hidden data-tip-key="tip.drAllAi"></button><button id="du-refresh" class="ghost" data-i18n="dr.refresh" data-tip-key="tip.drRefresh"></button></span></div>
       <div class="du-grid">
@@ -750,6 +750,7 @@ header .icon:active{background:var(--chip)}
     <div id="still-result" class="card" hidden></div>
   </section>
   <section id="v-chal" class="view" hidden>
+    <div class="row dr-tabs"><button id="b-ch-reels" aria-pressed="false" data-i18n="dr.single" data-tip-key="tip.tabReels"></button><button id="b-ch-chal" aria-pressed="true" data-i18n="tab.chal" data-tip-key="tip.tabChal"></button><button id="b-ch-drama" aria-pressed="false" data-i18n="dr.title" data-tip-key="tip.tabDrama"></button></div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="muted" data-i18n="chal.hint"></div>
       <div class="row"><b class="grow" data-i18n="chal.vidL"></b><button id="b-ch-vid" data-ic="upload" data-i18n="chal.vidUp" data-tip-key="tip.chalVidUp"></button></div>
@@ -917,7 +918,7 @@ const I18N = {
     'ri.wait': 'Claude가 장면을 구상하고 있어요…', 'ri.ready': '추천 장면을 확인하세요.', 'ri.failed': '새 추천을 받지 못했어요. 다시 시도해 주세요.',
     'ri.replace': '장면 내용을 추천으로 바꿀까요? 선택한 시트, 그림체와 길이는 유지하고 새 영상 만들기로 전환해요.', 'ri.used': '추천 장면을 채웠어요. 자유롭게 수정하세요.',
     'tip.riAsk': 'AI 장면 추천\n아이디어 칸 글과 고른 캐릭터 시트(이미지)를 함께 읽어 영상 길이에 맞는 장면 하나를 추천해요. 아이디어가 비면 시트만으로 추천해요. 글 AI 크레딧이 들어요.', 'tip.riUse': '이 장면 쓰기\n추천을 입력칸에 옮겨요. 영상은 따로 만들어요.',
-    'dr.single': '릴스', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '캐릭터 시트 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
+    'dr.single': '릴스', 'tab.chal': '챌린지', 'tip.tabReels': '릴스\n글 칸을 채워 한 장면 세로 영상을 만드는 화면으로 바꿔요. 크레딧이 들지 않아요.', 'tip.tabChal': '챌린지\n따라 할 영상의 동작을 고른 인물이 따라 하는 영상을 만드는 화면으로 바꿔요. 크레딧이 들지 않아요.', 'tip.tabDrama': '숏드라마\n여러 장면을 이어 붙인 숏폼 드라마를 만드는 화면으로 바꿔요. 크레딧이 들지 않아요.', 'dr.title': '숏드라마', 'dr.idea': '시놉시스 또는 아이디어', 'dr.example': '팀장 얘기를 하다가 이어폰이 연결되지 않은 걸 알아챈다.', 'dr.cast': '캐릭터 시트 선택', 'dr.count': '장면 수 (1~10)', 'dr.write': 'Claude로 대본 쓰기', 'dr.suggest': '나도AI가 제안하기', 'dr.accept': '이 아이디어 쓰기', 'dr.fromMemo': '이 메모로 숏드라마 만들기', 'dr.add': '장면 추가', 'dr.all': '남은 장면 만들기', 'dr.export': '장면 이어 붙이기', 'dr.download': '영상 저장', 'dr.share': '공유·게시',
     'photo.make': '사진 그대로 등록', 'tip.photoMake': '사진 그대로 등록\n사진첩에서 고르거나 카메라로 찍은 인물 사진을 캐릭터 시트로 써요. 배경은 이 폰 안에서 흰색으로 바꿀 수 있어요(크레딧이 들지 않고, 사진을 서버로 보내지 않아요). 만든 시트는 [공유받은] 칸에 들어가요.', 'photo.album': '사진첩에서 고르기', 'tip.photoAlbum': '사진첩에서 고르기\n폰에 있는 사진 한 장을 골라요.', 'photo.cam': '카메라로 찍기', 'tip.photoCam': '카메라로 찍기\n카메라를 열어 지금 찍은 사진을 써요.', 'photo.w': '얼굴과 몸이 잘 보이는 사진이 좋아요.', 'photo.white': '배경 흰색으로', 'tip.photoWhite': '배경 흰색으로\n켜면 사람만 남기고 배경을 흰색으로 바꿔요. 이 폰 안에서 처리해요(크레딧이 들지 않아요). 결과가 이상하면 꺼서 원본 사진을 써요.', 'photo.name': '인물 이름', 'photo.name.ph': '예: 김하연', 'tip.photoName': '인물 이름\n릴스 글에 \'이름(사진)\'으로 들어가요. 영상 속 이 인물이 이 사진의 생김새를 따라요.', 'photo.use': '시트로 쓰기', 'tip.photoUse': '시트로 쓰기\n이 사진을 캐릭터 시트로 이 폰에 보관해요. [동기화]를 누르면 나도 클라우드에도 올라가요.', 'photo.busy': '배경을 흰색으로 바꾸는 중…', 'photo.first': '배경을 흰색으로 바꾸는 중… (처음 한 번만 약 5MB를 받아요)', 'photo.fail': '배경을 바꾸지 못했어요. 원본 사진으로 써요.', 'photo.none': '사진에서 사람을 찾지 못했어요. 원본 사진으로 써요.', 'photo.needName': '인물 이름을 적어 주세요.', 'photo.title': '사진', 'photo.done': '사진으로 시트를 만들었어요.',
     'reels.shared': '공유받은 시트 넣기', 'tip.reelsShared': '공유받은 시트 넣기\n나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일(.zip)을 카톡·메일·폰 저장소에서 골라요. 그 안의 시트가 이 앱에 보관돼 다음에도 여기 보여요.', 'reels.sharedBad': '캐릭터 시트 묶음이 아니에요. 나도보드 [공유하기] → [캐릭터 시트 공유]로 만든 압축 파일을 골라 주세요.', 'reels.sharedAdult': '19세 작품의 캐릭터 시트는 여기서 쓸 수 없어요. 나도보드19에서 만들어요.', 'reels.sharedDone': '받은 시트 {n}장을 넣었어요.', 'reels.del': '지우기', 'tip.reelsDel': '지우기\n받아서 이 앱에 보관한 시트를 지워요. 같은 압축 파일로 다시 넣을 수 있어요.', 'reels.delDone': '받은 시트를 지웠어요.',
     'reels.open': 'AI 릴스 영상 만들기', 'tip.reelsOpen': 'AI 릴스 영상 만들기\n글 한 칸에 연출과 카메라를 대충 적으면 그림 없이 바로 세로(9:16) 영상을 만들어요. [시트 넣기]로 인물을 넣으면 그 생김새를 따라요.',
@@ -1110,7 +1111,7 @@ const I18N = {
     'ri.wait': 'Claude is writing a scene…', 'ri.ready': 'Review the suggested scene.', 'ri.failed': 'Could not get a new suggestion. Please try again.',
     'ri.replace': 'Use this suggestion for a new video? Selected sheets, art style and duration will stay the same.', 'ri.used': 'Scene added. Edit any field below.',
     'tip.riAsk': 'AI scene idea\nReads your idea text together with the chosen character sheets (images) and suggests one scene for the video length. If the idea is empty, it suggests from the sheets only. Uses text AI credits.', 'tip.riUse': 'Use this scene\nFill in the fields without generating a video.',
-    'dr.single': 'Reel', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
+    'dr.single': 'Reel', 'tab.chal': 'Challenge', 'tip.tabReels': 'Reel\nSwitch to making a one-scene vertical video from the text fields. No credits.', 'tip.tabChal': 'Challenge\nSwitch to making a video where the picked person copies the moves in a video. No credits.', 'tip.tabDrama': 'Short drama\nSwitch to making a short drama joined from several scenes. No credits.', 'dr.title': 'Short drama', 'dr.idea': 'Synopsis or idea', 'dr.example': 'Talking about the boss, they realize their headphones are disconnected.', 'dr.cast': 'Choose cloud characters', 'dr.count': 'Scenes (1–10)', 'dr.write': 'Write with Claude', 'dr.suggest': 'Suggest an idea', 'dr.accept': 'Use this idea', 'dr.fromMemo': 'Make a short drama from this memo', 'dr.add': 'Add scene', 'dr.all': 'Generate remaining scenes', 'dr.export': 'Join scenes', 'dr.download': 'Save video', 'dr.share': 'Share or post',
     'photo.make': 'Use original photo', 'tip.photoMake': 'Make a sheet from a photo\nUse a photo of a person, picked from your gallery or taken with the camera, as a character sheet. The background can be turned white right on this phone (no credits, and the photo is not sent to a server). The sheet goes in [Shared].', 'photo.album': 'Pick from gallery', 'tip.photoAlbum': 'Pick from gallery\nPick one photo on your phone.', 'photo.cam': 'Take a photo', 'tip.photoCam': 'Take a photo\nOpen the camera and use the photo you take now.', 'photo.w': 'A photo that shows the face and body clearly works best.', 'photo.white': 'White background', 'tip.photoWhite': 'White background\nWhen on, only the person is kept and the background turns white. Done on this phone (no credits). If the result looks wrong, turn it off to use the original photo.', 'photo.name': 'Character name', 'photo.name.ph': 'e.g. Kim Hayeon', 'tip.photoName': 'Character name\nGoes into the reels text as \'Name(Photo)\'. That person in the video follows the looks in this photo.', 'photo.use': 'Use as sheet', 'tip.photoUse': 'Use as sheet\nKeep this photo on this phone as a character sheet. Tap [Sync] to upload it to Nado Cloud too.', 'photo.busy': 'Turning the background white…', 'photo.first': 'Turning the background white… (about 5 MB is downloaded the first time only)', 'photo.fail': 'Could not change the background. The original photo will be used.', 'photo.none': 'No person was found in the photo. The original photo will be used.', 'photo.needName': 'Write the character name.', 'photo.title': 'Photo', 'photo.done': 'Made a sheet from the photo.',
     'reels.shared': 'Add shared sheets', 'tip.reelsShared': 'Add shared sheets\nPick a .zip made with NadoBoard [Share] → [Share character sheet] from KakaoTalk, email or phone storage. Its sheets are kept in this app and show here next time too.', 'reels.sharedBad': 'This is not a character sheet bundle. Pick a .zip made with NadoBoard [Share] → [Share character sheet].', 'reels.sharedAdult': 'Character sheets from 19+ works cannot be used here. They are made in NadoBoard 19.', 'reels.sharedDone': 'Added {n} shared sheet(s).', 'reels.del': 'Delete', 'tip.reelsDel': 'Delete\nDelete this sheet kept in the app. You can add it again from the same .zip.', 'reels.delDone': 'Deleted the shared sheet.',
     'reels.open': 'AI reels video', 'tip.reelsOpen': 'AI reels video\nRoughly write the directing and camera in one box, and a vertical (9:16) video is made right away with no pictures. Insert people with [Insert sheet] to keep their looks.',
@@ -3517,7 +3518,7 @@ async function chUpload(f) {
   return j.refId;
 }
 const CH = { vid: null, sec: 0, sheets: [], busy: false, url: '', bytes: null };
-function openChal(again) { show('chal', t('chal.title')); viewHist('chal', again); bgCheck(); }
+function openChal(again) { show('chal', t('reels.title')); viewHist('chal', again); bgCheck(); } // 12-26: 영상 만들기의 [챌린지] 탭 (머리 글은 릴스·숏드라마와 같게)
 function chState(msg) { const x = $('#ch-state'); x.hidden = !msg; x.textContent = msg || ''; }
 const vidLen = f => new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(f); v.preload = 'metadata'; v.onloadedmetadata = () => { res(v.duration); URL.revokeObjectURL(u); }; v.onerror = () => { res(0); URL.revokeObjectURL(u); }; v.src = u; });
 async function pickChalVid() {
@@ -3604,7 +3605,9 @@ async function makeChal() {
   finally { if (!released) { CH.busy = false; go.disabled = false; chState(CH.url && !$('#ch-out').hidden ? t('reels.done') : ''); } }
 }
 const chName = () => 'nado-challenge-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.mp4';
-$('#b-chal').onclick = () => openChal();
+$('#b-rl-chal').onclick = () => openChal(true);
+$('#b-ch-reels').onclick = () => { openReels(true); $('#b-rl-single').click(); };
+$('#b-ch-drama').onclick = () => { openReels(true); $('#b-rl-drama').click(); };
 $('#b-ch-vid').onclick = pickChalVid;
 $('#b-ch-sheet').onclick = pickChalSheets;
 $('#b-ch-go').onclick = makeChal;

@@ -3,10 +3,16 @@
 // 이름표 키는 PC 나도보드와 같게 맞춘다(화면 글자는 i18n.js의 shot.*·move.*). 키를 바꾸면 PC 담당에 알리기
 'use strict';
 (function (root) {
-  // 샷 크기 12 (첫 장면 그림의 시작 구도)
-  const SHOTS = ['els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert', 'bird'];
+  // 샷 크기 12 (첫 장면 그림의 시작 구도) — 12-26 PC 나도보드 낱말에 맞춤(bird 뺌, est 설정 샷 넣음)
+  const SHOTS = ['est', 'els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert'];
   // 카메라 무빙 23 (영상의 시간 변화) + 직접 쓰기(custom)
-  const MOVES = ['static', 'panL', 'panR', 'tiltU', 'tiltD', 'dollyIn', 'dollyOut', 'truckL', 'truckR', 'pedU', 'pedD', 'zoomIn', 'zoomOut', 'dollyZoom', 'craneU', 'craneD', 'orbit', 'follow', 'roll', 'handheld', 'pov', 'fpv', 'aerial'];
+  // 12-26 PC에 맞춤: truckL·truckR → truck 하나, orbit → orbitL·orbitR (23개 그대로)
+  const MOVES = ['static', 'panL', 'panR', 'tiltU', 'tiltD', 'dollyIn', 'dollyOut', 'truck', 'pedU', 'pedD', 'zoomIn', 'zoomOut', 'dollyZoom', 'craneU', 'craneD', 'orbitL', 'orbitR', 'follow', 'roll', 'handheld', 'pov', 'fpv', 'aerial'];
+  // 예전 키로 저장된 작품 고치기 (bird는 PC에 없어 비움)
+  const OLD = { shot: { bird: '' }, move: { truckL: 'truck', truckR: 'truck', orbit: 'orbitL' } };
+  function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => { if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move]; if (!c.shot) delete c.shot; })); return w; }
+  // 샷·무빙 레퍼런스 그림·미리보기 자리 (Codex가 만드는 중). 나오면 'shot.ms': 'img/cam/shot-ms.webp'처럼 넣으면 고르기 칸 옆에 저절로 보인다. 비어 있으면 아무것도 안 보임
+  const REFS = {};
   const TOTAL = { min: 1, max: 180 }, COUNT = { min: 1, max: 15 }, CUT_SEC = 5;
 
   const secOf = c => (c && +c.sec > 0 ? Math.round(+c.sec * 10) / 10 : CUT_SEC);
@@ -88,5 +94,5 @@
     return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
   }
 
-  root.LiteScript = { SHOTS, MOVES, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+  root.LiteScript = { SHOTS, MOVES, OLD, fixCam, REFS, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
 })(window);

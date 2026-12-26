@@ -52,7 +52,7 @@
   const me = () => A.signed() ? String(A.acct.email || '').toLowerCase() : '';
   const keyOf = owner => owner ? WORK + ':' + owner : WORK;
   let workOwner = me();
-  const loadFrom = owner => { try { return filmsToCuts(upgrade(JSON.parse(localStorage.getItem(keyOf(owner))))); } catch { return null; } };
+  const loadFrom = owner => { try { return S.fixCam(filmsToCuts(upgrade(JSON.parse(localStorage.getItem(keyOf(owner)))))); } catch { return null; } };
   const loadSaved = () => loadFrom(workOwner);
   { const w = loadSaved(); if (w) { work = w; mode = w.mode; syn = w.synopsis; } }
   const keep = () => { if (work && !work.example) try { localStorage.setItem(keyOf(workOwner), JSON.stringify(work)); } catch { } };
@@ -453,7 +453,13 @@
       '<div class="grow"><label for="f-shot' + k + '">' + esc(t('f.shot')) + '</label><select id="f-shot' + k + '" data-cutf="shot:' + k + '" data-tip="' + esc(t('tip.cutShot')) + '">' + opt('shot', S.SHOTS, c.shot || '') + '</select></div>' +
       (vid ? '<div class="grow"><label for="f-move' + k + '">' + esc(t('f.move')) + '</label><select id="f-move' + k + '" data-cutf="move:' + k + '" data-tip="' + esc(t('tip.cutMove')) + '">' + opt('move', [...S.MOVES, 'custom'], c.move || '') + '</select></div>' : '') +
       (vid ? btn('lock:' + k, c.lock ? t('unlock') : t('lock'), 'solid' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') : '') + '</div>' +
-      (vid && c.move === 'custom' ? field('mtx' + k, t('f.moveText'), c.moveText || '', 0, t('tip.moveText')) : '');
+      (vid && c.move === 'custom' ? field('mtx' + k, t('f.moveText'), c.moveText || '', 0, t('tip.moveText')) : '') + camRefs(c, vid);
+  }
+  // 샷·무빙 레퍼런스 그림·미리보기 자리(S.REFS가 비면 아무것도 안 그림). 그림이면 img, 영상(.mp4·.webm)이면 소리 없이 되풀이
+  function camRefs(c, vid) {
+    const one = (kind, key) => { const u = key && S.REFS[kind + '.' + key]; if (!u) return ''; const tip = esc(t('tip.camRef', { name: t(kind + '.' + key) })); return '<figure class="camref" tabindex="0" data-tip="' + tip + '">' + (/\.(mp4|webm)$/i.test(u) ? '<video src="' + esc(u) + '" muted loop autoplay playsinline></video>' : '<img src="' + esc(u) + '" alt="" loading="lazy">') + '<figcaption>' + esc(t(kind + '.' + key)) + '</figcaption></figure>'; };
+    const h = one('shot', c.shot) + (vid && c.move !== 'custom' ? one('move', c.move) : '');
+    return h ? '<div class="row wrap camrefs">' + h + '</div>' : '';
   }
   // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
   function nodePreview() {
@@ -511,7 +517,8 @@
   const sheetsFor = () => work.people.filter(p => p.sheet && p.sheet.assetId).map(p => ({ name: p.name, assetId: p.sheet.assetId }));
   const nearFor = ci => work.scenes[ep].cuts.map((c, i) => ({ d: i - ci, who: c.who || [] })).filter(x => x.d && Math.abs(x.d) <= 5);
   // 12-26 L1: 샷 크기는 첫 장면 그림의 시작 구도(그림·영상), 카메라 무빙은 영상에만. 지금 서버는 shot·move 칸을 아직 읽지 않아 연출 칸(dir) 끝에 한 줄로도 함께 보낸다(서버가 칸을 읽게 되면 이 줄은 뺌)
-  const camText = (c, video) => [c.shot ? t('f.shot') + ': ' + t('shot.' + c.shot) + (video ? ' (' + t('cam.start') + ')' : '') : '', video && c.move ? t('f.move') + ': ' + (c.move === 'custom' ? String(c.moveText || '').trim() : t('move.' + c.move)) : ''].filter(x => x && !/:\s*$/.test(x)).join(' / ');
+  // 12-26 PC와 같은 꼴: '카메라: {샷 크기} → {무빙}' 한 줄(그림에는 샷 크기만)
+  const camText = (c, video) => { const sh = c.shot ? t('shot.' + c.shot) : '', mv = video && c.move ? (c.move === 'custom' ? String(c.moveText || '').trim() : t('move.' + c.move)) : ''; return sh || mv ? t('cam.line') + ': ' + [sh, mv].filter(Boolean).join(' → ') : ''; };
   const cutBody = (c, video) => { const cam = camText(c, video); return { text: c.text, dir: [c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(c.shot ? { shot: c.shot } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
   async function run(key, fn) {
     if (busy) return;

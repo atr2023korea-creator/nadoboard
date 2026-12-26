@@ -50,8 +50,9 @@
       sc.cuts.forEach((c, ci) => {
         s += '\n### #' + (si + 1) + '-' + (ci + 1) + '\n';
         if (c.text) s += '#### 장면\n' + lines(c.text).join('\n') + '\n';
-        // 12-26 L1 대본 표: 영상은 '길이: N초'(NDC-SPEC 영상 매체 규칙), 샷 크기·카메라 무빙은 연출 의도 칸에 한 줄씩(이름은 한국어 이름표)
-        const ko = window.I18N && window.I18N.ko || {}, cam = [...(work.mode === 2 && +c.sec > 0 ? ['길이: ' + (+c.sec) + '초'] : []), ...(c.shot && ko['shot.' + c.shot] ? ['샷 크기: ' + ko['shot.' + c.shot]] : []), ...(work.mode === 2 && c.move ? ['카메라 무빙: ' + (c.move === 'custom' ? one(c.moveText) : ko['move.' + c.move] || '')] : [])].filter(x => !/:\s*$/.test(x));
+        // 12-26 L1 대본 표 → PC 나도보드와 같은 꼴(총괄25 대조): 영상은 '길이: N초', 카메라는 한 줄 '카메라: {샷 크기} → {무빙}'(웹툰은 샷 크기만). 라이트는 한국어 판만 쓴다
+        const ko = window.I18N && window.I18N.ko || {}, shotN = c.shot && ko['shot.' + c.shot] || '', moveN = work.mode === 2 && c.move ? (c.move === 'custom' ? one(c.moveText) : ko['move.' + c.move] || '') : '';
+        const cam = [...(work.mode === 2 && +c.sec > 0 ? ['길이: ' + (+c.sec) + '초'] : []), ...(shotN || moveN ? ['카메라: ' + [shotN, moveN].filter(Boolean).join(' → ')] : [])];
         if (c.dir || cam.length) s += '#### 연출 의도\n' + [...lines(c.dir), ...cam].join('\n') + '\n';
         if (c.line) s += '#### 대사\n' + lines(c.line).join('\n') + '\n';
         if (c.img || (c.film && c.film.assetId)) s += '#### 결과\n' + (c.img ? '- 채택: ![](' + pathOf({ name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }) + ')\n' : '') + (c.film && c.film.assetId ? '- 영상: ![](' + pathOf({ name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: { type: c.film.type || 'video/mp4' } }) + ')\n' : '');

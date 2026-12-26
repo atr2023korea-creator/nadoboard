@@ -20,8 +20,10 @@
   // 배경 초점 4단계 (첫 장면 그림·영상 모두). 저장·전송은 연출 칸 '카메라:' 줄의 표지 '배경 초점[키]'로 (새 서버 칸 없이)
   const FOCUS = ['deep', 'mild', 'soft', 'bokeh'];
   FOCUS.forEach(k => { REFS['focus.' + k] = 'img/cam/focus-' + k + '.webp'; });
-  // 무빙 36개 견본 영상(360×202·3초·소리 없음). 화면엔 고른 무빙 하나만 그려서 그것만 받고 재생한다(휴대폰 받는 양)
+  // 무빙 36개 견본 영상(나도리 실사, 12-26 확정). 화면엔 고른 무빙 하나만 그려서 그것만 받고 재생한다(휴대폰 받는 양)
   MOVES.forEach(k => { REFS['move.' + k] = 'img/cam/move-' + k + '.webm'; });
+  // 무빙 썸네일(Codex 나도리 실사 무빙 thumb/{키}.webp 36장, 12-26 확정): 영상이 받아지기 전에 보이는 정지 그림(poster). 영상은 고른 하나만
+  MOVES.forEach(k => { REFS['mthumb.' + k] = 'img/cam/thumb/' + k + '.webp'; });
   // 서버·.ndc로 가는 카메라 한 줄(화면 말과 상관없이 한국어 이름표, PC와 같은 꼴): '카메라: 미디엄샷, 배경 초점[soft] → 달리 인'
   function camLine(c, video, ko) {
     const sh = [c.shot && ko['shot.' + c.shot] || '', FOCUS.includes(c.focus) ? '배경 초점[' + c.focus + ']' : ''].filter(Boolean).join(', ');

@@ -460,7 +460,7 @@
   }
   // 샷·무빙 레퍼런스 그림·미리보기 자리(S.REFS가 비면 아무것도 안 그림). 그림이면 img, 영상(.mp4·.webm)이면 소리 없이 되풀이
   function camRefs(c, vid) {
-    const one = (kind, key) => { const u = key && S.REFS[kind + '.' + key]; if (!u) return ''; const tip = esc(t('tip.camRef', { name: t(kind + '.' + key), desc: kind === 'move' ? t('camd.move') : t('camd.' + kind + '.' + key) })); return '<figure class="camref" tabindex="0" data-tip="' + tip + '">' + (/\.(mp4|webm)$/i.test(u) ? '<video src="' + esc(u) + '" muted loop playsinline preload="metadata"' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' controls' : ' autoplay') + '></video>' : '<img src="' + esc(u) + '" alt="" loading="lazy">') + '<figcaption>' + esc(t(kind + '.' + key)) + '</figcaption></figure>'; };
+    const one = (kind, key) => { const u = key && S.REFS[kind + '.' + key]; if (!u) return ''; const tip = esc(t('tip.camRef', { name: t(kind + '.' + key), desc: kind === 'move' ? t('camd.move') : t('camd.' + kind + '.' + key) })); return '<figure class="camref" tabindex="0" data-tip="' + tip + '">' + (/\.(mp4|webm)$/i.test(u) ? '<video src="' + esc(u) + '"' + (S.REFS['mthumb.' + key] ? ' poster="' + esc(S.REFS['mthumb.' + key]) + '"' : '') + ' muted loop playsinline preload="metadata"' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' controls' : ' autoplay') + '></video>' : '<img src="' + esc(u) + '" alt="" loading="lazy">') + '<figcaption>' + esc(t(kind + '.' + key)) + '</figcaption></figure>'; };
     const h = one('shot', c.shot) + one('focus', c.focus) + (vid && c.move !== 'custom' ? one('move', c.move) : '');
     return h ? '<div class="row wrap camrefs">' + h + '</div>' : '';
   }

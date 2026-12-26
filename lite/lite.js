@@ -14,7 +14,14 @@
   const MAX = { novel: 10, image: 10, video: 1, credits: 400 };
   let status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; // 로그인 전에는 시안처럼 무료량 전체를 보인다
   // 라이트 AI 부르기: 아직 체험을 받지 않았으면 사람 확인 토큰을 함께 보낸다(서버가 필요할 때만 확인, 12-24 총괄23 ④)
-  const liteCall = async (path, b) => A.call('POST', path, status.started ? b : { ...b, turnstile: await A.human() });
+  // 12-26 총괄 지시: 서버가 'wait'(429, 같은 요청이 아직 만들어지는 중)를 주면 창을 띄우지 않고 같은 요청 번호로 3초마다 다시 묻는다(최대 약 150초)
+  const liteCall = async (path, b) => {
+    const body = status.started ? b : { ...b, turnstile: await A.human() };
+    for (let n = 0; ; n++) {
+      try { return await A.call('POST', path, body); }
+      catch (e) { if (!(e && e.code === 'wait' && b.requestId && n < 50)) throw e; await new Promise(r => setTimeout(r, 3000)); }
+    }
+  };
   let arFrom = 0, arScroll = 0; // 12-25 아카이브(page 4)를 열기 전 탭·스크롤 (돌아가면 그대로)
   let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true, allProg = null; // allProg: [AI 모든 그림 그리기] 진행 { n, total }
   // 나눔 단위 = 씬 (12-25 대표님 "화 말고 씬으로 구분하게"): 작품 = scenes[{ title, summary, heading(장소·때), novel, cuts }]. ep는 지금 보는 씬 번호
@@ -143,7 +150,7 @@
     const L = status.left || MAX, cr = status.credits ?? MAX.credits, inWork = work && page >= 0;
     const quota = '<div class="row quota"><span>' + t('left') + '</span>' + [['novel', L.novel, MAX.novel], ['image', L.image, MAX.image], ['video', L.video, MAX.video]].map(([k, v, m]) =>
       '<span tabindex="0" data-tip="' + esc(t('tip.left.' + k)) + '">' + t('kind.' + k) + ' <b>' + v + '/' + m + '</b></span>').join('') +
-      '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + '/' + MAX.credits + ' ' + t('kind.credits') + '</em></div>';
+      '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + (status.paid ? '' : '/' + MAX.credits) + ' ' + t('kind.credits') + '</em></div>'; // 12-26 유료 계정은 잔액만(무료 체험만 '/400')
     $('top').innerHTML = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
       (inWork ? '<i class="divider desk"></i><b class="clip grow" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' +
       (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +

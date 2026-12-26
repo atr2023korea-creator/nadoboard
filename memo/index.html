@@ -477,7 +477,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama74">
+<link rel="stylesheet" href="drama.css?v=drama75">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -845,12 +845,12 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama74" defer></script>
-<script src="drama-ui.js?v=drama74" defer></script>
-<script src="drama.js?v=drama74" defer></script>
+<script src="dubbing.js?v=drama75" defer></script>
+<script src="drama-ui.js?v=drama75" defer></script>
+<script src="drama.js?v=drama75" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama74" defer></script>
+<script src="archive.js?v=drama75" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -2335,7 +2335,14 @@ $('#b-acct-out').addEventListener('click', async () => { const r = await dialog(
 
 const REELS = { min: 4, max: 10, def: 5, maxSheets: 3, t2v: false };
 const RL = { fold: new Set(), items: null, picks: [], adultPicks: [], busy: false, url: '', bytes: null, retries: new Map() };
+// 12-26 총괄 지시: 같은 요청 번호가 아직 만들어지는 중이면 서버가 'wait'(429)를 준다 → 창을 띄우지 않고 같은 번호로 3초마다 다시 묻는다(최대 약 150초)
 async function aiCall(method, path, body, fixedOrigin = false) {
+  for (let n = 0; ; n++) {
+    try { return await aiCall1(method, path, body, fixedOrigin); }
+    catch (e) { if (!(e?.code === 'wait' && method === 'POST' && body?.requestId && n < 50)) throw e; await new Promise(r => setTimeout(r, 3000)); }
+  }
+}
+async function aiCall1(method, path, body, fixedOrigin = false) {
   if (fixedOrigin && apiOf() !== NADO_API_DEFAULT) throw {code:'no_auth'};
   const r = await fetch(apiOf() + path, { method, ...(fixedOrigin ? {redirect:'error'} : {}), headers: { authorization: 'Bearer ' + prefs.token, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';

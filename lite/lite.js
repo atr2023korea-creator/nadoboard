@@ -62,7 +62,8 @@
     const guest = workOwner === '' && work && !work.example ? work : null;
     if (work && !work.example) keep();
     workOwner = next; work = loadSaved(); filmLive.clear();
-    if (!work && guest && next) { work = guest; keep(); try { localStorage.removeItem(WORK); } catch { } }
+    // 재확인(Codex 12-26): 클라우드에 묶인 손님 작품(cloud.id)은 여기서 넘기지 않는다 → 바로 뒤 adoptLegacy가 이 계정 클라우드 목록에서 같은 id를 확인한 뒤에만 넘김, 확인 안 되면 예전 키 그대로
+    if (!work && guest && next && !(guest.cloud && guest.cloud.id)) { work = guest; keep(); try { localStorage.removeItem(WORK); } catch { } }
     if (work) { mode = work.mode; syn = work.synopsis; ep = 0; ci = 0; page = Math.max(page, 0); } else { page = -1; syn = ''; }
     saved = true;
   }

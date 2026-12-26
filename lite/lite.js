@@ -4,7 +4,7 @@
 (function () {
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  const A = window.LiteApi, N = window.LiteNdc, M = window.LiteMap;
+  const A = window.LiteApi, N = window.LiteNdc, M = window.LiteMap, S = window.LiteScript;
   const PREF = 'nado-lite-prefs', WORK = 'nado-lite-work';
   const prefs = (() => { try { return { lang: 'ko', tips: true, ...JSON.parse(localStorage.getItem(PREF)) }; } catch { return { lang: 'ko', tips: true }; } })();
   const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch { } };
@@ -99,7 +99,7 @@
   }
 
   // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
-  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z' };
+  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
   const icon = k => k ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PATHS[k] + '"/></svg>' : '';
 
   // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
@@ -287,6 +287,16 @@
     return bar(esc(t('tab.outline')), btn('addScene', t('sceneAdd'), 'solid', t('tip.sceneAdd'), 0, 'plus')) + '<div class="script form">' + (status.paid ? '' : note(t('free2ep'), t('tip.free2ep'))) + (multiOf() ? note(t('multiOn'), t('tip.multiOn')) : '') +
       (list || '<p class="empty">' + t('outlineEmpty') + '</p>') + '<div class="row wrap">' + (work.scenes.length ? redoBtn('outline') : btn('make', t('makeOutline'), 'primary', t('tip.make'), est('outline'))) + '</div>' + (work.scenes.length ? nextBtn(2) : '') + '</div>';
   }
+  // 씬 시간 줄: 총 시간(영상)·컷 수 자동/지정 + [시간 다시 나누기] + 지금 합계
+  function timeBar(s) {
+    const vid = work.mode === 2, sum = S.sumOf(s.cuts), locked = s.cuts.filter(c => c.lock).length, tot = [];
+    for (let x = 5; x <= S.TOTAL.max; x += 5) tot.push(x);
+    if (s.total > 0 && !tot.includes(s.total)) tot.push(s.total);
+    const cnt = []; for (let x = S.COUNT.min; x <= S.COUNT.max; x++) cnt.push(x);
+    return '<div class="pad row wrap timebar">' + (vid ? '<label class="inl">' + esc(t('totalL')) + '<select data-scene="total" data-tip="' + esc(t('tip.sceneTotal')) + '"><option value="0">' + esc(t('autoNow', { s: sum })) + '</option>' + tot.sort((a, b) => a - b).map(x => '<option value="' + x + '"' + (s.total === x ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + '</option>').join('') + '</select></label>' : '') +
+      '<label class="inl">' + esc(t('countL')) + '<select data-scene="count" data-tip="' + esc(t('tip.sceneCount')) + '"><option value="0">' + esc(t('countAuto')) + '</option>' + cnt.map(x => '<option value="' + x + '"' + (s.count === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
+      (vid ? btn('spread', t('spread'), 'solid', t('tip.spread'), 0, 'split') : '') + '<small class="grow">' + esc((vid ? t('sumLine', { s: sum, n: s.cuts.length }) : t('cutsN', { n: s.cuts.length }))) + (locked ? esc(t('lockedN', { n: locked })) : '') + '</small></div>';
+  }
   function midBoard() {
     const s = work.scenes[ep];
     if (!s) return bar(esc(work.mode === 1 ? t('tab.novel') : t('tab.board'))) + form('<p>' + t('needScene') + '</p>' + btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right'));
@@ -294,9 +304,17 @@
     if (work.mode === 1) return bar(head, pick + btn('open', t('novelEdit'), 'phone solid', t('tip.openEdit'))) + '<div class="script"><p>' + esc(s.novel || t('novelEmpty')) + '</p></div>';
     const multi = multiOf() && s.cuts.length >= 2, todo = emptyCuts().length;
     let h = bar(head, pick + btn('addCut', t('cutAdd'), 'solid', t('tip.cutAdd'), 0, 'plus')) + (multi ? '<div class="pad">' + note(t('multiCuts', { n: s.cuts.length }), t('tip.multiOn')) + '</div>' : '');
-    if (s.cuts.length) h += '<table><thead><tr>' + [['cutCol', 'tip.col.cut'], ['imgCol', 'tip.col.img'], ['bodyCol', 'tip.col.body']].map(([k, tk]) => '<th tabindex="0" data-tip="' + esc(t(tk)) + '">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
-      s.cuts.map((c, i) => '<tr data-row="' + i + '" class="' + (ci === i ? 'chosen' : '') + '"><td>' + (ci === i ? '<em>' + fmt(i) + '</em>' : fmt(i)) + '</td><td>' + btn('cut:' + i, c.img ? imgEl(c.img, '', t('cutN', { n: i + 1 })) : '<span class="blank">' + esc(multi && i > 0 ? t('shotShort') : t('noImg')) + '</span>', 'cell', t('tip.rowCut')) + '</td><td>' + esc(c.text || t('cutEmpty')) +
-        (c.dir ? '<small>' + t('f.dir') + '　' + esc(c.dir) + '</small>' : '') + (c.line ? '<small>' + t('f.line') + '　“' + esc(c.line) + '”</small>' : '') + (c.who && c.who.length ? '<small>' + whoLine(c) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table>';
+    // 12-26 L1 대본 표: 시간 구간(영상)·샷 크기·카메라 무빙(영상) 열. 넓은 화면은 표 안에서 바로 고르고, 휴대폰은 장면 글 아래 짧은 줄로 보이고 아래 창에서 고친다
+    const vid = work.mode === 2, sp = S.spans(s.cuts), sel = (f, i, keys, cur, kind, tip) => '<select class="cellsel" data-cutf="' + f + ':' + i + '" aria-label="' + esc(t(kind === 'shot' ? 'f.shot' : kind === 'move' ? 'f.move' : 'f.sec')) + '" data-tip="' + esc(t(tip)) + '"><option value="">' + esc(t('notSet')) + '</option>' + keys.map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(t(kind + '.' + k)) + '</option>').join('') + '</select>';
+    const secSel = (i, c) => { const v = S.secOf(c), opts = []; for (let x = 1; x <= 30; x++) opts.push(x); if (!opts.includes(v)) opts.push(v); return '<select class="cellsel" data-cutf="sec:' + i + '" aria-label="' + esc(t('f.sec')) + '" data-tip="' + esc(t('tip.cutSec')) + '">' + opts.sort((x, y) => x - y).map(x => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + '</option>').join('') + '</select>'; };
+    const camLine = c => [c.shot ? t('shot.' + c.shot) : '', vid && c.move ? (c.move === 'custom' ? c.moveText || t('move.custom') : t('move.' + c.move)) : ''].filter(Boolean).join(' · ');
+    if (s.cuts.length) h += timeBar(s) + '<table class="script2' + (vid ? ' vid' : '') + '"><thead><tr>' + [['cutCol', 'tip.col.cut', ''], ...(vid ? [['timeCol', 'tip.col.time', 'tc']] : []), ['imgCol', 'tip.col.img', ''], ['bodyCol', 'tip.col.body', ''], ['shotCol', 'tip.col.shot', 'xc'], ...(vid ? [['moveCol', 'tip.col.move', 'xc']] : [])].map(([k, tk, cl]) => '<th class="' + cl + '" tabindex="0" data-tip="' + esc(t(tk)) + '">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
+      s.cuts.map((c, i) => '<tr data-row="' + i + '" class="' + (ci === i ? 'chosen' : '') + (c.lock ? ' locked' : '') + '"><td>' + (ci === i ? '<em>' + fmt(i) + '</em>' : fmt(i)) + btn('lock:' + i, c.lock ? t('unlock') : t('lock'), 'icon lockb' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') + '</td>' +
+        (vid ? '<td class="tc"><small>' + esc(t('span', { a: sp[i][0], b: sp[i][1] })) + '</small>' + secSel(i, c) + '</td>' : '') +
+        '<td>' + btn('cut:' + i, c.img ? imgEl(c.img, '', t('cutN', { n: i + 1 })) : '<span class="blank">' + esc(multi && i > 0 ? t('shotShort') : t('noImg')) + '</span>', 'cell', t('tip.rowCut')) + '</td><td>' + esc(c.text || t('cutEmpty')) +
+        (c.dir ? '<small>' + t('f.dir') + '　' + esc(c.dir) + '</small>' : '') + (c.line ? '<small>' + t('f.line') + '　“' + esc(c.line) + '”</small>' : '') + (c.who && c.who.length ? '<small>' + whoLine(c) + '</small>' : '') +
+        (camLine(c) || vid ? '<small class="pc-hide">' + (vid ? esc(t('span', { a: sp[i][0], b: sp[i][1] })) + (camLine(c) ? ' · ' : '') : '') + esc(camLine(c)) + '</small>' : '') + '</td>' +
+        '<td class="xc">' + sel('shot', i, S.SHOTS, c.shot || '', 'shot', 'tip.cutShot') + '</td>' + (vid ? '<td class="xc">' + sel('move', i, [...S.MOVES, 'custom'], c.move || '', 'move', 'tip.cutMove') + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
     else h += '<div class="pad"><p class="sub">' + t('contiNeed') + '</p></div>';
     // [AI 콘티 짜기]·[AI 모든 그림 그리기]·단계 [AI 다시 만들기]는 이 씬 전체에 작용한다. 한 컷 그림·영상은 오른쪽 편집창에만 있다
     h += '<div class="pad row wrap">' + (s.cuts.length ? redoBtn('conti') : btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti'))) +
@@ -345,11 +363,20 @@
     return pvBar(esc(t('cutN', { n: ci + 1 }))) + '<div class="stage">' + (c.img ? btn('zoom', imgEl(c.img, 'hero', t('cutN', { n: ci + 1 })), 'viewer', t('tip.zoom')) : '<span class="blank hero">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('noImg')) + '</span>') +
       '<div class="row">' + btn('prev', t('cutPrev'), 'icon', t('tip.cutPrev'), 0, 'left') + '<small>' + fmt(ci) + ' / ' + String(s.cuts.length).padStart(2, '0') + '</small>' + btn('next', t('cutNext'), 'icon', t('tip.cutNext'), 0, 'right') + '<span class="grow"></span>' +
       (film ? btn('play:' + k, t('filmPlay'), '', t('tip.play'), 0, 'play') : '') + (c.img ? btn('zoom', t('zoom'), 'icon', t('tip.zoom'), 0, 'expand') : '') + '</div></div>' +
-      form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) +
+      form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) + camFields(c, k) +
         '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' +
         '<div class="row wrap generate">' + (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? 'solid' : 'primary', t('tip.draw'), est('image'), 'img')) +
         (c.img && work.mode !== 1 && !shot ? (making ? btn('filmWait:' + k, t('filmMaking'), 'solid', t('tip.filmMaking'), 0, 'film') : btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: secNow() }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), filmCost(), 'film')) : '') + '</div>' +
         '<details><summary tabindex="0" data-tip="' + esc(t('tip.cutSettings')) + '">' + t('cutSettings') + '</summary><div class="row wrap">' + btn('up', t('cutUp'), 'solid', t('tip.cutUp'), 0, 'up') + btn('down', t('cutDown'), 'solid', t('tip.cutDown'), 0, 'down') + btn('remove', t('cutRemove'), 'solid', t('tip.cutRemove')) + '</div></details>');
+  }
+  // 12-26 L1 컷 편집창의 대본 표 칸: 대본 시간·잠그기(영상), 샷 크기, 카메라 무빙(영상, 직접 쓰기)
+  function camFields(c, k) {
+    const vid = work.mode === 2, opt = (kind, keys, cur) => '<option value="">' + esc(t('notSet')) + '</option>' + keys.map(x => '<option value="' + x + '"' + (cur === x ? ' selected' : '') + '>' + esc(t(kind + '.' + x)) + '</option>').join('');
+    return '<div class="row wrap camrow">' + (vid ? '<div class="grow"><label for="f-sec' + k + '">' + esc(t('f.sec')) + '</label><input id="f-sec' + k + '" type="number" min="1" max="60" step="1" inputmode="numeric" data-bind="sec' + k + '" value="' + esc(S.secOf(c)) + '" data-tip="' + esc(t('tip.cutSec')) + '"></div>' : '') +
+      '<div class="grow"><label for="f-shot' + k + '">' + esc(t('f.shot')) + '</label><select id="f-shot' + k + '" data-cutf="shot:' + k + '" data-tip="' + esc(t('tip.cutShot')) + '">' + opt('shot', S.SHOTS, c.shot || '') + '</select></div>' +
+      (vid ? '<div class="grow"><label for="f-move' + k + '">' + esc(t('f.move')) + '</label><select id="f-move' + k + '" data-cutf="move:' + k + '" data-tip="' + esc(t('tip.cutMove')) + '">' + opt('move', [...S.MOVES, 'custom'], c.move || '') + '</select></div>' : '') +
+      (vid ? btn('lock:' + k, c.lock ? t('unlock') : t('lock'), 'solid' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') : '') + '</div>' +
+      (vid && c.move === 'custom' ? field('mtx' + k, t('f.moveText'), c.moveText || '', 0, t('tip.moveText')) : '');
   }
   // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
   function nodePreview() {
@@ -406,7 +433,9 @@
   // 시트는 있는 것을 다 보내고, 이 컷에 나오는 인물은 서버가 고른다(인물 칸이 비면 앞뒤 5컷). 시트가 모자라면 서버가 그리지 않고 알려 준다
   const sheetsFor = () => work.people.filter(p => p.sheet && p.sheet.assetId).map(p => ({ name: p.name, assetId: p.sheet.assetId }));
   const nearFor = ci => work.scenes[ep].cuts.map((c, i) => ({ d: i - ci, who: c.who || [] })).filter(x => x.d && Math.abs(x.d) <= 5);
-  const cutBody = c => ({ text: c.text, dir: c.dir || '', line: c.line || '', who: c.who || [] });
+  // 12-26 L1: 샷 크기는 첫 장면 그림의 시작 구도(그림·영상), 카메라 무빙은 영상에만. 지금 서버는 shot·move 칸을 아직 읽지 않아 연출 칸(dir) 끝에 한 줄로도 함께 보낸다(서버가 칸을 읽게 되면 이 줄은 뺌)
+  const camText = (c, video) => [c.shot ? t('f.shot') + ': ' + t('shot.' + c.shot) + (video ? ' (' + t('cam.start') + ')' : '') : '', video && c.move ? t('f.move') + ': ' + (c.move === 'custom' ? String(c.moveText || '').trim() : t('move.' + c.move)) : ''].filter(x => x && !/:\s*$/.test(x)).join(' / ');
+  const cutBody = (c, video) => { const cam = camText(c, video); return { text: c.text, dir: [c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(c.shot ? { shot: c.shot } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
   async function run(key, fn) {
     if (busy) return;
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -441,10 +470,13 @@
     const at = i === undefined ? ep : i, e = work.scenes[at];
     // 무료 체험 중에는 컷 수를 남은 그림 수 안으로(12-24 대표님 "남은 그림 한도내에서 콘티 짜게"): 아직 시트가 없는 인물 몫을 빼고 보낸다. 서버가 자기가 아는 남은 수와 견줘 작은 값으로 맞춘다
     const free = !status.paid, maxCuts = free ? Math.max(0, ((status.left || MAX).image || 0) - work.people.filter(p => !(p.sheet && p.sheet.assetId)).length) : undefined;
-    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts } : {}), ...(multiOf() ? vidBody() : {}), requestId: reqId() });
+    // 12-26 L1: 작가가 정한 컷 수(cutCount)·총 시간(totalSec)·잠근 컷(keep)도 함께 (서버가 아직 읽지 않으면 그대로 무시, 잠근 컷은 앱이 원래 자리에 다시 끼움)
+    const keepCuts = e.cuts.filter(c => c.lock), want = e.count > 0 ? Math.max(1, e.count - keepCuts.length) : 0;
+    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts: want ? Math.min(maxCuts, want) : maxCuts } : {}), ...(want ? { cutCount: want } : {}), ...(work.mode === 2 && e.total > 0 ? { totalSec: e.total } : {}), ...(keepCuts.length ? { keep: keepCuts.map(c => cutBody(c, work.mode === 2)) } : {}), ...(multiOf() ? vidBody() : {}), requestId: reqId() });
     const list = r.cuts || (r.scenes || []).flatMap(s => s.cuts); // 서버가 씬 하나의 컷 목록을 준다(예전 서버는 scenes)
     e.heading = r.heading ?? ((r.scenes || [])[0] || {}).heading ?? e.heading ?? '';
-    e.cuts = list.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null }));
+    e.cuts = S.keepLocked(e.cuts, list.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null, ...(S.SHOTS.includes(c.shot) ? { shot: c.shot } : {}), ...(S.MOVES.includes(c.move) ? { move: c.move } : {}), ...(+c.sec > 0 ? { sec: +c.sec } : {}) })));
+    S.fill(e);
     if (free && maxCuts === 0) setTimeout(() => modal(t('drawAllT'), '<p>' + esc(t('contiNoImage')) + '</p>'), 0); // 그림 몫이 없으면 컷 수는 그대로 짜고 알린다
     return r;
   });
@@ -456,7 +488,7 @@
   const doDraw = k => run('draw:' + k, () => drawOne(k));
   async function drawOne(k) {
     const { s, c, ci } = cutAt(k), prev = s.cuts[ci - 1];
-    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), ...(archFor(s, c).length ? { archive: archFor(s, c) } : {}), ...engBody('cut'), requestId: reqId() });
+    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c, false), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), ...(archFor(s, c).length ? { archive: archFor(s, c) } : {}), ...engBody('cut'), requestId: reqId() });
     // 12-25 총괄24(PC 70fe06a6과 같은 고침): 그림 AI에 실제로 보낸 글(첨부 안내·시트 번호 포함)을 컷에 남겨, 묶음 내려받기 때 제작 기록(.nado-process)에 적는다
     c.img = { assetId: r.assetId, type: r.type || 'image/webp', ...(r.sent ? { sent: String(r.sent), refs: r.refs || 0, at: Date.now() } : {}), ...(Array.isArray(r.archiveDropped) && r.archiveDropped.length ? { dropped: r.archiveDropped.filter(x => x && (x.title || x.assetId)).slice(0, 6).map(x => ({ title: String(x.title || x.assetId), reason: x.reason === 'person_in_ref' ? 'person_in_ref' : 'no_room' })) } : {}) }; return r;
   }
@@ -552,7 +584,7 @@
     const valid = s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()), multi = multiOf() && valid.length >= 2, shotMax = Math.max(6, secNow());
     if (multi && valid.length > shotMax) { modal(t('multiMaxT'), '<p>' + esc(t('multiMax', { n: valid.length, max: shotMax })) + '</p><div class="row">' + btn('engines', t('eng.open'), 'primary', t('tip.engOpen'), 0, 'gear') + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>'); return null; }
     // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: valid.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
     // 접수 즉시 작업 번호를 작품·컷·계정과 함께 저장(끊기거나 앱을 닫아도 다시 열면 이어받음). 응답의 multi·shots·seconds·engine을 그대로 남긴다
     c.filmJob = { jobId: r.jobId, owner: me(), at: Date.now(), multi: !!r.multi, shots: r.shots || 1, ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) }; keep();
     return filmResume(c, ep, true, r.lite);
@@ -715,7 +747,7 @@
       case 'addScene':
         if (!status.paid && work.scenes.length >= 2) return modal(t('sceneMaxT'), '<p>' + esc(t('sceneMax')) + '</p>' + pcLink());
         work.scenes.push({ title: t('sceneNew'), summary: '', heading: '', novel: '', cuts: [] }); ep = work.scenes.length - 1; ci = 0; page = 2; saved = false; keep(); return render(true);
-      case 'addCut': work.scenes[ep].cuts.push({ text: '', dir: '', line: '', who: [], img: null }); ci = work.scenes[ep].cuts.length - 1; saved = false; keep(); return render(true);
+      case 'addCut': work.scenes[ep].cuts.push({ text: '', dir: '', line: '', who: [], img: null, sec: S.CUT_SEC }); ci = work.scenes[ep].cuts.length - 1; saved = false; keep(); return render(true);
       case 'addChar': addChar(); pi = work.people.length - 1; page = 1; return render(true);
       case 'who': { const c = work.scenes[ep].cuts[ci], n = work.people[i].name; c.who = (c.who || []).includes(n) ? c.who.filter(x => x !== n) : [...(c.who || []), n]; saved = false; keep(); break; }
       case 'up': case 'down': moveCut(k === 'up' ? -1 : 1); break;
@@ -737,6 +769,8 @@
       case 'play': return play(v !== undefined && work.scenes[ep] ? work.scenes[ep].cuts[i] : null);
       case 'filmWait': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; return c && c.filmJob ? run('film:' + v, () => filmResume(c, ep, true)) : null; }
       case 'level': level = i; selected = ''; break;
+      case 'lock': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; if (c) { c.lock = !c.lock; saved = false; keep(); } break; }
+      case 'spread': { const sc = work.scenes[ep]; if (!sc || !sc.cuts.length) break; const r = S.spread(sc.cuts, sc.total > 0 ? sc.total : Math.round(S.sumOf(sc.cuts))); saved = false; keep(); render(); if (!r.ok) modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'); return; }
       case 'apply': return render(false);
     }
     render();
@@ -762,10 +796,19 @@
       case 'cut': cutRef().text = val; break;
       case 'dir': cutRef().dir = val; break;
       case 'line': cutRef().line = val; break;
+      case 'sec': { const n = Math.round(+val); if (n >= 1 && n <= 60) cutRef().sec = n; break; }
+      case 'mtx': cutRef().moveText = val; break;
     }
     saved = false; keep(); shell(); soft();
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; render(); } });
+  document.addEventListener('change', e => {
+    const d = e.target.dataset || {};
+    // 12-26 L1 대본 표 고르기: 컷 샷 크기·카메라 무빙·대본 시간, 씬 총 시간·컷 수
+    if (d.cutf && work && work.scenes[ep]) { const [f, n] = d.cutf.split(':'), c = work.scenes[ep].cuts[+n]; if (!c) return; if (f === 'sec') c.sec = +e.target.value; else if (e.target.value) c[f] = e.target.value; else delete c[f]; saved = false; keep(); shell(); if (f === 'move' && e.target.closest('#pv')) return render(); soft(); return; }
+    if (d.scene && work && work.scenes[ep]) { const sc = work.scenes[ep], v = +e.target.value || 0; sc[d.scene] = v; if (d.scene === 'total' && v > 0) { const r = S.spread(sc.cuts, v); if (!r.ok) setTimeout(() => modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'), 0); } saved = false; keep(); render(); return; }
+    onChange(e);
+  });
+  function onChange(e) { if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; render(); } }
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');
@@ -790,7 +833,7 @@
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { clearTimeout(hold); if (held) setTimeout(hideTip, 1600); });
   document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') clearTimeout(hold); });
   document.addEventListener('contextmenu', e => { if (held || e.target.closest('[data-tip]') && e.pointerType !== 'mouse' && matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
-  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); action(b.dataset.action); return; } const r = e.target.closest('tr[data-row]'); if (r) { hideTip(); action('cut:' + r.dataset.row); } }, true);
+  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); action(b.dataset.action); return; } if (e.target.closest('select,input,textarea,label')) return; const r = e.target.closest('tr[data-row]'); if (r) { hideTip(); action('cut:' + r.dataset.row); } }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').open && opened) render(false); }); // 아래 창 닫기(고친 글은 그대로)
   addEventListener('scroll', hideTip, { passive: true });
   addEventListener('resize', () => { if (page === 4) render(); });

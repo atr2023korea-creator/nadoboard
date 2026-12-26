@@ -1,0 +1,92 @@
+// 나도보드 라이트: 대본 표 기준(샷 크기 12·카메라 무빙 23 이름표, 컷 시간 나누기), 엑셀 표 만들기, 씬 영상 이어 붙이기
+// 12-26 대표님 "라이트를 뉴테이크 수준으로"(총괄25, 계획 L1~L3). 프롬프트·스킬 규칙은 없다(AI 일은 모두 서버 /v1/lite/*).
+// 이름표 키는 PC 나도보드와 같게 맞춘다(화면 글자는 i18n.js의 shot.*·move.*). 키를 바꾸면 PC 담당에 알리기
+'use strict';
+(function (root) {
+  // 샷 크기 12 (첫 장면 그림의 시작 구도)
+  const SHOTS = ['els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert', 'bird'];
+  // 카메라 무빙 23 (영상의 시간 변화) + 직접 쓰기(custom)
+  const MOVES = ['static', 'panL', 'panR', 'tiltU', 'tiltD', 'dollyIn', 'dollyOut', 'truckL', 'truckR', 'pedU', 'pedD', 'zoomIn', 'zoomOut', 'dollyZoom', 'craneU', 'craneD', 'orbit', 'follow', 'roll', 'handheld', 'pov', 'fpv', 'aerial'];
+  const TOTAL = { min: 1, max: 180 }, COUNT = { min: 1, max: 15 }, CUT_SEC = 5;
+
+  const secOf = c => (c && +c.sec > 0 ? Math.round(+c.sec * 10) / 10 : CUT_SEC);
+  const sumOf = cuts => Math.round(cuts.reduce((s, c) => s + secOf(c), 0) * 10) / 10;
+  // 컷마다 [시작, 끝] (누적 초)
+  function spans(cuts) { let at = 0; return cuts.map(c => { const a = at; at = Math.round((at + secOf(c)) * 10) / 10; return [a, at]; }); }
+  // 잠근 컷은 그대로 두고 나머지 컷에 남은 시간을 고르게 (정수 초, 앞 컷부터 1초씩 더 줌). 돌려줌: { ok, over } over = 잠근 컷만으로 넘친 초
+  function spread(cuts, total) {
+    const free = cuts.filter(c => !c.lock), locked = cuts.filter(c => c.lock), fixed = sumOf(locked);
+    if (!free.length) return { ok: false, over: Math.max(0, fixed - total), none: true };
+    const remain = Math.round(total - fixed);
+    if (remain < free.length) { free.forEach(c => { c.sec = 1; }); return { ok: false, over: free.length - remain }; }
+    const base = Math.floor(remain / free.length); let extra = remain - base * free.length;
+    free.forEach(c => { c.sec = base + (extra > 0 ? 1 : 0); extra--; });
+    return { ok: true, over: 0 };
+  }
+  // 컷이 처음 생길 때 시간 채우기: 씬 총 시간을 정했으면 그 안에서 나누고, 아니면 한 컷 5초
+  function fill(scene) {
+    const cuts = scene.cuts || [];
+    if (scene.total > 0 && cuts.length) return spread(cuts, scene.total);
+    cuts.forEach(c => { if (!(+c.sec > 0)) c.sec = CUT_SEC; });
+    return { ok: true, over: 0 };
+  }
+  // AI 콘티 다시: 잠근 컷은 원래 자리(번호)에 그대로 남기고, 나머지는 새 컷으로
+  function keepLocked(oldCuts, fresh) {
+    const out = fresh.slice();
+    oldCuts.forEach((c, i) => { if (c.lock) out.splice(Math.min(i, out.length), 0, c); });
+    return out;
+  }
+
+  // ---- 엑셀(.xlsx) — 글자만 든 표 한 장 (ndc.js의 zip으로 묶음) ----
+  const xesc = s => String(s ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const colName = n => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  function xlsx(sheetName, rows, zip) {
+    const enc = new TextEncoder(), f = (path, text) => ({ path, bytes: enc.encode(text) });
+    const cell = (v, r, c) => typeof v === 'number' && isFinite(v) ? '<c r="' + colName(c) + (r + 1) + '"><v>' + v + '</v></c>' : '<c r="' + colName(c) + (r + 1) + '" t="inlineStr"' + (r === 0 ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xesc(v) + '</t></is></c>';
+    const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>' +
+      rows.map((row, r) => '<row r="' + (r + 1) + '">' + row.map((v, c) => cell(v, r, c)).join('') + '</row>').join('') + '</sheetData></worksheet>';
+    const name = xesc(String(sheetName || 'Sheet1').replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Sheet1');
+    return zip([
+      f('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+      f('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+      f('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + name + '" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+      f('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+      f('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Malgun Gothic"/></font><font><b/><sz val="11"/><name val="Malgun Gothic"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>'),
+      f('xl/worksheets/sheet1.xml', sheet)
+    ]);
+  }
+
+  // ---- 씬 영상 이어 붙이기 (브라우저 안에서만: 컷 영상을 차례로 재생하며 그림·소리를 새 파일로 녹화, 서버·크레딧 없음) ----
+  // urls: 컷 영상 주소(blob:) 차례. onTick(i, n): 지금 몇 번째. stop(): true면 그만. 돌려줌: { blob, type, ext }
+  async function join(urls, onTick, stop) {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { const e = new Error('join_unsupported'); e.code = 'join_unsupported'; throw e; }
+    const types = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const type = types.find(x => MediaRecorder.isTypeSupported(x)) || '';
+    const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
+    const load = u => new Promise((ok, no) => { v.onloadedmetadata = () => ok(); v.onerror = () => no(Object.assign(new Error('join_failed'), { code: 'join_failed' })); v.src = u; v.load(); });
+    await load(urls[0]);
+    const W = v.videoWidth || 1280, H = v.videoHeight || 720, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
+    ac.createMediaElementSource(v).connect(dest);
+    const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined), parts = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const done = new Promise(ok => { rec.onstop = ok; });
+    const draw = () => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const vw = v.videoWidth || W, vh = v.videoHeight || H, k = Math.min(W / vw, H / vh); g.drawImage(v, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k); };
+    let raf = 0; const loop = () => { draw(); raf = requestAnimationFrame(loop); };
+    try {
+      await ac.resume(); rec.start(500); loop();
+      for (let i = 0; i < urls.length; i++) {
+        if (stop && stop()) break;
+        if (onTick) onTick(i + 1, urls.length);
+        if (i) await load(urls[i]);
+        await new Promise((ok, no) => { v.onended = ok; v.onerror = () => no(Object.assign(new Error('join_failed'), { code: 'join_failed' })); v.play().catch(no); });
+      }
+    } finally { cancelAnimationFrame(raf); if (rec.state !== 'inactive') rec.stop(); await done; ac.close().catch(() => { }); v.removeAttribute('src'); }
+    if (stop && stop()) return null;
+    const t = (type || 'video/webm').split(';')[0];
+    return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
+  }
+
+  root.LiteScript = { SHOTS, MOVES, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+})(window);

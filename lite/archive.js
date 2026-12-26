@@ -12,7 +12,7 @@
       'ar.open': '아카이브', 'tip.arOpen': '아카이브 열기\n작품을 유지한 채 소재를 찾습니다. 찾기와 미리보기는 용량을 쓰지 않습니다.',
       'ar.backWork': '작품으로 돌아가기', 'tip.arBack': '뒤로\n작업 중이던 화면으로 돌아갑니다. 편집값은 그대로입니다.',
       'ar.title': '아카이브', 'ar.zero': '미리보기는 0MB입니다. 내 작품에 넣은 자료만 개인 용량에 포함됩니다.',
-      'ar.community': '작가 소재', 'ar.official': '나도 공식', 'ar.mine': '내가 올린 소재', 'tip.arScope': '작가 소재·나도 공식·내가 올린 소재\n이 묶음에서 소재를 찾습니다.',
+      'ar.community': '작가 소재', 'ar.official': '나도 공식', 'ar.mine': '내가 올린 소재', 'tip.arScope': '나도 공식\n나도 공식 소재에서 찾습니다.',
       'ar.searchPh': '소재 이름, 작가, 태그 검색', 'ar.search': '검색', 'tip.arSearch': '검색\n이름, 작가, 태그로 검색합니다.',
       'ar.reset': '필터 초기화', 'tip.arReset': '필터 초기화\n검색어와 필터를 초기화합니다.',
       'ar.all': '전체', 'tip.arAll': '전체\n모든 종류를 표시합니다.', 'tip.arType': '소재 종류\n이 종류만 표시합니다.',
@@ -107,7 +107,7 @@
       'ar.open': 'Archive', 'tip.arOpen': 'Open archive\nFind assets without leaving your work. Browsing and previews use no storage.',
       'ar.backWork': 'Back to my work', 'tip.arBack': 'Back\nReturn to the previous workspace. Your edits stay.',
       'ar.title': 'Archive', 'ar.zero': 'Previews are 0 MB. Only assets you add to your work count toward your storage.',
-      'ar.community': 'Creators', 'ar.official': 'Nado official', 'ar.mine': 'My uploads', 'tip.arScope': 'Creators · Nado official · My uploads\nBrowse this collection.',
+      'ar.community': 'Creators', 'ar.official': 'Nado official', 'ar.mine': 'My uploads', 'tip.arScope': 'Nado official\nBrowse Nado official assets.',
       'ar.searchPh': 'Search name, author or tag', 'ar.search': 'Search', 'tip.arSearch': 'Search\nSearch by name, author or tag.',
       'ar.reset': 'Reset filters', 'tip.arReset': 'Reset filters\nReset search and filters.',
       'ar.all': 'All', 'tip.arAll': 'All\nShow all types.', 'tip.arType': 'Asset type\nFilter by this type.',
@@ -245,7 +245,7 @@
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
 
   // ---- 상태 (아카이브를 닫아도 남김) ----
-  const AR = { scope: 'community', q: '', type: '', commercial: false, items: [], next: null, sel: null, detail: null, cfg: null, urls: new Map(), run: 0, scrollY: 0, loaded: false };
+  const AR = { scope: 'official', q: '', type: '', commercial: false, items: [], next: null, sel: null, detail: null, cfg: null, urls: new Map(), run: 0, scrollY: 0, loaded: false };
   let C = null, host = null; // C: lite.js가 넘기는 것 { t, esc, lang, work, keep, signed, login, fail, startFrom, rerender }
   const A = () => root.LiteApi;
   const t = (k, v) => C.t(k, v);
@@ -358,10 +358,11 @@
     C = ctx; host = box;
     const w = W();
     box.replaceChildren(
-      el('div', { class: 'ar-top' }, el('h3', { text: t('ar.title'), style: 'margin:0;margin-right:auto' }), btn(t('ar.up'), t('tip.arUp'), () => upload()), btn(t('ar.hist'), t('tip.arHist'), () => usage()), btn(t('ar.copies'), t('tip.arCopies'), () => copies())),
+      el('div', { class: 'ar-top' }, el('h3', { text: t('ar.title'), style: 'margin:0;margin-right:auto' }), btn(t('ar.hist'), t('tip.arHist'), () => usage()), btn(t('ar.copies'), t('tip.arCopies'), () => copies())),
       p(t('ar.zero')));
     if (!C.signed()) { box.append(el('div', { class: 'box' }, p(t('ar.needLogin')), btn(t('ar.login'), t('tip.arLogin'), () => C.login(), 'primary'))); return; }
-    const tabs = el('div', { class: 'ar-tabs' }, ...['community', 'official', 'mine'].map(s => btn(t('ar.' + s), t('tip.arScope'), () => { AR.scope = s; AR.type = ''; AR.sel = null; AR.detail = null; draw(); search(); }, AR.scope === s ? 'on' : '')));
+    const tabs = el('div', { class: 'ar-tabs' }, ...['official'].map(s => // 12-26 대표님 "나도공식 하나만"·"둘 다 없애": 작가 소재·내가 올린 소재 탭과 손 올리기는 뺌(서버 자료는 그대로)
+       btn(t('ar.' + s), t('tip.arScope'), () => { AR.scope = s; AR.type = ''; AR.sel = null; AR.detail = null; draw(); search(); }, AR.scope === s ? 'on' : '')));
     const input = el('input', { id: 'ar-q', type: 'search', value: AR.q, placeholder: t('ar.searchPh'), 'aria-label': t('ar.search'), 'data-tip': t('tip.arSearch') });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); AR.q = input.value.trim(); search(); } });
     const ck = el('input', { type: 'checkbox', checked: AR.commercial || null });
@@ -644,82 +645,7 @@
     ask(t('ar.r.done', { id: res.reportId || '—' }), null, [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arReportDone');
   }
 
-  // ---- 올리기: 작품에서 직접 고른 한 개만 (자동 올리기 없음) ----
-  let up = null;
-  function workImages() { // 이 작품에서 만든 서버 그림(시트·컷)
-    const w = W(), out = [];
-    (w.people || []).forEach(x => { if (x.sheet && x.sheet.assetId) out.push({ name: (x.name || '') + ' · ' + typeName('sheet'), assetId: x.sheet.assetId }); });
-    (w.scenes || []).forEach((s, si) => (s.cuts || []).forEach((c, ci) => { if (c.img && c.img.assetId) out.push({ name: t('ar.w.cut', { s: si + 1, c: ci + 1 }), assetId: c.img.assetId }); }));
-    return out;
-  }
-  function upBuild() {
-    const types = AR.cfg && AR.cfg.types || ['prop', 'vehicle', 'space', 'sound'];
-    const f = { job: jid('up'), from: null };
-    const ck = (key, tip, on) => { const i = el('input', { type: 'checkbox', checked: on || null }); return [i, el('label', { class: 'ck', 'data-tip': tip }, i, el('span', { text: t(key) }))]; };
-    const rd = (key, tip, val) => { const i = el('input', { type: 'radio', name: 'ar-origin', value: val, checked: val === 'mine' || null }); return [i, el('label', { class: 'ck', 'data-tip': tip }, i, el('span', { text: t(key) }))]; };
-    f.file = el('input', { type: 'file', hidden: true });
-    f.name = el('span', { class: 'sub', text: t('ar.u.noFile') });
-    f.type = el('select', { 'data-tip': t('tip.arUType') }, ...types.map(k => el('option', { value: k, text: typeName(k) })));
-    const accept = () => { f.file.accept = (AR.cfg && AR.cfg.mimes && AR.cfg.mimes[f.type.value] || []).join(',') || (f.type.value === 'sound' ? 'audio/*' : 'image/*'); };
-    f.type.addEventListener('change', accept); accept();
-    f.file.addEventListener('change', () => { const x = f.file.files[0]; f.from = null; f.name.textContent = x ? x.name + ' · ' + size(x.size) : t('ar.u.noFile'); });
-    const imgs = W().example ? [] : workImages();
-    f.pickWork = imgs.length ? el('select', { 'data-tip': t('tip.arUFromWork'), 'aria-label': t('ar.u.fromWork') }, el('option', { value: '', text: t('ar.u.fromWork') }), ...imgs.map((x, i) => el('option', { value: String(i), text: x.name }))) : null;
-    if (f.pickWork) f.pickWork.addEventListener('change', () => { const x = imgs[+f.pickWork.value]; f.from = f.pickWork.value === '' ? null : x; if (x) { f.file.value = ''; f.name.textContent = t('ar.u.picked', { name: x.name }); } });
-    f.title = el('input', { maxlength: '60', 'data-tip': t('tip.arUName') });
-    f.desc = el('textarea', { maxlength: '500', 'data-tip': t('tip.arUDesc') });
-    f.tags = el('input', { 'data-tip': t('tip.arUTags') });
-    f.author = el('input', { maxlength: '30', 'data-tip': t('tip.arUAuthor') });
-    f.creditText = el('input', { maxlength: '80', 'data-tip': t('tip.arUCreditText') });
-    const [com, comL] = ck('ar.u.commercial', t('tip.arUCommercial'), true), [cred, credL] = ck('ar.u.credit', t('tip.arUCredit'));
-    const [, mineL] = rd('ar.u.mine', t('tip.arUMine'), 'mine'), [bought, boughtL] = rd('ar.u.bought', t('tip.arUBought'), 'purchased');
-    const [redist, redistL] = ck('ar.u.redist', t('tip.arURedist')), [rights, rightsL] = ck('ar.u.rights', t('tip.arURights')), [agree, agreeL] = ck('ar.u.agree', t('tip.arUAgree'));
-    Object.assign(f, { com, cred, bought, redist, rights, agree });
-    const lab = (key, i) => el('label', {}, el('span', { text: t(key) }), i);
-    f.form = el('div', { class: 'ar-form' },
-      el('div', { class: 'row' }, btn(t('ar.u.file'), t('tip.arFile'), () => f.file.click()), f.pickWork, f.file), f.name,
-      lab('ar.u.type', f.type), lab('ar.u.name', f.title), lab('ar.u.desc', f.desc), lab('ar.u.tags', f.tags), lab('ar.u.author', f.author),
-      comL, credL, lab('ar.u.creditText', f.creditText), el('span', { text: t('ar.u.origin') }), mineL, boughtL, redistL, rightsL, agreeL);
-    f.for = W().archId || W().title;
-    return f;
-  }
-  async function upload() {
-    if (!C.signed()) return C.login();
-    try { await config(); } catch (e) { return arErr(e, () => upload()); }
-    if (!up || up.for !== (W().archId || W().title)) up = upBuild();
-    const r = await ask(t('ar.u.title'), up.form, [{ label: t('ar.cancel'), tip: t('tip.arCancel') }, { label: t('ar.u.go'), tip: t('tip.arUGo'), value: 'go' }]);
-    if (r !== 'go') return;
-    const f = up, type = f.type.value, miss = why => ask(t('ar.u.miss'), p(why), [{ label: t('ar.retry'), tip: t('tip.arRetry'), value: 'r' }], 'err').then(() => upload());
-    let file = f.file.files[0] || null, bytes = null, mime = '', name = '';
-    if (!file && f.from) {
-      try { const bl = await A().assetBlob(f.from.assetId); bytes = new Uint8Array(await bl.arrayBuffer()); mime = bl.type || 'image/webp'; name = (f.from.name || 'image').replace(/[\\/:*?"<>|]/g, '-') + '.' + (mime.split('/')[1] || 'webp'); }
-      catch (e) { return arErr(e, () => upload()); }
-    }
-    if (!file && !bytes) return miss(t('ar.u.needFile'));
-    if (!f.title.value.trim()) return miss(t('ar.u.needName'));
-    if (!f.rights.checked || !f.agree.checked) return miss(t('ar.u.needRights'));
-    if (f.bought.checked && !f.redist.checked) return miss(t('ar.u.needRedist'));
-    if (file) { mime = file.type; name = file.name; }
-    const mimes = AR.cfg && AR.cfg.mimes && AR.cfg.mimes[type];
-    if (mimes && mimes.length && mime && !mimes.includes(mime)) return miss(t('ar.u.badType', { list: mimes.join(', ') }));
-    const lim = AR.cfg && AR.cfg.limits || {}, max = type === 'sound' ? lim.audio : lim.image, n = file ? file.size : bytes.length;
-    if (max && n > max) return miss(t('ar.u.big', { max: size(max) }));
-    if (file) bytes = new Uint8Array(await file.arrayBuffer());
-    const tags = f.tags.value.split(/[,，]/).map(s => s.trim().slice(0, 20)).filter(Boolean).slice(0, 10);
-    const body = {
-      jobId: f.job, type, rating: 'all', title: f.title.value.trim().slice(0, 60), desc: f.desc.value.trim().slice(0, 500), tags,
-      authorName: f.author.value.trim().slice(0, 30), meta: {},
-      terms: { commercial: f.com.checked, credit: f.cred.checked, creditText: f.creditText.value.trim().slice(0, 80) },
-      rights: true, agree: true, origin: f.bought.checked ? 'purchased' : 'mine', ...(f.bought.checked ? { redistributable: true } : {}),
-      files: [{ name, type: mime, data: b64(bytes) }],
-      ...(/^image\//.test(mime) && bytes.length <= 2 * 1048576 ? { preview: { type: mime, data: b64(bytes) } } : {}),
-    };
-    try { await api('POST', 'upload', body); } catch (e) { return arErr(e, () => upload()); } // 같은 작업 번호로 다시 보내면 서버가 같은 결과를 돌려준다
-    up = null;
-    AR.scope = 'mine'; AR.type = ''; AR.sel = null; AR.detail = null; AR.loaded = false;
-    await ask(t('ar.u.done'), null, [{ label: t('ar.close'), tip: t('tip.arClose') }], '', 'arUploadDone');
-    draw();
-  }
+  // 12-26 대표님 "내가 올린 소재는 필요없어"("둘 다 없애"): 작가가 손으로 올리는 창은 걷어 냄. 서버에 올라간 자료는 그대로
 
   // 컷·씬·캐릭터 미리보기에 붙일 한 줄 (몇 개 연결됐는지)
   const note = h => C && h && h.arch && h.arch.length ? '<p class="sub">' + C.esc(t('ar.cutRefs', { n: h.arch.length })) + '</p>' : '';

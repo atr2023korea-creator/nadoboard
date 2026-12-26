@@ -103,22 +103,41 @@
 
   // 클라우드 저장 (cloud/server.js 규칙: 덩어리 해시 → 없는 것만 올림 → 판 올리기)
   const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-  async function cloudSave(info, name, files) { // info: { id, rev, hashes } | null, files: [{ path, bytes }]
-    let { id, rev = 0, hashes = {} } = info || {};
-    if (!id) { const w = await call('POST', '/v1/cloud/works', { name: name.slice(0, 100) || '새 작품' }); id = w.id; rev = w.rev; hashes = {}; }
+  async function cloudSave(info, name, files) { // info: { id, rev, hashes, pend } | null, files: [{ path, bytes }]
+    let { id, rev = 0, hashes = {}, pend = {} } = info || {};
+    pend = { ...pend };
+    if (!id) { const w = await call('POST', '/v1/cloud/works', { name: name.slice(0, 100) || '새 작품' }); id = w.id; rev = w.rev; hashes = {}; pend = {}; }
     const list = [];
     for (const f of files) list.push({ ...f, h: hex(await crypto.subtle.digest('SHA-256', f.bytes)) });
     const { missing } = await call('POST', '/v1/cloud/blobs/missing', { hashes: list.map(f => f.h) });
     for (const f of list) if (missing.includes(f.h)) await call('PUT', '/v1/cloud/blobs/' + f.h, f.bytes, { raw: true, headers: { 'content-type': 'application/octet-stream' } });
-    const changes = list.filter(f => hashes[f.path] !== f.h).map(f => ({ path: f.path, h: f.h, b: hashes[f.path] || '' }));
-    for (const p of Object.keys(hashes)) if (!list.some(f => f.path === p)) changes.push({ path: p, h: null, b: hashes[p] });
-    // 12-26 교차 검수 2: 서버 답(files·conflicts)대로 기록한다. 충돌로 서버 판이 원래 이름에 남으면(kept 없음·kept=server) 그 경로의 해시는 서버 것으로,
-    //   내 판이 원래 이름이면(kept=mine) 내 것으로. 옆에 생긴 사본(savedAs)은 내 파일 목록에 넣지 않아 다음 저장 때 지우지 않는다
+    /* 12-26 Codex 재검수 2(서버 데이터를 지울 위험): 풀리지 않은 충돌 경로(pend)는 원격 기준(remote)과 그때 내 내용(local)을 따로 둔다.
+       그 파일을 새로 고치기 전(local 해시 그대로, 지운 파일은 null 그대로)에는 원본을 바꾸거나 지우는 명령을 보내지 않는다(0건).
+       새로 고쳤으면 원격 기준으로 한 번 보낸다(서버가 다시 충돌로 보면 또 사본으로 남김). 작가가 [이 기기 내용으로 맞추기]를 고르면 부른 쪽이 pend를 비운다 */
+    const changes = [], sent = new Set();
+    for (const f of list) {
+      const q = pend[f.path];
+      if (q) { if (q.local === f.h) continue; changes.push({ path: f.path, h: f.h, b: q.remote || '' }); sent.add(f.path); continue; }
+      if (hashes[f.path] !== f.h) changes.push({ path: f.path, h: f.h, b: hashes[f.path] || '' });
+    }
+    for (const p of Object.keys(hashes)) {
+      if (list.some(f => f.path === p)) continue;
+      const q = pend[p]; if (q && q.local === null) continue; // 지운 파일을 서버가 남긴 충돌: 다시 지우지 않음
+      changes.push({ path: p, h: null, b: q ? q.remote || '' : hashes[p] }); if (q) sent.add(p);
+    }
     let conflicts = [], srv = null;
     if (changes.length) { const c = await call('POST', '/v1/cloud/works/' + id + '/commit', { base: rev, changes }); rev = c.rev; conflicts = Array.isArray(c.conflicts) ? c.conflicts : []; srv = c.files && typeof c.files === 'object' ? c.files : null; }
+    for (const p of sent) delete pend[p]; // 새로 고쳐 보낸 경로: 서버 답이 다시 충돌이면 아래에서 새로 남김
+    for (const x of conflicts) {
+      if (!x || !x.path) continue;
+      if (x.kept === 'mine') { delete pend[x.path]; continue; } // 내 판이 원래 이름: 풀림(서버 판은 사본 이름으로 옆에)
+      const f = list.find(y => y.path === x.path);
+      pend[x.path] = { local: f ? f.h : null, remote: (srv && srv[x.path] && srv[x.path].h) || null, ...(x.savedAs ? { copy: x.savedAs } : {}) };
+    }
+    // 내 파일 목록(다음 저장의 기준): 사본(savedAs)은 넣지 않아 지우지 않고, 풀리지 않은 경로는 원격 기준
     const out = Object.fromEntries(list.map(f => [f.path, f.h]));
-    for (const x of conflicts) { if (!x || !x.path) continue; if (x.kept === 'mine') continue; const h = srv && srv[x.path] && srv[x.path].h; if (h) out[x.path] = h; else delete out[x.path]; }
-    return { id, rev, hashes: out, conflicts };
+    for (const [p, q] of Object.entries(pend)) { if (q.remote) out[p] = q.remote; else delete out[p]; }
+    return { id, rev, hashes: out, pend, conflicts };
   }
 
   root.LiteApi = { API, DEV, acct, call, login, logout, human, waitJob, assetUrl, assetBlob, cloudSave, ApiError, signed: () => !!acct.token };

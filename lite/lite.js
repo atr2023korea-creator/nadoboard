@@ -48,18 +48,32 @@
     return w;
   }
   // 12-26 검수 13: 작성 중 작품은 계정마다 따로(공용 기기에서 섞이지 않게). 로그인 전은 예전 이름 그대로
-  const me = () => String(A.acct.email || '').toLowerCase();
-  const workKey = () => me() ? WORK + ':' + me() : WORK;
-  const loadSaved = () => { try { return filmsToCuts(upgrade(JSON.parse(localStorage.getItem(workKey())))); } catch { return null; } };
+  //   재검수 13: 로그인이 풀린 동안(토큰 만료)에도 지금 작품은 처음 연 계정 키에만 저장한다(workOwner). 다른 계정으로 들어오면 그 계정 작품으로 바꾼다
+  const me = () => A.signed() ? String(A.acct.email || '').toLowerCase() : '';
+  const keyOf = owner => owner ? WORK + ':' + owner : WORK;
+  let workOwner = me();
+  const loadFrom = owner => { try { return filmsToCuts(upgrade(JSON.parse(localStorage.getItem(keyOf(owner))))); } catch { return null; } };
+  const loadSaved = () => loadFrom(workOwner);
   { const w = loadSaved(); if (w) { work = w; mode = w.mode; syn = w.synopsis; } }
-  const keep = () => { if (work && !work.example) try { localStorage.setItem(workKey(), JSON.stringify(work)); } catch { } };
-  // 계정이 바뀌면(로그인·로그아웃) 그 계정의 작품으로 바꿔 연다. 로그인 전 쓰던 작품은 그 계정에 작품이 없을 때만 넘긴다
-  function switchWork(fromGuest) {
-    const guest = fromGuest && work && !work.example ? work : null;
-    work = loadSaved(); filmLive.clear();
-    if (!work && guest) { work = guest; keep(); try { localStorage.removeItem(WORK); } catch { } }
+  const keep = () => { if (work && !work.example) try { localStorage.setItem(keyOf(workOwner), JSON.stringify(work)); } catch { } };
+  // 계정이 바뀌면(로그인·로그아웃) 그 계정의 작품으로 바꿔 연다. 로그인 전(손님) 쓰던 작품은 그 계정에 작품이 없을 때만 넘긴다
+  function switchWork() {
+    const next = me(); if (next === workOwner) return;
+    const guest = workOwner === '' && work && !work.example ? work : null;
+    if (work && !work.example) keep();
+    workOwner = next; work = loadSaved(); filmLive.clear();
+    if (!work && guest && next) { work = guest; keep(); try { localStorage.removeItem(WORK); } catch { } }
     if (work) { mode = work.mode; syn = work.synopsis; ep = 0; ci = 0; page = Math.max(page, 0); } else { page = -1; syn = ''; }
     saved = true;
+  }
+  // 재검수 13: 예전 판은 계정 구분 없는 키(손님 키)에 작품을 두었다. 로그인한 채로 열었는데 이 계정 작품이 없으면,
+  //   그 작품이 클라우드에 묶여 있을 때는 이 계정의 클라우드 작품 목록에 있을 때만 넘겨받는다(남의 작품을 가져오지 않게). 클라우드에 안 올린 작품은 손님 작품으로 둔다
+  async function adoptLegacy() {
+    if (!workOwner || work) return;
+    const old = loadFrom(''); if (!old || old.example || !(old.cloud && old.cloud.id)) return;
+    try { const r = await A.call('GET', '/v1/cloud/works'); if (!(r.works || []).some(w => w.id === old.cloud.id)) return; } catch { return; }
+    if (work || me() !== workOwner) return;
+    work = old; mode = old.mode; syn = old.synopsis; keep(); try { localStorage.removeItem(WORK); } catch { } render();
   }
 
   // ---- 예시 작품 '일곱 갈래의 밤' (크레딧 없이 둘러보기, 시안 그림) ----
@@ -382,7 +396,7 @@
   const archCtx = {
     t, esc, lang: () => prefs.lang, work: () => work, noteHidden, noteSet, signed: () => A.signed(), fail: e => fail(e), rerender: () => render(),
     keep: () => { saved = false; keep(); shell(); },
-    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(true); render(); refresh(); }, e => fail(e)),
+    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e)),
     startFrom: text => { syn = String(text).slice(0, 4000); page = -1; if (work && work.example) work = loadSaved(); render(); scrollTo(0, 0); } // 공식 대본 → 예시로 새 이야기 시작(지금 작품은 그대로)
   };
 
@@ -591,7 +605,9 @@
     try {
       const res = await A.cloudSave(work.cloud, work.title, await files()), cf = res.conflicts || []; delete res.conflicts; work.cloud = res; saved = true; keep(); busy = ''; shell();
       // 12-26 검수 2: 다른 기기에서 같은 파일을 고쳤으면 원본·사본 경로를 나눠 알린다(가운데 창)
-      if (cf.length) return modal(t('conflictT'), '<p>' + esc(t('conflictBody')) + '</p><ul>' + cf.map(x => '<li>' + esc(x.kept === 'mine' ? t('conflictMine', { path: x.path, copy: x.savedAs || '' }) : x.kept === 'server' && !x.savedAs ? t('conflictServer', { path: x.path }) : t('conflictCopy', { path: x.path, copy: x.savedAs || '' })) + '</li>').join('') + '</ul>', 'err');
+      const left = Object.keys(res.pend || {}), fix = left.length ? '<div class="row">' + btn('cloudResolve', t('conflictFix'), 'solid', t('tip.conflictFix')) + '</div>' : '';
+      if (cf.length) return modal(t('conflictT'), '<p>' + esc(t('conflictBody')) + '</p><ul>' + cf.map(x => '<li>' + esc(x.kept === 'mine' ? t('conflictMine', { path: x.path, copy: x.savedAs || '' }) : x.kept === 'server' && !x.savedAs ? t('conflictServer', { path: x.path }) : t('conflictCopy', { path: x.path, copy: x.savedAs || '' })) + '</li>').join('') + '</ul><p class="detail">' + esc(t('conflictHold')) + '</p>' + fix, 'err');
+      if (left.length) return modal(t('savedT'), '<p>' + t('savedBody') + '</p><p class="detail">' + esc(t('conflictLeft', { n: left.length })) + '</p>' + fix);
       modal(t('savedT'), '<p>' + t('savedBody') + '</p>', '', 'saved');
     }
     catch (e) { busy = ''; shell(); fail(e); }
@@ -659,6 +675,9 @@
     }
     switch (k) {
       case 'close': return;
+      case 'cloudResolve': // 재검수 2: 작가가 직접 고른 해결만 원본을 바꾼다(다른 기기 판은 서버 휴지통 30일)
+        if (!sure) return modal(t('conflictFix'), '<p>' + esc(t('conflictFixAsk', { n: Object.keys((work.cloud && work.cloud.pend) || {}).length })) + '</p><div class="row">' + btn('cloudResolve!', t('conflictFixGo'), 'primary', t('tip.conflictFixGo')) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
+        if (work.cloud) { work.cloud = { ...work.cloud, pend: {} }; keep(); } return save();
       case 'engines': return engines();
       case 'updLater': prefs.seenVer = i; savePrefs(); return;
       case 'reload': prefs.seenVer = i; savePrefs(); return location.reload();
@@ -669,8 +688,8 @@
       case 'pc': return modal(t('toPcTitle'), '<p>' + t('pcSteps') + '</p>' + btn('download', t('dlMake'), 'primary', t('tip.download')));
       case 'download': return download();
       case 'save': return save();
-      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(true); render(); refresh(); }, e => fail(e));
-      case 'logout': keep(); return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(false); render(); });
+      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e));
+      case 'logout': keep(); return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(); render(); });
       case 'lang': prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; savePrefs(); if (work && work.example) work = example(); break;
       case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;
       case 'notesBack': prefs.hideNotes = {}; savePrefs(); break;
@@ -776,6 +795,6 @@
   addEventListener('resize', () => { if (page === 4) render(); });
   addEventListener('beforeunload', e => { if (!saved && work && !work.example && A.signed()) { e.preventDefault(); e.returnValue = ''; } });
 
-  render(); refresh(); setTimeout(newVer, 1500); setTimeout(resumeFilms, 800);
+  render(); refresh(); setTimeout(newVer, 1500); setTimeout(resumeFilms, 800); adoptLegacy();
   if (new URLSearchParams(location.search).has('install')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(installAsk, installEvt ? 0 : 1200); }
 })();

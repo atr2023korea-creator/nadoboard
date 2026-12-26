@@ -78,6 +78,8 @@ window.I18N = {
     'tip.editText': '내용 고치기\n눌러서 바로 고쳐요. 고친 글은 다음 AI 일에 그대로 쓰여요.', 'tip.editTitle': '제목 고치기\n눌러서 바로 고쳐요.',
     'tip.epTitle': '씬 제목\n눌러서 고쳐요.', 'tip.epSum': '씬 요약\n이 씬에서 일어나는 일이에요. AI 콘티·소설이 이 글을 따라요.', 'tip.chooseEp': '씬 고르기\n볼 씬을 골라요.',
     'tip.toCast': '캐릭터 시트로\n다음 단계로 가요.', 'tip.toEp': '씬 펼치기\n다음 단계로 가요.',
+    // 12-26 L5 PC 전용 자리 한 줄
+    'pc.only': 'PC 나도보드에서 쓸 수 있어요', 'pc.voice': '목소리·립싱크·영상 편집(자르기·자막·음악)', 'pc.paint': '그림 부분 고치기·말풍선 넣기', 'pc.viewer': '웹툰뷰어(올리기 전 세로 편집)', 'tip.pcOnly': 'PC 나도보드 기능\n이 기능은 PC 나도보드에 있어요. 라이트 작품은 [PC로 이어 하기]로 그대로 옮겨 이어 할 수 있어요.',
     // 12-26 L4 말로 고치기·이전 콘티·결과 모아 보기·엑셀·다시 시도
     pick: '컷 {n} 고르기', 'tip.pick': '컷 고르기\n[AI 말로 고치기]에 보낼 컷을 골라요. 여러 개 고를 수 있어요.', 'tip.pickLocked': '잠근 컷\n잠근 컷은 말로 고치기에 보내지 않아요. 잠금을 풀면 고를 수 있어요.',
     'revise.go': 'AI 말로 고치기', 'revise.goN': 'AI 말로 고치기 · {n}컷', 'tip.revise': 'AI 말로 고치기\n표에서 고른 컷만 말로 고쳐 달라고 해요. 앞뒤를 견준 뒤 고를 때만 바뀌어요. 크레딧이 들어요.', 'revise.title': 'AI 말로 고치기', 'revise.pickFirst': '먼저 표 왼쪽 칸을 눌러 고칠 컷을 골라 주세요. 잠근 컷은 고를 수 없어요.',
@@ -268,6 +270,7 @@ window.I18N = {
     'tip.editText': 'Edit text\nTap to edit. The next AI job uses your edited text as is.', 'tip.editTitle': 'Edit title\nTap to edit.',
     'tip.epTitle': 'Scene title\nTap to edit.', 'tip.epSum': 'Scene summary\nWhat happens in this scene. The AI storyboard and novel follow it.', 'tip.chooseEp': 'Choose scene\nPick the scene to view.',
     'tip.toCast': 'Go to characters\nGo to the next step.', 'tip.toEp': 'Unfold scenes\nGo to the next step.',
+    'pc.only': 'available in NadoBoard on PC', 'pc.voice': 'Voice, lip-sync and video editing (trim, captions, music)', 'pc.paint': 'Partial image fixes and speech bubbles', 'pc.viewer': 'Webtoon viewer (vertical editing before posting)', 'tip.pcOnly': 'NadoBoard on PC\nThis feature is in NadoBoard on PC. Move a Lite work with [Continue on PC] and keep going there.',
     pick: 'Select shot {n}', 'tip.pick': 'Select shot\nChoose shots to send to [AI revise by words]. You can choose several.', 'tip.pickLocked': 'Locked shot\nLocked shots are not sent to revise. Unlock to select it.',
     'revise.go': 'AI revise by words', 'revise.goN': 'AI revise by words · {n} shots', 'tip.revise': 'AI revise by words\nAsks to revise only the shots you selected in the table. Nothing changes until you compare and choose. Uses credits.', 'revise.title': 'AI revise by words', 'revise.pickFirst': 'First tick the left box of the shots to revise. Locked shots cannot be selected.',
     'revise.body': 'Selected shots: {list}. Names, sheets and locked shots stay; only action, direction, dialogue, shot size, camera move and time change.', 'revise.ask': 'How should it change', 'revise.ph': 'e.g. make shot two tenser and the lines shorter', 'tip.reviseAsk': 'What to change\nWrite briefly what you want. Nothing outside the script is added.', 'revise.note': 'Nothing changes right away. It changes only when you compare and press [Apply], and you can undo it with [Restore earlier storyboard].',

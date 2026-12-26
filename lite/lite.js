@@ -305,8 +305,10 @@
     const cnt = []; for (let x = S.COUNT.min; x <= S.COUNT.max; x++) cnt.push(x);
     return '<div class="pad row wrap timebar">' + (vid ? '<label class="inl">' + esc(t('totalL')) + '<select data-scene="total" data-tip="' + esc(t('tip.sceneTotal')) + '"><option value="0">' + esc(t('autoNow', { s: sum })) + '</option>' + tot.sort((a, b) => a - b).map(x => '<option value="' + x + '"' + (s.total === x ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + '</option>').join('') + '</select></label>' : '') +
       '<label class="inl">' + esc(t('countL')) + '<select data-scene="count" data-tip="' + esc(t('tip.sceneCount')) + '"><option value="0">' + esc(t('countAuto')) + '</option>' + cnt.map(x => '<option value="' + x + '"' + (s.count === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
-      (vid ? btn('spread', t('spread'), 'solid', t('tip.spread'), 0, 'split') : '') + '<small class="grow">' + esc((vid ? t('sumLine', { s: sum, n: s.cuts.length }) : t('cutsN', { n: s.cuts.length }))) + (locked ? esc(t('lockedN', { n: locked })) : '') + '</small></div>';
+      (vid ? btn('spread', t('spread'), 'solid', t('tip.spread'), 0, 'split') : '') + '<small class="grow">' + esc((vid ? t('sumLine', { s: sum, n: s.cuts.length }) : t('cutsN', { n: s.cuts.length }))) + (vid && s.cuts.length && engSum(s) !== Math.round(sum) ? esc(t('engSumLine', { s: engSum(s) })) : '') + (locked ? esc(t('lockedN', { n: locked })) : '') + '</small></div>';
   }
+  // 영상 엔진이 실제로 만들 길이 합(컷마다 엔진 한도 2초~ 안으로 맞춘 값) — 대본 길이와 다르면 함께 보임
+  const engSum = sc => sc.cuts.reduce((a, c) => a + vsecOf(c), 0);
   function midBoard() {
     const s = work.scenes[ep];
     if (!s) return bar(esc(work.mode === 1 ? t('tab.novel') : t('tab.board'))) + form('<p>' + t('needScene') + '</p>' + btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right'));
@@ -847,7 +849,7 @@
       const got = (r.cuts || []).filter(x => x && list.includes(x.i));
       busy = ''; render(); refresh();
       if (!got.length) return modal(t('revise.title'), '<p>' + esc(t('revise.empty')) + '</p>');
-      revised = { scene: ep, cuts: got.map(x => ({ i: x.i, text: String(x.text ?? sc.cuts[x.i].text ?? ''), dir: String(x.dir ?? sc.cuts[x.i].dir ?? ''), line: String(x.line ?? sc.cuts[x.i].line ?? ''), ...(S.SHOTS.includes(x.shot) ? { shot: x.shot } : {}), ...(S.MOVES.includes(x.move) ? { move: x.move } : {}), ...(+x.sec > 0 ? { sec: Math.round(+x.sec) } : {}) })) };
+      revised = { scene: ep, cuts: got.map(x => ({ i: x.i, text: String(x.text ?? sc.cuts[x.i].text ?? ''), dir: String(x.dir ?? sc.cuts[x.i].dir ?? ''), line: String(sc.cuts[x.i].line ?? ''), /* 스크립트 2.0: 대사 원문·화자는 그대로(돌아온 대사는 버림) */ ...(S.SHOTS.includes(x.shot) ? { shot: x.shot } : {}), ...(S.MOVES.includes(x.move) ? { move: x.move } : {}), ...(+x.sec > 0 ? { sec: Math.round(+x.sec) } : {}) })) };
       reviseCompare();
     } catch (e) {
       busy = ''; render();
@@ -858,13 +860,13 @@
   function reviseCompare() {
     const sc = work.scenes[revised.scene], row = (k, a, b) => (a || '') === (b || '') ? '' : '<tr><th>' + esc(t(k)) + '</th><td>' + esc(a || '-') + '</td><td><em>' + esc(b || '-') + '</em></td></tr>';
     const body = revised.cuts.map(x => { const c = sc.cuts[x.i] || {}; return '<h3>' + esc(t('cutN', { n: x.i + 1 })) + '</h3><table class="cmp"><thead><tr><th></th><th>' + esc(t('revise.before')) + '</th><th>' + esc(t('revise.after')) + '</th></tr></thead><tbody>' +
-      (row('f.text', c.text, x.text) + row('f.dir', c.dir, x.dir) + row('f.line', c.line, x.line) + (x.shot ? row('f.shot', c.shot && t('shot.' + c.shot), t('shot.' + x.shot)) : '') + (x.move ? row('f.move', c.move && t('move.' + c.move), t('move.' + x.move)) : '') + (x.sec ? row('f.sec', String(S.secOf(c)), String(x.sec)) : '') || '<tr><td colspan="3">' + esc(t('v.same')) + '</td></tr>') + '</tbody></table>'; }).join('');
+      (row('f.text', c.text, x.text) + row('f.dir', c.dir, x.dir) + (x.shot ? row('f.shot', c.shot && t('shot.' + c.shot), t('shot.' + x.shot)) : '') + (x.move ? row('f.move', c.move && t('move.' + c.move), t('move.' + x.move)) : '') + (x.sec ? row('f.sec', String(S.secOf(c)), String(x.sec)) : '') || '<tr><td colspan="3">' + esc(t('v.same')) + '</td></tr>') + '</tbody></table>'; }).join('');
     modal(t('revise.cmp'), body + '<p class="detail">' + esc(t('revise.keepNote')) + '</p><div class="row">' + btn('reviseApply', t('revise.apply'), 'primary', t('tip.reviseApply')) + btn('close', t('revise.drop'), '', t('tip.reviseDrop')) + '</div>', 'wide');
   }
   function reviseApply() {
     if (!revised) return; const sc = work.scenes[revised.scene]; if (!sc) return;
     snap(sc, 'revise');
-    for (const x of revised.cuts) { const c = sc.cuts[x.i]; if (!c || c.lock) continue; c.text = x.text; c.dir = x.dir; c.line = x.line; if (x.shot) c.shot = x.shot; if (x.move) c.move = x.move; if (x.sec) c.sec = x.sec; }
+    for (const x of revised.cuts) { const c = sc.cuts[x.i]; if (!c || c.lock) continue; c.text = x.text; c.dir = x.dir; if (x.shot) c.shot = x.shot; if (x.move) c.move = x.move; if (x.sec) c.sec = x.sec; }
     revised = null; picked.clear(); saved = false; keep(); render();
     modal(t('revise.title'), '<p>' + esc(t('revise.applied')) + '</p>' + btn('hist', t('hist.go'), 'solid', t('tip.hist'), 0, 'left'));
   }
@@ -1070,7 +1072,7 @@
       case 'joinSave': return joinSave();
       case 'joinShare': return joinShare();
       case 'lock': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; if (c) { c.lock = !c.lock; saved = false; keep(); } break; }
-      case 'spread': { const sc = work.scenes[ep]; if (!sc || !sc.cuts.length) break; const r = S.spread(sc.cuts, sc.total > 0 ? sc.total : Math.round(S.sumOf(sc.cuts))); saved = false; keep(); render(); if (!r.ok) modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'); return; }
+      case 'spread': { const sc = work.scenes[ep]; if (!sc || !sc.cuts.length) break; snap(sc, 'spread'); const r = S.spread(sc.cuts, sc.total > 0 ? sc.total : Math.round(S.sumOf(sc.cuts))); saved = false; keep(); render(); if (!r.ok) modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'); return; }
       case 'apply': return render(false);
     }
     render();

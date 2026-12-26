@@ -39,9 +39,28 @@
     const { episodes, ...rest } = w;
     return { ...rest, multi: false, scenes, film };
   }
-  const loadSaved = () => { try { return upgrade(JSON.parse(localStorage.getItem(WORK))); } catch { return null; } };
+  // 12-26 교차 검수 11(대표님 "씬마다 다 남겨"): 영상은 작품 하나의 자리(work.film)가 아니라 만든 컷마다(c.film) 남긴다. 예전 자리는 그 컷으로 옮김
+  function filmsToCuts(w) {
+    if (!w) return w;
+    const f = w.film, c = f && w.scenes && w.scenes[f.scene] && w.scenes[f.scene].cuts[f.cut];
+    if (c && !c.film) { const { scene, cut, ...rest } = f; c.film = { at: 0, ...rest }; }
+    if (w.film !== undefined) w.film = null;
+    return w;
+  }
+  // 12-26 검수 13: 작성 중 작품은 계정마다 따로(공용 기기에서 섞이지 않게). 로그인 전은 예전 이름 그대로
+  const me = () => String(A.acct.email || '').toLowerCase();
+  const workKey = () => me() ? WORK + ':' + me() : WORK;
+  const loadSaved = () => { try { return filmsToCuts(upgrade(JSON.parse(localStorage.getItem(workKey())))); } catch { return null; } };
   { const w = loadSaved(); if (w) { work = w; mode = w.mode; syn = w.synopsis; } }
-  const keep = () => { if (work && !work.example) try { localStorage.setItem(WORK, JSON.stringify(work)); } catch { } };
+  const keep = () => { if (work && !work.example) try { localStorage.setItem(workKey(), JSON.stringify(work)); } catch { } };
+  // 계정이 바뀌면(로그인·로그아웃) 그 계정의 작품으로 바꿔 연다. 로그인 전 쓰던 작품은 그 계정에 작품이 없을 때만 넘긴다
+  function switchWork(fromGuest) {
+    const guest = fromGuest && work && !work.example ? work : null;
+    work = loadSaved(); filmLive.clear();
+    if (!work && guest) { work = guest; keep(); try { localStorage.removeItem(WORK); } catch { } }
+    if (work) { mode = work.mode; syn = work.synopsis; ep = 0; ci = 0; page = Math.max(page, 0); } else { page = -1; syn = ''; }
+    saved = true;
+  }
 
   // ---- 예시 작품 '일곱 갈래의 밤' (크레딧 없이 둘러보기, 시안 그림) ----
   function example() {
@@ -55,6 +74,7 @@
       film: null
     };
   }
+  const filmLive = new Set(); // 지금 기다리는 영상 작업 번호 (같은 작업을 두 번 묻지 않게)
 
   // ---- 그림 ----
   const imgEl = (ref, cls = '', alt = '') => ref && ref.local ? '<span role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" style="background-image:url(' + ref.local + ')"></span>'
@@ -163,10 +183,11 @@
 
   // ---- 위쪽 줄·남은 무료량 ----
   function shell() {
-    const L = status.left || MAX, cr = status.credits ?? MAX.credits, inWork = work && page >= 0;
-    const quota = '<div class="row quota"><span>' + t('left') + '</span>' + [['novel', L.novel, MAX.novel], ['image', L.image, MAX.image], ['video', L.video, MAX.video]].map(([k, v, m]) =>
+    // 12-26 검수 6: 잔액·횟수는 서버 지금 이용 상태 그대로(counted: 무료 개수를 세는지, creditsMax: 분모, 유료는 없음, max: 무료 한도)
+    const MX = { ...MAX, ...(status.max || {}) }, L = status.left || MX, cr = status.credits ?? MX.credits, inWork = work && page >= 0, counted = status.counted ?? !status.paid, crMax = status.creditsMax === undefined ? (status.paid ? null : MX.credits) : status.creditsMax;
+    const quota = '<div class="row quota"><span>' + t('left') + '</span>' + (counted ? [['novel', L.novel, MX.novel], ['image', L.image, MX.image], ['video', L.video, MX.video]] : []).map(([k, v, m]) =>
       '<span tabindex="0" data-tip="' + esc(t('tip.left.' + k)) + '">' + t('kind.' + k) + ' <b>' + v + '/' + m + '</b></span>').join('') +
-      '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + (status.paid ? '' : '/' + MAX.credits) + ' ' + t('kind.credits') + '</em></div>'; // 12-26 유료 계정은 잔액만(무료 체험만 '/400')
+      '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + (crMax ? '/' + crMax : '') + ' ' + t('kind.credits') + '</em></div>'; // 12-26 유료 계정은 잔액만(무료 체험만 '/400')
     $('top').innerHTML = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
       (inWork ? '<i class="divider desk"></i><b class="clip grow" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' +
       (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +
@@ -265,7 +286,7 @@
     // [AI 콘티 짜기]·[AI 모든 그림 그리기]·단계 [AI 다시 만들기]는 이 씬 전체에 작용한다. 한 컷 그림·영상은 오른쪽 편집창에만 있다
     h += '<div class="pad row wrap">' + (s.cuts.length ? redoBtn('conti') : btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti'))) +
       (todo || busy === 'drawAll' ? btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'solid', t('tip.drawAll'), allProg ? 0 : est('image') * todo) : '') +
-      (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (work.film && work.film.scene === ep ? redoBtn('film') + btn('play', t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + '</div>';
+      (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (filmCi(s) >= 0 ? redoBtn('film') + btn('play:' + filmCi(s), t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + '</div>';
     return h;
   }
   function midMap() {
@@ -305,14 +326,14 @@
     if (!s) return pvBar(esc(t('contiWord'))) + form('<p>' + t('needScene') + '</p>');
     const c = s.cuts[ci];
     if (!c) return pvBar(esc(t('contiWord'))) + form('<p>' + t('needCut') + '</p>');
-    const k = String(ci), multi = multiOf() && s.cuts.length >= 2, shot = multi && ci > 0, film = work.film && work.film.scene === ep && work.film.cut === ci; // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
+    const k = String(ci), multi = multiOf() && s.cuts.length >= 2, shot = multi && ci > 0, film = !!c.film, making = !!(c.filmJob && c.filmJob.owner === me()); // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
     return pvBar(esc(t('cutN', { n: ci + 1 }))) + '<div class="stage">' + (c.img ? btn('zoom', imgEl(c.img, 'hero', t('cutN', { n: ci + 1 })), 'viewer', t('tip.zoom')) : '<span class="blank hero">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('noImg')) + '</span>') +
       '<div class="row">' + btn('prev', t('cutPrev'), 'icon', t('tip.cutPrev'), 0, 'left') + '<small>' + fmt(ci) + ' / ' + String(s.cuts.length).padStart(2, '0') + '</small>' + btn('next', t('cutNext'), 'icon', t('tip.cutNext'), 0, 'right') + '<span class="grow"></span>' +
-      (film ? btn('play', t('filmPlay'), '', t('tip.play'), 0, 'play') : '') + (c.img ? btn('zoom', t('zoom'), 'icon', t('tip.zoom'), 0, 'expand') : '') + '</div></div>' +
+      (film ? btn('play:' + k, t('filmPlay'), '', t('tip.play'), 0, 'play') : '') + (c.img ? btn('zoom', t('zoom'), 'icon', t('tip.zoom'), 0, 'expand') : '') + '</div></div>' +
       form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) +
         '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' +
         '<div class="row wrap generate">' + (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? 'solid' : 'primary', t('tip.draw'), est('image'), 'img')) +
-        (c.img && work.mode !== 1 && !shot ? btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: secNow() }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), filmCost(), 'film') : '') + '</div>' +
+        (c.img && work.mode !== 1 && !shot ? (making ? btn('filmWait:' + k, t('filmMaking'), 'solid', t('tip.filmMaking'), 0, 'film') : btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: secNow() }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), filmCost(), 'film')) : '') + '</div>' +
         '<details><summary tabindex="0" data-tip="' + esc(t('tip.cutSettings')) + '">' + t('cutSettings') + '</summary><div class="row wrap">' + btn('up', t('cutUp'), 'solid', t('tip.cutUp'), 0, 'up') + btn('down', t('cutDown'), 'solid', t('tip.cutDown'), 0, 'down') + btn('remove', t('cutRemove'), 'solid', t('tip.cutRemove')) + '</div></details>');
   }
   // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
@@ -361,7 +382,7 @@
   const archCtx = {
     t, esc, lang: () => prefs.lang, work: () => work, noteHidden, noteSet, signed: () => A.signed(), fail: e => fail(e), rerender: () => render(),
     keep: () => { saved = false; keep(); shell(); },
-    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { render(); refresh(); }, e => fail(e)),
+    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(true); render(); refresh(); }, e => fail(e)),
     startFrom: text => { syn = String(text).slice(0, 4000); page = -1; if (work && work.example) work = loadSaved(); render(); scrollTo(0, 0); } // 공식 대본 → 예시로 새 이야기 시작(지금 작품은 그대로)
   };
 
@@ -493,7 +514,7 @@
     if (k === 'conti') return doConti();
     if (k === 'novel') return doNovel();
     if (k === 'draw') return seqGo('redo:draw', redoCuts(), drawOne, cutName);
-    if (k === 'film' && work.film && work.film.scene === ep) return doFilm(String(work.film.cut));
+    if (k === 'film' && filmCi(work.scenes[ep]) >= 0) return doFilm(String(filmCi(work.scenes[ep])));
   }
   // 목차 다시: 아이디어(시놉시스)·형식 그대로 다시 만든다. 뒤 단계(시트·콘티·그림)는 지우지 않고 같은 자리·같은 이름에 남긴다
   // keepText: 처음 [AI 목차 만들기](12-26 시안: 캐릭터 시트를 먼저 볼 수 있음) — 작가가 먼저 적거나 찾은 인물의 소개·외모와 시트 없는 인물도 그대로 둔다
@@ -509,19 +530,54 @@
   let filmKey = '';
   const doFilm = (k, pay = false) => run('film:' + k, async () => {
     filmKey = k;
-    const { s, c, ci } = cutAt(k), multi = multiOf() && s.cuts.length >= 2;
-    // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에. 길이·값은 한 컷 영상과 같다
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: s.cuts.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
-    modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
-    const j = await A.waitJob(r.jobId);
-    work.film = { scene: ep, cut: ci, multi: r.multi ?? multi, assetId: j.assetId, type: 'video/mp4', ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) };
-    setTimeout(play, 0); return { lite: j.lite };
+    const { s, c, ci } = cutAt(k);
+    // 12-26 검수 4: 이 컷 영상이 이미 접수돼 만드는 중이면 새로 주문하지 않고 그 작업을 다시 기다린다
+    if (c.filmJob && c.filmJob.owner === me()) return filmResume(c, ep, true);
+    // 12-26 검수 3: 여러 컷 영상은 빈 컷을 먼저 거르고 고른 엔진 한도(컷 수 6~고른 초)와 견준다. 넘으면 보내기 전에 안내(서버도 자르지 않고 돌려줌)
+    const valid = s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()), multi = multiOf() && valid.length >= 2, shotMax = Math.max(6, secNow());
+    if (multi && valid.length > shotMax) { modal(t('multiMaxT'), '<p>' + esc(t('multiMax', { n: valid.length, max: shotMax })) + '</p><div class="row">' + btn('engines', t('eng.open'), 'primary', t('tip.engOpen'), 0, 'gear') + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>'); return null; }
+    // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: valid.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    // 접수 즉시 작업 번호를 작품·컷·계정과 함께 저장(끊기거나 앱을 닫아도 다시 열면 이어받음). 응답의 multi·shots·seconds·engine을 그대로 남긴다
+    c.filmJob = { jobId: r.jobId, owner: me(), at: Date.now(), multi: !!r.multi, shots: r.shots || 1, ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) }; keep();
+    return filmResume(c, ep, true, r.lite);
   });
-  async function play() {
-    if (!work.film) return;
-    modal(t('filmTitle'), '<div class="movie"><video controls autoplay playsinline data-tip="' + esc(t('tip.video')) + '"></video></div>');
-    try { const u = await A.assetUrl(work.film.assetId); const v = $('dlg').querySelector('video'); if (v) v.src = u; } catch (e) { fail(e); }
+  // 영상 작업 기다리기: 인터넷이 잠깐 끊겨도 같은 작업 번호로 다시 묻는다. 실패로 끝나면 번호를 지우고(크레딧은 서버가 돌려줌) 다시 만들 수 있게
+  async function filmResume(c, sceneAt, show, lite) {
+    const job = c.filmJob; if (!job || filmLive.has(job.jobId)) { if (show) modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>'); return null; }
+    filmLive.add(job.jobId);
+    if (show) modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
+    try {
+      let j;
+      for (let miss = 0; ; miss++) {
+        try { j = await A.waitJob(job.jobId); break; }
+        catch (e) {
+          if (e && e.code === 'network' && miss < 60) { await new Promise(r => setTimeout(r, 5000)); continue; }
+          if (e && (e.code === 'network' || e.code === 'timeout')) throw e; // 번호는 남김: 다시 열거나 [만드는 중]을 누르면 이어받음
+          if (c.filmJob === job) { delete c.filmJob; keep(); } throw e; // 실패·없는 작업
+        }
+      }
+      c.film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
+      if (c.filmJob === job) delete c.filmJob;
+      saved = false; keep();
+      if (show) setTimeout(() => play(c), 0); else if (!$('dlg').open) render();
+      return { lite: j.lite || lite };
+    } finally { filmLive.delete(job.jobId); }
   }
+  // 앱을 다시 열면 이 계정의 기다리던 영상 작업을 이어받는다
+  function resumeFilms() {
+    if (!work || work.example || !A.signed()) return;
+    work.scenes.forEach((sc, si) => sc.cuts.forEach(c => { if (c.filmJob && c.filmJob.owner === me() && !filmLive.has(c.filmJob.jobId)) filmResume(c, si, false).then(() => refresh(), () => { if (!$('dlg').open) render(); }); }));
+  }
+  // 씬에서 가장 나중에 만든 영상의 컷 번호 (없으면 -1)
+  const filmCi = sc => { let k = -1; (sc ? sc.cuts : []).forEach((c, i) => { if (c.film && (k < 0 || (c.film.at || 0) >= (sc.cuts[k].film.at || 0))) k = i; }); return k; };
+  async function play(c) {
+    if (!c || !c.film) { const sc = work.scenes[ep], k = filmCi(sc); c = k >= 0 ? sc.cuts[k] : null; }
+    if (!c || !c.film) return;
+    modal(t('filmTitle'), '<div class="movie"><video controls autoplay playsinline data-tip="' + esc(t('tip.video')) + '"></video></div>');
+    try { const u = await A.assetUrl(c.film.assetId); const v = $('dlg').querySelector('video'); if (v) v.src = u; } catch (e) { fail(e); }
+  }
+
 
   // 저장(클라우드)·PC로 이어 하기(.ndc 묶음)
   async function files() {
@@ -532,7 +588,12 @@
   async function save() {
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>');
     busy = 'save'; shell();
-    try { work.cloud = await A.cloudSave(work.cloud, work.title, await files()); saved = true; keep(); busy = ''; shell(); modal(t('savedT'), '<p>' + t('savedBody') + '</p>', '', 'saved'); }
+    try {
+      const res = await A.cloudSave(work.cloud, work.title, await files()), cf = res.conflicts || []; delete res.conflicts; work.cloud = res; saved = true; keep(); busy = ''; shell();
+      // 12-26 검수 2: 다른 기기에서 같은 파일을 고쳤으면 원본·사본 경로를 나눠 알린다(가운데 창)
+      if (cf.length) return modal(t('conflictT'), '<p>' + esc(t('conflictBody')) + '</p><ul>' + cf.map(x => '<li>' + esc(x.kept === 'mine' ? t('conflictMine', { path: x.path, copy: x.savedAs || '' }) : x.kept === 'server' && !x.savedAs ? t('conflictServer', { path: x.path }) : t('conflictCopy', { path: x.path, copy: x.savedAs || '' })) + '</li>').join('') + '</ul>', 'err');
+      modal(t('savedT'), '<p>' + t('savedBody') + '</p>', '', 'saved');
+    }
     catch (e) { busy = ''; shell(); fail(e); }
   }
   async function download() {
@@ -568,17 +629,15 @@
       btn(a + '!', t('costGo'), 'primary', t('tip.costGo'), n) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
   }
   const redoBtn = k => btn('redo:' + k, busy === 'redo:' + k && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('redo.' + k), 'solid', t('tip.redo.' + k), redoCost(k));
-  // 컷 옮기기·빼기: 이 씬의 영상 자리(work.film.cut)도 같이 옮긴다
+  // 컷 옮기기·빼기: 영상(c.film)은 컷에 붙어 있어 함께 옮겨진다
   function moveCut(d) {
     const arr = work.scenes[ep].cuts, k = ci + d;
     if (!arr[k]) return modal(t('cutEdge'), '<p>' + esc(t('cutEdgeBody')) + '</p>');
     [arr[ci], arr[k]] = [arr[k], arr[ci]];
-    const f = work.film; if (f && f.scene === ep) { if (f.cut === ci) f.cut = k; else if (f.cut === k) f.cut = ci; }
     ci = k; saved = false; keep();
   }
   function removeCut() {
-    const arr = work.scenes[ep].cuts, f = work.film; arr.splice(ci, 1);
-    if (f && f.scene === ep) { if (f.cut === ci) work.film = null; else if (f.cut > ci) f.cut--; }
+    const arr = work.scenes[ep].cuts; arr.splice(ci, 1); // 영상은 컷에 붙어 있어 함께 옮겨지고 빠진다
     ci = Math.max(0, Math.min(ci, arr.length - 1)); saved = false; keep();
   }
   const zoomOf = (title, ref) => { modal(title, '<div class="movie">' + imgEl(ref, 'big', title) + '</div>', 'wide'); fillAssets(); };
@@ -610,8 +669,8 @@
       case 'pc': return modal(t('toPcTitle'), '<p>' + t('pcSteps') + '</p>' + btn('download', t('dlMake'), 'primary', t('tip.download')));
       case 'download': return download();
       case 'save': return save();
-      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { render(); refresh(); }, e => fail(e));
-      case 'logout': return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; render(); });
+      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(true); render(); refresh(); }, e => fail(e));
+      case 'logout': keep(); return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(false); render(); });
       case 'lang': prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; savePrefs(); if (work && work.example) work = example(); break;
       case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;
       case 'notesBack': prefs.hideNotes = {}; savePrefs(); break;
@@ -641,7 +700,7 @@
       case 'who': { const c = work.scenes[ep].cuts[ci], n = work.people[i].name; c.who = (c.who || []).includes(n) ? c.who.filter(x => x !== n) : [...(c.who || []), n]; saved = false; keep(); break; }
       case 'up': case 'down': moveCut(k === 'up' ? -1 : 1); break;
       case 'remove':
-        if (!sure) return modal(t('cutRemove'), '<p>' + esc(t('removeAsk')) + (work.film && work.film.scene === ep && work.film.cut === ci ? ' ' + esc(t('removeFilm')) : '') + '</p><div class="row">' + btn('remove!', t('cutRemove'), 'primary', t('tip.cutRemove')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
+        if (!sure) return modal(t('cutRemove'), '<p>' + esc(t('removeAsk')) + (work.scenes[ep].cuts[ci] && work.scenes[ep].cuts[ci].film ? ' ' + esc(t('removeFilm')) : '') + '</p><div class="row">' + btn('remove!', t('cutRemove'), 'primary', t('tip.cutRemove')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
         removeCut(); break;
       case 'make': return run('make', redoOutline.bind(null, true));
       case 'refind': return refind();
@@ -655,7 +714,8 @@
       case 'drawAll': return drawAll();
       case 'drawAllGo': return drawAllGo(i);
       case 'filmPay': return doFilm(v, true);
-      case 'play': return play();
+      case 'play': return play(v !== undefined && work.scenes[ep] ? work.scenes[ep].cuts[i] : null);
+      case 'filmWait': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; return c && c.filmJob ? run('film:' + v, () => filmResume(c, ep, true)) : null; }
       case 'level': level = i; selected = ''; break;
       case 'apply': return render(false);
     }
@@ -716,6 +776,6 @@
   addEventListener('resize', () => { if (page === 4) render(); });
   addEventListener('beforeunload', e => { if (!saved && work && !work.example && A.signed()) { e.preventDefault(); e.returnValue = ''; } });
 
-  render(); refresh(); setTimeout(newVer, 1500);
+  render(); refresh(); setTimeout(newVer, 1500); setTimeout(resumeFilms, 800);
   if (new URLSearchParams(location.search).has('install')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(installAsk, installEvt ? 0 : 1200); }
 })();

@@ -13,8 +13,9 @@
   function assetNames(work) {
     const out = [];
     work.people.forEach(p => { if (p.sheet) out.push({ id: p.sheet.assetId, name: '캐릭터_' + safe(p.name), ref: p.sheet }); });
-    work.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => { if (c.img) out.push({ id: c.img.assetId, name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }); }));
-    if (work.film) out.push({ id: work.film.assetId, name: '1화_영상', ref: work.film });
+    // 12-26 교차 검수 11(대표님 "씬마다 다 남겨"): 영상도 만든 컷마다 '1화_씬-컷_결과.mp4'로 (NDC-SPEC 결과 칸 '- 영상:' 줄, PC가 그 컷 영상으로 읽음)
+    work.scenes.forEach((s, si) => s.cuts.forEach((c, ci) => { if (c.img) out.push({ id: c.img.assetId, name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }); if (c.film && c.film.assetId) out.push({ id: c.film.assetId, name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.film }); }));
+    if (work.film && work.film.assetId) out.push({ id: work.film.assetId, name: '1화_영상', ref: work.film }); // 예전 판(옮기기 전) 그대로
     return out;
   }
   const pathOf = a => 'assets/' + a.name + '.' + extOf(a.ref.type || '');
@@ -51,7 +52,7 @@
         if (c.text) s += '#### 장면\n' + lines(c.text).join('\n') + '\n';
         if (c.dir) s += '#### 연출 의도\n' + lines(c.dir).join('\n') + '\n';
         if (c.line) s += '#### 대사\n' + lines(c.line).join('\n') + '\n';
-        if (c.img) s += '#### 결과\n- 채택: ![](' + pathOf({ name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }) + ')\n';
+        if (c.img || (c.film && c.film.assetId)) s += '#### 결과\n' + (c.img ? '- 채택: ![](' + pathOf({ name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: c.img }) + ')\n' : '') + (c.film && c.film.assetId ? '- 영상: ![](' + pathOf({ name: '1화_' + (si + 1) + '-' + (ci + 1) + '_결과', ref: { type: c.film.type || 'video/mp4' } }) + ')\n' : '');
       });
     });
     return s;

@@ -1,7 +1,7 @@
 // 나도보드 라이트 서비스 워커: 폰·PC에 앱으로 설치할 수 있게 하는 최소판 (12-24 대표님 "설치할 수 있게해")
 // - 같은 주소(nadotool.com)의 화면 파일만 다룬다. AI 요청·로그인·결제는 다른 주소(나도 서버·구글·결제사)라 손대지 않고 캐시하지도 않는다
 // - 늘 새것 먼저, 인터넷이 없을 때만 저장해 둔 화면. 화면 파일을 바꾸면 아래 판 번호를 올린다
-const CACHE = 'nadolite-20261226-5';
+const CACHE = 'nadolite-20261226-6';
 const SHELL = ['./', 'index.html', 'lite.css', 'i18n.js', 'api.js', 'ndc.js', 'map.js', 'archive.js', 'lite.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'fonts/Pretendard-Regular.subset.woff2', 'fonts/Pretendard-Bold.subset.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(f => new Request(new URL(f, self.registration.scope), { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('nadolite-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

@@ -112,8 +112,13 @@
     for (const f of list) if (missing.includes(f.h)) await call('PUT', '/v1/cloud/blobs/' + f.h, f.bytes, { raw: true, headers: { 'content-type': 'application/octet-stream' } });
     const changes = list.filter(f => hashes[f.path] !== f.h).map(f => ({ path: f.path, h: f.h, b: hashes[f.path] || '' }));
     for (const p of Object.keys(hashes)) if (!list.some(f => f.path === p)) changes.push({ path: p, h: null, b: hashes[p] });
-    if (changes.length) { const c = await call('POST', '/v1/cloud/works/' + id + '/commit', { base: rev, changes }); rev = c.rev; }
-    return { id, rev, hashes: Object.fromEntries(list.map(f => [f.path, f.h])) };
+    // 12-26 교차 검수 2: 서버 답(files·conflicts)대로 기록한다. 충돌로 서버 판이 원래 이름에 남으면(kept 없음·kept=server) 그 경로의 해시는 서버 것으로,
+    //   내 판이 원래 이름이면(kept=mine) 내 것으로. 옆에 생긴 사본(savedAs)은 내 파일 목록에 넣지 않아 다음 저장 때 지우지 않는다
+    let conflicts = [], srv = null;
+    if (changes.length) { const c = await call('POST', '/v1/cloud/works/' + id + '/commit', { base: rev, changes }); rev = c.rev; conflicts = Array.isArray(c.conflicts) ? c.conflicts : []; srv = c.files && typeof c.files === 'object' ? c.files : null; }
+    const out = Object.fromEntries(list.map(f => [f.path, f.h]));
+    for (const x of conflicts) { if (!x || !x.path) continue; if (x.kept === 'mine') continue; const h = srv && srv[x.path] && srv[x.path].h; if (h) out[x.path] = h; else delete out[x.path]; }
+    return { id, rev, hashes: out, conflicts };
   }
 
   root.LiteApi = { API, DEV, acct, call, login, logout, human, waitJob, assetUrl, assetBlob, cloudSave, ApiError, signed: () => !!acct.token };

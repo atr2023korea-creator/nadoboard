@@ -112,3 +112,9 @@ input.pick{margin:0 4px 0 0;vertical-align:middle}table.cmp{margin:6px 0 14px;fo
 .camrefs{gap:8px}.camref{margin:0;width:150px}.camref img,.camref video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid var(--edge);display:block}.camref figcaption{font-size:12px;color:var(--sub);margin-top:3px}
 @keyframes slide{from{transform:translateY(20px);opacity:.7}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:800px){.mapvp{height:62dvh}.map .node{min-height:44px}.vbox{padding:10px;gap:8px}.camrow>div{flex:1 1 140px;min-width:0}.autobar{padding:8px 12px}.autobar .grow{flex-basis:100%}.resf input,.resf select{min-width:0;flex:1 1 45%}.rlist:not(.grid) .rgo{grid-template-columns:110px 1fr}table.cmp th:first-child,table.cmp td:first-child{width:64px}table.script2 .tc,table.script2 .xc{display:none}.pc-hide{display:block!important;color:var(--accent)}.timebar{gap:8px;padding:8px 12px}.timebar small{flex-basis:100%;text-align:left}}
+/* 12-27 나도 클라우드 · AI 변신 */
+dialog.cloud{width:min(1000px,96vw)}.cllist{display:grid;gap:6px}.cllist button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:52px}
+.clpeople{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:10px}.clperson{padding:12px;display:grid;gap:8px;align-content:start}
+.clperson>img,.clperson>.blank{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--edge);border-radius:8px}
+.clforms{display:grid;grid-template-columns:1fr 1fr;gap:8px}.clforms figure{margin:0}.clforms img,.clforms .blank{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--edge);border-radius:6px}.clforms figcaption{font-size:12px;color:var(--sub);margin-top:2px}
+@media(max-width:700px){dialog.cloud{width:100%;max-width:none;border-radius:0}.clpeople{grid-template-columns:1fr}}

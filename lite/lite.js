@@ -72,7 +72,11 @@
   async function adoptLegacy() {
     if (!workOwner || work) return;
     const old = loadFrom(''); if (!old || old.example || !(old.cloud && old.cloud.id)) return;
-    try { const r = await A.call('GET', '/v1/cloud/works'); if (!(r.works || []).some(w => w.id === old.cloud.id)) return; } catch { return; }
+    // 12-27 고침(총괄25): 예전엔 서버에 없는 GET /v1/cloud/works를 불러 늘 실패 → 조용히 건너뜀. 목록은 GET /v1/cloud(works·trash). 19 등급 작품은 넘기지 않음(그대로)
+    let r;
+    try { r = await A.call('GET', '/v1/cloud'); }
+    catch (e) { if (e && e.code === 'no_auth') return; return modal(t('adopt.failT'), '<p>' + esc(t('adopt.fail', { title: old.title || '' })) + '</p><div class="row">' + btn('adoptRetry', t('adopt.retry'), 'primary', t('tip.adoptRetry')) + btn('close', t('close'), '', t('tip.close')) + '</div>', 'err'); }
+    const mine = (r.works || []).find(w => w.id === old.cloud.id); if (!mine || String(mine.rating) === '19') return;
     if (work || me() !== workOwner) return;
     work = old; mode = old.mode; syn = old.synopsis; keep(); try { localStorage.removeItem(WORK); } catch { } render();
   }
@@ -153,7 +157,7 @@
       return modal(t('filmPayT'), '<p>' + esc(t(long ? 'filmLongAsk' : 'filmAsk', v)) + '</p><div class="row">' + btn('filmPay:' + filmKey, t('filmPayGo'), 'primary', t('tip.filmPayGo'), price) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
     }
     if (e && (e.code === 'lite_limit' || e.code === 'no_credits' || e.code === 'trial_full' || e.code === 'lite_full')) { if (e.lite) status = { ...status, ...e.lite }; shell(); return e.code === 'trial_full' || e.code === 'lite_full' ? modal(t('err.title'), '<p>' + esc(t('err.' + e.code)) + '</p>', 'err') : dry(e.why && e.why.kind); }
-    if (e && e.code === 'no_auth') { render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
+    if (e && e.code === 'no_auth') { cloud = null; render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
     if (e && e.code === 'lite_denied' && e.why && e.why.reason === 'trial_human') e.code = 'lite_human'; // 사람 확인만 못 한 경우는 다시 하면 된다
     if (e && e.code === 'lite_sheet_missing') { render(); const who = (e.why && e.why.names || []).join(', '); return modal(t('err.title'), '<p>' + esc(t('err.lite_sheet_missing').replace('{who}', who)) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); }
     const msg = t('err.' + (e && e.code)) !== 'err.' + (e && e.code) ? t('err.' + e.code) : (e && e.message && e.message !== e.code ? e.message : t('err.general'));
@@ -250,7 +254,7 @@
       mediaNames().map((m, i) => btn('mode:' + i, m, mode === i ? 'on' : 'solid', t('tip.mode' + i))).join('') + '</div></fieldset>' +
       '<div><label for="syn">' + t('synLabel') + '</label><textarea id="syn" rows="4" placeholder="' + esc(t('synPh')) + '" data-tip="' + esc(t('tip.syn')) + '">' + esc(syn) + '</textarea></div>' +
       btn('begin', t('toCast'), 'primary big', t('tip.begin'), 0, 'right') + (work && !work.example ? btn('resume', t('resume', { title: esc(work.title) }), 'solid', t('tip.resume')) : '') +
-      btn('example', t('exampleOpen'), 'solid', t('tip.example')) + (A.signed() ? '' : btn('login', t('googleStart'), 'solid', t('tip.login'))) + '<div id="gsi" hidden></div></div></section>';
+      btn('cloud', t('cl.open'), 'solid', t('tip.cloud'), 0, 'folder') + btn('example', t('exampleOpen'), 'solid', t('tip.example')) + (A.signed() ? '' : btn('login', t('googleStart'), 'solid', t('tip.login'))) + '<div id="gsi" hidden></div></div></section>';
   }
 
   // ---- 단계 탭 ----
@@ -970,10 +974,139 @@
   }
   const zoomOf = (title, ref) => { modal(title, '<div class="movie">' + imgEl(ref, 'big', title) + '</div>', 'wide'); fillAssets(); };
 
+  // ==== 12-27 나도 클라우드 (대표님 "라이트에 왜 클라우드가 없지??? 첫화면에 클라우드 넣어줘", 총괄25) ====
+  //  PC 나도보드와 같은 계정 클라우드(GET /v1/cloud, 기존 칸 그대로)에 올린 작품과 캐릭터 시트를 본다. 받기·올리기는 누를 때만(자동 동기화 금지 철칙)
+  //  시트 읽기: 작품설정.md·setting.md·<폴더>/character.md 의 '## 캐릭터' → '### 이름' → '#### 변신: 모습' (NDC-SPEC 1절, PC parseCharacters와 같은 꼴)
+  //  19 등급 작품은 목록에 넣지 않는다(라이트는 일반 작품만, 19는 나도보드19 그대로)
+  let cloud = null; // { works, used, quota, open: { id, name, rev, files, mds: { 경로: 글 }, people } } — 로그아웃·세션 끝이면 지움
+  const clUrls = new Map();
+  const CL_MD = p => /(^|\/)(작품설정|setting)\.md$/i.test(p) || /(^|\/)character\.md$/i.test(p);
+  const clDir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
+  const clNorm = p => { const out = []; for (const s of String(p).split('/')) { if (s === '..') out.pop(); else if (s && s !== '.') out.push(s); } return out.join('/'); };
+  const CL_FORM = /^####[ \t]+(?:(?:변신|모습|form|transformation)[ \t]*[:：][ \t]*)?(.*?)\s*$/i;
+  function clParse(text, md) {
+    const out = [], lines = String(text || '').replace(/\r\n?/g, '\n').split('\n'), pics = s => [...String(s).matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map(x => x[1]);
+    let on = false, en = false, ch = null, cur = null;
+    lines.forEach((line, n) => {
+      let m;
+      if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) { on = /^(캐릭터|등장인물|characters?)$/i.test(m[1].trim()); en = /^characters?$/i.test(m[1].trim()); ch = cur = null; return; }
+      if (!on) return;
+      if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { ch = { name: m[1], look: '', sheets: [], ai: '', md, en, at: n, forms: [] }; out.push(ch); cur = ch; return; }
+      if (!ch) return;
+      if ((m = CL_FORM.exec(line))) { cur = { name: m[1], look: '', sheets: [], ai: '' }; ch.forms.push(cur); return; }
+      if ((m = /^\s*[-*]\s+([^:：]+?)\s*[:：]\s*(.*)$/.exec(line))) {
+        const k = m[1].trim(), ps = pics(m[2]);
+        if (ps.length) { if (/^(시트|sheet)$/i.test(k)) cur.sheets.push(...ps); else if (!cur.ai) cur.ai = ps[0]; return; }
+        if (/^(외모|look)$/i.test(k)) cur.look = m[2].trim();
+        return;
+      }
+      if (/^\s*[-*]\s+!\[[^\]]*\]\(([^)]+)\)\s*$/.test(line) && !cur.ai) cur.ai = pics(line)[0];
+    });
+    for (const x of out.flatMap(c => [c, ...c.forms])) { if (!x.sheets.length && x.ai) x.sheets.push(x.ai); x.sheets = x.sheets.map(p => clNorm(clDir(md) + p)); }
+    return out;
+  }
+  const clFile = (id, h) => A.call('GET', '/v1/cloud/works/' + id + '/files/' + h, undefined, { blob: true });
+  const clHash = (o, p) => { const f = o.files[p] || o.files[(() => { try { return decodeURI(p); } catch { return p; } })()]; return f && f.h; };
+  async function clList() {
+    if (!A.signed()) { cloud = null; return clPaint(); }
+    busy = 'cloud'; clPaint();
+    try { const r = await A.call('GET', '/v1/cloud'); cloud = { works: (r.works || []).filter(w => String(w.rating) !== '19'), used: r.used || 0, quota: r.quota || 0, open: null }; }
+    catch (e) { busy = ''; if (e && e.code === 'no_auth') { cloud = null; return clPaint(); } return fail(e); }
+    busy = ''; clPaint();
+  }
+  async function clOpen(id) {
+    const w = cloud && cloud.works.find(x => x.id === id); if (!w) return;
+    busy = 'cloud'; clPaint();
+    try {
+      const r = await A.call('GET', '/v1/cloud/works/' + id), files = r.files || {}, mds = {};
+      for (const p of Object.keys(files).filter(CL_MD).sort()) mds[p] = await (await clFile(id, files[p].h)).text();
+      cloud.open = { id, name: r.name || w.name, rev: r.rev, files, mds, people: Object.entries(mds).flatMap(([p, s]) => clParse(s, p)) };
+    } catch (e) { busy = ''; clPaint(); return fail(e); }
+    busy = ''; clPaint();
+  }
+  const clSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + 'GB' : n >= 1048576 ? Math.round(n / 1048576) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+  function clPaint() {
+    let body;
+    if (!A.signed()) body = '<p>' + esc(t('cl.needLogin')) + '</p>' + btn('login', t('googleStart'), 'primary', t('tip.login'));
+    else if (busy === 'cloud') body = '<p class="sub">' + esc(t('cl.loading')) + '</p>';
+    else if (!cloud) body = '<p class="sub">' + esc(t('cl.loading')) + '</p>';
+    else if (!cloud.open) body = '<div class="row"><small class="grow">' + esc(t('cl.used', { used: clSize(cloud.used), quota: clSize(cloud.quota) })) + '</small>' + btn('clList', t('cl.reload'), 'solid', t('tip.clReload')) + '</div>' +
+      (cloud.works.length ? '<div class="menu cllist">' + cloud.works.map(w => btn('clOpen:' + w.id, '<b>' + esc(w.name) + '</b><small>' + esc(t('cl.when', { d: w.updatedAt ? new Date(w.updatedAt).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { dateStyle: 'medium', timeStyle: 'short' }) : '-' })) + ' · ' + esc(clSize(w.size || 0)) + '</small>', 'solid', t('tip.clOpen'))).join('') + '</div>' : '<p class="sub">' + esc(t('cl.empty')) + '</p>') +
+      '<p class="detail">' + esc(t('cl.note')) + '</p>';
+    else {
+      const o = cloud.open, pic = (p, alt) => { const h = clHash(o, p); return h ? '<img alt="' + esc(alt) + '" data-cl="' + esc(h) + '">' : '<span class="blank">' + esc(t('cl.noPic')) + '</span>'; };
+      body = '<div class="row">' + btn('clBack', t('cl.back'), 'solid', t('tip.clBack'), 0, 'left') + '<b class="grow">' + esc(o.name) + '</b>' + btn('clOpen:' + o.id, t('cl.reload'), 'solid', t('tip.clReload')) + '</div>' +
+        (o.people.length ? '<div class="clpeople">' + o.people.map((p, i) => '<div class="box clperson"><div class="row"><h3 class="grow">' + esc(p.name) + '</h3>' + (p.sheets.length ? btn('clForm:' + i, t('cl.form'), 'primary', t('tip.clForm'), est('sheet')) : '') + '</div>' +
+          (p.sheets.length ? pic(p.sheets[0], p.name) : '<p class="sub">' + esc(t('cl.noSheet')) + '</p>') +
+          (p.forms.length ? '<div class="clforms">' + p.forms.map(f => '<figure>' + (f.sheets.length ? pic(f.sheets[0], p.name + ' · ' + f.name) : '<span class="blank">' + esc(t('cl.noPic')) + '</span>') + '<figcaption>' + esc(t('cl.formOf', { name: f.name })) + '</figcaption></figure>').join('') + '</div>' : '') + '</div>').join('') + '</div>'
+          : '<p class="sub">' + esc(t('cl.noPeople')) + '</p>');
+    }
+    modal(t('cl.title'), body, 'wide cloud');
+    clFill();
+  }
+  function clFill() {
+    const o = cloud && cloud.open; if (!o) return;
+    document.querySelectorAll('img[data-cl]').forEach(el => { const h = el.dataset.cl, key = o.id + ':' + h;
+      if (!clUrls.has(key)) clUrls.set(key, clFile(o.id, h).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { clUrls.delete(key); throw e; }));
+      clUrls.get(key).then(u => { el.src = u; }, () => { el.replaceWith(Object.assign(document.createElement('span'), { className: 'blank', textContent: t('img.gone') })); }); });
+  }
+  // ---- [AI 변신]: 같은 인물의 얼굴·머리·체형은 그대로, 복장(옷·신발·소품)만 바꾼 새 모습 시트. 원래 시트는 지우거나 덮어쓰지 않고 '#### 변신: 모습'으로 덧붙인다 ----
+  const OUTFITS = ['school', 'suit', 'sport', 'sleep', 'hanbok', 'winter', 'summer'];
+  function clFormAsk(i) {
+    const p = cloud && cloud.open && cloud.open.people[i]; if (!p) return;
+    modal(t('cl.formT', { name: p.name }), '<p class="sub">' + esc(t('cl.formBody')) + '</p><div class="form"><div><label for="clFormName">' + esc(t('cl.formName')) + '</label><input id="clFormName" maxlength="30" value="" placeholder="' + esc(t('cl.formNamePh')) + '" data-tip="' + esc(t('tip.clFormName')) + '"></div>' +
+      '<div><label for="clOutfit">' + esc(t('cl.outfit')) + '</label><textarea id="clOutfit" rows="3" maxlength="400" placeholder="' + esc(t('cl.outfitPh')) + '" data-tip="' + esc(t('tip.clOutfit')) + '"></textarea></div>' +
+      '<div class="row wrap">' + OUTFITS.map(k => btn('clOutfit:' + k, t('cl.o.' + k), 'solid', t('tip.clOutfitPick'))).join('') + '</div>' +
+      '<p class="detail">' + esc(t('cl.formKeep')) + '</p><div class="row">' + btn('clFormGo:' + i, t('cl.formRun'), 'primary', t('tip.clFormRun'), est('sheet')) + btn('clBackOpen', t('cancel'), '', t('tip.cancel')) + '</div></div>');
+  }
+  const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
+  const formFile = (ch, f) => { const s = x => String(x || '').trim().replace(/[\\/:*?"<>|_\s]+/g, '-'); return ch.en ? 'char_' + s(ch.name) + '_' + s(f) + '_sheet' : '캐릭터_' + s(ch.name) + '_' + s(f) + '_시트'; }; // PC formSheetName과 같은 이름
+  async function clFormGo(i) {
+    const o = cloud && cloud.open, p = o && o.people[i], nameBox = $('clFormName'), box = $('clOutfit');
+    const outfit = box ? box.value.trim() : '', fname = (nameBox && nameBox.value.trim() || t('cl.formNameDef')).replace(/[\r\n#]+/g, ' ').slice(0, 30);
+    if (!p) return; if (!outfit) { if (box) box.focus(); return; }
+    if (busy) return; if (!A.signed()) return clPaint();
+    const basePath = p.sheets[0], baseHash = basePath && clHash(o, basePath); if (!baseHash) return modal(t('cl.title'), '<p>' + esc(t('cl.noSheet')) + '</p>');
+    busy = 'clForm'; modal(t('cl.formT', { name: p.name }), '<p class="sub">' + esc(t('cl.making')) + '</p>');
+    try {
+      const r = await liteCall('/v1/lite/sheet-form', { person: { name: p.name, look: p.look || '' }, form: { name: fname, outfit }, base: { work: o.id, path: basePath, hash: baseHash }, lang: prefs.lang, ...engBody('sheet'), requestId: reqId() });
+      if (r && r.lite) status = { ...status, ...r.lite };
+      const blob = await A.assetBlob(r.assetId), bytes = await blob.arrayBuffer(), ext = /png/.test(blob.type) ? 'png' : /jpe?g/.test(blob.type) ? 'jpg' : 'webp';
+      const dir = clDir(p.md); let rel = 'assets/' + formFile(p, fname) + '.' + ext;
+      for (let n = 2; o.files[clNorm(dir + rel)]; n++) rel = 'assets/' + formFile(p, fname) + '_' + n + '.' + ext;
+      const src = o.mds[p.md], crlf = /\r\n/.test(src), lines = src.replace(/\r\n?/g, '\n').split('\n');
+      let end = lines.findIndex((l, n) => n > p.at && /^#{1,3}[ \t]/.test(l)); if (end < 0) end = lines.length;
+      while (end > p.at + 1 && !lines[end - 1].trim()) end--;
+      const w = p.en ? ['Form', 'Look', 'sheet', 'AI sheet'] : ['변신', '외모', '시트', 'AI 변신 시트'];
+      lines.splice(end, 0, '', '#### ' + w[0] + ': ' + fname, '- ' + w[1] + ': ' + outfit.replace(/\s*\n\s*/g, ' '), '- ' + w[2] + ': ![' + w[3] + '](' + rel + ')');
+      const md = new TextEncoder().encode(lines.join(crlf ? '\r\n' : '\n')).buffer, mdH = await sha(md), imgH = await sha(bytes), imgPath = clNorm(dir + rel);
+      const { missing } = await A.call('POST', '/v1/cloud/blobs/missing', { hashes: [mdH, imgH] });
+      for (const [h, b] of [[mdH, md], [imgH, bytes]]) if (missing.includes(h)) await A.call('PUT', '/v1/cloud/blobs/' + h, b, { raw: true, headers: { 'content-type': 'application/octet-stream' } });
+      const c = await A.call('POST', '/v1/cloud/works/' + o.id + '/commit', { base: o.rev, changes: [{ path: imgPath, h: imgH, b: '' }, { path: p.md, h: mdH, b: o.files[p.md].h }] });
+      const kept = (c.conflicts || []).find(x => x && x.path === p.md && x.kept !== 'mine');
+      busy = ''; refresh(); await clOpen(o.id);
+      modal(t('cl.formT', { name: p.name }), '<p>' + esc(kept ? t('cl.formConflict') : t('cl.formDone', { name: fname })) + '</p>' + btn('clBackOpen', t('cl.toWork'), 'primary', t('tip.clBack')));
+    } catch (e) {
+      busy = '';
+      if (e && (e.status === 404 || e.code === 'not_found' || e.code === 'http_404')) return modal(t('cl.formT', { name: p.name }), '<p>' + esc(t('cl.formSoon')) + '</p>' + btn('clBackOpen', t('cl.toWork'), 'solid', t('tip.clBack')));
+      refresh(); return fail(e);
+    }
+  }
+  function cloudAction(k, v) {
+    if (k === 'cloud' || k === 'clList') { if (k === 'cloud' && cloud && !cloud.open) return clPaint(); if (k === 'cloud' && cloud && cloud.open) return clPaint(); return clList(); }
+    if (k === 'clOpen') return clOpen(v);
+    if (k === 'clBack') { if (cloud) cloud.open = null; return clPaint(); }
+    if (k === 'clBackOpen') return clPaint();
+    if (k === 'clForm') return clFormAsk(+v);
+    if (k === 'clOutfit') { const box = $('clOutfit'); if (box) { box.value = t('cl.o.' + v + '.d'); box.focus(); } return; }
+    if (k === 'clFormGo') return clFormGo(+v);
+  }
+
   // ---- 누름 ----
   const AI = ['make', 'refind', 'sheet', 'conti', 'novel', 'draw', 'film'];
   function action(raw) {
     const sure = raw.endsWith('!'), a = sure ? raw.slice(0, -1) : raw, [k, v] = a.split(':'), i = +v;
+    if (k === 'cloud' || /^cl[A-Z]/.test(k)) return cloudAction(k, v);
     if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); const pv = $('pv'); if (pv) { pv.innerHTML = nodePreview(); pv.classList.add('open'); opened = true; } fillAssets(); return; }
     if ($('dlg').open) $('dlg').close();
     // AI 일은 예상 비용을 먼저 보이고, 확인 단추(끝에 !)로 실제로 보낸다
@@ -987,6 +1120,7 @@
     }
     switch (k) {
       case 'close': return;
+      case 'adoptRetry': return adoptLegacy();
       case 'cloudResolve': // 재검수 2: 작가가 직접 고른 해결만 원본을 바꾼다(다른 기기 판은 서버 휴지통 30일)
         if (!sure) return modal(t('conflictFix'), '<p>' + esc(t('conflictFixAsk', { n: Object.keys((work.cloud && work.cloud.pend) || {}).length })) + '</p><div class="row">' + btn('cloudResolve!', t('conflictFixGo'), 'primary', t('tip.conflictFixGo')) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
         if (work.cloud) { work.cloud = { ...work.cloud, pend: {} }; keep(); } return save();
@@ -1001,7 +1135,7 @@
       case 'download': return download();
       case 'save': return save();
       case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e));
-      case 'logout': keep(); return A.logout().then(() => { status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(); render(); });
+      case 'logout': keep(); cloud = null; return A.logout().then(() => { cloud = null; status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(); render(); });
       case 'lang': prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; savePrefs(); if (work && work.example) work = example(); break;
       case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;
       case 'notesBack': prefs.hideNotes = {}; savePrefs(); break;

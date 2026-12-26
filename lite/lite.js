@@ -64,7 +64,7 @@
   }
 
   // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
-  const PATHS = { plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z' };
+  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z' };
   const icon = k => k ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PATHS[k] + '"/></svg>' : '';
 
   // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
@@ -74,6 +74,21 @@
     return '<button data-action="' + a + '" class="' + cls + '" data-tip="' + esc(tip || label) + '"' + (only ? ' aria-label="' + esc(String(label).replace(/<[^>]*>/g, '')) + '"' : '') + (run ? ' disabled' : '') + '>' + (run ? '<i class="busy"></i> ' : icon(ico)) + (only ? '' : label) + (est ? ' <span class="est">· ' + esc(t('est', { n: est })) + '</span>' : '') + '</button>';
   };
   const est = k => status.prices && status.prices[k] ? status.prices[k] : 0;
+  // 12-26 엔진 고르기 (대표님 "라이트도 유저가 고른 엔진에 따라 생산 한도 최대치로"·"무료는 10초 그대로"): 목록은 서버 /v1/me의 imageEngineCatalog(cut·sheet)·videoEngineCatalog를 그대로 읽는다.
+  //   라이트는 일반만(19 묶음 adult-·Spicy, 나도메모 전용 memo-는 뺌, 서버도 받지 않음). 고르지 않으면 서버 기본 엔진·영상 10초
+  let cat = { cut: [], sheet: [], video: [] };
+  const liteEng = r => r && typeof r.k === 'string' && !/^(?:adult-|memo-)|spicy/i.test(r.k) && !r.paused;
+  async function loadCat() {
+    try { const me = await A.call('GET', '/v1/me'), ic = me.imageEngineCatalog || {}; cat = { cut: (ic.cut || []).filter(liteEng), sheet: (ic.sheet || []).filter(liteEng), video: (me.videoEngineCatalog || []).filter(liteEng) }; } catch { }
+  }
+  const engOf = kind => { const k = (prefs.eng || {})[kind] || ''; return cat[kind].some(r => r.k === k) ? k : ''; };
+  const vRow = () => cat.video.find(r => r.k === engOf('video')) || null;
+  const secMax = () => { const r = vRow(); return r ? Math.max(2, r.maxSec || 10) : 10; };
+  const secNow = () => vRow() ? Math.max(2, Math.min(secMax(), Math.round(+(prefs.eng || {}).sec || 10))) : 10;
+  const filmCost = () => { const r = vRow(); return r && r.perSec ? Math.round(r.perSec * secNow()) : est('video'); };
+  const engBody = kind => engOf(kind) ? { engine: engOf(kind) } : {};
+  const vidBody = () => ({ ...(engOf('video') ? { videoEngine: engOf('video') } : {}), seconds: secNow() });
+  const engName = r => (r.label && (r.label[prefs.lang] || r.label.ko)) || r.k;
   const pcLink = () => '<a class="btn" href="../download.html" data-tip="' + esc(t('tip.getPc')) + '">' + t('getPc') + '</a>';
 
   // ---- 가운데 창 (오류도 여기, 작은 글씨로 띄우지 않음) ----
@@ -91,11 +106,12 @@
     modal(t('dry.title'), '<p>' + (kind ? t('dry.kind', { what: t('kind.' + kind) }) + ' ' : '') + t('dry.body') + '</p><div class="row">' + btn('plans', t('plans'), 'primary', t('tip.plans')) + pcLink() + '</div>');
   }
   function fail(e) {
-    if (e && e.code === 'lite_limit' && e.why && (e.why.reason === 'lite_video' || e.why.reason === 'lite_video_credits') && filmKey) {
+    if (e && e.code === 'lite_limit' && e.why && (e.why.reason === 'lite_video' || e.why.reason === 'lite_video_long' || e.why.reason === 'lite_video_credits') && filmKey) {
       if (e.lite) status = { ...status, ...e.lite }; shell();
       const w = e.why, have = w.credits ?? status.credits ?? 0, price = w.price || est('video');
-      if (w.reason === 'lite_video_credits' || have < price) return modal(t('filmPayT'), '<p>' + esc(t('filmShort', { short: w.short || Math.max(0, price - have), have, price })) + '</p>', 'err');
-      return modal(t('filmPayT'), '<p>' + esc(t('filmAsk', { have, price })) + '</p><div class="row">' + btn('filmPay:' + filmKey, t('filmPayGo'), 'primary', t('tip.filmPayGo'), price) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
+      const long = w.reason === 'lite_video_long' || (w.seconds || 0) > (w.freeMax || 10), v = { have, price, s: w.seconds || secNow(), free: w.freeMax || 10 }; // 12-26 10초보다 긴 영상은 크레딧으로만
+      if (w.reason === 'lite_video_credits' || have < price) return modal(t('filmPayT'), '<p>' + esc(t(long ? 'filmLongShort' : 'filmShort', { ...v, short: w.short || Math.max(0, price - have) })) + '</p>', 'err');
+      return modal(t('filmPayT'), '<p>' + esc(t(long ? 'filmLongAsk' : 'filmAsk', v)) + '</p><div class="row">' + btn('filmPay:' + filmKey, t('filmPayGo'), 'primary', t('tip.filmPayGo'), price) + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>');
     }
     if (e && (e.code === 'lite_limit' || e.code === 'no_credits' || e.code === 'trial_full' || e.code === 'lite_full')) { if (e.lite) status = { ...status, ...e.lite }; shell(); return e.code === 'trial_full' || e.code === 'lite_full' ? modal(t('err.title'), '<p>' + esc(t('err.' + e.code)) + '</p>', 'err') : dry(e.why && e.why.kind); }
     if (e && e.code === 'no_auth') { render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
@@ -160,6 +176,7 @@
   async function refresh() {
     if (!A.signed()) return;
     try { const s = await A.call('GET', '/v1/lite/status'); status = s; shell(); } catch (e) { if (e.code === 'no_auth') render(); }
+    await loadCat(); if (page === 3) render();
   }
   // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
   // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
@@ -171,10 +188,19 @@
     modal(t('upd.title'), '<p>' + esc(t('upd.body', { v: r.version || String(r.code) })) + '</p>' + (notes ? '<p class="detail" style="white-space:pre-wrap">' + esc(notes) + '</p>' : '') +
       '<div class="row">' + btn('reload:' + r.code, t('upd.go'), 'primary', t('tip.updGo')) + (r.force ? '' : btn('updLater:' + r.code, t('upd.later'), '', t('tip.updLater'))) + '</div>');
   }
+  function engines() {
+    const sel = (kind, label, tip) => '<div><label for="eng-' + kind + '">' + esc(label) + '</label><select id="eng-' + kind + '" data-eng="' + kind + '" data-tip="' + esc(tip) + '"><option value="">' + esc(t('eng.auto')) + '</option>' +
+      cat[kind].map(r => '<option value="' + esc(r.k) + '"' + (engOf(kind) === r.k ? ' selected' : '') + '>' + esc(engName(r)) + (kind === 'video' && r.maxSec ? ' · ' + esc(t('eng.upTo', { s: r.maxSec })) : '') + (kind === 'video' && r.multiShot ? ' · ' + esc(t('eng.multi')) : '') + '</option>').join('') + '</select></div>';
+    const vr = vRow(), secs = []; for (let x = 2; x <= secMax(); x++) secs.push(x);
+    modal(t('eng.title'), '<div class="form">' + sel('cut', t('eng.cut'), t('tip.engCut')) + sel('sheet', t('eng.sheet'), t('tip.engSheet')) + sel('video', t('eng.video'), t('tip.engVideo')) +
+      '<div><label for="eng-sec">' + esc(t('eng.sec')) + '</label><select id="eng-sec" data-eng="sec" data-tip="' + esc(t('tip.engSec')) + '"' + (vr ? '' : ' disabled') + '>' + (vr ? secs : [10]).map(x => '<option value="' + x + '"' + (x === secNow() ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + '</option>').join('') + '</select></div>' +
+      '<p class="detail">' + esc(vr ? (status.paid ? t('eng.paidNote', { s: secMax() }) : t('eng.freeNote')) : t('eng.noVideo')) + (work && work.multi && vr && !vr.multiShot ? ' ' + esc(t('eng.noMulti')) : '') + '</p></div>' +
+      '<div class="row">' + btn('close', t('eng.done'), 'primary', t('tip.engDone')) + '</div>');
+  }
   function menu() {
     const n = Object.keys(prefs.hideNotes || {}).length, inWork = work && page >= 0;
     modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
-      (standalone() ? '' : btn('install', t('install'), 'solid', t('tip.install'))) + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', 'solid', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), 'solid', t('tip.tips')) +
+      (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + (standalone() ? '' : btn('install', t('install'), 'solid', t('tip.install'))) + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', 'solid', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), 'solid', t('tip.tips')) +
       (n ? btn('notesBack', t('notesBack', { n }), 'solid', t('tip.notesBack')) : '') + (A.signed() ? btn('logout', t('logout'), 'solid', t('tip.logout')) : btn('login', t('googleLogin'), 'solid', t('tip.login'))) + '</div><p class="detail">' + esc(t('pcOnly')) + '</p>');
   }
 
@@ -209,7 +235,7 @@
 
   // ---- 가운데: 지금 탭의 목록 ----
   const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.scenes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
-  const multiOf = () => !!(work && work.multi && work.mode === 2); // 여러 컷 영상 작품: 첫 컷만 그림, 그 그림으로 씬의 모든 컷을 영상 하나에
+  const multiOf = () => !!(work && work.multi && work.mode === 2 && (!vRow() || vRow().multiShot)); // 12-26 여러 컷 영상은 멀티샷을 받는 영상 엔진에서만(고르지 않으면 서버 기본 멀티샷 엔진), 아니면 한 컷 영상 // 여러 컷 영상 작품: 첫 컷만 그림, 그 그림으로 씬의 모든 컷을 영상 하나에
   const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')); }).join(' · ');
   const nextBtn = i => i === 1 ? btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right') : i === 2 ? btn('go:3', work.mode === 1 ? t('toNovel') : t('toBoard'), 'solid', work.mode === 1 ? t('tip.toNovel') : t('tip.toBoard'), 0, 'right') : btn('go:1', t('toCast'), 'solid', t('tip.toCast'), 0, 'right');
   function midSyn() {
@@ -239,7 +265,7 @@
     // [AI 콘티 짜기]·[AI 모든 그림 그리기]·단계 [AI 다시 만들기]는 이 씬 전체에 작용한다. 한 컷 그림·영상은 오른쪽 편집창에만 있다
     h += '<div class="pad row wrap">' + (s.cuts.length ? redoBtn('conti') : btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti'))) +
       (todo || busy === 'drawAll' ? btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'solid', t('tip.drawAll'), allProg ? 0 : est('image') * todo) : '') +
-      (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (work.film && work.film.scene === ep ? redoBtn('film') + btn('play', t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + '</div>';
+      (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (work.film && work.film.scene === ep ? redoBtn('film') + btn('play', t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + '</div>';
     return h;
   }
   function midMap() {
@@ -286,7 +312,7 @@
       form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) +
         '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' +
         '<div class="row wrap generate">' + (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? 'solid' : 'primary', t('tip.draw'), est('image'), 'img')) +
-        (c.img && work.mode !== 1 && !shot ? btn('film:' + k, multi ? t('filmMulti') : t('filmMake'), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), est('video'), 'film') : '') + '</div>' +
+        (c.img && work.mode !== 1 && !shot ? btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: secNow() }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), filmCost(), 'film') : '') + '</div>' +
         '<details><summary tabindex="0" data-tip="' + esc(t('tip.cutSettings')) + '">' + t('cutSettings') + '</summary><div class="row wrap">' + btn('up', t('cutUp'), 'solid', t('tip.cutUp'), 0, 'up') + btn('down', t('cutDown'), 'solid', t('tip.cutDown'), 0, 'down') + btn('remove', t('cutRemove'), 'solid', t('tip.cutRemove')) + '</div></details>');
   }
   // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
@@ -372,14 +398,14 @@
     return r;
   });
   async function sheetOne(i) {
-    const p = work.people[i], r = await liteCall('/v1/lite/sheet', { work: ctxWork(), person: { name: p.name, bio: p.bio, look: p.look || '' }, requestId: reqId() });
+    const p = work.people[i], r = await liteCall('/v1/lite/sheet', { work: ctxWork(), person: { name: p.name, bio: p.bio, look: p.look || '' }, ...engBody('sheet'), requestId: reqId() });
     p.sheet = { assetId: r.assetId, type: r.type || 'image/webp', label: r.label || '' }; return r; // label: 컷 그림에서 이름 대신 부를 말(나이·성별·머리·옷)
   }
   const doConti = i => run(i === undefined ? 'conti' : 'conti:' + i, async () => {
     const at = i === undefined ? ep : i, e = work.scenes[at];
     // 무료 체험 중에는 컷 수를 남은 그림 수 안으로(12-24 대표님 "남은 그림 한도내에서 콘티 짜게"): 아직 시트가 없는 인물 몫을 빼고 보낸다. 서버가 자기가 아는 남은 수와 견줘 작은 값으로 맞춘다
     const free = !status.paid, maxCuts = free ? Math.max(0, ((status.left || MAX).image || 0) - work.people.filter(p => !(p.sheet && p.sheet.assetId)).length) : undefined;
-    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts } : {}), requestId: reqId() });
+    const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts } : {}), ...(multiOf() ? vidBody() : {}), requestId: reqId() });
     const list = r.cuts || (r.scenes || []).flatMap(s => s.cuts); // 서버가 씬 하나의 컷 목록을 준다(예전 서버는 scenes)
     e.heading = r.heading ?? ((r.scenes || [])[0] || {}).heading ?? e.heading ?? '';
     e.cuts = list.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null }));
@@ -394,7 +420,7 @@
   const doDraw = k => run('draw:' + k, () => drawOne(k));
   async function drawOne(k) {
     const { s, c, ci } = cutAt(k), prev = s.cuts[ci - 1];
-    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), ...(archFor(s, c).length ? { archive: archFor(s, c) } : {}), requestId: reqId() });
+    const r = await liteCall('/v1/lite/image', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), prev: prev ? { text: prev.text, who: prev.who || [], assetId: prev.img && prev.img.assetId || '' } : null, sheets: sheetsFor(), near: nearFor(ci), ...(archFor(s, c).length ? { archive: archFor(s, c) } : {}), ...engBody('cut'), requestId: reqId() });
     // 12-25 총괄24(PC 70fe06a6과 같은 고침): 그림 AI에 실제로 보낸 글(첨부 안내·시트 번호 포함)을 컷에 남겨, 묶음 내려받기 때 제작 기록(.nado-process)에 적는다
     c.img = { assetId: r.assetId, type: r.type || 'image/webp', ...(r.sent ? { sent: String(r.sent), refs: r.refs || 0, at: Date.now() } : {}), ...(Array.isArray(r.archiveDropped) && r.archiveDropped.length ? { dropped: r.archiveDropped.filter(x => x && (x.title || x.assetId)).slice(0, 6).map(x => ({ title: String(x.title || x.assetId), reason: x.reason === 'person_in_ref' ? 'person_in_ref' : 'no_room' })) } : {}) }; return r;
   }
@@ -452,7 +478,7 @@
   }
   // ---- [AI 다시 만들기]: 단계 전체를 같은 입력(아이디어·앞 단계 결과)으로 새로. 누르기 전에 가운데 창으로 확인, 무료 한도·크레딧 규칙은 그대로 ----
   const redoCuts = () => work.scenes[ep].cuts.map((c, ci) => String(ci)).filter(k => !(multiOf() && +k > 0));
-  const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : est('video');
+  const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : filmCost();
   function redoAsk(k) {
     if (busy) return;
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -485,10 +511,10 @@
     filmKey = k;
     const { s, c, ci } = cutAt(k), multi = multiOf() && s.cuts.length >= 2;
     // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에. 길이·값은 한 컷 영상과 같다
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: s.cuts.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), seconds: 10, ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c), ...(multi ? { shots: s.cuts.map(cutBody) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
     modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>');
     const j = await A.waitJob(r.jobId);
-    work.film = { scene: ep, cut: ci, multi, assetId: j.assetId, type: 'video/mp4' };
+    work.film = { scene: ep, cut: ci, multi: r.multi ?? multi, assetId: j.assetId, type: 'video/mp4', ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) };
     setTimeout(play, 0); return { lite: j.lite };
   });
   async function play() {
@@ -564,15 +590,17 @@
     if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); const pv = $('pv'); if (pv) { pv.innerHTML = nodePreview(); pv.classList.add('open'); opened = true; } fillAssets(); return; }
     if ($('dlg').open) $('dlg').close();
     // AI 일은 예상 비용을 먼저 보이고, 확인 단추(끝에 !)로 실제로 보낸다
+    if (k === 'film' && !sure && !status.paid && secNow() > 10) return doFilm(v); // 12-26 무료의 10초 넘는 영상: 서버가 돌려준 '남은 크레딧 써서 만들까요' 창이 값 확인을 대신함
     if (AI.includes(k) && !sure) {
       if (k === 'sheet') { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return costAsk(a, t('sheetMake') + ' · ' + p.name, est('sheet')); }
       if (k === 'make' && !(work.synopsis || '').trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>');
       const what = { make: t('makeOutline'), refind: t('peopleFind'), conti: t('contiMake'), novel: t('novelMake'), draw: t('drawMake') + ' · ' + t('cutN', { n: i + 1 }), film: t('filmMake') + ' · ' + t('cutN', { n: i + 1 }) }[k];
-      const n = { make: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: est('video') }[k];
+      const n = { make: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: filmCost() }[k];
       return costAsk(a, what, n);
     }
     switch (k) {
       case 'close': return;
+      case 'engines': return engines();
       case 'updLater': prefs.seenVer = i; savePrefs(); return;
       case 'reload': prefs.seenVer = i; savePrefs(); return location.reload();
       case 'menu': return menu();
@@ -657,7 +685,7 @@
     }
     saved = false; keep(); shell(); soft();
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; render(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; render(); } });
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');

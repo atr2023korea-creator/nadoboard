@@ -120,9 +120,13 @@
   const vRow = () => cat.video.find(r => r.k === engOf('video')) || null;
   const secMax = () => { const r = vRow(); return r ? Math.max(2, r.maxSec || 10) : 10; };
   const secNow = () => vRow() ? Math.max(2, Math.min(secMax(), Math.round(+(prefs.eng || {}).sec || 10))) : 10;
-  const filmCost = () => { const r = vRow(); return r && r.perSec ? Math.round(r.perSec * secNow()) : est('video'); };
+  // 12-26 L2: 영상 엔진이 만드는 길이(vsec)는 컷마다. 정하지 않으면 영상 작품은 대본 시간, 그 밖은 [엔진 고르기]의 길이. 엔진 한도 안(고르지 않으면 10초)
+  const secCap = () => vRow() ? secMax() : 10;
+  const vsecOf = c => { const want = c && +c.vsec > 0 ? +c.vsec : c && work && work.mode === 2 ? Math.round(S.secOf(c)) : secNow(); return Math.max(2, Math.min(secCap(), Math.round(want))); };
+  const multiSec = cuts => Math.max(2, Math.min(secCap(), Math.round(S.sumOf(cuts))));
+  const filmCost = (c, sec) => { const r = vRow(), n = sec || (c ? vsecOf(c) : secNow()); return r && r.perSec ? Math.round(r.perSec * n) : est('video'); };
   const engBody = kind => engOf(kind) ? { engine: engOf(kind) } : {};
-  const vidBody = () => ({ ...(engOf('video') ? { videoEngine: engOf('video') } : {}), seconds: secNow() });
+  const vidBody = sec => ({ ...(engOf('video') ? { videoEngine: engOf('video') } : {}), seconds: sec || secNow() });
   const engName = r => (r.label && (r.label[prefs.lang] || r.label.ko)) || r.k;
   const pcLink = () => '<a class="btn" href="../download.html" data-tip="' + esc(t('tip.getPc')) + '">' + t('getPc') + '</a>';
 
@@ -366,8 +370,27 @@
       form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) + camFields(c, k) +
         '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' +
         '<div class="row wrap generate">' + (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? 'solid' : 'primary', t('tip.draw'), est('image'), 'img')) +
-        (c.img && work.mode !== 1 && !shot ? (making ? btn('filmWait:' + k, t('filmMaking'), 'solid', t('tip.filmMaking'), 0, 'film') : btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: secNow() }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), filmCost(), 'film')) : '') + '</div>' +
+        '</div>' + (c.img && work.mode !== 1 && !shot ? videoBox(s, c, k, multi, making) : '') +
         '<details><summary tabindex="0" data-tip="' + esc(t('tip.cutSettings')) + '">' + t('cutSettings') + '</summary><div class="row wrap">' + btn('up', t('cutUp'), 'solid', t('tip.cutUp'), 0, 'up') + btn('down', t('cutDown'), 'solid', t('tip.cutDown'), 0, 'down') + btn('remove', t('cutRemove'), 'solid', t('tip.cutRemove')) + '</div></details>');
+  }
+  // 12-26 L2 영상 칸: 엔진·길이·화질·비율·소리·비용 한 줄, 방식, 보낼 순서, 지난 영상과 달라진 것, [AI 영상 만들기]
+  const srcOf = (c, sec) => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: (c.who || []).join(','), shot: c.shot || '', move: c.move === 'custom' ? 'custom:' + (c.moveText || '') : c.move || '', img: c.img && c.img.assetId || '', eng: engOf('video'), sec, sheets: sheetsFor().map(x => x.name + '=' + x.assetId).join(',') });
+  const SRC_KEYS = [['text', 'f.text'], ['dir', 'f.dir'], ['line', 'f.line'], ['who', 'f.who'], ['shot', 'f.shot'], ['move', 'f.move'], ['img', 'v.firstImg'], ['eng', 'eng.video'], ['sec', 'v.len'], ['sheets', 'v.sheets']];
+  function videoBox(s, c, k, multi, making) {
+    const r = vRow(), valid = multi ? s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()) : null, sec = multi ? multiSec(valid) : vsecOf(c), cost = filmCost(c, sec);
+    const secs = []; for (let x = 2; x <= secCap(); x++) secs.push(x);
+    const line = [r ? engName(r) : t('eng.auto'), t('eng.secN', { s: sec }), t('v.res'), work.mode === 2 ? '16:9' : '9:16', t('v.sound'), cost ? t('est', { n: cost }) : ''].filter(Boolean).join(' · ');
+    const who = (c.who || []).map(n => work.people.find(p => p.name === n)).filter(p => p && p.sheet && p.sheet.assetId);
+    const order = ['<li>' + esc(t('v.ordFirst', { n: ci + 1 })) + '</li>', ...(who.length ? who.map(p => '<li>' + esc(t('v.ordSheet', { name: p.name })) + '</li>') : sheetsFor().length ? ['<li>' + esc(t('v.ordNear')) + '</li>'] : [])].join('');
+    const was = c.film && c.film.src, now = srcOf(c, sec), diff = was ? SRC_KEYS.filter(([x]) => (was[x] ?? '') !== (now[x] ?? '')).map(([, l]) => t(l)) : [];
+    return '<fieldset class="vbox"><legend>' + esc(t('v.title')) + '</legend><p class="vline" tabindex="0" data-tip="' + esc(t('tip.vline')) + '">' + esc(line) + '</p>' +
+      '<div class="row wrap camrow">' + (multi ? '<p class="sub grow">' + esc(t('v.multiLen', { s: sec, n: valid.length })) + '</p>' : '<div class="grow"><label for="f-vsec' + k + '">' + esc(t('v.len')) + '</label><select id="f-vsec' + k + '" data-cutf="vsec:' + k + '" data-tip="' + esc(t('tip.vsec', { s: S.secOf(c) })) + '">' + secs.map(x => '<option value="' + x + '"' + (x === sec ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + (work.mode === 2 && x === Math.round(S.secOf(c)) ? ' · ' + esc(t('v.scriptSec')) : '') + '</option>').join('') + '</select></div>') +
+      '<div class="grow"><label for="f-vmode' + k + '">' + esc(t('v.mode')) + '</label><select id="f-vmode' + k + '" data-tip="' + esc(t('tip.vmode')) + '"><option>' + esc(t('v.mode.auto')) + '</option>' + ['first', 'sheet', 'text'].map(x => '<option disabled>' + esc(t('v.mode.' + x)) + ' · ' + esc(t('v.soon')) + '</option>').join('') + '</select></div>' +
+      (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + '</div>' +
+      '<div class="vsub"><small tabindex="0" data-tip="' + esc(t('tip.vorder')) + '">' + esc(t('v.order')) + '</small><ol>' + order + '</ol></div>' +
+      (was ? '<div class="vsub"><small tabindex="0" data-tip="' + esc(t('tip.vdiff')) + '">' + esc(t('v.diff')) + '</small><p class="sub">' + esc(diff.length ? diff.join(' · ') : t('v.same')) + '</p></div>' : '') +
+      '<p class="detail">' + esc(t('v.split')) + '</p>' +
+      '<div class="row wrap generate">' + (making ? btn('filmWait:' + k, t('filmMaking'), 'solid', t('tip.filmMaking'), 0, 'film') : btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: sec }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), cost, 'film')) + '</div></fieldset>';
   }
   // 12-26 L1 컷 편집창의 대본 표 칸: 대본 시간·잠그기(영상), 샷 크기, 카메라 무빙(영상, 직접 쓰기)
   function camFields(c, k) {
@@ -546,7 +569,7 @@
   }
   // ---- [AI 다시 만들기]: 단계 전체를 같은 입력(아이디어·앞 단계 결과)으로 새로. 누르기 전에 가운데 창으로 확인, 무료 한도·크레딧 규칙은 그대로 ----
   const redoCuts = () => work.scenes[ep].cuts.map((c, ci) => String(ci)).filter(k => !(multiOf() && +k > 0));
-  const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : filmCost();
+  const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : filmCost(work.scenes[ep] && work.scenes[ep].cuts[filmCi(work.scenes[ep])]);
   function redoAsk(k) {
     if (busy) return;
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -581,12 +604,12 @@
     // 12-26 검수 4: 이 컷 영상이 이미 접수돼 만드는 중이면 새로 주문하지 않고 그 작업을 다시 기다린다
     if (c.filmJob && c.filmJob.owner === me()) return filmResume(c, ep, true);
     // 12-26 검수 3: 여러 컷 영상은 빈 컷을 먼저 거르고 고른 엔진 한도(컷 수 6~고른 초)와 견준다. 넘으면 보내기 전에 안내(서버도 자르지 않고 돌려줌)
-    const valid = s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()), multi = multiOf() && valid.length >= 2, shotMax = Math.max(6, secNow());
+    const valid = s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()), multi = multiOf() && valid.length >= 2, sec = multi ? multiSec(valid) : vsecOf(c), shotMax = Math.max(6, sec);
     if (multi && valid.length > shotMax) { modal(t('multiMaxT'), '<p>' + esc(t('multiMax', { n: valid.length, max: shotMax })) + '</p><div class="row">' + btn('engines', t('eng.open'), 'primary', t('tip.engOpen'), 0, 'gear') + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>'); return null; }
     // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    const r = await liteCall('/v1/lite/video', { work: ctxWork(), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci), ...vidBody(sec), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
     // 접수 즉시 작업 번호를 작품·컷·계정과 함께 저장(끊기거나 앱을 닫아도 다시 열면 이어받음). 응답의 multi·shots·seconds·engine을 그대로 남긴다
-    c.filmJob = { jobId: r.jobId, owner: me(), at: Date.now(), multi: !!r.multi, shots: r.shots || 1, ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) }; keep();
+    c.filmJob = { jobId: r.jobId, owner: me(), at: Date.now(), multi: !!r.multi, shots: r.shots || 1, src: srcOf(c, sec), ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) }; keep();
     return filmResume(c, ep, true, r.lite);
   });
   // 영상 작업 기다리기: 인터넷이 잠깐 끊겨도 같은 작업 번호로 다시 묻는다. 실패로 끝나면 번호를 지우고(크레딧은 서버가 돌려줌) 다시 만들 수 있게
@@ -604,7 +627,8 @@
           if (c.filmJob === job) { delete c.filmJob; keep(); } throw e; // 실패·없는 작업
         }
       }
-      c.film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
+      if (c.film && c.film.assetId) c.filmHist = [c.film, ...(c.filmHist || [])].slice(0, 5); // 지난 영상도 지우지 않고 컷마다 5개까지(결과 모아 보기에서 다시 볼 수 있게)
+      c.film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), ...(job.src ? { src: job.src } : {}), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
       if (c.filmJob === job) delete c.filmJob;
       saved = false; keep();
       if (show) setTimeout(() => play(c), 0); else if (!$('dlg').open) render();
@@ -698,12 +722,12 @@
     if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); const pv = $('pv'); if (pv) { pv.innerHTML = nodePreview(); pv.classList.add('open'); opened = true; } fillAssets(); return; }
     if ($('dlg').open) $('dlg').close();
     // AI 일은 예상 비용을 먼저 보이고, 확인 단추(끝에 !)로 실제로 보낸다
-    if (k === 'film' && !sure && !status.paid && secNow() > 10) return doFilm(v); // 12-26 무료의 10초 넘는 영상: 서버가 돌려준 '남은 크레딧 써서 만들까요' 창이 값 확인을 대신함
+    if (k === 'film' && !sure && !status.paid && work.scenes[ep] && work.scenes[ep].cuts[i] && vsecOf(work.scenes[ep].cuts[i]) > 10 && !(multiOf() && work.scenes[ep].cuts.length >= 2)) return doFilm(v); // 12-26 무료의 10초 넘는 영상: 서버가 돌려준 '남은 크레딧 써서 만들까요' 창이 값 확인을 대신함
     if (AI.includes(k) && !sure) {
       if (k === 'sheet') { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return costAsk(a, t('sheetMake') + ' · ' + p.name, est('sheet')); }
       if (k === 'make' && !(work.synopsis || '').trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>');
-      const what = { make: t('makeOutline'), refind: t('peopleFind'), conti: t('contiMake'), novel: t('novelMake'), draw: t('drawMake') + ' · ' + t('cutN', { n: i + 1 }), film: t('filmMake') + ' · ' + t('cutN', { n: i + 1 }) }[k];
-      const n = { make: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: filmCost() }[k];
+      const what = { make: t('makeOutline'), refind: t('peopleFind'), conti: t('contiMake'), novel: t('novelMake'), draw: t('drawMake') + ' · ' + t('cutN', { n: i + 1 }), film: t('filmMake') + ' · ' + t('cutN', { n: i + 1 }) + ' · ' + t('eng.secN', { s: work.scenes[ep] && work.scenes[ep].cuts[i] ? vsecOf(work.scenes[ep].cuts[i]) : secNow() }) }[k];
+      const n = { make: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: filmCost(work.scenes[ep] && work.scenes[ep].cuts[i]) }[k];
       return costAsk(a, what, n);
     }
     switch (k) {
@@ -804,7 +828,7 @@
   document.addEventListener('change', e => {
     const d = e.target.dataset || {};
     // 12-26 L1 대본 표 고르기: 컷 샷 크기·카메라 무빙·대본 시간, 씬 총 시간·컷 수
-    if (d.cutf && work && work.scenes[ep]) { const [f, n] = d.cutf.split(':'), c = work.scenes[ep].cuts[+n]; if (!c) return; if (f === 'sec') c.sec = +e.target.value; else if (e.target.value) c[f] = e.target.value; else delete c[f]; saved = false; keep(); shell(); if (f === 'move' && e.target.closest('#pv')) return render(); soft(); return; }
+    if (d.cutf && work && work.scenes[ep]) { const [f, n] = d.cutf.split(':'), c = work.scenes[ep].cuts[+n]; if (!c) return; if (f === 'sec' || f === 'vsec') c[f] = +e.target.value; else if (e.target.value) c[f] = e.target.value; else delete c[f]; saved = false; keep(); shell(); if ((f === 'move' || f === 'vsec' || f === 'shot') && e.target.closest('#pv')) return render(); soft(); return; }
     if (d.scene && work && work.scenes[ep]) { const sc = work.scenes[ep], v = +e.target.value || 0; sc[d.scene] = v; if (d.scene === 'total' && v > 0) { const r = S.spread(sc.cuts, v); if (!r.ok) setTimeout(() => modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'), 0); } saved = false; keep(); render(); return; }
     onChange(e);
   });

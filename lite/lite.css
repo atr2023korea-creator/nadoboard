@@ -98,5 +98,6 @@ table.script2 th.tc{width:92px}table.script2 th.xc{width:150px}table.script2 td.
 .cellsel{width:100%;padding:4px 5px;font-size:13px;background:#191c1f}
 td .lockb{min-height:26px;padding:2px;margin-top:4px;color:var(--sub)}td .lockb.on{color:var(--accent);background:none}tr.locked td:first-child{box-shadow:inset 3px 0 var(--accent)}
 .pc-hide{display:none!important}.camrow{gap:10px;align-items:flex-end}.camrow>div{min-width:120px}.camrow button{min-height:39px}
+.vbox{border:1px solid var(--edge);border-radius:8px;padding:12px;display:grid;gap:10px;background:#181b1e}.vbox legend{padding:0 6px;color:var(--ink);font-weight:600}.vline{font-size:13px;color:var(--accent);line-height:1.5}.vsub ol{margin:4px 0 0;padding-left:20px;font-size:13px}.vsub ol li{margin:2px 0}.vbox .generate{margin:0}
 @keyframes slide{from{transform:translateY(20px);opacity:.7}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:800px){table.script2 .tc,table.script2 .xc{display:none}.pc-hide{display:block!important;color:var(--accent)}.timebar{gap:8px;padding:8px 12px}.timebar small{flex-basis:100%;text-align:left}}

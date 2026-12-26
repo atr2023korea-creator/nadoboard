@@ -100,5 +100,10 @@ td .lockb{min-height:26px;padding:2px;margin-top:4px;color:var(--sub)}td .lockb.
 .pc-hide{display:none!important}.camrow{gap:10px;align-items:flex-end}.camrow>div{min-width:120px}.camrow button{min-height:39px}
 .vbox{border:1px solid var(--edge);border-radius:8px;padding:12px;display:grid;gap:10px;background:#181b1e}.vbox legend{padding:0 6px;color:var(--ink);font-weight:600}.vline{font-size:13px;color:var(--accent);line-height:1.5}.vsub ol{margin:4px 0 0;padding-left:20px;font-size:13px}.vsub ol li{margin:2px 0}.vbox .generate{margin:0}
 .autobar{gap:10px;padding-block:10px;border-top:1px solid var(--edge);background:var(--pane)}
+/* 12-26 L4 고르기·앞뒤 견주기·결과 모아 보기 */
+input.pick{margin:0 4px 0 0;vertical-align:middle}table.cmp{margin:6px 0 14px;font-size:13px}table.cmp th:first-child,table.cmp td:first-child{width:90px;text-align:left}table.cmp th:nth-child(2){width:auto}table.cmp em{color:var(--accent)}
+.resf{gap:8px;margin-bottom:12px}.resf input,.resf select{width:auto;flex:1;min-width:130px}.rlist{display:grid;gap:10px;max-height:62dvh;overflow:auto}.rlist.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.rcard{border:1px solid var(--edge);border-radius:8px;padding:8px;background:var(--pane)}.rgo{display:grid;gap:6px;justify-items:start;text-align:left;white-space:normal;width:100%;padding:0}.rgo .art,.rgo .blank{width:100%}.rlist:not(.grid) .rgo{grid-template-columns:200px 1fr;align-items:start}.rgo small{display:block}
+.stars{gap:0}.stars button{min-height:28px;padding:2px}.star.on{color:#ffd166}.star.on svg{fill:currentColor}
 @keyframes slide{from{transform:translateY(20px);opacity:.7}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:800px){table.script2 .tc,table.script2 .xc{display:none}.pc-hide{display:block!important;color:var(--accent)}.timebar{gap:8px;padding:8px 12px}.timebar small{flex-basis:100%;text-align:left}}

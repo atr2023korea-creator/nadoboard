@@ -99,7 +99,7 @@
   }
 
   // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
-  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
+  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
   const icon = k => k ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PATHS[k] + '"/></svg>' : '';
 
   // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
@@ -158,7 +158,7 @@
     if (e && e.code === 'lite_sheet_missing') { render(); const who = (e.why && e.why.names || []).join(', '); return modal(t('err.title'), '<p>' + esc(t('err.lite_sheet_missing').replace('{who}', who)) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); }
     const msg = t('err.' + (e && e.code)) !== 'err.' + (e && e.code) ? t('err.' + e.code) : (e && e.message && e.message !== e.code ? e.message : t('err.general'));
     const refund = e && e.why && e.why.refund === 'refunded' ? '<p>' + esc(t('err.refunded')) + '</p>' : '';
-    modal(t('err.title'), '<p>' + esc(msg) + '</p>' + refund + (e && e.code ? '<p class="detail">' + esc(e.code + (e.why && e.why.reason ? ' · ' + e.why.reason : '')) + '</p>' : ''), 'err');
+    modal(t('err.title'), '<p>' + esc(msg) + '</p>' + refund + (e && e.code ? '<p class="detail">' + esc(e.code + (e.why && e.why.reason ? ' · ' + e.why.reason : '')) + '</p>' : '') + (retry ? '<div class="row">' + btn('retryLast', t('retry.go'), 'primary', t('tip.retry')) + '</div>' : ''), 'err');
   }
 
 
@@ -256,7 +256,7 @@
   // ---- 단계 탭 ----
   function nav() {
     const names = [t('tab.syn'), t('tab.cast'), t('tab.outline'), work.mode === 1 ? t('tab.novel') : t('tab.board'), t('tab.map')], ic = ['doc', 'cast', 'list', 'table', 'map'];
-    return names.map((x, i) => btn('go:' + i, x, page === i ? 'current' : '', t('tip.tab' + i + (i === 3 && work.mode === 1 ? 'n' : '')), 0, ic[i])).join('') + '<span class="grow"></span>' +
+    return names.map((x, i) => btn('go:' + i, x, page === i ? 'current' : '', t('tip.tab' + i + (i === 3 && work.mode === 1 ? 'n' : '')), 0, ic[i])).join('') + '<span class="grow"></span>' + (work.mode !== 1 ? btn('results', t('res.go'), '', t('tip.res'), 0, 'img') : '') +
       (page === 5 ? btn('arBack', t('ar.backWork'), '', t('tip.arBack'), 0, 'left') : btn('archive', t('ar.open'), 'desk', t('tip.arOpen'), 0, 'folder'));
   }
 
@@ -319,7 +319,7 @@
     const secSel = (i, c) => { const v = S.secOf(c), opts = []; for (let x = 1; x <= 30; x++) opts.push(x); if (!opts.includes(v)) opts.push(v); return '<select class="cellsel" data-cutf="sec:' + i + '" aria-label="' + esc(t('f.sec')) + '" data-tip="' + esc(t('tip.cutSec')) + '">' + opts.sort((x, y) => x - y).map(x => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + '</option>').join('') + '</select>'; };
     const camLine = c => [c.shot ? t('shot.' + c.shot) : '', vid && c.move ? (c.move === 'custom' ? c.moveText || t('move.custom') : t('move.' + c.move)) : ''].filter(Boolean).join(' · ');
     if (s.cuts.length) h += timeBar(s) + '<table class="script2' + (vid ? ' vid' : '') + '"><thead><tr>' + [['cutCol', 'tip.col.cut', ''], ...(vid ? [['timeCol', 'tip.col.time', 'tc']] : []), ['imgCol', 'tip.col.img', ''], ['bodyCol', 'tip.col.body', ''], ['shotCol', 'tip.col.shot', 'xc'], ...(vid ? [['moveCol', 'tip.col.move', 'xc']] : [])].map(([k, tk, cl]) => '<th class="' + cl + '" tabindex="0" data-tip="' + esc(t(tk)) + '">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
-      s.cuts.map((c, i) => '<tr data-row="' + i + '" class="' + (ci === i ? 'chosen' : '') + (c.lock ? ' locked' : '') + '"><td>' + (ci === i ? '<em>' + fmt(i) + '</em>' : fmt(i)) + btn('lock:' + i, c.lock ? t('unlock') : t('lock'), 'icon lockb' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') + '</td>' +
+      s.cuts.map((c, i) => '<tr data-row="' + i + '" class="' + (ci === i ? 'chosen' : '') + (c.lock ? ' locked' : '') + '"><td><input type="checkbox" class="pick" data-pick="' + i + '"' + (picked.has(i) ? ' checked' : '') + (c.lock ? ' disabled' : '') + ' aria-label="' + esc(t('pick', { n: i + 1 })) + '" data-tip="' + esc(c.lock ? t('tip.pickLocked') : t('tip.pick')) + '">' + (ci === i ? '<em>' + fmt(i) + '</em>' : fmt(i)) + btn('lock:' + i, c.lock ? t('unlock') : t('lock'), 'icon lockb' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') + '</td>' +
         (vid ? '<td class="tc"><small>' + esc(t('span', { a: sp[i][0], b: sp[i][1] })) + '</small>' + secSel(i, c) + '</td>' : '') +
         '<td>' + btn('cut:' + i, c.img ? imgEl(c.img, '', t('cutN', { n: i + 1 })) : '<span class="blank">' + esc(multi && i > 0 ? t('shotShort') : t('noImg')) + '</span>', 'cell', t('tip.rowCut')) + '</td><td>' + esc(c.text || t('cutEmpty')) +
         (c.dir ? '<small>' + t('f.dir') + '　' + esc(c.dir) + '</small>' : '') + (c.line ? '<small>' + t('f.line') + '　“' + esc(c.line) + '”</small>' : '') + (c.who && c.who.length ? '<small>' + whoLine(c) + '</small>' : '') +
@@ -330,7 +330,9 @@
     h += '<div class="pad row wrap">' + (s.cuts.length ? redoBtn('conti') : btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti'))) +
       (todo || busy === 'drawAll' ? btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'solid', t('tip.drawAll'), allProg ? 0 : est('image') * todo) : '') +
       (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (filmCi(s) >= 0 ? redoBtn('film') + btn('play:' + filmCi(s), t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') +
-      (work.mode !== 1 && sceneFilms(s).length >= 2 ? btn('join', t('join.go'), 'solid', t('tip.join'), 0, 'film') : '') + (joined && joined.scene === ep ? btn('joinShow', t('join.open'), 'solid', t('tip.joinOpen'), 0, 'play') : '') + '</div>' + autoBar();
+      (work.mode !== 1 && sceneFilms(s).length >= 2 ? btn('join', t('join.go'), 'solid', t('tip.join'), 0, 'film') : '') + (joined && joined.scene === ep ? btn('joinShow', t('join.open'), 'solid', t('tip.joinOpen'), 0, 'play') : '') +
+      (s.cuts.length ? btn('revise', picked.size ? t('revise.goN', { n: picked.size }) : t('revise.go'), picked.size ? 'primary' : 'solid', t('tip.revise')) : '') + ((s.hist || []).length ? btn('hist', t('hist.go'), 'solid', t('tip.hist'), 0, 'left') : '') +
+      (s.cuts.length ? btn('xlsx', t('xlsx.go'), 'solid', t('tip.xlsx'), 0, 'table') : '') + '</div>' + autoBar();
     return h;
   }
   function midMap() {
@@ -471,8 +473,8 @@
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
     if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
     busy = key; render();
-    try { const r = await fn(); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); }
-    catch (e) { busy = ''; render(); fail(e); return; }
+    try { const r = await fn(); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); retry = null; }
+    catch (e) { busy = ''; render(); retry = e && !STOP_CODES.includes(e.code) && e.code !== 'lite_too_many_shots' ? { key, fn } : null; fail(e); return; }
     busy = ''; render(); refresh();
   }
   const reqId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
@@ -506,6 +508,7 @@
     const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts: want ? Math.min(maxCuts, want) : maxCuts } : {}), ...(want ? { cutCount: want } : {}), ...(work.mode === 2 && e.total > 0 ? { totalSec: e.total } : {}), ...(keepCuts.length ? { keep: keepCuts.map(c => cutBody(c, work.mode === 2)) } : {}), ...(multiOf() ? vidBody() : {}), requestId: reqId() });
     const list = r.cuts || (r.scenes || []).flatMap(s => s.cuts); // 서버가 씬 하나의 컷 목록을 준다(예전 서버는 scenes)
     e.heading = r.heading ?? ((r.scenes || [])[0] || {}).heading ?? e.heading ?? '';
+    snap(e, 'conti');
     e.cuts = S.keepLocked(e.cuts, list.map(c => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: c.who || [], img: null, ...(S.SHOTS.includes(c.shot) ? { shot: c.shot } : {}), ...(S.MOVES.includes(c.move) ? { move: c.move } : {}), ...(+c.sec > 0 ? { sec: +c.sec } : {}) })));
     S.fill(e);
     if (free && maxCuts === 0 && !autoRun) setTimeout(() => modal(t('drawAllT'), '<p>' + esc(t('contiNoImage')) + '</p>'), 0); // 그림 몫이 없으면 컷 수는 그대로 짜고 알린다
@@ -560,6 +563,7 @@
   const cutName = k => t('cutN', { n: +k + 1 });
   const drawAllGo = n => seqGo('drawAll', emptyCuts().slice(0, n), drawOne, cutName);
   // 여러 개를 차례로 만들기 (모든 그림 그리기·시트 전체·컷 그림 전체 다시): 진행은 단추 글자에 n/전체
+  let lastSeq = null;
   async function seqGo(key, list, one, name) {
     if (busy || !list.length) return;
     const failed = [];
@@ -574,7 +578,7 @@
       }
     }
     busy = ''; allProg = null; render(); refresh();
-    if (failed.length) modal(t('drawAllT'), '<p>' + esc(t('drawAllFailed', { list: failed.map(name).join(', ') })) + '</p>');
+    if (failed.length) { lastSeq = { key, list: failed, one, name }; modal(t('drawAllT'), '<p>' + esc(t('drawAllFailed', { list: failed.map(name).join(', ') })) + '</p><div class="row">' + btn('retrySeq', t('retryFailed'), 'primary', t('tip.retryFailed')) + '</div>', 'err'); }
   }
   // ---- [AI 다시 만들기]: 단계 전체를 같은 입력(아이디어·앞 단계 결과)으로 새로. 누르기 전에 가운데 창으로 확인, 무료 한도·크레딧 규칙은 그대로 ----
   const redoCuts = () => work.scenes[ep].cuts.map((c, ci) => String(ci)).filter(k => !(multiOf() && +k > 0));
@@ -755,6 +759,96 @@
   function joinSave() { if (!joined) return; const a = document.createElement('a'); a.href = joined.url; a.download = joinName(); document.body.append(a); a.click(); a.remove(); }
   async function joinShare() { if (!joined) return; try { await navigator.share({ files: [new File([joined.blob], joinName(), { type: joined.blob.type })], title: work.title }); } catch (e) { if (e && e.name !== 'AbortError') fail(e); } }
 
+  // ==== 12-26 L4 ====
+  // 이전 콘티 되돌리기: AI 콘티 다시·말로 고치기·컷 빼기 전에 그 씬 컷 목록을 10개까지 남긴다(그림·영상 연결도 함께)
+  const clone = x => JSON.parse(JSON.stringify(x));
+  function snap(sc, why) { if (!sc || !sc.cuts || !sc.cuts.length) return; sc.hist = [{ at: Date.now(), why, cuts: clone(sc.cuts) }, ...(sc.hist || [])].slice(0, 10); }
+  const when = at => { const d = new Date(at), z = n => String(n).padStart(2, '0'); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  function histShow() {
+    const sc = work.scenes[ep], list = (sc && sc.hist) || [];
+    if (!list.length) return modal(t('hist.title'), '<p>' + esc(t('hist.none')) + '</p>');
+    modal(t('hist.title'), '<p class="sub">' + esc(t('hist.body')) + '</p><div class="menu">' + list.map((h, n) => btn('histBack:' + n, esc(when(h.at) + ' · ' + t('hist.why.' + h.why) + ' · ' + t('cutsN', { n: h.cuts.length })), 'solid', t('tip.histBack'), 0, 'left')).join('') + '</div>');
+  }
+  function histBack(n) { const sc = work.scenes[ep], h = sc && sc.hist && sc.hist[n]; if (!h) return; const cuts = clone(h.cuts); snap(sc, 'restore'); sc.cuts = cuts; picked.clear(); ci = Math.min(ci, Math.max(0, cuts.length - 1)); saved = false; keep(); render(); modal(t('hist.title'), '<p>' + esc(t('hist.done')) + '</p>', '', 'histDone'); }
+  // 고른 컷만 [AI 말로 고치기]: 장면·연출·대사·샷·무빙·시간만 고친다(인물 이름·시트·잠근 컷은 그대로). 앞뒤를 견주고 고른 뒤에만 바꾸며, 바꾼 뒤에도 되돌릴 수 있다
+  const picked = new Set();
+  let revised = null; // { scene, at: [컷 번호], cuts: [새 컷 칸] }
+  function reviseAsk() {
+    if (!gate()) return;
+    const sc = work.scenes[ep]; if (!sc) return;
+    const list = [...picked].filter(i => sc.cuts[i] && !sc.cuts[i].lock).sort((a, b) => a - b);
+    if (!list.length) return modal(t('revise.title'), '<p>' + esc(t('revise.pickFirst')) + '</p>');
+    modal(t('revise.title'), '<p>' + esc(t('revise.body', { list: list.map(i => fmt(i)).join(', ') })) + '</p><div><label for="reviseAsk">' + esc(t('revise.ask')) + '</label><textarea id="reviseAsk" rows="4" maxlength="600" placeholder="' + esc(t('revise.ph')) + '" data-tip="' + esc(t('tip.reviseAsk')) + '"></textarea></div><p class="detail">' + esc(t('revise.note')) + '</p>' +
+      '<div class="row">' + btn('reviseGo', t('revise.run'), 'primary', t('tip.reviseRun'), est('revise') || est('conti')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
+  }
+  async function reviseGo() {
+    const box = $('reviseAsk'), ask = box ? box.value.trim() : '', sc = work.scenes[ep];
+    if (!ask) { if (box) box.focus(); return; }
+    const list = [...picked].filter(i => sc.cuts[i] && !sc.cuts[i].lock).sort((a, b) => a - b), vid = work.mode === 2;
+    if ($('dlg').open) $('dlg').close();
+    if (!gate()) return;
+    busy = 'revise'; render();
+    try {
+      const r = await liteCall('/v1/lite/revise', { work: ctxWork(), scene: { n: ep + 1, title: sc.title, summary: sc.summary, heading: sc.heading || '' }, cuts: list.map(i => ({ i, ...cutBody(sc.cuts[i], vid), dir: sc.cuts[i].dir || '' })), ask, requestId: reqId() });
+      if (r && r.lite) status = { ...status, ...r.lite };
+      const got = (r.cuts || []).filter(x => x && list.includes(x.i));
+      busy = ''; render(); refresh();
+      if (!got.length) return modal(t('revise.title'), '<p>' + esc(t('revise.empty')) + '</p>');
+      revised = { scene: ep, cuts: got.map(x => ({ i: x.i, text: String(x.text ?? sc.cuts[x.i].text ?? ''), dir: String(x.dir ?? sc.cuts[x.i].dir ?? ''), line: String(x.line ?? sc.cuts[x.i].line ?? ''), ...(S.SHOTS.includes(x.shot) ? { shot: x.shot } : {}), ...(S.MOVES.includes(x.move) ? { move: x.move } : {}), ...(+x.sec > 0 ? { sec: Math.round(+x.sec) } : {}) })) };
+      reviseCompare();
+    } catch (e) {
+      busy = ''; render();
+      if (e && (e.status === 404 || e.code === 'not_found' || e.code === 'http_404')) return modal(t('revise.title'), '<p>' + esc(t('revise.soon')) + '</p>' + pcLink());
+      fail(e);
+    }
+  }
+  function reviseCompare() {
+    const sc = work.scenes[revised.scene], row = (k, a, b) => (a || '') === (b || '') ? '' : '<tr><th>' + esc(t(k)) + '</th><td>' + esc(a || '-') + '</td><td><em>' + esc(b || '-') + '</em></td></tr>';
+    const body = revised.cuts.map(x => { const c = sc.cuts[x.i] || {}; return '<h3>' + esc(t('cutN', { n: x.i + 1 })) + '</h3><table class="cmp"><thead><tr><th></th><th>' + esc(t('revise.before')) + '</th><th>' + esc(t('revise.after')) + '</th></tr></thead><tbody>' +
+      (row('f.text', c.text, x.text) + row('f.dir', c.dir, x.dir) + row('f.line', c.line, x.line) + (x.shot ? row('f.shot', c.shot && t('shot.' + c.shot), t('shot.' + x.shot)) : '') + (x.move ? row('f.move', c.move && t('move.' + c.move), t('move.' + x.move)) : '') + (x.sec ? row('f.sec', String(S.secOf(c)), String(x.sec)) : '') || '<tr><td colspan="3">' + esc(t('v.same')) + '</td></tr>') + '</tbody></table>'; }).join('');
+    modal(t('revise.cmp'), body + '<p class="detail">' + esc(t('revise.keepNote')) + '</p><div class="row">' + btn('reviseApply', t('revise.apply'), 'primary', t('tip.reviseApply')) + btn('close', t('revise.drop'), '', t('tip.reviseDrop')) + '</div>', 'wide');
+  }
+  function reviseApply() {
+    if (!revised) return; const sc = work.scenes[revised.scene]; if (!sc) return;
+    snap(sc, 'revise');
+    for (const x of revised.cuts) { const c = sc.cuts[x.i]; if (!c || c.lock) continue; c.text = x.text; c.dir = x.dir; c.line = x.line; if (x.shot) c.shot = x.shot; if (x.move) c.move = x.move; if (x.sec) c.sec = x.sec; }
+    revised = null; picked.clear(); saved = false; keep(); render();
+    modal(t('revise.title'), '<p>' + esc(t('revise.applied')) + '</p>' + btn('hist', t('hist.go'), 'solid', t('tip.hist'), 0, 'left'));
+  }
+  // 결과 모아 보기: 모든 씬의 컷 그림·영상(지난 영상 포함)을 찾기·사람·종류·별점으로 거르고 목록/격자로, 누르면 그 컷으로. 별점(1~5)은 결과마다
+  let rq = { q: '', who: '', kind: '', min: 0, grid: true };
+  function resultItems() {
+    const out = [];
+    work.scenes.forEach((sc, si) => sc.cuts.forEach((c, ci) => {
+      const base = { si, ci, c, text: [c.text, c.line, c.dir].filter(Boolean).join(' '), who: c.who || [] };
+      if (c.img && (c.img.assetId || c.img.local)) out.push({ ...base, kind: 'image', ref: c.img });
+      [c.film, ...(c.filmHist || [])].forEach((f, h) => { if (f && f.assetId) out.push({ ...base, kind: 'video', ref: f, old: h > 0 }); });
+    }));
+    return out.filter(x => (!rq.kind || x.kind === rq.kind) && (!rq.who || x.who.includes(rq.who)) && (!rq.min || (x.ref.rate || 0) >= rq.min) && (!rq.q || x.text.toLowerCase().includes(rq.q.toLowerCase())));
+  }
+  function resultsShow() {
+    const items = resultItems(), stars = (x, n) => [1, 2, 3, 4, 5].map(v => btn('rate:' + n + ':' + v, t('rateN', { n: v }), 'icon star' + ((x.ref.rate || 0) >= v ? ' on' : ''), t('tip.rate', { n: v }), 0, 'star')).join('');
+    const filt = '<div class="row wrap resf"><input id="rq" type="search" value="' + esc(rq.q) + '" placeholder="' + esc(t('res.q')) + '" data-tip="' + esc(t('tip.resQ')) + '">' +
+      '<select data-rf="who" data-tip="' + esc(t('tip.resWho')) + '"><option value="">' + esc(t('res.allPeople')) + '</option>' + work.people.map(p => '<option' + (rq.who === p.name ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select>' +
+      '<select data-rf="kind" data-tip="' + esc(t('tip.resKind')) + '"><option value="">' + esc(t('res.allKinds')) + '</option><option value="image"' + (rq.kind === 'image' ? ' selected' : '') + '>' + esc(t('kind.image')) + '</option><option value="video"' + (rq.kind === 'video' ? ' selected' : '') + '>' + esc(t('kind.video')) + '</option></select>' +
+      '<select data-rf="min" data-tip="' + esc(t('tip.resMin')) + '"><option value="0">' + esc(t('res.anyRate')) + '</option>' + [1, 2, 3, 4, 5].map(v => '<option value="' + v + '"' + (rq.min === v ? ' selected' : '') + '>' + esc(t('res.minRate', { n: v })) + '</option>').join('') + '</select>' +
+      btn('resGrid', rq.grid ? t('res.list') : t('res.grid'), 'solid', rq.grid ? t('tip.resList') : t('tip.resGrid'), 0, rq.grid ? 'list' : 'table') + '<small class="grow">' + esc(t('res.count', { n: items.length })) + '</small></div>';
+    const cards = items.map((x, n) => '<div class="rcard">' + btn('resGo:' + x.si + ':' + x.ci, (x.c.img ? imgEl(x.c.img, '', t('cutN', { n: x.ci + 1 })) : '<span class="blank">' + esc(t('noImg')) + '</span>') + '<span><b>' + esc(t('sceneN', { n: x.si + 1 }) + ' · ' + t('cutN', { n: x.ci + 1 })) + '</b> <em>' + esc(x.kind === 'video' ? t('kind.video') + (x.old ? ' · ' + t('res.old') : '') : t('kind.image')) + '</em><small>' + esc(x.text.slice(0, 80)) + '</small></span>', 'rgo', t('tip.resGo')) + '<div class="row stars">' + stars(x, n) + (x.kind === 'video' ? btn('resPlay:' + n, t('filmPlay'), 'icon', t('tip.play'), 0, 'play') : '') + '</div></div>').join('');
+    modal(t('res.title'), filt + (items.length ? '<div class="rlist' + (rq.grid ? ' grid' : '') + '">' + cards + '</div>' : '<p class="empty">' + esc(t('res.none')) + '</p>'), 'wide');
+    fillAssets();
+    const q = $('rq'); if (q && rq.focus) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); rq.focus = false; }
+  }
+  // 엑셀 내보내기: 장면·컷 ID·누적 시간·대사·인물·시트·샷 크기·카메라 무빙을 칸마다 따로 (.xlsx, 크레딧 없음)
+  function exportXlsx() {
+    const vid = work.mode === 2, head = [t('x.scene'), t('x.id'), ...(vid ? [t('x.start'), t('x.end'), t('x.len')] : []), t('f.text'), t('f.dir'), t('f.line'), t('f.who'), t('x.sheet'), t('f.shot'), ...(vid ? [t('f.move'), t('x.vlen')] : []), t('x.lock'), t('kind.image'), ...(work.mode !== 1 ? [t('kind.video')] : [])];
+    const rows = [head];
+    work.scenes.forEach((sc, si) => { const sp = S.spans(sc.cuts); sc.cuts.forEach((c, i) => rows.push([(si + 1) + ' · ' + (sc.heading || sc.title || ''), '#' + (si + 1) + '-' + (i + 1), ...(vid ? [sp[i][0], sp[i][1], S.secOf(c)] : []), c.text || '', c.dir || '', c.line || '', (c.who || []).join(', '),
+      (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return n + ': ' + (p && p.sheet ? t('x.yes') : t('x.no')); }).join(', '), c.shot ? t('shot.' + c.shot) : '', ...(vid ? [c.move ? (c.move === 'custom' ? c.moveText || '' : t('move.' + c.move)) : '', vsecOf(c)] : []), c.lock ? t('x.yes') : '', c.img ? t('x.yes') : '', ...(work.mode !== 1 ? [c.film ? t('x.yes') : ''] : [])])); });
+    const blob = S.xlsx(t('x.sheetName'), rows, N.zip), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = N.safe(work.title) + '_' + t('x.file') + '.xlsx'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  // 실패 다시 시도: 마지막으로 실패한 AI 일(한 번 더 같은 일)
+  let retry = null; // { key, fn }
+
   // 저장(클라우드)·PC로 이어 하기(.ndc 묶음)
   async function files() {
     const out = N.textFiles(work);
@@ -815,6 +909,7 @@
     ci = k; saved = false; keep();
   }
   function removeCut() {
+    snap(work.scenes[ep], 'remove');
     const arr = work.scenes[ep].cuts; arr.splice(ci, 1); // 영상은 컷에 붙어 있어 함께 옮겨지고 빠진다
     ci = Math.max(0, Math.min(ci, arr.length - 1)); saved = false; keep();
   }
@@ -866,7 +961,7 @@
       case 'arBack': window.LiteArchive?.stop(); page = arFrom; render(false); scrollTo(0, arScroll); return;
       case 'open': return render(true);
       case 'sheetClose': case 'hide': return render(false);
-      case 'scene': ep = i; ci = 0; selected = ''; page = 3; return render(false);
+      case 'scene': ep = i; ci = 0; selected = ''; page = 3; picked.clear(); return render(false);
       case 'sceneOpen': ep = i; ci = 0; page = 2; return render(true);
       case 'cut': ci = i; if (page !== 4) page = 3; return render(true);
       case 'person': pi = i; page = 1; return render(true);
@@ -899,6 +994,19 @@
       case 'filmWait': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; return c && c.filmJob ? run('film:' + v, () => filmResume(c, ep, true)) : null; }
       case 'level': level = i; selected = ''; break;
       case 'auto': return autoAsk();
+      case 'revise': return reviseAsk();
+      case 'reviseGo': return reviseGo();
+      case 'reviseApply': return reviseApply();
+      case 'hist': return histShow();
+      case 'histBack': return histBack(i);
+      case 'xlsx': return exportXlsx();
+      case 'results': return resultsShow();
+      case 'resGrid': rq.grid = !rq.grid; return resultsShow();
+      case 'resGo': { const [, a2, b2] = a.split(':'); ep = +a2; ci = +b2; page = 3; return render(true); }
+      case 'resPlay': { const x = resultItems()[i]; if (x) { modal(t('filmTitle'), '<div class="movie"><video controls autoplay playsinline data-tip="' + esc(t('tip.video')) + '"></video></div>'); A.assetUrl(x.ref.assetId).then(u => { const vv = $('dlg').querySelector('video'); if (vv) vv.src = u; }, fail); } return; }
+      case 'rate': { const [, n2, v2] = a.split(':'), x = resultItems()[+n2]; if (x) { x.ref.rate = x.ref.rate === +v2 ? 0 : +v2; saved = false; keep(); shell(); } return resultsShow(); }
+      case 'retryLast': { const r0 = retry; retry = null; return r0 ? run(r0.key, r0.fn) : null; }
+      case 'retrySeq': { const l = lastSeq; lastSeq = null; return l ? seqGo(l.key, l.list, l.one, l.name) : null; }
       case 'autoGo': return autoGo();
       case 'autoStop': if (autoRun) { autoRun.stop = true; render(); } return;
       case 'join': return joinScene();
@@ -916,6 +1024,8 @@
   // 손으로 고친 글 (작품 정보·인물·씬·컷·소설·지도 편집창)
   document.addEventListener('input', e => {
     const el = e.target; if (el.id === 'syn') { syn = el.value; return; }
+    if (el.id === 'rq') { rq.q = el.value; rq.focus = true; return resultsShow(); }
+    if (el.id === 'reviseAsk') return;
     const key = el.dataset.bind; if (!key || !work) return;
     const val = el.value, m = /^([a-z]+)(.*)$/.exec(key), name = m[1], idx = m[2];
     const cutRef = () => work.scenes[ep].cuts[+idx];
@@ -940,12 +1050,14 @@
   });
   document.addEventListener('change', e => {
     const d = e.target.dataset || {};
+    if (d.pick !== undefined) { const n = +d.pick; if (e.target.checked) picked.add(n); else picked.delete(n); soft(); return; }
+    if (d.rf) { rq[d.rf] = d.rf === 'min' ? +e.target.value : e.target.value; return resultsShow(); }
     // 12-26 L1 대본 표 고르기: 컷 샷 크기·카메라 무빙·대본 시간, 씬 총 시간·컷 수
     if (d.cutf && work && work.scenes[ep]) { const [f, n] = d.cutf.split(':'), c = work.scenes[ep].cuts[+n]; if (!c) return; if (f === 'sec' || f === 'vsec') c[f] = +e.target.value; else if (e.target.value) c[f] = e.target.value; else delete c[f]; saved = false; keep(); shell(); if ((f === 'move' || f === 'vsec' || f === 'shot') && e.target.closest('#pv')) return render(); soft(); return; }
     if (d.scene && work && work.scenes[ep]) { const sc = work.scenes[ep], v = +e.target.value || 0; sc[d.scene] = v; if (d.scene === 'total' && v > 0) { const r = S.spread(sc.cuts, v); if (!r.ok) setTimeout(() => modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'), 0); } saved = false; keep(); render(); return; }
     onChange(e);
   });
-  function onChange(e) { if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; render(); } }
+  function onChange(e) { if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; picked.clear(); render(); } }
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');

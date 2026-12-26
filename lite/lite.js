@@ -50,14 +50,22 @@
   }
 
   // ---- 그림 ----
-  const imgEl = (ref, cls = '', alt = '') => ref && ref.local ? '<div role="img" aria-label="' + esc(alt) + '" class="art" style="background-image:url(' + ref.local + ')"></div>'
-    : ref && ref.assetId ? '<div role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" data-asset="' + esc(ref.assetId) + '"></div>' : '';
+  const imgEl = (ref, cls = '', alt = '') => ref && ref.local ? '<span role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" style="background-image:url(' + ref.local + ')"></span>'
+    : ref && ref.assetId ? '<span role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" data-asset="' + esc(ref.assetId) + '"></span>' : '';
   function fillAssets() {
     document.querySelectorAll('[data-asset]').forEach(el => A.assetUrl(el.dataset.asset).then(u => { el.style.backgroundImage = 'url(' + u + ')'; }, () => { el.classList.add('placeholder'); el.textContent = t('img.gone'); }));
   }
 
+  // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
+  const PATHS = { plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z' };
+  const icon = k => k ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PATHS[k] + '"/></svg>' : '';
+
   // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
-  const btn = (a, label, cls = '', tip = '', est = 0) => '<button data-action="' + a + '" class="' + cls + '" data-tip="' + esc(tip || label) + '"' + (busy && busy === a ? ' disabled' : '') + '>' + (busy && busy === a ? '<i class="busy"></i> ' : '') + label + (est ? ' <span class="est">· ' + esc(t('est', { n: est })) + '</span>' : '') + '</button>';
+  // ico: 앞에 붙는 선 아이콘. cls에 icon이 있으면 글자 없이 아이콘만 보이고 이름은 aria-label·말풍선으로
+  const btn = (a, label, cls = '', tip = '', est = 0, ico = '') => {
+    const run = busy && busy === a, only = /(^| )icon( |$)/.test(cls);
+    return '<button data-action="' + a + '" class="' + cls + '" data-tip="' + esc(tip || label) + '"' + (only ? ' aria-label="' + esc(String(label).replace(/<[^>]*>/g, '')) + '"' : '') + (run ? ' disabled' : '') + '>' + (run ? '<i class="busy"></i> ' : icon(ico)) + (only ? '' : label) + (est ? ' <span class="est">· ' + esc(t('est', { n: est })) + '</span>' : '') + '</button>';
+  };
   const est = k => status.prices && status.prices[k] ? status.prices[k] : 0;
   const pcLink = () => '<a class="btn" href="../download.html" data-tip="' + esc(t('tip.getPc')) + '">' + t('getPc') + '</a>';
 
@@ -117,106 +125,193 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; shell(); if ($('dlg').open && $('dlg').className === 'install') installAsk(); });
   addEventListener('appinstalled', installedNote);
 
+  // ==== 12-26 라이트 시안 짜임: 위쪽 줄 · 단계 탭(시놉시스 → 캐릭터 시트 → 목차 → 콘티 표, 노드 지도) · 왼쪽 작품 구성 · 가운데 목록 · 오른쪽 미리보기 겸 편집창 ====
+  // 휴대폰(800px 이하)은 줄을 누르면 아래 창(78%)으로 편집창이 열린다. opened = 아래 창이 열려 있는지
+  const fmt = i => String(i + 1).padStart(2, '0');
+  const mediaNames = () => [t('m.webtoon'), t('m.novel'), t('m.video')];
+  const bar = (title, tools = '') => '<div class="bar"><span class="clip">' + title + '</span><div class="tools">' + tools + '</div></div>';
+  const form = html => '<div class="pad form">' + html + '</div>';
+  const field = (key, label, v, rows = 0, tip = '') => '<div><label for="f-' + key + '">' + esc(label) + '</label>' + (rows
+    ? '<textarea id="f-' + key + '" rows="' + rows + '" data-bind="' + key + '" data-tip="' + esc(tip || t('tip.editText')) + '">' + esc(v) + '</textarea>'
+    : '<input id="f-' + key + '" data-bind="' + key + '" value="' + esc(v) + '" data-tip="' + esc(tip || t('tip.editTitle')) + '">') + '</div>';
+  const note = (txt, tip) => '<p class="sub" tabindex="0" data-tip="' + esc(tip) + '">' + esc(txt) + '</p>';
+  const arNote = h => window.LiteArchive ? window.LiteArchive.note(h) : '';
+  let pi = 0, ci = 0, opened = false; // pi: 고른 인물, ci: 고른 컷 (ep: 고른 씬)
+
   // ---- 위쪽 줄·남은 무료량 ----
   function shell() {
-    $('actions').innerHTML = (standalone() ? '' : btn('install', t('install'), '', t('tip.install'))) + (A.signed() ? btn('save', saved ? t('saved') : t('save'), '', t('tip.save')) + btn('pc', t('toPc'), 'primary', t('tip.toPc')) : btn('login', t('googleLogin'), '', t('tip.login')));
-    const L = status.left || MAX, cr = status.credits ?? MAX.credits;
-    $('balance').innerHTML = '<strong>' + t('left') + '</strong>' + [['novel', L.novel, MAX.novel], ['image', L.image, MAX.image], ['video', L.video, MAX.video], ['credits', cr, MAX.credits]].map(([k, v, m], i) =>
-      '<span data-tip="' + esc(t('tip.left.' + k)) + '" tabindex="0">' + t('kind.' + k) + '<b>' + v + '</b>/' + m + (i === 3 ? '<span class="bar"><i style="width:' + Math.max(0, Math.min(100, v / m * 100)) + '%"></i></span>' : '') + '</span>').join('');
+    const L = status.left || MAX, cr = status.credits ?? MAX.credits, inWork = work && page >= 0;
+    const quota = '<div class="row quota"><span>' + t('left') + '</span>' + [['novel', L.novel, MAX.novel], ['image', L.image, MAX.image], ['video', L.video, MAX.video]].map(([k, v, m]) =>
+      '<span tabindex="0" data-tip="' + esc(t('tip.left.' + k)) + '">' + t('kind.' + k) + ' <b>' + v + '/' + m + '</b></span>').join('') +
+      '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + '/' + MAX.credits + ' ' + t('kind.credits') + '</em></div>';
+    $('top').innerHTML = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
+      (inWork ? '<i class="divider desk"></i><b class="clip grow" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' +
+      (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +
+      btn('menu', t('menu'), 'icon', t('tip.menu'), 0, 'more');
+    const sv = $('savedNote'); if (sv) sv.textContent = inWork && !work.example ? (saved ? t('savedState') : t('unsaved')) : '';
   }
   async function refresh() {
     if (!A.signed()) return;
     try { const s = await A.call('GET', '/v1/lite/status'); status = s; shell(); } catch (e) { if (e.code === 'no_auth') render(); }
   }
+  function menu() {
+    const n = Object.keys(prefs.hideNotes || {}).length, inWork = work && page >= 0;
+    modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
+      (standalone() ? '' : btn('install', t('install'), 'solid', t('tip.install'))) + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', 'solid', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), 'solid', t('tip.tips')) +
+      (n ? btn('notesBack', t('notesBack', { n }), 'solid', t('tip.notesBack')) : '') + (A.signed() ? btn('logout', t('logout'), 'solid', t('tip.logout')) : btn('login', t('googleLogin'), 'solid', t('tip.login'))) + '</div><p class="detail">' + esc(t('pcOnly')) + '</p>');
+  }
 
-  // ---- 시작 화면 ----
+  // ---- 시작 화면 (새 작품): 형식 · 한 줄 시놉시스 → [캐릭터 시트로] (AI·크레딧 없음) ----
   function start() {
-    const media = [t('m.webtoon'), t('m.novel'), t('m.video')];
-    return '<section class="hero"><div><div class="tag">' + t('brandLite') + '</div><h1>' + t('hero') + '</h1><p>' + t('heroSub') + '</p><div class="form"><label>' + t('synLabel') + '<textarea id="syn" placeholder="' + esc(t('synPh')) + '" data-tip="' + esc(t('tip.syn')) + '">' + esc(syn) + '</textarea></label><div>' + t('mediaLabel') + '<div class="choices">' +
-      media.map((m, i) => btn('mode:' + i, m, mode === i ? 'on' : '', t('tip.mode' + i))).join('') + '</div></div>' +
-      (A.signed() ? btn('make', t('makeOutline'), 'primary', t('tip.make'), est('outline')) : btn('login', t('googleStart'), 'primary', t('tip.login'))) +
-      '<div id="gsi" hidden></div>' + (work && !work.example ? btn('resume', t('resume', { title: esc(work.title) }), 'text', t('tip.resume')) : '') +
-      '</div></div><button class="poster" data-action="example" data-tip="' + esc(t('tip.example')) + '"><span class="art"></span><span class="caption"><em>' + t('exampleTag') + '</em><strong>' + esc(window.LITE_EXAMPLE[prefs.lang === 'en' ? 'en' : 'ko'].title) + '</strong><span>' + t('exampleSub') + '</span><span class="link">' + t('exampleOpen') + '　→</span></span></button></section>';
+    return '<section class="home"><div class="script form"><h1>' + t('newWork') + '</h1><p class="sub">' + t('heroSub') + '</p><fieldset><legend>' + t('mediaLabel') + '</legend><div class="row wrap">' +
+      mediaNames().map((m, i) => btn('mode:' + i, m, mode === i ? 'on' : 'solid', t('tip.mode' + i))).join('') + '</div></fieldset>' +
+      '<div><label for="syn">' + t('synLabel') + '</label><textarea id="syn" rows="4" placeholder="' + esc(t('synPh')) + '" data-tip="' + esc(t('tip.syn')) + '">' + esc(syn) + '</textarea></div>' +
+      btn('begin', t('toCast'), 'primary big', t('tip.begin'), 0, 'right') + (work && !work.example ? btn('resume', t('resume', { title: esc(work.title) }), 'solid', t('tip.resume')) : '') +
+      btn('example', t('exampleOpen'), 'solid', t('tip.example')) + (A.signed() ? '' : btn('login', t('googleStart'), 'solid', t('tip.login'))) + '<div id="gsi" hidden></div></div></section>';
   }
 
-  // ---- 목차 ----
-  const input = (key, v, multi = false, tip = '') => multi ? '<textarea aria-label="' + esc(t('a.edit')) + '" data-bind="' + key + '" data-tip="' + esc(tip || t('tip.editText')) + '">' + esc(v) + '</textarea>' : '<input aria-label="' + esc(t('a.title')) + '" data-bind="' + key + '" value="' + esc(v) + '" data-tip="' + esc(tip || t('tip.editTitle')) + '">';
+  // ---- 단계 탭 ----
+  function nav() {
+    const names = [t('tab.syn'), t('tab.cast'), t('tab.outline'), work.mode === 1 ? t('tab.novel') : t('tab.board'), t('tab.map')], ic = ['doc', 'cast', 'list', 'table', 'map'];
+    return names.map((x, i) => btn('go:' + i, x, page === i ? 'current' : '', t('tip.tab' + i + (i === 3 && work.mode === 1 ? 'n' : '')), 0, ic[i])).join('') + '<span class="grow"></span>' +
+      (page === 5 ? btn('arBack', t('ar.backWork'), '', t('tip.arBack'), 0, 'left') : btn('archive', t('ar.open'), 'desk', t('tip.arOpen'), 0, 'folder'));
+  }
+
+  // ---- 왼쪽: 작품 구성 (목차 · 씬 · 지금 씬의 컷 · 등장인물) ----
+  function tree() {
+    let h = bar(t('tree.work'), btn('addScene', t('sceneAdd'), 'icon', t('tip.sceneAdd'), 0, 'plus')) + '<div class="tree">' + btn('go:2', '<b>' + esc(t('tab.outline')) + '</b>', page === 2 ? 'on' : '', t('tip.tab2'), 0, 'down');
+    work.scenes.forEach((s, i) => {
+      const cur = i === ep;
+      h += btn('scene:' + i, '<span>' + fmt(i) + '　' + esc(s.title || t('sceneNew')) + '</span>', 'child' + (cur && (page === 2 || page === 3) ? ' on' : ''), t('tip.treeScene'), 0, cur ? 'down' : 'right');
+      if (cur && work.mode !== 1) s.cuts.forEach((c, j) => { h += btn('cut:' + j, (c.img ? imgEl(c.img, 'thumb') : icon('img')) + '<span>' + esc(t('cutN', { n: j + 1 })) + '</span>', 'leaf' + (page === 3 && j === ci ? ' on' : ''), t('tip.treeCut')); });
+    });
+    h += '</div>' + bar(t('tree.cast'), btn('addChar', t('charAdd'), 'icon', t('tip.charAdd'), 0, 'plus')) + '<div class="tree">' +
+      work.people.map((p, i) => btn('person:' + i, (p.sheet ? imgEl(p.sheet, 'face', p.name) : icon('cast')) + '<span>' + esc(p.name || t('charUnnamed')) + '</span>', page === 1 && pi === i ? 'on' : '', t('tip.treePerson'))).join('') + '</div>';
+    return h;
+  }
+
+  // ---- 가운데: 지금 탭의 목록 ----
   const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.scenes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
-  function outline() {
-    // 무료 체험은 2씬까지 (12-24 대표님 "무료만 2화" → 12-25 씬, 서버가 정함). 이미 더 많은 씬으로 만든 작품은 그대로
-    // 여러 컷 영상 작품(목차 AI가 시놉시스로 판단)이면 한 줄로 알린다
-    return (status.paid ? '' : '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.free2ep')) + '">' + esc(t('free2ep')) + '</p>') + (multiOf() ? '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.multiOn')) + '">' + esc(t('multiOn')) + '</p>' : '') + redoBar('outline') + '<p>' + esc(work.synopsis) + '</p><div class="stack">' + work.scenes.map((e, i) => '<div class="box ep"><strong>' + esc(t('epN', { n: i + 1 })) + '</strong><div>' + input('ep' + i, e.title, false, t('tip.epTitle')) + input('sum' + i, e.summary, true, t('tip.epSum')) + '</div></div>').join('') +
-      '<div class="gridbar"><small>' + t('outlineHint') + '</small>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')) + '</div></div>';
-  }
-
-  // ---- 캐릭터 ----
-  function cast() {
-    // 인물이 없어도 [캐릭터 만들기]·[AI 인물 다시 찾기] (12-24 대표님 '심해 출격': 목차를 고친 뒤 인물 다시 찾기)
-    const castBar = '<div class="row">' + btn('addChar', t('charAdd'), work.people.length ? '' : 'primary', t('tip.charAdd')) + btn('refind', t('peopleRefind'), '', t('tip.peopleRefind'), est('outline')) + '</div><br>';
-    if (!work.people.length) return '<p class="empty">' + t('noPeople') + '</p>' + castBar;
-    return (work.people.some(p => p.sheet) ? redoBar('cast') : '') + castBar + '<p>' + t('castHint') + '</p><div class="duo">' + work.people.map((p, i) => '<section class="box char">' + (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '<div class="placeholder">' + t('noSheetYet') + '</div>') +
-      input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + input('look' + i, p.look || '', true, t('tip.castLook')) +
-      btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), p.sheet ? '' : 'primary', t('tip.sheet'), est('sheet')) + '</section>').join('') + '</div><br>' + btn('go:2', t('toEp'), 'primary', t('tip.toEp'));
-  }
-
-  // ---- 씬 펼치기 (12-25 화 대신 씬: 씬 하나 = 컷 목록) ----
   const multiOf = () => !!(work && work.multi && work.mode === 2); // 여러 컷 영상 작품: 첫 컷만 그림, 그 그림으로 씬의 모든 컷을 영상 하나에
   const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')); }).join(' · ');
-  function episode() {
-    const e = work.scenes[ep], media = [t('m.webtoon'), t('m.novel'), t('m.video')], multi = multiOf() && e.cuts.length >= 2;
-    let html = '<div class="gridbar">' + chooseEp() + '<small>' + media[work.mode] + ' · ' + esc(e.summary) + '</small></div><br>';
-    // 단계 맨 위 [AI 다시 만들기] (12-24 대표님 "모든 과정에서 다시하기 버튼"): 이 씬의 소설, 또는 콘티·컷 그림 전체·영상
-    const redos = work.mode === 1 ? (e.novel ? ['novel'] : []) : e.cuts.length ? ['conti', ...(e.cuts.some(c => c.img) ? ['draw'] : []), ...(work.film && work.film.scene === ep ? ['film'] : [])] : [];
-    if (redos.length) html += redoBar(...redos);
-    if (work.mode === 1) return html + '<div class="box stack">' + (e.novel ? '<textarea class="read" data-bind="novel' + ep + '" data-tip="' + esc(t('tip.novelText')) + '">' + esc(e.novel) + '</textarea>' : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')) + '</div>';
-    if (!e.cuts.length) return html + '<div class="box stack"><p>' + t('contiNeed') + '</p>' + btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti')) + '</div>';
-    // [AI 모든 그림 그리기] (12-24 대표님 "콘티 가장 위에 모든 그림 그리기 넣고"): 이 씬에서 그림이 없는 컷을 차례로 (여러 컷 영상은 첫 컷만)
-    const todo = emptyCuts().length;
-    if (todo || busy === 'drawAll') html += '<div class="row">' + btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'primary', t('tip.drawAll'), allProg ? 0 : est('image') * todo) + '</div><br>';
-    if (multi) html += '<p class="detail" tabindex="0" data-tip="' + esc(t('tip.multiOn')) + '">' + esc(t('multiCuts', { n: e.cuts.length })) + '</p>';
-    html += '<div class="stack"><h3 class="scene-h">' + esc(t('sceneN', { n: ep + 1 })) + (e.heading ? ' · ' + esc(e.heading) : '') + '</h3>';
-    e.cuts.forEach((c, ci) => {
-      const k = String(ci), shot = multi && ci > 0; // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
-      html += '<article class="box cut">' + (c.img ? imgEl(c.img, '', t('cutN', { n: ci + 1 })) : '<div class="placeholder">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('cutN', { n: ci + 1 })) + '</div>') + '<div><strong>' + esc(t('cutN', { n: ci + 1 })) + '</strong>　<small class="who">' + whoLine(c) + '</small>' + dropLines(c) +
-        input('cut' + k, c.text, true, t('tip.cutText')) + (c.line !== undefined ? input('line' + k, c.line || '', false, t('tip.cutLine')) : '') + '<div class="row">' +
-        (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? '' : 'primary', t('tip.draw'), est('image'))) +
-        (c.img && work.mode !== 1 && !shot ? (multi ? btn('film:' + k, t('filmMulti'), 'primary', t('tip.filmMulti'), est('video')) : btn('film:' + k, t('filmMake'), 'primary', t('tip.film'), est('video'))) : '') + '</div></div></article>';
-    });
-    html += btn('conti', t('contiAgain'), '', t('tip.contiAgain'), est('conti')) + (work.film ? btn('play', t('filmPlay'), '', t('tip.play')) : '') + '</div>';
-    return html;
+  const nextBtn = i => i === 1 ? btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right') : i === 2 ? btn('go:3', work.mode === 1 ? t('toNovel') : t('toBoard'), 'solid', work.mode === 1 ? t('tip.toNovel') : t('tip.toBoard'), 0, 'right') : btn('go:1', t('toCast'), 'solid', t('tip.toCast'), 0, 'right');
+  function midSyn() {
+    return bar(esc(t('tab.syn')), btn('open', t('edit'), 'phone solid', t('tip.openEdit'))) + '<div class="script form"><h1>' + esc(work.title) + '</h1><small>' + mediaNames()[work.mode] + (work.style ? '　/　' + esc(work.style) : '') + '</small><p>' + esc(work.synopsis || t('synEmpty')) + '</p>' + nextBtn(0) + '</div>';
   }
-
-  // ---- 노드 지도 (보기와 고르기만, 7-0-3) ----
-  function nodePreview() {
-    const k = selected, e = work.scenes[ep] || { cuts: [] };
-    let tag = '', body = '';
-    if (k === 'work') { tag = t('map.work'); body = input('book', work.title) + input('syn', work.synopsis, true, t('tip.syn')); }
-    else if (/^sc\d+$/.test(k)) { const i = +k.slice(2), x = work.scenes[i]; tag = t('map.ep', { n: i + 1 }); body = input('ep' + i, x.title, false, t('tip.epTitle')) + input('sum' + i, x.summary, true, t('tip.epSum')) + (work.mode === 1 ? '' : input('scene' + i, x.heading || '', false, t('tip.sceneHead')) + (!x.cuts.length ? btn('conti:' + i, t('contiMake'), '', t('tip.conti'), est('conti')) : '')); }
-    else if (/^novel\d+$/.test(k)) { tag = t('map.novel'); body = '<h3>' + esc(t('map.novelText')) + '</h3>' + (e.novel ? input('novel' + ep, e.novel, true, t('tip.novelText')) : '<p>' + esc(e.summary) + '</p>') + btn('novel', e.novel ? t('novelAgain') : t('novelMake'), '', t('tip.novel'), est('novel')); }
-    else if (/^place/.test(k)) { tag = t('map.place'); body = '<h3>' + esc(k.slice(5)) + '</h3><p>' + t('placeHint') + '</p>'; }
-    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + input('cast' + i, p.name, false, t('tip.castName')) + input('bio' + i, p.bio, true, t('tip.castBio')) + (window.LiteArchive ? window.LiteArchive.note(p) : '') + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), '', t('tip.sheet'), est('sheet')); }
-    else if (/^cut\d+$/.test(k)) { const ci = +k.slice(3), c = e.cuts[ci]; tag = t('cutN', { n: ci + 1 }); body = (c.img ? imgEl(c.img) : '') + '<h3>' + t('contiWord') + '</h3>' + input('cut' + ci, c.text, true, t('tip.cutText')) + (window.LiteArchive ? window.LiteArchive.note(c) : '') + (multiOf() && ci > 0 ? '' : btn('draw:' + ci, c.img ? t('drawAgain') : t('drawMake'), '', t('tip.draw'), est('image'))); }
-    else return '<p>' + t('map.pick') + '</p>';
-    return '<div class="gridbar"><em>' + esc(tag) + '</em>' + btn('hide', t('close'), 'close', t('tip.hide')) + '</div>' + body + btn('apply', t('apply'), 'primary', t('tip.apply'));
+  function midCast() {
+    const list = work.people.map((p, i) => btn('person:' + i, (p.sheet ? imgEl(p.sheet, 'pic', p.name) : '') + '<span><b>' + fmt(i) + '　' + esc(p.name || t('charUnnamed')) + '</b><small>' + esc(p.bio || p.look || '') + '</small></span>', 'entry' + (pi === i ? ' on' : ''), t('tip.entryPerson'))).join('');
+    return bar(esc(t('tab.cast')), btn('addChar', t('charAdd'), 'solid', t('tip.charAdd'), 0, 'plus')) + '<div class="script form">' + (work.people.length ? '<p class="sub">' + t('castHint') + '</p>' + list : '<p class="empty">' + t('noPeople') + '</p>') +
+      '<div class="row wrap">' + btn('refind', work.people.length ? t('peopleRefind') : t('peopleFind'), work.people.length ? 'solid' : 'primary', work.people.length ? t('tip.peopleRefind') : t('tip.peopleFind'), est('outline')) + (work.people.some(p => p.sheet) ? redoBtn('cast') : '') + '</div>' + nextBtn(1) + '</div>';
   }
-  function map() {
+  function midOutline() {
+    const list = work.scenes.map((s, i) => btn('sceneOpen:' + i, '<span><b>' + fmt(i) + '　' + esc(s.title || t('untitled')) + '</b><small>' + esc(s.summary) + '</small></span>', 'entry' + (ep === i ? ' on' : ''), t('tip.entryScene'))).join('');
+    return bar(esc(t('tab.outline')), btn('addScene', t('sceneAdd'), 'solid', t('tip.sceneAdd'), 0, 'plus')) + '<div class="script form">' + (status.paid ? '' : note(t('free2ep'), t('tip.free2ep'))) + (multiOf() ? note(t('multiOn'), t('tip.multiOn')) : '') +
+      (list || '<p class="empty">' + t('outlineEmpty') + '</p>') + '<div class="row wrap">' + (work.scenes.length ? redoBtn('outline') : btn('make', t('makeOutline'), 'primary', t('tip.make'), est('outline'))) + '</div>' + (work.scenes.length ? nextBtn(2) : '') + '</div>';
+  }
+  function midBoard() {
+    const s = work.scenes[ep];
+    if (!s) return bar(esc(work.mode === 1 ? t('tab.novel') : t('tab.board'))) + form('<p>' + t('needScene') + '</p>' + btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right'));
+    const head = esc(t('sceneN', { n: ep + 1 })) + (s.heading ? ' · ' + esc(s.heading) : '') + '　' + esc(s.title), pick = work.scenes.length > 1 ? chooseEp() : '';
+    if (work.mode === 1) return bar(head, pick + btn('open', t('novelEdit'), 'phone solid', t('tip.openEdit'))) + '<div class="script"><p>' + esc(s.novel || t('novelEmpty')) + '</p></div>';
+    const multi = multiOf() && s.cuts.length >= 2, todo = emptyCuts().length;
+    let h = bar(head, pick + btn('addCut', t('cutAdd'), 'solid', t('tip.cutAdd'), 0, 'plus')) + (multi ? '<div class="pad">' + note(t('multiCuts', { n: s.cuts.length }), t('tip.multiOn')) + '</div>' : '');
+    if (s.cuts.length) h += '<table><thead><tr>' + [['cutCol', 'tip.col.cut'], ['imgCol', 'tip.col.img'], ['bodyCol', 'tip.col.body']].map(([k, tk]) => '<th tabindex="0" data-tip="' + esc(t(tk)) + '">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
+      s.cuts.map((c, i) => '<tr data-row="' + i + '" class="' + (ci === i ? 'chosen' : '') + '"><td>' + (ci === i ? '<em>' + fmt(i) + '</em>' : fmt(i)) + '</td><td>' + btn('cut:' + i, c.img ? imgEl(c.img, '', t('cutN', { n: i + 1 })) : '<span class="blank">' + esc(multi && i > 0 ? t('shotShort') : t('noImg')) + '</span>', 'cell', t('tip.rowCut')) + '</td><td>' + esc(c.text || t('cutEmpty')) +
+        (c.dir ? '<small>' + t('f.dir') + '　' + esc(c.dir) + '</small>' : '') + (c.line ? '<small>' + t('f.line') + '　“' + esc(c.line) + '”</small>' : '') + (c.who && c.who.length ? '<small>' + whoLine(c) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table>';
+    else h += '<div class="pad"><p class="sub">' + t('contiNeed') + '</p></div>';
+    // [AI 콘티 짜기]·[AI 모든 그림 그리기]·단계 [AI 다시 만들기]는 이 씬 전체에 작용한다. 한 컷 그림·영상은 오른쪽 편집창에만 있다
+    h += '<div class="pad row wrap">' + (s.cuts.length ? redoBtn('conti') : btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti'))) +
+      (todo || busy === 'drawAll' ? btn('drawAll', busy === 'drawAll' && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'solid', t('tip.drawAll'), allProg ? 0 : est('image') * todo) : '') +
+      (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (work.film && work.film.scene === ep ? redoBtn('film') + btn('play', t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + '</div>';
+    return h;
+  }
+  function midMap() {
     const r = M.render(work, { level, ep, selected }, t, esc);
     if (!r.keys.includes(selected)) selected = r.first || '';
     const r2 = M.render(work, { level, ep, selected }, t, esc);
-    return '<div class="gridbar"><div class="row">' + [t('lv.work'), t('lv.ep'), t('lv.scene')].map((n, i) => btn('level:' + i, n, level === i ? 'on' : '', t('tip.level' + i))).join('') + '</div>' + (level ? chooseEp() : '') + '</div><p>' + t('mapHint') + '</p><div class="maplayout"><div class="scroll">' + r2.html + '</div><aside class="box" id="details">' + nodePreview() + '</aside></div>';
+    return bar(esc(t('tab.map')), [t('lv.work'), t('lv.ep'), t('lv.scene')].map((n, i) => btn('level:' + i, n, level === i ? 'on' : '', t('tip.level' + i))).join('') + (level && work.scenes.length ? chooseEp() : '')) + '<div class="pad"><p class="sub">' + t('mapHint') + '</p><div class="scroll">' + r2.html + '</div></div>';
   }
+  const middle = () => [midSyn, midCast, midOutline, midBoard, midMap][page]();
+
+  // ---- 오른쪽: 고른 것의 미리보기 겸 편집창 (휴대폰은 아래 창) ----
+  const pvBar = name => bar(esc(t('pv')) + '　/　' + name, btn('sheetClose', t('close'), 'icon phone', t('tip.sheetClose'), 0, 'close'));
+  function pvWork() {
+    return pvBar(esc(t('pv.work'))) + form(field('book', t('f.title'), work.title, 0, t('tip.editTitle')) + '<fieldset><legend>' + t('mediaLabel') + '</legend><div class="row wrap">' + mediaNames().map((m, i) => btn('wmode:' + i, m, work.mode === i ? 'on' : 'solid', t('tip.mode' + i))).join('') + '</div></fieldset>' +
+      field('syn', t('tab.syn'), work.synopsis, 7, t('tip.syn')) + field('style', t('f.style'), work.style || '', 0, t('tip.style')) + arNote(work));
+  }
+  function pvPerson() {
+    const p = work.people[pi];
+    if (!p) return pvBar(esc(t('tab.cast'))) + form('<p>' + t('needPerson') + '</p>' + btn('addChar', t('charAdd'), 'solid', t('tip.charAdd'), 0, 'plus'));
+    return pvBar(esc(p.name || t('charUnnamed'))) + form((p.sheet ? btn('zoomSheet', imgEl(p.sheet, 'sheet', p.name), 'viewer', t('tip.zoomSheet')) : '<span class="blank">' + t('noSheetYet') + '</span>') +
+      field('cast' + pi, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + pi, t('f.bio'), p.bio, 2, t('tip.castBio')) + field('look' + pi, t('f.look'), p.look || '', 3, t('tip.castLook')) + arNote(p) +
+      '<div class="row wrap generate">' + btn('sheet:' + pi, p.sheet ? t('sheetAgain') : t('sheetMake'), 'primary', t('tip.sheet'), est('sheet'), 'img') + '</div>');
+  }
+  function pvScene() {
+    const s = work.scenes[ep];
+    if (!s) return pvBar(esc(t('pv.scene'))) + form('<p>' + t('outlineEmpty') + '</p>');
+    return pvBar(esc(t('sceneN', { n: ep + 1 }))) + form(field('ep' + ep, t('f.sceneTitle'), s.title, 0, t('tip.epTitle')) + field('sum' + ep, t('f.summary'), s.summary, 5, t('tip.epSum')) +
+      (work.mode === 1 ? '' : field('scene' + ep, t('f.heading'), s.heading || '', 0, t('tip.sceneHead'))) + arNote(s) + nextBtn(2));
+  }
+  function pvNovel() {
+    const s = work.scenes[ep];
+    if (!s) return pvBar(esc(t('tab.novel'))) + form('<p>' + t('needScene') + '</p>');
+    return pvBar(esc(t('tab.novel'))) + form(field('novel' + ep, t('f.novel'), s.novel || '', 14, t('tip.novelText')) + '<div class="row wrap generate">' + btn('novel', s.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')) + '</div>');
+  }
+  function pvCut() {
+    const s = work.scenes[ep];
+    if (!s) return pvBar(esc(t('contiWord'))) + form('<p>' + t('needScene') + '</p>');
+    const c = s.cuts[ci];
+    if (!c) return pvBar(esc(t('contiWord'))) + form('<p>' + t('needCut') + '</p>');
+    const k = String(ci), multi = multiOf() && s.cuts.length >= 2, shot = multi && ci > 0, film = work.film && work.film.scene === ep && work.film.cut === ci; // 여러 컷 영상의 둘째 컷부터는 영상 속 장면(그림 없음)
+    return pvBar(esc(t('cutN', { n: ci + 1 }))) + '<div class="stage">' + (c.img ? btn('zoom', imgEl(c.img, 'hero', t('cutN', { n: ci + 1 })), 'viewer', t('tip.zoom')) : '<span class="blank hero">' + esc(shot ? t('shotN', { n: ci + 1 }) : t('noImg')) + '</span>') +
+      '<div class="row">' + btn('prev', t('cutPrev'), 'icon', t('tip.cutPrev'), 0, 'left') + '<small>' + fmt(ci) + ' / ' + String(s.cuts.length).padStart(2, '0') + '</small>' + btn('next', t('cutNext'), 'icon', t('tip.cutNext'), 0, 'right') + '<span class="grow"></span>' +
+      (film ? btn('play', t('filmPlay'), '', t('tip.play'), 0, 'play') : '') + (c.img ? btn('zoom', t('zoom'), 'icon', t('tip.zoom'), 0, 'expand') : '') + '</div></div>' +
+      form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) +
+        '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' +
+        '<div class="row wrap generate">' + (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? 'solid' : 'primary', t('tip.draw'), est('image'), 'img')) +
+        (c.img && work.mode !== 1 && !shot ? btn('film:' + k, multi ? t('filmMulti') : t('filmMake'), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), est('video'), 'film') : '') + '</div>' +
+        '<details><summary tabindex="0" data-tip="' + esc(t('tip.cutSettings')) + '">' + t('cutSettings') + '</summary><div class="row wrap">' + btn('up', t('cutUp'), 'solid', t('tip.cutUp'), 0, 'up') + btn('down', t('cutDown'), 'solid', t('tip.cutDown'), 0, 'down') + btn('remove', t('cutRemove'), 'solid', t('tip.cutRemove')) + '</div></details>');
+  }
+  // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
+  function nodePreview() {
+    const k = selected, e = work.scenes[ep] || { cuts: [] };
+    let tag = '', body = '';
+    if (k === 'work') { tag = t('map.work'); body = field('book', t('f.title'), work.title, 0, t('tip.editTitle')) + field('syn', t('tab.syn'), work.synopsis, 5, t('tip.syn')); }
+    else if (/^sc\d+$/.test(k)) { const i = +k.slice(2), x = work.scenes[i]; tag = t('map.ep', { n: i + 1 }); body = field('ep' + i, t('f.sceneTitle'), x.title, 0, t('tip.epTitle')) + field('sum' + i, t('f.summary'), x.summary, 4, t('tip.epSum')) + (work.mode === 1 ? '' : field('scene' + i, t('f.heading'), x.heading || '', 0, t('tip.sceneHead')) + (!x.cuts.length ? btn('conti:' + i, t('contiMake'), 'primary', t('tip.conti'), est('conti')) : '')); }
+    else if (/^novel\d+$/.test(k)) { tag = t('map.novel'); body = e.novel ? field('novel' + ep, t('map.novelText'), e.novel, 10, t('tip.novelText')) : '<p>' + esc(e.summary) + '</p>'; body += btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')); }
+    else if (/^place/.test(k)) { tag = t('map.place'); body = '<h3>' + esc(k.slice(5)) + '</h3><p>' + t('placeHint') + '</p>'; }
+    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + field('cast' + i, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + i, t('f.bio'), p.bio, 2, t('tip.castBio')) + arNote(p) + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), 'primary', t('tip.sheet'), est('sheet'), 'img'); }
+    else if (/^cut\d+$/.test(k)) { const i = +k.slice(3), c = e.cuts[i]; tag = t('cutN', { n: i + 1 }); body = (c.img ? imgEl(c.img, 'hero') : '') + field('cut' + i, t('f.text'), c.text, 3, t('tip.cutText')) + arNote(c) + (multiOf() && i > 0 ? '' : btn('draw:' + i, c.img ? t('drawAgain') : t('drawMake'), 'primary', t('tip.draw'), est('image'), 'img')); }
+    else return pvBar(esc(t('tab.map'))) + form('<p>' + t('map.pick') + '</p>');
+    return pvBar(esc(tag)) + form(body);
+  }
+  const preview = () => page === 0 ? pvWork() : page === 1 ? pvPerson() : page === 2 ? pvScene() : page === 3 ? (work.mode === 1 ? pvNovel() : pvCut()) : nodePreview();
 
   // ---- 그리기 ----
-  function render() {
-    shell();
-    const tabs = [t('tab.outline'), t('tab.cast'), t('tab.ep'), t('tab.map')], media = [t('m.webtoon'), t('m.novel'), t('m.video')];
+  function render(open = opened) {
+    hideTip();
     if (page >= 0 && !work) page = -1;
-    $('work').innerHTML = page < 0 ? start() : '<div class="gridbar"><h2>' + esc(work.title) + ' <em>' + media[work.mode] + '</em>' + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</h2>' + (page === 4 ? btn('arBack', t('ar.backWork'), '', t('tip.arBack')) : btn('archive', t('ar.open'), '', t('tip.arOpen'))) + btn('back', t('toStart'), 'text', t('tip.back')) + '</div><nav class="nav">' + tabs.map((x, i) => btn('go:' + i, x, page === i ? 'on' : '', t('tip.tab' + i))).join('') + '</nav>' + (page === 4 ? '<div id="archive"></div>' : [outline, cast, episode, map][page]()) + '<br><div class="box gridbar"><small>' + t('pcOnly') + '</small>' + pcLink() + '</div>';
-    $('foot').innerHTML = '<div>' + t('footNote') + '</div><div class="foot">' + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', '', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), '', t('tip.tips')) + (Object.keys(prefs.hideNotes || {}).length ? btn('notesBack', t('notesBack', { n: Object.keys(prefs.hideNotes).length }), '', t('tip.notesBack')) : '') + (A.signed() ? btn('logout', t('logout'), '', t('tip.logout')) : '') + '</div>';
-    const br = document.querySelector('.brand'); br.innerHTML = '<i class="brandmark"></i> ' + t('brand') + ' <em>' + t('lite') + '</em>'; br.dataset.tip = t('tip.home');
+    opened = page >= 0 && page !== 5 && open;
+    shell();
+    document.body.classList.toggle('home', page < 0);
+    $('tabs').innerHTML = page < 0 ? '' : nav();
+    $('work').innerHTML = page < 0 ? start() : page === 5 ? '<section class="full"><div class="pad"><div id="archive"></div></div></section>'
+      : '<aside>' + tree() + '</aside><section id="mid">' + middle() + '</section><article id="pv" class="' + (opened ? 'open' : '') + '">' + preview() + '</article>';
+    $('foot').innerHTML = '<span id="savedNote"></span><span class="grow"></span><span class="desk">' + t('footNote') + '</span>' + (page < 0 ? '' : btn('back', t('newWork'), 'foot', t('tip.newWork'), 0, 'plus') + btn('example', t('exampleOpen'), 'foot', t('tip.example'))); // 시작 화면에는 같은 단추가 있어 아래 줄에서 뺀다
+    shell();
     document.documentElement.lang = prefs.lang;
     document.title = t('docTitle');
-    if (page === 4 && window.LiteArchive) window.LiteArchive.mount($('archive'), archCtx);
+    if (page === 5 && window.LiteArchive) window.LiteArchive.mount($('archive'), archCtx);
+    fillAssets();
+    const cur = document.querySelector('tr.chosen'); if (cur && !opened) cur.scrollIntoView({ block: 'nearest' });
+    if (work && !work.example && page >= 0) { prefs.at = { page: page === 5 ? arFrom : page, ep, ci, pi }; savePrefs(); } // 다시 열면 마지막 자리로
+  }
+  // 손으로 고칠 때: 편집창(글을 쓰는 곳)은 그대로 두고 가운데 목록과 왼쪽 구성만 새로 그린다
+  function soft() {
+    if (page < 0 || page > 3) return;
+    const mid = $('mid'), side = document.querySelector('main > aside');
+    if (mid) mid.innerHTML = middle();
+    if (side) side.innerHTML = tree();
     fillAssets();
   }
   // 아카이브 화면에 넘기는 것 (archive.js). 작품 글은 바꾸지 않고 연결(arch)만 더한다
@@ -244,19 +339,6 @@
   }
   const reqId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
 
-  async function makeOutline() {
-    if (!syn.trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>' + btn('example', t('exampleOpen'), '', t('tip.example')));
-    if (!A.signed()) return action('login');
-    if (busy) return;
-    busy = 'make'; render();
-    try {
-      const r = await liteCall('/v1/lite/outline', { synopsis: syn, mode, lang: prefs.lang, requestId: reqId() });
-      work = { mode, title: r.title || t('newWork'), style: r.style || '', synopsis: syn, multi: mode === 2 && !!r.multi, // style: 아이디어에 적은 그림체(시트·컷 그림이 따름), multi: 목차 AI가 시놉시스로 정한 여러 컷 영상 작품
-       scenes: (r.scenes || r.episodes).map(e => ({ title: e.title, summary: e.summary, heading: '', novel: '', cuts: [] })), people: r.people.map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null })), film: null };
-      if (r.lite) status = { ...status, ...r.lite };
-      ep = 0; page = 0; saved = false; keep(); busy = ''; render(); scrollTo(0, 0); refresh();
-    } catch (e) { busy = ''; render(); fail(e); }
-  }
   const doSheet = i => { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return run('sheet:' + i, () => sheetOne(i)); };
   // 캐릭터 만들기: 빈 인물 칸을 더한다(AI·크레딧 없음). 이름·소개나 외모를 적고 시트를 만든다
   function addChar() { work.people.push({ name: t('charNew', { n: work.people.length + 1 }), bio: '', look: '', sheet: null }); saved = false; keep(); render(); }
@@ -330,7 +412,7 @@
     if (!total) return;
     if (can <= 0) return dry('image');
     if (can < total) return modal(t('drawAllT'), '<p>' + esc(t('drawAllLimit', { n: can, total })) + '</p><div class="row">' + btn('drawAllGo:' + can, t('drawAllGo', { n: can }), 'primary', t('tip.drawAllGo'), per * can) + '</div>');
-    drawAllGo(can);
+    costAsk('drawAllGo:' + can, t('drawAllGo', { n: can }), per * can);
   }
   const cutName = k => t('cutN', { n: +k + 1 });
   const drawAllGo = n => seqGo('drawAll', emptyCuts().slice(0, n), drawOne, cutName);
@@ -354,7 +436,6 @@
   // ---- [AI 다시 만들기]: 단계 전체를 같은 입력(아이디어·앞 단계 결과)으로 새로. 누르기 전에 가운데 창으로 확인, 무료 한도·크레딧 규칙은 그대로 ----
   const redoCuts = () => work.scenes[ep].cuts.map((c, ci) => String(ci)).filter(k => !(multiOf() && +k > 0));
   const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : est('video');
-  function redoBar(...kinds) { return '<div class="row redo">' + kinds.map(k => btn('redo:' + k, busy === 'redo:' + k && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('redo.' + k), '', t('tip.redo.' + k), redoCost(k))).join('') + '</div><br>'; }
   function redoAsk(k) {
     if (busy) return;
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -372,11 +453,12 @@
     if (k === 'film' && work.film && work.film.scene === ep) return doFilm(String(work.film.cut));
   }
   // 목차 다시: 아이디어(시놉시스)·형식 그대로 다시 만든다. 뒤 단계(시트·콘티·그림)는 지우지 않고 같은 자리·같은 이름에 남긴다
-  async function redoOutline() {
+  // keepText: 처음 [AI 목차 만들기](12-26 시안: 캐릭터 시트를 먼저 볼 수 있음) — 작가가 먼저 적거나 찾은 인물의 소개·외모와 시트 없는 인물도 그대로 둔다
+  async function redoOutline(keepText) {
     const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, requestId: reqId() }), old = work;
     work = { ...old, title: r.title || old.title, style: r.style || old.style || '', multi: old.mode === 2 && !!r.multi,
       scenes: (r.scenes || r.episodes).map((e, i) => ({ heading: '', novel: '', cuts: [], ...(old.scenes[i] || {}), title: e.title, summary: e.summary })),
-      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: p.bio || '', look: p.look || '', sheet: o ? o.sheet : null }; }), ...old.people.filter(o => o.sheet && !r.people.some(p => p.name === o.name))] };
+      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !r.people.some(p => p.name === o.name))] };
     if (ep >= work.scenes.length) ep = 0;
     return r;
   }
@@ -420,14 +502,61 @@
     } catch (e) { busy = ''; fail(e); }
   }
 
+  // ---- 새 작품: 시놉시스·형식만으로 작업실을 연다 (AI·크레딧 없음, 12-26 시안 '캐릭터 시트로 이동은 무료') ----
+  function begin(sure) {
+    if (!syn.trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>' + btn('example', t('exampleOpen'), '', t('tip.example')));
+    if (!sure && work && !work.example && (work.scenes.length || work.people.length)) return modal(t('newWork'), '<p>' + esc(t('beginAsk', { title: work.title })) + '</p><div class="row">' + btn('begin!', t('beginGo'), 'primary', t('tip.beginGo')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
+    work = { mode, title: t('newWork'), style: '', synopsis: syn.trim(), multi: false, scenes: [], people: [], film: null };
+    ep = 0; pi = 0; ci = 0; selected = ''; page = 1; saved = false; keep(); render(false); scrollTo(0, 0);
+  }
+  // AI 일을 누르기 전 공통 확인: 진행 중이면 막고, 예시 작품·로그인 전이면 가운데 창
+  function gate() {
+    if (busy) return false;
+    if (work && work.example) { modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back'))); return false; }
+    if (!A.signed()) { modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); return false; }
+    return true;
+  }
+  // 예상 비용 확인 (12-26 시안): 할 일 · 약 값(서버 status.prices) · 남은 크레딧이 얼마로 줄어드는지. 값을 모르면 묻지 않고 바로 (실제 값은 서버가 센다)
+  function costAsk(a, what, n) {
+    if (!gate()) return;
+    if (!n) return action(a + '!');
+    const have = status.credits ?? 0;
+    modal(t('costT'), '<p>' + esc(what) + ' · ' + esc(t('est', { n })) + '</p><p>' + esc(t('costAfter', { have, after: Math.max(0, have - n) })) + '</p><p class="detail">' + esc(t('costNote')) + '</p><div class="row">' +
+      btn(a + '!', t('costGo'), 'primary', t('tip.costGo'), n) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
+  }
+  const redoBtn = k => btn('redo:' + k, busy === 'redo:' + k && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('redo.' + k), 'solid', t('tip.redo.' + k), redoCost(k));
+  // 컷 옮기기·빼기: 이 씬의 영상 자리(work.film.cut)도 같이 옮긴다
+  function moveCut(d) {
+    const arr = work.scenes[ep].cuts, k = ci + d;
+    if (!arr[k]) return modal(t('cutEdge'), '<p>' + esc(t('cutEdgeBody')) + '</p>');
+    [arr[ci], arr[k]] = [arr[k], arr[ci]];
+    const f = work.film; if (f && f.scene === ep) { if (f.cut === ci) f.cut = k; else if (f.cut === k) f.cut = ci; }
+    ci = k; saved = false; keep();
+  }
+  function removeCut() {
+    const arr = work.scenes[ep].cuts, f = work.film; arr.splice(ci, 1);
+    if (f && f.scene === ep) { if (f.cut === ci) work.film = null; else if (f.cut > ci) f.cut--; }
+    ci = Math.max(0, Math.min(ci, arr.length - 1)); saved = false; keep();
+  }
+  const zoomOf = (title, ref) => { modal(title, '<div class="movie">' + imgEl(ref, 'big', title) + '</div>', 'wide'); fillAssets(); };
+
   // ---- 누름 ----
-  function action(a) {
-    const [k, v] = a.split(':'), i = +v;
-    if (k === 'hide') return $('details').classList.remove('open');
-    if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); $('details').innerHTML = nodePreview(); $('details').classList.add('open'); fillAssets(); return; }
+  const AI = ['make', 'refind', 'sheet', 'conti', 'novel', 'draw', 'film'];
+  function action(raw) {
+    const sure = raw.endsWith('!'), a = sure ? raw.slice(0, -1) : raw, [k, v] = a.split(':'), i = +v;
+    if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); const pv = $('pv'); if (pv) { pv.innerHTML = nodePreview(); pv.classList.add('open'); opened = true; } fillAssets(); return; }
     if ($('dlg').open) $('dlg').close();
+    // AI 일은 예상 비용을 먼저 보이고, 확인 단추(끝에 !)로 실제로 보낸다
+    if (AI.includes(k) && !sure) {
+      if (k === 'sheet') { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return costAsk(a, t('sheetMake') + ' · ' + p.name, est('sheet')); }
+      if (k === 'make' && !(work.synopsis || '').trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>');
+      const what = { make: t('makeOutline'), refind: t('peopleFind'), conti: t('contiMake'), novel: t('novelMake'), draw: t('drawMake') + ' · ' + t('cutN', { n: i + 1 }), film: t('filmMake') + ' · ' + t('cutN', { n: i + 1 }) }[k];
+      const n = { make: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: est('video') }[k];
+      return costAsk(a, what, n);
+    }
     switch (k) {
       case 'close': return;
+      case 'menu': return menu();
       case 'install': return installAsk();
       case 'installGo': return installGo();
       case 'plans': location.href = '../pricing.html'; return;
@@ -440,33 +569,53 @@
       case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;
       case 'notesBack': prefs.hideNotes = {}; savePrefs(); break;
       case 'mode': mode = i; break;
-      case 'make': return makeOutline();
-      case 'resume': page = 0; mode = work.mode; break;
-      case 'example': work = example(); mode = 0; page = 0; ep = 0; break;
-      case 'back': page = -1; if (work && work.example) work = loadSaved(); break;
-      case 'go': window.LiteArchive?.stop(); page = i; if (i === 3) selected = ''; break;
-      case 'archive': arFrom = page; arScroll = scrollY; page = 4; break;
-      case 'arBack': window.LiteArchive?.stop(); page = arFrom; render(); scrollTo(0, arScroll); return;
-      case 'sheet': return doSheet(i);
+      case 'wmode': work.mode = i; saved = false; keep(); break;
+      case 'begin': return begin(sure);
+      case 'resume': { const at = prefs.at || {}; mode = work.mode; page = at.page >= 0 && at.page <= 4 ? at.page : work.scenes.length ? 3 : 1; ep = Math.min(at.ep || 0, Math.max(0, work.scenes.length - 1)); ci = at.ci || 0; pi = at.pi || 0; return render(false); }
+      case 'example': window.LiteArchive?.stop(); work = example(); mode = 0; page = 3; ep = 0; ci = 1; pi = 0; selected = ''; return render(false);
+      case 'back': window.LiteArchive?.stop(); page = -1; syn = ''; if (work && work.example) work = loadSaved(); return render(false);
+      case 'go': window.LiteArchive?.stop(); page = i; if (i === 4) selected = ''; return render(false);
+      case 'archive': arFrom = page; arScroll = scrollY; page = 5; return render(false);
+      case 'arBack': window.LiteArchive?.stop(); page = arFrom; render(false); scrollTo(0, arScroll); return;
+      case 'open': return render(true);
+      case 'sheetClose': case 'hide': return render(false);
+      case 'scene': ep = i; ci = 0; selected = ''; page = 3; return render(false);
+      case 'sceneOpen': ep = i; ci = 0; page = 2; return render(true);
+      case 'cut': ci = i; if (page !== 4) page = 3; return render(true);
+      case 'person': pi = i; page = 1; return render(true);
+      case 'prev': case 'next': { const n = work.scenes[ep].cuts.length; if (n) ci = (ci + (k === 'prev' ? -1 : 1) + n) % n; break; }
+      case 'zoom': { const c = work.scenes[ep] && work.scenes[ep].cuts[ci]; if (c && c.img) zoomOf(t('cutN', { n: ci + 1 }), c.img); return; }
+      case 'zoomSheet': { const p = work.people[pi]; if (p && p.sheet) zoomOf(p.name, p.sheet); return; }
+      case 'addScene':
+        if (!status.paid && work.scenes.length >= 2) return modal(t('sceneMaxT'), '<p>' + esc(t('sceneMax')) + '</p>' + pcLink());
+        work.scenes.push({ title: t('sceneNew'), summary: '', heading: '', novel: '', cuts: [] }); ep = work.scenes.length - 1; ci = 0; page = 2; saved = false; keep(); return render(true);
+      case 'addCut': work.scenes[ep].cuts.push({ text: '', dir: '', line: '', who: [], img: null }); ci = work.scenes[ep].cuts.length - 1; saved = false; keep(); return render(true);
+      case 'addChar': addChar(); pi = work.people.length - 1; page = 1; return render(true);
+      case 'who': { const c = work.scenes[ep].cuts[ci], n = work.people[i].name; c.who = (c.who || []).includes(n) ? c.who.filter(x => x !== n) : [...(c.who || []), n]; saved = false; keep(); break; }
+      case 'up': case 'down': moveCut(k === 'up' ? -1 : 1); break;
+      case 'remove':
+        if (!sure) return modal(t('cutRemove'), '<p>' + esc(t('removeAsk')) + (work.film && work.film.scene === ep && work.film.cut === ci ? ' ' + esc(t('removeFilm')) : '') + '</p><div class="row">' + btn('remove!', t('cutRemove'), 'primary', t('tip.cutRemove')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
+        removeCut(); break;
+      case 'make': return run('make', redoOutline.bind(null, true));
+      case 'refind': return refind();
+      case 'sheet': return run('sheet:' + i, () => sheetOne(i));
       case 'conti': return doConti(v === undefined ? undefined : i);
       case 'novel': return doNovel();
       case 'draw': return doDraw(v);
+      case 'film': return doFilm(v);
       case 'redo': return redoAsk(v);
-      case 'addChar': return addChar();
-      case 'refind': return refind();
       case 'redoGo': return redoGo(v);
       case 'drawAll': return drawAll();
       case 'drawAllGo': return drawAllGo(i);
-      case 'film': return doFilm(v);
       case 'filmPay': return doFilm(v, true);
       case 'play': return play();
       case 'level': level = i; selected = ''; break;
-      case 'apply': $('details').classList.remove('open'); break;
+      case 'apply': return render(false);
     }
-    render(); if (['go', 'make', 'example', 'back', 'resume', 'archive'].includes(k)) scrollTo(0, 0);
+    render();
   }
 
-  // 손으로 고친 글 (목차·캐릭터·컷·소설·지도 미리보기)
+  // 손으로 고친 글 (작품 정보·인물·씬·컷·소설·지도 편집창)
   document.addEventListener('input', e => {
     const el = e.target; if (el.id === 'syn') { syn = el.value; return; }
     const key = el.dataset.bind; if (!key || !work) return;
@@ -475,6 +624,7 @@
     switch (name) {
       case 'syn': work.synopsis = val; break;
       case 'book': work.title = val; break;
+      case 'style': work.style = val; break;
       case 'ep': work.scenes[+idx].title = val; break;
       case 'sum': work.scenes[+idx].summary = val; break;
       case 'cast': { const p = work.people[+idx], old = p.name; p.name = val; work.scenes.forEach(x => x.cuts.forEach(c => { c.who = (c.who || []).map(n => n === old ? val : n); })); break; }
@@ -483,11 +633,12 @@
       case 'novel': work.scenes[+idx].novel = val; break;
       case 'scene': work.scenes[+idx].heading = val; break;
       case 'cut': cutRef().text = val; break;
+      case 'dir': cutRef().dir = val; break;
       case 'line': cutRef().line = val; break;
     }
-    saved = false; keep(); shell();
+    saved = false; keep(); shell(); soft();
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; selected = ''; render(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; render(); } });
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');
@@ -495,6 +646,7 @@
   function showTip(el) {
     if (!prefs.tips || !el || !el.dataset || !el.dataset.tip) return;
     const [first, ...rest] = el.dataset.tip.split('\n');
+    const host = $('dlg').open ? $('dlg') : document.body; if (tip.parentNode !== host) host.append(tip);
     tip.innerHTML = '<b>' + esc(first) + '</b>' + esc(rest.join('\n'));
     tip.hidden = false; tipFor = el;
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
@@ -511,9 +663,10 @@
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { clearTimeout(hold); if (held) setTimeout(hideTip, 1600); });
   document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') clearTimeout(hold); });
   document.addEventListener('contextmenu', e => { if (held || e.target.closest('[data-tip]') && e.pointerType !== 'mouse' && matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
-  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); action(b.dataset.action); } }, true);
+  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); action(b.dataset.action); return; } const r = e.target.closest('tr[data-row]'); if (r) { hideTip(); action('cut:' + r.dataset.row); } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').open && opened) render(false); }); // 아래 창 닫기(고친 글은 그대로)
   addEventListener('scroll', hideTip, { passive: true });
-  addEventListener('resize', () => { if (page === 3) render(); });
+  addEventListener('resize', () => { if (page === 4) render(); });
   addEventListener('beforeunload', e => { if (!saved && work && !work.example && A.signed()) { e.preventDefault(); e.returnValue = ''; } });
 
   render(); refresh();

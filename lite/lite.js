@@ -99,7 +99,7 @@
   }
 
   // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
-  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
+  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', minus: 'M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
   const icon = k => k ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PATHS[k] + '"/></svg>' : '';
 
   // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
@@ -318,7 +318,7 @@
     const vid = work.mode === 2, sp = S.spans(s.cuts), sel = (f, i, keys, cur, kind, tip) => '<select class="cellsel" data-cutf="' + f + ':' + i + '" aria-label="' + esc(t(kind === 'shot' ? 'f.shot' : kind === 'move' ? 'f.move' : 'f.sec')) + '" data-tip="' + esc(t(tip)) + '"><option value="">' + esc(t('notSet')) + '</option>' + keys.map(k => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(t(kind + '.' + k)) + '</option>').join('') + '</select>';
     const secSel = (i, c) => { const v = S.secOf(c), opts = []; for (let x = 1; x <= 30; x++) opts.push(x); if (!opts.includes(v)) opts.push(v); return '<select class="cellsel" data-cutf="sec:' + i + '" aria-label="' + esc(t('f.sec')) + '" data-tip="' + esc(t('tip.cutSec')) + '">' + opts.sort((x, y) => x - y).map(x => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + '</option>').join('') + '</select>'; };
     const camLine = c => [c.shot ? t('shot.' + c.shot) : '', vid && c.move ? (c.move === 'custom' ? c.moveText || t('move.custom') : t('move.' + c.move)) : ''].filter(Boolean).join(' · ');
-    if (s.cuts.length) h += timeBar(s) + '<table class="script2' + (vid ? ' vid' : '') + '"><thead><tr>' + [['cutCol', 'tip.col.cut', ''], ...(vid ? [['timeCol', 'tip.col.time', 'tc']] : []), ['imgCol', 'tip.col.img', ''], ['bodyCol', 'tip.col.body', ''], ['shotCol', 'tip.col.shot', 'xc'], ...(vid ? [['moveCol', 'tip.col.move', 'xc']] : [])].map(([k, tk, cl]) => '<th class="' + cl + '" tabindex="0" data-tip="' + esc(t(tk)) + '">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
+    if (s.cuts.length) h += autoBar() + timeBar(s) + '<table class="script2' + (vid ? ' vid' : '') + '"><thead><tr>' + [['cutCol', 'tip.col.cut', ''], ...(vid ? [['timeCol', 'tip.col.time', 'tc']] : []), ['imgCol', 'tip.col.img', ''], ['bodyCol', 'tip.col.body', ''], ['shotCol', 'tip.col.shot', 'xc'], ...(vid ? [['moveCol', 'tip.col.move', 'xc']] : [])].map(([k, tk, cl]) => '<th class="' + cl + '" tabindex="0" data-tip="' + esc(t(tk)) + '">' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
       s.cuts.map((c, i) => '<tr data-row="' + i + '" class="' + (ci === i ? 'chosen' : '') + (c.lock ? ' locked' : '') + '"><td><input type="checkbox" class="pick" data-pick="' + i + '"' + (picked.has(i) ? ' checked' : '') + (c.lock ? ' disabled' : '') + ' aria-label="' + esc(t('pick', { n: i + 1 })) + '" data-tip="' + esc(c.lock ? t('tip.pickLocked') : t('tip.pick')) + '">' + (ci === i ? '<em>' + fmt(i) + '</em>' : fmt(i)) + btn('lock:' + i, c.lock ? t('unlock') : t('lock'), 'icon lockb' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') + '</td>' +
         (vid ? '<td class="tc"><small>' + esc(t('span', { a: sp[i][0], b: sp[i][1] })) + '</small>' + secSel(i, c) + '</td>' : '') +
         '<td>' + btn('cut:' + i, c.img ? imgEl(c.img, '', t('cutN', { n: i + 1 })) : '<span class="blank">' + esc(multi && i > 0 ? t('shotShort') : t('noImg')) + '</span>', 'cell', t('tip.rowCut')) + '</td><td>' + esc(c.text || t('cutEmpty')) +
@@ -332,15 +332,58 @@
       (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (filmCi(s) >= 0 ? redoBtn('film') + btn('play:' + filmCi(s), t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') +
       (work.mode !== 1 && sceneFilms(s).length >= 2 ? btn('join', t('join.go'), 'solid', t('tip.join'), 0, 'film') : '') + (joined && joined.scene === ep ? btn('joinShow', t('join.open'), 'solid', t('tip.joinOpen'), 0, 'play') : '') +
       (s.cuts.length ? btn('revise', picked.size ? t('revise.goN', { n: picked.size }) : t('revise.go'), picked.size ? 'primary' : 'solid', t('tip.revise')) : '') + ((s.hist || []).length ? btn('hist', t('hist.go'), 'solid', t('tip.hist'), 0, 'left') : '') +
-      (s.cuts.length ? btn('xlsx', t('xlsx.go'), 'solid', t('tip.xlsx'), 0, 'table') : '') + '</div>' + (work.mode === 0 && s.cuts.some(c => c.img) ? pcOnly('pc.viewer') : '') + autoBar();
+      (s.cuts.length ? btn('xlsx', t('xlsx.go'), 'solid', t('tip.xlsx'), 0, 'table') : '') + '</div>' + (work.mode === 0 && s.cuts.some(c => c.img) ? pcOnly('pc.viewer') : '') + (s.cuts.length ? '' : autoBar());
     return h;
   }
   function midMap() {
     const r = M.render(work, { level, ep, selected }, t, esc);
     if (!r.keys.includes(selected)) selected = r.first || '';
     const r2 = M.render(work, { level, ep, selected }, t, esc);
-    return bar(esc(t('tab.map')), [t('lv.work'), t('lv.ep'), t('lv.scene')].map((n, i) => btn('level:' + i, n, level === i ? 'on' : '', t('tip.level' + i))).join('') + (level && work.scenes.length ? chooseEp() : '')) + '<div class="pad"><p class="sub">' + t('mapHint') + '</p><div class="scroll">' + r2.html + '</div></div>';
+    const key = level + ':' + ep + ':' + (innerWidth < 760); if (mvKey !== key) { mvKey = key; mv = null; } // 높이·씬·폭이 바뀌면 다시 화면에 맞춤
+    if (!mv) requestAnimationFrame(() => mapFit());
+    const tf = mv ? 'transform:translate(' + mv.x + 'px,' + mv.y + 'px) scale(' + mv.z + ')' : 'visibility:hidden';
+    return bar(esc(t('tab.map')), [t('lv.work'), t('lv.ep'), t('lv.scene')].map((n, i) => btn('level:' + i, n, level === i ? 'on' : '', t('tip.level' + i))).join('') + (level && work.scenes.length ? chooseEp() : '')) +
+      '<div class="pad"><p class="sub">' + t('mapHint') + '</p><div class="mapvp" id="mapvp" data-tip="' + esc(t('tip.mapvp')) + '"><div class="mapin" id="mapin" style="' + tf + '">' + r2.html + '</div>' +
+      '<div class="mapzoom">' + btn('mapZoom:1', t('map.zoomIn'), 'icon', t('tip.mapZoomIn'), 0, 'plus') + btn('mapZoom:-1', t('map.zoomOut'), 'icon', t('tip.mapZoomOut'), 0, 'minus') + btn('mapFit', t('map.fit'), 'icon', t('tip.mapFit'), 0, 'expand') + '</div></div></div>';
   }
+  // 12-26 휴대폰 캔버스(대표님 "휴대폰에서 쓰는 캔버스"): 한 손가락 끌기 = 옮기기, 두 손가락 = 확대·축소, 살짝 누르기 = 노드 고르기(편집창), 마우스 휠 = 확대
+  let mvKey = '', mv = null; // { x, y, z } 지도 보기 자리, null이면 다음 그리기에서 화면에 맞춤
+  const Z = [0.35, 2.5], clampZ = z => Math.max(Z[0], Math.min(Z[1], z));
+  function mapApply() { const el = $('mapin'); if (el && mv) { el.style.visibility = ''; el.style.transform = 'translate(' + mv.x + 'px,' + mv.y + 'px) scale(' + mv.z + ')'; } }
+  function mapFit() {
+    const vp = $('mapvp'), m = vp && vp.querySelector('.map'); if (!vp || !m) return;
+    const w = m.offsetWidth, h = m.offsetHeight, z = clampZ(Math.min(1, (vp.clientWidth - 16) / w, (vp.clientHeight - 16) / h));
+    mv = { z, x: (vp.clientWidth - w * z) / 2, y: Math.max(8, (vp.clientHeight - h * z) / 2) }; mapApply();
+  }
+  function mapZoomAt(f, cx, cy) { if (!mv) return; const z = clampZ(mv.z * f), k = z / mv.z; mv = { z, x: cx - (cx - mv.x) * k, y: cy - (cy - mv.y) * k }; mapApply(); }
+  (() => {
+    const pts = new Map(); let start = null, moved = false, eat = false;
+    const local = (vp, e) => { const r = vp.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const snap = vp => { const ps = [...pts.values()]; start = { mv: { ...mv }, ps: ps.map(p => local(vp, p)) }; };
+    document.addEventListener('pointerdown', e => {
+      const vp = e.target.closest && e.target.closest('#mapvp'); if (!vp || !mv || e.target.closest('.mapzoom') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      pts.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY }); if (pts.size === 1) moved = false; snap(vp);
+    });
+    document.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId) || !start) return; const vp = $('mapvp'); if (!vp) { pts.clear(); return; }
+      pts.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+      const now = [...pts.values()].map(p => local(vp, p)), a0 = start.ps[0], a1 = now[0];
+      if (now.length >= 2 && start.ps.length >= 2) {
+        const d0 = Math.hypot(start.ps[1][0] - a0[0], start.ps[1][1] - a0[1]) || 1, d1 = Math.hypot(now[1][0] - a1[0], now[1][1] - a1[1]), z = clampZ(start.mv.z * d1 / d0), k = z / start.mv.z;
+        const c0 = [(a0[0] + start.ps[1][0]) / 2, (a0[1] + start.ps[1][1]) / 2], c1 = [(a1[0] + now[1][0]) / 2, (a1[1] + now[1][1]) / 2];
+        mv = { z, x: c1[0] - (c0[0] - start.mv.x) * k, y: c1[1] - (c0[1] - start.mv.y) * k }; moved = true;
+      } else {
+        const dx = a1[0] - a0[0], dy = a1[1] - a0[1];
+        if (!moved && Math.hypot(dx, dy) < 8) return;
+        moved = true; mv = { ...start.mv, x: start.mv.x + dx, y: start.mv.y + dy };
+      }
+      mapApply();
+    });
+    const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); const vp = $('mapvp'); if (pts.size && vp) snap(vp); else { start = null; if (moved) eat = true; } };
+    document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    document.addEventListener('click', e => { if (eat && e.target.closest && e.target.closest('#mapvp')) { eat = false; e.stopPropagation(); e.preventDefault(); } else eat = false; }, true); // 끌고 나서 손을 뗀 것은 노드 누르기로 치지 않는다
+    document.addEventListener('wheel', e => { const vp = e.target.closest && e.target.closest('#mapvp'); if (!vp || !mv) return; e.preventDefault(); const [x, y] = local(vp, e); mapZoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, x, y); }, { passive: false });
+  })();
   const middle = () => [midSyn, midCast, midOutline, midBoard, midMap][page]();
 
   // ---- 오른쪽: 고른 것의 미리보기 겸 편집창 (휴대폰은 아래 창) ----
@@ -944,7 +987,7 @@
       case 'install': return installAsk();
       case 'installGo': return installGo();
       case 'plans': location.href = '../pricing.html'; return;
-      case 'pc': return modal(t('toPcTitle'), '<p>' + t('pcSteps') + '</p>' + btn('download', t('dlMake'), 'primary', t('tip.download')));
+      case 'pc': return modal(t('toPcTitle'), '<p>' + esc(t('pcSteps')) + '</p><div class="row wrap">' + btn('download', t('dlMake'), 'primary', t('tip.download'), 0, 'save') + pcLink() + '</div>');
       case 'download': return download();
       case 'save': return save();
       case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e));
@@ -994,7 +1037,9 @@
       case 'filmPay': return doFilm(v, true);
       case 'play': return play(v !== undefined && work.scenes[ep] ? work.scenes[ep].cuts[i] : null);
       case 'filmWait': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; return c && c.filmJob ? run('film:' + v, () => filmResume(c, ep, true)) : null; }
-      case 'level': level = i; selected = ''; break;
+      case 'level': level = i; selected = ''; mv = null; break;
+      case 'mapZoom': { const vp = $('mapvp'); if (vp) mapZoomAt(i > 0 ? 1.25 : 0.8, vp.clientWidth / 2, vp.clientHeight / 2); return; }
+      case 'mapFit': return mapFit();
       case 'auto': return autoAsk();
       case 'revise': return reviseAsk();
       case 'reviseGo': return reviseGo();

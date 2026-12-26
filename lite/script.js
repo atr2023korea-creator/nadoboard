@@ -6,10 +6,12 @@
   // 샷 크기 12 (첫 장면 그림의 시작 구도) — 12-26 PC 나도보드 낱말에 맞춤(bird 뺌, est 설정 샷 넣음)
   const SHOTS = ['est', 'els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert'];
   // 카메라 무빙 23 (영상의 시간 변화) + 직접 쓰기(custom)
-  // 12-26 PC에 맞춤: truckL·truckR → truck 하나, orbit → orbitL·orbitR (23개 그대로)
-  const MOVES = ['static', 'panL', 'panR', 'tiltU', 'tiltD', 'dollyIn', 'dollyOut', 'truck', 'pedU', 'pedD', 'zoomIn', 'zoomOut', 'dollyZoom', 'craneU', 'craneD', 'orbitL', 'orbitR', 'follow', 'roll', 'handheld', 'pov', 'fpv', 'aerial'];
-  // 예전 키로 저장된 작품 고치기 (bird는 PC에 없어 비움)
-  const OLD = { shot: { bird: '' }, move: { truckL: 'truck', truckR: 'truck', orbit: 'orbitL' } };
+  // 12-26 PC에 맞춤: orbit → orbitL·orbitR. truck(움직이는 대상과 나란히 따라감)과 truckL·truckR(카메라만 옆으로)은 따로(총괄25 확정)
+  const MOVES = ['static', 'panL', 'panR', 'tiltU', 'tiltD', 'dollyIn', 'dollyOut', 'truck', 'pedU', 'pedD', 'zoomIn', 'zoomOut', 'dollyZoom', 'craneU', 'craneD', 'orbitL', 'orbitR', 'follow', 'roll', 'handheld', 'pov', 'fpv', 'aerial',
+    // Codex 카메라 레퍼런스 무빙 추가 13종 (camera-1226 전송가이드 키 그대로)
+    'truckL', 'truckR', 'lead', 'whipL', 'whipR', 'arcRise', 'arcDrop', 'topDown', 'reveal', 'pushTilt', 'pullRise', 'snapZoom', 'reverseDollyZoom'];
+  // 예전 키로 저장된 작품 고치기 (bird는 PC에 없어 비움). truckL·truckR은 지금도 있는 키라 그대로 읽음
+  const OLD = { shot: { bird: '' }, move: { orbit: 'orbitL' } };
   function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => { if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move]; if (!c.shot) delete c.shot; })); return w; }
   // 샷·무빙 레퍼런스 그림·미리보기 자리 (Codex가 만드는 중). 나오면 'shot.ms': 'img/cam/shot-ms.webp'처럼 넣으면 고르기 칸 옆에 저절로 보인다. 비어 있으면 아무것도 안 보임
   const REFS = {};

@@ -353,7 +353,7 @@ const MemoDub = (() => {
         p.emo=p.tune?.emo || '';
         p.keep=p.keepBox.checked;
       }
-      const limit=await bgLimit(2), free=Math.max(0,limit-(await bgList()).length);
+      const limit=await bgLimit(2), free=Math.max(0,limit-(await (typeof bgMine==='function'?bgMine:bgList)()).length);
       if(!free) { // 12-22 대표님: 동시 한도를 넘으면 화면 가운데 창으로
         void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:limit}),bad:true});
         stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
@@ -447,7 +447,7 @@ const MemoDub = (() => {
              완성은 이 화면이 3초마다 묻는 것으로만 받았다 → 폰 화면이 꺼지거나 앱을 나가 한 번만 끊겨도(network) 기다리기가 멈추고,
              작업 번호가 이 실행의 기록(journal)에만 있어 앱을 다시 열거나 저장소를 새로고침해도 아무도 묻지 않았다. 다시 누르면 같은 기록으로 이어 받아 그제야 떴다.
              → 영상 작업 번호를 '만드는 중' 목록(rl-pending)에도 남겨 bgCheck(앱 켤 때·화면 돌아올 때·저장소 열 때)가 받아 저장소에 넣고, 잠깐 끊김은 다시 물음 */
-          const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}} : null;
+          const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),owner:typeof bgOwner==='function'?bgOwner():'',info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}} : null;
           if (bgx) { BG.live.add(bgx.jobId); window.memoMaking?.('bg:'+bgx.jobId,null); await bgRemember(bgx); bgShow(); } // 12-22: 같은 작업이 맨 위에 두 줄로 겹치지 않게
           try {
             let miss = 0;

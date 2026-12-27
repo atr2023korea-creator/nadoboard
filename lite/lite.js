@@ -528,8 +528,9 @@
   // 12-26 PC와 같은 꼴: '카메라: 미디엄샷, 배경 초점[soft] → 달리 인' 한 줄(그림에는 무빙 없이). 이름은 한국어 이름표 고정(서버가 표지를 읽음)
   // 12-27 인물 구성 자동 표시: '자동: 투샷(대본 인물 2명)'(작가가 고르면 안 보임)
   const autoNote = c => { const a = S.autoFrame(c, work && work.people); return a ? '<small class="sub" tabindex="0" data-tip="' + esc(t('tip.camp.auto')) + '">' + esc(t('camp.auto', { w: t('shot.' + a.k), why: a.w ? t('camp.autoWord', { w: a.w }) : t('camp.autoN', { n: a.n }) })) + '</small>' : ''; };
+  // 시작 구도·인물 구성 문장은 연출 글 맨 앞에(서버가 연출 칸을 600자에서 자르므로 잘리지 않게, 12-27 영상·새해 담당 1227)
   const camText = (c, video) => S.camLine(c, video, window.I18N.ko || {});
-  const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [c.dir || '', S.pickLine(c, work && work.people), cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
+  const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [S.pickLine(c, work && work.people), c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
   async function run(key, fn) {
     if (busy) return;
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));

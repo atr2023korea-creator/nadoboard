@@ -268,7 +268,7 @@
       mediaNames().map((m, i) => btn('mode:' + i, m, mode === i ? 'on' : 'solid', t('tip.mode' + i))).join('') + '</div></fieldset>' +
       '<div><label for="syn">' + t('synLabel') + '</label><textarea id="syn" rows="4" placeholder="' + esc(t('synPh')) + '" data-tip="' + esc(t('tip.syn')) + '">' + esc(syn) + '</textarea></div>' +
       btn('begin', t('toCast'), 'primary big', t('tip.begin'), 0, 'right') + (work && !work.example ? btn('resume', t('resume', { title: esc(work.title) }), 'solid', t('tip.resume')) : '') +
-      btn('cloud', t('cl.open'), 'solid', t('tip.cloud'), 0, 'folder') + btn('example', t('exampleOpen'), 'solid', t('tip.example')) + (A.signed() ? '' : btn('login', t('googleStart'), 'solid', t('tip.login'))) + '<div id="gsi" hidden></div></div></section>';
+      btn('cloud', t('cl.open'), 'solid', t('tip.cloud'), 0, 'folder') + btn('clSyn', t('cl.synImp'), 'solid', t('tip.clSynImp'), 0, 'doc') + btn('example', t('exampleOpen'), 'solid', t('tip.example')) + (A.signed() ? '' : btn('login', t('googleStart'), 'solid', t('tip.login'))) + '<div id="gsi" hidden></div></div></section>';
   }
 
   // ---- 단계 탭 ----
@@ -1219,8 +1219,39 @@
     catch (e) { busy = ''; if (e && e.code === 'no_auth') { cloud = null; return clPaint(); } return fail(e); }
     busy = ''; clPaint();
   }
+  /* 12-28 대표님 "나도메모에 저장된 시놉시스가 라이트에는 안뜨네??"(총괄26): 라이트에 나도메모 '시놉시스 보관함'(<번호>.md, 첫 줄 = 제목 — [새 메모]를 구름 버튼으로 올린 것)을 읽는 곳이 없었음.
+     PC 나도보드 [클라우드 시놉시스 가져오기](synSplit·synVaultList)와 같게 읽어 고르면 첫 화면 시놉시스 칸에 채움. 보관함은 읽기만, 사진 줄은 뺌. 서버 고침 없음, AI 없음 */
+  const CL_SYN = '시놉시스 보관함';
+  function synSplit(tx) {
+    const lines = String(tx).replace(/\r\n?/g, '\n').split('\n').filter(l => !/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(l)), i = lines.findIndex(l => l.trim());
+    if (i < 0) return { title: '', text: '' };
+    const title = lines[i].replace(/^#+\s*/, '').trim().slice(0, 80), rest = lines.slice(i + 1).join('\n').trim();
+    return { title, text: rest || title };
+  }
+  async function clSynList() {
+    if (!A.signed()) { cloud = null; return clPaint(); }
+    busy = 'cloud'; clPaint();
+    try {
+      if (!cloud) { const r = await A.call('GET', '/v1/cloud'); cloud = { works: (r.works || []).filter(w => String(w.rating) !== '19'), used: r.used || 0, quota: r.quota || 0, open: null }; }
+      const w = cloud.works.find(x => x.name === CL_SYN), out = [];
+      if (w) { const files = (await A.call('GET', '/v1/cloud/works/' + w.id)).files || {};
+        for (const p of Object.keys(files).filter(p => /^[^/]+\.md$/i.test(p))) { try { out.push({ ...synSplit(await (await clFile(w.id, files[p].h)).text()), at: files[p].t || 0 }); } catch { } } }
+      cloud.syns = out.filter(x => x.title).sort((a, b) => b.at - a.at);
+    } catch (e) { busy = ''; if (e && e.code === 'no_auth') { cloud = null; return clPaint(); } return fail(e); }
+    busy = '';
+    const when = n => n ? new Date(n).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    modal(t('cl.synT'), '<p class="sub">' + esc(t('cl.synWhy')) + '</p>' + (cloud.syns.length ? '<div class="menu cllist">' + cloud.syns.map((x, i) => { const first = x.text === x.title ? '' : x.text.split('\n').find(l => l.trim()) || '';
+      return btn('clSynUse:' + i, '<b>' + esc(x.title) + '</b><small>' + esc([when(x.at), first.slice(0, 80)].filter(Boolean).join(' · ')) + '</small>', 'solid', t('tip.clSynUse')); }).join('') + '</div>' : '<p>' + esc(t('cl.synNone')) + '</p>') +
+      '<div class="row">' + btn('clWorks', t('cl.back'), 'solid', t('tip.clBack'), 0, 'left') + '</div>', 'wide cloud');
+  }
+  function clSynUse(i) {
+    const x = cloud && cloud.syns && cloud.syns[i]; if (!x) return;
+    syn = (x.text === x.title ? x.title : x.title + '\n' + x.text).slice(0, 4000); page = -1; if (work && work.example) work = loadSaved(); // 공식 대본 예시 시작(startFrom)과 같게: 지금 작품은 그대로
+    if ($('dlg').open) $('dlg').close(); render(); scrollTo(0, 0);
+  }
   async function clOpen(id) {
     const w = cloud && cloud.works.find(x => x.id === id); if (!w) return;
+    if (w.name === CL_SYN) return clSynList(); // 시놉시스 보관함은 메모 목록으로
     busy = 'cloud'; clPaint();
     try {
       const r = await A.call('GET', '/v1/cloud/works/' + id), files = r.files || {}, mds = {};
@@ -1352,6 +1383,8 @@
   function cloudAction(k, v) {
     if (k === 'cloud' || k === 'clList') { if (k === 'cloud' && cloud && !cloud.open) return clPaint(); if (k === 'cloud' && cloud && cloud.open) return clPaint(); return clList(); }
     if (k === 'clOpen') return clOpen(v);
+    if (k === 'clSyn') return clSynList();
+    if (k === 'clSynUse') return clSynUse(+v);
     if (k === 'clSheets') return clSheetList(); // 12-27 클라우드 캐릭터 시트 목록
     if (k === 'clWorks') { if (cloud) { cloud.tab = 'works'; cloud.open = null; } return cloud ? clPaint() : clList(); }
     if (k === 'clUse') return clUseAsk(+v);

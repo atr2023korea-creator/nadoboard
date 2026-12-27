@@ -158,7 +158,10 @@
   function dry(kind) {
     modal(t('dry.title'), '<p>' + (kind ? t('dry.kind', { what: t('kind.' + kind) }) + ' ' : '') + t('dry.body') + '</p><div class="row">' + btn('plans', t('plans'), 'primary', t('tip.plans')) + pcLink() + '</div>');
   }
+  const clSheetErr = e => !!(e && e.code === 'bad_request' && e.why && /^lite_cloud_sheet_(missing|changed)$/.test(e.why.reason)); // 12-27 서버 96af286c: 클라우드 시트를 못 찾음·바뀜(크레딧 안 빠짐)
   function fail(e) {
+    if (clSheetErr(e)) { render(); const w = e.why, who = (w.names || []).join(', '), changed = w.reason === 'lite_cloud_sheet_changed';
+      return modal(t('err.title'), '<p>' + esc(w.msg || t(changed ? 'cl.errChanged' : 'cl.errMissing', { who })) + '</p><div class="row wrap">' + (A.signed() ? btn('clSheets', t('cl.pickAgain'), 'primary', t('tip.clPickAgain'), 0, 'folder') : '') + btn('go:1', t('toCast'), changed ? 'solid' : 'primary', t('tip.toCast')) + '</div>', 'err'); }
     if (e && e.code === 'lite_limit' && e.why && (e.why.reason === 'lite_video' || e.why.reason === 'lite_video_long' || e.why.reason === 'lite_video_credits') && filmKey) {
       if (e.lite) status = { ...status, ...e.lite }; shell();
       const w = e.why, have = w.credits ?? status.credits ?? 0, price = w.price || est('video');
@@ -169,7 +172,7 @@
     if (e && (e.code === 'lite_limit' || e.code === 'no_credits' || e.code === 'trial_full' || e.code === 'lite_full')) { if (e.lite) status = { ...status, ...e.lite }; shell(); return e.code === 'trial_full' || e.code === 'lite_full' ? modal(t('err.title'), '<p>' + esc(t('err.' + e.code)) + '</p>', 'err') : dry(e.why && e.why.kind); }
     if (e && e.code === 'no_auth') { cloud = null; render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
     if (e && e.code === 'lite_denied' && e.why && e.why.reason === 'trial_human') e.code = 'lite_human'; // 사람 확인만 못 한 경우는 다시 하면 된다
-    if (e && e.code === 'lite_sheet_missing' && work && (e.why && e.why.names || []).some(n => { const p = work.people.find(x => x.name === n); return p && p.cloud && p.cloud.work; })) { render(); return modal(t('err.title'), '<p>' + esc(t('cl.srvWait', { who: (e.why.names || []).join(', ') })) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); } // 12-27 클라우드 시트를 서버가 아직 못 붙임
+    if (e && e.code === 'lite_sheet_missing' && !clSheetErr(e) && work && (e.why && e.why.names || []).some(n => { const p = work.people.find(x => x.name === n); return p && p.cloud && p.cloud.work; })) { render(); return modal(t('err.title'), '<p>' + esc(t('cl.srvWait', { who: (e.why.names || []).join(', ') })) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); } // 12-27 클라우드 시트를 서버가 아직 못 붙임
     if (e && e.code === 'lite_sheet_missing') { render(); const who = (e.why && e.why.names || []).join(', '); return modal(t('err.title'), '<p>' + esc(t('err.lite_sheet_missing').replace('{who}', who)) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); }
     const msg = t('err.' + (e && e.code)) !== 'err.' + (e && e.code) ? t('err.' + e.code) : (e && e.message && e.message !== e.code ? e.message : t('err.general'));
     const refund = e && e.why && e.why.refund === 'refunded' ? '<p>' + esc(t('err.refunded')) + '</p>' : '';
@@ -587,7 +590,7 @@
     if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
     busy = key; render();
     try { const r = await fn(); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); retry = null; }
-    catch (e) { busy = ''; render(); retry = e && !STOP_CODES.includes(e.code) && e.code !== 'lite_too_many_shots' ? { key, fn } : null; fail(e); return; }
+    catch (e) { busy = ''; render(); retry = e && !STOP_CODES.includes(e.code) && !clSheetErr(e) && e.code !== 'lite_too_many_shots' ? { key, fn } : null; fail(e); return; }
     busy = ''; render(); refresh();
   }
   const reqId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
@@ -686,7 +689,7 @@
       try { const r = await one(k); if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep(); }
       catch (e) {
         // 무료량·크레딧·로그인·시트 없음은 다음 컷도 같으니 멈추고 알린다. 그 밖의 실패는 건너뛰고 끝에 모아 알린다
-        if (e && ['no_auth', 'lite_limit', 'no_credits', 'trial_full', 'lite_full', 'lite_sheet_missing', 'lite_denied', 'lite_human'].includes(e.code)) { busy = ''; allProg = null; render(); refresh(); return fail(e); }
+        if (e && ['no_auth', 'lite_limit', 'no_credits', 'trial_full', 'lite_full', 'lite_sheet_missing', 'lite_denied', 'lite_human'].includes(e.code) || clSheetErr(e)) { busy = ''; allProg = null; render(); refresh(); return fail(e); }
         failed.push(k);
       }
     }
@@ -820,7 +823,7 @@
           else if (step.kind === 'film') { if (step.ci < 0) continue; ci = step.ci; filmKey = String(step.ci); r = await filmOne(step.si, step.ci); }
           if (r && r.lite) status = { ...status, ...r.lite }; saved = false; keep();
         } catch (e) {
-          if (e && STOP_CODES.includes(e.code)) { stopped = e; break; }
+          if (e && (STOP_CODES.includes(e.code) || clSheetErr(e))) { stopped = e; break; }
           autoRun.failed.push({ kind: step.kind, si: step.si, ci: step.ci, i: step.i, code: e && e.code || '' });
         }
       }

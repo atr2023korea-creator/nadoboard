@@ -478,7 +478,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama81">
+<link rel="stylesheet" href="drama.css?v=drama82">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -851,12 +851,12 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama81" defer></script>
-<script src="drama-ui.js?v=drama81" defer></script>
-<script src="drama.js?v=drama81" defer></script>
+<script src="dubbing.js?v=drama82" defer></script>
+<script src="drama-ui.js?v=drama82" defer></script>
+<script src="drama.js?v=drama82" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama81" defer></script>
+<script src="archive.js?v=drama82" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -955,7 +955,7 @@ const I18N = {
     'reels.f.who': '등장인물', 'reels.ph.who': '[시트 넣기]로 인물을 넣어요', 'tip.reelsFWho': '등장인물\n[시트 넣기]로 고른 인물이 \'이름(시트 제목)\'으로 들어가요. 영상 속 그 인물이 시트의 생김새를 따라요.',
     'reels.f.act': '행동·연기', 'reels.ph.act': '나도리가 웃으며 모래사장을 뛰어온다', 'tip.reelsFAct': '행동·연기 (필수)\n누가 무엇을 어떻게 하는지 적어요.',
     // 12-27 시작 구도 무리별 고르기(PC 976c9e9a와 같은 무리·이름)
-    'cp.open': '시작 구도 고르기', 'tip.cpOpen': '시작 구도 고르기\n샷 크기·인물 구성·카메라 높이·인물 방향·화면 구도·연출 목적을 무리마다 하나씩 골라 카메라 칸 글 맨 앞에 넣어요. AI·크레딧은 들지 않아요.', 'cp.title': '시작 구도 고르기', 'cp.why': '무리마다 하나씩 고르면 카메라 칸 글 맨 앞에 이름이 쉼표로 들어가요. [정하지 않음]이면 빼요. 직접 쓴 글은 그대로 두어요.', 'cp.none': '정하지 않음', 'cp.apply': '넣기', 'tip.cpApply': '넣기\n고른 이름을 카메라 칸 글 맨 앞에 넣어요. 예전에 고른 이름은 새로 고른 것으로 바뀌어요.', 'cp.g.size': '샷 크기', 'tip.cp.g.size': '샷 크기\n인물이나 대상을 얼마나 크게 담을지 골라요. [정하지 않음]이면 빼요.', 'cp.g.frame': '인물 구성', 'tip.cp.g.frame': '인물 구성\n한 화면에 몇 명을 어떻게 함께 담을지 골라요(싱글·투·쓰리·그룹·군중·오버 더 숄더·더티 싱글). [정하지 않음]이면 빼요.', 'cp.g.height': '카메라 높이·시점', 'tip.cp.g.height': '카메라 높이·시점\n카메라를 어느 높이에서 어느 각도로 둘지 골라요(눈·어깨·허리·무릎·지면 높이, 하이·로우, 버즈아이·웜즈아이·더치, 1인칭·항공). [정하지 않음]이면 빼요.', 'cp.g.face': '인물 방향', 'tip.cp.g.face': '인물 방향\n인물이 화면에서 어느 쪽을 향하는지 골라요(정면·왼쪽 45도·오른쪽 45도·옆모습·뒷모습). [정하지 않음]이면 빼요.', 'cp.g.comp': '화면 구도', 'tip.cp.g.comp': '화면 구도\n대상을 화면 어디에, 어떤 모양으로 놓을지 골라요(중앙·대칭·삼분할·여백·거울·프레임 속 프레임·전경 가림·실루엣·분할 화면). [정하지 않음]이면 빼요.', 'cp.g.purpose': '연출 목적', 'tip.cp.g.purpose': '연출 목적\n이 장면이 이야기에서 맡는 몫을 골라요(설정·마스터·인서트·리액션·컷어웨이·역숏). [정하지 않음]이면 빼요.',
+    'cp.auto': '자동: {w}({why})', 'cp.autoN': '고른 시트 인물 {n}명', 'cp.autoWord': '글에 \'{w}\'', 'tip.cpAuto': '인물 구성 자동\n인물 구성을 고르지 않으면 글과 고른 캐릭터 시트로 정해요: 인물 1명은 싱글샷, 2명은 투샷, 3명은 쓰리샷, 4명 이상이나 \'무리·모두·손님들\' 같은 말은 그룹샷, \'사람들·군중·행인\' 같은 말은 군중샷. 만들 때 카메라 글에 이 이름이 더해져요. 직접 고르면 그 값이 이겨요.', 'cp.open': '시작 구도 고르기', 'tip.cpOpen': '시작 구도 고르기\n샷 크기·인물 구성·카메라 높이·인물 방향·화면 구도·연출 목적을 무리마다 하나씩 골라 카메라 칸 글 맨 앞에 넣어요. AI·크레딧은 들지 않아요.', 'cp.title': '시작 구도 고르기', 'cp.why': '무리마다 하나씩 고르면 카메라 칸 글 맨 앞에 이름이 쉼표로 들어가요. [정하지 않음]이면 빼요. 직접 쓴 글은 그대로 두어요.', 'cp.none': '정하지 않음', 'cp.apply': '넣기', 'tip.cpApply': '넣기\n고른 이름을 카메라 칸 글 맨 앞에 넣어요. 예전에 고른 이름은 새로 고른 것으로 바뀌어요.', 'cp.g.size': '샷 크기', 'tip.cp.g.size': '샷 크기\n인물이나 대상을 얼마나 크게 담을지 골라요. [정하지 않음]이면 빼요.', 'cp.g.frame': '인물 구성', 'tip.cp.g.frame': '인물 구성\n한 화면에 몇 명을 어떻게 함께 담을지 골라요(싱글·투·쓰리·그룹·군중·오버 더 숄더·더티 싱글). [정하지 않음]이면 빼요.', 'cp.g.height': '카메라 높이·시점', 'tip.cp.g.height': '카메라 높이·시점\n카메라를 어느 높이에서 어느 각도로 둘지 골라요(눈·어깨·허리·무릎·지면 높이, 하이·로우, 버즈아이·웜즈아이·더치, 1인칭·항공). [정하지 않음]이면 빼요.', 'cp.g.face': '인물 방향', 'tip.cp.g.face': '인물 방향\n인물이 화면에서 어느 쪽을 향하는지 골라요(정면·왼쪽 45도·오른쪽 45도·옆모습·뒷모습). [정하지 않음]이면 빼요.', 'cp.g.comp': '화면 구도', 'tip.cp.g.comp': '화면 구도\n대상을 화면 어디에, 어떤 모양으로 놓을지 골라요(중앙·대칭·삼분할·여백·거울·프레임 속 프레임·전경 가림·실루엣·분할 화면). [정하지 않음]이면 빼요.', 'cp.g.purpose': '연출 목적', 'tip.cp.g.purpose': '연출 목적\n이 장면이 이야기에서 맡는 몫을 골라요(설정·마스터·인서트·리액션·컷어웨이·역숏). [정하지 않음]이면 빼요.',
     'reels.f.cam': '카메라', 'reels.ph.cam': '전신에서 시작해 뒤로 빠지며 따라감', 'tip.reelsFCam': '카메라 (필수)\n샷 크기(얼굴·상반신·전신)와 움직임(고정·따라감·다가감·빠짐)을 적어요.',
     'reels.f.mood': '분위기·빛', 'reels.ph.mood': '따뜻한 노을빛, 잔잔한 파도', 'tip.reelsFMood': '분위기·빛\n색감·빛·날씨·느낌을 적어요.',
     'reels.f.line': '대사·소리', 'reels.ph.line': '나도리: "같이 가자!" (파도 소리)', 'tip.reelsFLine': '대사·소리 (선택)\n인물이 하는 말이나 들리는 소리를 적어요.',
@@ -1150,7 +1150,7 @@ const I18N = {
     'reels.f.who': 'Characters', 'reels.ph.who': 'Add people with [Insert sheet]', 'tip.reelsFWho': 'Characters\nPeople picked with [Insert sheet] go in as \'Name(sheet title)\'. That person in the video follows the sheet\'s looks.',
     'reels.f.act': 'Action & acting', 'reels.ph.act': 'Nadori runs across the sand toward us, smiling', 'tip.reelsFAct': 'Action & acting (required)\nWho does what, and how.',
     // 12-27 시작 구도 무리별 고르기(PC 976c9e9a와 같은 무리·이름)
-    'cp.open': 'Pick starting framing', 'tip.cpOpen': 'Pick starting framing\nPick one each for shot size, people in frame, camera height, facing, composition and shot purpose, and put them at the start of the camera text. No AI or credits.', 'cp.title': 'Pick starting framing', 'cp.why': 'Pick one per group and their names go at the start of the camera text, separated by commas. Choose [Not set] to remove one. Text you wrote stays as it is.', 'cp.none': 'Not set', 'cp.apply': 'Put in', 'tip.cpApply': 'Put in\nPuts the picked names at the start of the camera text. Names picked before are replaced by the new picks.', 'cp.g.size': 'Shot size', 'tip.cp.g.size': 'Shot size\nPick how large the person or subject appears. Choose [Not set] to remove it.', 'cp.g.frame': 'People in frame', 'tip.cp.g.frame': 'People in frame\nPick how many people share the frame and how (single, two, three, group, crowd, over the shoulder, dirty single). Choose [Not set] to remove it.', 'cp.g.height': 'Camera height and viewpoint', 'tip.cp.g.height': 'Camera height and viewpoint\nPick the camera height and angle (eye, shoulder, hip, knee or ground level, high and low, bird’s-eye, worm’s-eye, Dutch, first-person, aerial). Choose [Not set] to remove it.', 'cp.g.face': 'Facing', 'tip.cp.g.face': 'Facing\nPick which way the person faces in the frame (front, three-quarter left or right, profile, from behind). Choose [Not set] to remove it.', 'cp.g.comp': 'Composition', 'tip.cp.g.comp': 'Composition\nPick where and how the subject sits in the frame (centered, symmetrical, thirds, negative space, mirror, frame within a frame, foreground framing, silhouette, split screen). Choose [Not set] to remove it.', 'cp.g.purpose': 'Shot purpose', 'tip.cp.g.purpose': 'Shot purpose\nPick the job this scene does in the story (establishing, master, insert, reaction, cutaway, reverse). Choose [Not set] to remove it.',
+    'cp.auto': 'Auto: {w} ({why})', 'cp.autoN': '{n} people in the picked sheets', 'cp.autoWord': '\'{w}\' in the text', 'tip.cpAuto': 'Auto people in frame\nIf you do not pick people in frame, it is set from the text and the picked character sheets: 1 person is a single shot, 2 a two shot, 3 a three shot, 4 or more or words like \'group, everyone, guests\' a group shot, and words like \'people, crowd, passers-by\' a crowd shot. The name is added to the camera text when making. A value you pick always wins.', 'cp.open': 'Pick starting framing', 'tip.cpOpen': 'Pick starting framing\nPick one each for shot size, people in frame, camera height, facing, composition and shot purpose, and put them at the start of the camera text. No AI or credits.', 'cp.title': 'Pick starting framing', 'cp.why': 'Pick one per group and their names go at the start of the camera text, separated by commas. Choose [Not set] to remove one. Text you wrote stays as it is.', 'cp.none': 'Not set', 'cp.apply': 'Put in', 'tip.cpApply': 'Put in\nPuts the picked names at the start of the camera text. Names picked before are replaced by the new picks.', 'cp.g.size': 'Shot size', 'tip.cp.g.size': 'Shot size\nPick how large the person or subject appears. Choose [Not set] to remove it.', 'cp.g.frame': 'People in frame', 'tip.cp.g.frame': 'People in frame\nPick how many people share the frame and how (single, two, three, group, crowd, over the shoulder, dirty single). Choose [Not set] to remove it.', 'cp.g.height': 'Camera height and viewpoint', 'tip.cp.g.height': 'Camera height and viewpoint\nPick the camera height and angle (eye, shoulder, hip, knee or ground level, high and low, bird’s-eye, worm’s-eye, Dutch, first-person, aerial). Choose [Not set] to remove it.', 'cp.g.face': 'Facing', 'tip.cp.g.face': 'Facing\nPick which way the person faces in the frame (front, three-quarter left or right, profile, from behind). Choose [Not set] to remove it.', 'cp.g.comp': 'Composition', 'tip.cp.g.comp': 'Composition\nPick where and how the subject sits in the frame (centered, symmetrical, thirds, negative space, mirror, frame within a frame, foreground framing, silhouette, split screen). Choose [Not set] to remove it.', 'cp.g.purpose': 'Shot purpose', 'tip.cp.g.purpose': 'Shot purpose\nPick the job this scene does in the story (establishing, master, insert, reaction, cutaway, reverse). Choose [Not set] to remove it.',
     'reels.f.cam': 'Camera', 'reels.ph.cam': 'Starts on a full shot and pulls back, following her', 'tip.reelsFCam': 'Camera (required)\nShot size (face, upper body, full body) and movement (still, follow, push in, pull back).',
     'reels.f.mood': 'Mood & light', 'reels.ph.mood': 'Warm sunset light, gentle waves', 'tip.reelsFMood': 'Mood & light\nColor, light, weather and feel.',
     'reels.f.line': 'Lines & sound', 'reels.ph.line': 'Nadori: "Come with me!" (waves)', 'tip.reelsFLine': 'Lines & sound (optional)\nWhat people say or what can be heard.',
@@ -2838,11 +2838,29 @@ function campFind(items, s) { // 글 속 이름(한·영) → { item, word } —
   for (const x of items) for (const w of [x.ko, x.en, ...x.alt]) if (low.includes(w.toLowerCase()) && (!best || w.length > best.word.length)) best = { item: x, word: w };
   return best;
 }
-async function campPick(box) {
+/* 12-27 대표님 "등장인물의 숫자에 따른 변수도 고려해서 자동으로 … 사람들 이라고 적히면 다수"(총괄26, PC 6c8b7972 camAutoFrame과 같은 규칙): 인물 구성을 안 골랐으면
+   글(등장인물·장소·상황·행동, 대사 빼고)의 군중 낱말 = 군중샷, 무리 낱말 = 그룹샷, 그 밖에는 고른 캐릭터 시트 인물 수 1 싱글·2 투·3 쓰리·4 이상 그룹.
+   사람 수는 글이 아니라 고른 시트로 세므로 '하나' 같은 수량 낱말을 인물로 세지 않는다. 만들 때 카메라 글 끝에 그 이름만 더한다(campAutoCam). 작가가 고른 값이 늘 이김 */
+const CAMP_CROWD_WORDS = /사람들|군중|행인|인파|관객|관중|구경꾼|엑스트라|\b(?:people|crowd|passers-by|onlookers)\b/i;
+const CAMP_GROUP_WORDS = /일행|무리|모두|다들|여럿|여러\s*명|일동|전원|손님들|학생들|아이들|병사들|직원들|친구들|\b(?:everyone|group of|guests|students)\b/i;
+const campItem = k => CAMP.flatMap(G => G.items).find(x => x.k === k);
+function campAuto(cam, texts, n) {
+  if (campFind(CAMP[1].items, cam)) return null;
+  const txt = (texts || []).filter(Boolean).join(' ');
+  const cw = CAMP_CROWD_WORDS.exec(txt); if (cw) return { item: campItem('crowd'), why: t('cp.autoWord', { w: cw[0] }) };
+  const gw = CAMP_GROUP_WORDS.exec(txt); if (gw) return { item: campItem('group'), why: t('cp.autoWord', { w: gw[0] }) };
+  return n ? { item: campItem(n === 1 ? 'single' : n === 2 ? 'two' : n === 3 ? 'three' : 'group'), why: t('cp.autoN', { n }) } : null;
+}
+const campAutoCam = (cam, texts, n) => { const a = cam ? campAuto(cam, texts, n) : null; return a ? cam + ', ' + campName(a.item) : cam; };
+window.campCtx = window.campCtx || {}; // 카메라 칸마다 { texts, n }을 주는 함수(고르기 창의 자동 표시용)
+async function campPick(box, ctx) {
   if (!box || box.disabled) return;
   const sels = CAMP.map(G => { const on = campFind(G.items, box.value)?.item; const id = 'cp-' + G.g;
     const s = el('select', { id, 'data-tip-key': 'tip.cp.g.' + G.g }, el('option', { value: '', text: t('cp.none') }), ...G.items.map(x => el('option', { value: x.k, selected: on === x ? '' : null, text: memoLabel(x.ko, x.en) })));
     return { G, s, row: el('label', { class: 'pref', for: id, style: 'display:grid;gap:4px;margin-top:8px' }, el('span', { text: t('cp.g.' + G.g) }), s) }; });
+  if (ctx) { const fs = sels[1].s, note = el('small', { class: 'muted', tabindex: '0', 'data-tip-key': 'tip.cpAuto' }); // 인물 구성 자동 표시(직접 고르면 숨김)
+    const paint = () => { const a = fs.value ? null : campAuto('', ctx.texts, ctx.n); note.textContent = a ? t('cp.auto', { w: memoLabel(a.item.ko, a.item.en), why: a.why }) : ''; note.hidden = !a; };
+    fs.addEventListener('change', paint); paint(); sels[1].row.append(note); }
   const r = await dialog({ title: t('cp.title'), why: t('cp.why'), extra: el('div', {}, ...sels.map(x => x.row)), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'cp.apply', tip: 'tip.cpApply', value: 'ok' }] });
   if (r !== 'ok') return;
   let rest = box.value;
@@ -2852,7 +2870,7 @@ async function campPick(box) {
   box.value = [...names, rest].filter(Boolean).join(', ');
   box.dispatchEvent(new Event('input', { bubbles: true })); // 저장·필수 칸 검사·크기 맞춤은 원래 입력 처리 그대로
 }
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-cp]'); if (b) campPick($(b.dataset.cp)); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-cp]'); if (b) campPick($(b.dataset.cp), window.campCtx[b.dataset.cp]?.()); });
 const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], ['situation', '#rl-f-situation', false], ['act', '#rl-f-act', true], ['cam', '#rl-f-cam', true], ['mood', '#rl-f-mood', false], ['line', '#rl-f-line', false]];
 /* 12-17 대표님 "설정값 입력칸이 조금만 잘못 건드려도 새로고침되고, 내 릴스 보느라 나갔다 들어와도 새로고침 되고": 적은 값을 어디에도 저장하지 않아 페이지가 다시 열리면 사라졌음.
    → 적을 때마다 이 폰(localStorage)에 저장하고 앱을 열 때 채운다. 비우기는 [새로고침] 단추로만 */
@@ -2937,7 +2955,11 @@ $('#b-rl-reset').onclick = () => {
   undoBar(t('reels.resetDone'), 'tip.reelsUndo', () => { rlFill(old); rlSave(); setSyn(oldSyn); });
 };
 // 칸들을 차례대로 한 글로 (빈 칸은 뺌). 아무 칸에 길게 써도 그대로
-const rlFullText = () => RL_FIELDS.map(([k, q]) => { const v = $(q).value.trim(); return v ? t('reels.f.' + k) + ': ' + v.replace(/\s*\n\s*/g, ' ') : ''; }).filter(Boolean).join('\n');
+// 12-27 인물 구성 자동: 카메라 글에 인물 구성 이름이 없으면 글·고른 시트 수로 정한 이름을 끝에 더함(19세 길은 그대로)
+const rlAutoCtx = v => ({ texts: ['who', 'place', 'situation', 'act'].map(k => v[k]), n: new Set(RL.picks.filter(x => x.tag && Object.values(v).join(' ').includes(x.tag)).map(x => x.who || x.sid || x.tag)).size });
+window.campCtx['#rl-f-cam'] = () => rlAutoCtx(Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value.trim()])));
+const rlFullText = () => { const v = Object.fromEntries(RL_FIELDS.map(([k, q]) => [k, $(q).value.trim()])); if (v.cam && !rl19()) { const c = rlAutoCtx(v); v.cam = campAutoCam(v.cam, c.texts, c.n); }
+  return RL_FIELDS.map(([k]) => v[k] ? t('reels.f.' + k) + ': ' + v[k].replace(/\s*\n\s*/g, ' ') : '').filter(Boolean).join('\n'); };
 const rlSirayButtons = () => [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'reels.sirayRetry', tip: 'tip.reelsSirayRetry', value: 'siray' }];
 function rlTakeSiray(jobId, failure) {
   const retry = RL.retries.get(jobId);

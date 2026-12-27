@@ -345,7 +345,7 @@
       const input = inputs[key] = el('textarea', { rows: 1, placeholder:t('reels.ph.'+key), maxlength: 800, disabled: editingDisabled });
       input.value = scene.fields[key] || '';
       input.addEventListener('input', () => { scene.fields[key] = input.value; if (key === 'line') showDub(); if (key === 'who' || key === 'act') note.textContent = sheetSummary(scene, cast); edited(scene); });
-      if (key === 'cam') return el('label', {}, t('reels.f.' + key) + ' *', input, el('button', { type: 'button', class: 'ghost rl-cp', 'data-tip-key': 'tip.cpOpen', text: t('cp.open'), disabled: editingDisabled, on: { click: e => { e.preventDefault(); campPick(input); } } })); // 12-27 시작 구도 무리별 고르기(index.html campPick)
+      if (key === 'cam') return el('label', {}, t('reels.f.' + key) + ' *', input, el('button', { type: 'button', class: 'ghost rl-cp', 'data-tip-key': 'tip.cpOpen', text: t('cp.open'), disabled: editingDisabled, on: { click: e => { e.preventDefault(); campPick(input, { texts: ['who','place','situation','act'].map(f => scene.fields[f]), n: new Set(scene.cast).size }); } } })); // 12-27 시작 구도 무리별 고르기(index.html campPick)
       return el('label', {}, t('reels.f.' + key) + (['place','act','cam'].includes(key) ? ' *' : ''), input);
     }));
     const duration = el('input', { type: 'number', min: 4, max: 10, value: scene.seconds, disabled: editingDisabled, on: { change: e => {
@@ -854,7 +854,7 @@
         if (use && !blob) return say(label+' · '+t('my.gone'));
         if (!use && ['place','act','cam'].some(k=>!s.fields[k]?.trim()))
           return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
-        const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+s.fields[k].trim()).join('\n');
+        const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+(k==='cam' ? campAutoCam(s.fields[k].trim(),['who','place','situation','act'].map(f=>s.fields[f]),new Set(refs.map(r=>r?.who)).size) : s.fields[k].trim())).join('\n'); // 12-27 인물 구성 자동
         items.push({
           bgInfo:{dramaScene:[dramaTitle(),label].filter(Boolean).join(' · ')},
           keepOld:async (bytes,kind)=>{ // 입력이 다른 지난 요청의 다 된 결과: 입 맞춤은 장면의 [이전 더빙]으로 고를 수 있게, 영상은 저장소에

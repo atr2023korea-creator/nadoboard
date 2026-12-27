@@ -37,8 +37,30 @@
     master: 'Master shot. A wide frame covering the whole scene with every character in it.', reaction: 'Reaction shot. Frame the listening character\'s face and response.', cutaway: 'Cutaway to a related detail or place apart from the main action.', reverse: 'Reverse shot from the opposite side, facing the person the previous cut looked at.' };
   // 연출 칸에 붙는 한 줄. 서버가 '카메라:' 줄은 걷어 내므로 다른 머리말로 둔다(서버 바꾸지 않음). AI 말로 고치기에서 돌아온 연출 글에서는 pickStrip으로 걷어 냄
   const PICK_HEAD = '시작 구도(작가가 고름, 이 영어 문장을 그림 프롬프트에 한 번씩 그대로 넣음. 장면 글이 다른 구도·방향을 말하면 장면 글을 따름): ';
-  const pickLine = c => { const s = srvShot(c), ps = pickKeys(c).filter(k => k !== s).map(k => PROMPT[k]).filter(Boolean); return ps.length ? PICK_HEAD + ps.join(' ') : ''; };
-  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*시작 구도\s*[(（:]/.test(x)).join('\n').trim();
+  /* 12-27 대표님 "등장인물의 숫자에 따른 변수도 고려해서 자동으로 … 사람들 이라고 적히면 다수"(총괄26, PC 6c8b7972 camAutoFrame과 같은 규칙):
+     작가가 [인물 구성]을 안 골랐으면 장면 글·연출 칸(카메라 줄 빼고)으로 정한다 — 군중 낱말 = 군중샷, 무리 낱말 = 그룹샷, 그 밖에는 컷 인물 수 1 싱글·2 투·3 쓰리·4 이상 그룹.
+     컷 인물(c.who)이 비었으면 작품 인물 이름이 글에 나온 수로 센다. 이름이 수량 낱말과 같은 인물(최하나의 '하나')은 온이름이나 부르는 꼴(하나가·하나야·하나에게…)일 때만 센다 */
+  const CROWD_WORDS = /사람들|군중|행인|인파|관객|관중|구경꾼|엑스트라|\b(?:people|crowd|passers-by|onlookers)\b/i;
+  const GROUP_WORDS = /일행|무리|모두|다들|여럿|여러\s*명|일동|전원|손님들|학생들|아이들|병사들|직원들|친구들|\b(?:everyone|group of|guests|students)\b/i;
+  const COUNT_NAME = /^(?:하나|한|둘|셋|넷|다섯|일|이|삼|사|오)$/;
+  function nameSaid(name, txt) {
+    const nm = String(name || '').trim(); if (!nm) return false; if (txt.includes(nm)) return true;
+    const given = /^[가-힣]{3}$/.test(nm) ? nm.slice(1) : ''; if (!given) return false;
+    if (!COUNT_NAME.test(given)) return txt.includes(given);
+    return new RegExp('(?<![가-힣])' + given + '(?:씨|님|야|아|에게|한테|가|는|와|랑|이랑|하고)(?![가-힣])').test(txt);
+  }
+  const noCam = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성)\s*[(（:]|^\s*(?:카메라|camera)\s*:/i.test(x)).join('\n');
+  function autoFrame(c, people) { // → { k, w } (낱말) | { k, n } (인물 수) | null (작가 값이 있거나 사람이 없으면)
+    if (!c || pickOf(c, 'frame')) return null;
+    const txt = [c.text || '', noCam(c.dir)].join(' ');
+    const cw = CROWD_WORDS.exec(txt); if (cw) return { k: 'crowd', w: cw[0] };
+    const gw = GROUP_WORDS.exec(txt); if (gw) return { k: 'group', w: gw[0] };
+    const who = (c.who || []).filter(Boolean), n = who.length ? new Set(who).size : new Set((people || []).map(p => p && p.name).filter(nm => nm && nameSaid(nm, txt))).size;
+    return n ? { k: n === 1 ? 'single' : n === 2 ? 'two' : n === 3 ? 'three' : 'group', n } : null;
+  }
+  const pickLine = (c, people) => { const s = srvShot(c), ps = pickKeys(c).filter(k => k !== s).map(k => PROMPT[k]).filter(Boolean), a = autoFrame(c, people);
+    return [ps.length ? PICK_HEAD + ps.join(' ') : '', a ? '인물 구성(대본 인물 수로 자동: ' + (a.w ? "대본에 '" + a.w + "'" : '대본 인물 ' + a.n + '명') + ', 이 영어 문장을 그림 프롬프트에 한 번 넣음. 장면 글이 다르면 장면 글을 따름): ' + PROMPT[a.k] : ''].filter(Boolean).join('\n'); };
+  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성)\s*[(（:]/.test(x)).join('\n').trim();
   function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => {
     if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move];
     if (c.shot && groupOf(c.shot) !== 'size') { const k = c.shot; delete c.shot; if (groupOf(k) && !pickOf(c, groupOf(k))) setPick(c, k); }
@@ -142,5 +164,5 @@
     return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
   }
 
-  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, pickLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, autoFrame, pickLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
 })(window);

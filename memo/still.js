@@ -13,6 +13,7 @@
   let volatileDraft=null;
   let pins=[], owner='', busy=false, view=0, imageRun=0, url='', pending=false;
   const shown=()=>S.view==='still' && owner===key();
+  window.campCtx['#still-cam']=()=>({texts:['who','place','situation','act'].map(k=>node(k).value),n:new Set(pins.map(p=>p.who)).size}); // 12-27 고르기 창 인물 구성 자동 표시
   const draft=()=>({pins:[...pins],size:node('size').value,art:node('art').value,
     fields:Object.fromEntries(fields.map(k=>[k,node(k).value]))});
   function fit() {
@@ -127,7 +128,7 @@
     return ['Style: '+art, 'Make one full-bleed general-audience still image of one moment. Fully clothed characters. No sheet layout, panels, labels, subtitles or speech balloons.',
       SHEET_NOTE, 'Match each person to their numbered reference. Keep their exact facial identity, hair, body proportions, garment design and accessories. Each sheet represents one person even when showing multiple views. Never copy its pose or repeat that person.',
       ...cast.map((r,i)=>'Image '+(i+1)+' = '+r.tag+' · '+r.who+' '+r.look+' '+r.outfit),
-      ...fields.filter(k=>data.fields[k].trim()).map(k=>t('reels.f.'+k)+': '+data.fields[k].trim())].join('\n');
+      ...fields.filter(k=>data.fields[k].trim()).map(k=>t('reels.f.'+k)+': '+(k==='cam' ? campAutoCam(data.fields[k].trim(),['who','place','situation','act'].map(f=>data.fields[f]),new Set(cast.map(c=>c.who)).size) : data.fields[k].trim()))].join('\n'); // 12-27 인물 구성 자동
   }
   async function recommend(cast,check,read) {
     const input=JSON.stringify({language:prefs.lang==='en'?'English':'Korean',seconds:5,cast});

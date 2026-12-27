@@ -98,7 +98,17 @@
   // ---- 그림 ----
   const imgEl = (ref, cls = '', alt = '') => ref && ref.local ? '<span role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" style="background-image:url(' + ref.local + ')"></span>'
     : ref && ref.assetId ? '<span role="img" aria-label="' + esc(alt) + '" class="art ' + cls + '" data-asset="' + esc(ref.assetId) + '"></span>' : '';
+  /* 12-27 대표님 "라이트에서는 작품마다 캐릭터 시트 넣지 말고 클라우드에서 골라서 정보만 기록하게 하자. 다 받으면 핸드폰 용량 터진다"(총괄26):
+     인물 p.cloud = { work, path, h, name, look } — 클라우드 시트의 자리·이름·외모 글만 작품에 적고 그림은 기기에 저장하지 않음(볼 때만 받아 화면에 띄움).
+     만들 때는 sheets에 { name, cloud: { work, path, hash } }로 보냄 — 서버가 클라우드 id로 시트를 붙이는 길이 생기기 전에는 서버가 '시트 없음'(크레딧 안 빠짐)으로 돌려줌(철칙 10-1 그대로).
+     예전에 작품에 든 시트 그림(p.sheet)은 지우지 않음 */
+  const hasSheet = p => !!p && !!(p.cloud && p.cloud.work || p.sheet && (p.sheet.assetId || p.sheet.local));
+  const sheetPic = (p, cls) => p.cloud && p.cloud.work ? '<img class="art ' + cls + ' clpic" alt="' + esc(p.name || '') + '" data-clw="' + esc(p.cloud.work) + '" data-cl="' + esc(p.cloud.h) + '">' : imgEl(p.sheet, cls, p.name);
+  function clThumb(el) { const w = el.dataset.clw, h = el.dataset.cl, key = w + ':' + h; if (!w || !h || el.dataset.on) return; el.dataset.on = '1';
+    if (!clUrls.has(key)) clUrls.set(key, clFile(w, h).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { clUrls.delete(key); throw e; }));
+    clUrls.get(key).then(u => { el.src = u; }, () => { el.replaceWith(Object.assign(document.createElement('span'), { className: 'blank', textContent: t('img.gone') })); }); }
   function fillAssets() {
+    document.querySelectorAll('img[data-clw]').forEach(clThumb); // 12-27 클라우드 시트(기기에 저장하지 않고 볼 때만 받음)
     document.querySelectorAll('[data-asset]').forEach(el => A.assetUrl(el.dataset.asset).then(u => { el.style.backgroundImage = 'url(' + u + ')'; }, () => { el.classList.add('placeholder'); el.textContent = t('img.gone'); }));
   }
 
@@ -159,6 +169,7 @@
     if (e && (e.code === 'lite_limit' || e.code === 'no_credits' || e.code === 'trial_full' || e.code === 'lite_full')) { if (e.lite) status = { ...status, ...e.lite }; shell(); return e.code === 'trial_full' || e.code === 'lite_full' ? modal(t('err.title'), '<p>' + esc(t('err.' + e.code)) + '</p>', 'err') : dry(e.why && e.why.kind); }
     if (e && e.code === 'no_auth') { cloud = null; render(); return modal(t('err.title'), '<p>' + esc(t('err.no_auth')) + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); }
     if (e && e.code === 'lite_denied' && e.why && e.why.reason === 'trial_human') e.code = 'lite_human'; // 사람 확인만 못 한 경우는 다시 하면 된다
+    if (e && e.code === 'lite_sheet_missing' && work && (e.why && e.why.names || []).some(n => { const p = work.people.find(x => x.name === n); return p && p.cloud && p.cloud.work; })) { render(); return modal(t('err.title'), '<p>' + esc(t('cl.srvWait', { who: (e.why.names || []).join(', ') })) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); } // 12-27 클라우드 시트를 서버가 아직 못 붙임
     if (e && e.code === 'lite_sheet_missing') { render(); const who = (e.why && e.why.names || []).join(', '); return modal(t('err.title'), '<p>' + esc(t('err.lite_sheet_missing').replace('{who}', who)) + '</p>' + btn('go:1', t('toCast'), 'primary', t('tip.toCast')), 'err'); }
     const msg = t('err.' + (e && e.code)) !== 'err.' + (e && e.code) ? t('err.' + e.code) : (e && e.message && e.message !== e.code ? e.message : t('err.general'));
     const refund = e && e.why && e.why.refund === 'refunded' ? '<p>' + esc(t('err.refunded')) + '</p>' : '';
@@ -273,21 +284,21 @@
       if (cur && work.mode !== 1) s.cuts.forEach((c, j) => { h += btn('cut:' + j, (c.img ? imgEl(c.img, 'thumb') : icon('img')) + '<span>' + esc(t('cutN', { n: j + 1 })) + '</span>', 'leaf' + (page === 3 && j === ci ? ' on' : ''), t('tip.treeCut')); });
     });
     h += '</div>' + bar(t('tree.cast'), btn('addChar', t('charAdd'), 'icon', t('tip.charAdd'), 0, 'plus')) + '<div class="tree">' +
-      work.people.map((p, i) => btn('person:' + i, (p.sheet ? imgEl(p.sheet, 'face', p.name) : icon('cast')) + '<span>' + esc(p.name || t('charUnnamed')) + '</span>', page === 1 && pi === i ? 'on' : '', t('tip.treePerson'))).join('') + '</div>';
+      work.people.map((p, i) => btn('person:' + i, (hasSheet(p) ? sheetPic(p, 'face') : icon('cast')) + '<span>' + esc(p.name || t('charUnnamed')) + '</span>', page === 1 && pi === i ? 'on' : '', t('tip.treePerson'))).join('') + '</div>';
     return h;
   }
 
   // ---- 가운데: 지금 탭의 목록 ----
   const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.scenes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
   const multiOf = () => !!(work && work.multi && work.mode === 2 && (!vRow() || vRow().multiShot)); // 12-26 여러 컷 영상은 멀티샷을 받는 영상 엔진에서만(고르지 않으면 서버 기본 멀티샷 엔진), 아니면 한 컷 영상 // 여러 컷 영상 작품: 첫 컷만 그림, 그 그림으로 씬의 모든 컷을 영상 하나에
-  const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n), mk = p ? mkAt(p, c) : ''; return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')) + (mk ? ' · ' + esc(t('mk.cut', { w: MK.name(MK.BY[mk], prefs.lang) })) : ''); }).join(' · ');
+  const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n), mk = p ? mkAt(p, c) : ''; return esc(n) + ' ' + (hasSheet(p) ? t('sheetAuto') : t('sheetNone')) + (mk ? ' · ' + esc(t('mk.cut', { w: MK.name(MK.BY[mk], prefs.lang) })) : ''); }).join(' · ');
   const mkAt = (p, c) => { const si = work.scenes.findIndex(x => x.cuts.includes(c)); return si < 0 ? '' : MK.keyAt(work.scenes, p, si, work.scenes[si].cuts.indexOf(c)); }; // 12-27 이 컷에 걸린 메이크업 키
   const nextBtn = i => i === 1 ? btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right') : i === 2 ? btn('go:3', work.mode === 1 ? t('toNovel') : t('toBoard'), 'solid', work.mode === 1 ? t('tip.toNovel') : t('tip.toBoard'), 0, 'right') : btn('go:1', t('toCast'), 'solid', t('tip.toCast'), 0, 'right');
   function midSyn() {
     return bar(esc(t('tab.syn')), btn('open', t('edit'), 'phone solid', t('tip.openEdit'))) + '<div class="script form"><h1>' + esc(work.title) + '</h1><small>' + mediaNames()[work.mode] + (work.style ? '　/　' + esc(work.style) : '') + '</small><p>' + esc(work.synopsis || t('synEmpty')) + '</p>' + nextBtn(0) + '</div>';
   }
   function midCast() {
-    const list = work.people.map((p, i) => btn('person:' + i, (p.sheet ? imgEl(p.sheet, 'pic', p.name) : '') + '<span><b>' + fmt(i) + '　' + esc(p.name || t('charUnnamed')) + '</b><small>' + esc(p.bio || p.look || '') + '</small></span>', 'entry' + (pi === i ? ' on' : ''), t('tip.entryPerson'))).join('');
+    const list = work.people.map((p, i) => btn('person:' + i, (hasSheet(p) ? sheetPic(p, 'pic') : '') + '<span><b>' + fmt(i) + '　' + esc(p.name || t('charUnnamed')) + '</b><small>' + esc(p.bio || p.look || '') + '</small></span>', 'entry' + (pi === i ? ' on' : ''), t('tip.entryPerson'))).join('');
     return bar(esc(t('tab.cast')), btn('addChar', t('charAdd'), 'solid', t('tip.charAdd'), 0, 'plus')) + '<div class="script form">' + (work.people.length ? '<p class="sub">' + t('castHint') + '</p>' + list : '<p class="empty">' + t('noPeople') + '</p>') +
       '<div class="row wrap">' + btn('refind', work.people.length ? t('peopleRefind') : t('peopleFind'), work.people.length ? 'solid' : 'primary', work.people.length ? t('tip.peopleRefind') : t('tip.peopleFind'), est('outline')) + (work.people.some(p => p.sheet) ? redoBtn('cast') : '') + '</div>' + nextBtn(1) + '</div>';
   }
@@ -402,9 +413,9 @@
   function pvPerson() {
     const p = work.people[pi];
     if (!p) return pvBar(esc(t('tab.cast'))) + form('<p>' + t('needPerson') + '</p>' + btn('addChar', t('charAdd'), 'solid', t('tip.charAdd'), 0, 'plus'));
-    return pvBar(esc(p.name || t('charUnnamed'))) + form((p.sheet ? btn('zoomSheet', imgEl(p.sheet, 'sheet', p.name), 'viewer', t('tip.zoomSheet')) : '<span class="blank">' + t('noSheetYet') + '</span>') +
+    return pvBar(esc(p.name || t('charUnnamed'))) + form((p.cloud && p.cloud.work ? sheetPic(p, 'sheet') + '<p class="okline">' + esc(t('cl.usedSheet', { name: p.cloud.name || p.name })) + '</p><div class="row wrap">' + btn('clDrop:' + pi, t('cl.drop'), 'solid', t('tip.clDrop')) + '</div>' : p.sheet ? btn('zoomSheet', imgEl(p.sheet, 'sheet', p.name), 'viewer', t('tip.zoomSheet')) : '<span class="blank">' + t('noSheetYet') + '</span>') +
       field('cast' + pi, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + pi, t('f.bio'), p.bio, 2, t('tip.castBio')) + field('look' + pi, t('f.look'), p.look || '', 3, t('tip.castLook')) + arNote(p) + mkPicker(p) +
-      '<div class="row wrap generate">' + btn('sheet:' + pi, p.sheet ? t('sheetAgain') : t('sheetMake'), 'primary', t('tip.sheet'), est('sheet'), 'img') + '</div>');
+      '<div class="row wrap generate">' + btn('sheet:' + pi, p.sheet ? t('sheetAgain') : t('sheetMake'), p.cloud ? 'solid' : 'primary', t('tip.sheet'), est('sheet'), 'img') + (A.signed() ? btn('clSheets', t('cl.pickSheet'), 'solid', t('tip.clPickSheet'), 0, 'folder') : '') + '</div>');
   }
   /* 12-27 메이크업 모드(대표님 "연출에서 메이크업 고르기 넣어서 프롬프트가 알아서 넣을 수 있게… 씬 중간에 기본으로 나오다가 메이크업으로도"): 라이트는 콘티 창이 없어 인물 화면에서 고름.
      기본(메이크업 없음) + 68종(나라별 접기, 한국 세분화는 기준 화장 밑에 접기). 어느 씬부터 / 대본에 화장·메이크업 낱말이 나온 컷부터. 크레딧 없음(AI 붙이지 않음) */
@@ -495,7 +506,7 @@
   function sheetLinks(c, vid, noImg) {
     const items = [], miss = [], who = c.who || [];
     if (vid && c.img && !noImg) items.push(t('v.ordFirst', { n: ci + 1 }));
-    who.forEach(n => { const p = work.people.find(x => x.name === n); if (p && p.sheet && p.sheet.assetId) items.push(t('v.ordSheet', { name: n })); else miss.push(n); });
+    who.forEach(n => { const p = work.people.find(x => x.name === n); if (hasSheet(p)) items.push(t('v.ordSheet', { name: n })); else miss.push(n); });
     if (!who.length && sheetsFor().length) items.push(t('v.ordNear'));
     return '<fieldset class="sheetlinks"><legend tabindex="0" data-tip="' + esc(t('tip.sheetLinks')) + '">' + esc(t('sl.title')) + '</legend>' + (items.length ? '<ol>' + items.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '<p class="sub">' + esc(t('sl.none')) + '</p>') +
       (miss.length ? '<p class="warnline" role="status">' + esc(t('sl.miss', { w: miss.join(', ') })) + '</p>' + btn('go:1', t('sl.go'), 'solid', t('tip.slGo'), 0, 'cast') : who.length ? '<p class="okline">' + esc(t('sl.ok', { n: who.length })) + '</p>' : '') + '</fieldset>';
@@ -514,7 +525,7 @@
     else if (/^sc\d+$/.test(k)) { const i = +k.slice(2), x = work.scenes[i]; tag = t('map.ep', { n: i + 1 }); body = field('ep' + i, t('f.sceneTitle'), x.title, 0, t('tip.epTitle')) + field('sum' + i, t('f.summary'), x.summary, 4, t('tip.epSum')) + (work.mode === 1 ? '' : field('scene' + i, t('f.heading'), x.heading || '', 0, t('tip.sceneHead')) + (!x.cuts.length ? btn('conti:' + i, t('contiMake'), 'primary', t('tip.conti'), est('conti')) : '')); }
     else if (/^novel\d+$/.test(k)) { tag = t('map.novel'); body = e.novel ? field('novel' + ep, t('map.novelText'), e.novel, 10, t('tip.novelText')) : '<p>' + esc(e.summary) + '</p>'; body += btn('novel', e.novel ? t('novelAgain') : t('novelMake'), 'primary', t('tip.novel'), est('novel')); }
     else if (/^place/.test(k)) { tag = t('map.place'); body = '<h3>' + esc(k.slice(5)) + '</h3><p>' + t('placeHint') + '</p>'; }
-    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (p.sheet ? imgEl(p.sheet, 'sheet', p.name) : '') + field('cast' + i, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + i, t('f.bio'), p.bio, 2, t('tip.castBio')) + arNote(p) + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), 'primary', t('tip.sheet'), est('sheet'), 'img'); }
+    else if (/^char\d+$/.test(k)) { const i = +k.slice(4), p = work.people[i]; tag = t('map.sheet'); body = (hasSheet(p) ? sheetPic(p, 'sheet') : '') + field('cast' + i, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + i, t('f.bio'), p.bio, 2, t('tip.castBio')) + arNote(p) + btn('sheet:' + i, p.sheet ? t('sheetAgain') : t('sheetMake'), 'primary', t('tip.sheet'), est('sheet'), 'img'); }
     else if (/^cut\d+$/.test(k)) { const i = +k.slice(3), c = e.cuts[i]; tag = t('cutN', { n: i + 1 }); body = (c.img ? imgEl(c.img, 'hero') : '') + field('cut' + i, t('f.text'), c.text, 3, t('tip.cutText')) + arNote(c) + (multiOf() && i > 0 ? '' : btn('draw:' + i, c.img ? t('drawAgain') : t('drawMake'), 'primary', t('tip.draw'), est('image'), 'img')); }
     else return pvBar(esc(t('tab.map'))) + form('<p>' + t('map.pick') + '</p>');
     return pvBar(esc(tag)) + form(body);
@@ -559,7 +570,7 @@
   // ---- 서버 AI 부르기 (모두 /v1/lite/*: 크레딧·개수는 서버가 세고 막는다) ----
   function ctxWork() { return { title: work.title, style: work.style || '', synopsis: work.synopsis, mode: work.mode, multi: multiOf(), people: work.people.map(p => ({ name: p.name, bio: p.bio, look: p.look || '', label: p.sheet && p.sheet.label || '' })), lang: prefs.lang }; }
   // 시트는 있는 것을 다 보내고, 이 컷에 나오는 인물은 서버가 고른다(인물 칸이 비면 앞뒤 5컷). 시트가 모자라면 서버가 그리지 않고 알려 준다
-  const sheetsFor = () => work.people.filter(p => p.sheet && p.sheet.assetId).map(p => ({ name: p.name, assetId: p.sheet.assetId }));
+  const sheetsFor = () => work.people.filter(p => p.cloud && p.cloud.work || p.sheet && p.sheet.assetId).map(p => p.cloud && p.cloud.work ? { name: p.name, cloud: { work: p.cloud.work, path: p.cloud.path, hash: p.cloud.h } } : { name: p.name, assetId: p.sheet.assetId }); // 12-27 클라우드 시트는 자리만
   const nearFor = ci => work.scenes[ep].cuts.map((c, i) => ({ d: i - ci, who: c.who || [] })).filter(x => x.d && Math.abs(x.d) <= 5);
   // 12-26 L1: 샷 크기는 첫 장면 그림의 시작 구도(그림·영상), 카메라 무빙은 영상에만. 지금 서버는 shot·move 칸을 아직 읽지 않아 연출 칸(dir) 끝에 한 줄로도 함께 보낸다(서버가 칸을 읽게 되면 이 줄은 뺌)
   // 12-26 PC와 같은 꼴: '카메라: 미디엄샷, 배경 초점[soft] → 달리 인' 한 줄(그림에는 무빙 없이). 이름은 한국어 이름표 고정(서버가 표지를 읽음)
@@ -604,7 +615,7 @@
   async function contiOne(at) {
     const e = work.scenes[at];
     // 무료 체험 중에는 컷 수를 남은 그림 수 안으로(12-24 대표님 "남은 그림 한도내에서 콘티 짜게"): 아직 시트가 없는 인물 몫을 빼고 보낸다. 서버가 자기가 아는 남은 수와 견줘 작은 값으로 맞춘다
-    const free = !status.paid, maxCuts = free ? Math.max(0, ((status.left || MAX).image || 0) - work.people.filter(p => !(p.sheet && p.sheet.assetId)).length) : undefined;
+    const free = !status.paid, maxCuts = free ? Math.max(0, ((status.left || MAX).image || 0) - work.people.filter(p => !hasSheet(p)).length) : undefined;
     // 12-26 L1: 작가가 정한 컷 수(cutCount)·총 시간(totalSec)·잠근 컷(keep)도 함께 (서버가 아직 읽지 않으면 그대로 무시, 잠근 컷은 앱이 원래 자리에 다시 끼움)
     const keepCuts = e.cuts.filter(c => c.lock), want = e.count > 0 ? Math.max(1, e.count - keepCuts.length) : 0;
     const r = await liteCall('/v1/lite/conti', { work: ctxWork(), scene: { n: at + 1, title: e.title, summary: e.summary, prev: at ? work.scenes[at - 1].summary : '' }, ...(free ? { maxCuts: want ? Math.min(maxCuts, want) : maxCuts } : {}), ...(want ? { cutCount: want } : {}), ...(work.mode === 2 && e.total > 0 ? { totalSec: e.total } : {}), ...(keepCuts.length ? { keep: keepCuts.map(c => cutBody(c, work.mode === 2)) } : {}), ...(multiOf() ? vidBody() : {}), requestId: reqId() });
@@ -707,7 +718,7 @@
     const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, requestId: reqId() }), old = work;
     work = { ...old, title: r.title || old.title, style: r.style || old.style || '', multi: old.mode === 2 && !!r.multi,
       scenes: (r.scenes || r.episodes).map((e, i) => ({ heading: '', novel: '', cuts: [], ...(old.scenes[i] || {}), title: e.title, summary: e.summary })),
-      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null, ...(o && o.mk ? { mk: o.mk } : {}) }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !r.people.some(p => p.name === o.name))] };
+      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null, ...(o && o.mk ? { mk: o.mk } : {}), ...(o && o.cloud ? { cloud: o.cloud } : {}) }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !r.people.some(p => p.name === o.name))] };
     if (ep >= work.scenes.length) ep = 0;
     return r;
   }
@@ -769,7 +780,7 @@
   let autoRun = null; // { stop, n, total, failed }
   function autoPlan() {
     const out = [], vid = work.mode === 2, guess = sc => sc.count > 0 ? sc.count : 4;
-    work.people.forEach((p, i) => { if (!(p.sheet && p.sheet.assetId) && p.name.trim() && ((p.bio || '').trim() || (p.look || '').trim())) out.push({ kind: 'sheet', i, cost: est('sheet') }); });
+    work.people.forEach((p, i) => { if (!hasSheet(p) && p.name.trim() && ((p.bio || '').trim() || (p.look || '').trim())) out.push({ kind: 'sheet', i, cost: est('sheet') }); });
     if (!work.scenes.length) out.push({ kind: 'outline', cost: est('outline') });
     work.scenes.forEach((sc, si) => {
       if (work.mode === 1) { if (!(sc.novel || '').trim()) out.push({ kind: 'novel', si, cost: est('novel') }); return; }
@@ -945,7 +956,7 @@
     const vid = work.mode === 2, head = [t('x.scene'), t('x.id'), ...(vid ? [t('x.start'), t('x.end'), t('x.len')] : []), t('f.text'), t('f.dir'), t('f.line'), t('f.who'), t('x.sheet'), t('f.shot'), t('f.focus'), ...(vid ? [t('f.move'), t('x.vlen')] : []), t('x.lock'), t('kind.image'), ...(work.mode !== 1 ? [t('kind.video')] : [])];
     const rows = [head];
     work.scenes.forEach((sc, si) => { const sp = S.spans(sc.cuts); sc.cuts.forEach((c, i) => rows.push([(si + 1) + ' · ' + (sc.heading || sc.title || ''), '#' + (si + 1) + '-' + (i + 1), ...(vid ? [sp[i][0], sp[i][1], S.secOf(c)] : []), c.text || '', c.dir || '', c.line || '', (c.who || []).join(', '),
-      (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return n + ': ' + (p && p.sheet ? t('x.yes') : t('x.no')); }).join(', '), S.pickKeys(c).map(k => t('shot.' + k)).join(', '), S.FOCUS.includes(c.focus) ? t('focus.' + c.focus) : '', ...(vid ? [c.move ? (c.move === 'custom' ? c.moveText || '' : t('move.' + c.move)) : '', vsecOf(c)] : []), c.lock ? t('x.yes') : '', c.img ? t('x.yes') : '', ...(work.mode !== 1 ? [c.film ? t('x.yes') : ''] : [])])); });
+      (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return n + ': ' + (hasSheet(p) ? t('x.yes') : t('x.no')); }).join(', '), S.pickKeys(c).map(k => t('shot.' + k)).join(', '), S.FOCUS.includes(c.focus) ? t('focus.' + c.focus) : '', ...(vid ? [c.move ? (c.move === 'custom' ? c.moveText || '' : t('move.' + c.move)) : '', vsecOf(c)] : []), c.lock ? t('x.yes') : '', c.img ? t('x.yes') : '', ...(work.mode !== 1 ? [c.film ? t('x.yes') : ''] : [])])); });
     const blob = S.xlsx(t('x.sheetName'), rows, N.zip), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = N.safe(work.title) + '_' + t('x.file') + '.xlsx'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
   // 실패 다시 시도: 마지막으로 실패한 AI 일(한 번 더 같은 일)
@@ -1212,8 +1223,55 @@
       const r = await A.call('GET', '/v1/cloud/works/' + id), files = r.files || {}, mds = {};
       for (const p of Object.keys(files).filter(CL_MD).sort()) mds[p] = await (await clFile(id, files[p].h)).text();
       cloud.open = { id, name: r.name || w.name, rev: r.rev, files, mds, people: Object.entries(mds).flatMap(([p, s]) => clParse(s, p)) };
+      if (!cloud.open.people.length) { const xs = await clSheetsOf(w, files), all = cloud.sheets || (cloud.sheets = []); cloud.open.sheets = xs.map(x => all.find(y => y.h === x.h) || (all.push(x), x)); } // 12-27 '나도메모 공유받은 시트'·보관함처럼 '## 캐릭터' 칸이 없는 작품도 시트를 보여 줌
     } catch (e) { busy = ''; clPaint(); return fail(e); }
     busy = ''; clPaint();
+  }
+  // 12-27 클라우드 '캐릭터 시트' 목록: 작품과 상관없이 내 클라우드의 모든 시트(작품설정·캐릭터 시트 보관함 <인물>/character.md·나도메모 공유받은 시트 sheets/*.json). 썸네일은 볼 때만 받음
+  const CL_VAULT = '캐릭터 시트 보관함', CL_MEMO = '나도메모 공유받은 시트', CL_IMG = /\.(png|jpe?g|webp)$/i;
+  async function clSheetsOf(w, files) {
+    const out = [], put = (path, name, look, src) => { const f = files[path] || files[clNorm(path)]; if (!f || !CL_IMG.test(path) || out.some(x => x.h === f.h)) return; out.push({ id: w.id, work: w.name, path: files[path] ? path : clNorm(path), h: f.h, name: String(name || '').trim().slice(0, 40) || t('charUnnamed'), look: String(look || '').trim().slice(0, 400), src }); };
+    for (const p of Object.keys(files).filter(p => /^sheets\/[^/]+\.json$/i.test(p))) { // 나도메모 공유받은 시트
+      let j = {}; try { j = JSON.parse(await (await clFile(w.id, files[p].h)).text()); } catch { }
+      put(j.img || Object.keys(files).find(q => q !== p && q.startsWith(p.replace(/\.json$/i, '.'))) || '', j.who || j.tag || j.title, j.look, 'memo');
+    }
+    for (const p of Object.keys(files).filter(CL_MD).sort()) {
+      let tx = ''; try { tx = await (await clFile(w.id, files[p].h)).text(); } catch { continue; }
+      const ppl = clParse(tx, p);
+      for (const c of ppl) for (const x of [c, ...c.forms]) if (x.sheets[0]) put(x.sheets[0], x === c ? c.name : c.name + ' · ' + x.name, x.look || c.look, w.name === CL_VAULT ? 'vault' : 'work');
+      if (!ppl.length && /(^|\/)character\.md$/i.test(p)) { // 보관함 <인물>/character.md에 '## 캐릭터' 칸이 없을 때: 폴더 이름·외모 줄·같은 폴더 그림
+        const dir = clDir(p), look = (/^\s*[-*]\s*(?:외모|look)\s*[:：]\s*(.+)$/im.exec(tx) || [])[1], pic = (/!\[[^\]]*\]\(([^)\s]+)\)/.exec(tx) || [])[1];
+        put(pic ? clNorm(dir + pic) : Object.keys(files).find(q => q.startsWith(dir) && !q.slice(dir.length).includes('/') && CL_IMG.test(q)) || '', dir.replace(/\/$/, '').split('/').pop().replace(/_\d+$/, ''), look, 'vault');
+      }
+    }
+    if (w.name === CL_VAULT) for (const p of Object.keys(files)) { const m = /^([^/.][^/]*)\/[^/]+$/.exec(p); if (m && CL_IMG.test(p)) put(p, m[1].replace(/_\d+$/, ''), '', 'vault'); }
+    return out;
+  }
+  async function clSheetList() {
+    if (!A.signed()) { cloud = null; return clPaint(); }
+    busy = 'cloud'; clPaint();
+    try {
+      if (!cloud) { const r = await A.call('GET', '/v1/cloud'); cloud = { works: (r.works || []).filter(w => String(w.rating) !== '19'), used: r.used || 0, quota: r.quota || 0, open: null }; }
+      const all = [];
+      for (const w of cloud.works) { let files = {}; try { files = (await A.call('GET', '/v1/cloud/works/' + w.id)).files || {}; } catch { continue; } for (const x of await clSheetsOf(w, files)) if (!all.some(y => y.h === x.h)) all.push(x); }
+      cloud.sheets = all; cloud.tab = 'sheets'; cloud.open = null;
+    } catch (e) { busy = ''; if (e && e.code === 'no_auth') { cloud = null; return clPaint(); } return fail(e); }
+    busy = ''; clPaint();
+  }
+  const clSheetCard = (x, i) => '<div class="box clsheet"><img class="art clthumb" alt="' + esc(x.name) + '" data-clw="' + esc(x.id) + '" data-cl="' + esc(x.h) + '" loading="lazy"><b>' + esc(x.name) + '</b><small>' + esc(x.src === 'memo' ? t('cl.srcMemo') : x.src === 'vault' ? t('cl.srcVault') : x.work) + '</small>' +
+    (work && !work.example ? btn('clUse:' + i, t('cl.use'), 'solid', t('tip.clUse')) : '') + '</div>';
+  function clUseAsk(i) {
+    const x = cloud && cloud.sheets && cloud.sheets[i]; if (!x || !work || work.example) return;
+    modal(t('cl.useT', { name: x.name }), '<p class="sub">' + esc(t('cl.useWhy')) + '</p><div class="menu">' + work.people.map((p, j) => btn('clUseTo:' + i + ':' + j, esc(p.name || t('charUnnamed')) + (hasSheet(p) ? ' <small>' + esc(t('cl.useSwap')) + '</small>' : ''), 'solid', t('tip.clUseTo'))).join('') +
+      btn('clUseTo:' + i + ':new', t('cl.useNew'), 'primary', t('tip.clUseNew'), 0, 'plus') + '</div><div class="row">' + btn('clSheets', t('cl.back2'), 'solid', t('tip.clBack')) + '</div>');
+  }
+  function clUseTo(i, j) {
+    const x = cloud && cloud.sheets && cloud.sheets[i]; if (!x || !work || work.example) return;
+    const ref = { work: x.id, path: x.path, h: x.h, name: x.name, look: x.look };
+    let p;
+    if (j === 'new') { if (work.people.length >= 12) return modal(t('cl.useT', { name: x.name }), '<p>' + esc(t('cl.useFull')) + '</p>', 'err'); let nm = x.name, n = 2; while (work.people.some(q => q.name === nm)) nm = x.name + ' ' + n++; p = { name: nm, bio: '', look: x.look, sheet: null, cloud: ref }; work.people.push(p); pi = work.people.length - 1; }
+    else { p = work.people[+j]; if (!p) return; p.cloud = ref; if (!(p.look || '').trim() && x.look) p.look = x.look; pi = +j; } // 예전 시트 그림(p.sheet)은 그대로 둠
+    saved = false; keep(); page = 1; if ($('dlg').open) $('dlg').close(); render(true);
   }
   const clSize = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + 'GB' : n >= 1048576 ? Math.round(n / 1048576) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
   function clPaint() {
@@ -1221,7 +1279,9 @@
     if (!A.signed()) body = '<p>' + esc(t('cl.needLogin')) + '</p>' + btn('login', t('googleStart'), 'primary', t('tip.login'));
     else if (busy === 'cloud') body = '<p class="sub">' + esc(t('cl.loading')) + '</p>';
     else if (!cloud) body = '<p class="sub">' + esc(t('cl.loading')) + '</p>';
-    else if (!cloud.open) body = '<div class="row"><small class="grow">' + esc(t('cl.used', { used: clSize(cloud.used), quota: clSize(cloud.quota) })) + '</small>' + btn('clList', t('cl.reload'), 'solid', t('tip.clReload')) + '</div>' +
+    else if (cloud.tab === 'sheets' && !cloud.open) body = clTabs() + '<div class="row"><small class="grow">' + esc(t('cl.sheetsN', { n: (cloud.sheets || []).length })) + '</small>' + btn('clSheets', t('cl.reload'), 'solid', t('tip.clReload')) + '</div>' +
+      ((cloud.sheets || []).length ? '<div class="clsheets">' + cloud.sheets.map(clSheetCard).join('') + '</div>' : '<p class="sub">' + esc(t('cl.noSheets')) + '</p>') + '<p class="detail">' + esc(t('cl.sheetsNote')) + '</p>';
+    else if (!cloud.open) body = clTabs() + '<div class="row"><small class="grow">' + esc(t('cl.used', { used: clSize(cloud.used), quota: clSize(cloud.quota) })) + '</small>' + btn('clList', t('cl.reload'), 'solid', t('tip.clReload')) + '</div>' +
       (cloud.works.length ? '<div class="menu cllist">' + cloud.works.map(w => btn('clOpen:' + w.id, '<b>' + esc(w.name) + '</b><small>' + esc(t('cl.when', { d: w.updatedAt ? new Date(w.updatedAt).toLocaleString(prefs.lang === 'en' ? 'en' : 'ko', { dateStyle: 'medium', timeStyle: 'short' }) : '-' })) + ' · ' + esc(clSize(w.size || 0)) + '</small>', 'solid', t('tip.clOpen'))).join('') + '</div>' : '<p class="sub">' + esc(t('cl.empty')) + '</p>') +
       '<p class="detail">' + esc(t('cl.note')) + '</p>';
     else {
@@ -1230,10 +1290,10 @@
         (o.people.length ? '<div class="clpeople">' + o.people.map((p, i) => '<div class="box clperson"><div class="row"><h3 class="grow">' + esc(p.name) + '</h3>' + (p.sheets.length ? btn('clForm:' + i, t('cl.form'), 'primary', t('tip.clForm'), est('sheet')) : '') + '</div>' +
           (p.sheets.length ? pic(p.sheets[0], p.name) : '<p class="sub">' + esc(t('cl.noSheet')) + '</p>') +
           (p.forms.length ? '<div class="clforms">' + p.forms.map(f => '<figure>' + (f.sheets.length ? pic(f.sheets[0], p.name + ' · ' + f.name) : '<span class="blank">' + esc(t('cl.noPic')) + '</span>') + '<figcaption>' + esc(t('cl.formOf', { name: f.name })) + '</figcaption></figure>').join('') + '</div>' : '') + '</div>').join('') + '</div>'
-          : '<p class="sub">' + esc(t('cl.noPeople')) + '</p>');
+          : (o.sheets && o.sheets.length ? '<div class="clsheets">' + o.sheets.map(x => clSheetCard(x, (cloud.sheets || []).indexOf(x))).join('') + '</div>' : '<p class="sub">' + esc(t('cl.noPeople')) + '</p>'));
     }
     modal(t('cl.title'), body, 'wide cloud');
-    clFill();
+    clFill(); document.querySelectorAll('img[data-clw]').forEach(clThumb);
   }
   function clFill() {
     const o = cloud && cloud.open; if (!o) return;
@@ -1284,9 +1344,16 @@
       refresh(); return fail(e);
     }
   }
+  const clTabs = () => '<div class="row cltabs">' + btn('clWorks', t('cl.tabWorks'), cloud && cloud.tab === 'sheets' ? 'solid' : 'primary', t('tip.clTabWorks')) + btn('clSheets', t('cl.tabSheets'), cloud && cloud.tab === 'sheets' ? 'primary' : 'solid', t('tip.clTabSheets')) + '</div>';
+  let raw0 = '';
   function cloudAction(k, v) {
     if (k === 'cloud' || k === 'clList') { if (k === 'cloud' && cloud && !cloud.open) return clPaint(); if (k === 'cloud' && cloud && cloud.open) return clPaint(); return clList(); }
     if (k === 'clOpen') return clOpen(v);
+    if (k === 'clSheets') return clSheetList(); // 12-27 클라우드 캐릭터 시트 목록
+    if (k === 'clWorks') { if (cloud) { cloud.tab = 'works'; cloud.open = null; } return cloud ? clPaint() : clList(); }
+    if (k === 'clUse') return clUseAsk(+v);
+    if (k === 'clUseTo') { const [, i, j] = raw0.split(':'); return clUseTo(+i, j); }
+    if (k === 'clDrop') { const p = work && work.people[+v]; if (p && p.cloud) { delete p.cloud; saved = false; keep(); render(true); } return; } // 클라우드 시트 빼기(예전 시트 그림이 있으면 그것으로)
     if (k === 'clBack') { if (cloud) cloud.open = null; return clPaint(); }
     if (k === 'clBackOpen') return clPaint();
     if (k === 'clForm') return clFormAsk(+v);
@@ -1298,7 +1365,7 @@
   const AI = ['make', 'refind', 'sheet', 'conti', 'novel', 'draw', 'film'];
   function action(raw) {
     const sure = raw.endsWith('!'), a = sure ? raw.slice(0, -1) : raw, [k, v] = a.split(':'), i = +v;
-    if (k === 'cloud' || /^cl[A-Z]/.test(k)) return cloudAction(k, v);
+    if (k === 'cloud' || /^cl[A-Z]/.test(k)) { raw0 = a; return cloudAction(k, v); }
     if (k === 'node') { selected = v; document.querySelectorAll('.node').forEach(n => n.classList.toggle('on', n.dataset.action === a)); const pv = $('pv'); if (pv) { pv.innerHTML = nodePreview(); pv.classList.add('open'); opened = true; } fillAssets(); return; }
     if ($('dlg').open) $('dlg').close();
     // AI 일은 예상 비용을 먼저 보이고, 확인 단추(끝에 !)로 실제로 보낸다

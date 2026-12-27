@@ -478,7 +478,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama83">
+<link rel="stylesheet" href="drama.css?v=drama84">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -851,12 +851,12 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama83" defer></script>
-<script src="drama-ui.js?v=drama83" defer></script>
-<script src="drama.js?v=drama83" defer></script>
+<script src="dubbing.js?v=drama84" defer></script>
+<script src="drama-ui.js?v=drama84" defer></script>
+<script src="drama.js?v=drama84" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama83" defer></script>
+<script src="archive.js?v=drama84" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -2853,11 +2853,15 @@ function campAuto(cam, texts, n) {
 }
 const campAutoCam = (cam, texts, n) => { const a = cam ? campAuto(cam, texts, n) : null; return a ? cam + ', ' + campName(a.item) : cam; };
 window.campCtx = window.campCtx || {}; // 카메라 칸마다 { texts, n }을 주는 함수(고르기 창의 자동 표시용)
+const campSrc = (g, k) => k ? '../lite/img/cam/' + (g === 'height' ? 'angle-' : 'shot-') + k + '.webp' : ''; // 12-27 시작 구도 견본(라이트 그림을 같이 씀)
 async function campPick(box, ctx) {
   if (!box || box.disabled) return;
   const sels = CAMP.map(G => { const on = campFind(G.items, box.value)?.item; const id = 'cp-' + G.g;
     const s = el('select', { id, 'data-tip-key': 'tip.cp.g.' + G.g }, el('option', { value: '', text: t('cp.none') }), ...G.items.map(x => el('option', { value: x.k, selected: on === x ? '' : null, text: memoLabel(x.ko, x.en) })));
-    return { G, s, row: el('label', { class: 'pref', for: id, style: 'display:grid;gap:4px;margin-top:8px' }, el('span', { text: t('cp.g.' + G.g) }), s) }; });
+    // 12-27 고른 칸의 예시 그림(라이트와 같은 견본 53장, Codex 연출나눔-1227). 구도 참고용, 그림이 없으면 숨김
+    const pic = el('img', { alt: '', loading: 'lazy', style: 'width:min(220px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid var(--line, #3a3f44)' }), show = () => { const u = campSrc(G.g, s.value); pic.hidden = !u; if (u) pic.src = u; };
+    pic.onerror = () => { pic.hidden = true; }; s.addEventListener('change', show); show();
+    return { G, s, row: el('label', { class: 'pref', for: id, style: 'display:grid;gap:4px;margin-top:8px' }, el('span', { text: t('cp.g.' + G.g) }), s, pic) }; });
   if (ctx) { const fs = sels[1].s, note = el('small', { class: 'muted', tabindex: '0', 'data-tip-key': 'tip.cpAuto' }); // 인물 구성 자동 표시(직접 고르면 숨김)
     const paint = () => { const a = fs.value ? null : campAuto('', ctx.texts, ctx.n); note.textContent = a ? t('cp.auto', { w: memoLabel(a.item.ko, a.item.en), why: a.why }) : ''; note.hidden = !a; };
     fs.addEventListener('change', paint); paint(); sels[1].row.append(note); }

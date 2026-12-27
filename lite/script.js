@@ -74,7 +74,8 @@
   // 샷·무빙 레퍼런스 그림·미리보기 자리 (Codex가 만드는 중). 나오면 'shot.ms': 'img/cam/shot-ms.webp'처럼 넣으면 고르기 칸 옆에 저절로 보인다. 비어 있으면 아무것도 안 보임
   const REFS = {};
   // 12-26 Codex 카메라 레퍼런스(camera-1226): 샷 12장 · 배경 초점 4장. 화면 견본으로만 쓰고 AI에는 보내지 않는다(전송가이드: 레퍼런스 카드는 전송하지 않음)
-  ['est', 'els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert'].forEach(k => { REFS['shot.' + k] = 'img/cam/shot-' + k + '.webp'; }); // 12-27 새 무리 키는 견본 그림이 아직 없어 이름만
+  // 12-27 시작 구도 53종 모두 견본 그림(Codex 연출나눔-1227 새 35장 + 기존 18장, 480×270 WebP). 카메라 높이·시점 무리는 angle-<키>, 나머지는 shot-<키>. 인물 방향 q3L·q3R은 화면 기준
+  GROUPS.forEach(G => G.keys.forEach(k => { REFS['shot.' + k] = 'img/cam/' + (G.g === 'height' ? 'angle-' : 'shot-') + k + '.webp'; }));
   // 배경 초점 4단계 (첫 장면 그림·영상 모두). 저장·전송은 연출 칸 '카메라:' 줄의 표지 '배경 초점[키]'로 (새 서버 칸 없이)
   const FOCUS = ['deep', 'mild', 'soft', 'bokeh'];
   FOCUS.forEach(k => { REFS['focus.' + k] = 'img/cam/focus-' + k + '.webp'; });

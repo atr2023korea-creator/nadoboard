@@ -453,7 +453,6 @@
   function camFields(c, k) {
     const vid = work.mode === 2, opt = (kind, keys, cur) => '<option value="">' + esc(t('notSet')) + '</option>' + keys.map(x => '<option value="' + x + '"' + (cur === x ? ' selected' : '') + '>' + esc(t(kind + '.' + x)) + '</option>').join('');
     return '<div class="row wrap camrow">' + (vid ? '<div class="grow"><label for="f-sec' + k + '">' + esc(t('f.sec')) + '</label><input id="f-sec' + k + '" type="number" min="1" max="60" step="1" inputmode="numeric" data-bind="sec' + k + '" value="' + esc(S.secOf(c)) + '" data-tip="' + esc(t('tip.cutSec')) + '"></div>' : '') +
-      S.GROUPS.slice(1).map(G => '<div class="grow"><label for="f-cp' + G.g + k + '">' + esc(t('camp.g.' + G.g)) + '</label><select id="f-cp' + G.g + k + '" data-cutf="cp-' + G.g + ':' + k + '" data-tip="' + esc(t('tip.camp.g.' + G.g)) + '">' + opt('shot', G.keys, S.pickOf(c, G.g)) + '</select>' + (G.g === 'frame' ? autoNote(c) : '') + '</div>').join('') + // 12-27 시작 구도 무리별, 인물 구성은 자동 표시
       (vid ? '<div class="grow"><label for="f-move' + k + '">' + esc(t('f.move')) + '</label><select id="f-move' + k + '" data-cutf="move:' + k + '" data-tip="' + esc(t('tip.cutMove')) + '">' + opt('move', [...S.MOVES, 'custom'], c.move || '') + '</select></div>' : '') +
       lockBtn(c, k) + '</div>' +
       (vid && c.move === 'custom' ? field('mtx' + k, t('f.moveText'), c.moveText || '', 0, t('tip.moveText')) : '') + camRefs(c, vid) + camPickers(c, k, vid);
@@ -461,13 +460,16 @@
   const lockBtn = (c, k) => btn('lock:' + k, c.lock ? t('unlock') : t('lock'), 'solid' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock');
   // 12-27 협업 시안 '샷과 초점'(Codex 나도보드-협업시안-1227, 대표님 "니가 라이트에 필요한 부분만 적용해서"): 샷 크기·배경 초점을 예시 그림으로 고름(다시 누르면 풂), 초점 대상(시작은 그림·영상, 끝은 영상만)
   function camPickers(c, k, vid) {
-    const card = (g, key, kind) => { const name = t(kind + '.' + key), d = t('camd.' + kind + '.' + key), src = S.REFS[kind + '.' + key], on = (g === 'shot' ? c.shot : c.focus) === key;
+    const card = (g, key) => { const kind = g === 'focus' ? 'focus' : 'shot', name = t(kind + '.' + key), d = t('camd.' + kind + '.' + key), src = S.REFS[kind + '.' + key], on = (g === 'focus' ? c.focus : S.pickOf(c, g)) === key;
       return '<button data-action="camPick:' + g + ':' + key + '" class="camcard' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-tip="' + esc(t('tip.camPick', { name, desc: d === 'camd.' + kind + '.' + key ? '' : d })) + '">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<i class="camnone"></i>') + '<span>' + esc(name) + '</span></button>'; };
     const head = (lab, tip) => '<div class="camhead"><b tabindex="0" data-tip="' + esc(t(tip)) + '">' + esc(t(lab)) + '</b><small>' + esc(t('cam.again')) + '</small></div>';
     const names = [...new Set([...(c.who || []), ...work.people.map(p => p.name)].filter(Boolean))], a = String(c.ff || '').trim(), b = vid ? String(c.ft || '').trim() : '';
     const inp = (f, lab, tip) => '<div class="grow"><label for="f-' + f + k + '">' + esc(t(lab)) + '</label><input id="f-' + f + k + '" list="ffl' + k + '" maxlength="40" data-bind="' + f + k + '" value="' + esc(c[f] || '') + '" placeholder="' + esc(t('ff.ph')) + '" data-tip="' + esc(t(tip)) + '"></div>';
-    return '<div class="campick">' + head('f.shot', 'tip.cutShot') + '<div class="camgrid">' + S.GROUPS[0].keys.map(x => card('shot', x, 'shot')).join('') + '</div>' +
-      head('f.focus', 'tip.cutFocus') + '<div class="camgrid focus">' + S.FOCUS.map(x => card('focus', x, 'focus')).join('') + '</div>' +
+    const grid = (g, keys) => '<div class="camgrid">' + keys.map(x => card(g, x)).join('') + '</div>';
+    // 12-27 새 견본 35장(Codex 연출나눔-1227): 나머지 다섯 무리도 예시 그림 판으로(고른 무리만 펼쳐 둠). 인물 구성은 자동 표시를 판 위에
+    const more = S.GROUPS.slice(1).map(G => { const on = S.pickOf(c, G.g); return '<details class="camgroup"' + (on ? ' open' : '') + '><summary data-tip="' + esc(t('tip.camp.g.' + G.g)) + '">' + esc(t('camp.g.' + G.g)) + (on ? ' · <em>' + esc(t('shot.' + on)) + '</em>' : '') + '</summary>' + (G.g === 'frame' ? autoNote(c) : '') + grid(G.g, G.keys) + '</details>'; }).join('');
+    return '<div class="campick">' + head('f.shot', 'tip.cutShot') + grid('size', S.GROUPS[0].keys) + more +
+      head('f.focus', 'tip.cutFocus') + grid('focus', S.FOCUS) +
       '<div class="row wrap camrow">' + inp('ff', 'f.ff', 'tip.ff') + (vid ? inp('ft', 'f.ft', 'tip.ft') : '') + '</div><datalist id="ffl' + k + '">' + names.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
       (a || b ? '<p class="okline">' + esc(a && b && a !== b ? t('ff.chain', { a, b }) : !a ? t('ff.chain', { a: t('ff.start'), b }) : t('ff.hold', { a })) + '</p>' : '') + '</div>';
   }
@@ -483,7 +485,7 @@
   // 샷·무빙 레퍼런스 그림·미리보기 자리(S.REFS가 비면 아무것도 안 그림). 그림이면 img, 영상(.mp4·.webm)이면 소리 없이 되풀이
   function camRefs(c, vid) {
     const one = (kind, key) => { const u = key && S.REFS[kind + '.' + key]; if (!u) return ''; const tip = esc(t('tip.camRef', { name: t(kind + '.' + key), desc: kind === 'move' ? t('camd.move') : t('camd.' + kind + '.' + key) })); return '<figure class="camref" tabindex="0" data-tip="' + tip + '">' + (/\.(mp4|webm)$/i.test(u) ? '<video src="' + esc(u) + '"' + (S.REFS['mthumb.' + key] ? ' poster="' + esc(S.REFS['mthumb.' + key]) + '"' : '') + ' muted loop playsinline preload="metadata"' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' controls' : ' autoplay') + '></video>' : '<img src="' + esc(u) + '" alt="" loading="lazy">') + '<figcaption>' + esc(t(kind + '.' + key)) + '</figcaption></figure>'; };
-    const h = S.pickKeys(c).filter(k => S.groupOf(k) !== 'size').map(k => one('shot', k)).join('') + (vid && c.move !== 'custom' ? one('move', c.move) : ''); // 12-27 샷 크기·배경 초점은 고르기 판(camPickers)에
+    const h = vid && c.move !== 'custom' ? one('move', c.move) : ''; // 12-27 시작 구도·배경 초점 견본은 고르기 판(camPickers)에
     return h ? '<div class="row wrap camrefs">' + h + '</div>' : '';
   }
   // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
@@ -1336,7 +1338,10 @@
       case 'joinShow': return joinShow();
       case 'joinSave': return joinSave();
       case 'joinShare': return joinShare();
-      case 'camPick': { const [, g, key] = a.split(':'), c = work.scenes[ep] && work.scenes[ep].cuts[ci]; if (!c || (g !== 'shot' && g !== 'focus')) break; if (c[g] === key) delete c[g]; else c[g] = key; lockByHand(ci); saved = false; keep(); break; }
+      case 'camPick': { const [, g, key] = a.split(':'), c = work.scenes[ep] && work.scenes[ep].cuts[ci]; if (!c) break;
+        if (g === 'focus') { if (!S.FOCUS.includes(key)) break; if (c.focus === key) delete c.focus; else c.focus = key; }
+        else { if (S.groupOf(key) !== g) break; if (S.pickOf(c, g) !== key) S.setPick(c, key); else if (g === 'size') delete c.shot; else { delete c.cp[g]; if (!Object.keys(c.cp).length) delete c.cp; } }
+        lockByHand(ci); saved = false; keep(); break; }
       case 'lock': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; if (c) { c.lock = !c.lock; saved = false; keep(); } break; }
       case 'spread': { const sc = work.scenes[ep]; if (!sc || !sc.cuts.length) break; snap(sc, 'spread'); const r = S.spread(sc.cuts, sc.total > 0 ? sc.total : Math.round(S.sumOf(sc.cuts))); saved = false; keep(); render(); if (!r.ok) modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'); return; }
       case 'apply': return render(false);

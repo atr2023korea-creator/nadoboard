@@ -991,15 +991,17 @@
       let m;
       if ((m = /^##[ \t]+(.*?)\s*$/.exec(line))) { on = /^(캐릭터|등장인물|characters?)$/i.test(m[1].trim()); en = /^characters?$/i.test(m[1].trim()); ch = cur = null; return; }
       if (!on) return;
-      if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { ch = { name: m[1], look: '', sheets: [], ai: '', md, en, at: n, forms: [] }; out.push(ch); cur = ch; return; }
+      if ((m = /^###[ \t]+(.*?)\s*$/.exec(line))) { ch = { name: m[1], look: '', bio: '', sheets: [], ai: '', md, en, at: n, forms: [] }; out.push(ch); cur = ch; return; }
       if (!ch) return;
       if ((m = CL_FORM.exec(line))) { cur = { name: m[1], look: '', sheets: [], ai: '' }; ch.forms.push(cur); return; }
       if ((m = /^\s*[-*]\s+([^:：]+?)\s*[:：]\s*(.*)$/.exec(line))) {
         const k = m[1].trim(), ps = pics(m[2]);
         if (ps.length) { if (/^(시트|sheet)$/i.test(k)) cur.sheets.push(...ps); else if (!cur.ai) cur.ai = ps[0]; return; }
         if (/^(외모|look)$/i.test(k)) cur.look = m[2].trim();
+        else if (cur === ch && m[2].trim() && /^(역할|나이|특징|성격|소개|role|age|traits?|personality|bio)$/i.test(k)) ch.bio += (ch.bio ? ' / ' : '') + k + ': ' + m[2].trim(); // 소개 칸(PC 역할·나이·특징·성격): 외모 줄이 없을 때 서버가 bio로 씀
         return;
       }
+      if (cur === ch && line.trim() && !/^\s*([-*]\s|<!--|!\[|#)/.test(line)) ch.bio += (ch.bio ? ' / ' : '') + line.trim(); // 라이트가 쓰는 소개(목록 아닌 줄)
       if (/^\s*[-*]\s+!\[[^\]]*\]\(([^)]+)\)\s*$/.test(line) && !cur.ai) cur.ai = pics(line)[0];
     });
     for (const x of out.flatMap(c => [c, ...c.forms])) { if (!x.sheets.length && x.ai) x.sheets.push(x.ai); x.sheets = x.sheets.map(p => clNorm(clDir(md) + p)); }
@@ -1067,9 +1069,10 @@
     if (!p) return; if (!outfit) { if (box) box.focus(); return; }
     if (busy) return; if (!A.signed()) return clPaint();
     const basePath = p.sheets[0], baseHash = basePath && clHash(o, basePath); if (!baseHash) return modal(t('cl.title'), '<p>' + esc(t('cl.noSheet')) + '</p>');
+    if (!(p.look || '').trim() && !(p.bio || '').trim()) return modal(t('cl.formT', { name: p.name }), '<p>' + esc(t('cl.noLook')) + '</p>' + btn('clBackOpen', t('cl.toWork'), 'primary', t('tip.clBack'))); // 서버는 외모나 소개 하나는 있어야 받음: 보내기 전에 알림(크레딧 안 듦)
     busy = 'clForm'; modal(t('cl.formT', { name: p.name }), '<p class="sub">' + esc(t('cl.making')) + '</p>');
     try {
-      const r = await liteCall('/v1/lite/sheet-form', { person: { name: p.name, look: p.look || '' }, form: { name: fname, outfit }, base: { work: o.id, path: basePath, hash: baseHash }, lang: prefs.lang, ...engBody('sheet'), requestId: reqId() });
+      const r = await liteCall('/v1/lite/sheet-form', { person: { name: p.name, look: p.look || '', bio: (p.bio || '').slice(0, 300) }, form: { name: fname, outfit }, base: { work: o.id, path: basePath, hash: baseHash }, lang: prefs.lang, ...engBody('sheet'), requestId: reqId() });
       if (r && r.lite) status = { ...status, ...r.lite };
       const blob = await A.assetBlob(r.assetId), bytes = await blob.arrayBuffer(), ext = /png/.test(blob.type) ? 'png' : /jpe?g/.test(blob.type) ? 'jpg' : 'webp';
       const dir = clDir(p.md); let rel = 'assets/' + formFile(p, fname) + '.' + ext;

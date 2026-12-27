@@ -1,0 +1,112 @@
+/* 나도툴 소개 쪽(about.html). 시안팀 12-27 시안 about.html의 스타일을 그대로 옮기고,
+   말풍선(철칙 1)·언어·설정 단추는 첫 화면(home.css)과 같은 모양으로 더했다. 그림은 첫 화면과 같은 assets/home의 2×2 묶음. */
+@font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-Regular.subset.woff2) format("woff2");font-weight:100 449;font-display:swap}
+@font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-Medium.subset.woff2) format("woff2");font-weight:450 599;font-display:swap}
+@font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-Bold.subset.woff2) format("woff2");font-weight:600 749;font-display:swap}
+@font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-ExtraBold.subset.woff2) format("woff2");font-weight:750 1000;font-display:swap}
+*{box-sizing:border-box}
+:root{--mint:#74f5ce;--ink:#101316;--paper:#faf8f1;--line:#363d40;--sub:#bec6c6;color-scheme:dark;scroll-behavior:smooth;scrollbar-color:#52605e var(--ink)}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all}
+a,button{font:inherit;letter-spacing:inherit;color:inherit;text-decoration:none;cursor:pointer}
+button{background:none;border:0;padding:0}
+a:hover,button:hover,h1 b,h2 b{color:var(--mint)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+::selection{color:var(--ink);background:var(--mint)}
+svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.wrap{width:min(88%,1360px);margin:auto}
+header,footer,.logo,.link,.go,.controls,.links,.hctl{display:flex;align-items:center;gap:12px}
+header,footer,.controls{justify-content:space-between}
+header{height:80px;position:relative;z-index:2}
+.logo .brand-logo{display:block;height:1.2em;width:auto}
+.logo{font-size:24px;font-weight:800}
+.link,.go{width:fit-content;font-weight:650}
+header .link{font-size:15px;margin-left:8px}
+/* 언어·설정 (첫 화면과 같은 작은 단추: 철칙 1 말풍선 끄기, 철칙 2 영어판) */
+.hctl{gap:8px;position:relative}
+.mini{height:40px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:600;color:#dbe3e2;border:1px solid transparent}
+.mini:hover{color:var(--mint);border-color:#ffffff30}
+.prefs{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:min(300px,calc(100vw - 32px));background:#161d20;border:1px solid #414b4d;border-radius:12px;padding:16px;box-shadow:0 16px 40px #0009;display:grid;gap:12px;font-size:14px;letter-spacing:0}
+.prefs[hidden]{display:none}
+.prefs .prow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.prefs label.prow{justify-content:flex-start}
+.prefs small{display:block;color:var(--sub);font-size:12.5px;line-height:1.5}
+.prefs input{margin-top:4px;width:16px;height:16px;accent-color:var(--mint)}
+/* 말풍선 (철칙 1) */
+#tip{position:fixed;z-index:100;left:0;top:0;max-width:290px;background:#f1f6f5;color:#101316;font-size:13px;line-height:1.55;padding:9px 12px;border-radius:10px;box-shadow:0 10px 26px #0008;pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line;letter-spacing:0}
+#tip.show{opacity:1}
+#tip b{display:block;font-size:13.5px;margin-bottom:2px;color:#0b5d4a}
+/* 언어 고르기 창(site-language.js가 만듦, 모양은 첫 화면과 같게) */
+.world-picker{background:#171b1d;color:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(460px,94vw);max-height:88dvh}
+.world-picker::backdrop{background:#000b}
+.world-picker .world-title{display:flex;align-items:center;justify-content:space-between;font-size:19px;padding-bottom:12px}
+.world-picker button{background:none;color:inherit;border:none;font:inherit;text-align:start;cursor:pointer}
+.world-title button{font-size:26px;padding:0 9px}
+.world-picker input{background:var(--ink);color:var(--paper);border:1px solid var(--line);border-radius:8px;width:100%;font:inherit;padding:12px;box-sizing:border-box}
+.world-picker .world-rows{margin-top:8px;overflow:auto;max-height:55dvh;overscroll-behavior:contain}
+.world-rows button{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%;padding:10px;border-radius:7px}
+.world-rows button:is(:hover,:focus-visible){background:#22302f}
+.world-rows button[aria-pressed=true]{color:var(--mint)}
+.world-rows small{color:var(--sub)}
+.locale-error{color:#fff;background:#54351a;padding:10px;margin:0}
+html:has(.world-picker[open]){overflow:hidden}
+/* 본문 (시안 그대로) */
+h1,h2,p,figure{margin:0}
+h1,h2{font-weight:800;letter-spacing:-.04em;line-height:1.14}
+h1{font-size:clamp(56px,6.35vw,96px)}
+h1 b{font-weight:inherit}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.frame{background-size:200% 200%;background-image:url(assets/home/art.webp);background-repeat:no-repeat;aspect-ratio:16/9}
+.frame.angle{background-image:url(assets/home/angle.webp)}
+.portrait{position:absolute;z-index:-1;right:0;top:0;height:100%;width:76%;background-position:100% 0;background-size:auto 200%;background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent,#000 44%)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,var(--ink),transparent 22%),linear-gradient(90deg,var(--ink) 20%,#101316c9 35%,transparent 67%)}
+.copy{padding-block:clamp(75px,8vw,132px) clamp(90px,10vw,165px)}
+p{color:#c9d0d1;line-height:1.7;font-size:clamp(17px,1.39vw,21px)}
+.copy p{margin:30px 0 36px}
+.copy .link{color:var(--mint);padding-block:8px}
+.copy .down svg{transform:rotate(90deg);transition:translate .25s}
+.copy .down:hover svg{translate:0 4px}
+section.wrap{padding-block:clamp(64px,7.2vw,120px);border-top:1px solid var(--line)}
+h2{font-size:clamp(36px,4.2vw,68px)}
+.dream{display:grid;grid-template-columns:1fr 1.12fr;gap:6%;align-items:center}
+.dream p{margin-top:22px}
+.roles{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:26px}
+.roles button{font-weight:600;font-size:17px;min-height:44px;border-bottom:2px solid transparent;color:#b6bfc1}
+.roles button[aria-pressed=true],.roles button:hover{border-color:var(--mint);color:var(--mint)}
+#phrase{font-size:clamp(26px,2.9vw,46px);font-weight:750;line-height:1.4;letter-spacing:-.04em}
+#phrase span{color:var(--mint)}
+.example{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:7%}
+#cut{background-position:0 0;border-radius:12px}
+.example h2{font-size:clamp(30px,3.2vw,52px)}
+#script{margin:24px 0;min-height:3.5em}
+.controls{border-top:1px solid var(--line);padding-top:16px;font-size:15px;color:#c9d0d1}
+.controls button{border:1px solid #657171;border-radius:50%;width:46px;height:46px;display:grid;place-items:center}
+.controls button:hover{border-color:var(--mint)}
+#prev svg{transform:rotate(180deg)}
+.controls>span{margin-right:auto}
+.end{text-align:center}
+.end p{margin:24px 0 32px}
+.links{justify-content:center;gap:28px;flex-wrap:wrap}
+.go{padding:17px 23px;background:var(--mint);color:var(--ink);border-radius:9px}
+.go:hover{color:var(--ink);background:#a4ffe3}
+footer{border-top:1px solid var(--line);padding-block:32px}
+@media(min-width:1720px){.hero{max-width:1800px;margin:auto}.portrait{mask-image:linear-gradient(90deg,transparent,#000 44%,#000 89%,transparent)}}
+@media(max-width:960px){.dream,.example{grid-template-columns:1fr;gap:36px}.portrait{right:-7%}.hero:before{background:linear-gradient(0deg,var(--ink),transparent 25%),linear-gradient(90deg,var(--ink) 12%,#101316ab 45%,transparent 80%)}.roles{margin-bottom:16px}#script{min-height:0}}
+@media(max-width:720px){
+header{height:64px}.logo{font-size:20px;gap:8px}header .link{font-size:14px;margin-left:2px}
+.hctl{gap:2px}.mini{padding:0 8px}
+.portrait{width:100%;height:auto;right:0;background-size:200% 200%;mask-image:linear-gradient(0deg,transparent,#000 36%)}
+.hero:before{display:none}.copy{padding:43vw 0 58px}h1{font-size:clamp(39px,10.4vw,65px)}
+.copy p{margin:22px 0 20px}.end p br{display:none}
+p{font-size:16px}.roles{gap:5px 17px}.roles button{font-size:16px}
+#phrase{font-size:clamp(22px,5.8vw,35px)}
+h2{font-size:clamp(30px,8.1vw,44px)}.example{gap:26px}
+#script{margin:18px 0;min-height:3.5em}.links{flex-direction:column;gap:24px}
+footer{font-size:14px}
+}
+@media(max-width:369px){header .link svg{display:none}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.copy .down svg{transition:none}}
+/* 오른쪽에서 왼쪽으로 쓰는 언어(아랍어 등): 화살표 방향만 뒤집는다 */
+[dir=rtl] .link svg,[dir=rtl] .go svg,[dir=rtl] #next svg{transform:scaleX(-1)}
+[dir=rtl] #prev svg{transform:none}
+[dir=rtl] .copy .down svg{transform:rotate(90deg)}
+[dir=rtl] .controls>span{margin-right:0;margin-left:auto}

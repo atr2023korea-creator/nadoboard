@@ -185,3 +185,6 @@ html:has(.world-picker[open]){overflow:hidden}
 #prob-dlg::backdrop{background:#000a}#prob-dlg h2{margin:0 0 10px;font-size:19px}#prob-dlg p{margin:0 0 18px;color:var(--sub);line-height:1.6}#prob-dlg .btn{height:42px;padding:0 20px}
 @media(max-width:760px){.login{height:36px;padding:0 10px}.acct{height:36px;padding:2px}.acct .face{width:30px;height:30px}.acct .mail{display:none}header .btn{margin-left:0;margin-right:12px}.hctl{margin-left:auto;gap:6px}}
 @media(max-width:369px){header .btn{padding:0 9px;font-size:13px}header .btn svg{display:none}}
+/* 소개 쪽(about.html)으로 가는 동선 (12-27): 꼬리말 위 줄의 두 링크는 오른쪽에 모으고, 메뉴가 다섯 개라 중간 폭에서는 사이를 좁힌다 */
+.ftop a:nth-child(2){margin-left:auto}
+@media(min-width:761px) and (max-width:1180px){nav{gap:clamp(14px,1.8vw,26px);font-size:14px}}

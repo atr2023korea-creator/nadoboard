@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- 나도툴 소개 쪽: 왜 ‘나도’일까요? (시안팀 12-27 시안 about.html). ‘나도’는 곧 ‘누구나’ -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>왜 ‘나도’일까요? | 나도 프로젝트</title>
+<meta name="description" content="‘나도’는 ‘누구나’라는 뜻입니다. 누구나 작가가 되고, 감독이 되고, 자신만의 이야기를 만드는 창작자가 될 수 있습니다.">
+<meta property="og:title" content="왜 ‘나도’일까요? | 나도 프로젝트">
+<meta property="og:description" content="‘나도’는 ‘누구나’라는 뜻입니다. 누구나 작가가 되고, 감독이 되고, 창작자가 될 수 있습니다.">
+<meta property="og:image" content="https://nadotool.com/assets/home/og.jpg">
+<meta property="og:url" content="https://nadotool.com/about.html">
+<meta name="theme-color" content="#101316">
+<link rel="icon" type="image/svg+xml" href="/assets/logo/symbol.svg">
+<link rel="preload" href="assets/home/art.webp" as="image">
+<link rel="preload" href="assets/fonts/Pretendard-ExtraBold.subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="about.css">
+</head>
+<body data-page="about">
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol></defs></svg>
+<header class="wrap" id="top">
+<a class="logo" href="./" data-tip-key="tip.h.brand"><img class="brand-logo" src="/assets/logo/nadotool-dark-bg.svg" width="103" height="30" alt="나도툴" data-i18n-alt="brand"></a>
+<div class="hctl">
+<button id="b-lang" class="mini" type="button">KO</button>
+<button id="b-prefs" class="mini" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="btn.prefs" data-tip-key="tip.prefs">설정</button>
+<div id="prefs" class="prefs" hidden>
+<b data-i18n="prefs.h">설정</b>
+<label class="prow" data-tip-key="tip.prefs.tips"><input type="checkbox" id="p-tips"><span><span data-i18n="prefs.tips"></span><small data-i18n="prefs.tips.desc"></small></span></label>
+<div class="prow"><span data-i18n="prefs.lang"></span><button id="lang-picker" class="mini" type="button"></button></div>
+</div>
+<a class="link" href="./" data-tip-key="tip.ab.home"><span data-i18n="ab.home">홈으로</span> <svg><use href="#arrow"/></svg></a>
+</div>
+</header>
+<main>
+<section class="hero"><div class="portrait frame" aria-hidden="true"></div>
+<div class="copy wrap">
+<h1 data-i18n-html="ab.hero.title"><b>‘나도’</b>는 곧<br>‘누구나’입니다.</h1>
+<p data-i18n-html="ab.hero.lead">누구나 작가가 될 수 있습니다.<br> 누구나 감독이 되고, 창작자가 될 수 있습니다.<br> 그 ‘누구나’ 안에 나도 있으니까요.</p>
+<a class="link down" href="#dream" data-tip-key="tip.ab.more"><span data-i18n="ab.more">왜 ‘나도’일까요?</span> <svg><use href="#arrow"/></svg></a>
+</div></section>
+<section class="wrap dream" id="dream">
+<div><h2 data-i18n-html="ab.dream.title">‘누구나’를 내 말로<br>바꾸면, <b>‘나도’.</b></h2>
+<p data-i18n-html="ab.dream.desc">나도 프로젝트는 누구든 마음속에 품은 이야기를<br>자기만의 작품으로 만들 수 있도록 돕습니다.</p></div>
+<div><div class="roles" role="group" data-i18n-aria="ab.roles"><button type="button" data-role="1" aria-pressed="true">작가</button><button type="button" data-role="2" aria-pressed="false">웹툰 작가</button><button type="button" data-role="3" aria-pressed="false">영화감독</button><button type="button" data-role="4" aria-pressed="false">창작자</button></div>
+<div id="phrase" aria-live="polite">누구나 작가가 될 수 있다.<br><span>나도 작가가 될 수 있다.</span></div></div>
+</section>
+<section class="wrap example">
+<div class="frame" id="cut" role="img" aria-label="비 내리는 밤, 박물관에 홀로 선 서하"></div>
+<div><h2 data-i18n-html="ab.ex.title">내가 쓴 한 줄이<br>첫 장면이 됩니다.</h2>
+<p id="script" aria-live="polite">“휴관일 밤 열한 시, 박물관에는 서하만 남았다.”</p>
+<div class="controls"><span><span data-i18n="ab.ex.work">〈일곱 갈래의 밤〉</span> · <strong id="pos">1 / 4</strong></span><button type="button" id="prev" data-i18n-aria="ab.prev" data-tip-key="tip.ab.prev"><svg><use href="#arrow"/></svg></button><button type="button" id="next" data-i18n-aria="ab.next" data-tip-key="tip.ab.next"><svg><use href="#arrow"/></svg></button></div></div>
+</section>
+<section class="wrap end"><h2 data-i18n-html="ab.end.title">나도, <b>무엇이든</b> 될 수 있다.</h2><p data-i18n-html="ab.end.desc">언젠가 꼭 써 보고 싶었던 이야기, 기억하시나요?<br> 나도메모에 첫 줄을 적거나 나도보드에서 첫 장면을 만들어 보세요.</p>
+<div class="links"><a class="go" href="https://nadotool.com/memo/" target="_blank" rel="noopener" data-tip-key="tip.ab.end.memo"><span data-i18n="ab.end.memo">나도메모에 첫 줄 쓰기</span> <svg><use href="#arrow"/></svg></a><a class="link" href="./#story" data-tip-key="tip.ab.end.story"><span data-i18n="ab.end.story">나도보드 제작 과정 보기</span> <svg><use href="#arrow"/></svg></a></div></section>
+</main>
+<footer class="wrap"><a class="logo" href="./" data-tip-key="tip.h.brand"><img class="brand-logo" src="/assets/logo/nadotool-dark-bg.svg" width="103" height="30" alt="나도툴" data-i18n-alt="brand"></a><a href="#top" data-i18n="ab.top" data-tip-key="tip.ab.top">맨 위로</a></footer>
+<div id="tip" role="tooltip"></div>
+<script src="about-i18n.js"></script>
+<script src="locale.js"></script>
+<script src="site-language.js"></script>
+<script src="main.js"></script>
+<script src="about.js"></script>
+</body>
+</html>

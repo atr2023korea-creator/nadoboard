@@ -1335,6 +1335,97 @@
     if (!state.output) return;
     const link = el('a', { href: $id('dr-vid').src, download: fileName() }); document.body.append(link); link.click(); link.remove();
   };
+  /* 12-27 대표님 "응, 만들어"(총괄26·영상·새해 담당 1227): 숏드라마 → 나도컷에 올리기. AI·크레딧 없음, 서버에 있는 /v1/pub/* 길만(PC 나도보드 게시와 같은 길).
+     이어 붙인 합본 영상 하나를 한 화(medium video, 컷 하나에 영상 + 첫 장면 그림)로 올린다. 작품은 처음 한 번 만들고(draft.pub.id) 뒤로는 같은 작품에 화를 더함.
+     등급은 전체(all)만(숏드라마는 일반 길), 유료 구간은 무료 그대로. 검사는 서버 자동 검사만(새로 막는 검사 없음), 답은 가운데 창 */
+  const PUB_SITE = 'https://nadocut.com/webtoon/';
+  let pubBusy = false;
+  async function pubCall(method, path, body, type) {
+    let r;
+    try { r = await fetch(apiOf() + path, { method, headers: { authorization: 'Bearer ' + prefs.token, 'content-type': type || 'application/json' }, body: type ? body : JSON.stringify(body) }); }
+    catch { throw { code: 'network' }; }
+    let j = {}; try { j = await r.json(); } catch { }
+    if (!r.ok) throw { code: j.error || 'http_' + r.status, message: j.message, status: r.status };
+    return j;
+  }
+  const pubHex = async blob => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), b => b.toString(16).padStart(2, '0')).join('');
+  async function pubCover(blob) { // 영상 첫 장면 → 폭 800px WebP (나도컷 목록 표지). 못 뽑으면 표지 없이
+    const v = document.createElement('video'), u = URL.createObjectURL(blob);
+    try {
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; setTimeout(rej, 15000); });
+      v.currentTime = Math.min(0.5, (v.duration || 1) / 2); await new Promise(res => { v.onseeked = res; setTimeout(res, 3000); });
+      const h = Math.max(1, Math.round(v.videoHeight * 800 / (v.videoWidth || 800))), cv = document.createElement('canvas'); cv.width = 800; cv.height = h;
+      cv.getContext('2d').drawImage(v, 0, 0, 800, h); const out = await new Promise(r => cv.toBlob(r, 'image/webp', 0.9));
+      return out && out.size ? out : null;
+    } catch { return null; } finally { URL.revokeObjectURL(u); }
+  }
+  async function pubUp(blobs) { // 없는 것만 올림 → 경로 목록
+    const hs = await Promise.all(blobs.map(pubHex)), { missing = [] } = await pubCall('POST', '/v1/pub/blobs/missing', { hashes: [...new Set(hs)] }), out = [];
+    for (let i = 0; i < blobs.length; i++) {
+      const ext = /webp/.test(blobs[i].type) ? 'webp' : /webm/.test(blobs[i].type) ? 'webm' : 'mp4';
+      if (missing.includes(hs[i]) && !out.some(p => p.includes(hs[i]))) { say(t('dr.pubUp', { i: i + 1, n: blobs.length })); out.push((await pubCall('PUT', '/v1/pub/blobs/' + hs[i], blobs[i], blobs[i].type.split(';')[0] || 'application/octet-stream')).path || 'assets/' + hs[i] + '.' + ext); }
+      else out.push('assets/' + hs[i] + '.' + ext);
+    }
+    return out;
+  }
+  async function pubFail(e) {
+    say('');
+    if (e?.code === 'forbidden' || e?.code === 'no_auth' || e?.status === 401) {
+      if (e?.code === 'forbidden' && state.draft?.pub?.id) { state.draft.pub = null; await save(); return dialog({ title: t('dr.pubFailT'), why: t('dr.pubGone'), bad: true }); }
+      const r = await dialog({ title: t('dr.pubFailT'), why: t('dr.pubRelogin'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return;
+    }
+    if (e?.code === 'not_found' && state.draft?.pub?.id) { state.draft.pub = null; await save(); return dialog({ title: t('dr.pubFailT'), why: t('dr.pubGone'), bad: true }); }
+    if (isNet(e)) return problem(e);
+    return dialog({ title: t('dr.pubFailT'), why: e?.message && e.message !== e.code ? e.message : t('dr.pubFailWhy'), bad: true }); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
+  }
+  async function pubDrama() {
+    if (pubBusy || !state.output || !state.draft) return;
+    if (!prefs.token) return problem({ code: 'no_auth' });
+    const p = state.draft.pub || {}, inp = (id, v, max, tip) => el('input', { id, value: v, maxlength: max, 'data-tip-key': tip });
+    const row = (lab, x) => el('label', { class: 'pref', style: 'display:grid;gap:4px;margin-top:8px' }, el('span', { text: t(lab) }), x);
+    const title = inp('pub-title', dramaTitle() || t('dr.pubUntitled'), 60, 'tip.drPubTitle'), pen = inp('pub-pen', prefs.pubPen || '', 20, 'tip.drPubPen');
+    const n = inp('pub-n', String(p.id ? (p.n || 0) + 1 : 1), 4, 'tip.drPubN'), epT = inp('pub-ep', dramaTitle() || t('dr.pubUntitled'), 60, 'tip.drPubEp');
+    n.inputMode = 'numeric';
+    const rights = el('input', { type: 'checkbox', id: 'pub-rights' });
+    const form = el('div', {}, ...(p.id ? [] : [row('dr.pubTitle', title), row('dr.pubPen', pen)]), row('dr.pubN', n), row('dr.pubEp', epT),
+      el('label', { class: 'pref', 'data-tip-key': 'tip.drPubRights', style: 'display:flex;gap:8px;align-items:flex-start;margin-top:10px' }, rights, el('span', { text: t('dr.pubRights') })));
+    const r = await dialog({ title: t('dr.pub'), why: t(p.id ? 'dr.pubAgain' : 'dr.pubFirst') + '\n' + t('dr.pubNote'), extra: form, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.pubGo', tip: 'tip.drPubGo', value: 'go' }] });
+    if (r !== 'go') return;
+    const T = title.value.trim().slice(0, 60), P = pen.value.trim().slice(0, 20), N = Math.round(+n.value), E = epT.value.trim().slice(0, 60) || T || dramaTitle();
+    if (!p.id && (!T || !P)) return dialog({ title: t('dr.pub'), why: t('dr.pubNeedInfo'), bad: true });
+    if (!(N >= 1 && N <= 2000)) return dialog({ title: t('dr.pub'), why: t('dr.pubNeedN'), bad: true });
+    if (!rights.checked) return dialog({ title: t('dr.pub'), why: t('dr.pubNeedRights'), bad: true });
+    if (!p.id) { prefs.pubPen = P; savePrefs(); }
+    pubBusy = true; $id('b-dr-pub').disabled = true;
+    try {
+      say(t('dr.pubPrep'));
+      const vid = state.output, cover = await pubCover(vid), paths = await pubUp(cover ? [cover, vid] : [vid]), coverPath = cover ? paths[0] : '', vidPath = paths[paths.length - 1];
+      const ndc = '---\ntitle: ' + E.replace(/\n/g, ' ') + '\nepisode: ' + N + '\nmedium: video\nlang: ko\n---\n\n### 1\n#### 결과\n' + (coverPath ? '- 채택: ![](' + coverPath + ')\n' : '') + '- 영상: ![](' + vidPath + ')\n';
+      const send = async ack => {
+        if (!state.draft.pub?.id) {
+          say(t('dr.pubWork'));
+          const j = await pubCall('POST', '/v1/pub/works', { rights: true, title: T, pen: P, synopsis: String(state.draft.idea || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: 'video', ...(coverPath ? { cover: coverPath } : {}), ...(ack ? { ack: true } : {}) });
+          state.draft.pub = { id: j.id, n: 0 }; await save();
+        }
+        say(t('dr.pubSend'));
+        await pubCall('PUT', '/v1/pub/works/' + state.draft.pub.id + '/episodes/' + N, { title: E, ndc, ...(ack ? { ack: true } : {}) });
+      };
+      try { await send(false); }
+      catch (e) {
+        if (e?.code !== 'needs_ack') throw e;
+        const ok = await dialog({ title: t('dr.pubAckT'), why: e.message || t('dr.pubAckT'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.pubAckGo', tip: 'tip.drPubAck', value: 'go' }] });
+        if (ok !== 'go') return say('');
+        await send(true);
+      }
+      state.draft.pub = { ...state.draft.pub, n: Math.max(state.draft.pub.n || 0, N) }; await save(); say('');
+      const url = PUB_SITE + '#' + state.draft.pub.id + '--' + N;
+      const go = await dialog({ title: t('dr.pubDoneT'), why: t('dr.pubDone', { n: N }), buttons: [{ key: 'dlg.ok', tip: 'tip.ok' }, { key: 'dr.pubOpen', tip: 'tip.drPubOpen', value: 'open' }] });
+      if (go === 'open') window.open(url, '_blank', 'noopener');
+    } catch (e) { await pubFail(e); }
+    finally { pubBusy = false; $id('b-dr-pub').disabled = false; }
+  }
+  $id('b-dr-pub').onclick = () => { void pubDrama(); };
   $id('b-dr-share').onclick = async () => {
     if (!state.output) return;
     const file = new File([state.output], fileName(), { type: state.output.type.split(';')[0] });

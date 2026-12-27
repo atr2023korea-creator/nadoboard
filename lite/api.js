@@ -63,7 +63,7 @@
     } finally { wrap.remove(); }
   }
   async function login(lang, box) {
-    const scopes = ['ai', 'cloud'];
+    const scopes = ['ai', 'cloud', 'pub']; // 12-27 pub: 나도컷에 올리기(서버 SCOPES에 있음). 예전 로그인은 올릴 때 다시 로그인 안내
     let r;
     if (DEV) { // 로컬 시험 서버: 시험 계정 이메일 코드(서버가 코드를 돌려줌)
       const email = 'lite-test@example.com';

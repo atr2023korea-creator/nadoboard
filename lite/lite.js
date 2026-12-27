@@ -213,7 +213,7 @@
       '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + (crMax ? '/' + crMax : '') + ' ' + t('kind.credits') + '</em></div>'; // 12-26 유료 계정은 잔액만(무료 체험만 '/400')
     $('top').innerHTML = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
       (inWork ? '<i class="divider desk"></i><b class="clip grow" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' +
-      (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +
+      (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') + btn('pub', t('pub'), 'desk', t('tip.pub')) : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +
       btn('menu', t('menu'), 'icon', t('tip.menu'), 0, 'more');
     const sv = $('savedNote'); if (sv) sv.textContent = inWork && !work.example ? (saved ? t('savedState') : t('unsaved')) : '';
   }
@@ -243,7 +243,7 @@
   }
   function menu() {
     const n = Object.keys(prefs.hideNotes || {}).length, inWork = work && page >= 0;
-    modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
+    modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + btn('pub', t('pub'), 'phone solid', t('tip.pub')) + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
       (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + (standalone() ? '' : btn('install', t('install'), 'solid', t('tip.install'))) + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', 'solid', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), 'solid', t('tip.tips')) +
       (n ? btn('notesBack', t('notesBack', { n }), 'solid', t('tip.notesBack')) : '') + (A.signed() ? btn('logout', t('logout'), 'solid', t('tip.logout')) : btn('login', t('googleLogin'), 'solid', t('tip.login'))) + '</div><p class="detail">' + esc(t('pcOnly')) + '</p>');
   }
@@ -941,6 +941,109 @@
     } catch (e) { busy = ''; fail(e); }
   }
 
+  /* ---- 나도컷에 올리기 (12-27 대표님 "응, 만들어", 총괄26·영상·새해 담당 1227). AI·크레딧 없음, 서버에 이미 있는 /v1/pub/* 길만 씀(PC 나도보드 게시와 같은 길) ----
+     웹툰: 컷 그림 → 폭 800px WebP 조각(컷 하나 = 조각 하나) + 대사는 말풍선 글자 층(layer, 나도컷이 글자로 그리고 영어 번역은 서버가 함)
+     소설: 본문 ndc(medium novel) / 영상: 컷 영상 + 첫 그림 ndc(medium video). 작품은 처음 한 번 만들고(work.pub.id) 뒤로는 같은 작품에 화를 더함.
+     등급은 일반(all)만(라이트는 19 작품을 다루지 않음), 유료 구간은 무료 그대로. 정책·그림 검사는 서버 자동 검사만(새로 막는 검사 없음), 답은 가운데 창 */
+  const PUB_SITE = 'https://nadocut.com/webtoon/';
+  let pubPend = null; // 검토 확인(needs_ack) 뒤 다시 보낼 것
+  const pubHex = async blob => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), b => b.toString(16).padStart(2, '0')).join('');
+  async function pubWebp(blob) { // 폭 800px WebP (나도컷 결정 2026-12-02). 줄이지 못하면 그대로
+    try {
+      const bm = await createImageBitmap(blob), h = Math.max(1, Math.round(bm.height * 800 / bm.width)), cv = document.createElement('canvas'); cv.width = 800; cv.height = h;
+      cv.getContext('2d').drawImage(bm, 0, 0, 800, h); const out = await new Promise(r => cv.toBlob(r, 'image/webp', 0.9));
+      return { blob: out && out.size ? out : blob, h };
+    } catch { return { blob, h: 1200 }; }
+  }
+  async function pubPut(blobs) { // 없는 것만 올림 → { 해시: 'assets/<해시>.<ext>' }
+    const hs = await Promise.all(blobs.map(pubHex)), paths = {};
+    const { missing = [] } = await A.call('POST', '/v1/pub/blobs/missing', { hashes: [...new Set(hs)] });
+    for (let i = 0; i < blobs.length; i++) {
+      const h = hs[i]; if (paths[h]) continue;
+      if (!missing.includes(h)) { paths[h] = 'assets/' + h + '.' + N.extOf(blobs[i].type || ''); continue; }
+      modal(t('pubT'), '<p class="sub">' + esc(t('pub.step', { i: i + 1, n: blobs.length })) + '</p>');
+      let r; try { r = await fetch(A.API + '/v1/pub/blobs/' + h, { method: 'PUT', headers: { 'content-type': blobs[i].type || 'application/octet-stream', authorization: 'Bearer ' + A.acct.token }, body: blobs[i] }); } catch { throw new A.ApiError('network'); }
+      let j = {}; try { j = await r.json(); } catch { }
+      if (!r.ok) throw new A.ApiError(j.error || 'http_' + r.status, j.message, { status: r.status });
+      paths[h] = j.path || 'assets/' + h + '.' + N.extOf(blobs[i].type || '');
+    }
+    return hs.map(h => paths[h]);
+  }
+  const pubSay = l => { const m = /^\s*([^:：]{1,30}?)\s*(?:[(（][^)）]*[)）])?\s*[:：]\s*(.+)$/.exec(l); return m ? (/^(효과음|sfx|sound)$/i.test(m[1].trim()) ? '' : m[2].trim()) : l.trim(); };
+  function pubAsk() {
+    if (!work || !work.scenes.length) return modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err');
+    if (!gate()) return;
+    const p = work.pub || {}, sc = work.scenes[ep] || work.scenes[0];
+    modal(t('pubT'), '<p class="sub">' + esc(t(p.id ? 'pub.again' : 'pub.first')) + '</p><div class="form">' +
+      (p.id ? '' : field('pubTitle', t('pub.title'), work.title, 0, t('tip.pubTitle')) + field('pubPen', t('pub.pen'), prefs.pubPen || '', 0, t('tip.pubPen'))) +
+      field('pubN', t('pub.n'), String(p.id ? (p.n || 0) + 1 : 1), 0, t('tip.pubN')) + field('pubEpT', t('pub.epT'), sc ? sc.title || work.title : work.title, 0, t('tip.pubEpT')) +
+      '<label class="once" data-tip="' + esc(t('tip.pubRights')) + '" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="pubRights"> ' + esc(t('pub.rights')) + '</label>' +
+      '<p class="detail">' + esc(t('pub.note')) + '</p><div class="row">' + btn('pubGo', t('pub.go'), 'primary', t('tip.pubGo')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div></div>');
+  }
+  async function pubGo() {
+    if (busy || !work) return;
+    const v = id => { const x = $('f-' + id); return x ? x.value.trim() : ''; }, p = work.pub || {};
+    const title = p.id ? '' : v('pubTitle').slice(0, 60), pen = p.id ? '' : v('pubPen').slice(0, 20), n = Math.round(+v('pubN')), epT = v('pubEpT').slice(0, 60) || work.title;
+    const rights = $('pubRights') && $('pubRights').checked;
+    if (!p.id && (!title || !pen)) return modal(t('pubT'), '<p>' + esc(t('pub.needInfo')) + '</p>', 'err');
+    if (!(n >= 1 && n <= 2000)) return modal(t('pubT'), '<p>' + esc(t('pub.needN')) + '</p>', 'err');
+    if (!rights) return modal(t('pubT'), '<p>' + esc(t('pub.needRights')) + '</p>', 'err');
+    if (!p.id) { prefs.pubPen = pen; savePrefs(); }
+    busy = 'pub'; modal(t('pubT'), '<p class="sub">' + esc(t('pub.making')) + '</p>');
+    try {
+      const medium = work.mode === 1 ? 'novel' : work.mode === 2 ? 'video' : 'webtoon';
+      let body, cover = '';
+      if (medium === 'novel') {
+        if (!work.scenes.some(e => (e.novel || '').trim())) throw { pubEmpty: true };
+        body = { title: epT, ndc: N.episode(work).replace(/^episode: 1$/m, 'episode: ' + n) };
+      } else if (medium === 'webtoon') {
+        const cuts = work.scenes.flatMap(sc => sc.cuts).filter(c => c.img && c.img.assetId); if (!cuts.length) throw { pubEmpty: true };
+        const pics = []; for (const c of cuts) pics.push(await pubWebp(await A.assetBlob(c.img.assetId)));
+        const paths = await pubPut(pics.map(x => x.blob)); cover = paths[0];
+        const b = []; cuts.forEach((c, s) => String(c.line || '').split(/\n+/).map(pubSay).filter(Boolean).slice(0, 6).forEach((tx, k) => {
+          const H = pics[s].h; b.push({ s, x: k % 2 ? 560 : 240, y: Math.min(H - 50, 70 + k * 110), bw: 440, bh: 90, t: tx.slice(0, 500) });
+        }));
+        body = { title: epT, images: paths, ...(b.length ? { layer: { v: 1, lang: 'ko', w: 800, b } } : {}), text: cuts.map(c => c.line || '').join('\n').slice(0, 100000) };
+      } else {
+        const list = []; work.scenes.forEach((sc, si) => sc.cuts.forEach((c, ci) => { if (c.img || (c.film && c.film.assetId)) list.push({ si, ci, c }); })); if (!list.length) throw { pubEmpty: true };
+        let ndc = N.episode(work).replace(/^episode: 1$/m, 'episode: ' + n).replace(/^medium: short$/m, 'medium: video');
+        for (const x of list) {
+          const name = '1화_' + (x.si + 1) + '-' + (x.ci + 1) + '_결과', blobs = [];
+          if (x.c.img) blobs.push((await pubWebp(await A.assetBlob(x.c.img.assetId))).blob);
+          if (x.c.film && x.c.film.assetId) blobs.push(await A.assetBlob(x.c.film.assetId));
+          const got = await pubPut(blobs); let k = 0;
+          if (x.c.img) { const at = got[k++]; if (!cover) cover = at; ndc = ndc.split('](' + N.pathOf({ name, ref: x.c.img }) + ')').join('](' + at + ')'); }
+          if (x.c.film && x.c.film.assetId) ndc = ndc.split('](' + N.pathOf({ name, ref: { type: x.c.film.type || 'video/mp4' } }) + ')').join('](' + got[k] + ')');
+        }
+        body = { title: epT, ndc };
+      }
+      pubPend = { body, n, medium, title, pen, cover };
+      await pubSend(false);
+    } catch (e) { busy = ''; shell(); pubFail(e); }
+  }
+  async function pubSend(ack) {
+    const x = pubPend; if (!x) return; busy = 'pub';
+    try {
+      if (!work.pub || !work.pub.id) {
+        modal(t('pubT'), '<p class="sub">' + esc(t('pub.makingWork')) + '</p>');
+        const j = await A.call('POST', '/v1/pub/works', { rights: true, title: x.title, pen: x.pen, synopsis: (work.synopsis || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: x.medium, ...(x.cover ? { cover: x.cover } : {}), ...(ack ? { ack: true } : {}) });
+        work.pub = { id: j.id, n: 0 }; keep();
+      }
+      modal(t('pubT'), '<p class="sub">' + esc(t('pub.sending')) + '</p>');
+      await A.call('PUT', '/v1/pub/works/' + work.pub.id + '/episodes/' + x.n, { ...x.body, ...(ack ? { ack: true } : {}) });
+      work.pub = { ...work.pub, n: Math.max(work.pub.n || 0, x.n) }; keep(); pubPend = null; busy = ''; shell();
+      modal(t('pub.doneT'), '<p>' + esc(t('pub.done', { title: work.title, n: x.n })) + '</p><div class="row"><a class="btn primary" href="' + esc(PUB_SITE + '#' + work.pub.id + '--' + x.n) + '" target="_blank" rel="noopener" data-tip="' + esc(t('tip.pubOpen')) + '">' + esc(t('pub.open')) + '</a></div>');
+    } catch (e) { busy = ''; shell(); pubFail(e); }
+  }
+  function pubFail(e) {
+    if (e && e.pubEmpty) return modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err');
+    if (e && e.code === 'needs_ack' && pubPend) return modal(t('pub.ackT'), '<p>' + esc(e.message || t('pub.ackT')) + '</p><div class="row">' + btn('pubAck', t('pub.ackGo'), 'primary', t('tip.pubAck')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>', 'err');
+    if (e && (e.code === 'forbidden' && !(work.pub && work.pub.id) || e.code === 'no_auth')) return modal(t('pub.failT'), '<p>' + esc(t('pub.relogin')) + '</p>' + btn('pubRelogin', t('pub.reloginGo'), 'primary', t('tip.pubRelogin')), 'err');
+    if (e && (e.code === 'not_found' || e.code === 'forbidden') && work.pub && work.pub.id) { work.pub = null; keep(); return modal(t('pub.failT'), '<p>' + esc(t('pub.gone')) + '</p>', 'err'); }
+    if (e && e.code === 'network') return modal(t('pub.failT'), '<p>' + esc(t('err.network')) + '</p>', 'err');
+    return modal(t('pub.failT'), '<p>' + esc(e && e.message && e.message !== e.code ? e.message : t('pub.failWhy')) + '</p>', 'err'); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
+  }
+
   // ---- 새 작품: 시놉시스·형식만으로 작업실을 연다 (AI·크레딧 없음, 12-26 시안 '캐릭터 시트로 이동은 무료') ----
   function begin(sure) {
     if (!syn.trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>' + btn('example', t('exampleOpen'), '', t('tip.example')));
@@ -1140,6 +1243,10 @@
       case 'plans': location.href = '../pricing.html'; return;
       case 'pc': return modal(t('toPcTitle'), '<p>' + esc(t('pcSteps')) + '</p><div class="row wrap">' + btn('download', t('dlMake'), 'primary', t('tip.download'), 0, 'save') + pcLink() + '</div>');
       case 'download': return download();
+      case 'pub': return pubAsk();
+      case 'pubGo': return pubGo();
+      case 'pubAck': return pubSend(true);
+      case 'pubRelogin': return A.logout().then(() => action('login'));
       case 'save': return save();
       case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e));
       case 'logout': keep(); cloud = null; return A.logout().then(() => { cloud = null; status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(); render(); });

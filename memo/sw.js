@@ -6,7 +6,7 @@ const VER = new URL(self.location.href).searchParams.get('v') || '';
 const CACHE = 'nadomemo-' + (VER || 'none');
 const SEG = 'nadoseg-mp-1.4.0'; // mp/ 파일을 바꾸면 이 이름도 바꾼다
 const DRAMA = VER ? ['drama.css', 'dubbing.js', 'drama-ui.js', 'drama.js', 'archive.js'].map(file => file + '?v=' + VER) : []; // index.html에서 ?v=판 을 붙여 부르는 파일
-const SHELL = ['./', '../locale.js', 'locale-strings.js', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', ...DRAMA, 'sheet-ai.js', 'still.js', 'manifest.webmanifest', 'icon.svg', 'memo-brand.svg', 'hero.webp', 'portrait.webp', 'Pretendard-ExtraBold.subset.woff2'];
+const SHELL = ['./', '../locale.js', 'locale-strings.js', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', ...DRAMA, ...(VER ? ['../lite/makeup.js?v=' + VER] : []) /* 12-27 메이크업 68종(라이트와 같은 파일) */, 'sheet-ai.js', 'still.js', 'manifest.webmanifest', 'icon.svg', 'memo-brand.svg', 'hero.webp', 'portrait.webp', 'Pretendard-ExtraBold.subset.woff2'];
 // 새 파일이 덜 올라온 경우에는 기존 서비스 워커와 캐시를 그대로 둔다.
 self.addEventListener('install', e => e.waitUntil((async () => {
   if (!VER) throw new Error('No release name'); // 판 없이 등록된 옛 화면: 지금 서비스 워커를 그대로 둔다

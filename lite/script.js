@@ -65,7 +65,7 @@
     if (a && b && a !== b) return '초점 이동(작가가 고름, 영상에만. 이 영어 문장을 영상 프롬프트에 한 번 넣음): the shot opens in sharp focus on ' + a + ', then a slow rack focus shifts the focus to ' + b + '.';
     if (!a && b) return '초점 이동(작가가 고름, 영상에만. 이 영어 문장을 영상 프롬프트에 한 번 넣음): a slow rack focus ends in sharp focus on ' + b + '.';
     return a ? '시작 초점(작가가 고름, 이 영어 문장을 프롬프트에 한 번 넣음): sharp focus on ' + a + '.' : ''; };
-  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성|시작 초점|초점 이동)\s*[(（:]/.test(x)).join('\n').trim();
+  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성|시작 초점|초점 이동|메이크업)\s*[(（:]/.test(x)).join('\n').trim();
   function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => {
     if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move];
     if (c.shot && groupOf(c.shot) !== 'size') { const k = c.shot; delete c.shot; if (groupOf(k) && !pickOf(c, groupOf(k))) setPick(c, k); }

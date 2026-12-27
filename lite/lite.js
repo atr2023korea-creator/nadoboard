@@ -4,7 +4,7 @@
 (function () {
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  const A = window.LiteApi, N = window.LiteNdc, M = window.LiteMap, S = window.LiteScript;
+  const A = window.LiteApi, N = window.LiteNdc, M = window.LiteMap, S = window.LiteScript; const MK = window.NadoMakeup; // 12-27 메이크업 모드(makeup.js)
   const PREF = 'nado-lite-prefs', WORK = 'nado-lite-work';
   const prefs = (() => { try { return { lang: 'ko', tips: true, ...JSON.parse(localStorage.getItem(PREF)) }; } catch { return { lang: 'ko', tips: true }; } })();
   const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch { } };
@@ -280,7 +280,8 @@
   // ---- 가운데: 지금 탭의 목록 ----
   const chooseEp = () => '<select id="choose" aria-label="' + esc(t('a.ep')) + '" data-tip="' + esc(t('tip.chooseEp')) + '">' + work.scenes.map((e, i) => '<option value="' + i + '" ' + (ep === i ? 'selected' : '') + '>' + esc(t('epN', { n: i + 1 })) + ' ' + esc(e.title) + '</option>').join('') + '</select>';
   const multiOf = () => !!(work && work.multi && work.mode === 2 && (!vRow() || vRow().multiShot)); // 12-26 여러 컷 영상은 멀티샷을 받는 영상 엔진에서만(고르지 않으면 서버 기본 멀티샷 엔진), 아니면 한 컷 영상 // 여러 컷 영상 작품: 첫 컷만 그림, 그 그림으로 씬의 모든 컷을 영상 하나에
-  const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n); return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')); }).join(' · ');
+  const whoLine = c => (c.who || []).map(n => { const p = work.people.find(x => x.name === n), mk = p ? mkAt(p, c) : ''; return esc(n) + ' ' + (p && p.sheet ? t('sheetAuto') : t('sheetNone')) + (mk ? ' · ' + esc(t('mk.cut', { w: MK.name(MK.BY[mk], prefs.lang) })) : ''); }).join(' · ');
+  const mkAt = (p, c) => { const si = work.scenes.findIndex(x => x.cuts.includes(c)); return si < 0 ? '' : MK.keyAt(work.scenes, p, si, work.scenes[si].cuts.indexOf(c)); }; // 12-27 이 컷에 걸린 메이크업 키
   const nextBtn = i => i === 1 ? btn('go:2', t('toOutline'), 'solid', t('tip.toOutline'), 0, 'right') : i === 2 ? btn('go:3', work.mode === 1 ? t('toNovel') : t('toBoard'), 'solid', work.mode === 1 ? t('tip.toNovel') : t('tip.toBoard'), 0, 'right') : btn('go:1', t('toCast'), 'solid', t('tip.toCast'), 0, 'right');
   function midSyn() {
     return bar(esc(t('tab.syn')), btn('open', t('edit'), 'phone solid', t('tip.openEdit'))) + '<div class="script form"><h1>' + esc(work.title) + '</h1><small>' + mediaNames()[work.mode] + (work.style ? '　/　' + esc(work.style) : '') + '</small><p>' + esc(work.synopsis || t('synEmpty')) + '</p>' + nextBtn(0) + '</div>';
@@ -402,8 +403,25 @@
     const p = work.people[pi];
     if (!p) return pvBar(esc(t('tab.cast'))) + form('<p>' + t('needPerson') + '</p>' + btn('addChar', t('charAdd'), 'solid', t('tip.charAdd'), 0, 'plus'));
     return pvBar(esc(p.name || t('charUnnamed'))) + form((p.sheet ? btn('zoomSheet', imgEl(p.sheet, 'sheet', p.name), 'viewer', t('tip.zoomSheet')) : '<span class="blank">' + t('noSheetYet') + '</span>') +
-      field('cast' + pi, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + pi, t('f.bio'), p.bio, 2, t('tip.castBio')) + field('look' + pi, t('f.look'), p.look || '', 3, t('tip.castLook')) + arNote(p) +
+      field('cast' + pi, t('f.name'), p.name, 0, t('tip.castName')) + field('bio' + pi, t('f.bio'), p.bio, 2, t('tip.castBio')) + field('look' + pi, t('f.look'), p.look || '', 3, t('tip.castLook')) + arNote(p) + mkPicker(p) +
       '<div class="row wrap generate">' + btn('sheet:' + pi, p.sheet ? t('sheetAgain') : t('sheetMake'), 'primary', t('tip.sheet'), est('sheet'), 'img') + '</div>');
+  }
+  /* 12-27 메이크업 모드(대표님 "연출에서 메이크업 고르기 넣어서 프롬프트가 알아서 넣을 수 있게… 씬 중간에 기본으로 나오다가 메이크업으로도"): 라이트는 콘티 창이 없어 인물 화면에서 고름.
+     기본(메이크업 없음) + 68종(나라별 접기, 한국 세분화는 기준 화장 밑에 접기). 어느 씬부터 / 대본에 화장·메이크업 낱말이 나온 컷부터. 크레딧 없음(AI 붙이지 않음) */
+  function mkPicker(p) {
+    const mk = p.mk && MK.BY[p.mk.k] ? p.mk : null, L = prefs.lang;
+    const card = x => { const on = mk && mk.k === x.k, w = MK.name(x, L);
+      return '<button data-action="mkPick:' + x.k + '" class="camcard mkcard' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '" data-tip="' + esc(t('tip.mk.card', { w, l: x.loc, d: MK.desc(x, L) })) + '"><img src="img/makeup/makeup-' + esc(x.k) + '.webp" alt="" loading="lazy"><span>' + esc(w) + '</span></button>'; };
+    const base = '<div class="camgrid"><button data-action="mkPick:-" class="camcard mkcard' + (mk ? '' : ' on') + '" aria-pressed="' + !mk + '" data-tip="' + esc(t('tip.mk.base')) + '"><i class="camnone"></i><span>' + esc(t('mk.base')) + '</span></button></div>';
+    const groups = MK.GROUPS.map(g => { const all = MK.LIST.filter(x => x.g === g), top = all.filter(x => !x.p), subs = top.filter(x => all.some(y => y.p === x.k)), has = xs => !!mk && xs.some(x => x.k === mk.k);
+      return '<details class="camgroup"' + (has(all) ? ' open' : '') + '><summary data-tip="' + esc(t('tip.mk.g.' + g, { n: all.length })) + '">' + esc(t('mk.g.' + g)) + ' ' + all.length + '</summary><div class="camgrid">' + top.map(card).join('') + '</div>' +
+        subs.map(x => { const kids = all.filter(y => y.p === x.k); return '<details class="camgroup mksub"' + (has(kids) ? ' open' : '') + '><summary data-tip="' + esc(t('tip.mk.sub', { w: MK.name(x, L), n: kids.length })) + '">' + esc(t('mk.sub', { w: MK.name(x, L), n: kids.length })) + '</summary><div class="camgrid">' + kids.map(card).join('') + '</div></details>'; }).join('') + '</details>'; }).join('');
+    const from = mk ? mk.from : 0, at = mk ? MK.startOf(work.scenes, p) : null;
+    const sel = '<div><label for="mk-from">' + esc(t('mk.from')) + '</label><select id="mk-from" data-mk="from" data-tip="' + esc(t('tip.mk.from')) + '"' + (mk ? '' : ' disabled') + '><option value="word"' + (from === 'word' ? ' selected' : '') + '>' + esc(t('mk.fromWord')) + '</option>' +
+      work.scenes.map((s, i) => '<option value="' + i + '"' + (from !== 'word' && +from === i ? ' selected' : '') + '>' + esc(t('mk.fromScene', { n: i + 1 })) + '</option>').join('') + '</select></div>';
+    const now = mk ? (at ? t('mk.at', { s: at.si + 1, c: at.ci + 1 }) : t(from === 'word' ? 'mk.atNone' : 'mk.atNoScene')) : t('mk.atBase');
+    return '<div class="campick mkpick"><div class="camhead"><b tabindex="0" data-tip="' + esc(t('tip.mk.title')) + '">' + esc(t('mk.title')) + (mk ? ' · <em>' + esc(MK.name(MK.BY[mk.k], L)) + '</em>' : '') + '</b><small>' + esc(t('mk.again')) + '</small></div>' +
+      sel + '<p class="' + (mk && !at ? 'warnline' : 'okline') + '">' + esc(now) + '</p>' + base + groups + '</div>';
   }
   function pvScene() {
     const s = work.scenes[ep];
@@ -549,7 +567,9 @@
   const autoNote = c => { const a = S.autoFrame(c, work && work.people); return a ? '<small class="sub" tabindex="0" data-tip="' + esc(t('tip.camp.auto')) + '">' + esc(t('camp.auto', { w: t('shot.' + a.k), why: a.w ? t('camp.autoWord', { w: a.w }) : t('camp.autoN', { n: a.n }) })) + '</small>' : ''; };
   // 시작 구도·인물 구성 문장은 연출 글 맨 앞에(서버가 연출 칸을 600자에서 자르므로 잘리지 않게, 12-27 영상·새해 담당 1227)
   const camText = (c, video) => S.camLine(c, video, window.I18N.ko || {});
-  const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [S.pickLine(c, work && work.people), S.focusLine(c, video), c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
+  // 12-27 메이크업 모드: 이 컷에 걸린 인물 화장 줄(인물 칸에 있는 사람만, 고른 씬·낱말 컷부터). 시작 구도 줄 뒤, 작가 연출 글 앞
+  const mkLine = c => { const si = work.scenes.findIndex(x => x.cuts.includes(c)); return si < 0 ? '' : MK.line(work.scenes, work.people, si, work.scenes[si].cuts.indexOf(c)); };
+  const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [S.pickLine(c, work && work.people), S.focusLine(c, video), mkLine(c), c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
   async function run(key, fn) {
     if (busy) return;
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -687,7 +707,7 @@
     const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, requestId: reqId() }), old = work;
     work = { ...old, title: r.title || old.title, style: r.style || old.style || '', multi: old.mode === 2 && !!r.multi,
       scenes: (r.scenes || r.episodes).map((e, i) => ({ heading: '', novel: '', cuts: [], ...(old.scenes[i] || {}), title: e.title, summary: e.summary })),
-      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !r.people.some(p => p.name === o.name))] };
+      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null, ...(o && o.mk ? { mk: o.mk } : {}) }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !r.people.some(p => p.name === o.name))] };
     if (ep >= work.scenes.length) ep = 0;
     return r;
   }
@@ -1383,6 +1403,7 @@
       case 'joinShow': return joinShow();
       case 'joinSave': return joinSave();
       case 'joinShare': return joinShare();
+      case 'mkPick': { const p = work.people[pi], key = a.slice(7); if (!p) break; if (key === '-' || (p.mk && p.mk.k === key)) delete p.mk; else if (MK.BY[key]) p.mk = { k: key, from: p.mk ? p.mk.from : 'word' }; saved = false; keep(); break; } // 12-27 메이크업: 다시 누르면 기본으로
       case 'camPick': { const [, g, key] = a.split(':'), c = work.scenes[ep] && work.scenes[ep].cuts[ci]; if (!c) break;
         if (g === 'focus') { if (!S.FOCUS.includes(key)) break; if (c.focus === key) delete c.focus; else c.focus = key; }
         else { if (S.groupOf(key) !== g) break; if (S.pickOf(c, g) !== key) S.setPick(c, key); else if (g === 'size') delete c.shot; else { delete c.cp[g]; if (!Object.keys(c.cp).length) delete c.cp; } }
@@ -1439,7 +1460,7 @@
     if (d.scene && work && work.scenes[ep]) { const sc = work.scenes[ep], v = +e.target.value || 0; sc[d.scene] = v; if (d.scene === 'total' && v > 0) { const r = S.spread(sc.cuts, v); if (!r.ok) setTimeout(() => modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'), 0); } saved = false; keep(); render(); return; }
     onChange(e);
   });
-  function onChange(e) { if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; picked.clear(); render(); } }
+  function onChange(e) { if (e.target.dataset && e.target.dataset.mk === 'from') { const p = work && work.people[pi]; if (p && p.mk) { const v = e.target.value; p.mk = { ...p.mk, from: v === 'word' ? 'word' : +v }; saved = false; keep(); render(); } return; } if (e.target.dataset && e.target.dataset.eng) { const k = e.target.dataset.eng, en = { ...(prefs.eng || {}) }; if (k === 'sec') en.sec = +e.target.value; else en[k] = e.target.value; prefs.eng = en; savePrefs(); if (k === 'video' || k === 'sec') { prefs.eng.sec = secNow(); savePrefs(); } render(); engines(); return; } if (e.target.dataset && e.target.dataset.once) { noteSet(e.target.dataset.once, e.target.checked); if (!e.target.closest('dialog')) render(); return; } if (e.target.id === 'choose') { ep = +e.target.value; ci = 0; selected = ''; picked.clear(); render(); } }
 
   // ---- 말풍선: 마우스 올림·키보드 포커스·폰 길게 누르기 (설정에서 끌 수 있음) ----
   const tip = $('tip');

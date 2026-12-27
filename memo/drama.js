@@ -253,6 +253,11 @@
       }
       await save(); paint();
     }, freeze, 'ghost dr-card-del'), freeze)));
+    if (MK) { // 12-27 메이크업: 넣은 시트마다 [메이크업] → 아래에 고르기 판
+      if (state.mkOpen && !cast.some(c => c.sid === state.mkOpen)) state.mkOpen = '';
+      [...$id('dr-cast').children].forEach((card, i) => { const c = cast[i], b = button(c.mk && MK.BY[c.mk.k] ? t('mk.btnOn', { w: MK.name(MK.BY[c.mk.k], uiLang === 'ko' ? 'ko' : 'en') }) : t('mk.btn'), () => { state.mkOpen = state.mkOpen === c.sid ? '' : c.sid; paint(); }, false, 'ghost dr-card-mk'); b.dataset.tipKey = 'tip.mk.btn'; b.setAttribute('aria-expanded', String(state.mkOpen === c.sid)); card.append(b); });
+      $id('dr-mk')?.remove(); const oc = cast.find(c => c.sid === state.mkOpen); if (oc) $id('dr-cast').after(mkPanel(oc));
+    }
     const latest = suggestions.at(-1) || '';
     $id('dr-suggestion').hidden = !latest || latest === state.draft.idea || latest === state.dropped; // 12-22 [버리기]로 닫은 추천은 숨김
     $id('dr-suggested').textContent = latest;
@@ -288,6 +293,34 @@
     paintOutput(); progress(); render();
   }
 
+  /* 12-27 메이크업 모드(대표님 "메이크업 모드는 라이트랑 메모에도 넣자… 연출에서 메이크업 고르기 넣어서 프롬프트가 알아서 넣을 수 있게… 씬 중간에 기본으로 나오다가 메이크업으로도", 총괄26·영상·새해 담당 1227):
+     넣은 시트 인물마다 c.mk = { k, from: 장면 번호(0부터) | 'word' }. 'word' = 그 인물이 든 장면 가운데 글에 화장·메이크업 낱말이 처음 나온 장면부터. 그 앞 장면은 기본 얼굴.
+     걸린 장면에서 그 인물을 시트로 보낼 때만 영상 글 요청에 화장 줄(Codex 적용문, {{character}} = 그 인물 이름 → 글 AI가 인물 묘사로). 68종·적용문은 라이트와 같은 ../lite/makeup.js. 크레딧 없음 */
+  const MK = window.NadoMakeup || null;
+  const mkWho = c => c ? String(c.who || '').trim() || c.tag : '';
+  const mkCtx = draft => ({ scenes: draft.scenes.map(s => ({ cuts: [{ text: fields.map(k => s.fields[k] || '').join(' '), who: s.cast.map(id => mkWho(draft.cast.find(c => c.sid === id))).filter(Boolean) }] })), people: draft.cast.map(c => ({ name: mkWho(c), mk: c.mk })) });
+  const mkLineOf = (draft, s) => { const i = MK && draft ? draft.scenes.indexOf(s) : -1; if (i < 0 || !draft.cast.some(c => c.mk)) return ''; const x = mkCtx(draft); return MK.line(x.scenes, x.people, i, 0); };
+  const mkVer = s => { const v = mkLineOf(state.draft, s); return v ? [v] : []; };
+  if (MK) for (const x of MK.LIST) for (const l of ['ko', 'en']) I18N[l]['tip.mk.c.' + x.k] = String(I18N[l]['tip.mk.card'] || '').replace('{w}', MK.name(x, l === 'ko' ? 'ko' : 'en')).replace('{l}', x.loc).replace('{d}', MK.desc(x, l === 'ko' ? 'ko' : 'en')); // 카드 말풍선(이름·현지 이름·적용 글)
+  function mkPanel(c) {
+    const draft = state.draft, mk = c.mk && MK.BY[c.mk.k] ? c.mk : null, L = uiLang === 'ko' ? 'ko' : 'en', freeze = state.busy || draft.scenes.some(locked);
+    const set = v => { if (v) c.mk = v; else delete c.mk; for (const s of draft.scenes) if (s.cast.includes(c.sid)) { delete s.reuseOriginal; } invalidateOutput(); void save(); paint(); };
+    const card = x => { const on = !!mk && mk.k === x.k, img = el('img', { src: '../lite/img/makeup/makeup-' + x.k + '.webp', alt: '', loading: 'lazy' }); img.addEventListener('error', () => img.remove(), { once: true });
+      return el('button', { type: 'button', class: 'mk-card' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-tip-key': 'tip.mk.c.' + x.k, disabled: freeze, on: { click: () => set(on ? null : { k: x.k, from: mk ? mk.from : 'word' }) } }, img, el('span', { text: MK.name(x, L) })); };
+    const base = el('button', { type: 'button', class: 'mk-card' + (mk ? '' : ' on'), 'aria-pressed': String(!mk), 'data-tip-key': 'tip.mk.base', disabled: freeze, on: { click: () => set(null) } }, el('i', { class: 'mk-none' }), el('span', { text: t('mk.base') }));
+    const groups = MK.GROUPS.map(g => { const all = MK.LIST.filter(x => x.g === g), top = all.filter(x => !x.p), has = xs => !!mk && xs.some(x => x.k === mk.k);
+      const d = el('details', { class: 'mk-group' }, el('summary', { 'data-tip-key': 'tip.mk.g.' + g, text: t('mk.g.' + g) + ' ' + all.length }), el('div', { class: 'mk-grid' }, ...top.map(card)),
+        ...top.filter(x => all.some(y => y.p === x.k)).map(x => { const kids = all.filter(y => y.p === x.k), s2 = el('details', { class: 'mk-group mk-sub' }, el('summary', { 'data-tip-key': 'tip.mk.sub', text: t('mk.sub', { w: MK.name(x, L), n: kids.length }) }), el('div', { class: 'mk-grid' }, ...kids.map(card))); s2.open = has(kids); return s2; }));
+      d.open = has(all); return d; });
+    const from = el('select', { disabled: freeze || !mk, 'data-tip-key': 'tip.mk.from', on: { change: e => set({ ...c.mk, from: e.target.value === 'word' ? 'word' : +e.target.value }) } },
+      el('option', { value: 'word', text: t('mk.fromWord') }), ...draft.scenes.map((s, i) => el('option', { value: String(i), text: t('mk.fromScene', { n: i + 1 }) })));
+    from.value = mk ? String(mk.from) : 'word';
+    const x = mk ? mkCtx(draft) : null, at = mk ? MK.startOf(x.scenes, x.people.find(p => p.name === mkWho(c))) : null;
+    const now = el('p', { class: mk && !at ? 'mk-warn' : 'muted', role: 'status', text: !mk ? t('mk.atBase') : at ? t('mk.at', { s: at.si + 1 }) : t(mk.from === 'word' ? 'mk.atNone' : 'mk.atNoScene') });
+    return el('div', { class: 'mk-panel', id: 'dr-mk' }, el('div', { class: 'row' }, el('b', { 'data-tip-key': 'tip.mk.title', tabindex: '0', text: t('mk.h', { name: c.tag }) + (mk ? ' · ' + MK.name(MK.BY[mk.k], L) : '') }),
+      el('button', { type: 'button', class: 'ghost', 'data-tip-key': 'tip.mk.close', text: t('mk.close'), on: { click: () => { state.mkOpen = ''; paint(); } } })),
+      el('label', {}, t('mk.from'), from), now, el('div', { class: 'mk-grid' }, base), ...groups);
+  }
   function sceneAsk(text, seconds, refs, art) {
     // A named alternate sheet can share a character's default outfit description.
     // Keep the selected photo authoritative instead of injecting that default.
@@ -738,7 +771,7 @@
   const snapshot = draft => ({...draft,...draft.input,previous:undefined});
   const inputChanged = (draft, base=draft.input) => !!base && (draft.idea.trim() !== base.idea || countValue(draft.count) !== base.count);
   const version = s => ({
-    visual: JSON.stringify([s.art,s.seconds,s.cast,MemoDub.dialogue(s.fields.line).speaker,...fields.filter(k=>k!=='line').map(k=>s.fields[k]?.trim() || '')]),
+    visual: JSON.stringify([s.art,s.seconds,s.cast,MemoDub.dialogue(s.fields.line).speaker,...fields.filter(k=>k!=='line').map(k=>s.fields[k]?.trim() || ''),...mkVer(s)]), // 12-27 메이크업이 걸린 장면만 판에 더함(예전 영상은 그대로)
     line: s.fields.line?.trim() || ''
   });
   const visualChanged = s => !!s.rendered && s.rendered.visual !== version(s).visual;
@@ -854,7 +887,7 @@
         if (use && !blob) return say(label+' · '+t('my.gone'));
         if (!use && ['place','act','cam'].some(k=>!s.fields[k]?.trim()))
           return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
-        const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+(k==='cam' ? campAutoCam(s.fields[k].trim(),['who','place','situation','act'].map(f=>s.fields[f]),new Set(refs.map(r=>r?.who)).size) : s.fields[k].trim())).join('\n'); // 12-27 인물 구성 자동
+        const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+(k==='cam' ? campAutoCam(s.fields[k].trim(),['who','place','situation','act'].map(f=>s.fields[f]),new Set(refs.map(r=>r?.who)).size) : s.fields[k].trim())).join('\n') + (use ? '' : (x => x ? '\n' + x : '')(mkLineOf(draft, s))); // 12-27 인물 구성 자동 · 메이크업 줄
         items.push({
           bgInfo:{dramaScene:[dramaTitle(),label].filter(Boolean).join(' · ')},
           keepOld:async (bytes,kind)=>{ // 입력이 다른 지난 요청의 다 된 결과: 입 맞춤은 장면의 [이전 더빙]으로 고를 수 있게, 영상은 저장소에

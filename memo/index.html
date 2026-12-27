@@ -106,6 +106,7 @@ html,body,.view,#tree,#pane,.dlg,.dlg-back{overscroll-behavior-y:contain} /* 브
 .dlg{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);width:min(520px,100%);max-height:min(90vh,100%);overflow:auto;padding:18px}
 .dlg h2{margin:0 0 8px;font-size:19px}
 .dlg .why{white-space:pre-wrap}
+.mk-panel{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px}.mk-panel .row{justify-content:space-between;align-items:center}.mk-panel label{display:grid;gap:4px}.mk-warn{color:var(--warn)}.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.mk-card{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px 4px 6px;font-size:12px;white-space:normal;text-align:center}.mk-card img,.mk-card .mk-none{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:6px;display:block;background:var(--chip)}.mk-card.on{outline:2px solid var(--acc)}.mk-group summary{cursor:pointer;padding:4px 0;font-weight:600}.mk-sub{margin-left:10px}
 .pub-form{display:grid;gap:12px;margin-top:6px}.pub-row{display:grid;grid-template-columns:1fr 84px;gap:10px}.pub-row.two{grid-template-columns:1.4fr 1fr}.pub-f{display:grid;gap:5px;font-size:14px;min-width:0}.pub-f input{width:100%;min-width:0}.pub-who{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.pub-who small,.pub-sum small{color:var(--sub);font-size:13px}.pub-sum{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere;margin:6px 0}.pub-sum img{width:30%;max-width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:8px;flex:none}.pub-sum b,.pub-sum span,.pub-sum small{display:block}.pub-note{padding:12px 13px;background:var(--chip);border-radius:10px;font-size:14px;font-weight:600}.pub-note small{display:block;margin-top:5px;font-weight:400;color:var(--sub);font-size:13px}.pub-check{display:flex;gap:8px;align-items:flex-start;font-weight:600;font-size:14px}.pub-check input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--acc)}.pub-steps{margin:10px 0 0;padding-left:22px;line-height:1.8;color:var(--sub)}.pub-steps li.done{color:var(--ink)}.pub-steps li.now{color:var(--acc);font-weight:700}.dlg .btns button:disabled{opacity:.45} /* 12-27 나도컷 올리기 (Codex 연출나눔-1227 시안) */
 .dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .dlg.bad h2{color:var(--bad)}
@@ -479,7 +480,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama85">
+<link rel="stylesheet" href="drama.css?v=drama88">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -852,12 +853,13 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama85" defer></script>
-<script src="drama-ui.js?v=drama85" defer></script>
-<script src="drama.js?v=drama85" defer></script>
+<script src="dubbing.js?v=drama88" defer></script>
+<script src="../lite/makeup.js?v=drama88" defer></script>
+<script src="drama-ui.js?v=drama88" defer></script>
+<script src="drama.js?v=drama88" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama85" defer></script>
+<script src="archive.js?v=drama88" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -956,6 +958,17 @@ const I18N = {
     'reels.f.who': '등장인물', 'reels.ph.who': '[시트 넣기]로 인물을 넣어요', 'tip.reelsFWho': '등장인물\n[시트 넣기]로 고른 인물이 \'이름(시트 제목)\'으로 들어가요. 영상 속 그 인물이 시트의 생김새를 따라요.',
     'reels.f.act': '행동·연기', 'reels.ph.act': '나도리가 웃으며 모래사장을 뛰어온다', 'tip.reelsFAct': '행동·연기 (필수)\n누가 무엇을 어떻게 하는지 적어요.',
     // 12-27 시작 구도 무리별 고르기(PC 976c9e9a와 같은 무리·이름)
+    'mk.btn': '메이크업', 'mk.btnOn': '메이크업 · {w}', 'tip.mk.btn': '메이크업\n이 인물의 화장을 고르는 판을 아래에 열고 닫아요. 크레딧은 들지 않아요.',
+    'mk.h': '{name} 메이크업', 'tip.mk.title': '메이크업\n고른 장면부터(또는 글에 화장·메이크업 낱말이 나온 장면부터) 이 인물을 시트로 보내는 장면의 영상 글 요청에 화장 글이 저절로 들어가요. 그 앞 장면은 기본 얼굴이에요. 얼굴 생김새·피부색·머리는 캐릭터 시트 그대로예요.',
+    'mk.close': '닫기', 'tip.mk.close': '닫기\n메이크업 판을 닫아요. 고른 것은 그대로예요.',
+    'mk.base': '기본(메이크업 없음)', 'tip.mk.base': '기본(메이크업 없음)\n캐릭터 시트 그대로 만들어요. 고른 메이크업을 풀어요.',
+    'mk.from': '어느 장면부터', 'tip.mk.from': '어느 장면부터\n고른 장면부터 메이크업이 걸리고, 그 앞 장면은 기본 얼굴이에요. [화장·메이크업 낱말이 나온 장면부터]를 고르면 이 인물이 나오는 장면 가운데 글에 화장·메이크업이 처음 나온 장면부터 걸려요.',
+    'mk.fromWord': '화장·메이크업 낱말이 나온 장면부터', 'mk.fromScene': '장면 {n}부터',
+    'mk.at': '장면 {s}부터 걸려요.', 'mk.atNone': '이 인물이 나오는 장면 글에 화장·메이크업 낱말이 아직 없어 걸린 장면이 없어요.', 'mk.atNoScene': '장면이 아직 없어 걸린 장면이 없어요.', 'mk.atBase': '지금은 기본 얼굴(캐릭터 시트 그대로)이에요.',
+    'tip.mk.card': '{w} ({l})\n{d}\n누르면 고르고, 다시 누르면 기본으로 돌아가요.',
+    'mk.g.kr': '한국', 'tip.mk.g.kr': '한국\n한국 화장. 눌러 접고 펴요.', 'mk.g.cn': '중국', 'tip.mk.g.cn': '중국\n중국 화장. 눌러 접고 펴요.',
+    'mk.g.us': '미국', 'tip.mk.g.us': '미국\n미국 화장. 눌러 접고 펴요.', 'mk.g.jp': '일본', 'tip.mk.g.jp': '일본\n갸루·지뢰계·무대·시대별 화장. 눌러 접고 펴요.',
+    'mk.sub': '{w} 세분화 {n}가지', 'tip.mk.sub': '세분화\n기준 화장을 바탕으로 색·결을 바꾼 화장이에요. 눌러 접고 펴요.',
     'cp.auto': '자동: {w}({why})', 'cp.autoN': '고른 시트 인물 {n}명', 'cp.autoWord': '글에 \'{w}\'', 'tip.cpAuto': '인물 구성 자동\n인물 구성을 고르지 않으면 글과 고른 캐릭터 시트로 정해요: 인물 1명은 싱글샷, 2명은 투샷, 3명은 쓰리샷, 4명 이상이나 \'무리·모두·손님들\' 같은 말은 그룹샷, \'사람들·군중·행인\' 같은 말은 군중샷. 만들 때 카메라 글에 이 이름이 더해져요. 직접 고르면 그 값이 이겨요.', 'cp.open': '시작 구도 고르기', 'tip.cpOpen': '시작 구도 고르기\n샷 크기·인물 구성·카메라 높이·인물 방향·화면 구도·연출 목적을 무리마다 하나씩 골라 카메라 칸 글 맨 앞에 넣어요. AI·크레딧은 들지 않아요.', 'cp.title': '시작 구도 고르기', 'cp.why': '무리마다 하나씩 고르면 카메라 칸 글 맨 앞에 이름이 쉼표로 들어가요. [정하지 않음]이면 빼요. 직접 쓴 글은 그대로 두어요.', 'cp.none': '정하지 않음', 'cp.apply': '넣기', 'tip.cpApply': '넣기\n고른 이름을 카메라 칸 글 맨 앞에 넣어요. 예전에 고른 이름은 새로 고른 것으로 바뀌어요.', 'cp.g.size': '샷 크기', 'tip.cp.g.size': '샷 크기\n인물이나 대상을 얼마나 크게 담을지 골라요. [정하지 않음]이면 빼요.', 'cp.g.frame': '인물 구성', 'tip.cp.g.frame': '인물 구성\n한 화면에 몇 명을 어떻게 함께 담을지 골라요(싱글·투·쓰리·그룹·군중·오버 더 숄더·더티 싱글). [정하지 않음]이면 빼요.', 'cp.g.height': '카메라 높이·시점', 'tip.cp.g.height': '카메라 높이·시점\n카메라를 어느 높이에서 어느 각도로 둘지 골라요(눈·어깨·허리·무릎·지면 높이, 하이·로우, 버즈아이·웜즈아이·더치, 1인칭·항공). [정하지 않음]이면 빼요.', 'cp.g.face': '인물 방향', 'tip.cp.g.face': '인물 방향\n인물이 화면에서 어느 쪽을 향하는지 골라요(정면·왼쪽 45도·오른쪽 45도·옆모습·뒷모습). [정하지 않음]이면 빼요.', 'cp.g.comp': '화면 구도', 'tip.cp.g.comp': '화면 구도\n대상을 화면 어디에, 어떤 모양으로 놓을지 골라요(중앙·대칭·삼분할·여백·거울·프레임 속 프레임·전경 가림·실루엣·분할 화면). [정하지 않음]이면 빼요.', 'cp.g.purpose': '연출 목적', 'tip.cp.g.purpose': '연출 목적\n이 장면이 이야기에서 맡는 몫을 골라요(설정·마스터·인서트·리액션·컷어웨이·역숏). [정하지 않음]이면 빼요.',
     'reels.f.cam': '카메라', 'reels.ph.cam': '전신에서 시작해 뒤로 빠지며 따라감', 'tip.reelsFCam': '카메라 (필수)\n샷 크기(얼굴·상반신·전신)와 움직임(고정·따라감·다가감·빠짐)을 적어요.',
     'reels.f.mood': '분위기·빛', 'reels.ph.mood': '따뜻한 노을빛, 잔잔한 파도', 'tip.reelsFMood': '분위기·빛\n색감·빛·날씨·느낌을 적어요.',
@@ -1151,6 +1164,17 @@ const I18N = {
     'reels.f.who': 'Characters', 'reels.ph.who': 'Add people with [Insert sheet]', 'tip.reelsFWho': 'Characters\nPeople picked with [Insert sheet] go in as \'Name(sheet title)\'. That person in the video follows the sheet\'s looks.',
     'reels.f.act': 'Action & acting', 'reels.ph.act': 'Nadori runs across the sand toward us, smiling', 'tip.reelsFAct': 'Action & acting (required)\nWho does what, and how.',
     // 12-27 시작 구도 무리별 고르기(PC 976c9e9a와 같은 무리·이름)
+    'mk.btn': 'Makeup', 'mk.btnOn': 'Makeup · {w}', 'tip.mk.btn': 'Makeup\nOpens or closes the panel below to choose this character\'s makeup. No credits are used.',
+    'mk.h': '{name} makeup', 'tip.mk.title': 'Makeup\nFrom the chosen scene (or the scene whose text first mentions makeup), the makeup text goes into the video text request of scenes that send this character\'s sheet. Earlier scenes keep the plain face. Face shape, skin tone and hair stay as on the character sheet.',
+    'mk.close': 'Close', 'tip.mk.close': 'Close\nCloses the makeup panel. Your choice stays.',
+    'mk.base': 'Plain (no makeup)', 'tip.mk.base': 'Plain (no makeup)\nMakes the character as on the character sheet. Clears the chosen makeup.',
+    'mk.from': 'Starting scene', 'tip.mk.from': 'Starting scene\nThe makeup starts at the chosen scene; earlier scenes keep the plain face. Choose [From the scene that mentions makeup] to start at the first scene with this character whose text mentions makeup.',
+    'mk.fromWord': 'From the scene that mentions makeup', 'mk.fromScene': 'From scene {n}',
+    'mk.at': 'Starts at scene {s}.', 'mk.atNone': 'No scene with this character mentions makeup yet, so no scene has it.', 'mk.atNoScene': 'There are no scenes yet, so no scene has it.', 'mk.atBase': 'Now the plain face (as on the character sheet).',
+    'tip.mk.card': '{w} ({l})\n{d}\nTap to choose, tap again to go back to plain.',
+    'mk.g.kr': 'Korea', 'tip.mk.g.kr': 'Korea\nKorean makeup styles. Tap to fold or unfold.', 'mk.g.cn': 'China', 'tip.mk.g.cn': 'China\nChinese makeup styles. Tap to fold or unfold.',
+    'mk.g.us': 'USA', 'tip.mk.g.us': 'USA\nAmerican makeup styles. Tap to fold or unfold.', 'mk.g.jp': 'Japan', 'tip.mk.g.jp': 'Japan\nGyaru, jirai-kei, stage and period makeup styles. Tap to fold or unfold.',
+    'mk.sub': '{w}: {n} variations', 'tip.mk.sub': 'Variations\nMakeup styles based on the base look with different colors and textures. Tap to fold or unfold.',
     'cp.auto': 'Auto: {w} ({why})', 'cp.autoN': '{n} people in the picked sheets', 'cp.autoWord': '\'{w}\' in the text', 'tip.cpAuto': 'Auto people in frame\nIf you do not pick people in frame, it is set from the text and the picked character sheets: 1 person is a single shot, 2 a two shot, 3 a three shot, 4 or more or words like \'group, everyone, guests\' a group shot, and words like \'people, crowd, passers-by\' a crowd shot. The name is added to the camera text when making. A value you pick always wins.', 'cp.open': 'Pick starting framing', 'tip.cpOpen': 'Pick starting framing\nPick one each for shot size, people in frame, camera height, facing, composition and shot purpose, and put them at the start of the camera text. No AI or credits.', 'cp.title': 'Pick starting framing', 'cp.why': 'Pick one per group and their names go at the start of the camera text, separated by commas. Choose [Not set] to remove one. Text you wrote stays as it is.', 'cp.none': 'Not set', 'cp.apply': 'Put in', 'tip.cpApply': 'Put in\nPuts the picked names at the start of the camera text. Names picked before are replaced by the new picks.', 'cp.g.size': 'Shot size', 'tip.cp.g.size': 'Shot size\nPick how large the person or subject appears. Choose [Not set] to remove it.', 'cp.g.frame': 'People in frame', 'tip.cp.g.frame': 'People in frame\nPick how many people share the frame and how (single, two, three, group, crowd, over the shoulder, dirty single). Choose [Not set] to remove it.', 'cp.g.height': 'Camera height and viewpoint', 'tip.cp.g.height': 'Camera height and viewpoint\nPick the camera height and angle (eye, shoulder, hip, knee or ground level, high and low, bird’s-eye, worm’s-eye, Dutch, first-person, aerial). Choose [Not set] to remove it.', 'cp.g.face': 'Facing', 'tip.cp.g.face': 'Facing\nPick which way the person faces in the frame (front, three-quarter left or right, profile, from behind). Choose [Not set] to remove it.', 'cp.g.comp': 'Composition', 'tip.cp.g.comp': 'Composition\nPick where and how the subject sits in the frame (centered, symmetrical, thirds, negative space, mirror, frame within a frame, foreground framing, silhouette, split screen). Choose [Not set] to remove it.', 'cp.g.purpose': 'Shot purpose', 'tip.cp.g.purpose': 'Shot purpose\nPick the job this scene does in the story (establishing, master, insert, reaction, cutaway, reverse). Choose [Not set] to remove it.',
     'reels.f.cam': 'Camera', 'reels.ph.cam': 'Starts on a full shot and pulls back, following her', 'tip.reelsFCam': 'Camera (required)\nShot size (face, upper body, full body) and movement (still, follow, push in, pull back).',
     'reels.f.mood': 'Mood & light', 'reels.ph.mood': 'Warm sunset light, gentle waves', 'tip.reelsFMood': 'Mood & light\nColor, light, weather and feel.',

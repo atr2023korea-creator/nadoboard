@@ -1360,70 +1360,110 @@
       return out && out.size ? out : null;
     } catch { return null; } finally { URL.revokeObjectURL(u); }
   }
-  async function pubUp(blobs) { // 없는 것만 올림 → 경로 목록
+  async function pubUp(blobs, step) { // 없는 것만 올림 → 경로 목록
     const hs = await Promise.all(blobs.map(pubHex)), { missing = [] } = await pubCall('POST', '/v1/pub/blobs/missing', { hashes: [...new Set(hs)] }), out = [];
     for (let i = 0; i < blobs.length; i++) {
       const ext = /webp/.test(blobs[i].type) ? 'webp' : /webm/.test(blobs[i].type) ? 'webm' : 'mp4';
-      if (missing.includes(hs[i]) && !out.some(p => p.includes(hs[i]))) { say(t('dr.pubUp', { i: i + 1, n: blobs.length })); out.push((await pubCall('PUT', '/v1/pub/blobs/' + hs[i], blobs[i], blobs[i].type.split(';')[0] || 'application/octet-stream')).path || 'assets/' + hs[i] + '.' + ext); }
+      if (missing.includes(hs[i]) && !out.some(p => p.includes(hs[i]))) { step('send', t('dr.pubUp', { i: i + 1, n: blobs.length })); out.push((await pubCall('PUT', '/v1/pub/blobs/' + hs[i], blobs[i], blobs[i].type.split(';')[0] || 'application/octet-stream')).path || 'assets/' + hs[i] + '.' + ext); }
       else out.push('assets/' + hs[i] + '.' + ext);
     }
     return out;
   }
+  /* 12-27 Codex 나도컷 올리기 시안(연출나눔-1227 publish.html·적용안.md)을 입힘: 첫 게시 창(작품 제목·회차 / 회차 제목·필명), 자동 표지는 영상에서 실제로 뽑은 장면일 때만,
+     전체 공개·전체 이용가·무료 안내, 공개 권리 확인·제목·필명·회차가 없으면 [무료로 공개하기]가 눌리지 않음. 다음 회차부터는 제목·필명을 다시 묻지 않음.
+     진행은 실제 비율을 몰라 단계만, 실패 창은 입력값 그대로 [내용 확인]·[다시 시도](먼저 게시됐는지 확인, 같은 작품·회차를 겹쳐 만들지 않음) */
+  let pubDraft = null, pubJob = null, pubCoverUrl = '';
+  const pubBox = (cls, ...kids) => el('div', { class: cls }, ...kids);
+  const pubSum = x => pubBox('pub-sum', ...(pubCoverUrl ? [el('img', { src: pubCoverUrl, alt: t('dr.pubCoverAlt') })] : []), el('div', {}, el('b', { text: x.wTitle }), el('span', { text: t('dr.pubSumLine', { pen: x.wPen, n: x.n, ep: x.epT }) }), el('small', { text: t('dr.pubScope') })));
+  function pubStage(k, extra = '') {
+    const x = pubJob || pubDraft; if (!x) return; const at = ['prep', 'send', 'check'].indexOf(k);
+    const steps = el('ol', { class: 'pub-steps' }, ...['prep', 'send', 'check'].map((s, i) => el('li', { class: i < at ? 'done' : i === at ? 'now' : '', text: t('dr.pubSt.' + s) + (i === at && extra ? ' · ' + extra : '') })));
+    void dialog({ title: t('dr.pubGoing'), why: t('dr.pubStay'), extra: el('div', { role: 'status' }, pubSum(x), steps), buttons: [{ key: 'dr.pubHide', tip: 'tip.drPubHide' }] });
+  }
+  async function pubCheck(x) { // 연결이 끊겨 접수가 애매할 때: 내 나도컷 목록에서 이미 올라갔는지 먼저 봄
+    let mine; try { mine = await pubCall('GET', '/v1/pub/mine', null, 'application/json'); } catch { return 'unknown'; }
+    const ws = (mine && mine.works) || [];
+    if (!state.draft.pub?.id) { const w = ws.find(w => w.title === x.title && w.pen === x.pen && w.medium === 'video' && !(w.episodes || []).length); if (w) { state.draft.pub = { id: w.id, n: 0, title: x.title, pen: x.pen }; await save(); } }
+    const w = state.draft.pub?.id && ws.find(w => w.id === state.draft.pub.id), e = w && (w.episodes || []).find(e => +e.n === +x.n && (+e.updatedAt || 0) >= x.at - 120000);
+    return e ? 'posted' : 'not';
+  }
   async function pubFail(e) {
     say('');
     if (e?.code === 'forbidden' || e?.code === 'no_auth' || e?.status === 401) {
-      if (e?.code === 'forbidden' && state.draft?.pub?.id) { state.draft.pub = null; await save(); return dialog({ title: t('dr.pubFailT'), why: t('dr.pubGone'), bad: true }); }
+      if (e?.code === 'forbidden' && state.draft?.pub?.id) { state.draft.pub = null; pubJob = null; await save(); return dialog({ title: t('dr.pubFailT'), why: t('dr.pubGone'), bad: true }); }
       const r = await dialog({ title: t('dr.pubFailT'), why: t('dr.pubRelogin'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dlg.login', tip: 'tip.relogin', value: 'login' }] }); if (r === 'login') logout(true); return;
     }
-    if (e?.code === 'not_found' && state.draft?.pub?.id) { state.draft.pub = null; await save(); return dialog({ title: t('dr.pubFailT'), why: t('dr.pubGone'), bad: true }); }
-    if (isNet(e)) return problem(e);
-    return dialog({ title: t('dr.pubFailT'), why: e?.message && e.message !== e.code ? e.message : t('dr.pubFailWhy'), bad: true }); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
+    if (e?.code === 'not_found' && state.draft?.pub?.id) { state.draft.pub = null; pubJob = null; await save(); return dialog({ title: t('dr.pubFailT'), why: t('dr.pubGone'), bad: true }); }
+    const x = pubJob || pubDraft, why = isNet(e) ? t('dr.pubNetWhy') : e?.message && e.message !== e.code ? e.message : t('dr.pubFailWhy'); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
+    const r = await dialog({ title: t('dr.pubFailT'), why: why + '\n' + t('dr.pubKeep'), bad: true, extra: x?.wTitle ? pubSum(x) : null, buttons: [{ key: 'dr.pubEdit', tip: 'tip.drPubEdit', value: 'edit' }, ...(pubJob ? [{ key: 'dr.pubRetry', tip: 'tip.drPubRetry', value: 'retry' }] : [])] });
+    if (r === 'edit') return pubDrama(true);
+    if (r === 'retry') return pubRun(true);
   }
-  async function pubDrama() {
-    if (pubBusy || !state.output || !state.draft) return;
-    if (!prefs.token) return problem({ code: 'no_auth' });
-    const p = state.draft.pub || {}, inp = (id, v, max, tip) => el('input', { id, value: v, maxlength: max, 'data-tip-key': tip });
-    const row = (lab, x) => el('label', { class: 'pref', style: 'display:grid;gap:4px;margin-top:8px' }, el('span', { text: t(lab) }), x);
-    const title = inp('pub-title', dramaTitle() || t('dr.pubUntitled'), 60, 'tip.drPubTitle'), pen = inp('pub-pen', prefs.pubPen || '', 20, 'tip.drPubPen');
-    const n = inp('pub-n', String(p.id ? (p.n || 0) + 1 : 1), 4, 'tip.drPubN'), epT = inp('pub-ep', dramaTitle() || t('dr.pubUntitled'), 60, 'tip.drPubEp');
-    n.inputMode = 'numeric';
-    const rights = el('input', { type: 'checkbox', id: 'pub-rights' });
-    const form = el('div', {}, ...(p.id ? [] : [row('dr.pubTitle', title), row('dr.pubPen', pen)]), row('dr.pubN', n), row('dr.pubEp', epT),
-      el('label', { class: 'pref', 'data-tip-key': 'tip.drPubRights', style: 'display:flex;gap:8px;align-items:flex-start;margin-top:10px' }, rights, el('span', { text: t('dr.pubRights') })));
-    const r = await dialog({ title: t('dr.pub'), why: t(p.id ? 'dr.pubAgain' : 'dr.pubFirst') + '\n' + t('dr.pubNote'), extra: form, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.pubGo', tip: 'tip.drPubGo', value: 'go' }] });
-    if (r !== 'go') return;
-    const T = title.value.trim().slice(0, 60), P = pen.value.trim().slice(0, 20), N = Math.round(+n.value), E = epT.value.trim().slice(0, 60) || T || dramaTitle();
-    if (!p.id && (!T || !P)) return dialog({ title: t('dr.pub'), why: t('dr.pubNeedInfo'), bad: true });
-    if (!(N >= 1 && N <= 2000)) return dialog({ title: t('dr.pub'), why: t('dr.pubNeedN'), bad: true });
-    if (!rights.checked) return dialog({ title: t('dr.pub'), why: t('dr.pubNeedRights'), bad: true });
-    if (!p.id) { prefs.pubPen = P; savePrefs(); }
-    pubBusy = true; $id('b-dr-pub').disabled = true;
+  async function pubDone(x) {
+    state.draft.pub = { ...state.draft.pub, n: Math.max(state.draft.pub.n || 0, x.n) }; await save(); say('');
+    const url = PUB_SITE + '#' + state.draft.pub.id + '--' + x.n; pubJob = null; pubDraft = null;
+    const go = await dialog({ title: t('dr.pubDoneT'), why: t('dr.pubDone', { n: x.n }), extra: pubSum(x), buttons: [{ key: 'dr.pubBack', tip: 'tip.drPubBack' }, { key: 'dr.pubOpen', tip: 'tip.drPubOpen', value: 'open' }] });
+    if (go === 'open') window.open(url, '_blank', 'noopener');
+  }
+  async function pubRun(retry) { // 올리기(또는 다시 시도). 올린 파일은 해시로 다시 쓰고, 작품은 이미 있으면 새로 만들지 않음
+    if (pubBusy) return; pubBusy = true; $id('b-dr-pub').disabled = true;
     try {
-      say(t('dr.pubPrep'));
-      const vid = state.output, cover = await pubCover(vid), paths = await pubUp(cover ? [cover, vid] : [vid]), coverPath = cover ? paths[0] : '', vidPath = paths[paths.length - 1];
-      const ndc = '---\ntitle: ' + E.replace(/\n/g, ' ') + '\nepisode: ' + N + '\nmedium: video\nlang: ko\n---\n\n### 1\n#### 결과\n' + (coverPath ? '- 채택: ![](' + coverPath + ')\n' : '') + '- 영상: ![](' + vidPath + ')\n';
+      let x = pubJob;
+      if (retry && x) { pubStage('check', t('dr.pubChecking')); if (await pubCheck(x) === 'posted') return await pubDone(x); }
+      if (!x) {
+        x = { ...pubDraft, at: Date.now() }; pubJob = x; pubStage('prep');
+        const vid = state.output, cover = pubJob.coverBlob, paths = await pubUp(cover ? [cover, vid] : [vid], pubStage), coverPath = cover ? paths[0] : '', vidPath = paths[paths.length - 1];
+        x.coverPath = coverPath; x.ndc = '---\ntitle: ' + x.epT.replace(/\n/g, ' ') + '\nepisode: ' + x.n + '\nmedium: video\nlang: ko\n---\n\n### 1\n#### 결과\n' + (coverPath ? '- 채택: ![](' + coverPath + ')\n' : '') + '- 영상: ![](' + vidPath + ')\n';
+      }
       const send = async ack => {
         if (!state.draft.pub?.id) {
-          say(t('dr.pubWork'));
-          const j = await pubCall('POST', '/v1/pub/works', { rights: true, title: T, pen: P, synopsis: String(state.draft.idea || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: 'video', ...(coverPath ? { cover: coverPath } : {}), ...(ack ? { ack: true } : {}) });
-          state.draft.pub = { id: j.id, n: 0 }; await save();
+          pubStage('check', t('dr.pubWork'));
+          const j = await pubCall('POST', '/v1/pub/works', { rights: true, title: x.title, pen: x.pen, synopsis: String(state.draft.idea || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: 'video', ...(x.coverPath ? { cover: x.coverPath } : {}), ...(ack ? { ack: true } : {}) });
+          state.draft.pub = { id: j.id, n: 0, title: x.title, pen: x.pen }; await save();
         }
-        say(t('dr.pubSend'));
-        await pubCall('PUT', '/v1/pub/works/' + state.draft.pub.id + '/episodes/' + N, { title: E, ndc, ...(ack ? { ack: true } : {}) });
+        pubStage('check', t('dr.pubSend'));
+        await pubCall('PUT', '/v1/pub/works/' + state.draft.pub.id + '/episodes/' + x.n, { title: x.epT, ndc: x.ndc, ...(ack ? { ack: true } : {}) });
       };
       try { await send(false); }
       catch (e) {
+        if (isNet(e)) { pubStage('check', t('dr.pubChecking')); if (await pubCheck(x) === 'posted') return await pubDone(x); throw e; }
         if (e?.code !== 'needs_ack') throw e;
         const ok = await dialog({ title: t('dr.pubAckT'), why: e.message || t('dr.pubAckT'), bad: true, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.pubAckGo', tip: 'tip.drPubAck', value: 'go' }] });
-        if (ok !== 'go') return say('');
+        if (ok !== 'go') { pubJob = null; return say(''); }
         await send(true);
       }
-      state.draft.pub = { ...state.draft.pub, n: Math.max(state.draft.pub.n || 0, N) }; await save(); say('');
-      const url = PUB_SITE + '#' + state.draft.pub.id + '--' + N;
-      const go = await dialog({ title: t('dr.pubDoneT'), why: t('dr.pubDone', { n: N }), buttons: [{ key: 'dlg.ok', tip: 'tip.ok' }, { key: 'dr.pubOpen', tip: 'tip.drPubOpen', value: 'open' }] });
-      if (go === 'open') window.open(url, '_blank', 'noopener');
+      await pubDone(x);
     } catch (e) { await pubFail(e); }
     finally { pubBusy = false; $id('b-dr-pub').disabled = false; }
+  }
+  async function pubDrama(again) {
+    if (pubBusy || !state.output || !state.draft) return;
+    if (!prefs.token) return problem({ code: 'no_auth' });
+    const p = state.draft.pub || {}, d = again && pubDraft || {};
+    if (!again) { // 자동 표지: 합본 영상에서 실제로 뽑은 장면만(못 뽑으면 표지 없이)
+      say(t('dr.pubPrep')); const cb = await pubCover(state.output); say('');
+      if (pubCoverUrl) URL.revokeObjectURL(pubCoverUrl); pubCoverUrl = cb ? URL.createObjectURL(cb) : ''; pubJob = null; pubDraft = { coverBlob: cb };
+    }
+    const inp = (id, v, max, tip, more = {}) => el('input', { id, value: v, maxlength: max, 'data-tip-key': tip, ...more });
+    const lab = (key, x) => el('label', { class: 'pub-f', for: x.id }, el('span', { text: t(key) }), x);
+    const title = inp('pub-title', d.title ?? (dramaTitle() || t('dr.pubUntitled')), 60, 'tip.drPubTitle'), pen = inp('pub-pen', d.pen ?? (prefs.pubPen || ''), 20, 'tip.drPubPen');
+    const n = inp('pub-n', d.n ? String(d.n) : String(p.id ? (p.n || 0) + 1 : 1), 4, 'tip.drPubN', { type: 'number', min: '1', max: '2000', inputmode: 'numeric' }), epT = inp('pub-ep', d.epT ?? (dramaTitle() || t('dr.pubUntitled')), 60, 'tip.drPubEp');
+    const rights = el('input', { type: 'checkbox', id: 'pub-rights', checked: d.rights ? '' : null });
+    const form = el('div', { class: 'pub-form' },
+      ...(p.id ? [pubBox('pub-who', el('b', { text: p.title || dramaTitle() }), el('small', { text: t('dr.pubWho', { pen: p.pen || prefs.pubPen || '' }) })), pubBox('pub-row', lab('dr.pubEp', epT), lab('dr.pubN', n))]
+        : [pubBox('pub-row', lab('dr.pubTitle', title), lab('dr.pubN', n)), pubBox('pub-row two', lab('dr.pubEp', epT), lab('dr.pubPen', pen))]),
+      pubCoverUrl ? pubBox('pub-sum', el('img', { src: pubCoverUrl, alt: t('dr.pubCoverAlt') }), el('small', { text: t('dr.pubAutoCover') })) : null,
+      pubBox('pub-note', el('span', { text: t('dr.pubScopeLine') }), el('small', { text: t('dr.pubNote') })),
+      el('label', { class: 'pub-check', for: 'pub-rights', 'data-tip-key': 'tip.drPubRights' }, rights, el('span', { text: t('dr.pubRights') })));
+    const valid = () => { const N = Math.round(+n.value); const ok = (p.id || (title.value.trim() && pen.value.trim())) && N >= 1 && N <= 2000 && String(N) === n.value.trim() && rights.checked; const b = document.querySelector('#dlg .btns button.pri'); if (b) b.disabled = !ok; return !!ok; };
+    form.addEventListener('input', valid); form.addEventListener('change', valid);
+    let tries = 0; const arm = () => { if (document.querySelector('#dlg .pub-form') === form) valid(); else if (tries++ < 60) requestAnimationFrame(arm); }; requestAnimationFrame(arm);
+    const r = await dialog({ title: t('dr.pub'), why: t(p.id ? 'dr.pubAgain' : 'dr.pubFirst'), extra: form, buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'dr.pubGo', tip: 'tip.drPubGo', value: 'go' }] });
+    if (r !== 'go' || !valid()) return;
+    const P = p.id ? p.pen || prefs.pubPen || '' : pen.value.trim().slice(0, 20), T = p.id ? p.title || dramaTitle() : title.value.trim().slice(0, 60);
+    pubDraft = { ...pubDraft, title: p.id ? '' : T, pen: p.id ? '' : P, n: Math.round(+n.value), epT: epT.value.trim().slice(0, 60) || T || dramaTitle(), rights: true, wTitle: T, wPen: P };
+    if (!p.id) { prefs.pubPen = P; savePrefs(); }
+    pubJob = null; return pubRun(false);
   }
   $id('b-dr-pub').onclick = () => { void pubDrama(); };
   $id('b-dr-share').onclick = async () => {

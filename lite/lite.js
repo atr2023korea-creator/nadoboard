@@ -103,7 +103,7 @@
   }
 
   // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
-  const PATHS = { gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', minus: 'M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
+  const PATHS = { upload: 'M12 16V3M6 9l6-6 6 6M4 15v5h16v-5', gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1', plus: 'M12 4v16M4 12h16', minus: 'M4 12h16', save: 'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8', pc: 'M2 4h20v13H2z M8 21h8 M12 17v4', more: 'M5 12h.1m6.9 0h.1m6.9 0h.1', close: 'M5 5l14 14M5 19L19 5', doc: 'M5 2h10l4 4v16H5z M9 11h6m-6 4h6', cast: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9 M4 21a8 7 0 0 1 16 0', list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11', table: 'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11', map: 'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3m-3 6v6h3', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', expand: 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5', film: 'M3 6h12v12H3z M15 10l6-4v12l-6-4', img: 'M3 4h18v16H3z M3 16l5-5 4 4 4-5 5 6 M14 8h.1', folder: 'M2 5h8l2 2h10v13H2z', up: 'M5 15l7-7 7 7', play: 'M7 4l12 8-12 8z', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', split: 'M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M11 15v6' };
   const icon = k => k ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PATHS[k] + '"/></svg>' : '';
 
   // ---- 버튼·말풍선 (철칙 1: 모든 버튼에 이름+사용법, 브라우저 title 대신 data-tip) ----
@@ -213,7 +213,7 @@
       '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + (crMax ? '/' + crMax : '') + ' ' + t('kind.credits') + '</em></div>'; // 12-26 유료 계정은 잔액만(무료 체험만 '/400')
     $('top').innerHTML = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
       (inWork ? '<i class="divider desk"></i><b class="clip grow" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' +
-      (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') + btn('pub', t('pub'), 'desk', t('tip.pub')) : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +
+      (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') + btn('pc', t('toPc'), 'desk', t('tip.toPc'), 0, 'pc') + btn('pub', t('pub'), 'desk', t('tip.pub'), 0, 'upload') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login'))) +
       btn('menu', t('menu'), 'icon', t('tip.menu'), 0, 'more');
     const sv = $('savedNote'); if (sv) sv.textContent = inWork && !work.example ? (saved ? t('savedState') : t('unsaved')) : '';
   }
@@ -243,7 +243,7 @@
   }
   function menu() {
     const n = Object.keys(prefs.hideNotes || {}).length, inWork = work && page >= 0;
-    modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + btn('pub', t('pub'), 'phone solid', t('tip.pub')) + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
+    modal(t('menuT'), '<div class="menu">' + (inWork ? btn('pc', t('toPc'), 'phone solid', t('tip.toPc'), 0, 'pc') + btn('pub', t('pub'), 'phone solid', t('tip.pub'), 0, 'upload') + (page === 5 ? '' : btn('archive', t('ar.open'), 'phone solid', t('tip.arOpen'), 0, 'folder')) : '') +
       (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + (standalone() ? '' : btn('install', t('install'), 'solid', t('tip.install'))) + btn('lang', prefs.lang === 'ko' ? 'English' : '한국어', 'solid', t('tip.lang')) + btn('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), 'solid', t('tip.tips')) +
       (n ? btn('notesBack', t('notesBack', { n }), 'solid', t('tip.notesBack')) : '') + (A.signed() ? btn('logout', t('logout'), 'solid', t('tip.logout')) : btn('login', t('googleLogin'), 'solid', t('tip.login'))) + '</div><p class="detail">' + esc(t('pcOnly')) + '</p>');
   }
@@ -980,7 +980,7 @@
     for (let i = 0; i < blobs.length; i++) {
       const h = hs[i]; if (paths[h]) continue;
       if (!missing.includes(h)) { paths[h] = 'assets/' + h + '.' + N.extOf(blobs[i].type || ''); continue; }
-      modal(t('pubT'), '<p class="sub">' + esc(t('pub.step', { i: i + 1, n: blobs.length })) + '</p>');
+      pubStage('send', t('pub.step', { i: i + 1, n: blobs.length }));
       let r; try { r = await fetch(A.API + '/v1/pub/blobs/' + h, { method: 'PUT', headers: { 'content-type': blobs[i].type || 'application/octet-stream', authorization: 'Bearer ' + A.acct.token }, body: blobs[i] }); } catch { throw new A.ApiError('network'); }
       let j = {}; try { j = await r.json(); } catch { }
       if (!r.ok) throw new A.ApiError(j.error || 'http_' + r.status, j.message, { status: r.status });
@@ -989,28 +989,48 @@
     return hs.map(h => paths[h]);
   }
   const pubSay = l => { const m = /^\s*([^:：]{1,30}?)\s*(?:[(（][^)）]*[)）])?\s*[:：]\s*(.+)$/.exec(l); return m ? (/^(효과음|sfx|sound)$/i.test(m[1].trim()) ? '' : m[2].trim()) : l.trim(); };
-  function pubAsk() {
+  // 12-27 Codex 나도컷 올리기 시안(연출나눔-1227 publish.html·적용안.md)을 입힘: 첫 게시 창(작품 제목·회차 / 회차 제목·필명), 실제로 있는 자동 표지만, 전체 공개·전체 이용가·무료 안내,
+  //   공개 권리 확인 없거나 칸이 비면 [무료로 공개하기]가 눌리지 않음. 다음 회차부터는 제목·필명을 다시 묻지 않음. 진행은 실제 비율을 몰라 단계만, 실패 창은 입력값 그대로 [내용 확인]·[다시 시도]
+  let pubDraft = null; // 실패해도 입력값 그대로
+  const pubMedium = () => work.mode === 1 ? 'novel' : work.mode === 2 ? 'video' : 'webtoon';
+  const pubFirst = () => { for (const sc of work.scenes) for (const c of sc.cuts) if (c.img && (c.img.assetId || c.img.local)) return c.img; return null; };
+  const pubCoverHtml = () => { const m = pubMedium(), f = m === 'novel' ? null : pubFirst(); return m === 'novel' ? '<p class="sub pubcover">' + esc(t('pub.noCover')) + '</p>' : f ? '<div class="pubcover">' + imgEl(f, 'pubart', t('pub.coverAlt')) + '<small>' + esc(t('pub.autoCover')) + '<br>' + esc(t('pub.coverFirst')) + '</small></div>' : ''; };
+  const pubSum = x => '<div class="pubcover">' + (pubMedium() === 'novel' ? '' : (f => f ? imgEl(f, 'pubart', t('pub.coverAlt')) : '')(pubFirst())) + '<div><b>' + esc(x.wTitle) + '</b>' + esc(t('pub.sumLine', { pen: x.wPen, n: x.n, ep: x.epT })) + '<br><small>' + esc(t('pub.scope')) + '</small></div></div>';
+  function pubAsk(again) {
     if (!work || !work.scenes.length) return modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err');
     if (!gate()) return;
-    const p = work.pub || {}, sc = work.scenes[ep] || work.scenes[0];
-    modal(t('pubT'), '<p class="sub">' + esc(t(p.id ? 'pub.again' : 'pub.first')) + '</p><div class="form">' +
-      (p.id ? '' : field('pubTitle', t('pub.title'), work.title, 0, t('tip.pubTitle')) + field('pubPen', t('pub.pen'), prefs.pubPen || '', 0, t('tip.pubPen'))) +
-      field('pubN', t('pub.n'), String(p.id ? (p.n || 0) + 1 : 1), 0, t('tip.pubN')) + field('pubEpT', t('pub.epT'), sc ? sc.title || work.title : work.title, 0, t('tip.pubEpT')) +
-      '<label class="once" data-tip="' + esc(t('tip.pubRights')) + '" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="pubRights"> ' + esc(t('pub.rights')) + '</label>' +
-      '<p class="detail">' + esc(t('pub.note')) + '</p><div class="row">' + btn('pubGo', t('pub.go'), 'primary', t('tip.pubGo')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div></div>');
+    const p = work.pub || {}, sc = work.scenes[ep] || work.scenes[0], d = again && pubDraft || {}, m = pubMedium();
+    const inp = (id, lab, val, tip, more = '') => '<label for="' + id + '">' + esc(t(lab)) + '<input id="' + id + '" value="' + esc(val) + '" data-tip="' + esc(t(tip)) + '"' + more + '></label>';
+    const nIn = inp('pubN', 'pub.n', d.n || String(p.id ? (p.n || 0) + 1 : 1), 'tip.pubN', ' type="number" min="1" max="2000" inputmode="numeric" required');
+    const epIn = inp('pubEpT', 'pub.epT', d.epT ?? (sc ? sc.title || work.title : work.title), 'tip.pubEpT', ' maxlength="60"');
+    modal(t('pubT') + ' <small class="pubkind">' + esc(t('pub.kind.' + m)) + '</small>', '<div id="pubForm" class="pubform">' +
+      (p.id ? '<p class="sub">' + esc(t('pub.again')) + '</p><div class="pubwho"><b>' + esc(p.title || work.title) + '</b><small>' + esc(t('pub.whoNote', { pen: p.pen || prefs.pubPen || '' })) + '</small></div><div class="pubrow">' + epIn + nIn + '</div>'
+        : '<p class="sub">' + esc(t('pub.first')) + '</p><div class="pubrow">' + inp('pubTitle', 'pub.title', d.title ?? work.title, 'tip.pubTitle', ' maxlength="60" required') + nIn + '</div><div class="pubrow two">' + epIn + inp('pubPen', 'pub.pen', d.pen ?? (prefs.pubPen || ''), 'tip.pubPen', ' maxlength="20" required') + '</div>') +
+      pubCoverHtml() + '<div class="pubnote"><span>' + esc(t('pub.scopeH')) + ' <em>' + esc(t('pub.scopeAll')) + '</em> · ' + esc(t('pub.rateAll')) + ' · ' + esc(t('pub.free')) + '</span><small>' + esc(t('pub.kindNote.' + m)) + '</small></div>' +
+      '<label class="pubcheck" data-tip="' + esc(t('tip.pubRights')) + '"><input type="checkbox" id="pubRights"' + (d.rights ? ' checked' : '') + '> ' + esc(t('pub.rights')) + '</label>' +
+      '<div class="row pubfoot">' + btn('close', t('cancel'), '', t('tip.cancel')) + btn('pubGo', t('pub.go'), 'primary', t('tip.pubGo'), 0, 'upload') + '</div></div>'); // 버튼이 폼 제출로 두 번 돌지 않게 form 대신 div
+    fillAssets(); pubValid();
+  }
+  function pubValid() { // 제목·필명(첫 게시)·회차 1~2000·권리 확인이 다 되어야 [무료로 공개하기]
+    const f = $('pubForm'); if (!f) return false; const v = id => { const x = $(id); return x ? x.value.trim() : null; }, n = Math.round(+v('pubN'));
+    const ok = (v('pubTitle') === null || !!v('pubTitle')) && (v('pubPen') === null || !!v('pubPen')) && n >= 1 && n <= 2000 && String(n) === v('pubN') && !!($('pubRights') && $('pubRights').checked);
+    const b = f.querySelector('[data-action="pubGo"]'); if (b) b.disabled = !ok; return ok;
+  }
+  // 진행: 실제 비율을 모르니 단계만(파일 준비 → 올리는 중 i/n → 게시 확인)
+  function pubStage(k, extra = '') {
+    const x = pubPend || pubDraft; if (!x) return;
+    const steps = ['prep', 'send', 'check'].map((s, i) => { const at = ['prep', 'send', 'check'].indexOf(k); return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + esc(t('pub.st.' + s)) + (i === at && extra ? ' · ' + esc(extra) : '') + '</li>'; }).join('');
+    modal(t('pub.going'), '<div role="status">' + pubSum(x) + '<ol class="pubsteps">' + steps + '</ol><p class="detail">' + esc(t('pub.stayNote')) + '</p></div>');
   }
   async function pubGo() {
-    if (busy || !work) return;
-    const v = id => { const x = $('f-' + id); return x ? x.value.trim() : ''; }, p = work.pub || {};
+    if (busy || !work || !pubValid()) return;
+    const v = id => { const x = $(id); return x ? x.value.trim() : ''; }, p = work.pub || {};
     const title = p.id ? '' : v('pubTitle').slice(0, 60), pen = p.id ? '' : v('pubPen').slice(0, 20), n = Math.round(+v('pubN')), epT = v('pubEpT').slice(0, 60) || work.title;
-    const rights = $('pubRights') && $('pubRights').checked;
-    if (!p.id && (!title || !pen)) return modal(t('pubT'), '<p>' + esc(t('pub.needInfo')) + '</p>', 'err');
-    if (!(n >= 1 && n <= 2000)) return modal(t('pubT'), '<p>' + esc(t('pub.needN')) + '</p>', 'err');
-    if (!rights) return modal(t('pubT'), '<p>' + esc(t('pub.needRights')) + '</p>', 'err');
+    pubDraft = { title, pen, n: String(n), epT, rights: true, wTitle: p.id ? p.title || work.title : title, wPen: p.id ? p.pen || prefs.pubPen || '' : pen };
     if (!p.id) { prefs.pubPen = pen; savePrefs(); }
-    busy = 'pub'; modal(t('pubT'), '<p class="sub">' + esc(t('pub.making')) + '</p>');
+    busy = 'pub'; pubPend = null; pubStage('prep');
     try {
-      const medium = work.mode === 1 ? 'novel' : work.mode === 2 ? 'video' : 'webtoon';
+      const medium = pubMedium();
       let body, cover = '';
       if (medium === 'novel') {
         if (!work.scenes.some(e => (e.novel || '').trim())) throw { pubEmpty: true };
@@ -1036,31 +1056,54 @@
         }
         body = { title: epT, ndc };
       }
-      pubPend = { body, n, medium, title, pen, cover };
+      pubPend = { ...pubDraft, body, n, medium, title, pen, cover, at: Date.now() };
       await pubSend(false);
     } catch (e) { busy = ''; shell(); pubFail(e); }
+  }
+  // 접수가 애매할 때(연결 끊김): 내 나도컷 목록에서 이미 올라갔는지 먼저 보고, 같은 작품·회차를 겹쳐 만들지 않음
+  async function pubCheck(x) {
+    let mine; try { mine = await A.call('GET', '/v1/pub/mine'); } catch { return 'unknown'; }
+    const ws = (mine && mine.works) || [];
+    if (!(work.pub && work.pub.id)) { const w = ws.find(w => w.title === x.title && w.pen === x.pen && w.medium === x.medium && !(w.episodes || []).length); if (w) { work.pub = { id: w.id, n: 0, title: x.title, pen: x.pen }; keep(); } }
+    const w = work.pub && work.pub.id && ws.find(w => w.id === work.pub.id), e = w && (w.episodes || []).find(e => +e.n === +x.n && (+e.updatedAt || 0) >= x.at - 120000);
+    return e ? 'posted' : 'not';
+  }
+  function pubDone(x) {
+    work.pub = { ...work.pub, n: Math.max(work.pub.n || 0, x.n) }; keep(); pubPend = null; pubDraft = null; busy = ''; shell();
+    modal(t('pub.doneT'), '<div role="status">' + pubSum(x) + '<p>' + esc(t('pub.done', { title: x.wTitle, n: x.n })) + '</p></div><div class="row pubfoot">' + btn('close', t('pub.back'), '', t('tip.pubBack')) + '<a class="btn primary" href="' + esc(PUB_SITE + '#' + work.pub.id + '--' + x.n) + '" target="_blank" rel="noopener" data-tip="' + esc(t('tip.pubOpen')) + '">' + esc(t('pub.open')) + '</a></div>');
+    fillAssets();
   }
   async function pubSend(ack) {
     const x = pubPend; if (!x) return; busy = 'pub';
     try {
       if (!work.pub || !work.pub.id) {
-        modal(t('pubT'), '<p class="sub">' + esc(t('pub.makingWork')) + '</p>');
+        pubStage('check', t('pub.makingWork'));
         const j = await A.call('POST', '/v1/pub/works', { rights: true, title: x.title, pen: x.pen, synopsis: (work.synopsis || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: x.medium, ...(x.cover ? { cover: x.cover } : {}), ...(ack ? { ack: true } : {}) });
-        work.pub = { id: j.id, n: 0 }; keep();
+        work.pub = { id: j.id, n: 0, title: x.title, pen: x.pen }; keep();
       }
-      modal(t('pubT'), '<p class="sub">' + esc(t('pub.sending')) + '</p>');
+      pubStage('check', t('pub.sending'));
       await A.call('PUT', '/v1/pub/works/' + work.pub.id + '/episodes/' + x.n, { ...x.body, ...(ack ? { ack: true } : {}) });
-      work.pub = { ...work.pub, n: Math.max(work.pub.n || 0, x.n) }; keep(); pubPend = null; busy = ''; shell();
-      modal(t('pub.doneT'), '<p>' + esc(t('pub.done', { title: work.title, n: x.n })) + '</p><div class="row"><a class="btn primary" href="' + esc(PUB_SITE + '#' + work.pub.id + '--' + x.n) + '" target="_blank" rel="noopener" data-tip="' + esc(t('tip.pubOpen')) + '">' + esc(t('pub.open')) + '</a></div>');
-    } catch (e) { busy = ''; shell(); pubFail(e); }
+      pubDone(x);
+    } catch (e) {
+      if (e && e.code === 'network') { pubStage('check', t('pub.checking')); if (await pubCheck(x) === 'posted') return pubDone(x); }
+      busy = ''; shell(); pubFail(e);
+    }
+  }
+  async function pubRetry() { // [다시 시도]: 올린 파일·작품은 그대로 두고 남은 것만
+    const x = pubPend; if (!x) return pubAsk(true); if (busy) return;
+    busy = 'pub'; pubStage('check', t('pub.checking'));
+    const s = await pubCheck(x); busy = '';
+    if (s === 'posted') return pubDone(x);
+    return pubSend(false);
   }
   function pubFail(e) {
     if (e && e.pubEmpty) return modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err');
-    if (e && e.code === 'needs_ack' && pubPend) return modal(t('pub.ackT'), '<p>' + esc(e.message || t('pub.ackT')) + '</p><div class="row">' + btn('pubAck', t('pub.ackGo'), 'primary', t('tip.pubAck')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>', 'err');
+    if (e && e.code === 'needs_ack' && pubPend) return modal(t('pub.ackT'), '<p>' + esc(e.message || t('pub.ackT')) + '</p><div class="row pubfoot">' + btn('close', t('cancel'), '', t('tip.cancel')) + btn('pubAck', t('pub.ackGo'), 'primary', t('tip.pubAck')) + '</div>', 'err');
     if (e && (e.code === 'forbidden' && !(work.pub && work.pub.id) || e.code === 'no_auth')) return modal(t('pub.failT'), '<p>' + esc(t('pub.relogin')) + '</p>' + btn('pubRelogin', t('pub.reloginGo'), 'primary', t('tip.pubRelogin')), 'err');
-    if (e && (e.code === 'not_found' || e.code === 'forbidden') && work.pub && work.pub.id) { work.pub = null; keep(); return modal(t('pub.failT'), '<p>' + esc(t('pub.gone')) + '</p>', 'err'); }
-    if (e && e.code === 'network') return modal(t('pub.failT'), '<p>' + esc(t('err.network')) + '</p>', 'err');
-    return modal(t('pub.failT'), '<p>' + esc(e && e.message && e.message !== e.code ? e.message : t('pub.failWhy')) + '</p>', 'err'); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
+    if (e && (e.code === 'not_found' || e.code === 'forbidden') && work.pub && work.pub.id) { work.pub = null; pubPend = null; keep(); return modal(t('pub.failT'), '<p>' + esc(t('pub.gone')) + '</p>', 'err'); }
+    const why = e && e.code === 'network' ? t('pub.netWhy') : e && e.message && e.message !== e.code ? e.message : t('pub.failWhy'); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
+    const x = pubPend || pubDraft;
+    return modal('<span class="puberr">' + esc(t('pub.failT')) + '</span>', (x && x.wTitle ? pubSum(x) : '') + '<p>' + esc(why) + '</p><p class="detail">' + esc(t('pub.keepNote')) + '</p><div class="row pubfoot">' + btn('pubEdit', t('pub.edit'), '', t('tip.pubEdit')) + (pubPend ? btn('pubRetry', t('pub.retry'), 'primary', t('tip.pubRetry')) : '') + '</div>', 'err');
   }
 
   // ---- 새 작품: 시놉시스·형식만으로 작업실을 연다 (AI·크레딧 없음, 12-26 시안 '캐릭터 시트로 이동은 무료') ----
@@ -1265,6 +1308,8 @@
       case 'pub': return pubAsk();
       case 'pubGo': return pubGo();
       case 'pubAck': return pubSend(true);
+      case 'pubRetry': return pubRetry();
+      case 'pubEdit': return pubAsk(true);
       case 'pubRelogin': return A.logout().then(() => action('login'));
       case 'save': return save();
       case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e));
@@ -1354,6 +1399,7 @@
     const el = e.target; if (el.id === 'syn') { syn = el.value; return; }
     if (el.id === 'rq') { rq.q = el.value; rq.focus = true; return resultsShow(); }
     if (el.id === 'reviseAsk') return;
+    if (el.closest && el.closest('#pubForm')) { pubValid(); return; }
     const key = el.dataset.bind; if (!key || !work) return;
     const val = el.value, m = /^([a-z]+)(.*)$/.exec(key), name = m[1], idx = m[2];
     const cutRef = () => work.scenes[ep].cuts[+idx];
@@ -1385,6 +1431,7 @@
   }
   document.addEventListener('change', e => {
     const d = e.target.dataset || {};
+    if (e.target.closest && e.target.closest('#pubForm')) { pubValid(); return; }
     if (d.pick !== undefined) { const n = +d.pick; if (e.target.checked) picked.add(n); else picked.delete(n); soft(); return; }
     if (d.rf) { rq[d.rf] = d.rf === 'min' ? +e.target.value : e.target.value; return resultsShow(); }
     // 12-26 L1 대본 표 고르기: 컷 샷 크기·카메라 무빙·대본 시간, 씬 총 시간·컷 수

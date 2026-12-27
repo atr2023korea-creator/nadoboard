@@ -11,12 +11,43 @@
     // Codex 카메라 레퍼런스 무빙 추가 13종 (camera-1226 전송가이드 키 그대로)
     'truckL', 'truckR', 'lead', 'whipL', 'whipR', 'arcRise', 'arcDrop', 'topDown', 'reveal', 'pushTilt', 'pullRise', 'snapZoom', 'reverseDollyZoom'];
   // 예전 키로 저장된 작품 고치기 (bird는 PC에 없어 비움). truckL·truckR은 지금도 있는 키라 그대로 읽음
-  const OLD = { shot: { bird: '' }, move: { orbit: 'orbitL' } };
-  function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => { if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move]; if (!c.shot) delete c.shot; })); return w; }
+  // 12-27: 예전 bird(버즈아이)는 이제 [카메라 높이·시점] 무리 키라 비우지 않고 그 무리로 옮김(fixCam)
+  const OLD = { shot: {}, move: { orbit: 'orbitL' } };
+  /* 12-27 대표님 "라이트랑 메모도 샷크기 추가 된거 같이 올리고"(총괄26): 시작 구도를 무리별로 하나씩 따로 고름 — PC 나도보드 976c9e9a CAMP_GROUPS와 같은 무리·키·한국어 이름(i18n.js shot.*).
+     [샷 크기] 무리는 지금처럼 c.shot, 나머지 다섯 무리는 c.cp = { frame, height, face, comp, purpose }. 안 고르면 지금과 같음.
+     예전에 c.shot에 둔 투샷·오버 더 숄더(인물 구성)·설정 샷·인서트(연출 목적)·버즈아이(높이·시점)는 불러올 때 제 무리로 옮긴다 */
+  const GROUPS = [['size', 'els ls fs mls cowboy ms mcu cu bcu ecu macro'], ['frame', 'single two three group crowd ots dirty'], ['height', 'eye shoulderLv hipLv kneeLv groundLv high xhigh low xlow bird worm dutch fpvView aerialView'],
+    ['face', 'front q3L q3R profile back'], ['comp', 'center sym thirdL thirdR space mirror fif fgBlock silhouette split'], ['purpose', 'est master insert reaction cutaway reverse']].map(([g, ks]) => ({ g, keys: ks.split(' ') }));
+  const groupOf = k => (GROUPS.find(G => G.keys.includes(k)) || {}).g || '';
+  const pickOf = (c, g) => (g === 'size' ? c && c.shot : c && c.cp && c.cp[g]) || '';
+  const pickKeys = c => GROUPS.map(G => pickOf(c, G.g)).filter(k => k && groupOf(k)); // 무리 차례대로 고른 키
+  function setPick(c, k) { const g = groupOf(k); if (!g) return; if (g === 'size') c.shot = k; else { c.cp = { ...(c.cp || {}), [g]: k }; if (c.shot && groupOf(c.shot) === g) delete c.shot; } } // AI가 돌려준 샷 키 → 제 무리로
+  const pickObj = k => { const c = {}; setPick(c, k); return c; };
+  // 서버 shot 칸은 예전 12 키(SHOTS)만 받음: [샷 크기]가 그 안이면 그것, 아니면 다른 무리에서 고른 예전 키 하나. 나머지는 영어 문장 줄(pickLine)로
+  const srvShot = c => pickKeys(c).find(k => SHOTS.includes(k)) || '';
+  // 고른 시작 구도 → 그림 프롬프트 영어 문장(PC camPickLine과 같은 문장, 긍정문). 서버 shot 칸으로 가는 키는 서버가 같은 문장을 넣으므로 뺌
+  const PROMPT = {"els":"Extreme long shot. The landscape dominates with the subject small in the distance.","ls":"Long shot. Frame the entire subject with generous space around it.","fs":"Full shot from head to toe with narrow margins above and below.","mls":"Knee shot, framed from the top of the head to the knees.","ms":"Medium shot from the waist up, framing the face and gestures together.","mcu":"Medium close-up from the chest up, framing the face and shoulders.","cu":"Close-up. The face fills the frame, with clearly visible eyes and expression.","ecu":"Extreme close-up. Fill the frame with the selected detail.","two":"Two-shot. Frame both specified people together, showing their expressions and spacing.","ots":"Look past the foreground shoulder toward the other person's face in focus.","insert":"Insert shot of the selected object or hand gesture in detail.","est":"Establishing wide view that clearly shows the spatial layout of the location.",
+    eye: 'Place the camera at eye level with a level horizon.', high: 'Look diagonally down from above eye level.', low: 'Aim upward from below eye level.', bird: 'Look vertically down from directly overhead.', worm: 'Aim steeply upward from ground level.', dutch: 'Use a fixed Dutch angle with the horizon tilted 25 degrees.',
+    shoulderLv: 'Place the camera at shoulder height, looking straight across.', hipLv: 'Place the camera at hip height, looking straight across.', kneeLv: 'Place the camera at knee height, looking straight across.', groundLv: 'Set the camera at ground level close to the floor, looking across the surface.',
+    xhigh: 'Extreme high angle. Look steeply down at the subject from far above.', xlow: 'Extreme low angle. Look steeply up at the subject from close to the ground.', fpvView: 'First-person view, seen through the designated viewer\'s own eyes.', aerialView: 'Aerial view from high in the sky, showing the location from above.',
+    cowboy: 'Cowboy shot, framed from the top of the head to mid-thigh.', bcu: 'Big close-up. The face fills the frame from forehead to chin.', macro: 'Macro shot. A small detail fills the whole frame with its fine texture clearly visible.',
+    single: 'Single shot. Frame one person alone as the subject.', three: 'Three-shot. Frame the three specified people together in one frame.', group: 'Group shot. Frame the specified group together, showing how they stand in relation to each other.', crowd: 'Crowd shot. A large crowd fills the space, with the subject placed within it.', dirty: 'Dirty single. A soft, out-of-focus shoulder or edge of the other person sits in the foreground while the subject stays sharp beyond it.',
+    front: 'The subject\'s body faces the front of the frame.', q3L: 'The subject is turned three-quarters toward frame left.', q3R: 'The subject is turned three-quarters toward frame right.', profile: 'The subject is seen in side profile.', back: 'The subject is seen from behind, back toward the camera.',
+    center: 'Center the subject in the frame.', sym: 'Symmetrical composition, with the scene balanced evenly on both sides.', thirdL: 'Place the subject on the left third of the frame.', thirdR: 'Place the subject on the right third of the frame.', space: 'Leave wide open space around the subject so the empty area dominates the frame.', mirror: 'Show the subject together with their reflection in a mirror or reflective surface.', fif: 'Frame the subject inside a frame formed by an element already present in the scene.', fgBlock: 'Place an existing foreground element partly across the frame, with the subject seen beyond it.', silhouette: 'Silhouette. The subject appears as a dark shape against a bright background.', split: 'Split-screen composition, with the frame divided into separate panels.',
+    master: 'Master shot. A wide frame covering the whole scene with every character in it.', reaction: 'Reaction shot. Frame the listening character\'s face and response.', cutaway: 'Cutaway to a related detail or place apart from the main action.', reverse: 'Reverse shot from the opposite side, facing the person the previous cut looked at.' };
+  // 연출 칸에 붙는 한 줄. 서버가 '카메라:' 줄은 걷어 내므로 다른 머리말로 둔다(서버 바꾸지 않음). AI 말로 고치기에서 돌아온 연출 글에서는 pickStrip으로 걷어 냄
+  const PICK_HEAD = '시작 구도(작가가 고름, 이 영어 문장을 그림 프롬프트에 한 번씩 그대로 넣음. 장면 글이 다른 구도·방향을 말하면 장면 글을 따름): ';
+  const pickLine = c => { const s = srvShot(c), ps = pickKeys(c).filter(k => k !== s).map(k => PROMPT[k]).filter(Boolean); return ps.length ? PICK_HEAD + ps.join(' ') : ''; };
+  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*시작 구도\s*[(（:]/.test(x)).join('\n').trim();
+  function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => {
+    if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move];
+    if (c.shot && groupOf(c.shot) !== 'size') { const k = c.shot; delete c.shot; if (groupOf(k) && !pickOf(c, groupOf(k))) setPick(c, k); }
+    if (c.cp) { for (const g of Object.keys(c.cp)) if (g === 'size' || groupOf(c.cp[g]) !== g) delete c.cp[g]; if (!Object.keys(c.cp).length) delete c.cp; }
+    if (!c.shot) delete c.shot; })); return w; }
   // 샷·무빙 레퍼런스 그림·미리보기 자리 (Codex가 만드는 중). 나오면 'shot.ms': 'img/cam/shot-ms.webp'처럼 넣으면 고르기 칸 옆에 저절로 보인다. 비어 있으면 아무것도 안 보임
   const REFS = {};
   // 12-26 Codex 카메라 레퍼런스(camera-1226): 샷 12장 · 배경 초점 4장. 화면 견본으로만 쓰고 AI에는 보내지 않는다(전송가이드: 레퍼런스 카드는 전송하지 않음)
-  ['est', 'els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert'].forEach(k => { REFS['shot.' + k] = 'img/cam/shot-' + k + '.webp'; });
+  ['est', 'els', 'ls', 'fs', 'mls', 'ms', 'mcu', 'cu', 'ecu', 'two', 'ots', 'insert'].forEach(k => { REFS['shot.' + k] = 'img/cam/shot-' + k + '.webp'; }); // 12-27 새 무리 키는 견본 그림이 아직 없어 이름만
   // 배경 초점 4단계 (첫 장면 그림·영상 모두). 저장·전송은 연출 칸 '카메라:' 줄의 표지 '배경 초점[키]'로 (새 서버 칸 없이)
   const FOCUS = ['deep', 'mild', 'soft', 'bokeh'];
   FOCUS.forEach(k => { REFS['focus.' + k] = 'img/cam/focus-' + k + '.webp'; });
@@ -26,7 +57,7 @@
   MOVES.forEach(k => { REFS['mthumb.' + k] = 'img/cam/thumb/' + k + '.webp'; });
   // 서버·.ndc로 가는 카메라 한 줄(화면 말과 상관없이 한국어 이름표, PC와 같은 꼴): '카메라: 미디엄샷, 배경 초점[soft] → 달리 인'
   function camLine(c, video, ko) {
-    const sh = [c.shot && ko['shot.' + c.shot] || '', FOCUS.includes(c.focus) ? '배경 초점[' + c.focus + ']' : ''].filter(Boolean).join(', ');
+    const sh = [...pickKeys(c).map(k => ko['shot.' + k] || ''), FOCUS.includes(c.focus) ? '배경 초점[' + c.focus + ']' : ''].filter(Boolean).join(', '); // 무리마다 고른 이름을 쉼표로(PC와 같은 꼴)
     const mv = video && c.move ? (c.move === 'custom' ? String(c.moveText || '').replace(/\s+/g, ' ').trim() : ko['move.' + c.move] || '') : '';
     return sh || mv ? '카메라: ' + [sh, mv].filter(Boolean).join(' → ') : '';
   }
@@ -111,5 +142,5 @@
     return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
   }
 
-  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, pickLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
 })(window);

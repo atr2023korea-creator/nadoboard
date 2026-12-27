@@ -160,6 +160,7 @@ label[for]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :is(#rl-single-form,#still-form,#ch-form) .rl-label{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-height:44px;font-weight:600;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 :is(#rl-single-form,#still-form,#ch-form) .rl-req{color:var(--acc);font-weight:700}
 :is(#rl-single-form,#still-form,#ch-form) .rl-form{display:grid;gap:8px;min-width:0}
+.rl-cpwrap{display:flex;flex-direction:column;gap:6px;min-width:0}.rl-cpwrap .rl-cp,.dr-fields .rl-cp{align-self:flex-start;min-height:36px;padding:4px 12px;font-size:14px}
 :is(#rl-single-form,#still-form,#ch-form) .rl-field :is(textarea,select){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px}
 :is(#rl-single-form,#still-form,#ch-form) .rl-form textarea{line-height:1.4;padding:10px;resize:vertical;overflow-wrap:anywhere;scroll-margin-block:14px}
 :is(#rl-single-form,#still-form,#ch-form) .rl-form textarea::placeholder{color:var(--sub);opacity:1}
@@ -477,7 +478,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama80">
+<link rel="stylesheet" href="drama.css?v=drama81">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -686,7 +687,7 @@ header .icon:active{background:var(--chip)}
         </div>
         <div class="rl-field">
           <label class="rl-label" for="rl-f-cam"><span data-i18n="reels.f.cam"></span><span class="rl-req" aria-hidden="true">*</span></label>
-          <textarea aria-required="true" id="rl-f-cam" rows="1" data-i18n-ph="reels.ph.cam" data-tip-key="tip.reelsFCam"></textarea>
+          <div class="rl-cpwrap"><textarea aria-required="true" id="rl-f-cam" rows="1" data-i18n-ph="reels.ph.cam" data-tip-key="tip.reelsFCam"></textarea><button type="button" class="ghost rl-cp" data-cp="#rl-f-cam" data-i18n="cp.open" data-tip-key="tip.cpOpen"></button></div>
         </div>
         <div class="rl-field">
           <label class="rl-label" for="rl-f-line"><span data-i18n="reels.f.line"></span></label>
@@ -747,7 +748,7 @@ header .icon:active{background:var(--chip)}
         </div>
         <div class="rl-field">
           <label class="rl-label" for="still-cam"><span data-i18n="reels.f.cam"></span><span class="rl-req" aria-hidden="true">*</span></label>
-          <textarea aria-required="true" id="still-cam" rows="1" maxlength="800" data-i18n-ph="reels.ph.cam"></textarea>
+          <div class="rl-cpwrap"><textarea aria-required="true" id="still-cam" rows="1" maxlength="800" data-i18n-ph="reels.ph.cam"></textarea><button type="button" class="ghost rl-cp" data-cp="#still-cam" data-i18n="cp.open" data-tip-key="tip.cpOpen"></button></div>
         </div>
       </div>
       <button id="still-go" class="pri" data-ic="image" data-i18n="still.make"></button>
@@ -850,12 +851,12 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama80" defer></script>
-<script src="drama-ui.js?v=drama80" defer></script>
-<script src="drama.js?v=drama80" defer></script>
+<script src="dubbing.js?v=drama81" defer></script>
+<script src="drama-ui.js?v=drama81" defer></script>
+<script src="drama.js?v=drama81" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama80" defer></script>
+<script src="archive.js?v=drama81" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -953,6 +954,8 @@ const I18N = {
     'reels.f.place': '장소·시간', 'reels.ph.place': '노을 지는 해변, 저녁', 'tip.reelsFPlace': '장소·시간 (필수)\n어디서, 언제인지 적어요.',
     'reels.f.who': '등장인물', 'reels.ph.who': '[시트 넣기]로 인물을 넣어요', 'tip.reelsFWho': '등장인물\n[시트 넣기]로 고른 인물이 \'이름(시트 제목)\'으로 들어가요. 영상 속 그 인물이 시트의 생김새를 따라요.',
     'reels.f.act': '행동·연기', 'reels.ph.act': '나도리가 웃으며 모래사장을 뛰어온다', 'tip.reelsFAct': '행동·연기 (필수)\n누가 무엇을 어떻게 하는지 적어요.',
+    // 12-27 시작 구도 무리별 고르기(PC 976c9e9a와 같은 무리·이름)
+    'cp.open': '시작 구도 고르기', 'tip.cpOpen': '시작 구도 고르기\n샷 크기·인물 구성·카메라 높이·인물 방향·화면 구도·연출 목적을 무리마다 하나씩 골라 카메라 칸 글 맨 앞에 넣어요. AI·크레딧은 들지 않아요.', 'cp.title': '시작 구도 고르기', 'cp.why': '무리마다 하나씩 고르면 카메라 칸 글 맨 앞에 이름이 쉼표로 들어가요. [정하지 않음]이면 빼요. 직접 쓴 글은 그대로 두어요.', 'cp.none': '정하지 않음', 'cp.apply': '넣기', 'tip.cpApply': '넣기\n고른 이름을 카메라 칸 글 맨 앞에 넣어요. 예전에 고른 이름은 새로 고른 것으로 바뀌어요.', 'cp.g.size': '샷 크기', 'tip.cp.g.size': '샷 크기\n인물이나 대상을 얼마나 크게 담을지 골라요. [정하지 않음]이면 빼요.', 'cp.g.frame': '인물 구성', 'tip.cp.g.frame': '인물 구성\n한 화면에 몇 명을 어떻게 함께 담을지 골라요(싱글·투·쓰리·그룹·군중·오버 더 숄더·더티 싱글). [정하지 않음]이면 빼요.', 'cp.g.height': '카메라 높이·시점', 'tip.cp.g.height': '카메라 높이·시점\n카메라를 어느 높이에서 어느 각도로 둘지 골라요(눈·어깨·허리·무릎·지면 높이, 하이·로우, 버즈아이·웜즈아이·더치, 1인칭·항공). [정하지 않음]이면 빼요.', 'cp.g.face': '인물 방향', 'tip.cp.g.face': '인물 방향\n인물이 화면에서 어느 쪽을 향하는지 골라요(정면·왼쪽 45도·오른쪽 45도·옆모습·뒷모습). [정하지 않음]이면 빼요.', 'cp.g.comp': '화면 구도', 'tip.cp.g.comp': '화면 구도\n대상을 화면 어디에, 어떤 모양으로 놓을지 골라요(중앙·대칭·삼분할·여백·거울·프레임 속 프레임·전경 가림·실루엣·분할 화면). [정하지 않음]이면 빼요.', 'cp.g.purpose': '연출 목적', 'tip.cp.g.purpose': '연출 목적\n이 장면이 이야기에서 맡는 몫을 골라요(설정·마스터·인서트·리액션·컷어웨이·역숏). [정하지 않음]이면 빼요.',
     'reels.f.cam': '카메라', 'reels.ph.cam': '전신에서 시작해 뒤로 빠지며 따라감', 'tip.reelsFCam': '카메라 (필수)\n샷 크기(얼굴·상반신·전신)와 움직임(고정·따라감·다가감·빠짐)을 적어요.',
     'reels.f.mood': '분위기·빛', 'reels.ph.mood': '따뜻한 노을빛, 잔잔한 파도', 'tip.reelsFMood': '분위기·빛\n색감·빛·날씨·느낌을 적어요.',
     'reels.f.line': '대사·소리', 'reels.ph.line': '나도리: "같이 가자!" (파도 소리)', 'tip.reelsFLine': '대사·소리 (선택)\n인물이 하는 말이나 들리는 소리를 적어요.',
@@ -1146,6 +1149,8 @@ const I18N = {
     'reels.f.place': 'Place & time', 'reels.ph.place': 'Beach at sunset, evening', 'tip.reelsFPlace': 'Place & time (required)\nWhere and when.',
     'reels.f.who': 'Characters', 'reels.ph.who': 'Add people with [Insert sheet]', 'tip.reelsFWho': 'Characters\nPeople picked with [Insert sheet] go in as \'Name(sheet title)\'. That person in the video follows the sheet\'s looks.',
     'reels.f.act': 'Action & acting', 'reels.ph.act': 'Nadori runs across the sand toward us, smiling', 'tip.reelsFAct': 'Action & acting (required)\nWho does what, and how.',
+    // 12-27 시작 구도 무리별 고르기(PC 976c9e9a와 같은 무리·이름)
+    'cp.open': 'Pick starting framing', 'tip.cpOpen': 'Pick starting framing\nPick one each for shot size, people in frame, camera height, facing, composition and shot purpose, and put them at the start of the camera text. No AI or credits.', 'cp.title': 'Pick starting framing', 'cp.why': 'Pick one per group and their names go at the start of the camera text, separated by commas. Choose [Not set] to remove one. Text you wrote stays as it is.', 'cp.none': 'Not set', 'cp.apply': 'Put in', 'tip.cpApply': 'Put in\nPuts the picked names at the start of the camera text. Names picked before are replaced by the new picks.', 'cp.g.size': 'Shot size', 'tip.cp.g.size': 'Shot size\nPick how large the person or subject appears. Choose [Not set] to remove it.', 'cp.g.frame': 'People in frame', 'tip.cp.g.frame': 'People in frame\nPick how many people share the frame and how (single, two, three, group, crowd, over the shoulder, dirty single). Choose [Not set] to remove it.', 'cp.g.height': 'Camera height and viewpoint', 'tip.cp.g.height': 'Camera height and viewpoint\nPick the camera height and angle (eye, shoulder, hip, knee or ground level, high and low, bird’s-eye, worm’s-eye, Dutch, first-person, aerial). Choose [Not set] to remove it.', 'cp.g.face': 'Facing', 'tip.cp.g.face': 'Facing\nPick which way the person faces in the frame (front, three-quarter left or right, profile, from behind). Choose [Not set] to remove it.', 'cp.g.comp': 'Composition', 'tip.cp.g.comp': 'Composition\nPick where and how the subject sits in the frame (centered, symmetrical, thirds, negative space, mirror, frame within a frame, foreground framing, silhouette, split screen). Choose [Not set] to remove it.', 'cp.g.purpose': 'Shot purpose', 'tip.cp.g.purpose': 'Shot purpose\nPick the job this scene does in the story (establishing, master, insert, reaction, cutaway, reverse). Choose [Not set] to remove it.',
     'reels.f.cam': 'Camera', 'reels.ph.cam': 'Starts on a full shot and pulls back, following her', 'tip.reelsFCam': 'Camera (required)\nShot size (face, upper body, full body) and movement (still, follow, push in, pull back).',
     'reels.f.mood': 'Mood & light', 'reels.ph.mood': 'Warm sunset light, gentle waves', 'tip.reelsFMood': 'Mood & light\nColor, light, weather and feel.',
     'reels.f.line': 'Lines & sound', 'reels.ph.line': 'Nadori: "Come with me!" (waves)', 'tip.reelsFLine': 'Lines & sound (optional)\nWhat people say or what can be heard.',
@@ -2817,6 +2822,37 @@ function rlSceneFields(scene) {
     || scene.act.trim().match(/^((?:When |As soon as |After )[^,]{3,180}),\s+(.{3,})$/i);
   return parts ? {...scene, situation:parts[1], act:parts[2]} : {...scene, situation:''};
 }
+/* 12-27 대표님 "라이트랑 메모도 샷크기 추가 된거 같이 올리고"(총괄26): 시작 구도 무리별 고르기 — PC 나도보드 976c9e9a CAMP_GROUPS와 같은 무리·키·이름.
+   카메라 칸(릴스·정지 그림·숏드라마) 옆 [시작 구도 고르기] → 무리마다 하나씩 → 고른 이름을 카메라 글 맨 앞에 쉼표로 잇는다(새 칸 없음, PC '카메라:' 줄과 같은 꼴).
+   글에 이미 있는 이름(한·영, 비슷한 이름 포함)은 무리마다 찾아 처음 고른 값으로 보이고, 넣을 때 그 이름만 바꾼다. AI·크레딧 없음 */
+const CAMP = [['size', 'els:익스트림 롱샷:Extreme long shot|ls:롱샷:Long shot|fs:풀샷:Full shot|mls:니샷:Medium long shot:미디엄 롱샷|cowboy:카우보이샷:Cowboy shot|ms:미디엄샷:Medium shot|mcu:바스트샷:Medium close-up:미디엄 클로즈업|cu:클로즈업:Close-up|bcu:빅 클로즈업:Big close-up|ecu:익스트림 클로즈업:Extreme close-up|macro:매크로샷:Macro shot'],
+  ['frame', 'single:싱글샷:Single shot:클린 싱글샷:Clean single|two:투샷:Two shot|three:쓰리샷:Three shot|group:그룹샷:Group shot|crowd:군중샷:Crowd shot|ots:오버 더 숄더 샷:Over the shoulder|dirty:더티 싱글샷:Dirty single'],
+  ['height', 'eye:아이 레벨:Eye level:눈높이|shoulderLv:어깨 높이:Shoulder level|hipLv:허리 높이:Hip level|kneeLv:무릎 높이:Knee level|groundLv:지면 높이:Ground level|high:하이 앵글:High angle|xhigh:극단 하이 앵글:Extreme high angle|low:로우 앵글:Low angle|xlow:극단 로우 앵글:Extreme low angle|bird:버즈아이:Bird’s-eye view:탑샷:Top shot|worm:웜즈아이:Worm’s-eye view|dutch:더치 앵글:Dutch angle|fpvView:1인칭 시점:First-person view|aerialView:항공 시점:Aerial view'],
+  ['face', 'front:정면:Facing front|q3L:왼쪽 45도:Three-quarter left|q3R:오른쪽 45도:Three-quarter right|profile:옆모습:Side profile|back:뒷모습:From behind'],
+  ['comp', 'center:중앙 구도:Centered|sym:대칭 구도:Symmetrical|thirdL:왼쪽 삼분할:Left third|thirdR:오른쪽 삼분할:Right third|space:여백 강조:Negative space|mirror:거울 반사:Mirror reflection|fif:프레임 속 프레임:Frame within a frame|fgBlock:전경 가림:Foreground framing|silhouette:실루엣:Silhouette|split:분할 화면:Split screen'],
+  ['purpose', 'est:설정 샷:Establishing shot|master:마스터샷:Master shot|insert:인서트 샷:Insert (detail):디테일샷:Detail shot|reaction:리액션샷:Reaction shot|cutaway:컷어웨이:Cutaway|reverse:역숏:Reverse shot']]
+  .map(([g, s]) => ({ g, items: s.split('|').map(x => { const [k, ko, en, ...alt] = x.split(':'); return { k, ko, en, alt }; }) }));
+const campName = x => uiLang === 'ko' ? x.ko : x.en; // 카메라 글에 적는 이름(PC campName과 같음)
+function campFind(items, s) { // 글 속 이름(한·영) → { item, word } — 긴 이름 먼저
+  const low = String(s || '').toLowerCase(); let best = null;
+  for (const x of items) for (const w of [x.ko, x.en, ...x.alt]) if (low.includes(w.toLowerCase()) && (!best || w.length > best.word.length)) best = { item: x, word: w };
+  return best;
+}
+async function campPick(box) {
+  if (!box || box.disabled) return;
+  const sels = CAMP.map(G => { const on = campFind(G.items, box.value)?.item; const id = 'cp-' + G.g;
+    const s = el('select', { id, 'data-tip-key': 'tip.cp.g.' + G.g }, el('option', { value: '', text: t('cp.none') }), ...G.items.map(x => el('option', { value: x.k, selected: on === x ? '' : null, text: memoLabel(x.ko, x.en) })));
+    return { G, s, row: el('label', { class: 'pref', for: id, style: 'display:grid;gap:4px;margin-top:8px' }, el('span', { text: t('cp.g.' + G.g) }), s) }; });
+  const r = await dialog({ title: t('cp.title'), why: t('cp.why'), extra: el('div', {}, ...sels.map(x => x.row)), buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel' }, { key: 'cp.apply', tip: 'tip.cpApply', value: 'ok' }] });
+  if (r !== 'ok') return;
+  let rest = box.value;
+  for (const G of CAMP) { const f = campFind(G.items, rest); if (f) { const i = rest.toLowerCase().indexOf(f.word.toLowerCase()); rest = rest.slice(0, i) + rest.slice(i + f.word.length); } }
+  rest = rest.replace(/[ \t]*[,，][ \t]*(?=[,，])/g, '').replace(/^[\s,，]+|[\s,，]+$/g, '').replace(/[ \t]*[,，][ \t]*/g, ', ');
+  const names = sels.map(({ G, s }) => G.items.find(x => x.k === s.value)).filter(Boolean).map(campName);
+  box.value = [...names, rest].filter(Boolean).join(', ');
+  box.dispatchEvent(new Event('input', { bubbles: true })); // 저장·필수 칸 검사·크기 맞춤은 원래 입력 처리 그대로
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-cp]'); if (b) campPick($(b.dataset.cp)); });
 const RL_FIELDS = [['place', '#rl-f-place', true], ['who', '#rl-text', false], ['situation', '#rl-f-situation', false], ['act', '#rl-f-act', true], ['cam', '#rl-f-cam', true], ['mood', '#rl-f-mood', false], ['line', '#rl-f-line', false]];
 /* 12-17 대표님 "설정값 입력칸이 조금만 잘못 건드려도 새로고침되고, 내 릴스 보느라 나갔다 들어와도 새로고침 되고": 적은 값을 어디에도 저장하지 않아 페이지가 다시 열리면 사라졌음.
    → 적을 때마다 이 폰(localStorage)에 저장하고 앱을 열 때 채운다. 비우기는 [새로고침] 단추로만 */

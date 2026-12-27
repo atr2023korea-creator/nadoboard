@@ -345,6 +345,7 @@
       const input = inputs[key] = el('textarea', { rows: 1, placeholder:t('reels.ph.'+key), maxlength: 800, disabled: editingDisabled });
       input.value = scene.fields[key] || '';
       input.addEventListener('input', () => { scene.fields[key] = input.value; if (key === 'line') showDub(); if (key === 'who' || key === 'act') note.textContent = sheetSummary(scene, cast); edited(scene); });
+      if (key === 'cam') return el('label', {}, t('reels.f.' + key) + ' *', input, el('button', { type: 'button', class: 'ghost rl-cp', 'data-tip-key': 'tip.cpOpen', text: t('cp.open'), disabled: editingDisabled, on: { click: e => { e.preventDefault(); campPick(input); } } })); // 12-27 시작 구도 무리별 고르기(index.html campPick)
       return el('label', {}, t('reels.f.' + key) + (['place','act','cam'].includes(key) ? ' *' : ''), input);
     }));
     const duration = el('input', { type: 'number', min: 4, max: 10, value: scene.seconds, disabled: editingDisabled, on: { change: e => {

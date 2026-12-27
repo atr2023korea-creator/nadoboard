@@ -426,7 +426,7 @@
       '<div class="row">' + btn('prev', t('cutPrev'), 'icon', t('tip.cutPrev'), 0, 'left') + '<small>' + fmt(ci) + ' / ' + String(s.cuts.length).padStart(2, '0') + '</small>' + btn('next', t('cutNext'), 'icon', t('tip.cutNext'), 0, 'right') + '<span class="grow"></span>' +
       (film ? btn('play:' + k, t('filmPlay'), '', t('tip.play'), 0, 'play') : '') + (c.img ? btn('zoom', t('zoom'), 'icon', t('tip.zoom'), 0, 'expand') : '') + '</div></div>' +
       form(dropLines(c) + field('cut' + k, t('f.text'), c.text, 3, t('tip.cutText')) + field('dir' + k, t('f.dir'), c.dir || '', 0, t('tip.cutDir')) + field('line' + k, t('f.line'), c.line || '', 0, t('tip.cutLine')) + camFields(c, k) +
-        '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' +
+        '<fieldset><legend>' + t('f.who') + '</legend><div class="row wrap">' + work.people.map((p, i) => btn('who:' + i, esc(p.name || t('charUnnamed')), (c.who || []).includes(p.name) ? 'on' : 'solid', t('tip.who'), 0, 'cast')).join('') + btn('archive', t('ar.open'), '', t('tip.arOpen'), 0, 'folder') + '</div>' + arNote(c) + '</fieldset>' + sheetLinks(c, work.mode === 2, shot) +
         '<div class="row wrap generate">' + (shot ? '' : btn('draw:' + k, c.img ? t('drawAgain') : t('drawMake'), c.img ? 'solid' : 'primary', t('tip.draw'), est('image'), 'img')) +
         '</div>' + (c.img && !shot ? pcOnly('pc.paint') : '') + (c.img && work.mode !== 1 && !shot ? videoBox(s, c, k, multi, making) : '') +
         '<details><summary tabindex="0" data-tip="' + esc(t('tip.cutSettings')) + '">' + t('cutSettings') + '</summary><div class="row wrap">' + btn('up', t('cutUp'), 'solid', t('tip.cutUp'), 0, 'up') + btn('down', t('cutDown'), 'solid', t('tip.cutDown'), 0, 'down') + btn('remove', t('cutRemove'), 'solid', t('tip.cutRemove')) + '</div></details>');
@@ -434,20 +434,17 @@
   // 12-26 L5 PC 나도보드에만 있는 기능 자리: 한 줄 안내만(버튼·빈 기능 없음)
   const pcOnly = k => '<p class="pconly" tabindex="0" data-tip="' + esc(t('tip.pcOnly')) + '">' + esc(t(k)) + ' · ' + esc(t('pc.only')) + '</p>';
   // 12-26 L2 영상 칸: 엔진·길이·화질·비율·소리·비용 한 줄, 방식, 보낼 순서, 지난 영상과 달라진 것, [AI 영상 만들기]
-  const srcOf = (c, sec) => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: (c.who || []).join(','), shot: S.pickKeys(c).join(','), focus: c.focus || '', move: c.move === 'custom' ? 'custom:' + (c.moveText || '') : c.move || '', img: c.img && c.img.assetId || '', eng: engOf('video'), sec, sheets: sheetsFor().map(x => x.name + '=' + x.assetId).join(',') });
+  const srcOf = (c, sec) => ({ text: c.text || '', dir: c.dir || '', line: c.line || '', who: (c.who || []).join(','), shot: S.pickKeys(c).join(','), focus: (c.focus || '') + (c.ff || c.ft ? ' ' + (c.ff || '') + '>' + (c.ft || '') : ''), move: c.move === 'custom' ? 'custom:' + (c.moveText || '') : c.move || '', img: c.img && c.img.assetId || '', eng: engOf('video'), sec, sheets: sheetsFor().map(x => x.name + '=' + x.assetId).join(',') });
   const SRC_KEYS = [['text', 'f.text'], ['dir', 'f.dir'], ['line', 'f.line'], ['who', 'f.who'], ['shot', 'f.shot'], ['focus', 'f.focus'], ['move', 'f.move'], ['img', 'v.firstImg'], ['eng', 'eng.video'], ['sec', 'v.len'], ['sheets', 'v.sheets']];
   function videoBox(s, c, k, multi, making) {
     const r = vRow(), valid = multi ? s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()) : null, sec = multi ? multiSec(valid) : vsecOf(c), cost = filmCost(c, sec);
     const secs = []; for (let x = 2; x <= secCap(); x++) secs.push(x);
     const line = [r ? engName(r) : t('eng.auto'), t('eng.secN', { s: sec }), t('v.res'), work.mode === 2 ? '16:9' : '9:16', t('v.sound'), cost ? t('est', { n: cost }) : ''].filter(Boolean).join(' · ');
-    const who = (c.who || []).map(n => work.people.find(p => p.name === n)).filter(p => p && p.sheet && p.sheet.assetId);
-    const order = ['<li>' + esc(t('v.ordFirst', { n: ci + 1 })) + '</li>', ...(who.length ? who.map(p => '<li>' + esc(t('v.ordSheet', { name: p.name })) + '</li>') : sheetsFor().length ? ['<li>' + esc(t('v.ordNear')) + '</li>'] : [])].join('');
     const was = c.film && c.film.src, now = srcOf(c, sec), diff = was ? SRC_KEYS.filter(([x]) => (was[x] ?? '') !== (now[x] ?? '')).map(([, l]) => t(l)) : [];
     return '<fieldset class="vbox"><legend>' + esc(t('v.title')) + '</legend><p class="vline" tabindex="0" data-tip="' + esc(t('tip.vline')) + '">' + esc(line) + '</p>' +
       '<div class="row wrap camrow">' + (multi ? '<p class="sub grow">' + esc(t('v.multiLen', { s: sec, n: valid.length })) + '</p>' : '<div class="grow"><label for="f-vsec' + k + '">' + esc(t('v.len')) + '</label><select id="f-vsec' + k + '" data-cutf="vsec:' + k + '" data-tip="' + esc(t('tip.vsec', { s: S.secOf(c) })) + '">' + secs.map(x => '<option value="' + x + '"' + (x === sec ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + (work.mode === 2 && x === Math.round(S.secOf(c)) ? ' · ' + esc(t('v.scriptSec')) : '') + '</option>').join('') + '</select></div>') +
       '<div class="grow"><label for="f-vmode' + k + '">' + esc(t('v.mode')) + '</label><select id="f-vmode' + k + '" data-tip="' + esc(t('tip.vmode')) + '"><option>' + esc(t('v.mode.auto')) + '</option>' + ['first', 'sheet', 'text'].map(x => '<option disabled>' + esc(t('v.mode.' + x)) + ' · ' + esc(t('v.soon')) + '</option>').join('') + '</select></div>' +
       (A.signed() ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') + '</div>' +
-      '<div class="vsub"><small tabindex="0" data-tip="' + esc(t('tip.vorder')) + '">' + esc(t('v.order')) + '</small><ol>' + order + '</ol></div>' +
       (was ? '<div class="vsub"><small tabindex="0" data-tip="' + esc(t('tip.vdiff')) + '">' + esc(t('v.diff')) + '</small><p class="sub">' + esc(diff.length ? diff.join(' · ') : t('v.same')) + '</p></div>' : '') +
       '<p class="detail">' + esc(t('v.split')) + '</p>' + pcOnly('pc.voice') +
       '<div class="row wrap generate">' + (making ? btn('filmWait:' + k, t('filmMaking'), 'solid', t('tip.filmMaking'), 0, 'film') : btn('film:' + k, (multi ? t('filmMulti') : t('filmMake')) + ' · ' + t('eng.secN', { s: sec }), 'primary', multi ? t('tip.filmMulti') : t('tip.film'), cost, 'film')) + '</div></fieldset>';
@@ -456,17 +453,37 @@
   function camFields(c, k) {
     const vid = work.mode === 2, opt = (kind, keys, cur) => '<option value="">' + esc(t('notSet')) + '</option>' + keys.map(x => '<option value="' + x + '"' + (cur === x ? ' selected' : '') + '>' + esc(t(kind + '.' + x)) + '</option>').join('');
     return '<div class="row wrap camrow">' + (vid ? '<div class="grow"><label for="f-sec' + k + '">' + esc(t('f.sec')) + '</label><input id="f-sec' + k + '" type="number" min="1" max="60" step="1" inputmode="numeric" data-bind="sec' + k + '" value="' + esc(S.secOf(c)) + '" data-tip="' + esc(t('tip.cutSec')) + '"></div>' : '') +
-      '<div class="grow"><label for="f-shot' + k + '">' + esc(t('f.shot')) + '</label><select id="f-shot' + k + '" data-cutf="shot:' + k + '" data-tip="' + esc(t('tip.cutShot')) + '">' + opt('shot', S.GROUPS[0].keys, c.shot || '') + '</select></div>' +
       S.GROUPS.slice(1).map(G => '<div class="grow"><label for="f-cp' + G.g + k + '">' + esc(t('camp.g.' + G.g)) + '</label><select id="f-cp' + G.g + k + '" data-cutf="cp-' + G.g + ':' + k + '" data-tip="' + esc(t('tip.camp.g.' + G.g)) + '">' + opt('shot', G.keys, S.pickOf(c, G.g)) + '</select>' + (G.g === 'frame' ? autoNote(c) : '') + '</div>').join('') + // 12-27 시작 구도 무리별, 인물 구성은 자동 표시
-      '<div class="grow"><label for="f-focus' + k + '">' + esc(t('f.focus')) + '</label><select id="f-focus' + k + '" data-cutf="focus:' + k + '" data-tip="' + esc(t('tip.cutFocus')) + '">' + opt('focus', S.FOCUS, c.focus || '') + '</select></div>' +
       (vid ? '<div class="grow"><label for="f-move' + k + '">' + esc(t('f.move')) + '</label><select id="f-move' + k + '" data-cutf="move:' + k + '" data-tip="' + esc(t('tip.cutMove')) + '">' + opt('move', [...S.MOVES, 'custom'], c.move || '') + '</select></div>' : '') +
-      (vid ? btn('lock:' + k, c.lock ? t('unlock') : t('lock'), 'solid' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock') : '') + '</div>' +
-      (vid && c.move === 'custom' ? field('mtx' + k, t('f.moveText'), c.moveText || '', 0, t('tip.moveText')) : '') + camRefs(c, vid);
+      lockBtn(c, k) + '</div>' +
+      (vid && c.move === 'custom' ? field('mtx' + k, t('f.moveText'), c.moveText || '', 0, t('tip.moveText')) : '') + camRefs(c, vid) + camPickers(c, k, vid);
+  }
+  const lockBtn = (c, k) => btn('lock:' + k, c.lock ? t('unlock') : t('lock'), 'solid' + (c.lock ? ' on' : ''), c.lock ? t('tip.unlock') : t('tip.lock'), 0, 'lock');
+  // 12-27 협업 시안 '샷과 초점'(Codex 나도보드-협업시안-1227, 대표님 "니가 라이트에 필요한 부분만 적용해서"): 샷 크기·배경 초점을 예시 그림으로 고름(다시 누르면 풂), 초점 대상(시작은 그림·영상, 끝은 영상만)
+  function camPickers(c, k, vid) {
+    const card = (g, key, kind) => { const name = t(kind + '.' + key), d = t('camd.' + kind + '.' + key), src = S.REFS[kind + '.' + key], on = (g === 'shot' ? c.shot : c.focus) === key;
+      return '<button data-action="camPick:' + g + ':' + key + '" class="camcard' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-tip="' + esc(t('tip.camPick', { name, desc: d === 'camd.' + kind + '.' + key ? '' : d })) + '">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<i class="camnone"></i>') + '<span>' + esc(name) + '</span></button>'; };
+    const head = (lab, tip) => '<div class="camhead"><b tabindex="0" data-tip="' + esc(t(tip)) + '">' + esc(t(lab)) + '</b><small>' + esc(t('cam.again')) + '</small></div>';
+    const names = [...new Set([...(c.who || []), ...work.people.map(p => p.name)].filter(Boolean))], a = String(c.ff || '').trim(), b = vid ? String(c.ft || '').trim() : '';
+    const inp = (f, lab, tip) => '<div class="grow"><label for="f-' + f + k + '">' + esc(t(lab)) + '</label><input id="f-' + f + k + '" list="ffl' + k + '" maxlength="40" data-bind="' + f + k + '" value="' + esc(c[f] || '') + '" placeholder="' + esc(t('ff.ph')) + '" data-tip="' + esc(t(tip)) + '"></div>';
+    return '<div class="campick">' + head('f.shot', 'tip.cutShot') + '<div class="camgrid">' + S.GROUPS[0].keys.map(x => card('shot', x, 'shot')).join('') + '</div>' +
+      head('f.focus', 'tip.cutFocus') + '<div class="camgrid focus">' + S.FOCUS.map(x => card('focus', x, 'focus')).join('') + '</div>' +
+      '<div class="row wrap camrow">' + inp('ff', 'f.ff', 'tip.ff') + (vid ? inp('ft', 'f.ft', 'tip.ft') : '') + '</div><datalist id="ffl' + k + '">' + names.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+      (a || b ? '<p class="okline">' + esc(a && b && a !== b ? t('ff.chain', { a, b }) : !a ? t('ff.chain', { a: t('ff.start'), b }) : t('ff.hold', { a })) + '</p>' : '') + '</div>';
+  }
+  // 12-27 협업 시안 '시트 연결': 이 컷을 만들 때 실제로 함께 가는 자료 순서와 빠진 인물 시트. 인물 칸 인물의 시트는 늘 붙고 끌 수 없음(철칙 10-1). 라이트에는 옷·장소 시트가 없어 인물만
+  function sheetLinks(c, vid, noImg) {
+    const items = [], miss = [], who = c.who || [];
+    if (vid && c.img && !noImg) items.push(t('v.ordFirst', { n: ci + 1 }));
+    who.forEach(n => { const p = work.people.find(x => x.name === n); if (p && p.sheet && p.sheet.assetId) items.push(t('v.ordSheet', { name: n })); else miss.push(n); });
+    if (!who.length && sheetsFor().length) items.push(t('v.ordNear'));
+    return '<fieldset class="sheetlinks"><legend tabindex="0" data-tip="' + esc(t('tip.sheetLinks')) + '">' + esc(t('sl.title')) + '</legend>' + (items.length ? '<ol>' + items.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '<p class="sub">' + esc(t('sl.none')) + '</p>') +
+      (miss.length ? '<p class="warnline" role="status">' + esc(t('sl.miss', { w: miss.join(', ') })) + '</p>' + btn('go:1', t('sl.go'), 'solid', t('tip.slGo'), 0, 'cast') : who.length ? '<p class="okline">' + esc(t('sl.ok', { n: who.length })) + '</p>' : '') + '</fieldset>';
   }
   // 샷·무빙 레퍼런스 그림·미리보기 자리(S.REFS가 비면 아무것도 안 그림). 그림이면 img, 영상(.mp4·.webm)이면 소리 없이 되풀이
   function camRefs(c, vid) {
     const one = (kind, key) => { const u = key && S.REFS[kind + '.' + key]; if (!u) return ''; const tip = esc(t('tip.camRef', { name: t(kind + '.' + key), desc: kind === 'move' ? t('camd.move') : t('camd.' + kind + '.' + key) })); return '<figure class="camref" tabindex="0" data-tip="' + tip + '">' + (/\.(mp4|webm)$/i.test(u) ? '<video src="' + esc(u) + '"' + (S.REFS['mthumb.' + key] ? ' poster="' + esc(S.REFS['mthumb.' + key]) + '"' : '') + ' muted loop playsinline preload="metadata"' + (matchMedia('(prefers-reduced-motion: reduce)').matches ? ' controls' : ' autoplay') + '></video>' : '<img src="' + esc(u) + '" alt="" loading="lazy">') + '<figcaption>' + esc(t(kind + '.' + key)) + '</figcaption></figure>'; };
-    const h = S.pickKeys(c).map(k => one('shot', k)).join('') + one('focus', c.focus) + (vid && c.move !== 'custom' ? one('move', c.move) : '');
+    const h = S.pickKeys(c).filter(k => S.groupOf(k) !== 'size').map(k => one('shot', k)).join('') + (vid && c.move !== 'custom' ? one('move', c.move) : ''); // 12-27 샷 크기·배경 초점은 고르기 판(camPickers)에
     return h ? '<div class="row wrap camrefs">' + h + '</div>' : '';
   }
   // 노드 지도에서 고른 노드 (보기와 고르기만, 7-0-3)
@@ -530,7 +547,7 @@
   const autoNote = c => { const a = S.autoFrame(c, work && work.people); return a ? '<small class="sub" tabindex="0" data-tip="' + esc(t('tip.camp.auto')) + '">' + esc(t('camp.auto', { w: t('shot.' + a.k), why: a.w ? t('camp.autoWord', { w: a.w }) : t('camp.autoN', { n: a.n }) })) + '</small>' : ''; };
   // 시작 구도·인물 구성 문장은 연출 글 맨 앞에(서버가 연출 칸을 600자에서 자르므로 잘리지 않게, 12-27 영상·새해 담당 1227)
   const camText = (c, video) => S.camLine(c, video, window.I18N.ko || {});
-  const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [S.pickLine(c, work && work.people), c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
+  const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [S.pickLine(c, work && work.people), S.focusLine(c, video), c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
   async function run(key, fn) {
     if (busy) return;
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
@@ -1319,6 +1336,7 @@
       case 'joinShow': return joinShow();
       case 'joinSave': return joinSave();
       case 'joinShare': return joinShare();
+      case 'camPick': { const [, g, key] = a.split(':'), c = work.scenes[ep] && work.scenes[ep].cuts[ci]; if (!c || (g !== 'shot' && g !== 'focus')) break; if (c[g] === key) delete c[g]; else c[g] = key; lockByHand(ci); saved = false; keep(); break; }
       case 'lock': { const c = work.scenes[ep] && work.scenes[ep].cuts[i]; if (c) { c.lock = !c.lock; saved = false; keep(); } break; }
       case 'spread': { const sc = work.scenes[ep]; if (!sc || !sc.cuts.length) break; snap(sc, 'spread'); const r = S.spread(sc.cuts, sc.total > 0 ? sc.total : Math.round(S.sumOf(sc.cuts))); saved = false; keep(); render(); if (!r.ok) modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'); return; }
       case 'apply': return render(false);
@@ -1350,15 +1368,22 @@
       case 'line': cutRef().line = val; break;
       case 'sec': { const n = Math.round(+val); if (n >= 1 && n <= 60) cutRef().sec = n; break; }
       case 'mtx': cutRef().moveText = val; break;
+      case 'ff': case 'ft': { const c = cutRef(), v = val.slice(0, 40); if (v.trim()) c[name] = v; else delete c[name]; break; }
     }
+    if (/^(?:cut|dir|line|mtx|ff|ft)$/.test(name) && work.scenes[ep]) lockByHand(+idx);
     saved = false; keep(); shell(); soft();
   });
+  // 12-27 컷 보호(PC 485a0b9e와 같은 규칙): 작가가 장면·연출·대사를 직접 치거나 카메라를 고르면 그 컷을 잠근다. 잠긴 컷은 [AI 콘티 다시]·[시간 다시 나누기]·[AI 말로 고치기]에서 그대로. AI가 쓴 글은 잠그지 않음
+  function lockByHand(i) {
+    const c = work.scenes[ep] && work.scenes[ep].cuts[i]; if (!c || c.lock) return; c.lock = true; picked.delete(i);
+    const b = document.querySelector('#pv [data-action="lock:' + i + '"]'); if (b) b.outerHTML = lockBtn(c, String(i));
+  }
   document.addEventListener('change', e => {
     const d = e.target.dataset || {};
     if (d.pick !== undefined) { const n = +d.pick; if (e.target.checked) picked.add(n); else picked.delete(n); soft(); return; }
     if (d.rf) { rq[d.rf] = d.rf === 'min' ? +e.target.value : e.target.value; return resultsShow(); }
     // 12-26 L1 대본 표 고르기: 컷 샷 크기·카메라 무빙·대본 시간, 씬 총 시간·컷 수
-    if (d.cutf && work && work.scenes[ep]) { const [f, n] = d.cutf.split(':'), c = work.scenes[ep].cuts[+n]; if (!c) return; if (f.startsWith('cp-')) { const g = f.slice(3), cp = { ...(c.cp || {}) }; if (e.target.value) cp[g] = e.target.value; else delete cp[g]; if (Object.keys(cp).length) c.cp = cp; else delete c.cp; } else if (f === 'sec' || f === 'vsec') c[f] = +e.target.value; else if (e.target.value) c[f] = e.target.value; else delete c[f]; saved = false; keep(); shell(); if ((f === 'move' || f === 'vsec' || f === 'shot' || f === 'focus' || f.startsWith('cp-')) && e.target.closest('#pv')) return render(); soft(); return; }
+    if (d.cutf && work && work.scenes[ep]) { const [f, n] = d.cutf.split(':'), c = work.scenes[ep].cuts[+n]; if (!c) return; if (f.startsWith('cp-')) { const g = f.slice(3), cp = { ...(c.cp || {}) }; if (e.target.value) cp[g] = e.target.value; else delete cp[g]; if (Object.keys(cp).length) c.cp = cp; else delete c.cp; } else if (f === 'sec' || f === 'vsec') c[f] = +e.target.value; else if (e.target.value) c[f] = e.target.value; else delete c[f]; if (f !== 'sec' && f !== 'vsec') lockByHand(+n); saved = false; keep(); shell(); if ((f === 'move' || f === 'vsec' || f === 'shot' || f === 'focus' || f.startsWith('cp-')) && e.target.closest('#pv')) return render(); soft(); return; }
     if (d.scene && work && work.scenes[ep]) { const sc = work.scenes[ep], v = +e.target.value || 0; sc[d.scene] = v; if (d.scene === 'total' && v > 0) { const r = S.spread(sc.cuts, v); if (!r.ok) setTimeout(() => modal(t('spreadOverT'), '<p>' + esc(r.none ? t('spreadNone') : t('spreadOver', { s: r.over })) + '</p>', 'err'), 0); } saved = false; keep(); render(); return; }
     onChange(e);
   });

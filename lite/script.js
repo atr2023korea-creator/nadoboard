@@ -60,7 +60,12 @@
   }
   const pickLine = (c, people) => { const s = srvShot(c), ps = pickKeys(c).filter(k => k !== s).map(k => PROMPT[k]).filter(Boolean), a = autoFrame(c, people);
     return [ps.length ? PICK_HEAD + ps.join(' ') : '', a ? '인물 구성(대본 인물 수로 자동: ' + (a.w ? "대본에 '" + a.w + "'" : '대본 인물 ' + a.n + '명') + ', 이 영어 문장을 그림 프롬프트에 한 번 넣음. 장면 글이 다르면 장면 글을 따름): ' + PROMPT[a.k] : ''].filter(Boolean).join('\n'); };
-  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성)\s*[(（:]/.test(x)).join('\n').trim();
+  // 12-27 협업 시안 '샷과 초점'(대표님 "니가 라이트에 필요한 부분만 적용해서", 총괄26·영상·새해 담당 1227): 초점 대상(작가가 적음). 시작 대상은 그림·영상 모두, 끝 대상은 영상에만(다르면 초점이 옮겨 감)
+  const focusLine = (c, video) => { const a = String(c && c.ff || '').trim().slice(0, 40), b = video ? String(c && c.ft || '').trim().slice(0, 40) : '';
+    if (a && b && a !== b) return '초점 이동(작가가 고름, 영상에만. 이 영어 문장을 영상 프롬프트에 한 번 넣음): the shot opens in sharp focus on ' + a + ', then a slow rack focus shifts the focus to ' + b + '.';
+    if (!a && b) return '초점 이동(작가가 고름, 영상에만. 이 영어 문장을 영상 프롬프트에 한 번 넣음): a slow rack focus ends in sharp focus on ' + b + '.';
+    return a ? '시작 초점(작가가 고름, 이 영어 문장을 프롬프트에 한 번 넣음): sharp focus on ' + a + '.' : ''; };
+  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성|시작 초점|초점 이동)\s*[(（:]/.test(x)).join('\n').trim();
   function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => {
     if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move];
     if (c.shot && groupOf(c.shot) !== 'size') { const k = c.shot; delete c.shot; if (groupOf(k) && !pickOf(c, groupOf(k))) setPick(c, k); }
@@ -164,5 +169,5 @@
     return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
   }
 
-  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, autoFrame, pickLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, autoFrame, pickLine, focusLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
 })(window);

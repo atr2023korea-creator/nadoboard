@@ -285,7 +285,7 @@
     $id('dr-batch').hidden = !scenes.length;
     $id('dr-batch').replaceChildren(button(all.textContent, () => all.click(), all.disabled, 'pri'));
 
-    if (scenes.length) $id('dr-batch').append(el('p',{class:'muted',text:t('dub.tip')}));
+    if (scenes.length && !MemoDub.off) $id('dr-batch').append(el('p',{class:'muted',text:t('dub.tip')})); // 12-29 더빙엔진 뺌: 더빙 안내 줄 숨김
     $id('b-dr-export').disabled = freeze || !scenes.length || scenes.some(needsWork);
     $id('b-dr-write').disabled = freeze;
     $id('b-dr-cast').disabled = freeze;
@@ -424,18 +424,18 @@
     };
     const controls = el('div',{class:'dr-options'},sheets, el('div',{class:'dr-time'},
       el('label',{},labels('길이(초)','Sec'),duration), el('div',{},step(1),step(-1))),reset);
-    const group = el('details', { class: 'dr-scene', 'data-id': scene.id, open }, el('summary', { text: heading }), controls, selected, note, form, auto, actions);
+    const group = el('details', { class: 'dr-scene', 'data-id': scene.id, open }, el('summary', { text: heading }), controls, selected, note, form, MemoDub.off ? null : auto, actions);
     group.addEventListener('toggle', () => { if (group.open) form.querySelectorAll('textarea').forEach(fit); });
     if (scene.request && !locked(scene)) group.append(el('p', { class: 'muted', text: labels('이전 요청을 같은 작업 번호로 다시 확인해요.', 'Retry to recover the previous request using its original ID.') }));
     if (scene.failed && !locked(scene)) group.append(button(labels('실패 원인 보기 · ', 'View error · ') + scene.failed, () => rlFail({ code: scene.failed, message: scene.failureMessage })));
-    if (scene.ready) actions.append(el('label',{},el('input',{
+    if (scene.ready && !MemoDub.off) actions.append(el('label',{},el('input',{ // 12-29 더빙엔진 뺌: 영상 다시 쓰기·원본/더빙본·입맞춤 다시·이전 더빙본 단추 숨김
       type:'checkbox', class:'dr-reuse', checked:reuseClip(scene), disabled:disabled || visualChanged(scene),
       on:{change:e=>{scene.reuseOriginal=e.target.checked;void save();}}
     }),t('dub.reuse')));
-    if (scene.dubbed) actions.append(button(scene.useDub ? labels('원본 사용','Use original') : labels('더빙본 사용','Use dub'),()=>{
+    if (scene.dubbed && !MemoDub.off) actions.append(button(scene.useDub ? labels('원본 사용','Use original') : labels('더빙본 사용','Use dub'),()=>{
       scene.useDub = !scene.useDub; delete scene.start; delete scene.end; invalidateOutput(); void save(); paint();
     },freeze));
-    if (scene.ready && scene.dubbed) {
+    if (scene.ready && scene.dubbed && !MemoDub.off) {
       const tip = (text,key,run) => el('button',{text,'data-tip-key':key,disabled,on:{click:run}});
       actions.append(tip(t('relip.btn'),'tip.relip',()=>relipScene(scene)), tip(t('redub.btn'),'tip.redub',()=>redubScene(scene)));
       if (scene.prevDub) actions.append(tip(t('dub.prev'),'tip.dub.prev',()=>swapDub(scene)));
@@ -785,7 +785,7 @@
   const idle = () => active() && state.mode && !!state.draft && !state.busy;
   const sceneFree = s => idle() && !!s && state.draft.scenes.includes(s) && !locked(s);
   function recommend(scenes) {
-    const speaker = s => MemoDub.dialogue(s.fields.line).text;
+    const speaker = s => MemoDub.parse(s.fields.line).text; // 대표 장면 고르기는 대사 원문으로 (더빙을 빼도 같은 장면)
     const i = scenes.findIndex(s=>s.cast.length===1 && speaker(s));
     return i>=0 ? i : Math.max(0, scenes.findIndex(speaker));
   }
@@ -1197,9 +1197,10 @@
       aiCall('POST', '/v1/ai/text', { task: 'reels-video', input: prompt, maxTokens: Math.min(2400, 450 + 190 * n), memoDubQuote: true }).catch(() => null),
       aiCall('GET', '/v1/me').catch(() => null)]);
     const per = s => Math.ceil(s - 1e-9) * prices.lipsync.perSec, voice = c => Math.max(1, Math.ceil(c * prices.tts.per1000 / 1000 - 1e-9));
-    const e = { script: sc?.credits ?? w.credits, video: v6.credits, writing: w.credits, tts: voice(60), lip: per(6) };
+    const off = MemoDub.off; // 12-29 더빙엔진 뺌: 목소리·입 맞춤 몫 없음
+    const e = { script: sc?.credits ?? w.credits, video: v6.credits, writing: w.credits, tts: off ? 0 : voice(60), lip: off ? 0 : per(6) };
     e.sum = e.script + n * (e.video + e.writing + e.tts + e.lip);
-    e.max = e.script + n * (v10.credits + e.writing + voice(prices.tts.maxChars) + per(Math.max(6, prices.lipsync.maxSeconds)));
+    e.max = e.script + n * (v10.credits + e.writing + (off ? 0 : voice(prices.tts.maxChars) + per(Math.max(6, prices.lipsync.maxSeconds))));
     if (![e.script, e.video, e.writing, e.tts, e.lip, e.sum, e.max].every(x => Number.isSafeInteger(x) && x >= 0)) throw { code: 'price' };
     e.left = typeof me?.credits === 'number' && !me.pass ? me.credits : null; // 평생권 등은 크레딧으로 막지 않음
     return e;
@@ -1215,7 +1216,7 @@
     if (!available() || state.draft !== draft || token !== prefs.token) return;
     if (e.left != null && e.left < e.sum) return dialog({ title: t('dr.allShortT'), why: t('dr.allShort', { sum: e.sum, left: e.left }), bad: true });
     const warning = draft.scenes.length ? labels('현재 대본과 영상은 이전 버전으로 보관해요. ', 'The current script and clips will be kept as the previous version. ') : '';
-    const why = warning + t('dr.allW', { ...e, n, left: e.left ?? '-' }) + (e.left != null && e.left < e.max ? t('dr.allMaxWarn') : '');
+    const why = warning + t(MemoDub.off ? 'dr.allWV' : 'dr.allW', { ...e, n, left: e.left ?? '-' }) + (e.left != null && e.left < e.max ? t('dr.allMaxWarn') : '');
     if (!(await confirm(why, 'dr.allGo'))) return;
     if (!available() || state.draft !== draft || token !== prefs.token) return;
     state.auto = state.key; state.autoErr = false; autoBar(2, t('dr.auto.script'));

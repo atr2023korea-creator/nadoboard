@@ -152,7 +152,7 @@
     } else if ((phase==='draft' || changing) && run.length) {
       name=t('ui.591'); // 장면이 도는 동안 대본 다시 쓰기는 막음
     } else if (phase==='draft' || changing) {
-      name=t('dr.allGo'); note=t('dr.allNote'); // 12-23 대표님 "처음에 한번 클릭만 하면 끝까지 한번에"
+      name=t('dr.allGo'); note=t(typeof MemoDub !== 'undefined' && MemoDub.off ? 'dr.allNoteV' : 'dr.allNote'); // 12-23 대표님 "처음에 한번 클릭만 하면 끝까지 한번에"
       if (get('dr-idea').value.trim()) fn=()=>engine.makeAll();
     } else if (output) {
       name=t('dr.download'); fn=()=>get('b-dr-download').click();

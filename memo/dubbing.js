@@ -4,6 +4,10 @@
 const MemoDub = (() => {
   const L = memoLabel;
   const title = () => L('AI 한국어 더빙 · 입 맞춤', 'AI Korean dubbing & lip sync');
+  /* 12-29 대표님 "나도메모에 붙은 더빙엔진 빼버리자"(총괄27 전달): 한국어 목소리(TTS)·입 맞춤 단계를 쓰지 않는다.
+     밖으로 내주는 dialogue()는 더빙할 대사(text)를 늘 비워 돌려줘(릴스·드라마가 '대사 있으니 더빙·다시 쓰기' 길로 가지 않음, 한 장면 한 화자 제한도 없음),
+     안에서는 parseLine()으로 대사 원문을 그대로 읽어 영상 AI 글에 넣는다(영상 엔진 자체 소리로 말함). 서버 호출 꼴·저장 꼴은 그대로 */
+  const DUB_OFF = true;
   const stop = message => { throw new Error(message); };
   const effects = /^(?:효과음|음악|배경음(?:악)?|웃음(?:소리)?|박수|소리|발소리|문소리|한숨|숨소리|sfx|music|bgm|sound effects?)(?:\s*[:：]|\s|$)/i;
   /* 12-26 GPT 제안(엔진검증-1226, 언어전환-코드) 대표님 "모조리 적용": ① '자막:' 줄은 화면 글(번역 포함)이라 낭독문에 섞지 않는다(E3)
@@ -11,7 +15,7 @@ const MemoDub = (() => {
   const SUB_LINE = /^(?:자막|번역 자막|subtitles?|captions?)\s*[:：]/i;
   const LANG_RE = [['ko',/\p{Script=Hangul}/u],['ja',/[\p{Script=Hiragana}\p{Script=Katakana}]/u],['th',/\p{Script=Thai}/u],['zh',/\p{Script=Han}/u],['ru',/\p{Script=Cyrillic}/u],['ar',/\p{Script=Arabic}/u],['en',/\p{Script=Latin}/u]];
   const langsOf = s => { const out = []; for (const w of String(s || '').match(/[\p{L}\p{M}]+/gu) || []) { const l = (LANG_RE.find(x => x[1].test(w)) || [''])[0]; if (l && out[out.length-1] !== l) out.push(l); } return out; };
-  function dialogue(raw) {
+  function parseLine(raw) {
     const rows = [], names = new Set(), parts = [];
     let narration = false, group = false;
     for (const line of String(raw || '').split(/\r?\n|[;；]\s*|\s+\/\s+/)) {
@@ -34,6 +38,7 @@ const MemoDub = (() => {
     const langs = [...new Set(parts.flatMap(x => x.langs))];
     return { speaker:[...names][0] || '', multi:group || names.size>1, narration, text:rows.join(' ').trim(), parts, langs };
   }
+  const dialogue = raw => { const x = parseLine(raw); return DUB_OFF ? { ...x, text:'', multi:false, narration:false } : x; };
   /* 12-22 대표님 "대사칸이 없는데 말도 안되는 대사를 하는 경우가 꼭 있는데": 폰 릴스·드라마의 영상 AI(DeepInfra Wan 2.7 R2V·Wan 2.6 T2V)는
      소리까지 만들어 오고, 서버가 그 요청에 소리 끄기 칸을 넣지 않아(server/providers/deepinfra-media.js wan27Body·wan26t2vBody) 대사가 빈 장면에도
      지어낸 말소리가 섞였다. 더빙·입 맞춤은 대사가 있을 때만 하므로 그 소리가 그대로 남았다.
@@ -241,11 +246,11 @@ const MemoDub = (() => {
     const pre = msg => { notify(msg); for (const item of items) { const id = 'dub:'+token+':'+(item.bar || item.id); window.memoMaking?.(id,{kind:item.making || 'reels',title:item.makingTitle || item.label,step:msg}); mark(id); } };
     try {
       pre(t('redo.check'));
-      const parsedItems = items.map(item=>({item,parsed:dialogue(item.fields.line)}));
+      const parsedItems = items.map(item=>({item,parsed:parseLine(item.fields.line)}));
       for (const {item,parsed} of parsedItems) {
-        if (parsed.multi || parsed.narration) stop(item.label+' · '+L('한 장면에는 한 사람의 대사만 넣어 주세요. 여러 화자는 장면을 나누고 내레이션은 빼 주세요.', 'Use one speaker per scene. Split multiple speakers and remove narration.'));
+        if (!DUB_OFF && (parsed.multi || parsed.narration)) stop(item.label+' · '+L('한 장면에는 한 사람의 대사만 넣어 주세요. 여러 화자는 장면을 나누고 내레이션은 빼 주세요.', 'Use one speaker per scene. Split multiple speakers and remove narration.'));
       }
-      const spoken = parsedItems.some(x=>x.parsed.text);
+      const spoken = !DUB_OFF && parsedItems.some(x=>x.parsed.text);
       if (spoken && typeof OfflineAudioContext === 'undefined') stop(L('이 브라우저에서는 입 맞춤용 음성을 만들 수 없어요.', 'This browser does not support voice processing.'));
       const [prices, {voices}] = await Promise.all([api('GET','/v1/pricing'),spoken ? api('GET','/v1/ai/voices') : {voices:[]}]);
       guard();
@@ -269,12 +274,16 @@ const MemoDub = (() => {
         /* 12-26 GPT 제안: 소리 표시를 둘로 — 켬 = '스위치 없음'(이 영상 엔진은 소리 끄는 칸이 없어 영상 AI 소리가 남음), 끔 = '강제 무음'(대사·소리 설명이 없으면 받은 영상에서 소리 트랙을 뺌) */
         const soundNow = el('p',{class:'muted',role:'status'}), showSound = () => { soundNow.textContent = t(keepAi.checked ? 'dub.soundNone' : 'dub.soundMute'); };
         keepAi.addEventListener('change',showSound); showSound();
-        box.append(el('label',{'data-tip-key':'tip.aiSound'},keepAi,t('dub.aiSound')), soundNow); }
+        box.append(el('label',{'data-tip-key':DUB_OFF ? 'tip.aiSoundV' : 'tip.aiSound'},keepAi,t('dub.aiSound')), soundNow); }
       if (items.some(item => !isReel(item))) box.append(el('p',{class:'muted',text:t('dub.soundDrama')}));
       if (spoken) box.append(el('p',{class:'muted',text:L('한국어 대사에 맞춰 입을 움직입니다. 얼굴이 여럿이면 말할 얼굴을 지정할 수 없어요. 대사 중 배경음과 웃음은 교체되며 원본은 따로 보관해요.', 'Korean speech replaces sound during each line. You cannot target one of several faces. Originals are kept.')}));
       for (const {item,parsed} of parsedItems) {
         const name = parsed.speaker || item.who || item.fields.who?.trim() || item.label;
-        const text = parsed.text, start = 0;
+        const line = parsed.text, text = DUB_OFF ? '' : line, start = 0; // line = 대사 원문(영상 AI 글), text = 더빙할 대사(더빙을 뺀 지금은 늘 빈 값)
+        if (DUB_OFF && line && !speakers.has(name)) { // 목소리 고르기 없이: 말하는 사람 시트의 '목소리 묘사(영어)' 한 줄만 영상 AI 글에 (영상 엔진 자체 소리도 같은 음색으로)
+          const vrefs = (item.refs?.length ? item.refs : item.voiceRefs) || [], ref = vrefs.find(r => sameVoice(name, r)) || (vrefs.length === 1 ? vrefs[0] : null);
+          speakers.set(name,{desc:String(ref?.vdesc || '').trim()});
+        }
         if (text && !speakers.has(name)) {
           const voice = el('select', {'aria-label':name}, ...voices.map(v=>el('option',{value:v.id,text:L(v.ko,v.en)||v.id})));
           const prev = await kv.get(prefix+'voice:'+name);
@@ -306,11 +315,11 @@ const MemoDub = (() => {
         }
         const detail=el('fieldset',{},el('legend',{text:item.label}),
           item.sheetNote ? el('p',{class:'muted',text:item.sheetNote}) : null,
-          el('p',{text:text ? name+' · '+text : L('대사 없음 · 영상만 제작','No dialogue · video only')}));
+          el('p',{text:text ? name+' · '+text : DUB_OFF && line ? name+' · '+line : L('대사 없음 · 영상만 제작','No dialogue · video only')}));
         const prior = item.sourceId && await kv.get(prefix+'draft-source:'+item.sourceId);
         const keep=el('input',{type:'checkbox',checked:prior ? !!prior.keep : true}); // 12-22 기본 켬: 대사 앞뒤는 영상 AI 원래 소리
         if (text) detail.append(el('label',{},keep,L('대사 전후 원음 유지','Keep original sound outside speech')));
-        if (text && (parsed.langs.length > 1 || (parsed.langs[0] && parsed.langs[0] !== 'ko'))) // 12-26 GPT 제안 E1: 다른 언어 구절이 있으면 알림만 (원문은 그대로 보냄)
+        if (!DUB_OFF && text && (parsed.langs.length > 1 || (parsed.langs[0] && parsed.langs[0] !== 'ko'))) // 12-26 GPT 제안 E1: 다른 언어 구절이 있으면 알림만 (원문은 그대로 보냄)
           detail.append(el('p',{class:'muted',text:t('dub.mixLang',{l:parsed.langs.map(x=>L(...(LANG_NAME[x] || [x,x]))).join(' · ')})}));
         box.append(detail);
         if (text && text.length > prices.tts.maxChars) stop(item.label+' · '+L('대사를 줄여 주세요.', 'Shorten the dialogue.'));
@@ -323,7 +332,7 @@ const MemoDub = (() => {
         const media = {form:1,workflow:'memo-reels',tier:'fast',seconds:secs,aspect:'9:16'};
         const more = moreLines(item, parsed, speakers.get(name)?.desc || '');
         const quote = item.original ? {credits:0} : await api('POST','/v1/ai/video',{...media,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length});
-        const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,text,more),maxTokens:600,memoDubQuote:true}) : {credits:0}; // 실제로 보낼 글(덧붙인 줄 포함)로 값을 물음
+        const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,line,more),maxTokens:600,memoDubQuote:true}) : {credits:0}; // 실제로 보낼 글(덧붙인 줄 포함)로 값을 물음
         if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
@@ -332,7 +341,7 @@ const MemoDub = (() => {
         const extraMax = Math.max(0, (longer?.credits || quote.credits) - quote.credits) + (text && !item.original ? Math.max(0, cost(Math.max(secs, prices.lipsync.maxSeconds), prices.lipsync.perSec) - lip) : 0);
         const was = !text && !item.original ? await peek(item,input) : null;
         const resumeOnly = !!was?.text?.result && !!(was.video?.job || was.video?.asset);
-        plans.push({resumeOnly,item,ask,name,tune:speakers.get(name),more,text,start,keepBox:keep,media,tts,lip,input,total,extraMax:Number.isSafeInteger(extraMax) ? extraMax : 0,video:quote.credits,writing:prompt.credits});
+        plans.push({resumeOnly,item,ask,name,tune:DUB_OFF ? null : speakers.get(name),more,text,line,start,keepBox:keep,media,tts,lip,input,total,extraMax:Number.isSafeInteger(extraMax) ? extraMax : 0,video:quote.credits,writing:prompt.credits});
       }
       if (!plans.length) return pre(L('읽을 대사가 없어요.', 'No dialogue.'));
       const sum = k => plans.reduce((n,p) => n+p[k],0);
@@ -345,7 +354,7 @@ const MemoDub = (() => {
         const me = await api('GET','/v1/me').catch(()=>null), left = typeof me?.credits === 'number' && !me.pass ? me.credits : null; guard();
         if (left != null && left < sum('total')) { await dialog({title:t('dr.allShortT'),why:t('dr.allShort',{sum:sum('total'),left}),bad:true}); return pre(t('reels.step.cancel')); } // 12-23 크레딧이 모자라면 시작 전에
         const more = sum('extraMax') ? t('dub.maxNote',{n:sum('total')+sum('extraMax')}) + (left != null && left < sum('total')+sum('extraMax') ? t('dr.allMaxWarn') : '') : '';
-        if (!await yes(t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}) + more,box,'dub.go')) return pre(t('reels.step.cancel'));
+        if (!await yes(DUB_OFF ? t('dub.costV', {n0:sum('total'), n1:sum('writing'), n2:sum('video')}) + more : t('ui.753', {n0:sum('total'), n1:sum('writing'), n2:sum('video'), n3:sum('tts'), n4:sum('lip')}) + more,box,'dub.go')) return pre(t('reels.step.cancel'));
       }
       guard();
       for (const p of plans) {
@@ -371,8 +380,8 @@ const MemoDub = (() => {
         const id = 'dub:'+token+':'+(p.item.bar || p.item.id); window.memoMaking?.(id,{kind:p.item.making || 'reels',title:p.item.makingTitle || p.item.label,step:msg}); mark(id);
       };
       async function execute(p) {
-        const {item,text,start,voice} = p;
-        const mute = isReel(item) && !aiSound() && !text && !soundCue(item.fields); // 릴스에서 [영상 AI 소리 살리기]를 끄고, 대사가 비고 대본에 소리가 없으면 받은 영상의 소리 트랙을 뺌 (드라마는 빼지 않음)
+        const {item,text,start,voice} = p, line = p.line ?? text; // line: 대사 원문이 있으면 '말없이 연기' 줄·소리 빼기를 하지 않음
+        const mute = isReel(item) && !aiSound() && !line && !soundCue(item.fields); // 릴스에서 [영상 AI 소리 살리기]를 끄고, 대사가 비고 대본에 소리가 없으면 받은 영상의 소리 트랙을 뺌 (드라마는 빼지 않음)
         report(p,L('시트 준비 중','Preparing references'));
         const primary = prefix + 'job:' + await digest([item.id,item.sourceId || '',p.input,item.refs?.map(x=>x.sid || rlKey(x))]);
         const link = id => prefix+'resume:'+id;
@@ -506,8 +515,8 @@ const MemoDub = (() => {
           report(p,L('영상 준비 중','Preparing video'));
           // 대사가 빈 장면: 소리 한 줄(긍정문)을 글 AI에 함께. 새 요청부터만(이어 받는 지난 요청은 같은 글 그대로)
           // 인물 이름 대신 'the person of [sheet N]'(대표님 "나도리 나도리 하던데")도 새 요청부터
-          if (!state.text && !state.video) { state.anon = 1; state.more = 1; if (!text) state.quiet = aiOn(item) ? 0 : soundCue(item.fields) ? 2 : 1; await save(); }
-          const extra = state.anon ? extraLines(item, text, state.quiet, state.more ? p.more : []) : []; // 값을 물은 글과 같은 줄 (12-26 대사 원문·목소리·등장 줄은 새 요청부터)
+          if (!state.text && !state.video) { state.anon = 1; state.more = 1; if (!line) state.quiet = aiOn(item) ? 0 : soundCue(item.fields) ? 2 : 1; await save(); }
+          const extra = state.anon ? extraLines(item, line, state.quiet, state.more ? p.more : []) : []; // 값을 물은 글과 같은 줄 (12-26 대사 원문·목소리·등장 줄은 새 요청부터)
           const asked = extra.length ? p.input + '\n' + extra.join('\n') : p.input;
           let prompt = await step('text',asked,{task:'reels-video',input:asked,maxTokens:600,lang:prefs.lang},p.writing);
           prompt = prompt.trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g,'').trim();
@@ -545,7 +554,7 @@ const MemoDub = (() => {
         }
 
         await kv.del(journal);
-        report(p,audio ? L('더빙과 입 맞춤 완료','Dubbing and lip sync complete') : L('영상만 완료 · 읽을 대사 없음','Video only · no spoken line'));
+        report(p,audio ? L('더빙과 입 맞춤 완료','Dubbing and lip sync complete') : DUB_OFF ? L('영상 완료','Video complete') : L('영상만 완료 · 읽을 대사 없음','Video only · no spoken line'));
       }
       let cursor = 0;
       async function worker() {
@@ -655,5 +664,5 @@ const MemoDub = (() => {
       return false;
     } finally { if (last) bar(last, true); else window.memoMaking?.('relip:'+item.id,null); }
   }
-  return {run,relip,title,dialogue,duration,cost,silence};
+  return {run,relip,title,dialogue,parse:parseLine,off:DUB_OFF,duration,cost,silence};
 })();

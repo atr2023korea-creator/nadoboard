@@ -480,7 +480,7 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama90">
+<link rel="stylesheet" href="drama.css?v=drama91">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -853,13 +853,13 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama90" defer></script>
-<script src="../lite/makeup.js?v=drama90" defer></script>
-<script src="drama-ui.js?v=drama90" defer></script>
-<script src="drama.js?v=drama90" defer></script>
+<script src="dubbing.js?v=drama91" defer></script>
+<script src="../lite/makeup.js?v=drama91" defer></script>
+<script src="drama-ui.js?v=drama91" defer></script>
+<script src="drama.js?v=drama91" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama90" defer></script>
+<script src="archive.js?v=drama91" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -909,20 +909,20 @@ const I18N = {
     'reels.rate': '등급', 'tip.reelsRate': '등급\n만들 영상의 등급을 골라요. [19세]는 성인 확인을 한 계정에만 보여요.', 'reels.rate.all': '일반', 'reels.rate.19': '19세',
     'reels.rate.note': '내 클라우드 시트를 선택하면 캐릭터 설정의 이름과 나이를 가져와요.',
     'reels.rate.badSheet': '시트를 다시 선택하고 클라우드 캐릭터 설정에 성인 나이가 저장되어 있는지 확인해 주세요.',
-    'reels.sheetLimit': 'Siray 영상에는 시트를 최대 3장까지 붙일 수 있어요.',
+    'reels.sheetLimit': '이 영상 엔진에는 시트를 최대 3장까지 붙일 수 있어요.',
     'reels.sheetAgeMissing': '저장된 나이 없음',
-    'fail.siray.submit': 'Siray 작업 제출', 'fail.siray.poll': 'Siray 작업 상태 조회', 'fail.siray.render': 'Siray 내부 영상 생성', 'fail.siray.download': 'Siray 결과 파일 받기',
+    'fail.siray.submit': '영상 작업 제출', 'fail.siray.poll': '영상 작업 상태 조회', 'fail.siray.render': '영상 생성', 'fail.siray.download': '결과 파일 받기',
     'block.too_many_rejects': '막힌 요청이 여러 번 이어져서 그림·영상 만들기가 잠시 멈췄어요. {d}부터 다시 쓸 수 있어요.',
     'block.policyWarning': '최근 24시간 동안 나도 정책 거절이 {n}회 기록됐어요. 운영팀 검토 대상으로 표시됐으며 새 작업은 계속 요청할 수 있어요.',
     'block.admin_hold': '나도 운영팀이 이 계정의 그림·영상 만들기를 잠시 멈췄어요. 고객센터에 물어봐 주세요.',
     'block.adult_ban': '19세 그림 정책 위반으로 이 계정의 그림·영상 만들기가 멈춰 있어요. 고객센터에 물어봐 주세요.',
     'block.provider': '영상 공급사가 요청을 거절했어요.',
     'fail.stage': '실패 단계 · {v}', 'fail.precheck': '생성 전 확인', 'fail.text': '영상 프롬프트 작성', 'fail.video': '영상 생성', 'fail.challenge': '챌린지 영상 생성', 'fail.refs': '참고 이미지 검사', 'fail.result': '생성 영상 검사',
-    'fail.provider': '공급사 · {v}', 'fail.code': '오류 코드 · {v}', 'fail.job': '문의용 작업 번호 · {v}', 'fail.http': '공급사 HTTP 상태 · {v}', 'fail.refund': '{n}크레딧을 돌려드렸어요.',
+    'fail.provider': '실패한 시도 · {n}차', 'fail.code': '오류 코드 · {v}', 'fail.job': '문의용 작업 번호 · {v}', 'fail.http': '공급사 HTTP 상태 · {v}', 'fail.refund': '{n}크레딧을 돌려드렸어요.',
     'fail.unknown': '공급사가 어느 항목이 걸렸는지 알려주지 않았어요.', 'fail.invalid': '공급사가 요청을 처리할 수 없다고 답했어요. 입력 형식 문제인지 정책 거절인지는 이 코드만으로 알 수 없어요.',
     'fail.policy': '공급사의 콘텐츠 정책 검사에서 거절됐어요.', 'fail.inputText': '공급사 코드가 입력 프롬프트를 가리켜요.', 'fail.inputImage': '공급사 코드가 참고 이미지를 가리켜요.', 'fail.output': '공급사 코드가 생성 결과물을 가리켜요.',
     'fail.tgt.prompt': '공급사 답이 영상 프롬프트(글)를 가리켜요.', 'fail.tgt.image': '공급사 답이 첫 장면·참고 이미지를 가리켜요.', 'fail.tgt.output': '공급사 답이 만든 영상을 가리켜요.', 'fail.tgt.multiple': '공급사 답이 글과 이미지를 함께 가리켜요.',
-    'fail.msg': '공급사 답 · {v}', 'fail.fallback': '{from}에서 거절돼 {to}로 한 번 더 만들어 봤어요.',
+    'fail.msg': '공급사 답 · {v}', 'fail.fallback': '1차 시도에서 거절돼 2차 시도로 한 번 더 만들어 봤어요.', 'fail.host': '엔진',
     'fail.resultMinor': '나도 검사에서 미성년으로 보이는 인물이 감지됐어요.', 'fail.resultExplicit': '나도 검사에서 공개할 수 없는 노출 또는 성적 표현이 감지됐어요.', 'fail.unchecked': '안전 검사를 완료하지 못했어요.',
     'fail.timeout': '공급사 결과를 기다리다 시간이 초과됐어요.', 'fail.request': '공급사가 생성 요청을 처리하지 못했어요.', 'fail.down': '공급사에 연결하거나 처리 결과를 받지 못했어요.',
     'paid.none': '크레딧은 쓰지 않았어요.', 'paid.videoNone': '영상 크레딧은 쓰지 않았어요.', 'paid.videoBack': '영상 크레딧은 돌려드렸어요.', 'paid.textBack': '글 AI 크레딧은 돌려드렸어요.', 'paid.text': '영상 프롬프트를 쓴 글 AI 크레딧은 이미 썼어요.',
@@ -969,7 +969,7 @@ const I18N = {
     'mk.g.kr': '한국', 'tip.mk.g.kr': '한국\n한국 화장. 눌러 접고 펴요.', 'mk.g.cn': '중국', 'tip.mk.g.cn': '중국\n중국 화장. 눌러 접고 펴요.',
     'mk.g.us': '미국', 'tip.mk.g.us': '미국\n미국 화장. 눌러 접고 펴요.', 'mk.g.jp': '일본', 'tip.mk.g.jp': '일본\n갸루·지뢰계·무대·시대별 화장. 눌러 접고 펴요.',
     'mk.sub': '{w} 세분화 {n}가지', 'tip.mk.sub': '세분화\n기준 화장을 바탕으로 색·결을 바꾼 화장이에요. 눌러 접고 펴요.',
-    'cp.auto': '자동: {w}({why})', 'cp.autoN': '고른 시트 인물 {n}명', 'cp.autoWord': '글에 \'{w}\'', 'tip.cpAuto': '인물 구성 자동\n인물 구성을 고르지 않으면 글과 고른 캐릭터 시트로 정해요: 인물 1명은 싱글샷, 2명은 투샷, 3명은 쓰리샷, 4명 이상이나 \'무리·모두·손님들\' 같은 말은 그룹샷, \'사람들·군중·행인\' 같은 말은 군중샷. 만들 때 카메라 글에 이 이름이 더해져요. 직접 고르면 그 값이 이겨요.', 'cp.open': '시작 구도 고르기', 'tip.cpOpen': '시작 구도 고르기\n샷 크기·인물 구성·카메라 높이·인물 방향·화면 구도·연출 목적을 무리마다 하나씩 골라 카메라 칸 글 맨 앞에 넣어요. AI·크레딧은 들지 않아요.', 'cp.title': '시작 구도 고르기', 'cp.why': '무리마다 하나씩 고르면 카메라 칸 글 맨 앞에 이름이 쉼표로 들어가요. [정하지 않음]이면 빼요. 직접 쓴 글은 그대로 두어요.', 'cp.none': '정하지 않음', 'cp.apply': '넣기', 'tip.cpApply': '넣기\n고른 이름을 카메라 칸 글 맨 앞에 넣어요. 예전에 고른 이름은 새로 고른 것으로 바뀌어요.', 'cp.g.size': '샷 크기', 'tip.cp.g.size': '샷 크기\n인물이나 대상을 얼마나 크게 담을지 골라요. [정하지 않음]이면 빼요.', 'cp.g.frame': '인물 구성', 'tip.cp.g.frame': '인물 구성\n한 화면에 몇 명을 어떻게 함께 담을지 골라요(싱글·투·쓰리·그룹·군중·오버 더 숄더·더티 싱글). [정하지 않음]이면 빼요.', 'cp.g.height': '카메라 높이·시점', 'tip.cp.g.height': '카메라 높이·시점\n카메라를 어느 높이에서 어느 각도로 둘지 골라요(눈·어깨·허리·무릎·지면 높이, 하이·로우, 버즈아이·웜즈아이·더치, 1인칭·항공). [정하지 않음]이면 빼요.', 'cp.g.face': '인물 방향', 'tip.cp.g.face': '인물 방향\n인물이 화면에서 어느 쪽을 향하는지 골라요(정면·왼쪽 45도·오른쪽 45도·옆모습·뒷모습). [정하지 않음]이면 빼요.', 'cp.g.comp': '화면 구도', 'tip.cp.g.comp': '화면 구도\n대상을 화면 어디에, 어떤 모양으로 놓을지 골라요(중앙·대칭·삼분할·여백·거울·프레임 속 프레임·전경 가림·실루엣·분할 화면). [정하지 않음]이면 빼요.', 'cp.g.purpose': '연출 목적', 'tip.cp.g.purpose': '연출 목적\n이 장면이 이야기에서 맡는 몫을 골라요(설정·마스터·인서트·리액션·컷어웨이·역숏). [정하지 않음]이면 빼요.',
+    'cp.auto': '자동: {w}({why})', 'cp.autoN': '고른 시트 인물 {n}명', 'cp.autoWord': '글에 \'{w}\'', 'tip.cpAuto': '인물 구성 자동\n인물 구성을 고르지 않으면 글과 고른 캐릭터 시트로 정해요: 인물 1명은 싱글샷, 2명은 투샷, 3명은 쓰리샷, 4명 이상이나 \'무리·모두·손님들\' 같은 말은 그룹샷, \'사람들·군중·행인\' 같은 말은 군중샷. 만들 때 카메라 글에 이 이름이 더해져요. 직접 고르면 그 값이 이겨요.', 'cp.open': '시작 구도 고르기', 'tip.cpOpen': '시작 구도 고르기\n샷 크기·인물 구성·카메라 높이·인물 방향·화면 구도·연출 목적을 무리마다 하나씩 골라 카메라 칸 글 맨 앞에 넣어요. AI·크레딧은 들지 않아요.', 'cp.title': '시작 구도 고르기', 'cp.why': '무리마다 하나씩 고르면 카메라 칸 글 맨 앞에 이름이 쉼표로 들어가요. [정하지 않음]이면 빼요. 직접 쓴 글은 그대로 두어요.', 'cp.none': '정하지 않음', 'cp.apply': '넣기', 'tip.cpApply': '넣기\n고른 이름을 카메라 칸 글 맨 앞에 넣어요. 예전에 고른 이름은 새로 고른 것으로 바뀌어요.', 'cp.g.size': '샷 크기', 'tip.cp.g.size': '샷 크기\n인물이나 대상을 얼마나 크게 담을지 골라요. [정하지 않음]이면 빼요.', 'cp.g.frame': '인물 구성', 'tip.cp.g.frame': '인물 구성\n한 화면에 몇 명을 어떻게 함께 담을지 골라요(싱글·투·쓰리·그룹·군중·오버 더 숄더·더티 싱글). [정하지 않음]이면 빼요.', 'cp.g.height': '카메라 높이·시점', 'tip.cp.g.height': '카메라 높이·시점\n카메라를 어느 높이에서 어느 각도로 둘지 골라요(눈·어깨·허리·무릎·지면 높이, 하이·로우, 버즈아이·웜즈아이·더치, 1인칭·항공). [정하지 않음]이면 빼요.', 'cp.g.face': '인물 방향', 'tip.cp.g.face': '인물 방향\n인물이 화면에서 어느 쪽을 향하는지 골라요(정면·왼쪽 45도·오른쪽 45도·옆모습·뒷모습). [정하지 않음]이면 빼요.', 'cp.g.comp': '화면 구도', 'tip.cp.g.comp': '화면 구도\n대상을 화면 어디에, 어떤 모양으로 놓을지 골라요(중앙·대칭·삼분할·여백·거울·프레임 속 프레임·전경 가림·실루엣·분할 화면). [정하지 않음]이면 빼요.', 'cp.g.shoot': '촬영 방식', 'tip.cp.g.shoot': '촬영 방식\n얼굴을 직접 찍을지(셀카), 거울에 비친 모습을 찍을지(거울 셀카) 골라요. 풀어도 샷 크기·무빙은 그대로예요. 대본이 시선을 정하면 그 시선을 따라요. [정하지 않음]이면 빼요.', 'cp.g.purpose': '연출 목적', 'tip.cp.g.purpose': '연출 목적\n이 장면이 이야기에서 맡는 몫을 골라요(설정·마스터·인서트·리액션·컷어웨이·역숏). [정하지 않음]이면 빼요.',
     'reels.f.cam': '카메라', 'reels.ph.cam': '전신에서 시작해 뒤로 빠지며 따라감', 'tip.reelsFCam': '카메라 (필수)\n샷 크기(얼굴·상반신·전신)와 움직임(고정·따라감·다가감·빠짐)을 적어요.',
     'reels.f.mood': '분위기·빛', 'reels.ph.mood': '따뜻한 노을빛, 잔잔한 파도', 'tip.reelsFMood': '분위기·빛\n색감·빛·날씨·느낌을 적어요.',
     'reels.f.line': '대사·소리', 'reels.ph.line': '나도리: "같이 가자!" (파도 소리)', 'tip.reelsFLine': '대사·소리 (선택)\n인물이 하는 말이나 들리는 소리를 적어요.',
@@ -988,9 +988,9 @@ const I18N = {
     'reels.pickT': '시트 고르기', 'tip.reelsPickOne': '시트 고르기\n누르면 고르고 다시 누르면 빼요. 여러 장을 고를 수 있고, 고른 순서대로 번호가 붙어요.', 'reels.put': '시트 넣기', 'reels.putN': '시트 넣기 ({n})', 'tip.reelsPut': '시트 넣기\n고른 시트를 글 칸의 커서 자리에 \'인물이름(시트 제목)\'으로 한 번에 넣어요.', 'reels.noSheets': '클라우드에 캐릭터 시트가 없어요 — PC 나도보드에서 [동기화]를 눌러 주세요. 받은 시트 묶음이 있으면 [공유받은 시트 넣기]로 넣어요. (19세 작품은 나도보드19에서 만들어요)',
     'reels.go': 'AI 영상 만들기', 'tip.reelsGo': 'AI 영상 만들기 (나도 AI, 유료)\n일반 영상은 입력한 대사에 한국어 목소리와 입 맞춤을 자동으로 적용해요. 비용은 시작 전에 확인할 수 있어요.',
     'reels.goYes': 'AI 영상 만들기', 'tip.reelsGoYes': 'AI 영상 만들기 (나도 AI, 유료)\n이 크레딧으로 영상을 만들어요.',
-    'reels.sirayRetry': '시레이로 다시 만들기', 'tip.reelsSirayRetry': '시레이로 다시 만들기\n같은 프롬프트와 시트로 Siray Wan 2.7 영상 요청을 한 번 보냅니다.',
-    'reels.sirayCost': '같은 프롬프트와 시트로 Siray Wan 2.7에 다시 요청해요. 성공하면 영상 {c}크레딧을 사용해요.',
-    'reels.sirayCostUnknown': '같은 프롬프트와 시트로 Siray Wan 2.7에 다시 요청해요. 성공하면 영상 크레딧을 사용해요.',
+    'reels.sirayRetry': '다시 만들기', 'tip.reelsSirayRetry': '다시 만들기\n같은 프롬프트와 시트로 같은 엔진에 영상 요청을 한 번 더 보내요.',
+    'reels.sirayCost': '같은 프롬프트와 시트로 같은 엔진에 다시 요청해요. 성공하면 영상 {c}크레딧을 사용해요.',
+    'reels.sirayCostUnknown': '같은 프롬프트와 시트로 같은 엔진에 다시 요청해요. 성공하면 영상 크레딧을 사용해요.',
     'reels.sirayNetwork': '서버가 요청을 받았는지 확인하지 못했어요. 같은 작업 번호로 다시 요청할 수 있어요.',
     'reels.confirm': '{s}초 세로 영상을 만들어요.\n영상 {c}크레딧 + 영상 프롬프트 쓰는 글 AI(쓴 만큼)가 들어요. (남은 크레딧 {left})',
     'reels.noText': '연출과 카메라를 적어 주세요.', 'reels.needSheet': '[시트 넣기]로 글에 캐릭터 시트를 하나 이상 넣어 주세요. 시트 없이 글만으로 만드는 영상은 준비 중이에요.',
@@ -1115,20 +1115,20 @@ const I18N = {
     'reels.rate': 'Rating', 'tip.reelsRate': 'Rating\nPick the rating of the video. [19+] only shows for accounts that passed the adult check.', 'reels.rate.all': 'General', 'reels.rate.19': '19+',
     'reels.rate.note': 'Select your own cloud sheet to use the name and age saved in its character settings.',
     'reels.rate.badSheet': 'Select the sheet again and check that an adult age is saved in its cloud character settings.',
-    'reels.sheetLimit': 'Siray video supports up to three character sheets.',
+    'reels.sheetLimit': 'This video engine supports up to three character sheets.',
     'reels.sheetAgeMissing': 'No age saved',
-    'fail.siray.submit': 'Submitting the Siray job', 'fail.siray.poll': 'Checking the Siray job status', 'fail.siray.render': 'Rendering the video at Siray', 'fail.siray.download': 'Downloading the Siray result',
+    'fail.siray.submit': 'Submitting the video job', 'fail.siray.poll': 'Checking the video job status', 'fail.siray.render': 'Rendering the video', 'fail.siray.download': 'Downloading the result',
     'block.too_many_rejects': 'Several requests in a row were blocked, so making images and videos is paused for now. You can use it again from {d}.',
     'block.policyWarning': 'Nado recorded {n} policy refusals in the last 24 hours and flagged them for review. You can still submit new work.',
     'block.admin_hold': 'The Nado team has paused image and video making for this account. Please contact support.',
     'block.adult_ban': 'Image and video making is stopped for this account because of a 19+ image policy violation. Please contact support.',
     'block.provider': 'The video provider declined the request.',
     'fail.stage': 'Failed step · {v}', 'fail.precheck': 'Preflight check', 'fail.text': 'Video prompt writing', 'fail.video': 'Video generation', 'fail.challenge': 'Challenge video generation', 'fail.refs': 'Reference image screening', 'fail.result': 'Generated video screening',
-    'fail.provider': 'Provider · {v}', 'fail.code': 'Error code · {v}', 'fail.job': 'Job ID for support · {v}', 'fail.http': 'Provider HTTP status · {v}', 'fail.refund': '{n} credits were returned.',
+    'fail.provider': 'Failed attempt · #{n}', 'fail.code': 'Error code · {v}', 'fail.job': 'Job ID for support · {v}', 'fail.http': 'Provider HTTP status · {v}', 'fail.refund': '{n} credits were returned.',
     'fail.unknown': 'The provider did not specify what triggered the refusal.', 'fail.invalid': 'The provider could not accept the request. This code alone does not identify a request format problem or a policy refusal.',
     'fail.policy': 'The request was declined by the provider’s content policy checks.', 'fail.inputText': 'The provider code identifies the input prompt.', 'fail.inputImage': 'The provider code identifies a reference image.', 'fail.output': 'The provider code identifies the generated output.',
     'fail.tgt.prompt': 'The provider reply points to the video prompt (text).', 'fail.tgt.image': 'The provider reply points to the first frame or a reference image.', 'fail.tgt.output': 'The provider reply points to the generated video.', 'fail.tgt.multiple': 'The provider reply points to both the text and an image.',
-    'fail.msg': 'Provider reply · {v}', 'fail.fallback': 'Declined by {from}, so we tried once more with {to}.',
+    'fail.msg': 'Provider reply · {v}', 'fail.fallback': 'Declined on the first attempt, so we tried once more on a second attempt.', 'fail.host': 'engine',
     'fail.resultMinor': 'Nado screening detected someone who appeared underage.', 'fail.resultExplicit': 'Nado screening detected nudity or sexual content that cannot be shown.', 'fail.unchecked': 'The safety check could not be completed.',
     'fail.timeout': 'The provider took too long to return a result.', 'fail.request': 'The provider could not process the generation request.', 'fail.down': 'The provider did not respond or could not be reached.',
     'paid.none': 'No credits were used.', 'paid.videoNone': 'No video credits were used.', 'paid.videoBack': 'Your video credits were returned.', 'paid.textBack': 'Your text AI credits were returned.', 'paid.text': 'The text AI credits for writing the video prompt were already used.',
@@ -1175,7 +1175,7 @@ const I18N = {
     'mk.g.kr': 'Korea', 'tip.mk.g.kr': 'Korea\nKorean makeup styles. Tap to fold or unfold.', 'mk.g.cn': 'China', 'tip.mk.g.cn': 'China\nChinese makeup styles. Tap to fold or unfold.',
     'mk.g.us': 'USA', 'tip.mk.g.us': 'USA\nAmerican makeup styles. Tap to fold or unfold.', 'mk.g.jp': 'Japan', 'tip.mk.g.jp': 'Japan\nGyaru, jirai-kei, stage and period makeup styles. Tap to fold or unfold.',
     'mk.sub': '{w}: {n} variations', 'tip.mk.sub': 'Variations\nMakeup styles based on the base look with different colors and textures. Tap to fold or unfold.',
-    'cp.auto': 'Auto: {w} ({why})', 'cp.autoN': '{n} people in the picked sheets', 'cp.autoWord': '\'{w}\' in the text', 'tip.cpAuto': 'Auto people in frame\nIf you do not pick people in frame, it is set from the text and the picked character sheets: 1 person is a single shot, 2 a two shot, 3 a three shot, 4 or more or words like \'group, everyone, guests\' a group shot, and words like \'people, crowd, passers-by\' a crowd shot. The name is added to the camera text when making. A value you pick always wins.', 'cp.open': 'Pick starting framing', 'tip.cpOpen': 'Pick starting framing\nPick one each for shot size, people in frame, camera height, facing, composition and shot purpose, and put them at the start of the camera text. No AI or credits.', 'cp.title': 'Pick starting framing', 'cp.why': 'Pick one per group and their names go at the start of the camera text, separated by commas. Choose [Not set] to remove one. Text you wrote stays as it is.', 'cp.none': 'Not set', 'cp.apply': 'Put in', 'tip.cpApply': 'Put in\nPuts the picked names at the start of the camera text. Names picked before are replaced by the new picks.', 'cp.g.size': 'Shot size', 'tip.cp.g.size': 'Shot size\nPick how large the person or subject appears. Choose [Not set] to remove it.', 'cp.g.frame': 'People in frame', 'tip.cp.g.frame': 'People in frame\nPick how many people share the frame and how (single, two, three, group, crowd, over the shoulder, dirty single). Choose [Not set] to remove it.', 'cp.g.height': 'Camera height and viewpoint', 'tip.cp.g.height': 'Camera height and viewpoint\nPick the camera height and angle (eye, shoulder, hip, knee or ground level, high and low, bird’s-eye, worm’s-eye, Dutch, first-person, aerial). Choose [Not set] to remove it.', 'cp.g.face': 'Facing', 'tip.cp.g.face': 'Facing\nPick which way the person faces in the frame (front, three-quarter left or right, profile, from behind). Choose [Not set] to remove it.', 'cp.g.comp': 'Composition', 'tip.cp.g.comp': 'Composition\nPick where and how the subject sits in the frame (centered, symmetrical, thirds, negative space, mirror, frame within a frame, foreground framing, silhouette, split screen). Choose [Not set] to remove it.', 'cp.g.purpose': 'Shot purpose', 'tip.cp.g.purpose': 'Shot purpose\nPick the job this scene does in the story (establishing, master, insert, reaction, cutaway, reverse). Choose [Not set] to remove it.',
+    'cp.auto': 'Auto: {w} ({why})', 'cp.autoN': '{n} people in the picked sheets', 'cp.autoWord': '\'{w}\' in the text', 'tip.cpAuto': 'Auto people in frame\nIf you do not pick people in frame, it is set from the text and the picked character sheets: 1 person is a single shot, 2 a two shot, 3 a three shot, 4 or more or words like \'group, everyone, guests\' a group shot, and words like \'people, crowd, passers-by\' a crowd shot. The name is added to the camera text when making. A value you pick always wins.', 'cp.open': 'Pick starting framing', 'tip.cpOpen': 'Pick starting framing\nPick one each for shot size, people in frame, camera height, facing, composition and shot purpose, and put them at the start of the camera text. No AI or credits.', 'cp.title': 'Pick starting framing', 'cp.why': 'Pick one per group and their names go at the start of the camera text, separated by commas. Choose [Not set] to remove one. Text you wrote stays as it is.', 'cp.none': 'Not set', 'cp.apply': 'Put in', 'tip.cpApply': 'Put in\nPuts the picked names at the start of the camera text. Names picked before are replaced by the new picks.', 'cp.g.size': 'Shot size', 'tip.cp.g.size': 'Shot size\nPick how large the person or subject appears. Choose [Not set] to remove it.', 'cp.g.frame': 'People in frame', 'tip.cp.g.frame': 'People in frame\nPick how many people share the frame and how (single, two, three, group, crowd, over the shoulder, dirty single). Choose [Not set] to remove it.', 'cp.g.height': 'Camera height and viewpoint', 'tip.cp.g.height': 'Camera height and viewpoint\nPick the camera height and angle (eye, shoulder, hip, knee or ground level, high and low, bird’s-eye, worm’s-eye, Dutch, first-person, aerial). Choose [Not set] to remove it.', 'cp.g.face': 'Facing', 'tip.cp.g.face': 'Facing\nPick which way the person faces in the frame (front, three-quarter left or right, profile, from behind). Choose [Not set] to remove it.', 'cp.g.comp': 'Composition', 'tip.cp.g.comp': 'Composition\nPick where and how the subject sits in the frame (centered, symmetrical, thirds, negative space, mirror, frame within a frame, foreground framing, silhouette, split screen). Choose [Not set] to remove it.', 'cp.g.shoot': 'Shooting style', 'tip.cp.g.shoot': 'Shooting style\nPick whether the subject films their own face (selfie) or their reflection (mirror selfie). Clearing it keeps the shot size and camera move. A gaze set in the script wins. Choose [Not set] to remove it.', 'cp.g.purpose': 'Shot purpose', 'tip.cp.g.purpose': 'Shot purpose\nPick the job this scene does in the story (establishing, master, insert, reaction, cutaway, reverse). Choose [Not set] to remove it.',
     'reels.f.cam': 'Camera', 'reels.ph.cam': 'Starts on a full shot and pulls back, following her', 'tip.reelsFCam': 'Camera (required)\nShot size (face, upper body, full body) and movement (still, follow, push in, pull back).',
     'reels.f.mood': 'Mood & light', 'reels.ph.mood': 'Warm sunset light, gentle waves', 'tip.reelsFMood': 'Mood & light\nColor, light, weather and feel.',
     'reels.f.line': 'Lines & sound', 'reels.ph.line': 'Nadori: "Come with me!" (waves)', 'tip.reelsFLine': 'Lines & sound (optional)\nWhat people say or what can be heard.',
@@ -1194,9 +1194,9 @@ const I18N = {
     'reels.pickT': 'Pick a sheet', 'tip.reelsPickOne': 'Pick sheet\nTap to pick, tap again to drop. You can pick several; they are numbered in the order picked.', 'reels.put': 'Insert sheets', 'reels.putN': 'Insert sheets ({n})', 'tip.reelsPut': 'Insert sheets\nPut the picked sheets in the text at the cursor as \'Name(sheet title)\' all at once.', 'reels.noSheets': 'No character sheets in the cloud. Press [Sync] in NadoBoard on PC. If you received a sheet bundle, add it with [Add shared sheets]. (19+ works are made in NadoBoard 19)',
     'reels.go': 'AI make video', 'tip.reelsGo': 'AI make video (Nado AI, paid)\nGeneral reels include Korean speech and lip sync for dialogue. Review costs before starting.',
     'reels.goYes': 'AI make video', 'tip.reelsGoYes': 'AI make video (Nado AI, paid)\nMake the video for these credits.',
-    'reels.sirayRetry': 'Retry with Siray', 'tip.reelsSirayRetry': 'Retry with Siray\nSend the same prompt and sheets to Siray Wan 2.7 once.',
-    'reels.sirayCost': 'Retry the same prompt and sheets with Siray Wan 2.7. A successful video uses {c} credits.',
-    'reels.sirayCostUnknown': 'Retry the same prompt and sheets with Siray Wan 2.7. A successful video uses video credits.',
+    'reels.sirayRetry': 'Make again', 'tip.reelsSirayRetry': 'Make again\nSends the same prompt and sheets to the same engine once more.',
+    'reels.sirayCost': 'Retry the same prompt and sheets with the same engine. A successful video uses {c} credits.',
+    'reels.sirayCostUnknown': 'Retry the same prompt and sheets with the same engine. A successful video uses video credits.',
     'reels.sirayNetwork': 'We could not confirm that the server received the request. You can retry with the same job number.',
     'reels.confirm': 'Make a {s}-second vertical video.\nVideo {c} credits + text AI for the video prompt (as used). ({left} credits left)',
     'reels.noText': 'Write the directing and camera.', 'reels.needSheet': 'Put at least one character sheet in the text with [Insert sheet]. Videos from text alone, with no sheet, are coming soon.',
@@ -2790,7 +2790,9 @@ async function failDlg(e, step, retry) {
   if (video && y.refund) creditLines.push(t('paid.text'));
   const paid = creditLines.join(' ');
   const providerStage = ['submit', 'poll', 'render', 'download'].includes(y.providerStage) ? t('fail.siray.' + y.providerStage) : '';
-  const evidence = [t('fail.stage', { v: stage === 'video' && providerStage ? providerStage : t('fail.' + stage) }), name ? t('fail.provider', { v: [name, model].filter(Boolean).join(' / ') }) : '',
+  // 12-27 총괄26(대표님 "유저는 호스팅 회사를 못고르고 엔진만"): 작가 화면엔 회사·호스팅 이름 대신 몇 번째 시도인지만(공급사 답 속 회사 이름도 '엔진'으로)
+  const fbx = y.fallback && typeof y.fallback === 'object' && safeCode(y.fallback.from) && safeCode(y.fallback.to);
+  const evidence = [t('fail.stage', { v: stage === 'video' && providerStage ? providerStage : t('fail.' + stage) }), name || model ? t('fail.provider', { n: fbx ? 2 : 1 }) : '',
     t('fail.code', { v: [safeCode(e.code), reason, code].filter((v, i, a) => v && a.indexOf(v) === i).join(' / ') || 'ai_failed' }),
     Number.isInteger(y.providerStatus) ? t('fail.http', { v: y.providerStatus }) : '', safeCode(e.jobId) ? t('fail.job', { v: e.jobId }) : ''];
   if (Number.isInteger(y.policyWarning?.count)) evidence.push(t('block.policyWarning', { n: y.policyWarning.count }));
@@ -2798,8 +2800,8 @@ async function failDlg(e, step, retry) {
   const fb = y.fallback && typeof y.fallback === 'object' ? y.fallback : null;
   const pMsg = typeof y.providerMessage === 'string' ? y.providerMessage : typeof fb?.providerMessage === 'string' ? fb.providerMessage : '';
   const target = ['prompt', 'image', 'output', 'multiple'].includes(y.providerRejectedTarget) ? y.providerRejectedTarget : ['prompt', 'image', 'output', 'multiple'].includes(fb?.providerRejectedTarget) ? fb.providerRejectedTarget : '';
-  if (fb && safeCode(fb.from) && safeCode(fb.to)) evidence.push(t('fail.fallback', { from: fb.from, to: fb.to }));
-  if (pMsg) evidence.push(t('fail.msg', { v: pMsg.replace(/\s+/g, ' ').slice(0, 320) }));
+  if (fbx) evidence.push(t('fail.fallback'));
+  if (pMsg) evidence.push(t('fail.msg', { v: pMsg.replace(/\b(?:siray|deepinfra|fal(?:\.ai)?|brioi|wan ?api|wavespeed)\b/gi, t('fail.host')).replace(/\s+/g, ' ').slice(0, 320) }));
   let who = '', why = '';
   if (reason === 'PROVIDER_ASPECT') {
     const dimensions = /^\d{1,5}×\d{1,5}$/.test(y.outputDimensions || '') ? y.outputDimensions : '';
@@ -2868,7 +2870,7 @@ const CAMP = [['size', 'els:익스트림 롱샷:Extreme long shot|ls:롱샷:Long
   ['height', 'eye:아이 레벨:Eye level:눈높이|shoulderLv:어깨 높이:Shoulder level|hipLv:허리 높이:Hip level|kneeLv:무릎 높이:Knee level|groundLv:지면 높이:Ground level|high:하이 앵글:High angle|xhigh:극단 하이 앵글:Extreme high angle|low:로우 앵글:Low angle|xlow:극단 로우 앵글:Extreme low angle|bird:버즈아이:Bird’s-eye view:탑샷:Top shot|worm:웜즈아이:Worm’s-eye view|dutch:더치 앵글:Dutch angle|fpvView:1인칭 시점:First-person view|aerialView:항공 시점:Aerial view'],
   ['face', 'front:정면:Facing front|q3L:왼쪽 45도:Three-quarter left|q3R:오른쪽 45도:Three-quarter right|profile:옆모습:Side profile|back:뒷모습:From behind'],
   ['comp', 'center:중앙 구도:Centered|sym:대칭 구도:Symmetrical|thirdL:왼쪽 삼분할:Left third|thirdR:오른쪽 삼분할:Right third|space:여백 강조:Negative space|mirror:거울 반사:Mirror reflection|fif:프레임 속 프레임:Frame within a frame|fgBlock:전경 가림:Foreground framing|silhouette:실루엣:Silhouette|split:분할 화면:Split screen'],
-  ['purpose', 'est:설정 샷:Establishing shot|master:마스터샷:Master shot|insert:인서트 샷:Insert (detail):디테일샷:Detail shot|reaction:리액션샷:Reaction shot|cutaway:컷어웨이:Cutaway|reverse:역숏:Reverse shot']]
+  ['purpose', 'est:설정 샷:Establishing shot|master:마스터샷:Master shot|insert:인서트 샷:Insert (detail):디테일샷:Detail shot|reaction:리액션샷:Reaction shot|cutaway:컷어웨이:Cutaway|reverse:역숏:Reverse shot'], ['shoot', 'mirrorSelfie:거울 셀카:Mirror selfie|selfie:셀카:Selfie'] /* 12-27 촬영 방식(Codex 셀카 자료) — 거울 셀카 먼저, 이름 찾기도 긴 이름 먼저 */]
   .map(([g, s]) => ({ g, items: s.split('|').map(x => { const [k, ko, en, ...alt] = x.split(':'); return { k, ko, en, alt }; }) }));
 const campName = x => uiLang === 'ko' ? x.ko : x.en; // 카메라 글에 적는 이름(PC campName과 같음)
 function campFind(items, s) { // 글 속 이름(한·영) → { item, word } — 긴 이름 먼저

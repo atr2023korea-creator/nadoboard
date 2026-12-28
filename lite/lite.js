@@ -125,12 +125,59 @@
   const est = k => status.prices && status.prices[k] ? status.prices[k] : 0;
   // 12-26 엔진 고르기 (대표님 "라이트도 유저가 고른 엔진에 따라 생산 한도 최대치로"·"무료는 10초 그대로"): 목록은 서버 /v1/me의 imageEngineCatalog(cut·sheet)·videoEngineCatalog를 그대로 읽는다.
   //   라이트는 일반만(19 묶음 adult-·Spicy, 나도메모 전용 memo-는 뺌, 서버도 받지 않음). 고르지 않으면 서버 기본 엔진·영상 10초
-  let cat = { cut: [], sheet: [], video: [] };
+  let cat = { cut: [], sheet: [], video: [] }, rawCat = { cut: [], sheet: [], video: [] };
   const liteEng = r => r && typeof r.k === 'string' && !/^(?:adult-|memo-)|spicy/i.test(r.k) && !r.paused;
-  async function loadCat() {
-    try { const me = await A.call('GET', '/v1/me'), ic = me.imageEngineCatalog || {}; cat = { cut: (ic.cut || []).filter(liteEng), sheet: (ic.sheet || []).filter(liteEng), video: (me.videoEngineCatalog || []).filter(liteEng) }; } catch { }
+  /* 12-27 대표님 "유저는 호스팅 회사를 못고르고 엔진만 고를 수 있게 하자"(총괄26, 요금제 약속 작품 수와 엔진 값 시비 막기, PC 1c3300d4와 같은 규칙):
+     같은 모델이 호스팅마다 따로 오던 줄을 모델 한 줄로 합치고, 이름에 호스팅 회사 이름을 쓰지 않는다.
+     모델 묶음 = 서버 줄의 model 값(서버가 보내면) → 서버 model-hosts 표와 같은 아래 표 → 호스팅·방식 말을 뺀 이름.
+     합친 줄의 k는 서버 차례의 첫 호스팅 id(서버가 같은 모델의 다른 호스팅으로 넘김), 값(perSec·credits)은 비싼 쪽, 길이·여러 컷은 넓은 쪽.
+     예전에 호스팅이 붙은 id를 고른 설정은 그 모델 줄로 읽고, 목록이 오면 그 값으로 바꿔 저장.
+     12-27 서버 84b096d5부터(PC dbb32d66과 같은 규칙): 서버가 모델 이름 k(wan-3.0·happywan·wan-2.7)나 줄의 model 값을 주면 그 이름으로 보내고,
+     /v1/pricing에 videoModels(모델 하나에 값 하나 = 서버가 세는 가장 싼 값)가 오면 그 값을 그대로 보여 줌. 없을 때만 위처럼 비싼 쪽 값과 첫 호스팅 id */
+  const ENG_HOSTS = 'fal|deepinfra|siray|brioi|wan ?api|wavespeed', ENG_WAY = /\s*(?:I2V|R2V|T2V|그림→영상|참고 그림→영상|글→영상)(?=\s*(?:·|$))/i;
+  const ENG_MODEL = { 'brioi-wan3': 'wan-3.0', 'wanapi-wan3': 'wan-3.0', 'wan-3.0': 'wan-3.0', 'wan-3.0-fal': 'wan-3.0', happywan: 'happywan', 'happywan-fal-r2v': 'happywan', 'happywan-fal-i2v': 'happywan',
+    'wan-2.7': 'wan-2.7', 'wan-2.7-r2v': 'wan-2.7', 'wan-2.7-i2v-di': 'wan-2.7', 'siray-wan-2.7': 'wan-2.7', 'siray-wan-2.7-r2v': 'wan-2.7', 'siray-wan-2.7-i2v': 'wan-2.7', 'siray-wan-2.7-t2v': 'wan-2.7',
+    'qwen-image-3-pro': 'qwen-image-3-pro', 'siray-qwen-image-3-pro': 'qwen-image-3-pro', 'seedream-5.0-pro-di': 'seedream-5.0-pro', 'siray-seedream-5-pro': 'seedream-5.0-pro', 'seedream-5-flash': 'seedream-5.0-flash', 'siray-seedream-5-flash': 'seedream-5.0-flash' };
+  const engNoHost = x => {
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, engNoHost(v)]));
+    if (typeof x !== 'string') return x;
+    return x.replace(new RegExp('\\s*[(（]\\s*(?:' + ENG_HOSTS + ')\\s*[)）]', 'gi'), '').replace(new RegExp('\\s*[·/,-]\\s*(?:' + ENG_HOSTS + ')\\b(?!\\s*\\w)', 'gi'), '').replace(new RegExp('\\b(?:' + ENG_HOSTS + ')\\s+(?=\\S)', 'gi'), '').replace(/\s{2,}/g, ' ').trim();
+  };
+  const engModelKey = r => {
+    if (!r) return ''; if (typeof r.model === 'string' && r.model) return r.model;
+    const id = String(r.k || '').replace(/^catalog-/, ''); if (ENG_MODEL[id]) return ENG_MODEL[id];
+    const lb = engNoHost(r.label), nm = String((lb && typeof lb === 'object' ? lb.en || lb.ko : lb) || id).split(' · ')[0].replace(/\s*(?:I2V|R2V|T2V|그림→영상|참고 그림→영상|글→영상)\s*$/i, '');
+    return nm.toLowerCase().replace(/[\s_-]+/g, '') || id;
+  };
+  function engMerge(rows) {
+    const out = [], by = new Map();
+    for (const r of rows) {
+      const m = engModelKey(r), o = by.get(m);
+      if (!o) { const n = { ...r, label: engNoHost(r.label), model: m, hostKeys: [r.k] }; by.set(m, n); out.push(n); continue; }
+      o.hostKeys.push(r.k); if (o.hostKeys.length === 2 && o.label && typeof o.label === 'object') o.label = Object.fromEntries(Object.entries(o.label).map(([k, v]) => [k, String(v).replace(ENG_WAY, '')])); // 방식만 다른 호스팅 줄이면 방식 말도 뺌
+      for (const f of ['perSec', 'credits', 'maxSec']) if (typeof r[f] === 'number' && !(o[f] >= r[f])) o[f] = r[f];
+      if (r.multiShot === true) o.multiShot = true;
+    }
+    for (const o of out) { const own = o.hostKeys.find(k => k === o.model); if (own) o.k = own; else if (typeof o.model === 'string' && rows.some(r => r.model === o.model)) o.k = o.model; } // 서버가 준 모델 이름으로 보냄
+    return out;
   }
-  const engOf = kind => { const k = (prefs.eng || {})[kind] || ''; return cat[kind].some(r => r.k === k) ? k : ''; };
+  const engCanon = (kind, v) => {
+    const rows = cat[kind]; if (!v || !rows.length || rows.some(r => r.k === v)) return v;
+    const hit = rows.find(r => (r.hostKeys || []).includes(v)); if (hit) return hit.k;
+    const raw = rawCat[kind].find(r => r.k === v), m = raw ? engModelKey(raw) : ENG_MODEL[String(v).replace(/^catalog-/, '')], h2 = m && rows.find(r => r.model === m);
+    return h2 ? h2.k : v;
+  };
+  async function loadCat() {
+    try {
+      const me = await A.call('GET', '/v1/me'), ic = me.imageEngineCatalog || {};
+      rawCat = { cut: (ic.cut || []).filter(liteEng), sheet: (ic.sheet || []).filter(liteEng), video: (me.videoEngineCatalog || []).filter(liteEng) };
+      cat = { cut: engMerge(rawCat.cut), sheet: engMerge(rawCat.sheet), video: engMerge(rawCat.video) };
+      try { const vm = (await A.call('GET', '/v1/pricing')).videoModels || {}; for (const r of cat.video) { const p = vm[r.model] || vm[r.k]; if (p && typeof p.perSec === 'number') r.perSec = p.perSec; } } catch { } // 서버가 세는 모델 값 그대로
+      const en = { ...(prefs.eng || {}) }; let ch = false; for (const k of ['cut', 'sheet', 'video']) { const c = engCanon(k, en[k]); if (c && c !== en[k]) { en[k] = c; ch = true; } }
+      if (ch) { prefs.eng = en; savePrefs(); }
+    } catch { }
+  }
+  const engOf = kind => { const k = engCanon(kind, (prefs.eng || {})[kind] || ''); return cat[kind].some(r => r.k === k) ? k : ''; };
   const vRow = () => cat.video.find(r => r.k === engOf('video')) || null;
   const secMax = () => { const r = vRow(); return r ? Math.max(2, r.maxSec || 10) : 10; };
   const secNow = () => vRow() ? Math.max(2, Math.min(secMax(), Math.round(+(prefs.eng || {}).sec || 10))) : 10;
@@ -141,7 +188,7 @@
   const filmCost = (c, sec) => { const r = vRow(), n = sec || (c ? vsecOf(c) : secNow()); return r && r.perSec ? Math.round(r.perSec * n) : est('video'); };
   const engBody = kind => engOf(kind) ? { engine: engOf(kind) } : {};
   const vidBody = sec => ({ ...(engOf('video') ? { videoEngine: engOf('video') } : {}), seconds: sec || secNow() });
-  const engName = r => (r.label && (r.label[prefs.lang] || r.label.ko)) || r.k;
+  const engName = r => { const lb = engNoHost(r.label); return String((lb && typeof lb === 'object' ? lb[prefs.lang] || lb.ko : lb) || engNoHost(r.k)); }; // 12-27 호스팅 회사 이름 없이
   const pcLink = () => '<a class="btn" href="../download.html" data-tip="' + esc(t('tip.getPc')) + '">' + t('getPc') + '</a>';
 
   // ---- 가운데 창 (오류도 여기, 작은 글씨로 띄우지 않음) ----
@@ -472,7 +519,7 @@
     const r = vRow(), valid = multi ? s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()) : null, sec = multi ? multiSec(valid) : vsecOf(c), cost = filmCost(c, sec);
     const secs = []; for (let x = 2; x <= secCap(); x++) secs.push(x);
     const line = [r ? engName(r) : t('eng.auto'), t('eng.secN', { s: sec }), t('v.res'), work.mode === 2 ? '16:9' : '9:16', t('v.sound'), cost ? t('est', { n: cost }) : ''].filter(Boolean).join(' · ');
-    const was = c.film && c.film.src, now = srcOf(c, sec), diff = was ? SRC_KEYS.filter(([x]) => (was[x] ?? '') !== (now[x] ?? '')).map(([, l]) => t(l)) : [];
+    const was = c.film && c.film.src, now = srcOf(c, sec), diff = was ? SRC_KEYS.filter(([x]) => (x === 'eng' ? engCanon('video', was[x] || '') : was[x] ?? '') !== (now[x] ?? '')).map(([, l]) => t(l)) : [];
     return '<fieldset class="vbox"><legend>' + esc(t('v.title')) + '</legend><p class="vline" tabindex="0" data-tip="' + esc(t('tip.vline')) + '">' + esc(line) + '</p>' +
       '<div class="row wrap camrow">' + (multi ? '<p class="sub grow">' + esc(t('v.multiLen', { s: sec, n: valid.length })) + '</p>' : '<div class="grow"><label for="f-vsec' + k + '">' + esc(t('v.len')) + '</label><select id="f-vsec' + k + '" data-cutf="vsec:' + k + '" data-tip="' + esc(t('tip.vsec', { s: S.secOf(c) })) + '">' + secs.map(x => '<option value="' + x + '"' + (x === sec ? ' selected' : '') + '>' + esc(t('eng.secN', { s: x })) + (work.mode === 2 && x === Math.round(S.secOf(c)) ? ' · ' + esc(t('v.scriptSec')) : '') + '</option>').join('') + '</select></div>') +
       '<div class="grow"><label for="f-vmode' + k + '">' + esc(t('v.mode')) + '</label><select id="f-vmode' + k + '" data-tip="' + esc(t('tip.vmode')) + '"><option>' + esc(t('v.mode.auto')) + '</option>' + ['first', 'sheet', 'text'].map(x => '<option disabled>' + esc(t('v.mode.' + x)) + ' · ' + esc(t('v.soon')) + '</option>').join('') + '</select></div>' +

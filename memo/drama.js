@@ -475,7 +475,7 @@
      끝나거나 실패한 한 줄은 맨 위 줄에서 바로 지워졌다 → 누르자마자 '비용 확인 중'을 띄우고 마지막 결과를 남김 + 한 줄 알림 */
   function redoResult(scene,label) {
     if (!state.draft?.scenes.includes(scene)) return;
-    if (scene.failed) toast(t('redo.fail',{s:label,m:scene.failureMessage || scene.failed}));
+    if (scene.failed) rlFail({ code: scene.failed, message: scene.failureMessage }); // 12-28 실패는 나도보드처럼 가운데 창(작은 알림 X)
     else if (scene.dubbed && !stale(scene) && !scene.queued) toast(t('redo.done',{s:label}));
   }
   // 플레이어 아래 버튼(12-22): 쓸 수 없으면 까닭 한 줄(크레딧 안 씀). 빈 글이면 쓸 수 있음

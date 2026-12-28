@@ -196,8 +196,10 @@ const MemoDub = (() => {
   // 서버 작업 실패 까닭: 코드 + 서버 문구(있으면) + 막은 곳·까닭(why.by·why.reason) 그대로 한 줄
   const serverWhy = job => {
     const w = job.why || {}, refund = w.refund === 'refunded' ? L('크레딧 돌려드림','credits refunded') : w.refund === 'not_charged' ? L('크레딧 안 빠짐','not charged') : w.refund ? String(w.refund) : '';
-    return [job.error || 'ai_failed', job.message, w.provider, w.model, w.reason, w.providerStatus ? String(w.providerStatus) : '', w.providerCode != null ? String(w.providerCode) : '', w.stage, w.detail, w.by, refund] // 12-22 서버가 입맞춤 실패에 model·providerStatus·detail도 줌
-      .filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()).filter((x,i,a) => a.indexOf(x) === i).join(' · ');
+    // 12-28 대표님 "나도보드와 같게 라이트와 메모도 바꿔": 작가 화면엔 호스팅 회사 이름을 쓰지 않음(w.provider 뺌, 모델 id·문구 속 회사 이름은 '엔진')
+    const noHost = x => typeof x === 'string' ? x.replace(/^(?:siray|deepinfra|fal|brioi|wanapi|wavespeed)[-_]/i, '').replace(/\b(?:siray|deepinfra|fal(?:\.ai)?|brioi|wan ?api|wavespeed)\b/gi, t('fail.host')) : x;
+    return [job.error || 'ai_failed', job.message, w.model, w.reason, w.providerStatus ? String(w.providerStatus) : '', w.providerCode != null ? String(w.providerCode) : '', w.stage, w.detail, w.by, refund] // 12-22 서버가 입맞춤 실패에 model·providerStatus·detail도 줌
+      .filter(x => typeof x === 'string' && x.trim()).map(x => noHost(x.trim())).filter((x,i,a) => a.indexOf(x) === i).join(' · ');
   };
   // 말하는 사람 이름 ↔ 시트: 이름 그대로·'이름(시트 제목)'·성 뺀 이름(나도희 → 도희, 철칙과 같음)
   const sameVoice = (name, r) => { const n = String(name || '').replace(/\s*[(（].*$/,'').trim(), who = String(r?.who || '').trim();

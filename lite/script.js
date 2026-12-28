@@ -17,7 +17,8 @@
      [샷 크기] 무리는 지금처럼 c.shot, 나머지 다섯 무리는 c.cp = { frame, height, face, comp, purpose }. 안 고르면 지금과 같음.
      예전에 c.shot에 둔 투샷·오버 더 숄더(인물 구성)·설정 샷·인서트(연출 목적)·버즈아이(높이·시점)는 불러올 때 제 무리로 옮긴다 */
   const GROUPS = [['size', 'els ls fs mls cowboy ms mcu cu bcu ecu macro'], ['frame', 'single two three group crowd ots dirty'], ['height', 'eye shoulderLv hipLv kneeLv groundLv high xhigh low xlow bird worm dutch fpvView aerialView'],
-    ['face', 'front q3L q3R profile back'], ['comp', 'center sym thirdL thirdR space mirror fif fgBlock silhouette split'], ['purpose', 'est master insert reaction cutaway reverse']].map(([g, ks]) => ({ g, keys: ks.split(' ') }));
+    ['face', 'front q3L q3R profile back'], ['comp', 'center sym thirdL thirdR space mirror fif fgBlock silhouette split'], ['purpose', 'est master insert reaction cutaway reverse'],
+    ['shoot', 'mirrorSelfie selfie']].map(([g, ks]) => ({ g, keys: ks.split(' ') }));
   const groupOf = k => (GROUPS.find(G => G.keys.includes(k)) || {}).g || '';
   const pickOf = (c, g) => (g === 'size' ? c && c.shot : c && c.cp && c.cp[g]) || '';
   const pickKeys = c => GROUPS.map(G => pickOf(c, G.g)).filter(k => k && groupOf(k)); // 무리 차례대로 고른 키
@@ -36,6 +37,10 @@
     center: 'Center the subject in the frame.', sym: 'Symmetrical composition, with the scene balanced evenly on both sides.', thirdL: 'Place the subject on the left third of the frame.', thirdR: 'Place the subject on the right third of the frame.', space: 'Leave wide open space around the subject so the empty area dominates the frame.', mirror: 'Show the subject together with their reflection in a mirror or reflective surface.', fif: 'Frame the subject inside a frame formed by an element already present in the scene.', fgBlock: 'Place an existing foreground element partly across the frame, with the subject seen beyond it.', silhouette: 'Silhouette. The subject appears as a dark shape against a bright background.', split: 'Split-screen composition, with the frame divided into separate panels.',
     master: 'Master shot. A wide frame covering the whole scene with every character in it.', reaction: 'Reaction shot. Frame the listening character\'s face and response.', cutaway: 'Cutaway to a related detail or place apart from the main action.', reverse: 'Reverse shot from the opposite side, facing the person the previous cut looked at.' };
   // 연출 칸에 붙는 한 줄. 서버가 '카메라:' 줄은 걷어 내므로 다른 머리말로 둔다(서버 바꾸지 않음). AI 말로 고치기에서 돌아온 연출 글에서는 pickStrip으로 걷어 냄
+  /* 12-27 대표님 "지피티가 자료넘겨주면 만들어"(총괄26·영상·새해 담당 1227, Codex 연출나눔-1227 셀카 자료): [촬영 방식] 무리 — 거울 셀카(mirrorSelfie)·셀카(selfie), c.cp.shoot.
+     거울 셀카를 먼저 둠(이름 찾기도 긴 '거울 셀카' 먼저). 셀카는 렌즈 응시·폰은 화면 밖, 거울 셀카는 거울 속 모습과 손에 든 폰 한 대. 작가가 정한 시선이 이김(머리말). 긍정문만(철칙 9). 풀어도 샷 크기·무빙은 그대로(무리가 따로) */
+  Object.assign(PROMPT, { selfie: "Selfie taken by the subject at arm's length with the phone's front camera; the subject looks straight into the lens, and the phone stays just outside the frame.", mirrorSelfie: "Mirror selfie: the subject's reflection in a mirror, holding one smartphone up toward the mirror; the same single phone stays visible in the reflection throughout." });
+  const SHOOT_HEAD = '촬영 방식(작가가 고름, 이 영어 문장을 그림·영상 프롬프트에 한 번 그대로 넣음. 장면 글이나 연출 칸이 시선을 정하면 그 시선을 따름): ';
   const PICK_HEAD = '시작 구도(작가가 고름, 이 영어 문장을 그림 프롬프트에 한 번씩 그대로 넣음. 장면 글이 다른 구도·방향을 말하면 장면 글을 따름): ';
   /* 12-27 대표님 "등장인물의 숫자에 따른 변수도 고려해서 자동으로 … 사람들 이라고 적히면 다수"(총괄26, PC 6c8b7972 camAutoFrame과 같은 규칙):
      작가가 [인물 구성]을 안 골랐으면 장면 글·연출 칸(카메라 줄 빼고)으로 정한다 — 군중 낱말 = 군중샷, 무리 낱말 = 그룹샷, 그 밖에는 컷 인물 수 1 싱글·2 투·3 쓰리·4 이상 그룹.
@@ -58,14 +63,14 @@
     const who = (c.who || []).filter(Boolean), n = who.length ? new Set(who).size : new Set((people || []).map(p => p && p.name).filter(nm => nm && nameSaid(nm, txt))).size;
     return n ? { k: n === 1 ? 'single' : n === 2 ? 'two' : n === 3 ? 'three' : 'group', n } : null;
   }
-  const pickLine = (c, people) => { const s = srvShot(c), ps = pickKeys(c).filter(k => k !== s).map(k => PROMPT[k]).filter(Boolean), a = autoFrame(c, people);
-    return [ps.length ? PICK_HEAD + ps.join(' ') : '', a ? '인물 구성(대본 인물 수로 자동: ' + (a.w ? "대본에 '" + a.w + "'" : '대본 인물 ' + a.n + '명') + ', 이 영어 문장을 그림 프롬프트에 한 번 넣음. 장면 글이 다르면 장면 글을 따름): ' + PROMPT[a.k] : ''].filter(Boolean).join('\n'); };
+  const pickLine = (c, people) => { const s = srvShot(c), ps = pickKeys(c).filter(k => k !== s && groupOf(k) !== 'shoot').map(k => PROMPT[k]).filter(Boolean), a = autoFrame(c, people), sh = pickOf(c, 'shoot');
+    return [ps.length ? PICK_HEAD + ps.join(' ') : '', sh && PROMPT[sh] ? SHOOT_HEAD + PROMPT[sh] : '', a ? '인물 구성(대본 인물 수로 자동: ' + (a.w ? "대본에 '" + a.w + "'" : '대본 인물 ' + a.n + '명') + ', 이 영어 문장을 그림 프롬프트에 한 번 넣음. 장면 글이 다르면 장면 글을 따름): ' + PROMPT[a.k] : ''].filter(Boolean).join('\n'); };
   // 12-27 협업 시안 '샷과 초점'(대표님 "니가 라이트에 필요한 부분만 적용해서", 총괄26·영상·새해 담당 1227): 초점 대상(작가가 적음). 시작 대상은 그림·영상 모두, 끝 대상은 영상에만(다르면 초점이 옮겨 감)
   const focusLine = (c, video) => { const a = String(c && c.ff || '').trim().slice(0, 40), b = video ? String(c && c.ft || '').trim().slice(0, 40) : '';
     if (a && b && a !== b) return '초점 이동(작가가 고름, 영상에만. 이 영어 문장을 영상 프롬프트에 한 번 넣음): the shot opens in sharp focus on ' + a + ', then a slow rack focus shifts the focus to ' + b + '.';
     if (!a && b) return '초점 이동(작가가 고름, 영상에만. 이 영어 문장을 영상 프롬프트에 한 번 넣음): a slow rack focus ends in sharp focus on ' + b + '.';
     return a ? '시작 초점(작가가 고름, 이 영어 문장을 프롬프트에 한 번 넣음): sharp focus on ' + a + '.' : ''; };
-  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성|시작 초점|초점 이동|메이크업)\s*[(（:]/.test(x)).join('\n').trim();
+  const pickStrip = d => String(d || '').split('\n').filter(x => !/^\s*(?:시작 구도|인물 구성|시작 초점|초점 이동|촬영 방식|메이크업)\s*[(（:]/.test(x)).join('\n').trim();
   function fixCam(w) { (w && w.scenes || []).forEach(sc => (sc.cuts || []).forEach(c => {
     if (c.shot in OLD.shot) c.shot = OLD.shot[c.shot]; if (c.move in OLD.move) c.move = OLD.move[c.move];
     if (c.shot && groupOf(c.shot) !== 'size') { const k = c.shot; delete c.shot; if (groupOf(k) && !pickOf(c, groupOf(k))) setPick(c, k); }

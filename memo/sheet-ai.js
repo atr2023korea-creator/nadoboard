@@ -101,7 +101,9 @@
     if (!req?.tier || !(req.provider || req.engine) || !Object.entries(req).every(([k,v]) =>
       ['tier','provider','engine'].includes(k) && typeof v === 'string' && /^[\w.-]+$/.test(v))
       || !Number.isInteger(row.maxRefs) || row.maxRefs < n || !Number.isSafeInteger(row.credits) || row.credits <= 0) unavailable();
-    return {req,cost:row.credits,model:row.label?.[prefs.lang] || row.label?.ko || req.provider || req.engine};
+    // 12-28 대표님 "나도보드와 같게 라이트와 메모도 바꿔"(PC 1c3300d4와 같은 규칙): 확인 창 엔진 이름에 호스팅 회사 이름을 쓰지 않음(호스팅 id만 오면 '기본 엔진')
+    const noHost = v => String(v || '').replace(/\s*[(（]\s*(?:siray|deepinfra|fal|brioi|wan ?api|wavespeed)\s*[)）]/gi, '').replace(/\b(?:siray|deepinfra|fal|brioi|wan ?api|wavespeed)\b[\s·/-]*/gi, '').replace(/\s{2,}/g, ' ').trim();
+    return {req,cost:row.credits,model:noHost(row.label?.[prefs.lang] || row.label?.ko || req.engine) || L('기본 엔진','Default engine')};
   }
   async function asImage(file) {
     if (!file?.size || file.size > 32*1024*1024) throw {code:'too_big'};

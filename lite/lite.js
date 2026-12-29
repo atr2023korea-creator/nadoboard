@@ -285,7 +285,7 @@
   }
   // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
   // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
-  const LITE_CODE = 2026122601;
+  const LITE_CODE = 2026122901;
   async function newVer() {
     let r; try { r = await A.call('GET', '/v1/app/latest?app=lite'); } catch { return; }
     if (!r || !(r.code > LITE_CODE) || (!r.force && prefs.seenVer === r.code) || $('dlg').open) return;

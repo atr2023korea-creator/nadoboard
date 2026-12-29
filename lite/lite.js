@@ -350,7 +350,7 @@
   function midCast() {
     const list = work.people.map((p, i) => btn('person:' + i, (hasSheet(p) ? sheetPic(p, 'pic') : '') + '<span><b>' + fmt(i) + '　' + esc(p.name || t('charUnnamed')) + '</b><small>' + esc(p.bio || p.look || '') + '</small></span>', 'entry' + (pi === i ? ' on' : ''), t('tip.entryPerson'))).join('');
     return bar(esc(t('tab.cast')), btn('addChar', t('charAdd'), 'solid', t('tip.charAdd'), 0, 'plus')) + '<div class="script form">' + (work.people.length ? '<p class="sub">' + t('castHint') + '</p>' + list : '<p class="empty">' + t('noPeople') + '</p>') +
-      '<div class="row wrap">' + btn('refind', work.people.length ? t('peopleRefind') : t('peopleFind'), work.people.length ? 'solid' : 'primary', work.people.length ? t('tip.peopleRefind') : t('tip.peopleFind'), est('outline')) + (work.people.some(p => p.sheet) ? redoBtn('cast') : '') + '</div>' + nextBtn(1) + '</div>';
+      '<div class="row wrap">' + (work.people.length ? btn('refind', t('peopleRefind'), 'solid', t('tip.peopleRefind'), est('outline')) : btn('chars', t('aiChars'), 'primary', t('tip.aiChars'), est('outline'))) + (work.people.some(p => p.sheet) ? redoBtn('cast') : '') + '</div>' + nextBtn(1) + '</div>';
   }
   function midOutline() {
     const list = work.scenes.map((s, i) => btn('sceneOpen:' + i, '<span><b>' + fmt(i) + '　' + esc(s.title || t('untitled')) + '</b><small>' + esc(s.summary) + '</small></span>', 'entry' + (ep === i ? ' on' : ''), t('tip.entryScene'))).join('');
@@ -646,15 +646,32 @@
   // 캐릭터 만들기: 빈 인물 칸을 더한다(AI·크레딧 없음). 이름·소개나 외모를 적고 시트를 만든다
   function addChar() { work.people.push({ name: t('charNew', { n: work.people.length + 1 }), bio: '', look: '', sheet: null }); saved = false; keep(); render(); }
   // 인물 다시 찾기: 고친 목차(씬 제목·요약)와 아이디어에서 인물을 다시 찾아, 없던 인물만 더하고 빈 소개·외모만 채운다. 있던 인물·시트는 지우지 않는다
-  const refind = () => run('refind', async () => {
-    const r = await liteCall('/v1/lite/people', { work: ctxWork(), scenes: work.scenes.map(e => ({ title: e.title, summary: e.summary })), requestId: reqId() });
+  const takePeople = list => {
     let added = 0;
-    for (const p of r.people || []) {
+    for (const p of list || []) {
+      if (!p || !p.name) continue;
       const o = work.people.find(x => x.name === p.name);
       if (o) { if (!o.bio) o.bio = p.bio || ''; if (!o.look) o.look = p.look || ''; }
       else if (work.people.length < 12) { work.people.push({ name: p.name, bio: p.bio || '', look: p.look || '', sheet: null }); added++; }
     }
+    return added;
+  };
+  const refind = () => run('refind', async () => {
+    const r = await liteCall('/v1/lite/people', { work: ctxWork(), scenes: work.scenes.map(e => ({ title: e.title, summary: e.summary })), requestId: reqId() });
+    const added = takePeople(r.people);
     setTimeout(() => modal(t('peopleRefind'), '<p>' + esc(added ? t('refindAdded', { n: added }) : t('refindNone')) + '</p>', '', 'refindResult'), 0);
+    return r;
+  });
+  /* 12-29 대표님 "나도보드 워크플로우를 그대로 따라가게 해줘"(총괄28): PC [AI 캐릭터](buildCharsPrompt)와 같은 차례 — 시놉시스 → AI 캐릭터 → 캐릭터 시트 → 목차.
+     PC 기본 인원(주연 2·조연 3·단역 2)을 보내고, 시놉시스에 이름이 없으면 서버가 지어 붙인다(make: true). 인물 찾기(지어내지 않음)와 같은 길 /v1/lite/people에 칸만 더함 */
+  const CAST = { main: 2, sub: 3, extra: 2 };
+  async function charsOne() {
+    const r = await liteCall('/v1/lite/people', { work: ctxWork(), scenes: work.scenes.map(e => ({ title: e.title, summary: e.summary })), make: true, cast: CAST, requestId: reqId() });
+    r.added = takePeople(r.people); return r;
+  }
+  const makeChars = () => run('chars', async () => {
+    const r = await charsOne();
+    setTimeout(() => modal(t('aiChars'), '<p>' + esc(r.added ? t('charsMade', { n: r.added }) : t('refindNone')) + '</p>', '', 'refindResult'), 0);
     return r;
   });
   async function sheetOne(i) {
@@ -765,10 +782,12 @@
   // 목차 다시: 아이디어(시놉시스)·형식 그대로 다시 만든다. 뒤 단계(시트·콘티·그림)는 지우지 않고 같은 자리·같은 이름에 남긴다
   // keepText: 처음 [AI 목차 만들기](12-26 시안: 캐릭터 시트를 먼저 볼 수 있음) — 작가가 먼저 적거나 찾은 인물의 소개·외모와 시트 없는 인물도 그대로 둔다
   async function redoOutline(keepText) {
-    const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, requestId: reqId() }), old = work;
+    // 12-29 PC buildOutlinePrompt처럼 먼저 만든 인물 목록(charStory)으로 목차를 짠다: 인물을 함께 보낸다
+    const cast = work.people.filter(p => p.name.trim()).map(p => ({ name: p.name, bio: p.bio || '', look: p.look || '' }));
+    const r = await liteCall('/v1/lite/outline', { synopsis: work.synopsis, mode: work.mode, lang: prefs.lang, ...(cast.length ? { people: cast } : {}), requestId: reqId() }), old = work;
     work = { ...old, title: r.title || old.title, style: r.style || old.style || '', multi: old.mode === 2 && !!r.multi,
       scenes: (r.scenes || r.episodes).map((e, i) => ({ heading: '', novel: '', cuts: [], ...(old.scenes[i] || {}), title: e.title, summary: e.summary })),
-      people: [...r.people.map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null, ...(o && o.mk ? { mk: o.mk } : {}), ...(o && o.cloud ? { cloud: o.cloud } : {}) }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !r.people.some(p => p.name === o.name))] };
+      people: [...(r.people || []).map(p => { const o = old.people.find(x => x.name === p.name); return { name: p.name, bio: (keepText && o && o.bio) || p.bio || '', look: (keepText && o && o.look) || p.look || '', sheet: o ? o.sheet : null, ...(o && o.mk ? { mk: o.mk } : {}), ...(o && o.cloud ? { cloud: o.cloud } : {}) }; }), ...old.people.filter(o => (o.sheet || keepText && o.name.trim()) && !(r.people || []).some(p => p.name === o.name))] };
     if (ep >= work.scenes.length) ep = 0;
     return r;
   }
@@ -830,6 +849,7 @@
   let autoRun = null; // { stop, n, total, failed }
   function autoPlan() {
     const out = [], vid = work.mode === 2, guess = sc => sc.count > 0 ? sc.count : 4;
+    if (!work.people.length) out.push({ kind: 'chars', cost: est('outline') }); // 12-29 PC 차례: 인물 → 시트 → 목차
     work.people.forEach((p, i) => { if (!hasSheet(p) && p.name.trim() && ((p.bio || '').trim() || (p.look || '').trim())) out.push({ kind: 'sheet', i, cost: est('sheet') }); });
     if (!work.scenes.length) out.push({ kind: 'outline', cost: est('outline') });
     work.scenes.forEach((sc, si) => {
@@ -845,7 +865,7 @@
     const plan = autoPlan();
     if (!plan.length) return modal(t('auto.title'), '<p>' + esc(t('auto.nothing')) + '</p>');
     const cnt = k => plan.filter(x => x.kind === k).length, sum = plan.reduce((a, x) => a + (x.cost || 0), 0), have = status.credits ?? 0;
-    const rows = ['sheet', 'outline', 'conti', 'novel', 'draw', 'film'].filter(k => cnt(k)).map(k => '<li>' + esc(t('auto.k.' + k, { n: cnt(k) })) + '</li>').join('');
+    const rows = ['chars', 'sheet', 'outline', 'conti', 'novel', 'draw', 'film'].filter(k => cnt(k)).map(k => '<li>' + esc(t('auto.k.' + k, { n: cnt(k) })) + '</li>').join('');
     modal(t('auto.title'), '<p>' + esc(t('auto.ask')) + '</p><ul class="steps">' + rows + '</ul><p>' + esc(t('est', { n: sum })) + (plan.some(x => x.guess) ? ' ' + esc(t('auto.guess')) : '') + '</p><p>' + esc(t('costAfter', { have, after: Math.max(0, have - sum) })) + '</p><p class="detail">' + esc(t('auto.note')) + '</p>' +
       '<div class="row">' + btn('autoGo', work.auto ? t('auto.resume') : t('auto.go'), 'primary', t('tip.autoGo'), sum) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
   }
@@ -862,7 +882,8 @@
         autoRun.n++; if (step.si !== undefined) ep = step.si; render();
         try {
           let r;
-          if (step.kind === 'sheet') r = await sheetOne(step.i);
+          if (step.kind === 'chars') { r = await charsOne(); if (!work.people.length) autoRun.failed.push({ kind: 'chars', code: 'empty' }); } // 아무도 못 만들면 되풀이하지 않고 다음 단계로
+          else if (step.kind === 'sheet') r = await sheetOne(step.i);
           else if (step.kind === 'outline') r = await redoOutline(true);
           else if (step.kind === 'novel') r = await novelOne(step.si);
           else if (step.kind === 'conti') r = await contiOne(step.si);
@@ -884,7 +905,7 @@
       else if (!work.auto) modal(t('auto.title'), '<p>' + esc(t('auto.done')) + '</p>', '', 'autoDone');
     }
   }
-  const stepName = f => f.kind === 'sheet' ? t('sheetMake') + ' · ' + (work.people[f.i] || {}).name : f.kind === 'outline' ? t('makeOutline') : t('sceneN', { n: f.si + 1 }) + ' · ' + (f.kind === 'conti' ? t('contiMake') : f.kind === 'novel' ? t('novelMake') : (f.kind === 'draw' ? t('drawMake') : t('filmMake')) + ' · ' + t('cutN', { n: f.ci + 1 }));
+  const stepName = f => f.kind === 'chars' ? t('aiChars') : f.kind === 'sheet' ? t('sheetMake') + ' · ' + (work.people[f.i] || {}).name : f.kind === 'outline' ? t('makeOutline') : t('sceneN', { n: f.si + 1 }) + ' · ' + (f.kind === 'conti' ? t('contiMake') : f.kind === 'novel' ? t('novelMake') : (f.kind === 'draw' ? t('drawMake') : t('filmMake')) + ' · ' + t('cutN', { n: f.ci + 1 }));
   // 끝까지 만들기의 영상 한 편: 창 없이 접수 → 작업 번호 저장 → 기다림 (doFilm과 같은 서버 길·같은 확인)
   async function filmOne(si, at) {
     const s = work.scenes[si], c = s.cuts[at];
@@ -1445,7 +1466,7 @@
   }
 
   // ---- 누름 ----
-  const AI = ['make', 'refind', 'sheet', 'conti', 'novel', 'draw', 'film'];
+  const AI = ['make', 'chars', 'refind', 'sheet', 'conti', 'novel', 'draw', 'film'];
   function action(raw) {
     const sure = raw.endsWith('!'), a = sure ? raw.slice(0, -1) : raw, [k, v] = a.split(':'), i = +v;
     if (k === 'cloud' || /^cl[A-Z]/.test(k)) { raw0 = a; return cloudAction(k, v); }
@@ -1456,8 +1477,8 @@
     if (AI.includes(k) && !sure) {
       if (k === 'sheet') { const p = work.people[i]; if (!p.name.trim() || !(p.bio || '').trim() && !(p.look || '').trim()) return modal(t('charNeedT'), '<p>' + esc(t('charNeed')) + '</p>'); return costAsk(a, t('sheetMake') + ' · ' + p.name, est('sheet')); }
       if (k === 'make' && !(work.synopsis || '').trim()) return modal(t('synNeedT'), '<p>' + t('synNeed') + '</p>');
-      const what = { make: t('makeOutline'), refind: t('peopleFind'), conti: t('contiMake'), novel: t('novelMake'), draw: t('drawMake') + ' · ' + t('cutN', { n: i + 1 }), film: t('filmMake') + ' · ' + t('cutN', { n: i + 1 }) + ' · ' + t('eng.secN', { s: work.scenes[ep] && work.scenes[ep].cuts[i] ? vsecOf(work.scenes[ep].cuts[i]) : secNow() }) }[k];
-      const n = { make: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: filmCost(work.scenes[ep] && work.scenes[ep].cuts[i]) }[k];
+      const what = { make: t('makeOutline'), chars: t('aiChars'), refind: t('peopleFind'), conti: t('contiMake'), novel: t('novelMake'), draw: t('drawMake') + ' · ' + t('cutN', { n: i + 1 }), film: t('filmMake') + ' · ' + t('cutN', { n: i + 1 }) + ' · ' + t('eng.secN', { s: work.scenes[ep] && work.scenes[ep].cuts[i] ? vsecOf(work.scenes[ep].cuts[i]) : secNow() }) }[k];
+      const n = { make: est('outline'), chars: est('outline'), refind: est('outline'), conti: est('conti'), novel: est('novel'), draw: est('image'), film: filmCost(work.scenes[ep] && work.scenes[ep].cuts[i]) }[k];
       return costAsk(a, what, n);
     }
     switch (k) {
@@ -1516,6 +1537,7 @@
         if (!sure) return modal(t('cutRemove'), '<p>' + esc(t('removeAsk')) + (work.scenes[ep].cuts[ci] && work.scenes[ep].cuts[ci].film ? ' ' + esc(t('removeFilm')) : '') + '</p><div class="row">' + btn('remove!', t('cutRemove'), 'primary', t('tip.cutRemove')) + btn('close', t('cancel'), '', t('tip.cancel')) + '</div>');
         removeCut(); break;
       case 'make': return run('make', redoOutline.bind(null, true));
+      case 'chars': return makeChars();
       case 'refind': return refind();
       case 'sheet': return run('sheet:' + i, () => sheetOne(i));
       case 'conti': return doConti(v === undefined ? undefined : i);

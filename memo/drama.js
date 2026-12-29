@@ -271,7 +271,7 @@
         if (next.tagName === 'TEXTAREA') next.setSelectionRange(focus.selectionStart, focus.selectionEnd);
       }
     }
-    $id('dr-tools').hidden = !scenes.length;
+    $id('dr-tools').hidden = !scenes.length; trPaint();
     $id('b-dr-add').disabled = freeze || scenes.length >= 10;
     const all = $id('b-dr-all');
     const remaining = scenes.filter(s => needsWork(s) && !locked(s)).length;
@@ -1037,75 +1037,46 @@
     }
     progress(); render();
   }
-  /* 12-29 대표님 "응, 만들어"(총괄28, 베타테스터 요청): 나도메모 자막 — 장면 단위. 이어 붙일 때 장면 대사 칸(fields.line)을 화면 아래에 새기고
-     (PC 영상편집기 drawSubs의 띠 자막 꼴: 흰 글자·검은 테두리, 내레이션은 어두운 띠), 같은 시간으로 .srt를 내보낸다(PC animatic-core toSrt 꼴).
-     받아쓰기 AI 없음·크레딧 없음(폰 안에서): 엔진이 대사를 직접 말하므로 한 장면에 줄이 여럿이면 글자 수 비율로 시간을 나눈다 */
-  const capNoDir = x => String(x || '').replace(/[(（][^)）]*[)）]|\[[^\]]*\]|【[^】]*】/g, ' ').replace(/^[\s“"']+|[\s”"']+$/g, '').replace(/\s{2,}/g, ' ').trim();
-  function capRows(raw) {
-    const rows = [];
-    for (const line0 of String(raw || '').split(/\r?\n|[;；]\s*|\s+\/\s+/)) {
-      const line = line0.trim(); if (!line) continue;
-      let m;
-      if ((m = /^(?:번역 자막|자막|subtitles?|captions?)\s*[:：]\s*(.*)$/i.exec(line))) { const x = capNoDir(m[1]); if (x) rows.push({ kind: 'sub', who: '', text: x }); continue; }
-      if ((m = /^(?:나레이션|내레이션|narration|voiceover)\s*[:：]\s*(.*)$/i.exec(line))) { const x = capNoDir(m[1]); if (x) rows.push({ kind: 'narr', who: '', text: x }); continue; }
-      if ((m = /^(?:효과음|sfx)\s*[:：]\s*(.*)$/i.exec(line))) { const x = capNoDir(m[1]); if (x) rows.push({ kind: 'sfx', who: '', text: x }); continue; }
-      if (/^(?:배경음악|배경음|음악|bgm|music)\s*[:：]/i.test(line)) continue; // 음악은 자막에 쓰지 않음
-      m = /^([^:：]{1,32})[:：]\s*(.*)$/.exec(line);
-      const who = m && !/^(?:대사|dialogue)$/i.test(m[1].trim()) ? capNoDir(m[1]) : '', x = capNoDir(m ? m[2] : line);
-      if (!x || /^(?:대사\s*)?(?:없음|없다|무음|침묵|무대사|none|silent|no dialogue|[-—…]+)[.!]?$/i.test(x)) continue;
-      rows.push({ kind: 'line', who, text: x });
-    }
-    return rows;
-  }
-  const capShow = r => r.kind === 'sfx' ? '*' + r.text + '*' : r.text; // 화면 글: 말하는 사람 이름 없이 (PC editor-core subLine)
-  const capSrt = r => r.kind === 'sfx' ? '*' + r.text + '*' : r.who ? r.who + ': ' + r.text : r.text; // .srt 글: PC animatic-core subText
-  function capCues(rows, dur) { // 장면 길이 dur(초) 안에서 줄마다 시작·끝
-    const w = rows.map(r => Math.max(4, [...r.text].length)), sum = w.reduce((a, b) => a + b, 0); let t = 0;
-    return rows.map((r, i) => { const t0 = t; t += dur * w[i] / sum; return { ...r, t0, t1: i === rows.length - 1 ? dur : t }; });
-  }
-  let capFam = '';
-  function drawCap(ctx, cue, W, H) {
-    const U = Math.min(W, H) / 720, cx = W / 2, lh = 46 * U;
-    ctx.save(); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.textBaseline = 'top';
-    ctx.font = `600 ${36 * U}px ${capFam || (capFam = getComputedStyle(document.body).fontFamily || 'sans-serif')}`;
-    const lines = [];
-    for (const para of capShow(cue).split('\n')) { let line = ''; for (const ch of [...para]) { if (ctx.measureText(line + ch).width > W * 0.86 && line) { lines.push(line); line = ch.trimStart(); } else line += ch; } lines.push(line); }
-    let y = H - 44 * U - lines.length * lh;
-    if (cue.kind === 'narr') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cx - W * 0.45, y - 10 * U, W * 0.9, lines.length * lh + 20 * U); }
-    for (const l of lines) { ctx.lineWidth = 7 * U; ctx.strokeStyle = '#000'; ctx.strokeText(l, cx, y); ctx.fillStyle = '#fff'; ctx.fillText(l, cx, y); y += lh; }
-    ctx.restore();
-  }
-  const capOn = () => prefs.drSubs !== false; // 기본 켬
-  $id('dr-subs').checked = capOn();
-  $id('dr-subs').onchange = e => { prefs.drSubs = e.target.checked; savePrefs(); };
-  const srtTime = x => { const ms = Math.round(x * 1000), p = (n, w) => String(n).padStart(w, '0'); return p(Math.floor(ms / 3600000), 2) + ':' + p(Math.floor(ms / 60000) % 60, 2) + ':' + p(Math.floor(ms / 1000) % 60, 2) + ',' + p(ms % 1000, 3); };
-  // [자막 파일]: 합본과 같은 장면 영상·같은 자른 구간으로 시간을 다시 잰다 (합본을 만든 뒤 앱을 다시 열어도 됨). 켬·끔과 상관없이 대사가 있으면 만든다
+  /* 12-29 나도메모 자막·장면 전환(총괄28): 그리기·글꼴·모양·.srt·전환은 memo-fx.js(MemoFx, 릴스와 같이 씀). 여기서는 단추만 잇는다. 크레딧 없음 */
+  $id('dr-subs').checked = MemoFx.on();
+  $id('dr-subs').onchange = e => { MemoFx.setOn(e.target.checked); const r = document.getElementById('rl-subs'); if (r) r.checked = e.target.checked; };
+  function trPaint() { const x = MemoFx.trOf(state.draft?.tr); $id('b-dr-tr').textContent = t('tr.btn', { w: t('tr.' + x.k) }); }
+  // [장면 전환]: 이 드라마의 장면 사이 전환(기본 없음 = 예전과 같음). 고르면 다음 이어 붙이기부터
+  $id('b-dr-tr').onclick = async () => {
+    if (!state.draft || state.busy) return;
+    const draft = state.draft, pick = await MemoFx.trPanel(draft.tr);
+    if (!pick || state.draft !== draft) return;
+    draft.tr = pick; await save(); trPaint();
+  };
+  // [자막 모양]: 글꼴·위치·크기. 미리보기 바탕은 첫 장면 그림
+  $id('b-dr-capstyle').onclick = async () => {
+    if (!state.draft || state.busy) return;
+    const key = state.key, s0 = state.draft.scenes.find(s => s.ready);
+    let bg = null; try { const b = s0 && await kv.get(activeClip(key, s0)); if (b) bg = (await MemoFx.probe(b, (s0.start || 0) + 0.3)).frame; } catch { }
+    const first = state.draft.scenes.map(s => MemoFx.rows(s.fields.line)).find(r => r.length);
+    await MemoFx.stylePanel({ bg, sample: first ? first[0].text : '' });
+  };
+  // [자막 파일]: 합본과 같은 장면 영상·자른 구간·그때 고른 전환(검은 화면이면 그만큼 뒤로)으로 시간을 다시 잰다. 켬·끔과 상관없이 대사가 있으면 만든다
   $id('b-dr-srt').onclick = async () => {
     if (!state.output || !state.draft || state.busy) return;
-    const key = state.key, draft = state.draft, out = []; let t = 0;
-    const video = el('video', { playsinline: true, preload: 'metadata', muted: true });
-    let url;
+    const key = state.key, draft = state.draft, parts = [];
     try {
       for (const s of draft.scenes) {
         const blob = await kv.get(activeClip(key, s)); if (!blob) throw new Error('Missing clip');
-        if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
-        await mediaEvent(video, 'loadedmetadata', () => { video.src = url; });
-        const start = s.start || 0, stop = Math.min(video.duration, s.end ?? video.duration), dur = stop - start;
+        const { duration } = await MemoFx.probe(blob, 0), start = s.start || 0, dur = Math.min(duration, s.end ?? duration) - start;
         if (!Number.isFinite(dur) || dur <= 0) throw new Error('Invalid trim range');
-        for (const c of capCues(capRows(s.fields.line), dur)) out.push(srtTime(t + c.t0) + ' --> ' + srtTime(t + c.t1) + '\n' + capSrt(c));
-        t += dur;
+        parts.push({ rows: MemoFx.rows(s.fields.line), dur });
       }
     } catch { return say(labels('자막 파일을 만들지 못했어요. 장면 이어 붙이기를 다시 해 주세요.', 'Could not make the subtitle file. Join the scenes again.')); }
-    finally { video.removeAttribute('src'); video.load(); if (url) URL.revokeObjectURL(url); }
     if (state.draft !== draft) return;
-    if (!out.length) return say(labels('자막으로 쓸 대사가 없어요.', 'There is no dialogue to use as subtitles.'));
-    const srt = out.map((x, i) => (i + 1) + '\n' + x + '\n').join('\n');
-    const href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' })), link = el('a', { href, download: 'nado-short-drama.srt' });
-    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(href), 4000);
+    if (!parts.some(x => x.rows.length)) return say(labels('자막으로 쓸 대사가 없어요.', 'There is no dialogue to use as subtitles.'));
+    const tr = MemoFx.trOf(draft.joinTr);
+    MemoFx.saveText(MemoFx.srt(parts, MemoFx.gapLen(tr.k, tr.d)), 'nado-short-drama.srt');
   };
 
   // ctl (12-22 [멈추기]): ctl.halted 면 다음 장면으로 가지 않고, ctl.stop() 은 지금 장면도 바로 끊음 → Error('stopped')
-  async function joinClips(clips, audio, step, ctl) {
+  // fx (12-29): { tr: { k, d } 장면 전환, style: 자막 모양 } — 없으면 예전처럼 바로 이어 붙임. clips[i].cap: 그 장면 자막 줄(MemoFx.rows)
+  async function joinClips(clips, audio, step, ctl, fx = {}) {
     const canvas = el('canvas', { width: 720, height: 1280 });
     const ctx = canvas.getContext('2d');
     const video = el('video', { playsinline: true, preload: 'auto' });
@@ -1131,6 +1102,8 @@
       let left; const gone = new Promise((_, reject) => { left = () => { if (document.hidden) reject(new Error('hidden')); }; if (ctl) ctl.stop = () => reject(new Error('stopped')); document.addEventListener('visibilitychange', left); addEventListener('pagehide', left); });
       gone.catch(() => {}); cleanup = () => { document.removeEventListener('visibilitychange', left); removeEventListener('pagehide', left); };
       if (document.hidden) throw new Error('hidden');
+      const tr = MemoFx.trOf(fx.tr), st = fx.style || MemoFx.style();
+      const snap = el('canvas', { width: 720, height: 1280 }), sctx = snap.getContext('2d'); let hasSnap = false; // 앞 장면 마지막 그림(디졸브·슬라이드)
       for (const [i, { blob, start, end, cap }] of clips.entries()) {
         if (ctl?.halted) throw new Error('stopped');
         step?.(i);
@@ -1140,8 +1113,15 @@
         const stop = Math.min(video.duration, end ?? video.duration);
         if (!Number.isFinite(stop) || stop - start < 0.08) throw new Error('Invalid trim range');
         if (start > 0) await Promise.race([mediaEvent(video, 'seeked', () => { video.currentTime = start; }), gone]);
-        const cues = cap && cap.length ? capCues(cap, stop - start) : [];
-        const frame = () => { ctx.drawImage(video, 0, 0, 720, 1280); if (!cues.length) return; const tt = video.currentTime - start, c = cues.find(x => tt >= x.t0 && tt < x.t1) || (tt >= cues[cues.length - 1].t1 ? cues[cues.length - 1] : null); if (c) drawCap(ctx, c, 720, 1280); }; // 12-29 자막
+        const cues = cap && cap.length ? MemoFx.cues(cap, stop - start) : [];
+        const last = i === clips.length - 1, oL = last ? 0 : MemoFx.outLen(tr.k, tr.d), iL = i ? MemoFx.inLen(tr.k, tr.d) : 0;
+        const frame = () => { // 12-29 장면 전환 → 자막
+          const tt = video.currentTime - start, rem = stop - video.currentTime;
+          if (iL && tt < iL) MemoFx.trIn(ctx, tr.k, tt / iL, 720, 1280, video, hasSnap ? snap : null);
+          else ctx.drawImage(video, 0, 0, 720, 1280);
+          if (oL && rem < oL) MemoFx.trOut(ctx, tr.k, 1 - rem / oL, 720, 1280);
+          const c = cues.length ? MemoFx.cueAt(cues, tt) : null; if (c) MemoFx.draw(ctx, c, 720, 1280, st);
+        };
         frame();
         if (recorder.state === 'inactive') recorder.start(250);
         else recorder.resume();
@@ -1157,6 +1137,9 @@
           };
           requestAnimationFrame(draw);
         })]);
+        if (!last && tr.k !== 'none') { sctx.drawImage(video, 0, 0, 720, 1280); hasSnap = true; }
+        const gap = last ? 0 : MemoFx.gapLen(tr.k, tr.d);
+        if (gap) await Promise.race([gone, new Promise(resolve => { const until = performance.now() + gap * 1000; const tick = () => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 720, 1280); if (performance.now() >= until) resolve(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); })]); // 검은 화면 전환
         recorder.pause();
       }
       recorder.stop();
@@ -1185,12 +1168,15 @@
         window.memoMakingStop?.('drama:busy', () => { ctl.halted = true; ctl.stop?.(); }); // 12-22 맨 위 줄 [멈추기] (폰 안에서 하는 일이라 크레딧 없음)
         audio = new Audio();
         await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
-        const clips = await Promise.all(state.draft.scenes.map(async scene => ({ blob: await kv.get(activeClip(key, scene)), start: scene.start || 0, end: scene.end, cap: capOn() ? capRows(scene.fields.line) : null })));
+        const clips = await Promise.all(state.draft.scenes.map(async scene => ({ blob: await kv.get(activeClip(key, scene)), start: scene.start || 0, end: scene.end, cap: MemoFx.on() ? MemoFx.rows(scene.fields.line) : null })));
         if (clips.some(x => !x.blob) || state.draft!==draft || !active()) throw new Error('Missing clip');
         if (ctl.halted) throw new Error('stopped');
-        const result = await joinClips(clips, audio, undefined, ctl);
+        const style = MemoFx.style(), tr = MemoFx.trOf(draft.tr);
+        if (clips.some(x => x.cap && x.cap.length)) await MemoFx.fontReady(style.font);
+        const result = await joinClips(clips, audio, undefined, ctl, { tr, style });
         if (!active() || state.draft!==draft || token!==prefs.token) return;
-        state.output = result; await kv.put(outputKey(key), result);
+        draft.joinTr = tr; // [자막 파일]이 같은 전환으로 시간을 잼
+        state.output = result; await kv.put(outputKey(key), result); await save();
         await keepOutput(key, draft, result);
         say(result.type.startsWith('video/mp4') ? labels('세로 영상이 준비됐어요.', 'Your portrait video is ready.') : labels('이 브라우저에서 WebM 영상으로 저장했어요.', 'This browser exported a WebM video.'));
       }, e => say(e?.message === 'stopped' || ctl.halted ? t('stop.joinT') : e?.message === 'hidden' ? labels('화면을 나가 멈췄어요, 다시 눌러 주세요.', 'Stopped because you left the screen. Tap again.') : labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
@@ -1346,6 +1332,17 @@
         await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
         if (ctl?.halted) throw new Error('stopped');
         return await joinClips(blobs.map(blob => ({ blob, start: 0 })), audio, step, ctl);
+      } finally { await audio.close().catch(()=>{}); }
+    },
+    // 12-29 릴스 자막 굽기: 영상 하나를 자막을 새겨 다시 녹화 (크레딧 없음, 영상 길이만큼 걸림)
+    async bake(blob, rows, ctl) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('unsupported');
+      const audio = new Audio(), style = MemoFx.style();
+      try {
+        await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
+        await MemoFx.fontReady(style.font);
+        return await joinClips([{ blob, start: 0, cap: rows }], audio, undefined, ctl, { style });
       } finally { await audio.close().catch(()=>{}); }
     },
     writeAndSample:()=>writeScript(true), makeSample, makeRemaining, setLead,

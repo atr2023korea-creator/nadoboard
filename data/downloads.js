@@ -9,12 +9,12 @@ const NADO_DL_READY = { pc: true, tablet: true, memo: true };
    Get-FileHash NadoBoard-Setup.exe -Algorithm SHA256 → Hash 값(64글자)을 그대로 붙여 넣기. 비어 있으면 화면에 줄을 띄우지 않는다. */
 const NADO_DL_RELEASE = {
   "pc": {
-    "version": "0.2.77",
-    "sha256": "b2f093a9d078025029ca350f64400e348acf7b4e9c4390f1b1384d4cda907a3c"
+    "version": "0.2.78",
+    "sha256": "88469913a751b373c7cf8b38277edb711b8daf9c750af55f30ffbe2735c6d8f4"
   },
   "tablet": {
-    "version": "1.0.83",
-    "sha256": "e29140c811fca2f0bce95d9ccb44eac3013a3717a89bf6a382d71b35f2836f1f"
+    "version": "1.0.88",
+    "sha256": "5c0cbf6cf8fc653be51319ccc10bf0675245ef52d9ce381e8eff824ae4936c67"
   }
 };
 

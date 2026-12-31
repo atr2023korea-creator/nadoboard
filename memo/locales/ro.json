@@ -778,5 +778,14 @@
  "ui.vertical": "Furnizorul nu a reîntoarce un vertical 9:16 video în",
  "ui.received": "primite {size}.",
  "ui.sameName": "Mai mult de o singură pagină are același nume. Foloseste fila Add pentru a alege una din proiectul propus.",
- "ui.koreanVoice": "Vocea automată coreeană este disponibilă numai în rânduri generale. Îndepărtați dialogul pentru a face un videoclip fără dubiu."
+ "ui.koreanVoice": "Vocea automată coreeană este disponibilă numai în rânduri generale. Îndepărtați dialogul pentru a face un videoclip fără dubiu.",
+ "my.back": "Recuperează reels",
+ "tip.myBack": "Recuperează reels\nAfișează videoclipurile care sunt încă pe server, dar nu pe acest telefon. Se primesc doar cele alese de tine. Nu se folosesc credite.",
+ "my.back.why": "În listă pot apărea și videoclipuri pe care le-ai șters, scene de dramă și videoclipuri create pe alte dispozitive. Serverul păstrează videoclipurile {n} zile.",
+ "my.back.none": "Pe server nu există videoclipuri care să lipsească de pe acest telefon.",
+ "my.back.get": "Primește selecția",
+ "tip.myBackGet": "Primește selecția\nSalvează videoclipurile alese pe acest telefon. Videoclipurile existente rămân neschimbate.",
+ "my.back.done": "Videoclipuri primite: {n}",
+ "my.back.fail": "Videoclipuri neprimite: {n}. Verifică conexiunea și spațiul liber, apoi încearcă din nou.",
+ "my.found": "Videoclip recuperat"
 }

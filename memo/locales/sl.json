@@ -778,5 +778,14 @@
  "ui.vertical": "Prodajalec ni vrnil vertikalne 9:16 video pa",
  "ui.received": "sprejet {size}.",
  "ui.sameName": "Več kot ena različna lista ima isto ime. Uporabite Dodaj list, da izberete enega od načrtovanega projekta.",
- "ui.koreanVoice": "Avtomatski korejski glas je na voljo le v splošnih kolesih. Izbriši dialog, da bi naredili video brez dvomov."
+ "ui.koreanVoice": "Avtomatski korejski glas je na voljo le v splošnih kolesih. Izbriši dialog, da bi naredili video brez dvomov.",
+ "my.back": "Pridobi reels nazaj",
+ "tip.myBack": "Pridobi reels nazaj\nPrikaže videe, ki so še v strežniku, a jih ni v tem telefonu. Prenesejo se samo izbrani. Dobroimetje se ne porabi.",
+ "my.back.why": "Na seznamu so lahko tudi videi, ki ste jih izbrisali, prizori dram in videi, ustvarjeni v drugih napravah. Strežnik hrani videe {n} dni.",
+ "my.back.none": "V strežniku ni videov, ki bi manjkali v tem telefonu.",
+ "my.back.get": "Prenesi izbrane",
+ "tip.myBackGet": "Prenesi izbrane\nIzbrane videe shrani v ta telefon. Obstoječi videi ostanejo nespremenjeni.",
+ "my.back.done": "Preneseni videi: {n}",
+ "my.back.fail": "Videi, ki niso bili preneseni: {n}. Preverite povezavo in prosti prostor ter poskusite znova.",
+ "my.found": "Obnovljen video"
 }

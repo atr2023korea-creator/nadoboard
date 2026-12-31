@@ -778,5 +778,14 @@
  "ui.vertical": "El proveïdor no ha retornat una vertical 9:16 El vídeo.",
  "ui.received": "Reciben {size}.",
  "ui.sameName": "Més d'una fila diferent té el mateix nom. Utilitza la taula Afegir per triar una de la part del projecte que s'intenta.",
- "ui.koreanVoice": "La veu coreana automàtica només està disponible en rellotges generals. Elimina el diàleg per fer un vídeo sense dubtar."
+ "ui.koreanVoice": "La veu coreana automàtica només està disponible en rellotges generals. Elimina el diàleg per fer un vídeo sense dubtar.",
+ "my.back": "Recuperar reels",
+ "tip.myBack": "Recuperar reels\nMostra els vídeos que encara són al servidor però no en aquest telèfon. Només es reben els que triïs. No es gasten crèdits.",
+ "my.back.why": "També hi poden sortir vídeos que has suprimit, escenes de drames i vídeos fets en altres dispositius. El servidor conserva els vídeos {n} dies.",
+ "my.back.none": "Al servidor no hi ha cap vídeo que falti en aquest telèfon.",
+ "my.back.get": "Rebre els seleccionats",
+ "tip.myBackGet": "Rebre els seleccionats\nDesa els vídeos seleccionats en aquest telèfon. Els vídeos existents es queden igual.",
+ "my.back.done": "Vídeos rebuts: {n}",
+ "my.back.fail": "Vídeos no rebuts: {n}. Comprova la connexió i l'espai lliure i torna-ho a provar.",
+ "my.found": "Vídeo recuperat"
 }

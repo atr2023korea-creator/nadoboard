@@ -778,5 +778,14 @@
  "ui.vertical": "Palveluntarjoaja ei palauttanut vertikaalista 9:16 videota.",
  "ui.received": "vastaanotettu {size}.",
  "ui.sameName": "Yli yhdellä eri lehdellä on sama nimi. Käytä Lisää-levyä valitsemaan suunnitellusta projektista.",
- "ui.koreanVoice": "Korean äänen automaatti on saatavilla vain yleisissä ruloissa. Poista vuoropuhelu, jotta voit tehdä videon ilman kiusaamista."
+ "ui.koreanVoice": "Korean äänen automaatti on saatavilla vain yleisissä ruloissa. Poista vuoropuhelu, jotta voit tehdä videon ilman kiusaamista.",
+ "my.back": "Palauta reelsit",
+ "tip.myBack": "Palauta reelsit\nNäyttää videot, jotka ovat yhä palvelimella mutta eivät tässä puhelimessa. Vain valitsemasi haetaan. Krediittejä ei kulu.",
+ "my.back.why": "Luettelossa voi olla myös poistamiasi videoita, draamakohtauksia ja muilla laitteilla tehtyjä videoita. Palvelin säilyttää videot {n} päivää.",
+ "my.back.none": "Palvelimella ei ole videoita, jotka puuttuisivat tästä puhelimesta.",
+ "my.back.get": "Hae valitut",
+ "tip.myBackGet": "Hae valitut\nTallentaa valitut videot tähän puhelimeen. Olemassa olevat videot pysyvät ennallaan.",
+ "my.back.done": "Haetut videot: {n}",
+ "my.back.fail": "Videot, joita ei voitu hakea: {n}. Tarkista yhteys ja vapaa tila ja yritä uudelleen.",
+ "my.found": "Palautettu video"
 }

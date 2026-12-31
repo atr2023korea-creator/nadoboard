@@ -778,5 +778,14 @@
  "ui.vertical": "Pārdevējs nav atgriezies vertikālā 9:16 Video ir.",
  "ui.received": "saņemt {size}.",
  "ui.sameName": "Vairāk nekā viena atšķirīga lapa ir tāda pati nosaukuma. Izmantojiet pievienošanas lapu, lai izvēlētos vienu no paredzētā projekta.",
- "ui.koreanVoice": "Automatizēta korejiešu balss ir pieejama tikai vispārējos rēlēs. Izņem dialogu, lai izveidotu video bez dubultas."
+ "ui.koreanVoice": "Automatizēta korejiešu balss ir pieejama tikai vispārējos rēlēs. Izņem dialogu, lai izveidotu video bez dubultas.",
+ "my.back": "Atgūt reels",
+ "tip.myBack": "Atgūt reels\nRāda video, kas vēl ir serverī, bet nav šajā tālrunī. Tiek saņemti tikai jūsu izvēlētie. Kredīti netiek izmantoti.",
+ "my.back.why": "Sarakstā var būt arī jūsu izdzēstie video, drāmu ainas un citās ierīcēs veidoti video. Serveris glabā video {n} dienas.",
+ "my.back.none": "Serverī nav video, kuru trūktu šajā tālrunī.",
+ "my.back.get": "Saņemt izvēlētos",
+ "tip.myBackGet": "Saņemt izvēlētos\nSaglabā izvēlētos video šajā tālrunī. Esošie video paliek nemainīgi.",
+ "my.back.done": "Saņemtie video: {n}",
+ "my.back.fail": "Nesaņemtie video: {n}. Pārbaudiet savienojumu un brīvo vietu un mēģiniet vēlreiz.",
+ "my.found": "Atgūts video"
 }

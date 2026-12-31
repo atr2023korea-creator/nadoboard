@@ -778,5 +778,14 @@
  "ui.vertical": "Nhà cung cấp không trả lại video 9:16 dọc.",
  "ui.received": "nhận {size}.",
  "ui.sameName": "Hơn một lá khác nhau có cùng tên. Sử dụng Tải bảng để chọn một trong dự án dự định.",
- "ui.koreanVoice": "Tiếng Hàn tự động chỉ có sẵn trong các vòng chung. Xóa đối thoại để tạo video mà không cần nghi ngờ."
+ "ui.koreanVoice": "Tiếng Hàn tự động chỉ có sẵn trong các vòng chung. Xóa đối thoại để tạo video mà không cần nghi ngờ.",
+ "my.back": "Lấy lại reels",
+ "tip.myBack": "Lấy lại reels\nHiển thị các video vẫn còn trên máy chủ nhưng không có trong điện thoại này. Chỉ nhận những video bạn chọn. Không dùng tín dụng.",
+ "my.back.why": "Danh sách có thể gồm cả video bạn đã xóa, cảnh phim ngắn và video tạo trên thiết bị khác. Máy chủ giữ video trong {n} ngày.",
+ "my.back.none": "Trên máy chủ không có video nào mà điện thoại này còn thiếu.",
+ "my.back.get": "Nhận mục đã chọn",
+ "tip.myBackGet": "Nhận mục đã chọn\nLưu các video đã chọn vào điện thoại này. Video đã có vẫn giữ nguyên.",
+ "my.back.done": "Video đã nhận: {n}",
+ "my.back.fail": "Video chưa nhận được: {n}. Hãy kiểm tra kết nối và dung lượng trống rồi thử lại.",
+ "my.found": "Video đã lấy lại"
 }

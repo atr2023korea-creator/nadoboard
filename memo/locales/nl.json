@@ -778,5 +778,14 @@
  "ui.vertical": "De leverancier heeft geen verticale 9:16 Video van .",
  "ui.received": "ontvangen {size}.",
  "ui.sameName": "Meer dan één andere blad heeft dezelfde naam. Gebruik het Add-blad om het ene te kiezen uit het beoogde project.",
- "ui.koreanVoice": "De automatische Koreaanse stem is alleen beschikbaar in algemene rollen. Verwijder de dialoog om een video te maken zonder dubbel te maken."
+ "ui.koreanVoice": "De automatische Koreaanse stem is alleen beschikbaar in algemene rollen. Verwijder de dialoog om een video te maken zonder dubbel te maken.",
+ "my.back": "Reels terughalen",
+ "tip.myBack": "Reels terughalen\nToont video's die nog op de server staan maar niet op deze telefoon. Alleen de video's die je kiest worden opgehaald. Er worden geen credits gebruikt.",
+ "my.back.why": "In de lijst kunnen ook verwijderde video's, dramascènes en video's van andere apparaten staan. De server bewaart video's {n} dagen.",
+ "my.back.none": "Er staan geen video's op de server die op deze telefoon ontbreken.",
+ "my.back.get": "Selectie ophalen",
+ "tip.myBackGet": "Selectie ophalen\nSlaat de gekozen video's op deze telefoon op. Bestaande video's blijven zoals ze zijn.",
+ "my.back.done": "Opgehaalde video's: {n}",
+ "my.back.fail": "Niet opgehaalde video's: {n}. Controleer je verbinding en vrije ruimte en probeer het opnieuw.",
+ "my.found": "Teruggehaalde video"
 }

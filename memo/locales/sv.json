@@ -778,5 +778,14 @@
  "ui.vertical": "Leverantören returnerade inte en vertikal 9:16 video.",
  "ui.received": "mottagna {size}.",
  "ui.sameName": "Mer än ett annat ark har samma namn. Använd Lägg till flik för att välja den från det avsedda projektet.",
- "ui.koreanVoice": "Automatisk koreansk röst är endast tillgänglig i allmänna rulle. Ta bort dialogen för att göra en video utan dubbel."
+ "ui.koreanVoice": "Automatisk koreansk röst är endast tillgänglig i allmänna rulle. Ta bort dialogen för att göra en video utan dubbel.",
+ "my.back": "Hämta tillbaka reels",
+ "tip.myBack": "Hämta tillbaka reels\nVisar videor som finns kvar på servern men inte på den här telefonen. Bara de du väljer hämtas. Inga krediter används.",
+ "my.back.why": "Listan kan också innehålla videor du har raderat, dramascener och videor som gjorts på andra enheter. Servern sparar videor i {n} dagar.",
+ "my.back.none": "Det finns inga videor på servern som saknas på den här telefonen.",
+ "my.back.get": "Hämta valda",
+ "tip.myBackGet": "Hämta valda\nSparar de valda videorna på den här telefonen. Befintliga videor lämnas som de är.",
+ "my.back.done": "Hämtade videor: {n}",
+ "my.back.fail": "Videor som inte hämtades: {n}. Kontrollera anslutningen och ledigt utrymme och försök igen.",
+ "my.found": "Återställd video"
 }

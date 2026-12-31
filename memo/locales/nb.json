@@ -778,5 +778,14 @@
  "ui.vertical": "Leverandøren returnerte ikke en vertikal 9:16 video.",
  "ui.received": "Fikk mottatt {size}.",
  "ui.sameName": "Mer enn én annen bok har samme navn. Bruk Add sheet for å velge den fra det planlagte prosjektet.",
- "ui.koreanVoice": "Automatisk koreansk stemme er bare tilgjengelig i generelle rulle. Ta bort dialogen for å lage en video uten å tvile."
+ "ui.koreanVoice": "Automatisk koreansk stemme er bare tilgjengelig i generelle rulle. Ta bort dialogen for å lage en video uten å tvile.",
+ "my.back": "Hent reels tilbake",
+ "tip.myBack": "Hent reels tilbake\nViser videoer som fortsatt ligger på serveren, men ikke på denne telefonen. Bare de du velger, hentes. Ingen kreditter brukes.",
+ "my.back.why": "Listen kan også inneholde videoer du har slettet, dramascener og videoer laget på andre enheter. Serveren beholder videoer i {n} dager.",
+ "my.back.none": "Det er ingen videoer på serveren som mangler på denne telefonen.",
+ "my.back.get": "Hent valgte",
+ "tip.myBackGet": "Hent valgte\nLagrer de valgte videoene på denne telefonen. Eksisterende videoer forblir som de er.",
+ "my.back.done": "Hentede videoer: {n}",
+ "my.back.fail": "Videoer som ikke ble hentet: {n}. Sjekk tilkoblingen og ledig plass, og prøv igjen.",
+ "my.found": "Gjenopprettet video"
 }

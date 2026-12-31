@@ -778,5 +778,14 @@
  "ui.vertical": "Shitësi nuk ka kthyer një vertikale 9:16 Video të",
  "ui.received": "të pranuar {size}.",
  "ui.sameName": "Më shumë se një fletë e ndryshme ka të njëjtin emër. Përdorni fletën shtoni për të zgjedhur një nga projekti i synuar.",
- "ui.koreanVoice": "Zëri automatik korean është i disponueshëm vetëm në rrotullat e përgjithshme. Hiqni dialogun për të bërë një video pa dubbing."
+ "ui.koreanVoice": "Zëri automatik korean është i disponueshëm vetëm në rrotullat e përgjithshme. Hiqni dialogun për të bërë një video pa dubbing.",
+ "my.back": "Rikthe reels",
+ "tip.myBack": "Rikthe reels\nShfaq videot që janë ende në server, por jo në këtë telefon. Merren vetëm ato që zgjidhni. Nuk përdoren kredite.",
+ "my.back.why": "Në listë mund të ketë edhe video që i keni fshirë, skena dramash dhe video të krijuara në pajisje të tjera. Serveri i ruan videot për {n} ditë.",
+ "my.back.none": "Në server nuk ka video që mungojnë në këtë telefon.",
+ "my.back.get": "Merr të zgjedhurat",
+ "tip.myBackGet": "Merr të zgjedhurat\nI ruan videot e zgjedhura në këtë telefon. Videot ekzistuese mbeten siç janë.",
+ "my.back.done": "Video të marra: {n}",
+ "my.back.fail": "Video të pamarra: {n}. Kontrolloni lidhjen dhe hapësirën e lirë, pastaj provoni përsëri.",
+ "my.found": "Video e rikthyer"
 }

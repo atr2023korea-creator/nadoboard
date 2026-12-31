@@ -778,5 +778,14 @@
  "ui.vertical": "Sprzedawca nie zwrócił pionowego 9:16 Wideo .",
  "ui.received": "otrzymane {size}.",
  "ui.sameName": "Więcej niż jeden z nich ma to samo imię. Użyj karty Dodaj, aby wybrać jedną z zamierzonego projektu.",
- "ui.koreanVoice": "Automatyczny głos koreański jest dostępny tylko w ogólnych kręgach. Usuń dialog, aby zrobić film bez podwójnego podwójnego."
+ "ui.koreanVoice": "Automatyczny głos koreański jest dostępny tylko w ogólnych kręgach. Usuń dialog, aby zrobić film bez podwójnego podwójnego.",
+ "my.back": "Odzyskaj reelsy",
+ "tip.myBack": "Odzyskaj reelsy\nPokazuje filmy, które są jeszcze na serwerze, ale nie ma ich na tym telefonie. Pobierane są tylko wybrane. Nie zużywa kredytów.",
+ "my.back.why": "Na liście mogą być też usunięte filmy, sceny z dram i filmy utworzone na innych urządzeniach. Serwer przechowuje filmy przez {n} dni.",
+ "my.back.none": "Na serwerze nie ma filmów, których brakuje na tym telefonie.",
+ "my.back.get": "Pobierz wybrane",
+ "tip.myBackGet": "Pobierz wybrane\nZapisuje wybrane filmy na tym telefonie. Istniejące filmy pozostają bez zmian.",
+ "my.back.done": "Pobrane filmy: {n}",
+ "my.back.fail": "Niepobrane filmy: {n}. Sprawdź połączenie i wolne miejsce, a potem spróbuj ponownie.",
+ "my.found": "Odzyskany film"
 }

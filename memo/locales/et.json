@@ -778,5 +778,14 @@
  "ui.vertical": "Üksikandja ei pööranud vertikaalset 9:16 Video on",
  "ui.received": "Saadud {size}.",
  "ui.sameName": "Üks erinev leht on sama nimi. Kasutage lisamäri, et valida kavandatud projekti.",
- "ui.koreanVoice": "Automaatne Korean Voice on saadaval ainult üldistes rulli. eemaldage dialoog, et teha video ilma kahtlemata."
+ "ui.koreanVoice": "Automaatne Korean Voice on saadaval ainult üldistes rulli. eemaldage dialoog, et teha video ilma kahtlemata.",
+ "my.back": "Too reels'id tagasi",
+ "tip.myBack": "Too reels'id tagasi\nNäitab videoid, mis on veel serveris, kuid mitte selles telefonis. Vastu võetakse ainult sinu valitud videod. Krediiti ei kulu.",
+ "my.back.why": "Loendis võivad olla ka sinu kustutatud videod, draamastseenid ja teistes seadmetes tehtud videod. Server hoiab videoid {n} päeva.",
+ "my.back.none": "Serveris pole ühtegi videot, mis selles telefonis puuduks.",
+ "my.back.get": "Võta valitud vastu",
+ "tip.myBackGet": "Võta valitud vastu\nSalvestab valitud videod sellesse telefoni. Olemasolevad videod jäävad samaks.",
+ "my.back.done": "Vastu võetud videoid: {n}",
+ "my.back.fail": "Vastu võtmata videoid: {n}. Kontrolli ühendust ja vaba ruumi ning proovi uuesti.",
+ "my.found": "Taastatud video"
 }

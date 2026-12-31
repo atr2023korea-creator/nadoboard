@@ -778,5 +778,14 @@
  "ui.vertical": "O operador non volveu unha vertical 9:16 Vídeo →",
  "ui.received": "recibido {size}.",
  "ui.sameName": "Máis dunha folla diferente ten o mesmo nome. Use a folla de adición para escoller a do proxecto pretendido.",
- "ui.koreanVoice": "A voz automática coreana só está dispoñible en rolos xerais. Remova o diálogo para facer un vídeo sen dubidar."
+ "ui.koreanVoice": "A voz automática coreana só está dispoñible en rolos xerais. Remova o diálogo para facer un vídeo sen dubidar.",
+ "my.back": "Recuperar reels",
+ "tip.myBack": "Recuperar reels\nMostra os vídeos que seguen no servidor pero non están neste teléfono. Só se reciben os que escollas. Non se gastan créditos.",
+ "my.back.why": "Tamén poden aparecer vídeos que eliminaches, escenas de dramas e vídeos feitos noutros dispositivos. O servidor garda os vídeos {n} días.",
+ "my.back.none": "No servidor non hai vídeos que falten neste teléfono.",
+ "my.back.get": "Recibir seleccionados",
+ "tip.myBackGet": "Recibir seleccionados\nGarda os vídeos seleccionados neste teléfono. Os vídeos existentes quedan como están.",
+ "my.back.done": "Vídeos recibidos: {n}",
+ "my.back.fail": "Vídeos non recibidos: {n}. Comproba a conexión e o espazo libre e téntao de novo.",
+ "my.found": "Vídeo recuperado"
 }

@@ -778,5 +778,14 @@
  "ui.vertical": "Pardavėjas negrąžino vertikalios 9:16 Vaizdo įrašas",
  "ui.received": "Gavė {size}.",
  "ui.sameName": "Daugiau nei vienas skirtingas lapas turi tą patį pavadinimą. Naudokite Pridėti lapą, kad pasirinktumėte vieną iš numatytos projekto.",
- "ui.koreanVoice": "Automatinis Korėjos balsas yra prieinamas tik bendrame ruletėse. Pašalinti dialogą, kad būtų galima sukurti vaizdo įrašą be abejonių."
+ "ui.koreanVoice": "Automatinis Korėjos balsas yra prieinamas tik bendrame ruletėse. Pašalinti dialogą, kad būtų galima sukurti vaizdo įrašą be abejonių.",
+ "my.back": "Susigrąžinti reels",
+ "tip.myBack": "Susigrąžinti reels\nRodo vaizdo įrašus, kurie dar yra serveryje, bet kurių nėra šiame telefone. Gaunami tik jūsų pasirinkti. Kreditai nenaudojami.",
+ "my.back.why": "Sąraše gali būti ir jūsų ištrintų vaizdo įrašų, dramų scenų bei kituose įrenginiuose sukurtų vaizdo įrašų. Serveris vaizdo įrašus saugo {n} d.",
+ "my.back.none": "Serveryje nėra vaizdo įrašų, kurių trūktų šiame telefone.",
+ "my.back.get": "Gauti pasirinktus",
+ "tip.myBackGet": "Gauti pasirinktus\nĮrašo pasirinktus vaizdo įrašus šiame telefone. Esami vaizdo įrašai lieka tokie, kokie yra.",
+ "my.back.done": "Gauta vaizdo įrašų: {n}",
+ "my.back.fail": "Negauta vaizdo įrašų: {n}. Patikrinkite ryšį ir laisvą vietą, tada bandykite dar kartą.",
+ "my.found": "Susigrąžintas vaizdo įrašas"
 }

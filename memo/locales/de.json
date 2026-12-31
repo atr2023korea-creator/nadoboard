@@ -778,5 +778,14 @@
  "ui.vertical": "Der Anbieter hat kein vertikales 9:16-Video zurückgegeben.",
  "ui.received": "Empfang {size}.",
  "ui.sameName": "Mehr als eine andere Blatt hat das gleiche Namen. Verwenden Sie das Add-Lab, um das aus dem geplanten Projekt zu wählen.",
- "ui.koreanVoice": "Der automatische koreanische Stimme ist nur in allgemeinen Rollen verfügbar. Entfernen Sie den Dialog, um ein Video ohne Zweifel zu machen."
+ "ui.koreanVoice": "Der automatische koreanische Stimme ist nur in allgemeinen Rollen verfügbar. Entfernen Sie den Dialog, um ein Video ohne Zweifel zu machen.",
+ "my.back": "Reels zurückholen",
+ "tip.myBack": "Reels zurückholen\nZeigt Videos, die noch auf dem Server, aber nicht auf diesem Handy sind. Nur die ausgewählten werden geladen. Es werden keine Credits verbraucht.",
+ "my.back.why": "In der Liste können auch gelöschte Videos, Drama-Szenen und auf anderen Geräten erstellte Videos stehen. Der Server bewahrt Videos {n} Tage auf.",
+ "my.back.none": "Auf dem Server gibt es keine Videos, die auf diesem Handy fehlen.",
+ "my.back.get": "Ausgewählte laden",
+ "tip.myBackGet": "Ausgewählte laden\nSpeichert die ausgewählten Videos auf diesem Handy. Vorhandene Videos bleiben unverändert.",
+ "my.back.done": "Geladene Videos: {n}",
+ "my.back.fail": "Nicht geladene Videos: {n}. Prüfe deine Verbindung und den freien Speicher und versuche es erneut.",
+ "my.found": "Wiederhergestelltes Video"
 }

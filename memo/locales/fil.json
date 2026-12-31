@@ -778,5 +778,14 @@
  "ui.vertical": "Ang mga sumusunod ay hindi nakarating isang vertical 9:16 ang video.",
  "ui.received": "Nagtataka {size}.",
  "ui.sameName": "Ang iba pang mga pangalan ay may isang iba pang pangalan. Magagamit ng Add sheet upang magsisimula ang isang mula sa project na nagsisimula.",
- "ui.koreanVoice": "Ang mga automatic Korean voice ay lamang na may mga pangunahing mga rot. I-release ang dialog para sa isang video na hindi mag-dubbing."
+ "ui.koreanVoice": "Ang mga automatic Korean voice ay lamang na may mga pangunahing mga rot. I-release ang dialog para sa isang video na hindi mag-dubbing.",
+ "my.back": "Ibalik ang reels",
+ "tip.myBack": "Ibalik ang reels\nIpinapakita ang mga video na nasa server pa pero wala sa teleponong ito. Ang mga pipiliin mo lang ang kukunin. Walang magagamit na credits.",
+ "my.back.why": "Maaari ding lumabas ang mga video na binura mo, mga eksena ng drama at mga video na ginawa sa ibang device. Itinatago ng server ang mga video nang {n} araw.",
+ "my.back.none": "Walang video sa server na wala sa teleponong ito.",
+ "my.back.get": "Kunin ang napili",
+ "tip.myBackGet": "Kunin ang napili\nSine-save ang mga napiling video sa teleponong ito. Mananatiling ganoon ang mga dati nang video.",
+ "my.back.done": "Mga video na nakuha: {n}",
+ "my.back.fail": "Mga video na hindi nakuha: {n}. Tingnan ang koneksyon at bakanteng espasyo, saka subukan ulit.",
+ "my.found": "Naibalik na video"
 }

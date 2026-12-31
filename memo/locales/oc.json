@@ -778,5 +778,14 @@
  "ui.vertical": "Lo sistèma es pas de retornar una vertical. 9:16 Videòc",
  "ui.received": "Recièr {size}.",
  "ui.sameName": "Mai d'una fichièr diferent pòt èsser lo mateix nom. Utiliza la ficha d'Add per escollir una de la programacion prevista.",
- "ui.koreanVoice": "La voix coreana automàtica es disponible solament en rèl general. L'enregistrament se pòt far un vídeo sense dubtar."
+ "ui.koreanVoice": "La voix coreana automàtica es disponible solament en rèl general. L'enregistrament se pòt far un vídeo sense dubtar.",
+ "my.back": "Recuperar de reels",
+ "tip.myBack": "Recuperar de reels\nMòstra las vidèos qu'encara son sul servidor mas pas sus aqueste telefòn. Recebètz pas que las que causissètz. Cap de crèdit es pas utilizat.",
+ "my.back.why": "La lista pòt tanben conténer de vidèos qu'avètz suprimidas, de scènas de dramas e de vidèos creadas sus d'autres aparelhs. Lo servidor garda las vidèos {n} jorns.",
+ "my.back.none": "I a pas cap de vidèo sul servidor que manque sus aqueste telefòn.",
+ "my.back.get": "Recebre la seleccion",
+ "tip.myBackGet": "Recebre la seleccion\nEnregistra las vidèos causidas sus aqueste telefòn. Las vidèos existentas demòran coma son.",
+ "my.back.done": "Vidèos recebudas : {n}",
+ "my.back.fail": "Vidèos pas recebudas : {n}. Verificatz la connexion e l'espaci liure, puèi tornatz ensajar.",
+ "my.found": "Vidèo recuperada"
 }

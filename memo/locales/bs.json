@@ -778,5 +778,14 @@
  "ui.vertical": "Proizvođač nije vratio vertikalnu 9:16 Video je.",
  "ui.received": "primljena {size}.",
  "ui.sameName": "Više od jednog različitog lista ima isto ime. Koristite dodaj list da biste odabrali jedan od namijenjenog projekta.",
- "ui.koreanVoice": "Automatski korejski glas je dostupan samo u općenitim krugovima. Izbrišite dijalog da biste napravili video bez dubina."
+ "ui.koreanVoice": "Automatski korejski glas je dostupan samo u općenitim krugovima. Izbrišite dijalog da biste napravili video bez dubina.",
+ "my.back": "Vrati reels",
+ "tip.myBack": "Vrati reels\nPrikazuje videozapise koji su još na serveru, a nisu na ovom telefonu. Preuzimaju se samo oni koje odaberete. Krediti se ne troše.",
+ "my.back.why": "Na popisu mogu biti i videozapisi koje ste izbrisali, scene drama i videozapisi napravljeni na drugim uređajima. Server čuva videozapise {n} dana.",
+ "my.back.none": "Na serveru nema videozapisa koji nedostaju na ovom telefonu.",
+ "my.back.get": "Preuzmi odabrano",
+ "tip.myBackGet": "Preuzmi odabrano\nSprema odabrane videozapise na ovaj telefon. Postojeći videozapisi ostaju isti.",
+ "my.back.done": "Preuzeti videozapisi: {n}",
+ "my.back.fail": "Videozapisi koji nisu preuzeti: {n}. Provjerite vezu i slobodan prostor pa pokušajte ponovo.",
+ "my.found": "Vraćeni videozapis"
 }

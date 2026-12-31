@@ -778,5 +778,14 @@
  "ui.vertical": "Il fornitore non ha restituito un video 9:16 verticale.",
  "ui.received": "ricevuto {size}.",
  "ui.sameName": "Più di un foglio diverso ha lo stesso nome. Utilizzare la scheda Aggiungi per scegliere uno dal progetto inteso.",
- "ui.koreanVoice": "La voce coreana automatica è disponibile solo in ruote generali. Rimuovere il dialogo per creare un video senza dubbi."
+ "ui.koreanVoice": "La voce coreana automatica è disponibile solo in ruote generali. Rimuovere il dialogo per creare un video senza dubbi.",
+ "my.back": "Recupera reel",
+ "tip.myBack": "Recupera reel\nMostra i video ancora sul server ma non su questo telefono. Si ricevono solo quelli che scegli. Non si usano crediti.",
+ "my.back.why": "Possono comparire anche video che hai eliminato, scene di drama e video creati su altri dispositivi. Il server conserva i video per {n} giorni.",
+ "my.back.none": "Sul server non ci sono video che mancano su questo telefono.",
+ "my.back.get": "Ricevi selezionati",
+ "tip.myBackGet": "Ricevi selezionati\nSalva i video selezionati su questo telefono. I video esistenti restano come sono.",
+ "my.back.done": "Video ricevuti: {n}",
+ "my.back.fail": "Video non ricevuti: {n}. Controlla la connessione e lo spazio libero, poi riprova.",
+ "my.found": "Video recuperato"
 }

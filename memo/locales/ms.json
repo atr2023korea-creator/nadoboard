@@ -778,5 +778,14 @@
  "ui.vertical": "Pembekal tidak mengembalikan vertikal 9:16 Video yang",
  "ui.received": "diterima {size}.",
  "ui.sameName": "Lebih daripada satu lembaran yang berbeza mempunyai nama yang sama. Gunakan lembaran Tambah untuk memilih salah satu daripada projek yang dimaksudkan.",
- "ui.koreanVoice": "Suara automatik Korea hanya boleh didapati dalam gulungan umum. Hapuskan dialog untuk membuat video tanpa mencurigai."
+ "ui.koreanVoice": "Suara automatik Korea hanya boleh didapati dalam gulungan umum. Hapuskan dialog untuk membuat video tanpa mencurigai.",
+ "my.back": "Dapatkan semula reels",
+ "tip.myBack": "Dapatkan semula reels\nMenunjukkan video yang masih ada di pelayan tetapi tiada pada telefon ini. Hanya yang anda pilih akan diterima. Tiada kredit digunakan.",
+ "my.back.why": "Video yang anda padam, babak drama dan video yang dibuat pada peranti lain mungkin turut disenaraikan. Pelayan menyimpan video selama {n} hari.",
+ "my.back.none": "Tiada video di pelayan yang tidak ada pada telefon ini.",
+ "my.back.get": "Terima yang dipilih",
+ "tip.myBackGet": "Terima yang dipilih\nMenyimpan video yang dipilih pada telefon ini. Video sedia ada kekal seperti asal.",
+ "my.back.done": "Video diterima: {n}",
+ "my.back.fail": "Video tidak diterima: {n}. Semak sambungan dan ruang kosong, kemudian cuba lagi.",
+ "my.found": "Video yang dipulihkan"
 }

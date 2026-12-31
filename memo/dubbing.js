@@ -364,7 +364,7 @@ const MemoDub = (() => {
         p.emo=p.tune?.emo || '';
         p.keep=p.keepBox.checked;
       }
-      const limit=await bgLimit(2), free=Math.max(0,limit-(await (typeof bgMine==='function'?bgMine:bgList)()).length);
+      const limit=await bgLimit(2), free=Math.max(0,limit-(await (typeof bgBusy==='function'?bgBusy:typeof bgMine==='function'?bgMine:bgList)()).length);
       if(!free) { // 12-22 대표님: 동시 한도를 넘으면 화면 가운데 창으로
         void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:limit}),bad:true});
         stop(L('진행 중인 영상이 끝나면 다시 시도하세요.', 'Wait for active videos to finish.'));
@@ -408,6 +408,7 @@ const MemoDub = (() => {
           if (s && s.hash !== hash && !s.asset && !s.result) {
             // 남은 작업 번호가 있으면 먼저 서버에 물음 (총괄 단서): 만드는 중이면 맨 위 줄에 보이며 끝날 때까지 기다리고, 실패면 서버 까닭·환불을 한 줄로 남김.
             // 다 된 것도 입력(목소리·대사·영상)이 이번과 달라 이번 결과로 쓸 수 없으므로 기록만 정리 (같은 입력이면 hash가 같아 이 길로 오지 않고 그대로 받아 씀)
+            let lost = false; // 12-31 다 된 지난 영상을 저장소에 못 넣음 → 대기표를 남겨 받기만 다시
             if (s.job) {
               let old, miss = 0;
               for (let n=0; n<600; n++) {
@@ -420,11 +421,12 @@ const MemoDub = (() => {
               if (old?.status === 'failed') report(p,L('지난 요청 실패 · ','Previous request failed · ')+serverWhy(old)+L(' · 새로 요청해요',' · requesting again'));
               // 다 된 지난 결과(영상·입 맞춤)는 이미 크레딧을 쓴 것이라 버리지 않고 고를 수 있게 둠 (릴스: 저장소, 드라마: 장면의 [이전 더빙]·저장소)
               if (old?.status === 'done' && old.assetId && (kind === 'video' || kind === 'lipsync') && item.keepOld) {
-                try { await item.keepOld(await api('GET','/v1/assets/'+encodeURIComponent(old.assetId)), kind, old.assetId); report(p,L('지난 요청 결과를 보관함에 두었어요 · 새로 요청해요','Kept the previous result · requesting again')); }
-                catch (e) { guard(); if (!bgSoft(e)) throw e; } // 받기만 실패: 서버 결과는 남아 있음(180일)
+                try { lost = await item.keepOld(await api('GET','/v1/assets/'+encodeURIComponent(old.assetId)), kind, old.assetId) === false; if (!lost) report(p,L('지난 요청 결과를 보관함에 두었어요 · 새로 요청해요','Kept the previous result · requesting again')); }
+                catch (e) { guard(); if (!bgSoft(e)) throw e; lost = true; } // 받기만 실패: 서버 결과는 남아 있음(180일)
+                if (lost && kind === 'video' && isReel(item)) await bgMark(s.job,old.assetId); else lost = false;
               }
             }
-            if (kind === 'video' && s.job && typeof bgDrop === 'function') await bgDrop(s.job);
+            if (kind === 'video' && s.job && !lost && typeof bgDrop === 'function') await bgDrop(s.job);
             delete state[kind]; s = null; await save();
           }
           if (!s || s.hash !== hash) {
@@ -460,6 +462,7 @@ const MemoDub = (() => {
              → 영상 작업 번호를 '만드는 중' 목록(rl-pending)에도 남겨 bgCheck(앱 켤 때·화면 돌아올 때·저장소 열 때)가 받아 저장소에 넣고, 잠깐 끊김은 다시 물음 */
           const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),owner:typeof bgOwner==='function'?bgOwner():'',info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}} : null;
           if (bgx) { BG.live.add(bgx.jobId); window.memoMaking?.('bg:'+bgx.jobId,null); await bgRemember(bgx); bgShow(); } // 12-22: 같은 작업이 맨 위에 두 줄로 겹치지 않게
+          let got = false; // 다 됐으면 폰에 저장할 때까지 이 실행이 맡음(BG.live) → 끝나면 go()에서 놓음
           try {
             let miss = 0;
             for (let n=0;n<600;n++) {
@@ -473,10 +476,14 @@ const MemoDub = (() => {
                 if (job.status === 'failed') { delete state[kind]; await save(); if (bgx) await bgDrop(bgx.jobId); }
                 throw {code:job.error || 'ai_failed',info:job.why,message:serverWhy(job)}; // 12-22: 서버가 돌려준 까닭(코드·문구)을 그대로
               }
-              s.asset = job.assetId; await save(); if (bgx) await bgDrop(bgx.jobId); return s.asset;
+              s.asset = job.assetId; await save();
+              /* 12-31 "만들어졌다는 표시 뒤에 영상이 없음": 여기서 대기표(rl-pending)를 지우면, 영상을 받다가 끊기거나 저장에 실패했을 때 아무도 다시 받지 않았다.
+                 → 완성 번호만 적어 두고, 지우기는 item.store(폰 저장 확인)가 끝난 뒤에 함 */
+              if (bgx) await bgMark(bgx.jobId,s.asset);
+              got = true; return s.asset;
             }
             throw {code:'wait'};
-          } finally { if (bgx) BG.live.delete(bgx.jobId); }
+          } finally { if (bgx && !got) BG.live.delete(bgx.jobId); }
         }
         const get = id => api('GET','/v1/assets/'+encodeURIComponent(id));
         let audio, bytes = item.original;
@@ -524,13 +531,16 @@ const MemoDub = (() => {
           if (!prompt.toLowerCase().startsWith(item.art.toLowerCase().slice(0,40))) prompt = item.art + '. ' + prompt;
           prompt = rlBindSheets(prompt,item.refs,!!state.anon);
           const videoId = await step('video',prompt,{...p.media,prompt,...(sheets.length ? {sheets} : {})},p.video);
+          p.job = state.video?.job; if (p.job) BG.live.add(p.job); // 이어 받는 길(완성 번호가 이미 있음)도 저장할 때까지 이 실행이 맡음
           bytes = await get(videoId);
+          if (!isClip(bytes)) throw {code:'save_failed'}; // 12-31 빈 응답·고장 난 응답은 완성으로 치지 않고 같은 번호로 다시 받음
           if (mute) bytes = silence(bytes);
           guard();
           originalId = videoId;
           await kv.persist(link(videoId),journal);
           await kv.persist(prefix+'draft-source:'+videoId,{text,start,keep:p.keep});
           guard(); await item.store(bytes,false,videoId,videoId); p.saved = true;
+          if (p.job) { await bgDrop(p.job); BG.live.delete(p.job); p.job = ''; } // 폰에 저장된 것을 확인한 뒤에만 대기표를 지움
         }
         if (audio) {
           report(p,L('입 맞춤 준비 중','Preparing sync')); p.lipping = true;
@@ -566,7 +576,7 @@ const MemoDub = (() => {
             await slot(Math.min(2,free), async () => {
               guard();
               // Leave not-yet-started scenes queued. In-flight work retains its request IDs and results.
-              const go = async () => { if (halted || p.item.paused?.()) return report(p,t('stop.one')); await execute(p); finished.add(p); };
+              const go = async () => { if (halted || p.item.paused?.()) return report(p,t('stop.one')); try { await execute(p); } finally { if (p.job) { BG.live.delete(p.job); clearTimeout(BG.again); BG.again = setTimeout(bgCheck,20000); } } finished.add(p); }; // 저장 전에 끊겼으면 대기표가 남아 20초 뒤 받기만 다시
               if (halted || p.item.paused?.()) return go();
               if(!navigator.locks) return go();
               await navigator.locks.request('memo-create:'+p.item.id+(p.item.lockTag ? ':'+p.item.lockTag : ''),{ifAvailable:true},lock=>{ // 12-22 릴스는 글마다 따로 (다른 글은 함께, 같은 글은 한 번만)
@@ -584,6 +594,10 @@ const MemoDub = (() => {
             if (e.code === 'rate_limited') void dialog({title:t('jobs.maxT'),why:t('jobs.max',{n:BG.max || free}),bad:true}); // 12-22 서버 동시 한도도 가운데 창으로
             /* 12-22 대표님 "릴스만들 때 다 만들어 졌는데 실패했다는 메세지가 떠": 영상은 이미 만들어 저장한 뒤(릴스는 [내 릴스], 드라마는 장면) 입 맞춤(립싱크) 단계가 실패해도
                '중단 · 같은 설정으로 재시도 · ai_failed'만 띄워 릴스 전체가 실패한 것처럼 보였다 → 영상은 저장됐고 입 맞춤만 못 했다고, 크레딧 처리와 함께 */
+            if (p.job && isReel(p.item) && (bgSoft(e) || e.code === 'save_failed')) { // 12-31 영상은 다 됐는데 받기·저장만 못 함: 실패가 아니라 다시 받음
+              if (e.code === 'save_failed') bgLate(p.job);
+              report(p,t(e.code === 'save_failed' ? 'my.keepFail' : 'jobs.later')); continue;
+            }
             const back = e.info?.refund === 'refunded' ? L(' · 입 맞춤 크레딧은 돌려드렸어요',' · Lip sync credits were refunded') : e.info?.refund === 'not_charged' ? L(' · 입 맞춤 크레딧은 빠지지 않았어요',' · No lip sync credits were used') : '';
             if (p.saved && p.lipping) report(p,L('영상은 완성해 저장했어요 · 입 맞춤만 못 했어요 · ','Video finished and saved · only lip sync failed · ')+msg+back);
             else report(p,L('중단 · 같은 설정으로 재시도 · ','Paused · retry with the same settings · ')+msg);

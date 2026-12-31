@@ -778,5 +778,14 @@
  "ui.vertical": "The veitir ekki aftur vertikal 9:16 myndband.",
  "ui.received": "Fjárhætt {size}.",
  "ui.sameName": "Meira en einn mismunandi blöð hefur sömu nafn. Notuð Add sheet til að velja einn af áætlaðri verkefni.",
- "ui.koreanVoice": "Automatic Korean Voice er aðeins í almennum hjólum. Hættu að fjarlægja samskipti til að gera myndband án tvö."
+ "ui.koreanVoice": "Automatic Korean Voice er aðeins í almennum hjólum. Hættu að fjarlægja samskipti til að gera myndband án tvö.",
+ "my.back": "Sækja reels aftur",
+ "tip.myBack": "Sækja reels aftur\nSýnir myndbönd sem eru enn á þjóninum en ekki í þessum síma. Aðeins þau sem þú velur eru sótt. Engar inneignir eru notaðar.",
+ "my.back.why": "Á listanum geta líka verið myndbönd sem þú eyddir, atriði úr dramaþáttum og myndbönd úr öðrum tækjum. Þjónninn geymir myndbönd í {n} daga.",
+ "my.back.none": "Engin myndbönd eru á þjóninum sem vantar í þennan síma.",
+ "my.back.get": "Sækja valin",
+ "tip.myBackGet": "Sækja valin\nVistar valin myndbönd í þessum síma. Myndbönd sem fyrir eru haldast óbreytt.",
+ "my.back.done": "Sótt myndbönd: {n}",
+ "my.back.fail": "Myndbönd sem ekki tókst að sækja: {n}. Athugaðu tenginguna og laust pláss og reyndu aftur.",
+ "my.found": "Endurheimt myndband"
 }

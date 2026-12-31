@@ -778,5 +778,14 @@
  "ui.vertical": "Poskytovatel nevrátil vertikální 9:16 a videa .",
  "ui.received": "přijatý {size}.",
  "ui.sameName": "Více než jeden druh má stejné jméno. Použijte přílohu Přidat, abyste si vybrali jeden z plánovaného projektu.",
- "ui.koreanVoice": "Automatický korejský hlas je k dispozici pouze v obecných kolech. Odstranit dialog, aby se video bez pochybností."
+ "ui.koreanVoice": "Automatický korejský hlas je k dispozici pouze v obecných kolech. Odstranit dialog, aby se video bez pochybností.",
+ "my.back": "Získat reels zpět",
+ "tip.myBack": "Získat reels zpět\nZobrazí videa, která jsou stále na serveru, ale nejsou v tomto telefonu. Stáhnou se jen ta, která vyberete. Nespotřebují se žádné kredity.",
+ "my.back.why": "V seznamu mohou být i videa, která jste smazali, scény dramat a videa vytvořená na jiných zařízeních. Server uchovává videa {n} dní.",
+ "my.back.none": "Na serveru nejsou žádná videa, která by v tomto telefonu chyběla.",
+ "my.back.get": "Stáhnout vybrané",
+ "tip.myBackGet": "Stáhnout vybrané\nUloží vybraná videa do tohoto telefonu. Stávající videa zůstanou beze změny.",
+ "my.back.done": "Stažená videa: {n}",
+ "my.back.fail": "Nestažená videa: {n}. Zkontrolujte připojení a volné místo a zkuste to znovu.",
+ "my.found": "Obnovené video"
 }

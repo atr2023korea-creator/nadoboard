@@ -778,5 +778,14 @@
  "ui.vertical": "Üretici vertikal bir geri dönüş yapmadı 9:16 Video ile",
  "ui.received": "Alınan {size}.",
  "ui.sameName": "Birden fazla farklı sayfa aynı isimle sahiptir. Ekle sayfasını kullanarak, planlanan projenin birini seçin.",
- "ui.koreanVoice": "Otomatik Kore sesleri sadece genel tekerleklerde kullanılabilir. Videoyu çarpmadan yapmak için diyalogu kaldırın."
+ "ui.koreanVoice": "Otomatik Kore sesleri sadece genel tekerleklerde kullanılabilir. Videoyu çarpmadan yapmak için diyalogu kaldırın.",
+ "my.back": "Reels'leri geri al",
+ "tip.myBack": "Reels'leri geri al\nSunucuda duran ama bu telefonda olmayan videoları gösterir. Yalnızca seçtiklerin alınır. Kredi harcanmaz.",
+ "my.back.why": "Sildiğin videolar, dizi sahneleri ve başka cihazlarda yapılan videolar da listede olabilir. Sunucu videoları {n} gün saklar.",
+ "my.back.none": "Sunucuda bu telefonda eksik olan video yok.",
+ "my.back.get": "Seçilenleri al",
+ "tip.myBackGet": "Seçilenleri al\nSeçilen videoları bu telefona kaydeder. Mevcut videolar olduğu gibi kalır.",
+ "my.back.done": "Alınan video: {n}",
+ "my.back.fail": "Alınamayan video: {n}. Bağlantını ve boş alanı kontrol edip tekrar dene.",
+ "my.found": "Geri alınan video"
 }

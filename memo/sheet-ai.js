@@ -116,7 +116,7 @@
   }
   async function sourceOf(x) {
     const [ref] = await riSheetRefs([rlPin(x)]);
-    if (!memoOwnSheet(ref) || SH.gone.has(ref.sid) || (SH.reel?.cloudOnly && !memoDramaSheet(ref))) changed();
+    if (!memoOwnSheet(ref) || SH.gone.has(shGone(ref)) || (SH.reel?.cloudOnly && !memoDramaSheet(ref))) changed();
     const bytes = await shBytes(ref);
     if (!bytes?.length || (ref.h && S.mf[ref.id]?.files?.[ref.path]?.h !== ref.h)) changed();
     return asImage(new Blob([bytes],{type:ref.type || mime(ref.path)}));

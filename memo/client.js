@@ -63,6 +63,7 @@
       missing: hashes => call('POST', '/v1/cloud/blobs/missing', { hashes }),
       put: (hash, bytes) => call('PUT', '/v1/cloud/blobs/' + hash, bytes, true),
       file: (id, hash) => call('GET', w(id) + '/files/' + hash),
+      thumb: (id, hash, s = 256) => call('GET', w(id) + '/thumbs/' + hash + '?s=' + (s === 512 ? 512 : 256)), // 12-30 서버 3811673c 클라우드 줄인 그림(WebP). 200이 아니면 부른 쪽이 원본 길로
       commit: (id, base, changes) => call('POST', w(id) + '/commit', { base, changes }),
       history: id => call('GET', w(id) + '/history'),
       revFiles: (id, rev) => call('GET', w(id) + '/history?rev=' + Number(rev)), // 지난 판 하나의 파일 목록 { rev, at, files }

@@ -778,5 +778,14 @@
  "ui.vertical": "Die verdienster het nie 'n vertikale terugkeer nie 9:16 Video van die",
  "ui.received": "Gee {size}.",
  "ui.sameName": "Meer as 'n ander blade het dieselfde naam. Gebruik 'n Add-blad om die een uit die bedoelde projek te kies.",
- "ui.koreanVoice": "Die automatische Koreaanse stem is slegs beskikbaar in algemene rulle. Verwyder die dialoog om 'n video te maak sonder dubbeling."
+ "ui.koreanVoice": "Die automatische Koreaanse stem is slegs beskikbaar in algemene rulle. Verwyder die dialoog om 'n video te maak sonder dubbeling.",
+ "my.back": "Kry reels terug",
+ "tip.myBack": "Kry reels terug\nWys video's wat nog op die bediener is, maar nie op hierdie foon nie. Net dié wat jy kies, word ontvang. Geen krediete word gebruik nie.",
+ "my.back.why": "Video's wat jy uitgevee het, dramatonele en video's wat op ander toestelle gemaak is, kan ook in die lys wees. Die bediener hou video's {n} dae lank.",
+ "my.back.none": "Daar is geen video's op die bediener wat op hierdie foon ontbreek nie.",
+ "my.back.get": "Ontvang gekose video's",
+ "tip.myBackGet": "Ontvang gekose video's\nStoor die gekose video's op hierdie foon. Bestaande video's bly soos hulle is.",
+ "my.back.done": "Video's ontvang: {n}",
+ "my.back.fail": "Video's nie ontvang nie: {n}. Gaan jou verbinding en vrye spasie na en probeer weer.",
+ "my.found": "Herstelde video"
 }

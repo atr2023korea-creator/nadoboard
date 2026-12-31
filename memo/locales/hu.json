@@ -778,5 +778,14 @@
  "ui.vertical": "A szolgáltató nem ad vissza a függőleges 9:16 A videó.",
  "ui.received": "Elfogadtak {size}.",
  "ui.sameName": "Több mint egy különböző lapnak ugyanaz a neve van. Használja a Add sheet-t, hogy kiválassza az egyiket a tervezett projektből.",
- "ui.koreanVoice": "Az automatikus koreai hang csak általános körökben érhető el. Távolítsa el a párbeszédet, hogy videót készítsen kétségtelenül."
+ "ui.koreanVoice": "Az automatikus koreai hang csak általános körökben érhető el. Távolítsa el a párbeszédet, hogy videót készítsen kétségtelenül.",
+ "my.back": "Reels visszaszerzése",
+ "tip.myBack": "Reels visszaszerzése\nMegmutatja a kiszolgálón még meglévő, de ezen a telefonon hiányzó videókat. Csak a kiválasztottak érkeznek meg. Kreditet nem használ.",
+ "my.back.why": "A listában törölt videók, drámajelenetek és más eszközön készült videók is lehetnek. A kiszolgáló {n} napig őrzi a videókat.",
+ "my.back.none": "A kiszolgálón nincs olyan videó, amely hiányozna erről a telefonról.",
+ "my.back.get": "Kiválasztottak fogadása",
+ "tip.myBackGet": "Kiválasztottak fogadása\nA kiválasztott videókat erre a telefonra menti. A meglévő videók változatlanok maradnak.",
+ "my.back.done": "Fogadott videók: {n}",
+ "my.back.fail": "Nem fogadott videók: {n}. Ellenőrizd a kapcsolatot és a szabad helyet, majd próbáld újra.",
+ "my.found": "Visszaszerzett videó"
 }

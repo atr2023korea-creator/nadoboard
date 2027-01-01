@@ -54,6 +54,9 @@ const MemoDub = (() => {
      릴스(일반)만 비용 창에 [영상 AI 소리 살리기](기본 켬). 켜면 영상 AI 소리를 그대로 두고 소리 줄(QUIET)도 붙이지 않음. 끄면 drama-38처럼 대사·소리 설명 없는 장면의 소리를 뺌.
      드라마(장면·다시 더빙)는 칸 없이: 대사 빈 장면에 QUIET 줄(말없이 연기)만 붙이고 소리 트랙은 빼지 않음 */
   const isReel = item => (item.making || 'reels') === 'reels';
+  /* 01-01 대표님 철칙 9(배경음악은 나도메모 릴스에서만): 릴스·숏드라마가 모두 workflow 'memo-reels'·task 'reels-video'라 서버가 못 가름 → 새로 만드는 일반 릴스(index.html createGeneralReel)만 표시를 보냄.
+     글의 가격 확인에도 함께: 서버가 안내문 길이로 값을 셈해, 표시가 다르면 확인한 값을 넘어 거절될 수 있음 */
+  const musicOf = item => item.reelMusic === true ? {reelMusic:true} : {};
   const aiSound = () => { try { return localStorage.getItem('nadomemo-ai-sound') !== '0'; } catch { return true; } };
   const aiOn = item => isReel(item) && aiSound();
   // quiet: 0 = 소리 줄 없음, 1·2 = QUIET 줄, 안 줌 = 값 묻기용(붙을 수 있는 가장 긴 글: 창에서 끌 수도 있으므로)
@@ -332,7 +335,7 @@ const MemoDub = (() => {
         const media = {form:1,workflow:'memo-reels',tier:'fast',seconds:secs,aspect:'9:16'};
         const more = moreLines(item, parsed, speakers.get(name)?.desc || '');
         const quote = item.original ? {credits:0} : await api('POST','/v1/ai/video',{...media,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length});
-        const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,line,more),maxTokens:600,memoDubQuote:true}) : {credits:0}; // 실제로 보낼 글(덧붙인 줄 포함)로 값을 물음
+        const prompt = input ? await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,line,more),maxTokens:600,memoDubQuote:true,...musicOf(item)}) : {credits:0}; // 실제로 보낼 글(덧붙인 줄 포함)로 값을 물음
         if (![tts,lip,quote.credits,prompt.credits].every(n=>Number.isSafeInteger(n) && n>=0)) stop(L('가격 확인 실패','Price unavailable'));
         const total = tts + lip + quote.credits + prompt.credits;
         if (!Number.isSafeInteger(total)) stop(L('가격 확인 실패','Price unavailable'));
@@ -505,7 +508,7 @@ const MemoDub = (() => {
             if (bytes || needed > 10) stop(L('대사가 너무 길어요. 문장을 줄이세요.', 'Shorten the line.'));
             const media = {...p.media,seconds:needed}, input = p.ask(needed);
             const videoQuote = await api('POST','/v1/ai/video',{...media,dryRun:true,precheck:'reels',prompt:item.text,memoRefCount:item.refs.length});
-            const promptQuote = await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,text,p.more),maxTokens:600,memoDubQuote:true});
+            const promptQuote = await api('POST','/v1/ai/text',{task:'reels-video',input:withExtra(input,item,text,p.more),maxTokens:600,memoDubQuote:true,...musicOf(item)});
             const lip = cost(needed,prices.lipsync.perSec);
             const extra = videoQuote.credits + promptQuote.credits + lip + p.tts - p.total;
             if (!Number.isSafeInteger(extra)) stop('price');
@@ -525,12 +528,12 @@ const MemoDub = (() => {
           if (!state.text && !state.video) { state.anon = 1; state.more = 1; if (!line) state.quiet = aiOn(item) ? 0 : soundCue(item.fields) ? 2 : 1; await save(); }
           const extra = state.anon ? extraLines(item, line, state.quiet, state.more ? p.more : []) : []; // 값을 물은 글과 같은 줄 (12-26 대사 원문·목소리·등장 줄은 새 요청부터)
           const asked = extra.length ? p.input + '\n' + extra.join('\n') : p.input;
-          let prompt = await step('text',asked,{task:'reels-video',input:asked,maxTokens:600,lang:prefs.lang},p.writing);
+          let prompt = await step('text',asked,{task:'reels-video',input:asked,maxTokens:600,lang:prefs.lang,...musicOf(item)},p.writing);
           prompt = prompt.trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g,'').trim();
           if (!prompt) stop(L('영상 프롬프트가 비어 있어요.', 'The video prompt is empty.'));
           if (!prompt.toLowerCase().startsWith(item.art.toLowerCase().slice(0,40))) prompt = item.art + '. ' + prompt;
           prompt = rlBindSheets(prompt,item.refs,!!state.anon);
-          const videoId = await step('video',prompt,{...p.media,prompt,...(sheets.length ? {sheets} : {})},p.video);
+          const videoId = await step('video',prompt,{...p.media,prompt,...(sheets.length ? {sheets} : {}),...musicOf(item)},p.video);
           p.job = state.video?.job; if (p.job) BG.live.add(p.job); // 이어 받는 길(완성 번호가 이미 있음)도 저장할 때까지 이 실행이 맡음
           bytes = await get(videoId);
           if (!isClip(bytes)) throw {code:'save_failed'}; // 12-31 빈 응답·고장 난 응답은 완성으로 치지 않고 같은 번호로 다시 받음

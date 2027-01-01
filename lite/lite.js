@@ -67,7 +67,12 @@
   const newId = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const fixWork = w => { try { return w ? S.fixCam(filmsToCuts(upgrade(w))) : null; } catch { return null; } };
   const entry = w => ({ id: w.lid, title: String(w.title || ''), mode: w.mode | 0, at: w.at || 0, cloud: (w.cloud && w.cloud.id) || '', rev: (w.cloud && w.cloud.rev) || 0, dirty: !!w.dirty || !!(w.cloud && w.cloud.pend && Object.keys(w.cloud.pend).length) });
-  const loadWork = (owner, id) => { let w = null; try { w = fixWork(JSON.parse(localStorage.getItem(wKey(owner, id)))); } catch { } if (w) w.lid = id; return w; };
+  // 01-01 이음 검수: 공간이 모자라 새 자리로 못 옮긴 예전 작품(계정 → { id, raw 옛 자리 글, txt 옮길 글 }). 옛 자리에서 읽어 그대로 열고, 새 자리에 다 적은 뒤에만 옛 자리를 비운다
+  const stuck = new Map(), textAt = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const oldOf = owner => { const s = stuck.get(owner); return s && textAt(keyOf(owner)) === s.raw ? s : null; };
+  const rawOf = (owner, id) => { const b = textAt(wKey(owner, id)), s = b == null ? oldOf(owner) : null; return s && s.id === id ? s.txt : b; }; // 지금 이 기기에 적힌 그 작품의 글
+  const dropOld = (owner, id, raw, txt) => { if (textAt(wKey(owner, id)) === txt && listHas(owner, id) && textAt(keyOf(owner)) === raw) try { localStorage.removeItem(keyOf(owner)); } catch { } }; // 12-30 재대조 ③: 같은 키에 다른 글이 있거나 목록 쓰기가 실패했으면 옛 키를 남김
+  const loadWork = (owner, id) => { let w = null; try { w = fixWork(JSON.parse(rawOf(owner, id))); } catch { } if (w) w.lid = id; return w; };
   // 12-30 이음 대조 ③④: 그 계정의 작품 본문 키 모두(목록과 어긋났을 때 되살리기용)
   const bodyIds = owner => { const pre = wKey(owner, ''), out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(pre) && k.length > pre.length) out.push(k.slice(pre.length)); } } catch { } return out; };
   // 목록 읽기. 깨진 목록은 빈 목록으로 보고 덮어쓰지 않는다: 원문을 옆 키에 남긴 뒤 본문들에서 다시 세움.
@@ -78,6 +83,7 @@
     const list = (l || []).filter(x => x && x.id), have = new Set(list.map(x => x.id)); let add = 0;
     for (const id of bodyIds(owner)) { if (have.has(id)) continue; const w = loadWork(owner, id); if (w && !w.example) { list.push(entry(w)); add++; } }
     if (add || l === null && list.length) try { writeList(owner, list); } catch { }
+    const s = oldOf(owner), o = s && !list.some(x => x.id === s.id) ? loadWork(owner, s.id) : null; if (o) list.push(entry(o)); // 못 옮긴 예전 작품도 목록에 보임
     return list;
   }
   const writeList = (owner, l) => localStorage.setItem(listKey(owner), JSON.stringify(l));
@@ -86,25 +92,25 @@
   // 예전 한 작품 키 → 목록의 작품. id는 옛 글에서 정해지는 값(같은 옛 키를 두 탭이 옮기거나 목록 쓰기만 실패해 다시 옮겨도 같은 id 하나)
   const oldId = raw => { let h = 5381; for (let i = 0; i < raw.length; i++) h = (h * 33 + raw.charCodeAt(i)) >>> 0; return 'wo' + h.toString(36) + raw.length.toString(36); };
   function migrate(owner) {
-    let raw = null; try { raw = localStorage.getItem(keyOf(owner)); } catch { return; }
+    stuck.delete(owner); let raw = null; try { raw = localStorage.getItem(keyOf(owner)); } catch { return; }
     if (raw == null) return;
     let w = null; try { w = JSON.parse(raw); } catch { return; }
     if (!w || typeof w !== 'object' || w.example) return;
     const id = w.lid || oldId(raw); w.lid = id; const txt = JSON.stringify(w);
-    try { if (localStorage.getItem(wKey(owner, id)) == null) localStorage.setItem(wKey(owner, id), txt); const l = readList(owner); if (!l.some(x => x.id === id)) writeList(owner, [entry(w), ...l]); } catch { return; }
-    if (localStorage.getItem(wKey(owner, id)) === txt && listHas(owner, id) && localStorage.getItem(keyOf(owner)) === raw) try { localStorage.removeItem(keyOf(owner)); } catch { } // 12-30 재대조 ③: 같은 키에 다른 글이 있거나 목록 쓰기가 실패했으면 옛 키를 남김
+    try { if (localStorage.getItem(wKey(owner, id)) == null) localStorage.setItem(wKey(owner, id), txt); const l = readList(owner); if (!l.some(x => x.id === id)) writeList(owner, [entry(w), ...l]); } catch { if (textAt(wKey(owner, id)) == null) stuck.set(owner, { id, raw, txt }); return; }
+    dropOld(owner, id, raw, txt);
   }
   const listHas = (owner, id) => { try { const l = JSON.parse(localStorage.getItem(listKey(owner))); return Array.isArray(l) && l.some(x => x && x.id === id); } catch { return false; } }; // 실제로 적힌 목록(임시로 되살린 readList 결과가 아님)
   // 작품 하나를 다른 계정 목록으로 옮김(손님 → 로그인 계정). 새 자리 본문·목록이 맞고, 그 사이 원본이 바뀌지 않았을 때만 옛 자리에서 뺀다
   //   12-30 재대조 ②: 이 탭 메모리의 (옛) 값이 아니라 지금 적힌 본문(다른 탭이 고친 최신)을 글자 그대로 옮김
   function moveWork(from, to, lid) {
-    let src = null; try { src = localStorage.getItem(wKey(from, lid)); } catch { return false; }
+    const src = rawOf(from, lid), o = oldOf(from);
     if (src == null) return false;
     let w = null; try { w = fixWork(JSON.parse(src)); } catch { return false; } if (!w) return false; w.lid = lid;
     try { localStorage.setItem(wKey(to, lid), src); writeList(to, [entry(w), ...readList(to).filter(x => x.id !== lid)]); } catch { return false; }
     if (localStorage.getItem(wKey(to, lid)) !== src || !listHas(to, lid)) return false;
-    if (localStorage.getItem(wKey(from, lid)) !== src) return true; // 원본이 그 사이 바뀜(다른 탭): 옛 자리는 지우지 않고 둘 다 남김
-    try { localStorage.removeItem(wKey(from, lid)); writeList(from, readList(from).filter(x => x.id !== lid)); } catch { }
+    if (rawOf(from, lid) !== src) return true; // 원본이 그 사이 바뀜(다른 탭): 옛 자리는 지우지 않고 둘 다 남김
+    try { localStorage.removeItem(wKey(from, lid)); if (o && o.id === lid && o.txt === src) localStorage.removeItem(keyOf(from)); writeList(from, readList(from).filter(x => x.id !== lid)); } catch { }
     return true;
   }
   migrate(''); let workOwner = me(); if (workOwner) migrate(workOwner);
@@ -118,7 +124,7 @@
   const mark = () => {
     turns++; if (!work || work.example) return;
     if (live.has(work)) { if (!live.get(work)) live.delete(work); return; } // 쓰던 것을 다시 엶: 적어 둔 것 그대로(다른 탭이 그사이 고쳤으면 적을 때 keep이 알아봄)
-    let raw = null; try { raw = work.lid ? localStorage.getItem(wKey(workOwner, work.lid)) : null; } catch { }
+    const raw = work.lid ? rawOf(workOwner, work.lid) : null;
     notes.set(work, { owner: workOwner, lid: work.lid || '', sig: JSON.stringify(work), raw });
   };
   { const w = loadSaved(); if (w) { work = w; mode = w.mode; syn = w.synopsis; saved = !w.dirty; } mark(); }
@@ -131,10 +137,11 @@
     const n = notes.get(w), here = w === work, owner = here || !n ? workOwner : n.owner;
     w.at = Date.now(); if (here) w.dirty = !saved; if (!w.lid) w.lid = newId();
     // 12-30 재대조 ①: 마지막으로 읽거나 적은 뒤 다른 탭이 이 작품을 고치거나 옮겼으면(지금 적힌 글이 다름·없음) 덮지 않고 이 탭 판을 사본(새 작품)으로
-    if (n && w.lid === n.lid && n.raw != null) { let now = null; try { now = localStorage.getItem(wKey(owner, w.lid)); } catch { }
+    if (n && w.lid === n.lid && n.raw != null) { const now = rawOf(owner, w.lid);
       if (!here && now == null) { n.gone = true; return true; } // 그사이 지운 작품은 되살리지 않음
       if (now !== n.raw) { w.lid = newId(); delete w.cloud; w.title = t('store.copyOf', { title: w.title || '' }); if (owner === workOwner) { storeCopied = true; setTimeout(copiedNote, 0); } } } // 클라우드 묶음은 원본 쪽에만
-    try { const txt = JSON.stringify(w); localStorage.setItem(wKey(owner, w.lid), txt); writeList(owner, [entry(w), ...readList(owner).filter(x => x.id !== w.lid)]); notes.set(w, { owner, lid: w.lid, sig: txt, raw: txt }); storeWarned = false; return true; }
+    const o = oldOf(owner);
+    try { const txt = JSON.stringify(w); localStorage.setItem(wKey(owner, w.lid), txt); writeList(owner, [entry(w), ...readList(owner).filter(x => x.id !== w.lid)]); if (o && o.id === w.lid && n && n.raw === o.txt) dropOld(owner, o.id, o.raw, txt); notes.set(w, { owner, lid: w.lid, sig: txt, raw: txt }); storeWarned = false; return true; }
     catch { if (!storeWarned) { storeWarned = true; setTimeout(() => modal(t('store.fullT'), '<p>' + esc(t('store.full')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err'), 0); } return false; } // 한도: 전에 저장된 것은 그대로, 가운데 창으로 한 번
   };
   // 다른 작품으로 넘어가기 전: 고친 것이 없으면 적지 않음. 고친 것이 있는데 그 사이 다른 탭이 이 작품을 적었으면 덮지 않고 이 탭 판을 사본(새 작품)으로 남김.

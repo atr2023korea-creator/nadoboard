@@ -70,7 +70,11 @@
   // 01-01 이음 검수: 공간이 모자라 새 자리로 못 옮긴 예전 작품(계정 → { id, raw 옛 자리 글, txt 옮길 글 }). 옛 자리에서 읽어 그대로 열고, 새 자리에 다 적은 뒤에만 옛 자리를 비운다
   const stuck = new Map(), textAt = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const oldOf = owner => { const s = stuck.get(owner); return s && textAt(keyOf(owner)) === s.raw ? s : null; };
-  const rawOf = (owner, id) => { const b = textAt(wKey(owner, id)), s = b == null ? oldOf(owner) : null; return s && s.id === id ? s.txt : b; }; // 지금 이 기기에 적힌 그 작품의 글
+  // 01-01 총괄32: 로그인했는데 공간이 모자라 계정 자리로 못 넘긴 손님 작품. 이어받을 계정만 적어 두고(작품 id → 계정) 그 계정에서만 손님 자리의 글을 읽어 연다. 다른 계정에는 보이지 않는다
+  const HEIR = 'nado-lite-to:', heirs = new Map(), heirOf = id => textAt(HEIR + id) || heirs.get(id) || '', setHeir = (id, owner) => { heirs.set(id, owner); try { localStorage.setItem(HEIR + id, owner); } catch { } };
+  const heirIds = owner => { const ids = new Set(heirs.keys()); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(HEIR)) ids.add(k.slice(HEIR.length)); } } catch { } return owner ? [...ids].filter(id => heirOf(id) === owner) : []; };
+  // 지금 이 기기에 적힌 그 작품의 글: 제자리 → 못 옮긴 옛 자리 → 이어받기로 한 손님 자리
+  const rawOf = (owner, id) => { const b = textAt(wKey(owner, id)); if (b != null) return b; const s = oldOf(owner); return s && s.id === id ? s.txt : owner && heirOf(id) === owner ? rawOf('', id) : null; };
   const dropOld = (owner, id, raw, txt) => { if (textAt(wKey(owner, id)) === txt && listHas(owner, id) && textAt(keyOf(owner)) === raw) try { localStorage.removeItem(keyOf(owner)); } catch { } }; // 12-30 재대조 ③: 같은 키에 다른 글이 있거나 목록 쓰기가 실패했으면 옛 키를 남김
   const loadWork = (owner, id) => { let w = null; try { w = fixWork(JSON.parse(rawOf(owner, id))); } catch { } if (w) w.lid = id; return w; };
   // 12-30 이음 대조 ③④: 그 계정의 작품 본문 키 모두(목록과 어긋났을 때 되살리기용)
@@ -83,7 +87,7 @@
     const list = (l || []).filter(x => x && x.id), have = new Set(list.map(x => x.id)); let add = 0;
     for (const id of bodyIds(owner)) { if (have.has(id)) continue; const w = loadWork(owner, id); if (w && !w.example) { list.push(entry(w)); add++; } }
     if (add || l === null && list.length) try { writeList(owner, list); } catch { }
-    const s = oldOf(owner), o = s && !list.some(x => x.id === s.id) ? loadWork(owner, s.id) : null; if (o) list.push(entry(o)); // 못 옮긴 예전 작품도 목록에 보임
+    const s = oldOf(owner); for (const id of [...(s ? [s.id] : []), ...heirIds(owner)]) { const o = list.some(x => x.id === id) ? null : loadWork(owner, id); if (o) list.push(entry(o)); } // 못 옮긴 예전 작품과 못 넘긴 손님 작품도 목록에 보임
     return list;
   }
   const writeList = (owner, l) => localStorage.setItem(listKey(owner), JSON.stringify(l));
@@ -104,16 +108,21 @@
   // 작품 하나를 다른 계정 목록으로 옮김(손님 → 로그인 계정). 새 자리 본문·목록이 맞고, 그 사이 원본이 바뀌지 않았을 때만 옛 자리에서 뺀다
   //   12-30 재대조 ②: 이 탭 메모리의 (옛) 값이 아니라 지금 적힌 본문(다른 탭이 고친 최신)을 글자 그대로 옮김
   function moveWork(from, to, lid) {
-    const src = rawOf(from, lid), o = oldOf(from);
+    const src = rawOf(from, lid);
     if (src == null) return false;
     let w = null; try { w = fixWork(JSON.parse(src)); } catch { return false; } if (!w) return false; w.lid = lid;
     try { localStorage.setItem(wKey(to, lid), src); writeList(to, [entry(w), ...readList(to).filter(x => x.id !== lid)]); } catch { return false; }
     if (localStorage.getItem(wKey(to, lid)) !== src || !listHas(to, lid)) return false;
-    if (rawOf(from, lid) !== src) return true; // 원본이 그 사이 바뀜(다른 탭): 옛 자리는 지우지 않고 둘 다 남김
-    try { localStorage.removeItem(wKey(from, lid)); if (o && o.id === lid && o.txt === src) localStorage.removeItem(keyOf(from)); writeList(from, readList(from).filter(x => x.id !== lid)); } catch { }
-    return true;
+    leave(from, lid, src); return true;
   }
-  migrate(''); let workOwner = me(); if (workOwner) migrate(workOwner);
+  // 새 자리에 다 적힌 뒤 앞 자리에서 뺌. 원본이 그 사이 바뀌었으면(다른 탭) 지우지 않고 둘 다 남김
+  function leave(from, lid, src) {
+    if (rawOf(from, lid) !== src) return; const o = oldOf(from);
+    try { localStorage.removeItem(wKey(from, lid)); if (o && o.id === lid && o.txt === src) localStorage.removeItem(keyOf(from)); if (!from) { heirs.delete(lid); localStorage.removeItem(HEIR + lid); } writeList(from, readList(from).filter(x => x.id !== lid)); } catch { }
+  }
+  // 이어받기로 한 손님 작품: 공간이 생겼으면 계정 자리로 넘김. 계정 자리에 이미 고쳐 적은 글이 있으면 덮지 않음
+  const takeGuest = owner => { for (const id of heirIds(owner)) { const g = rawOf('', id), b = textAt(wKey(owner, id)); if (g == null) continue; if (b == null) moveWork('', owner, id); else if (b === g && listHas(owner, id)) leave('', id, g); } };
+  migrate(''); let workOwner = me(); if (workOwner) { migrate(workOwner); takeGuest(workOwner); }
   const loadSaved = () => loadFrom(workOwner);
   // 12-30 이음 대조 ①②: 작품마다 적어 둠(notes). sig = 마지막으로 읽거나 적은 모습, raw = 그때 이 기기에 적혀 있던 글, owner = 적을 계정 자리.
   //   다른 작품으로 넘어갈 때는 실제로 고친 것이 있을 때만 적는다(고치지 않은 옛 탭이 다른 탭의 저장을 덮지 않게)
@@ -140,8 +149,8 @@
     if (n && w.lid === n.lid && n.raw != null) { const now = rawOf(owner, w.lid);
       if (!here && now == null) { n.gone = true; return true; } // 그사이 지운 작품은 되살리지 않음
       if (now !== n.raw) { w.lid = newId(); delete w.cloud; w.title = t('store.copyOf', { title: w.title || '' }); if (owner === workOwner) { storeCopied = true; setTimeout(copiedNote, 0); } } } // 클라우드 묶음은 원본 쪽에만
-    const o = oldOf(owner);
-    try { const txt = JSON.stringify(w); localStorage.setItem(wKey(owner, w.lid), txt); writeList(owner, [entry(w), ...readList(owner).filter(x => x.id !== w.lid)]); if (o && o.id === w.lid && n && n.raw === o.txt) dropOld(owner, o.id, o.raw, txt); notes.set(w, { owner, lid: w.lid, sig: txt, raw: txt }); storeWarned = false; return true; }
+    const o = oldOf(owner), g = owner && w.lid && heirOf(w.lid) === owner && textAt(wKey(owner, w.lid)) == null ? rawOf('', w.lid) : null; // g: 손님 자리에서 읽어 연 작품
+    try { const txt = JSON.stringify(w); localStorage.setItem(wKey(owner, w.lid), txt); writeList(owner, [entry(w), ...readList(owner).filter(x => x.id !== w.lid)]); if (o && o.id === w.lid && n && n.raw === o.txt) dropOld(owner, o.id, o.raw, txt); if (g != null && n && n.raw === g && textAt(wKey(owner, w.lid)) === txt && listHas(owner, w.lid)) leave('', w.lid, g); notes.set(w, { owner, lid: w.lid, sig: txt, raw: txt }); storeWarned = false; return true; }
     catch { if (!storeWarned) { storeWarned = true; setTimeout(() => modal(t('store.fullT'), '<p>' + esc(t('store.full')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err'), 0); } return false; } // 한도: 전에 저장된 것은 그대로, 가운데 창으로 한 번
   };
   // 다른 작품으로 넘어가기 전: 고친 것이 없으면 적지 않음. 고친 것이 있는데 그 사이 다른 탭이 이 작품을 적었으면 덮지 않고 이 탭 판을 사본(새 작품)으로 남김.
@@ -188,11 +197,11 @@
     const guest = workOwner === '' && work && !work.example ? work : null;
     if (!flush()) return; // 적지 못한 고침이 있으면 지금 작품·자리를 그대로(다음 계정 바뀜 때 다시)
     copiedNote();
-    if (next) migrate(next);
+    if (next) { migrate(next); takeGuest(next); }
     workOwner = next; work = loadSaved(); mark(); homeCl = null; // 홈 최근 작품도 그 계정 것으로
     // 재확인(Codex 12-26): 클라우드에 묶인 손님 작품(cloud.id)은 여기서 넘기지 않는다 → 바로 뒤 adoptLegacy가 이 계정 클라우드 목록에서 같은 id를 확인한 뒤에만 넘김, 확인 안 되면 손님 자리 그대로
     const gw = guest && guest.lid ? loadWork('', guest.lid) : null; // 이 탭 메모리 값이 아니라 지금 적힌 손님 본문(다른 탭이 고쳤을 수 있음)
-    if (!work && gw && next && !(gw.cloud && gw.cloud.id) && moveWork('', next, gw.lid)) { work = loadSaved(); mark(); }
+    if (!work && gw && next && !(gw.cloud && gw.cloud.id) && !heirOf(gw.lid)) { if (!moveWork('', next, gw.lid)) setHeir(gw.lid, next); work = loadSaved(); mark(); } // 공간이 모자라 못 넘기면 손님 자리에 둔 채 이 계정에서 엶
     if (work) { mode = work.mode; syn = work.synopsis; ep = 0; ci = 0; page = Math.max(page, 0); } else { page = -1; syn = ''; }
     saved = work ? !work.dirty : true; revisedBack();
   }
@@ -211,8 +220,8 @@
     for (const e of olds) {
       const mine = (r.works || []).find(w => w.id === e.cloud); if (!mine || String(mine.rating) === '19') continue;
       const old = loadWork('', e.id); if (!old || old.example || !(old.cloud && old.cloud.id === e.cloud)) continue;
-      if (!same()) return;
-      moveWork('', who, old.lid);
+      if (!same()) return; const h = heirOf(old.lid); if (h && h !== who) continue;
+      if (!moveWork('', who, old.lid)) setHeir(old.lid, who);
     }
     if (!same()) return;
     const w = loadSaved(); if (!w) return;

@@ -16,7 +16,7 @@
   window.addEventListener('resize', fitDrama);
   $id('dr-panel').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') fit(e.target); });
   const draftKey = () => 'memo-drama:' + (prefs.email || 'local').toLowerCase();
-  const empty = () => ({ idea: '', count: 4, cast: [], suggestions: [], scenes: [] });
+  const empty = () => ({ idea: '', count: 4, cast: [], suggestions: [], scenes: [], cap: MemoFx.fresh() });
   const say = message => { $id('dr-status').textContent = message; $id('dr-status').hidden = !message; };
   const button = (text, run, disabled = false, cls) => el('button', { text, class: cls, disabled, on: { click: run } });
   const clipKey = (key, scene) => `${key}:clip:${scene.id}`;
@@ -113,7 +113,7 @@
     try {
       const n = draft.scenes.indexOf(s) + 1, w = String(draft.idea || '').replace(/\s+/g, ' ').trim().slice(0, 30);
       if (!n || !blob || typeof window.memoMyKeep !== 'function') return;
-      await window.memoMyKeep(blob, { kind: 'drama', part: 'scene', scene: n, dubbed: !!s.useDub, title: t('dr.sceneTitle', { w: w || labels('숏폼 드라마', 'Short drama'), n }) });
+      await window.memoMyKeep(blob, { kind: 'drama', part: 'scene', scene: n, dubbed: !!s.useDub, line: s.fields.line || '', cap: draft.cap || null, title: t('dr.sceneTitle', { w: w || labels('숏폼 드라마', 'Short drama'), n }) });
     } catch { }
   }
   async function load() {
@@ -750,7 +750,7 @@
         return say(labels('대본의 인물 번호가 연결된 시트와 달라 기존 장면을 유지했어요.', 'A cast number did not match the linked sheets. Your scenes were kept.'));
       }
       const next = parsed.map(({ cast: slots, ...sceneFields }) => ({ id: rlRid(), fields: rlSceneFields(sceneFields), art: $id('rl-art').value, cast: [...new Set(slots.map(n => cast[n - 1].sid))], seconds: 6 }));
-      const replacement = {...draft, input:inputState, scenes:next, leadId:next[recommend(next)].id, outputId:next[0].id};
+      const replacement = {...draft, input:inputState, scenes:next, leadId:next[recommend(next)].id, outputId:next[0].id, cap:draft.cap || MemoFx.fresh()}; // cap: 자막 모양(01-01). 새 대본은 마지막에 고른 것에서 시작
       if (scenes.length) await histPush(key, draft); // 지금 대본은 이전 대본 목록으로 (저절로 지우지 않음)
       // Keep the old clips until the complete replacement has been committed locally.
       if (!currentDraft()) return;
@@ -1048,13 +1048,14 @@
     if (!pick || state.draft !== draft) return;
     draft.tr = pick; await save(); trPaint();
   };
-  // [자막 모양]: 글꼴·위치·크기. 미리보기 바탕은 첫 장면 그림
+  // [자막 모양]: 움직임·글꼴·자리와 크기(caption-panel.js). 이 드라마의 모든 장면에 쓰고 draft.cap에 적는다. 미리보기는 대사가 있는 첫 장면의 영상(만든 장면이 없으면 글만)
   $id('b-dr-capstyle').onclick = async () => {
     if (!state.draft || state.busy) return;
-    const key = state.key, s0 = state.draft.scenes.find(s => s.ready);
-    let bg = null; try { const b = s0 && await kv.get(activeClip(key, s0)); if (b) bg = (await MemoFx.probe(b, (s0.start || 0) + 0.3)).frame; } catch { }
-    const first = state.draft.scenes.map(s => MemoFx.rows(s.fields.line)).find(r => r.length);
-    await MemoFx.stylePanel({ bg, sample: first ? first[0].text : '' });
+    const key = state.key, draft = state.draft, rowsOf = s => MemoFx.rows(s.fields.line), made = draft.scenes.filter(s => s.ready), s0 = made.find(s => rowsOf(s).length) || made[0];
+    let blob = null; try { blob = s0 && await kv.get(activeClip(key, s0)); } catch { }
+    const rows = blob ? rowsOf(s0) : draft.scenes.map(rowsOf).find(r => r.length)?.slice(0, 1) || [];
+    await MemoCap.panel({ ui: { el, t, dialog }, clip: blob ? { blob, start: s0.start || 0, end: s0.end } : null, rows, value: draft.cap || null, note: t('cap.note'),
+      change: v => { draft.cap = v; if (state.draft === draft) void save(); else void kv.set(key, draft); } });
   };
   // [자막 파일]: 합본과 같은 장면 영상·자른 구간·그때 고른 전환(검은 화면이면 그만큼 뒤로)으로 시간을 다시 잰다. 켬·끔과 상관없이 대사가 있으면 만든다
   $id('b-dr-srt').onclick = async () => {
@@ -1085,19 +1086,12 @@
     source.connect(outputAudio);
     const stream = canvas.captureStream(30);
     for (const track of outputAudio.stream.getAudioTracks()) stream.addTrack(track);
-    let recorder, result, objectUrl, cleanup;
+    let tape, objectUrl, cleanup;
     try {
       const types = ['video/mp4;codecs=avc1.42001f,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
       const mimeType = types.find(type => MediaRecorder.isTypeSupported(type));
       if (!mimeType) throw new Error('Video recording is unavailable');
-      recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4000000 });
-      const parts = [];
-      recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
-      result = new Promise((resolve, reject) => {
-        recorder.onstop = () => resolve(new Blob(parts, { type: recorder.mimeType || mimeType }));
-        recorder.onerror = e => reject(e.error || new Error('Video recording failed'));
-      });
-      result.catch(() => {});
+      tape = MemoJoin.tape({ stream, ctx, mimeType }); // 01-01 녹화기가 준비된 뒤에 재생을 시작한다(예전에는 켜지는 동안 앞쪽 그림이 비었음). 까닭은 join.js tape
       // 12-22: 숨겨지면 requestAnimationFrame이 멈춰 녹화가 매달렸다 → 숨김 즉시 'hidden'으로 끝냄(재생기는 index.html memoStopAll이 멈춤)
       let left; const gone = new Promise((_, reject) => { left = () => { if (document.hidden) reject(new Error('hidden')); }; if (ctl) ctl.stop = () => reject(new Error('stopped')); document.addEventListener('visibilitychange', left); addEventListener('pagehide', left); });
       gone.catch(() => {}); cleanup = () => { document.removeEventListener('visibilitychange', left); removeEventListener('pagehide', left); };
@@ -1120,11 +1114,10 @@
           if (iL && tt < iL) MemoFx.trIn(ctx, tr.k, tt / iL, 720, 1280, video, hasSnap ? snap : null);
           else ctx.drawImage(video, 0, 0, 720, 1280);
           if (oL && rem < oL) MemoFx.trOut(ctx, tr.k, 1 - rem / oL, 720, 1280);
-          const c = cues.length ? MemoFx.cueAt(cues, tt) : null; if (c) MemoFx.draw(ctx, c, 720, 1280, st);
+          MemoFx.paint(ctx, cues, tt, 720, 1280, st);
         };
         frame();
-        if (recorder.state === 'inactive') recorder.start(250);
-        else recorder.resume();
+        await Promise.race([tape.go(), gone, tape.fault]);
         await Promise.race([video.play(), gone]);
         await Promise.race([gone, new Promise((resolve, reject) => {
           const deadline = performance.now() + (stop - start + 8) * 1000;
@@ -1140,15 +1133,14 @@
         if (!last && tr.k !== 'none') { sctx.drawImage(video, 0, 0, 720, 1280); hasSnap = true; }
         const gap = last ? 0 : MemoFx.gapLen(tr.k, tr.d);
         if (gap) await Promise.race([gone, new Promise(resolve => { const until = performance.now() + gap * 1000; const tick = () => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 720, 1280); if (performance.now() >= until) resolve(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); })]); // 검은 화면 전환
-        recorder.pause();
+        tape.hold();
       }
-      recorder.stop();
-      const blob = await result;
+      const blob = await tape.stop();
       if (!blob.size) throw new Error('Empty video');
       return blob;
     } finally {
       cleanup?.();
-      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      tape?.end();
       video.pause(); video.removeAttribute('src'); video.load();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       for (const track of stream.getTracks()) track.stop();
@@ -1171,13 +1163,14 @@
         const clips = await Promise.all(state.draft.scenes.map(async scene => ({ blob: await kv.get(activeClip(key, scene)), start: scene.start || 0, end: scene.end, cap: MemoFx.on() ? MemoFx.rows(scene.fields.line) : null })));
         if (clips.some(x => !x.blob) || state.draft!==draft || !active()) throw new Error('Missing clip');
         if (ctl.halted) throw new Error('stopped');
-        const style = MemoFx.style(), tr = MemoFx.trOf(draft.tr);
-        if (clips.some(x => x.cap && x.cap.length)) await MemoFx.fontReady(style.font);
+        const style = MemoFx.styleOf(draft.cap), tr = MemoFx.trOf(draft.tr);
+        const miss = clips.some(x => x.cap && x.cap.length) ? await MemoFx.fontReady(style) : [];
         const result = await joinClips(clips, audio, undefined, ctl, { tr, style });
         if (!active() || state.draft!==draft || token!==prefs.token) return;
         draft.joinTr = tr; // [자막 파일]이 같은 전환으로 시간을 잼
         state.output = result; await kv.put(outputKey(key), result); await save();
         await keepOutput(key, draft, result);
+        if (miss.length) toast(t('cap.fontUsed'));
         say(result.type.startsWith('video/mp4') ? labels('세로 영상이 준비됐어요.', 'Your portrait video is ready.') : labels('이 브라우저에서 WebM 영상으로 저장했어요.', 'This browser exported a WebM video.'));
       }, e => say(e?.message === 'stopped' || ctl.halted ? t('stop.joinT') : e?.message === 'hidden' ? labels('화면을 나가 멈췄어요, 다시 눌러 주세요.', 'Stopped because you left the screen. Tap again.') : labels('영상을 합치지 못했어요. 각 장면을 재생해 보고 화면을 열어 둔 채 다시 시도해 주세요.', 'Could not join the clips. Check that each plays, then retry with this screen open.')));
     } finally { if (audio) await audio.close().catch(()=>{}); }
@@ -1323,25 +1316,15 @@
   window.MemoDrama = {
     makeAll, makeAuto,
     renameText, // 이름 바꾸기 (12-22)
-    // 저장소 이어 붙이기 (12-22): 이 폰 안에서 joinClips 로 (크레딧 없음). step(i)로 몇 번째인지 알림
-    async join(blobs, step, ctl) {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('unsupported');
-      const audio = new Audio();
-      try {
-        await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
-        if (ctl?.halted) throw new Error('stopped');
-        return await joinClips(blobs.map(blob => ({ blob, start: 0 })), audio, step, ctl);
-      } finally { await audio.close().catch(()=>{}); }
-    },
     // 12-29 릴스 자막 굽기: 영상 하나를 자막을 새겨 다시 녹화 (크레딧 없음, 영상 길이만큼 걸림)
-    async bake(blob, rows, ctl) {
+    // look: 그 영상의 자막 모양(MemoFx.styleOf)
+    async bake(blob, rows, ctl, look) {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('unsupported');
-      const audio = new Audio(), style = MemoFx.style();
+      const audio = new Audio(), style = look || MemoFx.style();
       try {
         await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Gesture required')),2500))]);
-        await MemoFx.fontReady(style.font);
+        await MemoFx.fontReady(style);
         return await joinClips([{ blob, start: 0, cap: rows }], audio, undefined, ctl, { style });
       } finally { await audio.close().catch(()=>{}); }
     },

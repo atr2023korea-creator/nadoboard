@@ -68,10 +68,10 @@
     if (DEV) { // 로컬 시험 서버: 시험 계정 이메일 코드(서버가 코드를 돌려줌)
       const email = 'lite-test@example.com';
       const s = await call('POST', '/v1/auth/start', { email });
-      r = await call('POST', '/v1/auth/verify', { email, code: s.devCode, device: '나도보드 라이트', scopes });
+      r = await call('POST', '/v1/auth/verify', { email, code: s.devCode, device: '나도보드 라이트', scopes, app: 'lite' });
     } else {
       const idToken = await googleToken(lang, box), turnstile = await human(); // 처음 가입이면 서버가 사람 확인을 본다
-      r = await call('POST', '/v1/auth/google', { idToken, device: '나도보드 라이트', scopes, ...(turnstile ? { turnstile } : {}) });
+      r = await call('POST', '/v1/auth/google', { idToken, device: '나도보드 라이트', scopes, app: 'lite', ...(turnstile ? { turnstile } : {}) });
     }
     acct.token = r.token; acct.email = r.user?.email || ''; saveAcct();
     return r;
@@ -103,14 +103,19 @@
 
   // 클라우드 저장 (cloud/server.js 규칙: 덩어리 해시 → 없는 것만 올림 → 판 올리기)
   const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-  async function cloudSave(info, name, files) { // info: { id, rev, hashes, pend } | null, files: [{ path, bytes }]
+  // 12-30 서버 37a680bf·96a46703: 출처 앱 app:'lite'(파일 판마다 남음, 옛 서버는 무시)·매체 medium('webtoon'|'novel'|'video')을 본문 칸으로
+  const LITE_PATH = /^(작품설정\.md|_마스터\.ndc|[^/]+_1화\.ndc|\.nado-process\/[^/]+_1화\.md|assets\/(캐릭터_[^/]+|1화_\d+-\d+_결과|1화_영상)\.(png|jpg|webp|mp4|webm)|assets\/(1화_\d+-\d+_소품\d*(_\d+)?|공간_[^/]+)\.(png|jpg|webp))$/; // 12-30 (다) 놓은 클라우드 그림 자리도 라이트가 쓰는 경로
+  async function cloudSave(info, name, files, medium) { // info: { id, rev, hashes, pend } | null, files: [{ path, bytes }]
+    // 여러 번 나눠 보내는 사이 계정이 바뀌면 멈춤(앞 계정의 작품이 바뀐 계정 클라우드에 올라가지 않게)
+    const who = acct.email, send = (...a) => { if (acct.email !== who) throw new ApiError('no_auth'); return call(...a); };
     let { id, rev = 0, hashes = {}, pend = {} } = info || {};
     pend = { ...pend };
-    if (!id) { const w = await call('POST', '/v1/cloud/works', { name: name.slice(0, 100) || '새 작품' }); id = w.id; rev = w.rev; hashes = {}; pend = {}; }
+    if (!id) { const w = await send('POST', '/v1/cloud/works', { name: name.slice(0, 100) || '새 작품', app: 'lite' }); id = w.id; rev = w.rev; hashes = {}; pend = {}; }
     const list = [];
-    for (const f of files) list.push({ ...f, h: hex(await crypto.subtle.digest('SHA-256', f.bytes)) });
-    const { missing } = await call('POST', '/v1/cloud/blobs/missing', { hashes: list.map(f => f.h) });
-    for (const f of list) if (missing.includes(f.h)) await call('PUT', '/v1/cloud/blobs/' + f.h, f.bytes, { raw: true, headers: { 'content-type': 'application/octet-stream' } });
+    for (const f of files) list.push(f.bytes ? { ...f, h: hex(await crypto.subtle.digest('SHA-256', f.bytes)) } : { ...f }); // 12-30 bytes 없이 h만: 클라우드에서 받아 이어 쓰는 작품의 그림(이미 서버에 있음)
+    const { missing } = await send('POST', '/v1/cloud/blobs/missing', { hashes: list.map(f => f.h) });
+    if (list.some(f => !f.bytes && missing.includes(f.h))) throw new ApiError('cloud_gone'); // 올릴 바이트가 없는데 서버에도 없음 → 아무것도 바꾸지 않고 멈춤
+    for (const f of list) if (missing.includes(f.h)) await send('PUT', '/v1/cloud/blobs/' + f.h, f.bytes, { raw: true, headers: { 'content-type': 'application/octet-stream' } });
     /* 12-26 Codex 재검수 2(서버 데이터를 지울 위험): 풀리지 않은 충돌 경로(pend)는 원격 기준(remote)과 그때 내 내용(local)을 따로 둔다.
        그 파일을 새로 고치기 전(local 해시 그대로, 지운 파일은 null 그대로)에는 원본을 바꾸거나 지우는 명령을 보내지 않는다(0건).
        새로 고쳤으면 원격 기준으로 한 번 보낸다(서버가 다시 충돌로 보면 또 사본으로 남김). 작가가 [이 기기 내용으로 맞추기]를 고르면 부른 쪽이 pend를 비운다 */
@@ -123,10 +128,11 @@
     for (const p of Object.keys(hashes)) {
       if (list.some(f => f.path === p)) continue;
       const q = pend[p]; if (q && q.local === null) continue; // 지운 파일을 서버가 남긴 충돌: 다시 지우지 않음
+      if (!LITE_PATH.test(p)) continue; // 12-30 이음 대조: 라이트가 스스로 쓰는 경로만 지울 수 있음(못 읽은·못 담은 파일은 삭제 대상에 절대 넣지 않음)
       changes.push({ path: p, h: null, b: q ? q.remote || '' : hashes[p] }); if (q) sent.add(p);
     }
     let conflicts = [], srv = null;
-    if (changes.length) { const c = await call('POST', '/v1/cloud/works/' + id + '/commit', { base: rev, changes }); rev = c.rev; conflicts = Array.isArray(c.conflicts) ? c.conflicts : []; srv = c.files && typeof c.files === 'object' ? c.files : null; }
+    if (changes.length) { const c = await send('POST', '/v1/cloud/works/' + id + '/commit', { base: rev, changes, app: 'lite', ...(medium ? { medium } : {}) }); rev = c.rev; conflicts = Array.isArray(c.conflicts) ? c.conflicts : []; srv = c.files && typeof c.files === 'object' ? c.files : null; }
     for (const p of sent) delete pend[p]; // 새로 고쳐 보낸 경로: 서버 답이 다시 충돌이면 아래에서 새로 남김
     for (const x of conflicts) {
       if (!x || !x.path) continue;

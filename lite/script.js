@@ -1,4 +1,4 @@
-// 나도보드 라이트: 대본 표 기준(샷 크기 12·카메라 무빙 23 이름표, 컷 시간 나누기), 엑셀 표 만들기, 씬 영상 이어 붙이기
+// 나도보드 라이트: 대본 표 기준(샷 크기 12·카메라 무빙 23 이름표, 컷 시간 나누기), 엑셀 표 만들기
 // 12-26 대표님 "라이트를 뉴테이크 수준으로"(총괄25, 계획 L1~L3). 프롬프트·스킬 규칙은 없다(AI 일은 모두 서버 /v1/lite/*).
 // 이름표 키는 PC 나도보드와 같게 맞춘다(화면 글자는 i18n.js의 shot.*·move.*). 키를 바꾸면 PC 담당에 알리기
 'use strict';
@@ -143,37 +143,5 @@
     ]);
   }
 
-  // ---- 씬 영상 이어 붙이기 (브라우저 안에서만: 컷 영상을 차례로 재생하며 그림·소리를 새 파일로 녹화, 서버·크레딧 없음) ----
-  // urls: 컷 영상 주소(blob:) 차례. onTick(i, n): 지금 몇 번째. stop(): true면 그만. 돌려줌: { blob, type, ext }
-  async function join(urls, onTick, stop) {
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { const e = new Error('join_unsupported'); e.code = 'join_unsupported'; throw e; }
-    const types = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-    const type = types.find(x => MediaRecorder.isTypeSupported(x)) || '';
-    const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
-    const load = u => new Promise((ok, no) => { v.onloadedmetadata = () => ok(); v.onerror = () => no(Object.assign(new Error('join_failed'), { code: 'join_failed' })); v.src = u; v.load(); });
-    await load(urls[0]);
-    const W = v.videoWidth || 1280, H = v.videoHeight || 720, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
-    ac.createMediaElementSource(v).connect(dest);
-    const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined), parts = [];
-    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
-    const done = new Promise(ok => { rec.onstop = ok; });
-    const draw = () => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const vw = v.videoWidth || W, vh = v.videoHeight || H, k = Math.min(W / vw, H / vh); g.drawImage(v, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k); };
-    let raf = 0; const loop = () => { draw(); raf = requestAnimationFrame(loop); };
-    try {
-      await ac.resume(); rec.start(500); loop();
-      for (let i = 0; i < urls.length; i++) {
-        if (stop && stop()) break;
-        if (onTick) onTick(i + 1, urls.length);
-        if (i) await load(urls[i]);
-        await new Promise((ok, no) => { v.onended = ok; v.onerror = () => no(Object.assign(new Error('join_failed'), { code: 'join_failed' })); v.play().catch(no); });
-      }
-    } finally { cancelAnimationFrame(raf); if (rec.state !== 'inactive') rec.stop(); await done; ac.close().catch(() => { }); v.removeAttribute('src'); }
-    if (stop && stop()) return null;
-    const t = (type || 'video/webm').split(';')[0];
-    return { blob: new Blob(parts, { type: t }), type: t, ext: /mp4/.test(t) ? 'mp4' : 'webm' };
-  }
-
-  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, autoFrame, pickLine, focusLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx, join };
+  root.LiteScript = { SHOTS, MOVES, FOCUS, OLD, GROUPS, groupOf, pickOf, pickKeys, setPick, pickObj, srvShot, autoFrame, pickLine, focusLine, pickStrip, fixCam, REFS, camLine, TOTAL, COUNT, CUT_SEC, secOf, sumOf, spans, spread, fill, keepLocked, xlsx };
 })(window);

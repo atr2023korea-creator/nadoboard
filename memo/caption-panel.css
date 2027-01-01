@@ -1,0 +1,35 @@
+/* 접는 사용법(memo-fx.js how). 창 제목 오른쪽 단추와 그 아래 세 단계 */
+.how-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}.how-head h2{margin:0;min-width:0}
+.how-btn{min-height:44px;min-width:44px;flex:none;white-space:nowrap;background:transparent;border-color:transparent;color:var(--acc,var(--accent))}
+.how-box{display:grid;justify-items:start;gap:6px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.5}.how-box[hidden],.how-box [hidden]{display:none}
+.how-box ol{margin:0;padding-left:20px;display:grid;gap:4px}.how-box p{margin:0;color:var(--sub);font-size:13px}.how-box .how-btn{margin-left:-8px}
+/* 자막 꾸미기 화면(caption-panel.js). 나도메모와 나도보드 라이트가 함께 쓴다. 색은 각 앱의 것(--acc 또는 --accent)을 따른다 */
+.cap-panel{--on:var(--acc,var(--accent));display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.cap-panel[hidden],.cap-panel [hidden]{display:none}
+.cap-view{flex:1 1 200px;min-width:0;display:grid;gap:4px;justify-items:center}
+.cap-stage{position:relative;width:min(100%,calc(44vh*var(--ratio,.5625)));border-radius:10px;overflow:hidden;background:#15191c}
+.cap-stage video,.cap-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap-stage canvas{pointer-events:none}.cap-stage.drag canvas{pointer-events:auto;touch-action:none;cursor:move}
+.cap-stage:fullscreen{width:auto;height:100vh;max-width:100vw;margin:auto;border-radius:0}
+.cap-bar{display:flex;align-items:center;gap:8px;width:100%}.cap-bar input{flex:1;min-width:0;accent-color:var(--on)}.cap-time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap-panel button{min-height:44px;min-width:44px;touch-action:manipulation}
+.cap-key{display:grid;place-items:center;padding:0;background:transparent;border-color:transparent;color:inherit}
+.cap-side{flex:1.3 1 250px;min-width:0;display:grid;gap:8px}
+.cap-side p{margin:0}
+.cap-fine{display:grid;gap:6px}.cap-fine:empty{display:none}.cap-line{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.cap-panel button:disabled{opacity:.45}
+.cap-tabs{display:flex;border-bottom:1px solid var(--line)}
+.cap-tabs button{flex:1;padding:0 4px;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--sub);font-weight:600}
+.cap-tabs button[aria-selected=true]{color:var(--on);border-bottom-color:var(--on)}
+.cap-body{display:grid;gap:8px}
+.cap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cap-pick,.cap-face,.cap-chip{background:transparent;color:inherit;border:1.5px solid var(--line);border-radius:10px}
+.cap-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:4px 2px;font-size:clamp(11.5px,3.1vw,13.5px);line-height:1.15;word-break:keep-all;white-space:normal;text-align:center}
+.cap-pick svg{width:52px;height:30px;flex:none}.cap-pick text{fill:currentColor;stroke:none;text-anchor:middle;font-size:21px;font-weight:700}
+.cap-pick[aria-pressed=true],.cap-face[aria-pressed=true],.cap-chip[aria-pressed=true]{border-color:var(--on);color:var(--on);background:color-mix(in srgb,var(--on) 14%,transparent)}
+.cap-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cap-row input[type=range]{flex:1;min-width:110px;accent-color:var(--on)}.cap-row select{flex:1;width:auto;min-width:110px;min-height:44px;font-size:16px}.cap-chip{padding:0 14px}
+.cap-faces{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cap-face{display:grid;justify-items:start;align-content:center;gap:2px;padding:6px 10px;text-align:left;overflow:hidden}
+.cap-face i{display:block;width:100%;max-width:150px;aspect-ratio:400/96;background:currentColor;-webkit-mask:left center/contain no-repeat;mask:left center/contain no-repeat}
+.cap-miss{color:var(--bad,var(--warn,#ffb4a8))}
+.cap-back{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.cap-tab{background:transparent;border-color:transparent;color:var(--on)}
+.cap-panel button:focus-visible,.cap-panel input:focus-visible,.cap-panel select:focus-visible{outline:2px solid var(--on);outline-offset:-2px}

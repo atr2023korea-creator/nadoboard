@@ -5,8 +5,8 @@
 @font-face{font-family:Pretendard;src:url(fonts/Pretendard-ExtraBold.subset.woff2) format('woff2');font-weight:750 1000;font-display:swap}
 :root{color-scheme:dark;--bg:#141618;--pane:#1d2023;--edge:#35393e;--ink:#f0f2f5;--sub:#b4bbc2;--accent:#75edd1;--sel:#203936;--hover:#303438;--line:var(--edge);--muted:var(--sub);--panel:var(--pane);font:14px/1.5 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;caret-color:var(--accent);scrollbar-color:#555d62 var(--pane)}
 *{box-sizing:border-box}::selection{color:#071815;background:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-body{margin:0;height:100dvh;display:grid;grid-template-rows:auto auto 1fr auto;word-break:keep-all}
-body.home{grid-template-rows:auto 1fr auto}#tabs:empty{display:none}
+body{margin:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;word-break:keep-all}
+body.home{grid-template-rows:auto 1fr auto}body.home>header,body.home>footer{justify-self:stretch}#tabs:empty{display:none}
 header,footer,nav,.row,.bar,.brand{display:flex;align-items:center;gap:10px}
 header,footer,nav,.bar{background:var(--pane);padding:0 16px;border-bottom:1px solid var(--edge)}
 header{min-height:56px}footer{min-height:34px;font-size:12px;border-top:1px solid var(--edge);color:var(--sub);flex-wrap:wrap}
@@ -125,3 +125,66 @@ dialog.cloud{width:min(1000px,96vw)}.cllist{display:grid;gap:6px}.cllist button{
 .clforms{display:grid;grid-template-columns:1fr 1fr;gap:8px}.clforms figure{margin:0}.clforms img,.clforms .blank{width:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;border:1px solid var(--edge);border-radius:6px}.clforms figcaption{font-size:12px;color:var(--sub);margin-top:2px}
 @media(max-width:700px){dialog.cloud{width:100%;max-width:none;border-radius:0}.clpeople{grid-template-columns:1fr}}
 .cltabs{gap:6px;margin-bottom:8px}.clsheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:8px 0}.clsheet{display:flex;flex-direction:column;gap:4px;padding:6px;font-size:12px}.clsheet b{font-size:13px;overflow-wrap:anywhere}.clsheet small{color:var(--sub)}.clthumb{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:#2c3135}.clpic{object-fit:cover}
+/* 12-31 단계 줄은 div.steps만: 설치 안내·AI 자동 만들기 창의 번호 목록(ol·ul.steps)은 세로 그대로 */
+/* 12-30 나도보드 초보자 보기 꼴: 메뉴 줄(파일·편집·보기 펼침) · 탭 줄의 판 표시 · AI 따라 만들기 단계 · 이 창에서 할 일 카드 */
+.mbar{display:flex;align-items:center;gap:2px}.mwrap{position:relative}.mb{min-height:32px;padding:4px 9px;color:var(--ink)}.mb.on{background:var(--sel);color:var(--accent)}
+.mpop{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:220px;display:grid;gap:1px;padding:6px;background:#23272b;border:1px solid #454c50;border-radius:8px;box-shadow:0 10px 30px #0008}
+html[lang=en] .mwrap:last-child .mpop{left:min(0px,100vw - 384px)}.mpop .mi{justify-content:flex-start;width:100%;font-weight:500}.mpop .mi.on{color:var(--accent);background:var(--sel)}.mpop hr{border:0;border-top:1px solid var(--edge);margin:4px 2px;width:auto}.mpop .mnone{padding:6px 8px;font-size:13px;color:var(--sub)}
+.wtitle{text-align:center}
+.medtag{display:inline-flex;align-items:center;height:28px;padding:0 10px;margin-right:6px;border:1px solid var(--edge);border-radius:14px;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
+div.steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--pane);border-bottom:1px solid var(--edge)}.steps>b{font-size:13px;color:var(--accent);margin-right:6px;white-space:nowrap}
+.steps .step{gap:7px;border:1px solid var(--edge);border-radius:6px;padding:4px 10px;color:var(--sub)}.steps .step i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font-size:12px}.steps .step small{font-size:12px;opacity:.85}
+.steps .step.now{background:var(--accent);color:#10251f;border-color:var(--accent);font-weight:700}.steps .step.now small{color:#10251f}.steps .step.done{color:var(--ink)}.steps .step.done i{background:var(--sel);color:var(--accent)}
+.todo{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--edge));border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,var(--pane))}
+.todo>i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#10251f;font-weight:700}.todo b{display:block;font-size:15px}.todo small{display:block;margin-top:3px}.todo>span{font-size:12px;color:var(--sub);white-space:nowrap}
+@media(max-width:800px){.mbar{order:2}.mb{min-height:36px;padding:4px 7px;font-size:13px}.wtitle{order:3;flex-basis:100%;text-align:left}.mpop{min-width:200px}div.steps{padding:6px 10px;gap:4px}.steps>b{flex-basis:100%}.steps .step{padding:3px 7px;font-size:12px}.steps .step small{display:none}.todo{padding:10px}.medtag{height:24px;padding:0 8px;font-size:12px}}
+/* 12-30 F·K: 크레딧 한 칸·남은 무료량 창, 휴대폰은 메뉴 줄을 접지 않고 작품 이름만 말줄임(클라우드·설정은 아이콘만) */
+.quota1{font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}.qlist{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.qlist b,#dlg p b{color:var(--ink)}
+@media(max-width:800px){header{gap:4px}.brand{font-size:0;gap:0}.brand em{font-size:0}.wtitle{order:0;flex:1 1 0;min-width:0;flex-basis:0;text-align:left;font-size:13px}.mbar{order:0}.quota1{padding-inline:4px;font-size:12px}.icomob{font-size:0;gap:0;padding-inline:6px}.icomob .est{display:none}}
+/* 12-31 이음 휴대폰 화면 확인: 좁은 폭에서는 둘째 줄에 작품 이름과 [저장](로그인 전에는 로그인)을 함께 두어 이름이 넉넉히 보이게. 첫 줄 단추·메뉴는 그대로, 크레딧부터 오른쪽으로 */
+@media(max-width:560px){header>.wtitle{order:1;flex:1 1 calc(100% - 200px)}header>.wtitle~[data-action=save],header>.wtitle~[data-action=login]{order:2}header>.wtitle~.quota1{margin-left:auto}}
+/* 12-31 긴 제목·이름이 화면을 밀어내지 않게: 안쪽 칸은 화면 폭까지만, 제목은 줄을 바꿈 */
+@media(max-width:800px){.script.form{grid-template-columns:minmax(0,1fr)}.script h1{overflow-wrap:anywhere}.script.form>button{white-space:normal;overflow-wrap:anywhere}}
+/* 12-31 휴대폰 폭 훑기: 홈 바탕(body.home)에 가운데 정렬이 걸려 긴 제목이 양옆으로 밀리던 것, 편집창·가운데 창에서 긴 이름이 칸을 넓히던 것 */
+@media(max-width:800px){body.home{display:grid;justify-items:stretch;align-content:stretch}
+article .form,article .form fieldset,.clpeople,.clsheets{min-width:0}article .form,.clpeople{grid-template-columns:minmax(0,1fr)}article .form button{white-space:normal;overflow-wrap:anywhere;max-width:100%}.script small{overflow-wrap:anywhere}.tools [data-action^="level:"]{padding-inline:4px}
+#dlg{overflow-wrap:anywhere}#dlg .gridbar{flex-wrap:nowrap}#dlg .gridbar h2{min-width:0}#dlg .gridbar>button{flex:none}#dlg .menu{grid-template-columns:minmax(0,1fr)}#dlg .menu button{white-space:normal;min-width:0;text-align:left}#dlg .clsheet{min-width:0}}
+/* 12-30 홈 = 나도보드 홈 꼴(이어서 작업하기 · 새 작품 시작 · 최근 작품). 휴대폰 폭이 먼저: 한 줄 세로, 넓으면 카드 셋 가로 + 최근 작품 격자 */
+section.home{display:block;overflow:auto;background:var(--bg)}
+.hm{width:min(1100px,100%);margin:0 auto;padding:24px 20px 40px;display:flex;flex-direction:column;gap:12px}
+.hm-top h2{margin:0;font-size:22px}.hm-top .sub{margin:4px 0 0}
+.hm-cont{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1px solid var(--edge);border-radius:14px;padding:20px 22px;background:linear-gradient(100deg,var(--pane) 35%,color-mix(in srgb,var(--accent) 12%,var(--pane)))}
+.hm-cont>div{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.hm-cont small{color:var(--accent);font-weight:700}
+.hm-cont b{font-size:26px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-cont span{color:var(--sub)}
+.hm-cont .primary{min-height:44px;padding:8px 18px}
+.hm-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.hm-sec h3{margin:0;font-size:17px}
+.hm-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.hm-preset{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;justify-content:stretch;text-align:left;padding:16px;min-height:80px;border-radius:14px;white-space:normal}
+.hm-preset svg{grid-row:1/3;width:24px;height:24px;color:var(--accent)}
+.hm-preset b{font-size:16px}.hm-preset small{color:var(--sub);font-weight:400}
+.hm-q{display:flex;width:min(280px,100%)}
+.hm-q input{width:100%;min-height:40px;background:var(--pane);border:1px solid var(--edge);border-radius:9px;padding:8px 12px}
+.hm-q input:focus{border-color:var(--accent);outline:0}
+.hm-acts{display:flex;flex-wrap:wrap;gap:8px}
+.hm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.hm-item[hidden]{display:none}
+.hm-row{width:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;padding:12px 14px;min-height:60px;border-radius:12px}
+.hm-row b,.hm-row small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-row small{color:var(--sub);font-weight:400}
+.hm-none{color:var(--sub);margin:0}
+.hm-form{width:min(650px,100%);margin:0 auto}
+@media(max-width:480px){.hm{padding:14px 12px 28px;gap:10px}.hm-top h2{font-size:18px}.hm-cont{padding:14px 16px}.hm-cont b{font-size:20px}.hm-cont .primary{width:100%;min-height:48px}
+.hm-presets{grid-template-columns:1fr}.hm-preset{min-height:68px}.hm-sec{flex-direction:column;align-items:stretch}.hm-q{width:100%}.hm-q input{min-height:46px}
+.hm-acts button{flex:1 1 140px;min-height:46px}.hm-list{grid-template-columns:minmax(0,1fr)}.hm .primary{min-height:48px}}
+.hm-item .hm-pull{margin-top:6px;min-height:40px;width:100%}
+/* 01-01 장면 전환 창(요소는 ../memo/join.js가 만듦): 휴대폰 폭 먼저, 누르는 것은 44px 이상 */
+.join-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.join-panel [hidden]{display:none!important}.join-panel .muted{color:var(--sub);font-size:13px}
+.join-prev{width:135px;height:240px;justify-self:center;object-fit:contain;background:#111;border-radius:8px;position:sticky;top:0;z-index:1}.join-prev.wide{width:240px;height:135px}
+.join-edit{list-style:none;margin:0;padding:0;display:grid;gap:6px}.join-edit li,.join-panel .fx-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.join-edit .join-clip{padding:6px 0;border-top:1px solid var(--edge)}.join-edit .grow{flex:1;min-width:110px;overflow-wrap:anywhere}
+.join-panel button,.join-panel select,.join-panel summary{min-height:44px}.join-panel button{background:#353a3f}.join-panel select{width:auto;flex:1 1 110px;min-width:0;max-width:200px}.join-panel summary{display:flex;align-items:center;color:var(--accent)}
+.join-pool{display:grid;gap:6px;max-height:30dvh;overflow:auto;margin-top:6px}.join-pool button{justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#dlg .btns button{min-height:44px;flex:1}
+/* 01-01 [영상 보기]의 자막 꾸미기(요소는 ../memo/caption-panel.js가 만들고 꾸밈은 ../memo/caption-panel.css) */
+dialog.see{width:min(860px,95vw)}#seeBox{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}#seeBox .pref{display:flex;align-items:center;gap:8px;min-height:44px}#seeBox>.row button{min-height:44px}#seeBox .cap-side .muted{color:var(--sub);font-size:13px}

@@ -5,7 +5,8 @@
 const VER = new URL(self.location.href).searchParams.get('v') || '';
 const CACHE = 'nadomemo-' + (VER || 'none');
 const SEG = 'nadoseg-mp-1.4.0'; // mp/ 파일을 바꾸면 이 이름도 바꾼다
-const DRAMA = VER ? ['drama.css', 'dubbing.js', 'drama-ui.js', 'memo-fx.js', 'drama.js', 'archive.js'].map(file => file + '?v=' + VER) : []; // index.html에서 ?v=판 을 붙여 부르는 파일
+const CAPFONT = 'nado-capfonts-1'; // 01-01 자막 글꼴(memo/fonts/*.woff2): 고를 때 한 번 받아 따로 보관. 판이 바뀌어도 남고 라이트와 함께 씀. 글꼴 파일을 바꾸면 이 이름도 바꾼다
+const DRAMA = VER ? ['drama.css', 'dubbing.js', 'drama-ui.js', 'caption-fx.js', 'memo-fx.js', 'caption-panel.css', 'caption-panel.js', 'join.js', 'drama.js', 'archive.js'].map(file => file + '?v=' + VER) : []; // index.html에서 ?v=판 을 붙여 부르는 파일
 const SHELL = ['./', '../locale.js', 'locale-strings.js', 'index.html', 'ndc-master.js', 'ndc-memo.js', 'client.js', ...DRAMA, ...(VER ? ['../lite/makeup.js?v=' + VER] : []) /* 12-27 메이크업 68종(라이트와 같은 파일) */, 'sheet-ai.js', 'still.js', 'manifest.webmanifest', 'icon.svg', 'memo-brand.svg', 'hero.webp', 'portrait.webp', 'Pretendard-ExtraBold.subset.woff2'];
 // 새 파일이 덜 올라온 경우에는 기존 서비스 워커와 캐시를 그대로 둔다.
 self.addEventListener('install', e => e.waitUntil((async () => {
@@ -43,6 +44,7 @@ self.addEventListener('fetch', e => {
   }
   // 12-18 사진 시트의 사람 분리 실행 파일·모델(mp/): 처음 한 번 받아 따로 보관(판이 바뀌어도 안 지움), 그 뒤엔 보관한 것
   if (/\/mp\/[^/]+$/.test(u.pathname)) { e.respondWith(caches.open(SEG).then(c => c.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; })))); return; }
+  if (/\/memo\/fonts\/[^/]+\.woff2$/.test(u.pathname)) { e.respondWith(caches.open(CAPFONT).then(c => c.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; })))); return; }
   // Only cache language data the reader actually chose. Never return HTML for a dictionary.
   if (u.pathname.startsWith(new URL('locales/', self.registration.scope).pathname) && u.pathname.endsWith('.json')) {
     e.respondWith(dictionary(e.request));
@@ -50,5 +52,5 @@ self.addEventListener('fetch', e => {
   }
   // 늘 새것 먼저, 안 되면 저장해 둔 것
   e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
-    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+    .catch(async () => { const c = await caches.open(CACHE), any = { ignoreSearch: true }; return await c.match(e.request) || await c.match(e.request, any) || (/\/lite\/makeup\.js$/.test(u.pathname) ? Response.error() : await caches.match(e.request, any) || caches.match('index.html')); })); // 01-01 이 앱의 보관함 먼저, 판 표시까지 같은 것 먼저. makeup.js는 라이트 보관함에 다른 판이 있을 수 있어 여기서만 찾는다
 });

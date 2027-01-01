@@ -52,6 +52,7 @@
       'ar.e.ready': '서버의 그림 검사 준비가 끝나지 않았습니다. 잠시 뒤 다시 시도하세요. 입력한 내용은 그대로 있습니다.',
       'ar.e.network': '인터넷 연결을 확인해 주세요. 입력한 내용은 그대로 있습니다.',
       'ar.e.other': '{msg} 입력한 내용은 그대로 있습니다.',
+      'ar.e.notHere': '이 자료는 이 자리에 넣을 수 없어요.', 'ar.e.moved': '받는 동안 넣을 곳이 바뀌어 넣지 않았어요. 다시 놓아 주세요.',
       'ar.retry': '다시 시도', 'tip.arRetry': '다시 시도\n입력한 내용으로 돌아갑니다. 같은 작업 번호로 먼저 결과를 확인해 두 번 처리되지 않게 합니다.',
       'ar.u.title': '소재 올리기', 'ar.u.file': '파일 고르기', 'tip.arFile': '파일 고르기\n공유할 파일 한 개를 고릅니다. 형식은 이름이 아니라 실제 내용으로 검사합니다.',
       'ar.u.noFile': '고른 파일 없음', 'ar.u.type': '종류', 'tip.arUType': '종류\n올릴 소재의 종류를 고릅니다.',
@@ -147,6 +148,7 @@
       'ar.e.ready': 'The server image check is not ready yet. Try again later. Your input is kept.',
       'ar.e.network': 'Please check your internet connection. Your input is kept.',
       'ar.e.other': '{msg} Your input is kept.',
+      'ar.e.notHere': 'This item cannot go in this place.', 'ar.e.moved': 'The target changed while loading, so nothing was placed. Drop it again.',
       'ar.retry': 'Try again', 'tip.arRetry': 'Try again\nReturn to your input. The same job number is checked first so nothing is processed twice.',
       'ar.u.title': 'Share an asset', 'ar.u.file': 'Pick a file', 'tip.arFile': 'Pick a file\nPick one file to share. The format is checked by its real content, not its name.',
       'ar.u.noFile': 'No file picked', 'ar.u.type': 'Type', 'tip.arUType': 'Type\nChoose the kind of asset to upload.',
@@ -464,9 +466,9 @@
   const JOBS = 'nado-lite-archive-jobs';
   const jobs = () => { try { return JSON.parse(localStorage.getItem(JOBS)) || {}; } catch { return {}; } };
   const saveJobs = j => { try { localStorage.setItem(JOBS, JSON.stringify(j)); } catch { } };
-  async function confirmTake(d) {
+  async function confirmTake(d, fixed) { // fixed: 자료 탐색기에서 놓은 자리(고정 ID) — 고르기 칸에 그 자리 하나만
     if (W().example) return ask(t('ar.c.title'), p(t('ar.exNo')), [{ label: t('ar.close'), tip: t('tip.arClose') }]);
-    const v = verOf(d), taken = (d.taken || []).includes(v), list = targets(d.type);
+    const v = verOf(d), taken = (d.taken || []).includes(v), list = fixed ? [{ ...fixed, label: where(fixed) }] : targets(d.type);
     const sel = el('select', { 'aria-label': t('ar.c.where'), 'data-tip': t('tip.arWhere') }, ...list.map((x, i) => el('option', { value: String(i), text: x.label })));
     const r = await ask(t('ar.c.title'), [
       el('label', { class: 'ar-form' }, el('span', { text: t('ar.c.where') }), sel),
@@ -482,9 +484,9 @@
     const target = list[+sel.value] || list[list.length - 1];
     const key = ids() + ':' + d.id + ':' + v + ':' + target.kind + ':' + target.id, all = jobs();
     if (!all[key] || all[key].terms !== (d.terms && d.terms.termsVersion)) { all[key] = { id: jid('take'), terms: d.terms && d.terms.termsVersion }; saveJobs(all); }
-    return take(d, target, key);
+    return take(d, target, key, !!fixed);
   }
-  async function take(d, target, key) {
+  async function take(d, target, key, strict) {
     const v = verOf(d), job = jobs()[key];
     let res;
     try {
@@ -495,7 +497,7 @@
         : await api('POST', 'take', { jobId: job.id, assetId: d.id, versionId: v, termsVersion: d.terms && d.terms.termsVersion, agree: true, projectId: ids(), target: { kind: target.kind, id: target.id }, app: 'lite' });
     } catch (e) {
       if (e && e.code === 'terms_changed') { const j = jobs(); delete j[key]; saveJobs(j); await arErr(e); return AR.sel && pick(AR.sel); }
-      return arErr(e, e && (e.code === 'network' || e.code === 'archive_busy') ? () => take(d, target, key) : null);
+      return arErr(e, e && (e.code === 'network' || e.code === 'archive_busy') ? () => take(d, target, key, strict) : null);
     }
     const j = jobs(); delete j[key]; saveJobs(j);
     const link = { usageId: res.usageId, assetId: d.id, v, type: d.type, title: d.title || '', author: d.source === 'official' ? '' : (d.author || ''), terms: d.terms || {}, files: res.files || [], credit: res.credit || null, target: { kind: target.kind, id: target.id }, at: Date.now() };
@@ -508,6 +510,7 @@
       return;
     }
     const h = holder(target);
+    if (strict && h === W()) return ask(t('ar.e.title'), p(t('ar.e.moved')), [{ label: t('ar.close'), tip: t('tip.arClose') }], 'err'); // 탐색기: 받는 동안 그 컷·씬·인물이 지워졌으면 작품 보관함으로 돌리지 않음
     h.arch = (h.arch || []).filter(x => x.usageId !== link.usageId).concat(link);
     C.keep();
     AR.detail = Object.assign({}, d, { taken: (d.taken || []).concat(v) });
@@ -649,5 +652,17 @@
 
   // 컷·씬·캐릭터 미리보기에 붙일 한 줄 (몇 개 연결됐는지)
   const note = h => C && h && h.arch && h.arch.length ? '<p class="sub">' + C.esc(t('ar.cutRefs', { n: h.arch.length })) + '</p>' : '';
-  root.LiteArchive = { mount, note, stop: () => { document.querySelectorAll('#ar-side audio, #dlg audio').forEach(a => a.pause()); } };
+  // 12-30 라이트 자료 탐색기(explorer.js): 놓은 자리(컷·씬·인물)를 대상으로 고정해 [내 작품에 넣기]와 같은 동의·받기·사용 기록. 들어갔으면 그 연결
+  async function takeTo(it, kind, h, ctx) {
+    if (ctx) C = ctx;
+    ids(); if (!h || !h.id) return false;
+    try { await config(); } catch { }
+    let d; try { d = await api('GET', 'item?' + qs({ id: it.id, v: it.v })); } catch (e) { await arErr(e); return false; }
+    if (!d.id) d.id = it.id;
+    const v = verOf(d) || it.v, ok = AR.cfg && AR.cfg.targets && AR.cfg.targets[d.type];
+    if (Array.isArray(ok) && ok.length && !ok.includes(kind)) { await ask(t('ar.e.title'), p(t('ar.e.notHere')), [{ label: t('ar.close'), tip: t('tip.arClose') }], 'err'); return false; }
+    await confirmTake(d, { kind, id: h.id });
+    return (h.arch || []).find(x => x.assetId === d.id && String(x.v) === String(v)) || null; // 들어간 연결(탐색기가 바꾸기·되돌리기에 씀)
+  }
+  root.LiteArchive = { mount, note, takeTo, stop: () => { document.querySelectorAll('#ar-side audio, #dlg audio').forEach(a => a.pause()); } };
 })(window);

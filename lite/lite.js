@@ -459,7 +459,7 @@
   }
   // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
   // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
-  const LITE_CODE = 2027010101;
+  const LITE_CODE = 2027010102;
   async function newVer() {
     let r; try { r = await A.call('GET', '/v1/app/latest?app=lite'); } catch { return; }
     if (!r || !(r.code > LITE_CODE) || (!r.force && prefs.seenVer === r.code) || $('dlg').open) return;
@@ -1205,7 +1205,7 @@
           keepOf(w); throw e; // 실패·없는 작업
         }
       }
-      const film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), subs: true, cap: window.MemoFx.fresh(), ...(job.src ? { src: job.src } : {}), ...(job.lines ? { lines: job.lines } : {}), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
+      const film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), subs: true, cap: MemoFx.fresh(), ...(job.src ? { src: job.src } : {}), ...(job.lines ? { lines: job.lines } : {}), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
       for (const x of new Set([c, ...jobCuts(w, job.jobId)])) {
         if (x.film && x.film.assetId) x.filmHist = [x.film, ...(x.filmHist || [])].slice(0, 5); // 지난 영상도 지우지 않고 컷마다 5개까지(결과 모아 보기에서 다시 볼 수 있게)
         x.film = x === c ? film : clone(film); if (x.filmJob && x.filmJob.jobId === job.jobId) delete x.filmJob;
@@ -1234,7 +1234,7 @@
   // ==== 01-01 대표님 "자막 효과·글꼴을 나도메모, 라이트, 나도보드 모두에": [영상 보기]에서 자막을 얹어 보고 꾸민다. 크레딧 없음(모두 이 기기 안에서) ====
   // 화면은 ../memo/caption-panel.js, 그리기는 memo-fx.js, 영상에 새기는 것은 join.js의 run이라 나도메모와 같은 그림이다
   // 영상마다 f.subs(자막 넣기)와 f.cap(모양). 새로 만든 영상은 켬, 값이 없는 예전 영상은 끔. 이 기기의 작품에만 적는다(클라우드 작품 파일에는 아직 담기지 않음)
-  window.MemoFx.keepAt({ prefs, save: savePrefs });
+  MemoFx.keepAt({ prefs, save: savePrefs });
   const filmBlob = async id => (await fetch(await A.assetUrl(id))).blob();
   const linesOf = cuts => cuts.map(c => [c.line || '', S.secOf(c)]); // 여러 컷 영상: 컷마다 대사와 길이
   const ownerOf = f => { for (const [si, sc] of (work ? work.scenes : []).entries()) for (const [k, c] of sc.cuts.entries()) if (c.film === f || (c.filmHist || []).includes(f)) return { si, k, c, sc }; return null; };
@@ -1243,25 +1243,25 @@
     const o = ownerOf(f); if (!o) return [];
     const now = f.multi && !f.lines ? o.sc.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()) : null; // 대사를 적어 두지 않은 예전 여러 컷 영상: 컷 수가 그대로면 지금 대본
     const list = f.lines || (now && now.length === f.shots ? linesOf(now) : null);
-    if (!list) return window.MemoFx.rows(f.src ? f.src.line : o.c.line);
+    if (!list) return MemoFx.rows(f.src ? f.src.line : o.c.line);
     const sum = list.reduce((a, x) => a + x[1], 0); let at = 0;
-    return list.flatMap(([line, sec]) => { const span = [at / sum, (at + sec) / sum]; at += sec; return window.MemoFx.rows(line).map(r => ({ ...r, span })); });
+    return list.flatMap(([line, sec]) => { const span = [at / sum, (at + sec) / sum]; at += sec; return MemoFx.rows(line).map(r => ({ ...r, span })); });
   }
   const filmSubs = f => f.subs ? filmRows(f) : []; // 영상에 새길 줄
-  const filmItem = (f, o, blob) => ({ id: f.assetId, scene: o ? o.si : ep, label: o ? t('sceneN', { n: o.si + 1 }) + ' · ' + t('cutN', { n: o.k + 1 }) : t('filmTitle'), blob, rows: filmSubs(f), ...(f.cap ? { style: window.MemoFx.styleOf(f.cap) } : {}) });
+  const filmItem = (f, o, blob) => ({ id: f.assetId, scene: o ? o.si : ep, label: o ? t('sceneN', { n: o.si + 1 }) + ' · ' + t('cutN', { n: o.k + 1 }) : t('filmTitle'), blob, rows: filmSubs(f), ...(f.cap ? { style: MemoFx.styleOf(f.cap) } : {}) });
   const outName = x => N.safe((x.work || work).title) + '_' + t('sceneN', { n: x.scene + 1 }).replace(/\s+/g, '') + (x.cut === undefined ? '' : '_' + t('cutN', { n: x.cut + 1 }).replace(/\s+/g, '')) + '.' + x.ext;
   const outFile = x => new File([x.blob], outName(x), { type: x.blob.type });
   const canShare = x => !!(navigator.canShare && navigator.canShare({ files: [outFile(x)] }));
   function seeOpen(box, f, blob) {
     const o = ownerOf(f), rows = filmRows(f), out = { work, scene: o ? o.si : ep, ...(o ? { cut: o.k } : {}), blob, ext: /webm/.test(blob.type) ? 'webm' : 'mp4' };
     const on = () => !!f.subs && rows.length > 0;
-    const cap = window.MemoCap.make({ ui: joinUi, clip: { blob }, rows, value: f.cap || window.MemoFx.fresh(), full: true, auto: true, fine: true, caps: on(), change: v => { f.cap = v; keep(); } });
+    const cap = window.MemoCap.make({ ui: joinUi, clip: { blob }, rows, value: f.cap || MemoFx.fresh(), full: true, auto: true, fine: true, caps: on(), change: v => { f.cap = v; keep(); } });
     const side = cap.node.querySelector('.cap-side'); side.hidden = !on(); seen = { f, out, cap };
     const sw = rows.length ? elt('label', { class: 'pref', 'data-tip-key': 'tip.seeSubs' }, elt('input', { type: 'checkbox', on: { change: e => { f.subs = e.target.checked; if (f.subs && !f.cap) f.cap = cap.value(); keep(); cap.caps(on()); side.hidden = !on(); if (on()) cap.show(); } } }), elt('span', { text: t('dr.subs') })) : elt('p', { class: 'detail', text: t('cap.noLine') });
     if (rows.length) sw.firstChild.checked = on();
     const row = elt('div', { class: 'row' });
     row.innerHTML = btn('seeSave', t('join.save'), 'primary', t('tip.seeSave'), 0, 'save') + (canShare(out) ? btn('seeShare', t('join.share'), 'solid', t('tip.seeShare')) : '') + (f.assetId ? btn('filmJoin:' + f.assetId, t('join.add'), 'solid', t('tip.filmJoin'), 0, 'plus') : '');
-    box.replaceChildren(sw, cap.node, row); howPut(window.MemoFx.how(joinUi, 'cap'));
+    box.replaceChildren(sw, cap.node, row); howPut(MemoFx.how(joinUi, 'cap'));
   }
   // [저장]·[공유]: 자막을 켠 영상은 새겨서 완성한 영상 창으로, 아니면 원본 그대로
   function seeOut(share) {

@@ -34,7 +34,7 @@
       'xp.none': '넣을 곳이 없어요. 작품에서 컷·씬·인물을 고른 뒤 여세요.', 'xp.sumNone': '아직 넣은 자료가 없습니다', 'xp.sumN': '{n}개 · {name}', 'xp.sumPeople': '인물 {n}명', 'xp.keptEdited': '{name}은(는) 넣은 뒤 고쳐서 그대로 두었어요.',
       'xp.toCut': '이 컷에 넣기', 'xp.toScene': '이 씬 배경으로 쓰기', 'xp.toPerson': '{name} 시트로 쓰기', 'xp.toPeople': '인물 목록에 넣기',
       'tip.xp.apply': '넣기\n고른 그림을 위 \'넣을 곳\'에 넣습니다. 크레딧은 들지 않습니다.',
-      'xp.h.pick': '그림을 한 장 선택하세요.', 'xp.h.space': '배경에는 공간 그림을 선택하세요.', 'xp.h.sheet': '캐릭터 시트를 선택하세요.', 'xp.h.sheetCut': '캐릭터 시트는 인물이나 인물 목록에 넣어 주세요. 시트는 그림 AI에 따로 함께 가요.', 'xp.q.ph': '이름 찾기', 'tip.xp.q': '이름 찾기\n글자를 넣으면 이 폴더에서 이름에 그 글자가 든 자료만 보여요. 아카이브는 서버에서 찾아요.', 'xp.noMatch': '찾는 이름과 맞는 자료가 없어요.',
+      'xp.h.pick': '그림을 한 장 선택하세요.', 'xp.h.space': '배경에는 공간 그림을 선택하세요.', 'xp.h.sheet': '캐릭터 시트를 선택하세요.', 'xp.h.sheetCut': '캐릭터 시트는 인물이나 인물 목록에 넣어 주세요. 시트는 그림 AI에 따로 함께 가요.', 'xp.q.ph': '이름 찾기', 'tip.xp.q': '이름 찾기\n글자를 넣으면 이 폴더에서 이름에 그 글자가 든 자료만 보여요. 아카이브는 서버에서 찾아요.', 'xp.noMatch': '찾는 이름과 맞는 자료가 없어요.', 'xp.part': '일부를 못 받았어요. [새로고침]을 누르면 다시 받아요.',
       'xp.h.split': '미지원: 나눠서 저장된 큰 그림은 아직 넣을 수 없어요.',
       'xp.h.trash': '휴지통 그림은 넣을 수 없어요.', 'xp.dup': '이미 이곳에 넣은 자료입니다.', 'xp.h.ok': '{name} → {to}',
       'xp.failH': '넣지 못했습니다', 'xp.fail': '그림을 받지 못했습니다. 다시 놓아 주세요.', 'xp.full': '컷 참고 그림은 8장까지예요.', 'xp.peopleFull': '인물은 12명까지예요.',
@@ -72,7 +72,7 @@
       'xp.none': 'Nowhere to place it. Choose a cut, scene or character in your work first.', 'xp.sumNone': 'Nothing added yet', 'xp.sumN': '{n} · {name}', 'xp.sumPeople': '{n} characters', 'xp.keptEdited': '{name} was edited after it was added, so it was kept.',
       'xp.toCut': 'Add to this cut', 'xp.toScene': 'Use as scene background', 'xp.toPerson': 'Use as {name}\'s character sheet', 'xp.toPeople': 'Add to character list',
       'tip.xp.apply': 'Add\nPuts the picked picture in the destination above. No credits.',
-      'xp.h.pick': 'Pick one picture.', 'xp.h.space': 'Pick a place picture for the background.', 'xp.h.sheet': 'Pick a character sheet.', 'xp.h.sheetCut': 'Put character sheets on a character or the character list. Sheets go to the image AI separately.', 'xp.q.ph': 'Find by name', 'tip.xp.q': 'Find by name\nShows only items in this folder whose name contains those letters. The archive is searched on the server.', 'xp.noMatch': 'No items match that name.',
+      'xp.h.pick': 'Pick one picture.', 'xp.h.space': 'Pick a place picture for the background.', 'xp.h.sheet': 'Pick a character sheet.', 'xp.h.sheetCut': 'Put character sheets on a character or the character list. Sheets go to the image AI separately.', 'xp.q.ph': 'Find by name', 'tip.xp.q': 'Find by name\nShows only items in this folder whose name contains those letters. The archive is searched on the server.', 'xp.noMatch': 'No items match that name.', 'xp.part': 'Some items could not be loaded. Press [Refresh] to load them again.',
       'xp.h.split': 'Not supported: this large picture is stored in parts and cannot be placed yet.',
       'xp.h.trash': 'Pictures in the trash cannot be placed.', 'xp.dup': 'This item is already here.', 'xp.h.ok': '{name} → {to}',
       'xp.failH': 'Could not place it', 'xp.fail': 'Could not get the picture. Drop it again.', 'xp.full': 'A cut takes up to 8 reference pictures.', 'xp.peopleFull': 'Up to 12 characters.',
@@ -250,7 +250,7 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
     const k = fkey(), s = XP.st.get(k), e = XP.err.get(k);
     if (!C.signed()) return g.replaceChildren(none(t('xp.needLogin')));
     if (XP.src === 'cloud' && XP.folder === 'works') return g.replaceChildren(none(e ? e : XP.works ? (XP.works.length ? t('xp.pickWork') : t('xp.noWorks')) : t('xp.loading')));
-    const all = s ? s.items : [], ql = XP.q.toLowerCase(), items = XP.src === 'cloud' && ql ? all.filter(x => label(x).toLowerCase().includes(ql)) : all;
+    const all = s ? s.items : [], nfc = v => String(v || '').normalize('NFC').toLowerCase(), ql = nfc(XP.q), items = XP.src === 'cloud' && ql ? all.filter(x => nfc(label(x)).includes(ql)) : all; // 01-01 풀린 자모(맥에서 만든 이름)도 같은 이름으로 찾음
     if (!items.length) return g.replaceChildren(none(e ? e : s && !s.pending ? (all.length ? t('xp.noMatch') : XP.folder === 'lite' ? t('xp.liteWait') : t('xp.empty')) : t('xp.loading'))); // 일부만 받았으면 없다고 단정하지 않음
     const kids = items.map(tile);
     if (XP.folder === 'trash') kids.unshift(none(t('xp.trashNote')));
@@ -301,15 +301,17 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
       const j = await C.call('GET', '/v1/archive/search?' + qs({ scope: 'official', q: XP.q, type: folder, cursor: cursor || '', limit: 40 }));
       return { items: (j.items || []).filter(it => it && it.id && it.type === folder).map(it => ({ kind: 'archive', id: String(it.id), version: String(it.v || ''), key: 'a:' + it.id + ':' + (it.v || ''), src: 'archive', type: folder, name: String(it.title || ''), it })), next: j.next || '' };
     }
-    const ws = await works(), all = async (fn) => { const out = []; for (const w of ws) { let files; try { files = await manifest(w.id); } catch { out.push(...old.filter(x => x.wid === w.id)); continue; } out.push(...await fn(w, files)); } return out; };
+    let part = false; // 01-01 못 받은 작품이 있음 → 목록에 알림
+    const ws = await works(), all = async (fn) => { const out = []; for (const w of ws) { let files; try { files = await manifest(w.id); } catch { part = true; out.push(...old.filter(x => x.wid === w.id)); continue; } out.push(...await fn(w, files)); } return out; };
     if (folder === 'sheets') {
       // 12-31 보관함·지금 작품부터 받은 데까지 먼저 보임 (같은 그림은 한 번만: 클라우드 창과 같은 clSheetsAll)
       const put = xs => xs.map(s => cl({ id: s.id }, s.path, { h: s.h, n: s.n }, { sheet: true, ...(s.split ? { split: true } : {}), name: s.name, title: s.title || '', look: s.look || '' }));
-      return { items: put(await C.sheetsAll(ws, xs => onPart && onPart(put(xs)), old.map(x => ({ id: x.wid, path: x.path, h: x.h, n: x.n, ...(x.split ? { split: true } : {}), name: x.name, title: x.title, look: x.look })))) };
+      const got = await C.sheetsAll(ws, xs => onPart && onPart(put(xs)), old.map(x => ({ id: x.wid, path: x.path, h: x.h, n: x.n, ...(x.split ? { split: true } : {}), name: x.name, title: x.title, look: x.look })));
+      return { items: put(got), part: !!got.partial };
     }
-    if (folder === 'lite') { const out = []; for (const w of XPState.liteWorks(ws)) { try { out.push(...await pics(w, XPState.liteFiles(await manifest(w.id)))); } catch { out.push(...old.filter(x => x.wid === w.id)); } } return { items: out }; } // apps에 lite가 든 작품의 지금 판 a === 'lite'만(이름으로 보충하지 않음)
+    if (folder === 'lite') { const out = []; for (const w of XPState.liteWorks(ws)) { try { out.push(...await pics(w, XPState.liteFiles(await manifest(w.id)))); } catch { part = true; out.push(...old.filter(x => x.wid === w.id)); } } return { items: out, part }; } // apps에 lite가 든 작품의 지금 판 a === 'lite'만(이름으로 보충하지 않음)
     if (folder === 'memo') { const w = ws.find(x => x.name === MEMO); return { items: w ? await pics(w, await manifest(w.id)) : [] }; }
-    if (folder === 'trash') return { items: await all((w, files) => pics(w, files, true)) };
+    if (folder === 'trash') { const items = await all((w, files) => pics(w, files, true)); return { items, part }; }
     if (folder.startsWith('w:')) { const w = ws.find(x => 'w:' + x.id === folder); return { items: w ? await pics(w, await manifest(w.id)) : [] }; }
     return { items: [] };
   }
@@ -343,9 +345,9 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
       const r = await page(XP.src, XP.folder, next ? XP.next.get(k) : '', items => { // 다 받기 전 부분 목록: 같은 요청일 때만, 끌고 있는 중에는 그대로
         if (turned() || (fresh && now0.length)) return; const now = XP.st.get(k); if (!XS.isCurrent(now, ticket)) return; // 새로고침은 다 읽을 때까지 앞 목록 그대로
         XP.st.set(k, { ...now, items }); if (fkey() === k && !XP.drag) grid();
-      }, now0);
+      }, was ? was.items : []);
       if (turned()) return; const now = XP.st.get(k); if (!XS.isCurrent(now, ticket)) return; // 늦게 온 응답은 버림
-      XP.st.set(k, XS.accept(now, ticket, r.items, !!r.next)); XP.next.set(k, r.next || '');
+      XP.st.set(k, XS.accept(now, ticket, r.items, !!r.next)); XP.next.set(k, r.next || ''); if (r.part) XP.err.set(k, t('xp.part')); // 받은 것은 그대로 보이고, 일부를 못 받았다고 아래에 적음
       if (fresh && !r.next && fkey() === k && XP.sel && !r.items.some(x => x.key === XP.sel)) { XP.sel = ''; foot(); } // 고른 자료가 다른 기기에서 지워졌으면 고르기를 풂
     } catch (e) {
       const now = XP.st.get(k); if (!XS.isCurrent(now, ticket)) return;

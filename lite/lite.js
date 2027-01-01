@@ -1952,7 +1952,7 @@
     const part = () => { if (!onPart || over || timer) return; timer = setTimeout(() => { timer = 0; at = Date.now(); if (!over) onPart(build()); }, Math.max(0, at + 700 - Date.now())); };
     try { await clPool(order, async w => { try { got.set(w.id, await clSheetsOf(w, (await A.call('GET', '/v1/cloud/works/' + w.id)).files || {})); part(); } catch { } }); }
     finally { over = true; clearTimeout(timer); }
-    return build();
+    const out = build(); if (ws.some(w => !got.has(w.id) || got.get(w.id).partial)) out.partial = true; return out; // 01-01 못 받은 작품이 있으면 화면에 알림
   }
   let clGo = 0; // 다시 받기·로그아웃 뒤 늦게 온 목록은 버림
   async function clSheetList(fresh) { // fresh: 작가가 [새로 고침]을 누름 → 다른 기기가 만들거나 지운 보관함·작품도 반영되게 작품 목록부터 다시
@@ -1965,16 +1965,17 @@
         busy = ''; cloud = r; fresh = false;
       }
       const c = cloud, live = () => my === clGo && cloud === c;
-      c.tab = 'sheets'; c.open = null; c.wait = true; clPaint(); // 이미 받은 목록이 있으면 그대로 보이고 뒤에서 새로 받음
+      c.tab = 'sheets'; c.open = null; c.wait = true; c.part = false; clPaint(); // 이미 받은 목록이 있으면 그대로 보이고 뒤에서 새로 받음
       if (fresh) { const r = await clWorks(); if (!live()) return; c.works = r.works; c.used = r.used; c.quota = r.quota; }
       const all = await clSheetsAll(c.works, xs => { if (live()) { c.sheets = xs; clSheetsShow(); } }, c.sheets || []);
       if (!live()) return;
       if (!A.signed()) { const on = $('clSheetsBox'); clReset(); return on ? clPaint() : undefined; } // 받는 사이 로그인이 풀림
-      c.sheets = all; c.wait = false; clSheetsShow();
+      c.sheets = all; c.part = !!all.partial; c.wait = false; clSheetsShow();
     } catch (e) { if (my !== clGo) return; busy = ''; if (cloud) cloud.wait = false; if (e && e.code === 'no_auth') { clReset(); return clPaint(); } return fail(e); }
   }
   const clSheetsBody = () => { const xs = cloud.sheets || []; return '<div class="row"><small class="grow">' + esc(t('cl.sheetsN', { n: xs.length }) + (cloud.wait ? ' · ' + t('cl.loading') : '')) + '</small>' + btn('clSheetsNew', t('cl.reload'), 'solid', t('tip.clReload')) + '</div>' +
-    (xs.length ? '<div class="clsheets">' + xs.map(clSheetCard).join('') + '</div>' : '<p class="sub">' + esc(t(cloud.wait ? 'cl.loading' : 'cl.noSheets')) + '</p>'); };
+    (cloud.part ? '<p class="sub" role="status">' + esc(t('cl.part')) + '</p>' : '') +
+    (xs.length ? '<div class="clsheets">' + xs.map(clSheetCard).join('') + '</div>' : cloud.part ? '' : '<p class="sub">' + esc(t(cloud.wait ? 'cl.loading' : 'cl.noSheets')) + '</p>'); };
   function clSheetsShow() { // 시트 탭이 떠 있을 때만 그 칸만 다시 그림 (닫은 창을 다시 열지 않고 스크롤도 그대로)
     const box = $('clSheetsBox'), d = $('dlg'); if (!box || !d.open || !cloud) return;
     const html = clSheetsBody(), y = d.scrollTop; if (box._html === html) return;

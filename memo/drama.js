@@ -170,8 +170,8 @@
       for (const c of draft.cast.filter(c => !canonSid(c.sid))) {
         if (!ok()) return;
         const cur = list.find(y => y.sid === c.sid), who = String(c.who || cur?.who || '').trim();
-        const cands = list.filter(y => y.canon && y.who === who); if (!who || !cands.length) continue; // 아직 '<인물>/'로 옮기지 않은 인물은 옛 길 그대로
-        const target = cands.find(y => cur?.h && y.h === cur.h) || cands.find(y => (y.title || '') === (cur?.title || '')) || cands.find(y => y.base) || cands[0];
+        const h = cur?.h || c.h, home = rlHome(list, who), cands = list.filter(y => y.canon && y.who === who && ((h && y.h === h) || !rlArtDif(cur, y))).sort((a, b) => (b.dir === home?.dir) - (a.dir === home?.dir)); if (!who || !cands.length) continue; // 아직 '<인물>/'로 옮기지 않은 인물은 옛 길 그대로. 01-02 그림체가 다른 동명인의 시트에는 잇지도 올리지도 않음
+        const target = cands.find(y => h && y.h === h) || cands.find(y => (y.title || '') === (cur?.title || '')) || cands.find(y => y.base) || cands[0];
         if (!cur || (target.h && target.h === cur.h)) { relinkPin(c, target); changed = true; continue; }
         const name = el('input', { type: 'text', maxlength: '50', placeholder: t('chd.newPh'), 'aria-label': t('dr.link.nameL') });
         const r = await dialog({ title: t('dr.link.t', { who }), why: t('dr.link.why', { who }), extra: el('label', {}, t('dr.link.nameL'), name),

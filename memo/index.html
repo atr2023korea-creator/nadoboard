@@ -2550,6 +2550,26 @@ function rlPeople(tx) { // 글 속 인물 [{ who, sex: 'f'|'m'|'', age: [부터,
   });
 }
 const rlOther = (a, b) => !!(a && b) && (!!(a.sex && b.sex && a.sex !== b.sex) || !!(a.age && b.age) && (a.age[0] - b.age[1] > 10 || b.age[0] - a.age[1] > 10)); // 이름만 같은 다른 사람
+/* 01-02 대표님 "그림체가 다르고 동명인이면 따로 관리하는게 맞아"(총괄32): PC가 이름이 같아도 그림체가 다른 인물을 '<인물> (그림체)/'에 따로 올린다
+   → 한 그림체의 인물에게 고른 목소리·시트를 그림체가 다른 동명인의 시트에 적지 않는다. 그림체를 읽는 법은 PC 나도보드(svArtKey·svArtDif)와 같음 */
+const RL_ART_D = [['SD', /(?<![A-Za-z])SD(?![A-Za-z])|치비|chibi|super-?deformed/i], ['MD', /(?<![A-Za-z])MD(?![A-Za-z])|미니\s*데포르메|mid-?deformed/i], ['반실사', /반실사|semi-?realis/i], ['극실사', /극실사|hyper-?realis/i],
+  ['실사', /(?:^|[\s,;/·(（])(?:극실사체?|실사[풍체]?|실제\s*배우|사진\s*같은)(?=$|[\s,.:：;/)）])(?!\s*명암)|(?:^|[\s,;/·(（])Realistic\s*[:：]|detailed realistic rendering|photo-?realistic|live-action|photograph of real people/i], ['캐주얼', /캐주얼|데포르메|casual/i]];
+const RL_ART_L = [['반무테', /반무테|partial outlines|selective lineart/i], ['무테', /(?<!반)무테|lineless/i], ['유테', /유테|clean bold outlines/i]];
+function rlArtKey(tx) { // 그림체 글 → '반실사·유테' | 글 앞 20자 | ''
+  const x = String(tx || '').replace(/\s*\n\s*/g, ' ').trim(), first = l => { let at = 1e9, k = ''; for (const [n, re] of l) { const m = re.exec(x), i = m ? m.index + m[0].length - m[0].trimStart().length : 1e9; if (i < at) { at = i; k = n; } } return k; };
+  return [first(RL_ART_D), first(RL_ART_L)].filter(Boolean).join('·') || x.replace(/[\\/:*?"<>|%.#()\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
+}
+function rlArtDif(a, b) { // 시트 줄 둘의 그림체(arts)가 다른가. 한쪽을 모르면 다르다고 보지 않음, 한쪽에만 적힌 축은 견주지 않음
+  const p = k => { const l = k.split('·'); return [RL_ART_D, RL_ART_L].map(x => x.find(([n]) => l.includes(n))?.[0] || ''); };
+  const dif = (x, y) => { const [xd, xl] = p(x), [yd, yl] = p(y); return (xd || xl) && (yd || yl) ? !!(xd && yd && xd !== yd) || !!(xl && yl && xl !== yl) : x !== y; };
+  const xs = a?.arts || [], ys = b?.arts || []; return !!xs.length && !!ys.length && xs.every(x => ys.every(y => dif(x, y)));
+}
+function rlStyleOf(tx) { // 작품설정·인물 글 → (이름 → 그림체들): 인물의 그림체 칸, 없으면 작품의 그림체
+  tx = String(tx).replace(/\r\n?/g, '\n'); const all = rlArtKey((/^##[ \t]+(?:그림체|art style)[ \t]*\n([\s\S]*?)(?=\n##[ \t]|(?![\s\S]))/im.exec(tx)?.[1] || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ''));
+  const by = new Map(NadoMaster.parseCharacters(tx).map(c => [rlNm(c.name), rlArtKey(c.art)])); return who => [by.get(rlNm(who)) || all].filter(Boolean);
+}
+const rlSplit = x => { const m = / \(([^()]*)\)(?:_\d+)?\/$/.exec(x.dir || ''); return !!x.canon && !!m && !rlNm(x.who).includes('(' + m[1] + ')'); }; // 그림체가 달라 따로 둔 자리 '<인물> (그림체)/'
+const rlHome = (list, who) => list.find(x => x.canon && x.who === who && !rlSplit(x)); // 그 이름의 첫 자리 '<인물>/'
 /* 12-18 대표님 "아까 나도릴스를 동기화 했는데 새로 만든 캐릭터 시트 나도메모에서 안보여" (홈에서 당겨서 새로고침하니 보임):
    시트 목록이 홈을 열 때 받은 작품 목록(S.overview)과 폰에 둔 매니페스트(manifest(id, false))만 써서, PC가 그 뒤 올린 새 판을 몰랐다
    → 시트 목록을 만들 때마다 작품 목록을 가볍게 다시 받고(작품마다 판 번호만), 폰에 둔 매니페스트의 판과 다를 때만 그 작품 매니페스트를 다시 받는다 */
@@ -2592,7 +2612,7 @@ async function rlSheetList(adult = false, onPart = null) {
     const live = mf.rev === w.rev, ck = RL_ROWS.get(w.id);
     if (ck && live && ck.rev === mf.rev && ck.sp === sp && ck.h === files[sp].h) return { mf, ...ck };
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { return { fail: true }; }
-    const r = { rev: mf.rev, sp, h: files[sp].h, adultHead: rlAdultHead(tx), cls: rlWorkCls(tx), ppl: rlPeople(tx), xs: rlSheetsOf(tx, p => !!files[p]) };
+    const r = { rev: mf.rev, sp, h: files[sp].h, adultHead: rlAdultHead(tx), cls: rlWorkCls(tx), ppl: rlPeople(tx), xs: (style => rlSheetsOf(tx, p => !!files[p]).map(x => ({ ...x, arts: style(x.who) })))(rlStyleOf(tx)) };
     if (live) RL_ROWS.set(w.id, r);
     return { mf, ...r };
   };
@@ -2627,14 +2647,15 @@ async function rlSheetList(adult = false, onPart = null) {
   if (!adult) for (const g of got) if (g && !g.fail && !g.adultHead) for (const p of g.ppl) if (p.who) { if (!folk.has(p.who)) folk.set(p.who, []); folk.get(p.who).push({ ...p, cls: g.cls }); }
   for (const vault of useVaults) {
     const v = vgot.get(vault); if (!v) continue; if (v.fail) out.partial = true; else if (v.end) out.done.add(vault.id);
-    const { files, dirs, vtx } = v, hs = new Set(out.map(x => x.h).filter(Boolean));
+    const { files, dirs, vtx } = v, hs = new Set(out.map(x => x.h).filter(Boolean)), marks = new Map(); // marks: PC가 남긴 자리마다의 그림체 '그림체/<자리>/<그림체>.json'
+    for (const p of Object.keys(files)) { const m = /^그림체\/([^/]+)\/([^/]+)\.json$/.exec(p); if (m) { let n = m[2]; try { n = decodeURIComponent(n); } catch { } marks.set(m[1] + '/', [...(marks.get(m[1] + '/') || []), n]); } }
     for (const [dir, d] of dirs) {
       if (!d.imgs.length) continue;
       const tx = vtx.get(dir) || '';
       if (!adult && tx && rlAdultHead(tx)) continue;
-      const seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls0 = tx ? rlWorkCls(tx) : 'art', me = !adult && tx ? rlPeople(tx) : [];
+      const style = rlStyleOf(tx), seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls0 = tx ? rlWorkCls(tx) : 'art', me = !adult && tx ? rlPeople(tx) : [];
       const clsOf = who => { const n = rlNm(who), a = me.find(p => p.who === n); return cls0 === 'real' || (folk.get(n) || []).some(b => b.cls === 'real' && !rlOther(a, b)) ? 'real' : 'art'; };
-      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, src: d.md, canon: d.canon && !adult, ...(adult && d.canon ? { place: true } : {}), legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
+      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, arts: (d.canon && marks.get(dir)) || style(o.who), src: d.md, canon: d.canon && !adult, ...(adult && d.canon ? { place: true } : {}), legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
       if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
       if (!adult && !d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') });
     }
@@ -5363,7 +5384,9 @@ async function shVoxUp(fails) { // 이 폰에서 고른 목소리 값('memo-vox:
   const map = await kv.get(voxKey()) || {}, whos = Object.keys(map); if (!whos.length) return 0;
   const list = await rlSheetList(); let n = 0;
   for (const who of whos) {
-    const ys = list.filter(y => y.src && !y.shared && y.who === who); if (!ys.length) continue; // 클라우드 캐릭터 글이 없는 인물(공유받은 시트 등)은 폰에 그대로
+    let ys = list.filter(y => y.src && !y.shared && y.who === who); if (!ys.length) continue; // 클라우드 캐릭터 글이 없는 인물(공유받은 시트 등)은 폰에 그대로
+    const home = rlHome(ys, who); // 01-02 폰의 값은 이름으로만 적혀 있음 → 그 이름의 첫 자리 것으로 보고, 그림체가 다른 동명인의 시트에는 적지 않음
+    if (home) { const hs = new Set(ys.filter(y => y.dir === home.dir).map(y => y.h)); ys = ys.filter(y => !rlSplit(y) && (hs.has(y.h) || !rlArtDif(home, y))); } else if (ys.some(a => ys.some(b => rlArtDif(a, b)))) continue; // 첫 자리가 없고 그림체가 갈리면 누구의 값인지 몰라 폰에 그대로
     try {
       const byWork = new Map(); for (const y of ys) byWork.set(y.id, [...(byWork.get(y.id) || []), y]);
       for (const [id, zs] of byWork) {

@@ -2601,11 +2601,11 @@ async function rlSheetList(adult = false, onPart = null) {
     try { const mf = await mfFor(vault); v.files = mf?.files || {}; v.rev = mf?.rev; } catch { v.fail = true; return; }
     const { files, dirs, vtx } = v;
     /* 12-22 시트 정체(PC와 공통): 캐릭터 하나 = 보관함 '<인물>/character.md' 하나(sid 'v:<인물>/<그림>', canon). 옛 '<작품>/<인물>/'(legacy)도 한동안 함께 읽음.
-       19 보관함(adult)은 옛 길 그대로. '.'으로 시작하는 폴더(.nado-backup 등)는 인물이 아님 */
+       01-02 대표님 "19금이던지 일반이던지 상관없이 같은 인물의 시트는 하나로 관리해": PC가 19 작품의 시트도 이 자리에 올리므로 19 목록(adult)도 함께 읽음(19 보관함의 옛 자리도 그대로). '.'으로 시작하는 폴더(.nado-backup 등)는 인물이 아님 */
     for (const p of Object.keys(files)) {
       let m = /^(([^/]+)\/([^/]+)\/)([^/]+)$/.exec(p), d0;
       if (m) d0 = { key: m[1], work: m[2], folder: m[3], name: m[4], canon: false };
-      else if (!adult && (m = /^(([^/]+)\/)([^/]+)$/.exec(p))) d0 = { key: m[1], work: '', folder: m[2], name: m[3], canon: true };
+      else if ((!adult || vault.rating !== '19') && (m = /^(([^/]+)\/)([^/]+)$/.exec(p))) d0 = { key: m[1], work: '', folder: m[2], name: m[3], canon: true };
       else continue;
       if (/^\./.test(d0.work || d0.folder)) continue;
       if (!dirs.has(d0.key)) dirs.set(d0.key, { work: d0.work, folder: d0.folder, canon: d0.canon, md: '', imgs: [] }); const d = dirs.get(d0.key); if (d0.name === 'character.md') d.md = p; else if (SH_IMG.test(d0.name)) d.imgs.push(p);
@@ -2634,12 +2634,17 @@ async function rlSheetList(adult = false, onPart = null) {
       if (!adult && tx && rlAdultHead(tx)) continue;
       const seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls0 = tx ? rlWorkCls(tx) : 'art', me = !adult && tx ? rlPeople(tx) : [];
       const clsOf = who => { const n = rlNm(who), a = me.find(p => p.who === n); return cls0 === 'real' || (folk.get(n) || []).some(b => b.cls === 'real' && !rlOther(a, b)) ? 'real' : 'art'; };
-      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, src: d.md, canon: d.canon, legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
+      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, src: d.md, canon: d.canon && !adult, ...(adult && d.canon ? { place: true } : {}), legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
       if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
       if (!adult && !d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') });
     }
   }
-  if (adult) return out;
+  if (adult) { // 01-02 같은 인물의 같은 그림은 한 번만 보임: 나이가 적힌 것(19 릴스에 꼭 필요) → 인물 자리의 것 → 앞선 것. 나머지도 목록에는 둠(예전에 골라 둔 시트 찾기용)
+    const top = new Map(), rank = x => (x.age ? 0 : 2) + (x.place ? 0 : 1), key = x => x.h ? rlNm(x.who) + '|' + x.h : '';
+    for (const x of out) { const k = key(x), y = k && top.get(k); if (k && (!y || rank(x) < rank(y))) top.set(k, x); }
+    for (const x of out) { const k = key(x); x.same = !!k && top.get(k) !== x; }
+    return out;
+  }
   { // 인물 하나 = 클라우드 시트 하나: '<인물>/'이 있는 인물은 그 시트만 보이고, 같은 인물의 작품 안 사본·옛 보관함 사본은 목록에만 둠(옛 초안의 핀·이름 찾기용, 지우지 않음)
     const canon = new Set(out.filter(x => x.canon).map(x => x.who));
     for (const x of out) if (canon.has(x.who)) x.same = !x.canon;
@@ -2946,7 +2951,7 @@ async function rlAdultSheetsIn(text) {
   if (sheets.some(x => !x?.age)) failed();
   const remaining = [...new Set(list.filter(x => text.includes(x.tag) && !selected.some(y => y.tag === x.tag)).map(x => x.tag))];
   for (const tag of remaining) {
-    const matches = list.filter(x => x.tag === tag && x.age);
+    const all = list.filter(x => x.tag === tag && x.age), at = all.find(x => x.place && !x.same), matches = at ? [at, ...all.filter(x => x !== at && !(x.same && x.h === at.h && rlNm(x.who) === rlNm(at.who)))] : all; // 인물 자리의 시트와 그림까지 같은 옛 사본은 같은 시트
     const [first, ...others] = matches;
     if (!first) failed();
     if (others.some(x => !first.h || x.h !== first.h || x.age !== first.age || x.look !== first.look || x.outfit !== first.outfit)) {

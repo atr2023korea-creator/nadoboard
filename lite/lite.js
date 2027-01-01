@@ -29,7 +29,8 @@
   let page = -1, mode = 0, syn = '', ep = 0, level = 2, selected = '', busy = '', work = null, saved = true, allProg = null; // allProg: [AI 모든 그림 그리기] 진행 { n, total }
   // makingKey: 지금 크레딧이 드는 만들기(단추 이름과 같은 글자, 없으면 ''). busy는 저장·받기·클라우드·올리기가 켜고 끄므로 따로 둔다(만드는 중에 저장하면 busy가 꺼져 같은 일이 두 번 나가던 것)
   // makingW: 그 만들기를 시작한 작품. 도는 표시와 진행 줄은 그 작품에서만 보인다
-  let makingKey = '', makingW = null;
+  // makingCl: 클라우드 창의 [AI 변신]을 만드는 중인 클라우드 작품 번호(그때 makingW는 없음)
+  let makingKey = '', makingW = null, makingCl = '';
   const doing = k => makingKey === k && makingW === work;
   // 나눔 단위 = 씬 (12-25 대표님 "화 말고 씬으로 구분하게"): 작품 = scenes[{ title, summary, heading(장소·때), novel, cuts }]. ep는 지금 보는 씬 번호
   // 예전에 만든 작품(episodes[화].scenes[씬].cuts)은 열 때 화 하나를 씬 하나로 읽는다: 그 화의 컷을 모두 그 씬의 컷으로, 영상 자리도 같은 컷으로
@@ -154,6 +155,10 @@
   };
   const makeOn = key => { makingKey = key; makingW = work; holdWork(work); return { w: work, who: me() }; };
   const makeOff = () => { const w = makingW; makingKey = ''; makingW = null; letGo(w); };
+  // 지금 도는 만들기가 다른 작품의 것인지. cl: 클라우드 창에서 누른 때의 그 클라우드 작품 번호
+  const otherMaking = (cl = '') => !!makingKey && (cl ? cl !== (makingW ? makingW.cloud && makingW.cloud.id : makingCl) : makingW ? makingW !== work : !(work && work.cloud && work.cloud.id === makingCl));
+  // 만들기를 시작해도 되는지 보는 한 곳. 다른 작품에서 만드는 중이면 누른 자리에 한 줄로 알린다(같은 작품이면 지금처럼 진행 표시만)
+  const blocked = cl => { if (otherMaking(cl)) waitShow(cl); return !!(busy || makingKey); };
   // 시작한 작품을 그대로 보고 있는지. 계정이 바뀌어도 아니다(로그인이 풀리기만 한 것은 지금까지처럼 로그인 안내로)
   const still = s => work === s.w && (!me() || me() === s.who);
   const wrote = w => { if (!w) return; if (w === work) saved = false; else w.dirty = true; keepOf(w); };
@@ -420,6 +425,7 @@
       (inWork ? '<b class="clip grow wtitle" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' + btn('cloud', t('cl.open'), 'solid icomob', t('tip.cloud'), 0, 'folder') + (SIMPLE ? btn('prefs', t('prefs'), 'solid icomob', t('tip.prefs'), 0, 'gear') : '') + // 12-30 I: 엔진 고르기는 설정 안에만 // 12-30 대표님 "라이트에서 클라우드와 아카이브는 열려야 한다": 나도보드 메뉴 줄의 클라우드 자리
       (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login')));
     const sv = $('savedNote'); if (sv) sv.textContent = inWork && !work.example ? (saved ? t('savedState') : t('unsaved')) : '';
+    waitPaint();
   }
   async function refresh() {
     if (!A.signed()) return;
@@ -893,7 +899,7 @@
     const mid = $('mid'), side = document.querySelector('main > aside');
     if (mid) mid.innerHTML = middle();
     if (side) side.innerHTML = tree();
-    fillAssets();
+    fillAssets(); waitPaint();
   }
   // 아카이브 화면에 넘기는 것 (archive.js). 작품 글은 바꾸지 않고 연결(arch)만 더한다
   const archCtx = {
@@ -968,8 +974,8 @@
   const mkLine = c => { const si = work.scenes.findIndex(x => x.cuts.includes(c)); return si < 0 ? '' : MK.line(work.scenes, work.people, si, work.scenes[si].cuts.indexOf(c)); };
   const cutBody = (c, video) => { const cam = camText(c, video); const shot = S.srvShot(c); return { text: c.text, dir: [S.pickLine(c, work && work.people), S.focusLine(c, video), mkLine(c), c.dir || '', cam].filter(Boolean).join('\n'), line: c.line || '', who: c.who || [], ...(shot ? { shot } : {}), ...(S.FOCUS.includes(c.focus) ? { focus: c.focus } : {}), ...(video && c.move ? { move: c.move, ...(c.move === 'custom' ? { moveText: String(c.moveText || '').slice(0, 200) } : {}) } : {}), ...(video ? { sec: S.secOf(c) } : {}) }; };
   async function run(key, fn) {
-    if (busy || makingKey) return;
     if (work && work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
+    if (blocked()) return;
     if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
     const s = makeOn(key); render();
     try { const r = await fn(); gotLite(s, r); wrote(s.w); retry = null; }
@@ -1072,8 +1078,8 @@
   const emptyCuts = () => { const e = work && work.scenes[ep], out = []; if (e) e.cuts.forEach((c, ci) => { if (!c.img && !(multiOf() && ci > 0)) out.push(String(ci)); }); return out; }; // 여러 컷 영상은 첫 컷만 그림
   // 누르기 전에 그릴 수 있는 장수를 본다: 남은 무료 그림 수와 크레딧(약 값) 중 작은 쪽. 모자라면 몇 장까지인지 가운데 창으로 알리고 그만큼만
   function drawAll() {
-    if (busy || makingKey) return;
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
+    if (blocked()) return;
     if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
     const total = emptyCuts().length, per = est('image'), free = status.paid ? total : (status.left || MAX).image || 0;
     const can = Math.min(total, free, per ? Math.floor((status.credits ?? 0) / per) : total);
@@ -1089,7 +1095,7 @@
   // 여러 개를 차례로 만들기 (모든 그림 그리기·시트 전체·컷 그림 전체 다시): 진행은 단추 글자에 n/전체
   let lastSeq = null;
   async function seqGo(key, list, one, name) {
-    if (busy || makingKey || !list.length) return;
+    if (blocked() || !list.length) return;
     const failed = [], s = makeOn(key), at = turns, here = () => still(s) && at === turns; // 다른 작품을 열었다가 돌아왔어도 남은 것은 이어 가지 않음
     allProg = { n: 0, total: list.length }; render();
     for (const k of list) {
@@ -1109,8 +1115,8 @@
   const redoCuts = () => work.scenes[ep].cuts.map((c, ci) => String(ci)).filter(k => !(multiOf() && +k > 0));
   const redoCost = k => k === 'outline' ? est('outline') : k === 'cast' ? est('sheet') * work.people.length : k === 'conti' ? est('conti') : k === 'novel' ? est('novel') : k === 'draw' ? est('image') * redoCuts().length : filmCost(work.scenes[ep] && work.scenes[ep].cuts[filmCi(work.scenes[ep])]);
   function redoAsk(k) {
-    if (busy || makingKey) return;
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back')));
+    if (blocked()) return;
     if (!A.signed()) return modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err');
     const n = redoCost(k), back = k === 'outline' || k === 'cast' || k === 'conti' || k === 'novel';
     modal(t('redo.' + k), '<p>' + esc(t('redoAsk', { what: t('redoWhat.' + k) })) + (n ? ' ' + esc(t('est', { n })) : '') + '</p>' + (back ? '<p class="detail">' + esc(t('redoNote')) + '</p>' : '') +
@@ -1539,6 +1545,8 @@
   async function save() {
     if (work.example) return modal(t('exTitle'), '<p>' + t('exBody') + '</p>');
     const s0 = { w: work, who: me() }, W = s0.w; // 시작한 작품과 계정. 답은 이 작품에만 적는다
+    // 저장을 시작한 때의 모습. 끝났을 때 달라졌으면(만들기 결과·작가가 고친 것) '저장 안 함'으로 남긴다. 저장이 스스로 적는 것(클라우드 연결, own, 시트 지문 sh, 지난 시트의 지문)과 이 기기 표시(lid·at·dirty)는 세지 않음
+    const look = () => JSON.stringify(W, function (k, v) { return this === W && /^(cloud|lid|at|dirty)$/.test(k) || k === 'own' || k === 'sh' ? undefined : k === 'past' && Array.isArray(v) ? v.map(({ assetId, ch, cw, ...r }) => r) : v; }), was = look();
     busy = 'save'; shell(); holdWork(W);
     try {
       const fl = await files(); if (me() !== s0.who) throw new A.ApiError('no_auth'); // 모으는 사이 계정이 바뀜: 바뀐 계정의 클라우드에 올리지 않음
@@ -1549,13 +1557,13 @@
       for (const p of W.people) if (p.sheet && p.sheet.assetId) { const a = N.assetNames(W).find(x => x.ref === p.sheet), at = a && N.pathOf(a); if (at && res.hashes[at] && !(res.pend || {})[at]) p.sheet.sh = res.hashes[at]; else delete p.sheet.sh; } // 만든 시트가 이 작품에 어떤 지문으로 저장됐는지: 새로 만들 때 다시 받지 않고 그대로 남김
       for (const r of (fl.kept || new Map()).keys()) { r.cw = res.id; delete r.assetId; } // 지난 시트는 올린 뒤부터 지문만
       for (const x of fl.placed || []) if ((x.r.work !== res.id || x.r.path !== x.path) && res.hashes[x.path] === x.h && !(res.pend || {})[x.path]) x.r.own = { work: res.id, path: x.path }; // 12-30 이음 (다) ②: 그 자리에 이 그림이 저장된 것이 확인될 때만(충돌로 다른 그림이 있으면 원래 자리 그대로)
-      if (W === work) saved = true; else W.dirty = false; // 새로 연 작품의 '저장 안 함'은 그대로
+      const more = look() !== was; if (W === work) saved = !more; else W.dirty = more; // more: 저장하는 사이 바뀜(저절로 다시 올리지 않음). 새로 연 작품의 '저장 안 함'은 그대로
       keepOf(W); busy = ''; shell(); if (!still(s0)) return; // 다른 작품을 보는 중에는 알림 창을 띄우지 않음(안 풀린 충돌은 다음 저장 때 알림)
       // 12-26 검수 2: 다른 기기에서 같은 파일을 고쳤으면 원본·사본 경로를 나눠 알린다(가운데 창)
-      const left = Object.keys(res.pend || {}), fix = left.length ? '<div class="row">' + btn('cloudResolve', t('conflictFix'), 'solid', t('tip.conflictFix')) + '</div>' : '';
+      const left = Object.keys(res.pend || {}), late = more ? '<p>' + esc(t('savedLate')) + '</p>' : '', fix = left.length ? '<div class="row">' + btn('cloudResolve', t('conflictFix'), 'solid', t('tip.conflictFix')) + '</div>' : '';
       if (cf.length) return modal(t('conflictT'), '<p>' + esc(t('conflictBody')) + '</p><ul>' + cf.map(x => '<li>' + esc(x.kept === 'mine' ? t('conflictMine', { path: x.path, copy: x.savedAs || '' }) : x.kept === 'server' && !x.savedAs ? t('conflictServer', { path: x.path }) : t('conflictCopy', { path: x.path, copy: x.savedAs || '' })) + '</li>').join('') + '</ul><p class="detail">' + esc(t('conflictHold')) + '</p>' + fix, 'err');
-      if (left.length) return modal(t('savedT'), '<p>' + t('savedBody') + '</p><p class="detail">' + esc(t('conflictLeft', { n: left.length })) + '</p>' + fix);
-      modal(t('savedT'), '<p>' + t('savedBody') + '</p>', '', 'saved');
+      if (left.length) return modal(t('savedT'), '<p>' + t('savedBody') + '</p>' + late + '<p class="detail">' + esc(t('conflictLeft', { n: left.length })) + '</p>' + fix);
+      modal(t('savedT'), '<p>' + t('savedBody') + '</p>' + late, '', 'saved');
     }
     catch (e) { busy = ''; shell(); failFrom(s0, e); }
     finally { letGo(W); }
@@ -1725,10 +1733,24 @@
     work = { lid: newId(), mode, title: t('newWork'), style: '', synopsis: syn.trim(), multi: false, scenes: [], people: [], film: null };
     ep = 0; pi = 0; ci = 0; selected = ''; page = 1; saved = false; keep(); render(false); scrollTo(0, 0);
   }
+  // 01-01 앞 작품에서 만드는 동안 이 작품에서 만들기를 누르면 누른 단추 바로 아래에 한 줄. 누른 때에만 나오고, 앞 작품의 만들기가 끝나거나 다른 작품으로 가면 사라진다.
+  //   화면을 다시 그려도(앞 작품의 진행) 같은 단추 아래에 남는다. 단추가 안 보이면(맨 위 메뉴에서 누름) 가운데 칸 맨 위에
+  let pressed = null, waitAt = null; // pressed: 방금 누른 단추
+  function waitShow(cl = '') { waitAt = { el: pressed, key: pressed ? pressed.dataset.action.replace(/!$/, '') : '', w: work, page, cl }; waitPaint(); const p = $('waitline'); if (p) p.scrollIntoView({ block: 'nearest' }); }
+  function waitPaint() {
+    const old = $('waitline'); if (old) old.remove();
+    if (!waitAt) return;
+    if (!otherMaking(waitAt.cl) || waitAt.w !== work) { waitAt = null; return; }
+    const see = b => !!b && b.isConnected && b.getClientRects().length > 0 && !b.closest('header');
+    const b = see(waitAt.el) ? waitAt.el : [...document.querySelectorAll('[data-action]')].find(x => x.dataset.action === waitAt.key && see(x));
+    if (!b && (waitAt.cl || waitAt.page !== page)) return;
+    const p = document.createElement('p'); p.id = 'waitline'; p.className = 'warnline'; p.setAttribute('role', 'status'); p.textContent = t('waitOther');
+    if (b) (b.closest('.bar,.gridbar') || b.closest('.row') || b).after(p); else ($('mid') || $('work').querySelector('section') || $('work')).prepend(p);
+  }
   // AI 일을 누르기 전 공통 확인: 진행 중이면 막고, 예시 작품·로그인 전이면 가운데 창
   function gate() {
-    if (busy || makingKey) return false;
     if (work && work.example) { modal(t('exTitle'), '<p>' + t('exBody') + '</p>' + btn('back', t('exStart'), 'primary', t('tip.back'))); return false; }
+    if (blocked()) return false;
     if (!A.signed()) { modal(t('err.title'), '<p>' + t('err.no_auth') + '</p>' + btn('login', t('login'), 'primary', t('tip.login')), 'err'); return false; }
     return true;
   }
@@ -2008,15 +2030,15 @@
     const o = cloud && cloud.open, p = o && o.people[i], nameBox = $('clFormName'), box = $('clOutfit');
     const outfit = box ? box.value.trim() : '', fname = (nameBox && nameBox.value.trim() || t('cl.formNameDef')).replace(/[\r\n#]+/g, ' ').slice(0, 30);
     if (!p) return; if (!outfit) { if (box) box.focus(); return; }
-    if (busy || makingKey) return; if (!A.signed()) return clPaint();
+    if (blocked(o.id)) return; if (!A.signed()) return clPaint();
     const basePath = p.sheets[0], baseHash = basePath && clHash(o, basePath); if (!baseHash) return modal(t('cl.title'), '<p>' + esc(t('cl.noSheet')) + '</p>');
     if (!(p.look || '').trim() && !(p.bio || '').trim()) return modal(t('cl.formT', { name: p.name }), '<p>' + esc(t('cl.noLook')) + '</p>' + btn('clBackOpen', t('cl.toWork'), 'primary', t('tip.clBack'))); // 서버는 외모나 소개 하나는 있어야 받음: 보내기 전에 알림(크레딧 안 듦)
-    const g = clGen; makingKey = 'clForm'; modal(t('cl.formT', { name: p.name }), '<p class="sub">' + esc(t('cl.making')) + '</p>');
+    const g = clGen, off = () => { makingKey = ''; makingCl = ''; waitPaint(); }; makingKey = 'clForm'; makingCl = o.id; modal(t('cl.formT', { name: p.name }), '<p class="sub">' + esc(t('cl.making')) + '</p>');
     try {
       const r = await liteCall('/v1/lite/sheet-form', { person: { name: p.name, look: p.look || '', bio: (p.bio || '').slice(0, 300) }, form: { name: fname, outfit }, base: { work: o.id, path: clKey(o.files, basePath), hash: baseHash }, lang: prefs.lang, ...engBody('sheet'), requestId: reqId() });
       if (r && r.lite) status = { ...status, ...r.lite };
       const blob = await A.assetBlob(r.assetId), bytes = await blob.arrayBuffer(), ext = /png/.test(blob.type) ? 'png' : /jpe?g/.test(blob.type) ? 'jpg' : 'webp';
-      if (g !== clGen) { makingKey = ''; return; } // 만드는 사이 계정이 바뀜: 다른 계정으로 올리지 않음
+      if (g !== clGen) { off(); return; } // 만드는 사이 계정이 바뀜: 다른 계정으로 올리지 않음
       const dir = clDir(p.md); let rel = 'assets/' + formFile(p, fname) + '.' + ext;
       for (let n = 2; o.files[clNorm(dir + rel)]; n++) rel = 'assets/' + formFile(p, fname) + '_' + n + '.' + ext;
       const src = o.mds[p.md], crlf = /\r\n/.test(src), lines = src.replace(/\r\n?/g, '\n').split('\n');
@@ -2029,10 +2051,10 @@
       for (const [h, b] of [[mdH, md], [imgH, bytes]]) if (missing.includes(h)) await A.call('PUT', '/v1/cloud/blobs/' + h, b, { raw: true, headers: { 'content-type': 'application/octet-stream' } });
       const c = await A.call('POST', '/v1/cloud/works/' + o.id + '/commit', { base: o.rev, changes: [{ path: imgPath, h: imgH, b: '' }, { path: p.md, h: mdH, b: o.files[p.md].h }] });
       const kept = (c.conflicts || []).find(x => x && x.path === p.md && x.kept !== 'mine');
-      makingKey = ''; refresh(); await clOpen(o.id); if (g !== clGen) return;
+      off(); refresh(); await clOpen(o.id); if (g !== clGen) return;
       modal(t('cl.formT', { name: p.name }), '<p>' + esc(kept ? t('cl.formConflict') : t('cl.formDone', { name: fname })) + '</p>' + btn('clBackOpen', t('cl.toWork'), 'primary', t('tip.clBack')));
     } catch (e) {
-      makingKey = ''; if (g !== clGen) return;
+      off(); if (g !== clGen) return;
       if (e && (e.status === 404 || e.code === 'not_found' || e.code === 'http_404')) return modal(t('cl.formT', { name: p.name }), '<p>' + esc(t('cl.formSoon')) + '</p>' + btn('clBackOpen', t('cl.toWork'), 'solid', t('tip.clBack')));
       refresh(); return fail(e);
     }
@@ -2266,7 +2288,7 @@
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { clearTimeout(hold); if (held) setTimeout(hideTip, 1600); });
   document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') clearTimeout(hold); });
   document.addEventListener('contextmenu', e => { if (held || e.target.closest('[data-tip]') && e.pointerType !== 'mouse' && matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
-  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } if (mbOpen && !e.target.closest('.mbar')) mbClose(); const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); action(b.dataset.action); return; } if (e.target.closest('select,input,textarea,label')) return; const r = e.target.closest('tr[data-row]'); if (r) { hideTip(); action('cut:' + r.dataset.row); } }, true);
+  document.addEventListener('click', e => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; return; } if (mbOpen && !e.target.closest('.mbar')) mbClose(); const b = e.target.closest('[data-action]'); if (b && !b.disabled) { hideTip(); pressed = b; action(b.dataset.action); return; } if (e.target.closest('select,input,textarea,label')) return; const r = e.target.closest('tr[data-row]'); if (r) { hideTip(); action('cut:' + r.dataset.row); } }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mbOpen) return mbClose(); if (e.key === 'Escape' && !$('dlg').open && opened) render(false); }); // 아래 창 닫기(고친 글은 그대로)
   addEventListener('scroll', hideTip, { passive: true });
   addEventListener('resize', () => { if (page === 4) render(); });

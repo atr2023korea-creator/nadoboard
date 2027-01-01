@@ -1162,6 +1162,8 @@
   });
   // 영상 작업 기다리기: 인터넷이 잠깐 끊겨도 같은 작업 번호로 다시 묻는다. 실패로 끝나면 번호를 지우고(크레딧은 서버가 돌려줌) 다시 만들 수 있게
   // w: 이 컷의 작품. 기다리는 사이 다른 작품을 열어도 영상은 이 작품에 남는다
+  // 01-01 같은 영상 작업을 기다리는 컷 모두: 지금 컷과 [되살리기] 기록 속 컷. 기다리는 사이 컷 묶음이 바뀌었어도 영상이 사라지지 않게
+  const jobCuts = (w, id) => w.scenes.flatMap(s => [...s.cuts, ...(s.hist || []).flatMap(h => h.cuts)]).filter(x => x.filmJob && x.filmJob.jobId === id);
   async function filmResume(c, sceneAt, show, lite, w = work) {
     const job = c.filmJob; if (!job || filmLive.has(job.jobId)) { if (show) modal(t('filmWait'), '<p>' + t('filmWaitBody') + '</p><p><i class="busy"></i></p>'); return null; }
     filmLive.add(job.jobId); holdWork(w);
@@ -1174,21 +1176,24 @@
           if (me() !== job.owner) throw e; // 계정이 바뀌거나 로그인이 풀림: 번호를 남겨 그 계정으로 돌아오면 이어받음
           if (e && e.code === 'network' && miss < 60) { await new Promise(r => setTimeout(r, 5000)); continue; }
           if (e && (e.code === 'network' || e.code === 'timeout')) throw e; // 번호는 남김: 다시 열거나 [만드는 중]을 누르면 이어받음
-          if (c.filmJob === job) { delete c.filmJob; keepOf(w); } throw e; // 실패·없는 작업
+          for (const x of new Set([c, ...jobCuts(w, job.jobId)])) if (x.filmJob && x.filmJob.jobId === job.jobId) delete x.filmJob;
+          keepOf(w); throw e; // 실패·없는 작업
         }
       }
-      if (c.film && c.film.assetId) c.filmHist = [c.film, ...(c.filmHist || [])].slice(0, 5); // 지난 영상도 지우지 않고 컷마다 5개까지(결과 모아 보기에서 다시 볼 수 있게)
-      c.film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), subs: true, cap: window.MemoFx.fresh(), ...(job.src ? { src: job.src } : {}), ...(job.lines ? { lines: job.lines } : {}), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
-      if (c.filmJob === job) delete c.filmJob;
+      const film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), subs: true, cap: window.MemoFx.fresh(), ...(job.src ? { src: job.src } : {}), ...(job.lines ? { lines: job.lines } : {}), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
+      for (const x of new Set([c, ...jobCuts(w, job.jobId)])) {
+        if (x.film && x.film.assetId) x.filmHist = [x.film, ...(x.filmHist || [])].slice(0, 5); // 지난 영상도 지우지 않고 컷마다 5개까지(결과 모아 보기에서 다시 볼 수 있게)
+        x.film = x === c ? film : clone(film); if (x.filmJob && x.filmJob.jobId === job.jobId) delete x.filmJob;
+      }
       wrote(w);
       if (show) { if (w === work) setTimeout(() => play(c), 0); } else if (!$('dlg').open) render();
       return { lite: j.lite || lite };
     } finally { filmLive.delete(job.jobId); letGo(w); }
   }
-  // 앱을 다시 열면 이 계정의 기다리던 영상 작업을 이어받는다
+  // 앱을 다시 열면 이 계정의 기다리던 영상 작업을 이어받는다. [되살리기] 기록 속 컷의 것도(같은 번호는 한 번만)
   function resumeFilms() {
     if (!work || work.example || !A.signed()) return;
-    work.scenes.forEach((sc, si) => sc.cuts.forEach(c => { if (c.filmJob && c.filmJob.owner === me() && !filmLive.has(c.filmJob.jobId)) filmResume(c, si, false).then(() => refresh(), () => { if (!$('dlg').open) render(); }); }));
+    work.scenes.forEach((sc, si) => [...sc.cuts, ...(sc.hist || []).flatMap(h => h.cuts)].forEach(c => { if (c.filmJob && c.filmJob.owner === me() && !filmLive.has(c.filmJob.jobId)) filmResume(c, si, false).then(() => refresh(), () => { if (!$('dlg').open) render(); }); }));
   }
   // 씬에서 가장 나중에 만든 영상의 컷 번호 (없으면 -1)
   const filmCi = sc => { let k = -1; (sc ? sc.cuts : []).forEach((c, i) => { if (c.film && (k < 0 || (c.film.at || 0) >= (sc.cuts[k].film.at || 0))) k = i; }); return k; };
@@ -1431,14 +1436,19 @@
   // ==== 12-26 L4 ====
   // 이전 콘티 되돌리기: AI 콘티 다시·말로 고치기·컷 빼기 전에 그 씬 컷 목록을 10개까지 남긴다(그림·영상 연결도 함께)
   const clone = x => JSON.parse(JSON.stringify(x));
-  function snap(sc, why) { if (!sc || !sc.cuts || !sc.cuts.length) return; sc.hist = [{ at: Date.now(), why, cuts: clone(sc.cuts) }, ...(sc.hist || [])].slice(0, 10); }
+  // 10개까지. 아직 올 결과가 있는 묶음(만드는 중에 되살리기로 밀려난 것, 영상을 기다리는 것)은 올 때까지 넘쳐도 남긴다
+  const histReal = new WeakSet(); // 복사본이 아니라 쓰던 컷 묶음이 그대로 든 기록
+  const histCut = l => l.filter((h, i) => i < 10 || makingKey && histReal.has(h) || h.cuts.some(c => c.filmJob && filmLive.has(c.filmJob.jobId)));
+  function snap(sc, why) { if (!sc || !sc.cuts || !sc.cuts.length) return; sc.hist = histCut([{ at: Date.now(), why, cuts: clone(sc.cuts) }, ...(sc.hist || [])]); }
   const when = at => { const d = new Date(at), z = n => String(n).padStart(2, '0'); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
   function histShow() {
     const sc = work.scenes[ep], list = (sc && sc.hist) || [];
     if (!list.length) return modal(t('hist.title'), '<p>' + esc(t('hist.none')) + '</p>');
     modal(t('hist.title'), '<p class="sub">' + esc(t('hist.body')) + '</p><div class="menu">' + list.map((h, n) => btn('histBack:' + n, esc(when(h.at) + ' · ' + t('hist.why.' + h.why) + ' · ' + t('cutsN', { n: h.cuts.length })), 'solid', t('tip.histBack'), 0, 'left')).join('') + '</div>');
   }
-  function histBack(n) { const sc = work.scenes[ep], h = sc && sc.hist && sc.hist[n]; if (!h) return; const cuts = clone(h.cuts); snap(sc, 'restore'); sc.cuts = cuts; picked.clear(); ci = Math.min(ci, Math.max(0, cuts.length - 1)); saved = false; keep(); render(); modal(t('hist.title'), '<p>' + esc(t('hist.done')) + '</p>', '', 'histDone'); }
+  // 01-01 쓰던 컷 묶음은 복사하지 않고 그대로 기록에 넣는다: 만드는 사이 되살리면 늦게 온 그림·영상이 그 기록 속 컷에 적혀, 그 기록을 되살리면 보인다. 되살리는 기록에는 복사본을 남긴다
+  function histBack(n) { const sc = work.scenes[ep], h = sc && sc.hist && sc.hist[n]; if (!h) return; const cuts = h.cuts; h.cuts = clone(cuts); histReal.delete(h);
+    if (sc.cuts.length) { const now = { at: Date.now(), why: 'restore', cuts: sc.cuts }; histReal.add(now); sc.hist = histCut([now, ...sc.hist]); } sc.cuts = cuts; picked.clear(); ci = Math.min(ci, Math.max(0, cuts.length - 1)); saved = false; keep(); render(); modal(t('hist.title'), '<p>' + esc(t('hist.done')) + '</p>', '', 'histDone'); }
   // 고른 컷만 [AI 말로 고치기]: 장면·연출·대사·샷·무빙·시간만 고친다(인물 이름·시트·잠근 컷은 그대로). 앞뒤를 견주고 고른 뒤에만 바꾸며, 바꾼 뒤에도 되돌릴 수 있다
   const picked = new Set();
   let revised = null; // { w: 작품, scene, cuts: [{ i: 컷 번호, 새 컷 칸 }] }

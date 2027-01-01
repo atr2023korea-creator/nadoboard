@@ -155,10 +155,9 @@
   };
   // 다른 작품으로 넘어가기 전: 고친 것이 없으면 적지 않음. 고친 것이 있는데 그 사이 다른 탭이 이 작품을 적었으면 덮지 않고 이 탭 판을 사본(새 작품)으로 남김.
   //   적지 못하면 false → 부른 쪽은 넘어가지 않음(고친 것은 화면에 그대로)
+  const stow = () => !work || work.example || JSON.stringify(work) === (notes.get(work) || {}).sig || keep(); // 다른 탭과 어긋남은 keep 안에서(사본)
   function flush() {
-    if (!work || work.example) return true;
-    if (JSON.stringify(work) === (notes.get(work) || {}).sig) return true;
-    if (keep()) return true; // 다른 탭과 어긋남은 keep 안에서(사본)
+    if (stow()) return true;
     modal(t('store.holdT'), '<p>' + esc(t('store.hold')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err'); return false;
   }
   let storeCopied = false;
@@ -192,18 +191,28 @@
   // 12-26 검수 13: 작성 중 작품은 계정마다 따로(공용 기기에서 섞이지 않게)
   //   재검수 13: 로그인이 풀린 동안(토큰 만료)에도 지금 작품은 처음 연 계정에만 저장한다(workOwner). 다른 계정으로 들어오면 그 계정 작품으로 바꾼다
   // 계정이 바뀌면(로그인·로그아웃) 그 계정의 가장 최근 작품으로 바꿔 연다. 로그인 전(손님) 쓰던 작품은 그 계정에 작품이 없을 때만 넘긴다
+  // 01-01 총괄32: 못 적은 고침이 있는 채 다른 계정으로 들어오면 앞 계정의 작품을 화면에서 내리고, 이 창이 켜진 동안만 들고 있다가(계정 → 작품) 그 계정으로 돌아오면 다시 연다. 새 계정에는 보이지도 적히지도 않는다
+  const aside = new Map();
+  function setAside() {
+    storeWarned = true; const ok = stow(); storeWarned = false; if (ok) return; // 적지 못했다는 안내를 새 계정에 띄우지 않음. 새 계정의 안내는 따로 셈
+    if (!notes.has(work)) notes.set(work, { owner: workOwner, lid: '', sig: null, raw: null });
+    live.set(work, live.get(work) || 0); aside.set(workOwner, work); // 늦게 온 답도 앞 계정 자리에만 적힘(notes의 owner)
+  }
   function switchWork() {
     const next = me(); if (next === workOwner) return;
     const guest = workOwner === '' && work && !work.example ? work : null;
-    if (!flush()) return; // 적지 못한 고침이 있으면 지금 작품·자리를 그대로(다음 계정 바뀜 때 다시)
+    const heir = workOwner || (work && !work.example && heirOf(work.lid)) || ''; // 지금 작품의 계정(손님이 쓰던 것이면 '')
+    if (next && heir && heir !== next) setAside();
+    else if (!flush()) return; // 적지 못한 고침이 있으면 지금 작품·자리를 그대로(다음 계정 바뀜 때 다시)
     copiedNote();
     if (next) { migrate(next); takeGuest(next); }
-    workOwner = next; work = loadSaved(); mark(); homeCl = null; // 홈 최근 작품도 그 계정 것으로
+    const back = aside.get(next); aside.delete(next); pubPend = null; pubDraft = null; // 나도컷에 올리려던 앞 계정의 글도 내려놓음
+    workOwner = next; work = back || loadSaved(); mark(); homeCl = null; // 홈 최근 작품도 그 계정 것으로
     // 재확인(Codex 12-26): 클라우드에 묶인 손님 작품(cloud.id)은 여기서 넘기지 않는다 → 바로 뒤 adoptLegacy가 이 계정 클라우드 목록에서 같은 id를 확인한 뒤에만 넘김, 확인 안 되면 손님 자리 그대로
     const gw = guest && guest.lid ? loadWork('', guest.lid) : null; // 이 탭 메모리 값이 아니라 지금 적힌 손님 본문(다른 탭이 고쳤을 수 있음)
     if (!work && gw && next && !(gw.cloud && gw.cloud.id) && !heirOf(gw.lid)) { if (!moveWork('', next, gw.lid)) setHeir(gw.lid, next); work = loadSaved(); mark(); } // 공간이 모자라 못 넘기면 손님 자리에 둔 채 이 계정에서 엶
     if (work) { mode = work.mode; syn = work.synopsis; ep = 0; ci = 0; page = Math.max(page, 0); } else { page = -1; syn = ''; }
-    saved = work ? !work.dirty : true; revisedBack();
+    saved = work ? !work.dirty : true; if (back) keep(); revisedBack(); // 돌아왔을 때 공간이 생겼으면 바로 적음
   }
   // 재검수 13: 예전 판은 계정 구분 없는 자리(손님 자리)에 작품을 두었다. 로그인한 채로 열었는데 이 계정 작품이 없으면,
   //   클라우드에 묶인 손님 작품은 이 계정의 클라우드 작품 목록에 있을 때만 넘겨받는다(남의 작품을 가져오지 않게). 클라우드에 안 올린 작품은 손님 작품으로 둔다
@@ -1610,7 +1619,7 @@
      소설: 본문 ndc(medium novel) / 영상: 컷 영상 + 첫 그림 ndc(medium video). 작품은 처음 한 번 만들고(work.pub.id) 뒤로는 같은 작품에 화를 더함.
      등급은 일반(all)만(라이트는 19 작품을 다루지 않음), 유료 구간은 무료 그대로. 정책·그림 검사는 서버 자동 검사만(새로 막는 검사 없음), 답은 가운데 창 */
   const PUB_SITE = 'https://nadocut.com/webtoon/';
-  let pubPend = null; // 검토 확인(needs_ack) 뒤 다시 보낼 것
+  let pubPend = null; // 검토 확인(needs_ack) 뒤 다시 보낼 것. who: 올리기를 시작한 계정
   const pubHex = async blob => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), b => b.toString(16).padStart(2, '0')).join('');
   async function pubWebp(blob) { // 폭 800px WebP (나도컷 결정 2026-12-02). 줄이지 못하면 그대로
     try {
@@ -1669,7 +1678,7 @@
   }
   async function pubGo() {
     if (busy || makingKey || !work || !pubValid()) return;
-    const v = id => { const x = $(id); return x ? x.value.trim() : ''; }, p = work.pub || {};
+    const v = id => { const x = $(id); return x ? x.value.trim() : ''; }, p = work.pub || {}, who = me();
     const title = p.id ? '' : v('pubTitle').slice(0, 60), pen = p.id ? '' : v('pubPen').slice(0, 20), n = Math.round(+v('pubN')), epT = v('pubEpT').slice(0, 60) || work.title;
     pubDraft = { title, pen, n: String(n), epT, rights: true, wTitle: p.id ? p.title || work.title : title, wPen: p.id ? p.pen || prefs.pubPen || '' : pen };
     if (!p.id) { prefs.pubPen = pen; savePrefs(); }
@@ -1701,7 +1710,7 @@
         }
         body = { title: epT, ndc };
       }
-      pubPend = { ...pubDraft, body, n, medium, title, pen, cover, at: Date.now() };
+      pubPend = { ...pubDraft, body, n, medium, title, pen, cover, who, at: Date.now() };
       await pubSend(false);
     } catch (e) { busy = ''; shell(); pubFail(e); }
   }
@@ -1720,11 +1729,13 @@
   }
   async function pubSend(ack) {
     const x = pubPend; if (!x) return; busy = 'pub';
+    const same = () => { if (me() !== x.who) throw new A.ApiError('no_auth'); }; // 올리는 사이 계정이 바뀜: 앞 계정의 글을 새 계정으로 보내지 않음
     try {
+      same();
       if (!work.pub || !work.pub.id) {
         pubStage('check', t('pub.makingWork'));
         const j = await A.call('POST', '/v1/pub/works', { rights: true, title: x.title, pen: x.pen, synopsis: (work.synopsis || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: x.medium, ...(x.cover ? { cover: x.cover } : {}), ...(ack ? { ack: true } : {}) });
-        work.pub = { id: j.id, n: 0, title: x.title, pen: x.pen }; keep();
+        same(); work.pub = { id: j.id, n: 0, title: x.title, pen: x.pen }; keep();
       }
       pubStage('check', t('pub.sending'));
       await A.call('PUT', '/v1/pub/works/' + work.pub.id + '/episodes/' + x.n, { ...x.body, ...(ack ? { ack: true } : {}) });

@@ -485,8 +485,8 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama99">
-<link rel="stylesheet" href="caption-panel.css?v=drama99">
+<link rel="stylesheet" href="drama.css?v=drama100">
+<link rel="stylesheet" href="caption-panel.css?v=drama100">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -859,17 +859,17 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama99" defer></script>
-<script src="../lite/makeup.js?v=drama99" defer></script>
-<script src="drama-ui.js?v=drama99" defer></script>
-<script src="caption-fx.js?v=drama99" defer></script>
-<script src="memo-fx.js?v=drama99" defer></script>
-<script src="caption-panel.js?v=drama99" defer></script>
-<script src="join.js?v=drama99" defer></script>
-<script src="drama.js?v=drama99" defer></script>
+<script src="dubbing.js?v=drama100" defer></script>
+<script src="../lite/makeup.js?v=drama100" defer></script>
+<script src="drama-ui.js?v=drama100" defer></script>
+<script src="caption-fx.js?v=drama100" defer></script>
+<script src="memo-fx.js?v=drama100" defer></script>
+<script src="caption-panel.js?v=drama100" defer></script>
+<script src="join.js?v=drama100" defer></script>
+<script src="drama.js?v=drama100" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama99" defer></script>
+<script src="archive.js?v=drama100" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -4436,19 +4436,29 @@ async function openMy(again, from = S.view === 'my' ? S.myFrom : S.view) { S.myF
 /* 12-22 대표님 "저장소에 릴스, 드라마, 이미지 구분해서 볼수 있게 해줘": 위쪽 [릴스]·[숏폼 드라마]·[이미지]. 릴스 = 릴스·챌린지, 드라마 = 이어 붙인 합본(kind drama),
    이미지 = AI 이미지 만들기 보관(memo-still:<계정>:gallery, still.js가 넣음 — 여기서는 보기·내려받기만) */
 for (const b of $('#my-tabs').children) b.onclick = () => { if (S.myTab === b.dataset.k) return; if (S.pick && (b.dataset.k === 'image' || S.myTab === 'image')) myPickEnd(); S.myTab = b.dataset.k; renderMy(); }; // 12-22: 릴스↔드라마는 고른 것을 남겨 섞어 이어 붙이기
+/* 01-02 저장소가 많으면 여는 데 오래 걸리고 첫 영상도 늦게 보였다: 영상 파일을 한꺼번에 모두 열었기 때문.
+   → 화면에 보이거나 가까운 칸만 열고, 나머지는 그 자리로 넘기면 열림. 아직 안 연 칸은 세로 영상 크기로 자리를 잡아 둠.
+   겹쳐 부르면(탭을 잇달아 누름, 영상 여러 개가 함께 다 됨) 마지막에 부른 것만 그림(MY_TURN) */
+let MY_IO = null, MY_TURN = 0;
 async function renderMy() {
+  const turn = ++MY_TURN;
   const tab = ['reels', 'drama', 'image'].includes(S.myTab) ? S.myTab : 'reels', grid = $('#my-grid');
   for (const b of $('#my-tabs').children) { const on = b.dataset.k === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  MY_IO?.disconnect(); MY_IO = null;
   for (const v of grid.querySelectorAll('video')) URL.revokeObjectURL(v.src.split('#')[0]);
   for (const im of grid.querySelectorAll('img[src^="blob:"]')) URL.revokeObjectURL(im.src);
   $('#b-myback').hidden = tab === 'image';
   if (tab === 'image') return renderMyImages(grid);
   const list = (await kv.get('my-reels') || []).filter(x => (x.kind === 'drama') === (tab === 'drama'));
+  if (turn !== MY_TURN) return;
   $('#my-sum').textContent = list.length ? t('my.sum', { n: list.length, mb: Math.round(list.reduce((a, x) => a + (x.size || 0), 0) / 1e6) }) : '';
   if (!list.length) return grid.replaceChildren(emptyLibrary('video', tab === 'drama' ? 'my.noneDrama' : 'my.none'));
+  const io = MY_IO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); e.target._load(); } }, { rootMargin: '600px' });
   grid.replaceChildren(...list.map(x => {
-    const v = el('video', { muted: true, playsinline: true, preload: 'metadata' });
-    kv.get('reel:' + x.id).then(b => { if (b) v.src = URL.createObjectURL(b) + '#t=0.1'; }).catch(() => { });
+    const v = el('video', { muted: true, playsinline: true, preload: 'metadata', style: 'aspect-ratio:9/16' }), real = () => { v.style.aspectRatio = ''; };
+    v.onloadedmetadata = v.onerror = real;
+    v._load = () => kv.get('reel:' + x.id).then(b => { if (turn !== MY_TURN) return; if (b) v.src = URL.createObjectURL(b) + '#t=0.1'; else real(); }).catch(real);
+    io.observe(v);
     const b = el('button', { class: 'ghost' + (x.rating === '19' && !prefs.adult ? ' blur' : ''), 'data-tip-key': 'tip.myOne', 'data-id': x.id, on: { click: () => S.pick ? myPick(x.id, !S.pick.has(x.id)) : myShow(x) } }, v, el('span', { text: myLabel(x) }));
     myHold(b, () => myPick(x.id, true));
     return b;

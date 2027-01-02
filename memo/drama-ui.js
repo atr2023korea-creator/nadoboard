@@ -23,7 +23,9 @@
     hi: 'आपकी कहानी क्या है?|सेटिंग|पटकथा|मुख्य दृश्य|पटकथा और मुख्य दृश्य बनाएँ|पूरा वीडियो बनाएँ|मुख्य दृश्य चुनें|दृश्य बदलें|पिछली पटकथा पर लौटें|अगले दृश्य से पहले रोकें|केवल चालू दृश्य पूरे होंगे।|पटकथा में टेक्स्ट क्रेडिट लगते हैं। वीडियो के खर्च की अलग से पुष्टि करें।|बनाने से पहले आवाज़ और अनुमानित खर्च देखें।|शीट हटाएँ'
   };
   const label = key => (translations[uiLang] || translations.en).split('|')[keys.indexOf(key)];
-  const text = (id, value) => { const node=get(id); if (node.textContent !== value) node.textContent=value; };
+  const put = (node, value) => { if (node.textContent !== value) node.textContent=value; };
+  const text = (id, value) => put(get(id),value);
+  const iconText = (id, icon, value) => { const node=get(id); if (node.textContent !== value || !node.querySelector('svg')) node.replaceChildren(svg(icon),value); }; // 01-02 글자마다 같은 그림을 새로 만들지 않게
   const sceneName = i => t('ui.590')+' '+(i+1);
   const seconds = n => n+(uiLang==='ko'?'초':uiLang==='ja' || uiLang.startsWith('zh')?'秒':'s');
   const clock = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -81,8 +83,8 @@
     const dialogue=summary.querySelector('.dr-scene-line');
     const note=[i===model.lead?label('sample'):'',model.stale.includes(i)?t('ui.598'):'',seconds(s.seconds)].filter(Boolean).join(' · ');
     head.dataset.duration=' · '+note;
-    description.textContent=f.act||f.situation||f.place||'';
-    dialogue.textContent=f.line || '';
+    put(description,f.act||f.situation||f.place||'');
+    put(dialogue,f.line || '');
     group.toggleAttribute('data-selected',s.id===selection);
   }
   function monitor(){
@@ -99,7 +101,7 @@
     text('du-action',f.act || f.situation || '');
     text('du-line',f.line || '');
     text('du-choose',label('choose'));
-    get('du-edit').replaceChildren(svg('pen'),label('edit'));
+    iconText('du-edit','pen',label('edit'));
     get('du-edit').hidden=false; // 고른 장면의 고치기 (만드는 중이어도 열어 볼 수 있음, 칸은 그 장면만 잠김)
     get('du-redo').hidden=false;
     const mark=++redoMark;
@@ -208,13 +210,13 @@
     get('du-restore').hidden=!entry || !scenes.length || freeze || !!model.locked;
     text('du-restore',label('restore'));
     get('du-change').disabled=freeze;
-    get('du-options').replaceChildren(svg('gear'),label('settings'));
+    iconText('du-options','gear',label('settings'));
     const count=entry?draft.count:scenes.length;
     const length=entry?count*6:scenes.reduce((n,s)=>n+Number(s.seconds||0),0);
     const summary=local(count+'장면 · 약 '+length+'초 · '+(draft.cast.length?'시트 '+draft.cast.length+'개':'시트 없음'),
       count+' × 9:16 · ≈ '+seconds(length)+' · '+t('dr.cast')+' ('+draft.cast.length+')');
     text('du-summary',summary);
-    get('du-change').replaceChildren(svg('pen'),local('메모 수정',t('dr.idea')));
+    iconText('du-change','pen',local('메모 수정',t('dr.idea')));
     get('du-previous').hidden=!model.hasPrevious;
     get('du-previous').disabled=freeze || !!model.locked;
     text('du-previous',t('dr.hist.btn',{n:model.histN||0})); // 12-22 이전 대본 여러 개

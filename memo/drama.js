@@ -8,7 +8,7 @@
   const editorOrder = ['who', 'mood', 'place', 'situation', 'act', 'cam', 'line'];
   const artOf = scene => RL_ARTS.find(([key]) => key === scene.art)?.[1] || rlArt();
   function fit(input) {
-    if (!input.clientWidth || window.CSS?.supports?.('field-sizing', 'content')) return;
+    if (window.CSS?.supports?.('field-sizing', 'content') || !input.clientWidth) return; // 01-02 크기 재기(clientWidth)는 꼭 필요할 때만: 글자마다 화면 배치를 한 번 더 시켰다
     input.style.height = 'auto';
     input.style.height = (input.scrollHeight + input.offsetHeight - input.clientHeight) + 'px';
   }
@@ -839,10 +839,12 @@
       const h = group?.querySelector('.dr-scene-name') || group?.querySelector('summary');
       const action = group?.querySelector('button.pri');
       if (locked(s) && action) action.textContent = labelOf(s);
-      if (h) h.textContent = [labels('장면 ', 'Scene ') + (i+1), labelOf(s)].filter(Boolean).join(' · ');
+      const name = [labels('장면 ', 'Scene ') + (i+1), labelOf(s)].filter(Boolean).join(' · ');
+      if (h && h.textContent !== name) h.textContent = name; // 01-02 바뀐 줄만 다시 적음
     });
     $id('dr-progress').hidden = !(running || queued || failed || done);
-    $id('dr-progress').textContent = t('ui.623', {n0:done, n1:scenes.length, n2:running, n3:queued, n4:failed});
+    const sum = t('ui.623', {n0:done, n1:scenes.length, n2:running, n3:queued, n4:failed});
+    if ($id('dr-progress').textContent !== sum) $id('dr-progress').textContent = sum;
     if (state.auto && state.auto === state.key && !state.autoJoin && scenes.length) { // 12-23 [끝까지 AI로 만들기] 진행: 대본 10% · 장면 80%(도는 장면은 반) · 이어 붙이기 10%
       const run = scenes.find(s => work.get(s)?.running);
       autoBar(10 + 80 * (done + running / 2) / scenes.length, t('dr.auto.scenes', { d: done, n: scenes.length }) + (run ? ' · ' + labelOf(run) : ''));

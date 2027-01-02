@@ -263,14 +263,17 @@
   const sheetPic = (p, cls) => p.cloud && p.cloud.work ? '<img class="art ' + cls + ' clpic" alt="' + esc(p.name || '') + '" data-clw="' + esc(p.cloud.work) + '" data-cl="' + esc(p.cloud.h) + '">' : imgEl(p.sheet, cls, p.name);
   // 12-31 시트 목록 카드(clthumb)는 화면에 보일 때만, 서버의 줄인 그림으로(없으면 원본). 작품에 넣기·AI에는 원본 지문 그대로
   const clSeen = 'IntersectionObserver' in window ? new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { clSeen.unobserve(e.target); e.target.dataset.seen = '1'; clThumb(e.target); } }, { rootMargin: '200px' }) : null;
+  const lost = new WeakMap(); // 01-02 못 받은 클라우드 그림: 안내 칸 → 원래 그림 칸. 글을 칠 때 전처럼 다시 받아 봄(relook). 화면에서 사라진 칸은 저절로 잊힘
+  const relook = () => document.querySelectorAll('#mid .blank, main > aside .blank').forEach(b => { const el = lost.get(b); if (el) { delete el.dataset.on; b.replaceWith(el); } });
   function clThumb(el) { const w = el.dataset.clw, h = el.dataset.cl, small = el.classList.contains('clthumb'), size = el.dataset.cls || '256', key = (small ? 's' + size + ':' : '') + w + ':' + h; if (!w || !h || el.dataset.on) return;
     if (small && clSeen && !el.dataset.seen) return clSeen.observe(el);
     el.dataset.on = '1';
     if (!clUrls.has(key)) clUrls.set(key, (small ? clSmall(w, h, size) : clFile(w, h)).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { clUrls.delete(key); throw e; }));
-    clUrls.get(key).then(u => { el.src = u; }, () => { el.replaceWith(Object.assign(document.createElement('span'), { className: 'blank', textContent: t('img.gone') })); }); }
+    clUrls.get(key).then(u => { el.src = u; }, () => { const b = Object.assign(document.createElement('span'), { className: 'blank', textContent: t('img.gone') }); el.replaceWith(b); lost.set(b, el); }); }
+  const filled = new WeakMap(); // 그림을 이미 넣은 칸
   function fillAssets() {
     document.querySelectorAll('img[data-clw]').forEach(clThumb); // 12-27 클라우드 시트(기기에 저장하지 않고 볼 때만 받음)
-    document.querySelectorAll('[data-asset]').forEach(el => A.assetUrl(el.dataset.asset).then(u => { el.style.backgroundImage = 'url(' + u + ')'; }, () => { el.classList.add('placeholder'); el.textContent = t('img.gone'); }));
+    document.querySelectorAll('[data-asset]').forEach(el => filled.get(el) === el.dataset.asset || A.assetUrl(el.dataset.asset).then(u => { el.style.backgroundImage = 'url(' + u + ')'; filled.set(el, el.dataset.asset); if (el.classList.contains('placeholder')) { el.classList.remove('placeholder'); el.textContent = ''; } }, () => { el.classList.add('placeholder'); el.textContent = t('img.gone'); }));
   }
 
   // ---- 아이콘 (12-26 라이트 시안: 17px 선 그림, 이모지 X) ----
@@ -434,6 +437,7 @@
   let pi = 0, ci = 0, opened = false; // pi: 고른 인물, ci: 고른 컷 (ep: 고른 씬)
 
   // ---- 위쪽 줄·남은 무료량 ----
+  let topDrawn = '';
   function shell() {
     // 12-26 검수 6: 잔액·횟수는 서버 지금 이용 상태 그대로(counted: 무료 개수를 세는지, creditsMax: 분모, 유료는 없음, max: 무료 한도)
     const MX = { ...MAX, ...(status.max || {}) }, L = status.left || MX, cr = status.credits ?? MX.credits, inWork = work && page >= 0, counted = status.counted ?? !status.paid, crMax = status.creditsMax === undefined ? (status.paid ? null : MX.credits) : status.creditsMax;
@@ -445,11 +449,12 @@
       '<em tabindex="0" data-tip="' + esc(t('tip.left.credits')) + '">' + cr + (crMax ? '/' + crMax : '') + ' ' + t('kind.credits') + '</em></div>'; // 12-26 유료 계정은 잔액만(무료 체험만 '/400')
     // 12-30 대표님 "라이트를 나도보드 초보자 보기처럼": 나도보드 메뉴 줄과 같은 자리·꼴 — 로고 · 파일 · 편집 · 보기 · (가운데) 작품 이름 · (오른쪽) 남은 무료량 · 저장/로그인.
     //   위 줄의 [PC로]·[올리기]·[…메뉴]는 파일·보기 메뉴로 옮김(화면에 있는 기능 = 메뉴에 있는 기능)
-    $('top').innerHTML = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
+    const top = '<a class="brand" href="../index.html" data-tip="' + esc(t('tip.home')) + '"><i class="logo"></i>' + t('brand') + ' <em>' + t('lite') + '</em></a>' +
       '<div class="mbar" role="menubar" aria-label="menu">' + ['file', 'edit', 'view'].map(m => '<span class="mwrap"><button data-action="mb:' + m + '" class="mb' + (mbOpen === m ? ' on' : '') + '" role="menuitem" aria-haspopup="true" aria-expanded="' + (mbOpen === m) + '" data-tip="' + esc(t('tip.mb.' + m)) + '">' + esc(t('mb.' + m)) + '</button>' + (mbOpen === m ? mbPop(m) : '') + '</span>').join('') + '</div>' +
       (inWork ? '<b class="clip grow wtitle" id="wtitle">' + esc(work.title) + (work.example ? ' <em>' + t('exampleTag') + '</em>' : '') + '</b>' : '<span class="grow"></span>') + quota + '<i class="divider desk"></i>' + btn('cloud', t('cl.open'), 'solid icomob', t('tip.cloud'), 0, 'folder') + (SIMPLE ? btn('prefs', t('prefs'), 'solid icomob', t('tip.prefs'), 0, 'gear') : '') + // 12-30 I: 엔진 고르기는 설정 안에만 // 12-30 대표님 "라이트에서 클라우드와 아카이브는 열려야 한다": 나도보드 메뉴 줄의 클라우드 자리
       (A.signed() ? (inWork ? btn('save', saved ? t('saved') : t('save'), 'solid', t('tip.save'), 0, 'save') : '') : btn('login', t('googleLogin'), 'solid', t('tip.login')));
-    const sv = $('savedNote'); if (sv) sv.textContent = inWork && !work.example ? (saved ? t('savedState') : t('unsaved')) : '';
+    if (top !== topDrawn) { topDrawn = top; $('top').innerHTML = top; } // 01-02 글자마다 같은 줄을 새로 그리지 않음
+    const sv = $('savedNote'), sn = inWork && !work.example ? (saved ? t('savedState') : t('unsaved')) : ''; if (sv && sv.textContent !== sn) sv.textContent = sn;
     waitPaint();
   }
   async function refresh() {
@@ -459,7 +464,7 @@
   }
   // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
   // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
-  const LITE_CODE = 2027010102;
+  const LITE_CODE = 2027010201;
   async function newVer() {
     let r; try { r = await A.call('GET', '/v1/app/latest?app=lite'); } catch { return; }
     if (!r || !(r.code > LITE_CODE) || (!r.force && prefs.seenVer === r.code) || $('dlg').open) return;
@@ -906,8 +911,10 @@
     if (page >= 0) homeNew = false;
     document.body.classList.toggle('home', page < 0);
     $('tabs').innerHTML = page < 0 ? '' : nav();
+    const side = page >= 0 && page !== 5 ? tree() : '', mid = side && middle();
     $('work').innerHTML = page < 0 ? start() : page === 5 ? '<section class="full"><div class="pad"><div id="archive"></div></div></section>'
-      : '<aside>' + tree() + '</aside><section id="mid">' + middle() + '</section><article id="pv" class="' + (opened ? 'open' : '') + '">' + preview() + '</article>';
+      : '<aside>' + side + '</aside><section id="mid">' + mid + '</section><article id="pv" class="' + (opened ? 'open' : '') + '">' + preview() + '</article>';
+    if (side) { drawn.set(document.querySelector('main > aside'), { html: side }); drawn.set($('mid'), { html: mid }); }
     $('foot').innerHTML = '<span id="savedNote"></span><span class="grow"></span><span class="desk">' + t('footNote') + '</span>' + (page < 0 || SIMPLE ? '' : btn('back', t('newWork'), 'foot', t('tip.newWork'), 0, 'plus') + btn('example', t('exampleOpen'), 'foot', t('tip.example'))); // 12-30 새 작품·예시 작품은 파일 메뉴로 // 시작 화면에는 같은 단추가 있어 아래 줄에서 뺀다
     shell();
     document.documentElement.lang = prefs.lang;
@@ -919,11 +926,30 @@
     if (work && !work.example && page >= 0) { prefs.at = { lid: work.lid, page: page === 5 ? arFrom : page, ep, ci, pi }; savePrefs(); } // 다시 열면 마지막 자리로
   }
   // 손으로 고칠 때: 편집창(글을 쓰는 곳)은 그대로 두고 가운데 목록과 왼쪽 구성만 새로 그린다
-  function soft() {
+  // 01-02 글을 칠 때마다 가운데 표 전체를 새로 그려 휴대폰에서 글자가 늦게 나왔다 → 치는 동안(typing)에는 앞에 그린 것과 견주어 달라진 칸만 바꿈.
+  //   drawn: 칸 → 마지막으로 그린 글(html)과 그것을 읽은 모습(now, 글을 칠 때만 만듦)
+  const drawn = new WeakMap(), parse = html => { const box = document.createElement('template'); box.innerHTML = html; return box.content; };
+  function patch(live, was, now) { // live: 화면, was: 그때 그린 모습, now: 지금 그릴 모습
+    const l = [...live.childNodes], w = [...was.childNodes], n = [...now.childNodes];
+    if (l.length !== n.length || w.length !== n.length) return live.replaceChildren(...n.map(x => x.cloneNode(true)));
+    n.forEach((x, i) => {
+      if (w[i].isEqualNode(x)) return;
+      if (x.nodeType === 1 && l[i].nodeName === x.nodeName && w[i].cloneNode(false).isEqualNode(x.cloneNode(false))) patch(l[i], w[i], x); else l[i].replaceWith(x.cloneNode(true));
+    });
+  }
+  function draw(el, html, typing) {
+    const was = drawn.get(el);
+    if (!typing || !was) { el.innerHTML = html; drawn.set(el, { html }); return; }
+    if (was.html === html) return;
+    const now = parse(html); patch(el, was.now || parse(was.html), now); drawn.set(el, { html, now });
+  }
+  function soft(typing = false) {
     if (page < 0 || page > 3) return;
-    const mid = $('mid'), side = document.querySelector('main > aside');
-    if (mid) mid.innerHTML = middle();
-    if (side) side.innerHTML = tree();
+    const mid = $('mid'), side = document.querySelector('main > aside'), line = $('waitline');
+    if (line) line.remove(); // 아래 waitPaint가 다시 붙임
+    relook();
+    if (mid) draw(mid, middle(), typing);
+    if (side) draw(side, tree(), typing);
     fillAssets(); waitPaint();
   }
   // 아카이브 화면에 넘기는 것 (archive.js). 작품 글은 바꾸지 않고 연결(arch)만 더한다
@@ -2284,7 +2310,7 @@
       case 'ff': case 'ft': { const c = cutRef(), v = val.slice(0, 40); if (v.trim()) c[name] = v; else delete c[name]; break; }
     }
     if (/^(?:cut|dir|line|mtx|ff|ft)$/.test(name) && work.scenes[ep]) lockByHand(+idx);
-    saved = false; keep(); shell(); soft();
+    saved = false; keep(); shell(); soft(true);
   });
   // 12-27 컷 보호(PC 485a0b9e와 같은 규칙): 작가가 장면·연출·대사를 직접 치거나 카메라를 고르면 그 컷을 잠근다. 잠긴 컷은 [AI 콘티 다시]·[시간 다시 나누기]·[AI 말로 고치기]에서 그대로. AI가 쓴 글은 잠그지 않음
   function lockByHand(i) {

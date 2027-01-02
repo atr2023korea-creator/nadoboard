@@ -109,17 +109,17 @@
   }
   /* 12-22 대표님 "숏폼 드라마 저장소에는 이어 붙이기 해야만 올릴 수 있어??": 장면 영상은 초안 자리(clipKey)에만 있었다 → 장면이 끝날 때마다(지금 고른 원본·더빙·입맞춤본)
      저장소 [숏폼 드라마] 탭에 '작품 · 장면 N'으로 새로 더함(다시 만들면 새 것을 더하고 옛 것은 그대로) */
-  async function keepScene(draft, s, blob) {
+  async function keepScene(draft, s, blob, asset) { // asset: 완성 번호가 있으면 같은 이름으로 (다시 받아도 한 줄). 못 넣었으면 false
     try {
       const n = draft.scenes.indexOf(s) + 1, w = String(draft.idea || '').replace(/\s+/g, ' ').trim().slice(0, 30);
       if (!n || !blob || typeof window.memoMyKeep !== 'function') return;
-      await window.memoMyKeep(blob, { kind: 'drama', part: 'scene', scene: n, dubbed: !!s.useDub, line: s.fields.line || '', cap: draft.cap || null, title: t('dr.sceneTitle', { w: w || labels('숏폼 드라마', 'Short drama'), n }) });
-    } catch { }
+      return await window.memoMyKeep(blob, { ...(asset ? { id: 'dub-' + asset } : {}), kind: 'drama', part: 'scene', scene: n, dubbed: !!s.useDub, line: s.fields.line || '', cap: draft.cap || null, title: t('dr.sceneTitle', { w: w || labels('숏폼 드라마', 'Short drama'), n }) });
+    } catch { return false; }
   }
   async function load() {
     const key = draftKey();
     if (state.key === key) { if (state.draft.scenes.some(s=>s.pending)) void bgCheck(); return; }
-    const draft = (await kv.get(key)) ?? empty();
+    const took = state.took || 0, draft = (await kv.get(key)) ?? empty();
     const output = await kv.get(outputKey(key,draft));
     if (draftKey() !== key) return;
     if (!validDraft(draft)) throw new Error('Invalid script');
@@ -131,6 +131,7 @@
     }
     state.histN = (await histList(key)).length;
     if (draftKey() !== key) return;
+    if ((state.took || 0) !== took) return load(); // 여는 사이 뒤에서 받은 장면이 들어왔으면 다시 읽음 (01-02)
     if (draft.scenes.length) draft.input ??= inputOf(draft);
     for (const scene of draft.scenes) if (scene.ready) scene.rendered ??= version(scene);
     state.key = key; state.draft = draft; state.output = output && draft.scenes.length && !draft.scenes.some(needsWork) ? output : null;
@@ -300,7 +301,7 @@
   const mkWho = c => c ? String(c.who || '').trim() || c.tag : '';
   const mkCtx = draft => ({ scenes: draft.scenes.map(s => ({ cuts: [{ text: fields.map(k => s.fields[k] || '').join(' '), who: s.cast.map(id => mkWho(draft.cast.find(c => c.sid === id))).filter(Boolean) }] })), people: draft.cast.map(c => ({ name: mkWho(c), mk: c.mk })) });
   const mkLineOf = (draft, s) => { const i = MK && draft ? draft.scenes.indexOf(s) : -1; if (i < 0 || !draft.cast.some(c => c.mk)) return ''; const x = mkCtx(draft); return MK.line(x.scenes, x.people, i, 0); };
-  const mkVer = s => { const v = mkLineOf(state.draft, s); return v ? [v] : []; };
+  const mkVer = (s, draft = state.draft) => { const v = mkLineOf(draft, s); return v ? [v] : []; };
   if (MK) for (const x of MK.LIST) for (const l of ['ko', 'en']) I18N[l]['tip.mk.c.' + x.k] = String(I18N[l]['tip.mk.card'] || '').replace('{w}', MK.name(x, l === 'ko' ? 'ko' : 'en')).replace('{l}', x.loc).replace('{d}', MK.desc(x, l === 'ko' ? 'ko' : 'en')); // 카드 말풍선(이름·현지 이름·적용 글)
   function mkPanel(c) {
     const draft = state.draft, mk = c.mk && MK.BY[c.mk.k] ? c.mk : null, L = uiLang === 'ko' ? 'ko' : 'en', freeze = state.busy || draft.scenes.some(locked);
@@ -770,8 +771,8 @@
   const inputOf = draft => ({idea:draft.idea.trim(),count:countValue(draft.count)});
   const snapshot = draft => ({...draft,...draft.input,previous:undefined});
   const inputChanged = (draft, base=draft.input) => !!base && (draft.idea.trim() !== base.idea || countValue(draft.count) !== base.count);
-  const version = s => ({
-    visual: JSON.stringify([s.art,s.seconds,s.cast,MemoDub.dialogue(s.fields.line).speaker,...fields.filter(k=>k!=='line').map(k=>s.fields[k]?.trim() || ''),...mkVer(s)]), // 12-27 메이크업이 걸린 장면만 판에 더함(예전 영상은 그대로)
+  const version = (s, draft = state.draft) => ({
+    visual: JSON.stringify([s.art,s.seconds,s.cast,MemoDub.dialogue(s.fields.line).speaker,...fields.filter(k=>k!=='line').map(k=>s.fields[k]?.trim() || ''),...mkVer(s, draft)]), // 12-27 메이크업이 걸린 장면만 판에 더함(예전 영상은 그대로)
     line: s.fields.line?.trim() || ''
   });
   const visualChanged = s => !!s.rendered && s.rendered.visual !== version(s).visual;
@@ -870,7 +871,7 @@
     say(labels('영상 제작 비용 확인 중…','Checking production costs…')); paint();
     try {
       const items = [];
-      const reuse = reuseClip;
+      const reuse = reuseClip, at = Date.now(); // at: 이 실행을 시작한 때. 나중에 만든 장면을 늦게 온 예전 영상이 덮지 않게 (01-02)
       const choices = new Map((checking.some(s=>s.cast.length) ? await rlSheetList() : []).filter(memoDramaSheet).map(r=>[r.sid,r])); // 12-22: 원본 다시 쓰기 장면도 시트 목소리를 읽게
       if(!valid()) return;
       for(const s of checking) {
@@ -889,11 +890,12 @@
           return say(label+' · '+labels('장소·행동·카메라와 시트를 확인하세요.', 'Check place, action, camera and sheets.'));
         const text=fields.filter(k=>s.fields[k]?.trim()).map(k=>t('reels.f.'+k)+': '+(k==='cam' ? campAutoCam(s.fields[k].trim(),['who','place','situation','act'].map(f=>s.fields[f]),new Set(refs.map(r=>r?.who)).size) : s.fields[k].trim())).join('\n') + (use ? '' : (x => x ? '\n' + x : '')(mkLineOf(draft, s))); // 12-27 인물 구성 자동 · 메이크업 줄
         items.push({
-          bgInfo:{dramaScene:[dramaTitle(),label].filter(Boolean).join(' · ')},
-          keepOld:async (bytes,kind)=>{ // 입력이 다른 지난 요청의 다 된 결과: 입 맞춤은 장면의 [이전 더빙]으로 고를 수 있게, 영상은 저장소에
+          bgInfo:{dramaScene:[dramaTitle(),label].filter(Boolean).join(' · '), // drScene: 앱을 나갔다 와서 받을 때 넣을 장면 (01-02)
+            ...(use ? {} : {drScene:{key,id:s.id,at,ver:JSON.stringify(version(s)),sheetH:Object.fromEntries(refs.map(r=>[r.sid,r.h||''])),row:{scene:draft.scenes.indexOf(s)+1,line:s.fields.line||'',cap:draft.cap||null}}})},
+          keepOld:async (bytes,kind,assetId)=>{ // 입력이 다른 지난 요청의 다 된 결과: 입 맞춤은 장면의 [이전 더빙]으로 고를 수 있게, 영상은 저장소에
             const blob=new Blob([bytes],{type:'video/mp4'});
             if (kind==='lipsync' && valid()) { await kv.persist(clipKey(key,s)+':dub0',blob); s.prevDub=true; await kv.persist(key,draft); return; }
-            await window.memoMyKeep?.(blob,{kind:'drama',title:[dramaTitle(),label].filter(Boolean).join(' · ')});
+            return await window.memoMyKeep?.(blob,{id:'dub-'+assetId,kind:'drama',title:[dramaTitle(),label].filter(Boolean).join(' · ')});
           },
           id:s.id, sourceId:use ? s.sourceId || s.id : undefined, legacyRequest:s.request, label, making, makingTitle:[dramaTitle(),label].filter(Boolean).join(' · '), fields:{...s.fields}, refs, text, art,
           needSheet:!use && draft.cast.length>0,
@@ -917,9 +919,8 @@
             if (dubbed) await keepDub(key,s);
             await kv.persist(clipKey(key,s)+(dubbed?':dub':''),new Blob([bytes],{type:'video/mp4'}));
             if (!valid()) throw {code:'account_changed'};
-            s.ready=true; s.dubbed=s.useDub=dubbed; s.rendered=version(s);
+            s.ready=true; s.dubbed=s.useDub=dubbed; s.rendered=version(s); s.madeAt=at;
             if (!use) s.sheetH=Object.fromEntries(refs.map(r=>[r.sid,r.h||''])); // 12-22: 만들 때 쓴 시트 판 (클라우드 시트가 새 판이면 장면에 '시트 새 판')
-            if (dubbed || !MemoDub.dialogue(s.fields.line).text) void keepScene(draft,s,new Blob([bytes],{type:'video/mp4'})); // 장면이 끝남 → 저장소에도
             if (!dubbed) {
               s.sourceId=id;
               delete s.request;
@@ -930,6 +931,7 @@
             if (dubbed || !MemoDub.dialogue(s.fields.line).text) delete s.queued;
             invalidateOutput(); await kv.persist(key,draft);
             paint();
+            if (dubbed || !MemoDub.dialogue(s.fields.line).text) return keepScene(draft,s,new Blob([bytes],{type:'video/mp4'}),id); // 장면이 끝남 → 저장소에도. false면 dubbing.js가 대기표를 남겨 다시 받음 (01-02)
           }
         });
       }
@@ -961,7 +963,7 @@
     if (bytes) {
       await kv.put(clipKey(key, scene), new Blob([bytes], { type: 'video/mp4' }));
       if (!(await kv.get(clipKey(key, scene)))) throw new Error('Could not save the scene');
-      scene.ready = true; scene.dubbed = scene.useDub = false; scene.sourceId = job.jobId; scene.rendered=version(scene);
+      scene.ready = true; scene.dubbed = scene.useDub = false; scene.sourceId = job.jobId; scene.rendered=version(scene); scene.madeAt = Date.now();
       if (!MemoDub.dialogue(scene.fields.line).text) void keepScene(draft, scene, new Blob([bytes], { type: 'video/mp4' }));
       await dropDubs(key,scene); delete scene.failed; delete scene.failureMessage;
       delete scene.start; delete scene.end;
@@ -974,6 +976,33 @@
     await kv.set(key, draft);
     if (state.key === key) paint();
     if (state.auto === key && state.key === key) void autoFinish(draft, key, prefs.token); // 12-23 서버에서 늦게 끝난 장면까지 받으면 이어 붙이기
+  };
+  /* 01-02 대표님 "됐다는데 영상 없음": 화면 밖에서 다 된 장면(index.html bgFinishDub)을 그 장면에 넣음.
+     그사이 글을 고쳤거나, 지금 만드는 중이거나, 더 나중에 만든 영상이 이미 있으면 영상도 더빙도 건드리지 않음(false, 영상은 저장소에 있음) */
+  window.memoDramaTake = async (d, blob, asset) => {
+    const find = draft => draft?.scenes?.find(x => x.id === d.id), has = draft => { const s = find(draft); return !!s?.ready && s.sourceId === asset; };
+    const free = draft => { const s = find(draft); return s && !has(draft) && !locked(s) && !((s.madeAt || 0) > d.at) ? s : null; }; // 지금 만드는 중이거나 더 나중에 만든 장면이 아님
+    const fit = draft => { const s = free(draft); return s && JSON.stringify(version(s, draft)) === d.ver ? s : null; };
+    const fill = s => {
+      Object.assign(s, { ready: true, dubbed: false, useDub: false, sourceId: asset, sheetH: d.sheetH, rendered: JSON.parse(d.ver), madeAt: d.at });
+      for (const k of ['request', 'reuseOriginal', 'failed', 'failureMessage', 'start', 'end', 'prevDub']) delete s[k];
+      if (!MemoDub.dialogue(s.fields.line).text) delete s.queued;
+    };
+    let there = false, next = null; // 폰에 적힌 초안과 열어 둔 화면의 초안이 모두 맞을 때만. 화면 것은 폰에 다 적힌 뒤에 고침
+    const put = await kv.putScene(d.key, clipKey(d.key, { id: d.id }), blob, disk => {
+      if (there = has(disk)) return null;
+      const s = fit(disk); if (!s || (state.key === d.key && !fit(state.draft))) return null;
+      fill(s); return next = disk;
+    });
+    if (!put && !there) return false;
+    state.took = (state.took || 0) + 1; // 여는 중이던 화면(load)은 다시 읽음
+    if (state.key !== d.key) { if (put) await kv.del(outputKey(d.key, next)); return true; }
+    const s = put ? free(state.draft) : fit(state.draft); // 적는 사이 새로 만들기 시작했거나 더 나중 것이 들어왔으면 화면은 그대로
+    if (!s) return true;
+    fill(s); invalidateOutput(); paint();
+    await kv.update(d.key, disk => { const x = free(disk); if (!x) return undefined; fill(x); return disk; }); // 화면의 옛 초안이 그 사이 적혔으면 이 장면만 다시 합침. 초안 전체를 쓰지 않아 다른 창에서 고친 장면이 남음
+    if (state.auto === d.key) void autoFinish(state.draft, d.key, prefs.token);
+    return true;
   };
   window.memoDramaOwns = key => key === draftKey();
   /* 12-22 대표님 "숏드라마 화면에 새로고침 버튼이 없다": 이 화면(릴스 화면 안)은 글을 쓰는 화면이라 당겨서 새로고침이 막혀 있다.

@@ -270,6 +270,9 @@ const MemoDub = (() => {
         const linked = item.sourceId && await kv.get(prefix+'resume:'+item.sourceId);
         let state = await kv.get(linked || primary) || {};
         if (!linked && revision && state.sheetRevision && state.sheetRevision !== revision) state = await kv.get(primary + ':' + revision) || {};
+        /* 01-02 나갔다 온 사이 받아 저장소에 넣은 릴스는 제작 기록이 남아, 같은 글을 다시 누르면 새로 만들지 않고 '영상 완료'로 끝났다 → 저장소에 이미 있으면 그 기록은 끝난 것 */
+        const made = isReel(item) && state.video?.asset && 'dub-' + state.video.asset;
+        if (made && (await kv.get('my-reels') || []).some(x => x.id === made) && await blobClip(await kv.get('reel:' + made))) { for (const k of [linked || primary, primary + ':' + revision]) await kv.drop(k, j => j?.video?.asset === state.video.asset); return {}; }
         return state;
       };
       if (items.some(isReel)) { const keepAi = el('input',{type:'checkbox'}); keepAi.checked = aiSound();
@@ -401,6 +404,11 @@ const MemoDub = (() => {
         if (!linked && revision) state.sheetRevision = revision;
         let originalId = item.sourceId;
         const save = () => kv.persist(journal,state);
+        // '만드는 중' 목록(rl-pending)에 남길 줄. asset: 이미 다 된 완성 번호. past: 입력이 달라진 지난 영상이라 드라마 장면에는 넣지 않음(저장소에만)
+        const waiting = (jobId,asset,past) => {
+          const {drScene,...info} = item.bgInfo || {};
+          return {jobId,at:Date.now(),owner:typeof bgOwner==='function'?bgOwner():'',...(asset ? {asset} : {}),info:{...info,...(drScene && !past ? {drScene} : {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}};
+        };
         async function step(kind, signature, body, cap) {
           guard();
           const hash = await digest(signature);
@@ -426,7 +434,7 @@ const MemoDub = (() => {
               if (old?.status === 'done' && old.assetId && (kind === 'video' || kind === 'lipsync') && item.keepOld) {
                 try { lost = await item.keepOld(await api('GET','/v1/assets/'+encodeURIComponent(old.assetId)), kind, old.assetId) === false; if (!lost) report(p,L('지난 요청 결과를 보관함에 두었어요 · 새로 요청해요','Kept the previous result · requesting again')); }
                 catch (e) { guard(); if (!bgSoft(e)) throw e; lost = true; } // 받기만 실패: 서버 결과는 남아 있음(180일)
-                if (lost && kind === 'video' && isReel(item)) await bgMark(s.job,old.assetId); else lost = false;
+                if (lost && kind === 'video') await bgKeep(waiting(s.job,old.assetId,true)); else lost = false;
               }
             }
             if (kind === 'video' && s.job && !lost && typeof bgDrop === 'function') await bgDrop(s.job);
@@ -463,7 +471,7 @@ const MemoDub = (() => {
              완성은 이 화면이 3초마다 묻는 것으로만 받았다 → 폰 화면이 꺼지거나 앱을 나가 한 번만 끊겨도(network) 기다리기가 멈추고,
              작업 번호가 이 실행의 기록(journal)에만 있어 앱을 다시 열거나 저장소를 새로고침해도 아무도 묻지 않았다. 다시 누르면 같은 기록으로 이어 받아 그제야 떴다.
              → 영상 작업 번호를 '만드는 중' 목록(rl-pending)에도 남겨 bgCheck(앱 켤 때·화면 돌아올 때·저장소 열 때)가 받아 저장소에 넣고, 잠깐 끊김은 다시 물음 */
-          const bgx = kind === 'video' && typeof bgRemember === 'function' ? {jobId:s.job,at:Date.now(),owner:typeof bgOwner==='function'?bgOwner():'',info:{...(item.bgInfo || {}),making:item.making || 'reels',makingTitle:item.makingTitle || item.label || '',dub:{journal,...(mute ? {mute:1} : {})}}} : null;
+          const bgx = kind === 'video' && typeof bgRemember === 'function' ? waiting(s.job) : null;
           if (bgx) { BG.live.add(bgx.jobId); window.memoMaking?.('bg:'+bgx.jobId,null); await bgRemember(bgx); bgShow(); } // 12-22: 같은 작업이 맨 위에 두 줄로 겹치지 않게
           let got = false; // 다 됐으면 폰에 저장할 때까지 이 실행이 맡음(BG.live) → 끝나면 go()에서 놓음
           try {
@@ -542,8 +550,9 @@ const MemoDub = (() => {
           originalId = videoId;
           await kv.persist(link(videoId),journal);
           await kv.persist(prefix+'draft-source:'+videoId,{text,start,keep:p.keep});
-          guard(); await item.store(bytes,false,videoId,videoId); p.saved = true;
-          if (p.job) { await bgDrop(p.job); BG.live.delete(p.job); p.job = ''; } // 폰에 저장된 것을 확인한 뒤에만 대기표를 지움
+          guard(); const stored = await item.store(bytes,false,videoId,videoId); p.saved = true;
+          if (stored === false) { const x = waiting(p.job || 'asset-'+videoId,videoId); await bgKeep(x); bgLate(x.jobId); } else if (p.job) await bgDrop(p.job);
+          if (p.job) { BG.live.delete(p.job); p.job = ''; } // 폰에 저장된 것을 확인한 뒤에만 대기표를 지움. false: 드라마 장면에는 들어갔지만 저장소에는 못 넣음 → 남겨 다시 받음 (01-02)
         }
         if (audio) {
           report(p,L('입 맞춤 준비 중','Preparing sync')); p.lipping = true;

@@ -485,8 +485,8 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama98">
-<link rel="stylesheet" href="caption-panel.css?v=drama98">
+<link rel="stylesheet" href="drama.css?v=drama99">
+<link rel="stylesheet" href="caption-panel.css?v=drama99">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -859,17 +859,17 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama98" defer></script>
-<script src="../lite/makeup.js?v=drama98" defer></script>
-<script src="drama-ui.js?v=drama98" defer></script>
-<script src="caption-fx.js?v=drama98" defer></script>
-<script src="memo-fx.js?v=drama98" defer></script>
-<script src="caption-panel.js?v=drama98" defer></script>
-<script src="join.js?v=drama98" defer></script>
-<script src="drama.js?v=drama98" defer></script>
+<script src="dubbing.js?v=drama99" defer></script>
+<script src="../lite/makeup.js?v=drama99" defer></script>
+<script src="drama-ui.js?v=drama99" defer></script>
+<script src="caption-fx.js?v=drama99" defer></script>
+<script src="memo-fx.js?v=drama99" defer></script>
+<script src="caption-panel.js?v=drama99" defer></script>
+<script src="join.js?v=drama99" defer></script>
+<script src="drama.js?v=drama99" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama98" defer></script>
+<script src="archive.js?v=drama99" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -2597,11 +2597,13 @@ const rlHome = (list, who) => list.find(x => x.canon && x.who === who && !rlSpli
 /* 01-02 이음 검수(총괄32): 그림체가 다른데 같은 그림을 쓰는 동명인은 그림이 먼저여서 다른 사람의 시트로 이어졌고, 맞는 그림이 없으면 첫 자리로 저절로 이어졌다
    → 그림체를 둘 다 알면 그림체로만, 한쪽이라도 모르면 그림으로 가린다. 맞는 자리가 하나로 분명할 때만 잇는다 */
 const rlArtSure = (a, b) => !!(a?.arts?.length && b?.arts?.length);
-function rlSeat(list, who, cur, h) { // 쓰던 시트(cur, 목록에 없으면 비움)와 그 그림(h) → 이을 자리의 시트들, 하나로 분명하지 않으면 []
+/* 01-02 대표님 "나도 메모에서 영상이 안만들어 지고 있어": 쓰던 시트의 옛 자리가 없어지고 그 뒤 그림도 바뀌었으면, 그 이름의 자리가 하나뿐이어도 잇지 않아 드라마가 '시트가 바뀌었거나…'로 멈췄다
+   → 옛 자리가 정말 없어졌으면(gone: 그 자리를 다 읽었는데 없음) 그 이름의 자리가 하나뿐일 때 그 시트로 잇는다. 자리가 둘 이상이면 그대로 */
+function rlSeat(list, who, cur, h, gone) { // 쓰던 시트(cur, 목록에 없으면 비움)와 그 그림(h) → 이을 자리의 시트들, 하나로 분명하지 않으면 []
   const all = list.filter(y => y.canon && y.who === who), dirs = ys => [...new Set(ys.map(y => y.dir))], pick = ys => { const d = dirs(ys); return d.length === 1 ? all.filter(y => y.dir === d[0]) : []; };
   const ok = all.filter(y => rlArtSure(cur, y) && !rlArtDif(cur, y)), on = ys => ys.filter(y => h && y.h === h), free = all.filter(y => !rlArtSure(cur, y));
   for (const ys of ok.length ? [on(ok), ok, ok.filter(y => y.arts.some(a => cur.arts.includes(a)))] : [on(free)]) { const r = pick(ys); if (r.length) return r; }
-  return !ok.length && free.length === all.length && (cur || !h) ? pick(on(free).length ? [] : all) : []; // 그림체도 그림도 모르면 그 이름의 자리가 하나뿐일 때만. 저장된 그림이 있는데 맞는 시트가 없으면 잇지 않음
+  return !ok.length && free.length === all.length && (cur || !h || gone) ? pick(on(free).length ? [] : all) : []; // 그림체도 그림도 모르면 그 이름의 자리가 하나뿐일 때만
 }
 /* 12-18 대표님 "아까 나도릴스를 동기화 했는데 새로 만든 캐릭터 시트 나도메모에서 안보여" (홈에서 당겨서 새로고침하니 보임):
    시트 목록이 홈을 열 때 받은 작품 목록(S.overview)과 폰에 둔 매니페스트(manifest(id, false))만 써서, PC가 그 뒤 올린 새 판을 몰랐다
@@ -2629,6 +2631,7 @@ async function rlPool(xs, fn, n = 3) { const out = new Array(xs.length); let i =
 /* 12-31 "시트가 바로 안 뜨고 늦음": 전체 작품을 다 훑어야 처음 보이던 것 → 캐릭터 시트 보관함·폰의 공유받은 시트·지금 작품부터 읽고, 받은 데까지 onPart(목록)로 먼저 알림.
    목록에는 어디까지 읽었는지(done)·지금 있는 작품(known)을 붙임. 차례·겹침 숨김은 늘 처음부터 다시 셈해 마지막 목록은 예전과 같음 */
 const RL_ROWS = new Map(), RL_SEQ = { n: 0, vault: 0 };
+const rlWhole = list => !list.partial && !list.old && !S.offline && navigator.onLine; // 시트를 빠짐없이 지금 판으로 읽었는지. 아니면 '없다'·'하나뿐이다'를 믿지 않음 (01-02 이음 검수)
 async function rlSheetList(adult = false, onPart = null) {
   const seq = ++RL_SEQ.n;
   const ov = await freshOv(), vaults = (ov?.works || []).filter(w => w.name === SH_VAULT && (adult || w.rating !== '19'));
@@ -2641,7 +2644,7 @@ async function rlSheetList(adult = false, onPart = null) {
   const part = () => { if (!onPart || over || timer) return; timer = setTimeout(() => { timer = 0; shownAt = Date.now(); if (!over) onPart(build()); }, Math.max(0, shownAt + 700 - Date.now())); };
   const readWork = async w => {
     let mf; try { mf = await mfFor(w); } catch { return { fail: true }; }
-    const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) return null;
+    const files = mf?.files || {}, sp = SETTING_FILES.find(p => files[p]); if (!sp) return { mf, none: true };
     const live = mf.rev === w.rev, ck = RL_ROWS.get(w.id);
     if (ck && live && ck.rev === mf.rev && ck.sp === sp && ck.h === files[sp].h) return { mf, ...ck };
     let tx = ''; try { tx = await fileText(w.id, sp); } catch { return { fail: true }; }
@@ -2671,15 +2674,17 @@ async function rlSheetList(adult = false, onPart = null) {
   const out = []; out.done = new Set(['sh']); out.known = new Set(['sh', ...ws.map(w => w.id), ...useVaults.map(v => v.id), ...(csw ? ['cs'] : [])]);
   ws.forEach((w, i) => {
     const g = got[i]; if (g === undefined) return; if (g?.fail) { out.partial = true; return; }
-    out.done.add(w.id); if (!g) return;
+    out.done.add(w.id); if (g.mf && g.mf.rev !== w.rev) out.old = true; // old: 새 판을 못 받아 폰에 둔 옛 판으로 읽음(캐릭터 설정이 없던 옛 판도)
+    if (!g || g.none) return;
     if (!adult && g.adultHead) return;
     const files = g.mf.files || {};
     for (const x of g.xs) { const fx = files[x.path]; if (!fx) continue; const h = fx.h; out.push({ ...x, stale:stale || g.mf.rev !== w.rev, work: w, id: w.id, src: g.sp, cls: g.cls, sid: 'w:' + w.id + ':' + x.path, grp: w.name, at: fx.t || 0, h, same: !adult && !!h && out.some(y => y.h === h) }); }
   }); // same: 다른 작품에 같은 그림이 이미 있음 → 화면에는 한 번만 (12-18 대표님 "중복되는거 지웠는데 … 그대로", 릴스 글 속 이름 찾기용으로 목록에는 둠)
   const folk = new Map(); // 이름 → 그 인물이 나오는 작품들의 그림체 (시트를 보관함에 연결해 작품 안에 그림이 없는 인물도)
-  if (!adult) for (const g of got) if (g && !g.fail && !g.adultHead) for (const p of g.ppl) if (p.who) { if (!folk.has(p.who)) folk.set(p.who, []); folk.get(p.who).push({ ...p, cls: g.cls }); }
+  if (!adult) for (const g of got) if (g && !g.fail && !g.none && !g.adultHead) for (const p of g.ppl) if (p.who) { if (!folk.has(p.who)) folk.set(p.who, []); folk.get(p.who).push({ ...p, cls: g.cls }); }
   for (const vault of useVaults) {
     const v = vgot.get(vault); if (!v) continue; if (v.fail) out.partial = true; else if (v.end) out.done.add(vault.id);
+    if (v.rev !== vault.rev) out.old = true;
     const { files, dirs, vtx } = v, hs = new Set(out.map(x => x.h).filter(Boolean)), marks = new Map(); // marks: PC가 남긴 자리마다의 그림체 '그림체/<자리>/<그림체>.json'
     for (const p of Object.keys(files)) { const m = /^그림체\/([^/]+)\/([^/]+)\.json$/.exec(p); if (m) { let n = m[2]; try { n = decodeURIComponent(n); } catch { } marks.set(m[1] + '/', [...(marks.get(m[1] + '/') || []), n]); } }
     for (const [dir, d] of dirs) {
@@ -2704,7 +2709,7 @@ async function rlSheetList(adult = false, onPart = null) {
     for (const x of out) if (canon.has(x.who)) x.same = !x.canon;
   }
   mine.forEach((x, i) => out.push({ ...x, shared: true, sid: 'sh:' + x.key, grp: '', at: x.at || i + 1 })); // 예전 시트는 넣은 때가 없어 넣은 차례로 (가장 오래된 것으로)
-  if (cs?.failed) out.partial = true; else if (cs) { out.done.add('cs'); if (cs.bad?.size) { out.partial = true; out.bad = cs.bad; } } // 못 받은 것을 '없음'으로 굳히지 않음 (하나만 못 읽었으면 그 시트만 지난번 줄)
+  if (cs?.failed) out.partial = true; else if (cs) { out.done.add('cs'); if (cs.old) out.old = true; if (cs.bad?.size) { out.partial = true; out.bad = cs.bad; } } // 못 받은 것을 '없음'으로 굳히지 않음 (하나만 못 읽었으면 그 시트만 지난번 줄)
   for (const x of cs || []) out.push({ ...x, sid: 'sh:' + x.key, grp: '' }); // 다른 기기에서 [동기화]로 올린 공유받은 시트
   return out;
   }
@@ -2996,19 +3001,23 @@ function rlBindSheets(prompt, refs, anon) {
 function rlNamedSheet(r) {
   return r.base && r.title && r.title !== t('reels.base') ? {...r,base:false,look:'',outfit:''} : r;
 }
-async function rlAdultSheetsIn(text) {
-  const selected = RL.adultPicks.filter(x => text.includes(x.tag));
-  if (!selected.length && !/[(（]/.test(text)) return [];
+async function rlAdultSheetsIn(text, picks = RL.adultPicks) { // picks: [만들기]를 누른 순간에 고른 시트 (01-02 이음 검수: 기다리는 사이 바뀐 선택을 읽지 않게)
+  if (!picks.some(x => text.includes(x.tag)) && !/[(（]/.test(text)) return [];
   const list = await rlSheetList(true);
+  // 01-02 이음 검수: 표기는 통째로, 긴 것부터 하나씩 읽음. '김민수(기본)' 속의 '민수(기본)'은 골라 둔 것이든 아니든 다른 인물로 읽지 않음
+  let rest = text; const named = new Set([...new Set([...picks, ...list].map(x => x.tag))].sort((a, b) => b.length - a.length).filter(tag => { const on = rest.includes(tag); if (on) rest = rest.split(tag).join(' '); return on; }));
+  const selected = picks.filter(x => named.has(x.tag));
   const failed = () => { throw { code: 'bad_request', why: { reason: 'invalid_reel_sheet', refund: 'not_charged' } }; };
   const sheets = selected.map(x => list.find(y => x.sid === y.sid && x.tag === y.tag));
   if (sheets.some(x => !x?.age)) failed();
-  const remaining = [...new Set(list.filter(x => text.includes(x.tag) && !selected.some(y => y.tag === x.tag)).map(x => x.tag))];
+  const remaining = [...new Set(list.map(x => x.tag))].filter(tag => named.has(tag) && !selected.some(y => y.tag === tag)), whole = rlWhole(list); // 차례는 예전처럼 목록 차례
   for (const tag of remaining) {
     const all = list.filter(x => x.tag === tag && x.age), at = all.find(x => x.place && !x.same), matches = at ? [at, ...all.filter(x => x !== at && !(x.same && x.h === at.h && rlNm(x.who) === rlNm(at.who)))] : all; // 인물 자리의 시트와 그림까지 같은 옛 사본은 같은 시트
-    const [first, ...others] = matches;
+    const clash = ([a, ...xs]) => xs.some(x => !a.h || x.h !== a.h || x.age !== a.age || x.look !== a.look || x.outfit !== a.outfit);
+    const old = all.filter(x => !x.place), use = whole && clash(matches) && old.length && !clash(old) ? old : matches; // 01-02 새 인물 자리가 둘이거나 그림이 달라 멈추던 것: 새 자리를 읽기 전처럼 작품 안 시트가 하나로 분명하면 그 시트로(시트를 모두 읽었을 때만)
+    const first = use[0];
     if (!first) failed();
-    if (others.some(x => !first.h || x.h !== first.h || x.age !== first.age || x.look !== first.look || x.outfit !== first.outfit)) {
+    if (clash(use)) {
       throw { code: 'bad_request', why: { reason: 'ambiguous_reel_sheet', refund: 'not_charged' } };
     }
     sheets.push(first);
@@ -3023,7 +3032,7 @@ function rlAsk(text, sec, sheets, art) { // 관문에 보낼 글 (작가 글은 
     '보여야 할 것을 긍정문으로만 쓰고, 말풍선·글자·자막 낱말은 쓰지 않는다. 카메라 움직임은 글에 적힌 대로 한 구절로, 글에 없으면 고정 샷.',
     `세로 9:16, ${sec}초 한 샷.`,
     ...(sheets.length ? ['참고 그림(캐릭터 시트) — 인물마다 처음 나올 때 이름 바로 뒤에 [sheet N]을 그대로 남긴다. 각 인물은 자기 [sheet N] 그림의 얼굴·머리·옷만 따르고 다른 인물의 옷을 섞지 않는다. 생김새 문구는 글자 그대로 쓴다:', ...sheets.map((s, i) => `[sheet ${i + 1}] = ${s.who}${s.age ? ' · 나이: ' + s.age : ''}${s.look ? ' · 생김새: ' + s.look : ''} · 옷: ${s.outfit || (s.base ? '시트 그림 그대로' : `시트 그림 [sheet ${i + 1}]의 옷 그대로 (${s.title})`)}`)] : []),
-    '작가 글: ' + sheets.reduce((x, s, i) => x.split(s.tag).join(`${s.who} [sheet ${i + 1}]`), text),
+    '작가 글: ' + sheets.map((s, i) => ({ s, i })).sort((a, b) => b.s.tag.length - a.s.tag.length).reduce((x, { s, i }) => x.split(s.tag).join(`${s.who} [sheet ${i + 1}]`), text), // 01-02 이음 검수: 긴 표기부터 바꿔 '김태수(기본)' 속의 '태수(기본)'이 먼저 바뀌지 않게. 번호는 시트 차례 그대로
   ].join('\n');
 }
 function rlState(msg) { const x = $('#rl-state'); x.hidden = !msg; x.textContent = msg || ''; }
@@ -3837,7 +3846,7 @@ async function makeReel() {
   RL.busy = true; const go = $('#b-rl-go'); go.disabled = true; let released = false, step = '', jobId;
   try {
     step = 'precheck';
-    const sheets = adult ? await rlAdultSheetsIn(text) : await rlSheetsIn(text, made.picks);
+    const sheets = adult ? await rlAdultSheetsIn(text, made.adultPicks) : await rlSheetsIn(text, made.picks);
     if (sheets.length > REELS.maxSheets) return dialog({ title: t('reels.go'), why: t('reels.tooMany', { n: sheets.length, max: REELS.maxSheets }) });
     if (!adult && !sheets.length && !REELS.t2v) return dialog({ title: t('reels.go'), why: t('reels.needSheet') });
     const r19 = adult ? { rating: '19', reels19: true, srcText: text, ...(sheets.length ? { reelSheets: sheets.map(s => ({ work: s.id, path: s.path })) } : {}) } : {};
@@ -5492,7 +5501,7 @@ $('#b-shsync').onclick = () => sheetSync();
 async function memoCloudShared(ov, mine) { // 다른 기기에서 올린 공유받은 시트 (그림은 고를 때 받음)
   const w = memoWorkOf(ov, 'shared'); if (!w) return [];
   try {
-    const mf = await mfFor(w), gone = await kv.get('memo-trash-shared') || [], out = []; out.bad = new Set();
+    const mf = await mfFor(w), gone = await kv.get('memo-trash-shared') || [], out = []; out.bad = new Set(); out.old = !!mf && mf.rev !== w.rev;
     for (const p of Object.keys(mf?.files || {})) {
       const m = /^sheets\/([\w-]+)\.json$/.exec(p); if (!m || mine.some(x => x.key === m[1]) || gone.includes(p)) continue;
       let tx; try { tx = await fileText(w.id, p); } catch { out.bad.add('sh:' + m[1]); continue; } // 못 읽은 것은 지워진 것이 아님

@@ -171,8 +171,9 @@
       for (const c of draft.cast.filter(c => !canonSid(c.sid))) {
         if (!ok()) return;
         const cur = list.find(y => y.sid === c.sid), who = String(c.who || cur?.who || '').trim();
-        const h = cur?.h || c.h, cands = who ? rlSeat(list, who, cur, h) : []; if (!cands.length) continue; // 아직 '<인물>/'로 옮기지 않은 인물은 옛 길 그대로. 01-02 이을 자리가 하나로 분명하지 않거나 그림체가 다르면 지금 연결 그대로
-        const target = cands.find(y => h && y.h === h) || cands.find(y => (y.title || '') === (cur?.title || '')) || cands.find(y => y.base) || cands[0];
+        const h = cur?.h || c.h, gone = !cur && rlWhole(list), cands = who && (cur || gone || h) ? rlSeat(list, who, cur, h, gone) : []; // gone: 못 읽은 곳이나 옛 판 없이 다 읽었는데 없음 = 정말 없어진 자리. 다 못 읽었고 그림도 모르면 잇지 않음
+        if (!cands.length) continue; // 아직 '<인물>/'로 옮기지 않은 인물은 옛 길 그대로. 01-02 이을 자리가 하나로 분명하지 않거나 그림체가 다르면 지금 연결 그대로
+        const target = cands.find(y => h && y.h === h) || cands.find(y => cur ? (y.title || '') === (cur.title || '') : y.tag === c.tag) || cands.find(y => y.base) || cands[0];
         if (!cur || (target.h && target.h === cur.h)) { relinkPin(c, target); changed = true; continue; }
         const name = el('input', { type: 'text', maxlength: '50', placeholder: t('chd.newPh'), 'aria-label': t('dr.link.nameL') });
         const r = await dialog({ title: t('dr.link.t', { who }), why: t('dr.link.why', { who }), extra: el('label', {}, t('dr.link.nameL'), name),

@@ -2570,6 +2570,15 @@ function rlStyleOf(tx) { // 작품설정·인물 글 → (이름 → 그림체�
 }
 const rlSplit = x => { const m = / \(([^()]*)\)(?:_\d+)?\/$/.exec(x.dir || ''); return !!x.canon && !!m && !rlNm(x.who).includes('(' + m[1] + ')'); }; // 그림체가 달라 따로 둔 자리 '<인물> (그림체)/'
 const rlHome = (list, who) => list.find(x => x.canon && x.who === who && !rlSplit(x)); // 그 이름의 첫 자리 '<인물>/'
+/* 01-02 이음 검수(총괄32): 그림체가 다른데 같은 그림을 쓰는 동명인은 그림이 먼저여서 다른 사람의 시트로 이어졌고, 맞는 그림이 없으면 첫 자리로 저절로 이어졌다
+   → 그림체를 둘 다 알면 그림체로만, 한쪽이라도 모르면 그림으로 가린다. 맞는 자리가 하나로 분명할 때만 잇는다 */
+const rlArtSure = (a, b) => !!(a?.arts?.length && b?.arts?.length);
+function rlSeat(list, who, cur, h) { // 쓰던 시트(cur, 목록에 없으면 비움)와 그 그림(h) → 이을 자리의 시트들, 하나로 분명하지 않으면 []
+  const all = list.filter(y => y.canon && y.who === who), dirs = ys => [...new Set(ys.map(y => y.dir))], pick = ys => { const d = dirs(ys); return d.length === 1 ? all.filter(y => y.dir === d[0]) : []; };
+  const ok = all.filter(y => rlArtSure(cur, y) && !rlArtDif(cur, y)), on = ys => ys.filter(y => h && y.h === h), free = all.filter(y => !rlArtSure(cur, y));
+  for (const ys of ok.length ? [on(ok), ok, ok.filter(y => y.arts.some(a => cur.arts.includes(a)))] : [on(free)]) { const r = pick(ys); if (r.length) return r; }
+  return !ok.length && free.length === all.length && (cur || !h) ? pick(on(free).length ? [] : all) : []; // 그림체도 그림도 모르면 그 이름의 자리가 하나뿐일 때만. 저장된 그림이 있는데 맞는 시트가 없으면 잇지 않음
+}
 /* 12-18 대표님 "아까 나도릴스를 동기화 했는데 새로 만든 캐릭터 시트 나도메모에서 안보여" (홈에서 당겨서 새로고침하니 보임):
    시트 목록이 홈을 열 때 받은 작품 목록(S.overview)과 폰에 둔 매니페스트(manifest(id, false))만 써서, PC가 그 뒤 올린 새 판을 몰랐다
    → 시트 목록을 만들 때마다 작품 목록을 가볍게 다시 받고(작품마다 판 번호만), 폰에 둔 매니페스트의 판과 다를 때만 그 작품 매니페스트를 다시 받는다 */
@@ -5386,7 +5395,10 @@ async function shVoxUp(fails) { // 이 폰에서 고른 목소리 값('memo-vox:
   for (const who of whos) {
     let ys = list.filter(y => y.src && !y.shared && y.who === who); if (!ys.length) continue; // 클라우드 캐릭터 글이 없는 인물(공유받은 시트 등)은 폰에 그대로
     const home = rlHome(ys, who); // 01-02 폰의 값은 이름으로만 적혀 있음 → 그 이름의 첫 자리 것으로 보고, 그림체가 다른 동명인의 시트에는 적지 않음
-    if (home) { const hs = new Set(ys.filter(y => y.dir === home.dir).map(y => y.h)); ys = ys.filter(y => !rlSplit(y) && (hs.has(y.h) || !rlArtDif(home, y))); } else if (ys.some(a => ys.some(b => rlArtDif(a, b)))) continue; // 첫 자리가 없고 그림체가 갈리면 누구의 값인지 몰라 폰에 그대로
+    const dif = ys.some(a => ys.some(b => rlArtDif(a, b)));
+    if (!home && dif) continue; // 첫 자리가 없고 그림체가 갈리면 누구의 값인지 몰라 폰에 그대로
+    if (home && (dif || ys.some(rlSplit))) { // 그림체가 다른 동명인이 있을 때만 가림
+      const hs = new Set(ys.filter(y => y.dir === home.dir).map(y => y.h)); ys = ys.filter(y => y.dir === home.dir || !rlSplit(y) && (rlArtSure(home, y) ? !rlArtDif(home, y) : hs.has(y.h))); } // 그림체가 먼저, 모를 때만 그림으로
     try {
       const byWork = new Map(); for (const y of ys) byWork.set(y.id, [...(byWork.get(y.id) || []), y]);
       for (const [id, zs] of byWork) {

@@ -17,8 +17,9 @@
   let status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; // 로그인 전에는 시안처럼 무료량 전체를 보인다
   // 라이트 AI 부르기: 아직 체험을 받지 않았으면 사람 확인 토큰을 함께 보낸다(서버가 필요할 때만 확인, 12-24 총괄23 ④)
   // 12-26 총괄 지시: 서버가 'wait'(429, 같은 요청이 아직 만들어지는 중)를 주면 창을 띄우지 않고 같은 요청 번호로 3초마다 다시 묻는다(최대 약 150초)
-  const liteCall = async (path, b) => {
-    const who = me(), body = status.started ? b : { ...b, turnstile: await A.human() };
+  const liteCall = async (path, b, who = me()) => { // who: 시작한 계정(보낼 것을 찾는 동안 바뀌었으면 보내지 않음)
+    if (me() !== who) throw new A.ApiError('no_auth');
+    const body = status.started ? b : { ...b, turnstile: await A.human() };
     for (let n = 0; ; n++) {
       if (me() !== who) throw new A.ApiError('no_auth'); // 기다리는 사이 계정이 바뀜: 바뀐 계정의 크레딧으로 다시 보내지 않음
       try { return await A.call('POST', path, body); }
@@ -71,7 +72,7 @@
   const stuck = new Map(), textAt = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const oldOf = owner => { const s = stuck.get(owner); return s && textAt(keyOf(owner)) === s.raw ? s : null; };
   // 01-01 총괄32: 로그인했는데 공간이 모자라 계정 자리로 못 넘긴 손님 작품. 이어받을 계정만 적어 두고(작품 id → 계정) 그 계정에서만 손님 자리의 글을 읽어 연다. 다른 계정에는 보이지 않는다
-  const HEIR = 'nado-lite-to:', heirs = new Map(), heirOf = id => textAt(HEIR + id) || heirs.get(id) || '', setHeir = (id, owner) => { heirs.set(id, owner); try { localStorage.setItem(HEIR + id, owner); } catch { } };
+  const HEIR = 'nado-lite-to:', heirs = new Map(), heirOf = id => textAt(HEIR + id) || heirs.get(id) || '', handed = new Map(), setHeir = (id, owner) => { heirs.set(id, owner); handed.set(id, owner); try { localStorage.setItem(HEIR + id, owner); } catch { } };
   const heirIds = owner => { const ids = new Set(heirs.keys()); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(HEIR)) ids.add(k.slice(HEIR.length)); } } catch { } return owner ? [...ids].filter(id => heirOf(id) === owner) : []; };
   // 지금 이 기기에 적힌 그 작품의 글: 제자리 → 못 옮긴 옛 자리 → 이어받기로 한 손님 자리
   const rawOf = (owner, id) => { const b = textAt(wKey(owner, id)); if (b != null) return b; const s = oldOf(owner); return s && s.id === id ? s.txt : owner && heirOf(id) === owner ? rawOf('', id) : null; };
@@ -113,7 +114,7 @@
     let w = null; try { w = fixWork(JSON.parse(src)); } catch { return false; } if (!w) return false; w.lid = lid;
     try { localStorage.setItem(wKey(to, lid), src); writeList(to, [entry(w), ...readList(to).filter(x => x.id !== lid)]); } catch { return false; }
     if (localStorage.getItem(wKey(to, lid)) !== src || !listHas(to, lid)) return false;
-    leave(from, lid, src); return true;
+    if (!from) handed.set(lid, to); leave(from, lid, src); return true; // handed: 이 탭에서 손님 작품을 실제로 넘겨받은 계정
   }
   // 새 자리에 다 적힌 뒤 앞 자리에서 뺌. 원본이 그 사이 바뀌었으면(다른 탭) 지우지 않고 둘 다 남김
   function leave(from, lid, src) {
@@ -149,9 +150,11 @@
     if (n && w.lid === n.lid && n.raw != null) { const now = rawOf(owner, w.lid);
       if (!here && now == null) { n.gone = true; return true; } // 그사이 지운 작품은 되살리지 않음
       if (now !== n.raw) { w.lid = newId(); delete w.cloud; w.title = t('store.copyOf', { title: w.title || '' }); if (owner === workOwner) { storeCopied = true; setTimeout(copiedNote, 0); } } } // 클라우드 묶음은 원본 쪽에만
-    const o = oldOf(owner), g = owner && w.lid && heirOf(w.lid) === owner && textAt(wKey(owner, w.lid)) == null ? rawOf('', w.lid) : null; // g: 손님 자리에서 읽어 연 작품
-    try { const txt = JSON.stringify(w); localStorage.setItem(wKey(owner, w.lid), txt); writeList(owner, [entry(w), ...readList(owner).filter(x => x.id !== w.lid)]); if (o && o.id === w.lid && n && n.raw === o.txt) dropOld(owner, o.id, o.raw, txt); if (g != null && n && n.raw === g && textAt(wKey(owner, w.lid)) === txt && listHas(owner, w.lid)) leave('', w.lid, g); notes.set(w, { owner, lid: w.lid, sig: txt, raw: txt }); storeWarned = false; return true; }
-    catch { if (!storeWarned) { storeWarned = true; setTimeout(() => modal(t('store.fullT'), '<p>' + esc(t('store.full')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err'), 0); } return false; } // 한도: 전에 저장된 것은 그대로, 가운데 창으로 한 번
+    const o = oldOf(owner), g = owner && w.lid && heirOf(w.lid) === owner && (textAt(wKey(owner, w.lid)) == null || n && n.half !== undefined) ? rawOf('', w.lid) : null; // g: 손님 자리에서 읽어 연 작품
+    // 01-02 본문은 적혔는데 목록만 못 적으면(공간 모자람) 적힌 본문을 기억해 둔다: 다음 저장이 제 글을 다른 탭의 글로 잘못 보고 사본으로 갈라지지 않게. half = 처음 읽었던 글(옛 자리를 비울 때 견줌)
+    const first = n && (n.half !== undefined ? n.half : n.raw); let txt = '', put = false;
+    try { txt = JSON.stringify(w); localStorage.setItem(wKey(owner, w.lid), txt); put = true; writeList(owner, [entry(w), ...readList(owner).filter(x => x.id !== w.lid)]); if (o && o.id === w.lid && n && first === o.txt) dropOld(owner, o.id, o.raw, txt); if (g != null && n && first === g && textAt(wKey(owner, w.lid)) === txt && listHas(owner, w.lid)) leave('', w.lid, g); notes.set(w, { owner, lid: w.lid, sig: txt, raw: txt }); storeWarned = false; return true; }
+    catch { if (put) notes.set(w, { ...(n || { sig: null }), owner, lid: w.lid, raw: txt, half: first }); if (!storeWarned) { storeWarned = true; setTimeout(() => modal(t('store.fullT'), '<p>' + esc(t('store.full')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err'), 0); } return false; } // 한도: 전에 저장된 것은 그대로, 가운데 창으로 한 번
   };
   // 다른 작품으로 넘어가기 전: 고친 것이 없으면 적지 않음. 고친 것이 있는데 그 사이 다른 탭이 이 작품을 적었으면 덮지 않고 이 탭 판을 사본(새 작품)으로 남김.
   //   적지 못하면 false → 부른 쪽은 넘어가지 않음(고친 것은 화면에 그대로)
@@ -180,13 +183,15 @@
   const gotLite = (s, r) => { if (r && r.lite && (!me() || me() === s.who)) status = { ...status, ...r.lite }; };
   // 실패 알림: 다른 작품을 보는 중이면 까닭만 알리고(열어 둔 창은 덮지 않음), 계정이 바뀌었으면 알리지 않음
   const failFrom = (s, e) => still(s) ? fail(e) : me() === s.who && !$('dlg').open ? fail(e, true) : undefined;
+  // 01-02 작품을 열거나 로그인한 뒤: 그 작품에서 만들던 영상을 이어받고(같은 작업 번호로 묻고 받기만, 새로 만들지 않음), 다른 작품을 보는 사이 끝난 이어 붙이기 창을 보인다
+  const workBack = () => setTimeout(() => { resumeFilms(); joinHeld(); }, 0);
   // 이 기기의 다른 작품 열기(홈 최근 작품). 지금 작품에 고친 것이 있으면 먼저 적고, 못 적으면 넘어가지 않음
   function openLocal(id) {
-    if (work && !work.example && work.lid === id) { revisedBack(); return true; }
+    if (work && !work.example && work.lid === id) { revisedBack(); workBack(); return true; }
     const w = liveOf(workOwner, id) || loadWork(workOwner, id);
     if (!w) { modal(t('store.openFailT'), '<p>' + esc(t('store.openFail')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err'); return false; }
     if (!flush()) return false; copiedNote();
-    work = w; mark(); mode = w.mode; syn = w.synopsis; saved = !w.dirty; ep = 0; ci = 0; pi = 0; revisedBack(); return true;
+    work = w; mark(); mode = w.mode; syn = w.synopsis; saved = !w.dirty; ep = 0; ci = 0; pi = 0; revisedBack(); workBack(); return true;
   }
   // 12-26 검수 13: 작성 중 작품은 계정마다 따로(공용 기기에서 섞이지 않게)
   //   재검수 13: 로그인이 풀린 동안(토큰 만료)에도 지금 작품은 처음 연 계정에만 저장한다(workOwner). 다른 계정으로 들어오면 그 계정 작품으로 바꾼다
@@ -464,7 +469,7 @@
   }
   // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
   // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
-  const LITE_CODE = 2027010201;
+  const LITE_CODE = 2027010202;
   async function newVer() {
     let r; try { r = await A.call('GET', '/v1/app/latest?app=lite'); } catch { return; }
     if (!r || !(r.code > LITE_CODE) || (!r.force && prefs.seenVer === r.code) || $('dlg').open) return;
@@ -499,7 +504,7 @@
       it('prefs', t('prefs'), t('tip.prefs'), 'gear') + (standalone() ? '' : it('install', t('install'), t('tip.install'))) + (A.signed() ? it('logout', t('logout'), t('tip.logout')) : it('login', t('googleLogin'), t('tip.login')));
     else if (m === 'edit') h = inWork ? it('addChar', t('charAdd'), t('tip.charAdd'), 'plus') + it('addScene', t('sceneAdd'), t('tip.sceneAdd'), 'plus') + (page === 3 && work.mode !== 1 && s ? it('addCut', t('cutAdd'), t('tip.cutAdd'), 'plus') : '') +
       (cutOk ? hr + it('up', t('cutUp'), t('tip.cutUp'), 'up') + it('down', t('cutDown'), t('tip.cutDown'), 'down') + it('remove', t('cutRemove'), t('tip.cutRemove')) : '') +
-      (filmItems().length ? hr + it('filmCap', t('cap.menu'), t('tip.capMenu'), 'film') + it('filmJoin', t('join.add'), t('tip.filmJoin'), 'film') + (joined && joined.work === work ? it('joinShow', t('join.open'), t('tip.joinOpen'), 'play') : '') : '') : '<p class="mnone">' + esc(t('mb.none')) + '</p>';
+      (filmItems().length ? hr + it('filmCap', t('cap.menu'), t('tip.capMenu'), 'film') + it('filmJoin', t('join.add'), t('tip.filmJoin'), 'film') + (joined && sameWork(joined.work) ? it('joinShow', t('join.open'), t('tip.joinOpen'), 'play') : '') : '') : '<p class="mnone">' + esc(t('mb.none')) + '</p>';
     else { const n = Object.keys(prefs.hideNotes || {}).length;
       h = (inWork ? [t('tab.syn'), t('tab.cast'), t('tab.outline'), work.mode === 1 ? t('tab.novel') : t('tab.board')].map((x, i) => it('go:' + i, x, t('tip.tab' + i + (i === 3 && work.mode === 1 ? 'n' : '')), '', page === i ? 'on' : '')).join('') + hr : '') +
         it('lang', prefs.lang === 'ko' ? 'English' : '한국어', t('tip.lang')) + it('tips', prefs.tips ? t('tipsOff') : t('tipsOn'), t('tip.tips')) + (n ? it('notesBack', t('notesBack', { n }), t('tip.notesBack')) : ''); }
@@ -552,6 +557,7 @@
   }
   const pendOf = w => !!(w && w.cloud && w.cloud.pend && Object.keys(w.cloud.pend).length);
   // id: 클라우드 작품, lid: 이 기기의 같은 작품(고침이 없을 때만 그 자리에 받음). fresh: [클라우드 판 받기] — 이 기기 것은 그대로 두고 새 작품으로
+  const filmWaits = w => w.scenes.some(s => [...s.cuts, ...(s.hist || []).flatMap(h => h.cuts)].some(c => c.filmJob && c.filmJob.owner === me())); // 만들던 영상이 있는 작품은 클라우드 판으로 바꿔 열지 않음(작업 번호는 이 기기에만 있음)
   async function clTake(id, lid, fresh) {
     const g = clGen; busy = 'cloud'; shell();
     let res; try { res = await clRead(id); } catch (e) { if (g !== clGen) return; busy = ''; shell(); return fail(e); }
@@ -563,11 +569,11 @@
       if (!cloud && homeCl) cloud = { works: homeCl.works, used: homeCl.used, quota: homeCl.quota, open: null };
       await clOpen(id); if (cloud && cloud.open && cloud.open.id === id) { cloud.open.note = t('imp.pcOnly'); clPaint(); } return;
     }
-    if (lid && !fresh) { const cur = loadWork(workOwner, lid); if (cur && (cur.dirty || pendOf(cur) || liveOf(workOwner, lid))) { openLocal(lid); return action('resume'); } } // 올리지 않은 고침·충돌: 이 기기 편집본 그대로
+    if (lid && !fresh) { const cur = loadWork(workOwner, lid); if (cur && (cur.dirty || pendOf(cur) || liveOf(workOwner, lid) || filmWaits(cur))) { openLocal(lid); return action('resume'); } } // 올리지 않은 고침·충돌: 이 기기 편집본 그대로
     if (!flush()) return; copiedNote();
     const w = res.work; w.lid = lid && !fresh ? lid : newId(); w.cloud = { id, rev: res.rev, hashes: res.hashes, pend: {} };
     if (work && work.lid === w.lid && notes.has(work)) notes.set(w, notes.get(work));
-    work = w; mode = w.mode; syn = w.synopsis; saved = true; ep = 0; ci = 0; pi = 0; keep();
+    work = w; mode = w.mode; syn = w.synopsis; saved = true; ep = 0; ci = 0; pi = 0; keep(); workBack();
     page = w.scenes.length ? (w.mode === 1 ? 2 : 3) : 1; render(false); scrollTo(0, 0);
   }
   // 홈 최근 작품(이 기기) 열기: 클라우드에 더 새 판이 있고 이 기기 것에 고침이 없으면 받아서 엶
@@ -717,7 +723,7 @@
     h += '<div class="pad row wrap">' + (s.cuts.length ? redoBtn('conti') : btn('conti', t('contiMake'), 'primary', t('tip.conti'), est('conti'))) +
       (todo || doing('drawAll') ? btn('drawAll', doing('drawAll') && allProg ? t('drawAllRun', { n: allProg.n, total: allProg.total }) : t('drawAll', { n: todo }), 'solid', t('tip.drawAll'), allProg ? 0 : est('image') * todo) : '') +
       (s.cuts.some(c => c.img) ? redoBtn('draw') : '') + (filmCi(s) >= 0 ? redoBtn('film') + btn('play:' + filmCi(s), t('filmPlay'), 'solid', t('tip.play'), 0, 'play') : '') + (A.signed() && !SIMPLE ? btn('engines', t('eng.open'), 'solid', t('tip.engOpen'), 0, 'gear') : '') +
-      (!SIMPLE && work.mode !== 1 && sceneFilms(s).length >= 2 ? btn('join', t('join.go'), 'solid', t('tip.join'), 0, 'film') : '') + (!SIMPLE && joined && joined.work === work && joined.scene === ep ? btn('joinShow', t('join.open'), 'solid', t('tip.joinOpen'), 0, 'play') : '') +
+      (!SIMPLE && work.mode !== 1 && sceneFilms(s).length >= 2 ? btn('join', t('join.go'), 'solid', t('tip.join'), 0, 'film') : '') + (!SIMPLE && joined && sameWork(joined.work) && joined.scene === ep ? btn('joinShow', t('join.open'), 'solid', t('tip.joinOpen'), 0, 'play') : '') +
       (!SIMPLE && s.cuts.length ? btn('revise', picked.size ? t('revise.goN', { n: picked.size }) : t('revise.go'), picked.size ? 'primary' : 'solid', t('tip.revise')) : '') + (!SIMPLE && (s.hist || []).length ? btn('hist', t('hist.go'), 'solid', t('tip.hist'), 0, 'left') : '') +
       (!SIMPLE && s.cuts.length ? btn('xlsx', t('xlsx.go'), 'solid', t('tip.xlsx'), 0, 'table') : '') + '</div>' + (work.mode === 0 && s.cuts.some(c => c.img) ? pcOnly('pc.viewer') : '') + (s.cuts.length ? '' : autoBar());
     return h;
@@ -922,6 +928,7 @@
     if (page === 5 && window.LiteArchive) window.LiteArchive.mount($('archive'), archCtx);
     if (XPON()) window.LiteXP.sync(xpCtx); // 12-30 자료 탐색기 아래 단추(지금 고른 컷·씬·인물)를 새로
     fillAssets();
+    if (page >= 0 && joinLate.length) setTimeout(joinHeld, 0); // 홈에서 돌아왔을 때도
     const cur = document.querySelector('tr.chosen'); if (cur && !opened) cur.scrollIntoView({ block: 'nearest' });
     if (work && !work.example && page >= 0) { prefs.at = { lid: work.lid, page: page === 5 ? arFrom : page, ep, ci, pi }; savePrefs(); } // 다시 열면 마지막 자리로
   }
@@ -956,7 +963,7 @@
   const archCtx = {
     t, esc, lang: () => prefs.lang, work: () => work, noteHidden, noteSet, signed: () => A.signed(), fail: e => fail(e), rerender: () => render(),
     keep: () => { saved = false; keep(); shell(); },
-    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { clReset(true); switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e)),
+    login: () => A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { clReset(true); switchWork(); render(); refresh(); adoptLegacy(); workBack(); }, e => fail(e)),
     startFrom: text => { syn = String(text).slice(0, 4000); page = -1; homeNew = true; if (work && work.example) { work = loadSaved(); mark(); } render(); scrollTo(0, 0); } // 공식 대본 → 예시로 새 이야기 시작(지금 작품은 그대로)
   };
 
@@ -1206,7 +1213,8 @@
     if (multi && valid.length > shotMax) { modal(t('multiMaxT'), '<p>' + esc(t('multiMax', { n: valid.length, max: shotMax })) + '</p><div class="row">' + btn('engines', t('eng.open'), 'primary', t('tip.engOpen'), 0, 'gear') + btn('close', t('filmPayNo'), '', t('tip.filmPayNo')) + '</div>'); return null; }
     const src = srcOf(c, sec); // 보내는 것 그대로(답이 온 뒤에는 다른 작품을 보고 있을 수 있음)
     // 여러 컷 영상 (12-25 대표님 "여러 컷을 한 씬에 담아서"): 첫 컷 그림을 첫 장면으로, 이 씬의 컷들(shots)을 서버가 멀티샷 엔진으로 영상 하나에
-    const r = await liteCall('/v1/lite/video', { work: ctxWork(multi ? valid : [c]), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(ci, s), ...vidBody(sec), ...(pay ? { useCredits: true } : {}), requestId: reqId() });
+    const send = { work: ctxWork(multi ? valid : [c]), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), sheets: sheetsFor(), near: nearFor(ci, s), ...vidBody(sec), ...(pay ? { useCredits: true } : {}), requestId: reqId() };
+    const r = await liteCall('/v1/lite/video', { ...send, assetId: c.img.assetId || await firstId(c.img) }, who);
     // 접수 즉시 작업 번호를 작품·컷·계정과 함께 저장(끊기거나 앱을 닫아도 다시 열면 이어받음). 응답의 multi·shots·seconds·engine을 그대로 남긴다
     c.filmJob = { jobId: r.jobId, owner: who, at: Date.now(), multi: !!r.multi, shots: r.shots || 1, src, ...(multi ? { lines: linesOf(valid) } : {}), ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) }; keepOf(w);
     return filmResume(c, ep, w === work, r.lite, w); // 다른 작품을 열었으면 기다리는 창 없이
@@ -1233,7 +1241,7 @@
       }
       const film = { assetId: j.assetId, type: 'video/mp4', multi: job.multi, shots: job.shots, at: Date.now(), subs: true, cap: MemoFx.fresh(), ...(job.src ? { src: job.src } : {}), ...(job.lines ? { lines: job.lines } : {}), ...(job.seconds ? { seconds: job.seconds } : {}), ...(job.engine ? { engine: job.engine } : {}) };
       for (const x of new Set([c, ...jobCuts(w, job.jobId)])) {
-        if (x.film && x.film.assetId) x.filmHist = [x.film, ...(x.filmHist || [])].slice(0, 5); // 지난 영상도 지우지 않고 컷마다 5개까지(결과 모아 보기에서 다시 볼 수 있게)
+        if (refId(x.film)) x.filmHist = [x.film, ...(x.filmHist || [])].slice(0, 5); // 지난 영상도 지우지 않고 컷마다 5개까지(결과 모아 보기에서 다시 볼 수 있게)
         x.film = x === c ? film : clone(film); if (x.filmJob && x.filmJob.jobId === job.jobId) delete x.filmJob;
       }
       wrote(w);
@@ -1253,7 +1261,7 @@
     if (!f) return;
     modal(t('filmTitle'), '<div id="seeBox"><p><i class="busy"></i></p></div>', 'see');
     const box = $('seeBox'); let blob;
-    try { blob = await filmBlob(f.assetId); } catch (e) { if (box.isConnected) fail(e); return; }
+    try { blob = await filmBlob(f); } catch (e) { if (box.isConnected) fail(e); return; }
     if (box.isConnected && $('dlg').open) seeOpen(box, f, blob);
   }
 
@@ -1261,20 +1269,44 @@
   // 화면은 ../memo/caption-panel.js, 그리기는 memo-fx.js, 영상에 새기는 것은 join.js의 run이라 나도메모와 같은 그림이다
   // 영상마다 f.subs(자막 넣기)와 f.cap(모양). 새로 만든 영상은 켬, 값이 없는 예전 영상은 끔. 이 기기의 작품에만 적는다(클라우드 작품 파일에는 아직 담기지 않음)
   MemoFx.keepAt({ prefs, save: savePrefs });
-  const filmBlob = async id => (await fetch(await A.assetUrl(id))).blob();
+  /* 01-02 클라우드에서 받은 작품의 그림·영상에는 서버 번호(assetId)가 없고 클라우드 자리(cw)와 지문(ch)만 있다. 번호만 보던 곳(영상 보기·이어 붙이기·결과 모아 보기·AI 영상·나도컷 올리기)이
+     못 찾거나 빼고 지나가던 것을 고침: 가리키는 이름은 refId, 읽기는 refBlob·filmBlob 하나로 */
+  const refId = r => r ? r.assetId || r.ch || '' : '';
+  async function refBlob(r) {
+    if (r.assetId) return A.assetBlob(r.assetId);
+    let b; try { b = new Uint8Array(await (await clFile(r.cw, r.ch)).arrayBuffer()); } catch (e) { throw e && e.code === 'not_found' ? new A.ApiError('ref_gone') : e; }
+    if (await sha(b) !== r.ch) throw new A.ApiError('ref_gone');
+    return new Blob([b], { type: r.type || 'application/octet-stream' });
+  }
+  function clFilm(r) { const k = 'film:' + r.cw + ':' + r.ch; if (!clUrls.has(k)) clUrls.set(k, refBlob(r).then(b => URL.createObjectURL(b)).catch(e => { clUrls.delete(k); throw e; })); return clUrls.get(k); }
+  const filmBlob = async f => (await fetch(await (f.assetId ? A.assetUrl(f.assetId) : clFilm(f)))).blob();
+  // AI 영상의 첫 그림은 서버가 번호로만 받는다. 받은 작품의 그림은 내 결과물 목록에서 지문이 같은 원본의 번호를 찾는다(확인과 받기만, 크레딧 없음). 없으면 만들기 전에 알린다
+  const srvIds = new Map(); // 계정 + 지문 → 서버 번호
+  async function firstId(r) {
+    if (r.assetId) return r.assetId;
+    const who = me(), key = who + '|' + r.ch; if (srvIds.has(key)) return srvIds.get(key);
+    const size = (await refBlob(r)).size, { items = [] } = await A.call('GET', '/v1/assets?limit=500');
+    for (const a of items) {
+      if (a.size !== size || !/^image\//.test(a.type || '')) continue;
+      let b; try { b = await (await A.assetBlob(a.id)).arrayBuffer(); } catch (e) { if (e && e.code === 'not_found') continue; throw e; }
+      if (me() !== who) throw new A.ApiError('no_auth'); // 찾는 사이 로그인이 바뀌면 보내지 않음
+      if (await sha(b) === r.ch) { srvIds.set(key, a.id); return a.id; }
+    }
+    throw new A.ApiError('film_src');
+  }
   const linesOf = cuts => cuts.map(c => [c.line || '', S.secOf(c)]); // 여러 컷 영상: 컷마다 대사와 길이
-  const ownerOf = f => { for (const [si, sc] of (work ? work.scenes : []).entries()) for (const [k, c] of sc.cuts.entries()) if (c.film === f || (c.filmHist || []).includes(f)) return { si, k, c, sc }; return null; };
+  const ownerOf = (f, w = work) => { for (const [si, sc] of (w ? w.scenes : []).entries()) for (const [k, c] of sc.cuts.entries()) if (c.film === f || (c.filmHist || []).includes(f)) return { si, k, c, sc }; return null; };
   // 이 영상의 자막 줄: 만들 때의 대사. 여러 컷 영상은 컷의 길이 안에서만 보이게 몫(span)을 함께
-  function filmRows(f) {
-    const o = ownerOf(f); if (!o) return [];
+  function filmRows(f, w = work) {
+    const o = ownerOf(f, w); if (!o) return [];
     const now = f.multi && !f.lines ? o.sc.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()) : null; // 대사를 적어 두지 않은 예전 여러 컷 영상: 컷 수가 그대로면 지금 대본
     const list = f.lines || (now && now.length === f.shots ? linesOf(now) : null);
     if (!list) return MemoFx.rows(f.src ? f.src.line : o.c.line);
     const sum = list.reduce((a, x) => a + x[1], 0); let at = 0;
     return list.flatMap(([line, sec]) => { const span = [at / sum, (at + sec) / sum]; at += sec; return MemoFx.rows(line).map(r => ({ ...r, span })); });
   }
-  const filmSubs = f => f.subs ? filmRows(f) : []; // 영상에 새길 줄
-  const filmItem = (f, o, blob) => ({ id: f.assetId, scene: o ? o.si : ep, label: o ? t('sceneN', { n: o.si + 1 }) + ' · ' + t('cutN', { n: o.k + 1 }) : t('filmTitle'), blob, rows: filmSubs(f), ...(f.cap ? { style: MemoFx.styleOf(f.cap) } : {}) });
+  const filmSubs = (f, w = work) => f.subs ? filmRows(f, w) : []; // 영상에 새길 줄
+  const filmItem = (f, o, blob, w = work) => ({ id: refId(f), scene: o ? o.si : ep, label: o ? t('sceneN', { n: o.si + 1 }) + ' · ' + t('cutN', { n: o.k + 1 }) : t('filmTitle'), blob, rows: filmSubs(f, w), ...(f.cap ? { style: MemoFx.styleOf(f.cap) } : {}) });
   const outName = x => N.safe((x.work || work).title) + '_' + t('sceneN', { n: x.scene + 1 }).replace(/\s+/g, '') + (x.cut === undefined ? '' : '_' + t('cutN', { n: x.cut + 1 }).replace(/\s+/g, '')) + '.' + x.ext;
   const outFile = x => new File([x.blob], outName(x), { type: x.blob.type });
   const canShare = x => !!(navigator.canShare && navigator.canShare({ files: [outFile(x)] }));
@@ -1286,7 +1318,7 @@
     const sw = rows.length ? elt('label', { class: 'pref', 'data-tip-key': 'tip.seeSubs' }, elt('input', { type: 'checkbox', on: { change: e => { f.subs = e.target.checked; if (f.subs && !f.cap) f.cap = cap.value(); keep(); cap.caps(on()); side.hidden = !on(); if (on()) cap.show(); } } }), elt('span', { text: t('dr.subs') })) : elt('p', { class: 'detail', text: t('cap.noLine') });
     if (rows.length) sw.firstChild.checked = on();
     const row = elt('div', { class: 'row' });
-    row.innerHTML = btn('seeSave', t('join.save'), 'primary', t('tip.seeSave'), 0, 'save') + (canShare(out) ? btn('seeShare', t('join.share'), 'solid', t('tip.seeShare')) : '') + (f.assetId ? btn('filmJoin:' + f.assetId, t('join.add'), 'solid', t('tip.filmJoin'), 0, 'plus') : '');
+    row.innerHTML = btn('seeSave', t('join.save'), 'primary', t('tip.seeSave'), 0, 'save') + (canShare(out) ? btn('seeShare', t('join.share'), 'solid', t('tip.seeShare')) : '') + (refId(f) ? btn('filmJoin:' + refId(f), t('join.add'), 'solid', t('tip.filmJoin'), 0, 'plus') : '');
     box.replaceChildren(sw, cap.node, row); howPut(MemoFx.how(joinUi, 'cap'));
   }
   // [저장]·[공유]: 자막을 켠 영상은 새겨서 완성한 영상 창으로, 아니면 원본 그대로
@@ -1297,9 +1329,9 @@
     return share ? shareOut(out) : saveOut(out);
   }
   // 나도컷에 올릴 영상: 자막을 켰으면 새긴 것. 못 새기면 말없이 원본을 올리지 않고 까닭을 알린다
-  async function filmOut(f) {
-    if (!filmSubs(f).length) return A.assetBlob(f.assetId);
-    try { const b = await window.MemoJoin.run({ items: [filmItem(f, ownerOf(f), await filmBlob(f.assetId))], seams: [], edge: { in: 0, out: 0 }, subs: true, big: true }, () => {}, {}); return new Blob([b], { type: b.type.split(';')[0] }); }
+  async function filmOut(f, w = work) {
+    if (!filmSubs(f, w).length) return refBlob(f);
+    try { const b = await window.MemoJoin.run({ items: [filmItem(f, ownerOf(f, w), await filmBlob(f), w)], seams: [], edge: { in: 0, out: 0 }, subs: true, big: true }, () => {}, {}); return new Blob([b], { type: b.type.split(';')[0] }); }
     catch (e) { if (e && e.code) throw e; throw Object.assign(new Error(t(e && e.message === 'hidden' ? 'join.left' : 'cap.pubFail')), { code: 'cap_failed' }); }
   }
 
@@ -1375,7 +1407,8 @@
     if (c.filmJob && c.filmJob.owner === me()) return filmResume(c, si, false);
     const valid = s.cuts.filter(x => String(x.text || '').trim() || String(x.line || '').trim()), multi = multiOf() && valid.length >= 2, sec = multi ? multiSec(valid) : vsecOf(c);
     if (multi && valid.length > Math.max(6, sec)) throw Object.assign(new Error(t('multiMax', { n: valid.length, max: Math.max(6, sec) })), { code: 'lite_too_many_shots' });
-    const src = srcOf(c, sec), r = await liteCall('/v1/lite/video', { work: ctxWork(multi ? valid : [c]), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), assetId: c.img.assetId, sheets: sheetsFor(), near: nearFor(at, s), ...vidBody(sec), requestId: reqId() });
+    const src = srcOf(c, sec), send = { work: ctxWork(multi ? valid : [c]), scene: s.heading || s.title, cut: cutBody(c, true), ...(multi ? { shots: valid.map(x => cutBody(x, true)) } : {}), sheets: sheetsFor(), near: nearFor(at, s), ...vidBody(sec), requestId: reqId() };
+    const r = await liteCall('/v1/lite/video', { ...send, assetId: c.img.assetId || await firstId(c.img) }, who);
     c.filmJob = { jobId: r.jobId, owner: who, at: Date.now(), multi: !!r.multi, shots: r.shots || 1, src, ...(multi ? { lines: linesOf(valid) } : {}), ...(r.seconds ? { seconds: r.seconds } : {}), ...(r.engine ? { engine: r.engine } : {}) }; keepOf(w);
     return filmResume(c, si, false, r.lite, w);
   }
@@ -1405,9 +1438,9 @@
   function filmItems() {
     const seen = new Set(), out = [];
     (work ? work.scenes : []).forEach((sc, si) => sc.cuts.forEach((c, k) => [c.film, ...(c.filmHist || [])].forEach((f, h) => {
-      if (!f || !f.assetId || seen.has(f.assetId)) return; seen.add(f.assetId);
-      const id = f.assetId, label = t('sceneN', { n: si + 1 }) + ' · ' + t('cutN', { n: k + 1 }) + (h ? ' · ' + t('res.old') : '');
-      out.push({ id, scene: si, cut: c, film: f, label, get: async () => { const blob = await filmBlob(id); return { ...filmItem(f, { si, k }, blob), label, meta: await window.MemoJoin.meta(blob) }; } });
+      const id = refId(f); if (!id || seen.has(id)) return; seen.add(id);
+      const label = t('sceneN', { n: si + 1 }) + ' · ' + t('cutN', { n: k + 1 }) + (h ? ' · ' + t('res.old') : '');
+      out.push({ id, scene: si, cut: c, film: f, label, get: async () => { const blob = await filmBlob(f); return { ...filmItem(f, { si, k }, blob), label, meta: await window.MemoJoin.meta(blob) }; } });
     })));
     return out;
   }
@@ -1422,13 +1455,24 @@
   }
   const joinBad = k => modal(esc(t('tr.title')), '<p>' + esc(t(k)) + '</p>', 'err');
   async function joinPick(o) {
-    let job; try { job = await window.MemoJoin.panel({ subs: true, ...o, big: true, pool: filmItems(), ui: joinUi }); } catch { return joinBad('join.openFail'); }
-    if (job) return joinRun({ ...job, base: o.base || '', work });
+    const w = work; let job; try { job = await window.MemoJoin.panel({ subs: true, ...o, big: true, pool: filmItems(), ui: joinUi }); } catch { return joinBad('join.openFail'); }
+    if (job) return joinRun({ ...job, base: o.base || '', work: w });
+  }
+  /* 01-02 오래 걸린 일(이어 붙이기·나도컷 올리기)이 끝난 창은 그 작품의 화면 위에만 띄운다. 홈이나 다른 작품을 보는 중이거나, 제 창(own)이 아닌 다른 창이 열려 있으면(적던 글이 지워짐)
+     들고 있다가 그 작품 화면으로 돌아오고 창이 닫힌 뒤 한 번 보인다 */
+  // 작품 번호는 계정이 달라도 같을 수 있어(예전 작품을 옮겨 온 것) 그 작품의 계정도 견준다. 손님으로 시작한 것은 실제로 넘겨받은 계정에서만 같은 작품
+  const ownerAt = w => (notes.get(w) || {}).owner || handed.get(w.lid) || '', sameWork = w => !!w && !!work && (w === work || w.lid === work.lid && ownerAt(w) === workOwner), onWork = w => sameWork(w) && page >= 0, joinLate = [], lateOk = x => onWork(x.w) && !(x.pub && busy);
+  const ownOpen = own => !$('dlg').open || !!$('dlg').querySelector(own);
+  let lateWait = false;
+  function joinSay(w, open, own = '#joinProg', pub = false) { if (onWork(w) && ownOpen(own)) return open(); joinLate.push({ w, open, pub }); joinHeld(); }
+  function joinHeld() {
+    if (!$('dlg').open) { const i = joinLate.findIndex(lateOk); if (i >= 0) joinLate.splice(i, 1)[0].open(); }
+    if (!lateWait && $('dlg').open && joinLate.some(lateOk)) { lateWait = true; $('dlg').addEventListener('close', () => setTimeout(() => { lateWait = false; joinHeld(); }, 0), { once: true }); }
   }
   // 잇기. 저장이 끝나기 전에 화면을 나가거나 멈추면 그때까지 만든 것은 버리고 알린다(준비 중이어도 같음). 고른 영상·차례·전환은 남아 [다시 이어 붙이기]로 이어 간다
   async function joinRun(job) {
     if (joinCtl) { joinCtl.halted = true; if (joinCtl.stop) joinCtl.stop(); }
-    const ctl = joinCtl = {}, n = job.items.length, one = n === 1, cap = job.cap, name = esc(t(cap ? 'cap.saveT' : 'tr.title')), words = !!job.subs && job.items.some(x => x.rows && x.rows.length); joinJob = job; // cap: 영상 하나에 자막만 새기는 일(그 영상)
+    const ctl = joinCtl = { job }, n = job.items.length, one = n === 1, cap = job.cap, name = esc(t(cap ? 'cap.saveT' : 'tr.title')), words = !!job.subs && job.items.some(x => x.rows && x.rows.length); joinJob = job; // cap: 영상 하나에 자막만 새기는 일(그 영상)
     let now = t('join.ready'); // 지금 진행 글. 창을 닫았다 다시 열어도 이어서 보인다
     ctl.open = () => {
       modal(name, '<p>' + esc(t(cap ? 'cap.saveBody' : 'join.body', { n })) + '</p><p><i class="busy"></i> <span id="joinProg">' + esc(now) + '</span></p><p class="detail">' + esc(t('join.keep')) + '</p><div class="row">' + btn('joinStop', t('auto.stop'), 'solid', t(cap ? 'tip.capStop' : 'tip.joinStop')) + '</div>');
@@ -1441,41 +1485,42 @@
       const blob = one && !job.edge.in && !job.edge.out && !words ? job.items[0].blob : await window.MemoJoin.run(job, prog, ctl); // 한 편에 아무것도 안 넣었으면 원본 그대로
       if (joinCtl !== ctl) return;
       const x = { work: job.work, scene: job.items[0].scene, ...(cap ? { cap, cut: job.cut } : {}), miss: miss.length > 0, blob, ext: /webm/.test(blob.type) ? 'webm' : 'mp4', url: URL.createObjectURL(blob) };
-      if (shown && shown.cap) URL.revokeObjectURL(shown.url);
-      if (!cap) { if (joined) URL.revokeObjectURL(joined.url); joined = x; }
-      joinJob = null; joinShow(x);
+      if (shown && shown.cap) (URL.revokeObjectURL(shown.url), shown.url = '');
+      if (!cap) { if (joined) { URL.revokeObjectURL(joined.url); joined.url = ''; } joined = x; }
+      joinJob = null; joinSay(job.work, () => joinShow(x));
     } catch (e) {
       if (joinCtl !== ctl) return;
       const why = ctl.halted ? 'stopped' : e && e.message, retry = btn('joinAgain', t('stop.rejoin'), 'primary', t(cap ? 'tip.capRetry' : 'tip.joinRetry')), edit = cap ? btn('joinEdit', t('cap.back'), 'solid', t('tip.capBack')) : btn('joinEdit', t('join.again'), 'solid', t('tip.joinAgain'));
       const k = why === 'stopped' ? (cap ? 'stop.capT' : 'stop.joinT') : why === 'hidden' ? 'join.left' : why === 'dual' ? 'join.dual' : why === 'unsupported' ? (cap ? 'cap.noRec' : 'err.join_unsupported') : cap ? 'cap.saveFail' : 'err.join_failed';
-      modal(name, '<p>' + esc(t(k)) + '</p>' + (why === 'unsupported' ? '' : '<p>' + esc(t(cap ? 'cap.kept' : 'join.kept')) + '</p><div class="row">' + (why === 'dual' ? edit : retry + edit) + '</div>'), why === 'stopped' ? '' : 'err');
+      joinSay(job.work, () => { joinJob = job; modal(name, '<p>' + esc(t(k)) + '</p>' + (why === 'unsupported' ? '' : '<p>' + esc(t(cap ? 'cap.kept' : 'join.kept')) + '</p><div class="row">' + (why === 'dual' ? edit : retry + edit) + '</div>'), why === 'stopped' ? '' : 'err'); });
     } finally { if (joinCtl === ctl) joinCtl = null; }
   }
   // 만드는 중에 같은 길로 다시 들어오면 새로 시작하지 않고 진행 창을 다시 연다([멈추기]를 다시 누를 수 있게). job이 없으면 이어 붙이기, 있으면 자막 새기기:
   // 같은 작품의 이어 붙이기이거나, 같은 영상에 같은 자막 모양일 때만. 모양을 바꾸고 다시 저장하면 지금까지처럼 새로 새긴다
   function joinBack(job) {
-    const on = joinCtl && joinJob; if (!on || (on.work || {}).lid !== (work || {}).lid) return false;
-    const key = x => JSON.stringify([x.cap.assetId, x.items[0].rows, x.items[0].style]);
+    const on = joinCtl && joinCtl.job; if (!on || !sameWork(on.work)) return false;
+    const key = x => JSON.stringify([refId(x.cap), x.items[0].rows, x.items[0].style]);
     if (job ? !on.cap || key(on) !== key(job) : on.cap) return false;
     joinCtl.open(); return true;
   }
   const joinStop = () => { if (joinCtl) { joinCtl.halted = true; if (joinCtl.stop) joinCtl.stop(); } };
-  const sceneFilms = sc => (sc ? sc.cuts : []).filter(c => c.film && c.film.assetId);
+  const sceneFilms = sc => (sc ? sc.cuts : []).filter(c => refId(c.film));
   // 이 씬의 영상을 모두 담아 같은 창을 연다
   function joinScene() {
     if (joinBack()) return;
-    const ids = sceneFilms(work.scenes[ep]).map(c => c.film.assetId);
+    const ids = sceneFilms(work.scenes[ep]).map(c => refId(c.film));
     if (ids.length < 2) return modal(t('join.title'), '<p>' + esc(t('join.need')) + '</p>');
     const all = filmItems(); return joinOpen(ids.map(id => all.find(x => x.id === id)).filter(Boolean));
   }
   // 영상 하나에서 시작. id가 없으면(맨 위 메뉴) 지금 컷 → 이 씬에서 가장 나중에 만든 것 → 이 작품의 첫 영상
   function filmPick(id) {
     const all = filmItems(), sc = work && work.scenes[ep], k = filmCi(sc), c = sc && sc.cuts[ci] && sc.cuts[ci].film ? sc.cuts[ci] : k >= 0 ? sc.cuts[k] : null;
-    return all.find(y => y.id === (id || c && c.film.assetId)) || all[0];
+    return all.find(y => y.id === (id || c && refId(c.film))) || all[0];
   }
   function filmJoin(id) { if (joinBack()) return; const x = filmPick(id); return x && joinOpen([x]); }
   function joinShow(x = joined) {
     if (!x) return;
+    if (!x.url) x.url = URL.createObjectURL(x.blob); // 그사이 다른 작품의 것을 만들며 놓은 주소
     shown = x; const share = canShare(x);
     modal(t('join.madeT'), '<div class="movie"><video controls playsinline src="' + x.url + '" data-tip="' + esc(t('tip.video')) + '"></video></div>' + (x.miss ? '<p>' + esc(t('cap.fontUsed')) + '</p>' : '') + '<p class="detail">' + esc(t(x.cap ? 'cap.madeNote' : 'join.note')) + '</p><div class="row">' + btn('joinSave', t('join.save'), 'primary', t(x.cap ? 'tip.capDown' : 'tip.joinSave'), 0, 'save') + (share ? btn('joinShare', t('join.share'), 'solid', t('tip.joinShare')) : '') + '</div>', 'wide');
   }
@@ -1557,8 +1602,8 @@
     const out = [];
     work.scenes.forEach((sc, si) => sc.cuts.forEach((c, ci) => {
       const base = { si, ci, c, text: [c.text, c.line, c.dir].filter(Boolean).join(' '), who: c.who || [] };
-      if (c.img && (c.img.assetId || c.img.local)) out.push({ ...base, kind: 'image', ref: c.img });
-      [c.film, ...(c.filmHist || [])].forEach((f, h) => { if (f && f.assetId) out.push({ ...base, kind: 'video', ref: f, old: h > 0 }); });
+      if (c.img && (refId(c.img) || c.img.local)) out.push({ ...base, kind: 'image', ref: c.img });
+      [c.film, ...(c.filmHist || [])].forEach((f, h) => { if (refId(f)) out.push({ ...base, kind: 'video', ref: f, old: h > 0 }); });
     }));
     return out.filter(x => (!rq.kind || x.kind === rq.kind) && (!rq.who || x.who.includes(rq.who)) && (!rq.min || (x.ref.rate || 0) >= rq.min) && (!rq.q || x.text.toLowerCase().includes(rq.q.toLowerCase())));
   }
@@ -1654,13 +1699,13 @@
       return { blob: out && out.size ? out : blob, h };
     } catch { return { blob, h: 1200 }; }
   }
-  async function pubPut(blobs) { // 없는 것만 올림 → { 해시: 'assets/<해시>.<ext>' }
+  async function pubPut(blobs, same = () => {}, x) { // 없는 것만 올림 → { 해시: 'assets/<해시>.<ext>' }
     const hs = await Promise.all(blobs.map(pubHex)), paths = {};
-    const { missing = [] } = await A.call('POST', '/v1/pub/blobs/missing', { hashes: [...new Set(hs)] });
+    same(); const { missing = [] } = await A.call('POST', '/v1/pub/blobs/missing', { hashes: [...new Set(hs)] });
     for (let i = 0; i < blobs.length; i++) {
       const h = hs[i]; if (paths[h]) continue;
       if (!missing.includes(h)) { paths[h] = 'assets/' + h + '.' + N.extOf(blobs[i].type || ''); continue; }
-      pubStage('send', t('pub.step', { i: i + 1, n: blobs.length }));
+      pubStage('send', t('pub.step', { i: i + 1, n: blobs.length }), x); same();
       let r; try { r = await fetch(A.API + '/v1/pub/blobs/' + h, { method: 'PUT', headers: { 'content-type': blobs[i].type || 'application/octet-stream', authorization: 'Bearer ' + A.acct.token }, body: blobs[i] }); } catch { throw new A.ApiError('network'); }
       let j = {}; try { j = await r.json(); } catch { }
       if (!r.ok) throw new A.ApiError(j.error || 'http_' + r.status, j.message, { status: r.status });
@@ -1672,14 +1717,14 @@
   // 12-27 Codex 나도컷 올리기 시안(연출나눔-1227 publish.html·적용안.md)을 입힘: 첫 게시 창(작품 제목·회차 / 회차 제목·필명), 실제로 있는 자동 표지만, 전체 공개·전체 이용가·무료 안내,
   //   공개 권리 확인 없거나 칸이 비면 [무료로 공개하기]가 눌리지 않음. 다음 회차부터는 제목·필명을 다시 묻지 않음. 진행은 실제 비율을 몰라 단계만, 실패 창은 입력값 그대로 [내용 확인]·[다시 시도]
   let pubDraft = null; // 실패해도 입력값 그대로
-  const pubMedium = () => work.mode === 1 ? 'novel' : work.mode === 2 ? 'video' : 'webtoon';
-  const pubFirst = () => { for (const sc of work.scenes) for (const c of sc.cuts) if (c.img && (c.img.assetId || c.img.local)) return c.img; return null; };
+  const pubMedium = (w = work) => w.mode === 1 ? 'novel' : w.mode === 2 ? 'video' : 'webtoon';
+  const pubFirst = (w = work) => { for (const sc of w.scenes) for (const c of sc.cuts) if (c.img && (refId(c.img) || c.img.local)) return c.img; return null; };
   const pubCoverHtml = () => { const m = pubMedium(), f = m === 'novel' ? null : pubFirst(); return m === 'novel' ? '<p class="sub pubcover">' + esc(t('pub.noCover')) + '</p>' : f ? '<div class="pubcover">' + imgEl(f, 'pubart', t('pub.coverAlt')) + '<small>' + esc(t('pub.autoCover')) + '<br>' + esc(t('pub.coverFirst')) + '</small></div>' : ''; };
-  const pubSum = x => '<div class="pubcover">' + (pubMedium() === 'novel' ? '' : (f => f ? imgEl(f, 'pubart', t('pub.coverAlt')) : '')(pubFirst())) + '<div><b>' + esc(x.wTitle) + '</b>' + esc(t('pub.sumLine', { pen: x.wPen, n: x.n, ep: x.epT })) + '<br><small>' + esc(t('pub.scope')) + '</small></div></div>';
+  const pubSum = x => '<div class="pubcover">' + (pubMedium(x.w) === 'novel' ? '' : (f => f ? imgEl(f, 'pubart', t('pub.coverAlt')) : '')(pubFirst(x.w))) + '<div><b>' + esc(x.wTitle) + '</b>' + esc(t('pub.sumLine', { pen: x.wPen, n: x.n, ep: x.epT })) + '<br><small>' + esc(t('pub.scope')) + '</small></div></div>';
   function pubAsk(again) {
     if (!work || !work.scenes.length) return modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err');
     if (!gate()) return;
-    const p = work.pub || {}, sc = work.scenes[ep] || work.scenes[0], d = again && pubDraft || {}, m = pubMedium();
+    const p = work.pub || {}, sc = work.scenes[ep] || work.scenes[0], d = again && pubDraft && sameWork(pubDraft.w) && pubDraft || {}, m = pubMedium();
     const inp = (id, lab, val, tip, more = '') => '<label for="' + id + '">' + esc(t(lab)) + '<input id="' + id + '" value="' + esc(val) + '" data-tip="' + esc(t(tip)) + '"' + more + '></label>';
     const nIn = inp('pubN', 'pub.n', d.n || String(p.id ? (p.n || 0) + 1 : 1), 'tip.pubN', ' type="number" min="1" max="2000" inputmode="numeric" required');
     const epIn = inp('pubEpT', 'pub.epT', d.epT ?? (sc ? sc.title || work.title : work.title), 'tip.pubEpT', ' maxlength="60"');
@@ -1697,95 +1742,99 @@
     const b = f.querySelector('[data-action="pubGo"]'); if (b) b.disabled = !ok; return ok;
   }
   // 진행: 실제 비율을 모르니 단계만(파일 준비 → 올리는 중 i/n → 게시 확인)
-  function pubStage(k, extra = '') {
-    const x = pubPend || pubDraft; if (!x) return;
+  // 01-02 올리는 일은 시작한 작품(x.w)에 묶는다: 읽거나 올리는 사이 다른 작품을 열어도 그 작품의 번호와 완료 기록을 쓰지 않고, 진행·결과 창도 그 작품 화면에서만
+  const PUBWIN = '.pubsteps,.pubfoot', pubWork = x => sameWork(x.w) ? work : x.w;
+  function pubStage(k, extra = '', x = pubPend || pubDraft) {
+    if (!x || !onWork(x.w) || !ownOpen(PUBWIN)) return;
     const steps = ['prep', 'send', 'check'].map((s, i) => { const at = ['prep', 'send', 'check'].indexOf(k); return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + esc(t('pub.st.' + s)) + (i === at && extra ? ' · ' + esc(extra) : '') + '</li>'; }).join('');
     modal(t('pub.going'), '<div role="status">' + pubSum(x) + '<ol class="pubsteps">' + steps + '</ol><p class="detail">' + esc(t('pub.stayNote')) + '</p></div>');
   }
   async function pubGo() {
     if (busy || makingKey || !work || !pubValid()) return;
     const v = id => { const x = $(id); return x ? x.value.trim() : ''; }, p = work.pub || {}, who = me();
+    const W = work, same = () => { if (me() !== who) throw new A.ApiError('no_auth'); }; // 계정이 바뀌면 앞 계정의 글과 파일을 보내지 않음
     const title = p.id ? '' : v('pubTitle').slice(0, 60), pen = p.id ? '' : v('pubPen').slice(0, 20), n = Math.round(+v('pubN')), epT = v('pubEpT').slice(0, 60) || work.title;
-    pubDraft = { title, pen, n: String(n), epT, rights: true, wTitle: p.id ? p.title || work.title : title, wPen: p.id ? p.pen || prefs.pubPen || '' : pen };
+    const draft = pubDraft = { w: W, who, title, pen, n: String(n), epT, rights: true, wTitle: p.id ? p.title || work.title : title, wPen: p.id ? p.pen || prefs.pubPen || '' : pen };
     if (!p.id) { prefs.pubPen = pen; savePrefs(); }
-    busy = 'pub'; pubPend = null; pubStage('prep');
+    busy = 'pub'; pubPend = null; pubStage('prep', '', draft); holdWork(W);
     try {
-      const medium = pubMedium();
+      const medium = pubMedium(W);
       let body, cover = '';
       if (medium === 'novel') {
-        if (!work.scenes.some(e => (e.novel || '').trim())) throw { pubEmpty: true };
-        body = { title: epT, ndc: N.episode(work).replace(/^episode: 1$/m, 'episode: ' + n) };
+        if (!W.scenes.some(e => (e.novel || '').trim())) throw { pubEmpty: true };
+        body = { title: epT, ndc: N.episode(W).replace(/^episode: 1$/m, 'episode: ' + n) };
       } else if (medium === 'webtoon') {
-        const cuts = work.scenes.flatMap(sc => sc.cuts).filter(c => c.img && c.img.assetId); if (!cuts.length) throw { pubEmpty: true };
-        const pics = []; for (const c of cuts) pics.push(await pubWebp(await A.assetBlob(c.img.assetId)));
-        const paths = await pubPut(pics.map(x => x.blob)); cover = paths[0];
+        const cuts = W.scenes.flatMap(sc => sc.cuts).filter(c => refId(c.img)); if (!cuts.length) throw { pubEmpty: true };
+        const pics = []; for (const c of cuts) pics.push(await pubWebp(await refBlob(c.img)));
+        const paths = await pubPut(pics.map(x => x.blob), same, draft); cover = paths[0];
         const b = []; cuts.forEach((c, s) => String(c.line || '').split(/\n+/).map(pubSay).filter(Boolean).slice(0, 6).forEach((tx, k) => {
           const H = pics[s].h; b.push({ s, x: k % 2 ? 560 : 240, y: Math.min(H - 50, 70 + k * 110), bw: 440, bh: 90, t: tx.slice(0, 500) });
         }));
         body = { title: epT, images: paths, ...(b.length ? { layer: { v: 1, lang: 'ko', w: 800, b } } : {}), text: cuts.map(c => c.line || '').join('\n').slice(0, 100000) };
       } else {
-        const list = []; work.scenes.forEach((sc, si) => sc.cuts.forEach((c, ci) => { if (c.img || (c.film && c.film.assetId)) list.push({ si, ci, c }); })); if (!list.length) throw { pubEmpty: true };
-        let ndc = N.episode(work).replace(/^episode: 1$/m, 'episode: ' + n).replace(/^medium: short$/m, 'medium: video');
+        const list = []; W.scenes.forEach((sc, si) => sc.cuts.forEach((c, ci) => { if (refId(c.img) || refId(c.film)) list.push({ si, ci, c }); })); if (!list.length) throw { pubEmpty: true };
+        let ndc = N.episode(W).replace(/^episode: 1$/m, 'episode: ' + n).replace(/^medium: short$/m, 'medium: video');
         for (const x of list) {
           const name = '1화_' + (x.si + 1) + '-' + (x.ci + 1) + '_결과', blobs = [];
-          if (x.c.img) blobs.push((await pubWebp(await A.assetBlob(x.c.img.assetId))).blob);
-          if (x.c.film && x.c.film.assetId) { if (filmSubs(x.c.film).length) pubStage('prep', t('cap.pubStep', { i: x.si + 1, n: x.ci + 1 })); blobs.push(await filmOut(x.c.film)); }
-          const got = await pubPut(blobs); let k = 0;
-          if (x.c.img) { const at = got[k++]; if (!cover) cover = at; ndc = ndc.split('](' + N.pathOf({ name, ref: x.c.img }) + ')').join('](' + at + ')'); }
-          if (x.c.film && x.c.film.assetId) ndc = ndc.split('](' + N.pathOf({ name, ref: { type: x.c.film.type || 'video/mp4' } }) + ')').join('](' + got[k] + ')');
+          if (refId(x.c.img)) blobs.push((await pubWebp(await refBlob(x.c.img))).blob);
+          if (refId(x.c.film)) { if (filmSubs(x.c.film, W).length) pubStage('prep', t('cap.pubStep', { i: x.si + 1, n: x.ci + 1 }), draft); blobs.push(await filmOut(x.c.film, W)); }
+          const got = await pubPut(blobs, same, draft); let k = 0;
+          if (refId(x.c.img)) { const at = got[k++]; if (!cover) cover = at; ndc = ndc.split('](' + N.pathOf({ name, ref: x.c.img }) + ')').join('](' + at + ')'); }
+          if (refId(x.c.film)) ndc = ndc.split('](' + N.pathOf({ name, ref: { type: x.c.film.type || 'video/mp4' } }) + ')').join('](' + got[k] + ')');
         }
         body = { title: epT, ndc };
       }
-      pubPend = { ...pubDraft, body, n, medium, title, pen, cover, who, at: Date.now() };
+      same(); pubPend = { ...draft, body, n, medium, title, pen, cover, who, at: Date.now() };
       await pubSend(false);
-    } catch (e) { busy = ''; shell(); pubFail(e); }
+    } catch (e) { busy = ''; shell(); pubFail(e, draft); } finally { letGo(W); joinHeld(); }
   }
   // 접수가 애매할 때(연결 끊김): 내 나도컷 목록에서 이미 올라갔는지 먼저 보고, 같은 작품·회차를 겹쳐 만들지 않음
-  async function pubCheck(x) {
+  async function pubCheck(x, W = pubWork(x)) {
     let mine; try { mine = await A.call('GET', '/v1/pub/mine'); } catch { return 'unknown'; }
+    if (me() !== x.who) return 'unknown'; // 다른 계정의 목록과 견주지 않음
     const ws = (mine && mine.works) || [];
-    if (!(work.pub && work.pub.id)) { const w = ws.find(w => w.title === x.title && w.pen === x.pen && w.medium === x.medium && !(w.episodes || []).length); if (w) { work.pub = { id: w.id, n: 0, title: x.title, pen: x.pen }; keep(); } }
-    const w = work.pub && work.pub.id && ws.find(w => w.id === work.pub.id), e = w && (w.episodes || []).find(e => +e.n === +x.n && (+e.updatedAt || 0) >= x.at - 120000);
+    if (!(W.pub && W.pub.id)) { const w = ws.find(w => w.title === x.title && w.pen === x.pen && w.medium === x.medium && !(w.episodes || []).length); if (w) { W.pub = { id: w.id, n: 0, title: x.title, pen: x.pen }; keepOf(W); } }
+    const w = W.pub && W.pub.id && ws.find(w => w.id === W.pub.id), e = w && (w.episodes || []).find(e => +e.n === +x.n && (+e.updatedAt || 0) >= x.at - 120000);
     return e ? 'posted' : 'not';
   }
-  function pubDone(x) {
-    work.pub = { ...work.pub, n: Math.max(work.pub.n || 0, x.n) }; keep(); pubPend = null; pubDraft = null; busy = ''; shell();
-    modal(t('pub.doneT'), '<div role="status">' + pubSum(x) + '<p>' + esc(t('pub.done', { title: x.wTitle, n: x.n })) + '</p></div><div class="row pubfoot">' + btn('close', t('pub.back'), '', t('tip.pubBack')) + '<a class="btn primary" href="' + esc(PUB_SITE + '#' + work.pub.id + '--' + x.n) + '" target="_blank" rel="noopener" data-tip="' + esc(t('tip.pubOpen')) + '">' + esc(t('pub.open')) + '</a></div>');
-    fillAssets();
+  function pubDone(x, W = pubWork(x)) {
+    W.pub = { ...W.pub, n: Math.max(W.pub.n || 0, x.n) }; keepOf(W); pubPend = null; pubDraft = null; busy = ''; shell(); const id = W.pub.id;
+    joinSay(W, () => {
+      modal(t('pub.doneT'), '<div role="status">' + pubSum(x) + '<p>' + esc(t('pub.done', { title: x.wTitle, n: x.n })) + '</p></div><div class="row pubfoot">' + btn('close', t('pub.back'), '', t('tip.pubBack')) + '<a class="btn primary" href="' + esc(PUB_SITE + '#' + id + '--' + x.n) + '" target="_blank" rel="noopener" data-tip="' + esc(t('tip.pubOpen')) + '">' + esc(t('pub.open')) + '</a></div>');
+      fillAssets();
+    }, PUBWIN, true);
   }
   async function pubSend(ack) {
-    const x = pubPend; if (!x) return; busy = 'pub';
+    const x = pubPend; if (!x) return; busy = 'pub'; const W = pubWork(x); holdWork(W);
     const same = () => { if (me() !== x.who) throw new A.ApiError('no_auth'); }; // 올리는 사이 계정이 바뀜: 앞 계정의 글을 새 계정으로 보내지 않음
     try {
       same();
-      if (!work.pub || !work.pub.id) {
-        pubStage('check', t('pub.makingWork'));
-        const j = await A.call('POST', '/v1/pub/works', { rights: true, title: x.title, pen: x.pen, synopsis: (work.synopsis || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: x.medium, ...(x.cover ? { cover: x.cover } : {}), ...(ack ? { ack: true } : {}) });
-        same(); work.pub = { id: j.id, n: 0, title: x.title, pen: x.pen }; keep();
+      if (!W.pub || !W.pub.id) {
+        pubStage('check', t('pub.makingWork'), x);
+        const j = await A.call('POST', '/v1/pub/works', { rights: true, title: x.title, pen: x.pen, synopsis: (W.synopsis || '').slice(0, 500), rating: 'all', ai: true, lang: 'ko', medium: x.medium, ...(x.cover ? { cover: x.cover } : {}), ...(ack ? { ack: true } : {}) });
+        same(); W.pub = { id: j.id, n: 0, title: x.title, pen: x.pen }; keepOf(W);
       }
-      pubStage('check', t('pub.sending'));
-      await A.call('PUT', '/v1/pub/works/' + work.pub.id + '/episodes/' + x.n, { ...x.body, ...(ack ? { ack: true } : {}) });
-      pubDone(x);
+      pubStage('check', t('pub.sending'), x);
+      await A.call('PUT', '/v1/pub/works/' + W.pub.id + '/episodes/' + x.n, { ...x.body, ...(ack ? { ack: true } : {}) });
+      pubDone(x, W);
     } catch (e) {
-      if (e && e.code === 'network') { pubStage('check', t('pub.checking')); if (await pubCheck(x) === 'posted') return pubDone(x); }
-      busy = ''; shell(); pubFail(e);
-    }
+      if (e && e.code === 'network') { pubStage('check', t('pub.checking'), x); if (await pubCheck(x, W) === 'posted') return pubDone(x, W); }
+      busy = ''; shell(); pubFail(e, x, W);
+    } finally { letGo(W); joinHeld(); }
   }
   async function pubRetry() { // [다시 시도]: 올린 파일·작품은 그대로 두고 남은 것만
     const x = pubPend; if (!x) return pubAsk(true); if (busy || makingKey) return;
-    busy = 'pub'; pubStage('check', t('pub.checking'));
-    const s = await pubCheck(x); busy = '';
-    if (s === 'posted') return pubDone(x);
-    return pubSend(false);
+    busy = 'pub'; pubStage('check', t('pub.checking'), x); const W = pubWork(x); holdWork(W);
+    try { const s = await pubCheck(x, W); busy = ''; return s === 'posted' ? pubDone(x, W) : await pubSend(false); } finally { letGo(W); joinHeld(); }
   }
-  function pubFail(e) {
-    if (e && e.pubEmpty) return modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err');
-    if (e && e.code === 'needs_ack' && pubPend) return modal(t('pub.ackT'), '<p>' + esc(e.message || t('pub.ackT')) + '</p><div class="row pubfoot">' + btn('close', t('cancel'), '', t('tip.cancel')) + btn('pubAck', t('pub.ackGo'), 'primary', t('tip.pubAck')) + '</div>', 'err');
-    if (e && (e.code === 'forbidden' && !(work.pub && work.pub.id) || e.code === 'no_auth')) return modal(t('pub.failT'), '<p>' + esc(t('pub.relogin')) + '</p>' + btn('pubRelogin', t('pub.reloginGo'), 'primary', t('tip.pubRelogin')), 'err');
-    if (e && (e.code === 'not_found' || e.code === 'forbidden') && work.pub && work.pub.id) { work.pub = null; pubPend = null; keep(); return modal(t('pub.failT'), '<p>' + esc(t('pub.gone')) + '</p>', 'err'); }
+  function pubFail(e, x = pubPend || pubDraft, W = x ? pubWork(x) : work) {
+    const say = open => !x ? open() : joinSay(W, () => { pubPend = x.body ? x : null; pubDraft = x; open(); }, PUBWIN, true); // 늦게 보여도 [다시 시도]·[내용 확인]은 이 올리기의 것
+    if (e && e.pubEmpty) return say(() => modal(t('pubT'), '<p>' + esc(t('pub.empty')) + '</p>', 'err'));
+    if (e && e.code === 'needs_ack' && x && x.body) return say(() => modal(t('pub.ackT'), '<p>' + esc(e.message || t('pub.ackT')) + '</p><div class="row pubfoot">' + btn('close', t('cancel'), '', t('tip.cancel')) + btn('pubAck', t('pub.ackGo'), 'primary', t('tip.pubAck')) + '</div>', 'err'));
+    if (e && (e.code === 'forbidden' && !(W.pub && W.pub.id) || e.code === 'no_auth' && !(x && me() && me() !== x.who))) return say(() => modal(t('pub.failT'), '<p>' + esc(t('pub.relogin')) + '</p>' + btn('pubRelogin', t('pub.reloginGo'), 'primary', t('tip.pubRelogin')), 'err')); // 다른 계정으로 바뀐 것이면 아래로: 새 계정에는 띄우지 않고, 올리던 계정의 그 작품으로 돌아오면 [다시 시도]와 함께 알림
+    if (e && (e.code === 'not_found' || e.code === 'forbidden') && W.pub && W.pub.id) { W.pub = null; pubPend = null; keepOf(W); return joinSay(W, () => modal(t('pub.failT'), '<p>' + esc(t('pub.gone')) + '</p>', 'err'), PUBWIN, true); }
     const why = e && e.code === 'network' ? t('pub.netWhy') : e && e.message && e.message !== e.code ? e.message : t('pub.failWhy'); // 서버 답(정책·등급·하루 한도 등)은 서버 글 그대로
-    const x = pubPend || pubDraft;
-    return modal('<span class="puberr">' + esc(t('pub.failT')) + '</span>', (x && x.wTitle ? pubSum(x) : '') + '<p>' + esc(why) + '</p><p class="detail">' + esc(t('pub.keepNote')) + '</p><div class="row pubfoot">' + btn('pubEdit', t('pub.edit'), '', t('tip.pubEdit')) + (pubPend ? btn('pubRetry', t('pub.retry'), 'primary', t('tip.pubRetry')) : '') + '</div>', 'err');
+    return say(() => modal('<span class="puberr">' + esc(t('pub.failT')) + '</span>', (x && x.wTitle ? pubSum(x) : '') + '<p>' + esc(why) + '</p><p class="detail">' + esc(t('pub.keepNote')) + '</p><div class="row pubfoot">' + btn('pubEdit', t('pub.edit'), '', t('tip.pubEdit')) + (x && x.body ? btn('pubRetry', t('pub.retry'), 'primary', t('tip.pubRetry')) : '') + '</div>', 'err'));
   }
 
   // ---- 새 작품: 시놉시스·형식만으로 작업실을 연다 (AI·크레딧 없음, 12-26 시안 '캐릭터 시트로 이동은 무료') ----
@@ -2186,7 +2235,7 @@
       case 'pubEdit': return pubAsk(true);
       case 'pubRelogin': return A.logout().then(() => action('login'));
       case 'save': return save();
-      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { clReset(true); switchWork(); render(); refresh(); adoptLegacy(); }, e => fail(e));
+      case 'login': return A.login(prefs.lang, $('gsi') || $('dlg')).then(() => { clReset(true); switchWork(); render(); refresh(); adoptLegacy(); workBack(); }, e => fail(e));
       case 'logout': if (!flush()) return; copiedNote(); clReset(true); return A.logout().then(() => { clReset(true); status = { left: { ...MAX }, credits: MAX.credits, prices: {} }; switchWork(); render(); });
       case 'lang': prefs.lang = prefs.lang === 'ko' ? 'en' : 'ko'; savePrefs(); if (work && work.example) work = example(); break;
       case 'tips': prefs.tips = !prefs.tips; savePrefs(); hideTip(); break;

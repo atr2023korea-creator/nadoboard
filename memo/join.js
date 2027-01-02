@@ -302,10 +302,23 @@ const MemoJoin = (() => {
     const edgeRow = k => row(k, t('join.' + k), kinds(job.edge[k] ? 'fade' : 'none', v => { stop(); job.edge[k] = v === 'fade' ? EDGE : 0; sum(); }, 'tip.joinEdgePick', ['none', 'fade']), null);
     const move = (i, j) => { stop(); [job.items[i], job.items[j]] = [job.items[j], job.items[i]]; paint(); };
     const drop = i => { stop(); job.items.splice(i, 1); job.seams.splice(Math.min(i, job.seams.length - 1), 1); paint(); };
-    const add = async (p, b) => {
-      b.disabled = true; stop();
-      try { const x = await p.get(); await metas([x]); if (!job.items.some(y => y.id === x.id)) { job.items.push(x); job.seams.push(MemoFx.trOf(null)); } say.textContent = ''; paint(); }
-      catch { b.disabled = false; say.textContent = t('join.addFail'); }
+    /* 01-02 읽는 빠르기와 상관없이 누른 차례대로 넣는다. 아직 읽는 중에 [이어 붙이기]를 누르면 빼고 만들지 않고, 이 창에서 기다렸다가 다 들어오면 이어서 진행한다.
+       못 읽은 것이 있으면 진행하지 않고 이 창에 그대로 알린다 */
+    const waiting = new Set(); let tail = Promise.resolve(), goBtn = null;
+    const add = (p, b) => {
+      if (waiting.has(p.id)) return; waiting.add(p.id); b.disabled = true; stop(); if (!goBtn) say.textContent = '';
+      const got = (async () => { const x = await p.get(); await metas([x]); return x; })(); got.catch(() => {});
+      tail = tail.then(async () => {
+        let bad = false; try { const x = await got; if (!job.items.some(y => y.id === x.id)) { job.items.push(x); job.seams.push(MemoFx.trOf(null)); } } catch { bad = true; }
+        waiting.delete(p.id); paint();
+        const go = goBtn; if (bad || go && !waiting.size) { goBtn = null; if (go) go.disabled = false; say.textContent = bad ? t('join.addFail') : ''; }
+        if (!bad && go && !waiting.size && go.isConnected && cv.isConnected) go.click();
+      });
+      return tail;
+    };
+    const hold = e => { // 읽는 중에 누른 [이어 붙이기]
+      const go = waiting.size && cv.isConnected && e.target?.closest?.('#dlg .btns .pri'); if (!go) return;
+      e.stopImmediatePropagation(); e.preventDefault(); stop(); goBtn = go; go.disabled = true; say.textContent = t('join.adding');
     };
     const paint = () => {
       const { W, H } = size(job.items.map(x => x.meta)), n = job.items.length; notes = [];
@@ -321,16 +334,17 @@ const MemoJoin = (() => {
       all.replaceChildren(...(job.seams.length > 1 ? [el('div', { class: 'fx-row' }, el('span', { text: t('join.all') }), kinds(pick.k, k => { pick.k = k; }, 'tip.joinSeam'), secs(pick.d, d => { pick.d = d; }),
         key('join.allGo', 'tip.joinAll', false, () => { stop(); job.seams = job.seams.map(() => ({ ...pick })); paint(); }))] : []));
       const left = pool.filter(p => !job.items.some(x => x.id === p.id));
-      more.replaceChildren(...(left.length ? [el('details', {}, el('summary', { text: t('join.add'), 'data-tip-key': 'tip.joinAdd' }), el('div', { class: 'join-pool' }, ...left.map(p => el('button', { type: 'button', class: 'ghost', text: p.label, 'data-tip-key': 'tip.joinAddOne', on: { click: e => { void add(p, e.currentTarget); } } }))))] : []));
+      more.replaceChildren(...(left.length ? [el('details', {}, el('summary', { text: t('join.add'), 'data-tip-key': 'tip.joinAdd' }), el('div', { class: 'join-pool' }, ...left.map(p => el('button', { type: 'button', class: 'ghost', text: p.label, disabled: waiting.has(p.id), 'data-tip-key': 'tip.joinAddOne', on: { click: e => { void add(p, e.currentTarget); } } }))))] : []));
       sub.replaceChildren(...(job.items.some(x => x.rows?.length) ? [el('label', { class: 'pref', 'data-tip-key': 'tip.joinSubs' }, el('input', { type: 'checkbox', checked: job.subs, on: { change: e => { stop(); job.subs = e.target.checked; } } }), el('span', { text: t('dr.subs') }))] : []));
       sum();
     };
     paint();
     const two = job.items.length > 1;
+    document.addEventListener?.('click', hold, true);
     const r = await dialog({ title: t('tr.title'), guide: MemoFx.how(ui, base ? 'join' : 'many'), extra: el('div', { class: 'join-panel' }, cv, all, list, more, sub, total, say, why),
       buttons: [{ key: 'dlg.cancel', tip: 'tip.cancel', value: null }, { key: two ? 'my.join.go' : 'fx.apply', tip: two ? 'tip.myJoinGo' : 'tip.joinEdge', value: 'go' }] });
-    stop();
-    return r === 'go' ? job : null;
+    document.removeEventListener?.('click', hold, true); stop();
+    return r === 'go' ? { ...job, items: [...job.items], seams: job.seams.map(x => ({ ...x })) } : null; // 사본: 창이 닫힌 뒤 늦게 온 영상이 만드는 목록을 바꾸지 않게
   }
   return { fit, size, box, play, meta, tape, fonts, run, preview, panel };
 })();

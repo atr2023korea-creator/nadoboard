@@ -485,8 +485,8 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama102">
-<link rel="stylesheet" href="caption-panel.css?v=drama102">
+<link rel="stylesheet" href="drama.css?v=drama103">
+<link rel="stylesheet" href="caption-panel.css?v=drama103">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -859,17 +859,17 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama102" defer></script>
-<script src="../lite/makeup.js?v=drama102" defer></script>
-<script src="drama-ui.js?v=drama102" defer></script>
-<script src="caption-fx.js?v=drama102" defer></script>
-<script src="memo-fx.js?v=drama102" defer></script>
-<script src="caption-panel.js?v=drama102" defer></script>
-<script src="join.js?v=drama102" defer></script>
-<script src="drama.js?v=drama102" defer></script>
+<script src="dubbing.js?v=drama103" defer></script>
+<script src="../lite/makeup.js?v=drama103" defer></script>
+<script src="drama-ui.js?v=drama103" defer></script>
+<script src="caption-fx.js?v=drama103" defer></script>
+<script src="memo-fx.js?v=drama103" defer></script>
+<script src="caption-panel.js?v=drama103" defer></script>
+<script src="join.js?v=drama103" defer></script>
+<script src="drama.js?v=drama103" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama102" defer></script>
+<script src="archive.js?v=drama103" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -2758,6 +2758,18 @@ async function rlSheetList(adult = false, onPart = null) {
       const clsOf = who => { const n = rlNm(who), a = me.find(p => p.who === n); return cls0 === 'real' || [...style(who), ...(marks.get(dir) || [])].some(k => /실사/.test(k)) /* 01-02 인물 글의 '- 그림체:'나 자리의 그림체 표시가 실사면 실사 칸 */ || (folk.get(n) || []).some(b => b.cls === 'real' && !rlOther(a, b)) ? 'real' : 'art'; };
       const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); if (!o.auto) hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, arts: (d.canon && marks.get(dir)) || style(o.who), src: d.md, canon: d.canon && !adult, ...(adult && d.canon ? { place: true } : {}), legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
       if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q], d.canon)) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
+      /* 01-02 대표님 "목록에 안 떠"(공개판 drama102): 인물 자리는 하나인데 PC의 [클라우드에 올리기]는 그 작품의 시트만 적힌 글로 바꿔, 다른 작품에서 올린 시트는 그림만 남고 글에서 빠져 안 보였다(PC 자료 탐색기에는 보임)
+         → 인물 자리에 있는데 글에 한 번도 안 적힌 그림도 보임(auto). 글에 적힌 얼굴·옷 참고 등은 그대로 빼고, 작품 참고 자료의 카드 그림(참고_자료_…)도 뺌. 이름은 같은 그림이 작품 안에 있으면 그 이름, 없으면 파일 이름
+         이음 검수: 참고로 적힌 그림·카드와 지문이 같은 다른 파일도 뺌, 이렇게 더한 시트는 late로 표시해 이름을 맨 나중에 붙이고(rlAutoNames) 고른 뒤 이름 출처가 바뀌어도 자리와 지문으로 알아봄(rlSameTag) */
+      if (tx && d.canon) {
+        const told = rlTold(tx);
+        const ref = new Set(d.imgs.filter(p => !seen.has(p) && (told.has(p.slice(dir.length).normalize('NFC')) || !rlLoose(p.slice(dir.length)))).map(p => files[p].h)), kin = out.find(x => x.vault && x.dir === dir && x.id === vault.id), who = kin?.who || (/^###[ \t]+(.+?)[ \t]*$/m.exec(tx) || [])[1] || base, shown = new Set(out.filter(x => x.vault && x.dir === dir).map(x => x.h));
+        for (const path of d.imgs) {
+          const fn = path.slice(dir.length); if (seen.has(path) || told.has(fn.normalize('NFC')) || ref.has(files[path].h) || shown.has(files[path].h) || !rlLoose(fn)) continue; shown.add(files[path].h);
+          const nm = v => String(v).normalize('NFC').replace(/[()（）,，/:：_]/g, ' ').replace(/\s+/g, ' ').trim(), full = nm(fn.replace(/\.[a-z]+$/i, '')).replace(/^(?:캐릭터|char) /i, ''), own = out.find(x => !x.vault && !x.shared && x.who === who && x.h && x.h === files[path].h && x.title), title = own?.title || (full.startsWith(nm(who) + ' ') ? full.slice(nm(who).length + 1) : full).slice(0, 30).trim() || t('reels.base');
+          add(path, { who, title, auto: title, late: true, outfit: '', age: kin?.age || '', vox: kin?.vox || '', vdesc: kin?.vdesc || '' });
+        }
+      }
       if (!adult && !d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') });
     }
   }
@@ -2794,11 +2806,15 @@ const shFrom = x => x.shared ? (x.cloud ? 'cs' : 'sh') : x.id;
 const rlAutoNames = list => {
   const held = new Map(), put = x => { if (!held.has(x.tag)) held.set(x.tag, []); held.get(x.tag).push(x.h || ''); };
   for (const x of list) if (!x.auto && x.tag) put(x);
-  for (const x of list) if (x.auto) { const hit = n => (held.get(`${x.who}(${n})`) || []).some(h => !h || h !== x.h); let n = x.auto, k = 2; while (hit(n)) n = `${x.auto} ${k++}`; x.title = n; x.tag = `${x.who}(${n})`; put(x); }
+  for (const x of [...list.filter(x => x.auto && !x.late), ...list.filter(x => x.auto && x.late)]) { const hit = n => (held.get(`${x.who}(${n})`) || []).some(h => !h || h !== x.h); let n = x.auto, k = 2; while (hit(n)) n = `${x.auto} ${k++}`; x.title = n; x.tag = `${x.who}(${n})`; put(x); }
   return list;
 };
+// 01-02 이음 검수: 목록에서 더할 때와 지울 때가 같은 기준을 씀. rlTold = 인물 글에 적힌 그림 파일 이름(./·인코딩·설명을 맞춰 읽음), rlLoose = 글에 안 적혔을 때 시트로 볼 수 있는 파일(숨은 파일·참고 자료 카드·gif·avif 제외)
+const rlTold = tx => new Set([...tx.matchAll(/!\[[^\]]*\]\(\s*(?:<([^<>\n]+)>|((?:[^()\s]|\([^()\s]*\))+)|([^)\s]+))(?:\s+"[^"\n]*")?\s*\)/g)].flatMap(m => [x => x, decodeURI, decodeURIComponent].flatMap(f => { try { return [f(m[1] || m[2] || m[3]).replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').normalize('NFC')]; } catch { return []; } })));
+const rlLoose = fn => /\.(png|jpe?g|webp)$/i.test(fn) && !/^\.|^(?:참고_자료|연출_레퍼런스|References|Directing_references)[_.]/i.test(fn.normalize('NFC'));
+const rlByTag = (list, tag) => list.filter(r => r.tag === tag && !r.late); // 글 속 이름으로 저절로 고를 때는 글에 안 적힌 시트(late)를 쓰지 않음. 작가가 목록에서 직접 고른 것만(sid)
 const rlSameTag = (pin, x) => { // 고른 때의 이름이 지금과 같은가 (자동 이름은 번호만 다르면 같음)
-  if (pin.tag === x.tag) return true; const a = x.auto && `${x.who}(${x.auto}`;
+  if (pin.tag === x.tag) return true; if ((pin.late || x.late) && pin.sid === x.sid && pin.h && pin.h === x.h) return true; /* 글에 안 적힌 시트: 이름 출처(작품 안 이름 ↔ 파일 이름)가 바뀌어도 같은 자리의 같은 그림 */ const a = x.auto && `${x.who}(${x.auto}`;
   return !!a && String(pin.tag).startsWith(a) && /^(?: \d+)?\)$/.test(String(pin.tag).slice(a.length));
 };
 function shMerge(old, list) {
@@ -2998,13 +3014,14 @@ async function pickSheet() {
     RL.picks = [...keep.values()];
   } else {
     const selections = new Map(RL.adultPicks.filter(x => text.includes(x.tag)).map(x => [x.tag, x]));
-    for (const { tag, sid } of picked) selections.set(tag, { tag, sid });
+    for (const ref of picked) selections.set(ref.tag, rlAdultPin(ref));
     RL.adultPicks = [...selections.values()];
   }
   const v = ta.value, before = v.slice(0, sel[0]), ins = (before && !/\s$/.test(before) ? ' ' : '') + picked.map(x => x.tag).join(', ') + ' ';
   ta.value = before + ins + v.slice(sel[1]); rlSave(); ta.focus(); const at = before.length + ins.length; ta.setSelectionRange(at, at);
 }
-const rlPin = ({sid,tag,who,h,id}) => ({sid,tag,who,h,id});
+const rlPin = ({sid,tag,who,h,id,late}) => ({sid,tag,who,h,id,...(late ? {late:true} : {})});
+const rlAdultPin = ({tag,sid,h,late}) => ({tag,sid,...(h ? {h} : {}),...(late ? {late:true} : {})}); // 01-02 이음 검수: 19도 고른 그림의 지문을 함께 둠(글에 안 적힌 시트의 이름 출처가 바뀌어도 같은 그림인지 알아봄). 지문 없는 예전 선택은 예전 그대로
 const rlSheetMessage = () => t('ui.sheetChange');
 function rlSheetError(tag = '') {
   return { code:'sheet_changed', message:(tag ? tag + ' · ' : '') + rlSheetMessage() };
@@ -3021,7 +3038,7 @@ async function rlSheetsIn(text, picks) {
   const selected = picks.filter(x => x.tag && text.includes(x.tag));
   const refs = selected.map(x => {
     if (x.sid) return rlCheckSheet(x, list.find(r => r.sid === x.sid));
-    const matches = list.filter(r => r.tag === x.tag);
+    const matches = rlByTag(list, x.tag);
     if (rlAutoOnly(list, matches) || new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(x.tag);
     return rlCheckSheet(matches[0], matches[0]);
   });
@@ -3032,7 +3049,7 @@ async function rlSheetsIn(text, picks) {
     if (!rest.includes(tag)) continue;
     rest = rest.split(tag).join(' ');
     if (selected.some(x => x.tag === tag)) continue;
-    const matches = list.filter(r => r.tag === tag);
+    const matches = rlByTag(list, tag); if (!matches.length) continue; // 글에 안 적힌 시트(late)의 이름뿐이면 예전처럼 시트로 읽지 않음
     if (rlAutoOnly(list, matches) || new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(tag);
     refs.push(rlCheckSheet(matches[0], matches[0]));
   }
@@ -3086,9 +3103,9 @@ async function rlAdultSheetsIn(text, picks = RL.adultPicks) { // picks: [만들�
   const failed = () => { throw { code: 'bad_request', why: { reason: 'invalid_reel_sheet', refund: 'not_charged' } }; };
   const sheets = selected.map(x => { const y = list.find(y => x.sid === y.sid && rlSameTag(x, y)); return y && y.tag !== x.tag ? { ...y, tag: x.tag } : y; });
   if (sheets.some(x => !x?.age)) failed();
-  const remaining = [...new Set(list.map(x => x.tag))].filter(tag => named.has(tag) && !selected.some(y => y.tag === tag)), whole = rlWhole(list); // 차례는 예전처럼 목록 차례
+  const remaining = [...new Set(list.filter(x => !x.late).map(x => x.tag))].filter(tag => named.has(tag) && !selected.some(y => y.tag === tag)), whole = rlWhole(list); // 차례는 예전처럼 목록 차례
   for (const tag of remaining) {
-    const all = list.filter(x => x.tag === tag && x.age), at = all.find(x => x.place && !x.same), matches = at ? [at, ...all.filter(x => x !== at && !(x.same && x.h === at.h && rlNm(x.who) === rlNm(at.who)))] : all; // 인물 자리의 시트와 그림까지 같은 옛 사본은 같은 시트
+    const all = rlByTag(list.filter(x => x.age), tag), at = all.find(x => x.place && !x.same), matches = at ? [at, ...all.filter(x => x !== at && !(x.same && x.h === at.h && rlNm(x.who) === rlNm(at.who)))] : all; // 인물 자리의 시트와 그림까지 같은 옛 사본은 같은 시트
     const clash = ([a, ...xs]) => xs.some(x => !a.h || x.h !== a.h || x.age !== a.age || x.look !== a.look || x.outfit !== a.outfit);
     const old = all.filter(x => !x.place), use = whole && clash(matches) && old.length && !clash(old) ? old : matches; // 01-02 새 인물 자리가 둘이거나 그림이 달라 멈추던 것: 새 자리를 읽기 전처럼 작품 안 시트가 하나로 분명하면 그 시트로(시트를 모두 읽었을 때만)
     const first = use[0];
@@ -5379,6 +5396,13 @@ async function shDelNow(cut, key) {
     kept.push(...vt.filter(x => !same.includes(x)));
     const hs = new Set(same.map(x => x.h)), dirs = new Set(same.map(x => x.dir));
     for (const p of Object.keys(files)) { const m = /^([^/]+\/[^/]+\/)[^/]+$/.exec(p); if (m && SH_IMG.test(p) && hs.has(files[p].h)) { paths.set(p, files[p].h); dirs.add(m[1]); } } // 12-18 같은 그림의 다른 사본도 함께
+    // 01-02 총괄33: 인물 자리에 글에 안 적힌 같은 그림이 하나 더 있으면 목록에는 한 번만 보이므로 함께 휴지통으로 (안 그러면 지운 시트가 다른 파일로 되살아나 보임). 글에 적힌 그림·참고 자료 카드·숨은 파일·gif·avif는 그대로 둠(목록과 같은 기준 rlTold·rlLoose)
+    for (const x of same) if (x.src && /^[^/]+\/$/.test(x.dir || '')) {
+      const twins = Object.keys(files).filter(p => p !== x.path && p.startsWith(x.dir) && !p.slice(x.dir.length).includes('/') && rlLoose(p.slice(x.dir.length)) && files[p].h === x.h && !paths.has(p)); if (!twins.length) continue;
+      let tx; try { tx = await fileText(w.id, x.src); } catch { continue; } if (!/^###[ \t]/m.test(tx)) continue; const told = rlTold(tx); // 글을 못 읽었거나 인물 칸이 없으면 이 묶음은 더하지 않음
+      for (const p of twins) if (!told.has(p.slice(x.dir.length).normalize('NFC'))) paths.set(p, x.h);
+    }
+    if (key !== shKey(false)) return back(cut);
     if (paths.size) {
       await memoCommit(w, [...paths].map(([path, h]) => ({ path, h: null, b: h })));
       const now = S.mf[w.id].files; kept.push(...same.filter(x => now[x.path])); // 확인한 뒤에 바뀐 것은 서버가 남겨 둠

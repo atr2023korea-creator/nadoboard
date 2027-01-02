@@ -485,8 +485,8 @@ header .icon:active{background:var(--chip)}
 :root:not(:lang(ko),:lang(ja),:lang(zh)) :is(#rl-single-form,#still-form,#ch-form) .rl-label{font-size:14px}
 }
 </style>
-<link rel="stylesheet" href="drama.css?v=drama101">
-<link rel="stylesheet" href="caption-panel.css?v=drama101">
+<link rel="stylesheet" href="drama.css?v=drama102">
+<link rel="stylesheet" href="caption-panel.css?v=drama102">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https:; img-src 'self' blob: data: https:; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 </head>
@@ -859,17 +859,17 @@ header .icon:active{background:var(--chip)}
 <script src="ndc-master.js"></script>
 <script src="ndc-memo.js"></script>
 <script src="client.js"></script>
-<script src="dubbing.js?v=drama101" defer></script>
-<script src="../lite/makeup.js?v=drama101" defer></script>
-<script src="drama-ui.js?v=drama101" defer></script>
-<script src="caption-fx.js?v=drama101" defer></script>
-<script src="memo-fx.js?v=drama101" defer></script>
-<script src="caption-panel.js?v=drama101" defer></script>
-<script src="join.js?v=drama101" defer></script>
-<script src="drama.js?v=drama101" defer></script>
+<script src="dubbing.js?v=drama102" defer></script>
+<script src="../lite/makeup.js?v=drama102" defer></script>
+<script src="drama-ui.js?v=drama102" defer></script>
+<script src="caption-fx.js?v=drama102" defer></script>
+<script src="memo-fx.js?v=drama102" defer></script>
+<script src="caption-panel.js?v=drama102" defer></script>
+<script src="join.js?v=drama102" defer></script>
+<script src="drama.js?v=drama102" defer></script>
 <script src="sheet-ai.js" defer></script>
 <script src="still.js" defer></script>
-<script src="archive.js?v=drama101" defer></script>
+<script src="archive.js?v=drama102" defer></script>
 <script>
 'use strict';
 /* ================= 문구 (철칙 2: 한국어 먼저, 영어는 그 번역) ================= */
@@ -2565,7 +2565,7 @@ const rlAltText = v => String(v).replace(/(?:^|\s*·\s*)nado-ref=(?:face|outfit|
 /* 그림 경로: 나도보드는 괄호·띄어쓰기가 든 경로를 <…>로 싸고(시트(1).png), 보관함 글에는 한글을 %EC…로 적음 → 읽기 좋게 풀고 실제 파일 이름으로 되돌림. 클라우드 글은 그대로 (12-31 이음 검수) */
 const rlPicText = tx => tx.replace(/\]\(<([^<>\n]+)>\)/g, (m, p) => '](' + p.replace(/[()\s]/g, c => c === '(' ? '%28' : c === ')' ? '%29' : '%20') + ')');
 const rlPicPath = (p, has) => { try { const d = decodeURI(p); return has(d) ? d : p; } catch { return p; } };
-function rlSheetsOf(tx, has) {
+function rlSheetsOf(tx, has, place = false) { // place: 보관함의 인물 자리 '<인물>/character.md'
   tx = rlPicText(tx);
   const out = [], altName = {};
   for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) { const n = /(?:^|·\s*)(?:이름|name)\s*[:：]\s*([^\]·]+)$/i.exec(rlAltText(m[1])); if (n) altName[m[2]] = n[1].replace(/[()（）,，/:：]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); }
@@ -2574,6 +2574,7 @@ function rlSheetsOf(tx, has) {
   const altOf = {}, madeKey = new Set(); // 12-31 이음 검수: 같은 그림이 두 번 적히면 마지막 줄만 보던 것 → 적힌 줄을 모두 봄(한 줄이라도 '복장 참고' 표시가 없으면 보임, 나도보드·라이트와 같음)
   for (const m of tx.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) (altOf[m[2]] ||= []).push(m[1].trim());
   for (const m of tx.matchAll(/^[ \t]*[-*][ \t]*([^:：!\n]+?)[ \t]*[:：][ \t]*!\[[^\]]*\]\(([^)\s]+)\)/gm)) if (/^(?:AI 캐릭터 그림|AI character image)$/i.test(m[1].trim())) madeKey.add(m[2]);
+  const plain = new Set([...tx.matchAll(/^[ \t]*[-*][ \t]*!\[[^\]]*\]\(([^)\s]+)\)/gm)].map(m => m[1])), drawn = p => madeKey.has(p) || (plain.has(p) && made(p)); // 용도(얼굴·딸린 그림 등)가 적힌 줄은 아님
   const made = p => madeKey.has(p) || (altOf[p] || []).some(a => /^(?:만든 그림|Generated)(?=$|[\s·])/.test(a) || /외형 [0-9a-f]{8}/.test(a));
   const outfitPic = (p, form) => { const ns = altOf[p] || [], off = n => /(?:^|·\s*)(?:복장 참고 끔|Outfit ref off)(?=$|\s*·)/i.test(n), on = n => !off(n) && /(?:^|·\s*)(?:복장 참고|Outfit ref)(?=$|\s*·)/i.test(n); if (ns.some(off)) return false; if (ns.length && ns.every(on)) return true; if (ns.some(on)) return false; return form && !made(p); };
   const sheetOk = (p, j, form) => made(p) || (j === 0 && !outfitPic(p, form));
@@ -2586,7 +2587,8 @@ function rlSheetsOf(tx, has) {
   // 12-26 GPT 제안(목소리일치) 2순위: PC 시트의 '- 목소리 묘사(영어):' 한 줄(NDC-SPEC 12-26 더함) → 대사 줄에 글자 그대로
   const vdescOf = x => (/^\s*[-*]\s*(?:목소리 묘사(?:\s*\(영어\))?|voice description(?:\s*\(english\))?)\s*[:：]\s*(.+)$/im.exec(x?.memo || '')?.[1] || '').trim();
   NadoMaster.parseCharacters(tx).forEach((ch, ord) => {
-    const add = (p0, title, o, form = ch) => { const p = rlPicPath(p0, has); if (/\.(png|jpe?g|webp)$/i.test(p) && has(p) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, title, tag: `${ch.name}(${title})`, path: p, age: ageOf(form) || ageOf(ch), vox: voxOf(ch), vdesc: vdescOf(ch), ...o }); };
+    const can = p0 => { const p = rlPicPath(p0, has); return /\.(png|jpe?g|webp)$/i.test(p) && has(p); };
+    const add = (p0, title, o, form = ch) => { const p = rlPicPath(p0, has); if (can(p0) && !out.some(x => x.path === p)) out.push({ who: ch.name, ord, title, tag: `${ch.name}(${title})`, path: p, age: ageOf(form) || ageOf(ch), vox: voxOf(ch), vdesc: vdescOf(ch), ...o }); };
     const flat = v => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
     // 12-31 이음 검수: 이름을 붙인 그림은 '- 시트:' 줄 둘째 장부터도, 변신 안에서도 보임. '복장 참고' 표시 그림은 빼되 앱이 만든 그림이면 보임(PC 나도보드 svRefOk와 같은 기준). 이름 없는 그림은 예전 기준 그대로
     const named = p => !!altName[p] && (made(p) || !outfitPic(p, false));
@@ -2595,6 +2597,17 @@ function rlSheetsOf(tx, has) {
     // 12-17 대표님 "의상별로 모아둔 시트들이 안 보인다": PC [AI 캐릭터 그림]이 의상별로 더한 시트는 '- 시트:' 줄이 아니라 이름 붙은 그림 줄(- ![이름: 겨울 10](…))이라 refs로 읽힘 → 이름 있는 것만 시트로 (PC 나도보드 sheetNameRead와 같은 기준)
     for (const p of ch.refs || []) if (named(p)) add(p, altName[p], { outfit: '' }); // 이름 붙은 그림 줄(의상별 시트, 12-17)은 그대로, 복장 참고 표시만 뺌
     for (const f of ch.forms || []) for (const p of f.refs || []) if (named(p)) add(p, altName[p], { look: flat(lockOf(f)), outfit: flat(f.look) }, f);
+    /* 01-02 대표님 "나도메모에 클라우드 캐릭터 시트 제대로 안올라간다": PC는 12-19부터 시트 칸 둘째 장부터의 작가 시트도 보관함에 올리는데(svSheetOk), 여기는 맨 앞 장과 AI가 만든 것만 세어 나머지가 안 보였다
+       (자료 탐색기에서 골라 올린 '나도리_수영복', 기본 시트를 새로 올려 둘째가 된 예전 시트). → 인물 자리의 시트 칸 그림은 옷·자세 참고로 표시한 것만 빼고 모두 보임. 이름이 없으면 파일 이름으로(auto: 새로 보이게 된 시트의 자동 이름, 겹치면 rlAutoNames가 번호를 붙임) */
+    const use = p => outfitPic(p, false) || (altOf[p] || []).some(a => /nado-ref=(?:outfit|pose)\s*$/i.test(a));
+    if (place) for (const [p, f] of [...(ch.sheets || []).map(p => [p]), ...(ch.refs || []).filter(drawn).map(p => [p]), ...(ch.forms || []).flatMap(f => (f.refs || []).filter(drawn).map(p => [p, f]))]) { // 그림 칸에서는 앱이 만든 캐릭터 그림만(PC가 시트와 함께 올림)
+      if (use(p)) continue;
+      const nm = v => String(v).normalize('NFC').replace(/[()（）,，/:：_]/g, ' ').replace(/\s+/g, ' ').trim(), full = nm(rlPicPath(p, has).split('/').pop().replace(/\.[a-z]+$/i, '')), who = nm(ch.name) + ' ';
+      const base = (full.startsWith(who) ? full.slice(who.length) : full).slice(0, 30).trim() || t('reels.base');
+      add(p, base, f ? { auto: base, look: flat(lockOf(f)), outfit: flat(f.look) } : { auto: base, base: true, look: flat(lockOf(ch) || ch.look) }, f || ch);
+    }
+    // 변신 칸에만 시트가 있고 이름·표시가 없으면 인물이 통째로 안 떴음 → 보일 것이 하나도 없는 인물만 그 시트를 모습 이름으로 보임 (다른 시트가 있으면 옷 사진일 수 있어 예전 그대로)
+    if (place && !out.some(x => x.ord === ord)) for (const f of ch.forms || []) { const p = (f.sheets || []).find(p => can(p) && !use(p)); if (p) add(p, f.name, { auto: f.name, look: flat(lockOf(f)), outfit: flat(f.look) }, f); }
   });
   return out;
 }
@@ -2680,6 +2693,7 @@ async function rlPool(xs, fn, n = 3) { const out = new Array(xs.length); let i =
 /* 12-31 "시트가 바로 안 뜨고 늦음": 전체 작품을 다 훑어야 처음 보이던 것 → 캐릭터 시트 보관함·폰의 공유받은 시트·지금 작품부터 읽고, 받은 데까지 onPart(목록)로 먼저 알림.
    목록에는 어디까지 읽었는지(done)·지금 있는 작품(known)을 붙임. 차례·겹침 숨김은 늘 처음부터 다시 셈해 마지막 목록은 예전과 같음 */
 const RL_ROWS = new Map(), RL_SEQ = { n: 0, vault: 0 };
+const rlAutoOnly = (list, xs) => !rlWhole(list) && xs.length > 0 && xs.every(x => x.auto); // 01-02 이음 검수: 목록이 덜 왔을 때 이름이 자동 이름(auto)에만 맞으면, 아직 못 읽은 작품의 시트일 수 있어 이름만으로 정하지 않음 (sid로 고른 시트는 그대로)
 const rlWhole = list => !list.partial && !list.old && !S.offline && navigator.onLine; // 시트를 빠짐없이 지금 판으로 읽었는지. 아니면 '없다'·'하나뿐이다'를 믿지 않음 (01-02 이음 검수)
 async function rlSheetList(adult = false, onPart = null) {
   const seq = ++RL_SEQ.n;
@@ -2741,26 +2755,27 @@ async function rlSheetList(adult = false, onPart = null) {
       const tx = vtx.get(dir) || '';
       if (!adult && tx && rlAdultHead(tx)) continue;
       const style = rlStyleOf(tx), seen = new Set(), base = d.folder.replace(/_\d+$/, ''), cls0 = tx ? rlWorkCls(tx) : 'art', me = !adult && tx ? rlPeople(tx) : [];
-      const clsOf = who => { const n = rlNm(who), a = me.find(p => p.who === n); return cls0 === 'real' || (folk.get(n) || []).some(b => b.cls === 'real' && !rlOther(a, b)) ? 'real' : 'art'; };
-      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, arts: (d.canon && marks.get(dir)) || style(o.who), src: d.md, canon: d.canon && !adult, ...(adult && d.canon ? { place: true } : {}), legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
-      if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q])) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
+      const clsOf = who => { const n = rlNm(who), a = me.find(p => p.who === n); return cls0 === 'real' || [...style(who), ...(marks.get(dir) || [])].some(k => /실사/.test(k)) /* 01-02 인물 글의 '- 그림체:'나 자리의 그림체 표시가 실사면 실사 칸 */ || (folk.get(n) || []).some(b => b.cls === 'real' && !rlOther(a, b)) ? 'real' : 'art'; };
+      const add = (path, o) => { seen.add(path); const same = !adult && !!files[path].h && hs.has(files[path].h); if (!o.auto) hs.add(files[path].h); out.push({ base: false, ...o, same, stale:stale || v.rev !== vault.rev, tag: `${o.who}(${o.title})`, path, id: vault.id, work: { id: vault.id, name: d.work }, vault: true, dir, arts: (d.canon && marks.get(dir)) || style(o.who), src: d.md, canon: d.canon && !adult, ...(adult && d.canon ? { place: true } : {}), legacy: !d.canon && !adult, cls: clsOf(o.who), sid: 'v:' + (adult ? vault.id + ':' : '') + path, grp: d.canon ? t('sheets.cloudGrp') : d.work, at: files[path].t || 0, h: files[path].h }); };
+      if (tx) for (const x of rlSheetsOf(tx, q => !!files[dir + q], d.canon)) if (!seen.has(dir + x.path)) add(dir + x.path, { ...x, who: x.who || base });
       if (!adult && !d.md) for (const path of d.imgs) if (!seen.has(path)) add(path, { who: base, title: path.slice(dir.length).replace(/\.[a-z]+$/i, '') });
     }
   }
   if (adult) { // 01-02 같은 인물의 같은 그림은 한 번만 보임: 나이가 적힌 것(19 릴스에 꼭 필요) → 인물 자리의 것 → 앞선 것. 나머지도 목록에는 둠(예전에 골라 둔 시트 찾기용)
-    const top = new Map(), rank = x => (x.age ? 0 : 2) + (x.place ? 0 : 1), key = x => x.h ? rlNm(x.who) + '|' + x.h : '';
+    const top = new Map(), rank = x => (x.age ? 0 : 2) + (x.auto ? 1.5 : x.place ? 0 : 1), key = x => x.h ? rlNm(x.who) + '|' + x.h : '';
     for (const x of out) { const k = key(x), y = k && top.get(k); if (k && (!y || rank(x) < rank(y))) top.set(k, x); }
     for (const x of out) { const k = key(x); x.same = !!k && top.get(k) !== x; }
-    return out;
+    return rlAutoNames(out);
   }
   { // 인물 하나 = 클라우드 시트 하나: '<인물>/'이 있는 인물은 그 시트만 보이고, 같은 인물의 작품 안 사본·옛 보관함 사본은 목록에만 둠(옛 초안의 핀·이름 찾기용, 지우지 않음)
-    const canon = new Set(out.filter(x => x.canon).map(x => x.who));
-    for (const x of out) if (canon.has(x.who)) x.same = !x.canon;
+    // 01-02 이음 검수: 새로 보이게 된 시트(auto)만 있는 인물은 그 시트를 더할 뿐, 보이던 작품 안 시트를 숨기지 않음(같은 그림이면 있던 쪽만 보임)
+    const canon = new Set(out.filter(x => x.canon && !x.auto).map(x => x.who));
+    for (const x of out) if (canon.has(x.who)) x.same = !x.canon; else if (x.canon) { x.canon = false; x.same = !!x.h && out.some(y => y !== x && !y.auto && y.h === x.h); }
   }
   mine.forEach((x, i) => out.push({ ...x, shared: true, sid: 'sh:' + x.key, grp: '', at: x.at || i + 1 })); // 예전 시트는 넣은 때가 없어 넣은 차례로 (가장 오래된 것으로)
   if (cs?.failed) out.partial = true; else if (cs) { out.done.add('cs'); if (cs.old) out.old = true; if (cs.bad?.size) { out.partial = true; out.bad = cs.bad; } } // 못 받은 것을 '없음'으로 굳히지 않음 (하나만 못 읽었으면 그 시트만 지난번 줄)
   for (const x of cs || []) out.push({ ...x, sid: 'sh:' + x.key, grp: '' }); // 다른 기기에서 [동기화]로 올린 공유받은 시트
-  return out;
+  return rlAutoNames(out);
   }
   try {
     const first = ws.map((w, i) => i).sort((a, b) => (ws[b].id === S.work?.w?.id) - (ws[a].id === S.work?.w?.id)); // 지금 작품부터
@@ -2774,6 +2789,18 @@ async function rlSheetList(adult = false, onPart = null) {
 }
 // 부분 목록 + 아직 못 읽은 곳의 지난번 줄 (다 읽은 곳에서 없어진 시트·없어진 작품의 줄은 뺌)
 const shFrom = x => x.shared ? (x.cloud ? 'cs' : 'sh') : x.id;
+/* 01-02 이음 검수: 새로 보이게 된 시트(auto)의 이름이 이미 있던 시트(작품 안 사본·숨긴 줄까지)와 같으면 이름만 적힌 옛 릴스 글이 두 장으로 찾아져 막혔다
+   → 합친 목록에서 있던 이름을 먼저 지키고 자동 이름에만 번호를 붙임(같은 그림이면 그대로). 나중에 번호가 달라져도 고른 시트는 자리(sid)로 알아봄(rlSameTag) */
+const rlAutoNames = list => {
+  const held = new Map(), put = x => { if (!held.has(x.tag)) held.set(x.tag, []); held.get(x.tag).push(x.h || ''); };
+  for (const x of list) if (!x.auto && x.tag) put(x);
+  for (const x of list) if (x.auto) { const hit = n => (held.get(`${x.who}(${n})`) || []).some(h => !h || h !== x.h); let n = x.auto, k = 2; while (hit(n)) n = `${x.auto} ${k++}`; x.title = n; x.tag = `${x.who}(${n})`; put(x); }
+  return list;
+};
+const rlSameTag = (pin, x) => { // 고른 때의 이름이 지금과 같은가 (자동 이름은 번호만 다르면 같음)
+  if (pin.tag === x.tag) return true; const a = x.auto && `${x.who}(${x.auto}`;
+  return !!a && String(pin.tag).startsWith(a) && /^(?: \d+)?\)$/.test(String(pin.tag).slice(a.length));
+};
 function shMerge(old, list) {
   if ([...list.known].some(f => !list.done.has(f))) { // 01-01 아직 못 읽은 작품이 있으면 보관함 시트의 실사 표시는 지난번 것을 그대로 (그 작품을 읽어야 알 수 있음)
     const real = new Set((old || []).filter(x => x.vault && x.cls === 'real').map(x => x.sid)); list = Object.assign(list.map(x => x.vault && x.cls !== 'real' && real.has(x.sid) ? { ...x, cls: 'real' } : x), { known: list.known, done: list.done, bad: list.bad });
@@ -2781,7 +2808,7 @@ function shMerge(old, list) {
   const has = new Set(list.map(x => x.sid)), rest = (old || []).filter(x => { const f = shFrom(x); return list.known.has(f) && (!list.done.has(f) || list.bad?.has(x.sid)) && !has.has(x.sid); });
   if (!rest.length) return list;
   const all = [...list, ...rest], canon = new Set(all.filter(x => x.canon).map(x => x.who));
-  return all.map(x => canon.has(x.who) ? { ...x, same: !x.canon } : x);
+  return rlAutoNames(all.map(x => canon.has(x.who) ? { ...x, same: !x.canon } : x.auto ? { ...x } : x));
 }
 function memoOwnSheet(x) { return !x._memoOwner || x._memoOwner === (prefs.email || '').toLowerCase(); }
 function memoDramaSheet(x) { return !x.shared || (x.memoGenerated === 1 && memoOwnSheet(x)); }
@@ -2790,12 +2817,12 @@ function memoDramaSheet(x) { return !x.shared || (x.memoGenerated === 1 && memoO
    이미 휴대폰에 저장된 그림은 지우지 않고 그대로 씀. 폰에 넣은 공유받은 시트(x.bytes)는 그대로 */
 const RL_MEM = new Map(), RL_PEND = new Map(); let RL_GEN = 0; // 12-30 (마): RL_MEM = 다 받은 그림 최근 24장, RL_PEND = 받는 중(밀려나지 않아 같은 해시를 두 번 받지 않음)
 function rlCloudBytes(id, path, h0, exact = false) { // exact: 목록 줄에 적힌 그 판(미리보기), 아니면 지금 판
-  const f = exact && h0 ? { h: h0 } : S.mf[id]?.files?.[path] || (h0 ? { h: h0 } : null);
+  const at = S.mf[id]?.files?.[path], f = exact && h0 ? (at?.h === h0 ? at : { h: h0 }) : S.mf[id]?.files?.[path] || (h0 ? { h: h0 } : null);
   if (!f) return fileBytes(id, path);
   if (RL_MEM.has(f.h)) { const b = RL_MEM.get(f.h); RL_MEM.delete(f.h); RL_MEM.set(f.h, b); return Promise.resolve(b); }
   if (!RL_PEND.has(f.h)) {
     const gen = RL_GEN;
-    RL_PEND.set(f.h, (async () => { const old = await kv.get('f:' + f.h); if (old) return old; const b = await client.file(id, f.h); if (await NadoCloud.sha256(b) !== f.h) throw { code: 'bad_hash' }; return b; })()
+    RL_PEND.set(f.h, (async () => { const old = await kv.get('f:' + f.h); if (old) return old; const b = f.p ? await NadoCloud.getFile(client, id, f) : await client.file(id, f.h); if (await NadoCloud.sha256(b) !== f.h) throw { code: 'bad_hash' }; return b; })()
       .then(b => { if (gen === RL_GEN) { RL_PEND.delete(f.h); RL_MEM.set(f.h, b); while (RL_MEM.size > 24) RL_MEM.delete(RL_MEM.keys().next().value); } return b; }, e => { if (gen === RL_GEN) RL_PEND.delete(f.h); throw e; })); // 메모리도 많이 잡지 않게 최근 24장만
   }
   return RL_PEND.get(f.h);
@@ -2984,9 +3011,9 @@ function rlSheetError(tag = '') {
 }
 function rlCheckSheet(pin, ref) {
   // 12-22 대표님 "클라우드에 캐릭터 시트를 수정해서 올리면 모든 작품에 적용되게": 그림 해시(h)가 넣을 때와 달라도 막지 않고 지금 클라우드 시트를 따른다(같은 시트 번호·이름일 때)
-  if (!pin || !ref || ref.stale || pin.sid !== ref.sid || pin.tag !== ref.tag || (pin.who && pin.who !== ref.who)
+  if (!pin || !ref || ref.stale || pin.sid !== ref.sid || !rlSameTag(pin, ref) || (pin.who && pin.who !== ref.who)
       || (pin.id && pin.id !== ref.id)) throw rlSheetError(pin?.tag);
-  return ref;
+  return pin.tag === ref.tag ? ref : { ...ref, tag: pin.tag }; // 글에 적힌 이름 그대로
 }
 async function rlSheetsIn(text, picks) {
   if (!/[(（]/.test(text)) return [];
@@ -2995,7 +3022,7 @@ async function rlSheetsIn(text, picks) {
   const refs = selected.map(x => {
     if (x.sid) return rlCheckSheet(x, list.find(r => r.sid === x.sid));
     const matches = list.filter(r => r.tag === x.tag);
-    if (new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(x.tag);
+    if (rlAutoOnly(list, matches) || new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(x.tag);
     return rlCheckSheet(matches[0], matches[0]);
   });
   // Legacy typed tags are usable only when they identify one unambiguous picture.
@@ -3006,7 +3033,7 @@ async function rlSheetsIn(text, picks) {
     rest = rest.split(tag).join(' ');
     if (selected.some(x => x.tag === tag)) continue;
     const matches = list.filter(r => r.tag === tag);
-    if (new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(tag);
+    if (rlAutoOnly(list, matches) || new Set(matches.map(r => r.h || r.sid)).size !== 1) throw rlSheetError(tag);
     refs.push(rlCheckSheet(matches[0], matches[0]));
   }
   if (new Set(refs.map(r => r.who)).size !== refs.length || new Set(refs.map(r=>r.h || r.sid)).size !== refs.length) throw rlSheetError();
@@ -3057,7 +3084,7 @@ async function rlAdultSheetsIn(text, picks = RL.adultPicks) { // picks: [만들�
   let rest = text; const named = new Set([...new Set([...picks, ...list].map(x => x.tag))].sort((a, b) => b.length - a.length).filter(tag => { const on = rest.includes(tag); if (on) rest = rest.split(tag).join(' '); return on; }));
   const selected = picks.filter(x => named.has(x.tag));
   const failed = () => { throw { code: 'bad_request', why: { reason: 'invalid_reel_sheet', refund: 'not_charged' } }; };
-  const sheets = selected.map(x => list.find(y => x.sid === y.sid && x.tag === y.tag));
+  const sheets = selected.map(x => { const y = list.find(y => x.sid === y.sid && rlSameTag(x, y)); return y && y.tag !== x.tag ? { ...y, tag: x.tag } : y; });
   if (sheets.some(x => !x?.age)) failed();
   const remaining = [...new Set(list.map(x => x.tag))].filter(tag => named.has(tag) && !selected.some(y => y.tag === tag)), whole = rlWhole(list); // 차례는 예전처럼 목록 차례
   for (const tag of remaining) {
@@ -3065,7 +3092,7 @@ async function rlAdultSheetsIn(text, picks = RL.adultPicks) { // picks: [만들�
     const clash = ([a, ...xs]) => xs.some(x => !a.h || x.h !== a.h || x.age !== a.age || x.look !== a.look || x.outfit !== a.outfit);
     const old = all.filter(x => !x.place), use = whole && clash(matches) && old.length && !clash(old) ? old : matches; // 01-02 새 인물 자리가 둘이거나 그림이 달라 멈추던 것: 새 자리를 읽기 전처럼 작품 안 시트가 하나로 분명하면 그 시트로(시트를 모두 읽었을 때만)
     const first = use[0];
-    if (!first) failed();
+    if (!first || rlAutoOnly(list, all)) failed();
     if (clash(use)) {
       throw { code: 'bad_request', why: { reason: 'ambiguous_reel_sheet', refund: 'not_charged' } };
     }
@@ -5474,15 +5501,18 @@ async function memoSync(fails, sheetsOnly = false) { // flush(true) 안에서: �
       fails.push({ name: t('sync.fail.sheets'), why: t('memoSync.full.w', { need: fmtSize(need), left: fmtSize(Math.max(0, ov.quota - (ov.used || 0))) }) });
       UP.done += upS.length; renderSync();
     } else {
+      // 01-02: 모두 한 묶음으로 올려 한 장만 막혀도 전부 안 올라갔고, 16MB가 넘는 시트는 조각 정보(p)를 빠뜨려 늘 막혔다 → 한 장씩 올리고, 막힌 것만 이름과 까닭을 알림 (새 메모 synUpload와 같은 방식)
+      const done = [];
       try {
-        const w = await workOf('shared'), ch = [], done = [];
+        const w = await workOf('shared');
         for (const x of upS) {
-          const img = memoSheetPath(x), { bytes, _memoOwner, ...info } = x;
-          ch.push({ path: img, h: (await memoPut(bytes)).h }, { path: `sheets/${x.key}.json`, h: (await memoPut(enc(JSON.stringify({ ...info, img, up: undefined })))).h }); done.push(x.key);
+          try {
+            const img = memoSheetPath(x), { bytes, _memoOwner, ...info } = x;
+            await memoCommit(w, [{ path: img, ...(await memoPut(bytes)) }, { path: `sheets/${x.key}.json`, ...(await memoPut(enc(JSON.stringify({ ...info, img, up: undefined })))) }]); done.push(x.key);
+          } catch (e) { if (auth(e) || isNet(e) || e.code === 'no_space') throw e; fails.push({ name: x.tag || x.who || t('sync.fail.sheets'), code: synCode(e) }); }
         }
-        await memoCommit(w, ch);
-        const now = await kv.get('rl-shared') || []; for (const x of now) if (done.includes(x.key)) x.up = true; await kv.set('rl-shared', now); RL.items = null; n += done.length;
       } catch (e) { if (auth(e)) throw e; fails.push({ name: t('sync.fail.sheets'), code: synCode(e) }); }
+      finally { if (done.length) { const now = await kv.get('rl-shared') || []; for (const x of now) if (done.includes(x.key)) x.up = true; await kv.set('rl-shared', now); RL.items = null; n += done.length; } }
       UP.done += upS.length; renderSync();
     }
   }

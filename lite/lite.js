@@ -469,7 +469,7 @@
   }
   // 새 판 알림 (12-26 총괄25 앱↔서버 맞춤): 서버 GET /v1/app/latest?app=lite의 code가 이 판보다 크면 가운데 창으로 알림.
   // 관리자가 app:latest:lite에 이 수보다 큰 code를 넣을 때만 뜬다. 화면 파일을 새로 올리면 LITE_CODE도 올린다
-  const LITE_CODE = 2027010202;
+  const LITE_CODE = 2027010203;
   async function newVer() {
     let r; try { r = await A.call('GET', '/v1/app/latest?app=lite'); } catch { return; }
     if (!r || !(r.code > LITE_CODE) || (!r.force && prefs.seenVer === r.code) || $('dlg').open) return;
@@ -566,7 +566,7 @@
     if (!res.ok && res.changed) return modal(t('imp.changedT'), '<p>' + esc(t('imp.changed')) + '</p>' + btn('close', t('close'), 'primary', t('tip.close')), 'err');
     if (!res.ok) { // 라이트가 다 담지 못하는 작품: 이어 쓰기로 열지 않고 지금 클라우드 창(시트 가져오기) + 한 줄 안내
       if (lid && openLocal(lid)) return action('resume');
-      if (!cloud && homeCl) cloud = { works: homeCl.works, used: homeCl.used, quota: homeCl.quota, open: null };
+      if (!cloud && homeCl) cloud = { works: homeCl.works, all: homeCl.all, used: homeCl.used, quota: homeCl.quota, open: null };
       await clOpen(id); if (cloud && cloud.open && cloud.open.id === id) { cloud.open.note = t('imp.pcOnly'); clPaint(); } return;
     }
     if (lid && !fresh) { const cur = loadWork(workOwner, lid); if (cur && (cur.dirty || pendOf(cur) || liveOf(workOwner, lid) || filmWaits(cur))) { openLocal(lid); return action('resume'); } } // 올리지 않은 고침·충돌: 이 기기 편집본 그대로
@@ -585,7 +585,7 @@
   }
   async function homeLoad() {
     if (homeCl || homeClBusy || !A.signed()) return; homeClBusy = true; const g = clGen;
-    try { const r = await clWorks(); if (g !== clGen) return; homeCl = { works: r.works, used: r.used, quota: r.quota }; } // 19는 지금 라이트 범위 그대로(클라우드 창과 같게 뺌)
+    try { const r = await clWorks(); if (g !== clGen) return; homeCl = { works: r.works, all: r.all, used: r.used, quota: r.quota }; } // 19는 지금 라이트 범위 그대로(클라우드 창과 같게 뺌)
     catch (e) { if (g !== clGen) return; homeCl = { works: [], used: 0, quota: 0, err: !(e && e.code === 'no_auth') }; }
     homeClBusy = false; if (page < 0 && !homeNew) render(false);
   }
@@ -1639,7 +1639,7 @@
     /* 12-30 이음 (다) ①: 아직 이 작품에 저장되지 않은 다른 작품의 그림은 싣기 바로 전에 원래 작품의 지금 등급을 다시 봄. 19 작품의 것이면 그 줄만 뺌(이 기기에는 남음, 저장은 막지 않음).
        소유는 위 missing이 이 계정 것만 있다고 답해 확인됨. 원래 작품이 바뀌거나 지워졌어도 고른 지문의 그림만 싣고 다른 그림으로 바꾸지 않음 */
     const here = new Set(Object.values(W.cloud && W.cloud.hashes || {})), src = new Map();
-    for (const r of [...N.placed(W, skip).list.map(x => x.r), ...W.people.map(p => p.cloud)]) { const id = r && (r.own || r).work; if (!id || here.has(r.h) || skip.has(r.h) || W.cloud && W.cloud.id === id) continue; if (!src.has(id)) src.set(id, []); src.get(id).push(r); }
+    for (const r of N.placed(W, skip).list.map(x => x.r)) { /* 01-02 철칙 28: 고른 캐릭터 시트는 원래 작품의 등급과 상관없이 그대로 저장 */ const id = r && (r.own || r).work; if (!id || here.has(r.h) || skip.has(r.h) || W.cloud && W.cloud.id === id) continue; if (!src.has(id)) src.set(id, []); src.get(id).push(r); }
     for (const [id, rs] of src) { let w = null; try { w = await A.call('GET', '/v1/cloud/works/' + id); } catch (e) { if (!e || e.status !== 404) throw e; } if (w && String(w.rating) === '19') for (const r of rs) skip.add(r); }
     const kept = new Map(); for (const p of W.people) for (const r of p.past || []) if (r.assetId) try { const b = new Uint8Array(await (await A.assetBlob(r.assetId)).arrayBuffer()); r.ch = await sha(b); kept.set(r, b); } catch { const a = N.assetNames(W).find(x => x.ref === p.sheet), was = a && Object.entries(W.cloud && W.cloud.hashes || {}).find(([q]) => q.replace(/\.\w+$/, '') === 'assets/' + a.name); if (was && !W.people.some(q => (q.past || []).some(x => x.ch === was[1]))) { r.ch = was[1]; r.cw = W.cloud.id; delete r.assetId; } else skip.add(r); } // 지난 시트 그림을 못 받으면: 새 시트가 덮을 자리에 저장돼 있는 그 그림의 지문을 그대로 옮겨 적음. 저장된 적도 없으면 이번에는 그 줄만 뺌(이 기기에는 남음)
     const out = N.textFiles(W, skip), pl = N.placed(W, skip).list, seen = new Set(); out.kept = kept;
@@ -1902,7 +1902,7 @@
     clGen++; clGo++; cloud = null; clPick = null; homeCl = null; homeClBusy = false; if (busy === 'cloud') busy = '';
     if (all) { CL_TX.clear(); for (const p of clUrls.values()) p.then(u => URL.revokeObjectURL(u), () => { }); clUrls.clear(); }
   }
-  async function clWorks() { const r = await A.call('GET', '/v1/cloud'); return { works: (r.works || []).filter(w => String(w.rating) !== '19'), used: r.used || 0, quota: r.quota || 0, open: null }; }
+  async function clWorks() { const r = await A.call('GET', '/v1/cloud'); const all = r.works || [], is19 = w => String(w.rating) === '19'; return { works: all.filter(w => !is19(w)), all: [...all.filter(w => !is19(w)), ...all.filter(is19)] /* 01-02 철칙 28: 캐릭터 시트 목록은 등급으로 나누지 않고 모든 작품·보관함에서 */, used: r.used || 0, quota: r.quota || 0, open: null }; }
   const CL_MD = p => /(^|\/)(작품설정|setting)\.md$/i.test(p) || /(^|\/)character\.md$/i.test(p);
   const clDir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
   const clNorm = p => { const out = []; for (const s of String(p).split('/')) { if (s === '..') out.pop(); else if (s && s !== '.') out.push(s); } return out.join('/'); };
@@ -2068,8 +2068,8 @@
       }
       const c = cloud, live = () => my === clGo && cloud === c;
       c.tab = 'sheets'; c.open = null; c.wait = true; c.part = false; clPaint(); // 이미 받은 목록이 있으면 그대로 보이고 뒤에서 새로 받음
-      if (fresh) { const r = await clWorks(); if (!live()) return; c.works = r.works; c.used = r.used; c.quota = r.quota; }
-      const all = await clSheetsAll(c.works, xs => { if (live()) { c.sheets = xs; clSheetsShow(); } }, c.sheets || []);
+      if (fresh) { const r = await clWorks(); if (!live()) return; c.works = r.works; c.all = r.all; c.used = r.used; c.quota = r.quota; }
+      const all = await clSheetsAll(c.all || c.works, xs => { if (live()) { c.sheets = xs; clSheetsShow(); } }, c.sheets || []);
       if (!live()) return;
       if (!A.signed()) { const on = $('clSheetsBox'); clReset(); return on ? clPaint() : undefined; } // 받는 사이 로그인이 풀림
       c.sheets = all; c.part = !!all.partial; c.wait = false; clSheetsShow();

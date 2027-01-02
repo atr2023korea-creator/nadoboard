@@ -1,11 +1,11 @@
 'use strict';
-// General-rated mobile sheets. Only the finished sheet joins the shared library.
+// Mobile sheets, same screen for every reel rating. Only the finished sheet joins the shared library.
 (() => {
   const L = memoLabel;
   const create = $('#sheet-ai-new'), dress = $('#sheet-ai-dress'), resume = $('#sheet-ai-check'), status = $('#sheet-ai-status');
   const owner = () => (prefs.email || '').toLowerCase();
   const pendingKey = () => 'memo-sheet-pending:' + owner();
-  const allowed = () => S.view === 'sheets' && !SH.reel?.adult && !S.pick;
+  const allowed = () => S.view === 'sheets' && !S.pick;
   let picking = false, busy = false, run = 0, epoch = 0;
   const setStatus = text => { status.textContent = text; status.hidden = !text; };
   const later = () => L('결과 확인을 눌러 이어받으세요. 새 생성 요청은 보내지 않아요.', 'Check the result to resume without another generation request.');

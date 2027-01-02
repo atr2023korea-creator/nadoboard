@@ -162,13 +162,13 @@
   let linking = false;
   async function linkCloud() {
     const draft = state.draft, key = state.key;
-    if (linking || !draft?.cast?.some(c => !canonSid(c.sid)) || state.busy || draft.scenes.some(locked)) return;
+    if (linking || !draft?.cast?.some(c => !canonSid(c.sid) && !c.late) || state.busy || draft.scenes.some(locked)) return;
     linking = true;
     try {
       let list; try { list = await rlSheetList(); } catch { return; }
       const ok = () => active() && state.key === key && state.draft === draft && !state.busy;
       let changed = false;
-      for (const c of draft.cast.filter(c => !canonSid(c.sid))) {
+      for (const c of draft.cast.filter(c => !canonSid(c.sid) && !c.late)) { // late: 작가가 목록에서 직접 고른 옛 자리 시트는 그대로 (01-02)
         if (!ok()) return;
         const cur = list.find(y => y.sid === c.sid), who = String(c.who || cur?.who || '').trim();
         const h = cur?.h || c.h, gone = !cur && rlWhole(list), cands = who && (cur || gone || h) ? rlSeat(list, who, cur, h, gone) : []; // gone: 못 읽은 곳이나 옛 판 없이 다 읽었는데 없음 = 정말 없어진 자리. 다 못 읽었고 그림도 모르면 잇지 않음
@@ -184,13 +184,13 @@
           const ch = cur.src ? NadoMaster.parseCharacters(await fileText(cur.id, cur.src)).find(x => x.name === cur.who) : null;
           if (r === 'mine') {
             const look = String(ch?.look || '').replace(/\s*\n\s*/g, ' ').trim();
-            await chdUpload(target, { look: look || undefined, vox: cur.vox || undefined, img: await rlBytes(cur) }, true);
-            list = await rlSheetList(); const n = list.find(y => y.sid === target.sid);
+            const up = await chdUpload(target, { look: look || undefined, vox: cur.vox || undefined, img: await rlBytes(cur) }, true); if (!up) continue; // 그사이 그 자리의 시트가 바뀌었거나 충돌함: 지금 연결 그대로
+            list = await rlSheetList(); const n = list.find(y => y.id === target.id && y.path === target.path && y.h === up.h); // 다시 읽은 그림이 방금 올린 그림일 때만 이음
             if (n && ok()) { relinkPin(c, n); changed = true; }
           } else {
             const nm = chdSafe(name.value);
-            await chdCopy(cur, ch || { memo: '', look: '' }, { name: nm, look: String(ch?.look || '').replace(/\s*\n\s*/g, ' ').trim(), vox: cur.vox || '', img: null });
-            list = await rlSheetList(); const n = nm && list.find(y => y.canon && y.who === nm);
+            const up = await chdCopy(cur, ch || { memo: '', look: '' }, { name: nm, look: String(ch?.look || '').replace(/\s*\n\s*/g, ' ').trim(), vox: cur.vox || '', img: null });
+            list = await rlSheetList(); const n = up?.h && list.find(y => y.canon && y.who === nm && y.id === up.id && y.path === up.path && y.h === up.h);
             if (n && ok()) { relinkPin(c, n, who !== nm ? [[who, nm]] : []); changed = true; }
           }
         } // 창을 그냥 닫으면 이번에는 옛 길 그대로, 다음에 열 때 다시 물음

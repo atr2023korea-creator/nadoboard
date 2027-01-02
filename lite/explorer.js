@@ -150,7 +150,7 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
     const first = XP.who === null; XP.who = now; if (first) return false;
     for (const p of XP.urls.values()) p.then(u => URL.revokeObjectURL(u), () => { });
     for (const m of [XP.st, XP.next, XP.err, XP.reg, XP.urls, want]) m.clear();
-    XP.works = null; XP.sel = ''; XP.msg = ''; XP.q = ''; XP.undo = []; XP.re = false; XP.nonce = Math.random().toString(36).slice(2) + Date.now().toString(36); dragEnd();
+    XP.works = XP.all = null; XP.sel = ''; XP.msg = ''; XP.q = ''; XP.undo = []; XP.re = false; XP.nonce = Math.random().toString(36).slice(2) + Date.now().toString(36); dragEnd();
     if (XP.folder.startsWith('w:')) XP.folder = 'sheets'; // 앞 계정의 작품 폴더
     if (XP.open) setTimeout(() => { if (XP.open) { paint(); load(); } }, 0);
     return true;
@@ -284,7 +284,8 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
     if (XP.works && !fresh) return XP.works;
     const who = XP.who, r = await C.call('GET', '/v1/cloud');
     if (who !== XP.who || who !== C.turn()) throw { code: 'stale' }; // 받는 사이 계정이 바뀜
-    XP.works = (r.works || []).filter(w => w && String(w.rating) !== '19' && !w.deleted && !w.deletedAt).map(w => ({ ...w, id: String(w.id), name: String(w.name || w.id), apps: Array.isArray(w.apps) ? w.apps : [] })); // apps·medium·rev는 그대로 둠
+    const all = (r.works || []).filter(w => w && !w.deleted && !w.deletedAt).map(w => ({ ...w, id: String(w.id), name: String(w.name || w.id), apps: Array.isArray(w.apps) ? w.apps : [] })), is19 = w => String(w.rating) === '19'; // apps·medium·rev는 그대로 둠
+    XP.works = all.filter(w => !is19(w)); XP.all = [...XP.works, ...all.filter(is19)]; // all: 캐릭터 시트 목록용(01-02 철칙 28: 시트는 등급으로 나누지 않음)
     return XP.works;
   }
   const label = x => x.title ? x.name + ' · ' + x.title : x.name; // 보관함 그림의 설명 속 이름은 화면에만, 작품에 넣는 이름은 x.name 그대로
@@ -306,7 +307,7 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
     if (folder === 'sheets') {
       // 12-31 보관함·지금 작품부터 받은 데까지 먼저 보임 (같은 그림은 한 번만: 클라우드 창과 같은 clSheetsAll)
       const put = xs => xs.map(s => cl({ id: s.id }, s.path, { h: s.h, n: s.n }, { sheet: true, ...(s.split ? { split: true } : {}), name: s.name, title: s.title || '', look: s.look || '' }));
-      const got = await C.sheetsAll(ws, xs => onPart && onPart(put(xs)), old.map(x => ({ id: x.wid, path: x.path, h: x.h, n: x.n, ...(x.split ? { split: true } : {}), name: x.name, title: x.title, look: x.look })));
+      const got = await C.sheetsAll(XP.all || ws, xs => onPart && onPart(put(xs)), old.map(x => ({ id: x.wid, path: x.path, h: x.h, n: x.n, ...(x.split ? { split: true } : {}), name: x.name, title: x.title, look: x.look })));
       return { items: put(got), part: !!got.partial };
     }
     if (folder === 'lite') { const out = []; for (const w of XPState.liteWorks(ws)) { try { out.push(...await pics(w, XPState.liteFiles(await manifest(w.id)))); } catch { part = true; out.push(...old.filter(x => x.wid === w.id)); } } return { items: out, part }; } // apps에 lite가 든 작품의 지금 판 a === 'lite'만(이름으로 보충하지 않음)
@@ -334,7 +335,7 @@ body.xp-drag [data-xpdrop]{outline:2px dashed var(--accent);outline-offset:2px}
   }
   async function load(next, fresh) {
     turned(); if (!C.signed()) return; const who = XP.who;
-    if (XP.src === 'cloud' && !XP.works) works().then(paint, () => { if (who !== XP.who) return; XP.works = []; paint(); });
+    if (XP.src === 'cloud' && !XP.works) works().then(paint, () => { if (who !== XP.who) return; XP.works = []; XP.all = null; paint(); });
     if (XP.src === 'cloud' && XP.folder === 'works') return;
     const k = fkey(), was = XP.st.get(k);
     if (!next && was && !fresh && !XP.err.has(k)) return; // 받은 목록은 다시 열 때 그대로(새로 받으려면 [새로고침], 실패한 것은 폴더를 다시 눌러도 됨)
